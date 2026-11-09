@@ -492,7 +492,7 @@ M.WORLD_CM = 100
 M.GENERATED = require("fx_gen.registry")
 function M.generated_row(id)
   local g = M.GENERATED[id]
-  local f = { ('Effect="/Game/Omoba/VFX/Gen/%s.%s"'):format(g.system, g.system), "EffectScale=" .. number(g.scale) }
+  local f = { ('Effect="/Game/Omoba/VFX/Gen/%s.%s"'):format(g.system, g.system) }
   if g.tint then f[#f + 1] = ("EffectTint=(R=%s,G=%s,B=%s,A=1)"):format(number(g.tint[1]), number(g.tint[2]), number(g.tint[3])) end
   return ('("%s",(%s))'):format(id, table.concat(f, ","))
 end

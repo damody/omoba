@@ -9,20 +9,24 @@
 
 ## 生成進度（照本表優先順序）
 
-| # | cue | 系統 | 預覽（VFXLite 灰背景）自評 | omoba 建置 | omfue 實機 |
+| # | cue | 系統 | 預覽（VFXLite 灰背景）自評 | omoba 建置 | omfue 實機（真田幸村 spotlight 錄影） |
 |---|---|---|---|---|---|
-| 1 | `fx_attack` | `NS_gen_fx_attack` | 可用：前推光條＋光團 0.2 s；偏小，高頻普攻刻意壓小 | 待 | 待 |
-| 2 | `fx_hit` | `NS_gen_fx_hit` | 良好：暗核＋橘星＋環＋火花 0.2 s，推到身體前方 | 待 | 待 |
-| 4 | `fx_impact_ring` | `NS_gen_fx_impact_ring` | 良好：光團＋火花＋地面環 0.3 s | 待 | 待 |
-| 6 | 死亡 `fx_death` | `NS_gen_fx_death` | 良好：暗漬（留到 1 s）＋紅環＋煙＋餘燼 | 待 | 待 |
-| 9 | `fx_crit` | `NS_gen_fx_crit` | 良好：金色十字斬＋星＋環，明顯比一般命中大 | 待 | 待 |
-| 18 | `cast` | `NS_gen_cast` | 良好：暗底＋雙環＋上升光條；`check` 全部通過 | 待 | 待 |
-| 27 | `a02w_poison_number`（稻姬） | `NS_gen_a02w_poison_number` | 良好：綠色毒濺＋紫邊環＋落下毒滴＋地面毒環 | 待 | 待 |
-| 28 | `a07r_crit`（本多忠勝） | `NS_gen_a07r_crit` | 可用：前方 380 cm 槍光（第 3 版改成短段光團鏈，斜後方也看得到）＋槍尖星芒＋碎片；仍偏細 | 待 | 待 |
-| 29 | `b04w_fire_hit`（伊達政宗） | `NS_gen_b04w_fire_hit` | 良好：火焰序列圖＋餘燼＋焦環（第 2 版修掉爆白） | 待 | 待 |
-| 30 | `b06e_hit`（真田幸村） | `NS_gen_b06e_hit` | 良好：交叉炎牙＋火焰＋火花 | 待 | 待 |
+| 1 | `fx_attack` | `NS_gen_fx_attack` | 可用：前推光條＋光團 0.2 s；偏小，高頻普攻刻意壓小 | 已建 | 未單獨確認（普攻段落 1.5 fps 抽格看不出前推光條） |
+| 2 | `fx_hit` | `NS_gen_fx_hit` | 良好：暗核＋橘星＋環＋火花 0.2 s，推到身體前方 | 已建 | 已見：普攻命中時目標身上的橘色閃光（`ingame_sanada_attack_death.jpg`） |
+| 4 | `fx_impact_ring` | `NS_gen_fx_impact_ring` | 良好：光團＋火花＋地面環 0.3 s | 已建 | 未錄到（真田沒有投射物普攻） |
+| 6 | 死亡 `fx_death` | `NS_gen_fx_death` | 良好：暗漬（留到 1 s）＋紅環＋煙＋餘燼 | 已建 | 未確認：死亡段 1.5 fps 抽格沒看到紅環與煙，要加密取樣或查觸發 |
+| 9 | `fx_crit` | `NS_gen_fx_crit` | 良好：金色十字斬＋星＋環，明顯比一般命中大 | 已建 | 未錄到 |
+| 18 | `cast` | `NS_gen_cast` | 良好：暗底＋雙環＋上升光條；`check` 全部通過 | 已建 | 已見：真田每次施放，腳下雙環、白藍光柱與上升光條，大小約兩個英雄寬（`ingame_sanada_w_cast_hit.jpg`）；遊戲光照下比預覽淡 |
+| 27 | `a02w_poison_number`（稻姬） | `NS_gen_a02w_poison_number` | 良好：綠色毒濺＋紫邊環＋落下毒滴＋地面毒環 | 已建 | 未錄（稻姬不在本次錄影） |
+| 28 | `a07r_crit`（本多忠勝） | `NS_gen_a07r_crit` | 可用：前方 380 cm 槍光（第 3 版改成短段光團鏈，斜後方也看得到）＋槍尖星芒＋碎片；仍偏細 | 已建 | 未錄 |
+| 29 | `b04w_fire_hit`（伊達政宗） | `NS_gen_b04w_fire_hit` | 良好：火焰序列圖＋餘燼＋焦環（第 2 版修掉爆白） | 已建 | 未錄 |
+| 30 | `b06e_hit`（真田幸村） | `NS_gen_b06e_hit` | 良好：交叉炎牙＋火焰＋火花 | 已建 | 已見：W 命中時目標胸前交叉炎牙，接著火焰；`CameraOffset` 讓火焰偏到頭頂，可降到 50 |
 
-#3 投射物飛行、#5 塔、#7 暈眩、#10–17 的狀態與通用事件還沒做；#1、#2、#4、#6 需要管線文件裡的 `EventCue`。
+另有 `fx_respawn`（#12 復活）：預覽良好（青色光柱＋開環＋上升光點），已建，未錄。
+
+對照圖在 [docs/acceptance/2026-11-09-vfx-gen/](../acceptance/2026-11-09-vfx-gen/)。實機錄影：`record_hero_spotlight.lua --hero sanada_yukimura`，log 中 `OM_CUE … cue=cast art=effect`、`cue=b06e_hit art=effect`。
+
+還沒做：#3 投射物飛行、#5 塔、#7 暈眩（狀態 cue 掛在角色網格上，大小要另外驗）、#10–17 的狀態與通用事件、預設 Bot 陣容其餘 70 多個 cue。
 
 ## 一局預設對局是什麼
 

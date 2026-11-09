@@ -33,11 +33,13 @@ tools\lua\lua.exe scripts\dream_assets.lua ensure
 tools\lua\lua.exe scripts\fx_family.lua --ini omfue\Config\DefaultGame.ini
 ```
 
-`fx_family.lua --ini` 讀 `registry.lua`，把登記的 cue 列改成 `Effect="/Game/Omoba/VFX/Gen/NS_gen_*"`、`EffectScale=78`、`EffectTint`，其他列不變（實測只有登記的列改變）。
+`fx_family.lua --ini` 讀 `registry.lua`，把登記的 cue 列改成 `Effect="/Game/Omoba/VFX/Gen/NS_gen_*"`、`EffectTint`，其他列不變（實測只有登記的列改變）。
 
 ## 尺寸
 
-omoba 的英雄約 14000 cm（`fx_family.lua`：140 後端單位 × 100；`OmUnitActor.cpp` 的 `BodyCentreCm=7000`）。特效照 ALICE 的習慣以「英雄 180 cm」撰寫，所有 emitter 都是 local space，cue 的 `EffectScale=78` 把位置與速度放大；Niagara 不會縮放 sprite 尺寸，所以 `lib.lua` 的尺寸都乘 `Engine.Owner.Scale.x`。預覽在 scale 1、旁邊放 180 cm 的灰柱代表英雄。
+omoba 的英雄約 14000 cm（`fx_family.lua`：140 後端單位 × 100；`OmUnitActor.cpp` 的 `BodyCentreCm=7000`）。特效照 ALICE 的習慣以「英雄 180 cm」撰寫，系統自己乘 `User.Scale`（預設 78）：位置、半徑、速度、重力、sprite 尺寸、`CameraOffset` 都乘，cue 列**不寫** `EffectScale`。預覽把 `Scale` 設成 1，旁邊放 180 cm 的灰柱代表英雄。
+
+原本用元件縮放（`EffectScale=78`）：在地上生成的 cue（`cast`）大小正確，但掛在目標身上的 script cue（`b06e_hit`）實機只有一個小點、在腳邊，元件縮放沒有生效（原因沒查到 C++ 細節）。改成系統自己縮放後，兩條路徑在實機都正確。改了常數的系統重建會報 `DFX8018`（舊資產有新文字表達不了的常數）；這些資產是文字擁有、被 gitignore，刪掉 `Content/Omoba/VFX/Gen/NS_gen_*.uasset` 再 `ensure` 從零建（omoba 的 Niagara 本來就建議從零建）。
 
 ## 觸發點
 
@@ -65,3 +67,11 @@ omoba 的英雄約 14000 cm（`fx_family.lua`：140 後端單位 × 100；`OmUni
 - 換色對齊亮度，弱通道壓低（暖色用 (1, 0.42, 0.08) 而不是 (1, 0.6, 0.25)），否則在淺地面上洗成白。
 - 平貼地面的環要有一層暗底才看得出來。
 - 每個特效拍時間軸、跑 `check`（coverage、white、flash、ending）。
+
+## 實機驗證（2026-11-09）
+
+`record_hero_spotlight.lua --hero sanada_yukimura`（`UE_5_8_ROOT=D:/UE5.8_Omoba`）：
+
+- log：`OM_CUE … cue=cast art=effect`（3 次）、`cue=b06e_hit art=effect`。
+- 畫面：施放時腳下雙環、白藍光柱與上升光條；W 命中時目標胸前交叉炎牙，接著火焰；普攻命中時目標身上的橘色閃光（`fx_hit`，經 `EventCue`）。對照圖在 [docs/acceptance/2026-11-09-vfx-gen/](../acceptance/2026-11-09-vfx-gen/)。
+- 問題：遊戲光照下顏色比灰背景預覽淡（預覽要改用接近遊戲的亮地面與曝光）；`CameraOffset` 90 在俯視鏡頭下把火焰推到頭頂；`fx_death` 在 1.5 fps 抽格裡沒看到，還沒確認。
