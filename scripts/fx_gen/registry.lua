@@ -119,12 +119,23 @@ return {
   c17w_chain = { system = "NS_gen_chain", tint = { 1.0, 0.6, 0.85 } },
   runtime_tether = { system = "NS_gen_chain", tint = { 0.35, 0.55, 1.0 } },
   -- Batch 9: Oda Nobunaga (a25), crimson calamity and violet lightning: in-game review found the rule-mapped ones weak.
-  a25w_cast = { system = "NS_gen_spell_cast", tint = { 0.65, 0.35, 1.0 } },
+  a25w_cast = { system = "NS_gen_spell_cast", tint = { 0.55, 0.12, 1.0 } },
   a25w_bolt = { system = "NS_gen_energy_bolt", tint = { 0.65, 0.35, 1.0 }, loop = true, face = true },
-  a25w_hit = { system = "NS_gen_holy_strike", tint = { 0.65, 0.35, 1.0 } },
+  a25w_hit = { system = "NS_gen_holy_strike", tint = { 0.55, 0.12, 1.0 } },  -- batch 11: more saturated, read white
   a25e_spikes = { system = "NS_gen_spikes", tint = { 1.0, 0.12, 0.18 } },
   a25t_victory_spin = { system = "NS_gen_aura_flame", tint = { 1.0, 0.15, 0.2 } },
   -- Batch 9: every timed status on a hero with no look of its own (#8; OmUnitActor SyncStatusCue), and channelling (#17).
-  fx_buff_generic = { system = "NS_gen_aura_motes", tint = { 1.0, 0.85, 0.5 } },
+  fx_buff_generic = { system = "NS_gen_aura_motes", tint = { 1.0, 0.62, 0.18 } },
   fx_channel = { system = "NS_gen_channel", tint = { 0.3, 1.0, 0.8 } },
+  -- Batch 11: the ten spotlight heroes. Several kits carry their body on a cue named like audio (_vo, _sound, _voice)
+  -- whose recipe is a faint sprite pop (fx_recipes/<hero>.lua). 大熊 W b26e_voice keeps its recipe: its red demon mask reads
+  -- better than a pillar (the sweep's frames were taken too late to show it, batch 11).
+  a01r_vo = { system = "NS_gen_spikes_wide", tint = { 0.35, 0.6, 1.0 } },             -- 德川 E 雷霆刃 discharge
+  a01r_thunder_sound = { system = "NS_gen_holy_strike", tint = { 0.35, 0.6, 1.0 } }, -- its proc strike
+  a26w_flak_sound = { system = "NS_gen_muzzle", tint = { 1.0, 0.5, 0.12 } },     -- 濃姬 Q 連銃 (had no art)
+  a26r_crit_gesture = { system = "NS_gen_fx_crit", tint = { 1.0, 0.45, 0.1 } },  -- 濃姬 E crit (had no art)
+  a12w_glow = { system = "NS_gen_spikes_wide", tint = { 0.6, 0.18, 1.0 } },       -- 大谷 Q 智芒乍現 (500 round him)
+  a12e_vo = { system = "NS_gen_spell_cast", tint = { 0.6, 0.3, 1.0 } },          -- 大谷 W 玄能通貫
+  a14t_vo = { system = "NS_gen_nova_pillar", tint = { 1.0, 0.45, 0.08 } },       -- 前田利家 R 狂怒
+  c03e_vo = { system = "NS_gen_nova_shards", tint = { 1.0, 0.55, 0.2 } },        -- 島津 W 震地斧
 }

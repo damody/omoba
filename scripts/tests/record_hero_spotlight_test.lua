@@ -191,15 +191,16 @@ local _,files=list:gsub('\nfile ','')
 assert(files==4,'last frame listed twice: '..files)
 assert(not pcall(spotlight.concat_list,{},'x',30))
 
--- Keyframes: caption and effect (1.2 s after the cast) of every demonstration, nearest frames.
+-- Keyframes: caption, burst (0.45 s after the cast) and effect (1.2 s after it) of every demonstration, nearest frames.
 local many={}
 for index=0,300 do many[#many+1]={frame=index,t=index/30} end
 local shots=spotlight.keyframes({{event='spotlight_slot',slot=0,aim='self',t=2.0},{event='spotlight_cast',slot=0,aim='self',t=3.5},
   {event='spotlight_skipped',slot=1},{event='spotlight_slot',slot=3,aim='enemy',t=8.0}},many)
-assert(#shots==3)
+assert(#shots==4)
 assert(shots[1].frame==60 and shots[1].name=='01_slot0_self_caption')
-assert(shots[2].frame==141 and shots[2].name=='02_slot0_self_effect')
-assert(shots[3].frame==240)
+assert(shots[2].frame==119 and shots[2].name=='02_slot0_self_burst')
+assert(shots[3].frame==141 and shots[3].name=='03_slot0_self_effect')
+assert(shots[4].frame==240)
 
 -- A missing encoder fails early and says where to get one; it is never downloaded.
 local ok,err=pcall(spotlight.ffmpeg,{ffmpeg='target/no-such-dir/ffmpeg.exe'})

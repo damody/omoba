@@ -26,11 +26,11 @@ return function(E)
         L.emitter({ name = "NE_Column", comment = "Column 150 x 640 cm, rising out of the ground.", material = "gen_glow", life = 0.5, count = 1,
           face = "velocity", camera = 20,
           spawn = { L.pos(0, 0, 200), up(1.0) },
-          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(lerp(150.0, 70.0, Particles.NormalizedAge), lerp(200.0, 640.0, sqrt(Particles.NormalizedAge))) * %s };"):format(L.S),
+          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(lerp(260.0, 120.0, Particles.NormalizedAge), lerp(260.0, 760.0, sqrt(Particles.NormalizedAge))) * %s };"):format(L.S),
             L.color(L.tint(3.0, L.FADE)) } }),
-        L.glow({ name = "NE_Base", comment = "Flash at the base 200 cm.", material = "gen_glow", life = 0.2, z = 30, camera = 30, from = 200, to = 120,
+        L.glow({ name = "NE_Base", comment = "Flash at the base 300 cm.", material = "gen_glow", life = 0.25, z = 30, camera = 30, from = 300, to = 160,
           color = L.tint(2.6, L.FADE) }),
-        L.ground({ name = "NE_Ring", comment = "Ground ring 60 -> 230 cm.", material = "gen_ring", life = 0.45, from = 60, to = 230, ease = "out",
+        L.ground({ name = "NE_Ring", comment = "Ground ring 80 -> 360 cm.", material = "gen_ring", life = 0.5, from = 80, to = 360, ease = "out",
           color = L.tint(3.0, L.FADE) }),
         L.sparks({ name = "NE_Up", comment = "18 streaks shooting up.", count = 18, shape = "ring", radius = 40, z = 10, speed = { 10, 40 }, up = 900,
           drag = 2.0, life = { 0.35, 0.55 }, size = { 12, 120 }, color = L.tint(4.5, L.FADE) }),
@@ -162,7 +162,7 @@ return function(E)
           spawn = { L.pos(0, 0, 70), sphere(75),
             "AddVelocity(VelocityMode = FromPoint, RandomnessMode = SimulationDefaults, VelocitySpeed = RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = 10.0, Maximum = 30.0));",
             up(45) },
-          update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(36.0, 36.0) * %s * %s };"):format(PULSE, L.S), L.color(L.tint(4.6, PULSE)) } }),
+          update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(22.0, 22.0) * %s * %s };"):format(PULSE, L.S), L.color(L.tint(2.2, PULSE)) } }),
         L.ground({ name = "NE_Ring", comment = "Ring 150 cm, pulsing.", material = "gen_ring", life = 1.0, rate = 2, loop = "Infinite", z = 4, from = 140, to = 160,
           color = L.tint(2.0, PULSE) }),
       },
@@ -231,29 +231,34 @@ return function(E)
   -- -------------------------------------------------------------------------------------------------------------------
   -- Spikes (`a25e_spikes` Oda's calamity thorns): blades of the tint's colour shooting out of the ground over the area
   -- and stopping short, a dark scorch, a crack ring and dust, 0.8 s.
-  E.spikes = function(L)
+  local function spikes(L, name, k)
+    local function r(v) return v * k end
     return L.system({
-      name = "NS_gen_spikes",
+      name = name,
       comment = "Spikes: blades shooting out of the ground and stopping short, dark scorch, crack ring, dust, 0.8 s.",
       props = { "Color Tint = (1.0, 0.15, 0.2, 1.0)" },
       dur = 1.0,
-      bounds = "box(-300.0, -300.0, -20.0, 300.0, 300.0, 400.0)",
+      bounds = ("box(%.1f, %.1f, -20.0, %.1f, %.1f, 400.0)"):format(-r(300), -r(300), r(300), r(300)),
       emitters = {
-        L.ground({ name = "NE_Scorch", comment = "Dark disc 300 cm.", material = "shade", life = 0.8, from = 260, to = 300, sort = -1,
+        L.ground({ name = "NE_Scorch", comment = "Dark disc 300 cm.", material = "shade", life = 0.8, from = r(260), to = r(300), sort = -1,
           color = L.rgb(0, 0, 0, "0.55 * " .. L.FADE) }),
-        L.ground({ name = "NE_Crack", comment = "Crack ring 120 -> 320 cm.", material = "gen_ring", life = 0.35, from = 120, to = 320, ease = "out",
+        L.ground({ name = "NE_Crack", comment = "Crack ring 120 -> 320 cm.", material = "gen_ring", life = 0.35, from = r(120), to = r(320), ease = "out",
           color = L.tint(3.0, L.FADE) }),
-        L.sparks({ name = "NE_Spikes", comment = "14 blades shooting up over the area, stopped by heavy drag.", count = 14, shape = "ring", radius = 110,
+        L.sparks({ name = "NE_Spikes", comment = "14 blades shooting up over the area, stopped by heavy drag.", count = math.floor(14 * k), shape = "ring", radius = r(110),
           z = 0, speed = { 0, 40 }, up = 1500, drag = 9.0, life = { 0.45, 0.6 }, size = { 55, 240 }, color = L.tint(3.6, "1.0 - Particles.NormalizedAge * Particles.NormalizedAge") }),
-        L.sparks({ name = "NE_Core", comment = "6 tall blades in the middle.", count = 6, shape = "ring", radius = 40, z = 0, speed = { 0, 20 },
-          up = 2000, drag = 9.0, life = { 0.5, 0.65 }, size = { 70, 330 }, color = L.rgb(2.6, 2.2, 2.2, "1.0 - Particles.NormalizedAge * Particles.NormalizedAge") }),
-        L.emitter({ name = "NE_Dust", comment = "8 dust puffs.", material = "gen_smoke", life = { 0.5, 0.8 }, count = 8, sort = -1,
-          spawn = { L.pos(0, 0, 20), ring(90), SPIN, up(60) },
+        L.sparks({ name = "NE_Core", comment = "6 tall blades in the middle.", count = math.floor(6 * k), shape = "ring", radius = r(40), z = 0, speed = { 0, 20 },
+          up = 2000, drag = 9.0, life = { 0.5, 0.65 }, size = { 70, 330 }, color = k > 1 and L.tint(3.2, "1.0 - Particles.NormalizedAge * Particles.NormalizedAge")
+            or L.rgb(2.6, 2.2, 2.2, "1.0 - Particles.NormalizedAge * Particles.NormalizedAge") }),
+        L.emitter({ name = "NE_Dust", comment = "8 dust puffs.", material = "gen_smoke", life = { 0.5, 0.8 }, count = math.floor(8 * k), sort = -1,
+          spawn = { L.pos(0, 0, 20), ring(r(90)), SPIN, up(60) },
           update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(70.0, 140.0, Particles.NormalizedAge) * %s };"):format(L.S),
             L.color(L.rgb(0.15, 0.08, 0.08, "0.6 * " .. L.FADE)) } }),
       },
     })
   end
+  E.spikes = function(L) return spikes(L, "NS_gen_spikes", 1) end
+  -- Wide spikes: the same over a 600-unit cast round the caster (德川 E 雷霆刃), 2.6x the spread and count.
+  E.spikes_wide = function(L) return spikes(L, "NS_gen_spikes_wide", 2.6) end
 
   -- Channel (`fx_channel`, #17): while a unit channels, motes drawn in from a ring round it to the body and a pulsing
   -- glow; the cyan ring growing with the progress stays (UOmCombatVisualSubsystem::SetChannel). Loops until it ends.

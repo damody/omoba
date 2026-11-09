@@ -683,8 +683,9 @@ function M.concat_list(frames,dir,fps)
   return table.concat(lines,'\n')..'\n'
 end
 
--- Keyframes: per demonstration, the caption (spotlight_slot) and the effect 1.2 s after the
--- cast (spotlight_cast), each mapped to the nearest recorded frame.
+-- Keyframes: per demonstration, the caption (spotlight_slot), the burst 0.45 s after the cast
+-- (spotlight_cast: a one-shot effect is over within a second, E-fx batch 11) and the effect 1.2 s after it
+-- (what lands later), each mapped to the nearest recorded frame.
 function M.keyframes(events,frames)
   local function nearest(t)
     local best
@@ -697,13 +698,15 @@ function M.keyframes(events,frames)
   for _,event in ipairs(events) do
     if event.event=='spotlight_slot' or event.event=='spotlight_cast' then
       local t=tonumber(event.t) or 0
-      if event.event=='spotlight_cast' then t=t+1.2 end
-      local row=nearest(t)
-      if row then
-        -- A summon's ability (E595) is named by its summon: its slot is the summon ability index.
-        shots[#shots+1]={name=('%02d_%sslot%s_%s_%s'):format(#shots+1,
-          type(event.summon)=='string' and event.summon:match('^[%w_]+$') and event.summon..'_' or '',event.slot,event.aim or 'self',
-          event.event=='spotlight_slot' and 'caption' or 'effect'),frame=row.frame}
+      local times=event.event=='spotlight_cast' and {{t+0.45,'burst'},{t+1.2,'effect'}} or {{t,'caption'}}
+      for _,at in ipairs(times) do
+        local row=nearest(at[1])
+        if row then
+          -- A summon's ability (E595) is named by its summon: its slot is the summon ability index.
+          shots[#shots+1]={name=('%02d_%sslot%s_%s_%s'):format(#shots+1,
+            type(event.summon)=='string' and event.summon:match('^[%w_]+$') and event.summon..'_' or '',event.slot,event.aim or 'self',
+            at[2]),frame=row.frame}
+        end
       end
     end
   end
