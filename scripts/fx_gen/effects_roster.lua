@@ -456,4 +456,89 @@ return function(E)
       },
     })
   end
+
+  -- ---------------------------------------------------------------------------------------------------------------------
+  -- Batch 5: built-in events (OmUnitActor / OmWorldBridgeActor play them when the row names an Effect).
+
+  -- `fx_level_up`: the own hero gained a level. A gold column, rings rising up the body and stars, 1.2 s.
+  E.level_up = function(L)
+    local fade = L.FADE
+    local function rise(name, at, from, to)
+      return L.emitter({ name = name, comment = "Ring rising up the body.", material = "gen_ring", life = 0.7, count = 1, at = at, dur = 1.6, face = "ground",
+        spawn = { L.pos(0, 0, 10), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 320.0));", "Vector Particles.SpriteFacing = (0.0, 0.0, 1.0);",
+          "Vector Particles.SpriteAlignment = (1.0, 0.0, 0.0);" },
+        update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(%s, %s, Particles.NormalizedAge) * %s };"):format(from, to, L.S),
+          L.color(L.tint(3.0, fade)) } })
+    end
+    return L.system({
+      name = "NS_gen_level_up",
+      comment = "Level up: ground ring, gold column, three rings rising up the body, stars and motes, 1.2 s.",
+      props = { "Color Tint = (1.0, 0.78, 0.25, 1.0)" },
+      dur = 1.6,
+      bounds = "box(-260.0, -260.0, -20.0, 260.0, 260.0, 500.0)",
+      emitters = {
+        L.ground({ name = "NE_Ring", comment = "Ground ring 80 -> 300 cm.", material = "gen_ring", life = 0.7, from = 80, to = 300, ease = "out", z = 4,
+          color = L.tint(3.2, fade) }),
+        L.emitter({ name = "NE_Column", comment = "Column 150 x 420 cm.", material = "gen_glow", life = 0.9, dur = 1.6, face = "velocity", camera = 25,
+          spawn = { L.pos(0, 0, 210), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 1.0));" },
+          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(150.0 * (1.0 - 0.6 * Particles.NormalizedAge), 420.0) * %s };"):format(L.S),
+            L.color(L.tint(1.6, PULSE)) } }),
+        rise("NE_Rise1", 0, "170.0", "110.0"),
+        rise("NE_Rise2", 0.15, "150.0", "100.0"),
+        rise("NE_Rise3", 0.3, "130.0", "90.0"),
+        L.emitter({ name = "NE_Stars", comment = "8 stars round the body.", material = "gen_star", life = { 0.5, 0.8 }, count = 8, at = 0.1, dur = 1.6, camera = 30,
+          spawn = { L.pos(0, 0, 110), sphere("70.0"), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 120.0));", SPIN },
+          update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 70.0 * %s * %s };"):format(PULSE, L.S), L.color(L.tint(4.0, "1.0")) } }),
+        L.sparks({ name = "NE_Motes", comment = "20 motes rising.", count = 20, shape = "ring", radius = 70, z = 10, speed = { 10, 40 }, up = 420, drag = 1.2,
+          life = { 0.6, 1.0 }, size = { 10, 60 }, color = L.tint(5.0, fade) }),
+      },
+    })
+  end
+
+  -- `fx_recall`: a hero recalling home, looping until the recall ends: a circle at the feet, an inner ring closing, a
+  -- column of light and motes drawn up.
+  E.recall = function(L)
+    return L.system({
+      name = "NS_gen_recall",
+      comment = "Recall: ground circle and closing inner ring, column of light, motes drawn up; loops while recalling.",
+      props = { "Color Tint = (0.25, 0.65, 1.0, 1.0)" },
+      loop = "Infinite", dur = 1.0,
+      bounds = "box(-220.0, -220.0, -20.0, 220.0, 220.0, 560.0)",
+      emitters = {
+        L.ground({ name = "NE_Shade", comment = "Dark disc 220 cm.", material = "shade", life = 1.0, rate = 2, loop = "Infinite", z = 2, from = 220, to = 220,
+          sort = -1, color = L.rgb(0.0, 0.0, 0.02, "0.45 * " .. PULSE) }),
+        L.ground({ name = "NE_Circle", comment = "Circle 210 cm.", material = "gen_ring", life = 1.0, rate = 2, loop = "Infinite", z = 4, from = 200, to = 215,
+          color = L.tint(2.6, PULSE) }),
+        L.ground({ name = "NE_Inner", comment = "Inner ring closing 160 -> 60 cm.", material = "gen_ring", life = 0.8, rate = 1.5, loop = "Infinite", z = 5,
+          from = 160, to = 60, color = L.tint(3.0, PULSE) }),
+        L.emitter({ name = "NE_Column", comment = "Column 120 x 500 cm.", material = "gen_glow", life = 1.0, rate = 2, dur = 1.0, loop = "Infinite",
+          face = "velocity", camera = 20,
+          spawn = { L.pos(0, 0, 250), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 1.0));" },
+          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(120.0, 500.0) * %s };"):format(L.S), L.color(L.tint(1.4, "0.7 * " .. PULSE)) } }),
+        L.sparks({ name = "NE_Motes", comment = "14 motes a second rising round the body.", rate = 14, loop = "Infinite", shape = "ring", radius = 100, z = 10,
+          speed = { 5, 20 }, up = 380, drag = 0.8, life = { 0.6, 0.9 }, size = { 9, 50 }, color = L.tint(4.5, L.FADE) }),
+      },
+    })
+  end
+
+  -- `fx_silence`: a violet seal ring over the head with marks falling from it, looping.
+  E.silence = function(L)
+    return L.system({
+      name = "NS_gen_silence",
+      comment = "Silence: violet seal ring and dark disc over the head, marks falling; loops.",
+      props = { "Color Tint = (0.65, 0.3, 1.0, 1.0)" },
+      loop = "Infinite", dur = 1.0,
+      bounds = "box(-150.0, -150.0, 60.0, 150.0, 150.0, 260.0)",
+      emitters = {
+        L.glow({ name = "NE_Shade", comment = "Dark disc 120 cm over the head.", material = "shade", life = 0.5, rate = 4, loop = "Infinite", z = 175,
+          from = 120, to = 120, sort = -1, color = L.rgb(0.02, 0.0, 0.04, "0.45 * " .. PULSE) }),
+        L.ground({ name = "NE_Seal", comment = "Seal ring 110 cm over the head.", material = "gen_ring", life = 0.5, rate = 4, loop = "Infinite", z = 170,
+          from = 115, to = 105, color = L.tint(3.0, PULSE) }),
+        L.ground({ name = "NE_Inner", comment = "Inner ring 60 cm.", material = "gen_ring", life = 0.5, rate = 4, loop = "Infinite", z = 172,
+          from = 55, to = 65, color = L.tint(2.4, PULSE) }),
+        L.sparks({ name = "NE_Fall", comment = "6 marks a second falling from the seal.", rate = 6, loop = "Infinite", shape = "ring", radius = 50, z = 165,
+          speed = { 5, 15 }, up = -200, drag = 0.5, life = { 0.4, 0.6 }, size = { 8, 40 }, color = L.tint(4.0, L.FADE) }),
+      },
+    })
+  end
 end

@@ -52,6 +52,17 @@ omoba 的英雄約 14000 cm（`fx_family.lua`：140 後端單位 × 100；`OmUni
 
 死亡的觸發點：英雄與單位死亡時後端**不會**送一個生命 0 的戰鬥幀，而是直接把實體移出世界（log：最後一筆 `OM_HP` 還有 60 生命，接著 `OM_CORPSE dying=0 own=1 corpse=1`）。所以 `SynchronizeCombatFrame` 的存活→死亡分支從來不會走到，第一版掛在那裡的 `fx_death` 實機沒有出現。改成 `AOmWorldBridgeActor::RemoveEntity` 判定為死亡（`DyingThisFrame` 或自己的英雄）時，在 `BeginCorpse` 之前呼叫 `AOmUnitActor::PlayDeathEventCue()`。復活同理不會走幀分支（英雄是重新出現的新實體）。後端雖然每次重生都排 `ScriptEvent::Respawn`，實機對局（`run_moba_split_local`，自己的英雄 08:56:05 死、08:56:09 以新實體 730 回來）客戶端沒有收到任何重生的 script 事件，所以不靠它。改成 `AOmWorldBridgeActor` 記住每個友方英雄實體的擁有者（`OmFrameEntity.owner`），看到它死亡就記下這個擁有者；同一擁有者的新英雄實體出現時呼叫 `AOmUnitActor::PlayRespawnEventCue()`。只限友方：敵方英雄走出戰霧也是「新出現的實體」，會被誤判成重生。死亡與復活走 `EventCue(..., bFrequent=false)`：用較大的同時數上限，並寫 `OM_CUE … cue=fx_death／fx_respawn` 到 log（這行在畫面外剔除之前寫，所以畫面外的也記得到）。
 
+通用事件（第 5 批）：
+
+| cue | 觸發點 |
+|---|---|
+| `fx_level_up` | `AOmWorldBridgeActor` 的 HUD 段：自己英雄的等級比上次看到的高。用自己的 `LevelCueLevel`，因為 `OwnedHeroLevel` 每個 presentation snapshot 都會清 0 |
+| `fx_recall` | `AOmUnitActor` 的動畫狀態 `bIsRecalling`：回城期間掛一個循環系統在根元件上，取代藍環。旗標在狀態更新之間會閃斷，關掉 0.4 s 才結束 |
+| `fx_heal` | 戰鬥幀的生命差：一次回 4% 以上（自然回血遠低於此；錄影舞台的補滿除外） |
+| `fx_shield`、`fx_root`、`fx_silence`、`fx_slow` | `SyncStatusCue` 的後備：沒有自己外觀的 buff，id 是內建的 `root`／`silence`／`slow`，或 payload 有 `shield_remaining_raw`（護盾） |
+
+`AttachLoop` 建立的循環系統會寫 `OM_CUE_LOOP cue=… unit=…`。
+
 內建暈眩：很多技能的暈眩 buff id 就是 `stun`（不是 `<技能>_stun`），原本只有 `*_stun` 會套 `fx_stun`，`stun` 走一般著色環；`SyncStatusCue` 現在把 `stun` 也對到 `fx_stun`。
 
 `EventCue` 改的是 `OmUnitActor.cpp`（live 輸入），經 `land_to_live` 放回。
