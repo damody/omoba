@@ -55,6 +55,7 @@ omoba 的英雄約 14000 cm（`fx_family.lua`：140 後端單位 × 100；`OmUni
 
 - `D:\omoba` 是新 clone：沒有 Rust、沒有編過 omfue、沒有任何由文字建的資產。已用 rustup 安裝 Rust 1.95.0（`%USERPROFILE%\.cargo`，未改 PATH）與 `cbindgen 0.29.4`。
 - omfue 需要 5 個 `D:\UE5.8` 沒編過的引擎外掛（BpGeneratorUltimate 依賴的 LiveLink、Mover、MassGameplay、LevelSnapshots、ChaosVehiclesPlugin）。在 `D:\UE5.8` 建會改寫共用引擎的 `UnrealEditor.version`／`*.modules` BuildId，ALICE 專案也在用，所以**另外複製一份 `D:\UE5.8_Omoba`**（208 GB，不含 `.git`、DDC、Saved），在副本裡用 `.backup` 還原 29 個 ShaderShift 改寫，建置時設 `UE_5_8_ROOT=D:/UE5.8_Omoba` 並加 `--bootstrap-engine`。`D:\UE5.8` 沒有改動。
+- **`D:\UE5.8_Omoba` 的用途**：只給這台機器的 omoba 使用（omfue 建置、land 影子、實機錄影），避免改到 ALICE 也在用的 `D:\UE5.8`。由 `D:\UE5.8` 複製而來，含 Intermediate，排除 `.git`、DerivedDataCache、Saved 與 ShaderShift 租約；之後在副本內建了 omfue 需要的引擎外掛。BuildId：副本是 `03f4ec13-50c2-4b0c-b245-0392e2df533c`，`D:\UE5.8` 仍是 `de11c6e7-b577-47dd-b438-92b115231aba`，沒有改變。建置時用 `UE_5_8_ROOT=D:/UE5.8_Omoba` 選它。
 - 實際走過的建置：`UE_5_8_ROOT=D:/UE5.8_Omoba`，`build_ue_moba.lua --refresh-engine`（`--bootstrap-engine` 在編輯器已存在時不會初始化）→ 引擎模組在副本內編好，omfue 編好，`dream_assets ensure` 建出 418 個文字資產（含本批 11 個 Niagara、8 個材質），0 個不是由文字建成。`land_to_live` 的影子專案外掛組合不同，第一次也要求改引擎；在副本內對影子跑一次不帶 `-NoEngineChanges` 的 `Build.bat` 後通過。
 - `land_to_live` 修正：候選樹（`M.TREE`）沒有鏡像 `docs/plans/2026-10-24-omfue-month-mvp/source-index`，`hero_source_index roster --check` 在新 clone 上一律失敗、擋下所有 land；已加入鏡像清單。
 - 錄影：spotlight 的時間盒上限 600 秒，冷 DDC 的 shader 暖機會超過；先單獨跑 `ue_shader_warmup`（同一份 launch plan 的參數）再錄。
