@@ -8,7 +8,8 @@
 -- row names an Effect (docs/plans/2026-11-09-vfx-generator-pipeline.md).
 local GOLD = { 1.0, 0.75, 0.15 }
 return {
-  cast = { system = "NS_gen_cast", tint = { 0.1, 0.45, 0.9 } },
+  -- Batch 12: every cast plays it under the skill's own look; dim and grey-blue so it never competes (fx_overlap_check).
+  cast = { system = "NS_gen_cast", tint = { 0.32, 0.36, 0.45 } },
   fx_attack = { system = "NS_gen_fx_attack", tint = { 1.0, 0.55, 0.1 } },
   fx_hit = { system = "NS_gen_fx_hit", tint = { 1.0, 0.42, 0.08 } },
   fx_impact_ring = { system = "NS_gen_fx_impact_ring", tint = { 1.0, 0.45, 0.04 } },
@@ -133,9 +134,13 @@ return {
   a01r_vo = { system = "NS_gen_spikes_wide", tint = { 0.35, 0.6, 1.0 } },             -- 德川 E 雷霆刃 discharge
   a01r_thunder_sound = { system = "NS_gen_holy_strike", tint = { 0.35, 0.6, 1.0 } }, -- its proc strike
   a26w_flak_sound = { system = "NS_gen_muzzle", tint = { 1.0, 0.5, 0.12 } },     -- 濃姬 Q 連銃 (had no art)
-  a26r_crit_gesture = { system = "NS_gen_fx_crit", tint = { 1.0, 0.45, 0.1 } },  -- 濃姬 E crit (had no art)
+  a26r_crit_gesture = { system = "NS_gen_fx_crit", tint = { 1.0, 0.9, 0.35 } },  -- 濃姬 E crit (had no art); yellow, apart from her orange shots
   a12w_glow = { system = "NS_gen_spikes_wide", tint = { 0.6, 0.18, 1.0 } },       -- 大谷 Q 智芒乍現 (500 round him)
   a12e_vo = { system = "NS_gen_spell_cast", tint = { 0.6, 0.3, 1.0 } },          -- 大谷 W 玄能通貫
   a14t_vo = { system = "NS_gen_nova_pillar", tint = { 1.0, 0.45, 0.08 } },       -- 前田利家 R 狂怒
+  -- Batch 12 (fx_overlap_check): 大熊 X shockwave drew the same system as its thunder clap at the same moment.
+  -- 德川 W: the net on each rooted enemy drew the same root ring as the built-in root (fx_root) on top of it.
+  a01e_net = { system = "NS_gen_aura_sigil", tint = { 1.0, 0.6, 0.12 } },
+  b26w_shockwave = { system = "NS_gen_nova_shards", tint = { 1.0, 0.35, 0.1 } },
   c03e_vo = { system = "NS_gen_nova_shards", tint = { 1.0, 0.55, 0.2 } },        -- 島津 W 震地斧
 }
