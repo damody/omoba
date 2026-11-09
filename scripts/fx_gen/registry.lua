@@ -118,4 +118,13 @@ return {
   -- Batch 8: links between two units; the far end is the system's User.To (OmUnitActor CatalogCue).
   c17w_chain = { system = "NS_gen_chain", tint = { 1.0, 0.6, 0.85 } },
   runtime_tether = { system = "NS_gen_chain", tint = { 0.35, 0.55, 1.0 } },
+  -- Batch 9: Oda Nobunaga (a25), crimson calamity and violet lightning: in-game review found the rule-mapped ones weak.
+  a25w_cast = { system = "NS_gen_spell_cast", tint = { 0.65, 0.35, 1.0 } },
+  a25w_bolt = { system = "NS_gen_energy_bolt", tint = { 0.65, 0.35, 1.0 }, loop = true, face = true },
+  a25w_hit = { system = "NS_gen_holy_strike", tint = { 0.65, 0.35, 1.0 } },
+  a25e_spikes = { system = "NS_gen_spikes", tint = { 1.0, 0.12, 0.18 } },
+  a25t_victory_spin = { system = "NS_gen_aura_flame", tint = { 1.0, 0.15, 0.2 } },
+  -- Batch 9: every timed status on a hero with no look of its own (#8; OmUnitActor SyncStatusCue), and channelling (#17).
+  fx_buff_generic = { system = "NS_gen_aura_motes", tint = { 1.0, 0.85, 0.5 } },
+  fx_channel = { system = "NS_gen_channel", tint = { 0.3, 1.0, 0.8 } },
 }

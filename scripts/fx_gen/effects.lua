@@ -518,5 +518,7 @@ end
 
 -- Batch 3: the rest of the default bot roster (effects_roster.lua).
 require("fx_gen.effects_roster")(E)
+-- Batch 9: variants of the nova and the buff aura (effects_variants.lua).
+require("fx_gen.effects_variants")(E)
 
 return E

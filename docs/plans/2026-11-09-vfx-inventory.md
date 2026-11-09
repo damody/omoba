@@ -55,7 +55,17 @@
 
 第 8 批：連線 `c17w_chain`、`runtime_tether` → `NS_gen_chain`。系統宣告 `Position To`，沿著系統到 `To` 的直線在世界空間生成抖動光點；執行期 `CatalogCue` 設 `To`（腳本 cue 是目標；非腳本 cue 是另一端）。omfue 的固定版本 DreamFX 認得 Position 型別，只是建置時會掉預設值，而執行期一定會設值，所以不需要升級外掛。實機：阿市 Q「光鍊罰則」（`ingame_b8_chain_oichi.jpg`）；實際播放的是 `runtime_tether`，每 0.5 秒重播一次；`c17w_chain` 本身在這次錄影沒有發出。
 
-還沒做：塔射擊與投射物實體飛行的實機畫面、#8 通用 buff 環、#17 引導、nova／buff_aura 兩大類逐一細調；連線在遊戲光照下偏白。
+第 9 批：
+
+- 變體：nova 新增光柱、碎片、噴泉、花瓣、脈衝 5 種，buff_aura 新增頭頂光環、浮動光點、火焰、地面印記、閃光 5 種（`scripts/fx_gen/effects_variants.lua`）。`auto.lua` 先看 cue 名稱的字詞（例如 bless→光環、rage→火焰、burst→碎片、mark→脈衝），沒有就依英雄前綴固定挑一種，同一位英雄的技能風格一致、不同英雄分得開。分配後 12 個系統裡最多的是 aura_sigil 51 個；測試要求每種變體最多佔同類的 40%。
+- 織田信長：`a25e_spikes`→新系統 `NS_gen_spikes`（深紅尖刺從地面竄出，加焦痕與塵土）；`a25w_cast`／`a25w_bolt`／`a25w_hit` 改為紫雷；`a25t_victory_spin`（深紅障壁）→深紅火焰光環。
+- #8 通用 buff 環：英雄身上沒有專屬外觀、60 秒內會結束的狀態（施法前搖 `cast_preparation` 除外），改用 `fx_buff_generic`（金色浮動光點）。小兵與長效狀態保留原本的環，避免高負載場景多出大量 Niagara。
+- #17 引導：引導期間在單位上掛 `fx_channel`（`NS_gen_channel`：光點從周圍往身體收攏、身上脈動），原本隨進度放大的青環保留；引導結束或回城時停止。前田慶次 R「瞬雷閃」實機觸發。
+- 光鍊：加一條淡的深色底線，光點減亮，在遊戲光照下看得出藍色。
+- 塔射擊：塔射擊的 `FxProjectile` cue 沒有起點與終點，`FlightCue` 不會執行；塔的砲彈和遠程普攻都是投射物實體，走 `fx_projectile_entity`。暫時加的拍照 log 證實這條路徑在對局中持續觸發，實體位置正確；但唯一一張在畫面內的截圖沒看到飛行光點（可能投射物存活太短），畫面仍未確認。暫時程式已移除。
+- 實機：`ingame_b9_oda.jpg`、`ingame_b9_otani.jpg`、`ingame_b9_maeda_channel.jpg`、`ingame_b9_chain.jpg`；預覽 `preview_b9_variants.jpg`、`preview_b9_spikes_chain.jpg`。
+
+還沒做：投射物實體飛行在畫面上的確認、各英雄逐一細調。
 
 ## 一局預設對局是什麼
 

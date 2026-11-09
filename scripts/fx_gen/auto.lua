@@ -60,11 +60,57 @@ M.PALETTE = {
   { 1.0, 0.55, 0.15 }, { 0.3, 0.65, 1.0 }, { 0.75, 0.35, 1.0 }, { 0.3, 1.0, 0.55 }, { 1.0, 0.3, 0.35 },
   { 1.0, 0.85, 0.3 }, { 0.3, 0.95, 1.0 }, { 1.0, 0.45, 0.8 },
 }
-function M.hero_colour(id)
+function M.hero_hash(id)
   local prefix = id:match("^([%a]+%d+)") or id:match("^([%a]+)") or id
   local h = 0
   for i = 1, #prefix do h = (h * 31 + prefix:byte(i)) % 2147483647 end
-  return M.PALETTE[h % #M.PALETTE + 1]
+  return h
+end
+function M.hero_colour(id) return M.PALETTE[M.hero_hash(id) % #M.PALETTE + 1] end
+
+-- The nova and the buff aura each have variants (effects_variants.lua) so that two heroes' skills in one match read
+-- apart: by the cue's words first, else one per hero (the id's prefix), so a hero's skills share a look.
+M.NOVAS = { "NS_gen_nova", "NS_gen_nova_pillar", "NS_gen_nova_shards", "NS_gen_nova_fountain", "NS_gen_nova_petals", "NS_gen_nova_pulse" }
+M.AURAS = { "NS_gen_buff_aura", "NS_gen_aura_halo", "NS_gen_aura_motes", "NS_gen_aura_flame", "NS_gen_aura_sigil", "NS_gen_aura_sparkle" }
+local NOVA_WORDS = {
+  { "NS_gen_nova_petals", { "petal", "flower", "sakura", "blossom", "rain", "star", "fall" } },
+  { "NS_gen_nova_shards", { "wave", "burst", "explo", "shock", "quake", "blast", "break", "shatter", "storm", "field" } },
+  { "NS_gen_nova_pillar", { "buff", "empower", "bless", "self", "rise", "awaken", "boost", "pray", "pillar", "up" } },
+  { "NS_gen_nova_fountain", { "spring", "fountain", "splash", "geyser", "spirit", "soul" } },
+  { "NS_gen_nova_pulse", { "mark", "tick", "number", "stack", "dot", "single", "pierce", "target" } },
+}
+local AURA_WORDS = {
+  { "NS_gen_aura_halo", { "bless", "holy", "divine", "halo", "pray", "favor", "grace", "angel" } },
+  { "NS_gen_aura_flame", { "rage", "fury", "berserk", "power", "might", "strength", "attack", "atk", "war", "valor", "blood", "frenzy", "roar" } },
+  { "NS_gen_aura_sigil", { "stance", "field", "zone", "area", "domain", "formation" } },
+  { "NS_gen_aura_motes", { "spirit", "soul", "calm", "mana", "wisdom", "mind" } },
+  { "NS_gen_aura_sparkle", { "focus", "luck", "eye", "aim", "keen", "quick", "agile", "evade", "dodge" } },
+}
+local function words_in(id)
+  local set = {}
+  for w in id:gmatch("[^_]+") do set[w] = true end
+  return set
+end
+-- A word list entry matches a whole word of the id, or the start of one ("explo" in "explosion").
+local function pick(id, lists)
+  local set = words_in(id)
+  for _, entry in ipairs(lists) do
+    for _, w in ipairs(entry[2]) do
+      if set[w] then return entry[1] end
+      for word in pairs(set) do if #w >= 5 and word:sub(1, #w) == w then return entry[1] end end
+    end
+  end
+end
+function M.nova(id, el, kind)
+  local by_word = pick(id, NOVA_WORDS)
+  if by_word then return by_word end
+  if el == "water" or el == "wind" then return "NS_gen_nova_fountain" end
+  if el == "dark" then return "NS_gen_nova" end
+  if kind == "area" then return "NS_gen_nova_shards" end
+  return M.NOVAS[(M.hero_hash(id) // 7) % #M.NOVAS + 1]
+end
+function M.aura(id)
+  return pick(id, AURA_WORDS) or M.AURAS[(M.hero_hash(id) // 11) % #M.AURAS + 1]
 end
 
 -- Statuses (looping on the unit) by what the status does, then by element.
@@ -82,7 +128,7 @@ local function status(id, el)
   if el == "wind" then return "NS_gen_windrun" end
   if el == "holy" and has(id, { "godray", "beam", "pillar" }) then return "NS_gen_godray" end
   if has(id, { "orb", "orbit" }) then return "NS_gen_orb" end
-  return "NS_gen_buff_aura"
+  return M.aura(id)
 end
 
 -- One-shot effects and impacts by what they are, then by element.
@@ -98,12 +144,12 @@ local function oneshot(id, el, kind)
   if el == "heal" then return "NS_gen_heal" end
   if el == "holy" or el == "lightning" then return "NS_gen_holy_strike" end
   if el == "earth" then return has(id, { "small", "mini" }) and "NS_gen_slam_small" or "NS_gen_slam" end
-  if el == "dark" or el == "water" or el == "wind" then return "NS_gen_nova" end
+  if el == "dark" or el == "water" or el == "wind" then return M.nova(id, el, kind) end
   if has(id, { "crit" }) then return "NS_gen_fx_crit" end
   if el == "blade" then return "NS_gen_heavy_hit" end
   if kind == "impact" or has(id, { "hit", "impact" }) then return "NS_gen_fx_impact_ring" end
   if kind == "area" then return "NS_gen_slam" end
-  return "NS_gen_nova"
+  return M.nova(id, el, kind)
 end
 
 local function flight(id, el)

@@ -576,7 +576,7 @@ return function(E)
     local jitter2 = "cos(Particles.MaterialRandom * 241.0) * 22.0"
     local function line(name, comment, o)
       return L.emitter({ name = name, comment = comment, material = o.material, life = o.life, count = o.count, dur = 0.6, world = true,
-        face = o.face, camera = o.camera,
+        face = o.face, camera = o.camera, sort = o.sort,
         spawn = {
           ("Position Particles.Position = hlsl { %s };"):format(along:format(o.t or t, o.jx or jitter, o.jy or jitter2, o.z or "110.0")),
           o.spin and "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };" or nil,
@@ -593,9 +593,11 @@ return function(E)
       loop = "Once", dur = 0.6,
       bounds = "box(-400000.0, -400000.0, -20000.0, 400000.0, 400000.0, 40000.0)",
       emitters = {
-        line("NE_Arc", "Arc: 120 glows along the line, jittered 22 cm, 26 cm each.", { material = "gen_glow", life = { 0.25, 0.4 }, count = 120, w = 26, color = L.tint(2.6, L.FADE) }),
+        line("NE_Shade", "Dark under-line: 50 soft shade sprites along the link, so the colour reads on the bright ground.", { material = "shade", life = 0.4, count = 50, w = 40, sort = -1,
+          jx = "0.0", jy = "0.0", color = L.rgb(0.0, 0.0, 0.0, "0.22 * " .. L.FADE) }),
+        line("NE_Arc", "Arc: 100 glows along the line, jittered 22 cm, 26 cm each.", { material = "gen_glow", life = { 0.25, 0.4 }, count = 100, w = 26, color = L.tint(1.6, L.FADE) }),
         line("NE_Core", "Core: 100 small stars on the line itself.", { material = "gen_star", life = { 0.15, 0.3 }, count = 100, w = 12, spin = true,
-          jx = "0.0", jy = "0.0", color = L.tint(3.4, L.FADE) }),
+          jx = "0.0", jy = "0.0", color = L.tint(2.4, L.FADE) }),
         line("NE_From", "Flare where the link starts.", { material = "gen_glow", life = 0.35, count = 1, w = 70, t = "0.0", jx = "0.0", jy = "0.0",
           camera = 30, color = L.tint(2.6, L.FADE) }),
         line("NE_To", "Flare where the link ends.", { material = "gen_glow", life = 0.35, count = 1, w = 90, t = "1.0", jx = "0.0", jy = "0.0",

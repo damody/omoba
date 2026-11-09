@@ -29,7 +29,8 @@ local auto=require('fx_gen.auto')
 local kinds=family.auto_rows()
 local looping={NS_gen_stun=true,NS_gen_guard=true,NS_gen_buff_aura=true,NS_gen_poison_status=true,NS_gen_frost_status=true,
   NS_gen_burn=true,NS_gen_debuff=true,NS_gen_slow=true,NS_gen_root=true,NS_gen_godray=true,NS_gen_windrun=true,NS_gen_orb=true,
-  NS_gen_silence=true,NS_gen_recall=true}
+  NS_gen_silence=true,NS_gen_recall=true,NS_gen_aura_halo=true,NS_gen_aura_motes=true,NS_gen_aura_flame=true,NS_gen_aura_sigil=true,
+  NS_gen_aura_sparkle=true,NS_gen_channel=true}
 local mapped=0
 for id,kind in pairs(kinds) do
   local g=auto.classify(id,kind,nil)
@@ -46,6 +47,18 @@ assert(auto.classify('x_stunned','aura',nil).system=='NS_gen_stun')
 assert(auto.classify('x_fire_hit','impact',nil).system=='NS_gen_b04w_fire_hit')
 assert(auto.classify('x_protect_glow','aura',nil).system=='NS_gen_guard')
 assert(auto.classify('x_sound','sound',nil)==nil)
+-- The nova and the buff aura are split into variants (effects_variants.lua): by words, else one per hero; no variant
+-- takes more than 40% of its shape's cues, and the auras stay looping systems.
+assert(auto.classify('x_holy_bless_glow','aura',nil).system=='NS_gen_aura_halo')
+assert(auto.classify('x_rage','aura',nil).system=='NS_gen_aura_flame')
+assert(auto.classify('x_ground_burst','effect',nil).system=='NS_gen_nova_shards')
+assert(auto.classify('x_dark_mark','effect',nil).system=='NS_gen_nova_pulse')
+local share={}
+for id,kind in pairs(kinds) do local g=auto.classify(id,kind,nil); if g then share[g.system]=(share[g.system] or 0)+1 end end
+local function spread(list) local total=0 for _,s in ipairs(list) do total=total+(share[s] or 0) end
+  for _,s in ipairs(list) do assert((share[s] or 0)<=total*0.4,s..' takes '..tostring(share[s])..' of '..total) end end
+spread(auto.NOVAS) spread(auto.AURAS)
+for _,s in ipairs(auto.AURAS) do assert(looping[s],s..' must loop') end
 assert(auto.classify('a12f_arc_sound','effect',nil)==nil and auto.classify('b26t_voice_roar','effect',nil)==nil)
 assert(auto.classify('a12w_vo','effect',nil)==nil and auto.classify('c05w_volley','effect',nil))
 
