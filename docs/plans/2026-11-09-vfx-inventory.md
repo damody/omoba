@@ -171,6 +171,53 @@
   - 同一時間畫同一系統：佐久間的護盾光與施放共用施放系統（另有 5 個特效同時出現），改為青色脈衝；宮本 R 與 E 同為光柱，R 改為聖光擊；小早川騎乘、光環與通用增益同為光點，騎乘改為疾風、光環改為地面印記；蜂須賀 R 與 W 同為毒數字，R 改為綠色碎片。重錄四位後，宮本與佐久間的同系統重疊消失；佐久間一次 5 個特效同時出現仍在，但已各是不同系統與顏色，保留。
   - 保留不改：頭頂暈眩星星與技能自己的暈眩、睡眠、定身外觀重疊（兩者都在表示同一個狀態）；同一位英雄同一主題的顏色（立花的雷、丹羽的火）；毛利的致盲光就是造成暈眩的那道光；閃現起訖本來就是一組。
 
+第 13 批之二（偏淡技能追查、56 個沒觸發的 cue）：
+
+- 四個偏淡技能的原因：
+  - 竹中 Q：施放時只發音效 cue `a04w_wing_sound`。在 registry 改為藍色召喚特效。
+  - 鳥居 W：施放只有語音，連結狀態是淡青色光環。施放改紅色施法光，被連結的敵人改紅色減益，鳥居自己改紅色火焰光環。
+  - 以上兩招只改 registry，沒有動技能腳本，玩法不變。重錄後確認：竹中 Q 施放 1.0 秒時身邊出現藍色召喚圓頂；鳥居 W 施放時出現紅色光，之後身上有紅色火焰光環（`ingame_b13b_takenaka_torii.jpg`）。被連結敵人身上的紅色減益在這幾格看不太出來。
+  - 瀧川 R：技能本身有 `a32t_sonic_wave`，但錄影時用戶端每次按 R 都回 `Ability R rejected`，技能沒放出來。是錄影條件問題，不是缺特效。
+  - 太原雪齋 Q：伺服器拒絕施放（`cast refused at settlement reason=summon_placement`）。改在離英雄較遠、兩個不同的點施放，仍然被拒。所以不是站位問題：`cast_settlement::plan_summons` 對任一塊岩石的檢查失敗（召喚數值、擁有者與隊伍、放置）就拒絕整次施放。推測是技能本身的玩法問題，不是缺特效，列為後續。
+- 56 個生成了但這次沒觸發的 cue（`target/fxgen/` 下的錄影都算進去），依原因分：
+  - 掛在 `visibility = "hidden"` 的狀態上，約 17 個（`a04w_ambient`、`a20w_waters`、`a21w_attack_projectile`、`a30w_call_bird`、`a35e_seal_flame`、`b07e_insight_beam`、`b10w_spirit_glow`、`b13t_tornado`、`b13d_*`、`b34e_spike_fx`、`c07t_cloud`、`c08w_poison`、`c16r_spirit_glow`、`c24w_viper_poison`、`a29t_spirit_glow` 等）。全部錄影中出現過的 300 種狀態 cue 沒有一個來自 hidden 狀態，所以這類 cue 不會送到畫面。換對局條件也觸發不了。**標記：hidden，刻意不顯示。**是否改由使用者決定，見下方後續事項。
+  - 投射物上的 cue（`a24w_blood_shot`、`b24w_missile`、`b35e_sword_wave`、`a27d_hammer`）：投射物走另一條路，不寫 `OM_CUE` log，要看畫面確認。
+  - 要特定條件：連鎖要第二個目標（`b05w_arc`）、斬殺要低血量目標（`c02t_execute`）、要打建築（`b18t_spikes`）、要死亡或擊殺（`b23d_ghost_death`、`b32d_kill_message`）、要護盾被打破（`a04r_crystal_nova`）、要陷阱被觸發（`c06e_burst`）、被動觸發機率或受傷觸發（`c10r_cleave`、`b35r_lifesteal`、`b03e_vajra`、`c20w_burst`、`b11r_viper_poison_debuff`）。能用多敵人、低血量、建築附近、較長的普攻示範補錄。
+  - 目標類型是 `unit_or_point` 的英雄技能，在 spotlight 全部被用戶端拒絕：瀧川 R `a32_asura_blade`、井伊 D `a06_flame_of_anger`、香宗我部 Q `c10_black_dragon_wave`，伺服器都沒收到施放。原因在用戶端的輸入或自動操作（`OmAutoPilot` 對英雄的 unit_or_point 技能瞄準敵方單位時被拒）。這不是特效問題，列為後續，需要改 omfue 輸入程式。
+  - 技能沒放出來或沒學：`a32t_sonic_wave`（瀧川 R 被拒）、`a06d_breathe_fire`、`c10w_wave*`、隱藏被動 `a28tw_fire_projectile`、野營回復 `natures_attendants`。
+  - `a04e_f`、`b05e_lightning` 原以為是殘留列，其實是道具在用（`docs/character_pipeline/items/pilot_b.lua`）：傳送劍抵達、雷法兵書的觸發。只是 id 前綴看起來像英雄，才被歸到英雄組。保留，改併入道具驗證。
+
+第 15 批（一般對局，`target/fxgen/b15/lane`，15 分鐘，2 位玩家視角，每 5 秒截圖）：
+
+- 錄到的通用事件：
+  - 升級 `fx_level_up` 18 次、復活 `fx_respawn` 1 次、回城 `fx_recall` 約 200 次。
+  - 定身 `fx_root`、緩速 `fx_slow`、暈眩 `fx_stun` 約 940 次、通用增益 `fx_buff_generic`。
+  - 召喚 `b01e_summon`、眼 `OM_WARD` 10 次。
+- 截圖（`ingame_b15_lane.jpg`）：建築、兵線、小兵交戰數字、回城的橘色虛線圈、升級文字都正常出現。
+- 這局沒出現：護盾 `fx_shield`、治療 `fx_heal`。
+- 打野計畫的那一局跑了兩次，都卡在用戶端程序啟動逾時（`runtime-p1 ready timeout`）：伺服器正常運作，用戶端也已連上 KCP，但一直沒回報就緒。是 `run_moba_role_ue` 搭配 `moba_nobu_jungle_check.lua` 的啟動問題，列為後續；野怪與樹木還沒實機確認。
+- 預設陣容 14 個未確認的 cue，這局 10 位英雄都有上場，但一個都沒出現。原因：
+  - 4 個暈眩或定身狀態（`b06e_stunned`、`b29w_stunned`、`c15t_stunned`、`c17w_root_glow`）和內建的 stun／root 共用同一個狀態 key。`status_buffs.lua` 讓內建 buff 保留這個 key，所以畫面播的是內建 `fx_stun`／`fx_root`，外觀已涵蓋。`a34w_frozen` 推測也是同樣原因。
+  - 3 個掛在 hidden 狀態：`a02w_orb_projectile`、`a07w_shield`、`c15e_fire`。
+  - 其餘要特定條件：牽制連線 `c17w_chain`／`c17w_break`、數字事件 `a02w_poison_number`、增益中普攻 `c15t_arrow_attack`、D 技能 `c17d_heal`。
+
+後續事項（待使用者決定）：讓 hidden 狀態的外觀 cue 只給擁有方看到
+
+- 現況：
+  - `scripts/lua_data/templates/status_buffs.lua:53` 只給 `buff`／`debuff` 狀態建立 buff 項目。hidden 狀態沒有 buff id，`BuffVisualState::from_store`（`omoba-core/src/runtime/buff_visual_state.rs:23`）就把它丟掉，畫面端永遠收不到它的 cue。
+  - 依隊伍過濾已經存在：`team_projector.rs:2131` 的 `team_safe_components_with_facts` 對非擁有隊伍只留 `buff_is_public` 的圖示。
+- 只把 hidden 加進 buff 清單會有副作用：擁有方 HUD 會多出這些狀態的圖示，違反 hidden 的原意。標成 `reveal = "public"` 的也會送給敵方。
+- 需要的四層改法：
+  1. `status_buffs.lua`：hidden 而且有 `cue` 的狀態，建立 `cue_only = true` 的項目，並強制 `public = nil`，敵方就收不到。
+  2. `omoba-template-ids/build.rs`：照 `buff_is_public` 的寫法產生 `buff_is_cue_only`。
+  3. Unreal codegen：把 cue_only 帶進 buff 目錄。
+  4. HUD 狀態列不畫 cue_only 的圖示，`SyncStatusCue` 照常播 cue。
+- 測試：照 `team_projector.rs:2349`（`buff_visual_state_shows_every_icon_to_the_owner_team_and_public_ones_to_others`）加一個，確認 cue_only 項目只出現在擁有隊伍，敵方收不到。另外補 `status_cues_test.lua` 的對應案例。
+- 注意：
+  - lua_data、codegen、omfue C++ 都是 live 輸入，要走 `land_to_live`。
+  - buff 數字 id 依清單順序產生，會重排，content hash 也會變。
+  - 擁有者 id 為 0 的單位（`owner_player_id == 0`）連同隊都只看得到公開圖示。
+
 還沒做：真實動作（FlowHMR）接進十位英雄後重新對準特效時機並重錄。
 
 ## 一局預設對局是什麼

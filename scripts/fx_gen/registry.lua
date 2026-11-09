@@ -152,4 +152,9 @@ return {
   c18w_ride_fx = { system = "NS_gen_windrun", tint = { 0.75, 0.35, 1.0 } },       -- 小早川 ride: same motes as his aura
   c18d_aura_fx = { system = "NS_gen_aura_sigil", tint = { 0.75, 0.35, 1.0 } },   -- 小早川 aura: same motes as the generic buff
   a09t_poison_burst = { system = "NS_gen_nova_shards", tint = { 0.3, 1.0, 0.15 } }, -- 蜂須賀 R: same poison numbers as W
+  -- Batch 13b: abilities whose own cues were sound-only or a faint halo (registry only, no script change).
+  a04w_wing_sound = { system = "NS_gen_summon", tint = { 0.3, 0.65, 1.0 } },    -- 竹中 Q 式神．水: the shikigami appear by him
+  a16e_vo = { system = "NS_gen_spell_cast", tint = { 1.0, 0.12, 0.15 } },       -- 鳥居 W 血魄連結 cast
+  a16e_link_aura = { system = "NS_gen_debuff", tint = { 1.0, 0.12, 0.15 } },    -- the linked enemy: was a cyan halo
+  a16e_status_effect = { system = "NS_gen_aura_flame", tint = { 0.85, 0.08, 0.12 } }, -- 鳥居 himself while linked
 }
