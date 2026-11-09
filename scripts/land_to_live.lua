@@ -40,7 +40,10 @@ M.TREE={'rust-toolchain.toml','omoba-core','omoba-content-model','omoba-template
   'run_2player.bat','omoba-netem-proxy','openspec',
   -- hero DLL crates generate their Rust in build.rs from the v3 documents with
   -- docs/character_pipeline/tools/v3_rust.lua (M3' ④).
-  'docs/character_pipeline'}
+  'docs/character_pipeline',
+  -- hero_source_index.lua roster --check (M.GENERATED) reads the source catalog; a tree without it
+  -- refuses every batch on a fresh clone, where no earlier mirror left a copy behind.
+  'docs/plans/2026-10-24-omfue-month-mvp/source-index'}
 M.SKIP={target=true,['.git']=true,log=true}
 M.CHECKS={'codegen','cargo','ubt'}
 M.CARGO_JOB_COMMIT_BYTES=5*1024*1024*1024//2

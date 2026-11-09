@@ -12,7 +12,7 @@ local M={}
 M.BEGIN='# Built from text (scripts/dream_untrack.lua): run build_ue_moba after a clone'
 M.END='# End of assets built from text'
 -- Everything directly in these is text, so a new asset there needs no new line.
-M.WHOLE={'Content/Omoba/VFX/Fx','Content/Omoba/VFX/Fx/Instances','Content/Omoba/VFX/Fx/Systems','Content/Omoba/VFX/Fx/Textures'}
+M.WHOLE={'Content/Omoba/VFX/Fx','Content/Omoba/VFX/Fx/Instances','Content/Omoba/VFX/Fx/Systems','Content/Omoba/VFX/Fx/Textures','Content/Omoba/VFX/Gen'}
 
 -- The .gitignore text with the block replaced.
 function M.ignore_text(text,files)

@@ -488,7 +488,16 @@ local function number(v) return (("%.3f"):format(v):gsub("0+$", ""):gsub("%.$", 
 -- One CueOverrides row. Radius and duration are not here: they arrive with the cue from the package.
 -- Recipes say sizes in backend units, like the packages; the game's world is 100 cm to the unit.
 M.WORLD_CM = 100
+-- Cues drawn by a generated system (scripts/fx_gen/registry.lua) take that row instead of their recipe.
+M.GENERATED = require("fx_gen.registry")
+function M.generated_row(id)
+  local g = M.GENERATED[id]
+  local f = { ('Effect="/Game/Omoba/VFX/Gen/%s.%s"'):format(g.system, g.system), "EffectScale=" .. number(g.scale) }
+  if g.tint then f[#f + 1] = ("EffectTint=(R=%s,G=%s,B=%s,A=1)"):format(number(g.tint[1]), number(g.tint[2]), number(g.tint[3])) end
+  return ('("%s",(%s))'):format(id, table.concat(f, ","))
+end
 function M.ini_row(id)
+  if M.GENERATED[id] then return M.generated_row(id) end
   local r = M.resolve(id)
   local f = {}
   local function add(k, v) f[#f + 1] = k .. "=" .. v end
@@ -567,9 +576,12 @@ function M.merge_ini(text)
   assert(before, "no CueOverrides in the ini")
   local rows, seen = M.split_rows(value), {}
   for _, row in ipairs(rows) do
-    if M.RECIPES[row.id] then row.text = M.ini_row(row.id); seen[row.id] = true end
+    if M.RECIPES[row.id] or M.GENERATED[row.id] then row.text = M.ini_row(row.id); seen[row.id] = true end
   end
   for _, id in ipairs(sorted(M.RECIPES)) do
+    if not seen[id] then rows[#rows + 1] = { id = id, text = M.ini_row(id) }; seen[id] = true end
+  end
+  for _, id in ipairs(sorted(M.GENERATED)) do
     if not seen[id] then rows[#rows + 1] = { id = id, text = M.ini_row(id) } end
   end
   local out = {}

@@ -1,0 +1,19 @@
+-- Material instances of the generated effects: name -> { parent, texture, scalars }. Written by scripts/fx_gen.lua to
+-- omfue/DShader/Omoba/VFX/Gen/MI_gen_<name>.dsi. Textures are the family's (scripts/fx_family.lua IMAGES).
+-- Halo = 1 keeps the hue whole whatever the texture's colour, Mono = 1 drops it, so the particle colour is the colour.
+return {
+  -- A white streak with a bright head, upright: its top follows the velocity of a velocity-aligned sprite.
+  streak = { parent = "M_OmFxSprite", texture = "T_fx_glow_tracer", scalars = { Black = 0, Gain = 1.2, Halo = 1, Mono = 1 } },
+  -- A soft round glow that takes any colour at full saturation.
+  glow = { parent = "M_OmFxSprite", texture = "T_fx_soft_glow", scalars = { Black = 0, Gain = 1.0, Halo = 1, Mono = 1 } },
+  -- A four-point star, white body.
+  star = { parent = "M_OmFxSprite", texture = "T_fx_spark_star", scalars = { Black = 0.04, Gain = 1.4, Halo = 1, Mono = 1 } },
+  -- A thin bright ring.
+  ring = { parent = "M_OmFxSprite", texture = "T_fx_glow_thin_ring", scalars = { Black = 0, Gain = 1.0, Halo = 1, Mono = 1 } },
+  -- A soft wide shock ring.
+  shock = { parent = "M_OmFxSprite", texture = "T_fx_shock_ring", scalars = { Black = 0.02, Gain = 1.1, Halo = 1, Mono = 1 } },
+  -- 4 x 4 fire flipbook, grey: the particle colour is the fire colour (its own orange burns white when lit).
+  flame = { parent = "M_OmFxSprite", texture = "T_fx_flame_sheet", scalars = { Cols = 4, Black = 0.08, Gain = 1.0, Mono = 1 } },
+  -- 4 x 4 smoke flipbook played over each particle's life.
+  smoke = { parent = "M_OmFxSprite", texture = "T_fx_smoke_sheet", scalars = { Cols = 4, Black = 0.05, Gain = 0.8, Mono = 1, Soft = 0 } },
+}

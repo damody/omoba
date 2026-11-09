@@ -1,0 +1,887 @@
+priority	id	category	owner	roster_tier	cue_kind	current_presentation	frequency	in_default_match	slot	evidence_or_uses
+100	evt_attack_impact_flash	普攻	小兵/塔/野怪/非十位英雄(全部)	通用事件	-	佔位：55cm黃色圓盤 0.16s(OnAttackPhase Impact，無 fx_swing/fx_strike 時)	every-second	是	-	OmUnitActor.cpp:1162-1167; 只有10位Spotlight有 fx_swing_/fx_strike_ (DefaultGame.ini:35)
+99	fx_hit	命中	所有單位受傷	通用事件	-	共用族：地面圖 MIG_fx_blink_flash 0.25s(無粒子)	every-second	是	-	OmUnitActor.cpp:1359-1378
+98	evt_projectile_flight	普攻	遠程小兵/塔/遠程英雄/技能投射物	通用事件	-	佔位：投射物色帶 Ribbon 0.2s(OmProjectileCueStyle 顏色)；NS_Om_Attack_*/NS_Om_Proj_* 規格未接線	every-second	是	-	OmUnitActor.cpp:1334-1344; OmProjectileStyles.cpp 僅8個TD投射物; omfue/VFXSpecs/projectiles 無程式引用
+97	fx_impact_ring	命中	投射物命中	通用事件	-	共用族：地面細環圖 0.22s	every-second	是	-	OmUnitActor.cpp:1409-1430
+96	evt_tower_attack	塔	MOBA 外塔/主堡塔(single_lane_tower, moba_nexus_tower)	通用事件	-	無專屬：OnTowerFire 只在 debug 畫線；走普攻圓盤＋投射物色帶(推測)	every-second(推塔時)	是	-	OmUnitActor.cpp:1320-1332
+95	evt_death	通用事件	所有單位死亡	通用事件	-	佔位：地面紅環 180cm 0.65s	per-fight(小兵每波)	是	-	OmUnitActor.cpp:915-921; Blueprint PresentationCueSlots 皆空(Content 內無此欄位字串)
+93	fx_stun	Buff狀態	所有 *_stun 且無專屬 status cue 的暈眩	通用事件	-	共用族：NS_fx_aura＋星星圖(頭頂)	per-fight	是	-	OmUnitActor.cpp:2054-2058
+92	evt_buff_generic_ring	Buff狀態	無 status cue 的所有 buff/debuff(含 slow/root/silence/shield/heal 內建狀態)	通用事件	-	佔位：腳下著色環(BuffKind ring, 透明度脈動)	per-fight	是	-	OmUnitActor.cpp:1574; OmCombatVisualSubsystem.cpp:571-582
+91	fx_crit	命中	暴擊	通用事件	-	共用族：地面圖 MIG_fx_glow_crit 0.35s＋飄字	per-fight	是	-	OmUnitActor.cpp:1394-1407
+90	evt_recall	通用事件	英雄回城	通用事件	-	佔位：腳下藍環 r95 持續	per-fight(每人每數分鐘)	是	-	OmCombatVisualSubsystem.cpp:536-548
+89	evt_level_up	通用事件	英雄升級	通用事件	-	無世界特效：僅 HUD 文字「等級提升！」	per-fight	是	-	OmHeroLevelFeedback.cpp:35
+88	evt_respawn	通用事件	英雄復活	通用事件	-	佔位：地面藍環 180cm 0.65s	per-fight	是	-	OmUnitActor.cpp:915-921
+87	evt_shield_generic	Buff狀態	護盾(通用)	通用事件	-	無特效：只有 HUD 文字「護盾 N · 剩N秒」	per-fight	是	-	OmShieldPresentation.cpp:6-9
+86	evt_cc_generic	Buff狀態	內建 stun/root/silence/slow(非技能包狀態)	通用事件	-	HUD 文字標籤＋通用環；stun 名稱不以 _stun 結尾時不會套 fx_stun	per-fight	是	-	OmCrowdControlPresentation.cpp:2-8
+85	evt_heal_generic	Buff狀態	治療/回血(通用)	通用事件	-	無特效：只有綠色飄字(Healing slot 無 Blueprint 填)	per-fight	是	-	OmUnitActor.cpp:1963-1976
+84	move_slow	Buff狀態	被引用的減速 status	通用事件	-	共用族：地面鎖鏈圖 MIG_fx_slow_chains	per-fight	是	-	DefaultGame.ini:35 move_slow
+83	evt_channel	通用事件	所有引導技能	通用事件	-	佔位：腳下青環隨進度放大	per-fight	是	-	OmCombatVisualSubsystem.cpp:549-569
+82	cast	英雄技能	所有技能 cast 事件(cue kind=cast)	通用事件	-	共用族：NS_fx_pop 藍星＋細環 0.12s	per-fight	是	-	DefaultGame.ini:35 cast; OmUnitActor.cpp:251-256
+81	evt_ability_nostyle	英雄技能	無 catalog cue 且無 style 的技能事件	通用事件	-	佔位：55-60cm 圓盤 0.18-0.2s；OmAbilityStyles 的4個 key(sniper_mode等)對不上實際 ability id b01_*	per-fight	是	-	OmUnitActor.cpp:268-269; OmAbilityStyles.cpp:8-11
+80	evt_ai_vfx_unwired	英雄技能	預設陣容 9 位的 NS_AI_* 施放/範圍/命中/光環規格	通用事件	-	未接線：OmAbilityVfxCatalog 869 筆全無 Cast/Area/Impact/Aura 路徑	per-fight	是	-	OmGenerated/Private/OmAbilityVfxCatalog.cpp(0 筆 Set.Cast); omfue/VFXSpecs/*
+78	evt_jungle_return	野怪	野怪脫戰返回/重置	通用事件	-	無特效：只有 HUD 標籤	per-fight	是	-	OmJungleReturnPresentation.cpp:5-8
+77	evt_summon_appear	召喚	召喚物出現(summon kind cue/formation)	通用事件	-	佔位：環(summon kind 160cm)或 formation 環＋刻線	per-fight	是	-	OmCueCatalog.cpp:106; OmUnitActor.cpp:271-280
+76	spell_hint	通用事件	技能預警(spell_hint/spell_hint_self)	通用事件	-	共用族：地面圖 glow_ring_marks/arcane_circle	per-fight	是	-	DefaultGame.ini:35
+75	ground_damage_zone	通用事件	地面傷害區(runtime)	通用事件	-	佔位：Area 橘環	per-fight	是	-	DefaultGame.ini:35
+74	runtime_tether	通用事件	連線/拴繩(runtime)	通用事件	-	佔位：Link 色帶	per-fight	是	-	DefaultGame.ini:35
+72	evt_status_looks	Buff狀態	隱身/變形/分身外觀	通用事件	-	材質覆蓋(非粒子)	rare	是	-	OmUnitActor.cpp:1468-1523
+70	a02w_poison_number	英雄技能	inahime(A02 稻姬)	預設Bot陣容	effect	無覆寫→類型佔位(effect)	per-fight(高)/每局	是	一般技	a02_venom_arrow:status a02w_orb on_attack_hit cue
+70	a07r_crit	英雄技能	honda_tadakatsu(A07 本多忠勝)	預設Bot陣容	effect	無覆寫→類型佔位(effect)	per-fight(高)/每局	是	一般技	a07_shattering_spear:on_attack_windup in if cue; a07_shattering_spear:on_attack_windup in chance cue
+70	b04w_fire_hit	英雄技能	date_masamune(B04 伊達政宗)	預設Bot陣容	impact	無覆寫→類型佔位(impact)	per-fight(高)/每局	是	一般技	b04_flame_trail_dash:status b04w_trigger on_hit in projectile.on_hit cue
+70	b06e_hit	英雄技能	sanada_yukimura(B06 真田幸村)	預設Bot陣容	impact	無覆寫→類型佔位(impact)	per-fight(高)/每局	是	一般技	B06:shared:on_hit in projectile.on_hit cue
+70	b08w_hit_sound	英雄技能	asai_nagamasa(B08 淺井長政)	預設Bot陣容	impact	無覆寫→類型佔位(impact)	per-fight(高)/每局	是	一般技	b08_fang_slash:on_hit in projectile.on_hit cue
+70	c15w_impact	英雄技能	tamako(C15 玉子)	預設Bot陣容	impact	無覆寫→類型佔位(impact)	per-fight(高)/每局	是	一般技	c15_scatter_shot:on_hit in projectile.on_hit cue
+70	generic_stunned	Buff狀態	道具 the_great_sword_of_anger 暈眩	道具	-	通用形狀 NS_shape_aura＋保留佔位環	per-fight	是(若 bot 買)	-	status-cues-v1.json; DefaultGame.ini:35
+68	b08d_hit_sound	英雄技能	asai_nagamasa(B08 淺井長政)	預設Bot陣容	impact	無覆寫→類型佔位(impact)	per-fight(高)/每局	是	被動/觸發	b08_endless_fang:on_hit in projectile.on_hit cue
+66	a02e_bow_glow	英雄技能	inahime(A02 稻姬)	預設Bot陣容	aura	無覆寫→類型佔位(aura)	per-fight/每局	是	一般技	a02_wind_prayer:status a02e_haste .cue
+66	a02e_cast	英雄技能	inahime(A02 稻姬)	預設Bot陣容	effect	無覆寫→類型佔位(effect)	per-fight/每局	是	一般技	a02_wind_prayer:on_cast cue
+66	a02w_orb_projectile	英雄技能	inahime(A02 稻姬)	預設Bot陣容	aura	無覆寫→類型佔位(aura)	per-fight/每局	是	一般技	a02_venom_arrow:status a02w_orb .cue
+66	a02w_poison_glow	英雄技能	inahime(A02 稻姬)	預設Bot陣容	aura	無覆寫→類型佔位(aura)	per-fight/每局	是	一般技	a02_venom_arrow:status a02w_poison .cue
+66	a07t_cleave	英雄技能	honda_tadakatsu(A07 本多忠勝)	預設Bot陣容	effect	無覆寫→類型佔位(effect)	per-fight(高)/每局	是	大招	a07_strongest:status a07t_strongest on_attack_hit cue
+66	a07w_shield	英雄技能	honda_tadakatsu(A07 本多忠勝)	預設Bot陣容	aura	無覆寫→類型佔位(aura)	per-fight/每局	是	一般技	a07_unscathed:status a07w_guard .cue
+66	a34e_frost	英雄技能	omatsu(A34 阿松)	預設Bot陣容	aura	無覆寫→類型佔位(aura)	per-fight/每局	是	一般技	a34_iceberg_strike:status a34e_slow .cue
+66	a34e_iceberg	英雄技能	omatsu(A34 阿松)	預設Bot陣容	effect	無覆寫→類型佔位(effect)	per-fight/每局	是	一般技	a34_iceberg_strike:on_cast cue
+66	a34r_breath	英雄技能	omatsu(A34 阿松)	預設Bot陣容	projectile	無覆寫→類型佔位(projectile)	per-fight/每局	是	一般技	a34_frost_breath:on_cast projectile.cue
+66	a34r_cast	英雄技能	omatsu(A34 阿松)	預設Bot陣容	effect	無覆寫→類型佔位(effect)	per-fight/每局	是	一般技	a34_frost_breath:on_cast cue
+66	a34r_frost	英雄技能	omatsu(A34 阿松)	預設Bot陣容	aura	無覆寫→類型佔位(aura)	per-fight/每局	是	一般技	a34_frost_breath:status a34r_frostbite .cue
+66	a34w_bolt	英雄技能	omatsu(A34 阿松)	預設Bot陣容	projectile	無覆寫→類型佔位(projectile)	per-fight/每局	是	一般技	a34_frost_bolt:on_cast projectile.cue
+66	a34w_cast	英雄技能	omatsu(A34 阿松)	預設Bot陣容	effect	無覆寫→類型佔位(effect)	per-fight/每局	是	一般技	a34_frost_bolt:on_cast cue
+66	a34w_frozen	英雄技能	omatsu(A34 阿松)	預設Bot陣容	aura	無覆寫→類型佔位(aura)	per-fight/每局	是	一般技	a34_frost_bolt:status a34w_freeze .cue
+66	b01e_summon	英雄技能	saika_magoichi(B01 雜賀孫市)	預設Bot陣容	effect	無覆寫→類型佔位(effect)	per-fight/每局	是	一般技	b01_saika_corps:on_cast cue
+66	b01w_sniper_stance	英雄技能	saika_magoichi(B01 雜賀孫市)	預設Bot陣容	aura	無覆寫→類型佔位(aura)	per-fight/每局	是	一般技	b01_sniper_mode:status b01w_sniper .cue
+66	b04t_shot	英雄技能	date_masamune(B04 伊達政宗)	預設Bot陣容	effect	無覆寫→類型佔位(effect)	per-fight(高)/每局	是	大招	b04_tanegashima:status b04t_gun on_attack_launch cue
+66	b04w_fire	英雄技能	date_masamune(B04 伊達政宗)	預設Bot陣容	projectile	無覆寫→類型佔位(projectile)	per-fight/每局	是	一般技	b04_flame_trail_dash:status b04w_trigger on_created projectile.cue
+66	b04w_path	英雄技能	date_masamune(B04 伊達政宗)	預設Bot陣容	effect	無覆寫→類型佔位(effect)	per-fight/每局	是	一般技	b04_flame_trail_dash:on_cast cue
+66	b06e_flame_bolt	英雄技能	sanada_yukimura(B06 真田幸村)	預設Bot陣容	projectile	無覆寫→類型佔位(projectile)	per-fight/每局	是	一般技	B06:shared:projectile.cue
+66	b06e_stunned	英雄技能	sanada_yukimura(B06 真田幸村)	預設Bot陣容	aura	無覆寫→類型佔位(aura)	per-fight/每局	是	一般技	b06_flame_fangs:status b06e_stun .cue
+66	b06r_cooldown_tint	英雄技能	sanada_yukimura(B06 真田幸村)	預設Bot陣容	aura	無覆寫→類型佔位(aura)	per-fight/每局	是	一般技	b06_mind_eye:status b06r_cooldown .cue
+66	b06r_guard_glow	英雄技能	sanada_yukimura(B06 真田幸村)	預設Bot陣容	aura	無覆寫→類型佔位(aura)	per-fight/每局	是	一般技	b06_mind_eye:status b06r_guard .cue
+66	b06t_hit_shake	英雄技能	sanada_yukimura(B06 真田幸村)	預設Bot陣容	effect	無覆寫→類型佔位(effect)	per-fight(高)/每局	是	大招	b06_first_warrior:status b06t_warrior on_attack_hit cue
+66	b06w_rally_glow	英雄技能	sanada_yukimura(B06 真田幸村)	預設Bot陣容	aura	無覆寫→類型佔位(aura)	per-fight/每局	是	一般技	b06_brave_warriors:status b06w_rally .cue
+66	b08e_mana_burn	英雄技能	asai_nagamasa(B08 淺井長政)	預設Bot陣容	effect	無覆寫→類型佔位(effect)	per-fight/每局	是	一般技	b08_flash_cut:on_cast in if cue
+66	b08r_soul_shield	英雄技能	asai_nagamasa(B08 淺井長政)	預設Bot陣容	aura	無覆寫→類型佔位(aura)	per-fight/每局	是	一般技	b08_living_soul:status b08r_buff .cue
+66	b08w_fang	英雄技能	asai_nagamasa(B08 淺井長政)	預設Bot陣容	projectile	無覆寫→類型佔位(projectile)	per-fight/每局	是	一般技	b08_fang_slash:on_cast projectile.cue
+66	b29e_armor_ring	英雄技能	murakami_yoshikiyo(B29 村上義清)	預設Bot陣容	aura	無覆寫→類型佔位(aura)	per-fight/每局	是	一般技	b29_quake_axe:status b29e_armor_break .cue
+66	b29e_aura_glow	英雄技能	murakami_yoshikiyo(B29 村上義清)	預設Bot陣容	aura	無覆寫→類型佔位(aura)	per-fight/每局	是	一般技	b29_quake_axe:status b29e_aura .cue
+66	b29e_move_slow	英雄技能	murakami_yoshikiyo(B29 村上義清)	預設Bot陣容	aura	無覆寫→類型佔位(aura)	per-fight/每局	是	一般技	b29_quake_axe:status b29e_slow .cue
+66	b29e_slam	英雄技能	murakami_yoshikiyo(B29 村上義清)	預設Bot陣容	effect	無覆寫→類型佔位(effect)	per-fight/每局	是	一般技	b29_quake_axe:on_cast in delay cue
+66	b29e_thunderclap	英雄技能	murakami_yoshikiyo(B29 村上義清)	預設Bot陣容	effect	無覆寫→類型佔位(effect)	per-fight/每局	是	一般技	b29_quake_axe:on_cast cue
+66	b29r_morale_glow	英雄技能	murakami_yoshikiyo(B29 村上義清)	預設Bot陣容	aura	無覆寫→類型佔位(aura)	per-fight/每局	是	一般技	b29_morale_boost:status b29r_morale .cue
+66	b29w_earthshock	英雄技能	murakami_yoshikiyo(B29 村上義清)	預設Bot陣容	effect	無覆寫→類型佔位(effect)	per-fight/每局	是	一般技	b29_ground_slam:on_cast cue
+66	b29w_stunned	英雄技能	murakami_yoshikiyo(B29 村上義清)	預設Bot陣容	aura	無覆寫→類型佔位(aura)	per-fight/每局	是	一般技	b29_ground_slam:status b29w_stun .cue
+66	blink_dagger_start/end	召喚師技能	閃現(道具/召喚師)	道具	-	通用形狀 NS_shape_burst	rare	否(預設 recipe 無召喚師技能)	-	moba_summoner_loadout_example.lua:1
+66	c15e_burst_arrow	英雄技能	tamako(C15 玉子)	預設Bot陣容	effect	無覆寫→類型佔位(effect)	per-fight/每局	是	一般技	c15_burst_arrow:on_cast cue
+66	c15e_fire	英雄技能	tamako(C15 玉子)	預設Bot陣容	aura	無覆寫→類型佔位(aura)	per-fight/每局	是	一般技	c15_burst_arrow:status c15e_fire_field .cue
+66	c15t_arrow_attack	英雄技能	tamako(C15 玉子)	預設Bot陣容	effect	無覆寫→類型佔位(effect)	per-fight(高)/每局	是	大招	c15_hundred_arrows:status c15t_arrow_power on_attack_launch cue
+66	c15w_frost_arrow	英雄技能	tamako(C15 玉子)	預設Bot陣容	projectile	無覆寫→類型佔位(projectile)	per-fight/每局	是	一般技	c15_scatter_shot:on_cast in for_each projectile.cue
+66	c17e_blessing_glow	英雄技能	oichi(C17 阿市)	預設Bot陣容	aura	無覆寫→類型佔位(aura)	per-fight/每局	是	一般技	c17_victory_blessing:status c17e_blessing .cue
+66	c17e_cast	英雄技能	oichi(C17 阿市)	預設Bot陣容	effect	無覆寫→類型佔位(effect)	per-fight/每局	是	一般技	c17_victory_blessing:on_cast cue
+66	c17r_flash	英雄技能	oichi(C17 阿市)	預設Bot陣容	effect	無覆寫→類型佔位(effect)	per-fight/每局	是	一般技	c17_divine_strike:on_cast cue
+66	c17w_chain	英雄技能	oichi(C17 阿市)	預設Bot陣容	link	無覆寫→類型佔位(link)	per-fight/每局	是	一般技	c17_light_chain:on_cast in if tether.cue
+66	c17w_guard_glow	英雄技能	oichi(C17 阿市)	預設Bot陣容	aura	無覆寫→類型佔位(aura)	per-fight/每局	是	一般技	c17_light_chain:status c17w_guard .cue
+66	c17w_root_glow	英雄技能	oichi(C17 阿市)	預設Bot陣容	aura	無覆寫→類型佔位(aura)	per-fight/每局	是	一般技	c17_light_chain:status c17w_root .cue
+64	a07d_glow	英雄技能	honda_tadakatsu(A07 本多忠勝)	預設Bot陣容	aura	無覆寫→類型佔位(aura)	per-fight/每局	是	被動/觸發	a07_rouse:status a07d_rouse .cue
+64	b08d_afterimage	英雄技能	asai_nagamasa(B08 淺井長政)	預設Bot陣容	effect	無覆寫→類型佔位(effect)	per-fight/每局	是	被動/觸發	b08_endless_fang:on_cast in repeat cue
+64	b08d_fang	英雄技能	asai_nagamasa(B08 淺井長政)	預設Bot陣容	projectile	無覆寫→類型佔位(projectile)	per-fight/每局	是	被動/觸發	b08_endless_fang:on_cast in delay projectile.cue
+63	a07e_slam	英雄技能	honda_tadakatsu(A07 本多忠勝)	預設Bot陣容	effect	無覆寫→類型佔位(effect)	per-fight(低)/每局	是	一般技	A07:shared:cue
+63	a07w_cast	英雄技能	honda_tadakatsu(A07 本多忠勝)	預設Bot陣容	effect	無覆寫→類型佔位(effect)	per-fight(低)/每局	是	一般技	A07:shared:cue
+63	b08r_soul_shield_burst	英雄技能	asai_nagamasa(B08 淺井長政)	預設Bot陣容	effect	無覆寫→類型佔位(effect)	per-fight(低)/每局	是	一般技	b08_living_soul:on_ability_executed in if.otherwise cue
+63	c17w_break	英雄技能	oichi(C17 阿市)	預設Bot陣容	effect	無覆寫→類型佔位(effect)	per-fight(低)/每局	是	一般技	c17_light_chain:on_expire in tether.on_expire cue
+62	a02t_windrun	英雄技能	inahime(A02 稻姬)	預設Bot陣容	aura	無覆寫→類型佔位(aura)	per-fight/每局	是	大招	a02_shadow_meld:status a02t_meld .cue
+62	a07t_eyes	英雄技能	honda_tadakatsu(A07 本多忠勝)	預設Bot陣容	aura	無覆寫→類型佔位(aura)	per-fight/每局	是	大招	a07_strongest:status a07t_strongest .cue
+62	a34t_debuff	英雄技能	omatsu(A34 阿松)	預設Bot陣容	aura	無覆寫→類型佔位(aura)	per-fight/每局	是	大招	a34_rapid_cooling:status a34t_mr_cut .cue
+62	a34t_godray	英雄技能	omatsu(A34 阿松)	預設Bot陣容	aura	無覆寫→類型佔位(aura)	per-fight/每局	是	大招	a34_rapid_cooling:status a34t_active .cue
+62	a34t_refresher	英雄技能	omatsu(A34 阿松)	預設Bot陣容	effect	無覆寫→類型佔位(effect)	per-fight/每局	是	大招	a34_rapid_cooling:on_cast cue
+62	b01t_flame_aura	英雄技能	saika_magoichi(B01 雜賀孫市)	預設Bot陣容	aura	無覆寫→類型佔位(aura)	per-fight/每局	是	大招	b01_three_stage:status b01t_stage .cue
+62	b04t_bullet	英雄技能	date_masamune(B04 伊達政宗)	預設Bot陣容	projectile	無覆寫→類型佔位(projectile)	per-fight/每局	是	大招	B04:shared:projectile.cue
+62	b04t_gun_model	英雄技能	date_masamune(B04 伊達政宗)	預設Bot陣容	aura	無覆寫→類型佔位(aura)	per-fight/每局	是	大招	b04_tanegashima:status b04t_gun .cue
+62	b06t_haste_glow	英雄技能	sanada_yukimura(B06 真田幸村)	預設Bot陣容	aura	無覆寫→類型佔位(aura)	per-fight/每局	是	大招	b06_first_warrior:status b06t_haste .cue
+62	b06t_strafe	英雄技能	sanada_yukimura(B06 真田幸村)	預設Bot陣容	aura	無覆寫→類型佔位(aura)	per-fight/每局	是	大招	b06_first_warrior:status b06t_warrior .cue
+62	b08t_sky_fang	英雄技能	asai_nagamasa(B08 淺井長政)	預設Bot陣容	projectile	無覆寫→類型佔位(projectile)	per-fight/每局	是	大招	b08_sky_fang:on_cast projectile.cue
+62	c15t_arrow_glow	英雄技能	tamako(C15 玉子)	預設Bot陣容	aura	無覆寫→類型佔位(aura)	per-fight/每局	是	大招	c15_hundred_arrows:status c15t_arrow_power .cue
+62	c15t_release	英雄技能	tamako(C15 玉子)	預設Bot陣容	effect	無覆寫→類型佔位(effect)	per-fight/每局	是	大招	c15_hundred_arrows:on_cast cue
+62	c15t_stunned	英雄技能	tamako(C15 玉子)	預設Bot陣容	aura	無覆寫→類型佔位(aura)	per-fight/每局	是	大招	c15_hundred_arrows:status c15t_stun .cue
+62	c17t_aurora	英雄技能	oichi(C17 阿市)	預設Bot陣容	effect	無覆寫→類型佔位(effect)	per-fight/每局	是	大招	c17_aurora_guard:on_cast cue
+61	a07d_cast	英雄技能	honda_tadakatsu(A07 本多忠勝)	預設Bot陣容	effect	無覆寫→類型佔位(effect)	per-fight(低)/每局	是	被動/觸發	A07:shared:cue
+61	c17d_heal	英雄技能	oichi(C17 阿市)	預設Bot陣容	effect	無覆寫→類型佔位(effect)	per-fight(低)/每局	是	被動/觸發	C17:shared:in for_each cue
+60	evt_ward	通用事件	眼(moba_ward)放置/存在	通用事件	-	只有模型，無放置特效(推測)	rare	是	-	OmWorldBridgeActor.cpp:6013-6016
+59	b29t_strike_fall	英雄技能	murakami_yoshikiyo(B29 村上義清)	預設Bot陣容	effect	無覆寫→類型佔位(effect)	per-fight(低)/每局	是	大招	B29:shared:cue
+58	b01r_hit	英雄技能	saika_magoichi(B01 雜賀孫市)	預設Bot陣容	effect	共用族配方(NS_fx_pop)	per-fight(高)/每局	是	一般技	b01_rain_iron_cannon:on_attack_hit cue
+57	b08_blade_glow	英雄技能	asai_nagamasa(B08 淺井長政)	預設Bot陣容	effect	無覆寫→類型佔位(effect)	per-fight(低)/每局	是	?	b08_fang_slash:on_phase_start cue; b08_flash_cut:on_phase_start cue; b08_sky_fang:on_cast cue; b08_endless_fang:on_phase_start cue
+55	item_money_bag/general_sell	道具	金錢/販賣	道具	-	通用形狀 NS_shape_burst	rare	是	-	DefaultGame.ini:35
+54	b04e_blast	英雄技能	date_masamune(B04 伊達政宗)	預設Bot陣容	effect	共用族配方(NS_fx_sparks)	per-fight/每局	是	一般技	b04_fire_blast:on_cast cue
+54	b04e_impact	英雄技能	date_masamune(B04 伊達政宗)	預設Bot陣容	effect	共用族配方(NS_fx_pop)	per-fight/每局	是	一般技	b04_fire_blast:on_cast in for_each cue
+50	b26t_rock	英雄技能	okuma_tomohide(B26 大熊朝秀)	Spotlight十位	effect	無覆寫→類型佔位(effect)	per-fight/視選角	否(僅玩家選到時)	大招	item_the_overflame_art_of_war:on_cast in if cue
+49	a26r_crit_gesture	英雄技能	nohime(A26 濃姬)	Spotlight十位	gesture	僅地面圖	per-fight(高)/視選角	否(僅玩家選到時)	一般技	a26_twin_guns:on_attack_windup in chance cue
+49	c05r_chain_lightning	英雄技能	maeda_keiji(C05 前田慶次)	Spotlight十位	effect	僅地面圖	per-fight(高)/視選角	否(僅玩家選到時)	一般技	c05_thunder_spear:on_attack_hit cue
+48	a05w_slam_gesture	英雄技能	sakai_tadatsugu(A05 酒井忠次)	其他本體英雄	gesture	無覆寫→類型佔位(gesture)	per-fight(高)/視選角	否(僅玩家選到時)	一般技	a05_valiant_power:status a05w_bash on_attack_hit cue
+48	a18r_crit_gesture	英雄技能	inaba_ittetsu(A18 稻葉一鐵)	其他本體英雄	gesture	無覆寫→類型佔位(gesture)	per-fight(高)/視選角	否(僅玩家選到時)	一般技	a18_stubborn_tactics:on_attack_windup in chance cue
+48	a25r_slam_gesture	英雄技能	oda_nobunaga(A25 織田信長)	其他本體英雄	gesture	無覆寫→類型佔位(gesture)	per-fight(高)/視選角	否(僅玩家選到時)	一般技	a25_heshikiri:on_attack_windup in chance cue
+48	a27r_echo_slam_gesture	英雄技能	shibata_katsuie(A27 柴田勝家)	其他本體英雄	gesture	無覆寫→類型佔位(gesture)	per-fight(高)/視選角	否(僅玩家選到時)	一般技	a27_way_of_warrior:on_attack_windup in chance cue
+48	b10e_hit_sound	英雄技能	miyoshi_nagayoshi(B10 三好長慶)	其他本體英雄	impact	無覆寫→類型佔位(impact)	per-fight(高)/視選角	否(僅玩家選到時)	一般技	b10_corpse_assault:on_hit in projectile.on_hit cue
+48	b14r_slam_gesture	英雄技能	katakura_kagetsuna(B14 片倉景綱)	其他本體英雄	gesture	無覆寫→類型佔位(gesture)	per-fight(高)/視選角	否(僅玩家選到時)	一般技	b14_attendant_insight:on_attack_windup in chance cue
+48	b24r_gesture	英雄技能	akiyama_nobutomo(B24 秋山信友)	其他本體英雄	gesture	無覆寫→類型佔位(gesture)	per-fight(高)/視選角	否(僅玩家選到時)	一般技	b24_stone_resonance:on_attacked_hit in chance cue
+48	b32w_impact_sound	英雄技能	uesugi_kenshin(B32 上杉謙信)	其他本體英雄	impact	無覆寫→類型佔位(impact)	per-fight(高)/視選角	否(僅玩家選到時)	一般技	b32_divine_slash:on_hit in projectile.on_hit cue
+48	b33e_impact_sound	英雄技能	mogami_yoshihime(B33 最上義姬)	其他本體英雄	impact	無覆寫→類型佔位(impact)	per-fight(高)/視選角	否(僅玩家選到時)	一般技	b33_spider_web:on_hit in projectile.on_hit cue
+48	b33w_impact_sound	英雄技能	mogami_yoshihime(B33 最上義姬)	其他本體英雄	impact	無覆寫→類型佔位(impact)	per-fight(高)/視選角	否(僅玩家選到時)	一般技	b33_corrosive_arrow:on_hit in projectile.on_hit cue
+48	b34w_hit_sound	英雄技能	takeda_katsuyori(B34 武田勝賴)	其他本體英雄	impact	無覆寫→類型佔位(impact)	per-fight(高)/視選角	否(僅玩家選到時)	一般技	b34_wrath_axe:on_hit in projectile.on_hit cue
+48	b35r_attack_gesture	英雄技能	kamiizumi_nobutsuna(B35 上泉信綱)	其他本體英雄	gesture	無覆寫→類型佔位(gesture)	per-fight(高)/視選角	否(僅玩家選到時)	一般技	b35_muto_dori:on_attacked_hit in if cue
+48	c01r_slam_gesture	英雄技能	akechi_mitsuhide(C01 明智光秀)	其他本體英雄	gesture	無覆寫→類型佔位(gesture)	per-fight(高)/視選角	否(僅玩家選到時)	一般技	c01_blood_flame:on_attack_windup in chance cue
+48	c01w_slam_gesture	英雄技能	akechi_mitsuhide(C01 明智光秀)	其他本體英雄	gesture	無覆寫→類型佔位(gesture)	per-fight(高)/視選角	否(僅玩家選到時)	一般技	c01_blood_blade:status c01w_frenzy on_attack_windup cue
+48	c21r_slam_gesture	英雄技能	miyamoto_musashi(C21 宮本武藏)	其他本體英雄	gesture	無覆寫→類型佔位(gesture)	per-fight(高)/視選角	否(僅玩家選到時)	一般技	c21_two_heavens:on_attack_hit in chance cue
+46	a01r_thunder_sound	英雄技能	tokugawa_ieyasu(A01 德川家康)	Spotlight十位	sound	共用族配方(NS_fx_pop+地面圖)	per-fight(高)/視選角	否(僅玩家選到時)	一般技	a01_thunder_blade:status a01r_thunder on_attack_hit in chance cue
+46	a12e_heal_number	英雄技能	otani_yoshitsugu(A12 大谷吉繼)	Spotlight十位	effect	共用族配方(NS_fx_pop+地面圖)	per-fight(高)/視選角	否(僅玩家選到時)	一般技	a12_mystic_pierce:status a12e_vital on_attack_hit in chance cue
+46	a12e_mana_number	英雄技能	otani_yoshitsugu(A12 大谷吉繼)	Spotlight十位	effect	共用族配方(NS_fx_pop+地面圖)	per-fight(高)/視選角	否(僅玩家選到時)	一般技	a12_mystic_pierce:status a12e_mana on_attack_hit in chance cue
+46	a14r_stack_hit	英雄技能	maeda_toshiie(A14 前田利家)	Spotlight十位	effect	共用族配方(NS_fx_pop+地面圖)	per-fight(高)/視選角	否(僅玩家選到時)	一般技	a14_stacked_spear:on_attack_hit cue
+46	b27e_hit_sound	英雄技能	kojima_sadaoki(B27 小島貞興)	Spotlight十位	impact	共用族配方(NS_fx_pop+地面圖)	per-fight(高)/視選角	否(僅玩家選到時)	一般技	b27_mighty_strike:on_hit in projectile.on_hit cue
+46	brave_ring_slam_gesture	道具	item_brave_ring	道具	gesture	無覆寫→類型佔位(gesture)	per-fight(高)/視選角	可能(bot依角色買道具)	?	item_brave_ring:on_attack_windup in chance cue
+46	c03r_thunder	英雄技能	shimazu_yoshihiro(C03 島津義弘)	Spotlight十位	effect	共用族配方(NS_fx_pop+地面圖)	per-fight(高)/視選角	否(僅玩家選到時)	一般技	c03_thunder_wrath:on_attack_hit cue
+46	c05e_impact	英雄技能	maeda_keiji(C05 前田慶次)	Spotlight十位	impact	共用族配方(NS_fx_pop+地面圖)	per-fight(高)/視選角	否(僅玩家選到時)	一般技	c05_thunder_dance:on_hit in projectile.on_hit cue
+46	c22e_impact	英雄技能	sasaki_kojiro(C22 佐佐木小次郎)	Spotlight十位	impact	共用族配方(NS_fx_pop+地面圖)	per-fight(高)/視選角	否(僅玩家選到時)	一般技	c22_flying_swallow:on_hit in projectile.on_hit cue
+46	c22r_crit_sound	英雄技能	sasaki_kojiro(C22 佐佐木小次郎)	Spotlight十位	sound	共用族配方(NS_fx_pop+地面圖)	per-fight(高)/視選角	否(僅玩家選到時)	一般技	c22_ganryu:status c22d_frenzy on_attack_windup in chance cue
+46	d09_lightning	道具	item_lightning_katana	道具	effect	無覆寫→類型佔位(effect)	per-fight(高)/視選角	可能(bot依角色買道具)	?	item_lightning_katana:on_attack_hit in for_each cue; item_lightning_scroll:on_cast cue; item_lightning_scroll:on_cast in for_each cue; item_raikiri:on_cast in for_each cue; item_raikiri:on_cast cue; item_raikiri:on_attack_hit in for_each cue; item_oochidorijuumonnjiyari:on_attack_hit in for_each cue
+46	medusa_attack_split	道具	item_the_great_sword_of_hurricane	道具	impact	無覆寫→類型佔位(impact)	per-fight(高)/視選角	可能(bot依角色買道具)	?	item_the_great_sword_of_hurricane:status hurricane_auto_attack on_hit in projectile.on_hit cue
+46	nyx_mana_burn_flames	道具	item_the_great_spear_of_dragonfly	道具	effect	無覆寫→類型佔位(effect)	per-fight(高)/視選角	可能(bot依角色買道具)	?	item_the_great_spear_of_dragonfly:status dragonfly_strike on_attack_hit in for_each cue
+46	nyx_vendetta_strike	道具	item_ninja_sword	道具	effect	無覆寫→類型佔位(effect)	per-fight(高)/視選角	可能(bot依角色買道具)	?	item_ninja_sword:status ninja_sword_walk on_attack_launch in if cue
+46	sakabatou_crit	道具	item_sakabatou	道具	effect	無覆寫→類型佔位(effect)	per-fight(高)/視選角	可能(bot依角色買道具)	?	item_sakabatou:on_attack_hit in chance cue
+46	skeleton_king_crit	道具	item_the_scream_of_spiders	道具	effect	無覆寫→類型佔位(effect)	per-fight(高)/視選角	可能(bot依角色買道具)	?	item_the_scream_of_spiders:on_attack_hit in if cue; item_the_spear_of_ghost:on_attack_hit in if cue
+46	skeleton_king_critical_strike	道具	item_the_great_spear_of_dragonfly	道具	effect	無覆寫→類型佔位(effect)	per-fight(高)/視選角	可能(bot依角色買道具)	?	item_the_great_spear_of_dragonfly:status dragonfly_strike on_attack_hit in if cue; item_the_great_sword_of_tiger:status tiger_bash on_attack_hit in if cue
+46	toxic_venom_impact	道具	item_the_great_sword_of_toxic	道具	impact	無覆寫→類型佔位(impact)	per-fight(高)/視選角	可能(bot依角色買道具)	?	item_the_great_sword_of_toxic:on_hit in projectile.on_hit cue
+45	a14e_hit	英雄技能	maeda_toshiie(A14 前田利家)	Spotlight十位	effect	僅地面圖	per-fight/視選角	否(僅玩家選到時)	一般技	a14_divine_strike:on_cast in if cue
+45	a26w_hit_explosion	英雄技能	nohime(A26 濃姬)	Spotlight十位	effect	僅地面圖	per-fight/視選角	否(僅玩家選到時)	一般技	a26_volley:on_cast in for_each cue
+45	b27e_axe	英雄技能	kojima_sadaoki(B27 小島貞興)	Spotlight十位	projectile	僅地面圖	per-fight/視選角	否(僅玩家選到時)	一般技	b27_mighty_strike:on_cast projectile.cue
+45	b27r_model_grow	英雄技能	kojima_sadaoki(B27 小島貞興)	Spotlight十位	effect	僅地面圖	per-fight/視選角	否(僅玩家選到時)	一般技	b27_fearless_charge:on_cast cue
+45	b27r_vo	英雄技能	kojima_sadaoki(B27 小島貞興)	Spotlight十位	sound	僅地面圖	per-fight/視選角	否(僅玩家選到時)	一般技	b27_fearless_charge:on_cast cue
+45	c03e_move_slow	英雄技能	shimazu_yoshihiro(C03 島津義弘)	Spotlight十位	aura	僅地面圖	per-fight/視選角	否(僅玩家選到時)	一般技	c03_quake_axe:status c03e_slow .cue
+44	a03t_swarm_hit_sound	英雄技能	ishikawa_kazumasa(A03 石川數正)	其他本體英雄	impact	無覆寫→類型佔位(impact)	per-fight(高)/視選角	否(僅玩家選到時)	大招	a03_insect_swarm:on_hit in projectile.on_hit cue
+44	a04e_f	英雄技能	takenaka_shigeharu(A04 竹中重治)	其他本體英雄	effect	無覆寫→類型佔位(effect)	per-fight/視選角	否(僅玩家選到時)	一般技	item_the_great_sword_of_teleport:on_cast cue
+44	a12f_hit	英雄技能	otani_yoshitsugu(A12 大谷吉繼)	Spotlight十位	effect	共用族配方(NS_fx_pop+地面圖)	per-fight(高)/視選角	否(僅玩家選到時)	被動/觸發	a12_mystic_arrow:on_hit in if cue
+44	a22w_spin_gesture	英雄技能	sengoku_hidehisa(A22 仙石秀久)	其他本體英雄	gesture	無覆寫→類型佔位(gesture)	per-fight/視選角	否(僅玩家選到時)	一般技	a22_flame_whirl:on_cast cue
+44	a28r_gesture	英雄技能	hashiba_hideyoshi(A28 羽柴秀吉)	其他本體英雄	gesture	無覆寫→類型佔位(gesture)	per-fight/視選角	否(僅玩家選到時)	一般技	a28_binding_swamp:on_cast cue
+44	a30r_burning_ground	英雄技能	niwa_nagahide(A30 丹羽長秀)	其他本體英雄	area	通用形狀(NS_shape_ring+保留佔位)	per-fight(高)/視選角	否(僅玩家選到時)	一般技	a30_fire_sea:on_attack_hit zone.cue
+44	a31w_cast_gesture	英雄技能	mori_ranmaru(A31 森蘭丸)	其他本體英雄	gesture	無覆寫→類型佔位(gesture)	per-fight/視選角	否(僅玩家選到時)	一般技	a31_echoing_rain:on_cast cue
+44	a32w_leap_gesture	英雄技能	takigawa_kazumasu(A32 瀧川一益)	其他本體英雄	gesture	無覆寫→類型佔位(gesture)	per-fight/視選角	否(僅玩家選到時)	一般技	a32_flying_slash:on_cast cue; a32_second_slash:on_cast cue
+44	b05e_lightning	英雄技能	mori_motonari(B05 毛利元就)	其他本體英雄	effect	無覆寫→類型佔位(effect)	per-fight/視選角	否(僅玩家選到時)	一般技	item_the_over_lightning_art_of_war:status over_lightning_charged on_ability_executed in for_each cue
+44	b10w_exorcism_sound	英雄技能	miyoshi_nagayoshi(B10 三好長慶)	其他本體英雄	aura	無覆寫→類型佔位(aura)	per-fight/視選角	否(僅玩家選到時)	一般技	b10_wrath_of_the_dead:status b10w_exorcism .cue
+44	b11t_echo_slam_gesture	英雄技能	kikuhime(B11 菊姬)	其他本體英雄	gesture	無覆寫→類型佔位(gesture)	per-fight(高)/視選角	否(僅玩家選到時)	大招	b11_crow_strike:on_attack_windup in chance cue
+44	b24r_avalanche	英雄技能	akiyama_nobutomo(B24 秋山信友)	其他本體英雄	projectile	通用形狀(NS_shape_trail+保留佔位)	per-fight(高)/視選角	否(僅玩家選到時)	一般技	b24_stone_resonance:on_attacked_hit in chance projectile.cue
+44	b33r_poison	英雄技能	mogami_yoshihime(B33 最上義姬)	其他本體英雄	aura	無覆寫→類型佔位(aura)	per-fight/視選角	否(僅玩家選到時)	一般技	item_the_great_sword_of_toxic:status toxic_poison .cue; item_the_great_sword_of_toxic:status toxic_venom .cue
+44	b36r_attack_gesture	英雄技能	naoe_kanetsugu(B36 直江兼續)	其他本體英雄	gesture	無覆寫→類型佔位(gesture)	per-fight/視選角	否(僅玩家選到時)	一般技	b36_seven_spears:on_cast cue
+44	c02t_echo_slam_gesture	英雄技能	akechi_hidemitsu(C02 明智秀滿)	其他本體英雄	gesture	無覆寫→類型佔位(gesture)	per-fight(高)/視選角	否(僅玩家選到時)	大招	c02_culling_slash:status c02t_vastness on_attack_hit in chance cue
+44	c10r_cleave	英雄技能	kosokabe_chikayasu(C10 香宗我部親泰)	其他本體英雄	effect	通用形狀(NS_shape_slash+保留佔位)	per-fight(高)/視選角	否(僅玩家選到時)	一般技	c10_echo_sword:on_attack_hit in for_each cue
+44	c14w_cast_gesture	英雄技能	saito_yoshitatsu(C14 齋藤義龍)	其他本體英雄	gesture	無覆寫→類型佔位(gesture)	per-fight/視選角	否(僅玩家選到時)	一般技	c14_fire_curse:on_cast cue
+44	c16r_exorcism_sound	英雄技能	kashin_koji(C16 果心居士)	其他本體英雄	aura	無覆寫→類型佔位(aura)	per-fight/視選角	否(僅玩家選到時)	一般技	c16_wandering_souls:status c16r_exorcism .cue
+43	a12f_streak	英雄技能	otani_yoshitsugu(A12 大谷吉繼)	Spotlight十位	effect	僅地面圖	per-fight/視選角	否(僅玩家選到時)	被動/觸發	a12_mystic_arrow:on_cast cue
+43	c22d_return_projectile	英雄技能	sasaki_kojiro(C22 佐佐木小次郎)	Spotlight十位	effect	僅地面圖	per-fight/視選角	否(僅玩家選到時)	被動/觸發	c22_ganryu:on_cast in for_each cue
+42	a01e_net	英雄技能	tokugawa_ieyasu(A01 德川家康)	Spotlight十位	aura	共用族配方(NS_fx_aura)	per-fight/視選角	否(僅玩家選到時)	一般技	a01_heaven_net:status a01e_root .cue
+42	a01e_net_land	英雄技能	tokugawa_ieyasu(A01 德川家康)	Spotlight十位	effect	共用族配方(NS_fx_pop+地面圖)	per-fight/視選角	否(僅玩家選到時)	一般技	a01_heaven_net:on_cast cue
+42	a01e_vo	英雄技能	tokugawa_ieyasu(A01 德川家康)	Spotlight十位	sound	共用族配方(NS_fx_pop)	per-fight/視選角	否(僅玩家選到時)	一般技	a01_heaven_net:on_cast cue
+42	a01r_lightning	英雄技能	tokugawa_ieyasu(A01 德川家康)	Spotlight十位	effect	共用族配方(NS_fx_pop+地面圖)	per-fight/視選角	否(僅玩家選到時)	一般技	a01_thunder_blade:on_cast in for_each cue; a01_thunder_blade:status a01r_thunder on_attack_hit in for_each cue
+42	a01r_vo	英雄技能	tokugawa_ieyasu(A01 德川家康)	Spotlight十位	sound	共用族配方(NS_fx_pop+地面圖)	per-fight/視選角	否(僅玩家選到時)	一般技	a01_thunder_blade:on_cast cue
+42	a01w_healing_ring	英雄技能	tokugawa_ieyasu(A01 德川家康)	Spotlight十位	aura	共用族配方(NS_fx_pop)	per-fight/視選角	否(僅玩家選到時)	一般技	a01_tosho_gongen:status a01w_haste .cue
+42	a01w_holy_bolt	英雄技能	tokugawa_ieyasu(A01 德川家康)	Spotlight十位	effect	共用族配方(NS_fx_pop+地面圖)	per-fight/視選角	否(僅玩家選到時)	一般技	a01_tosho_gongen:on_cast cue
+42	a06e_explosion	英雄技能	ii_naomasa(A06 井伊直政)	其他本體英雄	impact	通用形狀(NS_shape_burst)	per-fight(高)/視選角	否(僅玩家選到時)	一般技	a06_red_meteor:on_hit in projectile.on_hit cue
+42	a09w_poison_burst	英雄技能	hachisuka_masakatsu(A09 蜂須賀政勝)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight(高)/視選角	否(僅玩家選到時)	一般技	a09_treant_summon:status a09w_sapling on_attack_hit cue
+42	a10e_hit_burst	英雄技能	hirate_masahide(A10 平手政秀)	其他本體英雄	impact	通用形狀(NS_shape_burst)	per-fight(高)/視選角	否(僅玩家選到時)	一般技	A10:shared:on_hit in projectile.on_hit cue
+42	a12e_vo	英雄技能	otani_yoshitsugu(A12 大谷吉繼)	Spotlight十位	sound	共用族配方(NS_fx_pop+地面圖)	per-fight/視選角	否(僅玩家選到時)	一般技	a12_mystic_pierce:on_cast cue; a12_mystic_field:on_cast cue
+42	a12r_burst	英雄技能	otani_yoshitsugu(A12 大谷吉繼)	Spotlight十位	effect	共用族配方(NS_fx_pop+地面圖)	per-fight/視選角	否(僅玩家選到時)	一般技	a12_awe:on_cast cue; a12_awe_t:on_cast cue
+42	a12r_vo	英雄技能	otani_yoshitsugu(A12 大谷吉繼)	Spotlight十位	sound	共用族配方(NS_fx_pop)	per-fight/視選角	否(僅玩家選到時)	一般技	a12_awe:on_cast cue; a12_awe_t:on_cast cue
+42	a12r_vortex	英雄技能	otani_yoshitsugu(A12 大谷吉繼)	Spotlight十位	aura	共用族配方(NS_fx_aura)	per-fight/視選角	否(僅玩家選到時)	一般技	a12_awe:status a12r_mark .cue; a12_awe_t:status a12r_t_slow .cue
+42	a12w_burst	英雄技能	otani_yoshitsugu(A12 大谷吉繼)	Spotlight十位	effect	共用族配方(NS_fx_pop)	per-fight/視選角	否(僅玩家選到時)	一般技	a12_insight_flash:on_cast in for_each cue
+42	a12w_glow	英雄技能	otani_yoshitsugu(A12 大谷吉繼)	Spotlight十位	effect	共用族配方(NS_fx_pop+地面圖)	per-fight/視選角	否(僅玩家選到時)	一般技	a12_insight_flash:on_cast cue
+42	a12w_hide_ring	英雄技能	otani_yoshitsugu(A12 大谷吉繼)	Spotlight十位	effect	共用族配方(NS_fx_pop+地面圖)	per-fight/視選角	否(僅玩家選到時)	一般技	a12_insight_flash_t:on_cast cue
+42	a12w_vo	英雄技能	otani_yoshitsugu(A12 大谷吉繼)	Spotlight十位	sound	共用族配方(NS_fx_pop)	per-fight/視選角	否(僅玩家選到時)	一般技	a12_insight_flash:on_cast cue; a12_insight_flash_t:on_cast cue
+42	a13r_forge_spirit_explode	英雄技能	hattori_hanzo(A13 服部半藏)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight(高)/視選角	否(僅玩家選到時)	一般技	a13_iga_ninjutsu:on_attack_hit in if cue
+42	a14e_arrive	英雄技能	maeda_toshiie(A14 前田利家)	Spotlight十位	effect	共用族配方(NS_fx_pop+地面圖)	per-fight/視選角	否(僅玩家選到時)	一般技	a14_divine_strike:on_cast in delay cue
+42	a14e_blink_sparkles	英雄技能	maeda_toshiie(A14 前田利家)	Spotlight十位	effect	共用族配方(NS_fx_pop+地面圖)	per-fight/視選角	否(僅玩家選到時)	一般技	a14_divine_strike:on_cast cue
+42	a14w_move_slow	英雄技能	maeda_toshiie(A14 前田利家)	Spotlight十位	aura	共用族配方(NS_fx_aura)	per-fight/視選角	否(僅玩家選到時)	一般技	a14_impact_spear:status a14w_slow .cue
+42	a14w_spear_cast	英雄技能	maeda_toshiie(A14 前田利家)	Spotlight十位	effect	共用族配方(NS_fx_pop+地面圖)	per-fight/視選角	否(僅玩家選到時)	一般技	a14_impact_spear:on_cast cue
+42	a24w_impact	英雄技能	sakuma_morimasa(A24 佐久間盛政)	其他本體英雄	impact	通用形狀(NS_shape_burst)	per-fight(高)/視選角	否(僅玩家選到時)	一般技	a24_slaughter_shot:on_hit in projectile.on_hit cue
+42	a25w_hit	英雄技能	oda_nobunaga(A25 織田信長)	其他本體英雄	impact	通用形狀(NS_shape_burst)	per-fight(高)/視選角	否(僅玩家選到時)	一般技	a25_lightning_lure:on_hit in projectile.on_hit cue
+42	a26e_rocket_sound	英雄技能	nohime(A26 濃姬)	Spotlight十位	sound	共用族配方(NS_fx_pop+地面圖)	per-fight/視選角	否(僅玩家選到時)	一般技	a26_powder_kick:on_cast cue
+42	a26e_smoke	英雄技能	nohime(A26 濃姬)	Spotlight十位	effect	共用族配方(NS_fx_sparks)	per-fight/視選角	否(僅玩家選到時)	一般技	a26_powder_kick:on_cast in for_each cue
+42	a26e_voice	英雄技能	nohime(A26 濃姬)	Spotlight十位	sound	僅地面圖	per-fight(低)/視選角	否(僅玩家選到時)	一般技	a26_powder_kick:on_phase_start cue
+42	a26t_small_bomb	英雄技能	nohime(A26 濃姬)	Spotlight十位	projectile	共用族配方(NS_fx_stream+地面圖)	per-fight(高)/視選角	否(僅玩家選到時)	大招	a26_scorching_bomb:on_attack_hit in if projectile.cue
+42	a26w_flak_sound	英雄技能	nohime(A26 濃姬)	Spotlight十位	sound	僅地面圖	per-fight(低)/視選角	否(僅玩家選到時)	一般技	a26_volley:on_phase_start cue
+42	a29w_impact	英雄技能	ishida_mitsunari(A29 石田三成)	其他本體英雄	impact	通用形狀(NS_shape_burst)	per-fight(高)/視選角	否(僅玩家選到時)	一般技	a29_sleeve_poison_arrow:on_hit in projectile.on_hit cue
+42	a30e_toss	英雄技能	niwa_nagahide(A30 丹羽長秀)	其他本體英雄	impact	通用形狀(NS_shape_burst)	per-fight(高)/視選角	否(僅玩家選到時)	一般技	a30_earth_fang:on_hit in projectile.on_hit cue
+42	a31r_impact	英雄技能	mori_ranmaru(A31 森蘭丸)	其他本體英雄	impact	通用形狀(NS_shape_burst)	per-fight(高)/視選角	否(僅玩家選到時)	一般技	a31_storm_arrow:on_hit in projectile.on_hit cue
+42	axe_battle_hunger_flames	道具	item_the_great_sword_of_drain	道具	aura	無覆寫→類型佔位(aura)	per-fight/視選角	可能(bot依角色買道具)	?	item_the_great_sword_of_drain:status drain_burn_aura periodic in for_each cue; item_the_overflame_art_of_war:status overflame_burn .cue
+42	b03r_blood	英雄技能	saito_tomonobu(B03 齋藤朝信)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight(高)/視選角	否(僅玩家選到時)	一般技	b03_heavy_blow:on_attack_hit cue
+42	b15d_split_arrow	英雄技能	imagawa_yoshimoto(B15 今川義元)	其他本體英雄	projectile	通用形狀(NS_shape_trail+保留佔位)	per-fight(高)/視選角	否(僅玩家選到時)	被動/觸發	b15_multishot:on_attack_launch in for_each projectile.cue
+42	b20e_burrow	英雄技能	yamagata_masakage(B20 山縣昌景)	Spotlight十位	effect	共用族配方(NS_fx_pop+地面圖)	per-fight/視選角	否(僅玩家選到時)	一般技	b20_ruin_wave:on_cast cue
+42	b20e_thunderclap	英雄技能	yamagata_masakage(B20 山縣昌景)	Spotlight十位	effect	共用族配方(NS_fx_sparks+地面圖)	per-fight/視選角	否(僅玩家選到時)	一般技	b20_ruin_wave:on_cast cue
+42	b20w_pick_sound	英雄技能	yamagata_masakage(B20 山縣昌景)	Spotlight十位	sound	共用族配方(NS_fx_pop+地面圖)	per-fight/視選角	否(僅玩家選到時)	一般技	b20_rock_rush:on_cast cue
+42	b20w_rock	英雄技能	yamagata_masakage(B20 山縣昌景)	Spotlight十位	effect	共用族配方(NS_fx_sparks+地面圖)	per-fight/視選角	否(僅玩家選到時)	一般技	b20_rock_rush:on_cast in repeat cue
+42	b20w_rock_land	英雄技能	yamagata_masakage(B20 山縣昌景)	Spotlight十位	effect	共用族配方(NS_fx_pop+地面圖)	per-fight/視選角	否(僅玩家選到時)	一般技	b20_rock_rush:on_cast in delay cue
+42	b21w_impact	英雄技能	baba_nobufusa(B21 馬場信房)	其他本體英雄	impact	通用形狀(NS_shape_burst)	per-fight(高)/視選角	否(僅玩家選到時)	一般技	b21_sky_wave:on_hit in projectile.on_hit cue
+42	b25r_impact	英雄技能	honganji_kennyo(B25 本願寺顯如)	其他本體英雄	impact	通用形狀(NS_shape_burst)	per-fight(高)/視選角	否(僅玩家選到時)	一般技	b25_finger_of_death:on_hit in projectile.on_hit cue
+42	b26e_model_scale_up	英雄技能	okuma_tomohide(B26 大熊朝秀)	Spotlight十位	effect	共用族配方(NS_fx_pop)	per-fight/視選角	否(僅玩家選到時)	一般技	b26_blood_fury:on_cast cue
+42	b26e_status_effect	英雄技能	okuma_tomohide(B26 大熊朝秀)	Spotlight十位	aura	共用族配方(NS_fx_aura)	per-fight/視選角	否(僅玩家選到時)	一般技	b26_blood_fury:status b26e_fury .cue
+42	b26e_voice	英雄技能	okuma_tomohide(B26 大熊朝秀)	Spotlight十位	sound	共用族配方(NS_fx_pop+地面圖)	per-fight/視選角	否(僅玩家選到時)	一般技	b26_blood_fury:on_cast cue
+42	b26w_charge_fire	英雄技能	okuma_tomohide(B26 大熊朝秀)	Spotlight十位	aura	共用族配方(NS_fx_sparks)	per-fight/視選角	否(僅玩家選到時)	一般技	b26_charging_wave:status b26w_charge .cue
+42	b26w_charge_pulse	英雄技能	okuma_tomohide(B26 大熊朝秀)	Spotlight十位	effect	共用族配方(NS_fx_pop+地面圖)	per-fight/視選角	否(僅玩家選到時)	一般技	b26_charging_wave:status b26w_charge periodic cue
+42	b26w_fire_explode	英雄技能	okuma_tomohide(B26 大熊朝秀)	Spotlight十位	effect	共用族配方(NS_fx_sparks)	per-fight/視選角	否(僅玩家選到時)	一般技	b26_charging_wave:status b26w_charge periodic in for_each cue
+42	b26w_shockwave	英雄技能	okuma_tomohide(B26 大熊朝秀)	Spotlight十位	effect	共用族配方(NS_fx_sparks+地面圖)	per-fight/視選角	否(僅玩家選到時)	一般技	b26_charging_wave:status b26w_charge on_removed cue
+42	b26w_slow_overhead	英雄技能	okuma_tomohide(B26 大熊朝秀)	Spotlight十位	aura	共用族配方(NS_fx_aura)	per-fight/視選角	否(僅玩家選到時)	一般技	b26_charging_wave:status b26w_slow .cue
+42	b26w_voice	英雄技能	okuma_tomohide(B26 大熊朝秀)	Spotlight十位	sound	共用族配方(NS_fx_pop+地面圖)	per-fight/視選角	否(僅玩家選到時)	一般技	b26_charging_wave:on_cast cue
+42	b27e_vo	英雄技能	kojima_sadaoki(B27 小島貞興)	Spotlight十位	sound	共用族配方(NS_fx_pop)	per-fight/視選角	否(僅玩家選到時)	一般技	b27_mighty_strike:on_cast cue
+42	b27r_b15w3_aura	英雄技能	kojima_sadaoki(B27 小島貞興)	Spotlight十位	aura	共用族配方(NS_fx_aura)	per-fight/視選角	否(僅玩家選到時)	一般技	b27_fearless_charge:status b27r_courage .cue
+42	b27w_armlet_glow	英雄技能	kojima_sadaoki(B27 小島貞興)	Spotlight十位	aura	共用族配方(NS_fx_aura)	per-fight/視選角	否(僅玩家選到時)	一般技	b27_horsemanship:status b27w_buff .cue
+42	b33r_splash_projectile	英雄技能	mogami_yoshihime(B33 最上義姬)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight(高)/視選角	否(僅玩家選到時)	一般技	b33_voodoo_power:status b33r_psi_blades on_attack_hit in for_each cue
+42	b35e_explosion	英雄技能	kamiizumi_nobutsuna(B35 上泉信綱)	其他本體英雄	impact	通用形狀(NS_shape_burst)	per-fight(高)/視選角	否(僅玩家選到時)	一般技	b35_isshun:on_hit in projectile.on_hit cue
+42	b35r_lifesteal	英雄技能	kamiizumi_nobutsuna(B35 上泉信綱)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight(高)/視選角	否(僅玩家選到時)	一般技	b35_muto_dori:status b35r_counter on_attack_hit cue
+42	big_tachi_crit_blur	道具	item_big_tachi	道具	aura	無覆寫→類型佔位(aura)	per-fight/視選角	可能(bot依角色買道具)	?	item_big_tachi:status big_tachi_crit_ready .cue
+42	bizen_holy_bolt	道具	item_bizennosafunekanemitsu	道具	effect	無覆寫→類型佔位(effect)	per-fight/視選角	可能(bot依角色買道具)	?	item_bizennosafunekanemitsu:on_cast cue
+42	black_hole_loop	道具	item_logs_big_tachi	道具	effect	無覆寫→類型佔位(effect)	per-fight/視選角	可能(bot依角色買道具)	?	item_logs_big_tachi:on_cast cue
+42	blowgun_dart	道具	item_blowgun	道具	projectile	無覆寫→類型佔位(projectile)	per-fight/視選角	可能(bot依角色買道具)	?	item_blowgun:on_cast projectile.cue
+42	blowgun_shot	道具	item_blowgun	道具	effect	無覆寫→類型佔位(effect)	per-fight/視選角	可能(bot依角色買道具)	?	item_blowgun:on_cast cue
+42	c01w_blood_burst	英雄技能	akechi_mitsuhide(C01 明智光秀)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight(高)/視選角	否(僅玩家選到時)	一般技	c01_blood_blade:status c01w_frenzy on_attack_hit in for_each cue
+42	c02r_screen_flash	英雄技能	akechi_hidemitsu(C02 明智秀滿)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight(高)/視選角	否(僅玩家選到時)	一般技	c02_kyoka_suigetsu:on_attack_hit in if cue
+42	c02w_hit	英雄技能	akechi_hidemitsu(C02 明智秀滿)	其他本體英雄	impact	通用形狀(NS_shape_burst)	per-fight(高)/視選角	否(僅玩家選到時)	一般技	c02_mirage_strike:on_hit in projectile.on_hit cue
+42	c02w_screen_flash	英雄技能	akechi_hidemitsu(C02 明智秀滿)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight(高)/視選角	否(僅玩家選到時)	一般技	c02_mirage_strike:on_hit in if cue
+42	c03e_thunder_clap	英雄技能	shimazu_yoshihiro(C03 島津義弘)	Spotlight十位	effect	共用族配方(NS_fx_burst+地面圖)	per-fight/視選角	否(僅玩家選到時)	一般技	c03_quake_axe:on_cast cue
+42	c03w_grow	英雄技能	shimazu_yoshihiro(C03 島津義弘)	Spotlight十位	effect	共用族配方(NS_fx_pop+地面圖)	per-fight/視選角	否(僅玩家選到時)	一般技	c03_iron_shirt:on_cast cue
+42	c03w_iron_glow	英雄技能	shimazu_yoshihiro(C03 島津義弘)	Spotlight十位	aura	共用族配方(NS_fx_aura)	per-fight/視選角	否(僅玩家選到時)	一般技	c03_iron_shirt:status c03w_iron .cue
+42	c03w_vo	英雄技能	shimazu_yoshihiro(C03 島津義弘)	Spotlight十位	sound	共用族配方(NS_fx_pop+地面圖)	per-fight/視選角	否(僅玩家選到時)	一般技	c03_iron_shirt:on_cast cue
+42	c05e_bolt	英雄技能	maeda_keiji(C05 前田慶次)	Spotlight十位	projectile	共用族配方(NS_fx_stream)	per-fight/視選角	否(僅玩家選到時)	一般技	c05_thunder_dance:on_cast in for_each projectile.cue
+42	c05e_cast_sound	英雄技能	maeda_keiji(C05 前田慶次)	Spotlight十位	sound	共用族配方(NS_fx_sparks)	per-fight/視選角	否(僅玩家選到時)	一般技	c05_thunder_dance:on_cast cue
+42	c05r_tempest	英雄技能	maeda_keiji(C05 前田慶次)	Spotlight十位	aura	共用族配方(NS_fx_aura)	per-fight/視選角	否(僅玩家選到時)	一般技	c05_thunder_spear:status c05r_slow .cue
+42	c05w_armlet	英雄技能	maeda_keiji(C05 前田慶次)	Spotlight十位	aura	共用族配方(NS_fx_aura)	per-fight/視選角	否(僅玩家選到時)	一般技	c05_matsukaze:status c05w_haste .cue
+42	c14e_hit_sound	英雄技能	saito_yoshitatsu(C14 齋藤義龍)	其他本體英雄	impact	通用形狀(NS_shape_burst)	per-fight(高)/視選角	否(僅玩家選到時)	一般技	C14:shared:on_hit in projectile.on_hit cue
+42	c22e_swallow	英雄技能	sasaki_kojiro(C22 佐佐木小次郎)	Spotlight十位	projectile	共用族配方(NS_fx_stream+地面圖)	per-fight/視選角	否(僅玩家選到時)	一般技	c22_flying_swallow:on_cast projectile.cue
+42	c22e_voice	英雄技能	sasaki_kojiro(C22 佐佐木小次郎)	Spotlight十位	sound	共用族配方(NS_fx_pop)	per-fight/視選角	否(僅玩家選到時)	一般技	c22_flying_swallow:on_cast cue
+42	c22w_hide_model	英雄技能	sasaki_kojiro(C22 佐佐木小次郎)	Spotlight十位	aura	共用族配方(NS_fx_sparks)	per-fight/視選角	否(僅玩家選到時)	一般技	c22_swallow_nest:status c22w_vanish .cue
+42	c22w_swallow_ring	英雄技能	sasaki_kojiro(C22 佐佐木小次郎)	Spotlight十位	effect	共用族配方(NS_fx_orbit)	per-fight/視選角	否(僅玩家選到時)	一般技	c22_swallow_nest:on_cast cue
+42	c22w_voice	英雄技能	sasaki_kojiro(C22 佐佐木小次郎)	Spotlight十位	sound	共用族配方(NS_fx_pop)	per-fight/視選角	否(僅玩家選到時)	一般技	c22_swallow_nest:on_cast cue
+42	c23e_wall_hit_blood	英雄技能	kato_kiyomasa(C23 加藤清正)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight(高)/視選角	否(僅玩家選到時)	一般技	c23_malice_wall:status c23e_wall_body on_attack_hit cue
+42	c24r_slash	英雄技能	yagyu_muneyoshi(C24 柳生宗嚴)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight(高)/視選角	否(僅玩家選到時)	一般技	c24_zenken:status c24r_active on_attack_hit in for_each cue
+42	chidori_poison	道具	item_chidori	道具	aura	無覆寫→類型佔位(aura)	per-fight/視選角	可能(bot依角色買道具)	?	item_chidori:status chidori_dot .cue
+42	clockwerk_para_rocket_flare_explosion	道具	item_the_great_sword_of_anger	道具	effect	無覆寫→類型佔位(effect)	per-fight/視選角	可能(bot依角色買道具)	?	item_the_great_sword_of_anger:on_cast cue
+42	commander_of_fan_wave	道具	item_commander_of_fan	道具	projectile	無覆寫→類型佔位(projectile)	per-fight/視選角	可能(bot依角色買道具)	?	item_commander_of_fan:on_cast projectile.cue
+42	contemporary_armor_restore	道具	item_contemporary_armor	道具	effect	無覆寫→類型佔位(effect)	per-fight/視選角	可能(bot依角色買道具)	?	item_contemporary_armor:on_cast cue
+42	contemporary_armor_shield	道具	item_contemporary_armor	道具	aura	無覆寫→類型佔位(aura)	per-fight/視選角	可能(bot依角色買道具)	?	item_contemporary_armor:status contemporary_block .cue
+42	dragon_knight_breath_fire	道具	item_the_club_of_nebula	道具	effect	無覆寫→類型佔位(effect)	per-fight/視選角	可能(bot依角色買道具)	?	item_the_club_of_nebula:on_cast cue
+42	dropped_gem_ground	道具	item_the_poketto_of_meiso	道具	aura	無覆寫→類型佔位(aura)	per-fight/視選角	可能(bot依角色買道具)	?	item_the_poketto_of_meiso:status poketto_meiso_regen .cue
+42	dropped_tango_aura	道具	item_the_great_sword_of_disease	道具	aura	無覆寫→類型佔位(aura)	per-fight/視選角	可能(bot依角色買道具)	?	item_the_great_sword_of_disease:status disease_minion_buff .cue
+42	earth_splitter_cast	道具	item_earth_wall_book	道具	effect	無覆寫→類型佔位(effect)	per-fight/視選角	可能(bot依角色買道具)	?	item_earth_wall_book:on_cast in repeat cue
+42	fade_bolt_cast	道具	item_the_great_sword_of_anger	道具	effect	無覆寫→類型佔位(effect)	per-fight/視選角	可能(bot依角色買道具)	?	item_the_great_sword_of_anger:on_cast cue
+42	false_promise_heal	道具	item_the_great_sword_of_drain	道具	effect	無覆寫→類型佔位(effect)	per-fight/視選角	可能(bot依角色買道具)	?	item_the_great_sword_of_drain:on_cast cue
+42	fire_scroll_cast	道具	item_fire_scroll	道具	effect	無覆寫→類型佔位(effect)	per-fight/視選角	可能(bot依角色買道具)	?	item_fire_scroll:on_cast cue; item_red_spear:on_cast cue
+42	fire_scroll_d03	道具	item_kousetsusamonnji	道具	effect	無覆寫→類型佔位(effect)	per-fight/視選角	可能(bot依角色買道具)	?	item_kousetsusamonnji:on_cast cue
+42	fire_scroll_d03_overhead	道具	item_kousetsusamonnji	道具	aura	無覆寫→類型佔位(aura)	per-fight/視選角	可能(bot依角色買道具)	?	item_kousetsusamonnji:status kousetsusamonnji_fire_attack .cue
+42	fire_scroll_overhead	道具	item_fire_scroll	道具	aura	無覆寫→類型佔位(aura)	per-fight/視選角	可能(bot依角色買道具)	?	item_fire_scroll:status fire_scroll_attack .cue; item_red_spear:status red_spear_attack .cue
+42	flame_armor_aura	道具	item_flame_armor	道具	aura	無覆寫→類型佔位(aura)	per-fight/視選角	可能(bot依角色買道具)	?	item_flame_armor:status flame_armor_aura .cue; item_foxfire_armor:status foxfire_armor_aura .cue; item_the_great_sword_of_drain:status drain_burn_aura .cue
+42	flame_armor_burn	道具	batch_i0:shared	道具	aura	無覆寫→類型佔位(aura)	per-fight/視選角	可能(bot依角色買道具)	?	batch_i0:shared:status flame_armor_burn_mark .cue
+42	flash_ring_end	道具	item_flash_shoes	道具	effect	無覆寫→類型佔位(effect)	per-fight/視選角	可能(bot依角色買道具)	?	item_flash_shoes:on_cast in if.otherwise cue; item_flash_ring:on_cast in if.otherwise cue
+42	flash_ring_start	道具	item_flash_shoes	道具	effect	無覆寫→類型佔位(effect)	per-fight/視選角	可能(bot依角色買道具)	?	item_flash_shoes:on_cast cue; item_flash_ring:on_cast cue
+42	flood_book_updraft	道具	item_flood_book	道具	aura	無覆寫→類型佔位(aura)	per-fight/視選角	可能(bot依角色買道具)	?	item_flood_book:status flood_book_walk .cue
+42	flood_book_water	道具	item_flood_book	道具	effect	無覆寫→類型佔位(effect)	per-fight/視選角	可能(bot依角色買道具)	?	item_flood_book:on_cast cue; item_flood_book:on_cast in repeat cue
+42	frost_nova	道具	item_yubashiri	道具	effect	無覆寫→類型佔位(effect)	per-fight/視選角	可能(bot依角色買道具)	?	item_yubashiri:on_cast cue
+42	frozen_ring_burst	道具	item_frozen_book	道具	effect	無覆寫→類型佔位(effect)	per-fight/視選角	可能(bot依角色買道具)	?	item_frozen_book:on_cast cue
+42	frozen_ring_ice	道具	item_frozen_ring	道具	aura	無覆寫→類型佔位(aura)	per-fight/視選角	可能(bot依角色買道具)	?	item_frozen_ring:status frozen_ring_slow .cue; item_kokumo:status kokumo_slow .cue; item_yubashiri:status yubashiri_slow .cue
+42	frozen_ring_nova	道具	item_frozen_ring	道具	effect	無覆寫→類型佔位(effect)	per-fight/視選角	可能(bot依角色買道具)	?	item_frozen_ring:on_cast cue
+42	fubuki_crystal_nova	道具	item_fubuki_shoulders	道具	effect	無覆寫→類型佔位(effect)	per-fight/視選角	可能(bot依角色買道具)	?	item_fubuki_shoulders:on_cast cue
+42	fubuki_frost_armor	道具	item_fubuki_shoulders	道具	aura	無覆寫→類型佔位(aura)	per-fight/視選角	可能(bot依角色買道具)	?	item_fubuki_shoulders:status fubuki_reactive .cue
+42	generic_slowed_cold	道具	item_fubuki_shoulders	道具	aura	無覆寫→類型佔位(aura)	per-fight/視選角	可能(bot依角色買道具)	?	item_fubuki_shoulders:status fubuki_nova_slow .cue; item_the_great_sword_of_hurricane:status hurricane_debuff .cue
+42	gleipnir_projectile	道具	item_oochidorijuumonnjiyari	道具	projectile	無覆寫→類型佔位(projectile)	per-fight/視選角	可能(bot依角色買道具)	?	item_oochidorijuumonnjiyari:on_cast in for_each projectile.cue
+42	gleipnir_root	道具	item_oochidorijuumonnjiyari	道具	aura	無覆寫→類型佔位(aura)	per-fight/視選角	可能(bot依角色買道具)	?	item_oochidorijuumonnjiyari:status oochidori_root .cue
+42	great_dragon_breath	道具	item_great_dragon	道具	projectile	無覆寫→類型佔位(projectile)	per-fight/視選角	可能(bot依角色買道具)	?	item_great_dragon:on_cast in if projectile.cue; item_great_dragon:on_cast in if.otherwise projectile.cue
+42	great_sword_of_drain_ring	道具	item_the_great_sword_of_drain	道具	aura	無覆寫→類型佔位(aura)	per-fight/視選角	可能(bot依角色買道具)	?	item_the_great_sword_of_drain:status drain_armor_cut .cue
+42	healing_totem_glow	道具	item_healing_totem	道具	aura	無覆寫→類型佔位(aura)	per-fight/視選角	可能(bot依角色買道具)	?	item_healing_totem:status healing_totem_regen .cue
+42	healing_totem_relocate	道具	item_glass_mitsutomo	道具	effect	無覆寫→類型佔位(effect)	per-fight/視選角	可能(bot依角色買道具)	?	item_glass_mitsutomo:on_cast cue; item_healing_totem:on_cast cue
+42	hurricane_pike	道具	item_wayumi2	道具	effect	無覆寫→類型佔位(effect)	per-fight/視選角	可能(bot依角色買道具)	?	item_wayumi2:on_cast cue
+42	hurricane_tornado	道具	item_the_great_sword_of_hurricane	道具	projectile	無覆寫→類型佔位(projectile)	per-fight/視選角	可能(bot依角色買道具)	?	item_the_great_sword_of_hurricane:status hurricane_auto_attack periodic in for_each projectile.cue
+42	ice_storm_blade	道具	item_ice_storm_book	道具	projectile	無覆寫→類型佔位(projectile)	per-fight/視選角	可能(bot依角色買道具)	?	item_ice_storm_book:on_cast in repeat projectile.cue
+42	ice_storm_nova	道具	item_ice_storm_book	道具	effect	無覆寫→類型佔位(effect)	per-fight/視選角	可能(bot依角色買道具)	?	item_ice_storm_book:on_cast cue
+42	ignite_book_blast	道具	item_ignite_book	道具	effect	無覆寫→類型佔位(effect)	per-fight/視選角	可能(bot依角色買道具)	?	item_ignite_book:on_cast cue
+42	ignite_book_flames	道具	item_ignite_book	道具	aura	無覆寫→類型佔位(aura)	per-fight/視選角	可能(bot依角色買道具)	?	item_ignite_book:status ignite_book_burn .cue
+42	insight_gem_reveal_map	道具	item_insight_gem_shard	道具	effect	無覆寫→類型佔位(effect)	per-fight/視選角	可能(bot依角色買道具)	?	item_insight_gem_shard:on_cast cue; item_insight_gem:on_cast cue; item_insight_gem_hero:on_cast cue; item_insight_gem_ninja:on_cast cue; item_prophet_akazonae_armor:on_cast cue; item_prophet_armor:on_cast cue
+42	iron_talon	道具	item_the_great_sword_of_soul_hyper	道具	effect	無覆寫→類型佔位(effect)	per-fight/視選角	可能(bot依角色買道具)	?	item_the_great_sword_of_soul_hyper:on_cast cue; item_the_great_sword_of_tiger:on_cast cue
+42	item_club_of_nebula_wave	道具	item_the_club_of_nebula	道具	projectile	無覆寫→類型佔位(projectile)	per-fight/視選角	可能(bot依角色買道具)	?	item_the_club_of_nebula:on_cast projectile.cue
+42	item_d01_3_wind	道具	item_the_art_of_war_tornado_chapter	道具	effect	無覆寫→類型佔位(effect)	per-fight/視選角	可能(bot依角色買道具)	?	item_the_art_of_war_tornado_chapter:on_cast cue; item_the_lost_art_of_war_2:on_cast cue; item_wind_scroll:on_cast cue; item_the_art_of_war:on_cast cue
+42	item_d01_overhead	道具	item_the_art_of_war_mountain_chapter	道具	aura	無覆寫→類型佔位(aura)	per-fight/視選角	可能(bot依角色買道具)	?	item_the_art_of_war_mountain_chapter:status mountain_chapter_armor .cue; item_the_lost_art_of_war_2:status lost_art_2_mountain_armor .cue; item_mountain_scroll:status mountain_scroll_armor .cue; item_the_art_of_war:status art_of_war_mountain_armor .cue
+42	item_d02_overhead	道具	item_the_art_of_war_tornado_chapter	道具	aura	無覆寫→類型佔位(aura)	per-fight/視選角	可能(bot依角色買道具)	?	item_the_art_of_war_tornado_chapter:status tornado_chapter_wind .cue; item_the_lost_art_of_war_2:status lost_art_2_wind .cue; item_wind_scroll:status wind_scroll_haste .cue; item_the_art_of_war:status art_of_war_wind .cue
+42	item_d03_fire	道具	item_the_art_of_war_flame_chapter	道具	effect	無覆寫→類型佔位(effect)	per-fight/視選角	可能(bot依角色買道具)	?	item_the_art_of_war_flame_chapter:on_cast cue; item_the_lost_art_of_war_1:on_cast cue; item_the_art_of_war:on_cast cue
+42	item_d03_overhead	道具	item_the_art_of_war_flame_chapter	道具	aura	無覆寫→類型佔位(aura)	per-fight/視選角	可能(bot依角色買道具)	?	item_the_art_of_war_flame_chapter:status flame_chapter_fire .cue; item_the_lost_art_of_war_1:status lost_art_1_fire .cue; item_the_art_of_war:status art_of_war_fire .cue
+42	item_perceive_wine	道具	item_dark_boots	道具	aura	無覆寫→類型佔位(aura)	per-fight/視選角	可能(bot依角色買道具)	?	item_dark_boots:status dark_boots_immune .cue; item_dark_boots:on_cast cue; item_dark_boots_1:status dark_boots_1_immune .cue; item_dark_boots_1:on_cast cue; item_perceive_wine:status perceive_wine_immune .cue; item_perceive_wine:on_cast cue; item_magic_defence_boots:status magic_defence_boots_immune .cue; item_magic_defence_boots:on_cast cue; item_magic_defence_boots_1:status magic_defence_boots_1_immune .cue; item_magic_defence_boots_1:on_cast cue; item_mana_boots:status mana_boots_immune .cue; item_mana_boots:on_cast cue; item_mana_boots_1:status mana_boots_1_immune .cue; item_mana_boots_1:on_cast cue; item_ryukyu_ronin_clogs:status ryukyu_clogs_immune .cue; item_ryukyu_ronin_clogs:on_cast cue; item_ryukyu_ronin_clogs_1:status ryukyu_clogs_1_immune .cue; item_ryukyu_ronin_clogs_1:on_cast cue; item_swiftness_boots_1:status swiftness_boots_1_immune .cue; item_swiftness_boots_1:on_cast cue; item_the_great_silver_armor:status silver_armor_immune .cue; item_the_great_silver_armor:on_cast cue; item_the_great_sword_of_disease:status disease_immune .cue; item_swiftness_boots:status swiftness_boots_immune .cue; item_swiftness_boots:on_cast cue
+42	item_spell_book_glow	道具	item_logs_big_tachi	道具	aura	無覆寫→類型佔位(aura)	per-fight/視選角	可能(bot依角色買道具)	?	item_logs_big_tachi:status logs_big_tachi_regen .cue
+42	item_the_great_silver_armor	道具	item_the_great_silver_armor	道具	aura	無覆寫→類型佔位(aura)	per-fight/視選角	可能(bot依角色買道具)	?	item_the_great_silver_armor:status silver_armor_blind_aura .cue
+42	item_the_great_silver_armor_b	道具	item_the_great_silver_armor	道具	aura	無覆寫→類型佔位(aura)	per-fight/視選角	可能(bot依角色買道具)	?	item_the_great_silver_armor:status silver_armor_blind .cue
+42	item_the_great_sword_of_hurricane	道具	item_the_great_sword_of_hurricane	道具	aura	無覆寫→類型佔位(aura)	per-fight/視選角	可能(bot依角色買道具)	?	item_the_great_sword_of_hurricane:status hurricane_field_dummy .cue
+42	item_the_great_sword_of_spike	道具	item_the_great_sword_of_spike	道具	effect	無覆寫→類型佔位(effect)	per-fight/視選角	可能(bot依角色買道具)	?	item_the_great_sword_of_spike:on_cast in repeat cue
+42	izuminokami_holy_bolt	道具	item_izuminokami_kanesada	道具	effect	無覆寫→類型佔位(effect)	per-fight/視選角	可能(bot依角色買道具)	?	item_izuminokami_kanesada:on_cast cue
+42	kaminaobi_glaive	道具	item_the_sword_of_kaminaobi	道具	effect	無覆寫→類型佔位(effect)	per-fight/視選角	可能(bot依角色買道具)	?	item_the_sword_of_kaminaobi:on_cast cue
+42	kisyosennfuyuzuki_bolt	道具	item_kisyosennfuyuzuki	道具	projectile	無覆寫→類型佔位(projectile)	per-fight/視選角	可能(bot依角色買道具)	?	item_kisyosennfuyuzuki:on_cast projectile.cue
+42	kokumo_frost_nova	道具	item_kokumo	道具	effect	無覆寫→類型佔位(effect)	per-fight/視選角	可能(bot依角色買道具)	?	item_kokumo:on_cast cue; item_kokumo:status kokumo_proc on_attack_hit in if cue
+42	lone_druid_rabid_glow	道具	item_liquor	道具	aura	無覆寫→類型佔位(aura)	per-fight/視選角	可能(bot依角色買道具)	?	item_liquor:status liquor_haste .cue; item_sake:status sake_haste .cue
+42	magic_talisman_block	道具	item_protection_amulet	道具	effect	無覆寫→類型佔位(effect)	per-fight/視選角	可能(bot依角色買道具)	?	item_protection_amulet:status protection_amulet_ready on_order_targeted in if cue; item_magic_talisman:status magic_talisman_ready on_order_targeted in if cue
+42	magic_talisman_protection	道具	item_protection_amulet	道具	aura	無覆寫→類型佔位(aura)	per-fight/視選角	可能(bot依角色買道具)	?	item_protection_amulet:status protection_amulet_ready .cue; item_magic_talisman:status magic_talisman_ready .cue
+42	maiden_frostbite	道具	item_ice_storm_book	道具	aura	無覆寫→類型佔位(aura)	per-fight/視選角	可能(bot依角色買道具)	?	item_ice_storm_book:status ice_storm_root .cue; item_kisyosennfuyuzuki:status kisyosennfuyuzuki_root .cue
+42	mana_potion	道具	item_the_poketto_of_meiso	道具	effect	無覆寫→類型佔位(effect)	per-fight/視選角	可能(bot依角色買道具)	?	item_the_poketto_of_meiso:on_cast cue
+42	moon_mirror_cast	道具	item_moon_mirror	道具	effect	無覆寫→類型佔位(effect)	per-fight/視選角	可能(bot依角色買道具)	?	item_moon_mirror:on_cast cue
+42	moon_mirror_wave	道具	item_moon_mirror	道具	effect	無覆寫→類型佔位(effect)	per-fight/視選角	可能(bot依角色買道具)	?	item_moon_mirror:on_cast in for_each cue
+42	necrolyte_base_attack_glow	道具	item_the_great_sword_of_soul_hyper	道具	aura	無覆寫→類型佔位(aura)	per-fight/視選角	可能(bot依角色買道具)	?	item_the_great_sword_of_soul_hyper:status soul_hyper_phys_amp .cue
+42	new_moon_debuff	道具	item_the_great_sword_of_xnew_moon	道具	aura	無覆寫→類型佔位(aura)	per-fight/視選角	可能(bot依角色買道具)	?	item_the_great_sword_of_xnew_moon:status new_moon_vision .cue
+42	ninja2_burrow_crater	道具	ninja2_burrow	道具	aura	無覆寫→類型佔位(aura)	per-fight/視選角	可能(bot依角色買道具)	?	ninja2_burrow:status ninja2_underground_model .cue
+42	nyx_mana_burn	道具	item_mana_thief	道具	effect	無覆寫→類型佔位(effect)	per-fight/視選角	可能(bot依角色買道具)	?	item_mana_thief:on_cast cue; item_mana_thief:status mana_thief_burn on_attack_hit cue; item_the_great_sword_of_xnew_moon:on_cast in repeat cue
+42	nyx_vendetta_start	道具	item_ninja_sword	道具	aura	無覆寫→類型佔位(aura)	per-fight/視選角	可能(bot依角色買道具)	?	item_ninja_sword:status ninja_sword_walk .cue
+42	overflame_chaos	道具	item_the_overflame_art_of_war	道具	effect	無覆寫→類型佔位(effect)	per-fight/視選角	可能(bot依角色買道具)	?	item_the_overflame_art_of_war:on_cast cue
+42	perceive_wine	道具	item_kotennmyohiragumo	道具	aura	無覆寫→類型佔位(aura)	per-fight/視選角	可能(bot依角色買道具)	?	item_kotennmyohiragumo:status hiragumo_magic_immune .cue
+42	powershot_falcon_bow	道具	item_ninja_sword	道具	effect	無覆寫→類型佔位(effect)	per-fight/視選角	可能(bot依角色買道具)	?	item_ninja_sword:on_cast cue
+42	puck_dreamcoil_magic	道具	item_the_dark_armor	道具	aura	無覆寫→類型佔位(aura)	per-fight/視選角	可能(bot依角色買道具)	?	item_the_dark_armor:status dark_armor_regen .cue
+42	rations_restore	道具	item_rations	道具	effect	無覆寫→類型佔位(effect)	per-fight/視選角	可能(bot依角色買道具)	?	item_rations:on_cast cue
+42	red_lightning_bolt	道具	item_the_red_lightning_chapter	道具	effect	無覆寫→類型佔位(effect)	per-fight/視選角	可能(bot依角色買道具)	?	item_the_red_lightning_chapter:on_cast cue; item_the_red_lightning_chapter:on_cast in for_each cue; item_the_red_lightning_chapter_hyper:on_cast cue; item_the_red_lightning_chapter_hyper:on_cast in for_each cue
+42	reito_lantern_cast	道具	item_reito_lantern	道具	effect	無覆寫→類型佔位(effect)	per-fight/視選角	可能(bot依角色買道具)	?	item_reito_lantern:on_cast cue
+42	reito_lantern_wave	道具	item_reito_lantern	道具	effect	無覆寫→類型佔位(effect)	per-fight/視選角	可能(bot依角色買道具)	?	item_reito_lantern:on_cast in for_each cue
+42	reveal_map	道具	item_cross_spear	道具	effect	無覆寫→類型佔位(effect)	per-fight/視選角	可能(bot依角色買道具)	?	item_cross_spear:on_cast cue
+42	rockfall_meteor	道具	item_rockfall_book	道具	effect	無覆寫→類型佔位(effect)	per-fight/視選角	可能(bot依角色買道具)	?	item_rockfall_book:on_cast cue
+42	ronin_jitte_shield	道具	item_ronin_jitte	道具	aura	無覆寫→類型佔位(aura)	per-fight/視選角	可能(bot依角色買道具)	?	item_ronin_jitte:status ronin_jitte_reckoning .cue
+42	saddle_throw	道具	item_the_spear_of_saddle	道具	projectile	無覆寫→類型佔位(projectile)	per-fight/視選角	可能(bot依角色買道具)	?	item_the_spear_of_saddle:on_cast in if.otherwise projectile.cue
+42	shuriken_projectile	道具	item_shuriken	道具	projectile	無覆寫→類型佔位(projectile)	per-fight/視選角	可能(bot依角色買道具)	?	item_shuriken:on_cast projectile.cue
+42	snapjaw_rocket_explosion	道具	item_napalm_bomb	道具	effect	無覆寫→類型佔位(effect)	per-fight/視選角	可能(bot依角色買道具)	?	item_napalm_bomb:on_cast cue
+42	sniper_headshot_slow	道具	item_logs_big_tachi	道具	aura	無覆寫→類型佔位(aura)	per-fight/視選角	可能(bot依角色買道具)	?	item_logs_big_tachi:status logs_big_tachi_slow .cue; item_spell_book:status spell_book_slow .cue
+42	soul_adder_sleep_birth	道具	item_soul_adder	道具	effect	無覆寫→類型佔位(effect)	per-fight/視選角	可能(bot依角色買道具)	?	item_soul_adder:on_cast in if cue; item_soul_adder:on_cast in if cue
+42	spell_book_hit	道具	item_spell_book	道具	effect	無覆寫→類型佔位(effect)	per-fight/視選角	可能(bot依角色買道具)	?	item_spell_book:on_cast cue
+42	spike_toss	道具	item_the_great_sword_of_spike	道具	effect	無覆寫→類型佔位(effect)	per-fight/視選角	可能(bot依角色買道具)	?	item_the_great_sword_of_spike:on_cast in for_each cue
+42	stinger01	道具	item_the_great_sword_of_disease	道具	effect	無覆寫→類型佔位(effect)	per-fight/視選角	可能(bot依角色買道具)	?	item_the_great_sword_of_disease:on_cast cue
+42	storm_book_wind	道具	item_storm_book	道具	projectile	無覆寫→類型佔位(projectile)	per-fight/視選角	可能(bot依角色買道具)	?	item_storm_book:on_cast in repeat projectile.cue
+42	storm_call_lightning	道具	item_the_storm_call_book	道具	effect	無覆寫→類型佔位(effect)	per-fight/視選角	可能(bot依角色買道具)	?	item_the_storm_call_book:on_cast cue
+42	sukezane_poison	道具	item_sukezane	道具	aura	無覆寫→類型佔位(aura)	per-fight/視選角	可能(bot依角色買道具)	?	item_sukezane:status sukezane_dot .cue
+42	supressor_armor	道具	item_magic_talisman	道具	aura	無覆寫→類型佔位(aura)	per-fight/視選角	可能(bot依角色買道具)	?	item_magic_talisman:status magic_talisman_shield .cue
+42	supressor_armor_shield	道具	item_devil_supressor_armor	道具	aura	無覆寫→類型佔位(aura)	per-fight/視選角	可能(bot依角色買道具)	?	item_devil_supressor_armor:status devil_supressor_shield .cue
+42	ta_focal_base_attack_explosion	道具	item_the_great_sword_of_drain	道具	effect	無覆寫→類型佔位(effect)	per-fight/視選角	可能(bot依角色買道具)	?	item_the_great_sword_of_drain:on_cast cue
+42	thunderstorms_bolt	道具	item_thunderstorms	道具	effect	無覆寫→類型佔位(effect)	per-fight/視選角	可能(bot依角色買道具)	?	item_thunderstorms:on_cast in for_each cue; item_thunderstorms:on_cast in for_each cue
+42	thunderstorms_cloud	道具	item_thunderstorms	道具	effect	無覆寫→類型佔位(effect)	per-fight/視選角	可能(bot依角色買道具)	?	item_thunderstorms:on_cast cue
+42	toxic_venom_arrow	道具	item_the_great_sword_of_toxic	道具	projectile	無覆寫→類型佔位(projectile)	per-fight/視選角	可能(bot依角色買道具)	?	item_the_great_sword_of_toxic:on_cast projectile.cue
+42	viper_poison_debuff	道具	item_the_great_sword_of_soul_hyper	道具	aura	無覆寫→類型佔位(aura)	per-fight/視選角	可能(bot依角色買道具)	?	item_the_great_sword_of_soul_hyper:status soul_hyper_root .cue
+42	zimbabwe_shield	道具	item_the_dark_yellow_teeth_and_zimbabwe	道具	aura	無覆寫→類型佔位(aura)	per-fight/視選角	可能(bot依角色買道具)	?	item_the_dark_yellow_teeth_and_zimbabwe:status zimbabwe_reflect .cue
+41	a01t_banner	英雄技能	tokugawa_ieyasu(A01 德川家康)	Spotlight十位	aura	僅地面圖	per-fight/視選角	否(僅玩家選到時)	大招	a01_mikawa_valor:status a01t_rally_aura .cue
+41	a01t_ring	英雄技能	tokugawa_ieyasu(A01 德川家康)	Spotlight十位	aura	僅地面圖	per-fight/視選角	否(僅玩家選到時)	大招	a01_mikawa_valor:status a01t_armor .cue; a01_mikawa_valor:status a01t_rally .cue
+41	a07t2	道具	item_thunderbolt_book	道具	effect	無覆寫→類型佔位(effect)	per-fight(低)/視選角	可能(bot依角色買道具)	大招	item_thunderbolt_book:on_toggle_off cue; item_thunderbolt_book:on_toggle_on cue; item_thunderbolt_book:on_unequip cue; item_thunderbolt_book:status thunderbolt_charged on_ability_executed in for_each cue; item_the_over_lightning_art_of_war:on_toggle_off cue; item_the_over_lightning_art_of_war:on_toggle_on cue; item_the_over_lightning_art_of_war:on_unequip cue
+41	b27t_move_slow	英雄技能	kojima_sadaoki(B27 小島貞興)	Spotlight十位	aura	僅地面圖	per-fight/視選角	否(僅玩家選到時)	大招	b27_rending_blade:status b27t_slow .cue
+41	c03t_hammer	英雄技能	shimazu_yoshihiro(C03 島津義弘)	Spotlight十位	effect	僅地面圖	per-fight/視選角	否(僅玩家選到時)	大招	c03_iron_hammer:on_cast cue
+41	c03t_hammer_hit	英雄技能	shimazu_yoshihiro(C03 島津義弘)	Spotlight十位	effect	僅地面圖	per-fight/視選角	否(僅玩家選到時)	大招	c03_iron_hammer:on_cast in repeat cue
+41	c05t_aoe_hint	英雄技能	maeda_keiji(C05 前田慶次)	Spotlight十位	effect	僅地面圖	per-fight/視選角	否(僅玩家選到時)	大招	c05_flash_thunder:on_cast cue
+41	c05t_aoe_hint_enemy	英雄技能	maeda_keiji(C05 前田慶次)	Spotlight十位	effect	僅地面圖	per-fight/視選角	否(僅玩家選到時)	大招	c05_flash_thunder:on_cast in delay cue
+41	c08r_cast_gesture	英雄技能	kato_danzo(C08 加藤段藏)	其他本體英雄	gesture	無覆寫→類型佔位(gesture)	per-fight(低)/視選角	否(僅玩家選到時)	一般技	c08_kite_chain:on_phase_start cue
+40	a01d_restore	英雄技能	tokugawa_ieyasu(A01 德川家康)	Spotlight十位	effect	僅地面圖	per-fight(低)/視選角	否(僅玩家選到時)	被動/觸發	a01_realm_momentum:on_take_damage cue
+40	a03e_spider_model	英雄技能	ishikawa_kazumasa(A03 石川數正)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a03_spider_form:status a03e_spider .cue
+40	a03r_poison_viper	英雄技能	ishikawa_kazumasa(A03 石川數正)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a03_enchanting_venom:status a03r_poison .cue
+40	a03t_old_j	英雄技能	ishikawa_kazumasa(A03 石川數正)	其他本體英雄	effect	無覆寫→類型佔位(effect)	per-fight/視選角	否(僅玩家選到時)	大招	item_logs_big_tachi:on_cast cue
+40	a03w_poison_viper	英雄技能	ishikawa_kazumasa(A03 石川數正)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a03_pacing_gu:status a03w_debuff .cue
+40	a03w_projectile	英雄技能	ishikawa_kazumasa(A03 石川數正)	其他本體英雄	projectile	通用形狀(NS_shape_trail+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a03_pacing_gu:on_cast projectile.cue
+40	a04e_frozen	英雄技能	takenaka_shigeharu(A04 竹中重治)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a04_water_shikigami:status a04w_building_freeze .cue; a04_ice_path:status a04e_stun .cue; a04_frost_shelter:status a04r_freeze .cue
+40	a04e_ice_path	英雄技能	takenaka_shigeharu(A04 竹中重治)	其他本體英雄	effect	通用形狀(NS_shape_trail+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a04_ice_path:on_cast cue
+40	a04r_shield_glow	英雄技能	takenaka_shigeharu(A04 竹中重治)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a04_frost_shelter:status a04r_shield .cue
+40	a04w_ambient	英雄技能	takenaka_shigeharu(A04 竹中重治)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a04_water_shikigami:status a04w_spirit_body .cue
+40	a05e_strafe_glow	英雄技能	sakai_tadatsugu(A05 酒井忠次)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a05_mikawa_courage:status a05e_courage .cue
+40	a05w_red_aura	英雄技能	sakai_tadatsugu(A05 酒井忠次)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a05_valiant_power:status a05w_bash .cue
+40	a06e_meteor	英雄技能	ii_naomasa(A06 井伊直政)	其他本體英雄	projectile	通用形狀(NS_shape_trail+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a06_red_meteor:on_cast projectile.cue
+40	a06e_stunned_overhead	英雄技能	ii_naomasa(A06 井伊直政)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a06_red_meteor:status a06e_stun .cue
+40	a06w_red_greevil_glow	英雄技能	ii_naomasa(A06 井伊直政)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a06_red_power:status a06w_power .cue
+40	a07w5_shield	英雄技能	ishikawa_goemon(C06 石川五右衛門)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	c06_lavish_strike:status c06r_shield .cue; item_the_great_sword_of_invincible:status invincible_shield .cue; item_the_great_sword_of_invincible:status invincible_ready on_take_damage cue
+40	a09e_treant_model	英雄技能	hachisuka_masakatsu(A09 蜂須賀政勝)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a09_lignify:status a09e_lignified .cue
+40	a09r_glow	英雄技能	hachisuka_masakatsu(A09 蜂須賀政勝)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a09_forest_pulse:status a09r_momentum .cue
+40	a10e_hitexplosion_alliance_trail	英雄技能	taigen_sessai(B22 太原雪齋)	其他本體英雄	effect	通用形狀(NS_shape_trail+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b22_wrath_of_nature:on_cast cue; b22_wrath_of_nature:on_cast in if cue; b22_wrath_of_nature:on_cast in for_each cue
+40	a10e_sword_wave	英雄技能	hirate_masahide(A10 平手政秀)	其他本體英雄	projectile	通用形狀(NS_shape_trail+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	A10:shared:in delay projectile.cue
+40	a10r_fade_bolt	英雄技能	hirate_masahide(A10 平手政秀)	其他本體英雄	effect	通用形狀(NS_shape_trail+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a10_swap:on_cast cue
+40	a10w_gold_statue	英雄技能	hirate_masahide(A10 平手政秀)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a10_phase_shift:status a10w_phase .cue
+40	a11e_rope_flames	英雄技能	saito_dosan(A11 齋藤道三)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a11_evil_gaze:status a11e_mesmerize .cue
+40	a12d_stack	英雄技能	otani_yoshitsugu(A12 大谷吉繼)	Spotlight十位	effect	僅地面圖	per-fight(低)/視選角	否(僅玩家選到時)	被動/觸發	a12_scheme:on_ability_executed in if.otherwise cue
+40	a12f_arc_sound	英雄技能	otani_yoshitsugu(A12 大谷吉繼)	Spotlight十位	sound	共用族配方(NS_fx_pop)	per-fight/視選角	否(僅玩家選到時)	被動/觸發	a12_mystic_arrow:on_cast cue
+40	a12f_arrow	英雄技能	otani_yoshitsugu(A12 大谷吉繼)	Spotlight十位	projectile	共用族配方(NS_fx_stream+地面圖)	per-fight/視選角	否(僅玩家選到時)	被動/觸發	a12_mystic_arrow:on_cast projectile.cue
+40	a13d_vendetta_crit	英雄技能	hattori_hanzo(A13 服部半藏)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight(高)/視選角	否(僅玩家選到時)	被動/觸發	a13_vanishing_step:status a13d_stealth on_attack_launch in if cue
+40	a13e_chain	英雄技能	hattori_hanzo(A13 服部半藏)	其他本體英雄	projectile	通用形狀(NS_shape_trail+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a13_chain_sickle:on_cast projectile.cue
+40	a15d_vendetta_crit	英雄技能	nene(A15 寧寧)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight(高)/視選角	否(僅玩家選到時)	被動/觸發	a15_shadow_step:status a15d_stealth on_attack_launch in if cue
+40	a15r_glaive	英雄技能	nene(A15 寧寧)	其他本體英雄	projectile	通用形狀(NS_shape_trail+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	A15:shared:projectile.cue
+40	a15t_split_arrow	英雄技能	nene(A15 寧寧)	其他本體英雄	projectile	通用形狀(NS_shape_trail+保留佔位)	per-fight(高)/視選角	否(僅玩家選到時)	大招	a15_shadow_moon_assault:status a15t_volley on_attack_launch in for_each projectile.cue
+40	a15w_seal	英雄技能	nene(A15 寧寧)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a15_exhaust_seal:status a15w_seal .cue
+40	a16e_link_aura	英雄技能	torii_mototada(A16 鳥居元忠)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a16_blood_link:status a16e_link .cue
+40	a16e_status_effect	英雄技能	torii_mototada(A16 鳥居元忠)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a16_blood_link:status a16e_guard .cue
+40	a16w_glow	英雄技能	torii_mototada(A16 鳥居元忠)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a16_bloody_grasp:status a16w_empower .cue; a16_bloody_grasp:status a16w_weaken .cue
+40	a18r_shield_glow	英雄技能	inaba_ittetsu(A18 稻葉一鐵)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a18_stubborn_tactics:status a18r_shield .cue
+40	a19e_burn_glow	英雄技能	kuroda_yoshitaka(A19 黑田孝高)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a19_chain_fire:status a19e_burn .cue
+40	a19e_fire_bolt	英雄技能	kuroda_yoshitaka(A19 黑田孝高)	其他本體英雄	projectile	通用形狀(NS_shape_trail+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a19_chain_fire:on_cast projectile.cue
+40	a19w_burn_glow	英雄技能	kuroda_yoshitaka(A19 黑田孝高)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a19_fire_stratagem:status a19w_burn .cue; a19_fire_stratagem:status a19w_burn_building .cue
+40	a20e_move_slow	英雄技能	kuki_yoshitaka(A20 九鬼嘉隆)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a20_water_burst:status a20e_slow .cue
+40	a20r_wave	英雄技能	kuki_yoshitaka(A20 九鬼嘉隆)	其他本體英雄	projectile	通用形狀(NS_shape_trail+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	A20:shared:in repeat projectile.cue
+40	a20w_vendetta_start	英雄技能	kuki_yoshitaka(A20 九鬼嘉隆)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a20_pirate_domain:status a20w_transparent .cue
+40	a20w_waters	英雄技能	kuki_yoshitaka(A20 九鬼嘉隆)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a20_pirate_domain:status a20w_banner_aura .cue
+40	a21r_natures_attendants	英雄技能	zuiryuin_nisshu(A21 瑞龍院日秀)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a21_pearl_disc:status a21r_regen .cue
+40	a21r_pearl	英雄技能	zuiryuin_nisshu(A21 瑞龍院日秀)	其他本體英雄	projectile	通用形狀(NS_shape_trail+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a21_pearl_disc:status a21r_turret periodic in for_each projectile.cue
+40	a21w_attack_projectile	英雄技能	zuiryuin_nisshu(A21 瑞龍院日秀)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a21_half_blade:status a21w_orb .cue
+40	a22e_bolt	英雄技能	sengoku_hidehisa(A22 仙石秀久)	其他本體英雄	projectile	通用形狀(NS_shape_trail+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a22_flame_heart:on_cast projectile.cue
+40	a22e_burning	英雄技能	sengoku_hidehisa(A22 仙石秀久)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a22_flame_heart:status a22e_slow .cue
+40	a22r_glow	英雄技能	sengoku_hidehisa(A22 仙石秀久)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a22_boiling_blood:status a22r_weaken .cue; a22_boiling_blood:status a22r_weaken_immune .cue
+40	a22w_blade_fury	英雄技能	sengoku_hidehisa(A22 仙石秀久)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a22_flame_whirl:status a22w_whirl .cue
+40	a23e_chain	英雄技能	ukita_hideie(A23 宇喜多秀家)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a23_soul_bind:status a23e_bind .cue
+40	a23r_burn_fx	英雄技能	ukita_hideie(A23 宇喜多秀家)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a23_falling_fire:status a23r_burn .cue
+40	a24r_aura	英雄技能	sakuma_morimasa(A24 佐久間盛政)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a24_blood_resonance:status a24r_haste .cue
+40	a24w_blood_shot	英雄技能	sakuma_morimasa(A24 佐久間盛政)	其他本體英雄	projectile	通用形狀(NS_shape_trail+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a24_slaughter_shot:on_cast projectile.cue
+40	a24w_slow_overhead	英雄技能	sakuma_morimasa(A24 佐久間盛政)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a24_slaughter_shot:status a24w_slow .cue
+40	a25w_bolt	英雄技能	oda_nobunaga(A25 織田信長)	其他本體英雄	projectile	通用形狀(NS_shape_trail+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a25_lightning_lure:on_cast projectile.cue
+40	a27d_impact	英雄技能	shibata_katsuie(A27 柴田勝家)	其他本體英雄	impact	通用形狀(NS_shape_burst)	per-fight(高)/視選角	否(僅玩家選到時)	被動/觸發	a27_tyrant_hammer:on_hit in projectile.on_hit cue
+40	a27ee_gold_shine	英雄技能	shibata_katsuie(A27 柴田勝家)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a27_war_banner:status a27ee_attack_speed .cue
+40	a28w_frog_model	英雄技能	hashiba_hideyoshi(A28 羽柴秀吉)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a28_evil_art:status a28w_hex .cue
+40	a29e_overgrowth_fx	英雄技能	ishida_mitsunari(A29 石田三成)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a29_abyss_grip:status a29e_overgrowth .cue
+40	a29r_enfeeble_fx	英雄技能	ishida_mitsunari(A29 石田三成)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a29_withering_aura:status a29r_drain .cue
+40	a29r_frost_fx	英雄技能	ishida_mitsunari(A29 石田三成)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a29_withering_aura:status a29r_slow .cue
+40	a29w_arrow	英雄技能	ishida_mitsunari(A29 石田三成)	其他本體英雄	projectile	通用形狀(NS_shape_trail+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a29_sleeve_poison_arrow:on_cast in for_each projectile.cue
+40	a29w_poison_fx	英雄技能	ishida_mitsunari(A29 石田三成)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a29_sleeve_poison_arrow:status a29w_poison .cue
+40	a30e_soil_rupture	英雄技能	niwa_nagahide(A30 丹羽長秀)	其他本體英雄	projectile	通用形狀(NS_shape_trail+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a30_earth_fang:on_cast projectile.cue
+40	a30w_call_bird	英雄技能	niwa_nagahide(A30 丹羽長秀)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a30_wolf_mark:status a30w_summon .cue
+40	a30w_wolf_howl	英雄技能	niwa_nagahide(A30 丹羽長秀)	其他本體英雄	effect	通用形狀(NS_shape_ring+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a30_wolf_mark:on_cast cue
+40	a31r_arrow	英雄技能	mori_ranmaru(A31 森蘭丸)	其他本體英雄	projectile	通用形狀(NS_shape_trail+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a31_storm_arrow:on_cast projectile.cue
+40	a31t_attack_gesture	英雄技能	mori_ranmaru(A31 森蘭丸)	其他本體英雄	gesture	無覆寫→類型佔位(gesture)	per-fight/視選角	否(僅玩家選到時)	大招	a31_samidare:on_cast in repeat cue
+40	a32r_void_glow	英雄技能	takigawa_kazumasu(A32 瀧川一益)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a32_phantom_blade:status a32r_void .cue
+40	a32w_thunderclap	英雄技能	takigawa_kazumasu(A32 瀧川一益)	其他本體英雄	effect	通用形狀(NS_shape_ring+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a32_flying_slash:on_cast in delay cue; a32_second_slash:on_cast in delay cue
+40	a33e_ghost_glow	英雄技能	honda_masanobu(A33 本多正信)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a33_ghost_step:status a33e_ghost_walk .cue
+40	a33t_attack_gesture	英雄技能	honda_masanobu(A33 本多正信)	其他本體英雄	gesture	無覆寫→類型佔位(gesture)	per-fight/視選角	否(僅玩家選到時)	大招	a33_deepen_wounds:on_cast in if.otherwise cue
+40	a35e_seal_flame	英雄技能	shima_sakon(A35 島左近)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a35_sealing_blaze:status a35e_seal .cue
+40	a35w_flame_path	英雄技能	shima_sakon(A35 島左近)	其他本體英雄	effect	通用形狀(NS_shape_trail+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a35_flame_raid:on_cast cue
+40	a36r_armlet_glow	英雄技能	maeno_nagayasu(A36 前野長康)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	a36_bitter_brew:status a36r_brew .cue
+40	b02d_vendetta_crit	英雄技能	fuma_kotaro(B02 風魔小太郎)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight(高)/視選角	否(僅玩家選到時)	被動/觸發	b02_vanishing_step:status b02d_stealth on_attack_launch in if cue
+40	b02e_flame	英雄技能	fuma_kotaro(B02 風魔小太郎)	其他本體英雄	area	通用形狀(NS_shape_ring+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b02_blazing_path:status b02e_path periodic in if zone.cue
+40	b02e_flame_trail	英雄技能	fuma_kotaro(B02 風魔小太郎)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b02_blazing_path:status b02e_path .cue
+40	b02r_shuriken	英雄技能	fuma_kotaro(B02 風魔小太郎)	其他本體英雄	projectile	通用形狀(NS_shape_trail+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b02_eighteen_shuriken:on_cast in repeat projectile.cue
+40	b02r_trap	英雄技能	fuma_kotaro(B02 風魔小太郎)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b02_eighteen_shuriken:status b02r_root .cue
+40	b05e_bolt	英雄技能	mori_motonari(B05 毛利元就)	其他本體英雄	effect	通用形狀(NS_shape_trail+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b05_heavenly_thunder:on_cast in for_each cue
+40	b05e_wrath	英雄技能	mori_motonari(B05 毛利元就)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b05_heavenly_thunder:status b05e_wrath .cue
+40	b05r_armor_glow	英雄技能	mori_motonari(B05 毛利元就)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b05_three_arrows:status b05r_armor .cue
+40	b05w_arc	英雄技能	mori_motonari(B05 毛利元就)	其他本體英雄	effect	通用形狀(NS_shape_trail+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b05_chain_lightning:status b05w_chain periodic in for_each cue
+40	b07e_insight_beam	英雄技能	ashikaga_yoshiaki(B07 足利義昭)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b07_battle_line:status b07e_insight .cue
+40	b07w_impact	英雄技能	ashikaga_yoshiaki(B07 足利義昭)	其他本體英雄	effect	通用形狀(NS_shape_ring+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b07_starfall:on_cast in repeat cue
+40	b09e_burst_glow	英雄技能	sanada_masayuki(B09 真田昌幸)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b09_mind_burst:status b09e_burst .cue
+40	b09r_shield	英雄技能	sanada_masayuki(B09 真田昌幸)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b09_will_shield:status b09r_shield .cue
+40	b09w_rift_glow	英雄技能	sanada_masayuki(B09 真田昌幸)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b09_backlash_rift:status b09w_counter .cue
+40	b10e_black_flame	英雄技能	miyoshi_nagayoshi(B10 三好長慶)	其他本體英雄	projectile	通用形狀(NS_shape_trail+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b10_corpse_assault:on_cast projectile.cue
+40	b10r_buff_ring	英雄技能	miyoshi_nagayoshi(B10 三好長慶)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b10_demonic_war_spirit:status b10r_buff .cue
+40	b10w_slow_fx	英雄技能	miyoshi_nagayoshi(B10 三好長慶)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b10_wrath_of_the_dead:status b10w_slow .cue
+40	b10w_spirit_glow	英雄技能	miyoshi_nagayoshi(B10 三好長慶)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b10_wrath_of_the_dead:status b10w_spirit_state .cue
+40	b11e_shell	英雄技能	kikuhime(B11 菊姬)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b11_breath_control:status b11e_heal .cue
+40	b11r_viper_poison_debuff	英雄技能	kikuhime(B11 菊姬)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b11_interception:status b11r_rooted .cue
+40	b12r_slow_glow	英雄技能	yamamoto_kansuke(B12 山本勘助)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b12_scheming_offense:status b12r_slow .cue
+40	b12w_ground_symbol	英雄技能	yamamoto_kansuke(B12 山本勘助)	其他本體英雄	effect	通用形狀(NS_shape_ring+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b12_reality_slide:on_cast cue
+40	b13e_sleep_overhead	英雄技能	momochi_sandayu(B13 百地三太夫)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b13_hypnosis:status b13e_sleep .cue
+40	b13w_ignite_overhead	英雄技能	momochi_sandayu(B13 百地三太夫)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b13_sense_break:status b13w_blind .cue
+40	b14e_shadow_glow	英雄技能	katakura_kagetsuna(B14 片倉景綱)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b14_shadow_tactics:status b14e_silence .cue
+40	b14e_wine_glow	英雄技能	katakura_kagetsuna(B14 片倉景綱)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b14_shadow_tactics:status b14e_magic_immune .cue
+40	b15d_split_hit	英雄技能	imagawa_yoshimoto(B15 今川義元)	其他本體英雄	impact	通用形狀(NS_shape_burst)	per-fight(高)/視選角	否(僅玩家選到時)	被動/觸發	b15_multishot:on_hit in projectile.on_hit cue
+40	b15e_searing_arrow_projectile	英雄技能	imagawa_yoshimoto(B15 今川義元)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b15_flame_arrow:status b15e_orb .cue; b15_flame_arrow:status b15e_illusion_orb .cue
+40	b15w_giant_aura	英雄技能	imagawa_yoshimoto(B15 今川義元)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b15_tokai_giant:status b15w_giant .cue
+40	b16w_spin_ring	英雄技能	mochizuki_chiyome(B16 望月千代女)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b16_flying_raid:status b16w_attack .cue
+40	b17e_dart	英雄技能	kirigakure_saizo(B17 霧隱才藏)	其他本體英雄	projectile	通用形狀(NS_shape_trail+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b17_tooth_poison:on_cast projectile.cue
+40	b17e_poison_overhead	英雄技能	kirigakure_saizo(B17 霧隱才藏)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b17_tooth_poison:status b17e_venom .cue; b17_tooth_poison:status b17e_poison .cue
+40	b19e_frozen	英雄技能	usami_sadamitsu(B19 宇佐美定滿)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b19_ice_fence:status b19e_stun .cue
+40	b21e_black_flame	英雄技能	baba_nobufusa(B21 馬場信房)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b21_killing_intent:status b21e_buff .cue
+40	b21w_wave	英雄技能	baba_nobufusa(B21 馬場信房)	其他本體英雄	projectile	通用形狀(NS_shape_trail+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b21_sky_wave:on_cast projectile.cue
+40	b23e_bolt	英雄技能	ise_hime(B23 伊勢姬)	其他本體英雄	projectile	通用形狀(NS_shape_trail+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b23_living_soul_shock:on_cast projectile.cue; b23_living_soul_shock:on_cast in for_each projectile.cue
+40	b23r_victory_aura	英雄技能	ise_hime(B23 伊勢姬)	其他本體英雄	channel	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b23_soul_feast:on_cast cue; b23_soul_feast:on_channel_end cue
+40	b24e_strength_glow	英雄技能	akiyama_nobutomo(B24 秋山信友)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b24_taunt:status b24e_strength .cue
+40	b24e_target_overhead	英雄技能	akiyama_nobutomo(B24 秋山信友)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b24_taunt:status b24e_mark .cue
+40	b24w_missile	英雄技能	akiyama_nobutomo(B24 秋山信友)	其他本體英雄	projectile	通用形狀(NS_shape_trail+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b24_earth_stele:status b24w_turret periodic in for_each projectile.cue
+40	b24w_stele_glow	英雄技能	akiyama_nobutomo(B24 秋山信友)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b24_earth_stele:status b24w_stele_life .cue
+40	b25e_pulse	英雄技能	honganji_kennyo(B25 本願寺顯如)	其他本體英雄	projectile	通用形狀(NS_shape_trail+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b25_exorcism_sutra:on_cast in for_each projectile.cue
+40	b25r_bolt	英雄技能	honganji_kennyo(B25 本願寺顯如)	其他本體英雄	projectile	通用形狀(NS_shape_trail+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b25_finger_of_death:on_cast projectile.cue
+40	b26d_thunder_clap	英雄技能	okuma_tomohide(B26 大熊朝秀)	Spotlight十位	effect	共用族配方(NS_fx_pop+地面圖)	per-fight/視選角	否(僅玩家選到時)	被動/觸發	b26_charging_wave:status b26w_charge on_removed cue; b26_release_wave:on_cast in if.otherwise cue
+40	b26d_voice	英雄技能	okuma_tomohide(B26 大熊朝秀)	Spotlight十位	sound	共用族配方(NS_fx_pop)	per-fight/視選角	否(僅玩家選到時)	被動/觸發	b26_release_wave:on_cast cue
+40	b28e_chain	英雄技能	matsunaga_hisahide(B28 松永久秀)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b28_flame_shackle:status b28e_stun .cue
+40	b28r_fireball	英雄技能	matsunaga_hisahide(B28 松永久秀)	其他本體英雄	projectile	通用形狀(NS_shape_trail+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b28_fire_stream:status b28r_flame periodic in for_each projectile.cue
+40	b28r_flame_aura	英雄技能	matsunaga_hisahide(B28 松永久秀)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b28_fire_stream:status b28r_flame .cue
+40	b28w_phoenix	英雄技能	matsunaga_hisahide(B28 松永久秀)	其他本體英雄	projectile	通用形狀(NS_shape_trail+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b28_phoenix_flame:on_cast projectile.cue
+40	b30e_burn	英雄技能	kakizaki_kageie(B30 柿崎景家)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b30_soul_breaker:status b30e_debuff .cue
+40	b30w_shield_glow	英雄技能	kakizaki_kageie(B30 柿崎景家)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b30_reverse_shield:status b30w_shield .cue
+40	b31e_arrow	英雄技能	takeda_shingen(B31 武田信玄)	其他本體英雄	projectile	通用形狀(NS_shape_trail+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b31_still_forest:on_cast in repeat projectile.cue
+40	b31r_foxfire_aura	英雄技能	takeda_shingen(B31 武田信玄)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b31_raging_fire:status b31r_aura .cue
+40	b32e_frozen	英雄技能	uesugi_kenshin(B32 上杉謙信)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b32_divine_flash:status b32e_stun .cue
+40	b32w_frostbite	英雄技能	uesugi_kenshin(B32 上杉謙信)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b32_divine_slash:status b32w_stun .cue
+40	b32w_frostbite_projectile	英雄技能	uesugi_kenshin(B32 上杉謙信)	其他本體英雄	projectile	通用形狀(NS_shape_trail+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b32_divine_slash:on_cast projectile.cue
+40	b33e_web_fx	英雄技能	mogami_yoshihime(B33 最上義姬)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b33_spider_web:status b33e_web .cue
+40	b33e_web_projectile	英雄技能	mogami_yoshihime(B33 最上義姬)	其他本體英雄	projectile	通用形狀(NS_shape_trail+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b33_spider_web:on_cast projectile.cue
+40	b33r_orb_projectile	英雄技能	mogami_yoshihime(B33 最上義姬)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b33_voodoo_power:status b33r_psi_blades .cue
+40	b33t_spider_attack_gesture	英雄技能	mogami_yoshihime(B33 最上義姬)	其他本體英雄	gesture	無覆寫→類型佔位(gesture)	per-fight/視選角	否(僅玩家選到時)	大招	b33_spider_attack:status b33t_spider periodic in if.otherwise cue
+40	b33t_spider_run_gesture	英雄技能	mogami_yoshihime(B33 最上義姬)	其他本體英雄	gesture	無覆寫→類型佔位(gesture)	per-fight/視選角	否(僅玩家選到時)	大招	b33_spider_attack:status b33t_spider periodic in if.otherwise cue
+40	b33w_arrow	英雄技能	mogami_yoshihime(B33 最上義姬)	其他本體英雄	projectile	通用形狀(NS_shape_trail+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b33_corrosive_arrow:on_cast projectile.cue
+40	b33w_poison_fx	英雄技能	mogami_yoshihime(B33 最上義姬)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b33_corrosive_arrow:status b33w_poison .cue
+40	b34e_spike_fx	英雄技能	takeda_katsuyori(B34 武田勝賴)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b34_spike_wall:status b34e_spike_post .cue
+40	b34r_howl_glow	英雄技能	takeda_katsuyori(B34 武田勝賴)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b34_frenzy:status b34r_frenzy .cue
+40	b34w_wild_axe	英雄技能	takeda_katsuyori(B34 武田勝賴)	其他本體英雄	projectile	通用形狀(NS_shape_trail+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b34_wrath_axe:on_cast projectile.cue
+40	b35e_move_slow	英雄技能	kamiizumi_nobutsuna(B35 上泉信綱)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b35_isshun:status b35e_slow .cue
+40	b35e_sword_wave	英雄技能	kamiizumi_nobutsuna(B35 上泉信綱)	其他本體英雄	projectile	通用形狀(NS_shape_trail+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b35_isshun:on_cast projectile.cue
+40	b35w_aura_fx	英雄技能	kamiizumi_nobutsuna(B35 上泉信綱)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b35_sword_essence:status b35w_focus .cue
+40	b36e_shield_fx	英雄技能	naoe_kanetsugu(B36 直江兼續)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b36_heart_fence:status b36e_shield .cue
+40	b36w_move_slow	英雄技能	naoe_kanetsugu(B36 直江兼續)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	b36_naoe_seal:status b36w_slow .cue
+40	c01r_weapon_glow	英雄技能	akechi_mitsuhide(C01 明智光秀)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	c01_blood_flame:status c01r_charge .cue
+40	c01w_model_arquebusier	英雄技能	akechi_mitsuhide(C01 明智光秀)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	c01_blood_blade:status c01w_frenzy .cue
+40	c02e_glowing_hands	英雄技能	akechi_hidemitsu(C02 明智秀滿)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	c02_phantom_move:status c02e_buff .cue
+40	c02t_riptide	英雄技能	akechi_hidemitsu(C02 明智秀滿)	其他本體英雄	effect	通用形狀(NS_shape_slash+保留佔位)	per-fight(高)/視選角	否(僅玩家選到時)	大招	c02_culling_slash:status c02t_vastness on_attack_hit in for_each cue
+40	c02w_mirage_wave	英雄技能	akechi_hidemitsu(C02 明智秀滿)	其他本體英雄	projectile	通用形狀(NS_shape_trail+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	c02_mirage_strike:on_cast projectile.cue
+40	c04e_steam	英雄技能	izumo_no_okuni(C04 阿國)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	c04_withering_step:status c04e_dance .cue
+40	c04e_steam_debuff	英雄技能	izumo_no_okuni(C04 阿國)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	c04_withering_step:status c04e_slow .cue
+40	c04r_weave_ray	英雄技能	izumo_no_okuni(C04 阿國)	其他本體英雄	effect	通用形狀(NS_shape_ring+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	c04_gathering_dance:on_cast cue
+40	c04w_wind	英雄技能	izumo_no_okuni(C04 阿國)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	c04_swift_dance:status c04w_haste .cue
+40	c06w	英雄技能	ishikawa_goemon(C06 石川五右衛門)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	c06_quick_hands:status c06w_haste .cue
+40	c07d_attack_pose	英雄技能	tachibana_dosetsu(C07 立花道雪)	其他本體英雄	effect	通用形狀(NS_shape_buff)	per-fight(高)/視選角	否(僅玩家選到時)	被動/觸發	c07_magic_shield:status c07d_shield on_attack_windup cue
+40	c07e_beam	英雄技能	tachibana_dosetsu(C07 立花道雪)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	c07_thunder_shackle:status c07e_bind .cue
+40	c07w_cloud	英雄技能	tachibana_dosetsu(C07 立花道雪)	其他本體英雄	area	通用形狀(NS_shape_ring+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	c07_heaven_thunder:on_cast zone.cue
+40	c08d_vendetta_crit	英雄技能	kato_danzo(C08 加藤段藏)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight(高)/視選角	否(僅玩家選到時)	被動/觸發	c08_vanishing_step:status c08d_stealth on_attack_launch in if cue
+40	c08w_poison	英雄技能	kato_danzo(C08 加藤段藏)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	c08_blood_hunt:status c08w_root .cue
+40	c09e_stomp_glow	英雄技能	tachibana_ginchiyo(C09 立花誾千代)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	c09_white_heat:status c09e_fervor .cue
+40	c09r_ice	英雄技能	tachibana_ginchiyo(C09 立花誾千代)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	c09_ice_soul_dance:status c09r_slow .cue
+40	c09w_ice	英雄技能	tachibana_ginchiyo(C09 立花誾千代)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	c09_frost_thorn:status c09w_slow .cue
+40	c10w_wave	英雄技能	kosokabe_chikayasu(C10 香宗我部親泰)	其他本體英雄	projectile	通用形狀(NS_shape_trail+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	c10_black_dragon_wave:on_cast projectile.cue
+40	c10w_wave_hit	英雄技能	kosokabe_chikayasu(C10 香宗我部親泰)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	c10_black_dragon_wave:status c10w_slow .cue
+40	c11e_static_link	英雄技能	tachibana_muneshige(C11 立花宗茂)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	c11_thunder_speed:status c11e_haste .cue
+40	c11r_shock	英雄技能	tachibana_muneshige(C11 立花宗茂)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	c11_thunder_eye:status c11r_stun .cue; c11_unrivaled:status c11t_haste .cue; c11_unrivaled:status c11t_stun .cue
+40	c11w_bolt	英雄技能	tachibana_muneshige(C11 立花宗茂)	其他本體英雄	projectile	通用形狀(NS_shape_trail+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	C11:shared:projectile.cue; C11:shared:projectile.cue; C11:shared:projectile.cue; C11:shared:projectile.cue
+40	c12e_pulse_shield	英雄技能	otomo_sorin(C12 大友宗麟)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	c12_space_rift:status c12e_shield .cue
+40	c12r_mask	英雄技能	otomo_sorin(C12 大友宗麟)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	c12_optical_mask:status c12r_invis .cue
+40	c12w_missile	英雄技能	otomo_sorin(C12 大友宗麟)	其他本體英雄	projectile	通用形狀(NS_shape_trail+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	c12_missile_launch:on_cast in if projectile.cue; c12_missile_launch:on_cast in for_each projectile.cue
+40	c13e_wind	英雄技能	ryuzoji_takanobu(C13 龍造寺隆信)	其他本體英雄	projectile	通用形狀(NS_shape_trail+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	c13_tornado_wave:on_cast projectile.cue
+40	c14e_breath	英雄技能	saito_yoshitatsu(C14 齋藤義龍)	其他本體英雄	projectile	通用形狀(NS_shape_trail+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	C14:shared:projectile.cue
+40	c14e_burn	英雄技能	saito_yoshitatsu(C14 齋藤義龍)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	c14_fire_breath:status c14e_burn .cue
+40	c14t_ground_fire	英雄技能	saito_yoshitatsu(C14 齋藤義龍)	其他本體英雄	effect	通用形狀(NS_shape_ring+保留佔位)	per-fight(高)/視選角	否(僅玩家選到時)	大招	c14_dragon_form:status c14t_form on_attack_hit cue
+40	c14w_curse	英雄技能	saito_yoshitatsu(C14 齋藤義龍)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	c14_fire_curse:status c14w_curse .cue
+40	c16e_curse_orb	英雄技能	kashin_koji(C16 果心居士)	其他本體英雄	projectile	通用形狀(NS_shape_trail+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	c16_curse_shadow:on_cast projectile.cue
+40	c16e_ignite_debuff	英雄技能	kashin_koji(C16 果心居士)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	c16_curse_shadow:status c16e_curse .cue
+40	c16r_spirit_glow	英雄技能	kashin_koji(C16 果心居士)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	c16_wandering_souls:status c16r_spirit_state .cue
+40	c18w_hold_glow	英雄技能	kobayakawa_takakage(C18 小早川隆景)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	c18_lone_rider:status c18w_hold .cue
+40	c18w_ride_fx	英雄技能	kobayakawa_takakage(C18 小早川隆景)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	c18_lone_rider:status c18w_ride .cue
+40	c19r_dart	英雄技能	matsuhime(C19 松姬)	其他本體英雄	projectile	通用形狀(NS_shape_trail+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	c19_paralyzing_poison:on_cast in if.otherwise projectile.cue
+40	c19r_poison_fx	英雄技能	matsuhime(C19 松姬)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	c19_paralyzing_poison:status c19r_poison .cue
+40	c20w_flame_fx	英雄技能	chosokabe_motochika(C20 長宗我部元親)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	c20_flame_aegis:status c20w_aegis .cue
+40	c21w_blade_fury_fx	英雄技能	miyamoto_musashi(C21 宮本武藏)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	c21_crescent_slash:status c21w_blade_fury .cue
+40	c22d_cast_sound	英雄技能	sasaki_kojiro(C22 佐佐木小次郎)	Spotlight十位	sound	共用族配方(NS_fx_pop+地面圖)	per-fight/視選角	否(僅玩家選到時)	被動/觸發	c22_ganryu:on_cast cue
+40	c22d_hand_glow	英雄技能	sasaki_kojiro(C22 佐佐木小次郎)	Spotlight十位	aura	共用族配方(NS_fx_aura)	per-fight/視選角	否(僅玩家選到時)	被動/觸發	c22_ganryu:status c22d_frenzy .cue
+40	c23t_swap_gesture	英雄技能	kato_kiyomasa(C23 加藤清正)	其他本體英雄	gesture	無覆寫→類型佔位(gesture)	per-fight/視選角	否(僅玩家選到時)	大招	c23_gift_of_death:on_cast cue
+40	c23w_red_aura	英雄技能	kato_kiyomasa(C23 加藤清正)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	c23_tainted_frenzy:status c23w_frenzy .cue
+40	c24e_chill_glow	英雄技能	yagyu_muneyoshi(C24 柳生宗嚴)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	c24_ukifune:status c24e_haste .cue
+40	c24w_viper_poison	英雄技能	yagyu_muneyoshi(C24 柳生宗嚴)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	c24_kamitori:status c24w_rooted .cue
+40	c25e_rupture	英雄技能	chacha(C25 茶茶)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	c25_blood_blade:status c25e_dot .cue
+40	c25r_chaos_bolt_burst	英雄技能	chacha(C25 茶茶)	其他本體英雄	effect	通用形狀(NS_shape_trail+保留佔位)	per-fight/視選角	否(僅玩家選到時)	一般技	c25_grievous_wound:on_cast cue
+39	a14w_impact	英雄技能	maeda_toshiie(A14 前田利家)	Spotlight十位	effect	共用族配方(NS_fx_pop+地面圖)	per-fight(低)/視選角	否(僅玩家選到時)	一般技	a14_impact_spear:on_end in knockback.on_end cue
+39	b20r_restore	英雄技能	yamagata_masakage(B20 山縣昌景)	Spotlight十位	effect	共用族配方(NS_fx_pop+地面圖)	per-fight(低)/視選角	否(僅玩家選到時)	一般技	b20_tenacity:on_ability_executed cue
+39	b26r_restore	英雄技能	okuma_tomohide(B26 大熊朝秀)	Spotlight十位	effect	共用族配方(NS_fx_pop+地面圖)	per-fight(低)/視選角	否(僅玩家選到時)	一般技	b26_kozuke_valor:on_take_damage in if cue
+39	b27w_vo	英雄技能	kojima_sadaoki(B27 小島貞興)	Spotlight十位	sound	共用族配方(NS_fx_pop+地面圖)	per-fight(低)/視選角	否(僅玩家選到時)	一般技	b27_horsemanship:on_phase_start cue
+39	c03e_vo	英雄技能	shimazu_yoshihiro(C03 島津義弘)	Spotlight十位	sound	共用族配方(NS_fx_pop)	per-fight(低)/視選角	否(僅玩家選到時)	一般技	c03_quake_axe:on_phase_start cue
+39	c05w_vo	英雄技能	maeda_keiji(C05 前田慶次)	Spotlight十位	sound	共用族配方(NS_fx_sparks+地面圖)	per-fight(低)/視選角	否(僅玩家選到時)	一般技	c05_matsukaze:on_phase_start cue
+39	mass_teleport_target	道具	item_the_great_sword_of_teleport	道具	effect	無覆寫→類型佔位(effect)	per-fight(低)/視選角	可能(bot依角色買道具)	?	item_the_great_sword_of_teleport:on_phase_start cue
+39	move_slow	英雄技能	yamagata_masakage(B20 山縣昌景)	Spotlight十位	aura	僅地面圖	per-fight/視選角	否(僅玩家選到時)	?	b20_red_charge:status b20t_slow .cue
+39	spell_hint_self	英雄技能	tokugawa_ieyasu(A01 德川家康)	Spotlight十位	effect	僅地面圖	per-fight/視選角	否(僅玩家選到時)	?	a01_mikawa_valor:on_cast cue; a11_myriad_forms:on_cast cue; a12_mystic_possession:status a12t_form on_created cue; a12_mystic_possession:status a12t_form on_removed cue; B16:shared:in if cue
+38	a01t_vo	英雄技能	tokugawa_ieyasu(A01 德川家康)	Spotlight十位	sound	共用族配方(NS_fx_pop+地面圖)	per-fight/視選角	否(僅玩家選到時)	大招	a01_mikawa_valor:on_cast cue
+38	a04d_frost_glow	英雄技能	takenaka_shigeharu(A04 竹中重治)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	被動/觸發	a04_frost_sparrow:status a04d_frost .cue
+38	a04r_crystal_nova	英雄技能	takenaka_shigeharu(A04 竹中重治)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	a04_frost_shelter:status a04r_shield on_broken cue
+38	a04w_owner_spell_hint	英雄技能	takenaka_shigeharu(A04 竹中重治)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	a04_water_shikigami:on_cast cue; a04_water_shikigami:status a04w_tech on_death cue
+38	a05d_die_gesture	英雄技能	sakai_tadatsugu(A05 酒井忠次)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	被動/觸發	a05_loyal_secret:status a05d_feign .cue
+38	a05r_flames	英雄技能	sakai_tadatsugu(A05 酒井忠次)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	a05_counter_stance:on_cast cue
+38	a06d_breathe_fire	英雄技能	ii_naomasa(A06 井伊直政)	其他本體英雄	projectile	通用形狀(NS_shape_trail+保留佔位)	per-fight/視選角	否(僅玩家選到時)	被動/觸發	a06_flame_of_anger:on_cast projectile.cue
+38	a08e_roar	英雄技能	sakakibara_yasumasa(A08 榊原康政)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	a08_war_cry:on_cast cue
+38	a09e_hex	英雄技能	hachisuka_masakatsu(A09 蜂須賀政勝)	其他本體英雄	effect	通用形狀(NS_shape_buff)	per-fight/視選角	否(僅玩家選到時)	一般技	a09_lignify:on_cast cue
+38	a09r_spring	英雄技能	hachisuka_masakatsu(A09 蜂須賀政勝)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	a09_forest_pulse:on_cast cue
+38	a09t_poison_burst	英雄技能	hachisuka_masakatsu(A09 蜂須賀政勝)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight(高)/視選角	否(僅玩家選到時)	大招	a09_deep_tentacles:status a09t_tentacle on_attack_hit cue
+38	a10w_freeze_animation	英雄技能	hirate_masahide(A10 平手政秀)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	a10_phase_shift:on_cast cue
+38	a11e_rope	英雄技能	saito_dosan(A11 齋藤道三)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	a11_evil_gaze:on_cast cue
+38	a11w_vortex	英雄技能	saito_dosan(A11 齋藤道三)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	a11_vortex:on_cast in repeat cue
+38	a12t_aura	英雄技能	otani_yoshitsugu(A12 大谷吉繼)	Spotlight十位	aura	共用族配方(NS_fx_aura)	per-fight/視選角	否(僅玩家選到時)	大招	a12_mystic_possession:status a12t_form .cue
+38	a12t_cast	英雄技能	otani_yoshitsugu(A12 大谷吉繼)	Spotlight十位	effect	共用族配方(NS_fx_pop+地面圖)	per-fight/視選角	否(僅玩家選到時)	大招	a12_mystic_possession:on_cast cue
+38	a13d_vendetta_start	英雄技能	hattori_hanzo(A13 服部半藏)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	被動/觸發	a13_vanishing_step:status a13d_stealth .cue
+38	a13t_vendetta_start	英雄技能	hattori_hanzo(A13 服部半藏)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight(高)/視選角	否(僅玩家選到時)	大招	a13_shadow_slash:status a13t_shadow on_attack_hit cue
+38	a14t_lightning	英雄技能	maeda_toshiie(A14 前田利家)	Spotlight十位	aura	共用族配方(NS_fx_aura)	per-fight/視選角	否(僅玩家選到時)	大招	a14_spear_fury:status a14t_rage .cue
+38	a14t_title	英雄技能	maeda_toshiie(A14 前田利家)	Spotlight十位	sound	共用族配方(NS_fx_pop)	per-fight/視選角	否(僅玩家選到時)	大招	a14_spear_fury:on_cast cue
+38	a14t_vo	英雄技能	maeda_toshiie(A14 前田利家)	Spotlight十位	sound	共用族配方(NS_fx_pop+地面圖)	per-fight/視選角	否(僅玩家選到時)	大招	a14_spear_fury:on_cast cue
+38	a15d_vendetta_start	英雄技能	nene(A15 寧寧)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	被動/觸發	a15_shadow_step:status a15d_stealth .cue
+38	a15t_lifesteal	英雄技能	nene(A15 寧寧)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight(高)/視選角	否(僅玩家選到時)	大招	a15_shadow_moon_assault:on_attack_hit cue
+38	a15t_split_hit_sound	英雄技能	nene(A15 寧寧)	其他本體英雄	impact	通用形狀(NS_shape_burst)	per-fight(高)/視選角	否(僅玩家選到時)	大招	a15_shadow_moon_assault:status a15t_volley on_hit in projectile.on_hit cue
+38	a17t_explosion	英雄技能	sassa_narimasa(A17 佐佐成政)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight(高)/視選角	否(僅玩家選到時)	大招	a17_great_cannon:status a17t_cannon on_attack_hit cue
+38	a17w_launch	英雄技能	sassa_narimasa(A17 佐佐成政)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	a17_shrapnel:on_cast cue
+38	a17w_shrapnel_field	英雄技能	sassa_narimasa(A17 佐佐成政)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	a17_shrapnel:on_cast in delay cue
+38	a18w_link	英雄技能	inaba_ittetsu(A18 稻葉一鐵)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	a18_obsessive_pressure:on_cast in for_each cue
+38	a19w_fire_field	英雄技能	kuroda_yoshitaka(A19 黑田孝高)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	a19_fire_stratagem:on_cast cue
+38	a20e_burst	英雄技能	kuki_yoshitaka(A20 九鬼嘉隆)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	a20_water_burst:on_cast cue
+38	a21e_burst	英雄技能	zuiryuin_nisshu(A21 瑞龍院日秀)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	a21_energy_press:on_cast cue
+38	a23e_chain_break	英雄技能	ukita_hideie(A23 宇喜多秀家)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	a23_soul_bind:status a23e_bind on_removed in if cue
+38	a23e_ward	英雄技能	ukita_hideie(A23 宇喜多秀家)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	a23_soul_bind:on_cast cue
+38	a23r_meteor_rain	英雄技能	ukita_hideie(A23 宇喜多秀家)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	a23_falling_fire:on_cast in repeat cue
+38	a23w_burst	英雄技能	ukita_hideie(A23 宇喜多秀家)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	a23_cursed_blood:on_cast in delay cue
+38	a23w_inject	英雄技能	ukita_hideie(A23 宇喜多秀家)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	a23_cursed_blood:on_cast cue
+38	a24e_cast	英雄技能	sakuma_morimasa(A24 佐久間盛政)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	a24_blood_charge:on_cast cue
+38	a24r_cast	英雄技能	sakuma_morimasa(A24 佐久間盛政)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	a24_blood_resonance:on_cast cue
+38	a24w_cast	英雄技能	sakuma_morimasa(A24 佐久間盛政)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	a24_slaughter_shot:on_cast cue
+38	a25e_spikes	英雄技能	oda_nobunaga(A25 織田信長)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	a25_calamity_thorns:on_cast cue
+38	a25w_cast	英雄技能	oda_nobunaga(A25 織田信長)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	a25_lightning_lure:on_cast cue
+38	a26t_bomb_arcana	英雄技能	nohime(A26 濃姬)	Spotlight十位	projectile	共用族配方(NS_fx_stream+地面圖)	per-fight/視選角	否(僅玩家選到時)	大招	a26_scorching_bomb:on_cast projectile.cue
+38	a26t_overhead_bomb	英雄技能	nohime(A26 濃姬)	Spotlight十位	aura	共用族配方(NS_fx_aura)	per-fight/視選角	否(僅玩家選到時)	大招	a26_scorching_bomb:status a26t_big_bomb .cue
+38	a27d_hammer	英雄技能	shibata_katsuie(A27 柴田勝家)	其他本體英雄	projectile	通用形狀(NS_shape_trail+保留佔位)	per-fight/視選角	否(僅玩家選到時)	被動/觸發	a27_tyrant_hammer:on_cast projectile.cue
+38	a28e_wave	英雄技能	hashiba_hideyoshi(A28 羽柴秀吉)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	a28_creation:on_cast in if cue; a28_creation:on_cast in for_each cue; a28_creation:on_cast in for_each cue
+38	a28r_swamp	英雄技能	hashiba_hideyoshi(A28 羽柴秀吉)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	a28_binding_swamp:on_cast in repeat cue
+38	a29w_poison_number	英雄技能	ishida_mitsunari(A29 石田三成)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	a29_sleeve_poison_arrow:status a29w_poison periodic cue
+38	a31e_blink_end	英雄技能	mori_ranmaru(A31 森蘭丸)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	a31_shunpo:on_cast cue
+38	a31e_blink_start	英雄技能	mori_ranmaru(A31 森蘭丸)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	a31_shunpo:on_cast cue
+38	a31w_arrow_rain	英雄技能	mori_ranmaru(A31 森蘭丸)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	a31_echoing_rain:on_cast cue
+38	a32e_siphon_beam	英雄技能	takigawa_kazumasu(A32 瀧川一益)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	a32_soul_drain:on_cast cue
+38	a35e_blast	英雄技能	shima_sakon(A35 島左近)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	a35_sealing_blaze:on_cast cue
+38	a36t_blood_impact	英雄技能	maeno_nagayasu(A36 前野長康)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight(高)/視選角	否(僅玩家選到時)	大招	a36_deadly_strike:on_attack_hit in if cue
+38	a36w_windwalk	英雄技能	maeno_nagayasu(A36 前野長康)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	a36_shadow_step:on_cast cue
+38	b02d_vendetta_start	英雄技能	fuma_kotaro(B02 風魔小太郎)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	被動/觸發	b02_vanishing_step:status b02d_stealth .cue
+38	b02w_spirit_lance	英雄技能	fuma_kotaro(B02 風魔小太郎)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	b02_hazy_shadow:on_cast cue
+38	b03t_hit_sound	英雄技能	saito_tomonobu(B03 齋藤朝信)	其他本體英雄	impact	通用形狀(NS_shape_burst)	per-fight(高)/視選角	否(僅玩家選到時)	大招	b03_zhongkui_judgment:status b03t_judgment on_hit in projectile.on_hit cue; b03_zhongkui_judgment:status b03t_judgment on_hit in projectile.on_hit cue
+38	b05e_cast	英雄技能	mori_motonari(B05 毛利元就)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	b05_heavenly_thunder:on_cast cue
+38	b05r_bolt	英雄技能	mori_motonari(B05 毛利元就)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	b05_three_arrows:on_cast cue
+38	b05w_cast	英雄技能	mori_motonari(B05 毛利元就)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	b05_chain_lightning:on_cast cue
+38	b07w_stars	英雄技能	ashikaga_yoshiaki(B07 足利義昭)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	b07_starfall:on_cast cue
+38	b09e_link	英雄技能	sanada_masayuki(B09 真田昌幸)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	b09_mind_burst:on_cast cue
+38	b11e_troll_priest_heal	英雄技能	kikuhime(B11 菊姬)	其他本體英雄	effect	通用形狀(NS_shape_buff)	per-fight/視選角	否(僅玩家選到時)	一般技	b11_breath_control:on_cast cue
+38	b11w_hit	英雄技能	kikuhime(B11 菊姬)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	b11_cherry_rain:on_cast in if cue
+38	b11w_spray	英雄技能	kikuhime(B11 菊姬)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	b11_cherry_rain:on_cast cue
+38	b12e_echo_slam	英雄技能	yamamoto_kansuke(B12 山本勘助)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	b12_floating_life:on_cast cue
+38	b12w_aoe_hint	英雄技能	yamamoto_kansuke(B12 山本勘助)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	b12_reality_slide:on_cast cue
+38	b12w_mana_void	英雄技能	yamamoto_kansuke(B12 山本勘助)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	b12_reality_slide:on_cast in delay cue
+38	b13d_burrow_animation	英雄技能	momochi_sandayu(B13 百地三太夫)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	被動/觸發	b13_burrow:status b13d_burrow .cue
+38	b13d_crater_model	英雄技能	momochi_sandayu(B13 百地三太夫)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	被動/觸發	b13_burrow:status b13d_crater .cue
+38	b13e_bell_toll	英雄技能	momochi_sandayu(B13 百地三太夫)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	b13_hypnosis:on_cast cue
+38	b14w_blood	英雄技能	katakura_kagetsuna(B14 片倉景綱)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	b14_iai_slash:on_cast in for_each cue
+38	b15w_model_grow	英雄技能	imagawa_yoshimoto(B15 今川義元)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	b15_tokai_giant:on_cast cue
+38	b16d_aura	英雄技能	mochizuki_chiyome(B16 望月千代女)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	被動/觸發	b16_summon_hound:status b16d_body .cue
+38	b16e_leaves	英雄技能	mochizuki_chiyome(B16 望月千代女)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	b16_falling_leaves:on_cast cue
+38	b16w_blink	英雄技能	mochizuki_chiyome(B16 望月千代女)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	b16_flying_raid:on_cast in if cue
+38	b17r_arrive	英雄技能	kirigakure_saizo(B17 霧隱才藏)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	b17_shadow_leap:on_cast cue
+38	b17r_blink_out	英雄技能	kirigakure_saizo(B17 霧隱才藏)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	b17_shadow_leap:on_cast cue
+38	b17t_vendetta_crit	英雄技能	kirigakure_saizo(B17 霧隱才藏)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight(高)/視選角	否(僅玩家選到時)	大招	b17_heartseeker:status b17t_stalk on_attack_launch in if cue
+38	b17w_burst	英雄技能	kirigakure_saizo(B17 霧隱才藏)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	b17_death_ward:status b17w_triggered on_created in if cue
+38	b18e_spike	英雄技能	koihime(B18 湖衣姬)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	b18_echo:status b18e_echo periodic in for_each cue
+38	b18t_spikes	英雄技能	koihime(B18 湖衣姬)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight(高)/視選角	否(僅玩家選到時)	大招	b18_earth_claw:status b18t_claw_ai on_attack_hit in if cue; b18_earth_claw:status b18t_claw_ai on_attack_hit in if.otherwise cue
+38	b18w_spikes	英雄技能	koihime(B18 湖衣姬)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	b18_earth_raid:on_cast cue; b18_earth_raid:on_cast in repeat cue
+38	b19e_spike_ring	英雄技能	usami_sadamitsu(B19 宇佐美定滿)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	b19_ice_fence:on_cast cue
+38	b19r_moonlight	英雄技能	usami_sadamitsu(B19 宇佐美定滿)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	b19_echigo_tactics:on_cast in for_each cue
+38	b19w_bolt	英雄技能	usami_sadamitsu(B19 宇佐美定滿)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	b19_water_dragon:on_cast cue; b19_water_dragon:on_cast in for_each cue
+38	b21e_scream	英雄技能	baba_nobufusa(B21 馬場信房)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	b21_killing_intent:on_cast cue
+38	b23w_dark_rift	英雄技能	ise_hime(B23 伊勢姬)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	b23_spirit_gathering:on_cast cue
+38	b24e_cast	英雄技能	akiyama_nobutomo(B24 秋山信友)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	b24_taunt:on_cast cue
+38	b24w_earth_split	英雄技能	akiyama_nobutomo(B24 秋山信友)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	b24_earth_stele:on_cast cue
+38	b25w_burst	英雄技能	honganji_kennyo(B25 本願寺顯如)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	b25_exorcism_strike:on_cast cue
+38	b26t_burst	英雄技能	okuma_tomohide(B26 大熊朝秀)	Spotlight十位	effect	共用族配方(NS_fx_pop+地面圖)	per-fight/視選角	否(僅玩家選到時)	大招	b26_unstoppable:on_cast cue
+38	b26t_voice_roar	英雄技能	okuma_tomohide(B26 大熊朝秀)	Spotlight十位	sound	共用族配方(NS_fx_pop+地面圖)	per-fight/視選角	否(僅玩家選到時)	大招	b26_unstoppable:on_cast cue
+38	b26t_wings	英雄技能	okuma_tomohide(B26 大熊朝秀)	Spotlight十位	aura	共用族配方(NS_fx_aura)	per-fight/視選角	否(僅玩家選到時)	大招	b26_unstoppable:status b26t_valor .cue
+38	b27t_screen_shake	英雄技能	kojima_sadaoki(B27 小島貞興)	Spotlight十位	effect	共用族配方(NS_fx_pop+地面圖)	per-fight/視選角	否(僅玩家選到時)	大招	b27_rending_blade:on_cast in if cue
+38	b27t_slam	英雄技能	kojima_sadaoki(B27 小島貞興)	Spotlight十位	effect	共用族配方(NS_fx_pop+地面圖)	per-fight/視選角	否(僅玩家選到時)	大招	b27_rending_blade:on_cast cue
+38	b27t_vo	英雄技能	kojima_sadaoki(B27 小島貞興)	Spotlight十位	sound	共用族配方(NS_fx_pop+地面圖)	per-fight/視選角	否(僅玩家選到時)	大招	b27_rending_blade:on_cast cue
+38	b30w_blast	英雄技能	kakizaki_kageie(B30 柿崎景家)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	b30_reverse_shield:status b30w_shield on_removed cue
+38	b31r_fire_burst	英雄技能	takeda_shingen(B31 武田信玄)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	b31_raging_fire:on_cast cue
+38	b32d_brand	英雄技能	uesugi_kenshin(B32 上杉謙信)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	被動/觸發	b32_war_god:status b32d_mark .cue
+38	b32e_ice_path	英雄技能	uesugi_kenshin(B32 上杉謙信)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	b32_divine_flash:on_cast cue
+38	b36e_cast	英雄技能	naoe_kanetsugu(B36 直江兼續)	其他本體英雄	effect	通用形狀(NS_shape_buff)	per-fight/視選角	否(僅玩家選到時)	一般技	b36_heart_fence:on_cast cue
+38	b36r_strike	英雄技能	naoe_kanetsugu(B36 直江兼續)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	b36_seven_spears:on_cast in for_each cue
+38	b36w_seal	英雄技能	naoe_kanetsugu(B36 直江兼續)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	b36_naoe_seal:on_cast cue
+38	b36w_strike	英雄技能	naoe_kanetsugu(B36 直江兼續)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	b36_naoe_seal:on_cast in delay cue
+38	c02e_flash_path	英雄技能	akechi_hidemitsu(C02 明智秀滿)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	c02_phantom_move:on_cast cue
+38	c05t_blink_start	英雄技能	maeda_keiji(C05 前田慶次)	Spotlight十位	effect	共用族配方(NS_fx_pop+地面圖)	per-fight/視選角	否(僅玩家選到時)	大招	c05_flash_thunder:on_cast in if cue
+38	c06e2_burst	英雄技能	ishikawa_goemon(C06 石川五右衛門)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	c06_sleight_of_hand:on_cast cue
+38	c06e_burst	英雄技能	ishikawa_goemon(C06 石川五右衛門)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	item_c06e:on_cast cue
+38	c07d_pose_freeze	英雄技能	tachibana_dosetsu(C07 立花道雪)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	被動/觸發	c07_magic_shield:status c07d_shield .cue; c07_magic_shield:on_toggle_off cue
+38	c07e_spark	英雄技能	tachibana_dosetsu(C07 立花道雪)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	c07_thunder_shackle:status c07e_bind periodic cue
+38	c07r_bolt	英雄技能	tachibana_dosetsu(C07 立花道雪)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	c07_thunderbolt:on_cast in for_each cue
+38	c08d_vendetta_start	英雄技能	kato_danzo(C08 加藤段藏)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	被動/觸發	c08_vanishing_step:status c08d_stealth .cue
+38	c08e_explosion	英雄技能	kato_danzo(C08 加藤段藏)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	c08_scatter_escape:on_cast in for_each cue
+38	c08e_quill_spray	英雄技能	kato_danzo(C08 加藤段藏)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	c08_scatter_escape:on_cast cue
+38	c08r_chain	英雄技能	kato_danzo(C08 加藤段藏)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	c08_kite_chain:on_cast in repeat cue
+38	c08r_hook_throw	英雄技能	kato_danzo(C08 加藤段藏)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	c08_kite_chain:on_cast cue
+38	c08w_vendetta	英雄技能	kato_danzo(C08 加藤段藏)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	c08_blood_hunt:on_cast cue; c08_blood_hunt:status c08w_bleed periodic cue
+38	c09r_frost_nova	英雄技能	tachibana_ginchiyo(C09 立花誾千代)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	c09_ice_soul_dance:on_cast cue
+38	c10e_manavoid	英雄技能	kosokabe_chikayasu(C10 香宗我部親泰)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	c10_energy_drain:on_cast cue
+38	c11r_thunder_ring	英雄技能	tachibana_muneshige(C11 立花宗茂)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	c11_thunder_eye:on_cast cue
+38	c11t_manavoid	英雄技能	tachibana_muneshige(C11 立花宗茂)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight(高)/視選角	否(僅玩家選到時)	大招	c11_unrivaled:on_attack_hit cue
+38	c11w_no_draw	英雄技能	tachibana_muneshige(C11 立花宗茂)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	c11_raikiri:on_cast cue; c11_unrivaled:on_cast cue; C11:shared:cue
+38	c12d_portrait	英雄技能	otomo_sorin(C12 大友宗麟)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	被動/觸發	c12_homing_lock:status c12d_mark .cue
+38	c12e_blink_end	英雄技能	otomo_sorin(C12 大友宗麟)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	c12_space_rift:on_cast cue
+38	c12e_blink_start	英雄技能	otomo_sorin(C12 大友宗麟)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	c12_space_rift:on_cast cue
+38	c16w_spotlight	英雄技能	kashin_koji(C16 果心居士)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	c16_soul_sever:on_cast cue; c16_soul_sever:on_cast cue
+38	c18d_aura_fx	英雄技能	kobayakawa_takakage(C18 小早川隆景)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	被動/觸發	c18_chain_stratagem:status c18d_combo .cue
+38	c19w_mana_mark	英雄技能	matsuhime(C19 松姬)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	c19_alluring_gaze:on_cast cue
+38	c20r_ring	英雄技能	chosokabe_motochika(C20 長宗我部元親)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	c20_flame_dance:on_cast cue
+38	c20w_burst	英雄技能	chosokabe_motochika(C20 長宗我部元親)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	c20_flame_aegis:status c20w_aegis on_take_damage cue
+38	c21e_flash	英雄技能	miyamoto_musashi(C21 宮本武藏)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	c21_chain_breaker:on_cast in if.otherwise cue
+38	c21e_prison_start	英雄技能	miyamoto_musashi(C21 宮本武藏)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	c21_chain_breaker:on_cast cue
+38	c22t_thunder_clap	英雄技能	sasaki_kojiro(C22 佐佐木小次郎)	Spotlight十位	effect	共用族配方(NS_fx_pop)	per-fight/視選角	否(僅玩家選到時)	大招	c22_dream_mist:on_cast cue
+38	c23w_blood_burst	英雄技能	kato_kiyomasa(C23 加藤清正)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	c23_tainted_frenzy:status c23w_frenzy on_created in for_each cue; c23_tainted_frenzy:status c23w_frenzy periodic in for_each cue
+38	c24e_hit	英雄技能	yagyu_muneyoshi(C24 柳生宗嚴)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	c24_ukifune:on_cast in for_each cue
+38	c24w_slash	英雄技能	yagyu_muneyoshi(C24 柳生宗嚴)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	一般技	c24_kamitori:on_cast cue
+37	a12d_ready	英雄技能	otani_yoshitsugu(A12 大谷吉繼)	Spotlight十位	effect	共用族配方(NS_fx_pop+地面圖)	per-fight(低)/視選角	否(僅玩家選到時)	被動/觸發	a12_scheme:on_ability_executed in if cue
+37	a15e_moonfall	英雄技能	nene(A15 寧寧)	其他本體英雄	effect	通用形狀(NS_shape_ring+保留佔位)	per-fight(低)/視選角	否(僅玩家選到時)	一般技	A15:shared:cue
+37	a36e_explosion	英雄技能	maeno_nagayasu(A36 前野長康)	其他本體英雄	effect	通用形狀(NS_shape_ring+保留佔位)	per-fight(低)/視選角	否(僅玩家選到時)	一般技	A36:shared:cue
+37	b03w_split_earth	英雄技能	saito_tomonobu(B03 齋藤朝信)	其他本體英雄	effect	通用形狀(NS_shape_ring+保留佔位)	per-fight(低)/視選角	否(僅玩家選到時)	一般技	B03:shared:cue
+37	b09e_pulse	英雄技能	sanada_masayuki(B09 真田昌幸)	其他本體英雄	effect	通用形狀(NS_shape_ring+保留佔位)	per-fight(低)/視選角	否(僅玩家選到時)	一般技	B09:shared:cue
+37	c01e_light_strike	英雄技能	akechi_mitsuhide(C01 明智光秀)	其他本體英雄	effect	通用形狀(NS_shape_ring+保留佔位)	per-fight(低)/視選角	否(僅玩家選到時)	一般技	C01:shared:cue
+37	c02t_leap_gesture	英雄技能	akechi_hidemitsu(C02 明智秀滿)	其他本體英雄	gesture	無覆寫→類型佔位(gesture)	per-fight(低)/視選角	否(僅玩家選到時)	大招	c02_culling_slash:on_phase_start cue
+37	c12w_impact	英雄技能	otomo_sorin(C12 大友宗麟)	其他本體英雄	effect	通用形狀(NS_shape_ring+保留佔位)	per-fight(低)/視選角	否(僅玩家選到時)	一般技	C12:shared:cue
+37	c16r_spirit_hit_fx	英雄技能	kashin_koji(C16 果心居士)	其他本體英雄	summon	通用形狀(NS_shape_aura+保留佔位)	per-fight(低)/視選角	否(僅玩家選到時)	一般技	C16:shared:template c16r_spirit on_reach in if cue
+36	a03t_swarm	英雄技能	ishikawa_kazumasa(A03 石川數正)	其他本體英雄	projectile	通用形狀(NS_shape_trail+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	a03_insect_swarm:on_cast projectile.cue
+36	a04t_frost_status	英雄技能	takenaka_shigeharu(A04 竹中重治)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	a04_blizzard:status a04t_frost .cue
+36	a05t_aura	英雄技能	sakai_tadatsugu(A05 酒井忠次)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	a05_crusade_affidavit:status a05t_mark .cue; a05_crusade_affidavit:status a05t_oath .cue
+36	a09t_poison_debuff	英雄技能	hachisuka_masakatsu(A09 蜂須賀政勝)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	a09_deep_tentacles:status a09t_poison .cue
+36	a10d_blink_end	英雄技能	hirate_masahide(A10 平手政秀)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	被動/觸發	a10_blink_return:on_cast cue; a10_blink_return:on_cast in delay cue
+36	a10d_blink_start	英雄技能	hirate_masahide(A10 平手政秀)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	被動/觸發	a10_blink_return:on_cast cue; a10_blink_return:on_cast in delay cue
+36	a10t_move_slow	英雄技能	hirate_masahide(A10 平手政秀)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	a10_shockwave:status a10t_quake .cue
+36	a11t2	英雄技能	saito_dosan(A11 齋藤道三)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	a11_myriad_forms:status a11t_debuff .cue
+36	a11t3	英雄技能	saito_dosan(A11 齋藤道三)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	a11_myriad_forms:status a11t_aura .cue
+36	a13t_render_black	英雄技能	hattori_hanzo(A13 服部半藏)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	a13_shadow_slash:status a13t_shadow .cue
+36	a15t_glow	英雄技能	nene(A15 寧寧)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	a15_shadow_moon_assault:status a15t_volley .cue
+36	a17t_cannon_glow	英雄技能	sassa_narimasa(A17 佐佐成政)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	a17_great_cannon:status a17t_cannon .cue
+36	a20t_tidehunter_model	英雄技能	kuki_yoshitaka(A20 九鬼嘉隆)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	a20_pirate_daimyo:status a20t_model .cue
+36	a21d_mana_burn_number	英雄技能	zuiryuin_nisshu(A21 瑞龍院日秀)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	被動/觸發	a21_mana_steal:on_cast in if cue
+36	a21t_overhead	英雄技能	zuiryuin_nisshu(A21 瑞龍院日秀)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	a21_false_intel:status a21t_mark .cue
+36	a22t_fire	英雄技能	sengoku_hidehisa(A22 仙石秀久)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	a22_torment:status a22t_torment .cue; a22_torment:status a22t_torment_unit .cue
+36	a23t_burn_fx	英雄技能	ukita_hideie(A23 宇喜多秀家)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	a23_yomi_flame:status a23t_curse .cue
+36	a24d_shield_glow	英雄技能	sakuma_morimasa(A24 佐久間盛政)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	被動/觸發	a24_blood_shield:status a24d_shield on_broken cue; A24:shared:cue; A24:shared:in if.otherwise cue
+36	a24t_aura	英雄技能	sakuma_morimasa(A24 佐久間盛政)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	a24_bloodbath:status a24t_frenzy .cue
+36	a25t_tornado	英雄技能	oda_nobunaga(A25 織田信長)	其他本體英雄	effect	通用形狀(NS_shape_ring+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	a25_crimson_barrier:on_cast cue
+36	a25t_victory_spin	英雄技能	oda_nobunaga(A25 織田信長)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	a25_crimson_barrier:status a25t_barrier .cue
+36	a27t_aura	英雄技能	shibata_katsuie(A27 柴田勝家)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	a27_oni_shibata:status a27t_oni .cue
+36	a28tw_fire_projectile	英雄技能	hashiba_hideyoshi(A28 羽柴秀吉)	其他本體英雄	projectile	通用形狀(NS_shape_trail+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	a28_spreading_fire:periodic in for_each projectile.cue
+36	a29t_exorcism_sound	英雄技能	ishida_mitsunari(A29 石田三成)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	a29_vulture_swarm:status a29t_exorcism .cue
+36	a29t_spirit_glow	英雄技能	ishida_mitsunari(A29 石田三成)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	a29_vulture_swarm:status a29t_spirit_state .cue
+36	a31t_split_arrow	英雄技能	mori_ranmaru(A31 森蘭丸)	其他本體英雄	projectile	通用形狀(NS_shape_trail+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	a31_samidare:on_cast in for_each projectile.cue; a31_samidare:on_attack_launch in for_each projectile.cue
+36	a32t_sonic_wave	英雄技能	takigawa_kazumasu(A32 瀧川一益)	其他本體英雄	projectile	通用形狀(NS_shape_trail+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	a32_asura_blade:on_cast projectile.cue
+36	a33t_mark_glow	英雄技能	honda_masanobu(A33 本多正信)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	a33_deepen_wounds:status a33t_mark .cue
+36	b02d_windwalk	英雄技能	fuma_kotaro(B02 風魔小太郎)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	被動/觸發	b02_vanishing_step:on_cast cue
+36	b02t_lightning	英雄技能	fuma_kotaro(B02 風魔小太郎)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	b02_four_thunders:status b02t_stun .cue
+36	b03t_glow	英雄技能	saito_tomonobu(B03 齋藤朝信)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	b03_zhongkui_judgment:status b03t_judgment .cue
+36	b03t_hammer	英雄技能	saito_tomonobu(B03 齋藤朝信)	其他本體英雄	projectile	通用形狀(NS_shape_trail+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	b03_zhongkui_judgment:status b03t_judgment on_created in for_each projectile.cue; b03_zhongkui_judgment:status b03t_judgment periodic in for_each projectile.cue
+36	b05t_blinding_light	英雄技能	mori_motonari(B05 毛利元就)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	b05_holy_light_burst:status b05t_blind .cue
+36	b10t_abyss_fx	英雄技能	miyoshi_nagayoshi(B10 三好長慶)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	b10_power_of_the_abyss:status b10t_self .cue
+36	b10t_ring	英雄技能	miyoshi_nagayoshi(B10 三好長慶)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	b10_power_of_the_abyss:status b10t_armor_cut .cue
+36	b11f_cast_sounds	英雄技能	kikuhime(B11 菊姬)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	被動/觸發	b11_crow_raid:on_cast cue
+36	b12t_sacred_light	英雄技能	yamamoto_kansuke(B12 山本勘助)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	b12_mad_heart:status b12t_frenzy .cue
+36	b13t_tornado	英雄技能	momochi_sandayu(B13 百地三太夫)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	b13_storm:status b13t_storm .cue
+36	b14t_aura	英雄技能	katakura_kagetsuna(B14 片倉景綱)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	b14_shadow_cut:status b14t_power .cue
+36	b16f_blink	英雄技能	mochizuki_chiyome(B16 望月千代女)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	被動/觸發	b16_phase_shift:on_cast cue; b16_mm_phase_shift:on_cast cue
+36	b16t_aura	英雄技能	mochizuki_chiyome(B16 望月千代女)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	b16_beast_union:status b16t_union .cue
+36	b17t_vendetta_start	英雄技能	kirigakure_saizo(B17 霧隱才藏)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	b17_heartseeker:status b17t_stalk .cue
+36	b21t_aura	英雄技能	baba_nobufusa(B21 馬場信房)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	b21_undying_demon:status b21t_bonus .cue
+36	b22dbirda	英雄技能	taigen_sessai(B22 太原雪齋)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	被動/觸發	b22_wood_spirit:on_cast cue; b22_wood_spirit:on_cast in if.otherwise cue
+36	b23d_ghost_death	英雄技能	ise_hime(B23 伊勢姬)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	被動/觸發	b23_undead_pact:status b23d_ghost_link on_death cue
+36	b23t_victory_anim	英雄技能	ise_hime(B23 伊勢姬)	其他本體英雄	channel	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	b23_heroic_spirit_blessing:on_cast cue; b23_heroic_spirit_blessing:on_channel_end cue
+36	b25t_ground	英雄技能	honganji_kennyo(B25 本願寺顯如)	其他本體英雄	effect	通用形狀(NS_shape_ring+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	b25_asura_hell:on_cast cue
+36	b30t_burn	英雄技能	kakizaki_kageie(B30 柿崎景家)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	b30_purgatory_slash:status b30t_burn .cue
+36	b30t_slash	英雄技能	kakizaki_kageie(B30 柿崎景家)	其他本體英雄	projectile	通用形狀(NS_shape_trail+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	b30_purgatory_slash:on_cast projectile.cue
+36	b31t_aura	英雄技能	takeda_shingen(B31 武田信玄)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	b31_immovable_mountain:status b31t_mountain .cue
+36	b32t_orb	英雄技能	uesugi_kenshin(B32 上杉謙信)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	b32_bishamonten:status b32t_avatar .cue
+36	b33t_spider_bite	英雄技能	mogami_yoshihime(B33 最上義姬)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	b33_spider_attack:status b33t_spiderlings .cue
+36	b34t_move_slow	英雄技能	takeda_katsuyori(B34 武田勝賴)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	b34_tenmoku_howl:status b34t_slow_instance .cue
+36	b35t_ribbons	英雄技能	kamiizumi_nobutsuna(B35 上泉信綱)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	b35_hiten:status b35t_crit .cue
+36	b36t_aura_fx	英雄技能	naoe_kanetsugu(B36 直江兼續)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	b36_aizen_myoo:status b36t_aizen .cue
+36	c02t_tempest_buff	英雄技能	akechi_hidemitsu(C02 明智秀滿)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	c02_culling_slash:status c02t_vastness .cue
+36	c04t_shield	英雄技能	izumo_no_okuni(C04 阿國)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	c04_witch_dance:status c04t_stun .cue
+36	c06t2	英雄技能	ishikawa_goemon(C06 石川五右衛門)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	c06_grand_heist:status c06t_mark .cue
+36	c07t2_static	英雄技能	tachibana_dosetsu(C07 立花道雪)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	c07_raijin_wrath:status c07t_static .cue
+36	c07t_cloud	英雄技能	tachibana_dosetsu(C07 立花道雪)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	c07_raijin_wrath:status c07t_storm .cue
+36	c08t_no_draw	英雄技能	kato_danzo(C08 加藤段藏)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	c08_devour:status c08t_devoured .cue
+36	c09t_stomp_debuff	英雄技能	tachibana_ginchiyo(C09 立花誾千代)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	c09_armor_break:status c09t_armor_break .cue
+36	c10t_reflection_slow	英雄技能	kosokabe_chikayasu(C10 香宗我部親泰)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	c10_formless_heaven:status c10t_slow .cue
+36	c11t_ntimage_manavoid_lightning_ti_5	英雄技能	taigen_sessai(B22 太原雪齋)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	b22_purify:status b22r_mark .cue; b22_purify:status b22r_slow .cue
+36	c12d_matrix_grid	英雄技能	otomo_sorin(C12 大友宗麟)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	被動/觸發	c12_homing_lock:on_cast cue
+36	c12t_beam	英雄技能	otomo_sorin(C12 大友宗麟)	其他本體英雄	projectile	通用形狀(NS_shape_trail+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	C12:shared:projectile.cue
+36	c14t_burn	英雄技能	saito_yoshitatsu(C14 齋藤義龍)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	c14_dragon_form:status c14t_burn .cue
+36	c14t_dragon_model	英雄技能	saito_yoshitatsu(C14 齋藤義龍)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	c14_dragon_form:status c14t_form .cue
+36	c16t_split_earth	英雄技能	kashin_koji(C16 果心居士)	其他本體英雄	effect	通用形狀(NS_shape_ring+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	c16_eight_gates:on_cast cue
+36	c19t_aura_fx	英雄技能	matsuhime(C19 松姬)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	c19_inviolable:status c19t_aura .cue
+36	c20t_metamorphosis	英雄技能	chosokabe_motochika(C20 長宗我部元親)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	c20_demon_child:status c20t_demon .cue
+36	c21t_flash	英雄技能	miyamoto_musashi(C21 宮本武藏)	其他本體英雄	effect	通用形狀(NS_shape_slash+保留佔位)	per-fight/視選角	否(僅玩家選到時)	大招	c21_soaring_quake:on_cast in for_each cue; c21_soaring_quake:on_cast cue
+36	generic_lifesteal	英雄技能	ishikawa_kazumasa(A03 石川數正)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight(高)/視選角	否(僅玩家選到時)	?	a03_spider_form:status a03e_spider on_attack_hit cue; item_the_blade_of_blood_devourer:on_attack_hit cue; item_ghost_mask:on_attack_hit cue
+35	a03e_model_a03	英雄技能	ishikawa_kazumasa(A03 石川數正)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight(低)/視選角	否(僅玩家選到時)	一般技	a03_spider_form:on_toggle_off cue
+35	a03e_model_nian_creep	英雄技能	ishikawa_kazumasa(A03 石川數正)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight(低)/視選角	否(僅玩家選到時)	一般技	a03_spider_form:on_toggle_on cue
+35	a24e_blade_glow	英雄技能	sakuma_morimasa(A24 佐久間盛政)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight(低)/視選角	否(僅玩家選到時)	一般技	a24_blood_charge:on_phase_start cue
+35	a25d_message	英雄技能	oda_nobunaga(A25 織田信長)	其他本體英雄	effect	通用形狀(NS_shape_ring+保留佔位)	per-fight(低)/視選角	否(僅玩家選到時)	被動/觸發	a25_tenka_fubu:on_kill cue
+35	a25d_press_cast	英雄技能	oda_nobunaga(A25 織田信長)	其他本體英雄	effect	通用形狀(NS_shape_ring+保留佔位)	per-fight(低)/視選角	否(僅玩家選到時)	被動/觸發	a25_tenka_fubu:on_kill cue
+35	a26t_big_explosion	英雄技能	nohime(A26 濃姬)	Spotlight十位	effect	共用族配方(NS_fx_pop+地面圖)	per-fight(低)/視選角	否(僅玩家選到時)	大招	A26:shared:cue
+35	a26t_small_explosion	英雄技能	nohime(A26 濃姬)	Spotlight十位	effect	共用族配方(NS_fx_pop+地面圖)	per-fight(低)/視選角	否(僅玩家選到時)	大招	A26:shared:cue
+35	a26t_voice	英雄技能	nohime(A26 濃姬)	Spotlight十位	sound	共用族配方(NS_fx_pop+地面圖)	per-fight(低)/視選角	否(僅玩家選到時)	大招	a26_scorching_bomb:on_phase_start cue
+35	a29w_warmup	英雄技能	ishida_mitsunari(A29 石田三成)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight(低)/視選角	否(僅玩家選到時)	一般技	a29_sleeve_poison_arrow:on_phase_start cue
+35	b03e_vajra	英雄技能	saito_tomonobu(B03 齋藤朝信)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight(低)/視選角	否(僅玩家選到時)	一般技	b03_echigo_vajra:on_take_damage in if cue
+35	b05e_precast	英雄技能	mori_motonari(B05 毛利元就)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight(低)/視選角	否(僅玩家選到時)	一般技	b05_heavenly_thunder:on_phase_start cue
+35	b10w_spirit_hit_fx	英雄技能	miyoshi_nagayoshi(B10 三好長慶)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight(低)/視選角	否(僅玩家選到時)	一般技	B10:shared:cue
+35	b11f_blade_glow	英雄技能	kikuhime(B11 菊姬)	其他本體英雄	effect	通用形狀(NS_shape_trail+保留佔位)	per-fight(低)/視選角	否(僅玩家選到時)	被動/觸發	b11_crow_raid:on_phase_start cue
+35	b16r_lightning_ring	英雄技能	mochizuki_chiyome(B16 望月千代女)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight(低)/視選角	否(僅玩家選到時)	一般技	b16_swift_thunder:on_upgrade cue
+35	b20t_epicenter	英雄技能	yamagata_masakage(B20 山縣昌景)	Spotlight十位	effect	共用族配方(NS_fx_pop+地面圖)	per-fight(低)/視選角	否(僅玩家選到時)	大招	B20:shared:cue
+35	b21r_return	英雄技能	baba_nobufusa(B21 馬場信房)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight(低)/視選角	否(僅玩家選到時)	一般技	b21_rebel_armor:on_take_damage cue
+35	b32r_frost_burst	英雄技能	uesugi_kenshin(B32 上杉謙信)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight(低)/視選角	否(僅玩家選到時)	一般技	b32_divine_formation:on_take_damage in for_each cue
+35	b33e_bow_glow	英雄技能	mogami_yoshihime(B33 最上義姬)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight(低)/視選角	否(僅玩家選到時)	一般技	b33_spider_web:on_phase_start cue
+35	b33w_bow_glow	英雄技能	mogami_yoshihime(B33 最上義姬)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight(低)/視選角	否(僅玩家選到時)	一般技	b33_corrosive_arrow:on_phase_start cue
+35	c05t_blink_end	英雄技能	maeda_keiji(C05 前田慶次)	Spotlight十位	channel	共用族配方(NS_fx_pop+地面圖)	per-fight(低)/視選角	否(僅玩家選到時)	大招	c05_flash_thunder:on_channel_end in if.otherwise cue
+35	c05t_eclipse_area	英雄技能	maeda_keiji(C05 前田慶次)	Spotlight十位	channel	共用族配方(NS_fx_pop+地面圖)	per-fight(低)/視選角	否(僅玩家選到時)	大招	c05_flash_thunder:on_channel_end in if.otherwise cue
+35	c05t_vo	英雄技能	maeda_keiji(C05 前田慶次)	Spotlight十位	sound	共用族配方(NS_fx_pop+地面圖)	per-fight(低)/視選角	否(僅玩家選到時)	大招	c05_flash_thunder:on_phase_start cue
+35	c10e_manavoid_cast	英雄技能	kosokabe_chikayasu(C10 香宗我部親泰)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight(低)/視選角	否(僅玩家選到時)	一般技	c10_energy_drain:on_phase_start cue
+35	c11w_arc_lightning	英雄技能	tachibana_muneshige(C11 立花宗茂)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight(低)/視選角	否(僅玩家選到時)	一般技	C11:shared:cue; C11:shared:cue
+35	c13r_wind_fx	英雄技能	ryuzoji_takanobu(C13 龍造寺隆信)	其他本體英雄	effect	通用形狀(NS_shape_buff)	per-fight(低)/視選角	否(僅玩家選到時)	一般技	C13:shared:in if cue
+35	c18e_blade_glow	英雄技能	kobayakawa_takakage(C18 小早川隆景)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight(低)/視選角	否(僅玩家選到時)	一般技	c18_twin_chariot:on_phase_start cue
+34	a04t_explosion	英雄技能	takenaka_shigeharu(A04 竹中重治)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	大招	a04_blizzard:on_cast in repeat cue
+34	a04t_snow_field	英雄技能	takenaka_shigeharu(A04 竹中重治)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	大招	a04_blizzard:on_cast cue
+34	a04t_wind	英雄技能	takenaka_shigeharu(A04 竹中重治)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	大招	a04_blizzard:on_cast cue
+34	a10t_quake_particles	英雄技能	hirate_masahide(A10 平手政秀)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	大招	a10_shockwave:on_cast in repeat cue
+34	a11t5b	英雄技能	saito_dosan(A11 齋藤道三)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	大招	a11_myriad_forms:status a11t_aura periodic in for_each cue
+34	a13t_crit_dagger	英雄技能	hattori_hanzo(A13 服部半藏)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	大招	a13_shadow_slash:on_cast in for_each cue
+34	a13t_smoke	英雄技能	hattori_hanzo(A13 服部半藏)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	大招	a13_shadow_slash:on_cast cue
+34	a16t_crack_buildup	英雄技能	torii_mototada(A16 鳥居元忠)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	大招	a16_dark_blood_decree:on_cast cue
+34	a18t_wave	英雄技能	inaba_ittetsu(A18 稻葉一鐵)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	大招	a18_by_force:on_cast cue
+34	a19t_fire_walls	英雄技能	kuroda_yoshitaka(A19 黑田孝高)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	大招	a19_siege_fire:on_cast cue
+34	a21t_sad_bone	英雄技能	zuiryuin_nisshu(A21 瑞龍院日秀)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	大招	a21_false_intel:on_cast cue
+34	a23t_cast	英雄技能	ukita_hideie(A23 宇喜多秀家)	其他本體英雄	effect	通用形狀(NS_shape_buff)	per-fight/視選角	否(僅玩家選到時)	大招	a23_yomi_flame:on_cast cue
+34	a24t_slam	英雄技能	sakuma_morimasa(A24 佐久間盛政)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	大招	a24_bloodbath:on_cast cue
+34	a25t_model_scale	英雄技能	oda_nobunaga(A25 織田信長)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	大招	a25_crimson_barrier:on_cast cue
+34	a25t_small_tornado	英雄技能	oda_nobunaga(A25 織田信長)	其他本體英雄	effect	通用形狀(NS_shape_buff)	per-fight/視選角	否(僅玩家選到時)	大招	a25_crimson_barrier:on_cast in if cue
+34	a28t_phoenix_death	英雄技能	hashiba_hideyoshi(A28 羽柴秀吉)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	大招	a28_phoenix_summon:status a28t_lifetime on_expired in if cue; a28_phoenix_summon:status a28t_lifetime on_removed in if cue
+34	a28te_meteors	英雄技能	hashiba_hideyoshi(A28 羽柴秀吉)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	大招	a28_heaven_fire:on_cast in repeat cue
+34	a30t_eruption	英雄技能	niwa_nagahide(A30 丹羽長秀)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	大招	a30_red_fuji:on_cast in repeat cue
+34	a30t_volcano	英雄技能	niwa_nagahide(A30 丹羽長秀)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	大招	a30_red_fuji:on_cast cue
+34	a31t_arrow_storm	英雄技能	mori_ranmaru(A31 森蘭丸)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	大招	a31_samidare:on_cast cue
+34	a35t_blast	英雄技能	shima_sakon(A35 島左近)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	大招	a35_scorching_fire:status a35t_burning on_created cue; a35_scorching_fire:status a35t_burning periodic cue
+34	b02t_cast	英雄技能	fuma_kotaro(B02 風魔小太郎)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	大招	b02_four_thunders:on_cast cue
+34	b02t_four_bolts	英雄技能	fuma_kotaro(B02 風魔小太郎)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	大招	b02_four_thunders:on_cast in repeat cue
+34	b05t_burst	英雄技能	mori_motonari(B05 毛利元就)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	大招	b05_holy_light_burst:on_cast cue
+34	b07t_moonfall	英雄技能	ashikaga_yoshiaki(B07 足利義昭)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	大招	b07_reign_over_all:on_cast in for_each cue
+34	b09t_flash	英雄技能	sanada_masayuki(B09 真田昌幸)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	大招	b09_mind_suppression:on_cast in delay cue
+34	b15t_roar	英雄技能	imagawa_yoshimoto(B15 今川義元)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	大招	b15_bluff:on_cast cue
+34	b24t_echo_slam	英雄技能	akiyama_nobutomo(B24 秋山信友)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	大招	b24_earth_prison:on_cast cue
+34	b28t_bolt	英雄技能	matsunaga_hisahide(B28 松永久秀)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	大招	b28_serpent_fire:on_cast in for_each chain.cue
+34	b28t_hit_glow	英雄技能	matsunaga_hisahide(B28 松永久秀)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	大招	b28_serpent_fire:on_cast in if.otherwise cue
+34	b31t_model_grow	英雄技能	takeda_shingen(B31 武田信玄)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	大招	b31_immovable_mountain:on_cast cue
+34	b33t_spider_fall	英雄技能	mogami_yoshihime(B33 最上義姬)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	大招	b33_spider_attack:status b33t_spider on_removed cue
+34	b33t_web_ground	英雄技能	mogami_yoshihime(B33 最上義姬)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	大招	b33_spider_attack:on_cast cue
+34	c01t_meteor_fly	英雄技能	akechi_mitsuhide(C01 明智光秀)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	大招	c01_honnoji:on_cast in repeat cue
+34	c02t_execute	英雄技能	akechi_hidemitsu(C02 明智秀滿)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	大招	c02_culling_slash:on_cast in if cue
+34	c02t_execute_fail	英雄技能	akechi_hidemitsu(C02 明智秀滿)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	大招	c02_culling_slash:on_cast in if.otherwise cue
+34	c04t_music	英雄技能	izumo_no_okuni(C04 阿國)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	大招	c04_witch_dance:on_cast cue
+34	c04t_zap	英雄技能	izumo_no_okuni(C04 阿國)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	大招	c04_witch_dance:status c04t_stun periodic cue
+34	c06t_burst	英雄技能	ishikawa_goemon(C06 石川五右衛門)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	大招	c06_grand_heist:on_cast cue
+34	c08t_cheese	英雄技能	kato_danzo(C08 加藤段藏)	其他本體英雄	effect	通用形狀(NS_shape_buff)	per-fight/視選角	否(僅玩家選到時)	大招	c08_devour:on_cast cue
+34	c09t_burst	英雄技能	tachibana_ginchiyo(C09 立花誾千代)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	大招	c09_armor_break:on_cast cue
+34	c10t_cast	英雄技能	kosokabe_chikayasu(C10 香宗我部親泰)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	大招	c10_formless_heaven:on_cast cue
+34	c10t_end	英雄技能	kosokabe_chikayasu(C10 香宗我部親泰)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	大招	c10_formless_heaven:on_cast in delay cue
+34	c10t_shake	英雄技能	kosokabe_chikayasu(C10 香宗我部親泰)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	大招	c10_formless_heaven:on_cast in for_each cue
+34	c12t_charge	英雄技能	otomo_sorin(C12 大友宗麟)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	大招	c12_annihilation_beam:on_cast cue
+34	c13t_vortex	英雄技能	ryuzoji_takanobu(C13 龍造寺隆信)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	大招	c13_tornado_vortex:on_cast cue
+34	c18t_moonfall	英雄技能	kobayakawa_takakage(C18 小早川隆景)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	大招	c18_four_cannons:on_cast in for_each cue
+34	c20t_transform	英雄技能	chosokabe_motochika(C20 長宗我部元親)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	大招	c20_demon_child:on_cast cue
+34	c24t_burst	英雄技能	yagyu_muneyoshi(C24 柳生宗嚴)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	大招	c24_last_life:on_cast cue
+34	c25t_blood_ritual	英雄技能	chacha(C25 茶茶)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	大招	c25_falling_sakura:on_cast in if cue
+34	generic_sleep	英雄技能	kirigakure_saizo(B17 霧隱才藏)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	?	b17_death_ward:status b17w_dormant .cue; item_soul_adder:status soul_adder_sleep .cue
+34	generic_stunned	英雄技能	mori_ranmaru(A31 森蘭丸)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	?	a31_storm_arrow:status a31r_stun .cue; b16_falling_leaves:status b16e_stun .cue; b16_mm_sweep:status b16mmt_root .cue; c06_grand_heist:status c06t_stun .cue; item_the_great_sword_of_anger:status great_sword_of_anger_stun .cue
+34	natures_attendants	英雄技能	ashikaga_yoshiaki(B07 足利義昭)	其他本體英雄	aura	通用形狀(NS_shape_aura+保留佔位)	per-fight/視選角	否(僅玩家選到時)	?	b07e_camp_regen:status b07e_camp_regen_buff .cue
+33	a29t_spirit_hit_fx	英雄技能	ishida_mitsunari(A29 石田三成)	其他本體英雄	summon	通用形狀(NS_shape_aura+保留佔位)	per-fight(低)/視選角	否(僅玩家選到時)	大招	A29:shared:template a29t_spirit on_reach in if cue
+33	b19t_sound	英雄技能	usami_sadamitsu(B19 宇佐美定滿)	其他本體英雄	channel	通用形狀(NS_shape_aura+保留佔位)	per-fight(低)/視選角	否(僅玩家選到時)	大招	b19_kuruma_gakari:on_channel_end in if.otherwise cue
+33	b23d_ghost_blink	英雄技能	ise_hime(B23 伊勢姬)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight(低)/視選角	否(僅玩家選到時)	被動/觸發	b23_undead_pact:on_moved in for_each cue; b23_undead_pact:status b23d_ghost_link on_moved in if cue
+33	b32d_kill_message	英雄技能	uesugi_kenshin(B32 上杉謙信)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight(低)/視選角	否(僅玩家選到時)	被動/觸發	b32_war_god:on_kill cue
+33	c07t_bolt	英雄技能	tachibana_dosetsu(C07 立花道雪)	其他本體英雄	effect	通用形狀(NS_shape_ring+保留佔位)	per-fight(低)/視選角	否(僅玩家選到時)	大招	C07:shared:cue
+33	c19d_teleport_end	英雄技能	matsuhime(C19 松姬)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight(低)/視選角	否(僅玩家選到時)	被動/觸發	c19_surprise_raid:on_phase_start in if.otherwise cue
+33	c19d_teleport_start	英雄技能	matsuhime(C19 松姬)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight(低)/視選角	否(僅玩家選到時)	被動/觸發	c19_surprise_raid:on_phase_start in if.otherwise cue
+32	a12t2	道具	item_ronin_jitte	道具	projectile	共用族配方(NS_fx_stream+地面圖)	per-fight/視選角	可能(bot依角色買道具)	大招	item_ronin_jitte:status ronin_jitte_reckoning on_take_damage projectile.cue
+32	blink_dagger_end	英雄技能	hattori_hanzo(A13 服部半藏)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	?	a13_shadow_illusion:on_cast in if cue; a13_shadow_illusion:on_cast in if cue; ninja1_flash:on_cast cue
+32	blink_dagger_start	英雄技能	hattori_hanzo(A13 服部半藏)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	?	a13_shadow_illusion:on_cast in if cue; a13_shadow_illusion:on_cast in if cue; ninja1_flash:on_cast cue
+32	general_sell	英雄技能	ishikawa_goemon(C06 石川五右衛門)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	?	c06_sleight_of_hand:on_cast cue; c06_grand_heist:on_cast cue
+32	hero_lina_dragon_slave	英雄技能	taigen_sessai(B22 太原雪齋)	其他本體英雄	effect	通用形狀(NS_shape_buff)	per-fight/視選角	否(僅玩家選到時)	?	b22_force_of_nature:on_cast cue
+32	item_money_bag	英雄技能	ishikawa_goemon(C06 石川五右衛門)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight/視選角	否(僅玩家選到時)	?	c06_grand_heist:on_cast in if create_pickup.cue
+31	a24_blood_spray	英雄技能	sakuma_morimasa(A24 佐久間盛政)	其他本體英雄	effect	通用形狀(NS_shape_slash+保留佔位)	per-fight(低)/視選角	否(僅玩家選到時)	?	A24:shared:in if cue
+31	a31t_split_hit	英雄技能	mori_ranmaru(A31 森蘭丸)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight(低)/視選角	否(僅玩家選到時)	大招	A31:shared:cue
+31	b34t_slam	英雄技能	takeda_katsuyori(B34 武田勝賴)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight(低)/視選角	否(僅玩家選到時)	大招	b34_tenmoku_howl:on_ability_executed cue
+31	c24t_hint	英雄技能	yagyu_muneyoshi(C24 柳生宗嚴)	其他本體英雄	effect	通用形狀(NS_shape_burst)	per-fight(低)/視選角	否(僅玩家選到時)	大招	c24_last_life:on_phase_start cue
+26	spell_hint	英雄技能	takenaka_shigeharu(A04 竹中重治)	其他本體英雄	effect	僅地面圖	per-fight(低)/視選角	否(僅玩家選到時)	?	a04_blizzard:on_phase_start cue; a13_shadow_slash:on_cast cue; a26_scorching_bomb:on_cast cue; a31_samidare:on_cast cue; b05_holy_light_burst:on_phase_start cue; b05_holy_light_burst:on_phase_start cue; b09_mind_suppression:on_cast cue; b19_kuruma_gakari:on_cast cue; b25_asura_hell:on_phase_start cue; b28_serpent_fire:on_phase_start cue; b29_earth_tremor:on_cast cue; b29_earth_tremor:on_phase_start cue; c01_honnoji:on_phase_start cue; c07_raijin_wrath:on_cast cue; c09_armor_break:on_phase_start cue; c10_formless_heaven:on_phase_start cue; c17_aurora_guard:on_phase_start cue

@@ -1,0 +1,132 @@
+# omfue 特效（VFX）缺口盤點
+
+盤點日期 2026-11-09，master `7214e211`。盤點時只讀。生成管線見 [2026-11-09-vfx-generator-pipeline.md](2026-11-09-vfx-generator-pipeline.md)。完整逐列清單在 [2026-11-09-vfx-inventory.tsv](2026-11-09-vfx-inventory.tsv)（886 列，依優先分數排序）。
+
+## 一句話結論
+
+一局實際對戰中**最常看到的畫面全部是佔位或扁平圖**：普攻出手是 55cm 黃色圓盤、投射物是 0.2 秒色帶、死亡／復活／回城／引導是著色地面環、升級和護盾只有 HUD 文字。英雄技能方面，**預設對局的 10 位 Bot 英雄（每局必出場）82 個 cue 有 79 個沒有任何覆寫，只畫 cue 類型佔位**；花了心力做「共用族配方」的是 Spotlight 十位，但他們只有玩家選到才會出現。
+
+
+## 生成進度（照本表優先順序）
+
+| # | cue | 系統 | 預覽（VFXLite 灰背景）自評 | omoba 建置 | omfue 實機 |
+|---|---|---|---|---|---|
+| 1 | `fx_attack` | `NS_gen_fx_attack` | 可用：前推光條＋光團 0.2 s；偏小，高頻普攻刻意壓小 | 待 | 待 |
+| 2 | `fx_hit` | `NS_gen_fx_hit` | 良好：暗核＋橘星＋環＋火花 0.2 s，推到身體前方 | 待 | 待 |
+| 4 | `fx_impact_ring` | `NS_gen_fx_impact_ring` | 良好：光團＋火花＋地面環 0.3 s | 待 | 待 |
+| 6 | 死亡 `fx_death` | `NS_gen_fx_death` | 良好：暗漬（留到 1 s）＋紅環＋煙＋餘燼 | 待 | 待 |
+| 9 | `fx_crit` | `NS_gen_fx_crit` | 良好：金色十字斬＋星＋環，明顯比一般命中大 | 待 | 待 |
+| 18 | `cast` | `NS_gen_cast` | 良好：暗底＋雙環＋上升光條；`check` 全部通過 | 待 | 待 |
+| 27 | `a02w_poison_number`（稻姬） | `NS_gen_a02w_poison_number` | 良好：綠色毒濺＋紫邊環＋落下毒滴＋地面毒環 | 待 | 待 |
+| 28 | `a07r_crit`（本多忠勝） | `NS_gen_a07r_crit` | 可用：前方 380 cm 槍光（第 3 版改成短段光團鏈，斜後方也看得到）＋槍尖星芒＋碎片；仍偏細 | 待 | 待 |
+| 29 | `b04w_fire_hit`（伊達政宗） | `NS_gen_b04w_fire_hit` | 良好：火焰序列圖＋餘燼＋焦環（第 2 版修掉爆白） | 待 | 待 |
+| 30 | `b06e_hit`（真田幸村） | `NS_gen_b06e_hit` | 良好：交叉炎牙＋火焰＋火花 | 待 | 待 |
+
+#3 投射物飛行、#5 塔、#7 暈眩、#10–17 的狀態與通用事件還沒做；#1、#2、#4、#6 需要管線文件裡的 `EventCue`。
+
+## 一局預設對局是什麼
+
+- `run_ue.bat` 不帶參數 = MOBA，一位玩家選英雄，九個 Bot 補位（`scripts/unreal_entry.lua:25-30`）。
+- 預設 recipe 是 `scripts/lua_data/moba_single_player.lua`（`scripts/moba_role_launch.lua:271`），它載入 `moba_role_match.lua`，Bot 陣容固定為（`scripts/lua_data/moba_role_match.lua:13-16`）：
+  - 隊 1：murakami_yoshikiyo（B29 村上義清）、date_masamune（B04 伊達政宗）、saika_magoichi（B01 雜賀孫市）、oichi（C17 阿市）、asai_nagamasa（B08 淺井長政）
+  - 隊 2：honda_tadakatsu（A07 本多忠勝）、sanada_yukimura（B06 真田幸村）、tamako（C15 玉子）、inahime（A02 稻姬）、omatsu（A34 阿松）
+- 玩家可選 97 位本體＋95 位舊版變體（`docs/plans/2026-10-28-history-nobu-full-port/main-session-log.md` 11-06 16:40、11-07 08:55）。
+- 地圖 `three_lane_training`（`moba_role_match.lua:69`），小兵 lane_melee／caster／siege／cavalry／super，野怪 guardian／river_scout／epic_guardian 等（`scripts/lua_data/templates/moba_maps.lua`）。
+- 召喚師技能在預設 recipe 不開放（`scripts/lua_data/moba_summoner_loadout_example.lua:1`「Recipes that omit summoner_loadouts stay unavailable」）。
+- Bot 會依角色買道具並在戰鬥中使用主動（`moba_role_match.lua:24-35`），所以道具 cue 會出現，但具體買哪些未逐一核對（推測）。
+
+## 目前各種呈現方式（程式證據）
+
+| 呈現 | 實際畫面 | 證據 |
+|---|---|---|
+| 類型佔位（無 CueOverride） | 依 catalog kind 畫環／圓盤／色帶：effect=橘圓盤 90cm 0.35s、projectile=黃色帶、aura=綠環 110cm、impact=紅圓盤、summon=青環…；sound 不畫 | `OmCueCatalog.cpp:101-111`、`OmUnitActor.cpp:236-249` |
+| 通用形狀 `NS_shape_*` | 6 支泛用 Niagara 著色；272 個帶 `bKeepPlaceholder=True` 再疊佔位環 | `omfue/Config/DefaultGame.ini:35`（一行 675 筆） |
+| 共用族 `NS_fx_*`＋扁平圖 | 7 支泛用系統換材質（MI_fx_*）＋地面圖（MIG_fx_*） | `scripts/fx_family.lua`、`scripts/fx_recipes/*.lua` |
+| 僅地面圖 | 只有一張貼地／面向鏡頭的圖 | 同上 |
+| 專屬 Niagara | **沒有**。`NS_AI_*`（預設陣容的施放/範圍/命中/光環）與 `NS_Om_Attack_*`/`NS_Om_Proj_*` 只有 JSON 規格在 `omfue/VFXSpecs/`；`OmAbilityVfxCatalog.cpp` 869 筆 Set 全部沒有 Cast/Area/Impact/Aura 路徑，`PlayAbilityVfx` 永遠回 false | `OmGenerated/Private/OmAbilityVfxCatalog.cpp`、`OmUnitActor.cpp:2005-2052` |
+| Blueprint cue slot | `PresentationCueSlots`（AttackWindup/Impact/Hit/Death/Healing…）可在 Editor 填；`omfue/Content` 6929 個 uasset 都找不到此欄位字串，推測全空 | `OmUnitActor.cpp:1960-1976, 2146-2177` |
+
+CueOverrides 用量（675 筆）：NS_shape_burst 215、NS_shape_aura 189、NS_fx_pop 86、NS_shape_trail 58、NS_shape_ring 21、NS_fx_aura 16、NS_fx_sparks 14、NS_shape_buff 9、NS_fx_stream 6、NS_shape_slash 4、NS_fx_burst 2、NS_fx_orbit 1，其餘只有地面圖或參數。
+
+## 各類別總數
+
+catalog 共 1095 cue（`docs/character_pipeline/presentation/cue-catalog.md`），扣掉 sound 且無覆寫的，視覺相關 856 個；加上 30 列非 catalog 的通用事件 = TSV 886 列。
+
+| 分組 | 數量 | 目前呈現 |
+|---|---|---|
+| 通用事件／普攻／命中／Buff／塔／野怪／召喚／召喚師（非 catalog） | 30 | 佔位 17、共用族 7、只有 HUD 文字 4、材質覆蓋 1、未接線 1 |
+| 預設 Bot 陣容 10 位英雄技能 | 82 | 類型佔位 79、共用族 3（b01r_hit、b04e_blast、b04e_impact） |
+| Spotlight 十位英雄技能 | 122（含 32 個有配方的 sound cue） | 共用族 98、僅地面圖 23、類型佔位 1（b26t_rock） |
+| 其他 87 位本體英雄技能 | 534 | 通用形狀 496、類型佔位 37、僅地面圖 1 |
+| 舊版變體 95 位 | 0 個獨立 cue | 沿用本體 cue id（同一列） |
+| 道具 | 118（＋通用表 1） | 類型佔位 117、通用形狀 1、共用族 1 |
+
+預設陣容 82 個 cue 依 kind：aura 33、effect 34、projectile 9、impact 5、link 1。每位：阿松 11、淺井 10、村上 9、阿市 9、真田 9、本多 8、玉子 8、伊達 8、稻姬 6、雜賀 4。
+
+## 優先順序規則
+
+分數 = 出現頻率與可玩性：
+- 非 catalog 通用事件手動給 55-100（每秒都看到的普攻／命中／投射物最前，其次死亡、暈眩、通用 buff 環、暴擊、回城、升級…）。
+- 英雄／道具 cue = 陣容權重（預設 Bot 40、Spotlight 28、道具 22、其他本體 18、變體 5）＋招位（Q/W/E 8、被動 6、大招 4）＋觸發頻率（on_hit／on_attack／impact 10、狀態與施放 6、其他 3）＋現狀差距（無覆寫 12、形狀＋保留佔位 8、形狀 6、地面圖 3、共用族 0）。
+- 因此預設陣容技能（最高 70）全排在其他英雄之前；Spotlight 十位因已有配方且非必出場，排在預設陣容之後。
+
+## 前 30 優先
+
+| # | 分 | id | 類別 | 對象 | 目前呈現 | 頻率 |
+|---|---|---|---|---|---|---|
+| 1 | 100 | evt_attack_impact_flash | 普攻 | 小兵／塔／野怪／非十位英雄 | 55cm 黃圓盤 0.16s（`OmUnitActor.cpp:1162-1167`；只有 Spotlight 十位有 fx_swing_/fx_strike_） | 每秒 |
+| 2 | 99 | fx_hit | 命中 | 所有受傷單位 | 地面圖 blink_flash 0.25s（`OmUnitActor.cpp:1359-1378`） | 每秒 |
+| 3 | 98 | evt_projectile_flight | 普攻 | 遠程小兵／塔／遠程英雄／技能投射物 | 色帶 0.2s（`OmUnitActor.cpp:1334-1344`），樣式只有 8 個 TD 投射物（`OmProjectileStyles.cpp`） | 每秒 |
+| 4 | 97 | fx_impact_ring | 命中 | 投射物命中 | 地面細環 0.22s（`OmUnitActor.cpp:1409-1430`） | 每秒 |
+| 5 | 96 | evt_tower_attack | 塔 | MOBA 塔／主堡 | `OnTowerFire` 只畫 debug（`OmUnitActor.cpp:1320-1332`），推測走普攻圓盤＋色帶 | 推塔時每秒 |
+| 6 | 95 | evt_death | 通用事件 | 所有單位 | 紅環 180cm 0.65s（`OmUnitActor.cpp:915-921`） | 每波小兵 |
+| 7 | 93 | fx_stun | Buff | 無專屬 cue 的 *_stun | NS_fx_aura＋星星圖（`OmUnitActor.cpp:2054-2058`） | 每場團戰 |
+| 8 | 92 | evt_buff_generic_ring | Buff | 無 status cue 的所有狀態 | 腳下著色環（`OmUnitActor.cpp:1574`） | 每場團戰 |
+| 9 | 91 | fx_crit | 命中 | 暴擊 | 地面圖 glow_crit 0.35s | 常見 |
+| 10 | 90 | evt_recall | 通用事件 | 英雄回城 | 藍環 r95（`OmCombatVisualSubsystem.cpp:536-548`） | 每人每數分鐘 |
+| 11 | 89 | evt_level_up | 通用事件 | 英雄升級 | 只有 HUD 文字（`OmHeroLevelFeedback.cpp:35`） | 每局十數次 |
+| 12 | 88 | evt_respawn | 通用事件 | 英雄復活 | 藍環 180cm | 每次死亡 |
+| 13 | 87 | evt_shield_generic | Buff | 護盾 | 只有 HUD 文字（`OmShieldPresentation.cpp:6-9`） | 團戰 |
+| 14 | 86 | evt_cc_generic | Buff | 內建 stun/root/silence/slow | HUD 標籤＋通用環 | 團戰 |
+| 15 | 85 | evt_heal_generic | Buff | 治療／回血 | 只有飄字 | 團戰 |
+| 16 | 84 | move_slow | Buff | 引用 move_slow 的減速 | 地面鎖鏈圖 | 團戰 |
+| 17 | 83 | evt_channel | 通用事件 | 引導 | 青環隨進度放大 | 團戰 |
+| 18 | 82 | cast | 英雄技能 | 所有 cast 事件 | NS_fx_pop 藍星＋細環 0.12s | 每次施放 |
+| 19 | 81 | evt_ability_nostyle | 英雄技能 | 無 catalog cue 也無 style 的技能 | 55-60cm 圓盤；`OmAbilityStyles.cpp` 4 個 key（sniper_mode 等）對不上 b01_* id | 每次施放 |
+| 20 | 80 | evt_ai_vfx_unwired | 英雄技能 | 預設陣容 NS_AI_* 規格 | 未接線（Catalog 0 路徑） | — |
+| 21 | 78 | evt_jungle_return | 野怪 | 脫戰返回 | 只有 HUD 標籤 | 常見 |
+| 22 | 77 | evt_summon_appear | 召喚 | 召喚物出現 | summon 佔位環／formation 環 | 團戰 |
+| 23 | 76 | spell_hint | 通用事件 | 技能預警 | 地面圖 | 團戰 |
+| 24 | 75 | ground_damage_zone | 通用事件 | 地面傷害區 | Area 橘環佔位 | 團戰 |
+| 25 | 74 | runtime_tether | 通用事件 | 連線 | Link 色帶佔位 | 團戰 |
+| 26 | 72 | evt_status_looks | Buff | 隱身／變形／分身 | 材質覆蓋 | 少 |
+| 27 | 70 | a02w_poison_number | 英雄技能 | 稻姬 A02（預設） | effect 佔位 | 每次普攻命中 |
+| 28 | 70 | a07r_crit | 英雄技能 | 本多忠勝 A07（預設） | effect 佔位 | 每次觸發 |
+| 29 | 70 | b04w_fire_hit | 英雄技能 | 伊達政宗 B04（預設） | impact 佔位 | 命中 |
+| 30 | 70 | b06e_hit | 英雄技能 | 真田幸村 B06（預設） | impact 佔位 | 命中 |
+
+接著是 c15w_impact（玉子）、b08w_hit_sound（淺井）、generic_stunned（道具 the_great_sword_of_anger）、b08d_hit_sound，然後是預設陣容其餘 70 多個 66-57 分的施放／狀態 cue（阿松、淺井、村上、阿市、真田、本多、玉子、伊達、稻姬、雜賀）。
+
+## 值得注意的具體問題
+
+1. **預設陣容的暈眩看不到星星**：狀態有專屬 cue 時優先用它（`OmUnitActor.cpp:2056-2058`），`b06e_stun→b06e_stunned`、`b29w_stun→b29w_stunned`、`c15t_stun→c15t_stunned` 都沒有覆寫，結果畫的是綠色 aura 佔位環而不是 fx_stun（`omfue/Content/Omoba/UI/status-cues-v1.json`）。
+2. **雜賀孫市 style 對不上**：`OmAbilityStyles.cpp:8-11` 用 `sniper_mode`／`saika_reinforcements` 等舊 key，實際 ability id 是 `b01_*`，`HasStyle` 失敗，非 catalog 事件只剩小圓盤。
+3. **舊管線規格沒接線**：`omfue/VFXSpecs/` 下預設陣容 9 位有 NS_AI_* 施放／範圍／命中／光環 JSON 規格，`VFXSpecs/projectiles` 有 NS_Om_Attack_* 普攻飛行／命中與 NS_Om_Proj_* 規格，但程式沒有引用，`OmAbilityVfxCatalog.cpp` 也沒有填路徑。
+4. **普攻專屬只有十位**：`fx_swing_*`／`fx_strike_*` 只有 Spotlight 十位（`DefaultGame.ini:35`），預設 Bot 陣容與所有小兵／塔／野怪都走 #1 的圓盤。
+5. **升級、護盾、治療、野怪返回、閃避只有文字**，沒有世界特效。
+
+## 推測與未核對
+
+- 塔與遠程小兵的普攻走 `OnAttackPhase`＋`OnProjectileCue` 的推論，沒有追 Rust 端事件來源。
+- Content 內找不到 `PresentationCueSlots` 字串而推論 Blueprint slot 全空；若欄位以其他序列化形式存在則可能不準。
+- `/Game/Omoba/VFX/*` 與 `CombatVfxV1` 的 uasset 不在 clone 的 Content 內，推測由 `DFX/`、`DShader/` 文字來源在建置時產生。
+- 道具 cue 的實際出場率取決於 Bot 道具 build，沒有逐一核對。
+- 召喚物本身的攻擊特效、眼的放置特效、範圍指示器（OmCastTargeting）沒有逐項盤點，僅列為通用事件一列或未列。
+
+## 相關檔案
+
+- `omfue/Config/DefaultGame.ini:35`（CueOverrides）、`:36-83`（FxAbilities 十位，48 招）
+- `omfue/Plugins/OmRuntime/Source/OmRuntime/Private/OmUnitActor.cpp`、`OmCombatVisualSubsystem.cpp`、`OmCueCatalog.cpp`
+- `omfue/Plugins/OmRuntime/Source/OmGenerated/Private/OmAbilityVfxCatalog.cpp`、`OmAbilityStyles.cpp`、`OmProjectileStyles.cpp`
+- `omfue/Content/Omoba/UI/status-cues-v1.json`、`cast-cues-v1.json`
+- `docs/character_pipeline/presentation/cue-catalog.lua`、`docs/plans/2026-10-28-history-nobu-full-port/fx-identity-table.md`

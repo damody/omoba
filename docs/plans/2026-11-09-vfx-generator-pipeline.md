@@ -1,0 +1,67 @@
+# 特效生成管線：ALICE 生成器 → omoba（2026-11-09）
+
+目標：用 ALICE 專案的無 UI 特效生成器（VFX 服務），參考 Alice 的 1,425 個特效，替 omoba 生成專用特效，取代 omfue 現有的佔位圖、共用形狀與扁平圖。需求清單見 [2026-11-09-vfx-inventory.md](2026-11-09-vfx-inventory.md)。
+
+## 結論
+
+| 問題 | 決定 | 依據 |
+|---|---|---|
+| 生成器直接對 omoba 跑，還是在 VFXLite 產生再匯入 | **兩邊都只交換文字**：特效寫成 DreamFX `.dfs`、材質實例寫成 DreamShader `.dsi`，正本放 omoba；VFXLite 只用來預覽，omoba 用自己的 DreamFX 建資產。不複製任何 `.uasset`。 | omoba 的特效、材質已經全部由文字建成（[2026-11-04-dream-text-assets.md](2026-11-04-dream-text-assets.md)），`Content/Omoba/VFX/**` 被 gitignore，`dream_assets.lua ensure` 會從文字重建。服務是 ALICE 外掛，裝進 omfue 要改 omfue 外掛清單。 |
+| 兩個引擎版本的資產相容 | 相容，但不依賴。`D:\UE5.8` 與 `D:\UE5.8_VFX` 都是 5.8.4 原始碼版、`CompatibleChangelist` 都是 55116800。 | `Engine/Build/Build.version` |
+| omoba 要不要 DreamShader／DreamFX 外掛 | 已經有，限定 Editor 目標，遊戲 target 不含 Dream 模組。版本比 ALICE 舊（DreamFX 8 個檔、DreamShader 14 個檔不同，主要是反編譯保真修正）；本批產生的 `.dfs` 兩邊都建得過。 | `omfue/om.uproject`、`diff -rq` |
+| 要不要 ShaderShift 改過的引擎著色器 | **不需要**。omfue 沒有 ShaderShift 外掛，生成的特效只用 omoba 自己的 `M_OmFxSprite`。 | `omfue/Plugins` |
+| ALICE 的材質、貼圖 | 第一批不搬。特效只用 omoba 既有的 `M_OmFxSprite` 與 `fx_family.lua` 的貼圖，加上 `MI_gen_*` 實例。Alice 的 `.dfs` 當分層、時間軸與數值的參考。 | 避免 Alice 素材進 omoba 版控 |
+
+## 檔案與流程
+
+| 位置 | 內容 |
+|---|---|
+| `scripts/fx_gen/effects.lua` | 每個特效一個 spec（Lua），英雄公分為單位 |
+| `scripts/fx_gen/lib.lua` | 產生 DreamFX 文字的積木：`system`、`emitter`、`ground`（平貼地面）、`glow`（面向鏡頭）、`sparks`（速度對齊光條）；`camera` 參數把身體高度的層往鏡頭推 |
+| `scripts/fx_gen/instances.lua` | `MI_gen_*`：`M_OmFxSprite` 的實例（Halo／Mono 讓粒子色就是顏色） |
+| `scripts/fx_gen/registry.lua` | 哪個 cue 播哪個系統、`EffectScale`、`Tint` |
+| `scripts/fx_gen.lua` | `--write`／`--check`／`--list` |
+| `omfue/DFX/Omoba/VFX/Gen/*.dfs`、`omfue/DShader/Omoba/VFX/Gen/*.dsi` | 產生的文字（版控）；資產 `Content/Omoba/VFX/Gen/*.uasset` 不進版控（`dream_untrack.lua` 的 `WHOLE` 已加入） |
+| `D:\ALICE_Old\.agents\skills\alice-vfx\scripts\omoba_preview.py` | 把上面的文字、`M_OmFxSprite` 和用到的貼圖鏡像進 VFXLite 同路徑，在服務裡建置、灰背景拍照、`check` |
+
+```bat
+tools\lua\lua.exe scripts\fx_gen.lua --write
+python D:\ALICE_Old\.agents\skills\alice-vfx\scripts\omoba_preview.py sync
+python D:\ALICE_Old\.agents\skills\alice-vfx\scripts\omoba_preview.py shoot NS_gen_fx_hit --times 0.02,0.05,0.1,0.2
+python D:\ALICE_Old\.agents\skills\alice-vfx\scripts\omoba_preview.py check NS_gen_fx_hit --end 0.4
+tools\lua\lua.exe scripts\dream_assets.lua ensure
+tools\lua\lua.exe scripts\fx_family.lua --ini omfue\Config\DefaultGame.ini
+```
+
+`fx_family.lua --ini` 讀 `registry.lua`，把登記的 cue 列改成 `Effect="/Game/Omoba/VFX/Gen/NS_gen_*"`、`EffectScale=78`、`EffectTint`，其他列不變（實測只有登記的列改變）。
+
+## 尺寸
+
+omoba 的英雄約 14000 cm（`fx_family.lua`：140 後端單位 × 100；`OmUnitActor.cpp` 的 `BodyCentreCm=7000`）。特效照 ALICE 的習慣以「英雄 180 cm」撰寫，所有 emitter 都是 local space，cue 的 `EffectScale=78` 把位置與速度放大；Niagara 不會縮放 sprite 尺寸，所以 `lib.lua` 的尺寸都乘 `Engine.Owner.Scale.x`。預覽在 scale 1、旁邊放 180 cm 的灰柱代表英雄。
+
+## 觸發點
+
+| 事件 | 路徑 | 能不能直接用 Niagara |
+|---|---|---|
+| 英雄技能 cue、`cast`、`fx_crit` | `OmNativeCombat::CatalogCue`：在 cue 位置生成 `Effect`，設 `Tint`、`Radius`、`Duration`、`To` | 可以，只要改 `CueOverrides` |
+| 狀態（`fx_stun` 等） | `AOmUnitActor::SyncStatusCue`：沒有 `Sprite` 時掛在角色網格上，`EffectScale` 是相對網格的縮放 | 可以，但大小會乘上各英雄網格的縮放，要另外驗 |
+| 普攻出手、受擊 `fx_hit`、投射物命中 `fx_impact_ring`、死亡、復活 | 寫死的圓盤、地面圖或環 | **原本不行**。新增 `OmNativeCombat::EventCue`：該事件的 cue 列有 `Effect` 時改走 CatalogCue，沒有就維持原樣。cue id：`fx_attack`、`fx_hit`、`fx_impact_ring`、`fx_death`、`fx_respawn` |
+
+`EventCue` 改的是 `OmUnitActor.cpp`（live 輸入），經 `land_to_live` 放回。
+
+## 本機環境（2026-11-09 這台機器）
+
+- `D:\omoba` 是新 clone：沒有 Rust、沒有編過 omfue、沒有任何由文字建的資產。已用 rustup 安裝 Rust 1.95.0（`%USERPROFILE%\.cargo`，未改 PATH）與 `cbindgen 0.29.4`。
+- omfue 需要 5 個 `D:\UE5.8` 沒編過的引擎外掛（BpGeneratorUltimate 依賴的 LiveLink、Mover、MassGameplay、LevelSnapshots、ChaosVehiclesPlugin）。在 `D:\UE5.8` 建會改寫共用引擎的 `UnrealEditor.version`／`*.modules` BuildId，ALICE 專案也在用，所以**另外複製一份 `D:\UE5.8_Omoba`**（208 GB，不含 `.git`、DDC、Saved），在副本裡用 `.backup` 還原 29 個 ShaderShift 改寫，建置時設 `UE_5_8_ROOT=D:/UE5.8_Omoba` 並加 `--bootstrap-engine`。`D:\UE5.8` 沒有改動。
+- 實際走過的建置：`UE_5_8_ROOT=D:/UE5.8_Omoba`，`build_ue_moba.lua --refresh-engine`（`--bootstrap-engine` 在編輯器已存在時不會初始化）→ 引擎模組在副本內編好，omfue 編好，`dream_assets ensure` 建出 418 個文字資產（含本批 11 個 Niagara、8 個材質），0 個不是由文字建成。`land_to_live` 的影子專案外掛組合不同，第一次也要求改引擎；在副本內對影子跑一次不帶 `-NoEngineChanges` 的 `Build.bat` 後通過。
+- `land_to_live` 修正：候選樹（`M.TREE`）沒有鏡像 `docs/plans/2026-10-24-omfue-month-mvp/source-index`，`hero_source_index roster --check` 在新 clone 上一律失敗、擋下所有 land；已加入鏡像清單。
+- 錄影：spotlight 的時間盒上限 600 秒，冷 DDC 的 shader 暖機會超過；先單獨跑 `ue_shader_warmup`（同一份 launch plan 的參數）再錄。
+- VFX 服務是共用的單一實例。另一個 ALICE session 的掃描曾 spawn 音訊 DI 的系統（`NiagaraAudioVisualizer`），服務在 `-NoSound` 下每次重播都當掉；要 `vfx_service.py --reset-state` 才能恢復。`omoba_preview.py` 每次拍照前重設場景，拍完確認服務狀態還是自己的特效。
+
+## 品質規則（取自 alice-vfx SKILL.md，套到 omoba）
+
+- 命中類 ≤ 0.6 s；高頻的（受擊、普攻）小而短（0.2–0.25 s），多個疊在一起不能爆白：底下墊 alpha 混合的暗核。
+- 身體高度的層會被角色擋住：加 `CameraOffset`（90 英雄公分）。
+- 換色對齊亮度，弱通道壓低（暖色用 (1, 0.42, 0.08) 而不是 (1, 0.6, 0.25)），否則在淺地面上洗成白。
+- 平貼地面的環要有一層暗底才看得出來。
+- 每個特效拍時間軸、跑 `check`（coverage、white、flash、ending）。
