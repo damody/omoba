@@ -28,15 +28,18 @@ local whole={}
 for _,dir in ipairs(require('dream_untrack').WHOLE) do whole[dir]=true end
 assert(whole['Content/Omoba/VFX/Gen'])
 
--- Sizes follow User.Scale; every emitter is in local space; no length is left unscaled.
+-- Sizes follow User.Scale; every emitter is in local space or at its owner; no length is left unscaled.
 for file,text in pairs(files) do
   if file:match('%.dfs$') then
     for size in text:gmatch('Particles%.SpriteSize = hlsl {[^}]*}') do assert(size:find('User.Scale',1,true),file..': '..size) end
     assert(not text:find('Particles.Position = (',1,true) and not text:find('Velocity = (',1,true) and not text:find('Radius = %d'),file..': unscaled length')
     assert(text:find('float Scale = 78.0;',1,true),file..': Scale')
+    -- In local space, or in world space with its spawn at the owner (a trail left behind, lib.lua `world`).
     local emitters=select(2,text:gsub('\n    Emitter ',''))
     local local_space=select(2,text:gsub('LocalSpace = true;',''))
-    assert(emitters>0 and emitters==local_space,file..': every emitter in local space')
+    local world=select(2,text:gsub('LocalSpace = false;',''))
+    local at_owner=select(2,text:gsub('Particles%.Position = hlsl { Engine%.Owner%.Position %+',''))
+    assert(emitters>0 and emitters==local_space+world and world==at_owner,file..': every emitter in local space or spawned at the owner')
   end
 end
 print('fx_gen_test ok')

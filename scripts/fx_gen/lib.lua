@@ -34,10 +34,19 @@ end
 M.num = num
 
 -- "float4(...)" of the tint times k (HDR), alpha a (an expression or number).
+-- Emissive gain: the game's bright ground and tonemapper wash HDR colour toward white, so emissive layers are written at
+-- the preview's brightness and scaled down here (2026-11-09 in-game review: colours read pale at full gain).
+M.GAIN = 0.6
+local function gain(v) return v * M.GAIN end
 function M.tint(k, a)
+  k = gain(k)
   return ("float4(User.Tint.r * %s, User.Tint.g * %s, User.Tint.b * %s, %s)"):format(num(k), num(k), num(k), a and num(a) or "1.0")
 end
-function M.rgb(r, g, b, a) return ("float4(%s, %s, %s, %s)"):format(num(r), num(g), num(b), a and num(a) or "1.0") end
+-- Dark (alpha-blended) colours are below 1 in every channel and keep their value; emissive ones take the gain.
+function M.rgb(r, g, b, a)
+  if math.max(r, g, b) > 1 then r, g, b = gain(r), gain(g), gain(b) end
+  return ("float4(%s, %s, %s, %s)"):format(num(r), num(g), num(b), a and num(a) or "1.0")
+end
 
 -- Every length in the emitters' text times User.Scale (see the header).
 function M.scaled(text)
@@ -74,7 +83,8 @@ end
 
 -- One emitter. o: name, comment, material, life (number or {min,max}), count, at (burst SpawnTime), rate (SpawnRate
 -- instead of a burst), dur (LoopDuration), loop, spawn/update (lists of lines), face ("camera" | "ground" | "velocity" |
--- "axis"), sort (SortOrderHint).
+-- "axis"), sort (SortOrderHint), world (simulate in world space: a trail left behind by what the system is attached to;
+-- its spawn position is then the owner's position plus the offset).
 function M.emitter(o)
   local life = type(o.life) == "table"
     and ("RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = %s, Maximum = %s)"):format(num(o.life[1]), num(o.life[2]))
@@ -101,7 +111,14 @@ function M.emitter(o)
     spawn_lines[#spawn_lines + 1] = "Vector Particles.SpriteFacing = (0.0, 0.0, 1.0);"
     spawn_lines[#spawn_lines + 1] = "Vector Particles.SpriteAlignment = (1.0, 0.0, 0.0);"
   end
-  for _, l in ipairs(o.spawn or {}) do spawn_lines[#spawn_lines + 1] = l end
+  for _, l in ipairs(o.spawn or {}) do
+    if o.world then
+      l = l:gsub("^Position Particles%.Position = %(([^,]+), ([^,]+), ([^%)]+)%);$", function(x, y, z)
+        return ("Position Particles.Position = hlsl { Engine.Owner.Position + float3(%s, %s, %s) * %s };"):format(x, y, z, M.S)
+      end)
+    end
+    spawn_lines[#spawn_lines + 1] = l
+  end
   local update = {}
   for _, l in ipairs(o.update or {}) do update[#update + 1] = l end
   -- Pushed toward the camera by `camera` hero-cm, so a body effect is drawn in front of the body it sits in.
@@ -109,7 +126,7 @@ function M.emitter(o)
   local function lines(t) local out = {} for _, l in ipairs(t) do out[#out + 1] = "            " .. l .. "\n" end return table.concat(out) end
   return table.concat({
     "\n    Emitter ", o.name, "\n    {\n        // ", o.comment or "", "\n",
-    "        Settings = {\n            SimTarget = CPU;\n            LocalSpace = true;\n            QualityLevelMask = 31;\n        }\n\n",
+    "        Settings = {\n            SimTarget = CPU;\n            LocalSpace = ", o.world and "false" or "true", ";\n            QualityLevelMask = 31;\n        }\n\n",
     "        EmitterUpdate = {\n            EmitterState(\n                LifeCycleMode = Self,\n                InactiveResponse = Complete,\n",
     "                LoopBehavior = ", o.loop or "Once", ",\n                LoopDurationMode = Fixed,\n                ScalabilityMode = System,\n",
     "                LoopDuration = ", num(o.dur or 1.0), ",\n                UseLoopDelay = false\n            );\n            ", spawn, "\n        }\n\n",
@@ -136,7 +153,7 @@ function M.pos(x, y, z) return ("Position Particles.Position = (%s, %s, %s);"):f
 function M.ground(o)
   local curve = o.ease == "out" and "(1.0 - (1.0 - Particles.NormalizedAge) * (1.0 - Particles.NormalizedAge))" or "Particles.NormalizedAge"
   return M.emitter({ name = o.name, comment = o.comment, material = o.material, life = o.life, count = o.count, at = o.at, dur = o.dur,
-    face = "ground", sort = o.sort,
+    face = "ground", sort = o.sort, rate = o.rate, loop = o.loop,
     spawn = { M.pos(0, 0, o.z or 4), o.rot and ("float Particles.SpriteRotation = %s;"):format(o.rot) or nil },
     update = {
       ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(%s, %s, %s) * %s };"):format(num(o.from), num(o.to), curve, M.S),
@@ -147,7 +164,7 @@ end
 -- A camera-facing glow at height z, from `from` to `to` (diameter).
 function M.glow(o)
   return M.emitter({ name = o.name, comment = o.comment, material = o.material or "fx_soft_glow", life = o.life, count = o.count, at = o.at,
-    dur = o.dur, sort = o.sort, rate = o.rate, loop = o.loop, camera = o.camera,
+    dur = o.dur, sort = o.sort, rate = o.rate, loop = o.loop, camera = o.camera, world = o.world,
     spawn = { M.pos(o.x or 0, o.y or 0, o.z or 0), o.spin and "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };" or nil },
     update = {
       ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(%s, %s, Particles.NormalizedAge) * %s };"):format(num(o.from), num(o.to or o.from), M.S),
@@ -168,7 +185,7 @@ function M.sparks(o)
     :format(num(o.speed[1]), num(o.speed[2]))
   if o.up then spawn[#spawn + 1] = ("AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, %s));"):format(num(o.up)) end
   return M.emitter({ name = o.name, comment = o.comment, material = o.material or "gen_streak", life = o.life, count = o.count, at = o.at,
-    dur = o.dur, face = "velocity", rate = o.rate, loop = o.loop, spawn = spawn, camera = o.camera,
+    dur = o.dur, face = "velocity", rate = o.rate, loop = o.loop, spawn = spawn, camera = o.camera, world = o.world,
     update = {
       ("Drag(UseLinearDrag = true, Drag = %s, IgnoreMass = true);"):format(num(o.drag or 3.0)),
       "SolveForcesAndVelocity(WritetoPresolveProperties = true, ClampVelocity = false, LimitAcceleration = false, WritetoIntrinsicProperties = true);",

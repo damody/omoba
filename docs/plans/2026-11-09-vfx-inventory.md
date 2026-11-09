@@ -14,19 +14,29 @@
 | 1 | `fx_attack` | `NS_gen_fx_attack` | 可用：前推光條＋光團 0.2 s；偏小，高頻普攻刻意壓小 | 已建 | 未單獨確認（普攻段落 1.5 fps 抽格看不出前推光條） |
 | 2 | `fx_hit` | `NS_gen_fx_hit` | 良好：暗核＋橘星＋環＋火花 0.2 s，推到身體前方 | 已建 | 已見：普攻命中時目標身上的橘色閃光（`ingame_sanada_attack_death.jpg`） |
 | 4 | `fx_impact_ring` | `NS_gen_fx_impact_ring` | 良好：光團＋火花＋地面環 0.3 s | 已建 | 未錄到（真田沒有投射物普攻） |
-| 6 | 死亡 `fx_death` | `NS_gen_fx_death` | 良好：暗漬（留到 1 s）＋紅環＋煙＋餘燼 | 已建 | 未確認：死亡段 1.5 fps 抽格沒看到紅環與煙，要加密取樣或查觸發 |
+| 6 | 死亡 `fx_death` | `NS_gen_fx_death` | 良好：暗漬（留到 1 s）＋紅環＋煙＋餘燼 | 已建 | 已見（第 2 批）：真田死亡時腳下紅環與黑煙（`ingame_batch2_sanada.jpg` 46.4–46.9 s）。第 1 批沒出現的原因：死亡是實體移出世界、不是生命 0 的幀，已改由 `RemoveEntity` 觸發 |
 | 9 | `fx_crit` | `NS_gen_fx_crit` | 良好：金色十字斬＋星＋環，明顯比一般命中大 | 已建 | 未錄到 |
 | 18 | `cast` | `NS_gen_cast` | 良好：暗底＋雙環＋上升光條；`check` 全部通過 | 已建 | 已見：真田每次施放，腳下雙環、白藍光柱與上升光條，大小約兩個英雄寬（`ingame_sanada_w_cast_hit.jpg`）；遊戲光照下比預覽淡 |
 | 27 | `a02w_poison_number`（稻姬） | `NS_gen_a02w_poison_number` | 良好：綠色毒濺＋紫邊環＋落下毒滴＋地面毒環 | 已建 | 未錄（稻姬不在本次錄影） |
 | 28 | `a07r_crit`（本多忠勝） | `NS_gen_a07r_crit` | 可用：前方 380 cm 槍光（第 3 版改成短段光團鏈，斜後方也看得到）＋槍尖星芒＋碎片；仍偏細 | 已建 | 未錄 |
 | 29 | `b04w_fire_hit`（伊達政宗） | `NS_gen_b04w_fire_hit` | 良好：火焰序列圖＋餘燼＋焦環（第 2 版修掉爆白） | 已建 | 未錄 |
-| 30 | `b06e_hit`（真田幸村） | `NS_gen_b06e_hit` | 良好：交叉炎牙＋火焰＋火花 | 已建 | 已見：W 命中時目標胸前交叉炎牙，接著火焰；`CameraOffset` 讓火焰偏到頭頂，可降到 50 |
+| 30 | `b06e_hit`（真田幸村） | `NS_gen_b06e_hit` | 良好：交叉炎牙＋火焰＋火花 | 已建 | 已見：W 命中時目標身上火焰；第 2 批把 `CameraOffset` 降到 45 後火焰留在身體上，不再偏到頭頂 |
+| 7 | `fx_stun`、`generic_stunned`、`b06e_stunned`、`b29w_stunned`、`c15t_stunned` | `NS_gen_stun` | 良好：頭上三顆星繞圈＋光環＋柔光，循環 | 已建 | 未錄到：這次錄影的 log 沒有暈眩狀態（Bot 沒被暈） |
+| — | `b06e_flame_bolt`（真田 W 飛行） | `NS_gen_b06e_flame_bolt` | 可用：灰背景下不動，只看得到頭部光團 | 已建 | 已見：從槍尖到目標一道火焰尾跡（11.25 s），`bFxLoop`＋`bFxFaceMotion` |
+| — | `b06t_hit_shake`（真田 R 普攻命中）、`a07t_cleave`、`b08w_hit_sound` | `NS_gen_heavy_hit` | 良好：兩道交叉斬光＋閃光＋地面衝擊環＋碎片 0.45 s | 已建 | 已見：R 期間每次普攻命中目標身上的金橘斬光與閃光（log 17 次，23.5／23.9 s） |
+| — | `b06w_rally_glow`（真田 Q）、`a02e_bow_glow`、`b06r_cooldown_tint` | `NS_gen_buff_aura` | 可用（第 2 版加亮）：腳下開環＋上升光條＋身體柔光，循環 | 已建 | 已見：Q 後自己與隊友腳下橘色環與光（2.2–3.0 s，`OM_STATUS_CUE … art=1`） |
+| — | `b06r_guard_glow`、`a07w_shield` | `NS_gen_guard` | 良好：身體外殼光＋外緣環＋地面環＋上升光點，循環 | 已建 | 未錄（真田 E 沒在錄影裡觸發） |
+| — | `a02w_poison_glow` | `NS_gen_poison_status` | 可用：綠色氣泡上升＋毒滴＋暗紫核 | 已建 | 未錄 |
+| — | `a34e_frost`、`a34r_frost`、`a34w_frozen` | `NS_gen_frost_status` | 可用：冰面圓＋霜環＋身上閃光＋落雪 | 已建 | 未錄 |
+| — | `c15w_impact`、`b08d_hit_sound` | 共用 `NS_gen_fx_impact_ring`、`NS_gen_fx_hit`（換色） | 同原系統 | 已建 | 未錄 |
 
 另有 `fx_respawn`（#12 復活）：預覽良好（青色光柱＋開環＋上升光點），已建，未錄。
 
+第 2 批（2026-11-09 下午）也修了第 1 批的問題：發光色乘 0.6（遊戲亮地面下原本偏白）、暗核 alpha 0.75、`CameraOffset` 90→45；狀態類生成系統改掛根元件、世界縮放 1。預覽 `preview_batch2.jpg`、`preview_batch2_v2.jpg`，實機 `ingame_batch2_sanada.jpg`。
+
 對照圖在 [docs/acceptance/2026-11-09-vfx-gen/](../acceptance/2026-11-09-vfx-gen/)。實機錄影：`record_hero_spotlight.lua --hero sanada_yukimura`，log 中 `OM_CUE … cue=cast art=effect`、`cue=b06e_hit art=effect`。
 
-還沒做：#3 投射物飛行、#5 塔、#7 暈眩（狀態 cue 掛在角色網格上，大小要另外驗）、#10–17 的狀態與通用事件、預設 Bot 陣容其餘 70 多個 cue。
+還沒做：#3 通用投射物飛行（普攻色帶，要另接 C++）、#5 塔、#10–17 的通用事件（回城、升級、護盾、治療、引導；只有 HUD 或寫死的環，要接觸發點）、`fx_respawn` 的觸發點（復活是新實體，幀分支不會走到）、預設 Bot 陣容其餘約 55 個 cue。
 
 ## 一局預設對局是什麼
 

@@ -17,9 +17,9 @@
 | 位置 | 內容 |
 |---|---|
 | `scripts/fx_gen/effects.lua` | 每個特效一個 spec（Lua），英雄公分為單位 |
-| `scripts/fx_gen/lib.lua` | 產生 DreamFX 文字的積木：`system`、`emitter`、`ground`（平貼地面）、`glow`（面向鏡頭）、`sparks`（速度對齊光條）；`camera` 參數把身體高度的層往鏡頭推 |
+| `scripts/fx_gen/lib.lua` | 產生 DreamFX 文字的積木：`system`、`emitter`、`ground`（平貼地面）、`glow`（面向鏡頭）、`sparks`（速度對齊光條）；`camera` 參數把身體高度的層往鏡頭推；`world` 讓發射器在世界空間模擬（投射物留下的尾跡，生成位置是 `Engine.Owner.Position` 加偏移）；`GAIN`（0.6）統一壓低發光色 |
 | `scripts/fx_gen/instances.lua` | `MI_gen_*`：`M_OmFxSprite` 的實例（Halo／Mono 讓粒子色就是顏色） |
-| `scripts/fx_gen/registry.lua` | 哪個 cue 播哪個系統、`EffectScale`、`Tint` |
+| `scripts/fx_gen/registry.lua` | 哪個 cue 播哪個系統、`Tint`；投射物加 `loop`／`face`（寫成 `bFxLoop`、`bFxFaceMotion`）。多個 cue 可以共用一個系統、換色 |
 | `scripts/fx_gen.lua` | `--write`／`--check`／`--list` |
 | `omfue/DFX/Omoba/VFX/Gen/*.dfs`、`omfue/DShader/Omoba/VFX/Gen/*.dsi` | 產生的文字（版控）；資產 `Content/Omoba/VFX/Gen/*.uasset` 不進版控（`dream_untrack.lua` 的 `WHOLE` 已加入） |
 | `D:\ALICE_Old\.agents\skills\alice-vfx\scripts\omoba_preview.py` | 把上面的文字、`M_OmFxSprite` 和用到的貼圖鏡像進 VFXLite 同路徑，在服務裡建置、灰背景拍照、`check` |
@@ -46,8 +46,11 @@ omoba 的英雄約 14000 cm（`fx_family.lua`：140 後端單位 × 100；`OmUni
 | 事件 | 路徑 | 能不能直接用 Niagara |
 |---|---|---|
 | 英雄技能 cue、`cast`、`fx_crit` | `OmNativeCombat::CatalogCue`：在 cue 位置生成 `Effect`，設 `Tint`、`Radius`、`Duration`、`To` | 可以，只要改 `CueOverrides` |
-| 狀態（`fx_stun` 等） | `AOmUnitActor::SyncStatusCue`：沒有 `Sprite` 時掛在角色網格上，`EffectScale` 是相對網格的縮放 | 可以，但大小會乘上各英雄網格的縮放，要另外驗 |
+| 狀態（`fx_stun`、`*_stunned`、各種 `*_glow`） | `AOmUnitActor::SyncStatusCue`：沒有 `Sprite` 時掛在角色網格上，`EffectScale` 是相對網格的縮放 | 可以。生成系統（路徑在 `/Game/Omoba/VFX/Gen/`）改掛在根元件、世界縮放 1，從腳底算起，大小不再乘各英雄網格的縮放 |
+| 投射物飛行（`b06e_flame_bolt` 等 projectile cue） | script cue 掛在投射物自己身上（`PlayScriptCue` 的 `AttachTo`），`bFxLoop` 讓它持續到投射物消失，`bFxFaceMotion` 每幀轉向移動方向 | 可以，系統要 `loop = "Infinite"`，尾跡用 `world` 發射器 |
 | 普攻出手、受擊 `fx_hit`、投射物命中 `fx_impact_ring`、死亡、復活 | 寫死的圓盤、地面圖或環 | **原本不行**。新增 `OmNativeCombat::EventCue`：該事件的 cue 列有 `Effect` 時改走 CatalogCue，沒有就維持原樣。cue id：`fx_attack`、`fx_hit`、`fx_impact_ring`、`fx_death`、`fx_respawn` |
+
+死亡的觸發點：英雄與單位死亡時後端**不會**送一個生命 0 的戰鬥幀，而是直接把實體移出世界（log：最後一筆 `OM_HP` 還有 60 生命，接著 `OM_CORPSE dying=0 own=1 corpse=1`）。所以 `SynchronizeCombatFrame` 的存活→死亡分支從來不會走到，第一版掛在那裡的 `fx_death` 實機沒有出現。改成 `AOmWorldBridgeActor::RemoveEntity` 判定為死亡（`DyingThisFrame` 或自己的英雄）時，在 `BeginCorpse` 之前呼叫 `AOmUnitActor::PlayDeathEventCue()`。復活同理不會走幀分支（英雄是重新出現的新實體），`fx_respawn` 目前沒有觸發點，留待之後接在英雄重新出現的路徑上。
 
 `EventCue` 改的是 `OmUnitActor.cpp`（live 輸入），經 `land_to_live` 放回。
 
@@ -64,7 +67,8 @@ omoba 的英雄約 14000 cm（`fx_family.lua`：140 後端單位 × 100；`OmUni
 ## 品質規則（取自 alice-vfx SKILL.md，套到 omoba）
 
 - 命中類 ≤ 0.6 s；高頻的（受擊、普攻）小而短（0.2–0.25 s），多個疊在一起不能爆白：底下墊 alpha 混合的暗核。
-- 身體高度的層會被角色擋住：加 `CameraOffset`（90 英雄公分）。
+- 身體高度的層會被角色擋住：加 `CameraOffset`（45 英雄公分；90 在俯視鏡頭下把火焰推到頭頂）。
+- 遊戲的亮地面與色調映射會把 HDR 顏色洗白：發光層照預覽亮度寫，`lib.lua` 乘 `GAIN` 0.6；暗核 alpha 0.75；火焰用 (1.7, 0.36, 0.05) 再乘 GAIN。
 - 換色對齊亮度，弱通道壓低（暖色用 (1, 0.42, 0.08) 而不是 (1, 0.6, 0.25)），否則在淺地面上洗成白。
 - 平貼地面的環要有一層暗底才看得出來。
 - 每個特效拍時間軸、跑 `check`（coverage、white、flash、ending）。

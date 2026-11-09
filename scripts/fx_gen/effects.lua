@@ -17,13 +17,13 @@ E.cast = function(L)
     emitters = {
       L.ground({ name = "NE_Shade", comment = "Dark disc 240 cm under the rings, for contrast on a bright ground.",
         material = "shade", life = 0.4, from = 200, to = 260, z = 2, sort = -1,
-        color = L.rgb(0, 0, 0, "0.55 * " .. fade) }),
+        color = L.rgb(0, 0, 0, "0.75 * " .. fade) }),
       L.ground({ name = "NE_Ring", comment = "Main ring 110 -> 300 cm, eased out.", material = "gen_ring", life = 0.38,
         from = 110, to = 300, ease = "out", z = 4, color = L.tint(3.0, fade .. " * " .. fade) }),
       L.ground({ name = "NE_RingInner", comment = "Thin inner ring 60 -> 200 cm, 0.06 s later.", material = "gen_ring",
         life = 0.3, at = 0.06, from = 60, to = 200, ease = "out", z = 5, color = L.tint(4.0, fade) }),
       L.glow({ name = "NE_Flash", comment = "Body flash 150 -> 210 cm at the body centre, 0.14 s.", material = "gen_glow",
-        life = 0.14, z = 90, camera = 90, from = 150, to = 210, color = L.tint(1.6, fade) }),
+        life = 0.14, z = 90, camera = 45, from = 150, to = 210, color = L.tint(1.6, fade) }),
       L.glow({ name = "NE_Star", comment = "White-hot star core 110 cm, 0.1 s.", material = "gen_star", life = 0.1, z = 90,
         from = 120, to = 70, spin = true, color = L.rgb(3.0, 3.2, 3.4, fade) }),
       L.sparks({ name = "NE_Motes", comment = "24 motes rising from the rim, read from the top-down camera by their length.",
@@ -49,14 +49,14 @@ E.fx_hit = function(L)
     bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 260.0)",
     emitters = {
       L.glow({ name = "NE_Core", comment = "Dark core 120 cm: the hit reads on bright and on bright effects.", material = "shade",
-        life = 0.12, z = 95, camera = 90, from = 110, to = 130, sort = -1, color = L.rgb(0.02, 0.0, 0.0, "0.55 * " .. fade) }),
+        life = 0.12, z = 95, camera = 45, from = 110, to = 130, sort = -1, color = L.rgb(0.02, 0.0, 0.0, "0.75 * " .. fade) }),
       L.glow({ name = "NE_Flash", comment = "Warm flash 90 -> 140 cm, 0.08 s.", material = "gen_glow", life = 0.08, z = 95,
         from = 90, to = 140, color = L.tint(2.2, fade) }),
-      L.glow({ name = "NE_Star", comment = "Star 100 cm, random turn.", material = "gen_star", life = 0.09, z = 95, camera = 90, from = 100,
+      L.glow({ name = "NE_Star", comment = "Star 100 cm, random turn.", material = "gen_star", life = 0.09, z = 95, camera = 45, from = 100,
         to = 60, spin = true, color = L.tint(3.0, fade) }),
-      L.glow({ name = "NE_Snap", comment = "Snap ring 40 -> 150 cm.", material = "gen_ring", life = 0.16, z = 95, camera = 90, from = 40,
+      L.glow({ name = "NE_Snap", comment = "Snap ring 40 -> 150 cm.", material = "gen_ring", life = 0.16, z = 95, camera = 45, from = 40,
         to = 150, color = L.tint(2.5, fade .. " * " .. fade) }),
-      L.sparks({ name = "NE_Sparks", comment = "8 sparks.", count = 8, z = 95, camera = 90, radius = 8, speed = { 250, 520 }, drag = 5.0,
+      L.sparks({ name = "NE_Sparks", comment = "8 sparks.", count = 8, z = 95, camera = 45, radius = 8, speed = { 250, 520 }, drag = 5.0,
         life = { 0.14, 0.24 }, size = { 6, 34 }, color = L.tint(5.0, fade) }),
     },
   })
@@ -77,7 +77,7 @@ E.fx_attack = function(L)
       L.glow({ name = "NE_Puff", comment = "Puff 70 -> 120 cm, 40 cm ahead.", material = "gen_glow", life = 0.12, x = 45, z = 95,
         from = 70, to = 120, color = L.tint(1.6, fade) }),
       L.emitter({ name = "NE_Thrust", comment = "3 forward streaks.", material = "gen_streak", life = { 0.1, 0.16 }, count = 3,
-        dur = 0.35, face = "velocity", camera = 90,
+        dur = 0.35, face = "velocity", camera = 45,
         spawn = { L.pos(30, 0, 95), "ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = 12.0);",
           "AddVelocity(VelocityMode = Linear, Velocity = (900.0, 0.0, 0.0));" },
         update = { "Drag(UseLinearDrag = true, Drag = 8.0, IgnoreMass = true);",
@@ -98,9 +98,9 @@ E.fx_impact_ring = function(L)
     dur = 0.45,
     bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 260.0)",
     emitters = {
-      L.glow({ name = "NE_Burst", comment = "Burst 80 -> 160 cm.", material = "gen_glow", life = 0.12, z = 90, camera = 90, from = 80, to = 160,
+      L.glow({ name = "NE_Burst", comment = "Burst 80 -> 160 cm.", material = "gen_glow", life = 0.12, z = 90, camera = 45, from = 80, to = 160,
         color = L.tint(2.0, fade) }),
-      L.sparks({ name = "NE_Sparks", comment = "10 sparks.", count = 10, z = 90, camera = 90, radius = 10, speed = { 200, 450 }, drag = 4.0,
+      L.sparks({ name = "NE_Sparks", comment = "10 sparks.", count = 10, z = 90, camera = 45, radius = 10, speed = { 200, 450 }, drag = 4.0,
         life = { 0.15, 0.28 }, size = { 6, 30 }, color = L.tint(5.0, fade) }),
       L.ground({ name = "NE_Ring", comment = "Ground ring 60 -> 200 cm.", material = "gen_ring", life = 0.28, from = 60, to = 200,
         ease = "out", color = L.tint(2.5, fade .. " * " .. fade) }),
@@ -112,7 +112,7 @@ end
 E.fx_crit = function(L)
   local fade = L.FADE
   local function cut(name, rot, at)
-    return L.emitter({ name = name, comment = "Cut at " .. rot .. " degrees.", material = "gen_streak", life = 0.16, at = at, dur = 0.5, camera = 100,
+    return L.emitter({ name = name, comment = "Cut at " .. rot .. " degrees.", material = "gen_streak", life = 0.16, at = at, dur = 0.5, camera = 50,
       spawn = { L.pos(0, 0, 95), ("float Particles.SpriteRotation = %s;"):format(rot) },
       update = { ("Vector2 Particles.SpriteSize = hlsl { float2(26.0 * (1.0 - Particles.NormalizedAge), 260.0 * saturate(Particles.Age / 0.04)) * %s };"):format(L.S),
         L.color(L.rgb(3.5, 1.6, 0.2, fade)) } })
@@ -124,15 +124,15 @@ E.fx_crit = function(L)
     dur = 0.5,
     bounds = "box(-250.0, -250.0, -20.0, 250.0, 250.0, 320.0)",
     emitters = {
-      L.glow({ name = "NE_Core", comment = "Dark core 170 cm.", material = "shade", life = 0.18, z = 95, camera = 90, from = 160, to = 180,
-        sort = -1, color = L.rgb(0.03, 0.0, 0.0, "0.6 * " .. fade) }),
+      L.glow({ name = "NE_Core", comment = "Dark core 170 cm.", material = "shade", life = 0.18, z = 95, camera = 45, from = 160, to = 180,
+        sort = -1, color = L.rgb(0.03, 0.0, 0.0, "0.75 * " .. fade) }),
       cut("NE_Cut1", "45.0", 0),
       cut("NE_Cut2", "-45.0", 0.03),
-      L.glow({ name = "NE_Star", comment = "Gold star 200 cm.", material = "gen_star", life = 0.14, z = 95, camera = 90, from = 200, to = 120,
+      L.glow({ name = "NE_Star", comment = "Gold star 200 cm.", material = "gen_star", life = 0.14, z = 95, camera = 45, from = 200, to = 120,
         spin = true, color = L.tint(3.0, fade) }),
-      L.glow({ name = "NE_Ring", comment = "Ring 60 -> 260 cm.", material = "gen_ring", life = 0.22, z = 95, camera = 90, from = 60, to = 260,
+      L.glow({ name = "NE_Ring", comment = "Ring 60 -> 260 cm.", material = "gen_ring", life = 0.22, z = 95, camera = 45, from = 60, to = 260,
         color = L.tint(2.5, fade .. " * " .. fade) }),
-      L.sparks({ name = "NE_Sparks", comment = "16 gold sparks.", count = 16, z = 95, camera = 90, radius = 10, speed = { 350, 750 }, drag = 4.0,
+      L.sparks({ name = "NE_Sparks", comment = "16 gold sparks.", count = 16, z = 95, camera = 45, radius = 10, speed = { 350, 750 }, drag = 4.0,
         life = { 0.2, 0.35 }, size = { 8, 46 }, color = L.tint(5.0, fade) }),
     },
   })
@@ -170,7 +170,7 @@ end
 local function fire_burst(L, o)
   local fade = L.FADE
   return L.emitter({ name = o.name or "NE_Fire", comment = "Fire flipbook puffs.", material = "gen_flame", life = o.life or { 0.35, 0.5 },
-    count = o.count or 6, dur = 1.0, camera = 90,
+    count = o.count or 6, dur = 1.0, camera = 45,
     spawn = { L.pos(0, 0, o.z or 90),
       ("ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = %s);"):format(L.num(o.radius or 35)),
       ("AddVelocity(VelocityMode = FromPoint, RandomnessMode = SimulationDefaults, VelocitySpeed = RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = %s, Maximum = %s));")
@@ -180,7 +180,7 @@ local function fire_burst(L, o)
     update = { "Drag(UseLinearDrag = true, Drag = 2.5, IgnoreMass = true);",
       "SolveForcesAndVelocity(WritetoPresolveProperties = true, ClampVelocity = false, LimitAcceleration = false, WritetoIntrinsicProperties = true);",
       ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(%s, %s, Particles.NormalizedAge) * %s };"):format(L.num(o.from or 70), L.num(o.to or 130), L.S),
-      L.color(L.rgb(2.4, 0.75, 0.12, "0.85 * saturate(3.0 * " .. fade .. ")")) } })
+      L.color(L.rgb(1.7, 0.36, 0.05, "0.85 * saturate(3.0 * " .. fade .. ")")) } })
 end
 
 -- `a02w_poison_number` (A02 稻姬 毒矢: the poison orb's attack hit, on the target). Venom green splash with a violet
@@ -194,14 +194,14 @@ E.a02w_poison_number = function(L)
     dur = 0.7,
     bounds = "box(-250.0, -250.0, -20.0, 250.0, 250.0, 300.0)",
     emitters = {
-      L.glow({ name = "NE_Core", comment = "Dark core 130 cm.", material = "shade", life = 0.18, z = 90, camera = 90, from = 120, to = 140,
-        sort = -1, color = L.rgb(0.02, 0.0, 0.03, "0.6 * " .. fade) }),
-      L.glow({ name = "NE_Splash", comment = "Green splash 100 -> 170 cm.", material = "gen_glow", life = 0.16, z = 90, camera = 90,
+      L.glow({ name = "NE_Core", comment = "Dark core 130 cm.", material = "shade", life = 0.18, z = 90, camera = 45, from = 120, to = 140,
+        sort = -1, color = L.rgb(0.02, 0.0, 0.03, "0.75 * " .. fade) }),
+      L.glow({ name = "NE_Splash", comment = "Green splash 100 -> 170 cm.", material = "gen_glow", life = 0.16, z = 90, camera = 45,
         from = 100, to = 170, color = L.tint(1.8, fade) }),
-      L.glow({ name = "NE_Rim", comment = "Violet rim ring 50 -> 170 cm.", material = "gen_ring", life = 0.2, z = 90, camera = 90,
+      L.glow({ name = "NE_Rim", comment = "Violet rim ring 50 -> 170 cm.", material = "gen_ring", life = 0.2, z = 90, camera = 45,
         from = 50, to = 170, color = L.rgb(0.6, 0.05, 1.4, fade .. " * " .. fade) }),
       L.emitter({ name = "NE_Drops", comment = "12 droplets thrown and falling.", material = "gen_glow", life = { 0.35, 0.5 }, count = 12,
-        dur = 1.0, camera = 60,
+        dur = 1.0, camera = 35,
         spawn = { L.pos(0, 0, 90), "ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = 15.0);",
           "AddVelocity(VelocityMode = FromPoint, RandomnessMode = SimulationDefaults, VelocitySpeed = RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = 150.0, Maximum = 320.0));",
           "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 200.0));" },
@@ -226,20 +226,20 @@ E.a07r_crit = function(L)
     dur = 0.5,
     bounds = "box(-100.0, -200.0, -20.0, 450.0, 200.0, 260.0)",
     emitters = {
-      L.emitter({ name = "NE_Spear", comment = "Spear streak 380 cm along +X, flat.", material = "gen_streak", life = 0.18, dur = 0.5, camera = 60,
+      L.emitter({ name = "NE_Spear", comment = "Spear streak 380 cm along +X, flat.", material = "gen_streak", life = 0.18, dur = 0.5, camera = 35,
         face = "axis",
         spawn = { L.pos(180, 0, 100), "Vector Particles.SpriteFacing = (0.0, 0.0, 1.0);", "Vector Particles.SpriteAlignment = (1.0, 0.0, 0.0);" },
         update = { ("Vector2 Particles.SpriteSize = hlsl { float2(70.0 * (1.0 - 0.5 * Particles.NormalizedAge), 380.0 * saturate(Particles.Age / 0.05)) * %s };"):format(L.S),
           L.color(L.tint(4.0, fade)) } }),
       L.emitter({ name = "NE_SpearChain", comment = "The thrust as a chain of 10 short segments from 40 to 400 cm ahead (a long sprite is a hairline seen along it).",
-        material = "gen_glow", life = 0.2, count = 10, dur = 0.5, camera = 60,
+        material = "gen_glow", life = 0.2, count = 10, dur = 0.5, camera = 35,
         spawn = { ("Position Particles.Position = hlsl { float3(40.0 + 360.0 * Particles.MaterialRandom, 0.0, 100.0) * %s };"):format(L.S) },
         update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(85.0, 30.0, Particles.NormalizedAge) * saturate((Particles.Age * 2400.0 - Particles.Position.x / %s + 40.0) / 40.0) * %s };"):format(L.S, L.S),
           L.color(L.tint(3.0, fade)) } }),
       L.glow({ name = "NE_Tip", comment = "Tip flare 160 cm at 370 cm ahead.", material = "gen_star", life = 0.14, at = 0.04, x = 370, z = 100,
-        camera = 60, from = 170, to = 90, spin = true, color = L.rgb(3.5, 1.8, 0.3, fade) }),
+        camera = 35, from = 170, to = 90, spin = true, color = L.rgb(3.5, 1.8, 0.3, fade) }),
       L.sparks({ name = "NE_Shards", comment = "14 shards from the tip.", count = 14, z = 100, radius = 10, speed = { 300, 700 }, drag = 4.0,
-        at = 0.04, life = { 0.18, 0.3 }, size = { 8, 40 }, color = L.tint(5.0, fade), camera = 60 }),
+        at = 0.04, life = { 0.18, 0.3 }, size = { 8, 40 }, color = L.tint(5.0, fade), camera = 35 }),
     },
   })
 end
@@ -254,11 +254,11 @@ E.b04w_fire_hit = function(L)
     dur = 0.8,
     bounds = "box(-250.0, -250.0, -20.0, 250.0, 250.0, 350.0)",
     emitters = {
-      L.glow({ name = "NE_Core", comment = "Dark core 140 cm.", material = "shade", life = 0.2, z = 90, camera = 90, from = 130, to = 150,
-        sort = -1, color = L.rgb(0.03, 0.0, 0.05, "0.6 * " .. fade) }),
+      L.glow({ name = "NE_Core", comment = "Dark core 140 cm.", material = "shade", life = 0.2, z = 90, camera = 45, from = 130, to = 150,
+        sort = -1, color = L.rgb(0.03, 0.0, 0.05, "0.75 * " .. fade) }),
       fire_burst(L, { count = 6, from = 70, to = 140 }),
       L.sparks({ name = "NE_Embers", comment = "14 embers.", count = 14, z = 90, radius = 20, speed = { 200, 480 }, up = 150, drag = 3.0,
-        life = { 0.25, 0.45 }, size = { 7, 32 }, color = L.tint(5.0, fade), camera = 90 }),
+        life = { 0.25, 0.45 }, size = { 7, 32 }, color = L.tint(5.0, fade), camera = 45 }),
       L.ground({ name = "NE_Scorch", comment = "Scorch ring 70 -> 200 cm.", material = "gen_ring", life = 0.35, from = 70, to = 200,
         ease = "out", color = L.tint(2.5, fade .. " * " .. fade) }),
     },
@@ -270,7 +270,7 @@ end
 E.b06e_hit = function(L)
   local fade = L.FADE
   local function fang(name, rot)
-    return L.emitter({ name = name, comment = "Fang streak at " .. rot .. " degrees.", material = "gen_streak", life = 0.14, dur = 0.5, camera = 100,
+    return L.emitter({ name = name, comment = "Fang streak at " .. rot .. " degrees.", material = "gen_streak", life = 0.14, dur = 0.5, camera = 50,
       spawn = { L.pos(0, 0, 95), ("float Particles.SpriteRotation = %s;"):format(rot) },
       update = { ("Vector2 Particles.SpriteSize = hlsl { float2(30.0 * (1.0 - Particles.NormalizedAge), 210.0 * (1.0 - 0.5 * Particles.NormalizedAge)) * %s };"):format(L.S),
         L.color(L.rgb(3.6, 1.0, 0.15, fade)) } })
@@ -282,13 +282,13 @@ E.b06e_hit = function(L)
     dur = 0.7,
     bounds = "box(-250.0, -250.0, -20.0, 250.0, 250.0, 320.0)",
     emitters = {
-      L.glow({ name = "NE_Core", comment = "Dark core 150 cm.", material = "shade", life = 0.2, z = 95, camera = 90, from = 140, to = 160,
-        sort = -1, color = L.rgb(0.0, 0.0, 0.04, "0.6 * " .. fade) }),
+      L.glow({ name = "NE_Core", comment = "Dark core 150 cm.", material = "shade", life = 0.2, z = 95, camera = 45, from = 140, to = 160,
+        sort = -1, color = L.rgb(0.0, 0.0, 0.04, "0.75 * " .. fade) }),
       fang("NE_FangA", "30.0"),
       fang("NE_FangB", "-30.0"),
       fire_burst(L, { count = 4, from = 60, to = 120, z = 95, life = { 0.3, 0.42 } }),
       L.sparks({ name = "NE_Sparks", comment = "12 sparks.", count = 12, z = 95, radius = 10, speed = { 300, 600 }, drag = 4.5,
-        life = { 0.15, 0.3 }, size = { 7, 36 }, color = L.tint(5.0, fade), camera = 90 }),
+        life = { 0.15, 0.3 }, size = { 7, 36 }, color = L.tint(5.0, fade), camera = 45 }),
     },
   })
 end
@@ -307,7 +307,7 @@ E.fx_respawn = function(L)
       L.ground({ name = "NE_Shade", comment = "Dark disc 260 cm.", material = "shade", life = 0.8, from = 240, to = 280, z = 2, sort = -1,
         color = L.rgb(0, 0, 0, "0.5 * " .. fade) }),
       L.emitter({ name = "NE_Column", comment = "Column of light 120 x 520 cm, standing on the feet.", material = "gen_glow", life = 0.6,
-        dur = 1.2, face = "velocity", camera = 40,
+        dur = 1.2, face = "velocity", camera = 25,
         spawn = { L.pos(0, 0, 250), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 1.0));" },
         update = { ("Vector2 Particles.SpriteSize = hlsl { float2(130.0 * (1.0 - 0.7 * Particles.NormalizedAge), 520.0) * %s };"):format(L.S),
           L.color(L.tint(2.2, fade)) } }),
@@ -315,6 +315,203 @@ E.fx_respawn = function(L)
         color = L.tint(3.0, fade) }),
       L.sparks({ name = "NE_Motes", comment = "20 motes rising.", count = 20, shape = "ring", radius = 80, z = 10, speed = { 20, 60 }, up = 450,
         drag = 1.5, life = { 0.5, 0.8 }, size = { 9, 50 }, color = L.tint(5.0, fade) }),
+    },
+  })
+end
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Batch 2: statuses (looping on the unit until the status ends, AOmUnitActor::SyncStatusCue: on the root at world scale
+-- 1, from the feet), the B06 flame fang flight, and the heavy ultimate hit.
+
+-- A pulse that rises and falls over a particle's life (0 at birth and death, 1 halfway).
+local PULSE = "sin(3.1416 * Particles.NormalizedAge)"
+
+-- `fx_stun` and every package's *_stunned: three gold stars circling over the head, a halo ring and a soft glow, looping.
+E.stun = function(L)
+  local orbit = "(float(Particles.UniqueID) * 2.0944 + Particles.Age * 6.2832)"
+  return L.system({
+    name = "NS_gen_stun",
+    comment = "Stun: three stars circling over the head, halo ring, soft glow; loops until the status ends.",
+    props = { "Color Tint = (1.0, 0.75, 0.15, 1.0)" },
+    loop = "Infinite", dur = 1.0,
+    bounds = "box(-150.0, -150.0, 120.0, 150.0, 150.0, 300.0)",
+    emitters = {
+      L.glow({ name = "NE_Shade", comment = "Dark disc 130 cm behind the stars.", material = "shade", life = 0.5, rate = 4, loop = "Infinite",
+        z = 205, from = 130, to = 130, sort = -1, color = L.rgb(0.0, 0.0, 0.0, "0.35 * " .. PULSE) }),
+      L.emitter({ name = "NE_Stars", comment = "3 stars per second, each a full turn: a third of a turn apart they read as one ring of three.",
+        material = "gen_star", life = 1.0, count = 3, dur = 1.0, loop = "Infinite",
+        spawn = { L.pos(0, 0, 205), "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };" },
+        update = {
+          ("Position Particles.Position = hlsl { float3(cos(%s) * 48.0, sin(%s) * 48.0, 205.0 + 8.0 * sin(2.0 * %s)) * %s };"):format(orbit, orbit, orbit, L.S),
+          ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * (34.0 + 8.0 * sin(Particles.Age * 18.0)) * %s };"):format(L.S),
+          L.color(L.tint(4.0, "1.0")) } }),
+      L.ground({ name = "NE_Halo", comment = "Halo ring 70 -> 110 cm at head height, two pulses a second.", material = "gen_ring", life = 0.5,
+        rate = 2, loop = "Infinite", z = 200, from = 70, to = 110, color = L.tint(2.2, PULSE) }),
+      L.glow({ name = "NE_Glow", comment = "Soft glow 110 cm at the head.", material = "gen_glow", life = 0.5, rate = 4, loop = "Infinite",
+        z = 205, from = 110, to = 110, color = L.tint(0.8, "0.6 * " .. PULSE) }),
+    },
+  })
+end
+
+-- Shield / guard statuses (`b06r_guard_glow`, `a07w_shield`): a shell of light round the body, a rim, a ground ring and
+-- motes rising, looping.
+E.guard = function(L)
+  return L.system({
+    name = "NS_gen_guard",
+    comment = "Guard: shell of light round the body, rim, ground ring, rising motes; loops.",
+    props = { "Color Tint = (1.0, 0.7, 0.2, 1.0)" },
+    loop = "Infinite", dur = 1.0,
+    bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 300.0)",
+    emitters = {
+      L.glow({ name = "NE_Shell", comment = "Shell 230 cm at the body, three overlapping pulses.", material = "gen_glow", life = 0.9, rate = 3.3,
+        loop = "Infinite", z = 90, camera = 30, from = 220, to = 240, color = L.tint(0.7, "0.55 * " .. PULSE) }),
+      L.glow({ name = "NE_Rim", comment = "Rim ring 200 -> 235 cm.", material = "gen_ring", life = 0.9, rate = 1.6, loop = "Infinite", z = 90,
+        camera = 30, from = 200, to = 235, color = L.tint(1.8, "0.8 * " .. PULSE) }),
+      L.ground({ name = "NE_Ground", comment = "Ground ring 170 -> 190 cm.", material = "gen_ring", life = 1.0, rate = 2, loop = "Infinite",
+        from = 170, to = 190, color = L.tint(1.6, "0.7 * " .. PULSE) }),
+      L.sparks({ name = "NE_Motes", comment = "8 motes a second rising round the body.", rate = 8, loop = "Infinite", shape = "ring", radius = 70,
+        z = 10, speed = { 5, 20 }, up = 240, drag = 0.5, life = { 0.6, 0.9 }, size = { 7, 34 }, color = L.tint(4.0, L.FADE) }),
+    },
+  })
+end
+
+-- Empowering statuses (`b06w_rally_glow` rally, `a02e_bow_glow` haste, `b06r_cooldown_tint`): rings opening from the feet
+-- and light streaks rising, looping. Lighter than the guard: it is on many units at once.
+E.buff_aura = function(L)
+  return L.system({
+    name = "NS_gen_buff_aura",
+    comment = "Empower: rings opening from the feet, rising streaks; loops.",
+    props = { "Color Tint = (1.0, 0.35, 0.08, 1.0)" },
+    loop = "Infinite", dur = 1.0,
+    bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 320.0)",
+    emitters = {
+      L.ground({ name = "NE_Shade", comment = "Faint dark disc 180 cm.", material = "shade", life = 1.0, rate = 2, loop = "Infinite", z = 2,
+        from = 180, to = 180, sort = -1, color = L.rgb(0, 0, 0, "0.3 * " .. PULSE) }),
+      L.ground({ name = "NE_Ring", comment = "Ring 60 -> 210 cm, 1.4 a second.", material = "gen_ring", life = 0.7, rate = 1.4, loop = "Infinite",
+        from = 60, to = 210, ease = "out", z = 4, color = L.tint(3.6, L.FADE) }),
+      L.glow({ name = "NE_Body", comment = "Body glow 170 cm, pulsing.", material = "gen_glow", life = 0.8, rate = 2.5, loop = "Infinite", z = 80,
+        camera = 30, from = 160, to = 180, color = L.tint(0.8, "0.6 * " .. PULSE) }),
+      L.sparks({ name = "NE_Rise", comment = "14 streaks a second rising round the body.", rate = 14, loop = "Infinite", shape = "ring", radius = 55,
+        z = 10, speed = { 5, 25 }, up = 420, drag = 1.0, life = { 0.4, 0.6 }, size = { 16, 110 }, color = L.tint(5.0, L.FADE) }),
+    },
+  })
+end
+
+-- Poison statuses (`a02w_poison_glow`): bubbles rising round the body, drops falling, a sickly glow, looping.
+E.poison_status = function(L)
+  return L.system({
+    name = "NS_gen_poison_status",
+    comment = "Poison: rising bubbles, falling drops, sickly glow; loops.",
+    props = { "Color Tint = (0.25, 1.0, 0.1, 1.0)" },
+    loop = "Infinite", dur = 1.0,
+    bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 260.0)",
+    emitters = {
+      L.glow({ name = "NE_Shade", comment = "Dark violet core 160 cm at the body.", material = "shade", life = 0.8, rate = 2.5, loop = "Infinite",
+        z = 90, camera = 30, from = 160, to = 160, sort = -1, color = L.rgb(0.04, 0.0, 0.06, "0.35 * " .. PULSE) }),
+      L.glow({ name = "NE_Glow", comment = "Green glow 170 cm.", material = "gen_glow", life = 0.8, rate = 2.5, loop = "Infinite", z = 90,
+        camera = 30, from = 170, to = 200, color = L.tint(1.0, "0.8 * " .. PULSE) }),
+      L.emitter({ name = "NE_Bubbles", comment = "6 bubbles a second rising from the body.", material = "gen_ring", life = { 0.5, 0.8 }, rate = 6,
+        loop = "Infinite", dur = 1.0, camera = 30,
+        spawn = { L.pos(0, 0, 60), "ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = 45.0);",
+          "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 110.0));" },
+        update = { "SolveForcesAndVelocity(WritetoPresolveProperties = true, ClampVelocity = false, LimitAcceleration = false, WritetoIntrinsicProperties = true);",
+          ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(20.0, 46.0, Particles.NormalizedAge) * %s };"):format(L.S),
+          L.color(L.tint(3.0, PULSE)) } }),
+      L.emitter({ name = "NE_Drops", comment = "4 drops a second falling from the body.", material = "gen_glow", life = { 0.4, 0.6 }, rate = 4,
+        loop = "Infinite", dur = 1.0, camera = 30,
+        spawn = { L.pos(0, 0, 110), "ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = 40.0);" },
+        update = { "GravityForce(Gravity = (0.0, 0.0, -600.0));",
+          "SolveForcesAndVelocity(WritetoPresolveProperties = true, ClampVelocity = false, LimitAcceleration = false, WritetoIntrinsicProperties = true);",
+          ("Vector2 Particles.SpriteSize = hlsl { float2(24.0, 24.0) * %s };"):format(L.S),
+          L.color(L.tint(3.0, L.FADE)) } }),
+    },
+  })
+end
+
+-- Frost statuses (`a34e_frost` slow, `a34r_frost` frostbite, `a34w_frozen` freeze): an icy ground disc, glints flashing
+-- on the body, cold mist and snow drifting down, looping.
+E.frost_status = function(L)
+  return L.system({
+    name = "NS_gen_frost_status",
+    comment = "Frost: icy ground disc and ring, glints on the body, cold mist, falling snow; loops.",
+    props = { "Color Tint = (0.35, 0.75, 1.0, 1.0)" },
+    loop = "Infinite", dur = 1.0,
+    bounds = "box(-180.0, -180.0, -20.0, 180.0, 180.0, 260.0)",
+    emitters = {
+      L.ground({ name = "NE_Ice", comment = "Icy disc 190 cm.", material = "gen_glow", life = 1.0, rate = 2, loop = "Infinite", z = 3,
+        from = 190, to = 190, color = L.tint(1.3, "0.8 * " .. PULSE) }),
+      L.ground({ name = "NE_Ring", comment = "Frost ring 175 cm.", material = "gen_ring", life = 1.0, rate = 2, loop = "Infinite", z = 4,
+        from = 170, to = 180, color = L.tint(2.0, PULSE) }),
+      L.glow({ name = "NE_Mist", comment = "Cold mist 200 cm at the legs.", material = "gen_glow", life = 1.0, rate = 2, loop = "Infinite", z = 50,
+        camera = 30, from = 190, to = 210, color = L.rgb(0.55, 0.75, 0.95, "0.35 * " .. PULSE) }),
+      L.emitter({ name = "NE_Glints", comment = "6 glints a second flashing on the body.", material = "gen_star", life = 0.3, rate = 6,
+        loop = "Infinite", dur = 1.0, camera = 30,
+        spawn = { L.pos(0, 0, 90), "ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = 60.0);",
+          "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };" },
+        update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 75.0 * %s * %s };"):format(PULSE, L.S),
+          L.color(L.rgb(2.6, 3.2, 3.6, "1.0")) } }),
+      L.sparks({ name = "NE_Snow", comment = "8 flakes a second drifting down round the body.", rate = 8, loop = "Infinite", shape = "ring", radius = 70,
+        z = 200, speed = { 5, 20 }, up = -90, drag = 0.2, life = { 0.8, 1.2 }, size = { 14, 22 }, material = "gen_glow",
+        color = L.tint(4.0, L.FADE) }),
+    },
+  })
+end
+
+-- `b06e_flame_bolt` (B06 真田幸村 炎牙: the fang's flight; on the projectile, turned toward its motion): a burning head
+-- with a white-hot core, and fire and embers left behind in the world.
+E.b06e_flame_bolt = function(L)
+  return L.system({
+    name = "NS_gen_b06e_flame_bolt",
+    comment = "B06 flame fang flight: burning head, white-hot core, fire and embers trailing in the world; loops while it flies.",
+    props = { "Color Tint = (1.0, 0.3, 0.04, 1.0)" },
+    loop = "Infinite", dur = 1.0,
+    bounds = "box(-500.0, -500.0, -50.0, 500.0, 500.0, 300.0)",
+    emitters = {
+      L.glow({ name = "NE_Head", comment = "Head glow 170 cm.", material = "gen_glow", life = 0.08, rate = 30, loop = "Infinite", z = 90,
+        camera = 30, from = 170, to = 150, color = L.tint(2.6, "1.0") }),
+      L.glow({ name = "NE_Core", comment = "White-hot core 90 cm.", material = "gen_star", life = 0.06, rate = 25, loop = "Infinite", z = 90,
+        camera = 30, from = 100, to = 70, spin = true, color = L.rgb(3.4, 2.4, 1.2, "1.0") }),
+      L.emitter({ name = "NE_Trail", comment = "Fire left behind, 40 a second, shrinking.", material = "gen_flame", life = { 0.25, 0.35 }, rate = 40,
+        loop = "Infinite", dur = 1.0, world = true,
+        spawn = { L.pos(0, 0, 90), "ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = 12.0);",
+          "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 60.0));",
+          "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };" },
+        update = { "SolveForcesAndVelocity(WritetoPresolveProperties = true, ClampVelocity = false, LimitAcceleration = false, WritetoIntrinsicProperties = true);",
+          ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(110.0, 30.0, Particles.NormalizedAge) * %s };"):format(L.S),
+          L.color(L.rgb(1.7, 0.36, 0.05, "0.85 * " .. L.FADE)) } }),
+      L.sparks({ name = "NE_Embers", comment = "Embers left behind, 25 a second.", rate = 25, loop = "Infinite", world = true, z = 90, radius = 15,
+        speed = { 40, 140 }, up = 80, drag = 2.0, life = { 0.25, 0.45 }, size = { 6, 22 }, color = L.tint(5.0, L.FADE) }),
+    },
+  })
+end
+
+-- Heavy ultimate hit (`b06t_hit_shake`, `a07t_cleave`, and `b08w_hit_sound` in steel blue): two crossing cleave arcs, a
+-- shock ring on the ground, a dark core and shards, 0.45 s. Bigger than fx_hit: the ultimate's blows must read as heavier.
+E.heavy_hit = function(L)
+  local fade = L.FADE
+  local function cleave(name, rot, at)
+    return L.emitter({ name = name, comment = "Cleave streak at " .. rot .. " degrees.", material = "gen_streak", life = 0.16, at = at, dur = 0.6,
+      camera = 45, spawn = { L.pos(0, 0, 95), ("float Particles.SpriteRotation = %s;"):format(rot) },
+      update = { ("Vector2 Particles.SpriteSize = hlsl { float2(48.0 * (1.0 - Particles.NormalizedAge), 300.0 * saturate(Particles.Age / 0.04)) * %s };"):format(L.S),
+        L.color(L.tint(3.5, fade)) } })
+  end
+  return L.system({
+    name = "NS_gen_heavy_hit",
+    comment = "Heavy hit: dark core, two crossing cleave arcs, flash, ground shock ring, shards, 0.45 s.",
+    props = { "Color Tint = (1.0, 0.4, 0.06, 1.0)" },
+    dur = 0.7,
+    bounds = "box(-300.0, -300.0, -20.0, 300.0, 300.0, 320.0)",
+    emitters = {
+      L.glow({ name = "NE_Core", comment = "Dark core 190 cm.", material = "shade", life = 0.22, z = 95, camera = 45, from = 180, to = 200,
+        sort = -1, color = L.rgb(0.02, 0.0, 0.02, "0.75 * " .. fade) }),
+      cleave("NE_CleaveA", "50.0", 0),
+      cleave("NE_CleaveB", "-40.0", 0.05),
+      L.glow({ name = "NE_Flash", comment = "Flash 150 -> 230 cm.", material = "gen_glow", life = 0.14, z = 95, camera = 45, from = 150, to = 230,
+        color = L.tint(2.0, fade) }),
+      L.ground({ name = "NE_Shock", comment = "Shock ring 100 -> 340 cm.", material = "gen_ring", life = 0.4, from = 100, to = 340, ease = "out",
+        color = L.tint(2.6, fade .. " * " .. fade) }),
+      L.sparks({ name = "NE_Shards", comment = "18 shards.", count = 18, z = 95, radius = 12, speed = { 380, 800 }, drag = 4.0,
+        life = { 0.2, 0.35 }, size = { 9, 48 }, color = L.tint(5.0, fade), camera = 45 }),
     },
   })
 end
