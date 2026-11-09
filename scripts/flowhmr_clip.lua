@@ -1,30 +1,43 @@
--- Video -> FlowHMR motion -> the CC0 library skeleton -> an FBX Unreal imports (docs/character_pipeline/flowhmr-mocap.md).
+-- Grok video -> FlowHMR motion -> CC0 library skeleton FBX -> a hero's skeleton in Unreal -> stills
+-- (docs/character_pipeline/flowhmr-mocap.md).
 --
 --   tools\lua\lua.exe scripts\flowhmr_clip.lua doctor
---   tools\lua\lua.exe scripts\flowhmr_clip.lua infer --video clip.mp4 --name Fh_Slash [--static-camera] [--vggt-interval 10] [--wait-live-lock S]
+--   tools\lua\lua.exe scripts\flowhmr_clip.lua smplx-substitute [--smplx ref\SMPLX_NEUTRAL.npz]   (SMPL-H stand-in from SMPL-X)
+--   tools\lua\lua.exe scripts\flowhmr_clip.lua pipeline --name Fh_Slash --prompt "..." [--hero honda_tadakatsu] [--seconds 6|10]
+--                                              [--static-camera] [--wait-live-lock S]       (every step below, in order)
+--   tools\lua\lua.exe scripts\flowhmr_clip.lua video --name Fh_Slash --prompt "..."         (scripts/grok_video.lua)
+--   tools\lua\lua.exe scripts\flowhmr_clip.lua infer --name Fh_Slash [--video clip.mp4] [--static-camera] [--vggt-interval 10]
 --   tools\lua\lua.exe scripts\flowhmr_clip.lua bake --name Fh_Slash [--npz motion.npz | --synthetic] [--face first|clip|none]
 --                                              [--root-motion keep|inplace] [--first N] [--last N] [--blender exe]
---   tools\lua\lua.exe scripts\flowhmr_clip.lua verify-ue --clips Fh_Slash[,Fh_B] [--ue-root D:\UE5.8_Omoba]
+--   tools\lua\lua.exe scripts\flowhmr_clip.lua verify-ue --clips Fh_Slash[,Fh_B]
+--   tools\lua\lua.exe scripts\flowhmr_clip.lua retarget --name Fh_Slash [--hero honda_tadakatsu] [--frames 0,45,89]
+--   tools\lua\lua.exe scripts\flowhmr_clip.lua render --name Fh_Slash [--hero honda_tadakatsu] [--wait-live-lock S]
+--   common: [--ue-root D:\UE5.8_Omoba]
 --
--- FlowHMR is the third_party/flowhmr submodule, run by the venv target/flowhmr/venv (see the doc for setup).
--- infer writes target/flowhmr/motions/<name>.npz; bake writes target/flowhmr/baked/<name>.fbx and <name>.json
--- (scripts/flowhmr_to_library.py in Blender); verify-ue imports baked clips into a scratch project under
--- target/flowhmr/ue-verify (never omfue) and checks frame count and bone positions against the bake.
+-- Paths: target/flowhmr/{videos,motions,baked,rigs,retargeted,stills}/; the Unreal steps run UnrealEditor-Cmd in the scratch
+-- project target/flowhmr/ue-verify/proj (never omfue; Python scripting is enabled there only). Unreal starts only with at
+-- least 50 GB physical memory free. infer and render use the GPU and hold the machine's live_match lock (E197), so they
+-- wait for (and hold off) live matches and their recordings.
 local script=debug.getinfo(1,'S').source:sub(2);local dir=assert(script:match('^(.*)[/\\]'));package.path=dir..'/?.lua;'..package.path
 local b=require('_bootstrap');local p,j,r,t=b.lib('path'),b.lib('json'),b.lib('process'),b.lib('time')
+local lock_lib=require('machine_lock')
 
 local FLOWHMR=p.join(b.root,'third_party/flowhmr')
 local WORK=p.join(b.root,'target/flowhmr')
 local PYTHON=p.join(WORK,'venv/Scripts/python.exe')
 local LIBRARY=p.join(b.root,'omfue/SourceArt/Characters/QuaterniusV1/animation_library.fbx')
+local HEROES=p.join(b.root,'omfue/SourceArt/Characters/TripoV1')
 local BLENDERS={p.join(b.root,'target/tools/blender/blender-4.5.9-windows-x64/blender.exe'),'C:/Program Files/Blender Foundation/Blender 4.5/blender.exe'}
+local UE_PROJECT_DIR=p.join(WORK,'ue-verify')
 local MIN_FREE_GB=50
--- Files run_v2m_demo_generation.py requires, and who provides each (manual = license or gated access, docs/character_pipeline/flowhmr-mocap.md).
+local SMPLH_MODEL=p.join(FLOWHMR,'assets/body_models/smplh/neutral/model.npz')
+local SMPLH_PROVENANCE=p.join(FLOWHMR,'assets/body_models/smplh/neutral/model.provenance.json')
+-- Files run_v2m_demo_generation.py requires, and who provides each (MANUAL = license or gated access, see the doc).
 local REQUIRED={
   {'checkpoints/flowhmr_latest/flowhmr_latest.ckpt','public: huggingface fafsaf1/flowhmr-0.46B (non-commercial weights license)'},
   {'ckpts/yolox/yolox_l.pth','public: YOLOX release 0.1.1rc0'},
   {'assets/body_models/smpl_neutral_J_regressor.pt','public: GVHMR asset'},
-  {'assets/body_models/smplh/neutral/model.npz','MANUAL: register at mano.is.tue.mpg.de, SMPL-H (AMASS smplh_amass_neutral)'},
+  {'assets/body_models/smplh/neutral/model.npz','MANUAL: register at mano.is.tue.mpg.de, SMPL-H (AMASS smplh_amass_neutral); or run smplx-substitute from ref/SMPLX_NEUTRAL.npz'},
   {'ckpts/sam-3d-body-dinov3/model.ckpt','MANUAL: request access to huggingface facebook/sam-3d-body-dinov3'},
   {'ckpts/sam-3d-body-dinov3/assets/mhr_model.pt','MANUAL: same download as model.ckpt'},
   {'ckpts/vggt-omega/vggt_omega_1b_512.pt','MANUAL: request access to huggingface facebook/VGGT-Omega (not needed with --static-camera)',vggt=true},
@@ -40,10 +53,20 @@ local function name_option()
   local name=assert(options['--name'],'--name required (letters, digits, _; e.g. Fh_Sword_Slash)')
   assert(name:match('^[A-Za-z][A-Za-z0-9_]*$'),'invalid --name '..name);return name
 end
+local function hero_option()
+  local hero=options['--hero']or'honda_tadakatsu';assert(hero:match('^[a-z][a-z0-9_]*$'),'invalid --hero')
+  assert(p.is_file(p.join(HEROES,hero,hero..'.fbx')),'no Tripo rig for hero '..hero..' under '..HEROES);return hero
+end
 local function blender()
   local chosen=options['--blender'];if chosen then assert(p.is_file(chosen),'missing '..chosen);return chosen end
   for _,candidate in ipairs(BLENDERS)do if p.is_file(candidate)then return candidate end end
   error('Blender 4.5 not found; pass --blender <blender.exe>')
+end
+local function run_blender(script_name,args,label)
+  local full={'-b','--python-exit-code','1','-P',p.join(b.root,'scripts',script_name),'--'};for _,v in ipairs(args)do full[#full+1]=v end
+  local result=r.run(blender(),full,{cwd=b.root,check=false})
+  for line in (result.stdout or''):gmatch('[^\n]+')do if line:find('OM_FLOWHMR',1,true)then print(line)end end
+  assert(result.exit_code==0,label..' failed\n'..tostring(result.stdout):sub(-1500)..tostring(result.stderr):sub(-800))
 end
 local function missing_files(static_camera)
   local missing={}
@@ -56,8 +79,52 @@ local function free_gb()
   local status=require('tools.lua.lib.host').call('memory_status',{})
   return math.tointeger(status.available_physical_bytes)/(1024^3)
 end
+local function editor()
+  local engine=p.absolute(options['--ue-root']or'D:/UE5.8_Omoba',b.root)
+  local exe=p.join(engine,'Engine/Binaries/Win64/UnrealEditor-Cmd.exe');assert(p.is_file(exe),'missing '..exe)
+  local gb=free_gb();assert(gb>=MIN_FREE_GB,('only %.1f GB physical memory free; Unreal needs %d GB'):format(gb,MIN_FREE_GB))
+  print(('flowhmr: %.0f GB free, Unreal %s'):format(gb,engine))
+  return exe
+end
+local function project()
+  local file=p.join(UE_PROJECT_DIR,'proj/FlowhmrVerify.uproject');p.mkdir_p(p.join(UE_PROJECT_DIR,'proj/Content'))
+  -- A scratch content-only project: Python scripting is enabled here only, never in omfue.
+  p.write(file,j.encode({FileVersion=3,EngineAssociation='',Description='Scratch project for scripts/flowhmr_clip.lua',
+    Plugins={{Name='PythonScriptPlugin',Enabled=true},{Name='EditorScriptingUtilities',Enabled=true}}}),true)
+  -- The editor runs Content/Python/init_unreal.py at startup and keeps running (-ExecutePythonScript would quit as soon as
+  -- the script returns, before any tick). It acts only for a render plan named in the environment.
+  local startup=p.join(UE_PROJECT_DIR,'proj/Content/Python/init_unreal.py');p.mkdir_p(p.parent(startup))
+  p.write(startup,table.concat({
+    '# Written by scripts/flowhmr_clip.lua: run the FlowHMR render step when a render plan is set.',
+    'import json, os',
+    "plan = os.environ.get('OM_FLOWHMR_RETARGET_PLAN')",
+    "if plan and json.load(open(plan, encoding='utf-8')).get('mode') == 'render':",
+    "    exec(compile(open(os.environ['OM_FLOWHMR_RETARGET_SCRIPT'], encoding='utf-8').read(), os.environ['OM_FLOWHMR_RETARGET_SCRIPT'], 'exec'), {'__name__': '__main__'})",
+    ''},'\n'),true)
+  return file
+end
+local function wait_lock_seconds(default)
+  return lock_lib.wait_seconds(options['--wait-live-lock'])or default
+end
+-- A GPU workload under the live_match lock; the child is attached to the lock so a crash cannot leave it held.
+local function run_locked(exe,args,opts,label,run)
+  local lock <close> = lock_lib.acquire(b.root,'live_match',{run=run,label='flowhmr_clip '..label,wait_seconds=opts.wait or 0})
+  local stdout,stderr=p.join(run,label..'.stdout.log'),p.join(run,label..'.stderr.log')
+  local _,record=r.spawn_owned(exe,args,{cwd=opts.cwd,stdout=stdout,stderr=stderr,env=opts.env or {}})
+  lock:attach(record,label)
+  local started=t.monotonic_ms()
+  while not r.wait_owned(record,30000)do
+    local seconds=(t.monotonic_ms()-started)//1000
+    print(('flowhmr %s: %d s'):format(label,seconds))
+    if opts.timeout_s and seconds>opts.timeout_s then r.stop_owned(record);r.wait_owned(record,30000);error(label..' timed out after '..seconds..' s; see '..run,0)end
+  end
+  return (p.read(stdout)or'')..(p.read(stderr)or''),(t.monotonic_ms()-started)/1000
+end
+local function stamp()return os.date('%Y%m%d_%H%M%S')end
 
-if command=='doctor' then
+local steps={}
+
+function steps.doctor()
   local ok=true
   local function check(label,pass,detail)print(('%s %s%s'):format(pass and '[ok]  ' or '[MISS]',label,detail and (' - '..detail)or''));ok=ok and pass end
   check('third_party/flowhmr submodule',p.is_file(p.join(FLOWHMR,'run_v2m_demo_generation.py')),'git submodule update --init third_party/flowhmr')
@@ -67,13 +134,27 @@ if command=='doctor' then
     check('torch + CUDA',probe.exit_code==0 and probe.stdout:match('True')~=nil,(probe.stdout..probe.stderr):gsub('%s+$',''):sub(-200))
   end
   for _,row in ipairs(REQUIRED)do check(row[1],p.is_file(p.join(FLOWHMR,row[1])),row[2])end
+  if p.is_file(SMPLH_PROVENANCE)then print('[note] SMPL-H model.npz is an SMPL-X-derived substitute (smplx-substitute): mean skeleton, betas ignored')end
   check('Blender 4.5',pcall(blender))
   check('CC0 library fbx',p.is_file(LIBRARY),LIBRARY)
+  local home=os.getenv('USERPROFILE')or''
+  check('Grok Build CLI',p.is_file(p.join(home,'.grok/bin/grok.exe')),'video needs a Grok team without ZDR (see the doc)')
   print(ok and 'flowhmr doctor: ready' or 'flowhmr doctor: not ready (MANUAL rows need the user; see docs/character_pipeline/flowhmr-mocap.md)')
-  os.exit(ok and 0 or 1)
+  return ok
+end
 
-elseif command=='infer' then
-  local name=name_option();local video=p.absolute(assert(options['--video'],'--video required'),b.root)
+function steps.video(name)
+  local prompt=assert(options['--prompt'],'--prompt required')
+  local out=p.join(WORK,'videos',name..'.mp4')
+  local args={p.join(b.root,'scripts/grok_video.lua'),'--prompt',prompt,'--out',out,'--seconds',options['--seconds']or'6'}
+  local result=r.run(p.join(b.root,'tools/lua/lua.exe'),args,{cwd=b.root,check=false})
+  io.write(result.stdout or'')
+  assert(result.exit_code==0 and p.is_file(out),'grok video failed:\n'..tostring(result.stderr):sub(-1200))
+  return out
+end
+
+function steps.infer(name)
+  local video=p.absolute(options['--video']or p.join(WORK,'videos',name..'.mp4'),b.root)
   assert(p.is_file(video),'missing video '..video);assert(p.is_file(PYTHON),'venv missing: run doctor')
   local static=options['--static-camera']==true
   local missing=missing_files(static)
@@ -81,61 +162,45 @@ elseif command=='infer' then
     local lines={};for _,row in ipairs(missing)do lines[#lines+1]='  '..row[1]..'  <- '..row[2]end
     error('FlowHMR inputs missing (third_party/flowhmr/...):\n'..table.concat(lines,'\n'),0)
   end
-  local run=p.join(WORK,'runs',name..'-'..os.date('%Y%m%d-%H%M%S'));p.mkdir_p(run)
+  local run=p.join(WORK,'runs',name..'-'..stamp());p.mkdir_p(run)
   local args={p.join(FLOWHMR,'run_v2m_demo_generation.py'),video,'--device','cuda:0'}
   if static then args[#args+1]='--static_camera' else args[#args+1]='--vggt_interval';args[#args+1]=options['--vggt-interval']or'10'end
   if options['--steps']then args[#args+1]='--steps';args[#args+1]=options['--steps']end
-  -- One heavy GPU workload at a time: FlowHMR waits for (and holds off) live matches and their recordings (E197 lock).
-  local lock <close> = require('machine_lock').acquire(b.root,'live_match',{run=run,label='flowhmr_clip infer '..name,
-    wait_seconds=require('machine_lock').wait_seconds(options['--wait-live-lock'])or 0})
-  local stdout,stderr=p.join(run,'flowhmr.stdout.log'),p.join(run,'flowhmr.stderr.log')
-  local _,record=r.spawn_owned(PYTHON,args,{cwd=FLOWHMR,stdout=stdout,stderr=stderr,env={PYTHONUTF8='1',PYTHONIOENCODING='utf-8'}})
-  lock:attach(record,'flowhmr python')
-  print('flowhmr infer: running ('..stdout..')')
-  local started=t.monotonic_ms()
-  while not r.wait_owned(record,30000)do print(('flowhmr infer: %d s'):format((t.monotonic_ms()-started)//1000))end
-  local log=(p.read(stdout)or'')..(p.read(stderr)or'')
+  print('flowhmr infer: '..video)
+  local log,seconds=run_locked(PYTHON,args,{cwd=FLOWHMR,env={PYTHONUTF8='1',PYTHONIOENCODING='utf-8'},wait=wait_lock_seconds(0)},'flowhmr_infer',run)
   local stem=assert(video:match('([^/\\]+)%.[^.]+$'))
   local npz=p.join(FLOWHMR,'output',stem,'flowhmr_latest.npz')
-  assert(log:find('ok=1 failed=0',1,true)and p.is_file(npz),'FlowHMR failed; see '..stdout..' and '..stderr..'\n'..log:sub(-1500))
+  assert(log:find('ok=1 failed=0',1,true)and p.is_file(npz),'FlowHMR failed; see '..run..'\n'..log:sub(-1500))
   local out=p.join(WORK,'motions',name..'.npz');p.mkdir_p(p.parent(out))
   p.write(out,assert(p.read(npz,true)),true,true)
-  j.write(p.join(run,'summary.json'),{schema='omoba.flowhmr-infer.v1',name=name,video=video,static_camera=static,npz=out,
-    seconds=(t.monotonic_ms()-started)/1000},false)
+  j.write(p.join(run,'summary.json'),{schema='omoba.flowhmr-infer.v1',name=name,video=video,static_camera=static,npz=out,seconds=seconds},false)
   print('flowhmr infer: wrote '..out)
+  return out
+end
 
-elseif command=='bake' then
-  local name=name_option()
+function steps.bake(name)
   local motion=options['--synthetic']and'synthetic'or p.absolute(options['--npz']or p.join(WORK,'motions',name..'.npz'),b.root)
   assert(motion=='synthetic'or p.is_file(motion),'missing motion '..tostring(motion)..' (run infer, or pass --npz)')
   local out=p.join(WORK,'baked',name..'.fbx');p.mkdir_p(p.parent(out))
-  local args={'-b','--python-exit-code','1','-P',p.join(b.root,'scripts/flowhmr_to_library.py'),'--','--library',LIBRARY,'--motion',motion,
-    '--out',out,'--report',p.join(WORK,'baked',name..'.json')}
+  local args={'--library',LIBRARY,'--motion',motion,'--out',out,'--report',p.join(WORK,'baked',name..'.json')}
   for _,key in ipairs({'--face','--root-motion','--first','--last','--ratio'})do if options[key]then args[#args+1]=key;args[#args+1]=options[key]end end
-  local result=r.run(blender(),args,{cwd=b.root,check=false})
-  for line in (result.stdout or''):gmatch('[^\n]+')do if line:find('OM_FLOWHMR',1,true)then print(line)end end
-  assert(result.exit_code==0 and p.is_file(out),'bake failed: '..name..'\n'..tostring(result.stdout):sub(-1500)..tostring(result.stderr):sub(-800))
-  print('flowhmr bake: wrote '..out)
+  run_blender('flowhmr_to_library.py',args,'bake '..name)
+  assert(p.is_file(out),'bake wrote nothing');print('flowhmr bake: wrote '..out)
+  return out
+end
 
-elseif command=='verify-ue' then
-  local engine=p.absolute(options['--ue-root']or'D:/UE5.8_Omoba',b.root)
-  local editor=p.join(engine,'Engine/Binaries/Win64/UnrealEditor-Cmd.exe');assert(p.is_file(editor),'missing '..editor)
-  local gb=free_gb();assert(gb>=MIN_FREE_GB,('only %.1f GB physical memory free; Unreal needs %d GB'):format(gb,MIN_FREE_GB))
+function steps.verify_ue(names)
+  local exe,file=editor(),project()
   local clips,reports={},{}
-  for clip in assert(options['--clips'],'--clips required'):gmatch('[^,]+')do
+  for _,clip in ipairs(names)do
     local report=j.read(p.join(WORK,'baked',clip..'.json'))
     clips[#clips+1]={name=clip,fbx=p.join(WORK,'baked',clip..'.fbx'),probe_frame=report.probe_frame};reports[clip]=report
   end
-  local root=p.join(WORK,'ue-verify');local project=p.join(root,'proj/FlowhmrVerify.uproject');p.mkdir_p(p.join(root,'proj/Content'))
-  -- A scratch content-only project: Python scripting is enabled here only, never in omfue.
-  p.write(project,j.encode({FileVersion=3,EngineAssociation='',Description='Scratch project for scripts/flowhmr_clip.lua verify-ue',
-    Plugins={{Name='PythonScriptPlugin',Enabled=true},{Name='EditorScriptingUtilities',Enabled=true}}}),true)
-  local stamp=os.date('%Y%m%d-%H%M%S');local plan_file,result_file=p.join(root,'plan-'..stamp..'.json'),p.join(root,'result-'..stamp..'.json')
+  local s=stamp();local plan_file,result_file=p.join(UE_PROJECT_DIR,'plan-'..s..'.json'),p.join(UE_PROJECT_DIR,'result-'..s..'.json')
   j.write(plan_file,{library=LIBRARY,clips=clips,result=result_file},false)
-  print(('flowhmr verify-ue: %.0f GB free, importing %d clip(s) with %s'):format(gb,#clips,engine))
-  local result=r.run(editor,{project,'-run=pythonscript','-script='..p.join(b.root,'scripts/flowhmr_ue_verify.py'),'-unattended','-nop4','-nosplash',
-    '-nopause','-NullRHI','-NoSound','-NoLiveCoding','-abslog='..p.join(root,'engine-'..stamp..'.log')},{cwd=root,check=false,env={OM_FLOWHMR_VERIFY_PLAN=plan_file}})
-  assert(p.is_file(result_file),'no verify result; see '..p.join(root,'engine-'..stamp..'.log'))
+  local result=r.run(exe,{file,'-run=pythonscript','-script='..p.join(b.root,'scripts/flowhmr_ue_verify.py'),'-unattended','-nop4','-nosplash',
+    '-nopause','-NullRHI','-NoSound','-NoLiveCoding','-abslog='..p.join(UE_PROJECT_DIR,'engine-'..s..'.log')},{cwd=UE_PROJECT_DIR,check=false,env={OM_FLOWHMR_VERIFY_PLAN=plan_file}})
+  assert(p.is_file(result_file),'no verify result; see '..p.join(UE_PROJECT_DIR,'engine-'..s..'.log'))
   local value=j.read(result_file);assert(result.exit_code==0 and value.success,'UE import failed: '..tostring(value.error))
   local failures={}
   for _,row in ipairs(value.clips)do
@@ -147,11 +212,142 @@ elseif command=='verify-ue' then
       local err=ue and math.max(math.abs(ue[1]-blend[1]),math.abs(ue[2]+blend[2]),math.abs(ue[3]-blend[3]))or math.huge
       if err>0.5 then failures[#failures+1]=('%s: %s off by %.2f cm'):format(row.name,bone,err)end
     end
-    print(('flowhmr verify-ue: %s %d frames %.2f s, %d bone tracks, probe frame %d matched'):format(row.name,row.frames or -1,row.seconds or -1,row.bones_tracked or -1,report.probe_frame))
+    print(('flowhmr verify-ue: %s %d frame intervals %.2f s, %d bone tracks, probe frame %d matched'):format(row.name,row.frames or -1,row.seconds or -1,row.bones_tracked or -1,report.probe_frame))
   end
   assert(#failures==0,'UE import differs from the bake:\n'..table.concat(failures,'\n'))
   print('flowhmr verify-ue: PASS '..result_file)
+end
 
+-- Unit-scale centimeter copies for the scratch project (scripts/flowhmr_normalize_rig.py explains why).
+local function normalized(source,out,kind)
+  local fresh=p.is_file(out)and p.attributes(out).modification>=p.attributes(source).modification
+    and p.attributes(out).modification>=p.attributes(p.join(b.root,'scripts/flowhmr_normalize_rig.py')).modification
+  if not fresh then p.mkdir_p(p.parent(out));run_blender('flowhmr_normalize_rig.py',{source,out,kind},'normalize '..out)end
+  return out
+end
+
+function steps.retarget(name)
+  local hero=hero_option()
+  local baked=p.join(WORK,'baked',name..'.fbx');assert(p.is_file(baked),'missing '..baked..' (run bake)')
+  local report=j.read(p.join(WORK,'baked',name..'.json'))
+  local frames={}
+  for v in (options['--frames']or''):gmatch('%d+')do frames[#frames+1]=math.tointeger(tonumber(v))end
+  if #frames==0 then frames={0,report.probe_frame,report.frames-1}end
+  local rigs=p.join(WORK,'rigs')
+  local plan={mode='retarget',tag='r'..stamp(),hero=hero,frames=frames,clip=name,
+    library_fbx=normalized(LIBRARY,p.join(rigs,'animation_library.fbx'),'mesh'),
+    hero_fbx=normalized(p.join(HEROES,hero,hero..'.fbx'),p.join(rigs,hero..'.fbx'),'mesh'),
+    clip_fbx=normalized(baked,p.join(rigs,'clips',name..'.fbx'),'clip')}
+  local exe,file=editor(),project()
+  local out_dir=p.join(WORK,'retargeted');p.mkdir_p(out_dir)
+  plan.result=p.join(out_dir,name..'-'..hero..'.json')
+  local plan_file=p.join(UE_PROJECT_DIR,'retarget-'..plan.tag..'.json');j.write(plan_file,plan,false)
+  if p.is_file(plan.result)then os.remove(plan.result)end
+  local result=r.run(exe,{file,'-run=pythonscript','-script='..p.join(b.root,'scripts/flowhmr_ue_retarget.py'),'-unattended','-nop4','-nosplash',
+    '-nopause','-NullRHI','-NoSound','-NoLiveCoding','-abslog='..p.join(UE_PROJECT_DIR,'retarget-'..plan.tag..'.log')},
+    {cwd=UE_PROJECT_DIR,check=false,env={OM_FLOWHMR_RETARGET_PLAN=plan_file}})
+  assert(p.is_file(plan.result),'no retarget result; see '..p.join(UE_PROJECT_DIR,'retarget-'..plan.tag..'.log'))
+  local value=j.read(plan.result);assert(result.exit_code==0 and value.success,'UE retarget failed: '..tostring(value.error))
+  -- The hero must keep its own size (nothing collapsed or blown up) and follow the source: a hand above the head in the
+  -- source is above the head on the hero, and the pelvis drops when the source's does.
+  local failures={}
+  local ref_head=value.hero_ref_head_cm
+  local src0,hero0=value.source_probe[tostring(frames[1])],value.hero_probe[tostring(frames[1])]
+  for _,f in ipairs(frames)do
+    local src,dst=value.source_probe[tostring(f)],value.hero_probe[tostring(f)]
+    local span=dst.Head[3]-math.min(dst.foot_l[3],dst.foot_r[3])
+    if span<0.6*ref_head or span>1.3*ref_head then failures[#failures+1]=('frame %d: hero head-to-foot %.1f cm vs reference head %.1f cm'):format(f,span,ref_head)end
+    for _,hand in ipairs({'hand_l','hand_r'})do
+      if (src[hand][3]>src.Head[3])~=(dst[hand][3]>dst.Head[3])then failures[#failures+1]=('frame %d: %s above-head differs'):format(f,hand)end
+    end
+    local src_drop,dst_drop=src0.pelvis[3]-src.pelvis[3],hero0.pelvis[3]-dst.pelvis[3]
+    if src_drop>5 and dst_drop<1 then failures[#failures+1]=('frame %d: source pelvis drops %.1f cm, hero %.1f'):format(f,src_drop,dst_drop)end
+    print(('flowhmr retarget: frame %d hero head %.1f pelvis %.1f hand_r %.1f hand_l %.1f cm'):format(f,dst.Head[3],dst.pelvis[3],dst.hand_r[3],dst.hand_l[3]))
+  end
+  assert(#failures==0,'retargeted clip does not follow the source:\n'..table.concat(failures,'\n'))
+  print(('flowhmr retarget: PASS %s -> %s (%d chains, facing %+d deg) %s'):format(name,hero,value.target_rig_chains,value.facing.correction_deg,value.retargeted_clip))
+  return plan.result
+end
+
+function steps.render(name)
+  local hero=hero_option()
+  local retarget_file=p.join(WORK,'retargeted',name..'-'..hero..'.json');assert(p.is_file(retarget_file),'run retarget first')
+  local done=j.read(retarget_file);assert(done.success)
+  local frames={}
+  for f in pairs(done.hero_probe)do frames[#frames+1]=math.tointeger(tonumber(f))end
+  table.sort(frames)
+  local out_dir=p.join(WORK,'stills',name..'-'..hero);p.mkdir_p(out_dir)
+  local s=stamp();local plan_file=p.join(UE_PROJECT_DIR,'render-'..s..'.json')
+  local plan={mode='render',hero=hero,frames=frames,hero_mesh=done.hero_mesh,library_mesh=done.library_mesh,source_clip=done.source_clip,
+    retargeted_clip=done.retargeted_clip,out_dir=out_dir,result=p.join(out_dir,'render.json'),
+    hero_facing_deg=done.facing.hero_deg,library_facing_deg=done.facing.library_deg}
+  j.write(plan_file,plan,false)
+  if p.is_file(plan.result)then os.remove(plan.result)end
+  for name in require('lfs').dir(out_dir)do if name:match('%.png$')then os.remove(p.join(out_dir,name))end end
+  -- The full editor, offscreen: a commandlet's world never ticks, so posed bones would never reach the renderer.
+  local exe=editor():gsub('UnrealEditor%-Cmd%.exe$','UnrealEditor.exe');local file=project()
+  local log=run_locked(exe,{file,'-RenderOffscreen','-unattended','-nop4',
+    '-nosplash','-NoSound','-NoLiveCoding','-abslog='..p.join(UE_PROJECT_DIR,'render-'..s..'.log')},
+    {cwd=UE_PROJECT_DIR,env={OM_FLOWHMR_RETARGET_PLAN=plan_file,OM_FLOWHMR_RETARGET_SCRIPT=p.join(b.root,'scripts/flowhmr_ue_retarget.py')},
+     wait=wait_lock_seconds(3600),timeout_s=1800},'render',out_dir)
+  assert(p.is_file(plan.result),'no render result; see '..p.join(UE_PROJECT_DIR,'render-'..s..'.log')..'\n'..log:sub(-800))
+  local value=j.read(plan.result);assert(value.success,'render failed: '..tostring(value.error))
+  for _,still in ipairs(value.stills)do assert(p.attributes(p.join(out_dir,still)).size>10000,'empty still '..still)end
+  -- The bodies the camera saw hold the retargeted pose (bone heights as retarget measured them), and the shots of one
+  -- camera differ between frames: a still scene or an unrendered world would repeat the same picture.
+  local h=require('tools.lua.lib.hash')
+  for f,probe in pairs(value.pose_probe or {})do
+    for _,bone in ipairs({'Head','hand_r','hand_l','pelvis'})do
+      local want=done.hero_probe[f][bone][3]
+      assert(math.abs(probe.hero[bone]-want)<2,('frame %s: rendered hero %s at %.1f cm, retarget measured %.1f'):format(f,bone,probe.hero[bone],want))
+    end
+  end
+  assert(value.pose_probe and next(value.pose_probe),'render recorded no pose probe')
+  for _,tag in ipairs({'front_lit','side_lit'})do
+    local seen={}
+    for _,f in ipairs(frames)do seen[h.sha256(p.join(out_dir,('%s_%03d_%s.png'):format(hero,f,tag)))]=true end
+    local distinct=0;for _ in pairs(seen)do distinct=distinct+1 end
+    assert(distinct>=math.min(2,#frames),tag..' stills are identical across frames')
+  end
+  print(('flowhmr render: %d stills in %s'):format(#value.stills,out_dir))
+  return out_dir
+end
+
+if command=='doctor' then os.exit(steps.doctor()and 0 or 1)
+elseif command=='smplx-substitute' then
+  -- Build the SMPL-H-shaped body model from the user's SMPL-X file (scripts/flowhmr_smplx_to_smplh.py); never replaces a
+  -- real SMPL-H model, and the source file is only read.
+  local source=p.absolute(options['--smplx']or p.join(b.root,'ref/SMPLX_NEUTRAL.npz'),b.root);assert(p.is_file(source),'missing '..source)
+  assert(not p.is_file(SMPLH_MODEL)or p.is_file(SMPLH_PROVENANCE),'a real SMPL-H model.npz is already installed; not replacing it')
+  p.mkdir_p(p.parent(SMPLH_MODEL))
+  local result=r.run(PYTHON,{'-I',p.join(b.root,'scripts/flowhmr_smplx_to_smplh.py'),source,SMPLH_MODEL,SMPLH_PROVENANCE},{cwd=b.root,check=false})
+  io.write(result.stdout or'');assert(result.exit_code==0,'substitute failed:\n'..tostring(result.stderr):sub(-1200))
+elseif command=='video' then steps.video(name_option())
+elseif command=='infer' then steps.infer(name_option())
+elseif command=='bake' then steps.bake(name_option())
+elseif command=='verify-ue' then
+  local names={};for clip in assert(options['--clips'],'--clips required'):gmatch('[^,]+')do names[#names+1]=clip end
+  steps.verify_ue(names)
+elseif command=='retarget' then steps.retarget(name_option())
+elseif command=='render' then steps.render(name_option())
+elseif command=='pipeline' then
+  local name=name_option();hero_option()
+  local evidence={schema='omoba.flowhmr-pipeline.v1',name=name,hero=options['--hero']or'honda_tadakatsu',started=os.date('!%Y-%m-%dT%H:%M:%SZ'),steps={}}
+  local file=p.join(WORK,'pipeline',name..'-'..stamp()..'.json');p.mkdir_p(p.parent(file))
+  local function step(label,fn)
+    print('== '..label)
+    local ok,value=pcall(fn,name)
+    evidence.steps[#evidence.steps+1]={step=label,ok=ok,value=ok and value or tostring(value)}
+    j.write(file,evidence,true)
+    if not ok then error(('pipeline stopped at %s (evidence %s):\n%s'):format(label,file,tostring(value)),0)end
+  end
+  if not options['--video']then step('video',steps.video)end
+  step('infer',steps.infer)
+  step('bake',steps.bake)
+  step('verify-ue',function()steps.verify_ue({name})return true end)
+  step('retarget',steps.retarget)
+  step('render',steps.render)
+  print('flowhmr pipeline: done '..file)
 else
-  error('usage: flowhmr_clip.lua doctor | infer | bake | verify-ue (see the header)',0)
+  error('usage: flowhmr_clip.lua doctor | pipeline | video | infer | bake | verify-ue | retarget | render (see the header)',0)
 end

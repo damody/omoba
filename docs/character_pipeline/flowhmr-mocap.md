@@ -3,14 +3,22 @@
 建立日期：2026-11-09。用途：把一段人物動作影片（例如 Grok 生成的影片）轉成 omfue 角色可以用的動畫。
 
 ```
-影片 (.mp4)
-  └─ flowhmr_clip.lua infer   FlowHMR：偵測人物 → 鏡頭 → SAM 3D Body 特徵 → SMPL-H 動作
+prompt
+  └─ flowhmr_clip.lua video      Grok Build（scripts/grok_video.lua：image_gen 首幀 → image_to_video）
+       target/flowhmr/videos/<name>.mp4
+  └─ flowhmr_clip.lua infer      FlowHMR：偵測人物 → 鏡頭 → SAM 3D Body 特徵 → SMPL-H 動作
        target/flowhmr/motions/<name>.npz      poses (T,52,3) 軸角、trans、pelvis_world、關節位置，30 fps
-  └─ flowhmr_clip.lua bake    Blender 4.5：scripts/flowhmr_to_library.py
+  └─ flowhmr_clip.lua bake       Blender 4.5：scripts/flowhmr_to_library.py
        target/flowhmr/baked/<name>.fbx        CC0 動畫庫骨架（UE 命名：pelvis、spine_01…，65 骨）
-  └─ flowhmr_clip.lua verify-ue   UE 5.8 暫存專案匯入檢查（不碰 omfue）
-  └─ 下一步：OmCharacterRetarget 的 added_clips → 各英雄骨架（見第 6 節）
+  └─ flowhmr_clip.lua verify-ue  UE 5.8 暫存專案匯入檢查
+  └─ flowhmr_clip.lua retarget   UE 5.8 IK Retargeter：動畫庫骨架 → 英雄 Tripo 骨架的 AnimSequence
+  └─ flowhmr_clip.lua render     UE 5.8 無頭拍照：英雄（重定向後）與動畫庫人偶（原動作）並排
+       target/flowhmr/stills/<name>-<hero>/*.png
+一條龍：flowhmr_clip.lua pipeline --name <name> --prompt "..." --hero <hero>
+接進遊戲：OmCharacterRetarget 的 added_clips → omfue 各英雄（見第 6 節）
 ```
+
+所有 UE 步驟都只在暫存專案 `target/flowhmr/ue-verify/proj` 裡執行，不碰 omfue。
 
 ## 1. 檔案位置
 
@@ -23,7 +31,8 @@
 | 推論輸出 | FlowHMR 寫 `third_party/flowhmr/output/<影片名>/`（已排除），工具再複製成 `target/flowhmr/motions/<name>.npz` | 否 |
 | 轉骨架輸出 | `target/flowhmr/baked/<name>.fbx` 與 `<name>.json`（轉換參數與探測點） | 否 |
 | UE 驗證 | `target/flowhmr/ue-verify/`（暫存 content-only 專案、plan／result／engine log） | 否 |
-| 工具 | `scripts/flowhmr_clip.lua`（入口）、`scripts/flowhmr_to_library.py`（Blender 執行）、`scripts/flowhmr_ue_verify.py`（UnrealEditor-Cmd 執行） | 是 |
+| 重定向與照片 | `target/flowhmr/rigs/`（單位正規化的骨架副本）、`target/flowhmr/retargeted/<name>-<hero>.json`、`target/flowhmr/stills/<name>-<hero>/` | 否 |
+| 工具 | `scripts/flowhmr_clip.lua`（入口）、`scripts/grok_video.lua`（prompt → mp4）、`scripts/flowhmr_to_library.py`、`scripts/flowhmr_normalize_rig.py`（Blender 執行）、`scripts/flowhmr_ue_verify.py`、`scripts/flowhmr_ue_retarget.py`（UnrealEditor-Cmd 執行） | 是 |
 
 `.py` 檔只在 Blender 和 Unreal 內執行，和 `scripts/mixamo_to_library.py` 一樣；流程入口仍是 Lua。FlowHMR 本身是 Python 專案，由 Lua 呼叫 venv 裡的 python 執行。
 
@@ -62,6 +71,12 @@ tools\lua\lua.exe scripts\flowhmr_clip.lua doctor
 下面幾項需要註冊、接受授權或申請存取。依照「不使用來路不明權重」的原則，沒有從其他地方取得。
 
 1. **SMPL-H 人體模型（必要）**：到 <https://mano.is.tue.mpg.de/> 註冊並接受授權，下載 AMASS 用的 SMPL-H neutral（`smplh_amass_neutral`），放到 `third_party/flowhmr/assets/body_models/smplh/neutral/model.npz`。
+
+   **暫代方案（2026-11-09 已啟用）**：使用者已從官方 SMPL-X 網站取得 `D:\omoba\ref\SMPLX_{NEUTRAL,MALE,FEMALE}.npz`。執行 `tools\lua\lua.exe scripts\flowhmr_clip.lua smplx-substitute`，會從 `ref/SMPLX_NEUTRAL.npz` 組出 52 關節、SMPL-H 形狀的替代檔，寫到同一個路徑，旁邊附 `model.provenance.json`（`ref/` 只讀，不搬也不刪）。做法（`scripts/flowhmr_smplx_to_smplh.py`）：
+   - SMPL-X 的 0～21 身體關節與 SMPL-H 相同；捨棄 22～24 的下巴與眼睛（蒙皮權重併入頭部）；25～54 的雙手手指順序與 SMPL-H 相同，直接沿用。
+   - 姿勢修正（posedirs）只保留對應的關節。
+   - 限制：SMPL-X 的體型空間和 SMPL-H 不同，FlowHMR 預測的 16 個 betas 無法套用，所以體型方向歸零，一律使用 SMPL-X 平均骨架。關節旋轉（轉到遊戲骨架的就是這部分）不受影響；骨架比例和骨盆路徑是近似值。
+   - 之後取得真正的 SMPL-H 時，先刪除替代檔和 `model.provenance.json`，再放入 SMPL-H；工具不會覆寫沒有 provenance 的 model.npz。`doctor` 會標示目前使用的是替代檔。
 2. **SAM 3D Body（必要）**：在 <https://huggingface.co/facebook/sam-3d-body-dinov3> 申請存取。本機的 HF token 目前回應 403，表示還沒有存取權。通過後執行：
    ```bash
    target\flowhmr\venv\Scripts\huggingface-cli.exe download facebook/sam-3d-body-dinov3 --local-dir third_party\flowhmr\ckpts\sam-3d-body-dinov3
@@ -71,7 +86,11 @@ tools\lua\lua.exe scripts\flowhmr_clip.lua doctor
    target\flowhmr\venv\Scripts\huggingface-cli.exe download facebook/VGGT-Omega vggt_omega_1b_512.pt --local-dir third_party\flowhmr\ckpts\vggt-omega
    ```
    固定鏡頭的影片加上 `--static-camera` 就不需要這個模型。它的授權禁止商業使用，連輸出也包含在內（見第 8 節），所以建議 Grok 影片一律使用固定鏡頭。
-4. **Grok 生影片**：Grok Build CLI（`grok --prompt-file`）有影片生成工具，但 2026-11-09 測試時回應「Video generation failed due to a ZDR issue」：帳號開了零資料保留（ZDR）時，影片工具不能用。要改帳號的 ZDR 設定，或在 grok.com 網頁生成後下載 mp4。這是帳號設定，由使用者決定。
+4. **Grok 生影片**：Grok Build CLI 有影片工具（`image_to_video`、`reference_to_video`），但這台機器登入的是團隊帳號（sonicrain.ie），團隊開了零資料保留（ZDR）。2026-11-09 兩次測試都回應：
+
+   > Video generation tools are unavailable under zero data retention (ZDR). To enable, either turn off /privacy mode to disable ZDR or supply a user-hosted storage bucket
+
+   ZDR 只有團隊管理員能改（Grok Build 的 `/privacy` 在團隊帳號會顯示 `ZDR · Admin Managed`）。可選的做法：(a) 管理員關閉團隊的 ZDR；(b) 在 `~/.grok/config.toml` 設定 `[tools] zdr_video_output_s3`，改用團隊自己的 S3 bucket（<https://docs.x.ai/build/settings/zdr-video-storage>）；(c) 改用沒有 ZDR 的個人帳號登入（`grok login`）；(d) 在 grok.com 網頁生成，下載 mp4 後用 `--video` 指定。這些都是帳號或隱私設定，由使用者決定。本機也沒有設定 `XAI_API_KEY`，所以 xAI API 這條路目前也不能用。
 
 ## 4. 從 Grok 影片到 UE 動畫
 
@@ -89,7 +108,15 @@ FlowHMR 只看得到影片中的人，所以影片的拍法會直接影響結果
 
 > Full-body shot of a single adult martial artist in plain grey training clothes on an empty, evenly lit studio floor with a plain light background. Fixed camera at chest height, about 4 meters away, the whole body including feet always in frame, no camera movement, no cuts. The person stands still for half a second, then performs one big two-handed overhead sword slash with a wooden practice sword, steps forward, and returns to a ready stance. Realistic human proportions and natural motion.
 
-影片放到 `target/flowhmr/videos/`（不進版控）。
+用 Grok Build 生成（受第 3 節第 4 項的 ZDR 限制）：
+
+```bash
+tools\lua\lua.exe scripts\flowhmr_clip.lua video --name Fh_Sword_Slash --prompt "A martial artist ... performs one big two-handed overhead sword slash ..."
+```
+
+`scripts/grok_video.lua` 只開放 Grok 使用 `image_gen` 和 `image_to_video` 兩個工具，不能用 shell，也不能改檔案。它會先生成首幀（靜止的預備姿勢），再把首幀轉成影片（6 或 10 秒，預設 720p），並自動加上動捕需要的拍攝條件：單人、全身入鏡、固定鏡頭、單純背景。輸出寫到 `target/flowhmr/videos/<name>.mp4`，Grok 的 log 在 `target/grok-video/<時間>/`。被 ZDR 擋下或沒有登入時，會直接說明原因並停止，不會重試。
+
+用其他方式取得的影片放到 `target/flowhmr/videos/<name>.mp4`（不進版控），或在後續步驟用 `--video` 指定。
 
 ### 4.2 推論
 
@@ -133,17 +160,78 @@ tools\lua\lua.exe scripts\flowhmr_clip.lua verify-ue --clips Fh_Sword_Slash --ue
 
 這個指令在 `target/flowhmr/ue-verify/proj` 建立暫存的 content-only 專案，只在這個專案裡啟用 PythonScriptPlugin，不會改到 omfue 的插件設定。它用 NullRHI 執行 UnrealEditor-Cmd，先匯入動畫庫 mesh，再把 clip 匯入到它的骨架上。接著比對幀數，以及 pelvis、Head、雙手、左腳在探測幀的位置，與 Blender 寫出的數值相差超過 0.5 cm 就失敗。啟動前會確認可用實體記憶體至少有 50 GB。UE 回報的 frames 是幀間隔數，等於 key 數減 1。
 
+### 4.5 重定向到英雄骨架
+
+```bash
+tools\lua\lua.exe scripts\flowhmr_clip.lua retarget --name Fh_Sword_Slash --hero honda_tadakatsu
+```
+
+在暫存專案裡，用和 `OmCharacterRetargetCommandlet` 相同的方法建立 IK Rig 與 IK Retargeter，再把 clip 批次重定向到英雄的 Tripo 骨架，產出 AnimSequence：
+
+1. 兩邊都用 auto characterization 加上 FBIK，每邊各得到 21 條骨鏈。
+2. 骨鏈用 Exact 方式對應。
+3. 用腳到腳尖的方向算出兩邊的朝向差，取最接近的 90° 倍數（Tripo 英雄對動畫庫是 180°），修正在來源 root 的 retarget pose 上。
+4. 目標骨架用 auto-align 對齊。
+5. 執行 `IKRetargetBatchOperation.run_batch_retarget`。
+
+英雄名就是 `omfue/SourceArt/Characters/TripoV1/<hero>/` 的資料夾名稱。輸出資產放在暫存專案的 `/Game/FlowhmrVerify/r<時間>/Retargeted/<hero>/`，結果寫在 `target/flowhmr/retargeted/<name>-<hero>.json`。
+
+**單位處理**：Tripo 英雄骨架有 0.01 的物件縮放，動畫庫在 UE 裡會變成 ×100 的 root。UE 的 IK 批次重定向會丟掉元件縮放，結果英雄的骨頭會縮成一團。omfue 是用 C++ 的 `MakeCentimeterEvaluationMesh`／`RestoreReferenceScale` 處理這個問題；暫存專案改由 `scripts/flowhmr_normalize_rig.py` 先在 Blender 輸出「公分單位、每根骨頭縮放都是 1」的副本（放在 `target/flowhmr/rigs/`）。遊戲要用的 bake 輸出不受影響。另外，重新匯入到同一個路徑時，UE 會沿用舊的骨架資產，所以每次執行都使用新的資料夾。
+
+指令會自動檢查以下三項，任一項不符就失敗：
+
+- 每個抽樣幀中，英雄從頭到腳的高度在參考頭高的 0.6～1.3 倍之間（沒有縮成一團，也沒有爆開）。
+- 來源中手在頭上方的幀，英雄的手也在頭上方。
+- 來源骨盆下沉時，英雄的骨盆也跟著下沉。
+
+### 4.6 無頭拍照
+
+```bash
+tools\lua\lua.exe scripts\flowhmr_clip.lua render --name Fh_Sword_Slash --hero honda_tadakatsu --wait-live-lock 3600
+```
+
+用 `UnrealEditor.exe -RenderOffscreen -unattended` 執行完整編輯器（不開視窗、不 cook）。暫存專案的 `Content/Python/init_unreal.py` 由工具產生，只有環境變數指定了 render plan 時才會啟動 `flowhmr_ue_retarget.py`。流程如下：
+
+1. 在空白地圖放兩個 SkeletalMeshActor：左邊是英雄（重定向後的動作），右邊是動畫庫人偶（原動作）。依各自 clip 第 0 幀的腳尖方向，轉成面向鏡頭。
+2. 啟動 Simulate。
+3. 每個抽樣幀把兩者的 AnimSingleNodeInstance 暫停在該時間點，等幾個 tick 後，用 SceneCapture2D 從正面和側面拍照，放在 `target/flowhmr/stills/<name>-<hero>/`。
+
+拍照會用到 GPU，所以會先取得 `live_match` 機器鎖，在其他實機局或錄影的空檔執行，超過 30 分鐘沒結束就停止。
+
+會這樣做，是因為試過以下方法都失敗（2026-11-09）：
+
+| 嘗試 | 結果 |
+|---|---|
+| commandlet 加 `-AllowCommandletRendering` | 世界不會 tick |
+| `-ExecutePythonScript` | 腳本一結束就關閉編輯器 |
+| 在編輯器世界用 PoseableMesh 或 single node 動畫 | 編輯器世界不會替這些元件評估姿勢，所以拍到的是 rest pose |
+| 在編輯器世界建立 render target 後進 Simulate | 會被複製成另一份，匯出的是全黑的原件 |
+
+驗收由工具自動檢查：照片中元件實際的頭、手、骨盆高度，要和重定向量到的數值相差 2 cm 以內；同一個鏡頭在不同幀拍到的照片不能相同。
+
+### 4.7 一條龍
+
+```bash
+tools\lua\lua.exe scripts\flowhmr_clip.lua pipeline --name Fh_Sword_Slash --hero honda_tadakatsu --static-camera --wait-live-lock 3600 --prompt "A martial artist in plain grey training clothes performs one big two-handed overhead sword slash with a wooden practice sword, steps forward, then returns to a ready stance."
+```
+
+依序執行 video → infer → bake → verify-ue → retarget → render，任何一步失敗就停在那一步，並把錯誤寫進 `target/flowhmr/pipeline/<name>-<時間>.json`。已經有影片時加 `--video <mp4>`，就會跳過 Grok。
+
 ## 5. 2026-11-09 驗證紀錄
 
 | 項目 | 結果 |
 |---|---|
 | venv | torch 2.7.1+cu128，`torch.cuda.is_available()` True，RTX 5090 sm_120；`flowhmr.pipeline.v2m_inference`、SAM、VGGT 模組都能匯入 |
-| FlowHMR 真實推論 | **還沒跑**：缺 SMPL-H、SAM 3D Body（第 3 節） |
+| FlowHMR 真實推論 | **還沒跑**：SMPL-H 已用 SMPL-X 替代檔補上，FlowHMR 的骨架與網格模組都能載入；仍缺 SAM 3D Body（第 3 節） |
+| Grok 影片 | `grok_video.lua` 實際呼叫 Grok Build，被團隊 ZDR 擋下，並正確回報原因（第 3 節第 4 項） |
 | bake：合成動作 | 90 幀；以骨架火柴人在 Blender 渲染目視確認：第 45 幀右手上舉、蹲下、上身前傾，第 89 幀回到 T-pose 並轉 30° |
 | bake：仿 FlowHMR 格式 npz | 這是測試用 fixture，用自訂骨長正向運動學產生 `poses`／`trans`／`pelvis_world`／`local_joints_positions`，並模擬上游的 180° 旋轉，不含任何 SMPL 資料。180° 補正判斷正確（前進方向和朝向一致）；骨盆高度估計 0.95 m，和 fixture 骨長加 0.17 m 相符；`--face first` 與 `--face none --root-motion inplace` 的各骨頭高度完全相同 |
 | UE 5.8.4 匯入 | 三個 clip 都成功：89／59／59 個幀間隔，65 條骨骼軌，五個探測骨頭與 Blender 的誤差都在 0.5 cm 內（實測 ≤0.02 cm，UE 的 Y 等於 Blender 的 −Y）。log 只有動畫庫原本就有的 bind pose 與 smoothing group 警告 |
+| UE 重定向到英雄 | 合成動作 `Fh_Synthetic_Test` → honda_tadakatsu（Tripo 骨架，頭高 77.5 cm）：兩邊各 21 條骨鏈，朝向修正 180°。英雄第 0 幀為 T-pose（手 67.6 cm）；第 45 幀右手 85.8 cm 高過頭（71.2 cm）、左手前伸、骨盆 45.5 → 39.6 cm；第 89 幀轉身，前進距離依身高比例約為來源的一半 |
+| UE 無頭拍照 | 6 張（3 幀 × 正面／側面），照片中元件的骨頭高度與重定向數值一致（≤0.1 cm）。目視確認：英雄和動畫庫人偶同步舉右手、屈膝，第 89 幀轉身回到 T-pose。側面鏡頭中，動畫庫人偶會擋住後方較矮的英雄 |
+| 一條龍 | 給 `--video` 時從 infer 開始，缺檔時正確停在 infer 並列出缺少的檔案 |
 
-## 6. 下一步：套到英雄骨架
+## 6. 下一步：放進遊戲（omfue）
 
 各英雄的 Tripo 骨架已經有從動畫庫重定向的 retargeter，`OmCharacterRetarget` commandlet 在 plan 有 `added_clips` 時，會把額外的動畫庫骨架 FBX 匯入並重定向到 `/Game/Omoba/Characters/AddedClipsV1/<hero>/`（`scripts/mixamo_clips.lua` 就是這樣用的）。
 
@@ -163,7 +251,8 @@ tools\lua\lua.exe scripts\flowhmr_clip.lua verify-ue --clips Fh_Sword_Slash --ue
 - 生成影片中的人體比例、肢體穿插和瞬移會直接變成動作錯誤。鏡頭移動但沒有 VGGT 時，root 軌跡會錯。
 - 手指來自 SAM 3D Body 的手部特徵，品質依手部清晰度而定；拿武器時通常需要在 Editor 修正握姿。
 - 骨盆高度用「大腿＋小腿＋0.17 m」估計，誤差會讓整體上下偏移幾公分；可以用 `--ratio` 修正。
-- 重定向到英雄骨架還沒做（第 6 節）。
+- 暫存專案的重定向是驗證用的，資產不會進 omfue。要放進遊戲，走第 6 節的 `OmCharacterRetarget` added_clips 流程，目前還沒做。
+- 用 SMPL-X 替代檔時，所有人都套用平均骨架（第 3 節）。
 
 ## 8. 授權（使用前必讀）
 
@@ -172,6 +261,7 @@ tools\lua\lua.exe scripts\flowhmr_clip.lua verify-ue --clips Fh_Sword_Slash --ue
 | FlowHMR 程式碼 | Apache-2.0 | 可商用 |
 | FlowHMR 權重（flowhmr_base／latest） | FlowHMR Model Weights License | **只能用於非商業的教育、研究與非營利用途**；商用要聯絡作者（zhankewang0@gmail.com） |
 | SMPL-H（MANO 網站） | MPI 學術授權 | 非商業研究；商用需另外向 Meshcapade 取得授權 |
+| SMPL-X（`ref/`，用來組替代檔） | SMPL-X 授權 | 非商業研究；替代檔只放在本機、不散布 |
 | SAM 3D Body | Meta SAM License | 需要申請存取；依 SAM License 與可接受使用政策 |
 | VGGT-Omega | FAIR Noncommercial Research License | **不得商用，連「輸出或結果」也不得用於商業用途**；固定鏡頭請用 `--static-camera` 避開 |
 | YOLOX | Apache-2.0 | 可商用 |
