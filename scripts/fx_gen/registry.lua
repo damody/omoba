@@ -126,7 +126,8 @@ return {
   a25e_spikes = { system = "NS_gen_spikes", tint = { 1.0, 0.12, 0.18 } },
   a25t_victory_spin = { system = "NS_gen_aura_flame", tint = { 1.0, 0.15, 0.2 } },
   -- Batch 9: every timed status on a hero with no look of its own (#8; OmUnitActor SyncStatusCue), and channelling (#17).
-  fx_buff_generic = { system = "NS_gen_aura_motes", tint = { 1.0, 0.62, 0.18 } },
+  -- Batch 13: champagne, not orange: the orange one clashed with a dozen fire / blade skills (fx_overlap_check).
+  fx_buff_generic = { system = "NS_gen_aura_motes", tint = { 1.0, 0.88, 0.7 } },
   fx_channel = { system = "NS_gen_channel", tint = { 0.3, 1.0, 0.8 } },
   -- Batch 11: the ten spotlight heroes. Several kits carry their body on a cue named like audio (_vo, _sound, _voice)
   -- whose recipe is a faint sprite pop (fx_recipes/<hero>.lua). 大熊 W b26e_voice keeps its recipe: its red demon mask reads
@@ -145,4 +146,10 @@ return {
   new_moon_debuff = { system = "NS_gen_debuff", tint = { 0.45, 0.2, 0.9 } },
   b26w_shockwave = { system = "NS_gen_nova_shards", tint = { 1.0, 0.35, 0.1 } },
   c03e_vo = { system = "NS_gen_nova_shards", tint = { 1.0, 0.55, 0.2 } },        -- 島津 W 震地斧
+  -- Batch 13 (77 other heroes, fx_overlap_check): two looks that drew the same system at the same moment.
+  a24d_shield_glow = { system = "NS_gen_nova_pulse", tint = { 0.35, 0.8, 1.0 } },  -- 佐久間 shield: was the cast's system and colour
+  c21t_flash = { system = "NS_gen_holy_strike", tint = { 0.75, 0.82, 1.0 } },     -- 宮本 R: same pillar as his E flash
+  c18w_ride_fx = { system = "NS_gen_windrun", tint = { 0.75, 0.35, 1.0 } },       -- 小早川 ride: same motes as his aura
+  c18d_aura_fx = { system = "NS_gen_aura_sigil", tint = { 0.75, 0.35, 1.0 } },   -- 小早川 aura: same motes as the generic buff
+  a09t_poison_burst = { system = "NS_gen_nova_shards", tint = { 0.3, 1.0, 0.15 } }, -- 蜂須賀 R: same poison numbers as W
 }
