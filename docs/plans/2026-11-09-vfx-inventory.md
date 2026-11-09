@@ -65,7 +65,13 @@
 - 塔射擊：塔射擊的 `FxProjectile` cue 沒有起點與終點，`FlightCue` 不會執行；塔的砲彈和遠程普攻都是投射物實體，走 `fx_projectile_entity`。暫時加的拍照 log 證實這條路徑在對局中持續觸發，實體位置正確；但唯一一張在畫面內的截圖沒看到飛行光點（可能投射物存活太短），畫面仍未確認。暫時程式已移除。
 - 實機：`ingame_b9_oda.jpg`、`ingame_b9_otani.jpg`、`ingame_b9_maeda_channel.jpg`、`ingame_b9_chain.jpg`；預覽 `preview_b9_variants.jpg`、`preview_b9_spikes_chain.jpg`。
 
-還沒做：投射物實體飛行在畫面上的確認、各英雄逐一細調。
+第 10 批：
+
+- 投射物實體飛行已在近景確認：暫時加的程式在投射物出現時把鏡頭固定並拉近，連拍 0.05／0.12／0.25／0.5 秒（`ingame_b10_projectile_closeup.jpg`）。投射物存活 0.5 秒以上、橫越畫面；光球與拖尾都看得到，高度在胸口；第 5 組是從塔射出的砲彈。問題是偏白、拖尾斷成一顆顆：已改為較飽和的橘色（1.0, 0.55, 0.12），拖尾每秒 160 個、核心縮小。暫時程式已移除。
+- 道具：清單 119 個道具 cue 中 117 個已接上生成特效；`item_money_bag/general_sell`（賣出）與 `brave_ring_slam_gesture`（手勢）沒有畫面。實機：105 個主動道具用道具 spotlight 每次 6 個實際使用（進行中）；53 個被動道具沒有可按的主動效果。
+- 全英雄巡檢：`record_hero_spotlight --all` 進行中；每招用施放前後的關鍵影格自動檢查有無特效、爆白、太淡、偏灰。
+
+還沒做：巡檢弱項表與修正、各英雄逐一細調。
 
 ## 一局預設對局是什麼
 
