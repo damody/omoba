@@ -141,6 +141,8 @@ return {
   -- Batch 12 (fx_overlap_check): 大熊 X shockwave drew the same system as its thunder clap at the same moment.
   -- 德川 W: the net on each rooted enemy drew the same root ring as the built-in root (fx_root) on top of it.
   a01e_net = { system = "NS_gen_aura_sigil", tint = { 1.0, 0.6, 0.12 } },
+  -- Batch 14 (preview of items with no live trigger): the new-moon sword's debuff fell back to the hero hash's orange.
+  new_moon_debuff = { system = "NS_gen_debuff", tint = { 0.45, 0.2, 0.9 } },
   b26w_shockwave = { system = "NS_gen_nova_shards", tint = { 1.0, 0.35, 0.1 } },
   c03e_vo = { system = "NS_gen_nova_shards", tint = { 1.0, 0.55, 0.2 } },        -- 島津 W 震地斧
 }
