@@ -490,6 +490,18 @@ local function number(v) return (("%.3f"):format(v):gsub("0+$", ""):gsub("%.$", 
 M.WORLD_CM = 100
 -- Cues drawn by a generated system (scripts/fx_gen/registry.lua) take that row instead of their recipe.
 M.GENERATED = require("fx_gen.registry")
+-- The rest of the inventory mapped by rule (scripts/fx_gen/auto.lua): cue id -> generated row, after the hand-made ones.
+M.AUTO_TSV = "docs/plans/2026-11-09-vfx-inventory.tsv"
+function M.auto_rows()
+  local auto, out = require("fx_gen.auto"), {}
+  local file = path.join(b.root, M.AUTO_TSV)
+  if not path.is_file(file) then return out, {} end
+  local order = {}
+  for _, row in ipairs(auto.rows(path.read(file, true), M.GENERATED)) do
+    if not out[row.id] then out[row.id] = row.kind; order[#order + 1] = row.id end
+  end
+  return out, order
+end
 function M.generated_row(id)
   local g = M.GENERATED[id]
   local f = { ('Effect="/Game/Omoba/VFX/Gen/%s.%s"'):format(g.system, g.system) }
@@ -580,11 +592,26 @@ function M.merge_ini(text)
   for _, row in ipairs(rows) do
     if M.RECIPES[row.id] or M.GENERATED[row.id] then row.text = M.ini_row(row.id); seen[row.id] = true end
   end
+  -- Rule-mapped cues: their row (recipe or shared shape) gets the generated effect, keeping its ground marks; a cue
+  -- with no row gets one. Done after the recipes, so a recipe row is rebuilt and then patched every time.
+  local auto = require("fx_gen.auto")
+  local kinds, order = M.auto_rows()
+  local present = {}
+  for _, row in ipairs(rows) do
+    present[row.id] = true
+    local kind = kinds[row.id]
+    local g = kind and auto.classify(row.id, kind, row.text)
+    if g then row.text = auto.patch_row(row.text, row.id, g) end
+  end
   for _, id in ipairs(sorted(M.RECIPES)) do
     if not seen[id] then rows[#rows + 1] = { id = id, text = M.ini_row(id) }; seen[id] = true end
   end
   for _, id in ipairs(sorted(M.GENERATED)) do
-    if not seen[id] then rows[#rows + 1] = { id = id, text = M.ini_row(id) } end
+    if not seen[id] then rows[#rows + 1] = { id = id, text = M.ini_row(id) }; present[id] = true end
+  end
+  for _, id in ipairs(order) do
+    local g = not present[id] and auto.classify(id, kinds[id], nil)
+    if g then rows[#rows + 1] = { id = id, text = auto.patch_row(nil, id, g) }; present[id] = true end
   end
   local out = {}
   for i, row in ipairs(rows) do out[i] = row.text end

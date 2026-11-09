@@ -2,6 +2,14 @@
 
 每個錯誤記：現象、根因、通用修正、以後如何避免。所有 session 共用這個檔案；新紀錄加在最上面，只追加，不改寫別人的紀錄。 編號撞號時，後寫入者改用目前最大號 +1。
 
+## E679 `run_moba_role_ue --autopilot` 在新機器上等不到 client runtime ready（2026-11-09，特效生成線）
+
+- **現象**：`run_moba_role_ue.lua --no-build --hero 1=sanada_yukimura --autopilot lane_v0 --finish-timeout-seconds 600 --output target/fxgen/match1` 失敗，`moba_role_launch.lua:965` → `process.lua:162: runtime-p1 ready timeout`。`runtime-p1.stderr.log` 顯示 runtime 已印出 content hash、`client-runtime starting player_id=1`，也已 `Connected to KCP server at 127.0.0.1:57061`；`runtime-p1.stdout.log` 是空的；server 一直在跑、在產生傷害事件。launcher 依規則只停掉自己啟動的程序，沒有重試。
+- **環境**：新 clone 的機器（`D:\omoba`），`UE_5_8_ROOT=D:/UE5.8_Omoba`（引擎副本，見 [2026-11-09-vfx-generator-pipeline.md](../2026-11-09-vfx-generator-pipeline.md)），建置全部成功；同一份建置用 `record_hero_spotlight.lua`（split 拓撲）和 `run_moba_split_local.lua --autopilot lane_v0 --max-seconds 540` 都正常。
+- **根因**：未查明。已知 runtime 連上 server 但沒有送出 launcher 等的 ready 訊號；可能和這台機器第一次跑 host 拓撲（非 split）時的 presentation 連線或 renderer 啟動順序有關（推測，未驗證）。
+- **暫時作法**：要跑有 autopilot 的 Bot 對局，改用 `run_moba_split_local.lua --no-build --hero 1=HERO --autopilot lane_v0 --max-seconds 540 --output DIR`。證據保留在 `target/fxgen/match1/`（errors.md、launch-plan.json、runtime／server log）。
+- **以後如何避免**：在新機器上第一次用某個 launcher 前，先跑一次最小的 `--prepare-only`／短時間 run 確認拓撲可用；ready timeout 先看 runtime 的 stdout 是否有 ready 行，不要直接重試。
+
 ## E678 base_content 12 個基準失敗、fc124 與 FC-168 的根因（2026-11-07，工作線 B）
 
 - **現象**：base_content 從 11-02 起有 12 個固定失敗，release 另有 fc124（國崩隊出生只剩 1 raw 生命）與 FC-168（松姬舊版傳送後緩速的位置錯誤）。

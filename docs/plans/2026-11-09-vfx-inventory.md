@@ -45,7 +45,15 @@
 
 預設 Bot 陣容 82 個 cue：80 個已有生成特效；`c17w_chain`（連線，要 Niagara 的 Position 型參數 `To`，DreamFX 文字還沒有寫法）與 `b04t_gun_model`（武器模型外觀，不是粒子）不在本管線。
 
-還沒做：英雄與小兵遠程普攻的投射物實體外觀（#3 的大部分）、塔射擊的實機確認、#8 通用 buff 環、#17 引導、#19–26、Spotlight 十位（122 個 cue，目前是共用族配方）、其他 87 位英雄（534 個）、道具（118 個）。
+第 7 批（2026-11-09 晚上）：
+
+- 投射物實體（英雄、小兵的遠程普攻，kind 5）：新出現的投射物在本幀 cue 處理完仍沒有任何特效時，掛上 `fx_projectile_entity`（`NS_gen_projectile`，金色，朝運動方向轉，最多 20 秒）。有自己飛行 cue 的技能投射物（例如冰箭 `c15w_frost_arrow`）不受影響。
+- 清單其餘 cue 依規則接上生成系統（`scripts/fx_gen/auto.lua`，由 `fx_family.lua --ini` 合併）：依 cue 種類（effect／aura／projectile／impact／area／channel／summon）、id 裡的元素詞（火、冰、毒、雷、聖、暗、水、風、土、刀）與原有顏色挑系統與色調；沒有元素也沒有顏色的，依英雄前綴給一個固定色。保留原列的地面標記、模型與延遲，只換掉粒子欄位。結果：699 個 cue 接上生成特效；音效、語音類 45 個保持原樣（避免每句台詞多一團光）；手勢、連線等其他 52 個不在此列。
+- 分布：nova 169、buff_aura 142、energy_bolt 57、spell_cast 42、fire_hit 35、holy_strike 34、其餘 220。nova 與 buff_aura 佔一半，同類技能看起來會很像，之後若要逐一調整，從這兩類開始。
+- 實機：Spotlight 錄了大谷吉繼、大熊朝秀、前田慶次、濃姬、最上義姬、織田信長（`ingame_b7_spotlight_*.jpg`），技能 cue 在 log 中都是 `art=effect`，畫面上顏色與元素相符（織田信長的雷與尖刺偏弱，之後細調）；這輪發現音效列也被套上特效，已改為跳過。
+- 還沒在實機看到：投射物實體的通用飛行（這條路徑刻意不寫 log，雜賀與玉子的普攻是瞬發，不產生投射物實體）、塔射擊。
+
+還沒做：塔射擊與投射物實體飛行的實機畫面、#8 通用 buff 環、#17 引導、`c17w_chain`（DreamFX 的 Position 型參數已在 ALICE_Old 與拍照服務修好，但 omfue 用的是固定版本 DreamFX 副本，要不要升級要使用者決定；或改用不需新參數的飛行做法）、nova／buff_aura 兩大類逐一細調。
 
 ## 一局預設對局是什麼
 

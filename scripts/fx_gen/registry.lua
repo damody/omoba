@@ -113,4 +113,6 @@ return {
   move_slow = { system = "NS_gen_slow", tint = { 0.35, 0.55, 1.0 } },
   -- Batch 6: every projectile flight (OmNativeCombat::FlightCue; the Tint is replaced by the projectile style colour).
   fx_projectile = { system = "NS_gen_projectile", tint = { 1.0, 0.85, 0.45 } },
+  -- Batch 7: projectile entities with no flight cue of their own (ranged attacks of heroes and creeps).
+  fx_projectile_entity = { system = "NS_gen_projectile", tint = { 1.0, 0.85, 0.45 } },
 }

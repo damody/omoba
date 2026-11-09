@@ -23,6 +23,32 @@ for cue,row in pairs(registry) do
   assert(not ini:find('EffectScale=',1,true) and ini:find('EffectTint=',1,true),ini)
 end
 
+-- The rule-mapped cues (fx_gen/auto.lua) name generated systems that exist; one-shot kinds never get a looping
+-- status system (it would linger 10 s), flights always loop and turn with their motion.
+local auto=require('fx_gen.auto')
+local kinds=family.auto_rows()
+local looping={NS_gen_stun=true,NS_gen_guard=true,NS_gen_buff_aura=true,NS_gen_poison_status=true,NS_gen_frost_status=true,
+  NS_gen_burn=true,NS_gen_debuff=true,NS_gen_slow=true,NS_gen_root=true,NS_gen_godray=true,NS_gen_windrun=true,NS_gen_orb=true,
+  NS_gen_silence=true,NS_gen_recall=true}
+local mapped=0
+for id,kind in pairs(kinds) do
+  local g=auto.classify(id,kind,nil)
+  if g then
+    mapped=mapped+1
+    assert(systems[g.system],id..': no generated system '..g.system)
+    if kind=='effect' or kind=='impact' or kind=='area' then assert(not looping[g.system],id..': one-shot kind on a looping system') end
+    if kind=='projectile' then assert(g.loop and g.face,id..': flight must loop and face its motion') end
+  end
+end
+assert(mapped>500,'rule-mapped cues: '..mapped)
+assert(auto.classify('x_frost_bolt','projectile',nil).system=='NS_gen_frost_bolt')
+assert(auto.classify('x_stunned','aura',nil).system=='NS_gen_stun')
+assert(auto.classify('x_fire_hit','impact',nil).system=='NS_gen_b04w_fire_hit')
+assert(auto.classify('x_protect_glow','aura',nil).system=='NS_gen_guard')
+assert(auto.classify('x_sound','sound',nil)==nil)
+assert(auto.classify('a12f_arc_sound','effect',nil)==nil and auto.classify('b26t_voice_roar','effect',nil)==nil)
+assert(auto.classify('a12w_vo','effect',nil)==nil and auto.classify('c05w_volley','effect',nil))
+
 -- Every generated system is in a folder the text-owned check reads as a whole.
 local whole={}
 for _,dir in ipairs(require('dream_untrack').WHOLE) do whole[dir]=true end
