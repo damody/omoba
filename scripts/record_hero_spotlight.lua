@@ -45,6 +45,11 @@ M.TREE_RECIPE='scripts/lua_data/moba_hero_spotlight_trees.lua'
 -- non-hero unit at its point, B23 亡靈之契 a body near the caster; item_spotlight.AIM `props`) is
 -- shown on the prop stage: the base stage plus an allied creep and a body.
 M.PROPS_RECIPE='scripts/lua_data/moba_hero_spotlight_props.lua'
+-- A hero whose ability only acts on non-hero enemies: b24 地靈石碑 shoots creeps, neutrals, summons and bosses within
+-- 500, never a hero (akiyama_nobutomo 20261110: on the base stage it never fired). The prop stage's enemy creep stands
+-- about 420 from the stele the cast raises at the stand-in.
+-- b05 連鎖雷 jumps to a second unit within its radius: the stand-in alone never shows the arc (b05w_arc).
+M.PROPS_HEROES={akiyama_nobutomo=true,mori_motonari=true}
 -- A hero struck or slowing a walker in its passive: the base stage plus a patrol out of every other segment's view,
 -- and whole again whenever no striker reaches it (refill_players).
 M.PATROL_RECIPE='scripts/lua_data/moba_hero_spotlight_patrol.lua'
@@ -81,7 +86,7 @@ M.LATE_RECIPE='scripts/lua_data/moba_hero_spotlight_late.lua'
 M.START_LEVEL=16
 M.LATE_LEVEL=18
 function M.recipe_for(package)
-  local tree,props=false,package.props==true
+  local tree,props=false,package.props==true or M.PROPS_HEROES[package.hero or '']==true
   for _,slot in ipairs(package.slots) do
     if slot.team=='tree' then tree=true end
     if slot.team=='ally_anchor' or slot.team=='enemy_anchor' then props=true end

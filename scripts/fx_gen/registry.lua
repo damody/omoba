@@ -157,4 +157,7 @@ return {
   a16e_vo = { system = "NS_gen_spell_cast", tint = { 1.0, 0.12, 0.15 } },       -- 鳥居 W 血魄連結 cast
   a16e_link_aura = { system = "NS_gen_aura_sigil", tint = { 1.0, 0.1, 0.12 } },  -- the linked enemy: was a cyan halo, then a faint debuff; a red ground ring reads
   a16e_status_effect = { system = "NS_gen_aura_flame", tint = { 0.85, 0.08, 0.12 } }, -- 鳥居 himself while linked
+  -- Batch 17 (preview of cues only special conditions fire): off-theme or faint in the photo.
+  a04r_crystal_nova = { system = "NS_gen_ice_burst", tint = { 0.45, 0.8, 1.0 } },  -- 竹中 E crystal nova: was the hash's gold
+  b03e_vajra = { system = "NS_gen_nova_shards", tint = { 1.0, 0.85, 0.3 } },       -- 齋藤朝信 W 金剛: a faint pulse
 }

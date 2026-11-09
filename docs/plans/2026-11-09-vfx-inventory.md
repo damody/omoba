@@ -184,7 +184,7 @@
   - 投射物上的 cue（`a24w_blood_shot`、`b24w_missile`、`b35e_sword_wave`、`a27d_hammer`）：從畫面確認時都看不到。追查後原因各不相同：
     - 佐久間 Q、上泉 W：投射物確實發出，但錄影時替身只離英雄 188，直線投射物在第 1、2 個 tick 就命中消失。新看見的實體要延後 1 個 tick 才揭露給隊伍（`visibility.rs`），所以投射物還沒被看見就結束了。它的 cue 在 `team_projector.rs` 的 `advance_flight_cues` 隨飛行一起丟掉（飛行結束時先 `held.remove`），沒有任何 log。bridge 把多個 snapshot 合成一幀時，也會再過濾掉一次（`omfue/bridge/src/lib.rs` 只對最後一個 snapshot 過濾）。錄影工具已把這兩招的距離拉到 700（`STAND_OFF`）。重錄後上泉 W 從 347 遠處施放，`b35e_sword_wave` 有播放。佐久間 Q 是第一個示範，示範前不會走位，所以仍在 199 施放，劍氣還是丟失；機制與上泉相同。
     - 柴田 X 暴虐之鎚：伺服器回 `requires has_status a27t_oni`，技能沒放出來。錄影工具新增規則：只能在另一招狀態期間施放的技能（`requires.has_status`），排在那一招之後示範。重錄後 `a27d_hammer` 有播放。
-    - 秋山 Q 地靈石碑：石碑只打小兵、野怪、召喚物與首領，錄影台只有英雄替身，所以不會發射。要在有非英雄敵人的場地錄，列為後續。
+    - 秋山 Q 地靈石碑：石碑只打小兵、野怪、召喚物與首領，錄影台只有英雄替身，所以不會發射。錄影工具新增 `PROPS_HEROES`，改在有敵方小兵的 props 錄影台錄。重錄後 `b24w_missile` 播放 19 次；但被打的小兵在鏡頭外，畫面上還沒確認。
     - 後續（待使用者決定，伺服器端）：近距離命中的投射物在實戰也會丟失 cue。可以在 `emit_launch` 帶上起點與終點，`advance_flight_cues` 對沒播過就結束的飛行，改用施放者或起點補播一次。這會動到伺服器投影，所以沒做。
   - 要特定條件：連鎖要第二個目標（`b05w_arc`）、斬殺要低血量目標（`c02t_execute`）、要打建築（`b18t_spikes`）、要死亡或擊殺（`b23d_ghost_death`、`b32d_kill_message`）、要護盾被打破（`a04r_crystal_nova`）、要陷阱被觸發（`c06e_burst`）、被動觸發機率或受傷觸發（`c10r_cleave`、`b35r_lifesteal`、`b03e_vajra`、`c20w_burst`、`b11r_viper_poison_debuff`）。能用多敵人、低血量、建築附近、較長的普攻示範補錄。
   - 目標類型是 `unit_or_point` 的英雄技能（瀧川 R `a32_asura_blade`、井伊 D `a06_flame_of_anger`、香宗我部 Q `c10_black_dragon_wave`），在 spotlight 全部被用戶端拒絕。
@@ -210,6 +210,27 @@
   - 4 個暈眩或定身狀態（`b06e_stunned`、`b29w_stunned`、`c15t_stunned`、`c17w_root_glow`）和內建的 stun／root 共用同一個狀態 key。`status_buffs.lua` 讓內建 buff 保留這個 key，所以畫面播的是內建 `fx_stun`／`fx_root`，外觀已涵蓋。`a34w_frozen` 推測也是同樣原因。
   - 3 個掛在 hidden 狀態：`a02w_orb_projectile`、`a07w_shield`、`c15e_fire`。
   - 其餘要特定條件：牽制連線 `c17w_chain`／`c17w_break`、數字事件 `a02w_poison_number`、增益中普攻 `c15t_arrow_attack`、D 技能 `c17d_heal`。
+
+第 17 批（條件型 cue 補驗，`target/fxgen/b16`、`b17`）：
+
+- 瀧川 R：從重錄影片逐格看，施放後 0.9 秒畫面上有紫色刀氣飛向敵人，1.2 秒把敵人拉近（`ingame_b16_takigawa_r.jpg`）。
+- 實機補錄：
+  - 秋山 Q 的石碑飛彈：見上。
+  - 毛利 Q 的連鎖雷 `b05w_arc`：也改用 props 錄影台，讓小兵當第二個目標。重錄後播放 1 次，只有 log 確認，抽的幾幀沒拍到（`ingame_b17_akiyama_mori.jpg`）。
+  - 柴田 X 的 `a27d_hammer`／`a27d_impact`、香宗我部的 `c10r_cleave`，在第 16 批重錄中都已播放。
+- 其餘 23 個要特定條件的 cue，用預覽照各自的系統與顏色拍照（`preview_b17_conditional.jpg`），全部都畫得出來。兩個不對題已修正：竹中 E `a04r_crystal_nova` 原本是英雄雜湊的金色，改藍色冰爆；齋藤朝信 W `b03e_vajra` 只有淡脈衝，改金色碎片。
+- 這 23 個在實機觸發所需的條件：
+  - 低血量目標：`c02t_execute`
+  - 打建築：`b18t_spikes`
+  - 死亡、擊殺、移動事件：`b23d_ghost_death`、`b23d_ghost_blink`、`b32d_kill_message`
+  - 護盾被打破：`a04r_crystal_nova`
+  - 陷阱被觸發：`c06e_burst`
+  - 召喚物存在時：`c13r_wind_fx`、`b16w_blink`、`b17w_burst`
+  - 受傷或普攻觸發的被動：`b03e_vajra`、`c20w_burst`、`b35r_lifesteal`、`b11r_viper_poison_debuff`、`a29r_frost_fx`
+  - 牽制連線：`c17w_chain`、`c17w_break`
+  - 其他：數字事件 `a02w_poison_number`、增益中普攻 `c15t_arrow_attack`、D 技能 `c17d_heal`、樹精 `b22dbirda`
+  - 道具：`a04e_f`、`b05e_lightning`
+  - 這些需要各自搭專用場景，或靠長時間對局累積，目前只有預覽照確認。
 
 後續事項（待使用者決定，玩法規則，不改）：太原雪齋 Q 自然屏障整次被拒
 
