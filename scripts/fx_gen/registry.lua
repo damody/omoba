@@ -115,4 +115,7 @@ return {
   fx_projectile = { system = "NS_gen_projectile", tint = { 1.0, 0.85, 0.45 } },
   -- Batch 7: projectile entities with no flight cue of their own (ranged attacks of heroes and creeps).
   fx_projectile_entity = { system = "NS_gen_projectile", tint = { 1.0, 0.85, 0.45 } },
+  -- Batch 8: links between two units; the far end is the system's User.To (OmUnitActor CatalogCue).
+  c17w_chain = { system = "NS_gen_chain", tint = { 1.0, 0.6, 0.85 } },
+  runtime_tether = { system = "NS_gen_chain", tint = { 0.35, 0.55, 1.0 } },
 }

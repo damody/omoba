@@ -53,7 +53,9 @@
 - 實機：Spotlight 錄了大谷吉繼、大熊朝秀、前田慶次、濃姬、最上義姬、織田信長（`ingame_b7_spotlight_*.jpg`），技能 cue 在 log 中都是 `art=effect`，畫面上顏色與元素相符（織田信長的雷與尖刺偏弱，之後細調）；這輪發現音效列也被套上特效，已改為跳過。
 - 還沒在實機看到：投射物實體的通用飛行（這條路徑刻意不寫 log，雜賀與玉子的普攻是瞬發，不產生投射物實體）、塔射擊。
 
-還沒做：塔射擊與投射物實體飛行的實機畫面、#8 通用 buff 環、#17 引導、`c17w_chain`（DreamFX 的 Position 型參數已在 ALICE_Old 與拍照服務修好，但 omfue 用的是固定版本 DreamFX 副本，要不要升級要使用者決定；或改用不需新參數的飛行做法）、nova／buff_aura 兩大類逐一細調。
+第 8 批：連線 `c17w_chain`、`runtime_tether` → `NS_gen_chain`。系統宣告 `Position To`，沿著系統到 `To` 的直線在世界空間生成抖動光點；執行期 `CatalogCue` 設 `To`（腳本 cue 是目標；非腳本 cue 是另一端）。omfue 的固定版本 DreamFX 認得 Position 型別，只是建置時會掉預設值，而執行期一定會設值，所以不需要升級外掛。實機：阿市 Q「光鍊罰則」（`ingame_b8_chain_oichi.jpg`）；實際播放的是 `runtime_tether`，每 0.5 秒重播一次；`c17w_chain` 本身在這次錄影沒有發出。
+
+還沒做：塔射擊與投射物實體飛行的實機畫面、#8 通用 buff 環、#17 引導、nova／buff_aura 兩大類逐一細調；連線在遊戲光照下偏白。
 
 ## 一局預設對局是什麼
 
