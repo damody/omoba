@@ -25,3 +25,6 @@
 [submodule "omfgodot"]
 	path = omfgodot
 	url = https://github.com/damody/omfgodot.git
+[submodule "third_party/flowhmr"]
+	path = third_party/flowhmr
+	url = https://github.com/flowhmr/flowhmr.git

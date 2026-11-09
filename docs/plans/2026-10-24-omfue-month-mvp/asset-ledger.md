@@ -297,6 +297,7 @@
 ## 待決定
 
 - Mixamo 動作的授權條款：一般理解是可用於遊戲，但還沒在網站上逐條確認。
+- FlowHMR 影片動作捕捉（2026-11-09，`docs/character_pipeline/flowhmr-mocap.md`）：FlowHMR 權重、SMPL-H、VGGT-Omega 都只限非商業用途。商業發行前要取得授權或改用其他動作來源。
 - 下載的 Tripo 原始模型（FBX／GLB）是否進版控。角色放在 `omfue/SourceArt/Characters/TripoV1/<id>/`，建築放在 `omfue/SourceArt/Structures/TripoStaticV1/<id>/`，都還沒 commit。`omfue/` 照使用者要求不納入一般 commit。
 - Tripo 生成物的授權（免費方案是否可商用）。網站上沒有看到相關條款，仍待確認。
 - Tripo 的「模型私密性」維持網站預設「仅分享」，18 個模型都在帳號的資產列表裡。要不要改成私密，屬於帳號設定，由使用者決定。

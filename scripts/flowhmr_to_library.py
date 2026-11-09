@@ -1,0 +1,258 @@
+# Run by Blender (scripts/flowhmr_clip.lua bake): one FlowHMR motion (.npz, SMPL-H axis-angle) onto the CC0
+# animation library's skeleton, the same skeleton scripts/mixamo_to_library.py writes, so the existing
+# retargeters (OmCharacterRetarget, added_clips) take it to every hero rig.
+#
+# Only rotations and the pelvis path come across; no SMPL/SMPL-H body-model file is read. SMPL's rest pose is a
+# T-pose whose joints all have identity world rotation, so a joint's world rotation is also its turn from its
+# T-pose, and each library bone takes that turn on top of its own A_TPose.
+#
+#   blender -b --python-exit-code 1 -P scripts/flowhmr_to_library.py -- --library <animation_library.fbx>
+#           --motion <flowhmr.npz | synthetic> --out <clip.fbx> [--report <json>] [--face first|clip|none]
+#           [--root-motion keep|inplace] [--first N] [--last N] [--ratio R]
+import argparse
+import json
+import sys
+from math import atan2, degrees, radians, sin, pi
+
+import bpy
+import numpy as np
+from mathutils import Matrix, Quaternion, Vector
+
+parser = argparse.ArgumentParser()
+parser.add_argument('--library', required=True)
+parser.add_argument('--motion', required=True, help='FlowHMR .npz, or "synthetic" for a generated test motion')
+parser.add_argument('--out', required=True)
+parser.add_argument('--report')
+parser.add_argument('--face', choices=('first', 'clip', 'none'), default='first',
+                    help='turn the clip so the body faces the library front at its first second, on average over the clip, or not at all')
+parser.add_argument('--root-motion', choices=('keep', 'inplace'), default='keep')
+parser.add_argument('--first', type=int, default=0)
+parser.add_argument('--last', type=int, default=-1)
+parser.add_argument('--ratio', type=float, default=0.0, help='library/subject pelvis height ratio; 0 estimates it')
+args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:])
+
+FPS = 30
+# SMPL-H joint order (52): body 0-21, then left hand 22-36 and right hand 37-51 (index, middle, pinky, ring, thumb; 3 each).
+BODY_PARENTS = [-1, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 9, 9, 12, 13, 14, 16, 17, 18, 19]
+FINGERS = ('index', 'middle', 'pinky', 'ring', 'thumb')
+PARENTS = list(BODY_PARENTS)
+for wrist in (20, 21):
+    for _ in FINGERS:
+        base = len(PARENTS)
+        PARENTS += [wrist, base, base + 1]
+PAIRS = [('pelvis', 0), ('spine_01', 3), ('spine_02', 6), ('spine_03', 9), ('neck_01', 12), ('Head', 15)]
+for side, o in (('l', 0), ('r', 1)):
+    PAIRS += [(f'thigh_{side}', 1 + o), (f'calf_{side}', 4 + o), (f'foot_{side}', 7 + o), (f'ball_{side}', 10 + o),
+              (f'clavicle_{side}', 13 + o), (f'upperarm_{side}', 16 + o), (f'lowerarm_{side}', 18 + o), (f'hand_{side}', 20 + o)]
+    for f, finger in enumerate(FINGERS):
+        PAIRS += [(f'{finger}_0{n + 1}_{side}', 22 + 15 * o + 3 * f + n) for n in range(3)]
+# SMPL is Y-up with the body facing +Z; Blender is Z-up. A quarter turn about X takes +Y to +Z (and +Z to -Y).
+TO_BLENDER = Quaternion((1, 0, 0), pi / 2)
+UP = Vector((0, 0, 1))
+# Used only when the npz carries no joint positions: a typical standing SMPL pelvis height in meters.
+DEFAULT_PELVIS_HEIGHT = 0.93
+# Pelvis-to-hip drop plus ankle height above the floor, added to thigh+shin to get a standing pelvis height.
+HIP_DROP_AND_ANKLE = 0.17
+
+
+def synthetic_motion(frames=90):
+    # A test motion with known shape: a quarter squat, the right arm swung overhead and down, the left elbow bent,
+    # a 30 degree turn and 0.4 m of travel. Not a body model, not FlowHMR output: it only exercises this script.
+    poses = np.zeros((frames, 52, 3), np.float32)
+    pelvis = np.zeros((frames, 3), np.float32)
+    for t in range(frames):
+        s = t / (frames - 1)
+        wave = sin(pi * s)
+        poses[t, 0] = (0, radians(30) * s, 0)
+        for hip, knee, ankle in ((1, 4, 7), (2, 5, 8)):
+            poses[t, hip] = (-0.6 * wave, 0, 0)
+            poses[t, knee] = (1.2 * wave, 0, 0)
+            poses[t, ankle] = (-0.6 * wave, 0, 0)
+        poses[t, 17] = (0, 0, radians(-80) * wave)   # right shoulder: arm up (the right arm points -X)
+        poses[t, 18] = (0, radians(-70) * wave, 0)   # left elbow: forearm forward
+        poses[t, 6] = (0.25 * wave, 0, 0)            # spine2: lean forward
+        pelvis[t] = (0, DEFAULT_PELVIS_HEIGHT - 0.12 * wave, 0.4 * s)
+    return {'poses': poses, 'pelvis_world': pelvis, 'mocap_framerate': np.array(FPS)}, 'synthetic'
+
+
+def load_motion(path):
+    if path == 'synthetic':
+        return synthetic_motion()
+    data = dict(np.load(path, allow_pickle=False))
+    return data, path
+
+
+motion, source_name = load_motion(args.motion)
+poses = np.asarray(motion['poses'], np.float64)
+if poses.ndim == 2:
+    poses = poses.reshape(len(poses), -1, 3)
+assert poses.shape[1] in (22, 24, 52), f'unexpected joint count {poses.shape}'
+rate = float(np.asarray(motion.get('mocap_framerate', FPS)))
+assert abs(rate - FPS) < 1e-3, f'FlowHMR writes 30 fps motion, got {rate}'
+total = len(poses)
+first = max(0, args.first)
+last = total - 1 if args.last < 0 else min(total - 1, args.last)
+assert last - first >= 1, 'need at least two frames'
+
+# FlowHMR rotates root orientation and trans by 180 degrees about Y before saving, but not pelvis_world or
+# local_joints_positions. Bring those into the saved frame when their path matches trans that way.
+pelvis_path, joints = None, motion.get('local_joints_positions')
+if 'pelvis_world' in motion:
+    pelvis_path = np.asarray(motion['pelvis_world'], np.float64)
+    if 'trans' in motion and len(pelvis_path) == total:
+        trans = np.asarray(motion['trans'], np.float64)
+        flipped = pelvis_path * np.array([-1.0, 1.0, -1.0])
+        if np.std(trans - flipped, axis=0).sum() < np.std(trans - pelvis_path, axis=0).sum():
+            pelvis_path = flipped
+            if joints is not None:
+                joints = np.asarray(joints, np.float64) * np.array([-1.0, 1.0, -1.0])
+elif 'trans' in motion:
+    pelvis_path = np.asarray(motion['trans'], np.float64)
+    print('OM_FLOWHMR warning: no pelvis_world, pelvis heights follow trans')
+assert pelvis_path is not None, 'npz has neither pelvis_world nor trans'
+
+floor = 0.0
+subject_height = DEFAULT_PELVIS_HEIGHT
+if joints is not None and np.asarray(joints).shape[1] >= 12:
+    joints = np.asarray(joints, np.float64)
+    floor = float(joints[:, [10, 11], 1].min())
+    thigh = np.median(np.linalg.norm(joints[:, [1, 2]] - joints[:, [4, 5]], axis=-1))
+    shin = np.median(np.linalg.norm(joints[:, [4, 5]] - joints[:, [7, 8]], axis=-1))
+    subject_height = float(thigh + shin + HIP_DROP_AND_ANKLE)
+
+
+def quat(axis_angle):
+    v = Vector(axis_angle)
+    return Quaternion(v.normalized(), v.length) if v.length > 1e-9 else Quaternion()
+
+
+def smpl_world(frame):
+    world = []
+    for j in range(poses.shape[1] if poses.shape[1] == 52 else 22):
+        local = quat(poses[frame, j])
+        world.append(local if PARENTS[j] < 0 else world[PARENTS[j]] @ local)
+    # Into Blender axes: the same turn seen from Z-up.
+    return [TO_BLENDER @ q @ TO_BLENDER.inverted() for q in world]
+
+
+def blender_point(p):
+    return TO_BLENDER @ Vector(p)
+
+
+def heading(v):
+    return atan2(v.y, v.x)
+
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.ops.import_scene.fbx(filepath=args.library, ignore_leaf_bones=False)
+library = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
+tpose = next(a for a in bpy.data.actions if a.name.endswith('|A_TPose'))
+library.animation_data_create()
+library.animation_data.action = tpose
+if tpose.slots:
+    library.animation_data.action_slot = tpose.slots[0]
+bpy.context.scene.frame_set(int(tpose.frame_range[0]))
+bpy.context.view_layer.update()
+to_world = library.matrix_world.copy()
+library_t = {b: (to_world @ library.pose.bones[b].matrix).to_quaternion() for b, _ in PAIRS if b in library.pose.bones}
+missing = [b for b, _ in PAIRS if b not in library.pose.bones]
+assert not missing, f'library lacks bones {missing}'
+pelvis_t = (to_world @ library.pose.bones['pelvis'].matrix).translation.copy()
+across_t = (to_world @ library.pose.bones['thigh_r'].matrix).translation - (to_world @ library.pose.bones['thigh_l'].matrix).translation
+library_front = UP.cross(Vector((across_t.x, across_t.y, 0))).normalized()
+# SMPL's T-pose faces -Y once in Blender axes; turn the whole motion so it faces the library's front.
+smpl_front = blender_point((0, 0, 1))
+rest_turn = Quaternion(UP, heading(library_front) - heading(smpl_front))
+ratio = args.ratio if args.ratio > 0 else pelvis_t.z / subject_height
+
+
+def body_front(world):
+    # The pelvis turn applied to the library's front: what the hips face at this frame.
+    v = rest_turn @ world[0] @ rest_turn.inverted() @ library_front
+    return Vector((v.x, v.y, 0))
+
+
+facing = 0.0
+if args.face != 'none':
+    span = range(first, min(last, first + FPS) + 1) if args.face == 'first' else range(first, last + 1)
+    sum_front = Vector((0, 0, 0))
+    for frame in span:
+        front = body_front(smpl_world(frame))
+        if front.length > 1e-6:
+            sum_front += front.normalized()
+    if sum_front.length > 1e-6:
+        facing = heading(library_front) - heading(sum_front)
+face_turn = Quaternion(UP, facing)
+# The whole posed body turns by face_turn; each joint's own turn is first carried from SMPL's rest frame into the library's.
+turn = face_turn @ rest_turn
+start = blender_point(pelvis_path[first])
+print(f'OM_FLOWHMR source {source_name} frames {first}-{last} of {total} ratio {ratio:.4f} '
+      f'subject pelvis {subject_height:.3f} m facing {degrees(facing):+.1f} deg root {args.root_motion}')
+
+clip_name = args.out.replace('\\', '/').split('/')[-1].rsplit('.', 1)[0]
+baked = bpy.data.actions.new(name='Armature|Armature|' + clip_name)
+library.animation_data.action = baked
+slot = baked.slots.new(id_type='OBJECT', name=library.name)
+library.animation_data.action_slot = slot
+for pb in library.pose.bones:
+    pb.rotation_mode = 'QUATERNION'
+    pb.matrix_basis = Matrix.Identity(4)
+bpy.context.view_layer.update()
+order = sorted(PAIRS, key=lambda row: len(library.pose.bones[row[0]].parent_recursive))
+to_armature = to_world.inverted()
+hand_joints = poses.shape[1] == 52
+frames = 0
+for frame in range(first, last + 1):
+    world = smpl_world(frame)
+    path = blender_point(pelvis_path[frame])
+    if args.root_motion == 'inplace':
+        horizontal = Vector((0, 0, 0))
+    else:
+        horizontal = turn @ Vector((path.x - start.x, path.y - start.y, 0)) * ratio
+    height = (path.z - floor) * ratio
+    for bone, joint in order:
+        if joint >= len(world):
+            continue
+        rotation = face_turn @ rest_turn @ world[joint] @ rest_turn.inverted() @ library_t[bone]
+        pb = library.pose.bones[bone]
+        at = (to_world @ pb.matrix).translation.copy()
+        if bone == 'pelvis':
+            at = Vector((pelvis_t.x + horizontal.x, pelvis_t.y + horizontal.y, height))
+        pb.matrix = to_armature @ (Matrix.Translation(at) @ rotation.to_matrix().to_4x4())
+        bpy.context.view_layer.update()
+    for pb in library.pose.bones:
+        pb.keyframe_insert('rotation_quaternion', frame=frames)
+        pb.keyframe_insert('location', frame=frames)
+    frames += 1
+print(f'OM_FLOWHMR baked {frames} frames (hands {"on" if hand_joints else "off"})')
+
+# Spot values the UE-side check compares against: world positions (cm, library world axes) at the middle frame.
+probe = {}
+mid = frames // 2
+bpy.context.scene.frame_set(mid)
+bpy.context.view_layer.update()
+for name in ('pelvis', 'hand_r', 'hand_l', 'foot_l', 'Head'):
+    probe[name] = [round(v * 100, 2) for v in (to_world @ library.pose.bones[name].matrix).translation]
+
+for obj in list(bpy.data.objects):
+    if obj is not library:
+        bpy.data.objects.remove(obj)
+for action in list(bpy.data.actions):
+    if action is not baked:
+        bpy.data.actions.remove(action)
+bpy.context.scene.render.fps = FPS
+bpy.context.scene.frame_start = 0
+bpy.context.scene.frame_end = frames - 1
+bpy.ops.object.select_all(action='DESELECT')
+library.select_set(True)
+bpy.context.view_layer.objects.active = library
+bpy.ops.export_scene.fbx(filepath=args.out, use_selection=True, object_types={'ARMATURE'}, add_leaf_bones=False, bake_anim=True,
+                         bake_anim_use_all_actions=False, bake_anim_use_nla_strips=False, bake_anim_force_startend_keying=True,
+                         bake_anim_simplify_factor=0.0)
+if args.report:
+    with open(args.report, 'w', encoding='utf-8') as f:
+        json.dump({'schema': 'omoba.flowhmr-bake.v1', 'source': source_name, 'out': args.out, 'frames': frames, 'fps': FPS,
+                   'first': first, 'last': last, 'source_frames': total, 'ratio': ratio, 'subject_pelvis_m': subject_height,
+                   'facing_deg': degrees(facing), 'root_motion': args.root_motion, 'hands': hand_joints,
+                   'probe_frame': mid, 'probe_world_cm': probe}, f, indent=1)
+print('OM_FLOWHMR wrote', args.out)
