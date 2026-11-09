@@ -41,9 +41,11 @@
 
 對照圖在 [docs/acceptance/2026-11-09-vfx-gen/](../acceptance/2026-11-09-vfx-gen/)。實機錄影：`record_hero_spotlight.lua --hero sanada_yukimura`，log 中 `OM_CUE … cue=cast art=effect`、`cue=b06e_hit art=effect`。
 
+| 3、5 | `fx_projectile`（塔的射擊） | `NS_gen_projectile` | 可用（灰背景下不動） | 已建 | 未錄到：雜賀孫市的普攻錄影裡沒有。查到正式對局的 `FxProjectile` cue 只來自 `tower_fire_fx`（`omfue/bridge/src/projection.rs`），也就是只有塔；英雄與小兵的遠程普攻是投射物實體，外觀走投射物內容目錄，不經這條路徑，要另外處理 |
+
 預設 Bot 陣容 82 個 cue：80 個已有生成特效；`c17w_chain`（連線，要 Niagara 的 Position 型參數 `To`，DreamFX 文字還沒有寫法）與 `b04t_gun_model`（武器模型外觀，不是粒子）不在本管線。
 
-還沒做：#3 通用投射物飛行（普攻色帶，要另接 C++）、#5 塔、#10–17 的通用事件（回城、升級、護盾、治療、引導；只有 HUD 或寫死的環，要接觸發點）、Spotlight 十位與其他英雄。
+還沒做：英雄與小兵遠程普攻的投射物實體外觀（#3 的大部分）、塔射擊的實機確認、#8 通用 buff 環、#17 引導、#19–26、Spotlight 十位（122 個 cue，目前是共用族配方）、其他 87 位英雄（534 個）、道具（118 個）。
 
 ## 一局預設對局是什麼
 

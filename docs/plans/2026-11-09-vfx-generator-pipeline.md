@@ -63,6 +63,8 @@ omoba 的英雄約 14000 cm（`fx_family.lua`：140 後端單位 × 100；`OmUni
 
 `AttachLoop` 建立的循環系統會寫 `OM_CUE_LOOP cue=… unit=…`。
 
+投射物飛行（第 6 批）：`OnProjectileCue` 有起點、終點、目標，但沒有速度。`fx_projectile` 有 Effect 時，`OmNativeCombat::FlightCue` 在起點生成系統，由 `UOmCombatVisualSubsystem::TrackFlightFx` 每幀沿直線移到終點（約每秒 1300 遊戲單位，0.12–0.9 s），顏色用投射物樣式（`OmProjectileCue::Resolve`），取代 0.2 s 色帶。正式對局的這種 cue 只來自塔的射擊；英雄與小兵的遠程普攻是投射物實體，不經這裡。
+
 內建暈眩：很多技能的暈眩 buff id 就是 `stun`（不是 `<技能>_stun`），原本只有 `*_stun` 會套 `fx_stun`，`stun` 走一般著色環；`SyncStatusCue` 現在把 `stun` 也對到 `fx_stun`。
 
 `EventCue` 改的是 `OmUnitActor.cpp`（live 輸入），經 `land_to_live` 放回。

@@ -541,4 +541,27 @@ return function(E)
       },
     })
   end
+
+  -- ---------------------------------------------------------------------------------------------------------------------
+  -- Batch 6: every projectile's flight (`fx_projectile`, OmNativeCombat::FlightCue moves the component from the shooter
+  -- to the end point; Tint is the projectile's style colour). Small: ranged attacks fire every second.
+  E.projectile = function(L)
+    return L.system({
+      name = "NS_gen_projectile",
+      comment = "Projectile flight: head glow, white core, glowing trail and sparks left in the world; loops while it flies.",
+      props = { "Color Tint = (1.0, 0.85, 0.45, 1.0)" },
+      loop = "Infinite", dur = 1.0,
+      bounds = "box(-600.0, -600.0, -50.0, 600.0, 600.0, 300.0)",
+      emitters = {
+        L.glow({ name = "NE_Head", comment = "Head glow 90 cm.", material = "gen_glow", life = 0.06, rate = 40, loop = "Infinite", z = 110, camera = 30,
+          from = 90, to = 80, color = L.tint(2.6, "1.0") }),
+        L.glow({ name = "NE_Core", comment = "White core 45 cm.", material = "gen_star", life = 0.05, rate = 40, loop = "Infinite", z = 110, camera = 30,
+          from = 50, to = 35, spin = true, color = L.rgb(3.0, 3.0, 2.8, "1.0") }),
+        L.glow({ name = "NE_Trail", comment = "Trail left behind, 70 a second.", material = "gen_glow", life = 0.18, rate = 70, loop = "Infinite", z = 110,
+          from = 60, to = 10, world = true, color = L.tint(2.2, L.FADE) }),
+        L.sparks({ name = "NE_Sparks", comment = "Sparks left behind, 25 a second.", rate = 25, loop = "Infinite", world = true, z = 110, radius = 10,
+          speed = { 20, 80 }, drag = 2.0, life = { 0.15, 0.3 }, size = { 5, 18 }, color = L.tint(4.0, L.FADE) }),
+      },
+    })
+  end
 end

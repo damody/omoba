@@ -111,4 +111,6 @@ return {
   fx_silence = { system = "NS_gen_silence", tint = { 0.65, 0.3, 1.0 } },
   fx_slow = { system = "NS_gen_slow", tint = { 0.35, 0.55, 1.0 } },
   move_slow = { system = "NS_gen_slow", tint = { 0.35, 0.55, 1.0 } },
+  -- Batch 6: every projectile flight (OmNativeCombat::FlightCue; the Tint is replaced by the projectile style colour).
+  fx_projectile = { system = "NS_gen_projectile", tint = { 1.0, 0.85, 0.45 } },
 }
