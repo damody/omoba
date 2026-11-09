@@ -176,14 +176,21 @@
 - 四個偏淡技能的原因：
   - 竹中 Q：施放時只發音效 cue `a04w_wing_sound`。在 registry 改為藍色召喚特效。
   - 鳥居 W：施放只有語音，連結狀態是淡青色光環。施放改紅色施法光，被連結的敵人改紅色減益，鳥居自己改紅色火焰光環。
-  - 以上兩招只改 registry，沒有動技能腳本，玩法不變。重錄後確認：竹中 Q 施放 1.0 秒時身邊出現藍色召喚圓頂；鳥居 W 施放時出現紅色光，之後身上有紅色火焰光環（`ingame_b13b_takenaka_torii.jpg`）。被連結敵人身上的紅色減益在這幾格看不太出來。
+  - 以上兩招只改 registry，沒有動技能腳本，玩法不變。重錄後確認：竹中 Q 施放 1.0 秒時身邊出現藍色召喚圓頂；鳥居 W 施放時出現紅色光，之後身上有紅色火焰光環（`ingame_b13b_takenaka_torii.jpg`）。被連結敵人身上的紅色減益原本不明顯，改成紅色地面印記後很清楚（`ingame_b16_torii_takigawa.jpg`）。
   - 瀧川 R：技能本身有 `a32t_sonic_wave`，但錄影時用戶端每次按 R 都回 `Ability R rejected`，技能沒放出來。是錄影條件問題，不是缺特效。
   - 太原雪齋 Q：伺服器拒絕施放（`cast refused at settlement reason=summon_placement`）。改在離英雄較遠、兩個不同的點施放，仍然被拒。所以不是站位問題：`cast_settlement::plan_summons` 對任一塊岩石的檢查失敗（召喚數值、擁有者與隊伍、放置）就拒絕整次施放。推測是技能本身的玩法問題，不是缺特效，列為後續。
 - 56 個生成了但這次沒觸發的 cue（`target/fxgen/` 下的錄影都算進去），依原因分：
   - 掛在 `visibility = "hidden"` 的狀態上，約 17 個（`a04w_ambient`、`a20w_waters`、`a21w_attack_projectile`、`a30w_call_bird`、`a35e_seal_flame`、`b07e_insight_beam`、`b10w_spirit_glow`、`b13t_tornado`、`b13d_*`、`b34e_spike_fx`、`c07t_cloud`、`c08w_poison`、`c16r_spirit_glow`、`c24w_viper_poison`、`a29t_spirit_glow` 等）。全部錄影中出現過的 300 種狀態 cue 沒有一個來自 hidden 狀態，所以這類 cue 不會送到畫面。換對局條件也觸發不了。**標記：hidden，刻意不顯示。**是否改由使用者決定，見下方後續事項。
-  - 投射物上的 cue（`a24w_blood_shot`、`b24w_missile`、`b35e_sword_wave`、`a27d_hammer`）：已從畫面確認，**看不到**。四招伺服器都回 `cast ok`，但從施放後 0.15 到 1.1 秒逐格看，畫面上沒有飛行物，渲染端 log 也沒有任何投射物紀錄。對照組：同樣是投射物 cue 的 `b06e_flame_bolt`，在一般對局有 `OM_CUE` 紀錄 93 次。投射物畫面走另一條路（`OmProjectileCueStyle`／投射物實體），原因待查，列為後續。
+  - 投射物上的 cue（`a24w_blood_shot`、`b24w_missile`、`b35e_sword_wave`、`a27d_hammer`）：從畫面確認時都看不到。追查後原因各不相同：
+    - 佐久間 Q、上泉 W：投射物確實發出，但錄影時替身只離英雄 188，直線投射物在第 1、2 個 tick 就命中消失。新看見的實體要延後 1 個 tick 才揭露給隊伍（`visibility.rs`），所以投射物還沒被看見就結束了。它的 cue 在 `team_projector.rs` 的 `advance_flight_cues` 隨飛行一起丟掉（飛行結束時先 `held.remove`），沒有任何 log。bridge 把多個 snapshot 合成一幀時，也會再過濾掉一次（`omfue/bridge/src/lib.rs` 只對最後一個 snapshot 過濾）。錄影工具已把這兩招的距離拉到 700（`STAND_OFF`）。重錄後上泉 W 從 347 遠處施放，`b35e_sword_wave` 有播放。佐久間 Q 是第一個示範，示範前不會走位，所以仍在 199 施放，劍氣還是丟失；機制與上泉相同。
+    - 柴田 X 暴虐之鎚：伺服器回 `requires has_status a27t_oni`，技能沒放出來。錄影工具新增規則：只能在另一招狀態期間施放的技能（`requires.has_status`），排在那一招之後示範。重錄後 `a27d_hammer` 有播放。
+    - 秋山 Q 地靈石碑：石碑只打小兵、野怪、召喚物與首領，錄影台只有英雄替身，所以不會發射。要在有非英雄敵人的場地錄，列為後續。
+    - 後續（待使用者決定，伺服器端）：近距離命中的投射物在實戰也會丟失 cue。可以在 `emit_launch` 帶上起點與終點，`advance_flight_cues` 對沒播過就結束的飛行，改用施放者或起點補播一次。這會動到伺服器投影，所以沒做。
   - 要特定條件：連鎖要第二個目標（`b05w_arc`）、斬殺要低血量目標（`c02t_execute`）、要打建築（`b18t_spikes`）、要死亡或擊殺（`b23d_ghost_death`、`b32d_kill_message`）、要護盾被打破（`a04r_crystal_nova`）、要陷阱被觸發（`c06e_burst`）、被動觸發機率或受傷觸發（`c10r_cleave`、`b35r_lifesteal`、`b03e_vajra`、`c20w_burst`、`b11r_viper_poison_debuff`）。能用多敵人、低血量、建築附近、較長的普攻示範補錄。
-  - 目標類型是 `unit_or_point` 的英雄技能，在 spotlight 全部被用戶端拒絕：瀧川 R `a32_asura_blade`、井伊 D `a06_flame_of_anger`、香宗我部 Q `c10_black_dragon_wave`，伺服器都沒收到施放。原因在用戶端的輸入或自動操作（`OmAutoPilot` 對英雄的 unit_or_point 技能瞄準敵方單位時被拒）。這不是特效問題，列為後續，需要改 omfue 輸入程式。
+  - 目標類型是 `unit_or_point` 的英雄技能（瀧川 R `a32_asura_blade`、井伊 D `a06_flame_of_anger`、香宗我部 Q `c10_black_dragon_wave`），在 spotlight 全部被用戶端拒絕。
+    - 原因：用戶端 log 是 `OM_CAST ... error=Unsupported ability target type`。`AOmWorldBridgeActor::SubmitOwnedAbility` 只認得 none、unit、point 三種目標類型，所以這類技能沒有送出任何輸入。
+    - 修正（只改用戶端，不動伺服器規則）：新增 `OmOwnedCastRoute::Choose`。unit_or_point 有瞄準到看得見的單位就送單位，否則送地點。另加自動測試 `Omoba.Input.OwnedCastRoute`，已在影子專案跑過，結果 Success。
+    - 重錄（`target/fxgen/b16`）：三招伺服器都回 `cast ok`，用戶端沒有再被拒；`a32t_sonic_wave`、`a06d_breathe_fire`、`c10w_wave` 的 cue 都有播放紀錄。
   - 技能沒放出來或沒學：`a32t_sonic_wave`（瀧川 R 被拒）、`a06d_breathe_fire`、`c10w_wave*`、隱藏被動 `a28tw_fire_projectile`、野營回復 `natures_attendants`。
   - `a04e_f`、`b05e_lightning` 原以為是殘留列，其實是道具在用（`docs/character_pipeline/items/pilot_b.lua`）：傳送劍抵達、雷法兵書的觸發。只是 id 前綴看起來像英雄，才被歸到英雄組。保留，改併入道具驗證。
 
@@ -195,11 +202,29 @@
   - 召喚 `b01e_summon`、眼 `OM_WARD` 10 次。
 - 截圖（`ingame_b15_lane.jpg`）：建築、兵線、小兵交戰數字、回城的橘色虛線圈、升級文字都正常出現。
 - 這局沒出現：護盾 `fx_shield`、治療 `fx_heal`。
-- 打野計畫的那一局跑了兩次，都卡在用戶端程序啟動逾時（`runtime-p1 ready timeout`）：伺服器正常運作，用戶端也已連上 KCP，但一直沒回報就緒。是 `run_moba_role_ue` 搭配 `moba_nobu_jungle_check.lua` 的啟動問題，列為後續；野怪與樹木還沒實機確認。
+- 打野計畫的那一局（`target/fxgen/b15/jungle`）：
+  - 原因：前兩次都卡在 `runtime-p1 ready timeout`。伺服器 log 有 `JoinRequest script modules rejected: SCRIPT_MODULES_HASH_MISMATCH`，用戶端送出的雜湊正是伺服器一秒後載入完成的那個。`run_moba_role_ue` 只等伺服器綁定連接埠，就啟動用戶端程序，在伺服器載入腳本前送出加入請求，被永久拒絕。split 的用戶端較晚連線，所以沒遇到。
+  - 修正：`scripts/moba_role_launch.lua` 新增 `wait_server_ready`，等伺服器印出 `Lockstep TickBroadcaster spawned` 再啟動用戶端，逾時照舊繼續。附測試 `scripts/tests/moba_role_launch_ready_test.lua`。
+  - 結果：重跑後打野計畫五步都完成（`ingame_b15_jungle.jpg`）。樹被砍前與砍後、野營交戰、清空、重生、樹仍倒著、樹長回來都有截圖；野怪、樹木、投射物軌跡都正常出現。
 - 預設陣容 14 個未確認的 cue，這局 10 位英雄都有上場，但一個都沒出現。原因：
   - 4 個暈眩或定身狀態（`b06e_stunned`、`b29w_stunned`、`c15t_stunned`、`c17w_root_glow`）和內建的 stun／root 共用同一個狀態 key。`status_buffs.lua` 讓內建 buff 保留這個 key，所以畫面播的是內建 `fx_stun`／`fx_root`，外觀已涵蓋。`a34w_frozen` 推測也是同樣原因。
   - 3 個掛在 hidden 狀態：`a02w_orb_projectile`、`a07w_shield`、`c15e_fire`。
   - 其餘要特定條件：牽制連線 `c17w_chain`／`c17w_break`、數字事件 `a02w_poison_number`、增益中普攻 `c15t_arrow_attack`、D 技能 `c17d_heal`。
+
+後續事項（待使用者決定，玩法規則，不改）：太原雪齋 Q 自然屏障整次被拒
+
+- 重現：
+  1. 執行 `tools\lua\lua.exe scriptsecord_hero_spotlight.lua --hero taigen_sessai`。
+  2. 伺服器 log 先出現 `cast ok ability='b22_natural_barrier'`，同一 tick 又出現 `cast refused at settlement ... reason=summon_placement`。
+  3. 畫面上沒有任何岩石。
+  - 在錄影工具改用另外兩個施放點（離英雄 400 與 600）結果一樣，所以不是站位問題。
+- 拒絕位置：`omoba-core/src/runtime/native/game_processor.rs:3303`，`cast_settlement::plan_summons` 回傳 None。任何一塊岩石沒通過檢查，16 塊就整批不放。
+- 推測原因（未驗證）：
+  - 岩石用 `create_unit ... control = "none"` 建立，所以召喚物沒有玩家擁有者；施放者英雄卻有玩家擁有者。
+  - `plan_summons` 檢查 `owners.get(owner).map(|p| p.player_id) != *player_owner` 時，兩邊不同，就整次拒絕。
+  - 另一個可能：`b22w_rock` 是建築型單位，沒有移動速度等數值，`active_summon_stats`／`body_valid` 不通過。
+  - 岩石 `blocks_pathing = true`，不受友方佔位影響，可以排除互相擋位。
+- 要修得改規則（岩石的擁有者語意或召喚檢查），留給使用者決定。
 
 後續事項（待使用者決定）：讓 hidden 狀態的外觀 cue 只給擁有方看到
 

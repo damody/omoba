@@ -796,6 +796,22 @@ function M.wait_server_bound(record,stdout,stderr,process,time)
   end
 end
 
+-- A bound port is not a ready authority: it loads its script registry after binding, and a runtime that joins
+-- before that is refused for good (SCRIPT_MODULES_HASH_MISMATCH against a registry not yet loaded; the session
+-- closes and the runtime never reports ready, run_moba_role_ue jungle check 20261110). Wait for the tick
+-- broadcaster, which starts once the authority is ready; past the timeout go on as before.
+M.SERVER_READY_TIMEOUT_MS=60000
+M.SERVER_READY_LINE='Lockstep TickBroadcaster spawned'
+function M.wait_server_ready(record,stdout,process,time)
+  local deadline=time.monotonic_ms()+M.SERVER_READY_TIMEOUT_MS
+  while time.monotonic_ms()<deadline do
+    if (path.is_file(stdout) and path.read(stdout) or ''):find(M.SERVER_READY_LINE,1,true) then return true end
+    if not process.owned_alive(record) then error('authority exited before it was ready; see '..stdout,0) end
+    time.sleep_ms(100)
+  end
+  return false
+end
+
 function M.runtime_ready(text,client)
   -- The earlier listener line does not prove KCP admission or team replica readiness.
   return text:find(('client-runtime ready player_id=%d team_id=%d '):format(client.player_id,client.team_id),1,true)~=nil
@@ -848,6 +864,7 @@ function M.launch(plan,editor,process,time,lock)
     if plan.server then
       server,server_out,server_err=spawn('server',plan.server)
       M.wait_server_bound(server,server_out,server_err,process,time)
+      if not dedicated then M.wait_server_ready(server,server_out,process,time) end
     end
     if dedicated then
       print('Dedicated Rust authority started; no local renderer. This is not LAN/full-match acceptance.')

@@ -307,6 +307,19 @@ function M.v3_dependents(doc,row)
         if op.op=='set_ability_level' and op.ability==target.id and tonumber(op.level)~=0 then routine=true end
       end)
       if zero and count==1 and not routine then out.subs[target.id]=next(enablers) end
+      -- One usable only while another row ability's status holds (requires.has_status: a27 暴虐之鎚 in 鬼柴田's
+      -- a27t_oni; its level is set once and never back to 0) is shown in that window too: cast on its own it was
+      -- refused, "v3: requires has_status a27t_oni" (shibata_katsuie 20261110).
+      local status=not out.subs[target.id] and type(target.requires)=='table' and target.requires.has_status
+      if status then
+        for _,ability in ipairs(abilities) do
+          if ability.id~=target.id and in_row[ability.id] then
+            for _,s in ipairs(ability.statuses or {}) do
+              if s.id==status then out.subs[target.id]=ability.id end
+            end
+          end
+        end
+      end
     end
   end
   local swapped={}
@@ -492,7 +505,9 @@ M.THIRD_HALF={b26_kozuke_valor={at=M.STRUCK_AT,seconds=4.5}}
 -- Struck for this long the hero lives: seat 7 took 17 hits and 14 s to kill c05 at 164 a hit (out of its reach refill_players makes it whole).
 M.HALF_SECONDS={c22_swallow_flash=4.5,c05_thunder_spear=4,b26_kozuke_valor=0.6}
 -- Where a reach is the point (backend units from the stand-in): c22 燕閃 reaches 228 at rank 1 and 378 at rank 4.
-M.STAND_OFF={c22_swallow_flash=330,c03_iron_hammer=420}
+-- A linear flight from point-blank hits on its first tick and retires before the team is shown it, so its cue never
+-- plays (a24 屠戮彈 at 188: blood shot, damage and impact in one frame, sakuma_morimasa 20261110): stand off to see it fly.
+M.STAND_OFF={c22_swallow_flash=330,c03_iron_hammer=420,a24_slaughter_shot=700,b35_isshun=700}
 -- A melee hero stands where its weapon reaches the stand-in (backend units): the stand-in no longer comes to it,
 -- and from the usual 188 the blow landed on nothing. Ranged heroes keep the usual place.
 M.WEAPON_REACH={otani_yoshitsugu=340,sasaki_kojiro=130,tokugawa_ieyasu=130,yamagata_masakage=130,okuma_tomohide=120,kojima_sadaoki=120,shimazu_yoshihiro=120,maeda_toshiie=140,maeda_keiji=140}
