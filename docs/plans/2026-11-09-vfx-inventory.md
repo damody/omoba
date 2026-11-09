@@ -21,13 +21,16 @@
 | 28 | `a07r_crit`（本多忠勝） | `NS_gen_a07r_crit` | 可用：前方 380 cm 槍光（第 3 版改成短段光團鏈，斜後方也看得到）＋槍尖星芒＋碎片；仍偏細 | 已建 | 未錄 |
 | 29 | `b04w_fire_hit`（伊達政宗） | `NS_gen_b04w_fire_hit` | 良好：火焰序列圖＋餘燼＋焦環（第 2 版修掉爆白） | 已建 | 未錄 |
 | 30 | `b06e_hit`（真田幸村） | `NS_gen_b06e_hit` | 良好：交叉炎牙＋火焰＋火花 | 已建 | 已見：W 命中時目標身上火焰；第 2 批把 `CameraOffset` 降到 45 後火焰留在身體上，不再偏到頭頂 |
-| 7 | `fx_stun`、`generic_stunned`、`b06e_stunned`、`b29w_stunned`、`c15t_stunned` | `NS_gen_stun` | 良好：頭上三顆星繞圈＋光環＋柔光，循環 | 已建 | 未錄到：這次錄影的 log 沒有暈眩狀態（Bot 沒被暈） |
+| 7 | `fx_stun`、`generic_stunned`、`b06e_stunned`、`b29w_stunned`、`c15t_stunned` | `NS_gen_stun` | 良好：頭上三顆星繞圈＋光環＋柔光，循環 | 已建 | 已見（第 3 批）：阿松 Q、村上 Q 的暈眩目標頭上星星與光環（`ingame_b3_omatsu.jpg`、`ingame_b3_murakami.jpg`）。第 2 批沒出現的原因：很多技能的暈眩 buff id 就是 `stun`，原本只對 `*_stun` 套 `fx_stun`，已補上；星星原本在名牌高度，降 40 英雄公分 |
 | — | `b06e_flame_bolt`（真田 W 飛行） | `NS_gen_b06e_flame_bolt` | 可用：灰背景下不動，只看得到頭部光團 | 已建 | 已見：從槍尖到目標一道火焰尾跡（11.25 s），`bFxLoop`＋`bFxFaceMotion` |
 | — | `b06t_hit_shake`（真田 R 普攻命中）、`a07t_cleave`、`b08w_hit_sound` | `NS_gen_heavy_hit` | 良好：兩道交叉斬光＋閃光＋地面衝擊環＋碎片 0.45 s | 已建 | 已見：R 期間每次普攻命中目標身上的金橘斬光與閃光（log 17 次，23.5／23.9 s） |
 | — | `b06w_rally_glow`（真田 Q）、`a02e_bow_glow`、`b06r_cooldown_tint` | `NS_gen_buff_aura` | 可用（第 2 版加亮）：腳下開環＋上升光條＋身體柔光，循環 | 已建 | 已見：Q 後自己與隊友腳下橘色環與光（2.2–3.0 s，`OM_STATUS_CUE … art=1`） |
-| — | `b06r_guard_glow`、`a07w_shield` | `NS_gen_guard` | 良好：身體外殼光＋外緣環＋地面環＋上升光點，循環 | 已建 | 未錄（真田 E 沒在錄影裡觸發） |
-| — | `a02w_poison_glow` | `NS_gen_poison_status` | 可用：綠色氣泡上升＋毒滴＋暗紫核 | 已建 | 未錄 |
-| — | `a34e_frost`、`a34r_frost`、`a34w_frozen` | `NS_gen_frost_status` | 可用：冰面圓＋霜環＋身上閃光＋落雪 | 已建 | 未錄 |
+| — | `b06r_guard_glow`、`a07w_shield`、`b08r_soul_shield`、`c17w_guard_glow` | `NS_gen_guard` | 良好：身體外殼光＋外緣環＋地面環＋上升光點，循環 | 已建 | 未錄到：本多 W 的狀態是 `a07w_convert`（不是 `a07w_guard`），錄影裡沒有護盾狀態 |
+| — | `a02w_poison_glow` | `NS_gen_poison_status` | 可用：綠色氣泡上升＋毒滴＋暗紫核 | 已建 | 已見：稻姬 Q 的中毒目標身上綠光與氣泡（`ingame_b3_inahime.jpg`） |
+| — | `a34e_frost`、`a34r_frost`、`a34w_frozen` | `NS_gen_frost_status` | 可用：冰面圓＋霜環＋身上閃光＋落雪 | 已建 | 已見：阿松 W、E 的目標腳下霜環、冷霧與閃光（`ingame_b3_omatsu.jpg`） |
+| — | 第 3 批狀態：`b01w_sniper_stance`、`b29e_aura_glow`、`b29r_morale_glow`、`c17e_blessing_glow`、`a07d_glow`、`a07t_eyes`、`b06t_strafe`、`c15t_arrow_glow`（增益光環）；`b01t_flame_aura`、`c15e_fire`（燃燒 `NS_gen_burn`）；`b29e_armor_ring`、`a34t_debuff`（`NS_gen_debuff`）；`b29e_move_slow`（`NS_gen_slow`）；`c17w_root_glow`（`NS_gen_root`）；`a34t_godray`（`NS_gen_godray`）；`a02t_windrun`、`b06t_haste_glow`（`NS_gen_windrun`）；`a02w_orb_projectile`（`NS_gen_orb`） | 見左 | 可用（`preview_batch3*.jpg`） | 已建 | 已見：`a02e_bow_glow`、`a02t_windrun`（淡）、`a07d_glow`、`a07t_eyes`、`b29e_armor_ring`、`b29r_morale_glow`、`a34t_godray`（太淡，已加亮）；其餘未錄 |
+| — | 第 3 批一次性：`a07e_slam`、`b29t_strike_fall`、`b08r_soul_shield_burst`、`c17w_break`、`c17d_heal`、`b04t_shot`、`c15t_arrow_attack`、`b01r_hit`；飛行 `b04w_fire`、`b04t_bullet` | `NS_gen_slam`、`slam_small`、`nova`、`heal`、`muzzle`、共用 `b04w_fire_hit`、`b06e_flame_bolt`、`NS_gen_bullet` | 良好（`preview_batch3.jpg`） | 已建 | 已見：本多 W 的坑與震波、村上 R 的落擊（原本用大號，47 次疊滿畫面，改小號 0.55 倍）；其餘未錄 |
+| — | 第 4 批：英雄自己的施放 9 個（`NS_gen_spell_cast`）、`a34e_iceberg`（`ice_burst`）、`c17r_flash`、`c17t_aurora`、`b29e_thunderclap`（`holy_strike`）、`b29e_slam`、`b29w_earthshock`、`b04e_blast`（`slam`）、`b01e_summon`（`summon`）、`b08e_mana_burn`（`nova`）、`b08d_afterimage`（`fx_crit`）、`b04w_path`、`c15e_burst_arrow`、`b04e_impact`（`b04w_fire_hit`）；飛行 `a34w_bolt`、`a34r_breath`、`c15w_frost_arrow`（`frost_bolt`）、`b08w_fang`、`b08d_fang`、`b08t_sky_fang`（`energy_bolt`） | 見左 | 良好（`preview_batch4.jpg`；飛行要實機看） | 已建 | 見下方第 4 批實機 |
 | — | `c15w_impact`、`b08d_hit_sound` | 共用 `NS_gen_fx_impact_ring`、`NS_gen_fx_hit`（換色） | 同原系統 | 已建 | 未錄 |
 
 另有 `fx_respawn`（#12 復活）：預覽良好（青色光柱＋開環＋上升光點），已建，未錄。
@@ -36,7 +39,9 @@
 
 對照圖在 [docs/acceptance/2026-11-09-vfx-gen/](../acceptance/2026-11-09-vfx-gen/)。實機錄影：`record_hero_spotlight.lua --hero sanada_yukimura`，log 中 `OM_CUE … cue=cast art=effect`、`cue=b06e_hit art=effect`。
 
-還沒做：#3 通用投射物飛行（普攻色帶，要另接 C++）、#5 塔、#10–17 的通用事件（回城、升級、護盾、治療、引導；只有 HUD 或寫死的環，要接觸發點）、`fx_respawn` 的觸發點（復活是新實體，幀分支不會走到）、預設 Bot 陣容其餘約 55 個 cue。
+預設 Bot 陣容 82 個 cue：80 個已有生成特效；`c17w_chain`（連線，要 Niagara 的 Position 型參數 `To`，DreamFX 文字還沒有寫法）與 `b04t_gun_model`（武器模型外觀，不是粒子）不在本管線。
+
+還沒做：#3 通用投射物飛行（普攻色帶，要另接 C++）、#5 塔、#10–17 的通用事件（回城、升級、護盾、治療、引導；只有 HUD 或寫死的環，要接觸發點）、Spotlight 十位與其他英雄。
 
 ## 一局預設對局是什麼
 

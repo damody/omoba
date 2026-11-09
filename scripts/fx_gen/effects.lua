@@ -334,21 +334,21 @@ E.stun = function(L)
     comment = "Stun: three stars circling over the head, halo ring, soft glow; loops until the status ends.",
     props = { "Color Tint = (1.0, 0.75, 0.15, 1.0)" },
     loop = "Infinite", dur = 1.0,
-    bounds = "box(-150.0, -150.0, 120.0, 150.0, 150.0, 300.0)",
+    bounds = "box(-150.0, -150.0, 80.0, 150.0, 150.0, 260.0)",
     emitters = {
       L.glow({ name = "NE_Shade", comment = "Dark disc 130 cm behind the stars.", material = "shade", life = 0.5, rate = 4, loop = "Infinite",
-        z = 205, from = 130, to = 130, sort = -1, color = L.rgb(0.0, 0.0, 0.0, "0.35 * " .. PULSE) }),
+        z = 165, from = 130, to = 130, sort = -1, color = L.rgb(0.0, 0.0, 0.0, "0.35 * " .. PULSE) }),
       L.emitter({ name = "NE_Stars", comment = "3 stars per second, each a full turn: a third of a turn apart they read as one ring of three.",
         material = "gen_star", life = 1.0, count = 3, dur = 1.0, loop = "Infinite",
-        spawn = { L.pos(0, 0, 205), "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };" },
+        spawn = { L.pos(0, 0, 165), "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };" },
         update = {
-          ("Position Particles.Position = hlsl { float3(cos(%s) * 48.0, sin(%s) * 48.0, 205.0 + 8.0 * sin(2.0 * %s)) * %s };"):format(orbit, orbit, orbit, L.S),
+          ("Position Particles.Position = hlsl { float3(cos(%s) * 48.0, sin(%s) * 48.0, 165.0 + 8.0 * sin(2.0 * %s)) * %s };"):format(orbit, orbit, orbit, L.S),
           ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * (34.0 + 8.0 * sin(Particles.Age * 18.0)) * %s };"):format(L.S),
           L.color(L.tint(4.0, "1.0")) } }),
       L.ground({ name = "NE_Halo", comment = "Halo ring 70 -> 110 cm at head height, two pulses a second.", material = "gen_ring", life = 0.5,
-        rate = 2, loop = "Infinite", z = 200, from = 70, to = 110, color = L.tint(2.2, PULSE) }),
+        rate = 2, loop = "Infinite", z = 160, from = 70, to = 110, color = L.tint(2.2, PULSE) }),
       L.glow({ name = "NE_Glow", comment = "Soft glow 110 cm at the head.", material = "gen_glow", life = 0.5, rate = 4, loop = "Infinite",
-        z = 205, from = 110, to = 110, color = L.tint(0.8, "0.6 * " .. PULSE) }),
+        z = 165, from = 110, to = 110, color = L.tint(0.8, "0.6 * " .. PULSE) }),
     },
   })
 end
@@ -515,5 +515,8 @@ E.heavy_hit = function(L)
     },
   })
 end
+
+-- Batch 3: the rest of the default bot roster (effects_roster.lua).
+require("fx_gen.effects_roster")(E)
 
 return E

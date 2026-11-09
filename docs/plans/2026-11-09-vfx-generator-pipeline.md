@@ -50,7 +50,9 @@ omoba 的英雄約 14000 cm（`fx_family.lua`：140 後端單位 × 100；`OmUni
 | 投射物飛行（`b06e_flame_bolt` 等 projectile cue） | script cue 掛在投射物自己身上（`PlayScriptCue` 的 `AttachTo`），`bFxLoop` 讓它持續到投射物消失，`bFxFaceMotion` 每幀轉向移動方向 | 可以，系統要 `loop = "Infinite"`，尾跡用 `world` 發射器 |
 | 普攻出手、受擊 `fx_hit`、投射物命中 `fx_impact_ring`、死亡、復活 | 寫死的圓盤、地面圖或環 | **原本不行**。新增 `OmNativeCombat::EventCue`：該事件的 cue 列有 `Effect` 時改走 CatalogCue，沒有就維持原樣。cue id：`fx_attack`、`fx_hit`、`fx_impact_ring`、`fx_death`、`fx_respawn` |
 
-死亡的觸發點：英雄與單位死亡時後端**不會**送一個生命 0 的戰鬥幀，而是直接把實體移出世界（log：最後一筆 `OM_HP` 還有 60 生命，接著 `OM_CORPSE dying=0 own=1 corpse=1`）。所以 `SynchronizeCombatFrame` 的存活→死亡分支從來不會走到，第一版掛在那裡的 `fx_death` 實機沒有出現。改成 `AOmWorldBridgeActor::RemoveEntity` 判定為死亡（`DyingThisFrame` 或自己的英雄）時，在 `BeginCorpse` 之前呼叫 `AOmUnitActor::PlayDeathEventCue()`。復活同理不會走幀分支（英雄是重新出現的新實體），`fx_respawn` 目前沒有觸發點，留待之後接在英雄重新出現的路徑上。
+死亡的觸發點：英雄與單位死亡時後端**不會**送一個生命 0 的戰鬥幀，而是直接把實體移出世界（log：最後一筆 `OM_HP` 還有 60 生命，接著 `OM_CORPSE dying=0 own=1 corpse=1`）。所以 `SynchronizeCombatFrame` 的存活→死亡分支從來不會走到，第一版掛在那裡的 `fx_death` 實機沒有出現。改成 `AOmWorldBridgeActor::RemoveEntity` 判定為死亡（`DyingThisFrame` 或自己的英雄）時，在 `BeginCorpse` 之前呼叫 `AOmUnitActor::PlayDeathEventCue()`。復活同理不會走幀分支（英雄是重新出現的新實體）。後端雖然每次重生都排 `ScriptEvent::Respawn`，實機對局（`run_moba_split_local`，自己的英雄 08:56:05 死、08:56:09 以新實體 730 回來）客戶端沒有收到任何重生的 script 事件，所以不靠它。改成 `AOmWorldBridgeActor` 記住每個友方英雄實體的擁有者（`OmFrameEntity.owner`），看到它死亡就記下這個擁有者；同一擁有者的新英雄實體出現時呼叫 `AOmUnitActor::PlayRespawnEventCue()`。只限友方：敵方英雄走出戰霧也是「新出現的實體」，會被誤判成重生。死亡與復活走 `EventCue(..., bFrequent=false)`：用較大的同時數上限，並寫 `OM_CUE … cue=fx_death／fx_respawn` 到 log（這行在畫面外剔除之前寫，所以畫面外的也記得到）。
+
+內建暈眩：很多技能的暈眩 buff id 就是 `stun`（不是 `<技能>_stun`），原本只有 `*_stun` 會套 `fx_stun`，`stun` 走一般著色環；`SyncStatusCue` 現在把 `stun` 也對到 `fx_stun`。
 
 `EventCue` 改的是 `OmUnitActor.cpp`（live 輸入），經 `land_to_live` 放回。
 
