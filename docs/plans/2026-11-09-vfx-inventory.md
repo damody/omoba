@@ -181,7 +181,7 @@
   - 太原雪齋 Q：伺服器拒絕施放（`cast refused at settlement reason=summon_placement`）。改在離英雄較遠、兩個不同的點施放，仍然被拒。所以不是站位問題：`cast_settlement::plan_summons` 對任一塊岩石的檢查失敗（召喚數值、擁有者與隊伍、放置）就拒絕整次施放。推測是技能本身的玩法問題，不是缺特效，列為後續。
 - 56 個生成了但這次沒觸發的 cue（`target/fxgen/` 下的錄影都算進去），依原因分：
   - 掛在 `visibility = "hidden"` 的狀態上，約 17 個（`a04w_ambient`、`a20w_waters`、`a21w_attack_projectile`、`a30w_call_bird`、`a35e_seal_flame`、`b07e_insight_beam`、`b10w_spirit_glow`、`b13t_tornado`、`b13d_*`、`b34e_spike_fx`、`c07t_cloud`、`c08w_poison`、`c16r_spirit_glow`、`c24w_viper_poison`、`a29t_spirit_glow` 等）。全部錄影中出現過的 300 種狀態 cue 沒有一個來自 hidden 狀態，所以這類 cue 不會送到畫面。換對局條件也觸發不了。**標記：hidden，刻意不顯示。**是否改由使用者決定，見下方後續事項。
-  - 投射物上的 cue（`a24w_blood_shot`、`b24w_missile`、`b35e_sword_wave`、`a27d_hammer`）：投射物走另一條路，不寫 `OM_CUE` log，要看畫面確認。
+  - 投射物上的 cue（`a24w_blood_shot`、`b24w_missile`、`b35e_sword_wave`、`a27d_hammer`）：已從畫面確認，**看不到**。四招伺服器都回 `cast ok`，但從施放後 0.15 到 1.1 秒逐格看，畫面上沒有飛行物，渲染端 log 也沒有任何投射物紀錄。對照組：同樣是投射物 cue 的 `b06e_flame_bolt`，在一般對局有 `OM_CUE` 紀錄 93 次。投射物畫面走另一條路（`OmProjectileCueStyle`／投射物實體），原因待查，列為後續。
   - 要特定條件：連鎖要第二個目標（`b05w_arc`）、斬殺要低血量目標（`c02t_execute`）、要打建築（`b18t_spikes`）、要死亡或擊殺（`b23d_ghost_death`、`b32d_kill_message`）、要護盾被打破（`a04r_crystal_nova`）、要陷阱被觸發（`c06e_burst`）、被動觸發機率或受傷觸發（`c10r_cleave`、`b35r_lifesteal`、`b03e_vajra`、`c20w_burst`、`b11r_viper_poison_debuff`）。能用多敵人、低血量、建築附近、較長的普攻示範補錄。
   - 目標類型是 `unit_or_point` 的英雄技能，在 spotlight 全部被用戶端拒絕：瀧川 R `a32_asura_blade`、井伊 D `a06_flame_of_anger`、香宗我部 Q `c10_black_dragon_wave`，伺服器都沒收到施放。原因在用戶端的輸入或自動操作（`OmAutoPilot` 對英雄的 unit_or_point 技能瞄準敵方單位時被拒）。這不是特效問題，列為後續，需要改 omfue 輸入程式。
   - 技能沒放出來或沒學：`a32t_sonic_wave`（瀧川 R 被拒）、`a06d_breathe_fire`、`c10w_wave*`、隱藏被動 `a28tw_fire_projectile`、野營回復 `natures_attendants`。
