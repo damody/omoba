@@ -98,6 +98,194 @@ def heights(anim, frames):
     return rows
 
 
+# ---- two-handed grip -------------------------------------------------------------------------------------------------
+# The game attaches a weapon to one hand bone only (OmAnimatedUnitActor native attachments) and plays clips as a single
+# node, so nothing at runtime puts the other hand on a spear. The clip carries it instead: per frame, the weapon's
+# shaft from hand_r and the authored grip (moba_tripo_hero_visuals.lua grip_transform), the point of the shaft nearest
+# the left palm (smoothed over time), the left fist's bar axis (-Z) turned along the shaft, and a two-bone IK of
+# upperarm_l/lowerarm_l to reach it. First the right wrist turns so the shaft runs the way the captured person held the
+# pole, from the left palm to the right one: the fixed grip alone points it wherever the right fist happens to face
+# (Honda 2026-11-10: out of the left arm's reach in every frame, the tip at the camera). Plain math on (x, y, z) and (x, y, z, w) tuples, UE conventions.
+def v_add(a, b): return (a[0] + b[0], a[1] + b[1], a[2] + b[2])
+def v_sub(a, b): return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
+def v_mul(a, k): return (a[0] * k, a[1] * k, a[2] * k)
+def v_dot(a, b): return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+def v_cross(a, b): return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+def v_len(a): return math.sqrt(v_dot(a, a))
+
+
+def v_norm(a):
+    n = v_len(a)
+    return v_mul(a, 1.0 / n) if n > 1e-9 else (0.0, 0.0, 0.0)
+
+
+def q_mul(a, b):
+    # Hamilton product, (x, y, z, w): q_mul(a, b) applies b first, then a (FQuat a * b).
+    ax, ay, az, aw = a
+    bx, by, bz, bw = b
+    return (aw * bx + ax * bw + ay * bz - az * by, aw * by - ax * bz + ay * bw + az * bx,
+            aw * bz + ax * by - ay * bx + az * bw, aw * bw - ax * bx - ay * by - az * bz)
+
+
+def q_inv(q): return (-q[0], -q[1], -q[2], q[3])
+
+
+def q_rot(q, v):
+    t = v_mul(v_cross(q[:3], v), 2.0)
+    return v_add(v_add(v, v_mul(t, q[3])), v_cross(q[:3], t))
+
+
+def q_between(a, b):
+    # The shortest rotation taking direction a onto direction b.
+    a, b = v_norm(a), v_norm(b)
+    d = v_dot(a, b)
+    if d < -0.999999:
+        axis = v_cross((1.0, 0.0, 0.0), a)
+        if v_len(axis) < 1e-6:
+            axis = v_cross((0.0, 1.0, 0.0), a)
+        axis = v_norm(axis)
+        return (axis[0], axis[1], axis[2], 0.0)
+    c = v_cross(a, b)
+    q = (c[0], c[1], c[2], 1.0 + d)
+    n = math.sqrt(sum(x * x for x in q))
+    return tuple(x / n for x in q)
+
+
+def tup_v(v): return (v.x, v.y, v.z)
+def tup_q(q): return (q.x, q.y, q.z, q.w)
+
+
+PALM = (0.0, -7.0, 0.0)
+
+
+def two_hand_fix(anim, spec):
+    ctrl = anim.get_editor_property('controller')
+    keys = unreal.AnimationLibrary.get_num_frames(anim) + 1
+    length = anim.get_play_length()
+    bones = ('clavicle_l', 'upperarm_l', 'lowerarm_l', 'hand_l', 'lowerarm_r', 'hand_r')
+    pitch, yaw, roll = spec['rotation_deg']
+    grip_q = tup_q(unreal.Rotator(roll=roll, pitch=pitch, yaw=yaw).quaternion())
+    grip_t = tuple(spec['translation_cm'])
+    scale = float(spec['scale'])
+    center = float(spec.get('center_z') or 0.0)
+    x_right = float(spec.get('grip') or 0.0) * 100.0
+    frames = []
+    for i in range(keys):
+        t = length * i / max(1, keys - 1)
+        pose = unreal.AnimPoseExtensions.get_anim_pose_at_time(anim, t, unreal.AnimPoseEvaluationOptions())
+        row = {}
+        for b in bones:
+            w = unreal.AnimPoseExtensions.get_bone_pose(pose, b, unreal.AnimPoseSpaces.WORLD)
+            l = unreal.AnimPoseExtensions.get_bone_pose(pose, b, unreal.AnimPoseSpaces.LOCAL)
+            row[b] = {'p': tup_v(w.translation), 'q': tup_q(w.rotation), 'lp': tup_v(l.translation), 'ls': tup_v(l.scale3d)}
+        frames.append(row)
+
+    # Shaft in component space: a mesh-local point (x, 0, center_z) through the grip (scale, rotate, offset) and hand_r.
+    def shaft_point(row, x):
+        local = v_add(q_rot(grip_q, (x * scale, 0.0, center * scale)), grip_t)
+        return v_add(row['hand_r']['p'], q_rot(row['hand_r']['q'], local))
+
+    # The pole's line in the capture: left palm -> right palm, smoothed; kept from the last frame where the palms are apart.
+    lines, last = [], None
+    for row in frames:
+        rp = v_add(row['hand_r']['p'], q_rot(row['hand_r']['q'], PALM))
+        lp = v_add(row['hand_l']['p'], q_rot(row['hand_l']['q'], PALM))
+        d = v_sub(rp, lp)
+        if v_len(d) > 3.0:
+            last = v_norm(d)
+        lines.append(last)
+    fallback = next((d for d in lines if d), None)
+    lines = [d or fallback for d in lines]
+    if fallback:
+        for k, row in enumerate(frames):
+            window = lines[max(0, k - 4):k + 5]
+            want = v_norm((sum(d[0] for d in window), sum(d[1] for d in window), sum(d[2] for d in window)))
+            tip = v_sub(shaft_point(row, x_right + 1.0), shaft_point(row, x_right))     # the shaft toward the tip
+            row['hand_r']['q'] = q_mul(q_between(tip, want), row['hand_r']['q'])
+    first = frames[0]
+    arm = v_len(v_sub(first['lowerarm_l']['p'], first['upperarm_l']['p'])) + v_len(v_sub(first['hand_l']['p'], first['lowerarm_l']['p']))
+    # The left fist sits on the shaft at least `near` from the right one (in mesh units along X; + is toward the butt).
+    # First choice: where the left palm already is, projected on the shaft. When that is out of the arm's reach (chibi
+    # heroes have arms of about 24 cm), the point of the shaft nearest the left shoulder, on either side of the right fist.
+    near = 0.3 * arm / scale
+    right_gap = 0.0
+    params = []
+    for row in frames:
+        a, b = shaft_point(row, x_right), shaft_point(row, x_right - 1.0)
+        unit = max(v_len(v_sub(b, a)), 1e-6)
+        axis = v_mul(v_sub(b, a), 1.0 / unit)
+        rpalm = v_add(row['hand_r']['p'], q_rot(row['hand_r']['q'], PALM))
+        right_gap = max(right_gap, v_len(v_sub(rpalm, a)))
+
+        def keep_off(t):
+            return t if abs(t) >= near else (near if t >= 0 else -near)
+        palm = v_add(row['hand_l']['p'], q_rot(row['hand_l']['q'], PALM))
+        t = keep_off(v_dot(v_sub(palm, a), axis) / unit)
+        if v_len(v_sub(v_add(a, v_mul(axis, t * unit)), row['upperarm_l']['p'])) > arm * 0.95:
+            t = keep_off(v_dot(v_sub(row['upperarm_l']['p'], a), axis) / unit)
+        params.append(t)
+    smooth = []
+    for k in range(len(params)):
+        window = params[max(0, k - 6):k + 7]
+        smooth.append(sum(window) / len(window))
+    misses = 0
+    out = {b: ([], [], []) for b in ('upperarm_l', 'lowerarm_l', 'hand_l', 'hand_r')}
+    for row, t in zip(frames, smooth):
+        target = shaft_point(row, x_right - t)
+        shaft = v_norm(v_sub(shaft_point(row, x_right), target))      # toward the tip
+        q_hand = row['hand_l']['q']
+        bar = q_rot(q_hand, (0.0, 0.0, -1.0))
+        want = shaft if v_dot(bar, shaft) >= 0 else v_mul(shaft, -1.0)
+        q_hand_new = q_mul(q_between(bar, want), q_hand)
+        wrist = v_sub(target, q_rot(q_hand_new, PALM))
+        s_, e_, w_ = row['upperarm_l']['p'], row['lowerarm_l']['p'], row['hand_l']['p']
+        l1, l2 = v_len(v_sub(e_, s_)), v_len(v_sub(w_, e_))
+        to = v_sub(wrist, s_)
+        d = v_len(to)
+        if d > (l1 + l2) * 0.999:
+            misses += 1
+        d = min(max(d, abs(l1 - l2) * 1.001 + 1e-3), (l1 + l2) * 0.999)
+        dirn = v_norm(to)
+        bend = v_sub(v_sub(e_, s_), v_mul(dirn, v_dot(v_sub(e_, s_), dirn)))
+        bend = v_norm(bend) if v_len(bend) > 1e-3 else (0.0, 0.0, -1.0)
+        along = (l1 * l1 - l2 * l2 + d * d) / (2 * d)
+        up = math.sqrt(max(0.0, l1 * l1 - along * along))
+        elbow = v_add(s_, v_add(v_mul(dirn, along), v_mul(bend, up)))
+        reach = v_add(s_, v_mul(dirn, d))
+        r_up = q_between(v_sub(e_, s_), v_sub(elbow, s_))
+        q_up = q_mul(r_up, row['upperarm_l']['q'])
+        moved_wrist = v_add(elbow, q_rot(r_up, v_sub(w_, e_)))
+        r_low = q_between(v_sub(moved_wrist, elbow), v_sub(reach, elbow))
+        q_low = q_mul(r_low, q_mul(r_up, row['lowerarm_l']['q']))
+        for name, world, parent in (('upperarm_l', q_up, row['clavicle_l']['q']), ('lowerarm_l', q_low, q_up),
+                                    ('hand_l', q_hand_new, q_low), ('hand_r', row['hand_r']['q'], row['lowerarm_r']['q'])):
+            local = q_mul(q_inv(parent), world)
+            pos, rot, scl = out[name]
+            pos.append(unreal.Vector(*row[name]['lp']))
+            rot.append(unreal.Quat(*local))
+            scl.append(unreal.Vector(*row[name]['ls']))
+    ctrl.open_bracket(unreal.Text('FlowHMR two-handed grip'), False)
+    for name, (pos, rot, scl) in out.items():
+        assert ctrl.set_bone_track_keys(name, pos, rot, scl, False), 'could not write the track of ' + name
+    ctrl.close_bracket(False)
+    unreal.EditorAssetLibrary.save_loaded_asset(anim)
+    # Where the left palm ended up against the shaft, measured on the written clip.
+    gaps = []
+    for i in range(0, keys, max(1, keys // 12)):
+        pose = unreal.AnimPoseExtensions.get_anim_pose_at_time(anim, length * i / max(1, keys - 1), unreal.AnimPoseEvaluationOptions())
+        hl = unreal.AnimPoseExtensions.get_bone_pose(pose, 'hand_l', unreal.AnimPoseSpaces.WORLD)
+        hr = unreal.AnimPoseExtensions.get_bone_pose(pose, 'hand_r', unreal.AnimPoseSpaces.WORLD)
+        palm = v_add(tup_v(hl.translation), q_rot(tup_q(hl.rotation), PALM))
+        row = {'hand_r': {'p': tup_v(hr.translation), 'q': tup_q(hr.rotation)}}
+        a, b = shaft_point(row, x_right), shaft_point(row, x_right - 1.0)
+        axis = v_norm(v_sub(b, a))
+        off = v_sub(palm, a)
+        gaps.append(v_len(v_sub(off, v_mul(axis, v_dot(off, axis)))))
+    result['two_hand'] = {'frames': keys, 'out_of_reach_frames': misses, 'grip_offset_mean_cm': round(sum(smooth) / len(smooth) * scale, 1),
+                          'right_palm_to_grip_max_cm': round(right_gap, 2), 'arm_cm': round(arm, 1),
+                          'palm_to_shaft_max_cm': round(max(gaps), 2)}
+
+
 def retarget():
     library = first(import_fbx(plan['library_fbx'], f'{RUN}/Library', mesh_options(False)), unreal.SkeletalMesh)
     hero = first(import_fbx(plan['hero_fbx'], HERO_DIR, mesh_options(True)), unreal.SkeletalMesh)
@@ -172,6 +360,8 @@ def retarget():
     assert len(retargeted) == 1, f'batch retarget produced {outputs}'
     out = retargeted[0]
     unreal.EditorAssetLibrary.save_loaded_asset(out)
+    if (plan.get('weapon') or {}).get('two_hand'):
+        two_hand_fix(out, plan['weapon'])
     result['source_clip'] = clip.get_path_name()
     result['hero_mesh'] = hero.get_path_name()
     result['library_mesh'] = library.get_path_name()

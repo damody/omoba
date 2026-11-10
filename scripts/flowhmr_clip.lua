@@ -47,7 +47,7 @@ local REQUIRED={
 }
 
 local command=arg[1];local options={};local i=2
-local FLAGS={['--static-camera']=true,['--synthetic']=true,['--loop']=true,['--trim']=true,['--no-weapon']=true}
+local FLAGS={['--static-camera']=true,['--synthetic']=true,['--loop']=true,['--trim']=true,['--ground']=true,['--no-weapon']=true,['--one-hand']=true}
 while i<=#arg do
   local key=arg[i];assert(key:match('^%-%-'),'unexpected argument '..key)
   if FLAGS[key] then options[key]=true;i=i+1 else options[key]=assert(arg[i+1],key..' needs a value');i=i+2 end
@@ -189,10 +189,10 @@ function steps.bake(name)
   assert(motion=='synthetic'or p.is_file(motion),'missing motion '..tostring(motion)..' (run infer, or pass --npz)')
   local out=p.join(WORK,'baked',name..'.fbx');p.mkdir_p(p.parent(out))
   local args={'--library',LIBRARY,'--motion',motion,'--out',out,'--report',p.join(WORK,'baked',name..'.json')}
-  for _,key in ipairs({'--face','--face-frame','--root-motion','--first','--last','--ratio','--loop-min','--loop-max','--blend','--hold','--trim-level','--hand'})do
+  for _,key in ipairs({'--face','--face-frame','--root-motion','--first','--last','--ratio','--loop-min','--loop-max','--blend','--hold','--trim-level','--hand','--speed','--settle'})do
     if options[key]then args[#args+1]=key;args[#args+1]=options[key]end
   end
-  for _,flag in ipairs({'--loop','--trim'})do if options[flag]then args[#args+1]=flag end end
+  for _,flag in ipairs({'--loop','--trim','--ground'})do if options[flag]then args[#args+1]=flag end end
   run_blender('flowhmr_to_library.py',args,'bake '..name)
   assert(p.is_file(out),'bake wrote nothing');print('flowhmr bake: wrote '..out)
   return out
@@ -235,6 +235,33 @@ local function normalized(source,out,kind)
   return out
 end
 
+-- The hero's weapon as the game attaches it (moba_tripo_hero_visuals.lua weapons and grip_transform), for the renders;
+-- nil for a hero without one or with --no-weapon.
+local function weapon_spec(hero)
+  if options['--no-weapon']then return nil end
+  local text=p.read(p.join(b.root,'scripts/lua_data/templates/moba_tripo_hero_visuals.lua'))
+  local row
+  for body in text:gmatch('\n%s*'..hero..'=(%b{})')do if body:match('^{mesh=')then row=body break end end
+  if not row then return nil end
+  local w=assert(load('return '..row,'weapon','t',{}))()
+  local fbx=p.join(b.root,'omfue/SourceArt/Structures/TripoStaticV1',w.mesh,w.mesh..'.fbx')
+  if not p.is_file(fbx)then return nil end
+  -- grip_transform of moba_tripo_hero_visuals.lua: the palm at (0,-7,0) of the hand frame.
+  local s,gx=w.length,w.grip*100
+  local t,rot
+  if w.along=='fingers'then t,rot={0,-7+s*gx,-s*w.center_z},{0,-90,0}
+  elseif w.hand=='hand_r' and not w.flip then t,rot={s*w.center_z,-7,-s*gx},{90,0,0}
+  else t,rot={-s*w.center_z,-7,s*gx},{-90,0,0}end
+  -- Two-handed (the style's weapon class holds with both hands; flowhmr_styles.lua): the clip's left hand goes on the
+  -- shaft (flowhmr_ue_retarget.py two_hand_fix). Only for a weapon on hand_r; --one-hand turns it off.
+  local styles=require('flowhmr_styles')
+  local class=(styles.HEROES[hero]or{}).weapon or styles.MESH_CLASS[w.mesh]
+  local two=class and styles.WEAPONS[class] and styles.WEAPONS[class].hand=='both' and class~='dual_pistol'
+    and w.hand=='hand_r' and not w.both_hands and not options['--one-hand']
+  return {mesh=w.mesh,fbx=fbx,bone=w.hand,scale=s,translation_cm=t,rotation_deg=rot,grip=w.grip,center_z=w.center_z,
+    two_hand=two or nil}
+end
+
 function steps.retarget(name)
   local hero=hero_option()
   local baked=p.join(WORK,'baked',name..'.fbx');assert(p.is_file(baked),'missing '..baked..' (run bake)')
@@ -246,7 +273,7 @@ function steps.retarget(name)
   local plan={mode='retarget',tag='r'..stamp(),hero=hero,frames=frames,clip=name,
     library_fbx=normalized(LIBRARY,p.join(rigs,'animation_library.fbx'),'mesh'),
     hero_fbx=normalized(p.join(HEROES,hero,hero..'.fbx'),p.join(rigs,hero..'.fbx'),'mesh'),
-    clip_fbx=normalized(baked,p.join(rigs,'clips',name..'.fbx'),'clip')}
+    clip_fbx=normalized(baked,p.join(rigs,'clips',name..'.fbx'),'clip'),weapon=weapon_spec(hero)}
   local exe,file=editor(),project()
   local out_dir=p.join(WORK,'retargeted');p.mkdir_p(out_dir)
   plan.result=p.join(out_dir,name..'-'..hero..'.json')
@@ -281,26 +308,6 @@ function steps.retarget(name)
   assert(#failures==0,'retargeted clip does not follow the source:\n'..table.concat(failures,'\n'))
   print(('flowhmr retarget: PASS %s -> %s (%d chains, facing %+d deg) %s'):format(name,hero,value.target_rig_chains,value.facing.correction_deg,value.retargeted_clip))
   return plan.result
-end
-
--- The hero's weapon as the game attaches it (moba_tripo_hero_visuals.lua weapons and grip_transform), for the renders;
--- nil for a hero without one or with --no-weapon.
-local function weapon_spec(hero)
-  if options['--no-weapon']then return nil end
-  local text=p.read(p.join(b.root,'scripts/lua_data/templates/moba_tripo_hero_visuals.lua'))
-  local row
-  for body in text:gmatch('\n%s*'..hero..'=(%b{})')do if body:match('^{mesh=')then row=body break end end
-  if not row then return nil end
-  local w=assert(load('return '..row,'weapon','t',{}))()
-  local fbx=p.join(b.root,'omfue/SourceArt/Structures/TripoStaticV1',w.mesh,w.mesh..'.fbx')
-  if not p.is_file(fbx)then return nil end
-  -- grip_transform of moba_tripo_hero_visuals.lua: the palm at (0,-7,0) of the hand frame.
-  local s,gx=w.length,w.grip*100
-  local t,rot
-  if w.along=='fingers'then t,rot={0,-7+s*gx,-s*w.center_z},{0,-90,0}
-  elseif w.hand=='hand_r' and not w.flip then t,rot={s*w.center_z,-7,-s*gx},{90,0,0}
-  else t,rot={-s*w.center_z,-7,s*gx},{-90,0,0}end
-  return {mesh=w.mesh,fbx=fbx,bone=w.hand,scale=s,translation_cm=t,rotation_deg=rot}
 end
 
 function steps.render(name,movie)
@@ -403,7 +410,8 @@ function steps.demo(name)
   local out=p.absolute(options['--out']or p.join(WORK,'demo',name..'-'..hero..'.mp4'),b.root);p.mkdir_p(p.parent(out))
   local report=j.read(p.join(WORK,'baked',name..'.json'))
   local args={'-I',p.join(b.root,'scripts/flowhmr_demo_video.py'),'--video',video,'--frames',frames_dir,'--hero',hero,'--out',out,
-    '--fps',tostring(report.fps or 30),'--first',tostring(report.first or 0),'--title',name}
+    '--fps',tostring(report.fps or 30),'--first',tostring(report.speed and report.speed.source_first or report.first or 0),
+    '--step',tostring(report.speed and report.speed.source_step or 1),'--title',name}
   local result=r.run(PYTHON,args,{cwd=b.root,check=false})
   io.write(result.stdout or'');assert(result.exit_code==0 and p.is_file(out),'demo compose failed:\n'..tostring(result.stderr):sub(-1200))
   print('flowhmr demo: '..out)

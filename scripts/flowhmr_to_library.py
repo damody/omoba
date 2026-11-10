@@ -9,7 +9,7 @@
 #   blender -b --python-exit-code 1 -P scripts/flowhmr_to_library.py -- --library <animation_library.fbx>
 #           --motion <flowhmr.npz | synthetic> --out <clip.fbx> [--report <json>] [--face first|clip|none]
 #           [--root-motion keep|inplace] [--first N] [--last N] [--ratio R]
-#           [--loop [--loop-min N] [--loop-max N] [--blend N]] [--trim [--hold N]] [--hand r|l|both]
+#           [--loop [--loop-min N] [--loop-max N] [--blend N]] [--trim [--hold N]] [--hand r|l|both] [--speed X]
 import argparse
 import json
 import sys
@@ -44,6 +44,12 @@ parser.add_argument('--trim-level', type=float, default=0.3,
                     help='--trim keeps where the smoothed motion passes this share of its peak (0.15 kept the slow breathing '
                          'before a heavy wind-up: 4-6 s attacks on Honda 2026-11-10)')
 parser.add_argument('--hand', choices=('r', 'l', 'both'), default='r', help='weapon hand, for the contact suggestion')
+parser.add_argument('--settle', type=int, default=0,
+                    help='ease the last N frames back into the first pose (an action that ends where it started, in guard)')
+parser.add_argument('--ground', action='store_true',
+                    help='lift the pelvis on frames where a foot would go under the floor (bake twice: measure, then lift)')
+parser.add_argument('--speed', type=float, default=1.0,
+                    help='play the cut faster (>1) or slower: resampled after --loop/--trim, a loop stays seamless')
 args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:])
 
 FPS = 30
@@ -221,6 +227,45 @@ if args.trim:
         trim_report = {'from': [first, last], 'to': [new_first, new_last], 'peak_deg_per_frame': round(peak, 2)}
         print(f'OM_FLOWHMR trim {first}-{last} -> {new_first}-{new_last}')
         first, last = new_first, new_last
+settle_report = None
+if args.settle > 0 and not loop_report:
+    # The tail eases into the first frame's pose and pelvis height (Honda 2026-11-10: 戰國最強 ended 20+ cm low).
+    n = min(args.settle, (last - first) // 2)
+    pelvis_path = np.array(pelvis_path, np.float64)
+    before = float(q_angle(quats[last], quats[first]).mean())
+    for k in range(last - n + 1, last + 1):
+        t = (k - (last - n)) / n
+        w = t * t * (3 - 2 * t)
+        delta = q_mul(q_conj(quats[k]), quats[first])
+        quats[k] = q_mul(quats[k], q_pow(delta, w))
+        pelvis_path[k][1] = (1 - w) * pelvis_path[k][1] + w * pelvis_path[first][1]
+    poses[:, :BODY] = q_to_aa(quats)
+    settle_report = {'frames': n, 'end_to_start_deg_before': round(before, 2)}
+    print(f'OM_FLOWHMR settle last {n} frames (end was {before:.1f} deg from the start pose)')
+speed_report = None
+if abs(args.speed - 1.0) > 1e-3:
+    # Resample [first, last] (a loop: [first, last + 1), its wrap) at speed x: slerp every joint, lerp the pelvis path.
+    assert 0.25 <= args.speed <= 4.0, '--speed between 0.25 and 4'
+    span = (last + 1 - first) if loop_report else (last - first)
+    count = max(2, int(round(span / args.speed)) + (0 if loop_report else 1))
+    step = span / (count if loop_report else count - 1)
+    allq = aa_to_q(poses)
+    newq, newp = [], []
+    for k in range(count):
+        x = first + k * step
+        i0 = min(int(np.floor(x)), total - 1)
+        i1 = min(i0 + 1, total - 1)
+        w = x - i0
+        a, b = allq[i0], allq[i1]
+        b = np.where(np.sum(a * b, axis=-1, keepdims=True) < 0, -b, b)
+        newq.append(q_mul(a, q_pow(q_mul(q_conj(a), b), w)))
+        newp.append((1 - w) * np.asarray(pelvis_path[i0]) + w * np.asarray(pelvis_path[i1]))
+    speed_report = {'speed': args.speed, 'source_first': first, 'source_step': step, 'frames': count}
+    poses = q_to_aa(np.array(newq))
+    pelvis_path = np.array(newp)
+    quats = aa_to_q(poses[:, :BODY])
+    total, first, last = count, 0, count - 1
+    print(f'OM_FLOWHMR speed x{args.speed:g}: {count} frames')
 
 
 def quat(axis_angle):
@@ -311,17 +356,25 @@ bpy.context.view_layer.update()
 order = sorted(PAIRS, key=lambda row: len(library.pose.bones[row[0]].parent_recursive))
 to_armature = to_world.inverted()
 hand_joints = poses.shape[1] == 52
-frames = 0
 TRACKED = ('pelvis', 'Head', 'hand_r', 'hand_l', 'foot_l', 'foot_r', 'ball_l', 'ball_r')
-track = []
-for frame in range(first, last + 1):
+
+
+def bake_pass(lift):
+    global frames, track
+    frames, track = 0, []
+    for frame in range(first, last + 1):
+        bake_frame(frame, lift[frame - first] if lift is not None else 0.0)
+
+
+def bake_frame(frame, lift):
+    global frames
     world = smpl_world(frame)
     path = blender_point(pelvis_path[frame])
     if args.root_motion == 'inplace':
         horizontal = Vector((0, 0, 0))
     else:
         horizontal = turn @ Vector((path.x - start.x, path.y - start.y, 0)) * ratio
-    height = (path.z - floor) * ratio
+    height = (path.z - floor) * ratio + lift
     for bone, joint in order:
         if joint >= len(world):
             continue
@@ -337,6 +390,21 @@ for frame in range(first, last + 1):
         pb.keyframe_insert('location', frame=frames)
     track.append([list((to_world @ library.pose.bones[name].matrix).translation * 100) for name in TRACKED])
     frames += 1
+
+
+frames, track = 0, []
+bake_pass(None)
+ground_report = None
+if args.ground:
+    # The lowest of the feet per frame (cm, Z up); lift where it is under the floor, a running max over 5 frames so the
+    # body rises and settles instead of popping. Lifts are in library meters for the pelvis height.
+    low = np.array(track)[:, [TRACKED.index(n) for n in ('foot_l', 'foot_r', 'ball_l', 'ball_r')], 2].min(axis=1)
+    need = np.maximum(0.0, -low)
+    if need.max() > 0.5:
+        lift = np.array([need[max(0, k - 2):k + 3].max() for k in range(len(need))]) / 100.0
+        bake_pass(lift)
+        ground_report = {'max_lift_cm': round(float(need.max()), 2), 'frames_lifted': int((need > 0.5).sum())}
+        print(f'OM_FLOWHMR ground: lifted up to {need.max():.1f} cm on {(need > 0.5).sum()} frames')
 print(f'OM_FLOWHMR baked {frames} frames (hands {"on" if hand_joints else "off"})')
 
 # Spot values the UE-side check compares against: world positions (cm, library world axes) at the middle frame.
@@ -427,5 +495,7 @@ if args.report:
         json.dump({'schema': 'omoba.flowhmr-bake.v1', 'source': source_name, 'out': args.out, 'frames': frames, 'fps': FPS,
                    'first': first, 'last': last, 'source_frames': total, 'ratio': ratio, 'subject_pelvis_m': subject_height,
                    'facing_deg': degrees(facing), 'root_motion': args.root_motion, 'hands': hand_joints,
-                   'probe_frame': mid, 'probe_world_cm': probe, 'loop': loop_report, 'trim': trim_report, 'qc': qc}, f, indent=1)
+                   'probe_frame': mid, 'probe_world_cm': probe, 'loop': loop_report, 'trim': trim_report, 'speed': speed_report,
+                   'settle': settle_report, 'ground': ground_report,
+                   'qc': qc}, f, indent=1)
 print('OM_FLOWHMR wrote', args.out)

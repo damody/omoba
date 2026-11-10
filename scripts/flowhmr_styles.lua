@@ -57,30 +57,36 @@ M.GRIP_OF={great_spear='pole',cross_spear='pole',naginata='pole',staff='pole',cl
   nodachi='blade',tanto='blade',bow='bow',short_bow='bow',matchlock='gun',dual_pistol='gun'}
 
 -- How weight changes the movement. `action` goes into every strike, cast and skill; `idle` and `walk` into the loops.
+-- Every action is video-game style (使用者 2026-11-10: 攻擊要夠誇張、暴擊要暴力要快、走路太慢): big readable poses,
+-- explosive speed, huge follow-through. Weight shows in how the body coils and lands, never in slowness.
+M.GAME_STYLE='Video game action style: exaggerated, dynamic and explosive, big readable silhouettes, every move fast and '
+  ..'committed like a fighting game character, no slow motion.'
 M.WEIGHT={
   heavy={
-    action='The weapon is very heavy: a slow, deliberate wind-up, the weight visibly pulls the body, a wide low planted '
-      ..'stance, hips and shoulders drive the swing, the follow-through carries the whole body and the recovery is slow and heavy.',
-    idle='Weight settled low on both feet, the heavy weapon held steady with visible effort, slow deep breathing.',
-    walk='Heavy grounded steps that land with weight, the upper body steady under the heavy weapon carried at the side.',
+    action='The weapon is heavy: a short, powerful wind-up that coils the whole body, then an explosive, violent and very fast '
+      ..'strike with a huge exaggerated follow-through that drags the body after it, a wide low stance that slams into the '
+      ..'floor at the impact, then a quick snap back to guard. The weight shows in the power and the impact, not in slowness.',
+    idle='Weight settled low on both feet, the heavy weapon held ready, chest rising with strong breathing, a menacing presence.',
+    walk='Heavy powerful steps that hit the floor hard, shoulders rolling with each stride, the weapon carried ready.',
   },
   medium={
-    action='Balanced and precise: a short clean wind-up, a crisp committed strike with the hips, and a controlled return to guard.',
-    idle='Balanced, alert guard, weight evenly on both feet, calm breathing.',
-    walk='An even, confident pace, the weapon carried steadily.',
+    action='Sharp and aggressive: a very short wind-up, a lightning-fast committed strike driven by the hips with a big '
+      ..'exaggerated follow-through, then a crisp snap back to guard.',
+    idle='Alert, coiled guard, weight evenly on both feet, ready to spring.',
+    walk='A confident, energetic stride, the weapon carried ready.',
   },
   light={
-    action='Light and agile: quick snappy movement on the balls of the feet, almost no wind-up, fast flicks, springy footwork '
-      ..'and an immediate recovery.',
-    idle='Light on the balls of the feet, relaxed and springy, small quick weight shifts.',
-    walk='Light quick steps, springy and nimble.',
+    action='Light and blindingly fast: almost no wind-up, whip-fast flicks and spins on the balls of the feet, springy '
+      ..'footwork, exaggerated acrobatic flair, and an instant recovery.',
+    idle='Light on the balls of the feet, bouncing slightly, small quick weight shifts.',
+    walk='Light quick springy steps, nimble and bouncy.',
   },
 }
 -- How the body takes a blow (the hit slot), by weight.
 M.HIT={
-  heavy='barely knocked back: a short, heavy recoil of the chest and one grounded half step, then straight back to guard',
-  medium='a clear recoil of the chest and a half step back, then a controlled return to guard',
-  light='a quick springy recoil, one light hop back, then an immediate return to guard',
+  heavy='a hard, exaggerated recoil of the chest and head, one heavy stomp back, then a fast angry return to guard',
+  medium='a big snapping recoil of the chest and a quick step back, then a fast return to guard',
+  light='a big whiplash recoil, a light hop back, then an instant return to guard',
 }
 -- Standing posture by gender (idle).
 M.STANCE={
@@ -88,11 +94,16 @@ M.STANCE={
   female='feet closer together, upright and composed, one hip slightly settled',
 }
 -- Gait by gender: the walk loop and the small weight shifts of the idle.
+-- Both brisk (the game moves heroes at 350 units/s: a stroll looks like sliding).
 M.GAIT={
-  male='a masculine walk: a fairly wide track, firm heel strikes, shoulders squared and swaying slightly, a relaxed broad arm swing',
-  female='a feminine walk: light steps placed close to one line, a narrow track, upright posture with a gentle hip sway, a '
-    ..'smaller graceful arm swing',
+  male='a brisk, fast masculine march into battle: long strides, a fairly wide track, firm heel strikes, shoulders squared '
+    ..'and swaying, a strong arm swing',
+  female='a brisk, fast feminine walk: quick light steps placed close to one line, a narrow track, upright posture with a '
+    ..'clear hip sway, a graceful arm swing',
 }
+-- Playback speed applied when baking (flowhmr_to_library.py --speed), on top of the prompt: generated video runs slower
+-- than game motion (Honda 2026-11-10 walk cycle 1.25 s, attacks 3.5-4 s).
+M.SPEED={idle=1.0,move=1.35,attack=1.5,critical=1.6,cast=1.4,hit=1.4,death=1.2,ability=1.4}
 M.BUILD={
   burly='a tall, broad-shouldered, heavily built',
   stocky='a stocky, powerful',
@@ -112,18 +123,131 @@ M.HEROES={
     skills={
       a07_unscathed='plants both feet wide, brings the heavy spear upright in front of the body in an unbreakable guard, '
         ..'braces the whole body as if blows rain on it, holds firm without flinching for a moment, then relaxes back to guard',
-      a07_red_thunder='raises the heavy spear high overhead with both hands and slams its butt down into the floor with '
-        ..'tremendous force, dropping into a deep low stance at the impact, then rises slowly back to guard',
-      a07_strongest='stamps one foot, throws the chest open and roars a battle cry with the heavy spear raised high in one '
-        ..'hand, the whole body swelling with power, then swings the spear down into a fierce ready stance',
-      a07_rouse='gives a short sharp shout, rolls the heavy spear in a quick figure-eight spin in front of the body, and '
-        ..'settles into an eager forward-leaning guard',
-    }},
-  -- Gender only, for now (weapon from the omfue mesh or the role; build and persona to be written before the full run).
-  chacha={gender='female'},inahime={gender='female'},ise_hime={gender='female'},izumo_no_okuni={gender='female'},
-  kikuhime={gender='female'},koihime={gender='female'},matsuhime={gender='female'},mochizuki_chiyome={gender='female'},
-  mogami_yoshihime={gender='female'},nene={gender='female'},nohime={gender='female'},oichi={gender='female'},
-  omatsu={gender='female'},tachibana_ginchiyo={gender='female'},tamako={gender='female'},zuiryuin_nisshu={gender='female'},
+      a07_red_thunder='whips the heavy spear high overhead with both hands and slams it down into the floor with '
+        ..'tremendous force, dropping into a deep low stance at the impact, then springs back to guard',
+      a07_strongest='stamps one foot hard, throws the chest open and roars a huge battle cry with the heavy spear thrust '
+        ..'high overhead in both hands, the whole body swelling with power, then whips the spear down into a fierce wide stance',
+      a07_rouse='gives a sharp shout, whirls the heavy spear in a fast figure-eight spin in front of the body with both '
+        ..'hands, and slams into an eager forward-leaning guard',
+    },source='mesh weapon_tonbokiri; package A07; persona hand-written'},
+  -- 2026-11-10 draft for the whole roster, for the user to review before the full run. source says where each field
+  -- comes from: mesh = the omfue weapon model (moba_tripo_hero_visuals.lua weapons), package = the hero package text
+  -- (docs/character_pipeline/packages/<hero>), history = the historical figure's usual image (an assumption). review
+  -- lists what is a guess; `plan` and `roster` print it.
+  akechi_hidemitsu={gender='male',build='athletic',weapon='katana',persona='a phantom swordsman who slips between his own afterimages',
+    source='package',review={'weapon: katana assumed'}},
+  akechi_mitsuhide={gender='male',build='athletic',weapon='katana',persona='a cool, calculating general wreathed in blood and fire',
+    source='package',review={'weapon: katana assumed'}},
+  akiyama_nobutomo={gender='male',build='stocky',weapon='cross_spear',persona='the raging bull of the Takeda vanguard',
+    source='history',review={'weapon','build'}},
+  asai_nagamasa={gender='male',build='athletic',weapon='katana',persona='a noble young lord torn between honour and loyalty',
+    source='mesh weapon_katana; history'},
+  ashikaga_yoshiaki={gender='male',build='slim',weapon='fan',persona='the scheming last shogun, elegant and petty',
+    source='history',review={'weapon','role'}},
+  baba_nobufusa={gender='male',build='stocky',weapon='great_spear',persona='a Takeda veteran who fought seventy battles without a wound',
+    source='history',review={'weapon'}},
+  chacha={gender='female',build='slim',weapon='fan',persona='the proud, imperious lady of Osaka castle',source='history',review={'weapon','role'}},
+  chosokabe_motochika={gender='male',build='athletic',weapon='great_spear',persona='the fiery lord of Shikoku who burns like a demon',
+    source='package; history',review={'weapon: melee that turns ranged'}},
+  date_masamune={gender='male',build='athletic',weapon='katana',persona='the one-eyed dragon, bold and flamboyant',source='mesh weapon_katana; history'},
+  fuma_kotaro={gender='male',build='burly',weapon='tanto',persona='the towering, feral ninja chief of the Fuma',source='history',review={'weapon'}},
+  hachisuka_masakatsu={gender='male',build='stocky',weapon='katana',persona='a rough river-bandit chief turned loyal retainer',source='history',review={'weapon'}},
+  hashiba_hideyoshi={gender='male',build='slim',weapon='katana',persona='a quick-witted, cheerful upstart who rose from a peasant',
+    source='history',review={'weapon'}},
+  hattori_hanzo={gender='male',build='athletic',weapon='tanto',persona='a silent, deadly Iga ninja master',source='history'},
+  hirate_masahide={gender='male',build='elder',weapon='katana',persona='a stern, devoted old mentor',source='history',review={'weapon'}},
+  honda_masanobu={gender='male',build='elder',weapon='fan',persona='a cunning, soft-spoken strategist',source='history',review={'weapon','role'}},
+  honganji_kennyo={gender='male',build='stocky',weapon='staff',persona='a warrior-monk abbot leading fanatic followers',source='history',review={'weapon'}},
+  ii_naomasa={gender='male',build='athletic',weapon='great_spear',persona='the red devil, a ferocious young general in crimson',source='history'},
+  imagawa_yoshimoto={gender='male',build='stocky',weapon='katana',persona='a refined, aristocratic warlord of the Tokaido',source='history',review={'weapon'}},
+  inaba_ittetsu={gender='male',build='stocky',weapon='katana',persona='a stubborn, relentless veteran who never lets go',
+    source='package',review={'weapon'}},
+  inahime={gender='female',build='athletic',weapon='bow',persona='a dignified, sharp-eyed archer princess',source='mesh weapon_yumi; history'},
+  ise_hime={gender='female',build='slim',weapon='fan',persona='a graceful princess',source='history',review={'weapon','role','persona'}},
+  ishida_mitsunari={gender='male',build='slim',weapon='fan',persona='a rigid, proud administrator who commands by will alone',
+    source='history',review={'weapon'}},
+  ishikawa_goemon={gender='male',build='burly',weapon='club',persona='a brash, larger-than-life outlaw thief',source='history',review={'weapon'}},
+  ishikawa_kazumasa={gender='male',build='athletic',weapon='katana',persona='a steady Tokugawa retainer',source='history',review={'weapon','persona'}},
+  izumo_no_okuni={gender='female',build='slim',weapon='fan',persona='a flamboyant kabuki dancer',source='history'},
+  kakizaki_kageie={gender='male',build='burly',weapon='nodachi',persona='the Echigo vanguard, a fearless charging warrior',
+    source='package; history',review={'weapon'}},
+  kamiizumi_nobutsuna={gender='male',build='elder',weapon='katana',persona='a serene sword saint of the Shinkage school',source='package; history'},
+  kashin_koji={gender='male',build='elder',weapon='unarmed',persona='an eerie illusionist sorcerer',source='history'},
+  katakura_kagetsuna={gender='male',build='athletic',weapon='katana',persona='a loyal, level-headed right hand of the one-eyed dragon',
+    source='history',review={'weapon'}},
+  kato_danzo={gender='male',build='slim',weapon='tanto',persona='a flying-shadow ninja trickster',source='history'},
+  kato_kiyomasa={gender='male',build='burly',weapon='cross_spear',persona='a towering, tiger-hunting general',source='history'},
+  kikuhime={gender='female',build='slim',weapon='naginata',persona='a composed Takeda princess',source='history',review={'weapon','role','persona'}},
+  kirigakure_saizo={gender='male',build='slim',weapon='tanto',persona='a ninja who melts into mist',source='history'},
+  kobayakawa_takakage={gender='male',build='athletic',weapon='katana',persona='a wise, composed admiral-general',source='history',review={'weapon'}},
+  koihime={gender='female',build='slim',weapon='staff',persona='a shrine maiden of the earth',source='package',review={'weapon'}},
+  kojima_sadaoki={gender='male',build='burly',weapon='war_axe',persona='demon Kojima, a savage axe-wielding rider',source='mesh weapon_war_axe; package'},
+  kosokabe_chikayasu={gender='male',build='athletic',weapon='katana',persona='a capable Chosokabe brother and envoy',source='history',review={'weapon','persona'}},
+  kuki_yoshitaka={gender='male',build='stocky',weapon='katana',persona='a bold pirate admiral',source='history',review={'weapon'}},
+  kuroda_yoshitaka={gender='male',build='slim',weapon='fan',persona='a genius strategist who burns armies with fire plots',source='package; history'},
+  maeda_keiji={gender='male',build='burly',weapon='great_spear',persona='a flamboyant kabuki-mono wielding a thunder spear',
+    source='mesh weapon_tonbokiri; package'},
+  maeda_toshiie={gender='male',build='athletic',weapon='cross_spear',persona='Mataza of the spear, a proud and hot-blooded general',
+    source='mesh weapon_jumonji; history'},
+  maeno_nagayasu={gender='male',build='stocky',weapon='katana',persona='a hardy Toyotomi retainer',source='history',review={'weapon','persona'}},
+  matsuhime={gender='female',build='slim',weapon='naginata',persona='a gentle but resolute princess',source='history',review={'weapon','role'}},
+  matsunaga_hisahide={gender='male',build='elder',weapon='fan',persona='a treacherous schemer who smiles while he betrays',source='history',review={'weapon'}},
+  miyamoto_musashi={gender='male',build='athletic',weapon='katana',persona='a wild, peerless duelist of the two-sword style',
+    source='package; history',review={'two swords: one katana prop for now'}},
+  miyoshi_nagayoshi={gender='male',build='athletic',weapon='katana',persona='a dark commander of vengeful spirits',source='package',review={'weapon'}},
+  mochizuki_chiyome={gender='female',build='slim',weapon='tanto',persona='the kunoichi leader of the Takeda',source='history'},
+  mogami_yoshihime={gender='female',build='athletic',weapon='naginata',persona='a bold lady who rides to war herself',source='history',review={'weapon'}},
+  momochi_sandayu={gender='male',build='elder',weapon='tanto',persona='a mysterious Iga jonin',source='package; history'},
+  mori_motonari={gender='male',build='elder',weapon='fan',persona='the master strategist of the west',source='history',review={'weapon','role'}},
+  mori_ranmaru={gender='male',build='young',weapon='katana',persona='a beautiful, devoted young page',source='history',review={'weapon'}},
+  murakami_yoshikiyo={gender='male',build='burly',weapon='war_axe',persona='a stubborn northern warlord who twice beat the Takeda',
+    source='mesh weapon_war_axe; history'},
+  naoe_kanetsugu={gender='male',build='athletic',weapon='katana',persona='a righteous retainer who wears the character for love',
+    source='history',review={'weapon'}},
+  nene={gender='female',build='slim',weapon='tanto',persona='a shadow-moon kunoichi',source='package'},
+  niwa_nagahide={gender='male',build='athletic',weapon='katana',persona='a dependable Oda general',source='history',review={'weapon','persona'}},
+  nohime={gender='female',build='slim',weapon='dual_pistol',persona="the viper's daughter of Mino, cool and dangerous",source='mesh weapon_flintlock; package'},
+  oda_nobunaga={gender='male',build='athletic',weapon='katana',persona='the demon king of the sixth heaven, imperious and terrifying',source='package; history'},
+  oichi={gender='female',build='slim',weapon='naginata',persona='a beautiful, tragic princess',source='history',review={'weapon','role'}},
+  okuma_tomohide={gender='male',build='burly',weapon='war_axe',persona='a brawny axe-wielding Echigo warrior',source='mesh weapon_war_axe'},
+  omatsu={gender='female',build='athletic',weapon='naginata',persona='a spirited, steadfast wife of the Maeda',source='history',review={'weapon','role'}},
+  otani_yoshitsugu={gender='male',build='elder',weapon='staff',persona='a veiled, ailing strategist of iron will',source='package; history'},
+  otomo_sorin={gender='male',build='stocky',weapon='staff',persona='a Christian lord of Bungo',source='history',review={'weapon','role'}},
+  ryuzoji_takanobu={gender='male',build='burly',weapon='katana',persona='the ruthless bear of Hizen',source='history',review={'weapon'}},
+  saika_magoichi={gender='male',build='athletic',weapon='matchlock',persona='the cocky leader of the Saika gunners',source='mesh weapon_matchlock; history'},
+  saito_dosan={gender='male',build='elder',weapon='katana',persona='the viper of Mino, a merchant who seized a province',source='history',review={'weapon'}},
+  saito_tomonobu={gender='male',build='athletic',weapon='katana',persona='a loyal Uesugi general',source='history',review={'weapon','persona'}},
+  saito_yoshitatsu={gender='male',build='burly',weapon='katana',persona='a giant lord of Mino who becomes a fire dragon',source='package',review={'weapon'}},
+  sakai_tadatsugu={gender='male',build='stocky',weapon='great_spear',persona='the first of the Tokugawa four heavenly kings, an unbreakable wall',
+    source='package; history',review={'weapon'}},
+  sakakibara_yasumasa={gender='male',build='athletic',weapon='katana',persona='a fierce, literate Tokugawa heavenly king',source='history',review={'weapon'}},
+  sakuma_morimasa={gender='male',build='burly',weapon='nodachi',persona='demon Genba, who trades his own blood for power',source='package',review={'weapon'}},
+  sanada_masayuki={gender='male',build='elder',weapon='fan',persona='a crafty tactician who twice beat the Tokugawa',source='history',review={'role'}},
+  sanada_yukimura={gender='male',build='athletic',weapon='cross_spear',persona='the crimson hero of Japan',source='mesh weapon_jumonji; history'},
+  sasaki_kojiro={gender='male',build='slim',weapon='katana',persona='an elegant, deadly swordsman of the swallow cut',source='mesh weapon_katana; package'},
+  sassa_narimasa={gender='male',build='athletic',weapon='katana',persona='a stubborn Oda general who crossed the mountains in winter',source='history',review={'weapon'}},
+  sengoku_hidehisa={gender='male',build='burly',weapon='katana',persona='an unyielding warrior with a burning heart',source='package',review={'weapon'}},
+  shibata_katsuie={gender='male',build='burly',weapon='great_spear',persona='demon Shibata, the fiercest Oda general',source='history',review={'weapon'}},
+  shima_sakon={gender='male',build='athletic',weapon='katana',persona='demon Sakon, a blazing assassin',source='package; history',review={'weapon'}},
+  shimazu_yoshihiro={gender='male',build='burly',weapon='war_axe',persona='the demon Shimazu, a savage southern warrior',source='mesh weapon_war_axe; history'},
+  tachibana_dosetsu={gender='male',build='elder',weapon='katana',persona='the thunder god general who cut lightning',source='history'},
+  tachibana_ginchiyo={gender='female',build='athletic',weapon='katana',persona='a thunder-wielding warrior princess',source='history',review={'weapon'}},
+  tachibana_muneshige={gender='male',build='athletic',weapon='katana',persona='the peerless warrior of the west, crackling with thunder',source='package; history'},
+  taigen_sessai={gender='male',build='elder',weapon='staff',persona='a monk strategist of the Imagawa',source='history',review={'weapon'}},
+  takeda_katsuyori={gender='male',build='athletic',weapon='great_spear',persona='a brave, impetuous heir of the Takeda',source='history',review={'weapon'}},
+  takeda_shingen={gender='male',build='burly',weapon='fan',persona='the tiger of Kai, commanding with his war fan',source='history'},
+  takenaka_shigeharu={gender='male',build='slim',weapon='fan',persona='a gentle genius tactician',source='history'},
+  takigawa_kazumasu={gender='male',build='athletic',weapon='tanto',persona='a ninja general, swift in advance and retreat',source='package'},
+  tamako={gender='female',build='slim',weapon='short_bow',persona="a serene, devout lady with an archer's poise",source='mesh weapon_hankyu; history'},
+  tokugawa_ieyasu={gender='male',build='stocky',weapon='katana',persona='the patient lord of Mikawa who will rule the realm',source='mesh weapon_katana; package'},
+  torii_mototada={gender='male',build='stocky',weapon='great_spear',persona='the blood-guard of Fushimi castle who never yields',source='package; history',review={'weapon'}},
+  uesugi_kenshin={gender='male',build='athletic',weapon='katana',persona='the dragon of Echigo, a holy war god',source='package; history'},
+  ukita_hideie={gender='male',build='young',weapon='fan',persona='a young sorcerer-lord of Bizen',source='package',review={'weapon'}},
+  usami_sadamitsu={gender='male',build='elder',weapon='fan',persona='the strategist of Echigo',source='package; history'},
+  yagyu_muneyoshi={gender='male',build='elder',weapon='katana',persona='the founder of the Yagyu Shinkage school',source='package; history'},
+  yamagata_masakage={gender='male',build='stocky',weapon='katana',persona='the red-armoured Takeda vanguard',source='mesh weapon_katana; history'},
+  yamamoto_kansuke={gender='male',build='elder',weapon='staff',persona='a one-eyed, limping master strategist',source='history',review={'weapon'}},
+  zuiryuin_nisshu={gender='female',build='elder',weapon='staff',persona='a devout, sorrowful nun',source='history',review={'weapon','role'}},
 }
 -- Every other playable hero is male (the roster's historical figures); minions and jungle creeps are not remade here.
 M.DEFAULT_GENDER='male'

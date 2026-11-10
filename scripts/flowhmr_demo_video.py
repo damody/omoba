@@ -15,7 +15,8 @@ ap.add_argument('--frames', required=True)
 ap.add_argument('--hero', required=True)
 ap.add_argument('--out', required=True)
 ap.add_argument('--fps', type=float, default=30.0)
-ap.add_argument('--first', type=int, default=0)
+ap.add_argument('--first', type=float, default=0)
+ap.add_argument('--step', type=float, default=1.0, help='source frames per clip frame (a sped-up clip: its --speed)')
 ap.add_argument('--title', default='')
 a = ap.parse_args()
 
@@ -47,7 +48,7 @@ def label(img, text):
 frames = []
 for name in rendered:
     k = int(name[len(a.hero) + 1:].split('_')[0])
-    t = (a.first + k) / a.fps
+    t = (a.first + k * a.step) / a.fps
     left = label(fit(source[min(len(source) - 1, round(t * src_fps))]), 'Source video' + (' - ' + a.title if a.title else ''))
     right = label(fit(cv2.imread(os.path.join(a.frames, name))), 'FlowHMR -> ' + a.hero + ' (UE 5.8)')
     frame = np.hstack([left, np.full((H, 8, 3), 32, np.uint8), right])

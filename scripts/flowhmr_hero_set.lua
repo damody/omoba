@@ -58,9 +58,10 @@ local function styles_of(hero)
   local gender=row.gender;if not gender then gender=styles.DEFAULT_GENDER;notes[#notes+1]='gender defaulted to '..gender end
   if not row.build then notes[#notes+1]='no build: athletic assumed' end
   if not row.persona then notes[#notes+1]='no persona' end
+  for _,item in ipairs(row.review or{})do notes[#notes+1]='review: '..item end
   local info=package_hero(hero)
   return {hero=hero,gender=gender,build=row.build or'athletic',weapon=weapon,class=class,weight=class.weight,
-    persona=row.persona,skills=row.skills or{},title=info and info.display_name,notes=notes}
+    persona=row.persona,skills=row.skills or{},title=info and info.display_name,notes=notes,source=row.source}
 end
 
 -- ---- abilities -----------------------------------------------------------------------------------------------------------
@@ -137,24 +138,25 @@ local function motion(slot,style,ability)
     return 'Stands in place in a relaxed combat-ready guard for the whole clip, breathing, with small natural weight shifts; '
       ..'never takes a step and never turns. '..styles.STANCE[style.gender]:gsub('^%l',string.upper)..'. '..w.idle
   elseif slot=='move'then
-    return 'Starts at the far back of the room and walks straight toward the camera at a steady natural walking pace for '
-      ..'the whole clip, never stopping and never turning, the whole body always in frame. It is '..styles.GAIT[style.gender]..'. '..w.walk
+    return 'Starts at the far back of the room and walks straight toward the camera at a brisk, fast pace for the whole clip, '
+      ..'never stopping and never turning, the whole body always in frame. It is '..styles.GAIT[style.gender]..'. '..w.walk
   elseif slot=='attack'then
-    return 'Stands in guard, then '..(style.class.attack or('performs one '..({heavy='heavy',medium='clean',light='quick'})[style.weight]..' basic attack '..strike..' at an opponent straight ahead'))
-      ..', then returns to the same guard. '..w.action
+    return 'Stands in guard, then '..(style.class.attack or('performs one fast, aggressive basic attack '..strike
+      ..' at an opponent straight ahead, a big exaggerated swing'))..', then snaps back to the same guard. '..w.action..' '..styles.GAME_STYLE
   elseif slot=='critical'then
-    return 'Stands in guard, then '..(style.class.critical or('performs one big, powerful finishing strike '..strike
-      ..' at an opponent straight ahead, putting the whole body into it'))..', then returns to guard. '..w.action
+    return 'Stands in guard, then '..(style.class.critical or('lunges into one brutal, devastating finishing blow '..strike
+      ..' at an opponent straight ahead, the most violent and fastest move of all, like a fighting game super move, the '
+      ..'whole body thrown into it'))..', then snaps back to guard. '..w.action..' '..styles.GAME_STYLE
   elseif slot=='cast'then
-    return 'Stands in guard, then performs a short commanding spell-casting gesture: thrusts the free hand toward the front, '
-      ..'channels power for a moment with the body tense, and returns to guard. '..w.action
+    return 'Stands in guard, then performs a sharp, dramatic spell-casting gesture: thrusts the free hand forward with force, '
+      ..'channels power for a beat with the whole body tense and the stance wide, and snaps back to guard. '..styles.GAME_STYLE
   elseif slot=='hit'then
-    return 'Stands in guard, is suddenly struck hard in the chest by an unseen blow: '..styles.HIT[style.weight]..'.'
+    return 'Stands in guard, is suddenly struck hard in the chest by an unseen blow: '..styles.HIT[style.weight]..'. '..styles.GAME_STYLE
   elseif slot=='death'then
-    return 'Stands in guard, is struck by a fatal blow, staggers, lets the weapon fall, drops to the knees and collapses '
-      ..'onto the floor, then lies completely still until the end of the clip.'
+    return 'Stands in guard, is struck by a fatal blow, reels back dramatically, lets the weapon fall, drops to the knees and '
+      ..'collapses onto the floor, then lies completely still until the end of the clip. Dramatic, exaggerated video game death.'
   end
-  return 'Stands in guard, then '..skill_motion(ability,style)..'. '..w.action
+  return 'Stands in guard, then '..skill_motion(ability,style)..'. '..w.action..' '..styles.GAME_STYLE
 end
 
 local function plan_of(hero)
@@ -175,7 +177,7 @@ local function plan_of(hero)
     add({slot='ability_'..a.id,seconds=6,trim=true,contact=true},a)
   end
   return {schema='omoba.flowhmr-hero-set.v1',hero=hero,style={gender=style.gender,build=style.build,weapon=style.weapon,
-    weight=style.weight,hand=style.class.hand,persona=style.persona,notes=style.notes},slots=rows}
+    weight=style.weight,hand=style.class.hand,persona=style.persona,notes=style.notes,source=style.source},slots=rows}
 end
 
 local function set_dir(hero)local d=p.join(WORK,'sets',hero);p.mkdir_p(d);return d end
@@ -244,6 +246,10 @@ local function bake_args(row,plan,face_frame)
   add('--first',row.first);add('--last',row.last)
   if row.loop then args[#args+1]='--loop';add('--loop-min',row.loop.min);add('--loop-max',row.loop.max);add('--blend',row.loop.blend)end
   if row.trim then args[#args+1]='--trim';add('--hold',row.hold)end
+  add('--speed',styles.SPEED[row.slot]or(row.ability and styles.SPEED.ability)or nil)
+  -- Every slot keeps its feet on the floor; actions other than death end back in their starting guard.
+  args[#args+1]='--ground'
+  if row.trim and row.slot~='death'then add('--settle',10)end
   if face_frame then add('--face-frame',face_frame)else add('--face',row.face)end
   return args
 end
@@ -294,7 +300,10 @@ local function run(plan)
         -- Face the clip where the blow lands: the contact frame in source frames.
         local report=j.read(p.join(WORK,'baked',row.name..'.json'))
         local contact=report.qc and report.qc.suggest_contact_s
-        if contact then ok,text=clip(bake_args(row,plan,report.first+math.floor(contact*FPS+0.5)),log)end
+        -- A sped-up clip: contact frames map back through the resample (source_first + frame * source_step).
+        local first,step=report.first,1
+        if report.speed then first,step=report.speed.source_first,report.speed.source_step end
+        if contact then ok,text=clip(bake_args(row,plan,first+math.floor(contact*FPS*step+0.5)),log)end
       end
       if step('bake',ok,text)then
         ok,text=clip({'verify-ue','--clips',row.name},log)
@@ -378,6 +387,42 @@ elseif command=='qc'then
   os.exit(qc_report(plan_of(options['--hero']))and 0 or 1)
 elseif command=='demo'then
   demo(plan_of(options['--hero']))
+elseif command=='prompts'then
+  -- Dry run over the whole roster: every hero's plan and prompts into one review list, no Grok, no GPU.
+  local heroes={}
+  for hero in require('lfs').dir(HEROES)do
+    if hero:match('^[a-z]')and not styles.NOT_HEROES[hero]and p.is_file(p.join(HEROES,hero,hero..'.fbx'))then heroes[#heroes+1]=hero end
+  end
+  table.sort(heroes)
+  local out=p.absolute(options['--out']or p.join(WORK,'sets','prompts-all.md'),b.root)
+  local summary={'# FlowHMR 全角色 prompt 審閱清單（dry-run，未送 Grok）','',
+    '產生：`tools\\lua\\lua.exe scripts\\flowhmr_hero_set.lua prompts`。風格資料：`scripts/flowhmr_styles.lua`。','',
+    '| 英雄 | 性別 | 體格 | 武器（重量） | 雙手 | 槽數 | 來源 | 待確認 |','|---|---|---|---|---|---|---|---|'}
+  local detail={}
+  local slots,missing_grip=0,0
+  for _,hero in ipairs(heroes)do
+    local plan=plan_of(hero);write_plan(plan)
+    local st=plan.style
+    local reviews={}
+    for _,n in ipairs(st.notes)do reviews[#reviews+1]=n end
+    summary[#summary+1]=('| %s | %s | %s | %s（%s） | %s | %d | %s | %s |'):format(hero,st.gender,st.build,st.weapon,st.weight,
+      st.hand=='both'and st.weapon~='dual_pistol'and'是'or'', #plan.slots,st.source or'',table.concat(reviews,'；'))
+    detail[#detail+1]='';detail[#detail+1]='## '..hero;detail[#detail+1]=''
+    detail[#detail+1]='人設：'..tostring(st.persona or'（未填）');detail[#detail+1]=''
+    for _,row in ipairs(plan.slots)do
+      slots=slots+1
+      local has_prop=styles.WEAPONS[st.weapon].prop~=nil
+      if has_prop and not row.prompt:find('Grip rule:',1,true)then missing_grip=missing_grip+1 end
+      detail[#detail+1]=('- **%s**%s（%d 秒，加速 ×%s）：%s'):format(row.slot,row.ability_name and(' '..row.ability_name)or'',row.seconds,
+        tostring(styles.SPEED[row.slot]or(row.ability and styles.SPEED.ability)or 1),row.prompt)
+    end
+  end
+  summary[#summary+1]=''
+  summary[#summary+1]=('共 %d 位英雄、%d 段影片；有道具的 prompt 全部帶握法規則：%s（缺 %d 段）。'):format(#heroes,slots,
+    missing_grip==0 and'是'or'否',missing_grip)
+  p.mkdir_p(p.parent(out));p.write(out,table.concat(summary,'\n')..'\n'..table.concat(detail,'\n')..'\n',true)
+  print(('flowhmr hero set prompts: %d heroes, %d clips, grip rule missing in %d -> %s'):format(#heroes,slots,missing_grip,out))
+  os.exit(missing_grip==0 and 0 or 1)
 elseif command=='roster'then
   local count=0
   for hero in require('lfs').dir(HEROES)do

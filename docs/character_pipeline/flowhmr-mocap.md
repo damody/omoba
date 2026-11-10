@@ -360,3 +360,36 @@ render 和 demo 會把英雄的武器（`moba_tripo_hero_visuals.lua` 的 weapon
 - demo：`target/flowhmr/sets/honda_tadakatsu/honda_tadakatsu-set.mp4`（左邊 Grok 原影片，右邊掛著遊戲武器的英雄）、`honda_tadakatsu-sheet.png`、`qc.md`。
 - 這批影片是在加入握法規則（9.1）之前生成的，槍被雙手斜持，英雄手上的槍方向不對；風格確認後重拍時會帶握法規則。
 - 這批動作**沒有送進遊戲**，要等使用者確認風格。
+
+### 9.5 2026-11-10 使用者意見與第二輪
+
+使用者看完第一輪 demo 的意見：走路太慢、暴擊不夠暴力不夠快、攻擊動作要夠誇張（這是遊戲）、遊戲裡的武器沒有正確綁在雙手上。對應修改：
+
+| 意見 | 修改 |
+|---|---|
+| 攻擊要誇張、暴擊要暴力要快 | `flowhmr_styles.lua` 的 `GAME_STYLE` 加在所有動作槽：誇張、爆發、像格鬥遊戲角色。重武器的重量感改成「短而猛的蓄力＋爆發的揮擊＋巨大的收勢」，不再用慢動作表現；暴擊要求「最暴力最快的一擊、像必殺技」 |
+| 走路太慢 | prompt 改成快步行軍（男女各自的步態仍然分開）；bake 加 `--speed` |
+| 播放速度 | `flowhmr_to_library.py --speed X`：裁切／循環之後用 slerp 重新取樣，循環仍然無縫；接觸時間建議依輸出片段計算，`--face-frame` 會換算回來源幀。各槽倍率在 `SPEED`（idle 1.0、move 1.35、attack 1.5、critical 1.6、cast 1.4、hit 1.4、death 1.2、技能 1.4） |
+| 武器沒有綁在雙手上 | 見下方 |
+| 穿地、收招沒回站姿（第一輪 △） | bake 加 `--ground`（先試 bake 一次，量每幀最低的腳，低於地面時抬高骨盆，5 幀內取最大值平滑，再正式 bake）與 `--settle N`（最後 N 幀平滑回到第一幀的姿勢與骨盆高度）。`flowhmr_hero_set.lua` 所有槽都加 `--ground`，death 以外的動作槽加 `--settle 10`。用第一輪資料實測：死亡最低的腳 −6.6 → 0 cm（最後頭高 13 cm，仍然倒地）；戰國最強結束時頭高 154.8 cm，起始 152.8 cm |
+
+**雙手握持**：遊戲把武器掛在單一手骨上（`OmAnimatedUnitActor` 的 native attachment），動畫以 single node 播放，執行時沒有任何機制把另一隻手放上槍桿，所以要在動作片段裡處理。`flowhmr_ue_retarget.py` 的 `two_hand_fix` 在 retarget 之後逐幀：
+
+1. 以「左手掌 → 右手掌」的連線（影片中的人雙手握棍的方向，時間上平滑）轉動右手腕，讓遊戲的握軸順著這條線（槍尖在右手前方）。只靠固定握法時，槍會指向右拳剛好朝的方向：Honda 第一輪每一幀左手都搆不到，暴擊時槍尖朝向鏡頭。
+2. 依遊戲同一組 grip_transform 算出槍桿，在槍桿上取離左手掌最近的點（至少離右手 0.3 個手臂長；搆不到時改用離左肩最近的點），時間上平滑。
+3. 左拳握軸（hand_l 的 −Z）轉成順著槍桿，再用兩段式 IK 解 upperarm_l／lowerarm_l。
+4. 用 `controller.set_bone_track_keys` 寫回 AnimSequence（UE 原生 API），結果記在 retarget 報告的 `two_hand`：搆不到的幀數、左手掌到槍桿的最大距離、右手掌到握點的距離（自我檢查，應為 0）。
+
+哪些英雄要雙手握由風格表的武器類別決定（`hand='both'`：長槍、十字槍、斧、大棒、野太刀、薙刀、火槍、棍；雙槍除外），`--one-hand` 可以關掉。Honda 暴擊實測：119 幀全部搆得到，左手掌到槍桿 0 cm，兩手平均相距 33 cm。
+
+**還沒進遊戲**：雙手修正目前只在 FlowHMR 的暫存專案流程裡（demo 看得到）。正式送進遊戲時，`OmCharacterRetarget` 的 added_clips 也要做同樣的修正，計畫是把這段移植到 `OmCharacterRetargetCommandlet`（C++，走 `land_to_live`），在風格確認、整組動作送進遊戲時一起做。現在遊戲裡已有的片段（包括 Mixamo／動畫庫的片段和 `Fh_Grok_Slash_Crit`）仍然只有右手握武器。
+
+### 9.6 全角色風格表與 prompt 審閱清單
+
+`flowhmr_styles.lua` 的 `HEROES` 已補齊 97 位英雄的性別、體格、武器、人設，每位都有 `source`（`mesh`：遊戲武器模型；`package`：英雄包的介紹；`history`：史實人物的一般形象，屬於推定），不確定的項目列在 `review`。只有 18 位在遊戲裡有武器模型，其餘的武器都是推定，全面生成前要確認（之後也要決定是否幫他們做武器模型，否則雙手握持與 demo 都沒有武器可掛）。
+
+```bash
+tools\lua\lua.exe scripts\flowhmr_hero_set.lua prompts --out docs\character_pipeline\flowhmr-prompts.md
+```
+
+dry-run 產生 `docs/character_pipeline/flowhmr-prompts.md`：一張總表（性別、體格、武器與重量、是否雙手、槽數、來源、待確認）加上每位英雄每一槽的完整 prompt 與加速倍率，不呼叫 Grok、不用 GPU。2026-11-10：97 位、1050 段，有道具的 prompt 全部帶握法規則（指令會檢查，缺少時結束碼為 1）。
