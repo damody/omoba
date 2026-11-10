@@ -126,13 +126,18 @@ local SLOTS={
   {slot='hit',seconds=6,trim=true},
   {slot='death',seconds=6,trim=true,hold=24},
 }
-local function person(style)
+local function person(style,slot)
   local noun=style.gender=='female'and'woman'or'man'
   local text=('%s %s in plain grey training clothes'):format(styles.BUILD[style.build]or styles.BUILD.athletic,noun)
   if style.class.prop then text=text..', holding '..style.class.prop end
   if style.persona then text=text..', moving like '..style.persona end
   text=(text:gsub('^%l',string.upper))..'.'
-  if style.class.prop then text=text..' '..styles.GRIP[styles.GRIP_OF[style.weapon]or'default']end
+  if style.class.prop then
+    local grip=styles.GRIP_OF[style.weapon]or'default'
+    -- The run carries the prop (on the shoulder for a pole) instead of holding it in the fighting grip.
+    local carry=slot=='move'and styles.RUN_CARRY[grip]
+    text=text..' '..(carry or styles.GRIP[grip])
+  end
   return text
 end
 local function motion(slot,style,ability,variant)
@@ -200,7 +205,9 @@ local function plan_of(hero)
       ability=ability and ability.id,ability_name=ability and ability.name,
       variant=row.variant,from_idle=row.slot~='idle'and row.slot~='move'or nil,
       dummy=(row.slot:match('^attack')or row.slot:match('^critical'))and true or nil,
-      prompt=person(style)..' '..motion(row.slot,style,ability,row.variant)}
+      -- The run's left hand leaves the weapon (carried on the shoulder): no two-handed grip fix on it.
+      one_hand=row.slot=='move'and styles.RUN_CARRY[styles.GRIP_OF[style.weapon]or'default']and true or nil,
+      prompt=person(style,row.slot)..' '..motion(row.slot,style,ability,row.variant)}
     rows[#rows+1]=out
   end
   for _,row in ipairs(SLOTS)do add(row)end
@@ -382,7 +389,7 @@ local function run(plan)
       if step('bake',ok,text)then
         ok,text=clip({'verify-ue','--clips',row.name},log)
         if step('verify-ue',ok,text)then
-          ok,text=clip({'retarget','--name',row.name,'--hero',plan.hero},log)
+          ok,text=clip({'retarget','--name',row.name,'--hero',plan.hero,row.one_hand and'--one-hand'or nil},log)
           step('retarget',ok,text)
           st.retarget=ok
         end

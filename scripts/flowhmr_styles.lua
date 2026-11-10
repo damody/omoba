@@ -70,13 +70,13 @@ M.WEIGHT={
       ..'strike with a huge exaggerated follow-through that drags the body after it, a wide low stance that slams into the '
       ..'floor at the impact, then a short heavy recovery. The weight shows in the power and the impact, not in slowness.',
     idle='Weight settled low on both feet, the heavy weapon held ready, chest rising with strong breathing, a menacing presence.',
-    run='A heavy, powerful charging run: big strides that pound the floor, the body leaning forward, shoulders driving, the heavy weapon carried ready.',
+    run='A heavy, powerful charging run: big strides that pound the floor, the body leaning forward, shoulders driving, the heavy weapon carried on the shoulder.',
   },
   medium={
     action='Sharp and aggressive: a very short wind-up, a lightning-fast committed strike driven by the hips with a big '
       ..'exaggerated follow-through, then a short crisp recovery.',
     idle='Alert, coiled guard, weight evenly on both feet, ready to spring.',
-    run='A fast, determined combat run, leaning forward, the weapon carried ready.',
+    run='A fast, determined combat run, leaning forward, the weapon carried.',
   },
   light={
     action='Light and blindingly fast: almost no wind-up, whip-fast flicks and spins on the balls of the feet, springy '
@@ -134,6 +134,13 @@ M.DUMMY_EDIT='Add one wooden martial arts training dummy standing on the floor d
 M.DUMMY_TARGET='Every blow is a real, committed strike that actually lands on the wooden training dummy standing in front: '
   ..'the weapon visibly hits the dummy and the dummy shakes from the impact. A real fight against a target, not a '
   ..'demonstration or a kata, the eyes locked on the dummy the whole time.'
+M.RUN_CARRY={
+  pole='Carry rule while running: the spear rests on the right shoulder, the right hand holding the shaft just in front '
+    ..'of the shoulder, the shaft running back and up behind the head with the tip behind; the left hand does not touch '
+    ..'the spear and the left arm pumps freely.',
+  axe='Carry rule while running: the axe rests on the right shoulder, the right hand holding the haft; the left arm pumps freely.',
+  blade='Carry rule while running: the sword is held low in the right hand, pointing back; the left arm pumps freely.',
+}
 M.ENDING='The clip starts in exactly the combat stance of the first frame. After the follow-through there is only a short '
   ..'recovery and the motion ends there: never return to the starting stance.'
 -- Three basic attacks and three criticals by grip type (criticals: the most violent and exaggerated moves of all).
@@ -159,20 +166,20 @@ M.ATTACKS={
 M.CRITICALS={
   pole={'charges two explosive steps forward and drives the spear through an opponent in one devastating, all-out thrust, '
       ..'the whole body stretched out behind it, the back foot leaving the floor',
-    'turns the back to an opponent and spins the whole body all the way round in a full, violent 360 degree turn, NOT a '
-    ..'thrust: the spear is held out flat at full length and sweeps a full horizontal circle around the body, the shaft '
-    ..'smashing into the side of an opponent on the way round, then stops '
-      ..'in a deep low stance',
+    -- 使用者 2026-11-10: 爆擊 2 不要轉圈. A rising strike from below, never a spin and never a straight thrust.
+    'drops into a very deep crouch with the spearhead low near the floor, then explodes upward and rips the spearhead up '
+      ..'through an opponent from below in one huge rising strike, the whole body rising onto the toes, the spear ending '
+      ..'high; no spinning and no turning around, the body keeps facing an opponent',
     'leaps up with the spear raised high overhead in both hands and crashes down, smashing it onto an opponent in front with '
       ..'a tremendous ground-shaking impact, landing in a deep crouch'},
-  axe={'spins a full turn and cleaves the axe through an opponent in one tremendous, all-out horizontal swing',
+  axe={'charges forward and cleaves the axe through an opponent in one tremendous, all-out horizontal swing',
     'leaps and smashes the axe down into the floor with a tremendous ground-shaking impact',
     'charges forward and rips the axe up from the floor in a massive rising strike'},
   blade={'dashes forward and cuts through an opponent in one devastating all-out slash, the body flying past the cut',
-    'spins a full turn with a huge, violent horizontal cut',
+    'drops low and rips the sword up through an opponent in a huge, violent rising cut',
     'leaps and brings the sword down in a tremendous overhead cleave, landing in a deep crouch'},
   default={'charges forward and drives a devastating all-out punch through an opponent, the whole body thrown into it',
-    'spins a full turn into a huge, violent spinning kick',
+    'leaps forward into a devastating flying knee into an opponent',
     'leaps and smashes both fists down into the floor with a tremendous impact'},
 }
 M.BUILD={
