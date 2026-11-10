@@ -116,6 +116,7 @@ end
 --   enemies  = {{seat=7,at={x,y}}, ...}  more held enemies placed near the stand-in (a chain's second target)
 --   attack   = seconds            a longer basic attack segment (a passive's chance, a damage-taken trigger)
 --   assault  = {[seat]=player}    a held seat that keeps attacking that player's hero wherever it is (damage taken)
+--   summons  = true               the assault seats strike that hero's living summons first (a summon's death)
 --   mana     = true               mana on for the match (the stage plays without it: b03 金剛 needs 15% mana)
 --   withhold = {ability, ...}     abilities learned only when their own segment comes (the stage's withheld_abilities)
 -- The server owns the stage fields (ShowcaseConfig: low_hp_players, prop hp / building); a passive's chance is
@@ -130,10 +131,12 @@ M.CONDITIONS={
   -- withheld until its own segment, or its illusions kill the low-life stand-in before the ultimate.
   akechi_hidemitsu={low_hp={[6]=25},withhold={'c02_kyoka_suigetsu'}},
   -- Seat 9 (a strike seat, far from the hero's place) attacks the hero the whole recording: damage-taken triggers.
-  takenaka_shigeharu={assault={[9]=1}},         -- a04r 冰晶新星: 冰霜庇護's shield broken by hits (on_broken)
+  -- a04r 冰晶新星: 冰霜庇護's shield broken by hits (on_broken). The shield goes on the ally stand-in (seat 2, the
+  -- ally cast target), so the assault strikes seat 2 (625 absorb at 161 a hit: about four hits).
+  takenaka_shigeharu={assault={[9]=2}},
   saito_tomonobu={assault={[9]=1},mana=true},   -- b03e 金剛: a chance after damage, with 15% mana
   chosokabe_motochika={assault={[9]=1}},        -- c20w 炎之庇護: each hit taken while it holds
-  ise_hime={assault={[9]=1}},                   -- b23d 亡靈之契: ghosts struck down and moved
+  ise_hime={assault={[9]=1},summons=true},      -- b23d 亡靈之契: ghosts struck down (assault_summons) and moved
   kamiizumi_nobutsuna={assault={[9]=1}},        -- b35r 無刀取: rolls when hit (a pity after a streak)              -- b32d 軍神: a hero kill while it holds (on_kill, victim is a hero)
 
 }
@@ -169,7 +172,7 @@ function M.stage_for(package,root)
     'for _,prop in ipairs(c.props or {}) do s.props=s.props or {}; s.props[#s.props+1]=prop end',
     'for _,enemy in ipairs(c.enemies or {}) do s.placements[tostring(enemy.seat)]=enemy.at end',
     -- The hero it attacks is refilled out of the death show's reach (an assault seat does not count as one), so it lives.
-    'if c.assault then s.assault_players=s.assault_players or {}; s.refill_players=s.refill_players or {}; for seat,player in pairs(c.assault) do s.assault_players[tostring(seat)]=player; s.refill_players[#s.refill_players+1]=player end end',
+    'if c.assault then s.assault_players=s.assault_players or {}; s.refill_players=s.refill_players or {}; for seat,player in pairs(c.assault) do s.assault_players[tostring(seat)]=player; s.refill_players[#s.refill_players+1]=player; if c.summons then s.assault_summons=s.assault_summons or {}; s.assault_summons[#s.assault_summons+1]=seat end end end',
     'if c.mana then stage.mana_enabled=true end',
     'for _,id in ipairs(c.withhold or {}) do s.withheld_abilities=s.withheld_abilities or {}; s.withheld_abilities[#s.withheld_abilities+1]=id end',
     'return stage',''},'\n')

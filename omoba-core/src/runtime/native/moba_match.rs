@@ -527,6 +527,10 @@ pub struct ShowcaseConfig {
     /// damage-taken trigger needs). Ordinary attack orders; the seat's own rules decide the rest.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub assault_players: BTreeMap<u32, u32>,
+    /// Assault seats that attack the target player's summons first, nearest to the seat, and its hero only
+    /// while it has none alive (a recording condition: what a summon's death trigger needs).
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub assault_summons: BTreeSet<u32>,
 }
 
 /// One held seat's walk: from its placement to `b`, then between `a` and `b` for the whole match.
@@ -663,6 +667,7 @@ impl ShowcaseConfig {
                 && (prop.kind == ShowcasePropKind::Unit || (prop.hp.is_none() && !prop.building)))
             && self.low_hp_players.iter().all(|(player, permille)| players.contains(player) && (1..=999).contains(permille))
             && self.assault_players.iter().all(|(seat, target)| self.hold_players.contains(seat) && players.contains(target) && seat != target)
+            && self.assault_summons.iter().all(|seat| self.assault_players.contains_key(seat))
             && self.casts.len() <= Self::MAX_CASTS
             && self.casts.iter().all(|cast| self.hold_players.contains(&cast.player)
                 && self.placements.contains_key(&cast.player)

@@ -655,6 +655,18 @@ fn patrol_input(player:u32,patrol:&super::ShowcasePatrol,commands:Option<&HeroCo
 }
 
 /// The living enemy hero within a striking stand-in's reach of `center` nearest to it.
+/// The summoner's living summon nearest to `from` (canonical id breaks ties), for an assault seat with assault_summons.
+fn assault_summon_target(world:&World,summoner:specs::Entity,from:Vec2,positions:&specs::ReadStorage<Pos>,
+    properties:&specs::ReadStorage<CProperty>) -> Option<specs::Entity> {
+    use specs::Join;
+    let summons=world.read_storage::<SummonedUnit>();
+    (&world.entities(),&summons).join().filter(|(_,summon)|summon.summoner==summoner).map(|(entity,_)|entity)
+        .filter(|entity|properties.get(*entity).is_some_and(|p|p.hp>Fixed64::ZERO))
+        .filter_map(|entity|positions.get(entity).map(|pos|(entity,(pos.0-from).length_squared())))
+        .min_by_key(|(entity,distance)|(*distance,entity.id()))
+        .map(|(entity,_)|entity)
+}
+
 fn strike_target(center:Vec2,side:Option<usize>,heroes:&[super::MobaHeroSlot],positions:&specs::ReadStorage<Pos>,
     properties:&specs::ReadStorage<CProperty>) -> Option<specs::Entity> {
     let reach=Fixed64::from_i32(super::ShowcaseConfig::STRIKE_REACH);
@@ -738,9 +750,12 @@ pub fn role_bot_inputs(world: &World, config: &RoleBotConfig) -> Result<Vec<(u32
                     }
                     // A recording condition: this held seat attacks one player's hero wherever it is (a damage-taken
                     // trigger), not only within its strike reach.
-                    if let Some(target) = state.config.showcase.as_ref().and_then(|showcase| showcase.assault_players.get(&assignment.player_id))
-                        .and_then(|player| state.heroes.iter().find(|hero| hero.player_id == *player)).and_then(|hero| hero.entity)
-                        .filter(|target| properties.get(*target).is_some_and(|p| p.hp > Fixed64::ZERO)) {
+                    let assault_hero = state.config.showcase.as_ref().and_then(|showcase| showcase.assault_players.get(&assignment.player_id))
+                        .and_then(|player| state.heroes.iter().find(|hero| hero.player_id == *player)).and_then(|hero| hero.entity);
+                    // With assault_summons it strikes that hero's living summons first (a summon's death trigger).
+                    let assault_summon = assault_hero.filter(|_| state.config.showcase.as_ref().is_some_and(|showcase| showcase.assault_summons.contains(&assignment.player_id)))
+                        .and_then(|hero| assault_summon_target(world, hero, own.0, &positions, &properties));
+                    if let Some(target) = assault_summon.or(assault_hero.filter(|target| properties.get(*target).is_some_and(|p| p.hp > Fixed64::ZERO))) {
                         if !commands.get(entity).is_some_and(|q| matches!(q.active, Some(HeroCommand::AttackTarget { target: old, .. }) if old == target)) {
                             inputs.push((assignment.player_id, PlayerInput { action: Some(
                                 PlayerInputEnum::AttackTarget(AttackTarget { target_id: target.id(), queued: false })) }));

@@ -434,7 +434,7 @@ mod tests {
             player(6,2,"murakami_yoshikiyo",BotRole::Mid,true)];
         p.showcase = Some(ShowcaseConfig { start_level:6, minion_waves:false, night:false,
             placements:[(1,[2300,2400]),(2,[2050,2400]),(6,[2750,2400])].into(),
-            hold_players:[2,6].into(), strike_players:Default::default(), hold_hp_permille:5000, start_items:Default::default(), props:Vec::new(), casts:Vec::new(), patrols:Vec::new(), refill_players:Default::default(),withheld_abilities:Default::default() ,low_hp_players:Default::default(),assault_players:Default::default()});
+            hold_players:[2,6].into(), strike_players:Default::default(), hold_hp_permille:5000, start_items:Default::default(), props:Vec::new(), casts:Vec::new(), patrols:Vec::new(), refill_players:Default::default(),withheld_abilities:Default::default() ,low_hp_players:Default::default(),assault_players:Default::default(),assault_summons:Default::default()});
         p
     }
     /// A held stand-in struck down is back on its place after HELD_RESPAWN_SECONDS (b13_old 背刺
@@ -524,6 +524,36 @@ mod tests {
         let target = world.read_resource::<MobaMatch>().heroes.iter().find(|slot|slot.player_id==1).unwrap().entity.unwrap();
         assert!(matches!(&actions[0], Some(PlayerInputEnum::AttackTarget(attack)) if attack.target_id==target.id()), "attacks player 1: {actions:?}");
         assert!(!matches!(stand_in_actions(&showcase_plan(),0,&[1])[0], Some(PlayerInputEnum::AttackTarget(_))), "control: an ordinary held seat does not attack");
+    }
+    #[test]
+    fn an_assault_seat_with_assault_summons_strikes_the_target_heros_summon_then_the_hero() {
+        // Seat 6 attacks player 1: with assault_summons it picks player 1's living summon, without it the hero.
+        let actions = |summons:bool, summon_alive:bool| {
+            let mut plan = showcase_plan();
+            { let s = plan.showcase.as_mut().unwrap(); s.assault_players.insert(6,1); if summons { s.assault_summons.insert(6); } }
+            let (config,bots) = plan.compile(3,SimulationTickProfile::Production60Hz).unwrap();
+            let pool = crate::runtime::StateInitializer::create_thread_pool();
+            let mut world = crate::runtime::StateInitializer::setup_campaign_ecs_world(&pool);
+            setup_single_lane_match(&mut world, config).unwrap();
+            world.write_resource::<MobaMatch>().phase = MobaMatchPhase::Playing;
+            let hero = world.read_resource::<MobaMatch>().heroes.iter().find(|slot|slot.player_id==1).unwrap().entity.unwrap();
+            let at = world.read_storage::<Pos>().get(hero).unwrap().0;
+            let hp = if summon_alive { Fixed64::from_i32(300) } else { Fixed64::ZERO };
+            let summon = world.create_entity().with(Pos(at)).with(SummonedUnit::new_fixed(hero,None))
+                .with(CProperty { hp, mhp:Fixed64::from_i32(300), msd:Fixed64::ZERO, def_physic:Fixed64::ZERO, def_magic:Fixed64::ZERO }).build();
+            world.maintain();
+            let tick = bots.think_interval_ticks;
+            world.write_resource::<crate::comp::Tick>().0 = tick;
+            crate::runtime::run_committed_visibility_wave_b(&mut world, tick, 0);
+            let action = super::role_bot_inputs(&world,&bots).unwrap().into_iter().find(|(player,_)|*player==6).and_then(|(_,input)|input.action);
+            (action, hero, summon)
+        };
+        let (action, _, summon) = actions(true, true);
+        assert!(matches!(&action, Some(PlayerInputEnum::AttackTarget(attack)) if attack.target_id==summon.id()), "strikes the summon: {action:?}");
+        let (action, hero, _) = actions(true, false);
+        assert!(matches!(&action, Some(PlayerInputEnum::AttackTarget(attack)) if attack.target_id==hero.id()), "no living summon: the hero: {action:?}");
+        let (action, hero, _) = actions(false, true);
+        assert!(matches!(&action, Some(PlayerInputEnum::AttackTarget(attack)) if attack.target_id==hero.id()), "control: without it the hero: {action:?}");
     }
     #[test]
     fn a_stand_in_learns_then_casts_on_its_schedule_only() {
@@ -1065,6 +1095,10 @@ mod tests {
         let mut p = showcase_plan(); p.showcase.as_mut().unwrap().assault_players.insert(6,6); reject(p);
         let mut p = showcase_plan(); p.showcase.as_mut().unwrap().assault_players.insert(6,1);
         assert!(p.compile(3,SimulationTickProfile::Production60Hz).is_ok(), "a held seat attacking the demonstrator is a valid stage");
+        // assault_summons: only an assault seat.
+        let mut p = showcase_plan(); p.showcase.as_mut().unwrap().assault_summons.insert(6); reject(p);
+        let mut p = showcase_plan(); { let s = p.showcase.as_mut().unwrap(); s.assault_players.insert(6,1); s.assault_summons.insert(6); }
+        assert!(p.compile(3,SimulationTickProfile::Production60Hz).is_ok(), "an assault seat striking summons is a valid stage");
         let json = serde_json::to_value(showcase_plan()).unwrap();
         assert_eq!(serde_json::from_value::<RoleBotMatchPlan>(json.clone()).unwrap().showcase, showcase_plan().showcase);
         let mut unknown = json; unknown["showcase"]["camera"] = serde_json::json!(1);
