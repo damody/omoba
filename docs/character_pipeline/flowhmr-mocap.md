@@ -517,3 +517,13 @@ Honda 6 支影片重拍，全部通過檢查。
 - 影子專案先同步到最新的 live（`--sync --discard-edits`），重新套回 9.8 的雙手握持 patch（仍可直接套用）和這次的改動，用 `D:\UE5.8_Omoba` 的 UBT 編譯通過。
 - 這些測試通過：`Om.Runtime.AttackClipVariants`、`Om.Runtime.NativeHeroAnimationLifecycle`、`Om.Generated.GenericAnimationOverlay`（既有的選槽與回退規則）、`Om.Generated.ForcedMotionPresentation`、`Om.Editor.TwoHandGrip`。
 - `Om.Runtime.HeroBodyFacesFront`：同樣是原本就有的 60 個濃姬錯誤，和 live 相同。
+
+### 9.14 跑步改成側拍、idle 左手抖動（2026-11-10 使用者）
+
+- **移動是開合跳**：使用者回報「沒有跑，而是在開合跳」。原地跑的 prompt 被 Grok 理解成兩腿往外張開再合起。改成「從畫面左邊跑到右邊，側面拍攝」（使用者：「拍側面比較看得出來」），並寫明兩腿前後交替、膝蓋往前抬、腳落在身體前方，禁止開合跳和原地跑。影片改成 6 秒，循環範圍 [30, -15]。Honda：循環 20 幀（一個完整步態週期，兩步），兩腳都會離地。demo 是影片視角，所以英雄也是側面。
+- **idle 動補後左手在抖**，有兩個原因：
+  1. 左拳順著槍桿的方向原本是每一幀各自決定。拳的軸線接近和槍桿垂直時，會在正反之間來回翻轉。改成整段片段統一決定。
+  2. 修正用的平滑沒有跨過循環接縫，每次重新循環時都會跳一下。retarget plan 現在帶 `loop`，平滑視窗會繞過接縫。
+  
+  Honda idle：左拳每幀轉動 p95 0.38°，接縫 0.2°；左手高度整段只變化 0.5 cm，每幀加速度 0.1 cm。
+- **循環片段的槍桿保持穩定**：跑步時空著的那隻手離開槍去擺臂，兩手的連線就不再代表槍。循環片段裡，偏離平均方向超過 35° 的幀改用平均方向（Honda 跑步有 5 幀）。攻擊類不套用。

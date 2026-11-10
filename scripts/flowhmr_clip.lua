@@ -276,7 +276,9 @@ function steps.retarget(name)
   local plan={mode='retarget',tag='r'..stamp(),hero=hero,frames=frames,clip=name,
     library_fbx=normalized(LIBRARY,p.join(rigs,'animation_library.fbx'),'mesh'),
     hero_fbx=normalized(p.join(HEROES,hero,hero..'.fbx'),p.join(rigs,hero..'.fbx'),'mesh'),
-    clip_fbx=normalized(baked,p.join(rigs,'clips',name..'.fbx'),'clip'),weapon=weapon_spec(hero)}
+    clip_fbx=normalized(baked,p.join(rigs,'clips',name..'.fbx'),'clip'),weapon=weapon_spec(hero),
+    -- A loop's last frame runs into its first: the two-handed fix smooths across that seam.
+    loop=report.loop and true or nil}
   local exe,file=editor(),project()
   local out_dir=p.join(WORK,'retargeted');p.mkdir_p(out_dir)
   plan.result=p.join(out_dir,name..'-'..hero..'.json')

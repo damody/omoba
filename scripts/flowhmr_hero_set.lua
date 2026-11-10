@@ -115,7 +115,7 @@ end
 -- lead-in and tail, then face the contact frame (OmBodyFacingTests: hips and chest within 16 degrees at the hit).
 local SLOTS={
   {slot='idle',seconds=10,loop={min=60,max=180,blend=12},first=15,last=-15},
-  {slot='move',seconds=10,loop={min=14,max=60,blend=4},first=45,last=-30,face='clip'},
+  {slot='move',seconds=6,loop={min=14,max=60,blend=4},first=30,last=-15,face='clip'},
   {slot='attack',seconds=6,trim=true,contact=true,variant=1},
   {slot='attack_2',seconds=6,trim=true,contact=true,variant=2},
   {slot='attack_3',seconds=6,trim=true,contact=true,variant=3},
@@ -144,9 +144,15 @@ local function motion(slot,style,ability,variant)
     return 'Holds '..guard..' for the whole clip, like a fighting game character\'s idle: breathing hard, small tense weight '
       ..'shifts and a slight bounce, menacing and ready to strike; never takes a step and never turns. '..w.idle
   elseif slot=='move'then
-    return 'Runs on the spot facing the camera for the whole clip, a real running motion with full strides but staying in '
-      ..'place like on a treadmill, never stopping and never turning, the whole body always in frame. It is '
-      ..styles.GAIT[style.gender]..'. '..w.run
+    -- 使用者 2026-11-10: "running on the spot" came out as jumping jacks (legs spread and closed). A real run needs
+    -- ground to cover: from the far back of a deep studio toward the camera, the legs spelled out front-and-back.
+    -- 使用者 2026-11-10: 拍側面比較看得出來. Side-on: the person crosses a very wide studio from one side to the other.
+    return 'Seen from the side in profile, a very wide studio, the camera far back so the whole run fits: starts at the '
+      ..'left edge of the frame and runs across to the right, a real running stride: '
+      ..'the legs swing forward and back one after the other like a sprinter, each knee driving up in front, each foot '
+      ..'landing in front of the body, the body leaning forward; the legs never spread out to the sides and never move '
+      ..'together, NOT jumping jacks, NOT running on the spot. Keeps running in profile across the frame without stopping or turning, '
+      ..'the whole body always in frame. It is '..styles.GAIT[style.gender]..'. '..w.run
   end
   local grip=styles.GRIP_OF[style.weapon]or'default'
   local base=slot:gsub('_%d+$','')

@@ -184,6 +184,14 @@ def source_hand_lines(source, keys, length, turn_deg):
 
 
 def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
+    looped = bool(plan.get('loop'))
+
+    def win(seq, k, r):
+        # The frames within r of k; a loop wraps around its seam (its last frame runs into its first), so the fix does not
+        # pop when the clip starts over (使用者 2026-11-10: idle 動補後左手在抖).
+        if looped:
+            return [seq[(k + o) % len(seq)] for o in range(-r, r + 1)]
+        return seq[max(0, k - r):k + r + 1]
     ctrl = anim.get_editor_property('controller')
     keys = unreal.AnimationLibrary.get_num_frames(anim) + 1
     length = anim.get_play_length()
@@ -263,6 +271,21 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
         result['two_hand_source_apart_arms'] = [round(apart[int(q * (len(apart) - 1))], 2) for q in (0.0, 0.25, 0.5, 0.75, 1.0)]
     fallback = next((d for d in lines if d), None)
     lines = [d or fallback for d in lines]
+    # A loop (idle, run) carries the pole steady: a frame where a hand leaves the pole (the run's free arm pumping,
+    # Honda 2026-11-10) has a wrist line far from the clip's own, so it takes the clip's mean direction instead. Lines
+    # are sign-free here (the tip is chosen below), so the mean aligns each to the first.
+    if looped and fallback:
+        ref = fallback
+        mean = (0.0, 0.0, 0.0)
+        for d in lines:
+            mean = v_add(mean, d if v_dot(d, ref) >= 0 else v_mul(d, -1.0))
+        mean = v_norm(mean)
+        steadied = 0
+        for k, d in enumerate(lines):
+            if abs(v_dot(d, mean)) < math.cos(math.radians(35.0)):
+                lines[k] = mean if v_dot(d, mean) >= 0 else v_mul(mean, -1.0)
+                steadied += 1
+        result['two_hand_loop_steadied_frames'] = steadied
     # Which end is the tip: past the front hand, the palm farther from the pelvis (a right-handed spear stance often has
     # the left hand forward, so "past the right fist" alone pointed thrusts back), then toward where the feet point.
     if fallback:
@@ -285,14 +308,14 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
             dots.append(2.0 * reach / span + 0.5 * v_dot(d, v_norm(fwd)))
         flips = 0
         for k in range(len(lines)):
-            window = dots[max(0, k - 8):k + 9]
+            window = win(dots, k, 8)
             if sum(window) < 0:
                 lines[k] = v_mul(lines[k], -1.0)
                 flips += 1
         result['two_hand_tip_flipped_frames'] = flips
     if fallback:
         for k, row in enumerate(frames):
-            window = lines[max(0, k - 4):k + 5]
+            window = win(lines, k, 4)
             want = v_norm((sum(d[0] for d in window), sum(d[1] for d in window), sum(d[2] for d in window)))
             tip = v_sub(shaft_point(row, x_right + 1.0), shaft_point(row, x_right))     # the shaft toward the tip
             row['hand_r']['q'] = q_mul(q_between(tip, want), row['hand_r']['q'])
@@ -320,16 +343,24 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
         params.append(t)
     smooth = []
     for k in range(len(params)):
-        window = params[max(0, k - 6):k + 7]
+        window = win(params, k, 6)
         smooth.append(sum(window) / len(window))
     misses = 0
     out = {b: ([], [], []) for b in ('upperarm_l', 'lowerarm_l', 'hand_l', 'hand_r')}
+    # Which way the left fist's bar runs along the shaft: one choice for the whole clip. Choosing per frame flipped the
+    # fist half a turn whenever the captured bar stood near square to the shaft (使用者 2026-11-10: idle 左手在抖).
+    along = 0.0
+    for row, t in zip(frames, smooth):
+        shaft = v_norm(v_sub(shaft_point(row, x_right), shaft_point(row, x_right - t)))
+        along += v_dot(q_rot(row['hand_l']['q'], (0.0, 0.0, -1.0)), shaft)
+    bar_sign = 1.0 if along >= 0 else -1.0
+    left_world = []
     for row, t in zip(frames, smooth):
         target = shaft_point(row, x_right - t)
         shaft = v_norm(v_sub(shaft_point(row, x_right), target))      # toward the tip
         q_hand = row['hand_l']['q']
         bar = q_rot(q_hand, (0.0, 0.0, -1.0))
-        want = shaft if v_dot(bar, shaft) >= 0 else v_mul(shaft, -1.0)
+        want = v_mul(shaft, bar_sign)
         q_hand_new = q_mul(q_between(bar, want), q_hand)
         wrist = v_sub(target, q_rot(q_hand_new, PALM))
         s_, e_, w_ = row['upperarm_l']['p'], row['lowerarm_l']['p'], row['hand_l']['p']
@@ -351,6 +382,7 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
         moved_wrist = v_add(elbow, q_rot(r_up, v_sub(w_, e_)))
         r_low = q_between(v_sub(moved_wrist, elbow), v_sub(reach, elbow))
         q_low = q_mul(r_low, q_mul(r_up, row['lowerarm_l']['q']))
+        left_world.append(q_hand_new)
         for name, world, parent in (('upperarm_l', q_up, row['clavicle_l']['q']), ('lowerarm_l', q_low, q_up),
                                     ('hand_l', q_hand_new, q_low), ('hand_r', row['hand_r']['q'], row['lowerarm_r']['q'])):
             local = q_mul(q_inv(parent), world)
@@ -375,6 +407,15 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
         axis = v_norm(v_sub(b, a))
         off = v_sub(palm, a)
         gaps.append(v_len(v_sub(off, v_mul(axis, v_dot(off, axis)))))
+    # Left fist turn per frame (deg) after the fix, before vs after: the jitter a viewer sees on the hand.
+    def turn_p95(qs):
+        steps = sorted(math.degrees(2 * math.acos(min(1.0, abs(sum(a * b for a, b in zip(p, q)))))) for p, q in zip(qs, qs[1:]))
+        return round(steps[int(0.95 * (len(steps) - 1))], 2) if steps else 0.0
+    result['two_hand_left_turn_p95_deg'] = {'capture': turn_p95([row['hand_l']['q'] for row in frames]), 'fixed': turn_p95(left_world)}
+    if looped and len(left_world) > 2:
+        # The step from the last frame back to the first, against a typical step: a pop at the seam shows here.
+        seam = turn_p95([left_world[-1], left_world[0]])
+        result['two_hand_loop_seam_deg'] = {'left_fist': seam, 'typical_step': turn_p95(left_world)}
     result['two_hand'] = {'frames': keys, 'out_of_reach_frames': misses, 'grip_offset_mean_cm': round(sum(smooth) / len(smooth) * scale, 1),
                           'right_palm_to_grip_max_cm': round(right_gap, 2), 'arm_cm': round(arm, 1),
                           'palm_to_shaft_max_cm': round(max(gaps), 2)}
