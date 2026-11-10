@@ -71,6 +71,14 @@ M.WEIGHT={
       ..'floor at the impact, then a short heavy recovery. The weight shows in the power and the impact, not in slowness.',
     idle='Weight settled low on both feet, the heavy weapon held ready, chest rising with strong breathing, a menacing presence.',
     run='A heavy, powerful charging run: big strides that pound the floor, the body leaning forward, shoulders driving, the heavy weapon carried on the shoulder.',
+    -- 使用者 2026-11-11: 跑步要像魔物獵人裡拿重武器的感覺. A monster-hunting action-game hunter jogging with a huge weapon:
+    -- a steady, grounded jog weighed down by the weapon, not a sprint. Replaces GAIT for the heavy run.
+    -- First try ("a medium-paced jog, not a sprint") came out as an upright walk on the spot: say run, flight, lean.
+    gait='a hunter in a monster-hunting action game running with a huge, heavy weapon: clearly a RUN, NOT a walk, both '
+      ..'feet off the floor for a moment on every stride, a steady determined running pace that covers ground; the whole '
+      ..'upper body tilted about 20 degrees forward and held stiff and braced under the weight, the head forward, the hips '
+      ..'low, heavy strides whose feet land solidly, the body bobbing down onto each landing as the weight comes down, the '
+      ..'free arm swinging hard front and back by the side',
   },
   medium={
     action='Sharp and aggressive: a very short wind-up, a lightning-fast committed strike driven by the hips with a big '
@@ -112,6 +120,9 @@ M.SPEED={idle=1.0,move=1.0,attack=1.0,critical=1.0,cast=1.0,hit=1.0,death=1.0,ab
 M.DEMO_PLAYBACK=2.0
 -- 使用者 2026-11-10: 跑步不要加速，看起來太快. The run plays at its own speed in the demo.
 M.DEMO_PLAYBACK_SLOT={move=1.0}
+-- 使用者 2026-11-11: 攻擊／爆擊動作的時間要一致. Every attack variant (and every critical variant) is warped to the same
+-- length with its strike at the same moment (flowhmr_to_library --retime SECONDS:IMPACT), so one impact/contact fits all.
+M.RETIME={attack='1.2:0.45',critical='2.0:0.9'}
 
 -- 2026-11-10 使用者: idle 要有戰鬥感；所有動作從這個 idle 出發，只做前後搖就結束（遊戲 0.2 秒內插回 idle）；普攻、爆擊各三種，
 -- 爆擊要很大力很誇張。The idle's stance by grip type; every other clip's video starts from the idle video's first frame.
@@ -137,9 +148,11 @@ M.DUMMY_TARGET='Every blow is a real, committed strike that actually lands on th
   ..'the weapon visibly hits the dummy and the dummy shakes from the impact. A real fight against a target, not a '
   ..'demonstration or a kata, the eyes locked on the dummy the whole time.'
 M.RUN_CARRY={
-  pole='Carry rule while running: the spear rests on the right shoulder, the right hand holding the shaft just in front '
-    ..'of the shoulder, the shaft running back and up behind the head with the tip behind; the left hand does not touch '
-    ..'the spear and the left arm pumps freely.',
+  pole='Carry rule while running: the huge spear is carried on the back like a heavy weapon strapped across it: it lies on '
+    ..'the right shoulder and diagonally across the back, the right hand gripping the shaft just in front of the shoulder and '
+    ..'staying still there, the shaft running back and up behind the head with the tip high behind, its weight pressing the '
+    ..'shoulder down and never bouncing loose; the left hand does not touch '
+    ..'the spear and the left arm swings freely.',
   axe='Carry rule while running: the axe rests on the right shoulder, the right hand holding the haft; the left arm pumps freely.',
   blade='Carry rule while running: the sword is held low in the right hand, pointing back; the left arm pumps freely.',
 }

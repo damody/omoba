@@ -57,6 +57,10 @@ parser.add_argument('--start-pose', default=None,
 parser.add_argument('--start-blend', type=int, default=8)
 parser.add_argument('--ground', action='store_true',
                     help='lift the pelvis on frames where a foot would go under the floor (bake twice: measure, then lift)')
+parser.add_argument('--retime', default=None,
+                    help='SECONDS:IMPACT, a trimmed action is warped to last SECONDS with its strike at IMPACT seconds')
+parser.add_argument('--retime-windup', type=float, default=1.5,
+                    help='--retime takes up to this many seconds of source per second of wind-up (the rest is cut)')
 parser.add_argument('--speed', type=float, default=1.0,
                     help='play the cut faster (>1) or slower: resampled after --loop/--trim, a loop stays seamless')
 args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:])
@@ -236,6 +240,36 @@ if args.trim:
         trim_report = {'from': [first, last], 'to': [new_first, new_last], 'peak_deg_per_frame': round(peak, 2)}
         print(f'OM_FLOWHMR trim {first}-{last} -> {new_first}-{new_last}')
         first, last = new_first, new_last
+retime_report = None
+if args.retime and not loop_report:
+    # 使用者 2026-11-11: the three attacks (and the three criticals) all last as long and strike at the same time.
+    # The strike is where the weapon hand passes half its top speed (as quality() suggests the impact). The wind-up
+    # before it and the follow-through after it are warped separately onto [0, IMPACT] and [IMPACT, SECONDS]; a long
+    # wind-up keeps only its last part (at most --retime-windup source seconds per output second, the start eases in
+    # from the idle), a short one takes more of the source around it, up to the whole capture.
+    length, impact = (float(v) for v in args.retime.split(':'))
+    assert 0 < impact < length, '--retime SECONDS:IMPACT with 0 < IMPACT < SECONDS'
+    assert joints is not None, '--retime needs local_joints_positions'
+    hand_ids = [21] if args.hand == 'r' else [20] if args.hand == 'l' else [20, 21]
+    world = np.asarray(joints, np.float64) - np.asarray(joints, np.float64)[:, :1] + np.asarray(pelvis_path, np.float64)[:, None]
+    speed_ = np.zeros(last - first)
+    for h_ in hand_ids:
+        speed_ = np.maximum(speed_, np.linalg.norm(world[first + 1:last + 1, h_] - world[first:last, h_], axis=1) * FPS)
+    speed_ = np.convolve(speed_, np.ones(3) / 3, mode='same')
+    top = int(speed_.argmax())
+    s_ = top
+    while s_ > 0 and speed_[s_ - 1] >= 0.5 * speed_[top]:
+        s_ -= 1
+    key = first + s_ + 0.5
+    before_n = impact * FPS * args.retime_windup
+    after_n = (length - impact) * FPS
+    a_ = max(0, int(np.floor(key - before_n)))
+    b_ = min(total - 1, int(np.ceil(key + after_n)))
+    retime_report = {'seconds': length, 'impact_s': impact, 'source_key': key, 'source': [a_, b_],
+                     'trimmed': [first, last], 'windup_rate': round((key - a_) / (impact * FPS), 3),
+                     'follow_rate': round((b_ - key) / ((length - impact) * FPS), 3)}
+    print(f'OM_FLOWHMR retime {first}-{last} strike {key:.1f} -> source {a_}-{b_} as {length:g} s, strike at {impact:g} s')
+    first, last = a_, b_
 start_report = None
 if args.start_pose and not loop_report:
     # 使用者 2026-11-10: every action starts from the combat idle. The video already starts from the idle's first frame;
@@ -252,6 +286,10 @@ if args.start_pose and not loop_report:
     turn = yaw_of(quats[first, 0]) - yaw_of(target[0])
     target[0] = q_mul(np.array([np.cos(turn / 2), 0.0, np.sin(turn / 2), 0.0]), target[0])
     n = max(1, min(args.start_blend, (last - first) // 3))
+    if retime_report and retime_report['source'][0] > retime_report['trimmed'][0]:
+        # --retime cut into a long wind-up: the clip starts mid-raise, far from the idle. Ease in over most of what is
+        # left of the wind-up instead of snapping there in 8 frames (Honda attack 3 / critical 3, 2026-11-11).
+        n = max(n, int(0.6 * (retime_report['source_key'] - first)))
     before = float(q_angle(quats[first, 1:], target[1:]).mean())
     for k in range(first, first + n):
         t = (k - first) / n
@@ -307,16 +345,28 @@ if args.settle > 0 and not loop_report:
     settle_report = {'frames': n, 'end_to_start_deg_before': round(before, 2)}
     print(f'OM_FLOWHMR settle last {n} frames (end was {before:.1f} deg from the start pose)')
 speed_report = None
-if abs(args.speed - 1.0) > 1e-3:
+if retime_report or abs(args.speed - 1.0) > 1e-3:
     # Resample [first, last] (a loop: [first, last + 1), its wrap) at speed x: slerp every joint, lerp the pelvis path.
     assert 0.25 <= args.speed <= 4.0, '--speed between 0.25 and 4'
     span = (last + 1 - first) if loop_report else (last - first)
     count = max(2, int(round(span / args.speed)) + (0 if loop_report else 1))
     step = span / (count if loop_report else count - 1)
+    if retime_report:
+        count = int(round(retime_report['seconds'] * FPS)) + 1
+        step = None
+    key_frame = retime_report['impact_s'] * FPS if retime_report else 0.0
     allq = aa_to_q(poses)
     newq, newp = [], []
+
+    def source_at(k):
+        if not retime_report:
+            return first + k * step
+        key = retime_report['source_key']
+        if k <= key_frame:
+            return first + (key - first) * k / key_frame
+        return key + (last - key) * (k - key_frame) / (count - 1 - key_frame)
     for k in range(count):
-        x = first + k * step
+        x = source_at(k)
         i0 = min(int(np.floor(x)), total - 1)
         i1 = min(i0 + 1, total - 1)
         w = x - i0
@@ -389,7 +439,12 @@ if args.face_frame is not None:
     # close to where the unit faces when the blow lands (omfue OmBodyFacingTests allows 16 degrees each).
     # --face-frame is a source frame; after --speed the poses are resampled, so map it into the new frames.
     at = args.face_frame
-    if speed_report:
+    if retime_report:
+        # Back through the retime warp: the wind-up [a, key] onto [0, impact], the follow-through onto the rest.
+        a_, b_ = retime_report['source']
+        key, kf, end = retime_report['source_key'], retime_report['impact_s'] * FPS, len(poses) - 1
+        at = int(round(kf * (at - a_) / (key - a_) if at <= key else kf + (end - kf) * (at - key) / (b_ - key)))
+    elif speed_report:
         at = int(round((at - speed_report['source_first']) / speed_report['source_step']))
     world_at = smpl_world(min(max(at, 0), len(poses) - 1))
     chest = rest_turn @ world_at[9] @ rest_turn.inverted() @ library_front
@@ -588,7 +643,7 @@ if args.report:
         json.dump({'schema': 'omoba.flowhmr-bake.v1', 'source': source_name, 'out': args.out, 'frames': frames, 'fps': FPS,
                    'first': first, 'last': last, 'source_frames': total, 'ratio': ratio, 'subject_pelvis_m': subject_height,
                    'facing_deg': degrees(facing), 'root_motion': args.root_motion, 'hands': hand_joints,
-                   'probe_frame': mid, 'probe_world_cm': probe, 'loop': loop_report, 'trim': trim_report, 'speed': speed_report,
+                   'probe_frame': mid, 'probe_world_cm': probe, 'loop': loop_report, 'trim': trim_report, 'speed': speed_report, 'retime': retime_report,
                    'smooth': smooth_report, 'start': start_report, 'settle': settle_report, 'ground': ground_report, 'face_weapon': weapon_report,
                    'qc': qc}, f, indent=1)
 print('OM_FLOWHMR wrote', args.out)

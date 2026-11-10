@@ -154,10 +154,10 @@ local function motion(slot,style,ability,variant)
     -- 使用者 2026-11-10: 拍側面比較看得出來. Side-on: the person crosses a very wide studio from one side to the other.
     return 'Seen from the side in profile, a very wide studio, the camera far back so the whole run fits: starts at the '
       ..'left edge of the frame and runs across to the right, a real running stride: '
-      ..'the legs swing forward and back one after the other like a sprinter, each knee driving up in front, each foot '
+      ..'the legs swing forward and back one after the other like a runner, each knee coming forward in front, each foot '
       ..'landing in front of the body, the body leaning forward; the legs never spread out to the sides and never move '
       ..'together, NOT jumping jacks, NOT running on the spot. Keeps running in profile across the frame without stopping or turning, '
-      ..'the whole body always in frame. It is '..styles.GAIT[style.gender]..'. '..w.run
+      ..'the whole body always in frame. It is '..(w.gait or styles.GAIT[style.gender])..'. '..(w.gait and''or w.run)
   end
   local grip=styles.GRIP_OF[style.weapon]or'default'
   local base=slot:gsub('_%d+$','')
@@ -203,7 +203,7 @@ local function plan_of(hero)
     local out={slot=row.slot,name='Fh_'..camel(hero)..'_'..slot_camel,seconds=row.seconds,loop=row.loop,trim=row.trim,
       contact=row.contact,hold=row.hold,first=row.first,last=row.last,face=row.face,
       ability=ability and ability.id,ability_name=ability and ability.name,
-      variant=row.variant,from_idle=row.slot~='idle'and row.slot~='move'or nil,
+      variant=row.variant,retime=styles.RETIME[row.slot:match('^(%a+)')],from_idle=row.slot~='idle'and row.slot~='move'or nil,
       dummy=(row.slot:match('^attack')or row.slot:match('^critical'))and true or nil,
       -- The run's left hand leaves the weapon (carried on the shoulder): no two-handed grip fix on it.
       one_hand=row.slot=='move'and styles.RUN_CARRY[styles.GRIP_OF[style.weapon]or'default']and true or nil,
@@ -283,6 +283,7 @@ local function bake_args(row,plan,face_frame)
   add('--first',row.first);add('--last',row.last)
   if row.loop then args[#args+1]='--loop';add('--loop-min',row.loop.min);add('--loop-max',row.loop.max);add('--blend',row.loop.blend)end
   if row.trim then args[#args+1]='--trim';add('--hold',row.hold)end
+  add('--retime',row.retime)
   local speed=styles.SPEED[row.slot]or(row.ability and styles.SPEED.ability)or 1.0
   if math.abs(speed-1.0)>1e-6 then add('--speed',speed)end
   -- Every slot keeps its feet on the floor. Actions end after the follow-through (the game blends 0.2 s back to idle,
@@ -383,8 +384,16 @@ local function run(plan)
         local contact=report.qc and report.qc.suggest_contact_s
         -- A sped-up clip: contact frames map back through the resample (source_first + frame * source_step).
         local first,stride=report.first or 0,1
-        if report.speed and report.speed.source_step then first,stride=report.speed.source_first,report.speed.source_step end
-        if contact then ok,text=clip(bake_args(row,plan,first+math.floor(contact*FPS*stride+0.5)),log)end
+        if report.speed and type(report.speed.source_step)=='number' then first,stride=report.speed.source_first,report.speed.source_step end
+        local source=contact and first+contact*FPS*stride
+        local rt=report.retime
+        if contact and rt then
+          -- A retimed clip: the strike's wind-up and follow-through were warped apart (flowhmr_to_library --retime).
+          local c,kf,last_=contact*FPS,rt.impact_s*FPS,report.frames-1
+          source=c<=kf and rt.source[1]+(rt.source_key-rt.source[1])*c/kf
+            or rt.source_key+(rt.source[2]-rt.source_key)*(c-kf)/(last_-kf)
+        end
+        if contact then ok,text=clip(bake_args(row,plan,math.floor(source+0.5)),log)end
       end
       if step('bake',ok,text)then
         ok,text=clip({'verify-ue','--clips',row.name},log)
