@@ -9,10 +9,12 @@
 --   tools\lua\lua.exe scripts\flowhmr_clip.lua infer --name Fh_Slash [--video clip.mp4] [--static-camera] [--vggt-interval 10]
 --   tools\lua\lua.exe scripts\flowhmr_clip.lua bake --name Fh_Slash [--npz motion.npz | --synthetic] [--face first|clip|none]
 --                                              [--root-motion keep|inplace] [--first N] [--last N] [--blender exe]
+--                                              [--loop [--loop-min N] [--loop-max N] [--blend N]] [--trim [--hold N]] [--hand r|l|both]
 --   tools\lua\lua.exe scripts\flowhmr_clip.lua verify-ue --clips Fh_Slash[,Fh_B]
 --   tools\lua\lua.exe scripts\flowhmr_clip.lua retarget --name Fh_Slash [--hero honda_tadakatsu] [--frames 0,45,89]
 --   tools\lua\lua.exe scripts\flowhmr_clip.lua demo --name Fh_Slash [--hero ...] [--video clip.mp4] [--out demo.mp4]
 --   tools\lua\lua.exe scripts\flowhmr_clip.lua render --name Fh_Slash [--hero honda_tadakatsu] [--wait-live-lock S]
+--   tools\lua\lua.exe scripts\flowhmr_clip.lua add-to-game --hero honda_tadakatsu --clips Fh_Slash[,Fh_B]   (omfue AddedClipsV1)
 --   common: [--ue-root D:\UE5.8_Omoba]
 --
 -- Paths: target/flowhmr/{videos,motions,baked,rigs,retargeted,stills}/; the Unreal steps run UnrealEditor-Cmd in the scratch
@@ -45,7 +47,7 @@ local REQUIRED={
 }
 
 local command=arg[1];local options={};local i=2
-local FLAGS={['--static-camera']=true,['--synthetic']=true}
+local FLAGS={['--static-camera']=true,['--synthetic']=true,['--loop']=true,['--trim']=true}
 while i<=#arg do
   local key=arg[i];assert(key:match('^%-%-'),'unexpected argument '..key)
   if FLAGS[key] then options[key]=true;i=i+1 else options[key]=assert(arg[i+1],key..' needs a value');i=i+2 end
@@ -187,7 +189,10 @@ function steps.bake(name)
   assert(motion=='synthetic'or p.is_file(motion),'missing motion '..tostring(motion)..' (run infer, or pass --npz)')
   local out=p.join(WORK,'baked',name..'.fbx');p.mkdir_p(p.parent(out))
   local args={'--library',LIBRARY,'--motion',motion,'--out',out,'--report',p.join(WORK,'baked',name..'.json')}
-  for _,key in ipairs({'--face','--root-motion','--first','--last','--ratio'})do if options[key]then args[#args+1]=key;args[#args+1]=options[key]end end
+  for _,key in ipairs({'--face','--face-frame','--root-motion','--first','--last','--ratio','--loop-min','--loop-max','--blend','--hold','--hand'})do
+    if options[key]then args[#args+1]=key;args[#args+1]=options[key]end
+  end
+  for _,flag in ipairs({'--loop','--trim'})do if options[flag]then args[#args+1]=flag end end
   run_blender('flowhmr_to_library.py',args,'bake '..name)
   assert(p.is_file(out),'bake wrote nothing');print('flowhmr bake: wrote '..out)
   return out
@@ -262,7 +267,9 @@ function steps.retarget(name)
     local span=dst.Head[3]-math.min(dst.foot_l[3],dst.foot_r[3])
     if span<0.6*ref_head or span>1.3*ref_head then failures[#failures+1]=('frame %d: hero head-to-foot %.1f cm vs reference head %.1f cm'):format(f,span,ref_head)end
     for _,hand in ipairs({'hand_l','hand_r'})do
-      if (src[hand][3]>src.Head[3])~=(dst[hand][3]>dst.Head[3])then failures[#failures+1]=('frame %d: %s above-head differs'):format(f,hand)end
+      -- Only clear cases: a hand within 8% of body height of the head may land either side on a big-headed hero.
+      local clear=math.abs(src[hand][3]-src.Head[3])>0.08*src.Head[3]
+      if clear and (src[hand][3]>src.Head[3])~=(dst[hand][3]>dst.Head[3])then failures[#failures+1]=('frame %d: %s above-head differs'):format(f,hand)end
     end
     local src_drop,dst_drop=src0.pelvis[3]-src.pelvis[3],hero0.pelvis[3]-dst.pelvis[3]
     if src_drop>5 and dst_drop<1 then failures[#failures+1]=('frame %d: source pelvis drops %.1f cm, hero %.1f'):format(f,src_drop,dst_drop)end
@@ -322,6 +329,49 @@ function steps.render(name,movie)
   return out_dir
 end
 
+function steps.add_to_game()
+  -- Baked clips into omfue through each hero's own retargeter (OmCharacterRetarget added_clips, the same path as
+  -- scripts/mixamo_clips.lua): /Game/Omoba/Characters/AddedClipsV1/<hero>/<hero>_<clip>. The commandlet rebuilds a
+  -- hero's folder from the plan, deleting whatever else is there, so a hero that already holds clips not listed here
+  -- (Mixamo ones from mixamo_clips.lua) is refused: run those together through mixamo_clips.lua instead.
+  local hero=hero_option()
+  local names={};for clip in assert(options['--clips'],'--clips required (Fh_A[,Fh_B])'):gmatch('[^,]+')do names[#names+1]=clip end
+  local wanted,added={},{}
+  for _,clip in ipairs(names)do
+    assert(clip:match('^Fh_[A-Za-z0-9_]+$'),'clip names start with Fh_: '..clip)
+    local fbx=p.join(WORK,'baked',clip..'.fbx');assert(p.is_file(fbx),'missing '..fbx..' (run bake)')
+    wanted[clip]=true;added[#added+1]={name=clip,fbx=fbx}
+    -- The commandlet reuses an existing library import of the same name: drop ours when the bake is newer.
+    local imported=p.join(b.root,'omfue/Content/Omoba/Characters/AddedClipsV1/library',clip..'.uasset')
+    if p.is_file(imported)and p.attributes(fbx).modification>p.attributes(imported).modification then
+      assert(os.remove(imported));print('flowhmr add-to-game: re-importing '..clip..' (newer bake)')
+    end
+  end
+  local folder=p.join(b.root,'omfue/Content/Omoba/Characters/AddedClipsV1',hero)
+  local others={}
+  if p.is_directory(folder)then
+    for file in require('lfs').dir(folder)do
+      local clip=file:match('^'..hero..'_(.+)%.uasset$')
+      if clip and not wanted[clip]then others[#others+1]=clip end
+    end
+  end
+  assert(#others==0,hero..' already has added clips the commandlet would delete: '..table.concat(others,', ')..
+    '\nlist them too, or add the Fh_ clips through scripts/mixamo_clips.lua together with them')
+  local plan=require('character_retarget').validate(b.root,{hero},'tripo_v1');plan.added_clips=added
+  local evidence=p.join(WORK,'game',hero..'-'..stamp());p.mkdir_p(evidence)
+  local plan_file,output=p.join(evidence,'plan.json'),p.join(evidence,'result.json');j.write(plan_file,plan,false)
+  local exe=editor();local snapshot=require('ue_run_snapshot').prepare(b.root)
+  local result=r.run(exe,{snapshot.uproject,'-run=OmCharacterRetarget','-OmRetargetPlan='..plan_file,'-OmRetargetResult='..output,
+    '-unattended','-nop4','-nosplash','-nopause','-NoSound','-NoLiveCoding','-abslog='..p.join(evidence,'engine.log')},{cwd=snapshot.project_dir,check=false})
+  local value=p.is_file(output)and j.read(output)or{}
+  assert(result.exit_code==0 and value.success,'retarget into omfue failed: '..tostring(value.error)..' (see '..evidence..')')
+  for _,clip in ipairs(names)do
+    local asset=p.join(folder,hero..'_'..clip..'.uasset');assert(p.is_file(asset),'commandlet saved no '..asset)
+    print('flowhmr add-to-game: '..asset)
+  end
+  print(('flowhmr add-to-game: %d clip(s) for %s, saved %d; evidence %s'):format(#names,hero,value.saved or -1,evidence))
+end
+
 function steps.demo(name)
   -- Side by side: the source video (left) and the hero playing the retargeted clip (right), one mp4.
   local hero=hero_option()
@@ -355,6 +405,7 @@ elseif command=='verify-ue' then
 elseif command=='retarget' then steps.retarget(name_option())
 elseif command=='render' then steps.render(name_option())
 elseif command=='demo' then steps.demo(name_option())
+elseif command=='add-to-game' then steps.add_to_game()
 elseif command=='pipeline' then
   local name=name_option();hero_option()
   local evidence={schema='omoba.flowhmr-pipeline.v1',name=name,hero=options['--hero']or'honda_tadakatsu',started=os.date('!%Y-%m-%dT%H:%M:%SZ'),steps={}}

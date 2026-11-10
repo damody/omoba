@@ -9,6 +9,7 @@
 #   blender -b --python-exit-code 1 -P scripts/flowhmr_to_library.py -- --library <animation_library.fbx>
 #           --motion <flowhmr.npz | synthetic> --out <clip.fbx> [--report <json>] [--face first|clip|none]
 #           [--root-motion keep|inplace] [--first N] [--last N] [--ratio R]
+#           [--loop [--loop-min N] [--loop-max N] [--blend N]] [--trim [--hold N]] [--hand r|l|both]
 import argparse
 import json
 import sys
@@ -25,10 +26,21 @@ parser.add_argument('--out', required=True)
 parser.add_argument('--report')
 parser.add_argument('--face', choices=('first', 'clip', 'none'), default='first',
                     help='turn the clip so the body faces the library front at its first second, on average over the clip, or not at all')
+parser.add_argument('--face-frame', type=int, default=None,
+                    help='instead of --face: the source frame (an attack contact) where hips and chest straddle the library front')
 parser.add_argument('--root-motion', choices=('keep', 'inplace'), default='keep')
 parser.add_argument('--first', type=int, default=0)
 parser.add_argument('--last', type=int, default=-1)
 parser.add_argument('--ratio', type=float, default=0.0, help='library/subject pelvis height ratio; 0 estimates it')
+parser.add_argument('--loop', action='store_true',
+                    help='cut a seamless loop: the window in [first,last] whose ends match best, the seam blended away')
+parser.add_argument('--loop-min', type=int, default=30, help='shortest loop in frames')
+parser.add_argument('--loop-max', type=int, default=150, help='longest loop in frames')
+parser.add_argument('--blend', type=int, default=8, help='frames before the seam that ease into the loop start')
+parser.add_argument('--trim', action='store_true',
+                    help='one action: crop the still lead-in and tail to the moving part, keeping --hold frames each side')
+parser.add_argument('--hold', type=int, default=6)
+parser.add_argument('--hand', choices=('r', 'l', 'both'), default='r', help='weapon hand, for the contact suggestion')
 args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:])
 
 FPS = 30
@@ -91,7 +103,7 @@ rate = float(np.asarray(motion.get('mocap_framerate', FPS)))
 assert abs(rate - FPS) < 1e-3, f'FlowHMR writes 30 fps motion, got {rate}'
 total = len(poses)
 first = max(0, args.first)
-last = total - 1 if args.last < 0 else min(total - 1, args.last)
+last = total + args.last if args.last < 0 else min(total - 1, args.last)   # -1 is the last frame, -N counts back
 assert last - first >= 1, 'need at least two frames'
 
 # FlowHMR rotates root orientation and trans by 180 degrees about Y before saving, but not pelvis_world or
@@ -119,6 +131,93 @@ if joints is not None and np.asarray(joints).shape[1] >= 12:
     thigh = np.median(np.linalg.norm(joints[:, [1, 2]] - joints[:, [4, 5]], axis=-1))
     shin = np.median(np.linalg.norm(joints[:, [4, 5]] - joints[:, [7, 8]], axis=-1))
     subject_height = float(thigh + shin + HIP_DROP_AND_ANKLE)
+
+
+# ---- loop and trim (numpy, on the SMPL local rotations) -------------------------------------------------------------
+def aa_to_q(aa):
+    angle = np.linalg.norm(aa, axis=-1, keepdims=True)
+    half = angle / 2
+    axis = np.divide(aa, angle, out=np.zeros_like(aa), where=angle > 1e-9)
+    return np.concatenate([np.cos(half), axis * np.sin(half)], axis=-1)
+
+
+def q_to_aa(q):
+    q = q * np.where(q[..., :1] < 0, -1.0, 1.0)
+    s = np.linalg.norm(q[..., 1:], axis=-1, keepdims=True)
+    angle = 2 * np.arctan2(s, q[..., :1])
+    return np.divide(q[..., 1:] * angle, s, out=np.zeros_like(q[..., 1:]), where=s > 1e-9)
+
+
+def q_mul(a, b):
+    w1, x1, y1, z1 = np.moveaxis(a, -1, 0)
+    w2, x2, y2, z2 = np.moveaxis(b, -1, 0)
+    return np.stack([w1 * w2 - x1 * x2 - y1 * y2 - z1 * z2, w1 * x2 + x1 * w2 + y1 * z2 - z1 * y2,
+                     w1 * y2 - x1 * z2 + y1 * w2 + z1 * x2, w1 * z2 + x1 * y2 - y1 * x2 + z1 * w2], axis=-1)
+
+
+def q_conj(q):
+    return q * np.array([1.0, -1.0, -1.0, -1.0])
+
+
+def q_angle(a, b):
+    """Angle in degrees between rotations, elementwise over the last axis."""
+    dot = np.clip(np.abs(np.sum(a * b, axis=-1)), 0.0, 1.0)
+    return np.degrees(2 * np.arccos(dot))
+
+
+def q_pow(q, w):
+    """slerp(identity, q, w)."""
+    return aa_to_q(q_to_aa(q) * w)
+
+
+BODY = 22
+quats = aa_to_q(poses[:, :BODY])            # (T, 22, 4) body joints; fingers ride along unchanged
+loop_report, trim_report = None, None
+if args.loop:
+    # The window [a, b] whose end pose (and the step into it) best matches its start. Frame b is not exported: the clip
+    # runs a..b-1 and wraps to a the way b-1 ran into b.
+    span_min, span_max = max(8, args.loop_min), max(args.loop_min, args.loop_max)
+    best = None
+    for a_ in range(first + 1, last - span_min + 1):
+        ends = np.arange(a_ + span_min, min(last, a_ + span_max) + 1)
+        if not len(ends):
+            continue
+        pose = q_angle(quats[a_][None], quats[ends]).mean(axis=1)
+        step_a = q_mul(q_conj(quats[a_ - 1]), quats[a_])
+        step_b = q_mul(q_conj(quats[ends - 1]), quats[ends])
+        step = q_angle(step_a[None], step_b).mean(axis=1)
+        height = np.abs(pelvis_path[a_][1] - pelvis_path[ends][:, 1]) * 100   # cm
+        cost = pose + 2.0 * step + 0.5 * height
+        k = int(cost.argmin())
+        if best is None or cost[k] < best[0]:
+            best = (float(cost[k]), a_, int(ends[k]), float(pose[k]), float(height[k]))
+    assert best, f'no loop of {span_min}-{span_max} frames in {first}-{last}'
+    _, a_, b_, seam_raw, height_raw = best
+    n = max(1, min(args.blend, (b_ - a_) // 3))
+    delta = q_mul(q_conj(quats[b_]), quats[a_])     # quats[b] * delta = quats[a]
+    pelvis_path = np.array(pelvis_path, np.float64)
+    for k in range(b_ - n, b_ + 1):
+        t = (k - (b_ - n)) / n
+        w = t * t * (3 - 2 * t)
+        quats[k] = q_mul(quats[k], q_pow(delta, w))
+        pelvis_path[k] = pelvis_path[k] + w * (pelvis_path[a_] - pelvis_path[b_])
+    poses[:, :BODY] = q_to_aa(quats)
+    first, last = a_, b_ - 1
+    loop_report = {'start': a_, 'end': b_, 'frames': b_ - a_, 'seam_raw_deg': round(seam_raw, 2),
+                   'seam_height_raw_cm': round(height_raw, 2), 'blend_frames': n}
+    print(f'OM_FLOWHMR loop {a_}-{b_} ({b_ - a_} frames) seam {seam_raw:.1f} deg raw, blended over {n}')
+if args.trim:
+    # Per-frame motion: mean joint turn between neighbours, smoothed; the action is where it passes 15% of its peak.
+    energy = q_angle(quats[first:last], quats[first + 1:last + 1]).mean(axis=1)
+    smooth = np.convolve(energy, np.ones(5) / 5, mode='same')
+    peak = float(smooth.max())
+    active = np.nonzero(smooth > 0.15 * peak)[0]
+    if len(active) and peak > 0.2:
+        start, end = first + int(active[0]), first + int(active[-1]) + 1
+        new_first, new_last = max(first, start - args.hold), min(last, end + args.hold)
+        trim_report = {'from': [first, last], 'to': [new_first, new_last], 'peak_deg_per_frame': round(peak, 2)}
+        print(f'OM_FLOWHMR trim {first}-{last} -> {new_first}-{new_last}')
+        first, last = new_first, new_last
 
 
 def quat(axis_angle):
@@ -173,7 +272,15 @@ def body_front(world):
 
 
 facing = 0.0
-if args.face != 'none':
+if args.face_frame is not None:
+    # An attack's contact frame: the hips and the chest (spine3) split the difference about the front, so both stay
+    # close to where the unit faces when the blow lands (omfue OmBodyFacingTests allows 16 degrees each).
+    world_at = smpl_world(args.face_frame)
+    chest = rest_turn @ world_at[9] @ rest_turn.inverted() @ library_front
+    mid = body_front(world_at).normalized() + Vector((chest.x, chest.y, 0)).normalized()
+    if mid.length > 1e-6:
+        facing = heading(library_front) - heading(mid)
+elif args.face != 'none':
     span = range(first, min(last, first + FPS) + 1) if args.face == 'first' else range(first, last + 1)
     sum_front = Vector((0, 0, 0))
     for frame in span:
@@ -202,6 +309,8 @@ order = sorted(PAIRS, key=lambda row: len(library.pose.bones[row[0]].parent_recu
 to_armature = to_world.inverted()
 hand_joints = poses.shape[1] == 52
 frames = 0
+TRACKED = ('pelvis', 'Head', 'hand_r', 'hand_l', 'foot_l', 'foot_r', 'ball_l', 'ball_r')
+track = []
 for frame in range(first, last + 1):
     world = smpl_world(frame)
     path = blender_point(pelvis_path[frame])
@@ -223,6 +332,7 @@ for frame in range(first, last + 1):
     for pb in library.pose.bones:
         pb.keyframe_insert('rotation_quaternion', frame=frames)
         pb.keyframe_insert('location', frame=frames)
+    track.append([list((to_world @ library.pose.bones[name].matrix).translation * 100) for name in TRACKED])
     frames += 1
 print(f'OM_FLOWHMR baked {frames} frames (hands {"on" if hand_joints else "off"})')
 
@@ -233,6 +343,66 @@ bpy.context.scene.frame_set(mid)
 bpy.context.view_layer.update()
 for name in ('pelvis', 'hand_r', 'hand_l', 'foot_l', 'Head'):
     probe[name] = [round(v * 100, 2) for v in (to_world @ library.pose.bones[name].matrix).translation]
+
+
+
+def quality():
+    """Numbers scripts/flowhmr_hero_set.lua gates on (cm, seconds, degrees; library world axes, Z up)."""
+    pos = np.array(track)                                   # (frames, bones, 3) cm
+    ix = {name: i for i, name in enumerate(TRACKED)}
+    out = {'frames': len(pos), 'seconds': round(len(pos) / FPS, 3)}
+    q = quats[first:last + 1]
+    if len(q) >= 3:
+        # Angular acceleration: a jittery capture turns joints back and forth between neighbouring frames.
+        rel = q_mul(q_conj(q[:-1]), q[1:])
+        acc = q_angle(rel[:-1], rel[1:])
+        out['jitter_p95_deg'] = round(float(np.percentile(acc, 95)), 2)
+        out['jitter_max_deg'] = round(float(acc.max()), 2)
+        out['motion_deg'] = round(float(q_angle(q[:-1], q[1:]).mean(axis=1).sum()), 1)
+    feet = pos[:, [ix['foot_l'], ix['foot_r'], ix['ball_l'], ix['ball_r']], 2]
+    out['lowest_foot_cm'] = round(float(feet.min()), 2)
+    out['highest_lowest_foot_cm'] = round(float(feet.min(axis=1).max()), 2)    # how far both feet leave the floor
+    # Foot skate: horizontal speed of a foot while it is on the floor (within 4 cm of the lowest foot).
+    skate = []
+    for name in ('ball_l', 'ball_r'):
+        p_ = pos[:, ix[name]]
+        planted = p_[:-1, 2] < feet.min() + 4
+        speed = np.linalg.norm(p_[1:, :2] - p_[:-1, :2], axis=1) * FPS
+        if planted.any():
+            skate.append(float(np.median(speed[planted])))
+    out['foot_skate_cm_s'] = round(max(skate), 1) if skate else 0.0
+    out['pelvis_range_cm'] = round(float(pos[:, ix['pelvis'], 2].max() - pos[:, ix['pelvis'], 2].min()), 1)
+    out['head_min_cm'] = round(float(pos[:, ix['Head'], 2].min()), 1)
+    out['head_start_cm'] = round(float(pos[0, ix['Head'], 2]), 1)
+    out['head_end_cm'] = round(float(pos[-1, ix['Head'], 2]), 1)
+    hands = [ix['hand_r']] if args.hand == 'r' else [ix['hand_l']] if args.hand == 'l' else [ix['hand_r'], ix['hand_l']]
+    speed = np.zeros(len(pos) - 1)
+    for h_ in hands:
+        speed = np.maximum(speed, np.linalg.norm(pos[1:, h_] - pos[:-1, h_], axis=1) * FPS)
+    if len(speed) >= 3:
+        speed = np.convolve(speed, np.ones(3) / 3, mode='same')
+        top = int(speed.argmax())
+        fast = speed >= 0.5 * speed[top]
+        s_, e_ = top, top
+        while s_ > 0 and fast[s_ - 1]:
+            s_ -= 1
+        while e_ < len(speed) - 1 and fast[e_ + 1]:
+            e_ += 1
+        # The swing starts where the weapon hand passes half its top speed and lands where it falls back under it.
+        out['hand_peak_cm_s'] = round(float(speed[top]), 1)
+        out['suggest_impact_s'] = round((s_ + 0.5) / FPS, 3)
+        out['suggest_contact_s'] = round((e_ + 1.5) / FPS, 3)
+    if loop_report:
+        # The wrap from the last exported frame to the first, against a typical step inside the clip.
+        wrap = np.abs(pos[0] - pos[-1]).max()
+        steps_ = np.abs(pos[1:] - pos[:-1]).max(axis=(1, 2))
+        out['loop_wrap_cm'] = round(float(wrap), 2)
+        out['loop_step_p95_cm'] = round(float(np.percentile(steps_, 95)), 2)
+    return out
+
+
+qc = quality()
+print('OM_FLOWHMR qc ' + json.dumps(qc))
 
 for obj in list(bpy.data.objects):
     if obj is not library:
@@ -254,5 +424,5 @@ if args.report:
         json.dump({'schema': 'omoba.flowhmr-bake.v1', 'source': source_name, 'out': args.out, 'frames': frames, 'fps': FPS,
                    'first': first, 'last': last, 'source_frames': total, 'ratio': ratio, 'subject_pelvis_m': subject_height,
                    'facing_deg': degrees(facing), 'root_motion': args.root_motion, 'hands': hand_joints,
-                   'probe_frame': mid, 'probe_world_cm': probe}, f, indent=1)
+                   'probe_frame': mid, 'probe_world_cm': probe, 'loop': loop_report, 'trim': trim_report, 'qc': qc}, f, indent=1)
 print('OM_FLOWHMR wrote', args.out)

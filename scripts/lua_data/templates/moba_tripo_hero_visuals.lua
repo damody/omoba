@@ -16,7 +16,9 @@ return function(ctx)
     asai_nagamasa={idle='Sword_Idle',attack='Sword_Attack',critical='Sword_Attack',impact=0.65},
     murakami_yoshikiyo={idle='Idle_Loop',attack='Sword_Attack',critical='Punch_Cross',impact=0.65},
     -- The spear is strapped across the back: empty-handed sword swings read as spear thrusts at MOBA distance.
-    honda_tadakatsu={idle='Idle_Loop',attack='Sword_Attack',critical='Sword_Attack',impact=0.65},
+    -- The critical (a07_shattering_spear) is a two-handed overhead strike captured from video (scripts/flowhmr_clip.lua,
+    -- Fh_Grok_Slash frames 52-108): the downswing starts at 0.87 s and lands at 1.13 s.
+    honda_tadakatsu={idle='Idle_Loop',attack='Sword_Attack',critical='Fh_Grok_Slash_Crit',impact=0.65,critical_impact=0.87,critical_contact=1.13},
     sanada_yukimura={idle='Idle_Loop',attack='Sword_Attack',critical='Sword_Attack',impact=0.65},
     inahime={idle='Idle_Loop',attack='Mx_Throw_Short',critical='Mx_Throw_Short',impact=0.6},
     tamako={idle='Idle_Loop',attack='Mx_Throw_Short',critical='Mx_Throw_Short',impact=0.6},
@@ -201,8 +203,8 @@ return function(ctx)
     local definition=definitions[hero_id]
     if not(definition and imported[hero_id])then return nil end
     local function clip(name)
-      -- Further motions (scripts/mixamo_clips.lua) live beside the library's.
-      if name:sub(1,3)=='Mx_' then local added=hero_id..'_'..name;return root..'AddedClipsV1/'..hero_id..'/'..added..'.'..added end
+      -- Further motions (scripts/mixamo_clips.lua Mx_, scripts/flowhmr_clip.lua Fh_) live beside the library's.
+      if name:sub(1,3)=='Mx_' or name:sub(1,3)=='Fh_' then local added=hero_id..'_'..name;return root..'AddedClipsV1/'..hero_id..'/'..added..'.'..added end
       local object=hero_id..'_animation_library_Anim_Armature_'..name
       return root..'TripoRetargetV1/'..hero_id..'/'..object..'.'..object
     end
