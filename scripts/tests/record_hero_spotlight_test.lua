@@ -3,10 +3,10 @@ local b=require('_bootstrap')
 local json=b.lib('json')
 local spotlight=require('record_hero_spotlight')
 
--- Options: one or more heroes, or all eight; live runs stay under ten minutes.
+-- Options: one or more heroes, or the whole roster (M.HEROES); live runs stay under ten minutes.
 local options=spotlight.options({'--hero','saika_magoichi'})
 assert(options.heroes[1]=='saika_magoichi' and #options.heroes==1)
-assert(options.output=='target/spotlight' and options.ffmpeg==spotlight.DEFAULT_FFMPEG and options.fps==30)
+assert(options.output=='target/spotlight' and options.ffmpeg==spotlight.default_ffmpeg() and options.fps==30)
 -- Its own authority port, never the shared split default, so it cannot join another live match.
 assert(options.port==spotlight.DEFAULT_PORT and options.port~=57061)
 assert(spotlight.options({'--hero','oichi','--port','58000'}).port==58000)
@@ -20,7 +20,15 @@ for index=1,#every.heroes do
 end
 assert(spotlight.run_port(every,1)==spotlight.DEFAULT_PORT and spotlight.run_port(every,2)==spotlight.DEFAULT_PORT+10)
 local all=spotlight.options({'--all'})
-assert(#all.heroes==8)
+assert(#all.heroes==#spotlight.HEROES and all.heroes[1]==spotlight.HEROES[1] and all.heroes[#all.heroes]==spotlight.HEROES[#spotlight.HEROES])
+-- ffmpeg: the first PATH directory holding ffmpeg.exe, else nothing (the default falls back to target/tools).
+local files={['D:/b/ffmpeg.exe']=true,['D:/c/ffmpeg.exe']=true}
+local function fake_is_file(p) return files[p]==true end
+-- Windows separators and a trailing slash: D:\b\ yields D:\b/ffmpeg.exe, which is_file accepts.
+local function slashes(p) return (p:gsub('\\','/')) end
+assert(slashes(spotlight.find_on_path('ffmpeg.exe',[[D:\a;D:\b\;D:/c]],function(p) return fake_is_file(slashes(p)) end))=='D:/b/ffmpeg.exe')
+assert(spotlight.find_on_path('ffmpeg.exe','D:/a;;D:/x',fake_is_file)==nil)
+assert(spotlight.find_on_path('ffmpeg.exe',nil,fake_is_file)==nil)
 for _,bad in ipairs({{},{'--all','--hero','oichi'},{'--hero','bad name'},{'--max-seconds','900','--hero','oichi'},
   {'--encode-only','--hero','oichi'},{'--unknown'}}) do
   assert(not pcall(spotlight.options,bad),'rejected: '..table.concat(bad,' '))
@@ -50,13 +58,18 @@ for _,hero in ipairs(spotlight.HEROES) do
   assert(package.hero==hero and package.hero_name~='' and #package.slots>=4,hero)
   local seen={}
   for index,slot in ipairs(package.slots) do
-    assert(slot.slot>=0 and slot.slot<=4 and not seen[slot.slot],hero..' slot '..slot.slot)
+    -- Unique slots 0..5 (5: an extra ability slot). Demonstration order, not slot order: an ability that
+    -- needs another's status comes after it (v3_dependents), and FIRST moves one to the front.
+    assert(slot.slot>=0 and slot.slot<=5 and not seen[slot.slot],hero..' slot '..slot.slot)
     seen[slot.slot]=true
-    if index>1 then assert(slot.slot>package.slots[index-1].slot,hero..' slot order') end
     assert(slot.name~='' and ({active=1,passive=1,toggle=1,ultimate=1})[slot.kind] and ({self=1,ally=1,enemy=1,both=1})[slot.team],hero)
   end
   local script=json.decode(json.encode(spotlight.script(package)))
-  assert(script.schema==1 and script.hero==hero and #script.slots==#package.slots)
+  -- Plus one basic attack segment and the death segment (each once, the death last).
+  local kinds={}
+  for _,slot in ipairs(script.slots) do kinds[slot.kind]=(kinds[slot.kind] or 0)+1 end
+  assert(script.schema==1 and script.hero==hero and #script.slots==#package.slots+2,hero)
+  assert(kinds.attack==1 and kinds.death==1 and script.slots[#script.slots].kind=='death',hero)
 end
 -- A v3-only package (no abilities.lua) takes its slots from the content catalog, in slot order.
 local keiji=spotlight.load_package(b.root,'maeda_keiji')
@@ -104,12 +117,16 @@ local prop_stage=assert(loadfile(spotlight.PROPS_RECIPE))()
 assert(prop_stage.map_id==base_stage.map_id and #prop_stage.players==#base_stage.players)
 local at=prop_stage.showcase.placements
 local function distance(p,q) return math.sqrt((p[1]-q[1])^2+(p[2]-q[2])^2) end
-local kinds={}
+local kinds,unit_teams={},{}
 for _,prop in ipairs(prop_stage.showcase.props) do
   kinds[prop.kind]=prop
-  if prop.kind=='unit' then assert(distance(prop.at,at['6'])>400 and distance(prop.at,at['2'])>200,'clear of the stand-ins') end
+  if prop.kind=='unit' then
+    unit_teams[prop.team_of]=true
+    assert(distance(prop.at,at['6'])>400 and distance(prop.at,at['2'])>200,'clear of the stand-ins')
+  end
 end
-assert(kinds.unit and kinds.unit.team_of==1,'an allied creep of the demonstrator')
+assert(unit_teams[1],'an allied creep of the demonstrator')
+assert(unit_teams[6],'an enemy creep (enemy_anchor, 殺人越貨)')
 assert(kinds.corpse and distance(kinds.corpse.at,at['1'])<=200,'a body within 200 of the demonstrator (亡靈之契 600)')
 
 -- E595: summon abilities and sub-abilities follow the slot that makes them castable.

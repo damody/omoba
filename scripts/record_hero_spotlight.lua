@@ -180,13 +180,25 @@ function M.stage_for(package,root)
   return out
 end
 M.DEFAULT_FFMPEG='target/tools/ffmpeg/ffmpeg.exe'
+-- ffmpeg on PATH first (a user install, e.g. winget's Gyan.FFmpeg), else the repo-local copy under target/tools.
+-- is_file and the PATH text are parameters so the test can drive it without touching the machine.
+function M.find_on_path(name,path_text,is_file)
+  for dir in (path_text or ''):gmatch('[^;]+') do
+    local candidate=dir:gsub('[/\\]+$','')..'/'..name
+    if is_file(candidate) then return candidate end
+  end
+end
+function M.default_ffmpeg()
+  local path=require('_bootstrap').lib('path')
+  return M.find_on_path('ffmpeg.exe',os.getenv('PATH'),path.is_file) or M.DEFAULT_FFMPEG
+end
 -- A spotlight run owns its authority port: never the shared split default (57061), so a
 -- recording can neither collide with nor join another session's live match.
 M.DEFAULT_PORT=57461
 M.FFMPEG_SOURCE='BtbN FFmpeg-Builds (github.com/BtbN/FFmpeg-Builds/releases, ffmpeg-master-latest-win64-gpl.zip) or gyan.dev'
 
 function M.options(args)
-  local options={heroes={},output='target/spotlight',ffmpeg=M.DEFAULT_FFMPEG,ue_root=require('_bootstrap').lib('platform').ue_root(),fps=30,max_seconds=300,port=M.DEFAULT_PORT}
+  local options={heroes={},output='target/spotlight',ffmpeg=M.default_ffmpeg(),ue_root=require('_bootstrap').lib('platform').ue_root(),fps=30,max_seconds=300,port=M.DEFAULT_PORT}
   local i=1
   while i<=#args do
     local key=args[i]
@@ -829,7 +841,7 @@ end
 function M.ffmpeg(options)
   local exe=path.absolute(options.ffmpeg,b.root)
   assert(path.is_file(exe),('ffmpeg not found at %s. Get a Windows build from %s, put ffmpeg.exe under '..
-    'target/tools/ffmpeg/ (target/ is never committed) or pass --ffmpeg PATH. This tool never downloads it.'):format(exe,M.FFMPEG_SOURCE))
+    'target/tools/ffmpeg/ (target/ is never committed), put it on PATH, or pass --ffmpeg PATH. This tool never downloads it.'):format(exe,M.FFMPEG_SOURCE))
   return exe
 end
 
