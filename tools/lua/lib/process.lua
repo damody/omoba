@@ -3,6 +3,18 @@ local path = require("tools.lua.lib.path")
 local time = require("tools.lua.lib.time")
 local M = {}
 
+-- Every child gets rustup's bin on PATH (platform.path_with_cargo): the desktop app starts Lua without it, so
+-- cargo and cbindgen were not found by run_moba_split_local's frontend build, dream_assets and the rest (2026-11-10;
+-- land_to_live had its own fix). A caller that sets PATH itself keeps it.
+local function child_env(env)
+  local out={}
+  for key,value in pairs(env or {}) do out[key]=value end
+  for key in pairs(out) do if type(key)=='string' and key:upper()=='PATH' then return out end end
+  out.PATH=require("tools.lua.lib.platform").path_with_cargo()
+  return out
+end
+M.child_env=child_env
+
 -- Explicit CLI entry only. A marker alone cannot skip supervision: the native
 -- helper verifies the actual fixed Lua owner belongs to the named private job.
 function M.supervise_workflow(script,args)
@@ -24,13 +36,13 @@ function M.supervise_workflow(script,args)
 end
 
 function M.run(exe, args, options)
-  options=options or {};local resolved=exe:find('[/\\]')and path.absolute(exe)or exe;local result=host.call('run',{exe=resolved,args=args or {},cwd=options.cwd and path.absolute(options.cwd) or nil,env=options.env or {}})
+  options=options or {};local resolved=exe:find('[/\\]')and path.absolute(exe)or exe;local result=host.call('run',{exe=resolved,args=args or {},cwd=options.cwd and path.absolute(options.cwd) or nil,env=child_env(options.env)})
   if options.check ~= false then assert(result.exit_code==0,(options.label or exe)..' failed ('..result.exit_code..'): '..result.stderr) end
   return result
 end
 function M.spawn(exe,args,options)
   options=options or {};assert(options.stdout and options.stderr,'spawn requires stdout and stderr paths')
-  local resolved=exe:find('[/\\]')and path.absolute(exe)or exe;local result=host.call('spawn',{exe=resolved,args=args or {},cwd=path.absolute(options.cwd or '.'),env=options.env or {},stdout=path.absolute(options.stdout),stderr=path.absolute(options.stderr),owned_identity=options.owned_identity==true})
+  local resolved=exe:find('[/\\]')and path.absolute(exe)or exe;local result=host.call('spawn',{exe=resolved,args=args or {},cwd=path.absolute(options.cwd or '.'),env=child_env(options.env),stdout=path.absolute(options.stdout),stderr=path.absolute(options.stderr),owned_identity=options.owned_identity==true})
   local pid=assert(math.tointeger(result.pid),'spawn returned invalid PID')
   if options.owned_identity then return pid,M.validate_owned(result) end
   return pid
@@ -77,7 +89,7 @@ function M.run_owned_to_files(exe,args,options)
   assert(options.stdout and options.stderr and options.ready_file,'owned run requires new stdout, stderr and ready files')
   assert(exe:find('[/\\]'),'owned run requires an explicit executable path')
   local result=host.call('run_owned_to_files',{exe=path.absolute(exe),args=args or {},cwd=path.absolute(options.cwd or '.'),
-    env=options.env or {},stdout=path.absolute(options.stdout),stderr=path.absolute(options.stderr),ready_file=path.absolute(options.ready_file)})
+    env=child_env(options.env),stdout=path.absolute(options.stdout),stderr=path.absolute(options.stderr),ready_file=path.absolute(options.ready_file)})
   return M.validate_owned_exit(result.identity,result)
 end
 -- A producer may publish its complete receipt and exit between the first file
