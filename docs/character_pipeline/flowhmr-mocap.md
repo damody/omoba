@@ -14,6 +14,7 @@ prompt
   └─ flowhmr_clip.lua retarget   UE 5.8 IK Retargeter：動畫庫骨架 → 英雄 Tripo 骨架的 AnimSequence
   └─ flowhmr_clip.lua render     UE 5.8 無頭拍照：英雄（重定向後）與動畫庫人偶（原動作）並排
        target/flowhmr/stills/<name>-<hero>/*.png
+  └─ flowhmr_clip.lua demo       逐幀拍英雄，和原影片並排成 target/flowhmr/demo/<name>-<hero>.mp4
 一條龍：flowhmr_clip.lua pipeline --name <name> --prompt "..." --hero <hero>
 接進遊戲：OmCharacterRetarget 的 added_clips → omfue 各英雄（見第 6 節）
 ```
@@ -45,7 +46,7 @@ git submodule update --init third_party/flowhmr
 git -C third_party/flowhmr submodule update --init --depth 1 third_party/YOLOX third_party/sam-3d-body third_party/vggt-omega
 uv venv --python 3.10 target/flowhmr/venv
 uv pip install --python target/flowhmr/venv/Scripts/python.exe torch==2.7.1 torchvision==0.22.1 --index-url https://download.pytorch.org/whl/cu128
-grep -v -E "^(torch|torchvision|--extra-index)" third_party/flowhmr/requirements.txt > target/flowhmr/req-nontorch.txt
+grep -v -E "^(torch==|torchvision==|--extra-index)" third_party/flowhmr/requirements.txt > target/flowhmr/req-nontorch.txt
 uv pip install --python target/flowhmr/venv/Scripts/python.exe -r target/flowhmr/req-nontorch.txt -r third_party/flowhmr/tools/web/requirements.txt wheel setuptools "huggingface_hub[cli]"
 uv pip install --python target/flowhmr/venv/Scripts/python.exe --no-build-isolation --no-deps -e third_party/flowhmr/third_party/YOLOX
 ```
@@ -77,16 +78,16 @@ tools\lua\lua.exe scripts\flowhmr_clip.lua doctor
    - 姿勢修正（posedirs）只保留對應的關節。
    - 限制：SMPL-X 的體型空間和 SMPL-H 不同，FlowHMR 預測的 16 個 betas 無法套用，所以體型方向歸零，一律使用 SMPL-X 平均骨架。關節旋轉（轉到遊戲骨架的就是這部分）不受影響；骨架比例和骨盆路徑是近似值。
    - 之後取得真正的 SMPL-H 時，先刪除替代檔和 `model.provenance.json`，再放入 SMPL-H；工具不會覆寫沒有 provenance 的 model.npz。`doctor` 會標示目前使用的是替代檔。
-2. **SAM 3D Body（必要）**：在 <https://huggingface.co/facebook/sam-3d-body-dinov3> 申請存取。本機的 HF token 目前回應 403，表示還沒有存取權。通過後執行：
+2. **SAM 3D Body（必要，2026-11-10 已取得並下載）**：在 <https://huggingface.co/facebook/sam-3d-body-dinov3> 申請存取，用 `huggingface-cli login` 登入同一個帳號後執行：
    ```bash
    target\flowhmr\venv\Scripts\huggingface-cli.exe download facebook/sam-3d-body-dinov3 --local-dir third_party\flowhmr\ckpts\sam-3d-body-dinov3
    ```
-3. **VGGT-Omega（只有移動鏡頭才需要）**：在 <https://huggingface.co/facebook/VGGT-Omega> 申請存取，通過後執行：
+3. **VGGT-Omega（只有移動鏡頭才需要；2026-11-10 仍是 403，申請中）**：在 <https://huggingface.co/facebook/VGGT-Omega> 申請存取，通過後執行：
    ```bash
    target\flowhmr\venv\Scripts\huggingface-cli.exe download facebook/VGGT-Omega vggt_omega_1b_512.pt --local-dir third_party\flowhmr\ckpts\vggt-omega
    ```
    固定鏡頭的影片加上 `--static-camera` 就不需要這個模型。它的授權禁止商業使用，連輸出也包含在內（見第 8 節），所以建議 Grok 影片一律使用固定鏡頭。
-4. **Grok 生影片**：Grok Build CLI 有影片工具（`image_to_video`、`reference_to_video`），但這台機器登入的是團隊帳號（sonicrain.ie），團隊開了零資料保留（ZDR）。2026-11-09 兩次測試都回應：
+4. **Grok 生影片（2026-11-10 使用者改用沒有 ZDR 的帳號登入後已可用）**：Grok Build CLI 有影片工具（`image_to_video`、`reference_to_video`），但團隊帳號（sonicrain.ie）開了零資料保留（ZDR）。2026-11-09 用團隊帳號的兩次測試都回應：
 
    > Video generation tools are unavailable under zero data retention (ZDR). To enable, either turn off /privacy mode to disable ZDR or supply a user-hosted storage bucket
 
@@ -217,19 +218,29 @@ tools\lua\lua.exe scripts\flowhmr_clip.lua pipeline --name Fh_Sword_Slash --hero
 
 依序執行 video → infer → bake → verify-ue → retarget → render，任何一步失敗就停在那一步，並把錯誤寫進 `target/flowhmr/pipeline/<name>-<時間>.json`。已經有影片時加 `--video <mp4>`，就會跳過 Grok。
 
+### 4.8 Demo 影片
+
+```bash
+tools\lua\lua.exe scripts\flowhmr_clip.lua demo --name Fh_Sword_Slash --hero honda_tadakatsu --wait-live-lock 3600
+```
+
+在 retarget 之後執行。用 4.6 的離屏編輯器把英雄單獨逐幀拍下（斜前方鏡頭，依英雄頭高取景，`target/flowhmr/movie/<name>-<hero>/`），再由 `scripts/flowhmr_demo_video.py` 依時間對齊，和原影片左右並排，輸出 `target/flowhmr/demo/<name>-<hero>.mp4`（PATH 上有 ffmpeg 時用 H.264）。同樣持 `live_match` 鎖，和 render 一樣檢查每幀骨頭高度、各幀畫面不同。
+
 ## 5. 2026-11-09 驗證紀錄
 
 | 項目 | 結果 |
 |---|---|
 | venv | torch 2.7.1+cu128，`torch.cuda.is_available()` True，RTX 5090 sm_120；`flowhmr.pipeline.v2m_inference`、SAM、VGGT 模組都能匯入 |
-| FlowHMR 真實推論 | **還沒跑**：SMPL-H 已用 SMPL-X 替代檔補上，FlowHMR 的骨架與網格模組都能載入；仍缺 SAM 3D Body（第 3 節） |
-| Grok 影片 | `grok_video.lua` 實際呼叫 Grok Build，被團隊 ZDR 擋下，並正確回報原因（第 3 節第 4 項） |
+| FlowHMR 真實推論 | 11-09 時仍缺 SAM 3D Body；11-10 已跑通（見本表最後） |
+| Grok 影片 | 11-09 用團隊帳號被 ZDR 擋下，並正確回報原因（第 3 節第 4 項）；11-10 換帳號後成功 |
 | bake：合成動作 | 90 幀；以骨架火柴人在 Blender 渲染目視確認：第 45 幀右手上舉、蹲下、上身前傾，第 89 幀回到 T-pose 並轉 30° |
 | bake：仿 FlowHMR 格式 npz | 這是測試用 fixture，用自訂骨長正向運動學產生 `poses`／`trans`／`pelvis_world`／`local_joints_positions`，並模擬上游的 180° 旋轉，不含任何 SMPL 資料。180° 補正判斷正確（前進方向和朝向一致）；骨盆高度估計 0.95 m，和 fixture 骨長加 0.17 m 相符；`--face first` 與 `--face none --root-motion inplace` 的各骨頭高度完全相同 |
 | UE 5.8.4 匯入 | 三個 clip 都成功：89／59／59 個幀間隔，65 條骨骼軌，五個探測骨頭與 Blender 的誤差都在 0.5 cm 內（實測 ≤0.02 cm，UE 的 Y 等於 Blender 的 −Y）。log 只有動畫庫原本就有的 bind pose 與 smoothing group 警告 |
 | UE 重定向到英雄 | 合成動作 `Fh_Synthetic_Test` → honda_tadakatsu（Tripo 骨架，頭高 77.5 cm）：兩邊各 21 條骨鏈，朝向修正 180°。英雄第 0 幀為 T-pose（手 67.6 cm）；第 45 幀右手 85.8 cm 高過頭（71.2 cm）、左手前伸、骨盆 45.5 → 39.6 cm；第 89 幀轉身，前進距離依身高比例約為來源的一半 |
 | UE 無頭拍照 | 6 張（3 幀 × 正面／側面），照片中元件的骨頭高度與重定向數值一致（≤0.1 cm）。目視確認：英雄和動畫庫人偶同步舉右手、屈膝，第 89 幀轉身回到 T-pose。側面鏡頭中，動畫庫人偶會擋住後方較矮的英雄 |
 | 一條龍 | 給 `--video` 時從 infer 開始，缺檔時正確停在 infer 並列出缺少的檔案 |
+| **2026-11-10 真實端到端** | 使用者取得 SAM 3D Body 存取權、Grok 改用沒有 ZDR 的帳號後：`grok_video.lua` 生成 6 秒 1280×720 武士揮刀影片（145 幀，固定鏡頭、全身入鏡）→ FlowHMR `--static-camera` 推論 → bake 181 幀（30 fps）→ UE 匯入 180 個幀間隔、65 條骨骼軌 → 重定向到 honda_tadakatsu（第 90 幀骨盆 42.9 → 38.2 cm、頭 74.6 → 66.4 cm，對應下劈後的低姿勢）→ 6 張照片通過檢查。`demo` 產生並排影片 `target/flowhmr/demo/Fh_Grok_Slash-honda_tadakatsu.mp4`，目視確認舉刀、下劈、低架勢與原影片同步 |
+| 安裝修正 | 文件原本的 `grep -v "^(torch\|...)"` 也濾掉了 `torchdiffeq`，推論時才報 `ModuleNotFoundError`；已改成只濾 `torch==`／`torchvision==` |
 
 ## 6. 下一步：放進遊戲（omfue）
 

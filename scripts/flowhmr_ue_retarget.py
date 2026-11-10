@@ -241,10 +241,23 @@ def render():
     floor.static_mesh_component.set_static_mesh(unreal.load_asset('/Engine/BasicShapes/Plane'))
     floor.set_actor_scale3d(unreal.Vector(8, 8, 1))
     # Both bodies turned to face +Y (the front camera), side by side along X: the hero left, the library mannequin right.
-    posed_actor(unreal.Vector(-50, 0, 0), 90 - clip_facing(out_anim), hero, out_anim, 'flowhmr_hero')
-    posed_actor(unreal.Vector(60, 0, 0), 90 - clip_facing(src_anim), library, src_anim, 'flowhmr_library')
-    for tag, loc, rot in (('front', unreal.Vector(0, 430, 110), unreal.Rotator(roll=0, pitch=-8, yaw=-90)),
-                          ('side', unreal.Vector(470, 0, 110), unreal.Rotator(roll=0, pitch=-8, yaw=180))):
+    # Movie mode (demo): the hero alone at the origin, one camera from the front three-quarters, every frame.
+    movie = bool(plan.get('movie'))
+    if movie:
+        posed_actor(unreal.Vector(0, 0, 0), 90 - clip_facing(out_anim), hero, out_anim, 'flowhmr_hero')
+        # Framed by the hero's standing head height: about 1.8x it fits the view (50 deg horizontal, 4:3) with room
+        # for swings; heroes range from chibi (~75 cm) to full size.
+        size = float(plan.get('hero_head_cm') or 170.0)
+        dist = 0.9 * 1.15 * size / math.tan(math.radians(19.3))
+        dx, dy = 190 / 355.0, 300 / 355.0
+        cameras = (('movie', unreal.Vector(dx * dist, dy * dist, 0.62 * size),
+                    unreal.Rotator(roll=0, pitch=-6, yaw=math.degrees(math.atan2(-dy, -dx)))),)
+    else:
+        posed_actor(unreal.Vector(-50, 0, 0), 90 - clip_facing(out_anim), hero, out_anim, 'flowhmr_hero')
+        posed_actor(unreal.Vector(60, 0, 0), 90 - clip_facing(src_anim), library, src_anim, 'flowhmr_library')
+        cameras = (('front', unreal.Vector(0, 430, 110), unreal.Rotator(roll=0, pitch=-8, yaw=-90)),
+                   ('side', unreal.Vector(470, 0, 110), unreal.Rotator(roll=0, pitch=-8, yaw=180)))
+    for tag, loc, rot in cameras:
         cap = spawn(unreal.SceneCapture2D, loc, rot)
         cap.tags = ['flowhmr_cam_' + tag]
         cc = cap.capture_component2d
@@ -279,7 +292,7 @@ def render():
         # and exporting the editor's copy reads an image nobody drew.
         rt = unreal.RenderingLibrary.create_render_target2d(game, 960, 720, unreal.TextureRenderTargetFormat.RTF_RGBA8)
         cams = []
-        for tag in ('front', 'side'):
+        for tag, _, _ in cameras:
             cc = tagged(game, 'flowhmr_cam_' + tag).capture_component2d
             cc.texture_target = rt
             cams.append((tag, cc))
@@ -289,7 +302,7 @@ def render():
             for tag, cc in cams:
                 jobs.append(('shot', frame, tag, cc, unreal.SceneCaptureSource.SCS_FINAL_COLOR_LDR, 'lit'))
         state.update(jobs=jobs, game=game, rt=rt, hero=tagged(game, 'flowhmr_hero').skeletal_mesh_component,
-                     library=tagged(game, 'flowhmr_library').skeletal_mesh_component)
+                     library=None if movie else tagged(game, 'flowhmr_library').skeletal_mesh_component)
 
     def tick(_delta):
         try:
@@ -313,15 +326,16 @@ def render():
             state['index'] += 1
             if job[0] == 'pose':
                 apply_pose(state['hero'], out_anim, job[1])
-                apply_pose(state['library'], src_anim, job[1])
-                state['wait'] = 10
+                if state['library']:
+                    apply_pose(state['library'], src_anim, job[1])
+                state['wait'] = 4 if movie else 10
                 return
             _, frame, tag, cc, source, suffix = job
             probe = result.setdefault('pose_probe', {})
             if str(frame) not in probe:
                 # What the posed components hold at this frame (cm, world z): the bodies the camera sees.
                 probe[str(frame)] = {who: {b: round(c.get_socket_location(b).z, 1) for b in ('Head', 'hand_r', 'hand_l', 'pelvis')}
-                                     for who, c in (('hero', state['hero']), ('library', state['library']))}
+                                     for who, c in (('hero', state['hero']), ('library', state['library'])) if c}
             if state.get('captured') != state['index']:
                 # Capture on this tick; export a few ticks later, once the renderer has drawn it.
                 cc.capture_source = source

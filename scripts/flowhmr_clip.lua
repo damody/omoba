@@ -11,6 +11,7 @@
 --                                              [--root-motion keep|inplace] [--first N] [--last N] [--blender exe]
 --   tools\lua\lua.exe scripts\flowhmr_clip.lua verify-ue --clips Fh_Slash[,Fh_B]
 --   tools\lua\lua.exe scripts\flowhmr_clip.lua retarget --name Fh_Slash [--hero honda_tadakatsu] [--frames 0,45,89]
+--   tools\lua\lua.exe scripts\flowhmr_clip.lua demo --name Fh_Slash [--hero ...] [--video clip.mp4] [--out demo.mp4]
 --   tools\lua\lua.exe scripts\flowhmr_clip.lua render --name Fh_Slash [--hero honda_tadakatsu] [--wait-live-lock S]
 --   common: [--ue-root D:\UE5.8_Omoba]
 --
@@ -133,7 +134,10 @@ function steps.doctor()
     local probe=r.run(PYTHON,{'-c','import torch,yolox;print(torch.__version__,torch.cuda.is_available())'},{check=false})
     check('torch + CUDA',probe.exit_code==0 and probe.stdout:match('True')~=nil,(probe.stdout..probe.stderr):gsub('%s+$',''):sub(-200))
   end
-  for _,row in ipairs(REQUIRED)do check(row[1],p.is_file(p.join(FLOWHMR,row[1])),row[2])end
+  for _,row in ipairs(REQUIRED)do
+    local present=p.is_file(p.join(FLOWHMR,row[1]))
+    if row.vggt and not present then print('[opt]  '..row[1]..' - '..row[2])else check(row[1],present,row[2])end
+  end
   if p.is_file(SMPLH_PROVENANCE)then print('[note] SMPL-H model.npz is an SMPL-X-derived substitute (smplx-substitute): mean skeleton, betas ignored')end
   check('Blender 4.5',pcall(blender))
   check('CC0 library fbx',p.is_file(LIBRARY),LIBRARY)
@@ -269,16 +273,21 @@ function steps.retarget(name)
   return plan.result
 end
 
-function steps.render(name)
+function steps.render(name,movie)
   local hero=hero_option()
   local retarget_file=p.join(WORK,'retargeted',name..'-'..hero..'.json');assert(p.is_file(retarget_file),'run retarget first')
   local done=j.read(retarget_file);assert(done.success)
   local frames={}
-  for f in pairs(done.hero_probe)do frames[#frames+1]=math.tointeger(tonumber(f))end
-  table.sort(frames)
-  local out_dir=p.join(WORK,'stills',name..'-'..hero);p.mkdir_p(out_dir)
+  if movie then
+    -- Every frame of the clip, the hero alone from one camera (demo).
+    for f=0,j.read(p.join(WORK,'baked',name..'.json')).frames-1 do frames[#frames+1]=f end
+  else
+    for f in pairs(done.hero_probe)do frames[#frames+1]=math.tointeger(tonumber(f))end
+    table.sort(frames)
+  end
+  local out_dir=p.join(WORK,movie and 'movie' or 'stills',name..'-'..hero);p.mkdir_p(out_dir)
   local s=stamp();local plan_file=p.join(UE_PROJECT_DIR,'render-'..s..'.json')
-  local plan={mode='render',hero=hero,frames=frames,hero_mesh=done.hero_mesh,library_mesh=done.library_mesh,source_clip=done.source_clip,
+  local plan={mode='render',movie=movie or nil,hero_head_cm=done.hero_ref_head_cm,hero=hero,frames=frames,hero_mesh=done.hero_mesh,library_mesh=done.library_mesh,source_clip=done.source_clip,
     retargeted_clip=done.retargeted_clip,out_dir=out_dir,result=p.join(out_dir,'render.json'),
     hero_facing_deg=done.facing.hero_deg,library_facing_deg=done.facing.library_deg}
   j.write(plan_file,plan,false)
@@ -297,13 +306,13 @@ function steps.render(name)
   -- camera differ between frames: a still scene or an unrendered world would repeat the same picture.
   local h=require('tools.lua.lib.hash')
   for f,probe in pairs(value.pose_probe or {})do
-    for _,bone in ipairs({'Head','hand_r','hand_l','pelvis'})do
+    if done.hero_probe[f] then for _,bone in ipairs({'Head','hand_r','hand_l','pelvis'})do
       local want=done.hero_probe[f][bone][3]
       assert(math.abs(probe.hero[bone]-want)<2,('frame %s: rendered hero %s at %.1f cm, retarget measured %.1f'):format(f,bone,probe.hero[bone],want))
-    end
+    end end
   end
   assert(value.pose_probe and next(value.pose_probe),'render recorded no pose probe')
-  for _,tag in ipairs({'front_lit','side_lit'})do
+  for _,tag in ipairs(movie and {'movie_lit'} or {'front_lit','side_lit'})do
     local seen={}
     for _,f in ipairs(frames)do seen[h.sha256(p.join(out_dir,('%s_%03d_%s.png'):format(hero,f,tag)))]=true end
     local distinct=0;for _ in pairs(seen)do distinct=distinct+1 end
@@ -311,6 +320,21 @@ function steps.render(name)
   end
   print(('flowhmr render: %d stills in %s'):format(#value.stills,out_dir))
   return out_dir
+end
+
+function steps.demo(name)
+  -- Side by side: the source video (left) and the hero playing the retargeted clip (right), one mp4.
+  local hero=hero_option()
+  local video=p.absolute(options['--video']or p.join(WORK,'videos',name..'.mp4'),b.root);assert(p.is_file(video),'missing video '..video)
+  local frames_dir=steps.render(name,true)
+  local out=p.absolute(options['--out']or p.join(WORK,'demo',name..'-'..hero..'.mp4'),b.root);p.mkdir_p(p.parent(out))
+  local report=j.read(p.join(WORK,'baked',name..'.json'))
+  local args={'-I',p.join(b.root,'scripts/flowhmr_demo_video.py'),'--video',video,'--frames',frames_dir,'--hero',hero,'--out',out,
+    '--fps',tostring(report.fps or 30),'--first',tostring(report.first or 0),'--title',name}
+  local result=r.run(PYTHON,args,{cwd=b.root,check=false})
+  io.write(result.stdout or'');assert(result.exit_code==0 and p.is_file(out),'demo compose failed:\n'..tostring(result.stderr):sub(-1200))
+  print('flowhmr demo: '..out)
+  return out
 end
 
 if command=='doctor' then os.exit(steps.doctor()and 0 or 1)
@@ -330,6 +354,7 @@ elseif command=='verify-ue' then
   steps.verify_ue(names)
 elseif command=='retarget' then steps.retarget(name_option())
 elseif command=='render' then steps.render(name_option())
+elseif command=='demo' then steps.demo(name_option())
 elseif command=='pipeline' then
   local name=name_option();hero_option()
   local evidence={schema='omoba.flowhmr-pipeline.v1',name=name,hero=options['--hero']or'honda_tadakatsu',started=os.date('!%Y-%m-%dT%H:%M:%SZ'),steps={}}
@@ -349,5 +374,5 @@ elseif command=='pipeline' then
   step('render',steps.render)
   print('flowhmr pipeline: done '..file)
 else
-  error('usage: flowhmr_clip.lua doctor | pipeline | video | infer | bake | verify-ue | retarget | render (see the header)',0)
+  error('usage: flowhmr_clip.lua doctor | pipeline | video | infer | bake | verify-ue | retarget | render | demo (see the header)',0)
 end
