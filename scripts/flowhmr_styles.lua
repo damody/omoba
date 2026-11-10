@@ -110,6 +110,8 @@ M.GAIT={
 -- at DEMO_PLAYBACK and the game's play rate is where clips get faster.
 M.SPEED={idle=1.0,move=1.0,attack=1.0,critical=1.0,cast=1.0,hit=1.0,death=1.0,ability=1.0}
 M.DEMO_PLAYBACK=2.0
+-- 使用者 2026-11-10: 跑步不要加速，看起來太快. The run plays at its own speed in the demo.
+M.DEMO_PLAYBACK_SLOT={move=1.0}
 
 -- 2026-11-10 使用者: idle 要有戰鬥感；所有動作從這個 idle 出發，只做前後搖就結束（遊戲 0.2 秒內插回 idle）；普攻、爆擊各三種，
 -- 爆擊要很大力很誇張。The idle's stance by grip type; every other clip's video starts from the idle video's first frame.

@@ -443,7 +443,7 @@ local function demo(plan)
       local ok,text=true,''
       if options['--rerender']or not newer(out,p.join(WORK,'retargeted',row.name..'-'..plan.hero..'.json'))then
         ok,text=clip({'demo','--name',row.name,'--hero',plan.hero,'--wait-live-lock',wait,
-          '--playback',tostring(options['--playback']or styles.DEMO_PLAYBACK)},log)
+          '--playback',tostring(options['--playback']or styles.DEMO_PLAYBACK_SLOT[row.slot]or styles.DEMO_PLAYBACK)},log)
       end
       if ok then
         local q=st.bake.qc or{}
