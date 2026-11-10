@@ -455,6 +455,13 @@
   - `ronin_jitte_shield` 改列實機確認。
   - `a12t2`（反擊飛行物）要盾被敵方英雄打到才發射，錄影台的替身不會去打友方替身，維持只有預覽確認。
 
+- 本多忠勝暴擊換成 FlowHMR 動作後的重錄（`target/fxgen/b28/honda_tadakatsu`、`honda_delay`）：
+  - 新動作 `Fh_Grok_Slash_Crit`：0.87 秒開始下劈，1.13 秒落地（FlowHMR 對話 commit `66ba84e5`）。
+  - 9 個 cue 中 8 個實機確認，`a07t_title` 是標題文字，刻意不顯示。撞色檢查只抓到本多自己技能的同色層，依規則不算撞色。
+  - 動畫和伺服器的攻擊階段鎖在一起（`OmAnimatedUnitActor::CalculateNativeAttackPhaseCursor`）：前搖結束對到 0.87，再過 0.2 秒到 1.13。
+  - 暴擊 `a07r_crit` 原本在下劈剛開始就閃，比槍落地早約 0.1 秒（3 格）。registry 加 `delay = 0.1`（寫進 `CueDelaySeconds`，`fx_family.generated_row` 新支援 delay），重錄後閃光的爆發和槍劈到最低點落在同一格（`ingame_b28_honda_crit_timing.jpg`）。
+  - 美術備註（不屬於特效）：槍是另外掛上的靜態模型，下劈時槍尖落在英雄身旁，沒有朝向敵方替身。
+
 ## 總結（2026-11-10，第 28 批後，盤點表 886 項）
 
 | 分組 | 實機確認 | 只有預覽確認 | 刻意不顯示 | 留給使用者決定 |

@@ -24,7 +24,9 @@ return {
   c15t_stunned = { system = "NS_gen_stun", tint = GOLD },
   -- Default bot roster (scripts/lua_data/moba_role_match.lua), most frequent first.
   a02w_poison_number = { system = "NS_gen_a02w_poison_number", tint = { 0.25, 1.0, 0.1 } },
-  a07r_crit = { system = "NS_gen_a07r_crit", tint = { 1.0, 0.3, 0.04 } },
+  -- delay (CueDelaySeconds): Honda's FlowHMR critical (Fh_Grok_Slash_Crit, impact 0.87, contact 1.13) lands about
+  -- 0.1 s after the hit cue arrives (b28 frames: flash at the downswing's start, the spear down three frames later).
+  a07r_crit = { system = "NS_gen_a07r_crit", tint = { 1.0, 0.3, 0.04 }, delay = 0.1 },
   b04w_fire_hit = { system = "NS_gen_b04w_fire_hit", tint = { 1.0, 0.32, 0.04 } },
   b06e_hit = { system = "NS_gen_b06e_hit", tint = { 1.0, 0.22, 0.03 } },
   b06e_flame_bolt = { system = "NS_gen_b06e_flame_bolt", tint = { 1.0, 0.3, 0.04 }, loop = true, face = true },
