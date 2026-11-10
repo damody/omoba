@@ -4,7 +4,10 @@
 -- without gold); the renderer autopilot's `spotlight` profile presses each item slot's use key
 -- (FOmSpotlightScript item slots).
 --
---   tools\lua\lua.exe scripts\item_spotlight.lua --items item_napalm_bomb,item_sake --out DIR [--hero HERO]
+--   tools\lua\lua.exe scripts\item_spotlight.lua --items item_napalm_bomb,item_sake --out DIR [--hero HERO] [--attack SECONDS]
+--
+-- --attack SECONDS adds a basic attack segment on the enemy stand-in after the items (an on-hit item has
+-- nothing to press: with --attack it only sits in the inventory and shows through the attacks).
 --
 -- Writes DIR/item-spotlight-recipe.lua (scripts/lua_data/moba_hero_spotlight.lua plus start_items)
 -- and DIR/item-spotlight-script.json; run them with run_moba_split_local.lua --recipe RECIPE
@@ -88,20 +91,34 @@ function M.placement(catalog, items)
   return start, slot_of, by_id
 end
 
-function M.slots(catalog, items)
+-- The basic attack segment (`--attack SECONDS`): what an on-hit item shows through (蜻蛉切, 蜘蛛之嘯, 千鳥, 助真).
+-- The same slot the hero spotlight ends its abilities with; `hold` keeps the hero attacking that long.
+M.ATTACK_SLOT = { kind = "attack", name = "普通攻擊", line = "對敵方連續普攻", team = "enemy" }
+
+function M.slots(catalog, items, attack)
   local _, slot_of, by_id = M.placement(catalog, items)
   local slots = {}
   for _, id in ipairs(items) do
     local item = assert(by_id[id], "unknown item " .. id .. " (not in " .. M.CATALOG .. ")")
     local bot = item.v3 and item.v3.bot
     local aim = bot and M.AIM[bot.kind]
-    assert(aim, id .. " has no active the spotlight can press (bot kind " .. tostring(bot and bot.kind) .. ")")
+    -- With an attack segment an item with nothing to press is shown through the attacks: it only sits in the inventory.
+    if not aim and attack then goto continue end
+    assert(aim, id .. " has no active the spotlight can press (bot kind " .. tostring(bot and bot.kind) .. "); pass --attack SECONDS to show it through basic attacks")
     local text = item.v3.text and (item.v3.text.zh_TW or item.v3.text.en) or {}
     local slot = assert(slot_of[id], id .. " is consumed by another shown item's recipe; show them in separate runs")
     slots[#slots + 1] = { item_slot = slot, id = id, name = text.name or item.name or id,
       line = first_line(text.rendered or text.body), kind = "item", team = aim.team, target = aim.target }
+    ::continue::
   end
-  assert(#slots >= 1 and #slots <= 6, "an item spotlight shows 1..6 items")
+  assert(#slots <= 6, "an item spotlight shows 1..6 items")
+  if attack then
+    local slot = {}
+    for key, value in pairs(M.ATTACK_SLOT) do slot[key] = value end
+    slot.hold = attack
+    slots[#slots + 1] = slot
+  end
+  assert(#slots >= 1, "an item spotlight shows 1..6 items (or --attack)")
   return slots
 end
 
@@ -139,7 +156,7 @@ function M.recipe(stage, hero, items)
 end
 
 function M.main(args)
-  local items, out, hero = nil, nil, "saika_magoichi"
+  local items, out, hero, attack = nil, nil, "saika_magoichi", nil
   local i = 1
   while i <= #args do
     if args[i] == "--items" then
@@ -148,13 +165,16 @@ function M.main(args)
       i = i + 1
     elseif args[i] == "--out" then out = args[i + 1]; i = i + 1
     elseif args[i] == "--hero" then hero = args[i + 1]; i = i + 1
+    elseif args[i] == "--attack" then
+      attack = assert(math.tointeger(tonumber(args[i + 1] or "")), "--attack requires whole seconds"); i = i + 1
+      assert(attack >= 3 and attack <= 60, "--attack must be 3..60 seconds")
     else error("unknown argument " .. args[i]) end
     i = i + 1
   end
-  assert(items and out, "usage: item_spotlight.lua --items ID[,ID...] --out DIR [--hero HERO]")
+  assert(items and out, "usage: item_spotlight.lua --items ID[,ID...] --out DIR [--hero HERO] [--attack SECONDS]")
   local function read(p) local f = assert(io.open(p, "rb"), p); local s = f:read("a"); f:close(); return s end
   local catalog = json.decode(read(path.join(b.root, M.CATALOG)))
-  local slots = M.slots(catalog, items)
+  local slots = M.slots(catalog, items, attack)
   path.mkdir_p(out)
   path.write(path.join(out, "item-spotlight-script.json"), json.encode(M.script(hero, slots)), true)
   local stage = assert(loadfile(path.join(b.root, M.STAGE)))()

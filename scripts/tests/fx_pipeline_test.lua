@@ -1,0 +1,72 @@
+package.path='scripts/?.lua;'..package.path
+FX_PIPELINE_AS_MODULE=true
+local M=require('fx_pipeline')
+local checks=0
+local function ok(cond,name) assert(cond,name);checks=checks+1 end
+
+-- Cue rows: an NS_gen system, an old ground decal, another system.
+local rows=M.rows([[CueOverrides=(("a01q_hit",(Effect="/Game/Omoba/VFX/Gen/NS_gen_nova.NS_gen_nova",Tint=(R=1))),("spell_hint",(Ground="/Game/x.x")),("old_fx",(Effect="/Game/Old/NS_old.NS_old")))]])
+ok(rows.a01q_hit=='NS_gen_nova' and rows.spell_hint=='ground' and rows.old_fx=='NS_old','cue rows by system')
+
+-- Cues of a content text: ops, status looks, hidden statuses, cues on a unit dying the same tick.
+local text=table.concat({
+  '{ id = "a01q_buff", duration = 5, visibility = "buff", cue = "a01q_glow",',
+  '  triggers = { on_attack_hit = { { op = "cue", id = "a01q_hit", at = "target" } } } },',
+  '{ id = "a01q_link", duration = 5, visibility = "hidden", cue = "a01q_ambient" },',
+  '{ id = "a01q_ghost", duration = 5, visibility = "hidden",',
+  '  triggers = {',
+  '    on_death = {',
+  '      { op = "cue", id = "a01q_ghost_death", at = "self" },',
+  '    },',
+  '  } },',
+  'on_cast = {',
+  '  { op = "cue", id = "a01q_boom", at = "mine", radius = 300 },',
+  '  { op = "kill", to = "mine", silent = true },',
+  '  { op = "cue", id = "a01q_fine", at = "mine.position" },',
+  '  { op = "kill", to = "mine" },',
+  '  { op = "cue", id = "a01q_vo1", at = "caster" },',
+  '  { op = "cue", id = "a01q_fall", at = "self" },',
+  '  { op = "delay", time = 1, actions = { { op = "kill", to = "self", silent = true } } },',
+  '}',
+},'\n')
+local cues=M.cues(text)
+local by={}
+for _,cue in ipairs(cues) do by[cue.id]=cue end
+ok(by.a01q_glow and by.a01q_glow.status and not by.a01q_glow.hidden,'a buff status look')
+ok(by.a01q_ambient and by.a01q_ambient.hidden,'a hidden status look is marked hidden')
+ok(by.a01q_hit and not by.a01q_hit.death,'an on-hit cue on the target is fine')
+ok(by.a01q_ghost_death and by.a01q_ghost_death.death and not by.a01q_ghost_death.hidden,'on_death at self must be bound to the position (a trigger cue of a hidden status still plays)')
+ok(by.a01q_boom and by.a01q_boom.death,'a cue on a unit killed right after it')
+ok(by.a01q_fine and not by.a01q_fine.death,'bound to the position: fine')
+ok(by.a01q_fall and not by.a01q_fall.death,'a kill inside a delay is a later tick: fine')
+ok(cues[1].id=='a01q_glow','first use order')
+
+-- Plays from logs; an old ground decal logs art=placeholder.
+local seen=M.plays({table.concat({
+  '[t][ 1]LogTemp: Display: OM_CUE ability=None cue=a01q_hit unit=1 art=effect',
+  '[t][ 2]LogTemp: Display: OM_STATUS_CUE buff=a01q_buff cue=a01q_glow unit=1 art=1',
+  '[t][ 3]LogTemp: Display: OM_CUE ability=None cue=spell_hint unit=1 art=placeholder',
+  '[t][ 4]LogTemp: Display: OM_CUE_LOOP cue=a01q_loop unit=1',
+},'\n')})
+ok(seen.a01q_hit==1 and seen.a01q_glow==1 and seen.a01q_loop==1 and seen['@spell_hint']==1,'plays by kind')
+
+-- Verdicts.
+ok(M.verdict({id='a01q_hit'},rows,seen)=='confirmed','played: confirmed')
+ok(M.verdict({id='spell_hint'},rows,seen)=='confirmed','an old ground decal that drew: confirmed')
+ok(M.verdict({id='a01q_x'},{a01q_x='NS_gen_nova'},{})=='preview','an effect that did not play: preview only')
+ok(M.verdict({id='a01q_x',hidden=true},{a01q_x='NS_gen_nova'},{})=='hidden','hidden status look')
+ok(M.verdict({id='a01q_x',death='x'},{a01q_x='NS_gen_nova'},{})=='death_bind','death binding comes first')
+ok(M.verdict({id='a01q_vo1'},{},{})=='silent' and M.verdict({id='a01q_pick_sound'},{},{})=='silent','voice and sound cues')
+ok(M.verdict({id='a01q_burst'},{},{})=='missing','no row and not silent: missing')
+
+-- Report and options.
+local report,counts=M.report('test',M.cues(text),rows,seen,{})
+ok(report:find('# 特效驗收：test',1,true) and counts.death_bind==2 and counts.confirmed==2,'report counts')
+local item=M.item_text('{ id = "item_a", x = 1 },\n      { id = "item_b", y = 2 },','item_b')
+ok(item and item:find('y = 2',1,true) and not item:find('x = 1',1,true),'an item block')
+local o=M.options({'--item','claw,item_bow','--attack','12'})
+ok(o.items[1]=='item_claw' and o.items[2]=='item_bow' and o.attack==12 and o.steps.record and o.steps.report,'item options, all steps')
+ok(M.options({'--hero','oichi','--steps','report'}).steps.gen==nil,'only the named steps')
+ok(not pcall(M.options,{'--hero','oichi','--attack','5'}),'--attack is for items')
+ok(not pcall(M.options,{'--hero','oichi','--steps','cook'}),'unknown step')
+print('fx_pipeline_test: '..checks..' checks passed')

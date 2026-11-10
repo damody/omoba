@@ -161,4 +161,7 @@ return {
   a04r_crystal_nova = { system = "NS_gen_ice_burst", tint = { 0.45, 0.8, 1.0 } },  -- 竹中 E crystal nova: was the hash's gold
   b03e_vajra = { system = "NS_gen_nova_shards", tint = { 1.0, 0.85, 0.3 } },       -- 齋藤朝信 W 金剛: a faint pulse
   b05w_arc = { system = "NS_gen_chain_bolt", tint = { 0.6, 0.75, 1.0 } },        -- 毛利 Q 連鎖雷: a nova at each jump read as nothing; a bold arc from one to the next
+  -- Batch 25 (item attack segment, fx_overlap_check hue_clash): 蜻蛉切's mana burn drew the hash's orange on top of the
+  -- generic orange crit of the same hit; it burns mana, so blue-violet.
+  nyx_mana_burn_flames = { system = "NS_gen_b04w_fire_hit", tint = { 0.35, 0.4, 1.0 } },
 }

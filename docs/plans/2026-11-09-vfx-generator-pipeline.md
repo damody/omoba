@@ -97,3 +97,90 @@ omoba 的英雄約 14000 cm（`fx_family.lua`：140 後端單位 × 100；`OmUni
 - log：`OM_CUE … cue=cast art=effect`（3 次）、`cue=b06e_hit art=effect`。
 - 畫面：施放時腳下雙環、白藍光柱與上升光條；W 命中時目標胸前交叉炎牙，接著火焰；普攻命中時目標身上的橘色閃光（`fx_hit`，經 `EventCue`）。對照圖在 [docs/acceptance/2026-11-09-vfx-gen/](../acceptance/2026-11-09-vfx-gen/)。
 - 問題：遊戲光照下顏色比灰背景預覽淡（預覽要改用接近遊戲的亮地面與曝光）；`CameraOffset` 90 在俯視鏡頭下把火焰推到頭頂；`fx_death` 在 1.5 fps 抽格裡沒看到，還沒確認。
+
+## 新內容一條龍（新增英雄、技能、道具時，2026-11-10）
+
+一支指令從生成跑到驗收報告：
+
+```bat
+tools\lua\lua.exe scripts\fx_pipeline.lua --hero HERO
+tools\lua\lua.exe scripts\fx_pipeline.lua --item ITEM[,ITEM...] [--attack 15]
+tools\lua\lua.exe scripts\fx_pipeline.lua --hero HERO --steps report
+```
+
+- 第三行只重讀既有錄影、重寫報告。
+- `--steps` 可以只跑其中幾步：`gen`、`build`、`record`、`report`。
+- 輸出在 `target\fx-pipeline\<id>\`：錄影、`fx-report.md`、`fx-report.json`。
+- 結束碼：有「缺特效」的 cue 時是 1，其餘是 0。
+- 測試：`scripts/tests/fx_pipeline_test.lua`。
+
+### 步驟
+
+| 步驟 | 做什麼 | 指令（腳本內部） |
+|---|---|---|
+| 1. 登記 | 新 cue 在 `scripts/fx_gen/registry.lua` 指定系統與顏色。需要新系統時，在 `effects_roster.lua` 加 spec。可以先跑一次 `--steps report`，看哪些 cue 被列為「缺特效」。 | 手動 |
+| 2. gen | 寫出 `.dfs`／`.dsi` 文字，檢查文字與 spec 一致，改寫 `DefaultGame.ini` 的 cue 列 | `fx_gen.lua --write`、`tests/fx_gen_test.lua`、`fx_family.lua --ini` |
+| 3. 預覽 | 灰背景拍時間軸，跑 `check`（coverage、white、flash、ending）。報告最後會列出要拍的系統。 | `python D:\ALICE_Old\.agents\skills\alice-vfx\scripts\omoba_preview.py sync`／`shoot NS --times 0.05,0.2,0.45,0.9 --tint R,G,B`（ALICE_Old 的工具，不在本 repo） |
+| 4. build | 從文字建 Niagara 與材質資產 | `dream_assets.lua ensure` |
+| 5. record | 英雄：spotlight 錄影，套 `CONDITIONS`。道具：道具錄影，`--attack` 會加普攻段。 | `record_hero_spotlight.lua`；`item_spotlight.lua` 加 `run_moba_split_local.lua` |
+| 6. report | 逐 cue 判定，附撞色與重疊檢查 | `fx_pipeline.lua` 的 report |
+| 7. 驗收 | 看爆發影格（施放後 0.45 秒）與 1.2 秒影格，確認畫面上看得到 | `record_hero_spotlight` 輸出的 keyframes |
+| 8. commit | 只提交自己的檔案：registry、spec、`.dfs`／`.dsi`、ini 的 cue 列、驗收圖。資產（`Content/Omoba/VFX/Gen/*.uasset`）不進版控。live 輸入走 `land_to_live`。不 push。 | git |
+
+### 報告的判定標準
+
+| 判定 | 條件 | 下一步 |
+|---|---|---|
+| 實機確認 | log 有 `OM_CUE … art=effect`、`OM_STATUS_CUE … art=1` 或 `OM_CUE_LOOP`。舊地面圖是 `art=placeholder`。 | 看影格確認畫面上看得到。看不清楚就調整亮度或大小。 |
+| 要改綁位置 | cue 綁在同一 tick 死亡的單位上：`on_death` 綁 `self`，或 cue 後面三行內 `kill` 同一個單位 | 改成 `at = "<單位>.position"`，只改表現，不動數值，然後重錄 |
+| 只有預覽確認 | 有特效，但錄影裡沒播 | 加錄影條件（見下），做不到就維持只有預覽確認，並寫原因 |
+| 刻意不顯示（hidden） | `visibility = "hidden"` 狀態自己的 `cue` | 不處理。要給擁有方看，需要盤點文件裡的四層改法，由使用者決定。 |
+| 刻意不顯示（音效、語音、手勢） | 沒有 cue 列，而且名稱是 `_sound`、`_vo*`、`_gesture` | 不處理。但如果這是該技能唯一的 cue，要在 registry 給它一個特效（見下）。 |
+| 缺特效 | 沒有 cue 列，名稱也不像音效 | 回到步驟 1 |
+
+### 這兩天學到的規則
+
+- 抓圖時間：
+  - 每次施放取兩張影格：施放後 0.45 秒（爆發）與 1.2 秒（持續效果）。
+  - 偏淡的判斷看爆發影格。
+  - 命中類特效 0.6 秒內結束。
+- 死亡 cue 改綁位置：
+  - 被殺單位在同一個 tick 移出世界，綁在它身上的 cue 會在用戶端被丟掉。
+  - 斬殺、鳳凰消失、亡靈死亡、地雷爆炸都是這個原因。
+  - 報告會標出「要改綁位置」。
+- 名稱像音效的 cue：
+  - 有些技能唯一可見的 cue 叫 `*_sound`、`*_vo`，例如竹中 Q `a04w_wing_sound`、濃姬 Q `a26w_flak_sound`。
+  - 只要它是技能唯一的 cue，就要在 registry 給它系統，不能因為名稱像音效就跳過。
+- 增益光環不爆白：
+  - 通用增益 `fx_buff_generic` 用低飽和的香檳色（1.0, 0.88, 0.7）。
+  - 光環類（`aura_sigil`、`aura_flame`）的發光層都乘 `GAIN` 0.6。
+  - 多個淡色疊在一起會被 `pale_stack` 抓到。
+- 撞色檢查：
+  - `fx_overlap_check.lua` 的規則：
+    - `same_system`：同一單位同時畫同一系統。
+    - `hue_clash`：不同來源色相差 25 度內，而且都飽和。
+    - `pale_stack`：兩個近白色疊在一起。
+    - `crowded`：同時 5 個以上特效。
+  - 報告裡已經附上檢查結果。
+  - 同一個技能自己的多層同色是主題，不算撞色。
+- 狀態外觀：
+  - buff id 結尾是 `_stun`、`_root`、`_silence`、`_slow` 的狀態，用內建的暈眩、定身、靜默、緩速外觀（`SyncStatusCue`）。
+  - 護盾狀態沒有自己的外觀時用 `fx_shield`。
+- 錄影台條件（`record_hero_spotlight.lua` 的 `CONDITIONS`，只在錄影台生效）：
+
+  | 條件 | 用途 |
+  |---|---|
+  | `low_hp` | 斬殺、擊殺 |
+  | `props` | 場景物件，可設血量、是否為建築；只打非英雄的技能用 `PROPS_HEROES` 的小兵錄影台 |
+  | `enemies` | 多敵人、連鎖 |
+  | `attack` | 拉長普攻示範，給被動機率 |
+  | `assault`（加 `summons`） | 持續攻擊指定玩家的英雄，或先打它的召喚物：受傷型觸發、護盾被打破、召喚物死亡 |
+  | `mana` | 開法力 |
+  | `withhold` | 晚學的技能，避免干擾 |
+
+  另外還有幾個錄影設定：
+  - `FIRST`：排第一個示範。
+  - `STAND_OFF`：近距離投射物要拉開距離，否則還沒被看見就命中，cue 會丟失。
+  - `VIEW_AT`／`VIEW_BACK`：鏡頭位置。
+  - 道具錄影：`--attack`。指向友方的道具，autopilot 會先走近目標。
+- 需要大改錄影台的不追，維持只有預覽確認：召喚物狀態追蹤、陷阱被踩、牽制連線、隱藏被動。

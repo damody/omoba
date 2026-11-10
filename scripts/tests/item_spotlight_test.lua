@@ -41,6 +41,16 @@ local recipe = assert(load(text))()
 ok(recipe.players[1].hero == "oichi" and recipe.players[2].hero == "x", "the demonstrator plays the chosen hero")
 ok(recipe.showcase.start_items["1"][1] == "bomb" and recipe.showcase.start_items["1"][2] == "drink", "start items by authority id")
 ok(recipe.showcase.start_level == 16, "the rest of the stage is kept")
+-- --attack: a basic attack segment after the items, held that long; an item with nothing to press only sits in
+-- the inventory (it shows through the attacks); without --attack such an item is refused.
+local passive = { items = { { id = "item_claw", name = "Claw", v3 = { kind = "item" } } } }
+for _, row in ipairs(catalog.items or {}) do passive.items[#passive.items + 1] = row end
+local with_attack = M.slots(passive, { "item_bomb", "item_claw" }, 12)
+ok(#with_attack == 2 and with_attack[1].id == "item_bomb" and with_attack[2].kind == "attack" and with_attack[2].hold == 12,
+  "the item, then the attack segment held 12 s")
+ok(#M.slots(passive, { "item_claw" }, 8) == 1, "an on-hit item alone: just the attack segment")
+ok(not pcall(M.slots, passive, { "item_claw" }), "without --attack an item with nothing to press is refused")
+ok(M.ATTACK_SLOT.hold == nil, "the shared attack slot is not changed")
 -- Every bot kind of the v3 vocabulary has an aim (hero spotlights read it too).
 local kinds = dofile("docs/character_pipeline/tools/v3_bot.lua").KINDS
 for kind in pairs(kinds) do ok(M.AIM[kind] ~= nil, "the spotlight aims bot kind " .. kind) end
