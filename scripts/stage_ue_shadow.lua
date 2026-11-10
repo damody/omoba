@@ -255,6 +255,7 @@ end
 
 function M.build(project,ue_root,deps)
   local d=deps_of(deps)
+  require('_bootstrap').lib('platform').assert_omoba_engine(ue_root)
   local build=d.path.join(ue_root,'Engine','Build','BatchFiles','Build.bat')
   assert(d.path.is_file(build),'missing Unreal build script: '..build)
   local engine_bootstrap=require('ue_engine_bootstrap')

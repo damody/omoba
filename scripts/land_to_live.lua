@@ -315,8 +315,12 @@ function M.check(plan,need,d)
   d.log(('[land] cargo runs %d parallel jobs'):format(jobs))
   -- No debug info (2026-11-08): the manifest-load tests linked a 250 MB pdb per hero DLL test, 47 GB
   -- in all, which no check reads.
+  -- PATH with rustup's bin (2026-11-10): the desktop app starts processes without it, and cargo was not found.
+  local platform=require('_bootstrap').lib('platform')
   local env={CARGO_TARGET_DIR=d.path.join(work,'cargo-target'),CARGO_BUILD_JOBS=tostring(jobs),
-    CARGO_PROFILE_DEV_DEBUG='0',CARGO_PROFILE_TEST_DEBUG='0'}
+    CARGO_PROFILE_DEV_DEBUG='0',CARGO_PROFILE_TEST_DEBUG='0',PATH=platform.path_with_cargo()}
+  -- The engine is settled before anything builds: only D:/UE5.8_Omoba compiles omfue (engine isolation).
+  local ue_root=need.ubt and platform.assert_omoba_engine(platform.ue_root(d.ue_root))
   for _,entry in ipairs(M.TREE) do
     local from=d.path.join(d.root,entry)
     if d.path.is_directory(from) then d.shadow.mirror(from,d.path.join(tree,entry),{root=d.root},M.SKIP)
@@ -364,7 +368,6 @@ function M.check(plan,need,d)
     end
   end
   if need.ubt then
-    local ue_root=require('_bootstrap').lib('platform').ue_root(d.ue_root)
     d.shadow.build(shadow,d.path.absolute(ue_root,d.root),{root=d.root,log=d.log,process=d.process})
   end
 end

@@ -399,7 +399,7 @@ MOBA 不是另一個 ECS。`SingleLaneConfig` 為 `None` 時維持 TD / 舊行�
 cargo build --manifest-path scripts\Cargo.toml -p base_content --features compiled-content-only
 cargo build --manifest-path omb\Cargo.toml -p omobab --features compiled-content-only
 cargo build --manifest-path omoba-client-runtime\Cargo.toml --features compiled-content-only
-tools\lua\lua.exe scripts\build_ue_moba.lua --ue-root D:/UE5.8 --build-only
+tools\lua\lua.exe scripts\build_ue_moba.lua --ue-root D:/UE5.8_Omoba --build-only
 tools\lua\lua.exe scripts\test_compiled_content_contract.lua
 ```
 
