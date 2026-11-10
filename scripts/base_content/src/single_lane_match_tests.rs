@@ -752,7 +752,7 @@ fn showcase_reset_input_keeps_a_learned_passive_and_clears_the_last_segments_sta
             ability_policies:vec![],ability_learning:vec![],sustain:None,item_builds:vec![],summoner_loadouts:Default::default(),
             showcase:stage.then(||ShowcaseConfig {start_level:16,minion_waves:false,night:false,placements:[(1,[2300,2000]),(6,[2300,2600])].into(),
                 hold_players:[6].into(),strike_players:Default::default(),hold_hp_permille:30000,start_items:Default::default(),props:vec![],casts:vec![],patrols:vec![],
-                refill_players:Default::default(),withheld_abilities:Default::default()})};
+                refill_players:Default::default(),withheld_abilities:Default::default(),low_hp_players:Default::default()})};
         let (mut config,_)=plan.compile(3,SimulationTickProfile::Production60Hz).unwrap();
         config.warmup=Fixed64::ZERO;
         let (mut w,mut d)=world(config,SimulationTickProfile::Production60Hz);
@@ -796,7 +796,7 @@ fn showcase_withheld_ability_starts_unlearned_for_the_demonstrator_alone_and_is_
             showcase:Some(ShowcaseConfig {start_level:16,minion_waves:false,night:false,placements:[(1,[2300,2400]),(6,[2300,2640])].into(),
                 hold_players:[6].into(),strike_players:Default::default(),hold_hp_permille:30000,start_items:Default::default(),props:vec![],casts:vec![],patrols:vec![],refill_players:Default::default(),
                 // One list for every hero of a stage: the other ids are ignored.
-                withheld_abilities:if withheld {[ability.to_owned(),"a26_twin_guns".to_owned()].into()} else {Default::default()}})};
+                withheld_abilities:if withheld {[ability.to_owned(),"a26_twin_guns".to_owned()].into()} else {Default::default()},low_hp_players:Default::default()})};
         let (mut config,bots)=plan.compile(3,SimulationTickProfile::Production60Hz).unwrap();
         config.warmup=Fixed64::ZERO;
         let (mut w,mut d)=world(config,SimulationTickProfile::Production60Hz);
@@ -842,7 +842,7 @@ fn a_channel_is_not_broken_by_the_heros_own_idle_engage() {
         players:vec![seat(1,1,"maeda_keiji",false),seat(6,2,"date_masamune",true)],
         ability_policies:vec![],ability_learning:vec![],sustain:None,item_builds:vec![],summoner_loadouts:Default::default(),
         showcase:Some(ShowcaseConfig {start_level:16,minion_waves:false,night:false,placements:[(1,[2300,2400]),(6,[2300,2800])].into(),
-            hold_players:[6].into(),strike_players:Default::default(),hold_hp_permille:30000,start_items:Default::default(),props:vec![],casts:vec![],patrols:vec![],refill_players:Default::default(),withheld_abilities:Default::default()})};
+            hold_players:[6].into(),strike_players:Default::default(),hold_hp_permille:30000,start_items:Default::default(),props:vec![],casts:vec![],patrols:vec![],refill_players:Default::default(),withheld_abilities:Default::default(),low_hp_players:Default::default()})};
     let (mut config,bots)=plan.compile(3,SimulationTickProfile::Production60Hz).unwrap();
     config.warmup=Fixed64::ZERO;
     let (mut w,mut d)=world(config,SimulationTickProfile::Production60Hz);
@@ -887,7 +887,7 @@ fn showcase_held_seat_does_not_fight_back_but_casts_and_a_striker_still_hit() {
             ability_policies:vec![],ability_learning:vec![],sustain:None,item_builds:vec![],summoner_loadouts:Default::default(),
             showcase:Some(ShowcaseConfig {start_level:16,minion_waves:false,night:false,placements:[(1,[2300,2500]),(6,[2300,2600])].into(),
                 hold_players:[6].into(),strike_players:if strike {[6].into()} else {Default::default()},hold_hp_permille:30000,start_items:Default::default(),props:vec![],casts,patrols:vec![],
-                refill_players:Default::default(),withheld_abilities:Default::default()})};
+                refill_players:Default::default(),withheld_abilities:Default::default(),low_hp_players:Default::default()})};
         let (mut config,bots)=plan.compile(3,SimulationTickProfile::Production60Hz).unwrap();
         config.warmup=Fixed64::ZERO;
         let (mut w,mut d)=world(config,SimulationTickProfile::Production60Hz);
@@ -937,7 +937,7 @@ fn showcase_strike_seat_lets_a_hero_go_outside_its_place_and_walks_back() {
             ability_policies:vec![],ability_learning:vec![],sustain:None,item_builds:vec![],summoner_loadouts:Default::default(),
             showcase:Some(ShowcaseConfig {start_level:16,minion_waves:false,night:false,placements:[(1,[2300,1800]),(6,[2300,2600])].into(),
                 hold_players:[6].into(),strike_players:[6].into(),hold_hp_permille:30000,start_items:Default::default(),props:vec![],casts:vec![],patrols:vec![],
-                refill_players:Default::default(),withheld_abilities:Default::default()})};
+                refill_players:Default::default(),withheld_abilities:Default::default(),low_hp_players:Default::default()})};
         let (mut config,bots)=plan.compile(3,SimulationTickProfile::Production60Hz).unwrap();
         config.warmup=Fixed64::ZERO;
         let (mut w,mut d)=world(config,SimulationTickProfile::Production60Hz);
@@ -993,7 +993,7 @@ fn showcase_refill_seat_loses_life_and_dies_in_reach_and_is_full_again_out_of_it
         ability_policies:vec![],ability_learning:vec![],sustain:None,item_builds:vec![],summoner_loadouts:Default::default(),
         showcase:Some(ShowcaseConfig {start_level:16,minion_waves:false,night:false,placements:[(1,[2300,2000]),(6,[2300,2600])].into(),
             hold_players:[6].into(),strike_players:[6].into(),hold_hp_permille:30000,start_items:Default::default(),props:vec![],casts:vec![],patrols:vec![],
-            refill_players:if refill {[1].into()} else {Default::default()},withheld_abilities:Default::default()})};
+            refill_players:if refill {[1].into()} else {Default::default()},withheld_abilities:Default::default(),low_hp_players:Default::default()})};
     let top=Fixed64::from_i32(50_000);
     let start=|refill:bool| {
         let (mut config,bots)=plan(refill).compile(3,SimulationTickProfile::Production60Hz).unwrap();
@@ -1068,7 +1068,7 @@ fn showcase_stand_in_patrol_takes_longer_over_the_same_leg_when_slowed() {
         players:vec![seat(1,1,"yamagata_masakage",BotRole::Mid,false),seat(6,2,"date_masamune",BotRole::Mid,true)],
         ability_policies:vec![],ability_learning:vec![],sustain:None,item_builds:vec![],summoner_loadouts:Default::default(),
         showcase:Some(ShowcaseConfig {start_level:16,minion_waves:false,night:false,placements:[(1,[2000,2400]),(6,[2800,1900])].into(),
-            hold_players:[6].into(),strike_players:Default::default(),hold_hp_permille:30000,start_items:Default::default(),props:vec![],casts:vec![],patrols,refill_players:Default::default(),withheld_abilities:Default::default()})};
+            hold_players:[6].into(),strike_players:Default::default(),hold_hp_permille:30000,start_items:Default::default(),props:vec![],casts:vec![],patrols,refill_players:Default::default(),withheld_abilities:Default::default(),low_hp_players:Default::default()})};
     let walk=vec![ShowcasePatrol {player:6,a:[2800,1900],b:[2800,2500]}];
     // Ticks at which the seat stood at b and back at a, and where it ended, over 40 s.
     let run=|patrols:Vec<ShowcasePatrol>,slow:bool| {
@@ -1120,7 +1120,7 @@ fn showcase_stand_in_spell_in_a_circle_hurts_less_after_the_hero_learns_magic_re
         showcase:Some(ShowcaseConfig {start_level:16,minion_waves:false,night:false,placements:[(1,[2300,2400]),(6,[2300,2640])].into(),
             hold_players:[6].into(),strike_players:Default::default(),hold_hp_permille:30000,start_items:Default::default(),props:vec![],
             casts:vec![ShowcaseCast {player:6,ability:"b04_fire_blast".into(),rank:1,target:ShowcaseCastTarget::PlayerPoint {player:1},
-                first_seconds:0,when_near:Some([2300,2400,100]),every_seconds:3}],patrols:vec![],refill_players:Default::default(),withheld_abilities:Default::default()})};
+                first_seconds:0,when_near:Some([2300,2400,100]),every_seconds:3}],patrols:vec![],refill_players:Default::default(),withheld_abilities:Default::default(),low_hp_players:Default::default()})};
     // Life lost in each window; `learn`: the hero learns B20R at 5 s. It walks out of the circle at 11 s.
     let run=|learn:bool| {
         let (mut config,bots)=plan.compile(3,SimulationTickProfile::Production60Hz).unwrap();
@@ -14134,7 +14134,7 @@ pub(crate) mod live_soak_replica_parity {
             let mut stage=ShowcaseConfig {start_level:16,minion_waves:false,night:false,placements:[(1,[2300,2400]),(6,[2300,2640])].into(),
                 hold_players:[6].into(),strike_players:Default::default(),hold_hp_permille:30000,start_items:Default::default(),props:vec![],
                 casts:vec![ShowcaseCast {player:6,ability:"b04_fire_blast".into(),rank:1,target:ShowcaseCastTarget::PlayerPoint {player:1},
-                    first_seconds:1,when_near:None,every_seconds:3}],patrols:vec![],refill_players:Default::default(),withheld_abilities:Default::default()};
+                    first_seconds:1,when_near:None,every_seconds:3}],patrols:vec![],refill_players:Default::default(),withheld_abilities:Default::default(),low_hp_players:Default::default()};
             if full {
                 players.extend([seat(7,2,"saika_magoichi",BotRole::Top,true),seat(8,2,"akechi_mitsuhide",BotRole::Carry,true)]);
                 stage.placements.extend([(7,[2600,2400]),(8,[2800,1900])]);
@@ -14178,7 +14178,7 @@ pub(crate) mod live_soak_replica_parity {
                 ability_policies:vec![],ability_learning:vec![],sustain:None,item_builds:vec![],summoner_loadouts:Default::default(),
                 showcase:Some(ShowcaseConfig {start_level:16,minion_waves:false,night:false,placements:[(1,[2300,2400]),(6,[2300,2640])].into(),
                     hold_players:[6].into(),strike_players:Default::default(),hold_hp_permille:30000,start_items:Default::default(),props:vec![],casts:vec![],patrols:vec![],refill_players:Default::default(),
-                    withheld_abilities:[ability.to_owned()].into()})};
+                    withheld_abilities:[ability.to_owned()].into(),low_hp_players:Default::default()})};
             let (mut config,bots)=plan.compile(3,SimulationTickProfile::Production60Hz).unwrap();
             config.warmup=Fixed64::ZERO;
             let learned=std::cell::Cell::new((false,false));

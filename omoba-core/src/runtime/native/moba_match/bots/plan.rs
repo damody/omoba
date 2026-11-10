@@ -434,7 +434,7 @@ mod tests {
             player(6,2,"murakami_yoshikiyo",BotRole::Mid,true)];
         p.showcase = Some(ShowcaseConfig { start_level:6, minion_waves:false, night:false,
             placements:[(1,[2300,2400]),(2,[2050,2400]),(6,[2750,2400])].into(),
-            hold_players:[2,6].into(), strike_players:Default::default(), hold_hp_permille:5000, start_items:Default::default(), props:Vec::new(), casts:Vec::new(), patrols:Vec::new(), refill_players:Default::default(),withheld_abilities:Default::default() });
+            hold_players:[2,6].into(), strike_players:Default::default(), hold_hp_permille:5000, start_items:Default::default(), props:Vec::new(), casts:Vec::new(), patrols:Vec::new(), refill_players:Default::default(),withheld_abilities:Default::default() ,low_hp_players:Default::default()});
         p
     }
     /// A held stand-in struck down is back on its place after HELD_RESPAWN_SECONDS (b13_old 背刺
@@ -1030,17 +1030,28 @@ mod tests {
         let mut p = showcase_plan(); p.showcase.as_mut().unwrap().start_items.insert(1,vec!["sake".into();7]); reject(p);
         let mut p = showcase_plan(); p.showcase.as_mut().unwrap().start_items.insert(1,vec!["sake".into();65]); reject(p);
         // E630: a prop of a seat's team, inside the world, at most 16 of them.
-        let prop = |team_of:u32,at:[i32;2]| ShowcaseProp { kind:ShowcasePropKind::Unit, team_of, at };
+        let prop = |team_of:u32,at:[i32;2]| ShowcaseProp { kind:ShowcasePropKind::Unit, team_of, at , hp:None, building:false };
         let mut p = showcase_plan(); p.showcase.as_mut().unwrap().props.push(prop(9,[1,1])); reject(p);
         let mut p = showcase_plan(); p.showcase.as_mut().unwrap().props.push(prop(1,[600_000,0])); reject(p);
         let mut p = showcase_plan(); p.showcase.as_mut().unwrap().props = vec![prop(1,[1,1]);17]; reject(p);
+        // Recording conditions: a unit prop's life 1..=20000 and a building flag; a body takes neither.
+        let mut p = showcase_plan(); p.showcase.as_mut().unwrap().props.push(ShowcaseProp { hp:Some(0), ..prop(1,[1,1]) }); reject(p);
+        let mut p = showcase_plan(); p.showcase.as_mut().unwrap().props.push(ShowcaseProp { hp:Some(20_001), ..prop(1,[1,1]) }); reject(p);
+        let mut p = showcase_plan(); p.showcase.as_mut().unwrap().props.push(ShowcaseProp { kind:ShowcasePropKind::Corpse, building:true, ..prop(1,[1,1]) }); reject(p);
+        let mut p = showcase_plan(); p.showcase.as_mut().unwrap().props.push(ShowcaseProp { hp:Some(300), building:true, ..prop(1,[1,1]) });
+        assert!(p.compile(3,SimulationTickProfile::Production60Hz).is_ok(), "a low-life building prop is a valid stage");
+        // A low-life seat: a seat of the plan, 1..=999 per mille.
+        let mut p = showcase_plan(); p.showcase.as_mut().unwrap().low_hp_players.insert(9,100); reject(p);
+        let mut p = showcase_plan(); p.showcase.as_mut().unwrap().low_hp_players.insert(6,1000); reject(p);
+        let mut p = showcase_plan(); p.showcase.as_mut().unwrap().low_hp_players.insert(6,100);
+        assert!(p.compile(3,SimulationTickProfile::Production60Hz).is_ok(), "a low-life seat is a valid stage");
         let json = serde_json::to_value(showcase_plan()).unwrap();
         assert_eq!(serde_json::from_value::<RoleBotMatchPlan>(json.clone()).unwrap().showcase, showcase_plan().showcase);
         let mut unknown = json; unknown["showcase"]["camera"] = serde_json::json!(1);
         assert!(serde_json::from_value::<RoleBotMatchPlan>(unknown).is_err(), "unknown stage fields fail closed");
         assert!(serde_json::to_value(plan()).unwrap().get("showcase").is_none(), "real plans never carry a stage");
         let mut unknown = serde_json::to_value(showcase_plan()).unwrap();
-        unknown["showcase"]["props"] = serde_json::json!([{"kind":"unit","team_of":1,"at":[1,1],"hp":5}]);
+        unknown["showcase"]["props"] = serde_json::json!([{"kind":"unit","team_of":1,"at":[1,1],"speed":5}]);
         assert!(serde_json::from_value::<RoleBotMatchPlan>(unknown).is_err(), "unknown prop fields fail closed");
         let mut kind = serde_json::to_value(showcase_plan()).unwrap();
         kind["showcase"]["props"] = serde_json::json!([{"kind":"tree","team_of":1,"at":[1,1]}]);
@@ -1052,8 +1063,8 @@ mod tests {
         use crate::runtime::native::scripting::parallel_world_adapter::RetiredPositions;
         let mut p = showcase_plan();
         p.showcase.as_mut().unwrap().props = vec![
-            ShowcaseProp { kind:ShowcasePropKind::Unit, team_of:1, at:[1900,2400] },
-            ShowcaseProp { kind:ShowcasePropKind::Corpse, team_of:6, at:[2100,2400] },
+            ShowcaseProp { kind:ShowcasePropKind::Unit, team_of:1, at:[1900,2400] , hp:None, building:false },
+            ShowcaseProp { kind:ShowcasePropKind::Corpse, team_of:6, at:[2100,2400] , hp:None, building:false },
         ];
         let (config,_) = p.compile(3,SimulationTickProfile::Production60Hz).unwrap();
         let pool = crate::runtime::StateInitializer::create_thread_pool();

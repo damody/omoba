@@ -519,6 +519,10 @@ pub struct ShowcaseConfig {
     /// a skill point each; ids outside its kit are ignored, so one list serves every hero of a stage.
     #[serde(default)]
     pub withheld_abilities: BTreeSet<String>,
+    /// Seats kept at or below this much of their life, per mille (1..=999), whenever they are alive:
+    /// a low-life target a recording needs (an execute's threshold). Applied after the refills.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub low_hp_players: BTreeMap<u32, u32>,
 }
 
 /// One held seat's walk: from its placement to `b`, then between `a` and `b` for the whole match.
@@ -588,6 +592,13 @@ pub struct ShowcaseProp {
     pub team_of: u32,
     /// World position.
     pub at: [i32; 2],
+    /// A unit prop's life (1..=20000, default 20000): a low one is what an execute or a kill
+    /// demonstration needs (a recording condition, not a rule).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hp: Option<i32>,
+    /// A unit prop that counts as a building (IsBuilding): what a building-only effect needs to hit.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub building: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -643,7 +654,10 @@ impl ShowcaseConfig {
             && self.placements.values().all(in_world)
             // E630: a few props, inside the world.
             && self.props.len() <= Self::MAX_PROPS
-            && self.props.iter().all(|prop| in_world(&prop.at))
+            && self.props.iter().all(|prop| in_world(&prop.at)
+                && prop.hp.is_none_or(|hp| (1..=20_000).contains(&hp))
+                && (prop.kind == ShowcasePropKind::Unit || (prop.hp.is_none() && !prop.building)))
+            && self.low_hp_players.iter().all(|(player, permille)| players.contains(player) && (1..=999).contains(permille))
             && self.casts.len() <= Self::MAX_CASTS
             && self.casts.iter().all(|cast| self.hold_players.contains(&cast.player)
                 && self.placements.contains_key(&cast.player)
@@ -1982,14 +1996,14 @@ fn spawn_showcase_props(world: &mut World, state: &MobaMatch) -> Vec<(Entity, Ve
         let at = Vec2::new(Fixed64::from_i32(prop.at[0]), Fixed64::from_i32(prop.at[1]));
         match prop.kind {
             ShowcasePropKind::Unit => {
-                const HP: i32 = 20_000;
+                let hp = prop.hp.unwrap_or(20_000);
                 let mut unit = Unit::new(creep_id.into(), "Stage prop".into(), UnitType::Creep);
-                unit.max_hp = HP;
-                unit.current_hp = HP;
+                unit.max_hp = hp;
+                unit.current_hp = hp;
                 unit.base_damage = 0;
                 unit.attack_range = Fixed64::ZERO;
                 unit.move_speed = Fixed64::ZERO;
-                world.create_entity()
+                let builder = world.create_entity()
                     .with(unit)
                     .with(Creep {
                         name: creep_id.into(),
@@ -2007,8 +2021,8 @@ fn spawn_showcase_props(world: &mut World, state: &MobaMatch) -> Vec<(Entity, Ve
                     .with(ReplicationScope { kind: ReplicationScopeKind::Public, owner_team: None })
                     .with(Pos(at))
                     .with(Facing(omoba_sim::Angle::ZERO))
-                    .with(property(Fixed64::from_i32(HP), Fixed64::ZERO))
-                    .build();
+                    .with(property(Fixed64::from_i32(hp), Fixed64::ZERO));
+                if prop.building { builder.with(IsBuilding).build(); } else { builder.build(); }
             }
             ShowcasePropKind::Corpse => {
                 let body = world.create_entity().build();
@@ -2109,6 +2123,19 @@ fn run_showcase_refills(world: &mut World, state: &MobaMatch) {
                 (showcase.strike_center(player, pos.0) - own.0).length_squared() <= reach * reach));
         if struck { continue; }
         if let Some(property) = properties.get_mut(entity) { property.hp = property.mhp; }
+    }
+}
+
+/// Keeps each `low_hp_players` seat at or below its share of life while alive (a recording's low-life target).
+fn run_showcase_low_hp(world: &mut World, state: &MobaMatch) {
+    let Some(showcase) = state.config.showcase.as_ref().filter(|showcase| !showcase.low_hp_players.is_empty()) else { return };
+    if state.phase != MobaMatchPhase::Playing { return; }
+    let mut properties = world.write_storage::<CProperty>();
+    for slot in state.heroes.iter().filter(|slot| !slot.lethal_pending) {
+        let (Some(entity), Some(permille)) = (slot.entity, showcase.low_hp_players.get(&slot.player_id)) else { continue };
+        let Some(property) = properties.get_mut(entity) else { continue };
+        let cap = property.mhp * Fixed64::from_i32(*permille as i32) / Fixed64::from_i32(1000);
+        if property.hp > cap { property.hp = cap.max(Fixed64::ONE); }
     }
 }
 
@@ -2691,6 +2718,7 @@ pub fn begin_moba_match_tick(world: &mut World) -> bool {
     refresh_showcase_corpses(world, false);
     run_showcase_casts(world, &state);
     run_showcase_refills(world, &state);
+    run_showcase_low_hp(world, &state);
     // An inactive tick must overwrite the previous active controls too.
     state.input_step = Some(crate::runtime::input_scheme::InputSchemeStepSnapshot {
         tick: world.read_resource::<Tick>().0, rows: BTreeMap::new(),
