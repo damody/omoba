@@ -300,7 +300,7 @@ return function(ctx)
           on_cast = {
             { op = "if", cond = "target.hp < $force_kill_hp",
               actions = {
-                { op = "cue", id = "c02t_execute", at = "target" },
+                { op = "cue", id = "c02t_execute", at = "target.position" },  -- at the point: the target dies this same tick and a cue on it was dropped
                 { op = "remove_status", from = "target", tags = { "zimbabwe" } },
                 { op = "set_health", to = "target", value = "$kill_health" },
                 { op = "damage", to = "target", type = "pure", amount = "$force_kill_hp", require_source_alive = false, flags = { "no_amplify" } },

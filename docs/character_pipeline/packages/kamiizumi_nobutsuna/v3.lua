@@ -164,6 +164,8 @@ return function(ctx)
                 { op = "if", cond = "state.b35r_count > $pity_after or roll <= $roll_threshold", actions = {
                   { op = "set_state", on = "self", var = "b35r_count", value = "0" },
                   { op = "heal", to = "self", source = "self", amount = "event.attack.damage" },
+                  -- The heal's look plays here: on the counter status it never did (removed before the instant counter lands).
+                  { op = "cue", id = "b35r_lifesteal", at = "self" },
                   { op = "if", cond = "distance(self, event.attacker) < $counter_range", actions = {
                     { op = "cue", id = "b35r_counter_sound", at = "event.attacker" },
                     { op = "apply_status", status = "b35r_counter", to = "self" },
@@ -189,7 +191,6 @@ return function(ctx)
                 actions = {
                   { op = "heal", to = "self", source = "self",
                     amount = "event.attack.damage * armor_multiplier(event.target.armor) * $lifesteal" },
-                  { op = "cue", id = "b35r_lifesteal", at = "self" },
                 } },
             },
             notes = "原作 modifier_B35R3：PerformAttack 前掛上、之後立刻移除；OnAttackLanded 呼叫 B35_LifeSteal。" },

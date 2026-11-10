@@ -523,6 +523,10 @@ pub struct ShowcaseConfig {
     /// a low-life target a recording needs (an execute's threshold). Applied after the refills.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub low_hp_players: BTreeMap<u32, u32>,
+    /// Held seats that attack one player's hero wherever it is, by seat (a recording condition: what a
+    /// damage-taken trigger needs). Ordinary attack orders; the seat's own rules decide the rest.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub assault_players: BTreeMap<u32, u32>,
 }
 
 /// One held seat's walk: from its placement to `b`, then between `a` and `b` for the whole match.
@@ -658,6 +662,7 @@ impl ShowcaseConfig {
                 && prop.hp.is_none_or(|hp| (1..=20_000).contains(&hp))
                 && (prop.kind == ShowcasePropKind::Unit || (prop.hp.is_none() && !prop.building)))
             && self.low_hp_players.iter().all(|(player, permille)| players.contains(player) && (1..=999).contains(permille))
+            && self.assault_players.iter().all(|(seat, target)| self.hold_players.contains(seat) && players.contains(target) && seat != target)
             && self.casts.len() <= Self::MAX_CASTS
             && self.casts.iter().all(|cast| self.hold_players.contains(&cast.player)
                 && self.placements.contains_key(&cast.player)
@@ -2116,7 +2121,10 @@ fn run_showcase_refills(world: &mut World, state: &MobaMatch) {
         let Some(entity) = slot.entity else { continue };
         let Some(own) = positions.get(entity) else { continue };
         if !properties.get(entity).is_some_and(|p| p.hp > Fixed64::ZERO && p.hp < p.mhp) { continue; }
-        let struck = state.heroes.iter().filter(|striker| striker.side != slot.side && showcase.strike_players.contains(&striker.player_id))
+        // An assault seat (a recording's damage-taken condition) keeps hitting the hero but is not the death show:
+        // the hero is refilled through it.
+        let struck = state.heroes.iter().filter(|striker| striker.side != slot.side && showcase.strike_players.contains(&striker.player_id)
+                && !showcase.assault_players.contains_key(&striker.player_id))
             .filter_map(|striker| striker.entity.map(|entity| (striker.player_id, entity)))
             .filter(|(_, striker)| properties.get(*striker).is_some_and(|p| p.hp > Fixed64::ZERO))
             .any(|(player, striker)| positions.get(striker).is_some_and(|pos|

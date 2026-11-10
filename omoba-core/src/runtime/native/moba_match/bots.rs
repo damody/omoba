@@ -736,6 +736,17 @@ pub fn role_bot_inputs(world: &World, config: &RoleBotConfig) -> Result<Vec<(u32
                             continue;
                         }
                     }
+                    // A recording condition: this held seat attacks one player's hero wherever it is (a damage-taken
+                    // trigger), not only within its strike reach.
+                    if let Some(target) = state.config.showcase.as_ref().and_then(|showcase| showcase.assault_players.get(&assignment.player_id))
+                        .and_then(|player| state.heroes.iter().find(|hero| hero.player_id == *player)).and_then(|hero| hero.entity)
+                        .filter(|target| properties.get(*target).is_some_and(|p| p.hp > Fixed64::ZERO)) {
+                        if !commands.get(entity).is_some_and(|q| matches!(q.active, Some(HeroCommand::AttackTarget { target: old, .. }) if old == target)) {
+                            inputs.push((assignment.player_id, PlayerInput { action: Some(
+                                PlayerInputEnum::AttackTarget(AttackTarget { target_id: target.id(), queued: false })) }));
+                        }
+                        continue;
+                    }
                     if let Some(showcase) = state.config.showcase.as_ref().filter(|showcase| showcase.strike_players.contains(&assignment.player_id)) {
                         if let Some(target) = strike_target(showcase.strike_center(assignment.player_id, own.0), slot.map(|slot| slot.side), &state.heroes, &positions, &properties) {
                             if !commands.get(entity).is_some_and(|q| matches!(q.active, Some(HeroCommand::AttackTarget { target: old, .. }) if old == target)) {

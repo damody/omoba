@@ -115,13 +115,26 @@ end
 --   props    = {{kind='unit',team_of=6,at={x,y},hp=300,building=true}, ...}  extra props (a low-life or building target)
 --   enemies  = {{seat=7,at={x,y}}, ...}  more held enemies placed near the stand-in (a chain's second target)
 --   attack   = seconds            a longer basic attack segment (a passive's chance, a damage-taken trigger)
+--   assault  = {[seat]=player}    a held seat that keeps attacking that player's hero wherever it is (damage taken)
+--   mana     = true               mana on for the match (the stage plays without it: b03 金剛 needs 15% mana)
+--   withhold = {ability, ...}     abilities learned only when their own segment comes (the stage's withheld_abilities)
 -- The server owns the stage fields (ShowcaseConfig: low_hp_players, prop hp / building); a passive's chance is
 -- not forced (the roll shares its random stream with instance ids), it gets a longer segment instead.
 -- Tried and dropped (20261110): a strike seat at the hero's side struck only now and then and stalled the run
 -- (takenaka_shigeharu: no video), so damage-taken triggers stay preview-only; a low-life stand-in for c02t 斬殺 was
 -- killed by the hero's own earlier illusions before the ultimate.
+M.FIRST={c02_culling_slash=true}
 M.CONDITIONS={
-  uesugi_kenshin={low_hp={[6]=4}},              -- b32d 軍神: a hero kill while it holds (on_kill, victim is a hero)
+  uesugi_kenshin={low_hp={[6]=4}},
+  -- c02t 斬殺: under force_kill_hp, shown first (FIRST); 鏡花水月 (illusions on each hit of the hero's idle attacks)
+  -- withheld until its own segment, or its illusions kill the low-life stand-in before the ultimate.
+  akechi_hidemitsu={low_hp={[6]=25},withhold={'c02_kyoka_suigetsu'}},
+  -- Seat 9 (a strike seat, far from the hero's place) attacks the hero the whole recording: damage-taken triggers.
+  takenaka_shigeharu={assault={[9]=1}},         -- a04r 冰晶新星: 冰霜庇護's shield broken by hits (on_broken)
+  saito_tomonobu={assault={[9]=1},mana=true},   -- b03e 金剛: a chance after damage, with 15% mana
+  chosokabe_motochika={assault={[9]=1}},        -- c20w 炎之庇護: each hit taken while it holds
+  ise_hime={assault={[9]=1}},                   -- b23d 亡靈之契: ghosts struck down and moved
+  kamiizumi_nobutsuna={assault={[9]=1}},        -- b35r 無刀取: rolls when hit (a pity after a streak)              -- b32d 軍神: a hero kill while it holds (on_kill, victim is a hero)
 
 }
 local function lua_literal(value)
@@ -155,6 +168,10 @@ function M.stage_for(package,root)
     'if c.low_hp then s.low_hp_players=s.low_hp_players or {}; for seat,permille in pairs(c.low_hp) do s.low_hp_players[tostring(seat)]=permille end end',
     'for _,prop in ipairs(c.props or {}) do s.props=s.props or {}; s.props[#s.props+1]=prop end',
     'for _,enemy in ipairs(c.enemies or {}) do s.placements[tostring(enemy.seat)]=enemy.at end',
+    -- The hero it attacks is refilled out of the death show's reach (an assault seat does not count as one), so it lives.
+    'if c.assault then s.assault_players=s.assault_players or {}; s.refill_players=s.refill_players or {}; for seat,player in pairs(c.assault) do s.assault_players[tostring(seat)]=player; s.refill_players[#s.refill_players+1]=player end end',
+    'if c.mana then stage.mana_enabled=true end',
+    'for _,id in ipairs(c.withhold or {}) do s.withheld_abilities=s.withheld_abilities or {}; s.withheld_abilities[#s.withheld_abilities+1]=id end',
     'return stage',''},'\n')
   path.write(out,text,true)
   return out
@@ -687,6 +704,11 @@ function M.script(package)
     if M.CASTS_OWN[slot.id] then slot.casts_own=true end
     slot.half_seconds=M.HALF_SECONDS[slot.id]
     slots[#slots+1]=slot
+  end
+  -- Shown first, before anything earlier slots leave on the stage (c02 斬殺's low-life stand-in: the hero's own
+  -- illusions from an earlier slot killed it before the ultimate, akechi_hidemitsu 20261110).
+  for index=#slots,1,-1 do
+    if M.FIRST[slots[index].id] then table.insert(slots,1,table.remove(slots,index)) break end
   end
   -- What needs an ability still active has its turn while it is.
   for index=1,#slots-1 do

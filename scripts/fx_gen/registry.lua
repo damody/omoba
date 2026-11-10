@@ -160,4 +160,5 @@ return {
   -- Batch 17 (preview of cues only special conditions fire): off-theme or faint in the photo.
   a04r_crystal_nova = { system = "NS_gen_ice_burst", tint = { 0.45, 0.8, 1.0 } },  -- 竹中 E crystal nova: was the hash's gold
   b03e_vajra = { system = "NS_gen_nova_shards", tint = { 1.0, 0.85, 0.3 } },       -- 齋藤朝信 W 金剛: a faint pulse
+  b05w_arc = { system = "NS_gen_chain_bolt", tint = { 0.6, 0.75, 1.0 } },        -- 毛利 Q 連鎖雷: a nova at each jump read as nothing; a bold arc from one to the next
 }

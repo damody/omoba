@@ -569,11 +569,13 @@ return function(E)
   -- Batch 8: a link between two units (c17w_chain, runtime_tether). The far end is User.To (a Position the runtime sets:
   -- OmUnitActor CatalogCue, SetVariablePosition "To"); particles are spawned in the world along the line from the
   -- system to it, jittered like an arc. One short pulse: a tether replays it every 0.5 s (OmRuntimeFacts).
-  E.chain = function(L)
+  -- k widens and brightens the arc (NS_gen_chain_bolt, k 2.3: a lightning chain that reads from the game camera, b05w_arc).
+  local function chain(L, name, k)
     local along = "Engine.Owner.Position + (User.To - Engine.Owner.Position) * %s + float3(%s, %s, %s) * User.Scale"
     local t = "Particles.MaterialRandom"
-    local jitter = "sin(Particles.MaterialRandom * 173.0) * 22.0"
-    local jitter2 = "cos(Particles.MaterialRandom * 241.0) * 22.0"
+    local jitter = ("sin(Particles.MaterialRandom * 173.0) * %.1f"):format(22 * k)
+    local jitter2 = ("cos(Particles.MaterialRandom * 241.0) * %.1f"):format(22 * k)
+    local glow = k > 1 and 1.25 or 1
     local function line(name, comment, o)
       return L.emitter({ name = name, comment = comment, material = o.material, life = o.life, count = o.count, dur = 0.6, world = true,
         face = o.face, camera = o.camera, sort = o.sort,
@@ -587,22 +589,24 @@ return function(E)
         } })
     end
     return L.system({
-      name = "NS_gen_chain",
+      name = name,
       comment = "Link between two units: a jittered arc of glows from the system to User.To, a bright core line and a flare at each end.",
       props = { "Color Tint = (0.55, 0.6, 1.0, 1.0)", "Position To = (400.0, 0.0, 0.0)" },
       loop = "Once", dur = 0.6,
       bounds = "box(-400000.0, -400000.0, -20000.0, 400000.0, 400000.0, 40000.0)",
       emitters = {
-        line("NE_Shade", "Dark under-line: 50 soft shade sprites along the link, so the colour reads on the bright ground.", { material = "shade", life = 0.4, count = 50, w = 40, sort = -1,
+        line("NE_Shade", "Dark under-line: 50 soft shade sprites along the link, so the colour reads on the bright ground.", { material = "shade", life = 0.4 * glow, count = 50, w = 40 * k, sort = -1,
           jx = "0.0", jy = "0.0", color = L.rgb(0.0, 0.0, 0.0, "0.22 * " .. L.FADE) }),
-        line("NE_Arc", "Arc: 100 glows along the line, jittered 22 cm, 26 cm each.", { material = "gen_glow", life = { 0.25, 0.4 }, count = 100, w = 26, color = L.tint(1.6, L.FADE) }),
-        line("NE_Core", "Core: 100 small stars on the line itself.", { material = "gen_star", life = { 0.15, 0.3 }, count = 100, w = 12, spin = true,
-          jx = "0.0", jy = "0.0", color = L.tint(2.4, L.FADE) }),
-        line("NE_From", "Flare where the link starts.", { material = "gen_glow", life = 0.35, count = 1, w = 70, t = "0.0", jx = "0.0", jy = "0.0",
-          camera = 30, color = L.tint(2.6, L.FADE) }),
-        line("NE_To", "Flare where the link ends.", { material = "gen_glow", life = 0.35, count = 1, w = 90, t = "1.0", jx = "0.0", jy = "0.0",
-          camera = 30, color = L.tint(2.8, L.FADE) }),
+        line("NE_Arc", "Arc: 100 glows along the line, jittered 22 cm (times k), 26 cm each (times k).", { material = "gen_glow", life = { 0.25 * glow, 0.4 * glow }, count = 100, w = 26 * k, color = L.tint(1.6 * glow, L.FADE) }),
+        line("NE_Core", "Core: 100 small stars on the line itself.", { material = "gen_star", life = { 0.15 * glow, 0.3 * glow }, count = 100, w = 12 * k, spin = true,
+          jx = "0.0", jy = "0.0", color = L.tint(2.4 * glow, L.FADE) }),
+        line("NE_From", "Flare where the link starts.", { material = "gen_glow", life = 0.35 * glow, count = 1, w = 70 * k, t = "0.0", jx = "0.0", jy = "0.0",
+          camera = 30, color = L.tint(2.6 * glow, L.FADE) }),
+        line("NE_To", "Flare where the link ends.", { material = "gen_glow", life = 0.35 * glow, count = 1, w = 90 * k, t = "1.0", jx = "0.0", jy = "0.0",
+          camera = 30, color = L.tint(2.8 * glow, L.FADE) }),
       },
     })
   end
+  E.chain = function(L) return chain(L, "NS_gen_chain", 1) end
+  E.chain_bolt = function(L) return chain(L, "NS_gen_chain_bolt", 2.3) end
 end
