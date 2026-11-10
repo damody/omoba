@@ -151,17 +151,22 @@ local function motion(slot,style,ability,variant)
   local grip=styles.GRIP_OF[style.weapon]or'default'
   local base=slot:gsub('_%d+$','')
   local text
+  -- Attacks and criticals hit the wooden dummy of their first frame (DUMMY_TARGET), so the target is the dummy.
+  local function at_dummy(t)
+    return (t:gsub('an opponent straight ahead','the wooden training dummy in front'):gsub('an opponent','the wooden training dummy')
+      :gsub('a target straight ahead','the wooden training dummy in front'):gsub('straight ahead','at the wooden training dummy'))
+  end
   if base=='attack'then
     local v=variant or 1
     local own=style.class.attack and v==1 and style.class.attack
-    text='From the combat stance, '..(own or (styles.ATTACKS[grip]or styles.ATTACKS.default)[v])
-      ..', a big exaggerated basic attack. '..w.action
+    text='From the combat stance, '..at_dummy(own or (styles.ATTACKS[grip]or styles.ATTACKS.default)[v])
+      ..', a big exaggerated basic attack. '..styles.DUMMY_TARGET..' '..w.action
   elseif base=='critical'then
     local v=variant or 1
     local own=style.class.critical and v==1 and style.class.critical
-    text='From the combat stance, '..(own or (styles.CRITICALS[grip]or styles.CRITICALS.default)[v])
+    text='From the combat stance, '..at_dummy(own or (styles.CRITICALS[grip]or styles.CRITICALS.default)[v])
       ..'. A critical hit: far more powerful, violent and exaggerated than a basic attack, like a fighting game super '
-      ..'move, every muscle thrown into it. '..w.action
+      ..'move, every muscle thrown into it. '..styles.DUMMY_TARGET..' '..w.action
   elseif slot=='cast'then
     text='From the combat stance, performs a sharp, dramatic spell-casting gesture: thrusts the free hand forward with '
       ..'force and channels power for a beat with the whole body tense and the stance wide.'
@@ -188,6 +193,7 @@ local function plan_of(hero)
       contact=row.contact,hold=row.hold,first=row.first,last=row.last,face=row.face,
       ability=ability and ability.id,ability_name=ability and ability.name,
       variant=row.variant,from_idle=row.slot~='idle'and row.slot~='move'or nil,
+      dummy=(row.slot:match('^attack')or row.slot:match('^critical'))and true or nil,
       prompt=person(style)..' '..motion(row.slot,style,ability,row.variant)}
     rows[#rows+1]=out
   end
@@ -306,6 +312,13 @@ local function idle_refs(plan)
     assert(res.exit_code==0 and p.is_file(still),'could not read the idle video\'s first frame: '..tostring(res.stderr))
   end
   plan.idle_still=p.is_file(still)and still or nil
+  -- The same frame with a wooden dummy in front, for attacks and criticals: one image_edit per idle (kept while newer).
+  local dummy=p.join(set_dir(plan.hero),'dummy-first-frame.png')
+  if plan.idle_still and not newer(dummy,still)then
+    local res=r.run(LUA,{p.join(b.root,'scripts/grok_video.lua'),'--edit-image',still,'--out',dummy,'--prompt',styles.DUMMY_EDIT},{cwd=b.root,check=false})
+    assert(res.exit_code==0 and p.is_file(dummy),'could not add the training dummy: '..tostring(res.stdout)..tostring(res.stderr))
+  end
+  plan.dummy_still=p.is_file(dummy)and dummy or nil
   local report=p.join(WORK,'baked',idle.name..'.json')
   local npz=p.join(WORK,'motions',idle.name..'.npz')
   if p.is_file(report)and p.is_file(npz)and newer(report,npz)then
@@ -340,7 +353,7 @@ local function run(plan)
       local args={'video','--name',row.name,'--prompt',row.prompt,'--seconds',tostring(row.seconds)}
       if row.from_idle then
         assert(plan.idle_still,'make the idle first: every action starts from its first frame')
-        args[#args+1]='--first-frame';args[#args+1]=plan.idle_still
+        args[#args+1]='--first-frame';args[#args+1]=row.dummy and assert(plan.dummy_still,'no training dummy frame') or plan.idle_still
       end
       local ok,text=clip(args,log)
       -- Grok refusing (ZDR, sign-in, quota) would refuse the next slot too: stop the set, spend nothing more.

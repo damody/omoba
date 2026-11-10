@@ -124,6 +124,16 @@ M.COMBAT_GUARD={
   gun='a ready shooter stance, knees soft, weight forward, the gun held low in front, ready to raise and aim',
   default='a low, wide fighting stance, knees bent, weight forward, fists up and ready',
 }
+-- 2026-11-10 使用者: 攻擊和爆擊像在表演，要對著木頭人打. The idle's first frame gets a wooden dummy added once
+-- (grok_video.lua --edit-image), and every attack and critical starts from that frame and hits it.
+M.DUMMY_EDIT='Add one wooden martial arts training dummy standing on the floor directly in front of where the weapon '
+  ..'points, about one weapon length away from the person, facing them, so the weapon points straight at its chest. The '
+  ..'dummy is a plain thick vertical wooden post on a flat wooden base with a few short wooden arm pegs, clearly a wooden '
+  ..'object: no head shape, no face, no clothes. The dummy stands fully inside the frame including its base, and the '
+  ..'person stays where they are.'
+M.DUMMY_TARGET='Every blow is a real, committed strike that actually lands on the wooden training dummy standing in front: '
+  ..'the weapon visibly hits the dummy and the dummy shakes from the impact. A real fight against a target, not a '
+  ..'demonstration or a kata, the eyes locked on the dummy the whole time.'
 M.ENDING='The clip starts in exactly the combat stance of the first frame. After the follow-through there is only a short '
   ..'recovery and the motion ends there: never return to the starting stance.'
 -- Three basic attacks and three criticals by grip type (criticals: the most violent and exaggerated moves of all).
@@ -145,9 +155,10 @@ M.ATTACKS={
 M.CRITICALS={
   pole={'charges two explosive steps forward and drives the spear through an opponent in one devastating, all-out thrust, '
       ..'the whole body stretched out behind it, the back foot leaving the floor',
-    'spins the whole body around in a full, violent 360 degree sweep with the spear held out at full length, then stops '
+    'spins the whole body around in a full, violent 360 degree sweep with the spear held out at full length, smashing '
+    ..'through an opponent on the way round, then stops '
       ..'in a deep low stance',
-    'leaps up with the spear raised high overhead in both hands and crashes down, slamming it into the floor in front with '
+    'leaps up with the spear raised high overhead in both hands and crashes down, smashing it onto an opponent in front with '
       ..'a tremendous ground-shaking impact, landing in a deep crouch'},
   axe={'spins a full turn and cleaves the axe through an opponent in one tremendous, all-out horizontal swing',
     'leaps and smashes the axe down into the floor with a tremendous ground-shaking impact',
