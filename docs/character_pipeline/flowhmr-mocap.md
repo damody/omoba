@@ -501,3 +501,19 @@ Honda 6 支影片重拍，全部通過檢查。
 - 普攻 2：新舊兩版都還是刺擊，Grok 沒有生成出水平橫掃；兩版差不多，採用新版。照巡檢的上限不再追加重拍。
 
 15 槽品質檢查全部通過。
+
+### 9.13 遊戲端：同一個動作槽綁多個片段（影子專案，尚未送進 live）
+
+巡檢代為決定（使用者可以推翻）：等使用者確認風格的期間，先做不花 Grok 額度的遊戲端準備。只在影子專案 `target/flowhmr/ue-shadow` 驗證，**沒有執行 `land_to_live`**。改動存成 `docs/character_pipeline/omfue-attack-clip-variants.patch`（相對 live omfue，`git apply --check` 已確認可以直接套用）。
+
+| 檔案 | 改動 |
+|---|---|
+| `OmRuntime/Private/OmAnimatedUnitActor.cpp` | `SelectNativeAnimationSlot`：英雄有 `attack_2`／`attack_3`（或 `critical_2`／`critical_3`）時，用伺服器的 `ActionInstanceId` 對片段數取餘數來挑片段：同一次出手一定是同一個片段，連續出手會輪流。只影響表現層，命中與接觸時間照舊跟伺服器的攻擊階段走；每個片段是各自的 binding，帶自己的 impact 與 contact。只有一個片段、或沒有 action instance 時，行為完全不變。濃姬的左右手交替（`attack_left`）照舊優先 |
+| `OmEditor/Private/OmAttackClipVariantTests.cpp`（新） | `Om.Runtime.AttackClipVariants`：單一片段永遠選同一個；三種普攻連續三次各不相同；同一次出手不換片段；爆擊只會選爆擊的片段；中間缺一個變體時，剩下的照樣輪流；idle 不受影響 |
+
+綁定方式不用改 Lua 的結構：`moba_tripo_hero_visuals.lua` 的 `extra` 本來就接受任意槽名，例如 `extra={attack_2={'Fh_HondaTadakatsu_Attack2',false,0.38,0.58},critical_3={...}}`。片段要先用 `flowhmr_clip.lua add-to-game` 匯入 `AddedClipsV1`，等使用者確認風格後再做。
+
+驗證（NullRHI 無頭，影子專案的執行檔加 live Content 唯讀）：
+- 影子專案先同步到最新的 live（`--sync --discard-edits`），重新套回 9.8 的雙手握持 patch（仍可直接套用）和這次的改動，用 `D:\UE5.8_Omoba` 的 UBT 編譯通過。
+- 這些測試通過：`Om.Runtime.AttackClipVariants`、`Om.Runtime.NativeHeroAnimationLifecycle`、`Om.Generated.GenericAnimationOverlay`（既有的選槽與回退規則）、`Om.Generated.ForcedMotionPresentation`、`Om.Editor.TwoHandGrip`。
+- `Om.Runtime.HeroBodyFacesFront`：同樣是原本就有的 60 個濃姬錯誤，和 live 相同。

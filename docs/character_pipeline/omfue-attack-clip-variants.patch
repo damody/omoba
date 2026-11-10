@@ -1,0 +1,85 @@
+diff --git a/omfue/Plugins/OmRuntime/Source/OmRuntime/Private/OmAnimatedUnitActor.cpp b/omfue/Plugins/OmRuntime/Source/OmRuntime/Private/OmAnimatedUnitActor.cpp
+index 9866b808..61392fc1 100644
+--- a/omfue/Plugins/OmRuntime/Source/OmRuntime/Private/OmAnimatedUnitActor.cpp
++++ b/omfue/Plugins/OmRuntime/Source/OmRuntime/Private/OmAnimatedUnitActor.cpp
+@@ -695,6 +695,21 @@ FName AOmAnimatedUnitActor::SelectNativeAnimationSlot(const FOmAnimationStatePay
+ 		const FName Left = Resolve(FName(bCritical ? TEXT("critical_left") : TEXT("attack_left")));
+ 		if (!Left.IsNone()) return Left;
+ 	}
++	// Several clips for one attack (attack, attack_2, attack_3; critical likewise): the server's action instance picks
++	// one, so a repeated snapshot of the same swing keeps its clip and consecutive swings take turns. Presentation only:
++	// the server's attack phases still drive the timing, and each clip carries its own impact and contact. A hero with
++	// one clip per attack is unchanged.
++	if (bAttack && Payload.ActionInstanceId > 0)
++	{
++		FName Variants[3];
++		int32 Count = 0;
++		for (int32 Index = 1; Index <= 3; ++Index)
++		{
++			const FName Variant = Resolve(Index == 1 ? Base : FName(*FString::Printf(TEXT("%s_%d"), *Base.ToString(), Index)));
++			if (!Variant.IsNone()) Variants[Count++] = Variant;
++		}
++		if (Count > 1) return Variants[Payload.ActionInstanceId % Count];
++	}
+ 	const FName Selected = Resolve(Base);
+ 	if (!Selected.IsNone()) return Selected;
+ 	if (Policy != EOmNativeAnimationFallbackPolicy::UseGenericState) return NAME_None;
+diff --git a/omfue/Plugins/OmRuntime/Source/OmEditor/Private/OmAttackClipVariantTests.cpp b/omfue/Plugins/OmRuntime/Source/OmEditor/Private/OmAttackClipVariantTests.cpp
+new file mode 100644
+index 00000000..fc33b493
+--- /dev/null
++++ b/omfue/Plugins/OmRuntime/Source/OmEditor/Private/OmAttackClipVariantTests.cpp
+@@ -0,0 +1,53 @@
++#include "Misc/AutomationTest.h"
++#if WITH_DEV_AUTOMATION_TESTS
++#include "OmHeroActor.h"
++
++// Several clips for one attack slot (FlowHMR Honda: attack / attack_2 / attack_3, critical / critical_2 / critical_3):
++// AOmAnimatedUnitActor::SelectNativeAnimationSlot takes them in turn by the server's action instance. Presentation only.
++IMPLEMENT_SIMPLE_AUTOMATION_TEST(FOmAttackClipVariantTest, "Om.Runtime.AttackClipVariants",
++	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
++bool FOmAttackClipVariantTest::RunTest(const FString&)
++{
++	const TMap<FName, FName> NoMappings;
++	FOmAnimationStatePayload State;
++	State.LocomotionState = FName(TEXT("stand"));
++	const auto Pick = [&](const TSet<FName>& Slots, const TCHAR* Action, int64 Instance)
++	{
++		State.ActionState = FName(Action);
++		State.ActionInstanceId = Instance;
++		return AOmHeroActor::SelectNativeAnimationSlot(State, Slots, NoMappings);
++	};
++
++	// One clip per attack: every swing plays it, as before.
++	const TSet<FName> Single = {TEXT("idle"), TEXT("attack"), TEXT("critical")};
++	for (int64 Instance = 0; Instance < 6; ++Instance)
++	{
++		TestEqual(TEXT("A single attack clip is always the attack"), Pick(Single, TEXT("attack"), Instance), FName(TEXT("attack")));
++		TestEqual(TEXT("A single critical clip is always the critical"), Pick(Single, TEXT("CriticalAttack"), Instance), FName(TEXT("critical")));
++	}
++
++	// Three attacks, two criticals: consecutive swings take turns and a repeated snapshot keeps its clip.
++	const TSet<FName> Many = {TEXT("idle"), TEXT("attack"), TEXT("attack_2"), TEXT("attack_3"), TEXT("critical"), TEXT("critical_2")};
++	TSet<FName> Seen;
++	for (int64 Instance = 1; Instance <= 3; ++Instance) Seen.Add(Pick(Many, TEXT("attack"), Instance));
++	TestEqual(TEXT("Three consecutive attacks play three clips"), Seen.Num(), 3);
++	TestEqual(TEXT("The same swing keeps its clip"), Pick(Many, TEXT("attack"), 7), Pick(Many, TEXT("attack"), 7));
++	TestNotEqual(TEXT("Consecutive criticals alternate"), Pick(Many, TEXT("CriticalAttack"), 4), Pick(Many, TEXT("CriticalAttack"), 5));
++	for (int64 Instance = 1; Instance <= 6; ++Instance)
++	{
++		const FName Critical = Pick(Many, TEXT("CriticalAttack"), Instance);
++		TestTrue(TEXT("A critical never plays an attack clip"), Critical == FName(TEXT("critical")) || Critical == FName(TEXT("critical_2")));
++	}
++
++	// A gap (attack_2 missing) takes turns between what is there; no instance yet plays the base clip.
++	const TSet<FName> Gap = {TEXT("idle"), TEXT("attack"), TEXT("attack_3")};
++	TestNotEqual(TEXT("Present variants alternate across a gap"), Pick(Gap, TEXT("attack"), 1), Pick(Gap, TEXT("attack"), 2));
++	TestEqual(TEXT("No action instance plays the base clip"), Pick(Many, TEXT("attack"), 0), FName(TEXT("attack")));
++
++	// Standing still is not an attack: idle is unaffected.
++	State.ActionState = NAME_None;
++	State.ActionInstanceId = 5;
++	TestEqual(TEXT("Idle is unaffected"), AOmHeroActor::SelectNativeAnimationSlot(State, Many, NoMappings), FName(TEXT("idle")));
++	return !HasAnyErrors();
++}
++#endif
