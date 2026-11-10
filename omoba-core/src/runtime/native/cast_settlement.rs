@@ -452,7 +452,12 @@ pub(super) fn plan_summons(world:&World,effects:&[Outcome])->Option<Vec<PlannedS
         // A pathing blocker ignores unit occupancy, as its spawn does (game_processor, E599).
         let friendly:Vec<_>=if stats.blocks_pathing {Vec::new()} else {
             occupied.iter().filter(|(team,_,_)|*team==faction.team_id).map(|(_,p,r)|(*p,*r)).collect()};
-        let pos=super::super::summon_navigation::placement(*pos,positions.get(*owner).map(|p|p.0),stats.collision_radius,&regions,&friendly)?;
+        // ... and need not be reachable from its owner: it never walks. The script side
+        // (parallel_world_adapter::spawn_summoned_unit, E620) already places it without that anchor; the
+        // settlement asked for a route from the caster to every rock, so one rock past a tree or wall
+        // refused the whole cast (原作 B22W 太原 Q: summon_placement on every cast, vfx inventory batch 26).
+        let anchor=if stats.blocks_pathing {None} else {positions.get(*owner).map(|p|p.0)};
+        let pos=super::super::summon_navigation::placement(*pos,anchor,stats.collision_radius,&regions,&friendly)?;
         occupied.push((faction.team_id,pos,stats.collision_radius));
         planned.push(PlannedSummon {outcome:Outcome::SpawnSummoned {entity:*entity,pos,unit_id:unit_id.clone(),owner:*owner,
             faction:faction.clone(),player_owner:*player_owner,duration:*duration},stats});
@@ -531,4 +536,39 @@ fn pathing_blockers_of_one_cast_stand_beside_each_other() {
     let planned=plan_summons(&world,&effects).expect("every rock is placed");
     let placed:Vec<SimVec2>=planned.iter().map(|plan|match &plan.outcome {Outcome::SpawnSummoned {pos,..}=>*pos,_=>unreachable!()}).collect();
     assert_eq!(placed,points,"each rock where the script raised it");
+}
+
+/// A pathing blocker raised past terrain its caster cannot walk around (a closed pen) is still placed, as
+/// the script side places it; an ordinary summon is not placed there (it must be reachable).
+#[cfg(test)]
+#[test]
+fn a_pathing_blocker_need_not_be_reachable_from_its_caster() {
+    let Some(_)=omoba_template_ids::summon_by_name("b22w_rock") else {return;};
+    let (mut world,hero)=crate::runtime::native::moba_match::stop_command_world();
+    world.register::<Faction>();world.register::<CollisionRadius>();world.register::<Unit>();
+    let team=world.read_storage::<Faction>().get(hero).map_or(1,|faction|faction.team_id);
+    if world.read_storage::<Faction>().get(hero).is_none() {
+        world.write_storage::<Faction>().insert(hero,Faction::new(FactionType::Player,team)).unwrap();
+    }
+    let faction=world.read_storage::<Faction>().get(hero).cloned().unwrap();
+    let player_owner=world.read_storage::<PlayerOwner>().get(hero).map(|owner|owner.player_id);
+    let origin=world.read_storage::<Pos>().get(hero).unwrap().0;
+    let (ox,oy)=(origin.x.to_f32_for_render(),origin.y.to_f32_for_render());
+    // A closed pen 150..750 x -250..250 from the hero, walls 20 thick: inside is clear, no route in.
+    let rect=|name:&str,x0:f32,y0:f32,x1:f32,y1:f32| crate::BlockedRegion {name:name.into(),points:vec![
+        vek::Vec2::new(ox+x0,oy+y0),vek::Vec2::new(ox+x1,oy+y0),vek::Vec2::new(ox+x1,oy+y1),vek::Vec2::new(ox+x0,oy+y1)]};
+    world.insert(BlockedRegions(vec![rect("w",150.,-250.,170.,250.),rect("e",730.,-250.,750.,250.),
+        rect("n",150.,230.,750.,250.),rect("s",150.,-250.,750.,-230.)]));
+    let inside=origin+SimVec2::new(Fixed64::from_i32(450),Fixed64::ZERO);
+    let spawn=|world:&World,unit:&str|vec![Outcome::SpawnSummoned {entity:world.entities().create(),pos:inside,
+        unit_id:unit.into(),owner:hero,faction:faction.clone(),player_owner,duration:Fixed64::ONE}];
+    let rocks=spawn(&world,"b22w_rock");
+    let planned=plan_summons(&world,&rocks).expect("a rock inside the pen is placed");
+    assert!(matches!(&planned[0].outcome,Outcome::SpawnSummoned {pos,..} if *pos==inside),"where the script raised it");
+    let walker=spawn(&world,"saika_gunner");
+    if omoba_template_ids::summon_by_name("saika_gunner").and_then(omoba_template_ids::active_summon_stats).is_some_and(|stats|!stats.blocks_pathing) {
+        // control: a walking summon must be reachable from its owner, so it is moved out of the pen (or refused)
+        let moved=plan_summons(&world,&walker).is_none_or(|planned|matches!(&planned[0].outcome,Outcome::SpawnSummoned {pos,..} if *pos!=inside));
+        assert!(moved,"control: a walking summon is not placed inside the closed pen");
+    }
 }
