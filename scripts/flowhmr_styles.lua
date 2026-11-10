@@ -140,8 +140,12 @@ M.ENDING='The clip starts in exactly the combat stance of the first frame. After
 M.ATTACKS={
   pole={'drives the spear straight forward in a fast, powerful lunging thrust at an opponent straight ahead, the back leg '
       ..'kicking long behind',
-    'whips the spear around in a wide, fast horizontal sweep across the front at waist height, the hips turning hard',
-    'snaps the spear up and smashes it down in a fast overhead strike onto an opponent straight ahead'},
+    -- Honda 2026-11-10: "sweep" and "overhead" came out as thrusts; the path of the shaft is spelled out, thrusting forbidden.
+    'swings the spear sideways in a wide horizontal arc, NOT a thrust: the hips and shoulders turn hard and the whole '
+      ..'shaft travels flat through the air from one side to the other at waist height, the side of the shaft striking '
+      ..'an opponent from the side',
+    'swings the spear up high overhead and chops it straight down, NOT a thrust: the spearhead travels in a big vertical '
+      ..'arc from above the head down onto the very top of an opponent, landing squarely on top of it'},
   axe={'swings the axe in a fast, heavy diagonal chop down at an opponent straight ahead',
     'swings the axe in a wide, fast horizontal cleave across the front',
     'heaves the axe overhead and smashes it straight down in front'},
@@ -155,8 +159,9 @@ M.ATTACKS={
 M.CRITICALS={
   pole={'charges two explosive steps forward and drives the spear through an opponent in one devastating, all-out thrust, '
       ..'the whole body stretched out behind it, the back foot leaving the floor',
-    'spins the whole body around in a full, violent 360 degree sweep with the spear held out at full length, smashing '
-    ..'through an opponent on the way round, then stops '
+    'turns the back to an opponent and spins the whole body all the way round in a full, violent 360 degree turn, NOT a '
+    ..'thrust: the spear is held out flat at full length and sweeps a full horizontal circle around the body, the shaft '
+    ..'smashing into the side of an opponent on the way round, then stops '
       ..'in a deep low stance',
     'leaps up with the spear raised high overhead in both hands and crashes down, smashing it onto an opponent in front with '
       ..'a tremendous ground-shaking impact, landing in a deep crouch'},
