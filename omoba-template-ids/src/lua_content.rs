@@ -1335,6 +1335,9 @@ pub(crate) struct Entry {
     /// Every v3 status held under this buff is `reveal = "public"` (templates/status_buffs.lua, E216).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub(crate) public: bool,
+    /// A hidden status's look (templates/status_buffs.lua `cue_only`): only its owner team gets it, no icon.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) cue_only: bool,
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone)]

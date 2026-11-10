@@ -58,8 +58,10 @@ fn fnv(parts: &[&[u8]]) -> u64 {
 }
 
 /// The status a zone buff presents as: its own v3 status, else the generic ground zone.
+/// A hidden status's cue-only buff is never a zone's look: zones reach every team that sees them.
 fn zone_buff(name: &str) -> Option<u16> {
-    status_buff_by_key(name).or_else(|| buff_by_name(name)).or_else(|| buff_by_name("ground_damage_zone")).map(|id| id.raw())
+    status_buff_by_key(name).filter(|id| !omoba_template_ids::buff_is_cue_only(*id))
+        .or_else(|| buff_by_name(name)).or_else(|| buff_by_name("ground_damage_zone")).map(|id| id.raw())
 }
 
 impl RuntimeFactState {

@@ -7,8 +7,10 @@
 -- Numeric buff ids follow this order, so they hold within one content hash; Unreal names buffs by id.
 -- `public = true`: every status held under the key is `reveal = "public"`, so every team that sees the
 -- unit may show the icon (E216); otherwise only the unit's own team does.
+-- `cue_only = true`: a hidden status's look (its `cue`), appended last; never public, no HUD icon.
 return function(ctx)
   local M = {}
+  local looks = ctx.include("templates/status_looks.lua")
 
   local function sorted_keys(t)
     local keys = {}
@@ -62,6 +64,26 @@ return function(ctx)
       if not ability.tombstone and ability.v3 then add(ability.v3.statuses) end
     end
     for _, id in ipairs(sorted_keys(item_texts or {})) do add(item_texts[id].statuses) end
+    -- A `hidden` status with a look of its own (`cue`) gets a cue-only entry, after every other buff so
+    -- no existing buff id moves (vfx inventory batch 26). Never public, whatever its `reveal`: only the
+    -- unit's own team receives it (buff_visual_state); the HUD draws no icon for it (status-cues-v1.json
+    -- `cue_only`); the renderer plays its cue while it lasts. An attack orb's key is not a status look.
+    local function add_cue_only(statuses)
+      for _, s in ipairs(statuses or {}) do
+        local key = s.runtime_id or s.id
+        -- the compiled statuses carry no `cue`: templates/status_looks.lua (scripts/status_cues.lua) gives it
+        local cue = type(s.cue) == "string" and s.cue or looks[s.id]
+        if s.visibility == "hidden" and type(cue) == "string" and not key:match("^attack_orb:")
+          and not taken_id[s.id] and not taken_key[key] then
+          taken_id[s.id], taken_key[key] = true, true
+          out[#out + 1] = { id = s.id, display_name = s.id, runtime_id = key, ue = { native_only = true }, cue_only = true }
+        end
+      end
+    end
+    for _, ability in ipairs(abilities or {}) do
+      if not ability.tombstone and ability.v3 then add_cue_only(ability.v3.statuses) end
+    end
+    for _, id in ipairs(sorted_keys(item_texts or {})) do add_cue_only(item_texts[id].statuses) end
     return out
   end
 

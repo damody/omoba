@@ -96,6 +96,7 @@ fn main() {
             tombstone: a.tombstone,
             runtime_id: None,
             public: false,
+            cue_only: false,
         })
         .collect();
     emit_namespace(&mut out, "Ability", "ability", &ability_ids_for_ns, true);
@@ -117,6 +118,7 @@ fn main() {
             tombstone: s.tombstone,
             runtime_id: None,
             public: false,
+            cue_only: false,
         })
         .collect();
     emit_namespace(&mut out, "Summon", "summon", &summon_ids, true);
@@ -129,6 +131,7 @@ fn main() {
             tombstone: c.tombstone,
             runtime_id: None,
             public: false,
+            cue_only: false,
         })
         .collect();
     emit_namespace(&mut out, "Creep", "creep", &creep_ids, true);
@@ -675,6 +678,12 @@ fn emit_status_buffs(out: &mut String, buffs: &[Entry]) {
         .map(|(i, _)| (i + 1).to_string()).collect();
     let body = if public.is_empty() { "false".to_owned() } else { format!("matches!(id.0, {})", public.join(" | ")) };
     out.push_str(&format!("pub fn buff_is_public(id: BuffId) -> bool {{\n    {body}\n}}\n"));
+    // A hidden status's look (vfx inventory batch 26): never public; nothing but its cue presents it.
+    out.push_str("/// A hidden status's look (templates/status_buffs.lua `cue_only`): its owner team plays the cue, no icon.\n");
+    let cue_only: Vec<String> = buffs.iter().enumerate().filter(|(_, b)| !b.tombstone && b.cue_only)
+        .map(|(i, _)| (i + 1).to_string()).collect();
+    let body = if cue_only.is_empty() { "false".to_owned() } else { format!("matches!(id.0, {})", cue_only.join(" | ")) };
+    out.push_str(&format!("pub fn buff_is_cue_only(id: BuffId) -> bool {{\n    {body}\n}}\n"));
 }
 
 fn emit_namespace(
@@ -819,6 +828,7 @@ fn emit_tower_namespace(out: &mut String, entries: &[TowerEntry]) {
             tombstone: t.tombstone,
             runtime_id: None,
             public: false,
+            cue_only: false,
         })
         .collect();
     emit_namespace(out, "Tower", "tower", &converted, /*display*/ true);
@@ -1134,6 +1144,7 @@ fn emit_hero_namespace(out: &mut String, entries: &[HeroEntry]) {
             tombstone: h.tombstone,
             runtime_id: None,
             public: false,
+            cue_only: false,
         })
         .collect();
     emit_namespace(out, "Hero", "hero", &converted, true);
@@ -2408,6 +2419,7 @@ fn emit_projectile_kinds(out: &mut String, entries: &[ProjKind]) {
             tombstone: p.tombstone,
             runtime_id: None,
             public: false,
+            cue_only: false,
         })
         .collect();
     emit_namespace(out, "ProjectileKind", "projectile", &converted, false);
