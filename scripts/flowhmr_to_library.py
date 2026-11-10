@@ -47,6 +47,8 @@ parser.add_argument('--hand', choices=('r', 'l', 'both'), default='r', help='wea
 parser.add_argument('--face-weapon', action='store_true',
                     help='with --face-frame: face the line from the rear wrist to the front one (a two-handed pole thrust) '
                          'instead of hips and chest; a side-on spear lunge otherwise strikes sideways')
+parser.add_argument('--smooth', type=float, default=0.0,
+                    help='Gaussian sigma in frames over the body rotations and the pelvis path (capture jitter; 0 = off)')
 parser.add_argument('--settle', type=int, default=0,
                     help='ease the last N frames back into the first pose (an action that ends where it started, in guard)')
 parser.add_argument('--ground', action='store_true',
@@ -230,6 +232,36 @@ if args.trim:
         trim_report = {'from': [first, last], 'to': [new_first, new_last], 'peak_deg_per_frame': round(peak, 2)}
         print(f'OM_FLOWHMR trim {first}-{last} -> {new_first}-{new_last}')
         first, last = new_first, new_last
+smooth_report = None
+if args.smooth > 0:
+    # Jitter is frame-to-frame back-and-forth; a small Gaussian (sigma ~1 frame) removes it and keeps a blow's timing.
+    # Weighted quaternion mean per joint (signs aligned to the centre frame), a loop wraps around its seam.
+    sigma = args.smooth
+    radius = max(1, int(round(3 * sigma)))
+    weights = np.exp(-0.5 * (np.arange(-radius, radius + 1) / sigma) ** 2)
+    span = list(range(first, (last + 1) if not loop_report else last + 1))
+    n = len(span)
+    src_q, src_p = quats.copy(), np.array(pelvis_path, np.float64)
+    pelvis_path = np.array(pelvis_path, np.float64)
+
+    def at(k):
+        if loop_report:
+            return first + (k - first) % n
+        return min(max(k, first), last)
+    for k in span:
+        centre = src_q[k]
+        total_q = np.zeros_like(centre)
+        total_p = np.zeros(3)
+        for w, o in zip(weights, range(-radius, radius + 1)):
+            q = src_q[at(k + o)]
+            q = np.where(np.sum(q * centre, axis=-1, keepdims=True) < 0, -q, q)
+            total_q += w * q
+            total_p += w * src_p[at(k + o)]
+        quats[k] = total_q / np.linalg.norm(total_q, axis=-1, keepdims=True)
+        pelvis_path[k] = total_p / weights.sum()
+    poses[:, :BODY] = q_to_aa(quats)
+    smooth_report = {'sigma': sigma}
+    print(f'OM_FLOWHMR smooth sigma {sigma:g} frames')
 settle_report = None
 if args.settle > 0 and not loop_report:
     # The tail eases into the first frame's pose and pelvis height (Honda 2026-11-10: 戰國最強 ended 20+ cm low).
@@ -528,6 +560,6 @@ if args.report:
                    'first': first, 'last': last, 'source_frames': total, 'ratio': ratio, 'subject_pelvis_m': subject_height,
                    'facing_deg': degrees(facing), 'root_motion': args.root_motion, 'hands': hand_joints,
                    'probe_frame': mid, 'probe_world_cm': probe, 'loop': loop_report, 'trim': trim_report, 'speed': speed_report,
-                   'settle': settle_report, 'ground': ground_report, 'face_weapon': weapon_report,
+                   'smooth': smooth_report, 'settle': settle_report, 'ground': ground_report, 'face_weapon': weapon_report,
                    'qc': qc}, f, indent=1)
 print('OM_FLOWHMR wrote', args.out)

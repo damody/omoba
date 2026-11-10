@@ -407,3 +407,27 @@ dry-run 產生 `docs/character_pipeline/flowhmr-prompts.md`：一張總表（性
 
 - demo：`target/flowhmr/sets/honda_tadakatsu/honda_tadakatsu-set.mp4`；縮圖 `honda_tadakatsu-sheet.png`；和第一輪並排比較 `honda_tadakatsu-compare.png`；第一輪的備份在 `v1/`。
 - 還沒送進遊戲。
+
+### 9.8 遊戲端：雙手握持與長槍類的正面檢查（影子專案，尚未送進 live）
+
+2026-11-10 巡檢代為決定（使用者可以推翻），在影子專案 `target/flowhmr/ue-shadow` 做完並驗證，**沒有執行 `land_to_live`**。改動存成 `docs/character_pipeline/omfue-two-hand-grip.patch`（相對 live omfue 的 diff，5 個檔案），送進 live 時用它：
+
+| 檔案 | 改動 |
+|---|---|
+| `OmEditor/Private/OmTwoHandGrip.h/.cpp`（新） | `ApplyOmTwoHandGrip`：和 `flowhmr_ue_retarget.py two_hand_fix` 相同的計算（槍尖朝前手、手部追蹤失準的幀改朝正前方、右手腕順著槍的方向、左手兩段式 IK）。在元件空間（公分）裡計算，握法位移不乘手骨縮放，和遊戲的 `NormalizeNativeAttachmentTransform` 一致，所以 commandlet 的單位縮放評估輸出與已存檔、帶參考縮放的遊戲片段都適用。`MeasureOmTwoHandGap` 量左手掌到槍桿的距離 |
+| `OmCharacterRetargetCommandlet.cpp` | plan 的 `added_clips[]` 可以帶選填的 `two_hand`（`translation_cm`、`rotation_deg`、`scale`、`grip`、`center_z`，同 grip_transform）。有這個欄位的片段在 `RestoreReferenceScale` 之前套用雙手修正，結果寫進 result 的 `two_hand`；**沒有這個欄位的片段完全照舊** |
+| `OmBodyFacingTests.cpp` | 武器模型是長槍類（tonbokiri、jumonji、naginata），**而且**片段名稱含 `_Fh_`（FlowHMR 雙手片段）時，接觸幀改用槍的方向（後手 → 前手）判定，必須在 16° 內，雙手不在同一根槍上就報錯；這類片段不套用全程 45° 的骨盆限制。其他片段的判定不變 |
+| `OmEditor/Private/OmTwoHandGripTests.cpp`（新） | `Om.Editor.TwoHandGrip`：讀取遊戲裡的 `honda_tadakatsu_Fh_Grok_Slash_Crit`，複製到暫存套件後套用修正，原始資產不改、不存檔 |
+
+`flowhmr_clip.lua add-to-game` 加 `--two-hand` 時，plan 會帶入英雄武器的握法參數（預設不帶）。
+
+**正面檢查為什麼這樣改**：`Om.Runtime.HeroBodyFacesFront` 檢查的是動作素材，不是玩法規則（誰被打中由伺服器決定）。它的用意是「出招時看起來朝著目標」。長槍是沿著槍桿刺出去的，側身弓步時骨盆和胸口本來就會偏 70～85°，這時槍的方向才代表「朝著目標」。
+
+**驗證**（NullRHI 無頭，影子專案的執行檔加 live Content 唯讀，不存任何資產）：
+
+- 影子專案用 `D:\UE5.8_Omoba` 的 UBT 編譯通過。
+- `Om.Editor.TwoHandGrip` 通過：57 幀，左手掌到槍桿的最大距離 7.25 → 2.29 cm；4 幀搆不到（Q 版手臂約 24 cm），殘留的距離來自這幾幀。
+- `Om.Runtime.HeroBodyFacesFront`：影子和 live 都有同樣 60 個錯誤，全是濃姬的 `ability_a26_old_four_shot`／`ability_a26_old_shamisen_fire`（旋轉動作沒有列入豁免）。**這是原本就有的問題，和這次改動無關，沒有修**。目前檢查的 10 位英雄裡沒有長槍類加 `_Fh_` 的片段，所以新的判定分支只經過編譯，還沒有實際資料跑過；Honda 不在清單裡。
+- 還沒驗證：commandlet 端到端（實際匯入加重定向加雙手修正後存檔）。要寫入 `AddedClipsV1`，等風格確認、送進遊戲時一起做。
+
+**抖動平滑**：`flowhmr_to_library.py --smooth SIGMA`，對身體旋轉與骨盆路徑做高斯平滑（循環動作會繞過接縫）。`flowhmr_hero_set.lua` 對所有動作槽加 `--smooth 1`。Honda 實測：受擊抖動 p95 3.7 → 2.76（門檻 3），奮起 3.85 → 3.08（仍略高），手部峰值速度少約 8%；重 bake 後 11 段全部沒有 ✗。

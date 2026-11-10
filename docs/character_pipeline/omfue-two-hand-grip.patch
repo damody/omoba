@@ -1,0 +1,493 @@
+diff --git a/omfue/Plugins/OmRuntime/Source/OmEditor/Private/OmCharacterRetargetCommandlet.cpp b/omfue/Plugins/OmRuntime/Source/OmEditor/Private/OmCharacterRetargetCommandlet.cpp
+index 7c9cc7e9..ddf053ab 100644
+--- a/omfue/Plugins/OmRuntime/Source/OmEditor/Private/OmCharacterRetargetCommandlet.cpp
++++ b/omfue/Plugins/OmRuntime/Source/OmEditor/Private/OmCharacterRetargetCommandlet.cpp
+@@ -34,6 +34,7 @@
+ #include "UObject/MetaData.h"
+ #include "UObject/Package.h"
+ #include "UObject/SavePackage.h"
++#include "OmTwoHandGrip.h"
+ #include "UObject/StrongObjectPtr.h"
+ #include "ObjectTools.h"
+ 
+@@ -359,7 +360,21 @@ UAnimSequence* ImportAddedClip(const FInputRig& Source, const FString& Name, con
+     { Error = TEXT("added clip save failed: ") + Name; return nullptr; }
+     return Clip;
+ }
+-bool RetargetAddedClips(const FInputRig& Source, const FTargetJob& Job, const TArray<UAnimSequence*>& Added, int32& Saved, FString& Error)
++// Optional per added clip (plan added_clips[].two_hand, scripts/flowhmr_clip.lua add-to-game --two-hand): the left hand
++// goes on the weapon's shaft (OmTwoHandGrip.h). Clips without it are retargeted exactly as before.
++bool ReadTwoHandGrip(const TSharedPtr<FJsonObject>& Row, FOmTwoHandGrip& Grip, FString& Error)
++{
++    const TArray<TSharedPtr<FJsonValue>>* T = nullptr; const TArray<TSharedPtr<FJsonValue>>* R = nullptr;
++    if (!Row->TryGetArrayField(TEXT("translation_cm"), T) || T->Num() != 3 || !Row->TryGetArrayField(TEXT("rotation_deg"), R) || R->Num() != 3
++        || !Row->TryGetNumberField(TEXT("scale"), Grip.Scale) || !Row->TryGetNumberField(TEXT("grip"), Grip.Grip)
++        || !Row->TryGetNumberField(TEXT("center_z"), Grip.CenterZ) || !(Grip.Scale > 0.01 && Grip.Scale < 100.0))
++    { Error = TEXT("invalid two_hand grip"); return false; }
++    Grip.TranslationCm = FVector((*T)[0]->AsNumber(), (*T)[1]->AsNumber(), (*T)[2]->AsNumber());
++    Grip.Rotation = FRotator((*R)[0]->AsNumber(), (*R)[1]->AsNumber(), (*R)[2]->AsNumber()); // pitch, yaw, roll as rotation_deg
++    return true;
++}
++bool RetargetAddedClips(const FInputRig& Source, const FTargetJob& Job, const TArray<UAnimSequence*>& Added, int32& Saved, FString& Error,
++    const TMap<FString, FOmTwoHandGrip>* TwoHand = nullptr, TArray<TSharedPtr<FJsonValue>>* TwoHandRows = nullptr)
+ {
+     UIKRetargeter* Retargeter = nullptr;
+     for (UObject* Object : Job.Objects) if (auto* Found = Cast<UIKRetargeter>(Object)) Retargeter = Found;
+@@ -394,7 +409,22 @@ bool RetargetAddedClips(const FInputRig& Source, const FTargetJob& Job, const TA
+     for (UObject* Object : Outputs)
+     {
+         auto* Clip = Cast<UAnimSequence>(Object);
+-        if (!Clip || !RestoreReferenceScale(Clip, Job.Target->Mesh, Error)) return false;
++        if (!Clip) return false;
++        // Two-handed clips: on the unit-scale centimetre output, before the reference scale comes back.
++        if (TwoHand) for (const TPair<FString, FOmTwoHandGrip>& Pair : *TwoHand)
++        {
++            if (Clip->GetName() != Job.Id + TEXT("_") + Pair.Key) continue;
++            FOmTwoHandGripReport Report;
++            if (!ApplyOmTwoHandGrip(Clip, Job.Target->Mesh->GetRefSkeleton(), Pair.Value, Report, Error)) return false;
++            if (TwoHandRows)
++            {
++                auto Row = MakeShared<FJsonObject>(); Row->SetStringField(TEXT("clip"), Clip->GetName());
++                Row->SetNumberField(TEXT("keys"), Report.Keys); Row->SetNumberField(TEXT("out_of_reach"), Report.OutOfReach);
++                Row->SetNumberField(TEXT("spread"), Report.Spread); Row->SetNumberField(TEXT("tip_flipped"), Report.TipFlipped);
++                Row->SetNumberField(TEXT("max_palm_gap_cm"), Report.MaxPalmGapCm); TwoHandRows->Add(MakeShared<FJsonValueObject>(Row));
++            }
++        }
++        if (!RestoreReferenceScale(Clip, Job.Target->Mesh, Error)) return false;
+     }
+     FAssetCompilingManager::Get().FinishAllCompilation();
+     for (UObject* Object : Outputs)
+@@ -642,12 +672,17 @@ int32 UOmCharacterRetargetCommandlet::Main(const FString& Params)
+     if (ChainedJobs != ExplicitChains.Num()) { Error = TEXT("explicit target chains name a target outside the plan"); return Finish(); }
+     if (const TArray<TSharedPtr<FJsonValue>>* AddedRows = nullptr; Plan->TryGetArrayField(TEXT("added_clips"), AddedRows))
+     {
+-        TArray<UAnimSequence*> Added;
++        TArray<UAnimSequence*> Added; TMap<FString, FOmTwoHandGrip> TwoHand;
+         for (const auto& Value : *AddedRows)
+         {
+             const TSharedPtr<FJsonObject>* Row = nullptr; FString Name, Fbx;
+             if (!Value->TryGetObject(Row) || !(*Row)->TryGetStringField(TEXT("name"), Name) || !(*Row)->TryGetStringField(TEXT("fbx"), Fbx) || !Identifier(Name.ToLower()))
+             { Error = TEXT("invalid added clip"); return Finish(); }
++            if (const TSharedPtr<FJsonObject>* Grip = nullptr; (*Row)->TryGetObjectField(TEXT("two_hand"), Grip))
++            {
++                FOmTwoHandGrip Parsed; if (!ReadTwoHandGrip(*Grip, Parsed, Error)) return Finish();
++                TwoHand.Add(Name, Parsed);
++            }
+             UAnimSequence* Clip = ImportAddedClip(*Source, Name, Fbx, Error);
+             if (!Clip) return Finish();
+             Added.Add(Clip);
+@@ -662,7 +697,9 @@ int32 UOmCharacterRetargetCommandlet::Main(const FString& Params)
+             FAssetRegistryModule::GetRegistry().GetAssetsByPath(FName(*(FString(AddedRoot) / Job.Id)), Assets, true);
+             TArray<UObject*> Old; for (const FAssetData& Asset : Assets) if (UObject* Object = Asset.GetAsset()) Old.Add(Object);
+             if (!Old.IsEmpty()) ObjectTools::ForceDeleteObjects(Old, false);
+-            if (!RetargetAddedClips(*Source, Job, Wanted, Saved, Error)) return Finish();
++            TArray<TSharedPtr<FJsonValue>> TwoHandRows;
++            if (!RetargetAddedClips(*Source, Job, Wanted, Saved, Error, &TwoHand, &TwoHandRows)) return Finish();
++            if (!TwoHandRows.IsEmpty()) Row->SetArrayField(TEXT("two_hand"), TwoHandRows);
+             ++Imported; Row->SetStringField(TEXT("action"), TEXT("added")); Rows.Add(MakeShared<FJsonValueObject>(Row));
+         }
+         return Finish();
+diff --git a/omfue/Plugins/OmRuntime/Source/OmEditor/Private/OmBodyFacingTests.cpp b/omfue/Plugins/OmRuntime/Source/OmEditor/Private/OmBodyFacingTests.cpp
+index c93a0929..9d553e0a 100644
+--- a/omfue/Plugins/OmRuntime/Source/OmEditor/Private/OmBodyFacingTests.cpp
++++ b/omfue/Plugins/OmRuntime/Source/OmEditor/Private/OmBodyFacingTests.cpp
+@@ -4,6 +4,8 @@
+ #include "Animation/AnimSequence.h"
+ #include "Animation/AnimSingleNodeInstance.h"
+ #include "Components/SkeletalMeshComponent.h"
++#include "Components/StaticMeshComponent.h"
++#include "Engine/StaticMesh.h"
+ #include "Engine/Engine.h"
+ #include "Engine/SkeletalMesh.h"
+ #include "Engine/World.h"
+@@ -15,6 +17,10 @@
+ // Where each hero's body points through each attack and cast clip, in actor space (0 = actor forward, + = its left):
+ // at the contact within 16 degrees, and at most 45 throughout (scripts/mixamo_to_library.py keeps them there).
+ // A clip that turns the body on purpose (Nohime's volley and spin kick) isn't held to this.
++// Pole weapons (spear, cross spear, naginata) in FlowHMR clips (_Fh_, two-handed: scripts/flowhmr_clip.lua) strike
++// along the pole from a side-on stance, so at the contact their pole, rear hand to front hand, is what must point
++// within 16 degrees of the front, and the hips are not held to 45 (docs/character_pipeline/flowhmr-mocap.md 9.5). This is
++// a check on the art, not a play rule: the server decides who is hit. Every other clip is judged as before.
+ // OM_BODY_FACING_OUT names a file for the per-frame table.
+ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FOmBodyFacingTest,"Om.Runtime.HeroBodyFacesFront",
+  EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+@@ -24,7 +30,7 @@ bool FOmBodyFacingTest::RunTest(const FString&)
+  UWorld* World=UWorld::CreateWorld(EWorldType::EditorPreview,false);
+  GEngine->CreateNewWorldContext(EWorldType::EditorPreview).SetCurrentWorld(World);
+  ON_SCOPE_EXIT{World->DestroyWorld(false);GEngine->DestroyWorldContext(World);};
+- TArray<FString> Rows;Rows.Add(TEXT("hero,slot,clip,start,end,impact,contact,time,hip,shoulder,head,hand,mesh_yaw"));
++ TArray<FString> Rows;Rows.Add(TEXT("hero,slot,clip,start,end,impact,contact,time,hip,shoulder,head,hand,mesh_yaw,pole"));
+  const TArray<FString> Heroes={TEXT("tokugawa_ieyasu"),TEXT("yamagata_masakage"),TEXT("okuma_tomohide"),TEXT("sasaki_kojiro"),TEXT("otani_yoshitsugu"),TEXT("maeda_toshiie"),TEXT("kojima_sadaoki"),TEXT("shimazu_yoshihiro"),TEXT("maeda_keiji"),TEXT("nohime")};
+  static auto Wrap=[](double A){return FMath::UnwindDegrees(A);};
+  for(TObjectIterator<UClass> It;It;++It)
+@@ -40,12 +46,20 @@ bool FOmBodyFacingTest::RunTest(const FString&)
+   if(Id.IsEmpty())continue;
+   Mesh->VisibilityBasedAnimTickOption=EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+   const FReferenceSkeleton& Ref=Mesh->GetSkeletalMeshAsset()->GetRefSkeleton();
+-  const int32 ThighL=Ref.FindBoneIndex(TEXT("thigh_l")),ThighR=Ref.FindBoneIndex(TEXT("thigh_r")),ArmL=Ref.FindBoneIndex(TEXT("upperarm_l")),ArmR=Ref.FindBoneIndex(TEXT("upperarm_r")),Head=Ref.FindBoneIndex(TEXT("head")),HandR=Ref.FindBoneIndex(TEXT("hand_r")),Pelvis=Ref.FindBoneIndex(TEXT("pelvis"));
+-  if(!TestTrue(Id+TEXT(" bones"),ThighL!=INDEX_NONE&&ThighR!=INDEX_NONE&&ArmL!=INDEX_NONE&&ArmR!=INDEX_NONE&&Head!=INDEX_NONE&&HandR!=INDEX_NONE&&Pelvis!=INDEX_NONE))continue;
++  const int32 ThighL=Ref.FindBoneIndex(TEXT("thigh_l")),ThighR=Ref.FindBoneIndex(TEXT("thigh_r")),ArmL=Ref.FindBoneIndex(TEXT("upperarm_l")),ArmR=Ref.FindBoneIndex(TEXT("upperarm_r")),Head=Ref.FindBoneIndex(TEXT("head")),HandR=Ref.FindBoneIndex(TEXT("hand_r")),Pelvis=Ref.FindBoneIndex(TEXT("pelvis")),HandL=Ref.FindBoneIndex(TEXT("hand_l"));
++  if(!TestTrue(Id+TEXT(" bones"),ThighL!=INDEX_NONE&&ThighR!=INDEX_NONE&&ArmL!=INDEX_NONE&&ArmR!=INDEX_NONE&&Head!=INDEX_NONE&&HandR!=INDEX_NONE&&Pelvis!=INDEX_NONE&&HandL!=INDEX_NONE))continue;
++  // The weapon attachment's mesh (OmNativeAttachment.weapon) names a pole weapon.
++  bool bPoleWeapon=false;
++  {
++   TArray<UStaticMeshComponent*> Parts;Hero->GetComponents(Parts);
++   for(UStaticMeshComponent* Part:Parts)if(Part&&Part->ComponentHasTag(TEXT("OmNativeAttachment.weapon"))&&Part->GetStaticMesh())
++   {const FString Name=Part->GetStaticMesh()->GetName();bPoleWeapon|=Name.Contains(TEXT("tonbokiri"))||Name.Contains(TEXT("jumonji"))||Name.Contains(TEXT("naginata"));}
++  }
+   const FQuat MeshRot=Mesh->GetRelativeRotation().Quaternion();
+   const double MeshYaw=Mesh->GetRelativeRotation().Yaw;
+   auto Facing=[&](const FVector& Right){const FVector V=MeshRot.RotateVector(Right);return Wrap(90.0-FMath::RadiansToDegrees(FMath::Atan2(V.Y,V.X)));};
+   auto Toward=[&](const FVector& Step){const FVector V=MeshRot.RotateVector(Step);return Wrap(-FMath::RadiansToDegrees(FMath::Atan2(V.Y,V.X)));};
++  double PoleYaw=0;bool bPoleHeld=false;
+   auto Sample=[&](const TArray<FTransform>& Local,double& HipYaw,double& Sho,double& HeadYaw,double& Hand)
+   {
+    TArray<FTransform> Space;Space.SetNum(Local.Num());
+@@ -54,10 +68,17 @@ bool FOmBodyFacingTest::RunTest(const FString&)
+    Sho=Facing(Space[ArmR].GetLocation()-Space[ArmL].GetLocation());
+    HeadYaw=Toward(Space[Head].GetLocation()-Space[Ref.GetParentIndex(Head)].GetLocation());
+    Hand=Toward(Space[HandR].GetLocation()-Space[Pelvis].GetLocation());
++   // The pole: rear hand to front hand (the one farther from the pelvis), when both can be on it.
++   const FVector P=Space[Pelvis].GetLocation(),R=Space[HandR].GetLocation(),L=Space[HandL].GetLocation();
++   auto Flat=[](const FVector& V){return FVector(V.X,V.Y,0);};
++   const FVector Line=Flat(R-P).Size()>=Flat(L-P).Size()?R-L:L-R;
++   const double Arm=(Space[Ref.GetParentIndex(HandL)].GetLocation()-Space[Ref.GetParentIndex(Ref.GetParentIndex(HandL))].GetLocation()).Size()*2;
++   bPoleHeld=Flat(Line).Size()>1.0&&Line.Size()<1.5*Arm;
++   PoleYaw=bPoleHeld?Toward(Line):0;
+   };
+   {
+    double A,B,C,D;Sample(Ref.GetRefBonePose(),A,B,C,D);
+-   Rows.Add(FString::Printf(TEXT("%s,refpose,refpose,0,0,0,0,0,%.2f,%.2f,%.2f,%.2f,%.2f"),*Id,A,B,C,D,MeshYaw));
++   Rows.Add(FString::Printf(TEXT("%s,refpose,refpose,0,0,0,0,0,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f"),*Id,A,B,C,D,MeshYaw,PoleYaw));
+   }
+   const FMapProperty* Map=FindFProperty<FMapProperty>(Class,TEXT("NativeAnimations"));
+   if(!TestNotNull(TEXT("NativeAnimations reflected"),Map))continue;
+@@ -73,13 +94,23 @@ bool FOmBodyFacingTest::RunTest(const FString&)
+    {
+     Mesh->GetSingleNodeInstance()->SetPosition(T,false);Mesh->TickAnimation(0,false);Mesh->RefreshBoneTransforms();
+     double A,B,C,D;Sample(Mesh->GetBoneSpaceTransforms(),A,B,C,D);
+-    Rows.Add(FString::Printf(TEXT("%s,%s,%s,%.3f,%.3f,%.3f,%.3f,%.3f,%.2f,%.2f,%.2f,%.2f,%.2f"),*Id,*Slot.ToString(),*Clip->GetName(),Binding->StartSeconds,End,Binding->ImpactSeconds,Binding->ContactSeconds,T,A,B,C,D,MeshYaw));
++    Rows.Add(FString::Printf(TEXT("%s,%s,%s,%.3f,%.3f,%.3f,%.3f,%.3f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f"),*Id,*Slot.ToString(),*Clip->GetName(),Binding->StartSeconds,End,Binding->ImpactSeconds,Binding->ContactSeconds,T,A,B,C,D,MeshYaw,PoleYaw));
++    const bool bPoleClip=bPoleWeapon&&Clip->GetName().Contains(TEXT("_Fh_"));
+     const FString SlotName=Slot.ToString();
+     const bool bAttack=SlotName==TEXT("attack")||SlotName==TEXT("critical")||SlotName==TEXT("attack_left")||SlotName==TEXT("critical_left");
+     if(SlotName==TEXT("ability_a26_volley")||SlotName==TEXT("ability_a26_powder_kick"))continue;
+     if(!bAttack&&SlotName!=TEXT("cast")&&!SlotName.StartsWith(TEXT("ability_")))continue;
+     // A cast plays for its first second only (AOmAnimatedUnitActor::CastClipSeconds).
+     if(!bAttack&&T-Binding->StartSeconds>1.0)continue;
++    if(bPoleClip)
++    {
++     if(bAttack&&Binding->ContactSeconds>0&&FMath::Abs(T-Binding->ContactSeconds)<0.5/30.0)
++     {
++      if(!bPoleHeld)AddError(FString::Printf(TEXT("%s %s contact: the hands are not both on the pole"),*Id,*SlotName));
++      else if(FMath::Abs(PoleYaw)>16)AddError(FString::Printf(TEXT("%s %s contact: pole %.0f degrees from the front"),*Id,*SlotName,PoleYaw));
++     }
++     continue;
++    }
+     if(FMath::Abs(A)>45||FMath::Abs(B)>45)AddError(FString::Printf(TEXT("%s %s at %.2f s: hips %.0f, shoulders %.0f degrees from the front"),*Id,*SlotName,T,A,B));
+     if(bAttack&&Binding->ContactSeconds>0&&FMath::Abs(T-Binding->ContactSeconds)<0.5/30.0&&(FMath::Abs(A)>16||FMath::Abs(B)>16))AddError(FString::Printf(TEXT("%s %s contact: hips %.0f, shoulders %.0f degrees from the front"),*Id,*SlotName,A,B));
+    }
+diff --git a/target/flowhmr/ue-shadow/Plugins/OmRuntime/Source/OmEditor/Private/OmTwoHandGrip.h b/omfue/Plugins/OmRuntime/Source/OmEditor/Private/OmTwoHandGrip.h
+new file mode 100644
+index 00000000..8062317c
+--- /dev/null
++++ b/omfue/Plugins/OmRuntime/Source/OmEditor/Private/OmTwoHandGrip.h
+@@ -0,0 +1,38 @@
++#pragma once
++
++#include "CoreMinimal.h"
++
++class UAnimSequence;
++struct FReferenceSkeleton;
++
++// A weapon held in both hands although the game attaches it to one hand bone (OmAnimatedUnitActor native attachments,
++// played as a single node): the clip itself puts the other hand on the shaft. The same math as
++// scripts/flowhmr_ue_retarget.py two_hand_fix (docs/character_pipeline/flowhmr-mocap.md 9.5), in component space
++// centimetres, so it works on the commandlet's unit-scale evaluation output and on reference-scaled game clips alike
++// (the grip offset is applied without the hand's scale, as NormalizeNativeAttachmentTransform does).
++struct FOmTwoHandGrip
++{
++	// moba_tripo_hero_visuals.lua weapons + grip_transform for a weapon on hand_r.
++	FVector TranslationCm = FVector::ZeroVector;
++	FRotator Rotation = FRotator::ZeroRotator;
++	double Scale = 1.0;      // weapon length (the mesh is 100 cm along X)
++	double Grip = 0.0;       // where the right fist closes, a fraction of the length from the centre
++	double CenterZ = 0.0;    // the shaft's height above the mesh pivot, mesh units
++};
++
++struct FOmTwoHandGripReport
++{
++	int32 Keys = 0;
++	int32 OutOfReach = 0;      // keys where the left wrist could not reach the shaft
++	int32 Spread = 0;          // keys whose palms were too far apart to hold one pole (pointed forward instead)
++	int32 TipFlipped = 0;      // keys whose tip went past the left (front) hand
++	double MaxPalmGapCm = 0.0; // the left palm's farthest distance from the shaft after the fix
++};
++
++// Rewrites upperarm_l, lowerarm_l, hand_l and hand_r tracks of Clip. False with Error when the skeleton lacks a bone
++// or the tracks are incomplete; the clip is left untouched then.
++bool ApplyOmTwoHandGrip(UAnimSequence* Clip, const FReferenceSkeleton& Ref, const FOmTwoHandGrip& Grip,
++	FOmTwoHandGripReport& Report, FString& Error);
++
++// The left palm's distance from the shaft at each key, measured on Clip as it is (for tests and reports).
++double MeasureOmTwoHandGap(const UAnimSequence* Clip, const FReferenceSkeleton& Ref, const FOmTwoHandGrip& Grip);
+diff --git a/target/flowhmr/ue-shadow/Plugins/OmRuntime/Source/OmEditor/Private/OmTwoHandGrip.cpp b/omfue/Plugins/OmRuntime/Source/OmEditor/Private/OmTwoHandGrip.cpp
+new file mode 100644
+index 00000000..8110b53f
+--- /dev/null
++++ b/omfue/Plugins/OmRuntime/Source/OmEditor/Private/OmTwoHandGrip.cpp
+@@ -0,0 +1,206 @@
++#include "OmTwoHandGrip.h"
++
++#include "Animation/AnimData/IAnimationDataController.h"
++#include "Animation/AnimData/IAnimationDataModel.h"
++#include "Animation/AnimSequence.h"
++#include "ReferenceSkeleton.h"
++
++namespace
++{
++const FVector Palm(0.0, -7.0, 0.0); // the palm in a hand bone's frame (moba_tripo_hero_visuals.lua palm)
++
++struct FKeyPose
++{
++	TArray<FTransform> Local;
++	TArray<FTransform> Global;
++};
++
++bool ReadPoses(const UAnimSequence* Clip, const FReferenceSkeleton& Ref, TArray<FKeyPose>& Poses, FString& Error)
++{
++	const IAnimationDataModel* Model = Clip ? Clip->GetDataModel() : nullptr;
++	const int32 Bones = Ref.GetNum(), Keys = Model ? Model->GetNumberOfKeys() : 0;
++	if (Bones < 1 || Bones > 256 || Keys < 2 || Keys > 20000) { Error = TEXT("two-hand grip: clip budget invalid"); return false; }
++	TArray<TArray<FTransform>> Tracks; Tracks.SetNum(Bones);
++	for (int32 Bone = 0; Bone < Bones; ++Bone)
++	{
++		Model->GetBoneTrackTransforms(Ref.GetBoneName(Bone), Tracks[Bone]);
++		if (Tracks[Bone].Num() != Keys) { Error = TEXT("two-hand grip needs complete sampled tracks"); return false; }
++	}
++	Poses.SetNum(Keys);
++	for (int32 Key = 0; Key < Keys; ++Key)
++	{
++		FKeyPose& Pose = Poses[Key]; Pose.Local.SetNum(Bones); Pose.Global.SetNum(Bones);
++		for (int32 Bone = 0; Bone < Bones; ++Bone)
++		{
++			const int32 Parent = Ref.GetParentIndex(Bone);
++			Pose.Local[Bone] = Tracks[Bone][Key];
++			Pose.Global[Bone] = Parent == INDEX_NONE ? Pose.Local[Bone] : Pose.Local[Bone] * Pose.Global[Parent];
++		}
++	}
++	return true;
++}
++
++FVector ShaftPoint(const FTransform& HandR, const FQuat& HandRRot, const FOmTwoHandGrip& Grip, double X)
++{
++	const FVector Local = Grip.Rotation.Quaternion().RotateVector(FVector(X * Grip.Scale, 0.0, Grip.CenterZ * Grip.Scale)) + Grip.TranslationCm;
++	return HandR.GetLocation() + HandRRot.RotateVector(Local);
++}
++
++FVector Flat(const FVector& V) { return FVector(V.X, V.Y, 0.0); }
++}
++
++double MeasureOmTwoHandGap(const UAnimSequence* Clip, const FReferenceSkeleton& Ref, const FOmTwoHandGrip& Grip)
++{
++	TArray<FKeyPose> Poses; FString Error;
++	const int32 HandL = Ref.FindBoneIndex(TEXT("hand_l")), HandR = Ref.FindBoneIndex(TEXT("hand_r"));
++	if (HandL == INDEX_NONE || HandR == INDEX_NONE || !ReadPoses(Clip, Ref, Poses, Error)) return -1.0;
++	const double Right = Grip.Grip * 100.0;
++	double Gap = 0.0;
++	for (const FKeyPose& Pose : Poses)
++	{
++		const FTransform& R = Pose.Global[HandR]; const FTransform& L = Pose.Global[HandL];
++		const FVector A = ShaftPoint(R, R.GetRotation(), Grip, Right), B = ShaftPoint(R, R.GetRotation(), Grip, Right - 1.0);
++		const FVector Axis = (B - A).GetSafeNormal();
++		const FVector Off = L.GetLocation() + L.GetRotation().RotateVector(Palm) - A;
++		Gap = FMath::Max(Gap, (Off - Axis * FVector::DotProduct(Off, Axis)).Size());
++	}
++	return Gap;
++}
++
++bool ApplyOmTwoHandGrip(UAnimSequence* Clip, const FReferenceSkeleton& Ref, const FOmTwoHandGrip& Grip,
++	FOmTwoHandGripReport& Report, FString& Error)
++{
++	auto Find = [&](const TCHAR* Name) { return Ref.FindBoneIndex(FName(Name)); };
++	const int32 Pelvis = Find(TEXT("pelvis")), ClavL = Find(TEXT("clavicle_l")), UpL = Find(TEXT("upperarm_l")), LowL = Find(TEXT("lowerarm_l")),
++		HandL = Find(TEXT("hand_l")), LowR = Find(TEXT("lowerarm_r")), HandR = Find(TEXT("hand_r")),
++		FootL = Find(TEXT("foot_l")), BallL = Find(TEXT("ball_l")), FootR = Find(TEXT("foot_r")), BallR = Find(TEXT("ball_r"));
++	for (const int32 Bone : {Pelvis, ClavL, UpL, LowL, HandL, LowR, HandR, FootL, BallL, FootR, BallR})
++		if (Bone == INDEX_NONE) { Error = TEXT("two-hand grip: skeleton lacks an arm, hand or foot bone"); return false; }
++	if (Ref.GetParentIndex(UpL) != ClavL || Ref.GetParentIndex(LowL) != UpL || Ref.GetParentIndex(HandL) != LowL || Ref.GetParentIndex(HandR) != LowR)
++	{ Error = TEXT("two-hand grip: unexpected arm hierarchy"); return false; }
++	TArray<FKeyPose> Poses;
++	if (!ReadPoses(Clip, Ref, Poses, Error)) return false;
++	const int32 Keys = Poses.Num();
++	Report = FOmTwoHandGripReport(); Report.Keys = Keys;
++	const double Right = Grip.Grip * 100.0;
++	const FKeyPose& First = Poses[0];
++	const double Arm = (First.Global[LowL].GetLocation() - First.Global[UpL].GetLocation()).Size()
++		+ (First.Global[HandL].GetLocation() - First.Global[LowL].GetLocation()).Size();
++	auto PalmOf = [&](const FKeyPose& Pose, int32 Hand, const FQuat& Rot) { return Pose.Global[Hand].GetLocation() + Rot.RotateVector(Palm); };
++	auto FeetForward = [&](const FKeyPose& Pose)
++	{
++		FVector F = Flat(Pose.Global[BallL].GetLocation() - Pose.Global[FootL].GetLocation()).GetSafeNormal()
++			+ Flat(Pose.Global[BallR].GetLocation() - Pose.Global[FootR].GetLocation()).GetSafeNormal();
++		return F.GetSafeNormal();
++	};
++
++	// 1. The pole's line, left palm -> right palm; palms farther apart than 1.5 arms point forward and a little down.
++	TArray<FVector> Lines; Lines.SetNum(Keys);
++	FVector Last = FVector::ZeroVector;
++	for (int32 Key = 0; Key < Keys; ++Key)
++	{
++		const FKeyPose& Pose = Poses[Key];
++		const FVector D = PalmOf(Pose, HandR, Pose.Global[HandR].GetRotation()) - PalmOf(Pose, HandL, Pose.Global[HandL].GetRotation());
++		if (D.Size() > 1.5 * Arm)
++		{
++			const FVector F = FeetForward(Pose);
++			if (!F.IsNearlyZero()) { Last = FVector(F.X, F.Y, -0.25).GetSafeNormal(); ++Report.Spread; }
++		}
++		else if (D.Size() > 3.0) Last = D.GetSafeNormal();
++		Lines[Key] = Last;
++	}
++	FVector Fallback = FVector::ZeroVector;
++	for (const FVector& L : Lines) if (!L.IsNearlyZero()) { Fallback = L; break; }
++	if (Fallback.IsNearlyZero()) { Error = TEXT("two-hand grip: the hands never separate"); return false; }
++	for (FVector& L : Lines) if (L.IsNearlyZero()) L = Fallback;
++	// 2. The tip goes past the front hand (farther from the pelvis), then toward where the feet point; smoothed.
++	TArray<double> Score; Score.SetNum(Keys);
++	const double Span = (First.Global[LowL].GetLocation() - First.Global[UpL].GetLocation()).Size() * 2.0 + 1.0;
++	for (int32 Key = 0; Key < Keys; ++Key)
++	{
++		const FKeyPose& Pose = Poses[Key]; const FVector P = Pose.Global[Pelvis].GetLocation();
++		const double Reach = Flat(PalmOf(Pose, HandR, Pose.Global[HandR].GetRotation()) - P).Size()
++			- Flat(PalmOf(Pose, HandL, Pose.Global[HandL].GetRotation()) - P).Size();
++		Score[Key] = 2.0 * Reach / Span + 0.5 * FVector::DotProduct(Lines[Key], FeetForward(Pose));
++	}
++	for (int32 Key = 0; Key < Keys; ++Key)
++	{
++		double Sum = 0.0; for (int32 K = FMath::Max(0, Key - 8); K <= FMath::Min(Keys - 1, Key + 8); ++K) Sum += Score[K];
++		if (Sum < 0.0) { Lines[Key] = -Lines[Key]; ++Report.TipFlipped; }
++	}
++	// 3. The right wrist turns so the shaft runs along the smoothed line.
++	TArray<FQuat> HandRRot; HandRRot.SetNum(Keys);
++	for (int32 Key = 0; Key < Keys; ++Key)
++	{
++		FVector Want = FVector::ZeroVector;
++		for (int32 K = FMath::Max(0, Key - 4); K <= FMath::Min(Keys - 1, Key + 4); ++K) Want += Lines[K];
++		Want = Want.GetSafeNormal();
++		const FTransform& R = Poses[Key].Global[HandR];
++		const FVector Tip = ShaftPoint(R, R.GetRotation(), Grip, Right + 1.0) - ShaftPoint(R, R.GetRotation(), Grip, Right);
++		HandRRot[Key] = (FQuat::FindBetweenVectors(Tip, Want) * R.GetRotation()).GetNormalized();
++	}
++	// 4. Where the left palm goes along the shaft (mesh units from the right grip, + toward the butt), smoothed.
++	const double Near = 0.3 * Arm / Grip.Scale;
++	auto KeepOff = [&](double T) { return FMath::Abs(T) >= Near ? T : (T >= 0.0 ? Near : -Near); };
++	TArray<double> Params; Params.SetNum(Keys);
++	for (int32 Key = 0; Key < Keys; ++Key)
++	{
++		const FKeyPose& Pose = Poses[Key]; const FTransform& R = Pose.Global[HandR];
++		const FVector A = ShaftPoint(R, HandRRot[Key], Grip, Right), B = ShaftPoint(R, HandRRot[Key], Grip, Right - 1.0);
++		const double Unit = FMath::Max((B - A).Size(), 1e-6); const FVector Axis = (B - A) / Unit;
++		double T = KeepOff(FVector::DotProduct(PalmOf(Pose, HandL, Pose.Global[HandL].GetRotation()) - A, Axis) / Unit);
++		if ((A + Axis * (T * Unit) - Pose.Global[UpL].GetLocation()).Size() > Arm * 0.95)
++			T = KeepOff(FVector::DotProduct(Pose.Global[UpL].GetLocation() - A, Axis) / Unit);
++		Params[Key] = T;
++	}
++	// 5. Left fist along the shaft, two-bone IK of the left arm onto it; local rotations written back.
++	TArray<FVector3f> Pos[4], Scl[4]; TArray<FQuat4f> Rot[4];
++	const int32 Written[4] = {UpL, LowL, HandL, HandR};
++	for (int32 Key = 0; Key < Keys; ++Key)
++	{
++		double T = 0.0; int32 N = 0;
++		for (int32 K = FMath::Max(0, Key - 6); K <= FMath::Min(Keys - 1, Key + 6); ++K) { T += Params[K]; ++N; }
++		T /= N;
++		const FKeyPose& Pose = Poses[Key]; const FTransform& R = Pose.Global[HandR];
++		const FVector Target = ShaftPoint(R, HandRRot[Key], Grip, Right - T);
++		const FVector Shaft = (ShaftPoint(R, HandRRot[Key], Grip, Right) - Target).GetSafeNormal();
++		const FQuat HandRot = Pose.Global[HandL].GetRotation();
++		const FVector Bar = HandRot.RotateVector(FVector(0.0, 0.0, -1.0));
++		const FVector Want = FVector::DotProduct(Bar, Shaft) >= 0.0 ? Shaft : -Shaft;
++		const FQuat HandNew = (FQuat::FindBetweenVectors(Bar, Want) * HandRot).GetNormalized();
++		const FVector Wrist = Target - HandNew.RotateVector(Palm);
++		const FVector S = Pose.Global[UpL].GetLocation(), E = Pose.Global[LowL].GetLocation(), W = Pose.Global[HandL].GetLocation();
++		const double L1 = (E - S).Size(), L2 = (W - E).Size();
++		const FVector To = Wrist - S;
++		double D = To.Size();
++		if (D > (L1 + L2) * 0.999) ++Report.OutOfReach;
++		D = FMath::Clamp(D, FMath::Abs(L1 - L2) * 1.001 + 1e-3, (L1 + L2) * 0.999);
++		const FVector Dir = To.GetSafeNormal();
++		FVector Bend = (E - S) - Dir * FVector::DotProduct(E - S, Dir);
++		Bend = Bend.Size() > 1e-3 ? Bend.GetSafeNormal() : FVector(0.0, 0.0, -1.0);
++		const double Along = (L1 * L1 - L2 * L2 + D * D) / (2.0 * D);
++		const double Up = FMath::Sqrt(FMath::Max(0.0, L1 * L1 - Along * Along));
++		const FVector Elbow = S + Dir * Along + Bend * Up, Reach = S + Dir * D;
++		const FQuat RUp = FQuat::FindBetweenVectors(E - S, Elbow - S);
++		const FQuat UpNew = (RUp * Pose.Global[UpL].GetRotation()).GetNormalized();
++		const FVector MovedWrist = Elbow + RUp.RotateVector(W - E);
++		const FQuat RLow = FQuat::FindBetweenVectors(MovedWrist - Elbow, Reach - Elbow);
++		const FQuat LowNew = (RLow * RUp * Pose.Global[LowL].GetRotation()).GetNormalized();
++		const FQuat World[4] = {UpNew, LowNew, HandNew, HandRRot[Key]};
++		const FQuat Parent[4] = {Pose.Global[ClavL].GetRotation(), UpNew, LowNew, Pose.Global[LowR].GetRotation()};
++		for (int32 I = 0; I < 4; ++I)
++		{
++			const FTransform& Local = Pose.Local[Written[I]];
++			Pos[I].Add(FVector3f(Local.GetTranslation())); Scl[I].Add(FVector3f(Local.GetScale3D()));
++			Rot[I].Add(FQuat4f((Parent[I].Inverse() * World[I]).GetNormalized()));
++		}
++	}
++	IAnimationDataController& Controller = Clip->GetController();
++	Controller.OpenBracket(FText::FromString(TEXT("Two-handed grip")), false);
++	bool bValid = true;
++	for (int32 I = 0; I < 4; ++I) bValid &= Controller.SetBoneTrackKeys(Ref.GetBoneName(Written[I]), Pos[I], Rot[I], Scl[I], false);
++	Controller.CloseBracket(false);
++	if (!bValid) { Error = TEXT("two-hand grip: tracks rejected"); return false; }
++	Report.MaxPalmGapCm = MeasureOmTwoHandGap(Clip, Ref, Grip);
++	return true;
++}
+diff --git a/target/flowhmr/ue-shadow/Plugins/OmRuntime/Source/OmEditor/Private/OmTwoHandGripTests.cpp b/omfue/Plugins/OmRuntime/Source/OmEditor/Private/OmTwoHandGripTests.cpp
+new file mode 100644
+index 00000000..b8ffcacc
+--- /dev/null
++++ b/omfue/Plugins/OmRuntime/Source/OmEditor/Private/OmTwoHandGripTests.cpp
+@@ -0,0 +1,42 @@
++#include "Misc/AutomationTest.h"
++#if WITH_DEV_AUTOMATION_TESTS
++#include "OmTwoHandGrip.h"
++#include "Animation/AnimSequence.h"
++#include "Engine/SkeletalMesh.h"
++#include "UObject/Package.h"
++
++// The two-handed grip (OmTwoHandGrip.h) on a real game clip: Honda's FlowHMR critical, held in the right hand only. A
++// transient copy gets the left hand on the tonbokiri's shaft; the asset itself is never changed or saved.
++IMPLEMENT_SIMPLE_AUTOMATION_TEST(FOmTwoHandGripTest, "Om.Editor.TwoHandGrip",
++	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
++bool FOmTwoHandGripTest::RunTest(const FString&)
++{
++	USkeletalMesh* Mesh = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Omoba/Characters/TripoV1/honda_tadakatsu/honda_tadakatsu.honda_tadakatsu"));
++	UAnimSequence* Asset = LoadObject<UAnimSequence>(nullptr,
++		TEXT("/Game/Omoba/Characters/AddedClipsV1/honda_tadakatsu/honda_tadakatsu_Fh_Grok_Slash_Crit.honda_tadakatsu_Fh_Grok_Slash_Crit"));
++	if (!TestNotNull(TEXT("Honda mesh"), Mesh) || !TestNotNull(TEXT("Honda FlowHMR critical"), Asset)) return false;
++	// moba_tripo_hero_visuals.lua: weapon_tonbokiri on hand_r, length 2.2, grip -0.15, center_z 3.3 -> grip_transform.
++	FOmTwoHandGrip Grip;
++	Grip.Scale = 2.2; Grip.Grip = -0.15; Grip.CenterZ = 3.3;
++	Grip.TranslationCm = FVector(2.2 * 3.3, -7.0, 2.2 * 15.0);
++	Grip.Rotation = FRotator(90.0, 0.0, 0.0);
++	const FReferenceSkeleton& Ref = Mesh->GetRefSkeleton();
++	const double Before = MeasureOmTwoHandGap(Asset, Ref, Grip);
++	UAnimSequence* Copy = DuplicateObject<UAnimSequence>(Asset, GetTransientPackage(), MakeUniqueObjectName(GetTransientPackage(), UAnimSequence::StaticClass(), TEXT("OmTwoHandGripCopy")));
++	if (!TestNotNull(TEXT("transient copy"), Copy)) return false;
++	FOmTwoHandGripReport Report; FString Error;
++	const bool bApplied = ApplyOmTwoHandGrip(Copy, Ref, Grip, Report, Error);
++	TestTrue(TEXT("grip applied: ") + Error, bApplied);
++	const double After = MeasureOmTwoHandGap(Copy, Ref, Grip);
++	const double Untouched = MeasureOmTwoHandGap(Asset, Ref, Grip);
++	AddInfo(FString::Printf(TEXT("keys %d, out of reach %d, spread %d, tip flipped %d, palm gap %.2f -> %.2f cm"),
++		Report.Keys, Report.OutOfReach, Report.Spread, Report.TipFlipped, Before, After));
++	TestTrue(TEXT("one-handed asset starts off the shaft"), Before > 5.0);
++	// The farthest key is one the arm cannot reach (a chibi arm of about 24 cm); reachable keys land on the shaft.
++	TestTrue(TEXT("left palm brought onto the shaft"), After >= 0.0 && After < 3.0 && After < 0.5 * Before);
++	TestTrue(TEXT("reachable on most keys"), Report.OutOfReach * 2 < Report.Keys);
++	TestEqual(TEXT("asset unchanged"), Untouched, Before);
++	Copy->MarkAsGarbage();
++	return !HasAnyErrors();
++}
++#endif

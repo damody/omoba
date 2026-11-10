@@ -14,7 +14,7 @@
 --   tools\lua\lua.exe scripts\flowhmr_clip.lua retarget --name Fh_Slash [--hero honda_tadakatsu] [--frames 0,45,89]
 --   tools\lua\lua.exe scripts\flowhmr_clip.lua demo --name Fh_Slash [--hero ...] [--video clip.mp4] [--out demo.mp4]
 --   tools\lua\lua.exe scripts\flowhmr_clip.lua render --name Fh_Slash [--hero honda_tadakatsu] [--wait-live-lock S]
---   tools\lua\lua.exe scripts\flowhmr_clip.lua add-to-game --hero honda_tadakatsu --clips Fh_Slash[,Fh_B]   (omfue AddedClipsV1)
+--   tools\lua\lua.exe scripts\flowhmr_clip.lua add-to-game --hero honda_tadakatsu --clips Fh_Slash[,Fh_B] [--two-hand]   (omfue AddedClipsV1)
 --   common: [--ue-root D:\UE5.8_Omoba]
 --
 -- Paths: target/flowhmr/{videos,motions,baked,rigs,retargeted,stills}/; the Unreal steps run UnrealEditor-Cmd in the scratch
@@ -47,7 +47,7 @@ local REQUIRED={
 }
 
 local command=arg[1];local options={};local i=2
-local FLAGS={['--static-camera']=true,['--synthetic']=true,['--loop']=true,['--trim']=true,['--ground']=true,['--face-weapon']=true,['--no-weapon']=true,['--one-hand']=true}
+local FLAGS={['--static-camera']=true,['--synthetic']=true,['--loop']=true,['--trim']=true,['--ground']=true,['--face-weapon']=true,['--no-weapon']=true,['--one-hand']=true,['--two-hand']=true}
 while i<=#arg do
   local key=arg[i];assert(key:match('^%-%-'),'unexpected argument '..key)
   if FLAGS[key] then options[key]=true;i=i+1 else options[key]=assert(arg[i+1],key..' needs a value');i=i+2 end
@@ -189,7 +189,7 @@ function steps.bake(name)
   assert(motion=='synthetic'or p.is_file(motion),'missing motion '..tostring(motion)..' (run infer, or pass --npz)')
   local out=p.join(WORK,'baked',name..'.fbx');p.mkdir_p(p.parent(out))
   local args={'--library',LIBRARY,'--motion',motion,'--out',out,'--report',p.join(WORK,'baked',name..'.json')}
-  for _,key in ipairs({'--face','--face-frame','--root-motion','--first','--last','--ratio','--loop-min','--loop-max','--blend','--hold','--trim-level','--hand','--speed','--settle'})do
+  for _,key in ipairs({'--face','--face-frame','--root-motion','--first','--last','--ratio','--loop-min','--loop-max','--blend','--hold','--trim-level','--hand','--speed','--settle','--smooth'})do
     if options[key]then args[#args+1]=key;args[#args+1]=options[key]end
   end
   for _,flag in ipairs({'--loop','--trim','--ground','--face-weapon'})do if options[flag]then args[#args+1]=flag end end
@@ -371,6 +371,13 @@ function steps.add_to_game()
     assert(clip:match('^Fh_[A-Za-z0-9_]+$'),'clip names start with Fh_: '..clip)
     local fbx=p.join(WORK,'baked',clip..'.fbx');assert(p.is_file(fbx),'missing '..fbx..' (run bake)')
     wanted[clip]=true;added[#added+1]={name=clip,fbx=fbx}
+    -- --two-hand: the commandlet puts the left hand on the weapon's shaft (OmTwoHandGrip, needs the omfue build that has
+    -- it; docs/character_pipeline/flowhmr-mocap.md 9.8). Off by default: clips go in exactly as before.
+    if options['--two-hand']then
+      local w=assert(weapon_spec(hero),hero..' has no weapon on hand_r to hold in both hands')
+      assert(w.two_hand,hero..'\'s weapon is not two-handed (flowhmr_styles.lua)')
+      added[#added].two_hand={translation_cm=w.translation_cm,rotation_deg=w.rotation_deg,scale=w.scale,grip=w.grip,center_z=w.center_z}
+    end
     -- The commandlet reuses an existing library import of the same name: drop ours when the bake is newer.
     local imported=p.join(b.root,'omfue/Content/Omoba/Characters/AddedClipsV1/library',clip..'.uasset')
     if p.is_file(imported)and p.attributes(fbx).modification>p.attributes(imported).modification then

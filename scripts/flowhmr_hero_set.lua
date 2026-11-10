@@ -250,6 +250,8 @@ local function bake_args(row,plan,face_frame)
   -- Every slot keeps its feet on the floor; actions other than death end back in their starting guard.
   args[#args+1]='--ground'
   if row.trim and row.slot~='death'then add('--settle',10)end
+  -- Capture jitter (hit and rouse p95 3.7-3.9 on Honda round 2): sigma 1 frame takes it under 3 and keeps the blow.
+  if row.trim then add('--smooth',1.0)end
   if face_frame then
     add('--face-frame',face_frame)
     -- Pole weapons strike along the pole, from a side-on stance: face the pole, not the hips (Honda round 2).
