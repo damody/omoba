@@ -253,6 +253,31 @@
   - 上泉 E `b35r_lifesteal`：只有預覽確認。反擊確實觸發（反擊音效與動作 18 次），但吸血 cue 掛在反擊狀態的 `on_attack_hit`，這個狀態在立即反擊結算前就被移除，所以吸血特效永遠不會播。這是技能內容的時序問題。
   - 菊姬 E `b11r_viper_poison_debuff`：掛在 hidden 狀態 `b11r_rooted`，歸入「hidden，刻意不顯示」。
 
+第 19 批（受擊型條件）與條件型 cue 的最終狀態：
+
+- 嘗試：用 `enemies` 把會出手的 7 號座位放到英雄旁（180 遠），讓英雄持續挨打。
+- 結果：
+  - 7 號座位只零星出手（錄影期間只有幾組攻擊指令）。齋藤朝信 W `b03e_vajra`、長宗我部 Q `c20w_burst`、伊勢姬 D `b23d_ghost_death`／`b23d_ghost_blink` 都沒觸發。
+  - 竹中的錄影因此卡住，沒有產出影片；但 `a04r_crystal_nova` 有 1 次播放紀錄。
+  - 已把這些條件從 `CONDITIONS` 移除，原因寫在註解。要穩定觸發受擊型效果，需要伺服器端新增「持續攻擊指定英雄」的座位設定（現在的 strike 座位只在英雄靠近時才打，重心在示範死亡）。
+- 23 個條件型 cue 的狀態：
+  - 已在實機觸發（log 有播放）：
+    - `b32d_kill_message`（低血量加擊殺）
+    - `a04r_crystal_nova`（1 次）
+    - 先前另外確認的 `b24w_missile`（畫面確認）、`b05w_arc`
+  - 歸入「hidden，刻意不顯示」：`b11r_viper_poison_debuff`
+  - 只有預覽確認，原因：
+    - `c02t_execute`：低血量替身被明智先前示範召喚的幻象打死。
+    - `b35r_lifesteal`：技能內容時序，cue 所在狀態在反擊結算前就移除。
+    - `b03e_vajra`、`c20w_burst`、`b23d_ghost_death`、`b23d_ghost_blink`：要持續挨打，錄影台目前做不到，見上。
+    - `b18t_spikes`：要英雄在大招期間普攻非英雄目標，而且附近有敵方建築。建築物件已支援，但自動操作的普攻只會打英雄替身。
+    - `c06e_burst`：陷阱被觸發時自己受傷的流程，需要敵人踩陷阱。
+    - `c13r_wind_fx`、`b16w_blink`、`b17w_burst`：要先有特定召喚物，而且由腳本狀態追蹤；通用場景物件不會寫入那些狀態。
+    - `a29r_frost_fx`：要敵人在光環內花法力施法。
+    - `b22dbirda`：樹精，要有樹的錄影台搭配 D。
+    - `c17w_chain`、`c17w_break`、`c17d_heal`、`a02w_poison_number`、`c15t_arrow_attack`：預設陣容英雄，要牽制連線、數字事件或增益中普攻。
+    - `a04e_f`、`b05e_lightning`：道具，要道具錄影搭配特定時機。
+
 後續事項（待使用者決定，玩法規則，不改）：太原雪齋 Q 自然屏障整次被拒
 
 - 重現：

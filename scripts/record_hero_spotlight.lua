@@ -117,15 +117,11 @@ end
 --   attack   = seconds            a longer basic attack segment (a passive's chance, a damage-taken trigger)
 -- The server owns the stage fields (ShowcaseConfig: low_hp_players, prop hp / building); a passive's chance is
 -- not forced (the roll shares its random stream with instance ids), it gets a longer segment instead.
+-- Tried and dropped (20261110): a strike seat at the hero's side struck only now and then and stalled the run
+-- (takenaka_shigeharu: no video), so damage-taken triggers stay preview-only; a low-life stand-in for c02t 斬殺 was
+-- killed by the hero's own earlier illusions before the ultimate.
 M.CONDITIONS={
-  akechi_hidemitsu={low_hp={[6]=25}},           -- c02t 斬殺: the stand-in under force_kill_hp (600 at rank 1) yet alive past the leap (158; at 4 it died first)
   uesugi_kenshin={low_hp={[6]=4}},              -- b32d 軍神: a hero kill while it holds (on_kill, victim is a hero)
-  kamiizumi_nobutsuna={enemies={{seat=7,at={2480,2400}}}}, -- b35r 無刀取: rolls when it is hit (a pity after a streak): a strike seat by it
-  -- Struck by its side (strike seat 7 next to the hero's place): what fires on taking damage.
-  takenaka_shigeharu={enemies={{seat=7,at={2480,2400}}}},  -- a04r 冰晶新星: 冰霜庇護's shield broken by hits (on_broken)
-  saito_tomonobu={enemies={{seat=7,at={2480,2400}}}},      -- b03e 金剛: a chance after taking damage
-  chosokabe_motochika={enemies={{seat=7,at={2480,2400}}}}, -- c20w 炎之庇護: each hit taken while it holds
-  ise_hime={enemies={{seat=7,at={2480,2400}}}},            -- b23d 亡靈之契: ghosts struck down (on_death) and moved
 
 }
 local function lua_literal(value)
