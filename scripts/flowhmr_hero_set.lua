@@ -246,7 +246,8 @@ local function bake_args(row,plan,face_frame)
   add('--first',row.first);add('--last',row.last)
   if row.loop then args[#args+1]='--loop';add('--loop-min',row.loop.min);add('--loop-max',row.loop.max);add('--blend',row.loop.blend)end
   if row.trim then args[#args+1]='--trim';add('--hold',row.hold)end
-  add('--speed',styles.SPEED[row.slot]or(row.ability and styles.SPEED.ability)or nil)
+  local speed=styles.SPEED[row.slot]or(row.ability and styles.SPEED.ability)or 1.0
+  if math.abs(speed-1.0)>1e-6 then add('--speed',speed)end
   -- Every slot keeps its feet on the floor; actions other than death end back in their starting guard.
   args[#args+1]='--ground'
   if row.trim and row.slot~='death'then add('--settle',10)end
@@ -307,9 +308,9 @@ local function run(plan)
         local report=j.read(p.join(WORK,'baked',row.name..'.json'))
         local contact=report.qc and report.qc.suggest_contact_s
         -- A sped-up clip: contact frames map back through the resample (source_first + frame * source_step).
-        local first,step=report.first,1
-        if report.speed then first,step=report.speed.source_first,report.speed.source_step end
-        if contact then ok,text=clip(bake_args(row,plan,first+math.floor(contact*FPS*step+0.5)),log)end
+        local first,stride=report.first or 0,1
+        if report.speed and report.speed.source_step then first,stride=report.speed.source_first,report.speed.source_step end
+        if contact then ok,text=clip(bake_args(row,plan,first+math.floor(contact*FPS*stride+0.5)),log)end
       end
       if step('bake',ok,text)then
         ok,text=clip({'verify-ue','--clips',row.name},log)
@@ -365,7 +366,8 @@ local function demo(plan)
       local out=p.join(WORK,'demo',row.name..'-'..plan.hero..'.mp4')
       local ok,text=true,''
       if options['--rerender']or not newer(out,p.join(WORK,'retargeted',row.name..'-'..plan.hero..'.json'))then
-        ok,text=clip({'demo','--name',row.name,'--hero',plan.hero,'--wait-live-lock',wait},log)
+        ok,text=clip({'demo','--name',row.name,'--hero',plan.hero,'--wait-live-lock',wait,
+          '--playback',tostring(options['--playback']or styles.DEMO_PLAYBACK)},log)
       end
       if ok then
         local q=st.bake.qc or{}

@@ -431,3 +431,11 @@ dry-run 產生 `docs/character_pipeline/flowhmr-prompts.md`：一張總表（性
 - 還沒驗證：commandlet 端到端（實際匯入加重定向加雙手修正後存檔）。要寫入 `AddedClipsV1`，等風格確認、送進遊戲時一起做。
 
 **抖動平滑**：`flowhmr_to_library.py --smooth SIGMA`，對身體旋轉與骨盆路徑做高斯平滑（循環動作會繞過接縫）。`flowhmr_hero_set.lua` 對所有動作槽加 `--smooth 1`。Honda 實測：受擊抖動 p95 3.7 → 2.76（門檻 3），奮起 3.85 → 3.08（仍略高），手部峰值速度少約 8%；重 bake 後 11 段全部沒有 ✗。
+
+### 9.9 第三輪：原速度烘焙、demo 2 倍速、視角與影片一致（2026-11-10 使用者）
+
+- **原速度**：`flowhmr_styles.lua` 的 `SPEED` 全部改為 1.0，`flowhmr_hero_set.lua` 速度為 1 時不再傳 `--speed`。片段保持影片拍到的節奏，遊戲裡要加快就調播放速率。
+- **demo 2 倍速**：`flowhmr_demo_video.py --playback N`，原影片和骨架動畫一起每 N 幀取 1 幀，fps 不變，兩邊逐幀對得上。`flowhmr_hero_set.lua demo` 預設用 `styles.DEMO_PLAYBACK`（2.0），`flowhmr_clip.lua demo` 預設 1，可以加 `--playback 2`。
+- **視角一致**：demo 的 movie render 預設是「影片視角」，抵銷烘焙時的轉向（bake report `facing_deg`，在 Unreal 是 yaw +facing_deg），鏡頭改成正前方，看到的角色朝向就和影片裡的人一樣。要看遊戲裡的朝向加三分之四側面鏡頭，加 `--game-view`。遊戲用的片段本身沒有改。
+- Honda 11 槽用既有影片重烘（沒有呼叫 Grok），全部通過。施法、不動、赤雷片段變長（5.6／5.9／4.8 秒）是原速度的關係，demo 用 2 倍速播放。爆擊的提醒是手部峰值 125 cm/s，原速度下偏弱。
+- 已知差異：爆擊和赤雷有幾幀，槍桿方向和影片不同。槍桿方向是從兩手的連線推出來的，影片裡雙手的追蹤不準時，就會和影片裡的槍對不上。人的身體朝向是一致的。

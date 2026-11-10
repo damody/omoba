@@ -507,14 +507,18 @@ def render():
     # Movie mode (demo): the hero alone at the origin, one camera from the front three-quarters, every frame.
     movie = bool(plan.get('movie'))
     if movie:
-        actor = posed_actor(unreal.Vector(0, 0, 0), 90 - rig_facing('hero_facing_deg', out_anim), hero, out_anim, 'flowhmr_hero')
+        video_view = bool(plan.get('video_view'))
+        # The bake turned the motion by facing_deg about Blender's Z (flowhmr_to_library.py); Unreal's Y is Blender's -Y,
+        # so undoing it is a yaw of +facing_deg here. The rig front then faces the camera the way the person faced the video's.
+        undo = float(plan.get('bake_facing_deg') or 0.0) if video_view else 0.0
+        actor = posed_actor(unreal.Vector(0, 0, 0), 90 - rig_facing('hero_facing_deg', out_anim) + undo, hero, out_anim, 'flowhmr_hero')
         if plan.get('weapon'):
             attach_weapon(actor, plan['weapon'])
         # Framed by the hero's standing head height: about 1.8x it fits the view (50 deg horizontal, 4:3) with room
         # for swings; heroes range from chibi (~75 cm) to full size.
         size = float(plan.get('hero_head_cm') or 170.0)
         dist = 0.9 * 1.15 * size / math.tan(math.radians(19.3))
-        dx, dy = 190 / 355.0, 300 / 355.0
+        dx, dy = (0.0, 1.0) if video_view else (190 / 355.0, 300 / 355.0)
         cameras = (('movie', unreal.Vector(dx * dist, dy * dist, 0.62 * size),
                     unreal.Rotator(roll=0, pitch=-6, yaw=math.degrees(math.atan2(-dy, -dx)))),)
     else:

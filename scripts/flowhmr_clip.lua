@@ -47,7 +47,7 @@ local REQUIRED={
 }
 
 local command=arg[1];local options={};local i=2
-local FLAGS={['--static-camera']=true,['--synthetic']=true,['--loop']=true,['--trim']=true,['--ground']=true,['--face-weapon']=true,['--no-weapon']=true,['--one-hand']=true,['--two-hand']=true}
+local FLAGS={['--static-camera']=true,['--synthetic']=true,['--loop']=true,['--trim']=true,['--ground']=true,['--face-weapon']=true,['--no-weapon']=true,['--one-hand']=true,['--two-hand']=true,['--game-view']=true}
 while i<=#arg do
   local key=arg[i];assert(key:match('^%-%-'),'unexpected argument '..key)
   if FLAGS[key] then options[key]=true;i=i+1 else options[key]=assert(arg[i+1],key..' needs a value');i=i+2 end
@@ -326,7 +326,11 @@ function steps.render(name,movie)
   local s=stamp();local plan_file=p.join(UE_PROJECT_DIR,'render-'..s..'.json')
   local plan={mode='render',movie=movie or nil,hero_head_cm=done.hero_ref_head_cm,hero=hero,frames=frames,hero_mesh=done.hero_mesh,library_mesh=done.library_mesh,source_clip=done.source_clip,
     retargeted_clip=done.retargeted_clip,out_dir=out_dir,result=p.join(out_dir,'render.json'),
-    hero_facing_deg=done.facing.hero_deg,library_facing_deg=done.facing.library_deg,weapon=weapon_spec(hero)}
+    hero_facing_deg=done.facing.hero_deg,library_facing_deg=done.facing.library_deg,weapon=weapon_spec(hero),
+    -- The demo shows the hero the way the video saw the person (the bake's turn undone, the camera straight in front);
+    -- --game-view keeps the game's facing and the three-quarter camera.
+    video_view=movie and not options['--game-view'] or nil,
+    bake_facing_deg=j.read(p.join(WORK,'baked',name..'.json')).facing_deg}
   j.write(plan_file,plan,false)
   if p.is_file(plan.result)then os.remove(plan.result)end
   for name in require('lfs').dir(out_dir)do if name:match('%.png$')then os.remove(p.join(out_dir,name))end end
@@ -418,7 +422,7 @@ function steps.demo(name)
   local report=j.read(p.join(WORK,'baked',name..'.json'))
   local args={'-I',p.join(b.root,'scripts/flowhmr_demo_video.py'),'--video',video,'--frames',frames_dir,'--hero',hero,'--out',out,
     '--fps',tostring(report.fps or 30),'--first',tostring(report.speed and report.speed.source_first or report.first or 0),
-    '--step',tostring(report.speed and report.speed.source_step or 1),'--title',name}
+    '--step',tostring(report.speed and report.speed.source_step or 1),'--title',name,'--playback',options['--playback']or'1'}
   local result=r.run(PYTHON,args,{cwd=b.root,check=false})
   io.write(result.stdout or'');assert(result.exit_code==0 and p.is_file(out),'demo compose failed:\n'..tostring(result.stderr):sub(-1200))
   print('flowhmr demo: '..out)

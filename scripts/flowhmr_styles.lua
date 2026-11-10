@@ -105,7 +105,11 @@ M.GAIT={
 }
 -- Playback speed applied when baking (flowhmr_to_library.py --speed), on top of the prompt: generated video runs slower
 -- than game motion (Honda 2026-11-10 walk cycle 1.25 s, attacks 3.5-4 s).
-M.SPEED={idle=1.0,move=1.35,attack=1.5,critical=1.6,cast=1.4,hit=1.4,death=1.2,ability=1.4}
+-- 2026-11-10 使用者: keep the captured speed and speed both the video and the skeleton up together at the end, so the
+-- demo compares them frame for frame (sped-up bakes looked slower than their sped-up video). All 1.0; the demo plays
+-- at DEMO_PLAYBACK and the game's play rate is where clips get faster.
+M.SPEED={idle=1.0,move=1.0,attack=1.0,critical=1.0,cast=1.0,hit=1.0,death=1.0,ability=1.0}
+M.DEMO_PLAYBACK=2.0
 M.BUILD={
   burly='a tall, broad-shouldered, heavily built',
   stocky='a stocky, powerful',
