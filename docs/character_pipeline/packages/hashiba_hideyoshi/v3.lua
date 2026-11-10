@@ -277,11 +277,11 @@ return function(ctx)
             text = { zh_TW = { name = "鳳凰召來", body = "召喚出的鳳凰，存在 {lifetime} 秒後死亡。" }, en = { name = "Phoenix Summoning", body = "Summoned phoenix; dies after {lifetime} seconds." } },
             triggers = {
               on_expired = { { op = "if", cond = "alive(self)", actions = {
-                { op = "cue", id = "a28t_phoenix_death", at = "self" },
+                { op = "cue", id = "a28t_phoenix_death", at = "self.position" },
                 { op = "kill", to = "self" },
               } } },
               on_removed = { { op = "if", cond = "alive(self)", actions = {
-                { op = "cue", id = "a28t_phoenix_death", at = "self" },
+                { op = "cue", id = "a28t_phoenix_death", at = "self.position" },
                 { op = "kill", to = "self" },
               } } },
             },

@@ -276,7 +276,7 @@ return function(ctx)
               { op = "damage", to = "it", type = "magical", amount = "$a36_spike_trap.damage", require_source_alive = false,
                 source = "select(alive(caster_hero), caster_hero, mine)" },
             } },
-          { op = "cue", id = "a36e_explosion", at = "mine", radius = "$a36_spike_trap.explosion_radius" },
+          { op = "cue", id = "a36e_explosion", at = "mine.position", radius = "$a36_spike_trap.explosion_radius" },
           { op = "kill", to = "mine", silent = true },
         },
       },

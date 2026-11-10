@@ -99,7 +99,7 @@ return function(ctx)
                   } },
                   { op = "set_mana", to = "caster", value = "max(0, caster.mana - caster.max_mana * $mana_loss)" },
                 } },
-                { op = "cue", id = "b23d_ghost_death", at = "self" },
+                { op = "cue", id = "b23d_ghost_death", at = "self.position" },
               },
               on_moved = { {
                 op = "if", cond = "distance(self, caster) >= $leash", actions = {
