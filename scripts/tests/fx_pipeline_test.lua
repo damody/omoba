@@ -57,6 +57,7 @@ ok(M.verdict({id='a01q_x'},{a01q_x='NS_gen_nova'},{})=='preview','an effect that
 ok(M.verdict({id='a01q_x',hidden=true},{a01q_x='NS_gen_nova'},{})=='hidden','hidden status look')
 ok(M.verdict({id='a01q_x',death='x'},{a01q_x='NS_gen_nova'},{})=='death_bind','death binding comes first')
 ok(M.verdict({id='a01q_vo1'},{},{})=='silent' and M.verdict({id='a01q_pick_sound'},{},{})=='silent','voice and sound cues')
+ok(M.verdict({id='c24e_voice'},{},{})=='silent' and M.verdict({id='b13t_title'},{},{})=='silent','a voice line and a title banner')
 ok(M.verdict({id='a01q_burst'},{},{})=='missing','no row and not silent: missing')
 
 -- Report and options.

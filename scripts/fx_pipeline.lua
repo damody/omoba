@@ -106,11 +106,15 @@ function M.plays(log_texts)
   return seen
 end
 
-local function looks_silent(id) return id:find('_sound$') or id:find('_vo%d*$') or id:find('_gesture$') end
+-- no picture by name: a sound, a voice line, a gesture, or an ultimate's title banner (text on the HUD)
+local function looks_silent(id)
+  return id:find('_sound$') or id:find('_vo%d*$') or id:find('_voice%d*$') or id:find('_gesture$') or id:find('_title$')
+end
 
 -- One verdict per cue (the inventory's buckets):
 --   confirmed   drawn in the recording
---   hidden      the look of a hidden status: deliberately not shown (the four-layer change is the user's call)
+--   hidden      the look of a hidden status that did not play: only the team of the unit carrying it receives it
+--               (batch 26 cue-only buffs), so a debuff on an enemy never plays in the caster's recording
 --   silent      a sound, voice or gesture cue with no effect row: nothing to draw
 --   death_bind  bound to a unit dying the same tick: fix the content (at = "<unit>.position"), then record again
 --   preview     has an effect but did not play: a recording condition (record_hero_spotlight CONDITIONS) or preview only
@@ -125,7 +129,7 @@ function M.verdict(cue,rows,seen)
   return 'missing'
 end
 
-M.LABEL={confirmed='實機確認',hidden='刻意不顯示（hidden 狀態）',silent='刻意不顯示（音效、語音、手勢）',
+M.LABEL={confirmed='實機確認',hidden='刻意不顯示（hidden 狀態：只送給帶著它的單位的隊伍）',silent='刻意不顯示（音效、語音、手勢、標題）',
   death_bind='要改綁位置',preview='只有預覽確認（要錄影條件）',missing='缺特效'}
 M.ORDER={'missing','death_bind','preview','confirmed','hidden','silent'}
 
