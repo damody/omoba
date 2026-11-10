@@ -162,7 +162,7 @@ def two_hand_fix(anim, spec):
     ctrl = anim.get_editor_property('controller')
     keys = unreal.AnimationLibrary.get_num_frames(anim) + 1
     length = anim.get_play_length()
-    bones = ('clavicle_l', 'upperarm_l', 'lowerarm_l', 'hand_l', 'lowerarm_r', 'hand_r')
+    bones = ('pelvis', 'clavicle_l', 'upperarm_l', 'lowerarm_l', 'hand_l', 'lowerarm_r', 'hand_r', 'foot_l', 'ball_l', 'foot_r', 'ball_r')
     pitch, yaw, roll = spec['rotation_deg']
     grip_q = tup_q(unreal.Rotator(roll=roll, pitch=pitch, yaw=yaw).quaternion())
     grip_t = tuple(spec['translation_cm'])
@@ -186,16 +186,53 @@ def two_hand_fix(anim, spec):
         return v_add(row['hand_r']['p'], q_rot(row['hand_r']['q'], local))
 
     # The pole's line in the capture: left palm -> right palm, smoothed; kept from the last frame where the palms are apart.
-    lines, last = [], None
+    # Palms farther apart than 1.5 arms cannot hold one pole (a capture that lost the hands): those frames point the pole
+    # where the feet point, a little down, as a forward thrust.
+    arm0 = v_len(v_sub(frames[0]['lowerarm_l']['p'], frames[0]['upperarm_l']['p'])) + \
+        v_len(v_sub(frames[0]['hand_l']['p'], frames[0]['lowerarm_l']['p']))
+    lines, last, spread = [], None, 0
     for row in frames:
         rp = v_add(row['hand_r']['p'], q_rot(row['hand_r']['q'], PALM))
         lp = v_add(row['hand_l']['p'], q_rot(row['hand_l']['q'], PALM))
         d = v_sub(rp, lp)
-        if v_len(d) > 3.0:
+        if v_len(d) > 1.5 * arm0:
+            fwd = (0.0, 0.0, 0.0)
+            for side in ('l', 'r'):
+                step = v_sub(row['ball_' + side]['p'], row['foot_' + side]['p'])
+                fwd = v_add(fwd, v_norm((step[0], step[1], 0.0)))
+            fwd = v_norm(fwd)
+            if v_len(fwd) > 0.1:
+                last = v_norm((fwd[0], fwd[1], -0.25))
+                spread += 1
+        elif v_len(d) > 3.0:
             last = v_norm(d)
         lines.append(last)
+    result['two_hand_spread_frames'] = spread
     fallback = next((d for d in lines if d), None)
     lines = [d or fallback for d in lines]
+    # Which end is the tip: past the front hand, the palm farther from the pelvis (a right-handed spear stance often has
+    # the left hand forward, so "past the right fist" alone pointed thrusts back), then toward where the feet point.
+    if fallback:
+        dots = []
+        for row, d in zip(frames, lines):
+            fwd = (0.0, 0.0, 0.0)
+            for side in ('l', 'r'):
+                step = v_sub(row['ball_' + side]['p'], row['foot_' + side]['p'])
+                fwd = v_add(fwd, v_norm((step[0], step[1], 0.0)))
+            pel = row['pelvis']['p']
+            flat = lambda v: (v[0], v[1], 0.0)
+            rp = v_add(row['hand_r']['p'], q_rot(row['hand_r']['q'], PALM))
+            lp = v_add(row['hand_l']['p'], q_rot(row['hand_l']['q'], PALM))
+            reach = v_len(flat(v_sub(rp, pel))) - v_len(flat(v_sub(lp, pel)))     # > 0: the right hand is in front
+            span = v_len(v_sub(frames[0]["lowerarm_l"]["p"], frames[0]["upperarm_l"]["p"])) * 2 + 1.0
+            dots.append(2.0 * reach / span + 0.5 * v_dot(d, v_norm(fwd)))
+        flips = 0
+        for k in range(len(lines)):
+            window = dots[max(0, k - 8):k + 9]
+            if sum(window) < 0:
+                lines[k] = v_mul(lines[k], -1.0)
+                flips += 1
+        result['two_hand_tip_flipped_frames'] = flips
     if fallback:
         for k, row in enumerate(frames):
             window = lines[max(0, k - 4):k + 5]
@@ -432,6 +469,13 @@ def clip_facing(anim):
     return math.degrees(math.atan2(fy, fx)) if math.hypot(fx, fy) > 0.1 else 90.0
 
 
+def rig_facing(key, anim):
+    # Where the rig's rest pose faces (retarget measured it from the feet), the way the game turns a unit to its target
+    # and plays the clip as is. Turning each clip by its own first frame would hide where the bake faced the strike.
+    value = plan.get(key)
+    return value if value is not None else clip_facing(anim)
+
+
 def apply_pose(comp, anim, frame):
     # Straight on the component's AnimSingleNodeInstance: paused at the frame's time.
     inst = comp.get_anim_instance()
@@ -463,7 +507,7 @@ def render():
     # Movie mode (demo): the hero alone at the origin, one camera from the front three-quarters, every frame.
     movie = bool(plan.get('movie'))
     if movie:
-        actor = posed_actor(unreal.Vector(0, 0, 0), 90 - clip_facing(out_anim), hero, out_anim, 'flowhmr_hero')
+        actor = posed_actor(unreal.Vector(0, 0, 0), 90 - rig_facing('hero_facing_deg', out_anim), hero, out_anim, 'flowhmr_hero')
         if plan.get('weapon'):
             attach_weapon(actor, plan['weapon'])
         # Framed by the hero's standing head height: about 1.8x it fits the view (50 deg horizontal, 4:3) with room
@@ -474,10 +518,10 @@ def render():
         cameras = (('movie', unreal.Vector(dx * dist, dy * dist, 0.62 * size),
                     unreal.Rotator(roll=0, pitch=-6, yaw=math.degrees(math.atan2(-dy, -dx)))),)
     else:
-        actor = posed_actor(unreal.Vector(-50, 0, 0), 90 - clip_facing(out_anim), hero, out_anim, 'flowhmr_hero')
+        actor = posed_actor(unreal.Vector(-50, 0, 0), 90 - rig_facing('hero_facing_deg', out_anim), hero, out_anim, 'flowhmr_hero')
         if plan.get('weapon'):
             attach_weapon(actor, plan['weapon'])
-        posed_actor(unreal.Vector(60, 0, 0), 90 - clip_facing(src_anim), library, src_anim, 'flowhmr_library')
+        posed_actor(unreal.Vector(60, 0, 0), 90 - rig_facing('library_facing_deg', src_anim), library, src_anim, 'flowhmr_library')
         cameras = (('front', unreal.Vector(0, 430, 110), unreal.Rotator(roll=0, pitch=-8, yaw=-90)),
                    ('side', unreal.Vector(470, 0, 110), unreal.Rotator(roll=0, pitch=-8, yaw=180)))
     for tag, loc, rot in cameras:

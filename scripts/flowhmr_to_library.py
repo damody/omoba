@@ -44,6 +44,9 @@ parser.add_argument('--trim-level', type=float, default=0.3,
                     help='--trim keeps where the smoothed motion passes this share of its peak (0.15 kept the slow breathing '
                          'before a heavy wind-up: 4-6 s attacks on Honda 2026-11-10)')
 parser.add_argument('--hand', choices=('r', 'l', 'both'), default='r', help='weapon hand, for the contact suggestion')
+parser.add_argument('--face-weapon', action='store_true',
+                    help='with --face-frame: face the line from the rear wrist to the front one (a two-handed pole thrust) '
+                         'instead of hips and chest; a side-on spear lunge otherwise strikes sideways')
 parser.add_argument('--settle', type=int, default=0,
                     help='ease the last N frames back into the first pose (an action that ends where it started, in guard)')
 parser.add_argument('--ground', action='store_true',
@@ -323,9 +326,14 @@ facing = 0.0
 if args.face_frame is not None:
     # An attack's contact frame: the hips and the chest (spine3) split the difference about the front, so both stay
     # close to where the unit faces when the blow lands (omfue OmBodyFacingTests allows 16 degrees each).
-    world_at = smpl_world(args.face_frame)
+    # --face-frame is a source frame; after --speed the poses are resampled, so map it into the new frames.
+    at = args.face_frame
+    if speed_report:
+        at = int(round((at - speed_report['source_first']) / speed_report['source_step']))
+    world_at = smpl_world(min(max(at, 0), len(poses) - 1))
     chest = rest_turn @ world_at[9] @ rest_turn.inverted() @ library_front
     mid = body_front(world_at).normalized() + Vector((chest.x, chest.y, 0)).normalized()
+    face_at = min(max(at, 0), len(poses) - 1) - first
     if mid.length > 1e-6:
         facing = heading(library_front) - heading(mid)
 elif args.face != 'none':
@@ -394,6 +402,30 @@ def bake_frame(frame, lift):
 
 frames, track = 0, []
 bake_pass(None)
+weapon_report = None
+if args.face_weapon and args.face_frame is not None:
+    # Measured on the bake: the line from the rear hand to the front one (farther from the pelvis) at the contact frame,
+    # turned onto the library front, then baked again. A side-on spear lunge thrusts along that line, not the hips.
+    pos = np.array(track)
+    k = min(max(face_at, 0), len(pos) - 1)
+    pel, hr, hl = (Vector(pos[k][TRACKED.index(n)]) for n in ('pelvis', 'hand_r', 'hand_l'))
+    flat = lambda v: Vector((v.x, v.y, 0))
+    front, rear = (hr, hl) if flat(hr - pel).length >= flat(hl - pel).length else (hl, hr)
+    line = flat(front - rear)
+    # Both hands on one pole sit 5-75 cm apart on the library body; farther is a capture that lost the hands (Honda
+    # critical round 2: 133 cm, arms spread while the video holds the pole), and the line would be the shoulders.
+    weapon_report = {'hands_apart_cm': round(line.length, 1), 'turned_deg': 0.0, 'used': False}
+    if 5.0 < line.length <= 75.0:
+        delta = heading(library_front) - heading(line)
+        delta = (delta + pi) % (2 * pi) - pi
+        facing += delta
+        face_turn = Quaternion(UP, facing)
+        turn = face_turn @ rest_turn
+        bake_pass(None)
+        weapon_report.update(turned_deg=round(degrees(delta), 1), used=True)
+        print(f'OM_FLOWHMR face weapon: hands {line.length:.0f} cm apart, turned {degrees(delta):+.0f} deg')
+    else:
+        print(f'OM_FLOWHMR face weapon: hands {line.length:.0f} cm apart, not on one pole; hips and chest kept')
 ground_report = None
 if args.ground:
     # The lowest of the feet per frame (cm, Z up); lift where it is under the floor, a running max over 5 frames so the
@@ -496,6 +528,6 @@ if args.report:
                    'first': first, 'last': last, 'source_frames': total, 'ratio': ratio, 'subject_pelvis_m': subject_height,
                    'facing_deg': degrees(facing), 'root_motion': args.root_motion, 'hands': hand_joints,
                    'probe_frame': mid, 'probe_world_cm': probe, 'loop': loop_report, 'trim': trim_report, 'speed': speed_report,
-                   'settle': settle_report, 'ground': ground_report,
+                   'settle': settle_report, 'ground': ground_report, 'face_weapon': weapon_report,
                    'qc': qc}, f, indent=1)
 print('OM_FLOWHMR wrote', args.out)

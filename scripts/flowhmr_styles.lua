@@ -53,6 +53,8 @@ M.GRIP={
   gun='Grip rule: the right hand holds the stock at the grip with the barrel running straight forward along the fingers.',
   default='Grip rule: the right fist holds it firmly, the prop running straight through the fist.',
 }
+-- Weapons whose strikes run along the pole: attack slots face the pole at contact (flowhmr_to_library.py --face-weapon).
+M.FACE_POLE={great_spear=true,cross_spear=true,naginata=true}
 M.GRIP_OF={great_spear='pole',cross_spear='pole',naginata='pole',staff='pole',club='axe',war_axe='axe',katana='blade',
   nodachi='blade',tanto='blade',bow='bow',short_bow='bow',matchlock='gun',dual_pistol='gun'}
 

@@ -380,6 +380,13 @@ render 和 demo 會把英雄的武器（`moba_tripo_hero_visuals.lua` 的 weapon
 3. 左拳握軸（hand_l 的 −Z）轉成順著槍桿，再用兩段式 IK 解 upperarm_l／lowerarm_l。
 4. 用 `controller.set_bone_track_keys` 寫回 AnimSequence（UE 原生 API），結果記在 retarget 報告的 `two_hand`：搆不到的幀數、左手掌到槍桿的最大距離、右手掌到握點的距離（自我檢查，應為 0）。
 
+第二輪試跑後再補上三點：
+
+- **槍尖朝前手那一端**：右撇子的長槍架勢常是左手在前，槍尖只假設在右手前方時，刺擊會往後。現在以離骨盆較遠的那隻手（前手）決定槍尖，再參考雙腳指向（時間上平滑）。
+- **追蹤失準的幀**：雙手相距超過 1.5 個手臂長（不可能同時握在槍上，FlowHMR 把手抓丟了）時，那幀的槍改朝雙腳指向的正前方、略微朝下。Honda 第二輪暴擊有 48／75 幀屬於這種情況（影片裡雙手都握在棍上，捕捉結果卻是雙臂大張）。
+- **長槍類攻擊依槍的方向對齊正面**（`flowhmr_to_library.py --face-weapon`，用於風格表 `FACE_POLE`：長槍、十字槍、薙刀）：Grok 拍出來的刺擊多半是側身弓步，槍和骨盆差約 70～85°。只對齊骨盆和胸口時，遊戲裡身體雖然朝向敵人，槍卻刺向側面。現在先 bake 一次，量接觸幀「後手 → 前手」的連線，轉到正面後再 bake 一次；雙手相距超過 75 cm（手抓丟了）時，仍然用骨盆和胸口對齊。**注意**：omfue 的 `OmBodyFacingTests` 要求接觸時骨盆與胸口各在 16° 內，側身刺槍不會通過，送進遊戲前要決定是否放寬長槍類的這條規則。
+- render／demo 改用骨架靜止姿勢的正面擺放英雄（遊戲也是這樣播放），不再依每段第 0 幀的腳尖方向轉正；轉正會把 bake 對齊的方向抵銷掉，看不出刺擊方向。
+
 哪些英雄要雙手握由風格表的武器類別決定（`hand='both'`：長槍、十字槍、斧、大棒、野太刀、薙刀、火槍、棍；雙槍除外），`--one-hand` 可以關掉。Honda 暴擊實測：119 幀全部搆得到，左手掌到槍桿 0 cm，兩手平均相距 33 cm。
 
 **還沒進遊戲**：雙手修正目前只在 FlowHMR 的暫存專案流程裡（demo 看得到）。正式送進遊戲時，`OmCharacterRetarget` 的 added_clips 也要做同樣的修正，計畫是把這段移植到 `OmCharacterRetargetCommandlet`（C++，走 `land_to_live`），在風格確認、整組動作送進遊戲時一起做。現在遊戲裡已有的片段（包括 Mixamo／動畫庫的片段和 `Fh_Grok_Slash_Crit`）仍然只有右手握武器。
@@ -393,3 +400,10 @@ tools\lua\lua.exe scripts\flowhmr_hero_set.lua prompts --out docs\character_pipe
 ```
 
 dry-run 產生 `docs/character_pipeline/flowhmr-prompts.md`：一張總表（性別、體格、武器與重量、是否雙手、槽數、來源、待確認）加上每位英雄每一槽的完整 prompt 與加速倍率，不呼叫 Grok、不用 GPU。2026-11-10：97 位、1050 段，有道具的 prompt 全部帶握法規則（指令會檢查，缺少時結束碼為 1）。
+
+### 9.7 第二輪 demo（2026-11-10）
+
+11 段都用新 prompt 重拍（有一次 Grok 的 `image_to_video` 讀不到自己產生的首幀，從那一槽接著重拍），全部沒有 ✗；△ 提醒：受擊、奮起抖動略高（p95 3.7～3.9），毫髮無傷 4.2 秒偏長。長度：走路循環 1.87 秒（第一輪 2.5 秒），攻擊 2.33 秒（3.5），暴擊 2.5 秒（4.0）。雙手握持：攻擊、暴擊、受擊、死亡、idle、走路、毫髮無傷都沒有搆不到的幀；施法 11／120 幀、赤雷擊 17／102 幀、戰國最強 18／68 幀、奮起 4／43 幀搆不到（舉槍過頭時，最遠離槍桿 4～5 cm）。
+
+- demo：`target/flowhmr/sets/honda_tadakatsu/honda_tadakatsu-set.mp4`；縮圖 `honda_tadakatsu-sheet.png`；和第一輪並排比較 `honda_tadakatsu-compare.png`；第一輪的備份在 `v1/`。
+- 還沒送進遊戲。

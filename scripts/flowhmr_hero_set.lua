@@ -250,7 +250,11 @@ local function bake_args(row,plan,face_frame)
   -- Every slot keeps its feet on the floor; actions other than death end back in their starting guard.
   args[#args+1]='--ground'
   if row.trim and row.slot~='death'then add('--settle',10)end
-  if face_frame then add('--face-frame',face_frame)else add('--face',row.face)end
+  if face_frame then
+    add('--face-frame',face_frame)
+    -- Pole weapons strike along the pole, from a side-on stance: face the pole, not the hips (Honda round 2).
+    if styles.FACE_POLE[plan.style.weapon]then args[#args+1]='--face-weapon'end
+  else add('--face',row.face)end
   return args
 end
 
