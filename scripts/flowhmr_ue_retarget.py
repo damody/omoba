@@ -199,6 +199,35 @@ def posed_actor(world_loc, yaw, mesh, anim, tag):
     return actor
 
 
+def attach_weapon(actor, spec):
+    # The hero's weapon the way the game holds it (moba_tripo_hero_visuals.lua weapons, OmAnimatedUnitActor): the Tripo
+    # static mesh on the hand bone at the authored FRotator(pitch, yaw, roll), cm offset and length scale. The scratch
+    # rig is unit-scale centimeters, which is what bNormalizeReferenceBoneScale gives the game.
+    folder = f"{ROOT}/Weapons/{spec['mesh']}"
+    path = f"{folder}/{spec['mesh']}"
+    mesh = unreal.load_asset(path) if unreal.EditorAssetLibrary.does_asset_exist(path) else None
+    if mesh is None:
+        o = unreal.FbxImportUI()
+        o.import_mesh, o.import_as_skeletal, o.import_animations = True, False, False
+        o.import_materials, o.import_textures = True, True
+        o.mesh_type_to_import = unreal.FBXImportType.FBXIT_STATIC_MESH
+        o.static_mesh_import_data.combine_meshes = True
+        mesh = first(import_fbx(spec['fbx'], folder, o), unreal.StaticMesh)
+    box = mesh.get_bounding_box()
+    result['weapon_length_cm'] = round(box.max.x - box.min.x, 2)
+    weapon = unreal.EditorLevelLibrary.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 0))
+    weapon.static_mesh_component.set_mobility(unreal.ComponentMobility.MOVABLE)
+    weapon.static_mesh_component.set_static_mesh(mesh)
+    weapon.tags = ['flowhmr_weapon']
+    snap = unreal.AttachmentRule.SNAP_TO_TARGET
+    weapon.attach_to_component(actor.skeletal_mesh_component, spec['bone'], snap, snap, snap, False)
+    pitch, yaw, roll = spec['rotation_deg']
+    weapon.set_actor_relative_transform(unreal.Transform(unreal.Vector(*spec['translation_cm']),
+                                                         unreal.Rotator(roll=roll, pitch=pitch, yaw=yaw),
+                                                         unreal.Vector(spec['scale'], spec['scale'], spec['scale'])), False, False)
+    return weapon
+
+
 def clip_facing(anim):
     # Where the body faces at the clip's first frame (yaw of the feet's foot -> ball steps, degrees), in its own component
     # space: a clip need not face where its rig's rest pose does.
@@ -244,7 +273,9 @@ def render():
     # Movie mode (demo): the hero alone at the origin, one camera from the front three-quarters, every frame.
     movie = bool(plan.get('movie'))
     if movie:
-        posed_actor(unreal.Vector(0, 0, 0), 90 - clip_facing(out_anim), hero, out_anim, 'flowhmr_hero')
+        actor = posed_actor(unreal.Vector(0, 0, 0), 90 - clip_facing(out_anim), hero, out_anim, 'flowhmr_hero')
+        if plan.get('weapon'):
+            attach_weapon(actor, plan['weapon'])
         # Framed by the hero's standing head height: about 1.8x it fits the view (50 deg horizontal, 4:3) with room
         # for swings; heroes range from chibi (~75 cm) to full size.
         size = float(plan.get('hero_head_cm') or 170.0)
@@ -253,7 +284,9 @@ def render():
         cameras = (('movie', unreal.Vector(dx * dist, dy * dist, 0.62 * size),
                     unreal.Rotator(roll=0, pitch=-6, yaw=math.degrees(math.atan2(-dy, -dx)))),)
     else:
-        posed_actor(unreal.Vector(-50, 0, 0), 90 - clip_facing(out_anim), hero, out_anim, 'flowhmr_hero')
+        actor = posed_actor(unreal.Vector(-50, 0, 0), 90 - clip_facing(out_anim), hero, out_anim, 'flowhmr_hero')
+        if plan.get('weapon'):
+            attach_weapon(actor, plan['weapon'])
         posed_actor(unreal.Vector(60, 0, 0), 90 - clip_facing(src_anim), library, src_anim, 'flowhmr_library')
         cameras = (('front', unreal.Vector(0, 430, 110), unreal.Rotator(roll=0, pitch=-8, yaw=-90)),
                    ('side', unreal.Vector(470, 0, 110), unreal.Rotator(roll=0, pitch=-8, yaw=180)))

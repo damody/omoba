@@ -16,6 +16,7 @@ prompt
        target/flowhmr/stills/<name>-<hero>/*.png
   └─ flowhmr_clip.lua demo       逐幀拍英雄，和原影片並排成 target/flowhmr/demo/<name>-<hero>.mp4
 一條龍：flowhmr_clip.lua pipeline --name <name> --prompt "..." --hero <hero>
+整組英雄動作：flowhmr_hero_set.lua plan|run|demo --hero <hero>（第 9 節）
 接進遊戲：OmCharacterRetarget 的 added_clips → omfue 各英雄（見第 6 節）
 ```
 
@@ -181,7 +182,7 @@ tools\lua\lua.exe scripts\flowhmr_clip.lua retarget --name Fh_Sword_Slash --hero
 
 指令會自動檢查以下三項，任一項不符就失敗：
 
-- 每個抽樣幀中，英雄從頭到腳的高度在參考頭高的 0.6～1.3 倍之間（沒有縮成一團，也沒有爆開）。
+- 每個抽樣幀中，英雄頭到較遠那隻腳的 3D 距離在參考頭高的 0.45～1.3 倍之間（躺下、深蹲也成立）（沒有縮成一團，也沒有爆開）。
 - 來源中手在頭上方的幀，英雄的手也在頭上方。
 - 來源骨盆下沉時，英雄的骨盆也跟著下沉。
 
@@ -242,16 +243,24 @@ tools\lua\lua.exe scripts\flowhmr_clip.lua demo --name Fh_Sword_Slash --hero hon
 | **2026-11-10 真實端到端** | 使用者取得 SAM 3D Body 存取權、Grok 改用沒有 ZDR 的帳號後：`grok_video.lua` 生成 6 秒 1280×720 武士揮刀影片（145 幀，固定鏡頭、全身入鏡）→ FlowHMR `--static-camera` 推論 → bake 181 幀（30 fps）→ UE 匯入 180 個幀間隔、65 條骨骼軌 → 重定向到 honda_tadakatsu（第 90 幀骨盆 42.9 → 38.2 cm、頭 74.6 → 66.4 cm，對應下劈後的低姿勢）→ 6 張照片通過檢查。`demo` 產生並排影片 `target/flowhmr/demo/Fh_Grok_Slash-honda_tadakatsu.mp4`，目視確認舉刀、下劈、低架勢與原影片同步 |
 | 安裝修正 | 文件原本的 `grep -v "^(torch\|...)"` 也濾掉了 `torchdiffeq`，推論時才報 `ModuleNotFoundError`；已改成只濾 `torch==`／`torchvision==` |
 
-## 6. 下一步：放進遊戲（omfue）
+## 6. 放進遊戲（omfue）
 
 各英雄的 Tripo 骨架已經有從動畫庫重定向的 retargeter，`OmCharacterRetarget` commandlet 在 plan 有 `added_clips` 時，會把額外的動畫庫骨架 FBX 匯入並重定向到 `/Game/Omoba/Characters/AddedClipsV1/<hero>/`（`scripts/mixamo_clips.lua` 就是這樣用的）。
 
-**注意**：commandlet 每次執行時，會先刪除該英雄 `AddedClipsV1/<hero>/` 裡既有的所有 clip，再重建這次 plan 列出的 clip。如果只把 FlowHMR 的 clip 傳進去，該英雄原有的 Mixamo clip 會被刪掉。所以目前沒有提供 FlowHMR 單獨的 retarget 子指令，也還沒在 omfue 上執行。建議的接法：
+**2026-11-10 第一個進遊戲的片段**：Honda 的暴擊 `Fh_Grok_Slash_Crit`（`Fh_Grok_Slash` 第 52～108 幀，`--trim` 前手動裁切，`--face-frame` 對齊接觸幀）。
+
+```bash
+tools\lua\lua.exe scripts\flowhmr_clip.lua add-to-game --hero honda_tadakatsu --clips Fh_Grok_Slash_Crit
+```
+
+`add-to-game` 用 omfue 的 `ue_run_snapshot` 執行 `OmCharacterRetarget`，產出 `AddedClipsV1/honda_tadakatsu/honda_tadakatsu_Fh_Grok_Slash_Crit` 和 `AddedClipsV1/library/Fh_Grok_Slash_Crit`。綁定寫在 `moba_tripo_hero_visuals.lua`（`Fh_` 前綴和 `Mx_` 一樣從 `AddedClipsV1` 讀取；`critical='Fh_Grok_Slash_Crit'`，`critical_impact=0.87`、`critical_contact=1.13`），經 `land_to_live` 送進 live。Honda 原本在版控裡沒有額外片段，所以沒有清掉任何東西；英雄資料夾裡已經有其他片段時，`add-to-game` 會拒絕執行。
+
+**注意**：commandlet 每次執行時，會先刪除該英雄 `AddedClipsV1/<hero>/` 裡既有的所有 clip，再重建這次 plan 列出的 clip。如果只把 FlowHMR 的 clip 傳進去，該英雄原有的 Mixamo clip 會被刪掉。已經有 Mixamo clip 的英雄要走下面的接法：
 
 1. 在 `scripts/mixamo_clips.lua` 的 `CLIPS` 加入一種來源，例如 `Fh_Sword_Slash={baked='target/flowhmr/baked/Fh_Sword_Slash.fbx'}`。這種 clip 不重新 bake，直接加入 `added`，讓 FlowHMR 和 Mixamo 的 clip 一起進同一次 commandlet。
 2. 用 `mixamo_clips.lua --ue-root D:\UE5.8_Omoba --heroes <hero> --reuse-baked`，把該英雄所有 clip 一起列出。
 3. 依 `docs/plans/2026-10-24-omfue-month-mvp/unreal-art-guide.md` 把 clip 綁到英雄的動畫槽，再用 Editor 預覽確認。
-4. 如果動作要用在技能上，還要決定接觸幀（mixamo_clips 的第 6 欄），並視需要限制身體轉角。這些參數目前只寫在 `mixamo_to_library.py` 裡，FlowHMR 這邊還沒有對應選項。
+4. 如果動作要用在技能上，還要決定接觸幀（mixamo_clips 的第 6 欄），並視需要限制身體轉角。FlowHMR 這邊用 bake 報告 `qc` 的 `suggest_impact_s`／`suggest_contact_s`（第 9 節）當起點，並用 `--face-frame` 讓接觸幀的骨盆與胸口對齊正面（`OmBodyFacingTests` 容許各 16°）。
 
 ## 7. 已知限制
 
@@ -280,3 +289,74 @@ tools\lua\lua.exe scripts\flowhmr_clip.lua demo --name Fh_Sword_Slash --hero hon
 | Grok 生成影片 | 依 xAI 服務條款 | 由使用者確認 |
 
 結論：目前這條流程產出的動畫，只適合原型和內部研究。若 omoba 要商業發行，至少要取得 FlowHMR 權重的商用授權與 SMPL-H 的商用授權，並避免使用 VGGT-Omega；否則動作就要改用可商用的來源（例如手 K 或已確認授權的動作庫）。這個決定交給使用者。
+
+## 9. 全角色重製工作流（`scripts/flowhmr_hero_set.lua`）
+
+**全面生成前要等使用者確認風格**（約 97 位英雄，每位 7 個基本槽＋2～8 個技能，合計約一千段 Grok 影片）。
+
+```bash
+tools\lua\lua.exe scripts\flowhmr_hero_set.lua roster
+tools\lua\lua.exe scripts\flowhmr_hero_set.lua plan --hero honda_tadakatsu
+tools\lua\lua.exe scripts\flowhmr_hero_set.lua run --hero honda_tadakatsu --wait-live-lock 3600
+tools\lua\lua.exe scripts\flowhmr_hero_set.lua demo --hero honda_tadakatsu --wait-live-lock 3600
+```
+
+- `roster`：列出每位英雄採用的性別、體格、武器、重量級、技能數，以及哪些是預設值（需要補資料）。
+- `plan`：寫 `target/flowhmr/sets/<hero>/plan.json` 與 `prompts.md`，不呼叫 Grok、不用 GPU，可以先審 prompt。
+- `run`：每個槽依序 video → infer → bake → verify-ue → retarget，再跑品質檢查，寫 `status.json` 與 `qc.md`。**已經存在的影片不會重新生成**（避免重複花 Grok 額度），要重拍某槽時加 `--regenerate idle,move`。Grok 失敗時整組停止，不會對下一槽繼續送。`--slots` 只跑指定的槽。
+- `qc`：重算品質檢查，全部通過時結束碼為 0。
+- `demo`：每槽用 4.8 的 demo 拍英雄並和原影片並排，再串成 `<hero>-set.mp4`（每槽前有標題卡，列出 prompt 與檢查結果；循環動作播三次，方便看接縫），另外輸出 `<hero>-sheet.png`（每槽五格）。
+
+### 9.1 風格特化（`scripts/flowhmr_styles.lua`）
+
+每位英雄的 prompt 由三部分組成：
+
+| 來源 | 內容 |
+|---|---|
+| 人 | 性別、體格（burly／stocky／athletic／slim／elder／young）、人設一句話。Grok 的人物一律穿素色練習服、拿木製練習道具（避免盔甲和真刀擋住四肢） |
+| 武器 | 武器類別決定道具外形、主手（給接觸時間建議用）、重量級。沒有寫的英雄先用 `moba_tripo_hero_visuals.lua` 的武器模型對照，再不行就假設 katana，`plan`／`roster` 會標出來 |
+| 重量級 | heavy：慢而確實的蓄力，武器的重量帶著身體走，低而寬的站姿，收招慢而沉；medium：短蓄力、俐落、收得穩；light：腳尖輕快、幾乎不蓄力、快速收招。idle、走路、受擊也各有對應描述 |
+| 握法 | 依遊戲掛武器的方式寫明（`GRIP`）：武器模型固定穿過一隻拳頭、沿握軸延伸，所以 prompt 要求以那隻手為主握、武器順著拳頭直出、不要雙手斜持。2026-11-10 Honda 第一輪影片沒有這條，木棍被雙手斜持，遊戲裡暴擊下劈時槍尖朝向鏡頭而不是敵人（A 的驗收圖 `docs/acceptance/2026-11-09-vfx-gen/ingame_b28_honda_crit_timing.jpg`）；之後生成的影片都會帶這條規則 |
+| 性別 | 走路：男性步幅較寬、腳跟著地明確、肩膀擺動；女性雙腳落在接近一直線上、姿勢挺直、輕微擺臀、手臂擺動較小。idle 站姿也分開寫 |
+
+技能動作：`flowhmr_styles.lua` 有手寫描述就用手寫的（Honda 四個主動技都有），否則依技能定義裡的關鍵字自動選（movement／dash → 前衝；summon → 指揮；heal／ally → 祝福手勢；projectile → 投射；aoe／radius → 砸地；buff／ultimate → 戰吼；其他 → 施法手勢）。英雄包同時支援 schema 2（`abilities.lua`）與 schema 3（`v3.lua`），被動技不出動作。
+
+### 9.2 各槽的處理
+
+| 槽 | 影片 | bake |
+|---|---|---|
+| idle | 10 秒，原地不走動 | `--loop`：在第 15 幀到倒數第 15 幀之間，找頭尾最像（姿勢、速度、骨盆高度）的 2～6 秒區段，最後 12 幀平滑混合到起始姿勢 |
+| move | 10 秒，從遠處朝鏡頭直走 | `--loop` 找 0.8～2.7 秒的步態週期，`--face clip`，`--root-motion inplace`（移動由伺服器決定） |
+| attack／critical／cast／技能 | 6 秒 | `--trim` 裁掉前後靜止段（動作量低於峰值 30% 的部分，保留 6 幀；15% 會把重武器蓄力前的呼吸也留下，片段變成 4～6 秒），再以建議的接觸幀 `--face-frame` 重 bake |
+| hit | 6 秒 | `--trim` |
+| death | 6 秒，最後倒地不動 | `--trim --hold 24`（倒地後保留 0.8 秒） |
+
+所有槽都用 `--root-motion inplace`。
+
+render 和 demo 會把英雄的武器（`moba_tripo_hero_visuals.lua` 的 weapons，同一組 grip_transform）掛在手骨上一起拍，方便判斷武器方向；不想掛時加 `--no-weapon`。
+
+### 9.3 品質檢查（bake 報告的 `qc`）
+
+`flowhmr_to_library.py` 在 bake 時記錄每幀 pelvis、Head、雙手、雙腳的位置，算出下面的數值，`flowhmr_hero_set.lua` 依槽判定（✗ 不可用，△ 要在 demo 確認）：
+
+| 指標 | 意義 | 判定 |
+|---|---|---|
+| `jitter_p95_deg`／`jitter_max_deg` | 關節角加速度，捕捉抖動時會在相鄰幀來回 | △ p95 > 3；✗ 最大 > 30 |
+| `lowest_foot_cm` | 腳低於地面多少 | △ < −6 cm |
+| `loop_wrap_cm`／`loop_step_p95_cm` | 循環最後一幀接回第一幀的跳動，和一般每幀移動相比 | △ 大於 2 倍一般移動＋1.5 cm |
+| `foot_skate_cm_s` | 著地腳的水平速度 | idle △ > 10 cm/s |
+| `motion_deg` | 整段的關節轉動量 | idle △ < 2（凍住）；動作 ✗ < 20（幾乎沒動） |
+| `highest_lowest_foot_cm` | 兩腳同時離地的高度 | move △ > 8 cm（變成跑步） |
+| `head_end_cm` | 最後一幀頭的高度 | death ✗ > 60 cm（沒倒下）；其他動作 △ 沒回到起始高度（差 > 20 cm） |
+| `hand_peak_cm_s` | 主手最高速度 | 攻擊類 △ < 150 cm/s（揮擊無力） |
+| `suggest_impact_s`／`suggest_contact_s` | 主手速度超過峰值一半到降回一半的區間 | 給 `critical_impact`／`critical_contact` 等參數當起點 |
+
+另外 retarget 本身的三項檢查（4.5）沒過時判 ✗。
+
+### 9.4 2026-11-10 Honda 整組試跑
+
+11 段 Grok 影片（idle、move、attack、critical、cast、hit、death，加上 Q 毫髮無傷、W 赤雷擊、R 戰國最強、extra1 奮起），全部跑完 infer → bake → verify-ue → retarget，品質檢查沒有 ✗。idle 循環 2.0 秒（接縫原始差 1.3°），走路循環 2.5 秒，攻擊 3.5 秒、暴擊 4.0 秒，死亡最後頭高 7.6 cm。△ 提醒：暴擊和毫髮無傷的主手速度偏低（重武器的慢揮與架槍本來就慢）；cast、毫髮無傷、赤雷擊偏長（4.8～5.9 秒）；戰國最強結束時沒有回到站姿高度；死亡時腳低於地面 6.6 cm。
+
+- demo：`target/flowhmr/sets/honda_tadakatsu/honda_tadakatsu-set.mp4`（左邊 Grok 原影片，右邊掛著遊戲武器的英雄）、`honda_tadakatsu-sheet.png`、`qc.md`。
+- 這批影片是在加入握法規則（9.1）之前生成的，槍被雙手斜持，英雄手上的槍方向不對；風格確認後重拍時會帶握法規則。
+- 這批動作**沒有送進遊戲**，要等使用者確認風格。

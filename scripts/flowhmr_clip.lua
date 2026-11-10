@@ -47,7 +47,7 @@ local REQUIRED={
 }
 
 local command=arg[1];local options={};local i=2
-local FLAGS={['--static-camera']=true,['--synthetic']=true,['--loop']=true,['--trim']=true}
+local FLAGS={['--static-camera']=true,['--synthetic']=true,['--loop']=true,['--trim']=true,['--no-weapon']=true}
 while i<=#arg do
   local key=arg[i];assert(key:match('^%-%-'),'unexpected argument '..key)
   if FLAGS[key] then options[key]=true;i=i+1 else options[key]=assert(arg[i+1],key..' needs a value');i=i+2 end
@@ -189,7 +189,7 @@ function steps.bake(name)
   assert(motion=='synthetic'or p.is_file(motion),'missing motion '..tostring(motion)..' (run infer, or pass --npz)')
   local out=p.join(WORK,'baked',name..'.fbx');p.mkdir_p(p.parent(out))
   local args={'--library',LIBRARY,'--motion',motion,'--out',out,'--report',p.join(WORK,'baked',name..'.json')}
-  for _,key in ipairs({'--face','--face-frame','--root-motion','--first','--last','--ratio','--loop-min','--loop-max','--blend','--hold','--hand'})do
+  for _,key in ipairs({'--face','--face-frame','--root-motion','--first','--last','--ratio','--loop-min','--loop-max','--blend','--hold','--trim-level','--hand'})do
     if options[key]then args[#args+1]=key;args[#args+1]=options[key]end
   end
   for _,flag in ipairs({'--loop','--trim'})do if options[flag]then args[#args+1]=flag end end
@@ -264,8 +264,11 @@ function steps.retarget(name)
   local src0,hero0=value.source_probe[tostring(frames[1])],value.hero_probe[tostring(frames[1])]
   for _,f in ipairs(frames)do
     local src,dst=value.source_probe[tostring(f)],value.hero_probe[tostring(f)]
-    local span=dst.Head[3]-math.min(dst.foot_l[3],dst.foot_r[3])
-    if span<0.6*ref_head or span>1.3*ref_head then failures[#failures+1]=('frame %d: hero head-to-foot %.1f cm vs reference head %.1f cm'):format(f,span,ref_head)end
+    -- Head to the farther foot in 3D: the same body length standing or lying (a death clip ends on the floor). A deep
+    -- crouch (red thunder slamming the floor) folds it to about half; a collapsed rig is far below.
+    local function dist(a,c)return math.sqrt((a[1]-c[1])^2+(a[2]-c[2])^2+(a[3]-c[3])^2)end
+    local span=math.max(dist(dst.Head,dst.foot_l),dist(dst.Head,dst.foot_r))
+    if span<0.45*ref_head or span>1.3*ref_head then failures[#failures+1]=('frame %d: hero head-to-foot %.1f cm vs reference head %.1f cm'):format(f,span,ref_head)end
     for _,hand in ipairs({'hand_l','hand_r'})do
       -- Only clear cases: a hand within 8% of body height of the head may land either side on a big-headed hero.
       local clear=math.abs(src[hand][3]-src.Head[3])>0.08*src.Head[3]
@@ -278,6 +281,26 @@ function steps.retarget(name)
   assert(#failures==0,'retargeted clip does not follow the source:\n'..table.concat(failures,'\n'))
   print(('flowhmr retarget: PASS %s -> %s (%d chains, facing %+d deg) %s'):format(name,hero,value.target_rig_chains,value.facing.correction_deg,value.retargeted_clip))
   return plan.result
+end
+
+-- The hero's weapon as the game attaches it (moba_tripo_hero_visuals.lua weapons and grip_transform), for the renders;
+-- nil for a hero without one or with --no-weapon.
+local function weapon_spec(hero)
+  if options['--no-weapon']then return nil end
+  local text=p.read(p.join(b.root,'scripts/lua_data/templates/moba_tripo_hero_visuals.lua'))
+  local row
+  for body in text:gmatch('\n%s*'..hero..'=(%b{})')do if body:match('^{mesh=')then row=body break end end
+  if not row then return nil end
+  local w=assert(load('return '..row,'weapon','t',{}))()
+  local fbx=p.join(b.root,'omfue/SourceArt/Structures/TripoStaticV1',w.mesh,w.mesh..'.fbx')
+  if not p.is_file(fbx)then return nil end
+  -- grip_transform of moba_tripo_hero_visuals.lua: the palm at (0,-7,0) of the hand frame.
+  local s,gx=w.length,w.grip*100
+  local t,rot
+  if w.along=='fingers'then t,rot={0,-7+s*gx,-s*w.center_z},{0,-90,0}
+  elseif w.hand=='hand_r' and not w.flip then t,rot={s*w.center_z,-7,-s*gx},{90,0,0}
+  else t,rot={-s*w.center_z,-7,s*gx},{-90,0,0}end
+  return {mesh=w.mesh,fbx=fbx,bone=w.hand,scale=s,translation_cm=t,rotation_deg=rot}
 end
 
 function steps.render(name,movie)
@@ -296,7 +319,7 @@ function steps.render(name,movie)
   local s=stamp();local plan_file=p.join(UE_PROJECT_DIR,'render-'..s..'.json')
   local plan={mode='render',movie=movie or nil,hero_head_cm=done.hero_ref_head_cm,hero=hero,frames=frames,hero_mesh=done.hero_mesh,library_mesh=done.library_mesh,source_clip=done.source_clip,
     retargeted_clip=done.retargeted_clip,out_dir=out_dir,result=p.join(out_dir,'render.json'),
-    hero_facing_deg=done.facing.hero_deg,library_facing_deg=done.facing.library_deg}
+    hero_facing_deg=done.facing.hero_deg,library_facing_deg=done.facing.library_deg,weapon=weapon_spec(hero)}
   j.write(plan_file,plan,false)
   if p.is_file(plan.result)then os.remove(plan.result)end
   for name in require('lfs').dir(out_dir)do if name:match('%.png$')then os.remove(p.join(out_dir,name))end end

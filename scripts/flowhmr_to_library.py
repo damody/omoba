@@ -40,6 +40,9 @@ parser.add_argument('--blend', type=int, default=8, help='frames before the seam
 parser.add_argument('--trim', action='store_true',
                     help='one action: crop the still lead-in and tail to the moving part, keeping --hold frames each side')
 parser.add_argument('--hold', type=int, default=6)
+parser.add_argument('--trim-level', type=float, default=0.3,
+                    help='--trim keeps where the smoothed motion passes this share of its peak (0.15 kept the slow breathing '
+                         'before a heavy wind-up: 4-6 s attacks on Honda 2026-11-10)')
 parser.add_argument('--hand', choices=('r', 'l', 'both'), default='r', help='weapon hand, for the contact suggestion')
 args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:])
 
@@ -207,11 +210,11 @@ if args.loop:
                    'seam_height_raw_cm': round(height_raw, 2), 'blend_frames': n}
     print(f'OM_FLOWHMR loop {a_}-{b_} ({b_ - a_} frames) seam {seam_raw:.1f} deg raw, blended over {n}')
 if args.trim:
-    # Per-frame motion: mean joint turn between neighbours, smoothed; the action is where it passes 15% of its peak.
+    # Per-frame motion: mean joint turn between neighbours, smoothed; the action is where it passes --trim-level of its peak.
     energy = q_angle(quats[first:last], quats[first + 1:last + 1]).mean(axis=1)
     smooth = np.convolve(energy, np.ones(5) / 5, mode='same')
     peak = float(smooth.max())
-    active = np.nonzero(smooth > 0.15 * peak)[0]
+    active = np.nonzero(smooth > args.trim_level * peak)[0]
     if len(active) and peak > 0.2:
         start, end = first + int(active[0]), first + int(active[-1]) + 1
         new_first, new_last = max(first, start - args.hold), min(last, end + args.hold)

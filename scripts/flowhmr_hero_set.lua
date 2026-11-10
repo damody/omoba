@@ -1,0 +1,392 @@
+-- A hero's whole motion set from Grok videos (docs/character_pipeline/flowhmr-mocap.md 第 9 節): style-specific prompts,
+-- looping idle/walk, quality gates and one demo, on top of scripts/flowhmr_clip.lua.
+--
+--   tools\lua\lua.exe scripts\flowhmr_hero_set.lua plan --hero honda_tadakatsu            prompts + plan, no Grok, no GPU
+--   tools\lua\lua.exe scripts\flowhmr_hero_set.lua run  --hero honda_tadakatsu [--slots idle,move] [--wait-live-lock 3600]
+--   tools\lua\lua.exe scripts\flowhmr_hero_set.lua qc   --hero honda_tadakatsu            gates over what run produced
+--   tools\lua\lua.exe scripts\flowhmr_hero_set.lua demo --hero honda_tadakatsu [--slots ...] [--wait-live-lock 3600]
+--   tools\lua\lua.exe scripts\flowhmr_hero_set.lua roster                                every hero's style and fallbacks
+--
+-- Output: target/flowhmr/sets/<hero>/{plan.json,prompts.md,status.json,qc.md,<hero>-set.mp4,<hero>-sheet.png}.
+-- Clip names are Fh_<Hero>_<Slot> (Fh_HondaTadakatsu_Idle). A video that exists is never generated again (Grok credit):
+-- pass --regenerate <slot[,slot]> to replace one on purpose. Nothing here writes omfue; adding a set to the game goes
+-- through scripts/mixamo_clips.lua with the hero's other clips (flowhmr-mocap.md 第 6 節).
+local script=debug.getinfo(1,'S').source:sub(2);local dir=assert(script:match('^(.*)[/\\]'));package.path=dir..'/?.lua;'..package.path
+local b=require('_bootstrap');local p,j,r=b.lib('path'),b.lib('json'),b.lib('process')
+local styles=require('flowhmr_styles')
+
+local WORK=p.join(b.root,'target/flowhmr')
+local LUA=p.join(b.root,'tools/lua/lua.exe')
+local CLIP=p.join(b.root,'scripts/flowhmr_clip.lua')
+local PYTHON=p.join(WORK,'venv/Scripts/python.exe')
+local PACKAGES=p.join(b.root,'docs/character_pipeline/packages')
+local VISUALS=p.join(b.root,'scripts/lua_data/templates/moba_tripo_hero_visuals.lua')
+local HEROES=p.join(b.root,'omfue/SourceArt/Characters/TripoV1')
+local FPS=30
+
+local command=arg[1];local options={};local i=2
+while i<=#arg do
+  local key=arg[i];assert(key:match('^%-%-'),'unexpected argument '..key)
+  options[key]=assert(arg[i+1],key..' needs a value');i=i+2
+end
+local function list(value)local out={};for v in (value or''):gmatch('[^,]+')do out[#out+1]=v;out[v]=true end return out end
+
+local function camel(id)return (id:gsub('^%l',string.upper):gsub('_(%w)',function(c)return c:upper()end))end
+
+-- ---- style -------------------------------------------------------------------------------------------------------------
+local visuals_text
+local function mesh_of(hero)
+  visuals_text=visuals_text or p.read(VISUALS)
+  return visuals_text:match('\n%s*'..hero..'={mesh=\'([%w_]+)\'')
+end
+local function package_hero(hero)
+  local file=p.join(PACKAGES,hero,'character.lua')
+  if not p.is_file(file)then return nil end
+  local ok,value=pcall(function()return dofile(file)({}).hero end)
+  return ok and value or nil
+end
+local function styles_of(hero)
+  local row=styles.HEROES[hero]or{}
+  local notes={}
+  local weapon=row.weapon
+  if not weapon then
+    local mesh=mesh_of(hero)
+    weapon=mesh and styles.MESH_CLASS[mesh]
+    if weapon then notes[#notes+1]='weapon from omfue mesh '..mesh else weapon='katana';notes[#notes+1]='weapon unknown: katana assumed'end
+  end
+  local class=assert(styles.WEAPONS[weapon],'unknown weapon class '..weapon)
+  local gender=row.gender;if not gender then gender=styles.DEFAULT_GENDER;notes[#notes+1]='gender defaulted to '..gender end
+  if not row.build then notes[#notes+1]='no build: athletic assumed' end
+  if not row.persona then notes[#notes+1]='no persona' end
+  local info=package_hero(hero)
+  return {hero=hero,gender=gender,build=row.build or'athletic',weapon=weapon,class=class,weight=class.weight,
+    persona=row.persona,skills=row.skills or{},title=info and info.display_name,notes=notes}
+end
+
+-- ---- abilities -----------------------------------------------------------------------------------------------------------
+local ORDER={Q=1,W=2,E=3,D=4,F=5,R=6,extra1=7,extra2=8}
+-- A flat text of an ability definition, to look for what it does (both package formats).
+local function flatten(value,out,depth)
+  out=out or{};depth=depth or 0
+  if depth>8 then return out end
+  if type(value)=='table'then for k,v in pairs(value)do out[#out+1]=tostring(k);flatten(v,out,depth+1)end
+  elseif type(value)=='string'then out[#out+1]=value end
+  return out
+end
+-- Active abilities of a hero package: schema 2 (abilities.lua) or schema 3 (v3.lua).
+local function abilities_of(hero)
+  local out={}
+  local v2,v3=p.join(PACKAGES,hero,'abilities.lua'),p.join(PACKAGES,hero,'v3.lua')
+  local file=p.is_file(v2)and v2 or p.is_file(v3)and v3
+  if not file then return out end
+  local ok,value=pcall(function()return dofile(file)({}).abilities end)
+  if not ok or type(value)~='table'then return out end
+  for _,a in ipairs(value)do
+    local kind=a.ability_type or a.kind
+    if kind~='passive'then
+      local name=a.name or(a.text and a.text.zh_TW and a.text.zh_TW.name)
+      out[#out+1]={id=a.id,action=a.action or a.slot,name=name,words=table.concat(flatten(a),' '):lower()}
+    end
+  end
+  table.sort(out,function(x,y)return (ORDER[x.action]or 9)<(ORDER[y.action]or 9)end)
+  return out
+end
+local function has(a,...)for _,word in ipairs({...})do if a.words:find(word,1,true)then return true end end return false end
+-- A motion for an ability without hand-written text, from what it does.
+local function skill_motion(a,style)
+  if style.skills[a.id]then return style.skills[a.id]end
+  local t=a.targeting or{}
+  if has(a,'dash')or has(a,'charge')or has(a,'leap')or has(a,'blink')or has(a,'teleport')then
+    return 'lunges forward in a fast two-step charge with the weapon leading, plants the feet hard, and returns to guard'
+  elseif has(a,'summon')then return 'sweeps one arm forward and points, commanding unseen troops to advance, then returns to guard'
+  elseif has(a,'projectile')or has(a,'line')or t.kind=='unit'or t.kind=='point'then
+    return style.class.attack and ('aims and '..style.class.attack:gsub('^%l',string.lower))
+      or 'whips the weapon forward and sends a strike flying at a target straight ahead, then returns to guard'
+  elseif has(a,'aoe')then return 'raises the weapon and brings it down into the floor in front of the body with force, then returns to guard'
+  elseif has(a,'heal')or (t.team=='ally')then return 'turns slightly and raises an open hand toward an ally beside them, holding a calm blessing gesture, then returns to guard'
+  elseif has(a,'buff')or has(a,'stat')then return 'gives a short powerful battle cry with the chest open and the weapon raised, then returns to guard'
+  end
+  return 'performs a short decisive casting gesture with the weapon and the free hand toward the front, then returns to guard'
+end
+
+-- ---- slots --------------------------------------------------------------------------------------------------------------
+-- Loops search their window inside [first, last] (last < 0 counts back from the clip end). Actions trim the still
+-- lead-in and tail, then face the contact frame (OmBodyFacingTests: hips and chest within 16 degrees at the hit).
+local SLOTS={
+  {slot='idle',seconds=10,loop={min=60,max=180,blend=12},first=15,last=-15},
+  {slot='move',seconds=10,loop={min=24,max=80,blend=6},first=45,last=-30,face='clip'},
+  {slot='attack',seconds=6,trim=true,contact=true},
+  {slot='critical',seconds=6,trim=true,contact=true},
+  {slot='cast',seconds=6,trim=true,contact=true},
+  {slot='hit',seconds=6,trim=true},
+  {slot='death',seconds=6,trim=true,hold=24},
+}
+local function person(style)
+  local noun=style.gender=='female'and'woman'or'man'
+  local text=('%s %s in plain grey training clothes'):format(styles.BUILD[style.build]or styles.BUILD.athletic,noun)
+  if style.class.prop then text=text..', holding '..style.class.prop end
+  if style.persona then text=text..', moving like '..style.persona end
+  text=(text:gsub('^%l',string.upper))..'.'
+  if style.class.prop then text=text..' '..styles.GRIP[styles.GRIP_OF[style.weapon]or'default']end
+  return text
+end
+local function motion(slot,style,ability)
+  local w=styles.WEIGHT[style.weight]
+  local strike=style.class.prop and'with the weapon'or'with the fists'
+  if slot=='idle'then
+    return 'Stands in place in a relaxed combat-ready guard for the whole clip, breathing, with small natural weight shifts; '
+      ..'never takes a step and never turns. '..styles.STANCE[style.gender]:gsub('^%l',string.upper)..'. '..w.idle
+  elseif slot=='move'then
+    return 'Starts at the far back of the room and walks straight toward the camera at a steady natural walking pace for '
+      ..'the whole clip, never stopping and never turning, the whole body always in frame. It is '..styles.GAIT[style.gender]..'. '..w.walk
+  elseif slot=='attack'then
+    return 'Stands in guard, then '..(style.class.attack or('performs one '..({heavy='heavy',medium='clean',light='quick'})[style.weight]..' basic attack '..strike..' at an opponent straight ahead'))
+      ..', then returns to the same guard. '..w.action
+  elseif slot=='critical'then
+    return 'Stands in guard, then '..(style.class.critical or('performs one big, powerful finishing strike '..strike
+      ..' at an opponent straight ahead, putting the whole body into it'))..', then returns to guard. '..w.action
+  elseif slot=='cast'then
+    return 'Stands in guard, then performs a short commanding spell-casting gesture: thrusts the free hand toward the front, '
+      ..'channels power for a moment with the body tense, and returns to guard. '..w.action
+  elseif slot=='hit'then
+    return 'Stands in guard, is suddenly struck hard in the chest by an unseen blow: '..styles.HIT[style.weight]..'.'
+  elseif slot=='death'then
+    return 'Stands in guard, is struck by a fatal blow, staggers, lets the weapon fall, drops to the knees and collapses '
+      ..'onto the floor, then lies completely still until the end of the clip.'
+  end
+  return 'Stands in guard, then '..skill_motion(ability,style)..'. '..w.action
+end
+
+local function plan_of(hero)
+  assert(hero and hero:match('^[a-z][a-z0-9_]*$'),'--hero required')
+  assert(p.is_file(p.join(HEROES,hero,hero..'.fbx')),'no Tripo rig for '..hero)
+  local style=styles_of(hero)
+  local rows={}
+  local function add(row,ability)
+    local slot_camel=row.slot:gsub('^ability_[a-z]%d+_',''):gsub('^%l',string.upper):gsub('_(%w)',function(c)return c:upper()end)
+    local out={slot=row.slot,name='Fh_'..camel(hero)..'_'..slot_camel,seconds=row.seconds,loop=row.loop,trim=row.trim,
+      contact=row.contact,hold=row.hold,first=row.first,last=row.last,face=row.face,
+      ability=ability and ability.id,ability_name=ability and ability.name,
+      prompt=person(style)..' '..motion(row.slot,style,ability)}
+    rows[#rows+1]=out
+  end
+  for _,row in ipairs(SLOTS)do add(row)end
+  for _,a in ipairs(abilities_of(hero))do
+    add({slot='ability_'..a.id,seconds=6,trim=true,contact=true},a)
+  end
+  return {schema='omoba.flowhmr-hero-set.v1',hero=hero,style={gender=style.gender,build=style.build,weapon=style.weapon,
+    weight=style.weight,hand=style.class.hand,persona=style.persona,notes=style.notes},slots=rows}
+end
+
+local function set_dir(hero)local d=p.join(WORK,'sets',hero);p.mkdir_p(d);return d end
+
+local function write_plan(plan)
+  local d=set_dir(plan.hero)
+  j.write(p.join(d,'plan.json'),plan,true)
+  local lines={'# '..plan.hero..' FlowHMR 動作組 prompt','',
+    ('- 性別 %s、體格 %s、武器 %s（%s）'):format(plan.style.gender,plan.style.build,plan.style.weapon,plan.style.weight),
+    '- 人設：'..tostring(plan.style.persona or'（未填）')}
+  for _,n in ipairs(plan.style.notes)do lines[#lines+1]='- 待確認：'..n end
+  lines[#lines+1]=''
+  lines[#lines+1]='| 槽 | 片段 | 秒 | 處理 | prompt |';lines[#lines+1]='|---|---|---|---|---|'
+  for _,row in ipairs(plan.slots)do
+    local how=row.loop and('循環 '..row.loop.min..'–'..row.loop.max..' 幀')or row.trim and'裁切'..(row.contact and'＋接觸幀朝向'or'')or''
+    lines[#lines+1]=('| %s%s | %s | %d | %s | %s |'):format(row.slot,row.ability_name and(' '..row.ability_name)or'',row.name,row.seconds,how,row.prompt)
+  end
+  p.write(p.join(d,'prompts.md'),table.concat(lines,'\n')..'\n',true)
+  return d
+end
+
+-- ---- quality gates --------------------------------------------------------------------------------------------------------
+-- fail: the clip is not usable as is; warn: look at it in the demo. Thresholds from the 2026-11-10 Honda run.
+local function gates(row,bake,retarget)
+  local out={}
+  local function check(level,ok,msg)if not ok then out[#out+1]={level=level,msg=msg}end end
+  if not bake then return {{level='fail',msg='no bake'}}end
+  local q=bake.qc or{}
+  check('fail',retarget==true,'retarget did not pass')
+  check('fail',(q.jitter_max_deg or 99)<=30,('jitter spike %.1f deg/frame^2'):format(q.jitter_max_deg or -1))
+  check('warn',(q.jitter_p95_deg or 99)<=3,('jittery: p95 %.1f deg/frame^2'):format(q.jitter_p95_deg or -1))
+  check('warn',(q.lowest_foot_cm or 0)>=-6,('a foot goes %.1f cm under the floor'):format(q.lowest_foot_cm or 0))
+  if row.loop then
+    check('fail',bake.loop~=nil,'no loop window')
+    check('warn',(q.loop_wrap_cm or 99)<=(q.loop_step_p95_cm or 0)*2+1.5,('loop wrap jumps %.1f cm (typical step %.1f)'):format(q.loop_wrap_cm or -1,q.loop_step_p95_cm or -1))
+  end
+  if row.slot=='idle'then
+    check('warn',(q.foot_skate_cm_s or 0)<=10,('idle feet slide %.1f cm/s'):format(q.foot_skate_cm_s or 0))
+    check('warn',(q.motion_deg or 0)>=2,'idle is frozen')
+    check('warn',(q.pelvis_range_cm or 0)<=8,('idle bobs %.1f cm'):format(q.pelvis_range_cm or 0))
+  elseif row.slot=='move'then
+    check('fail',(bake.loop and bake.loop.frames or 0)>=24,'walk cycle shorter than 0.8 s')
+    check('warn',(q.highest_lowest_foot_cm or 0)<=8,('both feet leave the floor by %.1f cm (a run, not a walk)'):format(q.highest_lowest_foot_cm or 0))
+  elseif row.slot=='death'then
+    check('fail',(q.head_end_cm or 999)<=60,('ends with the head %.0f cm up, not on the floor'):format(q.head_end_cm or -1))
+  else
+    check('fail',(q.motion_deg or 0)>=20,('barely moves (%.0f deg)'):format(q.motion_deg or 0))
+    check('warn',math.abs((q.head_end_cm or 0)-(q.head_start_cm or 0))<=20,'does not return to its starting height')
+    if row.contact then check('warn',(q.hand_peak_cm_s or 0)>=150,('weak strike: hand peak %.0f cm/s'):format(q.hand_peak_cm_s or 0))end
+    check('warn',(q.seconds or 0)<=4.0,('long for a %s: %.1f s'):format(row.slot,q.seconds or 0))
+  end
+  return out
+end
+
+-- ---- steps ----------------------------------------------------------------------------------------------------------------
+local function clip(args,log)
+  local result=r.run(LUA,{CLIP,table.unpack(args)},{cwd=b.root,check=false})
+  local text=(result.stdout or'')..(result.stderr or'')
+  if log then local f=assert(io.open(log,'ab'));f:write('\n$ flowhmr_clip '..table.concat(args,' ')..'\n',text);f:close()end
+  return result.exit_code==0,text
+end
+local function newer(a,b_)return p.is_file(a)and p.is_file(b_)and p.attributes(a).modification>=p.attributes(b_).modification end
+local function bake_args(row,plan,face_frame)
+  local args={'bake','--name',row.name,'--root-motion','inplace','--hand',plan.style.hand}
+  local function add(k,v)if v~=nil then args[#args+1]=k;args[#args+1]=tostring(v)end end
+  add('--first',row.first);add('--last',row.last)
+  if row.loop then args[#args+1]='--loop';add('--loop-min',row.loop.min);add('--loop-max',row.loop.max);add('--blend',row.loop.blend)end
+  if row.trim then args[#args+1]='--trim';add('--hold',row.hold)end
+  if face_frame then add('--face-frame',face_frame)else add('--face',row.face)end
+  return args
+end
+
+local function selected(plan)
+  local want=list(options['--slots'])
+  local rows={}
+  for _,row in ipairs(plan.slots)do if not options['--slots']or want[row.slot]or want[row.name]then rows[#rows+1]=row end end
+  assert(#rows>0,'no slot matches --slots '..tostring(options['--slots']))
+  return rows
+end
+local function load_status(hero)
+  local file=p.join(set_dir(hero),'status.json')
+  return p.is_file(file)and j.read(file)or{schema='omoba.flowhmr-hero-set-status.v1',hero=hero,slots={}},file
+end
+
+local function run(plan)
+  local status,status_file=load_status(plan.hero)
+  local regenerate=list(options['--regenerate'])
+  local wait=options['--wait-live-lock']or'3600'
+  local log_dir=p.join(set_dir(plan.hero),'logs');p.mkdir_p(log_dir)
+  for _,row in ipairs(selected(plan))do
+    local log=p.join(log_dir,row.name..'.log')
+    -- The prompt the video was made from: a kept video keeps the prompt recorded with it, not today's plan.
+    local previous=status.slots[row.slot]
+    local kept=not regenerate[row.slot]and p.is_file(p.join(WORK,'videos',row.name..'.mp4'))
+    local st={slot=row.slot,name=row.name,prompt=kept and previous and previous.prompt or row.prompt,steps={}}
+    status.slots[row.slot]=st
+    local function step(label,ok,text)
+      st.steps[#st.steps+1]={step=label,ok=ok}
+      j.write(status_file,status,true)
+      if not ok then st.error=label..': '..tostring(text):sub(-600);j.write(status_file,status,true)end
+      return ok
+    end
+    print(('== %s %s'):format(plan.hero,row.slot))
+    local video=p.join(WORK,'videos',row.name..'.mp4')
+    if regenerate[row.slot]or not p.is_file(video)then
+      local ok,text=clip({'video','--name',row.name,'--prompt',row.prompt,'--seconds',tostring(row.seconds)},log)
+      -- Grok refusing (ZDR, sign-in, quota) would refuse the next slot too: stop the set, spend nothing more.
+      if not step('video',ok,text)then j.write(status_file,status,true);error('Grok video failed for '..row.slot..'; set stopped (see '..log..')',0)end
+    end
+    local npz=p.join(WORK,'motions',row.name..'.npz')
+    local ok,text=true,''
+    if not newer(npz,video)then ok,text=clip({'infer','--name',row.name,'--static-camera','--wait-live-lock',wait},log)end
+    if step('infer',ok,text)then
+      ok,text=clip(bake_args(row,plan),log)
+      if ok and row.contact then
+        -- Face the clip where the blow lands: the contact frame in source frames.
+        local report=j.read(p.join(WORK,'baked',row.name..'.json'))
+        local contact=report.qc and report.qc.suggest_contact_s
+        if contact then ok,text=clip(bake_args(row,plan,report.first+math.floor(contact*FPS+0.5)),log)end
+      end
+      if step('bake',ok,text)then
+        ok,text=clip({'verify-ue','--clips',row.name},log)
+        if step('verify-ue',ok,text)then
+          ok,text=clip({'retarget','--name',row.name,'--hero',plan.hero},log)
+          step('retarget',ok,text)
+          st.retarget=ok
+        end
+      end
+    end
+    local bake_file=p.join(WORK,'baked',row.name..'.json')
+    st.bake=p.is_file(bake_file)and j.read(bake_file)or nil
+    st.gates=gates(row,st.bake,st.retarget)
+    j.write(status_file,status,true)
+    local fails=0;for _,g in ipairs(st.gates)do if g.level=='fail'then fails=fails+1 end end
+    print(('   %s: %s, %d gate(s) failed, %d warning(s)'):format(row.slot,st.error and('stopped at '..st.error:match('^[^:]+'))or'done',fails,#st.gates-fails))
+  end
+  return status
+end
+
+local function qc_report(plan)
+  local status=load_status(plan.hero)
+  local lines={'# '..plan.hero..' 動作組品質檢查','','| 槽 | 片段 | 秒 | 結果 | 抖動 p95 | 腳滑 cm/s | 建議 impact／contact | 問題 |','|---|---|---|---|---|---|---|---|'}
+  local all_ok=true
+  for _,row in ipairs(plan.slots)do
+    local st=status.slots[row.slot]
+    if st then
+      st.gates=gates(row,st.bake,st.retarget)
+      local q=st.bake and st.bake.qc or{}
+      local fails,msgs=0,{}
+      for _,g in ipairs(st.gates)do msgs[#msgs+1]=(g.level=='fail'and'✗ 'or'△ ')..g.msg;if g.level=='fail'then fails=fails+1 end end
+      all_ok=all_ok and fails==0
+      lines[#lines+1]=('| %s | %s | %.2f | %s | %s | %s | %s | %s |'):format(row.slot,row.name,q.seconds or 0,
+        fails>0 and'不通過'or(#msgs>0 and'通過（有提醒）'or'通過'),tostring(q.jitter_p95_deg or'-'),tostring(q.foot_skate_cm_s or'-'),
+        row.contact and(('%.2f／%.2f'):format(q.suggest_impact_s or -1,q.suggest_contact_s or -1))or'-',table.concat(msgs,'；'))
+    else
+      lines[#lines+1]=('| %s | %s | - | 未跑 | | | | |'):format(row.slot,row.name);all_ok=false
+    end
+  end
+  local file=p.join(set_dir(plan.hero),'qc.md');p.write(file,table.concat(lines,'\n')..'\n',true)
+  print(table.concat(lines,'\n'));print('flowhmr hero set qc: '..file)
+  return all_ok
+end
+
+local function demo(plan)
+  local status=load_status(plan.hero)
+  local wait=options['--wait-live-lock']or'3600'
+  local d=set_dir(plan.hero);local log=p.join(d,'logs','demo.log');p.mkdir_p(p.parent(log))
+  local manifest={hero=plan.hero,style=plan.style,slots={}}
+  for _,row in ipairs(selected(plan))do
+    local st=status.slots[row.slot]
+    if st and st.retarget then
+      local out=p.join(WORK,'demo',row.name..'-'..plan.hero..'.mp4')
+      local ok,text=true,''
+      if options['--rerender']or not newer(out,p.join(WORK,'retargeted',row.name..'-'..plan.hero..'.json'))then
+        ok,text=clip({'demo','--name',row.name,'--hero',plan.hero,'--wait-live-lock',wait},log)
+      end
+      if ok then
+        local q=st.bake.qc or{}
+        local fails={};for _,g in ipairs(gates(row,st.bake,st.retarget))do fails[#fails+1]=(g.level=='fail'and'FAIL 'or'warn ')..g.msg end
+        manifest.slots[#manifest.slots+1]={slot=row.slot,label=(row.slot:gsub('^ability_','skill ')),
+          name=row.name,video=out,frames=p.join(WORK,'movie',row.name..'-'..plan.hero),loop=row.loop~=nil,seconds=q.seconds,
+          prompt=st.prompt or row.prompt,gates=fails}
+      else print('flowhmr hero set demo: '..row.slot..' failed: '..text:sub(-400))end
+    end
+  end
+  assert(#manifest.slots>0,'nothing to show: run first')
+  local file=p.join(d,'demo-manifest.json');j.write(file,manifest,true)
+  local out,sheet=p.join(d,plan.hero..'-set.mp4'),p.join(d,plan.hero..'-sheet.png')
+  local result=r.run(PYTHON,{'-I',p.join(b.root,'scripts/flowhmr_set_demo.py'),'--manifest',file,'--out',out,'--sheet',sheet},{cwd=b.root,check=false})
+  io.write(result.stdout or'');assert(result.exit_code==0,'set demo compose failed:\n'..tostring(result.stderr):sub(-1200))
+  print('flowhmr hero set demo: '..out);print('flowhmr hero set sheet: '..sheet)
+end
+
+if command=='plan'then
+  local plan=plan_of(options['--hero']);local d=write_plan(plan)
+  print(p.read(p.join(d,'prompts.md')))
+elseif command=='run'then
+  local plan=plan_of(options['--hero']);write_plan(plan);run(plan);qc_report(plan)
+elseif command=='qc'then
+  os.exit(qc_report(plan_of(options['--hero']))and 0 or 1)
+elseif command=='demo'then
+  demo(plan_of(options['--hero']))
+elseif command=='roster'then
+  local count=0
+  for hero in require('lfs').dir(HEROES)do
+    if hero:match('^[a-z]')and not styles.NOT_HEROES[hero]and p.is_file(p.join(HEROES,hero,hero..'.fbx'))then
+      local s=styles_of(hero);count=count+1
+      print(('%-22s %-6s %-8s %-12s %-6s %d skills  %s'):format(hero,s.gender,s.build,s.weapon,s.weight,#abilities_of(hero),table.concat(s.notes,'; ')))
+    end
+  end
+  print(count..' heroes')
+else
+  error('usage: flowhmr_hero_set.lua plan|run|qc|demo|roster --hero <id> (see the header)',0)
+end
