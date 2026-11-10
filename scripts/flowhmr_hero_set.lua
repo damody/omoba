@@ -98,16 +98,16 @@ local function skill_motion(a,style)
   if style.skills[a.id]then return style.skills[a.id]end
   local t=a.targeting or{}
   if has(a,'dash')or has(a,'charge')or has(a,'leap')or has(a,'blink')or has(a,'teleport')then
-    return 'lunges forward in a fast two-step charge with the weapon leading, plants the feet hard, and returns to guard'
-  elseif has(a,'summon')then return 'sweeps one arm forward and points, commanding unseen troops to advance, then returns to guard'
+    return 'lunges forward in a fast two-step charge with the weapon leading, plants the feet hard'
+  elseif has(a,'summon')then return 'sweeps one arm forward and points, commanding unseen troops to advance'
   elseif has(a,'projectile')or has(a,'line')or t.kind=='unit'or t.kind=='point'then
     return style.class.attack and ('aims and '..style.class.attack:gsub('^%l',string.lower))
-      or 'whips the weapon forward and sends a strike flying at a target straight ahead, then returns to guard'
-  elseif has(a,'aoe')then return 'raises the weapon and brings it down into the floor in front of the body with force, then returns to guard'
-  elseif has(a,'heal')or (t.team=='ally')then return 'turns slightly and raises an open hand toward an ally beside them, holding a calm blessing gesture, then returns to guard'
-  elseif has(a,'buff')or has(a,'stat')then return 'gives a short powerful battle cry with the chest open and the weapon raised, then returns to guard'
+      or 'whips the weapon forward and sends a strike flying at a target straight ahead'
+  elseif has(a,'aoe')then return 'raises the weapon and brings it down into the floor in front of the body with force'
+  elseif has(a,'heal')or (t.team=='ally')then return 'turns slightly and raises an open hand toward an ally beside them, holding a calm blessing gesture'
+  elseif has(a,'buff')or has(a,'stat')then return 'gives a short powerful battle cry with the chest open and the weapon raised'
   end
-  return 'performs a short decisive casting gesture with the weapon and the free hand toward the front, then returns to guard'
+  return 'performs a short decisive casting gesture with the weapon and the free hand toward the front'
 end
 
 -- ---- slots --------------------------------------------------------------------------------------------------------------
@@ -115,9 +115,13 @@ end
 -- lead-in and tail, then face the contact frame (OmBodyFacingTests: hips and chest within 16 degrees at the hit).
 local SLOTS={
   {slot='idle',seconds=10,loop={min=60,max=180,blend=12},first=15,last=-15},
-  {slot='move',seconds=10,loop={min=24,max=80,blend=6},first=45,last=-30,face='clip'},
-  {slot='attack',seconds=6,trim=true,contact=true},
-  {slot='critical',seconds=6,trim=true,contact=true},
+  {slot='move',seconds=10,loop={min=14,max=60,blend=4},first=45,last=-30,face='clip'},
+  {slot='attack',seconds=6,trim=true,contact=true,variant=1},
+  {slot='attack_2',seconds=6,trim=true,contact=true,variant=2},
+  {slot='attack_3',seconds=6,trim=true,contact=true,variant=3},
+  {slot='critical',seconds=6,trim=true,contact=true,variant=1},
+  {slot='critical_2',seconds=6,trim=true,contact=true,variant=2},
+  {slot='critical_3',seconds=6,trim=true,contact=true,variant=3},
   {slot='cast',seconds=6,trim=true,contact=true},
   {slot='hit',seconds=6,trim=true},
   {slot='death',seconds=6,trim=true,hold=24},
@@ -131,32 +135,46 @@ local function person(style)
   if style.class.prop then text=text..' '..styles.GRIP[styles.GRIP_OF[style.weapon]or'default']end
   return text
 end
-local function motion(slot,style,ability)
+local function motion(slot,style,ability,variant)
   local w=styles.WEIGHT[style.weight]
   local strike=style.class.prop and'with the weapon'or'with the fists'
   if slot=='idle'then
-    return 'Stands in place in a relaxed combat-ready guard for the whole clip, breathing, with small natural weight shifts; '
-      ..'never takes a step and never turns. '..styles.STANCE[style.gender]:gsub('^%l',string.upper)..'. '..w.idle
+    -- A video game combat idle: the fighting stance every other clip starts from (its first frame is their first frame).
+    local guard=styles.COMBAT_GUARD[styles.GRIP_OF[style.weapon]or'default']or styles.COMBAT_GUARD.default
+    return 'Holds '..guard..' for the whole clip, like a fighting game character\'s idle: breathing hard, small tense weight '
+      ..'shifts and a slight bounce, menacing and ready to strike; never takes a step and never turns. '..w.idle
   elseif slot=='move'then
-    return 'Starts at the far back of the room and walks straight toward the camera at a brisk, fast pace for the whole clip, '
-      ..'never stopping and never turning, the whole body always in frame. It is '..styles.GAIT[style.gender]..'. '..w.walk
-  elseif slot=='attack'then
-    return 'Stands in guard, then '..(style.class.attack or('performs one fast, aggressive basic attack '..strike
-      ..' at an opponent straight ahead, a big exaggerated swing'))..', then snaps back to the same guard. '..w.action..' '..styles.GAME_STYLE
-  elseif slot=='critical'then
-    return 'Stands in guard, then '..(style.class.critical or('lunges into one brutal, devastating finishing blow '..strike
-      ..' at an opponent straight ahead, the most violent and fastest move of all, like a fighting game super move, the '
-      ..'whole body thrown into it'))..', then snaps back to guard. '..w.action..' '..styles.GAME_STYLE
-  elseif slot=='cast'then
-    return 'Stands in guard, then performs a sharp, dramatic spell-casting gesture: thrusts the free hand forward with force, '
-      ..'channels power for a beat with the whole body tense and the stance wide, and snaps back to guard. '..styles.GAME_STYLE
-  elseif slot=='hit'then
-    return 'Stands in guard, is suddenly struck hard in the chest by an unseen blow: '..styles.HIT[style.weight]..'. '..styles.GAME_STYLE
-  elseif slot=='death'then
-    return 'Stands in guard, is struck by a fatal blow, reels back dramatically, lets the weapon fall, drops to the knees and '
-      ..'collapses onto the floor, then lies completely still until the end of the clip. Dramatic, exaggerated video game death.'
+    return 'Runs on the spot facing the camera for the whole clip, a real running motion with full strides but staying in '
+      ..'place like on a treadmill, never stopping and never turning, the whole body always in frame. It is '
+      ..styles.GAIT[style.gender]..'. '..w.run
   end
-  return 'Stands in guard, then '..skill_motion(ability,style)..'. '..w.action..' '..styles.GAME_STYLE
+  local grip=styles.GRIP_OF[style.weapon]or'default'
+  local base=slot:gsub('_%d+$','')
+  local text
+  if base=='attack'then
+    local v=variant or 1
+    local own=style.class.attack and v==1 and style.class.attack
+    text='From the combat stance, '..(own or (styles.ATTACKS[grip]or styles.ATTACKS.default)[v])
+      ..', a big exaggerated basic attack. '..w.action
+  elseif base=='critical'then
+    local v=variant or 1
+    local own=style.class.critical and v==1 and style.class.critical
+    text='From the combat stance, '..(own or (styles.CRITICALS[grip]or styles.CRITICALS.default)[v])
+      ..'. A critical hit: far more powerful, violent and exaggerated than a basic attack, like a fighting game super '
+      ..'move, every muscle thrown into it. '..w.action
+  elseif slot=='cast'then
+    text='From the combat stance, performs a sharp, dramatic spell-casting gesture: thrusts the free hand forward with '
+      ..'force and channels power for a beat with the whole body tense and the stance wide.'
+  elseif slot=='hit'then
+    text='From the combat stance, is suddenly struck hard in the chest by an unseen blow: '..styles.HIT[style.weight]..'.'
+  elseif slot=='death'then
+    return 'From the combat stance, is struck by a fatal blow, reels back dramatically, lets the weapon fall, drops to the '
+      ..'knees and collapses onto the floor, then lies completely still until the end of the clip. Dramatic, exaggerated '
+      ..'video game death. The clip starts in exactly the combat stance of the first frame.'
+  else
+    text='From the combat stance, '..skill_motion(ability,style)..'. '..w.action
+  end
+  return text..' '..styles.GAME_STYLE..' '..styles.ENDING
 end
 
 local function plan_of(hero)
@@ -169,7 +187,8 @@ local function plan_of(hero)
     local out={slot=row.slot,name='Fh_'..camel(hero)..'_'..slot_camel,seconds=row.seconds,loop=row.loop,trim=row.trim,
       contact=row.contact,hold=row.hold,first=row.first,last=row.last,face=row.face,
       ability=ability and ability.id,ability_name=ability and ability.name,
-      prompt=person(style)..' '..motion(row.slot,style,ability)}
+      variant=row.variant,from_idle=row.slot~='idle'and row.slot~='move'or nil,
+      prompt=person(style)..' '..motion(row.slot,style,ability,row.variant)}
     rows[#rows+1]=out
   end
   for _,row in ipairs(SLOTS)do add(row)end
@@ -219,13 +238,12 @@ local function gates(row,bake,retarget)
     check('warn',(q.motion_deg or 0)>=2,'idle is frozen')
     check('warn',(q.pelvis_range_cm or 0)<=8,('idle bobs %.1f cm'):format(q.pelvis_range_cm or 0))
   elseif row.slot=='move'then
-    check('fail',(bake.loop and bake.loop.frames or 0)>=24,'walk cycle shorter than 0.8 s')
-    check('warn',(q.highest_lowest_foot_cm or 0)<=8,('both feet leave the floor by %.1f cm (a run, not a walk)'):format(q.highest_lowest_foot_cm or 0))
+    check('fail',(bake.loop and bake.loop.frames or 0)>=14,'run cycle shorter than 0.47 s')
+    check('warn',(q.highest_lowest_foot_cm or 0)>=1,'both feet never leave the floor (a walk, not a run)')
   elseif row.slot=='death'then
     check('fail',(q.head_end_cm or 999)<=60,('ends with the head %.0f cm up, not on the floor'):format(q.head_end_cm or -1))
   else
     check('fail',(q.motion_deg or 0)>=20,('barely moves (%.0f deg)'):format(q.motion_deg or 0))
-    check('warn',math.abs((q.head_end_cm or 0)-(q.head_start_cm or 0))<=20,'does not return to its starting height')
     if row.contact then check('warn',(q.hand_peak_cm_s or 0)>=150,('weak strike: hand peak %.0f cm/s'):format(q.hand_peak_cm_s or 0))end
     check('warn',(q.seconds or 0)<=4.0,('long for a %s: %.1f s'):format(row.slot,q.seconds or 0))
   end
@@ -248,11 +266,13 @@ local function bake_args(row,plan,face_frame)
   if row.trim then args[#args+1]='--trim';add('--hold',row.hold)end
   local speed=styles.SPEED[row.slot]or(row.ability and styles.SPEED.ability)or 1.0
   if math.abs(speed-1.0)>1e-6 then add('--speed',speed)end
-  -- Every slot keeps its feet on the floor; actions other than death end back in their starting guard.
+  -- Every slot keeps its feet on the floor. Actions end after the follow-through (the game blends 0.2 s back to idle,
+  -- 使用者 2026-11-10) and start from the combat idle's pose: the first frames ease from the idle loop's first frame.
   args[#args+1]='--ground'
-  if row.trim and row.slot~='death'then add('--settle',10)end
+  if row.from_idle and plan.idle_start then add('--start-pose',plan.idle_start);add('--start-blend',8)end
   -- Capture jitter (hit and rouse p95 3.7-3.9 on Honda round 2): sigma 1 frame takes it under 3 and keeps the blow.
-  if row.trim then add('--smooth',1.0)end
+  -- The run loop too (Honda run p95 5.5): the smoothing wraps around the loop's seam, so start and end still meet.
+  if row.trim or row.slot=='move'then add('--smooth',1.0)end
   if face_frame then
     add('--face-frame',face_frame)
     -- Pole weapons strike along the pole, from a side-on stance: face the pole, not the hips (Honda round 2).
@@ -273,9 +293,32 @@ local function load_status(hero)
   return p.is_file(file)and j.read(file)or{schema='omoba.flowhmr-hero-set-status.v1',hero=hero,slots={}},file
 end
 
+-- The combat idle's first video frame: every other clip's video starts from it (grok_video.lua --first-frame), so the
+-- same person stands in the same stance; and its loop's first capture frame, the pose their bakes start from.
+local function idle_refs(plan)
+  local idle
+  for _,row in ipairs(plan.slots)do if row.slot=='idle'then idle=row end end
+  if not idle then return end
+  local video=p.join(WORK,'videos',idle.name..'.mp4')
+  local still=p.join(set_dir(plan.hero),'idle-first-frame.png')
+  if p.is_file(video)and not newer(still,video)then
+    local res=r.run(PYTHON,{'-I','-c','import sys,cv2;c=cv2.VideoCapture(sys.argv[1]);ok,f=c.read();assert ok;cv2.imwrite(sys.argv[2],f)',video,still},{check=false})
+    assert(res.exit_code==0 and p.is_file(still),'could not read the idle video\'s first frame: '..tostring(res.stderr))
+  end
+  plan.idle_still=p.is_file(still)and still or nil
+  local report=p.join(WORK,'baked',idle.name..'.json')
+  local npz=p.join(WORK,'motions',idle.name..'.npz')
+  if p.is_file(report)and p.is_file(npz)and newer(report,npz)then
+    local loop=j.read(report).loop
+    plan.idle_start=npz..'@'..tostring(loop and loop.start or 0)
+  else plan.idle_start=nil end
+end
+
 local function run(plan)
   local status,status_file=load_status(plan.hero)
   local regenerate=list(options['--regenerate'])
+  if regenerate.all then for _,row in ipairs(plan.slots)do regenerate[row.slot]=true end end
+  idle_refs(plan)
   local wait=options['--wait-live-lock']or'3600'
   local log_dir=p.join(set_dir(plan.hero),'logs');p.mkdir_p(log_dir)
   for _,row in ipairs(selected(plan))do
@@ -294,7 +337,12 @@ local function run(plan)
     print(('== %s %s'):format(plan.hero,row.slot))
     local video=p.join(WORK,'videos',row.name..'.mp4')
     if regenerate[row.slot]or not p.is_file(video)then
-      local ok,text=clip({'video','--name',row.name,'--prompt',row.prompt,'--seconds',tostring(row.seconds)},log)
+      local args={'video','--name',row.name,'--prompt',row.prompt,'--seconds',tostring(row.seconds)}
+      if row.from_idle then
+        assert(plan.idle_still,'make the idle first: every action starts from its first frame')
+        args[#args+1]='--first-frame';args[#args+1]=plan.idle_still
+      end
+      local ok,text=clip(args,log)
       -- Grok refusing (ZDR, sign-in, quota) would refuse the next slot too: stop the set, spend nothing more.
       if not step('video',ok,text)then j.write(status_file,status,true);error('Grok video failed for '..row.slot..'; set stopped (see '..log..')',0)end
     end
@@ -325,6 +373,8 @@ local function run(plan)
     st.bake=p.is_file(bake_file)and j.read(bake_file)or nil
     st.gates=gates(row,st.bake,st.retarget)
     j.write(status_file,status,true)
+    -- A fresh idle is what the next slots start from (its first frame and its loop's first pose).
+    if row.slot=='idle'then idle_refs(plan)end
     local fails=0;for _,g in ipairs(st.gates)do if g.level=='fail'then fails=fails+1 end end
     print(('   %s: %s, %d gate(s) failed, %d warning(s)'):format(row.slot,st.error and('stopped at '..st.error:match('^[^:]+'))or'done',fails,#st.gates-fails))
   end

@@ -58,7 +58,8 @@ M.FACE_POLE={great_spear=true,cross_spear=true,naginata=true}
 M.GRIP_OF={great_spear='pole',cross_spear='pole',naginata='pole',staff='pole',club='axe',war_axe='axe',katana='blade',
   nodachi='blade',tanto='blade',bow='bow',short_bow='bow',matchlock='gun',dual_pistol='gun'}
 
--- How weight changes the movement. `action` goes into every strike, cast and skill; `idle` and `walk` into the loops.
+-- How weight changes the movement. `action` goes into every strike, cast and skill; `idle` and `run` into the loops.
+-- The move loop is a run (使用者 2026-11-10: 走路改成跑步動作來當成移動動作).
 -- Every action is video-game style (使用者 2026-11-10: 攻擊要夠誇張、暴擊要暴力要快、走路太慢): big readable poses,
 -- explosive speed, huge follow-through. Weight shows in how the body coils and lands, never in slowness.
 M.GAME_STYLE='Video game action style: exaggerated, dynamic and explosive, big readable silhouettes, every move fast and '
@@ -67,41 +68,40 @@ M.WEIGHT={
   heavy={
     action='The weapon is heavy: a short, powerful wind-up that coils the whole body, then an explosive, violent and very fast '
       ..'strike with a huge exaggerated follow-through that drags the body after it, a wide low stance that slams into the '
-      ..'floor at the impact, then a quick snap back to guard. The weight shows in the power and the impact, not in slowness.',
+      ..'floor at the impact, then a short heavy recovery. The weight shows in the power and the impact, not in slowness.',
     idle='Weight settled low on both feet, the heavy weapon held ready, chest rising with strong breathing, a menacing presence.',
-    walk='Heavy powerful steps that hit the floor hard, shoulders rolling with each stride, the weapon carried ready.',
+    run='A heavy, powerful charging run: big strides that pound the floor, the body leaning forward, shoulders driving, the heavy weapon carried ready.',
   },
   medium={
     action='Sharp and aggressive: a very short wind-up, a lightning-fast committed strike driven by the hips with a big '
-      ..'exaggerated follow-through, then a crisp snap back to guard.',
+      ..'exaggerated follow-through, then a short crisp recovery.',
     idle='Alert, coiled guard, weight evenly on both feet, ready to spring.',
-    walk='A confident, energetic stride, the weapon carried ready.',
+    run='A fast, determined combat run, leaning forward, the weapon carried ready.',
   },
   light={
     action='Light and blindingly fast: almost no wind-up, whip-fast flicks and spins on the balls of the feet, springy '
-      ..'footwork, exaggerated acrobatic flair, and an instant recovery.',
+      ..'footwork, exaggerated acrobatic flair, and a short instant recovery.',
     idle='Light on the balls of the feet, bouncing slightly, small quick weight shifts.',
-    walk='Light quick springy steps, nimble and bouncy.',
+    run='A light, very fast sprint on the balls of the feet, nimble and springy.',
   },
 }
 -- How the body takes a blow (the hit slot), by weight.
 M.HIT={
-  heavy='a hard, exaggerated recoil of the chest and head, one heavy stomp back, then a fast angry return to guard',
-  medium='a big snapping recoil of the chest and a quick step back, then a fast return to guard',
-  light='a big whiplash recoil, a light hop back, then an instant return to guard',
+  heavy='a hard, exaggerated recoil of the chest and head and one heavy stomp back',
+  medium='a big snapping recoil of the chest and a quick step back',
+  light='a big whiplash recoil and a light hop back',
 }
 -- Standing posture by gender (idle).
 M.STANCE={
   male='feet about shoulder width or wider, shoulders squared',
   female='feet closer together, upright and composed, one hip slightly settled',
 }
--- Gait by gender: the walk loop and the small weight shifts of the idle.
--- Both brisk (the game moves heroes at 350 units/s: a stroll looks like sliding).
+-- Gait by gender: the run loop (the move slot) and the small weight shifts of the idle.
 M.GAIT={
-  male='a brisk, fast masculine march into battle: long strides, a fairly wide track, firm heel strikes, shoulders squared '
-    ..'and swaying, a strong arm swing',
-  female='a brisk, fast feminine walk: quick light steps placed close to one line, a narrow track, upright posture with a '
-    ..'clear hip sway, a graceful arm swing',
+  male='a fast masculine run into battle: long powerful strides with both feet leaving the floor, a fairly wide track, '
+    ..'shoulders squared, a strong pumping arm swing',
+  female='a fast feminine run: quick light strides with both feet leaving the floor, the feet landing close to one line, '
+    ..'upright posture with a clear hip sway, a graceful arm swing',
 }
 -- Playback speed applied when baking (flowhmr_to_library.py --speed), on top of the prompt: generated video runs slower
 -- than game motion (Honda 2026-11-10 walk cycle 1.25 s, attacks 3.5-4 s).
@@ -110,6 +110,55 @@ M.GAIT={
 -- at DEMO_PLAYBACK and the game's play rate is where clips get faster.
 M.SPEED={idle=1.0,move=1.0,attack=1.0,critical=1.0,cast=1.0,hit=1.0,death=1.0,ability=1.0}
 M.DEMO_PLAYBACK=2.0
+
+-- 2026-11-10 使用者: idle 要有戰鬥感；所有動作從這個 idle 出發，只做前後搖就結束（遊戲 0.2 秒內插回 idle）；普攻、爆擊各三種，
+-- 爆擊要很大力很誇張。The idle's stance by grip type; every other clip's video starts from the idle video's first frame.
+M.COMBAT_GUARD={
+  pole='a deep, wide fighting stance side-on to the front, knees well bent, weight low and forward, the spear held level '
+    ..'in both hands at waist height with the tip pointing straight forward at an opponent, eyes fixed ahead',
+  axe='a deep, wide fighting stance, knees bent, weight low and forward, the axe held across the body in both hands, the '
+    ..'head raised and ready to strike forward',
+  blade='a low, wide fighting stance, knees bent, weight forward, the sword held out in front pointing at an opponent, '
+    ..'ready to cut',
+  bow='a ready archer stance side-on to the front, knees soft, the bow held low in front, ready to draw',
+  gun='a ready shooter stance, knees soft, weight forward, the gun held low in front, ready to raise and aim',
+  default='a low, wide fighting stance, knees bent, weight forward, fists up and ready',
+}
+M.ENDING='The clip starts in exactly the combat stance of the first frame. After the follow-through there is only a short '
+  ..'recovery and the motion ends there: never return to the starting stance.'
+-- Three basic attacks and three criticals by grip type (criticals: the most violent and exaggerated moves of all).
+M.ATTACKS={
+  pole={'drives the spear straight forward in a fast, powerful lunging thrust at an opponent straight ahead, the back leg '
+      ..'kicking long behind',
+    'whips the spear around in a wide, fast horizontal sweep across the front at waist height, the hips turning hard',
+    'snaps the spear up and smashes it down in a fast overhead strike onto an opponent straight ahead'},
+  axe={'swings the axe in a fast, heavy diagonal chop down at an opponent straight ahead',
+    'swings the axe in a wide, fast horizontal cleave across the front',
+    'heaves the axe overhead and smashes it straight down in front'},
+  blade={'slashes the sword in a fast diagonal cut down at an opponent straight ahead',
+    'cuts the sword in a fast horizontal slash across the front with a step in',
+    'lunges and drives the sword straight forward in a fast stab'},
+  default={'throws a fast, hard straight punch with a big step forward at an opponent straight ahead',
+    'throws a wide, powerful hook with the whole body turning',
+    'snaps a fast high kick forward'},
+}
+M.CRITICALS={
+  pole={'charges two explosive steps forward and drives the spear through an opponent in one devastating, all-out thrust, '
+      ..'the whole body stretched out behind it, the back foot leaving the floor',
+    'spins the whole body around in a full, violent 360 degree sweep with the spear held out at full length, then stops '
+      ..'in a deep low stance',
+    'leaps up with the spear raised high overhead in both hands and crashes down, slamming it into the floor in front with '
+      ..'a tremendous ground-shaking impact, landing in a deep crouch'},
+  axe={'spins a full turn and cleaves the axe through an opponent in one tremendous, all-out horizontal swing',
+    'leaps and smashes the axe down into the floor with a tremendous ground-shaking impact',
+    'charges forward and rips the axe up from the floor in a massive rising strike'},
+  blade={'dashes forward and cuts through an opponent in one devastating all-out slash, the body flying past the cut',
+    'spins a full turn with a huge, violent horizontal cut',
+    'leaps and brings the sword down in a tremendous overhead cleave, landing in a deep crouch'},
+  default={'charges forward and drives a devastating all-out punch through an opponent, the whole body thrown into it',
+    'spins a full turn into a huge, violent spinning kick',
+    'leaps and smashes both fists down into the floor with a tremendous impact'},
+}
 M.BUILD={
   burly='a tall, broad-shouldered, heavily built',
   stocky='a stocky, powerful',
@@ -128,13 +177,13 @@ M.HEROES={
     persona='a fearless veteran samurai general who never took a wound in battle: calm, immovable and overwhelming',
     skills={
       a07_unscathed='plants both feet wide, brings the heavy spear upright in front of the body in an unbreakable guard, '
-        ..'braces the whole body as if blows rain on it, holds firm without flinching for a moment, then relaxes back to guard',
+        ..'braces the whole body as if blows rain on it, holds firm without flinching for a moment',
       a07_red_thunder='whips the heavy spear high overhead with both hands and slams it down into the floor with '
-        ..'tremendous force, dropping into a deep low stance at the impact, then springs back to guard',
+        ..'tremendous force, dropping into a deep low stance at the impact',
       a07_strongest='stamps one foot hard, throws the chest open and roars a huge battle cry with the heavy spear thrust '
         ..'high overhead in both hands, the whole body swelling with power, then whips the spear down into a fierce wide stance',
       a07_rouse='gives a sharp shout, whirls the heavy spear in a fast figure-eight spin in front of the body with both '
-        ..'hands, and slams into an eager forward-leaning guard',
+        ..'hands, and ends leaning forward, eager for battle',
     },source='mesh weapon_tonbokiri; package A07; persona hand-written'},
   -- 2026-11-10 draft for the whole roster, for the user to review before the full run. source says where each field
   -- comes from: mesh = the omfue weapon model (moba_tripo_hero_visuals.lua weapons), package = the hero package text

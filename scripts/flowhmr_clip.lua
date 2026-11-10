@@ -153,6 +153,7 @@ function steps.video(name)
   local prompt=assert(options['--prompt'],'--prompt required')
   local out=p.join(WORK,'videos',name..'.mp4')
   local args={p.join(b.root,'scripts/grok_video.lua'),'--prompt',prompt,'--out',out,'--seconds',options['--seconds']or'6'}
+  if options['--first-frame']then args[#args+1]='--first-frame';args[#args+1]=options['--first-frame']end
   local result=r.run(p.join(b.root,'tools/lua/lua.exe'),args,{cwd=b.root,check=false})
   io.write(result.stdout or'')
   assert(result.exit_code==0 and p.is_file(out),'grok video failed:\n'..tostring(result.stderr):sub(-1200))
@@ -191,7 +192,7 @@ function steps.bake(name)
   assert(motion=='synthetic'or p.is_file(motion),'missing motion '..tostring(motion)..' (run infer, or pass --npz)')
   local out=p.join(WORK,'baked',name..'.fbx');p.mkdir_p(p.parent(out))
   local args={'--library',LIBRARY,'--motion',motion,'--out',out,'--report',p.join(WORK,'baked',name..'.json')}
-  for _,key in ipairs({'--face','--face-frame','--root-motion','--first','--last','--ratio','--loop-min','--loop-max','--blend','--hold','--trim-level','--hand','--speed','--settle','--smooth'})do
+  for _,key in ipairs({'--face','--face-frame','--root-motion','--first','--last','--ratio','--loop-min','--loop-max','--blend','--hold','--trim-level','--hand','--speed','--settle','--smooth','--start-pose','--start-blend'})do
     if options[key]then args[#args+1]=key;args[#args+1]=options[key]end
   end
   for _,flag in ipairs({'--loop','--trim','--ground','--face-weapon'})do if options[flag]then args[#args+1]=flag end end

@@ -51,6 +51,10 @@ parser.add_argument('--smooth', type=float, default=0.0,
                     help='Gaussian sigma in frames over the body rotations and the pelvis path (capture jitter; 0 = off)')
 parser.add_argument('--settle', type=int, default=0,
                     help='ease the last N frames back into the first pose (an action that ends where it started, in guard)')
+parser.add_argument('--start-pose', default=None,
+                    help='NPZ@FRAME: ease the first --start-blend frames from that capture frame body pose (an action '
+                         'that starts from the hero combat idle; the root keeps the heading of this clip)')
+parser.add_argument('--start-blend', type=int, default=8)
 parser.add_argument('--ground', action='store_true',
                     help='lift the pelvis on frames where a foot would go under the floor (bake twice: measure, then lift)')
 parser.add_argument('--speed', type=float, default=1.0,
@@ -232,6 +236,31 @@ if args.trim:
         trim_report = {'from': [first, last], 'to': [new_first, new_last], 'peak_deg_per_frame': round(peak, 2)}
         print(f'OM_FLOWHMR trim {first}-{last} -> {new_first}-{new_last}')
         first, last = new_first, new_last
+start_report = None
+if args.start_pose and not loop_report:
+    # 使用者 2026-11-10: every action starts from the combat idle. The video already starts from the idle's first frame;
+    # this takes the capture the rest of the way: frame `first` is the idle pose, easing into the clip's own motion.
+    path, _, at = args.start_pose.rpartition('@')
+    idle = np.asarray(np.load(path)['poses'], np.float64).reshape(-1, poses.shape[1], 3)
+    target = aa_to_q(idle[int(at), :BODY])
+
+    def yaw_of(q):
+        # Heading about SMPL's up axis (Y) of the root's forward (+Z).
+        w, x, y, z = q
+        fx, fz = 2 * (x * z + w * y), 1 - 2 * (x * x + y * y)
+        return np.arctan2(fx, fz)
+    turn = yaw_of(quats[first, 0]) - yaw_of(target[0])
+    target[0] = q_mul(np.array([np.cos(turn / 2), 0.0, np.sin(turn / 2), 0.0]), target[0])
+    n = max(1, min(args.start_blend, (last - first) // 3))
+    before = float(q_angle(quats[first, 1:], target[1:]).mean())
+    for k in range(first, first + n):
+        t = (k - first) / n
+        w = 1.0 - t * t * (3 - 2 * t)          # 1 at the first frame, easing to 0
+        delta = q_mul(q_conj(quats[k]), target)
+        quats[k] = q_mul(quats[k], q_pow(delta, w))
+    poses[:, :BODY] = q_to_aa(quats)
+    start_report = {'pose': args.start_pose, 'frames': n, 'start_to_idle_deg_before': round(before, 2)}
+    print(f'OM_FLOWHMR start from {args.start_pose} over {n} frames (was {before:.1f} deg off)')
 smooth_report = None
 if args.smooth > 0:
     # Jitter is frame-to-frame back-and-forth; a small Gaussian (sigma ~1 frame) removes it and keeps a blow's timing.
@@ -560,6 +589,6 @@ if args.report:
                    'first': first, 'last': last, 'source_frames': total, 'ratio': ratio, 'subject_pelvis_m': subject_height,
                    'facing_deg': degrees(facing), 'root_motion': args.root_motion, 'hands': hand_joints,
                    'probe_frame': mid, 'probe_world_cm': probe, 'loop': loop_report, 'trim': trim_report, 'speed': speed_report,
-                   'smooth': smooth_report, 'settle': settle_report, 'ground': ground_report, 'face_weapon': weapon_report,
+                   'smooth': smooth_report, 'start': start_report, 'settle': settle_report, 'ground': ground_report, 'face_weapon': weapon_report,
                    'qc': qc}, f, indent=1)
 print('OM_FLOWHMR wrote', args.out)

@@ -2,6 +2,8 @@
 --
 --   tools\lua\lua.exe scripts\grok_video.lua --prompt "..." --out target\flowhmr\videos\clip.mp4 [--seconds 6|10] [--resolution 480p|720p]
 --   tools\lua\lua.exe scripts\grok_video.lua --prompt-file prompt.txt --out ...
+--   ... --first-frame still.png   animate this image instead of generating one (every action of a hero starts from
+--   its idle's first frame: the same person in the same combat stance, flowhmr_hero_set.lua)
 --
 -- Grok only gets the two media tools (image_gen for the first frame, image_to_video to animate it): no shell, no
 -- file edits. The tools save under ~/.grok/sessions/... and reply with the absolute path, which is copied to --out.
@@ -24,15 +26,27 @@ local grok=options['--grok'] or p.join(home,'.grok/bin/grok.exe');assert(p.is_fi
 local MOCAP_RULES='One single person only. The whole body including both feet stays inside the frame for the entire clip. '
   ..'Locked-off static camera at chest height, no pan, no zoom, no cuts. Plain evenly lit studio background, flat floor. '
   ..'Realistic human proportions, natural physically plausible motion, no motion blur trails, no text.'
+local work=p.join(b.root,'target/grok-video',os.date('%Y%m%d-%H%M%S'));p.mkdir_p(work)
+local first_frame=options['--first-frame']
+local steps
+if first_frame then
+  -- Copied next to the log under an ASCII name: image_to_video once failed to read a path it was given.
+  local src=p.absolute(first_frame,b.root);assert(p.is_file(src),'missing --first-frame '..src)
+  first_frame=p.join(work,'first'..(src:match('%.%w+$')or'.png'));p.write(first_frame,assert(p.read(src,true)),true,true)
+  steps={'Make one video and nothing else. Use only this tool:',
+    ('1) image_to_video with the image %s as the first frame, duration %s, resolution_name %s, and a prompt describing the motion below. '
+      ..'The video starts exactly from that image: the same person, clothes, prop, pose and camera.'):format((first_frame:gsub('\\','/')),seconds,resolution)}
+else
+  steps={'Make one video and nothing else. Use only these tools, in this order:',
+    '1) image_gen with aspect_ratio 16:9: the first frame of the video, the person standing still in the starting pose described below.',
+    ('2) image_to_video with that image, duration %s, resolution_name %s, and a prompt describing the motion below.'):format(seconds,resolution)}
+end
 local instruction=table.concat({
-  'Make one video and nothing else. Use only these tools, in this order:',
-  '1) image_gen with aspect_ratio 16:9: the first frame of the video, the person standing still in a neutral ready pose.',
-  ('2) image_to_video with that image, duration %s, resolution_name %s, and a prompt describing the motion below.'):format(seconds,resolution),
+  steps[1],steps[2],steps[3] or '',
   'Reply with exactly one line: VIDEO=<absolute path the image_to_video tool returned>. If a tool fails, reply ERROR=<the tool error verbatim> and stop.',
   '','Motion and scene: '..prompt,'','Constraints: '..MOCAP_RULES},'\n')
-local work=p.join(b.root,'target/grok-video',os.date('%Y%m%d-%H%M%S'));p.mkdir_p(work)
 p.write(p.join(work,'instruction.txt'),instruction,true)
-local tools='image_gen,image_to_video'
+local tools=first_frame and 'image_to_video' or 'image_gen,image_to_video'
 local result=r.run(grok,{'-p',instruction,'--tools',tools,'--allow',tools,'--max-turns','6','--output-format','plain'},{cwd=work,check=false})
 local text=(result.stdout or'')..'\n'..(result.stderr or'')
 p.write(p.join(work,'grok.log'),text,true)
@@ -45,5 +59,5 @@ if text:find('not authenticated',1,true)or text:find('grok login',1,true)then er
 local video=text:match('VIDEO=([^\r\n]+%.mp4)')
 assert(result.exit_code==0 and video and p.is_file(video),'Grok did not return a video; see '..p.join(work,'grok.log')..'\n'..text:sub(-800))
 p.mkdir_p(p.parent(out));p.write(out,assert(p.read(video,true)),true,true)
-j.write(p.join(work,'summary.json'),{schema='omoba.grok-video.v1',prompt=prompt,seconds=tonumber(seconds),resolution=resolution,source=video,out=out},false)
+j.write(p.join(work,'summary.json'),{schema='omoba.grok-video.v1',prompt=prompt,seconds=tonumber(seconds),resolution=resolution,source=video,out=out,first_frame=first_frame},false)
 print('grok video: wrote '..out)

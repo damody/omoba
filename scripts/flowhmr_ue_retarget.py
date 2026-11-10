@@ -158,7 +158,32 @@ def tup_q(q): return (q.x, q.y, q.z, q.w)
 PALM = (0.0, -7.0, 0.0)
 
 
-def two_hand_fix(anim, spec):
+def source_hand_lines(source, keys, length, turn_deg):
+    # The captured person's wrists, left -> right, per frame of the retargeted clip, turned into the hero's component
+    # space (the retargeter turns the source root by `turn_deg`; the sign is chosen against the hero below). A full-size
+    # body holds a pole with the hands ~40 cm apart, where a chibi hero's palms end up a few cm apart and their line
+    # points anywhere (Honda attack/critical 2026-11-10: the spear stood upright while the video held it level).
+    rows = []
+    for i in range(keys):
+        pose = unreal.AnimPoseExtensions.get_anim_pose_at_time(source, length * i / max(1, keys - 1), unreal.AnimPoseEvaluationOptions())
+        get = lambda b: tup_v(unreal.AnimPoseExtensions.get_bone_pose(pose, b, unreal.AnimPoseSpaces.WORLD).translation)
+        rows.append({b: get(b) for b in ('hand_l', 'hand_r', 'upperarm_l', 'lowerarm_l', 'pelvis')})
+    arm = v_len(v_sub(rows[0]['lowerarm_l'], rows[0]['upperarm_l'])) + v_len(v_sub(rows[0]['hand_l'], rows[0]['lowerarm_l']))
+    lines = {}
+    # Candidate turns between the two component spaces: the retargeter's and the other quarter turns (+-180 alone cannot
+    # tell a wrong guess apart: Honda 2026-11-10 tips pointed backwards). The hero's palms pick one below.
+    for sign in (0.0, 90.0, 180.0, 270.0):
+        half = math.radians(sign) / 2
+        q = (0.0, 0.0, math.sin(half), math.cos(half))
+        lines[sign] = [(q_rot(q, v_sub(r['hand_r'], r['hand_l'])), v_len(v_sub(r['hand_r'], r['hand_l']))) for r in rows]
+    # The person's front hand, the one farther from the pelvis on the floor plane: > 0 when it is the right hand, so
+    # the tip runs past it (+line); the hero's palms are too close together to tell.
+    flat = lambda v: math.hypot(v[0], v[1])
+    front = [(flat(v_sub(r['hand_r'], r['pelvis'])) - flat(v_sub(r['hand_l'], r['pelvis']))) / max(arm, 1e-6) for r in rows]
+    return lines, arm, front
+
+
+def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
     ctrl = anim.get_editor_property('controller')
     keys = unreal.AnimationLibrary.get_num_frames(anim) + 1
     length = anim.get_play_length()
@@ -190,12 +215,36 @@ def two_hand_fix(anim, spec):
     # where the feet point, a little down, as a forward thrust.
     arm0 = v_len(v_sub(frames[0]['lowerarm_l']['p'], frames[0]['upperarm_l']['p'])) + \
         v_len(v_sub(frames[0]['hand_l']['p'], frames[0]['lowerarm_l']['p']))
-    lines, last, spread = [], None, 0
-    for row in frames:
+    src_lines, src_arm, src_front = source_hand_lines(source, keys, length, turn_deg) if source else (None, 0.0, None)
+    if src_lines:
+        # The turn's sign: the one whose lines agree with the hero's palms where those are clearly apart.
+        def agree(sign):
+            total = 0.0
+            for row, (d, n) in zip(frames, src_lines[sign]):
+                hd = v_sub(v_add(row['hand_r']['p'], q_rot(row['hand_r']['q'], PALM)), v_add(row['hand_l']['p'], q_rot(row['hand_l']['q'], PALM)))
+                if v_len(hd) > 0.25 * arm0 and n > 1e-3:
+                    total += v_dot(v_norm(hd), v_norm(d))
+            return total
+        scores = {sign: agree(sign) for sign in src_lines}
+        sign = max(scores, key=scores.get)
+        src_lines = src_lines[sign]
+        result['two_hand_source_turn_deg'] = sign
+        result['two_hand_source_turn_scores'] = {str(k): round(v, 1) for k, v in scores.items()}
+    lines, last, spread, from_source, src_used = [], None, 0, 0, []
+    for k, row in enumerate(frames):
         rp = v_add(row['hand_r']['p'], q_rot(row['hand_r']['q'], PALM))
         lp = v_add(row['hand_l']['p'], q_rot(row['hand_l']['q'], PALM))
         d = v_sub(rp, lp)
-        if v_len(d) > 1.5 * arm0:
+        sd, sn = src_lines[k] if src_lines else (None, 0.0)
+        # A full-size person holds a 3 m spear with the hands up to ~1 m apart (more than 1.5 arms); past both arms plus
+        # the shoulders (2.4 arms) the capture lost a hand.
+        used = bool(src_lines and 0.25 * src_arm < sn <= 2.4 * src_arm)
+        src_used.append(used)
+        if used:
+            # The person's hands on the pole: their line is the pole's.
+            last = v_norm(sd)
+            from_source += 1
+        elif (src_lines and sn > 2.4 * src_arm) or (not src_lines and v_len(d) > 1.5 * arm0):
             fwd = (0.0, 0.0, 0.0)
             for side in ('l', 'r'):
                 step = v_sub(row['ball_' + side]['p'], row['foot_' + side]['p'])
@@ -208,13 +257,21 @@ def two_hand_fix(anim, spec):
             last = v_norm(d)
         lines.append(last)
     result['two_hand_spread_frames'] = spread
+    result['two_hand_source_line_frames'] = from_source
+    if src_lines:
+        apart = sorted(n / max(src_arm, 1e-6) for _, n in src_lines)
+        result['two_hand_source_apart_arms'] = [round(apart[int(q * (len(apart) - 1))], 2) for q in (0.0, 0.25, 0.5, 0.75, 1.0)]
     fallback = next((d for d in lines if d), None)
     lines = [d or fallback for d in lines]
     # Which end is the tip: past the front hand, the palm farther from the pelvis (a right-handed spear stance often has
     # the left hand forward, so "past the right fist" alone pointed thrusts back), then toward where the feet point.
     if fallback:
         dots = []
-        for row, d in zip(frames, lines):
+        for k, (row, d) in enumerate(zip(frames, lines)):
+            if src_lines and src_used[k]:
+                # Lines from the person run left -> right wrist: keep them when the right hand is in front.
+                dots.append(src_front[k])
+                continue
             fwd = (0.0, 0.0, 0.0)
             for side in ('l', 'r'):
                 step = v_sub(row['ball_' + side]['p'], row['foot_' + side]['p'])
@@ -398,7 +455,7 @@ def retarget():
     out = retargeted[0]
     unreal.EditorAssetLibrary.save_loaded_asset(out)
     if (plan.get('weapon') or {}).get('two_hand'):
-        two_hand_fix(out, plan['weapon'])
+        two_hand_fix(out, plan['weapon'], clip, turn)
     result['source_clip'] = clip.get_path_name()
     result['hero_mesh'] = hero.get_path_name()
     result['library_mesh'] = library.get_path_name()
