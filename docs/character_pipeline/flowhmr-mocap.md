@@ -405,7 +405,7 @@ dry-run 產生 `docs/character_pipeline/flowhmr-prompts.md`：一張總表（性
 
 11 段都用新 prompt 重拍（有一次 Grok 的 `image_to_video` 讀不到自己產生的首幀，從那一槽接著重拍），全部沒有 ✗；△ 提醒：受擊、奮起抖動略高（p95 3.7～3.9），毫髮無傷 4.2 秒偏長。長度：走路循環 1.87 秒（第一輪 2.5 秒），攻擊 2.33 秒（3.5），暴擊 2.5 秒（4.0）。雙手握持：攻擊、暴擊、受擊、死亡、idle、走路、毫髮無傷都沒有搆不到的幀；施法 11／120 幀、赤雷擊 17／102 幀、戰國最強 18／68 幀、奮起 4／43 幀搆不到（舉槍過頭時，最遠離槍桿 4～5 cm）。
 
-- demo：`target/flowhmr/sets/honda_tadakatsu/honda_tadakatsu-set.mp4`；縮圖 `honda_tadakatsu-sheet.png`；和第一輪並排比較 `honda_tadakatsu-compare.png`；第一輪的備份在 `v1/`。
+- demo：`target/flowhmr/sets/honda_tadakatsu/honda_tadakatsu-set.mp4`；縮圖 `honda_tadakatsu-sheet.png`。（第一輪備份與比較圖已於 2026-11-10 依使用者指示刪除。）
 - 還沒送進遊戲。
 
 ### 9.8 遊戲端：雙手握持與長槍類的正面檢查（影子專案，尚未送進 live）
@@ -445,7 +445,7 @@ dry-run 產生 `docs/character_pipeline/flowhmr-prompts.md`：一張總表（性
 使用者回報：「左邊的影片有加速，右邊的動畫速度沒加速」。逐幀比對後找到原因：`run_v2m_demo_generation.py` 會依影片檔名，把 30 fps 轉檔、追蹤、SAM 特徵存成快取（`third_party/flowhmr/output/<name>/`），之後同名影片直接沿用。第二輪用同一個檔名重新生成影片，結果 FlowHMR 擷取的是**第一輪舊影片**的動作。demo 左邊放新影片、右邊放舊影片的動作，時間對不上，看起來像右邊比較慢。之前「動畫比影片的動作還慢」應該也是這個原因。
 
 - 修正：`flowhmr_clip.lua infer` 一律加 `--overwrite`。
-- Honda 11 槽用現有影片重新擷取（沒有呼叫 Grok），舊的擷取結果備份在 `target/flowhmr/sets/honda_tadakatsu/v2-stale-motions/`。
+- Honda 11 槽用現有影片重新擷取（沒有呼叫 Grok）；錯誤的舊擷取結果已刪除。
 - 重定向檢查：雙手武器的左手是貼在槍桿上的，不跟原影片比對「手在不在頭上」，只檢查右手。
 - 結果：11 槽全部通過，身體動作的時間點和影片一致（爆擊、赤雷、最強逐幀對照過）。
 - 還沒解決：普攻、爆擊有幾幀槍桿方向不對。原因是兩手太靠近時，兩手連線推出來的槍桿方向不準。
