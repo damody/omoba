@@ -169,7 +169,9 @@ function steps.infer(name)
     error('FlowHMR inputs missing (third_party/flowhmr/...):\n'..table.concat(lines,'\n'),0)
   end
   local run=p.join(WORK,'runs',name..'-'..stamp());p.mkdir_p(run)
-  local args={p.join(FLOWHMR,'run_v2m_demo_generation.py'),video,'--device','cuda:0'}
+  -- --overwrite: FlowHMR caches the 30 fps transcode, tracking and SAM features per video name and reuses them; a video
+  -- regenerated under the same name would otherwise be captured from the old one's features (round 2 Honda did).
+  local args={p.join(FLOWHMR,'run_v2m_demo_generation.py'),video,'--device','cuda:0','--overwrite'}
   if static then args[#args+1]='--static_camera' else args[#args+1]='--vggt_interval';args[#args+1]=options['--vggt-interval']or'10'end
   if options['--steps']then args[#args+1]='--steps';args[#args+1]=options['--steps']end
   print('flowhmr infer: '..video)
@@ -296,7 +298,8 @@ function steps.retarget(name)
     local function dist(a,c)return math.sqrt((a[1]-c[1])^2+(a[2]-c[2])^2+(a[3]-c[3])^2)end
     local span=math.max(dist(dst.Head,dst.foot_l),dist(dst.Head,dst.foot_r))
     if span<0.45*ref_head or span>1.3*ref_head then failures[#failures+1]=('frame %d: hero head-to-foot %.1f cm vs reference head %.1f cm'):format(f,span,ref_head)end
-    for _,hand in ipairs({'hand_l','hand_r'})do
+    -- A two-handed weapon puts the left hand on the shaft (two_hand_fix), so only the right hand follows the source there.
+    for _,hand in ipairs(value.two_hand and {'hand_r'} or {'hand_l','hand_r'})do
       -- Only clear cases: a hand within 8% of body height of the head may land either side on a big-headed hero.
       local clear=math.abs(src[hand][3]-src.Head[3])>0.08*src.Head[3]
       if clear and (src[hand][3]>src.Head[3])~=(dst[hand][3]>dst.Head[3])then failures[#failures+1]=('frame %d: %s above-head differs'):format(f,hand)end
