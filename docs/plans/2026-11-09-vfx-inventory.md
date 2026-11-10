@@ -380,41 +380,55 @@
   - 測試 `fx_pipeline_test` 23 項通過。
 - 召喚物、陷阱、牽制連線這類要大改錄影台的，不再追，維持只有預覽確認。
 
-## 總結（2026-11-10，第 25 批後，盤點表 886 項）
+第 26 批（處理留給使用者決定的事項；巡檢依「無人值守、自己決定」的授權交辦）：
 
-分類依據：
-- 實機 log：`OM_CUE … art=effect`、`OM_STATUS_CUE … art=1`、`OM_CUE_LOOP`。
-- 通用事件：依第 15 批對局截圖、spotlight 錄影與第 24 批逐項判斷。
-- 與內建暈眩、定身共用狀態 key 的 5 個，算實機確認（畫面播的是內建外觀）。
+- 太原雪齋 Q 自然屏障（已修）：
+  - 原因：腳本端 `parallel_world_adapter::spawn_summoned_unit`（E620）放置會擋路的召喚物時，不要求能從施放者走到。結算端 `cast_settlement::plan_summons` 卻仍要求每塊岩石都能從施放者走到。錄影台有樹，任一塊岩石在樹後面，就整次被 `summon_placement` 拒絕。
+  - 修正：結算端改成與腳本端一致，`blocks_pathing` 的召喚物不要求這條路徑。傷害、數量、範圍都不變。
+  - 測試 `a_pathing_blocker_need_not_be_reachable_from_its_caster`：封閉圍欄裡的岩石可以放下；會走路的召喚物則不會被放進圍欄。
+  - 重錄：`cast ok`，0 次拒絕，施放後 1.6 秒立起 16 塊岩石（`ingame_b26_taigen_q.jpg`）。
+  - 後續：岩石沒有模型，畫面上只有選取圈和血條。
+- hidden 狀態的外觀（已做，四層改法）：
+  - `scripts/status_cues.lua` 產生兩個輸出：
+    - `templates/status_looks.lua`：hidden 狀態 id 對應 cue。編譯後的 v3 狀態不帶 `cue`，所以另外產生這份。
+    - `status-cues-v1.json` 的 `cue_only` 清單。
+  - `status_buffs.lua`：這些狀態建立 cue_only buff，排在最後，既有 buff id 不變；一律不公開。
+  - `omoba-template-ids`：產生 `buff_is_cue_only`。`runtime_fact_state` 的區域外觀不使用 cue_only buff，因為區域會送給所有看得到的隊伍。
+  - Unreal：`OmStatusLook::IsCueOnly`，HUD 的狀態清單跳過這些項目。
+  - 敵方收不到：由既有的公開過濾保證。測試 `a_hidden_status_look_reaches_its_owner_team_only`。
+  - 共 41 個 hidden 外觀。重錄竹中：兩隻式神身上的 `a04w_ambient` 都有播放，畫面上竹中身邊出現金色地面印記（`ingame_b26_takenaka_hidden_look.jpg`）。
+  - 其他 hidden 外觀現在都能播放，但還沒逐一重錄，所以列為只有預覽確認。
+- 近距離投射物丟失 cue（已做，只改表現）：
+  - `team_projector::advance_flight_cues`：投射物在這個隊伍拿到它之前就結束時，飛行 cue 改在施放者身上播一次，持續 0.4 秒；只送給看得到施放者的隊伍。
+  - 命中判定、可見規則都不變；沒拿到投射物實體的隊伍仍然拿不到。
+  - 測試 `a_flight_retired_before_this_team_had_it_plays_briefly_on_a_caster_it_sees`。
+  - 重錄佐久間 Q：`a24w_blood_shot` 播放，施放後 0.85 秒佐久間胸前出現白色彈光（`ingame_b26_sakuma_q.jpg`）。
+- 預設陣容的 `NS_AI_*` 規格（只評估，沒改）：
+  - 現況：
+    - `omfue/VFXSpecs` 有 9 位英雄、221 份 JSON 規格，`bindings.draft.json` 是草稿綁定。
+    - 規格的貼圖要用 AI 生成（prompt），目標資產 `/Game/AIVFX/*` 一個都不存在。
+    - `OmAbilityVfxCatalog` 已有技能清單，但沒有任何路徑；消費端 `AOmUnitActor::PlayAbilityVfx` 已經寫好，有路徑就播 Cast、Area、Impact、Aura。
+  - 影響：要接線，得先用另一套生成器建出 221 個 Niagara 與貼圖，再把路徑寫進 codegen。這些技能目前已由 NS_gen 的 cue 播放（預設陣容 82 項中 73 項已實機確認）。兩套同時存在時，同一技能會疊兩層特效。
+  - 建議：不接線。之後若要用，先把規格轉成 `scripts/fx_gen` 的 spec，或刪掉草稿。由使用者決定。
+
+## 總結（2026-11-10，第 26 批後，盤點表 886 項）
 
 | 分組 | 實機確認 | 只有預覽確認 | 刻意不顯示 | 留給使用者決定 |
 |---|---|---|---|---|
-| 預設 Bot 陣容（82） | 73 | 6 | 3 | 0 |
+| 預設 Bot 陣容（82） | 73 | 9 | 0 | 0 |
 | Spotlight 十位（122） | 118 | 2 | 2 | 0 |
-| 其他本體英雄（534） | 464 | 19 | 50 | 1 |
-| 道具（121） | 104 | 10 | 7 | 0 |
+| 其他本體英雄（534） | 466 | 37 | 31 | 0 |
+| 道具（121） | 104 | 15 | 2 | 0 |
 | 通用事件（27） | 23 | 3 | 0 | 1 |
-| **合計（886）** | **782** | **40** | **62** | **2** |
+| **合計（886）** | **784** | **66** | **35** | **1** |
 
-- 刻意不顯示 62 項：
-  - 27 項是掛在 hidden 狀態上的外觀 cue，見下方第 1 項。
-  - 35 項是音效、手勢、賣出這類本來就沒有畫面的 cue。
-- 只有預覽確認 40 項：生成後都在 VFXLite 拍過照，但錄影裡沒有觸發。原因多半要另外搭場景：
-  - 牽制連線、數字事件
-  - 特定召喚物與建築
-  - 陷阱被踩
-  - 隱藏被動
-  - 特定時機的道具（被指定時、移動中、傳送）
-  - 浪人十手
-  - 塔攻擊、通用護盾（見第 24 批）
+- 刻意不顯示 35 項：音效、手勢、賣出這類本來就沒有畫面的 cue。
+- 只有預覽確認 66 項：
+  - 26 項是 hidden 外觀，第 26 批後已經會播放，但還沒逐一重錄。
+  - 其餘要另外搭場景：牽制連線、數字事件、召喚物、陷阱、隱藏被動、特定時機的道具、浪人十手、塔攻擊、通用護盾。
+- 留給使用者決定：只剩 `NS_AI_*` 規格要不要接線（見上方評估）。
 
-留給使用者決定的事項：
-1. hidden 狀態的外觀 cue：要不要只給擁有方看到。需要改四層，見下方。影響 27 項。
-2. 近距離投射物丟失 cue：投射物在隊伍看見它之前就命中消失，cue 隨飛行一起被丟掉。修正要改伺服器投影，所以沒做。直接影響佐久間 Q `a24w_blood_shot`，實戰中任何近距離投射物都會發生。
-3. 太原雪齋 Q 自然屏障整次被拒（`summon_placement`）。屬於玩法規則，見下方。
-4. 預設陣容的 `NS_AI_*` 規格還沒接線（`evt_ai_vfx_unwired`）。
-
-後續事項（待使用者決定，玩法規則，不改）：太原雪齋 Q 自然屏障整次被拒
+後續事項（第 26 批已修，以下保留當時的追查紀錄）：太原雪齋 Q 自然屏障整次被拒
 
 - 重現：
   1. 執行 `tools\lua\lua.exe scripts
@@ -430,7 +444,7 @@ ecord_hero_spotlight.lua --hero taigen_sessai`。
   - 岩石 `blocks_pathing = true`，不受友方佔位影響，可以排除互相擋位。
 - 要修得改規則（岩石的擁有者語意或召喚檢查），留給使用者決定。
 
-後續事項（待使用者決定）：讓 hidden 狀態的外觀 cue 只給擁有方看到
+後續事項（第 26 批已做，以下保留當時的規劃）：讓 hidden 狀態的外觀 cue 只給擁有方看到
 
 - 現況：
   - `scripts/lua_data/templates/status_buffs.lua:53` 只給 `buff`／`debuff` 狀態建立 buff 項目。hidden 狀態沒有 buff id，`BuffVisualState::from_store`（`omoba-core/src/runtime/buff_visual_state.rs:23`）就把它丟掉，畫面端永遠收不到它的 cue。

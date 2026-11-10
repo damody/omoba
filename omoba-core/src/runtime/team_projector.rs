@@ -1702,8 +1702,11 @@ fn project_cue(
     });
 }
 
-/// A flight's launch cue per projectile, and whether this team's current disclosure of it has played it.
-type FlightCues = BTreeMap<u64, (OrderedFact, bool)>;
+/// A flight's launch cue per projectile, whether this team's current disclosure of it has played it, and
+/// whether any disclosure ever did.
+type FlightCues = BTreeMap<u64, (OrderedFact, bool, bool)>;
+/// How long the stand-in of a flight this team never saw lasts on its caster (Fixed64 raw, 1024 = 1 s).
+const UNSEEN_FLIGHT_CUE_RAW: i64 = 410;
 const MAX_TEAM_FLIGHT_CUES: usize = 512;
 
 fn is_flight_cue(ordered: &OrderedFact) -> bool {
@@ -1714,6 +1717,10 @@ fn is_flight_cue(ordered: &OrderedFact) -> bool {
 /// The body of a flight is drawn on the flight's own entity, and a team only has that entity once it
 /// is disclosed: some ticks after the launch, or mid flight when the flight comes into sight. So the
 /// launch cue waits here until the flight retires and plays on each disclosure.
+/// A flight that retires before this team ever had it (a hit at close range lands in the tick or two before a
+/// new entity is disclosed) still shows once: its cue plays briefly on its caster, for a team that sees the
+/// caster (project_cue needs the caster visible). Presentation only: what hits and who sees what are unchanged
+/// (vfx inventory batch 26; the flight entity itself is still never named to a team that did not have it).
 fn advance_flight_cues(
     held: &mut FlightCues,
     facts: &[OrderedFact],
@@ -1724,19 +1731,31 @@ fn advance_flight_cues(
 ) {
     for fact in facts {
         if let (true, ObservableFact::Cue { at_unit: Some(flight), .. }) = (is_flight_cue(fact), &fact.fact) {
-            if held.len() < MAX_TEAM_FLIGHT_CUES { held.insert(*flight, (fact.clone(), false)); }
+            if held.len() < MAX_TEAM_FLIGHT_CUES { held.insert(*flight, (fact.clone(), false, false)); }
         }
     }
     for fact in facts {
-        if let ObservableFact::Projectile { source, active: false, .. } = &fact.fact { held.remove(source); }
+        if let ObservableFact::Projectile { source, active: false, .. } = &fact.fact {
+            let Some((launch, _, ever)) = held.remove(source) else { continue };
+            if ever { continue; }
+            let mut stand_in = launch;
+            if let ObservableFact::Cue { at_unit, source: Some(caster), duration_raw, .. } = &mut stand_in.fact {
+                // only a caster other than the flight itself (the flight was never this team's)
+                if *caster == *source { continue; }
+                *at_unit = Some(*caster);
+                if *duration_raw <= 0 { *duration_raw = UNSEEN_FLIGHT_CUE_RAW; }
+                project_cue(&stand_in, visible, identity, &|_, _| false, seen, public);
+            }
+        }
     }
-    for (flight, (fact, played)) in held.iter_mut() {
+    for (flight, (fact, played, ever)) in held.iter_mut() {
         if !visible.contains(flight) || replica_proto(identity, *flight).is_none() {
             *played = false;
         } else if !*played {
             let before = public.len();
             project_cue(fact, visible, identity, &|_, _| false, seen, public);
             *played = public.len() > before;
+            *ever |= *played;
         }
     }
 }
@@ -2367,6 +2386,23 @@ mod ability_cue_projection_tests {
         }
     }
 
+    #[test]
+    fn a_hidden_status_look_reaches_its_owner_team_only() {
+        use crate::runtime::buff_visual_state::{BuffVisualState,SCHEMA_ID};
+        // vfx inventory batch 26: a hidden status with a cue has a cue-only buff, never public.
+        let Some(look)=(1..u16::MAX).map(omoba_template_ids::BuffId).find(|id|omoba_template_ids::buff_is_cue_only(*id)) else {return;};
+        assert!(!omoba_template_ids::buff_is_public(look),"a cue-only buff is never public");
+        let stun=omoba_template_ids::buff_by_name("stun").unwrap();
+        let state=BuffVisualState(vec![(stun.raw(),1024),(look.raw(),2048)]);
+        let public=BuffVisualState(vec![(stun.raw(),1024)]).encode().unwrap();
+        let bytes=crate::runtime::encode_disclosed_baseline(&[
+            (crate::runtime::DEMO_RENDER_COMPONENT_SCHEMA_ID,crate::runtime::encode_demo_render_state(
+                crate::runtime::DemoRenderState {x_raw:0,y_raw:0,team_id:1,kind:1,owner_player_id:7})),
+            (SCHEMA_ID,state.encode().unwrap())]);
+        assert_eq!(team_safe_components(&bytes,1).get(&SCHEMA_ID),Some(&state.encode().unwrap()),"the owner team gets the look");
+        assert_eq!(team_safe_components(&bytes,2).get(&SCHEMA_ID),Some(&public),"the other team never does");
+    }
+
     #[cfg(feature="kcp")]
     #[tokio::test]
     async fn authored_map_bursts_use_bounded_padding_and_round_trip_real_kcp_framing() {
@@ -2667,6 +2703,41 @@ mod ability_cue_projection_tests {
         }).collect();
         step(&mut held, &identity, &many, &[]);
         assert_eq!(held.len(), MAX_TEAM_FLIGHT_CUES);
+    }
+
+    #[test]
+    fn a_flight_retired_before_this_team_had_it_plays_briefly_on_a_caster_it_sees() {
+        use crate::runtime::presentation_cue::CuePresentationCue as Cue;
+        use crate::runtime::native::ability_projectile::FLIGHT_CUE_ORDINAL_BASE;
+        let (caster, flight) = ((1u64 << 32) | 7, (1u64 << 32) | 42);
+        let mut launch = cue_fact(Some(flight), (0, 0), None, None);
+        launch.key.local_ordinal = FLIGHT_CUE_ORDINAL_BASE + 42;
+        if let ObservableFact::Cue { source, duration_raw, .. } = &mut launch.fact { *source = Some(caster); *duration_raw = 0; }
+        let retire = OrderedFact { key: launch.key.clone(), audience: launch.audience.clone(),
+            fact: ObservableFact::Projectile { source: flight, target: None, effect_id: 0, active: false } };
+        let mut identity = TeamIdentityState::new(2);
+        let caster_replica = identity.disclose(CanonicalEntityKey { id: 7, generation: 1 }).unwrap().replica_id.get();
+        let step = |held: &mut FlightCues, identity: &TeamIdentityState, facts: &[OrderedFact], visible: &[u64]| {
+            let (mut seen, mut public) = (Vec::new(), Vec::new());
+            advance_flight_cues(held, facts, &visible.iter().copied().collect(), identity, &mut seen, &mut public);
+            public
+        };
+        // Launched and hit in the same tick, the flight never disclosed: once, briefly, on the caster.
+        let mut held = FlightCues::new();
+        let shown = step(&mut held, &identity, &[launch.clone(), retire.clone()], &[caster]);
+        assert_eq!(shown.len(), 1);
+        let (_, cue) = Cue::from_public_event(17, &shown[0], |_| Some(1)).unwrap();
+        assert_eq!(cue.at_id, caster_replica, "on the caster, never on the undisclosed flight");
+        assert_eq!(cue.duration_raw, UNSEEN_FLIGHT_CUE_RAW, "a loop look ends on its own");
+        assert!(held.is_empty());
+        // A team that does not see the caster gets nothing (who sees what is unchanged).
+        assert!(step(&mut held, &identity, &[launch.clone(), retire.clone()], &[]).is_empty());
+        // A flight this team did see plays on it as before, and its retirement adds nothing.
+        let flight_replica = identity.disclose(CanonicalEntityKey { id: 42, generation: 1 }).unwrap().replica_id.get();
+        step(&mut held, &identity, std::slice::from_ref(&launch), &[caster]);
+        let played = step(&mut held, &identity, &[], &[caster, flight]);
+        assert_eq!(Cue::from_public_event(17, &played[0], |_| Some(1)).unwrap().1.at_id, flight_replica);
+        assert!(step(&mut held, &identity, std::slice::from_ref(&retire), &[caster]).is_empty(), "seen once: no stand-in");
     }
 
     #[test]
