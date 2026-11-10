@@ -57,4 +57,21 @@ for kind in pairs(kinds) do ok(M.AIM[kind] ~= nil, "the spotlight aims bot kind 
 -- E630: the casts needing a stage prop are marked for the prop stage.
 ok(M.AIM.ally_anchor_point.team == "ally_anchor" and M.AIM.ally_anchor_point.props, "c19 奇襲 aims at an allied unit prop")
 ok(M.AIM.self_area_corpses.team == "self" and M.AIM.self_area_corpses.props, "b23 亡靈之契 is a self cast near a body prop")
+-- A short ally item (浪人十手, 200): the ally stand-in moves beside the demonstrator, within reach on its
+-- way to the enemy stand-in; a long one (月鏡, 700) keeps the stage's place.
+local function spot_stage() return { showcase = { placements = { ["1"] = { 2300, 2400 }, ["2"] = { 2300, 2160 }, ["6"] = { 2300, 2640 } } } } end
+local ranged = {
+  item_jitte = { v3 = { bot = { kind = "ally_engage" }, values = { { name = "cast_range", ranks = { "200" } } } } },
+  item_mirror = { v3 = { bot = { kind = "ally_heal" }, values = { { name = "cast_range", ranks = { "700" } } } } },
+  item_bomb = { v3 = { bot = { kind = "enemy_point" }, values = { { name = "cast_range", ranks = { "150" } } } } },
+}
+ok(M.cast_range(ranged.item_jitte) == 200 and M.cast_range({}) == nil, "the published cast range")
+local short = spot_stage()
+local beside = M.ally_place(short, ranged, { "item_jitte" })
+ok(beside and beside[1] == 2200 and beside[2] == 2400 and short.showcase.placements["2"] == beside, "a 200 ally item: the ally 100 beside the place")
+ok(math.type(beside[1]) == "integer", "an integer place")
+local long = spot_stage()
+ok(M.ally_place(long, ranged, { "item_mirror" }) == nil and long.showcase.placements["2"][2] == 2160, "a 700 ally item keeps the stage")
+local enemy_only = spot_stage()
+ok(M.ally_place(enemy_only, ranged, { "item_bomb" }) == nil and enemy_only.showcase.placements["2"][2] == 2160, "an enemy item keeps the ally place")
 print("item_spotlight_test: " .. checks .. " checks passed")

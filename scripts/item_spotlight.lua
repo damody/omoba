@@ -143,6 +143,50 @@ local function lua_value(value, indent)
   else return tostring(value) end
 end
 
+-- A catalog item's published cast range (v3 values `cast_range`, backend distance), or nil.
+function M.cast_range(item)
+  for _, value in ipairs(item.v3 and item.v3.values or {}) do
+    if value.name == "cast_range" then return tonumber(value.ranks and value.ranks[#value.ranks]) end
+  end
+  return nil
+end
+
+-- The demonstrator does not stay on its place: idle, it walks up to the enemy stand-in and attacks it
+-- (a melee hero ends up to the stand-in's edge, its own reach short of it). An ally stand-in 240 behind
+-- the place along the stage line then drifts out of a short ally cast: 浪人十手 (range 200) was refused
+-- "Owned item target is out of range" at 206 for its whole segment (b24; ally 2250, hero 2304,2456).
+-- The input layer refuses it before the server's walk-to-cast, as it would a player's.
+-- A short ally item gets the ally beside the place, off the line (-x is up on screen, clear of the
+-- caption): within reach wherever on the way to the enemy stand-in the demonstrator stands.
+M.ALLY_BESIDE = 100
+M.MELEE_REACH = 128
+function M.ally_place(stage, by_id, items)
+  local places = stage.showcase and stage.showcase.placements
+  local hero, ally, enemy = places and places[tostring(M.PLAYER)], places and places["2"], places and places["6"]
+  if not (hero and ally and enemy) then return nil end
+  local shortest
+  for _, id in ipairs(items) do
+    local item = by_id[id]
+    local bot = item and item.v3 and item.v3.bot
+    local aim = bot and M.AIM[bot.kind]
+    local range = aim and aim.team == "ally" and aim.target == "unit" and M.cast_range(item)
+    if range and range > 0 and (not shortest or range < shortest) then shortest = range end
+  end
+  if not shortest then return nil end
+  -- The farthest the demonstrator stands toward the enemy: the enemy stand-in's place less a melee reach.
+  local dx, dy = enemy[1] - hero[1], enemy[2] - hero[2]
+  local gap = math.sqrt(dx * dx + dy * dy)
+  local walk = math.max(gap - M.MELEE_REACH, 0) / gap
+  local far = { hero[1] + dx * walk, hero[2] + dy * walk }
+  local function reach(at) return math.max(math.sqrt((at[1] - hero[1]) ^ 2 + (at[2] - hero[2]) ^ 2),
+    math.sqrt((at[1] - far[1]) ^ 2 + (at[2] - far[2]) ^ 2)) end
+  if reach(ally) <= shortest * 0.9 then return nil end
+  local beside = { math.floor(hero[1] - math.min(M.ALLY_BESIDE, shortest * 0.5)), hero[2] }
+  assert(reach(beside) <= shortest * 0.9, "no ally place on the spotlight stage reaches an ally item of range " .. shortest)
+  places["2"] = beside
+  return beside
+end
+
 -- The authority's item id of a catalog item (the catalog prefixes source items with `item_`).
 function M.registry_id(id) return (id:gsub("^item_", "")) end
 
@@ -178,7 +222,10 @@ function M.main(args)
   path.mkdir_p(out)
   path.write(path.join(out, "item-spotlight-script.json"), json.encode(M.script(hero, slots)), true)
   local stage = assert(loadfile(path.join(b.root, M.STAGE)))()
-  path.write(path.join(out, "item-spotlight-recipe.lua"), M.recipe(stage, hero, (M.placement(catalog, items))), true)
+  local start, _, by_id = M.placement(catalog, items)
+  local beside = M.ally_place(stage, by_id, items)
+  if beside then print(string.format("item spotlight: ally stand-in beside the demonstrator at %d,%d (short ally item)", beside[1], beside[2])) end
+  path.write(path.join(out, "item-spotlight-recipe.lua"), M.recipe(stage, hero, start), true)
   print("item spotlight: " .. #slots .. " item(s) for " .. hero .. " in " .. out)
   return 0
 end
