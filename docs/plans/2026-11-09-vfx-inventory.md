@@ -741,3 +741,17 @@ catalog 共 1095 cue（`docs/character_pipeline/presentation/cue-catalog.md`）�
   - `b06t_haste_glow`（R 全軍加速）→ `NS_gen_b06t_army_haste`：腳下世界空間深紅風痕、小紅環。
   - `b06e_flame_bolt`、`b06e_hit` 原本就是他的；`b06e_stunned` 沿用通用暈眩。
 - 實機（`target/fxgen/b38/sanada_yukimura`）：7 個 cue 實機確認；`b06r_guard_glow`、`b06r_cooldown_tint` 要被敵方指定技能才會觸發，這次錄影沒有，只有預覽確認。驗收圖 `ingame_b38_sanada.jpg`。
+
+## 第 39 批：阿市專屬特效（櫻色光芒、花瓣、極光）
+
+- 新檔 `scripts/fx_gen/effects_oichi.lua`；registry 換掉 7 列通用對應：
+  - `c17w_root_glow` → `NS_gen_c17w_light_bind`：腳踝、膝、腰三圈光環、腳下粉光。
+  - `c17w_guard_glow` → `NS_gen_c17w_guard`：粉色光幕、花瓣飄落。
+  - `c17w_break` → `NS_gen_c17w_break`：白粉閃光、光碎片、花瓣噴散、地環。
+  - `c17e_blessing_glow` → `NS_gen_c17e_blessing`：粉金光點上升、花瓣、柔和腳環。
+  - `c17e_cast` → `NS_gen_c17e_bless_cast`：粉色光柱落下、花瓣旋落、光環。
+  - `c17r_flash` → `NS_gen_c17r_flash`：白色星芒、光線、光環擴到半徑 200 邊緣、花瓣。
+  - `c17t_aurora` → `NS_gen_c17t_aurora`：半徑 800 邊緣綠粉白三色光幕、地面光、光點、滿場花瓣。
+  - `c17w_chain` 沿用 `NS_gen_chain`（畫到另一端）；`c17d_heal` 沿用綠色治療。
+- 實機（`target/fxgen/b39/oichi`）：E、R、神助一擊、範圍提示實機確認。驗收圖 `ingame_b39_oichi.jpg`。
+- 已知限制（未處理，屬 runtime）：Q 光鍊在實機送出的是 `runtime_tether`（runtime fact）與內建 `fx_root`，`c17w_chain`、`c17w_root_glow`、`c17w_guard_glow`、`c17w_break` 都沒有送出，所以這四個只有預覽確認。要讓專屬特效出現需改 runtime 的 cue 對應。

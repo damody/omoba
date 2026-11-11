@@ -503,5 +503,7 @@ require("fx_gen.effects_kashin")(E)
 require("fx_gen.effects_saika")(E)
 -- B06 真田幸村: W rally, E mind's eye, R greatest warrior, its hits and the army haste (effects_sanada.lua).
 require("fx_gen.effects_sanada")(E)
+-- C17 阿市: sakura light, petals, the aurora (effects_oichi.lua).
+require("fx_gen.effects_oichi")(E)
 
 return E
