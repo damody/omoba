@@ -704,3 +704,18 @@ catalog 共 1095 cue（`docs/character_pipeline/presentation/cue-catalog.md`）�
   - `b04t_gun_model`（狀態）→ `NS_gen_b04t_matchlock`：手邊火繩餘燼、細煙、偶爾火星（原本是不搭的青色光環）。
   - `b04w_fire_hit`、`b04e_impact` 沿用原本就是他的 `NS_gen_b04w_fire_hit`；`b04t_bullet` 沿用。
 - 實機（`target/fxgen/b35/date_masamune`）：8 個可見 cue 全部實機確認。驗收圖 `ingame_b35_date.jpg`。W 畫面上的青色大圈是共用的 `area` 範圍提示，不在這次範圍。
+
+## 第 35 批之二：本多片段再更新後重錄（omfue a440cb86、主 repo 698cbaae）
+
+- 普攻三段各再回轉 9～12 度，爆擊 3、赤雷重烘。`target/fxgen/b35/honda_tadakatsu`：8 個可見 cue 全部實機確認。暴擊時槍朝敵人刺出、暴擊弧光落在敵人身上；赤雷擊以本多為中心爆開（範圍技），特效不需修改。驗收圖 `ingame_b35_honda_recheck.jpg`。
+
+## 第 36 批：果心居士專屬特效（鬼火、咒影、奇門遁甲八門陣）
+
+- 新檔 `scripts/fx_gen/effects_kashin.lua`，`instances.lua` 新增 `arcane`（六芒星咒陣）、`sigil`（八門環）、`crack`（地裂）三個 Mono 材質；registry 6 列：
+  - `c16w_spotlight`（目標與施法者）→ `NS_gen_c16w_soul_sever`：淡青鬼火柱、鬼火與魂絲上升、地面鬼火環、暗紫核心。
+  - `c16e_curse_orb`（loop、face）→ `NS_gen_c16e_curse_orb`：紫黑咒彈、淡青核心、世界空間紫火與咒絲尾巴。
+  - `c16e_ignite_debuff`（狀態）→ `NS_gen_c16e_curse`：腳下紫黑火焰、慢轉咒環、上升咒絲。
+  - `c16r_spirit_glow`（行空魂狀態）→ `NS_gen_c16r_onibi`：青綠鬼火身體、白核心、魂絲尾巴。
+  - `c16r_spirit_hit_fx` → `NS_gen_c16r_soul_hit`：鬼火爆散、地環。
+  - `c16t_split_earth` → `NS_gen_c16t_eight_gates`：半徑 800 整片的六芒星咒陣與反向八門環、震波到邊緣、地裂、石塊、塵、中央紫火、邊環。
+- 實機（`target/fxgen/b36/kashin_koji`）：6 個可見 cue 全部實機確認。驗收圖 `ingame_b36_kashin.jpg`。

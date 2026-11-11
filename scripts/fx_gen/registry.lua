@@ -177,5 +177,12 @@ return {
   b04e_blast = { system = "NS_gen_b04e_blaze", tint = { 1.0, 0.32, 0.04 } },
   b04t_shot = { system = "NS_gen_b04t_shot", tint = { 1.0, 0.6, 0.15 } },
   b04t_gun_model = { system = "NS_gen_b04t_matchlock", tint = { 1.0, 0.45, 0.1 } },
+  -- C16 果心居士 (effects_kashin.lua): pale onibi souls, violet curses, the eight-gate array.
+  c16w_spotlight = { system = "NS_gen_c16w_soul_sever", tint = { 0.3, 1.0, 0.9 } },
+  c16e_curse_orb = { system = "NS_gen_c16e_curse_orb", tint = { 0.55, 0.2, 1.0 }, loop = true, face = true },
+  c16e_ignite_debuff = { system = "NS_gen_c16e_curse", tint = { 0.55, 0.2, 1.0 } },
+  c16r_spirit_glow = { system = "NS_gen_c16r_onibi", tint = { 0.3, 1.0, 0.9 } },
+  c16r_spirit_hit_fx = { system = "NS_gen_c16r_soul_hit", tint = { 0.3, 1.0, 0.9 } },
+  c16t_split_earth = { system = "NS_gen_c16t_eight_gates", tint = { 0.55, 0.2, 1.0 } },
   nyx_mana_burn_flames = { system = "NS_gen_b04w_fire_hit", tint = { 0.35, 0.4, 1.0 } },
 }

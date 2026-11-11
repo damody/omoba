@@ -497,5 +497,7 @@ require("fx_gen.effects_honda")(E)
 require("fx_gen.effects_hanzo")(E)
 -- B04 伊達政宗 for the FlowHMR motion set: Q flame dash and homing flame, W blaze, R matchlock shot and status (effects_date.lua).
 require("fx_gen.effects_date")(E)
+-- C16 果心居士 for the FlowHMR motion set: Q soul sever, W curse orb and curse, E onibi souls, R eight gates (effects_kashin.lua).
+require("fx_gen.effects_kashin")(E)
 
 return E

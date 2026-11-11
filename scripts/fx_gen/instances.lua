@@ -18,6 +18,10 @@ return {
   iai = { parent = "M_OmFxSprite", texture = "T_fx_iai_cut", scalars = { Black = 0.02, Gain = 1.4, Halo = 1, Mono = 1 } },
   cut_cross = { parent = "M_OmFxSprite", texture = "T_fx_cut_cross", scalars = { Black = 0.02, Gain = 1.4, Halo = 1, Mono = 1 } },
   mist_cuts = { parent = "M_OmFxSprite", texture = "T_fx_mist_cuts", scalars = { Black = 0.02, Gain = 1.3, Halo = 1, Mono = 1 } },
+  -- C16 果心居士 (effects_kashin.lua): a hexagram array, an eight-gate ring, an earth crack.
+  arcane = { parent = "M_OmFxSprite", texture = "T_fx_arcane_circle", scalars = { Black = 0.02, Gain = 1.2, Halo = 1, Mono = 1 } },
+  sigil = { parent = "M_OmFxSprite", texture = "T_fx_possession_sigil", scalars = { Black = 0.02, Gain = 1.2, Halo = 1, Mono = 1 } },
+  crack = { parent = "M_OmFxSprite", texture = "T_fx_crack_earth", scalars = { Black = 0.03, Gain = 1.2, Halo = 1, Mono = 1 } },
   shield = { parent = "M_OmFxSprite", texture = "T_fx_iron_shield", scalars = { Black = 0.05, Gain = 1.0, Halo = 1, Mono = 1 } },
   -- A soft wide shock ring.
   shock = { parent = "M_OmFxSprite", texture = "T_fx_shock_ring", scalars = { Black = 0.02, Gain = 1.1, Halo = 1, Mono = 1 } },
