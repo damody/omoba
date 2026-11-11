@@ -60,7 +60,7 @@ parser.add_argument('--ground', action='store_true',
 parser.add_argument('--retime', default=None,
                     help='SECONDS:IMPACT, a trimmed action is warped to last SECONDS with its strike at IMPACT seconds')
 parser.add_argument('--retime-windup', type=float, default=1.5,
-                    help='--retime takes up to this many seconds of source per second of wind-up (the rest is cut)')
+                    help='--retime takes up to this many seconds of source per second of wind-up (the rest is cut); never before the trimmed start')
 parser.add_argument('--speed', type=float, default=1.0,
                     help='play the cut faster (>1) or slower: resampled after --loop/--trim, a loop stays seamless')
 args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:])
@@ -263,7 +263,10 @@ if args.retime and not loop_report:
     key = first + s_ + 0.5
     before_n = impact * FPS * args.retime_windup
     after_n = (length - impact) * FPS
-    a_ = max(0, int(np.floor(key - before_n)))
+    # Never before the trimmed action's start (2026-11-11 A 特效維護: a short wind-up padded with the standing guard before
+    # it read in game as a long frozen stance, the server's wind-up phase stretching that padding): a short wind-up is
+    # slowed to fill [0, IMPACT] instead.
+    a_ = max(first, int(np.floor(key - before_n)))
     b_ = min(total - 1, int(np.ceil(key + after_n)))
     retime_report = {'seconds': length, 'impact_s': impact, 'source_key': key, 'source': [a_, b_],
                      'trimmed': [first, last], 'windup_rate': round((key - a_) / (impact * FPS), 3),
