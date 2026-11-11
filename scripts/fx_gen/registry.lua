@@ -243,5 +243,9 @@ return {
   a06d_breathe_fire = { system = "NS_gen_a06d_breath", tint = { 1.0, 0.35, 0.08 }, loop = true, face = true },
   a06t_cast_sound = { system = "NS_gen_a06t_ignite", tint = { 1.0, 0.35, 0.08 } },
   a06t_hit_sound = { system = "NS_gen_a06t_flare", tint = { 1.0, 0.35, 0.08 } },
+  -- A08 榊原康政 四天王：碎顱、怒嗥、剛毅大將 (effects_sakakibara.lua).
+  a08w_impact_sound = { system = "NS_gen_a08w_crush", tint = { 0.6, 0.8, 1.0 } },
+  a08e_roar = { system = "NS_gen_a08e_roar", tint = { 1.0, 0.9, 0.6 } },
+  a08t_vo = { system = "NS_gen_a08t_guard", tint = { 0.6, 0.8, 1.0 } },
   nyx_mana_burn_flames = { system = "NS_gen_b04w_fire_hit", tint = { 0.35, 0.4, 1.0 } },
 }

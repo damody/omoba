@@ -527,5 +527,7 @@ require("fx_gen.effects_takenaka")(E)
 require("fx_gen.effects_sakai")(E)
 -- A06 井伊直政 赤備え：赤鬼、赤流星、怒焰、赤炎之怒 (effects_ii.lua).
 require("fx_gen.effects_ii")(E)
+-- A08 榊原康政 四天王：碎顱、怒嗥、剛毅大將 (effects_sakakibara.lua).
+require("fx_gen.effects_sakakibara")(E)
 
 return E

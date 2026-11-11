@@ -926,3 +926,11 @@ catalog 共 1095 cue（`docs/character_pipeline/presentation/cue-catalog.md`）�
   - `a06t_hit_sound`（赤炎之怒每次命中，在他身上）→ `NS_gen_a06t_flare`：置中的小火焰與火花（沒有目標點的 cue 不做前方偏移）。
   - `a06e_stunned_overhead` 保留共用暈眩。
 - 實機（`target/fxgen/b50/ii_naomasa`，live 執行檔）：7 個 cue 全部實機確認。驗收圖 `ingame_b50_ii.jpg`。
+
+## 第 51 批：榊原康政專屬特效（碎顱、怒嗥、剛毅大將）
+
+- 新檔 `scripts/fx_gen/effects_sakakibara.lua`。他的狀態都沒有外觀 cue，所以由施放的 cue 呈現：
+  - `a08w_impact_sound`（碎顱打擊命中，原本沒畫面）→ `NS_gen_a08w_crush`：鋼白衝擊星、腳下裂痕、火花、衝擊環。
+  - `a08e_roar`（檄文怒嗥，半徑 550）→ `NS_gen_a08e_roar`：三道聲波環依序滾到實際邊界、邊界環、揚塵、綠色回復光點。原本是通用的 nova_pillar。
+  - `a08t_vo`（剛毅大將施放語音；這招沒有狀態外觀）→ `NS_gen_a08t_guard`：身體 mesh 取樣的銀光、鋼環、上升的鋼盾光。
+- 實機（`target/fxgen/b51/sakakibara_yasumasa`，live 執行檔）：3 個 cue 全部實機確認。驗收圖 `ingame_b51_sakakibara.jpg`。
