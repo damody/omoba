@@ -74,6 +74,20 @@ local function flatten(value,out,depth)
   elseif type(value)=='string'then out[#out+1]=value end
   return out
 end
+-- When the server resolves an ability (A 特效維護 2026-11-11: Honda's skill clips struck 0.2-3 s after the server
+-- had already dealt the damage; skill slots are not phase-locked like attacks). cast_point first, else the first
+-- level's cast_time; an instant ability counts as 0.2 s so the strike still reads as a motion.
+local function resolve_time(a)
+  local function first_number(t,key,depth)
+    if type(t)~='table'or depth>6 then return nil end
+    local v=t[key]
+    if type(v)=='number'then return v end
+    if type(v)=='table'and type(v[1])=='number'then return v[1]end
+    for _,child in pairs(t)do local found=first_number(child,key,depth+1);if found then return found end end
+  end
+  local t=first_number(a,'cast_point',0)or first_number(a,'cast_time',0)or 0
+  return math.max(0.2,t)
+end
 -- Active abilities of a hero package: schema 2 (abilities.lua) or schema 3 (v3.lua).
 local function abilities_of(hero)
   local out={}
@@ -86,7 +100,7 @@ local function abilities_of(hero)
     local kind=a.ability_type or a.kind
     if kind~='passive'then
       local name=a.name or(a.text and a.text.zh_TW and a.text.zh_TW.name)
-      out[#out+1]={id=a.id,action=a.action or a.slot,name=name,words=table.concat(flatten(a),' '):lower()}
+      out[#out+1]={id=a.id,action=a.action or a.slot,name=name,words=table.concat(flatten(a),' '):lower(),resolve=resolve_time(a)}
     end
   end
   table.sort(out,function(x,y)return (ORDER[x.action]or 9)<(ORDER[y.action]or 9)end)
@@ -214,11 +228,13 @@ local function plan_of(hero)
     local out={slot=row.slot,name='Fh_'..camel(hero)..'_'..slot_camel,seconds=row.seconds,loop=row.loop,trim=row.trim,
       contact=row.contact,hold=row.hold,first=row.first,last=row.last,face=row.face,
       ability=ability and ability.id,ability_name=ability and ability.name,
-      variant=row.variant,retime=styles.RETIME[row.slot:match('^(%a+)')],from_idle=row.slot~='idle'and row.slot~='move'or nil,
+      variant=row.variant,from_idle=row.slot~='idle'and row.slot~='move'or nil,
       dummy=(row.slot:match('^attack')or row.slot:match('^critical'))and true or nil,
       -- The run's left hand leaves the weapon (carried on the shoulder): no two-handed grip fix on it.
       one_hand=row.slot=='move'and styles.RUN_CARRY[styles.GRIP_OF[style.weapon]or'default']and true or nil,
       prompt=row.slot=='move'and run_prompt(style)or(person(style,row.slot)..' '..motion(row.slot,style,ability,row.variant))}
+    out.retime=styles.RETIME[row.slot:match('^(%a+)')]
+    if ability and ability.resolve then out.retime=('%.2f:%.2f'):format(ability.resolve+0.9,ability.resolve)end
     rows[#rows+1]=out
   end
   for _,row in ipairs(SLOTS)do add(row)end
