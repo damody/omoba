@@ -951,3 +951,15 @@ catalog 共 1095 cue（`docs/character_pipeline/presentation/cue-catalog.md`）�
 
 - 結論：手寫位置在實機一般是有效的，已交出的特效不必改。
 - 竹中冰道失敗的版本有個共通點：都在 cue 加了 `to = "point"` 之後。第一版還沒加 `to` 時，位置有沿 +X 鋪開（只是方向錯）；加了 `to` 之後，手寫位置的版本都縮在腳下，只有速度做法有效。根因推測跟 runtime 處理帶 `to` 的 script cue 有關（`OmUnitActor.cpp` 這條路徑會設 `To` 並用它轉向），30 分鐘內沒查到確切原因，先記在這裡。之後帶 `to` 的 cue 一律用速度加阻力或形狀定位。
+
+## 第 52 批：蜂須賀正勝專屬特效（樹鬼、木化、林脈、深邃節觸）
+
+- 新檔 `scripts/fx_gen/effects_hachisuka.lua`；registry 換掉 7 列通用對應，另外給原本沒有畫面的 `a09w_grow_sound`、`a09t_ward_sound`（樹鬼、觸手破土）加上畫面：
+  - `a09w_grow_sound`／`a09t_ward_sound` → `NS_gen_a09w_sprout`：綠環、根裂、木屑土塊、葉子噴出。這次實機沒送出（召喚物出生的 cue），只有預覽確認。
+  - `a09w_poison_burst`（樹鬼命中毒）→ `NS_gen_a09w_spores`：小團綠孢子。原本錯接到稻姬的毒傷數字。
+  - `a09e_hex`（木化術）→ `NS_gen_a09e_hex`：綠閃光、收攏的葉旋、葉子、木屑。
+  - `a09e_treant_model`（木化狀態）→ `NS_gen_a09e_sapling`：腳下根環、繞身葉子、淡綠光。
+  - `a09r_glow`（林脈層數）→ `NS_gen_a09r_sap`；`a09r_spring`（林脈衝擊，半徑 300）→ `NS_gen_a09r_pulse`：範圍內根紋、綠波到實際邊界、邊界環、噴出的葉子與木屑。
+  - `a09t_poison_burst`（觸手命中）→ `NS_gen_a09t_venom_hit`；`a09t_poison_debuff`（觸手毒素）→ `NS_gen_a09t_venom`：紫漬、毒泡、滴落。
+- `gen_crack` 是加光材質，暗褐色的樹根看不見；改成苔綠色後又太亮，最後用低亮度苔綠紋路。
+- 實機（`target/fxgen/b52b/hachisuka_masakatsu`，live 執行檔）：7 個 cue 實機確認，2 個破土 cue 只有預覽確認。驗收圖 `ingame_b52_hachisuka.jpg`。

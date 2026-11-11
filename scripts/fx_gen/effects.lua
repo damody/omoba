@@ -529,5 +529,7 @@ require("fx_gen.effects_sakai")(E)
 require("fx_gen.effects_ii")(E)
 -- A08 榊原康政 四天王：碎顱、怒嗥、剛毅大將 (effects_sakakibara.lua).
 require("fx_gen.effects_sakakibara")(E)
+-- A09 蜂須賀正勝 林：樹鬼、木化、林脈、深邃節觸 (effects_hachisuka.lua).
+require("fx_gen.effects_hachisuka")(E)
 
 return E

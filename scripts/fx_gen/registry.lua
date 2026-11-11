@@ -90,7 +90,6 @@ return {
   c21t_flash = { system = "NS_gen_holy_strike", tint = { 0.75, 0.82, 1.0 } },     -- 宮本 R: same pillar as his E flash
   c18w_ride_fx = { system = "NS_gen_windrun", tint = { 0.75, 0.35, 1.0 } },       -- 小早川 ride: same motes as his aura
   c18d_aura_fx = { system = "NS_gen_aura_sigil", tint = { 0.75, 0.35, 1.0 } },   -- 小早川 aura: same motes as the generic buff
-  a09t_poison_burst = { system = "NS_gen_nova_shards", tint = { 0.3, 1.0, 0.15 } }, -- 蜂須賀 R: same poison numbers as W
   -- Batch 13b: abilities whose own cues were sound-only or a faint halo (registry only, no script change).
   a16e_vo = { system = "NS_gen_spell_cast", tint = { 1.0, 0.12, 0.15 } },       -- 鳥居 W 血魄連結 cast
   a16e_link_aura = { system = "NS_gen_aura_sigil", tint = { 1.0, 0.1, 0.12 } },  -- the linked enemy: was a cyan halo, then a faint debuff; a red ground ring reads
@@ -247,5 +246,15 @@ return {
   a08w_impact_sound = { system = "NS_gen_a08w_crush", tint = { 0.6, 0.8, 1.0 } },
   a08e_roar = { system = "NS_gen_a08e_roar", tint = { 1.0, 0.9, 0.6 } },
   a08t_vo = { system = "NS_gen_a08t_guard", tint = { 0.6, 0.8, 1.0 } },
+  -- A09 蜂須賀正勝 林：樹鬼、木化、林脈、深邃節觸 (effects_hachisuka.lua).
+  a09w_grow_sound = { system = "NS_gen_a09w_sprout", tint = { 0.4, 1.0, 0.3 } },
+  a09t_ward_sound = { system = "NS_gen_a09w_sprout", tint = { 0.4, 1.0, 0.3 } },
+  a09w_poison_burst = { system = "NS_gen_a09w_spores", tint = { 0.6, 1.0, 0.2 } },
+  a09e_hex = { system = "NS_gen_a09e_hex", tint = { 0.4, 1.0, 0.3 } },
+  a09e_treant_model = { system = "NS_gen_a09e_sapling", tint = { 0.4, 1.0, 0.3 } },
+  a09r_glow = { system = "NS_gen_a09r_sap", tint = { 0.4, 1.0, 0.3 } },
+  a09r_spring = { system = "NS_gen_a09r_pulse", tint = { 0.4, 1.0, 0.3 } },
+  a09t_poison_burst = { system = "NS_gen_a09t_venom_hit", tint = { 0.7, 1.0, 0.4 } },
+  a09t_poison_debuff = { system = "NS_gen_a09t_venom", tint = { 0.7, 1.0, 0.4 } },
   nyx_mana_burn_flames = { system = "NS_gen_b04w_fire_hit", tint = { 0.35, 0.4, 1.0 } },
 }
