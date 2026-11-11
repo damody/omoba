@@ -523,5 +523,7 @@ require("fx_gen.effects_tokugawa")(E)
 require("fx_gen.effects_ishikawa")(E)
 -- A04 竹中重治 陰陽師：水式神、冰道、霜盾、吹雪 (effects_takenaka.lua).
 require("fx_gen.effects_takenaka")(E)
+-- A05 酒井忠次 四天王之首：血紅、三河金、反擊烈焰、假死、誓伐 (effects_sakai.lua).
+require("fx_gen.effects_sakai")(E)
 
 return E

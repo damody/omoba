@@ -891,3 +891,15 @@ catalog 共 1095 cue（`docs/character_pipeline/presentation/cue-catalog.md`）�
 - 冰道方向問題（未修，屬 omfue C++）：沒有目標點的 cue（`at = "caster"`，沒有 `to`），`OmUnitActor.cpp` 用 `Owner->GetActorRotation()` 當方向，跟角色實際面向不一致；第一次錄影冰道往目標反方向延伸。有 `to` 的（玉子爆裂箭）或攻擊事件裡的（伊達種子島）方向正確。所以冰道改成不分方向。要畫成真的冰道，得讓 runtime 給這類 cue 正確的面向，或在 package 給 cue 加 `to = "point"`（lua_data，走 land_to_live）。
 - `a04r_crystal_nova` 這次霜盾沒被打破，只有預覽確認；`a04r_pick_sound` 維持沒有畫面。
 - 實機（`target/fxgen/b48b/takenaka_shigeharu`，live 執行檔）：13 個 cue 實機確認。驗收圖 `ingame_b48_takenaka.jpg`。
+
+## 第 49 批：酒井忠次專屬特效（血紅、三河金、反擊烈焰、假死、誓伐）
+
+- 新檔 `scripts/fx_gen/effects_sakai.lua`；registry 換掉 5 列通用對應，另外給原本沒有畫面的 `a05w_crit_sound` 加上畫面（觀看者不變）：
+  - `a05w_red_aura`（強悍之力）→ `NS_gen_a05w_might`：身體 mesh 取樣的紅光、紅痕上升。
+  - `a05w_crit_sound`（強悍之力每次命中）→ `NS_gen_a05w_blow`：紅色爆點、火花、地面環。
+  - `a05e_strafe_glow`（三河之勇）→ `NS_gen_a05e_courage`：金色腳環、上升的金盾光。
+  - `a05r_flames`（反擊態勢，半徑 400）→ `NS_gen_a05r_counter`：噴出的火焰、火環到實際邊界、邊界環、閃光、火星。原本錯接到伊達的火焰命中。
+  - `a05d_die_gesture`（假死）→ `NS_gen_a05d_feign`：身體 mesh 取樣的淡白魂煙、淡色腳環。
+  - `a05t_aura`（誓伐：敵方標記與自身免傷共用）→ `NS_gen_a05t_oath`：紅色誓環與脈衝、淡紅光柱、光點；兩端一樣，看得出是一對。
+- 實機調整：第一次強悍之力、三河之勇、誓伐都太淡；調亮後誓伐的旋轉印記（`gen_sigil`）在草地上仍看不見，改成亮紅環加脈衝。
+- 實機（`target/fxgen/b49c/sakai_tadatsugu`）：6 個 cue 全部實機確認。驗收圖 `ingame_b49_sakai.jpg`。

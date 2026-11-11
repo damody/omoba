@@ -229,5 +229,12 @@ return {
   a04t_wind = { system = "NS_gen_a04t_call", tint = { 0.6, 0.9, 1.0 } },
   a04t_snow_field = { system = "NS_gen_a04t_snow_field", tint = { 0.6, 0.9, 1.0 } },
   a04t_explosion = { system = "NS_gen_a04t_gust", tint = { 0.6, 0.9, 1.0 } },
+  -- A05 酒井忠次 四天王之首：血紅、三河金、反擊烈焰、假死、誓伐 (effects_sakai.lua).
+  a05w_red_aura = { system = "NS_gen_a05w_might", tint = { 1.0, 0.2, 0.1 } },
+  a05w_crit_sound = { system = "NS_gen_a05w_blow", tint = { 1.0, 0.2, 0.1 } },
+  a05e_strafe_glow = { system = "NS_gen_a05e_courage", tint = { 1.0, 0.7, 0.2 } },
+  a05r_flames = { system = "NS_gen_a05r_counter", tint = { 1.0, 0.4, 0.08 } },
+  a05d_die_gesture = { system = "NS_gen_a05d_feign", tint = { 0.85, 0.9, 1.0 } },
+  a05t_aura = { system = "NS_gen_a05t_oath", tint = { 1.0, 0.2, 0.15 } },
   nyx_mana_burn_flames = { system = "NS_gen_b04w_fire_hit", tint = { 0.35, 0.4, 1.0 } },
 }
