@@ -462,6 +462,23 @@
   - 暴擊 `a07r_crit` 原本在下劈剛開始就閃，比槍落地早約 0.1 秒（3 格）。registry 加 `delay = 0.1`（寫進 `CueDelaySeconds`，`fx_family.generated_row` 新支援 delay），重錄後閃光的爆發和槍劈到最低點落在同一格（`ingame_b28_honda_crit_timing.jpg`）。
   - 美術備註（不屬於特效）：槍是另外掛上的靜態模型，下劈時槍尖落在英雄身旁，沒有朝向敵方替身。
 
+第 29 批（本多忠勝整組 FlowHMR 動作，`target/fxgen/b29`）：
+- 本多原本除了暴擊都用共用特效，這次照新動作改成專屬特效（`scripts/fx_gen/effects_honda.lua`，omoba `9e9c81c4`、omfue `f21245f4`）：
+  - E 赤雷 `a07e_slam` → `NS_gen_a07e_red_thunder`：閃電打在整個範圍，震波跑到半徑 525 的實際邊緣，邊緣環停留 0.8 秒標出緩速區。舊的砸地特效只畫到範圍的三分之一（換算：1 遊戲單位 100 cm，特效單位 1 = 78 cm）。
+  - 暴擊 `a07r_crit`：改成沒有方向的命中爆發（交叉斬弧、星芒、地面震波），三段爆擊（突刺、上挑、躍起重砸）都適用；`delay = 0.1` 沿用。重建時被 DreamFX 的建置安全檢查擋下（碎片壽命改了），確認是刻意重做後只對這個資產用 `-Force`。
+  - D 奮起 `a07d_cast` → `NS_gen_a07d_rouse`：配合槍身八字旋轉，加上繞身旋轉的新月斬光。
+  - W 毫髮無傷 `a07w_cast` → `NS_gen_a07w_unscathed`：直立槍光，加上收合的護盾殼。
+  - R 戰國最強狀態 `a07t_eyes` → `NS_gen_a07t_strongest`：紅眼、戰意光、半徑 365 的濺射範圍淡環。
+  - `a07t_cleave` 改成偏紅，和 R 同色系。
+  - 新材質 `MI_gen_bolt`／`crescent`／`swirl`／`shield`：家族裡閃電、新月斬、漩渦、鐵盾貼圖的單色版。
+- 預覽 `preview_b29_honda.jpg`（赤雷、暴擊、戰國最強，調色第二版）。
+- 實機重錄（`target/fxgen/b29/honda_old_motion`）：遊戲在 14:31 啟動，live 執行檔已經在 14:26 帶著 FlowHMR 綁定重建，所以錄到的是新動作。
+  - 9 個 cue 中 8 個實機確認，`a07t_title` 刻意不顯示。撞色只出現在本多自己的技能之間。
+  - 時機（以 log 時間換算截圖編號，30 fps）：
+    - 赤雷：第 309～311 格舉槍，第 312 格槍砸到地面，閃電與震波在同一格出現（`ingame_b29_honda_red_thunder_timing.jpg`）。
+    - 暴擊：第 656 格舉槍，第 658 格槍放平、閃光出現，第 660 格槍尖碰到敵人，閃光早約 1～2 格，不調整（`ingame_b29_honda_crit_timing.jpg`）。
+  - 動作端問題（已回報 FlowHMR）：有幾次暴擊（例如第 535、640 格）出現 CRIT 數字和閃光時，本多一直維持槍尖朝下、背向敵人的姿勢，看不到出手動作。
+
 ## 總結（2026-11-10，第 28 批後，盤點表 886 項）
 
 | 分組 | 實機確認 | 只有預覽確認 | 刻意不顯示 | 留給使用者決定 |
