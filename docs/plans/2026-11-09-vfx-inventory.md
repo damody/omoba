@@ -1031,3 +1031,13 @@ catalog 共 1095 cue（`docs/character_pipeline/presentation/cue-catalog.md`）�
   - `a16t_split_earth_sound`（七次血魂爆發，每次半徑 300）→ `NS_gen_a16t_burst`：血色爆閃、到實際 300 邊界的衝擊環、地裂、噴起的血、骨白魂光；連續七次，所以保持精簡。
 - 第一次錄影（b58）血霧和連結法陣在草地上太淡，加亮後重錄（b58b）。
 - 實機（`target/fxgen/b58b/torii_mototada`，live 執行檔）：7 個 cue 都實機確認，沒有撞色。驗收圖 `ingame_b58_torii.jpg`。
+
+## 第 59 批：佐佐成政專屬特效（爆烈彈、疾射、大筒）
+
+- 新檔 `scripts/fx_gen/effects_sassa.lua`；registry 換掉 4 列通用對應，另外給原本沒有畫面的 `a17e_cast_sound`（疾射施放）加上畫面；要害射擊的暈眩留共用暈眩。配色是火藥琥珀、火橘加灰色硝煙：
+  - `a17w_launch`（爆烈彈發射）→ `NS_gen_a17w_launch`：槍口火光、琥珀星、火花、硝煙。
+  - `a17w_shrapnel_field`（彈片區，範圍 450、10 秒，cue 帶 duration）→ `NS_gen_a17w_field`：整個範圍閃爍的火星、跳起的彈片、低矮硝煙、實際邊界的淡火環，循環。第一版火星太稀太小，改成每秒 45 顆、60 cm。
+  - `a17e_cast_sound` → `NS_gen_a17e_cast`：彈開的琥珀環、火花、小團硝煙。
+  - `a17t_cannon_glow`（大筒開啟）→ `NS_gen_a17t_cannon`：槍口高度的悶燒光、火星、慢慢上升的硝煙，循環、精簡。
+  - `a17t_explosion`（大筒每次普攻在目標炸開，範圍 350～400，畫最小的 350）→ `NS_gen_a17t_blast`：火光、火球、到 350 邊界的火環、碎屑、硝煙，精簡。
+- 實機（`target/fxgen/b59/sassa_narimasa`，live 執行檔）：5 個 cue 都實機確認，沒有撞色。驗收圖 `ingame_b59_sassa.jpg`。

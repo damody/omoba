@@ -543,5 +543,7 @@ require("fx_gen.effects_maeda")(E)
 require("fx_gen.effects_nene")(E)
 -- A16 鳥居元忠 dedicated (effects_torii.lua).
 require("fx_gen.effects_torii")(E)
+-- A17 佐佐成政 dedicated (effects_sassa.lua).
+require("fx_gen.effects_sassa")(E)
 
 return E
