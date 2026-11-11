@@ -495,5 +495,7 @@ require("fx_gen.effects_variants")(E)
 require("fx_gen.effects_honda")(E)
 -- A13 服部半藏 for the FlowHMR motion set: R smoke and hidden blade, W poof, D ambush and shadow, passive burst (effects_hanzo.lua).
 require("fx_gen.effects_hanzo")(E)
+-- B04 伊達政宗 for the FlowHMR motion set: Q flame dash and homing flame, W blaze, R matchlock shot and status (effects_date.lua).
+require("fx_gen.effects_date")(E)
 
 return E

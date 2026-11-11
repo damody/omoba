@@ -64,7 +64,6 @@ return {
   b29e_move_slow = { system = "NS_gen_slow", tint = { 0.35, 0.55, 1.0 } },
   c17w_root_glow = { system = "NS_gen_root", tint = { 1.0, 0.45, 0.8 } },
   c15e_fire = { system = "NS_gen_burn", tint = { 1.0, 0.32, 0.04 } },
-  b04t_shot = { system = "NS_gen_muzzle", tint = { 1.0, 0.6, 0.15 } },
   c15t_arrow_attack = { system = "NS_gen_muzzle", tint = { 1.0, 0.85, 0.4 } },
   a07e_slam = { system = "NS_gen_a07e_red_thunder", tint = { 1.0, 0.05, 0.03 } },
   b29t_strike_fall = { system = "NS_gen_slam_small", tint = { 1.0, 0.35, 0.1 } },
@@ -72,7 +71,7 @@ return {
   c17w_break = { system = "NS_gen_nova", tint = { 1.0, 0.5, 0.8 } },
   c17d_heal = { system = "NS_gen_heal", tint = { 0.3, 1.0, 0.4 } },
   b01r_hit = { system = "NS_gen_b04w_fire_hit", tint = { 1.0, 0.4, 0.06 } },
-  b04w_fire = { system = "NS_gen_b06e_flame_bolt", tint = { 1.0, 0.32, 0.04 }, loop = true, face = true },
+  b04w_fire = { system = "NS_gen_b04w_flame", tint = { 1.0, 0.32, 0.04 }, loop = true, face = true },
   b04t_bullet = { system = "NS_gen_bullet", tint = { 1.0, 0.7, 0.25 }, loop = true, face = true },
   a02w_orb_projectile = { system = "NS_gen_orb", tint = { 0.3, 1.0, 0.15 } },
   -- Batch 4: the roster's own casts, impacts and flights (c17w_chain, a tether, and b04t_gun_model, a weapon model, are not
@@ -95,9 +94,7 @@ return {
   b01e_summon = { system = "NS_gen_summon", tint = { 1.0, 0.6, 0.2 } },
   b08e_mana_burn = { system = "NS_gen_nova", tint = { 0.3, 0.5, 1.0 } },
   b08d_afterimage = { system = "NS_gen_fx_crit", tint = { 0.3, 0.55, 1.0 } },
-  b04w_path = { system = "NS_gen_b04w_fire_hit", tint = { 1.0, 0.32, 0.04 } },
   c15e_burst_arrow = { system = "NS_gen_b04w_fire_hit", tint = { 1.0, 0.4, 0.06 } },
-  b04e_blast = { system = "NS_gen_slam", tint = { 1.0, 0.35, 0.05 } },
   b04e_impact = { system = "NS_gen_b04w_fire_hit", tint = { 1.0, 0.32, 0.04 } },
   a34w_bolt = { system = "NS_gen_frost_bolt", tint = { 0.45, 0.8, 1.0 }, loop = true, face = true },
   a34r_breath = { system = "NS_gen_frost_bolt", tint = { 0.55, 0.85, 1.0 }, loop = true, face = true },
@@ -175,5 +172,10 @@ return {
   a13r_forge_spirit_explode = { system = "NS_gen_a13r_iga_burst", tint = { 0.55, 0.4, 1.0 } },
   a13d_vendetta_start = { system = "NS_gen_a13d_shadow", tint = { 0.5, 0.4, 1.0 } },
   a13t_render_black = { system = "NS_gen_a13d_shadow", tint = { 0.5, 0.4, 1.0 } },
+  -- B04 伊達政宗 (effects_date.lua): the one-eyed dragon's fire and the Tanegashima's black powder.
+  b04w_path = { system = "NS_gen_b04w_dash", tint = { 1.0, 0.32, 0.04 } },
+  b04e_blast = { system = "NS_gen_b04e_blaze", tint = { 1.0, 0.32, 0.04 } },
+  b04t_shot = { system = "NS_gen_b04t_shot", tint = { 1.0, 0.6, 0.15 } },
+  b04t_gun_model = { system = "NS_gen_b04t_matchlock", tint = { 1.0, 0.45, 0.1 } },
   nyx_mana_burn_flames = { system = "NS_gen_b04w_fire_hit", tint = { 0.35, 0.4, 1.0 } },
 }

@@ -693,3 +693,14 @@ catalog 共 1095 cue（`docs/character_pipeline/presentation/cue-catalog.md`）�
   - `a13d_vendetta_start`、`a13t_render_black`（狀態）→ `NS_gen_a13d_shadow`：GPU 身體 mesh 取樣的靛紫煙（影身），顯示對象沿用狀態原本的規則。
 - 實機（`target/fxgen/b34/hattori_hanzo`，自己的影子專案）：10 個可見 cue 全部實機確認；煙霧、斬痕、伏擊斬、伊賀爆發、影身都看得到。驗收圖 `ingame_b34_hanzo.jpg`。
 - 已知限制（未處理，屬 runtime）：W 的 `blink_dagger_start/end` 在同一 tick、半藏已瞬移到 900 外之後才送出，用戶端 `AdmitCueFx` 判定在畫面外而剔除，煙團在錄影裡看不到。要顯示需改 cue 位置（起點）或剔除規則，超出只改外觀的範圍。
+
+## 第 35 批：伊達政宗專屬特效（獨眼龍之火、種子島黑火藥）
+
+- 新檔 `scripts/fx_gen/effects_date.lua`；registry 換掉 3 列舊的通用對應（`b04w_path`、`b04e_blast`、`b04t_shot`），新增 `b04t_gun_model`，`b04w_fire` 改用新系統：
+  - `b04w_path` → `NS_gen_b04w_dash`：起步火爆，衝刺時在世界空間留下火焰、焦痕、火星。
+  - `b04w_fire` → `NS_gen_b04w_flame`（loop、face）：小火龍，旋轉新月火牙、白金核心、長火尾。
+  - `b04e_blast` → `NS_gen_b04e_blaze`：半徑 500 整片燒起來，火牆衝到邊緣、24 道火柱、中央火柱、火星、焦地、黑煙，1.4 秒。
+  - `b04t_shot` → `NS_gen_b04t_shot`：大槍口火光、燃燒火藥錐、停留的火藥白煙。
+  - `b04t_gun_model`（狀態）→ `NS_gen_b04t_matchlock`：手邊火繩餘燼、細煙、偶爾火星（原本是不搭的青色光環）。
+  - `b04w_fire_hit`、`b04e_impact` 沿用原本就是他的 `NS_gen_b04w_fire_hit`；`b04t_bullet` 沿用。
+- 實機（`target/fxgen/b35/date_masamune`）：8 個可見 cue 全部實機確認。驗收圖 `ingame_b35_date.jpg`。W 畫面上的青色大圈是共用的 `area` 範圍提示，不在這次範圍。
