@@ -545,5 +545,7 @@ require("fx_gen.effects_nene")(E)
 require("fx_gen.effects_torii")(E)
 -- A17 佐佐成政 dedicated (effects_sassa.lua).
 require("fx_gen.effects_sassa")(E)
+-- A18 稻葉一鐵 dedicated (effects_inaba.lua).
+require("fx_gen.effects_inaba")(E)
 
 return E

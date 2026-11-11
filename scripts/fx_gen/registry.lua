@@ -315,5 +315,10 @@ return {
   a17e_cast_sound = { system = "NS_gen_a17e_cast", tint = { 1.0, 0.7, 0.3 } },
   a17t_cannon_glow = { system = "NS_gen_a17t_cannon", tint = { 1.0, 0.55, 0.2 }, loop = true, face = true },
   a17t_explosion = { system = "NS_gen_a17t_blast", tint = { 1.0, 0.55, 0.2 } },
+  -- A18 稻葉一鐵 dedicated (effects_inaba.lua).
+  a18w_link = { system = "NS_gen_a18w_drain", tint = { 1.0, 0.2, 0.2 } },
+  a18r_crit_gesture = { system = "NS_gen_a18r_crit", tint = { 0.7, 0.8, 1.0 } },
+  a18r_shield_glow = { system = "NS_gen_a18r_shield", tint = { 0.7, 0.8, 1.0 }, loop = true, face = true },
+  a18t_wave = { system = "NS_gen_a18t_wave", tint = { 0.7, 0.8, 1.0 } },
   nyx_mana_burn_flames = { system = "NS_gen_b04w_fire_hit", tint = { 0.35, 0.4, 1.0 } },
 }

@@ -1041,3 +1041,12 @@ catalog 共 1095 cue（`docs/character_pipeline/presentation/cue-catalog.md`）�
   - `a17t_cannon_glow`（大筒開啟）→ `NS_gen_a17t_cannon`：槍口高度的悶燒光、火星、慢慢上升的硝煙，循環、精簡。
   - `a17t_explosion`（大筒每次普攻在目標炸開，範圍 350～400，畫最小的 350）→ `NS_gen_a17t_blast`：火光、火球、到 350 邊界的火環、碎屑、硝煙，精簡。
 - 實機（`target/fxgen/b59/sassa_narimasa`，live 執行檔）：5 個 cue 都實機確認，沒有撞色。驗收圖 `ingame_b59_sassa.jpg`。
+
+## 第 60 批：稻葉一鐵專屬特效（執念壓迫、頑強戰法、無理矢理）
+
+- 新檔 `scripts/fx_gen/effects_inaba.lua`；registry 換掉 3 列通用對應，另外給原本沒有畫面的 `a18r_crit_gesture`（頑強戰法暴擊）加上畫面；打壓與無理矢理的暈眩留共用暈眩。配色是鐵灰藍加餘燼橘，吸血用血紅：
+  - `a18w_link`（執念壓迫，每命中一個敵人一次，帶 `to`，只畫在敵人身上）→ `NS_gen_a18w_drain`：收攏的血紅壓迫環、暗紅閃光、上升的生命光點，精簡。
+  - `a18r_crit_gesture` → `NS_gen_a18r_crit`：武器高度的鋼星、餘燼閃光、火花。
+  - `a18r_shield_glow`（魔法護盾）→ `NS_gen_a18r_shield`：繞身鋼盾光、鐵色環，循環、精簡。
+  - `a18t_wave`（無理矢理，範圍 1000 全暈）→ `NS_gen_a18t_wave`：兩道到實際 1000 邊界的鐵色與餘燼衝擊波、邊界環、餘燼閃光、腳下地裂、甩出的塵土。
+- 實機（`target/fxgen/b60/inaba_ittetsu`，live 執行檔）：4 個 cue 都實機確認，沒有撞色；執念壓迫的命中只有 0.3 秒，抽樣的格子裡不明顯，報告裡有計到。驗收圖 `ingame_b60_inaba.jpg`。
