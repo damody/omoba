@@ -792,3 +792,16 @@ catalog 共 1095 cue（`docs/character_pipeline/presentation/cue-catalog.md`）�
   - `a34t_godray`（R 狀態）→ `NS_gen_a34t_rapid_cool`：霜紋環慢轉、雪花落下、冷光。
   - `a34t_debuff`（魔抗減免）→ `NS_gen_a34t_brittle`：淡紫藍冰碎片、細環。
 - 實機（`target/fxgen/b42/omatsu`）：9 個 cue 實機確認。`a34w_frozen` 的狀態 runtime_id 是共用 `stun`，實機播的是內建 `fx_stun`，`a34t_debuff` 這次沒疊到，兩者只有預覽確認。驗收圖 `ingame_b42_omatsu.jpg`。
+
+## 第 43 批：玉子專屬特效（星光箭、爆裂箭火焰）
+
+- 新檔 `scripts/fx_gen/effects_tamako.lua`；registry 換掉 7 列通用對應：
+  - `c15w_frost_arrow`（loop、face）→ `NS_gen_c15w_star_arrow`：金色光痕、白星箭頭、閃光尾巴（原本是冰箭，和「亂射／starfall」不搭）。
+  - `c15w_impact` → `NS_gen_c15w_star_impact`：白金星芒、光環、閃光散開。
+  - `c15e_burst_arrow` → `NS_gen_c15e_burst_launch`：弓前閃光、往前噴的火焰與火星。
+  - `c15e_fire`（每段火焰）→ `NS_gen_c15e_fire_patch`：半徑 170 上的火焰、焦地、火星。
+  - `c15t_arrow_glow`（致命箭矢）→ `NS_gen_c15t_deadly_arrow`：直立金色光箭、光暈、閃光。
+  - `c15t_arrow_attack` → `NS_gen_c15t_arrow_shot`：小金閃（頻繁，刻意小）。
+  - `c15t_release` → `NS_gen_c15t_release`：白金星芒、往上射的光束、光環、閃光。
+  - `c15t_stunned` 沿用通用暈眩。
+- 實機（`target/fxgen/b43/tamako`）：6 個 cue 實機確認；`c15t_arrow_attack` 這次沒觸發，只有預覽確認。致命箭矢的灰色方塊是召喚物模型，不在特效範圍。驗收圖 `ingame_b43_tamako.jpg`。

@@ -511,5 +511,7 @@ require("fx_gen.effects_asai")(E)
 require("fx_gen.effects_murakami")(E)
 -- A34 阿松: ice crystals, snow and cold mist (effects_omatsu.lua).
 require("fx_gen.effects_omatsu")(E)
+-- C15 玉子: arrows of starlight, the burst arrow's fire (effects_tamako.lua).
+require("fx_gen.effects_tamako")(E)
 
 return E
