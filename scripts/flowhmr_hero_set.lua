@@ -473,7 +473,9 @@ local function run(plan)
         -- A retimed clip faces where the game lands the blow, not where the hand speed suggests it (2026-11-11 trial:
         -- Date's attack faced 0.38 s, the game's contact is 0.65): attacks and criticals at impact + 0.2 s
         -- (MeleeHitAfterWindupSeconds), skills at the retimed strike (the server's resolution).
-        if rt then contact=rt.impact_s+((row.slot:match('^attack')or row.slot:match('^critical'))and 0.2 or 0)end
+        -- Not for pole heroes: their pole_turn measures the shown tip at the game's contact afterwards, and moving their
+        -- face frame there swung Honda's attack 3 onto its butt end (--face-weapon on hands 29 cm apart).
+        if rt and not styles.FACE_POLE[plan.style.weapon]then contact=rt.impact_s+((row.slot:match('^attack')or row.slot:match('^critical'))and 0.2 or 0)end
         if contact and rt then
           -- A retimed clip: the strike's wind-up and follow-through were warped apart (flowhmr_to_library --retime).
           local c,kf,last_=contact*FPS,rt.impact_s*FPS,report.frames-1
@@ -504,7 +506,11 @@ local function run(plan)
             if row.slot=='hit'or row.slot=='death'then
               local idle=status.slots.idle
               turn=idle and type(idle.face_turn)=='table'and type(idle.face_turn.deg)=='number'and idle.face_turn.deg or nil
-            else turn,back=pole_turn(row,plan)end
+            else
+              turn,back=pole_turn(row,plan)
+              local trim=(styles.POLE_TURN_TRIM[plan.hero]or{})[row.slot]
+              if turn and trim then turn=turn+trim end
+            end
             st.face_turn={deg=turn,tip_back=back or nil}
             if turn and math.abs(turn)>8 then
               ok,text=clip(bake_args(row,plan,face_frame,turn,smooth),log)

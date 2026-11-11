@@ -54,6 +54,10 @@ M.GRIP={
   default='Grip rule: the right fist holds it firmly, the prop running straight through the fist.',
 }
 -- Weapons whose strikes run along the pole: attack slots face the pole at contact (flowhmr_to_library.py --face-weapon).
+-- Degrees added to pole_turn per hero slot (flowhmr_hero_set.lua): the shown tip and the hands' line split the difference
+-- where they disagree. Honda's attacks show the tip at 0 and the hands 18-24 degrees off (OmBodyFacingTests holds the hand
+-- line within 16): half back, so both lie within 9-12 degrees (2026-11-11 巡檢).
+M.POLE_TURN_TRIM={honda_tadakatsu={attack=-9,attack_2=-10,attack_3=-12}}
 M.FACE_POLE={great_spear=true,cross_spear=true,naginata=true}
 M.GRIP_OF={great_spear='pole',cross_spear='pole',naginata='pole',staff='pole',club='axe',war_axe='axe',katana='blade',
   nodachi='blade',tanto='blade',bow='bow',short_bow='bow',matchlock='gun',dual_pistol='gun'}
