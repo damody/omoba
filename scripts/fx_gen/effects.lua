@@ -501,5 +501,7 @@ require("fx_gen.effects_date")(E)
 require("fx_gen.effects_kashin")(E)
 -- B01 雜賀孫市 for the FlowHMR motion set: Q sniper, W muster, E ball hit, R three ranks (effects_saika.lua).
 require("fx_gen.effects_saika")(E)
+-- B06 真田幸村: W rally, E mind's eye, R greatest warrior, its hits and the army haste (effects_sanada.lua).
+require("fx_gen.effects_sanada")(E)
 
 return E

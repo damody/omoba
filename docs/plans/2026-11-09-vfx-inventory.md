@@ -728,3 +728,16 @@ catalog 共 1095 cue（`docs/character_pipeline/presentation/cue-catalog.md`）�
   - `b01r_hit`（被動，每次普攻命中都會播）→ `NS_gen_b01r_ball_hit`：刻意做小，星光、6 點火星、2 縷煙。
   - `b01t_flame_aura`（狀態）→ `NS_gen_b01t_three_ranks`：三顆火繩火焰繞胸口轉（三段），淡火環、火星。
 - 實機（`target/fxgen/b37/saika_magoichi`）：4 個可見 cue 全部實機確認。驗收圖 `ingame_b37_saika.jpg`。
+
+## 第 38 批：真田幸村專屬特效（赤備、六文錢）
+
+- 優先順序（預設陣容 10 位每局出場；本多、伊達、雜賀已完成）：真田幸村 → 阿市 → 淺井長政 → 村上義清 → 阿松 → 玉子 → 稻姬。
+- 新檔 `scripts/fx_gen/effects_sanada.lua`；registry 換掉 6 列通用對應：
+  - `b06w_rally_glow`（友軍狀態）→ `NS_gen_b06w_rally`：深紅光上升、淡紅腳環、金色火星（輕量，整波兵都會帶）。
+  - `b06r_guard_glow`（心眼）→ `NS_gen_b06r_mind_eye`：淡金護殼、金腳環、額前閃光。
+  - `b06r_cooldown_tint`（心眼冷卻）→ `NS_gen_b06r_spent`：只剩暗紅腳環。
+  - `b06t_strafe`（R 自身）→ `NS_gen_b06t_first_warrior`：身體 mesh 取樣的深紅火焰、六枚金錢繞腰、深紅腳環、火星。
+  - `b06t_hit_shake`（R 期間命中）→ `NS_gen_b06t_cross_hit`：十文字槍深紅 X 斬、火爆、暗核、震環、金火星。
+  - `b06t_haste_glow`（R 全軍加速）→ `NS_gen_b06t_army_haste`：腳下世界空間深紅風痕、小紅環。
+  - `b06e_flame_bolt`、`b06e_hit` 原本就是他的；`b06e_stunned` 沿用通用暈眩。
+- 實機（`target/fxgen/b38/sanada_yukimura`）：7 個 cue 實機確認；`b06r_guard_glow`、`b06r_cooldown_tint` 要被敵方指定技能才會觸發，這次錄影沒有，只有預覽確認。驗收圖 `ingame_b38_sanada.jpg`。
