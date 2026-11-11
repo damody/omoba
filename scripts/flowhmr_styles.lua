@@ -32,6 +32,9 @@ M.WEAPONS={
   tanto={weight='light',hand='r',prop='a short wooden practice dagger'},
   fan={weight='light',hand='r',prop='a closed folding fan'},
   unarmed={weight='light',hand='both',prop=nil},
+  -- Empty-handed casters whose basic attack is a short throw of magic (Oichi, Omatsu: Mx_Throw_Short in game, no weapon
+  -- mesh). Attacks throw with the right hand toward the front, so the strike line is the right hand (2026-11-12 巡檢).
+  caster={weight='light',hand='r',prop=nil},
 }
 -- omfue weapon meshes (moba_tripo_hero_visuals.lua weapons) to a class, for heroes without an explicit weapon below.
 M.MESH_CLASS={weapon_tonbokiri='great_spear',weapon_jumonji='cross_spear',weapon_war_axe='war_axe',weapon_katana='katana',
@@ -60,7 +63,7 @@ M.GRIP={
 M.POLE_TURN_TRIM={honda_tadakatsu={attack=-9,attack_2=-10,attack_3=-12}}
 M.FACE_POLE={great_spear=true,cross_spear=true,naginata=true}
 M.GRIP_OF={great_spear='pole',cross_spear='pole',naginata='pole',staff='pole',club='axe',war_axe='axe',katana='blade',
-  nodachi='blade',tanto='blade',bow='bow',short_bow='bow',matchlock='gun',dual_pistol='gun'}
+  nodachi='blade',tanto='blade',bow='bow',short_bow='bow',matchlock='gun',dual_pistol='gun',caster='caster'}
 
 -- How weight changes the movement. `action` goes into every strike, cast and skill; `idle` and `run` into the loops.
 -- The move loop is a run (使用者 2026-11-10: 走路改成跑步動作來當成移動動作).
@@ -187,6 +190,9 @@ M.ATTACKS={
   blade={'slashes the sword in a fast diagonal cut down at an opponent straight ahead',
     'cuts the sword in a fast horizontal slash across the front with a step in',
     'lunges and drives the sword straight forward in a fast stab'},
+  caster={'snaps the right arm forward and flings a bolt of magic from the open hand at a target straight ahead in a short, fast throw',
+    'whips the right hand forward in a quick sidearm throw, hurling a spark of magic at a target straight ahead',
+    'steps in and flicks both hands forward from the chest, casting a burst of magic at a target straight ahead'},
   default={'throws a fast, hard straight punch with a big step forward at an opponent straight ahead',
     'throws a wide, powerful hook with the whole body turning',
     'snaps a fast high kick forward'},
@@ -206,6 +212,9 @@ M.CRITICALS={
   blade={'dashes forward and cuts through an opponent in one devastating all-out slash, the body flying past the cut',
     'drops low and rips the sword up through an opponent in a huge, violent rising cut',
     'leaps and brings the sword down in a tremendous overhead cleave, landing in a deep crouch'},
+  caster={'draws the right hand far back with the whole body coiled, then hurls a huge blast of magic from the open palm at a target straight ahead, the arm fully extended',
+    'gathers power between both hands at the hip, then thrusts both open palms forward together and blasts a target straight ahead',
+    'raises the right hand high, then sweeps it forward and down in a big arc, throwing a heavy bolt of magic at a target straight ahead'},
   default={'charges forward and drives a devastating all-out punch through an opponent, the whole body thrown into it',
     'leaps forward into a devastating flying knee into an opponent',
     'leaps and smashes both fists down into the floor with a tremendous impact'},
@@ -314,9 +323,25 @@ M.HEROES={
   niwa_nagahide={gender='male',build='athletic',weapon='katana',persona='a dependable Oda general',source='history',review={'weapon','persona'}},
   nohime={gender='female',build='slim',weapon='dual_pistol',persona="the viper's daughter of Mino, cool and dangerous",source='mesh weapon_flintlock; package'},
   oda_nobunaga={gender='male',build='athletic',weapon='katana',persona='the demon king of the sixth heaven, imperious and terrifying',source='package; history'},
-  oichi={gender='female',build='slim',weapon='naginata',persona='a beautiful, tragic princess',source='history',review={'weapon','role'}},
+  -- 2026-11-12 巡檢依遊戲現況改為空手施法，待使用者確認 (was naginata, a history guess: in game no weapon mesh, attack Mx_Throw_Short).
+  oichi={gender='female',build='slim',weapon='caster',persona='a beautiful, tragic princess who binds foes with chains of light',source='game; history',review={'weapon','role'},
+    -- Two-handed casting gestures toward the front, where the effects anchor (2026-11-12 巡檢).
+    skills={
+      c17_light_chain='sweeps both open hands forward and pulls them apart in a sharp arc, flinging a chain of light at a target straight ahead, then yanks the hands back as if binding it',
+      c17_victory_blessing='brings both palms together at the chest, then raises both hands high and opens them wide in a radiant blessing, the face lifted',
+      c17_divine_strike='raises the right hand high, then drives it forward and down toward a target straight ahead, calling a strike of light from above',
+      c17_aurora_guard='spreads both arms out wide, then sweeps both open hands up and around in a big protective arc in front of the body, holding the pose',
+    }},
   okuma_tomohide={gender='male',build='burly',weapon='war_axe',persona='a brawny axe-wielding Echigo warrior',source='mesh weapon_war_axe'},
-  omatsu={gender='female',build='athletic',weapon='naginata',persona='a spirited, steadfast wife of the Maeda',source='history',review={'weapon','role'}},
+  -- 2026-11-12 巡檢依遊戲現況改為空手施法，待使用者確認 (was naginata, a history guess: in game no weapon mesh, attack Mx_Throw_Short).
+  omatsu={gender='female',build='athletic',weapon='caster',persona='a spirited, steadfast wife of the Maeda who wields ice',source='game; history',review={'weapon','role'},
+    -- Two-handed casting gestures toward the front, where the effects anchor (2026-11-12 巡檢).
+    skills={
+      a34_frost_bolt='draws the right hand back, then thrusts the open palm forward and fires a bolt of frost at a target straight ahead',
+      a34_iceberg_strike='raises both hands high above the head, then slams both palms down and forward, bringing a block of ice down on a target straight ahead',
+      a34_frost_breath='holds both palms side by side in front of the chest and pushes them forward, pouring a cone of freezing mist straight ahead for a beat',
+      a34_rapid_cooling='crosses both forearms in front of the chest, then sweeps both hands down and out to the sides in a sharp arc, a burst of cold around the body',
+    }},
   otani_yoshitsugu={gender='male',build='elder',weapon='staff',persona='a veiled, ailing strategist of iron will',source='package; history'},
   otomo_sorin={gender='male',build='stocky',weapon='staff',persona='a Christian lord of Bungo',source='history',review={'weapon','role'}},
   ryuzoji_takanobu={gender='male',build='burly',weapon='katana',persona='the ruthless bear of Hizen',source='history',review={'weapon'}},

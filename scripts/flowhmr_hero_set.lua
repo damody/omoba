@@ -192,24 +192,26 @@ local function motion(slot,style,ability,variant)
     return (t:gsub('an opponent straight ahead','the wooden training dummy in front'):gsub('an opponent','the wooden training dummy')
       :gsub('a target straight ahead','the wooden training dummy in front'):gsub('straight ahead','at the wooden training dummy'))
   end
+  -- Empty-handed casters (styles caster) hit the dummy with a thrown spell, not a weapon.
+  local dummy=style.class.prop and styles.DUMMY_TARGET or (styles.DUMMY_TARGET:gsub('the weapon visibly hits','the magic visibly hits'))
   if base=='attack'then
     local v=variant or 1
     local own=style.class.attack and v==1 and style.class.attack
     text='From the combat stance, '..at_dummy(own or (styles.ATTACKS[grip]or styles.ATTACKS.default)[v])
-      ..', a big exaggerated basic attack. '..styles.DUMMY_TARGET..' '..w.action
+      ..', a big exaggerated basic attack. '..dummy..' '..w.action
   elseif base=='critical'then
     local v=variant or 1
     local own=style.class.critical and v==1 and style.class.critical
     text='From the combat stance, '..at_dummy(own or (styles.CRITICALS[grip]or styles.CRITICALS.default)[v])
       ..'. A critical hit: far more powerful, violent and exaggerated than a basic attack, like a fighting game super '
-      ..'move, every muscle thrown into it. '..styles.DUMMY_TARGET..' '..w.action
+      ..'move, every muscle thrown into it. '..dummy..' '..w.action
   elseif slot=='cast'then
     text='From the combat stance, performs a sharp, dramatic spell-casting gesture: thrusts the free hand forward with '
       ..'force and channels power for a beat with the whole body tense and the stance wide.'
   elseif slot=='hit'then
     text='From the combat stance, is suddenly struck hard in the chest by an unseen blow: '..styles.HIT[style.weight]..'.'
   elseif slot=='death'then
-    return 'From the combat stance, is struck by a fatal blow, reels back dramatically, lets the weapon fall, drops to the '
+    return 'From the combat stance, is struck by a fatal blow, reels back dramatically, '..(style.class.prop and 'lets the weapon fall, ' or '')..'drops to the '
       ..'knees and collapses onto the floor, then lies completely still until the end of the clip. Dramatic, exaggerated '
       ..'video game death. The clip starts in exactly the combat stance of the first frame.'
   else
