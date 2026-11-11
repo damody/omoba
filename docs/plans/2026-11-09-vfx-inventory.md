@@ -856,3 +856,21 @@ catalog 共 1095 cue（`docs/character_pipeline/presentation/cue-catalog.md`）�
 - 實機（`target/fxgen/b46/tokugawa_ieyasu`）：12 個 cue 全部實機確認。驗收圖 `ingame_b46_tokugawa.jpg`。
 - 撞色提示：`a01d_restore` 與其他金色狀態同色相（都是他自己的金光），不改。
 - R 施放時畫面上的大紫色六芒星是共用的 `spell_hint_self`（`NS_gen_nova_pillar`＋`MIG_fx_arcane_circle` 40000 cm），4 位英雄共用，不屬這批，未動。
+- 兒島換成 FlowHMR 新動作後重錄（`target/fxgen/b45c/kojima_sadaoki`，影子專案重新同步，生成碼含 38 處 `Fh_KojimaSadaoki`）：13 個 cue 實機確認，雙手持斧，投斧、命中、身體赤焰、砸地位置都跟著新動作。驗收圖 `ingame_b45_kojima_fh.jpg`。
+- 伊達、雜賀、果心、服部：FlowHMR 回報 live 的 OmGenerated 先前沒更新。我的影子專案自己生成內容 C++（`stage_ue_shadow.lua`），生成碼裡已經有他們的 `Fh_` 片段，所以第 34～37 批錄到的就是新動作，不必重錄。
+
+## 第 47 批：石川數正專屬特效（蠱蟲、蜘蛛化、蟲群）
+
+- 新檔 `scripts/fx_gen/effects_ishikawa.lua`；registry 換掉 7 列通用對應，另外給 2 個原本沒有畫面的音效 cue 加上畫面（觀看者不變）：
+  - `a03w_projectile`（計步蠱）→ `NS_gen_a03w_gu`：黃綠蠱頭、紫霧、繞飛的蟲、綠色尾跡。
+  - `a03w_poison_viper`（寄生）→ `NS_gen_a03w_infest`：身邊蟲群、胸口綠光、腳下紫漬。
+  - `a03w_tick_sound`（每跳傷害）→ `NS_gen_a03w_sting`：小綠煙、幾隻蟲竄出。
+  - `a03e_spider_model`（蜘蛛化型）→ `NS_gen_a03e_spider`：身體 mesh 取樣的紫霧、腳下淡色蛛網。
+  - `a03e_model_nian_creep`／`a03e_model_a03`（變身／變回）→ `NS_gen_a03e_to_spider`／`NS_gen_a03e_from_spider`：紫煙爆開、蛛網環、蟲散開。
+  - `a03r_poison_viper`（蠱惑術中毒）→ `NS_gen_a03r_venom`：綠泡、淡綠腳漬。
+  - `a03t_swarm`（蟲嗜群列）→ `NS_gen_a03t_swarm`：起始半徑 300 寬的蟲雲、紫霧、綠光點。
+  - `a03t_swarm_hit_sound`（蟲群穿過）→ `NS_gen_a03t_devour`：蟲爬滿全身、綠爆、紫漬。
+- 蟲是 `shade` 半透明暗點；第一版太小（9 cm）看不到，放大到 16（蟲雲 30）。
+- 第一次實機被擋：FlowHMR 把兒島新內容放進 live 後，影子專案的 bridge content hash 過期；重新同步影子後重錄。
+- 實機（`target/fxgen/b47b/ishikawa_kazumasa`）：11 個 cue 全部實機確認。驗收圖 `ingame_b47_ishikawa.jpg`。
+- 蜘蛛化時身上的粉紅泡泡不是這批的 cue（共用狀態外觀），未動。

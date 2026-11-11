@@ -519,5 +519,7 @@ require("fx_gen.effects_inahime")(E)
 require("fx_gen.effects_kojima")(E)
 -- A01 德川家康 天下人：神光金、網、雷霆刃、三河軍旗 (effects_tokugawa.lua).
 require("fx_gen.effects_tokugawa")(E)
+-- A03 石川數正 蠱術：蠱蟲、蜘蛛化、蟲群 (effects_ishikawa.lua).
+require("fx_gen.effects_ishikawa")(E)
 
 return E

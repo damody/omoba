@@ -208,5 +208,15 @@ return {
   a01r_vo = { system = "NS_gen_a01r_charge", tint = { 0.4, 0.65, 1.0 } },
   a01t_banner = { system = "NS_gen_a01t_banner", tint = { 1.0, 0.8, 0.35 } },
   a01t_ring = { system = "NS_gen_a01t_steadfast", tint = { 1.0, 0.8, 0.35 } },
+  -- A03 石川數正 蠱術：蠱蟲、蜘蛛化、蟲群 (effects_ishikawa.lua).
+  a03w_projectile = { system = "NS_gen_a03w_gu", tint = { 0.6, 1.0, 0.2 }, loop = true, face = true },
+  a03w_poison_viper = { system = "NS_gen_a03w_infest", tint = { 0.6, 1.0, 0.2 } },
+  a03w_tick_sound = { system = "NS_gen_a03w_sting", tint = { 0.6, 1.0, 0.2 } },
+  a03e_spider_model = { system = "NS_gen_a03e_spider", tint = { 0.7, 0.4, 1.0 } },
+  a03e_model_nian_creep = { system = "NS_gen_a03e_to_spider", tint = { 0.7, 0.4, 1.0 } },
+  a03e_model_a03 = { system = "NS_gen_a03e_from_spider", tint = { 0.7, 0.4, 1.0 } },
+  a03r_poison_viper = { system = "NS_gen_a03r_venom", tint = { 0.6, 1.0, 0.2 } },
+  a03t_swarm = { system = "NS_gen_a03t_swarm", tint = { 0.7, 0.5, 1.0 }, loop = true, face = true },
+  a03t_swarm_hit_sound = { system = "NS_gen_a03t_devour", tint = { 0.7, 0.5, 1.0 } },
   nyx_mana_burn_flames = { system = "NS_gen_b04w_fire_hit", tint = { 0.35, 0.4, 1.0 } },
 }
