@@ -668,3 +668,9 @@ catalog 共 1095 cue（`docs/character_pipeline/presentation/cue-catalog.md`）�
 - `scripts/fx_gen/lib.lua` 新增 `gpu` emitter 選項、`M.BODY_MESH`（`DI<SkeletalMesh>`，Default source mode：attach parent，再找 owner actor 的第一個骨架元件）與 `M.ON_BODY` 取樣行。不需改 omfue C++。
 - 拿掉 emitter 觸發 DreamFX 安全檢查（DFX8018），確認是刻意改版後對這一個資產用 `-Force`。
 - 實機 spotlight（`target/fxgen/b31/honda4`，大招從第 764 格開始）：紅雷貼著軀幹、手腳竄動，跟著動作走，不再把整個人染成橘色。驗收圖 `docs/acceptance/2026-11-09-vfx-gen/ingame_b31_honda_lightning_body.jpg`。
+
+## 第 32 批：本多面向修正後重錄（omfue 8c1fafa2、主 repo 25748612）
+
+- `target/fxgen/b32/honda`：8 個 cue 全部實機確認，特效不需修改。
+- 暴擊：槍尖朝向伊達政宗，`a07r_crit` 的爆光落在槍尖、敵人身上（cue 在第 119 格）。驗收圖 `ingame_b32_honda_facing_crit.jpg`。
+- 赤雷擊：範圍技（以本多為中心半徑 525），砸地衝擊與赤雷落在本多周圍，cue 在第 311 格，第 314 格爆開。出手時槍尖朝後是 FlowHMR 已知的片段姿勢，不影響特效位置。驗收圖 `ingame_b32_honda_facing_slam.jpg`。
