@@ -47,6 +47,9 @@ parser.add_argument('--hand', choices=('r', 'l', 'both'), default='r', help='wea
 parser.add_argument('--face-weapon', action='store_true',
                     help='with --face-frame: face the line from the rear wrist to the front one (a two-handed pole thrust) '
                          'instead of hips and chest; a side-on spear lunge otherwise strikes sideways')
+parser.add_argument('--face-turn', type=float, default=0.0,
+                    help='degrees about up added after every other facing choice (a pole hero: the measured turn that puts '
+                         'the shown pole on the front at the contact; flowhmr_hero_set.lua pole_turn)')
 parser.add_argument('--smooth', type=float, default=0.0,
                     help='Gaussian sigma in frames over the body rotations and the pelvis path (capture jitter; 0 = off)')
 parser.add_argument('--settle', type=int, default=0,
@@ -549,6 +552,17 @@ if args.face_weapon and args.face_frame is not None:
         print(f'OM_FLOWHMR face weapon: hands {line.length:.0f} cm apart, turned {degrees(delta):+.0f} deg')
     else:
         print(f'OM_FLOWHMR face weapon: hands {line.length:.0f} cm apart, not on one pole; hips and chest kept')
+turn_report = None
+if abs(args.face_turn) > 1e-6:
+    # On top of hips, chest and the weapon line: a turn measured on the game clip's shown pole (two_hand_lines). The
+    # captured person stands facing the camera with the dummy at the side (Honda 2026-11-11: the spear 48-70 degrees off
+    # the front), so the body alone strikes sideways; this puts the weapon on the front and the body side-on.
+    facing += radians(args.face_turn)
+    face_turn = Quaternion(UP, facing)
+    turn = face_turn @ rest_turn
+    bake_pass(None)
+    turn_report = {'turned_deg': round(args.face_turn, 1)}
+    print(f'OM_FLOWHMR face turn: {args.face_turn:+.0f} deg')
 ground_report = None
 if args.ground:
     # The lowest of the feet per frame (cm, Z up); lift where it is under the floor, a running max over 5 frames so the
@@ -651,6 +665,6 @@ if args.report:
                    'first': first, 'last': last, 'source_frames': total, 'ratio': ratio, 'subject_pelvis_m': subject_height,
                    'facing_deg': degrees(facing), 'root_motion': args.root_motion, 'hands': hand_joints,
                    'probe_frame': mid, 'probe_world_cm': probe, 'loop': loop_report, 'trim': trim_report, 'speed': speed_report, 'retime': retime_report,
-                   'smooth': smooth_report, 'start': start_report, 'settle': settle_report, 'ground': ground_report, 'face_weapon': weapon_report,
+                   'smooth': smooth_report, 'start': start_report, 'settle': settle_report, 'ground': ground_report, 'face_weapon': weapon_report, 'face_turn': turn_report,
                    'qc': qc}, f, indent=1)
 print('OM_FLOWHMR wrote', args.out)

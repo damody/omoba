@@ -304,7 +304,7 @@ local function clip(args,log)
   return result.exit_code==0,text
 end
 local function newer(a,b_)return p.is_file(a)and p.is_file(b_)and p.attributes(a).modification>=p.attributes(b_).modification end
-local function bake_args(row,plan,face_frame)
+local function bake_args(row,plan,face_frame,turn)
   local args={'bake','--name',row.name,'--root-motion','inplace','--hand',plan.style.hand}
   local function add(k,v)if v~=nil then args[#args+1]=k;args[#args+1]=tostring(v)end end
   add('--first',row.first);add('--last',row.last)
@@ -325,7 +325,42 @@ local function bake_args(row,plan,face_frame)
     -- Pole weapons strike along the pole, from a side-on stance: face the pole, not the hips (Honda round 2).
     if styles.FACE_POLE[plan.style.weapon]then args[#args+1]='--face-weapon'end
   else add('--face',row.face)end
+  if turn then add('--face-turn',('%.1f'):format(turn))end
   return args
+end
+
+-- Pole weapons: the turn that puts the shown pole on the front (使用者 2026-11-11 本多面向錯誤). Grok films the person
+-- facing the camera with the dummy at the side, so a spear held at the dummy runs 45-70 degrees off the hips the bake
+-- faces (OmBodyFacingTests on Honda: idle 48, attack 63, critical 70). Measured on the retargeted clip's per-key pole
+-- (scripts/flowhmr_ue_retarget.py two_hand_lines, tip-wise, hero component space with the front on +Y): around the hit
+-- (attacks and criticals: impact + 0.2 s, the game's contact; abilities: the retimed strike at the server's
+-- resolution), over the first second of a cast (CastClipSeconds), or the whole clip. Degrees for --face-turn (+ turns
+-- the pole toward the front by that much), and whether the tip pointed backward there (then only the line is turned).
+local function pole_turn(row,plan)
+  local rj=p.join(WORK,'retargeted',row.name..'-'..plan.hero..'.json')
+  local lines=p.is_file(rj)and j.read(rj).two_hand_lines
+  if type(lines)~='table'or #lines==0 then return nil end
+  local bake=j.read(p.join(WORK,'baked',row.name..'.json'))
+  local rt=type(bake.retime)=='table'and type(bake.retime.impact_s)=='number'and bake.retime or nil
+  local a,b=1,#lines
+  if rt then
+    local hit=row.slot:match('^attack')or row.slot:match('^critical')
+    local k=math.floor((rt.impact_s+(hit and 0.2 or 0))*FPS+0.5)+1
+    a,b=math.max(1,k-3),math.min(#lines,k+3)
+  elseif row.slot=='cast'then b=math.min(#lines,FPS+1)end
+  local function wrap(d)return (d+180)%360-180 end
+  local angles,s2,c2={},0,0
+  for i=a,b do
+    local v=lines[i];local d=wrap(math.deg(math.atan(v[2],v[1]))-90)
+    angles[#angles+1]=d;s2=s2+math.sin(math.rad(2*d));c2=c2+math.cos(math.rad(2*d))
+  end
+  -- The line's axis (doubled-angle mean), then the sense most keys hold: one flipped key does not swing it.
+  local axis=math.deg(math.atan(s2,c2))/2
+  local ahead=0;for _,d in ipairs(angles)do if math.cos(math.rad(d-axis))>0 then ahead=ahead+1 end end
+  local at=wrap(ahead*2>=#angles and axis or axis+180)
+  local back=math.abs(at)>100
+  if back then at=wrap(at+180)end
+  return at,back
 end
 
 local function selected(plan)
@@ -405,6 +440,7 @@ local function run(plan)
     if not newer(npz,video)then ok,text=clip({'infer','--name',row.name,'--static-camera','--wait-live-lock',wait},log)end
     if step('infer',ok,text)then
       ok,text=clip(bake_args(row,plan),log)
+      local face_frame
       if ok and row.contact then
         -- Face the clip where the blow lands: the contact frame in source frames.
         local report=j.read(p.join(WORK,'baked',row.name..'.json'))
@@ -421,7 +457,7 @@ local function run(plan)
           source=c<=kf and rt.source[1]+(rt.source_key-rt.source[1])*c/kf
             or rt.source_key+(rt.source[2]-rt.source_key)*(c-kf)/(last_-kf)
         end
-        if contact then ok,text=clip(bake_args(row,plan,math.floor(source+0.5)),log)end
+        if contact then face_frame=math.floor(source+0.5);ok,text=clip(bake_args(row,plan,face_frame),log)end
       end
       if step('bake',ok,text)then
         ok,text=clip({'verify-ue','--clips',row.name},log)
@@ -429,6 +465,29 @@ local function run(plan)
           ok,text=clip({'retarget','--name',row.name,'--hero',plan.hero,row.one_hand and'--one-hand'or nil},log)
           step('retarget',ok,text)
           st.retarget=ok
+          -- A pole hero: turn the clip so the shown pole is on the front (pole_turn), bake and retarget once more. A hit
+          -- and a death take the idle's turn: they start from its stance and have no blow of their own to aim.
+          if ok and styles.FACE_POLE[plan.style.weapon]and not row.one_hand then
+            local turn,back
+            if row.slot=='hit'or row.slot=='death'then
+              local idle=status.slots.idle
+              turn=idle and type(idle.face_turn)=='table'and type(idle.face_turn.deg)=='number'and idle.face_turn.deg or nil
+            else turn,back=pole_turn(row,plan)end
+            st.face_turn={deg=turn,tip_back=back or nil}
+            if turn and math.abs(turn)>8 then
+              ok,text=clip(bake_args(row,plan,face_frame,turn),log)
+              if step('face-turn bake',ok,text)then
+                ok,text=clip({'verify-ue','--clips',row.name},log)
+                if step('face-turn verify-ue',ok,text)then
+                  ok,text=clip({'retarget','--name',row.name,'--hero',plan.hero},log)
+                  step('face-turn retarget',ok,text)
+                  st.retarget=ok
+                  local after=ok and row.slot~='hit'and row.slot~='death'and pole_turn(row,plan)or nil
+                  st.face_turn.after_deg=after
+                end
+              end
+            end
+          end
         end
       end
     end
