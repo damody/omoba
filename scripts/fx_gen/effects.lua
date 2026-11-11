@@ -513,5 +513,7 @@ require("fx_gen.effects_murakami")(E)
 require("fx_gen.effects_omatsu")(E)
 -- C15 玉子: arrows of starlight, the burst arrow's fire (effects_tamako.lua).
 require("fx_gen.effects_tamako")(E)
+-- A02 稻姬: scorpion venom and the wind (effects_inahime.lua).
+require("fx_gen.effects_inahime")(E)
 
 return E

@@ -805,3 +805,15 @@ catalog 共 1095 cue（`docs/character_pipeline/presentation/cue-catalog.md`）�
   - `c15t_release` → `NS_gen_c15t_release`：白金星芒、往上射的光束、光環、閃光。
   - `c15t_stunned` 沿用通用暈眩。
 - 實機（`target/fxgen/b43/tamako`）：6 個 cue 實機確認；`c15t_arrow_attack` 這次沒觸發，只有預覽確認。致命箭矢的灰色方塊是召喚物模型，不在特效範圍。驗收圖 `ingame_b43_tamako.jpg`。
+
+## 第 44 批：稻姬專屬特效（蠍毒、風）
+
+- 新檔 `scripts/fx_gen/effects_inahime.lua`；registry 換掉 5 列通用對應：
+  - `a02w_orb_projectile`（蠍毒箭開啟）→ `NS_gen_a02w_venom_bow`：手邊毒綠光、毒液滴落、細綠煙。
+  - `a02w_poison_glow`（中毒緩速）→ `NS_gen_a02w_venom`：腳下毒池、氣泡上升、綠煙。
+  - `a02e_cast` → `NS_gen_a02e_wind_prayer`：淡綠旋風繞身、陣風環、風痕上升。
+  - `a02e_bow_glow`（加速）→ `NS_gen_a02e_wind`：腰間繞圈風痕、淡綠腳環。
+  - `a02t_windrun`（融影術）→ `NS_gen_a02t_meld`：身體 mesh 取樣的暗綠煙霧、腳下風痕。
+  - `a02w_poison_number` 原本就是她的。
+- 實機（`target/fxgen/b44/inahime`）：4 個 cue 實機確認；`a02w_orb_projectile` 是 hidden 狀態（只送給自己隊伍）、`a02w_poison_number` 這次沒觸發，只有預覽確認。驗收圖 `ingame_b44_inahime.jpg`。
+- 預設陣容 10 位全部有專屬特效（第 29～44 批）。

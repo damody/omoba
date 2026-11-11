@@ -32,21 +32,16 @@ return {
   b06e_flame_bolt = { system = "NS_gen_b06e_flame_bolt", tint = { 1.0, 0.3, 0.04 }, loop = true, face = true },
   a07t_cleave = { system = "NS_gen_heavy_hit", tint = { 1.0, 0.25, 0.06 } },
   a07w_shield = { system = "NS_gen_a07w_golden", tint = { 1.0, 0.78, 0.25 } },
-  a02e_bow_glow = { system = "NS_gen_buff_aura", tint = { 0.3, 1.0, 0.45 } },
-  a02w_poison_glow = { system = "NS_gen_poison_status", tint = { 0.25, 1.0, 0.1 } },
   -- Batch 3: the rest of the default bot roster.
   a07d_glow = { system = "NS_gen_buff_aura", tint = { 1.0, 0.45, 0.1 } },
   a07t_eyes = { system = "NS_gen_a07t_strongest", tint = { 1.0, 0.12, 0.05 } },
-  a02t_windrun = { system = "NS_gen_windrun", tint = { 0.55, 1.0, 0.75 } },
   b29e_move_slow = { system = "NS_gen_slow", tint = { 0.35, 0.55, 1.0 } },
   a07e_slam = { system = "NS_gen_a07e_red_thunder", tint = { 1.0, 0.05, 0.03 } },
   c17d_heal = { system = "NS_gen_heal", tint = { 0.3, 1.0, 0.4 } },
   b04w_fire = { system = "NS_gen_b04w_flame", tint = { 1.0, 0.32, 0.04 }, loop = true, face = true },
   b04t_bullet = { system = "NS_gen_bullet", tint = { 1.0, 0.7, 0.25 }, loop = true, face = true },
-  a02w_orb_projectile = { system = "NS_gen_orb", tint = { 0.3, 1.0, 0.15 } },
   -- Batch 4: the roster's own casts, impacts and flights (c17w_chain, a tether, and b04t_gun_model, a weapon model, are not
   -- particle effects of this kind: left as they are).
-  a02e_cast = { system = "NS_gen_spell_cast", tint = { 0.3, 1.0, 0.45 } },
   a07w_cast = { system = "NS_gen_a07w_unscathed", tint = { 1.0, 0.8, 0.3 } },
   a07d_cast = { system = "NS_gen_a07d_rouse", tint = { 1.0, 0.38, 0.06 } },
   b04e_impact = { system = "NS_gen_b04w_fire_hit", tint = { 1.0, 0.32, 0.04 } },
@@ -191,5 +186,11 @@ return {
   c15t_arrow_glow = { system = "NS_gen_c15t_deadly_arrow", tint = { 1.0, 0.8, 0.35 } },
   c15t_arrow_attack = { system = "NS_gen_c15t_arrow_shot", tint = { 1.0, 0.85, 0.4 } },
   c15t_release = { system = "NS_gen_c15t_release", tint = { 1.0, 0.8, 0.35 } },
+  -- A02 稻姬: scorpion venom and the wind (effects_inahime.lua).
+  a02w_orb_projectile = { system = "NS_gen_a02w_venom_bow", tint = { 0.3, 1.0, 0.15 } },
+  a02w_poison_glow = { system = "NS_gen_a02w_venom", tint = { 0.25, 1.0, 0.1 } },
+  a02e_cast = { system = "NS_gen_a02e_wind_prayer", tint = { 0.3, 1.0, 0.45 } },
+  a02e_bow_glow = { system = "NS_gen_a02e_wind", tint = { 0.3, 1.0, 0.45 } },
+  a02t_windrun = { system = "NS_gen_a02t_meld", tint = { 0.55, 1.0, 0.75 } },
   nyx_mana_burn_flames = { system = "NS_gen_b04w_fire_hit", tint = { 0.35, 0.4, 1.0 } },
 }
