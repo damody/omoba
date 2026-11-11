@@ -1050,3 +1050,16 @@ catalog 共 1095 cue（`docs/character_pipeline/presentation/cue-catalog.md`）�
   - `a18r_shield_glow`（魔法護盾）→ `NS_gen_a18r_shield`：繞身鋼盾光、鐵色環，循環、精簡。
   - `a18t_wave`（無理矢理，範圍 1000 全暈）→ `NS_gen_a18t_wave`：兩道到實際 1000 邊界的鐵色與餘燼衝擊波、邊界環、餘燼閃光、腳下地裂、甩出的塵土。
 - 實機（`target/fxgen/b60/inaba_ittetsu`，live 執行檔）：4 個 cue 都實機確認，沒有撞色；執念壓迫的命中只有 0.3 秒，抽樣的格子裡不明顯，報告裡有計到。驗收圖 `ingame_b60_inaba.jpg`。
+
+## 第 61 批：黑田孝高專屬特效（鬼謀．火攻、連環火、籠城之火）
+
+- 新檔 `scripts/fx_gen/effects_kuroda.lua`；registry 換掉 5 列通用對應。被動火焰返響在 package 裡沒有 cue，這次沒有畫面（要加得改 lua_data，不在這批範圍）。配色是火橘、赤紅加暗煙：
+  - `a19w_fire_field`（火攻，範圍 450：兩次爆炸相隔 1 秒，之後餘火）→ `NS_gen_a19w_field`：兩次爆閃與到實際邊界的火環、整個範圍 2.6 秒的火舌、暗煙、邊界環。
+  - `a19w_burn_glow`（餘火）與 `a19e_burn_glow`（連環火）共用 `NS_gen_a19_burn`：腳下的小火舌和火星，循環、精簡。
+  - `a19e_fire_bolt`（連環火飛行）→ `NS_gen_a19e_bolt`：火球、火焰芯、火星拖尾，循環。
+  - `a19t_fire_walls`（籠城之火，正前方與左右 30 度三道火牆延伸約 2900，13 秒，帶 `to`）→ `NS_gen_a19t_walls`：每道 5 個燃燒點，用固定速度加線性阻力放到各自的距離，循環。
+- 籠城之火試了三種寫法：
+  1. 每道 9 個燃燒點，每點火焰加地面光共 54 個 emitter：建置要 10 分鐘、資產 11 MB，太重，停掉。
+  2. 每道 1 個 emitter，在 hlsl 裡用 `MaterialRandom` 算速度：預覽正常，但實機全部擠在原點，變成一大團火蓋住人物（`ingame_b61_kuroda_walls_hlsl_collapsed.jpg`）。**帶 `to` 的 cue 裡，hlsl 算出來的速度也跟手寫位置一樣無效，只有固定的速度常數有效**，補充第 48 批之二的結論。
+  3. 每道 5 個固定速度的燃燒點，每點散開約 360 cm，共 15 個 emitter：建置 1 分鐘、3.4 MB，實機三道火牆朝目標方向延伸（`ingame_b61_kuroda_walls.jpg`）。採用這版。
+- 實機（`target/fxgen/b61b/kuroda_yoshitaka`，live 執行檔）：5 個 cue 都實機確認，沒有撞色。驗收圖 `ingame_b61_kuroda.jpg`。

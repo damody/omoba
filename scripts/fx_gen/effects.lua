@@ -547,5 +547,7 @@ require("fx_gen.effects_torii")(E)
 require("fx_gen.effects_sassa")(E)
 -- A18 稻葉一鐵 dedicated (effects_inaba.lua).
 require("fx_gen.effects_inaba")(E)
+-- A19 黑田孝高 dedicated (effects_kuroda.lua).
+require("fx_gen.effects_kuroda")(E)
 
 return E

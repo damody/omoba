@@ -320,5 +320,11 @@ return {
   a18r_crit_gesture = { system = "NS_gen_a18r_crit", tint = { 0.7, 0.8, 1.0 } },
   a18r_shield_glow = { system = "NS_gen_a18r_shield", tint = { 0.7, 0.8, 1.0 }, loop = true, face = true },
   a18t_wave = { system = "NS_gen_a18t_wave", tint = { 0.7, 0.8, 1.0 } },
+  -- A19 黑田孝高 dedicated (effects_kuroda.lua).
+  a19w_fire_field = { system = "NS_gen_a19w_field", tint = { 1.0, 0.5, 0.15 } },
+  a19w_burn_glow = { system = "NS_gen_a19_burn", tint = { 1.0, 0.5, 0.15 }, loop = true, face = true },
+  a19e_burn_glow = { system = "NS_gen_a19_burn", tint = { 1.0, 0.5, 0.15 }, loop = true, face = true },
+  a19e_fire_bolt = { system = "NS_gen_a19e_bolt", tint = { 1.0, 0.5, 0.15 }, loop = true, face = true },
+  a19t_fire_walls = { system = "NS_gen_a19t_walls", tint = { 1.0, 0.5, 0.15 }, loop = true, face = true },
   nyx_mana_burn_flames = { system = "NS_gen_b04w_fire_hit", tint = { 0.35, 0.4, 1.0 } },
 }
