@@ -45,7 +45,6 @@ return {
   a34r_frost = { system = "NS_gen_frost_status", tint = { 0.35, 0.75, 1.0 } },
   a34w_frozen = { system = "NS_gen_frost_status", tint = { 0.5, 0.85, 1.0 } },
   -- Batch 3: the rest of the default bot roster.
-  b01w_sniper_stance = { system = "NS_gen_buff_aura", tint = { 1.0, 0.75, 0.2 } },
   b08r_soul_shield = { system = "NS_gen_guard", tint = { 0.6, 0.35, 1.0 } },
   b29e_aura_glow = { system = "NS_gen_buff_aura", tint = { 1.0, 0.25, 0.08 } },
   b29r_morale_glow = { system = "NS_gen_buff_aura", tint = { 1.0, 0.7, 0.15 } },
@@ -53,7 +52,6 @@ return {
   c17w_guard_glow = { system = "NS_gen_guard", tint = { 1.0, 0.5, 0.8 } },
   a07d_glow = { system = "NS_gen_buff_aura", tint = { 1.0, 0.45, 0.1 } },
   a07t_eyes = { system = "NS_gen_a07t_strongest", tint = { 1.0, 0.12, 0.05 } },
-  b01t_flame_aura = { system = "NS_gen_burn", tint = { 1.0, 0.35, 0.05 } },
   b06t_haste_glow = { system = "NS_gen_windrun", tint = { 1.0, 0.55, 0.2 } },
   b06t_strafe = { system = "NS_gen_buff_aura", tint = { 1.0, 0.2, 0.05 } },
   c15t_arrow_glow = { system = "NS_gen_buff_aura", tint = { 1.0, 0.8, 0.35 } },
@@ -70,7 +68,6 @@ return {
   b08r_soul_shield_burst = { system = "NS_gen_nova", tint = { 0.6, 0.35, 1.0 } },
   c17w_break = { system = "NS_gen_nova", tint = { 1.0, 0.5, 0.8 } },
   c17d_heal = { system = "NS_gen_heal", tint = { 0.3, 1.0, 0.4 } },
-  b01r_hit = { system = "NS_gen_b04w_fire_hit", tint = { 1.0, 0.4, 0.06 } },
   b04w_fire = { system = "NS_gen_b04w_flame", tint = { 1.0, 0.32, 0.04 }, loop = true, face = true },
   b04t_bullet = { system = "NS_gen_bullet", tint = { 1.0, 0.7, 0.25 }, loop = true, face = true },
   a02w_orb_projectile = { system = "NS_gen_orb", tint = { 0.3, 1.0, 0.15 } },
@@ -91,7 +88,6 @@ return {
   b29e_thunderclap = { system = "NS_gen_holy_strike", tint = { 1.0, 0.85, 0.3 } },
   b29e_slam = { system = "NS_gen_slam", tint = { 1.0, 0.5, 0.15 } },
   b29w_earthshock = { system = "NS_gen_slam", tint = { 1.0, 0.6, 0.2 } },
-  b01e_summon = { system = "NS_gen_summon", tint = { 1.0, 0.6, 0.2 } },
   b08e_mana_burn = { system = "NS_gen_nova", tint = { 0.3, 0.5, 1.0 } },
   b08d_afterimage = { system = "NS_gen_fx_crit", tint = { 0.3, 0.55, 1.0 } },
   c15e_burst_arrow = { system = "NS_gen_b04w_fire_hit", tint = { 1.0, 0.4, 0.06 } },
@@ -184,5 +180,10 @@ return {
   c16r_spirit_glow = { system = "NS_gen_c16r_onibi", tint = { 0.3, 1.0, 0.9 } },
   c16r_spirit_hit_fx = { system = "NS_gen_c16r_soul_hit", tint = { 0.3, 1.0, 0.9 } },
   c16t_split_earth = { system = "NS_gen_c16t_eight_gates", tint = { 0.55, 0.2, 1.0 } },
+  -- B01 雜賀孫市 (effects_saika.lua): black powder and amber muzzle fire.
+  b01w_sniper_stance = { system = "NS_gen_b01w_sniper", tint = { 1.0, 0.75, 0.2 } },
+  b01e_summon = { system = "NS_gen_b01e_muster", tint = { 1.0, 0.6, 0.2 } },
+  b01r_hit = { system = "NS_gen_b01r_ball_hit", tint = { 1.0, 0.45, 0.08 } },
+  b01t_flame_aura = { system = "NS_gen_b01t_three_ranks", tint = { 1.0, 0.35, 0.05 } },
   nyx_mana_burn_flames = { system = "NS_gen_b04w_fire_hit", tint = { 0.35, 0.4, 1.0 } },
 }

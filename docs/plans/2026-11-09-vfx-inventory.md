@@ -719,3 +719,12 @@ catalog 共 1095 cue（`docs/character_pipeline/presentation/cue-catalog.md`）�
   - `c16r_spirit_hit_fx` → `NS_gen_c16r_soul_hit`：鬼火爆散、地環。
   - `c16t_split_earth` → `NS_gen_c16t_eight_gates`：半徑 800 整片的六芒星咒陣與反向八門環、震波到邊緣、地裂、石塊、塵、中央紫火、邊環。
 - 實機（`target/fxgen/b36/kashin_koji`）：6 個可見 cue 全部實機確認。驗收圖 `ingame_b36_kashin.jpg`。
+
+## 第 37 批：雜賀孫市專屬特效（黑火藥、琥珀火光）
+
+- 新檔 `scripts/fx_gen/effects_saika.lua`；registry 換掉 4 列舊的通用對應：
+  - `b01w_sniper_stance`（狀態）→ `NS_gen_b01w_sniper`：腳下細準星環與四個刻度、眼前偶爾的瞄準閃光。
+  - `b01e_summon` → `NS_gen_b01e_muster`：煙彈現身，閃光、火藥煙、琥珀地環、火星。
+  - `b01r_hit`（被動，每次普攻命中都會播）→ `NS_gen_b01r_ball_hit`：刻意做小，星光、6 點火星、2 縷煙。
+  - `b01t_flame_aura`（狀態）→ `NS_gen_b01t_three_ranks`：三顆火繩火焰繞胸口轉（三段），淡火環、火星。
+- 實機（`target/fxgen/b37/saika_magoichi`）：4 個可見 cue 全部實機確認。驗收圖 `ingame_b37_saika.jpg`。
