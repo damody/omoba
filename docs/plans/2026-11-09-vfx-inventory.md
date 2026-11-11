@@ -779,3 +779,16 @@ catalog 共 1095 cue（`docs/character_pipeline/presentation/cue-catalog.md`）�
   - `b29t_strike_fall` → `NS_gen_b29t_rockfall`：琥珀巨石光落下、閃光、一道裂痕、震環到半徑 340、6 顆岩塊；每 0.1 秒一擊，刻意不放塵土。
   - `b29w_stunned`、`b29e_move_slow` 沿用通用暈眩與緩速。
 - 實機（`target/fxgen/b41/murakami_yoshikiyo`）：9 個 cue 實機確認（`b29w_stunned` 暈眩是內建 `fx_stun`）。驗收圖 `ingame_b41_murakami.jpg`。
+
+## 第 42 批：阿松專屬特效（冰晶、雪花、冷霧）
+
+- 新檔 `scripts/fx_gen/effects_omatsu.lua`；registry 換掉 11 列通用對應：
+  - `a34w_frozen` → `NS_gen_a34w_ice_block`：高冰殼、霜環、冷霧、雪光。
+  - `a34w_bolt`（loop、face）→ `NS_gen_a34w_frost_shard`：冰晶核心、雪花與冷霧尾巴。
+  - `a34w_cast`、`a34r_cast`、`a34t_refresher` → `NS_gen_a34_frost_cast`：手邊冷霧、霜環、雪花炸開。
+  - `a34e_iceberg` → `NS_gen_a34e_iceberg`：冰光落下、冰屑、霜環到半徑 335、冷霧外滾。
+  - `a34e_frost`、`a34r_frost`（狀態）→ `NS_gen_a34_frostbite`：腳下結霜、冷霧、雪光。
+  - `a34r_breath`（loop、face）→ `NS_gen_a34r_breath`：前緣淡光、世界空間冷霧與雪花漸大。
+  - `a34t_godray`（R 狀態）→ `NS_gen_a34t_rapid_cool`：霜紋環慢轉、雪花落下、冷光。
+  - `a34t_debuff`（魔抗減免）→ `NS_gen_a34t_brittle`：淡紫藍冰碎片、細環。
+- 實機（`target/fxgen/b42/omatsu`）：9 個 cue 實機確認。`a34w_frozen` 的狀態 runtime_id 是共用 `stun`，實機播的是內建 `fx_stun`，`a34t_debuff` 這次沒疊到，兩者只有預覽確認。驗收圖 `ingame_b42_omatsu.jpg`。

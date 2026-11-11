@@ -509,5 +509,7 @@ require("fx_gen.effects_oichi")(E)
 require("fx_gen.effects_asai")(E)
 -- B29 村上義清: the great axe that breaks the earth (effects_murakami.lua).
 require("fx_gen.effects_murakami")(E)
+-- A34 阿松: ice crystals, snow and cold mist (effects_omatsu.lua).
+require("fx_gen.effects_omatsu")(E)
 
 return E
