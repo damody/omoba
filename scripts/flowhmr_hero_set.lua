@@ -304,7 +304,7 @@ local function clip(args,log)
   return result.exit_code==0,text
 end
 local function newer(a,b_)return p.is_file(a)and p.is_file(b_)and p.attributes(a).modification>=p.attributes(b_).modification end
-local function bake_args(row,plan,face_frame,turn)
+local function bake_args(row,plan,face_frame,turn,smooth)
   local args={'bake','--name',row.name,'--root-motion','inplace','--hand',plan.style.hand}
   local function add(k,v)if v~=nil then args[#args+1]=k;args[#args+1]=tostring(v)end end
   add('--first',row.first);add('--last',row.last)
@@ -319,11 +319,14 @@ local function bake_args(row,plan,face_frame,turn)
   if row.from_idle and plan.idle_start then add('--start-pose',plan.idle_start);add('--start-blend',8)end
   -- Capture jitter (hit and rouse p95 3.7-3.9 on Honda round 2): sigma 1 frame takes it under 3 and keeps the blow.
   -- The run loop too (Honda run p95 5.5): the smoothing wraps around the loop's seam, so start and end still meet.
-  if row.trim or row.slot=='move'then add('--smooth',1.0)end
+  if row.trim or row.slot=='move'then add('--smooth',smooth or 1.0)end
   if face_frame then
     add('--face-frame',face_frame)
     -- Pole weapons strike along the pole, from a side-on stance: face the pole, not the hips (Honda round 2).
-    if styles.FACE_POLE[plan.style.weapon]then args[#args+1]='--face-weapon'end
+    if styles.FACE_POLE[plan.style.weapon]then args[#args+1]='--face-weapon'
+    -- Every other weapon (and bare hands): the shoulders-to-striking-hand line onto the front at the contact; the dummy
+    -- stands beside the person in the video, so the hips alone strike sideways (2026-11-11 trial heroes).
+    else add('--face-strike',plan.style.hand or'r')end
   else add('--face',row.face)end
   if turn then add('--face-turn',('%.1f'):format(turn))end
   return args
@@ -395,6 +398,17 @@ local function idle_refs(plan)
     assert(res.exit_code==0 and p.is_file(dummy),'could not add the training dummy: '..tostring(res.stdout)..tostring(res.stderr))
   end
   plan.dummy_still=p.is_file(dummy)and dummy or nil
+  -- --front-dummy: the dummy between the person and the camera (styles.DUMMY_FRONT_EDIT), one image_edit per idle.
+  local wants=false
+  if options['--front-dummy']then for _,row in ipairs(selected(plan))do wants=wants or row.dummy==true end end
+  if wants then
+    local front=p.join(set_dir(plan.hero),'dummy-front-first-frame.png')
+    if plan.idle_still and not newer(front,still)then
+      local res=r.run(LUA,{p.join(b.root,'scripts/grok_video.lua'),'--edit-image',still,'--out',front,'--prompt',styles.DUMMY_FRONT_EDIT},{cwd=b.root,check=false})
+      assert(res.exit_code==0 and p.is_file(front),'could not add the front dummy: '..tostring(res.stdout)..tostring(res.stderr))
+    end
+    plan.dummy_front=p.is_file(front)and front or nil
+  end
   local report=p.join(WORK,'baked',idle.name..'.json')
   local npz=p.join(WORK,'motions',idle.name..'.npz')
   if p.is_file(report)and p.is_file(npz)and newer(report,npz)then
@@ -426,10 +440,15 @@ local function run(plan)
     print(('== %s %s'):format(plan.hero,row.slot))
     local video=p.join(WORK,'videos',row.name..'.mp4')
     if regenerate[row.slot]or not p.is_file(video)then
-      local args={'video','--name',row.name,'--prompt',row.prompt,'--seconds',tostring(row.seconds)}
+      -- --front-dummy re-shoots face the camera: the blow toward it, the body squared up (styles.FACE_FRONT).
+      local prompt=options['--front-dummy']and(row.prompt..' '..styles.FACE_FRONT)or row.prompt
+      st.prompt=prompt;st.front_dummy=options['--front-dummy']and true or nil
+      local args={'video','--name',row.name,'--prompt',prompt,'--seconds',tostring(row.seconds)}
       if row.from_idle then
         assert(plan.idle_still,'make the idle first: every action starts from its first frame')
-        args[#args+1]='--first-frame';args[#args+1]=row.dummy and assert(plan.dummy_still,'no training dummy frame') or plan.idle_still
+        args[#args+1]='--first-frame'
+        args[#args+1]=row.dummy and(options['--front-dummy']and assert(plan.dummy_front,'no front dummy frame')
+          or assert(plan.dummy_still,'no training dummy frame'))or plan.idle_still
       end
       local ok,text=clip(args,log)
       -- Grok refusing (ZDR, sign-in, quota) would refuse the next slot too: stop the set, spend nothing more.
@@ -451,6 +470,10 @@ local function run(plan)
         local source=contact and first+contact*FPS*stride
         -- JSON null reads back as a non-nil sentinel: only a real retime table counts (2026-11-11 trial: cast crashed).
         local rt=type(report.retime)=='table'and type(report.retime.impact_s)=='number'and report.retime or nil
+        -- A retimed clip faces where the game lands the blow, not where the hand speed suggests it (2026-11-11 trial:
+        -- Date's attack faced 0.38 s, the game's contact is 0.65): attacks and criticals at impact + 0.2 s
+        -- (MeleeHitAfterWindupSeconds), skills at the retimed strike (the server's resolution).
+        if rt then contact=rt.impact_s+((row.slot:match('^attack')or row.slot:match('^critical'))and 0.2 or 0)end
         if contact and rt then
           -- A retimed clip: the strike's wind-up and follow-through were warped apart (flowhmr_to_library --retime).
           local c,kf,last_=contact*FPS,rt.impact_s*FPS,report.frames-1
@@ -458,6 +481,15 @@ local function run(plan)
             or rt.source_key+(rt.source[2]-rt.source_key)*(c-kf)/(last_-kf)
         end
         if contact then face_frame=math.floor(source+0.5);ok,text=clip(bake_args(row,plan,face_frame),log)end
+      end
+      -- One frame snapping past the jitter gate (Kashin soul sever 2026-11-11: 32.5 deg/frame^2 at sigma 1): sigma 2.
+      local smooth
+      if ok and row.trim then
+        local q=(j.read(p.join(WORK,'baked',row.name..'.json'))or{}).qc
+        if type(q)=='table'and type(q.jitter_max_deg)=='number'and q.jitter_max_deg>30 then
+          smooth=2.0;ok,text=clip(bake_args(row,plan,face_frame,nil,smooth),log)
+          st.smooth=smooth
+        end
       end
       if step('bake',ok,text)then
         ok,text=clip({'verify-ue','--clips',row.name},log)
@@ -475,7 +507,7 @@ local function run(plan)
             else turn,back=pole_turn(row,plan)end
             st.face_turn={deg=turn,tip_back=back or nil}
             if turn and math.abs(turn)>8 then
-              ok,text=clip(bake_args(row,plan,face_frame,turn),log)
+              ok,text=clip(bake_args(row,plan,face_frame,turn,smooth),log)
               if step('face-turn bake',ok,text)then
                 ok,text=clip({'verify-ue','--clips',row.name},log)
                 if step('face-turn verify-ue',ok,text)then
@@ -499,6 +531,35 @@ local function run(plan)
     if row.slot=='idle'then idle_refs(plan)end
     local fails=0;for _,g in ipairs(st.gates)do if g.level=='fail'then fails=fails+1 end end
     print(('   %s: %s, %d gate(s) failed, %d warning(s)'):format(row.slot,st.error and('stopped at '..st.error:match('^[^:]+'))or'done',fails,#st.gates-fails))
+  end
+  -- Not a pole hero: the idle, hit and death have no blow to aim, so they take the mean turn the attacks and criticals
+  -- took onto their strikes (--face-strike), to stand the way those start. Baked once more after the actions.
+  if not styles.FACE_POLE[plan.style.weapon]then
+    local sx,cx,n=0,0,0
+    for slot,st in pairs(status.slots)do
+      local fs=(slot:match('^attack')or slot:match('^critical'))and type(st.bake)=='table'and type(st.bake.face_strike)=='table'and st.bake.face_strike
+      if fs and fs.used==true and type(fs.turned_deg)=='number'then sx=sx+math.sin(math.rad(fs.turned_deg));cx=cx+math.cos(math.rad(fs.turned_deg));n=n+1 end
+    end
+    local turn=n>0 and math.deg(math.atan(sx,cx))or nil
+    for _,row in ipairs(selected(plan))do
+      local st=status.slots[row.slot]
+      if(row.slot=='idle'or row.slot=='hit'or row.slot=='death')and st and st.retarget then
+        st.face_turn={deg=turn,from=n}
+        if turn and math.abs(turn)>8 then
+          local log=p.join(log_dir,row.name..'.log')
+          local ok,text=clip(bake_args(row,plan,nil,turn,type(st.smooth)=='number'and st.smooth or nil),log)
+          ok=ok and clip({'verify-ue','--clips',row.name},log)
+          if ok then ok,text=clip({'retarget','--name',row.name,'--hero',plan.hero},log)end
+          st.retarget=ok;if not ok then st.error='face-turn: '..tostring(text):sub(-600)end
+          local bake_file=p.join(WORK,'baked',row.name..'.json')
+          st.bake=p.is_file(bake_file)and j.read(bake_file)or nil
+          st.gates=gates(row,st.bake,st.retarget)
+          print(('   %s: turned %+.0f deg (the mean of %d strikes)%s'):format(row.slot,turn,n,ok and''or', FAILED'))
+        end
+        j.write(status_file,status,true)
+      end
+    end
+    if turn and options['--slots']==nil then idle_refs(plan)end
   end
   return status
 end

@@ -47,6 +47,9 @@ parser.add_argument('--hand', choices=('r', 'l', 'both'), default='r', help='wea
 parser.add_argument('--face-weapon', action='store_true',
                     help='with --face-frame: face the line from the rear wrist to the front one (a two-handed pole thrust) '
                          'instead of hips and chest; a side-on spear lunge otherwise strikes sideways')
+parser.add_argument('--face-strike', choices=('r', 'l', 'both'), default=None,
+                    help='with --face-frame: turn the line from the shoulders to the striking hand (both: the hands) onto '
+                         'the front, around the contact; a strike filmed at a dummy beside the person otherwise lands sideways')
 parser.add_argument('--face-turn', type=float, default=0.0,
                     help='degrees about up added after every other facing choice (a pole hero: the measured turn that puts '
                          'the shown pole on the front at the contact; flowhmr_hero_set.lua pole_turn)')
@@ -490,7 +493,7 @@ bpy.context.view_layer.update()
 order = sorted(PAIRS, key=lambda row: len(library.pose.bones[row[0]].parent_recursive))
 to_armature = to_world.inverted()
 hand_joints = poses.shape[1] == 52
-TRACKED = ('pelvis', 'Head', 'hand_r', 'hand_l', 'foot_l', 'foot_r', 'ball_l', 'ball_r')
+TRACKED = ('pelvis', 'Head', 'hand_r', 'hand_l', 'foot_l', 'foot_r', 'ball_l', 'ball_r', 'upperarm_l', 'upperarm_r')
 
 
 def bake_pass(lift):
@@ -552,6 +555,35 @@ if args.face_weapon and args.face_frame is not None:
         print(f'OM_FLOWHMR face weapon: hands {line.length:.0f} cm apart, turned {degrees(delta):+.0f} deg')
     else:
         print(f'OM_FLOWHMR face weapon: hands {line.length:.0f} cm apart, not on one pole; hips and chest kept')
+strike_report = None
+if args.face_strike and args.face_frame is not None:
+    # Measured on the bake around the contact (7 frames): the shoulders' midpoint to the striking hand (both: the hands'
+    # midpoint), flat. The dummy stands beside the person facing the camera (dummy-first-frame.png), so the hips faced
+    # front while the blow went sideways (2026-11-11, Honda 48-70 degrees). A hand within 20 cm of the shoulders reaches
+    # nowhere (a raised fist, a battle cry): nothing is turned.
+    pos = np.array(track)
+    i = {n: TRACKED.index(n) for n in ('hand_r', 'hand_l', 'upperarm_l', 'upperarm_r')}
+    flat = lambda v: Vector((v[0], v[1], 0))
+    sumv = Vector((0, 0, 0))
+    k0 = min(max(face_at, 0), len(pos) - 1)
+    for k in range(max(0, k0 - 3), min(len(pos), k0 + 4)):
+        sh = (Vector(pos[k][i['upperarm_l']]) + Vector(pos[k][i['upperarm_r']])) / 2
+        hand = Vector(pos[k][i['hand_r']]) if args.face_strike == 'r' else Vector(pos[k][i['hand_l']]) if args.face_strike == 'l'             else (Vector(pos[k][i['hand_r']]) + Vector(pos[k][i['hand_l']])) / 2
+        sumv += flat(hand - sh)
+    n = min(len(pos), k0 + 4) - max(0, k0 - 3)
+    reach = sumv.length / max(1, n)
+    strike_report = {'reach_cm': round(reach, 1), 'turned_deg': 0.0, 'used': False}
+    if reach >= 20.0:
+        delta = heading(library_front) - heading(sumv)
+        delta = (delta + pi) % (2 * pi) - pi
+        facing += delta
+        face_turn = Quaternion(UP, facing)
+        turn = face_turn @ rest_turn
+        bake_pass(None)
+        strike_report.update(turned_deg=round(degrees(delta), 1), used=True)
+        print(f'OM_FLOWHMR face strike: reach {reach:.0f} cm, turned {degrees(delta):+.0f} deg')
+    else:
+        print(f'OM_FLOWHMR face strike: reach {reach:.0f} cm, nothing turned')
 turn_report = None
 if abs(args.face_turn) > 1e-6:
     # On top of hips, chest and the weapon line: a turn measured on the game clip's shown pole (two_hand_lines). The
@@ -665,6 +697,6 @@ if args.report:
                    'first': first, 'last': last, 'source_frames': total, 'ratio': ratio, 'subject_pelvis_m': subject_height,
                    'facing_deg': degrees(facing), 'root_motion': args.root_motion, 'hands': hand_joints,
                    'probe_frame': mid, 'probe_world_cm': probe, 'loop': loop_report, 'trim': trim_report, 'speed': speed_report, 'retime': retime_report,
-                   'smooth': smooth_report, 'start': start_report, 'settle': settle_report, 'ground': ground_report, 'face_weapon': weapon_report, 'face_turn': turn_report,
+                   'smooth': smooth_report, 'start': start_report, 'settle': settle_report, 'ground': ground_report, 'face_weapon': weapon_report, 'face_turn': turn_report, 'face_strike': strike_report,
                    'qc': qc}, f, indent=1)
 print('OM_FLOWHMR wrote', args.out)

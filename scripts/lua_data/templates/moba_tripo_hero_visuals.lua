@@ -8,11 +8,21 @@ return function(ctx)
   -- Clip choices per hero from animation_library (A_TPose ... Walk_Loop). Hero bodies are modelled
   -- empty-handed; a held weapon is a separate static model (weapons below).
   local definitions={
-    -- The rifle hangs on the back: an empty-handed two-hand pistol stance reads as a zombie at rest,
-    -- so saika idles relaxed and raises the aim only to shoot.
-    saika_magoichi={idle='Idle_Loop',attack='Pistol_Shoot',critical='Pistol_Shoot',impact=0.25,cast='Pistol_Shoot',
-      extra={sniper={'Pistol_Aim_Neutral',true},sniper_move={'Walk_Loop',true}},state_slots={sniper_mode='sniper',sniper_walk='sniper_move'}},
-    date_masamune={idle='Sword_Idle',attack='Sword_Attack',critical='Sword_Attack',impact=0.65},
+    -- FlowHMR motion sets (scripts/flowhmr_hero_set.lua, docs/character_pipeline/flowhmr-mocap.md 9.19): every strike
+    -- turned onto the front at the game's contact; three attacks and three criticals take turns, attacks 1.23 s striking
+    -- at 0.45 s, criticals 2.03 s at 0.9 s. Trial heroes for the Honda standard, 2026-11-11.
+    date_masamune={idle='Fh_DateMasamune_Idle',idle_2='Fh_DateMasamune_Idle',idle_3='Fh_DateMasamune_Idle',move='Fh_DateMasamune_Move',hit='Fh_DateMasamune_Hit',cast='Fh_DateMasamune_Cast',
+      attack='Fh_DateMasamune_Attack',critical='Fh_DateMasamune_Critical',impact=0.45,contact=0.65,critical_impact=0.9,critical_contact=1.1,
+      extra={attack_2={'Fh_DateMasamune_Attack2',false,0.45,0.65},attack_3={'Fh_DateMasamune_Attack3',false,0.45,0.65},critical_2={'Fh_DateMasamune_Critical2',false,0.9,1.1},critical_3={'Fh_DateMasamune_Critical3',false,0.9,1.1},death={'Fh_DateMasamune_Death',false},['ability_b04_flame_trail_dash']={'Fh_DateMasamune_FlameTrailDash',false},['ability_b04_fire_blast']={'Fh_DateMasamune_FireBlast',false},['ability_b04_tanegashima']={'Fh_DateMasamune_Tanegashima',false}}},
+    saika_magoichi={idle='Fh_SaikaMagoichi_Idle',idle_2='Fh_SaikaMagoichi_Idle',idle_3='Fh_SaikaMagoichi_Idle',move='Fh_SaikaMagoichi_Move',hit='Fh_SaikaMagoichi_Hit',cast='Fh_SaikaMagoichi_Cast',
+      attack='Fh_SaikaMagoichi_Attack',critical='Fh_SaikaMagoichi_Critical',impact=0.45,contact=0.65,critical_impact=0.9,critical_contact=1.1,
+      extra={attack_2={'Fh_SaikaMagoichi_Attack2',false,0.45,0.65},attack_3={'Fh_SaikaMagoichi_Attack3',false,0.45,0.65},critical_2={'Fh_SaikaMagoichi_Critical2',false,0.9,1.1},critical_3={'Fh_SaikaMagoichi_Critical3',false,0.9,1.1},death={'Fh_SaikaMagoichi_Death',false},['ability_b01_sniper_mode']={'Fh_SaikaMagoichi_SniperMode',false},['ability_b01_saika_corps']={'Fh_SaikaMagoichi_SaikaCorps',false},['ability_b01_three_stage']={'Fh_SaikaMagoichi_ThreeStage',false},sniper={'Pistol_Aim_Neutral',true},sniper_move={'Walk_Loop',true}},state_slots={sniper_mode='sniper',sniper_walk='sniper_move'}},
+    kashin_koji={idle='Fh_KashinKoji_Idle',idle_2='Fh_KashinKoji_Idle',idle_3='Fh_KashinKoji_Idle',move='Fh_KashinKoji_Move',hit='Fh_KashinKoji_Hit',cast='Fh_KashinKoji_Cast',
+      attack='Fh_KashinKoji_Attack',critical='Fh_KashinKoji_Critical',impact=0.45,contact=0.65,critical_impact=0.9,critical_contact=1.1,
+      extra={attack_2={'Fh_KashinKoji_Attack2',false,0.45,0.65},attack_3={'Fh_KashinKoji_Attack3',false,0.45,0.65},critical_2={'Fh_KashinKoji_Critical2',false,0.9,1.1},critical_3={'Fh_KashinKoji_Critical3',false,0.9,1.1},death={'Fh_KashinKoji_Death',false},['ability_c16_soul_sever']={'Fh_KashinKoji_SoulSever',false},['ability_c16_curse_shadow']={'Fh_KashinKoji_CurseShadow',false},['ability_c16_wandering_souls']={'Fh_KashinKoji_WanderingSouls',false},['ability_c16_phantom_sight']={'Fh_KashinKoji_PhantomSight',false},['ability_c16_eight_gates']={'Fh_KashinKoji_EightGates',false}}},
+    hattori_hanzo={idle='Fh_HattoriHanzo_Idle',idle_2='Fh_HattoriHanzo_Idle',idle_3='Fh_HattoriHanzo_Idle',move='Fh_HattoriHanzo_Move',hit='Fh_HattoriHanzo_Hit',cast='Fh_HattoriHanzo_Cast',
+      attack='Fh_HattoriHanzo_Attack',critical='Fh_HattoriHanzo_Critical',impact=0.45,contact=0.65,critical_impact=0.9,critical_contact=1.1,
+      extra={attack_2={'Fh_HattoriHanzo_Attack2',false,0.45,0.65},attack_3={'Fh_HattoriHanzo_Attack3',false,0.45,0.65},critical_2={'Fh_HattoriHanzo_Critical2',false,0.9,1.1},critical_3={'Fh_HattoriHanzo_Critical3',false,0.9,1.1},death={'Fh_HattoriHanzo_Death',false},['ability_a13_shadow_illusion']={'Fh_HattoriHanzo_ShadowIllusion',false},['ability_a13_chain_sickle']={'Fh_HattoriHanzo_ChainSickle',false},['ability_a13_vanishing_step']={'Fh_HattoriHanzo_VanishingStep',false},['ability_a13_shadow_slash']={'Fh_HattoriHanzo_ShadowSlash',false},['ability_a13_substitution']={'Fh_HattoriHanzo_Substitution',false}}},
     asai_nagamasa={idle='Sword_Idle',attack='Sword_Attack',critical='Sword_Attack',impact=0.65},
     murakami_yoshikiyo={idle='Idle_Loop',attack='Sword_Attack',critical='Punch_Cross',impact=0.65},
     -- Every motion is captured from video (scripts/flowhmr_hero_set.lua, docs/character_pipeline/flowhmr-mocap.md 9.x),
@@ -189,7 +199,7 @@ return function(ctx)
     ishikawa_goemon='melee',
   }
   for hero,kind in pairs(first_version)do
-    definitions[hero]=kind=='ranged' and {idle='Idle_Loop',attack='Spell_Simple_Shoot',critical='Spell_Simple_Shoot',impact=0.5}
+    definitions[hero]=definitions[hero] or kind=='ranged' and {idle='Idle_Loop',attack='Spell_Simple_Shoot',critical='Spell_Simple_Shoot',impact=0.5}
       or {idle='Idle_Loop',attack='Sword_Attack',critical='Sword_Attack',impact=0.65}
   end
   -- Heroes whose Tripo rig and retargeted clips are imported and verified.

@@ -144,6 +144,15 @@ M.DUMMY_EDIT='Add one wooden martial arts training dummy standing on the floor d
   ..'dummy is a plain thick vertical wooden post on a flat wooden base with a few short wooden arm pegs, clearly a wooden '
   ..'object: no head shape, no face, no clothes. The dummy stands fully inside the frame including its base, and the '
   ..'person stays where they are.'
+-- --front-dummy (2026-11-11 巡檢, re-shooting what turning cannot fix): the dummy between the person and the camera, so
+-- the blow goes toward the camera and the body squares up to it; the bake's front is then where the blow lands.
+M.DUMMY_FRONT_EDIT='Add one wooden martial arts training dummy standing on the floor directly in front of the person, between '
+  ..'the person and the camera, about one weapon length away and shifted a little toward the left edge of the frame so the '
+  ..'person stays fully visible. The dummy is a plain thick vertical wooden post on a flat wooden base with a few short '
+  ..'wooden arm pegs, clearly a wooden object: no head shape, no face, no clothes. The dummy stands fully inside the frame '
+  ..'including its base. Keep the person exactly as they are.'
+M.FACE_FRONT='The chest and hips face the camera squarely and the blow goes straight toward the camera the whole time: '
+  ..'never turns sideways to the camera, never turns the back to the camera, never spins around.'
 M.DUMMY_TARGET='Every blow is a real, committed strike that actually lands on the wooden training dummy standing in front: '
   ..'the weapon visibly hits the dummy and the dummy shakes from the impact. A real fight against a target, not a '
   ..'demonstration or a kata, the eyes locked on the dummy the whole time.'
