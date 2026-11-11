@@ -998,3 +998,14 @@ catalog 共 1095 cue（`docs/character_pipeline/presentation/cue-catalog.md`）�
   - `a12f_arrow`（玄滅箭飛行）→ `NS_gen_a12f_arrow`：玄青光彈、銀芯、世界空間拖尾，循環。
   - `a12t_cast`（玄能附體施放）→ `NS_gen_a12t_cast`：光柱、法陣、衝擊環、上升光點；`a12t_aura`（附體狀態）→ `NS_gen_a12t_aura`：繞身上升光點、淡環、銀星，循環。
 - 實機（`target/fxgen/b55/otani_yoshitsugu`，live 執行檔）：17 個 cue 實機確認，`a12e_mana_number`（強化版才會回魔）這次沒觸發，只有預覽確認。`fx_overlap_check` 指出奇計與箭、奇計與遠距智芒同色，這是同一位英雄同色系，屬預期。大招時的大紫色箭頭是共用的 `spell_hint_self`（已記錄的既有項目）。驗收圖 `ingame_b55_otani.jpg`。
+
+## 第 56 批：前田利家專屬特效（衝擊槍、神現一擊、疊擊槍術、狂怒．槍之又左）
+
+- 新檔 `scripts/fx_gen/effects_maeda.lua`；registry 換掉 8 列通用對應（`a14w_move_slow` 留共用緩速，`a14t_title` 留共用小光點）。配色是朱紅加金，大招是白金雷光：
+  - `a14w_spear_cast`（衝擊槍，帶 `to`，只畫在施法者上）→ `NS_gen_a14w_thrust`：朱紅閃光、金星、火花、短環。
+  - `a14w_impact`（擊飛落地，範圍 350）→ `NS_gen_a14w_impact`：朱紅地裂、到實際邊界的衝擊環、邊界環、碎屑。
+  - `a14e_hit`（神現一擊命中，帶 `to`，只畫在目標上）→ `NS_gen_a14e_hit`：金色十字斬光、白星、火花。
+  - `a14e_blink_sparkles`／`a14e_arrive` → `NS_gen_a14e_vanish`／`NS_gen_a14e_arrive`：金閃光、收攏或展開的環、金星。
+  - `a14r_stack_hit`（每次普攻命中）→ `NS_gen_a14r_stack`：很小的朱紅閃光和火花。
+  - `a14t_vo`（狂怒施放）→ `NS_gen_a14t_cast`：0.5 秒閃爍的雷柱、白金閃光、朱紅環、火花；`a14t_lightning`（狂怒狀態）→ `NS_gen_a14t_fury`：繞身閃爍的短雷、腳下朱紅光暈、火花，循環。第一版每秒 6 道雷太少，改成每秒 14 道。
+- 實機（`target/fxgen/b56/maeda_toshiie`，live 執行檔）：8 個 cue 都實機確認。`fx_overlap_check` 指出神現一擊與共用暈眩同色（同一目標同時出現），屬預期。驗收圖 `ingame_b56_maeda.jpg`。

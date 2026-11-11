@@ -76,7 +76,6 @@ return {
   -- better than a pillar (the sweep's frames were taken too late to show it, batch 11).
   a26w_flak_sound = { system = "NS_gen_muzzle", tint = { 1.0, 0.5, 0.12 } },     -- 濃姬 Q 連銃 (had no art)
   a26r_crit_gesture = { system = "NS_gen_fx_crit", tint = { 1.0, 0.9, 0.35 } },  -- 濃姬 E crit (had no art); yellow, apart from her orange shots
-  a14t_vo = { system = "NS_gen_nova_pillar", tint = { 1.0, 0.45, 0.08 } },       -- 前田利家 R 狂怒
   -- Batch 12 (fx_overlap_check): 大熊 X shockwave drew the same system as its thunder clap at the same moment.
   -- 德川 W: the net on each rooted enemy drew the same root ring as the built-in root (fx_root) on top of it.
   -- Batch 14 (preview of items with no live trigger): the new-moon sword's debuff fell back to the hero hash's orange.
@@ -287,5 +286,14 @@ return {
   a12f_streak = { system = "NS_gen_a12f_release", tint = { 0.4, 1.0, 0.85 } },
   a12t_cast = { system = "NS_gen_a12t_cast", tint = { 0.4, 1.0, 0.85 } },
   a12t_aura = { system = "NS_gen_a12t_aura", tint = { 0.4, 1.0, 0.85 }, loop = true, face = true },
+  -- A14 前田利家 dedicated (effects_maeda.lua).
+  a14w_spear_cast = { system = "NS_gen_a14w_thrust", tint = { 1.0, 0.45, 0.2 } },
+  a14w_impact = { system = "NS_gen_a14w_impact", tint = { 1.0, 0.45, 0.2 } },
+  a14e_hit = { system = "NS_gen_a14e_hit", tint = { 1.0, 0.8, 0.35 } },
+  a14e_blink_sparkles = { system = "NS_gen_a14e_vanish", tint = { 1.0, 0.6, 0.25 } },
+  a14e_arrive = { system = "NS_gen_a14e_arrive", tint = { 1.0, 0.6, 0.25 } },
+  a14r_stack_hit = { system = "NS_gen_a14r_stack", tint = { 1.0, 0.45, 0.2 } },
+  a14t_vo = { system = "NS_gen_a14t_cast", tint = { 1.0, 0.85, 0.5 } },
+  a14t_lightning = { system = "NS_gen_a14t_fury", tint = { 1.0, 0.85, 0.5 }, loop = true, face = true },
   nyx_mana_burn_flames = { system = "NS_gen_b04w_fire_hit", tint = { 0.35, 0.4, 1.0 } },
 }
