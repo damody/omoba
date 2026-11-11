@@ -16,6 +16,16 @@ M.GEN = "/Game/Omoba/VFX/Gen/"
 M.S = "User.Scale"
 M.HERO_SCALE = 78
 M.FADE = "(1.0 - Particles.NormalizedAge)"
+-- The attached unit's skeletal mesh (Default source mode: the attach parent, then the owner actor's first skeletal
+-- mesh component), declared in a system's props; M.ON_BODY, a spawn line, puts a GPU particle on a random triangle of it.
+M.BODY_MESH = [[DI<SkeletalMesh> BodyMesh = "{\"SourceMode\":\"Default\",\"PreviewMesh\":\"None\",\"DefaultMesh\":\"None\",\"SoftSourceActor\":\"None\",\"ComponentTags\":[],\"OptionalComponentClass\":\"None\",\"MeshUserParameter\":{\"parameter\":{\"varData\":[],\"name\":\"None\",\"typeDefHandle\":{\"registeredTypeIndex\":0}}},\"SkinningMode\":\"SkinOnTheFly\",\"SamplingRegions\":[],\"WholeMeshLOD\":-1,\"FilteredBones\":[],\"FilteredSockets\":[],\"ExcludeBoneName\":\"root\",\"bExcludeBone\":false,\"UvSetIndex\":0,\"bRequireCurrentFrameData\":true,\"bReadDeformedGeometry\":true}"]]
+M.ON_BODY = table.concat({
+  "V2/SkeletalMeshLocation@1.1(MeshSamplingType = Surface, TriangleSamplingMode = Random, RandomnessMode = SimulationDefaults,",
+  " PositionSampling = Apply, SampledPositionCoordinateSpace = Simulation, SampledPositionOffsetCoordinateSpace = SampledMesh,",
+  " VelocitySampling = Output, SampledVelocityCoordinateSpace = Simulation, OrientationSampling = Output, SampledOrientationCoordinateSpace = Simulation,",
+  " InterpolateMeshSampling = true, SkeletalMesh = User.BodyMesh, OverrideRandomSeed = false, OffsetAlongNormal = false,",
+  " WriteToParticlePosition = true, UseSampledMeshAttributeasRibbonID = false, MaskSpawnGroup = false);",
+})
 
 -- Material paths by short name: fx_<image> is the family instance, gen_<name> one of ours (instances.lua).
 function M.mat(name)
@@ -84,7 +94,8 @@ end
 -- One emitter. o: name, comment, material, life (number or {min,max}), count, at (burst SpawnTime), rate (SpawnRate
 -- instead of a burst), dur (LoopDuration), loop, spawn/update (lists of lines), face ("camera" | "ground" | "velocity" |
 -- "axis"), sort (SortOrderHint), world (simulate in world space: a trail left behind by what the system is attached to;
--- its spawn position is then the owner's position plus the offset).
+-- its spawn position is then the owner's position plus the offset), gpu (simulate on the GPU: needed to sample the
+-- skinned body surface with M.ON_BODY).
 function M.emitter(o)
   local life = type(o.life) == "table"
     and ("RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = %s, Maximum = %s)"):format(num(o.life[1]), num(o.life[2]))
@@ -126,7 +137,7 @@ function M.emitter(o)
   local function lines(t) local out = {} for _, l in ipairs(t) do out[#out + 1] = "            " .. l .. "\n" end return table.concat(out) end
   return table.concat({
     "\n    Emitter ", o.name, "\n    {\n        // ", o.comment or "", "\n",
-    "        Settings = {\n            SimTarget = CPU;\n            LocalSpace = ", o.world and "false" or "true", ";\n            QualityLevelMask = 31;\n        }\n\n",
+    "        Settings = {\n            SimTarget = ", o.gpu and "GPU" or "CPU", ";\n            LocalSpace = ", o.world and "false" or "true", ";\n            QualityLevelMask = 31;\n        }\n\n",
     "        EmitterUpdate = {\n            EmitterState(\n                LifeCycleMode = Self,\n                InactiveResponse = Complete,\n",
     "                LoopBehavior = ", o.loop or "Once", ",\n                LoopDurationMode = Fixed,\n                ScalabilityMode = System,\n",
     "                LoopDuration = ", num(o.dur or 1.0), ",\n                UseLoopDelay = false\n            );\n            ", spawn, "\n        }\n\n",

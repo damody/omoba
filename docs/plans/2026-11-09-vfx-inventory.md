@@ -660,3 +660,11 @@ catalog 共 1095 cue（`docs/character_pipeline/presentation/cue-catalog.md`）�
   - 原因：R 啟動時會同時施放 W，第 30 批的錄影裡，前 3 秒的紅雷被 W 的金光蓋得很淡。
   - 修正：全身紅雷從每秒 45 道加到 70 道並加亮，閃爍時不再完全消失（最低亮度 0.55），畫在金光前面。
   - 重錄（`target/fxgen/b30/honda3`）：R 的 8 秒每隔 20 格取樣，紅雷都很明顯（`ingame_b30_honda_r_duration.jpg`）。
+
+## 第 31 批：本多大招改成雷電人（雷順著身體 mesh 走）
+
+- 使用者回饋：大招的雷不夠帥、太多，要的是「順著身體 mesh 的雷電人」。
+- `NS_gen_a07t_strongest` 拿掉球狀範圍隨機雷、往地上跳的長雷、身體紅光與火花；改成三個 GPU emitter，用 `SkeletalMeshLocation`（Surface、Random 三角形）在本多的蒙皮表面產生：每秒 30 道紅雷、6 道大雷、12 團淡紅光澤。往上飄的紅光從 14 道減到 6 道。
+- `scripts/fx_gen/lib.lua` 新增 `gpu` emitter 選項、`M.BODY_MESH`（`DI<SkeletalMesh>`，Default source mode：attach parent，再找 owner actor 的第一個骨架元件）與 `M.ON_BODY` 取樣行。不需改 omfue C++。
+- 拿掉 emitter 觸發 DreamFX 安全檢查（DFX8018），確認是刻意改版後對這一個資產用 `-Force`。
+- 實機 spotlight（`target/fxgen/b31/honda4`，大招從第 764 格開始）：紅雷貼著軀幹、手腳竄動，跟著動作走，不再把整個人染成橘色。驗收圖 `docs/acceptance/2026-11-09-vfx-gen/ingame_b31_honda_lightning_body.jpg`。

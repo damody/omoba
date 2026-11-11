@@ -226,10 +226,18 @@ return function(E)
       return L.glow({ name = name, comment = "Eye glow 30 cm, flickering.", material = "gen_star", life = 0.25, rate = 8, loop = "Infinite", x = 14, y = y,
         z = 166, camera = 60, from = 34, to = 22, color = L.rgb(4.0, 0.6, 0.3, PULSE) })
     end
+    -- A GPU sprite on a random triangle of the attached hero's skeletal mesh (found by the Default source mode).
+    local function skin(name, comment, material, rate, life, w, h, camera, sort, color)
+      return L.emitter({ name = name, comment = comment, material = material, life = life, rate = rate, loop = "Infinite", gpu = true,
+        camera = camera, sort = sort,
+        spawn = { L.ON_BODY, "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };" },
+        update = { ("Vector2 Particles.SpriteSize = hlsl { float2(%s, %s) * (0.6 + 0.8 * frac(Particles.MaterialRandom * 13.7)) * %s };"):format(w, h, L.S),
+          L.color(color) } })
+    end
     return L.system({
       name = "NS_gen_a07t_strongest",
-      comment = "A07 R strongest: red lightning crackling over the whole body, burning red eyes, rising war aura, dark pulse at the feet, faint ring at the 365 cleave radius; loops.",
-      props = { "Color Tint = (1.0, 0.12, 0.05, 1.0)" },
+      comment = "A07 R strongest: red lightning crawling over his skinned body (sampled from the mesh surface), burning red eyes, rising war aura, dark pulse at the feet, faint ring at the 365 cleave radius; loops.",
+      props = { "Color Tint = (1.0, 0.12, 0.05, 1.0)", L.BODY_MESH },
       loop = "Infinite", dur = 1.0,
       bounds = ("box(%s, %s, -20.0, %s, %s, 360.0)"):format(-cleave / 2 - 20, -cleave / 2 - 20, cleave / 2 + 20, cleave / 2 + 20),
       emitters = {
@@ -239,23 +247,15 @@ return function(E)
           from = cleave * 0.97, to = cleave, z = 4, color = L.tint(1.6, "0.45 * " .. PULSE) }),
         L.ground({ name = "NE_Pulse", comment = "Ring 80 -> 240 cm from the feet, once a second.", material = "gen_ring", life = 0.7, rate = 1, loop = "Infinite",
           from = 80, to = 240, ease = "out", z = 5, color = L.tint(3.0, L.FADE) }),
-        L.glow({ name = "NE_Body", comment = "Red body glow 180 cm, pulsing.", material = "gen_glow", life = 0.8, rate = 2.5, loop = "Infinite", z = 90,
-          camera = 30, from = 170, to = 210, color = L.tint(1.8, "0.7 * " .. PULSE) }),
-        L.sparks({ name = "NE_Aura", comment = "28 red streaks a second rising off him.", rate = 28, loop = "Infinite", shape = "ring", radius = 50, z = 20,
-          speed = { 5, 25 }, up = 560, drag = 1.2, life = { 0.35, 0.55 }, size = { 26, 180 }, color = L.tint(7.0, L.FADE) }),
-        L.emitter({ name = "NE_BodyBolts", comment = "70 short red bolts a second crackling all over the body, drawn in front of W's gold (R casts W too) so they show for the whole duration.", material = "gen_bolt", life = { 0.07, 0.13 },
-          rate = 70, loop = "Infinite", camera = 90, sort = 2,
-          spawn = { L.pos(0, 0, 95), "ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = 60.0);",
-            "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };" },
-          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(65.0, 150.0) * (0.7 + 0.6 * frac(Particles.MaterialRandom * 13.7)) * %s };"):format(L.S),
-            L.color(L.rgb(5.5, 1.1, 0.6, "0.55 + 0.45 * step(0.35, frac(Particles.NormalizedAge * 3.0 + Particles.MaterialRandom))")) } }),
-        L.emitter({ name = "NE_Arcs", comment = "6 long arcs a second leaping off him to the floor.", material = "gen_bolt", life = { 0.08, 0.14 }, rate = 6,
-          loop = "Infinite", camera = 80, sort = 2,
-          spawn = { L.pos(0, 0, 60), "ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = 70.0);",
-            "float Particles.SpriteRotation = hlsl { (Particles.MaterialRandom - 0.5) * 120.0 };" },
-          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(70.0, 220.0) * %s };"):format(L.S), L.color(L.tint(6.0, L.FADE)) } }),
-        L.sparks({ name = "NE_Crackle", comment = "24 sparks a second spat from the body.", rate = 24, loop = "Infinite", z = 95, radius = 55, speed = { 200, 450 },
-          drag = 5.0, life = { 0.1, 0.2 }, size = { 6, 30 }, color = L.rgb(4.0, 1.4, 0.8, L.FADE), camera = 40 }),
+        L.sparks({ name = "NE_Aura", comment = "6 red streaks a second rising off him.", rate = 6, loop = "Infinite", shape = "ring", radius = 50, z = 20,
+          speed = { 5, 25 }, up = 560, drag = 1.2, life = { 0.35, 0.55 }, size = { 26, 180 }, color = L.tint(6.0, L.FADE) }),
+        -- 雷電人: bolts and a red sheen spawned on the skinned body surface, so they ride the mesh as he moves.
+        skin("NE_SkinArcs", "30 red bolts a second on the body surface, flickering.", "gen_bolt", 30, { 0.07, 0.13 }, 32, 75, 30, 2,
+          L.rgb(4.5, 0.45, 0.2, "step(0.3, frac(Particles.NormalizedAge * 2.0 + Particles.MaterialRandom))")),
+        skin("NE_SkinBolts", "6 big bolts a second across the body, white-hot red.", "gen_bolt", 6, { 0.1, 0.16 }, 65, 150, 40, 3,
+          L.rgb(6.0, 0.9, 0.5, "step(0.25, frac(Particles.NormalizedAge * 1.6 + 0.1)) * (1.0 - Particles.NormalizedAge * 0.5)")),
+        skin("NE_SkinSheen", "12 faint red glows a second on the body, a light electric sheen.", "gen_glow", 12, { 0.15, 0.25 }, 28, 28, 20, 1,
+          L.rgb(2.0, 0.2, 0.1, "0.35 * " .. L.FADE)),
         eye("NE_EyeL", 7),
         eye("NE_EyeR", -7),
       },
