@@ -74,8 +74,6 @@ return {
   -- Batch 11: the ten spotlight heroes. Several kits carry their body on a cue named like audio (_vo, _sound, _voice)
   -- whose recipe is a faint sprite pop (fx_recipes/<hero>.lua). 大熊 W b26e_voice keeps its recipe: its red demon mask reads
   -- better than a pillar (the sweep's frames were taken too late to show it, batch 11).
-  a01r_vo = { system = "NS_gen_spikes_wide", tint = { 0.35, 0.6, 1.0 } },             -- 德川 E 雷霆刃 discharge
-  a01r_thunder_sound = { system = "NS_gen_holy_strike", tint = { 0.35, 0.6, 1.0 } }, -- its proc strike
   a26w_flak_sound = { system = "NS_gen_muzzle", tint = { 1.0, 0.5, 0.12 } },     -- 濃姬 Q 連銃 (had no art)
   a26r_crit_gesture = { system = "NS_gen_fx_crit", tint = { 1.0, 0.9, 0.35 } },  -- 濃姬 E crit (had no art); yellow, apart from her orange shots
   a12w_glow = { system = "NS_gen_spikes_wide", tint = { 0.6, 0.18, 1.0 } },       -- 大谷 Q 智芒乍現 (500 round him)
@@ -83,7 +81,6 @@ return {
   a14t_vo = { system = "NS_gen_nova_pillar", tint = { 1.0, 0.45, 0.08 } },       -- 前田利家 R 狂怒
   -- Batch 12 (fx_overlap_check): 大熊 X shockwave drew the same system as its thunder clap at the same moment.
   -- 德川 W: the net on each rooted enemy drew the same root ring as the built-in root (fx_root) on top of it.
-  a01e_net = { system = "NS_gen_aura_sigil", tint = { 1.0, 0.6, 0.12 } },
   -- Batch 14 (preview of items with no live trigger): the new-moon sword's debuff fell back to the hero hash's orange.
   new_moon_debuff = { system = "NS_gen_debuff", tint = { 0.45, 0.2, 0.9 } },
   b26w_shockwave = { system = "NS_gen_nova_shards", tint = { 1.0, 0.35, 0.1 } },
@@ -200,5 +197,16 @@ return {
   b27r_model_grow = { system = "NS_gen_b27r_roar", tint = { 1.0, 0.3, 0.08 } },
   b27t_slam = { system = "NS_gen_b27t_slam", tint = { 1.0, 0.3, 0.08 } },
   b27t_screen_shake = { system = "NS_gen_b27t_rend", tint = { 1.0, 0.3, 0.08 } },
+  -- A01 德川家康 天下人：神光金、網、雷霆刃、三河軍旗 (effects_tokugawa.lua).
+  a01d_restore = { system = "NS_gen_a01d_restore", tint = { 1.0, 0.85, 0.45 } },
+  a01w_holy_bolt = { system = "NS_gen_a01w_divine", tint = { 1.0, 0.85, 0.45 } },
+  a01w_healing_ring = { system = "NS_gen_a01w_favour", tint = { 1.0, 0.85, 0.45 } },
+  a01e_net_land = { system = "NS_gen_a01e_net_land", tint = { 1.0, 0.7, 0.3 } },
+  a01e_net = { system = "NS_gen_a01e_bound", tint = { 1.0, 0.7, 0.3 } },
+  a01r_lightning = { system = "NS_gen_a01r_strike", tint = { 0.4, 0.65, 1.0 } },
+  a01r_thunder_sound = { system = "NS_gen_a01r_crackle", tint = { 0.4, 0.65, 1.0 } },
+  a01r_vo = { system = "NS_gen_a01r_charge", tint = { 0.4, 0.65, 1.0 } },
+  a01t_banner = { system = "NS_gen_a01t_banner", tint = { 1.0, 0.8, 0.35 } },
+  a01t_ring = { system = "NS_gen_a01t_steadfast", tint = { 1.0, 0.8, 0.35 } },
   nyx_mana_burn_flames = { system = "NS_gen_b04w_fire_hit", tint = { 0.35, 0.4, 1.0 } },
 }

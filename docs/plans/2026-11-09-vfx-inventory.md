@@ -839,3 +839,20 @@ catalog 共 1095 cue（`docs/character_pipeline/presentation/cue-catalog.md`）�
   - `b27t_move_slow` 保留共用緩速。
 - 第一次實機：施放火柱成了一團團橘雲、砸地塵土太多；縮小火焰、減半塵土與裂痕亮度後重錄。
 - 實機（`target/fxgen/b45b/kojima_sadaoki`）：12 個 cue 全部實機確認（`b27e_axe` 這次也錄到）。驗收圖 `ingame_b45_kojima.jpg`。
+
+## 第 46 批：德川家康專屬特效（神光金、網、雷霆刃、三河軍旗）
+
+- 新檔 `scripts/fx_gen/effects_tokugawa.lua`；registry 換掉 10 列通用對應：
+  - `a01d_restore`（天下之勢，每次受傷都播）→ `NS_gen_a01d_restore`：幾顆金色與藍色光點上升，刻意很小。
+  - `a01w_holy_bolt`（東照權現，半徑 600）→ `NS_gen_a01w_divine`：白金閃光、旋轉日芒、金波到實際邊界、邊界環、範圍內光點。
+  - `a01w_healing_ring`（攻速，每次施放疊一層）→ `NS_gen_a01w_favour`：淡金腳環、少量光點。
+  - `a01e_net_land`（天羅地網落地）→ `NS_gen_a01e_net_land`：金色繩網交錯收緊、閃光、邊緣揚塵。半徑隨等級 300～450，但 runtime 只用 cue 半徑縮放地面貼花、不傳給 Niagara，所以網畫在一級的 300 內。
+  - `a01e_net`（定身）→ `NS_gen_a01e_bound`：身上交叉的金繩、繩環。
+  - `a01r_lightning`（雷擊）→ `NS_gen_a01r_strike`：藍白落雷、閃光、火花、焦環。
+  - `a01r_thunder_sound`（觸發）→ `NS_gen_a01r_crackle`：手邊細小藍雷。
+  - `a01r_vo`（雷霆刃施放）→ `NS_gen_a01r_charge`：身體 mesh 取樣的藍雷、腳下電環。
+  - `a01t_banner`（三河軍旗，半徑 800）→ `NS_gen_a01t_banner`：腳下慢轉金印、800 邊界淡環、金痕上升。
+  - `a01t_ring`（友軍護甲）→ `NS_gen_a01t_steadfast`：淡金腳環、偶爾一道光。
+- 實機（`target/fxgen/b46/tokugawa_ieyasu`）：12 個 cue 全部實機確認。驗收圖 `ingame_b46_tokugawa.jpg`。
+- 撞色提示：`a01d_restore` 與其他金色狀態同色相（都是他自己的金光），不改。
+- R 施放時畫面上的大紫色六芒星是共用的 `spell_hint_self`（`NS_gen_nova_pillar`＋`MIG_fx_arcane_circle` 40000 cm），4 位英雄共用，不屬這批，未動。
