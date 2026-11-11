@@ -180,7 +180,7 @@ return function(ctx)
           on_phase_start = { { op = "set_state", var = "a04e_dir", value = "caster.forward" } },
           on_cast = {
             { op = "cue", id = "a04e_vo1", at = "caster" },
-            { op = "cue", id = "a04e_ice_path", at = "caster" },
+            { op = "cue", id = "a04e_ice_path", at = "caster", to = "point" },
             { op = "let", name = "start", value = "position(caster)" },
             { op = "let", name = "n", value = "floor(ability.cast_range / ($path_radius * $two)) + 1" },
             { op = "let", name = "step", value = "ability.cast_range / (n - 1)" },

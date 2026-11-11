@@ -21,6 +21,17 @@ return function(E)
   local function sphere(L, r)
     return ("ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = %s);"):format(L.num(r))
   end
+  -- Spots along the path by motion, not by position: in game a written particle position (spawn or update, local
+  -- float3) never moved off his feet in the 2026-11-12 recordings, while velocities (sparks, rocks) behave. So step k
+  -- of n leaves his feet along +X (where the runtime turns the system, toward the cue's `to`) at DRAG times its
+  -- distance and linear drag DRAG settles it there in about a quarter second (distance = speed / drag).
+  local SWEEP = 0.25
+  local DRAG = 12.0
+  local function step_go(L, k, n, len, y)
+    local x = (k - 0.5) / n * len
+    return ("AddVelocity(VelocityMode = Linear, Velocity = (%s, %s, 0.0));"):format(L.num(x * DRAG), L.num(y * DRAG))
+  end
+  local STOP = ("Drag(UseLinearDrag = true, Drag = %s, IgnoreMass = true);"):format(DRAG)
   -- Snowflakes drifting down: o name, comment, rate/count, loop, dur, z, shape, size, life.
   local function flakes(L, o)
     return L.emitter({ name = o.name, comment = o.comment, material = "gen_star", life = o.life or { 0.6, 0.9 }, rate = o.rate, count = o.count, loop = o.loop, dur = o.dur,
@@ -92,30 +103,49 @@ return function(E)
   end
 
   -- -----------------------------------------------------------------------------------------------------------------
-  -- `a04e_ice_path` (W 凍結術: an ice path from him along his facing). Played at him with no far point, the runtime
-  -- turns it by the unit actor's own rotation, which is not where he faces (2026-11-12 recording: the path ran away
-  -- from the target), so this stays direction-free: frost bursting at his feet, ice shards spiking round him and
-  -- frost mist; 0.9 s. The struck show `a04e_frozen`.
+  -- `a04e_ice_path` (W 凍結術: an ice path from him along his facing, as long as the cast range 730, hit radius
+  -- 150 * sqrt 2). Ice bursting up along the path: a frost floor the hit width, ice shards spiking up the whole
+  -- length, white frost mist and a frost streak sweeping out; 1 s. The cue carries `to = "point"` (2026-11-12), so
+  -- the runtime turns +X toward the target point. Positions along the path come from a box from x = 0 (a hand-written hlsl
+  -- position skips the Engine.Owner.Position lib.pos adds, which once put those particles at the world origin).
   E.a04e_ice_path = function(L)
     local fade = L.FADE
+    local len = radius(730)
+    local w = radius(150 * math.sqrt(2))
+    local n = 10
+    local emitters = {}
+    for k = 1, n do
+      local t = SWEEP * (k - 0.5) / n
+      local side = ((k % 3) - 1) * w * 0.45
+      emitters[#emitters + 1] = L.emitter({ name = ("NE_Frost%d"):format(k), comment = ("Frost patch %d of %d along the path."):format(k, n), material = "gen_glow",
+        life = 1.0, count = 1, at = t, dur = 1.4, face = "ground", sort = -1, spawn = { L.pos(0, 0, 3), step_go(L, k, n, len, 0) },
+        update = { STOP, SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * %s * %s };"):format(L.num(w * 0.9), L.S),
+          L.color(c(ICE, 0.7, "0.8 * " .. PULSE)) } })
+      emitters[#emitters + 1] = L.emitter({ name = ("NE_Shard%d"):format(k), comment = ("Ice shard %d spiking up."):format(k), material = "gen_streak",
+        life = 0.8, count = 1, at = t, dur = 1.4, camera = 20, spawn = { L.pos(0, 0, 60), step_go(L, k, n, len, side), ("float Particles.SpriteRotation = %s;"):format(L.num(((k * 37) % 50) - 25)) },
+        update = { STOP, SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(48.0, 180.0) * saturate(6.0 * Particles.NormalizedAge) * %s };"):format(L.S),
+          L.color(c(ICE, 1.6, "saturate(3.0 * " .. fade .. ")")) } })
+    end
+    for k = 1, 3 do
+      emitters[#emitters + 1] = L.emitter({ name = ("NE_Mist%d"):format(k), comment = ("Frost mist %d along the path."):format(k), material = "gen_smoke",
+        life = 0.9, count = 1, at = SWEEP * (k - 0.5) / 3, dur = 1.4, sort = -1, camera = 10, spawn = { L.pos(0, 0, 40), step_go(L, k, 3, len, 0) },
+        update = { STOP, SOLVE,
+          ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(120.0, 220.0, Particles.NormalizedAge) * %s };"):format(L.S),
+          L.color("float4(0.85, 0.92, 1.0, 0.3 * " .. PULSE .. ")") } })
+    end
+    emitters[#emitters + 1] = L.emitter({ name = "NE_Sweep", comment = "Frost streak sweeping out the length in 0.25 s.", material = "gen_streak", life = SWEEP, count = 1, dur = 1.4,
+      face = "axis", camera = 25,
+      spawn = { L.pos(0, 0, 30), "Vector Particles.SpriteAlignment = (1.0, 0.0, 0.0);", "Vector Particles.SpriteFacing = (0.0, 0.0, 1.0);",
+        ("AddVelocity(VelocityMode = Linear, Velocity = (%s, 0.0, 0.0));"):format(L.num(len / SWEEP)) },
+      update = {
+        SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(60.0, 300.0) * %s };"):format(L.S), L.color(c(SNOW, 1.0, fade)) } })
     return L.system({
       name = "NS_gen_a04e_ice_path",
-      comment = "A04 W ice path cast: frost burst at his feet, ice shards spiking round him, frost mist, 0.9 s (direction-free).",
+      comment = "A04 W ice path: frost patches and ice shards popping along the 730 path behind a frost sweep, mist, 1 s.",
       props = { "Color Tint = (0.5, 0.85, 1.0, 1.0)" },
-      dur = 1.2,
-      bounds = "box(-300.0, -300.0, -20.0, 300.0, 300.0, 300.0)",
-      emitters = {
-        L.ground({ name = "NE_Frost", comment = "Frost ring 80 -> 320 cm.", material = "gen_shock", life = 0.35, from = 80, to = 320, ease = "out", z = 4, color = c(ICE, 0.8, fade) }),
-        L.ground({ name = "NE_Floor", comment = "Frost floor 260 cm.", material = "gen_glow", life = 0.8, from = 240, to = 270, z = 3, sort = -1, color = c(ICE, 0.5, "0.7 * " .. PULSE) }),
-        L.emitter({ name = "NE_Shards", comment = "10 ice shards spiking up round him.", material = "gen_streak", life = { 0.5, 0.7 }, count = 10, dur = 1.2, camera = 20,
-          spawn = { L.pos(0, 0, 45), ring(L, 90), "float Particles.SpriteRotation = hlsl { (Particles.MaterialRandom - 0.5) * 50.0 };" },
-          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(30.0, 110.0) * saturate(6.0 * Particles.NormalizedAge) * %s };"):format(L.S),
-            L.color(c(ICE, 1.3, "saturate(3.0 * " .. fade .. ")")) } }),
-        L.emitter({ name = "NE_Mist", comment = "6 white frost mist puffs.", material = "gen_smoke", life = { 0.6, 0.8 }, count = 6, dur = 1.2, sort = -1, camera = 10,
-          spawn = { L.pos(0, 0, 40), ring(L, 60), SPIN, "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 40.0));" },
-          update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(100.0, 200.0, Particles.NormalizedAge) * %s };"):format(L.S),
-            L.color("float4(0.85, 0.92, 1.0, 0.4 * " .. PULSE .. ")") } }),
-      },
+      dur = 1.4,
+      bounds = ("box(-100.0, %s, -20.0, %s, %s, 300.0)"):format(-w - 60, len + 100, w + 60),
+      emitters = emitters,
     })
   end
 
