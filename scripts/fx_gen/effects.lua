@@ -505,5 +505,7 @@ require("fx_gen.effects_saika")(E)
 require("fx_gen.effects_sanada")(E)
 -- C17 阿市: sakura light, petals, the aurora (effects_oichi.lua).
 require("fx_gen.effects_oichi")(E)
+-- B08 淺井長政: one-stroke iai, cold blue fang waves (effects_asai.lua).
+require("fx_gen.effects_asai")(E)
 
 return E

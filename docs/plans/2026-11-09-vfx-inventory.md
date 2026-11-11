@@ -755,3 +755,15 @@ catalog 共 1095 cue（`docs/character_pipeline/presentation/cue-catalog.md`）�
   - `c17w_chain` 沿用 `NS_gen_chain`（畫到另一端）；`c17d_heal` 沿用綠色治療。
 - 實機（`target/fxgen/b39/oichi`）：E、R、神助一擊、範圍提示實機確認。驗收圖 `ingame_b39_oichi.jpg`。
 - 已知限制（未處理，屬 runtime）：Q 光鍊在實機送出的是 `runtime_tether`（runtime fact）與內建 `fx_root`，`c17w_chain`、`c17w_root_glow`、`c17w_guard_glow`、`c17w_break` 都沒有送出，所以這四個只有預覽確認。要讓專屬特效出現需改 runtime 的 cue 對應。
+
+## 第 40 批：淺井長政專屬特效（一刀居合、冷藍刀牙）
+
+- 新檔 `scripts/fx_gen/effects_asai.lua`；registry 換掉 10 列通用對應：
+  - `b08w_fang`、`b08d_fang`（loop、face）→ `NS_gen_b08w_fang`：平貼地面、橫跨前進方向的藍色新月（寬度依半徑 175），前緣刀線、世界空間藍痕與火星。
+  - `b08t_sky_fang`（loop、face）→ `NS_gen_b08t_sky_fang`：同一做法，寬度依半徑 500。
+  - `b08_blade_glow` → `NS_gen_b08_iai_draw`：腰間細刀光、小閃光、冷腳環。
+  - `b08w_hit_sound`、`b08d_hit_sound` → `NS_gen_b08_cut_hit`：細長居合斬痕、藍閃、碎光。
+  - `b08e_mana_burn` → `NS_gen_b08e_flash_cut`：藍色 X 斬、暗核、被燒掉的藍色魔力火、震環。
+  - `b08r_soul_shield`（狀態）→ `NS_gen_b08r_soul`；`b08r_soul_shield_burst` → `NS_gen_b08r_soul_burst`。
+  - `b08d_afterimage` → `NS_gen_b08d_afterimage`：殘影處的淡藍閃光、短斬痕、藍霧。
+- 實機（`target/fxgen/b40/asai_nagamasa`）：10 個可見 cue 全部實機確認。驗收圖 `ingame_b40_asai.jpg`。
