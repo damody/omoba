@@ -570,3 +570,28 @@ Honda 6 支影片重拍，全部通過檢查。
   - 對照影片在 `sets/honda_tadakatsu/walk-choices.mp4`。ffmpeg 的 drawtext 在這台機器上會 segfault（找不到 fontconfig），所以改用 demo 自帶的標題來分辨各組。
   - 使用者選 **B**。`Fh_HondaTadakatsu_WalkB` 的影片和動作 npz 複製成移動槽，`run_prompt` 改成 B 的寫法。Honda 結果：循環 1.97 秒，抖動 p95 1.21，沒有提醒。
   - 上一版大步走路備份在 `keep-v7/Fh_HondaTadakatsu_Move-walk2.mp4`。
+
+### 9.17 本多送進遊戲（2026-11-11 使用者：「送進遊戲」）
+
+1. **C++**：9.8 雙手握持與 9.13 多片段輪流兩個 patch，用 land_to_live 送進 live。檢查項目是 codegen 和 UBT，引擎只用 `D:\UE5.8_Omoba`。
+2. **遊戲端的雙手握持改用 demo 的槍桿方向**：
+   - 第一次匯入時，C++ 的 OmTwoHandGrip 只能從英雄自己的手推算槍的方向。它沒有影片裡人物手腕的資料，所以兩手分得太開的幀一律指向正前方，攻擊 3、爆擊 3 等片段也有 20 幾幀槍頭翻轉，和 demo 不一致。
+   - 修正方式：
+     - `flowhmr_ue_retarget.py` 在結果中記錄每幀的槍桿方向 `two_hand_lines`（元件空間，已決定槍頭朝向）。
+     - `add-to-game` 把它放進 plan 的 `two_hand.lines`。
+     - C++ 有這個欄位時直接採用，並在結果中回報 `given_lines`／`given_lines_agreement`。
+     - `--one-hand-clips` 用來排除不握雙手的片段（走路、舊的 Fh_Grok_Slash_Crit）。
+   - Idle 兩邊算出的方向一致度是 0.989，代表兩邊的元件空間相同。
+3. **技能片段的出手時間**：A 特效維護回報，技能槽不像普攻那樣跟著伺服器的攻擊階段鎖相，片段出手比伺服器結算晚 0.2～3 秒。
+   - 技能片段改用 `--retime`：出手對齊 cast_point（或 cast_time，最少 0.2 秒），後面接 0.9 秒收招。
+   - 本多 4 個技能都是 1.13 秒、0.2 秒出手。前搖被壓縮，抖動 p95 升到 3.7～4.5（只是提醒）。
+4. **匯入片段**：16 個片段進 `AddedClipsV1/honda_tadakatsu`（15 個新片段，加上保留給 `Om.Editor.TwoHandGrip` 用的舊 Fh_Grok_Slash_Crit）。
+5. **綁定**：`moba_tripo_hero_visuals.lua` 用 land_to_live 送進 live，檢查項目是 codegen、cargo 和 UBT。
+   - 普攻 impact／contact 0.45／0.65，爆擊 0.9／1.15。qc.md 對攻擊 3、爆擊 3 的建議值是誤判（開頭從 idle 舉槍那段手也很快）。
+6. **驗證**（無頭 NullRHI，`target/land/shadow` 的執行檔加 live Content）：
+   - AttackClipVariants、NativeHeroAnimationLifecycle、GenericAnimationOverlay、ForcedMotionPresentation、TwoHandGrip 都通過。
+   - HeroBodyFacesFront 仍是原本就有的 60 個濃姬錯誤，本多 0 個。
+   - 綁定用到的片段資產全部存在。
+7. **還沒做**：
+   - live omfue 的執行檔要重新建置，才會帶上新的 C++。
+   - omfue 子模組的原始碼與 Content 變更按慣例還沒提交。
