@@ -934,3 +934,20 @@ catalog 共 1095 cue（`docs/character_pipeline/presentation/cue-catalog.md`）�
   - `a08e_roar`（檄文怒嗥，半徑 550）→ `NS_gen_a08e_roar`：三道聲波環依序滾到實際邊界、邊界環、揚塵、綠色回復光點。原本是通用的 nova_pillar。
   - `a08t_vo`（剛毅大將施放語音；這招沒有狀態外觀）→ `NS_gen_a08t_guard`：身體 mesh 取樣的銀光、鋼環、上升的鋼盾光。
 - 實機（`target/fxgen/b51/sakakibara_yasumasa`，live 執行檔）：3 個 cue 全部實機確認。驗收圖 `ingame_b51_sakakibara.jpg`。
+
+## 第 51 批之二：手寫粒子位置在實機是否有效（巡檢要求的查核）
+
+- 第 48 批之二寫的「手寫 hlsl 位置在實機會擠在原點」說錯了，更正如下。逐一看已有的實機錄影（都是 live 或我的影子專案）：
+
+| 特效 | 寫法 | 實機證據 | 結果 |
+|---|---|---|---|
+| 共用暈眩 `NS_gen_stun` 繞頭星星 | update 階段用 `Particles.UniqueID`、`Particles.Age` 算位置 | 井伊 b50 被暈的敵人 | 星星分散繞圈，正常 |
+| 雜賀 `b01t_three_ranks` 火繩 | spawn 階段用 `Emitter.Age` 算繞圈角度 | b37 | 三團火分散在身邊，正常 |
+| 真田 `b06t_first_warrior` 金幣 | 同上 | b38 | 金幣圍在腰間各處，正常 |
+| 阿松 `a34e_iceberg` | update 階段只改高度 | b42 | 在目標身上播出，正常 |
+| 共用定身 `fx_root` | spawn 階段固定角度 | 阿市 b39 | 光柱圍在敵人身邊，正常 |
+| 共用連線 `chain`（世界空間，`MaterialRandom` 沿線） | spawn 階段 | 毛利 `b05w_arc`（第 2x 批驗收） | 整條電弧，正常 |
+| `windrun`（小早川）、`orb`（2 個 cue） | 跟暈眩同一種寫法 | 這邊沒有實機錄影 | 判斷正常，未實際錄到 |
+
+- 結論：手寫位置在實機一般是有效的，已交出的特效不必改。
+- 竹中冰道失敗的版本有個共通點：都在 cue 加了 `to = "point"` 之後。第一版還沒加 `to` 時，位置有沿 +X 鋪開（只是方向錯）；加了 `to` 之後，手寫位置的版本都縮在腳下，只有速度做法有效。根因推測跟 runtime 處理帶 `to` 的 script cue 有關（`OmUnitActor.cpp` 這條路徑會設 `To` 並用它轉向），30 分鐘內沒查到確切原因，先記在這裡。之後帶 `to` 的 cue 一律用速度加阻力或形狀定位。
