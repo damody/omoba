@@ -192,5 +192,13 @@ return {
   a02e_cast = { system = "NS_gen_a02e_wind_prayer", tint = { 0.3, 1.0, 0.45 } },
   a02e_bow_glow = { system = "NS_gen_a02e_wind", tint = { 0.3, 1.0, 0.45 } },
   a02t_windrun = { system = "NS_gen_a02t_meld", tint = { 0.55, 1.0, 0.75 } },
+  -- B27 兒島貞興 鬼武者：赤紅烈焰、投斧 (effects_kojima.lua).
+  b27w_armlet_glow = { system = "NS_gen_b27w_horse", tint = { 1.0, 0.35, 0.08 } },
+  b27e_axe = { system = "NS_gen_b27e_axe", tint = { 1.0, 0.3, 0.08 }, loop = true, face = true },
+  b27e_hit_sound = { system = "NS_gen_b27e_axe_hit", tint = { 1.0, 0.3, 0.08 } },
+  b27r_b15w3_aura = { system = "NS_gen_b27r_oni", tint = { 1.0, 0.3, 0.08 } },
+  b27r_model_grow = { system = "NS_gen_b27r_roar", tint = { 1.0, 0.3, 0.08 } },
+  b27t_slam = { system = "NS_gen_b27t_slam", tint = { 1.0, 0.3, 0.08 } },
+  b27t_screen_shake = { system = "NS_gen_b27t_rend", tint = { 1.0, 0.3, 0.08 } },
   nyx_mana_burn_flames = { system = "NS_gen_b04w_fire_hit", tint = { 0.35, 0.4, 1.0 } },
 }

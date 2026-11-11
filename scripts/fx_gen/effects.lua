@@ -515,5 +515,7 @@ require("fx_gen.effects_omatsu")(E)
 require("fx_gen.effects_tamako")(E)
 -- A02 稻姬: scorpion venom and the wind (effects_inahime.lua).
 require("fx_gen.effects_inahime")(E)
+-- B27 兒島貞興 鬼武者：赤紅烈焰、投斧 (effects_kojima.lua).
+require("fx_gen.effects_kojima")(E)
 
 return E

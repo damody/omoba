@@ -825,3 +825,17 @@ catalog 共 1095 cue（`docs/character_pipeline/presentation/cue-catalog.md`）�
   - 阿市 `c17w_root_glow`、阿松 `a34w_frozen`：狀態的 `runtime_id` 是共用 `root`／`stun`，實機 `OM_STATUS_CUE buff=root cue=fx_root`、`buff=stun cue=fx_stun`，不同來源合成同一個狀態，用戶端拿不到來源。要分開需改狀態身份（影響疊加規則）或複製內容，屬規則／複製變更。
   - `c17w_guard_glow`、`c17w_break` 實機沒送出，原因同一條光鍊流程，未再深入。
 - 專屬特效檔都留著（NS_gen_c17w_*、NS_gen_a34w_ice_block），之後 runtime 若帶得出來源即可直接接上。
+
+## 第 45 批：兒島貞興專屬特效（鬼武者：赤紅烈焰、投斧）
+
+- 新檔 `scripts/fx_gen/effects_kojima.lua`；registry 換掉 7 列通用對應：
+  - `b27w_armlet_glow`（騎術）→ `NS_gen_b27w_horse`：兩臂火光、向後飄的火星、淡紅腳環。
+  - `b27e_axe`（剛力擊投斧）→ `NS_gen_b27e_axe`：旋轉的赤紅弧刃、火芯、火星與暗煙尾跡。
+  - `b27e_hit_sound`（命中暈眩）→ `NS_gen_b27e_axe_hit`：赤紅十字斬痕、閃光、噴出的火花、地面環。
+  - `b27r_b15w3_aura`（無畏衝鋒）→ `NS_gen_b27r_oni`：身體 mesh 取樣的赤紅火焰與暗煙、腳下慢轉的印記環。
+  - `b27r_model_grow`（施放）→ `NS_gen_b27r_roar`：赤紅爆環、繞身上升的小火焰、火星。
+  - `b27t_slam`（裂地刃，半徑 1000）→ `NS_gen_b27t_slam`：暗色坑、赤紅裂痕、衝擊波到實際邊界、邊界環、碎石、低塵。
+  - `b27t_screen_shake`（每個被打中的英雄）→ `NS_gen_b27t_rend`：腳下裂痕、碎石、塵。
+  - `b27t_move_slow` 保留共用緩速。
+- 第一次實機：施放火柱成了一團團橘雲、砸地塵土太多；縮小火焰、減半塵土與裂痕亮度後重錄。
+- 實機（`target/fxgen/b45b/kojima_sadaoki`）：12 個 cue 全部實機確認（`b27e_axe` 這次也錄到）。驗收圖 `ingame_b45_kojima.jpg`。
