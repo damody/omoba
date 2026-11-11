@@ -147,6 +147,24 @@ return function(E)
   -- `a07w_cast` (W 毫髮無傷, at the caster: he plants the spear upright in an unbreakable guard). An upright bar of
   -- light where the spear stands, a shield shell closing in on the body as he braces, a ring closing on the floor
   -- and sparks glancing off, 0.6 s.
+  -- Gold over the whole body. A big halo drawn behind him (pushed away from the camera), so he stands out dark against
+  -- the gold instead of being washed out, and a faint deep-gold layer over the body in front. once: a single burst
+  -- (the cast), else a steady glow (the status). 2026-11-11 in game: front glows at full strength hid the body.
+  local function golden_body(L, o)
+    local k = o.k or 1.0
+    local function alpha(a) return o.once and (a .. " * " .. L.FADE) or (a .. " * " .. PULSE) end
+    local function layer(name, comment, z, size, camera, gain, a)
+      return L.glow({ name = name, comment = comment, material = "gen_glow", life = o.life or 0.8,
+        count = o.once and 1 or nil, rate = (not o.once) and 2.5 or nil, loop = (not o.once) and "Infinite" or nil, z = z, camera = camera,
+        from = size, to = size * 1.1, color = L.rgb(2.6 * gain * k, 1.5 * gain * k, 0.15 * gain * k, alpha(a)) })
+    end
+    return table.concat({
+      layer("NE_GoldHalo", "Gold halo 320 cm behind the body.", 100, 320, -60, 1.2, "0.9"),
+      layer("NE_GoldAura", "Gold aura 230 cm behind the body.", 110, 230, -30, 1.4, "0.9"),
+      layer("NE_GoldSkin", "Faint deep gold 170 cm over the body.", 100, 170, 25, 0.8, "0.35"),
+    })
+  end
+
   E.a07w_unscathed = function(L)
     local fade = L.FADE
     return L.system({
@@ -168,6 +186,32 @@ return function(E)
           to = 90, spin = true, color = L.rgb(3.2, 3.0, 2.4, fade) }),
         L.sparks({ name = "NE_Glance", comment = "12 sparks glancing off the shell.", count = 12, at = 0.18, z = 100, radius = 110, speed = { 250, 500 },
           drag = 4.0, life = { 0.18, 0.3 }, size = { 8, 40 }, color = L.tint(5.0, fade), camera = 40 }),
+        golden_body(L, { life = 0.7, k = 1.1, once = true }),
+      },
+    })
+  end
+
+  -- -----------------------------------------------------------------------------------------------------------------
+  -- `a07w_shield` (W 毫髮無傷, the guard status while it lasts; shown to Honda's own team, the status is hidden): he
+  -- shines gold all over, gold motes rising off him and glints across the body; loops.
+  E.a07w_golden = function(L)
+    return L.system({
+      name = "NS_gen_a07w_golden",
+      comment = "A07 W unscathed status: the whole body shining gold, rising gold motes, glints, gold ring at the feet; loops.",
+      props = { "Color Tint = (1.0, 0.78, 0.25, 1.0)" },
+      loop = "Infinite", dur = 1.0,
+      bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 320.0)",
+      emitters = {
+        golden_body(L, { k = 1.0 }),
+        L.ground({ name = "NE_Ring", comment = "Gold ring 150 -> 190 cm at the feet, breathing.", material = "gen_ring", life = 1.0, rate = 1.5, loop = "Infinite",
+          from = 150, to = 190, z = 4, color = L.tint(3.0, PULSE) }),
+        L.sparks({ name = "NE_Motes", comment = "22 gold motes a second rising off the body.", rate = 22, loop = "Infinite", shape = "ring", radius = 45, z = 20,
+          speed = { 5, 20 }, up = 380, drag = 1.0, life = { 0.4, 0.7 }, size = { 12, 70 }, color = L.rgb(4.0, 3.0, 1.2, L.FADE) }),
+        L.emitter({ name = "NE_Glints", comment = "8 glints a second across the body.", material = "gen_star", life = 0.2, rate = 8, loop = "Infinite", camera = 55,
+          spawn = { L.pos(0, 0, 100), "ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = 55.0);",
+            "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };" },
+          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 46.0 * sin(3.1416 * Particles.NormalizedAge) * %s };"):format(L.S),
+            L.color(L.rgb(4.0, 3.6, 2.4, PULSE)) } }),
       },
     })
   end
@@ -184,7 +228,7 @@ return function(E)
     end
     return L.system({
       name = "NS_gen_a07t_strongest",
-      comment = "A07 R strongest: burning red eyes, rising war aura, dark pulse at the feet, faint ring at the 365 cleave radius; loops.",
+      comment = "A07 R strongest: red lightning crackling over the whole body, burning red eyes, rising war aura, dark pulse at the feet, faint ring at the 365 cleave radius; loops.",
       props = { "Color Tint = (1.0, 0.12, 0.05, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = ("box(%s, %s, -20.0, %s, %s, 360.0)"):format(-cleave / 2 - 20, -cleave / 2 - 20, cleave / 2 + 20, cleave / 2 + 20),
@@ -199,6 +243,19 @@ return function(E)
           camera = 30, from = 170, to = 210, color = L.tint(1.8, "0.7 * " .. PULSE) }),
         L.sparks({ name = "NE_Aura", comment = "28 red streaks a second rising off him.", rate = 28, loop = "Infinite", shape = "ring", radius = 50, z = 20,
           speed = { 5, 25 }, up = 560, drag = 1.2, life = { 0.35, 0.55 }, size = { 26, 180 }, color = L.tint(7.0, L.FADE) }),
+        L.emitter({ name = "NE_BodyBolts", comment = "45 short red bolts a second crackling all over the body.", material = "gen_bolt", life = { 0.07, 0.13 },
+          rate = 45, loop = "Infinite", camera = 45,
+          spawn = { L.pos(0, 0, 95), "ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = 60.0);",
+            "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };" },
+          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(65.0, 150.0) * (0.7 + 0.6 * frac(Particles.MaterialRandom * 13.7)) * %s };"):format(L.S),
+            L.color(L.rgb(4.4, 1.0, 0.6, "step(0.35, frac(Particles.NormalizedAge * 3.0 + Particles.MaterialRandom))")) } }),
+        L.emitter({ name = "NE_Arcs", comment = "6 long arcs a second leaping off him to the floor.", material = "gen_bolt", life = { 0.08, 0.14 }, rate = 6,
+          loop = "Infinite", camera = 30,
+          spawn = { L.pos(0, 0, 60), "ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = 70.0);",
+            "float Particles.SpriteRotation = hlsl { (Particles.MaterialRandom - 0.5) * 120.0 };" },
+          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(70.0, 220.0) * %s };"):format(L.S), L.color(L.tint(6.0, L.FADE)) } }),
+        L.sparks({ name = "NE_Crackle", comment = "24 sparks a second spat from the body.", rate = 24, loop = "Infinite", z = 95, radius = 55, speed = { 200, 450 },
+          drag = 5.0, life = { 0.1, 0.2 }, size = { 6, 30 }, color = L.rgb(4.0, 1.4, 0.8, L.FADE), camera = 40 }),
         eye("NE_EyeL", 7),
         eye("NE_EyeR", -7),
       },

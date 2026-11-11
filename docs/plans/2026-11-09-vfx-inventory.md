@@ -647,3 +647,12 @@ catalog 共 1095 cue（`docs/character_pipeline/presentation/cue-catalog.md`）�
 - `omfue/Plugins/OmRuntime/Source/OmGenerated/Private/OmAbilityVfxCatalog.cpp`、`OmAbilityStyles.cpp`、`OmProjectileStyles.cpp`
 - `omfue/Content/Omoba/UI/status-cues-v1.json`、`cast-cues-v1.json`
 - `docs/character_pipeline/presentation/cue-catalog.lua`、`docs/plans/2026-10-28-history-nobu-full-port/fx-identity-table.md`
+
+第 30 批（使用者要求：毫髮無傷讓本多發金光，大絕全身冒雷，`target/fxgen/b30/honda2`）：
+- W 毫髮無傷：
+  - 狀態外觀 `a07w_shield` 改用新的 `NS_gen_a07w_golden`（原本共用 `NS_gen_guard`）：身後金色大光暈、身上一層淡深金、上升金點、閃光點。施放 `a07w_cast` 也加上同樣的金光爆發。
+  - 第一版金光畫在身體前面，實機把本多整個洗成淡黃色。改成大光暈畫在身後（camera offset 為負），本多變成金光前的剪影，身上只留淡淡一層。
+  - 這個狀態是 `visibility = "hidden"`，金光只給本多自己的隊伍看，敵方只看得到施放那一下。可見規則沒有改。
+- R 戰國最強 `a07t_eyes`：加上全身竄動的紅雷（每秒 45 道短閃電）、往地面跳的長電弧、迸出的火花。紅眼和濺射範圍環保留。
+- 實機：8 個 cue 全部確認。R 啟動時會同時施放 W，W 的金光期間紅雷仍看得到；W 結束後紅雷布滿全身（`ingame_b30_honda_gold_thunder.jpg`，第 98、120、150 格是 W，第 775、900 格是 R）。預覽：`preview_b30_honda_gold.jpg`。
+- 上一批調過的 E 赤雷、D 奮起顏色沒寫進 omfue `f21245f4` 的 ini，這次一起補上（omfue `49171d4e`）。

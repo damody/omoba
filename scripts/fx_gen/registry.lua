@@ -36,7 +36,7 @@ return {
   b06t_hit_shake = { system = "NS_gen_heavy_hit", tint = { 1.0, 0.3, 0.05 } },
   a07t_cleave = { system = "NS_gen_heavy_hit", tint = { 1.0, 0.25, 0.06 } },
   b06r_guard_glow = { system = "NS_gen_guard", tint = { 1.0, 0.5, 0.12 } },
-  a07w_shield = { system = "NS_gen_guard", tint = { 1.0, 0.8, 0.3 } },
+  a07w_shield = { system = "NS_gen_a07w_golden", tint = { 1.0, 0.78, 0.25 } },
   b06w_rally_glow = { system = "NS_gen_buff_aura", tint = { 1.0, 0.3, 0.06 } },
   b06r_cooldown_tint = { system = "NS_gen_buff_aura", tint = { 0.55, 0.3, 1.0 } },
   a02e_bow_glow = { system = "NS_gen_buff_aura", tint = { 0.3, 1.0, 0.45 } },
