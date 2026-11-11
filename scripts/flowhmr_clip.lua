@@ -377,16 +377,25 @@ function steps.add_to_game()
   local hero=hero_option()
   local names={};for clip in assert(options['--clips'],'--clips required (Fh_A[,Fh_B])'):gmatch('[^,]+')do names[#names+1]=clip end
   local wanted,added={},{}
+  -- --one-hand-clips A,B: clips where the free hand leaves the weapon (the walk swings the left arm, an old clip that
+  -- went in without the fix): no two-hand grip on them even with --two-hand (Honda 2026-11-11).
+  local one_hand={};for clip in(options['--one-hand-clips']or''):gmatch('[^,]+')do one_hand[clip]=true end
   for _,clip in ipairs(names)do
     assert(clip:match('^Fh_[A-Za-z0-9_]+$'),'clip names start with Fh_: '..clip)
     local fbx=p.join(WORK,'baked',clip..'.fbx');assert(p.is_file(fbx),'missing '..fbx..' (run bake)')
     wanted[clip]=true;added[#added+1]={name=clip,fbx=fbx}
     -- --two-hand: the commandlet puts the left hand on the weapon's shaft (OmTwoHandGrip, needs the omfue build that has
     -- it; docs/character_pipeline/flowhmr-mocap.md 9.8). Off by default: clips go in exactly as before.
-    if options['--two-hand']then
+    if options['--two-hand']and not one_hand[clip]then
       local w=assert(weapon_spec(hero),hero..' has no weapon on hand_r to hold in both hands')
       assert(w.two_hand,hero..'\'s weapon is not two-handed (flowhmr_styles.lua)')
       added[#added].two_hand={translation_cm=w.translation_cm,rotation_deg=w.rotation_deg,scale=w.scale,grip=w.grip,center_z=w.center_z}
+      -- The pole's line per key from the reviewed demo's retarget (flowhmr_ue_retarget.py two_hand_lines): the game clip
+      -- holds the weapon as the demo does instead of guessing without the captured wrists (Honda 2026-11-11).
+      local rt=p.join(WORK,'retargeted',clip..'-'..hero..'.json')
+      local lines=p.is_file(rt)and j.read(rt).two_hand_lines
+      assert(type(lines)=='table'and #lines>1,'no two_hand_lines in '..rt..': retarget '..clip..' again (it records them since 2026-11-11)')
+      added[#added].two_hand.lines=lines
     end
     -- The commandlet reuses an existing library import of the same name: drop ours when the bake is newer.
     local imported=p.join(b.root,'omfue/Content/Omoba/Characters/AddedClipsV1/library',clip..'.uasset')

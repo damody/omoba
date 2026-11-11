@@ -313,6 +313,10 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
                 lines[k] = v_mul(lines[k], -1.0)
                 flips += 1
         result['two_hand_tip_flipped_frames'] = flips
+        # The pole's line per key, tip-wise, in component space (before the +-4 key smoothing): add-to-game hands it to
+        # the game's OmTwoHandGrip so the game clip holds the spear exactly as this demo does (2026-11-11: the game's own
+        # pass has no source wrists, and pointed spread frames forward and flipped tips the demo did not).
+        result['two_hand_lines'] = [[round(c, 5) for c in d] for d in lines]
     if fallback:
         for k, row in enumerate(frames):
             window = win(lines, k, 4)
