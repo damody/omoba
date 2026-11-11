@@ -525,5 +525,7 @@ require("fx_gen.effects_ishikawa")(E)
 require("fx_gen.effects_takenaka")(E)
 -- A05 酒井忠次 四天王之首：血紅、三河金、反擊烈焰、假死、誓伐 (effects_sakai.lua).
 require("fx_gen.effects_sakai")(E)
+-- A06 井伊直政 赤備え：赤鬼、赤流星、怒焰、赤炎之怒 (effects_ii.lua).
+require("fx_gen.effects_ii")(E)
 
 return E

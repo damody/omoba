@@ -236,5 +236,12 @@ return {
   a05r_flames = { system = "NS_gen_a05r_counter", tint = { 1.0, 0.4, 0.08 } },
   a05d_die_gesture = { system = "NS_gen_a05d_feign", tint = { 0.85, 0.9, 1.0 } },
   a05t_aura = { system = "NS_gen_a05t_oath", tint = { 1.0, 0.2, 0.15 } },
+  -- A06 井伊直政 赤備え：赤鬼、赤流星、怒焰、赤炎之怒 (effects_ii.lua).
+  a06w_red_greevil_glow = { system = "NS_gen_a06w_oni", tint = { 1.0, 0.3, 0.08 } },
+  a06e_meteor = { system = "NS_gen_a06e_meteor", tint = { 1.0, 0.35, 0.08 }, loop = true, face = true },
+  a06e_explosion = { system = "NS_gen_a06e_impact", tint = { 1.0, 0.35, 0.08 } },
+  a06d_breathe_fire = { system = "NS_gen_a06d_breath", tint = { 1.0, 0.35, 0.08 }, loop = true, face = true },
+  a06t_cast_sound = { system = "NS_gen_a06t_ignite", tint = { 1.0, 0.35, 0.08 } },
+  a06t_hit_sound = { system = "NS_gen_a06t_flare", tint = { 1.0, 0.35, 0.08 } },
   nyx_mana_burn_flames = { system = "NS_gen_b04w_fire_hit", tint = { 0.35, 0.4, 1.0 } },
 }

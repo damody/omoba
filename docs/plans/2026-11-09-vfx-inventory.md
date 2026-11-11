@@ -914,3 +914,15 @@ catalog 共 1095 cue（`docs/character_pipeline/presentation/cue-catalog.md`）�
 - 待查：其他用手寫 hlsl 位置的特效在實機可能也一樣擠在原點，例如雜賀 `b01t_three_ranks` 的繞身火繩、真田、阿松落下的冰晶、`effects.lua`／`effects_roster.lua` 的繞圈特效。之後要逐一看實機，必要時改成速度做法。
 - 角色面向的統一修正（omfue C++：沒有 `to` 的 cue 改用角色實際面向）先不做，只記在這裡。
 - 實機（`target/fxgen/b48i/takenaka_shigeharu`，live 執行檔）：13 個 cue 實機確認，冰道從竹中腳下穿過敵人朝目標延伸。驗收圖 `ingame_b48_takenaka_ice_path.jpg`。
+
+## 第 50 批：井伊直政專屬特效（赤備え：赤鬼、赤流星、怒焰、赤炎之怒）
+
+- 新檔 `scripts/fx_gen/effects_ii.lua`；registry 換掉 4 列通用對應，另外給原本沒有畫面的 `a06t_cast_sound`、`a06t_hit_sound` 加上畫面（觀看者不變；赤炎之怒本身沒有狀態外觀）：
+  - `a06w_red_greevil_glow`（赤鬼之力）→ `NS_gen_a06w_oni`：身體 mesh 取樣的朱紅火焰、火星上升。
+  - `a06e_meteor`（赤流星）→ `NS_gen_a06e_meteor`：火焰頭、朱紅光暈、火焰尾、火星。
+  - `a06e_explosion`（命中，周圍 300 一起暈眩）→ `NS_gen_a06e_impact`：閃光、焦痕、火環到實際邊界、邊界環、火焰、火星。原本錯接到伊達的火焰命中。
+  - `a06d_breathe_fire`（釋放怒焰）→ `NS_gen_a06d_breath`：起始寬度 135 的火牆、朱紅光、火星。
+  - `a06t_cast_sound`（赤炎之怒施放）→ `NS_gen_a06t_ignite`：繞身火柱、火環、火星。
+  - `a06t_hit_sound`（赤炎之怒每次命中，在他身上）→ `NS_gen_a06t_flare`：置中的小火焰與火花（沒有目標點的 cue 不做前方偏移）。
+  - `a06e_stunned_overhead` 保留共用暈眩。
+- 實機（`target/fxgen/b50/ii_naomasa`，live 執行檔）：7 個 cue 全部實機確認。驗收圖 `ingame_b50_ii.jpg`。
