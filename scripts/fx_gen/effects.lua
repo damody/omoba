@@ -541,5 +541,7 @@ require("fx_gen.effects_otani")(E)
 require("fx_gen.effects_maeda")(E)
 -- A15 寧寧 dedicated (effects_nene.lua).
 require("fx_gen.effects_nene")(E)
+-- A16 鳥居元忠 dedicated (effects_torii.lua).
+require("fx_gen.effects_torii")(E)
 
 return E

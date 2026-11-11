@@ -1020,3 +1020,14 @@ catalog 共 1095 cue（`docs/character_pipeline/presentation/cue-catalog.md`）�
   - `a15t_split_hit_sound` → `NS_gen_a15t_hit`；`a15t_lifesteal` → `NS_gen_a15t_drain`：小閃光，精簡。
   - `a15t_glow`（影月攻勢狀態）→ `NS_gen_a15t_moon`：頭上的淡新月、往下飄的月光點、靛色淡環，循環。
 - 實機（`target/fxgen/b57/nene`，live 執行檔）：9 個有畫面的 cue 都實機確認，沒有撞色。飛鏢本身在錄影裡很小，但命中次數正常。驗收圖 `ingame_b57_nene.jpg`。
+
+## 第 58 批：鳥居元忠專屬特效（血腥之攫、血魄連結、闇血敕令）
+
+- 新檔 `scripts/fx_gen/effects_torii.lua`；registry 換掉 5 列通用對應，另外給原本沒有畫面的 `a16w_hit_sound`（攫取命中）、`a16t_split_earth_sound`（血魂爆發）加上畫面。配色是血紅加骨白：
+  - `a16w_glow`（血腥之攫，自身強化與目標削弱共用這個 cue）→ `NS_gen_a16w_blood`：腳下翻湧的血霧、上升血光點，循環。
+  - `a16w_hit_sound` → `NS_gen_a16w_grasp`：血色爪痕、骨白閃光、血滴。
+  - `a16e_vo`（血魄連結施放）→ `NS_gen_a16e_cast`；`a16e_status_effect`（血魄之護）→ `NS_gen_a16e_ward`：繞身血色盾光、腳下血環，循環；`a16e_link_aura`（被連結的敵人）→ `NS_gen_a16e_link`：腳下血色法陣、上升血滴，循環。
+  - `a16t_crack_buildup`（闇血敕令蓄力 1.26 秒，帶 `to`，只畫在施放原點）→ `NS_gen_a16t_buildup`：收緊的血色漩渦、往內吸的血光點、擴大的地裂。
+  - `a16t_split_earth_sound`（七次血魂爆發，每次半徑 300）→ `NS_gen_a16t_burst`：血色爆閃、到實際 300 邊界的衝擊環、地裂、噴起的血、骨白魂光；連續七次，所以保持精簡。
+- 第一次錄影（b58）血霧和連結法陣在草地上太淡，加亮後重錄（b58b）。
+- 實機（`target/fxgen/b58b/torii_mototada`，live 執行檔）：7 個 cue 都實機確認，沒有撞色。驗收圖 `ingame_b58_torii.jpg`。

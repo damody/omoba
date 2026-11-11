@@ -88,9 +88,6 @@ return {
   c18w_ride_fx = { system = "NS_gen_windrun", tint = { 0.75, 0.35, 1.0 } },       -- 小早川 ride: same motes as his aura
   c18d_aura_fx = { system = "NS_gen_aura_sigil", tint = { 0.75, 0.35, 1.0 } },   -- 小早川 aura: same motes as the generic buff
   -- Batch 13b: abilities whose own cues were sound-only or a faint halo (registry only, no script change).
-  a16e_vo = { system = "NS_gen_spell_cast", tint = { 1.0, 0.12, 0.15 } },       -- 鳥居 W 血魄連結 cast
-  a16e_link_aura = { system = "NS_gen_aura_sigil", tint = { 1.0, 0.1, 0.12 } },  -- the linked enemy: was a cyan halo, then a faint debuff; a red ground ring reads
-  a16e_status_effect = { system = "NS_gen_aura_flame", tint = { 0.85, 0.08, 0.12 } }, -- 鳥居 himself while linked
   -- Batch 17 (preview of cues only special conditions fire): off-theme or faint in the photo.
   b03e_vajra = { system = "NS_gen_nova_shards", tint = { 1.0, 0.85, 0.3 } },       -- 齋藤朝信 W 金剛: a faint pulse
   b05w_arc = { system = "NS_gen_chain_bolt", tint = { 0.6, 0.75, 1.0 } },        -- 毛利 Q 連鎖雷: a nova at each jump read as nothing; a bold arc from one to the next
@@ -304,5 +301,13 @@ return {
   a15t_split_hit_sound = { system = "NS_gen_a15t_hit", tint = { 0.6, 0.75, 1.0 } },
   a15t_glow = { system = "NS_gen_a15t_moon", tint = { 0.6, 0.75, 1.0 }, loop = true, face = true },
   a15t_lifesteal = { system = "NS_gen_a15t_drain", tint = { 1.0, 0.3, 0.5 } },
+  -- A16 鳥居元忠 dedicated (effects_torii.lua).
+  a16w_glow = { system = "NS_gen_a16w_blood", tint = { 1.0, 0.15, 0.15 }, loop = true, face = true },
+  a16w_hit_sound = { system = "NS_gen_a16w_grasp", tint = { 1.0, 0.15, 0.15 } },
+  a16e_vo = { system = "NS_gen_a16e_cast", tint = { 1.0, 0.15, 0.15 } },
+  a16e_status_effect = { system = "NS_gen_a16e_ward", tint = { 1.0, 0.15, 0.15 }, loop = true, face = true },
+  a16e_link_aura = { system = "NS_gen_a16e_link", tint = { 1.0, 0.15, 0.15 }, loop = true, face = true },
+  a16t_crack_buildup = { system = "NS_gen_a16t_buildup", tint = { 1.0, 0.15, 0.15 } },
+  a16t_split_earth_sound = { system = "NS_gen_a16t_burst", tint = { 1.0, 0.15, 0.15 } },
   nyx_mana_burn_flames = { system = "NS_gen_b04w_fire_hit", tint = { 0.35, 0.4, 1.0 } },
 }
