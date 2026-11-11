@@ -533,5 +533,7 @@ require("fx_gen.effects_sakakibara")(E)
 require("fx_gen.effects_hachisuka")(E)
 -- A10 平手政秀 dedicated (effects_hirate.lua).
 require("fx_gen.effects_hirate")(E)
+-- A11 齋藤道三 dedicated (effects_saito.lua).
+require("fx_gen.effects_saito")(E)
 
 return E

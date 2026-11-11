@@ -975,3 +975,14 @@ catalog 共 1095 cue（`docs/character_pipeline/presentation/cue-catalog.md`）�
   - `a10r_fade_bolt`（移形換位，帶 `to`）→ `NS_gen_a10r_swap`：只在施法者身上畫空間摺疊，不寫手寫位置（見第 48 批之二）。
   - `a10t_quake_particles`（震盪每跳，範圍 500）→ `NS_gen_a10t_quake`：範圍內閃爍的琥珀裂紋、到實際邊界的淡波、邊界環、揚塵；引導期間會重複播，所以保持精簡。
 - 實機（`target/fxgen/b53/hirate_masahide`，live 執行檔）：8 個 cue 都有出現；瞬返的漩渦在實機偏淡，但看得出來。`fx_overlap_check` 指出相移施放、共用暈眩與金像狀態同色（同一個目標、同一時間），屬預期。驗收圖 `ingame_b53_hirate.jpg`。
+
+## 第 54 批：齋藤道三專屬特效（漩渦、陰邪凝視、邪妖萬化）
+
+- 新檔 `scripts/fx_gen/effects_saito.lua`；registry 換掉 6 列通用對應，另外給原本沒有畫面的 `a11e_fatal_bonds_sound`（凝視命中）加上畫面。配色是毒綠加暮紫：
+  - `a11w_vortex`（漩渦，範圍 500，每秒一跳、共五跳、會疊加）→ `NS_gen_a11w_vortex`：每跳 1.1 秒，紫綠雙層漩渦填滿範圍、邊界環、往內吸的光點。漩渦貼圖外圈是淡出的，所以貼圖放到邊界的 1.5 倍才填滿。
+  - `a11e_rope`（凝視施放，帶 `to`）→ `NS_gen_a11e_gaze`：只在施法者身上畫頭部紫閃光、綠星、腳下暮紫環。
+  - `a11e_fatal_bonds_sound` → `NS_gen_a11e_bind`：收攏的綠環、紫閃光、滴落。
+  - `a11e_rope_flames`（凝視狀態）→ `NS_gen_a11e_spellbound`：腳下綠轉紫的鬼火、暮紫環，循環。
+  - `a11t3`（邪妖萬化光環，範圍 1000）→ `NS_gen_a11t_aura`：腳下暮紫霧、上升綠光點、實際邊界的淡環，循環、精簡。
+  - `a11t2`（光環緩速）→ `NS_gen_a11t_venom`：小毒環與滴落，循環、精簡；`a11t5b`（光環每跳打擊）→ `NS_gen_a11t_bite`：綠色十字咬痕、暮紫煙。
+- 實機（`target/fxgen/b54/saito_dosan`，live 執行檔）：7 個 cue 都實機確認，沒有撞色。五跳疊起來的漩渦很醒目，但範圍正確。施放大招時的大紫色六芒星是共用的 `spell_hint_self`（已記錄的既有項目），會蓋住光環本身。驗收圖 `ingame_b54_saito.jpg`。

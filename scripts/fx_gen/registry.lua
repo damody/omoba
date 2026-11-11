@@ -265,5 +265,13 @@ return {
   a10e_hit_burst = { system = "NS_gen_a10e_hit_burst", tint = { 1.0, 0.9, 0.55 } },
   a10r_fade_bolt = { system = "NS_gen_a10r_swap", tint = { 0.55, 0.4, 1.0 } },
   a10t_quake_particles = { system = "NS_gen_a10t_quake", tint = { 1.0, 0.55, 0.15 } },
+  -- A11 齋藤道三 dedicated (effects_saito.lua).
+  a11w_vortex = { system = "NS_gen_a11w_vortex", tint = { 0.6, 1.0, 0.4 } },
+  a11e_rope = { system = "NS_gen_a11e_gaze", tint = { 0.75, 0.45, 1.0 } },
+  a11e_fatal_bonds_sound = { system = "NS_gen_a11e_bind", tint = { 0.6, 1.0, 0.4 } },
+  a11e_rope_flames = { system = "NS_gen_a11e_spellbound", tint = { 0.75, 0.45, 1.0 }, loop = true, face = true },
+  a11t3 = { system = "NS_gen_a11t_aura", tint = { 0.6, 1.0, 0.4 }, loop = true, face = true },
+  a11t2 = { system = "NS_gen_a11t_venom", tint = { 0.6, 1.0, 0.4 }, loop = true, face = true },
+  a11t5b = { system = "NS_gen_a11t_bite", tint = { 0.6, 1.0, 0.4 } },
   nyx_mana_burn_flames = { system = "NS_gen_b04w_fire_hit", tint = { 0.35, 0.4, 1.0 } },
 }
