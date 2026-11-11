@@ -874,3 +874,20 @@ catalog 共 1095 cue（`docs/character_pipeline/presentation/cue-catalog.md`）�
 - 第一次實機被擋：FlowHMR 把兒島新內容放進 live 後，影子專案的 bridge content hash 過期；重新同步影子後重錄。
 - 實機（`target/fxgen/b47b/ishikawa_kazumasa`）：11 個 cue 全部實機確認。驗收圖 `ingame_b47_ishikawa.jpg`。
 - 蜘蛛化時身上的粉紅泡泡不是這批的 cue（共用狀態外觀），未動。
+
+## 第 48 批：竹中重治專屬特效（水式神、冰道、霜盾、吹雪）
+
+- 新檔 `scripts/fx_gen/effects_takenaka.lua`；registry 換掉 12 列通用對應：
+  - `a04w_ambient`（水式神本體）→ `NS_gen_a04w_spirit`：繞身水滴、藍光、腳下漣漪。
+  - `a04w_wing_sound`（召喚）→ `NS_gen_a04w_summon`：水花環、噴起的水滴、藍閃光。
+  - `a04w_owner_spell_hint`（式神在場時竹中身上）→ `NS_gen_a04w_seal`：腳下水印閃一下（一次性，免得循環沒有結束點）。
+  - `a04e_ice_path`（凍結術）→ `NS_gen_a04e_ice_path`：腳下冰爆、冰刺、寒霧，不分方向（見下）。
+  - `a04e_frozen`（被凍住）→ 共用阿松的 `NS_gen_a34w_ice_block`。實機有播出（不像阿松的被合成成共用 stun）。
+  - `a04r_shield_glow`（霜之庇護）→ `NS_gen_a04r_frost_shield`：身體 mesh 取樣的冰光、繞身冰晶。
+  - `a04r_crystal_nova`（霜盾碎裂，半徑 435）→ `NS_gen_a04r_crystal_nova`：冰片炸開、霜環到實際邊界、白閃、寒霧。
+  - `a04d_frost_glow`（霜雀緩速）→ `NS_gen_a04d_chill`；`a04t_frost_status`（吹雪緩速）→ `NS_gen_a04t_snowed`。
+  - `a04t_wind`（吹雪施放）→ `NS_gen_a04t_call`；`a04t_snow_field`（吹雪開場，半徑 835）→ `NS_gen_a04t_snow_field`；`a04t_explosion`（每 0.7 秒一跳）→ `NS_gen_a04t_gust`：全場旋轉雪痕、邊界淡環、雪花、寒霧。原本錯接到伊達的火焰命中。
+  - 吹雪場地不做循環：開場 1.4 秒，之後由每跳的 gust 撐住；引導被打斷時就不會殘留假範圍。
+- 冰道方向問題（未修，屬 omfue C++）：沒有目標點的 cue（`at = "caster"`，沒有 `to`），`OmUnitActor.cpp` 用 `Owner->GetActorRotation()` 當方向，跟角色實際面向不一致；第一次錄影冰道往目標反方向延伸。有 `to` 的（玉子爆裂箭）或攻擊事件裡的（伊達種子島）方向正確。所以冰道改成不分方向。要畫成真的冰道，得讓 runtime 給這類 cue 正確的面向，或在 package 給 cue 加 `to = "point"`（lua_data，走 land_to_live）。
+- `a04r_crystal_nova` 這次霜盾沒被打破，只有預覽確認；`a04r_pick_sound` 維持沒有畫面。
+- 實機（`target/fxgen/b48b/takenaka_shigeharu`，live 執行檔）：13 個 cue 實機確認。驗收圖 `ingame_b48_takenaka.jpg`。

@@ -521,5 +521,7 @@ require("fx_gen.effects_kojima")(E)
 require("fx_gen.effects_tokugawa")(E)
 -- A03 石川數正 蠱術：蠱蟲、蜘蛛化、蟲群 (effects_ishikawa.lua).
 require("fx_gen.effects_ishikawa")(E)
+-- A04 竹中重治 陰陽師：水式神、冰道、霜盾、吹雪 (effects_takenaka.lua).
+require("fx_gen.effects_takenaka")(E)
 
 return E

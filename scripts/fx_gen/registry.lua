@@ -92,12 +92,10 @@ return {
   c18d_aura_fx = { system = "NS_gen_aura_sigil", tint = { 0.75, 0.35, 1.0 } },   -- 小早川 aura: same motes as the generic buff
   a09t_poison_burst = { system = "NS_gen_nova_shards", tint = { 0.3, 1.0, 0.15 } }, -- 蜂須賀 R: same poison numbers as W
   -- Batch 13b: abilities whose own cues were sound-only or a faint halo (registry only, no script change).
-  a04w_wing_sound = { system = "NS_gen_summon", tint = { 0.3, 0.65, 1.0 } },    -- 竹中 Q 式神．水: the shikigami appear by him
   a16e_vo = { system = "NS_gen_spell_cast", tint = { 1.0, 0.12, 0.15 } },       -- 鳥居 W 血魄連結 cast
   a16e_link_aura = { system = "NS_gen_aura_sigil", tint = { 1.0, 0.1, 0.12 } },  -- the linked enemy: was a cyan halo, then a faint debuff; a red ground ring reads
   a16e_status_effect = { system = "NS_gen_aura_flame", tint = { 0.85, 0.08, 0.12 } }, -- 鳥居 himself while linked
   -- Batch 17 (preview of cues only special conditions fire): off-theme or faint in the photo.
-  a04r_crystal_nova = { system = "NS_gen_ice_burst", tint = { 0.45, 0.8, 1.0 } },  -- 竹中 E crystal nova: was the hash's gold
   b03e_vajra = { system = "NS_gen_nova_shards", tint = { 1.0, 0.85, 0.3 } },       -- 齋藤朝信 W 金剛: a faint pulse
   b05w_arc = { system = "NS_gen_chain_bolt", tint = { 0.6, 0.75, 1.0 } },        -- 毛利 Q 連鎖雷: a nova at each jump read as nothing; a bold arc from one to the next
   -- Batch 25 (item attack segment, fx_overlap_check hue_clash): 蜻蛉切's mana burn drew the hash's orange on top of the
@@ -218,5 +216,18 @@ return {
   a03r_poison_viper = { system = "NS_gen_a03r_venom", tint = { 0.6, 1.0, 0.2 } },
   a03t_swarm = { system = "NS_gen_a03t_swarm", tint = { 0.7, 0.5, 1.0 }, loop = true, face = true },
   a03t_swarm_hit_sound = { system = "NS_gen_a03t_devour", tint = { 0.7, 0.5, 1.0 } },
+  -- A04 竹中重治 陰陽師：水式神、冰道、霜盾、吹雪 (effects_takenaka.lua).
+  a04w_ambient = { system = "NS_gen_a04w_spirit", tint = { 0.3, 0.7, 1.0 } },
+  a04w_wing_sound = { system = "NS_gen_a04w_summon", tint = { 0.3, 0.7, 1.0 } },
+  a04w_owner_spell_hint = { system = "NS_gen_a04w_seal", tint = { 0.3, 0.7, 1.0 } },
+  a04e_ice_path = { system = "NS_gen_a04e_ice_path", tint = { 0.5, 0.85, 1.0 } },
+  a04e_frozen = { system = "NS_gen_a34w_ice_block", tint = { 0.5, 0.85, 1.0 } },
+  a04r_shield_glow = { system = "NS_gen_a04r_frost_shield", tint = { 0.5, 0.85, 1.0 } },
+  a04r_crystal_nova = { system = "NS_gen_a04r_crystal_nova", tint = { 0.5, 0.85, 1.0 } },
+  a04d_frost_glow = { system = "NS_gen_a04d_chill", tint = { 0.5, 0.85, 1.0 } },
+  a04t_frost_status = { system = "NS_gen_a04t_snowed", tint = { 0.6, 0.9, 1.0 } },
+  a04t_wind = { system = "NS_gen_a04t_call", tint = { 0.6, 0.9, 1.0 } },
+  a04t_snow_field = { system = "NS_gen_a04t_snow_field", tint = { 0.6, 0.9, 1.0 } },
+  a04t_explosion = { system = "NS_gen_a04t_gust", tint = { 0.6, 0.9, 1.0 } },
   nyx_mana_burn_flames = { system = "NS_gen_b04w_fire_hit", tint = { 0.35, 0.4, 1.0 } },
 }
