@@ -115,7 +115,7 @@ end
 -- lead-in and tail, then face the contact frame (OmBodyFacingTests: hips and chest within 16 degrees at the hit).
 local SLOTS={
   {slot='idle',seconds=10,loop={min=60,max=180,blend=12},first=15,last=-15},
-  {slot='move',seconds=6,loop={min=14,max=60,blend=4},first=30,last=-15,face='clip'},
+  {slot='move',seconds=6,loop={min=24,max=60,blend=4},first=30,last=-15,face='clip'},
   {slot='attack',seconds=6,trim=true,contact=true,variant=1},
   {slot='attack_2',seconds=6,trim=true,contact=true,variant=2},
   {slot='attack_3',seconds=6,trim=true,contact=true,variant=3},
@@ -145,9 +145,13 @@ end
 local function run_prompt(style)
   local noun=style.gender=='female'and'woman'or'man'
   local text=('%s %s in plain grey training clothes'):format(styles.BUILD[style.build]or styles.BUILD.athletic,noun)
-  if style.class.prop then text=text..', carrying '..style.class.prop..', over the shoulder'end
-  return (text:gsub('^%l',string.upper))..', runs from the left of the frame to the right, seen from the side. '
-    ..'Like a hunter running with a huge weapon in a monster-hunting action game. The whole body stays in frame.'
+  -- 使用者 2026-11-11: 跑太快了，用走的吧. The move loop is a cool, confident walk with the weapon in the right hand: the
+  -- fist keeps it the way the game's fixed grip holds it (tip forward), unlike the shoulder carry the hero could not show.
+  if style.class.prop then text=text..', with '..style.class.prop..', gripped in the right hand'end
+  return (text:gsub('^%l',string.upper))..', walks from the left of the frame to the right, seen from the side. '
+    ..'A cool, confident and powerful walk like an action game hero striding into battle, unhurried, '
+    ..(style.class.prop and'the weapon held low at the side with its tip forward, 'or'')
+    ..'the free arm swinging. The whole body stays in frame.'
 end
 local function motion(slot,style,ability,variant)
   local w=styles.WEIGHT[style.weight]
@@ -266,8 +270,8 @@ local function gates(row,bake,retarget)
     check('warn',(q.motion_deg or 0)>=2,'idle is frozen')
     check('warn',(q.pelvis_range_cm or 0)<=8,('idle bobs %.1f cm'):format(q.pelvis_range_cm or 0))
   elseif row.slot=='move'then
-    check('fail',(bake.loop and bake.loop.frames or 0)>=14,'run cycle shorter than 0.47 s')
-    check('warn',(q.highest_lowest_foot_cm or 0)>=1,'both feet never leave the floor (a walk, not a run)')
+    -- A walk again (使用者 2026-11-11): one full stride pair is about a second; no flight phase to check.
+    check('fail',(bake.loop and bake.loop.frames or 0)>=24,'walk cycle shorter than 0.8 s')
   elseif row.slot=='death'then
     check('fail',(q.head_end_cm or 999)<=60,('ends with the head %.0f cm up, not on the floor'):format(q.head_end_cm or -1))
   else
