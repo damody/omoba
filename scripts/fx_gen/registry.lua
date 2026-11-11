@@ -76,8 +76,6 @@ return {
   -- better than a pillar (the sweep's frames were taken too late to show it, batch 11).
   a26w_flak_sound = { system = "NS_gen_muzzle", tint = { 1.0, 0.5, 0.12 } },     -- 濃姬 Q 連銃 (had no art)
   a26r_crit_gesture = { system = "NS_gen_fx_crit", tint = { 1.0, 0.9, 0.35 } },  -- 濃姬 E crit (had no art); yellow, apart from her orange shots
-  a12w_glow = { system = "NS_gen_spikes_wide", tint = { 0.6, 0.18, 1.0 } },       -- 大谷 Q 智芒乍現 (500 round him)
-  a12e_vo = { system = "NS_gen_spell_cast", tint = { 0.6, 0.3, 1.0 } },          -- 大谷 W 玄能通貫
   a14t_vo = { system = "NS_gen_nova_pillar", tint = { 1.0, 0.45, 0.08 } },       -- 前田利家 R 狂怒
   -- Batch 12 (fx_overlap_check): 大熊 X shockwave drew the same system as its thunder clap at the same moment.
   -- 德川 W: the net on each rooted enemy drew the same root ring as the built-in root (fx_root) on top of it.
@@ -273,5 +271,21 @@ return {
   a11t3 = { system = "NS_gen_a11t_aura", tint = { 0.6, 1.0, 0.4 }, loop = true, face = true },
   a11t2 = { system = "NS_gen_a11t_venom", tint = { 0.6, 1.0, 0.4 }, loop = true, face = true },
   a11t5b = { system = "NS_gen_a11t_bite", tint = { 0.6, 1.0, 0.4 } },
+  -- A12 大谷吉繼 dedicated (effects_otani.lua).
+  a12w_glow = { system = "NS_gen_a12w_flash", tint = { 0.4, 1.0, 0.85 } },
+  a12w_hide_ring = { system = "NS_gen_a12w_pull", tint = { 0.4, 1.0, 0.85 } },
+  a12w_burst = { system = "NS_gen_a12w_hit", tint = { 0.4, 1.0, 0.85 } },
+  a12d_stack = { system = "NS_gen_a12d_stack", tint = { 0.4, 1.0, 0.85 } },
+  a12d_ready = { system = "NS_gen_a12d_ready", tint = { 0.4, 1.0, 0.85 } },
+  a12e_vo = { system = "NS_gen_a12e_cast", tint = { 0.4, 1.0, 0.85 } },
+  a12e_heal_number = { system = "NS_gen_a12e_heal_glint", tint = { 0.4, 1.0, 0.45 } },
+  a12e_mana_number = { system = "NS_gen_a12e_mana_glint", tint = { 0.3, 0.55, 1.0 } },
+  a12r_burst = { system = "NS_gen_a12r_awe", tint = { 0.4, 1.0, 0.85 } },
+  a12r_vortex = { system = "NS_gen_a12r_daze", tint = { 0.4, 1.0, 0.85 }, loop = true, face = true },
+  a12f_arrow = { system = "NS_gen_a12f_arrow", tint = { 0.4, 1.0, 0.85 }, loop = true, face = true },
+  a12f_hit = { system = "NS_gen_a12f_hit", tint = { 0.4, 1.0, 0.85 } },
+  a12f_streak = { system = "NS_gen_a12f_release", tint = { 0.4, 1.0, 0.85 } },
+  a12t_cast = { system = "NS_gen_a12t_cast", tint = { 0.4, 1.0, 0.85 } },
+  a12t_aura = { system = "NS_gen_a12t_aura", tint = { 0.4, 1.0, 0.85 }, loop = true, face = true },
   nyx_mana_burn_flames = { system = "NS_gen_b04w_fire_hit", tint = { 0.35, 0.4, 1.0 } },
 }

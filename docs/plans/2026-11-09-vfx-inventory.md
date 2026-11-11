@@ -986,3 +986,15 @@ catalog 共 1095 cue（`docs/character_pipeline/presentation/cue-catalog.md`）�
   - `a11t3`（邪妖萬化光環，範圍 1000）→ `NS_gen_a11t_aura`：腳下暮紫霧、上升綠光點、實際邊界的淡環，循環、精簡。
   - `a11t2`（光環緩速）→ `NS_gen_a11t_venom`：小毒環與滴落，循環、精簡；`a11t5b`（光環每跳打擊）→ `NS_gen_a11t_bite`：綠色十字咬痕、暮紫煙。
 - 實機（`target/fxgen/b54/saito_dosan`，live 執行檔）：7 個 cue 都實機確認，沒有撞色。五跳疊起來的漩渦很醒目，但範圍正確。施放大招時的大紫色六芒星是共用的 `spell_hint_self`（已記錄的既有項目），會蓋住光環本身。驗收圖 `ingame_b54_saito.jpg`。
+
+## 第 55 批：大谷吉繼專屬特效（智芒乍現、奇計、玄能通貫、為智畏服、玄滅箭、玄能附體）
+
+- 新檔 `scripts/fx_gen/effects_otani.lua`；registry 換掉 15 列通用對應（語音 cue `a12w_vo`、`a12r_vo`、`a12f_arc_sound` 保留共用小光點）。配色是玄青加銀白，回血綠、回魔藍：
+  - `a12w_glow`（智芒乍現，範圍 500 推開）→ `NS_gen_a12w_flash`、`a12r_burst`（為智畏服，範圍 400）→ `NS_gen_a12r_awe`、`a12w_hide_ring`（遠距版，範圍 500 拉近）→ `NS_gen_a12w_pull`：銀閃光、轉動的玄青法陣、到實際邊界的衝擊環（拉近版是從邊界收攏）、光點。
+  - `a12w_burst`、`a12f_hit`（帶 `to`，只畫在命中單位上）、`a12f_streak`（帶 `to`，只畫在施法者上）、`a12d_stack`、`a12e_heal_number`、`a12e_mana_number` → 各自的小閃光加光點，保持精簡。
+  - `a12d_ready`（奇計滿層）→ `NS_gen_a12d_ready`：頭頂玄青光環、銀星、腳下環、上升光點。
+  - `a12e_vo`（玄能通貫施放，附體時的玄能力場也用這個 cue）→ `NS_gen_a12e_cast`：收攏的腳下環、上升光條、銀閃光。
+  - `a12r_vortex`（為智畏服緩速）→ `NS_gen_a12r_daze`：腳下小漩渦、頭頂微光，循環、精簡。
+  - `a12f_arrow`（玄滅箭飛行）→ `NS_gen_a12f_arrow`：玄青光彈、銀芯、世界空間拖尾，循環。
+  - `a12t_cast`（玄能附體施放）→ `NS_gen_a12t_cast`：光柱、法陣、衝擊環、上升光點；`a12t_aura`（附體狀態）→ `NS_gen_a12t_aura`：繞身上升光點、淡環、銀星，循環。
+- 實機（`target/fxgen/b55/otani_yoshitsugu`，live 執行檔）：17 個 cue 實機確認，`a12e_mana_number`（強化版才會回魔）這次沒觸發，只有預覽確認。`fx_overlap_check` 指出奇計與箭、奇計與遠距智芒同色，這是同一位英雄同色系，屬預期。大招時的大紫色箭頭是共用的 `spell_hint_self`（已記錄的既有項目）。驗收圖 `ingame_b55_otani.jpg`。

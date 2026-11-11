@@ -535,5 +535,7 @@ require("fx_gen.effects_hachisuka")(E)
 require("fx_gen.effects_hirate")(E)
 -- A11 齋藤道三 dedicated (effects_saito.lua).
 require("fx_gen.effects_saito")(E)
+-- A12 大谷吉繼 dedicated (effects_otani.lua).
+require("fx_gen.effects_otani")(E)
 
 return E
