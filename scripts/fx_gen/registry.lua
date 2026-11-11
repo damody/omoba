@@ -256,5 +256,14 @@ return {
   a09r_spring = { system = "NS_gen_a09r_pulse", tint = { 0.4, 1.0, 0.3 } },
   a09t_poison_burst = { system = "NS_gen_a09t_venom_hit", tint = { 0.7, 1.0, 0.4 } },
   a09t_poison_debuff = { system = "NS_gen_a09t_venom", tint = { 0.7, 1.0, 0.4 } },
+  -- A10 平手政秀 dedicated (effects_hirate.lua).
+  a10d_blink_start = { system = "NS_gen_a10d_blink_out", tint = { 0.55, 0.4, 1.0 } },
+  a10d_blink_end = { system = "NS_gen_a10d_blink_in", tint = { 0.55, 0.4, 1.0 } },
+  a10w_freeze_animation = { system = "NS_gen_a10w_phase_cast", tint = { 1.0, 0.8, 0.35 } },
+  a10w_gold_statue = { system = "NS_gen_a10w_statue", tint = { 1.0, 0.8, 0.35 }, loop = true, face = true },
+  a10e_sword_wave = { system = "NS_gen_a10e_sword_wave", tint = { 1.0, 0.9, 0.55 }, loop = true, face = true },
+  a10e_hit_burst = { system = "NS_gen_a10e_hit_burst", tint = { 1.0, 0.9, 0.55 } },
+  a10r_fade_bolt = { system = "NS_gen_a10r_swap", tint = { 0.55, 0.4, 1.0 } },
+  a10t_quake_particles = { system = "NS_gen_a10t_quake", tint = { 1.0, 0.55, 0.15 } },
   nyx_mana_burn_flames = { system = "NS_gen_b04w_fire_hit", tint = { 0.35, 0.4, 1.0 } },
 }

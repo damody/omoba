@@ -963,3 +963,15 @@ catalog 共 1095 cue（`docs/character_pipeline/presentation/cue-catalog.md`）�
   - `a09t_poison_burst`（觸手命中）→ `NS_gen_a09t_venom_hit`；`a09t_poison_debuff`（觸手毒素）→ `NS_gen_a09t_venom`：紫漬、毒泡、滴落。
 - `gen_crack` 是加光材質，暗褐色的樹根看不見；改成苔綠色後又太亮，最後用低亮度苔綠紋路。
 - 實機（`target/fxgen/b52b/hachisuka_masakatsu`，live 執行檔）：7 個 cue 實機確認，2 個破土 cue 只有預覽確認。驗收圖 `ingame_b52_hachisuka.jpg`。
+
+## 第 53 批：平手政秀專屬特效（瞬返之術、相移、荒殺陣、移形換位、震盪）
+
+- 新檔 `scripts/fx_gen/effects_hirate.lua`；registry 換掉 8 列通用對應（`a10t_move_slow` 留共用緩速）：
+  - `a10d_blink_start`／`a10d_blink_end` → `NS_gen_a10d_blink_out`／`NS_gen_a10d_blink_in`：靛紫漩渦收攏或展開、紫閃光、光點吸入或噴出。
+  - `a10w_freeze_animation`（相移施放）→ `NS_gen_a10w_phase_cast`：金閃光、收攏的金色法陣、金星。
+  - `a10w_gold_statue`（相移狀態：暈眩、無敵）→ `NS_gen_a10w_statue`：取樣骨架網格的金色光澤、腳下金環、金星，循環。
+  - `a10e_sword_wave`（荒殺陣劍波）→ `NS_gen_a10e_sword_wave`：鋼金新月光、短拖尾，循環、精簡。
+  - `a10e_hit_burst`（劍波炸開，範圍 200）→ `NS_gen_a10e_hit_burst`：十字斬光、到實際範圍邊界的衝擊環、火花。
+  - `a10r_fade_bolt`（移形換位，帶 `to`）→ `NS_gen_a10r_swap`：只在施法者身上畫空間摺疊，不寫手寫位置（見第 48 批之二）。
+  - `a10t_quake_particles`（震盪每跳，範圍 500）→ `NS_gen_a10t_quake`：範圍內閃爍的琥珀裂紋、到實際邊界的淡波、邊界環、揚塵；引導期間會重複播，所以保持精簡。
+- 實機（`target/fxgen/b53/hirate_masahide`，live 執行檔）：8 個 cue 都有出現；瞬返的漩渦在實機偏淡，但看得出來。`fx_overlap_check` 指出相移施放、共用暈眩與金像狀態同色（同一個目標、同一時間），屬預期。驗收圖 `ingame_b53_hirate.jpg`。

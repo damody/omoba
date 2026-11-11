@@ -531,5 +531,7 @@ require("fx_gen.effects_ii")(E)
 require("fx_gen.effects_sakakibara")(E)
 -- A09 蜂須賀正勝 林：樹鬼、木化、林脈、深邃節觸 (effects_hachisuka.lua).
 require("fx_gen.effects_hachisuka")(E)
+-- A10 平手政秀 dedicated (effects_hirate.lua).
+require("fx_gen.effects_hirate")(E)
 
 return E
