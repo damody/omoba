@@ -817,3 +817,11 @@ catalog 共 1095 cue（`docs/character_pipeline/presentation/cue-catalog.md`）�
   - `a02w_poison_number` 原本就是她的。
 - 實機（`target/fxgen/b44/inahime`）：4 個 cue 實機確認；`a02w_orb_projectile` 是 hidden 狀態（只送給自己隊伍）、`a02w_poison_number` 這次沒觸發，只有預覽確認。驗收圖 `ingame_b44_inahime.jpg`。
 - 預設陣容 10 位全部有專屬特效（第 29～44 批）。
+
+## 第 44 批之二：阿市光鍊、阿松結凍的 cue 對應調查（停手未改）
+
+- 依巡檢授權調查「只改對應」能否讓專屬特效出現，結論是兩者都不只是對應，照條件停手：
+  - 阿市 `c17w_chain`：所有 tether 由 `omoba-core/src/runtime/runtime_fact_state.rs` 的 `LinkFact { key, source, source_epoch }` 送到用戶端，事件內容（`RFS1` 編碼）不含 cue 或來源技能；`omoba-client-runtime/src/presentation_bridge.rs` 一律用 `LINK_CUE_ID = "runtime_tether"`。要分出阿市的光鍊得在團隊事件的編碼裡加欄位，屬網路複製格式變更。
+  - 阿市 `c17w_root_glow`、阿松 `a34w_frozen`：狀態的 `runtime_id` 是共用 `root`／`stun`，實機 `OM_STATUS_CUE buff=root cue=fx_root`、`buff=stun cue=fx_stun`，不同來源合成同一個狀態，用戶端拿不到來源。要分開需改狀態身份（影響疊加規則）或複製內容，屬規則／複製變更。
+  - `c17w_guard_glow`、`c17w_break` 實機沒送出，原因同一條光鍊流程，未再深入。
+- 專屬特效檔都留著（NS_gen_c17w_*、NS_gen_a34w_ice_block），之後 runtime 若帶得出來源即可直接接上。
