@@ -656,3 +656,7 @@ catalog 共 1095 cue（`docs/character_pipeline/presentation/cue-catalog.md`）�
 - R 戰國最強 `a07t_eyes`：加上全身竄動的紅雷（每秒 45 道短閃電）、往地面跳的長電弧、迸出的火花。紅眼和濺射範圍環保留。
 - 實機：8 個 cue 全部確認。R 啟動時會同時施放 W，W 的金光期間紅雷仍看得到；W 結束後紅雷布滿全身（`ingame_b30_honda_gold_thunder.jpg`，第 98、120、150 格是 W，第 775、900 格是 R）。預覽：`preview_b30_honda_gold.jpg`。
 - 上一批調過的 E 赤雷、D 奮起顏色沒寫進 omfue `f21245f4` 的 ini，這次一起補上（omfue `49171d4e`）。
+- 使用者要求大招整段持續時間都冒雷：
+  - 原因：R 啟動時會同時施放 W，第 30 批的錄影裡，前 3 秒的紅雷被 W 的金光蓋得很淡。
+  - 修正：全身紅雷從每秒 45 道加到 70 道並加亮，閃爍時不再完全消失（最低亮度 0.55），畫在金光前面。
+  - 重錄（`target/fxgen/b30/honda3`）：R 的 8 秒每隔 20 格取樣，紅雷都很明顯（`ingame_b30_honda_r_duration.jpg`）。
