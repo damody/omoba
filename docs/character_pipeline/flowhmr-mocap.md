@@ -565,3 +565,8 @@ Honda 6 支影片重拍，全部通過檢查。
   - Honda：循環 1.63 秒，抖動 p95 0.88，沒有提醒。
   - 跑步候選 A、B 的影片和 demo 留在 `videos/`、`demo/`（`Fh_HondaTadakatsu_RunB*`）。A 的影片備份在 `keep-v7/Fh_HondaTadakatsu_Move-runA.mp4`。C 只拍了影片，D、E 沒有做。
 - **走路要大步、要帥氣**（2026-11-11 使用者）：提示詞加上「步伐很大、昂首挺胸、肩膀隨步伐擺動、有壓迫感」。Honda 結果：循環 1.67 秒，抖動 p95 0.82，沒有提醒。上一版走路備份在 `keep-v7/Fh_HondaTadakatsu_Move-walk1.mp4`。
+- **快走五選一**（2026-11-11 使用者）：「用快走的方式拍五組我來選」。
+  - 五組都是右手低握長槍、槍尖朝前，提示詞明寫「快走，不是跑」，風格各不同：A 有力大步、B 武將領軍行進、C 獵食者般逼近、D 大搖大擺、E 交給 Grok 發揮。
+  - 對照影片在 `sets/honda_tadakatsu/walk-choices.mp4`。ffmpeg 的 drawtext 在這台機器上會 segfault（找不到 fontconfig），所以改用 demo 自帶的標題來分辨各組。
+  - 使用者選 **B**。`Fh_HondaTadakatsu_WalkB` 的影片和動作 npz 複製成移動槽，`run_prompt` 改成 B 的寫法。Honda 結果：循環 1.97 秒，抖動 p95 1.21，沒有提醒。
+  - 上一版大步走路備份在 `keep-v7/Fh_HondaTadakatsu_Move-walk2.mp4`。

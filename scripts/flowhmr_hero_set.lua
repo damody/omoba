@@ -143,17 +143,13 @@ end
 -- 使用者 2026-11-11: 跑步還是不及格，少一點提示詞讓 Grok 自由發揮. The run gets a few plain sentences instead of the
 -- leg-by-leg rules (those gave jumping jacks, a stiff walk and a stomping shuffle): who, what they carry, side view, the feel.
 local function run_prompt(style)
+  -- 使用者 2026-11-11: 用快走的方式拍五組我來選 -> picked B, a general's fast march (Honda: Fh_HondaTadakatsu_WalkB).
   local noun=style.gender=='female'and'woman'or'man'
   local text=('%s %s in plain grey training clothes'):format(styles.BUILD[style.build]or styles.BUILD.athletic,noun)
-  -- 使用者 2026-11-11: 跑太快了，用走的吧. The move loop is a cool, confident walk with the weapon in the right hand: the
-  -- fist keeps it the way the game's fixed grip holds it (tip forward), unlike the shoulder carry the hero could not show.
-  if style.class.prop then text=text..', with '..style.class.prop..', gripped in the right hand'end
-  return (text:gsub('^%l',string.upper))..', walks from the left of the frame to the right, seen from the side. '
-    -- 使用者 2026-11-11: 腳步大一點，要帥氣 (the first walk was a calm, upright everyday stride).
-    ..'A cool, swaggering, powerful walk like an action game hero striding into battle: very long, big strides, '
-    ..'chest out, shoulders rolling with each step, a menacing presence, unhurried, '
-    ..(style.class.prop and'the weapon held low at the side with its tip forward, 'or'')
-    ..'the free arm swinging. The whole body stays in frame.'
+  if style.class.prop then text=text..', with '..style.class.prop..', gripped in the right hand, held low at the side with its tip forward'end
+  return (text:gsub('^%l',string.upper))..'. Seen from the side, walks from the left of the frame to the right. '
+    ..'A brisk, fast walk, NOT a run: one foot always on the floor. The whole body stays in frame. '
+    .."A general's fast march at the head of an army: heavy, determined steps, upright and commanding."
 end
 local function motion(slot,style,ability,variant)
   local w=styles.WEIGHT[style.weight]
