@@ -82,7 +82,14 @@ local instruction=table.concat({
   steps[1],steps[2],steps[3] or '',
   'Reply with exactly one line: VIDEO=<absolute path the image_to_video tool returned>. If a tool fails, reply ERROR=<the tool error verbatim> and stop.',
   '','Motion and scene: '..prompt,'','Constraints: '..MOCAP_RULES},'\n')
-local result,text=run_grok(instruction,first_frame and 'image_to_video' or 'image_gen,image_to_video')
+-- Grok intermittently cannot read back the image its own session just wrote ("image reference not readable", its session
+-- path encoding; 2026-11-11 it stopped 3 of 5 trial heroes in a row). Nothing was rendered then: try again, at most 3 times.
+local result,text
+for attempt=1,3 do
+  result,text=run_grok(instruction,first_frame and 'image_to_video' or 'image_gen,image_to_video')
+  if not text:find('image reference not readable',1,true)then break end
+  print(('grok video: image reference not readable, retry %d/3'):format(attempt))
+end
 local video=text:match('VIDEO=([^\r\n]+%.mp4)')
 assert(result.exit_code==0 and video and p.is_file(video),'Grok did not return a video; see '..p.join(work,'grok.log')..'\n'..text:sub(-800))
 p.mkdir_p(p.parent(out));p.write(out,assert(p.read(video,true)),true,true)

@@ -413,7 +413,8 @@ local function run(plan)
         local first,stride=report.first or 0,1
         if report.speed and type(report.speed.source_step)=='number' then first,stride=report.speed.source_first,report.speed.source_step end
         local source=contact and first+contact*FPS*stride
-        local rt=report.retime
+        -- JSON null reads back as a non-nil sentinel: only a real retime table counts (2026-11-11 trial: cast crashed).
+        local rt=type(report.retime)=='table'and type(report.retime.impact_s)=='number'and report.retime or nil
         if contact and rt then
           -- A retimed clip: the strike's wind-up and follow-through were warped apart (flowhmr_to_library --retime).
           local c,kf,last_=contact*FPS,rt.impact_s*FPS,report.frames-1
