@@ -564,3 +564,4 @@ Honda 6 支影片重拍，全部通過檢查。
   - 循環最短 24 幀，品質檢查拿掉「雙腳都要離地」那條。
   - Honda：循環 1.63 秒，抖動 p95 0.88，沒有提醒。
   - 跑步候選 A、B 的影片和 demo 留在 `videos/`、`demo/`（`Fh_HondaTadakatsu_RunB*`）。A 的影片備份在 `keep-v7/Fh_HondaTadakatsu_Move-runA.mp4`。C 只拍了影片，D、E 沒有做。
+- **走路要大步、要帥氣**（2026-11-11 使用者）：提示詞加上「步伐很大、昂首挺胸、肩膀隨步伐擺動、有壓迫感」。Honda 結果：循環 1.67 秒，抖動 p95 0.82，沒有提醒。上一版走路備份在 `keep-v7/Fh_HondaTadakatsu_Move-walk1.mp4`。

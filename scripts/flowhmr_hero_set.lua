@@ -149,7 +149,9 @@ local function run_prompt(style)
   -- fist keeps it the way the game's fixed grip holds it (tip forward), unlike the shoulder carry the hero could not show.
   if style.class.prop then text=text..', with '..style.class.prop..', gripped in the right hand'end
   return (text:gsub('^%l',string.upper))..', walks from the left of the frame to the right, seen from the side. '
-    ..'A cool, confident and powerful walk like an action game hero striding into battle, unhurried, '
+    -- 使用者 2026-11-11: 腳步大一點，要帥氣 (the first walk was a calm, upright everyday stride).
+    ..'A cool, swaggering, powerful walk like an action game hero striding into battle: very long, big strides, '
+    ..'chest out, shoulders rolling with each step, a menacing presence, unhurried, '
     ..(style.class.prop and'the weapon held low at the side with its tip forward, 'or'')
     ..'the free arm swinging. The whole body stays in frame.'
 end
