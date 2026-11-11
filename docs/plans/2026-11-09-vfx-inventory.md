@@ -767,3 +767,15 @@ catalog 共 1095 cue（`docs/character_pipeline/presentation/cue-catalog.md`）�
   - `b08r_soul_shield`（狀態）→ `NS_gen_b08r_soul`；`b08r_soul_shield_burst` → `NS_gen_b08r_soul_burst`。
   - `b08d_afterimage` → `NS_gen_b08d_afterimage`：殘影處的淡藍閃光、短斬痕、藍霧。
 - 實機（`target/fxgen/b40/asai_nagamasa`）：10 個可見 cue 全部實機確認。驗收圖 `ingame_b40_asai.jpg`。
+
+## 第 41 批：村上義清專屬特效（巨斧裂地）
+
+- 新檔 `scripts/fx_gen/effects_murakami.lua`；registry 換掉 7 列通用對應：
+  - `b29w_earthshock` → `NS_gen_b29w_earthshock`、`b29e_slam` → `NS_gen_b29e_quake`：焦坑、琥珀地裂、震波到半徑 550／500 邊緣、邊環、岩塊、低空塵土。
+  - `b29e_thunderclap` → `NS_gen_b29e_leap`：起跳塵土、碎石。
+  - `b29e_aura_glow` → `NS_gen_b29e_breaker`：暗紅標記環慢轉、紅光點。
+  - `b29e_armor_ring` → `NS_gen_b29e_armor_break`：紅色裂痕腳環、紅碎片飄散。
+  - `b29r_morale_glow` → `NS_gen_b29r_morale`：淡金光上升、金腳環（輕量）。
+  - `b29t_strike_fall` → `NS_gen_b29t_rockfall`：琥珀巨石光落下、閃光、一道裂痕、震環到半徑 340、6 顆岩塊；每 0.1 秒一擊，刻意不放塵土。
+  - `b29w_stunned`、`b29e_move_slow` 沿用通用暈眩與緩速。
+- 實機（`target/fxgen/b41/murakami_yoshikiyo`）：9 個 cue 實機確認（`b29w_stunned` 暈眩是內建 `fx_stun`）。驗收圖 `ingame_b41_murakami.jpg`。

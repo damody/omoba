@@ -507,5 +507,7 @@ require("fx_gen.effects_sanada")(E)
 require("fx_gen.effects_oichi")(E)
 -- B08 淺井長政: one-stroke iai, cold blue fang waves (effects_asai.lua).
 require("fx_gen.effects_asai")(E)
+-- B29 村上義清: the great axe that breaks the earth (effects_murakami.lua).
+require("fx_gen.effects_murakami")(E)
 
 return E
