@@ -17,6 +17,8 @@ ap.add_argument('--out', required=True)
 ap.add_argument('--fps', type=float, default=30.0)
 ap.add_argument('--first', type=float, default=0)
 ap.add_argument('--step', type=float, default=1.0, help='source frames per clip frame (a sped-up clip: its --speed)')
+ap.add_argument('--source-frames', default=None,
+                help='comma list: the source frame of every clip frame (a retimed clip), instead of --first/--step')
 ap.add_argument('--title', default='')
 ap.add_argument('--playback', type=float, default=1.0, help='play both sides this much faster (every Nth frame, same fps)')
 a = ap.parse_args()
@@ -52,7 +54,11 @@ for index, name in enumerate(rendered):
     if index % keep:
         continue
     k = int(name[len(a.hero) + 1:].split('_')[0])
-    t = (a.first + k * a.step) / a.fps
+    if a.source_frames:
+        mapped = [float(v) for v in a.source_frames.split(',')]
+        t = mapped[min(k, len(mapped) - 1)] / a.fps
+    else:
+        t = (a.first + k * a.step) / a.fps
     left = label(fit(source[min(len(source) - 1, round(t * src_fps))]), 'Source video' + (' - ' + a.title if a.title else ''))
     right = label(fit(cv2.imread(os.path.join(a.frames, name))), 'FlowHMR -> ' + a.hero + (' x%g' % a.playback if keep > 1 else ''))
     frame = np.hstack([left, np.full((H, 8, 3), 32, np.uint8), right])

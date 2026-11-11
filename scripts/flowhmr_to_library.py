@@ -365,8 +365,10 @@ if retime_report or abs(args.speed - 1.0) > 1e-3:
         if k <= key_frame:
             return first + (key - first) * k / key_frame
         return key + (last - key) * (k - key_frame) / (count - 1 - key_frame)
+    source_frames = []
     for k in range(count):
         x = source_at(k)
+        source_frames.append(round(float(x), 3))
         i0 = min(int(np.floor(x)), total - 1)
         i1 = min(i0 + 1, total - 1)
         w = x - i0
@@ -374,7 +376,9 @@ if retime_report or abs(args.speed - 1.0) > 1e-3:
         b = np.where(np.sum(a * b, axis=-1, keepdims=True) < 0, -b, b)
         newq.append(q_mul(a, q_pow(q_mul(q_conj(a), b), w)))
         newp.append((1 - w) * np.asarray(pelvis_path[i0]) + w * np.asarray(pelvis_path[i1]))
-    speed_report = {'speed': args.speed, 'source_first': first, 'source_step': step, 'frames': count}
+    # source_frames: the source frame each clip frame came from (a --retime warp is not one step; the demo syncs on it).
+    speed_report = {'speed': args.speed, 'source_first': first, 'source_step': step, 'frames': count,
+                    'source_frames': source_frames}
     poses = q_to_aa(np.array(newq))
     pelvis_path = np.array(newp)
     quats = aa_to_q(poses[:, :BODY])

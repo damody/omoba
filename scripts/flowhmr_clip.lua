@@ -426,9 +426,18 @@ function steps.demo(name)
   local frames_dir=steps.render(name,true)
   local out=p.absolute(options['--out']or p.join(WORK,'demo',name..'-'..hero..'.mp4'),b.root);p.mkdir_p(p.parent(out))
   local report=j.read(p.join(WORK,'baked',name..'.json'))
+  -- A retimed clip (flowhmr_to_library --retime) has no single step: the bake lists each frame's source frame.
+  -- JSON null reads back as a non-number, so only numbers count (2026-11-11: the retimed attacks failed here).
+  local speed=report.speed or{}
+  local step=type(speed.source_step)=='number'and speed.source_step or 1
+  local first=type(speed.source_first)=='number'and speed.source_first or report.first or 0
   local args={'-I',p.join(b.root,'scripts/flowhmr_demo_video.py'),'--video',video,'--frames',frames_dir,'--hero',hero,'--out',out,
-    '--fps',tostring(report.fps or 30),'--first',tostring(report.speed and report.speed.source_first or report.first or 0),
-    '--step',tostring(report.speed and report.speed.source_step or 1),'--title',name,'--playback',options['--playback']or'1'}
+    '--fps',tostring(report.fps or 30),'--first',tostring(first),
+    '--step',tostring(step),'--title',name,'--playback',options['--playback']or'1'}
+  if report.retime and type(speed.source_frames)=='table'then
+    local list={};for i,v in ipairs(speed.source_frames)do list[i]=('%.2f'):format(v)end
+    args[#args+1]='--source-frames';args[#args+1]=table.concat(list,',')
+  end
   local result=r.run(PYTHON,args,{cwd=b.root,check=false})
   io.write(result.stdout or'');assert(result.exit_code==0 and p.is_file(out),'demo compose failed:\n'..tostring(result.stderr):sub(-1200))
   print('flowhmr demo: '..out)

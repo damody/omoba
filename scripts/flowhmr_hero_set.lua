@@ -140,6 +140,15 @@ local function person(style,slot)
   end
   return text
 end
+-- 使用者 2026-11-11: 跑步還是不及格，少一點提示詞讓 Grok 自由發揮. The run gets a few plain sentences instead of the
+-- leg-by-leg rules (those gave jumping jacks, a stiff walk and a stomping shuffle): who, what they carry, side view, the feel.
+local function run_prompt(style)
+  local noun=style.gender=='female'and'woman'or'man'
+  local text=('%s %s in plain grey training clothes'):format(styles.BUILD[style.build]or styles.BUILD.athletic,noun)
+  if style.class.prop then text=text..', carrying '..style.class.prop..', over the shoulder'end
+  return (text:gsub('^%l',string.upper))..', runs from the left of the frame to the right, seen from the side. '
+    ..'Like a hunter running with a huge weapon in a monster-hunting action game. The whole body stays in frame.'
+end
 local function motion(slot,style,ability,variant)
   local w=styles.WEIGHT[style.weight]
   local strike=style.class.prop and'with the weapon'or'with the fists'
@@ -207,7 +216,7 @@ local function plan_of(hero)
       dummy=(row.slot:match('^attack')or row.slot:match('^critical'))and true or nil,
       -- The run's left hand leaves the weapon (carried on the shoulder): no two-handed grip fix on it.
       one_hand=row.slot=='move'and styles.RUN_CARRY[styles.GRIP_OF[style.weapon]or'default']and true or nil,
-      prompt=person(style,row.slot)..' '..motion(row.slot,style,ability,row.variant)}
+      prompt=row.slot=='move'and run_prompt(style)or(person(style,row.slot)..' '..motion(row.slot,style,ability,row.variant))}
     rows[#rows+1]=out
   end
   for _,row in ipairs(SLOTS)do add(row)end
@@ -445,6 +454,7 @@ local function demo(plan)
   local wait=options['--wait-live-lock']or'3600'
   local d=set_dir(plan.hero);local log=p.join(d,'logs','demo.log');p.mkdir_p(p.parent(log))
   local manifest={hero=plan.hero,style=plan.style,slots={}}
+  local missing={}
   for _,row in ipairs(selected(plan))do
     local st=status.slots[row.slot]
     if st and st.retarget then
@@ -460,7 +470,7 @@ local function demo(plan)
         manifest.slots[#manifest.slots+1]={slot=row.slot,label=(row.slot:gsub('^ability_','skill ')),
           name=row.name,video=out,frames=p.join(WORK,'movie',row.name..'-'..plan.hero),loop=row.loop~=nil,seconds=q.seconds,
           prompt=st.prompt or row.prompt,gates=fails}
-      else print('flowhmr hero set demo: '..row.slot..' failed: '..text:sub(-400))end
+      else print('flowhmr hero set demo: '..row.slot..' failed: '..text:sub(-400));missing[#missing+1]=row.slot end
     end
   end
   assert(#manifest.slots>0,'nothing to show: run first')
@@ -469,6 +479,8 @@ local function demo(plan)
   local result=r.run(PYTHON,{'-I',p.join(b.root,'scripts/flowhmr_set_demo.py'),'--manifest',file,'--out',out,'--sheet',sheet},{cwd=b.root,check=false})
   io.write(result.stdout or'');assert(result.exit_code==0,'set demo compose failed:\n'..tostring(result.stderr):sub(-1200))
   print('flowhmr hero set demo: '..out);print('flowhmr hero set sheet: '..sheet)
+  -- 2026-11-11: six slots failed and the set video quietly left them out. A partial set is an error.
+  assert(#missing==0,'set demo is missing '..#missing..' slot(s): '..table.concat(missing,', '))
 end
 
 if command=='plan'then
