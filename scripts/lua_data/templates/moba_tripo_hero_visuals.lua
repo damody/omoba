@@ -15,10 +15,18 @@ return function(ctx)
     date_masamune={idle='Sword_Idle',attack='Sword_Attack',critical='Sword_Attack',impact=0.65},
     asai_nagamasa={idle='Sword_Idle',attack='Sword_Attack',critical='Sword_Attack',impact=0.65},
     murakami_yoshikiyo={idle='Idle_Loop',attack='Sword_Attack',critical='Punch_Cross',impact=0.65},
-    -- The spear is strapped across the back: empty-handed sword swings read as spear thrusts at MOBA distance.
-    -- The critical (a07_shattering_spear) is a two-handed overhead strike captured from video (scripts/flowhmr_clip.lua,
-    -- Fh_Grok_Slash frames 52-108): the downswing starts at 0.87 s and lands at 1.13 s.
-    honda_tadakatsu={idle='Idle_Loop',attack='Sword_Attack',critical='Fh_Grok_Slash_Crit',impact=0.65,critical_impact=0.87,critical_contact=1.13},
+    -- Every motion is captured from video (scripts/flowhmr_hero_set.lua, docs/character_pipeline/flowhmr-mocap.md 9.x),
+    -- the spear held in both hands (OmTwoHandGrip) except on the walk. Three attacks and three criticals take turns
+    -- (attack_2/attack_3, critical_2/critical_3); each set is retimed to one length with its strike at the same moment:
+    -- attacks 1.23 s striking at 0.45 s, criticals 2.03 s striking at 0.9 s. Approved by the user 2026-11-11.
+    honda_tadakatsu={idle='Fh_HondaTadakatsu_Idle',idle_2='Fh_HondaTadakatsu_Idle',idle_3='Fh_HondaTadakatsu_Idle',
+      move='Fh_HondaTadakatsu_Move',hit='Fh_HondaTadakatsu_Hit',cast='Fh_HondaTadakatsu_Cast',
+      attack='Fh_HondaTadakatsu_Attack',critical='Fh_HondaTadakatsu_Critical',impact=0.45,contact=0.65,critical_impact=0.9,critical_contact=1.15,
+      extra={attack_2={'Fh_HondaTadakatsu_Attack2',false,0.45,0.65},attack_3={'Fh_HondaTadakatsu_Attack3',false,0.45,0.65},
+        critical_2={'Fh_HondaTadakatsu_Critical2',false,0.9,1.15},critical_3={'Fh_HondaTadakatsu_Critical3',false,0.9,1.15},
+        death={'Fh_HondaTadakatsu_Death',false},['ability_a07_unscathed']={'Fh_HondaTadakatsu_Unscathed',false},
+        ['ability_a07_red_thunder']={'Fh_HondaTadakatsu_RedThunder',false},['ability_a07_strongest']={'Fh_HondaTadakatsu_Strongest',false},
+        ['ability_a07_rouse']={'Fh_HondaTadakatsu_Rouse',false}}},
     sanada_yukimura={idle='Idle_Loop',attack='Sword_Attack',critical='Sword_Attack',impact=0.65},
     inahime={idle='Idle_Loop',attack='Mx_Throw_Short',critical='Mx_Throw_Short',impact=0.6},
     tamako={idle='Idle_Loop',attack='Mx_Throw_Short',critical='Mx_Throw_Short',impact=0.6},
