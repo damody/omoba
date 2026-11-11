@@ -14,6 +14,10 @@ return {
   bolt = { parent = "M_OmFxSprite", texture = "T_fx_lightning", scalars = { Black = 0.03, Gain = 1.4, Halo = 1, Mono = 1 } },
   crescent = { parent = "M_OmFxSprite", texture = "T_fx_crescent_slash", scalars = { Black = 0.02, Gain = 1.5, Halo = 1, Mono = 1 } },
   swirl = { parent = "M_OmFxSprite", texture = "T_fx_vortex", scalars = { Black = 0.03, Gain = 1.1, Halo = 1, Mono = 1 } },
+  -- A13 服部半藏 (effects_hanzo.lua): a thin iai cut line, an X cut, a ring of blades.
+  iai = { parent = "M_OmFxSprite", texture = "T_fx_iai_cut", scalars = { Black = 0.02, Gain = 1.4, Halo = 1, Mono = 1 } },
+  cut_cross = { parent = "M_OmFxSprite", texture = "T_fx_cut_cross", scalars = { Black = 0.02, Gain = 1.4, Halo = 1, Mono = 1 } },
+  mist_cuts = { parent = "M_OmFxSprite", texture = "T_fx_mist_cuts", scalars = { Black = 0.02, Gain = 1.3, Halo = 1, Mono = 1 } },
   shield = { parent = "M_OmFxSprite", texture = "T_fx_iron_shield", scalars = { Black = 0.05, Gain = 1.0, Halo = 1, Mono = 1 } },
   -- A soft wide shock ring.
   shock = { parent = "M_OmFxSprite", texture = "T_fx_shock_ring", scalars = { Black = 0.02, Gain = 1.1, Halo = 1, Mono = 1 } },

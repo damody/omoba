@@ -493,5 +493,7 @@ require("fx_gen.effects_roster")(E)
 require("fx_gen.effects_variants")(E)
 -- A07 本多忠勝 for the FlowHMR motion set: E red thunder, crit, D rouse, W unscathed, R strongest (effects_honda.lua).
 require("fx_gen.effects_honda")(E)
+-- A13 服部半藏 for the FlowHMR motion set: R smoke and hidden blade, W poof, D ambush and shadow, passive burst (effects_hanzo.lua).
+require("fx_gen.effects_hanzo")(E)
 
 return E

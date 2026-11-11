@@ -681,3 +681,15 @@ catalog 共 1095 cue（`docs/character_pipeline/presentation/cue-catalog.md`）�
 - 五位全部錄完（`target/fxgen/b33/<hero>`），報告中所有可見 cue 都是「實機確認」：本多 8、伊達政宗 8、雜賀孫市 4、果心居士 6、服部半藏 10。驗收圖為每個 cue 觸發後第 4 格：`ingame_b33_<hero>.jpg`。
 - 本多：赤雷擊換成重拍片段後，砸地衝擊仍以本多為中心（範圍技），暴擊爆光仍在槍尖、敵人身上，特效不需修改。
 - 四位新英雄目前都是通用特效（火焰命中、砸地、召喚、暴擊、光環等），位置與時機合理，還沒有專屬特效。服部半藏的 R 隱斬煙霧主要只看得到半徑 400 的範圍提示環，煙本身不明顯，是第一個值得做專屬特效的地方。
+
+## 第 34 批：服部半藏專屬特效（伊賀忍者：靛紫煙霧、冷紫刀光）
+
+- 新檔 `scripts/fx_gen/effects_hanzo.lua`，`instances.lua` 新增 `iai`、`cut_cross`、`mist_cuts` 三個 Mono 材質；registry 9 列：
+  - `a13t_smoke` → `NS_gen_a13t_smoke`：煙往外噴到半徑 400 邊緣，整片靛紫濃煙翻滾 6 秒（含暗地面、淡紫邊環、煙中刀光），6.6 秒內散盡。
+  - `a13t_crit_dagger`、`a13t_vendetta_start` → `NS_gen_a13t_slash`：X 字冷紫斬痕、暗核、斬線、碎光。
+  - `blink_dagger_start`、`blink_dagger_end` → `NS_gen_a13w_poof`：忍者煙團。
+  - `a13d_vendetta_crit` → `NS_gen_a13d_ambush`：兩道交叉長斬、暗爆、地環。
+  - `a13r_forge_spirit_explode` → `NS_gen_a13r_iga_burst`：旋轉刃環擴到半徑 225、邊環、煙。
+  - `a13d_vendetta_start`、`a13t_render_black`（狀態）→ `NS_gen_a13d_shadow`：GPU 身體 mesh 取樣的靛紫煙（影身），顯示對象沿用狀態原本的規則。
+- 實機（`target/fxgen/b34/hattori_hanzo`，自己的影子專案）：10 個可見 cue 全部實機確認；煙霧、斬痕、伏擊斬、伊賀爆發、影身都看得到。驗收圖 `ingame_b34_hanzo.jpg`。
+- 已知限制（未處理，屬 runtime）：W 的 `blink_dagger_start/end` 在同一 tick、半藏已瞬移到 900 外之後才送出，用戶端 `AdmitCueFx` 判定在畫面外而剔除，煙團在錄影裡看不到。要顯示需改 cue 位置（起點）或剔除規則，超出只改外觀的範圍。

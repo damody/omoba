@@ -165,5 +165,15 @@ return {
   b05w_arc = { system = "NS_gen_chain_bolt", tint = { 0.6, 0.75, 1.0 } },        -- 毛利 Q 連鎖雷: a nova at each jump read as nothing; a bold arc from one to the next
   -- Batch 25 (item attack segment, fx_overlap_check hue_clash): 蜻蛉切's mana burn drew the hash's orange on top of the
   -- generic orange crit of the same hit; it burns mana, so blue-violet.
+  -- A13 服部半藏 (effects_hanzo.lua): indigo smoke and cold violet steel.
+  a13t_smoke = { system = "NS_gen_a13t_smoke", tint = { 0.45, 0.35, 0.9 } },
+  a13t_crit_dagger = { system = "NS_gen_a13t_slash", tint = { 0.55, 0.45, 1.0 } },
+  a13t_vendetta_start = { system = "NS_gen_a13t_slash", tint = { 0.55, 0.45, 1.0 } },
+  blink_dagger_start = { system = "NS_gen_a13w_poof", tint = { 0.5, 0.4, 1.0 } },
+  blink_dagger_end = { system = "NS_gen_a13w_poof", tint = { 0.5, 0.4, 1.0 } },
+  a13d_vendetta_crit = { system = "NS_gen_a13d_ambush", tint = { 0.55, 0.45, 1.0 } },
+  a13r_forge_spirit_explode = { system = "NS_gen_a13r_iga_burst", tint = { 0.55, 0.4, 1.0 } },
+  a13d_vendetta_start = { system = "NS_gen_a13d_shadow", tint = { 0.5, 0.4, 1.0 } },
+  a13t_render_black = { system = "NS_gen_a13d_shadow", tint = { 0.5, 0.4, 1.0 } },
   nyx_mana_burn_flames = { system = "NS_gen_b04w_fire_hit", tint = { 0.35, 0.4, 1.0 } },
 }
