@@ -215,35 +215,6 @@ E.a02w_poison_number = function(L)
   })
 end
 
--- `a07r_crit` (A07 本多忠勝 蜻蛉切: the crit chance on the attack windup, on the caster facing its target). A spear
--- thrust of red-gold light far ahead, a flare at the tip and a burst of shards, 0.35 s.
-E.a07r_crit = function(L)
-  local fade = L.FADE
-  return L.system({
-    name = "NS_gen_a07r_crit",
-    comment = "A07 crit thrust: long red-gold spear streak ahead, tip flare, shards, 0.35 s.",
-    props = { "Color Tint = (1.0, 0.3, 0.04, 1.0)" },
-    dur = 0.5,
-    bounds = "box(-100.0, -200.0, -20.0, 450.0, 200.0, 260.0)",
-    emitters = {
-      L.emitter({ name = "NE_Spear", comment = "Spear streak 380 cm along +X, flat.", material = "gen_streak", life = 0.18, dur = 0.5, camera = 35,
-        face = "axis",
-        spawn = { L.pos(180, 0, 100), "Vector Particles.SpriteFacing = (0.0, 0.0, 1.0);", "Vector Particles.SpriteAlignment = (1.0, 0.0, 0.0);" },
-        update = { ("Vector2 Particles.SpriteSize = hlsl { float2(70.0 * (1.0 - 0.5 * Particles.NormalizedAge), 380.0 * saturate(Particles.Age / 0.05)) * %s };"):format(L.S),
-          L.color(L.tint(4.0, fade)) } }),
-      L.emitter({ name = "NE_SpearChain", comment = "The thrust as a chain of 10 short segments from 40 to 400 cm ahead (a long sprite is a hairline seen along it).",
-        material = "gen_glow", life = 0.2, count = 10, dur = 0.5, camera = 35,
-        spawn = { ("Position Particles.Position = hlsl { float3(40.0 + 360.0 * Particles.MaterialRandom, 0.0, 100.0) * %s };"):format(L.S) },
-        update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(85.0, 30.0, Particles.NormalizedAge) * saturate((Particles.Age * 2400.0 - Particles.Position.x / %s + 40.0) / 40.0) * %s };"):format(L.S, L.S),
-          L.color(L.tint(3.0, fade)) } }),
-      L.glow({ name = "NE_Tip", comment = "Tip flare 160 cm at 370 cm ahead.", material = "gen_star", life = 0.14, at = 0.04, x = 370, z = 100,
-        camera = 35, from = 170, to = 90, spin = true, color = L.rgb(3.5, 1.8, 0.3, fade) }),
-      L.sparks({ name = "NE_Shards", comment = "14 shards from the tip.", count = 14, z = 100, radius = 10, speed = { 300, 700 }, drag = 4.0,
-        at = 0.04, life = { 0.18, 0.3 }, size = { 8, 40 }, color = L.tint(5.0, fade), camera = 35 }),
-    },
-  })
-end
-
 -- `b04w_fire_hit` (B04 伊達政宗 炎跡衝刺: the burning trail's hit, on the target). Flame burst with embers, 0.5 s.
 E.b04w_fire_hit = function(L)
   local fade = L.FADE
@@ -520,5 +491,7 @@ end
 require("fx_gen.effects_roster")(E)
 -- Batch 9: variants of the nova and the buff aura (effects_variants.lua).
 require("fx_gen.effects_variants")(E)
+-- A07 本多忠勝 for the FlowHMR motion set: E red thunder, crit, D rouse, W unscathed, R strongest (effects_honda.lua).
+require("fx_gen.effects_honda")(E)
 
 return E

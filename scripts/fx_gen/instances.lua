@@ -10,6 +10,11 @@ return {
   star = { parent = "M_OmFxSprite", texture = "T_fx_spark_star", scalars = { Black = 0.04, Gain = 1.4, Halo = 1, Mono = 1 } },
   -- A thin bright ring.
   ring = { parent = "M_OmFxSprite", texture = "T_fx_glow_thin_ring", scalars = { Black = 0, Gain = 1.0, Halo = 1, Mono = 1 } },
+  -- A07 本多忠勝 (effects_honda.lua): a forked lightning bolt, upright; a crescent slash; a swirl; a shield shell.
+  bolt = { parent = "M_OmFxSprite", texture = "T_fx_lightning", scalars = { Black = 0.03, Gain = 1.4, Halo = 1, Mono = 1 } },
+  crescent = { parent = "M_OmFxSprite", texture = "T_fx_crescent_slash", scalars = { Black = 0.02, Gain = 1.5, Halo = 1, Mono = 1 } },
+  swirl = { parent = "M_OmFxSprite", texture = "T_fx_vortex", scalars = { Black = 0.03, Gain = 1.1, Halo = 1, Mono = 1 } },
+  shield = { parent = "M_OmFxSprite", texture = "T_fx_iron_shield", scalars = { Black = 0.05, Gain = 1.0, Halo = 1, Mono = 1 } },
   -- A soft wide shock ring.
   shock = { parent = "M_OmFxSprite", texture = "T_fx_shock_ring", scalars = { Black = 0.02, Gain = 1.1, Halo = 1, Mono = 1 } },
   -- 4 x 4 fire flipbook, grey: the particle colour is the fire colour (its own orange burns white when lit).
