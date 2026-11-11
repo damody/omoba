@@ -539,5 +539,7 @@ require("fx_gen.effects_saito")(E)
 require("fx_gen.effects_otani")(E)
 -- A14 前田利家 dedicated (effects_maeda.lua).
 require("fx_gen.effects_maeda")(E)
+-- A15 寧寧 dedicated (effects_nene.lua).
+require("fx_gen.effects_nene")(E)
 
 return E

@@ -1009,3 +1009,14 @@ catalog 共 1095 cue（`docs/character_pipeline/presentation/cue-catalog.md`）�
   - `a14r_stack_hit`（每次普攻命中）→ `NS_gen_a14r_stack`：很小的朱紅閃光和火花。
   - `a14t_vo`（狂怒施放）→ `NS_gen_a14t_cast`：0.5 秒閃爍的雷柱、白金閃光、朱紅環、火花；`a14t_lightning`（狂怒狀態）→ `NS_gen_a14t_fury`：繞身閃爍的短雷、腳下朱紅光暈、火花，循環。第一版每秒 6 道雷太少，改成每秒 14 道。
 - 實機（`target/fxgen/b56/maeda_toshiie`，live 執行檔）：8 個 cue 都實機確認。`fx_overlap_check` 指出神現一擊與共用暈眩同色（同一目標同時出現），屬預期。驗收圖 `ingame_b56_maeda.jpg`。
+
+## 第 57 批：寧寧專屬特效（迷蹤步、月擊、影風車、影月攻勢）
+
+- 新檔 `scripts/fx_gen/effects_nene.lua`；registry 換掉 8 列通用對應（`a15w_seal` 竭印沉默留共用沉默，維持一看就懂的慣例）。配色是淡月藍加影靛：
+  - `a15d_vendetta_start`（迷蹤步狀態）→ `NS_gen_a15d_shadow`：腳下飄散的靛色煙、淡月光點，循環、精簡。只換外觀，可見性仍照原本的狀態規則。
+  - `a15d_vendetta_crit`（迷蹤步出手，帶 `to`，只畫在她身上）→ `NS_gen_a15d_ambush`：月色新月斬、靛閃光、火花。
+  - `a15e_moonfall`（月擊每 0.1 秒落下一道，半徑 180）→ `NS_gen_a15e_moonbeam`：落下的淡月光柱、到實際 180 邊界的環、地面光暈，很精簡。光柱貼圖很窄，寬度放到 240 cm 才看得出來。
+  - `a15r_glaive`（影風車彈跳飛鏢）與 `a15t_split_arrow`（影月攻勢分裂飛鏢）共用 `NS_gen_a15r_shuriken`：旋轉的月鋼星、靛色世界空間拖尾，循環。
+  - `a15t_split_hit_sound` → `NS_gen_a15t_hit`；`a15t_lifesteal` → `NS_gen_a15t_drain`：小閃光，精簡。
+  - `a15t_glow`（影月攻勢狀態）→ `NS_gen_a15t_moon`：頭上的淡新月、往下飄的月光點、靛色淡環，循環。
+- 實機（`target/fxgen/b57/nene`，live 執行檔）：9 個有畫面的 cue 都實機確認，沒有撞色。飛鏢本身在錄影裡很小，但命中次數正常。驗收圖 `ingame_b57_nene.jpg`。

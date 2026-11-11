@@ -295,5 +295,14 @@ return {
   a14r_stack_hit = { system = "NS_gen_a14r_stack", tint = { 1.0, 0.45, 0.2 } },
   a14t_vo = { system = "NS_gen_a14t_cast", tint = { 1.0, 0.85, 0.5 } },
   a14t_lightning = { system = "NS_gen_a14t_fury", tint = { 1.0, 0.85, 0.5 }, loop = true, face = true },
+  -- A15 寧寧 dedicated (effects_nene.lua).
+  a15d_vendetta_start = { system = "NS_gen_a15d_shadow", tint = { 0.55, 0.5, 1.0 }, loop = true, face = true },
+  a15d_vendetta_crit = { system = "NS_gen_a15d_ambush", tint = { 0.55, 0.5, 1.0 } },
+  a15e_moonfall = { system = "NS_gen_a15e_moonbeam", tint = { 0.6, 0.75, 1.0 } },
+  a15r_glaive = { system = "NS_gen_a15r_shuriken", tint = { 0.6, 0.75, 1.0 }, loop = true, face = true },
+  a15t_split_arrow = { system = "NS_gen_a15r_shuriken", tint = { 0.6, 0.75, 1.0 }, loop = true, face = true },
+  a15t_split_hit_sound = { system = "NS_gen_a15t_hit", tint = { 0.6, 0.75, 1.0 } },
+  a15t_glow = { system = "NS_gen_a15t_moon", tint = { 0.6, 0.75, 1.0 }, loop = true, face = true },
+  a15t_lifesteal = { system = "NS_gen_a15t_drain", tint = { 1.0, 0.3, 0.5 } },
   nyx_mana_burn_flames = { system = "NS_gen_b04w_fire_hit", tint = { 0.35, 0.4, 1.0 } },
 }
