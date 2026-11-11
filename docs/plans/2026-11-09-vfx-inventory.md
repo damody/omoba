@@ -674,3 +674,10 @@ catalog 共 1095 cue（`docs/character_pipeline/presentation/cue-catalog.md`）�
 - `target/fxgen/b32/honda`：8 個 cue 全部實機確認，特效不需修改。
 - 暴擊：槍尖朝向伊達政宗，`a07r_crit` 的爆光落在槍尖、敵人身上（cue 在第 119 格）。驗收圖 `ingame_b32_honda_facing_crit.jpg`。
 - 赤雷擊：範圍技（以本多為中心半徑 525），砸地衝擊與赤雷落在本多周圍，cue 在第 311 格，第 314 格爆開。出手時槍尖朝後是 FlowHMR 已知的片段姿勢，不影響特效位置。驗收圖 `ingame_b32_honda_facing_slam.jpg`。
+
+## 第 33 批：FlowHMR 四位新英雄與本多重拍片段上線後重錄（主 repo 692474c3、omfue e3c13e34）
+
+- live omfue 的 OmGenerated 還沒重建（15:32），`target/land/shadow` 的 om_bridge.dll 內容雜湊又和 authority 不一致（9fcc2240 對 6de84313），啟動檢查拒絕。改用自己的影子專案 `stage_ue_shadow.lua --project target/fxgen/ue_shadow --sync --build`，以 `OM_UE_RUN_BINARIES` 錄影。
+- 五位全部錄完（`target/fxgen/b33/<hero>`），報告中所有可見 cue 都是「實機確認」：本多 8、伊達政宗 8、雜賀孫市 4、果心居士 6、服部半藏 10。驗收圖為每個 cue 觸發後第 4 格：`ingame_b33_<hero>.jpg`。
+- 本多：赤雷擊換成重拍片段後，砸地衝擊仍以本多為中心（範圍技），暴擊爆光仍在槍尖、敵人身上，特效不需修改。
+- 四位新英雄目前都是通用特效（火焰命中、砸地、召喚、暴擊、光環等），位置與時機合理，還沒有專屬特效。服部半藏的 R 隱斬煙霧主要只看得到半徑 400 的範圍提示環，煙本身不明顯，是第一個值得做專屬特效的地方。
