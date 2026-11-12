@@ -657,5 +657,17 @@ require("fx_gen.effects_goemon")(E)
 require("fx_gen.effects_dosetsu")(E)
 -- C08 加藤段藏 dedicated (effects_danzo.lua).
 require("fx_gen.effects_danzo")(E)
+-- C09 立花誾千代 dedicated (effects_ginchiyo.lua).
+require("fx_gen.effects_ginchiyo")(E)
+-- C10 香宗我部親泰 dedicated (effects_chikayasu.lua).
+require("fx_gen.effects_chikayasu")(E)
+-- C11 立花宗茂 dedicated (effects_muneshige.lua).
+require("fx_gen.effects_muneshige")(E)
+-- C12 大友宗麟 dedicated (effects_sorin.lua).
+require("fx_gen.effects_sorin")(E)
+-- C13 龍造寺隆信 dedicated (effects_takanobu.lua).
+require("fx_gen.effects_takanobu")(E)
+-- C14 齋藤義龍 dedicated (effects_yoshitatsu.lua).
+require("fx_gen.effects_yoshitatsu")(E)
 
 return E

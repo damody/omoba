@@ -1392,6 +1392,24 @@ B27 小島貞興、B29 村上義清原本就有專屬特效，沒有動。每位
 
 驗收圖 `ingame_b109_mitsuhide.jpg`～`ingame_b116_danzo.jpg`、`ingame_b117_katsuyori_naoe.jpg`。
 
+## 第 118～124 批：C09～C14 專屬特效（立花誾千代、香宗我部親泰、立花宗茂、大友宗麟、龍造寺隆信、齋藤義龍），共用 `kit.lua`；FlowHMR 第二批重錄
+
+從這批起，新模組改用 `scripts/fx_gen/kit.lua` 組合常見形狀：飛行物（`K.flight`）、一次性爆發（`K.burst`）、身上的狀態（`K.status`）、地面漩渦（`K.swirl`）、火舌（`K.flames`）、環繞（`K.orbit`）。C15 玉子、C16 果心居士原本就有專屬列，跳過。錄影在 `target/fxgen/n12/<hero>`。
+
+| 批 | 英雄 | 模組 | 內容（cue 數） | 實機 |
+|---|---|---|---|---|
+| 118 | C09 立花誾千代 | `effects_ginchiyo.lua` | 霜刺、白熱、冰靈霜爆與寒意、破甲爆發與破甲（6） | 霜爆環、破甲 800 紫環與裂紋確認；霜刺偏淡 |
+| 119 | C10 香宗我部親泰 | `effects_chikayasu.lua` | 黑龍波與緩速、能量奪取兩段、迴響劍、無相天圓施放／結束／打擊／緩速（9） | 黑龍波、600 邊界環確認 |
+| 120 | C11 立花宗茂 | `effects_muneshige.lua` | 雷切彈、落雷、雷化、雷之疾、雷擊暈眩、雷之眼、西國無雙吸魔（7） | 雷切落雷、雷之眼 450 環確認 |
+| 121 | C12 大友宗麟 | `effects_sorin.lua` | 定位、矩陣、導彈與命中、脈衝盾、空間撕裂、光學遮罩、充能、殲敵光線（10） | 導彈、命中、光線確認；光線頭太大，第 124 批縮小 |
+| 122 | C13 龍造寺隆信 | `effects_takanobu.lua` | 龍捲波、龍捲之漩渦、龍捲風（3） | 龍捲波太大太白，第 124 批縮小調淡；漩渦只看得到上升的風 |
+| 123 | C14 齋藤義龍 | `effects_yoshitatsu.lua` | 火靈詛咒、火龍吐息與燃燒、火龍化身、地面火、燃燒（6） | 火龍化身光環與火焰確認；Q 詛咒與 W 吐息在畫面上不明顯 |
+| 124 | C12、C13 修正 | | 光線頭 256→150 cm、光暈 260→180；龍捲波漩渦 513→300 cm、亮度 0.6 | 重錄 `target/fxgen/r4/<hero>`，兩者都不再蓋過畫面 |
+
+FlowHMR 第二批（B 的 omfue 2eab55b5／主 repo f2369acb）換動作後重錄 `target/fxgen/r3/<hero>`，淺井第一次 client 啟動失敗，重試成功（`target/fxgen/r4/asai_nagamasa`）：真田 W 火焰在槍尖刺出時命中、村上 Q／W 裂地與斧頭落地同步、淺井刀牙與揮刀同步、阿市與阿松空手施法時特效照常出現，命中時間都不用改。
+
+驗收圖 `ingame_b118_ginchiyo.jpg`～`ingame_b123_yoshitatsu.jpg`、`ingame_b124_sorin_takanobu_fix.jpg`、`reshoot2_<hero>.jpg`。
+
 ## Runtime 待查清單（特效這邊不動 runtime）
 
 下列 cue 的特效已做好，但伺服器或前端沒有把 cue 送出，問題不在特效本身，留給 runtime 處理：
