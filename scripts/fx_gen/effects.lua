@@ -671,6 +671,8 @@ require("fx_gen.effects_takanobu")(E)
 require("fx_gen.effects_yoshitatsu")(E)
 -- C25 茶茶 dedicated (effects_chacha.lua).
 require("fx_gen.effects_chacha")(E)
+-- Items batch 1 dedicated (effects_items_1.lua).
+require("fx_gen.effects_items_1")(E)
 -- C18～C24 dedicated (effects_c18_c24.lua).
 require("fx_gen.effects_c18_c24")(E)
 

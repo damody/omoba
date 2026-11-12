@@ -1453,6 +1453,22 @@ A、B、C 三個系列（36＋36＋25 位）的專屬特效到這批都已做過
 
 霧隱、小井姬、雪齋、菊姬、半藏 W、阿市 Q、阿松結凍屬於 runtime 或可見性的問題，照舊不碰。
 
+## 第 134 批：道具第一批（命中、暴擊類最常見的 8 項）
+
+`scripts/fx_gen/effects_items_1.lua`，13 個 cue，每種道具一個專屬色。錄影：`--item` 分三局（命中道具一局最多放 3 項，否則合成材料會超過 6 格背包），`target/fxgen/i1/{active,onhitA2,onhitB2}`。第一次偏淡的項目加亮一次後重錄（第二次）。驗收圖 `ingame_b134_items1.jpg`。
+
+| 道具 | cue | 結果 |
+|---|---|---|
+| 御魂 | `soul_adder_sleep_birth`、`generic_sleep` | 藍紫漩渦在頭上、腳下光環，清楚 |
+| 蜘蛛之嘯／蜻蛉切 | `skeleton_king_crit`、`skeleton_king_critical_strike` | 紅刃十字星 240 cm，清楚 |
+| 共用吸血 | `generic_lifesteal` | 攻擊者身上紅光，清楚 |
+| 毒大劍 | `toxic_venom_impact` | 綠色濺射，清楚 |
+| 毒大劍 | `toxic_venom_arrow` | 飛行時間很短，看不出來；已試 2 次 |
+| 逆刃刀 | `sakabatou_crit` | 白色月牙與光環，看得到（暴擊隨機，第二局沒觸發） |
+| 閃電刀 | `d09_lightning` | 攻擊者身上閃光看得到，電柱仍不明顯；已試 2 次 |
+| 颶風大劍 | `hurricane_tornado`、`medusa_attack_split` | 淡灰漩渦，分裂命中的目標多半在畫面外；已試 2 次 |
+| 忍者刀 | `nyx_vendetta_start`、`nyx_vendetta_strike` | 前端沒有收到 `ninja_sword_walk` 狀態（隱形中），兩個 cue 都沒出現；記進待查清單 |
+
 ## Runtime 待查清單（特效這邊不動 runtime）
 
 下列 cue 的特效已做好，但伺服器或前端沒有把 cue 送出，問題不在特效本身，留給 runtime 處理：
@@ -1461,3 +1477,21 @@ A、B、C 三個系列（36＋36＋25 位）的專屬特效到這批都已做過
 |---|---|---|---|
 | `b22dbirda` | B22 太原雪齋 喚樹 | 技能有施放（施放音效出現），前端與伺服器 log 都沒有這個 cue；以樹為目標的 cue 看起來沒有送出 | 第 97 批，`target/fxgen/n7/taigen_sessai` |
 | `c17w_chain` | C17 阿市 Q 光鍊 | 實際播放的是 `runtime_tether`，`c17w_chain` 本身沒有發出 | 第 8 批 |
+| `nyx_vendetta_start`／`nyx_vendetta_strike` | 忍者刀 迷蹤步 | 施放音效 `powershot_falcon_bow` 有出現，但前端 log 沒有 `ninja_sword_walk` 狀態；隱形狀態下的 status cue 可能沒送給自己 | 第 134 批，`target/fxgen/i1/active` |
+
+### 已試 2 次、不再重錄（英雄）
+
+| 項目 | 原因 |
+|---|---|
+| C14 齋藤義龍 W 吐息 | 頭部 160→230 cm、加光暈後仍只看得到小火團 |
+| C19 松姬 R 不容侵犯 | 盾加亮兩次仍不明顯 |
+| B25 本願寺顯如 經文 | 經文飛得太快，放大到 190 cm 仍幾乎看不到 |
+| B32 上杉謙信 烙印 | 烙印掛在鏡頭外的單位（unit 58），畫面上看不到 |
+| C02 明智秀滿 W | 閃移落點在鏡頭外 |
+| C02 明智秀滿 R 暴風 | 只在斬殺失敗時出現，錄影要讓斬殺成功，兩者二選一 |
+| C22 佐佐木小次郎 拉回 | 兩段隔約 4.7 秒，飛燕暈眩只有 1～1.5 秒，拉回條件不成立 |
+| C25 茶茶 W／R | 裂傷掛在畫面外的敵人上，落櫻加大後仍不明顯 |
+
+### 需要改前端程式（特效這邊不動）
+
+小兵、防禦塔、野怪、主堡，以及下列原生事件，目前都由前端程式直接畫佔位或沒有特效，要接上專屬特效得改前端程式：`evt_tower_attack`、`evt_jungle_return`、`evt_summon_appear`、`evt_ward`、`evt_attack_impact_flash`、`evt_projectile_flight`、`evt_buff_generic_ring`、`evt_status_looks`、`evt_ability_nostyle`、`evt_ai_vfx_unwired`、`evt_shield_generic`、`evt_heal_generic`、`evt_cc_generic`。
