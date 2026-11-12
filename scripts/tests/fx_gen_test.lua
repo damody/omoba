@@ -41,7 +41,8 @@ for id,kind in pairs(kinds) do
     if kind=='projectile' then assert(g.loop and g.face,id..': flight must loop and face its motion') end
   end
 end
-assert(mapped>500,'rule-mapped cues: '..mapped)
+-- Dedicated rows (effects_<hero>.lua) take cues out of the rules, so this only checks the rules still map most of the list.
+assert(mapped>300,'rule-mapped cues: '..mapped)
 assert(auto.classify('x_frost_bolt','projectile',nil).system=='NS_gen_frost_bolt')
 assert(auto.classify('x_stunned','aura',nil).system=='NS_gen_stun')
 assert(auto.classify('x_fire_hit','impact',nil).system=='NS_gen_b04w_fire_hit')

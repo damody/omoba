@@ -565,5 +565,21 @@ require("fx_gen.effects_nobunaga")(E)
 require("fx_gen.effects_nohime")(E)
 -- A27 柴田勝家 dedicated (effects_shibata.lua).
 require("fx_gen.effects_shibata")(E)
+-- A28 羽柴秀吉 dedicated (effects_hideyoshi.lua).
+require("fx_gen.effects_hideyoshi")(E)
+-- A29 石田三成 dedicated (effects_ishida.lua).
+require("fx_gen.effects_ishida")(E)
+-- A30 丹羽長秀 dedicated (effects_niwa.lua).
+require("fx_gen.effects_niwa")(E)
+-- A31 森蘭丸 dedicated (effects_ranmaru.lua).
+require("fx_gen.effects_ranmaru")(E)
+-- A32 瀧川一益 dedicated (effects_takigawa.lua).
+require("fx_gen.effects_takigawa")(E)
+-- A33 本多正信 dedicated (effects_masanobu.lua).
+require("fx_gen.effects_masanobu")(E)
+-- A35 島左近 dedicated (effects_sakon.lua).
+require("fx_gen.effects_sakon")(E)
+-- A36 前野長康 dedicated (effects_maeno.lua).
+require("fx_gen.effects_maeno")(E)
 
 return E

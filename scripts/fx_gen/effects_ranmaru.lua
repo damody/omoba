@@ -1,0 +1,172 @@
+-- A31 森蘭丸's own effects (docs/character_pipeline/packages/mori_ranmaru/v3.lua): Nobunaga's young page as a fleet
+-- archer: an echoing rain of arrows, a flash step, a storm arrow and 「五月雨」, the early-summer rain of split arrows.
+-- Sky blue for his arrows, blossom pink for the flash step. Same units and rules as effects.lua (hero centimetres,
+-- User.Scale); a radius of R game units is R * 100 / 78 hero centimetres. The rain's slow and the storm arrow's stun
+-- keep the shared looks; spell_hint marks the storm's area as for everyone.
+local function radius(units) return units * 100 / 78 end
+
+return function(E)
+  local PULSE = "sin(3.1416 * Particles.NormalizedAge)"
+  local SOLVE = "SolveForcesAndVelocity(WritetoPresolveProperties = true, ClampVelocity = false, LimitAcceleration = false, WritetoIntrinsicProperties = true);"
+  local SKY = { 0.6, 1.5, 2.8 }
+  local PINK = { 2.6, 0.9, 1.8 }
+  local function c(col, k, a) return ("float4(%s, %s, %s, %s)"):format(col[1] * k, col[2] * k, col[3] * k, a) end
+  local function disc(L, r)
+    return ("ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = %s, DiscCoverage = 1.0);"):format(L.num(r))
+  end
+
+  -- -----------------------------------------------------------------------------------------------------------------
+  -- `a31w_arrow_rain` (Q 響雨 at the point, radius 700, for its 5 s duration). The rain: blue arrow streaks falling
+  -- across the area, small splashes where they land and a faint edge ring; loops for the cue's duration.
+  E.a31w_rain = function(L)
+    local r = radius(700)
+    local edge = r * 2
+    return L.system({
+      name = "NS_gen_a31w_rain",
+      comment = "A31 Q echoing rain: blue arrow streaks falling across the area, landing splashes, faint edge ring; loops.",
+      props = { "Color Tint = (0.25, 0.6, 1.0, 1.0)" },
+      loop = "Infinite", dur = 1.0,
+      bounds = ("box(%s, %s, -20.0, %s, %s, 800.0)"):format(-r - 80, -r - 80, r + 80, r + 80),
+      emitters = {
+        L.emitter({ name = "NE_Arrows", comment = "28 arrow streaks a second falling from 600 cm.", material = "gen_streak", life = 0.3, rate = 28, loop = "Infinite", camera = 20, face = "velocity",
+          spawn = { L.pos(0, 0, 600), disc(L, r * 0.9), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, -2000.0));" },
+          update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(36.0, 230.0) * %s };"):format(L.S), L.color(c(SKY, 1.4, "1.0")) } }),
+        L.emitter({ name = "NE_Splash", comment = "18 small ring splashes a second on the floor.", material = "gen_ring", life = 0.3, rate = 18, loop = "Infinite", face = "ground",
+          spawn = { L.pos(0, 0, 4), disc(L, r * 0.9) },
+          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(30.0, 100.0, Particles.NormalizedAge) * %s };"):format(L.S), L.color(c(SKY, 0.9, L.FADE)) } }),
+        L.ground({ name = "NE_Edge", comment = "Faint edge ring.", material = "gen_ring", life = 1.0, rate = 2.5, loop = "Infinite", from = edge * 0.97, to = edge, z = 5, color = c(SKY, 0.7, "0.4 * " .. PULSE) }),
+      },
+    })
+  end
+
+  -- -----------------------------------------------------------------------------------------------------------------
+  -- `a31e_blink_start` (W 瞬步, where he leaves). Blossom pink: a flash, a ring and petals scattered; 0.45 s.
+  E.a31e_leave = function(L)
+    local fade = L.FADE
+    return L.system({
+      name = "NS_gen_a31e_leave",
+      comment = "A31 W flash step leave: pink flash, ring, petals scattered, 0.45 s.",
+      props = { "Color Tint = (1.0, 0.45, 0.8, 1.0)" },
+      dur = 0.7,
+      bounds = "box(-220.0, -220.0, -20.0, 220.0, 220.0, 280.0)",
+      emitters = {
+        L.glow({ name = "NE_Flash", comment = "Pink flash 160 cm.", material = "gen_glow", life = 0.16, z = 100, camera = 40, from = 130, to = 170, color = c(PINK, 0.8, fade) }),
+        L.ground({ name = "NE_Ring", comment = "Ring 50 -> 200 cm.", material = "gen_shock", life = 0.25, from = 50, to = 200, ease = "out", z = 4, color = c(PINK, 0.8, fade) }),
+        L.sparks({ name = "NE_Petals", comment = "14 petals scattered.", count = 14, z = 100, radius = 40, speed = { 150, 320 }, up = 80, drag = 2.5, life = { 0.35, 0.5 }, size = { 8, 24 },
+          material = "gen_star", color = c(PINK, 1.2, fade), camera = 35 }),
+      },
+    })
+  end
+
+  -- `a31e_blink_end` (where he arrives). A pink flash, a ring drawn inward and petals drifting down; 0.5 s.
+  E.a31e_arrive = function(L)
+    local fade = L.FADE
+    return L.system({
+      name = "NS_gen_a31e_arrive",
+      comment = "A31 W flash step arrive: pink flash, ring drawn inward, petals drifting down, 0.5 s.",
+      props = { "Color Tint = (1.0, 0.45, 0.8, 1.0)" },
+      dur = 0.8,
+      bounds = "box(-220.0, -220.0, -20.0, 220.0, 220.0, 320.0)",
+      emitters = {
+        L.glow({ name = "NE_Flash", comment = "Pink flash 150 cm.", material = "gen_glow", life = 0.16, z = 100, camera = 40, from = 170, to = 120, color = c(PINK, 0.8, fade) }),
+        L.ground({ name = "NE_Ring", comment = "Ring 220 -> 60 cm.", material = "gen_shock", life = 0.25, from = 220, to = 60, z = 4, color = c(PINK, 0.8, fade) }),
+        L.sparks({ name = "NE_Petals", comment = "16 petals drifting down round him.", count = 16, z = 260, shape = "ring", radius = 70, speed = { 10, 40 }, up = -120, drag = 1.0,
+          life = { 0.4, 0.6 }, size = { 14, 36 }, material = "gen_star", color = c(PINK, 1.2, fade), camera = 30 }),
+      },
+    })
+  end
+
+  -- -----------------------------------------------------------------------------------------------------------------
+  -- `a31r_arrow` (E 嵐矢: the storm arrow in flight). A long sky-blue streak with a bright head and a trail of wind
+  -- glints; loops.
+  E.a31r_arrow = function(L)
+    return L.system({
+      name = "NS_gen_a31r_arrow",
+      comment = "A31 E storm arrow in flight: long sky-blue streak, bright head, wind glint trail; loops.",
+      props = { "Color Tint = (0.4, 0.7, 1.0, 1.0)" },
+      loop = "Infinite", dur = 1.0,
+      bounds = "box(-300.0, -300.0, -50.0, 300.0, 300.0, 300.0)",
+      emitters = {
+        L.emitter({ name = "NE_Shaft", comment = "Streak 40 x 220 cm along the flight.", material = "gen_streak", life = 0.06, rate = 25, loop = "Infinite", face = "axis",
+          spawn = { L.pos(0, 0, 100) },
+          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(40.0, 220.0) * %s };"):format(L.S), L.color(c(SKY, 1.2, "1.0")) } }),
+        L.glow({ name = "NE_Head", comment = "Head glow 80 cm.", material = "gen_glow", life = 0.06, rate = 25, loop = "Infinite", z = 100, camera = 30, from = 80, to = 80, color = c(SKY, 1.0, "1.0") }),
+        L.sparks({ name = "NE_Trail", comment = "16 wind glints a second left behind.", rate = 16, loop = "Infinite", world = true, z = 100, radius = 20, speed = { 10, 30 }, drag = 1.0,
+          life = { 0.2, 0.35 }, size = { 5, 24 }, material = "gen_star", color = c(SKY, 1.3, L.FADE), camera = 20 }),
+      },
+    })
+  end
+
+  -- `a31r_impact` (the storm arrow hits, stun). A blue burst: a flash, a ring and wind streaks; 0.45 s.
+  E.a31r_impact = function(L)
+    local fade = L.FADE
+    return L.system({
+      name = "NS_gen_a31r_impact",
+      comment = "A31 E storm arrow hit: blue flash, ring, wind streaks, 0.45 s.",
+      props = { "Color Tint = (0.4, 0.7, 1.0, 1.0)" },
+      dur = 0.7,
+      bounds = "box(-220.0, -220.0, -20.0, 220.0, 220.0, 260.0)",
+      emitters = {
+        L.glow({ name = "NE_Flash", comment = "Blue flash 160 cm.", material = "gen_glow", life = 0.15, z = 100, camera = 40, from = 120, to = 170, color = c(SKY, 0.9, fade) }),
+        L.ground({ name = "NE_Ring", comment = "Ring 50 -> 220 cm.", material = "gen_shock", life = 0.25, from = 50, to = 220, ease = "out", z = 4, color = c(SKY, 0.8, fade) }),
+        L.sparks({ name = "NE_Wind", comment = "12 wind streaks.", count = 12, z = 100, radius = 15, speed = { 300, 600 }, up = 60, drag = 3.0, life = { 0.15, 0.3 }, size = { 5, 34 },
+          color = c(SKY, 1.3, fade), camera = 40 }),
+      },
+    })
+  end
+
+  -- -----------------------------------------------------------------------------------------------------------------
+  -- `a31t_arrow_storm` (R 五月雨 channel at the point, radius 600, for the channel). Lean: a sky-blue edge ring and
+  -- blue glints rising across the area; loops for the cue's duration (the arrows are a31t_split_arrow).
+  E.a31t_storm = function(L)
+    local r = radius(600)
+    local edge = r * 2
+    return L.system({
+      name = "NS_gen_a31t_storm",
+      comment = "A31 R samidare channel: sky-blue edge ring, blue glints rising across the area; loops, lean.",
+      props = { "Color Tint = (0.55, 0.6, 1.0, 1.0)" },
+      loop = "Infinite", dur = 1.0,
+      bounds = ("box(%s, %s, -20.0, %s, %s, 300.0)"):format(-r - 80, -r - 80, r + 80, r + 80),
+      emitters = {
+        L.ground({ name = "NE_Edge", comment = "Edge ring.", material = "gen_ring", life = 1.0, rate = 1.5, loop = "Infinite", from = edge * 0.97, to = edge, z = 5, color = c(SKY, 0.8, "0.7 * " .. PULSE) }),
+        L.sparks({ name = "NE_Glints", comment = "10 glints a second rising across the area.", rate = 10, loop = "Infinite", z = 20, shape = "ring", radius = r * 0.6, speed = { 5, 20 }, up = 150,
+          drag = 1.0, life = { 0.5, 0.8 }, size = { 6, 22 }, material = "gen_star", color = c(SKY, 1.1, L.FADE), camera = 20 }),
+      },
+    })
+  end
+
+  -- `a31t_split_arrow` (every split arrow: on each attack and each volley, so many at once). Lean: a blue streak and
+  -- a head glow; loops.
+  E.a31t_split_arrow = function(L)
+    return L.system({
+      name = "NS_gen_a31t_split_arrow",
+      comment = "A31 R split arrow in flight: blue streak, head glow; loops, lean.",
+      props = { "Color Tint = (0.55, 0.6, 1.0, 1.0)" },
+      loop = "Infinite", dur = 1.0,
+      bounds = "box(-250.0, -250.0, -50.0, 250.0, 250.0, 300.0)",
+      emitters = {
+        L.emitter({ name = "NE_Shaft", comment = "Streak 25 x 150 cm along the flight.", material = "gen_streak", life = 0.06, rate = 20, loop = "Infinite", face = "axis",
+          spawn = { L.pos(0, 0, 100) },
+          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(25.0, 150.0) * %s };"):format(L.S), L.color(c(SKY, 1.1, "1.0")) } }),
+        L.glow({ name = "NE_Head", comment = "Head glow 50 cm.", material = "gen_glow", life = 0.06, rate = 20, loop = "Infinite", z = 100, camera = 30, from = 50, to = 50, color = c(SKY, 0.9, "1.0") }),
+      },
+    })
+  end
+
+  -- `a31t_split_hit` (a split arrow hits). Lean: a small blue flash and a few glints; 0.3 s.
+  E.a31t_split_hit = function(L)
+    local fade = L.FADE
+    return L.system({
+      name = "NS_gen_a31t_split_hit",
+      comment = "A31 R split arrow hit: small blue flash, glints, 0.3 s; lean.",
+      props = { "Color Tint = (0.26, 0.72, 1.0, 1.0)" },
+      dur = 0.5,
+      bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 220.0)",
+      emitters = {
+        L.glow({ name = "NE_Flash", comment = "Blue flash 90 cm.", material = "gen_glow", life = 0.12, z = 100, camera = 40, from = 70, to = 100, color = c(SKY, 0.9, fade) }),
+        L.sparks({ name = "NE_Glints", comment = "6 glints.", count = 6, z = 100, radius = 10, speed = { 150, 300 }, up = 40, drag = 3.0, life = { 0.12, 0.25 }, size = { 5, 22 },
+          material = "gen_star", color = c(SKY, 1.3, fade), camera = 40 }),
+      },
+    })
+  end
+end

@@ -1145,3 +1145,86 @@ catalog 共 1095 cue（`docs/character_pipeline/presentation/cue-catalog.md`）�
   - `a27d_hammer`（暴虐之鎚飛行）→ `NS_gen_a27d_hammer`：青銅光、旋轉金新月、火花拖尾，循環；`a27d_impact`（命中暈眩）→ `NS_gen_a27d_impact`：青銅閃光、地裂、環、塵土、金火花。
   - `a27t_aura`（鬼柴田 20～28 秒）→ `NS_gen_a27t_oni`：繞身鬼紅紫火舌、腳下鬼紋法陣、火星，循環。
 - 實機（`target/fxgen/b69/shibata_katsuie`，live 執行檔）：5 個 cue 都實機確認。`fx_overlap_check` 指出鎚命中和共用暈眩色相接近（18 度，同一目標同時出現），屬預期。戰旗施放時頭上的白光是共用的 `relocate_sound`。驗收圖 `ingame_b69_shibata.jpg`。
+
+## 動作修正後重錄（B 的面向與時間軸修正，omfue c8a4bbe8、主 repo 5a402a1e）
+
+- B 修了面向，FlowHMR 爆擊改成 0.35～1.75 秒，施法只播放出手前 0.6 秒，Sword_Attack 從 0.2 秒起播，Spell_Simple_Shoot 出手點從 0.5 秒改到 0.3 秒，命中時間都沒改。27 位已有專屬特效、動作受影響的英雄全部用 live 執行檔重錄（`target/fxgen/r1/<hero>`），結果如下：
+  - FlowHMR／面向（B04、A13、B01、A07、B27、A01、C16）：爆擊與普攻的命中特效都在揮擊或刺擊到位時出現，位置正確。
+  - Sword_Attack（A05、A06、A08、A09、A20、A22、A24、A25、A27）：技能與普攻特效跟舊錄影一致。
+  - Spell_Simple_Shoot（A03、A04、A10、A11、A15、A16、A17、A18、A19、A21、A23）：伸手出手後約 0.2～0.3 秒目標出現命中閃光，這段是飛行時間，時機合理。
+- 27 位都不需要改特效。寧寧命中時身上的粉紅光是 `a15t_lifesteal`（命中後吸血），本來就在命中時出現。井伊手上沒有武器，舊錄影也一樣。
+- 錄影前 `build_ue_moba --build-only` 會跑 `dream_assets ensure`，所以錄影期間不要建置或改 `.dfs`。這次服部、德川撞到我同時建置的丹羽資產而失敗；本多一次是 300 秒錄影時限，同時建置拖慢了錄影。三位都補錄成功。
+- `scripts/tests/fx_gen_test.lua` 的「規則對應 cue 數量 > 500」改成 > 300：專屬特效越多，規則對應的 cue 就越少，這個檢查只要確定規則還涵蓋大部分清單。
+
+## 第 70 批：羽柴秀吉專屬特效（邪法、創念、縛足之沼、鳳凰召來、天火）
+
+- 新檔 `scripts/fx_gen/effects_hideyoshi.lua`，換掉 7 列通用對應；緩速留共用。配色：術法用日金，鳳凰用橘金火，青蛙用蛙綠，沼澤用濁褐：
+  - `a28w_frog_sound`（邪法，範圍 500）→ `NS_gen_a28w_hex`：金綠閃光、到 500 邊界的綠環、綠煙、金星點；`a28w_frog_model`（青蛙狀態）→ `NS_gen_a28w_frog`：腳下綠漩渦與上升泡泡，循環、精簡。
+  - `a28e_wave`（創念的每一次彈跳，帶 `to`，只畫在出發點）→ `NS_gen_a28e_wave`：金閃光、環、金星點。
+  - `a28r_swamp`（縛足之沼每一跳，範圍 500）→ `NS_gen_a28r_swamp`：泥泡、濁色地面光、淡邊界環，精簡。
+  - `a28te_meteors`（天火每一波，範圍取最小的 700）→ `NS_gen_a28te_meteors`：落下的火條、到邊界的環、火舌。
+  - `a28tw_fire_projectile`／`a28t_phoenix_death`（鳳凰火彈與鳳凰消散）→ `NS_gen_a28tw_fire`／`NS_gen_a28t_phoenix_end`。這兩個 cue 在錄影腳本裡沒有觸發，只有預覽確認。
+- 實機（`target/fxgen/r1`、`target/fxgen/n1/hashiba_hideyoshi`）：第一次錄影時創念的金光在淺色地面上太淡，泥泡也偏淡；加大、加亮後重錄確認。驗收圖 `ingame_b70_hideyoshi.jpg`。
+
+## 第 71 批：石田三成專屬特效（袖毒矢、深淵之握、衰心靈光、兀鷹群）
+
+- 新檔 `scripts/fx_gen/effects_ishida.lua`，換掉 7 列通用對應；中毒狀態、中毒數字和靈光的緩速留共用。配色：毒矢用毒綠，鬼手、靈光、兀鷹用深淵紫：
+  - `a29w_warmup`／`a29w_arrow`／`a29w_impact`（袖毒矢前搖、飛行、命中）→ 袖口聚起的綠毒霧、細綠光條與毒霧拖尾（循環）、綠色毒液濺射。
+  - `a29e_overgrowth_fx`（深淵之握）→ `NS_gen_a29e_grip`：腳下深淵紋、往上抓的紫色鬼爪、紫光點，循環。
+  - `a29r_enfeeble_fx`（衰心靈光，很多敵人同時有）→ `NS_gen_a29r_wither`：下沉的紫光點、淡胸口光，循環、精簡。
+  - `a29t_spirit_glow`／`a29t_spirit_hit_fx`（兀鷹與兀鷹命中）→ 紫色身光、翼形新月、拖尾（循環、精簡）；三道紫爪痕。
+- 實機（`target/fxgen/n1/ishida_mitsunari`）：7 個 cue 都實機確認。驗收圖 `ingame_b71_ishida.jpg`。
+
+## 第 72 批：丹羽長秀專屬特效（狼狩之印、地之牙、火海術、紅富士）
+
+- 新檔 `scripts/fx_gen/effects_niwa.lua`，換掉 7 列通用對應；兩個暈眩留共用。配色：狼魂用靈藍，地之牙用土褐，火海用橘紅，紅富士用熔岩色：
+  - `a30w_wolf_howl`（施放）→ 藍閃光、兩道環、上升靈光；`a30w_call_bird`（被盯上的目標）→ 頭上旋轉的藍紋、腳下淡環，循環。
+  - `a30e_soil_rupture`（地之牙前進）→ `NS_gen_a30e_fang`：身後竄起的岩牙（世界空間）、塵土、土色光，循環；`a30e_toss`（挑飛）→ 地裂、環、飛起的石塊與塵土。
+  - `a30r_burning_ground`（火海每一跳，範圍 475，每次普攻都會產生）→ `NS_gen_a30r_fire_sea`：範圍內持續冒出的火舌、淡地面光、淡邊界環，精簡。
+  - `a30t_volcano`（紅富士施放一次，引導 9～12.5 秒）→ `NS_gen_a30t_volcano`：持續 9 秒的熔岩地面光、邊界環、煙柱、噴起的熔岩火星；`a30t_eruption`（每 0.5 秒一波）→ `NS_gen_a30t_lava`：5 團落下的熔岩與落地環，精簡。
+- 問題與修正：
+  - 一開始岩牙用了不存在的 `gen_spike` 材質，建置失敗，改用 `gen_streak`。
+  - 第一次錄影：火海的地面光是 1.6 倍邊界大小，普攻疊很多層後整個畫面都被染橘；岩牙也看不出來。地面光改成 1.2 倍並調暗，岩牙加大、加亮、加多，然後重錄（`target/fxgen/n2`）。
+- 驗收圖 `ingame_b72_niwa.jpg`。
+
+## 第 73 批：森蘭丸專屬特效（響雨、瞬步、嵐矢、五月雨）
+
+- 新檔 `scripts/fx_gen/effects_ranmaru.lua`，換掉 8 列通用對應；緩速和暈眩留共用，五月雨的範圍提示是共用的 `spell_hint`。配色：箭用天藍，瞬步用花粉紅：
+  - `a31w_arrow_rain`（響雨，範圍 700，持續 5 秒）→ `NS_gen_a31w_rain`：落下的藍箭條、地面小水環、淡邊界環，依 cue 的持續時間循環。預覽時箭太稀太細，錄影前已加密、加粗。
+  - `a31e_blink_start`／`a31e_blink_end`（瞬步離開與抵達）→ 粉紅閃光、環、散開或飄落的花瓣。
+  - `a31r_arrow`／`a31r_impact`（嵐矢飛行與命中）→ 長天藍光條、亮箭頭、風光點拖尾（循環）；藍閃光、環、風痕。
+  - `a31t_arrow_storm`（五月雨引導，範圍 600）→ `NS_gen_a31t_storm`：天藍邊界環與上升光點，循環、精簡；`a31t_split_arrow`／`a31t_split_hit`（分裂箭，每次普攻和每一波都會射）→ 精簡的藍光條與小命中光。
+- 實機（`target/fxgen/n1/mori_ranmaru`）：8 個 cue 都實機確認。驗收圖 `ingame_b73_ranmaru.jpg`。
+
+## 第 74 批：瀧川一益專屬特效（怨靈飛翔斬、忍法．魂、幽魄刀、修羅吞世刀）
+
+- 新檔 `scripts/fx_gen/effects_takigawa.lua`，換掉 4 列通用對應；暈眩和緩速留共用。配色是怨靈紫，刀刃邊緣用冷白：
+  - `a32w_thunderclap`（兩段跳躍的落地，範圍 300）→ `NS_gen_a32w_slam`：紫閃光、地裂、到 300 邊界的環、飛起的怨靈光。
+  - `a32e_siphon_beam`（魂吸，帶 `to`，只畫在施法者身上）→ `NS_gen_a32e_siphon`：被吸進身體的紫色魂光、胸口光，依 cue 的持續時間循環。
+  - `a32r_void_glow`（虛空）→ `NS_gen_a32r_void`：暗紫身光、腳下虛空漩渦、上升光點，循環。
+  - `a32t_sonic_wave`（刀氣，寬度從 100 擴到 500）→ `NS_gen_a32t_wave`：取中間寬度約 770 cm 的紫色新月、白色刃緣、身後撕下的怨靈光，循環。
+- 實機（`target/fxgen/n1/takigawa_kazumasu`）：4 個 cue 都實機確認，魂吸畫在施法者身上，沒有塌回腳下。驗收圖 `ingame_b74_takigawa.jpg`。
+
+## 第 75 批：本多正信專屬特效（鬼軀之步、傷害加深）
+
+- 新檔 `scripts/fx_gen/effects_masanobu.lua`，換掉 2 列通用對應。黑暗召喚與腐化靈光沒有可見的 cue：
+  - `a33e_ghost_glow` → `NS_gen_a33e_ghost`：暗紫身光、世界空間的鬼影拖尾、腳下淡漩渦，循環。
+  - `a33t_mark_glow` → `NS_gen_a33t_mark`：頭上旋轉的冷藍紋章、腳下藍環，循環。
+- 實機（`target/fxgen/n1/honda_masanobu`）：2 個 cue 都實機確認。驗收圖 `ingame_b75_masanobu.jpg`（放大圖）。
+
+## 第 76 批：島左近專屬特效（焰襲、熾焰封魔、焦灼之火）
+
+- 新檔 `scripts/fx_gen/effects_sakon.lua`，換掉 3 列通用對應；封魔留共用沉默，暈眩留共用。配色是怒焰的橘紅，底部帶深紅：
+  - `a35w_flame_path`（焰襲，帶 `to`）→ `NS_gen_a35w_path`：起點火光，加上沿 +X 用固定速度丟出的 4 團火（照黑田火牆的做法，靠 drag 停下）。
+  - `a35e_blast`（範圍 500）→ `NS_gen_a35e_blaze`：火閃光、到 500 邊界的環、半徑一半處的一圈火舌、往外噴的火星。
+  - `a35t_blast`（焦灼之火 5 跳，範圍 500）→ `NS_gen_a35t_pulse`：深紅火環、身邊一圈火舌、地面光，精簡。
+- 實機（`target/fxgen/n1/shima_sakon`）：3 個 cue 都實機確認，焰襲的火團沿衝刺路徑排開。驗收圖 `ingame_b76_sakon.jpg`。
+
+## 第 77 批：前野長康專屬特效（潛影術、地刺陷阱、苦楚秘釀、奪命攻擊）
+
+- 新檔 `scripts/fx_gen/effects_maeno.lua`，換掉 4 列通用對應；地刺的緩速和奪命攻擊的暈眩留共用，隱形的地雷本身不顯示。配色：潛影用灰綠，地刺用鐵土，秘釀與奪命攻擊用血紅：
+  - `a36w_windwalk` → `NS_gen_a36w_fade`：吞沒他的暗煙、灰綠風痕、淡環。
+  - `a36e_explosion`（範圍 500）→ `NS_gen_a36e_spikes`：地裂、到 500 邊界的環、範圍內刺出的鐵刺、塵土。
+  - `a36r_armlet_glow` → `NS_gen_a36r_brew`：血紅身光、上升紅泡泡、淡紅環，循環。
+  - `a36t_blood_impact` → `NS_gen_a36t_blow`：血紅十字斬、閃光、血滴。
+- 實機（`target/fxgen/n1/maeno_nagayasu`）：4 個 cue 都實機確認。驗收圖 `ingame_b77_maeno.jpg`。
