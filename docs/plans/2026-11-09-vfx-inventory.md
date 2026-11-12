@@ -1074,3 +1074,13 @@ catalog 共 1095 cue（`docs/character_pipeline/presentation/cue-catalog.md`）�
   - `a20t_tidehunter_model`（海賊大名狀態）→ `NS_gen_a20t_daimyo`：腳下深藍水漩、浪花環、上升水光點，循環。
 - 第一次錄影（b62）在 05:29 被外部終止（session 重啟），跟特效無關；重錄為 b62b。
 - 實機（`target/fxgen/b62b/kuki_yoshitaka`，live 執行檔）：6 個 cue 都實機確認，沒有撞色。驗收圖 `ingame_b62_kuki.jpg`。
+
+## 第 63 批：瑞龍院日秀專屬特效（竊魔、半刃擊、能量壓迫、珍珠圓盤、偽情報）
+
+- 新檔 `scripts/fx_gen/effects_zuiryuin.lua`；registry 換掉 7 列通用對應（珍珠圓盤施放時的暈眩留共用暈眩）。配色是珍珠白加蓮粉，竊魔與能量壓迫用法力藍，偽情報用暮紫：
+  - `a21d_mana_burn_number`（竊魔）→ `NS_gen_a21d_steal`：藍閃光、收攏的環、上升的藍光點。
+  - `a21w_attack_projectile`（半刃擊開啟）→ `NS_gen_a21w_half_blade`：手部高度的蓮粉光、珍珠星點，循環、精簡。
+  - `a21e_burst`（能量壓迫，範圍 350）→ `NS_gen_a21e_press`：壓向目標的藍環，接著爆閃、到實際 350 邊界的衝擊環、法力碎片。
+  - `a21r_pearl`（圓盤射出的珍珠）→ `NS_gen_a21r_pearl`：珍珠光、蓮粉光暈、短拖尾，循環、精簡；`a21r_natures_attendants`（圓盤回血光環）→ `NS_gen_a21r_regen`：上升的蓮粉星點、淡粉環，循環。
+  - `a21t_overhead`（被偽情報欺騙的敵人）→ `NS_gen_a21t_deceived`：頭上轉動的暮紫漩渦、往下飄的紫光點，循環；`a21t_sad_bone`（偽情報施放）→ `NS_gen_a21t_cast`：紫煙、珍珠閃光、紫星。
+- 實機（`target/fxgen/b63/zuiryuin_nisshu`，live 執行檔）：7 個 cue 都實機確認，沒有撞色。驗收圖 `ingame_b63_zuiryuin.jpg`。

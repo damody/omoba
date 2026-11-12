@@ -551,5 +551,7 @@ require("fx_gen.effects_inaba")(E)
 require("fx_gen.effects_kuroda")(E)
 -- A20 九鬼嘉隆 dedicated (effects_kuki.lua).
 require("fx_gen.effects_kuki")(E)
+-- A21 瑞龍院日秀 dedicated (effects_zuiryuin.lua).
+require("fx_gen.effects_zuiryuin")(E)
 
 return E

@@ -332,5 +332,13 @@ return {
   a20e_burst = { system = "NS_gen_a20e_burst", tint = { 0.3, 0.8, 1.0 } },
   a20r_wave = { system = "NS_gen_a20r_wave", tint = { 0.3, 0.8, 1.0 }, loop = true, face = true },
   a20t_tidehunter_model = { system = "NS_gen_a20t_daimyo", tint = { 0.3, 0.8, 1.0 }, loop = true, face = true },
+  -- A21 瑞龍院日秀 dedicated (effects_zuiryuin.lua).
+  a21d_mana_burn_number = { system = "NS_gen_a21d_steal", tint = { 0.3, 0.55, 1.0 } },
+  a21w_attack_projectile = { system = "NS_gen_a21w_half_blade", tint = { 1.0, 0.5, 0.7 }, loop = true, face = true },
+  a21e_burst = { system = "NS_gen_a21e_press", tint = { 0.3, 0.55, 1.0 } },
+  a21r_pearl = { system = "NS_gen_a21r_pearl", tint = { 1.0, 0.5, 0.7 }, loop = true, face = true },
+  a21r_natures_attendants = { system = "NS_gen_a21r_regen", tint = { 1.0, 0.5, 0.7 }, loop = true, face = true },
+  a21t_overhead = { system = "NS_gen_a21t_deceived", tint = { 0.7, 0.4, 1.0 }, loop = true, face = true },
+  a21t_sad_bone = { system = "NS_gen_a21t_cast", tint = { 0.7, 0.4, 1.0 } },
   nyx_mana_burn_flames = { system = "NS_gen_b04w_fire_hit", tint = { 0.35, 0.4, 1.0 } },
 }
