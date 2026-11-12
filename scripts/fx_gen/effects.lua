@@ -4,24 +4,22 @@
 local E = {}
 
 -- `cast`: drawn at the caster's feet on every cast of every hero (OmUnitActor CatalogCue). Quick and small, so it never
--- stands between the skills: a dark ground disc for contrast, two rings opening from the feet, a short flash at the
--- body and motes rising from the rim. Colour is the cue's Tint (the row's EffectTint, blue by default).
+-- stands between the skills. A cast is a release upward, not an area, so no ring (vfx shape inventory 2026-11-12): a
+-- pillar of light from the feet, a short flash at the body and motes rising round it. Colour is the cue's Tint (the
+-- row's EffectTint, blue by default).
 E.cast = function(L)
   local fade = L.FADE
   return L.system({
     name = "NS_gen_cast",
-    comment = "Every cast: dark disc, two rings opening from the feet, a body flash and rising motes, 0.45 s. Tint = cue colour.",
+    comment = "Every cast: a pillar of light from the feet, a body flash and rising motes, 0.45 s. Tint = cue colour.",
     props = { "Color Tint = (0.1, 0.45, 0.9, 1.0)" },
     dur = 0.6,
     bounds = "box(-250.0, -250.0, -20.0, 250.0, 250.0, 320.0)",
     emitters = {
-      L.ground({ name = "NE_Shade", comment = "Dark disc 240 cm under the rings, for contrast on a bright ground.",
-        material = "shade", life = 0.4, from = 200, to = 260, z = 2, sort = -1,
-        color = L.rgb(0, 0, 0, "0.75 * " .. fade) }),
-      L.ground({ name = "NE_Ring", comment = "Main ring 110 -> 300 cm, eased out.", material = "gen_ring", life = 0.38,
-        from = 110, to = 300, ease = "out", z = 4, color = L.tint(3.0, fade .. " * " .. fade) }),
-      L.ground({ name = "NE_RingInner", comment = "Thin inner ring 60 -> 200 cm, 0.06 s later.", material = "gen_ring",
-        life = 0.3, at = 0.06, from = 60, to = 200, ease = "out", z = 5, color = L.tint(4.0, fade) }),
+      L.emitter({ name = "NE_Pillar", comment = "Pillar of light 70 x 320 cm from the feet, growing up, 0.35 s.", material = "gen_streak", life = 0.35,
+        count = 1, dur = 0.6, camera = 20, spawn = { L.pos(0, 0, 160) },
+        update = { ("Vector2 Particles.SpriteSize = hlsl { float2(70.0 * (1.0 - Particles.NormalizedAge * 0.5), 320.0 * lerp(0.5, 1.0, Particles.NormalizedAge)) * %s };"):format(L.S),
+          L.color(L.tint(2.6, fade)) } }),
       L.glow({ name = "NE_Flash", comment = "Body flash 150 -> 210 cm at the body centre, 0.14 s.", material = "gen_glow",
         life = 0.14, z = 90, camera = 45, from = 150, to = 210, color = L.tint(1.6, fade) }),
       L.glow({ name = "NE_Star", comment = "White-hot star core 110 cm, 0.1 s.", material = "gen_star", life = 0.1, z = 90,
@@ -38,12 +36,13 @@ end
 
 -- `fx_hit`: every damage taken, on the struck unit (OmUnitActor::OnDamageCue). The most frequent effect in a fight, so it
 -- is small and short (0.25 s), and many of them overlapping must not burn white: a dark core under a warm flash, a
--- camera-facing snap ring and a spray of sparks, at the body centre.
+-- tilted cut of light and a spray of sparks, at the body centre (no ring: one unit is hit, vfx shape inventory
+-- 2026-11-12).
 E.fx_hit = function(L)
   local fade = L.FADE
   return L.system({
     name = "NS_gen_fx_hit",
-    comment = "Every hit taken: dark core, warm flash, snap ring and sparks at the body, 0.25 s.",
+    comment = "Every hit taken: dark core, warm flash, a tilted cut and sparks at the body, 0.25 s.",
     props = { "Color Tint = (1.0, 0.42, 0.08, 1.0)" },
     dur = 0.4,
     bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 260.0)",
@@ -54,8 +53,11 @@ E.fx_hit = function(L)
         from = 90, to = 140, color = L.tint(2.2, fade) }),
       L.glow({ name = "NE_Star", comment = "Star 100 cm, random turn.", material = "gen_star", life = 0.09, z = 95, camera = 45, from = 100,
         to = 60, spin = true, color = L.tint(3.0, fade) }),
-      L.glow({ name = "NE_Snap", comment = "Snap ring 40 -> 150 cm.", material = "gen_ring", life = 0.16, z = 95, camera = 45, from = 40,
-        to = 150, color = L.tint(2.5, fade .. " * " .. fade) }),
+      L.emitter({ name = "NE_Snap", comment = "Cut of light 150 x 30 cm, tilted 25-65 degrees either way, 0.12 s.", material = "gen_streak", life = 0.12,
+        count = 1, dur = 0.4, camera = 45,
+        spawn = { L.pos(0, 0, 95), "float Particles.SpriteRotation = hlsl { (Particles.MaterialRandom > 0.5 ? 1.0 : -1.0) * lerp(25.0, 65.0, frac(Particles.MaterialRandom * 9.1)) };" },
+        update = { ("Vector2 Particles.SpriteSize = hlsl { float2(30.0 * (1.0 - Particles.NormalizedAge), 150.0 * saturate(Particles.Age / 0.03)) * %s };"):format(L.S),
+          L.color(L.tint(2.6, fade)) } }),
       L.sparks({ name = "NE_Sparks", comment = "8 sparks.", count = 8, z = 95, camera = 45, radius = 8, speed = { 250, 520 }, drag = 5.0,
         life = { 0.14, 0.24 }, size = { 6, 34 }, color = L.tint(5.0, fade) }),
     },
@@ -88,12 +90,13 @@ E.fx_attack = function(L)
   })
 end
 
--- `fx_impact_ring`: a projectile's impact (OnProjectileImpactCue), on the struck unit: a flat ring and a small burst.
+-- `fx_impact_ring`: a projectile's impact (OnProjectileImpactCue), on the struck unit: a burst, a star and sparks. One
+-- unit is hit, not an area, so no ground ring (vfx shape inventory 2026-11-12); the name is the runtime's.
 E.fx_impact_ring = function(L)
   local fade = L.FADE
   return L.system({
     name = "NS_gen_fx_impact_ring",
-    comment = "Projectile impact: camera-facing burst, sparks and a ground ring, 0.3 s.",
+    comment = "Projectile impact: camera-facing burst, a snapping star and sparks, 0.3 s.",
     props = { "Color Tint = (1.0, 0.45, 0.04, 1.0)" },
     dur = 0.45,
     bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 260.0)",
@@ -102,8 +105,8 @@ E.fx_impact_ring = function(L)
         color = L.tint(2.0, fade) }),
       L.sparks({ name = "NE_Sparks", comment = "10 sparks.", count = 10, z = 90, camera = 45, radius = 10, speed = { 200, 450 }, drag = 4.0,
         life = { 0.15, 0.28 }, size = { 6, 30 }, color = L.tint(5.0, fade) }),
-      L.ground({ name = "NE_Ring", comment = "Ground ring 60 -> 200 cm.", material = "gen_ring", life = 0.28, from = 60, to = 200,
-        ease = "out", color = L.tint(2.5, fade .. " * " .. fade) }),
+      L.glow({ name = "NE_Snap", comment = "Star 130 -> 60 cm, 0.1 s.", material = "gen_star", life = 0.1, z = 90, camera = 50, from = 130, to = 60,
+        spin = true, color = L.tint(3.0, fade) }),
     },
   })
 end
@@ -119,7 +122,7 @@ E.fx_crit = function(L)
   end
   return L.system({
     name = "NS_gen_fx_crit",
-    comment = "Critical hit: dark core, gold cross of cuts, star and ring, 0.35 s.",
+    comment = "Critical hit: dark core, gold cross of cuts, star and sparks, 0.35 s; no ring (one unit is hit).",
     props = { "Color Tint = (1.0, 0.55, 0.05, 1.0)" },
     dur = 0.5,
     bounds = "box(-250.0, -250.0, -20.0, 250.0, 250.0, 320.0)",
@@ -130,8 +133,8 @@ E.fx_crit = function(L)
       cut("NE_Cut2", "-45.0", 0.03),
       L.glow({ name = "NE_Star", comment = "Gold star 200 cm.", material = "gen_star", life = 0.14, z = 95, camera = 45, from = 200, to = 120,
         spin = true, color = L.tint(3.0, fade) }),
-      L.glow({ name = "NE_Ring", comment = "Ring 60 -> 260 cm.", material = "gen_ring", life = 0.22, z = 95, camera = 45, from = 60, to = 260,
-        color = L.tint(2.5, fade .. " * " .. fade) }),
+      L.glow({ name = "NE_Flash", comment = "Gold flash 140 -> 240 cm.", material = "gen_glow", life = 0.16, z = 95, camera = 45, from = 140, to = 240,
+        color = L.tint(1.4, fade) }),
       L.sparks({ name = "NE_Sparks", comment = "16 gold sparks.", count = 16, z = 95, camera = 45, radius = 10, speed = { 350, 750 }, drag = 4.0,
         life = { 0.2, 0.35 }, size = { 8, 46 }, color = L.tint(5.0, fade) }),
     },
@@ -297,12 +300,13 @@ end
 -- A pulse that rises and falls over a particle's life (0 at birth and death, 1 halfway).
 local PULSE = "sin(3.1416 * Particles.NormalizedAge)"
 
--- `fx_stun` and every package's *_stunned: three gold stars circling over the head, a halo ring and a soft glow, looping.
+-- `fx_stun` and every package's *_stunned: three gold stars circling over the head and a soft glow, looping (no halo
+-- ring: vfx shape inventory 2026-11-12).
 E.stun = function(L)
   local orbit = "(float(Particles.UniqueID) * 2.0944 + Particles.Age * 6.2832)"
   return L.system({
     name = "NS_gen_stun",
-    comment = "Stun: three stars circling over the head, halo ring, soft glow; loops until the status ends.",
+    comment = "Stun: three stars circling over the head, soft glow; loops until the status ends.",
     props = { "Color Tint = (1.0, 0.75, 0.15, 1.0)" },
     loop = "Infinite", dur = 1.0,
     bounds = "box(-150.0, -150.0, 80.0, 150.0, 150.0, 260.0)",
@@ -316,50 +320,42 @@ E.stun = function(L)
           ("Position Particles.Position = hlsl { float3(cos(%s) * 48.0, sin(%s) * 48.0, 165.0 + 8.0 * sin(2.0 * %s)) * %s };"):format(orbit, orbit, orbit, L.S),
           ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * (34.0 + 8.0 * sin(Particles.Age * 18.0)) * %s };"):format(L.S),
           L.color(L.tint(4.0, "1.0")) } }),
-      L.ground({ name = "NE_Halo", comment = "Halo ring 70 -> 110 cm at head height, two pulses a second.", material = "gen_ring", life = 0.5,
-        rate = 2, loop = "Infinite", z = 160, from = 70, to = 110, color = L.tint(2.2, PULSE) }),
       L.glow({ name = "NE_Glow", comment = "Soft glow 110 cm at the head.", material = "gen_glow", life = 0.5, rate = 4, loop = "Infinite",
         z = 165, from = 110, to = 110, color = L.tint(0.8, "0.6 * " .. PULSE) }),
     },
   })
 end
 
--- Shield / guard statuses (`b06r_guard_glow`, `a07w_shield`): a shell of light round the body, a rim, a ground ring and
--- motes rising, looping.
+-- Shield / guard statuses (`b06r_guard_glow`, `a07w_shield`): a shell of light round the body, a shield plate in front
+-- and motes rising, looping. A guard is on the unit, not an area: no ring (vfx shape inventory 2026-11-12).
 E.guard = function(L)
   return L.system({
     name = "NS_gen_guard",
-    comment = "Guard: shell of light round the body, rim, ground ring, rising motes; loops.",
+    comment = "Guard: shell of light round the body, shield plate, rising motes; loops.",
     props = { "Color Tint = (1.0, 0.7, 0.2, 1.0)" },
     loop = "Infinite", dur = 1.0,
     bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 300.0)",
     emitters = {
       L.glow({ name = "NE_Shell", comment = "Shell 230 cm at the body, three overlapping pulses.", material = "gen_glow", life = 0.9, rate = 3.3,
         loop = "Infinite", z = 90, camera = 30, from = 220, to = 240, color = L.tint(0.7, "0.55 * " .. PULSE) }),
-      L.glow({ name = "NE_Rim", comment = "Rim ring 200 -> 235 cm.", material = "gen_ring", life = 0.9, rate = 1.6, loop = "Infinite", z = 90,
-        camera = 30, from = 200, to = 235, color = L.tint(1.8, "0.8 * " .. PULSE) }),
-      L.ground({ name = "NE_Ground", comment = "Ground ring 170 -> 190 cm.", material = "gen_ring", life = 1.0, rate = 2, loop = "Infinite",
-        from = 170, to = 190, color = L.tint(1.6, "0.7 * " .. PULSE) }),
+      L.glow({ name = "NE_Plate", comment = "Shield plate 200 cm in front of the body, pulsing.", material = "gen_shield", life = 0.9, rate = 2,
+        loop = "Infinite", z = 95, camera = 45, from = 190, to = 205, color = L.tint(1.1, "0.7 * " .. PULSE) }),
       L.sparks({ name = "NE_Motes", comment = "8 motes a second rising round the body.", rate = 8, loop = "Infinite", shape = "ring", radius = 70,
         z = 10, speed = { 5, 20 }, up = 240, drag = 0.5, life = { 0.6, 0.9 }, size = { 7, 34 }, color = L.tint(4.0, L.FADE) }),
     },
   })
 end
 
--- Empowering statuses (`b06w_rally_glow` rally, `a02e_bow_glow` haste, `b06r_cooldown_tint`): rings opening from the feet
--- and light streaks rising, looping. Lighter than the guard: it is on many units at once.
+-- Empowering statuses (`b06w_rally_glow` rally, `a02e_bow_glow` haste, `b06r_cooldown_tint`): a body glow and light
+-- streaks rising, looping (no ring: vfx shape inventory 2026-11-12). Lighter than the guard: it is on many units at once.
 E.buff_aura = function(L)
   return L.system({
     name = "NS_gen_buff_aura",
-    comment = "Empower: rings opening from the feet, rising streaks; loops.",
+    comment = "Empower: body glow, rising streaks; loops.",
     props = { "Color Tint = (1.0, 0.35, 0.08, 1.0)" },
     loop = "Infinite", dur = 1.0,
     bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 320.0)",
     emitters = {
-      L.ground({ name = "NE_Shade", comment = "Faint dark disc 180 cm.", material = "shade", life = 1.0, rate = 2, loop = "Infinite", z = 2,
-        from = 180, to = 180, sort = -1, color = L.rgb(0, 0, 0, "0.3 * " .. PULSE) }),
-      L.ground({ name = "NE_Ring", comment = "Ring 60 -> 210 cm, 1.4 a second.", material = "gen_ring", life = 0.7, rate = 1.4, loop = "Infinite",
-        from = 60, to = 210, ease = "out", z = 4, color = L.tint(3.6, L.FADE) }),
       L.glow({ name = "NE_Body", comment = "Body glow 170 cm, pulsing.", material = "gen_glow", life = 0.8, rate = 2.5, loop = "Infinite", z = 80,
         camera = 30, from = 160, to = 180, color = L.tint(0.8, "0.6 * " .. PULSE) }),
       L.sparks({ name = "NE_Rise", comment = "14 streaks a second rising round the body.", rate = 14, loop = "Infinite", shape = "ring", radius = 55,
@@ -381,7 +377,7 @@ E.poison_status = function(L)
         z = 90, camera = 30, from = 160, to = 160, sort = -1, color = L.rgb(0.04, 0.0, 0.06, "0.35 * " .. PULSE) }),
       L.glow({ name = "NE_Glow", comment = "Green glow 170 cm.", material = "gen_glow", life = 0.8, rate = 2.5, loop = "Infinite", z = 90,
         camera = 30, from = 170, to = 200, color = L.tint(1.0, "0.8 * " .. PULSE) }),
-      L.emitter({ name = "NE_Bubbles", comment = "6 bubbles a second rising from the body.", material = "gen_ring", life = { 0.5, 0.8 }, rate = 6,
+      L.emitter({ name = "NE_Bubbles", comment = "6 bubbles a second rising from the body.", material = "gen_glow", life = { 0.5, 0.8 }, rate = 6,
         loop = "Infinite", dur = 1.0, camera = 30,
         spawn = { L.pos(0, 0, 60), "ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = 45.0);",
           "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 110.0));" },
@@ -399,20 +395,16 @@ E.poison_status = function(L)
   })
 end
 
--- Frost statuses (`a34e_frost` slow, `a34r_frost` frostbite, `a34w_frozen` freeze): an icy ground disc, glints flashing
--- on the body, cold mist and snow drifting down, looping.
+-- Frost statuses (`a34e_frost` slow, `a34r_frost` frostbite, `a34w_frozen` freeze): glints flashing on the body, cold
+-- mist and snow drifting down, looping (no ground disc or ring: vfx shape inventory 2026-11-12).
 E.frost_status = function(L)
   return L.system({
     name = "NS_gen_frost_status",
-    comment = "Frost: icy ground disc and ring, glints on the body, cold mist, falling snow; loops.",
+    comment = "Frost: glints on the body, cold mist, falling snow; loops.",
     props = { "Color Tint = (0.35, 0.75, 1.0, 1.0)" },
     loop = "Infinite", dur = 1.0,
     bounds = "box(-180.0, -180.0, -20.0, 180.0, 180.0, 260.0)",
     emitters = {
-      L.ground({ name = "NE_Ice", comment = "Icy disc 190 cm.", material = "gen_glow", life = 1.0, rate = 2, loop = "Infinite", z = 3,
-        from = 190, to = 190, color = L.tint(1.3, "0.8 * " .. PULSE) }),
-      L.ground({ name = "NE_Ring", comment = "Frost ring 175 cm.", material = "gen_ring", life = 1.0, rate = 2, loop = "Infinite", z = 4,
-        from = 170, to = 180, color = L.tint(2.0, PULSE) }),
       L.glow({ name = "NE_Mist", comment = "Cold mist 200 cm at the legs.", material = "gen_glow", life = 1.0, rate = 2, loop = "Infinite", z = 50,
         camera = 30, from = 190, to = 210, color = L.rgb(0.55, 0.75, 0.95, "0.35 * " .. PULSE) }),
       L.emitter({ name = "NE_Glints", comment = "6 glints a second flashing on the body.", material = "gen_star", life = 0.3, rate = 6,
@@ -671,6 +663,8 @@ require("fx_gen.effects_takanobu")(E)
 require("fx_gen.effects_yoshitatsu")(E)
 -- C25 茶茶 dedicated (effects_chacha.lua).
 require("fx_gen.effects_chacha")(E)
+-- Items batch 2 dedicated (effects_items_2.lua).
+require("fx_gen.effects_items_2")(E)
 -- Items batch 1 dedicated (effects_items_1.lua).
 require("fx_gen.effects_items_1")(E)
 -- C18～C24 dedicated (effects_c18_c24.lua).

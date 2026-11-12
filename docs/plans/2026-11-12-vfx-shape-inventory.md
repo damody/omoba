@@ -77,3 +77,44 @@
 2. `fx_gen.lua` 依 `2026-11-12-vfx-shape-needs.tsv` 檢查：非範圍類的 cue 帶圓環就報出來，讓 `fx_gen_test` 守住這條規則。
 3. 範圍類的邊界環改讀 `User.Radius`。
 4. 先挑預設對戰陣容的英雄改一批，實機錄影比對改前和改後，再推到其他英雄、道具與通用系統。
+
+## 進度
+
+### 第一步：形狀與檢查（omoba c3012bf1）
+
+- **新形狀：** `kit.lua` 新增 `K.slash`（斬痕）、`K.rise`（上升光柱）、`K.beam`（光束，讀 `To`）、`K.dash`（殘影直線）、`K.edge`（範圍邊界）。
+- **範圍圈：** `K.burst` 的 `area = true` 和 `K.status` 的 `edge` 改讀 `User.Radius`，沒收到半徑時才用原本寫的大小。
+- **檢查：** `fx_gen_test` 擋下非範圍 cue 的圓環。`fx_gen/ring_pending.lua` 是還沒修的清單（開始時 324 項），只能減少：新增的圓環會被擋下，修好的必須從清單移除。
+
+### 第 135 批：道具第二批（新形狀）與共用特效拿掉圓環
+
+道具第二批 9 個 cue，`scripts/fx_gen/effects_items_2.lua`，錄影在 `target/fxgen/i2/{books,tools,spear}`。驗收圖：`ingame_b135_items2.jpg`、`ingame_b135_spear.jpg`。
+
+| 道具 | cue | 形狀 | 結果 |
+|---|---|---|---|
+| 雷雲之書 | `thunderstorms_cloud` | 範圍：邊界圈讀實際半徑，加煙 | 邊界圈等於技能範圍 |
+| 雷雲之書 | `thunderstorms_bolt` | 單體命中：天上落雷，不畫圈 | 清楚 |
+| 天雷之書 | `storm_call_lightning` | 範圍：金色落雷，邊界圈讀實際半徑 | 清楚 |
+| 赤雷卷 | `red_lightning_bolt` | 光束：從施放者拉到目標的紅色閃電 | 清楚 |
+| 落石之書 | `rockfall_meteor` | 範圍：邊界圈加裂地、碎石 | 清楚 |
+| 爆裂彈 | `snapjaw_rocket_explosion` | 範圍：邊界圈加火焰 | 清楚 |
+| 手裏劍 | `shuriken_projectile` | 飛行體：旋轉鋼星 | 清楚 |
+| 軍糧丸 | `rations_restore` | 自身施放：綠色光柱上升 | 清楚，沒有圓環 |
+| 蜻蛉切 | `nyx_mana_burn_flames` | 單體命中：藍色火焰往上竄 | 看得到 |
+
+共用特效拿掉圓環。對照圖 `ingame_b135_shared_before_after.jpg`：上排是改前，下排是改後，錄影在 `target/fxgen/s1/murakami_yoshikiyo`。
+
+| 系統 | 用在哪裡 | 改成 |
+|---|---|---|
+| `NS_gen_cast` | 每次施放 | 腳下的暗盤和兩道圈，換成往上升的光柱 |
+| `NS_gen_fx_hit` | 每次受到傷害 | 擴散的圈換成斜向斬光 |
+| `NS_gen_fx_impact_ring` | 投射物命中 | 地面圈換成星芒 |
+| `NS_gen_fx_crit`、`NS_gen_item_crimson_crit` | 暴擊 | 拿掉圈，加閃光、火花 |
+| `NS_gen_stun` | 所有暈眩 | 拿掉頭上的光圈，只留繞頭的星星 |
+| `NS_gen_slow` | 所有緩速 | 腳下的盤和圈，換成腿部的冷光 |
+| `NS_gen_guard` | 護盾 | 拿掉邊框圈和地面圈，加盾牌 |
+| `NS_gen_buff_aura` | 增益 | 拿掉腳下的圈和暗盤 |
+| `NS_gen_frost_status` | 冰凍狀態 | 拿掉冰盤和圈 |
+| `NS_gen_poison_status` | 中毒 | 氣泡改成圓點光 |
+
+`fx_gen_test` 也檢查施放、普攻、命中、投射物命中、暴擊、暈眩這幾個原生事件不能畫圈。待修清單從 324 項降到 277 項。

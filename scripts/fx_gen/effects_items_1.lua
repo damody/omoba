@@ -35,8 +35,8 @@ return function(E)
   -- `sakabatou_crit` (reverse-blade sword crit) and the crits `skeleton_king_crit` / `skeleton_king_critical_strike`.
   E.item_sakabatou_crit = function(L) return K.burst(L, { name = "NS_gen_item_sakabatou_crit", comment = "Reverse-blade crit: white crescent, flash, small ring, 0.4 s; lean.",
     tint = t(REVERSE), col = REVERSE, star = { mat = "gen_crescent", size = 230, k = 1.8 }, flash = 150, ring = 210, ring_k = 1.5, dur = 0.5 }) end
-  E.item_crimson_crit = function(L) return K.burst(L, { name = "NS_gen_item_crimson_crit", comment = "Crimson crit: crimson crossed cut, flash, 6 sparks, 0.4 s; lean.",
-    tint = t(SPIDER), col = SPIDER, star = { mat = "gen_cut_cross", size = 240, k = 2.0 }, flash = 170, flash_k = 1.4, ring = 200, ring_k = 1.5, sparks = { n = 10, speed = { 150, 320 }, k = 1.6 }, dur = 0.5 }) end
+  E.item_crimson_crit = function(L) return K.burst(L, { name = "NS_gen_item_crimson_crit", comment = "Crimson crit: crimson crossed cut, flash, 12 sparks; no ring, 0.4 s; lean.",
+    tint = t(SPIDER), col = SPIDER, star = { mat = "gen_cut_cross", size = 240, k = 2.0 }, flash = 170, flash_k = 1.4, sparks = { n = 12, speed = { 150, 360 }, k = 1.6 }, dur = 0.5 }) end
 
   -- `toxic_venom_arrow` (toxic sword's venom shot in flight) and `toxic_venom_impact`.
   E.item_toxic_shot = function(L) return K.flight(L, { name = "NS_gen_item_toxic_shot", comment = "Toxic sword shot: venom-green head, dripping trail; loops, lean.",

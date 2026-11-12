@@ -99,6 +99,11 @@ for line in needs:gmatch('[^\n]+') do
     end
   end
 end
+-- The runtime's own events are not in the packages' list: every cast, every hit, a projectile's impact, a critical
+-- and a stun are on one unit, never an area.
+for _,cue in ipairs({'cast','fx_attack','fx_hit','fx_impact_ring','fx_crit','fx_stun'}) do
+  if ringed(registry[cue].system) then wrong[#wrong+1]=cue..' (native event, '..registry[cue].system..')' end
+end
 table.sort(wrong) table.sort(fixed)
 assert(#wrong==0,'a ring on a cue that is not an area: '..table.concat(wrong,', '))
 assert(#fixed==0,'no ring any more, take it out of fx_gen/ring_pending.lua: '..table.concat(fixed,', '))

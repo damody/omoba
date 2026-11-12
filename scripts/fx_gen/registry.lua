@@ -813,5 +813,14 @@ return {
   generic_lifesteal = { system = "NS_gen_item_lifesteal", tint = { 0.87, 0.17, 0.2 } },
   soul_adder_sleep_birth = { system = "NS_gen_item_sleep_start", tint = { 0.47, 0.53, 0.93 } },
   generic_sleep = { system = "NS_gen_item_sleep", tint = { 0.47, 0.53, 0.93 } },
-  nyx_mana_burn_flames = { system = "NS_gen_b04w_fire_hit", tint = { 0.35, 0.4, 1.0 } },
+  -- Items batch 2 dedicated (effects_items_2.lua).
+  thunderstorms_cloud = { system = "NS_gen_item_storm_cloud", tint = { 0.5, 0.63, 1.0 } },
+  thunderstorms_bolt = { system = "NS_gen_item_storm_bolt", tint = { 0.5, 0.63, 1.0 } },
+  storm_call_lightning = { system = "NS_gen_item_heaven_thunder", tint = { 0.97, 0.87, 0.47 } },
+  red_lightning_bolt = { system = "NS_gen_item_red_thunder", tint = { 1.0, 0.2, 0.17 } },
+  rockfall_meteor = { system = "NS_gen_item_rockfall", tint = { 0.87, 0.5, 0.23 } },
+  snapjaw_rocket_explosion = { system = "NS_gen_item_napalm", tint = { 1.0, 0.43, 0.1 } },
+  shuriken_projectile = { system = "NS_gen_item_shuriken", tint = { 0.8, 0.87, 0.97 }, loop = true, face = true },
+  rations_restore = { system = "NS_gen_item_rations", tint = { 0.47, 0.93, 0.33 } },
+  nyx_mana_burn_flames = { system = "NS_gen_item_mana_burn", tint = { 0.33, 0.43, 1.0 } },
 }

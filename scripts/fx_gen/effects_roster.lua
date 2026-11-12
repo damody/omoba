@@ -28,19 +28,18 @@ return function(E)
     })
   end
 
-  -- Slowed (`b29e_move_slow`): a cold heavy ground disc and drops dragging down at the legs, looping.
+  -- Slowed (`b29e_move_slow`): a cold weight glowing at the legs and drops dragging down, looping (no ground disc or ring:
+  -- vfx shape inventory 2026-11-12).
   E.slow = function(L)
     return L.system({
       name = "NS_gen_slow",
-      comment = "Slow: ground disc and ring at the feet, drag marks falling at the legs; loops.",
+      comment = "Slow: cold weight at the legs, drag marks falling; loops.",
       props = { "Color Tint = (0.35, 0.55, 1.0, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-160.0, -160.0, -20.0, 160.0, 160.0, 200.0)",
       emitters = {
-        L.ground({ name = "NE_Disc", comment = "Disc 170 cm.", material = "gen_glow", life = 1.0, rate = 2, loop = "Infinite", z = 3,
-          from = 170, to = 170, color = L.tint(1.0, "0.7 * " .. PULSE) }),
-        L.ground({ name = "NE_Ring", comment = "Ring 160 cm.", material = "gen_ring", life = 1.0, rate = 2, loop = "Infinite", z = 4,
-          from = 150, to = 165, color = L.tint(2.2, PULSE) }),
+        L.glow({ name = "NE_Weight", comment = "Cold weight 120 cm glowing at the legs, pulsing.", material = "gen_glow", life = 1.0, rate = 2, loop = "Infinite", z = 35,
+          camera = 30, from = 110, to = 125, color = L.tint(1.2, "0.7 * " .. PULSE) }),
         L.sparks({ name = "NE_Drag", comment = "10 drag marks a second at the legs, falling.", rate = 10, loop = "Infinite", shape = "ring", radius = 45,
           z = 90, speed = { 5, 15 }, up = -220, drag = 0.5, life = { 0.3, 0.45 }, size = { 8, 46 }, color = L.tint(3.0, L.FADE) }),
       },
