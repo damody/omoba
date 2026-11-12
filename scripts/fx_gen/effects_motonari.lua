@@ -26,7 +26,6 @@ return function(E)
       bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 280.0)",
       emitters = {
         L.glow({ name = "NE_Flash", comment = ("Flash %d cm."):format(size), material = "gen_glow", life = 0.18, z = 110, camera = 40, from = size * 0.7, to = size, color = c(col, 1.0, fade) }),
-        L.ground({ name = "NE_Ring", comment = "Ring 50 -> 200 cm.", material = "gen_shock", life = 0.25, from = 50, to = 200, ease = "out", z = 4, color = c(col, 0.8, fade) }),
         L.sparks({ name = "NE_Sparks", comment = ("%d sparks."):format(sparks), count = sparks, z = 110, radius = 20, speed = { 150, 380 }, up = 80, drag = 2.5, life = { 0.15, 0.3 },
           size = { 5, 26 }, color = c(col, 1.4, fade), camera = 40 }),
         extra,
@@ -44,7 +43,6 @@ return function(E)
         L.emitter({ name = "NE_Bolt", comment = ("Bolt %d cm tall."):format(tall), material = "gen_bolt", life = 0.18, count = 1, dur = 0.7, camera = 30, spawn = { L.pos(0, 0, tall / 2) },
           update = { ("Vector2 Particles.SpriteSize = hlsl { float2(%s, %s) * %s };"):format(L.num(tall * 0.15), L.num(tall), L.S), L.color(c(col, 1.5, fade)) } }),
         L.glow({ name = "NE_Flash", comment = "Flash 180 cm.", material = "gen_glow", life = 0.15, z = 80, camera = 40, from = 140, to = 200, color = c(col, 0.9, fade) }),
-        L.ground({ name = "NE_Ring", comment = "Ring 50 -> 220 cm.", material = "gen_shock", life = 0.25, from = 50, to = 220, ease = "out", z = 4, color = c(col, 0.8, fade) }),
         L.sparks({ name = "NE_Sparks", comment = "8 sparks.", count = 8, z = 30, radius = 20, speed = { 200, 450 }, up = 150, drag = 2.5, life = { 0.15, 0.3 }, size = { 5, 26 },
           color = c(col, 1.4, fade), camera = 40 }),
       },
@@ -54,8 +52,8 @@ return function(E)
   -- -----------------------------------------------------------------------------------------------------------------
   -- `b05w_cast` (Q 鏈鎖閃電 cast, sent at him toward the target) and `b05w_arc` (each bounce, sent at where it leaves,
   -- toward the next). Both drawn at their source: a blue-white crackling burst.
-  E.b05w_cast = function(L) return burst(L, "NS_gen_b05w_cast", "B05 Q chain lightning cast at him: bolt, bright blue-white flash, ring, sparks, 0.5 s.", THUNDER, 230, 14, 210) end
-  E.b05w_arc = function(L) return burst(L, "NS_gen_b05w_arc", "B05 Q chain bounce at its source: bolt, blue-white flash, ring, sparks, 0.5 s; lean.", THUNDER, 160, 10, 150) end
+  E.b05w_cast = function(L) return burst(L, "NS_gen_b05w_cast", "B05 Q chain lightning cast at him: bolt, bright blue-white flash, sparks, 0.5 s. No ring (vfx shape inventory 2026-11-12).", THUNDER, 230, 14, 210) end
+  E.b05w_arc = function(L) return burst(L, "NS_gen_b05w_arc", "B05 Q chain bounce at its source: bolt, blue-white flash, sparks, 0.5 s; lean. No ring (vfx shape inventory 2026-11-12).", THUNDER, 160, 10, 150) end
 
   -- -----------------------------------------------------------------------------------------------------------------
   -- `b05e_precast` (W 天雷擊 wind-up on him) and `b05e_cast` (release). Thunder gathering over his head: a blue glow
@@ -77,7 +75,7 @@ return function(E)
   E.b05e_cast = function(L) return burst(L, "NS_gen_b05e_cast", "B05 W thunderstrike release at him: blue-white flash, ring, sparks, 0.5 s.", THUNDER, 200, 12) end
 
   -- `b05e_bolt` (each enemy struck, within 1200). A thunderbolt from the sky; 0.5 s.
-  E.b05e_bolt = function(L) return strike(L, "NS_gen_b05e_bolt", "B05 W thunderstrike: bolt from the sky, flash, ring, sparks, 0.5 s.", THUNDER, 600) end
+  E.b05e_bolt = function(L) return strike(L, "NS_gen_b05e_bolt", "B05 W thunderstrike: bolt from the sky, flash, sparks, 0.5 s. No ring (vfx shape inventory 2026-11-12).", THUNDER, 600) end
 
   -- `b05e_wrath` (the thunderstrike debuff). Lean: small blue crackles round the head; loops.
   E.b05e_wrath = function(L)
@@ -95,22 +93,26 @@ return function(E)
   end
 
   -- -----------------------------------------------------------------------------------------------------------------
-  -- `b05r_armor_glow` (E 三矢之訓 on every ally, the whole map). Very lean: a faint gold ring at the feet; loops.
+  -- `b05r_armor_glow` (E 三矢之訓 on every ally, the whole map). Very lean: a faint gold glow on the body and a
+  -- mote rising now and then; loops (no ring: vfx shape inventory 2026-11-12).
   E.b05r_armor = function(L)
     return L.system({
       name = "NS_gen_b05r_armor",
-      comment = "B05 E three arrows armour: faint gold ring at the feet; loops, very lean.",
+      comment = "B05 E three arrows armour: faint gold body glow, a mote rising now and then; loops, very lean. No ring.",
       props = { "Color Tint = (1.0, 0.8, 0.35, 1.0)" },
       loop = "Infinite", dur = 1.0,
-      bounds = "box(-120.0, -120.0, -20.0, 120.0, 120.0, 60.0)",
+      bounds = "box(-120.0, -120.0, -20.0, 120.0, 120.0, 260.0)",
       emitters = {
-        L.ground({ name = "NE_Ring", comment = "Gold ring 120 cm.", material = "gen_ring", life = 1.0, rate = 1.5, loop = "Infinite", from = 115, to = 125, z = 4, color = c(GOLD, 0.6, "0.5 * " .. PULSE) }),
+        L.glow({ name = "NE_Body", comment = "Faint gold glow 140 cm on the body.", material = "gen_glow", life = 1.0, rate = 1.5, loop = "Infinite", z = 100, camera = 30,
+          from = 135, to = 145, color = L.tint(0.5, "0.5 * sin(3.1416 * Particles.NormalizedAge)") }),
+        L.sparks({ name = "NE_Rise", comment = "2 gold motes a second rising.", rate = 2, loop = "Infinite", shape = "ring", radius = 40, z = 30, speed = { 5, 10 }, up = 200, drag = 0.8,
+          life = { 0.5, 0.7 }, size = { 6, 20 }, color = L.tint(1.6, "(1.0 - Particles.NormalizedAge)"), camera = 25 }),
       },
     })
   end
 
   -- `b05r_bolt` (the three arrows strike the target). A gold arrow of light from the sky; 0.5 s.
-  E.b05r_bolt = function(L) return strike(L, "NS_gen_b05r_bolt", "B05 E three arrows strike: gold bolt from the sky, flash, ring, sparks, 0.5 s.", GOLD, 500) end
+  E.b05r_bolt = function(L) return strike(L, "NS_gen_b05r_bolt", "B05 E three arrows strike: gold bolt from the sky, flash, sparks, 0.5 s. No ring (vfx shape inventory 2026-11-12).", GOLD, 500) end
 
   -- -----------------------------------------------------------------------------------------------------------------
   -- `b05t_burst` (R 氣霸西國 at the point, radius 800). The western domination: a huge flash, a ring to the 800 edge,

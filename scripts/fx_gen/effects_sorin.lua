@@ -10,26 +10,28 @@ return function(E)
   local BEAM = { 2.9, 2.6, 1.6 }
   local T_CYAN, T_MISSILE, T_BEAM = { 0.27, 0.8, 0.93 }, { 1.0, 0.4, 0.13 }, { 1.0, 0.87, 0.53 }
 
-  -- `c12d_portrait` (D locator on him, always). Lean: a faint cyan ring.
-  E.c12d_locator = function(L) return K.status(L, { name = "NS_gen_c12d_locator", comment = "C12 D locator: faint cyan ring; loops, lean.", tint = T_CYAN, col = CYAN,
-    ring = 120, ring_k = 0.6, alpha = 0.6 }) end
-  -- `c12d_matrix_grid` (D the grid at him). A cyan sigil and a ring; 0.6 s.
-  E.c12d_grid = function(L) return K.burst(L, { name = "NS_gen_c12d_grid", comment = "C12 D matrix grid: cyan sigil, ring 50 -> 260 cm, 0.6 s.", tint = T_CYAN, col = CYAN,
-    star = { mat = "gen_sigil", size = 200, spin = true, k = 1.0 }, ring = 260 }) end
+  -- `c12d_portrait` (D locator on him, always). Lean: a small cyan marker over his head (no ring: vfx shape inventory
+  -- 2026-11-12).
+  E.c12d_locator = function(L) return K.status(L, { name = "NS_gen_c12d_locator", comment = "C12 D locator: small cyan marker over his head; loops, lean. No ring.", tint = T_CYAN, col = CYAN,
+    over = { mat = "gen_star", size = 40, z = 230, k = 1.2 }, alpha = 0.6 }) end
+  -- `c12d_matrix_grid` (D the grid at him). A cyan cross of grid light, a flash and sparks thrown out; 0.6 s (no ring or
+  -- round sigil: vfx shape inventory 2026-11-12).
+  E.c12d_grid = function(L) return K.burst(L, { name = "NS_gen_c12d_grid", comment = "C12 D matrix grid: cyan grid cross, flash, sparks, 0.6 s. No ring.", tint = T_CYAN, col = CYAN,
+    star = { mat = "gen_cut_cross", size = 200, k = 1.2 }, flash = 140, sparks = { n = 10, speed = { 200, 400 }, k = 1.4 } }) end
 
   -- `c12w_missile` (Q each missile in flight). Lean: an orange head and a smoke trail; loops.
   E.c12w_missile = function(L) return K.flight(L, { name = "NS_gen_c12w_missile", comment = "C12 Q missile: orange head, smoke trail; loops, lean.", tint = T_MISSILE, col = MISSILE,
     head = { size = 60, k = 1.2 }, trail = { n = 14, mat = "gen_smoke", size = { 10, 24 }, k = 0.5 } }) end
   -- `c12w_impact` (each missile lands). Lean: an orange burst and a small ring.
-  E.c12w_impact = function(L) return K.burst(L, { name = "NS_gen_c12w_impact", comment = "C12 Q missile impact: orange flash, ring 50 -> 200 cm, sparks, 0.4 s; lean.", tint = T_MISSILE,
-    col = MISSILE, flash = 140, ring = 200, sparks = { n = 6, speed = { 150, 300 } }, dur = 0.6 }) end
+  E.c12w_impact = function(L) return K.burst(L, { name = "NS_gen_c12w_impact", comment = "C12 Q missile impact: orange flash, sparks, 0.4 s; lean. No ring (vfx shape inventory 2026-11-12).", tint = T_MISSILE,
+    col = MISSILE, flash = 140, sparks = { n = 6, speed = { 150, 300 } }, dur = 0.6 }) end
 
   -- `c12e_pulse_shield` (E the device's shield on him, 10 s). A cyan shell and a ring; loops.
-  E.c12e_shield = function(L) return K.status(L, { name = "NS_gen_c12e_shield", comment = "C12 E pulse shield: cyan shell, ring; loops.", tint = T_CYAN, col = CYAN,
-    shell = 200, ring = 135 }) end
+  E.c12e_shield = function(L) return K.status(L, { name = "NS_gen_c12e_shield", comment = "C12 E pulse shield: cyan shell, loops. No ring (vfx shape inventory 2026-11-12).", tint = T_CYAN, col = CYAN,
+    shell = 200}) end
   -- `c12e_blink_start` / `c12e_blink_end` (E he tears through space). A cyan sigil, a column and a ring; 0.5 s.
-  E.c12e_blink = function(L) return K.burst(L, { name = "NS_gen_c12e_blink", comment = "C12 E space tear: cyan column, sigil, ring 50 -> 250 cm, 0.5 s.", tint = T_CYAN, col = CYAN,
-    column = { w = 100, h = 400, life = 0.25 }, star = { mat = "gen_sigil", size = 170, spin = true }, ring = 250 }) end
+  E.c12e_blink = function(L) return K.burst(L, { name = "NS_gen_c12e_blink", comment = "C12 E space tear: cyan column, sigil, 0.5 s. No ring (vfx shape inventory 2026-11-12).", tint = T_CYAN, col = CYAN,
+    column = { w = 100, h = 400, life = 0.25 }, star = { mat = "gen_sigil", size = 170, spin = true }}) end
 
   -- `c12r_mask` (R optical mask on him, a stealth). Lean: a faint cyan shimmer.
   E.c12r_mask = function(L) return K.status(L, { name = "NS_gen_c12r_mask", comment = "C12 R optical mask: faint cyan shimmer; loops, lean.", tint = T_CYAN, col = CYAN,

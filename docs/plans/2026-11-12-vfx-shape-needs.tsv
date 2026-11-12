@@ -635,7 +635,7 @@ c08t_no_draw	kato_danzo	減益狀態	減益狀態x1	NS_gen_c08t_inside	0
 c08w_poison	kato_danzo	狀態（隱藏/其他）	狀態（隱藏/其他）x1	NS_gen_c08w_bleed	1
 c08w_vendetta	kato_danzo	自身施放	自身施放x1;單體命中x1	NS_gen_c08w_hunt	0
 c09e_stomp_glow	tachibana_ginchiyo	增益狀態	增益狀態x1	NS_gen_c09e_heat	1
-c09r_frost_nova	tachibana_ginchiyo	位移軌跡	位移軌跡x1	NS_gen_c09r_nova	2
+c09r_frost_nova	tachibana_ginchiyo	自身周圍範圍（圓）	位移軌跡x1	NS_gen_c09r_nova	2
 c09r_ice	tachibana_ginchiyo	減益狀態	減益狀態x1	NS_gen_c09r_frost	1
 c09t_burst	tachibana_ginchiyo	自身周圍範圍（圓）	自身周圍範圍（圓）x1	NS_gen_c09t_break	2
 c09t_stomp_debuff	tachibana_ginchiyo	減益狀態	減益狀態x1	NS_gen_c09t_broken	1

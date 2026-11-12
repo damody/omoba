@@ -21,7 +21,6 @@ return function(E)
         L.emitter({ name = "NE_Bolt", comment = ("Bolt 70 x %d cm."):format(height), material = "gen_bolt", life = 0.2, count = 1, dur = 1.0, camera = 20, spawn = { L.pos(0, 0, height / 2) },
           update = { ("Vector2 Particles.SpriteSize = hlsl { float2(70.0, %s) * %s };"):format(L.num(height), L.S), L.color(c(THUNDER, 1.3, fade)) } }),
         L.glow({ name = "NE_Flash", comment = "Flash 140 cm.", material = "gen_glow", life = 0.2, z = 60, camera = 40, from = 100, to = 150, color = c(THUNDER, 0.8, fade) }),
-        L.ground({ name = "NE_Ring", comment = ("Ring 50 -> %d cm."):format(math.floor(ring_to)), material = "gen_shock", life = 0.3, from = 50, to = ring_to, ease = "out", z = 4, color = c(THUNDER, 1.0, fade) }),
       },
     })
   end
@@ -29,12 +28,12 @@ return function(E)
   -- -----------------------------------------------------------------------------------------------------------------
   -- `c07w_cloud` (Q heaven's thunder, each strike on the area, radius 350). A bolt down, a flash and a ring to the 350
   -- edge; 0.5 s.
-  E.c07w_strike = function(L) return bolt(L, "NS_gen_c07w_strike", "C07 Q heaven's thunder strike: bolt down, flash, ring to the 350 edge, 0.5 s.", radius(350) * 2, 420) end
+  E.c07w_strike = function(L) return bolt(L, "NS_gen_c07w_strike", "C07 Q heaven's thunder strike: bolt down, flash, 0.5 s. No ring (vfx shape inventory 2026-11-12).", radius(350) * 2, 420) end
 
   -- `c07r_bolt` (E lightning burst on each foe within 650, drawn at him) and `c07t_bolt` (R each bolt of the wrath's
   -- cloud, drawn at the cloud). Lean: a bolt and a small ring; 0.4 s.
-  E.c07r_bolt = function(L) return bolt(L, "NS_gen_c07r_bolt", "C07 E lightning burst: bolt, flash, ring 50 -> 180 cm, 0.4 s; lean.", 180, 300) end
-  E.c07t_bolt = function(L) return bolt(L, "NS_gen_c07t_bolt", "C07 R cloud bolt: bolt column 500 cm, flash, ring 50 -> 220 cm, 0.4 s; lean.", 220, 500) end
+  E.c07r_bolt = function(L) return bolt(L, "NS_gen_c07r_bolt", "C07 E lightning burst: bolt, flash, 0.4 s; lean. No ring (vfx shape inventory 2026-11-12).", 180, 300) end
+  E.c07t_bolt = function(L) return bolt(L, "NS_gen_c07t_bolt", "C07 R cloud bolt: bolt column 500 cm, flash, 0.4 s; lean. No ring (vfx shape inventory 2026-11-12).", 220, 500) end
 
   -- -----------------------------------------------------------------------------------------------------------------
   -- `c07e_beam` (W lightning fetters on the foe, stunned while he channels). Crackling bolts on it and a violet ring at
@@ -42,13 +41,12 @@ return function(E)
   E.c07e_fetter = function(L)
     return L.system({
       name = "NS_gen_c07e_fetter",
-      comment = "C07 W lightning fetters: crackling bolts on it, violet ring at its feet; loops.",
+      comment = "C07 W lightning fetters: crackling bolts on it, loops. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.67, 0.6, 1.0, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 260.0)",
       emitters = {
         L.glow({ name = "NE_Crackle", comment = "Crackle 120 cm.", material = "gen_bolt", life = 0.12, rate = 8, loop = "Infinite", z = 100, camera = 40, from = 100, to = 130, spin = true, color = c(THUNDER, 1.2, L.FADE) }),
-        L.ground({ name = "NE_Ring", comment = "Ring 130 cm.", material = "gen_ring", life = 0.5, rate = 3, loop = "Infinite", from = 125, to = 135, z = 4, color = c(THUNDER, 1.0, PULSE) }),
       },
     })
   end
@@ -109,13 +107,12 @@ return function(E)
   E.c07d_shield = function(L)
     return L.system({
       name = "NS_gen_c07d_shield",
-      comment = "C07 D anti-magic shield: violet-white shell, ring at his feet; loops.",
+      comment = "C07 D anti-magic shield: violet-white shell, loops. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.67, 0.6, 1.0, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-160.0, -160.0, -20.0, 160.0, 160.0, 280.0)",
       emitters = {
         L.glow({ name = "NE_Shell", comment = "Shell 200 cm.", material = "gen_shield", life = 1.0, rate = 2, loop = "Infinite", z = 100, camera = 30, from = 195, to = 205, color = c(THUNDER, 1.0, "0.9 * " .. PULSE) }),
-        L.ground({ name = "NE_Ring", comment = "Ring 140 cm.", material = "gen_ring", life = 1.0, rate = 1.5, loop = "Infinite", from = 135, to = 145, z = 4, color = c(THUNDER, 1.0, "0.8 * " .. PULSE) }),
       },
     })
   end

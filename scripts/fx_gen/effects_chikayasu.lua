@@ -13,28 +13,26 @@ return function(E)
   E.c10w_wave = function(L) return K.flight(L, { name = "NS_gen_c10w_wave", comment = "C10 Q black dragon wave: violet crescent, glow, dark wake; loops.", tint = T_DRAGON, col = DRAGON,
     head = { mat = "gen_crescent", size = math.floor(K.radius(205) * 2) }, glow = 220, trail = { n = 14, mat = "gen_smoke", size = { 14, 34 }, k = 0.6, radius = 80 }, z = 90, bounds = 450 }) end
   -- `c10w_wave_hit` (Q the wave's slow on a foe, 6 s). Lean: a violet ring and dark wisps.
-  E.c10w_slowed = function(L) return K.status(L, { name = "NS_gen_c10w_slowed", comment = "C10 Q dragon wave slow: violet ring, dark wisps; loops, lean.", tint = T_DRAGON, col = DRAGON,
-    ring = 120, motes = { n = 4, mat = "gen_smoke", up = 60, size = { 14, 28 }, k = 0.6 } }) end
+  E.c10w_slowed = function(L) return K.status(L, { name = "NS_gen_c10w_slowed", comment = "C10 Q dragon wave slow: dark wisps; loops, lean. No ring (vfx shape inventory 2026-11-12).", tint = T_DRAGON, col = DRAGON, motes = { n = 4, mat = "gen_smoke", up = 60, size = { 14, 28 }, k = 0.6 } }) end
 
   -- `c10e_manavoid_cast` (E the drain begins on the foe) and `c10e_manavoid` (E the drain lands). Blue mana torn away.
   E.c10e_cast = function(L) return K.burst(L, { name = "NS_gen_c10e_cast", comment = "C10 E drain begins: blue sigil, motes, 0.5 s; lean.", tint = T_MANA, col = MANA,
     star = { mat = "gen_sigil", size = 130, spin = true }, sparks = { n = 8, speed = { 60, 140 }, up = 150 } }) end
-  E.c10e_drain = function(L) return K.burst(L, { name = "NS_gen_c10e_drain", comment = "C10 E drain lands: blue flash, ring, mana torn away, 0.6 s.", tint = T_MANA, col = MANA,
-    flash = 170, ring = 260, sparks = { n = 12, speed = { 200, 350 }, up = 150 } }) end
+  E.c10e_drain = function(L) return K.burst(L, { name = "NS_gen_c10e_drain", comment = "C10 E drain lands: blue flash, mana torn away, 0.6 s. No ring (vfx shape inventory 2026-11-12).", tint = T_MANA, col = MANA,
+    flash = 170, sparks = { n = 12, speed = { 200, 350 }, up = 150 } }) end
 
   -- `c10r_cleave` (D echo sword on each foe within 485). Lean: a steel crossed cut.
   E.c10r_cleave = function(L) return K.burst(L, { name = "NS_gen_c10r_cleave", comment = "C10 D echo cleave: steel crossed cut, 0.4 s; lean.", tint = T_STEEL, col = STEEL,
     star = { mat = "gen_cut_cross", size = 120 }, dur = 0.5 }) end
 
   -- `c10t_cast` (R boundless circle at him, radius 600) and `c10t_end` (it closes).
-  E.c10t_cast = function(L) return K.burst(L, { name = "NS_gen_c10t_cast", comment = "C10 R boundless circle: violet flash, ring to the 600 edge, sigil, 0.8 s.", tint = T_DRAGON, col = DRAGON,
-    flash = 220, ring = K.radius(600) * 2, ring_k = 0.8, star = { mat = "gen_sigil", size = 300, spin = true, k = 0.9 }, dur = 1.0 }) end
-  E.c10t_end = function(L) return K.burst(L, { name = "NS_gen_c10t_end", comment = "C10 R circle closes: violet flash, ring 50 -> 300 cm, 0.5 s.", tint = T_DRAGON, col = DRAGON,
-    flash = 180, ring = 300 }) end
+  E.c10t_cast = function(L) return K.burst(L, { name = "NS_gen_c10t_cast", comment = "C10 R boundless circle: violet flash, sigil, 0.8 s. No ring (vfx shape inventory 2026-11-12).", tint = T_DRAGON, col = DRAGON,
+    flash = 220, star = { mat = "gen_sigil", size = 300, spin = true, k = 0.9 }, dur = 1.0 }) end
+  E.c10t_end = function(L) return K.burst(L, { name = "NS_gen_c10t_end", comment = "C10 R circle closes: violet flash, 0.5 s. No ring (vfx shape inventory 2026-11-12).", tint = T_DRAGON, col = DRAGON,
+    flash = 180}) end
   -- `c10t_shake` (R each foe the circle strikes). Lean: a violet star and a small ring.
-  E.c10t_shake = function(L) return K.burst(L, { name = "NS_gen_c10t_shake", comment = "C10 R circle strike on a foe: violet star, small ring, 0.4 s; lean.", tint = T_DRAGON, col = DRAGON,
-    star = { mat = "gen_star", size = 120, spin = true }, ring = 170, dur = 0.5 }) end
+  E.c10t_shake = function(L) return K.burst(L, { name = "NS_gen_c10t_shake", comment = "C10 R circle strike on a foe: violet star, 0.4 s; lean. No ring (vfx shape inventory 2026-11-12).", tint = T_DRAGON, col = DRAGON,
+    star = { mat = "gen_star", size = 120, spin = true }, dur = 0.5 }) end
   -- `c10t_reflection_slow` (R the circle's slow, 6-9 s). Lean: a violet ring and a faint glow.
-  E.c10t_slowed = function(L) return K.status(L, { name = "NS_gen_c10t_slowed", comment = "C10 R circle slow: violet ring, faint glow; loops, lean.", tint = T_DRAGON, col = DRAGON,
-    ring = 130, glow = { size = 100, z = 80, k = 0.35 } }) end
+  E.c10t_slowed = function(L) return K.status(L, { name = "NS_gen_c10t_slowed", comment = "C10 R circle slow: faint glow; loops, lean. No ring (vfx shape inventory 2026-11-12).", tint = T_DRAGON, col = DRAGON, glow = { size = 100, z = 80, k = 0.35 } }) end
 end
