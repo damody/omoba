@@ -157,7 +157,7 @@ return function(E)
   E.a25t_barrier = function(L)
     return L.system({
       name = "NS_gen_a25t_barrier",
-      comment = "A25 R crimson barrier: crimson shield glints round him, inner ring; loops, lean.",
+      comment = "A25 R crimson barrier: crimson shield glints round him, loops, lean. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.1, 0.15, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 300.0)",
@@ -165,7 +165,6 @@ return function(E)
         L.emitter({ name = "NE_Shields", comment = "4 crimson shield glints a second.", material = "gen_shield", life = { 0.5, 0.7 }, rate = 4, loop = "Infinite", camera = 30,
           spawn = { L.pos(0, 0, 110), ring(L, 65) },
           update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 60.0 * %s };"):format(L.S), L.color(c(CRIMSON, 1.1, "0.8 * " .. PULSE)) } }),
-        L.ground({ name = "NE_Ring", comment = "Inner ring 170 cm.", material = "gen_ring", life = 1.0, rate = 2, loop = "Infinite", from = 165, to = 175, z = 4, color = c(CRIMSON, 0.9, "0.6 * " .. PULSE) }),
       },
     })
   end
@@ -224,14 +223,12 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_a25d_tenka",
-      comment = "A25 D tenka fubu: gold flash, gold and crimson rings, gold motes rising, 0.9 s.",
+      comment = "A25 D tenka fubu: gold flash, gold and crimson rings, gold motes rising, 0.9 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.75, 0.3, 1.0)" },
       dur = 1.2,
       bounds = "box(-320.0, -320.0, -20.0, 320.0, 320.0, 360.0)",
       emitters = {
         L.glow({ name = "NE_Flash", comment = "Gold flash 240 cm.", material = "gen_glow", life = 0.2, z = 120, camera = 40, from = 180, to = 260, color = c(GOLD, 0.8, fade) }),
-        L.ground({ name = "NE_Ring1", comment = "Gold ring 80 -> 420 cm.", material = "gen_shock", life = 0.4, from = 80, to = 420, ease = "out", z = 4, color = c(GOLD, 0.9, fade) }),
-        L.ground({ name = "NE_Ring2", comment = "Crimson ring, 0.12 s later.", material = "gen_shock", life = 0.4, at = 0.12, from = 80, to = 420, ease = "out", z = 5, color = c(CRIMSON, 0.7, fade) }),
         L.sparks({ name = "NE_Motes", comment = "18 gold motes rising.", count = 18, z = 30, shape = "ring", radius = 70, speed = { 10, 40 }, up = 380, drag = 1.0, life = { 0.5, 0.8 },
           size = { 6, 34 }, color = c(GOLD, 1.3, fade), camera = 25 }),
       },

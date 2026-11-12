@@ -20,13 +20,12 @@ return function(E)
     local edge = radius(300) * 2
     return L.system({
       name = "NS_gen_b17w_burst",
-      comment = "B17 W mist ward burst: white flash, mist ring to the 300 edge, mist puffs rolling out, 0.7 s.",
+      comment = "B17 W mist ward burst: white flash, mist puffs rolling out, 0.7 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.85, 0.9, 1.0, 1.0)" },
       dur = 0.9,
       bounds = ("box(%s, %s, -20.0, %s, %s, 280.0)"):format(-edge / 2 - 80, -edge / 2 - 80, edge / 2 + 80, edge / 2 + 80),
       emitters = {
         L.glow({ name = "NE_Flash", comment = "Flash 160 cm.", material = "gen_glow", life = 0.18, z = 80, camera = 40, from = 120, to = 170, color = c(MIST, 0.6, fade) }),
-        L.ground({ name = "NE_Wave", comment = "Ring 60 cm -> the edge.", material = "gen_shock", life = 0.3, from = 60, to = edge, ease = "out", z = 5, color = c(MIST, 0.6, fade) }),
         L.sparks({ name = "NE_Mist", comment = "14 mist puffs rolling out.", count = 14, z = 30, shape = "ring", radius = 40, speed = { 250, 450 }, up = 30, drag = 2.5, life = { 0.4, 0.6 },
           size = { 30, 70 }, material = "gen_smoke", color = c(MIST, 0.45, fade), camera = 15 }),
       },
@@ -75,13 +74,12 @@ return function(E)
     local edge = radius(300) * 2
     return L.system({
       name = "NS_gen_b17r_arrive",
-      comment = "B17 R mist step arrival: white cross cut, ring to the 300 edge, mist thrown out, 0.6 s.",
+      comment = "B17 R mist step arrival: white cross cut, mist thrown out, 0.6 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.85, 0.9, 1.0, 1.0)" },
       dur = 0.8,
       bounds = ("box(%s, %s, -20.0, %s, %s, 280.0)"):format(-edge / 2 - 80, -edge / 2 - 80, edge / 2 + 80, edge / 2 + 80),
       emitters = {
         L.glow({ name = "NE_Cut", comment = "Mist cuts 220 cm.", material = "gen_mist_cuts", life = 0.22, z = 100, camera = 40, from = 190, to = 240, spin = true, color = c(MIST, 1.0, fade) }),
-        L.ground({ name = "NE_Wave", comment = "Ring 60 cm -> the edge.", material = "gen_shock", life = 0.3, from = 60, to = edge, ease = "out", z = 5, color = c(MIST, 0.6, fade) }),
         L.sparks({ name = "NE_Mist", comment = "10 mist puffs thrown out.", count = 10, z = 30, shape = "ring", radius = 40, speed = { 200, 380 }, up = 30, drag = 2.5, life = { 0.35, 0.5 },
           size = { 25, 55 }, material = "gen_smoke", color = c(MIST, 0.45, fade), camera = 15 }),
       },

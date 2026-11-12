@@ -13,15 +13,13 @@ return function(E)
   E.debuff = function(L)
     return L.system({
       name = "NS_gen_debuff",
-      comment = "Debuff: dark ground ring, broken inner ring, marks sinking down round the body; loops.",
+      comment = "Debuff: dark disc, marks sinking down round the body; loops. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.9, 0.15, 0.1, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-180.0, -180.0, -20.0, 180.0, 180.0, 260.0)",
       emitters = {
         L.ground({ name = "NE_Shade", comment = "Dark disc 190 cm.", material = "shade", life = 1.0, rate = 2, loop = "Infinite", z = 2,
           from = 190, to = 190, sort = -1, color = L.rgb(0.0, 0.0, 0.0, "0.45 * " .. PULSE) }),
-        L.ground({ name = "NE_Ring", comment = "Ring closing 210 -> 150 cm.", material = "gen_ring", life = 0.8, rate = 1.5, loop = "Infinite", z = 4,
-          from = 210, to = 150, color = L.tint(2.6, PULSE) }),
         L.sparks({ name = "NE_Sink", comment = "8 marks a second sinking from above the head.", rate = 8, loop = "Infinite", shape = "ring", radius = 60,
           z = 220, speed = { 5, 15 }, up = -320, drag = 0.5, life = { 0.45, 0.6 }, size = { 16, 110 }, color = L.tint(4.5, PULSE) }),
       },
@@ -290,7 +288,7 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_spell_cast",
-      comment = "Hero cast: hand flash, turning ring round the body, sparks thrown up, 0.5 s.",
+      comment = "Hero cast: hand flash and star, sparks thrown up, 0.5 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.4, 0.7, 1.0, 1.0)" },
       dur = 0.8,
       bounds = "box(-220.0, -220.0, -20.0, 220.0, 220.0, 320.0)",
@@ -299,8 +297,6 @@ return function(E)
           from = 120, to = 170, color = L.tint(2.2, fade) }),
         L.glow({ name = "NE_Star", comment = "Star 110 cm at the hands.", material = "gen_star", life = 0.12, x = 45, z = 110, camera = 40, from = 120,
           to = 60, spin = true, color = L.tint(3.5, fade) }),
-        L.ground({ name = "NE_Band", comment = "Ring 150 -> 230 cm at the waist, turning.", material = "gen_ring", life = 0.4, z = 70, from = 150, to = 230,
-          ease = "out", rot = "hlsl { Particles.MaterialRandom * 360.0 }", color = L.tint(3.0, fade .. " * " .. fade) }),
         L.sparks({ name = "NE_Up", comment = "14 sparks thrown up round the body.", count = 14, shape = "ring", radius = 45, z = 40, speed = { 60, 160 },
           up = 520, drag = 2.5, life = { 0.3, 0.45 }, size = { 9, 60 }, color = L.tint(5.0, fade) }),
       },

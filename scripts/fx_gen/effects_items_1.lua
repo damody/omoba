@@ -51,6 +51,6 @@ return function(E)
   -- `soul_adder_sleep_birth` (the slumber begins) and `generic_sleep` (asleep: stunned and invulnerable).
   E.item_sleep_start = function(L) return K.burst(L, { name = "NS_gen_item_sleep_start", comment = "Slumber begins: blue-violet swirl, motes, 0.6 s.", tint = t(DREAM), col = DREAM,
     star = { mat = "gen_swirl", size = 150, spin = true }, sparks = { n = 8, speed = { 40, 90 }, up = 120, mat = "gen_star", size = { 6, 14 } }, dur = 0.8 }) end
-  E.item_sleep = function(L) return K.status(L, { name = "NS_gen_item_sleep", comment = "Asleep: blue-violet swirl over its head, ring; loops.", tint = t(DREAM), col = DREAM,
-    over = { mat = "gen_swirl", size = 100, z = 220, spin = true }, ring = 130, motes = { n = 2, z = 200, r = 20, up = 60, mat = "gen_star", size = { 6, 12 } } }) end
+  E.item_sleep = function(L) return K.status(L, { name = "NS_gen_item_sleep", comment = "Asleep: blue-violet swirl over its head, loops. No ring (vfx shape inventory 2026-11-12).", tint = t(DREAM), col = DREAM,
+    over = { mat = "gen_swirl", size = 100, z = 220, spin = true }, motes = { n = 2, z = 200, r = 20, up = 60, mat = "gen_star", size = { 6, 12 } } }) end
 end

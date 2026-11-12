@@ -60,15 +60,13 @@ return function(E)
   E.nova_fountain = function(L)
     return L.system({
       name = "NS_gen_nova_fountain",
-      comment = "Fountain: motes thrown up and out from the feet, glow, ground ring, 0.9 s.",
+      comment = "Fountain: motes thrown up and out from the feet, glow, 0.9 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.3, 0.8, 1.0, 1.0)" },
       dur = 1.0,
       bounds = "box(-300.0, -300.0, -20.0, 300.0, 300.0, 400.0)",
       emitters = {
         L.glow({ name = "NE_Glow", comment = "Glow 140 -> 220 cm.", material = "gen_glow", life = 0.35, z = 70, camera = 30, from = 140, to = 220,
           color = L.tint(1.6, L.FADE) }),
-        L.ground({ name = "NE_Ring", comment = "Ground ring 80 -> 260 cm.", material = "gen_ring", life = 0.5, from = 80, to = 260, ease = "out",
-          color = L.tint(2.6, L.FADE) }),
         L.emitter({ name = "NE_Motes", comment = "30 round motes thrown up and out, falling back.", material = "gen_glow", life = { 0.6, 0.9 }, count = 30,
           camera = 20,
           spawn = { L.pos(0, 0, 20), ring(30),
@@ -85,7 +83,7 @@ return function(E)
   E.nova_petals = function(L)
     return L.system({
       name = "NS_gen_nova_petals",
-      comment = "Petals: spinning glints drifting down from above, soft flash, ground ring, 1.0 s.",
+      comment = "Petals: spinning glints drifting down from above, soft flash, 1.0 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.5, 0.8, 1.0)" },
       dur = 1.2,
       bounds = "box(-250.0, -250.0, -20.0, 250.0, 250.0, 450.0)",
@@ -97,8 +95,6 @@ return function(E)
             L.color(L.tint(3.6, "1.0")) } }),
         L.glow({ name = "NE_Flash", comment = "Soft flash 220 cm.", material = "gen_glow", life = 0.5, at = 0.3, z = 60, camera = 30, from = 160, to = 240,
           color = L.tint(1.4, PULSE) }),
-        L.ground({ name = "NE_Ring", comment = "Ground ring 100 -> 240 cm.", material = "gen_ring", life = 0.6, at = 0.25, from = 100, to = 240, ease = "out",
-          color = L.tint(2.6, L.FADE) }),
       },
     })
   end
@@ -107,15 +103,13 @@ return function(E)
   E.nova_pulse = function(L)
     return L.system({
       name = "NS_gen_nova_pulse",
-      comment = "Pulse: tight glint, small rim ring, a few motes, 0.4 s.",
+      comment = "Pulse: tight glint, a few motes, 0.4 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.75, 0.4, 1.0, 1.0)" },
       dur = 0.6,
       bounds = "box(-180.0, -180.0, -20.0, 180.0, 180.0, 250.0)",
       emitters = {
         L.glow({ name = "NE_Star", comment = "Glint 150 -> 40 cm.", material = "gen_star", life = 0.25, z = 100, camera = 45, from = 150, to = 40, spin = true,
           color = L.tint(3.4, L.FADE) }),
-        L.glow({ name = "NE_Rim", comment = "Rim ring 40 -> 170 cm.", material = "gen_ring", life = 0.25, z = 100, camera = 45, from = 40, to = 170,
-          color = L.tint(2.6, L.FADE) }),
         L.sparks({ name = "NE_Motes", comment = "10 motes.", count = 10, z = 100, radius = 10, speed = { 200, 420 }, drag = 4.0, camera = 45,
           life = { 0.2, 0.35 }, size = { 8, 30 }, color = L.tint(4.5, L.FADE) }),
       },
@@ -129,14 +123,15 @@ return function(E)
   E.aura_halo = function(L)
     return L.system({
       name = "NS_gen_aura_halo",
-      comment = "Halo: ring floating over the head, glints falling from it, faint body glow; loops.",
+      comment = "Halo: three stars circling over the head, glints falling from them, faint body glow; loops. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.85, 0.4, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 280.0)",
       emitters = {
-        L.ground({ name = "NE_Halo", comment = "Halo 80 cm at 205 cm, steady.", material = "gen_ring", life = 0.6, rate = 4, loop = "Infinite", z = 205,
-          from = 78, to = 84, color = L.tint(3.4, PULSE) }),
-        L.sparks({ name = "NE_Fall", comment = "8 glints a second falling from the halo.", rate = 8, loop = "Infinite", shape = "ring", radius = 38, z = 200,
+        L.emitter({ name = "NE_Crown", comment = "3 stars circling 40 cm out at 205 cm.", material = "gen_star", life = 1.0, count = 3, dur = 1.0, loop = "Infinite", camera = 30,
+          update = { ("Position Particles.Position = hlsl { float3(cos(float(Particles.UniqueID) * 2.0944 + Particles.Age * 2.5) * 40.0, sin(float(Particles.UniqueID) * 2.0944 + Particles.Age * 2.5) * 40.0, 205.0) * %s };"):format(L.S),
+            ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 34.0 * %s };"):format(L.S), L.color(L.tint(3.4, "1.0")) } }),
+        L.sparks({ name = "NE_Fall", comment = "8 glints a second falling from the stars.", rate = 8, loop = "Infinite", shape = "ring", radius = 38, z = 200,
           speed = { 2, 8 }, up = -150, drag = 0.3, life = { 0.6, 0.9 }, size = { 6, 22 }, color = L.tint(4.0, L.FADE) }),
         L.glow({ name = "NE_Body", comment = "Faint body glow 150 cm.", material = "gen_glow", life = 0.8, rate = 2.5, loop = "Infinite", z = 90,
           camera = 30, from = 140, to = 160, color = L.tint(0.7, "0.5 * " .. PULSE) }),

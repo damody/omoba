@@ -63,11 +63,11 @@ return function(E)
   local STEEL = { 2.4, 2.6, 2.9 }
   local T_STEEL = { 0.8, 0.87, 0.97 }
   -- `c21w_blade_fury_fx` (Q crescent-moon storm on him, 2 s, radius 335). Crescents circling, a ring at the 335 edge.
-  E.c21w_storm = function(L) return K.status(L, { name = "NS_gen_c21w_storm", comment = "C21 Q blade storm: 3 crescents circling, edge ring at 335; loops.", tint = T_STEEL, col = STEEL,
-    orbit = { n = 3, r = 110, z = 90, size = 120, mat = "gen_crescent", speed = 9 }, edge = 335 }) end
+  E.c21w_storm = function(L) return K.status(L, { name = "NS_gen_c21w_storm", comment = "C21 Q blade storm: 3 crescents circling, loops. No ring (vfx shape inventory 2026-11-12).", tint = T_STEEL, col = STEEL,
+    orbit = { n = 3, r = 110, z = 90, size = 120, mat = "gen_crescent", speed = 9 }}) end
   -- `c21e_prison_start` (W chained steel begins on the foe) and `c21e_flash` (each blow). Steel cuts.
-  E.c21e_start = function(L) return K.burst(L, { name = "NS_gen_c21e_start", comment = "C21 W steel prison: steel sigil, ring 50 -> 240 cm, 0.5 s.", tint = T_STEEL, col = STEEL,
-    star = { mat = "gen_cut_cross", size = 180 }, ring = 240 }) end
+  E.c21e_start = function(L) return K.burst(L, { name = "NS_gen_c21e_start", comment = "C21 W steel prison: steel crossed cut, flash, steel shards, 0.5 s. No ring (vfx shape inventory 2026-11-12).", tint = T_STEEL, col = STEEL,
+    star = { mat = "gen_cut_cross", size = 180 }, flash = 160, sparks = { n = 10, ring = 20, speed = { 250, 450 }, size = { 8, 30 } } }) end
   E.c21e_flash = function(L) return K.burst(L, { name = "NS_gen_c21e_flash", comment = "C21 W each blow: steel crossed cut, 0.35 s; lean.", tint = T_STEEL, col = STEEL,
     star = { mat = "gen_cut_cross", size = 130 }, dur = 0.5 }) end
 

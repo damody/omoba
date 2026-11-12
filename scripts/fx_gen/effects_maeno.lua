@@ -24,7 +24,7 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_a36w_fade",
-      comment = "A36 Q shadow step: dark smoke puffs swallowing him, grey-green wind wisps, faint ring, 0.7 s.",
+      comment = "A36 Q shadow step: dark smoke puffs swallowing him, grey-green wind wisps, 0.7 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.55, 1.0, 0.75, 1.0)" },
       dur = 1.0,
       bounds = "box(-220.0, -220.0, -20.0, 220.0, 220.0, 300.0)",
@@ -36,7 +36,6 @@ return function(E)
             L.color(L.rgb(0.3, 0.35, 0.32, "0.8 * " .. PULSE)) } }),
         L.sparks({ name = "NE_Wind", comment = "12 wind wisps whipped round.", count = 12, z = 90, shape = "ring", radius = 70, speed = { 150, 300 }, up = 60, drag = 2.0, life = { 0.3, 0.5 },
           size = { 6, 30 }, color = c(SHADOW, 1.1, fade), camera = 30 }),
-        L.ground({ name = "NE_Ring", comment = "Faint ring 60 -> 200 cm.", material = "gen_shock", life = 0.3, from = 60, to = 200, ease = "out", z = 4, color = c(SHADOW, 0.6, fade) }),
       },
     })
   end
@@ -74,15 +73,14 @@ return function(E)
   E.a36r_brew = function(L)
     return L.system({
       name = "NS_gen_a36r_brew",
-      comment = "A36 E bitter brew: blood-red body glow, red bubbles rising, faint red ring; loops.",
+      comment = "A36 E bitter brew: blood-red body glow, red bubbles rising, loops. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.3, 0.35, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 260.0)",
       emitters = {
         L.glow({ name = "NE_Glow", comment = "Red glow 130 cm.", material = "gen_glow", life = 1.0, rate = 2, loop = "Infinite", z = 100, camera = 30, from = 120, to = 140, color = c(BLOOD, 0.45, "0.7 * " .. PULSE) }),
-        L.sparks({ name = "NE_Bubbles", comment = "6 red bubbles a second.", rate = 6, loop = "Infinite", z = 40, radius = 40, speed = { 5, 15 }, up = 140, drag = 1.0, life = { 0.5, 0.8 },
-          size = { 8, 20 }, material = "gen_ring", color = c(BLOOD, 1.1, L.FADE), camera = 25 }),
-        L.ground({ name = "NE_Ring", comment = "Red ring 130 cm.", material = "gen_ring", life = 1.0, rate = 1.5, loop = "Infinite", from = 125, to = 135, z = 4, color = c(BLOOD, 0.7, "0.5 * " .. PULSE) }),
+        L.sparks({ name = "NE_Bubbles", comment = "6 red bubbles a second rising round the body.", rate = 6, loop = "Infinite", shape = "ring", radius = 40, z = 40, speed = { 5, 15 }, up = 180, drag = 0.8,
+          life = { 0.5, 0.8 }, size = { 8, 16 }, material = "gen_glow", color = c(BLOOD, 1.4, L.FADE), camera = 25 }),
       },
     })
   end

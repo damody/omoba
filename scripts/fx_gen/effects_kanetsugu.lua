@@ -75,13 +75,12 @@ return function(E)
   E.b36e_shield = function(L)
     return L.system({
       name = "NS_gen_b36e_shield",
-      comment = "B36 W heart fence shield: gold shell, ring at the feet; loops.",
+      comment = "B36 W heart fence shield: gold shell, loops. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.75, 0.27, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 260.0)",
       emitters = {
         L.glow({ name = "NE_Shell", comment = "Shell 190 cm.", material = "gen_shield", life = 1.0, rate = 2, loop = "Infinite", z = 100, camera = 30, from = 185, to = 195, color = c(GOLD, 1.0, "0.9 * " .. PULSE) }),
-        L.ground({ name = "NE_Ring", comment = "Ring 130 cm.", material = "gen_ring", life = 1.0, rate = 1.5, loop = "Infinite", from = 125, to = 135, z = 4, color = c(GOLD, 1.0, "0.8 * " .. PULSE) }),
       },
     })
   end
@@ -93,7 +92,7 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_b36r_strike",
-      comment = "B36 E spear strike: crimson thrust streak, flash, ring 40 -> 180 cm, 0.4 s; lean.",
+      comment = "B36 E spear strike: crimson thrust streak, flash, 0.4 s; lean. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.13, 0.17, 1.0)" },
       dur = 0.6,
       bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 300.0)",
@@ -101,7 +100,6 @@ return function(E)
         L.emitter({ name = "NE_Thrust", comment = "Thrust 30 x 200 cm.", material = "gen_streak", life = 0.2, count = 1, dur = 1.0, camera = 30, spawn = { L.pos(0, 0, 110) },
           update = { ("Vector2 Particles.SpriteSize = hlsl { float2(30.0, 200.0) * %s };"):format(L.S), L.color(c(AIZEN, 1.2, fade)) } }),
         L.glow({ name = "NE_Flash", comment = "Flash 110 cm.", material = "gen_glow", life = 0.18, z = 100, camera = 40, from = 80, to = 120, color = c(AIZEN, 0.8, fade) }),
-        L.ground({ name = "NE_Ring", comment = "Ring 40 -> 180 cm.", material = "gen_shock", life = 0.3, from = 40, to = 180, ease = "out", z = 4, color = c(AIZEN, 1.0, fade) }),
       },
     })
   end

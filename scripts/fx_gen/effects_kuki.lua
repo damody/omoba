@@ -52,15 +52,13 @@ return function(E)
   E.a20w_wet = function(L)
     return L.system({
       name = "NS_gen_a20w_wet",
-      comment = "A20 Q in the waters: drips falling off him, small ripple at his feet; loops, lean.",
+      comment = "A20 Q in the waters: drips falling off him, small ripple at his feet; loops, lean. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.3, 0.8, 1.0, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 240.0)",
       emitters = {
         L.sparks({ name = "NE_Drips", comment = "6 drips a second.", rate = 6, loop = "Infinite", z = 120, radius = 40, speed = { 5, 15 }, up = -180, drag = 0.5, life = { 0.4, 0.6 },
           size = { 5, 24 }, color = c(SEA, 1.3, L.FADE), camera = 25 }),
-        L.ground({ name = "NE_Ripple", comment = "Ripple 60 -> 170 cm.", material = "gen_ring", life = 1.0, rate = 1.5, loop = "Infinite", from = 60, to = 170, z = 4,
-          color = c(FOAM, 0.6, "0.6 * " .. L.FADE) }),
       },
     })
   end
@@ -122,7 +120,7 @@ return function(E)
   E.a20t_daimyo = function(L)
     return L.system({
       name = "NS_gen_a20t_daimyo",
-      comment = "A20 R pirate daimyo: deep-blue water swirl at his feet, foam ring, water motes rising, drips; loops.",
+      comment = "A20 R pirate daimyo: deep-blue water swirl at his feet, water motes rising, drips; loops. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.3, 0.8, 1.0, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-220.0, -220.0, -20.0, 220.0, 220.0, 320.0)",
@@ -130,7 +128,6 @@ return function(E)
         L.emitter({ name = "NE_Swirl", comment = "Water swirl 220 cm.", material = "gen_swirl", life = 1.0, rate = 1.2, loop = "Infinite", face = "ground", spawn = { L.pos(0, 0, 4) },
           update = { "float Particles.SpriteRotation = hlsl { Particles.NormalizedAge * 200.0 };",
             ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 220.0 * %s };"):format(L.S), L.color(c(DEEP, 0.7, "0.8 * " .. PULSE)) } }),
-        L.ground({ name = "NE_Foam", comment = "Foam ring 170 cm.", material = "gen_ring", life = 1.0, rate = 2, loop = "Infinite", from = 165, to = 175, z = 5, color = c(FOAM, 0.7, "0.6 * " .. PULSE) }),
         L.sparks({ name = "NE_Motes", comment = "8 water motes a second rising.", rate = 8, loop = "Infinite", z = 20, shape = "ring", radius = 65, speed = { 5, 15 }, up = 170, drag = 1.0,
           life = { 0.5, 0.8 }, size = { 6, 28 }, color = c(SEA, 1.3, L.FADE), camera = 25 }),
       },

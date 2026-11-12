@@ -39,24 +39,22 @@ return function(E)
         L.glow({ name = "NE_Flash", comment = "Flash 220 cm.", material = "gen_glow", life = 0.25, z = 100, camera = 40, from = 160, to = 230, color = c(COIN, 1.1, fade) }),
         L.sparks({ name = "NE_Coins", comment = ("%d coins thrown up."):format(n), count = n, z = 100, radius = 15, speed = { 120, 260 }, up = 250, drag = 1.5, life = { 0.4, 0.6 },
           size = { 18, 30 }, material = "gen_star", color = c(COIN, 1.9, fade), camera = 40 }),
-        L.ground({ name = "NE_Ring", comment = "Ring 50 -> 220 cm.", material = "gen_shock", life = 0.35, from = 50, to = 220, ease = "out", z = 4, color = c(edge_col, 1.0, fade) }),
       },
     })
   end
-  E.c06e_steal = function(L) return coins(L, "NS_gen_c06e_steal", "C06 W sleight of hand: gold flash, 10 coins thrown up, gold ring, 0.6 s.", COIN, 10) end
-  E.c06e_gift = function(L) return coins(L, "NS_gen_c06e_gift", "C06 D thief's gift: gold flash, 14 coins thrown up, gold ring, 0.6 s.", COIN, 14) end
-  E.c06t_plunder = function(L) return coins(L, "NS_gen_c06t_plunder", "C06 R plunder: gold flash, 16 coins thrown up, crimson ring, 0.6 s.", PLUNDER, 16) end
+  E.c06e_steal = function(L) return coins(L, "NS_gen_c06e_steal", "C06 W sleight of hand: gold flash, 10 coins thrown up, 0.6 s. No ring (vfx shape inventory 2026-11-12).", COIN, 10) end
+  E.c06e_gift = function(L) return coins(L, "NS_gen_c06e_gift", "C06 D thief's gift: gold flash, 14 coins thrown up, 0.6 s. No ring (vfx shape inventory 2026-11-12).", COIN, 14) end
+  E.c06t_plunder = function(L) return coins(L, "NS_gen_c06t_plunder", "C06 R plunder: gold flash, 16 coins thrown up, 0.6 s. No ring (vfx shape inventory 2026-11-12).", PLUNDER, 16) end
 
   -- `c06t2` (R plunder mark on him, 30 s). A crimson-gold ring at his feet and coins circling; loops.
   E.c06t_mark = function(L)
     return L.system({
       name = "NS_gen_c06t_mark",
-      comment = "C06 R plunder mark: crimson ring at his feet, 3 gold coins circling; loops.",
+      comment = "C06 R plunder mark: 3 gold coins circling; loops. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.78, 0.2, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 260.0)",
       emitters = {
-        L.ground({ name = "NE_Ring", comment = "Ring 140 cm.", material = "gen_ring", life = 1.0, rate = 1.5, loop = "Infinite", from = 135, to = 145, z = 4, color = c(PLUNDER, 1.0, "0.8 * " .. PULSE) }),
         L.emitter({ name = "NE_Coins", comment = "3 coins orbiting 70 cm out.", material = "gen_star", life = 1.0, count = 3, dur = 1.0, loop = "Infinite", camera = 25,
           update = { ("Position Particles.Position = hlsl { float3(cos(float(Particles.UniqueID) * 2.0944 + Particles.Age * 4.0) * 70.0, sin(float(Particles.UniqueID) * 2.0944 + Particles.Age * 4.0) * 70.0, 110.0) * %s };"):format(L.S),
             ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 32.0 * %s };"):format(L.S), L.color(c(COIN, 1.2, "1.0")) } }),
