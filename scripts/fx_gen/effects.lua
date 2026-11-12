@@ -561,5 +561,7 @@ require("fx_gen.effects_ukita")(E)
 require("fx_gen.effects_sakuma")(E)
 -- A25 織田信長 dedicated (effects_nobunaga.lua).
 require("fx_gen.effects_nobunaga")(E)
+-- A26 濃姬 dedicated (effects_nohime.lua).
+require("fx_gen.effects_nohime")(E)
 
 return E

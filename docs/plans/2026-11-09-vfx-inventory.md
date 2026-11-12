@@ -1127,3 +1127,12 @@ catalog 共 1095 cue（`docs/character_pipeline/presentation/cue-catalog.md`）�
   - `a25t_small_tornado`（飄出去的小旋風，帶 `to`，7 秒走 350）→ `NS_gen_a25t_small_tornado`：所有粒子一次生成，用固定 +X 速度 64 cm/s 一起飄。地面朝向的漩渦在預覽裡不跟著動，拿掉只留朝鏡頭的漏斗。
   - `a25d_press_cast`（天下布武）→ `NS_gen_a25d_tenka`：金閃光、金與深紅兩道環、上升金光點。
 - 實機（`target/fxgen/b67/oda_nobunaga`，live 執行檔）：11 個有畫面的 cue 都實機確認，沒有撞色。導雷的施放閃光原本 160 cm、在頭部高度，實機蓋住整顆頭（`ingame_b67_nobunaga_q.jpg`），錄影後縮成 100 cm、調暗，這個改動只有預覽確認。驗收圖 `ingame_b67_nobunaga.jpg`。
+
+## 第 68 批：濃姬專屬特效（連銃、火藥踢擊、二丁銃、灼熱爆裂投擲）
+
+- 新檔 `scripts/fx_gen/effects_nohime.lua`；registry 換掉 10 列通用對應（`a26t_voice` 留共用小光點，暈眩留共用暈眩）。配色是火藥爆炸的熱粉橘、蝮紫火花、灰紫硝煙，跟佐佐成政的琥珀區分：
+  - `a26w_flak_sound`（連銃前搖，範圍 800）→ `NS_gen_a26w_flak`：身邊一圈槍口火光、到實際 800 邊界的淡紫環、硝煙；`a26w_hit_explosion`（每個被打中的敵人）→ `NS_gen_a26w_hit`：小火光與紫火花，精簡。
+  - `a26e_rocket_sound`（火藥踢擊，範圍 300）→ `NS_gen_a26e_kick`：火光、火球、到 300 邊界的環、紫色邊界環、火花、硝煙；`a26e_smoke`（每個被踢的敵人一次，帶 `to`，只畫在她腳下）→ `NS_gen_a26e_smoke`：一團硝煙。
+  - `a26r_crit_gesture`（二丁銃暴擊）→ `NS_gen_a26r_crit`：槍口紫星、火光、火花。
+  - `a26t_bomb_arcana`／`a26t_small_bomb`（大炸彈與小炸彈飛行）→ 紫色炸彈光、引信火星、火星拖尾，循環；`a26t_big_explosion`／`a26t_small_explosion`（範圍都是 400）→ 大爆炸與較輕的小爆炸；`a26t_overhead_bomb`（下一次普攻射出小炸彈）→ 頭上嘶嘶作響的引信火星，循環。
+- 實機（`target/fxgen/b68/nohime`，live 執行檔）：12 個 cue 都實機確認，沒有撞色。大招畫面裡的大砲道具是 B 的 `fx_layer_oozutsu_cannon`，橘色虛線環是共用的 `spell_hint`。驗收圖 `ingame_b68_nohime.jpg`。

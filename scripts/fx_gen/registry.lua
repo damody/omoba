@@ -69,8 +69,6 @@ return {
   -- Batch 11: the ten spotlight heroes. Several kits carry their body on a cue named like audio (_vo, _sound, _voice)
   -- whose recipe is a faint sprite pop (fx_recipes/<hero>.lua). 大熊 W b26e_voice keeps its recipe: its red demon mask reads
   -- better than a pillar (the sweep's frames were taken too late to show it, batch 11).
-  a26w_flak_sound = { system = "NS_gen_muzzle", tint = { 1.0, 0.5, 0.12 } },     -- 濃姬 Q 連銃 (had no art)
-  a26r_crit_gesture = { system = "NS_gen_fx_crit", tint = { 1.0, 0.9, 0.35 } },  -- 濃姬 E crit (had no art); yellow, apart from her orange shots
   -- Batch 12 (fx_overlap_check): 大熊 X shockwave drew the same system as its thunder clap at the same moment.
   -- 德川 W: the net on each rooted enemy drew the same root ring as the built-in root (fx_root) on top of it.
   -- Batch 14 (preview of items with no live trigger): the new-moon sword's debuff fell back to the hero hash's orange.
@@ -374,5 +372,16 @@ return {
   a25t_tornado = { system = "NS_gen_a25t_tornado", tint = { 1.0, 0.1, 0.15 }, loop = true, face = true },
   a25t_small_tornado = { system = "NS_gen_a25t_small_tornado", tint = { 1.0, 0.1, 0.15 } },
   a25d_press_cast = { system = "NS_gen_a25d_tenka", tint = { 1.0, 0.75, 0.3 } },
+  -- A26 濃姬 dedicated (effects_nohime.lua).
+  a26w_flak_sound = { system = "NS_gen_a26w_flak", tint = { 1.0, 0.35, 0.3 } },
+  a26w_hit_explosion = { system = "NS_gen_a26w_hit", tint = { 1.0, 0.35, 0.3 } },
+  a26e_rocket_sound = { system = "NS_gen_a26e_kick", tint = { 1.0, 0.35, 0.3 } },
+  a26e_smoke = { system = "NS_gen_a26e_smoke", tint = { 1.0, 0.35, 0.3 } },
+  a26r_crit_gesture = { system = "NS_gen_a26r_crit", tint = { 0.9, 0.35, 1.0 } },
+  a26t_bomb_arcana = { system = "NS_gen_a26t_bomb", tint = { 1.0, 0.35, 0.3 }, loop = true, face = true },
+  a26t_small_bomb = { system = "NS_gen_a26t_small_bomb", tint = { 1.0, 0.35, 0.3 }, loop = true, face = true },
+  a26t_big_explosion = { system = "NS_gen_a26t_big_boom", tint = { 1.0, 0.35, 0.3 } },
+  a26t_small_explosion = { system = "NS_gen_a26t_small_boom", tint = { 1.0, 0.35, 0.3 } },
+  a26t_overhead_bomb = { system = "NS_gen_a26t_ready", tint = { 1.0, 0.35, 0.3 }, loop = true, face = true },
   nyx_mana_burn_flames = { system = "NS_gen_b04w_fire_hit", tint = { 0.35, 0.4, 1.0 } },
 }
