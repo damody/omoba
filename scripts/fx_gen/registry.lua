@@ -83,7 +83,6 @@ return {
   b26w_shockwave = { system = "NS_gen_nova_shards", tint = { 1.0, 0.35, 0.1 } },
   c03e_vo = { system = "NS_gen_nova_shards", tint = { 1.0, 0.55, 0.2 } },        -- 島津 W 震地斧
   -- Batch 13 (77 other heroes, fx_overlap_check): two looks that drew the same system at the same moment.
-  a24d_shield_glow = { system = "NS_gen_nova_pulse", tint = { 0.35, 0.8, 1.0 } },  -- 佐久間 shield: was the cast's system and colour
   c21t_flash = { system = "NS_gen_holy_strike", tint = { 0.75, 0.82, 1.0 } },     -- 宮本 R: same pillar as his E flash
   c18w_ride_fx = { system = "NS_gen_windrun", tint = { 0.75, 0.35, 1.0 } },       -- 小早川 ride: same motes as his aura
   c18d_aura_fx = { system = "NS_gen_aura_sigil", tint = { 0.75, 0.35, 1.0 } },   -- 小早川 aura: same motes as the generic buff
@@ -357,5 +356,17 @@ return {
   a23r_burn_fx = { system = "NS_gen_a23r_burn", tint = { 0.25, 1.0, 0.75 }, loop = true, face = true },
   a23t_cast = { system = "NS_gen_a23t_cast", tint = { 0.6, 0.8, 1.0 } },
   a23t_burn_fx = { system = "NS_gen_a23t_yomi", tint = { 0.6, 0.8, 1.0 }, loop = true, face = true },
+  -- A24 佐久間盛政 dedicated (effects_sakuma.lua).
+  a24d_shield_glow = { system = "NS_gen_a24d_shield", tint = { 1.0, 0.1, 0.05 } },
+  a24_blood_spray = { system = "NS_gen_a24_blood_spray", tint = { 1.0, 0.1, 0.05 } },
+  a24w_cast = { system = "NS_gen_a24w_cast", tint = { 1.0, 0.1, 0.05 } },
+  a24w_blood_shot = { system = "NS_gen_a24w_shot", tint = { 1.0, 0.1, 0.05 }, loop = true, face = true },
+  a24w_impact = { system = "NS_gen_a24w_impact", tint = { 1.0, 0.1, 0.05 } },
+  a24e_blade_glow = { system = "NS_gen_a24e_blade", tint = { 1.0, 0.1, 0.05 } },
+  a24e_cast = { system = "NS_gen_a24e_strike", tint = { 1.0, 0.1, 0.05 } },
+  a24r_cast = { system = "NS_gen_a24r_cast", tint = { 1.0, 0.1, 0.05 } },
+  a24r_aura = { system = "NS_gen_a24r_aura", tint = { 1.0, 0.1, 0.05 }, loop = true, face = true },
+  a24t_slam = { system = "NS_gen_a24t_slam", tint = { 1.0, 0.1, 0.05 } },
+  a24t_aura = { system = "NS_gen_a24t_aura", tint = { 1.0, 0.1, 0.05 }, loop = true, face = true },
   nyx_mana_burn_flames = { system = "NS_gen_b04w_fire_hit", tint = { 0.35, 0.4, 1.0 } },
 }

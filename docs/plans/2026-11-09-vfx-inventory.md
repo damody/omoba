@@ -1104,3 +1104,15 @@ catalog 共 1095 cue（`docs/character_pipeline/presentation/cue-catalog.md`）�
   - `a23r_meteor_rain`（墜火每一波，範圍 350）→ `NS_gen_a23r_meteors`：6 道從 600 cm 落下的鬼火光條、到 350 邊界的環、範圍內的鬼火舌，精簡；`a23r_burn_fx`（墜火燃燒）→ `NS_gen_a23r_burn`：腳下小鬼火，循環。
   - `a23t_cast`（黃泉之焰施放）→ `NS_gen_a23t_cast`：淡冥界光柱、環、上升火舌；`a23t_burn_fx`（黃泉之焰狀態）→ `NS_gen_a23t_yomi`：包住身體的淡冥界火、腳下暗紫霧、光點，循環。
 - 實機（`target/fxgen/b65/ukita_hideie`，live 執行檔）：9 個 cue 都實機確認，沒有撞色；鎖縛在目標身上的枷環比較淡。驗收圖 `ingame_b65_ukita.jpg`。
+
+## 第 66 批：佐久間盛政專屬特效（血盾集陣、屠戮彈、血之突進、血之共鳴、浴血侵攻）
+
+- 新檔 `scripts/fx_gen/effects_sakuma.lua`；registry 換掉 11 列通用對應（屠戮彈緩速留共用緩速，暈眩留共用暈眩）。配色是猩紅、黑紅加熱橘邊，跟鳥居元忠的暗血紅與骨白區分：
+  - `a24d_shield_glow`（血盾每增加一次送一次）→ `NS_gen_a24d_shield`：一次性 0.9 秒的猩紅盾光與環。
+  - `a24_blood_spray`（每次以血為代價施法）→ `NS_gen_a24_blood_spray`：噴出的血滴、暗色小煙。
+  - `a24w_cast`／`a24w_blood_shot`／`a24w_impact`（屠戮彈發射、飛行、命中範圍 300）→ 槍口猩紅閃光與黑紅煙、猩紅彈與血拖尾（循環）、到 300 邊界的血爆。
+  - `a24e_blade_glow`（血之突進前搖，刀上）→ `NS_gen_a24e_blade`；`a24e_cast`（突進命中）→ `NS_gen_a24e_strike`：猩紅十字斬、環、血滴。
+  - `a24r_cast`／`a24r_aura`（血之共鳴施放與加速狀態）→ 兩道猩紅脈衝環與上升血條／繞身上升猩紅光條（循環、精簡）。
+  - `a24t_slam`（浴血侵攻，範圍 500 暈眩）→ `NS_gen_a24t_slam`：到 500 邊界的血爆；`a24t_aura`（浴血 17 秒）→ `NS_gen_a24t_aura`：腳下黑紅霧、猩紅火舌、光點，循環。
+- **規則：script cue 的 loop 系統不會去重**。`OmUnitActor.cpp` 230 行附近，每次送出 script cue 都開一個新實例，loop 的實例沒有 duration 時會持續 20 秒。血盾第一版做成 loop，一局送 33 次，盾光一層層疊上去（b66）。改成一次性閃光後重錄（b66b）。之後同一個 cue 會被反覆送出、又沒有 duration 的，一律做成一次性。
+- 實機（`target/fxgen/b66b/sakuma_morimasa`，live 執行檔）：12 個 cue 都實機確認。`fx_overlap_check` 指出血盾和他自己其他技能同色，屬同一位英雄同色系，預期內。驗收圖 `ingame_b66_sakuma.jpg`。

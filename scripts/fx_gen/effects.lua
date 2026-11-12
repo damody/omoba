@@ -557,5 +557,7 @@ require("fx_gen.effects_zuiryuin")(E)
 require("fx_gen.effects_sengoku")(E)
 -- A23 宇喜多秀家 dedicated (effects_ukita.lua).
 require("fx_gen.effects_ukita")(E)
+-- A24 佐久間盛政 dedicated (effects_sakuma.lua).
+require("fx_gen.effects_sakuma")(E)
 
 return E
