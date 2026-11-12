@@ -77,7 +77,9 @@ function K.burst(L, o)
       color = c(o.col, o.flash_k or 0.8, fade) })
   end
   if o.ring then
-    e[#e + 1] = L.ground({ name = "NE_Ring", comment = ("Ring 50 -> %d cm."):format(math.floor(o.ring)), material = "gen_shock", life = o.ring > 500 and 0.4 or 0.3, from = 50, to = o.ring, ease = "out",
+    -- o.area: the ring is the skill's edge, so it grows to the real radius (User.Radius) and o.ring is only the fallback.
+    e[#e + 1] = L.ground({ name = "NE_Ring", comment = ("Ring 50 -> %s cm."):format(o.area and "the skill's radius" or math.floor(o.ring)), material = "gen_shock", life = o.ring > 500 and 0.4 or 0.3, from = 50,
+      to = o.area and K.area_diameter(o.ring) or o.ring, ease = "out",
       z = 5, color = c(o.ring_col or o.col, o.ring_k or 1.0, fade) })
   end
   if o.crack then
@@ -89,8 +91,10 @@ function K.burst(L, o)
       speed = s.speed or { 150, 300 }, up = s.up or 60, drag = 2.0, life = { 0.25, 0.4 }, size = s.size or { 5, 16 }, material = s.mat, color = c(o.col, s.k or 1.2, fade), camera = 35 })
   end
   if o.flames then e[#e + 1] = flames(L, { n = o.flames, once = true, col = o.col, r = o.flame_r or 50, up = 260, size = 100 }) end
-  local reach = math.max(o.ring or 0, (o.crack or 0), 300) / 2 + 80
-  return L.system({ name = o.name, comment = o.comment, props = tint(o.tint), dur = o.dur or 0.8, bounds = box(reach, o.column and (o.column.h + 100) or 320), emitters = e })
+  local reach = o.area and 3000 or math.max(o.ring or 0, (o.crack or 0), 300) / 2 + 80
+  local props = tint(o.tint)
+  if o.area then props[#props + 1] = K.RADIUS_PROP end
+  return L.system({ name = o.name, comment = o.comment, props = props, dur = o.dur or 0.8, bounds = box(reach, o.column and (o.column.h + 100) or 320), emitters = e })
 end
 
 -- A status on a unit (loops). o.shell = size (gen_shield); o.ring = diameter at the feet; o.halo = size (a ring
@@ -111,7 +115,9 @@ function K.status(L, o)
   end
   if o.edge then
     local r = K.radius(o.edge)
-    e[#e + 1] = L.ground({ name = "NE_Edge", comment = ("Edge ring at %d."):format(o.edge), material = "gen_ring", life = 1.0, rate = 1.2, loop = "Infinite", from = r * 1.94, to = r * 2, z = 5,
+    local d = K.area_diameter(r * 2)
+    e[#e + 1] = L.ground({ name = "NE_Edge", comment = ("Edge ring at the skill's radius (fallback %d)."):format(o.edge), material = "gen_ring", life = 1.0, rate = 1.2, loop = "Infinite",
+      from = d .. " * 0.97", to = d, z = 5,
       color = c(o.edge_col or o.col, o.edge_k or 0.9, "0.6 * " .. PULSE) })
   end
   if o.halo then
@@ -148,7 +154,167 @@ function K.status(L, o)
   end
   for _, x in ipairs(o.extra or {}) do e[#e + 1] = x end
   local half = math.max(o.edge and K.radius(o.edge) or 0, 120, (o.shell or 0) / 2, (o.halo or 0) / 2) + 80
-  return L.system({ name = o.name, comment = o.comment, props = tint(o.tint), loop = "Infinite", dur = 1.0, bounds = box(half, 320), emitters = e })
+  local props = tint(o.tint)
+  if o.edge then props[#props + 1] = K.RADIUS_PROP; half = math.max(half, 3000) end
+  return L.system({ name = o.name, comment = o.comment, props = props, loop = "Infinite", dur = 1.0, bounds = box(half, 320), emitters = e })
+end
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Shapes by what the cue is (docs/plans/2026-11-12-vfx-shape-inventory.md). Only an area draws a ring, and its edge is
+-- the skill's real radius. The runtime turns a cue's system to face from its source to its target (OmUnitActor
+-- CatalogCue: Facing = Target - Origin), so local +X is "the way the blow travelled"; a script cue also gets
+-- User.Radius (world cm), User.Duration and User.To (the far end).
+
+-- Ground diameter expression (hero cm) of an area: the cue's User.Radius when the runtime sent one, else `fallback`.
+function K.area_diameter(fallback)
+  return ("lerp(%s, User.Radius * 2.0 / User.Scale, step(1.0, User.Radius))"):format(K.num(fallback))
+end
+-- The props an area system declares so the runtime's Radius reaches it.
+K.RADIUS_PROP = "float Radius = 0.0"
+K.TO_PROP = "Position To = (400.0, 0.0, 0.0)"
+function K.num(v) if type(v) == "string" then return v end return (("%.4f"):format(v):gsub("0+$", ""):gsub("%.$", ".0")) end
+
+-- An area's edge: one thin ring at the real radius (fallback diameter when none came), and a faint fill of the ground
+-- inside it. o: fallback (diameter, hero cm), col, k, fill (alpha of the fill, 0 = none), loop, life.
+function K.edge(L, o)
+  local d = K.area_diameter(o.fallback or 400)
+  local loop = o.loop and "Infinite" or nil
+  local fade = o.loop and ("0.6 * " .. PULSE) or L.FADE
+  local e = {}
+  e[#e + 1] = L.emitter({ name = "NE_Edge", comment = "Edge ring at the skill's radius (User.Radius).", material = "gen_ring", life = o.life or (o.loop and 1.0 or 0.5),
+    rate = o.loop and 1.2 or nil, count = not o.loop and 1 or nil, dur = 1.0, loop = loop, face = "ground", spawn = { L.pos(0, 0, 5) },
+    update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * %s * %s };"):format(d, L.S), L.color(c(o.col, o.k or 1.0, fade)) } })
+  if (o.fill or 0) > 0 then
+    e[#e + 1] = L.emitter({ name = "NE_Fill", comment = "Faint fill inside the edge.", material = o.fill_mat or "gen_glow", life = o.life or (o.loop and 1.0 or 0.6),
+      rate = o.loop and 1.2 or nil, count = not o.loop and 1 or nil, dur = 1.0, loop = loop, face = "ground", spawn = { L.pos(0, 0, 3) },
+      update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * %s * %s };"):format(d, L.S), L.color(c(o.col, o.k or 1.0, o.fill .. " * " .. fade)) } })
+  end
+  return e
+end
+
+-- Spray along local +X (the way the blow travelled), spread by `spread` (0-1). o: n, speed {a,b}, spread, size, mat,
+-- col, k, z, life.
+local function spray(L, o)
+  local s = o.speed or { 300, 600 }
+  return L.emitter({ name = o.name or "NE_Spray", comment = ("%d thrown forward."):format(o.n), material = o.mat or "gen_streak", life = o.life or { 0.18, 0.32 }, count = o.n, dur = 1.0,
+    face = "velocity", camera = 35,
+    spawn = { L.pos(0, 0, o.z or 90),
+      ("Vector Particles.Velocity = hlsl { float3(lerp(%s, %s, Particles.MaterialRandom), (frac(Particles.MaterialRandom * 13.7) - 0.5) * 2.0 * %s * %s, (frac(Particles.MaterialRandom * 31.3) - 0.3) * %s * %s) * %s };")
+        :format(K.num(s[1]), K.num(s[2]), K.num(o.spread or 0.5), K.num(s[2]), K.num(o.spread or 0.5), K.num(s[2]), L.S) },
+    update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(%s, %s) * (1.0 - Particles.NormalizedAge * 0.5) * %s };"):format(K.num((o.size or { 6, 30 })[1]), K.num((o.size or { 6, 30 })[2]), L.S),
+      L.color(c(o.col, o.k or 1.3, L.FADE)) } })
+end
+K.spray = spray
+
+-- A hit on one unit: a cut across the way the blow came (o.cut = { mat, size, k }; mat gen_crescent | gen_cut_cross |
+-- gen_iai), sparks thrown on through it (o.spray = { n, speed, spread, size, mat }), a short flash (o.flash = size),
+-- optional extra emitters. No ring.
+function K.slash(L, o)
+  local e = {}
+  if o.cut then
+    local u = o.cut
+    -- A diagonal cut: tilted 25-65 degrees either way, so successive hits do not stack into one shape.
+    e[#e + 1] = L.emitter({ name = "NE_Cut", comment = ("%s %d cm, tilted."):format(u.mat or "gen_crescent", u.size), material = u.mat or "gen_crescent", life = u.life or 0.22, count = 1, dur = 1.0, camera = 45,
+      spawn = { L.pos(0, 0, o.z or 100), "float Particles.SpriteRotation = hlsl { (Particles.MaterialRandom > 0.5 ? 1.0 : -1.0) * lerp(25.0, 65.0, frac(Particles.MaterialRandom * 9.1)) };" },
+      update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 0.55) * lerp(%s, %s, Particles.NormalizedAge) * %s };"):format(K.num(u.size * 0.7), K.num(u.size), L.S),
+        L.color(c(o.col, u.k or 1.4, L.FADE)) } })
+  end
+  if o.flash then
+    e[#e + 1] = L.glow({ name = "NE_Flash", comment = ("Flash %d cm."):format(o.flash), material = "gen_glow", life = 0.15, z = o.z or 100, camera = 40, from = o.flash * 0.8, to = o.flash,
+      color = c(o.col, o.flash_k or 0.9, L.FADE) })
+  end
+  if o.spray then
+    local s = o.spray
+    e[#e + 1] = spray(L, { n = s.n or 8, speed = s.speed, spread = s.spread, size = s.size, mat = s.mat, col = o.col, k = s.k, z = o.z or 100 })
+  end
+  for _, x in ipairs(o.extra or {}) do e[#e + 1] = x end
+  return L.system({ name = o.name, comment = o.comment, props = tint(o.tint), dur = o.dur or 0.5, bounds = box(o.bounds or 320, 320), emitters = e })
+end
+
+-- A cast or a lift on the unit itself: a column of light from the feet (o.column = { w, h, k }), motes rising in a
+-- tight cylinder (o.motes = { n, r, up, size, mat, k }), a body glow (o.glow = size) and an optional crest over the
+-- head (o.crest = { mat, size, k }). One-shot unless o.loop (a buff). No ring.
+function K.rise(L, o)
+  local e = {}
+  local loop = o.loop and "Infinite" or nil
+  local a = o.loop and ("0.8 * " .. PULSE) or L.FADE
+  if o.column then
+    local col = o.column
+    e[#e + 1] = L.emitter({ name = "NE_Pillar", comment = ("Pillar %d x %d cm from the feet."):format(col.w, col.h), material = col.mat or "gen_streak", life = col.life or (o.loop and 1.0 or 0.45),
+      rate = o.loop and 1.5 or nil, count = not o.loop and 1 or nil, dur = 1.0, loop = loop, camera = 20, spawn = { L.pos(0, 0, col.h / 2) },
+      update = { ("Vector2 Particles.SpriteSize = hlsl { float2(%s, %s * lerp(0.6, 1.0, Particles.NormalizedAge)) * %s };"):format(K.num(col.w), K.num(col.h), L.S), L.color(c(o.col, col.k or 1.0, a)) } })
+  end
+  if o.motes then
+    local m = o.motes
+    e[#e + 1] = L.sparks({ name = "NE_Rise", comment = ("%d rising%s."):format(m.n, o.loop and " a second" or ""), rate = o.loop and m.n or nil, count = not o.loop and m.n or nil,
+      loop = loop, z = m.z or 10, shape = "ring", radius = m.r or 35, speed = { 5, 20 }, up = m.up or 320, drag = 0.5, life = { 0.45, 0.75 }, size = m.size or { 6, 18 }, material = m.mat,
+      color = c(o.col, m.k or 1.3, L.FADE), camera = 25 })
+  end
+  if o.glow then
+    e[#e + 1] = L.glow({ name = "NE_Body", comment = ("Body glow %d cm."):format(o.glow), material = "gen_glow", life = o.loop and 1.0 or 0.4, rate = o.loop and 1.5 or nil, loop = loop, z = 100, camera = 35,
+      from = o.glow * (o.loop and 0.95 or 0.7), to = o.glow, color = c(o.col, o.glow_k or 0.6, a) })
+  end
+  if o.crest then
+    local v = o.crest
+    e[#e + 1] = L.glow({ name = "NE_Crest", comment = ("%s %d cm over the head."):format(v.mat, v.size), material = v.mat, life = o.loop and 1.0 or 0.5, rate = o.loop and 2 or nil, loop = loop,
+      z = v.z or 230, camera = 30, from = v.size * 0.8, to = v.size, spin = v.spin, color = c(o.col, v.k or 1.2, a) })
+  end
+  for _, x in ipairs(o.extra or {}) do e[#e + 1] = x end
+  return L.system({ name = o.name, comment = o.comment, props = tint(o.tint), loop = loop, dur = o.dur or 1.0, bounds = box(200, (o.column and o.column.h or 260) + 120), emitters = e })
+end
+
+-- Sprites along the line from the system to User.To (world space). o: n, t (expression for where along, default
+-- random), z, w, h, mat, face, col, k, life, jitter (cm), name, comment.
+local function along(L, o)
+  local t = o.t or "Particles.MaterialRandom"
+  local j = o.jitter or 0
+  local pos = ("Engine.Owner.Position + (User.To - Engine.Owner.Position) * %s + float3(sin(Particles.MaterialRandom * 173.0) * %s, cos(Particles.MaterialRandom * 241.0) * %s, %s) * User.Scale")
+    :format(t, K.num(j), K.num(j), K.num(o.z or 110))
+  local spawn = { ("Position Particles.Position = hlsl { %s };"):format(pos) }
+  if o.face == "velocity" then spawn[#spawn + 1] = "Vector Particles.Velocity = hlsl { normalize(User.To - Engine.Owner.Position + float3(0.001, 0.0, 0.0)) * 10.0 };" end
+  if o.spin then spawn[#spawn + 1] = "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };" end
+  return L.emitter({ name = o.name, comment = o.comment, material = o.mat or "gen_glow", life = o.life or { 0.25, 0.4 }, count = o.n, dur = 1.0, world = true, face = o.face, camera = o.camera or 30,
+    spawn = spawn, update = { ("Vector2 Particles.SpriteSize = hlsl { float2(%s, %s) * (1.0 - Particles.NormalizedAge * 0.6) * User.Scale };"):format(K.num(o.w), K.num(o.h or o.w)),
+      L.color(c(o.col, o.k or 1.2, L.FADE)) } })
+end
+K.along = along
+local FAR = "box(-400000.0, -400000.0, -20000.0, 400000.0, 400000.0, 40000.0)"
+local function end_flare(L, name, at_to, size, col, k, z)
+  local p = at_to and "Engine.Owner.Position + (User.To - Engine.Owner.Position) + float3(0.0, 0.0, %s) * User.Scale" or "Engine.Owner.Position + float3(0.0, 0.0, %s) * User.Scale"
+  return L.emitter({ name = name, comment = ("Flare %d cm at the %s."):format(size, at_to and "far end" or "source"), material = "gen_glow", life = 0.25, count = 1, dur = 1.0, world = true, camera = 40,
+    spawn = { ("Position Particles.Position = hlsl { %s };"):format(p:format(K.num(z or 110))) },
+    update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(%s, %s, Particles.NormalizedAge) * User.Scale };"):format(K.num(size * 0.7), K.num(size)), L.color(c(col, k or 1.0, L.FADE)) } })
+end
+
+-- A beam or chain from the source to User.To: a bright core of glows on the line, a jittered arc round it (o.arc =
+-- jitter cm; a chain of lightning wants 20-40), a flare at each end. o: n, w, core_k, mat (arc sprite), flare, z.
+function K.beam(L, o)
+  local e = {
+    along(L, { name = "NE_Core", comment = ("Core: %d glows on the line."):format(o.n or 60), n = o.n or 60, w = o.w or 22, mat = "gen_glow", col = o.col, k = o.core_k or 1.6, z = o.z }),
+  }
+  if o.arc then
+    e[#e + 1] = along(L, { name = "NE_Arc", comment = ("Arc: %d %s jittered %d cm."):format(o.arc_n or 50, o.mat or "gen_bolt", o.arc), n = o.arc_n or 50, w = o.arc_w or 40, mat = o.mat or "gen_bolt",
+      spin = true, jitter = o.arc, col = o.col, k = o.arc_k or 1.2, z = o.z, life = 0.18 })
+  end
+  e[#e + 1] = end_flare(L, "NE_FlareFrom", false, o.flare or 90, o.col, 0.9, o.z)
+  e[#e + 1] = end_flare(L, "NE_FlareTo", true, (o.flare or 90) * 1.3, o.col, 1.1, o.z)
+  return L.system({ name = o.name, comment = o.comment, props = { tint(o.tint)[1], K.TO_PROP }, dur = o.dur or 0.6, bounds = FAR, emitters = e })
+end
+
+-- A dash or blink from where it starts (the system) to where it lands (User.To): afterimage streaks laid along the
+-- path, low over the ground, and a puff at each end (o.puff = size, gen_smoke). o: n, w, h, mat, z.
+function K.dash(L, o)
+  local e = {
+    along(L, { name = "NE_Afterimage", comment = ("Afterimage: %d streaks along the path."):format(o.n or 24), n = o.n or 24, w = o.w or 30, h = o.h or 140, mat = o.mat or "gen_streak",
+      face = "velocity", col = o.col, k = o.k or 1.2, z = o.z or 70, life = { 0.3, 0.5 } }),
+  }
+  if o.puff then
+    e[#e + 1] = L.emitter({ name = "NE_PuffFrom", comment = ("Puff %d cm where it started."):format(o.puff), material = o.puff_mat or "gen_smoke", life = 0.5, count = 3, dur = 1.0, world = true, camera = 20,
+      spawn = { "Position Particles.Position = hlsl { Engine.Owner.Position + float3(0.0, 0.0, 60.0) * User.Scale };", "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };" },
+      update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(%s, %s, Particles.NormalizedAge) * User.Scale };"):format(K.num(o.puff * 0.6), K.num(o.puff)), L.color(c(o.col, 0.7, L.FADE)) } })
+    e[#e + 1] = end_flare(L, "NE_Land", true, o.puff, o.col, 1.0, 60)
+  end
+  return L.system({ name = o.name, comment = o.comment, props = { tint(o.tint)[1], K.TO_PROP }, dur = o.dur or 0.7, bounds = FAR, emitters = e })
 end
 
 -- A swirl sprite on the ground (loops when loop is true). size in cm, spin degrees over its life.

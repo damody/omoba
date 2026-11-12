@@ -73,6 +73,36 @@ for _,s in ipairs(auto.AURAS) do assert(looping[s],s..' must loop') end
 assert(auto.classify('a12f_arc_sound','effect',nil)==nil and auto.classify('b26t_voice_roar','effect',nil)==nil)
 assert(auto.classify('a12w_vo','effect',nil)==nil and auto.classify('c05w_volley','effect',nil))
 
+-- Only an area draws a ring (docs/plans/2026-11-12-vfx-shape-inventory.md): a cue whose shape need is not an area
+-- (2026-11-12-vfx-shape-needs.tsv) plays no system with a ground, edge, halo or shock ring. RING_PENDING lists the
+-- ones not fixed yet; it only shrinks: a new ring is refused, and a fixed one must leave the list.
+local AREA={['範圍（圓）']=true,['自身周圍範圍（圓）']=true,['光環範圍']=true}
+local text_of={}
+for file,text in pairs(files) do local name=file:match('/(NS_gen_[%w_]+)%.dfs$') if name then text_of[name]=text end end
+local function ringed(system)
+  local t=text_of[system]
+  return t and (t:find('\n    Emitter NE_Ring',1,true) or t:find('\n    Emitter NE_Edge',1,true) or t:find('\n    Emitter NE_Wave',1,true)
+    or t:find('\n    Emitter NE_Halo',1,true) or t:find('MI_gen_ring.',1,true) or t:find('MI_gen_shock.',1,true)) and true or false
+end
+local pending=require('fx_gen.ring_pending')
+local wrong,fixed={},{}
+local needs=path.read('docs/plans/2026-11-12-vfx-shape-needs.tsv',true):gsub('\r\n','\n')
+local first=true
+for line in needs:gmatch('[^\n]+') do
+  if first then first=false else
+    local cue,_,need=line:match('^([^\t]+)\t([^\t]*)\t([^\t]+)')
+    if cue and not AREA[need] then
+      local row=registry[cue] or (kinds[cue] and auto.classify(cue,kinds[cue],nil))
+      local bad=row and ringed(row.system)
+      if bad and not pending[cue] then wrong[#wrong+1]=cue..' ('..need..', '..row.system..')' end
+      if pending[cue] and not bad then fixed[#fixed+1]=cue end
+    end
+  end
+end
+table.sort(wrong) table.sort(fixed)
+assert(#wrong==0,'a ring on a cue that is not an area: '..table.concat(wrong,', '))
+assert(#fixed==0,'no ring any more, take it out of fx_gen/ring_pending.lua: '..table.concat(fixed,', '))
+
 -- Every generated system is in a folder the text-owned check reads as a whole.
 local whole={}
 for _,dir in ipairs(require('dream_untrack').WHOLE) do whole[dir]=true end
@@ -82,7 +112,9 @@ assert(whole['Content/Omoba/VFX/Gen'])
 for file,text in pairs(files) do
   if file:match('%.dfs$') then
     for size in text:gmatch('Particles%.SpriteSize = hlsl {[^}]*}') do assert(size:find('User.Scale',1,true),file..': '..size) end
-    assert(not text:find('Particles.Position = (',1,true) and not text:find('Velocity = (',1,true) and not text:find('Radius = %d'),file..': unscaled length')
+    -- User.Radius (float Radius = 0.0) is the runtime's world-cm radius, not a length of ours.
+    local lengths=text:gsub('float Radius = 0%.0;','')
+    assert(not text:find('Particles.Position = (',1,true) and not text:find('Velocity = (',1,true) and not lengths:find('Radius = %d'),file..': unscaled length')
     assert(text:find('float Scale = 78.0;',1,true),file..': Scale')
     -- In local space, or in world space with its spawn at the owner (a trail left behind, lib.lua `world`).
     local emitters=select(2,text:gsub('\n    Emitter ',''))
