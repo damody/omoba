@@ -629,5 +629,17 @@ require("fx_gen.effects_okuma")(E)
 require("fx_gen.effects_matsunaga")(E)
 -- B30 柿崎景家 dedicated (effects_kakizaki.lua).
 require("fx_gen.effects_kakizaki")(E)
+-- B31 武田信玄 dedicated (effects_shingen.lua).
+require("fx_gen.effects_shingen")(E)
+-- B32 上杉謙信 dedicated (effects_kenshin.lua).
+require("fx_gen.effects_kenshin")(E)
+-- B33 最上義姬 dedicated (effects_yoshihime.lua).
+require("fx_gen.effects_yoshihime")(E)
+-- B34 武田勝賴 dedicated (effects_katsuyori.lua).
+require("fx_gen.effects_katsuyori")(E)
+-- B35 上泉信綱 dedicated (effects_nobutsuna.lua).
+require("fx_gen.effects_nobutsuna")(E)
+-- B36 直江兼續 dedicated (effects_kanetsugu.lua).
+require("fx_gen.effects_kanetsugu")(E)
 
 return E

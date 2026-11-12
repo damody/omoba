@@ -45,9 +45,9 @@ return function(E)
       loop = "Infinite", dur = 1.0,
       bounds = "box(-200.0, -200.0, -50.0, 200.0, 200.0, 300.0)",
       emitters = {
-        L.glow({ name = "NE_Glyph", comment = "Glyph 90 cm.", material = "gen_sigil", life = 0.06, rate = 20, loop = "Infinite", z = 110, camera = 35, from = 90, to = 90, spin = true, color = c(GOLD, 1.1, "1.0") }),
+        L.glow({ name = "NE_Glyph", comment = "Glyph 130 cm.", material = "gen_sigil", life = 0.06, rate = 20, loop = "Infinite", z = 110, camera = 35, from = 130, to = 130, spin = true, color = c(GOLD, 1.6, "1.0") }),
         L.sparks({ name = "NE_Trail", comment = "16 motes a second left behind.", rate = 16, loop = "Infinite", world = true, z = 110, radius = 10, speed = { 5, 15 }, drag = 1.0,
-          life = { 0.2, 0.35 }, size = { 6, 20 }, color = c(GOLD, 1.1, L.FADE), camera = 20 }),
+          life = { 0.2, 0.35 }, size = { 8, 26 }, color = c(GOLD, 1.5, L.FADE), camera = 20 }),
       },
     })
   end
@@ -99,13 +99,13 @@ return function(E)
       loop = "Infinite", dur = 1.0,
       bounds = ("box(%s, %s, -20.0, %s, %s, 300.0)"):format(-r - 80, -r - 80, r + 80, r + 80),
       emitters = {
-        L.ground({ name = "NE_Edge", comment = "Edge ring.", material = "gen_ring", life = 1.0, rate = 1.2, loop = "Infinite", from = r * 1.95, to = r * 2, z = 6, color = c(EVIL, 0.8, "0.6 * " .. PULSE) }),
+        L.ground({ name = "NE_Edge", comment = "Edge ring.", material = "gen_ring", life = 1.0, rate = 1.2, loop = "Infinite", from = r * 1.95, to = r * 2, z = 6, color = c(EVIL, 1.3, "0.9 * " .. PULSE) }),
         L.emitter({ name = "NE_Swirl", comment = "Hell swirl 500 cm at the heart.", material = "gen_swirl", life = 1.0, rate = 1.5, loop = "Infinite", face = "ground", spawn = { L.pos(0, 0, 5) },
           update = { "float Particles.SpriteRotation = hlsl { Particles.NormalizedAge * 200.0 };",
-            ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 500.0 * %s };"):format(L.S), L.color(c(EVIL, 1.1, "0.9 * " .. PULSE)) } }),
-        L.emitter({ name = "NE_Flames", comment = "14 flames a second over the inner half.", material = "gen_flame", life = { 0.5, 0.7 }, rate = 14, loop = "Infinite", camera = 15,
+            ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 560.0 * %s };"):format(L.S), L.color(c(EVIL, 1.6, "1.0 * " .. PULSE)) } }),
+        L.emitter({ name = "NE_Flames", comment = "14 flames a second over the inner half.", material = "gen_flame", life = { 0.5, 0.7 }, rate = 20, loop = "Infinite", camera = 15,
           spawn = { L.pos(0, 0, 20), disc(L, r * 0.5), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 120.0));" },
-          update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(0.75, 1.0) * lerp(100.0, 40.0, Particles.NormalizedAge) * %s };"):format(L.S), L.color(c(EVIL, 1.2, PULSE)) } }),
+          update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(0.75, 1.0) * lerp(100.0, 40.0, Particles.NormalizedAge) * %s };"):format(L.S), L.color(c(EVIL, 1.7, PULSE)) } }),
       },
     })
   end
