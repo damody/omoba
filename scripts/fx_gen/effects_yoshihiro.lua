@@ -12,17 +12,19 @@ return function(E)
   local function c(col, k, a) return ("float4(%s, %s, %s, %s)"):format(col[1] * k, col[2] * k, col[3] * k, a) end
 
   -- -----------------------------------------------------------------------------------------------------------------
-  -- `c03w_iron_glow` (Q iron body on him, 6 s). An iron-orange shell and a ring at his feet; loops.
+  -- `c03w_iron_glow` (Q iron body on him, 6 s). An iron-orange shell and sparks rising off him; loops (no ring:
+  -- vfx shape inventory 2026-11-12).
   E.c03w_iron = function(L)
     return L.system({
       name = "NS_gen_c03w_iron",
-      comment = "C03 Q iron body: iron-orange shell, ring at his feet; loops.",
+      comment = "C03 Q iron body: iron-orange shell, sparks rising; loops. No ring.",
       props = { "Color Tint = (0.9, 0.5, 0.17, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-160.0, -160.0, -20.0, 160.0, 160.0, 280.0)",
       emitters = {
         L.glow({ name = "NE_Shell", comment = "Shell 210 cm.", material = "gen_shield", life = 1.0, rate = 2, loop = "Infinite", z = 110, camera = 30, from = 205, to = 215, color = c(IRON, 1.0, "0.9 * " .. PULSE) }),
-        L.ground({ name = "NE_Ring", comment = "Ring 140 cm.", material = "gen_ring", life = 1.0, rate = 1.5, loop = "Infinite", from = 135, to = 145, z = 4, color = c(IRON, 1.0, "0.8 * " .. PULSE) }),
+        L.sparks({ name = "NE_Rise", comment = "6 iron sparks a second rising off him.", rate = 6, loop = "Infinite", shape = "ring", radius = 45, z = 30, speed = { 5, 15 }, up = 280,
+          drag = 0.8, life = { 0.35, 0.55 }, size = { 6, 30 }, color = c(IRON, 1.6, L.FADE), camera = 25 }),
       },
     })
   end
@@ -32,14 +34,13 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_c03w_grow",
-      comment = "C03 Q iron body cast: iron-gold column, ring 80 -> 280 cm, sparks rising, 0.8 s.",
+      comment = "C03 Q iron body cast: iron-gold column, sparks rising, 0.8 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.9, 0.5, 0.17, 1.0)" },
       dur = 1.0,
       bounds = "box(-280.0, -280.0, -20.0, 280.0, 280.0, 500.0)",
       emitters = {
         L.emitter({ name = "NE_Column", comment = "Column 140 x 420 cm.", material = "gen_streak", life = 0.4, count = 1, dur = 1.0, camera = 20, spawn = { L.pos(0, 0, 210) },
           update = { ("Vector2 Particles.SpriteSize = hlsl { float2(140.0, 420.0) * %s };"):format(L.S), L.color(c(IRON, 0.8, fade)) } }),
-        L.ground({ name = "NE_Ring", comment = "Ring 80 -> 280 cm.", material = "gen_shock", life = 0.35, from = 80, to = 280, ease = "out", z = 4, color = c(IRON, 0.9, fade) }),
         L.sparks({ name = "NE_Sparks", comment = "12 sparks rising.", count = 12, z = 20, shape = "ring", radius = 60, speed = { 20, 60 }, up = 320, drag = 1.0, life = { 0.4, 0.6 },
           size = { 5, 16 }, color = c(IRON, 1.2, fade), camera = 25 }),
       },
@@ -73,7 +74,7 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_c03r_thunder",
-      comment = "C03 E thunder on a foe: bolt, flash, ring 40 -> 170 cm, 0.4 s; lean.",
+      comment = "C03 E thunder on a foe: bolt, flash, 0.4 s; lean. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.67, 0.6, 1.0, 1.0)" },
       dur = 0.6,
       bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 400.0)",
@@ -81,7 +82,6 @@ return function(E)
         L.emitter({ name = "NE_Bolt", comment = "Bolt 60 x 300 cm.", material = "gen_bolt", life = 0.18, count = 1, dur = 1.0, camera = 20, spawn = { L.pos(0, 0, 150) },
           update = { ("Vector2 Particles.SpriteSize = hlsl { float2(60.0, 300.0) * %s };"):format(L.S), L.color(c(THUNDER, 1.3, fade)) } }),
         L.glow({ name = "NE_Flash", comment = "Flash 120 cm.", material = "gen_glow", life = 0.18, z = 90, camera = 40, from = 90, to = 130, color = c(THUNDER, 0.8, fade) }),
-        L.ground({ name = "NE_Ring", comment = "Ring 40 -> 170 cm.", material = "gen_shock", life = 0.3, from = 40, to = 170, ease = "out", z = 4, color = c(THUNDER, 1.0, fade) }),
       },
     })
   end

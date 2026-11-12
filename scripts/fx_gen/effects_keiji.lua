@@ -4,6 +4,7 @@
 -- effects.lua (hero centimetres, User.Scale); a radius of R game units is R * 100 / 78 hero centimetres. A `to` cue is
 -- drawn at its source. The area hints keep
 -- their ground rings (fx_family.lua).
+local K = require("fx_gen.kit")
 local function radius(units) return units * 100 / 78 end
 
 return function(E)
@@ -14,18 +15,20 @@ return function(E)
   local function c(col, k, a) return ("float4(%s, %s, %s, %s)"):format(col[1] * k, col[2] * k, col[3] * k, a) end
 
   -- -----------------------------------------------------------------------------------------------------------------
-  -- `c05w_armlet` (Q Matsukaze haste on him, 8 s). Lean: jade wind streaks at his feet and a ring; loops.
+  -- `c05w_armlet` (Q Matsukaze haste on him, 8 s). Lean: jade wind streaks at his feet and wisps lifting off
+  -- him; loops (no ring: vfx shape inventory 2026-11-12).
   E.c05w_matsukaze = function(L)
     return L.system({
       name = "NS_gen_c05w_matsukaze",
-      comment = "C05 Q Matsukaze: jade wind streaks at his feet, ring; loops, lean.",
+      comment = "C05 Q Matsukaze: jade wind streaks at his feet, wisps lifting; loops, lean. No ring.",
       props = { "Color Tint = (0.27, 0.87, 0.53, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 240.0)",
       emitters = {
         L.sparks({ name = "NE_Wind", comment = "6 wind streaks a second.", rate = 6, loop = "Infinite", z = 30, shape = "ring", radius = 60, speed = { 60, 120 }, up = 30, drag = 1.0, life = { 0.3, 0.45 },
           size = { 6, 40 }, color = c(JADE, 1.1, L.FADE), camera = 20 }),
-        L.ground({ name = "NE_Ring", comment = "Ring 130 cm.", material = "gen_ring", life = 1.0, rate = 1.5, loop = "Infinite", from = 125, to = 135, z = 4, color = c(JADE, 0.8, "0.6 * " .. PULSE) }),
+        L.sparks({ name = "NE_Lift", comment = "5 jade wisps a second lifting off him.", rate = 5, loop = "Infinite", shape = "ring", radius = 35, z = 40, speed = { 5, 15 }, up = 240,
+          drag = 0.8, life = { 0.4, 0.6 }, size = { 6, 28 }, color = c(JADE, 1.5, L.FADE), camera = 25 }),
       },
     })
   end
@@ -47,8 +50,8 @@ return function(E)
     })
   end
 
-  -- `c05e_impact` (each bolt lands) and `c05r_chain_lightning` (the spear's lightning, drawn at him). Lean: a bolt
-  -- strike, a flash and a small ring; 0.4 s.
+  -- `c05e_impact` (each bolt lands): a bolt strike and a flash; 0.4 s, lean. `c05r_chain_lightning` (the spear's
+  -- lightning) is a beam below.
   local function strike(L, name, comment)
     local fade = L.FADE
     return L.system({
@@ -60,12 +63,13 @@ return function(E)
         L.emitter({ name = "NE_Bolt", comment = "Bolt 55 x 280 cm.", material = "gen_bolt", life = 0.18, count = 1, dur = 1.0, camera = 20, spawn = { L.pos(0, 0, 140) },
           update = { ("Vector2 Particles.SpriteSize = hlsl { float2(55.0, 280.0) * %s };"):format(L.S), L.color(c(THUNDER, 1.2, fade)) } }),
         L.glow({ name = "NE_Flash", comment = "Flash 110 cm.", material = "gen_glow", life = 0.18, z = 90, camera = 40, from = 80, to = 120, color = c(THUNDER, 0.8, fade) }),
-        L.ground({ name = "NE_Ring", comment = "Ring 40 -> 160 cm.", material = "gen_shock", life = 0.3, from = 40, to = 160, ease = "out", z = 4, color = c(THUNDER, 1.0, fade) }),
       },
     })
   end
-  E.c05e_impact = function(L) return strike(L, "NS_gen_c05e_impact", "C05 W thunder bolt lands: bolt strike, flash, ring, 0.4 s; lean.") end
-  E.c05r_chain = function(L) return strike(L, "NS_gen_c05r_chain", "C05 E thundering spear lightning: bolt strike, flash, ring, 0.4 s; lean.") end
+  E.c05e_impact = function(L) return strike(L, "NS_gen_c05e_impact", "C05 W thunder bolt lands: bolt strike, flash, 0.4 s; lean. No ring (vfx shape inventory 2026-11-12).") end
+  -- The spear's lightning runs from him to each foe it strikes (User.To): a gold-white lightning beam.
+  E.c05r_chain = function(L) return K.beam(L, { name = "NS_gen_c05r_chain", comment = "C05 E thundering spear lightning: gold-white lightning from him to the foe, jittered arc, flares; 0.5 s.",
+    tint = { 0.93, 0.83, 0.4 }, col = THUNDER, n = 50, w = 22, core_k = 1.6, arc = 28, arc_w = 46, arc_k = 1.4, flare = 100, dur = 0.6 }) end
 
   -- `c05r_tempest` (E thundering spear slow on a foe, 3 s). Lean: crackling gold sparks on it; loops.
   E.c05r_shock = function(L)
@@ -94,12 +98,11 @@ return function(E)
         L.emitter({ name = "NE_Column", comment = "Bolt column 90 x 440 cm.", material = "gen_bolt", life = 0.25, count = 1, dur = 1.0, camera = 20, spawn = { L.pos(0, 0, 220) },
           update = { ("Vector2 Particles.SpriteSize = hlsl { float2(90.0, 440.0) * %s };"):format(L.S), L.color(c(THUNDER, 1.2, fade)) } }),
         L.glow({ name = "NE_Flash", comment = "Flash 180 cm.", material = "gen_glow", life = 0.22, z = 100, camera = 40, from = 130, to = 190, color = c(THUNDER, 0.8, fade) }),
-        L.ground({ name = "NE_Ring", comment = "Ring 60 -> 240 cm.", material = "gen_shock", life = 0.35, from = 60, to = 240, ease = "out", z = 4, color = c(THUNDER, 1.0, fade) }),
       },
     })
   end
-  E.c05t_blink_start = function(L) return blink(L, "NS_gen_c05t_blink_start", "C05 R he vanishes: gold-white bolt column, flash, ring, 0.5 s.") end
-  E.c05t_blink_end = function(L) return blink(L, "NS_gen_c05t_blink_end", "C05 R he lands: gold-white bolt column, flash, ring, 0.5 s.") end
+  E.c05t_blink_start = function(L) return blink(L, "NS_gen_c05t_blink_start", "C05 R he vanishes: gold-white bolt column, flash, 0.5 s. No ring (vfx shape inventory 2026-11-12).") end
+  E.c05t_blink_end = function(L) return blink(L, "NS_gen_c05t_blink_end", "C05 R he lands: gold-white bolt column, flash, 0.5 s. No ring (vfx shape inventory 2026-11-12).") end
 
   -- `c05t_eclipse_area` (R the flash strikes the area, radius 600). A violet edge ring, a dark swirl and bolts across
   -- the area; 1 s.

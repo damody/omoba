@@ -118,8 +118,7 @@ M.RECIPES = {
   -- C22 佐佐木小次郎: steel blue sword light; swallows and a thunder clap
   c22d_hand_glow = { system = "stream", sprite = "ramp_pops", size = 70, life = 0.5, loop = true, tint = { 0.04, 0.22, 0.95 } },
   c22d_return_projectile = { look = "line", tint = { 0.04, 0.22, 0.95 } },
-  c22d_cast_sound = { system = "pop", sprite = "ramp_rays", size = 210, life = 0.35, tint = { 0.04, 0.22, 0.95 }, also = { "fx_layer_giant_nodachi" },
-    ground = "ramp_thin_ring", ground_size = 460, ground_seconds = 0.45, grow = 0.2 },
+  c22d_cast_sound = { system = "pop", sprite = "ramp_rays", size = 210, life = 0.35, tint = { 0.04, 0.22, 0.95 }, also = { "fx_layer_giant_nodachi" } },
   c22e_voice = { system = "pop", sprite = "ramp_slash", size = 200, life = 0.28, tint = { 0.04, 0.22, 0.95 } },
   c22e_swallow = { system = "stream", sprite = "soft_glow", size = 50, life = 0.5, loop = true, face = true, tint = { 0.04, 0.22, 0.95 },
     ground = "ramp_swallow", ground_size = 190, ground_seconds = 20, height = 90, face_camera = 0.75 },
@@ -221,9 +220,9 @@ M.WEAPONS = {
     strike = { system = "pop", sprite = "spark_star", size = 200, life = 0.26, ground = "chain_bolt", ground_size = 200, ground_seconds = 0.24, height = 80, line = false, grow = 0.5, face_camera = 0.7 } },
   gun = { swing = { system = "pop", sprite = "spark_star", size = 110, life = 0.14,
       ground = "spark_star", ground_size = 90, ground_seconds = 0.2, height = 70, fly = true },
-    strike = { system = "burst", sprite = "shock_ring", size = 170, life = 0.3, ground = "blink_flash", ground_size = 170, ground_seconds = 0.25, height = 30, grow = 0.4 } },
+    strike = { system = "burst", sprite = "spark_star", size = 170, life = 0.3, ground = "blink_flash", ground_size = 170, ground_seconds = 0.25, height = 30, grow = 0.4 } },
   arcane = { swing = { system = "pop", sprite = "soft_glow", size = 60, life = 0.14, ground = "arcane_bolt", ground_size = 85, ground_seconds = 0.26, height = 70, fly = true, face_camera = 0.5 },
-    strike = { system = "burst", sprite = "spark_star", size = 110, life = 0.28, ground = "shock_ring", ground_size = 120, ground_fixed = true, ground_seconds = 0.26, height = 30, grow = 0.4 } },
+    strike = { system = "burst", sprite = "spark_star", size = 110, life = 0.28, ground = "blink_flash", ground_size = 120, ground_fixed = true, ground_seconds = 0.22, height = 30, grow = 0.4 } },
 }
 M.ATTACKS = {
   sasaki_kojiro = { "katana", { 0.05, 0.3, 1.0 }, { system = "pop", sprite = "iai_cut", size = 380, life = 0.24, ground = "ramp_hit", ground_size = 110, ground_seconds = 0.2, height = 60, grow = 0.6, face_camera = 0.75, front = 100 } }, tokugawa_ieyasu = { "katana", { 1.0, 0.5, 0.04 }, { system = false, sprite = false, size = false, life = false, ground = "ramp_slash", ground_size = 240, ground_seconds = 0.28, height = 10, grow = 0.75, face_camera = 0.75, front = 150, ground_roll = 15 } }, yamagata_masakage = { "katana", { 1.0, 0.18, 0.015 }, { system = "pop", sprite = "ramp_hit", size = 130, life = 0.25, ground = "ramp_slash", ground_size = 230, ground_seconds = 0.28, height = 10, grow = 0.75, face_camera = 0.75, front = 150, ground_roll = -15 } },
@@ -231,7 +230,7 @@ M.ATTACKS = {
   kojima_sadaoki = { "axe", { 1.0, 0.38, 0.02 }, { system = "pop", sprite = "ramp_hit", size = 130, life = 0.25, ground = "ramp_slash", ground_size = 230, ground_seconds = 0.28, height = 10, grow = 0.75, face_camera = 0.75, front = 150, ground_roll = 15 } },
   shimazu_yoshihiro = { "axe", { 1.0, 0.09, 0.015 }, { system = "pop", sprite = "ramp_hit", size = 130, life = 0.25, ground = "ramp_slash", ground_size = 230, ground_seconds = 0.28, height = 10, grow = 0.75, face_camera = 0.75, front = 150, ground_roll = 15 } },
   maeda_toshiie = { "spear", { 1.0, 0.5, 0.04 }, { system = "pop", sprite = "ramp_hit", size = 120, life = 0.2, ground = "ramp_tracer", ground_size = 260, ground_seconds = 0.3, height = 70, lead = -125, line = false, grow = 0.85, face_camera = 0.85 } }, maeda_keiji = { "spear", { 0.03, 0.18, 1.0 }, { system = "pop", sprite = "ramp_hit", size = 120, life = 0.22, ground = "ramp_rays", ground_size = 150, ground_fixed = true, ground_seconds = 0.26, height = 80, line = false, grow = 0.4, face_camera = 0.7 } },
-  nohime = { "gun", { 1.0, 0.6, 0.25 }, { system = false, sprite = false, size = false, life = false, tint = { 1, 1, 1 }, ground = "glow_hit", ground_size = 150, ground_seconds = 0.26, height = 60, grow = 0.7, face_camera = 0.85 } }, otani_yoshitsugu = { "arcane", { 0.3, 0.02, 0.85 }, { system = "pop", sprite = "ramp_hit", size = 120, life = 0.25, area = false, ground = "ramp_thin_ring", ground_size = 150, ground_seconds = 0.25, height = false, grow = 0.6 } },
+  nohime = { "gun", { 1.0, 0.6, 0.25 }, { system = false, sprite = false, size = false, life = false, tint = { 1, 1, 1 }, ground = "glow_hit", ground_size = 150, ground_seconds = 0.26, height = 60, grow = 0.7, face_camera = 0.85 } }, otani_yoshitsugu = { "arcane", { 0.3, 0.02, 0.85 }, { system = "pop", sprite = "ramp_hit", size = 120, life = 0.25, area = false } },
 }
 for hero, row in pairs(M.ATTACKS) do
   for part, recipe in pairs(M.WEAPONS[row[1]]) do
@@ -252,7 +251,7 @@ M.RECIPES.fx_swing_nohime.ground, M.RECIPES.fx_swing_nohime.ground_size = "glow_
 M.RECIPES.fx_swing_near_sasaki_kojiro = { ground = "iai_cut", ground_size = 170, ground_seconds = 0.2, height = 90, grow = 0.6, face_camera = 0.7, tint = { 0.15, 0.45, 1.0 } }
 M.RECIPES.fx_swing_sasaki_kojiro = { ground = "sword_wave", ground_size = 180, ground_seconds = 0.2, height = 90, fly = true, face_camera = 0.7, tint = { 0.04, 0.22, 0.95 } }
 -- A passive has no cast: the renderer plays this as the spotlight learns it (AOmUnitActor::PlayNamedCue).
-M.RECIPES.fx_learn_c22_swallow_flash = { system = "pop", sprite = "ramp_star", size = 190, life = 0.4, tint = { 0.04, 0.22, 0.95 }, ground = "ramp_thin_ring", ground_size = 320, ground_fixed = true, ground_seconds = 0.5, grow = 0.4 }
+M.RECIPES.fx_learn_c22_swallow_flash = { system = "pop", sprite = "ramp_star", size = 190, life = 0.4, tint = { 0.04, 0.22, 0.95 } }
 M.RECIPES.fx_swing_tokugawa_ieyasu.tint = { 1.0, 0.5, 0.06 }
 M.RECIPES.fx_layer_spear_glow = { ground = "ramp_tracer", ground_size = 480, ground_seconds = 0.5, height = 60, launch = 500, front = 120, tint = { 1.0, 0.5, 0.04 } }
 -- A crit, on the unit that took it (OmUnitActor::OnCriticalHitCue).
@@ -260,9 +259,9 @@ M.RECIPES.fx_crit = { tint = { 1, 1, 1 }, ground = "glow_crit", ground_size = 18
 M.RECIPES.fx_layer_blast_scorch = { ground = "glow_scorch", ground_size = 420, ground_fixed = true, ground_seconds = 1.4, grow = 0.8 }
 M.RECIPES.fx_layer_kick_ring = { ground = "glow_thin_ring", ground_size = 600, area = true, ground_fixed = true, ground_seconds = 0.4, grow = 0.6, tint = { 1.0, 0.5, 0.08 } }
 M.RECIPES.fx_layer_nest_ring = { ground = "ramp_thin_ring", ground_size = 420, ground_fixed = true, ground_seconds = 0.5, grow = 0.35, tint = { 0.04, 0.22, 0.95 } }
-M.RECIPES.fx_learn_b26_kozuke_valor = { system = "pop", sprite = "ramp_star", size = 190, life = 0.4, tint = { 1.0, 0.2, 0.015 }, ground = "ramp_thin_ring", ground_size = 340, ground_fixed = true, ground_seconds = 0.5, grow = 0.3 }
-M.RECIPES.fx_learn_b20_tenacity = { system = "pop", sprite = "ramp_star", size = 190, life = 0.4, tint = { 1.0, 0.18, 0.015 }, ground = "ramp_thin_ring", ground_size = 340, ground_fixed = true, ground_seconds = 0.5, grow = 0.4 }
-M.RECIPES.fx_learn_c03_thunder_wrath = { system = "pop", sprite = "ramp_star", size = 190, life = 0.4, tint = { 0.35, 0.02, 0.95 }, ground = "ramp_thin_ring", ground_size = 340, ground_fixed = true, ground_seconds = 0.5, grow = 0.4 }
+M.RECIPES.fx_learn_b26_kozuke_valor = { system = "pop", sprite = "ramp_star", size = 190, life = 0.4, tint = { 1.0, 0.2, 0.015 } }
+M.RECIPES.fx_learn_b20_tenacity = { system = "pop", sprite = "ramp_star", size = 190, life = 0.4, tint = { 1.0, 0.18, 0.015 } }
+M.RECIPES.fx_learn_c03_thunder_wrath = { system = "pop", sprite = "ramp_star", size = 190, life = 0.4, tint = { 0.35, 0.02, 0.95 } }
 M.RECIPES.fx_layer_mist_cuts = { ground = "ramp_mist_cuts", ground_size = 1500, area = true, ground_seconds = 1.3, grow = 0.4, tint = { 0.04, 0.22, 0.95 } }
 M.RECIPES.fx_layer_possession_flare = { ground = "possession_flare", ground_size = 300, ground_fixed = true, ground_seconds = 0.55, grow = 0.45, delay = 0.05 }
 M.RECIPES.fx_layer_possession_embers = { system = "burst", sprite = "ramp_pops", size = 60, life = 0.6, tint = { 0.3, 0.02, 0.85 }, delay = 0.1 }

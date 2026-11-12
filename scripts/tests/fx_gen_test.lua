@@ -105,6 +105,21 @@ end
 for _,cue in ipairs({'cast','fx_attack','fx_hit','fx_impact_ring','fx_crit','fx_stun'}) do
   if ringed(registry[cue].system) then wrong[#wrong+1]=cue..' (native event, '..registry[cue].system..')' end
 end
+-- The family rows' own ground sprites (fx_family.lua, fx_recipes/*.lua) draw rings too: only an area's row may use a
+-- ring sprite (a hint of the area, the layers that mark one).
+local AREA_ROWS={c05t_aoe_hint=true,c05t_aoe_hint_enemy=true,spell_hint=true,spell_hint_self=true,fx_layer_kick_ring=true,
+  fx_layer_bomb_blast=true,fx_layer_nest_ring=true}
+local need_of={}
+for line in needs:gmatch('[^\n]+') do local cue,_,need=line:match('^([^\t]+)\t([^\t]*)\t([^\t]+)') if cue then need_of[cue]=need end end
+local ini=path.read('omfue/Config/DefaultGame.ini',true)
+for cue,row in ini:gmatch('%("([%w_]+)",%(([^\n]-)%)%)') do
+  for _,key in ipairs({'Ground','Sprite'}) do
+    local image=row:match(key..'="[^"]*/(MIG?_fx_[%w_]+)%.')
+    if image and image:find('ring',1,true) and not AREA_ROWS[cue] and not AREA[need_of[cue] or ''] then
+      wrong[#wrong+1]=cue..' (family '..key..' '..image..')'
+    end
+  end
+end
 table.sort(wrong) table.sort(fixed)
 assert(#wrong==0,'a ring on a cue that is not an area: '..table.concat(wrong,', '))
 assert(#fixed==0,'no ring any more, take it out of fx_gen/ring_pending.lua: '..table.concat(fixed,', '))

@@ -16,8 +16,7 @@ return {
       ground = "ramp_bolt_hit", ground_size = 340, ground_seconds = 0.3, height = 70, line = true },
     c05r_tempest = { system = "stream", sprite = "lightning", size = 210, life = 0.3, loop = true, tint = BLUE },
     -- c05_flash_thunder: charge under him, the landing mark, the strike
-    c05t_vo = { system = "pop", sprite = "lightning", size = 210, life = 0.3, tint = BLUE,
-      ground = "ramp_ring_marks", ground_size = 260, ground_seconds = 1.4, grow = 0.3 },
+    c05t_vo = { system = "pop", sprite = "lightning", size = 210, life = 0.3, tint = BLUE },
     c05t_aoe_hint = { ground = "ramp_thin_ring", ground_size = 460, ground_fixed = true, ground_seconds = 1.5, tint = BLUE, alpha = 0.55 },
     -- Both hints play for the viewer; the warning colour over the blue circle reads as the skill changing.
     c05t_aoe_hint_enemy = { ground = "ramp_thin_ring", ground_seconds = 0.8, tint = WARN, alpha = 0.01 },

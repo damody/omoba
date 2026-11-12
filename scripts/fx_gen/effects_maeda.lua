@@ -20,7 +20,7 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_a14w_thrust",
-      comment = "A14 Q spear thrust: vermilion flash, gold star, sparks, short ring, 0.4 s.",
+      comment = "A14 Q spear thrust: vermilion flash, gold star, sparks, 0.4 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.45, 0.2, 1.0)" },
       dur = 0.6,
       bounds = "box(-220.0, -220.0, -20.0, 220.0, 220.0, 260.0)",
@@ -29,7 +29,6 @@ return function(E)
         L.glow({ name = "NE_Star", comment = "Gold star 130 cm.", material = "gen_star", life = 0.15, z = 110, camera = 45, from = 90, to = 140, spin = true, color = c(GOLD, 1.1, fade) }),
         L.sparks({ name = "NE_Sparks", comment = "10 sparks.", count = 10, z = 110, radius = 15, speed = { 250, 500 }, drag = 3.0, life = { 0.12, 0.25 }, size = { 5, 30 },
           color = c(GOLD, 1.4, fade), camera = 40 }),
-        L.ground({ name = "NE_Ring", comment = "Ring 60 -> 180 cm.", material = "gen_shock", life = 0.2, from = 60, to = 180, ease = "out", z = 4, color = c(VERM, 0.6, fade) }),
       },
     })
   end
@@ -43,7 +42,7 @@ return function(E)
     local edge = r * 2
     return L.system({
       name = "NS_gen_a14w_impact",
-      comment = "A14 Q crash landing: vermilion crack, ring out to the 350 edge, edge held, debris, flash, 0.7 s.",
+      comment = "A14 Q crash landing: vermilion crack, edge held, debris, flash, 0.7 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.45, 0.2, 1.0)" },
       dur = 1.0,
       bounds = ("box(%s, %s, -20.0, %s, %s, 300.0)"):format(-r - 100, -r - 100, r + 100, r + 100),
@@ -51,9 +50,6 @@ return function(E)
         L.glow({ name = "NE_Flash", comment = "Gold flash 200 cm.", material = "gen_glow", life = 0.15, z = 80, camera = 40, from = 150, to = 220, color = c(GOLD, 0.8, fade) }),
         L.emitter({ name = "NE_Crack", comment = "Vermilion crack 0.6 of the edge.", material = "gen_crack", life = 0.6, count = 1, dur = 1.0, face = "ground", spawn = { L.pos(0, 0, 4), SPIN },
           update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * %s * %s };"):format(L.num(edge * 0.6), L.S), L.color(c(VERM, 0.6, "saturate(4.0 * " .. fade .. ") * " .. fade)) } }),
-        L.ground({ name = "NE_Wave", comment = "Ring 100 cm -> the edge.", material = "gen_shock", life = 0.3, from = 100, to = edge, ease = "out", z = 6, color = c(VERM, 0.8, fade) }),
-        L.ground({ name = "NE_Edge", comment = "Edge ring held.", material = "gen_ring", life = 0.45, at = 0.2, from = edge * 0.96, to = edge, z = 7,
-          color = c(VERM, 0.9, "saturate(4.0 * " .. fade .. ") * " .. fade) }),
         L.sparks({ name = "NE_Debris", comment = "16 debris streaks.", count = 16, z = 20, shape = "ring", radius = 50, speed = { 300, 650 }, up = 250, drag = 2.5, life = { 0.3, 0.5 },
           size = { 8, 45 }, color = L.rgb(1.3, 1.0, 0.7, fade) }),
       },
@@ -91,15 +87,13 @@ return function(E)
       bounds = "box(-220.0, -220.0, -20.0, 220.0, 220.0, 300.0)",
       emitters = {
         L.glow({ name = "NE_Flash", comment = "Gold flash 170 cm.", material = "gen_glow", life = 0.15, z = 100, camera = 40, from = 130, to = 180, color = c(GOLD, 0.8, fade) }),
-        L.ground({ name = "NE_Ring", comment = leaving and "Ring 200 -> 60 cm." or "Ring 60 -> 220 cm.", material = "gen_shock", life = 0.3, from = leaving and 200 or 60,
-          to = leaving and 60 or 220, ease = "out", z = 4, color = c(VERM, 0.8, fade) }),
         L.sparks({ name = "NE_Sparkle", comment = "12 gold sparkles.", count = 12, z = 100, radius = leaving and 60 or 20, speed = leaving and { 20, 60 } or { 150, 350 }, up = 120,
           drag = 2.0, life = { 0.25, 0.45 }, size = { 6, 28 }, material = "gen_star", color = c(GOLD, 1.4, fade), camera = 30 }),
       },
     })
   end
-  E.a14e_vanish = function(L) return blink(L, "NS_gen_a14e_vanish", "A14 W divine strike leaves: gold flash, ring closing, sparkles, 0.4 s.", true) end
-  E.a14e_arrive = function(L) return blink(L, "NS_gen_a14e_arrive", "A14 W divine strike arrives: gold flash, ring opening, sparkles out, 0.4 s.", false) end
+  E.a14e_vanish = function(L) return blink(L, "NS_gen_a14e_vanish", "A14 W divine strike leaves: gold flash, sparkles, 0.4 s. No ring (vfx shape inventory 2026-11-12).", true) end
+  E.a14e_arrive = function(L) return blink(L, "NS_gen_a14e_arrive", "A14 W divine strike arrives: gold flash, sparkles out, 0.4 s. No ring (vfx shape inventory 2026-11-12).", false) end
 
   -- -----------------------------------------------------------------------------------------------------------------
   -- `a14r_stack_hit` (E 疊擊槍術: every attack he lands). Very lean: a small vermilion spark burst; 0.25 s.

@@ -3,8 +3,7 @@ local GOLD, RED, SLOW = { 1.0, 0.38, 0.02 }, { 0.9, 0.04, 0.01 }, { 0.08, 0.3, 1
 return {
   recipes = {
     -- b27_horsemanship: a red burst as he surges, then red motes while it lasts
-    b27w_vo = { system = "pop", sprite = "ramp_star", size = 170, life = 0.3,
-      ground = "ramp_thin_ring", ground_size = 420, ground_fixed = true, ground_seconds = 0.4, grow = 0.3, tint = RED },
+    b27w_vo = { system = "pop", sprite = "ramp_star", size = 170, life = 0.3, tint = RED },
     b27w_armlet_glow = { system = "stream", sprite = "ramp_pops", size = 85, life = 0.4, loop = true, tint = RED },
     -- b27_mighty_strike: throw swing, spinning axe in flight, chop on the target
     b27e_vo = { system = "pop", sprite = "ramp_slash", size = 210, life = 0.26, tint = GOLD },

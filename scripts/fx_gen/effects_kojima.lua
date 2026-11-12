@@ -25,7 +25,7 @@ return function(E)
   E.b27w_horse = function(L)
     return L.system({
       name = "NS_gen_b27w_horse",
-      comment = "B27 Q horsemanship: ember glow at his arms, embers streaming back off him, faint red ring; loops.",
+      comment = "B27 Q horsemanship: ember glow at his arms, embers streaming back off him, loops. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.35, 0.08, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-240.0, -200.0, -20.0, 200.0, 200.0, 280.0)",
@@ -36,8 +36,6 @@ return function(E)
           from = 45, to = 55, color = c(EMBER, 0.8, "0.7 * " .. PULSE) }),
         L.sparks({ name = "NE_Embers", comment = "14 embers a second streaming back.", rate = 14, loop = "Infinite", z = 90, radius = 40, speed = { 5, 20 }, up = 60, drag = 0.8,
           life = { 0.3, 0.5 }, size = { 6, 40 }, color = c(EMBER, 1.5, L.FADE), camera = 25 }),
-        L.ground({ name = "NE_Ring", comment = "Faint red ring 150 cm.", material = "gen_ring", life = 0.8, rate = 2.5, loop = "Infinite", from = 140, to = 155, z = 4,
-          color = c(CRIMSON, 0.6, "0.4 * " .. PULSE) }),
       },
     })
   end
@@ -127,12 +125,11 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_b27r_roar",
-      comment = "B27 E cast roar: crimson burst ring, fire pillar rising round him, embers thrown up, 0.8 s.",
+      comment = "B27 E cast roar: fire pillar rising round him, embers thrown up, 0.8 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.3, 0.08, 1.0)" },
       dur = 1.0,
       bounds = "box(-320.0, -320.0, -20.0, 320.0, 320.0, 420.0)",
       emitters = {
-        L.ground({ name = "NE_Burst", comment = "Burst ring 80 -> 340 cm.", material = "gen_shock", life = 0.35, from = 80, to = 340, ease = "out", z = 4, color = c(CRIMSON, 0.9, fade) }),
         L.emitter({ name = "NE_Pillar", comment = "12 small flames rising round him.", material = "gen_flame", life = { 0.3, 0.45 }, count = 12, dur = 1.0,
           spawn = { L.pos(0, 0, 30), ring(L, 55), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 420.0));", SPIN },
           update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(55.0, 15.0, Particles.NormalizedAge) * %s };"):format(L.S),

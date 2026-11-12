@@ -91,8 +91,8 @@ return function(E)
   -- `c22e_swallow` (E flying swallow in flight) and `c22e_impact`.
   E.c22e_swallow = function(L) return K.flight(L, { name = "NS_gen_c22e_swallow", comment = "C22 E flying swallow: azure crescent, glow, trail; loops.", tint = T_SW, col = SWALLOW,
     head = { mat = "gen_crescent", size = 140 }, glow = 150, trail = { n = 14, size = { 5, 20 } } }) end
-  E.c22e_impact = function(L) return K.burst(L, { name = "NS_gen_c22e_impact", comment = "C22 E swallow lands: azure cut, ring 50 -> 200 cm, 0.4 s.", tint = T_SW, col = SWALLOW,
-    star = { mat = "gen_cut_cross", size = 140 }, ring = 200, dur = 0.6 }) end
+  E.c22e_impact = function(L) return K.burst(L, { name = "NS_gen_c22e_impact", comment = "C22 E swallow lands: azure cut, flash, sparks, 0.4 s. No ring.", tint = T_SW, col = SWALLOW,
+    star = { mat = "gen_cut_cross", size = 160 }, flash = 110, sparks = { n = 8, speed = { 200, 400 } }, dur = 0.6 }) end
   -- `c22t_thunder_clap` (R dream mist, radius 750). Azure flash, ring to the 750 edge, cuts thrown out; 0.8 s.
   E.c22t_clap = function(L) return K.burst(L, { name = "NS_gen_c22t_clap", comment = "C22 R dream mist: azure flash, ring to the 750 edge, 18 cuts, 0.8 s.", tint = T_SW, col = SWALLOW,
     flash = 240, ring = K.radius(750) * 2, ring_k = 0.8, sparks = { n = 18, ring = 60, speed = { 700, 1000 }, size = { 6, 40 } }, dur = 1.0 }) end

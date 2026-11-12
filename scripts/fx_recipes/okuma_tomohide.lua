@@ -25,8 +25,7 @@ return {
     b26e_model_scale_up = { system = "pop", sprite = "ramp_rays", size = 210, life = 0.3, tint = BLOOD },
     b26e_status_effect = { system = "stream", sprite = "ramp_pops", size = 80, life = 0.35, loop = true, tint = BLOOD },
     -- R 當者披靡: a roar of fire, huge wings flaring, then fire at the feet for the duration
-    b26t_voice_roar = { system = "pop", sprite = "ramp_blast", size = 420, area = true, life = 0.45, tint = FIRE,
-      ground = "ramp_thin_ring", ground_size = 900, ground_seconds = 0.55, grow = 0.2 },
+    b26t_voice_roar = { system = "pop", sprite = "ramp_blast", size = 420, area = true, life = 0.45, tint = FIRE },
     b26t_burst = { system = "pop", sprite = "ramp_rays", size = 460, area = true, life = 0.5, tint = FIRE,
       mesh = "fire_wings", ground_size = 200, ground_seconds = 1.1, height = 40, grow = 0.5, face_viewer = true },
     b26t_wings = { system = "stream", sprite = "flame_sheet", size = 60, life = 0.3, loop = true, alpha = 0.35 },

@@ -15,8 +15,7 @@ return {
     -- a26_twin_guns: on a crit one flame leaves the pistol that fired. The cue comes at the windup's start; the shot is 0.2 s on, less with her attack speed. Its image has its own colours.
     a26r_crit_gesture = { ground = "glow_comet", ground_size = 220, ground_fixed = true, ground_seconds = 0.3, lead = 30, launch = 120, from_hand = true, delay = 0.15, grow = 0.8, face_camera = 0.85 },
     -- a26_scorching_bomb
-    a26t_voice = { system = "pop", sprite = "glow_hit", size = 190, life = 0.35, tint = ORANGE, also = { "fx_layer_oozutsu_cannon" },
-      ground = "glow_thin_ring", ground_size = 300, ground_seconds = 0.5, grow = 0.5 },
+    a26t_voice = { system = "pop", sprite = "glow_hit", size = 190, life = 0.35, tint = ORANGE, also = { "fx_layer_oozutsu_cannon" } },
     a26t_bomb_arcana = { system = "stream", sprite = "flame_sheet", size = 60, life = 0.3, loop = true, face = true,
       mesh = "fire_bomb", ground_size = 90, ground_seconds = 20, height = 110, spin = 360 },
     a26t_small_bomb = { system = "stream", sprite = "flame_sheet", size = 35, life = 0.2, loop = true, face = true,
