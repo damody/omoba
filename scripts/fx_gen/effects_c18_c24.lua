@@ -115,16 +115,15 @@ return function(E)
   local T_JADE, T_CHILL = { 0.33, 0.87, 0.6 }, { 0.47, 0.73, 1.0 }
   -- `c24w_slash` (Q divine seizure on the target), `c24e_hit` (W floating boat, each foe), `c24r_slash` (E whole sword,
   -- each foe). Jade crossed cuts.
-  E.c24w_slash = function(L) return K.burst(L, { name = "NS_gen_c24w_slash", comment = "C24 Q divine seizure: jade crossed cut, flash, ring 50 -> 200 cm, 0.5 s.", tint = T_JADE, col = JADE,
-    star = { mat = "gen_cut_cross", size = 170 }, flash = 120, ring = 200 }) end
+  E.c24w_slash = function(L) return K.burst(L, { name = "NS_gen_c24w_slash", comment = "C24 Q divine seizure: jade crossed cut, flash, 0.5 s. No ring (vfx shape inventory 2026-11-12).", tint = T_JADE, col = JADE,
+    star = { mat = "gen_cut_cross", size = 170 }, flash = 120}) end
   E.c24_hit = function(L) return K.burst(L, { name = "NS_gen_c24_hit", comment = "C24 blow on a foe: jade crossed cut, 0.35 s; lean.", tint = T_JADE, col = JADE,
     star = { mat = "gen_cut_cross", size = 120 }, dur = 0.5 }) end
   -- `c24e_chill_glow` (W floating boat haste, 8 s). Lean: a chill-blue ring and motes.
-  E.c24e_chill = function(L) return K.status(L, { name = "NS_gen_c24e_chill", comment = "C24 W floating boat: chill ring, motes; loops, lean.", tint = T_CHILL, col = CHILL,
-    ring = 125, motes = { n = 4, up = 100 } }) end
+  E.c24e_chill = function(L) return K.status(L, { name = "NS_gen_c24e_chill", comment = "C24 W floating boat: motes; loops, lean. No ring (vfx shape inventory 2026-11-12).", tint = T_CHILL, col = CHILL, motes = { n = 4, up = 100 } }) end
   -- `c24t_hint` (T the last life marked on the target) and `c24t_burst` (it strikes).
   E.c24t_hint = function(L) return K.burst(L, { name = "NS_gen_c24t_hint", comment = "C24 T mark: jade sigil, 0.6 s; lean.", tint = T_JADE, col = JADE,
     star = { mat = "gen_sigil", size = 160, spin = true }, dur = 0.8 }) end
-  E.c24t_burst = function(L) return K.burst(L, { name = "NS_gen_c24t_burst", comment = "C24 T last life: jade column, crossed cuts, flash, ring 50 -> 320 cm, 0.7 s.", tint = T_JADE,
-    col = JADE, column = { w = 100, h = 420, life = 0.3 }, star = { mat = "gen_cut_cross", size = 240 }, flash = 220, ring = 320, dur = 0.9 }) end
+  E.c24t_burst = function(L) return K.burst(L, { name = "NS_gen_c24t_burst", comment = "C24 T last life: jade column, crossed cuts, flash, 0.7 s. No ring (vfx shape inventory 2026-11-12).", tint = T_JADE,
+    col = JADE, column = { w = 100, h = 420, life = 0.3 }, star = { mat = "gen_cut_cross", size = 240 }, flash = 220, dur = 0.9 }) end
 end

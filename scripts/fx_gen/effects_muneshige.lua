@@ -12,19 +12,19 @@ return function(E)
   E.c11w_bolt = function(L) return K.flight(L, { name = "NS_gen_c11w_bolt", comment = "C11 Q Raikiri bolt: crackling bolt head, glow, sparks; loops, lean.", tint = T, col = THUNDER,
     head = { mat = "gen_bolt", size = 90, spin = true, k = 1.2 }, glow = 120, trail = { n = 12, size = { 4, 14 }, k = 1.2 } }) end
   -- `c11w_arc_lightning` (Q each foe struck). Lean: a bolt down, a flash and a small ring.
-  E.c11w_arc = function(L) return K.burst(L, { name = "NS_gen_c11w_arc", comment = "C11 Q Raikiri strike: bolt, flash, ring 50 -> 180 cm, 0.4 s; lean.", tint = T, col = THUNDER,
-    column = { w = 60, h = 300, mat = "gen_bolt", life = 0.18, k = 1.3 }, flash = 130, ring = 180, dur = 0.6 }) end
+  E.c11w_arc = function(L) return K.burst(L, { name = "NS_gen_c11w_arc", comment = "C11 Q Raikiri strike: bolt, flash, 0.4 s; lean. No ring (vfx shape inventory 2026-11-12).", tint = T, col = THUNDER,
+    column = { w = 60, h = 300, mat = "gen_bolt", life = 0.18, k = 1.3 }, flash = 130, dur = 0.6 }) end
   -- `c11w_no_draw` (Q he becomes lightning while the bolts jump). Crackle and a violet glow where he is; loops.
-  E.c11w_lightning = function(L) return K.status(L, { name = "NS_gen_c11w_lightning", comment = "C11 Q lightning form: crackle, glow, ring; loops.", tint = T, col = THUNDER,
-    crackle = { size = 130, n = 8 }, glow = { size = 160, z = 100, k = 0.5 }, ring = 130 }) end
+  E.c11w_lightning = function(L) return K.status(L, { name = "NS_gen_c11w_lightning", comment = "C11 Q lightning form: crackle, glow, loops. No ring (vfx shape inventory 2026-11-12).", tint = T, col = THUNDER,
+    crackle = { size = 130, n = 8 }, glow = { size = 160, z = 100, k = 0.5 }}) end
 
   -- `c11e_static_link` (W swiftness of thunder on him, 20 s). Lean: faint crackle and a ring.
-  E.c11e_swift = function(L) return K.status(L, { name = "NS_gen_c11e_swift", comment = "C11 W swiftness of thunder: faint crackle, ring; loops, lean.", tint = T, col = THUNDER,
-    crackle = { size = 80, n = 3 }, ring = 125 }) end
+  E.c11e_swift = function(L) return K.status(L, { name = "NS_gen_c11e_swift", comment = "C11 W swiftness of thunder: faint crackle, loops, lean. No ring (vfx shape inventory 2026-11-12).", tint = T, col = THUNDER,
+    crackle = { size = 80, n = 3 }}) end
 
   -- `c11r_shock` (E eye of thunder stun on a foe, and his peerless haste). Crackling bolts and a ring; loops.
-  E.c11r_shock = function(L) return K.status(L, { name = "NS_gen_c11r_shock", comment = "C11 E shock: crackling bolts, violet ring; loops.", tint = T, col = THUNDER,
-    crackle = { size = 110, n = 7 }, ring = 130 }) end
+  E.c11r_shock = function(L) return K.status(L, { name = "NS_gen_c11r_shock", comment = "C11 E shock: crackling bolts, loops. No ring (vfx shape inventory 2026-11-12).", tint = T, col = THUNDER,
+    crackle = { size = 110, n = 7 }}) end
   -- `c11r_thunder_ring` (E six bolts at the point, radius 450). A bolt column, flash, ring to the 450 edge, crack.
   E.c11r_ring = function(L) return K.burst(L, { name = "NS_gen_c11r_ring", comment = "C11 E eye of thunder: bolt column, flash, ring to the 450 edge, crack, 0.7 s.", tint = T, col = THUNDER,
     column = { w = 90, h = 460, mat = "gen_bolt", life = 0.25, k = 1.3 }, flash = 220, ring = K.radius(450) * 2, crack = 260, dur = 0.9 }) end

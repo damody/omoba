@@ -78,7 +78,7 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_b02w_haze",
-      comment = "B02 W hazy double: violet haze puff, mirror glints, ring, 0.6 s.",
+      comment = "B02 W hazy double: violet haze puff, mirror glints, 0.6 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.6, 0.45, 0.9, 1.0)" },
       dur = 0.9,
       bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 280.0)",
@@ -86,7 +86,6 @@ return function(E)
         L.emitter({ name = "NE_Haze", comment = "6 haze puffs.", material = "gen_smoke", life = { 0.4, 0.7 }, count = 6, dur = 0.9, camera = 20,
           spawn = { L.pos(0, 0, 90), "ShapeLocation(ShapePrimitive = Sphere, SphereRadius = 40.0, ApplyToParticlePosition = Apply);", SPIN },
           update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(80.0, 170.0, Particles.NormalizedAge) * %s };"):format(L.S), L.color(c(SHADOW, 0.5, "0.8 * " .. PULSE)) } }),
-        L.ground({ name = "NE_Ring", comment = "Ring 40 -> 180 cm.", material = "gen_shock", life = 0.25, from = 40, to = 180, ease = "out", z = 4, color = c(SHADOW, 0.8, fade) }),
         L.sparks({ name = "NE_Glints", comment = "10 mirror glints.", count = 10, z = 100, radius = 40, speed = { 30, 90 }, up = 80, drag = 1.5, life = { 0.3, 0.5 }, size = { 6, 24 },
           material = "gen_star", color = c(STEEL, 1.1, fade), camera = 35 }),
       },
@@ -155,7 +154,7 @@ return function(E)
   E.b02r_trap = function(L)
     return L.system({
       name = "NS_gen_b02r_trap",
-      comment = "B02 R shuriken trap: steel stars turning round its feet, faint steel ring; loops.",
+      comment = "B02 R shuriken trap: steel stars turning round its feet, loops. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.85, 0.9, 1.0, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 200.0)",
@@ -163,7 +162,6 @@ return function(E)
         L.emitter({ name = "NE_Stars", comment = "3 stars orbiting 70 cm out.", material = "gen_star", life = 1.0, count = 3, dur = 1.0, loop = "Infinite", camera = 20,
           update = { ("Position Particles.Position = hlsl { float3(cos(float(Particles.UniqueID) * 2.0944 + Particles.Age * 4.0) * 70.0, sin(float(Particles.UniqueID) * 2.0944 + Particles.Age * 4.0) * 70.0, 25.0) * %s };"):format(L.S),
             "float Particles.SpriteRotation = hlsl { Particles.Age * 720.0 };", ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 40.0 * %s };"):format(L.S), L.color(c(STEEL, 1.0, "1.0")) } }),
-        L.ground({ name = "NE_Ring", comment = "Steel ring 150 cm.", material = "gen_ring", life = 1.0, rate = 1.5, loop = "Infinite", from = 145, to = 155, z = 4, color = c(STEEL, 0.6, "0.6 * " .. PULSE) }),
       },
     })
   end
@@ -175,13 +173,12 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_b02t_cast",
-      comment = "B02 T four-way thunder cast at him: blue-white glow, ring, sparks, 0.6 s.",
+      comment = "B02 T four-way thunder cast at him: blue-white glow, sparks, 0.6 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.55, 0.6, 1.0, 1.0)" },
       dur = 0.8,
       bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 280.0)",
       emitters = {
         L.glow({ name = "NE_Glow", comment = "Thunder glow 140 cm.", material = "gen_glow", life = 0.4, z = 110, camera = 40, from = 90, to = 150, color = c(THUNDER, 0.7, PULSE) }),
-        L.ground({ name = "NE_Ring", comment = "Ring 60 -> 220 cm.", material = "gen_shock", life = 0.3, from = 60, to = 220, ease = "out", z = 4, color = c(THUNDER, 0.8, fade) }),
         L.sparks({ name = "NE_Sparks", comment = "10 sparks.", count = 10, z = 110, radius = 20, speed = { 150, 350 }, up = 80, drag = 2.5, life = { 0.15, 0.3 }, size = { 5, 26 },
           color = c(THUNDER, 1.4, fade), camera = 40 }),
       },
@@ -193,7 +190,7 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_b02t_bolt",
-      comment = "B02 T thunder strike: bolt from the sky, flash, ring, sparks, 0.5 s.",
+      comment = "B02 T thunder strike: bolt from the sky, flash, sparks, 0.5 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.55, 0.6, 1.0, 1.0)" },
       dur = 0.7,
       bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 700.0)",
@@ -201,7 +198,6 @@ return function(E)
         L.emitter({ name = "NE_Bolt", comment = "Bolt 600 cm tall.", material = "gen_bolt", life = 0.18, count = 1, dur = 0.7, camera = 30, spawn = { L.pos(0, 0, 300) },
           update = { ("Vector2 Particles.SpriteSize = hlsl { float2(90.0, 600.0) * %s };"):format(L.S), L.color(c(THUNDER, 1.5, fade)) } }),
         L.glow({ name = "NE_Flash", comment = "Flash 180 cm.", material = "gen_glow", life = 0.15, z = 80, camera = 40, from = 140, to = 200, color = c(THUNDER, 0.9, fade) }),
-        L.ground({ name = "NE_Ring", comment = "Ring 50 -> 220 cm.", material = "gen_shock", life = 0.25, from = 50, to = 220, ease = "out", z = 4, color = c(THUNDER, 0.8, fade) }),
         L.sparks({ name = "NE_Sparks", comment = "10 sparks.", count = 10, z = 30, radius = 20, speed = { 200, 450 }, up = 150, drag = 2.5, life = { 0.15, 0.3 }, size = { 5, 26 },
           color = c(THUNDER, 1.4, fade), camera = 40 }),
       },

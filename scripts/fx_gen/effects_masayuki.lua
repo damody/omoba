@@ -31,23 +31,10 @@ return function(E)
   end
 
   -- -----------------------------------------------------------------------------------------------------------------
-  -- `b09e_link` (E 意念爆發 start, sent at him toward the target). Drawn at him: a jade flash and a ring; 0.5 s.
-  E.b09e_link = function(L)
-    local fade = L.FADE
-    return L.system({
-      name = "NS_gen_b09e_link",
-      comment = "B09 E mind burst start at him: jade flash, ring, motes, 0.5 s.",
-      props = { "Color Tint = (0.3, 1.0, 0.55, 1.0)" },
-      dur = 0.7,
-      bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 260.0)",
-      emitters = {
-        L.glow({ name = "NE_Flash", comment = "Jade flash 150 cm.", material = "gen_glow", life = 0.2, z = 110, camera = 40, from = 110, to = 160, color = c(JADE, 0.8, fade) }),
-        L.ground({ name = "NE_Ring", comment = "Ring 50 -> 200 cm.", material = "gen_shock", life = 0.25, from = 50, to = 200, ease = "out", z = 4, color = c(JADE, 0.8, fade) }),
-        L.sparks({ name = "NE_Motes", comment = "8 motes.", count = 8, z = 110, radius = 20, speed = { 100, 250 }, up = 60, drag = 2.5, life = { 0.2, 0.35 }, size = { 5, 22 },
-          color = c(JADE, 1.3, fade), camera = 40 }),
-      },
-    })
-  end
+  -- `b09e_link` (E 意念爆發 start, sent at him toward the target, User.To). A jade beam of thought from him to the
+  -- target, with a flare at each end; 0.5 s (vfx shape inventory 2026-11-12: a link is a beam, not a ring).
+  E.b09e_link = function(L) return require("fx_gen.kit").beam(L, { name = "NS_gen_b09e_link", comment = "B09 E mind burst start: jade beam from him to the target, flares; 0.5 s.",
+    tint = { 0.3, 1.0, 0.55 }, col = JADE, n = 50, w = 24, core_k = 1.5, arc = 12, arc_w = 30, mat = "gen_glow", arc_k = 1.0, flare = 120, dur = 0.7 }) end
 
   -- `b09e_burst_glow` (the burst mark on the target). A jade mana swirl round it; loops.
   E.b09e_mark = function(L)
@@ -74,13 +61,12 @@ return function(E)
     local edge = radius(400) * 2
     return L.system({
       name = "NS_gen_b09e_pulse",
-      comment = "B09 E mind burst pulse: deep-blue flash, ring to the 400 edge, 0.5 s; lean.",
+      comment = "B09 E mind burst pulse: deep-blue flash, 0.5 s; lean. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.09, 0.45, 1.0, 1.0)" },
       dur = 0.7,
       bounds = ("box(%s, %s, -20.0, %s, %s, 260.0)"):format(-edge / 2 - 80, -edge / 2 - 80, edge / 2 + 80, edge / 2 + 80),
       emitters = {
         L.glow({ name = "NE_Flash", comment = "Flash 160 cm.", material = "gen_glow", life = 0.18, z = 100, camera = 40, from = 120, to = 170, color = c(DEEP, 0.8, fade) }),
-        L.ground({ name = "NE_Wave", comment = "Ring 80 cm -> the edge.", material = "gen_shock", life = 0.35, from = 80, to = edge, ease = "out", z = 5, color = c(DEEP, 0.8, fade) }),
       },
     })
   end
@@ -90,13 +76,12 @@ return function(E)
   E.b09r_shield = function(L)
     return L.system({
       name = "NS_gen_b09r_shield",
-      comment = "B09 R shield of will: faint jade shield round him, ring at his feet; loops.",
+      comment = "B09 R shield of will: faint jade shield round him, loops. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.3, 1.0, 0.55, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 260.0)",
       emitters = {
         L.glow({ name = "NE_Shield", comment = "Shield 190 cm.", material = "gen_shield", life = 1.0, rate = 2, loop = "Infinite", z = 100, camera = 30, from = 185, to = 195, color = c(JADE, 0.5, "0.6 * " .. PULSE) }),
-        L.ground({ name = "NE_Ring", comment = "Ring 130 cm.", material = "gen_ring", life = 1.0, rate = 1.5, loop = "Infinite", from = 125, to = 135, z = 4, color = c(JADE, 0.6, "0.5 * " .. PULSE) }),
       },
     })
   end
