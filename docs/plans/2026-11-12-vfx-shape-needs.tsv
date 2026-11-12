@@ -186,7 +186,7 @@ a24t_aura	sakuma_morimasa	光環範圍	光環範圍x1	NS_gen_a24t_aura	0
 a24t_slam	sakuma_morimasa	自身周圍範圍（圓）	自身周圍範圍（圓）x1	NS_gen_a24t_slam	3
 a24w_blood_shot	sakuma_morimasa	飛行體	飛行體x1	NS_gen_a24w_shot	0
 a24w_cast	sakuma_morimasa	自身施放	自身施放x1	NS_gen_a24w_cast	0
-a24w_impact	sakuma_morimasa	單體命中	單體命中x1	NS_gen_a24w_impact	3
+a24w_impact	sakuma_morimasa	範圍（圓）	單體命中x1	NS_gen_a24w_impact	3
 a24w_slow_overhead	sakuma_morimasa	減益狀態	減益狀態x1	(通用規則)	-
 a25d_message	oda_nobunaga	文字/無位置	文字/無位置x1	(通用規則)	-
 a25d_press_cast	oda_nobunaga	自身施放	自身施放x1	NS_gen_a25d_tenka	4

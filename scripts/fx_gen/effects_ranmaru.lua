@@ -45,13 +45,12 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_a31e_leave",
-      comment = "A31 W flash step leave: pink flash, ring, petals scattered, 0.45 s.",
+      comment = "A31 W flash step leave: pink flash, petals scattered, 0.45 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.45, 0.8, 1.0)" },
       dur = 0.7,
       bounds = "box(-220.0, -220.0, -20.0, 220.0, 220.0, 280.0)",
       emitters = {
         L.glow({ name = "NE_Flash", comment = "Pink flash 160 cm.", material = "gen_glow", life = 0.16, z = 100, camera = 40, from = 130, to = 170, color = c(PINK, 0.8, fade) }),
-        L.ground({ name = "NE_Ring", comment = "Ring 50 -> 200 cm.", material = "gen_shock", life = 0.25, from = 50, to = 200, ease = "out", z = 4, color = c(PINK, 0.8, fade) }),
         L.sparks({ name = "NE_Petals", comment = "14 petals scattered.", count = 14, z = 100, radius = 40, speed = { 150, 320 }, up = 80, drag = 2.5, life = { 0.35, 0.5 }, size = { 8, 24 },
           material = "gen_star", color = c(PINK, 1.2, fade), camera = 35 }),
       },
@@ -63,13 +62,12 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_a31e_arrive",
-      comment = "A31 W flash step arrive: pink flash, ring drawn inward, petals drifting down, 0.5 s.",
+      comment = "A31 W flash step arrive: pink flash, petals drifting down, 0.5 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.45, 0.8, 1.0)" },
       dur = 0.8,
       bounds = "box(-220.0, -220.0, -20.0, 220.0, 220.0, 320.0)",
       emitters = {
         L.glow({ name = "NE_Flash", comment = "Pink flash 150 cm.", material = "gen_glow", life = 0.16, z = 100, camera = 40, from = 170, to = 120, color = c(PINK, 0.8, fade) }),
-        L.ground({ name = "NE_Ring", comment = "Ring 220 -> 60 cm.", material = "gen_shock", life = 0.25, from = 220, to = 60, z = 4, color = c(PINK, 0.8, fade) }),
         L.sparks({ name = "NE_Petals", comment = "16 petals drifting down round him.", count = 16, z = 260, shape = "ring", radius = 70, speed = { 10, 40 }, up = -120, drag = 1.0,
           life = { 0.4, 0.6 }, size = { 14, 36 }, material = "gen_star", color = c(PINK, 1.2, fade), camera = 30 }),
       },
@@ -102,13 +100,12 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_a31r_impact",
-      comment = "A31 E storm arrow hit: blue flash, ring, wind streaks, 0.45 s.",
+      comment = "A31 E storm arrow hit: blue flash, wind streaks, 0.45 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.4, 0.7, 1.0, 1.0)" },
       dur = 0.7,
       bounds = "box(-220.0, -220.0, -20.0, 220.0, 220.0, 260.0)",
       emitters = {
         L.glow({ name = "NE_Flash", comment = "Blue flash 160 cm.", material = "gen_glow", life = 0.15, z = 100, camera = 40, from = 120, to = 170, color = c(SKY, 0.9, fade) }),
-        L.ground({ name = "NE_Ring", comment = "Ring 50 -> 220 cm.", material = "gen_shock", life = 0.25, from = 50, to = 220, ease = "out", z = 4, color = c(SKY, 0.8, fade) }),
         L.sparks({ name = "NE_Wind", comment = "12 wind streaks.", count = 12, z = 100, radius = 15, speed = { 300, 600 }, up = 60, drag = 3.0, life = { 0.15, 0.3 }, size = { 5, 34 },
           color = c(SKY, 1.3, fade), camera = 40 }),
       },

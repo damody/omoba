@@ -45,15 +45,13 @@ return function(E)
   E.a06e_meteor = function(L)
     return L.system({
       name = "NS_gen_a06e_meteor",
-      comment = "A06 W red meteor: blazing scarlet head, flame tail streaming behind, embers shed; loops.",
+      comment = "A06 W red meteor: blazing scarlet head, flame tail streaming behind, embers shed; loops. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.35, 0.08, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-500.0, -500.0, -50.0, 500.0, 500.0, 300.0)",
       emitters = {
         L.glow({ name = "NE_Head", comment = "Blazing head 90 cm.", material = "gen_glow", life = 0.06, rate = 25, loop = "Infinite", z = 100, camera = 35, from = 90, to = 80,
           color = c(FLAME, 1.1, "1.0") }),
-        L.glow({ name = "NE_Halo", comment = "Scarlet halo 170 cm.", material = "gen_glow", life = 0.08, rate = 20, loop = "Infinite", z = 100, camera = 25, from = 170, to = 150,
-          color = c(SCARLET, 0.6, "0.8") }),
         L.emitter({ name = "NE_Tail", comment = "40 flames a second left behind as the tail.", material = "gen_flame", life = { 0.2, 0.35 }, rate = 40, loop = "Infinite", world = true,
           camera = 25, spawn = { L.pos(0, 0, 100), sphere(L, 20), SPIN },
           update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(70.0, 20.0, Particles.NormalizedAge) * %s };"):format(L.S),
@@ -73,7 +71,7 @@ return function(E)
     local edge = r * 2
     return L.system({
       name = "NS_gen_a06e_impact",
-      comment = "A06 W meteor impact: scarlet flash, fire ring to the 300 edge, edge ring, flames, embers, scorch, 0.9 s.",
+      comment = "A06 W meteor impact: scarlet flash, flames, embers, scorch, 0.9 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.35, 0.08, 1.0)" },
       dur = 1.2,
       bounds = ("box(%s, %s, -20.0, %s, %s, 400.0)"):format(-r - 100, -r - 100, r + 100, r + 100),
@@ -81,9 +79,6 @@ return function(E)
         L.glow({ name = "NE_Flash", comment = "Scarlet flash 280 cm.", material = "gen_glow", life = 0.15, z = 90, camera = 40, from = 220, to = 300, color = c(FLAME, 0.9, fade) }),
         L.ground({ name = "NE_Scorch", comment = "Scorch 300 cm.", material = "shade", life = 0.9, from = 280, to = 320, z = 2, sort = -1,
           color = L.rgb(0.06, 0.01, 0.0, "0.6 * saturate(3.0 * " .. fade .. ")") }),
-        L.ground({ name = "NE_Wave", comment = "Fire ring 100 cm -> the edge.", material = "gen_shock", life = 0.3, from = 100, to = edge, ease = "out", z = 5, color = c(FLAME, 0.9, fade) }),
-        L.ground({ name = "NE_Edge", comment = "Edge ring held 0.5 s.", material = "gen_ring", life = 0.5, at = 0.1, from = edge * 0.95, to = edge, z = 6,
-          color = c(SCARLET, 1.1, "saturate(4.0 * " .. fade .. ") * " .. fade) }),
         L.emitter({ name = "NE_Flames", comment = "14 flames thrown up.", material = "gen_flame", life = { 0.3, 0.45 }, count = 14, dur = 1.2,
           spawn = { L.pos(0, 0, 50), sphere(L, 40),
             "AddVelocity(VelocityMode = FromPoint, RandomnessMode = SimulationDefaults, VelocitySpeed = RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = 200.0, Maximum = 450.0));",

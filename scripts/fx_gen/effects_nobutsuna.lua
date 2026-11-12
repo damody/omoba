@@ -54,14 +54,13 @@ return function(E)
     local edge = radius(500) * 2
     return L.system({
       name = "NS_gen_b35e_burst",
-      comment = "B35 W sword wave burst: crossed cuts, flash, ring to the 500 edge, 0.6 s.",
+      comment = "B35 W sword wave burst: crossed cuts, flash, 0.6 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.53, 0.73, 1.0, 1.0)" },
       dur = 0.8,
       bounds = ("box(%s, %s, -20.0, %s, %s, 300.0)"):format(-edge / 2 - 80, -edge / 2 - 80, edge / 2 + 80, edge / 2 + 80),
       emitters = {
         L.glow({ name = "NE_Cuts", comment = "Crossed cuts 220 cm.", material = "gen_cut_cross", life = 0.3, z = 100, camera = 40, from = 180, to = 240, color = c(SWORD, 1.2, fade) }),
         L.glow({ name = "NE_Flash", comment = "Flash 160 cm.", material = "gen_glow", life = 0.18, z = 100, camera = 40, from = 120, to = 170, color = c(SWORD, 0.7, fade) }),
-        L.ground({ name = "NE_Wave", comment = "Ring 100 cm -> the edge.", material = "gen_shock", life = 0.35, from = 100, to = edge, ease = "out", z = 5, color = c(SWORD, 0.9, fade) }),
       },
     })
   end
@@ -72,7 +71,7 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_b35r_drink",
-      comment = "B35 E life drink: green-white glow, motes rising, ring 40 -> 170 cm, 0.5 s; lean.",
+      comment = "B35 E life drink: green-white glow, motes rising, 0.5 s; lean. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.47, 0.93, 0.53, 1.0)" },
       dur = 0.7,
       bounds = "box(-180.0, -180.0, -20.0, 180.0, 180.0, 300.0)",
@@ -80,7 +79,6 @@ return function(E)
         L.glow({ name = "NE_Glow", comment = "Glow 130 cm.", material = "gen_glow", life = 0.3, z = 100, camera = 40, from = 100, to = 140, color = c(LIFE, 0.8, fade) }),
         L.sparks({ name = "NE_Motes", comment = "10 motes rising.", count = 10, z = 30, shape = "ring", radius = 45, speed = { 10, 30 }, up = 250, drag = 1.0, life = { 0.35, 0.5 },
           size = { 5, 15 }, color = c(LIFE, 1.2, fade), camera = 30 }),
-        L.ground({ name = "NE_Ring", comment = "Ring 40 -> 170 cm.", material = "gen_shock", life = 0.3, from = 40, to = 170, ease = "out", z = 4, color = c(LIFE, 0.9, fade) }),
       },
     })
   end

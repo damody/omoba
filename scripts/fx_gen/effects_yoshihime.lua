@@ -66,13 +66,12 @@ return function(E)
   E.b33e_web = function(L)
     return L.system({
       name = "NS_gen_b33e_web",
-      comment = "B33 W web root: web 200 cm on the ground at its feet, silver ring; loops.",
+      comment = "B33 W web root: web 200 cm on the ground at its feet, loops. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.8, 0.8, 0.87, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 240.0)",
       emitters = {
         L.ground({ name = "NE_Web", comment = "Web 200 cm.", material = "gen_cut_cross", life = 1.0, rate = 1.5, loop = "Infinite", from = 195, to = 205, z = 4, color = c(WEB, 0.8, "0.8 * " .. PULSE) }),
-        L.ground({ name = "NE_Ring", comment = "Ring 150 cm.", material = "gen_ring", life = 1.0, rate = 1.5, loop = "Infinite", from = 145, to = 155, z = 5, color = c(WEB, 0.7, "0.7 * " .. PULSE) }),
       },
     })
   end
@@ -102,13 +101,12 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_b33r_splash",
-      comment = "B33 E miasma splash: violet burst, ring 40 -> 180 cm, 0.4 s; lean.",
+      comment = "B33 E miasma splash: violet burst, 0.4 s; lean. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.6, 0.23, 0.87, 1.0)" },
       dur = 0.6,
       bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 260.0)",
       emitters = {
         L.glow({ name = "NE_Burst", comment = "Burst 120 cm.", material = "gen_glow", life = 0.2, z = 100, camera = 40, from = 90, to = 130, color = c(MIASMA, 1.0, fade) }),
-        L.ground({ name = "NE_Ring", comment = "Ring 40 -> 180 cm.", material = "gen_shock", life = 0.3, from = 40, to = 180, ease = "out", z = 4, color = c(MIASMA, 1.0, fade) }),
       },
     })
   end
@@ -118,13 +116,12 @@ return function(E)
   E.b33t_web_ground = function(L)
     return L.system({
       name = "NS_gen_b33t_web_ground",
-      comment = "B33 R web on the ground: web 120 -> 360 cm, silver ring, 1.5 s.",
+      comment = "B33 R web on the ground: web 120 -> 360 cm, 1.5 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.8, 0.8, 0.87, 1.0)" },
       dur = 1.8,
       bounds = "box(-400.0, -400.0, -20.0, 400.0, 400.0, 200.0)",
       emitters = {
         L.ground({ name = "NE_Web", comment = "Web 120 -> 360 cm.", material = "gen_cut_cross", life = 1.5, from = 120, to = 360, ease = "out", z = 4, color = c(WEB, 0.9, PULSE) }),
-        L.ground({ name = "NE_Ring", comment = "Ring 100 -> 380 cm.", material = "gen_shock", life = 0.5, from = 100, to = 380, ease = "out", z = 5, color = c(WEB, 0.8, L.FADE) }),
       },
     })
   end

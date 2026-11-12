@@ -184,3 +184,20 @@
 - **前端佔位環：** 德川施放 R 時腳下仍有一圈藍白環，那是前端依增益種類畫的佔位環（`evt_buff_generic_ring`），屬於「需要改前端程式」清單，不在特效範圍內。
 
 圓環待修從 202 項降到 187 項。
+
+### 第 141 批：最上義姬、森蘭丸、佐久間盛政、上泉信綱、井伊直政
+
+錄影在 `target/fxgen/s7`，驗收圖 `ingame_b141_heroes.jpg`。
+
+| 英雄 | cue | 改成 |
+|---|---|---|
+| 最上義姬 | `b33e_web_fx`、`b33r_splash_projectile`、`b33t_spider_bite`、`b33t_web_ground` | 拿掉圈，留蛛網、爆開 |
+| 森蘭丸 | `a31e_blink_start`／`_end`、`a31r_impact` | 拿掉圈，留閃光、花瓣、風 |
+| 佐久間盛政 | `a24e_cast` | 拿掉圈，留斬痕、血 |
+| 上泉信綱 | `b35e_explosion`、`b35r_lifesteal` | 拿掉圈 |
+| 井伊直政 | `a06e_meteor`、`a06e_explosion` | 拿掉圈，留火流星、火焰 |
+| 共用 | `NS_gen_aura_sigil`（通用規則的符印光環）、`big_tachi_crit_blur` | 拿掉圈，留符印與光點 |
+
+`a24w_impact`（佐久間 Q 血彈命中後炸開半徑 300）原本分成單體命中，改成「範圍」，邊界圈保留。
+
+圓環待修從 187 項降到 173 項。

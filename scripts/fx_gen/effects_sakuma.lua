@@ -146,13 +146,12 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_a24e_strike",
-      comment = "A24 W blood charge strike: scarlet cross cut, ring, blood drops, 0.5 s.",
+      comment = "A24 W blood charge strike: scarlet cross cut, blood drops, 0.5 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.1, 0.05, 1.0)" },
       dur = 0.7,
       bounds = "box(-220.0, -220.0, -20.0, 220.0, 220.0, 260.0)",
       emitters = {
         L.glow({ name = "NE_Cut", comment = "Scarlet cross cut 190 cm.", material = "gen_cut_cross", life = 0.2, z = 100, camera = 40, from = 150, to = 200, color = c(SCARLET, 1.1, fade) }),
-        L.ground({ name = "NE_Ring", comment = "Ring 60 -> 240 cm.", material = "gen_shock", life = 0.25, from = 60, to = 240, ease = "out", z = 4, color = c(EDGE, 0.7, fade) }),
         L.sparks({ name = "NE_Blood", comment = "12 blood drops.", count = 12, z = 100, radius = 20, speed = { 250, 500 }, up = 100, drag = 2.5, life = { 0.2, 0.4 }, size = { 5, 30 },
           color = c(SCARLET, 1.3, fade), camera = 35 }),
       },

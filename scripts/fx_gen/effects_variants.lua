@@ -195,15 +195,13 @@ return function(E)
   E.aura_sigil = function(L)
     return L.system({
       name = "NS_gen_aura_sigil",
-      comment = "Sigil: star mark and ring on the ground under the unit, dots rising; loops.",
+      comment = "Sigil: dots rising; loops. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.6, 0.45, 1.0, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-180.0, -180.0, -20.0, 180.0, 180.0, 220.0)",
       emitters = {
         L.ground({ name = "NE_Mark", comment = "Star mark 190 cm, pulsing.", material = "gen_star", life = 1.0, rate = 2, loop = "Infinite", z = 3,
           from = 185, to = 195, rot = "hlsl { Particles.MaterialRandom * 360.0 }", color = L.tint(3.0, PULSE) }),
-        L.ground({ name = "NE_Ring", comment = "Ring 220 cm.", material = "gen_ring", life = 1.0, rate = 2, loop = "Infinite", z = 4, from = 215, to = 225,
-          color = L.tint(2.4, PULSE) }),
         L.sparks({ name = "NE_Dots", comment = "8 dots a second rising from the mark.", rate = 8, loop = "Infinite", shape = "ring", radius = 80, z = 5,
           speed = { 2, 8 }, up = 220, drag = 0.5, life = { 0.5, 0.8 }, size = { 8, 30 }, color = L.tint(4.0, L.FADE) }),
       },
