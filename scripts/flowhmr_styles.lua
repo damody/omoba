@@ -60,7 +60,12 @@ M.GRIP={
 -- Degrees added to pole_turn per hero slot (flowhmr_hero_set.lua): the shown tip and the hands' line split the difference
 -- where they disagree. Honda's attacks show the tip at 0 and the hands 18-24 degrees off (OmBodyFacingTests holds the hand
 -- line within 16): half back, so both lie within 9-12 degrees (2026-11-11 巡檢).
-M.POLE_TURN_TRIM={honda_tadakatsu={attack=-9,attack_2=-10,attack_3=-12}}
+M.POLE_TURN_TRIM={honda_tadakatsu={attack=-9,attack_2=-10,attack_3=-16,critical_3=49}}
+-- The same for the other FlowHMR heroes (--face-turn on top of --face-strike): OmBodyFacingTests measures the strike at
+-- the game's contact on the hero's own skeleton, and on these variants it disagreed with the bake (+ turns the test's
+-- strike by the same degrees; 2026-11-12 巡檢, the variants were not checked before).
+M.STRIKE_TURN_TRIM={date_masamune={attack_3=-32},hattori_hanzo={critical_2=-109},kashin_koji={attack_2=-26,critical_3=-21},
+  saika_magoichi={critical_3=84}}
 M.FACE_POLE={great_spear=true,cross_spear=true,naginata=true}
 M.GRIP_OF={great_spear='pole',cross_spear='pole',naginata='pole',staff='pole',club='axe',war_axe='axe',katana='blade',
   nodachi='blade',tanto='blade',bow='bow',short_bow='bow',matchlock='gun',dual_pistol='gun',caster='caster'}

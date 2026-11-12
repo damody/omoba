@@ -462,6 +462,9 @@ local function run(plan)
     if step('infer',ok,text)then
       ok,text=clip(bake_args(row,plan),log)
       local face_frame
+      -- Degrees on top of --face-strike where the game's measure disagrees with the bake's (styles.STRIKE_TURN_TRIM).
+      local strike_trim=not styles.FACE_POLE[plan.style.weapon]and(styles.STRIKE_TURN_TRIM[plan.hero]or{})[row.slot]or nil
+      st.strike_trim=strike_trim
       if ok and row.contact then
         -- Face the clip where the blow lands: the contact frame in source frames.
         local report=j.read(p.join(WORK,'baked',row.name..'.json'))
@@ -484,14 +487,14 @@ local function run(plan)
           source=c<=kf and rt.source[1]+(rt.source_key-rt.source[1])*c/kf
             or rt.source_key+(rt.source[2]-rt.source_key)*(c-kf)/(last_-kf)
         end
-        if contact then face_frame=math.floor(source+0.5);ok,text=clip(bake_args(row,plan,face_frame),log)end
+        if contact then face_frame=math.floor(source+0.5);ok,text=clip(bake_args(row,plan,face_frame,strike_trim),log)end
       end
       -- One frame snapping past the jitter gate (Kashin soul sever 2026-11-11: 32.5 deg/frame^2 at sigma 1): sigma 2.
       local smooth
       if ok and row.trim then
         local q=(j.read(p.join(WORK,'baked',row.name..'.json'))or{}).qc
         if type(q)=='table'and type(q.jitter_max_deg)=='number'and q.jitter_max_deg>30 then
-          smooth=2.0;ok,text=clip(bake_args(row,plan,face_frame,nil,smooth),log)
+          smooth=2.0;ok,text=clip(bake_args(row,plan,face_frame,strike_trim,smooth),log)
           st.smooth=smooth
         end
       end
