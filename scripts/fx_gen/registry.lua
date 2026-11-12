@@ -81,8 +81,6 @@ return {
   c18d_aura_fx = { system = "NS_gen_aura_sigil", tint = { 0.75, 0.35, 1.0 } },   -- 小早川 aura: same motes as the generic buff
   -- Batch 13b: abilities whose own cues were sound-only or a faint halo (registry only, no script change).
   -- Batch 17 (preview of cues only special conditions fire): off-theme or faint in the photo.
-  b03e_vajra = { system = "NS_gen_nova_shards", tint = { 1.0, 0.85, 0.3 } },       -- 齋藤朝信 W 金剛: a faint pulse
-  b05w_arc = { system = "NS_gen_chain_bolt", tint = { 0.6, 0.75, 1.0 } },        -- 毛利 Q 連鎖雷: a nova at each jump read as nothing; a bold arc from one to the next
   -- Batch 25 (item attack segment, fx_overlap_check hue_clash): 蜻蛉切's mana burn drew the hash's orange on top of the
   -- generic orange crit of the same hit; it burns mana, so blue-violet.
   -- A13 服部半藏 (effects_hanzo.lua): indigo smoke and cold violet steel.
@@ -439,5 +437,68 @@ return {
   a36e_explosion = { system = "NS_gen_a36e_spikes", tint = { 1.0, 0.85, 0.6 } },
   a36r_armlet_glow = { system = "NS_gen_a36r_brew", tint = { 1.0, 0.3, 0.35 }, loop = true, face = true },
   a36t_blood_impact = { system = "NS_gen_a36t_blow", tint = { 1.0, 0.15, 0.15 } },
+  -- B02 風魔小太郎 dedicated (effects_fuma.lua).
+  b02d_windwalk = { system = "NS_gen_b02d_vanish", tint = { 0.6, 0.45, 0.9 } },
+  b02d_vendetta_start = { system = "NS_gen_b02d_stealth", tint = { 0.6, 0.45, 0.9 }, loop = true, face = true },
+  b02d_vendetta_crit = { system = "NS_gen_b02d_ambush", tint = { 0.6, 0.45, 0.9 } },
+  b02w_spirit_lance = { system = "NS_gen_b02w_haze", tint = { 0.6, 0.45, 0.9 } },
+  b02e_flame_trail = { system = "NS_gen_b02e_trail", tint = { 1.0, 0.32, 0.05 }, loop = true, face = true },
+  b02e_flame = { system = "NS_gen_b02e_flame", tint = { 1.0, 0.32, 0.05 } },
+  b02r_shuriken = { system = "NS_gen_b02r_shuriken", tint = { 0.85, 0.9, 1.0 }, loop = true, face = true },
+  b02r_trap = { system = "NS_gen_b02r_trap", tint = { 0.85, 0.9, 1.0 }, loop = true, face = true },
+  b02t_cast = { system = "NS_gen_b02t_cast", tint = { 0.55, 0.6, 1.0 } },
+  b02t_four_bolts = { system = "NS_gen_b02t_bolt", tint = { 0.55, 0.6, 1.0 } },
+  b02t_lightning = { system = "NS_gen_b02t_crackle", tint = { 0.55, 0.6, 1.0 }, loop = true, face = true },
+  -- B03 齋藤朝信 dedicated (effects_tomonobu.lua).
+  b03w_split_earth = { system = "NS_gen_b03w_split", tint = { 1.0, 0.6, 0.25 } },
+  b03e_vajra = { system = "NS_gen_b03e_vajra", tint = { 1.0, 0.85, 0.3 } },
+  b03r_blood = { system = "NS_gen_b03r_blow", tint = { 1.0, 0.15, 0.15 } },
+  b03t_glow = { system = "NS_gen_b03t_judgment", tint = { 1.0, 0.85, 0.3 }, loop = true, face = true },
+  b03t_hammer = { system = "NS_gen_b03t_hammer", tint = { 1.0, 0.85, 0.3 }, loop = true, face = true },
+  b03t_hit_sound = { system = "NS_gen_b03t_impact", tint = { 1.0, 0.6, 0.25 } },
+  -- B05 毛利元就 dedicated (effects_motonari.lua).
+  b05w_cast = { system = "NS_gen_b05w_cast", tint = { 0.55, 0.75, 1.0 } },
+  b05w_arc = { system = "NS_gen_b05w_arc", tint = { 0.6, 0.75, 1.0 } },
+  b05e_precast = { system = "NS_gen_b05e_precast", tint = { 0.55, 0.6, 1.0 } },
+  b05e_cast = { system = "NS_gen_b05e_cast", tint = { 0.55, 0.6, 1.0 } },
+  b05e_bolt = { system = "NS_gen_b05e_bolt", tint = { 0.55, 0.6, 1.0 } },
+  b05e_wrath = { system = "NS_gen_b05e_wrath", tint = { 0.55, 0.6, 1.0 }, loop = true, face = true },
+  b05r_armor_glow = { system = "NS_gen_b05r_armor", tint = { 1.0, 0.8, 0.35 }, loop = true, face = true },
+  b05r_bolt = { system = "NS_gen_b05r_bolt", tint = { 1.0, 0.8, 0.35 } },
+  b05t_burst = { system = "NS_gen_b05t_burst", tint = { 0.55, 0.6, 1.0 } },
+  b05t_blinding_light = { system = "NS_gen_b05t_blind", tint = { 1.0, 0.8, 0.35 }, loop = true, face = true },
+  -- B07 足利義昭 dedicated (effects_yoshiaki.lua).
+  b07w_stars = { system = "NS_gen_b07w_sky", tint = { 0.3, 0.65, 1.0 } },
+  b07w_impact = { system = "NS_gen_b07w_meteor", tint = { 0.3, 0.65, 1.0 } },
+  b07e_insight_beam = { system = "NS_gen_b07e_gem", tint = { 0.3, 0.65, 1.0 }, loop = true, face = true },
+  b07t_moonfall = { system = "NS_gen_b07t_light", tint = { 1.0, 0.85, 0.35 } },
+  -- B09 真田昌幸 dedicated (effects_masayuki.lua).
+  b09w_rift_glow = { system = "NS_gen_b09w_rift", tint = { 0.3, 1.0, 0.55 }, loop = true, face = true },
+  b09e_link = { system = "NS_gen_b09e_link", tint = { 0.3, 1.0, 0.55 } },
+  b09e_burst_glow = { system = "NS_gen_b09e_mark", tint = { 0.3, 1.0, 0.55 }, loop = true, face = true },
+  b09e_pulse = { system = "NS_gen_b09e_pulse", tint = { 0.09, 0.45, 1.0 } },
+  b09r_shield = { system = "NS_gen_b09r_shield", tint = { 0.3, 1.0, 0.55 }, loop = true, face = true },
+  b09t_flash = { system = "NS_gen_b09t_blast", tint = { 0.3, 1.0, 0.55 } },
+  -- B10 三好長慶 dedicated (effects_miyoshi.lua).
+  b10w_spirit_glow = { system = "NS_gen_b10w_spirit", tint = { 0.6, 0.45, 1.0 }, loop = true, face = true },
+  b10w_spirit_hit_fx = { system = "NS_gen_b10w_spirit_hit", tint = { 0.6, 0.45, 1.0 } },
+  b10e_black_flame = { system = "NS_gen_b10e_flame", tint = { 0.6, 0.2, 0.9 }, loop = true, face = true },
+  b10r_buff_ring = { system = "NS_gen_b10r_aura", tint = { 0.6, 0.2, 0.9 }, loop = true, face = true },
+  b10t_ring = { system = "NS_gen_b10t_pressure", tint = { 0.6, 0.2, 0.9 }, loop = true, face = true },
+  b10t_abyss_fx = { system = "NS_gen_b10t_abyss", tint = { 0.6, 0.2, 0.9 }, loop = true, face = true },
+  -- B11 菊姬 dedicated (effects_kikuhime.lua).
+  b11w_spray = { system = "NS_gen_b11w_rain", tint = { 1.0, 0.45, 0.7 } },
+  b11w_hit = { system = "NS_gen_b11w_hit", tint = { 1.0, 0.45, 0.7 } },
+  b11e_shell = { system = "NS_gen_b11e_breath", tint = { 0.75, 0.35, 1.0 }, loop = true, face = true },
+  b11e_troll_priest_heal = { system = "NS_gen_b11e_heal", tint = { 0.3, 1.0, 0.4 } },
+  b11r_viper_poison_debuff = { system = "NS_gen_b11r_pin", tint = { 0.5, 0.3, 0.9 }, loop = true, face = true },
+  b11f_blade_glow = { system = "NS_gen_b11f_glint", tint = { 0.5, 0.3, 0.9 } },
+  b11f_cast_sounds = { system = "NS_gen_b11f_crows", tint = { 0.5, 0.3, 0.9 } },
+  -- B12 山本勘助 dedicated (effects_kansuke.lua).
+  b12w_aoe_hint = { system = "NS_gen_b12w_hint", tint = { 0.3, 1.0, 0.55 } },
+  b12w_ground_symbol = { system = "NS_gen_b12w_sigil", tint = { 0.3, 1.0, 0.55 }, loop = true, face = true },
+  b12w_mana_void = { system = "NS_gen_b12w_void", tint = { 0.6, 0.25, 1.0 } },
+  b12e_echo_slam = { system = "NS_gen_b12e_world", tint = { 1.0, 0.6, 0.25 } },
+  b12t_sacred_light = { system = "NS_gen_b12t_frenzy", tint = { 1.0, 0.8, 0.35 }, loop = true, face = true },
   nyx_mana_burn_flames = { system = "NS_gen_b04w_fire_hit", tint = { 0.35, 0.4, 1.0 } },
 }

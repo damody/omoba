@@ -1,0 +1,122 @@
+-- B10 三好長慶's own effects (docs/character_pipeline/packages/miyoshi_nagayoshi/v3.lua): 「天下人前夜」, the ruler
+-- before the unifiers, here a lord of the dead: spirits that hunt, a black flame, a demonic war spirit and the power of
+-- the abyss. Pale ghost violet for the spirits, black-violet fire with a magenta core for the flame and the abyss.
+-- Same units and rules as effects.lua (hero centimetres, User.Scale). The spirits' slow keeps the shared slow and the
+-- flame's stun the shared stun.
+return function(E)
+  local PULSE = "sin(3.1416 * Particles.NormalizedAge)"
+  local SOLVE = "SolveForcesAndVelocity(WritetoPresolveProperties = true, ClampVelocity = false, LimitAcceleration = false, WritetoIntrinsicProperties = true);"
+  local GHOST = { 1.4, 1.1, 2.6 }
+  local ABYSS = { 1.6, 0.35, 2.2 }
+  local CORE = { 2.6, 0.6, 2.0 }
+  local function c(col, k, a) return ("float4(%s, %s, %s, %s)"):format(col[1] * k, col[2] * k, col[3] * k, a) end
+  local function ring(L, r)
+    return ("ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = %s);"):format(L.num(r))
+  end
+
+  -- -----------------------------------------------------------------------------------------------------------------
+  -- `b10w_spirit_glow` (Q 亡靈之怒: each spirit, many at once). Lean: a pale violet wisp glow and a short trail; loops.
+  E.b10w_spirit = function(L)
+    return L.system({
+      name = "NS_gen_b10w_spirit",
+      comment = "B10 Q spirit: pale violet wisp glow, short trail; loops, lean.",
+      props = { "Color Tint = (0.6, 0.45, 1.0, 1.0)" },
+      loop = "Infinite", dur = 1.0,
+      bounds = "box(-200.0, -200.0, -50.0, 200.0, 200.0, 300.0)",
+      emitters = {
+        L.glow({ name = "NE_Body", comment = "Wisp glow 80 cm.", material = "gen_glow", life = 0.08, rate = 15, loop = "Infinite", z = 120, camera = 30, from = 80, to = 80, color = c(GHOST, 0.8, "1.0") }),
+        L.sparks({ name = "NE_Trail", comment = "8 wisps a second left behind.", rate = 8, loop = "Infinite", world = true, z = 120, radius = 15, speed = { 5, 15 }, drag = 1.0,
+          life = { 0.25, 0.4 }, size = { 8, 24 }, material = "gen_smoke", color = c(GHOST, 0.6, L.FADE), camera = 20 }),
+      },
+    })
+  end
+
+  -- `b10w_spirit_hit_fx` (a spirit strikes). Lean: a pale violet burst and wisps; 0.35 s.
+  E.b10w_spirit_hit = function(L)
+    local fade = L.FADE
+    return L.system({
+      name = "NS_gen_b10w_spirit_hit",
+      comment = "B10 Q spirit strike: pale violet burst, wisps, 0.35 s; lean.",
+      props = { "Color Tint = (0.6, 0.45, 1.0, 1.0)" },
+      dur = 0.5,
+      bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 240.0)",
+      emitters = {
+        L.glow({ name = "NE_Burst", comment = "Burst 110 cm.", material = "gen_glow", life = 0.15, z = 100, camera = 40, from = 80, to = 120, color = c(GHOST, 0.8, fade) }),
+        L.sparks({ name = "NE_Wisps", comment = "7 wisps.", count = 7, z = 100, radius = 10, speed = { 120, 260 }, up = 60, drag = 2.5, life = { 0.2, 0.35 }, size = { 5, 22 },
+          color = c(GHOST, 1.2, fade), camera = 40 }),
+      },
+    })
+  end
+
+  -- -----------------------------------------------------------------------------------------------------------------
+  -- `b10e_black_flame` (W 亡骸之襲: the black flame in flight). A black-violet fireball with a magenta core and a trail
+  -- of dark flame; loops.
+  E.b10e_flame = function(L)
+    return L.system({
+      name = "NS_gen_b10e_flame",
+      comment = "B10 W black flame in flight: black-violet fire with a magenta core, dark flame trail; loops.",
+      props = { "Color Tint = (0.6, 0.2, 0.9, 1.0)" },
+      loop = "Infinite", dur = 1.0,
+      bounds = "box(-300.0, -300.0, -50.0, 300.0, 300.0, 400.0)",
+      emitters = {
+        L.glow({ name = "NE_Fire", comment = "Dark fire glow 110 cm.", material = "gen_glow", life = 0.06, rate = 25, loop = "Infinite", z = 110, camera = 30, from = 110, to = 110, color = c(ABYSS, 0.8, "1.0") }),
+        L.glow({ name = "NE_Core", comment = "Magenta flame core 70 cm.", material = "gen_flame", life = 0.08, rate = 25, loop = "Infinite", z = 110, camera = 35, from = 70, to = 70, spin = true, color = c(CORE, 1.1, "1.0") }),
+        L.sparks({ name = "NE_Trail", comment = "16 dark flames a second left behind.", rate = 16, loop = "Infinite", world = true, z = 110, radius = 20, speed = { 5, 20 }, up = 30, drag = 1.0,
+          life = { 0.2, 0.35 }, size = { 8, 30 }, color = c(ABYSS, 1.2, L.FADE), camera = 20 }),
+      },
+    })
+  end
+
+  -- -----------------------------------------------------------------------------------------------------------------
+  -- `b10r_buff_ring` (E 魔性戰魂 aura on allies within 800). Very lean: a faint violet ring at the feet; loops.
+  E.b10r_aura = function(L)
+    return L.system({
+      name = "NS_gen_b10r_aura",
+      comment = "B10 E demonic war spirit aura: faint violet ring at the feet; loops, very lean.",
+      props = { "Color Tint = (0.6, 0.2, 0.9, 1.0)" },
+      loop = "Infinite", dur = 1.0,
+      bounds = "box(-120.0, -120.0, -20.0, 120.0, 120.0, 60.0)",
+      emitters = {
+        L.ground({ name = "NE_Ring", comment = "Violet ring 120 cm.", material = "gen_ring", life = 1.0, rate = 1.5, loop = "Infinite", from = 115, to = 125, z = 4, color = c(ABYSS, 0.7, "0.5 * " .. PULSE) }),
+      },
+    })
+  end
+
+  -- -----------------------------------------------------------------------------------------------------------------
+  -- `b10t_ring` (R 深淵之力: armour cut on enemies within 700). Lean: dark violet motes sinking round it; loops.
+  E.b10t_pressure = function(L)
+    return L.system({
+      name = "NS_gen_b10t_pressure",
+      comment = "B10 R abyssal pressure: dark violet motes sinking round it; loops, lean.",
+      props = { "Color Tint = (0.6, 0.2, 0.9, 1.0)" },
+      loop = "Infinite", dur = 1.0,
+      bounds = "box(-120.0, -120.0, -20.0, 120.0, 120.0, 240.0)",
+      emitters = {
+        L.sparks({ name = "NE_Sink", comment = "4 motes a second sinking.", rate = 4, loop = "Infinite", z = 170, radius = 45, speed = { 5, 10 }, up = -130, drag = 0.5, life = { 0.6, 0.9 },
+          size = { 6, 20 }, color = c(ABYSS, 1.1, L.FADE), camera = 25 }),
+      },
+    })
+  end
+
+  -- `b10t_abyss_fx` (the power of the abyss on him, 22 s). Black-violet flames licking round him, an abyss swirl at
+  -- his feet and magenta embers; loops.
+  E.b10t_abyss = function(L)
+    return L.system({
+      name = "NS_gen_b10t_abyss",
+      comment = "B10 R power of the abyss: black-violet flames round him, abyss swirl at his feet, magenta embers; loops.",
+      props = { "Color Tint = (0.6, 0.2, 0.9, 1.0)" },
+      loop = "Infinite", dur = 1.0,
+      bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 320.0)",
+      emitters = {
+        L.emitter({ name = "NE_Flames", comment = "10 dark flame tongues a second.", material = "gen_flame", life = { 0.4, 0.6 }, rate = 10, loop = "Infinite", camera = 20,
+          spawn = { L.pos(0, 0, 20), ring(L, 50), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 170.0));" },
+          update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(0.75, 1.0) * lerp(90.0, 40.0, Particles.NormalizedAge) * %s };"):format(L.S), L.color(c(ABYSS, 0.9, PULSE)) } }),
+        L.emitter({ name = "NE_Swirl", comment = "Abyss swirl 190 cm.", material = "gen_swirl", life = 1.0, rate = 1.5, loop = "Infinite", face = "ground", spawn = { L.pos(0, 0, 4) },
+          update = { "float Particles.SpriteRotation = hlsl { Particles.NormalizedAge * -160.0 };",
+            ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 190.0 * %s };"):format(L.S), L.color(c(ABYSS, 0.7, "0.7 * " .. PULSE)) } }),
+        L.sparks({ name = "NE_Embers", comment = "6 magenta embers a second.", rate = 6, loop = "Infinite", z = 120, radius = 45, speed = { 20, 50 }, up = 150, drag = 1.0, life = { 0.3, 0.5 },
+          size = { 5, 22 }, color = c(CORE, 1.3, L.FADE), camera = 30 }),
+      },
+    })
+  end
+end

@@ -1228,3 +1228,71 @@ catalog 共 1095 cue（`docs/character_pipeline/presentation/cue-catalog.md`）�
   - `a36r_armlet_glow` → `NS_gen_a36r_brew`：血紅身光、上升紅泡泡、淡紅環，循環。
   - `a36t_blood_impact` → `NS_gen_a36t_blow`：血紅十字斬、閃光、血滴。
 - 實機（`target/fxgen/n1/maeno_nagayasu`）：4 個 cue 都實機確認。驗收圖 `ingame_b77_maeno.jpg`。
+
+## 第 78 批：風魔小太郎專屬特效（風行、靈槍、火遁、手裏劍與陷阱、四雷）
+
+- 新檔 `scripts/fx_gen/effects_fuma.lua`，換掉 11 列通用對應。配色：隱身與伏擊用暗紫，火遁用橘紅，手裏劍與陷阱用鋼白，四雷用藍紫：
+  - `b02d_windwalk` → `NS_gen_b02d_vanish`、`b02d_vendetta_start` → `NS_gen_b02d_stealth`（循環）、`b02d_vendetta_crit` → `NS_gen_b02d_ambush`。
+  - `b02w_spirit_lance` → `NS_gen_b02w_haze`；`b02e_flame_trail` → `NS_gen_b02e_trail`（循環）、`b02e_flame` → `NS_gen_b02e_flame`。
+  - `b02r_shuriken` → `NS_gen_b02r_shuriken`、`b02r_trap` → `NS_gen_b02r_trap`（都循環）。
+  - `b02t_cast` → `NS_gen_b02t_cast`、`b02t_four_bolts` → `NS_gen_b02t_bolt`、`b02t_lightning` → `NS_gen_b02t_crackle`（循環）。
+- 實機（`target/fxgen/n3/fuma_kotaro`）：所有 cue 都實機確認。驗收圖 `ingame_b78_fuma.jpg`。
+
+## 第 79 批：齋藤朝信專屬特效（裂地、金剛、血擊、審判之鎚）
+
+- 新檔 `scripts/fx_gen/effects_tomonobu.lua`，換掉 6 列通用對應（含原本借用的 `NS_gen_nova_shards`）。配色是金與土橘，血擊用紅：
+  - `b03w_split_earth` → `NS_gen_b03w_split`；`b03e_vajra` → `NS_gen_b03e_vajra`；`b03r_blood` → `NS_gen_b03r_blow`。
+  - `b03t_glow` → `NS_gen_b03t_judgment`、`b03t_hammer` → `NS_gen_b03t_hammer`（都循環）、`b03t_hit_sound` → `NS_gen_b03t_impact`。
+- 實機（`target/fxgen/n3/saito_tomonobu`）：所有 cue 都實機確認。驗收圖 `ingame_b79_tomonobu.jpg`。
+
+## 第 80 批：毛利元就專屬特效（連鎖雷、三矢之雷、金甲、天罰）
+
+- 新檔 `scripts/fx_gen/effects_motonari.lua`，換掉 10 列通用對應（含原本借用的 `NS_gen_chain_bolt`）。配色：雷用藍白，金甲與致盲用金：
+  - `b05w_cast` → `NS_gen_b05w_cast`、`b05w_arc` → `NS_gen_b05w_arc`。
+  - `b05e_precast` → `NS_gen_b05e_precast`、`b05e_cast` → `NS_gen_b05e_cast`、`b05e_bolt` → `NS_gen_b05e_bolt`、`b05e_wrath` → `NS_gen_b05e_wrath`（循環）。
+  - `b05r_armor_glow` → `NS_gen_b05r_armor`（循環）、`b05r_bolt` → `NS_gen_b05r_bolt`。
+  - `b05t_burst` → `NS_gen_b05t_burst`、`b05t_blinding_light` → `NS_gen_b05t_blind`（循環）。
+- 實機（`target/fxgen/n3/mori_motonari`）：W 前搖光與目標上的落雷、E 金色雷都看得到；R 爆點在畫面外；Q 連鎖的施放閃光偏弱，之後再加強。長施法前搖（B 的 0.6 倍速保持）與特效時間對得上。驗收圖 `ingame_b80_motonari.jpg`。
+
+## 第 81 批：足利義昭專屬特效（星瀑、洞察寶珠、君臨天下）
+
+- 新檔 `scripts/fx_gen/effects_yoshiaki.lua`，換掉 4 列通用對應；營地回復留共用 `natures_attendants`。配色：星瀑與寶珠用星藍，君臨天下用月金：
+  - `b07w_stars`（範圍 400）→ `NS_gen_b07w_sky`：到 400 邊界的星光環與閃爍星點，3 秒。
+  - `b07w_impact` → `NS_gen_b07w_meteor`：4 道落星與落地環，精簡。
+  - `b07e_insight_beam` → `NS_gen_b07e_gem`：頭上的小藍寶珠，循環、精簡。
+  - `b07t_moonfall` → `NS_gen_b07t_light`：金色光柱、閃光、環，精簡。
+- 實機（`target/fxgen/n3/ashikaga_yoshiaki`）：所有 cue 都實機確認。驗收圖 `ingame_b81_yoshiaki.jpg`。
+
+## 第 82 批：真田昌幸專屬特效（反噬裂隙、意念爆發、實念之盾、心靈壓制）
+
+- 新檔 `scripts/fx_gen/effects_masayuki.lua`，換掉 6 列通用對應；心靈壓制的沉默留共用，範圍提示 `spell_hint` 留共用。配色是翡翠青的意念，脈衝用深藍：
+  - `b09w_rift_glow` → `NS_gen_b09w_rift`（循環）。
+  - `b09e_link`（帶 `to`，只畫在他身上）→ `NS_gen_b09e_link`、`b09e_burst_glow` → `NS_gen_b09e_mark`（循環）、`b09e_pulse`（範圍 400）→ `NS_gen_b09e_pulse`。
+  - `b09r_shield` → `NS_gen_b09r_shield`（循環）；`b09t_flash`（範圍 700）→ `NS_gen_b09t_blast`。
+- 實機（`target/fxgen/n3/sanada_masayuki`）：所有 cue 都實機確認，心靈壓制的環到 700 邊界。驗收圖 `ingame_b82_masayuki.jpg`。
+
+## 第 83 批：三好長慶專屬特效（亡靈之怒、亡骸之襲、魔性戰魂、深淵之力）
+
+- 新檔 `scripts/fx_gen/effects_miyoshi.lua`，換掉 6 列通用對應；亡靈的緩速和黑炎的暈眩留共用。配色：亡靈用淡紫，黑炎與深淵用黑紫帶洋紅芯：
+  - `b10w_spirit_glow` → `NS_gen_b10w_spirit`（循環、精簡，同時很多隻）、`b10w_spirit_hit_fx` → `NS_gen_b10w_spirit_hit`。
+  - `b10e_black_flame` → `NS_gen_b10e_flame`（循環）。
+  - `b10r_buff_ring` → `NS_gen_b10r_aura`（循環、很精簡）。
+  - `b10t_ring` → `NS_gen_b10t_pressure`、`b10t_abyss_fx` → `NS_gen_b10t_abyss`（都循環）。
+- 實機（`target/fxgen/n3/miyoshi_nagayoshi`）：所有 cue 都實機確認，黑炎追到目標後接上暈眩。驗收圖 `ingame_b83_miyoshi.jpg`。
+
+## 第 84 批：菊姬專屬特效（櫻雨、調息、截殺術、鴉襲）
+
+- 新檔 `scripts/fx_gen/effects_kikuhime.lua`，換掉 7 列通用對應。配色：櫻雨與調息用櫻粉，治療用淡綠，截殺與鴉襲用鴉黑紫：
+  - `b11w_spray` → `NS_gen_b11w_rain`：粉色閃光、到 400 cm 的環、往外飄的花瓣；`b11w_hit` → `NS_gen_b11w_hit`：粉色十字斬與花瓣，精簡。
+  - `b11e_shell` → `NS_gen_b11e_breath`（循環）、`b11e_troll_priest_heal` → `NS_gen_b11e_heal`。
+  - `b11r_viper_poison_debuff` → `NS_gen_b11r_pin`：暗紫環與繞腳的鴉羽，循環。
+  - `b11f_blade_glow` → `NS_gen_b11f_glint`、`b11f_cast_sounds` → `NS_gen_b11f_crows`。
+- 實機（`target/fxgen/n4/kikuhime`）：櫻雨、調息、鴉襲實機確認；截殺術在這段錄影裡沒有觸發，尚未實機確認。驗收圖 `ingame_b84_kikuhime.jpg`。
+
+## 第 85 批：山本勘助專屬特效（實界滑移、浮世一生、狂心）
+
+- 新檔 `scripts/fx_gen/effects_kansuke.lua`，換掉 5 列通用對應；計略的緩速留共用，`b12w_aoe_hint` 照資料只給己方看。配色：滑移用翡翠綠，法力虛空用紫，浮世用金，狂心用赤金：
+  - `b12w_aoe_hint` → `NS_gen_b12w_hint`、`b12w_ground_symbol` → `NS_gen_b12w_sigil`（循環）、`b12w_mana_void` → `NS_gen_b12w_void`。
+  - `b12e_echo_slam`（範圍 700）→ `NS_gen_b12e_world`：金色閃光與兩道到 700 邊界的環。
+  - `b12t_sacred_light` → `NS_gen_b12t_frenzy`：身邊赤金火舌與火星，循環。
+- 實機（`target/fxgen/n4/yamamoto_kansuke`）：所有 cue 都實機確認。驗收圖 `ingame_b85_kansuke.jpg`。

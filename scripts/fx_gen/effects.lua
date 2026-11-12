@@ -581,5 +581,21 @@ require("fx_gen.effects_masanobu")(E)
 require("fx_gen.effects_sakon")(E)
 -- A36 前野長康 dedicated (effects_maeno.lua).
 require("fx_gen.effects_maeno")(E)
+-- B02 風魔小太郎 dedicated (effects_fuma.lua).
+require("fx_gen.effects_fuma")(E)
+-- B03 齋藤朝信 dedicated (effects_tomonobu.lua).
+require("fx_gen.effects_tomonobu")(E)
+-- B05 毛利元就 dedicated (effects_motonari.lua).
+require("fx_gen.effects_motonari")(E)
+-- B07 足利義昭 dedicated (effects_yoshiaki.lua).
+require("fx_gen.effects_yoshiaki")(E)
+-- B09 真田昌幸 dedicated (effects_masayuki.lua).
+require("fx_gen.effects_masayuki")(E)
+-- B10 三好長慶 dedicated (effects_miyoshi.lua).
+require("fx_gen.effects_miyoshi")(E)
+-- B11 菊姬 dedicated (effects_kikuhime.lua).
+require("fx_gen.effects_kikuhime")(E)
+-- B12 山本勘助 dedicated (effects_kansuke.lua).
+require("fx_gen.effects_kansuke")(E)
 
 return E
