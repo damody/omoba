@@ -73,7 +73,6 @@ return {
   -- 德川 W: the net on each rooted enemy drew the same root ring as the built-in root (fx_root) on top of it.
   -- Batch 14 (preview of items with no live trigger): the new-moon sword's debuff fell back to the hero hash's orange.
   new_moon_debuff = { system = "NS_gen_debuff", tint = { 0.45, 0.2, 0.9 } },
-  b26w_shockwave = { system = "NS_gen_nova_shards", tint = { 1.0, 0.35, 0.1 } },
   c03e_vo = { system = "NS_gen_nova_shards", tint = { 1.0, 0.55, 0.2 } },        -- 島津 W 震地斧
   -- Batch 13 (77 other heroes, fx_overlap_check): two looks that drew the same system at the same moment.
   c21t_flash = { system = "NS_gen_holy_strike", tint = { 0.75, 0.82, 1.0 } },     -- 宮本 R: same pillar as his E flash
@@ -566,5 +565,44 @@ return {
   b23e_bolt = { system = "NS_gen_b23e_bolt", tint = { 0.4, 0.55, 1.0 }, loop = true, face = true },
   b23r_victory_aura = { system = "NS_gen_b23r_heal", tint = { 0.3, 1.0, 0.55 }, loop = true, face = true },
   b23t_victory_anim = { system = "NS_gen_b23t_ward", tint = { 1.0, 0.8, 0.35 }, loop = true, face = true },
+  -- B24 秋山信友 dedicated (effects_akiyama.lua).
+  b24w_earth_split = { system = "NS_gen_b24w_raise", tint = { 1.0, 0.65, 0.25 } },
+  b24w_stele_glow = { system = "NS_gen_b24w_stele", tint = { 1.0, 0.65, 0.25 }, loop = true, face = true },
+  b24w_missile = { system = "NS_gen_b24w_stone", tint = { 1.0, 0.65, 0.25 }, loop = true, face = true },
+  b24r_avalanche = { system = "NS_gen_b24w_stone", tint = { 1.0, 0.65, 0.25 }, loop = true, face = true },
+  b24e_cast = { system = "NS_gen_b24e_taunt", tint = { 1.0, 0.3, 0.2 } },
+  b24e_target_overhead = { system = "NS_gen_b24e_mark", tint = { 1.0, 0.3, 0.2 }, loop = true, face = true },
+  b24e_strength_glow = { system = "NS_gen_b24e_might", tint = { 1.0, 0.65, 0.25 }, loop = true, face = true },
+  b24t_echo_slam = { system = "NS_gen_b24t_ring", tint = { 1.0, 0.65, 0.25 } },
+  -- B25 本願寺顯如 dedicated (effects_kennyo.lua).
+  b25w_burst = { system = "NS_gen_b25w_burst", tint = { 1.0, 0.75, 0.3 } },
+  b25e_pulse = { system = "NS_gen_b25e_sutra", tint = { 1.0, 0.75, 0.3 }, loop = true, face = true },
+  b25r_bolt = { system = "NS_gen_b25r_bolt", tint = { 0.9, 0.15, 0.25 }, loop = true, face = true },
+  b25r_impact = { system = "NS_gen_b25r_impact", tint = { 0.9, 0.15, 0.25 } },
+  b25t_ground = { system = "NS_gen_b25t_hell", tint = { 0.9, 0.15, 0.25 }, loop = true, face = true },
+  -- B26 大熊朝秀 dedicated (effects_okuma.lua).
+  b26w_charge_fire = { system = "NS_gen_b26w_charge", tint = { 1.0, 0.32, 0.05 }, loop = true, face = true },
+  b26w_charge_pulse = { system = "NS_gen_b26w_pulse", tint = { 1.0, 0.32, 0.05 } },
+  b26w_fire_explode = { system = "NS_gen_b26w_burn", tint = { 1.0, 0.32, 0.05 } },
+  b26w_shockwave = { system = "NS_gen_b26w_release", tint = { 1.0, 0.32, 0.05 } },
+  b26d_thunder_clap = { system = "NS_gen_b26d_clap", tint = { 0.55, 0.6, 1.0 } },
+  b26e_model_scale_up = { system = "NS_gen_b26e_swell", tint = { 1.0, 0.1, 0.05 } },
+  b26e_status_effect = { system = "NS_gen_b26e_fury", tint = { 1.0, 0.1, 0.05 }, loop = true, face = true },
+  b26r_restore = { system = "NS_gen_b26r_restore", tint = { 0.3, 1.0, 0.4 } },
+  b26t_burst = { system = "NS_gen_b26t_burst", tint = { 1.0, 0.6, 0.15 } },
+  b26t_wings = { system = "NS_gen_b26t_wings", tint = { 1.0, 0.6, 0.15 }, loop = true, face = true },
+  -- B28 松永久秀 dedicated (effects_matsunaga.lua).
+  b28w_phoenix = { system = "NS_gen_b28w_phoenix", tint = { 1.0, 0.5, 0.1 }, loop = true, face = true },
+  b28e_chain = { system = "NS_gen_b28e_shackle", tint = { 1.0, 0.35, 0.1 }, loop = true, face = true },
+  b28r_flame_aura = { system = "NS_gen_b28r_mantle", tint = { 1.0, 0.5, 0.1 }, loop = true, face = true },
+  b28r_fireball = { system = "NS_gen_b28r_fireball", tint = { 1.0, 0.5, 0.1 }, loop = true, face = true },
+  b28t_bolt = { system = "NS_gen_b28t_serpent", tint = { 0.9, 0.2, 0.55 } },
+  b28t_hit_glow = { system = "NS_gen_b28t_serpent", tint = { 0.9, 0.2, 0.55 } },
+  -- B30 柿崎景家 dedicated (effects_kakizaki.lua).
+  b30w_shield_glow = { system = "NS_gen_b30w_shield", tint = { 0.4, 0.6, 1.0 }, loop = true, face = true },
+  b30w_blast = { system = "NS_gen_b30w_blast", tint = { 0.4, 0.6, 1.0 } },
+  b30e_burn = { system = "NS_gen_b30e_burn", tint = { 0.55, 0.2, 0.85 }, loop = true, face = true },
+  b30t_burn = { system = "NS_gen_b30t_burn", tint = { 1.0, 0.3, 0.08 }, loop = true, face = true },
+  b30t_slash = { system = "NS_gen_b30t_slash", tint = { 1.0, 0.3, 0.08 }, loop = true, face = true },
   nyx_mana_burn_flames = { system = "NS_gen_b04w_fire_hit", tint = { 0.35, 0.4, 1.0 } },
 }

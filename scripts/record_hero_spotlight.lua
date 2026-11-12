@@ -25,7 +25,8 @@ M.TREE_DEATH_AT={-700,-600}
 M.SHOWN_AFTER={a12_mystic_arrow='a12_mystic_possession'}
 -- Shown first, so it has run out by the death: b14 臨時夜晚 (up to 75 s) makes 片倉 invisible at night,
 -- and the held enemies never struck him (katakura_kagetsuna 20261106-123207: death_not_shown).
-M.SHOWN_FIRST={b14_temporary_night=true}
+-- b16 summon_hound first: flying_raid and beast_union need the hound on the stage (vfx inventory batch 97).
+M.SHOWN_FIRST={b14_temporary_night=true,b16_summon_hound=true}
 M.BODY_SHOWS={
   {kind='attack',name='普通攻擊',line='對敵方連續普攻',team='enemy'},
   {kind='death',name='死亡',line='被敵方擊倒',team='self',at=M.DEATH_AT},

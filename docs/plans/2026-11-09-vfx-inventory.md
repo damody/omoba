@@ -1323,3 +1323,32 @@ catalog 共 1095 cue（`docs/character_pipeline/presentation/cue-catalog.md`）�
 驗收圖 `ingame_b86_momochi.jpg`～`ingame_b96_isehime.jpg`（太原雪齋沒有可看的畫面，沒有附圖），毛利重錄另附 `ingame_b80b_motonari.jpg`。
 
 另外：千代女召喚忍犬時滿畫面的紫色網，是共用 `spell_hint_self` 的既有外觀，舊錄影 `sweep77` 也一樣，這批沒有動它。
+
+## 第 97 批：滿畫面特效修正、補觸發、百地暴風
+
+巡檢交代的四項，實機錄影在 `target/fxgen/n7/<hero>`：
+
+- 伊達政宗 E 火焰強襲 `NS_gen_b04e_blaze`（`effects_date.lua`）：原本 50 多團 140～260 cm 的火，鏡頭一近就蓋滿畫面。改成牆 18 團 70→130 cm、火柱 14 團 110→65 cm、中央 10 團 140→80 cm、閃光 260→340 cm、煙 6 團 120→220 cm，範圍仍是 500。伊達與山縣（錄影中伊達替身會放這招）重錄後，是 500 範圍內零散的小火團加上邊界環。
+- 共用 `spell_hint_self`（`scripts/fx_family.lua`）：前端本來就照 cue 帶來的半徑畫地面圖，千代女召喚忍犬的半徑是 1000，用實心的 `arcane_circle` 魔法陣就撐成滿畫面的紫網。改成只畫邊緣的 `glow_thin_ring`；沒帶半徑時預設 150（原本 400）。給誰看、什麼時候出現都沒動。德川、千代女、大谷、齋藤道三重錄，都只剩身邊的細環，沒有副作用。
+- 百地暴風看不到地面旋風和邊界環：風痕（高度 60 cm 以上）看得到，貼地的層（4～6 cm）看不到。暴風眼是 dummy 單位，原點比地面低，貼地的圖被埋住。旋風與邊界環抬到 50 cm 後重錄，看得到整片旋風。
+- 沒觸發的 cue（錄影腳本 `record_hero_spotlight.lua`）：
+  - 千代女：`SHOWN_FIRST` 先召喚忍犬，飛襲令加成 `b16w_spin_ring`、忍犬躍擊 `b16w_blink`、獸靈同化 `b16t_aura` 都觸發了。迅雷的升級閃光 `b16r_lightning_ring` 第一次用 `withhold` 沒出現，第二次改成 `LEARN_MIDWAY`＋`WITHHELD`，在 `target/fxgen/n8/mochizuki_chiyome` 實機確認迅雷的閃光出現；但這個設定讓她在普攻段之前就死亡、重生，最後的普攻段也拍歪了，所以錄影腳本只保留「先召喚忍犬」，迅雷的設定改回原狀。
+  - 太原雪齋：`SHOWN_FIRST` 先放喚樹，施放音效有出現，但前端與伺服器 log 都沒有 `b22dbirda`。以樹為目標的 cue 看起來沒有送出，錄影腳本無法解決（先放喚樹的設定沒有幫助，已改回），仍未實機確認。
+  - 霧隱才藏：守衛段拉到 6 秒仍沒有霧爆。偵測光環帶有「排除隱形」等條件，被固定住的替身可能不在偵測對象內。錄影腳本沒有能讓敵人走進守衛範圍的設定，仍未實機確認。
+  - 小井姬：魔爪段拉到 12 秒，log 裡仍沒有任何 `b18t_spikes`，魔爪沒有出手，仍未實機確認。這兩項延長沒有幫助，已改回原狀。
+
+第 97 批驗收圖：`ingame_b97_date_blaze.jpg`、`ingame_b97_chiyome_hint.jpg`、`ingame_b97_tokugawa_hint.jpg`、`ingame_b97_momochi_storm.jpg`。
+
+## 第 98～102 批：B24～B30 專屬特效（秋山、本願寺顯如、大熊、松永、柿崎）
+
+B27 小島貞興、B29 村上義清原本就有專屬特效，沒有動。每位一個新檔；暈眩、緩速、沉默仍用共用外觀。
+
+| 批 | 英雄 | 檔案 | cue | 實機結果 |
+|---|---|---|---|---|
+| 98 | B24 秋山信友 | `effects_akiyama.lua` | 石碑升起、石碑、飛石（石碑與反擊共用）、嘲諷環、嘲諷記號、力量、石環（8） | 全部觸發；`target/fxgen/n8/akiyama_nobutomo` |
+| 99 | B25 本願寺顯如 | `effects_kennyo.lua` | 退魔擊、經文、惡力飛行與命中、阿修羅地獄（5） | 退魔擊、惡力確認；經文與地獄第一次太淡，調大調亮後重錄 `target/fxgen/n9/honganji_kennyo` 仍不明顯（經文飛得很快，地獄中心旋渦在錄影角度下很淡），兩次後記下待查。地獄範圍 1000～1200，只畫邊界與中心旋渦，不鋪滿整片 |
+| 100 | B26 大熊朝秀 | `effects_okuma.lua` | 蓄力火焰、每跳火環與燒傷、釋放火爆、雷擊、血性狂怒與膨脹、回復、當者披靡與焰翼（10） | 全部確認；`target/fxgen/n8/okuma_tomohide` |
+| 101 | B28 松永久秀 | `effects_matsunaga.lua` | 火鳳、焰鎖、火流焰與火球、蛇火（5） | 火鳳、焰鎖確認；蛇火偏淡，調大調亮後重錄 `target/fxgen/n9/matsunaga_hisahide`，目標上看得到洋紅火光 |
+| 102 | B30 柿崎景家 | `effects_kakizaki.lua` | 逆壓之盾與盾爆、碎魂劍燃燒、煉獄斬與燃燒（5） | 盾爆、煉獄斬確認；護盾和燃燒偏淡，調亮後重錄 `target/fxgen/n9/kakizaki_kageie`：碎魂燃燒與煉獄燃燒看得到，護盾仍偏淡 |
+
+驗收圖 `ingame_b98_akiyama.jpg`、`ingame_b99_kennyo.jpg`、`ingame_b100_okuma.jpg`、`ingame_b101_matsunaga.jpg`、`ingame_b102_kakizaki.jpg`。

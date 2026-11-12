@@ -140,7 +140,9 @@ M.RECIPES = {
   a26t_small_explosion = { look = "explosion_small" },
   spell_hint = { ground = "glow_ring_marks", ground_size = 400, ground_seconds = 0.8, tint = { 1.0, 0.32, 0.04 } },
   -- The cue's radius is the ability's reveal radius, not a mark to draw: the cast shows in the hero's own cue.
-  spell_hint_self = { ground = "arcane_circle", ground_size = 400, ground_seconds = 0.8, tint = ARCANE, alpha = 0.01 },
+  -- The caster's own hint ring: drawn at the skill's radius (the cue carries it), an edge only, so a wide hint (b16
+  -- 1000) does not fill the screen; 150 when a cue has no radius. Who sees it and when are the package's.
+  spell_hint_self = { ground = "glow_thin_ring", ground_size = 150, ground_seconds = 0.8, tint = ARCANE, alpha = 0.01 },
   move_slow = { ground = "slow_chains", ground_size = 140, ground_seconds = 1.2, tint = BLUE },
   c22w_hide_model = { system = "sparks", tint = STEEL },
   -- A01 德川家康: gold rally, healing green, thunder blade, a binding net

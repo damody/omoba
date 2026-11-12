@@ -105,7 +105,8 @@ return function(E)
   end
 
   -- -----------------------------------------------------------------------------------------------------------------
-  -- `b13t_tornado` (T 暴風 on its storm eye, radius 500, 5.5 s). The tempest: a wind swirl over the area, wind
+  -- `b13t_tornado` (T 暴風 on its storm eye, radius 500, 5.5 s). Its floor layers sit 50 cm up: at 5 cm they were
+  -- never seen on the storm eye (a dummy unit), while the streaks above were. The tempest: a wind swirl over the area, wind
   -- streaks circling inside the 500 edge, a faint edge ring and dust; loops.
   E.b13t_storm = function(L)
     local r = radius(500)
@@ -116,10 +117,10 @@ return function(E)
       loop = "Infinite", dur = 1.0,
       bounds = ("box(%s, %s, -20.0, %s, %s, 400.0)"):format(-r - 80, -r - 80, r + 80, r + 80),
       emitters = {
-        L.emitter({ name = "NE_Swirl", comment = ("Wind swirl %d cm."):format(math.floor(r * 1.6)), material = "gen_swirl", life = 1.0, rate = 1.5, loop = "Infinite", face = "ground", spawn = { L.pos(0, 0, 5) },
+        L.emitter({ name = "NE_Swirl", comment = ("Wind swirl %d cm."):format(math.floor(r * 1.6)), material = "gen_swirl", life = 1.0, rate = 1.5, loop = "Infinite", face = "ground", spawn = { L.pos(0, 0, 50) },
           update = { "float Particles.SpriteRotation = hlsl { Particles.NormalizedAge * 240.0 };",
             ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * %s * %s };"):format(L.num(r * 1.6), L.S), L.color(c(STORM, 0.9, "0.9 * " .. PULSE)) } }),
-        L.ground({ name = "NE_Edge", comment = "Faint edge ring.", material = "gen_ring", life = 1.0, rate = 1.2, loop = "Infinite", from = r * 1.94, to = r * 2, z = 6, color = c(STORM, 0.9, "0.8 * " .. PULSE) }),
+        L.ground({ name = "NE_Edge", comment = "Faint edge ring.", material = "gen_ring", life = 1.0, rate = 1.2, loop = "Infinite", from = r * 1.94, to = r * 2, z = 52, color = c(STORM, 0.9, "0.8 * " .. PULSE) }),
         L.emitter({ name = "NE_Streaks", comment = "16 wind streaks a second circling at 0.3-0.9 of the radius.", material = "gen_streak", life = 0.6, rate = 16, loop = "Infinite", camera = 20,
           update = { ("Position Particles.Position = hlsl { float3(cos(float(Particles.UniqueID) * 2.3999 + Particles.Age * 4.0), sin(float(Particles.UniqueID) * 2.3999 + Particles.Age * 4.0), 0.0) * (0.3 + 0.6 * frac(float(Particles.UniqueID) * 0.618)) * %s * %s + float3(0.0, 0.0, 60.0 + 120.0 * Particles.NormalizedAge) * %s };"):format(L.num(r), L.S, L.S),
             "float Particles.SpriteRotation = hlsl { float(Particles.UniqueID) * 137.5 + Particles.Age * 229.0 + 90.0 };",

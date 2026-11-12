@@ -619,5 +619,15 @@ require("fx_gen.effects_baba")(E)
 require("fx_gen.effects_sessai")(E)
 -- B23 伊勢姬 dedicated (effects_isehime.lua).
 require("fx_gen.effects_isehime")(E)
+-- B24 秋山信友 dedicated (effects_akiyama.lua).
+require("fx_gen.effects_akiyama")(E)
+-- B25 本願寺顯如 dedicated (effects_kennyo.lua).
+require("fx_gen.effects_kennyo")(E)
+-- B26 大熊朝秀 dedicated (effects_okuma.lua).
+require("fx_gen.effects_okuma")(E)
+-- B28 松永久秀 dedicated (effects_matsunaga.lua).
+require("fx_gen.effects_matsunaga")(E)
+-- B30 柿崎景家 dedicated (effects_kakizaki.lua).
+require("fx_gen.effects_kakizaki")(E)
 
 return E
