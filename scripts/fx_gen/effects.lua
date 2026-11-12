@@ -563,5 +563,7 @@ require("fx_gen.effects_sakuma")(E)
 require("fx_gen.effects_nobunaga")(E)
 -- A26 濃姬 dedicated (effects_nohime.lua).
 require("fx_gen.effects_nohime")(E)
+-- A27 柴田勝家 dedicated (effects_shibata.lua).
+require("fx_gen.effects_shibata")(E)
 
 return E

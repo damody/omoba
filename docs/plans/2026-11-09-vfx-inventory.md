@@ -1136,3 +1136,12 @@ catalog 共 1095 cue（`docs/character_pipeline/presentation/cue-catalog.md`）�
   - `a26r_crit_gesture`（二丁銃暴擊）→ `NS_gen_a26r_crit`：槍口紫星、火光、火花。
   - `a26t_bomb_arcana`／`a26t_small_bomb`（大炸彈與小炸彈飛行）→ 紫色炸彈光、引信火星、火星拖尾，循環；`a26t_big_explosion`／`a26t_small_explosion`（範圍都是 400）→ 大爆炸與較輕的小爆炸；`a26t_overhead_bomb`（下一次普攻射出小炸彈）→ 頭上嘶嘶作響的引信火星，循環。
 - 實機（`target/fxgen/b68/nohime`，live 執行檔）：12 個 cue 都實機確認，沒有撞色。大招畫面裡的大砲道具是 B 的 `fx_layer_oozutsu_cannon`，橘色虛線環是共用的 `spell_hint`。驗收圖 `ingame_b68_nohime.jpg`。
+
+## 第 69 批：柴田勝家專屬特效（柴田家戰旗、武者之道、暴虐之鎚、鬼柴田）
+
+- 新檔 `scripts/fx_gen/effects_shibata.lua`；registry 換掉 4 列通用對應，另外給原本沒有畫面的 `a27r_crit_sound`（武者之道暴擊）加上畫面；暴虐之鎚的暈眩留共用暈眩。配色：戰旗用金、鎚與暴擊用厚重青銅、鬼柴田用鬼紅紫：
+  - `a27ee_gold_shine`（戰旗旁友軍加攻速，常常很多單位同時有）→ `NS_gen_a27e_banner`：上升的金星點、淡金環，循環、精簡。
+  - `a27r_crit_sound` → `NS_gen_a27r_cleave`：厚重青銅新月斬、地面環、火花。
+  - `a27d_hammer`（暴虐之鎚飛行）→ `NS_gen_a27d_hammer`：青銅光、旋轉金新月、火花拖尾，循環；`a27d_impact`（命中暈眩）→ `NS_gen_a27d_impact`：青銅閃光、地裂、環、塵土、金火花。
+  - `a27t_aura`（鬼柴田 20～28 秒）→ `NS_gen_a27t_oni`：繞身鬼紅紫火舌、腳下鬼紋法陣、火星，循環。
+- 實機（`target/fxgen/b69/shibata_katsuie`，live 執行檔）：5 個 cue 都實機確認。`fx_overlap_check` 指出鎚命中和共用暈眩色相接近（18 度，同一目標同時出現），屬預期。戰旗施放時頭上的白光是共用的 `relocate_sound`。驗收圖 `ingame_b69_shibata.jpg`。

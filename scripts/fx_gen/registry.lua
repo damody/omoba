@@ -383,5 +383,11 @@ return {
   a26t_big_explosion = { system = "NS_gen_a26t_big_boom", tint = { 1.0, 0.35, 0.3 } },
   a26t_small_explosion = { system = "NS_gen_a26t_small_boom", tint = { 1.0, 0.35, 0.3 } },
   a26t_overhead_bomb = { system = "NS_gen_a26t_ready", tint = { 1.0, 0.35, 0.3 }, loop = true, face = true },
+  -- A27 柴田勝家 dedicated (effects_shibata.lua).
+  a27ee_gold_shine = { system = "NS_gen_a27e_banner", tint = { 1.0, 0.75, 0.3 }, loop = true, face = true },
+  a27r_crit_sound = { system = "NS_gen_a27r_cleave", tint = { 1.0, 0.55, 0.25 } },
+  a27d_hammer = { system = "NS_gen_a27d_hammer", tint = { 1.0, 0.55, 0.25 }, loop = true, face = true },
+  a27d_impact = { system = "NS_gen_a27d_impact", tint = { 1.0, 0.55, 0.25 } },
+  a27t_aura = { system = "NS_gen_a27t_oni", tint = { 1.0, 0.15, 0.4 }, loop = true, face = true },
   nyx_mana_burn_flames = { system = "NS_gen_b04w_fire_hit", tint = { 0.35, 0.4, 1.0 } },
 }
