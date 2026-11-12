@@ -22,8 +22,8 @@ return function(E)
   -- `hurricane_tornado` (the hurricane sword's tornado shot in flight) and `medusa_attack_split` (each foe it strikes).
   E.item_hurricane_shot = function(L) return K.flight(L, { name = "NS_gen_item_hurricane_shot", comment = "Hurricane sword shot: jade swirl head, wind trail; loops, lean.",
     tint = t(HURRICANE), col = HURRICANE, head = { mat = "gen_swirl", size = 130, spin = true, k = 1.9 }, glow = 160, trail = { n = 14, size = { 8, 30 } } }) end
-  E.item_hurricane_hit = function(L) return K.burst(L, { name = "NS_gen_item_hurricane_hit", comment = "Hurricane sword split hit: jade swirl flash, small ring, 0.35 s; lean.",
-    tint = t(HURRICANE), col = HURRICANE, star = { mat = "gen_swirl", size = 160, spin = true, k = 1.7 }, ring = 200, ring_k = 1.5, dur = 0.5 }) end
+  E.item_hurricane_hit = function(L) return K.burst(L, { name = "NS_gen_item_hurricane_hit", comment = "Hurricane sword split hit: jade swirl flash, sparks, 0.35 s; lean.",
+    tint = t(HURRICANE), col = HURRICANE, star = { mat = "gen_swirl", size = 160, spin = true, k = 1.7 }, sparks = { n = 8, speed = { 200, 400 } }, dur = 0.5 }) end
 
   -- `nyx_vendetta_start` (ninja sword stealth, faint so it does not give the wielder away) and `nyx_vendetta_strike`
   -- (the blow out of it, drawn at the wielder).
@@ -33,16 +33,16 @@ return function(E)
     star = { mat = "gen_cut_cross", size = 150 }, flash = 110, dur = 0.5 }) end
 
   -- `sakabatou_crit` (reverse-blade sword crit) and the crits `skeleton_king_crit` / `skeleton_king_critical_strike`.
-  E.item_sakabatou_crit = function(L) return K.burst(L, { name = "NS_gen_item_sakabatou_crit", comment = "Reverse-blade crit: white crescent, flash, small ring, 0.4 s; lean.",
-    tint = t(REVERSE), col = REVERSE, star = { mat = "gen_crescent", size = 230, k = 1.8 }, flash = 150, ring = 210, ring_k = 1.5, dur = 0.5 }) end
+  E.item_sakabatou_crit = function(L) return K.burst(L, { name = "NS_gen_item_sakabatou_crit", comment = "Reverse-blade crit: white crescent, flash, sparks, 0.4 s; lean.",
+    tint = t(REVERSE), col = REVERSE, star = { mat = "gen_crescent", size = 230, k = 1.8 }, flash = 150, sparks = { n = 8, speed = { 200, 380 } }, dur = 0.5 }) end
   E.item_crimson_crit = function(L) return K.burst(L, { name = "NS_gen_item_crimson_crit", comment = "Crimson crit: crimson crossed cut, flash, 12 sparks; no ring, 0.4 s; lean.",
     tint = t(SPIDER), col = SPIDER, star = { mat = "gen_cut_cross", size = 240, k = 2.0 }, flash = 170, flash_k = 1.4, sparks = { n = 12, speed = { 150, 360 }, k = 1.6 }, dur = 0.5 }) end
 
   -- `toxic_venom_arrow` (toxic sword's venom shot in flight) and `toxic_venom_impact`.
   E.item_toxic_shot = function(L) return K.flight(L, { name = "NS_gen_item_toxic_shot", comment = "Toxic sword shot: venom-green head, dripping trail; loops, lean.",
     tint = t(TOXIC), col = TOXIC, head = { size = 110, k = 2.0 }, glow = 150, trail = { n = 14, size = { 8, 20 }, up = -50 } }) end
-  E.item_toxic_hit = function(L) return K.burst(L, { name = "NS_gen_item_toxic_hit", comment = "Toxic sword hit: green splash, small ring, 0.4 s; lean.", tint = t(TOXIC), col = TOXIC,
-    flash = 110, ring = 160, sparks = { n = 6, speed = { 80, 160 }, up = 120 }, dur = 0.5 }) end
+  E.item_toxic_hit = function(L) return K.burst(L, { name = "NS_gen_item_toxic_hit", comment = "Toxic sword hit: green splash, 0.4 s; lean.", tint = t(TOXIC), col = TOXIC,
+    flash = 120, sparks = { n = 10, speed = { 80, 180 }, up = 140 }, dur = 0.5 }) end
 
   -- `generic_lifesteal` (a lifesteal hit heals the wielder). Lean: crimson motes drawn up into the wielder.
   E.item_lifesteal = function(L) return K.burst(L, { name = "NS_gen_item_lifesteal", comment = "Lifesteal: crimson glow, 6 motes rising, 0.4 s; lean.", tint = t(LIFE), col = LIFE,

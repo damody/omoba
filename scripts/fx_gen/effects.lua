@@ -223,7 +223,7 @@ E.b04w_fire_hit = function(L)
   local fade = L.FADE
   return L.system({
     name = "NS_gen_b04w_fire_hit",
-    comment = "B04 fire trail hit: dark core, flame burst, embers, scorch ring, 0.5 s.",
+    comment = "B04 fire trail hit: dark core, flame burst, embers, 0.5 s; no ring (one unit is hit).",
     props = { "Color Tint = (1.0, 0.32, 0.04, 1.0)" },
     dur = 0.8,
     bounds = "box(-250.0, -250.0, -20.0, 250.0, 250.0, 350.0)",
@@ -233,8 +233,6 @@ E.b04w_fire_hit = function(L)
       fire_burst(L, { count = 6, from = 70, to = 140 }),
       L.sparks({ name = "NE_Embers", comment = "14 embers.", count = 14, z = 90, radius = 20, speed = { 200, 480 }, up = 150, drag = 3.0,
         life = { 0.25, 0.45 }, size = { 7, 32 }, color = L.tint(5.0, fade), camera = 45 }),
-      L.ground({ name = "NE_Scorch", comment = "Scorch ring 70 -> 200 cm.", material = "gen_ring", life = 0.35, from = 70, to = 200,
-        ease = "out", color = L.tint(2.5, fade .. " * " .. fade) }),
     },
   })
 end
@@ -460,7 +458,7 @@ E.heavy_hit = function(L)
   end
   return L.system({
     name = "NS_gen_heavy_hit",
-    comment = "Heavy hit: dark core, two crossing cleave arcs, flash, ground shock ring, shards, 0.45 s.",
+    comment = "Heavy hit: dark core, two crossing cleave arcs, flash, shards, 0.45 s; no ring (one unit is hit).",
     props = { "Color Tint = (1.0, 0.4, 0.06, 1.0)" },
     dur = 0.7,
     bounds = "box(-300.0, -300.0, -20.0, 300.0, 300.0, 320.0)",
@@ -471,8 +469,6 @@ E.heavy_hit = function(L)
       cleave("NE_CleaveB", "-40.0", 0.05),
       L.glow({ name = "NE_Flash", comment = "Flash 150 -> 230 cm.", material = "gen_glow", life = 0.14, z = 95, camera = 45, from = 150, to = 230,
         color = L.tint(2.0, fade) }),
-      L.ground({ name = "NE_Shock", comment = "Shock ring 100 -> 340 cm.", material = "gen_ring", life = 0.4, from = 100, to = 340, ease = "out",
-        color = L.tint(2.6, fade .. " * " .. fade) }),
       L.sparks({ name = "NE_Shards", comment = "18 shards.", count = 18, z = 95, radius = 12, speed = { 380, 800 }, drag = 4.0,
         life = { 0.2, 0.35 }, size = { 9, 48 }, color = L.tint(5.0, fade), camera = 45 }),
     },

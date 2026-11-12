@@ -121,8 +121,8 @@ return function(E)
     })
   end
 
-  -- Ground slam (`a07e_slam`, and bigger for `b29t_strike_fall`): a crater stain, a fast shock ring, a second slower one,
-  -- dust thrown out and rock chips, 0.6 s.
+  -- Ground slam (`a07e_slam`, and bigger for `b29t_strike_fall`): a crater stain, a flash, dust thrown out and rock chips,
+  -- 0.6 s (no shock rings: vfx shape inventory 2026-11-12).
   local function slam(L, name, comment, k)
     local fade = L.FADE
     return L.system({
@@ -134,10 +134,6 @@ return function(E)
       emitters = {
         L.ground({ name = "NE_Crater", comment = "Crater stain.", material = "shade", life = 0.9, from = 220 * k, to = 250 * k, z = 2, sort = -1,
           color = L.rgb(0.03, 0.02, 0.0, "0.7 * " .. fade) }),
-        L.ground({ name = "NE_Shock", comment = "Fast shock ring.", material = "gen_ring", life = 0.3, from = 60 * k, to = 420 * k, ease = "out", z = 4,
-          color = L.tint(3.0, fade .. " * " .. fade) }),
-        L.ground({ name = "NE_Shock2", comment = "Slower second ring.", material = "gen_ring", life = 0.5, at = 0.06, from = 40 * k, to = 300 * k,
-          ease = "out", z = 5, color = L.tint(2.0, fade) }),
         L.glow({ name = "NE_Flash", comment = "Flash at the ground.", material = "gen_glow", life = 0.12, z = 20, from = 200 * k, to = 260 * k,
           color = L.tint(2.0, fade) }),
         L.emitter({ name = "NE_Dust", comment = "8 dust puffs thrown out low.", material = "gen_smoke", life = { 0.5, 0.8 }, count = 8, dur = 1.0,
@@ -152,16 +148,17 @@ return function(E)
       },
     })
   end
-  E.slam = function(L) return slam(L, "NS_gen_slam", "Ground slam: crater, two shock rings, flash, dust, chips, 0.6 s.", 1.0) end
+  E.slam = function(L) return slam(L, "NS_gen_slam", "Ground slam: crater, flash, dust, chips, 0.6 s.", 1.0) end
   -- Small: one of many blows falling in an area (b29t_strike_fall falls every 0.1 s; the big one cluttered the screen in game).
-  E.slam_small = function(L) return slam(L, "NS_gen_slam_small", "Small ground slam (one of a rain of blows): crater, two shock rings, flash, dust, chips, 0.6 s.", 0.55) end
+  E.slam_small = function(L) return slam(L, "NS_gen_slam_small", "Small ground slam (one of a rain of blows): crater, flash, dust, chips, 0.6 s.", 0.55) end
 
-  -- Nova (`b08r_soul_shield_burst`, `c17w_break`): a sphere of light bursting outward from the body, a ring and motes, 0.5 s.
+  -- Nova (`b08r_soul_shield_burst`, `c17w_break`): a sphere of light bursting outward from the body and motes,
+  -- 0.5 s (no rings: vfx shape inventory 2026-11-12).
   E.nova = function(L)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_nova",
-      comment = "Nova: dark core, bursting sphere of light, camera ring, ground ring, motes, 0.5 s.",
+      comment = "Nova: dark core, bursting sphere of light, motes, 0.5 s.",
       props = { "Color Tint = (0.6, 0.35, 1.0, 1.0)" },
       dur = 0.8,
       bounds = "box(-300.0, -300.0, -20.0, 300.0, 300.0, 320.0)",
@@ -170,29 +167,23 @@ return function(E)
           color = L.rgb(0.02, 0.0, 0.04, "0.7 * " .. fade) }),
         L.glow({ name = "NE_Sphere", comment = "Sphere 120 -> 320 cm.", material = "gen_glow", life = 0.25, z = 90, camera = 45, from = 120, to = 320,
           color = L.tint(1.8, fade .. " * " .. fade) }),
-        L.glow({ name = "NE_Rim", comment = "Rim ring 100 -> 340 cm.", material = "gen_ring", life = 0.3, z = 90, camera = 45, from = 100, to = 340,
-          color = L.tint(2.8, fade) }),
-        L.ground({ name = "NE_Ground", comment = "Ground ring 80 -> 320 cm.", material = "gen_ring", life = 0.4, from = 80, to = 320, ease = "out",
-          color = L.tint(2.2, fade) }),
         L.sparks({ name = "NE_Motes", comment = "20 motes outward.", count = 20, z = 90, radius = 20, speed = { 250, 550 }, drag = 3.0, camera = 45,
           life = { 0.3, 0.5 }, size = { 8, 36 }, color = L.tint(4.5, fade) }),
       },
     })
   end
 
-  -- Heal (`c17d_heal`; also fits the generic heal): a soft green column, plus-shaped glints and motes rising, ring at the
-  -- feet, 0.9 s.
+  -- Heal (`c17d_heal`; also fits the generic heal): a soft green column, plus-shaped glints and motes rising, 0.9 s
+  -- (no ring: vfx shape inventory 2026-11-12).
   E.heal = function(L)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_heal",
-      comment = "Heal: ring at the feet, soft column, rising motes and glints, 0.9 s.",
+      comment = "Heal: soft column, rising motes and glints, 0.9 s.",
       props = { "Color Tint = (0.3, 1.0, 0.4, 1.0)" },
       dur = 1.2,
       bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 360.0)",
       emitters = {
-        L.ground({ name = "NE_Ring", comment = "Ring 80 -> 220 cm.", material = "gen_ring", life = 0.6, from = 80, to = 220, ease = "out", z = 4,
-          color = L.tint(2.6, fade) }),
         L.emitter({ name = "NE_Column", comment = "Soft column 140 x 300 cm.", material = "gen_glow", life = 0.6, dur = 1.0, face = "velocity", camera = 25,
           spawn = { L.pos(0, 0, 140), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 1.0));" },
           update = { ("Vector2 Particles.SpriteSize = hlsl { float2(140.0 * (1.0 - 0.5 * Particles.NormalizedAge), 300.0) * %s };"):format(L.S),
@@ -321,19 +312,17 @@ return function(E)
     })
   end
 
-  -- Ice burst (`a34e_iceberg` A34 冰山之襲, on its target): ice shards bursting up out of the ground, frost ring, cold mist,
-  -- 0.7 s.
+  -- Ice burst (`a34e_iceberg` A34 冰山之襲, on its target): ice shards bursting up out of the ground and cold mist,
+  -- 0.7 s (no ring: vfx shape inventory 2026-11-12).
   E.ice_burst = function(L)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_ice_burst",
-      comment = "Ice burst: shards bursting up, flash, frost ring, cold mist, 0.7 s.",
+      comment = "Ice burst: shards bursting up, flash, cold mist, 0.7 s.",
       props = { "Color Tint = (0.45, 0.8, 1.0, 1.0)" },
       dur = 1.0,
       bounds = "box(-250.0, -250.0, -20.0, 250.0, 250.0, 380.0)",
       emitters = {
-        L.ground({ name = "NE_Shade", comment = "Cold dark disc 220 cm.", material = "shade", life = 0.7, from = 200, to = 230, z = 2, sort = -1,
-          color = L.rgb(0.0, 0.02, 0.06, "0.6 * " .. fade) }),
         L.emitter({ name = "NE_Shards", comment = "9 shards bursting up out of the ground round the target.", material = "gen_streak", life = { 0.35, 0.5 },
           count = 9, dur = 1.0, face = "velocity",
           spawn = { L.pos(0, 0, 10), ring("40.0"),
@@ -343,8 +332,6 @@ return function(E)
             L.color(L.rgb(1.6, 2.6, 3.4, L.FADE)) } }),
         L.glow({ name = "NE_Flash", comment = "Flash 140 -> 230 cm.", material = "gen_glow", life = 0.15, z = 80, camera = 40, from = 140, to = 230,
           color = L.tint(2.0, fade) }),
-        L.ground({ name = "NE_Ring", comment = "Frost ring 80 -> 280 cm.", material = "gen_ring", life = 0.45, from = 80, to = 280, ease = "out", z = 4,
-          color = L.tint(3.0, fade) }),
         L.emitter({ name = "NE_Mist", comment = "5 cold mist puffs.", material = "gen_smoke", life = { 0.6, 0.9 }, count = 5, dur = 1.0,
           spawn = { L.pos(0, 0, 30), ring("60.0"), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 70.0));", SPIN },
           update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(90.0, 170.0, Particles.NormalizedAge) * %s };"):format(L.S),
@@ -354,12 +341,12 @@ return function(E)
   end
 
   -- Strike from the sky (`c17r_flash` C17 天罰, `c17t_aurora`, `b29e_thunderclap`): a beam of light coming down on the
-  -- spot, a flash, a ring and motes thrown out, 0.6 s.
+  -- spot, a flash and motes thrown out, 0.6 s (no ring: vfx shape inventory 2026-11-12).
   E.holy_strike = function(L)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_holy_strike",
-      comment = "Strike from the sky: beam coming down, flash, ground ring, motes, 0.6 s.",
+      comment = "Strike from the sky: beam coming down, flash, motes, 0.6 s.",
       props = { "Color Tint = (1.0, 0.75, 0.35, 1.0)" },
       dur = 0.9,
       bounds = "box(-260.0, -260.0, -20.0, 260.0, 260.0, 700.0)",
@@ -374,8 +361,6 @@ return function(E)
             L.color(L.rgb(3.2, 3.0, 2.6, fade)) } }),
         L.glow({ name = "NE_Flash", comment = "Ground flash 180 -> 260 cm.", material = "gen_glow", life = 0.15, z = 20, from = 180, to = 260,
           color = L.tint(2.0, fade) }),
-        L.ground({ name = "NE_Ring", comment = "Ring 80 -> 320 cm.", material = "gen_ring", life = 0.45, from = 80, to = 320, ease = "out", z = 4,
-          color = L.tint(3.0, fade) }),
         L.sparks({ name = "NE_Motes", comment = "16 motes thrown out.", count = 16, z = 30, radius = 20, speed = { 250, 500 }, up = 200, drag = 2.5,
           life = { 0.35, 0.55 }, size = { 9, 46 }, color = L.tint(4.5, fade) }),
       },
