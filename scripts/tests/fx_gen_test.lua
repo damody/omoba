@@ -41,8 +41,18 @@ for id,kind in pairs(kinds) do
     if kind=='projectile' then assert(g.loop and g.face,id..': flight must loop and face its motion') end
   end
 end
--- Dedicated rows (effects_<hero>.lua) take cues out of the rules, so this only checks the rules still map most of the list.
-assert(mapped>200,'rule-mapped cues: '..mapped)
+-- Every cue with a look has one: a dedicated row (registry, which takes the cue out of the rules' list) or a rule. The
+-- kinds with no look are sounds, gestures and the table's own notes ("-"); a sound cue the table files under a look
+-- kind (`*_sound`) has none either. This holds however many cues move from the rules to dedicated rows.
+local unmapped={}
+for id,kind in pairs(kinds) do
+  if kind~='sound' and kind~='gesture' and kind~='-' and not id:find('_sound$') and not registry[id] and not auto.classify(id,kind,nil) then
+    unmapped[#unmapped+1]=id..' ('..kind..')'
+  end
+end
+table.sort(unmapped)
+assert(#unmapped==0,'cues with a look but no row or rule: '..table.concat(unmapped,', '))
+assert(mapped>0,'no rule-mapped cues')
 assert(auto.classify('x_frost_bolt','projectile',nil).system=='NS_gen_frost_bolt')
 assert(auto.classify('x_stunned','aura',nil).system=='NS_gen_stun')
 assert(auto.classify('x_fire_hit','impact',nil).system=='NS_gen_b04w_fire_hit')

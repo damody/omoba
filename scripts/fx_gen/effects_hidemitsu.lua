@@ -1,0 +1,142 @@
+-- C02 明智秀滿's own effects (docs/character_pipeline/packages/akechi_hidemitsu/v3.lua): the lake crossing: a mirage
+-- wave, a flash along the lake, mirage strikes and the tempest that ends in an execution. Lake aqua for the mirage and
+-- the tempest, steel white for the strikes, execution crimson. Same units and rules as effects.lua (hero centimetres,
+-- User.Scale); a radius of R game units is R * 100 / 78 hero centimetres. A `to` cue is drawn at its source.
+local function radius(units) return units * 100 / 78 end
+
+return function(E)
+  local PULSE = "sin(3.1416 * Particles.NormalizedAge)"
+  local LAKE = { 0.8, 2.4, 2.8 }
+  local STEEL = { 2.4, 2.6, 2.9 }
+  local EXEC = { 2.8, 0.3, 0.35 }
+  local function c(col, k, a) return ("float4(%s, %s, %s, %s)"):format(col[1] * k, col[2] * k, col[3] * k, a) end
+  local function flash(L, name, comment, col, size)
+    local fade = L.FADE
+    return L.system({
+      name = name, comment = comment,
+      props = { ("Color Tint = (%s, %s, %s, 1.0)"):format(col[1] / 3, col[2] / 3, col[3] / 3) },
+      dur = 0.5,
+      bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 260.0)",
+      emitters = {
+        L.glow({ name = "NE_Flash", comment = ("Flash %d cm."):format(size), material = "gen_glow", life = 0.18, z = 100, camera = 40, from = size * 0.7, to = size, color = c(col, 0.9, fade) }),
+        L.glow({ name = "NE_Cut", comment = ("Cut %d cm."):format(size), material = "gen_streak", life = 0.2, z = 100, camera = 40, from = size * 0.8, to = size, spin = true, color = c(col, 1.2, fade) }),
+      },
+    })
+  end
+
+  -- -----------------------------------------------------------------------------------------------------------------
+  -- `c02w_mirage_wave` (Q mirage wave in flight, 150 widening to 400). An aqua crescent and a wake of spray; loops.
+  E.c02w_wave = function(L)
+    local w = radius(275) * 2
+    return L.system({
+      name = "NS_gen_c02w_wave",
+      comment = "C02 Q mirage wave in flight: aqua crescent, glow, wake of spray; loops.",
+      props = { "Color Tint = (0.27, 0.8, 0.93, 1.0)" },
+      loop = "Infinite", dur = 1.0,
+      bounds = "box(-500.0, -500.0, -50.0, 500.0, 500.0, 300.0)",
+      emitters = {
+        L.glow({ name = "NE_Crescent", comment = ("Crescent %d cm."):format(math.floor(w)), material = "gen_crescent", life = 0.06, rate = 20, loop = "Infinite", z = 90, camera = 30, from = w, to = w,
+          color = c(LAKE, 1.0, "1.0") }),
+        L.glow({ name = "NE_Glow", comment = "Glow 200 cm.", material = "gen_glow", life = 0.06, rate = 20, loop = "Infinite", z = 90, camera = 25, from = 200, to = 200, color = c(LAKE, 0.4, "1.0") }),
+        L.sparks({ name = "NE_Spray", comment = "14 spray drops a second left behind.", rate = 14, loop = "Infinite", world = true, z = 80, radius = w * 0.3, speed = { 5, 20 }, up = 40, drag = 1.0,
+          life = { 0.25, 0.4 }, size = { 6, 18 }, color = c(LAKE, 1.1, L.FADE), camera = 20 }),
+      },
+    })
+  end
+
+  -- `c02w_hit` (each foe the wave passes), `c02w_screen_flash` and `c02r_screen_flash` (a mirage strike). Lean flashes.
+  E.c02w_hit = function(L) return flash(L, "NS_gen_c02w_hit", "C02 Q wave hit: aqua flash and cut, 0.3 s; lean.", LAKE, 120) end
+  E.c02_mirage_flash = function(L) return flash(L, "NS_gen_c02_mirage_flash", "C02 mirage strike: steel flash and cut, 0.3 s; lean.", STEEL, 140) end
+
+  -- -----------------------------------------------------------------------------------------------------------------
+  -- `c02e_glowing_hands` (W lake-crossing haste on him). Lean: an aqua glow at his hands and drops falling; loops.
+  E.c02e_hands = function(L)
+    return L.system({
+      name = "NS_gen_c02e_hands",
+      comment = "C02 W lake crossing: aqua glow at his hands, drops falling; loops, lean.",
+      props = { "Color Tint = (0.27, 0.8, 0.93, 1.0)" },
+      loop = "Infinite", dur = 1.0,
+      bounds = "box(-120.0, -120.0, -20.0, 120.0, 120.0, 240.0)",
+      emitters = {
+        L.glow({ name = "NE_Glow", comment = "Glow 80 cm at his hands.", material = "gen_glow", life = 1.0, rate = 1.5, loop = "Infinite", z = 100, camera = 40, from = 75, to = 85, color = c(LAKE, 0.8, "0.8 * " .. PULSE) }),
+        L.sparks({ name = "NE_Drops", comment = "5 drops a second.", rate = 5, loop = "Infinite", z = 100, radius = 30, speed = { 5, 15 }, up = -80, drag = 1.0, life = { 0.4, 0.6 },
+          size = { 4, 12 }, color = c(LAKE, 1.2, L.FADE), camera = 40 }),
+      },
+    })
+  end
+
+  -- `c02e_flash_path` (W the flash along the lake, drawn where he left). A splash of water, an aqua ring and an
+  -- afterimage glow; 0.6 s.
+  E.c02e_flash = function(L)
+    local fade = L.FADE
+    return L.system({
+      name = "NS_gen_c02e_flash",
+      comment = "C02 W lake flash: afterimage glow, splash, ring 60 -> 240 cm, 0.6 s.",
+      props = { "Color Tint = (0.27, 0.8, 0.93, 1.0)" },
+      dur = 0.8,
+      bounds = "box(-280.0, -280.0, -20.0, 280.0, 280.0, 300.0)",
+      emitters = {
+        L.glow({ name = "NE_After", comment = "Afterimage 200 cm.", material = "gen_glow", life = 0.35, z = 100, camera = 30, from = 200, to = 140, color = c(LAKE, 0.7, fade) }),
+        L.sparks({ name = "NE_Splash", comment = "14 drops.", count = 14, z = 20, shape = "ring", radius = 40, speed = { 150, 300 }, up = 300, drag = 2.0, life = { 0.35, 0.55 }, size = { 5, 16 },
+          color = c(LAKE, 1.2, fade), camera = 25 }),
+        L.ground({ name = "NE_Ring", comment = "Ring 60 -> 240 cm.", material = "gen_shock", life = 0.4, from = 60, to = 240, ease = "out", z = 4, color = c(LAKE, 1.0, fade) }),
+      },
+    })
+  end
+
+  -- -----------------------------------------------------------------------------------------------------------------
+  -- `c02t_tempest_buff` (R tempest on him, 30 s, riptides within 400). An aqua ring at the 400 edge and a water swirl
+  -- at his feet; loops.
+  E.c02t_tempest = function(L)
+    local r = radius(400)
+    return L.system({
+      name = "NS_gen_c02t_tempest",
+      comment = "C02 R tempest: aqua ring at the 400 edge, water swirl 220 cm at his feet; loops.",
+      props = { "Color Tint = (0.27, 0.8, 0.93, 1.0)" },
+      loop = "Infinite", dur = 1.0,
+      bounds = ("box(%s, %s, -20.0, %s, %s, 240.0)"):format(-r - 80, -r - 80, r + 80, r + 80),
+      emitters = {
+        L.ground({ name = "NE_Edge", comment = "Edge ring.", material = "gen_ring", life = 1.0, rate = 1.2, loop = "Infinite", from = r * 1.94, to = r * 2, z = 4, color = c(LAKE, 0.9, "0.7 * " .. PULSE) }),
+        L.emitter({ name = "NE_Swirl", comment = "Swirl 220 cm.", material = "gen_swirl", life = 1.0, rate = 1.5, loop = "Infinite", face = "ground", spawn = { L.pos(0, 0, 5) },
+          update = { "float Particles.SpriteRotation = hlsl { Particles.NormalizedAge * 240.0 };",
+            ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 220.0 * %s };"):format(L.S), L.color(c(LAKE, 1.0, "0.8 * " .. PULSE)) } }),
+      },
+    })
+  end
+
+  -- `c02t_riptide` (each foe the tempest strikes). Lean: a water splash and a small ring; 0.4 s.
+  E.c02t_riptide = function(L)
+    local fade = L.FADE
+    return L.system({
+      name = "NS_gen_c02t_riptide",
+      comment = "C02 R riptide on a foe: water splash, ring 40 -> 170 cm, 0.4 s; lean.",
+      props = { "Color Tint = (0.27, 0.8, 0.93, 1.0)" },
+      dur = 0.6,
+      bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 280.0)",
+      emitters = {
+        L.sparks({ name = "NE_Splash", comment = "8 drops.", count = 8, z = 20, shape = "ring", radius = 30, speed = { 80, 160 }, up = 260, drag = 2.0, life = { 0.3, 0.45 }, size = { 5, 15 },
+          color = c(LAKE, 1.2, fade), camera = 30 }),
+        L.ground({ name = "NE_Ring", comment = "Ring 40 -> 170 cm.", material = "gen_shock", life = 0.3, from = 40, to = 170, ease = "out", z = 4, color = c(LAKE, 1.0, fade) }),
+      },
+    })
+  end
+
+  -- `c02t_execute` (the leaping execution at the target's place) and `c02t_execute_fail` (the leap that does not kill).
+  -- A crimson crossed cut and a flash; the failed one smaller and steel.
+  local function execute(L, name, comment, col, size)
+    local fade = L.FADE
+    return L.system({
+      name = name, comment = comment,
+      props = { ("Color Tint = (%s, %s, %s, 1.0)"):format(col[1] / 3, col[2] / 3, col[3] / 3) },
+      dur = 0.8,
+      bounds = "box(-300.0, -300.0, -20.0, 300.0, 300.0, 300.0)",
+      emitters = {
+        L.glow({ name = "NE_Cuts", comment = ("Crossed cuts %d cm."):format(size), material = "gen_cut_cross", life = 0.35, z = 100, camera = 40, from = size * 0.8, to = size, color = c(col, 1.2, fade) }),
+        L.glow({ name = "NE_Flash", comment = "Flash.", material = "gen_glow", life = 0.2, z = 100, camera = 40, from = size * 0.5, to = size * 0.7, color = c(col, 0.7, fade) }),
+        L.ground({ name = "NE_Ring", comment = "Ring.", material = "gen_shock", life = 0.35, from = 60, to = size * 1.1, ease = "out", z = 4, color = c(col, 0.9, fade) }),
+      },
+    })
+  end
+  E.c02t_execute = function(L) return execute(L, "NS_gen_c02t_execute", "C02 R execution: crimson crossed cuts 260 cm, flash, ring, 0.6 s.", EXEC, 260) end
+  E.c02t_execute_fail = function(L) return execute(L, "NS_gen_c02t_execute_fail", "C02 R leap without a kill: steel crossed cuts 170 cm, flash, ring, 0.6 s.", STEEL, 170) end
+end

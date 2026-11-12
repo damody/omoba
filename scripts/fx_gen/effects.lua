@@ -641,5 +641,21 @@ require("fx_gen.effects_katsuyori")(E)
 require("fx_gen.effects_nobutsuna")(E)
 -- B36 直江兼續 dedicated (effects_kanetsugu.lua).
 require("fx_gen.effects_kanetsugu")(E)
+-- C01 明智光秀 dedicated (effects_mitsuhide.lua).
+require("fx_gen.effects_mitsuhide")(E)
+-- C02 明智秀滿 dedicated (effects_hidemitsu.lua).
+require("fx_gen.effects_hidemitsu")(E)
+-- C03 島津義弘 dedicated (effects_yoshihiro.lua).
+require("fx_gen.effects_yoshihiro")(E)
+-- C04 出雲阿國 dedicated (effects_okuni.lua).
+require("fx_gen.effects_okuni")(E)
+-- C05 前田慶次 dedicated (effects_keiji.lua).
+require("fx_gen.effects_keiji")(E)
+-- C06 石川五右衛門 dedicated (effects_goemon.lua).
+require("fx_gen.effects_goemon")(E)
+-- C07 立花道雪 dedicated (effects_dosetsu.lua).
+require("fx_gen.effects_dosetsu")(E)
+-- C08 加藤段藏 dedicated (effects_danzo.lua).
+require("fx_gen.effects_danzo")(E)
 
 return E

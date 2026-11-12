@@ -48,7 +48,7 @@ return function(E)
         L.emitter({ name = "NE_Spikes", comment = "4 spikes a second.", material = "gen_streak", life = { 0.5, 0.7 }, rate = 4, loop = "Infinite", camera = 15,
           spawn = { L.pos(0, 0, 50), ring(L, 30) },
           update = { ("Vector2 Particles.SpriteSize = hlsl { float2(22.0, 110.0) * %s };"):format(L.S), L.color(c(IRON, 1.0, PULSE)) } }),
-        L.ground({ name = "NE_Edge", comment = "Edge ring.", material = "gen_ring", life = 1.0, rate = 1.2, loop = "Infinite", from = r * 1.9, to = r * 2, z = 4, color = c(IRON, 0.9, "0.7 * " .. PULSE) }),
+        L.ground({ name = "NE_Edge", comment = "Edge ring.", material = "gen_ring", life = 1.0, rate = 1.2, loop = "Infinite", from = r * 1.9, to = r * 2, z = 4, color = c(IRON, 0.6, "0.4 * " .. PULSE) }),
       },
     })
   end
@@ -84,9 +84,9 @@ return function(E)
       dur = 0.9,
       bounds = ("box(%s, %s, -20.0, %s, %s, 300.0)"):format(-edge / 2 - 80, -edge / 2 - 80, edge / 2 + 80, edge / 2 + 80),
       emitters = {
-        L.ground({ name = "NE_Wave", comment = "Ring 100 cm -> the edge.", material = "gen_shock", life = 0.4, from = 100, to = edge, ease = "out", z = 5, color = c(IRON, 1.0, fade) }),
-        L.ground({ name = "NE_Crack", comment = "Crack 260 cm.", material = "gen_crack", life = 0.6, from = 220, to = 270, z = 4, color = c(IRON, 0.9, fade) }),
-        L.sparks({ name = "NE_Dust", comment = "12 dust puffs.", count = 12, z = 30, shape = "ring", radius = 60, speed = { 300, 500 }, up = 40, drag = 2.5, life = { 0.3, 0.5 },
+        L.ground({ name = "NE_Wave", comment = "Ring 100 cm -> the edge, faint: it plays on every cast.", material = "gen_shock", life = 0.3, from = 100, to = edge, ease = "out", z = 5, color = c(IRON, 0.45, fade) }),
+        L.ground({ name = "NE_Crack", comment = "Crack 200 cm.", material = "gen_crack", life = 0.5, from = 170, to = 210, z = 4, color = c(IRON, 0.8, fade) }),
+        L.sparks({ name = "NE_Dust", comment = "8 dust puffs.", count = 8, z = 30, shape = "ring", radius = 60, speed = { 300, 500 }, up = 40, drag = 2.5, life = { 0.3, 0.5 },
           size = { 20, 45 }, material = "gen_smoke", color = c(IRON, 0.6, fade), camera = 20 }),
       },
     })
