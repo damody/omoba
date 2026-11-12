@@ -25,7 +25,7 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_a08w_crush",
-      comment = "A08 Q skull-crushing blow: steel-white impact star, floor crack, sparks, shock ring, 0.5 s.",
+      comment = "A08 Q skull-crushing blow: steel-white impact star, floor crack, sparks, 0.5 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.6, 0.8, 1.0, 1.0)" },
       dur = 0.8,
       bounds = "box(-220.0, -220.0, -20.0, 220.0, 220.0, 280.0)",
@@ -36,7 +36,6 @@ return function(E)
           update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 170.0 * %s };"):format(L.S), L.color(c(STEEL, 0.8, "saturate(4.0 * " .. fade .. ") * " .. fade)) } }),
         L.sparks({ name = "NE_Sparks", comment = "14 sparks.", count = 14, z = 110, radius = 15, speed = { 300, 650 }, up = 150, drag = 3.0, life = { 0.15, 0.3 }, size = { 5, 36 },
           color = c(SILVER, 1.5, fade), camera = 40 }),
-        L.ground({ name = "NE_Ring", comment = "Shock ring 60 -> 200 cm.", material = "gen_shock", life = 0.25, from = 60, to = 200, ease = "out", z = 5, color = c(STEEL, 0.8, fade) }),
       },
     })
   end
@@ -81,7 +80,7 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_a08t_guard",
-      comment = "A08 R unbreakable general: silver sheen over his skinned body, steel ring burst, silver glints, 0.9 s.",
+      comment = "A08 R unbreakable general: silver sheen over his skinned body, silver glints, 0.9 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.6, 0.8, 1.0, 1.0)", L.BODY_MESH },
       dur = 1.1,
       bounds = "box(-300.0, -300.0, -20.0, 300.0, 300.0, 340.0)",
@@ -89,7 +88,6 @@ return function(E)
         L.emitter({ name = "NE_Sheen", comment = "40 silver glints a second over the body for 0.6 s.", material = "gen_star", life = { 0.15, 0.3 }, rate = 40, dur = 0.6, gpu = true,
           camera = 25, sort = 2, spawn = { L.ON_BODY, SPIN },
           update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 30.0 * %s };"):format(L.S), L.color(c(SILVER, 1.1, PULSE)) } }),
-        L.ground({ name = "NE_Ring", comment = "Steel ring 80 -> 320 cm.", material = "gen_shock", life = 0.35, from = 80, to = 320, ease = "out", z = 4, color = c(STEEL, 0.9, fade) }),
         L.emitter({ name = "NE_Shields", comment = "6 steel shield glints rising round him.", material = "gen_shield", life = { 0.5, 0.7 }, count = 6, dur = 1.1, camera = 30,
           spawn = { L.pos(0, 0, 40), ring(L, 60), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 160.0));" },
           update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 50.0 * %s };"):format(L.S), L.color(c(STEEL, 1.4, PULSE)) } }),

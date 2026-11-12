@@ -121,13 +121,12 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_b03t_impact",
-      comment = "B03 T hammer impact: gold flash, crimson ring, sparks, 0.5 s.",
+      comment = "B03 T hammer impact: gold flash, sparks, 0.5 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.6, 0.25, 1.0)" },
       dur = 0.7,
       bounds = "box(-220.0, -220.0, -20.0, 220.0, 220.0, 260.0)",
       emitters = {
         L.glow({ name = "NE_Flash", comment = "Gold flash 170 cm.", material = "gen_glow", life = 0.15, z = 90, camera = 40, from = 130, to = 180, color = c(GOLD, 0.9, fade) }),
-        L.ground({ name = "NE_Ring", comment = "Ring 50 -> 220 cm.", material = "gen_shock", life = 0.25, from = 50, to = 220, ease = "out", z = 4, color = c(CRIMSON, 0.8, fade) }),
         L.sparks({ name = "NE_Sparks", comment = "10 sparks.", count = 10, z = 90, radius = 15, speed = { 250, 500 }, up = 100, drag = 3.0, life = { 0.12, 0.25 }, size = { 5, 28 },
           color = c(GOLD, 1.4, fade), camera = 40 }),
       },

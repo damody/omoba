@@ -49,14 +49,13 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_a11e_gaze",
-      comment = "A11 W evil gaze cast: violet flash at his head, dusk ring at his feet, motes, 0.8 s.",
+      comment = "A11 W evil gaze cast: violet flash at his head, motes, 0.8 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.75, 0.45, 1.0, 1.0)" },
       dur = 1.0,
       bounds = "box(-240.0, -240.0, -20.0, 240.0, 240.0, 320.0)",
       emitters = {
         L.glow({ name = "NE_Eye", comment = "Violet flash 140 cm at his head.", material = "gen_glow", life = 0.25, z = 170, camera = 50, from = 100, to = 160, color = c(DUSK, 0.9, fade) }),
         L.glow({ name = "NE_Star", comment = "Green glint 90 cm.", material = "gen_star", life = 0.2, z = 170, camera = 55, from = 60, to = 110, spin = true, color = c(VENOM, 1.2, fade) }),
-        L.ground({ name = "NE_Ring", comment = "Dusk ring 60 -> 220 cm.", material = "gen_shock", life = 0.35, from = 60, to = 220, ease = "out", z = 4, color = c(DUSK, 0.7, fade) }),
         L.sparks({ name = "NE_Motes", comment = "12 violet motes.", count = 12, z = 120, radius = 30, speed = { 80, 220 }, up = 80, drag = 2.0, life = { 0.3, 0.5 }, size = { 6, 28 },
           color = c(DUSK, 1.4, fade), camera = 30 }),
       },
@@ -70,12 +69,11 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_a11e_bind",
-      comment = "A11 W gaze takes hold: green ring snapping shut on him, violet flash, drips, 0.6 s.",
+      comment = "A11 W gaze takes hold: violet flash, drips, 0.6 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.6, 1.0, 0.4, 1.0)" },
       dur = 0.8,
       bounds = "box(-220.0, -220.0, -20.0, 220.0, 220.0, 280.0)",
       emitters = {
-        L.ground({ name = "NE_Snap", comment = "Green ring 240 -> 90 cm.", material = "gen_ring", life = 0.3, from = 240, to = 90, ease = "out", z = 4, color = c(VENOM, 1.0, fade) }),
         L.glow({ name = "NE_Flash", comment = "Violet flash 150 cm.", material = "gen_glow", life = 0.18, z = 100, camera = 40, from = 110, to = 170, color = c(DUSK, 0.8, fade) }),
         L.sparks({ name = "NE_Drips", comment = "10 green drips.", count = 10, z = 130, radius = 40, speed = { 30, 90 }, up = -60, drag = 1.0, life = { 0.3, 0.5 }, size = { 6, 26 },
           color = c(VENOM, 1.3, fade), camera = 30 }),
@@ -89,7 +87,7 @@ return function(E)
   E.a11e_spellbound = function(L)
     return L.system({
       name = "NS_gen_a11e_spellbound",
-      comment = "A11 W spellbound: violet-green ghost flames at his feet, slow dusk ring; loops.",
+      comment = "A11 W spellbound: violet-green ghost flames at his feet, loops. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.75, 0.45, 1.0, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 260.0)",
@@ -98,8 +96,6 @@ return function(E)
           spawn = { L.pos(0, 0, 10), ring(L, 45), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 140.0));" },
           update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(0.7, 1.0) * lerp(60.0, 30.0, Particles.NormalizedAge) * %s };"):format(L.S),
             L.color("lerp(" .. c(VENOM, 0.9, PULSE) .. ", " .. c(DUSK, 0.9, PULSE) .. ", Particles.NormalizedAge)") } }),
-        L.ground({ name = "NE_Ring", comment = "Dusk ring 140 cm.", material = "gen_ring", life = 1.0, rate = 2, loop = "Infinite", from = 135, to = 145, z = 4,
-          color = c(DUSK, 0.9, "0.6 * " .. PULSE) }),
       },
     })
   end

@@ -44,7 +44,7 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_a05w_blow",
-      comment = "A05 Q stunning blow: red burst, sparks, floor ring, 0.4 s.",
+      comment = "A05 Q stunning blow: red burst, sparks, 0.4 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.2, 0.1, 1.0)" },
       dur = 0.6,
       bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 260.0)",
@@ -52,7 +52,6 @@ return function(E)
         L.glow({ name = "NE_Burst", comment = "Red burst 150 cm.", material = "gen_star", life = 0.15, z = 100, camera = 40, from = 110, to = 170, spin = true, color = c(RED, 1.1, fade) }),
         L.sparks({ name = "NE_Sparks", comment = "12 sparks.", count = 12, z = 100, radius = 15, speed = { 300, 600 }, up = 100, drag = 3.0, life = { 0.15, 0.3 }, size = { 5, 34 },
           color = c(FIRE, 1.5, fade), camera = 40 }),
-        L.ground({ name = "NE_Ring", comment = "Floor ring 60 -> 180 cm.", material = "gen_shock", life = 0.22, from = 60, to = 180, ease = "out", z = 4, color = c(RED, 0.8, fade) }),
       },
     })
   end
@@ -63,13 +62,11 @@ return function(E)
   E.a05e_courage = function(L)
     return L.system({
       name = "NS_gen_a05e_courage",
-      comment = "A05 W Mikawa courage: gold ring at the feet, gold glints rising round him; loops, light.",
+      comment = "A05 W Mikawa courage: gold glints rising round him; loops, light. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.7, 0.2, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-180.0, -180.0, -20.0, 180.0, 180.0, 280.0)",
       emitters = {
-        L.ground({ name = "NE_Ring", comment = "Gold ring 160 cm.", material = "gen_ring", life = 0.8, rate = 2.5, loop = "Infinite", from = 150, to = 170, z = 4,
-          color = c(GOLD, 1.2, "0.85 * " .. PULSE) }),
         L.emitter({ name = "NE_Glints", comment = "6 gold shield glints a second rising round him.", material = "gen_shield", life = { 0.5, 0.7 }, rate = 6, loop = "Infinite", camera = 30,
           spawn = { L.pos(0, 0, 40), ring(L, 60), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 120.0));" },
           update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 50.0 * %s };"):format(L.S), L.color(c(GOLD, 1.5, PULSE)) } }),
@@ -114,7 +111,7 @@ return function(E)
   E.a05d_feign = function(L)
     return L.system({
       name = "NS_gen_a05d_feign",
-      comment = "A05 passive feigned death: pale wisps rising off his skinned body, dim pale ring; loops.",
+      comment = "A05 passive feigned death: pale wisps rising off his skinned body, loops. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.85, 0.9, 1.0, 1.0)", L.BODY_MESH },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 320.0)",
@@ -123,8 +120,6 @@ return function(E)
           camera = 15, spawn = { L.ON_BODY, SPIN, "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 90.0));" },
           update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(30.0, 70.0, Particles.NormalizedAge) * %s };"):format(L.S),
             L.color(c(PALE, 0.5, "0.5 * " .. PULSE)) } }),
-        L.ground({ name = "NE_Ring", comment = "Dim pale ring 170 cm.", material = "gen_ring", life = 0.8, rate = 2.5, loop = "Infinite", from = 165, to = 175, z = 4,
-          color = c(PALE, 0.5, "0.4 * " .. PULSE) }),
       },
     })
   end

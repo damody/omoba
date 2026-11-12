@@ -185,7 +185,7 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_a01r_charge",
-      comment = "A01 E cast: blue lightning over his skinned body, spark ring at the feet, 0.7 s.",
+      comment = "A01 E cast: blue lightning over his skinned body, 0.7 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.4, 0.65, 1.0, 1.0)", L.BODY_MESH },
       dur = 0.9,
       bounds = "box(-240.0, -240.0, -20.0, 240.0, 240.0, 300.0)",
@@ -193,7 +193,6 @@ return function(E)
         L.emitter({ name = "NE_Arcs", comment = "30 blue bolts a second over the body for 0.6 s.", material = "gen_bolt", life = { 0.07, 0.13 }, rate = 30, dur = 0.6, gpu = true,
           camera = 30, sort = 2, spawn = { L.ON_BODY, SPIN },
           update = { ("Vector2 Particles.SpriteSize = hlsl { float2(30.0, 70.0) * %s };"):format(L.S), L.color(c(VOLT, 1.3, "1.0")) } }),
-        L.ground({ name = "NE_Ring", comment = "Spark ring 80 -> 260 cm.", material = "gen_shock", life = 0.3, from = 80, to = 260, ease = "out", z = 4, color = c(VOLT, 0.8, fade) }),
       },
     })
   end

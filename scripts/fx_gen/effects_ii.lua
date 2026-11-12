@@ -125,12 +125,11 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_a06t_ignite",
-      comment = "A06 R fury ignites: pillar of flame bursting up round him, fire ring, embers, 0.8 s.",
+      comment = "A06 R fury ignites: pillar of flame bursting up round him, embers, 0.8 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.35, 0.08, 1.0)" },
       dur = 1.0,
       bounds = "box(-300.0, -300.0, -20.0, 300.0, 300.0, 460.0)",
       emitters = {
-        L.ground({ name = "NE_Ring", comment = "Fire ring 80 -> 320 cm.", material = "gen_shock", life = 0.35, from = 80, to = 320, ease = "out", z = 4, color = c(FLAME, 0.9, fade) }),
         L.emitter({ name = "NE_Pillar", comment = "18 flames bursting up round him.", material = "gen_flame", life = { 0.35, 0.5 }, count = 18, dur = 1.0,
           spawn = { L.pos(0, 0, 30), ring(L, 50), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 550.0));", SPIN },
           update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(70.0, 25.0, Particles.NormalizedAge) * %s };"):format(L.S),

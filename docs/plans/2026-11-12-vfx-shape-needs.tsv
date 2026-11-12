@@ -864,3 +864,6 @@ thunderstorms_cloud	item	範圍（圓）	範圍（圓）x1	NS_gen_item_storm_clo
 toxic_venom_arrow	item	飛行體	飛行體x1	NS_gen_item_toxic_shot	0
 toxic_venom_impact	item	單體命中	單體命中x1	NS_gen_item_toxic_hit	2
 viper_poison_debuff	item	狀態（隱藏/其他）	狀態（隱藏/其他）x1	(通用規則)	-
+a16t_split_earth_sound	sakuma_morimasa	範圍（圓）	範圍（圓）x1	NS_gen_a16t_burst	2
+a26e_rocket_sound	nohime	範圍（圓）	範圍（圓）x1	NS_gen_a26e_kick	2
+a26w_flak_sound	nohime	自身周圍範圍（圓）	自身周圍範圍（圓）x1	NS_gen_a26w_flak	1

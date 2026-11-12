@@ -10,20 +10,13 @@ return {
   c06e2_burst = 'NS_gen_c06e_steal',
   c06t_burst = 'NS_gen_c06t_plunder',
   c21e_prison_start = 'NS_gen_c21e_start',
-  general_sell = 'NS_gen_nova_shards',
   -- 減益狀態 (73)
   a03r_poison_viper = 'NS_gen_a03r_venom',
-  a09t_poison_debuff = 'NS_gen_a09t_venom',
-  a11e_rope_flames = 'NS_gen_a11e_spellbound',
   a33t_mark_glow = 'NS_gen_a33t_mark',
   b14e_shadow_glow = 'NS_gen_b14e_shadow',
   b24w_stele_glow = 'NS_gen_b24w_stele',
   -- 增益狀態 (57)
-  a05d_die_gesture = 'NS_gen_a05d_feign',
-  a05e_strafe_glow = 'NS_gen_a05e_courage',
-  a09r_glow = 'NS_gen_a09r_sap',
   a15t_glow = 'NS_gen_a15t_moon',
-  a16e_status_effect = 'NS_gen_a16e_ward',
   a18r_shield_glow = 'NS_gen_a18r_shield',
   a20t_tidehunter_model = 'NS_gen_a20t_daimyo',
   a25t_victory_spin = 'NS_gen_a25t_barrier',
@@ -50,7 +43,6 @@ return {
   c06e_burst = 'NS_gen_c06e_gift',
   fade_bolt_cast = 'NS_gen_spell_cast',
   hero_lina_dragon_slave = 'NS_gen_nova_pulse',
-  iron_talon = 'NS_gen_nova_shards',
   magic_talisman_block = 'NS_gen_nova_fountain',
   mana_potion = 'NS_gen_nova_petals',
   moon_mirror_cast = 'NS_gen_spell_cast',
@@ -61,11 +53,9 @@ return {
   flash_ring_start = 'NS_gen_spell_cast',
   kaminaobi_glaive = 'NS_gen_nova_fountain',
   -- 光束／連線 (17)
-  a11e_rope = 'NS_gen_a11e_gaze',
   a18w_link = 'NS_gen_a18w_drain',
   b19w_bolt = 'NS_gen_b19w_water',
   d09_lightning = 'NS_gen_item_d09_lightning',
-  moon_mirror_wave = 'NS_gen_nova_shards',
   -- 狀態（隱藏/其他） (14)
   a20w_vendetta_start = 'NS_gen_a20w_wet',
   b11r_viper_poison_debuff = 'NS_gen_b11r_pin',
@@ -83,4 +73,5 @@ return {
   -- 地面法陣 (3): a sigil laid flat on the ground, counted as a ring from 2026-11-13 (vfx shape inventory, batch 142)
   a04w_owner_spell_hint = 'NS_gen_a04w_seal',
   a34t_godray = 'NS_gen_a34t_rapid_cool',
+  -- 聲音／語音 cue (17): a look on a sound, voice or title cue, counted from 2026-11-13 (vfx shape inventory, batch 149)
 }

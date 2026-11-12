@@ -41,12 +41,11 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_a09w_sprout",
-      comment = "A09 treant or tentacle rising: green ring, wood splinters and soil thrown up, leaves bursting out, 0.7 s.",
+      comment = "A09 treant or tentacle rising: wood splinters and soil thrown up, leaves bursting out, 0.7 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.4, 1.0, 0.3, 1.0)" },
       dur = 1.0,
       bounds = "box(-260.0, -260.0, -20.0, 260.0, 260.0, 320.0)",
       emitters = {
-        L.ground({ name = "NE_Ring", comment = "Green ring 60 -> 240 cm.", material = "gen_shock", life = 0.35, from = 60, to = 240, ease = "out", z = 4, color = c(LEAF, 0.8, fade) }),
         L.emitter({ name = "NE_Crack", comment = "Root crack 200 cm.", material = "gen_crack", life = 0.7, count = 1, dur = 1.0, face = "ground", spawn = { L.pos(0, 0, 3), SPIN },
           update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 200.0 * %s };"):format(L.S), L.color(WOOD:format("0.7 * saturate(4.0 * " .. fade .. ")")) } }),
         L.sparks({ name = "NE_Splinters", comment = "12 wood splinters thrown up.", count = 12, z = 20, radius = 30, speed = { 100, 260 }, up = 380, drag = 1.6, life = { 0.4, 0.6 },
@@ -123,15 +122,13 @@ return function(E)
   E.a09r_sap = function(L)
     return L.system({
       name = "NS_gen_a09r_sap",
-      comment = "A09 E pulse charges: soft green glow, leaf light rising, faint ring; loops, light.",
+      comment = "A09 E pulse charges: soft green glow, leaf light rising, loops, light. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.4, 1.0, 0.3, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-160.0, -160.0, -20.0, 160.0, 160.0, 260.0)",
       emitters = {
         L.glow({ name = "NE_Glow", comment = "Green glow 60 cm at the chest.", material = "gen_glow", life = 0.5, rate = 4, loop = "Infinite", z = 110, camera = 40, from = 55, to = 65,
           color = c(LEAF, 0.8, "0.6 * " .. PULSE) }),
-        L.ground({ name = "NE_Ring", comment = "Faint green ring 140 cm.", material = "gen_ring", life = 0.8, rate = 2.5, loop = "Infinite", from = 135, to = 145, z = 4,
-          color = c(LEAF, 0.6, "0.4 * " .. PULSE) }),
         leaves(L, { name = "NE_Leaves", comment = "4 leaves a second rising.", rate = 4, loop = "Infinite", z = 40, shape = ring(L, 40), up = 200, size = 16 }),
       },
     })
@@ -190,17 +187,13 @@ return function(E)
   E.a09t_venom = function(L)
     return L.system({
       name = "NS_gen_a09t_venom",
-      comment = "A09 R tentacle poison: violet stain at the feet, toxic bubbles rising, drips; loops.",
+      comment = "A09 R tentacle poison: violet stain at the feet, toxic bubbles rising, drips; loops. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.7, 1.0, 0.4, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-170.0, -170.0, -20.0, 170.0, 170.0, 260.0)",
       emitters = {
         L.ground({ name = "NE_Stain", comment = "Violet stain 140 cm.", material = "gen_glow", life = 0.8, rate = 2.5, loop = "Infinite", from = 130, to = 145, z = 3,
           color = c(VIOLET, 0.7, "0.7 * " .. PULSE) }),
-        L.emitter({ name = "NE_Bubbles", comment = "6 toxic bubbles a second.", material = "gen_ring", life = { 0.4, 0.6 }, rate = 6, loop = "Infinite", camera = 30,
-          spawn = { L.pos(0, 0, 60), sphere(L, 40), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 110.0));" },
-          update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(10.0, 28.0, Particles.NormalizedAge) * %s };"):format(L.S),
-            L.color(c(TOXIC, 1.2, "0.8 * " .. PULSE)) } }),
         L.sparks({ name = "NE_Drips", comment = "4 drips a second.", rate = 4, loop = "Infinite", z = 100, radius = 30, speed = { 5, 15 }, up = -220, drag = 0.3, life = { 0.3, 0.45 },
           size = { 5, 18 }, color = c(VIOLET, 1.4, L.FADE), camera = 30 }),
       },

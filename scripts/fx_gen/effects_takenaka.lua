@@ -68,12 +68,11 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_a04w_summon",
-      comment = "A04 Q summon: splash ring, droplets thrown up, blue flash, 0.7 s.",
+      comment = "A04 Q summon: droplets thrown up, blue flash, 0.7 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.3, 0.7, 1.0, 1.0)" },
       dur = 1.0,
       bounds = "box(-280.0, -280.0, -20.0, 280.0, 280.0, 360.0)",
       emitters = {
-        L.ground({ name = "NE_Splash", comment = "Splash ring 80 -> 300 cm.", material = "gen_shock", life = 0.35, from = 80, to = 300, ease = "out", z = 4, color = c(WATER, 0.8, fade) }),
         L.glow({ name = "NE_Flash", comment = "Blue flash 200 cm.", material = "gen_glow", life = 0.15, z = 90, camera = 35, from = 150, to = 220, color = c(WATER, 0.8, fade) }),
         L.sparks({ name = "NE_Drops", comment = "22 droplets thrown up.", count = 22, z = 30, shape = "ring", radius = 50, speed = { 80, 220 }, up = 550, drag = 1.0,
           life = { 0.45, 0.7 }, size = { 8, 36 }, color = c(WATER, 1.4, fade) }),

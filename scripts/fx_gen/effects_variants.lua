@@ -41,7 +41,7 @@ return function(E)
   E.nova_shards = function(L)
     return L.system({
       name = "NS_gen_nova_shards",
-      comment = "Shards: flash, streaks thrown flat outward, wide fast ground ring, dark scorch, 0.6 s.",
+      comment = "Shards: flash, streaks thrown flat outward, dark scorch, 0.6 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.5, 0.2, 1.0)" },
       dur = 0.8,
       bounds = "box(-450.0, -450.0, -20.0, 450.0, 450.0, 250.0)",
@@ -50,8 +50,6 @@ return function(E)
           color = L.rgb(0, 0, 0, "0.45 * " .. L.FADE) }),
         L.glow({ name = "NE_Flash", comment = "Flash 80 -> 300 cm.", material = "gen_glow", life = 0.15, z = 40, camera = 30, from = 80, to = 300,
           color = L.tint(2.6, L.FADE) }),
-        L.ground({ name = "NE_Ring", comment = "Ground ring 100 -> 420 cm, fast.", material = "gen_ring", life = 0.3, from = 100, to = 420, ease = "out",
-          color = L.tint(3.2, L.FADE) }),
         L.sparks({ name = "NE_Shards", comment = "28 streaks thrown flat outward.", count = 28, shape = "ring", radius = 25, z = 25,
           speed = { 700, 1200 }, drag = 4.5, life = { 0.25, 0.45 }, size = { 14, 140 }, color = L.tint(5.0, L.FADE) }),
       },

@@ -119,7 +119,7 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_a14t_cast",
-      comment = "A14 R fury cast: lightning column on him, white-gold flash, vermilion ring, sparks, 0.8 s.",
+      comment = "A14 R fury cast: lightning column on him, white-gold flash, sparks, 0.8 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.85, 0.5, 1.0)" },
       dur = 1.0,
       bounds = "box(-320.0, -320.0, -20.0, 320.0, 320.0, 600.0)",
@@ -128,7 +128,6 @@ return function(E)
           spawn = { L.pos(0, 0, 260), "float Particles.SpriteRotation = hlsl { (Particles.MaterialRandom - 0.5) * 20.0 };" },
           update = { ("Vector2 Particles.SpriteSize = hlsl { float2(160.0, 520.0) * %s };"):format(L.S), L.color(c(BOLT, 1.2, "1.0")) } }),
         L.glow({ name = "NE_Flash", comment = "White-gold flash 260 cm.", material = "gen_glow", life = 0.2, z = 120, camera = 40, from = 200, to = 280, color = c(BOLT, 0.8, fade) }),
-        L.ground({ name = "NE_Ring", comment = "Vermilion ring 80 -> 400 cm.", material = "gen_shock", life = 0.35, from = 80, to = 400, ease = "out", z = 5, color = c(VERM, 0.8, fade) }),
         L.sparks({ name = "NE_Sparks", comment = "18 sparks.", count = 18, z = 60, shape = "ring", radius = 40, speed = { 300, 650 }, up = 200, drag = 2.5, life = { 0.2, 0.4 },
           size = { 6, 40 }, color = c(BOLT, 1.4, fade), camera = 30 }),
       },

@@ -63,12 +63,11 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_a16e_cast",
-      comment = "A16 W blood link cast: crimson ring closing at his feet, blood streaks rising, flash, 0.7 s.",
+      comment = "A16 W blood link cast: blood streaks rising, flash, 0.7 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.15, 0.15, 1.0)" },
       dur = 0.9,
       bounds = "box(-220.0, -220.0, -20.0, 220.0, 220.0, 320.0)",
       emitters = {
-        L.ground({ name = "NE_Ring", comment = "Crimson ring 220 -> 110 cm.", material = "gen_ring", life = 0.4, from = 220, to = 110, ease = "out", z = 4, color = c(BLOOD, 1.0, fade) }),
         L.sparks({ name = "NE_Rise", comment = "14 blood streaks rising.", count = 14, z = 10, shape = "ring", radius = 55, speed = { 5, 20 }, up = 380, drag = 1.5, life = { 0.3, 0.5 },
           size = { 8, 55 }, color = c(BLOOD, 1.3, fade), camera = 20 }),
         L.glow({ name = "NE_Flash", comment = "Crimson flash 150 cm.", material = "gen_glow", life = 0.15, z = 110, camera = 40, from = 110, to = 160, color = c(BLOOD, 0.8, fade) }),
@@ -82,7 +81,7 @@ return function(E)
   E.a16e_ward = function(L)
     return L.system({
       name = "NS_gen_a16e_ward",
-      comment = "A16 W blood guard: crimson shield glints round him, steady crimson ring; loops.",
+      comment = "A16 W blood guard: crimson shield glints round him, loops. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.15, 0.15, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 280.0)",
@@ -90,7 +89,6 @@ return function(E)
         L.emitter({ name = "NE_Shields", comment = "3 shield glints a second round him.", material = "gen_shield", life = { 0.6, 0.8 }, rate = 3, loop = "Infinite", camera = 30,
           spawn = { L.pos(0, 0, 90), ring(L, 60) },
           update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 55.0 * %s };"):format(L.S), L.color(c(BLOOD, 1.2, "0.8 * " .. PULSE)) } }),
-        L.ground({ name = "NE_Ring", comment = "Crimson ring 150 cm.", material = "gen_ring", life = 1.0, rate = 2, loop = "Infinite", from = 145, to = 155, z = 4, color = c(BLOOD, 1.0, "0.6 * " .. PULSE) }),
       },
     })
   end

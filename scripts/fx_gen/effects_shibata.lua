@@ -41,13 +41,12 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_a27r_cleave",
-      comment = "A27 E warrior crit: heavy bronze crescent, floor ring, sparks, 0.45 s.",
+      comment = "A27 E warrior crit: heavy bronze crescent, sparks, 0.45 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.55, 0.25, 1.0)" },
       dur = 0.7,
       bounds = "box(-220.0, -220.0, -20.0, 220.0, 220.0, 260.0)",
       emitters = {
         L.glow({ name = "NE_Cleave", comment = "Bronze crescent 200 cm.", material = "gen_crescent", life = 0.2, z = 100, camera = 40, from = 160, to = 210, spin = true, color = c(BRONZE, 1.1, fade) }),
-        L.ground({ name = "NE_Ring", comment = "Ring 60 -> 220 cm.", material = "gen_shock", life = 0.25, from = 60, to = 220, ease = "out", z = 4, color = c(BRONZE, 0.7, fade) }),
         L.sparks({ name = "NE_Sparks", comment = "12 sparks.", count = 12, z = 100, radius = 15, speed = { 250, 550 }, up = 80, drag = 3.0, life = { 0.12, 0.28 }, size = { 5, 30 },
           color = c(GOLD, 1.4, fade), camera = 40 }),
       },

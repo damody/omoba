@@ -74,7 +74,7 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_b27e_axe_hit",
-      comment = "B27 W axe hit: crimson cross-cut, hot flash, sparks and embers thrown out, floor ring, 0.5 s.",
+      comment = "B27 W axe hit: crimson cross-cut, hot flash, sparks and embers thrown out, 0.5 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.3, 0.08, 1.0)" },
       dur = 0.8,
       bounds = "box(-280.0, -280.0, -20.0, 280.0, 280.0, 300.0)",
@@ -84,7 +84,6 @@ return function(E)
         L.glow({ name = "NE_Flash", comment = "Hot flash 180 cm.", material = "gen_glow", life = 0.12, z = 110, from = 140, to = 200, camera = 40, color = c(EMBER, 1.0, fade) }),
         L.sparks({ name = "NE_Sparks", comment = "18 sparks thrown out.", count = 18, z = 110, radius = 15, speed = { 300, 700 }, up = 150, drag = 2.5, life = { 0.2, 0.35 },
           size = { 6, 40 }, color = c(EMBER, 1.6, fade), camera = 40 }),
-        L.ground({ name = "NE_Ring", comment = "Red ring 60 -> 200 cm.", material = "gen_shock", life = 0.25, from = 60, to = 200, ease = "out", z = 4, color = c(CRIMSON, 0.8, fade) }),
       },
     })
   end

@@ -108,12 +108,11 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_a12e_cast",
-      comment = "A12 W mystic pierce cast: jade ring at his feet, streaks rising round him, flash, 0.7 s.",
+      comment = "A12 W mystic pierce cast: streaks rising round him, flash, 0.7 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.4, 1.0, 0.85, 1.0)" },
       dur = 0.9,
       bounds = "box(-220.0, -220.0, -20.0, 220.0, 220.0, 340.0)",
       emitters = {
-        L.ground({ name = "NE_Ring", comment = "Jade ring 220 -> 120 cm.", material = "gen_ring", life = 0.4, from = 220, to = 120, ease = "out", z = 4, color = c(JADE, 1.0, fade) }),
         L.sparks({ name = "NE_Rise", comment = "16 jade streaks rising round him.", count = 16, z = 10, shape = "ring", radius = 60, speed = { 5, 20 }, up = 420, drag = 1.5, life = { 0.3, 0.5 },
           size = { 8, 60 }, color = c(JADE, 1.3, fade), camera = 20 }),
         L.glow({ name = "NE_Flash", comment = "Silver flash 160 cm.", material = "gen_glow", life = 0.15, z = 110, camera = 40, from = 120, to = 170, color = c(SILVER, 0.7, fade) }),

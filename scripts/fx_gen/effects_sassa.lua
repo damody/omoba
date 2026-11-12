@@ -80,12 +80,11 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_a17e_cast",
-      comment = "A17 W rapid fire cast: amber ring snapping out, quick sparks, small smoke puff, 0.5 s.",
+      comment = "A17 W rapid fire cast: quick sparks, small smoke puff, 0.5 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.7, 0.3, 1.0)" },
       dur = 0.9,
       bounds = "box(-220.0, -220.0, -20.0, 220.0, 220.0, 260.0)",
       emitters = {
-        L.ground({ name = "NE_Ring", comment = "Amber ring 60 -> 220 cm.", material = "gen_shock", life = 0.25, from = 60, to = 220, ease = "out", z = 4, color = c(AMBER, 0.9, fade) }),
         L.sparks({ name = "NE_Sparks", comment = "14 sparks round him.", count = 14, z = 90, shape = "ring", radius = 40, speed = { 250, 450 }, up = 60, drag = 3.0, life = { 0.12, 0.25 },
           size = { 5, 30 }, color = c(AMBER, 1.5, fade), camera = 35 }),
         smoke(L, { name = "NE_Smoke", comment = "3 smoke puffs.", count = 3, z = 60, r = 40, up = 40, from = 50, to = 100, alpha = 0.4 }),

@@ -110,12 +110,22 @@ end
 for _,cue in ipairs({'cast','fx_attack','fx_hit','fx_impact_ring','fx_crit','fx_stun','fx_buff_generic','fx_silence','fx_root','fx_death','fx_respawn','fx_level_up','fx_recall'}) do
   if ringed(registry[cue].system) then wrong[#wrong+1]=cue..' (native event, '..registry[cue].system..')' end
 end
+local need_of={}
+for line in needs:gmatch('[^\n]+') do local cue,_,need=line:match('^([^\t]+)\t([^\t]*)\t([^\t]+)') if cue then need_of[cue]=need end end
+-- A sound, voice or title cue has no shape need of its own (the table leaves it out), but some carry a look of their
+-- own: the cast moment it is played at, on the caster. That is never an area either.
+for cue,row in pairs(registry) do
+  local spoken=cue:find('sound',1,true) or cue:find('voice',1,true) or cue:find('_vo$') or cue:find('_vo_',1,true) or cue:find('title',1,true)
+  if spoken and not need_of[cue] then
+    local bad=ringed(row.system)
+    if bad and not pending[cue] then wrong[#wrong+1]=cue..' (sound or voice cue, '..row.system..')' end
+    if pending[cue] and not bad then fixed[#fixed+1]=cue end
+  end
+end
 -- The family rows' own ground sprites (fx_family.lua, fx_recipes/*.lua) draw rings too: only an area's row may use a
 -- ring sprite (a hint of the area, the layers that mark one).
 local AREA_ROWS={c05t_aoe_hint=true,c05t_aoe_hint_enemy=true,spell_hint=true,spell_hint_self=true,fx_layer_kick_ring=true,
   fx_layer_bomb_blast=true,fx_layer_nest_ring=true}
-local need_of={}
-for line in needs:gmatch('[^\n]+') do local cue,_,need=line:match('^([^\t]+)\t([^\t]*)\t([^\t]+)') if cue then need_of[cue]=need end end
 local ini=path.read('omfue/Config/DefaultGame.ini',true)
 for cue,row in ini:gmatch('%("([%w_]+)",%(([^\n]-)%)%)') do
   for _,key in ipairs({'Ground','Sprite'}) do
