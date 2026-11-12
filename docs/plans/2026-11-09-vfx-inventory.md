@@ -1296,3 +1296,30 @@ catalog 共 1095 cue（`docs/character_pipeline/presentation/cue-catalog.md`）�
   - `b12e_echo_slam`（範圍 700）→ `NS_gen_b12e_world`：金色閃光與兩道到 700 邊界的環。
   - `b12t_sacred_light` → `NS_gen_b12t_frenzy`：身邊赤金火舌與火星，循環。
 - 實機（`target/fxgen/n4/yamamoto_kansuke`）：所有 cue 都實機確認。驗收圖 `ingame_b85_kansuke.jpg`。
+
+## 第 86～96 批：B13～B23 專屬特效（百地、片倉、今川、望月千代女、霧隱、小井姬、宇佐美、山縣、馬場、太原雪齋、伊勢姬）
+
+每位一個新檔，換掉對應的通用特效；暈眩、緩速、沉默、毒、範圍提示仍用共用外觀。實機錄影都在 `target/fxgen/n5/<hero>`，百地、片倉調亮後重錄在 `target/fxgen/n6/<hero>`。
+
+| 批 | 英雄 | 檔案 | cue | 實機結果 |
+|---|---|---|---|---|
+| 86 | B13 百地三太夫 | `effects_momochi.lua` | 感官破壞煙、催眠鐘聲、沉睡月牙、遁地塵土、地洞、暴風（6） | 感官破壞、鐘聲確認；暴風調亮後重錄，看得到繞圈的風痕，地面旋風與邊界環仍看不到，原因未查明；遁地時本人隱形 |
+| 87 | B14 片倉景綱 | `effects_katakura.lua` | 拔刀斬、影武者暗影、夜間魔免、影切（4） | 第一次太淡，調大調亮後重錄：居合斬與紅光在目標上清楚可見 |
+| 88 | B15 今川義元 | `effects_imagawa.lua` | 巨人化光柱、巨人外殼、烈焰箭、多重箭飛行與命中、虛張聲勢（6） | 全部確認，喝聲環到 500 邊界 |
+| 89 | B16 望月千代女 | `effects_chiyome.lua` | 飛襲令旋紋、忍犬躍擊／相移、落葉散華、迅雷、忍犬、獸靈同化（7） | 落葉、相移、忍犬確認；飛襲令加成、迅雷升級閃光、獸靈同化在錄影中沒觸發 |
+| 90 | B17 霧隱才藏 | `effects_saizo.lua` | 霧爆、毒鏢、霧步離開／落地、隱身、伏擊（6） | 毒鏢、霧步、伏擊確認；死亡守衛沒有敵人走進，霧爆沒觸發 |
+| 91 | B18 小井姬 | `effects_koihime.lua` | 地襲尖刺、迴響震波、魔爪（3） | 地襲、迴響確認；魔爪在錄影中沒有出手 |
+| 92 | B19 宇佐美定滿 | `effects_usami.lua` | 水龍、冰茅圍籬、冰封、越後流回復（4） | 全部確認；車懸的引導維持原本的占位 |
+| 93 | B20 山縣昌景 | `effects_yamagata.lua` | 投岩、落岩、壞毀波、強韌回復、赤備震地（6） | 全部確認 |
+| 94 | B21 馬場信房 | `effects_baba.lua` | 破空波飛行與命中、殺意咆哮與身焰、反擊、怒意（6） | 全部確認 |
+| 95 | B22 太原雪齋 | `effects_sessai.lua` | 喚醒之樹的鳥靈（1） | 錄影中沒有施放喚樹，尚未實機確認 |
+| 96 | B23 伊勢姬 | `effects_isehime.lua` | 亡魂出現／消散、聚靈火、靈魂飛彈、英靈治療與庇佑引導（6） | 全部確認 |
+
+後續處理（同批）：
+
+- 毛利元就 Q 連鎖：施放與彈跳的閃光加上雷紋、放大調亮（`NS_gen_b05w_cast` 230 cm、`NS_gen_b05w_arc` 160 cm），重錄 `target/fxgen/n6/mori_motonari` 確認他身上有明顯的藍白閃光。
+- 菊姬截殺術：錄影腳本 `record_hero_spotlight.lua` 的 `CONDITIONS` 加上 `kikuhime={attack=12}`，重錄 `target/fxgen/n6/kikuhime`。普攻段確實觸發了截殺術（log 有分身），但定身狀態 `b11r_rooted` 在資料裡是 `visibility = "hidden"`，前端完全收不到這個狀態，cue 沒有出現。這是可見性規則，這批沒有動，特效本身仍未實機確認。
+
+驗收圖 `ingame_b86_momochi.jpg`～`ingame_b96_isehime.jpg`（太原雪齋沒有可看的畫面，沒有附圖），毛利重錄另附 `ingame_b80b_motonari.jpg`。
+
+另外：千代女召喚忍犬時滿畫面的紫色網，是共用 `spell_hint_self` 的既有外觀，舊錄影 `sweep77` 也一樣，這批沒有動它。

@@ -597,5 +597,27 @@ require("fx_gen.effects_miyoshi")(E)
 require("fx_gen.effects_kikuhime")(E)
 -- B12 山本勘助 dedicated (effects_kansuke.lua).
 require("fx_gen.effects_kansuke")(E)
+-- B13 百地三太夫 dedicated (effects_momochi.lua).
+require("fx_gen.effects_momochi")(E)
+-- B14 片倉景綱 dedicated (effects_katakura.lua).
+require("fx_gen.effects_katakura")(E)
+-- B15 今川義元 dedicated (effects_imagawa.lua).
+require("fx_gen.effects_imagawa")(E)
+-- B16 望月千代女 dedicated (effects_chiyome.lua).
+require("fx_gen.effects_chiyome")(E)
+-- B17 霧隱才藏 dedicated (effects_saizo.lua).
+require("fx_gen.effects_saizo")(E)
+-- B18 小井姬 dedicated (effects_koihime.lua).
+require("fx_gen.effects_koihime")(E)
+-- B19 宇佐美定滿 dedicated (effects_usami.lua).
+require("fx_gen.effects_usami")(E)
+-- B20 山縣昌景 dedicated (effects_yamagata.lua).
+require("fx_gen.effects_yamagata")(E)
+-- B21 馬場信房 dedicated (effects_baba.lua).
+require("fx_gen.effects_baba")(E)
+-- B22 太原雪齋 dedicated (effects_sessai.lua).
+require("fx_gen.effects_sessai")(E)
+-- B23 伊勢姬 dedicated (effects_isehime.lua).
+require("fx_gen.effects_isehime")(E)
 
 return E

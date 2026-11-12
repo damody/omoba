@@ -137,6 +137,7 @@ M.CONDITIONS={
   saito_tomonobu={assault={[9]=1},mana=true},   -- b03e 金剛: a chance after damage, with 15% mana
   chosokabe_motochika={assault={[9]=1}},        -- c20w 炎之庇護: each hit taken while it holds
   ise_hime={assault={[9]=1},summons=true},      -- b23d 亡靈之契: ghosts struck down (assault_summons) and moved
+  kikuhime={attack=12},                         -- b11r 截殺術: 21% on a hit, sure on the 7th after six misses
   kamiizumi_nobutsuna={assault={[9]=1}},        -- b35r 無刀取: rolls when hit (a pity after a streak)              -- b32d 軍神: a hero kill while it holds (on_kill, victim is a hero)
 
 }

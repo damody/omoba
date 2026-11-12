@@ -15,18 +15,21 @@ return function(E)
   local function disc(L, r)
     return ("ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = %s, DiscCoverage = 1.0);"):format(L.num(r))
   end
-  local function burst(L, name, comment, col, size, sparks)
+  local function burst(L, name, comment, col, size, sparks, bolt)
     local fade = L.FADE
+    local extra = bolt and L.glow({ name = "NE_Bolt", comment = ("Bolt %d cm."):format(bolt), material = "gen_bolt", life = 0.16, z = 120, camera = 45, from = bolt * 0.9, to = bolt,
+      spin = true, color = c(col, 1.3, fade) }) or nil
     return L.system({
       name = name, comment = comment,
       props = { ("Color Tint = (%s, %s, %s, 1.0)"):format(col[1] / 3, col[2] / 3, col[3] / 3) },
       dur = 0.7,
       bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 280.0)",
       emitters = {
-        L.glow({ name = "NE_Flash", comment = ("Flash %d cm."):format(size), material = "gen_glow", life = 0.18, z = 110, camera = 40, from = size * 0.7, to = size, color = c(col, 0.8, fade) }),
+        L.glow({ name = "NE_Flash", comment = ("Flash %d cm."):format(size), material = "gen_glow", life = 0.18, z = 110, camera = 40, from = size * 0.7, to = size, color = c(col, 1.0, fade) }),
         L.ground({ name = "NE_Ring", comment = "Ring 50 -> 200 cm.", material = "gen_shock", life = 0.25, from = 50, to = 200, ease = "out", z = 4, color = c(col, 0.8, fade) }),
         L.sparks({ name = "NE_Sparks", comment = ("%d sparks."):format(sparks), count = sparks, z = 110, radius = 20, speed = { 150, 380 }, up = 80, drag = 2.5, life = { 0.15, 0.3 },
           size = { 5, 26 }, color = c(col, 1.4, fade), camera = 40 }),
+        extra,
       },
     })
   end
@@ -51,8 +54,8 @@ return function(E)
   -- -----------------------------------------------------------------------------------------------------------------
   -- `b05w_cast` (Q 鏈鎖閃電 cast, sent at him toward the target) and `b05w_arc` (each bounce, sent at where it leaves,
   -- toward the next). Both drawn at their source: a blue-white crackling burst.
-  E.b05w_cast = function(L) return burst(L, "NS_gen_b05w_cast", "B05 Q chain lightning cast at him: blue-white flash, ring, sparks, 0.5 s.", THUNDER, 150, 10) end
-  E.b05w_arc = function(L) return burst(L, "NS_gen_b05w_arc", "B05 Q chain bounce at its source: blue-white flash, ring, sparks, 0.5 s; lean.", THUNDER, 120, 8) end
+  E.b05w_cast = function(L) return burst(L, "NS_gen_b05w_cast", "B05 Q chain lightning cast at him: bolt, bright blue-white flash, ring, sparks, 0.5 s.", THUNDER, 230, 14, 210) end
+  E.b05w_arc = function(L) return burst(L, "NS_gen_b05w_arc", "B05 Q chain bounce at its source: bolt, blue-white flash, ring, sparks, 0.5 s; lean.", THUNDER, 160, 10, 150) end
 
   -- -----------------------------------------------------------------------------------------------------------------
   -- `b05e_precast` (W 天雷擊 wind-up on him) and `b05e_cast` (release). Thunder gathering over his head: a blue glow
