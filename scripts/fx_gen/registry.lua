@@ -795,5 +795,9 @@ return {
   c24e_chill_glow = { system = "NS_gen_c24e_chill", tint = { 0.47, 0.73, 1.0 } },
   c24t_hint = { system = "NS_gen_c24t_hint", tint = { 0.33, 0.87, 0.6 } },
   c24t_burst = { system = "NS_gen_c24t_burst", tint = { 0.33, 0.87, 0.6 } },
+  -- C25 茶茶 dedicated (effects_chacha.lua).
+  c25e_rupture = { system = "NS_gen_c25e_rupture", tint = { 0.87, 0.08, 0.12 } },
+  c25r_chaos_bolt_burst = { system = "NS_gen_c25r_blow", tint = { 0.87, 0.08, 0.12 } },
+  c25t_blood_ritual = { system = "NS_gen_c25t_blossom", tint = { 1.0, 0.47, 0.67 } },
   nyx_mana_burn_flames = { system = "NS_gen_b04w_fire_hit", tint = { 0.35, 0.4, 1.0 } },
 }

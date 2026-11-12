@@ -669,6 +669,8 @@ require("fx_gen.effects_sorin")(E)
 require("fx_gen.effects_takanobu")(E)
 -- C14 齋藤義龍 dedicated (effects_yoshitatsu.lua).
 require("fx_gen.effects_yoshitatsu")(E)
+-- C25 茶茶 dedicated (effects_chacha.lua).
+require("fx_gen.effects_chacha")(E)
 -- C18～C24 dedicated (effects_c18_c24.lua).
 require("fx_gen.effects_c18_c24")(E)
 

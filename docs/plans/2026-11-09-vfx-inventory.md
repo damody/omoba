@@ -1426,6 +1426,12 @@ FlowHMR 第二批（B 的 omfue 2eab55b5／主 repo f2369acb）換動作後重�
 
 驗收圖 `ingame_b125_takakage.jpg`～`ingame_b131_muneyoshi.jpg`。
 
+## 第 132 批：C25 茶茶專屬特效（C 系列完成）
+
+`effects_chacha.lua`（kit.lua）：血刃裂傷、重創、落櫻散華（3）。錄影 `target/fxgen/n14/chacha`：E 重創十字斬與環確認；W 血刃與 R 落櫻偏淡。驗收圖 `ingame_b132_chacha.jpg`。
+
+A、B、C 三個系列（36＋36＋25 位）的專屬特效到這批都已做過一輪；偏淡或沒觸發的項目都記在上面各批的表格裡。
+
 ## Runtime 待查清單（特效這邊不動 runtime）
 
 下列 cue 的特效已做好，但伺服器或前端沒有把 cue 送出，問題不在特效本身，留給 runtime 處理：
