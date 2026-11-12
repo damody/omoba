@@ -23,7 +23,8 @@ local p=b.lib('path')
 local M={}
 
 M.SLOW,M.FAST,M.FAST_MAX=0.5,2.0,2.5 -- rate bounds: level 1 within SLOW..FAST, max level at most FAST_MAX
-M.CAST_SLOW,M.CAST_FAST=0.4,2.5
+-- A cast slower than 0.6x plays at 0.6x and holds before its release (ApplyNativePreparation): not an issue.
+M.CAST_SLOW,M.CAST_FAST=0,2.5
 M.MIN_STRIDE=80 -- cm/s: the library and Mixamo runs slide 120-155
 M.ABILITY_CUT=3.3 -- an ability clip longer than this loses its follow-through to the 3 s cut
 M.MIN_PREPARATION=0.15
