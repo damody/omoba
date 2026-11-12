@@ -8,9 +8,14 @@
 --                  (omoba-core attack_phase.rs). The client maps clip start..impact onto the windup, impact..contact onto
 --                  the first 0.2 s of the backswing (MeleeHitAfterWindupSeconds) and contact..end onto the rest
 --                  (OmAnimatedUnitActor::CalculateNativeAttackPhaseCursor), so the rate is what can go wrong.
---   cast           the generic cast slot is stretched over the ability's cast_time (ApplyNativePreparation).
---   ability_<id>   plays at its own speed from the cast, cut after 1 s (CastClipSeconds).
--- Levels 1 and max_level, no items. Movement is not measured here (the client does not scale the run by speed).
+--   cast           the generic cast slot is stretched over the ability's cast_time (ApplyNativePreparation); a cast_time
+--                  under 0.15 s shows no wind-up (MinPreparationSeconds) and is not checked.
+--   ability_<id>   plays at its own speed from the cast, cut after 3 s (CastClipSeconds) or sooner by an attack or a walk.
+--   recovery       never slower than 1x: a short follow-through ends early and the stance shows (not an issue).
+-- Levels 1 and max_level, no items.
+--   move           the run's stride (the `stride` rows: the planted foot's slide, cm/s at 1x). The client plays the run at
+--                  the actor's ground speed over it, 0.7-1.5x (UpdateNativeMoveRate); a stride far under the others' means
+--                  the feet barely slide back, and the run skates at any rate.
 local source=debug.getinfo(1,'S').source:sub(2)
 package.path=assert(source:match('^(.*)[/\\]'))..'/?.lua;'..package.path
 local b=require('_bootstrap')
@@ -19,8 +24,10 @@ local M={}
 
 M.SLOW,M.FAST,M.FAST_MAX=0.5,2.0,2.5 -- rate bounds: level 1 within SLOW..FAST, max level at most FAST_MAX
 M.CAST_SLOW,M.CAST_FAST=0.4,2.5
-M.ABILITY_CUT=1.3 -- an ability clip longer than this loses its follow-through to the 1 s cut
-local WINDUP,LAG,CAST_CLIP=0.35,0.2,1.0
+M.MIN_STRIDE=80 -- cm/s: the library and Mixamo runs slide 120-155
+M.ABILITY_CUT=3.3 -- an ability clip longer than this loses its follow-through to the 3 s cut
+M.MIN_PREPARATION=0.15
+local WINDUP,LAG,CAST_CLIP=0.35,0.2,3.0
 
 local function read_csv(file)
   local slots={}
@@ -29,7 +36,10 @@ local function read_csv(file)
   assert(header and header:match('^hero,slot,clip,start,end,impact,contact'),file..' is not an OM_BODY_FACING_OUT table')
   for line in h:lines()do
     local hero,slot,clip,s,e,i,c=line:match('^([^,]+),([^,]+),([^,]+),([^,]+),([^,]+),([^,]+),([^,]+),')
-    if hero and slot~='refpose'then
+    if hero and slot=='stride'then
+      local speed=tonumber(line:match('^[^,]+,[^,]+,[^,]+,[^,]+,[^,]+,[^,]+,[^,]+,([^,]+)'))
+      slots[hero]=slots[hero]or{};slots[hero].stride={clip=clip,speed=speed}
+    elseif hero and slot~='refpose'then
       slots[hero]=slots[hero]or{}
       slots[hero][slot]=slots[hero][slot]or{clip=clip,start=tonumber(s),finish=tonumber(e),impact=tonumber(i),contact=tonumber(c)}
     end
@@ -89,7 +99,8 @@ function M.check(csv)
     end
     local i1,im=interval(1),interval(max_level)
     for slot,bind in pairs(s)do
-      if slot=='attack'or slot=='critical'or slot:match('^attack_')or slot:match('^critical_')then
+      if slot=='stride'then
+      elseif slot=='attack'or slot=='critical'or slot:match('^attack_')or slot:match('^critical_')then
         if not(bind.impact and bind.impact>bind.start and bind.impact<bind.finish)then
           issue(id,slot,bind.clip,('命中點 %.2f s 不在片段 %.2f～%.2f s 內，前端無法對時'):format(bind.impact or -1,bind.start,bind.finish))
         else
@@ -97,12 +108,15 @@ function M.check(csv)
           rows[#rows+1]={hero=id,slot=slot,clip=bind.clip,i1=i1,im=im,a=a,z=z}
           for _,part in ipairs({{'windup','前搖'},{'contact','命中段'},{'tail','收招'}})do
             local r1,r2=a[part[1]],z[part[1]]
-            if r1 and r1<M.SLOW then issue(id,slot,bind.clip,('%s 1 級 %.2f 倍，太慢'):format(part[2],r1))end
+            if r1 and r1<M.SLOW and part[1]=='windup' then issue(id,slot,bind.clip,('%s 1 級 %.2f 倍，太慢'):format(part[2],r1))end
             if r1 and r1>M.FAST then issue(id,slot,bind.clip,('%s 1 級 %.2f 倍，太快'):format(part[2],r1))end
             if r2 and r2>M.FAST_MAX then issue(id,slot,bind.clip,('%s %d 級 %.2f 倍，太快'):format(part[2],max_level,r2))end
           end
         end
       end
+    end
+    if s.stride and s.stride.speed and s.stride.speed<M.MIN_STRIDE then
+      issue(id,'move',s.stride.clip,('跑步時落地腳每秒只往後滑 %.0f cm（一般跑步 120～155），任何倍率都會滑步'):format(s.stride.speed))
     end
     -- The generic cast over each ability's first-level cast_time; each ability clip against the 1 s cut.
     local cast=s.cast
@@ -110,7 +124,7 @@ function M.check(csv)
       local aid=type(ab)=='table'and(ab.id or ab[1])or ab
       local def=abilities[aid]
       local ct=def and type(def.levels)=='table'and def.levels[1]and def.levels[1].cast_time or 0
-      if cast and ct and ct>0 then
+      if cast and ct and ct>=M.MIN_PREPARATION then
         local span=cast.finish-cast.start
         local rate=span/ct
         if rate>M.CAST_FAST or rate<M.CAST_SLOW then

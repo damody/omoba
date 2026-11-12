@@ -12,6 +12,13 @@ return function(ctx)
   local M = {}
   local looks = ctx.include("templates/status_looks.lua")
 
+  -- A status the caster's body shows (an animation overlay, as templates/buffs.lua's sniper_mode): Unreal plays the
+  -- hero's state slot for it (moba_tripo_hero_visuals.lua state_slots). Presentation only.
+  local overlays = {
+    -- 仙石秀久 旋焰斬: the whirl (spin_whirl turns the mesh, 2026-11-12 巡檢).
+    a22w_whirl = { overlay = "a22w_whirl", priority = 90 },
+  }
+
   local function sorted_keys(t)
     local keys = {}
     for k in pairs(t) do keys[#keys + 1] = k end
@@ -55,7 +62,7 @@ return function(ctx)
         if (s.visibility == "buff" or s.visibility == "debuff") and not taken_id[s.id] and not taken_key[key] then
           taken_id[s.id], taken_key[key] = true, true
           local name = s.text and s.text.zh_TW and s.text.zh_TW.name or s.id
-          out[#out + 1] = { id = s.id, display_name = name, runtime_id = key, ue = { native_only = true },
+          out[#out + 1] = { id = s.id, display_name = name, runtime_id = key, ue = { native_only = true, animation_overlay = overlays[s.id] },
             public = public_key[key] or nil }
         end
       end

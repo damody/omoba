@@ -44,24 +44,28 @@ return function(ctx)
     omatsu={idle='Idle_Loop',attack='Mx_Throw_Short',critical='Mx_Throw_Short',impact=0.6},
     oichi={idle='Idle_Talking_Loop',attack='Mx_Throw_Short',critical='Mx_Throw_Short',impact=0.6},
     -- Empty-handed H3.1 rig (finger metacarpals; explicit retarget chains in its manifest).
-    tokugawa_ieyasu={idle='Idle_Loop',cast='Mx_Throw_Short',attack='Mx_Sword_Inward',critical='Mx_Sword_Outward',impact=0.3,contact=0.59,critical_impact=0.72,critical_contact=0.87,critical_start=0.15,
+    -- 仙石秀久: the first-version sword pair; the flame whirl's overlay loops the inward slash on a spinning mesh.
+    sengoku_hidehisa={idle='Idle_Loop',cast='Mx_Throw_Short',cast_start=0.1,cast_end=0.6,attack='Mx_Sword_Inward',critical='Mx_Sword_Outward',
+      impact=0.3,contact=0.59,critical_impact=0.72,critical_contact=0.87,critical_start=0.15,
+      extra={spin_whirl={'Mx_Sword_Inward',true}},state_slots={a22w_whirl='spin_whirl'}},
+    tokugawa_ieyasu={idle='Idle_Loop',cast='Mx_Throw_Short',cast_start=0.1,cast_end=0.6,attack='Mx_Sword_Inward',critical='Mx_Sword_Outward',impact=0.3,contact=0.59,critical_impact=0.72,critical_contact=0.87,critical_start=0.15,
       extra={death={'Mx_Death_Back',false},['ability_a01_heaven_net']={'Mx_Throw',false},['ability_a01_mikawa_valor']={'Mx_Charge',false},['ability_a01_thunder_blade']={'Mx_Sword_Slash',false},['ability_a01_tosho_gongen']={'Mx_Cast_Two',false}}},
-    yamagata_masakage={idle='Idle_Loop',cast='Mx_Throw_Short',attack='Mx_Sword_Inward',critical='Mx_Sword_Slash',impact=0.3,contact=0.59,critical_impact=0.47,critical_contact=0.64,
+    yamagata_masakage={idle='Idle_Loop',cast='Mx_Throw_Short',cast_start=0.1,cast_end=0.6,attack='Mx_Sword_Inward',critical='Mx_Sword_Slash',impact=0.3,contact=0.59,critical_impact=0.47,critical_contact=0.64,
       extra={['ability_b20_red_charge']={'Mx_Battlecry',false},['ability_b20_rock_rush']={'Mx_Throw',false},['ability_b20_ruin_wave']={'Mx_Axe_Smash',false}}},
     okuma_tomohide={idle='Mx_Axe2_Idle',idle_2='Mx_Axe2_Idle',idle_3='Mx_Axe2_Idle',move='Mx_Axe2_Jog',hit='Mx_Axe2_Hit',cast='Mx_Axe2_Slash',attack='Mx_Axe2_Swing',critical='Mx_Axe2_Swing',impact=0.5,contact=0.67,critical_impact=0.5,critical_contact=0.67,
       extra={['ability_b26_blood_fury']={'Mx_Axe2_Battlecry',false},['ability_b26_charging_wave']={'Mx_Axe2_Channel',false},['ability_b26_release_wave']={'Mx_Axe2_Swing',false},['ability_b26_unstoppable']={'Mx_Axe2_Charge',false}}},
-    sasaki_kojiro={idle='Idle_Loop',cast='Mx_Throw_Short',attack='Mx_Sword_Inward',critical='Mx_Sword_Outward',impact=0.3,contact=0.59,critical_impact=0.72,critical_contact=0.87,
+    sasaki_kojiro={idle='Idle_Loop',cast='Mx_Throw_Short',cast_start=0.1,cast_end=0.6,attack='Mx_Sword_Inward',critical='Mx_Sword_Outward',impact=0.3,contact=0.59,critical_impact=0.72,critical_contact=0.87,
       extra={['ability_c22_dream_mist']={'Mx_Sword_Draw',false},['ability_c22_flying_swallow']={'Mx_Sword_Slash',false},['ability_c22_ganryu']={'Mx_Battlecry',false},['ability_c22_swallow_nest']={'Mx_Cast_Two',false}}},
-    otani_yoshitsugu={idle='Idle_Loop',cast='Mx_Throw_Short',attack='Mx_Throw_Short',critical='Mx_Throw_Short',impact=0.6,
+    otani_yoshitsugu={idle='Idle_Loop',cast='Mx_Throw_Short',cast_start=0.1,cast_end=0.6,attack='Mx_Throw_Short',critical='Mx_Throw_Short',impact=0.6,
       extra={death={'Mx_Death_Back',false},['ability_a12_awe']={'Mx_Cast_Two',false},['ability_a12_insight_flash']={'Mx_Cast_Two',false},['ability_a12_mystic_arrow']={'Mx_Throw',false},['ability_a12_mystic_pierce']={'Mx_Battlecry',false},['ability_a12_mystic_possession']={'Mx_Channel',false}}},
-    maeda_toshiie={idle='Idle_Loop',cast='Mx_Throw_Short',attack='Mx_Spear_Thrust',critical='Mx_Sweep',impact=0.6,contact=0.74,critical_impact=0.35,critical_contact=0.58,
+    maeda_toshiie={idle='Idle_Loop',cast='Mx_Throw_Short',cast_start=0.1,cast_end=0.6,attack='Mx_Spear_Thrust',critical='Mx_Sweep',impact=0.6,contact=0.74,critical_impact=0.35,critical_contact=0.58,
       extra={['ability_a14_divine_strike']={'Mx_Spear_Upward',false},['ability_a14_impact_spear']={'Mx_Sweep',false},['ability_a14_spear_fury']={'Mx_Battlecry',false}}},
     kojima_sadaoki={idle='Fh_KojimaSadaoki_Idle',idle_2='Fh_KojimaSadaoki_Idle',idle_3='Fh_KojimaSadaoki_Idle',move='Fh_KojimaSadaoki_Move',hit='Fh_KojimaSadaoki_Hit',cast='Fh_KojimaSadaoki_Cast',
       attack='Fh_KojimaSadaoki_Attack',critical='Fh_KojimaSadaoki_Critical',impact=0.45,contact=0.65,critical_impact=0.9,critical_contact=1.1,critical_start=0.35,critical_end=1.75,cast_start=4.18,cast_end=4.78,
       extra={attack_2={'Fh_KojimaSadaoki_Attack2',false,0.45,0.65},attack_3={'Fh_KojimaSadaoki_Attack3',false,0.45,0.65},critical_2={'Fh_KojimaSadaoki_Critical2',false,0.9,1.1,0.35,1.75},critical_3={'Fh_KojimaSadaoki_Critical3',false,0.9,1.1,0.35,1.75},death={'Fh_KojimaSadaoki_Death',false},['ability_b27_horsemanship']={'Fh_KojimaSadaoki_Horsemanship',false},['ability_b27_mighty_strike']={'Fh_KojimaSadaoki_MightyStrike',false},['ability_b27_fearless_charge']={'Fh_KojimaSadaoki_FearlessCharge',false},['ability_b27_rending_blade']={'Fh_KojimaSadaoki_RendingBlade',false}}},
     shimazu_yoshihiro={idle='Mx_Axe2_Idle',idle_2='Mx_Axe2_Idle',idle_3='Mx_Axe2_Idle',move='Mx_Axe2_Jog',hit='Mx_Axe2_Hit',cast='Mx_Axe2_Slash',attack='Mx_Axe2_Swing',critical='Mx_Axe2_Swing',impact=0.5,contact=0.67,critical_impact=0.5,critical_contact=0.67,
       extra={['ability_c03_iron_hammer']={'Mx_Axe2_Slash',false},['ability_c03_iron_shirt']={'Mx_Axe2_Battlecry',false},['ability_c03_quake_axe']={'Mx_Axe2_Swing',false}}},
-    maeda_keiji={idle='Idle_Loop',cast='Mx_Throw_Short',attack='Mx_Spear_Thrust',critical='Mx_Sweep',impact=0.6,contact=0.74,critical_impact=0.35,critical_contact=0.58,
+    maeda_keiji={idle='Idle_Loop',cast='Mx_Throw_Short',cast_start=0.1,cast_end=0.6,attack='Mx_Spear_Thrust',critical='Mx_Sweep',impact=0.6,contact=0.74,critical_impact=0.35,critical_contact=0.58,
       extra={death={'Mx_Death_Back',false},['ability_c05_flash_thunder']={'Mx_Channel',false},['ability_c05_matsukaze']={'Mx_Battlecry',false},['ability_c05_thunder_dance']={'Mx_Spear_Upward',false}}},
     nohime={idle='Mx_Pistols_Idle',idle_2='Mx_Pistols_Idle',idle_3='Mx_Pistols_Idle',move='Mx_Pistols_Jog',hit='Mx_Pistols_Hit',cast='Mx_Pistol_Fire_R',attack='Mx_Pistol_Fire_R',critical='Mx_Pistol_Fire_R',impact=0.2,
       extra={death={'Mx_Death_Back',false},attack_left={'Mx_Pistol_Fire_L',false,0.2},critical_left={'Mx_Pistol_Fire_L',false,0.2},['ability_a26_powder_kick']={'Mx_Spin_Kick',false},['ability_a26_scorching_bomb']={'Mx_Throw',false},['ability_a26_volley']={'Mx_Pistols_Volley',false}}},
@@ -200,8 +204,12 @@ return function(ctx)
     ishikawa_goemon='melee',
   }
   for hero,kind in pairs(first_version)do
-    definitions[hero]=definitions[hero] or kind=='ranged' and {idle='Idle_Loop',attack='Spell_Simple_Shoot',critical='Spell_Simple_Shoot',impact=0.3}
-      or {idle='Idle_Loop',attack='Sword_Attack',critical='Sword_Attack',impact=0.65,attack_start=0.2,critical_start=0.2}
+    -- 2026-11-12 巡檢: the library's Sword_Attack / Spell_Simple_Shoot faced 40-108 degrees off the front; Mixamo clips that
+    -- pass HeroBodyFacesFront on other heroes replace them (Tokugawa's sword pair, Oichi's throw; the cast up to its release).
+    definitions[hero]=definitions[hero] or kind=='ranged' and {idle='Idle_Loop',attack='Mx_Throw_Short',critical='Mx_Throw_Short',impact=0.6,
+        cast='Mx_Throw_Short',cast_start=0.1,cast_end=0.6}
+      or {idle='Idle_Loop',cast='Mx_Throw_Short',cast_start=0.1,cast_end=0.6,attack='Mx_Sword_Inward',critical='Mx_Sword_Outward',
+        impact=0.3,contact=0.59,critical_impact=0.72,critical_contact=0.87,critical_start=0.15}
   end
   -- Heroes whose Tripo rig and retargeted clips are imported and verified.
   local imported={saika_magoichi=true,date_masamune=true,omatsu=true,oichi=true,inahime=true,asai_nagamasa=true,
