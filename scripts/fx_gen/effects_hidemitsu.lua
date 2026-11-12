@@ -71,7 +71,7 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_c02e_flash",
-      comment = "C02 W lake flash: afterimage glow, splash, ring 60 -> 240 cm, 0.6 s.",
+      comment = "C02 W lake flash: afterimage glow, splash, 0.6 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.27, 0.8, 0.93, 1.0)" },
       dur = 0.8,
       bounds = "box(-280.0, -280.0, -20.0, 280.0, 280.0, 300.0)",
@@ -79,7 +79,6 @@ return function(E)
         L.glow({ name = "NE_After", comment = "Afterimage 300 cm.", material = "gen_glow", life = 0.45, z = 100, camera = 30, from = 300, to = 200, color = c(LAKE, 1.1, fade) }),
         L.sparks({ name = "NE_Splash", comment = "22 drops.", count = 22, z = 20, shape = "ring", radius = 40, speed = { 150, 300 }, up = 300, drag = 2.0, life = { 0.35, 0.55 }, size = { 5, 16 },
           color = c(LAKE, 1.2, fade), camera = 25 }),
-        L.ground({ name = "NE_Ring", comment = "Ring 60 -> 380 cm.", material = "gen_shock", life = 0.5, from = 60, to = 380, ease = "out", z = 4, color = c(LAKE, 1.5, fade) }),
       },
     })
   end
@@ -91,12 +90,11 @@ return function(E)
     local r = radius(400)
     return L.system({
       name = "NS_gen_c02t_tempest",
-      comment = "C02 R tempest: aqua ring at the 400 edge, water swirl 220 cm at his feet; loops.",
+      comment = "C02 R tempest: water swirl 220 cm at his feet; loops. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.27, 0.8, 0.93, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = ("box(%s, %s, -20.0, %s, %s, 240.0)"):format(-r - 80, -r - 80, r + 80, r + 80),
       emitters = {
-        L.ground({ name = "NE_Edge", comment = "Edge ring.", material = "gen_ring", life = 1.0, rate = 1.2, loop = "Infinite", from = r * 1.94, to = r * 2, z = 4, color = c(LAKE, 0.9, "0.7 * " .. PULSE) }),
         L.emitter({ name = "NE_Swirl", comment = "Swirl 220 cm.", material = "gen_swirl", life = 1.0, rate = 1.5, loop = "Infinite", face = "ground", spawn = { L.pos(0, 0, 5) },
           update = { "float Particles.SpriteRotation = hlsl { Particles.NormalizedAge * 240.0 };",
             ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 220.0 * %s };"):format(L.S), L.color(c(LAKE, 1.0, "0.8 * " .. PULSE)) } }),
@@ -116,7 +114,6 @@ return function(E)
       emitters = {
         L.sparks({ name = "NE_Splash", comment = "8 drops.", count = 8, z = 20, shape = "ring", radius = 30, speed = { 80, 160 }, up = 260, drag = 2.0, life = { 0.3, 0.45 }, size = { 5, 15 },
           color = c(LAKE, 1.2, fade), camera = 30 }),
-        L.ground({ name = "NE_Ring", comment = "Ring 40 -> 170 cm.", material = "gen_shock", life = 0.3, from = 40, to = 170, ease = "out", z = 4, color = c(LAKE, 1.0, fade) }),
       },
     })
   end
@@ -133,10 +130,9 @@ return function(E)
       emitters = {
         L.glow({ name = "NE_Cuts", comment = ("Crossed cuts %d cm."):format(size), material = "gen_cut_cross", life = 0.35, z = 100, camera = 40, from = size * 0.8, to = size, color = c(col, 1.2, fade) }),
         L.glow({ name = "NE_Flash", comment = "Flash.", material = "gen_glow", life = 0.2, z = 100, camera = 40, from = size * 0.5, to = size * 0.7, color = c(col, 0.7, fade) }),
-        L.ground({ name = "NE_Ring", comment = "Ring.", material = "gen_shock", life = 0.35, from = 60, to = size * 1.1, ease = "out", z = 4, color = c(col, 0.9, fade) }),
       },
     })
   end
-  E.c02t_execute = function(L) return execute(L, "NS_gen_c02t_execute", "C02 R execution: crimson crossed cuts 260 cm, flash, ring, 0.6 s.", EXEC, 260) end
-  E.c02t_execute_fail = function(L) return execute(L, "NS_gen_c02t_execute_fail", "C02 R leap without a kill: steel crossed cuts 170 cm, flash, ring, 0.6 s.", STEEL, 170) end
+  E.c02t_execute = function(L) return execute(L, "NS_gen_c02t_execute", "C02 R execution: crimson crossed cuts 260 cm, flash, 0.6 s. No ring (vfx shape inventory 2026-11-12).", EXEC, 260) end
+  E.c02t_execute_fail = function(L) return execute(L, "NS_gen_c02t_execute_fail", "C02 R leap without a kill: steel crossed cuts 170 cm, flash, 0.6 s. No ring (vfx shape inventory 2026-11-12).", STEEL, 170) end
 end

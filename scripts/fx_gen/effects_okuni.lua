@@ -16,7 +16,7 @@ return function(E)
   E.c04w_dance = function(L)
     return L.system({
       name = "NS_gen_c04w_dance",
-      comment = "C04 Q swift dance: 3 rose petals circling her, a ring at her feet; loops, lean.",
+      comment = "C04 Q swift dance: 3 rose petals circling her, loops, lean. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.93, 0.33, 0.6, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 240.0)",
@@ -24,7 +24,6 @@ return function(E)
         L.emitter({ name = "NE_Petals", comment = "3 petals orbiting 65 cm out.", material = "gen_star", life = 1.0, count = 3, dur = 1.0, loop = "Infinite", camera = 25,
           update = { ("Position Particles.Position = hlsl { float3(cos(float(Particles.UniqueID) * 2.0944 + Particles.Age * 6.0) * 65.0, sin(float(Particles.UniqueID) * 2.0944 + Particles.Age * 6.0) * 65.0, 40.0 + 30.0 * Particles.NormalizedAge) * %s };"):format(L.S),
             ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 30.0 * %s };"):format(L.S), L.color(c(ROSE, 1.1, "1.0")) } }),
-        L.ground({ name = "NE_Ring", comment = "Ring 120 cm.", material = "gen_ring", life = 1.0, rate = 1.5, loop = "Infinite", from = 115, to = 125, z = 4, color = c(ROSE, 0.8, "0.6 * " .. PULSE) }),
       },
     })
   end
@@ -36,12 +35,11 @@ return function(E)
     local r = radius(500)
     return L.system({
       name = "NS_gen_c04e_wither",
-      comment = "C04 W withering dance: green-grey ring at the 500 edge, wisps round her; loops.",
+      comment = "C04 W withering dance: wisps round her; loops. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.47, 0.67, 0.33, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = ("box(%s, %s, -20.0, %s, %s, 260.0)"):format(-r - 80, -r - 80, r + 80, r + 80),
       emitters = {
-        L.ground({ name = "NE_Edge", comment = "Edge ring.", material = "gen_ring", life = 1.0, rate = 1.2, loop = "Infinite", from = r * 1.94, to = r * 2, z = 4, color = c(WITHER, 0.9, "0.6 * " .. PULSE) }),
         L.sparks({ name = "NE_Wisps", comment = "6 wisps a second.", rate = 6, loop = "Infinite", z = 30, shape = "ring", radius = 80, speed = { 10, 30 }, up = 90, drag = 1.0, life = { 0.6, 0.9 },
           size = { 20, 40 }, material = "gen_smoke", color = c(WITHER, 0.7, L.FADE), camera = 20 }),
       },
@@ -89,13 +87,12 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_c04t_music",
-      comment = "C04 R bewitching dance cast: rose flash, ring 60 -> 260 cm, motes rising, 0.7 s.",
+      comment = "C04 R bewitching dance cast: rose flash, motes rising, 0.7 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.93, 0.33, 0.6, 1.0)" },
       dur = 0.9,
       bounds = "box(-300.0, -300.0, -20.0, 300.0, 300.0, 320.0)",
       emitters = {
         L.glow({ name = "NE_Flash", comment = "Flash 180 cm.", material = "gen_glow", life = 0.25, z = 100, camera = 40, from = 130, to = 190, color = c(ROSE, 0.8, fade) }),
-        L.ground({ name = "NE_Ring", comment = "Ring 60 -> 260 cm.", material = "gen_shock", life = 0.4, from = 60, to = 260, ease = "out", z = 4, color = c(ROSE, 1.0, fade) }),
         L.sparks({ name = "NE_Motes", comment = "12 motes rising.", count = 12, z = 40, shape = "ring", radius = 60, speed = { 20, 50 }, up = 250, drag = 1.0, life = { 0.45, 0.65 },
           size = { 6, 16 }, material = "gen_star", color = c(ROSE, 1.2, fade), camera = 30 }),
       },
@@ -106,14 +103,13 @@ return function(E)
   E.c04t_trance = function(L)
     return L.system({
       name = "NS_gen_c04t_trance",
-      comment = "C04 R bewitched: rose swirl over its head, ring at its feet; loops.",
+      comment = "C04 R bewitched: rose swirl over its head, loops. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.93, 0.33, 0.6, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 300.0)",
       emitters = {
         L.glow({ name = "NE_Swirl", comment = "Swirl 110 cm over its head.", material = "gen_swirl", life = 1.0, rate = 2, loop = "Infinite", z = 220, camera = 30, from = 105, to = 115, spin = true,
           color = c(ROSE, 1.0, "0.9 * " .. PULSE) }),
-        L.ground({ name = "NE_Ring", comment = "Ring 130 cm.", material = "gen_ring", life = 1.0, rate = 1.5, loop = "Infinite", from = 125, to = 135, z = 4, color = c(ROSE, 1.0, "0.8 * " .. PULSE) }),
       },
     })
   end

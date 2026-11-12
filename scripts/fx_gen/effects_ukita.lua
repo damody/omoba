@@ -34,13 +34,12 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_a23w_inject",
-      comment = "A23 Q blood curse cast: crimson-violet flash, ring snapping in, blood drops, 0.4 s.",
+      comment = "A23 Q blood curse cast: crimson-violet flash, blood drops, 0.4 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.15, 0.45, 1.0)" },
       dur = 0.7,
       bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 280.0)",
       emitters = {
         L.glow({ name = "NE_Flash", comment = "Crimson-violet flash 130 cm.", material = "gen_glow", life = 0.18, z = 110, camera = 40, from = 100, to = 140, color = c(CURSE, 0.9, fade) }),
-        L.ground({ name = "NE_Ring", comment = "Ring 200 -> 70 cm.", material = "gen_ring", life = 0.3, from = 200, to = 70, ease = "out", z = 4, color = c(CURSE, 1.0, fade) }),
         L.sparks({ name = "NE_Drops", comment = "8 blood drops.", count = 8, z = 110, radius = 25, speed = { 60, 150 }, up = -40, drag = 1.5, life = { 0.25, 0.45 }, size = { 5, 24 },
           color = c(CURSE, 1.3, fade), camera = 30 }),
       },
@@ -55,7 +54,7 @@ return function(E)
     local edge = r * 2
     return L.system({
       name = "NS_gen_a23w_burst",
-      comment = "A23 Q curse burst: crimson flash, ring to the 300 edge, dark sigil, blood thrown up, 0.6 s.",
+      comment = "A23 Q curse burst: crimson flash, dark sigil, blood thrown up, 0.6 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.15, 0.45, 1.0)" },
       dur = 0.9,
       bounds = ("box(%s, %s, -20.0, %s, %s, 320.0)"):format(-r - 80, -r - 80, r + 80, r + 80),
@@ -63,7 +62,6 @@ return function(E)
         L.glow({ name = "NE_Flash", comment = "Crimson flash 220 cm.", material = "gen_glow", life = 0.18, z = 90, camera = 40, from = 160, to = 240, color = c(CURSE, 0.9, fade) }),
         L.emitter({ name = "NE_Sigil", comment = "Dark curse sigil 0.6 of the edge.", material = "gen_arcane", life = 0.6, count = 1, dur = 0.9, face = "ground", spawn = { L.pos(0, 0, 4), SPIN },
           update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * %s * %s };"):format(L.num(edge * 0.6), L.S), L.color(c(CURSE, 0.8, PULSE)) } }),
-        L.ground({ name = "NE_Wave", comment = "Ring 80 cm -> the edge.", material = "gen_shock", life = 0.28, from = 80, to = edge, ease = "out", z = 6, color = c(CURSE, 0.9, fade) }),
         L.sparks({ name = "NE_Blood", comment = "14 blood streaks thrown up.", count = 14, z = 30, shape = "ring", radius = 30, speed = { 150, 350 }, up = 450, drag = 2.0, life = { 0.3, 0.5 },
           size = { 6, 40 }, color = c(CURSE, 1.3, fade), camera = 25 }),
       },
@@ -76,15 +74,11 @@ return function(E)
   E.a23e_chain = function(L)
     return L.system({
       name = "NS_gen_a23e_chain",
-      comment = "A23 W soul bind: crimson-violet shackle rings round its waist and feet, chain glints; loops.",
+      comment = "A23 W soul bind: crimson-violet shackle rings round its waist and feet, chain glints; loops. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.15, 0.45, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-160.0, -160.0, -20.0, 160.0, 160.0, 260.0)",
       emitters = {
-        L.ground({ name = "NE_Waist", comment = "Shackle ring 120 cm at the waist.", material = "gen_ring", life = 1.0, rate = 2, loop = "Infinite", from = 115, to = 125, z = 90,
-          color = c(CURSE, 1.0, "0.7 * " .. PULSE) }),
-        L.ground({ name = "NE_Feet", comment = "Shackle ring 140 cm at the feet.", material = "gen_ring", life = 1.0, rate = 2, loop = "Infinite", from = 135, to = 145, z = 4,
-          color = c(CURSE, 0.9, "0.6 * " .. PULSE) }),
         L.sparks({ name = "NE_Links", comment = "6 chain glints a second round it.", rate = 6, loop = "Infinite", z = 90, shape = "ring", radius = 60, speed = { 20, 50 }, up = 0, drag = 1.0,
           life = { 0.3, 0.5 }, size = { 6, 24 }, material = "gen_star", color = c(CURSE, 1.3, L.FADE), camera = 30 }),
       },
@@ -175,14 +169,13 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_a23t_cast",
-      comment = "A23 R yomi flame cast: pale underworld pillar, ring, pale wisps rising, 0.8 s.",
+      comment = "A23 R yomi flame cast: pale underworld pillar, pale wisps rising, 0.8 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.6, 0.8, 1.0, 1.0)" },
       dur = 1.1,
       bounds = "box(-260.0, -260.0, -20.0, 260.0, 260.0, 520.0)",
       emitters = {
         L.emitter({ name = "NE_Pillar", comment = "Pale pillar 200 x 440 cm.", material = "gen_streak", life = 0.5, count = 1, dur = 1.1, camera = 20, face = "axis", spawn = { L.pos(0, 0, 220) },
           update = { ("Vector2 Particles.SpriteSize = hlsl { float2(200.0 * (1.0 - 0.6 * Particles.NormalizedAge), 440.0) * %s };"):format(L.S), L.color(c(YOMI, 1.0, PULSE)) } }),
-        L.ground({ name = "NE_Ring", comment = "Ring 60 -> 260 cm.", material = "gen_shock", life = 0.35, from = 60, to = 260, ease = "out", z = 5, color = c(YOMI, 0.8, fade) }),
         flames(L, { name = "NE_Wisps", comment = "12 pale flame wisps rising.", count = 12, dur = 1.1, z = 20, shape = ring(L, 50), up = 260, size = { 90, 40 }, col = YOMI }),
       },
     })

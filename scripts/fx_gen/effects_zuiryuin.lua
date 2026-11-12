@@ -25,13 +25,12 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_a21d_steal",
-      comment = "A21 D mana steal: blue flash, ring snapping in, blue motes rising, 0.5 s.",
+      comment = "A21 D mana steal: blue flash, blue motes rising, 0.5 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.3, 0.55, 1.0, 1.0)" },
       dur = 0.8,
       bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 300.0)",
       emitters = {
         L.glow({ name = "NE_Flash", comment = "Blue flash 130 cm.", material = "gen_glow", life = 0.18, z = 110, camera = 40, from = 100, to = 140, color = c(MANA, 0.9, fade) }),
-        L.ground({ name = "NE_Ring", comment = "Ring 200 -> 70 cm.", material = "gen_ring", life = 0.3, from = 200, to = 70, ease = "out", z = 4, color = c(MANA, 1.0, fade) }),
         L.sparks({ name = "NE_Motes", comment = "10 blue motes rising.", count = 10, z = 60, shape = "ring", radius = 40, speed = { 5, 20 }, up = 260, drag = 1.0, life = { 0.4, 0.6 },
           size = { 6, 30 }, color = c(MANA, 1.3, fade), camera = 25 }),
       },
@@ -66,14 +65,12 @@ return function(E)
     local edge = r * 2
     return L.system({
       name = "NS_gen_a21e_press",
-      comment = "A21 W energy press: blue ring crushing in, burst flash, ring out to the 350 edge, mana shards, 0.7 s.",
+      comment = "A21 W energy press: burst flash, mana shards, 0.7 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.3, 0.55, 1.0, 1.0)" },
       dur = 1.0,
       bounds = ("box(%s, %s, -20.0, %s, %s, 300.0)"):format(-r - 80, -r - 80, r + 80, r + 80),
       emitters = {
-        L.ground({ name = "NE_Crush", comment = "Ring 260 -> 60 cm in 0.15 s.", material = "gen_ring", life = 0.15, from = 260, to = 60, z = 4, color = c(MANA, 1.1, "1.0") }),
         L.glow({ name = "NE_Flash", comment = "Pearl-blue flash 200 cm.", material = "gen_glow", life = 0.18, at = 0.14, z = 100, camera = 40, from = 150, to = 220, color = c(MANA, 0.9, fade) }),
-        L.ground({ name = "NE_Wave", comment = "Ring 80 cm -> the edge.", material = "gen_shock", life = 0.3, at = 0.14, from = 80, to = edge, ease = "out", z = 5, color = c(MANA, 0.9, fade) }),
         L.sparks({ name = "NE_Shards", comment = "14 mana shards thrown out.", count = 14, at = 0.14, z = 90, radius = 20, speed = { 300, 600 }, up = 80, drag = 2.5, life = { 0.2, 0.4 },
           size = { 6, 34 }, color = c(PEARL, 1.3, fade), camera = 35 }),
       },
@@ -86,13 +83,12 @@ return function(E)
   E.a21r_pearl = function(L)
     return L.system({
       name = "NS_gen_a21r_pearl",
-      comment = "A21 E pearl shot: pearl of light with a lotus halo, short trail left behind; loops, lean.",
+      comment = "A21 E pearl shot: pearl of light with a lotus halo, short trail left behind; loops, lean. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.5, 0.7, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-300.0, -300.0, -50.0, 300.0, 300.0, 300.0)",
       emitters = {
         L.glow({ name = "NE_Pearl", comment = "Pearl 50 cm.", material = "gen_glow", life = 0.06, rate = 25, loop = "Infinite", z = 90, camera = 35, from = 50, to = 50, color = c(PEARL, 1.3, "1.0") }),
-        L.glow({ name = "NE_Halo", comment = "Lotus halo 100 cm.", material = "gen_glow", life = 0.06, rate = 25, loop = "Infinite", z = 90, camera = 30, from = 100, to = 100, color = c(LOTUS, 0.6, "1.0") }),
         L.sparks({ name = "NE_Trail", comment = "12 glints a second left behind.", rate = 12, loop = "Infinite", world = true, z = 90, radius = 15, speed = { 5, 15 }, drag = 1.0,
           life = { 0.15, 0.25 }, size = { 5, 24 }, color = c(PEARL, 1.2, L.FADE), camera = 20 }),
       },
@@ -104,14 +100,13 @@ return function(E)
   E.a21r_regen = function(L)
     return L.system({
       name = "NS_gen_a21r_regen",
-      comment = "A21 E disc regen: lotus glints rising round the ally, faint pink ring; loops, lean.",
+      comment = "A21 E disc regen: lotus glints rising round the ally, loops, lean. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.5, 0.7, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 260.0)",
       emitters = {
         L.sparks({ name = "NE_Petals", comment = "5 lotus glints a second rising.", rate = 5, loop = "Infinite", z = 20, shape = "ring", radius = 45, speed = { 5, 15 }, up = 120, drag = 1.0,
           life = { 0.6, 0.9 }, size = { 8, 28 }, material = "gen_star", color = c(LOTUS, 1.1, L.FADE), camera = 25 }),
-        L.ground({ name = "NE_Ring", comment = "Pink ring 130 cm.", material = "gen_ring", life = 1.0, rate = 1.5, loop = "Infinite", from = 125, to = 135, z = 4, color = c(LOTUS, 0.7, "0.5 * " .. PULSE) }),
       },
     })
   end
