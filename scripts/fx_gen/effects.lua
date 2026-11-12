@@ -559,5 +559,7 @@ require("fx_gen.effects_sengoku")(E)
 require("fx_gen.effects_ukita")(E)
 -- A24 佐久間盛政 dedicated (effects_sakuma.lua).
 require("fx_gen.effects_sakuma")(E)
+-- A25 織田信長 dedicated (effects_nobunaga.lua).
+require("fx_gen.effects_nobunaga")(E)
 
 return E

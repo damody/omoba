@@ -62,11 +62,6 @@ return {
   c17w_chain = { system = "NS_gen_chain", tint = { 1.0, 0.6, 0.85 } },
   runtime_tether = { system = "NS_gen_chain", tint = { 0.35, 0.55, 1.0 } },
   -- Batch 9: Oda Nobunaga (a25), crimson calamity and violet lightning: in-game review found the rule-mapped ones weak.
-  a25w_cast = { system = "NS_gen_spell_cast", tint = { 0.55, 0.12, 1.0 } },
-  a25w_bolt = { system = "NS_gen_energy_bolt", tint = { 0.65, 0.35, 1.0 }, loop = true, face = true },
-  a25w_hit = { system = "NS_gen_holy_strike", tint = { 0.55, 0.12, 1.0 } },  -- batch 11: more saturated, read white
-  a25e_spikes = { system = "NS_gen_spikes", tint = { 1.0, 0.12, 0.18 } },
-  a25t_victory_spin = { system = "NS_gen_aura_flame", tint = { 1.0, 0.15, 0.2 } },
   -- Batch 9: every timed status on a hero with no look of its own (#8; OmUnitActor SyncStatusCue), and channelling (#17).
   -- Batch 13: champagne, not orange: the orange one clashed with a dozen fire / blade skills (fx_overlap_check).
   fx_buff_generic = { system = "NS_gen_aura_motes", tint = { 1.0, 0.88, 0.7 } },
@@ -368,5 +363,16 @@ return {
   a24r_aura = { system = "NS_gen_a24r_aura", tint = { 1.0, 0.1, 0.05 }, loop = true, face = true },
   a24t_slam = { system = "NS_gen_a24t_slam", tint = { 1.0, 0.1, 0.05 } },
   a24t_aura = { system = "NS_gen_a24t_aura", tint = { 1.0, 0.1, 0.05 }, loop = true, face = true },
+  -- A25 織田信長 dedicated (effects_nobunaga.lua).
+  a25w_cast = { system = "NS_gen_a25w_cast", tint = { 0.75, 0.6, 1.0 } },
+  a25w_bolt = { system = "NS_gen_a25w_bolt", tint = { 0.75, 0.6, 1.0 }, loop = true, face = true },
+  a25w_hit = { system = "NS_gen_a25w_hit", tint = { 0.75, 0.6, 1.0 } },
+  a25e_spikes = { system = "NS_gen_a25e_thorns", tint = { 1.0, 0.1, 0.15 } },
+  a25r_crit_sound = { system = "NS_gen_a25r_crit", tint = { 1.0, 0.1, 0.15 } },
+  a25t_model_scale = { system = "NS_gen_a25t_cast", tint = { 1.0, 0.1, 0.15 } },
+  a25t_victory_spin = { system = "NS_gen_a25t_barrier", tint = { 1.0, 0.1, 0.15 }, loop = true, face = true },
+  a25t_tornado = { system = "NS_gen_a25t_tornado", tint = { 1.0, 0.1, 0.15 }, loop = true, face = true },
+  a25t_small_tornado = { system = "NS_gen_a25t_small_tornado", tint = { 1.0, 0.1, 0.15 } },
+  a25d_press_cast = { system = "NS_gen_a25d_tenka", tint = { 1.0, 0.75, 0.3 } },
   nyx_mana_burn_flames = { system = "NS_gen_b04w_fire_hit", tint = { 0.35, 0.4, 1.0 } },
 }

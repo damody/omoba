@@ -1116,3 +1116,14 @@ catalog 共 1095 cue（`docs/character_pipeline/presentation/cue-catalog.md`）�
   - `a24t_slam`（浴血侵攻，範圍 500 暈眩）→ `NS_gen_a24t_slam`：到 500 邊界的血爆；`a24t_aura`（浴血 17 秒）→ `NS_gen_a24t_aura`：腳下黑紅霧、猩紅火舌、光點，循環。
 - **規則：script cue 的 loop 系統不會去重**。`OmUnitActor.cpp` 230 行附近，每次送出 script cue 都開一個新實例，loop 的實例沒有 duration 時會持續 20 秒。血盾第一版做成 loop，一局送 33 次，盾光一層層疊上去（b66）。改成一次性閃光後重錄（b66b）。之後同一個 cue 會被反覆送出、又沒有 duration 的，一律做成一次性。
 - 實機（`target/fxgen/b66b/sakuma_morimasa`，live 執行檔）：12 個 cue 都實機確認。`fx_overlap_check` 指出血盾和他自己其他技能同色，屬同一位英雄同色系，預期內。驗收圖 `ingame_b66_sakuma.jpg`。
+
+## 第 67 批：織田信長專屬特效（導雷、厄災之棘、壓切、深紅障壁、天下布武）
+
+- 新檔 `scripts/fx_gen/effects_nobunaga.lua`；registry 換掉 10 列通用對應（`a25d_message` 是全場訊息、沒有位置，留共用；厄災之棘的暈眩留共用暈眩）。配色是魔王的深紅與黑，雷用紫白，天下布武用金：
+  - `a25w_cast`／`a25w_bolt`／`a25w_hit`（導雷施放、飛行、命中）→ 手邊紫光與短雷、紫色雷球與閃爍雷枝與拖尾（循環）、從天而降的雷擊。
+  - `a25e_spikes`（厄災之棘，範圍 265～385，畫最小的 265）→ `NS_gen_a25e_thorns`：範圍內刺出的深紅尖刺、地裂、到邊界的環、暗色塵土。
+  - `a25r_crit_sound`（壓切暴擊）→ `NS_gen_a25r_crit`：深紅十字斬、淡星、火花。
+  - `a25t_model_scale`（深紅障壁施放）→ `NS_gen_a25t_cast`：深紅光柱、環、上升光點（一次性）；`a25t_victory_spin`（障壁狀態）→ `NS_gen_a25t_barrier`：繞身深紅盾光，循環；`a25t_tornado`（跟著他 7 秒、範圍 500）→ `NS_gen_a25t_tornado`：深紅漩渦、沿 500 邊界旋轉的光條、邊界環、暗塵，循環。
+  - `a25t_small_tornado`（飄出去的小旋風，帶 `to`，7 秒走 350）→ `NS_gen_a25t_small_tornado`：所有粒子一次生成，用固定 +X 速度 64 cm/s 一起飄。地面朝向的漩渦在預覽裡不跟著動，拿掉只留朝鏡頭的漏斗。
+  - `a25d_press_cast`（天下布武）→ `NS_gen_a25d_tenka`：金閃光、金與深紅兩道環、上升金光點。
+- 實機（`target/fxgen/b67/oda_nobunaga`，live 執行檔）：11 個有畫面的 cue 都實機確認，沒有撞色。導雷的施放閃光原本 160 cm、在頭部高度，實機蓋住整顆頭（`ingame_b67_nobunaga_q.jpg`），錄影後縮成 100 cm、調暗，這個改動只有預覽確認。驗收圖 `ingame_b67_nobunaga.jpg`。
