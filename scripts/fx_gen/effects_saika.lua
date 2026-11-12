@@ -16,27 +16,29 @@ return function(E)
   local SMOKE = "float4(0.55, 0.52, 0.5, %s)"
 
   -- -----------------------------------------------------------------------------------------------------------------
-  -- `b01w_sniper_stance` (Q 狙擊模式 status, 12 s: more attack and range). A marksman taking aim: a thin reticle
-  -- turning slowly on the floor with four tick marks, and a lens glint at eye height now and then; quiet.
+  -- `b01w_sniper_stance` (Q 狙擊模式 status, 12 s: more attack and range). A marksman taking aim: a dotted sight line
+  -- running ahead from the gun (the status turns with him: +X is where he faces), four reticle ticks on the floor and a
+  -- lens glint at eye height now and then; no ring (vfx shape inventory 2026-11-12).
   E.b01w_sniper = function(L)
     local function tick(name, rot, x, y)
       return L.emitter({ name = name, comment = "Reticle tick at " .. rot .. " degrees.", material = "gen_iai", life = 1.0, rate = 2.0, loop = "Infinite", face = "ground",
         spawn = { L.pos(x, y, 5), ("float Particles.SpriteRotation = %s;"):format(rot) },
-        update = { ("Vector2 Particles.SpriteSize = hlsl { float2(16.0, 60.0) * %s };"):format(L.S), L.color(amber(1.2, "0.6 * " .. PULSE)) } })
+        update = { ("Vector2 Particles.SpriteSize = hlsl { float2(22.0, 90.0) * %s };"):format(L.S), L.color(amber(1.8, "0.8 * " .. PULSE)) } })
     end
     return L.system({
       name = "NS_gen_b01w_sniper",
-      comment = "B01 Q sniper stance: thin reticle ring on the floor with four ticks on it, lens glint at eye height; loops.",
+      comment = "B01 Q sniper stance: dotted sight line ahead from the gun, four reticle ticks on the floor, lens glint at eye height; loops. No ring.",
       props = { "Color Tint = (1.0, 0.75, 0.2, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-220.0, -220.0, -20.0, 220.0, 220.0, 320.0)",
       emitters = {
-        L.ground({ name = "NE_Reticle", comment = "Thin reticle ring 200 cm.", material = "gen_ring", life = 0.6, rate = 3.0, loop = "Infinite", from = 196, to = 200, z = 4,
-          color = L.rgb(AMBER[1], AMBER[2], AMBER[3], "0.45 * " .. PULSE) }),
         tick("NE_TickN", "0.0", 100, 0),
         tick("NE_TickS", "0.0", -100, 0),
         tick("NE_TickE", "90.0", 0, 100),
         tick("NE_TickW", "90.0", 0, -100),
+        L.emitter({ name = "NE_Sight", comment = "Sight line: 10 amber dots a second along +X, 60 -> 520 cm ahead at gun height.", material = "gen_glow", life = 0.6, rate = 10,
+          loop = "Infinite", camera = 40, spawn = { "Position Particles.Position = hlsl { float3(lerp(60.0, 520.0, Particles.MaterialRandom), 0.0, 130.0) * User.Scale };" },
+          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 26.0 * %s };"):format(L.S), L.color(amber(2.2, "sin(3.1416 * Particles.NormalizedAge)")) } }),
         L.glow({ name = "NE_Glint", comment = "Lens glint 70 cm at eye height ahead, about once a second.", material = "gen_star", life = 0.25, rate = 1.2, loop = "Infinite",
           x = 30, z = 150, camera = 50, from = 20, to = 80, spin = true, color = L.rgb(3.0, 2.6, 1.6, "sin(3.1416 * Particles.NormalizedAge)") }),
       },

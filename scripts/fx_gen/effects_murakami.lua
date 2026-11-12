@@ -63,12 +63,11 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_b29e_leap",
-      comment = "B29 W leap take-off: dust kicked out round his feet, amber flash, chips, 0.6 s.",
+      comment = "B29 W leap take-off: dust kicked out round his feet, amber flash, chips, 0.6 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.5, 0.15, 1.0)" },
       dur = 0.9,
       bounds = "box(-320.0, -320.0, -20.0, 320.0, 320.0, 260.0)",
       emitters = {
-        L.ground({ name = "NE_Ring", comment = "Dust ring 80 -> 300 cm.", material = "gen_shock", life = 0.3, from = 80, to = 300, ease = "out", z = 4, color = c(AMBER, 0.7, fade) }),
         L.emitter({ name = "NE_Dust", comment = "8 dust puffs kicked out.", material = "gen_smoke", life = { 0.45, 0.65 }, count = 8, dur = 0.9, sort = -1,
           spawn = { L.pos(0, 0, 25), ring(L, 40),
             "AddVelocity(VelocityMode = FromPoint, RandomnessMode = SimulationDefaults, VelocitySpeed = RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = 300.0, Maximum = 550.0));", SPIN },
@@ -123,19 +122,19 @@ return function(E)
 
   -- -----------------------------------------------------------------------------------------------------------------
   -- `b29r_morale_glow` (E 士氣提升 aura on allies near him: more attack damage). Morale: gold streaks rising and a
-  -- faint gold ring at the feet; light, many units carry it.
+  -- faint gold glow on the body; light, many units carry it.
   E.b29r_morale = function(L)
     return L.system({
       name = "NS_gen_b29r_morale",
-      comment = "B29 morale aura on allies: gold streaks rising, faint gold ring; loops, light.",
+      comment = "B29 morale aura on allies: gold streaks rising, faint body glow; loops, light. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.7, 0.15, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-180.0, -180.0, -20.0, 180.0, 180.0, 300.0)",
       emitters = {
-        L.ground({ name = "NE_Ring", comment = "Faint gold ring 160 cm.", material = "gen_ring", life = 0.8, rate = 2.5, loop = "Infinite", from = 150, to = 165, z = 4,
-          color = c(GOLD, 0.8, "0.4 * " .. PULSE) }),
         L.sparks({ name = "NE_Streaks", comment = "5 gold streaks a second rising.", rate = 5, loop = "Infinite", shape = "ring", radius = 45, z = 20, speed = { 5, 20 }, up = 380,
           drag = 1.2, life = { 0.3, 0.45 }, size = { 14, 90 }, color = c(GOLD, 1.6, L.FADE) }),
+        L.glow({ name = "NE_Body", comment = "Faint gold glow 150 cm on the body.", material = "gen_glow", life = 1.0, rate = 1.5, loop = "Infinite", z = 100, camera = 30,
+          from = 145, to = 155, color = c(GOLD, 0.45, "0.7 * " .. PULSE) }),
       },
     })
   end

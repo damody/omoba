@@ -81,8 +81,9 @@ local text_of={}
 for file,text in pairs(files) do local name=file:match('/(NS_gen_[%w_]+)%.dfs$') if name then text_of[name]=text end end
 local function ringed(system)
   local t=text_of[system]
-  return t and (t:find('\n    Emitter NE_Ring',1,true) or t:find('\n    Emitter NE_Edge',1,true) or t:find('\n    Emitter NE_Wave',1,true)
-    or t:find('\n    Emitter NE_Halo',1,true) or t:find('MI_gen_ring.',1,true) or t:find('MI_gen_shock.',1,true)) and true or false
+  -- By material (a ring sprite, a shock ring) or by name; an "edge" or "wave" of another sprite (a cut line) is no ring.
+  return t and (t:find('\n    Emitter NE_Ring',1,true) or t:find('\n    Emitter NE_Halo',1,true)
+    or t:find('MI_gen_ring.',1,true) or t:find('MI_gen_shock.',1,true)) and true or false
 end
 local pending=require('fx_gen.ring_pending')
 local wrong,fixed={},{}

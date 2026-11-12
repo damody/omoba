@@ -55,7 +55,7 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_b08_iai_draw",
-      comment = "B08 iai draw: thin glint across at hip height, small flash, cold floor ring, 0.4 s.",
+      comment = "B08 iai draw: thin glint across at hip height, small flash, 0.4 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.3, 0.55, 1.0, 1.0)" },
       dur = 0.6,
       bounds = "box(-220.0, -220.0, -20.0, 220.0, 220.0, 260.0)",
@@ -65,7 +65,6 @@ return function(E)
           update = { ("Vector2 Particles.SpriteSize = hlsl { float2(30.0, lerp(80.0, 260.0, saturate(Particles.NormalizedAge * 3.0))) * %s };"):format(L.S),
             L.color(c(WHITE, 1.2, L.FADE)) } }),
         L.glow({ name = "NE_Flash", comment = "Small blue flash 120 cm.", material = "gen_glow", life = 0.12, z = 90, camera = 40, from = 90, to = 140, color = c(BLUE, 0.8, fade) }),
-        L.ground({ name = "NE_Ring", comment = "Cold ring 80 -> 220 cm.", material = "gen_ring", life = 0.3, from = 80, to = 220, ease = "out", z = 4, color = c(BLUE, 0.8, fade) }),
       },
     })
   end
@@ -99,7 +98,7 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_b08e_flash_cut",
-      comment = "B08 E flash cut: blue X cut, dark core, blue mana fire torn up, floor shock ring, 0.5 s.",
+      comment = "B08 E flash cut: blue X cut, dark core, blue mana fire torn up, 0.5 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.3, 0.5, 1.0, 1.0)" },
       dur = 0.8,
       bounds = "box(-280.0, -280.0, -20.0, 280.0, 280.0, 360.0)",
@@ -113,7 +112,6 @@ return function(E)
           spawn = { L.pos(0, 0, 80), sphere(L, 30), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 380.0));", SPIN },
           update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(110.0, 40.0, Particles.NormalizedAge) * %s };"):format(L.S),
             L.color(c(BLUE, 0.8, "0.9 * " .. fade)) } }),
-        L.ground({ name = "NE_Shock", comment = "Floor shock ring 80 -> 340 cm.", material = "gen_shock", life = 0.3, from = 80, to = 340, ease = "out", z = 4, color = c(BLUE, 0.9, fade) }),
       },
     })
   end
@@ -141,13 +139,12 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_b08r_soul_burst",
-      comment = "B08 living soul burst: blue flash, ring of light, wisps flung out, 0.4 s.",
+      comment = "B08 living soul burst: blue flash, wisps flung out, 0.4 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.3, 0.55, 1.0, 1.0)" },
       dur = 0.6,
       bounds = "box(-280.0, -280.0, -20.0, 280.0, 280.0, 300.0)",
       emitters = {
         L.glow({ name = "NE_Flash", comment = "Blue flash 220 cm.", material = "gen_glow", life = 0.14, z = 100, camera = 40, from = 180, to = 260, color = c(BLUE, 0.9, fade) }),
-        L.ground({ name = "NE_Ring", comment = "Ring 100 -> 320 cm.", material = "gen_shock", life = 0.3, from = 100, to = 320, ease = "out", z = 4, color = c(BLUE, 1.0, fade) }),
         L.sparks({ name = "NE_Wisps", comment = "14 wisps flung out.", count = 14, z = 100, radius = 20, speed = { 300, 600 }, up = 100, drag = 3.5, life = { 0.2, 0.35 }, size = { 6, 40 },
           color = c(WHITE, 1.2, fade), camera = 40 }),
       },

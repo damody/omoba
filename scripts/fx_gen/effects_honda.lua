@@ -86,7 +86,7 @@ return function(E)
     end
     return L.system({
       name = "NS_gen_a07r_crit",
-      comment = "A07 crit: dark core, body burst, two crossing slash arcs, star, floor shock ring, shards, 0.4 s; no direction.",
+      comment = "A07 crit: dark core, body burst, two crossing slash arcs, star, shards, 0.4 s; no direction. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.3, 0.04, 1.0)" },
       dur = 0.6,
       bounds = "box(-300.0, -300.0, -20.0, 300.0, 300.0, 340.0)",
@@ -99,8 +99,6 @@ return function(E)
         arc("NE_ArcB", "125.0"),
         L.glow({ name = "NE_Star", comment = "White-gold star 280 -> 120 cm.", material = "gen_star", life = 0.15, z = 100, camera = 55, from = 280, to = 120,
           spin = true, color = L.rgb(3.6, 2.4, 0.9, fade) }),
-        L.ground({ name = "NE_Shock", comment = "Floor shock ring 80 -> 380 cm.", material = "gen_shock", life = 0.3, from = 80, to = 380, ease = "out", z = 4,
-          color = L.tint(2.8, fade) }),
         L.sparks({ name = "NE_Shards", comment = "22 shards all round.", count = 22, z = 100, radius = 15, speed = { 400, 900 }, drag = 4.0,
           life = { 0.2, 0.35 }, size = { 9, 50 }, color = L.tint(5.0, fade), camera = 45 }),
       },
@@ -197,14 +195,12 @@ return function(E)
   E.a07w_golden = function(L)
     return L.system({
       name = "NS_gen_a07w_golden",
-      comment = "A07 W unscathed status: the whole body shining gold, rising gold motes, glints, gold ring at the feet; loops.",
+      comment = "A07 W unscathed status: the whole body shining gold, rising gold motes, glints, loops. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.78, 0.25, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 320.0)",
       emitters = {
         golden_body(L, { k = 1.0 }),
-        L.ground({ name = "NE_Ring", comment = "Gold ring 150 -> 190 cm at the feet, breathing.", material = "gen_ring", life = 1.0, rate = 1.5, loop = "Infinite",
-          from = 150, to = 190, z = 4, color = L.tint(3.0, PULSE) }),
         L.sparks({ name = "NE_Motes", comment = "22 gold motes a second rising off the body.", rate = 22, loop = "Infinite", shape = "ring", radius = 45, z = 20,
           speed = { 5, 20 }, up = 380, drag = 1.0, life = { 0.4, 0.7 }, size = { 12, 70 }, color = L.rgb(4.0, 3.0, 1.2, L.FADE) }),
         L.emitter({ name = "NE_Glints", comment = "8 glints a second across the body.", material = "gen_star", life = 0.2, rate = 8, loop = "Infinite", camera = 55,
@@ -236,17 +232,13 @@ return function(E)
     end
     return L.system({
       name = "NS_gen_a07t_strongest",
-      comment = "A07 R strongest: red lightning crawling over his skinned body (sampled from the mesh surface), burning red eyes, rising war aura, dark pulse at the feet, faint ring at the 365 cleave radius; loops.",
+      comment = "A07 R strongest: red lightning crawling over his skinned body (sampled from the mesh surface), burning red eyes, rising war aura, dark pulse at the feet, loops. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.12, 0.05, 1.0)", L.BODY_MESH },
       loop = "Infinite", dur = 1.0,
       bounds = ("box(%s, %s, -20.0, %s, %s, 360.0)"):format(-cleave / 2 - 20, -cleave / 2 - 20, cleave / 2 + 20, cleave / 2 + 20),
       emitters = {
         L.ground({ name = "NE_Shade", comment = "Dark pulse 220 cm at the feet.", material = "shade", life = 1.0, rate = 2, loop = "Infinite", z = 2,
           from = 200, to = 240, sort = -1, color = L.rgb(0.02, 0.0, 0.0, "0.45 * " .. PULSE) }),
-        L.ground({ name = "NE_Cleave", comment = "Faint ring at the cleave radius, breathing.", material = "gen_ring", life = 1.2, rate = 1, loop = "Infinite",
-          from = cleave * 0.97, to = cleave, z = 4, color = L.tint(1.6, "0.45 * " .. PULSE) }),
-        L.ground({ name = "NE_Pulse", comment = "Ring 80 -> 240 cm from the feet, once a second.", material = "gen_ring", life = 0.7, rate = 1, loop = "Infinite",
-          from = 80, to = 240, ease = "out", z = 5, color = L.tint(3.0, L.FADE) }),
         L.sparks({ name = "NE_Aura", comment = "6 red streaks a second rising off him.", rate = 6, loop = "Infinite", shape = "ring", radius = 50, z = 20,
           speed = { 5, 25 }, up = 560, drag = 1.2, life = { 0.35, 0.55 }, size = { 26, 180 }, color = L.tint(6.0, L.FADE) }),
         -- 雷電人: bolts and a red sheen spawned on the skinned body surface, so they ride the mesh as he moves.

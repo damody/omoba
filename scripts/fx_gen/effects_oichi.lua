@@ -31,17 +31,17 @@ return function(E)
   end
 
   -- -----------------------------------------------------------------------------------------------------------------
-  -- `c17w_root_glow` (W 光鍊罰則 root on the enemy). Bound in light: three rings of pale light at the ankles, knees
-  -- and waist, turning, and a soft pink glow at the feet; loops.
+  -- `c17w_root_glow` (W 光鍊罰則 root on the enemy). Bound in light: chains of pale light across the ankles, knees
+  -- and waist, and a soft pink glow at the feet; loops (no rings: vfx shape inventory 2026-11-12).
   E.c17w_light_bind = function(L)
     local function band(name, z, size, a)
-      return L.emitter({ name = name, comment = "Light band " .. size .. " cm at " .. z .. " cm, turning.", material = "gen_ring", life = 0.5, rate = 4, loop = "Infinite",
-        face = "ground", spawn = { L.pos(0, 0, z), "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };" },
+      return L.emitter({ name = name, comment = "Light chain " .. size .. " cm across at " .. z .. " cm.", material = "fx_slow_chains", life = 0.5, rate = 4, loop = "Infinite",
+        camera = 35, spawn = { L.pos(0, 0, z), "float Particles.SpriteRotation = hlsl { (Particles.MaterialRandom - 0.5) * 40.0 };" },
         update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * %s * %s };"):format(L.num(size), L.S), L.color(c(WHITE, 1.0, a .. " * " .. PULSE)) } })
     end
     return L.system({
       name = "NS_gen_c17w_light_bind",
-      comment = "C17 W root: three pale light bands at ankle, knee and waist, pink glow at the feet; loops.",
+      comment = "C17 W root: pale light chains at ankle, knee and waist, pink glow at the feet; loops.",
       props = { "Color Tint = (1.0, 0.55, 0.8, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-180.0, -180.0, -20.0, 180.0, 180.0, 220.0)",
@@ -80,7 +80,7 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_c17w_break",
-      comment = "C17 W chain break: white-pink flash, light shards flung out, petal burst, floor ring, 0.5 s.",
+      comment = "C17 W chain break: white-pink flash, light shards flung out, petal burst, 0.5 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.55, 0.8, 1.0)" },
       dur = 1.2,
       bounds = "box(-300.0, -300.0, -20.0, 300.0, 300.0, 320.0)",
@@ -89,7 +89,6 @@ return function(E)
         L.glow({ name = "NE_Star", comment = "Star 220 cm.", material = "gen_star", life = 0.14, z = 100, camera = 45, from = 240, to = 120, spin = true, color = c(WHITE, 1.2, fade) }),
         L.sparks({ name = "NE_Shards", comment = "16 shards of light.", count = 16, z = 100, radius = 10, speed = { 400, 800 }, drag = 4.0, life = { 0.18, 0.3 }, size = { 8, 46 },
           color = c(SAKURA, 1.8, fade), camera = 40 }),
-        L.ground({ name = "NE_Ring", comment = "Floor ring 80 -> 300 cm.", material = "gen_ring", life = 0.3, from = 80, to = 300, ease = "out", z = 4, color = c(SAKURA, 1.2, fade) }),
         petals(L, { name = "NE_Petals", comment = "14 petals thrown out and drifting down.", count = 14, dur = 1.2, z = 120,
           shape = "ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = 90.0);", fall = 90 }),
       },
@@ -98,20 +97,20 @@ return function(E)
 
   -- -----------------------------------------------------------------------------------------------------------------
   -- `c17e_blessing_glow` (E 祈勝光輝 status: armour, damage and regeneration). Blessed: warm pink-gold motes rising,
-  -- a petal now and then and a soft ring at the feet; loops.
+  -- a petal now and then and a soft glow on the body; loops.
   E.c17e_blessing = function(L)
     return L.system({
       name = "NS_gen_c17e_blessing",
-      comment = "C17 E blessing status: warm pink-gold motes rising, a few petals, soft floor ring; loops.",
+      comment = "C17 E blessing status: warm pink-gold motes rising, a few petals, soft body glow; loops. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.55, 0.8, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 320.0)",
       emitters = {
-        L.ground({ name = "NE_Ring", comment = "Soft ring 180 cm.", material = "gen_ring", life = 0.8, rate = 2.5, loop = "Infinite", from = 170, to = 185, z = 4,
-          color = L.rgb(2.4, 1.4, 1.2, "0.5 * " .. PULSE) }),
         L.sparks({ name = "NE_Motes", comment = "8 pink-gold motes a second rising.", rate = 8, loop = "Infinite", shape = "ring", radius = 55, z = 20, speed = { 5, 20 }, up = 180,
           drag = 0.8, life = { 0.6, 0.9 }, size = { 6, 22 }, color = L.rgb(3.0, 1.8, 1.6, PULSE), camera = 25 }),
         petals(L, { name = "NE_Petals", comment = "2 petals a second.", rate = 2, loop = "Infinite", z = 220, shape = ring(L, 70), fall = 120, alpha = "0.7" }),
+        L.glow({ name = "NE_Body", comment = "Soft pink-gold glow 160 cm on the body.", material = "gen_glow", life = 1.0, rate = 1.5, loop = "Infinite", z = 100, camera = 30,
+          from = 155, to = 165, color = L.rgb(3.0, 1.8, 1.6, "0.3 * " .. PULSE) }),
       },
     })
   end
@@ -123,7 +122,7 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_c17e_bless_cast",
-      comment = "C17 E blessing lands: pink light column coming down, petals swirling, floor ring opening, 0.8 s.",
+      comment = "C17 E blessing lands: pink light column coming down, petals swirling, 0.8 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.55, 0.8, 1.0)" },
       dur = 1.4,
       bounds = "box(-260.0, -260.0, -20.0, 260.0, 260.0, 620.0)",
@@ -131,7 +130,6 @@ return function(E)
         L.emitter({ name = "NE_Column", comment = "Pink column 140 x 600 cm.", material = "gen_glow", life = 0.6, dur = 1.0, camera = 20, spawn = { L.pos(0, 0, 300) },
           update = { ("Vector2 Particles.SpriteSize = hlsl { float2(lerp(160.0, 60.0, Particles.NormalizedAge), 600.0) * %s };"):format(L.S),
             L.color(c(SAKURA, 1.0, "0.8 * " .. PULSE)) } }),
-        L.ground({ name = "NE_Ring", comment = "Ring of light 100 -> 280 cm.", material = "gen_ring", life = 0.5, from = 100, to = 280, ease = "out", z = 4, color = c(WHITE, 0.9, fade) }),
         petals(L, { name = "NE_Petals", comment = "16 petals swirling down.", count = 16, dur = 1.4, z = 320, shape = ring(L, 90), fall = 260, life = { 0.8, 1.2 } }),
       },
     })
