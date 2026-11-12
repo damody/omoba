@@ -38,7 +38,7 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_c16w_soul_sever",
-      comment = "C16 Q soul sever: pale column, ghost fires and soul wisps climbing it, onibi floor ring, violet core, 0.9 s.",
+      comment = "C16 Q soul sever: pale column, ghost fires and soul wisps climbing it, violet core, 0.9 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.3, 1.0, 0.9, 1.0)" },
       dur = 1.1,
       bounds = "box(-260.0, -260.0, -20.0, 260.0, 260.0, 620.0)",
@@ -49,8 +49,6 @@ return function(E)
           spawn = { L.pos(0, 0, 280) },
           update = { ("Vector2 Particles.SpriteSize = hlsl { float2(lerp(110.0, 50.0, Particles.NormalizedAge), 560.0) * %s };"):format(L.S),
             L.color(L.rgb(ONIBI[1] * 1.4, ONIBI[2] * 1.4, ONIBI[3] * 1.4, "0.8 * " .. PULSE)) } }),
-        L.ground({ name = "NE_Ring", comment = "Onibi ring 120 -> 260 cm on the floor.", material = "gen_ring", life = 0.6, from = 120, to = 260, ease = "out", z = 4,
-          color = L.rgb(ONIBI[1] * 1.6, ONIBI[2] * 1.6, ONIBI[3] * 1.6, fade) }),
         flames(L, { name = "NE_Fires", comment = "10 ghost fires climbing the column.", count = 10, dur = 1.1, life = { 0.5, 0.75 },
           spawn = { L.pos(0, 0, 40), ring(L, 45), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 520.0));", SPIN },
           size = { 90, 30 }, color = L_rgb(ONIBI, 1.0, "0.9 * " .. PULSE), camera = 25 }),
@@ -88,20 +86,16 @@ return function(E)
 
   -- -----------------------------------------------------------------------------------------------------------------
   -- `c16e_ignite_debuff` (the 咒影 curse status on the struck unit: slowed and burning; loops while it lasts). Dark
-  -- violet fire licking at its feet, a slow curse ring turning under it and wisps rising off it.
+  -- violet fire licking at its feet and wisps rising off it (no curse ring on the floor: vfx shape inventory
+  -- 2026-11-12).
   E.c16e_curse = function(L)
     return L.system({
       name = "NS_gen_c16e_curse",
-      comment = "C16 curse status: dark violet fire at the feet, slow turning curse ring, wisps rising; loops.",
+      comment = "C16 curse status: dark violet fire at the feet, wisps rising; loops.",
       props = { "Color Tint = (0.55, 0.2, 1.0, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-220.0, -220.0, -20.0, 220.0, 220.0, 320.0)",
       emitters = {
-        L.emitter({ name = "NE_Sigil", comment = "Curse ring 200 cm turning under him.", material = "gen_sigil", life = 0.7, rate = 3.0, loop = "Infinite", face = "ground",
-          spawn = { L.pos(0, 0, 4) },
-          update = { "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 + Particles.NormalizedAge * 40.0 };",
-            ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 200.0 * %s };"):format(L.S),
-            L.color(L.rgb(CURSE[1] * 1.2, CURSE[2] * 1.2, CURSE[3] * 1.2, "0.4 * " .. PULSE)) } }),
         flames(L, { name = "NE_Fire", comment = "14 dark violet fires a second at the feet.", rate = 14, loop = "Infinite", life = { 0.4, 0.6 },
           spawn = { L.pos(0, 0, 30), ring(L, 45), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 140.0));", SPIN },
           size = { 80, 30 }, color = L_rgb(CURSE, 0.8, "0.8 * " .. PULSE), camera = 20 }),
@@ -117,13 +111,11 @@ return function(E)
   E.c16r_onibi = function(L)
     return L.system({
       name = "NS_gen_c16r_onibi",
-      comment = "C16 E wandering soul: blue-green ghost-fire body, white core, wispy tail in the world; loops.",
+      comment = "C16 E wandering soul: blue-green ghost-fire body, white core, wispy tail in the world; loops. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.3, 1.0, 0.9, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-400.0, -400.0, -50.0, 400.0, 400.0, 400.0)",
       emitters = {
-        L.glow({ name = "NE_Halo", comment = "Soft halo 150 cm.", material = "gen_glow", life = 0.4, rate = 6, loop = "Infinite", z = 110, camera = 25, from = 150, to = 160,
-          color = L.rgb(ONIBI[1], ONIBI[2], ONIBI[3], "0.6 * " .. PULSE) }),
         flames(L, { name = "NE_Body", comment = "18 ghost fires a second, the body.", rate = 18, loop = "Infinite", life = { 0.25, 0.4 },
           spawn = { L.pos(0, 0, 100), sphere(L, 18), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 120.0));", SPIN },
           size = { 90, 40 }, color = L_rgb(ONIBI, 1.1, "0.9 * " .. PULSE), camera = 30 }),
@@ -142,7 +134,7 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_c16r_soul_hit",
-      comment = "C16 soul strike: pale flash, ring of ghost fires thrown out, wisps, floor ring, 0.45 s.",
+      comment = "C16 soul strike: pale flash, wisps, 0.45 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.3, 1.0, 0.9, 1.0)" },
       dur = 0.7,
       bounds = "box(-260.0, -260.0, -20.0, 260.0, 260.0, 320.0)",
@@ -153,8 +145,6 @@ return function(E)
           spawn = { L.pos(0, 0, 90), sphere(L, 20),
             "AddVelocity(VelocityMode = FromPoint, RandomnessMode = SimulationDefaults, VelocitySpeed = RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = 250.0, Maximum = 500.0));", SPIN },
           size = { 90, 30 }, color = L_rgb(ONIBI, 1.1, "0.9 * " .. fade), camera = 35 }),
-        L.ground({ name = "NE_Ring", comment = "Floor ring 60 -> 220 cm.", material = "gen_ring", life = 0.3, from = 60, to = 220, ease = "out", z = 4,
-          color = L.rgb(ONIBI[1] * 1.5, ONIBI[2] * 1.5, ONIBI[3] * 1.5, fade) }),
         L.sparks({ name = "NE_Wisps", comment = "10 wisps.", count = 10, z = 90, radius = 15, speed = { 200, 450 }, up = 150, drag = 3.0, life = { 0.2, 0.35 },
           size = { 6, 34 }, color = L.rgb(ONIBI[1] * 2.5, ONIBI[2] * 2.5, ONIBI[3] * 2.5, fade), camera = 35 }),
       },

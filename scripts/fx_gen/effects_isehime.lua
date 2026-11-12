@@ -24,13 +24,12 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_b23d_ghost",
-      comment = "B23 D ghost rises / fades: violet wisp puff, faint ring, 0.5 s.",
+      comment = "B23 D ghost rises / fades: violet wisp puff, 0.5 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.6, 0.25, 1.0, 1.0)" },
       dur = 0.8,
       bounds = "box(-180.0, -180.0, -20.0, 180.0, 180.0, 280.0)",
       emitters = {
         L.glow({ name = "NE_Flash", comment = "Glow 120 cm.", material = "gen_glow", life = 0.2, z = 90, camera = 40, from = 90, to = 130, color = c(GHOST, 0.6, fade) }),
-        L.ground({ name = "NE_Ring", comment = "Ring 40 -> 160 cm.", material = "gen_shock", life = 0.3, from = 40, to = 160, ease = "out", z = 4, color = c(GHOST, 0.6, fade) }),
         L.sparks({ name = "NE_Wisps", comment = "8 wisps rising.", count = 8, z = 30, shape = "ring", radius = 35, speed = { 20, 50 }, up = 200, drag = 1.0, life = { 0.35, 0.5 },
           size = { 12, 30 }, material = "gen_smoke", color = c(GHOST, 0.6, fade), camera = 20 }),
       },
@@ -82,7 +81,7 @@ return function(E)
     local r = radius(800)
     return L.system({
       name = "NS_gen_b23r_heal",
-      comment = "B23 R healing channel: jade sigil under her, faint ring to the 800 edge, green motes rising; loops.",
+      comment = "B23 R healing channel: jade sigil under her, green motes rising; loops. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.3, 1.0, 0.55, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = ("box(%s, %s, -20.0, %s, %s, 300.0)"):format(-r - 80, -r - 80, r + 80, r + 80),
@@ -90,7 +89,6 @@ return function(E)
         L.emitter({ name = "NE_Sigil", comment = "Sigil 260 cm.", material = "gen_sigil", life = 1.0, rate = 2, loop = "Infinite", face = "ground", spawn = { L.pos(0, 0, 4) },
           update = { "float Particles.SpriteRotation = hlsl { Particles.NormalizedAge * 60.0 };",
             ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 260.0 * %s };"):format(L.S), L.color(c(JADE, 0.7, "0.7 * " .. PULSE)) } }),
-        L.ground({ name = "NE_Edge", comment = "Edge ring.", material = "gen_ring", life = 1.0, rate = 1.2, loop = "Infinite", from = r * 1.95, to = r * 2, z = 5, color = c(JADE, 0.5, "0.5 * " .. PULSE) }),
         L.sparks({ name = "NE_Motes", comment = "8 motes a second rising.", rate = 8, loop = "Infinite", z = 20, shape = "ring", radius = 100, speed = { 5, 15 }, up = 160, drag = 1.0,
           life = { 0.6, 0.9 }, size = { 6, 20 }, color = c(JADE, 1.1, L.FADE), camera = 25 }),
       },

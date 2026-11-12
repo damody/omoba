@@ -43,15 +43,11 @@ return function(E)
   E.b28e_shackle = function(L)
     return L.system({
       name = "NS_gen_b28e_shackle",
-      comment = "B28 W flame shackle: red-orange ring at its feet, 4 burning links circling, embers; loops.",
+      comment = "B28 W flame shackle: 4 burning links circling, embers; loops. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.35, 0.1, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 240.0)",
       emitters = {
-        L.ground({ name = "NE_Ring", comment = "Ring 130 cm.", material = "gen_ring", life = 0.5, rate = 3, loop = "Infinite", from = 125, to = 135, z = 4, color = c(SHACKLE, 0.9, PULSE) }),
-        L.emitter({ name = "NE_Links", comment = "4 links orbiting 55 cm out.", material = "gen_ring", life = 1.0, count = 4, dur = 1.0, loop = "Infinite", camera = 25,
-          update = { ("Position Particles.Position = hlsl { float3(cos(float(Particles.UniqueID) * 1.5708 + Particles.Age * 4.0) * 55.0, sin(float(Particles.UniqueID) * 1.5708 + Particles.Age * 4.0) * 55.0, 70.0) * %s };"):format(L.S),
-            ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 30.0 * %s };"):format(L.S), L.color(c(SHACKLE, 1.2, "1.0")) } }),
         L.sparks({ name = "NE_Embers", comment = "5 embers a second.", rate = 5, loop = "Infinite", z = 60, radius = 40, speed = { 10, 30 }, up = 100, drag = 1.0, life = { 0.3, 0.5 },
           size = { 4, 14 }, color = c(SHACKLE, 1.2, L.FADE), camera = 25 }),
       },
@@ -100,13 +96,12 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_b28t_serpent",
-      comment = "B28 R serpent fire: crimson-violet flame burst, ring, embers, 0.4 s; lean.",
+      comment = "B28 R serpent fire: crimson-violet flame burst, embers, 0.4 s; lean. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.9, 0.2, 0.55, 1.0)" },
       dur = 0.6,
       bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 260.0)",
       emitters = {
         L.glow({ name = "NE_Burst", comment = "Flame burst 170 cm.", material = "gen_flame", life = 0.26, z = 100, camera = 40, from = 130, to = 180, spin = true, color = c(SERPENT, 1.4, fade) }),
-        L.ground({ name = "NE_Ring", comment = "Ring 40 -> 220 cm.", material = "gen_shock", life = 0.3, from = 40, to = 220, ease = "out", z = 4, color = c(SERPENT, 1.1, fade) }),
         L.sparks({ name = "NE_Embers", comment = "6 embers.", count = 6, z = 100, radius = 10, speed = { 120, 240 }, up = 80, drag = 2.5, life = { 0.2, 0.3 }, size = { 4, 14 },
           color = c(SERPENT, 1.2, fade), camera = 40 }),
       },

@@ -10,14 +10,13 @@ return function(E)
   local SCHEME = { 1.9, 0.9, 2.8 }
   local T_SCHEME = { 0.63, 0.3, 0.93 }
   -- `c18w_hold_glow` (Q the one-horse trap: rooted, silenced, disarmed, 0.2 s). Lean: a violet sigil ring at its feet.
-  E.c18w_hold = function(L) return K.status(L, { name = "NS_gen_c18w_hold", comment = "C18 Q held: violet ring, sigil over it; loops, lean.", tint = T_SCHEME, col = SCHEME,
-    ring = 130, over = { mat = "gen_sigil", size = 80, z = 200, spin = true } }) end
+  E.c18w_hold = function(L) return K.status(L, { name = "NS_gen_c18w_hold", comment = "C18 Q held: sigil over it; loops, lean. No ring (vfx shape inventory 2026-11-12).", tint = T_SCHEME, col = SCHEME, over = { mat = "gen_sigil", size = 80, z = 200, spin = true } }) end
   -- `c18e_blade_glow` (W twin chariots, at him as he winds up). A violet blade glint and flash; 0.4 s.
   E.c18e_glint = function(L) return K.burst(L, { name = "NS_gen_c18e_glint", comment = "C18 W wind-up: violet blade glint, flash, 0.4 s; lean.", tint = T_SCHEME, col = SCHEME,
     star = { mat = "gen_star", size = 120, spin = true }, flash = 120, dur = 0.5 }) end
   -- `c18t_moonfall` (R four cannons, each foe struck). A violet-white moon falling: column, flash, ring, crack; 0.6 s.
-  E.c18t_moonfall = function(L) return K.burst(L, { name = "NS_gen_c18t_moonfall", comment = "C18 R moonfall: violet column, flash, ring 50 -> 300 cm, crack, 0.6 s.", tint = T_SCHEME,
-    col = SCHEME, column = { w = 110, h = 420, life = 0.3 }, flash = 200, ring = 300, crack = 220 }) end
+  E.c18t_moonfall = function(L) return K.burst(L, { name = "NS_gen_c18t_moonfall", comment = "C18 R moonfall: violet column, flash, crack, 0.6 s. No ring (vfx shape inventory 2026-11-12).", tint = T_SCHEME,
+    col = SCHEME, column = { w = 110, h = 420, life = 0.3 }, flash = 200, crack = 220 }) end
 
   -- ---------------------------------------------------------------------------------------------------------------
   -- C19 松姬: charm rose for the gaze, poison green for the dart, guard gold for the untouchable aura.
@@ -25,18 +24,17 @@ return function(E)
   local VENOM = { 1.0, 2.6, 0.7 }
   local GUARD = { 2.8, 2.2, 1.0 }
   local T_ROSE, T_VENOM, T_GUARD = { 0.93, 0.33, 0.6 }, { 0.33, 0.87, 0.23 }, { 1.0, 0.75, 0.33 }
-  -- `c19w_mana_mark` (Q charming gaze on the foe for its keep time). A rose heart-sigil over its head; plays 3 s.
-  E.c19w_mark = function(L) return K.status(L, { name = "NS_gen_c19w_mark", comment = "C19 Q charming gaze: rose sigil over its head, ring; loops.", tint = T_ROSE, col = ROSE,
-    over = { mat = "gen_sigil", size = 150, z = 230, spin = true, k = 1.7 }, ring = 160, ring_k = 1.4 }) end
+  -- `c19w_mana_mark` (Q charming gaze on the foe for its keep time). A rose star over its head and a few rose drops falling; plays 3 s.
+  E.c19w_mark = function(L) return K.status(L, { name = "NS_gen_c19w_mark", comment = "C19 Q charming gaze: rose star over its head, rose drops falling; loops. No ring or round sigil.", tint = T_ROSE, col = ROSE,
+    over = { mat = "gen_star", size = 130, z = 230, spin = true, k = 1.7 }, drops = 3 }) end
   -- `c19r_dart` (E paralysing dart in flight). Lean: a venom-green glint and a short trail; loops.
   E.c19r_dart = function(L) return K.flight(L, { name = "NS_gen_c19r_dart", comment = "C19 E poison dart: venom-green glint, short trail; loops, lean.", tint = T_VENOM, col = VENOM,
     head = { mat = "gen_star", size = 60, spin = true }, trail = { n = 10, size = { 4, 12 } } }) end
   -- `c19r_poison_fx` (E paralysing poison, 2 s). Lean: green drips and a ring.
-  E.c19r_poison = function(L) return K.status(L, { name = "NS_gen_c19r_poison", comment = "C19 E paralysing poison: green ring, drips; loops, lean.", tint = T_VENOM, col = VENOM,
-    ring = 150, ring_k = 1.4, drops = 8, glow = { size = 110, z = 90, k = 0.6 } }) end
+  E.c19r_poison = function(L) return K.status(L, { name = "NS_gen_c19r_poison", comment = "C19 E paralysing poison: drips; loops, lean. No ring (vfx shape inventory 2026-11-12).", tint = T_VENOM, col = VENOM, drops = 8, glow = { size = 110, z = 90, k = 0.6 } }) end
   -- `c19d_teleport_start` / `c19d_teleport_end` (D surprise attack: she vanishes and lands). Rose petals and a flash.
-  E.c19d_blink = function(L) return K.burst(L, { name = "NS_gen_c19d_blink", comment = "C19 D surprise attack: rose flash, ring 50 -> 240 cm, petals, 0.5 s.", tint = T_ROSE, col = ROSE,
-    flash = 240, flash_k = 1.1, ring = 320, ring_k = 1.4, sparks = { n = 20, ring = 40, speed = { 80, 200 }, up = 200, mat = "gen_star", size = { 12, 24 }, k = 1.6 } }) end
+  E.c19d_blink = function(L) return K.burst(L, { name = "NS_gen_c19d_blink", comment = "C19 D surprise attack: rose flash, petals, 0.5 s. No ring (vfx shape inventory 2026-11-12).", tint = T_ROSE, col = ROSE,
+    flash = 240, flash_k = 1.1, sparks = { n = 20, ring = 40, speed = { 80, 200 }, up = 200, mat = "gen_star", size = { 12, 24 }, k = 1.6 } }) end
   -- `c19t_aura_fx` (R untouchable, 11-17 s, pushes within 300). A gold shell and a ring at the 300 edge; loops.
   E.c19t_guard = function(L) return K.status(L, { name = "NS_gen_c19t_guard", comment = "C19 R untouchable: gold shell, edge ring at 300; loops.", tint = T_GUARD, col = GUARD,
     shell = 230, shell_k = 1.5, edge = 300, edge_k = 1.4 }) end

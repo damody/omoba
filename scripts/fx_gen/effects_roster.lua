@@ -266,13 +266,11 @@ return function(E)
     local swirl = "(Particles.MaterialRandom * 6.2832 + Particles.Age * 9.0)"
     return L.system({
       name = "NS_gen_windrun",
-      comment = "Wind run: wind streaks swirling round the body, soft ground ring; loops.",
+      comment = "Wind run: wind streaks swirling round the body, loops. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.55, 1.0, 0.75, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-180.0, -180.0, -20.0, 180.0, 180.0, 240.0)",
       emitters = {
-        L.ground({ name = "NE_Ring", comment = "Soft ring 170 cm.", material = "gen_ring", life = 1.0, rate = 2, loop = "Infinite", z = 4, from = 160,
-          to = 180, color = L.tint(1.6, "0.7 * " .. PULSE) }),
         L.emitter({ name = "NE_Swirl", comment = "14 streaks a second swirling round the body, rising.", material = "gen_streak", life = 0.5, rate = 14,
           loop = "Infinite", dur = 1.0, face = "velocity",
           spawn = { L.pos(0, 0, 40), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 1.0));" },
@@ -505,21 +503,18 @@ return function(E)
     })
   end
 
-  -- `fx_silence`: a violet seal ring over the head with marks falling from it, looping.
+  -- `fx_silence`: a violet cross over the head (barred) with marks falling from it, looping (no seal rings: vfx shape
+  -- inventory 2026-11-12).
   E.silence = function(L)
     return L.system({
       name = "NS_gen_silence",
-      comment = "Silence: violet seal ring and dark disc over the head, marks falling; loops.",
+      comment = "Silence: violet cross over the head, marks falling; loops.",
       props = { "Color Tint = (0.65, 0.3, 1.0, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-150.0, -150.0, 60.0, 150.0, 150.0, 260.0)",
       emitters = {
-        L.glow({ name = "NE_Shade", comment = "Dark disc 120 cm over the head.", material = "shade", life = 0.5, rate = 4, loop = "Infinite", z = 175,
-          from = 120, to = 120, sort = -1, color = L.rgb(0.02, 0.0, 0.04, "0.45 * " .. PULSE) }),
-        L.ground({ name = "NE_Seal", comment = "Seal ring 110 cm over the head.", material = "gen_ring", life = 0.5, rate = 4, loop = "Infinite", z = 170,
-          from = 115, to = 105, color = L.tint(3.0, PULSE) }),
-        L.ground({ name = "NE_Inner", comment = "Inner ring 60 cm.", material = "gen_ring", life = 0.5, rate = 4, loop = "Infinite", z = 172,
-          from = 55, to = 65, color = L.tint(2.4, PULSE) }),
+        L.glow({ name = "NE_Cross", comment = "Violet cross 100 cm over the head, pulsing.", material = "gen_cut_cross", life = 0.5, rate = 4, loop = "Infinite", z = 180, camera = 30,
+          from = 95, to = 105, color = L.tint(2.6, PULSE) }),
         L.sparks({ name = "NE_Fall", comment = "6 marks a second falling from the seal.", rate = 6, loop = "Infinite", shape = "ring", radius = 50, z = 165,
           speed = { 5, 15 }, up = -200, drag = 0.5, life = { 0.4, 0.6 }, size = { 8, 40 }, color = L.tint(4.0, L.FADE) }),
       },
