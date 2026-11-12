@@ -29,13 +29,12 @@ return function(E)
   E.b26w_charge = function(L)
     return L.system({
       name = "NS_gen_b26w_charge",
-      comment = "B26 Q charging wave: flames round him, fire ring at his feet; loops.",
+      comment = "B26 Q charging wave: flames round him, loops. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.32, 0.05, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-180.0, -180.0, -20.0, 180.0, 180.0, 300.0)",
       emitters = {
         flames(L, FIRE, 8, 85),
-        L.ground({ name = "NE_Ring", comment = "Fire ring 140 cm.", material = "gen_ring", life = 1.0, rate = 1.5, loop = "Infinite", from = 135, to = 145, z = 4, color = c(FIRE, 0.7, "0.6 * " .. PULSE) }),
       },
     })
   end
@@ -116,13 +115,12 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_b26e_swell",
-      comment = "B26 W blood fury cast: blood flash, ring, red shards, 0.5 s.",
+      comment = "B26 W blood fury cast: blood flash, red shards, 0.5 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.1, 0.05, 1.0)" },
       dur = 0.7,
       bounds = "box(-220.0, -220.0, -20.0, 220.0, 220.0, 300.0)",
       emitters = {
         L.glow({ name = "NE_Flash", comment = "Flash 180 cm.", material = "gen_glow", life = 0.2, z = 110, camera = 40, from = 140, to = 190, color = c(BLOOD, 0.7, fade) }),
-        L.ground({ name = "NE_Ring", comment = "Ring 60 -> 240 cm.", material = "gen_shock", life = 0.3, from = 60, to = 240, ease = "out", z = 4, color = c(BLOOD, 0.8, fade) }),
         L.sparks({ name = "NE_Shards", comment = "10 shards.", count = 10, z = 110, radius = 20, speed = { 200, 380 }, up = 60, drag = 2.5, life = { 0.2, 0.35 }, size = { 5, 18 },
           color = c(BLOOD, 1.2, fade), camera = 40 }),
       },
@@ -165,13 +163,12 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_b26t_burst",
-      comment = "B26 R unstoppable cast: ember-gold flash, ring, embers thrown up, 0.6 s.",
+      comment = "B26 R unstoppable cast: ember-gold flash, embers thrown up, 0.6 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.6, 0.15, 1.0)" },
       dur = 0.8,
       bounds = "box(-250.0, -250.0, -20.0, 250.0, 250.0, 360.0)",
       emitters = {
         L.glow({ name = "NE_Flash", comment = "Flash 200 cm.", material = "gen_glow", life = 0.2, z = 110, camera = 40, from = 150, to = 210, color = c(EMBER, 0.7, fade) }),
-        L.ground({ name = "NE_Ring", comment = "Ring 60 -> 280 cm.", material = "gen_shock", life = 0.3, from = 60, to = 280, ease = "out", z = 4, color = c(EMBER, 0.8, fade) }),
         L.sparks({ name = "NE_Embers", comment = "16 embers thrown up.", count = 16, z = 40, shape = "ring", radius = 50, speed = { 60, 160 }, up = 400, drag = 1.2, life = { 0.4, 0.6 },
           size = { 5, 20 }, color = c(EMBER, 1.3, fade), camera = 25 }),
       },

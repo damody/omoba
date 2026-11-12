@@ -2,7 +2,6 @@
 -- Fixed ones leave this list; nothing is added to it. Grouped by shape need, then the system it plays now.
 return {
   -- 單體命中 (79)
-  a01r_lightning = 'NS_gen_a01r_strike',
   a06e_explosion = 'NS_gen_a06e_impact',
   a10e_hit_burst = 'NS_gen_a10e_hit_burst',
   a13r_forge_spirit_explode = 'NS_gen_a13r_iga_burst',
@@ -16,7 +15,6 @@ return {
   a24w_impact = 'NS_gen_a24w_impact',
   a27d_impact = 'NS_gen_a27d_impact',
   a29w_impact = 'NS_gen_a29w_impact',
-  a30e_toss = 'NS_gen_a30e_toss',
   a31r_impact = 'NS_gen_a31r_impact',
   b02w_spirit_lance = 'NS_gen_b02w_haze',
   b05e_bolt = 'NS_gen_b05e_bolt',
@@ -48,7 +46,6 @@ return {
   c25t_blood_ritual = 'NS_gen_c25t_blossom',
   general_sell = 'NS_gen_nova_shards',
   -- 減益狀態 (73)
-  a01e_net = 'NS_gen_a01e_bound',
   a03r_poison_viper = 'NS_gen_a03r_venom',
   a04d_frost_glow = 'NS_gen_a04d_chill',
   a04t_frost_status = 'NS_gen_a04t_snowed',
@@ -83,7 +80,6 @@ return {
   c19r_poison_fx = 'NS_gen_c19r_poison',
   c25e_rupture = 'NS_gen_c25e_rupture',
   -- 增益狀態 (57)
-  a01w_healing_ring = 'NS_gen_a01w_favour',
   a05d_die_gesture = 'NS_gen_a05d_feign',
   a05e_strafe_glow = 'NS_gen_a05e_courage',
   a09r_glow = 'NS_gen_a09r_sap',
@@ -101,7 +97,6 @@ return {
   b09r_shield = 'NS_gen_b09r_shield',
   b10r_buff_ring = 'NS_gen_b10r_aura',
   b24e_strength_glow = 'NS_gen_b24e_might',
-  b26w_charge_fire = 'NS_gen_b26w_charge',
   b30w_shield_glow = 'NS_gen_b30w_shield',
   b32t_orb = 'NS_gen_b32t_avatar',
   b36e_shield_fx = 'NS_gen_b36e_shield',
@@ -121,13 +116,9 @@ return {
   c21w_blade_fury_fx = 'NS_gen_c21w_storm',
   c24e_chill_glow = 'NS_gen_c24e_chill',
   generic_sleep = 'NS_gen_item_sleep',
-  lone_druid_rabid_glow = 'NS_gen_aura_motes',
   -- 自身施放 (42)
   a04r_crystal_nova = 'NS_gen_a04r_crystal_nova',
-  a12d_ready = 'NS_gen_a12d_ready',
-  a12t_cast = 'NS_gen_a12t_cast',
   a25d_press_cast = 'NS_gen_a25d_tenka',
-  a30w_wolf_howl = 'NS_gen_a30w_howl',
   a35t_blast = 'NS_gen_a35t_pulse',
   a36w_windwalk = 'NS_gen_a36w_fade',
   b03e_vajra = 'NS_gen_b03e_vajra',
@@ -135,8 +126,6 @@ return {
   b16r_lightning_ring = 'NS_gen_b16r_thunder',
   b17w_burst = 'NS_gen_b17w_burst',
   b23r_victory_aura = 'NS_gen_b23r_heal',
-  b26e_model_scale_up = 'NS_gen_b26e_swell',
-  b26t_burst = 'NS_gen_b26t_burst',
   b31t_model_grow = 'NS_gen_b31t_grow',
   b35r_lifesteal = 'NS_gen_b35r_drink',
   c04t_music = 'NS_gen_c04t_music',
@@ -150,10 +139,8 @@ return {
   mana_potion = 'NS_gen_nova_petals',
   moon_mirror_cast = 'NS_gen_spell_cast',
   -- 位移軌跡 (23)
-  a12w_glow = 'NS_gen_a12w_flash',
   a31e_blink_end = 'NS_gen_a31e_arrive',
   a31e_blink_start = 'NS_gen_a31e_leave',
-  b20e_thunderclap = 'NS_gen_b20e_slam',
   c08e_quill_spray = 'NS_gen_c08e_spray',
   c09r_frost_nova = 'NS_gen_c09r_nova',
   c10t_cast = 'NS_gen_c10t_cast',
@@ -185,7 +172,6 @@ return {
   a04w_ambient = 'NS_gen_a04w_spirit',
   a20w_vendetta_start = 'NS_gen_a20w_wet',
   a21r_pearl = 'NS_gen_a21r_pearl',
-  a30w_call_bird = 'NS_gen_a30w_mark',
   a35e_seal_flame = 'NS_gen_silence',
   b11r_viper_poison_debuff = 'NS_gen_b11r_pin',
   big_tachi_crit_blur = 'NS_gen_aura_sigil',
@@ -195,7 +181,6 @@ return {
   viper_poison_debuff = 'NS_gen_debuff',
   -- 其他 (14)
   a28t_phoenix_death = 'NS_gen_a28t_phoenix_end',
-  a30r_burning_ground = 'NS_gen_a30r_fire_sea',
   b02t_four_bolts = 'NS_gen_b02t_bolt',
   b09e_pulse = 'NS_gen_b09e_pulse',
   b17r_arrive = 'NS_gen_b17r_arrive',

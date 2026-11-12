@@ -148,11 +148,12 @@ return function(E)
     })
   end
 
-  -- Motes: soft lights drifting round the body, a pulsing ring at the feet. Spirits, calm and lasting buffs.
+  -- Motes: soft lights drifting round the body and a soft body glow (no ring: vfx shape inventory 2026-11-12). Spirits,
+  -- calm and lasting buffs; also every buff's own cue, fx_buff_generic.
   E.aura_motes = function(L)
     return L.system({
       name = "NS_gen_aura_motes",
-      comment = "Motes: soft lights drifting round the body, pulsing ground ring; loops.",
+      comment = "Motes: soft lights drifting round the body, soft body glow; loops.",
       props = { "Color Tint = (0.4, 0.9, 1.0, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-180.0, -180.0, -20.0, 180.0, 180.0, 260.0)",
@@ -163,8 +164,8 @@ return function(E)
             "AddVelocity(VelocityMode = FromPoint, RandomnessMode = SimulationDefaults, VelocitySpeed = RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = 10.0, Maximum = 30.0));",
             up(45) },
           update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(22.0, 22.0) * %s * %s };"):format(PULSE, L.S), L.color(L.tint(2.2, PULSE)) } }),
-        L.ground({ name = "NE_Ring", comment = "Ring 150 cm, pulsing.", material = "gen_ring", life = 1.0, rate = 2, loop = "Infinite", z = 4, from = 140, to = 160,
-          color = L.tint(2.0, PULSE) }),
+        L.glow({ name = "NE_Body", comment = "Soft glow 150 cm on the body, pulsing.", material = "gen_glow", life = 1.0, rate = 1.5, loop = "Infinite", z = 100, camera = 30,
+          from = 145, to = 155, color = L.tint(0.6, "0.6 * " .. PULSE) }),
       },
     })
   end

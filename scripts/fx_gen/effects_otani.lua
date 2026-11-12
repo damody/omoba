@@ -89,14 +89,12 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_a12d_ready",
-      comment = "A12 D stratagem ready: jade ring over his head, star, motes rising, ring at the feet, 0.8 s.",
+      comment = "A12 D stratagem ready: star, motes rising, 0.8 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.4, 1.0, 0.85, 1.0)" },
       dur = 1.0,
       bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 320.0)",
       emitters = {
-        L.ground({ name = "NE_Crown", comment = "Jade ring 110 cm over his head.", material = "gen_ring", life = 0.6, from = 70, to = 115, ease = "out", z = 210, color = c(JADE, 1.2, PULSE) }),
         L.glow({ name = "NE_Star", comment = "Silver star 120 cm.", material = "gen_star", life = 0.25, z = 210, camera = 50, from = 80, to = 130, spin = true, color = c(SILVER, 1.0, fade) }),
-        L.ground({ name = "NE_Feet", comment = "Jade ring 60 -> 200 cm at the feet.", material = "gen_shock", life = 0.35, from = 60, to = 200, ease = "out", z = 4, color = c(JADE, 0.7, fade) }),
         L.sparks({ name = "NE_Motes", comment = "12 motes rising.", count = 12, z = 40, shape = "ring", radius = 50, speed = { 5, 20 }, up = 260, drag = 1.0, life = { 0.4, 0.7 },
           size = { 6, 30 }, color = c(JADE, 1.4, fade), camera = 25 }),
       },
@@ -176,7 +174,7 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_a12t_cast",
-      comment = "A12 R mystic possession cast: jade pillar of light, sigil at his feet, ring, motes, 1.0 s.",
+      comment = "A12 R mystic possession cast: jade pillar of light, sigil at his feet, motes, 1.0 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.4, 1.0, 0.85, 1.0)" },
       dur = 1.3,
       bounds = "box(-320.0, -320.0, -20.0, 320.0, 320.0, 500.0)",
@@ -186,7 +184,6 @@ return function(E)
         L.emitter({ name = "NE_Sigil", comment = "Jade arcane sigil 300 cm.", material = "gen_arcane", life = 0.9, count = 1, dur = 1.3, face = "ground", spawn = { L.pos(0, 0, 5) },
           update = { "float Particles.SpriteRotation = hlsl { Particles.NormalizedAge * 90.0 };",
             ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(200.0, 300.0, Particles.NormalizedAge) * %s };"):format(L.S), L.color(c(JADE, 1.0, PULSE)) } }),
-        L.ground({ name = "NE_Ring", comment = "Ring 80 -> 380 cm.", material = "gen_shock", life = 0.4, from = 80, to = 380, ease = "out", z = 6, color = c(JADE, 0.8, L.FADE) }),
         L.sparks({ name = "NE_Motes", comment = "20 motes rising.", count = 20, z = 40, shape = "ring", radius = 80, speed = { 10, 40 }, up = 380, drag = 1.0, life = { 0.5, 0.8 },
           size = { 8, 36 }, color = c(JADE, 1.4, fade), camera = 25 }),
       },

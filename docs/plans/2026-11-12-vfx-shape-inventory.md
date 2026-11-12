@@ -166,3 +166,21 @@
 真田的鼓舞和稻姬的毒狀態原本就刻意做得很淡（會同時掛在很多單位上），現在仍偏淡。另外兩個共用系統被這批的修改一起清掉：`a04e_frozen`、`a29w_poison_number`。
 
 圓環待修從 236 項降到 217 項。
+
+### 第 140 批：大谷吉繼、德川家康、大熊朝秀、山縣昌景、丹羽長秀
+
+錄影在 `target/fxgen/s6`、`target/fxgen/s6b`，驗收圖 `ingame_b140_spotlight.jpg`。
+
+| 英雄 | cue | 改成 |
+|---|---|---|
+| 大谷吉繼 | `a12d_ready`、`a12t_cast` | 拿掉圈，留光柱、符印、光點 |
+| 德川家康 | `a01e_net`、`a01r_lightning`、`a01w_healing_ring` | 拿掉圈。Q 加速只剩光點，補上淡淡的身體金光 |
+| 大熊朝秀 | `b26e_model_scale_up`、`b26t_burst`、`b26w_charge_fire` | 拿掉圈 |
+| 山縣昌景 | `b20e_thunderclap` | 拿掉圈 |
+| 丹羽長秀 | `a30e_toss`、`a30r_burning_ground`、`a30w_call_bird`、`a30w_wolf_howl` | 拿掉圈 |
+
+- **通用增益（`fx_buff_generic`，每次上增益都會播）：** 對應的 `NS_gen_aura_motes` 拿掉腳下圈，改成身體光。測試也把它列進不可畫圈的原生事件。
+- **形狀需求改正：** `a12w_glow`（智芒乍現，推開身邊 500 範圍）原本分成位移，改成「自身周圍範圍」。
+- **前端佔位環：** 德川施放 R 時腳下仍有一圈藍白環，那是前端依增益種類畫的佔位環（`evt_buff_generic_ring`），屬於「需要改前端程式」清單，不在特效範圍內。
+
+圓環待修從 202 項降到 187 項。

@@ -75,14 +75,14 @@ return function(E)
   E.a01w_favour = function(L)
     return L.system({
       name = "NS_gen_a01w_favour",
-      comment = "A01 Q haste on allies: faint gold ring at the feet, a few gold motes; loops, lean (it stacks).",
+      comment = "A01 Q haste on allies: a few gold motes, faint body glow; loops, lean (it stacks). No ring.",
       props = { "Color Tint = (1.0, 0.85, 0.45, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-160.0, -160.0, -20.0, 160.0, 160.0, 260.0)",
       emitters = {
-        L.ground({ name = "NE_Ring", comment = "Faint gold ring 140 cm.", material = "gen_ring", life = 0.8, rate = 2.5, loop = "Infinite", from = 130, to = 145, z = 4,
-          color = c(GOLD, 0.6, "0.35 * " .. PULSE) }),
         motes(L, { name = "NE_Motes", comment = "3 gold motes a second.", rate = 3, radius = 40, up = 220 }),
+        L.glow({ name = "NE_Body", comment = "Faint gold glow 140 cm on the body.", material = "gen_glow", life = 1.0, rate = 1.5, loop = "Infinite", z = 100, camera = 30,
+          from = 135, to = 145, color = L.tint(0.6, "0.6 * sin(3.1416 * Particles.NormalizedAge)") }),
       },
     })
   end
@@ -123,7 +123,7 @@ return function(E)
   E.a01e_bound = function(L)
     return L.system({
       name = "NS_gen_a01e_bound",
-      comment = "A01 W rooted: gold ropes crossed over him, rope ring at the feet; loops.",
+      comment = "A01 W rooted: gold ropes crossed over him, loops. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.7, 0.3, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-160.0, -160.0, -20.0, 160.0, 160.0, 260.0)",
@@ -131,8 +131,6 @@ return function(E)
         L.emitter({ name = "NE_Ropes", comment = "Ropes 160 cm crossed over his body.", material = "gen_streak", life = 0.5, rate = 6, loop = "Infinite", camera = 30,
           spawn = { L.pos(0, 0, 80), "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom > 0.5 ? 40.0 : -40.0 };" },
           update = { ("Vector2 Particles.SpriteSize = hlsl { float2(14.0, 170.0) * %s };"):format(L.S), L.color(c(ROPE, 1.6, PULSE)) } }),
-        L.ground({ name = "NE_Ring", comment = "Rope ring 140 cm.", material = "gen_ring", life = 0.8, rate = 2.5, loop = "Infinite", from = 135, to = 145, z = 4,
-          color = c(ROPE, 0.9, "0.6 * " .. PULSE) }),
       },
     })
   end
@@ -144,7 +142,7 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_a01r_strike",
-      comment = "A01 E lightning strike: blue-white bolt down onto him, flash, sparks, scorch ring, 0.45 s.",
+      comment = "A01 E lightning strike: blue-white bolt down onto him, flash, sparks, 0.45 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.4, 0.65, 1.0, 1.0)" },
       dur = 0.8,
       bounds = "box(-220.0, -220.0, -20.0, 220.0, 220.0, 720.0)",
@@ -155,7 +153,6 @@ return function(E)
         L.glow({ name = "NE_Flash", comment = "Flash 220 cm.", material = "gen_glow", life = 0.14, z = 90, from = 180, to = 240, camera = 40, color = c(VOLT, 0.9, fade) }),
         L.sparks({ name = "NE_Sparks", comment = "14 sparks thrown out.", count = 14, z = 60, radius = 15, speed = { 250, 600 }, up = 150, drag = 3.0, life = { 0.15, 0.3 },
           size = { 5, 36 }, color = c(VOLT, 1.6, fade), camera = 40 }),
-        L.ground({ name = "NE_Scorch", comment = "Scorch ring 60 -> 180 cm.", material = "gen_shock", life = 0.25, from = 60, to = 180, ease = "out", z = 4, color = c(VOLT, 0.7, fade) }),
       },
     })
   end

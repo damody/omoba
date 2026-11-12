@@ -68,13 +68,12 @@ return function(E)
     local edge = r * 2
     return L.system({
       name = "NS_gen_b20e_slam",
-      comment = "B20 W ground slam: red flash, ring rushing in from the 600 edge, dust drawn in, 0.7 s.",
+      comment = "B20 W ground slam: red flash, dust drawn in, 0.7 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.25, 0.1, 1.0)" },
       dur = 0.9,
       bounds = ("box(%s, %s, -20.0, %s, %s, 300.0)"):format(-r - 80, -r - 80, r + 80, r + 80),
       emitters = {
         L.glow({ name = "NE_Flash", comment = "Red flash 220 cm.", material = "gen_glow", life = 0.2, z = 80, camera = 40, from = 170, to = 230, color = c(RED, 0.7, fade) }),
-        L.ground({ name = "NE_Pull", comment = "Ring the edge -> 100 cm.", material = "gen_shock", life = 0.4, from = edge, to = 100, ease = "in", z = 5, color = c(RED, 0.8, fade) }),
         L.sparks({ name = "NE_Dust", comment = "16 dust puffs drawn in.", count = 16, z = 20, shape = "ring", radius = r * 0.9, speed = { -700, -450 }, up = 20, drag = 0.5, life = { 0.4, 0.55 },
           size = { 20, 45 }, material = "gen_smoke", color = c(EARTH, 0.5, fade), camera = 15 }),
       },

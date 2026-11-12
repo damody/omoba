@@ -25,14 +25,12 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_a30w_howl",
-      comment = "A30 Q wolf howl: blue flash, two rings, spirit wisps rising, 0.7 s.",
+      comment = "A30 Q wolf howl: blue flash, two rings, spirit wisps rising, 0.7 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.47, 0.65, 1.0, 1.0)" },
       dur = 1.0,
       bounds = "box(-260.0, -260.0, -20.0, 260.0, 260.0, 320.0)",
       emitters = {
         L.glow({ name = "NE_Flash", comment = "Blue flash 160 cm.", material = "gen_glow", life = 0.18, z = 140, camera = 40, from = 120, to = 180, color = c(SPIRIT, 0.8, fade) }),
-        L.ground({ name = "NE_Ring1", comment = "Ring 60 -> 300 cm.", material = "gen_shock", life = 0.3, from = 60, to = 300, ease = "out", z = 4, color = c(SPIRIT, 0.8, fade) }),
-        L.ground({ name = "NE_Ring2", comment = "Second ring 0.15 s later.", material = "gen_shock", life = 0.3, at = 0.15, from = 60, to = 260, ease = "out", z = 5, color = c(SPIRIT, 0.6, fade) }),
         L.sparks({ name = "NE_Wisps", comment = "12 spirit wisps rising.", count = 12, z = 40, shape = "ring", radius = 60, speed = { 20, 60 }, up = 260, drag = 1.0, life = { 0.5, 0.7 },
           size = { 8, 30 }, color = c(SPIRIT, 1.3, fade), camera = 25 }),
       },
@@ -44,7 +42,7 @@ return function(E)
   E.a30w_mark = function(L)
     return L.system({
       name = "NS_gen_a30w_mark",
-      comment = "A30 Q hunt mark: blue sigil turning above the head, faint ring at the feet; loops.",
+      comment = "A30 Q hunt mark: blue sigil turning above the head, loops. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.47, 0.65, 1.0, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-120.0, -120.0, -20.0, 120.0, 120.0, 300.0)",
@@ -52,7 +50,6 @@ return function(E)
         L.emitter({ name = "NE_Sigil", comment = "Sigil 70 cm above the head.", material = "gen_arcane", life = 1.0, rate = 1.5, loop = "Infinite", camera = 30, spawn = { L.pos(0, 0, 240) },
           update = { "float Particles.SpriteRotation = hlsl { Particles.NormalizedAge * 90.0 };",
             ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 70.0 * %s };"):format(L.S), L.color(c(SPIRIT, 1.0, "0.8 * " .. PULSE)) } }),
-        L.ground({ name = "NE_Ring", comment = "Faint ring 120 cm.", material = "gen_ring", life = 1.0, rate = 1.2, loop = "Infinite", from = 115, to = 125, z = 4, color = c(SPIRIT, 0.6, "0.5 * " .. PULSE) }),
       },
     })
   end
@@ -83,14 +80,13 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_a30e_toss",
-      comment = "A30 W toss: floor crack, ring, rocks thrown up, dust, 0.6 s.",
+      comment = "A30 W toss: floor crack, rocks thrown up, dust, 0.6 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.7, 0.35, 1.0)" },
       dur = 0.9,
       bounds = "box(-220.0, -220.0, -20.0, 220.0, 220.0, 320.0)",
       emitters = {
         L.emitter({ name = "NE_Crack", comment = "Crack 180 cm.", material = "gen_crack", life = 0.55, count = 1, dur = 0.9, face = "ground", spawn = { L.pos(0, 0, 4), SPIN },
           update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 180.0 * %s };"):format(L.S), L.color(c(EARTH, 0.7, "saturate(4.0 * " .. L.FADE .. ") * " .. L.FADE)) } }),
-        L.ground({ name = "NE_Ring", comment = "Ring 50 -> 220 cm.", material = "gen_shock", life = 0.25, from = 50, to = 220, ease = "out", z = 5, color = c(EARTH, 0.8, fade) }),
         L.sparks({ name = "NE_Rocks", comment = "10 rocks thrown up.", count = 10, z = 20, radius = 30, speed = { 80, 200 }, up = 450, drag = 1.5, life = { 0.35, 0.55 }, size = { 10, 30 },
           color = c(EARTH, 1.1, fade), camera = 25 }),
         L.sparks({ name = "NE_Dust", comment = "10 dust streaks.", count = 10, z = 15, shape = "ring", radius = 40, speed = { 200, 400 }, up = 120, drag = 2.5, life = { 0.25, 0.45 },
@@ -107,7 +103,7 @@ return function(E)
     local edge = r * 2
     return L.system({
       name = "NS_gen_a30r_fire_sea",
-      comment = "A30 E sea of fire tick: flame tongues across the area, ember floor glow, faint edge ring, 1.1 s; lean.",
+      comment = "A30 E sea of fire tick: flame tongues across the area, ember floor glow, 1.1 s; lean. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.32, 0.05, 1.0)" },
       dur = 1.2,
       bounds = ("box(%s, %s, -20.0, %s, %s, 260.0)"):format(-r - 80, -r - 80, r + 80, r + 80),
@@ -117,7 +113,6 @@ return function(E)
         L.emitter({ name = "NE_Flames", comment = "14 flame tongues a second across the area.", material = "gen_flame", life = { 0.4, 0.6 }, rate = 14, dur = 0.8, camera = 20,
           spawn = { L.pos(0, 0, 20), disc(L, r * 0.85), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 140.0));" },
           update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(0.75, 1.0) * lerp(120.0, 50.0, Particles.NormalizedAge) * %s };"):format(L.S), L.color(c(FIRE, 0.9, PULSE)) } }),
-        L.ground({ name = "NE_Edge", comment = "Faint edge ring.", material = "gen_ring", life = 1.1, from = edge * 0.97, to = edge, z = 5, color = c(FIRE, 0.8, "0.5 * " .. PULSE) }),
       },
     })
   end
