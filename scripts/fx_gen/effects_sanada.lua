@@ -19,13 +19,11 @@ return function(E)
   E.b06w_rally = function(L)
     return L.system({
       name = "NS_gen_b06w_rally",
-      comment = "B06 W rally status: crimson streaks rising, faint crimson ring at the feet, gold embers; loops, light.",
+      comment = "B06 W rally status: crimson streaks rising, gold embers; loops, light. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.1, 0.05, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 320.0)",
       emitters = {
-        L.ground({ name = "NE_Ring", comment = "Faint crimson ring 170 cm.", material = "gen_ring", life = 0.8, rate = 2.5, loop = "Infinite", from = 160, to = 175, z = 4,
-          color = L.rgb(CRIMSON[1], CRIMSON[2], CRIMSON[3], "0.45 * " .. PULSE) }),
         L.sparks({ name = "NE_Streaks", comment = "8 crimson streaks a second rising.", rate = 8, loop = "Infinite", shape = "ring", radius = 45, z = 20, speed = { 5, 20 },
           up = 420, drag = 1.2, life = { 0.3, 0.45 }, size = { 18, 120 }, color = L.rgb(CRIMSON[1] * 2.5, CRIMSON[2] * 2.5, CRIMSON[3] * 2.5, L.FADE) }),
         L.sparks({ name = "NE_Embers", comment = "3 gold embers a second.", rate = 3, loop = "Infinite", z = 80, radius = 40, speed = { 10, 40 }, up = 160, drag = 1.0,
@@ -40,15 +38,13 @@ return function(E)
   E.b06r_mind_eye = function(L)
     return L.system({
       name = "NS_gen_b06r_mind_eye",
-      comment = "B06 mind's eye guard: faint gold shell, thin gold floor ring, glint at the brow; loops.",
+      comment = "B06 mind's eye guard: faint gold shell, glint at the brow; loops. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.75, 0.25, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-220.0, -220.0, -20.0, 220.0, 220.0, 340.0)",
       emitters = {
         L.glow({ name = "NE_Shell", comment = "Gold shell 260 cm, breathing.", material = "gen_shield", life = 0.8, rate = 2.5, loop = "Infinite", z = 100, camera = -20,
           from = 250, to = 265, color = L.rgb(GOLD[1] * 0.7, GOLD[2] * 0.7, GOLD[3] * 0.7, "0.45 * " .. PULSE) }),
-        L.ground({ name = "NE_Ring", comment = "Thin gold ring 200 cm.", material = "gen_ring", life = 0.8, rate = 2.5, loop = "Infinite", from = 195, to = 205, z = 4,
-          color = L.rgb(GOLD[1], GOLD[2], GOLD[3], "0.6 * " .. PULSE) }),
         L.glow({ name = "NE_Glint", comment = "Glint 70 cm at the brow.", material = "gen_star", life = 0.3, rate = 2.0, loop = "Infinite", z = 165, camera = 60, from = 30, to = 80,
           spin = true, color = L.rgb(3.2, 2.6, 1.2, PULSE) }),
       },
@@ -56,18 +52,20 @@ return function(E)
   end
 
   -- -----------------------------------------------------------------------------------------------------------------
-  -- `b06r_cooldown_tint` (心眼 spent: it cannot fire again for a while). Barely there: a dim dark-red ring at his feet,
-  -- so an enemy who looks can tell the guard is down.
+  -- `b06r_cooldown_tint` (心眼 spent: it cannot fire again for a while). Barely there: a dim dark-red smoulder over his
+  -- head, a closed eye, so an enemy who looks can tell the guard is down (no ring: vfx shape inventory 2026-11-12).
   E.b06r_spent = function(L)
     return L.system({
       name = "NS_gen_b06r_spent",
-      comment = "B06 mind's eye spent: dim dark-red ring at the feet; loops, barely there.",
+      comment = "B06 mind's eye spent: dim dark-red smoulder over the head and a few embers sinking; loops, barely there. No ring.",
       props = { "Color Tint = (0.6, 0.1, 0.08, 1.0)" },
       loop = "Infinite", dur = 1.0,
-      bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 60.0)",
+      bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 300.0)",
       emitters = {
-        L.ground({ name = "NE_Ring", comment = "Dim dark-red ring 150 cm.", material = "gen_ring", life = 1.0, rate = 2.0, loop = "Infinite", from = 145, to = 150, z = 3,
-          color = L.rgb(0.6, 0.06, 0.04, "0.35 * " .. PULSE) }),
+        L.glow({ name = "NE_Smoulder", comment = "Dim dark-red smoulder 70 cm over the head, pulsing.", material = "gen_glow", life = 1.0, rate = 1.5, loop = "Infinite", z = 215,
+          camera = 30, from = 65, to = 75, color = L.tint(1.2, "0.55 * sin(3.1416 * Particles.NormalizedAge)") }),
+        L.sparks({ name = "NE_Sink", comment = "3 embers a second sinking from over the head.", rate = 3, loop = "Infinite", z = 215, radius = 20, speed = { 5, 10 }, up = -80, drag = 0.5,
+          life = { 0.6, 0.9 }, size = { 5, 14 }, color = L.tint(1.6, L.FADE), camera = 30 }),
       },
     })
   end
@@ -90,15 +88,13 @@ return function(E)
         spawn = { L.ON_BODY, "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 160.0));", SPIN },
         update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(70.0, 25.0, Particles.NormalizedAge) * %s };"):format(L.S),
           L.color(c(CRIMSON, 0.9, "0.85 * " .. L.FADE)) } }),
-      L.ground({ name = "NE_Ring", comment = "Crimson ring 220 cm.", material = "gen_ring", life = 0.7, rate = 3.0, loop = "Infinite", from = 210, to = 225, z = 4,
-        color = L.rgb(CRIMSON[1] * 1.2, CRIMSON[2] * 1.2, CRIMSON[3] * 1.2, "0.55 * " .. PULSE) }),
       L.sparks({ name = "NE_Embers", comment = "10 embers a second rising.", rate = 10, loop = "Infinite", z = 40, shape = "ring", radius = 60, speed = { 10, 40 }, up = 260,
         drag = 1.0, life = { 0.4, 0.7 }, size = { 5, 22 }, color = L.rgb(GOLD[1] * 1.8, GOLD[2] * 1.4, GOLD[3], L.FADE), camera = 25 }),
     }
     for i = 0, 5 do emitters[#emitters + 1] = coin(i) end
     return L.system({
       name = "NS_gen_b06t_first_warrior",
-      comment = "B06 R greatest warrior: crimson flames off his skinned body, six gold coins circling his waist, crimson ring, embers; loops.",
+      comment = "B06 R greatest warrior: crimson flames off his skinned body, six gold coins circling his waist, embers; loops. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.1, 0.05, 1.0)", L.BODY_MESH },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-260.0, -260.0, -20.0, 260.0, 260.0, 360.0)",
@@ -113,7 +109,7 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_b06t_cross_hit",
-      comment = "B06 R hit: crimson X cut of the cross spear, fire burst, dark core, floor shock ring, gold sparks, 0.4 s.",
+      comment = "B06 R hit: crimson X cut of the cross spear, fire burst, dark core, gold sparks, 0.4 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.1, 0.05, 1.0)" },
       dur = 0.6,
       bounds = "box(-260.0, -260.0, -20.0, 260.0, 260.0, 300.0)",
@@ -129,8 +125,6 @@ return function(E)
             "AddVelocity(VelocityMode = FromPoint, RandomnessMode = SimulationDefaults, VelocitySpeed = RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = 200.0, Maximum = 400.0));", SPIN },
           update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(100.0, 40.0, Particles.NormalizedAge) * %s };"):format(L.S),
             L.color(c(CRIMSON, 0.9, fade)) } }),
-        L.ground({ name = "NE_Shock", comment = "Floor shock ring 80 -> 320 cm.", material = "gen_shock", life = 0.28, from = 80, to = 320, ease = "out", z = 4,
-          color = L.tint(2.4, fade) }),
         L.sparks({ name = "NE_Sparks", comment = "12 gold sparks.", count = 12, z = 100, radius = 10, speed = { 350, 750 }, drag = 4.5, life = { 0.14, 0.26 }, size = { 6, 40 },
           color = L.rgb(GOLD[1] * 1.8, GOLD[2] * 1.5, GOLD[3], fade), camera = 45 }),
       },

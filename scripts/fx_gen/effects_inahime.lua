@@ -50,17 +50,13 @@ return function(E)
   E.a02w_venom = function(L)
     return L.system({
       name = "NS_gen_a02w_venom",
-      comment = "A02 venom status: toxic green pool at the feet, bubbles rising, green wisps; loops.",
+      comment = "A02 venom status: toxic green pool at the feet, green wisps; loops. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.25, 1.0, 0.1, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-180.0, -180.0, -20.0, 180.0, 180.0, 280.0)",
       emitters = {
         L.ground({ name = "NE_Pool", comment = "Toxic pool 160 cm.", material = "gen_glow", life = 0.8, rate = 2.5, loop = "Infinite", from = 150, to = 165, z = 3,
           color = c(VENOM, 0.6, "0.6 * " .. PULSE) }),
-        L.emitter({ name = "NE_Bubbles", comment = "8 bubbles a second rising off him.", material = "gen_ring", life = { 0.4, 0.6 }, rate = 8, loop = "Infinite", camera = 30,
-          spawn = { L.pos(0, 0, 50), sphere(L, 45), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 120.0));" },
-          update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(12.0, 34.0, Particles.NormalizedAge) * %s };"):format(L.S),
-            L.color(c(VENOM, 1.3, "0.9 * " .. PULSE)) } }),
         L.sparks({ name = "NE_Wisps", comment = "4 green wisps a second.", rate = 4, loop = "Infinite", z = 70, radius = 40, speed = { 5, 20 }, up = 160, drag = 1.0,
           life = { 0.4, 0.7 }, size = { 6, 40 }, color = c(VENOM, 1.2, L.FADE), camera = 25 }),
       },
@@ -74,7 +70,7 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_a02e_wind_prayer",
-      comment = "A02 W wind prayer: pale green swirl round her, gust ring, wind streaks lifting, 0.7 s.",
+      comment = "A02 W wind prayer: pale green swirl round her, wind streaks lifting, 0.7 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.3, 1.0, 0.45, 1.0)" },
       dur = 1.0,
       bounds = "box(-260.0, -260.0, -20.0, 260.0, 260.0, 340.0)",
@@ -82,7 +78,6 @@ return function(E)
         L.emitter({ name = "NE_Swirl", comment = "Swirl 260 cm round her, turning.", material = "gen_swirl", life = 0.6, dur = 1.0, face = "ground", spawn = { L.pos(0, 0, 20) },
           update = { "float Particles.SpriteRotation = hlsl { Particles.NormalizedAge * 360.0 };",
             ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(160.0, 280.0, Particles.NormalizedAge) * %s };"):format(L.S), L.color(c(WIND, 0.8, PULSE)) } }),
-        L.ground({ name = "NE_Gust", comment = "Gust ring 100 -> 300 cm.", material = "gen_shock", life = 0.35, from = 100, to = 300, ease = "out", z = 4, color = c(WIND, 0.7, fade) }),
         L.sparks({ name = "NE_Lift", comment = "14 wind streaks lifting.", count = 14, z = 30, shape = "ring", radius = 70, speed = { 50, 150 }, up = 500, drag = 1.5,
           life = { 0.3, 0.5 }, size = { 10, 90 }, color = c(WIND, 1.2, fade) }),
       },
@@ -91,18 +86,18 @@ return function(E)
 
   -- -----------------------------------------------------------------------------------------------------------------
   -- `a02e_bow_glow` (W 風之祈 haste status). Quickened by the wind: pale streaks circling round her at the waist and
-  -- a faint green ring; loops, light.
+  -- green motes lifting off her; loops, light (no ring: vfx shape inventory 2026-11-12).
   E.a02e_wind = function(L)
     return L.system({
       name = "NS_gen_a02e_wind",
-      comment = "A02 W haste: pale wind streaks circling her waist, faint green ring; loops, light.",
+      comment = "A02 W haste: pale wind streaks circling her waist, green motes lifting; loops, light. No ring.",
       props = { "Color Tint = (0.3, 1.0, 0.45, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-220.0, -220.0, -20.0, 220.0, 220.0, 280.0)",
       emitters = {
-        L.ground({ name = "NE_Ring", comment = "Faint green ring 160 cm.", material = "gen_ring", life = 0.8, rate = 2.5, loop = "Infinite", from = 155, to = 165, z = 4,
-          color = c(WIND, 0.6, "0.4 * " .. PULSE) }),
         wind(L, "NE_Wind", "16 wind streaks a second circling her waist.", 16, 60, 90, 40, "0.8"),
+        L.sparks({ name = "NE_Lift", comment = "6 green motes a second lifting off her.", rate = 6, loop = "Infinite", shape = "ring", radius = 40, z = 20, speed = { 5, 15 }, up = 260,
+          drag = 0.8, life = { 0.4, 0.6 }, size = { 6, 30 }, color = L.tint(2.2, L.FADE), camera = 25 }),
       },
     })
   end

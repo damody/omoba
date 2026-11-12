@@ -151,3 +151,18 @@
 另外修了檢查本身：名字叫 `NE_Edge`、`NE_Wave`，但材質不是圓環的（例如淺井牙斬的刀口線）不再算圓環，改成只看材質。`b29e_slam`（落地震擊）和 `b08w_fang`（牙斬飛刃）原本的形狀需求分錯了，已在 TSV 改成「自身周圍範圍」和「飛行體」。
 
 圓環待修從 255 項降到 236 項。
+
+### 第 138 批：預設陣容另外四位（真田、玉子、稻姬、阿松）
+
+錄影在 `target/fxgen/s4`，驗收圖 `ingame_b138_roster.jpg`。
+
+| 英雄 | cue | 改成 |
+|---|---|---|
+| 真田幸村 | `b06t_hit_shake`、`b06t_strafe`、`b06w_rally_glow`、`b06r_guard_glow`、`b06r_cooldown_tint` | 拿掉衝擊圈和腳下圈。心眼冷卻原本只有腳下暗紅圈，改成頭上的暗紅餘燼往下落 |
+| 玉子 | `c15w_impact`、`c15t_release` | 拿掉圈，留星爆與光芒 |
+| 稻姬 | `a02w_poison_number`、`a02w_poison_glow`、`a02e_bow_glow`、`a02e_cast` | 拿掉圈與氣泡圈。疾風原本只有風紋加淡綠圈，改成風紋加往上飄的綠光點 |
+| 阿松 | `a34e_iceberg`、`a34w_frozen`、`a34t_debuff`、`a34r_cast`／`a34w_cast`／`a34t_refresher` | 拿掉衝擊圈和腳下圈，留冰刺、冰殼、冰霧 |
+
+真田的鼓舞和稻姬的毒狀態原本就刻意做得很淡（會同時掛在很多單位上），現在仍偏淡。另外兩個共用系統被這批的修改一起清掉：`a04e_frozen`、`a29w_poison_number`。
+
+圓環待修從 236 項降到 217 項。

@@ -57,14 +57,13 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_c15w_star_impact",
-      comment = "C15 Q arrow lands: white-gold star burst, ring, sparkles scattering, 0.4 s.",
+      comment = "C15 Q arrow lands: white-gold star burst, sparkles scattering, 0.4 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.72, 0.3, 1.0)" },
       dur = 0.7,
       bounds = "box(-240.0, -240.0, -20.0, 240.0, 240.0, 300.0)",
       emitters = {
         L.glow({ name = "NE_Star", comment = "Star 220 cm.", material = "gen_star", life = 0.14, z = 100, camera = 45, from = 240, to = 110, spin = true, color = c(WHITE, 1.2, fade) }),
         L.glow({ name = "NE_Flash", comment = "Gold flash 170 cm.", material = "gen_glow", life = 0.12, z = 100, camera = 40, from = 140, to = 200, color = c(GOLD, 0.8, fade) }),
-        L.ground({ name = "NE_Ring", comment = "Ring 60 -> 240 cm.", material = "gen_ring", life = 0.3, from = 60, to = 240, ease = "out", z = 4, color = c(GOLD, 1.0, fade) }),
         stars(L, { name = "NE_Sparkles", comment = "10 sparkles scattering.", count = 10, dur = 0.7, z = 100, shape = sphere(L, 15), size = 24,
           vel = "AddVelocity(VelocityMode = FromPoint, RandomnessMode = SimulationDefaults, VelocitySpeed = RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = 200.0, Maximum = 450.0));" }),
       },
@@ -169,13 +168,12 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_c15t_release",
-      comment = "C15 R release: white-gold star burst, rays shooting up, ring, sparkles, 0.6 s.",
+      comment = "C15 R release: white-gold star burst, rays shooting up, sparkles, 0.6 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.8, 0.35, 1.0)" },
       dur = 0.9,
       bounds = "box(-300.0, -300.0, -20.0, 300.0, 300.0, 700.0)",
       emitters = {
         L.glow({ name = "NE_Star", comment = "Star 300 cm.", material = "gen_star", life = 0.18, z = 130, camera = 45, from = 320, to = 140, spin = true, color = c(WHITE, 1.2, fade) }),
-        L.ground({ name = "NE_Ring", comment = "Ring 100 -> 320 cm.", material = "gen_shock", life = 0.35, from = 100, to = 320, ease = "out", z = 4, color = c(GOLD, 1.0, fade) }),
         L.sparks({ name = "NE_Rays", comment = "16 rays of light shooting up.", count = 16, z = 120, radius = 40, speed = { 50, 150 }, up = 1400, drag = 1.0, life = { 0.25, 0.4 },
           size = { 14, 160 }, color = c(GOLD, 1.6, fade) }),
         stars(L, { name = "NE_Sparkles", comment = "12 sparkles.", count = 12, dur = 0.9, z = 130, shape = sphere(L, 60), size = 26,

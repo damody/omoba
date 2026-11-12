@@ -43,7 +43,7 @@ return function(E)
   E.a34w_ice_block = function(L)
     return L.system({
       name = "NS_gen_a34w_ice_block",
-      comment = "A34 Q freeze: tall pale ice shell, frost ring, cold mist, snow sparkles; loops.",
+      comment = "A34 Q freeze: tall pale ice shell, cold mist, snow sparkles; loops. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.5, 0.85, 1.0, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-220.0, -220.0, -20.0, 220.0, 220.0, 340.0)",
@@ -51,8 +51,6 @@ return function(E)
         L.emitter({ name = "NE_Shell", comment = "Tall ice shell 200 x 300 cm.", material = "gen_shield", life = 0.6, rate = 4, loop = "Infinite", camera = -10,
           spawn = { L.pos(0, 0, 110) },
           update = { ("Vector2 Particles.SpriteSize = hlsl { float2(200.0, 300.0) * %s };"):format(L.S), L.color(c(ICE, 0.55, "0.6 * " .. PULSE)) } }),
-        L.ground({ name = "NE_Ring", comment = "Frost ring 200 cm.", material = "gen_ring", life = 0.7, rate = 3, loop = "Infinite", from = 190, to = 205, z = 4,
-          color = c(ICE, 1.0, "0.7 * " .. PULSE) }),
         mist(L, { name = "NE_Mist", comment = "4 cold mist puffs a second creeping out.", rate = 4, loop = "Infinite", z = 25, shape = ring(L, 60), size = { 80, 160 }, alpha = "0.45" }),
         sparkles(L, { name = "NE_Sparkles", comment = "6 sparkles a second.", rate = 6, loop = "Infinite", z = 110, shape = sphere(L, 70), up = 10 }),
       },
@@ -88,13 +86,12 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_a34_frost_cast",
-      comment = "A34 frost cast: pale flash at her hands, frost mist puff, ring, snowflakes bursting, 0.5 s.",
+      comment = "A34 frost cast: pale flash at her hands, frost mist puff, snowflakes bursting, 0.5 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.45, 0.8, 1.0, 1.0)" },
       dur = 0.9,
       bounds = "box(-260.0, -260.0, -20.0, 260.0, 260.0, 300.0)",
       emitters = {
         L.glow({ name = "NE_Flash", comment = "Pale flash 150 cm at her hands.", material = "gen_glow", life = 0.14, x = 40, z = 110, camera = 40, from = 110, to = 170, color = c(ICE, 0.9, fade) }),
-        L.ground({ name = "NE_Ring", comment = "Frost ring 80 -> 240 cm.", material = "gen_ring", life = 0.35, from = 80, to = 240, ease = "out", z = 4, color = c(ICE, 1.0, fade) }),
         mist(L, { name = "NE_Mist", comment = "5 mist puffs.", count = 5, dur = 0.9, z = 100, shape = sphere(L, 25), size = { 60, 150 }, life = { 0.4, 0.6 }, alpha = "0.55",
           vel = "AddVelocity(VelocityMode = FromPoint, RandomnessMode = SimulationDefaults, VelocitySpeed = RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = 80.0, Maximum = 180.0));" }),
         sparkles(L, { name = "NE_Flakes", comment = "12 snowflakes bursting.", count = 12, dur = 0.9, z = 110, shape = sphere(L, 60), up = 60 }),
@@ -112,7 +109,7 @@ return function(E)
     local edge = r * 2
     return L.system({
       name = "NS_gen_a34e_iceberg",
-      comment = "A34 W iceberg: tall pale shard falling, icy flash, ice chips, frost ring to the 335 edge, cold mist wave, 1.0 s.",
+      comment = "A34 W iceberg: tall pale shard falling, icy flash, ice chips, cold mist wave, 1.0 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.45, 0.8, 1.0, 1.0)" },
       dur = 1.3,
       bounds = ("box(%s, %s, -20.0, %s, %s, 800.0)"):format(-r - 150, -r - 150, r + 150, r + 150),
@@ -121,7 +118,6 @@ return function(E)
           update = { ("Vector2 Particles.SpriteSize = hlsl { float2(180.0, 520.0 * (1.0 - 0.6 * Particles.NormalizedAge)) * %s };"):format(L.S),
             ("Position Particles.Position = hlsl { float3(0.0, 0.0, lerp(360.0, 120.0, Particles.NormalizedAge)) * %s };"):format(L.S), L.color(c(ICE, 1.1, "1.0")) } }),
         L.glow({ name = "NE_Flash", comment = "Icy flash 340 cm.", material = "gen_glow", life = 0.18, at = 0.12, z = 60, from = 280, to = 380, color = c(SNOW, 0.9, fade) }),
-        L.ground({ name = "NE_Shock", comment = "Frost ring 120 cm -> the 335 edge.", material = "gen_shock", life = 0.32, at = 0.12, from = 120, to = edge, ease = "out", z = 5, color = c(ICE, 1.1, fade) }),
         L.ground({ name = "NE_Frost", comment = "Frosted floor over the area.", material = "gen_glow", life = 0.9, at = 0.12, from = edge * 0.7, to = edge * 0.95, z = 3, color = c(ICE, 0.5, PULSE) }),
         L.sparks({ name = "NE_Chips", comment = "20 ice chips thrown up.", count = 20, at = 0.12, z = 40, radius = 40, speed = { 250, 650 }, up = 500, drag = 1.6, life = { 0.4, 0.7 },
           size = { 10, 40 }, color = c(SNOW, 1.0, fade) }),
@@ -199,13 +195,11 @@ return function(E)
   E.a34t_brittle = function(L)
     return L.system({
       name = "NS_gen_a34t_brittle",
-      comment = "A34 R resist shred: pale violet-blue ice shards drifting off, faint ring; loops, small.",
+      comment = "A34 R resist shred: pale violet-blue ice shards drifting off, loops, small. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.45, 0.35, 1.0, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-180.0, -180.0, -20.0, 180.0, 180.0, 260.0)",
       emitters = {
-        L.ground({ name = "NE_Ring", comment = "Faint ring 150 cm.", material = "gen_ring", life = 0.8, rate = 2.5, loop = "Infinite", from = 145, to = 155, z = 4,
-          color = L.rgb(1.0, 1.0, 2.6, "0.45 * " .. PULSE) }),
         L.sparks({ name = "NE_Shards", comment = "4 ice shards a second drifting off.", rate = 4, loop = "Infinite", z = 90, radius = 40, speed = { 30, 80 }, up = 50, drag = 1.0,
           life = { 0.4, 0.6 }, size = { 8, 26 }, color = L.rgb(1.6, 1.6, 3.4, L.FADE), camera = 30 }),
       },

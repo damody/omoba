@@ -192,7 +192,7 @@ E.a02w_poison_number = function(L)
   local fade = L.FADE
   return L.system({
     name = "NS_gen_a02w_poison_number",
-    comment = "A02 venom arrow hit: dark core, green splash, falling droplets, toxic ground ring, 0.5 s.",
+    comment = "A02 venom arrow hit: dark core, green splash, falling droplets, 0.5 s. No ring (vfx shape inventory 2026-11-12).",
     props = { "Color Tint = (0.25, 1.0, 0.1, 1.0)" },
     dur = 0.7,
     bounds = "box(-250.0, -250.0, -20.0, 250.0, 250.0, 300.0)",
@@ -201,8 +201,6 @@ E.a02w_poison_number = function(L)
         sort = -1, color = L.rgb(0.02, 0.0, 0.03, "0.75 * " .. fade) }),
       L.glow({ name = "NE_Splash", comment = "Green splash 100 -> 170 cm.", material = "gen_glow", life = 0.16, z = 90, camera = 45,
         from = 100, to = 170, color = L.tint(1.8, fade) }),
-      L.glow({ name = "NE_Rim", comment = "Violet rim ring 50 -> 170 cm.", material = "gen_ring", life = 0.2, z = 90, camera = 45,
-        from = 50, to = 170, color = L.rgb(0.6, 0.05, 1.4, fade .. " * " .. fade) }),
       L.emitter({ name = "NE_Drops", comment = "12 droplets thrown and falling.", material = "gen_glow", life = { 0.35, 0.5 }, count = 12,
         dur = 1.0, camera = 35,
         spawn = { L.pos(0, 0, 90), "ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = 15.0);",
@@ -212,8 +210,6 @@ E.a02w_poison_number = function(L)
           "SolveForcesAndVelocity(WritetoPresolveProperties = true, ClampVelocity = false, LimitAcceleration = false, WritetoIntrinsicProperties = true);",
           ("Vector2 Particles.SpriteSize = hlsl { float2(22.0, 22.0) * (1.0 - 0.6 * Particles.NormalizedAge) * %s };"):format(L.S),
           L.color(L.tint(3.5, fade)) } }),
-      L.ground({ name = "NE_Pool", comment = "Toxic ring at the feet 60 -> 190 cm.", material = "gen_ring", life = 0.5, from = 60, to = 190,
-        ease = "out", color = L.tint(2.2, fade) }),
     },
   })
 end
