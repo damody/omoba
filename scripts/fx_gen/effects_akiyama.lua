@@ -38,13 +38,12 @@ return function(E)
   E.b24w_stele = function(L)
     return L.system({
       name = "NS_gen_b24w_stele",
-      comment = "B24 Q stele: amber glow on the stone, faint ring at its foot, motes; loops, lean.",
+      comment = "B24 Q stele: amber glow on the stone, motes; loops, lean. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.65, 0.25, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 300.0)",
       emitters = {
         L.glow({ name = "NE_Glow", comment = "Glow 110 cm at 150 cm.", material = "gen_glow", life = 1.0, rate = 1.5, loop = "Infinite", z = 150, camera = 30, from = 100, to = 120, color = c(EARTH, 0.5, PULSE) }),
-        L.ground({ name = "NE_Ring", comment = "Ring 130 cm.", material = "gen_ring", life = 1.0, rate = 1.2, loop = "Infinite", from = 125, to = 135, z = 4, color = c(EARTH, 0.6, "0.6 * " .. PULSE) }),
         L.sparks({ name = "NE_Motes", comment = "3 motes a second.", rate = 3, loop = "Infinite", z = 30, shape = "ring", radius = 40, speed = { 5, 15 }, up = 120, drag = 1.0, life = { 0.6, 0.9 },
           size = { 5, 16 }, color = c(EARTH, 1.1, L.FADE), camera = 25 }),
       },
@@ -104,12 +103,11 @@ return function(E)
   E.b24e_might = function(L)
     return L.system({
       name = "NS_gen_b24e_might",
-      comment = "B24 W strength: amber embers rising round him, faint ring; loops, lean.",
+      comment = "B24 W strength: amber embers rising round him, loops, lean. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.65, 0.25, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-130.0, -130.0, -20.0, 130.0, 130.0, 260.0)",
       emitters = {
-        L.ground({ name = "NE_Ring", comment = "Ring 120 cm.", material = "gen_ring", life = 1.0, rate = 1.2, loop = "Infinite", from = 115, to = 125, z = 4, color = c(EARTH, 0.6, "0.6 * " .. PULSE) }),
         L.sparks({ name = "NE_Embers", comment = "5 embers a second.", rate = 5, loop = "Infinite", z = 20, shape = "ring", radius = 45, speed = { 5, 15 }, up = 150, drag = 1.0, life = { 0.4, 0.7 },
           size = { 5, 16 }, color = c(EARTH, 1.2, L.FADE), camera = 25 }),
       },

@@ -78,14 +78,13 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_b31t_grow",
-      comment = "B31 T immovable mountain cast: gold column, ground ring, rubble rising, 0.8 s.",
+      comment = "B31 T immovable mountain cast: gold column, rubble rising, 0.8 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.7, 0.3, 1.0)" },
       dur = 1.0,
       bounds = "box(-280.0, -280.0, -20.0, 280.0, 280.0, 500.0)",
       emitters = {
         L.emitter({ name = "NE_Column", comment = "Column 150 x 450 cm.", material = "gen_streak", life = 0.45, count = 1, dur = 1.0, camera = 20, spawn = { L.pos(0, 0, 220) },
           update = { ("Vector2 Particles.SpriteSize = hlsl { float2(150.0, 450.0) * %s };"):format(L.S), L.color(c(MOUNTAIN, 0.8, fade)) } }),
-        L.ground({ name = "NE_Ring", comment = "Ring 80 -> 300 cm.", material = "gen_shock", life = 0.35, from = 80, to = 300, ease = "out", z = 4, color = c(MOUNTAIN, 0.9, fade) }),
         L.sparks({ name = "NE_Rubble", comment = "12 rubble chunks rising.", count = 12, z = 20, shape = "ring", radius = 70, speed = { 20, 60 }, up = 300, drag = 1.0, life = { 0.5, 0.8 },
           size = { 8, 22 }, color = c(MOUNTAIN, 1.1, fade), camera = 25 }),
       },

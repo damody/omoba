@@ -44,8 +44,8 @@ return function(E)
   local ONI = { 2.8, 0.7, 0.25 }
   local T_ONI = { 1.0, 0.25, 0.08 }
   -- `c20w_flame_fx` (Q flame guard on him, 20 s). Flames round him; loops.
-  E.c20w_guard = function(L) return K.status(L, { name = "NS_gen_c20w_guard", comment = "C20 Q flame guard: flames round him, ring; loops.", tint = T_ONI, col = ONI,
-    flames = 8, ring = 130 }) end
+  E.c20w_guard = function(L) return K.status(L, { name = "NS_gen_c20w_guard", comment = "C20 Q flame guard: flames round him, loops. No ring (vfx shape inventory 2026-11-12).", tint = T_ONI, col = ONI,
+    flames = 8}) end
   -- `c20w_burst` (Q the guard bursts, radius 300). Flash, ring to the 300 edge, flames; 0.6 s.
   E.c20w_burst = function(L) return K.burst(L, { name = "NS_gen_c20w_burst", comment = "C20 Q flame burst: flash, ring to the 300 edge, 10 flames, 0.6 s.", tint = T_ONI, col = ONI,
     flash = 200, ring = K.radius(300) * 2, flames = 10, flame_r = 80 }) end
@@ -55,8 +55,8 @@ return function(E)
   -- `c20t_transform` (R the oni child awakes) and `c20t_metamorphosis` (R the form, 30 s).
   E.c20t_transform = function(L) return K.burst(L, { name = "NS_gen_c20t_transform", comment = "C20 R transform: fire column, flash, ring 50 -> 320 cm, flames, 0.8 s.", tint = T_ONI,
     col = ONI, column = { w = 150, h = 460, mat = "gen_flame", life = 0.45 }, flash = 220, ring = 320, flames = 10, dur = 1.0 }) end
-  E.c20t_oni = function(L) return K.status(L, { name = "NS_gen_c20t_oni", comment = "C20 R oni form: flames round him, fire halo, embers; loops.", tint = T_ONI, col = ONI,
-    flames = 10, flame_k = 1.2, halo = 200, halo_k = 0.9, motes = { n = 5, up = 160 } }) end
+  E.c20t_oni = function(L) return K.status(L, { name = "NS_gen_c20t_oni", comment = "C20 R oni form: flames round him, fire halo, embers; loops. No ring (vfx shape inventory 2026-11-12).", tint = T_ONI, col = ONI,
+    flames = 10, flame_k = 1.2, motes = { n = 5, up = 160 } }) end
 
   -- ---------------------------------------------------------------------------------------------------------------
   -- C21 宮本武藏: steel white with a blade-storm silver.

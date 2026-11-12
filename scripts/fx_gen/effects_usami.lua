@@ -4,6 +4,7 @@
 -- (hero centimetres, User.Scale); a radius of R game units is R * 100 / 78 hero centimetres. b19w_bolt carries `to`,
 -- so it is drawn at its source only; b19r_moonlight lands on every ally on the map at once, so it is very lean; the
 -- cavalry charge's channel keeps its placeholder.
+local K = require("fx_gen.kit")
 local function radius(units) return units * 100 / 78 end
 
 return function(E)
@@ -17,24 +18,10 @@ return function(E)
   end
 
   -- -----------------------------------------------------------------------------------------------------------------
-  -- `b19w_bolt` (Q 水龍攻 thrown, then leaping from each struck enemy). Lean: a water burst at the source, a splash
-  -- ring and droplets; 0.5 s.
-  E.b19w_water = function(L)
-    local fade = L.FADE
-    return L.system({
-      name = "NS_gen_b19w_water",
-      comment = "B19 Q water dragon at its source: water burst, splash ring, droplets, 0.5 s; lean.",
-      props = { "Color Tint = (0.25, 0.65, 1.0, 1.0)" },
-      dur = 0.7,
-      bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 300.0)",
-      emitters = {
-        L.glow({ name = "NE_Burst", comment = "Water burst 140 cm.", material = "gen_swirl", life = 0.22, z = 110, camera = 40, from = 110, to = 160, spin = true, color = c(WATER, 0.9, fade) }),
-        L.ground({ name = "NE_Splash", comment = "Splash ring 50 -> 200 cm.", material = "gen_shock", life = 0.28, from = 50, to = 200, ease = "out", z = 4, color = c(WATER, 0.8, fade) }),
-        L.sparks({ name = "NE_Drops", comment = "10 droplets.", count = 10, z = 110, radius = 15, speed = { 150, 300 }, up = 150, drag = 1.5, life = { 0.25, 0.4 }, size = { 5, 16 },
-          color = c(WATER, 1.2, fade), camera = 40 }),
-      },
-    })
-  end
+  -- `b19w_bolt` (Q 水龍攻 thrown, then leaping from each struck enemy). A water stream from the source to the target
+  -- (K.beam, `to`); 0.5 s.
+  E.b19w_water = function(L) return K.beam(L, { name = "NS_gen_b19w_water", comment = "B19 Q water dragon: a water stream from its source to the target, swirling spray along it, flares; 0.5 s. No ring (vfx shape inventory 2026-11-12).",
+    tint = { 0.25, 0.65, 1.0 }, col = WATER, n = 50, w = 34, core_k = 1.2, arc = 30, arc_w = 50, mat = "gen_swirl", arc_k = 1.0, flare = 110, dur = 0.6 }) end
 
   -- -----------------------------------------------------------------------------------------------------------------
   -- `b19e_spike_ring` (E 冰茅圍籬 at the point, radius 400 + 50, for the stun). The ice fence: a ring of ice spears

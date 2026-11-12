@@ -13,7 +13,7 @@ return function(E)
   E.b22d_bird = function(L)
     return L.system({
       name = "NS_gen_b22d_bird",
-      comment = "B22 D awakened tree: gold bird-spirit glint circling over it, leaf trail, faint green ring; loops, lean.",
+      comment = "B22 D awakened tree: gold bird-spirit glint circling over it, leaf trail, loops, lean. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.4, 1.0, 0.45, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 450.0)",
@@ -23,7 +23,6 @@ return function(E)
             ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 45.0 * %s };"):format(L.S), L.color(c(EYE, 1.2, "1.0")) } }),
         L.sparks({ name = "NE_Leaves", comment = "4 leaves a second drifting down.", rate = 4, loop = "Infinite", z = 340, radius = 90, speed = { 5, 15 }, up = -60, drag = 0.5, life = { 0.8, 1.2 },
           size = { 6, 16 }, color = c(LEAF, 1.0, L.FADE), camera = 20 }),
-        L.ground({ name = "NE_Ring", comment = "Ring 150 cm.", material = "gen_ring", life = 1.0, rate = 1.2, loop = "Infinite", from = 145, to = 155, z = 4, color = c(LEAF, 0.5, "0.5 * " .. PULSE) }),
       },
     })
   end

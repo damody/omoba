@@ -4,6 +4,7 @@
 -- the drain. Same units and rules as effects.lua (hero centimetres, User.Scale); a radius of R game units is
 -- R * 100 / 78 hero centimetres. The drain cue carries `to`, so it is drawn at the drained enemy only; the stuns
 -- keep the shared stun.
+local K = require("fx_gen.kit")
 local function radius(units) return units * 100 / 78 end
 
 return function(E)
@@ -18,24 +19,10 @@ return function(E)
   end
 
   -- -----------------------------------------------------------------------------------------------------------------
-  -- `a18w_link` (Q 執念壓迫: one per enemy hit in the area, healing him; drawn at the enemy). Pressed: a crimson
-  -- pressure ring snapping in, a dark-red flash and life motes rising off it; 0.5 s, lean.
-  E.a18w_drain = function(L)
-    local fade = L.FADE
-    return L.system({
-      name = "NS_gen_a18w_drain",
-      comment = "A18 Q pressure drain: crimson ring snapping in, dark-red flash, life motes rising, 0.5 s; lean.",
-      props = { "Color Tint = (1.0, 0.2, 0.2, 1.0)" },
-      dur = 0.8,
-      bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 300.0)",
-      emitters = {
-        L.ground({ name = "NE_Press", comment = "Crimson ring 220 -> 80 cm.", material = "gen_ring", life = 0.3, from = 220, to = 80, ease = "out", z = 4, color = c(BLOOD, 1.0, fade) }),
-        L.glow({ name = "NE_Flash", comment = "Dark-red flash 140 cm.", material = "gen_glow", life = 0.18, z = 100, camera = 40, from = 100, to = 150, color = c(BLOOD, 0.8, fade) }),
-        L.sparks({ name = "NE_Life", comment = "8 life motes rising.", count = 8, z = 60, shape = "ring", radius = 40, speed = { 5, 20 }, up = 260, drag = 1.0, life = { 0.4, 0.6 },
-          size = { 6, 30 }, color = c(BLOOD, 1.3, fade), camera = 25 }),
-      },
-    })
-  end
+  -- `a18w_link` (Q 執念壓迫: one per enemy hit in the area, healing him; drawn at the enemy, `to` him). A dark-red
+  -- line of life from the enemy to him (K.beam); 0.5 s, lean.
+  E.a18w_drain = function(L) return K.beam(L, { name = "NS_gen_a18w_drain", comment = "A18 Q pressure drain: a dark-red line of life from the drained foe to him, wavering, flares; 0.5 s. No ring (vfx shape inventory 2026-11-12).",
+    tint = { 1.0, 0.2, 0.2 }, col = BLOOD, n = 40, w = 20, core_k = 1.2, arc = 18, arc_w = 30, mat = "gen_glow", arc_k = 0.9, flare = 90, dur = 0.6 }) end
 
   -- -----------------------------------------------------------------------------------------------------------------
   -- `a18r_crit_gesture` (E 頑強戰法 crit, as he winds up). An iron glint: a steel star at his weapon, an ember flash
@@ -63,7 +50,7 @@ return function(E)
   E.a18r_shield = function(L)
     return L.system({
       name = "NS_gen_a18r_shield",
-      comment = "A18 E stubborn shield: steel shield glints round him, steady iron ring; loops, lean.",
+      comment = "A18 E stubborn shield: steel shield glints round him, loops, lean. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.7, 0.8, 1.0, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 280.0)",
@@ -71,7 +58,6 @@ return function(E)
         L.emitter({ name = "NE_Shields", comment = "3 steel shield glints a second round him.", material = "gen_shield", life = { 0.6, 0.8 }, rate = 3, loop = "Infinite", camera = 30,
           spawn = { L.pos(0, 0, 100), ring(L, 60) },
           update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 55.0 * %s };"):format(L.S), L.color(c(IRON, 1.1, "0.8 * " .. PULSE)) } }),
-        L.ground({ name = "NE_Ring", comment = "Iron ring 150 cm.", material = "gen_ring", life = 1.0, rate = 2, loop = "Infinite", from = 145, to = 155, z = 4, color = c(IRON, 0.9, "0.55 * " .. PULSE) }),
       },
     })
   end

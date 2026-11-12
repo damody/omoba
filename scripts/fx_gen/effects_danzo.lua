@@ -53,14 +53,13 @@ return function(E)
   E.c08w_bleed = function(L)
     return L.system({
       name = "NS_gen_c08w_bleed",
-      comment = "C08 W bleed: blood drops falling, crimson ring at its feet; loops, lean.",
+      comment = "C08 W bleed: blood drops falling, loops, lean. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.87, 0.1, 0.1, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-130.0, -130.0, -20.0, 130.0, 130.0, 240.0)",
       emitters = {
         L.sparks({ name = "NE_Drops", comment = "5 drops a second.", rate = 5, loop = "Infinite", z = 100, radius = 30, speed = { 5, 15 }, up = -120, drag = 0.5, life = { 0.4, 0.6 },
           size = { 4, 12 }, color = c(BLOOD, 1.1, L.FADE), camera = 40 }),
-        L.ground({ name = "NE_Ring", comment = "Ring 120 cm.", material = "gen_ring", life = 1.0, rate = 1.5, loop = "Infinite", from = 115, to = 125, z = 4, color = c(BLOOD, 0.9, "0.7 * " .. PULSE) }),
       },
     })
   end
@@ -73,12 +72,11 @@ return function(E)
     local edge = radius(500) * 2
     return L.system({
       name = "NS_gen_c08e_spray",
-      comment = "C08 E scattering blades: 20 steel blades flung out, ring to the 500 edge, 0.6 s.",
+      comment = "C08 E scattering blades: 20 steel blades flung out, 0.6 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.73, 0.8, 0.93, 1.0)" },
       dur = 0.8,
       bounds = ("box(%s, %s, -20.0, %s, %s, 300.0)"):format(-edge / 2 - 80, -edge / 2 - 80, edge / 2 + 80, edge / 2 + 80),
       emitters = {
-        L.ground({ name = "NE_Wave", comment = "Ring 100 cm -> the edge.", material = "gen_shock", life = 0.35, from = 100, to = edge, ease = "out", z = 5, color = c(STEEL, 0.9, fade) }),
         L.sparks({ name = "NE_Blades", comment = "20 blades flung out.", count = 20, z = 90, shape = "ring", radius = 40, speed = { 900, 1200 }, drag = 1.5, life = { 0.3, 0.4 },
           size = { 6, 40 }, color = c(STEEL, 1.3, fade), camera = 30 }),
       },

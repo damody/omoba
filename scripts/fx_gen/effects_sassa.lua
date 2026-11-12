@@ -121,14 +121,13 @@ return function(E)
     local edge = r * 2
     return L.system({
       name = "NS_gen_a17t_blast",
-      comment = "A17 R cannon burst: fire flash, fire ring to the 350 edge, debris, smoke puff, 0.6 s; lean.",
+      comment = "A17 R cannon burst: fire flash, debris, smoke puff, 0.6 s; lean. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.55, 0.2, 1.0)" },
       dur = 1.0,
       bounds = ("box(%s, %s, -20.0, %s, %s, 300.0)"):format(-r - 80, -r - 80, r + 80, r + 80),
       emitters = {
         L.glow({ name = "NE_Flash", comment = "Fire flash 200 cm.", material = "gen_glow", life = 0.15, z = 80, camera = 40, from = 150, to = 220, color = c(FIRE, 1.0, fade) }),
         L.glow({ name = "NE_Fireball", comment = "Fireball 130 cm.", material = "gen_flame", life = 0.25, z = 90, camera = 35, from = 90, to = 150, spin = true, color = c(FIRE, 1.0, fade) }),
-        L.ground({ name = "NE_Ring", comment = "Fire ring 80 cm -> the edge.", material = "gen_shock", life = 0.25, from = 80, to = edge, ease = "out", z = 5, color = c(FIRE, 0.8, fade) }),
         L.sparks({ name = "NE_Debris", comment = "12 debris streaks.", count = 12, z = 30, shape = "ring", radius = 30, speed = { 250, 550 }, up = 300, drag = 2.5, life = { 0.25, 0.45 },
           size = { 6, 36 }, color = c(AMBER, 1.4, fade), camera = 25 }),
         smoke(L, { name = "NE_Smoke", comment = "4 smoke puffs.", count = 4, z = 60, r = 40, up = 70, from = 80, to = 160, alpha = 0.5 }),

@@ -120,7 +120,7 @@ return function(E)
   E.a15t_moon = function(L)
     return L.system({
       name = "NS_gen_a15t_moon",
-      comment = "A15 R shadow moon assault: pale crescent moon above her, moon motes drifting down, faint indigo ring; loops.",
+      comment = "A15 R shadow moon assault: pale crescent moon above her, moon motes drifting down, loops. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.6, 0.75, 1.0, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 360.0)",
@@ -129,7 +129,6 @@ return function(E)
           color = c(MOON, 0.9, "0.7 * " .. PULSE) }),
         L.sparks({ name = "NE_Motes", comment = "6 moon motes a second drifting down.", rate = 6, loop = "Infinite", z = 240, radius = 60, speed = { 5, 15 }, up = -120, drag = 0.5,
           life = { 0.8, 1.2 }, size = { 6, 22 }, color = c(MOON, 1.2, L.FADE), camera = 25 }),
-        L.ground({ name = "NE_Ring", comment = "Indigo ring 150 cm.", material = "gen_ring", life = 1.0, rate = 2, loop = "Infinite", from = 145, to = 155, z = 4, color = c(SHADE, 0.9, "0.5 * " .. PULSE) }),
       },
     })
   end

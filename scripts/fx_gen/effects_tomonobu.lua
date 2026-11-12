@@ -46,13 +46,12 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_b03e_vajra",
-      comment = "B03 E echigo vajra: gold shield flash round him, ring, 0.4 s; lean.",
+      comment = "B03 E echigo vajra: gold shield flash round him, 0.4 s; lean. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.85, 0.3, 1.0)" },
       dur = 0.6,
       bounds = "box(-180.0, -180.0, -20.0, 180.0, 180.0, 260.0)",
       emitters = {
         L.glow({ name = "NE_Shield", comment = "Gold shield 190 cm.", material = "gen_shield", life = 0.25, z = 100, camera = 30, from = 170, to = 200, color = c(GOLD, 0.9, fade) }),
-        L.ground({ name = "NE_Ring", comment = "Ring 60 -> 180 cm.", material = "gen_shock", life = 0.25, from = 60, to = 180, ease = "out", z = 4, color = c(GOLD, 0.7, fade) }),
       },
     })
   end
