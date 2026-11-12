@@ -12,8 +12,8 @@ return function(E)
     head = { mat = "gen_swirl", size = 300, spin = true, k = 0.6 }, glow = 160, trail = { n = 14, size = { 8, 40 }, radius = 80, up = 60 }, z = 80, bounds = 380 }) end
 
   -- `c13t_vortex` (R vortex on him, radius 500). A jade swirl at his feet, an edge ring at 500 and wind rising; loops.
-  E.c13t_vortex = function(L) return K.status(L, { name = "NS_gen_c13t_vortex", comment = "C13 R vortex: jade swirl 340 cm, edge ring at 500, wind rising; loops.", tint = T,
-    col = STORM, edge = 500, motes = { n = 10, r = 150, up = 220, size = { 8, 40 } }, extra = { K.swirl(L, 340, STORM, 1.0, true, 260) } }) end
+  E.c13t_vortex = function(L) return K.status(L, { name = "NS_gen_c13t_vortex", comment = "C13 R vortex: jade swirl 460 cm, edge ring at 500, wind rising; loops.", tint = T,
+    col = STORM, edge = 500, motes = { n = 10, r = 150, up = 220, size = { 8, 40 } }, extra = { K.swirl(L, 460, STORM, 1.8, true, 260) } }) end
 
   -- `c13r_wind_fx` (E each tornado, for its life). A jade swirl turning on the ground and wind streaks spiralling up;
   -- loops.

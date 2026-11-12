@@ -92,8 +92,9 @@ return function(E)
       loop = "Infinite", dur = 1.0,
       bounds = "box(-120.0, -120.0, -20.0, 120.0, 120.0, 300.0)",
       emitters = {
-        L.glow({ name = "NE_Sigil", comment = "Sigil 80 cm over its head.", material = "gen_sigil", life = 1.0, rate = 1.5, loop = "Infinite", z = 230, camera = 30, from = 78, to = 82, spin = true,
-          color = c(GOLD, 1.0, "0.9 * " .. PULSE) }),
+        L.glow({ name = "NE_Sigil", comment = "Sigil 140 cm over its head.", material = "gen_sigil", life = 1.0, rate = 1.5, loop = "Infinite", z = 240, camera = 30, from = 135, to = 145, spin = true,
+          color = c(GOLD, 1.8, "1.0 * " .. PULSE) }),
+        L.ground({ name = "NE_Ring", comment = "Gold ring 140 cm at its feet.", material = "gen_ring", life = 1.0, rate = 1.5, loop = "Infinite", from = 135, to = 145, z = 4, color = c(GOLD, 1.4, "0.9 * " .. PULSE) }),
       },
     })
   end

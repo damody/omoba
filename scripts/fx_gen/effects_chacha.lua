@@ -10,11 +10,11 @@ return function(E)
 
   -- `c25e_rupture` (W blood blade mark on a foe, 10 s). Lean: blood drops and a crimson ring.
   E.c25e_rupture = function(L) return K.status(L, { name = "NS_gen_c25e_rupture", comment = "C25 W rupture: crimson ring, blood drops; loops, lean.", tint = T_BLOOD, col = BLOOD,
-    ring = 120, drops = 5 }) end
+    ring = 150, ring_k = 1.5, drops = 9, glow = { size = 120, z = 90, k = 0.7 } }) end
   -- `c25r_chaos_bolt_burst` (E crippling blow on the target). A crimson crossed cut, flash and ring; 0.5 s.
   E.c25r_blow = function(L) return K.burst(L, { name = "NS_gen_c25r_blow", comment = "C25 E crippling blow: crimson crossed cut, flash, ring 50 -> 220 cm, drops, 0.5 s.", tint = T_BLOOD,
     col = BLOOD, star = { mat = "gen_cut_cross", size = 180 }, flash = 140, ring = 220, sparks = { n = 8, speed = { 150, 300 } } }) end
   -- `c25t_blood_ritual` (R falling blossoms, each foe within 400 struck). Sakura petals bursting and a pink ring; 0.6 s.
-  E.c25t_blossom = function(L) return K.burst(L, { name = "NS_gen_c25t_blossom", comment = "C25 R falling blossoms: pink star, petals, ring 50 -> 220 cm, 0.6 s.", tint = T_SAKURA,
-    col = SAKURA, star = { mat = "gen_star", size = 140, spin = true }, ring = 220, sparks = { n = 12, speed = { 80, 200 }, up = 150, mat = "gen_star", size = { 6, 14 } } }) end
+  E.c25t_blossom = function(L) return K.burst(L, { name = "NS_gen_c25t_blossom", comment = "C25 R falling blossoms: pink star, flash, 22 petals, ring 50 -> 300 cm, 0.6 s.", tint = T_SAKURA,
+    col = SAKURA, star = { mat = "gen_star", size = 220, spin = true, k = 1.6 }, flash = 200, ring = 300, ring_k = 1.4, sparks = { n = 22, speed = { 120, 260 }, up = 180, mat = "gen_star", size = { 12, 26 }, k = 1.6 } }) end
 end

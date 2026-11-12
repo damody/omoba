@@ -76,10 +76,10 @@ return function(E)
       dur = 0.8,
       bounds = "box(-280.0, -280.0, -20.0, 280.0, 280.0, 300.0)",
       emitters = {
-        L.glow({ name = "NE_After", comment = "Afterimage 200 cm.", material = "gen_glow", life = 0.35, z = 100, camera = 30, from = 200, to = 140, color = c(LAKE, 0.7, fade) }),
-        L.sparks({ name = "NE_Splash", comment = "14 drops.", count = 14, z = 20, shape = "ring", radius = 40, speed = { 150, 300 }, up = 300, drag = 2.0, life = { 0.35, 0.55 }, size = { 5, 16 },
+        L.glow({ name = "NE_After", comment = "Afterimage 300 cm.", material = "gen_glow", life = 0.45, z = 100, camera = 30, from = 300, to = 200, color = c(LAKE, 1.1, fade) }),
+        L.sparks({ name = "NE_Splash", comment = "22 drops.", count = 22, z = 20, shape = "ring", radius = 40, speed = { 150, 300 }, up = 300, drag = 2.0, life = { 0.35, 0.55 }, size = { 5, 16 },
           color = c(LAKE, 1.2, fade), camera = 25 }),
-        L.ground({ name = "NE_Ring", comment = "Ring 60 -> 240 cm.", material = "gen_shock", life = 0.4, from = 60, to = 240, ease = "out", z = 4, color = c(LAKE, 1.0, fade) }),
+        L.ground({ name = "NE_Ring", comment = "Ring 60 -> 380 cm.", material = "gen_shock", life = 0.5, from = 60, to = 380, ease = "out", z = 4, color = c(LAKE, 1.5, fade) }),
       },
     })
   end

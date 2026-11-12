@@ -36,9 +36,9 @@ return function(E)
       dur = 0.8,
       bounds = "box(-250.0, -250.0, -20.0, 250.0, 250.0, 320.0)",
       emitters = {
-        L.glow({ name = "NE_Flash", comment = "Flash 160 cm.", material = "gen_glow", life = 0.22, z = 100, camera = 40, from = 120, to = 170, color = c(COIN, 0.8, fade) }),
+        L.glow({ name = "NE_Flash", comment = "Flash 220 cm.", material = "gen_glow", life = 0.25, z = 100, camera = 40, from = 160, to = 230, color = c(COIN, 1.1, fade) }),
         L.sparks({ name = "NE_Coins", comment = ("%d coins thrown up."):format(n), count = n, z = 100, radius = 15, speed = { 120, 260 }, up = 250, drag = 1.5, life = { 0.4, 0.6 },
-          size = { 8, 14 }, material = "gen_star", color = c(COIN, 1.3, fade), camera = 40 }),
+          size = { 18, 30 }, material = "gen_star", color = c(COIN, 1.9, fade), camera = 40 }),
         L.ground({ name = "NE_Ring", comment = "Ring 50 -> 220 cm.", material = "gen_shock", life = 0.35, from = 50, to = 220, ease = "out", z = 4, color = c(edge_col, 1.0, fade) }),
       },
     })

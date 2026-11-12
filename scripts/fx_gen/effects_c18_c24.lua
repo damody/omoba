@@ -27,19 +27,19 @@ return function(E)
   local T_ROSE, T_VENOM, T_GUARD = { 0.93, 0.33, 0.6 }, { 0.33, 0.87, 0.23 }, { 1.0, 0.75, 0.33 }
   -- `c19w_mana_mark` (Q charming gaze on the foe for its keep time). A rose heart-sigil over its head; plays 3 s.
   E.c19w_mark = function(L) return K.status(L, { name = "NS_gen_c19w_mark", comment = "C19 Q charming gaze: rose sigil over its head, ring; loops.", tint = T_ROSE, col = ROSE,
-    over = { mat = "gen_sigil", size = 90, z = 220, spin = true }, ring = 120 }) end
+    over = { mat = "gen_sigil", size = 150, z = 230, spin = true, k = 1.7 }, ring = 160, ring_k = 1.4 }) end
   -- `c19r_dart` (E paralysing dart in flight). Lean: a venom-green glint and a short trail; loops.
   E.c19r_dart = function(L) return K.flight(L, { name = "NS_gen_c19r_dart", comment = "C19 E poison dart: venom-green glint, short trail; loops, lean.", tint = T_VENOM, col = VENOM,
     head = { mat = "gen_star", size = 60, spin = true }, trail = { n = 10, size = { 4, 12 } } }) end
   -- `c19r_poison_fx` (E paralysing poison, 2 s). Lean: green drips and a ring.
   E.c19r_poison = function(L) return K.status(L, { name = "NS_gen_c19r_poison", comment = "C19 E paralysing poison: green ring, drips; loops, lean.", tint = T_VENOM, col = VENOM,
-    ring = 120, drops = 4 }) end
+    ring = 150, ring_k = 1.4, drops = 8, glow = { size = 110, z = 90, k = 0.6 } }) end
   -- `c19d_teleport_start` / `c19d_teleport_end` (D surprise attack: she vanishes and lands). Rose petals and a flash.
   E.c19d_blink = function(L) return K.burst(L, { name = "NS_gen_c19d_blink", comment = "C19 D surprise attack: rose flash, ring 50 -> 240 cm, petals, 0.5 s.", tint = T_ROSE, col = ROSE,
-    flash = 170, ring = 240, sparks = { n = 12, ring = 40, speed = { 80, 200 }, up = 200, mat = "gen_star", size = { 6, 14 } } }) end
+    flash = 240, flash_k = 1.1, ring = 320, ring_k = 1.4, sparks = { n = 20, ring = 40, speed = { 80, 200 }, up = 200, mat = "gen_star", size = { 12, 24 }, k = 1.6 } }) end
   -- `c19t_aura_fx` (R untouchable, 11-17 s, pushes within 300). A gold shell and a ring at the 300 edge; loops.
   E.c19t_guard = function(L) return K.status(L, { name = "NS_gen_c19t_guard", comment = "C19 R untouchable: gold shell, edge ring at 300; loops.", tint = T_GUARD, col = GUARD,
-    shell = 200, edge = 300 }) end
+    shell = 230, shell_k = 1.5, edge = 300, edge_k = 1.4 }) end
 
   -- ---------------------------------------------------------------------------------------------------------------
   -- C20 長宗我部元親: oni fire crimson-orange.
@@ -103,7 +103,7 @@ return function(E)
   local T_BLOOD = { 0.87, 0.08, 0.1 }
   -- `c23w_red_aura` (Q tainted rage on him, 5 s). Crimson flames and a ring; loops.
   E.c23w_rage = function(L) return K.status(L, { name = "NS_gen_c23w_rage", comment = "C23 Q tainted rage: crimson flames round him, ring; loops.", tint = T_BLOOD, col = BLOOD,
-    flames = 8, ring = 130, motes = { n = 4, up = 100 } }) end
+    flames = 14, flame_k = 1.6, ring = 150, ring_k = 1.4, motes = { n = 6, up = 120 } }) end
   -- `c23w_blood_burst` (Q each foe within 400) and `c23e_wall_hit_blood` (the wall's blows). Lean: a blood spray.
   E.c23w_burst = function(L) return K.burst(L, { name = "NS_gen_c23w_burst", comment = "C23 blood burst: crimson cut, 6 drops, 0.35 s; lean.", tint = T_BLOOD, col = BLOOD,
     star = { mat = "gen_cut_cross", size = 110 }, sparks = { n = 6, speed = { 120, 240 } }, dur = 0.5 }) end

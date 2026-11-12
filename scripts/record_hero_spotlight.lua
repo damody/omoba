@@ -22,7 +22,8 @@ M.DEATH_AT={3000,2400}
 -- The tree stage's held enemies stand at the same offsets from its demonstrator (moba_hero_spotlight_trees.lua).
 M.TREE_DEATH_AT={-700,-600}
 -- An ability only castable during another is shown right after it, or that one has run out by its turn.
-M.SHOWN_AFTER={a12_mystic_arrow='a12_mystic_possession'}
+-- c22 嚴流 pulls a foe still stunned by 飛燕 (c22e_stun, 1-1.5 s): shown right after it (vfx inventory batch 133).
+M.SHOWN_AFTER={a12_mystic_arrow='a12_mystic_possession',c22_ganryu='c22_flying_swallow'}
 -- Shown first, so it has run out by the death: b14 臨時夜晚 (up to 75 s) makes 片倉 invisible at night,
 -- and the held enemies never struck him (katakura_kagetsuna 20261106-123207: death_not_shown).
 -- b16 summon_hound first: flying_raid and beast_union need the hound on the stage (vfx inventory batch 97).

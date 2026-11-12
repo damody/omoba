@@ -45,9 +45,9 @@ return function(E)
       loop = "Infinite", dur = 1.0,
       bounds = "box(-200.0, -200.0, -50.0, 200.0, 200.0, 300.0)",
       emitters = {
-        L.glow({ name = "NE_Glyph", comment = "Glyph 130 cm.", material = "gen_sigil", life = 0.06, rate = 20, loop = "Infinite", z = 110, camera = 35, from = 130, to = 130, spin = true, color = c(GOLD, 1.6, "1.0") }),
+        L.glow({ name = "NE_Glyph", comment = "Glyph 190 cm.", material = "gen_sigil", life = 0.06, rate = 20, loop = "Infinite", z = 110, camera = 35, from = 190, to = 190, spin = true, color = c(GOLD, 2.2, "1.0") }),
         L.sparks({ name = "NE_Trail", comment = "16 motes a second left behind.", rate = 16, loop = "Infinite", world = true, z = 110, radius = 10, speed = { 5, 15 }, drag = 1.0,
-          life = { 0.2, 0.35 }, size = { 8, 26 }, color = c(GOLD, 1.5, L.FADE), camera = 20 }),
+          life = { 0.2, 0.35 }, size = { 12, 34 }, color = c(GOLD, 2.0, L.FADE), camera = 20 }),
       },
     })
   end
@@ -99,7 +99,7 @@ return function(E)
       loop = "Infinite", dur = 1.0,
       bounds = ("box(%s, %s, -20.0, %s, %s, 300.0)"):format(-r - 80, -r - 80, r + 80, r + 80),
       emitters = {
-        L.ground({ name = "NE_Edge", comment = "Edge ring.", material = "gen_ring", life = 1.0, rate = 1.2, loop = "Infinite", from = r * 1.95, to = r * 2, z = 6, color = c(EVIL, 1.3, "0.9 * " .. PULSE) }),
+        L.ground({ name = "NE_Edge", comment = "Edge ring.", material = "gen_ring", life = 1.0, rate = 1.2, loop = "Infinite", from = r * 1.95, to = r * 2, z = 6, color = c(EVIL, 2.2, "1.0 * " .. PULSE) }),
         L.emitter({ name = "NE_Swirl", comment = "Hell swirl 500 cm at the heart.", material = "gen_swirl", life = 1.0, rate = 1.5, loop = "Infinite", face = "ground", spawn = { L.pos(0, 0, 5) },
           update = { "float Particles.SpriteRotation = hlsl { Particles.NormalizedAge * 200.0 };",
             ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 560.0 * %s };"):format(L.S), L.color(c(EVIL, 1.6, "1.0 * " .. PULSE)) } }),

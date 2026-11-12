@@ -11,7 +11,7 @@ return function(E)
 
   -- `c09w_ice` (Q frost sting on a foe, 2 s) and `c09r_ice` (R ice spirit chill, 3 s). Lean: rime and a frost ring.
   E.c09w_frost = function(L) return K.status(L, { name = "NS_gen_c09w_frost", comment = "C09 Q frost sting: frost ring, rime flakes; loops, lean.", tint = T_FROST, col = FROST,
-    ring = 120, motes = { n = 5, mat = "gen_star", up = 60, size = { 5, 14 } } }) end
+    ring = 150, ring_k = 1.5, glow = { size = 120, z = 90, k = 0.8 }, motes = { n = 8, mat = "gen_star", up = 60, size = { 8, 20 }, k = 1.6 } }) end
   E.c09r_frost = function(L) return K.status(L, { name = "NS_gen_c09r_frost", comment = "C09 R ice spirit chill: frost ring, ice glow, rime; loops, lean.", tint = T_FROST, col = FROST,
     ring = 130, glow = { size = 110, z = 90, k = 0.5 }, motes = { n = 4, mat = "gen_star", up = 60, size = { 5, 14 } } }) end
 
