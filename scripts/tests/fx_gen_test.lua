@@ -82,8 +82,13 @@ for file,text in pairs(files) do local name=file:match('/(NS_gen_[%w_]+)%.dfs$')
 local function ringed(system)
   local t=text_of[system]
   -- By material (a ring sprite, a shock ring) or by name; an "edge" or "wave" of another sprite (a cut line) is no ring.
-  return t and (t:find('\n    Emitter NE_Ring',1,true) or t:find('\n    Emitter NE_Halo',1,true)
-    or t:find('MI_gen_ring.',1,true) or t:find('MI_gen_shock.',1,true)) and true or false
+  if not t then return false end
+  if t:find('\n    Emitter NE_Ring',1,true) or t:find('\n    Emitter NE_Halo',1,true) or t:find('MI_gen_ring.',1,true) or t:find('MI_gen_shock.',1,true) then return true end
+  -- A sigil laid flat on the ground is a circle round the unit as well (an upright one is a mark).
+  for emitter in (t..'\n    Emitter '):gmatch('\n    Emitter (.-)\n    Emitter ') do
+    if emitter:find('MI_gen_sigil.',1,true) and emitter:find('CustomFacingVector',1,true) then return true end
+  end
+  return false
 end
 local pending=require('fx_gen.ring_pending')
 local wrong,fixed={},{}

@@ -18,7 +18,7 @@ return function(E)
   E.nova_pillar = function(L)
     return L.system({
       name = "NS_gen_nova_pillar",
-      comment = "Pillar: column of light erupting, streaks shooting up, ground ring, 0.7 s.",
+      comment = "Pillar: column of light erupting, streaks shooting up, 0.7 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.75, 0.3, 1.0)" },
       dur = 0.9,
       bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 600.0)",
@@ -30,8 +30,6 @@ return function(E)
             L.color(L.tint(3.0, L.FADE)) } }),
         L.glow({ name = "NE_Base", comment = "Flash at the base 300 cm.", material = "gen_glow", life = 0.25, z = 30, camera = 30, from = 300, to = 160,
           color = L.tint(2.6, L.FADE) }),
-        L.ground({ name = "NE_Ring", comment = "Ground ring 80 -> 360 cm.", material = "gen_ring", life = 0.5, from = 80, to = 360, ease = "out",
-          color = L.tint(3.0, L.FADE) }),
         L.sparks({ name = "NE_Up", comment = "18 streaks shooting up.", count = 18, shape = "ring", radius = 40, z = 10, speed = { 10, 40 }, up = 900,
           drag = 2.0, life = { 0.35, 0.55 }, size = { 12, 120 }, color = L.tint(4.5, L.FADE) }),
       },

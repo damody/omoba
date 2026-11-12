@@ -58,13 +58,12 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_a29w_impact",
-      comment = "A29 Q arrow hit: green flash, small ring, poison droplets, 0.45 s.",
+      comment = "A29 Q arrow hit: green flash, poison droplets, 0.45 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.4, 1.0, 0.3, 1.0)" },
       dur = 0.7,
       bounds = "box(-180.0, -180.0, -20.0, 180.0, 180.0, 240.0)",
       emitters = {
         L.glow({ name = "NE_Flash", comment = "Green flash 120 cm.", material = "gen_glow", life = 0.15, z = 90, camera = 40, from = 90, to = 130, color = c(POISON, 0.9, fade) }),
-        L.ground({ name = "NE_Ring", comment = "Ring 40 -> 170 cm.", material = "gen_shock", life = 0.25, from = 40, to = 170, ease = "out", z = 4, color = c(POISON, 0.8, fade) }),
         L.sparks({ name = "NE_Drops", comment = "10 poison droplets.", count = 10, z = 90, radius = 15, speed = { 150, 320 }, up = 150, drag = 2.0, life = { 0.25, 0.4 }, size = { 6, 24 },
           color = c(POISON, 1.3, fade), camera = 35 }),
       },

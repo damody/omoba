@@ -36,14 +36,11 @@ return function(E)
       bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 260.0)",
       emitters = {
         L.glow({ name = "NE_Shell", comment = "Ice shell 180 cm.", material = "gen_shield", life = 1.0, rate = 2, loop = "Infinite", z = 90, camera = 30, from = 175, to = 185, color = c(FROST, 1.0, "0.9 * " .. PULSE) }),
-        L.ground({ name = "NE_Ring", comment = "Frost ring 130 cm.", material = "gen_ring", life = 1.0, rate = 1.5, loop = "Infinite", from = 125, to = 135, z = 4, color = c(FROST, 1.0, "0.8 * " .. PULSE) }),
-        L.sparks({ name = "NE_Rime", comment = "5 rime flakes a second.", rate = 5, loop = "Infinite", z = 60, radius = 45, speed = { 5, 15 }, up = 60, drag = 1.0, life = { 0.5, 0.8 },
-          size = { 5, 14 }, material = "gen_star", color = c(FROST, 1.2, L.FADE), camera = 25 }),
       },
     })
   end
-  E.b32w_frozen = function(L) return frozen(L, "NS_gen_b32w_frozen", "B32 Q frostbite stun: ice shell, frost ring, rime; loops.") end
-  E.b32e_frozen = function(L) return frozen(L, "NS_gen_b32e_frozen", "B32 W frozen stun: ice shell, frost ring, rime; loops.") end
+  E.b32w_frozen = function(L) return frozen(L, "NS_gen_b32w_frozen", "B32 Q frostbite stun: ice shell, rime; loops. No ring (vfx shape inventory 2026-11-12).") end
+  E.b32e_frozen = function(L) return frozen(L, "NS_gen_b32e_frozen", "B32 W frozen stun: ice shell, rime; loops. No ring (vfx shape inventory 2026-11-12).") end
 
   -- -----------------------------------------------------------------------------------------------------------------
   -- `b32e_ice_path` (W ice path from him to the point, drawn at him). Ice bursting from the ground: a frost wave, ice
@@ -66,18 +63,21 @@ return function(E)
   end
 
   -- -----------------------------------------------------------------------------------------------------------------
-  -- `b32r_frost_burst` (each foe within 650 when he is struck, many at once). Lean: a frost star and a small ring; 0.4 s.
+  -- `b32r_frost_burst` (each foe within 650 when he is struck, many at once). Lean: a frost star, a flash and
+  -- shards; 0.4 s (no ring: vfx shape inventory 2026-11-12).
   E.b32r_burst = function(L)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_b32r_burst",
-      comment = "B32 E frost burst on each foe: frost star, ring 40 -> 180 cm, 0.4 s; lean.",
+      comment = "B32 E frost burst on each foe: frost star, flash, shards, 0.4 s; lean. No ring.",
       props = { "Color Tint = (0.47, 0.73, 1.0, 1.0)" },
       dur = 0.6,
       bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 260.0)",
       emitters = {
         L.glow({ name = "NE_Star", comment = "Frost star 140 cm.", material = "gen_star", life = 0.25, z = 100, camera = 40, from = 100, to = 150, spin = true, color = c(FROST, 1.3, fade) }),
-        L.ground({ name = "NE_Ring", comment = "Ring 40 -> 180 cm.", material = "gen_shock", life = 0.3, from = 40, to = 180, ease = "out", z = 4, color = c(FROST, 1.0, fade) }),
+        L.glow({ name = "NE_Flash", comment = "Frost flash 110 cm.", material = "gen_glow", life = 0.15, z = 100, camera = 40, from = 90, to = 120, color = c(FROST, 0.8, fade) }),
+        L.sparks({ name = "NE_Shards", comment = "6 frost shards.", count = 6, z = 100, radius = 10, speed = { 200, 380 }, up = 60, drag = 3.0, life = { 0.2, 0.35 }, size = { 6, 26 },
+          color = c(FROST, 1.4, fade), camera = 40 }),
       },
     })
   end
@@ -87,34 +87,35 @@ return function(E)
   E.b32d_brand = function(L)
     return L.system({
       name = "NS_gen_b32d_brand",
-      comment = "B32 D war god's brand: gold sigil turning over its head; loops, lean.",
+      comment = "B32 D war god's brand: gold sigil turning over its head; loops, lean. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.75, 0.25, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-120.0, -120.0, -20.0, 120.0, 120.0, 300.0)",
       emitters = {
         L.glow({ name = "NE_Sigil", comment = "Sigil 140 cm over its head.", material = "gen_sigil", life = 1.0, rate = 1.5, loop = "Infinite", z = 240, camera = 30, from = 135, to = 145, spin = true,
           color = c(GOLD, 1.8, "1.0 * " .. PULSE) }),
-        L.ground({ name = "NE_Ring", comment = "Gold ring 140 cm at its feet.", material = "gen_ring", life = 1.0, rate = 1.5, loop = "Infinite", from = 135, to = 145, z = 4, color = c(GOLD, 1.4, "0.9 * " .. PULSE) }),
       },
     })
   end
 
   -- -----------------------------------------------------------------------------------------------------------------
-  -- `b32t_orb` (the Bishamonten avatar on him, 30 s). A gold halo behind him, four gold orbs circling him and a ring at
-  -- his feet; loops.
+  -- `b32t_orb` (the Bishamonten avatar on him, 30 s). Four gold orbs circling him, a gold glow on
+  -- him and gold motes rising; loops (no halo or ring: vfx shape inventory 2026-11-12).
   E.b32t_avatar = function(L)
     return L.system({
       name = "NS_gen_b32t_avatar",
-      comment = "B32 R Bishamonten avatar: gold halo, 4 gold orbs circling, ring at his feet; loops.",
+      comment = "B32 R Bishamonten avatar: 4 gold orbs circling, gold body glow, rising motes; loops. No ring.",
       props = { "Color Tint = (1.0, 0.75, 0.25, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-180.0, -180.0, -20.0, 180.0, 180.0, 320.0)",
       emitters = {
-        L.glow({ name = "NE_Halo", comment = "Halo 200 cm.", material = "gen_ring", life = 1.0, rate = 2, loop = "Infinite", z = 170, camera = 20, from = 195, to = 205, color = c(GOLD, 0.9, "0.8 * " .. PULSE) }),
         L.emitter({ name = "NE_Orbs", comment = "4 orbs orbiting 80 cm out.", material = "gen_glow", life = 1.0, count = 4, dur = 1.0, loop = "Infinite", camera = 30,
           update = { ("Position Particles.Position = hlsl { float3(cos(float(Particles.UniqueID) * 1.5708 + Particles.Age * 3.0) * 80.0, sin(float(Particles.UniqueID) * 1.5708 + Particles.Age * 3.0) * 80.0, 120.0) * %s };"):format(L.S),
             ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 45.0 * %s };"):format(L.S), L.color(c(GOLD, 1.2, "1.0")) } }),
-        L.ground({ name = "NE_Ring", comment = "Ring 150 cm.", material = "gen_ring", life = 1.0, rate = 1.5, loop = "Infinite", from = 145, to = 155, z = 4, color = c(GOLD, 0.9, "0.7 * " .. PULSE) }),
+        L.glow({ name = "NE_Body", comment = "Gold glow 170 cm on him.", material = "gen_glow", life = 1.0, rate = 1.5, loop = "Infinite", z = 110, camera = 30, from = 165, to = 175,
+          color = c(GOLD, 0.5, "0.7 * " .. PULSE) }),
+        L.sparks({ name = "NE_Rise", comment = "6 gold motes a second rising.", rate = 6, loop = "Infinite", shape = "ring", radius = 50, z = 20, speed = { 5, 15 }, up = 260, drag = 0.8,
+          life = { 0.45, 0.7 }, size = { 6, 26 }, color = c(GOLD, 1.5, L.FADE), camera = 25 }),
       },
     })
   end

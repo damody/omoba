@@ -74,13 +74,12 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_b25r_impact",
-      comment = "B25 E evil force impact: crimson burst, ring, shards, 0.4 s.",
+      comment = "B25 E evil force impact: crimson burst, shards, 0.4 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.9, 0.15, 0.25, 1.0)" },
       dur = 0.6,
       bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 260.0)",
       emitters = {
         L.glow({ name = "NE_Burst", comment = "Burst 140 cm.", material = "gen_glow", life = 0.18, z = 100, camera = 40, from = 100, to = 150, color = c(EVIL, 0.8, fade) }),
-        L.ground({ name = "NE_Ring", comment = "Ring 50 -> 200 cm.", material = "gen_shock", life = 0.25, from = 50, to = 200, ease = "out", z = 4, color = c(EVIL, 0.8, fade) }),
         L.sparks({ name = "NE_Shards", comment = "8 shards.", count = 8, z = 100, radius = 10, speed = { 150, 300 }, up = 60, drag = 2.5, life = { 0.2, 0.35 }, size = { 5, 18 },
           color = c(EVIL, 1.2, fade), camera = 40 }),
       },

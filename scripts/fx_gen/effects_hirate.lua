@@ -48,21 +48,22 @@ return function(E)
   E.a10d_blink_in = function(L) return fold(L, "NS_gen_a10d_blink_in", "A10 blink arrives: indigo swirl opening, violet flash, motes bursting out, 0.5 s.", false) end
 
   -- -----------------------------------------------------------------------------------------------------------------
-  -- `a10w_freeze_animation` (Q 相移 cast on the target: frozen in place). The phase takes hold: a gold flash, a ring
-  -- of gold glyph light closing on him and sparkles; 0.6 s.
+  -- `a10w_freeze_animation` (Q 相移 cast on the target: frozen in place). The phase takes hold: a gold flash, three
+  -- gold bars of light standing round him and sparkles (no ring: vfx shape inventory 2026-11-12).
   E.a10w_phase_cast = function(L)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_a10w_phase_cast",
-      comment = "A10 Q phase cast: gold flash, gold glyph ring closing on him, sparkles, 0.6 s.",
+      comment = "A10 Q phase cast: gold flash, three gold bars of light holding him, sparkles, 0.6 s; no ring.",
       props = { "Color Tint = (1.0, 0.8, 0.35, 1.0)" },
       dur = 0.9,
       bounds = "box(-240.0, -240.0, -20.0, 240.0, 240.0, 300.0)",
       emitters = {
         L.glow({ name = "NE_Flash", comment = "Gold flash 200 cm.", material = "gen_glow", life = 0.15, z = 100, camera = 40, from = 150, to = 220, color = c(GOLD, 0.8, fade) }),
-        L.emitter({ name = "NE_Glyph", comment = "Gold glyph ring 260 -> 150 cm, closing.", material = "gen_sigil", life = 0.45, dur = 0.9, face = "ground", spawn = { L.pos(0, 0, 5) },
-          update = { "float Particles.SpriteRotation = hlsl { Particles.NormalizedAge * 90.0 };",
-            ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(260.0, 150.0, Particles.NormalizedAge) * %s };"):format(L.S), L.color(c(GOLD, 1.1, PULSE)) } }),
+        L.emitter({ name = "NE_Bars", comment = "Three gold bars of light 30 x 210 cm standing round the body, holding it fast (no circle).", material = "gen_streak", life = 0.5,
+          count = 3, dur = 0.9, camera = 30,
+          spawn = { "Position Particles.Position = hlsl { float3(cos(float(Particles.UniqueID) * 2.0944) * 55.0, sin(float(Particles.UniqueID) * 2.0944) * 55.0, 105.0) * User.Scale };" },
+          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(30.0, 210.0 * saturate(Particles.Age / 0.08)) * %s };"):format(L.S), L.color(c(GOLD, 1.4, fade)) } }),
         L.sparks({ name = "NE_Sparkle", comment = "12 gold sparkles.", count = 12, z = 90, radius = 50, speed = { 20, 80 }, up = 120, drag = 1.5, life = { 0.3, 0.5 }, size = { 6, 26 },
           material = "gen_star", color = c(GOLD, 1.4, fade), camera = 30 }),
       },
@@ -75,7 +76,7 @@ return function(E)
   E.a10w_statue = function(L)
     return L.system({
       name = "NS_gen_a10w_statue",
-      comment = "A10 Q gold statue: gold sheen over his skinned body, gold ring at the feet, sparkles; loops.",
+      comment = "A10 Q gold statue: gold sheen over his skinned body, sparkles; loops. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.8, 0.35, 1.0)", L.BODY_MESH },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 300.0)",
@@ -83,8 +84,6 @@ return function(E)
         L.emitter({ name = "NE_Sheen", comment = "36 gold glows a second over the body.", material = "gen_glow", life = { 0.2, 0.35 }, rate = 36, loop = "Infinite", gpu = true,
           camera = 20, sort = 1, spawn = { L.ON_BODY },
           update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 40.0 * %s };"):format(L.S), L.color(c(GOLD, 1.0, "0.8 * " .. PULSE)) } }),
-        L.ground({ name = "NE_Ring", comment = "Gold ring 160 cm.", material = "gen_ring", life = 0.8, rate = 2.5, loop = "Infinite", from = 155, to = 165, z = 4,
-          color = c(GOLD, 1.0, "0.6 * " .. PULSE) }),
         L.sparks({ name = "NE_Sparkle", comment = "4 sparkles a second.", rate = 4, loop = "Infinite", z = 120, radius = 50, speed = { 5, 20 }, up = 60, drag = 1.0, life = { 0.4, 0.6 },
           size = { 8, 30 }, material = "gen_star", color = c(GOLD, 1.5, L.FADE), camera = 30 }),
       },
@@ -119,13 +118,12 @@ return function(E)
     local edge = radius(200) * 2
     return L.system({
       name = "NS_gen_a10e_hit_burst",
-      comment = "A10 E sword wave burst: cut flash, ring to the 200 splash edge, sparks, 0.4 s; lean.",
+      comment = "A10 E sword wave burst: cut flash, sparks, 0.4 s; lean. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.9, 0.55, 1.0)" },
       dur = 0.6,
       bounds = ("box(%s, %s, -20.0, %s, %s, 260.0)"):format(-edge / 2 - 60, -edge / 2 - 60, edge / 2 + 60, edge / 2 + 60),
       emitters = {
         L.glow({ name = "NE_Cut", comment = "Cut flash 150 cm.", material = "gen_cut_cross", life = 0.18, z = 100, camera = 40, from = 120, to = 170, color = c(STEEL, 1.1, fade) }),
-        L.ground({ name = "NE_Ring", comment = "Ring 60 cm -> the splash edge.", material = "gen_shock", life = 0.22, from = 60, to = edge, ease = "out", z = 4, color = c(STEEL, 0.6, fade) }),
         L.sparks({ name = "NE_Sparks", comment = "8 sparks.", count = 8, z = 100, radius = 15, speed = { 250, 500 }, drag = 3.0, life = { 0.12, 0.25 }, size = { 5, 26 },
           color = c(STEEL, 1.5, fade), camera = 40 }),
       },

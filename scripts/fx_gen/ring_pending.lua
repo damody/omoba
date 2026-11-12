@@ -2,8 +2,6 @@
 -- Fixed ones leave this list; nothing is added to it. Grouped by shape need, then the system it plays now.
 return {
   -- 單體命中 (79)
-  a10e_hit_burst = 'NS_gen_a10e_hit_burst',
-  a13r_forge_spirit_explode = 'NS_gen_a13r_iga_burst',
   a17t_explosion = 'NS_gen_a17t_blast',
   a21d_mana_burn_number = 'NS_gen_a21d_steal',
   a21e_burst = 'NS_gen_a21e_press',
@@ -11,16 +9,13 @@ return {
   a23w_burst = 'NS_gen_a23w_burst',
   a23w_inject = 'NS_gen_a23w_inject',
   a27d_impact = 'NS_gen_a27d_impact',
-  a29w_impact = 'NS_gen_a29w_impact',
   b02w_spirit_lance = 'NS_gen_b02w_haze',
   b05e_bolt = 'NS_gen_b05e_bolt',
   b05r_bolt = 'NS_gen_b05r_bolt',
   b07t_moonfall = 'NS_gen_b07t_light',
   b13e_bell_toll = 'NS_gen_b13e_bell',
   b22dbirda = 'NS_gen_b22d_bird',
-  b25r_impact = 'NS_gen_b25r_impact',
   b28t_hit_glow = 'NS_gen_b28t_serpent',
-  b32r_frost_burst = 'NS_gen_b32r_burst',
   b36r_strike = 'NS_gen_b36r_strike',
   c02t_execute_fail = 'NS_gen_c02t_execute_fail',
   c02t_riptide = 'NS_gen_c02t_riptide',
@@ -55,9 +50,6 @@ return {
   b14e_shadow_glow = 'NS_gen_b14e_shadow',
   b24w_stele_glow = 'NS_gen_b24w_stele',
   b28e_chain = 'NS_gen_b28e_shackle',
-  b32d_brand = 'NS_gen_b32d_brand',
-  b32e_frozen = 'NS_gen_b32e_frozen',
-  b32w_frostbite = 'NS_gen_b32w_frozen',
   c04t_shield = 'NS_gen_c04t_trance',
   c07e_beam = 'NS_gen_c07e_fetter',
   c09r_ice = 'NS_gen_c09r_frost',
@@ -75,7 +67,6 @@ return {
   a05d_die_gesture = 'NS_gen_a05d_feign',
   a05e_strafe_glow = 'NS_gen_a05e_courage',
   a09r_glow = 'NS_gen_a09r_sap',
-  a10w_gold_statue = 'NS_gen_a10w_statue',
   a15t_glow = 'NS_gen_a15t_moon',
   a16e_status_effect = 'NS_gen_a16e_ward',
   a18r_shield_glow = 'NS_gen_a18r_shield',
@@ -90,7 +81,6 @@ return {
   b10r_buff_ring = 'NS_gen_b10r_aura',
   b24e_strength_glow = 'NS_gen_b24e_might',
   b30w_shield_glow = 'NS_gen_b30w_shield',
-  b32t_orb = 'NS_gen_b32t_avatar',
   b36e_shield_fx = 'NS_gen_b36e_shield',
   c02t_tempest_buff = 'NS_gen_c02t_tempest',
   c04e_steam = 'NS_gen_c04e_wither',
@@ -143,7 +133,6 @@ return {
   kaminaobi_glaive = 'NS_gen_nova_fountain',
   -- 光束／連線 (17)
   a11e_rope = 'NS_gen_a11e_gaze',
-  a13d_vendetta_crit = 'NS_gen_a13d_ambush',
   a18w_link = 'NS_gen_a18w_drain',
   a28e_wave = 'NS_gen_a28e_wave',
   b02t_cast = 'NS_gen_b02t_cast',
@@ -181,7 +170,10 @@ return {
   item_money_bag = 'NS_gen_nova_pulse',
   -- 文字/無位置 (3)
   a25d_message = 'NS_gen_nova_fountain',
-  b32d_kill_message = 'NS_gen_nova_pillar',
   c01t_meteor_fly = 'NS_gen_c01t_meteor',
   -- 飛行體 (2)
+  -- 地面法陣 (3): a sigil laid flat on the ground, counted as a ring from 2026-11-13 (vfx shape inventory, batch 142)
+  a04w_owner_spell_hint = 'NS_gen_a04w_seal',
+  a34t_godray = 'NS_gen_a34t_rapid_cool',
+  c16e_ignite_debuff = 'NS_gen_c16e_curse',
 }

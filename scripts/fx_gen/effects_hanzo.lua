@@ -137,7 +137,7 @@ return function(E)
     end
     return L.system({
       name = "NS_gen_a13d_ambush",
-      comment = "A13 D ambush out of stealth: two crossing cuts through the target, dark burst, floor ring, shards, 0.45 s.",
+      comment = "A13 D ambush out of stealth: two crossing cuts through the target, dark burst, shards, 0.45 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.55, 0.45, 1.0, 1.0)" },
       dur = 0.7,
       bounds = "box(-320.0, -320.0, -20.0, 320.0, 320.0, 360.0)",
@@ -148,8 +148,6 @@ return function(E)
           color = L.tint(2.2, fade) }),
         cut("NE_CutA", "The ambush cut, 520 cm.", 0.0, "50.0", 520),
         cut("NE_CutB", "The second cut crossing it a beat later, 420 cm.", 0.08, "140.0", 420),
-        L.ground({ name = "NE_Ring", comment = "Cold floor ring 80 -> 340 cm.", material = "gen_shock", life = 0.3, from = 80, to = 340, ease = "out", z = 4,
-          color = L.tint(2.0, fade) }),
         L.sparks({ name = "NE_Shards", comment = "16 steel shards.", count = 16, z = 100, radius = 15, speed = { 450, 900 }, drag = 4.5,
           life = { 0.16, 0.3 }, size = { 8, 46 }, color = steel(1.6, fade), camera = 45 }),
       },
@@ -165,7 +163,7 @@ return function(E)
     local edge = radius(225) * 2 -- 577 hero-cm across
     return L.system({
       name = "NS_gen_a13r_iga_burst",
-      comment = "A13 passive burst: spinning ring of blades to the 225 edge, violet flash, dark core, edge ring, smoke, 0.55 s.",
+      comment = "A13 passive burst: violet flash, dark core, smoke, 0.55 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.55, 0.4, 1.0, 1.0)" },
       dur = 0.8,
       bounds = ("box(%s, %s, -20.0, %s, %s, 340.0)"):format(-edge / 2 - 60, -edge / 2 - 60, edge / 2 + 60, edge / 2 + 60),
@@ -180,8 +178,6 @@ return function(E)
             ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(%s, %s, 1.0 - (1.0 - Particles.NormalizedAge) * (1.0 - Particles.NormalizedAge)) * %s };")
               :format(L.num(edge * 0.35), L.num(edge), L.S),
             L.color(L.rgb(STEEL[1], STEEL[2], STEEL[3], fade)) } }),
-        L.ground({ name = "NE_Edge", comment = "Ring at the 225 edge.", material = "gen_ring", life = 0.35, at = 0.1, from = edge * 0.94, to = edge, z = 5,
-          color = L.tint(2.2, fade) }),
         puffs(L, { name = "NE_Smoke", comment = "6 puffs of indigo smoke.", count = 6, dur = 0.8, life = { 0.45, 0.6 }, z = 70,
           shape = ring(L, 30), speed = { 250, 450 }, drag = 3.0, size = { 100, 220 }, color = SMOKE:format("0.75 * " .. PULSE) }),
       },
