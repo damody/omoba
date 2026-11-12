@@ -24,7 +24,7 @@ return function(E)
     local edge = r * 2
     return L.system({
       name = "NS_gen_a22w_whirl",
-      comment = "A22 Q flame whirl: red-gold swirl turning fast, flames round the 335 edge, edge ring, embers flung; loops.",
+      comment = "A22 Q flame whirl: red-gold swirl turning fast, flames round the 335 edge, embers flung; loops. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.25, 0.1, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = ("box(%s, %s, -20.0, %s, %s, 300.0)"):format(-r - 100, -r - 100, r + 100, r + 100),
@@ -37,7 +37,6 @@ return function(E)
             ("AddVelocity(VelocityMode = Linear, Velocity = hlsl { (normalize(float3(-Particles.Position.y, Particles.Position.x, 0.001)) * 500.0 + float3(0.0, 0.0, 120.0)) * %s });"):format(L.S) },
           update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(0.75, 1.0) * lerp(160.0, 70.0, Particles.NormalizedAge) * %s };"):format(L.S),
             L.color("lerp(" .. c(GOLD, 1.0, PULSE) .. ", " .. c(HEART, 0.9, PULSE) .. ", Particles.NormalizedAge)") } }),
-        L.ground({ name = "NE_Edge", comment = "Edge ring.", material = "gen_ring", life = 0.5, rate = 4, loop = "Infinite", from = edge * 0.97, to = edge, z = 6, color = c(HEART, 0.9, "0.6 * " .. PULSE) }),
         L.sparks({ name = "NE_Embers", comment = "14 embers a second flung out.", rate = 14, loop = "Infinite", z = 80, shape = "ring", radius = 60, speed = { 300, 600 }, up = 100, drag = 2.5,
           life = { 0.2, 0.4 }, size = { 5, 32 }, color = c(GOLD, 1.4, L.FADE), camera = 30 }),
       },
@@ -87,14 +86,13 @@ return function(E)
   E.a22_smoulder = function(L)
     return L.system({
       name = "NS_gen_a22_smoulder",
-      comment = "A22 smoulder: a few red embers rising at the feet, dim red ring; loops, very lean.",
+      comment = "A22 smoulder: a few red embers rising at the feet, loops, very lean. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.25, 0.1, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-120.0, -120.0, -20.0, 120.0, 120.0, 220.0)",
       emitters = {
         L.sparks({ name = "NE_Embers", comment = "4 embers a second rising.", rate = 4, loop = "Infinite", z = 15, shape = "ring", radius = 35, speed = { 5, 15 }, up = 140, drag = 1.0,
           life = { 0.4, 0.7 }, size = { 4, 20 }, color = c(HEART, 1.3, L.FADE), camera = 25 }),
-        L.ground({ name = "NE_Ring", comment = "Dim red ring 110 cm.", material = "gen_ring", life = 1.0, rate = 1.5, loop = "Infinite", from = 105, to = 115, z = 3, color = c(HEART, 0.7, "0.45 * " .. PULSE) }),
       },
     })
   end

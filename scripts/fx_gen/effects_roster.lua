@@ -46,25 +46,22 @@ return function(E)
     })
   end
 
-  -- Rooted (`c17w_root_glow`): bars of light standing round the legs and a ring binding them, looping.
+  -- Rooted (`c17w_root_glow`): bars of light standing round the legs, looping (no binding ring or disc: vfx shape
+  -- inventory 2026-11-12).
   E.root = function(L)
     local bar = "(float(Particles.UniqueID) * 1.2566)"
     return L.system({
       name = "NS_gen_root",
-      comment = "Root: five light bars round the legs, binding ring, dark ground disc; loops.",
+      comment = "Root: five light bars round the legs; loops. No ring or ground disc (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.45, 0.8, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-160.0, -160.0, -20.0, 160.0, 160.0, 220.0)",
       emitters = {
-        L.ground({ name = "NE_Shade", comment = "Dark disc 170 cm.", material = "shade", life = 1.0, rate = 2, loop = "Infinite", z = 2,
-          from = 170, to = 170, sort = -1, color = L.rgb(0.0, 0.0, 0.0, "0.4 * " .. PULSE) }),
         L.emitter({ name = "NE_Bars", comment = "5 bars a second standing round the legs, a fifth of a turn apart.", material = "gen_streak", life = 1.0,
           count = 5, dur = 1.0, loop = "Infinite", face = "velocity",
           spawn = { ("Position Particles.Position = hlsl { float3(cos(%s) * 72.0, sin(%s) * 72.0, 65.0) * %s };"):format(bar, bar, L.S),
             "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 1.0));" },
           update = { ("Vector2 Particles.SpriteSize = hlsl { float2(32.0, 150.0) * %s };"):format(L.S), L.color(L.tint(4.0, PULSE)) } }),
-        L.glow({ name = "NE_Band", comment = "Binding ring 130 cm at the knees.", material = "gen_ring", life = 0.5, rate = 2, loop = "Infinite", z = 50,
-          camera = 20, from = 175, to = 150, color = L.tint(3.2, PULSE) }),
       },
     })
   end

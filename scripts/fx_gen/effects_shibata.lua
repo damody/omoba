@@ -23,14 +23,13 @@ return function(E)
   E.a27e_banner = function(L)
     return L.system({
       name = "NS_gen_a27e_banner",
-      comment = "A27 W war banner haste: gold glints rising round the ally, faint gold ring; loops, lean.",
+      comment = "A27 W war banner haste: gold glints rising round the ally, loops, lean. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.75, 0.3, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 260.0)",
       emitters = {
         L.sparks({ name = "NE_Glints", comment = "5 gold glints a second rising.", rate = 5, loop = "Infinite", z = 20, shape = "ring", radius = 45, speed = { 5, 15 }, up = 160, drag = 1.0,
           life = { 0.5, 0.8 }, size = { 6, 26 }, material = "gen_star", color = c(GOLD, 1.1, L.FADE), camera = 25 }),
-        L.ground({ name = "NE_Ring", comment = "Gold ring 130 cm.", material = "gen_ring", life = 1.0, rate = 1.5, loop = "Infinite", from = 125, to = 135, z = 4, color = c(GOLD, 0.8, "0.5 * " .. PULSE) }),
       },
     })
   end
@@ -81,7 +80,7 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_a27d_impact",
-      comment = "A27 D hammer impact: bronze flash, floor crack, ring, dust, sparks, 0.6 s.",
+      comment = "A27 D hammer impact: bronze flash, floor crack, dust, sparks, 0.6 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.55, 0.25, 1.0)" },
       dur = 0.9,
       bounds = "box(-260.0, -260.0, -20.0, 260.0, 260.0, 280.0)",
@@ -89,7 +88,6 @@ return function(E)
         L.glow({ name = "NE_Flash", comment = "Bronze flash 200 cm.", material = "gen_glow", life = 0.15, z = 90, camera = 40, from = 150, to = 220, color = c(BRONZE, 0.9, fade) }),
         L.emitter({ name = "NE_Crack", comment = "Crack 220 cm.", material = "gen_crack", life = 0.55, count = 1, dur = 0.9, face = "ground", spawn = { L.pos(0, 0, 4), SPIN },
           update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 220.0 * %s };"):format(L.S), L.color(c(BRONZE, 0.7, "saturate(4.0 * " .. fade .. ") * " .. fade)) } }),
-        L.ground({ name = "NE_Ring", comment = "Ring 60 -> 300 cm.", material = "gen_shock", life = 0.28, from = 60, to = 300, ease = "out", z = 5, color = c(BRONZE, 0.8, fade) }),
         L.sparks({ name = "NE_Dust", comment = "14 dust streaks.", count = 14, z = 15, shape = "ring", radius = 40, speed = { 250, 500 }, up = 200, drag = 2.5, life = { 0.25, 0.45 },
           size = { 8, 40 }, color = L.rgb(1.2, 1.05, 0.85, fade) }),
         L.sparks({ name = "NE_Sparks", comment = "10 gold sparks.", count = 10, z = 80, radius = 15, speed = { 300, 600 }, up = 120, drag = 3.0, life = { 0.12, 0.25 }, size = { 5, 28 },

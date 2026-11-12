@@ -3,7 +3,6 @@
 return {
   -- 單體命中 (79)
   a17t_explosion = 'NS_gen_a17t_blast',
-  a27d_impact = 'NS_gen_a27d_impact',
   b07t_moonfall = 'NS_gen_b07t_light',
   b13e_bell_toll = 'NS_gen_b13e_bell',
   b22dbirda = 'NS_gen_b22d_bird',
@@ -11,19 +10,14 @@ return {
   c06e2_burst = 'NS_gen_c06e_steal',
   c06t_burst = 'NS_gen_c06t_plunder',
   c21e_prison_start = 'NS_gen_c21e_start',
-  c25r_chaos_bolt_burst = 'NS_gen_c25r_blow',
-  c25t_blood_ritual = 'NS_gen_c25t_blossom',
   general_sell = 'NS_gen_nova_shards',
   -- 減益狀態 (73)
   a03r_poison_viper = 'NS_gen_a03r_venom',
   a09t_poison_debuff = 'NS_gen_a09t_venom',
   a11e_rope_flames = 'NS_gen_a11e_spellbound',
-  a22e_burning = 'NS_gen_a22_smoulder',
-  a28w_frog_model = 'NS_gen_a28w_frog',
   a33t_mark_glow = 'NS_gen_a33t_mark',
   b14e_shadow_glow = 'NS_gen_b14e_shadow',
   b24w_stele_glow = 'NS_gen_b24w_stele',
-  c25e_rupture = 'NS_gen_c25e_rupture',
   -- 增益狀態 (57)
   a05d_die_gesture = 'NS_gen_a05d_feign',
   a05e_strafe_glow = 'NS_gen_a05e_courage',
@@ -32,9 +26,7 @@ return {
   a16e_status_effect = 'NS_gen_a16e_ward',
   a18r_shield_glow = 'NS_gen_a18r_shield',
   a20t_tidehunter_model = 'NS_gen_a20t_daimyo',
-  a22w_blade_fury = 'NS_gen_a22w_whirl',
   a25t_victory_spin = 'NS_gen_a25t_barrier',
-  a27ee_gold_shine = 'NS_gen_a27e_banner',
   a36r_armlet_glow = 'NS_gen_a36r_brew',
   b10r_buff_ring = 'NS_gen_b10r_aura',
   b24e_strength_glow = 'NS_gen_b24e_might',
@@ -48,7 +40,6 @@ return {
   generic_sleep = 'NS_gen_item_sleep',
   -- 自身施放 (42)
   a25d_press_cast = 'NS_gen_a25d_tenka',
-  a35t_blast = 'NS_gen_a35t_pulse',
   a36w_windwalk = 'NS_gen_a36w_fade',
   b03e_vajra = 'NS_gen_b03e_vajra',
   b15w_model_grow = 'NS_gen_b15w_grow',
@@ -72,7 +63,6 @@ return {
   -- 光束／連線 (17)
   a11e_rope = 'NS_gen_a11e_gaze',
   a18w_link = 'NS_gen_a18w_drain',
-  a28e_wave = 'NS_gen_a28e_wave',
   b19w_bolt = 'NS_gen_b19w_water',
   d09_lightning = 'NS_gen_item_d09_lightning',
   moon_mirror_wave = 'NS_gen_nova_shards',
@@ -83,7 +73,6 @@ return {
   new_moon_debuff = 'NS_gen_debuff',
   viper_poison_debuff = 'NS_gen_debuff',
   -- 其他 (14)
-  a28t_phoenix_death = 'NS_gen_a28t_phoenix_end',
   b17r_arrive = 'NS_gen_b17r_arrive',
   c13r_wind_fx = 'NS_gen_c13r_tornado',
   item_money_bag = 'NS_gen_nova_pulse',

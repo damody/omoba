@@ -107,7 +107,7 @@ for line in needs:gmatch('[^\n]+') do
 end
 -- The runtime's own events are not in the packages' list: every cast, every hit, a projectile's impact, a critical
 -- a stun and a buff are on one unit, never an area.
-for _,cue in ipairs({'cast','fx_attack','fx_hit','fx_impact_ring','fx_crit','fx_stun','fx_buff_generic','fx_silence'}) do
+for _,cue in ipairs({'cast','fx_attack','fx_hit','fx_impact_ring','fx_crit','fx_stun','fx_buff_generic','fx_silence','fx_root'}) do
   if ringed(registry[cue].system) then wrong[#wrong+1]=cue..' (native event, '..registry[cue].system..')' end
 end
 -- The family rows' own ground sprites (fx_family.lua, fx_recipes/*.lua) draw rings too: only an area's row may use a

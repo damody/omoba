@@ -81,13 +81,12 @@ return function(E)
     local edge = r * 2
     return L.system({
       name = "NS_gen_a35t_pulse",
-      comment = "A35 R scorching fire pulse: crimson-fire ring to the 500 edge, ring of flames round him, floor glow, 0.8 s; lean.",
+      comment = "A35 R scorching fire pulse: floor glow, 0.8 s; lean. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.32, 0.05, 1.0)" },
       dur = 1.0,
       bounds = ("box(%s, %s, -20.0, %s, %s, 320.0)"):format(-r - 80, -r - 80, r + 80, r + 80),
       emitters = {
         L.ground({ name = "NE_Glow", comment = "Floor glow 400 cm.", material = "gen_glow", life = 0.6, from = 300, to = 420, z = 2, color = c(CRIMSON, 0.5, PULSE) }),
-        L.ground({ name = "NE_Wave", comment = "Ring 150 cm -> the edge.", material = "gen_shock", life = 0.4, from = 150, to = edge, ease = "out", z = 5, color = c(CRIMSON, 0.9, fade) }),
         flames(L, "NE_Flames", "12 flame tongues on a ring round him.", 12, 90, 0.9),
       },
     })
