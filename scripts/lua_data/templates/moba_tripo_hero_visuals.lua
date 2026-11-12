@@ -23,8 +23,12 @@ return function(ctx)
     hattori_hanzo={idle='Fh_HattoriHanzo_Idle',idle_2='Fh_HattoriHanzo_Idle',idle_3='Fh_HattoriHanzo_Idle',move='Jog_Fwd_Loop',hit='Fh_HattoriHanzo_Hit',cast='Fh_HattoriHanzo_Cast',
       attack='Fh_HattoriHanzo_Attack',critical='Fh_HattoriHanzo_Critical',impact=0.45,contact=0.65,critical_impact=0.9,critical_contact=1.1,critical_start=0.35,critical_end=1.75,cast_start=0,cast_end=0.58,
       extra={attack_2={'Fh_HattoriHanzo_Attack2',false,0.45,0.65},attack_3={'Fh_HattoriHanzo_Attack3',false,0.45,0.65},critical_2={'Fh_HattoriHanzo_Critical2',false,0.9,1.1,0.35,1.75},critical_3={'Fh_HattoriHanzo_Critical3',false,0.9,1.1,0.35,1.75},death={'Fh_HattoriHanzo_Death',false},['ability_a13_shadow_illusion']={'Fh_HattoriHanzo_ShadowIllusion',false},['ability_a13_chain_sickle']={'Fh_HattoriHanzo_ChainSickle',false},['ability_a13_vanishing_step']={'Fh_HattoriHanzo_VanishingStep',false},['ability_a13_shadow_slash']={'Fh_HattoriHanzo_ShadowSlash',false},['ability_a13_substitution']={'Fh_HattoriHanzo_Substitution',false}}},
-    asai_nagamasa={idle='Sword_Idle',attack='Sword_Attack',critical='Sword_Attack',impact=0.65},
-    murakami_yoshikiyo={idle='Idle_Loop',attack='Sword_Attack',critical='Punch_Cross',impact=0.65},
+    asai_nagamasa={idle='Fh_AsaiNagamasa_Idle',idle_2='Fh_AsaiNagamasa_Idle',idle_3='Fh_AsaiNagamasa_Idle',move='Jog_Fwd_Loop',hit='Fh_AsaiNagamasa_Hit',cast='Fh_AsaiNagamasa_Cast',
+      attack='Fh_AsaiNagamasa_Attack',critical='Fh_AsaiNagamasa_Critical',impact=0.45,contact=0.65,critical_impact=0.9,critical_contact=1.1,critical_start=0.35,critical_end=1.75,cast_start=0.18,cast_end=0.58,
+      extra={attack_2={'Fh_AsaiNagamasa_Attack2',false,0.45,0.65},attack_3={'Fh_AsaiNagamasa_Attack3',false,0.45,0.65},critical_2={'Fh_AsaiNagamasa_Critical2',false,0.9,1.1,0.35,1.75},critical_3={'Fh_AsaiNagamasa_Critical3',false,0.9,1.1,0.35,1.75},death={'Fh_AsaiNagamasa_Death',false},['ability_b08_fang_slash']={'Fh_AsaiNagamasa_FangSlash',false},['ability_b08_flash_cut']={'Fh_AsaiNagamasa_FlashCut',false},['ability_b08_sky_fang']={'Fh_AsaiNagamasa_SkyFang',false},['ability_b08_endless_fang']={'Fh_AsaiNagamasa_EndlessFang',false}}},
+    murakami_yoshikiyo={idle='Fh_MurakamiYoshikiyo_Idle',idle_2='Fh_MurakamiYoshikiyo_Idle',idle_3='Fh_MurakamiYoshikiyo_Idle',move='Jog_Fwd_Loop',hit='Fh_MurakamiYoshikiyo_Hit',cast='Fh_MurakamiYoshikiyo_Cast',
+      attack='Fh_MurakamiYoshikiyo_Attack',critical='Fh_MurakamiYoshikiyo_Critical',impact=0.45,contact=0.65,critical_impact=0.9,critical_contact=1.1,critical_start=0.35,critical_end=1.75,cast_start=5.18,cast_end=5.48,
+      extra={attack_2={'Fh_MurakamiYoshikiyo_Attack2',false,0.45,0.65},attack_3={'Fh_MurakamiYoshikiyo_Attack3',false,0.45,0.65},critical_2={'Fh_MurakamiYoshikiyo_Critical2',false,0.9,1.1,0.35,1.75},critical_3={'Fh_MurakamiYoshikiyo_Critical3',false,0.9,1.1,0.35,1.75},death={'Fh_MurakamiYoshikiyo_Death',false},['ability_b29_ground_slam']={'Fh_MurakamiYoshikiyo_GroundSlam',false},['ability_b29_quake_axe']={'Fh_MurakamiYoshikiyo_QuakeAxe',false},['ability_b29_earth_tremor']={'Fh_MurakamiYoshikiyo_EarthTremor',false}}},
     -- Every motion is captured from video (scripts/flowhmr_hero_set.lua, docs/character_pipeline/flowhmr-mocap.md 9.x),
     -- the spear held in both hands (OmTwoHandGrip) except on the walk. Three attacks and three criticals take turns
     -- (attack_2/attack_3, critical_2/critical_3); each set is retimed to one length with its strike at the same moment:
@@ -37,12 +41,18 @@ return function(ctx)
         death={'Fh_HondaTadakatsu_Death',false},['ability_a07_unscathed']={'Fh_HondaTadakatsu_Unscathed',false},
         ['ability_a07_red_thunder']={'Fh_HondaTadakatsu_RedThunder',false},['ability_a07_strongest']={'Fh_HondaTadakatsu_Strongest',false},
         ['ability_a07_rouse']={'Fh_HondaTadakatsu_Rouse',false}}},
-    sanada_yukimura={idle='Idle_Loop',attack='Sword_Attack',critical='Sword_Attack',impact=0.65,attack_start=0.2,critical_start=0.2},
+    sanada_yukimura={idle='Fh_SanadaYukimura_Idle',idle_2='Fh_SanadaYukimura_Idle',idle_3='Fh_SanadaYukimura_Idle',move='Jog_Fwd_Loop',hit='Fh_SanadaYukimura_Hit',cast='Fh_SanadaYukimura_Cast',
+      attack='Fh_SanadaYukimura_Attack',critical='Fh_SanadaYukimura_Critical3',impact=0.45,contact=0.65,critical_impact=0.9,critical_contact=1.1,critical_start=0.35,critical_end=1.75,cast_start=0.0,cast_end=0.58,
+      extra={attack_2={'Fh_SanadaYukimura_Attack2',false,0.45,0.65},attack_3={'Fh_SanadaYukimura_Attack3',false,0.45,0.65},death={'Fh_SanadaYukimura_Death',false},['ability_b06_brave_warriors']={'Fh_SanadaYukimura_BraveWarriors',false},['ability_b06_flame_fangs']={'Fh_SanadaYukimura_FlameFangs',false},['ability_b06_first_warrior']={'Fh_SanadaYukimura_FirstWarrior',false}}},
     inahime={idle='Idle_Loop',attack='Mx_Throw_Short',critical='Mx_Throw_Short',impact=0.6},
     tamako={idle='Idle_Loop',attack='Mx_Throw_Short',critical='Mx_Throw_Short',impact=0.6},
     -- A raised casting hand at rest leaves her cast/attack indistinguishable from idle (NativeHeroPoseSanity).
-    omatsu={idle='Idle_Loop',attack='Mx_Throw_Short',critical='Mx_Throw_Short',impact=0.6},
-    oichi={idle='Idle_Talking_Loop',attack='Mx_Throw_Short',critical='Mx_Throw_Short',impact=0.6},
+    omatsu={idle='Fh_Omatsu_Idle',idle_2='Fh_Omatsu_Idle',idle_3='Fh_Omatsu_Idle',move='Jog_Fwd_Loop',hit='Fh_Omatsu_Hit',cast='Fh_Omatsu_Cast',
+      attack='Fh_Omatsu_Attack',critical='Fh_Omatsu_Critical',impact=0.45,contact=0.65,critical_impact=0.9,critical_contact=1.1,critical_start=0.35,critical_end=1.75,cast_start=0.25,cast_end=0.85,
+      extra={attack_2={'Fh_Omatsu_Attack2',false,0.45,0.65},attack_3={'Fh_Omatsu_Attack3',false,0.45,0.65},critical_2={'Fh_Omatsu_Critical2',false,0.9,1.1,0.35,1.75},critical_3={'Fh_Omatsu_Critical3',false,0.9,1.1,0.35,1.75},death={'Fh_Omatsu_Death',false},['ability_a34_frost_bolt']={'Fh_Omatsu_FrostBolt',false},['ability_a34_iceberg_strike']={'Fh_Omatsu_IcebergStrike',false},['ability_a34_frost_breath']={'Fh_Omatsu_FrostBreath',false},['ability_a34_rapid_cooling']={'Fh_Omatsu_RapidCooling',false}}},
+    oichi={idle='Fh_Oichi_Idle',idle_2='Fh_Oichi_Idle',idle_3='Fh_Oichi_Idle',move='Jog_Fwd_Loop',hit='Fh_Oichi_Hit',cast='Fh_Oichi_Cast',
+      attack='Fh_Oichi_Attack',critical='Fh_Oichi_Critical',impact=0.45,contact=0.65,critical_impact=0.9,critical_contact=1.1,critical_start=0.35,critical_end=1.75,cast_start=0.0,cast_end=0.58,
+      extra={attack_2={'Fh_Oichi_Attack2',false,0.45,0.65},attack_3={'Fh_Oichi_Attack3',false,0.45,0.65},critical_2={'Fh_Oichi_Critical2',false,0.9,1.1,0.35,1.75},critical_3={'Fh_Oichi_Critical3',false,0.9,1.1,0.35,1.75},death={'Fh_Oichi_Death',false},['ability_c17_light_chain']={'Fh_Oichi_LightChain',false},['ability_c17_victory_blessing']={'Fh_Oichi_VictoryBlessing',false},['ability_c17_divine_strike']={'Fh_Oichi_DivineStrike',false},['ability_c17_aurora_guard']={'Fh_Oichi_AuroraGuard',false}}},
     -- Empty-handed H3.1 rig (finger metacarpals; explicit retarget chains in its manifest).
     -- 仙石秀久: the first-version sword pair; the flame whirl's overlay loops the inward slash on a spinning mesh.
     sengoku_hidehisa={idle='Idle_Loop',cast='Mx_Throw_Short',cast_start=0.3,cast_end=0.6,attack='Mx_Sword_Inward',critical='Mx_Sword_Outward',
