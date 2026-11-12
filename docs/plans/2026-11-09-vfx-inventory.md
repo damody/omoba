@@ -1084,3 +1084,14 @@ catalog 共 1095 cue（`docs/character_pipeline/presentation/cue-catalog.md`）�
   - `a21r_pearl`（圓盤射出的珍珠）→ `NS_gen_a21r_pearl`：珍珠光、蓮粉光暈、短拖尾，循環、精簡；`a21r_natures_attendants`（圓盤回血光環）→ `NS_gen_a21r_regen`：上升的蓮粉星點、淡粉環，循環。
   - `a21t_overhead`（被偽情報欺騙的敵人）→ `NS_gen_a21t_deceived`：頭上轉動的暮紫漩渦、往下飄的紫光點，循環；`a21t_sad_bone`（偽情報施放）→ `NS_gen_a21t_cast`：紫煙、珍珠閃光、紫星。
 - 實機（`target/fxgen/b63/zuiryuin_nisshu`，live 執行檔）：7 個 cue 都實機確認，沒有撞色。驗收圖 `ingame_b63_zuiryuin.jpg`。
+
+## 第 64 批：仙石秀久專屬特效（旋焰斬、焰心鼓動、沸血靈光、折磨）
+
+- 新檔 `scripts/fx_gen/effects_sengoku.lua`；registry 換掉 5 列通用對應，另外給原本沒有畫面的 `a22w_impact_sound`（旋焰斬每跳命中）加上畫面。配色是深紅心火加金，跟黑田的橘火區分：
+  - `a22w_blade_fury`（旋焰斬，範圍 335、4 秒）→ `NS_gen_a22w_whirl`：快速轉動的紅金漩渦、沿實際邊界旋轉甩出的火舌、邊界環、甩出的火星，循環。第一版火舌太稀，改成每秒 40 道。
+  - `a22w_impact_sound` → `NS_gen_a22w_cut`：小紅金斬光、火花，精簡。
+  - `a22e_bolt`（焰心鼓動飛彈）→ `NS_gen_a22e_bolt`：紅色火光、金星芯、火星拖尾，循環。
+  - `a22e_burning`（焰心鼓動緩速）與 `a22r_glow`（沸血靈光減攻，常常很多單位同時有）共用 `NS_gen_a22_smoulder`：腳下少量上升火星、暗紅環，循環、很精簡。
+  - `a22t_fire`（折磨）→ `NS_gen_a22t_torment`：附在身上的暗紅火舌、腳下紅金烙印法陣、火星，循環。
+- 實機（`target/fxgen/b64/sengoku_hidehisa`，live 執行檔）：6 個 cue 都實機確認，沒有撞色。驗收圖 `ingame_b64_sengoku.jpg`。
+- 動作對不上（已轉告 B）：旋焰斬的 4 秒期間角色只是伸手站著，沒有旋轉動作，特效在轉但人沒轉。

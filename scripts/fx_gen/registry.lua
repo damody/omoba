@@ -340,5 +340,12 @@ return {
   a21r_natures_attendants = { system = "NS_gen_a21r_regen", tint = { 1.0, 0.5, 0.7 }, loop = true, face = true },
   a21t_overhead = { system = "NS_gen_a21t_deceived", tint = { 0.7, 0.4, 1.0 }, loop = true, face = true },
   a21t_sad_bone = { system = "NS_gen_a21t_cast", tint = { 0.7, 0.4, 1.0 } },
+  -- A22 仙石秀久 dedicated (effects_sengoku.lua).
+  a22w_blade_fury = { system = "NS_gen_a22w_whirl", tint = { 1.0, 0.25, 0.1 }, loop = true, face = true },
+  a22w_impact_sound = { system = "NS_gen_a22w_cut", tint = { 1.0, 0.25, 0.1 } },
+  a22e_bolt = { system = "NS_gen_a22e_bolt", tint = { 1.0, 0.25, 0.1 }, loop = true, face = true },
+  a22e_burning = { system = "NS_gen_a22_smoulder", tint = { 1.0, 0.25, 0.1 }, loop = true, face = true },
+  a22r_glow = { system = "NS_gen_a22_smoulder", tint = { 1.0, 0.25, 0.1 }, loop = true, face = true },
+  a22t_fire = { system = "NS_gen_a22t_torment", tint = { 1.0, 0.25, 0.1 }, loop = true, face = true },
   nyx_mana_burn_flames = { system = "NS_gen_b04w_fire_hit", tint = { 0.35, 0.4, 1.0 } },
 }

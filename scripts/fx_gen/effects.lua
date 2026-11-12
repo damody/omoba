@@ -553,5 +553,7 @@ require("fx_gen.effects_kuroda")(E)
 require("fx_gen.effects_kuki")(E)
 -- A21 瑞龍院日秀 dedicated (effects_zuiryuin.lua).
 require("fx_gen.effects_zuiryuin")(E)
+-- A22 仙石秀久 dedicated (effects_sengoku.lua).
+require("fx_gen.effects_sengoku")(E)
 
 return E
