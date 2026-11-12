@@ -555,5 +555,7 @@ require("fx_gen.effects_kuki")(E)
 require("fx_gen.effects_zuiryuin")(E)
 -- A22 仙石秀久 dedicated (effects_sengoku.lua).
 require("fx_gen.effects_sengoku")(E)
+-- A23 宇喜多秀家 dedicated (effects_ukita.lua).
+require("fx_gen.effects_ukita")(E)
 
 return E

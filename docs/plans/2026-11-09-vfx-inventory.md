@@ -1095,3 +1095,12 @@ catalog 共 1095 cue（`docs/character_pipeline/presentation/cue-catalog.md`）�
   - `a22t_fire`（折磨）→ `NS_gen_a22t_torment`：附在身上的暗紅火舌、腳下紅金烙印法陣、火星，循環。
 - 實機（`target/fxgen/b64/sengoku_hidehisa`，live 執行檔）：6 個 cue 都實機確認，沒有撞色。驗收圖 `ingame_b64_sengoku.jpg`。
 - 動作對不上（已轉告 B）：旋焰斬的 4 秒期間角色只是伸手站著，沒有旋轉動作，特效在轉但人沒轉。
+
+## 第 65 批：宇喜多秀家專屬特效（惡血咒、靈魂鎖縛、墜火、黃泉之焰）
+
+- 新檔 `scripts/fx_gen/effects_ukita.lua`；registry 換掉 9 列通用對應（惡血咒的暈眩留共用暈眩）。配色：惡血咒與鎖縛用血紫紅，墜火用青綠鬼火，黃泉之焰用淡冥界藍白：
+  - `a23w_inject`（惡血咒注入）→ `NS_gen_a23w_inject`；`a23w_burst`（2 秒後爆發，範圍 300）→ `NS_gen_a23w_burst`：血紫閃光、詛咒法陣、到實際 300 邊界的衝擊環、噴起的血。
+  - `a23e_chain`（被鎖縛的敵人）→ `NS_gen_a23e_chain`：腰間與腳下的血紫枷環、鎖鏈星點，循環；`a23e_ward`（結界，在施放位置）→ `NS_gen_a23e_ward`：轉動的血紫法陣、柔光、上升光點，循環；`a23e_chain_break`（鎖縛被驅散）→ `NS_gen_a23e_break`：閃光與飛散的鎖鏈碎片。
+  - `a23r_meteor_rain`（墜火每一波，範圍 350）→ `NS_gen_a23r_meteors`：6 道從 600 cm 落下的鬼火光條、到 350 邊界的環、範圍內的鬼火舌，精簡；`a23r_burn_fx`（墜火燃燒）→ `NS_gen_a23r_burn`：腳下小鬼火，循環。
+  - `a23t_cast`（黃泉之焰施放）→ `NS_gen_a23t_cast`：淡冥界光柱、環、上升火舌；`a23t_burn_fx`（黃泉之焰狀態）→ `NS_gen_a23t_yomi`：包住身體的淡冥界火、腳下暗紫霧、光點，循環。
+- 實機（`target/fxgen/b65/ukita_hideie`，live 執行檔）：9 個 cue 都實機確認，沒有撞色；鎖縛在目標身上的枷環比較淡。驗收圖 `ingame_b65_ukita.jpg`。

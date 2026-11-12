@@ -347,5 +347,15 @@ return {
   a22e_burning = { system = "NS_gen_a22_smoulder", tint = { 1.0, 0.25, 0.1 }, loop = true, face = true },
   a22r_glow = { system = "NS_gen_a22_smoulder", tint = { 1.0, 0.25, 0.1 }, loop = true, face = true },
   a22t_fire = { system = "NS_gen_a22t_torment", tint = { 1.0, 0.25, 0.1 }, loop = true, face = true },
+  -- A23 宇喜多秀家 dedicated (effects_ukita.lua).
+  a23w_inject = { system = "NS_gen_a23w_inject", tint = { 1.0, 0.15, 0.45 } },
+  a23w_burst = { system = "NS_gen_a23w_burst", tint = { 1.0, 0.15, 0.45 } },
+  a23e_chain = { system = "NS_gen_a23e_chain", tint = { 1.0, 0.15, 0.45 }, loop = true, face = true },
+  a23e_ward = { system = "NS_gen_a23e_ward", tint = { 1.0, 0.15, 0.45 }, loop = true, face = true },
+  a23e_chain_break = { system = "NS_gen_a23e_break", tint = { 1.0, 0.15, 0.45 } },
+  a23r_meteor_rain = { system = "NS_gen_a23r_meteors", tint = { 0.25, 1.0, 0.75 } },
+  a23r_burn_fx = { system = "NS_gen_a23r_burn", tint = { 0.25, 1.0, 0.75 }, loop = true, face = true },
+  a23t_cast = { system = "NS_gen_a23t_cast", tint = { 0.6, 0.8, 1.0 } },
+  a23t_burn_fx = { system = "NS_gen_a23t_yomi", tint = { 0.6, 0.8, 1.0 }, loop = true, face = true },
   nyx_mana_burn_flames = { system = "NS_gen_b04w_fire_hit", tint = { 0.35, 0.4, 1.0 } },
 }
