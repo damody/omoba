@@ -549,5 +549,7 @@ require("fx_gen.effects_sassa")(E)
 require("fx_gen.effects_inaba")(E)
 -- A19 黑田孝高 dedicated (effects_kuroda.lua).
 require("fx_gen.effects_kuroda")(E)
+-- A20 九鬼嘉隆 dedicated (effects_kuki.lua).
+require("fx_gen.effects_kuki")(E)
 
 return E

@@ -326,5 +326,11 @@ return {
   a19e_burn_glow = { system = "NS_gen_a19_burn", tint = { 1.0, 0.5, 0.15 }, loop = true, face = true },
   a19e_fire_bolt = { system = "NS_gen_a19e_bolt", tint = { 1.0, 0.5, 0.15 }, loop = true, face = true },
   a19t_fire_walls = { system = "NS_gen_a19t_walls", tint = { 1.0, 0.5, 0.15 }, loop = true, face = true },
+  -- A20 九鬼嘉隆 dedicated (effects_kuki.lua).
+  a20w_waters = { system = "NS_gen_a20w_waters", tint = { 0.3, 0.8, 1.0 }, loop = true, face = true },
+  a20w_vendetta_start = { system = "NS_gen_a20w_wet", tint = { 0.3, 0.8, 1.0 }, loop = true, face = true },
+  a20e_burst = { system = "NS_gen_a20e_burst", tint = { 0.3, 0.8, 1.0 } },
+  a20r_wave = { system = "NS_gen_a20r_wave", tint = { 0.3, 0.8, 1.0 }, loop = true, face = true },
+  a20t_tidehunter_model = { system = "NS_gen_a20t_daimyo", tint = { 0.3, 0.8, 1.0 }, loop = true, face = true },
   nyx_mana_burn_flames = { system = "NS_gen_b04w_fire_hit", tint = { 0.35, 0.4, 1.0 } },
 }

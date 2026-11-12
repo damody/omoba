@@ -1063,3 +1063,14 @@ catalog 共 1095 cue（`docs/character_pipeline/presentation/cue-catalog.md`）�
   2. 每道 1 個 emitter，在 hlsl 裡用 `MaterialRandom` 算速度：預覽正常，但實機全部擠在原點，變成一大團火蓋住人物（`ingame_b61_kuroda_walls_hlsl_collapsed.jpg`）。**帶 `to` 的 cue 裡，hlsl 算出來的速度也跟手寫位置一樣無效，只有固定的速度常數有效**，補充第 48 批之二的結論。
   3. 每道 5 個固定速度的燃燒點，每點散開約 360 cm，共 15 個 emitter：建置 1 分鐘、3.4 MB，實機三道火牆朝目標方向延伸（`ingame_b61_kuroda_walls.jpg`）。採用這版。
 - 實機（`target/fxgen/b61b/kuroda_yoshitaka`，live 執行檔）：5 個 cue 都實機確認，沒有撞色。驗收圖 `ingame_b61_kuroda.jpg`。
+
+## 第 62 批：九鬼嘉隆專屬特效（海賊領域、水體爆破、海賊長靴、海賊大名．參上）
+
+- 新檔 `scripts/fx_gen/effects_kuki.lua`；registry 換掉 5 列通用對應（`a20e_move_slow` 留共用緩速）。配色是海青、深藍加白色浪花：
+  - `a20w_waters`（海域旗，範圍 700 的光環，存在到被摧毀）→ `NS_gen_a20w_waters`：整個範圍的淡海青光、漣漪、浪花星點、實際邊界環，循環、精簡。第一版邊界環的生成率太低沒出現、漣漪太淡，已調整。
+  - `a20w_vendetta_start`（他在海域裡穿過單位）→ `NS_gen_a20w_wet`：身上滴水、腳下小漣漪，循環、精簡。
+  - `a20e_burst`（水體爆破，範圍 700）→ `NS_gen_a20e_burst`：水柱、兩道到實際邊界的波環、邊界環、甩出的水滴、浪花煙。
+  - `a20r_wave`（海賊長靴的浪）→ `NS_gen_a20r_wave`：浪花新月、海青浪身、世界空間水花，循環、精簡。
+  - `a20t_tidehunter_model`（海賊大名狀態）→ `NS_gen_a20t_daimyo`：腳下深藍水漩、浪花環、上升水光點，循環。
+- 第一次錄影（b62）在 05:29 被外部終止（session 重啟），跟特效無關；重錄為 b62b。
+- 實機（`target/fxgen/b62b/kuki_yoshitaka`，live 執行檔）：6 個 cue 都實機確認，沒有撞色。驗收圖 `ingame_b62_kuki.jpg`。
