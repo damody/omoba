@@ -142,20 +142,18 @@ E.fx_crit = function(L)
 end
 
 -- `fx_death`: a unit falls (combat frame: alive -> dead), at its last position. Dark-red soul release: a dark ground stain,
--- a red ring, smoke rising and embers, 1.2 s.
+-- smoke rising and embers, 1.2 s (no ring: vfx shape inventory 2026-11-12).
 E.fx_death = function(L)
   local fade = L.FADE
   return L.system({
     name = "NS_gen_fx_death",
-    comment = "Death: dark stain, red ring, rising smoke and embers, 1.2 s.",
+    comment = "Death: dark stain, rising smoke and embers, 1.2 s.",
     props = { "Color Tint = (0.8, 0.12, 0.08, 1.0)" },
     dur = 1.5,
     bounds = "box(-250.0, -250.0, -20.0, 250.0, 250.0, 400.0)",
     emitters = {
       L.ground({ name = "NE_Stain", comment = "Dark stain 200 -> 260 cm.", material = "shade", life = 1.2, from = 200, to = 260,
         z = 2, sort = -1, color = L.rgb(0, 0, 0, "0.65 * " .. fade) }),
-      L.ground({ name = "NE_Ring", comment = "Red ring 80 -> 280 cm.", material = "gen_ring", life = 0.6, from = 80, to = 280,
-        ease = "out", z = 4, color = L.tint(3.0, fade) }),
       L.emitter({ name = "NE_Smoke", comment = "6 smoke puffs rising.", material = "gen_smoke", life = { 0.8, 1.1 }, count = 6, dur = 1.5,
         spawn = { L.pos(0, 0, 40), "ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = 40.0);",
           "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 160.0));",
@@ -261,26 +259,22 @@ E.b06e_hit = function(L)
   })
 end
 
--- `fx_respawn`: a hero returns (combat frame: dead -> alive), at the fountain. A column of cyan light coming down, a ring
--- opening at the feet and motes rising, 0.9 s.
+-- `fx_respawn`: a hero returns (combat frame: dead -> alive), at the fountain. A column of cyan light coming down and
+-- motes rising, 0.9 s (no ring or disc: vfx shape inventory 2026-11-12).
 E.fx_respawn = function(L)
   local fade = L.FADE
   return L.system({
     name = "NS_gen_fx_respawn",
-    comment = "Respawn: light column, opening ring, rising motes, 0.9 s.",
+    comment = "Respawn: light column, rising motes, 0.9 s.",
     props = { "Color Tint = (0.15, 0.75, 1.0, 1.0)" },
     dur = 1.2,
     bounds = "box(-300.0, -300.0, -20.0, 300.0, 300.0, 600.0)",
     emitters = {
-      L.ground({ name = "NE_Shade", comment = "Dark disc 260 cm.", material = "shade", life = 0.8, from = 240, to = 280, z = 2, sort = -1,
-        color = L.rgb(0, 0, 0, "0.5 * " .. fade) }),
       L.emitter({ name = "NE_Column", comment = "Column of light 120 x 520 cm, standing on the feet.", material = "gen_glow", life = 0.6,
         dur = 1.2, face = "velocity", camera = 25,
         spawn = { L.pos(0, 0, 250), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 1.0));" },
         update = { ("Vector2 Particles.SpriteSize = hlsl { float2(130.0 * (1.0 - 0.7 * Particles.NormalizedAge), 520.0) * %s };"):format(L.S),
           L.color(L.tint(2.2, fade)) } }),
-      L.ground({ name = "NE_Ring", comment = "Ring 80 -> 320 cm.", material = "gen_ring", life = 0.6, from = 80, to = 320, ease = "out", z = 4,
-        color = L.tint(3.0, fade) }),
       L.sparks({ name = "NE_Motes", comment = "20 motes rising.", count = 20, shape = "ring", radius = 80, z = 10, speed = { 20, 60 }, up = 450,
         drag = 1.5, life = { 0.5, 0.8 }, size = { 9, 50 }, color = L.tint(5.0, fade) }),
     },

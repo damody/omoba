@@ -443,21 +443,19 @@ return function(E)
   E.level_up = function(L)
     local fade = L.FADE
     local function rise(name, at, from, to)
-      return L.emitter({ name = name, comment = "Ring rising up the body.", material = "gen_ring", life = 0.7, count = 1, at = at, dur = 1.6, face = "ground",
-        spawn = { L.pos(0, 0, 10), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 320.0));", "Vector Particles.SpriteFacing = (0.0, 0.0, 1.0);",
-          "Vector Particles.SpriteAlignment = (1.0, 0.0, 0.0);" },
-        update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(%s, %s, Particles.NormalizedAge) * %s };"):format(from, to, L.S),
+      -- A gold star rising up the body (a ring here read as one more circle: vfx shape inventory 2026-11-12).
+      return L.emitter({ name = name, comment = "Gold star rising up the body.", material = "gen_star", life = 0.7, count = 1, at = at, dur = 1.6, camera = 35,
+        spawn = { L.pos(0, 0, 10), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 320.0));", "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };" },
+        update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(%s, %s, Particles.NormalizedAge) * 0.6 * %s };"):format(from, to, L.S),
           L.color(L.tint(3.0, fade)) } })
     end
     return L.system({
       name = "NS_gen_level_up",
-      comment = "Level up: ground ring, gold column, three rings rising up the body, stars and motes, 1.2 s.",
+      comment = "Level up: gold column, stars and motes rising, 1.2 s. No ring.",
       props = { "Color Tint = (1.0, 0.78, 0.25, 1.0)" },
       dur = 1.6,
       bounds = "box(-260.0, -260.0, -20.0, 260.0, 260.0, 500.0)",
       emitters = {
-        L.ground({ name = "NE_Ring", comment = "Ground ring 80 -> 300 cm.", material = "gen_ring", life = 0.7, from = 80, to = 300, ease = "out", z = 4,
-          color = L.tint(3.2, fade) }),
         L.emitter({ name = "NE_Column", comment = "Column 150 x 420 cm.", material = "gen_glow", life = 0.9, dur = 1.6, face = "velocity", camera = 25,
           spawn = { L.pos(0, 0, 210), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 1.0));" },
           update = { ("Vector2 Particles.SpriteSize = hlsl { float2(150.0 * (1.0 - 0.6 * Particles.NormalizedAge), 420.0) * %s };"):format(L.S),
@@ -474,22 +472,16 @@ return function(E)
     })
   end
 
-  -- `fx_recall`: a hero recalling home, looping until the recall ends: a circle at the feet, an inner ring closing, a
-  -- column of light and motes drawn up.
+  -- `fx_recall`: a hero recalling home, looping until the recall ends: a column of light and motes drawn up (no circle
+  -- or ring at the feet: vfx shape inventory 2026-11-12).
   E.recall = function(L)
     return L.system({
       name = "NS_gen_recall",
-      comment = "Recall: ground circle and closing inner ring, column of light, motes drawn up; loops while recalling.",
+      comment = "Recall: column of light, motes drawn up; loops while recalling.",
       props = { "Color Tint = (0.25, 0.65, 1.0, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-220.0, -220.0, -20.0, 220.0, 220.0, 560.0)",
       emitters = {
-        L.ground({ name = "NE_Shade", comment = "Dark disc 220 cm.", material = "shade", life = 1.0, rate = 2, loop = "Infinite", z = 2, from = 220, to = 220,
-          sort = -1, color = L.rgb(0.0, 0.0, 0.02, "0.45 * " .. PULSE) }),
-        L.ground({ name = "NE_Circle", comment = "Circle 210 cm.", material = "gen_ring", life = 1.0, rate = 2, loop = "Infinite", z = 4, from = 200, to = 215,
-          color = L.tint(2.6, PULSE) }),
-        L.ground({ name = "NE_Inner", comment = "Inner ring closing 160 -> 60 cm.", material = "gen_ring", life = 0.8, rate = 1.5, loop = "Infinite", z = 5,
-          from = 160, to = 60, color = L.tint(3.0, PULSE) }),
         L.emitter({ name = "NE_Column", comment = "Column 120 x 500 cm.", material = "gen_glow", life = 1.0, rate = 2, dur = 1.0, loop = "Infinite",
           face = "velocity", camera = 20,
           spawn = { L.pos(0, 0, 250), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 1.0));" },
