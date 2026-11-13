@@ -48,31 +48,46 @@ end
 
 return function(E)
   -- -----------------------------------------------------------------------------------------------------------------
-  -- `b04w_path` (Q 踏火無痕, at the caster as he dashes to the point at 1500). Strength 4. Where he sets off: the gold
-  -- crescent cut flat on the floor, a burst of flame tongues and a white-hot flash. Then, left in the world behind him
-  -- while he dashes: flame tongues licking up (interpolated, so a fast dash leaves an unbroken line), dark scorch
-  -- and embers; 1.2 s.
+  -- `b04w_path` (Q 踏火無痕, as he dashes to the point at 1500; since 2026-11-13 the cue carries the point, User.To).
+  -- Strength 4. 2026-11-13 user review: "地板要有一排火飛過去" — a row of fire runs along the floor from where he sets off
+  -- to where he lands, catching one after another in 0.35 s (faster than he moves: the fire flies ahead), burning
+  -- 0.9 s and dying back; a scorched line under it and embers off it. Where he sets off: the gold crescent cut on the
+  -- floor and a white-hot flash. (r1-r4 spawned the fire on him: the runtime moves his root in a few frames, so the
+  -- fire all stood at the end.)
   E.b04w_dash = function(_)
+    local N = 30
+    local t = ("(float(Particles.UniqueID) / %d.0)"):format(N - 1)
+    local along = "Engine.Owner.Position + (User.To - Engine.Owner.Position) * %s + float3(sin(Particles.MaterialRandom * 173.0) * 30.0, cos(Particles.MaterialRandom * 241.0) * 30.0, %s) * User.Scale"
+    local catch = ("saturate((Particles.Age - %s * 0.35) / 0.06)"):format(t)
     return L.system({
       name = "NS_gen_b04w_dash",
-      comment = "B04 踏火無痕 (redesign 2026-11-13): gold crescent cut on the floor and a flame burst where he sets off; flame tongues, scorch and embers left behind in the world; 1.2 s.",
-      props = { "Color Tint = (1.0, 0.3, 0.04, 1.0)" },
-      dur = 1.4,
-      bounds = "box(-1800.0, -1800.0, -50.0, 1800.0, 1800.0, 400.0)",
+      comment = "B04 踏火無痕 (redesign 2026-11-13, r5): a row of fire running along the floor to User.To in 0.35 s and burning 0.9 s, scorched line, embers; gold crescent and flash where he sets off; 1.4 s.",
+      props = { "Color Tint = (1.0, 0.3, 0.04, 1.0)", "Position To = (400.0, 0.0, 0.0)" },
+      dur = 1.6,
+      bounds = "box(-400000.0, -400000.0, -20000.0, 400000.0, 400000.0, 40000.0)",
       emitters = {
         F.shape({ name = "NE_Crescent", comment = "Gold crescent 320 cm cut flat on the floor where he sets off, left in the world, 0.3 s.", material = "gen_shape_crescent",
           face = "ground", z = 6, world = true, life = 0.3, from = 280, to = 340, ease = "out", rot = "random", color = rgb(CRESCENT, F.FADE, 2.2) }),
         F.shape({ name = "NE_Flash", comment = "White-hot flash 260 cm where he sets off.", material = "gen_shape_glow", z = 70, camera = 30, world = true, life = 0.14, from = 220,
           to = 300, color = rgb(HOT, F.FADE) }),
+        L.emitter({ name = "NE_FireRow", comment = "30 flames 150 cm in a row along the path, catching one after another in 0.35 s, burning, dying back; 1.2 s.", material = "gen_fire",
+          life = { 1.0, 1.2 }, count = N, dur = 1.6, world = true, camera = 20,
+          spawn = { ("Position Particles.Position = hlsl { %s };"):format(along:format(t, "60.0")), SPIN },
+          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(150.0, 70.0, Particles.NormalizedAge) * %s * User.Scale };"):format(catch),
+            L.color(("float4(%s, %s, %s, 0.95 * %s)"):format(FLAME[1], FLAME[2], FLAME[3], F.FADE)) } }),
+        L.emitter({ name = "NE_Scorch", comment = "Scorched line: 16 dark discs 170 cm along the path, 1.3 s.", material = "gen_shape_dark", life = 1.3, count = 16, dur = 1.6, world = true,
+          face = "ground", sort = -1,
+          spawn = { ("Position Particles.Position = hlsl { %s };"):format(along:format("(float(Particles.UniqueID) / 15.0)", "3.0")) },
+          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 170.0 * saturate((Particles.Age - float(Particles.UniqueID) / 15.0 * 0.35) / 0.06) * User.Scale };"),
+            L.color(rgb(SCORCH, "0.6 * " .. F.HOLD, 1 / 0.6)) } }),
+        L.emitter({ name = "NE_Embers", comment = "40 embers off the row of fire.", material = "gen_shape_streak", life = { 0.4, 0.7 }, count = 40, dur = 1.6, world = true, face = "velocity",
+          camera = 20,
+          spawn = { ("Position Particles.Position = hlsl { %s };"):format(along:format("Particles.MaterialRandom", "50.0")),
+            "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 260.0));" },
+          update = { "Drag(UseLinearDrag = true, Drag = 2.0, IgnoreMass = true);", F.SOLVE,
+            ("Vector2 Particles.SpriteSize = hlsl { float2(5.0, 30.0) * (1.0 - Particles.NormalizedAge) * %s };"):format(L.S), L.color(rgb(HOT, F.FADE)) } }),
         tongues({ name = "NE_Kick", comment = "9 flame tongues kicked up where he sets off.", count = 9, life = { 0.35, 0.5 }, dur = 1.4, world = true, z = 40, where = sphere(45),
           up = 260, from = 150, to = 70 }),
-        tongues({ name = "NE_Trail", comment = "50 flame tongues a second left behind him for 0.8 s, unbroken.", rate = 50, dur = 0.8, life = { 0.35, 0.55 }, world = true,
-          interp = true, z = 45, where = sphere(25), up = 160, from = 150, to = 50 }),
-        L.emitter({ name = "NE_Scorch", comment = "Scorch 170 cm on the floor along the path, 25 a second.", material = "gen_shape_dark", life = { 0.9, 1.1 }, rate = 25, dur = 0.8,
-          world = true, interp = true, face = "ground", sort = -1, spawn = { L.pos(0, 0, 3), SPIN },
-          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 170.0 * %s };"):format(L.S), L.color(rgb(SCORCH, "0.6 * " .. F.FADE, 1 / 0.6)) } }),
-        F.fling({ name = "NE_Embers", comment = "40 embers a second flung off the trail.", rate = 40, dur = 0.8, world = true, z = 60, radius = 25, speed = { 80, 260 }, up = 220,
-          drag = 2.0, life = { 0.3, 0.55 }, size = { 5, 30 }, color = rgb(HOT, F.FADE) }),
       },
     })
   end
@@ -142,6 +157,7 @@ return function(E)
       dur = 1.8,
       bounds = ("box(%s, %s, -20.0, %s, %s, 800.0)"):format(-r - 150, -r - 150, r + 150, r + 150),
       emitters = {
+        F.debug_range(500),
         F.dark({ name = "NE_Scorch", comment = "Scorched floor over the whole area, 65 %, 1.4 s.", from = edge * 0.9, to = edge, life = 1.4, alpha = 0.65, rgb = SCORCH }),
         F.shape({ name = "NE_Glow", comment = "Fire glow on the floor of the area, in and out over 0.7 s.", material = "gen_shape_glow", face = "ground", z = 4, life = 0.7,
           from = edge * 0.7, to = edge * 1.05, color = rgb(FIRE, "0.6 * " .. F.PULSE) }),
@@ -176,11 +192,13 @@ return function(E)
   E.b04t_shot = function(_)
     return L.system({
       name = "NS_gen_b04t_shot",
-      comment = "B04 種子島 shot (redesign 2026-11-13): muzzle star and flash ahead, short cone of burning powder, smoke puff drifting forward; 0.6 s.",
-      props = { "Color Tint = (1.0, 0.55, 0.15, 1.0)" },
+      comment = "B04 種子島 shot (redesign 2026-11-13, r5): white-hot bullet with a long tail flying to its target (User.To), muzzle star and flash, burning powder, smoke puff; 0.6 s.",
+      props = { "Color Tint = (1.0, 0.55, 0.15, 1.0)", F.TRACER_PROPS[1], F.TRACER_PROPS[2] },
       dur = 1.0,
-      bounds = "box(-150.0, -300.0, -20.0, 600.0, 300.0, 320.0)",
+      bounds = "box(-400000.0, -400000.0, -20000.0, 400000.0, 400000.0, 40000.0)",
       emitters = {
+        F.tracer({ name = "NE_Bullet", comment = "2026-11-13 user review: the bullet flies to its target with a long tail (0.1 s).", z = 110, zt = 100, w = 18, head = 45,
+          t = 0.12, lag = 0.1, color = rgb(HOT, "1.0", 1.2), head_color = rgb({ 4.0, 3.6, 3.0 }, "1.0") }),
         F.shape({ name = "NE_Flash", comment = "Flash 160 cm at 100 cm ahead.", material = "gen_shape_glow", x = 100, z = 110, camera = 30, life = 0.07, from = 160, to = 110,
           color = rgb(HOT, F.FADE) }),
         F.shape({ name = "NE_StarV", comment = "Muzzle star 150 cm.", material = "gen_shape_shard", x = 100, z = 110, camera = 35, life = 0.07, from = 150, to = 90, w = 0.55,

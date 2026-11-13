@@ -33,6 +33,7 @@ return function(E)
       dur = 1.4,
       bounds = ("box(%s, %s, -20.0, %s, %s, 800.0)"):format(-edge / 2 - 60, -edge / 2 - 60, edge / 2 + 60, edge / 2 + 60),
       emitters = {
+        F.debug_range(525),
         F.dark({ name = "NE_Shade", comment = "The whole area pressed iron-dark, 55 %, 1.0 s.", from = edge * 0.95, to = edge, life = 1.0, alpha = 0.55, rgb = IRON }),
         F.dark({ name = "NE_Crater", comment = "Crater 380 cm at the spear, 85 %, 1.2 s.", from = 340, to = 400, life = 1.2, alpha = 0.85, rgb = IRON, z = 3 }),
         F.shape({ name = "NE_Shock", comment = "Shock ring 140 cm -> the 525 edge in 0.3 s, eroding.", material = "gen_shape_ring", face = "ground", z = 6, life = 0.32,
@@ -95,20 +96,29 @@ return function(E)
   end
 
   -- -----------------------------------------------------------------------------------------------------------------
-  -- `a07t_cleave` (戰國最強: each other enemy his hit splashes on). It plays on several at once, every attack, so it is
-  -- small (strength 2): a short red bolt on the body, an iron-dark puff and a few sparks; 0.3 s. Before 2026-11-13 the
-  -- shared NS_gen_heavy_hit.
+  -- `a07t_cleave` (戰國最強: every attack while it lasts splashes on the foes within 365 of him; the cue plays once at
+  -- the main target). 2026-11-13 user review: "開大後的普攻因為有混沌擴散，應該要有混沌雷爆" — the splash is chaos
+  -- thunder bursting out of the struck foe. Strength 3, every attack (his attack speed is multiplied): a dark chaos
+  -- core, five red bolts bursting round it, the floor lit red out toward the splash range (a soft disc: a hit is no
+  -- area, no ring), crackling sparks; 0.4 s. Before 2026-11-13 the shared NS_gen_heavy_hit, then a small bolt.
   E.a07t_cleave = function(L)
+    local reach = radius(365) * 2 -- the splash range, drawn round the struck foe
     return L.system({
       name = "NS_gen_a07t_cleave",
-      comment = "A07 R splash hit (redesign 2026-11-13): short red bolt, dark puff, 6 sparks; 0.3 s.",
+      comment = "A07 戰國最強 chaos thunder burst on each attack (redesign 2026-11-13, r6): dark chaos core, 5 red bolts bursting round it, red floor light out to the splash range, sparks; 0.4 s.",
       props = { "Color Tint = (1.0, 0.06, 0.03, 1.0)" },
-      dur = 0.4,
-      bounds = "box(-160.0, -160.0, -20.0, 160.0, 160.0, 300.0)",
+      dur = 0.6,
+      bounds = ("box(%s, %s, -20.0, %s, %s, 500.0)"):format(-reach / 2 - 80, -reach / 2 - 80, reach / 2 + 80, reach / 2 + 80),
       emitters = {
-        F.dark({ name = "NE_Puff", comment = "Iron-dark puff 120 cm.", face = "camera", z = 100, camera = 40, from = 110, to = 130, life = 0.18, alpha = 0.7, rgb = IRON }),
-        F.bolts({ name = "NE_Bolt", comment = "Short red bolt 200 cm.", count = 1, h = 200, w = 60, k = 3.0, camera = 50, life = { 0.1, 0.14 } }),
-        F.fling({ name = "NE_Sparks", comment = "6 red sparks.", count = 6, z = 100, radius = 10, speed = { 400, 800 }, drag = 5.0, life = { 0.14, 0.24 }, size = { 6, 50 },
+        F.debug_range(365, 0.6),
+        F.dark({ name = "NE_Core", comment = "Dark chaos core 200 cm at the body, 0.25 s.", face = "camera", z = 100, camera = 40, from = 170, to = 230, life = 0.25, alpha = 0.8, rgb = IRON }),
+        F.shape({ name = "NE_Flash", comment = "White-hot red flash 160 cm, 0.08 s.", material = "gen_shape_glow", z = 100, camera = 45, life = 0.08, from = 130, to = 180,
+          color = rgb(WHITE_HOT, F.FADE) }),
+        F.bolts({ name = "NE_Burst", comment = "5 red bolts 260 cm bursting round it.", count = 5, r = 110, h = 260, w = 80, k = 3.6, life = { 0.12, 0.18 } }),
+        F.bolts({ name = "NE_Centre", comment = "One bolt 300 cm through the body.", count = 1, h = 300, w = 90, k = 4.0, camera = 50, life = { 0.1, 0.14 } }),
+        F.shape({ name = "NE_Floor", comment = "Red light on the floor out toward the splash range, 0.3 s (a soft disc, not a ring).", material = "gen_shape_glow", face = "ground", z = 4,
+          life = 0.3, from = reach * 0.4, to = reach, ease = "out", color = L.tint(1.6, F.FADE) }),
+        F.fling({ name = "NE_Sparks", comment = "10 crackling red sparks.", count = 10, z = 100, radius = 20, speed = { 500, 900 }, drag = 5.0, life = { 0.14, 0.24 }, size = { 6, 60 },
           color = L.tint(5.0, F.FADE), camera = 45 }),
       },
     })

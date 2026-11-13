@@ -18,5 +18,10 @@
   "cue": "b01t_flame_aura",
   "before": true,
   "after": true
+ },
+ {
+  "cue": "b01t_volley",
+  "before": false,
+  "after": true
  }
 ]

@@ -74,9 +74,11 @@ return function(ctx)
           on_cast = {
             { op = "dodge_projectiles", of = "caster", from_team = "any" },
             { op = "let", name = "dist", value = "distance(caster, point)" },
+            -- 2026-11-13 user review: the fire runs along the floor from where he sets off (a look only: the cue is drawn there)
+            { op = "let", name = "start", value = "position(caster)" },
             { op = "apply_status", status = "b04w_aura", to = "caster", duration = "dist / $dash_speed" },
             { op = "dash", who = "caster", to = "point", speed = "$dash_speed" },
-            { op = "cue", id = "b04w_path", at = "caster" },
+            { op = "cue", id = "b04w_path", at = "start", to = "point" },
           },
         },
         coverage = "rust_handler",
@@ -258,7 +260,7 @@ return function(ctx)
                     { op = "call", routine = "b04t_bullet", args = { at = "origin", toward = "dir" } },
                   } },
                 } },
-                { op = "cue", id = "b04t_shot", at = "self" },
+                { op = "cue", id = "b04t_shot", at = "self", to = "event.target" },
               } },
             },
             notes = "原作 modifier_B04T：BASEATTACK_BONUSDAMAGE（白字）、ATTACK_RANGE_BONUS、動作替換；OnCreated SetAttackCapability(RANGED)，OnDestroy 改回 MELEE；OnAttack（普攻發射時）呼叫 B04T_OnAttack。沒寫 IsPurgable：依 §12.3 暫定 basic（推定）。" },

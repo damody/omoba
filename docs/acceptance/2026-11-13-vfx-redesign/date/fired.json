@@ -7,7 +7,7 @@
  {
   "cue": "b04w_fire",
   "before": true,
-  "after": true
+  "after": false
  },
  {
   "cue": "b04w_fire_hit",

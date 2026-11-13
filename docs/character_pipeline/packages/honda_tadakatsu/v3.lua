@@ -76,7 +76,7 @@ return function(ctx)
         },
         events = {
           on_cast = {
-            { op = "call", routine = "a07w_cast", args = {} },
+            { op = "call", routine = "a07w_cast", args = { show = "1" } },
           },
         },
         coverage = "rust_handler",
@@ -334,7 +334,7 @@ return function(ctx)
           on_cast = {
             { op = "apply_status", status = "a07t_strongest", to = "caster" },
             { op = "if", cond = "ability_level(caster, a07_unscathed) > 0", actions = {
-              { op = "call", routine = "a07w_cast", args = {} },
+              { op = "call", routine = "a07w_cast", args = { show = "0" } },
             } },
             { op = "if", cond = "ability_level(caster, a07_red_thunder) > 0", actions = {
               { op = "call", routine = "a07e_cast", args = {} },
@@ -470,11 +470,12 @@ return function(ctx)
     },
     routines = {
       a07w_cast = {
-        owner = "a07_unscathed", params = {},
+        owner = "a07_unscathed", params = { show = "num" },
         actions = {
           { op = "apply_status", status = "a07w_guard", to = "caster" },
           { op = "apply_status", status = "a07w_convert", to = "caster" },
-          { op = "cue", id = "a07w_cast", at = "caster" },
+          -- show 0: 戰國最強's free cast, whose own start is the beat (2026-11-13 user review: the two not shown at once)
+          { op = "if", cond = "show > 0", actions = { { op = "cue", id = "a07w_cast", at = "caster" } } },
         },
       },
       a07e_cast = {

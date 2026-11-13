@@ -107,6 +107,10 @@ return {
   b01e_summon = { system = "NS_gen_b01e_muster", tint = { 1.0, 0.6, 0.2 } },
   b01r_hit = { system = "NS_gen_b01r_ball_hit", tint = { 1.0, 0.45, 0.08 } },
   b01t_flame_aura = { system = "NS_gen_b01t_three_ranks", tint = { 1.0, 0.35, 0.05 } },
+  -- 2026-11-13 user review: his shot flies with a long tail (a layer of fx_swing_saika_magoichi, fx_family.lua), and
+  -- each attack in 三段 has the ultimate's own shot (package trigger on_attack_launch).
+  b01_shot = { system = "NS_gen_b01_shot", tint = { 1.0, 0.7, 0.25 } },
+  b01t_volley = { system = "NS_gen_b01t_volley", tint = { 1.0, 0.25, 0.1 } },
   -- B06 真田幸村 (effects_sanada.lua): crimson fire and the six gold coins.
   b06w_rally_glow = { system = "NS_gen_b06w_rally", tint = { 1.0, 0.1, 0.05 } },
   b06r_guard_glow = { system = "NS_gen_b06r_mind_eye", tint = { 1.0, 0.75, 0.25 } },

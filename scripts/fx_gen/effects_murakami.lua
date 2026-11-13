@@ -86,6 +86,7 @@ return function(E)
       dur = 1.6,
       bounds = ("box(%s, %s, -20.0, %s, %s, 600.0)"):format(-r - 200, -r - 200, r + 200, r + 200),
       emitters = {
+        F.debug_range(math.floor(r * 78 / 100 + 0.5)),
         F.dark({ name = "NE_Broken", comment = "The floor broken dark round the axe, 75 %, 1.3 s.", from = r * 0.9, to = r * 1.0, life = 1.3, alpha = 0.75, rgb = DARK }),
         F.dark({ name = "NE_Shade", comment = "The whole area pressed a little darker, 35 %, 0.9 s.", from = edge * 0.95, to = edge, life = 0.9, alpha = 0.35, rgb = DARK, z = 1 }),
         seams({ name = "NE_Seams", comment = "7 short seams of amber light radiating from the axe, 0.9 s (r1: half-radius-long ones read as lightning).", n = 7, r = r * 0.16, len = r * 0.24, life = 0.9, k = 0.7 * k }),
@@ -140,6 +141,7 @@ return function(E)
       loop = "Infinite", dur = 1.0,
       bounds = ("box(%s, %s, -20.0, %s, %s, 300.0)"):format(-edge / 2 - 60, -edge / 2 - 60, edge / 2 + 60, edge / 2 + 60),
       emitters = {
+        F.debug_range(800, 1.0, true),
         F.shape({ name = "NE_Edge", comment = "Faint rust edge at the aura's real radius (800), breathing.", material = "gen_shape_ring", face = "ground", z = 5, life = 1.0, rate = 1.5,
           loop = "Infinite", from = edge * 0.99, to = edge, rot = "random", color = rgb(RUST, "0.35 * " .. F.PULSE) }),
         F.dark({ name = "NE_Shade", comment = "Dark 200 cm at his feet.", from = 200, to = 200, life = 1.0, rate = 2, loop = "Infinite", alpha = 0.35, rgb = DARK, curve = "0.8 + 0.2 * " .. F.PULSE }),
@@ -211,6 +213,7 @@ return function(E)
       dur = 1.4,
       bounds = ("box(%s, %s, -20.0, %s, %s, 1000.0)"):format(-r - 150, -r - 150, r + 150, r + 150),
       emitters = {
+        F.debug_range(340, 1.2),
         -- The fall.
         F.dark({ name = "NE_Shadow", comment = "Its shadow growing on the floor 60 -> 220 cm as it falls.", from = 60, to = 220, life = T, alpha = 0.55, rgb = DARK, curve = F.AGE }),
         L.emitter({ name = "NE_Rock", comment = "A rock 90 cm falling from 800 cm, landing at 0.45 s.", material = "gen_shape_rock", life = T, count = 1, dur = 1.4, camera = 20, sort = 2,

@@ -178,6 +178,8 @@ return function(ctx)
           { id = "b01t_stage", runtime_id = "b01_three_stage", text = { zh_TW = { name = "三段", body = "攻擊傷害提高 {damage_pct}。每次普攻仍只判定一次傷害。" }, en = { name = "Three Stages", body = "Attack damage increased by {damage_pct}. Each attack still deals damage only once." } }, duration = "$duration", stacking = "refresh", dispel = "basic", visibility = "buff",
             reveal = "public", cue = "b01t_flame_aura", remove_on = { "death" },
             stats = { base_attack_damage_pct = "$damage_pct" },
+            -- 2026-11-13 user review: the damage is on his attacks, so each attack in 三段 shows it (a look only).
+            triggers = { on_attack_launch = { actions = { { op = "cue", id = "b01t_volley", at = "self", to = "event.target" } } } },
             notes = "原作 modifier_B01T：BASEDAMAGEOUTGOING_PERCENTAGE +200，沒寫 IsPurgable（依 §12.3 暫定 basic）。現行 buff id 固定 b01_three_stage（StatKey BaseDamageOutgoingPercentage）。" },
         },
         events = {

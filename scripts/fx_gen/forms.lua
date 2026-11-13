@@ -27,8 +27,19 @@ end
 -- ("camera" | "ground"), from, to (diameter, hero-cm), w, h (aspect multipliers), ease ("out"), rot (degrees or
 -- "random"), spin (degrees turned over its life), camera, sort, color (float4 expression), place (a spawn line that sets
 -- the position, instead of x, y, z), spawn (extra spawn lines), world, interp, gpu.
+-- A ring shape (M_OmFxShape Shape 1) draws its band at 1 - Width of the sprite's half-size, so a ring sprite of
+-- diameter d shows a ring of d * (1 - Width). F.shape takes the diameter the ring should show and sizes the sprite up
+-- by 1 / (1 - Width) (2026-11-13 user review: 本多's 赤雷擊 edge read smaller than the skill's real range).
+local RING_WIDTH = { gen_shape_ring = 0.14, gen_shape_debug_ring = 0.01 }
+F.RING_WIDTH = RING_WIDTH
+
 function F.shape(o)
   local curve = o.ease == "out" and F.EASE_OUT or F.AGE
+  local w = RING_WIDTH[o.material]
+  if w then
+    local k = 1 / (1 - w)
+    o = setmetatable({ from = o.from * k, to = (o.to or o.from) * k }, { __index = o })
+  end
   local spawn = { o.place or L.pos(o.x or 0, o.y or 0, o.z or 0) }
   local r = rotation(o)
   if r and not o.spin then spawn[#spawn + 1] = r end
@@ -98,6 +109,49 @@ function F.dark(o)
   return F.shape({ name = o.name, comment = o.comment, material = "gen_shape_dark", life = o.life, count = o.count, at = o.at,
     rate = o.rate, loop = o.loop, dur = o.dur, face = o.face or "ground", z = o.z or 2, from = o.from, to = o.to, ease = o.ease,
     camera = o.camera, sort = o.sort or -1, color = L.rgb(c[1], c[2], c[3], ("%s * %s"):format(num(o.alpha or 0.6), o.curve or F.HOLD)) })
+end
+
+-- The skill's real range, for debugging (2026-11-13 user review: "範圍技在 debug 時要把範圍的圓畫出來"). Built only
+-- with OM_FX_DEBUG_RANGE=1: a thin magenta line at exactly `units` game units (world cm = units * 100, the runtime's
+-- WorldUnitsToCm), held `life` s, so a recording shows whether the effect's own edge sits on the real range.
+-- Returns "" in a normal build. loop: on a looping (status) system.
+function F.debug_range(units, life, loop)
+  if os.getenv("OM_FX_DEBUG_RANGE") ~= "1" then return "" end
+  local d = units * 100 / 78 * 2
+  return F.shape({ name = "NE_DebugRange", comment = ("DEBUG: the skill's real range, %d units."):format(units), material = "gen_shape_debug_ring", face = "ground",
+    z = 12, life = life or 1.5, rate = loop and 1.0 or nil, loop = loop and "Infinite" or nil, from = d, to = d, color = L.rgb(4.0, 0.0, 4.0, "1.0") })
+end
+
+-- A shot flying from the system to User.To (a gun's bullet, 2026-11-13 user review: "彈藥類的普攻要有長長的尾巴特效
+-- 跟著子彈"): a bright head travelling the whole way in T seconds and a long tail behind it, from the muzzle to the head,
+-- its back end catching up 0.06 s later. T is User.Duration when the runtime sends one (an attack's flight), else
+-- `t`. In the world, drawn from the owner each frame, so it needs the system's props F.TRACER_PROPS. o: name, comment,
+-- z (muzzle height), zt (height at the target), w (tail width), head (head size), t, lag (how far the tail's back
+-- end trails, s), color, head_color.
+F.TRACER_PROPS = { "Position To = (400.0, 0.0, 0.0)", "float Duration = 0.0" }
+function F.tracer(o)
+  local T = ("lerp(%s, User.Duration, step(0.01, User.Duration))"):format(num(o.t or 0.1))
+  local from = ("(Engine.Owner.Position + float3(0.0, 0.0, %s) * User.Scale)"):format(num(o.z or 110))
+  local to = ("(User.To + float3(0.0, 0.0, %s) * User.Scale)"):format(num(o.zt or 100))
+  local b = ("saturate(Particles.Age / %s)"):format(T)
+  local a = ("saturate((Particles.Age - %s) / %s)"):format(num(o.lag or 0.06), T)
+  local function e(name, comment, material, update)
+    return L.emitter({ name = name, comment = comment, material = material, life = o.t and (o.t + 0.25) or 0.45, count = 1, dur = 1.0, world = true, camera = 10,
+      face = "axis", update = update })
+  end
+  return table.concat({
+    e(o.name .. "Tail", o.comment .. " (the tail)", "gen_shape_streak", {
+      ("Position Particles.Position = hlsl { Engine.Owner.Position + (lerp(%s, %s, (%s + %s) * 0.5) - Engine.Owner.Position) };"):format(from, to, a, b),
+      ("Vector Particles.SpriteAlignment = hlsl { normalize(%s - %s + float3(0.0001, 0.0, 0.0)) };"):format(to, from),
+      "Vector Particles.SpriteFacing = (0.0, 0.0, 1.0);",
+      ("Vector2 Particles.SpriteSize = hlsl { float2(%s * User.Scale, max(length(%s - %s) * (%s - %s), 1.0)) };"):format(num(o.w or 14), to, from, b, a),
+      L.color(o.color) }),
+    L.emitter({ name = o.name .. "Head", comment = o.comment .. " (the head)", material = "gen_shape_glow", life = o.t and (o.t + 0.02) or 0.12, count = 1, dur = 1.0, world = true,
+      camera = 20, update = {
+        ("Position Particles.Position = hlsl { Engine.Owner.Position + (lerp(%s, %s, %s) - Engine.Owner.Position) };"):format(from, to, b),
+        ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * %s * User.Scale };"):format(num(o.head or 40)),
+        L.color(o.head_color or o.color) } }),
+  })
 end
 
 return F

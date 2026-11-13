@@ -26,8 +26,9 @@ return function(E)
     })
   end
   -- Powder smoke puffs (ALICE T_Smoke_01, 4 x 4 crossfaded), alpha-blended grey, drifting.
-  local function powder(name, comment, count, at, x, z, r, speed, from, to, life, a)
-    return L.emitter({ name = name, comment = comment, material = "gen_alice_smoke", life = life, count = count, at = at, dur = 1.6, sort = -1,
+  local function powder(name, comment, count, at, x, z, r, speed, from, to, life, a, rate)
+    return L.emitter({ name = name, comment = comment, material = "gen_alice_smoke", life = life, count = count, at = at, rate = rate, loop = rate and "Infinite" or nil,
+      dur = rate and 1.0 or 1.6, sort = -1,
       spawn = { L.pos(x, 0, z), ("ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = %s);"):format(L.num(r)),
         ("AddVelocity(VelocityMode = FromPoint, RandomnessMode = SimulationDefaults, VelocitySpeed = RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = %s, Maximum = %s));"):format(L.num(speed[1]), L.num(speed[2])),
         "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 50.0));", SPIN },
@@ -99,17 +100,13 @@ return function(E)
   end
 
   -- -----------------------------------------------------------------------------------------------------------------
-  -- `b01t_flame_aura` (R 三段: the three-rank volley, more attack damage while it lasts). Strength 4 at the start, 2
-  -- while it lasts. Once: three muzzle stars ahead of him one after another, 0.12 s apart, each with its puff of smoke
-  -- (the three ranks firing: the signature picture). Then, looping: three match-cord flames circling him at chest
-  -- height, a faint crimson ring on the floor and embers.
+  -- `b01t_flame_aura` (R 三段: the three-rank volley, more attack damage while it lasts). 2026-11-13 user review: an
+  -- ultimate is worn on the body, his own and no one else's, not drawn on the floor like a buff; and the attacks it
+  -- strengthens must show it (b01t_volley). Strength 4 at the start, 3 while it lasts (r5; r1-r4 drew a ring and
+  -- circling flames on the floor). Once: three muzzle stars ahead of him one after another, 0.12 s apart, each with
+  -- its puff of smoke (the three ranks firing). Then, on him: crimson match-fire crawling over his body (GPU, on the
+  -- mesh), the gun hand glowing red-hot, crimson heat streaks rising off him and a thin smoke curling up.
   E.b01t_three_ranks = function(_)
-    local function rank(name, phase)
-      local angle = ("(Emitter.Age * 2.2 + %s)"):format(L.num(phase))
-      return F.shape({ name = name, comment = "A match-cord flame circling him, phase " .. phase .. " (the fire flipbook; r1/r2 the procedural tongue read as a candle).",
-        material = "gen_fire", life = { 0.3, 0.4 }, rate = 14, loop = "Infinite", camera = 25, from = 60, to = 30, rot = "random", color = "float4(1.6, 0.45, 0.06, 0.9 * (1.0 - Particles.NormalizedAge))",
-        place = ("Position Particles.Position = hlsl { float3(cos(%s) * 75.0, sin(%s) * 75.0, 125.0) * %s };"):format(angle, angle, L.S) })
-    end
     local function volley(i)
       local at = (i - 1) * 0.12
       return table.concat({
@@ -117,22 +114,70 @@ return function(E)
         powder("NE_Smoke" .. i, "Once: its puff of powder smoke.", 3, at + 0.02, 130 + i * 20, 125, 15, { 60, 160 }, 70, 170, { 0.6, 0.9 }, 0.6),
       })
     end
+    local function skin(name, comment, material, rate, life, w, h, k, alpha)
+      return L.emitter({ name = name, comment = comment, material = material, life = life, rate = rate, loop = "Infinite", gpu = true, camera = 25, sort = 2,
+        spawn = { L.ON_BODY, "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };" },
+        update = { ("Vector2 Particles.SpriteSize = hlsl { float2(%s, %s) * (0.6 + 0.8 * frac(Particles.MaterialRandom * 13.7)) * %s };"):format(w, h, L.S),
+          L.color(rgb(CRIMSON, alpha, k)) } })
+    end
     return L.system({
       name = "NS_gen_b01t_three_ranks",
-      comment = "B01 三段 (redesign 2026-11-13): once three muzzle stars 0.12 s apart with smoke; then three match-cord flames circling, faint crimson ring, embers; loops.",
-      props = { "Color Tint = (1.0, 0.25, 0.1, 1.0)" },
+      comment = "B01 三段 (redesign 2026-11-13, r5): once three muzzle stars 0.12 s apart with smoke; then crimson match-fire crawling on his body, red-hot gun hand, heat streaks, smoke; loops.",
+      props = { "Color Tint = (1.0, 0.25, 0.1, 1.0)", L.BODY_MESH },
       loop = "Infinite", dur = 1.0,
-      bounds = "box(-280.0, -280.0, -20.0, 420.0, 280.0, 360.0)",
+      bounds = "box(-280.0, -280.0, -20.0, 420.0, 280.0, 400.0)",
       emitters = {
         volley(1), volley(2), volley(3),
-        F.shape({ name = "NE_Ring", comment = "Faint crimson ring 230 cm.", material = "gen_shape_ring", face = "ground", z = 4, life = 1.0, rate = 1.5, loop = "Infinite",
-          from = 220, to = 235, rot = "random", color = rgb(CRIMSON, "0.5 * " .. F.PULSE) }),
-        rank("NE_RankA", 0.0),
-        rank("NE_RankB", 2.094),
-        rank("NE_RankC", 4.189),
-        F.fling({ name = "NE_Embers", comment = "6 embers a second rising.", rate = 6, loop = "Infinite", z = 60, shape = "ring", radius = 70, speed = { 10, 40 }, up = 200,
-          drag = 1.0, life = { 0.4, 0.7 }, size = { 4, 26 }, color = rgb(FIRE, F.FADE), camera = 25 }),
+        skin("NE_SkinFire", "30 crimson sparks a second crawling over his body, flickering.", "gen_shape_glow", 30, { 0.15, 0.25 }, 22, 22, 1.3,
+          "saturate(4.0 * (1.0 - Particles.NormalizedAge))"),
+        skin("NE_SkinEmbers", "10 crimson flame licks a second on his body (the fire flipbook).", "gen_fire", 10, { 0.25, 0.35 }, 45, 45, 1.0, "0.9 * " .. F.FADE),
+        F.shape({ name = "NE_Hand", comment = "The gun hand red-hot: crimson glow 90 cm at the muzzle side, flickering.", material = "gen_shape_glow", x = 40, z = 115, camera = 40, life = 0.25,
+          rate = 8, loop = "Infinite", from = 80, to = 100, color = rgb(CRIMSON, "0.8 * " .. F.PULSE, 1.2) }),
+        F.fling({ name = "NE_Heat", comment = "8 crimson heat streaks a second rising off him.", rate = 8, loop = "Infinite", z = 80, shape = "ring", radius = 35, speed = { 5, 20 }, up = 320,
+          drag = 1.0, life = { 0.35, 0.55 }, size = { 6, 70 }, color = rgb(CRIMSON, F.FADE, 1.2), camera = 25 }),
+        powder("NE_Curl", "A thin curl of smoke rising off the gun, 2 a second.", nil, nil, 40, 130, 8, { 5, 20 }, 30, 90, { 0.8, 1.1 }, 0.3, 2),
       },
     })
   end
+
+  -- -----------------------------------------------------------------------------------------------------------------
+  -- His shot (2026-11-13 user review: "彈藥類的普攻要有長長的尾巴特效跟著子彈，並且子彈沒看到投射物"). `b01_shot`, a
+  -- layer of his basic attack (fx_swing_saika_magoichi, fx_family.lua: from the hand to the target over the flight):
+  -- an amber-white ball with a long tail. `b01t_volley` (every attack in 三段, at him with the target, package
+  -- trigger on_attack_launch): the ultimate's shot — a thick crimson tracer, a white-hot head, three muzzle stars
+  -- stacked at the barrel and a crimson flash where it lands.
+  E.b01_shot = function(_)
+    return L.system({
+      name = "NS_gen_b01_shot",
+      comment = "B01 basic shot (redesign 2026-11-13, r5): amber-white ball with a long tail flying to the target over the attack's flight; small muzzle flash.",
+      props = { "Color Tint = (1.0, 0.7, 0.25, 1.0)", F.TRACER_PROPS[1], F.TRACER_PROPS[2] },
+      dur = 1.0,
+      bounds = "box(-400000.0, -400000.0, -20000.0, 400000.0, 400000.0, 40000.0)",
+      emitters = {
+        F.tracer({ name = "NE_Ball", comment = "Amber-white ball 36 cm, a tail 12 cm wide, from gun height (r6: it left from his feet).", z = 120, zt = 100, lag = 0.1, w = 12, head = 36, color = rgb(FIRE, "1.0", 1.1),
+          head_color = rgb({ 4.0, 3.6, 3.0 }, "1.0") }),
+        F.shape({ name = "NE_Muzzle", comment = "Muzzle flash 70 cm at the hand.", material = "gen_shape_glow", camera = 30, life = 0.06, from = 70, to = 50, color = rgb(FIRE, F.FADE) }),
+      },
+    })
+  end
+  E.b01t_volley = function(_)
+    return L.system({
+      name = "NS_gen_b01t_volley",
+      comment = "B01 三段 shot (redesign 2026-11-13, r5): thick crimson tracer with a white-hot head to the target, three muzzle stars stacked at the barrel, crimson flash where it lands; 0.5 s.",
+      props = { "Color Tint = (1.0, 0.25, 0.1, 1.0)", F.TRACER_PROPS[1], F.TRACER_PROPS[2] },
+      dur = 1.0,
+      bounds = "box(-400000.0, -400000.0, -20000.0, 400000.0, 400000.0, 40000.0)",
+      emitters = {
+        F.tracer({ name = "NE_Ball", comment = "Crimson tracer 24 cm wide, white-hot head 60 cm, 0.1 s to the target.", z = 120, zt = 100, w = 24, head = 60, t = 0.1,
+          color = rgb(CRIMSON, "1.0", 1.3), head_color = rgb({ 4.0, 3.4, 2.6 }, "1.0") }),
+        star("NE_StarA", "Muzzle star 1 of 3, at the barrel.", 90, 120, 130, 0.07, 0, FIRE, 1.2),
+        star("NE_StarB", "Muzzle star 2, a beat later.", 110, 120, 110, 0.07, 0.04, CRIMSON, 1.2),
+        star("NE_StarC", "Muzzle star 3.", 130, 120, 90, 0.07, 0.08, CRIMSON, 1.0),
+        L.emitter({ name = "NE_Land", comment = "Crimson flash 150 cm where it lands, at 0.1 s.", material = "gen_shape_glow", life = 0.12, count = 1, at = 0.1, dur = 1.0, world = true, camera = 40,
+          spawn = { "Position Particles.Position = hlsl { Engine.Owner.Position + (User.To - Engine.Owner.Position) + float3(0.0, 0.0, 100.0) * User.Scale };" },
+          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 150.0 * User.Scale };"), L.color(rgb(CRIMSON, F.FADE, 1.3)) } }),
+      },
+    })
+  end
+
 end

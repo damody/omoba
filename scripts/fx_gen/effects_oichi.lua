@@ -183,6 +183,7 @@ return function(E)
       dur = 1.2,
       bounds = ("box(%s, %s, -20.0, %s, %s, 500.0)"):format(-edge / 2 - 150, -edge / 2 - 150, edge / 2 + 150, edge / 2 + 150),
       emitters = {
+        F.debug_range(200),
         F.shape({ name = "NE_Flash", comment = "Blinding flash 480 cm, 0.16 s.", material = "gen_shape_glow", z = 110, camera = 40, life = 0.16, from = 400, to = 520, color = rgb(WHITE, F.FADE) }),
         F.shape({ name = "NE_StarV", comment = "Four-point star 460 cm (upright arm).", material = "gen_shape_shard", z = 110, camera = 50, life = 0.16, from = 460, to = 200, w = 0.3,
           rot = 0, color = rgb(WHITE, F.FADE, 1.3) }),
@@ -222,6 +223,7 @@ return function(E)
       dur = 2.4,
       bounds = ("box(%s, %s, -20.0, %s, %s, 900.0)"):format(-r - 200, -r - 200, r + 200, r + 200),
       emitters = {
+        F.debug_range(800, 2.0),
         F.shape({ name = "NE_Floor", comment = "Soft teal light over the whole floor, 1.6 s.", material = "gen_shape_glow", face = "ground", z = 3, life = 1.6, from = edge * 0.85, to = edge,
           color = rgb(TEAL, "0.3 * " .. F.PULSE) }),
         F.shape({ name = "NE_Flash", comment = "White flash 500 cm at the centre.", material = "gen_shape_glow", z = 150, camera = 40, life = 0.2, from = 400, to = 560, color = rgb(WHITE, F.FADE) }),

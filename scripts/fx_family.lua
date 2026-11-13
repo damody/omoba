@@ -272,6 +272,12 @@ end
 M.RECIPES.fx_swing_nohime.from_hand, M.RECIPES.fx_swing_nohime.height = true, nil
 M.RECIPES.fx_swing_nohime.ground, M.RECIPES.fx_swing_nohime.ground_size = "glow_tracer", 170
 
+-- 雜賀孫市's shot (2026-11-13 user review: a gun's shot must be seen, with a long tail): the gun swing flies a small
+-- ball from his hand, and the generated b01_shot (scripts/fx_gen/effects_saika.lua) draws the tail over the flight.
+M.RECIPES.fx_swing_saika_magoichi = { system = "pop", sprite = "spark_star", size = 90, life = 0.1, ground = "glow_tracer", ground_size = 60, ground_seconds = 0.2,
+  height = 70, fly = true, from_hand = true, tint = { 1.0, 0.7, 0.25 }, also = { "b01_shot" } }
+M.RECIPES.fx_strike_saika_magoichi = { system = "burst", sprite = "spark_star", size = 130, life = 0.25, ground = "blink_flash", ground_size = 130, ground_seconds = 0.2, height = 30,
+  grow = 0.4, tint = { 1.0, 0.6, 0.2 } }
 -- Layers other cues play through `also`: no package names them.
 -- His blade light flies to what it strikes: at his longer reach the blow visibly crosses the gap.
 M.RECIPES.fx_swing_near_sasaki_kojiro = { ground = "iai_cut", ground_size = 170, ground_seconds = 0.2, height = 90, grow = 0.6, face_camera = 0.7, tint = { 0.15, 0.45, 1.0 } }
