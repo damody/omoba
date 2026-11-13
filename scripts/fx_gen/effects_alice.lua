@@ -129,6 +129,13 @@ local ROWS = {
   { "NS_gen_a23t_yomi", "debuff", { 0.6, 0.8, 1 } },
   { "NS_gen_a23w_burst", "hit", { 1, 0.15, 0.45 } },
   { "NS_gen_a23w_inject", "hit", { 1, 0.15, 0.45 } },
+  -- batch 185: 濃姬 (nohime)
+  { "NS_gen_a26t_big_boom", "area", { 1, 0.35, 0.3 } },
+  { "NS_gen_a26t_small_boom", "area", { 1, 0.35, 0.3 } },
+  { "NS_gen_a26t_bomb", "flight", { 1, 0.35, 0.3 } },
+  { "NS_gen_a26t_ready", "buff", { 1, 0.35, 0.3 } },
+  { "NS_gen_a26t_small_bomb", "flight", { 1, 0.35, 0.3 } },
+  { "NS_gen_a26w_hit", "hit", { 1, 0.35, 0.3 } },
 }
 
 return function(E)

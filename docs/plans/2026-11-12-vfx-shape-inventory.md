@@ -1018,3 +1018,14 @@
 | 命中（改型別） | `a23r_meteors` |
 
 `a23r_meteors` 是 E 墜火，每 0.3 秒落一波火雨。第 1 輪照需求表用了範圍型別（0.8 s），每波都帶大光、邊緣環和泡泡，一層層疊起來，違反通則「週期扣血：每一層的壽命不超過間隔」。第 2 輪改成 220 cm 的單點命中，每波一個光芒，不再堆疊，通過。錄影在 `target/fxgen/b184/ukita_r1`、`ukita_r2`，並排比對圖是 `docs/acceptance/2026-11-09-vfx-gen/ingame_b184_alice_compare.jpg`，最下排是火雨。
+
+### 第 185 批：濃姬（A26）6 個系統
+
+| 型別 | 系統 |
+|---|---|
+| 範圍 | `a26t_big_boom`、`a26t_small_boom` |
+| 飛行體 | `a26t_bomb`、`a26t_small_bomb` |
+| 增益 | `a26t_ready` |
+| 命中 | `a26w_hit` |
+
+這批被建置安全檢查擋下的，除了舊火花的壽命範圍，還有舊 `NE_Sparks` 的發射形狀（ShapeLocation）。它們都屬於被新型別換掉的同名 emitter，所以 `-Force` 的放行條件改成「遺失的值全部屬於舊的 `NE_Sparks`」，其他情況一律停下。第 1 輪就通過。畫面上的橘色虛線圈與紫色大圈是前端的施法提示和範圍提示，不是這批改的。錄影在 `target/fxgen/b185/nohime_r1`，並排比對圖是 `docs/acceptance/2026-11-09-vfx-gen/ingame_b185_alice_compare.jpg`。
