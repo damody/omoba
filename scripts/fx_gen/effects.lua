@@ -196,21 +196,9 @@ end
 
 -- `b04w_fire_hit` (B04 伊達政宗 炎跡衝刺: the burning trail's hit, on the target). Flame burst with embers, 0.5 s.
 E.b04w_fire_hit = function(L)
-  local fade = L.FADE
-  return L.system({
-    name = "NS_gen_b04w_fire_hit",
-    comment = "B04 fire trail hit: dark core, flame burst, embers, 0.5 s; no ring (one unit is hit).",
-    props = { "Color Tint = (1.0, 0.32, 0.04, 1.0)" },
-    dur = 0.8,
-    bounds = "box(-250.0, -250.0, -20.0, 250.0, 250.0, 350.0)",
-    emitters = {
-      L.glow({ name = "NE_Core", comment = "Dark core 140 cm.", material = "shade", life = 0.2, z = 90, camera = 45, from = 130, to = 150,
-        sort = -1, color = L.rgb(0.03, 0.0, 0.05, "0.75 * " .. fade) }),
-      fire_burst(L, { count = 6, from = 70, to = 140 }),
-      L.sparks({ name = "NE_Embers", comment = "14 embers.", count = 14, z = 90, radius = 20, speed = { 200, 480 }, up = 150, drag = 3.0,
-        life = { 0.25, 0.45 }, size = { 7, 32 }, color = L.tint(5.0, fade), camera = 45 }),
-    },
-  })
+  -- (batch 175) ALICE's NS_Basic_Hit / NS_Shibako_SubProjectile_FireHit: a fire flare punching out, light, star, embers.
+  return K.ahit(L, { name = "NS_gen_b04w_fire_hit", comment = "B04 fire hit (ALICE Basic_Hit / FireHit): flare punching out, light, star, 16 embers; 0.7 s.",
+    tint = { 1.0, 0.45, 0.1 }, col = { 4.0, 1.2, 0.15 }, flare = { size = 140 }, sparks = 16, z = 95, dur = 0.7 })
 end
 
 -- `b06e_hit` (B06 真田幸村 炎牙: the flame fang projectile's hit, on the target; it also stuns). A biting flash: two
@@ -273,47 +261,19 @@ local PULSE = "sin(3.1416 * Particles.NormalizedAge)"
 -- `fx_stun` and every package's *_stunned: three gold stars circling over the head and a soft glow, looping (no halo
 -- ring: vfx shape inventory 2026-11-12).
 E.stun = function(L)
-  local orbit = "(float(Particles.UniqueID) * 2.0944 + Particles.Age * 6.2832)"
-  return L.system({
-    name = "NS_gen_stun",
-    comment = "Stun: three stars circling over the head, soft glow; loops until the status ends.",
-    props = { "Color Tint = (1.0, 0.75, 0.15, 1.0)" },
-    loop = "Infinite", dur = 1.0,
-    bounds = "box(-150.0, -150.0, 80.0, 150.0, 150.0, 260.0)",
-    emitters = {
-      L.glow({ name = "NE_Shade", comment = "Dark disc 130 cm behind the stars.", material = "shade", life = 0.5, rate = 4, loop = "Infinite",
-        z = 165, from = 130, to = 130, sort = -1, color = L.rgb(0.0, 0.0, 0.0, "0.35 * " .. PULSE) }),
-      L.emitter({ name = "NE_Stars", comment = "3 stars per second, each a full turn: a third of a turn apart they read as one ring of three.",
-        material = "gen_star", life = 1.0, count = 3, dur = 1.0, loop = "Infinite",
-        spawn = { L.pos(0, 0, 165), "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };" },
-        update = {
-          ("Position Particles.Position = hlsl { float3(cos(%s) * 48.0, sin(%s) * 48.0, 165.0 + 8.0 * sin(2.0 * %s)) * %s };"):format(orbit, orbit, orbit, L.S),
-          ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * (34.0 + 8.0 * sin(Particles.Age * 18.0)) * %s };"):format(L.S),
-          L.color(L.tint(4.0, "1.0")) } }),
-      L.glow({ name = "NE_Glow", comment = "Soft glow 110 cm at the head.", material = "gen_glow", life = 0.5, rate = 4, loop = "Infinite",
-        z = 165, from = 110, to = 110, color = L.tint(0.8, "0.6 * " .. PULSE) }),
-    },
-  })
+  -- (batch 175) ALICE's NS_Debuff_Stun: dark disc, smoke, four-point stars flickering and three circling over the head.
+  return K.adebuff(L, { name = "NS_gen_stun", comment = "Stunned (ALICE Debuff_Stun): dark disc, smoke, stars flickering and circling over the head; loops.",
+    tint = { 1.0, 0.85, 0.3 }, col = { 4.0, 2.6, 0.3 }, smoke_k = 0.6, drift = 60, flare_mat = "gen_alice_star4", flare_size = 40, flare_z = 190,
+    extra = { K.orbit(L, { name = "NE_Stars", n = 3, r = 45, z = 200, size = 45, mat = "gen_alice_star4", speed = 6, col = { 4.0, 2.6, 0.3 }, k = 1.0 }) } })
 end
 
 -- Shield / guard statuses (`b06r_guard_glow`, `a07w_shield`): a shell of light round the body, a shield plate in front
 -- and motes rising, looping. A guard is on the unit, not an area: no ring (vfx shape inventory 2026-11-12).
 E.guard = function(L)
-  return L.system({
-    name = "NS_gen_guard",
-    comment = "Guard: shell of light round the body, shield plate, rising motes; loops.",
-    props = { "Color Tint = (1.0, 0.7, 0.2, 1.0)" },
-    loop = "Infinite", dur = 1.0,
-    bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 300.0)",
-    emitters = {
-      L.glow({ name = "NE_Shell", comment = "Shell 230 cm at the body, three overlapping pulses.", material = "gen_glow", life = 0.9, rate = 3.3,
-        loop = "Infinite", z = 90, camera = 30, from = 220, to = 240, color = L.tint(0.7, "0.55 * " .. PULSE) }),
-      L.glow({ name = "NE_Plate", comment = "Shield plate 200 cm in front of the body, pulsing.", material = "gen_shield", life = 0.9, rate = 2,
-        loop = "Infinite", z = 95, camera = 45, from = 190, to = 205, color = L.tint(1.1, "0.7 * " .. PULSE) }),
-      L.sparks({ name = "NE_Motes", comment = "8 motes a second rising round the body.", rate = 8, loop = "Infinite", shape = "ring", radius = 70,
-        z = 10, speed = { 5, 20 }, up = 240, drag = 0.5, life = { 0.6, 0.9 }, size = { 7, 34 }, color = L.tint(4.0, L.FADE) }),
-    },
-  })
+  -- (batch 175) ALICE's NS_SmokeBuff_L / NS_Barrier light: dark disc and glow under, smoke, chevrons rising, flares;
+  -- in the shield's colour (the cue's Tint).
+  return K.abuff(L, { name = "NS_gen_guard", comment = "Guarded (ALICE buff): dark disc and glow under, smoke, chevrons rising, flares; loops.",
+    tint = { 1.0, 0.85, 0.45 }, symbol = "gen_alice_chevrons" })
 end
 
 -- Empowering statuses (`b06w_rally_glow` rally, `a02e_bow_glow` haste, `b06r_cooldown_tint`): a body glow and light
@@ -336,33 +296,9 @@ end
 
 -- Poison statuses (`a02w_poison_glow`): bubbles rising round the body, drops falling, a sickly glow, looping.
 E.poison_status = function(L)
-  return L.system({
-    name = "NS_gen_poison_status",
-    comment = "Poison: rising bubbles, falling drops, sickly glow; loops.",
-    props = { "Color Tint = (0.25, 1.0, 0.1, 1.0)" },
-    loop = "Infinite", dur = 1.0,
-    bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 260.0)",
-    emitters = {
-      L.glow({ name = "NE_Shade", comment = "Dark violet core 160 cm at the body.", material = "shade", life = 0.8, rate = 2.5, loop = "Infinite",
-        z = 90, camera = 30, from = 160, to = 160, sort = -1, color = L.rgb(0.04, 0.0, 0.06, "0.35 * " .. PULSE) }),
-      L.glow({ name = "NE_Glow", comment = "Green glow 170 cm.", material = "gen_glow", life = 0.8, rate = 2.5, loop = "Infinite", z = 90,
-        camera = 30, from = 170, to = 200, color = L.tint(1.0, "0.8 * " .. PULSE) }),
-      L.emitter({ name = "NE_Bubbles", comment = "6 bubbles a second rising from the body.", material = "gen_glow", life = { 0.5, 0.8 }, rate = 6,
-        loop = "Infinite", dur = 1.0, camera = 30,
-        spawn = { L.pos(0, 0, 60), "ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = 45.0);",
-          "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 110.0));" },
-        update = { "SolveForcesAndVelocity(WritetoPresolveProperties = true, ClampVelocity = false, LimitAcceleration = false, WritetoIntrinsicProperties = true);",
-          ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(20.0, 46.0, Particles.NormalizedAge) * %s };"):format(L.S),
-          L.color(L.tint(3.0, PULSE)) } }),
-      L.emitter({ name = "NE_Drops", comment = "4 drops a second falling from the body.", material = "gen_glow", life = { 0.4, 0.6 }, rate = 4,
-        loop = "Infinite", dur = 1.0, camera = 30,
-        spawn = { L.pos(0, 0, 110), "ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = 40.0);" },
-        update = { "GravityForce(Gravity = (0.0, 0.0, -600.0));",
-          "SolveForcesAndVelocity(WritetoPresolveProperties = true, ClampVelocity = false, LimitAcceleration = false, WritetoIntrinsicProperties = true);",
-          ("Vector2 Particles.SpriteSize = hlsl { float2(24.0, 24.0) * %s };"):format(L.S),
-          L.color(L.tint(3.0, L.FADE)) } }),
-    },
-  })
+  -- (batch 175) ALICE's NS_Debuff_Poison: dark disc, green smoke, flares, motes rising, bubble clusters rising.
+  return K.adebuff(L, { name = "NS_gen_poison_status", comment = "Poisoned (ALICE Debuff_Poison): dark disc, green smoke, flares, bubbles rising, motes; loops.",
+    tint = { 0.4, 1.0, 0.3 }, col = { 0.6, 3.5, 0.3 }, smoke_k = 0.8, drift = 60, symbol = "gen_alice_bubble", symbol_up = true })
 end
 
 -- Frost statuses (`a34e_frost` slow, `a34r_frost` frostbite, `a34w_frozen` freeze): glints flashing on the body, cold

@@ -384,11 +384,21 @@ function K.adebuff(L, o)
         "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };", ("AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, %s));"):format(L.num(o.smoke_up or 20)) },
       update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(90.0, 130.0, %s) * %s };"):format(A, L.S),
         L.color(hue(L, o.col, o.smoke_k or 0.5, "0.8 * " .. PULSE)) } }),
-    sprite(L, { name = "NE_Flares", comment = "Small flares flickering on the body, 10 a second.", mat = "gen_alice_flare_03", life = 0.25, count = false, rate = 10, loop = "Infinite",
-      size = 60, curve = PULSE, col = o.col, k = (o.k or 1.0) * 4.0, alpha = "1.0", z = 100, sphere = 50 }),
+    sprite(L, { name = "NE_Flares", comment = "Small flares flickering on the body, 10 a second.", mat = o.flare_mat or "gen_alice_flare_03", life = 0.25, count = false, rate = 10, loop = "Infinite",
+      size = o.flare_size or 60, curve = PULSE, col = o.col, k = (o.k or 1.0) * 4.0, alpha = "1.0", z = o.flare_z or 100, sphere = 50, spin = o.flare_mat ~= nil }),
     L.sparks({ name = "NE_Drift", comment = "12 fine motes a second drifting.", rate = 12, loop = "Infinite", shape = "ring", radius = 45, z = o.drift and o.drift < 0 and 190 or 30,
       speed = { 5, 15 }, up = o.drift or 80, drag = 0.5, life = { 0.6, 1.0 }, size = { 8, 16 }, material = "gen_alice_glow", color = hue(L, o.col, (o.k or 1.0) * 4.0, L.FADE), camera = 25 }),
   }
+  for _, x in ipairs(o.extra or {}) do e[#e + 1] = x end
+  if o.symbol then
+    -- (batch 175) symbols from above the head, 3 a second: falling for a slow (chevrons down), rising for o.symbol_up
+    local up = o.symbol_up
+    e[#e + 1] = L.emitter({ name = "NE_Symbols", comment = ("Symbols %s round the body, 3 a second, fading in and out."):format(up and "rising" or "falling"), material = o.symbol,
+      life = 0.9, rate = 3, loop = "Infinite", camera = 40,
+      spawn = { L.pos(0, 0, up and 40 or 200), "ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = 50.0);",
+        ("AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, %s));"):format(up and "110.0" or "-110.0") },
+      update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 36.0 * %s };"):format(L.S), L.color(hue(L, o.col, (o.k or 1.0) * 3.0, PULSE)) } })
+  end
   return L.system({ name = o.name, comment = o.comment, props = tint(o.tint or { 1.0, 1.0, 1.0 }), loop = "Infinite", dur = 1.0, bounds = box(160, 260), emitters = e })
 end
 

@@ -103,19 +103,9 @@ return function(E)
 
   -- Pulse: a tight bright glint, a small ring and a few motes, 0.4 s. A single target, a mark, a tick.
   E.nova_pulse = function(L)
-    return L.system({
-      name = "NS_gen_nova_pulse",
-      comment = "Pulse: tight glint, a few motes, 0.4 s. No ring (vfx shape inventory 2026-11-12).",
-      props = { "Color Tint = (0.75, 0.4, 1.0, 1.0)" },
-      dur = 0.6,
-      bounds = "box(-180.0, -180.0, -20.0, 180.0, 180.0, 250.0)",
-      emitters = {
-        L.glow({ name = "NE_Star", comment = "Glint 150 -> 40 cm.", material = "gen_star", life = 0.25, z = 100, camera = 45, from = 150, to = 40, spin = true,
-          color = L.tint(3.4, L.FADE) }),
-        L.sparks({ name = "NE_Motes", comment = "10 motes.", count = 10, z = 100, radius = 10, speed = { 200, 420 }, drag = 4.0, camera = 45,
-          life = { 0.2, 0.35 }, size = { 8, 30 }, color = L.tint(4.5, L.FADE) }),
-      },
-    })
+    -- (batch 175) ALICE's NS_Basic_Hit: a tight bright flare punching out, light, star, sparks; a single target or a tick.
+    return K.ahit(L, { name = "NS_gen_nova_pulse", comment = "Pulse (ALICE Basic_Hit): tight flare punching out, light, star, 10 sparks; 0.6 s.",
+      tint = { 1.0, 0.85, 0.5 }, flare = { size = 110 }, sparks = 10, z = 90, dur = 0.6 })
   end
 
   -- -------------------------------------------------------------------------------------------------------------------

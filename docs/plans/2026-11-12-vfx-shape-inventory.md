@@ -871,3 +871,26 @@
 **待查清單（第 174 批）：**
 - **毒箭尾巴：** 要前端改投射物單位的移動方式（不用 teleport），或在移動時把位移傳給特效。這是前端的修改，不只是外觀，交給主對話決定。
 - **服部 W 閃現：** 隱身單位上的特效要不要顯示，屬於可見規則，主對話已記進待使用者決定的清單，這裡不改。
+
+## 第 175 批：推廣 ALICE 型別到 7 個最常用的共用系統
+
+依 DefaultGame.ini 裡各系統被多少 cue 使用排序，先處理最前面還沒轉換的 7 個共用系統。
+
+| 系統 | cue 數 | 改用 | 外觀 |
+|---|---|---|---|
+| `NS_gen_slow` | 15 | `K.adebuff` | 下落的 V 形箭頭；新貼圖 `alice_chevrons_down`，T_Symbol_15 原方向 |
+| `NS_gen_stun` | 6 | `K.adebuff` | 頭頂四芒星閃爍，加 3 顆繞圈（`K.orbit`），參考 NS_Debuff_Stun |
+| `NS_gen_poison_status` | 5 | `K.adebuff` | 綠煙，泡泡往上飄，參考 NS_Debuff_Poison |
+| `NS_gen_silence` | 3 | `K.adebuff` | 紫色，十字從頭頂往下落 |
+| `NS_gen_guard` | 2 | `K.abuff` | 上升箭頭，用 cue 自己的顏色 |
+| `NS_gen_nova_pulse` | 4 | `K.ahit` | 單一目標或計時的小命中 |
+| `NS_gen_b04w_fire_hit` | 3 | `K.ahit` | 火焰色光芒，參考 FireHit |
+
+- **`K.adebuff` 新選項：**
+  - `symbol`／`symbol_up`：從頭頂落下或從腳邊升起的符號。
+  - `flare_mat`／`flare_size`／`flare_z`：改用別的光芒材質、大小與高度。
+  - `extra`：額外加的 emitter。
+- **驗收：** 錄 6 位英雄，錄影在 `target/fxgen/b175/*_r1`，並排比對圖是 `docs/acceptance/2026-11-09-vfx-gen/ingame_b175_alice_compare.jpg`。
+  - 通過：暈眩（五右衛門 R）、中毒（石田 Q）、護盾（五右衛門 E）、沉默（柳生）、減速（九鬼 W）。
+  - 火焰命中和伊達政宗本身的火焰拖尾疊在一起，看不出差別。
+  - `nova_pulse` 這幾局沒有觸發，還沒實機確認。

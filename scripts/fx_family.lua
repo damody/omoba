@@ -43,6 +43,8 @@ M.IMAGES = {
   -- batch 171 (buffs): T_Symbol_06 R (ALICE's healing cross, MI_Symbol_01) and T_Symbol_15 R turned upside down (its
   -- triple chevron, M_Debuff_DeclineArrow, pointing up for a buff).
   alice_cross = { gain = 1.0, mono = 1 }, alice_chevrons = { gain = 1.0, mono = 1 },
+  -- batch 175: T_Symbol_15 R as it is, the triple chevron pointing down (ALICE's M_Debuff_DeclineArrow: a slow).
+  alice_chevrons_down = { gain = 1.0, mono = 1 },
   flame_sheet = { cols = 4, gain = 1.6 },
   flame_ember = { cols = 4, gain = 1.0 }, ring_thin_fire = { gain = 1.0 },
   smoke_sheet = { cols = 4, gain = 0.6, mono = 1 },

@@ -31,19 +31,10 @@ return function(E)
   -- Slowed (`b29e_move_slow`): a cold weight glowing at the legs and drops dragging down, looping (no ground disc or ring:
   -- vfx shape inventory 2026-11-12).
   E.slow = function(L)
-    return L.system({
-      name = "NS_gen_slow",
-      comment = "Slow: cold weight at the legs, drag marks falling; loops.",
-      props = { "Color Tint = (0.35, 0.55, 1.0, 1.0)" },
-      loop = "Infinite", dur = 1.0,
-      bounds = "box(-160.0, -160.0, -20.0, 160.0, 160.0, 200.0)",
-      emitters = {
-        L.glow({ name = "NE_Weight", comment = "Cold weight 120 cm glowing at the legs, pulsing.", material = "gen_glow", life = 1.0, rate = 2, loop = "Infinite", z = 35,
-          camera = 30, from = 110, to = 125, color = L.tint(1.2, "0.7 * " .. PULSE) }),
-        L.sparks({ name = "NE_Drag", comment = "10 drag marks a second at the legs, falling.", rate = 10, loop = "Infinite", shape = "ring", radius = 45,
-          z = 90, speed = { 5, 15 }, up = -220, drag = 0.5, life = { 0.3, 0.45 }, size = { 8, 46 }, color = L.tint(3.0, L.FADE) }),
-      },
-    })
+    -- (batch 175) ALICE's NS_Debuff_Chill / NS_SmokeBuff_L's decline arrows: dark disc, cold smoke, chevrons falling
+    -- round the body, flares; in the slow's colour (the cue's Tint).
+    return K.adebuff(L, { name = "NS_gen_slow", comment = "Slowed (ALICE Debuff_Chill + decline arrows): dark disc, smoke, chevrons falling, flares, motes falling; loops.",
+      tint = { 0.4, 0.75, 1.0 }, smoke_k = 0.8, drift = -70, symbol = "gen_alice_chevrons_down" })
   end
 
   -- Rooted (`c17w_root_glow`): bars of light standing round the legs, looping (no binding ring or disc: vfx shape
@@ -493,19 +484,9 @@ return function(E)
   -- `fx_silence`: a violet cross over the head (barred) with marks falling from it, looping (no seal rings: vfx shape
   -- inventory 2026-11-12).
   E.silence = function(L)
-    return L.system({
-      name = "NS_gen_silence",
-      comment = "Silence: violet cross over the head, marks falling; loops.",
-      props = { "Color Tint = (0.65, 0.3, 1.0, 1.0)" },
-      loop = "Infinite", dur = 1.0,
-      bounds = "box(-150.0, -150.0, 60.0, 150.0, 150.0, 260.0)",
-      emitters = {
-        L.glow({ name = "NE_Cross", comment = "Violet cross 100 cm over the head, pulsing.", material = "gen_cut_cross", life = 0.5, rate = 4, loop = "Infinite", z = 180, camera = 30,
-          from = 95, to = 105, color = L.tint(2.6, PULSE) }),
-        L.sparks({ name = "NE_Fall", comment = "6 marks a second falling from the seal.", rate = 6, loop = "Infinite", shape = "ring", radius = 50, z = 165,
-          speed = { 5, 15 }, up = -200, drag = 0.5, life = { 0.4, 0.6 }, size = { 8, 40 }, color = L.tint(4.0, L.FADE) }),
-      },
-    })
+    -- (batch 175) ALICE's debuff layers: dark disc, violet smoke, flares, motes falling, crosses falling over the head.
+    return K.adebuff(L, { name = "NS_gen_silence", comment = "Silenced (ALICE debuff): dark disc, violet smoke, flares, crosses falling, motes; loops.",
+      tint = { 0.65, 0.35, 1.0 }, col = { 1.6, 0.4, 4.0 }, smoke_k = 0.8, drift = -70, symbol = "gen_alice_cross" })
   end
 
   -- ---------------------------------------------------------------------------------------------------------------------
