@@ -30,7 +30,7 @@ local KINDS = {
   end,
   area = function(L, name, comment, tint, col, o)
     -- the edge only when the runtime sent the skill's radius; without one the burst keeps to a 320 cm body-sized default
-    return K.aarea(L, { name = name, comment = comment, tint = tint, col = col, fallback = o.fallback or 320, bubbles = o.bubbles or 14, only_real = true })
+    return K.aarea(L, { name = name, comment = comment, tint = tint, col = col, fallback = o.fallback or 320, bubbles = o.bubbles or 14, only_real = true, tick = o.tick })
   end,
   flight = function(L, name, comment, tint, col, o)
     return K.aflight(L, { name = name, comment = comment, tint = tint, col = col, z = o.z or 100, head = o.head or 60, streak = o.streak or 240, flame = o.flame })
@@ -186,6 +186,12 @@ local ROWS = {
   { "NS_gen_a01w_favour", "buff", { 1, 0.85, 0.45 } },
   { "NS_gen_a01d_restore", "cast", { 1, 0.85, 0.45 } },
   { "NS_gen_a01e_net_land", "area", { 1, 0.7, 0.3 } },
+  -- batch 193: 平手政秀 (hirate_masahide)
+  { "NS_gen_a10e_hit_burst", "hit", { 1, 0.9, 0.55 } },
+  { "NS_gen_a10e_sword_wave", "flight", { 1, 0.9, 0.55 } },
+  { "NS_gen_a10t_quake", "area", { 1, 0.55, 0.15 }, { tick = 0.5 } },
+  { "NS_gen_a10w_phase_cast", "hit", { 1, 0.8, 0.35 } },
+  { "NS_gen_a10w_statue", "buff", { 1, 0.8, 0.35 } },
 }
 
 return function(E)

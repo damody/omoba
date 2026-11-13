@@ -1110,3 +1110,21 @@
 - 回復：施放光團正常。
 
 錄影在 `target/fxgen/b192/ieyasu_r1`，並排比對圖是 `docs/acceptance/2026-11-09-vfx-gen/ingame_b192_alice_compare.jpg`。
+
+### 第 193 批：平手政秀（A10）5 個系統
+
+| 型別 | 系統 |
+|---|---|
+| 命中 | `a10e_hit_burst`、`a10w_phase_cast` |
+| 飛行體 | `a10e_sword_wave` |
+| 範圍 | `a10t_quake` |
+| 增益 | `a10w_statue` |
+
+第 1 輪的畫面正常，不過 R 震盪是持續施法，`a10t_quake_particles` 每 0.5 秒觸發一次。範圍型別的暗底會留 0.7 秒，泡泡最長 0.65 秒，觸發幾次之後就會疊黑。所以 `K.aarea` 加了 `tick` 選項，每一層的壽命都壓在一次間隔內：
+- 暗底：0.9 × tick
+- 泡泡：0.5～0.85 × tick
+- 火花與邊緣：最多 min(0.5, 0.9 × tick)
+
+這個 row 設成 `tick = 0.5`。這次改了 `NE_Bubbles` 的壽命範圍，它是 ALICE 型別自己產生的值，所以只對這一個檔案用 `-Force`。
+
+第 2 輪通過。施法中段（第一次觸發後約 1.3 秒）只看得到一圈，沒有疊黑：`docs/acceptance/2026-11-09-vfx-gen/ingame_b193_quake_tick.jpg`。E 的劍氣與命中是普攻觸發的被動，所以出現在 Q 的時段裡。錄影在 `target/fxgen/b193/masahide_r2`，並排比對圖是 `docs/acceptance/2026-11-09-vfx-gen/ingame_b193_alice_compare.jpg`。
