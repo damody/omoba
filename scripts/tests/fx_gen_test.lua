@@ -84,9 +84,11 @@ local function ringed(system)
   -- By material (a ring sprite, a shock ring) or by name; an "edge" or "wave" of another sprite (a cut line) is no ring.
   if not t then return false end
   if t:find('\n    Emitter NE_Ring',1,true) or t:find('\n    Emitter NE_Halo',1,true) or t:find('MI_gen_ring.',1,true) or t:find('MI_gen_shock.',1,true) then return true end
-  -- A sigil laid flat on the ground is a circle round the unit as well (an upright one is a mark).
+  -- A sigil laid flat on the ground is a circle round the unit as well (an upright one is a mark); so is the
+  -- procedural ring of the 2026-11-13 redesign (gen_shape_ring) laid on the ground.
   for emitter in (t..'\n    Emitter '):gmatch('\n    Emitter (.-)\n    Emitter ') do
-    if emitter:find('MI_gen_sigil.',1,true) and emitter:find('CustomFacingVector',1,true) then return true end
+    local flat=emitter:find('CustomFacingVector',1,true)
+    if flat and (emitter:find('MI_gen_sigil.',1,true) or emitter:find('MI_gen_shape_ring.',1,true)) then return true end
   end
   return false
 end

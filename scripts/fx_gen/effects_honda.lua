@@ -155,8 +155,8 @@ return function(E)
       emitters = {
         F.dark({ name = "NE_Shade", comment = "Feet pressed dark 200 cm, so the red reads on a sunny floor.", from = 190, to = 210, life = 1.2, rate = 1.2, loop = "Infinite",
           alpha = 0.4, rgb = IRON, curve = F.PULSE }),
-        F.shape({ name = "NE_Heat", comment = "Heat ring 210 cm breathing, 1.2 s each (r3: 1.6 x 0.6 could not be seen).", material = "gen_shape_ring", face = "ground", z = 4,
-          life = 1.2, rate = 1.6, loop = "Infinite", from = 200, to = 220, rot = "random", color = L.tint(3.2, "0.8 * " .. F.PULSE) }),
+        F.shape({ name = "NE_Heat", comment = "Red heat glowing on the floor 210 cm, breathing, 1.2 s each (r5: a soft disc, not a ring: only an area draws a ring).", material = "gen_shape_glow",
+          face = "ground", z = 4, life = 1.2, rate = 1.6, loop = "Infinite", from = 200, to = 220, color = L.tint(2.4, "0.6 * " .. F.PULSE) }),
         F.fling({ name = "NE_Embers", comment = "9 red embers a second rising.", rate = 9, loop = "Infinite", shape = "ring", radius = 60, z = 20, speed = { 5, 20 }, up = 320,
           drag = 1.0, life = { 0.5, 0.8 }, size = { 7, 50 }, color = L.tint(5.0, F.FADE) }),
         F.bolts({ name = "NE_Sparks", comment = "A small red bolt at the feet now and then (1.5 a second), the thunder still in him.", rate = 1.5, loop = "Infinite",
@@ -263,8 +263,8 @@ return function(E)
         F.dark({ name = "NE_AwakeShade", comment = "Once: floor pressed dark 600 cm.", from = 560, to = 620, life = 0.9, alpha = 0.6, rgb = IRON }),
         F.bolts({ name = "NE_AwakeBolt", comment = "Once: a great red bolt 900 cm crashing down on him.", count = 1, h = 900, w = 240, k = 4.1, life = { 0.22, 0.26 } }),
         F.bolts({ name = "NE_AwakeBolts", comment = "Once: 4 smaller bolts round him a beat later.", count = 4, at = 0.1, r = 200, h = 500, w = 130, k = 3.0 }),
-        F.shape({ name = "NE_AwakeRing", comment = "Once: shock ring 160 -> 900 cm in 0.35 s.", material = "gen_shape_ring", face = "ground", z = 6, life = 0.35,
-          from = 160, to = 900, ease = "out", rot = "random", color = L.tint(3.0, F.FADE) }),
+        F.shape({ name = "NE_AwakeFloor", comment = "Once: the floor lit red 160 -> 700 cm in 0.35 s (r5: a soft disc, not a shock ring: a buff is not an area).", material = "gen_shape_glow",
+          face = "ground", z = 6, life = 0.35, from = 160, to = 700, ease = "out", color = L.tint(2.4, F.FADE) }),
         F.shape({ name = "NE_AwakeFlash", comment = "Once: white-hot flash 360 cm on him.", material = "gen_shape_glow", z = 120, camera = 40, life = 0.16, from = 300, to = 400,
           color = rgb(WHITE_HOT, F.FADE) }),
         -- While it lasts.
