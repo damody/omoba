@@ -38,20 +38,18 @@ return function(E)
 
   -- -----------------------------------------------------------------------------------------------------------------
   -- `b01w_sniper_stance` (Q 狙擊模式, 12 s: more attack and range). Strength 2, it sits on him for 12 s. A fine reticle
-  -- on the floor turning slowly (a segmented wheel with ticks), a thin aim line running ahead from the gun (the status
-  -- turns with him: +X is where he faces) and a cross glint at the eye now and then; loops.
+  -- on the floor turning slowly (a segmented wheel with ticks) and a cross glint at the eye now and then; loops. (r4: the
+  -- aim line along +X went: the front end attaches status systems with no rotation, so it pointed one fixed way.)
   E.b01w_sniper = function(_)
     return L.system({
       name = "NS_gen_b01w_sniper",
-      comment = "B01 狙擊模式 (redesign 2026-11-13): fine reticle wheel turning on the floor, thin aim line ahead from the gun, cross glint at the eye; loops.",
+      comment = "B01 狙擊模式 (redesign 2026-11-13): fine reticle wheel turning on the floor, cross glint at the eye; loops.",
       props = { "Color Tint = (1.0, 0.7, 0.25, 1.0)" },
       loop = "Infinite", dur = 1.0,
-      bounds = "box(-260.0, -260.0, -20.0, 640.0, 260.0, 320.0)",
+      bounds = "box(-260.0, -260.0, -20.0, 260.0, 260.0, 320.0)",
       emitters = {
         F.shape({ name = "NE_Reticle", comment = "Reticle wheel 230 cm, 4 segments with ticks, turning 40 degrees a life.", material = "gen_shape_reticle", face = "ground", z = 6,
           life = 1.0, rate = 2.0, loop = "Infinite", from = 230, to = 230, spin = 40, color = rgb(AMBER, "0.6 * " .. F.PULSE) }),
-        F.shape({ name = "NE_Aim", comment = "Aim line 8 x 460 cm lying ahead along +X at gun height, breathing.", material = "gen_shape_streak", face = "ground", x = 300, z = 130,
-          life = 1.0, rate = 2.0, loop = "Infinite", from = 460, to = 460, w = 0.035, h = 1.0, rot = 0, color = rgb(AMBER, "0.6 * " .. F.PULSE) }),
         star("NE_Glint", "Cross glint 60 cm at the eye, about once a second.", 30, 150, 60, 0.22, 0, { 4.0, 3.6, 2.4 }),
       },
     })
