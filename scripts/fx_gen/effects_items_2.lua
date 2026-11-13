@@ -421,4 +421,7 @@ return function(E)
     tint = t(THUNDERBOOK), col = THUNDERBOOK, column = { w = 100, h = 460, mat = "gen_bolt", life = 0.25, k = 2.2 }, flash = 150, flash_k = 1.3, sparks = { n = 8, speed = { 200, 400 }, up = 60 }, dur = 0.6 }) end
   E.item_teleport_target = function(L) return K.rise(L, { name = "NS_gen_item_teleport_target", comment = "Teleport sword target: violet pillar, motes drawn up; 0.8 s.",
     tint = t(TELEPORT), col = TELEPORT, column = { w = 90, h = 340, k = 1.3 }, motes = { n = 12, r = 50, up = 380, mat = "gen_star", size = { 6, 16 }, k = 1.5 }, glow = 150, glow_k = 0.6, dur = 0.9 }) end
+  -- `a12t2` (ronin jitte: a steel jitte thrown back at the hero who struck him). A spinning steel crescent.
+  E.item_jitte_throw = function(L) return K.flight(L, { name = "NS_gen_item_jitte_throw", comment = "Ronin jitte throw: spinning steel crescent, short trail; loops, lean.",
+    tint = t(JITTE), col = JITTE, head = { mat = "gen_crescent", size = 100, spin = true, k = 1.6 }, trail = { n = 8, size = { 6, 16 }, mat = "gen_star" } }) end
 end

@@ -911,6 +911,7 @@ return {
   earth_splitter_cast = { system = "NS_gen_item_earth_wall", tint = { 0.80, 0.53, 0.27 } },
   a07t2 = { system = "NS_gen_item_thunderbook", tint = { 0.67, 0.73, 1.00 } },
   mass_teleport_target = { system = "NS_gen_item_teleport_target", tint = { 0.53, 0.53, 1.00 } },
+  a12t2 = { system = "NS_gen_item_jitte_throw", tint = { 0.80, 0.83, 0.93 }, loop = true, face = true },
   red_lightning_bolt = { system = "NS_gen_item_red_thunder", tint = { 1.0, 0.2, 0.17 } },
   rockfall_meteor = { system = "NS_gen_item_rockfall", tint = { 0.87, 0.5, 0.23 } },
   snapjaw_rocket_explosion = { system = "NS_gen_item_napalm", tint = { 1.0, 0.43, 0.1 } },
