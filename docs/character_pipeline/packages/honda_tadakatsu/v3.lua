@@ -61,7 +61,7 @@ return function(ctx)
             },
             notes = "原作 modifier_a07w_borrowed_time：IsBuff、IsHidden，INCOMING_PHYSICAL_DAMAGE_PERCENTAGE −300；OnDestroy／OnDeath 呼叫 A07W_EndShieldParticle 移除 modifier_A07W。沒寫 IsPurgable：依 §12.3 暫定 basic（推定）。" },
           { id = "a07w_convert", runtime_id = "a07_unscathed:{caster}", text = { zh_TW = { name = "毫髮無傷", body = "受到的所有傷害無效；魔法傷害的 {absorb_magical} 與純粹傷害的 {absorb_pure} 回復為生命。" }, en = { name = "Unscathed", body = "All damage taken is negated; {absorb_magical} of magic damage and {absorb_pure} of pure damage taken heals instead." } }, duration = "$duration", stacking = "refresh", dispel = "none", visibility = "buff",
-            reveal = "public",
+            reveal = "public", cue = "a07w_convert",
             triggers = {
               -- FC-025（D13）：結算前取消敵方的非物理傷害（致死的一擊也擋得住），再回復原始傷害的 30%
               on_take_damage_pre = {
@@ -76,7 +76,7 @@ return function(ctx)
         },
         events = {
           on_cast = {
-            { op = "call", routine = "a07w_cast", args = { show = "1" } },
+            { op = "call", routine = "a07w_cast", args = {} },
           },
         },
         coverage = "rust_handler",
@@ -135,7 +135,7 @@ return function(ctx)
         cost = { mana = "$mana_cost", cooldown = "$cooldown", cooldown_start = "on_cast" },
         statuses = {
           { id = "a07e_slow", runtime_id = "generic_slow:a07_red_thunder:{caster}", text = { zh_TW = { name = "赤雷擊", body = "移動速度降低 {slow}。" }, en = { name = "Red Thunder", body = "Movement speed reduced by {slow}." } }, duration = "$slow_duration", stacking = "refresh", dispel = "basic", visibility = "debuff",
-            reveal = "public", tags = { "slow" }, stats = { slow_pct = "$slow" },
+            reveal = "public", cue = "a07e_jolt", tags = { "slow" }, stats = { slow_pct = "$slow" },
             notes = "原作 modifier_torrent_slow_debuff_datadriven：IsDebuff，Properties 版本已註解；OnCreated 以 dummy.lua Slow 寫進緩速池（名稱 A07E），OnDestroy 以 ReturnSpeed 移除。沒寫 IsPurgable：依 §12.3 暫定 basic（推定）。" },
         },
         events = {
@@ -287,9 +287,9 @@ return function(ctx)
         },
         text = {
           zh_TW = { name = "戰國最強．啟動",
-            body = "立刻以目前等級免費施放毫髮無傷與赤雷擊，並解除身上的暈眩。持續 {duration} 秒：攻擊速度乘以 {attack_speed_multiplier}、力量 +{strength}、魔抗 +{magic_resist}、受到的傷害降低 {damage_taken:abs}、敵方效果持續時間縮短 {status_resistance}、減速效果減弱 {slow_resistance}；每次攻擊命中時，對自身周圍 {cleave_radius} 內其他敵方英雄與一般單位造成攻擊力 {cleave_pct} 的物理傷害；期間奮起不耗法力。" },
+            body = "立刻以目前等級免費施放赤雷擊，並解除身上的暈眩。持續 {duration} 秒：攻擊速度乘以 {attack_speed_multiplier}、力量 +{strength}、魔抗 +{magic_resist}、受到的傷害降低 {damage_taken:abs}、敵方效果持續時間縮短 {status_resistance}、減速效果減弱 {slow_resistance}；每次攻擊命中時，對自身周圍 {cleave_radius} 內其他敵方英雄與一般單位造成攻擊力 {cleave_pct} 的物理傷害；期間奮起不耗法力。" },
           en = { name = "Strongest of the Warring States",
-            body = "Instantly casts Unscathed and Red Thunder at their current levels for free and removes stuns on Tadakatsu. For {duration} seconds: attack speed multiplied by {attack_speed_multiplier}, +{strength} strength, +{magic_resist} magic resistance, {damage_taken:abs} less damage taken, enemy effects last {status_resistance} shorter and slows are {slow_resistance} weaker; each landed attack deals physical damage equal to {cleave_pct} of his attack damage to other enemy heroes and units within {cleave_radius}; Rouse costs no mana." },
+            body = "Instantly casts Red Thunder at its current level for free and removes stuns on Tadakatsu. For {duration} seconds: attack speed multiplied by {attack_speed_multiplier}, +{strength} strength, +{magic_resist} magic resistance, {damage_taken:abs} less damage taken, enemy effects last {status_resistance} shorter and slows are {slow_resistance} weaker; each landed attack deals physical damage equal to {cleave_pct} of his attack damage to other enemy heroes and units within {cleave_radius}; Rouse costs no mana." },
         },
         target = { type = "none", aoe_radius = "$aoe_radius" },
         cast = { immediate = true },
@@ -333,9 +333,7 @@ return function(ctx)
         events = {
           on_cast = {
             { op = "apply_status", status = "a07t_strongest", to = "caster" },
-            { op = "if", cond = "ability_level(caster, a07_unscathed) > 0", actions = {
-              { op = "call", routine = "a07w_cast", args = { show = "0" } },
-            } },
+            -- 2026-11-14 user review: "開戰國最強時不要自動開毫髮" — the free cast of 毫髮無傷 is gone; 赤雷擊's stays.
             { op = "if", cond = "ability_level(caster, a07_red_thunder) > 0", actions = {
               { op = "call", routine = "a07e_cast", args = {} },
             } },
@@ -357,7 +355,7 @@ return function(ctx)
           { policy = "note", ref = "npc/A_Oda/A07.txt:904",
             text = "期間攻擊前搖改變（AttackAnimationPoint）與模型放大屬呈現或沒有消費者，未實作。依 history_nobu 沒有魔法免疫（nobugg 版本有）。" },
           { policy = "as_source", ref = "vscripts/heroes/A_Oda/A07_Honda_Tadakatsu.lua:256-276",
-            text = "A07T_Transform 以 EndCooldown＋CastAbilityImmediately 立刻施放 A07W、A07E，再以 SetMana 退還法力、StartCooldown 還原原本的剩餘冷卻：效果等於以目前等級免費施放，冷卻不變。資料以共用 routine 表達；W、E 未學（等級 0）時原作的結果無法判定，資料不施放。CastAbilityImmediately 也會觸發其他技能或道具的施放事件，資料不重現。" },
+            text = "2026-11-14 依使用者指示（開戰國最強時不要自動開毫髮）不再施放 A07W，只施放 A07E。原作 A07T_Transform 以 EndCooldown＋CastAbilityImmediately 立刻施放 A07W、A07E，再以 SetMana 退還法力、StartCooldown 還原原本的剩餘冷卻：效果等於以目前等級免費施放，冷卻不變。資料以共用 routine 表達；W、E 未學（等級 0）時原作的結果無法判定，資料不施放。CastAbilityImmediately 也會觸發其他技能或道具的施放事件，資料不重現。" },
           { policy = "as_source", ref = "vscripts/heroes/A_Oda/A07_Honda_Tadakatsu.lua:284-290",
             text = "移除身上敵方施加的 IsStunDebuff modifier；但暈眩中本來就不能施放戰國最強，這段幾乎沒有效果。" },
           { policy = "no_effect", ref = "vscripts/heroes/A_Oda/A07_Honda_Tadakatsu.lua:302-310",
@@ -470,12 +468,11 @@ return function(ctx)
     },
     routines = {
       a07w_cast = {
-        owner = "a07_unscathed", params = { show = "num" },
+        owner = "a07_unscathed", params = {},
         actions = {
           { op = "apply_status", status = "a07w_guard", to = "caster" },
           { op = "apply_status", status = "a07w_convert", to = "caster" },
-          -- show 0: 戰國最強's free cast, whose own start is the beat (2026-11-13 user review: the two not shown at once)
-          { op = "if", cond = "show > 0", actions = { { op = "cue", id = "a07w_cast", at = "caster" } } },
+          { op = "cue", id = "a07w_cast", at = "caster" },
         },
       },
       a07e_cast = {

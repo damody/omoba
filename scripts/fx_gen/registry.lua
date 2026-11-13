@@ -32,6 +32,8 @@ return {
   b06e_flame_bolt = { system = "NS_gen_b06e_flame_bolt", tint = { 1.0, 0.3, 0.04 }, loop = true, face = true },
   a07t_cleave = { system = "NS_gen_a07t_cleave", tint = { 1.0, 0.06, 0.03 } },
   a07w_shield = { system = "NS_gen_a07w_golden", tint = { 1.0, 0.78, 0.25 } },
+  a07w_convert = { system = "NS_gen_a07w_convert", tint = { 1.0, 0.78, 0.25 } },
+  a07e_jolt = { system = "NS_gen_a07e_jolt", tint = { 1.0, 0.06, 0.03 } },
   -- Batch 3: the rest of the default bot roster.
   a07d_glow = { system = "NS_gen_a07d_roused", tint = { 1.0, 0.2, 0.06 } },
   a07t_eyes = { system = "NS_gen_a07t_strongest", tint = { 1.0, 0.12, 0.05 } },

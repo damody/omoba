@@ -105,21 +105,78 @@ return function(E)
     local reach = radius(365) * 2 -- the splash range, drawn round the struck foe
     return L.system({
       name = "NS_gen_a07t_cleave",
-      comment = "A07 戰國最強 chaos thunder burst on each attack (redesign 2026-11-13, r6): dark chaos core, 5 red bolts bursting round it, red floor light out to the splash range, sparks; 0.4 s.",
+      comment = "A07 戰國最強 chaos thunder blast on each attack (redesign 2026-11-13, r7): dark chaos core, fireball and blast shell, 5 red bolts bursting, scorch, dust blown low toward the splash range, debris, smoke, sparks; 0.6 s.",
       props = { "Color Tint = (1.0, 0.06, 0.03, 1.0)" },
       dur = 0.6,
       bounds = ("box(%s, %s, -20.0, %s, %s, 500.0)"):format(-reach / 2 - 80, -reach / 2 - 80, reach / 2 + 80, reach / 2 + 80),
       emitters = {
         F.debug_range(365, 0.6),
         F.dark({ name = "NE_Core", comment = "Dark chaos core 200 cm at the body, 0.25 s.", face = "camera", z = 100, camera = 40, from = 170, to = 230, life = 0.25, alpha = 0.8, rgb = IRON }),
-        F.shape({ name = "NE_Flash", comment = "White-hot red flash 160 cm, 0.08 s.", material = "gen_shape_glow", z = 100, camera = 45, life = 0.08, from = 130, to = 180,
-          color = rgb(WHITE_HOT, F.FADE) }),
+        F.shape({ name = "NE_Flash", comment = "White-hot red flash 260 -> 360 cm, 0.09 s (r7: the blast's first frame).", material = "gen_shape_glow", z = 100, camera = 45, life = 0.09,
+          from = 260, to = 360, color = rgb(WHITE_HOT, F.FADE, 1.3) }),
+        -- r7 (2026-11-14 user review: "混沌擴散要有爆破感"): a fireball blowing out of the struck foe, a scorch and dust
+        -- blown low over the floor toward the splash range, debris and dark smoke thrown out.
+        F.shape({ name = "NE_Fireball", comment = "Fireball 140 -> 460 cm blowing out, red-orange, 0.22 s.", material = "gen_shape_glow", z = 100, camera = 35, life = 0.22,
+          from = 140, to = 460, ease = "out", color = rgb({ 4.0, 0.9, 0.2 }, F.FADE .. " * " .. F.FADE, 1.2) }),
+        F.shape({ name = "NE_Blast", comment = "Hot red blast shell 120 -> 400 cm, eroding as it grows, 0.2 s.", material = "gen_shape_shell", z = 100, camera = 38, life = 0.2,
+          from = 120, to = 400, ease = "out", rot = "random", color = L.tint(5.0, F.FADE) }),
+        F.dark({ name = "NE_Scorch", comment = "Blast scorch 260 cm under the foe, 75 %, 0.6 s (a hit is no area: no ring).", from = 220, to = 280, life = 0.6, alpha = 0.75,
+          rgb = IRON, z = 3 }),
+        F.fling({ name = "NE_Dustwave", comment = "12 dust puffs blown out low over the floor toward the splash range.", material = "gen_alice_smoke", tumble = 90, count = 12,
+          z = 25, shape = "ring", radius = 60, speed = { reach * 0.9, reach * 1.4 }, drag = 4.0, life = { 0.35, 0.5 }, size = { 90, 90 },
+          color = "float4(0.3, 0.2, 0.17, 0.5 * sin(Particles.NormalizedAge * 3.14159))" }),
+        F.fling({ name = "NE_Debris", comment = "8 rock chips blown up and out, tumbling and falling.", material = "gen_shape_rock", tumble = 720, keep = true, count = 8, z = 40,
+          radius = 30, speed = { 400, 750 }, up = 380, drag = 1.0, gravity = 2400, life = { 0.4, 0.55 }, size = { 18, 28 }, color = rgb(ROCK, "1.0 * " .. F.HOLD) }),
+        L.emitter({ name = "NE_Smoke", comment = "6 puffs of dark blast smoke thrown out and rising (ALICE T_Smoke_01, crossfaded).", material = "gen_alice_smoke", life = { 0.45, 0.6 },
+          count = 6, at = 0.04, dur = 0.8, sort = -1,
+          spawn = { L.pos(0, 0, 90), "ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = 40.0);",
+            "AddVelocity(VelocityMode = FromPoint, RandomnessMode = SimulationDefaults, VelocitySpeed = RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = 250.0, Maximum = 450.0));",
+            "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };" },
+          update = { "Drag(UseLinearDrag = true, Drag = 3.0, IgnoreMass = true);", F.SOLVE,
+            ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(90.0, 180.0, Particles.NormalizedAge) * %s };"):format(L.S),
+            L.color("float4(0.22, 0.1, 0.08, 0.6 * sin(Particles.NormalizedAge * 3.14159))") } }),
         F.bolts({ name = "NE_Burst", comment = "5 red bolts 260 cm bursting round it.", count = 5, r = 110, h = 260, w = 80, k = 3.6, life = { 0.12, 0.18 } }),
         F.bolts({ name = "NE_Centre", comment = "One bolt 300 cm through the body.", count = 1, h = 300, w = 90, k = 4.0, camera = 50, life = { 0.1, 0.14 } }),
         F.shape({ name = "NE_Floor", comment = "Red light on the floor out toward the splash range, 0.3 s (a soft disc, not a ring).", material = "gen_shape_glow", face = "ground", z = 4,
           life = 0.3, from = reach * 0.4, to = reach, ease = "out", color = L.tint(1.6, F.FADE) }),
-        F.fling({ name = "NE_Sparks", comment = "10 crackling red sparks.", count = 10, z = 100, radius = 20, speed = { 500, 900 }, drag = 5.0, life = { 0.14, 0.24 }, size = { 6, 60 },
-          color = L.tint(5.0, F.FADE), camera = 45 }),
+        F.fling({ name = "NE_Sparks", comment = "20 red-hot sparks blown out (r7: 10 slower ones read as crackle, not a blast).", count = 20, z = 100, radius = 20, speed = { 700, 1300 }, drag = 5.0,
+          life = { 0.16, 0.26 }, size = { 7, 75 }, color = L.tint(5.0, F.FADE), camera = 45 }),
+      },
+    })
+  end
+
+  -- -----------------------------------------------------------------------------------------------------------------
+  -- `a07e_jolt` (赤雷擊's slow on each foe hit, 2-3 s). 2026-11-14 user review: "敵人也不要有下箭頭，這招不是通用技" —
+  -- not the shared slow's down chevrons but his red thunder still crackling at the foe's feet: a dim red floor glow
+  -- breathing and a few small red bolts a second. Strength 1 (it is on every foe in 525); no ring, no arrows; loops.
+  E.a07e_jolt = function(L)
+    return L.system({
+      name = "NS_gen_a07e_jolt",
+      comment = "A07 赤雷擊 slow on a foe (2026-11-14): dim red floor glow breathing, small red bolts crackling at the feet; loops.",
+      props = { "Color Tint = (1.0, 0.06, 0.03, 1.0)" },
+      loop = "Infinite", dur = 1.0,
+      bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 200.0)",
+      emitters = {
+        F.shape({ name = "NE_Floor", comment = "Dim red floor glow 170 cm, breathing.", material = "gen_shape_glow", face = "ground", z = 4, life = 0.8, rate = 2.5, loop = "Infinite",
+          from = 160, to = 180, color = L.tint(1.2, F.PULSE) }),
+        F.bolts({ name = "NE_Crackle", comment = "4 small red bolts a second at the feet.", rate = 4, loop = "Infinite", r = 40, h = 90, w = 36, k = 4.0, life = { 0.08, 0.12 } }),
+      },
+    })
+  end
+
+  -- -----------------------------------------------------------------------------------------------------------------
+  -- `a07w_convert` (毫髮無傷's damage conversion, the visible half of the skill; the guard's gold, a07w_shield, already
+  -- covers him for the same time). 2026-11-14: not the shared buff chevrons — only a few gold motes rising; loops.
+  E.a07w_convert = function(L)
+    return L.system({
+      name = "NS_gen_a07w_convert",
+      comment = "A07 毫髮無傷 conversion status (2026-11-14): a few gold motes rising, no chevrons; loops.",
+      props = { "Color Tint = (1.0, 0.65, 0.2, 1.0)" },
+      loop = "Infinite", dur = 1.0,
+      bounds = "box(-120.0, -120.0, -20.0, 120.0, 120.0, 300.0)",
+      emitters = {
+        F.fling({ name = "NE_Motes", comment = "3 gold motes a second rising.", rate = 3, loop = "Infinite", shape = "ring", radius = 35, z = 40, speed = { 5, 15 }, up = 240,
+          drag = 1.0, life = { 0.5, 0.8 }, size = { 8, 40 }, color = rgb(GOLD, F.FADE) }),
       },
     })
   end
