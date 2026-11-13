@@ -118,6 +118,17 @@ local ROWS = {
   { "NS_gen_b33r_miasma", "buff", { 0.6, 0.23, 0.87 } },
   { "NS_gen_aura_sigil", "debuff", { 0.75, 0.35, 1 } },
   { "NS_gen_b33w_bow", "cast", { 0.6, 0.23, 0.87 } },
+  -- batch 184: 宇喜多秀家 (ukita_hideie)
+  { "NS_gen_a23t_cast", "hit", { 0.6, 0.8, 1 } },
+  { "NS_gen_a23e_chain", "debuff", { 1, 0.15, 0.45 } },
+  { "NS_gen_a23e_break", "cast", { 1, 0.15, 0.45 } },
+  { "NS_gen_a23r_burn", "debuff", { 0.25, 1, 0.75 } },
+  -- a23r_meteors fires every 0.3 s: an area burst (0.8 s) would stack, so each wave is one hit (alice-vfx: a periodic
+  -- layer lives no longer than its interval)
+  { "NS_gen_a23r_meteors", "hit", { 0.25, 1, 0.75 }, { size = 220, sparks = 10 } },
+  { "NS_gen_a23t_yomi", "debuff", { 0.6, 0.8, 1 } },
+  { "NS_gen_a23w_burst", "hit", { 1, 0.15, 0.45 } },
+  { "NS_gen_a23w_inject", "hit", { 1, 0.15, 0.45 } },
 }
 
 return function(E)

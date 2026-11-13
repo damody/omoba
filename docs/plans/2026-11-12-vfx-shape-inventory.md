@@ -1007,3 +1007,14 @@
 | 增益 | `b33r_miasma` |
 
 第 1 輪就通過，錄影在 `target/fxgen/b183/mogami_r1`，並排比對圖是 `docs/acceptance/2026-11-09-vfx-gen/ingame_b183_alice_compare.jpg`。
+
+### 第 184 批：宇喜多秀家（A23）8 個系統
+
+| 型別 | 系統 |
+|---|---|
+| 命中 | `a23t_cast`、`a23w_burst`（Q 惡血咒爆發）、`a23w_inject` |
+| 減益 | `a23e_chain`、`a23r_burn`、`a23t_yomi`（R 黃泉之焰） |
+| 施放 | `a23e_break` |
+| 命中（改型別） | `a23r_meteors` |
+
+`a23r_meteors` 是 E 墜火，每 0.3 秒落一波火雨。第 1 輪照需求表用了範圍型別（0.8 s），每波都帶大光、邊緣環和泡泡，一層層疊起來，違反通則「週期扣血：每一層的壽命不超過間隔」。第 2 輪改成 220 cm 的單點命中，每波一個光芒，不再堆疊，通過。錄影在 `target/fxgen/b184/ukita_r1`、`ukita_r2`，並排比對圖是 `docs/acceptance/2026-11-09-vfx-gen/ingame_b184_alice_compare.jpg`，最下排是火雨。
