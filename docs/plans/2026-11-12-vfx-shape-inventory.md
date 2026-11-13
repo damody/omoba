@@ -1081,3 +1081,14 @@
 | 減益 | `c12d_locator` |
 
 第 1 輪就通過：Q 導彈的飛行體與命中、E 光學遮罩的增益、R 殲敵光線的蓄力與光束頭、X 定位導彈的施放光團與標記暗底都正常。`c12e_shield` 這局沒有觸發，還沒實機確認。錄影在 `target/fxgen/b190/sorin_r1`，並排比對圖是 `docs/acceptance/2026-11-09-vfx-gen/ingame_b190_alice_compare.jpg`。
+
+### 第 191 批：阿市（C17）7 個系統
+
+| 型別 | 系統 |
+|---|---|
+| 命中 | `heal`、`c17w_break`、`c17e_bless_cast` |
+| 增益 | `c17e_blessing`、`c17w_guard` |
+| 減益 | `c17w_light_bind` |
+| 範圍 | `c17r_flash` |
+
+清單原本也把連線用的 `chain`（`runtime_tether`、`c17w_chain`）歸成增益。它其實是光束／連線，所以拿掉，之後和光束類一起處理。第 1 輪通過：W 祈勝光輝的施放與增益、E 神助一擊的範圍閃光都正常。`heal`、`c17w_break`、`c17w_guard`、`c17w_light_bind` 這局沒有觸發，還沒實機確認。錄影在 `target/fxgen/b191/oichi_r1`，並排比對圖是 `docs/acceptance/2026-11-09-vfx-gen/ingame_b191_alice_compare.jpg`。
