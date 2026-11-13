@@ -478,3 +478,19 @@
 | `insight_gem_reveal_map` | 洞察寶石系列、預言者鎧 | `$active_radius`（1200） | `NS_gen_item_insight`：頭上青色星芒、光點、掃到範圍的邊界 |
 
 錄影在 `target/fxgen/b155`，驗收圖 `ingame_b155_items.jpg`：上排是觸發後第 6 格，1200 範圍的圈已張出畫面；下排是同三個 cue 觸發後第 2 格，可以看到圈正在張開。
+
+### 第 156 批：光束、閃現、抵達
+
+| cue | 道具 | 原本 | 改成 |
+|---|---|---|---|
+| `moon_mirror_cast` | 月輪鏡 | 共用施放 | `NS_gen_item_moon_cast`：銀色光柱、往上的月光點 |
+| `moon_mirror_wave` | 月輪鏡 | `NS_gen_nova_shards` | `NS_gen_item_moon_wave`：從鏡子連到單位的銀色光束（`K.beam`，原本就帶 `to`） |
+| `flash_ring_start` | 閃光輪、百里長靴 | 共用施放 | `NS_gen_item_blink`：從起點排到落點的淡青殘影、起點煙霧、落點光（`K.dash`） |
+| `flash_ring_end` | 閃光輪、百里長靴 | `NS_gen_nova_pulse` | `NS_gen_item_blink_land`：落點的青色星芒與火花 |
+| `kaminaobi_glaive` | 神直毘御劍 | `NS_gen_nova_fountain` | `NS_gen_item_kaminaobi`：抵達時的金色交叉斬痕與光點（`K.slash`） |
+
+- **閃現路徑的修正：** `flash_ring_start` 原本 `at = "caster"`，前端解析時施放者已經瞬移到落點，路徑長度是 0，殘影和起點煙霧全疊在落點。改成瞬移前先 `let blink_from = position(caster)`，cue 再從 `blink_from` 畫到 `point`（`batch_I0`、`pilot_a`，經 `land_to_live` 放回）。只影響表現。
+- **`K.dash` 的修正：** 這是 `K.dash` 第一次實際使用。殘影原本是沿速度方向貼齊的細條，實機完全看不到；改成面向鏡頭的柔光（`kit.lua`）。
+- **commit 說明：** 第 155 批的 commit（592676b5）不小心帶進了這批的原始碼與閃現的 `to`，但沒有對應的 .dfs，所以那個 commit 單獨看時 `fx_gen_test` 會報 .dfs 過期。這個 commit 補齊。
+
+錄影在 `target/fxgen/b156`，閃現的修正版在 `r5`。驗收圖 `ingame_b156_items.jpg`：上面是各 cue 的畫面，最下排是修正後的閃現殘影。

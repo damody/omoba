@@ -305,8 +305,9 @@ end
 -- path, low over the ground, and a puff at each end (o.puff = size, gen_smoke). o: n, w, h, mat, z.
 function K.dash(L, o)
   local e = {
-    along(L, { name = "NE_Afterimage", comment = ("Afterimage: %d streaks along the path."):format(o.n or 24), n = o.n or 24, w = o.w or 30, h = o.h or 140, mat = o.mat or "gen_streak",
-      face = "velocity", col = o.col, k = o.k or 1.2, z = o.z or 70, life = { 0.3, 0.5 } }),
+    -- Facing the camera: a velocity-aligned streak drew nothing in the game (batch 156, flash ring).
+    along(L, { name = "NE_Afterimage", comment = ("Afterimage: %d soft glows along the path."):format(o.n or 24), n = o.n or 24, w = o.w or 30, h = o.h or 140, mat = o.mat or "gen_glow",
+      face = o.face, col = o.col, k = o.k or 1.2, z = o.z or 70, life = { 0.3, 0.5 } }),
   }
   if o.puff then
     e[#e + 1] = L.emitter({ name = "NE_PuffFrom", comment = ("Puff %d cm where it started."):format(o.puff), material = o.puff_mat or "gen_smoke", life = 0.5, count = 3, dur = 1.0, world = true, camera = 20,

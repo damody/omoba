@@ -140,8 +140,8 @@ return function(E)
     tint = t(MOON), col = MOON, n = 50, w = 26, core_k = 1.4, arc = 16, arc_w = 40, mat = "gen_glow", arc_k = 0.9, flare = 100, dur = 0.6 }) end
   -- `flash_ring_start` (flash ring / flash shoes: from where he stands to the point, `to` it). Afterimages along the
   -- blink, a puff where he left and a flare where he lands.
-  E.item_blink = function(L) return K.dash(L, { name = "NS_gen_item_blink", comment = "Flash ring blink: 16 cyan afterimages along the path, puff where he left, flare where he lands; 0.6 s.",
-    tint = t(FLASH), col = FLASH, n = 16, w = 26, h = 160, puff = 140, puff_mat = "gen_glow", dur = 0.7 }) end
+  E.item_blink = function(L) return K.dash(L, { name = "NS_gen_item_blink", comment = "Flash ring blink: 26 faint cyan afterimages along the path, puff where he left, flare where he lands; 0.6 s.",
+    tint = t(FLASH), col = FLASH, n = 26, w = 34, h = 110, k = 0.8, puff = 120, puff_mat = "gen_glow", dur = 0.7 }) end
   -- `flash_ring_end` (where he lands). A cyan star and sparks; no ring.
   E.item_blink_land = function(L) return K.burst(L, { name = "NS_gen_item_blink_land", comment = "Flash ring landing: cyan star, flash, 10 sparks; no ring, 0.4 s.",
     tint = t(FLASH), col = FLASH, star = { mat = "gen_star", size = 170, spin = true }, flash = 150, sparks = { n = 10, speed = { 250, 450 }, up = 60, size = { 8, 30 } }, dur = 0.5 }) end

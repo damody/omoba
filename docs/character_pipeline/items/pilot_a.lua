@@ -393,7 +393,7 @@ return function(ctx)
             cooldown_groups = { { group = "flash_family" } } },
           events = { on_cast = {
             { op = "dodge_projectiles", of = "caster", kind = "tracking", from_team = "any" },
-            { op = "cue", id = "flash_ring_start", at = "caster", to = "point" },
+            { op = "let", name = "blink_from", value = "position(caster)" }, { op = "cue", id = "flash_ring_start", at = "blink_from", to = "point" },
             { op = "if", cond = "distance(caster, point) < $min_blink",
               actions = { { op = "modify_cooldown", ability = "item_flash_ring", of = "caster", mode = "end" } },
               otherwise = {
