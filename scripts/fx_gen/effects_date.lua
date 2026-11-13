@@ -227,17 +227,14 @@ return function(E)
   E.b04t_bullet = function(_)
     return L.system({
       name = "NS_gen_b04t_bullet",
-      comment = "B04 種子島 ball (redesign 2026-11-13): white-hot tracer along its motion, small hot head, sparks left behind; loops.",
+      comment = "B04 種子島 ball (redesign 2026-11-13, r7): small hot head, sparks left behind (the tail is b04t_shot's tracer); loops.",
       props = { "Color Tint = (1.0, 0.55, 0.15, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-300.0, -300.0, -50.0, 300.0, 300.0, 250.0)",
       emitters = {
-        L.emitter({ name = "NE_Tracer", comment = "Tracer 14 x 170 cm along the owner's motion, behind the ball.", material = "gen_shape_streak", life = 0.05, rate = 40, loop = "Infinite",
-          face = "axis", camera = 20,
-          spawn = { L.pos(-60, 0, 0) },
-          update = { "Vector Particles.SpriteAlignment = hlsl { normalize(Engine.Owner.Velocity + float3(0.0001, 0.0, 0.0)) };",
-            "Vector Particles.SpriteFacing = (0.0, 0.0, 1.0);",
-            ("Vector2 Particles.SpriteSize = hlsl { float2(14.0, 170.0) * %s };"):format(L.S), L.color(rgb(HOT, "1.0")) } }),
+        -- r7 (2026-11-14 user review: "種子島的特效怎麼是垂直彈道"): the velocity-aligned NE_Tracer is gone. The
+        -- projectile root is stepped per server frame, so Engine.Owner.Velocity is zero between steps and the streak
+        -- stood along a fixed axis, reading as vertical lines; b04t_shot draws the real tail (F.tracer) to User.To.
         F.shape({ name = "NE_Head", comment = "Hot head 50 cm.", material = "gen_shape_glow", life = 0.05, rate = 30, loop = "Infinite", camera = 25, from = 50, to = 45,
           color = rgb(HOT, "1.0") }),
         F.fling({ name = "NE_Sparks", comment = "15 sparks a second left behind.", rate = 15, loop = "Infinite", world = true, radius = 6, speed = { 30, 120 }, drag = 3.0,
