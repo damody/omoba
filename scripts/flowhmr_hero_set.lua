@@ -165,7 +165,7 @@ local function run_prompt(style)
     ..'A brisk, fast walk, NOT a run: one foot always on the floor. The whole body stays in frame. '
     .."A general's fast march at the head of an army: heavy, determined steps, upright and commanding."
 end
-local function motion(slot,style,ability,variant)
+local function motion(slot,style,ability,variant,custom)
   local w=styles.WEIGHT[style.weight]
   local strike=style.class.prop and'with the weapon'or'with the fists'
   if slot=='idle'then
@@ -196,12 +196,12 @@ local function motion(slot,style,ability,variant)
   local dummy=style.class.prop and styles.DUMMY_TARGET or (styles.DUMMY_TARGET:gsub('the weapon visibly hits','the magic visibly hits'))
   if base=='attack'then
     local v=variant or 1
-    local own=style.class.attack and v==1 and style.class.attack
+    local own=custom or style.class.attack and v==1 and style.class.attack
     text='From the combat stance, '..at_dummy(own or (styles.ATTACKS[grip]or styles.ATTACKS.default)[v])
       ..', a big exaggerated basic attack. '..dummy..' '..w.action
   elseif base=='critical'then
     local v=variant or 1
-    local own=style.class.critical and v==1 and style.class.critical
+    local own=custom or style.class.critical and v==1 and style.class.critical
     text='From the combat stance, '..at_dummy(own or (styles.CRITICALS[grip]or styles.CRITICALS.default)[v])
       ..'. A critical hit: far more powerful, violent and exaggerated than a basic attack, like a fighting game super '
       ..'move, every muscle thrown into it. '..dummy..' '..w.action
@@ -231,15 +231,19 @@ local function plan_of(hero)
       contact=row.contact,hold=row.hold,first=row.first,last=row.last,face=row.face,
       ability=ability and ability.id,ability_name=ability and ability.name,
       variant=row.variant,from_idle=row.slot~='idle'and row.slot~='move'or nil,
-      dummy=(row.slot:match('^attack')or row.slot:match('^critical'))and true or nil,
+      dummy=(row.base or row.slot:match('^attack')or row.slot:match('^critical'))and true or nil,
       -- The run's left hand leaves the weapon (carried on the shoulder): no two-handed grip fix on it.
       one_hand=row.slot=='move'and styles.RUN_CARRY[styles.GRIP_OF[style.weapon]or'default']and true or nil,
-      prompt=row.slot=='move'and run_prompt(style)or(person(style,row.slot)..' '..motion(row.slot,style,ability,row.variant))}
-    out.retime=styles.RETIME[row.slot:match('^(%a+)')]
+      prompt=row.slot=='move'and run_prompt(style)or(person(style,row.slot)..' '..motion(row.base or row.slot,style,ability,row.variant,row.motion))}
+    out.retime=styles.RETIME[row.base or row.slot:match('^(%a+)')]
     if ability and ability.resolve then out.retime=('%.2f:%.2f'):format(ability.resolve+0.9,ability.resolve)end
     rows[#rows+1]=out
   end
   for _,row in ipairs(SLOTS)do add(row)end
+  -- A status's own attacks (styles.EXTRA_SLOTS): timed and faced as their base slot.
+  for _,x in ipairs(styles.EXTRA_SLOTS[hero]or{})do
+    add({slot=x.slot,base=x.base,motion=x.motion,seconds=6,trim=true,contact=true,variant=1})
+  end
   for _,a in ipairs(abilities_of(hero))do
     add({slot='ability_'..a.id,seconds=6,trim=true,contact=true},a)
   end

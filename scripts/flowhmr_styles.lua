@@ -138,6 +138,20 @@ M.DEMO_PLAYBACK_SLOT={move=1.0}
 -- length with its strike at the same moment (flowhmr_to_library --retime SECONDS:IMPACT), so one impact/contact fits all.
 M.RETIME={attack='1.2:0.45',critical='2.0:0.9'}
 
+-- A status's own attacks (a slot set: the overlay plays <set>_idle, <set>_attack, <set>_critical, AOmAnimatedUnitActor
+-- SelectNativeAnimationSlot). base names the slot whose prompt, timing and facing they follow; motion replaces its blow.
+-- 雜賀孫市 Q 狙擊模式 (2026-11-13 巡檢): kneeling long shots instead of his standing ones.
+M.EXTRA_SLOTS={
+  saika_magoichi={
+    {slot='aim_attack',base='attack',motion='drops onto one knee into a steady kneeling sniper position, braces the long '
+      ..'rifle tight against the shoulder with the cheek on the stock, takes a short dead-still aim at the wooden training '
+      ..'dummy and fires one precise shot with a sharp recoil that jolts the shoulder back, staying kneeling and aimed after the shot'},
+    {slot='aim_critical',base='critical',motion='drops onto one knee into a low kneeling sniper position, braces the long '
+      ..'rifle hard against the shoulder, holds a long deadly-still aim at the wooden training dummy, then fires a devastating '
+      ..'heavy shot whose huge recoil rocks the whole upper body back, staying kneeling'},
+  },
+}
+
 -- 2026-11-10 使用者: idle 要有戰鬥感；所有動作從這個 idle 出發，只做前後搖就結束（遊戲 0.2 秒內插回 idle）；普攻、爆擊各三種，
 -- 爆擊要很大力很誇張。The idle's stance by grip type; every other clip's video starts from the idle video's first frame.
 M.COMBAT_GUARD={

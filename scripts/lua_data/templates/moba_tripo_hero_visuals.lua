@@ -13,10 +13,15 @@ return function(ctx)
     -- at 0.45 s, criticals 2.03 s at 0.9 s. Trial heroes for the Honda standard, 2026-11-11.
     date_masamune={idle='Fh_DateMasamune_Idle',idle_2='Fh_DateMasamune_Idle',idle_3='Fh_DateMasamune_Idle',move='Jog_Fwd_Loop',hit='Fh_DateMasamune_Hit',cast='Fh_DateMasamune_Cast',
       attack='Fh_DateMasamune_Attack',critical='Fh_DateMasamune_Critical',impact=0.45,contact=0.65,critical_impact=0.9,critical_contact=1.1,critical_start=0.35,critical_end=1.75,cast_start=0,cast_end=0.48,
-      extra={attack_2={'Fh_DateMasamune_Attack2',false,0.45,0.65},attack_3={'Fh_DateMasamune_Attack3',false,0.45,0.65},critical_2={'Fh_DateMasamune_Critical2',false,0.9,1.1,0.35,1.75},critical_3={'Fh_DateMasamune_Critical3',false,0.9,1.1,0.35,1.75},death={'Fh_DateMasamune_Death',false},['ability_b04_flame_trail_dash']={'Fh_DateMasamune_FlameTrailDash',false},['ability_b04_fire_blast']={'Fh_DateMasamune_FireBlast',false},['ability_b04_tanegashima']={'Fh_DateMasamune_Tanegashima',false}}},
+      extra={attack_2={'Fh_DateMasamune_Attack2',false,0.45,0.65},attack_3={'Fh_DateMasamune_Attack3',false,0.45,0.65},critical_2={'Fh_DateMasamune_Critical2',false,0.9,1.1,0.35,1.75},critical_3={'Fh_DateMasamune_Critical3',false,0.9,1.1,0.35,1.75},death={'Fh_DateMasamune_Death',false},['ability_b04_flame_trail_dash']={'Fh_DateMasamune_FlameTrailDash',false},['ability_b04_fire_blast']={'Fh_DateMasamune_FireBlast',false},['ability_b04_tanegashima']={'Fh_DateMasamune_Tanegashima',false},
+        -- 種子島 (b04t_gun, 2026-11-13 巡檢): Saika's matchlock set and his gun (weapons gun_weapon) while it lasts.
+        -- Not his second attack: on Date's arms its shot faces 69 degrees off the front (HeroBodyFacesFront).
+        gun_idle={'Fh_SaikaMagoichi_Idle',true},gun_move={'Jog_Fwd_Loop',true},gun_attack={'Fh_SaikaMagoichi_Attack',false,0.45,0.65},gun_attack_3={'Fh_SaikaMagoichi_Attack3',false,0.45,0.65},gun_critical={'Fh_SaikaMagoichi_Critical',false,0.9,1.1,0.35,1.75},gun_critical_2={'Fh_SaikaMagoichi_Critical2',false,0.9,1.1,0.35,1.75},gun_critical_3={'Fh_SaikaMagoichi_Critical3',false,0.9,1.1,0.35,1.75}},state_slots={b04t_gun='gun_idle'}},
     saika_magoichi={idle='Fh_SaikaMagoichi_Idle',idle_2='Fh_SaikaMagoichi_Idle',idle_3='Fh_SaikaMagoichi_Idle',move='Jog_Fwd_Loop',hit='Fh_SaikaMagoichi_Hit',cast='Fh_SaikaMagoichi_Cast',
       attack='Fh_SaikaMagoichi_Attack',critical='Fh_SaikaMagoichi_Critical',impact=0.45,contact=0.65,critical_impact=0.9,critical_contact=1.1,critical_start=0.35,critical_end=1.75,cast_start=0.48,cast_end=0.78,
-      extra={attack_2={'Fh_SaikaMagoichi_Attack2',false,0.45,0.65},attack_3={'Fh_SaikaMagoichi_Attack3',false,0.45,0.65},critical_2={'Fh_SaikaMagoichi_Critical2',false,0.9,1.1,0.35,1.75},critical_3={'Fh_SaikaMagoichi_Critical3',false,0.9,1.1,0.35,1.75},death={'Fh_SaikaMagoichi_Death',false},['ability_b01_sniper_mode']={'Fh_SaikaMagoichi_SniperMode',false},['ability_b01_saika_corps']={'Fh_SaikaMagoichi_SaikaCorps',false},['ability_b01_three_stage']={'Fh_SaikaMagoichi_ThreeStage',false},sniper={'Pistol_Aim_Neutral',true},sniper_move={'Walk_Loop',true}},state_slots={sniper_mode='sniper',sniper_walk='sniper_move'}},
+      extra={attack_2={'Fh_SaikaMagoichi_Attack2',false,0.45,0.65},attack_3={'Fh_SaikaMagoichi_Attack3',false,0.45,0.65},critical_2={'Fh_SaikaMagoichi_Critical2',false,0.9,1.1,0.35,1.75},critical_3={'Fh_SaikaMagoichi_Critical3',false,0.9,1.1,0.35,1.75},death={'Fh_SaikaMagoichi_Death',false},['ability_b01_sniper_mode']={'Fh_SaikaMagoichi_SniperMode',false},['ability_b01_saika_corps']={'Fh_SaikaMagoichi_SaikaCorps',false},['ability_b01_three_stage']={'Fh_SaikaMagoichi_ThreeStage',false},sniper={'Pistol_Aim_Neutral',true},sniper_move={'Walk_Loop',true},
+        -- 狙擊模式 (b01w_sniper, 2026-11-13 巡檢): kneeling long shots; his idle and run stay.
+        aim_idle={'Fh_SaikaMagoichi_Idle',true},aim_attack={'Fh_SaikaMagoichi_AimAttack',false,0.45,0.65},aim_critical={'Fh_SaikaMagoichi_AimCritical',false,0.9,1.1,0.35,1.75}},state_slots={sniper_mode='sniper',sniper_walk='sniper_move',b01w_sniper='aim_idle'}},
     kashin_koji={idle='Fh_KashinKoji_Idle',idle_2='Fh_KashinKoji_Idle',idle_3='Fh_KashinKoji_Idle',move='Jog_Fwd_Loop',hit='Fh_KashinKoji_Hit',cast='Fh_KashinKoji_Cast',
       attack='Fh_KashinKoji_Attack',critical='Fh_KashinKoji_Critical',impact=0.45,contact=0.65,critical_impact=0.9,critical_contact=1.1,critical_start=0.35,critical_end=1.75,cast_start=0,cast_end=0.58,
       extra={attack_2={'Fh_KashinKoji_Attack2',false,0.45,0.65},attack_3={'Fh_KashinKoji_Attack3',false,0.45,0.65},critical_2={'Fh_KashinKoji_Critical2',false,0.9,1.1,0.35,1.75},critical_3={'Fh_KashinKoji_Critical3',false,0.9,1.1,0.35,1.75},death={'Fh_KashinKoji_Death',false},['ability_c16_soul_sever']={'Fh_KashinKoji_SoulSever',false},['ability_c16_curse_shadow']={'Fh_KashinKoji_CurseShadow',false},['ability_c16_wandering_souls']={'Fh_KashinKoji_WanderingSouls',false},['ability_c16_phantom_sight']={'Fh_KashinKoji_PhantomSight',false},['ability_c16_eight_gates']={'Fh_KashinKoji_EightGates',false}}},
@@ -102,7 +107,9 @@ return function(ctx)
   -- axe and black-lacquered spear are lightened ('bright') and made a little larger so they read at MOBA distance.
   local weapons={
     saika_magoichi={mesh='weapon_matchlock',hand='hand_r',length=1.0,grip=-0.30,center_z=13.3,along='fingers'},
-    date_masamune={mesh='weapon_katana',hand='hand_r',length=0.95,grip=-0.40,center_z=6.0},
+    -- sets: a slot set's own weapon (attachment <set>_weapon), worn by the held one while the set plays.
+    date_masamune={mesh='weapon_katana',hand='hand_r',length=0.95,grip=-0.40,center_z=6.0,
+      sets={gun={mesh='weapon_matchlock',hand='hand_r',length=1.0,grip=-0.30,center_z=13.3,along='fingers'}}},
     asai_nagamasa={mesh='weapon_katana',hand='hand_r',length=0.95,grip=-0.40,center_z=6.0},
     murakami_yoshikiyo={mesh='weapon_war_axe',hand='hand_r',length=1.1,grip=-0.35,center_z=20.4,material={slot='tripo_mat_a262ff90',variant='bright'}},
     honda_tadakatsu={mesh='weapon_tonbokiri',hand='hand_r',length=2.2,grip=-0.15,center_z=3.3,material={slot='tripo_mat_c3c8b4ec',variant='bright'}},
@@ -273,6 +280,17 @@ return function(ctx)
       if weapon.material then
         local name=weapon.mesh..'_mat_'..weapon.material.variant
         profile.attachments[1].material_slots={[weapon.material.slot]='/Game/Omoba/Structures/TripoStaticVariantsV1/'..weapon.mesh..'/'..name..'.'..name}
+      end
+    end
+    -- A slot set's weapon (AOmAnimatedUnitActor::ShowNativeWeaponLook): on the same hand, its own grip.
+    if weapon and weapon.sets then
+      local names={};for set in pairs(weapon.sets)do names[#names+1]=set end;table.sort(names)
+      for _,set in ipairs(names)do
+        local w=weapon.sets[set];assert(w.hand==weapon.hand,hero_id..' '..set..': a set weapon stays in the same hand')
+        local translation,rotation=grip_transform(w)
+        profile.attachments[#profile.attachments+1]={id=set..'_weapon',bone=w.hand,
+          mesh_asset='/Game/Omoba/Structures/TripoStaticV1/'..w.mesh..'/'..w.mesh..'.'..w.mesh,scale=w.length,
+          translation_cm=translation,rotation_deg=rotation,normalize_reference_bone_scale=true}
       end
     end
     -- The left hand's bar axis is the right's reversed: the same gun upright turns over about its length.

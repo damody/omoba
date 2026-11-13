@@ -17,6 +17,9 @@ return function(ctx)
   local overlays = {
     -- 仙石秀久 旋焰斬: the whirl (spin_whirl turns the mesh, 2026-11-12 巡檢).
     a22w_whirl = { overlay = "a22w_whirl", priority = 90 },
+    -- 伊達政宗 種子島 and 雜賀孫市 狙擊模式: a slot set (gun_, aim_) and Date's matchlock while they last (2026-11-13 巡檢).
+    b04t_gun = { overlay = "b04t_gun", priority = 90 },
+    b01w_sniper = { overlay = "b01w_sniper", priority = 90 },
   }
 
   local function sorted_keys(t)
