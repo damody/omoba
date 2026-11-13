@@ -143,6 +143,12 @@ local ROWS = {
   { "NS_gen_c02t_execute_fail", "hit", { 0.8, 0.87, 0.97 } },
   { "NS_gen_c02t_tempest", "buff", { 0.27, 0.8, 0.93 } },
   { "NS_gen_c02w_hit", "hit", { 0.27, 0.8, 0.93 } },
+  -- batch 187: 立花道雪 (tachibana_dosetsu)
+  { "NS_gen_c07d_blow", "cast", { 0.67, 0.6, 1 } },
+  { "NS_gen_c07d_shield", "buff", { 0.67, 0.6, 1 } },
+  { "NS_gen_c07e_fetter", "debuff", { 0.67, 0.6, 1 } },
+  { "NS_gen_c07e_spark", "cast", { 0.67, 0.6, 1 } },
+  { "NS_gen_c07t_static", "debuff", { 0.67, 0.6, 1 } },
 }
 
 return function(E)

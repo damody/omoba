@@ -1038,3 +1038,13 @@
 | 增益 | `c02e_hands`、`c02t_tempest` |
 
 這局只觸發了 3 個 cue：Q 命中、W 幻移閃光、E 手上的增益箭頭，畫面都正常。`c02t_riptide`、`c02t_execute_fail`、`c02t_tempest` 沒有觸發，還沒實機確認；照先前的決定，沒錄到的不特別補錄，之後剛好錄到再確認。錄影在 `target/fxgen/b186/akechi_r1`，並排比對圖是 `docs/acceptance/2026-11-09-vfx-gen/ingame_b186_alice_compare.jpg`。
+
+### 第 187 批：立花道雪（C07）5 個系統
+
+| 型別 | 系統 |
+|---|---|
+| 自身施放 | `c07d_blow`、`c07e_spark` |
+| 增益 | `c07d_shield` |
+| 減益 | `c07e_fetter`、`c07t_static` |
+
+第 1 輪就通過：W 雷電桎梏的施放閃光與敵人身上的減益光團、X 禦魔之盾的增益光柱都正常，R 雷神之怒的靜電減益也有出現。錄影在 `target/fxgen/b187/dosetsu_r1`，並排比對圖是 `docs/acceptance/2026-11-09-vfx-gen/ingame_b187_alice_compare.jpg`。
