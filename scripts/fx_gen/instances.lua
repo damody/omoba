@@ -72,4 +72,6 @@ return {
   shape_reticle = { parent = "M_OmFxShape", textures = { Noise = "T_fx_alice_noise" }, scalars = { Shape = 6, Width = 0.04, Span = 4, Edge = 0.2, Core = 0.6 } },
   -- A thin crescent (伊達政宗's helmet moon): a slim arc, a little eroded.
   shape_crescent = { parent = "M_OmFxShape", textures = { Noise = "T_fx_alice_noise" }, scalars = { Shape = 2, Width = 0.07, Span = 0.45, Edge = 0.2, Core = 1.4, Erode = 0.5, NScale = 1.5 } },
+  -- A thick soft shell (a guard round a body): a wide ring, faintly eroded.
+  shape_shell = { parent = "M_OmFxShape", textures = { Noise = "T_fx_alice_noise" }, scalars = { Shape = 1, Width = 0.24, Edge = 0.7, Core = 0.4, Distort = 0.03, Erode = 0.3, NScale = 2.5 } },
 }
