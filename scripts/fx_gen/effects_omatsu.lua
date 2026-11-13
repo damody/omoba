@@ -63,22 +63,9 @@ return function(E)
   -- `a34w_bolt` (Q 寒霜彈 flying at the target; loops, faces its motion). An ice shard: a white-blue core and glow,
   -- snowflakes and cold mist trailing in the world.
   E.a34w_frost_shard = function(L)
-    return L.system({
-      name = "NS_gen_a34w_frost_shard",
-      comment = "A34 Q frost shard: white-blue core and glow, snowflakes and cold mist trailing in the world; loops.",
-      props = { "Color Tint = (0.45, 0.8, 1.0, 1.0)" },
-      loop = "Infinite", dur = 1.0,
-      bounds = "box(-500.0, -500.0, -50.0, 500.0, 500.0, 300.0)",
-      emitters = {
-        L.glow({ name = "NE_Glow", comment = "Ice glow 140 cm.", material = "gen_glow", life = 0.08, rate = 30, loop = "Infinite", z = 100, camera = 30, from = 140, to = 120,
-          color = c(ICE, 0.9, "1.0") }),
-        L.glow({ name = "NE_Core", comment = "White core 80 cm.", material = "gen_star", life = 0.07, rate = 25, loop = "Infinite", z = 100, camera = 35, from = 90, to = 60, spin = true,
-          color = c(SNOW, 1.1, "1.0") }),
-        sparkles(L, { name = "NE_Flakes", comment = "25 snowflakes a second left behind.", rate = 25, loop = "Infinite", world = true, z = 100, shape = sphere(L, 20), up = -20, size = 22 }),
-        mist(L, { name = "NE_Mist", comment = "10 cold mist puffs a second left behind.", rate = 10, loop = "Infinite", world = true, z = 100, shape = sphere(L, 10),
-          size = { 50, 110 }, life = { 0.3, 0.45 }, alpha = "0.5" }),
-      },
-    })
+    -- ALICE's NS_Shibako_SubProjectile_Ice (batch 168): darkened ground under it, white-blue core and star, ice trail and sparks.
+    return K.aflight(L, { name = "NS_gen_a34w_frost_shard", comment = "A34 Q frost shard (ALICE SubProjectile_Ice): dark glow under, core, four-point star, ice trail, sparks; loops.",
+      tint = { 0.45, 0.8, 1.0 }, col = { 0.35, 1.3, 3.0 }, z = 100, head = 75, streak = 240 })
   end
 
   -- -----------------------------------------------------------------------------------------------------------------
@@ -124,7 +111,7 @@ return function(E)
   E.a34_frostbite = function(L)
     -- ALICE's NS_Debuff_Chill (batch 167): a slow cold smoke round the body, small flares flickering, frost motes falling.
     return K.adebuff(L, { name = "NS_gen_a34_frostbite", comment = "A34 frostbite status (ALICE NS_Debuff_Chill): cold smoke, flickering flares, frost motes falling; loops.",
-      tint = { 0.35, 0.75, 1.0 }, col = { 1.2, 2.0, 2.8 }, smoke_k = 1.0, drift = -70 })
+      tint = { 0.35, 0.75, 1.0 }, col = { 0.3, 1.4, 4.0 }, smoke_k = 0.8, drift = -70 })
   end
 
   -- -----------------------------------------------------------------------------------------------------------------

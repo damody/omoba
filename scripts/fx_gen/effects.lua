@@ -370,7 +370,7 @@ end
 E.frost_status = function(L)
   -- ALICE's NS_Debuff_Chill (batch 167): cold smoke round the body, small ice flares flickering, snow drifting down.
   return K.adebuff(L, { name = "NS_gen_frost_status", comment = "Frost (ALICE NS_Debuff_Chill): cold smoke, ice flares flickering, snow falling; loops.",
-    tint = { 0.35, 0.75, 1.0 }, col = { 1.2, 2.0, 2.8 }, smoke_k = 1.0, drift = -70 })
+    tint = { 0.35, 0.75, 1.0 }, col = { 0.3, 1.4, 4.0 }, smoke_k = 0.8, drift = -70 })
 end
 
 -- `b06e_flame_bolt` (B06 真田幸村 炎牙: the fang's flight; on the projectile, turned toward its motion): a burning head

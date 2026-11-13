@@ -719,3 +719,40 @@
   - 命中：敵人胸前出現橙色光球，與 ALICE 的紅色光球同型。
   - 冰凍：橫向閃光加下落冰晶，和 ALICE Chill 一樣偏淡。
   - 施法：星芒光爆加上甩火花，與 ALICE 施法同型。
+
+## 第 168 批：飛行體改 ALICE 型別，減益加暗底
+
+依巡檢決定，形狀類別的擴大順序是：飛行體、斬擊或光束、範圍與爆炸、增益狀態、位移、召喚。這一批是飛行體，並且順手修冰凍減益太淡的問題。
+
+- **新貼圖：** 從 ALICE 的 cooked 檔解出 4 張，貼圖上限是 512。
+  - `alice_modglow`：T_Glow_01 的 G 通道，拿來墊暗底。
+  - `alice_flame`：T_Flame_04 的 R 通道，4×4 火焰序列。
+  - `alice_star4`：T_Flare_09 的 B 通道，四芒星。
+  - `alice_flameloop`：T_SmallFlameLoop002 的 R 通道，8×8 小火焰循環。
+- **新材質實例：** `gen_alice_dark`、`gen_alice_flame`、`gen_alice_star4`、`gen_alice_flameloop`。
+- **`K.aflight`：** 參考 NS_Shibako_SubProjectile_Ice／Fire、NS_Mob_CommonProjectile、NS_Lea_Arrow。由下而上的分層：
+  1. 暗色柔影 `NE_Dark`
+  2. 亮核 `NE_Core`
+  3. 轉動的四芒星 `NE_Star`
+  4. 尾跡：有 `o.streak` 時用本地的 `NE_Tail` 加 `NE_Streak`，否則用世界座標的 `NE_Trail`
+  5. 甩出的火花 `NE_Sparks`
+  6. 可選的火焰序列 `NE_Flame`
+- **套用的系統：**
+  - `NS_gen_a34w_frost_shard`（阿松 Q 寒霜彈）
+  - `NS_gen_a29w_arrow`（石田三成 Q 袖毒矢）
+  - `NS_gen_projectile`（所有投射物共用，帶火焰序列）
+- **`K.adebuff` 改動：** 地面加一片 230 cm、50% 的暗色柔影 `NE_Dark`。顏色照通則壓低弱的通道，冰凍從 {1.2, 2.0, 2.8} 改成 {0.3, 1.4, 4.0}。
+- **過程中的修正：**
+  - **世界座標尾跡斷成珠子：** 飛行體一格就飛過幾百 cm，世界座標的拖尾每一格只在同一點生成，連成一串珠子。改成沿飛行方向平躺的光帶。
+  - **飛行方向：** 有 `TrackFlightFx` 起訖插值的飛行沒有 Holder，`bFxFaceMotion` 不會轉向。`User.To` 也不一定是終點，冰彈的 To 在施法者那一端。最後改用 Niagara 的 `Engine.Owner.Velocity` 定方向，尾巴長度隨速度縮放。
+  - **暗底的 Modulate 材質：** 照 ALICE 的 M_Basic_Modulate 寫了一個 Modulate 母材質，實機完全沒有效果，所以刪掉了。改用通則原本的寫法：用 `M_OmFxSprite`，粒子色給近黑，半透明疊上去。T_Glow_01 的暗區太集中，所以 Gain 設成 4。
+  - **建置安全檢查：** `NS_gen_projectile` 舊火花的壽命範圍要換掉，被安全檢查擋下，所以只對這一個檔案用 `-Force`。`MI_gen_alice_dark` 換母材質後被判定為手改，刪掉它的 `.uasset` 後從文字源重建；這個檔案是本批自己產生、未被版控的。
+- **驗收：** 共錄 5 輪，最後一輪在 `target/fxgen/b168/*_r5`。並排比對圖是 `docs/acceptance/2026-11-09-vfx-gen/ingame_b168_alice_compare.jpg`。
+  - **冰彈：** 亮核、四芒星，加一條指向施法者的連續光帶，和 ALICE SubProjectile_Ice 同型，通過。
+  - **毒箭：** 核心與星芒有出來；第五輪沒有尾巴，第四輪有。
+  - **冰凍：** 腳下有淡淡的暗圓，比第 167 批清楚，但還不夠。
+
+**待查清單（第 168 批）：**
+- **毒箭尾巴時有時無：** 第四輪有、第五輪沒有。推測這支箭飛行期間 `Engine.Owner.Velocity` 有時是 0，可能和元件被 `SetWorldLocation` 移動、Niagara 沒有算出速度有關。
+- **冰凍暗底仍偏淡：** 50% 的暗圓在亮草地上只看得出一點。要再加深，或在地面加回一層冰霜色的實心圓。
+- **`NS_gen_projectile` 沒在錄影裡確認：** 共用投射物這兩局沒有可辨識的畫面，之後錄到再看。

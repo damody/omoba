@@ -38,4 +38,10 @@ return {
   alice_flare_08 = { parent = "M_OmFxSprite", texture = "T_fx_alice_flare_08", scalars = { Black = 0.02, Gain = 1.4, Halo = 1, Mono = 1 } },
   alice_spark = { parent = "M_OmFxSprite", texture = "T_fx_alice_spark_streak", scalars = { Black = 0.02, Gain = 1.4, Halo = 1, Mono = 1 } },
   alice_smoke = { parent = "M_OmFxSprite", texture = "T_fx_alice_smoke", scalars = { Cols = 8, Black = 0.04, Gain = 0.7, Mono = 1, Soft = 0 } },
+  -- Batch 168: the darkening glow (alpha-blended: a near-black particle colour lays a soft shadow under a bright
+  -- effect so it reads on a sunny map), a 4 x 4 flame flipbook, a crisp four-point star and an 8 x 8 small flame loop.
+  alice_dark = { parent = "M_OmFxSprite", texture = "T_fx_alice_modglow", scalars = { Black = 0.02, Gain = 4.0, Halo = 1, Mono = 1 } },
+  alice_flame = { parent = "M_OmFxSprite", texture = "T_fx_alice_flame", scalars = { Cols = 4, Black = 0.04, Gain = 1.2, Mono = 1 } },
+  alice_star4 = { parent = "M_OmFxSprite", texture = "T_fx_alice_star4", scalars = { Black = 0.02, Gain = 1.4, Halo = 1, Mono = 1 } },
+  alice_flameloop = { parent = "M_OmFxSprite", texture = "T_fx_alice_flameloop", scalars = { Cols = 8, Black = 0.04, Gain = 1.2, Mono = 1 } },
 }

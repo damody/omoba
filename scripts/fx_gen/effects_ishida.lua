@@ -2,6 +2,8 @@
 -- abyss: sleeve poison arrows, ghostly hands from the ground, a withering aura and a swarm of vultures. Poison green
 -- for the arrows, abyss violet for the hands, the aura and the vultures. Same units and rules as effects.lua (hero
 -- centimetres, User.Scale). The poison status and number, and the aura's slow, keep the shared looks.
+local K = require("fx_gen.kit")
+
 return function(E)
   local PULSE = "sin(3.1416 * Particles.NormalizedAge)"
   local SOLVE = "SolveForcesAndVelocity(WritetoPresolveProperties = true, ClampVelocity = false, LimitAcceleration = false, WritetoIntrinsicProperties = true);"
@@ -36,21 +38,9 @@ return function(E)
 
   -- `a29w_arrow` (each poison arrow in flight). A thin green streak with a poison mist trail; loops.
   E.a29w_arrow = function(L)
-    return L.system({
-      name = "NS_gen_a29w_arrow",
-      comment = "A29 Q poison arrow in flight: thin green streak, poison mist trail; loops.",
-      props = { "Color Tint = (0.4, 1.0, 0.3, 1.0)" },
-      loop = "Infinite", dur = 1.0,
-      bounds = "box(-300.0, -300.0, -50.0, 300.0, 300.0, 300.0)",
-      emitters = {
-        L.emitter({ name = "NE_Shaft", comment = "Green streak 30 x 150 cm along the flight.", material = "gen_streak", life = 0.06, rate = 25, loop = "Infinite", face = "axis",
-          spawn = { L.pos(0, 0, 100) },
-          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(30.0, 150.0) * %s };"):format(L.S), L.color(c(POISON, 1.2, "1.0")) } }),
-        L.glow({ name = "NE_Head", comment = "Green tip glow 50 cm.", material = "gen_glow", life = 0.06, rate = 25, loop = "Infinite", z = 100, camera = 30, from = 50, to = 50, color = c(POISON, 1.0, "1.0") }),
-        L.sparks({ name = "NE_Trail", comment = "14 mist wisps a second left behind.", rate = 14, loop = "Infinite", world = true, z = 100, radius = 10, speed = { 5, 15 }, drag = 1.0,
-          life = { 0.25, 0.4 }, size = { 15, 35 }, material = "gen_smoke", color = c(POISON, 0.6, L.FADE), camera = 20 }),
-      },
-    })
+    -- ALICE's NS_Lea_Arrow / SubProjectile (batch 168): a green streak along the flight on a darkened glow, core, star, trail.
+    return K.aflight(L, { name = "NS_gen_a29w_arrow", comment = "A29 Q poison arrow (ALICE Lea_Arrow): dark glow under, green core, star, tail and streak behind, sparks; loops.",
+      tint = { 0.4, 1.0, 0.3 }, col = { 0.5, 3.0, 0.25 }, z = 100, head = 45, streak = 200 })
   end
 
   -- `a29w_impact` (an arrow hits). A green poison splash: a flash, a small ring and droplets; 0.45 s.

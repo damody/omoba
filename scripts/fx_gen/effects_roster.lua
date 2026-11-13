@@ -1,6 +1,8 @@
 -- Batch 3 of the generated effects (docs/plans/2026-11-09-vfx-inventory.md): the rest of the default bot roster's cues.
 -- Same units and rules as effects.lua (hero centimetres, User.Scale, dark cores for contrast). Statuses loop on the unit
 -- (SyncStatusCue: on the root, from the feet); flights loop on what flies (registry `loop`/`face`).
+local K = require("fx_gen.kit")
+
 return function(E)
   local PULSE = "sin(3.1416 * Particles.NormalizedAge)"
   local SOLVE = "SolveForcesAndVelocity(WritetoPresolveProperties = true, ClampVelocity = false, LimitAcceleration = false, WritetoIntrinsicProperties = true);"
@@ -510,23 +512,10 @@ return function(E)
   -- Batch 6: every projectile's flight (`fx_projectile`, OmNativeCombat::FlightCue moves the component from the shooter
   -- to the end point; Tint is the projectile's style colour). Small: ranged attacks fire every second.
   E.projectile = function(L)
-    return L.system({
-      name = "NS_gen_projectile",
-      comment = "Projectile flight: head glow, white core, glowing trail and sparks left in the world; loops while it flies.",
-      props = { "Color Tint = (1.0, 0.85, 0.45, 1.0)" },
-      loop = "Infinite", dur = 1.0,
-      bounds = "box(-600.0, -600.0, -50.0, 600.0, 600.0, 300.0)",
-      emitters = {
-        L.glow({ name = "NE_Head", comment = "Head glow 90 cm.", material = "gen_glow", life = 0.06, rate = 40, loop = "Infinite", z = 110, camera = 30,
-          from = 90, to = 80, color = L.tint(2.6, "1.0") }),
-        L.glow({ name = "NE_Core", comment = "White core 35 cm.", material = "gen_star", life = 0.05, rate = 40, loop = "Infinite", z = 110, camera = 30,
-          from = 40, to = 30, spin = true, color = L.rgb(2.0, 2.0, 1.9, "1.0") }),
-        L.glow({ name = "NE_Trail", comment = "Trail left behind, 160 a second (unbroken at a tower shot's speed).", material = "gen_glow", life = 0.22, rate = 160, loop = "Infinite", z = 110,
-          from = 55, to = 10, world = true, color = L.tint(1.8, L.FADE) }),
-        L.sparks({ name = "NE_Sparks", comment = "Sparks left behind, 25 a second.", rate = 25, loop = "Infinite", world = true, z = 110, radius = 10,
-          speed = { 20, 80 }, drag = 2.0, life = { 0.15, 0.3 }, size = { 5, 18 }, color = L.tint(4.0, L.FADE) }),
-      },
-    })
+    -- ALICE's NS_Mob_CommonProjectile (batch 168): dark glow under, core and star, flames and sparks left behind, in the
+    -- projectile's style colour (the cue's Tint).
+    return K.aflight(L, { name = "NS_gen_projectile", comment = "Projectile flight (ALICE Mob_CommonProjectile): dark glow under, core, four-point star, flames, trail, sparks; loops.",
+      tint = { 1.0, 0.85, 0.45 }, z = 110, head = 60, flame = "gen_alice_flameloop" })
   end
 
   -- ---------------------------------------------------------------------------------------------------------------------

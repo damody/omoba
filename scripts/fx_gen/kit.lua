@@ -332,6 +332,7 @@ end
 -- the life (ALICE's ScaleColor curve 1 -> 10 -> 1.4 -> 0), the size grows to full then shrinks (0.5 -> 1 -> 0.05).
 local A = "Particles.NormalizedAge"
 local function hue(L, col, k, a) if col then return c(col, k, a) end return L.tint(k, a) end
+local SHADOW = { 0.02, 0.03, 0.05 }
 local PUNCH = ("(1.0 + 9.0 * exp(-pow((%s - 0.2) / 0.12, 2.0))) * (1.0 - %s)"):format(A, A)
 local GROW_SHRINK = ("lerp(0.5, 1.0, saturate(%s / 0.2)) * lerp(1.0, 0.05, saturate((%s - 0.2) / 0.8))"):format(A, A)
 local function sprite(L, o)
@@ -375,6 +376,9 @@ end
 -- (o.smoke_k), small flares flickering on it, and fine motes drifting (o.drift = up speed, negative falls). o: col, tint.
 function K.adebuff(L, o)
   local e = {
+    -- (batch 168) the ground round the unit pressed down first, so the colour reads on a sunny map (alice-vfx 通則).
+    L.ground({ name = "NE_Dark", comment = "Dark soft shadow 230 cm on the ground under the unit, 50 %.", material = "gen_alice_dark", life = 0.1, rate = 10,
+      loop = "Infinite", from = 230, to = 230, z = 3, color = c(o.dark or SHADOW, 1.0, "0.5") }),
     L.emitter({ name = "NE_Smoke", comment = "Smoke flipbook round the body, 3 a second.", material = "gen_alice_smoke", life = { 1.0, 1.4 }, rate = 3, loop = "Infinite",
       camera = 20, spawn = { L.pos(0, 0, 80), "ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = 40.0);",
         "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };", ("AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, %s));"):format(L.num(o.smoke_up or 20)) },
@@ -386,6 +390,55 @@ function K.adebuff(L, o)
       speed = { 5, 15 }, up = o.drift or 80, drag = 0.5, life = { 0.6, 1.0 }, size = { 8, 16 }, material = "gen_alice_glow", color = hue(L, o.col, (o.k or 1.0) * 4.0, L.FADE), camera = 25 }),
   }
   return L.system({ name = o.name, comment = o.comment, props = tint(o.tint or { 1.0, 1.0, 1.0 }), loop = "Infinite", dur = 1.0, bounds = box(160, 260), emitters = e })
+end
+
+-- A flight, after ALICE's NS_Shibako_SubProjectile_Ice / _Fire and NS_Mob_CommonProjectile (batch 168): a darkening glow
+-- under it (an alpha-blended dark glow: ALICE's MI_ModulateGlow_02 multiplies, which did not show in omoba's renderer), a bright core, a crisp four-point star, a glowing trail and sparks left in the
+-- world, and o.flame (a flipbook material) licking behind. o.streak = cm: an unbroken tail behind it, along its own velocity, instead of the trail.
+-- o: col, tint, k, z, head (size), dark (multiply colour). Loops.
+function K.aflight(L, o)
+  local z, k, head = o.z or 110, o.k or 1.0, o.head or 70
+  local e = {
+    sprite(L, { name = "NE_Dark", comment = ("Dark soft shadow %d cm under the flight, 40 %%."):format(math.floor(head * 2.6)), mat = "gen_alice_dark", life = 0.06, rate = 25, loop = "Infinite",
+      size = head * 2.6, col = o.dark or SHADOW, alpha = "0.4", z = z, camera = 0 }),
+    sprite(L, { name = "NE_Core", comment = ("Core %d cm."):format(head), mat = "gen_alice_glow", life = 0.06, rate = 25, loop = "Infinite", size = head,
+      col = o.col, k = k * 3.0, alpha = "1.0", z = z, camera = 30 }),
+    sprite(L, { name = "NE_Star", comment = ("Four-point star %d cm, turning."):format(math.floor(head * 1.4)), mat = "gen_alice_star4", life = 0.08, rate = 25, loop = "Infinite",
+      size = head * 1.4, col = o.col, k = k * 2.5, alpha = "1.0", z = z, camera = 35, spin = true }),
+  }
+  -- The way it flies: the owner's own velocity (Niagara's, from its position frame to frame). A flight lerped from end
+  -- to end has no holder to turn it (OmCombatVisualSubsystem TrackFlightFx) and User.To is not always its far end, so
+  -- neither its rotation nor To can be trusted; how it moved can. Standing still the tail shrinks away (SPEED).
+  local DIR = "normalize(Engine.Owner.Velocity * float3(1.0, 1.0, 0.0) + float3(0.001, 0.0, 0.0))"
+  local SPEED = "saturate(length(Engine.Owner.Velocity * float3(1.0, 1.0, 0.0)) / 600.0)"
+  local function along(name, comment, mat, w, len, kk, cam)
+    -- lying flat along the flight, from the head back len cm (world space: placed and aligned by DIR each spawn)
+    return L.emitter({ name = name, comment = comment, material = mat, life = 0.06, rate = 25, loop = "Infinite", face = "axis", camera = cam, world = true,
+      spawn = { ("Position Particles.Position = hlsl { Engine.Owner.Position + (%s * %s * %s + float3(0.0, 0.0, %s)) * %s };"):format(DIR, L.num(-len / 2), SPEED, L.num(z), L.S),
+        ("Vector Particles.SpriteAlignment = hlsl { %s };"):format(DIR), "Vector Particles.SpriteFacing = (0.0, 0.0, 1.0);" },
+      update = { ("Vector2 Particles.SpriteSize = hlsl { float2(%s, %s * %s) * %s };"):format(L.num(w), L.num(len), SPEED, L.S), L.color(hue(L, o.col, kk, "1.0")) } })
+  end
+  if o.streak then
+    -- a faced flight: an unbroken tail behind it however fast it goes (a world-space trail breaks into beads, one a frame)
+    e[#e + 1] = along("NE_Tail", ("Soft tail %d x %d cm behind."):format(math.floor(head * 1.2), o.streak), "gen_alice_glow", head * 1.2, o.streak, k * 1.2, 15)
+    e[#e + 1] = along("NE_Streak", ("Bright streak %d x %d cm behind."):format(math.floor(head * 0.35), math.floor(o.streak * 0.7)), "gen_alice_spark", head * 0.35, o.streak * 0.7, k * 3.0, 20)
+  else
+    e[#e + 1] = L.glow({ name = "NE_Trail", comment = "Glowing trail left behind, 120 a second.", material = "gen_alice_glow", life = 0.25, rate = 120, loop = "Infinite", z = z,
+      from = head * 0.8, to = 5, world = true, color = hue(L, o.col, k * 1.4, L.FADE) })
+  end
+  local more = {
+    L.sparks({ name = "NE_Sparks", comment = "Sparks shed behind, 40 a second.", rate = 40, loop = "Infinite", world = true, z = z, radius = 10, speed = { 20, 90 }, drag = 2.0,
+      life = { 0.2, 0.4 }, size = { 3, 16 }, material = "gen_alice_spark", color = hue(L, o.col, k * 3.0, L.FADE), camera = 20 }),
+  }
+  for _, m in ipairs(more) do e[#e + 1] = m end
+  if o.flame then
+    e[#e + 1] = L.emitter({ name = "NE_Flame", comment = "Flames licking behind, 18 a second.", material = o.flame, life = { 0.3, 0.45 }, rate = 18, loop = "Infinite", world = true,
+      camera = 25, spawn = { L.pos(0, 0, z), "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };", "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 60.0));" },
+      update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(%s, %s, %s) * %s };"):format(L.num(head * 0.8), L.num(head * 1.2), A, L.S),
+        L.color(hue(L, o.col, k * 1.6, L.FADE)) } })
+  end
+  local props = tint(o.tint or { 1.0, 1.0, 1.0 })
+  return L.system({ name = o.name, comment = o.comment, props = props, loop = "Infinite", dur = 1.0, bounds = box(o.streak and 1200 or 600, 300), emitters = e })
 end
 
 -- A cast on the caster, after ALICE's NS_Shibako_CastSpell: a bright light (250 cm, 0.5 s), a wide flare (300 cm,

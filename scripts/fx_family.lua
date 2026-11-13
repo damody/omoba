@@ -30,6 +30,10 @@ M.IMAGES = {
   alice_glow = { gain = 1.2, mono = 1 }, alice_flare_01 = { gain = 1.4, mono = 1 }, alice_flare_02 = { gain = 1.4, mono = 1 },
   alice_flare_03 = { gain = 1.6, mono = 1 }, alice_flare_08 = { gain = 1.4, mono = 1 }, alice_spark_streak = { gain = 1.4, mono = 1 },
   alice_smoke = { cols = 8, gain = 0.7, mono = 1 },
+  -- batch 168 (projectiles): T_Glow_01 G (the darkening glow under an effect), T_Flame_04 R (4 x 4 flame flipbook),
+  -- T_Flare_09 B (a crisp four-point star) and T_SmallFlameLoop002 R (8 x 8 small flame loop).
+  alice_modglow = { gain = 1.0, mono = 1 }, alice_flame = { cols = 4, gain = 1.2, mono = 1 }, alice_star4 = { gain = 1.4, mono = 1 },
+  alice_flameloop = { cols = 8, gain = 1.2, mono = 1 },
   flame_sheet = { cols = 4, gain = 1.6 },
   flame_ember = { cols = 4, gain = 1.0 }, ring_thin_fire = { gain = 1.0 },
   smoke_sheet = { cols = 4, gain = 0.6, mono = 1 },
