@@ -1,0 +1,42 @@
+[
+ {
+  "cue": "b04w_path",
+  "before": true,
+  "after": true
+ },
+ {
+  "cue": "b04w_fire",
+  "before": true,
+  "after": true
+ },
+ {
+  "cue": "b04w_fire_hit",
+  "before": true,
+  "after": true
+ },
+ {
+  "cue": "b04e_blast",
+  "before": true,
+  "after": true
+ },
+ {
+  "cue": "b04e_impact",
+  "before": true,
+  "after": true
+ },
+ {
+  "cue": "b04t_shot",
+  "before": true,
+  "after": true
+ },
+ {
+  "cue": "b04t_bullet",
+  "before": true,
+  "after": true
+ },
+ {
+  "cue": "b04t_gun_model",
+  "before": true,
+  "after": true
+ }
+]

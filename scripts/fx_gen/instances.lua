@@ -63,7 +63,7 @@ return {
   shape_shard = { parent = "M_OmFxShape", textures = { Noise = "T_fx_alice_noise" }, scalars = { Shape = 4, Width = 0.22, Span = 0.45, Edge = 0.1, Core = 0.8 } },
   shape_bolt = { parent = "M_OmFxShape", textures = { Noise = "T_fx_alice_noise" }, scalars = { Shape = 5, Width = 0.2, Span = 0.35, Edge = 0.15, Core = 0.8, NScale = 1.0 } },
   shape_wheel = { parent = "M_OmFxShape", textures = { Noise = "T_fx_alice_noise" }, scalars = { Shape = 6, Width = 0.07, Span = 8, Edge = 0.2, Core = 0.8 } },
-  shape_flame = { parent = "M_OmFxShape", textures = { Noise = "T_fx_alice_noise" }, scalars = { Shape = 7, Width = 0.32, Edge = 0.2, Core = 1.3, Distort = 0.35, Erode = 0.7, NScale = 1.2, NSpeed = 1.6 } },
+  shape_flame = { parent = "M_OmFxShape", textures = { Noise = "T_fx_alice_noise" }, scalars = { Shape = 7, Width = 0.42, Edge = 0.3, Core = 0.6, Distort = 0.6, Erode = 0.6, NScale = 1.0, NSpeed = 1.8 } },
   -- A thin bright streak for sparks (velocity-aligned: the sprite's length is its motion), and the near-black soft disc
   -- that presses the ground down under an effect (alpha-blended: the particle colour is dark).
   shape_streak = { parent = "M_OmFxShape", textures = { Noise = "T_fx_alice_noise" }, scalars = { Shape = 3, Width = 0.9, Edge = 0.6, Core = 1.6 } },
@@ -74,4 +74,8 @@ return {
   shape_crescent = { parent = "M_OmFxShape", textures = { Noise = "T_fx_alice_noise" }, scalars = { Shape = 2, Width = 0.07, Span = 0.45, Edge = 0.2, Core = 1.4, Erode = 0.5, NScale = 1.5 } },
   -- A thick soft shell (a guard round a body): a wide ring, faintly eroded.
   shape_shell = { parent = "M_OmFxShape", textures = { Noise = "T_fx_alice_noise" }, scalars = { Shape = 1, Width = 0.24, Edge = 0.7, Core = 0.4, Distort = 0.03, Erode = 0.3, NScale = 2.5 } },
+  -- The 4 x 4 fire flipbook (T_fx_flame_sheet, 128 px a frame) crossfaded frame to frame, for the redesigned fire
+  -- (2026-11-13: the procedural tongue, gen_shape_flame, read as candles in three rounds; a real flame sheet kept within
+  -- the resolution budget looks like fire).
+  fire = { parent = "M_OmFxSprite", texture = "T_fx_flame_sheet", scalars = { Blend = 1, Cols = 4, Black = 0.08, Gain = 1.0, Mono = 1 } },
 }

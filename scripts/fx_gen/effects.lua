@@ -194,12 +194,7 @@ E.a02w_poison_number = function(L)
   })
 end
 
--- `b04w_fire_hit` (B04 伊達政宗 炎跡衝刺: the burning trail's hit, on the target). Flame burst with embers, 0.5 s.
-E.b04w_fire_hit = function(L)
-  -- (batch 175) ALICE's NS_Basic_Hit / NS_Shibako_SubProjectile_FireHit: a fire flare punching out, light, star, embers.
-  return K.ahit(L, { name = "NS_gen_b04w_fire_hit", comment = "B04 fire hit (ALICE Basic_Hit / FireHit): flare punching out, light, star, 16 embers; 0.7 s.",
-    tint = { 1.0, 0.45, 0.1 }, col = { 4.0, 1.2, 0.15 }, flare = { size = 140 }, sparks = 16, z = 95, dur = 0.7 })
-end
+-- `b04w_fire_hit` is 伊達政宗's own since the 2026-11-13 redesign (effects_date.lua).
 
 -- `b06e_hit` (B06 真田幸村 炎牙: the flame fang projectile's hit, on the target; it also stuns). A biting flash: two
 -- crossing fang streaks closing on the body, a red-orange burst and sparks, 0.4 s.

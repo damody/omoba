@@ -39,7 +39,7 @@ return {
   a07e_slam = { system = "NS_gen_a07e_red_thunder", tint = { 1.0, 0.05, 0.03 } },
   c17d_heal = { system = "NS_gen_heal", tint = { 0.3, 1.0, 0.4 } },
   b04w_fire = { system = "NS_gen_b04w_flame", tint = { 1.0, 0.32, 0.04 }, loop = true, face = true },
-  b04t_bullet = { system = "NS_gen_bullet", tint = { 1.0, 0.7, 0.25 }, loop = true, face = true },
+  b04t_bullet = { system = "NS_gen_b04t_bullet", tint = { 1.0, 0.55, 0.15 }, loop = true, face = true },
   -- Batch 4: the roster's own casts, impacts and flights (c17w_chain, a tether, and b04t_gun_model, a weapon model, are not
   -- particle effects of this kind: left as they are).
   a07w_cast = { system = "NS_gen_a07w_unscathed", tint = { 1.0, 0.8, 0.3 } },
