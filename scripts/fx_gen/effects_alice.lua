@@ -197,6 +197,12 @@ local ROWS = {
   { "NS_gen_a31r_arrow", "flight", { 0.4, 0.7, 1 } },
   { "NS_gen_a31r_impact", "hit", { 0.4, 0.7, 1 } },
   { "NS_gen_a31t_split_arrow", "flight", { 0.55, 0.6, 1 } },
+  -- batch 195: 前田慶次 (maeda_keiji)
+  { "NS_gen_c05e_impact", "hit", { 0.93, 0.83, 0.4 } },
+  { "NS_gen_c05e_bolt", "flight", { 0.93, 0.83, 0.4 } },
+  { "NS_gen_c05r_shock", "debuff", { 0.93, 0.83, 0.4 } },
+  { "NS_gen_c05t_eclipse", "area", { 0.53, 0.27, 0.93 } },
+  { "NS_gen_c05w_matsukaze", "buff", { 0.27, 0.87, 0.53 } },
 }
 
 return function(E)

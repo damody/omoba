@@ -1137,3 +1137,21 @@
 | 飛行體 | `a31r_arrow`、`a31t_split_arrow` |
 
 清單把 `a31r_arrow` 歸成減益，但它是 E 嵐矢飛行中的箭，所以改成飛行體。`a31t_storm`（R 五月雨，整段施法）與 `a31w_rain`（Q 響雨，持續 5 秒）是持續的範圍，ALICE 的範圍型別是一次爆發，套上去會縮短成 0.8 秒，所以移出這批，之後和持續範圍類一起處理。第 1 輪通過：E 嵐矢的飛行體與命中、R 分裂箭的飛行體都正常。分裂箭的命中（unit 14～16）落在鏡頭外的單位上，畫面上看不到。錄影在 `target/fxgen/b194/ranmaru_r1`，並排比對圖是 `docs/acceptance/2026-11-09-vfx-gen/ingame_b194_alice_compare.jpg`。
+
+### 第 195 批：前田慶次（C05）5 個系統
+
+| 型別 | 系統 |
+|---|---|
+| 命中 | `c05e_impact` |
+| 飛行體 | `c05e_bolt` |
+| 減益 | `c05r_shock` |
+| 範圍 | `c05t_eclipse` |
+| 增益 | `c05w_matsukaze` |
+
+第 1 輪就通過，5 個 cue 都有觸發：
+- Q 松風：增益正常。
+- W 雷舞：追蹤雷電的飛行體與命中正常。
+- R 瞬雷閃：落點範圍的紫色邊緣落在實際半徑 600 上。
+- E 雷鳴豪槍：緩速減益的電光正常。
+
+錄影在 `target/fxgen/b195/keiji_r1`，並排比對圖是 `docs/acceptance/2026-11-09-vfx-gen/ingame_b195_alice_compare.jpg`。
