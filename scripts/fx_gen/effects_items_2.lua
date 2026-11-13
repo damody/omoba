@@ -384,4 +384,41 @@ return function(E)
     tint = t(SOULROOT), col = SOULROOT, glow = { size = 130, z = 25, k = 0.8 }, crackle = { size = 90, n = 4 } }) end
   E.item_new_moon = function(L) return K.status(L, { name = "NS_gen_item_new_moon", comment = "New moon mark: dark violet mist over its head, faint glint; loops. No ring.",
     tint = t(NEWMOON), col = NEWMOON, over = { mat = "gen_smoke", size = 80, z = 200, k = 1.0 }, glow = { size = 90, z = 200, k = 0.4 } }) end
+
+  -- The last item cues, classified here (vfx shape inventory 2026-11-13, batch 165).
+  local JITTE = { 2.4, 2.5, 2.8 }       -- item_ronin_jitte shield
+  local LANTERNW = { 3.0, 2.2, 1.0 }    -- item_reito_lantern wave
+  local SUPPRESS = { 2.6, 0.6, 1.2 }    -- item_supressor_armor
+  local ZIMBABWE = { 1.0, 2.8, 1.2 }    -- the zimbabwe shield
+  local PIKE = { 1.4, 2.8, 2.0 }        -- item_wayumi2 hurricane pike
+  local WINE = { 3.0, 2.6, 1.4 }        -- perceive wine's immunity
+  local GLEIPNIR = { 3.0, 2.4, 1.0 }    -- item_gleipnir
+  local FROZENBOOK = { 1.0, 2.4, 3.0 }  -- item_frozen_book
+  local EARTH = { 2.4, 1.6, 0.8 }       -- item_earth_wall_book
+  local THUNDERBOOK = { 2.0, 2.2, 3.0 } -- the thunderbolt book and over-lightning art of war (a07t2)
+  local TELEPORT = { 1.6, 1.6, 3.0 }    -- item_the_great_sword_of_teleport
+  E.item_jitte_shield = function(L) return K.status(L, { name = "NS_gen_item_jitte_shield", comment = "Ronin jitte shield: steel shell, glints; loops. No ring.",
+    tint = t(JITTE), col = JITTE, shell = 165, shell_k = 0.6, motes = { n = 3, mat = "gen_star", up = 120, size = { 5, 12 }, k = 1.2 } }) end
+  E.item_lantern_wave = function(L) return K.beam(L, { name = "NS_gen_item_lantern_wave", comment = "Reito lantern wave: warm light from the lantern to the unit, flares; 0.5 s.",
+    tint = t(LANTERNW), col = LANTERNW, n = 40, w = 24, core_k = 1.3, arc = 14, arc_w = 36, mat = "gen_glow", arc_k = 0.8, flare = 90, dur = 0.6 }) end
+  E.item_suppress = function(L) return K.status(L, { name = "NS_gen_item_suppress", comment = "Suppressor armour: crimson glow, faint crackle; loops. No ring.",
+    tint = t(SUPPRESS), col = SUPPRESS, glow = { size = 130, z = 100, k = 0.4 }, crackle = { size = 70, n = 2 } }) end
+  E.item_zimbabwe = function(L) return K.status(L, { name = "NS_gen_item_zimbabwe", comment = "Zimbabwe shield: green shell, motes rising; loops. No ring.",
+    tint = t(ZIMBABWE), col = ZIMBABWE, shell = 170, shell_k = 0.6, motes = { n = 3, mat = "gen_glow", up = 140, size = { 5, 12 }, k = 1.2 } }) end
+  E.item_pike = function(L) return K.burst(L, { name = "NS_gen_item_pike", comment = "Hurricane pike: jade swirl on the unit, streaks swept out; no ring, 0.5 s.",
+    tint = t(PIKE), col = PIKE, star = { mat = "gen_swirl", size = 170, spin = true }, sparks = { n = 10, speed = { 400, 700 }, size = { 10, 60 }, mat = "gen_streak" }, dur = 0.6 }) end
+  E.item_wine = function(L) return K.status(L, { name = "NS_gen_item_wine", comment = "Perceive wine immunity: gold star over his head, warm glow; loops. No ring.",
+    tint = t(WINE), col = WINE, over = { mat = "gen_star", size = 60, z = 230, spin = true }, glow = { size = 140, z = 100, k = 0.4 } }) end
+  E.item_gleipnir_root = function(L) return K.status(L, { name = "NS_gen_item_gleipnir_root", comment = "Gleipnir bind: gold crackle round it, gold glow at the feet; loops. No ring.",
+    tint = t(GLEIPNIR), col = GLEIPNIR, glow = { size = 120, z = 30, k = 0.7 }, crackle = { size = 110, n = 6 } }) end
+  E.item_gleipnir_shot = function(L) return K.flight(L, { name = "NS_gen_item_gleipnir_shot", comment = "Gleipnir shot: gold star head, crackle trail; loops, lean.",
+    tint = t(GLEIPNIR), col = GLEIPNIR, head = { mat = "gen_star", size = 100, spin = true, k = 1.8 }, glow = 130, trail = { n = 12, size = { 6, 18 }, mat = "gen_bolt" } }) end
+  E.item_frozen_book = function(L) return K.burst(L, { name = "NS_gen_item_frozen_book", comment = "Frozen book burst: cyan flash, frost star, shards up; no ring, 0.6 s.",
+    tint = t(FROZENBOOK), col = FROZENBOOK, star = { mat = "gen_star", size = 170, spin = true }, flash = 170, sparks = { n = 12, ring = 30, speed = { 100, 250 }, up = 380, mat = "gen_star", size = { 8, 20 } }, dur = 0.7 }) end
+  E.item_earth_wall = function(L) return K.burst(L, { name = "NS_gen_item_earth_wall", comment = "Earth wall rising: crack at the wall, dust thrown up, rocks; no ring, 0.8 s.",
+    tint = t(EARTH), col = EARTH, crack = 220, sparks = { n = 12, ring = 60, speed = { 30, 90 }, up = 300, mat = "gen_smoke", size = { 30, 60 }, k = 0.7 }, dur = 0.9 }) end
+  E.item_thunderbook = function(L) return K.burst(L, { name = "NS_gen_item_thunderbook", comment = "Thunderbolt book: blue-white bolt from above, flash, sparks; no ring, 0.5 s.",
+    tint = t(THUNDERBOOK), col = THUNDERBOOK, column = { w = 100, h = 460, mat = "gen_bolt", life = 0.25, k = 2.2 }, flash = 150, flash_k = 1.3, sparks = { n = 8, speed = { 200, 400 }, up = 60 }, dur = 0.6 }) end
+  E.item_teleport_target = function(L) return K.rise(L, { name = "NS_gen_item_teleport_target", comment = "Teleport sword target: violet pillar, motes drawn up; 0.8 s.",
+    tint = t(TELEPORT), col = TELEPORT, column = { w = 90, h = 340, k = 1.3 }, motes = { n = 12, r = 50, up = 380, mat = "gen_star", size = { 6, 16 }, k = 1.5 }, glow = 150, glow_k = 0.6, dur = 0.9 }) end
 end

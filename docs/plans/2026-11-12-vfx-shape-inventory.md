@@ -637,3 +637,60 @@
 - **燒傷火團：** `axe_battle_hunger_flames` 每秒播一次。原本用共用的 `NS_gen_burn`，會在敵人身上疊成大火團（第 158、162 批的畫面），現在改成兩道小火苗。
 - **registry 清理：** `new_moon_debuff` 原本在第 14 批就有一列，這次刪掉舊列，只留新列。
 - **錄影：** 在 `target/fxgen/b164`。薪那局第一次 client runtime 沒等到就緒就結束，換目錄重錄（`r2b`）。驗收圖 `ingame_b164_items.jpg`：上排是觸發後第 8 格，下排是第 30 格與黑洞。
+
+### 第 165 批：最後 12 個道具 cue（先分類）
+
+這 12 個原本不在需求表內，這批先分類、補進表，再改成專屬形狀。
+
+| cue | 道具 | 分類 | 改成 | 實機 |
+|---|---|---|---|---|
+| `ronin_jitte_shield` | 浪人十手 | 增益狀態 | `NS_gen_item_jitte_shield`：鋼色護殼、光點 | 有觸發，看不清 |
+| `reito_lantern_wave` | 靈都宮燈 | 光束／連線 | `NS_gen_item_lantern_wave`：從宮燈連到單位的暖光 | 有觸發，偏淡 |
+| `supressor_armor` | 魔除護符 | 增益狀態 | `NS_gen_item_suppress`：深紅身光、電光 | 未錄到 |
+| `zimbabwe_shield` | 闇牙黃泉津 | 增益狀態 | `NS_gen_item_zimbabwe`：綠色護殼、光點 | 有觸發，看不清 |
+| `hurricane_pike` | 改良和弓 | 單體命中 | `NS_gen_item_pike`：翠綠漩渦、往外的風痕 | 有觸發，偏淡 |
+| `perceive_wine` | 平蜘蛛釜 | 增益狀態 | `NS_gen_item_wine`：頭上金星、暖光 | 已確認 |
+| `gleipnir_root` | 大千鳥十文字槍 | 減益狀態 | `NS_gen_item_gleipnir_root`：金色電光、腳邊金光 | 已確認 |
+| `gleipnir_projectile` | 大千鳥十文字槍 | 飛行體 | `NS_gen_item_gleipnir_shot`：金星彈頭、電光尾 | 已確認 |
+| `frozen_ring_burst` | 冰爆之書 | 自身施放 | `NS_gen_item_frozen_book`：青色閃光、霜星、冰片 | 有觸發，看不清 |
+| `earth_splitter_cast` | 土牆之書 | 其他 | `NS_gen_item_earth_wall`：牆邊裂地、揚塵 | 未錄到 |
+| `a07t2` | 怒雷之書、兵法雷之卷 | 單體命中 | `NS_gen_item_thunderbook`：從上方落下的藍白雷 | 已確認 |
+| `mass_teleport_target` | 轉移大太刀 | 其他 | `NS_gen_item_teleport_target`：紫色光柱、往上的光點 | 未錄到 |
+
+錄影在 `target/fxgen/b165`，驗收圖 `ingame_b165_items.jpg`（觸發後第 8 格）。怒雷之書那格施放者腳下的淡色圈，是前端 `thunderbolt_charged` 的增益佔位環（`route=ring`），不是這批的形狀。
+
+## 道具特效總結（第 153～165 批）
+
+原本 117 個道具 cue 中，除了 `item_money_bag/general_sell`（賣出）與 `brave_ring_slam_gesture`（手勢）這兩個本來就沒有畫面，其餘都已改成專屬形狀。只有範圍技畫邊界圈，其他都不畫圈。
+
+- **範圍技的邊界讀實際半徑：** 共 22 個範圍 cue 的觸發處補上 `radius`（第 153～155、158 批），邊界圈長到 `User.Radius`。觸發處的變更都經 `land_to_live` 放回，items.dll 已重建。
+- **光環的邊界是固定值：** 火鎧、白糸威光環是狀態 cue，前端 `SyncStatusCue` 不傳半徑，邊界用道具自己的半徑。火鎧的實際半徑依道具在 350～500 之間，目前取 400。讓光環讀實際半徑要改前端，已列入待查，道具批次之後再處理。
+- **需求表修正：** 凍雲、備前改成範圍；圖騰回復、小兵增益改成增益狀態；最後 12 個新分類補進表。
+
+**沒錄到的（道具 spotlight 沒觸發）：**
+- `dropped_tango_aura`：要有己方小兵。
+- `magic_talisman_block`：要被敵方法術打中。
+- `fire_scroll_overhead`。
+- `flame_armor_burn`。
+- `item_the_great_silver_armor_b`、`magic_talisman_protection`：錄影開始前就掛上了。
+- `item_spell_book_glow`。
+- `ninja2_burrow_crater`。
+- `viper_poison_debuff`。
+- `new_moon_debuff`。
+- `supressor_armor`。
+- `earth_splitter_cast`。
+- `mass_teleport_target`。
+
+**有觸發但偏淡或看不清：**
+- `dragon_knight_breath_fire`（星杵的火焰掃擊）。
+- `ronin_jitte_shield`。
+- `zimbabwe_shield`。
+- `frozen_ring_burst`。
+- `reito_lantern_wave`。
+- `hurricane_pike`。
+
+**前端畫的、不在這輪範圍，留在前端待查清單：**
+- 增益佔位環（`route=ring`），例如 `art_of_war_aura`、`thunderbolt_charged`、各種 lockout。
+- 投射物單位的預設黃色彗星，例如狂風之書、冰風暴之書。
+- 引導進度環。
+- 讓狀態 cue 帶光環半徑（`SyncStatusCue`）。

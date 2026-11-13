@@ -867,3 +867,15 @@ viper_poison_debuff	item	狀態（隱藏/其他）	狀態（隱藏/其他）x1	(
 a16t_split_earth_sound	sakuma_morimasa	範圍（圓）	範圍（圓）x1	NS_gen_a16t_burst	2
 a26e_rocket_sound	nohime	範圍（圓）	範圍（圓）x1	NS_gen_a26e_kick	2
 a26w_flak_sound	nohime	自身周圍範圍（圓）	自身周圍範圍（圓）x1	NS_gen_a26w_flak	1
+ronin_jitte_shield	item	增益狀態	增益狀態x1	(通用規則)	-
+reito_lantern_wave	item	光束／連線	光束／連線x1	(通用規則)	-
+supressor_armor	item	增益狀態	增益狀態x1	(通用規則)	-
+zimbabwe_shield	item	增益狀態	增益狀態x1	(通用規則)	-
+hurricane_pike	item	單體命中	單體命中x1	(通用規則)	-
+perceive_wine	item	增益狀態	增益狀態x1	(通用規則)	-
+gleipnir_root	item	減益狀態	減益狀態x1	(通用規則)	-
+gleipnir_projectile	item	飛行體	飛行體x1	(通用規則)	-
+frozen_ring_burst	item	自身施放	自身施放x1	(通用規則)	-
+earth_splitter_cast	item	其他	其他x1	(通用規則)	-
+a07t2	item	單體命中	單體命中x1	(通用規則)	-
+mass_teleport_target	item	其他	其他x1	(通用規則)	-
