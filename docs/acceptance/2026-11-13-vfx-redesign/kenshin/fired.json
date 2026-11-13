@@ -1,0 +1,32 @@
+[
+ {
+  "cue": "b32w_frostbite",
+  "before": true,
+  "after": true
+ },
+ {
+  "cue": "b32e_ice_path",
+  "before": true,
+  "after": true
+ },
+ {
+  "cue": "b32e_frozen",
+  "before": true,
+  "after": true
+ },
+ {
+  "cue": "b32r_frost_burst",
+  "before": true,
+  "after": true
+ },
+ {
+  "cue": "b32d_brand",
+  "before": true,
+  "after": true
+ },
+ {
+  "cue": "b32t_orb",
+  "before": true,
+  "after": true
+ }
+]
