@@ -111,6 +111,13 @@ local ROWS = {
   { "NS_gen_b05r_bolt", "hit", { 1, 0.8, 0.35 } },
   { "NS_gen_b05t_blind", "debuff", { 1, 0.8, 0.35 } },
   { "NS_gen_b05t_burst", "area", { 0.55, 0.6, 1 } },
+  -- batch 183: 最上義姬 (mogami_yoshihime)
+  { "NS_gen_b33e_bow", "cast", { 0.8, 0.8, 0.87 } },
+  { "NS_gen_b33e_web", "debuff", { 0.8, 0.8, 0.87 } },
+  { "NS_gen_b33e_web_bolt", "flight", { 0.8, 0.8, 0.87 } },
+  { "NS_gen_b33r_miasma", "buff", { 0.6, 0.23, 0.87 } },
+  { "NS_gen_aura_sigil", "debuff", { 0.75, 0.35, 1 } },
+  { "NS_gen_b33w_bow", "cast", { 0.6, 0.23, 0.87 } },
 }
 
 return function(E)

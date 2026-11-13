@@ -996,3 +996,14 @@
 | 增益 | `b05r_armor`（E 三矢之訓，全地圖友方的護甲增益） |
 
 第 1 輪就通過。錄影在 `target/fxgen/b182/mori_r1`，並排比對圖是 `docs/acceptance/2026-11-09-vfx-gen/ingame_b182_alice_compare.jpg`。
+
+### 第 183 批：最上義姬（B33）6 個系統
+
+| 型別 | 系統 |
+|---|---|
+| 施放 | `b33e_bow`、`b33w_bow` |
+| 減益 | `b33e_web`、`aura_sigil`（共用，另一個 cue 是 `c18d_aura_fx`，這局沒觸發） |
+| 飛行體 | `b33e_web_bolt` |
+| 增益 | `b33r_miasma` |
+
+第 1 輪就通過，錄影在 `target/fxgen/b183/mogami_r1`，並排比對圖是 `docs/acceptance/2026-11-09-vfx-gen/ingame_b183_alice_compare.jpg`。
