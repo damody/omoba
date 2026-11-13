@@ -160,4 +160,47 @@ for file,text in pairs(files) do
     assert(emitters>0 and emitters==local_space+world and world==at_owner,file..': every emitter in local space or spawned at the owner')
   end
 end
+-- Resolution budget (docs/plans/2026-11-13-vfx-design-method.md, section 6). In the recording camera a hero centimetre
+-- is PX_PER_CM pixels of a 1080p frame (measured on 本多忠勝's 赤雷擊 edge ring, 1346 hero-cm across). A textured sprite
+-- may be drawn at most twice its texture's frame size on screen (frame px >= 0.5 x screen px), else its pixels show.
+-- Procedural shapes (M_OmFxShape) have no pixels to show; smooth gradients (a soft glow) hide them, so they are exempt.
+-- Enforced on the redesigned systems (comment "redesign 2026-11-13"); the older ones are counted, to be redone.
+local PX_PER_CM=1.33
+local SMOOTH={T_fx_soft_glow=true,T_fx_alice_glow=true,T_fx_alice_round=true,T_fx_alice_modglow=true,T_fx_glow_tracer=true}
+local instances=require('fx_gen.instances')
+local function frame_px(mat)
+  local own=mat:match('/MI_gen_([%w_]+)%.')
+  if not own then return nil end
+  local row=instances[own]
+  if not row or row.parent=='M_OmFxShape' or not row.texture or SMOOTH[row.texture] then return nil end
+  local png='omfue/SourceArt/CueReferences/gen-cue-'..row.texture:gsub('^T_','')..'.png'
+  local f=io.open(png,'rb'); if not f then return nil end
+  local head=f:read(24); f:close()
+  local w=head:byte(17)*16777216+head:byte(18)*65536+head:byte(19)*256+head:byte(20)
+  return math.min(w,512)/((row.scalars and row.scalars.Cols) or 1),row.texture
+end
+local over,legacy={},0
+for file,text in pairs(files) do
+  if file:match('%.dfs$') then
+    local redesigned=text:find('redesign 2026-11-13',1,true)
+    for body in text:gmatch('\n    Emitter (.-)\n    }\n') do
+      local mat=body:match('Material = "([^"]+)"')
+      local px,tex=frame_px(mat or '')
+      if px then
+        local biggest=0
+        for size in body:gmatch('Particles%.SpriteSize = hlsl {([^}]*)}') do
+          for n in size:gmatch('(%d+%.%d+)') do biggest=math.max(biggest,tonumber(n)) end
+        end
+        local screen=biggest*PX_PER_CM
+        if px<0.5*screen then
+          local name=body:match('^(%S+)')
+          if redesigned then over[#over+1]=('%s %s: %s %.0f px a frame drawn %.0f px'):format(file:match('[^/]+$'),name,tex,px,screen)
+          else legacy=legacy+1 end
+        end
+      end
+    end
+  end
+end
+assert(#over==0,'textures drawn past their resolution:\n'..table.concat(over,'\n'))
+print(('fx_gen_test resolution: %d older emitters over budget, to be redone'):format(legacy))
 print('fx_gen_test ok')

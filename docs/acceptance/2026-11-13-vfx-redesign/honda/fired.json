@@ -1,0 +1,42 @@
+[
+ {
+  "cue": "a07e_slam",
+  "before": true,
+  "after": true
+ },
+ {
+  "cue": "a07r_crit",
+  "before": true,
+  "after": true
+ },
+ {
+  "cue": "a07t_cleave",
+  "before": true,
+  "after": true
+ },
+ {
+  "cue": "a07d_cast",
+  "before": true,
+  "after": true
+ },
+ {
+  "cue": "a07d_glow",
+  "before": true,
+  "after": true
+ },
+ {
+  "cue": "a07w_cast",
+  "before": true,
+  "after": true
+ },
+ {
+  "cue": "a07w_shield",
+  "before": true,
+  "after": true
+ },
+ {
+  "cue": "a07t_eyes",
+  "before": true,
+  "after": true
+ }
+]

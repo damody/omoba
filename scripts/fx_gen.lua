@@ -25,8 +25,14 @@ local function sorted(t) local k = {} for n in pairs(t) do k[#k + 1] = n end tab
 function M.instance_text(name, row)
   local lines = { ("/// @name %sMI_gen_%s"):format(L.GEN, name), ('#pragma instance(Parent = "/Game/Omoba/VFX/Fx/%s")'):format(row.parent), "" }
   for _, k in ipairs(sorted(row.scalars)) do lines[#lines + 1] = ("uniform float %s = %s;"):format(k, ("%.7g"):format(row.scalars[k])) end
-  lines[#lines + 1] = ("/// @default /Game/Omoba/VFX/Fx/Textures/%s.%s"):format(row.texture, row.texture)
-  lines[#lines + 1] = "uniform Texture2D Tex;"
+  -- row.texture is the parent's Tex; row.textures names any other texture parameters (M_OmFxShape's Noise).
+  local tex = {}
+  if row.texture then tex.Tex = row.texture end
+  for k, v in pairs(row.textures or {}) do tex[k] = v end
+  for _, k in ipairs(sorted(tex)) do
+    lines[#lines + 1] = ("/// @default /Game/Omoba/VFX/Fx/Textures/%s.%s"):format(tex[k], tex[k])
+    lines[#lines + 1] = ("uniform Texture2D %s;"):format(k)
+  end
   return table.concat(lines, "\n") .. "\n"
 end
 

@@ -37,20 +37,39 @@ return {
   alice_flare_03 = { parent = "M_OmFxSprite", texture = "T_fx_alice_flare_03", scalars = { Black = 0.01, Gain = 1.8, Halo = 1, Mono = 1 } },
   alice_flare_08 = { parent = "M_OmFxSprite", texture = "T_fx_alice_flare_08", scalars = { Black = 0.02, Gain = 1.4, Halo = 1, Mono = 1 } },
   alice_spark = { parent = "M_OmFxSprite", texture = "T_fx_alice_spark_streak", scalars = { Black = 0.02, Gain = 1.4, Halo = 1, Mono = 1 } },
-  alice_smoke = { parent = "M_OmFxSprite", texture = "T_fx_alice_smoke", scalars = { Cols = 8, Black = 0.04, Gain = 0.7, Mono = 1, Soft = 0 } },
+  alice_smoke = { parent = "M_OmFxSprite", texture = "T_fx_alice_smoke", scalars = { Blend = 1, Cols = 4, Black = 0.04, Gain = 0.7, Mono = 1, Soft = 0 } },
   -- Batch 168: the darkening disc (alpha-blended: a near-black particle colour lays a soft shadow under a bright
   -- effect so it reads on a sunny map; batch 171: on the round disc, the glow darkened only its centre), a 4 x 4 flame flipbook, a crisp four-point star and an 8 x 8 small flame loop.
   alice_dark = { parent = "M_OmFxSprite", texture = "T_fx_alice_round", scalars = { Black = 0.0, Gain = 2.5, Halo = 1, Mono = 1 } },
-  alice_flame = { parent = "M_OmFxSprite", texture = "T_fx_alice_flame", scalars = { Cols = 4, Black = 0.04, Gain = 1.2, Mono = 1 } },
+  alice_flame = { parent = "M_OmFxSprite", texture = "T_fx_alice_flame", scalars = { Blend = 1, Cols = 4, Black = 0.04, Gain = 1.2, Mono = 1 } },
   alice_star4 = { parent = "M_OmFxSprite", texture = "T_fx_alice_star4", scalars = { Black = 0.02, Gain = 1.4, Halo = 1, Mono = 1 } },
-  alice_flameloop = { parent = "M_OmFxSprite", texture = "T_fx_alice_flameloop", scalars = { Cols = 8, Black = 0.04, Gain = 1.2, Mono = 1 } },
+  alice_flameloop = { parent = "M_OmFxSprite", texture = "T_fx_alice_flameloop", scalars = { Blend = 1, Cols = 4, Black = 0.04, Gain = 1.2, Mono = 1 } },
   -- Batch 169: ALICE's round shape (MI_Round_01), stretched into the slash line of NS_WG_Slash_Hitmark.
   alice_round = { parent = "M_OmFxSprite", texture = "T_fx_alice_round", scalars = { Black = 0.0, Gain = 1.0, Halo = 1, Mono = 1 } },
   -- Batch 170: ALICE's bubble cluster flipbook (MI_Bubble_002), 8 x 8 over each particle's life.
-  alice_bubble = { parent = "M_OmFxSprite", texture = "T_fx_alice_bubble", scalars = { Cols = 8, Black = 0.03, Gain = 1.3, Mono = 1 } },
+  alice_bubble = { parent = "M_OmFxSprite", texture = "T_fx_alice_bubble", scalars = { Blend = 1, Cols = 4, Black = 0.03, Gain = 1.3, Mono = 1 } },
   -- Batch 171: ALICE's healing cross and rising triple chevron, the symbols a buff sends up.
   alice_cross = { parent = "M_OmFxSprite", texture = "T_fx_alice_cross", scalars = { Black = 0.02, Gain = 1.2, Halo = 1, Mono = 1 } },
   alice_chevrons = { parent = "M_OmFxSprite", texture = "T_fx_alice_chevrons", scalars = { Black = 0.02, Gain = 1.2, Halo = 1, Mono = 1 } },
   -- Batch 175: the chevron pointing down, the symbol a slow sends falling.
   alice_chevrons_down = { parent = "M_OmFxSprite", texture = "T_fx_alice_chevrons_down", scalars = { Black = 0.02, Gain = 1.2, Halo = 1, Mono = 1 } },
+  -- 2026-11-13 redesign (docs/plans/2026-11-13-vfx-design-method.md): procedural shapes (M_OmFxShape) that stay sharp
+  -- at any size, their outline distorted and eroded by a tiling noise. Shape: 0 glow, 1 ring, 2 arc, 3 beam, 4 shard,
+  -- 5 bolt, 6 wheel, 7 flame (see the master's header).
+  shape_glow = { parent = "M_OmFxShape", textures = { Noise = "T_fx_alice_noise" }, scalars = { Shape = 0, Edge = 0.6, Core = 0.6, Distort = 0.08, NScale = 1.0 } },
+  shape_ring = { parent = "M_OmFxShape", textures = { Noise = "T_fx_alice_noise" }, scalars = { Shape = 1, Width = 0.14, Edge = 0.4, Core = 0.5, Distort = 0.04, Erode = 0.8, NScale = 2.0 } },
+  shape_arc = { parent = "M_OmFxShape", textures = { Noise = "T_fx_alice_noise" }, scalars = { Shape = 2, Width = 0.18, Span = 0.4, Edge = 0.3, Core = 0.8, Distort = 0.03, Erode = 0.9, NScale = 1.5, NSpeed = 0.8 } },
+  shape_beam = { parent = "M_OmFxShape", textures = { Noise = "T_fx_alice_noise" }, scalars = { Shape = 3, Width = 0.5, Edge = 0.5, Core = 1.0, Distort = 0.05, Erode = 0.6, NScale = 1.0, NSpeed = 1.5 } },
+  shape_shard = { parent = "M_OmFxShape", textures = { Noise = "T_fx_alice_noise" }, scalars = { Shape = 4, Width = 0.22, Span = 0.45, Edge = 0.1, Core = 0.8 } },
+  shape_bolt = { parent = "M_OmFxShape", textures = { Noise = "T_fx_alice_noise" }, scalars = { Shape = 5, Width = 0.2, Span = 0.35, Edge = 0.15, Core = 0.8, NScale = 1.0 } },
+  shape_wheel = { parent = "M_OmFxShape", textures = { Noise = "T_fx_alice_noise" }, scalars = { Shape = 6, Width = 0.07, Span = 8, Edge = 0.2, Core = 0.8 } },
+  shape_flame = { parent = "M_OmFxShape", textures = { Noise = "T_fx_alice_noise" }, scalars = { Shape = 7, Width = 0.32, Edge = 0.2, Core = 1.3, Distort = 0.35, Erode = 0.7, NScale = 1.2, NSpeed = 1.6 } },
+  -- A thin bright streak for sparks (velocity-aligned: the sprite's length is its motion), and the near-black soft disc
+  -- that presses the ground down under an effect (alpha-blended: the particle colour is dark).
+  shape_streak = { parent = "M_OmFxShape", textures = { Noise = "T_fx_alice_noise" }, scalars = { Shape = 3, Width = 0.9, Edge = 0.6, Core = 1.6 } },
+  shape_dark = { parent = "M_OmFxShape", textures = { Noise = "T_fx_alice_noise" }, scalars = { Shape = 0, Edge = 0.2, Core = 0, Distort = 0.06 } },
+  -- A finer wheel for a gun reticle: 4 segments with ticks, thin.
+  shape_reticle = { parent = "M_OmFxShape", textures = { Noise = "T_fx_alice_noise" }, scalars = { Shape = 6, Width = 0.04, Span = 4, Edge = 0.2, Core = 0.6 } },
+  -- A thin crescent (伊達政宗's helmet moon): a slim arc, a little eroded.
+  shape_crescent = { parent = "M_OmFxShape", textures = { Noise = "T_fx_alice_noise" }, scalars = { Shape = 2, Width = 0.07, Span = 0.45, Edge = 0.2, Core = 1.4, Erode = 0.5, NScale = 1.5 } },
 }

@@ -29,22 +29,28 @@ M.IMAGES = {
   -- T_Smoke_01, docs/plans/2026-11-13-vfx-alice-reference-map.md): white on black, the particle colour is the colour.
   alice_glow = { gain = 1.2, mono = 1 }, alice_flare_01 = { gain = 1.4, mono = 1 }, alice_flare_02 = { gain = 1.4, mono = 1 },
   alice_flare_03 = { gain = 1.6, mono = 1 }, alice_flare_08 = { gain = 1.4, mono = 1 }, alice_spark_streak = { gain = 1.4, mono = 1 },
-  alice_smoke = { cols = 8, gain = 0.7, mono = 1 },
+  alice_smoke = { cols = 4, gain = 0.7, mono = 1 },
   -- batch 168 (projectiles): T_Glow_01 G (the darkening glow under an effect), T_Flame_04 R (4 x 4 flame flipbook),
   -- T_Flare_09 B (a crisp four-point star) and T_SmallFlameLoop002 R (8 x 8 small flame loop).
   alice_modglow = { gain = 1.0, mono = 1 }, alice_flame = { cols = 4, gain = 1.2, mono = 1 }, alice_star4 = { gain = 1.4, mono = 1 },
-  alice_flameloop = { cols = 8, gain = 1.2, mono = 1 },
+  alice_flameloop = { cols = 4, gain = 1.2, mono = 1 },
   -- batch 169 (slashes): ALICE's M_BasicShape round (procedural there, drawn here): a disc fading to its edge, stretched
   -- into a slash line whose ends taper.
   alice_round = { gain = 1.0, mono = 1 },
   -- batch 170 (area bursts): T_Bubble G (ALICE's MI_Bubble_002), an 8 x 8 flipbook of a bubble cluster swelling and
   -- popping, as the fragments of NS_Mob_013_Virus_Explosion.
-  alice_bubble = { cols = 8, gain = 1.0, mono = 1 },
+  alice_bubble = { cols = 4, gain = 1.0, mono = 1 },
   -- batch 171 (buffs): T_Symbol_06 R (ALICE's healing cross, MI_Symbol_01) and T_Symbol_15 R turned upside down (its
   -- triple chevron, M_Debuff_DeclineArrow, pointing up for a buff).
   alice_cross = { gain = 1.0, mono = 1 }, alice_chevrons = { gain = 1.0, mono = 1 },
   -- batch 175: T_Symbol_15 R as it is, the triple chevron pointing down (ALICE's M_Debuff_DeclineArrow: a slow).
   alice_chevrons_down = { gain = 1.0, mono = 1 },
+  -- 2026-11-13 redesign (docs/plans/2026-11-13-vfx-design-method.md): T_Noise_05, a tiling noise M_OmFxShape samples at
+  -- two scales to distort and erode its procedural shapes. alice_smoke, alice_flameloop and alice_bubble were 8 x 8
+  -- flipbooks squeezed into 512 (64 px a frame); they are re-cut from their source (1024, 1024, 2048) as 4 x 4 of every
+  -- fourth frame (128 px a frame; the importer, OmFxFamilyBuilder.cpp, keeps images within 512), and M_OmFxSprite's
+  -- Blend crossfades frame to frame.
+  alice_noise = { gain = 1.0, mono = 1 },
   flame_sheet = { cols = 4, gain = 1.6 },
   flame_ember = { cols = 4, gain = 1.0 }, ring_thin_fire = { gain = 1.0 },
   smoke_sheet = { cols = 4, gain = 0.6, mono = 1 },
