@@ -82,27 +82,10 @@ return function(E)
   -- slowed). The iceberg comes down: a tall pale shard of light falling onto him, an icy flash, ice chips thrown up,
   -- a frost ring out to the real 335 edge and a wave of cold mist; 1.0 s.
   E.a34e_iceberg = function(L)
-    local fade = L.FADE
-    local r = radius(335)
-    local edge = r * 2
-    return L.system({
-      name = "NS_gen_a34e_iceberg",
-      comment = "A34 W iceberg: tall pale shard falling, icy flash, ice chips, cold mist wave, 1.0 s. No ring (vfx shape inventory 2026-11-12).",
-      props = { "Color Tint = (0.45, 0.8, 1.0, 1.0)" },
-      dur = 1.3,
-      bounds = ("box(%s, %s, -20.0, %s, %s, 800.0)"):format(-r - 150, -r - 150, r + 150, r + 150),
-      emitters = {
-        L.emitter({ name = "NE_Fall", comment = "Ice shard 180 x 520 cm coming down.", material = "gen_glow", life = 0.14, dur = 1.3, camera = 20, spawn = { L.pos(0, 0, 360) },
-          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(180.0, 520.0 * (1.0 - 0.6 * Particles.NormalizedAge)) * %s };"):format(L.S),
-            ("Position Particles.Position = hlsl { float3(0.0, 0.0, lerp(360.0, 120.0, Particles.NormalizedAge)) * %s };"):format(L.S), L.color(c(ICE, 1.1, "1.0")) } }),
-        L.glow({ name = "NE_Flash", comment = "Icy flash 340 cm.", material = "gen_glow", life = 0.18, at = 0.12, z = 60, from = 280, to = 380, color = c(SNOW, 0.9, fade) }),
-        L.ground({ name = "NE_Frost", comment = "Frosted floor over the area.", material = "gen_glow", life = 0.9, at = 0.12, from = edge * 0.7, to = edge * 0.95, z = 3, color = c(ICE, 0.5, PULSE) }),
-        L.sparks({ name = "NE_Chips", comment = "20 ice chips thrown up.", count = 20, at = 0.12, z = 40, radius = 40, speed = { 250, 650 }, up = 500, drag = 1.6, life = { 0.4, 0.7 },
-          size = { 10, 40 }, color = c(SNOW, 1.0, fade) }),
-        mist(L, { name = "NE_Mist", comment = "10 cold mist puffs rolling out.", count = 10, at = 0.12, dur = 1.3, z = 30, shape = ring(L, 60), size = { 140, 300 }, life = { 0.6, 0.9 }, alpha = "0.55",
-          vel = "AddVelocity(VelocityMode = FromPoint, RandomnessMode = SimulationDefaults, VelocitySpeed = RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = 400.0, Maximum = 700.0));" }),
-      },
-    })
+    -- (batch 170) ALICE's NS_Lea_ElectricBall_Explosion / NS_Mob_013_Virus_Explosion: the area's ground darkened, a huge
+    -- icy light and star, frost bubbles flung to the edge, sparks, the edge ring at the real 335.
+    return K.aarea(L, { name = "NS_gen_a34e_iceberg", comment = "A34 W iceberg (ALICE area burst): dark ground, huge icy light, star, frost bubbles to the edge, sparks, edge ring at the real radius; 0.8 s.",
+      tint = { 0.45, 0.8, 1.0 }, col = { 0.3, 1.4, 4.0 }, fallback = radius(335) * 2 })
   end
 
   -- -----------------------------------------------------------------------------------------------------------------

@@ -776,3 +776,23 @@
   | `NS_gen_a13t_slash` | 服部 R 煙霧中的攻擊 | 紫色 X |
 
 - **驗收：** 第 1 輪就通過，錄影在 `target/fxgen/b169/*_r1`。並排比對圖是 `docs/acceptance/2026-11-09-vfx-gen/ingame_b169_alice_compare.jpg`，ALICE 那邊是細長斬線加光點，omoba 三個斬擊都同型。
+
+## 第 170 批：範圍爆炸改 ALICE 型別
+
+- **參考：** NS_Lea_ElectricBall_Explosion 是一大片 0.1 s 閃光，加一片 Flare_15（貼圖是 T_Flare_08，已移植）；NS_Mob_013_Virus_Explosion 是能量泡膨脹後碎成泡泡碎片。NS_Elite_IceExplosion002 和 ElectricBall 的目錄截圖幾乎是空的，比對只用 Virus_Explosion。MI_Flare_10 用的 T_Flare_07 沒有 `.ubulk`（資料在 `.uexp` 內），這次沒解，閃光改用已移植的柔光。
+- **新貼圖：** `alice_bubble`，取 T_Bubble 的 G 通道（ALICE 的 MI_Bubble_002），8×8 的泡泡團膨脹後破掉的序列。材質實例是 `gen_alice_bubble`。
+- **`K.aarea`：**
+  - 地面先墊一片範圍大小的暗影。
+  - 範圍大小的柔光閃一下，0.12 s。
+  - 320 cm 的 flare_08 星芒，0.15 s。
+  - 12～16 團泡泡從中心水平往外甩，停在邊緣附近。
+  - 24 道火花。
+  - 真實半徑（`User.Radius`）的邊緣環。
+- **套用：** 冰山之襲 `NS_gen_a34e_iceberg`（335）、伊賀爆發 `NS_gen_a13r_iga_burst`（225）。這兩個 cue 實際都會打到範圍內所有人，所以需求表從「單體命中」改成「範圍（圓）」，才能畫邊緣環。
+- **錄影過程：** 共 3 輪。
+  - 第 1 輪：泡泡用球形發射，阻力又大，堆在目標頭上。
+  - 第 2 輪：改成圓環發射，泡泡還是往上飄。原因是 FromPoint 從原點算方向，而發射點在原點上方 80 cm。
+  - 第 3 輪：直接寫水平速度，泡泡往四周甩到邊緣，通過。
+- **驗收：** 錄影在 `target/fxgen/b170/*_r3`，並排比對圖是 `docs/acceptance/2026-11-09-vfx-gen/ingame_b170_alice_compare.jpg`。
+
+**待查清單（第 170 批）：** 範圍的地面暗影在亮草地上看不出來，和第 168 批的冰凍暗底是同一個問題。T_Glow_01 的亮區太集中，`gen_alice_dark` 在範圍尺寸下只有中心一小塊會變暗。要換一張邊緣較平的圓盤圖，例如 `alice_round`，或另做一張實心柔邊圓。

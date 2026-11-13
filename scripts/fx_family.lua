@@ -37,6 +37,9 @@ M.IMAGES = {
   -- batch 169 (slashes): ALICE's M_BasicShape round (procedural there, drawn here): a disc fading to its edge, stretched
   -- into a slash line whose ends taper.
   alice_round = { gain = 1.0, mono = 1 },
+  -- batch 170 (area bursts): T_Bubble G (ALICE's MI_Bubble_002), an 8 x 8 flipbook of a bubble cluster swelling and
+  -- popping, as the fragments of NS_Mob_013_Virus_Explosion.
+  alice_bubble = { cols = 8, gain = 1.0, mono = 1 },
   flame_sheet = { cols = 4, gain = 1.6 },
   flame_ember = { cols = 4, gain = 1.0 }, ring_thin_fire = { gain = 1.0 },
   smoke_sheet = { cols = 4, gain = 0.6, mono = 1 },

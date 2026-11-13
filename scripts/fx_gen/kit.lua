@@ -466,6 +466,34 @@ function K.aslash(L, o)
   return L.system({ name = o.name, comment = o.comment, props = tint(o.tint or { 1.0, 1.0, 1.0 }), dur = o.dur or 0.6, bounds = box(320, 320), emitters = e })
 end
 
+-- An area going off, after ALICE's NS_Lea_ElectricBall_Explosion and NS_Mob_013_Virus_Explosion (batch 170): the ground
+-- of the area pressed dark first, a huge short light (0.1 s) and a star flare (0.15 s, ALICE's Flare_15 is our
+-- flare_08), bubble clusters swelling as they are flung out toward the edge, sparks, and the edge ring at the skill's
+-- real radius (User.Radius; o.fallback diameter, hero cm). o: col, tint, k, z, bubbles (n), dur.
+function K.aarea(L, o)
+  local z, k = o.z or 80, o.k or 1.0
+  local d = K.area_diameter(o.fallback or 500)
+  local e = {
+    L.emitter({ name = "NE_Shadow", comment = "The area's ground pressed dark, 55 % fading.", material = "gen_alice_dark", life = 0.7, count = 1, dur = 1.0, face = "ground",
+      spawn = { L.pos(0, 0, 3) }, update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * %s * 1.1 * %s };"):format(d, L.S), L.color(c(SHADOW, 1.0, "0.55 * " .. L.FADE)) } }),
+    L.emitter({ name = "NE_Light", comment = "Huge light the size of the area, 0.1 s.", material = "gen_alice_glow", life = 0.12, count = 1, dur = 1.0, camera = 30,
+      spawn = { L.pos(0, 0, z) }, update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * %s * %s };"):format(d, L.S), L.color(hue(L, o.col, k * 1.2, L.FADE)) } }),
+    sprite(L, { name = "NE_Star", comment = "Star flare 320 cm, 0.15 s.", mat = "gen_alice_flare_08", life = 0.15, size = 320, curve = GROW_SHRINK, col = o.col, k = k * 3.0, z = z, spin = true }),
+    L.emitter({ name = "NE_Bubbles", comment = ("%d bubble clusters flung out toward the edge, swelling and popping."):format(o.bubbles or 16), material = "gen_alice_bubble",
+      life = { 0.45, 0.65 }, count = o.bubbles or 16, dur = 1.0, camera = 30,
+      spawn = { L.pos(0, 0, z), "ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = 30.0);",
+        -- flat out from the centre (FromPoint would aim them up: they start above it): with drag 1.0 they stop near the edge
+        ("Vector Particles.Velocity = hlsl { float3(normalize(Particles.Position.xy + float2(0.001, 0.0)), 0.15) * %s * 0.5 * lerp(0.75, 1.15, frac(Particles.MaterialRandom * 5.3)) * 2.2 * %s };"):format(d, L.S),
+        "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };" },
+      update = { "Drag(UseLinearDrag = true, Drag = 1.0, IgnoreMass = true);", SOLVE,
+        ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(60.0, 120.0, %s) * %s };"):format(A, L.S), L.color(hue(L, o.col, k * 2.0, L.FADE)) } }),
+    L.sparks({ name = "NE_Sparks", comment = "24 sparks flung out.", count = 24, z = z, radius = 20, speed = { 300, 700 }, drag = 3.0, life = { 0.25, 0.5 }, size = { 6, 36 },
+      material = "gen_alice_spark", color = hue(L, o.col, k * 3.0, L.FADE), camera = 30 }),
+  }
+  for _, edge in ipairs(K.edge(L, { fallback = o.fallback or 500, col = o.edge_col or o.col or { 1.0, 1.0, 1.0 }, k = (o.k or 1.0) * 1.2, life = 0.5 })) do e[#e + 1] = edge end
+  return L.system({ name = o.name, comment = o.comment, props = { tint(o.tint or { 1.0, 1.0, 1.0 })[1], K.RADIUS_PROP }, dur = o.dur or 0.8, bounds = box(1200, 600), emitters = e })
+end
+
 -- A cast on the caster, after ALICE's NS_Shibako_CastSpell: a bright light (250 cm, 0.5 s), a wide flare (300 cm,
 -- 0.25 s), 20 sparks thrown up, a puff of smoke and a faint wide light lingering. o: col, tint, k, z.
 function K.acast(L, o)

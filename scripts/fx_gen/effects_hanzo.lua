@@ -142,29 +142,9 @@ return function(E)
   -- an Iga ninjutsu burst. A ring of blades spinning out to the real 225 edge, a violet flash, a dark core, a floor
   -- ring at the edge and a puff of smoke, 0.55 s.
   E.a13r_iga_burst = function(L)
-    local fade = L.FADE
-    local edge = radius(225) * 2 -- 577 hero-cm across
-    return L.system({
-      name = "NS_gen_a13r_iga_burst",
-      comment = "A13 passive burst: violet flash, dark core, smoke, 0.55 s. No ring (vfx shape inventory 2026-11-12).",
-      props = { "Color Tint = (0.55, 0.4, 1.0, 1.0)" },
-      dur = 0.8,
-      bounds = ("box(%s, %s, -20.0, %s, %s, 340.0)"):format(-edge / 2 - 60, -edge / 2 - 60, edge / 2 + 60, edge / 2 + 60),
-      emitters = {
-        L.glow({ name = "NE_Core", comment = "Dark core 170 cm.", material = "shade", life = 0.24, z = 100, camera = 40, from = 150, to = 190, sort = -1,
-          color = L.rgb(0.02, 0.01, 0.05, "0.75 * " .. fade) }),
-        L.glow({ name = "NE_Flash", comment = "Violet flash 200 -> 300 cm.", material = "gen_glow", life = 0.18, z = 100, camera = 45, from = 200, to = 300,
-          color = L.tint(2.4, fade) }),
-        L.emitter({ name = "NE_Blades", comment = "Ring of blades spinning out to the 225 edge.", material = "gen_mist_cuts", life = 0.4, dur = 0.8, face = "ground",
-          spawn = { L.pos(0, 0, 30) },
-          update = { "float Particles.SpriteRotation = hlsl { Particles.NormalizedAge * 300.0 };",
-            ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(%s, %s, 1.0 - (1.0 - Particles.NormalizedAge) * (1.0 - Particles.NormalizedAge)) * %s };")
-              :format(L.num(edge * 0.35), L.num(edge), L.S),
-            L.color(L.rgb(STEEL[1], STEEL[2], STEEL[3], fade)) } }),
-        puffs(L, { name = "NE_Smoke", comment = "6 puffs of indigo smoke.", count = 6, dur = 0.8, life = { 0.45, 0.6 }, z = 70,
-          shape = ring(L, 30), speed = { 250, 450 }, drag = 3.0, size = { 100, 220 }, color = SMOKE:format("0.75 * " .. PULSE) }),
-      },
-    })
+    -- (batch 170) ALICE's area burst: dark ground, violet light and star, bubbles to the edge, sparks, edge at the real 225.
+    return K.aarea(L, { name = "NS_gen_a13r_iga_burst", comment = "A13 passive Iga burst (ALICE area burst): dark ground, violet light, star, bubbles to the edge, sparks, edge ring at the real radius; 0.7 s.",
+      tint = { 0.55, 0.4, 1.0 }, col = { 1.2, 0.5, 4.0 }, fallback = radius(225) * 2, bubbles = 12, dur = 0.7 })
   end
 
   -- -----------------------------------------------------------------------------------------------------------------

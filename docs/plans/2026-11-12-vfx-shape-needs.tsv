@@ -104,7 +104,7 @@ a12w_hide_ring	otani_yoshitsugu	範圍（圓）	範圍（圓）x1	NS_gen_a12w_pu
 a13d_vendetta_crit	hattori_hanzo	光束／連線	光束／連線x1	NS_gen_a13d_ambush	2
 a13d_vendetta_start	hattori_hanzo	增益狀態	增益狀態x1	NS_gen_a13d_shadow	0
 a13e_chain	hattori_hanzo	飛行體	飛行體x1	(通用規則)	-
-a13r_forge_spirit_explode	hattori_hanzo	單體命中	單體命中x1	NS_gen_a13r_iga_burst	1
+a13r_forge_spirit_explode	hattori_hanzo	範圍（圓）	範圍（圓）x1	NS_gen_a13r_iga_burst	1
 a13t_crit_dagger	hattori_hanzo	單體命中	單體命中x1	NS_gen_a13t_slash	0
 a13t_render_black	hattori_hanzo	增益狀態	增益狀態x1	NS_gen_a13d_shadow	0
 a13t_smoke	hattori_hanzo	範圍（圓）	範圍（圓）x1	NS_gen_a13t_smoke	2
@@ -282,7 +282,7 @@ a33t_mark_glow	honda_masanobu	減益狀態	減益狀態x1	NS_gen_a33t_mark	1
 a34e_20_frost	omatsu_v20	減益狀態	減益狀態x1	(通用規則)	-
 a34e_20_iceberg	omatsu_v20	範圍（圓）	範圍（圓）x1	(通用規則)	-
 a34e_frost	omatsu	減益狀態	減益狀態x1	NS_gen_a34_frostbite	0
-a34e_iceberg	omatsu	單體命中	單體命中x1	NS_gen_a34e_iceberg	1
+a34e_iceberg	omatsu	範圍（圓）	範圍（圓）x1	NS_gen_a34e_iceberg	1
 a34r_20_breath	omatsu_v20	飛行體	飛行體x1	(通用規則)	-
 a34r_20_frost	omatsu_v20	減益狀態	減益狀態x1	(通用規則)	-
 a34r_breath	omatsu	飛行體	飛行體x1	NS_gen_a34r_breath	0
