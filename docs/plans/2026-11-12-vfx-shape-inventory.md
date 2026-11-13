@@ -974,3 +974,14 @@
 | 命中 | `a25w_hit` |
 
 第 1 輪就通過。Q 導雷的速度是 3500，一兩格就飛到，錄影只看得到施放與命中。錄影在 `target/fxgen/b180/oda_r1`，並排比對圖是 `docs/acceptance/2026-11-09-vfx-gen/ingame_b180_alice_compare.jpg`。
+
+### 第 181 批：大熊朝秀（B26）8 個系統
+
+| 型別 | 系統 |
+|---|---|
+| 施放 | `b26e_swell`、`b26t_burst`（R 當者披靡） |
+| 範圍 | `b26d_clap`、`b26w_pulse`（Q 蓄力波，真實 500 半徑邊緣） |
+| 增益 | `b26e_fury`（W 血性狂怒）、`b26t_wings`、`b26w_charge` |
+| 命中 | `b26w_burn` |
+
+第 1 輪就通過，錄影在 `target/fxgen/b181/okuma_r1`，並排比對圖是 `docs/acceptance/2026-11-09-vfx-gen/ingame_b181_alice_compare.jpg`。

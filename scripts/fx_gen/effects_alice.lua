@@ -93,6 +93,15 @@ local ROWS = {
   { "NS_gen_a25w_bolt", "flight", { 0.75, 0.6, 1 } },
   { "NS_gen_a25w_cast", "cast", { 0.75, 0.6, 1 } },
   { "NS_gen_a25w_hit", "hit", { 0.75, 0.6, 1 } },
+  -- batch 181: 大熊朝秀 (okuma_tomohide)
+  { "NS_gen_b26e_swell", "cast", { 1, 0.1, 0.05 } },
+  { "NS_gen_b26d_clap", "area", { 0.55, 0.6, 1 } },
+  { "NS_gen_b26e_fury", "buff", { 1, 0.1, 0.05 } },
+  { "NS_gen_b26t_burst", "cast", { 1, 0.6, 0.15 } },
+  { "NS_gen_b26t_wings", "buff", { 1, 0.6, 0.15 } },
+  { "NS_gen_b26w_charge", "buff", { 1, 0.32, 0.05 } },
+  { "NS_gen_b26w_pulse", "area", { 1, 0.32, 0.05 } },
+  { "NS_gen_b26w_burn", "hit", { 1, 0.32, 0.05 } },
 }
 
 return function(E)
