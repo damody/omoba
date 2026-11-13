@@ -1059,3 +1059,13 @@
 | 減益 | `c08t_inside` |
 
 第 1 輪就通過：Q 血獵的施放光團、W 亂擊脫離的命中閃光、R 鬼吞之術的紫色減益漩渦、X 迷蹤步的增益暗底都正常。錄影在 `target/fxgen/b188/danzo_r1`，並排比對圖是 `docs/acceptance/2026-11-09-vfx-gen/ingame_b188_alice_compare.jpg`。
+
+### 第 189 批：香宗我部親泰（C10）7 個系統
+
+| 型別 | 系統 |
+|---|---|
+| 命中 | `c10e_cast`、`c10e_drain`、`c10r_cleave`、`c10t_shake` |
+| 減益 | `c10t_slowed`、`c10w_slowed` |
+| 飛行體 | `c10w_wave` |
+
+第 1 輪就通過：Q 黑龍波的飛行體與命中暗底、W 能量奪取的施放與吸取光團、R 無相天圓的震擊與緩速減益都正常。畫面上橘色的大虛線圈是前端的範圍提示，不是這批改的。`c10r_cleave` 這局沒有觸發，還沒實機確認。錄影在 `target/fxgen/b189/chikayasu_r1`，並排比對圖是 `docs/acceptance/2026-11-09-vfx-gen/ingame_b189_alice_compare.jpg`。

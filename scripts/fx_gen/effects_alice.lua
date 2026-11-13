@@ -154,6 +154,14 @@ local ROWS = {
   { "NS_gen_c08e_hit", "hit", { 0.73, 0.8, 0.93 } },
   { "NS_gen_c08t_inside", "debuff", { 0.47, 0.27, 0.73 } },
   { "NS_gen_c08w_hunt", "cast", { 0.87, 0.1, 0.1 } },
+  -- batch 189: 香宗我部親泰 (kosokabe_chikayasu)
+  { "NS_gen_c10e_cast", "hit", { 0.27, 0.47, 0.97 } },
+  { "NS_gen_c10r_cleave", "hit", { 0.73, 0.8, 0.93 } },
+  { "NS_gen_c10e_drain", "hit", { 0.27, 0.47, 0.97 } },
+  { "NS_gen_c10t_slowed", "debuff", { 0.53, 0.23, 0.87 } },
+  { "NS_gen_c10t_shake", "hit", { 0.53, 0.23, 0.87 } },
+  { "NS_gen_c10w_wave", "flight", { 0.53, 0.23, 0.87 } },
+  { "NS_gen_c10w_slowed", "debuff", { 0.53, 0.23, 0.87 } },
 }
 
 return function(E)
