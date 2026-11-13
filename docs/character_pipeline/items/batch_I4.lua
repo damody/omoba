@@ -924,7 +924,7 @@ return function(ctx)
           cast = { cast_point = "$cast_point" },
           cost = { mana = "$mana_cost", cooldown = "$cooldown", cooldown_start = "on_cast" },
           events = { on_cast = {
-            { op = "cue", id = "clockwerk_para_rocket_flare_explosion", at = "point" },
+            { op = "cue", id = "clockwerk_para_rocket_flare_explosion", at = "point", radius = "$radius" },
             { op = "cue", id = "fade_bolt_cast", at = "caster" },
             { op = "destroy_trees", at = "point", radius = "$radius" },
             { op = "for_each",

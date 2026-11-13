@@ -68,4 +68,38 @@ return function(E)
   -- `nyx_mana_burn_flames` (dragonfly spear burns a foe's mana). Blue flames licking up, sparks; 0.5 s, lean.
   E.item_mana_burn = function(L) return K.burst(L, { name = "NS_gen_item_mana_burn", comment = "Mana burn: blue flash, 5 blue flames licking up, sparks; no ring, 0.5 s; lean.",
     tint = t(MANA), col = MANA, flash = 130, flash_k = 1.3, flames = 5, flame_r = 40, sparks = { n = 6, speed = { 80, 160 }, up = 160 }, dur = 0.6 }) end
+
+  -- The item areas the rules had drawn with a non-area shape (vfx shape inventory 2026-11-13, batch 154): each now has
+  -- its edge at the skill's real radius (the cue carries `radius`; the fallback is the item's own radius).
+  local SPIKE = { 2.5, 2.6, 2.8 }       -- item_the_great_sword_of_spike
+  local OVERFLAME = { 3.0, 0.9, 0.25 }  -- item_the_overflame_art_of_war
+  local ANGER = { 3.0, 0.5, 0.2 }       -- item_the_great_sword_of_anger
+  local IGNITE = { 3.0, 1.6, 0.4 }      -- item_ignite_book
+  local TOTEM = { 0.8, 2.8, 1.0 }       -- item_healing_totem / item_glass_mitsutomo
+  local ICESTORM = { 1.6, 2.3, 3.0 }    -- item_ice_storm_book
+  local FROZEN = { 0.8, 2.6, 3.0 }      -- item_frozen_ring
+  local FUBUKI = { 2.2, 2.0, 3.0 }      -- item_fubuki_shoulders
+  -- `item_the_great_sword_of_spike` (spikes round the caster, radius 600). Steel flash, the edge, a crack, spikes up.
+  E.item_spike = function(L) return K.burst(L, { name = "NS_gen_item_spike", comment = "Sword of spikes: steel flash, edge ring at the skill's radius, crack, 14 spikes thrust up, 0.8 s.",
+    tint = t(SPIKE), col = SPIKE, flash = 200, area = true, ring = K.radius(600) * 2, ring_k = 1.3, crack = 260, sparks = { n = 14, ring = 120, speed = { 20, 60 }, up = 700, mat = "gen_streak", size = { 14, 120 }, k = 1.4 }, dur = 0.9 }) end
+  -- `overflame_chaos` (overflame art of war at the point, radius 650). Fire flash, the edge, flames.
+  E.item_overflame = function(L) return K.burst(L, { name = "NS_gen_item_overflame", comment = "Overflame: red-orange flash, edge ring at the skill's radius, 10 flames, embers, 0.9 s.",
+    tint = t(OVERFLAME), col = OVERFLAME, flash = 260, flash_k = 1.4, area = true, ring = K.radius(650) * 2, ring_k = 1.3, flames = 10, flame_r = 140, sparks = { n = 12, ring = 60, speed = { 200, 450 }, up = 260 }, dur = 1.0 }) end
+  -- `clockwerk_para_rocket_flare_explosion` (sword of anger at the point, radius 350). Red blast, the edge, debris.
+  E.item_anger_blast = function(L) return K.burst(L, { name = "NS_gen_item_anger_blast", comment = "Sword of anger blast: red flash, edge ring at the skill's radius, 14 sparks thrown up, 0.7 s.",
+    tint = t(ANGER), col = ANGER, flash = 220, flash_k = 1.5, area = true, ring = K.radius(350) * 2, ring_k = 1.3, sparks = { n = 14, ring = 30, speed = { 300, 600 }, up = 300 }, dur = 0.8 }) end
+  -- `ignite_book_blast` (ignite book at the point, radius 800). Amber flash, the edge, scorched crack, flames.
+  E.item_ignite = function(L) return K.burst(L, { name = "NS_gen_item_ignite", comment = "Ignite book: amber flash, edge ring at the skill's radius, crack, 8 flames, 0.9 s.",
+    tint = t(IGNITE), col = IGNITE, flash = 240, flash_k = 1.4, area = true, ring = K.radius(800) * 2, ring_k = 1.3, crack = 300, flames = 8, flame_r = 160, dur = 1.0 }) end
+  -- `healing_totem_relocate` (the totem moves to the point, radius 250). Green column, the edge, motes rising.
+  E.item_totem_move = function(L) return K.burst(L, { name = "NS_gen_item_totem_move", comment = "Healing totem relocate: green column, edge ring at the skill's radius, 10 motes rising, 0.8 s.",
+    tint = t(TOTEM), col = TOTEM, column = { w = 110, h = 360, mat = "gen_glow", life = 0.4, k = 1.6 }, flash = 160, area = true, ring = K.radius(250) * 2, ring_k = 1.3,
+    sparks = { n = 10, ring = 40, speed = { 10, 40 }, up = 300, mat = "gen_glow", size = { 8, 18 } }, dur = 0.9 }) end
+  -- The three frost novas round the caster: the ice storm book (450), the frozen ring (375), the fubuki shoulders (800).
+  E.item_icestorm_nova = function(L) return K.burst(L, { name = "NS_gen_item_icestorm_nova", comment = "Ice storm book nova: frost flash, edge ring at the skill's radius, 16 ice shards up, 0.8 s.",
+    tint = t(ICESTORM), col = ICESTORM, flash = 220, area = true, ring = K.radius(450) * 2, ring_k = 1.4, sparks = { n = 16, ring = 60, speed = { 100, 250 }, up = 420, mat = "gen_star", size = { 10, 26 }, k = 1.3 }, dur = 0.9 }) end
+  E.item_frozen_nova = function(L) return K.burst(L, { name = "NS_gen_item_frozen_nova", comment = "Frozen ring nova: cyan flash, edge ring at the skill's radius, frost crack, 12 shards, 0.8 s.",
+    tint = t(FROZEN), col = FROZEN, flash = 200, area = true, ring = K.radius(375) * 2, ring_k = 1.4, crack = 200, sparks = { n = 12, ring = 40, speed = { 250, 450 }, up = 150, mat = "gen_star", size = { 8, 22 } }, dur = 0.9 }) end
+  E.item_fubuki_nova = function(L) return K.burst(L, { name = "NS_gen_item_fubuki_nova", comment = "Fubuki crystal nova: pale violet flash, edge ring at the skill's radius, 18 crystals swept out, 0.9 s.",
+    tint = t(FUBUKI), col = FUBUKI, flash = 240, area = true, ring = K.radius(800) * 2, ring_k = 1.4, sparks = { n = 18, ring = 60, speed = { 500, 900 }, up = 120, mat = "gen_star", size = { 10, 28 }, k = 1.3 }, dur = 1.0 }) end
 end

@@ -93,7 +93,7 @@ return function(ctx)
                   amount = "select(not it.is_hero and has_tag(it, neutral), $damage * $neutral_pct, $damage)" },
                 { op = "apply_status", status = "frozen_ring_slow", to = "it" },
               } },
-            { op = "cue", id = "frozen_ring_nova", at = "caster" },
+            { op = "cue", id = "frozen_ring_nova", at = "caster", radius = "$radius" },
           } } },
         statuses = {
           { id = "frozen_ring_slow", duration = "$slow_time", stacking = "refresh", dispel = "basic", visibility = "debuff",
@@ -166,7 +166,7 @@ return function(ctx)
           cast = { immediate = true },
           cost = { mana = "$mana_cost", cooldown = "$cooldown", cooldown_start = "on_cast" },
           events = { on_cast = {
-            { op = "cue", id = "fubuki_crystal_nova", at = "caster" },
+            { op = "cue", id = "fubuki_crystal_nova", at = "caster", radius = "$radius" },
             { op = "apply_status", status = "fubuki_reactive", to = "caster" },
             { op = "reveal", at = "position(caster)", radius = "$vision_radius", duration = "$vision_time", teams = "own", ignore_terrain = true },
             { op = "for_each", select = { from = "caster", shape = "circle", radius = "$radius", team = "enemy", types = BASIC },
@@ -282,7 +282,7 @@ return function(ctx)
               lifetime = "$totem_lifetime", as = "u" },
             { op = "for_each", select = { from = "u", shape = "circle", radius = "$item_healing_totem.phase_radius", team = "ally", types = BASIC },
               actions = { { op = "apply_status", status = "healing_totem_phase", to = "it" } } },
-            { op = "cue", id = "healing_totem_relocate", at = "point" },
+            { op = "cue", id = "healing_totem_relocate", at = "point", radius = "$item_healing_totem.phase_radius" },
           } } },
         statuses = {
           { id = "glass_mitsutomo_unique", duration = "infinite", stacking = "refresh", dispel = "none", visibility = "hidden",
@@ -494,7 +494,7 @@ return function(ctx)
               lifetime = "$totem_lifetime", as = "u" },
             { op = "for_each", select = { from = "u", shape = "circle", radius = "$phase_radius", team = "ally", types = BASIC },
               actions = { { op = "apply_status", status = "healing_totem_phase", to = "it" } } },
-            { op = "cue", id = "healing_totem_relocate", at = "point" },
+            { op = "cue", id = "healing_totem_relocate", at = "point", radius = "$phase_radius" },
           } } },
         statuses = {
           { id = "healing_totem_regen", duration = "infinite", stacking = "refresh", dispel = "none", visibility = "buff",
@@ -603,7 +603,7 @@ return function(ctx)
                 { op = "remove_status", from = "it", dispel = "all", team_of_source = "ally", min_duration = "$dispel_min_duration",
                   exclude_source_tags = { "ultimate" }, source_is = { "has_ability", "alive" } },
               } },
-            { op = "cue", id = "ice_storm_nova", at = "caster" },
+            { op = "cue", id = "ice_storm_nova", at = "caster", radius = "$nova_radius" },
           } } },
         statuses = {
           { id = "ice_storm_root", duration = "$root_time", stacking = "refresh", dispel = "basic", visibility = "debuff",
@@ -667,7 +667,7 @@ return function(ctx)
         active = { kind = "active", target = { type = "point", range = "$cast_range", aoe_radius = "$radius" },
           cost = { cooldown = "$cooldown", mana = "$mana_cost", cooldown_start = "on_cast" },
           events = { on_cast = {
-            { op = "cue", id = "ignite_book_blast", at = "point" },
+            { op = "cue", id = "ignite_book_blast", at = "point", radius = "$radius" },
             { op = "for_each", select = { from = "point", shape = "circle", radius = "$radius", team = "enemy", types = { "all" } },
               actions = {
                 { op = "if", cond = "it.is_building",

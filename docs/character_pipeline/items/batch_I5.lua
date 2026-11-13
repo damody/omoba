@@ -510,7 +510,7 @@ return function(ctx)
           cost = { mana = "$mana_cost", cooldown = "$cooldown", cooldown_start = "on_cast",
             cooldown_groups = { { group = "overflame_family" } } },
           events = { on_cast = {
-            { op = "cue", id = "overflame_chaos", at = "point" },
+            { op = "cue", id = "overflame_chaos", at = "point", radius = "$radius" },
             { op = "repeat", interval = "$wave_interval", first = 0, count = "$waves", actions = {
               { op = "destroy_trees", at = "point", radius = "$radius" },
               { op = "for_each",

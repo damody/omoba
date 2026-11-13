@@ -441,3 +441,23 @@
 | `fire_scroll_cast` | 火之卷 | 700 | `NS_gen_item_fire_scroll`：橘色閃光、邊界圈、火焰 |
 
 錄影在 `target/fxgen/b153`，驗收圖 `ingame_b153_items.jpg`：四個邊界圈都張到實際範圍，範圍大到只露出一段弧；下方是風之卷的完整畫面。
+
+### 第 154 批：8 個道具範圍技加上實際邊界
+
+這 8 個道具範圍技原本由規則分到非範圍的系統（`NS_gen_slam`、`NS_gen_ice_burst`、`NS_gen_b04w_fire_hit`、`NS_gen_heal`），畫面上沒有範圍邊界。這批改成：
+
+- **觸發處補上半徑：** 7 個 cue 的 8 處觸發補上 `radius`（`docs/character_pipeline/items/batch_I1/I4/I5`）。`item_the_great_sword_of_spike` 本來就有帶。變更經 `land_to_live` 放回，items.dll 已重建。
+- **專屬範圍特效：** 每個 cue 各給一個專屬系統（`effects_items_2.lua`，`K.burst area = true`），邊界圈長到 `User.Radius`。
+
+| cue | 道具 | 半徑 | 系統 |
+|---|---|---|---|
+| `item_the_great_sword_of_spike` | 鬼丸國綱．銘刀 | 600 | `NS_gen_item_spike`：鋼色閃光、邊界、裂地、往上刺的尖刺 |
+| `overflame_chaos` | 大炎上之書 | 650 | `NS_gen_item_overflame`：紅橘閃光、邊界、火焰、火星 |
+| `clockwerk_para_rocket_flare_explosion` | 鬼徹．妖刀 | 350 | `NS_gen_item_anger_blast`：紅色爆炸、邊界、碎片 |
+| `ignite_book_blast` | 火計之書 | 800 | `NS_gen_item_ignite`：琥珀閃光、邊界、焦裂、火焰 |
+| `healing_totem_relocate` | 療癒圖騰、玻璃光友 | 250 | `NS_gen_item_totem_move`：綠色光柱、邊界、往上的光點 |
+| `ice_storm_nova` | 冰風暴之書 | 450 | `NS_gen_item_icestorm_nova`：霜光、邊界、往上的冰晶 |
+| `frozen_ring_nova` | 凍牙輪 | 375 | `NS_gen_item_frozen_nova`：青色閃光、邊界、霜裂、冰片 |
+| `fubuki_crystal_nova` | 吹雪護肩 | 800 | `NS_gen_item_fubuki_nova`：淡紫閃光、邊界、往外掃的冰晶 |
+
+錄影在 `target/fxgen/b154`，驗收圖 `ingame_b154_items.jpg`：8 個邊界都依各自半徑張開，例如怒刀 350、圖騰 250 明顯比火計之書 800 小。
