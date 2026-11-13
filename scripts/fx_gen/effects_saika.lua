@@ -1,6 +1,8 @@
 -- B01 雜賀孫市's own effects (docs/character_pipeline/packages/saika_magoichi/v3.lua), made for the FlowHMR motion set:
 -- the Saika gunners' captain. Black powder, amber muzzle fire and a touch of crimson. Same units and rules as
 -- effects.lua (hero centimetres, User.Scale).
+local K = require("fx_gen.kit")
+
 return function(E)
   local PULSE = "sin(3.1416 * Particles.NormalizedAge)"
   local SOLVE = "SolveForcesAndVelocity(WritetoPresolveProperties = true, ClampVelocity = false, LimitAcceleration = false, WritetoIntrinsicProperties = true);"
@@ -49,28 +51,10 @@ return function(E)
   -- `b01e_summon` (W 雜賀眾, at the point where a gunner is called in): he arrives in a smoke bomb. A flash, a puff
   -- of powder smoke thrown out, an amber ring on the floor and sparks; 0.9 s.
   E.b01e_muster = function(L)
-    local fade = L.FADE
-    return L.system({
-      name = "NS_gen_b01e_muster",
-      comment = "B01 W gunner called in: flash, powder smoke puff thrown out, amber floor ring, sparks, 0.9 s.",
-      props = { "Color Tint = (1.0, 0.6, 0.2, 1.0)" },
-      dur = 1.1,
-      bounds = "box(-320.0, -320.0, -20.0, 320.0, 320.0, 360.0)",
-      emitters = {
-        L.glow({ name = "NE_Flash", comment = "Flash 220 cm.", material = "gen_glow", life = 0.14, z = 90, camera = 30, from = 180, to = 260, color = L.tint(2.4, fade) }),
-        L.ground({ name = "NE_Ring", comment = "Amber floor ring 100 -> 300 cm.", material = "gen_ring", life = 0.45, from = 100, to = 300, ease = "out", z = 4,
-          color = L.rgb(AMBER[1] * 1.2, AMBER[2] * 1.2, AMBER[3] * 1.2, fade) }),
-        L.emitter({ name = "NE_Smoke", comment = "12 puffs of powder smoke thrown out.", material = "gen_smoke", life = { 0.6, 0.9 }, count = 12, dur = 1.1,
-          spawn = { L.pos(0, 0, 70), ring(L, 40),
-            "AddVelocity(VelocityMode = FromPoint, RandomnessMode = SimulationDefaults, VelocitySpeed = RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = 300.0, Maximum = 600.0));",
-            "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 80.0));", SPIN },
-          update = { "Drag(UseLinearDrag = true, Drag = 3.0, IgnoreMass = true);", SOLVE,
-            ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(120.0, 280.0, Particles.NormalizedAge) * %s };"):format(L.S),
-            L.color(SMOKE:format("0.75 * " .. PULSE)) } }),
-        L.sparks({ name = "NE_Sparks", comment = "14 amber sparks.", count = 14, z = 80, radius = 20, speed = { 300, 650 }, up = 200, drag = 3.0, life = { 0.2, 0.35 },
-          size = { 6, 34 }, color = L.rgb(AMBER[1] * 2, AMBER[2] * 2, AMBER[3] * 2, fade), camera = 30 }),
-      },
-    })
+    -- (batch 173) ALICE's NS_Lea_Drone_Spawn / NS_Mob_Appear: dark disc and amber glow on the ground, a column of light
+    -- where the gunner appears, bright glow, stars rising, sparks.
+    return K.asummon(L, { name = "NS_gen_b01e_muster", comment = "B01 W gunner called in (ALICE Drone_Spawn): dark disc, amber glow, column of light, bright glow, stars rising, sparks; 1.0 s.",
+      tint = { 1.0, 0.6, 0.2 }, col = { 4.0, 1.6, 0.25 } })
   end
 
   -- -----------------------------------------------------------------------------------------------------------------

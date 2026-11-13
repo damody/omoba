@@ -544,6 +544,32 @@ function K.adodge(L, o)
   return L.system({ name = o.name, comment = o.comment, props = tint(o.tint or { 1.0, 1.0, 1.0 }), dur = o.dur or 0.8, bounds = box(400, 350), emitters = e })
 end
 
+-- Something called in, after ALICE's NS_Lea_Drone_Spawn and NS_Mob_Appear (batch 173): a dark disc and a glow pressed on
+-- the ground, a column of light standing where it appears (ALICE's cylinder mesh, here a tall soft round sprite
+-- shrinking in width), a short bright glow (180 cm, 0.2 s), star twinkles rising up the column and a burst of sparks.
+-- o: col, tint, k, h (column height, cm), dur.
+function K.asummon(L, o)
+  local k, h = o.k or 1.0, o.h or 360
+  local e = {
+    L.ground({ name = "NE_Dark", comment = "Dark disc 240 cm on the ground, 50 % fading.", material = "gen_alice_dark", life = 0.8, count = 1, from = 220, to = 260, z = 3,
+      color = c(SHADOW, 1.0, "0.5 * " .. L.FADE) }),
+    L.ground({ name = "NE_Glow", comment = "Glow 200 cm on the ground.", material = "gen_alice_glow", life = 0.7, count = 1, from = 160, to = 220, z = 4,
+      color = hue(L, o.col, k * 1.5, L.FADE) }),
+    L.emitter({ name = "NE_Column", comment = ("Column of light %d cm tall, narrowing as it fades, 0.75 s."):format(h), material = "gen_alice_round", life = 0.75, count = 1, dur = 1.0, camera = 30,
+      spawn = { L.pos(0, 0, h / 2) },
+      update = { ("Vector2 Particles.SpriteSize = hlsl { float2(lerp(150.0, 40.0, %s), %s * lerp(0.6, 1.1, saturate(%s / 0.3))) * %s };"):format(A, L.num(h), A, L.S),
+        L.color(hue(L, o.col, k * 1.6, L.FADE)) } }),
+    sprite(L, { name = "NE_Light", comment = "Bright glow 180 cm, 0.2 s.", mat = "gen_alice_glow", life = 0.2, size = 180, curve = GROW_SHRINK, col = o.col, k = k * 3.0, z = 100 }),
+    L.emitter({ name = "NE_Stars", comment = "Star twinkles rising up the column, 15 a second for 0.6 s and 6 at once.", material = "gen_alice_star4", life = { 0.4, 0.7 }, rate = 15, dur = 0.6,
+      camera = 40, spawn = { L.pos(0, 0, 30), "ShapeLocation(ShapePrimitive = Cylinder, ApplyToParticlePosition = Apply, CylinderHeight = 200.0, CylinderRadius = 50.0);",
+        "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 160.0));" },
+      update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 34.0 * %s * %s };"):format(PULSE, L.S), L.color(hue(L, o.col, k * 3.0, "1.0")) } }),
+    L.sparks({ name = "NE_Sparks", comment = "16 sparks flung up and out.", count = 16, z = 60, radius = 30, speed = { 150, 400 }, up = 250, drag = 2.5, life = { 0.3, 0.6 }, size = { 5, 28 },
+      material = "gen_alice_spark", color = hue(L, o.col, k * 3.0, L.FADE), camera = 30 }),
+  }
+  return L.system({ name = o.name, comment = o.comment, props = tint(o.tint or { 1.0, 1.0, 1.0 }), dur = o.dur or 1.0, bounds = box(300, h + 200), emitters = e })
+end
+
 -- A cast on the caster, after ALICE's NS_Shibako_CastSpell: a bright light (250 cm, 0.5 s), a wide flare (300 cm,
 -- 0.25 s), 20 sparks thrown up, a puff of smoke and a faint wide light lingering. o: col, tint, k, z.
 function K.acast(L, o)

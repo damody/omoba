@@ -834,3 +834,19 @@
   - 第 2 輪改錄閃現鞋，落地處出現大片青色星芒光爆，通過。錄影在 `target/fxgen/b172/flash_r2`，並排比對圖是 `docs/acceptance/2026-11-09-vfx-gen/ingame_b172_alice_compare.jpg`。
 
 **待查清單（第 172 批）：** 服部 W 的閃現特效看不到。若要修，需要前端讓隱身單位上的一次性 cue 繼續播放，或把這兩個 cue 改成播在地面位置。這是前端 C++ 或 cue 規則的修改，不只是外觀。
+
+## 第 173 批：召喚改 ALICE 型別
+
+- **參考：** NS_Lea_Drone_Spawn 是圓筒網格光帶、180 cm 的 0.2 s 亮光，加上升的 Flare_23 星芒；NS_Mob_Appear 是依高度生成的圓筒光。圓筒在這裡用一張拉高的 `alice_round` sprite 代替，不搬網格。這批沒有新增貼圖。
+- **`K.asummon`：**
+  - 地面：暗色圓盤加一片柔光。
+  - 光柱：360 cm 高，前 0.3 s 長高，之後慢慢變細淡出。
+  - 180 cm 亮光，0.2 s。
+  - 四芒星沿光柱上升，前 0.6 s 每秒 15 顆。
+  - 16 道火花往上甩。
+- **套用：**
+  - `NS_gen_b01e_muster`：雜賀孫市 W 召來鐵砲手，琥珀色。
+  - `NS_gen_a04w_summon`：竹中重治召喚水式神，水藍色。
+
+  `NS_gen_b01e_muster` 舊火花的壽命範圍要換掉，被建置安全檢查擋下，只對這一個檔案用 `-Force`。
+- **驗收：** 第 1 輪就通過，錄影在 `target/fxgen/b173/*_r1`。並排比對圖是 `docs/acceptance/2026-11-09-vfx-gen/ingame_b173_alice_compare.jpg`，鐵砲手和式神都從光柱中出現，星芒沿光柱上升。
