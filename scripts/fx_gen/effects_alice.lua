@@ -203,6 +203,14 @@ local ROWS = {
   { "NS_gen_c05r_shock", "debuff", { 0.93, 0.83, 0.4 } },
   { "NS_gen_c05t_eclipse", "area", { 0.53, 0.27, 0.93 } },
   { "NS_gen_c05w_matsukaze", "buff", { 0.27, 0.87, 0.53 } },
+  -- batch 196: 石川數正 (ishikawa_kazumasa)
+  { "NS_gen_a03e_from_spider", "cast", { 0.7, 0.4, 1 } },
+  { "NS_gen_a03e_to_spider", "cast", { 0.7, 0.4, 1 } },
+  { "NS_gen_a03e_spider", "buff", { 0.7, 0.4, 1 } },
+  { "NS_gen_a03r_venom", "debuff", { 0.6, 1, 0.2 } },
+  { "NS_gen_a03w_infest", "debuff", { 0.6, 1, 0.2 } },
+  { "NS_gen_a03w_gu", "flight", { 0.6, 1, 0.2 } },
+  { "NS_gen_item_lifesteal", "cast", { 0.87, 0.17, 0.2 } },
 }
 
 return function(E)

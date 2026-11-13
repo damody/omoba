@@ -1155,3 +1155,14 @@
 - E 雷鳴豪槍：緩速減益的電光正常。
 
 錄影在 `target/fxgen/b195/keiji_r1`，並排比對圖是 `docs/acceptance/2026-11-09-vfx-gen/ingame_b195_alice_compare.jpg`。
+
+### 第 196 批：石川數正（A03）7 個系統
+
+| 型別 | 系統 |
+|---|---|
+| 自身施放 | `a03e_from_spider`、`a03e_to_spider`、`item_lifesteal` |
+| 增益 | `a03e_spider` |
+| 減益 | `a03r_venom`、`a03w_infest` |
+| 飛行體 | `a03w_gu` |
+
+清單把 `a03t_swarm`（R 蟲嗜群列）歸成飛行體。它其實是向前滾動、半徑 300～400 的大片蟲群，不是單一飛行體，所以移出這批，維持原樣。`item_lifesteal` 是道具共用的吸血特效。第 1 輪通過：Q 計步蠱的飛行體與寄生減益、W 蜘蛛化型的變身施放與增益、R 的毒減益、吸血回饋都正常。錄影在 `target/fxgen/b196/kazumasa_r1`，並排比對圖是 `docs/acceptance/2026-11-09-vfx-gen/ingame_b196_alice_compare.jpg`。
