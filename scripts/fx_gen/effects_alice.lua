@@ -68,6 +68,13 @@ local ROWS = {
   { "NS_gen_a24w_shot", "flight", { 1, 0.1, 0.05 } },
   { "NS_gen_a24w_cast", "cast", { 1, 0.1, 0.05 } },
   { "NS_gen_a24w_impact", "area", { 1, 0.1, 0.05 } },
+  -- batch 178: 風魔小太郎 (fuma_kotaro); left as they were: b02e_flame / b02e_trail (fire left on the ground as he
+  -- moves, not a buff) and b02r_shuriken (its flight never showed in the recording)
+  { "NS_gen_b02w_haze", "hit", { 0.6, 0.45, 0.9 } },
+  { "NS_gen_b02d_stealth", "buff", { 0.6, 0.45, 0.9 } },
+  { "NS_gen_b02d_vanish", "cast", { 0.6, 0.45, 0.9 } },
+  { "NS_gen_b02r_trap", "debuff", { 0.85, 0.9, 1 } },
+  { "NS_gen_b02t_crackle", "debuff", { 0.55, 0.6, 1 } },
 }
 
 return function(E)

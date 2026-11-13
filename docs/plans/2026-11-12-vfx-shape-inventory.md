@@ -937,3 +937,17 @@
 - **第 1 輪：** 護盾光、R 施放、噴血這些「自身周圍範圍」的 cue 其實沒有傳真實半徑，都畫成 500 cm 的預設邊緣環和大片暗影，好幾個疊在一起很雜亂。
 - **修正：** `K.edge` 加 `only_real`，邊緣環的透明度乘上 step(1, User.Radius)，沒有半徑就不畫。覆寫表的範圍型別一律打開 `only_real`，預設大小從 500 cm 改成 320 cm。
 - **第 2 輪：** 每個爆發都是身體大小，加上泡泡與暗影，沒有多餘的圈，通過。錄影在 `target/fxgen/b177/sakuma_r2`，並排比對圖是 `docs/acceptance/2026-11-09-vfx-gen/ingame_b177_alice_compare.jpg`。
+
+### 第 178 批：風魔小太郎（B02）5 個系統
+
+| 型別 | 系統 |
+|---|---|
+| 命中 | `b02w_haze`（Q 朧） |
+| 增益 | `b02d_stealth`（迷蹤步） |
+| 施放 | `b02d_vanish` |
+| 減益 | `b02r_trap`（E 陷阱定身）、`b02t_crackle`（R 四方導雷） |
+
+- **退回：** 原本也轉了另外 3 個，錄影後退回原樣。
+  - `b02e_flame`、`b02e_trail`：W 熾烈之徑在腳下留下的火焰。需求表把它們歸成增益，轉換後只剩一片暗圓，語意不對。
+  - `b02r_shuriken`：這局錄影看不到它飛行，無法確認。
+- **驗收：** 錄影在 `target/fxgen/b178/fuma_r1`，並排比對圖是 `docs/acceptance/2026-11-09-vfx-gen/ingame_b178_alice_compare.jpg`。
