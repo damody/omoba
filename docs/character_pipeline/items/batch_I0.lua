@@ -1126,7 +1126,7 @@ return function(ctx)
             { op = "for_each",
               select = { from = "caster", shape = "circle", radius = "$radius", team = "ally", types = BASIC, flags = { "include_magic_immune" } },
               actions = { { op = "apply_status", status = "fire_scroll_attack", to = "it" } } },
-            { op = "cue", id = "fire_scroll_cast", at = "caster" },
+            { op = "cue", id = "fire_scroll_cast", at = "caster", radius = "$radius" },
           } }, },
         statuses = {
           { id = "fire_scroll_attack", runtime_id = "modifier_fire_attack", duration = "$duration", stacking = "refresh", dispel = "basic", visibility = "buff",
@@ -1293,7 +1293,7 @@ return function(ctx)
             cooldown_groups = { { group = "flood_family" } } },
           events = { on_cast = {
             { op = "let", name = "at", value = "point" },
-            { op = "cue", id = "flood_book_water", at = "at" },
+            { op = "cue", id = "flood_book_water", at = "at", radius = "$radius" },
             { op = "for_each",
               select = { from = "at", shape = "circle", radius = "$radius", team = "enemy", types = BASIC },
               actions = {
@@ -1301,7 +1301,7 @@ return function(ctx)
                 { op = "apply_status", status = "flood_book_slow", to = "it", duration = "$initial_slow" },
               } },
             { op = "repeat", interval = "$tick", first = "$tick", count = "$ticks", actions = {
-              { op = "cue", id = "flood_book_water", at = "at" },
+              { op = "cue", id = "flood_book_water", at = "at", radius = "$radius" },
               { op = "for_each",
                 select = { from = "at", shape = "circle", radius = "$radius", team = "enemy", types = BASIC, flags = { "include_untargetable" } },
                 actions = { { op = "apply_status", status = "flood_book_slow", to = "it", duration = "$tick_slow" } } },

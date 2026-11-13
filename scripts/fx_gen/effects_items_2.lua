@@ -13,6 +13,26 @@ return function(E)
   local RATION = { 1.4, 2.8, 1.0 }      -- item_rations
   local MANA = { 1.0, 1.3, 3.0 }        -- item_the_great_spear_of_dragonfly mana burn
   local function t(col) return { col[1] / 3, col[2] / 3, col[3] / 3 } end
+  local FLOOD = { 0.6, 1.7, 3.0 }       -- item_flood_book
+  local WIND = { 1.4, 2.8, 2.2 }        -- the art of war wind chapters (item_d01_3_wind)
+  local DISEASE = { 1.8, 2.8, 0.7 }     -- item_the_great_sword_of_disease (stinger01)
+  local FIRE = { 3.0, 1.2, 0.35 }       -- item_fire_scroll
+
+  -- The area cues the rules had drawn with a fixed ring (vfx shape inventory 2026-11-13, batch 153): each now has its
+  -- edge at the skill's real radius (the cue carries `radius`; the fallback is the item's own radius).
+  -- `flood_book_water` (flood book at the point, radius 400, again each tick). Water flash, the edge, splashes.
+  E.item_flood = function(L) return K.burst(L, { name = "NS_gen_item_flood", comment = "Flood book: water flash, edge ring at the skill's radius, 14 splashes thrown up, 0.8 s.",
+    tint = t(FLOOD), col = FLOOD, flash = 220, area = true, ring = K.radius(400) * 2, ring_k = 1.3, sparks = { n = 14, ring = 80, speed = { 60, 160 }, up = 380, mat = "gen_glow", size = { 10, 24 }, k = 1.2 }, dur = 0.9 }) end
+  -- `item_d01_3_wind` (wind chapter shock round the caster, radius 900 to 1000 by the item). Wind flash, the edge,
+  -- streaks swept flat outward.
+  E.item_wind_shock = function(L) return K.burst(L, { name = "NS_gen_item_wind_shock", comment = "Wind chapter: jade-white flash, edge ring at the skill's radius, 18 streaks swept outward, 0.8 s.",
+    tint = t(WIND), col = WIND, flash = 200, area = true, ring = K.radius(900) * 2, ring_k = 1.3, sparks = { n = 18, ring = 60, speed = { 600, 1000 }, size = { 12, 90 }, k = 1.2 }, dur = 0.9 }) end
+  -- `stinger01` (sword of disease: allies within 800 of the caster). Sickly flash, the edge, motes rising.
+  E.item_disease = function(L) return K.burst(L, { name = "NS_gen_item_disease", comment = "Sword of disease: sickly green flash, edge ring at the skill's radius, 12 motes rising, 0.8 s.",
+    tint = t(DISEASE), col = DISEASE, flash = 200, area = true, ring = K.radius(800) * 2, ring_k = 1.3, sparks = { n = 12, ring = 60, speed = { 20, 60 }, up = 300, mat = "gen_glow", size = { 8, 20 }, k = 1.2 }, dur = 0.9 }) end
+  -- `fire_scroll_cast` (fire scroll: allies within 700 of the caster). Fire flash, the edge, flames.
+  E.item_fire_scroll = function(L) return K.burst(L, { name = "NS_gen_item_fire_scroll", comment = "Fire scroll: orange flash, edge ring at the skill's radius, 6 flames, 0.8 s.",
+    tint = t(FIRE), col = FIRE, flash = 220, flash_k = 1.3, area = true, ring = K.radius(700) * 2, ring_k = 1.3, flames = 6, flame_r = 70, dur = 0.9 }) end
 
   -- `thunderstorms_cloud` (thunderstorm book at the point, radius 600) and `thunderstorms_bolt` (each foe struck, 5 times).
   E.item_storm_cloud = function(L) return K.burst(L, { name = "NS_gen_item_storm_cloud", comment = "Thunderstorm book: storm-blue flash, edge ring at the skill's radius, storm smoke, 1.0 s.",

@@ -472,7 +472,7 @@ return function(ctx)
           cost = { mana = "$mana_cost", cooldown = "$cooldown", cooldown_groups = { { group = "wind_family", length = "caster" } } },
           events = { on_cast = {
             { op = "let", name = "at", value = "position(caster)" },
-            { op = "cue", id = "item_d01_3_wind", at = "at" },
+            { op = "cue", id = "item_d01_3_wind", at = "at", radius = "$wind_radius" },
             { op = "repeat", interval = "$wind_interval", first = "0", count = "$wind_ticks", actions = {
               { op = "for_each",
                 select = { from = "at", shape = "circle", radius = "$wind_radius", team = "ally", types = { "all" },
@@ -1013,7 +1013,7 @@ return function(ctx)
           cast = { immediate = true, cast_point = "$cast_point" },
           cost = { mana = "$mana_cost", cooldown = "$cooldown", cooldown_start = "on_cast" },
           events = { on_cast = {
-            { op = "cue", id = "stinger01", at = "caster" },
+            { op = "cue", id = "stinger01", at = "caster", radius = "$radius" },
             { op = "for_each",
               select = { from = "caster", shape = "circle", radius = "$radius", team = "ally", types = NO_HERO, flags = { "include_magic_immune" } },
               actions = {

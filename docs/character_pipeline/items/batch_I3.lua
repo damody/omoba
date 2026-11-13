@@ -436,7 +436,7 @@ return function(ctx)
                 { op = "apply_status", status = "red_spear_attack", to = "it" },
                 { op = "apply_status", status = "red_spear_fire_attack", to = "it" },
               } },
-            { op = "cue", id = "fire_scroll_cast", at = "caster" },
+            { op = "cue", id = "fire_scroll_cast", at = "caster", radius = "$radius" },
           } },
         },
         statuses = {

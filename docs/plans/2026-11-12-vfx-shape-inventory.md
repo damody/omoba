@@ -425,3 +425,19 @@
 - 引導進度環。
 
 重生與回城的生成特效還沒在錄影裡出現過，之後剛好錄到時再確認。
+
+### 第 153 批：補回 4 個道具範圍技的邊界圈（讀實際半徑）
+
+第 150 批拿掉共用系統的固定圈後，有 4 個道具範圍技跟著沒了邊界。這批把它們補回來，改用讀實際半徑的邊界圈：
+
+- **觸發處補上半徑：** 這 4 個 cue 的觸發（`docs/character_pipeline/items/`，共 9 處）原本沒帶 `radius`，前端拿不到實際範圍。這批補上 `radius = "$radius"`；風之陣用的是 `$wind_radius`。只影響表現參數，技能數值不變。變更經 `land_to_live` 放回，codegen、cargo 檢查都通過，items.dll 已重建。
+- **專屬範圍特效：** 每個 cue 各給一個專屬系統（`effects_items_2.lua`，`K.burst` 的 `area = true`），邊界圈長到 `User.Radius`。預設值是該道具自己的半徑。
+
+| cue | 道具 | 半徑 | 系統 |
+|---|---|---|---|
+| `flood_book_water` | 洪水書 | 400 | `NS_gen_item_flood`：水光、邊界圈、往上濺的水花 |
+| `item_d01_3_wind` | 風之卷、兵法風之卷等 | 900～1000（依道具） | `NS_gen_item_wind_shock`：翠白閃光、邊界圈、往外掃的風痕 |
+| `stinger01` | 疾病大太刀 | 800 | `NS_gen_item_disease`：病綠閃光、邊界圈、往上的光點 |
+| `fire_scroll_cast` | 火之卷 | 700 | `NS_gen_item_fire_scroll`：橘色閃光、邊界圈、火焰 |
+
+錄影在 `target/fxgen/b153`，驗收圖 `ingame_b153_items.jpg`：四個邊界圈都張到實際範圍，範圍大到只露出一段弧；下方是風之卷的完整畫面。

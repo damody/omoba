@@ -419,7 +419,7 @@ return function(ctx)
           events = { on_cast = {
             -- 1. 風之卷 Shock：中心固定在施放位置
             { op = "let", name = "at", value = "position(caster)" },
-            { op = "cue", id = "item_d01_3_wind", at = "at" },
+            { op = "cue", id = "item_d01_3_wind", at = "at", radius = "$radius" },
             { op = "repeat", interval = "$wind_interval", first = 0, count = "$wind_ticks", actions = {
               { op = "for_each",
                 select = { from = "at", shape = "circle", radius = "$radius", team = "ally", types = { "all" },
@@ -1313,7 +1313,7 @@ return function(ctx)
             cooldown_groups = { { group = "wind_family", length = "caster" } } },
           events = { on_cast = {
             { op = "let", name = "at", value = "position(caster)" },
-            { op = "cue", id = "item_d01_3_wind", at = "at" },
+            { op = "cue", id = "item_d01_3_wind", at = "at", radius = "$radius" },
             { op = "repeat", interval = "$wind_interval", first = 0, count = "$wind_ticks", actions = {
               { op = "for_each",
                 select = { from = "at", shape = "circle", radius = "$radius", team = "ally", types = { "all" },
