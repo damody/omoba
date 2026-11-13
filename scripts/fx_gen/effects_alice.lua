@@ -102,6 +102,15 @@ local ROWS = {
   { "NS_gen_b26w_charge", "buff", { 1, 0.32, 0.05 } },
   { "NS_gen_b26w_pulse", "area", { 1, 0.32, 0.05 } },
   { "NS_gen_b26w_burn", "hit", { 1, 0.32, 0.05 } },
+  -- batch 182: 毛利元就 (mori_motonari)
+  { "NS_gen_b05e_bolt", "hit", { 0.55, 0.6, 1 } },
+  { "NS_gen_b05e_cast", "area", { 0.55, 0.6, 1 } },
+  { "NS_gen_b05e_precast", "area", { 0.55, 0.6, 1 } },
+  { "NS_gen_b05e_wrath", "debuff", { 0.55, 0.6, 1 } },
+  { "NS_gen_b05r_armor", "buff", { 1, 0.8, 0.35 } },
+  { "NS_gen_b05r_bolt", "hit", { 1, 0.8, 0.35 } },
+  { "NS_gen_b05t_blind", "debuff", { 1, 0.8, 0.35 } },
+  { "NS_gen_b05t_burst", "area", { 0.55, 0.6, 1 } },
 }
 
 return function(E)

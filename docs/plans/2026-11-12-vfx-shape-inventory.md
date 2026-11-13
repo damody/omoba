@@ -985,3 +985,14 @@
 | 命中 | `b26w_burn` |
 
 第 1 輪就通過，錄影在 `target/fxgen/b181/okuma_r1`，並排比對圖是 `docs/acceptance/2026-11-09-vfx-gen/ingame_b181_alice_compare.jpg`。
+
+### 第 182 批：毛利元就（B05）8 個系統
+
+| 型別 | 系統 |
+|---|---|
+| 命中 | `b05e_bolt`（W 天雷擊）、`b05r_bolt` |
+| 範圍 | `b05e_cast`、`b05e_precast`、`b05t_burst`（R 氣霸西國） |
+| 減益 | `b05e_wrath`、`b05t_blind` |
+| 增益 | `b05r_armor`（E 三矢之訓，全地圖友方的護甲增益） |
+
+第 1 輪就通過。錄影在 `target/fxgen/b182/mori_r1`，並排比對圖是 `docs/acceptance/2026-11-09-vfx-gen/ingame_b182_alice_compare.jpg`。
