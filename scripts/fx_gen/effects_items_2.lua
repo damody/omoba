@@ -102,4 +102,50 @@ return function(E)
     tint = t(FROZEN), col = FROZEN, flash = 200, area = true, ring = K.radius(375) * 2, ring_k = 1.4, crack = 200, sparks = { n = 12, ring = 40, speed = { 250, 450 }, up = 150, mat = "gen_star", size = { 8, 22 } }, dur = 0.9 }) end
   E.item_fubuki_nova = function(L) return K.burst(L, { name = "NS_gen_item_fubuki_nova", comment = "Fubuki crystal nova: pale violet flash, edge ring at the skill's radius, 18 crystals swept out, 0.9 s.",
     tint = t(FUBUKI), col = FUBUKI, flash = 240, area = true, ring = K.radius(800) * 2, ring_k = 1.4, sparks = { n = 18, ring = 60, speed = { 500, 900 }, up = 120, mat = "gen_star", size = { 10, 28 }, k = 1.3 }, dur = 1.0 }) end
+
+  -- Item areas round the caster (vfx shape inventory 2026-11-13, batch 155): the edge at the skill's real radius.
+  local FLAMEWAR = { 3.0, 1.0, 0.3 }    -- the art of war flame chapters (item_d03_fire)
+  local KOUSETSU = { 3.0, 2.0, 0.6 }    -- item_kousetsusamonnji (fire_scroll_d03)
+  local RESTORE = { 2.8, 2.5, 1.0 }     -- item_contemporary_armor
+  local REVEAL = { 2.4, 2.4, 3.0 }      -- item_cross_spear
+  local INSIGHT = { 1.6, 2.8, 3.0 }     -- the insight gems and prophet armours
+  -- `item_d03_fire` (flame chapter: allies within 700 of the caster). Fire flash, the edge, flames round him.
+  E.item_flame_war = function(L) return K.burst(L, { name = "NS_gen_item_flame_war", comment = "Flame chapter: orange flash, edge ring at the skill's radius, 8 flames, 0.8 s.",
+    tint = t(FLAMEWAR), col = FLAMEWAR, flash = 220, flash_k = 1.3, area = true, ring = K.radius(700) * 2, ring_k = 1.3, flames = 8, flame_r = 80, dur = 0.9 }) end
+  -- `fire_scroll_d03` (kousetsu samonji: allies within 700). Gold-fire flash, the edge, sparks thrown up.
+  E.item_kousetsu = function(L) return K.burst(L, { name = "NS_gen_item_kousetsu", comment = "Kousetsu samonji: gold-fire flash, edge ring at the skill's radius, 14 sparks up, 0.8 s.",
+    tint = t(KOUSETSU), col = KOUSETSU, star = { mat = "gen_star", size = 160, spin = true }, flash = 200, area = true, ring = K.radius(700) * 2, ring_k = 1.3,
+    sparks = { n = 14, ring = 50, speed = { 60, 160 }, up = 520 }, dur = 0.9 }) end
+  -- `contemporary_armor_restore` (allies within 1200 restored). Soft gold column, the edge, motes rising.
+  E.item_restore = function(L) return K.burst(L, { name = "NS_gen_item_restore", comment = "Contemporary armour restore: soft gold column, edge ring at the skill's radius, 12 motes rising, 0.9 s.",
+    tint = t(RESTORE), col = RESTORE, column = { w = 120, h = 380, mat = "gen_glow", life = 0.45, k = 1.4 }, flash = 180, area = true, ring = K.radius(1200) * 2, ring_k = 1.2,
+    sparks = { n = 12, ring = 50, speed = { 10, 40 }, up = 300, mat = "gen_glow", size = { 8, 18 } }, dur = 1.0 }) end
+  -- `reveal_map` (cross spear: enemies within 1200 revealed) and `insight_gem_reveal_map` (the insight gems, 1200). A
+  -- glint over him and the edge sweeping out to the reach.
+  E.item_reveal = function(L) return K.burst(L, { name = "NS_gen_item_reveal", comment = "Cross spear reveal: white star over him, edge ring sweeping to the skill's radius, 0.9 s.",
+    tint = t(REVEAL), col = REVEAL, star = { mat = "gen_star", size = 200, spin = true }, z = 230, flash = 160, area = true, ring = K.radius(1200) * 2, ring_k = 1.3, dur = 1.0 }) end
+  E.item_insight = function(L) return K.burst(L, { name = "NS_gen_item_insight", comment = "Insight gem reveal: cyan star over him, glints, edge ring sweeping to the skill's radius, 0.9 s.",
+    tint = t(INSIGHT), col = INSIGHT, star = { mat = "gen_star", size = 180, spin = true }, z = 230, flash = 160, area = true, ring = K.radius(1200) * 2, ring_k = 1.3,
+    sparks = { n = 10, ring = 30, speed = { 150, 300 }, mat = "gen_star", size = { 8, 20 } }, dur = 1.0 }) end
+
+  -- Beams, blinks and arrivals (vfx shape inventory 2026-11-13, batch 156).
+  local MOON = { 2.4, 2.6, 3.0 }        -- item_moon_mirror
+  local FLASH = { 1.8, 2.6, 3.0 }       -- item_flash_ring / item_flash_shoes
+  local KAMI = { 3.0, 2.4, 1.6 }        -- item_kaminaobi
+  -- `moon_mirror_cast` (the moon mirror raised). A silver pillar and moon glints rising round him.
+  E.item_moon_cast = function(L) return K.rise(L, { name = "NS_gen_item_moon_cast", comment = "Moon mirror cast: silver pillar from the feet, 10 glints rising, body glow; 0.8 s.",
+    tint = t(MOON), col = MOON, column = { w = 80, h = 320, k = 1.3 }, motes = { n = 10, r = 40, up = 320, mat = "gen_star", size = { 8, 18 }, k = 1.5 }, glow = 150, glow_k = 0.6, dur = 0.9 }) end
+  -- `moon_mirror_wave` (from the mirror's current holder to each unit it reaches, `to` it). Silver light along it.
+  E.item_moon_wave = function(L) return K.beam(L, { name = "NS_gen_item_moon_wave", comment = "Moon mirror wave: silver light from the mirror to the unit, soft arc, flares; 0.5 s.",
+    tint = t(MOON), col = MOON, n = 50, w = 26, core_k = 1.4, arc = 16, arc_w = 40, mat = "gen_glow", arc_k = 0.9, flare = 100, dur = 0.6 }) end
+  -- `flash_ring_start` (flash ring / flash shoes: from where he stands to the point, `to` it). Afterimages along the
+  -- blink, a puff where he left and a flare where he lands.
+  E.item_blink = function(L) return K.dash(L, { name = "NS_gen_item_blink", comment = "Flash ring blink: 16 cyan afterimages along the path, puff where he left, flare where he lands; 0.6 s.",
+    tint = t(FLASH), col = FLASH, n = 16, w = 26, h = 160, puff = 140, puff_mat = "gen_glow", dur = 0.7 }) end
+  -- `flash_ring_end` (where he lands). A cyan star and sparks; no ring.
+  E.item_blink_land = function(L) return K.burst(L, { name = "NS_gen_item_blink_land", comment = "Flash ring landing: cyan star, flash, 10 sparks; no ring, 0.4 s.",
+    tint = t(FLASH), col = FLASH, star = { mat = "gen_star", size = 170, spin = true }, flash = 150, sparks = { n = 10, speed = { 250, 450 }, up = 60, size = { 8, 30 } }, dur = 0.5 }) end
+  -- `kaminaobi_glaive` (he appears at the unit and strikes). A gold crossed cut and a spray of glints.
+  E.item_kaminaobi = function(L) return K.slash(L, { name = "NS_gen_item_kaminaobi", comment = "Kaminaobi arrival: gold crossed cut, flash, spray of glints; 0.4 s.",
+    tint = t(KAMI), col = KAMI, cut = { mat = "gen_cut_cross", size = 220, k = 1.6 }, flash = 160, spray = { n = 10, speed = { 300, 550 }, size = { 8, 26 } }, dur = 0.5 }) end
 end

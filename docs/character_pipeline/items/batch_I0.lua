@@ -769,7 +769,7 @@ return function(ctx)
                 { op = "apply_status", status = "contemporary_block", to = "it" },
                 { op = "apply_status", status = "contemporary_block_lockout", to = "it" },
               } },
-            { op = "cue", id = "contemporary_armor_restore", at = "caster" },
+            { op = "cue", id = "contemporary_armor_restore", at = "caster", radius = "$block_radius" },
           } } },
         statuses = {
           { id = "contemporary_melee_guard", duration = "infinite", stacking = "keep", scope = "item_instance", unique_group = "contemporary_guard",
@@ -848,7 +848,7 @@ return function(ctx)
         active = { kind = "active", target = { type = "none", aoe_radius = "$indicator_radius" },
           cost = { cooldown = "$cooldown", cooldown_start = "on_cast" },
           events = { on_cast = {
-            { op = "cue", id = "reveal_map", at = "caster" },
+            { op = "cue", id = "reveal_map", at = "caster", radius = "$reveal_radius" },
             { op = "for_each",
               select = { from = "caster", shape = "circle", radius = "$reveal_radius", team = "enemy",
                 types = { "hero", "creep", "neutral", "summon", "building", "tower" }, flags = { "include_magic_immune", "include_invulnerable" } },
@@ -1236,7 +1236,7 @@ return function(ctx)
             cooldown_groups = { { group = "flash_family" } } },
           events = { on_cast = {
             { op = "dodge_projectiles", of = "caster", kind = "tracking", from_team = "any" },
-            { op = "cue", id = "flash_ring_start", at = "caster" },
+            { op = "cue", id = "flash_ring_start", at = "caster", to = "point" },
             { op = "if", cond = "distance(caster, point) < $min_blink",
               actions = { { op = "modify_cooldown", ability = "item_flash_shoes", of = "caster", mode = "end" } },
               otherwise = {

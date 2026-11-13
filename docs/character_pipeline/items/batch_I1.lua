@@ -733,7 +733,7 @@ return function(ctx)
           cost = { cooldown = "$cooldown", cooldown_start = "on_cast" },
           events = {
             on_cast = {
-              { op = "cue", id = "insight_gem_reveal_map", at = "caster" },
+              { op = "cue", id = "insight_gem_reveal_map", at = "caster", radius = "$active_radius" },
               { op = "for_each",
                 select = { from = "caster", shape = "circle", radius = "$active_radius", team = "enemy", types = { "hero", "creep", "neutral", "summon", "building" },
                   flags = { "include_magic_immune", "include_invulnerable" } },
@@ -790,7 +790,7 @@ return function(ctx)
           cost = { cooldown = "$cooldown", cooldown_start = "on_cast" },
           events = {
             on_cast = {
-              { op = "cue", id = "insight_gem_reveal_map", at = "caster" },
+              { op = "cue", id = "insight_gem_reveal_map", at = "caster", radius = "$active_radius" },
               { op = "for_each",
                 select = { from = "caster", shape = "circle", radius = "$active_radius", team = "enemy", types = { "hero", "creep", "neutral", "summon", "building" },
                   flags = { "include_magic_immune", "include_invulnerable" } },
@@ -840,7 +840,7 @@ return function(ctx)
           cost = { cooldown = "$cooldown", cooldown_start = "on_cast" },
           events = {
             on_cast = {
-              { op = "cue", id = "insight_gem_reveal_map", at = "caster" },
+              { op = "cue", id = "insight_gem_reveal_map", at = "caster", radius = "$active_radius" },
               { op = "for_each",
                 select = { from = "caster", shape = "circle", radius = "$active_radius", team = "enemy", types = { "hero", "creep", "neutral", "summon", "building" } },
                 actions = { { op = "apply_status", status = "insight_hero_reveal", to = "it" } } },
@@ -890,7 +890,7 @@ return function(ctx)
           cost = { cooldown = "$cooldown", cooldown_start = "on_cast" },
           events = {
             on_cast = {
-              { op = "cue", id = "insight_gem_reveal_map", at = "caster" },
+              { op = "cue", id = "insight_gem_reveal_map", at = "caster", radius = "$active_radius" },
               { op = "for_each",
                 select = { from = "caster", shape = "circle", radius = "$active_radius", team = "enemy", types = { "creep", "neutral", "summon", "building" },
                   flags = { "include_magic_immune", "include_invulnerable" } },
@@ -1201,7 +1201,7 @@ return function(ctx)
             { op = "for_each",
               select = { from = "caster", shape = "circle", radius = "$buff_radius", team = "ally", types = BASIC, flags = { "include_magic_immune" } },
               actions = { { op = "apply_status", status = "kousetsusamonnji_fire_attack", to = "it" } } },
-            { op = "cue", id = "fire_scroll_d03", at = "caster" },
+            { op = "cue", id = "fire_scroll_d03", at = "caster", radius = "$buff_radius" },
           } } },
         statuses = {
           { id = "kousetsusamonnji_crit", duration = "infinite", stacking = "refresh", scope = "item_instance", dispel = "basic", visibility = "hidden",

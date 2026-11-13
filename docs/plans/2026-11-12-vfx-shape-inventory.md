@@ -461,3 +461,20 @@
 | `fubuki_crystal_nova` | 吹雪護肩 | 800 | `NS_gen_item_fubuki_nova`：淡紫閃光、邊界、往外掃的冰晶 |
 
 錄影在 `target/fxgen/b154`，驗收圖 `ingame_b154_items.jpg`：8 個邊界都依各自半徑張開，例如怒刀 350、圖騰 250 明顯比火計之書 800 小。
+
+### 第 155 批：5 個以施放者為中心的道具範圍技
+
+這 5 個 cue 原本由規則分到 `NS_gen_b04w_fire_hit`、`NS_gen_heal`、`NS_gen_nova_shards`，沒有範圍邊界。這批改成：
+
+- **觸發處補上半徑：** 12 處觸發補上 `radius`（`batch_I0/I1/I3/I4/I5`、`pilot_b`），經 `land_to_live` 放回，items.dll 已重建。
+- **專屬範圍特效：** 每個 cue 各給一個專屬系統，邊界圈長到 `User.Radius`。
+
+| cue | 道具 | 半徑變數（預設值） | 系統 |
+|---|---|---|---|
+| `item_d03_fire` | 孫子兵法．火之章、兵法殘卷一 | `$radius`／`$buff_radius`（700） | `NS_gen_item_flame_war`：橘色閃光、邊界、火焰 |
+| `fire_scroll_d03` | 紅雪左文字 | `$buff_radius`（700） | `NS_gen_item_kousetsu`：金火星芒、邊界、往上的火花 |
+| `contemporary_armor_restore` | 當世具足 | `$block_radius`（1200） | `NS_gen_item_restore`：柔金光柱、邊界、往上的光點 |
+| `reveal_map` | 十字槍 | `$reveal_radius`（1200） | `NS_gen_item_reveal`：頭上白色星芒、掃到範圍的邊界 |
+| `insight_gem_reveal_map` | 洞察寶石系列、預言者鎧 | `$active_radius`（1200） | `NS_gen_item_insight`：頭上青色星芒、光點、掃到範圍的邊界 |
+
+錄影在 `target/fxgen/b155`，驗收圖 `ingame_b155_items.jpg`：上排是觸發後第 6 格，1200 範圍的圈已張出畫面；下排是同三個 cue 觸發後第 2 格，可以看到圈正在張開。

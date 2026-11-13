@@ -268,7 +268,7 @@ return function(ctx)
                     { op = "apply_status", status = "mountain_scroll_lockout", to = "it", duration = "$lockout_short" },
                   } },
                 } },
-              { op = "cue", id = "item_d03_fire", at = "caster" },
+              { op = "cue", id = "item_d03_fire", at = "caster", radius = "$radius" },
               -- 4. 風之卷：中心固定在施放位置
               { op = "let", name = "at", value = "position(caster)" },
               { op = "cue", id = "item_d01_3_wind", at = "at", radius = "$radius" },

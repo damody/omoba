@@ -334,7 +334,7 @@ return function(ctx)
                 flags = { "include_magic_immune" } },
               actions = { { op = "apply_status", status = "lost_art_1_fire", to = "it" } } },
             -- 3. 火之卷 Shock：只有粒子、音效與系列冷卻
-            { op = "cue", id = "item_d03_fire", at = "caster" },
+            { op = "cue", id = "item_d03_fire", at = "caster", radius = "$buff_radius" },
           } } },
         statuses = {
           { id = "lost_art_1_aura", duration = "infinite", stacking = "refresh", unique_group = "lost_art_of_war_1_aura",

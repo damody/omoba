@@ -261,7 +261,7 @@ return function(ctx)
             { op = "for_each",
               select = { from = "caster", shape = "circle", radius = "$radius", team = "ally", types = BASIC, flags = { "include_magic_immune" } },
               actions = { { op = "apply_status", status = "flame_chapter_fire", to = "it" } } },
-            { op = "cue", id = "item_d03_fire", at = "caster" },
+            { op = "cue", id = "item_d03_fire", at = "caster", radius = "$radius" },
           } }, },
         passive = {
           aura = { radius = "$aura_radius", team = "ally", types = BASIC, flags = { "include_magic_immune" }, include_self = true,

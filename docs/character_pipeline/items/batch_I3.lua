@@ -70,7 +70,7 @@ return function(ctx)
           cast = { immediate = true },
           cost = { cooldown = "$cooldown", cooldown_start = "on_cast" },
           events = { on_cast = {
-            { op = "cue", id = "insight_gem_reveal_map", at = "caster" },
+            { op = "cue", id = "insight_gem_reveal_map", at = "caster", radius = "$active_radius" },
             { op = "for_each",
               select = { from = "caster", shape = "circle", radius = "$active_radius", team = "enemy", types = REVEAL_TYPES,
                 flags = { "include_magic_immune" } },
@@ -142,7 +142,7 @@ return function(ctx)
           cast = { immediate = true },
           cost = { cooldown = "$cooldown", cooldown_start = "on_cast" },
           events = { on_cast = {
-            { op = "cue", id = "insight_gem_reveal_map", at = "caster" },
+            { op = "cue", id = "insight_gem_reveal_map", at = "caster", radius = "$active_radius" },
             { op = "for_each",
               select = { from = "caster", shape = "circle", radius = "$active_radius", team = "enemy", types = REVEAL_TYPES,
                 flags = { "include_magic_immune", "include_invulnerable" } },
