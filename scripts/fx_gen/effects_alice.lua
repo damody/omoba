@@ -1,0 +1,74 @@
+-- The ALICE types carried over to the rest of the generated effects (vfx batches 176 on, after the six shape classes of
+-- batches 167-173; docs/plans/2026-11-12-vfx-shape-inventory.md). Loaded last, so a system listed here replaces the
+-- older shape the hero or item file wrote. Each row names the system, the kit type its need calls for (the needs table
+-- docs/plans/2026-11-12-vfx-shape-needs.tsv) and the colour it already had (its registry tint); `col` is that colour
+-- saturated the alice-vfx way: the strongest channel to 4, the weaker ones pressed down (t / max) ^ 2.5, so a hue reads
+-- as a hue on a sunny map rather than going white.
+local K = require("fx_gen.kit")
+
+local function saturate(t)
+  local m = math.max(t[1], t[2], t[3], 0.001)
+  local col = {}
+  for i = 1, 3 do col[i] = math.floor(4.0 * (t[i] / m) ^ 2.5 * 100 + 0.5) / 100 end
+  return col
+end
+
+-- kind -> function(L, name, comment, tint, col, o)
+local KINDS = {
+  hit = function(L, name, comment, tint, col, o)
+    return K.ahit(L, { name = name, comment = comment, tint = tint, col = col, flare = { size = o.size or 130 }, sparks = o.sparks or 14, z = o.z or 95, dur = 0.7 })
+  end,
+  debuff = function(L, name, comment, tint, col, o)
+    return K.adebuff(L, { name = name, comment = comment, tint = tint, col = col, smoke_k = 0.8, drift = o.drift or -60, symbol = o.symbol, symbol_up = o.symbol_up,
+      flare_mat = o.flare_mat })
+  end,
+  buff = function(L, name, comment, tint, col, o)
+    return K.abuff(L, { name = name, comment = comment, tint = tint, col = col, symbol = o.symbol or "gen_alice_chevrons" })
+  end,
+  cast = function(L, name, comment, tint, col, o)
+    return K.acast(L, { name = name, comment = comment, tint = tint, col = col, z = o.z or 110 })
+  end,
+  area = function(L, name, comment, tint, col, o)
+    return K.aarea(L, { name = name, comment = comment, tint = tint, col = col, fallback = o.fallback or 500, bubbles = o.bubbles or 14 })
+  end,
+  flight = function(L, name, comment, tint, col, o)
+    return K.aflight(L, { name = name, comment = comment, tint = tint, col = col, z = o.z or 100, head = o.head or 60, streak = o.streak or 240, flame = o.flame })
+  end,
+  dodge = function(L, name, comment, tint, col, o)
+    return K.adodge(L, { name = name, comment = comment, tint = tint, col = col })
+  end,
+  summon = function(L, name, comment, tint, col, o)
+    return K.asummon(L, { name = name, comment = comment, tint = tint, col = col })
+  end,
+}
+local WHAT = {
+  hit = "a hit (ALICE Basic_Hit)", debuff = "a debuff (ALICE Debuff_*)", buff = "a buff (ALICE SmokeBuff_L / Item132_Heal)",
+  cast = "a cast (ALICE Shibako_CastSpell)", area = "an area burst (ALICE ElectricBall / Virus_Explosion)",
+  flight = "a flight (ALICE SubProjectile / CommonProjectile)", dodge = "a blink or dodge (ALICE Shibako_Dodge)", summon = "something called in (ALICE Drone_Spawn)",
+}
+
+-- { system, kind, tint, options }, batch by batch.
+local ROWS = {
+  -- batch 176: 大谷吉繼 (otani_yoshitsugu, A12)
+  { "NS_gen_a12f_arrow", "flight", { 0.4, 1.0, 0.85 } },
+  { "NS_gen_a12r_awe", "area", { 0.4, 1.0, 0.85 } },
+  { "NS_gen_a12r_daze", "debuff", { 0.4, 1.0, 0.85 }, { flare_mat = "gen_alice_star4", drift = 60 } },
+  { "NS_gen_a12w_hit", "hit", { 0.4, 1.0, 0.85 } },
+  { "NS_gen_a12w_flash", "area", { 0.4, 1.0, 0.85 } },
+  { "NS_gen_a12w_pull", "area", { 0.4, 1.0, 0.85 } },
+  { "NS_gen_a12d_ready", "cast", { 0.4, 1.0, 0.85 } },
+  { "NS_gen_a12t_cast", "cast", { 0.4, 1.0, 0.85 } },
+}
+
+return function(E)
+  for _, row in ipairs(ROWS) do
+    local name, kind, tint, o = row[1], row[2], row[3], row[4] or {}
+    local key = name:gsub("^NS_gen_", "")
+    assert(E[key], "effects_alice: no effect " .. key .. " to replace")
+    assert(KINDS[kind], "effects_alice: unknown kind " .. kind)
+    local col = saturate(tint)
+    E[key] = function(L)
+      return KINDS[kind](L, name, ("%s, %s; carried over in the ALICE batches."):format(name, WHAT[kind]), tint, col, o)
+    end
+  end
+end
