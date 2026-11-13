@@ -168,4 +168,37 @@ return function(E)
   -- `dropped_tango_aura` (on each minion the sword of disease strengthens): a sickly glow and sparks; no ring.
   E.item_minion_buff = function(L) return K.status(L, { name = "NS_gen_item_minion_buff", comment = "Sword of disease minion buff: sickly glow, sparks rising; loops. No ring (a buff on the unit).",
     tint = t(MINION), col = MINION, glow = { size = 110, z = 70, k = 0.5 }, motes = { n = 4, up = 140, size = { 5, 12 }, k = 1.3 } }) end
+
+  -- Item hits on one unit, and two that are an area round the unit struck (vfx shape inventory 2026-11-13, batch 158).
+  local IZUMI = { 3.0, 2.6, 1.2 }       -- item_izuminokami_kanesada
+  local BIZEN = { 2.8, 2.8, 1.6 }       -- item_bizennosafunekanemitsu
+  local KOKUMO = { 1.2, 2.2, 3.0 }      -- item_kokumo
+  local THIEF = { 1.6, 0.9, 3.0 }       -- item_mana_thief / the new moon sword (nyx_mana_burn)
+  local SPELLBOOK = { 2.4, 1.2, 3.0 }   -- item_spell_book
+  local DRAIN = { 3.0, 0.4, 0.6 }       -- item_the_great_sword_of_drain
+  local YUBASHIRI = { 1.8, 2.6, 3.0 }   -- item_yubashiri
+  -- `izuminokami_holy_bolt` (on the unit). A gold bolt from above, a star and sparks; no ring.
+  E.item_izumi_bolt = function(L) return K.burst(L, { name = "NS_gen_item_izumi_bolt", comment = "Izuminokami holy bolt: gold bolt from above, star, sparks; no ring, 0.5 s.",
+    tint = t(IZUMI), col = IZUMI, column = { w = 100, h = 420, mat = "gen_bolt", life = 0.25, k = 2.0 }, star = { mat = "gen_star", size = 150, spin = true }, sparks = { n = 8, speed = { 200, 380 }, up = 80 }, dur = 0.6 }) end
+  -- `bizen_holy_bolt` (on the unit, slowing foes within 300 of it). A gold-white bolt, the edge.
+  E.item_bizen_bolt = function(L) return K.burst(L, { name = "NS_gen_item_bizen_bolt", comment = "Bizen holy bolt: gold-white bolt, flash, edge ring at the skill's radius, 0.7 s.",
+    tint = t(BIZEN), col = BIZEN, column = { w = 110, h = 420, mat = "gen_bolt", life = 0.28, k = 2.0 }, flash = 180, area = true, ring = K.radius(300) * 2, ring_k = 1.3, dur = 0.8 }) end
+  -- `kokumo_frost_nova` (round the unit struck: 400 on the active, 225 on the proc). Frost flash, the edge, shards.
+  E.item_kokumo_nova = function(L) return K.burst(L, { name = "NS_gen_item_kokumo_nova", comment = "Kokumo frost nova: frost flash, edge ring at the skill's radius, 10 shards out, 0.6 s.",
+    tint = t(KOKUMO), col = KOKUMO, flash = 170, area = true, ring = K.radius(400) * 2, ring_k = 1.3, sparks = { n = 10, ring = 20, speed = { 250, 450 }, up = 80, mat = "gen_star", size = { 8, 22 } }, dur = 0.7 }) end
+  -- `nyx_mana_burn` (the unit's mana burnt). A violet star drawn in and sparks thrown out; no ring.
+  E.item_mana_thief = function(L) return K.burst(L, { name = "NS_gen_item_mana_thief", comment = "Mana thief burn: violet star, flash, 8 sparks out; no ring, 0.4 s; lean.",
+    tint = t(THIEF), col = THIEF, star = { mat = "gen_star", size = 140, spin = true }, flash = 120, sparks = { n = 8, speed = { 200, 400 }, up = 60 }, dur = 0.5 }) end
+  -- `spell_book_hit` (on the unit). An arcane crossed mark and glints; no ring.
+  E.item_spellbook_hit = function(L) return K.slash(L, { name = "NS_gen_item_spellbook_hit", comment = "Spell book hit: violet crossed mark, flash, glints; 0.4 s.",
+    tint = t(SPELLBOOK), col = SPELLBOOK, cut = { mat = "gen_cut_cross", size = 160, k = 1.5 }, flash = 130, spray = { n = 8, speed = { 200, 400 }, size = { 6, 18 }, mat = "gen_star" }, dur = 0.5 }) end
+  -- `ta_focal_base_attack_explosion` (the drain sword's hit). A crimson cut and blood drops; no ring.
+  E.item_drain_hit = function(L) return K.slash(L, { name = "NS_gen_item_drain_hit", comment = "Drain sword hit: crimson cut, flash, drops; 0.35 s; lean.",
+    tint = t(DRAIN), col = DRAIN, cut = { size = 170, k = 1.5 }, flash = 110, spray = { n = 6, speed = { 200, 380 }, size = { 6, 16 } }, dur = 0.45 }) end
+  -- `spike_toss` (each unit the spikes throw up). Steel spikes bursting up under it; no ring.
+  E.item_spike_toss = function(L) return K.burst(L, { name = "NS_gen_item_spike_toss", comment = "Spike toss: steel spikes bursting up under the unit, flash; no ring, 0.5 s.",
+    tint = t(SPIKE), col = SPIKE, flash = 110, sparks = { n = 8, ring = 30, speed = { 10, 40 }, up = 650, mat = "gen_streak", size = { 12, 100 }, k = 1.4, z = 10 }, dur = 0.6 }) end
+  -- `frost_nova` (yubashiri on the unit). A frost star, cold flash and shards; no ring.
+  E.item_yubashiri_frost = function(L) return K.burst(L, { name = "NS_gen_item_yubashiri_frost", comment = "Yubashiri frost: frost star, cold flash, 8 shards; no ring, 0.5 s.",
+    tint = t(YUBASHIRI), col = YUBASHIRI, star = { mat = "gen_star", size = 150, spin = true }, flash = 140, sparks = { n = 8, speed = { 200, 400 }, up = 100, mat = "gen_star", size = { 6, 18 } }, dur = 0.6 }) end
 end

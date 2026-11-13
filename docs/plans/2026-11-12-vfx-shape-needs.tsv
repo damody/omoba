@@ -557,7 +557,7 @@ b36w_move_slow	naoe_kanetsugu	減益狀態	減益狀態x1	(通用規則)	-
 b36w_seal	naoe_kanetsugu	範圍（圓）	範圍（圓）x1	NS_gen_b36w_seal	1
 b36w_strike	naoe_kanetsugu	範圍（圓）	範圍（圓）x1	NS_gen_b36w_strike	2
 big_tachi_crit_blur	item	狀態（隱藏/其他）	狀態（隱藏/其他）x1	(通用規則)	-
-bizen_holy_bolt	item	單體命中	單體命中x1	(通用規則)	-
+bizen_holy_bolt	item	範圍（圓）	範圍（圓）x1	(通用規則)	-
 black_hole_loop	item	自身施放	自身施放x1	(通用規則)	-
 blink_dagger_end	hattori_hanzo	其他	其他x1;位移軌跡x1	NS_gen_a13w_poof	0
 blink_dagger_start	hattori_hanzo	其他	其他x1;位移軌跡x1	NS_gen_a13w_poof	0
@@ -816,7 +816,7 @@ item_the_great_sword_of_spike	item	範圍（圓）	範圍（圓）x1	(通用規�
 izuminokami_holy_bolt	item	單體命中	單體命中x1	(通用規則)	-
 kaminaobi_glaive	item	位移軌跡	位移軌跡x1	(通用規則)	-
 kisyosennfuyuzuki_bolt	item	飛行體	飛行體x1	(通用規則)	-
-kokumo_frost_nova	item	單體命中	單體命中x2	(通用規則)	-
+kokumo_frost_nova	item	範圍（圓）	範圍（圓）x2	(通用規則)	-
 lone_druid_rabid_glow	item	增益狀態	增益狀態x2	(通用規則)	-
 magic_talisman_block	item	自身施放	自身施放x1	(通用規則)	-
 magic_talisman_protection	item	增益狀態	增益狀態x1	(通用規則)	-

@@ -415,7 +415,7 @@ return function(ctx)
               select = { from = "target", shape = "circle", radius = "$slow_radius", team = "enemy", types = BASIC, flags = { "include_magic_immune" } },
               actions = { { op = "apply_status", status = "bizen_slow", to = "it" } } },
             { op = "heal", to = "target", amount = "$heal" },
-            { op = "cue", id = "bizen_holy_bolt", at = "target" },
+            { op = "cue", id = "bizen_holy_bolt", at = "target", radius = "$slow_radius" },
           } } },
         statuses = {
           { id = "bizen_frenzy", duration = "$buff_duration", stacking = { max = "$max_stacks" }, dispel = "basic", visibility = "buff",

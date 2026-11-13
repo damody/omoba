@@ -510,3 +510,19 @@
 - **錄影：** 被動道具要加 `--attack` 才錄得到。錄影在 `target/fxgen/b157/r1`，驗收圖 `ingame_b157_items.jpg`：火鎧的火焰與邊界弧、白糸威的銀光、圖騰回復。
 - **未實機錄到：** `dropped_tango_aura`。它只掛在己方小兵身上，道具 spotlight 沒有小兵。
 - **待查（前端）：** 讓狀態 cue 也帶光環半徑，需要改前端 `SyncStatusCue`，這批沒有動。
+
+### 第 158 批：道具命中，以及兩個以目標為中心的範圍
+
+| cue | 道具 | 改成 |
+|---|---|---|
+| `izuminokami_holy_bolt` | 和泉守兼定 | `NS_gen_item_izumi_bolt`：從上方落下的金色雷、星芒、火花 |
+| `bizen_holy_bolt` | 備前兼光 | `NS_gen_item_bizen_bolt`：金白落雷、閃光，加上 `$slow_radius`（300）的邊界 |
+| `kokumo_frost_nova` | 凍雲 | `NS_gen_item_kokumo_nova`：霜光、邊界、冰片。主動用 `$active_radius`（400），觸發用 `$proc_radius`（225） |
+| `nyx_mana_burn` | 偷法者、新月大太刀 | `NS_gen_item_mana_thief`：紫色星芒、閃光、火花 |
+| `spell_book_hit` | 法術書 | `NS_gen_item_spellbook_hit`：紫色交叉印、光點（`K.slash`） |
+| `ta_focal_base_attack_explosion` | 吉光骨食 | `NS_gen_item_drain_hit`：深紅斬痕、血滴（`K.slash`） |
+| `spike_toss` | 鬼丸國綱．銘刀（被拋起的單位） | `NS_gen_item_spike_toss`：從單位腳下刺出的鋼刺 |
+| `frost_nova` | 雪走 | `NS_gen_item_yubashiri_frost`：霜星、冷光、冰片 |
+
+- **需求表修正：** `kokumo_frost_nova` 和 `bizen_holy_bolt` 在目標周圍有範圍濺射或緩速，從「單體命中」改成「範圍（圓）」。觸發處補上 `radius`（`batch_I0`、`batch_I1` 共 3 處），經 `land_to_live` 放回，items.dll 已重建。
+- **錄影：** 在 `target/fxgen/b158`（r3 用 `--attack`），驗收圖 `ingame_b158_items.jpg`。吉光骨食那兩格的大火與橘圈是這把刀附帶的火鎧光環（500）。鬼丸那格的大圈是它自己的範圍技 `item_the_great_sword_of_spike`。

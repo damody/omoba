@@ -1105,7 +1105,7 @@ return function(ctx)
               actions = { { op = "apply_status", status = "kokumo_slow", to = "it", duration = "$active_slow_time" } } },
             { op = "for_each", select = { from = "target", shape = "circle", radius = "$active_radius", team = "enemy", types = BASIC, exclude = "target" },
               actions = { { op = "damage", to = "it", type = "magical", amount = "$active_splash" } } },
-            { op = "cue", id = "kokumo_frost_nova", at = "target" },
+            { op = "cue", id = "kokumo_frost_nova", at = "target", radius = "$active_radius" },
           } } },
         statuses = {
           { id = "kokumo_proc", duration = "infinite", stacking = "refresh", dispel = "none", visibility = "hidden",
@@ -1125,7 +1125,7 @@ return function(ctx)
                     { op = "for_each",
                       select = { from = "event.target", shape = "circle", radius = "$proc_radius", team = "enemy", types = BASIC, exclude = "event.target" },
                       actions = { { op = "damage", to = "it", type = "magical", amount = "$proc_splash" } } },
-                    { op = "cue", id = "kokumo_frost_nova", at = "event.target" },
+                    { op = "cue", id = "kokumo_frost_nova", at = "event.target", radius = "$proc_radius" },
                   } },
               } },
             },
