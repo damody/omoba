@@ -377,8 +377,8 @@ end
 function K.adebuff(L, o)
   local e = {
     -- (batch 168) the ground round the unit pressed down first, so the colour reads on a sunny map (alice-vfx 通則).
-    L.ground({ name = "NE_Dark", comment = "Dark soft shadow 230 cm on the ground under the unit, 50 %.", material = "gen_alice_dark", life = 0.1, rate = 10,
-      loop = "Infinite", from = 230, to = 230, z = 3, color = c(o.dark or SHADOW, 1.0, "0.5") }),
+    L.ground({ name = "NE_Dark", comment = "Dark soft shadow 300 cm on the ground under the unit, 90 %.", material = "gen_alice_dark", life = 0.1, rate = 10,
+      loop = "Infinite", from = 300, to = 300, z = 3, color = c(o.dark or SHADOW, 1.0, "0.9") }),
     L.emitter({ name = "NE_Smoke", comment = "Smoke flipbook round the body, 3 a second.", material = "gen_alice_smoke", life = { 1.0, 1.4 }, rate = 3, loop = "Infinite",
       camera = 20, spawn = { L.pos(0, 0, 80), "ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = 40.0);",
         "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };", ("AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, %s));"):format(L.num(o.smoke_up or 20)) },
@@ -399,8 +399,8 @@ end
 function K.aflight(L, o)
   local z, k, head = o.z or 110, o.k or 1.0, o.head or 70
   local e = {
-    sprite(L, { name = "NE_Dark", comment = ("Dark soft shadow %d cm under the flight, 40 %%."):format(math.floor(head * 2.6)), mat = "gen_alice_dark", life = 0.06, rate = 25, loop = "Infinite",
-      size = head * 2.6, col = o.dark or SHADOW, alpha = "0.4", z = z, camera = 0 }),
+    sprite(L, { name = "NE_Dark", comment = ("Dark soft shadow %d cm under the flight, 60 %%."):format(math.floor(head * 2.6)), mat = "gen_alice_dark", life = 0.06, rate = 25, loop = "Infinite",
+      size = head * 2.6, col = o.dark or SHADOW, alpha = "0.6", z = z, camera = 0 }),
     sprite(L, { name = "NE_Core", comment = ("Core %d cm."):format(head), mat = "gen_alice_glow", life = 0.06, rate = 25, loop = "Infinite", size = head,
       col = o.col, k = k * 3.0, alpha = "1.0", z = z, camera = 30 }),
     sprite(L, { name = "NE_Star", comment = ("Four-point star %d cm, turning."):format(math.floor(head * 1.4)), mat = "gen_alice_star4", life = 0.08, rate = 25, loop = "Infinite",
@@ -422,6 +422,10 @@ function K.aflight(L, o)
     -- a faced flight: an unbroken tail behind it however fast it goes (a world-space trail breaks into beads, one a frame)
     e[#e + 1] = along("NE_Tail", ("Soft tail %d x %d cm behind."):format(math.floor(head * 1.2), o.streak), "gen_alice_glow", head * 1.2, o.streak, k * 1.2, 15)
     e[#e + 1] = along("NE_Streak", ("Bright streak %d x %d cm behind."):format(math.floor(head * 0.35), math.floor(o.streak * 0.7)), "gen_alice_spark", head * 0.35, o.streak * 0.7, k * 3.0, 20)
+    -- and a trail that needs no velocity: interpolated spawning lays it along the frame's movement (batch 174: the
+    -- velocity is sometimes 0 for a flight lerped by the runtime, and the tail above then shrinks away)
+    e[#e + 1] = L.glow({ name = "NE_Path", comment = "Glow trail along the path, 300 a second, interpolated.", material = "gen_alice_glow", life = 0.15, rate = 300, loop = "Infinite",
+      z = z, from = head * 0.7, to = 4, world = true, interp = true, color = hue(L, o.col, k * 1.2, L.FADE) })
   else
     e[#e + 1] = L.glow({ name = "NE_Trail", comment = "Glowing trail left behind, 120 a second.", material = "gen_alice_glow", life = 0.25, rate = 120, loop = "Infinite", z = z,
       from = head * 0.8, to = 5, world = true, color = hue(L, o.col, k * 1.4, L.FADE) })
@@ -474,8 +478,8 @@ function K.aarea(L, o)
   local z, k = o.z or 80, o.k or 1.0
   local d = K.area_diameter(o.fallback or 500)
   local e = {
-    L.emitter({ name = "NE_Shadow", comment = "The area's ground pressed dark, 55 % fading.", material = "gen_alice_dark", life = 0.7, count = 1, dur = 1.0, face = "ground",
-      spawn = { L.pos(0, 0, 3) }, update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * %s * 1.1 * %s };"):format(d, L.S), L.color(c(SHADOW, 1.0, "0.55 * " .. L.FADE)) } }),
+    L.emitter({ name = "NE_Shadow", comment = "The area's ground pressed dark, 80 % fading.", material = "gen_alice_dark", life = 0.7, count = 1, dur = 1.0, face = "ground",
+      spawn = { L.pos(0, 0, 3) }, update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * %s * 1.1 * %s };"):format(d, L.S), L.color(c(SHADOW, 1.0, "0.8 * " .. L.FADE)) } }),
     L.emitter({ name = "NE_Light", comment = "Huge light the size of the area, 0.1 s.", material = "gen_alice_glow", life = 0.12, count = 1, dur = 1.0, camera = 30,
       spawn = { L.pos(0, 0, z) }, update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * %s * %s };"):format(d, L.S), L.color(hue(L, o.col, k * 1.2, L.FADE)) } }),
     sprite(L, { name = "NE_Star", comment = "Star flare 320 cm, 0.15 s.", mat = "gen_alice_flare_08", life = 0.15, size = 320, curve = GROW_SHRINK, col = o.col, k = k * 3.0, z = z, spin = true }),
@@ -501,8 +505,8 @@ function K.abuff(L, o)
   local k = o.k or 1.0
   local RISE = ("(sin(3.1416 * %s))"):format(A)
   local e = {
-    L.ground({ name = "NE_Dark", comment = "Dark disc 210 cm under the unit, 40 %.", material = "gen_alice_dark", life = 0.1, rate = 10, loop = "Infinite",
-      from = 210, to = 210, z = 3, color = c(SHADOW, 1.0, "0.4") }),
+    L.ground({ name = "NE_Dark", comment = "Dark disc 280 cm under the unit, 85 %.", material = "gen_alice_dark", life = 0.1, rate = 10, loop = "Infinite",
+      from = 280, to = 280, z = 3, color = c(SHADOW, 1.0, "0.85") }),
     L.ground({ name = "NE_Glow", comment = "Soft glow 170 cm on the ground, breathing.", material = "gen_alice_glow", life = 1.2, rate = 1.5, loop = "Infinite",
       from = 150, to = 180, z = 4, color = hue(L, o.col, k * 1.2, "0.6 * " .. PULSE) }),
     L.emitter({ name = "NE_Smoke", comment = "Slow smoke at the feet, 2.5 a second.", material = "gen_alice_smoke", life = { 1.0, 1.4 }, rate = 2.5, loop = "Infinite", camera = 10,
@@ -526,8 +530,8 @@ end
 function K.adodge(L, o)
   local z, k = o.z or 90, o.k or 1.0
   local e = {
-    L.ground({ name = "NE_Dark", comment = "Dark disc 240 cm on the ground, 50 % fading.", material = "gen_alice_dark", life = 0.5, count = 1, from = 200, to = 260, z = 3,
-      color = c(SHADOW, 1.0, "0.5 * " .. L.FADE) }),
+    L.ground({ name = "NE_Dark", comment = "Dark disc 240 cm on the ground, 85 % fading.", material = "gen_alice_dark", life = 0.5, count = 1, from = 200, to = 260, z = 3,
+      color = c(SHADOW, 1.0, "0.85 * " .. L.FADE) }),
     L.emitter({ name = "NE_Burst", comment = "Wide flare burst 600 x 500 cm, 0.2 s.", material = "gen_alice_flare_02", life = 0.2, count = 1, dur = 1.0, camera = 40,
       spawn = { L.pos(0, 0, z), "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };" },
       update = { ("Vector2 Particles.SpriteSize = hlsl { float2(600.0, 500.0) * %s * %s };"):format(GROW_SHRINK, L.S), L.color(hue(L, o.col, k * 2.5, L.FADE)) } }),
@@ -551,8 +555,8 @@ end
 function K.asummon(L, o)
   local k, h = o.k or 1.0, o.h or 360
   local e = {
-    L.ground({ name = "NE_Dark", comment = "Dark disc 240 cm on the ground, 50 % fading.", material = "gen_alice_dark", life = 0.8, count = 1, from = 220, to = 260, z = 3,
-      color = c(SHADOW, 1.0, "0.5 * " .. L.FADE) }),
+    L.ground({ name = "NE_Dark", comment = "Dark disc 240 cm on the ground, 85 % fading.", material = "gen_alice_dark", life = 0.8, count = 1, from = 220, to = 260, z = 3,
+      color = c(SHADOW, 1.0, "0.85 * " .. L.FADE) }),
     L.ground({ name = "NE_Glow", comment = "Glow 200 cm on the ground.", material = "gen_alice_glow", life = 0.7, count = 1, from = 160, to = 220, z = 4,
       color = hue(L, o.col, k * 1.5, L.FADE) }),
     L.emitter({ name = "NE_Column", comment = ("Column of light %d cm tall, narrowing as it fades, 0.75 s."):format(h), material = "gen_alice_round", life = 0.75, count = 1, dur = 1.0, camera = 30,

@@ -95,7 +95,8 @@ end
 -- instead of a burst), dur (LoopDuration), loop, spawn/update (lists of lines), face ("camera" | "ground" | "velocity" |
 -- "axis"), sort (SortOrderHint), world (simulate in world space: a trail left behind by what the system is attached to;
 -- its spawn position is then the owner's position plus the offset), gpu (simulate on the GPU: needed to sample the
--- skinned body surface with M.ON_BODY).
+-- skinned body surface with M.ON_BODY), interp (interpolated spawning: a world-space emitter's particles spread along
+-- where the owner moved since the last frame, so a fast flight leaves an unbroken trail, not one bead a frame).
 function M.emitter(o)
   local life = type(o.life) == "table"
     and ("RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = %s, Maximum = %s)"):format(num(o.life[1]), num(o.life[2]))
@@ -137,7 +138,7 @@ function M.emitter(o)
   local function lines(t) local out = {} for _, l in ipairs(t) do out[#out + 1] = "            " .. l .. "\n" end return table.concat(out) end
   return table.concat({
     "\n    Emitter ", o.name, "\n    {\n        // ", o.comment or "", "\n",
-    "        Settings = {\n            SimTarget = ", o.gpu and "GPU" or "CPU", ";\n            LocalSpace = ", o.world and "false" or "true", ";\n            QualityLevelMask = 31;\n        }\n\n",
+    "        Settings = {\n            SimTarget = ", o.gpu and "GPU" or "CPU", ";\n            LocalSpace = ", o.world and "false" or "true", ";\n", o.interp and "            InterpolatedSpawning = Interpolation;\n" or "", "            QualityLevelMask = 31;\n        }\n\n",
     "        EmitterUpdate = {\n            EmitterState(\n                LifeCycleMode = Self,\n                InactiveResponse = Complete,\n",
     "                LoopBehavior = ", o.loop or "Once", ",\n                LoopDurationMode = Fixed,\n                ScalabilityMode = System,\n",
     "                LoopDuration = ", num(o.dur or 1.0), ",\n                UseLoopDelay = false\n            );\n            ", spawn, "\n        }\n\n",
@@ -175,7 +176,7 @@ end
 -- A camera-facing glow at height z, from `from` to `to` (diameter).
 function M.glow(o)
   return M.emitter({ name = o.name, comment = o.comment, material = o.material or "fx_soft_glow", life = o.life, count = o.count, at = o.at,
-    dur = o.dur, sort = o.sort, rate = o.rate, loop = o.loop, camera = o.camera, world = o.world,
+    dur = o.dur, sort = o.sort, rate = o.rate, loop = o.loop, camera = o.camera, world = o.world, interp = o.interp,
     spawn = { M.pos(o.x or 0, o.y or 0, o.z or 0), o.spin and "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };" or nil },
     update = {
       ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(%s, %s, Particles.NormalizedAge) * %s };"):format(num(o.from), num(o.to or o.from), M.S),
