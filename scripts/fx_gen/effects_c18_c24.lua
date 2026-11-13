@@ -119,7 +119,8 @@ return function(E)
   E.c24_hit = function(L) return K.aslash(L, { name = "NS_gen_c24_hit", comment = "C24 blow on a foe (ALICE Slash_Hitmark): one jade cut, dark under, flare line, dots; 0.6 s.",
     tint = T_JADE, col = { 0.3, 3.0, 1.2 }, len = 220 }) end
   -- `c24e_chill_glow` (W floating boat haste, 8 s). Lean: a chill-blue ring and motes.
-  E.c24e_chill = function(L) return K.status(L, { name = "NS_gen_c24e_chill", comment = "C24 W floating boat: motes; loops, lean. No ring (vfx shape inventory 2026-11-12).", tint = T_CHILL, col = CHILL, motes = { n = 4, up = 100 } }) end
+  E.c24e_chill = function(L) return K.abuff(L, { name = "NS_gen_c24e_chill", comment = "C24 W floating boat haste (ALICE SmokeBuff_L): dark disc and chill glow under, smoke, chevrons rising, flares; loops.",
+    tint = T_CHILL, col = { 0.4, 1.4, 4.0 }, symbol = "gen_alice_chevrons" }) end
   -- `c24t_hint` (T the last life marked on the target) and `c24t_burst` (it strikes).
   E.c24t_hint = function(L) return K.burst(L, { name = "NS_gen_c24t_hint", comment = "C24 T mark: jade sigil, 0.6 s; lean.", tint = T_JADE, col = JADE,
     star = { mat = "gen_sigil", size = 160, spin = true }, dur = 0.8 }) end

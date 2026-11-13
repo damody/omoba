@@ -40,6 +40,9 @@ M.IMAGES = {
   -- batch 170 (area bursts): T_Bubble G (ALICE's MI_Bubble_002), an 8 x 8 flipbook of a bubble cluster swelling and
   -- popping, as the fragments of NS_Mob_013_Virus_Explosion.
   alice_bubble = { cols = 8, gain = 1.0, mono = 1 },
+  -- batch 171 (buffs): T_Symbol_06 R (ALICE's healing cross, MI_Symbol_01) and T_Symbol_15 R turned upside down (its
+  -- triple chevron, M_Debuff_DeclineArrow, pointing up for a buff).
+  alice_cross = { gain = 1.0, mono = 1 }, alice_chevrons = { gain = 1.0, mono = 1 },
   flame_sheet = { cols = 4, gain = 1.6 },
   flame_ember = { cols = 4, gain = 1.0 }, ring_thin_fire = { gain = 1.0 },
   smoke_sheet = { cols = 4, gain = 0.6, mono = 1 },

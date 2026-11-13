@@ -494,6 +494,32 @@ function K.aarea(L, o)
   return L.system({ name = o.name, comment = o.comment, props = { tint(o.tint or { 1.0, 1.0, 1.0 })[1], K.RADIUS_PROP }, dur = o.dur or 0.8, bounds = box(1200, 600), emitters = e })
 end
 
+-- A buff on a unit (loops), after ALICE's NS_Item132_Heal and NS_SmokeBuff_L (batch 171): a dark disc and a soft glow on
+-- the ground under it, a slow smoke at the feet, o.symbol (a material: gen_alice_cross for a heal, gen_alice_chevrons
+-- for a haste or power) rising from round the feet and fading, and small flares twinkling on the body. o: col, tint, k.
+function K.abuff(L, o)
+  local k = o.k or 1.0
+  local RISE = ("(sin(3.1416 * %s))"):format(A)
+  local e = {
+    L.ground({ name = "NE_Dark", comment = "Dark disc 210 cm under the unit, 40 %.", material = "gen_alice_dark", life = 0.1, rate = 10, loop = "Infinite",
+      from = 210, to = 210, z = 3, color = c(SHADOW, 1.0, "0.4") }),
+    L.ground({ name = "NE_Glow", comment = "Soft glow 170 cm on the ground, breathing.", material = "gen_alice_glow", life = 1.2, rate = 1.5, loop = "Infinite",
+      from = 150, to = 180, z = 4, color = hue(L, o.col, k * 1.2, "0.6 * " .. PULSE) }),
+    L.emitter({ name = "NE_Smoke", comment = "Slow smoke at the feet, 2.5 a second.", material = "gen_alice_smoke", life = { 1.0, 1.4 }, rate = 2.5, loop = "Infinite", camera = 10,
+      spawn = { L.pos(0, 0, 20), "ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = 45.0);",
+        "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };", "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 25.0));" },
+      update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(60.0, 90.0, %s) * %s };"):format(A, L.S), L.color(hue(L, o.col, k * 0.5, "0.5 * " .. PULSE)) } }),
+    L.emitter({ name = "NE_Symbols", comment = "Symbols rising from round the feet, 4 a second, fading in and out.", material = o.symbol or "gen_alice_chevrons", life = 0.9, rate = 4,
+      loop = "Infinite", camera = 40,
+      spawn = { L.pos(0, 0, 30), "ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = 55.0);",
+        "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 110.0));" },
+      update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(30.0, 42.0, %s) * %s };"):format(A, L.S), L.color(hue(L, o.col, k * 3.0, RISE)) } }),
+    sprite(L, { name = "NE_Flares", comment = "Small flares twinkling on the body, 6 a second.", mat = "gen_alice_flare_03", life = 0.3, count = false, rate = 6, loop = "Infinite",
+      size = 50, curve = PULSE, col = o.col, k = k * 3.0, alpha = "1.0", z = 100, sphere = 50 }),
+  }
+  return L.system({ name = o.name, comment = o.comment, props = tint(o.tint or { 1.0, 1.0, 1.0 }), loop = "Infinite", dur = 1.0, bounds = box(200, 300), emitters = e })
+end
+
 -- A cast on the caster, after ALICE's NS_Shibako_CastSpell: a bright light (250 cm, 0.5 s), a wide flare (300 cm,
 -- 0.25 s), 20 sparks thrown up, a puff of smoke and a faint wide light lingering. o: col, tint, k, z.
 function K.acast(L, o)

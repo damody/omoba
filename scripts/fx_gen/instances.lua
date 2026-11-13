@@ -38,9 +38,9 @@ return {
   alice_flare_08 = { parent = "M_OmFxSprite", texture = "T_fx_alice_flare_08", scalars = { Black = 0.02, Gain = 1.4, Halo = 1, Mono = 1 } },
   alice_spark = { parent = "M_OmFxSprite", texture = "T_fx_alice_spark_streak", scalars = { Black = 0.02, Gain = 1.4, Halo = 1, Mono = 1 } },
   alice_smoke = { parent = "M_OmFxSprite", texture = "T_fx_alice_smoke", scalars = { Cols = 8, Black = 0.04, Gain = 0.7, Mono = 1, Soft = 0 } },
-  -- Batch 168: the darkening glow (alpha-blended: a near-black particle colour lays a soft shadow under a bright
-  -- effect so it reads on a sunny map), a 4 x 4 flame flipbook, a crisp four-point star and an 8 x 8 small flame loop.
-  alice_dark = { parent = "M_OmFxSprite", texture = "T_fx_alice_modglow", scalars = { Black = 0.02, Gain = 4.0, Halo = 1, Mono = 1 } },
+  -- Batch 168: the darkening disc (alpha-blended: a near-black particle colour lays a soft shadow under a bright
+  -- effect so it reads on a sunny map; batch 171: on the round disc, the glow darkened only its centre), a 4 x 4 flame flipbook, a crisp four-point star and an 8 x 8 small flame loop.
+  alice_dark = { parent = "M_OmFxSprite", texture = "T_fx_alice_round", scalars = { Black = 0.0, Gain = 1.6, Halo = 1, Mono = 1 } },
   alice_flame = { parent = "M_OmFxSprite", texture = "T_fx_alice_flame", scalars = { Cols = 4, Black = 0.04, Gain = 1.2, Mono = 1 } },
   alice_star4 = { parent = "M_OmFxSprite", texture = "T_fx_alice_star4", scalars = { Black = 0.02, Gain = 1.4, Halo = 1, Mono = 1 } },
   alice_flameloop = { parent = "M_OmFxSprite", texture = "T_fx_alice_flameloop", scalars = { Cols = 8, Black = 0.04, Gain = 1.2, Mono = 1 } },
@@ -48,4 +48,7 @@ return {
   alice_round = { parent = "M_OmFxSprite", texture = "T_fx_alice_round", scalars = { Black = 0.0, Gain = 1.0, Halo = 1, Mono = 1 } },
   -- Batch 170: ALICE's bubble cluster flipbook (MI_Bubble_002), 8 x 8 over each particle's life.
   alice_bubble = { parent = "M_OmFxSprite", texture = "T_fx_alice_bubble", scalars = { Cols = 8, Black = 0.03, Gain = 1.3, Mono = 1 } },
+  -- Batch 171: ALICE's healing cross and rising triple chevron, the symbols a buff sends up.
+  alice_cross = { parent = "M_OmFxSprite", texture = "T_fx_alice_cross", scalars = { Black = 0.02, Gain = 1.2, Halo = 1, Mono = 1 } },
+  alice_chevrons = { parent = "M_OmFxSprite", texture = "T_fx_alice_chevrons", scalars = { Black = 0.02, Gain = 1.2, Halo = 1, Mono = 1 } },
 }

@@ -1,6 +1,8 @@
 -- Batch 9: variants of the two shapes the rule-mapped cues fell back on most (fx_gen/auto.lua: nova 169, buff_aura 142),
 -- so different heroes' skills in one match read apart. Same units and rules as effects.lua (hero centimetres scaled by
 -- User.Scale, colour from Tint). auto.lua picks one by the cue's words, else by the hero.
+local K = require("fx_gen.kit")
+
 return function(E)
   local PULSE = "sin(3.1416 * Particles.NormalizedAge)"
   local SOLVE = "SolveForcesAndVelocity(WritetoPresolveProperties = true, ClampVelocity = false, LimitAcceleration = false, WritetoIntrinsicProperties = true);"
@@ -142,23 +144,10 @@ return function(E)
   -- Motes: soft lights drifting round the body and a soft body glow (no ring: vfx shape inventory 2026-11-12). Spirits,
   -- calm and lasting buffs; also every buff's own cue, fx_buff_generic.
   E.aura_motes = function(L)
-    return L.system({
-      name = "NS_gen_aura_motes",
-      comment = "Motes: soft lights drifting round the body, soft body glow; loops.",
-      props = { "Color Tint = (0.4, 0.9, 1.0, 1.0)" },
-      loop = "Infinite", dur = 1.0,
-      bounds = "box(-180.0, -180.0, -20.0, 180.0, 180.0, 260.0)",
-      emitters = {
-        L.emitter({ name = "NE_Motes", comment = "14 motes a second drifting up round the body.", material = "gen_glow", life = { 1.0, 1.5 }, rate = 14,
-          loop = "Infinite", camera = 25,
-          spawn = { L.pos(0, 0, 70), sphere(75),
-            "AddVelocity(VelocityMode = FromPoint, RandomnessMode = SimulationDefaults, VelocitySpeed = RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = 10.0, Maximum = 30.0));",
-            up(45) },
-          update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(22.0, 22.0) * %s * %s };"):format(PULSE, L.S), L.color(L.tint(2.2, PULSE)) } }),
-        L.glow({ name = "NE_Body", comment = "Soft glow 150 cm on the body, pulsing.", material = "gen_glow", life = 1.0, rate = 1.5, loop = "Infinite", z = 100, camera = 30,
-          from = 145, to = 155, color = L.tint(0.6, "0.6 * " .. PULSE) }),
-      },
-    })
+    -- (batch 171) ALICE's NS_SmokeBuff_L / NS_Item132_Heal: dark disc and glow under, smoke at the feet, chevrons rising,
+    -- flares twinkling; in the buff's own colour (the cue's Tint).
+    return K.abuff(L, { name = "NS_gen_aura_motes", comment = "Buff (ALICE SmokeBuff_L): dark disc and glow under, smoke at the feet, chevrons rising, flares twinkling; loops.",
+      tint = { 1.0, 0.88, 0.7 }, symbol = "gen_alice_chevrons" })
   end
 
   -- Flame: wisps rising off the body like a fire of the tint's colour, a dark disc at the feet. Rage, power, strength.

@@ -796,3 +796,26 @@
 - **驗收：** 錄影在 `target/fxgen/b170/*_r3`，並排比對圖是 `docs/acceptance/2026-11-09-vfx-gen/ingame_b170_alice_compare.jpg`。
 
 **待查清單（第 170 批）：** 範圍的地面暗影在亮草地上看不出來，和第 168 批的冰凍暗底是同一個問題。T_Glow_01 的亮區太集中，`gen_alice_dark` 在範圍尺寸下只有中心一小塊會變暗。要換一張邊緣較平的圓盤圖，例如 `alice_round`，或另做一張實心柔邊圓。
+
+## 第 171 批：增益狀態改 ALICE 型別
+
+- **參考：** NS_SmokeBuff_L 是腳下的淡煙加上上升的三連 V 形箭頭；NS_Item132_Heal 是往上飄的補血十字加閃爍的小光芒。NS_Shield 和 NS_Barrier 是網格模型做的護罩，這次不搬。
+- **新貼圖：**
+  - `alice_cross`：T_Symbol_06 的 R 通道，補血十字。
+  - `alice_chevrons`：T_Symbol_15 的 R 通道上下翻轉，變成往上指的三連 V 形箭頭。
+- **暗底換貼圖：** `gen_alice_dark` 從 T_Glow_01 換成 `alice_round` 圓盤，Gain 1.6。這會影響第 168～170 批所有用到暗底的系統。
+- **`K.abuff`：**
+  - 地面：暗色圓盤（210 cm、40%），加一片會呼吸的柔光。
+  - 腳下：慢慢冒的煙。
+  - 符號：`o.symbol` 從腳邊升起並淡入淡出。補血用十字，加速或增強用箭頭。
+  - 身上：閃爍的小光芒。
+- **套用：**
+  - `NS_gen_aura_motes`：所有增益共用的 `fx_buff_generic` 和多個自動對應的光環 cue，用 cue 自己的顏色。
+  - `NS_gen_a34t_rapid_cool`：阿松 R。
+  - `NS_gen_c24e_chill`：柳生 W 加速。
+- **驗收：** 第 1 輪就通過，錄影在 `target/fxgen/b171/*_r1`，並排比對圖是 `docs/acceptance/2026-11-09-vfx-gen/ingame_b171_alice_compare.jpg`。三個增益都看得到往上飄的箭頭，和 ALICE 同型。
+
+**待查清單（第 171 批）：** 換成圓盤貼圖之後，暗底在亮地面上仍然看不太出來，第 168、170 批同一問題還沒解。下一步可以試：
+- 把暗底的 alpha 提高到 0.7 以上；
+- 改用不透明度較高的實心柔邊圓；
+- 或改成照通則「先壓暗、再疊飽和色」的整片地面色塊。

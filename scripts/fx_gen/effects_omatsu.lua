@@ -122,20 +122,9 @@ return function(E)
   -- `a34t_godray` (R 急速冷卻 status on her: her skills come back fast). Winter around her: snow falling round her and a
   -- cold glow; loops (no ground marks: vfx shape inventory 2026-11-12).
   E.a34t_rapid_cool = function(L)
-    return L.system({
-      name = "NS_gen_a34t_rapid_cool",
-      comment = "A34 R rapid cooling: snow falling round her, cold glow; loops. No ring (vfx shape inventory 2026-11-12).",
-      props = { "Color Tint = (0.5, 0.8, 1.0, 1.0)" },
-      loop = "Infinite", dur = 1.0,
-      bounds = "box(-260.0, -260.0, -20.0, 260.0, 260.0, 360.0)",
-      emitters = {
-
-        L.glow({ name = "NE_Glow", comment = "Cold glow 220 cm.", material = "gen_glow", life = 0.8, rate = 2.5, loop = "Infinite", z = 100, camera = -30, from = 210, to = 230,
-          color = c(ICE, 0.45, "0.5 * " .. PULSE) }),
-        sparkles(L, { name = "NE_Snow", comment = "10 snowflakes a second falling round her.", rate = 10, loop = "Infinite", z = 280, shape = disc(L, 110), up = -150, size = 22,
-          life = { 0.9, 1.3 } }),
-      },
-    })
+    -- (batch 171) ALICE's NS_SmokeBuff_L: cold chevrons rising round her (her skills come back fast), frost glow, smoke.
+    return K.abuff(L, { name = "NS_gen_a34t_rapid_cool", comment = "A34 R rapid cooling (ALICE SmokeBuff_L): dark disc and frost glow under, smoke, cold chevrons rising, flares; loops.",
+      tint = { 0.45, 0.8, 1.0 }, col = { 0.3, 1.4, 4.0 }, symbol = "gen_alice_chevrons" })
   end
 
   -- -----------------------------------------------------------------------------------------------------------------
