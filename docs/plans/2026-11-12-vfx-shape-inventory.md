@@ -924,3 +924,16 @@
 | 施放 | `a12d_ready`、`a12t_cast` |
 
 第 1 輪就通過。錄影在 `target/fxgen/b176/otani_r1`，並排比對圖是 `docs/acceptance/2026-11-09-vfx-gen/ingame_b176_alice_compare.jpg`，上排是 ALICE 參考，下排是實機畫面。
+
+### 第 177 批：佐久間盛政（A24）8 個系統
+
+| 型別 | 系統 |
+|---|---|
+| 範圍 | `a24_blood_spray`、`a24d_shield`、`a24r_cast`、`a24t_slam`、`a24w_impact` |
+| 命中 | `a24e_strike` |
+| 飛行體 | `a24w_shot` |
+| 施放 | `a24w_cast` |
+
+- **第 1 輪：** 護盾光、R 施放、噴血這些「自身周圍範圍」的 cue 其實沒有傳真實半徑，都畫成 500 cm 的預設邊緣環和大片暗影，好幾個疊在一起很雜亂。
+- **修正：** `K.edge` 加 `only_real`，邊緣環的透明度乘上 step(1, User.Radius)，沒有半徑就不畫。覆寫表的範圍型別一律打開 `only_real`，預設大小從 500 cm 改成 320 cm。
+- **第 2 輪：** 每個爆發都是身體大小，加上泡泡與暗影，沒有多餘的圈，通過。錄影在 `target/fxgen/b177/sakuma_r2`，並排比對圖是 `docs/acceptance/2026-11-09-vfx-gen/ingame_b177_alice_compare.jpg`。

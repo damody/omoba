@@ -180,6 +180,8 @@ function K.edge(L, o)
   local d = K.area_diameter(o.fallback or 400)
   local loop = o.loop and "Infinite" or nil
   local fade = o.loop and ("0.6 * " .. PULSE) or L.FADE
+  -- o.only_real (batch 177): no edge at all when the runtime sent no radius (a cue on the unit itself, not an area)
+  if o.only_real then fade = ("step(1.0, User.Radius) * %s"):format(fade) end
   local e = {}
   e[#e + 1] = L.emitter({ name = "NE_Edge", comment = "Edge ring at the skill's radius (User.Radius).", material = "gen_ring", life = o.life or (o.loop and 1.0 or 0.5),
     rate = o.loop and 1.2 or nil, count = not o.loop and 1 or nil, dur = 1.0, loop = loop, face = "ground", spawn = { L.pos(0, 0, 5) },
@@ -504,7 +506,7 @@ function K.aarea(L, o)
     L.sparks({ name = "NE_Sparks", comment = "24 sparks flung out.", count = 24, z = z, radius = 20, speed = { 300, 700 }, drag = 3.0, life = { 0.25, 0.5 }, size = { 6, 36 },
       material = "gen_alice_spark", color = hue(L, o.col, k * 3.0, L.FADE), camera = 30 }),
   }
-  for _, edge in ipairs(K.edge(L, { fallback = o.fallback or 500, col = o.edge_col or o.col or { 1.0, 1.0, 1.0 }, k = (o.k or 1.0) * 1.2, life = 0.5 })) do e[#e + 1] = edge end
+  for _, edge in ipairs(K.edge(L, { fallback = o.fallback or 500, col = o.edge_col or o.col or { 1.0, 1.0, 1.0 }, k = (o.k or 1.0) * 1.2, life = 0.5, only_real = o.only_real })) do e[#e + 1] = edge end
   return L.system({ name = o.name, comment = o.comment, props = { tint(o.tint or { 1.0, 1.0, 1.0 })[1], K.RADIUS_PROP }, dur = o.dur or 0.8, bounds = box(1200, 600), emitters = e })
 end
 

@@ -29,7 +29,8 @@ local KINDS = {
     return K.acast(L, { name = name, comment = comment, tint = tint, col = col, z = o.z or 110 })
   end,
   area = function(L, name, comment, tint, col, o)
-    return K.aarea(L, { name = name, comment = comment, tint = tint, col = col, fallback = o.fallback or 500, bubbles = o.bubbles or 14 })
+    -- the edge only when the runtime sent the skill's radius; without one the burst keeps to a 320 cm body-sized default
+    return K.aarea(L, { name = name, comment = comment, tint = tint, col = col, fallback = o.fallback or 320, bubbles = o.bubbles or 14, only_real = true })
   end,
   flight = function(L, name, comment, tint, col, o)
     return K.aflight(L, { name = name, comment = comment, tint = tint, col = col, z = o.z or 100, head = o.head or 60, streak = o.streak or 240, flame = o.flame })
@@ -58,6 +59,15 @@ local ROWS = {
   { "NS_gen_a12w_pull", "area", { 0.4, 1.0, 0.85 } },
   { "NS_gen_a12d_ready", "cast", { 0.4, 1.0, 0.85 } },
   { "NS_gen_a12t_cast", "cast", { 0.4, 1.0, 0.85 } },
+  -- batch 177: 佐久間盛政 (sakuma_morimasa)
+  { "NS_gen_a24_blood_spray", "area", { 1, 0.1, 0.05 } },
+  { "NS_gen_a24d_shield", "area", { 1, 0.1, 0.05 } },
+  { "NS_gen_a24e_strike", "hit", { 1, 0.1, 0.05 } },
+  { "NS_gen_a24r_cast", "area", { 1, 0.1, 0.05 } },
+  { "NS_gen_a24t_slam", "area", { 1, 0.1, 0.05 } },
+  { "NS_gen_a24w_shot", "flight", { 1, 0.1, 0.05 } },
+  { "NS_gen_a24w_cast", "cast", { 1, 0.1, 0.05 } },
+  { "NS_gen_a24w_impact", "area", { 1, 0.1, 0.05 } },
 }
 
 return function(E)
