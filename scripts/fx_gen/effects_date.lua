@@ -13,7 +13,7 @@ local function radius(units) return units * 100 / 78 end
 
 local FIRE = { 4.0, 0.9, 0.08 } -- deep orange-red; the shape's Core brightens its heart (r1: 1.1 green read yellow)
 local HOT = { 4.0, 2.6, 1.2 } -- white-hot
-local CRESCENT = { 4.0, 3.0, 0.9 } -- the gold crescent
+local CRESCENT = { 4.0, 2.6, 0.5 } -- the gold crescent (r4: more saturated so it holds on bright ground)
 local SCORCH = { 0.05, 0.02, 0.01 }
 
 local function rgb(c, a, k) k = (k or 1.0) * 0.6 return ("float4(%s, %s, %s, %s)"):format(c[1] * k, c[2] * k, c[3] * k, a) end
@@ -61,7 +61,7 @@ return function(E)
       bounds = "box(-1800.0, -1800.0, -50.0, 1800.0, 1800.0, 400.0)",
       emitters = {
         F.shape({ name = "NE_Crescent", comment = "Gold crescent 320 cm cut flat on the floor where he sets off, left in the world, 0.3 s.", material = "gen_shape_crescent",
-          face = "ground", z = 6, world = true, life = 0.3, from = 280, to = 340, ease = "out", rot = "random", color = rgb(CRESCENT, F.FADE) }),
+          face = "ground", z = 6, world = true, life = 0.3, from = 280, to = 340, ease = "out", rot = "random", color = rgb(CRESCENT, F.FADE, 2.2) }),
         F.shape({ name = "NE_Flash", comment = "White-hot flash 260 cm where he sets off.", material = "gen_shape_glow", z = 70, camera = 30, world = true, life = 0.14, from = 220,
           to = 300, color = rgb(HOT, F.FADE) }),
         tongues({ name = "NE_Kick", comment = "9 flame tongues kicked up where he sets off.", count = 9, life = { 0.35, 0.5 }, dur = 1.4, world = true, z = 40, where = sphere(45),
@@ -94,7 +94,7 @@ return function(E)
         F.shape({ name = "NE_Core", comment = "White-hot core 80 cm.", material = "gen_shape_glow", life = 0.06, rate = 25, loop = "Infinite", z = 90, camera = 35, from = 90, to = 70,
           color = rgb(HOT, "1.0") }),
         F.shape({ name = "NE_Fang", comment = "Gold crescent fang 150 cm spinning at the head.", material = "gen_shape_crescent", life = 0.14, rate = 10, loop = "Infinite", z = 90,
-          camera = 35, from = 150, to = 150, rot = "random", spin = 260, color = rgb(CRESCENT, F.FADE) }),
+          camera = 35, from = 150, to = 150, rot = "random", spin = 260, color = rgb(CRESCENT, F.FADE, 1.8) }),
         tongues({ name = "NE_Tail", comment = "40 flame tongues a second left behind, a long tail.", rate = 40, loop = "Infinite", life = { 0.3, 0.45 }, world = true, interp = true,
           z = 90, where = sphere(14), up = 80, from = 130, to = 30 }),
         F.fling({ name = "NE_Embers", comment = "24 embers a second left behind.", rate = 24, loop = "Infinite", world = true, z = 90, radius = 15, speed = { 40, 160 }, up = 90,
@@ -146,7 +146,7 @@ return function(E)
         F.shape({ name = "NE_Glow", comment = "Fire glow on the floor of the area, in and out over 0.7 s.", material = "gen_shape_glow", face = "ground", z = 4, life = 0.7,
           from = edge * 0.7, to = edge * 1.05, color = rgb(FIRE, "0.6 * " .. F.PULSE) }),
         F.shape({ name = "NE_Crescent", comment = "Gold crescent 700 cm cut across the centre, 0.25 s.", material = "gen_shape_crescent", z = 90, camera = 40, life = 0.25,
-          from = 640, to = 760, ease = "out", rot = -30, color = rgb(CRESCENT, F.FADE, 1.2) }),
+          from = 640, to = 760, ease = "out", rot = -30, color = rgb(CRESCENT, F.FADE, 2.6) }),
         F.shape({ name = "NE_Flash", comment = "White-hot flash 380 cm, 0.16 s.", material = "gen_shape_glow", z = 80, camera = 30, life = 0.16, from = 320, to = 420,
           color = rgb(HOT, F.FADE) }),
         F.shape({ name = "NE_Wave", comment = "Fire shock ring 150 cm -> the 500 edge in 0.3 s.", material = "gen_shape_ring", face = "ground", z = 5, life = 0.3, from = 150,
