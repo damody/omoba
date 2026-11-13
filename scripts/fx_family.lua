@@ -25,6 +25,11 @@ M.SYSTEMS_DIR = "omfue/DFX/Omoba/VFX/Fx/Systems"
 -- Reviewed images (scripts/generated_art.lua, kind cue). rot turns the image so its top is the direction
 -- of travel's +X; spin (radians a second) is for flat images only.
 M.IMAGES = {
+  -- ALICE_Old's own effect textures (decoded from its cooked T_Glow_01 / T_Flare_01, 02, 03, 08 / T_Spark_01 R /
+  -- T_Smoke_01, docs/plans/2026-11-13-vfx-alice-reference-map.md): white on black, the particle colour is the colour.
+  alice_glow = { gain = 1.2, mono = 1 }, alice_flare_01 = { gain = 1.4, mono = 1 }, alice_flare_02 = { gain = 1.4, mono = 1 },
+  alice_flare_03 = { gain = 1.6, mono = 1 }, alice_flare_08 = { gain = 1.4, mono = 1 }, alice_spark_streak = { gain = 1.4, mono = 1 },
+  alice_smoke = { cols = 8, gain = 0.7, mono = 1 },
   flame_sheet = { cols = 4, gain = 1.6 },
   flame_ember = { cols = 4, gain = 1.0 }, ring_thin_fire = { gain = 1.0 },
   smoke_sheet = { cols = 4, gain = 0.6, mono = 1 },

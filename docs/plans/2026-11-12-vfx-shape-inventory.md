@@ -694,3 +694,28 @@
 - 投射物單位的預設黃色彗星，例如狂風之書、冰風暴之書。
 - 引導進度環。
 - 讓狀態 cue 帶光環半徑（`SyncStatusCue`）。
+
+## 第 167 批：ALICE 材質移植試做（單體命中、減益狀態、自身施放）
+
+依 `docs/plans/2026-11-13-vfx-alice-reference-map.md` 的前 25 種材質，先移植 7 張 ALICE 貼圖，改寫 kit.lua 三種型別，各套一個實機會觸發的系統，與 ALICE 參考特效並排比對。
+
+- **貼圖來源：** ALICE 未 cook 的 `.uasset` 內嵌來源圖是 Oodle 壓縮，無法直接取用。改從 `Saved/Cooked/.../TPS/Art/FX/Textures` 的 cooked `.uexp`／`.ubulk` 解出 mip 0（加 DDS 檔頭後解碼），存成 `omfue/SourceArt/CueReferences/gen-cue-fx_alice_*.png`：glow、flare_01、flare_02、flare_03、flare_08、spark_streak、smoke（8 欄序列圖）。
+- **材質：** `scripts/fx_family.lua` 的 IMAGES 新增 `alice_*`，由 omoba 自己的 DreamShader 建 `MI_fx_alice_*`／`MIG_fx_alice_*`；`scripts/fx_gen/instances.lua` 新增 `gen_alice_glow`、`gen_alice_flare_01/02/03/08`、`gen_alice_spark`、`gen_alice_smoke`（都是 `M_OmFxSprite` 實例）。沒有搬 ALICE 的 `.dfs` 或材質。
+- **kit.lua 新型別：**
+  - `K.ahit`（參考 NS_Basic_Hit）：光芒先放大再縮回，亮度在壽命 1/5 處衝到 10 倍；後面一層柔光，再加一顆變大的小星芒與往外甩的火花。
+  - `K.adebuff`（參考 NS_Debuff_Chill／Poison）：身上慢速冒的煙序列圖、閃爍的小光芒、飄落或飄升的細光點；循環。
+  - `K.acast`（參考 NS_Shibako_CastSpell）：250 cm 亮光、300 cm 星芒光爆、往上甩的 20 道火花、一團煙、淡淡的餘光。
+- **套用：**
+
+  | 型別 | 系統 | 觸發的 cue |
+  |---|---|---|
+  | 單體命中 | `NS_gen_fx_hit` | 每次受到傷害（前端 `fx_hit`） |
+  | 減益狀態 | `NS_gen_a34_frostbite`、`NS_gen_frost_status` | `a34e_frost`、`a34r_frost`、`a29r_frost_fx` |
+  | 自身施放 | `NS_gen_a34_frost_cast` | `a34w_cast`、`a34r_cast`、`a34t_refresher` |
+
+- **實機調整：** 第一次錄影時，光暈與星芒在亮地面上幾乎被洗掉，只看得到亮度 5 以上的火花。之後把三種型別的光暈與星芒調亮 2.5～3 倍，冰凍狀態的煙、閃光與光點也調亮。`a29r_frost_fx` 要敵人在光環內花費法力才會觸發，這局沒錄到，它和 a34 冰凍共用同一型別。
+- **`NS_gen_fx_hit` 重建：** DreamFX 的建置安全檢查擋下了這次重建，因為舊火花的兩個亂數範圍會被換掉。那正是這次要改的值，所以只對這一個檔案用 `-Force` 重建。
+- **驗收：** 錄影在 `target/fxgen/b167/omatsu_r3`。並排比對圖是 `docs/acceptance/2026-11-09-vfx-gen/ingame_b167_alice_compare.jpg`：左邊是 ALICE 目錄截圖，右邊是實機畫面。
+  - 命中：敵人胸前出現橙色光球，與 ALICE 的紅色光球同型。
+  - 冰凍：橫向閃光加下落冰晶，和 ALICE Chill 一樣偏淡。
+  - 施法：星芒光爆加上甩火花，與 ALICE 施法同型。

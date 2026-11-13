@@ -29,4 +29,13 @@ return {
   flame = { parent = "M_OmFxSprite", texture = "T_fx_flame_sheet", scalars = { Cols = 4, Black = 0.08, Gain = 1.0, Mono = 1 } },
   -- 4 x 4 smoke flipbook played over each particle's life.
   smoke = { parent = "M_OmFxSprite", texture = "T_fx_smoke_sheet", scalars = { Cols = 4, Black = 0.05, Gain = 0.8, Mono = 1, Soft = 0 } },
+  -- ALICE_Old's sprite textures (scripts/fx_family.lua IMAGES alice_*): a soft core glow, four flares (a 12-ray burst,
+  -- a softer burst, a thin anamorphic streak, a lopsided ray burst), a spark streak and an 8 x 8 smoke flipbook.
+  alice_glow = { parent = "M_OmFxSprite", texture = "T_fx_alice_glow", scalars = { Black = 0, Gain = 1.2, Halo = 1, Mono = 1 } },
+  alice_flare_01 = { parent = "M_OmFxSprite", texture = "T_fx_alice_flare_01", scalars = { Black = 0.02, Gain = 1.4, Halo = 1, Mono = 1 } },
+  alice_flare_02 = { parent = "M_OmFxSprite", texture = "T_fx_alice_flare_02", scalars = { Black = 0.02, Gain = 1.4, Halo = 1, Mono = 1 } },
+  alice_flare_03 = { parent = "M_OmFxSprite", texture = "T_fx_alice_flare_03", scalars = { Black = 0.01, Gain = 1.8, Halo = 1, Mono = 1 } },
+  alice_flare_08 = { parent = "M_OmFxSprite", texture = "T_fx_alice_flare_08", scalars = { Black = 0.02, Gain = 1.4, Halo = 1, Mono = 1 } },
+  alice_spark = { parent = "M_OmFxSprite", texture = "T_fx_alice_spark_streak", scalars = { Black = 0.02, Gain = 1.4, Halo = 1, Mono = 1 } },
+  alice_smoke = { parent = "M_OmFxSprite", texture = "T_fx_alice_smoke", scalars = { Cols = 8, Black = 0.04, Gain = 0.7, Mono = 1, Soft = 0 } },
 }

@@ -326,4 +326,86 @@ function K.swirl(L, size, col, k, loop, spin)
       ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * %s * %s };"):format(L.num(size), L.S), L.color(c(col, k or 1.0, (loop and "0.8 * " or "") .. PULSE)) } })
 end
 
+-- ---------------------------------------------------------------------------------------------------------------------
+-- ALICE-style shapes (docs/plans/2026-11-13-vfx-alice-reference-map.md): the layers, timings and curves of ALICE_Old's
+-- reference systems, drawn with its own textures (fx_family IMAGES alice_*). A punch: the brightness peaks at a fifth of
+-- the life (ALICE's ScaleColor curve 1 -> 10 -> 1.4 -> 0), the size grows to full then shrinks (0.5 -> 1 -> 0.05).
+local A = "Particles.NormalizedAge"
+local function hue(L, col, k, a) if col then return c(col, k, a) end return L.tint(k, a) end
+local PUNCH = ("(1.0 + 9.0 * exp(-pow((%s - 0.2) / 0.12, 2.0))) * (1.0 - %s)"):format(A, A)
+local GROW_SHRINK = ("lerp(0.5, 1.0, saturate(%s / 0.2)) * lerp(1.0, 0.05, saturate((%s - 0.2) / 0.8))"):format(A, A)
+local function sprite(L, o)
+  -- (no holes in the list: lib.lua walks it with ipairs)
+  local spawn = { L.pos(o.x or 0, 0, o.z or 100) }
+  if o.sphere then spawn[#spawn + 1] = ("ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = %s);"):format(L.num(o.sphere)) end
+  if o.spin then spawn[#spawn + 1] = "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };" end
+  return L.emitter({ name = o.name, comment = o.comment, material = o.mat, life = o.life, count = o.count or 1, rate = o.rate, loop = o.loop,
+    dur = o.dur or 1.0, at = o.at, camera = o.camera or 40,
+    spawn = spawn,
+    update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * %s * (%s) * %s };"):format(L.num(o.size), o.curve or "1.0", L.S),
+      L.color(hue(L, o.col, o.k or 1.0, o.alpha or L.FADE)) } })
+end
+K.sprite = sprite
+
+-- A hit on one unit, after ALICE's NS_Basic_Hit: a flare punching out and back (o.flare = { size, mat }), a soft light
+-- behind it (1.3 x), a small sharp star growing (Flare_08) and o.sparks streaks flung out and slowed. o: col, tint, k, z.
+function K.ahit(L, o)
+  local f = o.flare or {}
+  local size, z = f.size or 135, o.z or 100
+  local e = {
+    sprite(L, { name = "NE_Hit", comment = ("Flare %d cm punching out and back."):format(size), mat = f.mat or "gen_alice_flare_01", life = 0.25, size = size,
+      curve = GROW_SHRINK, col = o.col, k = (o.k or 1.0) * 0.8, alpha = "1.0", z = z, spin = true }),
+    sprite(L, { name = "NE_Light", comment = ("Soft light %d cm."):format(math.floor(size * 1.3)), mat = "gen_alice_glow", life = 0.3, size = size * 1.3,
+      curve = "lerp(0.7, 1.1, " .. A .. ")", col = o.col, k = (o.k or 1.0) * 1.5, z = z }),
+    sprite(L, { name = "NE_Star", comment = "Small sharp star growing.", mat = "gen_alice_flare_08", life = 0.15, size = size * 0.45,
+      curve = "lerp(0.5, 2.0, " .. A .. ")", col = o.col, k = (o.k or 1.0) * 3.0, z = z, spin = true }),
+  }
+  -- the punch rides on the hit flare's colour: its brightness curve, faded
+  e[1] = e[1]:gsub("Color Particles.Color = hlsl { float4%(([^,]+), ([^,]+), ([^,]+), 1.0%) };", function(r, g, b)
+    return ("Color Particles.Color = hlsl { float4(%s * %s, %s * %s, %s * %s, 1.0) };"):format(r, PUNCH, g, PUNCH, b, PUNCH) end)
+  if o.sparks ~= false then
+    local n = o.sparks or 20
+    e[#e + 1] = L.sparks({ name = "NE_Sparks", comment = ("%d sparks flung out and slowed."):format(n), count = n, z = z, radius = 10, speed = { 60, 260 }, drag = 3.0,
+      life = { 0.2, 0.6 }, size = { 4, 26 }, material = "gen_alice_spark", color = hue(L, o.col, (o.k or 1.0) * 2.0, L.FADE), camera = 40 })
+  end
+  return L.system({ name = o.name, comment = o.comment, props = tint(o.tint or { 1.0, 1.0, 1.0 }), dur = o.dur or 0.9, bounds = box(300, 320), emitters = e })
+end
+
+-- A debuff on a unit (loops), after ALICE's NS_Debuff_Chill / NS_Debuff_Poison: a slow smoke flipbook round the body
+-- (o.smoke_k), small flares flickering on it, and fine motes drifting (o.drift = up speed, negative falls). o: col, tint.
+function K.adebuff(L, o)
+  local e = {
+    L.emitter({ name = "NE_Smoke", comment = "Smoke flipbook round the body, 3 a second.", material = "gen_alice_smoke", life = { 1.0, 1.4 }, rate = 3, loop = "Infinite",
+      camera = 20, spawn = { L.pos(0, 0, 80), "ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = 40.0);",
+        "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };", ("AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, %s));"):format(L.num(o.smoke_up or 20)) },
+      update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(90.0, 130.0, %s) * %s };"):format(A, L.S),
+        L.color(hue(L, o.col, o.smoke_k or 0.5, "0.8 * " .. PULSE)) } }),
+    sprite(L, { name = "NE_Flares", comment = "Small flares flickering on the body, 10 a second.", mat = "gen_alice_flare_03", life = 0.25, count = false, rate = 10, loop = "Infinite",
+      size = 60, curve = PULSE, col = o.col, k = (o.k or 1.0) * 4.0, alpha = "1.0", z = 100, sphere = 50 }),
+    L.sparks({ name = "NE_Drift", comment = "12 fine motes a second drifting.", rate = 12, loop = "Infinite", shape = "ring", radius = 45, z = o.drift and o.drift < 0 and 190 or 30,
+      speed = { 5, 15 }, up = o.drift or 80, drag = 0.5, life = { 0.6, 1.0 }, size = { 8, 16 }, material = "gen_alice_glow", color = hue(L, o.col, (o.k or 1.0) * 4.0, L.FADE), camera = 25 }),
+  }
+  return L.system({ name = o.name, comment = o.comment, props = tint(o.tint or { 1.0, 1.0, 1.0 }), loop = "Infinite", dur = 1.0, bounds = box(160, 260), emitters = e })
+end
+
+-- A cast on the caster, after ALICE's NS_Shibako_CastSpell: a bright light (250 cm, 0.5 s), a wide flare (300 cm,
+-- 0.25 s), 20 sparks thrown up, a puff of smoke and a faint wide light lingering. o: col, tint, k, z.
+function K.acast(L, o)
+  local z = o.z or 100
+  local e = {
+    sprite(L, { name = "NE_Light", comment = "Bright light 250 cm, 0.5 s.", mat = "gen_alice_glow", life = 0.5, size = 250, curve = "lerp(0.8, 1.1, " .. A .. ")",
+      col = o.col, k = (o.k or 1.0) * 2.5, z = z }),
+    sprite(L, { name = "NE_Flare", comment = "Wide flare 300 cm, 0.25 s.", mat = "gen_alice_flare_02", life = 0.25, size = 300, curve = GROW_SHRINK,
+      col = o.col, k = (o.k or 1.0) * 3.0, z = z, spin = true }),
+    L.sparks({ name = "NE_Sparks", comment = "20 sparks thrown up and out.", count = 20, z = z - 40, radius = 20, speed = { 120, 320 }, up = 260, drag = 2.5,
+      life = { 0.3, 0.6 }, size = { 5, 30 }, material = "gen_alice_spark", color = hue(L, o.col, (o.k or 1.0) * 2.0, L.FADE), camera = 40 }),
+    L.emitter({ name = "NE_Smoke", comment = "A puff of smoke 120 cm, 0.6 s.", material = "gen_alice_smoke", life = 0.6, count = 2, dur = 1.0, camera = 30,
+      spawn = { L.pos(0, 0, z - 20), "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };" },
+      update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(90.0, 140.0, %s) * %s };"):format(A, L.S), L.color(hue(L, o.col, (o.k or 1.0) * 0.5, "0.7 * " .. L.FADE)) } }),
+    sprite(L, { name = "NE_Linger", comment = "Faint wide light 300 cm lingering, 0.45 s.", mat = "gen_alice_glow", life = 0.45, at = 0.1, size = 300, col = o.col,
+      k = (o.k or 1.0) * 0.6, z = z }),
+  }
+  return L.system({ name = o.name, comment = o.comment, props = tint(o.tint or { 1.0, 1.0, 1.0 }), dur = o.dur or 1.0, bounds = box(320, 420), emitters = e })
+end
+
 return K

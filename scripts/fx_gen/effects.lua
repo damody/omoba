@@ -1,6 +1,7 @@
 -- Specs of the generated effects: id -> function(lib) returning the system's text. One id per cue it replaces
 -- (scripts/fx_gen/registry.lua says which cue plays which system and at what scale).
 -- Units are hero centimetres (a hero is 180 tall, body centre 90): see scripts/fx_gen/lib.lua.
+local K = require("fx_gen.kit")
 local E = {}
 
 -- `cast`: drawn at the caster's feet on every cast of every hero (OmUnitActor CatalogCue). Quick and small, so it never
@@ -39,29 +40,10 @@ end
 -- tilted cut of light and a spray of sparks, at the body centre (no ring: one unit is hit, vfx shape inventory
 -- 2026-11-12).
 E.fx_hit = function(L)
-  local fade = L.FADE
-  return L.system({
-    name = "NS_gen_fx_hit",
-    comment = "Every hit taken: dark core, warm flash, a tilted cut and sparks at the body, 0.25 s.",
-    props = { "Color Tint = (1.0, 0.42, 0.08, 1.0)" },
-    dur = 0.4,
-    bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 260.0)",
-    emitters = {
-      L.glow({ name = "NE_Core", comment = "Dark core 120 cm: the hit reads on bright and on bright effects.", material = "shade",
-        life = 0.12, z = 95, camera = 45, from = 110, to = 130, sort = -1, color = L.rgb(0.02, 0.0, 0.0, "0.75 * " .. fade) }),
-      L.glow({ name = "NE_Flash", comment = "Warm flash 90 -> 140 cm, 0.08 s.", material = "gen_glow", life = 0.08, z = 95,
-        from = 90, to = 140, color = L.tint(2.2, fade) }),
-      L.glow({ name = "NE_Star", comment = "Star 100 cm, random turn.", material = "gen_star", life = 0.09, z = 95, camera = 45, from = 100,
-        to = 60, spin = true, color = L.tint(3.0, fade) }),
-      L.emitter({ name = "NE_Snap", comment = "Cut of light 150 x 30 cm, tilted 25-65 degrees either way, 0.12 s.", material = "gen_streak", life = 0.12,
-        count = 1, dur = 0.4, camera = 45,
-        spawn = { L.pos(0, 0, 95), "float Particles.SpriteRotation = hlsl { (Particles.MaterialRandom > 0.5 ? 1.0 : -1.0) * lerp(25.0, 65.0, frac(Particles.MaterialRandom * 9.1)) };" },
-        update = { ("Vector2 Particles.SpriteSize = hlsl { float2(30.0 * (1.0 - Particles.NormalizedAge), 150.0 * saturate(Particles.Age / 0.03)) * %s };"):format(L.S),
-          L.color(L.tint(2.6, fade)) } }),
-      L.sparks({ name = "NE_Sparks", comment = "8 sparks.", count = 8, z = 95, camera = 45, radius = 8, speed = { 250, 520 }, drag = 5.0,
-        life = { 0.14, 0.24 }, size = { 6, 34 }, color = L.tint(5.0, fade) }),
-    },
-  })
+  -- ALICE's NS_Basic_Hit (vfx-alice-reference-map, batch 167): a flare punching out and back, a soft light, a small sharp
+  -- star and sparks flung out; lean for the most frequent effect (12 sparks), the colour is the cue's Tint.
+  return K.ahit(L, { name = "NS_gen_fx_hit", comment = "Every hit taken (ALICE NS_Basic_Hit): flare punch, soft light, sharp star, 12 sparks, 0.3 s.",
+    tint = { 1.0, 0.42, 0.08 }, flare = { size = 120 }, sparks = 12, z = 95, dur = 0.7 })
 end
 
 -- `fx_attack`: the attacker's blow at the moment of impact (OnAttackPhase Impact) for every unit without a swing of its own
@@ -386,26 +368,9 @@ end
 -- Frost statuses (`a34e_frost` slow, `a34r_frost` frostbite, `a34w_frozen` freeze): glints flashing on the body, cold
 -- mist and snow drifting down, looping (no ground disc or ring: vfx shape inventory 2026-11-12).
 E.frost_status = function(L)
-  return L.system({
-    name = "NS_gen_frost_status",
-    comment = "Frost: glints on the body, cold mist, falling snow; loops.",
-    props = { "Color Tint = (0.35, 0.75, 1.0, 1.0)" },
-    loop = "Infinite", dur = 1.0,
-    bounds = "box(-180.0, -180.0, -20.0, 180.0, 180.0, 260.0)",
-    emitters = {
-      L.glow({ name = "NE_Mist", comment = "Cold mist 200 cm at the legs.", material = "gen_glow", life = 1.0, rate = 2, loop = "Infinite", z = 50,
-        camera = 30, from = 190, to = 210, color = L.rgb(0.55, 0.75, 0.95, "0.35 * " .. PULSE) }),
-      L.emitter({ name = "NE_Glints", comment = "6 glints a second flashing on the body.", material = "gen_star", life = 0.3, rate = 6,
-        loop = "Infinite", dur = 1.0, camera = 30,
-        spawn = { L.pos(0, 0, 90), "ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = 60.0);",
-          "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };" },
-        update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 75.0 * %s * %s };"):format(PULSE, L.S),
-          L.color(L.rgb(2.6, 3.2, 3.6, "1.0")) } }),
-      L.sparks({ name = "NE_Snow", comment = "8 flakes a second drifting down round the body.", rate = 8, loop = "Infinite", shape = "ring", radius = 70,
-        z = 200, speed = { 5, 20 }, up = -90, drag = 0.2, life = { 0.8, 1.2 }, size = { 14, 22 }, material = "gen_glow",
-        color = L.tint(4.0, L.FADE) }),
-    },
-  })
+  -- ALICE's NS_Debuff_Chill (batch 167): cold smoke round the body, small ice flares flickering, snow drifting down.
+  return K.adebuff(L, { name = "NS_gen_frost_status", comment = "Frost (ALICE NS_Debuff_Chill): cold smoke, ice flares flickering, snow falling; loops.",
+    tint = { 0.35, 0.75, 1.0 }, col = { 1.2, 2.0, 2.8 }, smoke_k = 1.0, drift = -70 })
 end
 
 -- `b06e_flame_bolt` (B06 真田幸村 炎牙: the fang's flight; on the projectile, turned toward its motion): a burning head

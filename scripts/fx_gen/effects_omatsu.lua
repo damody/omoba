@@ -3,6 +3,8 @@
 -- centimetres, User.Scale); a radius of R game units is R * 100 / 78 hero centimetres.
 local function radius(units) return units * 100 / 78 end
 
+local K = require("fx_gen.kit")
+
 return function(E)
   local PULSE = "sin(3.1416 * Particles.NormalizedAge)"
   local SOLVE = "SolveForcesAndVelocity(WritetoPresolveProperties = true, ClampVelocity = false, LimitAcceleration = false, WritetoIntrinsicProperties = true);"
@@ -83,20 +85,9 @@ return function(E)
   -- `a34w_cast` / `a34r_cast` / `a34t_refresher` (at the caster as Q, the breath or the refresh goes off). Cold
   -- gathered at her hands: a pale flash, a puff of frost mist, a ring and snowflakes bursting; 0.5 s.
   E.a34_frost_cast = function(L)
-    local fade = L.FADE
-    return L.system({
-      name = "NS_gen_a34_frost_cast",
-      comment = "A34 frost cast: pale flash at her hands, frost mist puff, snowflakes bursting, 0.5 s. No ring (vfx shape inventory 2026-11-12).",
-      props = { "Color Tint = (0.45, 0.8, 1.0, 1.0)" },
-      dur = 0.9,
-      bounds = "box(-260.0, -260.0, -20.0, 260.0, 260.0, 300.0)",
-      emitters = {
-        L.glow({ name = "NE_Flash", comment = "Pale flash 150 cm at her hands.", material = "gen_glow", life = 0.14, x = 40, z = 110, camera = 40, from = 110, to = 170, color = c(ICE, 0.9, fade) }),
-        mist(L, { name = "NE_Mist", comment = "5 mist puffs.", count = 5, dur = 0.9, z = 100, shape = sphere(L, 25), size = { 60, 150 }, life = { 0.4, 0.6 }, alpha = "0.55",
-          vel = "AddVelocity(VelocityMode = FromPoint, RandomnessMode = SimulationDefaults, VelocitySpeed = RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = 80.0, Maximum = 180.0));" }),
-        sparkles(L, { name = "NE_Flakes", comment = "12 snowflakes bursting.", count = 12, dur = 0.9, z = 110, shape = sphere(L, 60), up = 60 }),
-      },
-    })
+    -- ALICE's NS_Shibako_CastSpell (batch 167): a bright light, a wide flare, sparks thrown up, a puff, a faint linger.
+    return K.acast(L, { name = "NS_gen_a34_frost_cast", comment = "A34 frost cast (ALICE NS_Shibako_CastSpell): bright light, wide flare, 20 sparks up, frost puff, linger; 0.6 s.",
+      tint = { 0.45, 0.8, 1.0 }, col = { 1.0, 1.9, 2.8 }, z = 110 })
   end
 
   -- -----------------------------------------------------------------------------------------------------------------
@@ -131,19 +122,9 @@ return function(E)
   -- `a34e_frost` (W slow) and `a34r_frost` (the breath's frostbite damage over time) on the enemy: frostbitten. Frost
   -- creeping at the feet, cold mist round the legs and a snow sparkle now and then; loops.
   E.a34_frostbite = function(L)
-    return L.system({
-      name = "NS_gen_a34_frostbite",
-      comment = "A34 frostbite status: frost at the feet, cold mist round the legs, snow sparkles; loops.",
-      props = { "Color Tint = (0.35, 0.75, 1.0, 1.0)" },
-      loop = "Infinite", dur = 1.0,
-      bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 260.0)",
-      emitters = {
-        L.ground({ name = "NE_Frost", comment = "Frost patch 170 cm at the feet.", material = "gen_glow", life = 0.8, rate = 2.5, loop = "Infinite", from = 160, to = 175, z = 3,
-          color = c(ICE, 0.6, "0.55 * " .. PULSE) }),
-        mist(L, { name = "NE_Mist", comment = "3 mist puffs a second round the legs.", rate = 3, loop = "Infinite", z = 30, shape = ring(L, 45), size = { 60, 130 }, alpha = "0.4" }),
-        sparkles(L, { name = "NE_Sparkles", comment = "4 sparkles a second.", rate = 4, loop = "Infinite", z = 70, shape = sphere(L, 55), up = 20, size = 20 }),
-      },
-    })
+    -- ALICE's NS_Debuff_Chill (batch 167): a slow cold smoke round the body, small flares flickering, frost motes falling.
+    return K.adebuff(L, { name = "NS_gen_a34_frostbite", comment = "A34 frostbite status (ALICE NS_Debuff_Chill): cold smoke, flickering flares, frost motes falling; loops.",
+      tint = { 0.35, 0.75, 1.0 }, col = { 1.2, 2.0, 2.8 }, smoke_k = 1.0, drift = -70 })
   end
 
   -- -----------------------------------------------------------------------------------------------------------------
