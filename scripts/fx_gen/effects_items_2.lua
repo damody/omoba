@@ -201,4 +201,32 @@ return function(E)
   -- `frost_nova` (yubashiri on the unit). A frost star, cold flash and shards; no ring.
   E.item_yubashiri_frost = function(L) return K.burst(L, { name = "NS_gen_item_yubashiri_frost", comment = "Yubashiri frost: frost star, cold flash, 8 shards; no ring, 0.5 s.",
     tint = t(YUBASHIRI), col = YUBASHIRI, star = { mat = "gen_star", size = 150, spin = true }, flash = 140, sparks = { n = 8, speed = { 200, 400 }, up = 100, mat = "gen_star", size = { 6, 18 } }, dur = 0.6 }) end
+
+  -- Item casts on the user (vfx shape inventory 2026-11-13, batch 159): a shape of their own, no ring.
+  local NINJA = { 1.8, 1.2, 3.0 }       -- item_ninja_sword
+  local TALISMAN = { 2.8, 2.4, 1.2 }    -- item_protection_amulet / item_magic_talisman
+  local MEISO = { 1.0, 1.6, 3.0 }       -- item_the_poketto_of_meiso
+  local TIGER = { 3.0, 1.8, 0.5 }       -- the tiger and soul swords (iron_talon)
+  local LANTERN = { 3.0, 2.2, 1.0 }     -- item_reito_lantern
+  -- `powershot_falcon_bow` (the ninja sword drawn). A violet streak drawn along his facing and a flash.
+  E.item_ninja_draw = function(L) return K.slash(L, { name = "NS_gen_item_ninja_draw", comment = "Ninja sword draw: violet cut ahead, flash, glints; 0.4 s.",
+    tint = t(NINJA), col = NINJA, cut = { mat = "gen_crescent", size = 220, k = 1.5 }, flash = 120, spray = { n = 8, speed = { 300, 550 }, size = { 6, 18 } }, dur = 0.5 }) end
+  -- `magic_talisman_block` (a spell blocked on him). A gold shell flaring and glints.
+  E.item_talisman_block = function(L) return K.burst(L, { name = "NS_gen_item_talisman_block", comment = "Talisman block: gold shell flaring, star, glints; no ring, 0.5 s.",
+    tint = t(TALISMAN), col = TALISMAN, star = { mat = "gen_shield", size = 200 }, flash = 150, sparks = { n = 10, speed = { 200, 380 }, up = 100, mat = "gen_star", size = { 6, 16 } }, dur = 0.6 }) end
+  -- `mana_potion` (the meditation pouch: mana restored). A blue pillar and motes rising.
+  E.item_meiso = function(L) return K.rise(L, { name = "NS_gen_item_meiso", comment = "Meditation pouch: blue pillar from the feet, 10 motes rising, body glow; 0.9 s.",
+    tint = t(MEISO), col = MEISO, column = { w = 70, h = 300, k = 1.2 }, motes = { n = 10, r = 35, up = 300, mat = "gen_glow", size = { 8, 16 }, k = 1.4 }, glow = 150, glow_k = 0.6, dur = 1.0 }) end
+  -- `iron_talon` (the tiger and soul swords' strength on him). An amber crescent cut and a flash.
+  E.item_tiger = function(L) return K.slash(L, { name = "NS_gen_item_tiger", comment = "Tiger sword: amber crescent cut, flash, sparks; 0.45 s.",
+    tint = t(TIGER), col = TIGER, cut = { mat = "gen_crescent", size = 210, k = 1.6 }, flash = 140, spray = { n = 8, speed = { 250, 450 }, size = { 6, 20 } }, dur = 0.5 }) end
+  -- `reito_lantern_cast` (the lantern raised). A warm flash over his hand and embers rising.
+  E.item_lantern_cast = function(L) return K.rise(L, { name = "NS_gen_item_lantern_cast", comment = "Reito lantern cast: warm glow, 10 embers rising; 0.8 s.",
+    tint = t(LANTERN), col = LANTERN, motes = { n = 10, r = 30, up = 260, size = { 6, 16 }, k = 1.6 }, glow = 160, glow_k = 0.8, dur = 0.9 }) end
+  -- `fade_bolt_cast` (the sword of anger raised before its blast). A red pillar and sparks rising.
+  E.item_anger_cast = function(L) return K.rise(L, { name = "NS_gen_item_anger_cast", comment = "Sword of anger cast: red pillar, 10 sparks rising, glow; 0.7 s.",
+    tint = t(ANGER), col = ANGER, column = { w = 80, h = 280, k = 1.3 }, motes = { n = 10, r = 30, up = 320, size = { 6, 16 }, k = 1.6 }, glow = 140, glow_k = 0.6, dur = 0.8 }) end
+  -- `false_promise_heal` (the drain sword heals him). Crimson motes drawn up into him and a soft glow.
+  E.item_drain_heal = function(L) return K.rise(L, { name = "NS_gen_item_drain_heal", comment = "Drain sword heal: crimson glow, 8 motes rising into him; 0.7 s.",
+    tint = t(DRAIN), col = DRAIN, motes = { n = 8, r = 40, up = 220, mat = "gen_glow", size = { 6, 14 }, k = 1.3 }, glow = 140, glow_k = 0.6, dur = 0.8 }) end
 end

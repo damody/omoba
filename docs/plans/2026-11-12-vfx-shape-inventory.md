@@ -526,3 +526,19 @@
 
 - **需求表修正：** `kokumo_frost_nova` 和 `bizen_holy_bolt` 在目標周圍有範圍濺射或緩速，從「單體命中」改成「範圍（圓）」。觸發處補上 `radius`（`batch_I0`、`batch_I1` 共 3 處），經 `land_to_live` 放回，items.dll 已重建。
 - **錄影：** 在 `target/fxgen/b158`（r3 用 `--attack`），驗收圖 `ingame_b158_items.jpg`。吉光骨食那兩格的大火與橘圈是這把刀附帶的火鎧光環（500）。鬼丸那格的大圈是它自己的範圍技 `item_the_great_sword_of_spike`。
+
+### 第 159 批：道具的自身施放
+
+這批原本都由規則分到共用系統（`NS_gen_spell_cast`、`NS_gen_nova_*`、`NS_gen_heavy_hit`、`NS_gen_heal`），改成各自的形狀，都不畫圈：
+
+| cue | 道具 | 改成 |
+|---|---|---|
+| `powershot_falcon_bow` | 忍者刀 | `NS_gen_item_ninja_draw`：前方的紫色斬痕、閃光（`K.slash`） |
+| `magic_talisman_block` | 護符、魔除護符 | `NS_gen_item_talisman_block`：金色護殼閃一下、光點 |
+| `mana_potion` | 靜心兜 | `NS_gen_item_meiso`：藍色光柱、往上的光點（`K.rise`） |
+| `iron_talon` | 長曾彌虎徹、魂之大太刀 | `NS_gen_item_tiger`：琥珀斬痕、火花 |
+| `reito_lantern_cast` | 靈都宮燈 | `NS_gen_item_lantern_cast`：暖光、往上的火星 |
+| `fade_bolt_cast` | 鬼徹．妖刀 | `NS_gen_item_anger_cast`：紅色光柱、往上的火花 |
+| `false_promise_heal` | 吉光骨食 | `NS_gen_item_drain_heal`：深紅身光、吸進身體的光點 |
+
+錄影在 `target/fxgen/b159`，驗收圖 `ingame_b159_items.jpg`。`magic_talisman_block` 要被敵方法術打中才會觸發，道具 spotlight 沒錄到。
