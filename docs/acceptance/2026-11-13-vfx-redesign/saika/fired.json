@@ -1,0 +1,22 @@
+[
+ {
+  "cue": "b01w_sniper_stance",
+  "before": true,
+  "after": true
+ },
+ {
+  "cue": "b01e_summon",
+  "before": true,
+  "after": true
+ },
+ {
+  "cue": "b01r_hit",
+  "before": true,
+  "after": true
+ },
+ {
+  "cue": "b01t_flame_aura",
+  "before": true,
+  "after": true
+ }
+]
