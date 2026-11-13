@@ -136,6 +136,13 @@ local ROWS = {
   { "NS_gen_a26t_ready", "buff", { 1, 0.35, 0.3 } },
   { "NS_gen_a26t_small_bomb", "flight", { 1, 0.35, 0.3 } },
   { "NS_gen_a26w_hit", "hit", { 1, 0.35, 0.3 } },
+  -- batch 186: 明智秀滿 (akechi_hidemitsu)
+  { "NS_gen_c02t_riptide", "hit", { 0.27, 0.8, 0.93 } },
+  { "NS_gen_c02e_hands", "buff", { 0.27, 0.8, 0.93 } },
+  { "NS_gen_c02_mirage_flash", "hit", { 0.8, 0.87, 0.97 } },
+  { "NS_gen_c02t_execute_fail", "hit", { 0.8, 0.87, 0.97 } },
+  { "NS_gen_c02t_tempest", "buff", { 0.27, 0.8, 0.93 } },
+  { "NS_gen_c02w_hit", "hit", { 0.27, 0.8, 0.93 } },
 }
 
 return function(E)

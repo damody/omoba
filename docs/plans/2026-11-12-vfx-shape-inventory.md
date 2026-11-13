@@ -1029,3 +1029,12 @@
 | 命中 | `a26w_hit` |
 
 這批被建置安全檢查擋下的，除了舊火花的壽命範圍，還有舊 `NE_Sparks` 的發射形狀（ShapeLocation）。它們都屬於被新型別換掉的同名 emitter，所以 `-Force` 的放行條件改成「遺失的值全部屬於舊的 `NE_Sparks`」，其他情況一律停下。第 1 輪就通過。畫面上的橘色虛線圈與紫色大圈是前端的施法提示和範圍提示，不是這批改的。錄影在 `target/fxgen/b185/nohime_r1`，並排比對圖是 `docs/acceptance/2026-11-09-vfx-gen/ingame_b185_alice_compare.jpg`。
+
+### 第 186 批：明智秀滿（C02）6 個系統
+
+| 型別 | 系統 |
+|---|---|
+| 命中 | `c02t_riptide`、`c02_mirage_flash`、`c02t_execute_fail`、`c02w_hit` |
+| 增益 | `c02e_hands`、`c02t_tempest` |
+
+這局只觸發了 3 個 cue：Q 命中、W 幻移閃光、E 手上的增益箭頭，畫面都正常。`c02t_riptide`、`c02t_execute_fail`、`c02t_tempest` 沒有觸發，還沒實機確認；照先前的決定，沒錄到的不特別補錄，之後剛好錄到再確認。錄影在 `target/fxgen/b186/akechi_r1`，並排比對圖是 `docs/acceptance/2026-11-09-vfx-gen/ingame_b186_alice_compare.jpg`。
