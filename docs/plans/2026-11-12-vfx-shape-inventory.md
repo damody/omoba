@@ -559,5 +559,22 @@
 | `contemporary_armor_shield` | 當世具足 | `NS_gen_item_block`：柔金護殼 |
 
 錄影在 `target/fxgen/b160`，驗收圖 `ingame_b160_items.jpg`：上面是觸發後第 15 格，下排是第 45 格。
-- **畫面上的圓盤是前端畫的：** 孫子兵法、當世具足兩格身上那個大圓盤，是前端的增益佔位環（`art_of_war_aura`、`contemporary_block_lockout`，log 裡 `route=ring`），照舊留在前端待查清單。
+- **畫面上的圓盤：** 孫子兵法、當世具足兩格身上的大圓盤，是護殼材質 `gen_shield` 畫出的護盾泡（免魔、格擋）。原本誤記為前端佔位環，第 161 批已更正。
 - **未錄到：** `fire_scroll_overhead` 這局沒觸發。
+
+### 第 161 批：道具增益狀態（二）
+
+| cue | 道具 | 改成 |
+|---|---|---|
+| `magic_talisman_protection` | 護符、魔除護符（可擋法術時） | `NS_gen_item_amulet_ready`：頭上轉動的小金星 |
+| `item_spell_book_glow` | 大太刀．薪 | `NS_gen_item_logs_regen`：綠色光點往上、淡身光 |
+| `puck_dreamcoil_magic` | 黑漆塗五枚胴 | `NS_gen_item_darkarmor`：三團繞胸口的紫色光 |
+| `supressor_armor_shield` | 制魔腹卷 | `NS_gen_item_devil_shield`：深紅護殼、電光 |
+| `dropped_gem_ground` | 靜心兜（回復期間） | `NS_gen_item_meiso_regen`：慢慢往上的藍色光點 |
+| `fubuki_frost_armor` | 吹雪護肩 | `NS_gen_item_fubuki_armor`：淡霜護殼、落雪 |
+| `flood_book_updraft` | 水計之書（上升水流） | `NS_gen_item_flood_walk`：從腳邊往上的水光 |
+
+錄影在 `target/fxgen/b161`，驗收圖 `ingame_b161_items.jpg`（觸發後第 40 格）。
+- **護殼的樣子：** 制魔腹卷、吹雪身上的大圓盤是 `gen_shield` 護殼，也就是護盾泡，不是地面圓環。
+- **更正第 160 批：** 孫子兵法、當世具足那兩格的圓盤也是這個護殼，不是前端佔位環。
+- **未錄到：** `item_spell_book_glow`、`magic_talisman_protection`。後者在錄影一開始就掛上，第一次觸發落在影格之前。

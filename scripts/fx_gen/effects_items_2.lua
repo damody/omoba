@@ -263,4 +263,34 @@ return function(E)
   -- `contemporary_armor_shield` (contemporary armour's block). A soft gold shell.
   E.item_block = function(L) return K.status(L, { name = "NS_gen_item_block", comment = "Contemporary armour block: soft gold shell, faint glow; loops. No ring.",
     tint = t(BLOCK), col = BLOCK, shell = 170, shell_k = 0.7, glow = { size = 110, z = 100, k = 0.3 } }) end
+
+  -- Item buffs on a unit, second part (vfx shape inventory 2026-11-13, batch 161): no ring.
+  local AMULET = { 2.8, 2.4, 1.2 }      -- the protection amulet and magic talisman, ready (magic_talisman_protection)
+  local LOGS = { 1.0, 2.6, 1.4 }        -- item_logs_big_tachi regeneration (item_spell_book_glow)
+  local DARKARMOR = { 1.6, 0.8, 2.8 }   -- item_the_dark_armor regeneration (puck_dreamcoil_magic)
+  local DEVIL = { 2.8, 0.5, 1.2 }       -- item_devil_supressor_armor shield (supressor_armor_shield)
+  local MEISOB = { 1.0, 1.6, 3.0 }      -- the meditation pouch's regeneration (dropped_gem_ground)
+  local FUBUKIB = { 2.2, 2.0, 3.0 }     -- item_fubuki_shoulders reactive armour (fubuki_frost_armor)
+  local FLOODB = { 0.6, 1.7, 3.0 }      -- the flood book's rising current (flood_book_updraft)
+  -- `magic_talisman_protection` (the talisman ready to block a spell). A small gold sigil turning over his head.
+  E.item_amulet_ready = function(L) return K.status(L, { name = "NS_gen_item_amulet_ready", comment = "Talisman ready: small gold star turning over his head; loops, lean. No ring.",
+    tint = t(AMULET), col = AMULET, over = { mat = "gen_star", size = 45, z = 230, spin = true, k = 1.2 } }) end
+  -- `item_spell_book_glow` (logs big tachi regeneration). Green motes rising and a faint glow.
+  E.item_logs_regen = function(L) return K.status(L, { name = "NS_gen_item_logs_regen", comment = "Logs big tachi regeneration: green motes rising, faint glow; loops. No ring.",
+    tint = t(LOGS), col = LOGS, glow = { size = 120, z = 90, k = 0.35 }, motes = { n = 4, mat = "gen_glow", up = 150, size = { 5, 12 }, k = 1.3 } }) end
+  -- `puck_dreamcoil_magic` (dark armour regeneration). Violet wisps circling his chest.
+  E.item_darkarmor = function(L) return K.status(L, { name = "NS_gen_item_darkarmor", comment = "Dark armour regeneration: 3 violet wisps circling his chest, faint glow; loops. No ring.",
+    tint = t(DARKARMOR), col = DARKARMOR, orbit = { n = 3, r = 50, z = 110, size = 22, mat = "gen_glow", speed = 2.0 }, glow = { size = 110, z = 100, k = 0.3 } }) end
+  -- `supressor_armor_shield` (devil suppressor armour shield). A crimson shell and dark crackle.
+  E.item_devil_shield = function(L) return K.status(L, { name = "NS_gen_item_devil_shield", comment = "Devil suppressor shield: crimson shell, crackle; loops. No ring.",
+    tint = t(DEVIL), col = DEVIL, shell = 175, shell_k = 0.7, crackle = { size = 90, n = 3 } }) end
+  -- `dropped_gem_ground` (the meditation pouch regeneration). Blue motes rising slowly round him.
+  E.item_meiso_regen = function(L) return K.status(L, { name = "NS_gen_item_meiso_regen", comment = "Meditation regeneration: blue motes rising slowly, faint glow; loops. No ring.",
+    tint = t(MEISOB), col = MEISOB, glow = { size = 110, z = 90, k = 0.3 }, motes = { n = 5, mat = "gen_glow", up = 110, size = { 5, 12 }, k = 1.3 } }) end
+  -- `fubuki_frost_armor` (fubuki shoulders reactive armour). A pale frost shell and snow falling.
+  E.item_fubuki_armor = function(L) return K.status(L, { name = "NS_gen_item_fubuki_armor", comment = "Fubuki reactive armour: pale frost shell, snow drops falling; loops. No ring.",
+    tint = t(FUBUKIB), col = FUBUKIB, shell = 170, shell_k = 0.6, drops = 5 }) end
+  -- `flood_book_updraft` (the flood book's rising current: crossing terrain). Water drops rising round his feet.
+  E.item_flood_walk = function(L) return K.status(L, { name = "NS_gen_item_flood_walk", comment = "Flood rising current: water motes rising from his feet, swirl; loops. No ring.",
+    tint = t(FLOODB), col = FLOODB, motes = { n = 8, mat = "gen_glow", up = 220, size = { 6, 14 }, k = 1.3, z = 10 }, glow = { size = 90, z = 30, k = 0.4 } }) end
 end
