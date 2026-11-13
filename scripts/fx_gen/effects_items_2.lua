@@ -328,4 +328,31 @@ return function(E)
     tint = t(ARMORCUT), col = ARMORCUT, motes = { n = 4, mat = "gen_streak", up = -180, size = { 6, 36 }, k = 1.2, z = 200 }, crackle = { size = 60, n = 2 } }) end
   E.item_phys_amp = function(L) return K.status(L, { name = "NS_gen_item_phys_amp", comment = "Soul sword physical amplification: dark violet glow, motes sinking; loops. No ring.",
     tint = t(PHYSAMP), col = PHYSAMP, glow = { size = 130, z = 100, k = 0.5 }, motes = { n = 3, mat = "gen_glow", up = -100, size = { 5, 12 }, k = 1.2, z = 200 } }) end
+
+  -- Item projectiles in flight (vfx shape inventory 2026-11-13, batch 163): a head and a trail of their own; they loop
+  -- and turn with their motion (registry `loop`, `face`).
+  local FUYUZUKI = { 1.4, 2.4, 3.0 }    -- item_kisyosennfuyuzuki
+  local STORMBOOK = { 1.6, 2.8, 2.4 }   -- item_storm_book
+  local SADDLE = { 2.6, 1.8, 1.0 }      -- saddle_throw
+  local NEBULA = { 2.0, 1.2, 3.0 }      -- item_club_of_nebula
+  local ICEBLADE = { 1.8, 2.6, 3.0 }    -- item_ice_storm_book's blades
+  local DART = { 1.6, 2.6, 0.8 }        -- the blowgun's dart
+  local FAN = { 2.8, 2.6, 2.0 }         -- the commander's fan
+  local DRAGON = { 3.0, 0.9, 0.2 }      -- the great dragon's breath
+  E.item_fuyuzuki_bolt = function(L) return K.flight(L, { name = "NS_gen_item_fuyuzuki_bolt", comment = "Fuyuzuki bolt: ice star head, frost trail; loops, lean.",
+    tint = t(FUYUZUKI), col = FUYUZUKI, head = { mat = "gen_star", size = 90, spin = true, k = 1.9 }, glow = 130, trail = { n = 14, size = { 6, 18 }, mat = "gen_star" } }) end
+  E.item_storm_wind = function(L) return K.flight(L, { name = "NS_gen_item_storm_wind", comment = "Storm book wind: small jade swirl head, short streak trail; loops, very lean (about 28 fly at once).",
+    tint = t(STORMBOOK), col = STORMBOOK, head = { mat = "gen_swirl", size = 100, spin = true, k = 0.9 }, trail = { n = 6, size = { 8, 30 }, mat = "gen_streak", k = 0.7 } }) end
+  E.item_saddle = function(L) return K.flight(L, { name = "NS_gen_item_saddle", comment = "Saddle throw: spinning amber crescent, dust trail; loops, lean.",
+    tint = t(SADDLE), col = SADDLE, head = { mat = "gen_crescent", size = 110, spin = true, k = 1.6 }, trail = { n = 10, size = { 10, 26 }, mat = "gen_smoke", k = 0.6 } }) end
+  E.item_nebula_wave = function(L) return K.flight(L, { name = "NS_gen_item_nebula_wave", comment = "Nebula club wave: violet swirl head, star trail; loops, lean.",
+    tint = t(NEBULA), col = NEBULA, head = { mat = "gen_swirl", size = 140, spin = true, k = 1.8 }, glow = 170, trail = { n = 14, size = { 6, 18 }, mat = "gen_star" } }) end
+  E.item_ice_blade = function(L) return K.flight(L, { name = "NS_gen_item_ice_blade", comment = "Ice storm blade: icy crescent head, frost trail; loops, lean.",
+    tint = t(ICEBLADE), col = ICEBLADE, head = { mat = "gen_crescent", size = 100, k = 1.8 }, glow = 110, trail = { n = 12, size = { 6, 16 }, mat = "gen_star" } }) end
+  E.item_dart = function(L) return K.flight(L, { name = "NS_gen_item_dart", comment = "Blowgun dart: small green streak head, faint trail; loops, lean.",
+    tint = t(DART), col = DART, head = { mat = "gen_streak", size = 60, k = 2.0 }, trail = { n = 8, size = { 4, 10 } } }) end
+  E.item_fan_wave = function(L) return K.flight(L, { name = "NS_gen_item_fan_wave", comment = "Commander's fan wave: pale crescent head, wind trail; loops, lean.",
+    tint = t(FAN), col = FAN, head = { mat = "gen_crescent", size = 160, k = 1.5 }, glow = 140, trail = { n = 14, size = { 10, 40 }, mat = "gen_streak", k = 0.8 } }) end
+  E.item_dragon_breath = function(L) return K.flight(L, { name = "NS_gen_item_dragon_breath", comment = "Great dragon breath: flame head, ember trail; loops.",
+    tint = t(DRAGON), col = DRAGON, head = { mat = "gen_flame", size = 170, k = 1.8 }, glow = 220, trail = { n = 18, size = { 10, 36 }, up = 60 } }) end
 end

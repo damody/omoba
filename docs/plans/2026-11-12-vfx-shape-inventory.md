@@ -601,3 +601,21 @@
 - **驗收圖：** `ingame_b162_items.jpg`，上方是觸發後第 45 格，最下排是加強後的四個。
 - **畫面上的大火團不是這批的形狀：** 吉光骨食、戒杖刀兩格敵人身上的大火團，是吉光每秒燒傷都會播一次的 `axe_battle_hunger_flames`（這局 67 次，用共用的 `NS_gen_burn`），會一直疊上去。這個 cue 留到「其他」那批改成精簡版。
 - **未錄到：** `flame_armor_burn`、`item_the_great_silver_armor_b`。致盲在錄影開始前就掛上了。
+
+### 第 163 批：道具飛行體
+
+8 個飛行體原本由規則分到共用的 `NS_gen_energy_bolt`、`NS_gen_frost_bolt`、`NS_gen_bullet`，改成各自的彈頭與尾跡（`K.flight`，會循環並跟著移動方向轉）：
+
+| cue | 道具 | 改成 |
+|---|---|---|
+| `kisyosennfuyuzuki_bolt` | 桔梗仙冬月 | `NS_gen_item_fuyuzuki_bolt`：冰星彈頭、霜尾 |
+| `storm_book_wind` | 狂風之書 | `NS_gen_item_storm_wind`：小的翠綠漩渦、短風痕（一次約 28 發，很精簡） |
+| `saddle_throw` | 鞍切．一階 | `NS_gen_item_saddle`：旋轉的琥珀弧刃、塵尾 |
+| `item_club_of_nebula_wave` | 星杵 | `NS_gen_item_nebula_wave`：紫色漩渦、星尾 |
+| `ice_storm_blade` | 冰風暴之書的冰刃 | `NS_gen_item_ice_blade`：冰色弧刃、霜尾 |
+| `blowgun_dart` | 吹箭 | `NS_gen_item_dart`：細小的綠色箭痕 |
+| `commander_of_fan_wave` | 統率者鐵扇 | `NS_gen_item_fan_wave`：淡色弧刃、風痕 |
+| `great_dragon_breath` | 巨龍 | `NS_gen_item_dragon_breath`：火焰彈頭、火星尾 |
+
+錄影在 `target/fxgen/b163`，驗收圖 `ingame_b163_items.jpg`（觸發後第 4 格）。
+- **狂風之書的黃色彗星不是這個 cue：** 第一輪看到滿畫面的黃白彗星，以為是風彈太亮，調精簡後重錄（`s2`），彗星卻沒有變化。這 28 個 cue 分別掛在 unit 41～68，也就是風彈本身；黃色彗星是前端給投射物單位的預設外觀，留在前端待查清單。第 162 批冰風暴那局的黃色彗星也是同一回事。
