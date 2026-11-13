@@ -171,14 +171,8 @@ local ROWS = {
   { "NS_gen_c12e_shield", "buff", { 0.27, 0.8, 0.93 } },
   { "NS_gen_c12t_charge", "cast", { 1, 0.87, 0.53 } },
   { "NS_gen_c12w_missile", "flight", { 1, 0.4, 0.13 } },
-  -- batch 191: 阿市 (oichi)
+  -- batch 191: 阿市 (oichi); her own rows went with her redesign (2026-11-13), the shared heal stays
   { "NS_gen_heal", "hit", { 0.3, 1, 0.4 } },
-  { "NS_gen_c17e_blessing", "buff", { 1, 0.55, 0.8 } },
-  { "NS_gen_c17w_break", "hit", { 1, 0.55, 0.8 } },
-  { "NS_gen_c17w_guard", "buff", { 1, 0.55, 0.8 } },
-  { "NS_gen_c17w_light_bind", "debuff", { 1, 0.55, 0.8 } },
-  { "NS_gen_c17e_bless_cast", "hit", { 1, 0.55, 0.8 } },
-  { "NS_gen_c17r_flash", "area", { 1, 0.6, 0.85 } },
   -- batch 192: 德川家康 (tokugawa_ieyasu)
   { "NS_gen_a01w_divine", "area", { 1, 0.85, 0.45 } },
   { "NS_gen_a01e_bound", "debuff", { 1, 0.7, 0.3 } },

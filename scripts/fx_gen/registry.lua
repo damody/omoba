@@ -37,7 +37,7 @@ return {
   a07t_eyes = { system = "NS_gen_a07t_strongest", tint = { 1.0, 0.12, 0.05 } },
   b29e_move_slow = { system = "NS_gen_slow", tint = { 0.35, 0.55, 1.0 } },
   a07e_slam = { system = "NS_gen_a07e_red_thunder", tint = { 1.0, 0.05, 0.03 } },
-  c17d_heal = { system = "NS_gen_heal", tint = { 0.3, 1.0, 0.4 } },
+  c17d_heal = { system = "NS_gen_c17d_devotion", tint = { 1.0, 0.6, 0.85 } }, -- 阿市 redesign 2026-11-13: her own sakura heal
   b04w_fire = { system = "NS_gen_b04w_flame", tint = { 1.0, 0.32, 0.04 }, loop = true, face = true },
   b04t_bullet = { system = "NS_gen_b04t_bullet", tint = { 1.0, 0.55, 0.15 }, loop = true, face = true },
   -- Batch 4: the roster's own casts, impacts and flights (c17w_chain, a tether, and b04t_gun_model, a weapon model, are not
@@ -59,7 +59,7 @@ return {
   -- Batch 7: projectile entities with no flight cue of their own (ranged attacks of heroes and creeps).
   fx_projectile_entity = { system = "NS_gen_projectile", tint = { 1.0, 0.55, 0.12 } },
   -- Batch 8: links between two units; the far end is the system's User.To (OmUnitActor CatalogCue).
-  c17w_chain = { system = "NS_gen_chain", tint = { 1.0, 0.6, 0.85 } },
+  c17w_chain = { system = "NS_gen_c17w_chain", tint = { 1.0, 0.6, 0.85 } }, -- 阿市 redesign 2026-11-13: her own chain of light beads
   runtime_tether = { system = "NS_gen_chain", tint = { 0.35, 0.55, 1.0 } },
   -- Batch 9: Oda Nobunaga (a25), crimson calamity and violet lightning: in-game review found the rule-mapped ones weak.
   -- Batch 9: every timed status on a hero with no look of its own (#8; OmUnitActor SyncStatusCue), and channelling (#17).

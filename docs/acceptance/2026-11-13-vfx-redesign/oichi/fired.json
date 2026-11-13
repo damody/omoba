@@ -1,0 +1,47 @@
+[
+ {
+  "cue": "c17w_chain",
+  "before": false,
+  "after": false
+ },
+ {
+  "cue": "c17w_break",
+  "before": false,
+  "after": false
+ },
+ {
+  "cue": "c17w_root_glow",
+  "before": false,
+  "after": false
+ },
+ {
+  "cue": "c17w_guard_glow",
+  "before": false,
+  "after": false
+ },
+ {
+  "cue": "c17e_cast",
+  "before": true,
+  "after": true
+ },
+ {
+  "cue": "c17e_blessing_glow",
+  "before": true,
+  "after": true
+ },
+ {
+  "cue": "c17r_flash",
+  "before": true,
+  "after": true
+ },
+ {
+  "cue": "c17t_aurora",
+  "before": true,
+  "after": true
+ },
+ {
+  "cue": "c17d_heal",
+  "before": false,
+  "after": false
+ }
+]
