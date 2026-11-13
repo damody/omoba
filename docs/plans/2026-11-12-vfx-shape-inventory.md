@@ -494,3 +494,19 @@
 - **commit 說明：** 第 155 批的 commit（592676b5）不小心帶進了這批的原始碼與閃現的 `to`，但沒有對應的 .dfs，所以那個 commit 單獨看時 `fx_gen_test` 會報 .dfs 過期。這個 commit 補齊。
 
 錄影在 `target/fxgen/b156`，閃現的修正版在 `r5`。驗收圖 `ingame_b156_items.jpg`：上面是各 cue 的畫面，最下排是修正後的閃現殘影。
+
+### 第 157 批：道具光環與光環給的增益
+
+狀態 cue 由前端 `SyncStatusCue` 掛在單位上，拿不到執行端的半徑（`User.Radius` 只在腳本 cue 設定）。所以光環的邊界用道具自己的半徑當固定值。
+
+| cue | 掛在誰身上 | 改成 |
+|---|---|---|
+| `flame_armor_aura` | 鱗片甲、狐火大鎧等的持有者 | `NS_gen_item_burn_armor`：身邊的火焰、暖光、400 的邊界。實際是 350～500，依道具不同；狀態 cue 拿不到半徑，取中間值 |
+| `item_the_great_silver_armor` | 白糸威的持有者 | `NS_gen_item_silver_aura`：三顆繞身的銀光、淡光、450 的邊界 |
+| `healing_totem_glow` | 圖騰回復到的每個友方 | `NS_gen_item_totem_regen`：綠色身光、往上的光點，不畫圈 |
+| `dropped_tango_aura` | 疾病之劍強化的每個小兵 | `NS_gen_item_minion_buff`：病綠身光、火花，不畫圈 |
+
+- **需求表修正：** `healing_totem_glow`、`dropped_tango_aura` 是光環給每個單位的增益，不是光環本身，從「光環範圍」改成「增益狀態」。
+- **錄影：** 被動道具要加 `--attack` 才錄得到。錄影在 `target/fxgen/b157/r1`，驗收圖 `ingame_b157_items.jpg`：火鎧的火焰與邊界弧、白糸威的銀光、圖騰回復。
+- **未實機錄到：** `dropped_tango_aura`。它只掛在己方小兵身上，道具 spotlight 沒有小兵。
+- **待查（前端）：** 讓狀態 cue 也帶光環半徑，需要改前端 `SyncStatusCue`，這批沒有動。

@@ -148,4 +148,24 @@ return function(E)
   -- `kaminaobi_glaive` (he appears at the unit and strikes). A gold crossed cut and a spray of glints.
   E.item_kaminaobi = function(L) return K.slash(L, { name = "NS_gen_item_kaminaobi", comment = "Kaminaobi arrival: gold crossed cut, flash, spray of glints; 0.4 s.",
     tint = t(KAMI), col = KAMI, cut = { mat = "gen_cut_cross", size = 220, k = 1.6 }, flash = 160, spray = { n = 10, speed = { 300, 550 }, size = { 8, 26 } }, dur = 0.5 }) end
+
+  -- Item auras and the buffs they give (vfx shape inventory 2026-11-13, batch 157). A status cue gets no radius from
+  -- the runtime (OmUnitActor SyncStatusCue), so an aura's edge stays at the item's own radius.
+  local BURNARMOR = { 3.0, 1.1, 0.3 }   -- flame armour, scale armour, fox-fire armour (flame_armor_aura)
+  local SILVER = { 2.6, 2.7, 3.0 }      -- item_the_great_silver_armor
+  local REGEN = { 0.9, 2.8, 1.1 }       -- the healing totem's regeneration on each ally
+  local MINION = { 1.9, 2.8, 0.8 }      -- the sword of disease's buff on each minion
+  -- `flame_armor_aura` (on the wearer: burns foes within 350 to 500 by the item). Flames licking round him, a warm
+  -- glow, the edge at 400.
+  E.item_burn_armor = function(L) return K.status(L, { name = "NS_gen_item_burn_armor", comment = "Flame armour aura: flames round him, warm glow, edge ring at 400 (a status cue has no radius); loops.",
+    tint = t(BURNARMOR), col = BURNARMOR, flames = 3, glow = { size = 150, z = 90, k = 0.4 }, edge = 400, edge_k = 0.6 }) end
+  -- `item_the_great_silver_armor` (on the wearer: foes within 450 miss). Silver threads circling him, the edge at 450.
+  E.item_silver_aura = function(L) return K.status(L, { name = "NS_gen_item_silver_aura", comment = "White lacing aura: 3 silver glints circling him, faint glow, edge ring at 450; loops.",
+    tint = t(SILVER), col = SILVER, orbit = { n = 3, r = 60, z = 120, size = 26, mat = "gen_star", speed = 2.5 }, glow = { size = 130, z = 100, k = 0.3 }, edge = 450, edge_k = 0.6 }) end
+  -- `healing_totem_glow` (on each ally the totem heals): a green glow and green motes rising; no ring, it is a buff.
+  E.item_totem_regen = function(L) return K.status(L, { name = "NS_gen_item_totem_regen", comment = "Healing totem regeneration on an ally: green body glow, motes rising; loops. No ring (a buff on the unit).",
+    tint = t(REGEN), col = REGEN, glow = { size = 140, z = 90, k = 0.5 }, motes = { n = 4, mat = "gen_glow", up = 160, size = { 6, 14 }, k = 1.3 } }) end
+  -- `dropped_tango_aura` (on each minion the sword of disease strengthens): a sickly glow and sparks; no ring.
+  E.item_minion_buff = function(L) return K.status(L, { name = "NS_gen_item_minion_buff", comment = "Sword of disease minion buff: sickly glow, sparks rising; loops. No ring (a buff on the unit).",
+    tint = t(MINION), col = MINION, glow = { size = 110, z = 70, k = 0.5 }, motes = { n = 4, up = 140, size = { 5, 12 }, k = 1.3 } }) end
 end
