@@ -962,3 +962,15 @@
 | 範圍 | `a04t_gust`、`a04t_snow_field`（R 吹雪，邊緣在真實的 835 半徑） |
 
 覆寫表的產生工具從這批起，會跳過 cue 名稱含 trail、path、ground、number、sound、voice 的系統，避免再把地上的痕跡當成增益（第 178 批的教訓）。第 1 輪就通過，錄影在 `target/fxgen/b179/takenaka_r1`，並排比對圖是 `docs/acceptance/2026-11-09-vfx-gen/ingame_b179_alice_compare.jpg`。
+
+### 第 180 批：織田信長（A25）8 個系統
+
+| 型別 | 系統 |
+|---|---|
+| 施放 | `a25d_tenka`、`a25w_cast` |
+| 範圍 | `a25t_tornado`、`a25e_thorns`（W 厄災之棘，真實半徑邊緣）、`a25t_cast` |
+| 增益 | `a25t_barrier` |
+| 飛行體 | `a25w_bolt` |
+| 命中 | `a25w_hit` |
+
+第 1 輪就通過。Q 導雷的速度是 3500，一兩格就飛到，錄影只看得到施放與命中。錄影在 `target/fxgen/b180/oda_r1`，並排比對圖是 `docs/acceptance/2026-11-09-vfx-gen/ingame_b180_alice_compare.jpg`。

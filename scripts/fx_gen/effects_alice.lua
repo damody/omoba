@@ -84,6 +84,15 @@ local ROWS = {
   { "NS_gen_a04t_snowed", "debuff", { 0.6, 0.9, 1 } },
   { "NS_gen_a04t_snow_field", "area", { 0.6, 0.9, 1 } },
   { "NS_gen_a04t_call", "cast", { 0.6, 0.9, 1 } },
+  -- batch 180: 織田信長 (oda_nobunaga)
+  { "NS_gen_a25d_tenka", "cast", { 1, 0.75, 0.3 } },
+  { "NS_gen_a25t_tornado", "area", { 1, 0.1, 0.15 } },
+  { "NS_gen_a25e_thorns", "area", { 1, 0.1, 0.15 } },
+  { "NS_gen_a25t_cast", "area", { 1, 0.1, 0.15 } },
+  { "NS_gen_a25t_barrier", "buff", { 1, 0.1, 0.15 } },
+  { "NS_gen_a25w_bolt", "flight", { 0.75, 0.6, 1 } },
+  { "NS_gen_a25w_cast", "cast", { 0.75, 0.6, 1 } },
+  { "NS_gen_a25w_hit", "hit", { 0.75, 0.6, 1 } },
 }
 
 return function(E)
