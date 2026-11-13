@@ -542,3 +542,22 @@
 | `false_promise_heal` | 吉光骨食 | `NS_gen_item_drain_heal`：深紅身光、吸進身體的光點 |
 
 錄影在 `target/fxgen/b159`，驗收圖 `ingame_b159_items.jpg`。`magic_talisman_block` 要被敵方法術打中才會觸發，道具 spotlight 沒錄到。
+
+### 第 160 批：道具增益狀態（一）
+
+這批原本由規則分到共用的 `NS_gen_guard`、`NS_gen_aura_sparkle`、`NS_gen_aura_motes`、`NS_gen_burn`，改成各自的身上光效，都不畫圈：
+
+| cue | 道具 | 改成 |
+|---|---|---|
+| `item_perceive_wine` | 免魔靴系列、白糸威、疾病之劍等的魔免 | `NS_gen_item_immune`：淡金護殼、往上的光點 |
+| `item_d01_overhead` | 山之章系列 | `NS_gen_item_mountain`：三顆繞腳邊的琥珀石 |
+| `item_d02_overhead` | 風之章系列 | `NS_gen_item_windhaste`：快速往上的翠綠風痕 |
+| `item_d03_overhead` | 火之章系列 | `NS_gen_item_firech`：身邊的火焰、手上的暖光 |
+| `fire_scroll_overhead` | 火之卷、紅槍 | `NS_gen_item_firescroll_buff`：頭上的火苗、火星 |
+| `fire_scroll_d03_overhead` | 紅雪左文字 | `NS_gen_item_kousetsu_buff`：頭上的金星、金色火星 |
+| `lone_druid_rabid_glow` | 清酒、名酒 | `NS_gen_item_sake`：脈動的紅色身光 |
+| `contemporary_armor_shield` | 當世具足 | `NS_gen_item_block`：柔金護殼 |
+
+錄影在 `target/fxgen/b160`，驗收圖 `ingame_b160_items.jpg`：上面是觸發後第 15 格，下排是第 45 格。
+- **畫面上的圓盤是前端畫的：** 孫子兵法、當世具足兩格身上那個大圓盤，是前端的增益佔位環（`art_of_war_aura`、`contemporary_block_lockout`，log 裡 `route=ring`），照舊留在前端待查清單。
+- **未錄到：** `fire_scroll_overhead` 這局沒觸發。

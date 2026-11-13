@@ -229,4 +229,38 @@ return function(E)
   -- `false_promise_heal` (the drain sword heals him). Crimson motes drawn up into him and a soft glow.
   E.item_drain_heal = function(L) return K.rise(L, { name = "NS_gen_item_drain_heal", comment = "Drain sword heal: crimson glow, 8 motes rising into him; 0.7 s.",
     tint = t(DRAIN), col = DRAIN, motes = { n = 8, r = 40, up = 220, mat = "gen_glow", size = { 6, 14 }, k = 1.3 }, glow = 140, glow_k = 0.6, dur = 0.8 }) end
+
+  -- Item buffs on a unit (vfx shape inventory 2026-11-13, batch 160): a look of their own on the body, no ring.
+  local IMMUNE = { 3.0, 2.5, 1.0 }      -- the spell-immune boots and armours (item_perceive_wine)
+  local MOUNTAIN = { 2.4, 1.7, 0.8 }    -- the mountain chapters (item_d01_overhead)
+  local WINDCH = { 1.4, 2.8, 2.0 }      -- the wind chapters (item_d02_overhead)
+  local FIRECH = { 3.0, 1.1, 0.3 }      -- the fire chapters (item_d03_overhead)
+  local FIRESCROLL = { 3.0, 0.7, 0.2 }  -- the fire scroll and red spear's attack buff (fire_scroll_overhead)
+  local KOUSETSUB = { 3.0, 2.0, 0.6 }   -- kousetsu samonji's attack buff (fire_scroll_d03_overhead)
+  local SAKE = { 3.0, 0.5, 0.5 }        -- the sake and liquor's rage (lone_druid_rabid_glow)
+  local BLOCK = { 2.8, 2.5, 1.0 }       -- contemporary armour's block (contemporary_armor_shield)
+  -- `item_perceive_wine` (spell immunity from the boots and armours). A faint gold shell and glints round it.
+  E.item_immune = function(L) return K.status(L, { name = "NS_gen_item_immune", comment = "Spell immunity: faint gold shell, glints rising; loops. No ring.",
+    tint = t(IMMUNE), col = IMMUNE, shell = 180, shell_k = 0.5, motes = { n = 4, mat = "gen_star", up = 140, size = { 5, 12 }, k = 1.3 } }) end
+  -- `item_d01_overhead` (mountain chapter armour). Three amber stones circling low round him.
+  E.item_mountain = function(L) return K.status(L, { name = "NS_gen_item_mountain", comment = "Mountain chapter armour: 3 amber stones circling low, faint glow; loops. No ring.",
+    tint = t(MOUNTAIN), col = MOUNTAIN, orbit = { n = 3, r = 70, z = 60, size = 30, mat = "gen_star", speed = 1.5 }, glow = { size = 120, z = 70, k = 0.35 } }) end
+  -- `item_d02_overhead` (wind chapter haste). Jade streaks rising fast round him.
+  E.item_windhaste = function(L) return K.status(L, { name = "NS_gen_item_windhaste", comment = "Wind chapter haste: jade streaks rising fast round him; loops. No ring.",
+    tint = t(WINDCH), col = WINDCH, motes = { n = 8, mat = "gen_streak", up = 320, size = { 8, 60 }, k = 1.2 } }) end
+  -- `item_d03_overhead` (fire chapter attack). Flames at his hands and a warm glow.
+  E.item_firech = function(L) return K.status(L, { name = "NS_gen_item_firech", comment = "Fire chapter attack: flames round him, warm glow at the hands; loops. No ring.",
+    tint = t(FIRECH), col = FIRECH, flames = 3, glow = { size = 90, z = 110, k = 0.6 } }) end
+  -- `fire_scroll_overhead` (fire scroll / red spear attack). A flame over his head and embers.
+  E.item_firescroll_buff = function(L) return K.status(L, { name = "NS_gen_item_firescroll_buff", comment = "Fire scroll attack: flame over his head, embers rising; loops. No ring.",
+    tint = t(FIRESCROLL), col = FIRESCROLL, over = { mat = "gen_flame", size = 70, z = 230 }, motes = { n = 4, up = 180, size = { 5, 12 }, k = 1.4 } }) end
+  -- `fire_scroll_d03_overhead` (kousetsu samonji attack). A gold star over his head and gold embers.
+  E.item_kousetsu_buff = function(L) return K.status(L, { name = "NS_gen_item_kousetsu_buff", comment = "Kousetsu samonji attack: gold star over his head, gold embers rising; loops. No ring.",
+    tint = t(KOUSETSUB), col = KOUSETSUB, over = { mat = "gen_star", size = 60, z = 230, spin = true }, motes = { n = 4, up = 180, size = { 5, 12 }, k = 1.4 } }) end
+  -- `lone_druid_rabid_glow` (sake and liquor rage). A red body glow pulsing and red motes.
+  E.item_sake = function(L) return K.status(L, { name = "NS_gen_item_sake", comment = "Sake rage: red body glow pulsing, red motes rising; loops. No ring.",
+    tint = t(SAKE), col = SAKE, glow = { size = 150, z = 100, k = 0.6 }, motes = { n = 5, mat = "gen_glow", up = 150, size = { 6, 14 }, k = 1.2 } }) end
+  -- `contemporary_armor_shield` (contemporary armour's block). A soft gold shell.
+  E.item_block = function(L) return K.status(L, { name = "NS_gen_item_block", comment = "Contemporary armour block: soft gold shell, faint glow; loops. No ring.",
+    tint = t(BLOCK), col = BLOCK, shell = 170, shell_k = 0.7, glow = { size = 110, z = 100, k = 0.3 } }) end
 end
