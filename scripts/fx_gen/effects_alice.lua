@@ -192,6 +192,11 @@ local ROWS = {
   { "NS_gen_a10t_quake", "area", { 1, 0.55, 0.15 }, { tick = 0.5 } },
   { "NS_gen_a10w_phase_cast", "hit", { 1, 0.8, 0.35 } },
   { "NS_gen_a10w_statue", "buff", { 1, 0.8, 0.35 } },
+  -- batch 194: 森蘭丸 (mori_ranmaru)
+  { "NS_gen_a31t_split_hit", "hit", { 0.26, 0.72, 1 } },
+  { "NS_gen_a31r_arrow", "flight", { 0.4, 0.7, 1 } },
+  { "NS_gen_a31r_impact", "hit", { 0.4, 0.7, 1 } },
+  { "NS_gen_a31t_split_arrow", "flight", { 0.55, 0.6, 1 } },
 }
 
 return function(E)

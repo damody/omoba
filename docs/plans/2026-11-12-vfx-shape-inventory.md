@@ -1128,3 +1128,12 @@
 這個 row 設成 `tick = 0.5`。這次改了 `NE_Bubbles` 的壽命範圍，它是 ALICE 型別自己產生的值，所以只對這一個檔案用 `-Force`。
 
 第 2 輪通過。施法中段（第一次觸發後約 1.3 秒）只看得到一圈，沒有疊黑：`docs/acceptance/2026-11-09-vfx-gen/ingame_b193_quake_tick.jpg`。E 的劍氣與命中是普攻觸發的被動，所以出現在 Q 的時段裡。錄影在 `target/fxgen/b193/masahide_r2`，並排比對圖是 `docs/acceptance/2026-11-09-vfx-gen/ingame_b193_alice_compare.jpg`。
+
+### 第 194 批：森蘭丸（A31）4 個系統
+
+| 型別 | 系統 |
+|---|---|
+| 命中 | `a31t_split_hit`、`a31r_impact` |
+| 飛行體 | `a31r_arrow`、`a31t_split_arrow` |
+
+清單把 `a31r_arrow` 歸成減益，但它是 E 嵐矢飛行中的箭，所以改成飛行體。`a31t_storm`（R 五月雨，整段施法）與 `a31w_rain`（Q 響雨，持續 5 秒）是持續的範圍，ALICE 的範圍型別是一次爆發，套上去會縮短成 0.8 秒，所以移出這批，之後和持續範圍類一起處理。第 1 輪通過：E 嵐矢的飛行體與命中、R 分裂箭的飛行體都正常。分裂箭的命中（unit 14～16）落在鏡頭外的單位上，畫面上看不到。錄影在 `target/fxgen/b194/ranmaru_r1`，並排比對圖是 `docs/acceptance/2026-11-09-vfx-gen/ingame_b194_alice_compare.jpg`。
