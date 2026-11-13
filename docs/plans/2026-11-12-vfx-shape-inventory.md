@@ -819,3 +819,18 @@
 - 把暗底的 alpha 提高到 0.7 以上；
 - 改用不透明度較高的實心柔邊圓；
 - 或改成照通則「先壓暗、再疊飽和色」的整片地面色塊。
+
+## 第 172 批：位移（閃現落地）改 ALICE 型別
+
+- **參考：** NS_Shibako_Dodge：暗底、一大片 600×500 的 Flare_02 光爆（0.2 s）、柔光、15 道火花、一團煙、幾顆 Flare_16 光點。NS_Koraku_Special_DashWind 的風是網格模型、拖尾是 ribbon，這次不搬。這批沒有新增貼圖，全用已移植的材質。
+- **`K.adodge`：**
+  - 地面一片暗色圓盤，200→260 cm。
+  - 600×500 的 flare_02 光爆，先放大再縮回。
+  - 200 cm 柔光、15 道火花、一團煙。
+  - 4 顆四芒星停留閃爍。
+- **套用：** 服部 W 的 `NS_gen_a13w_poof`（blink_dagger_start／end），以及閃現鞋落地的 `NS_gen_item_blink_land`（flash_ring_end）。出發端沿路的殘影是 `K.dash`，維持原樣。`NS_gen_item_blink_land` 舊火花的壽命範圍要換掉，被建置安全檢查擋下，只對這一個檔案用 `-Force`。
+- **驗收：** 錄 2 輪。
+  - 第 1 輪服部：`blink_dagger_start` 和 `blink_dagger_end` 在同一格對本體與兩個幻影觸發，畫面上完全沒有特效。推測施法時本體隱身 0.8 秒，前端的 `TickCueFx` 遇到持有者隱藏就把特效關掉。這是前端行為，不在這次「只改外觀」的範圍內。
+  - 第 2 輪改錄閃現鞋，落地處出現大片青色星芒光爆，通過。錄影在 `target/fxgen/b172/flash_r2`，並排比對圖是 `docs/acceptance/2026-11-09-vfx-gen/ingame_b172_alice_compare.jpg`。
+
+**待查清單（第 172 批）：** 服部 W 的閃現特效看不到。若要修，需要前端讓隱身單位上的一次性 cue 繼續播放，或把這兩個 cue 改成播在地面位置。這是前端 C++ 或 cue 規則的修改，不只是外觀。

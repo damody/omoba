@@ -143,8 +143,9 @@ return function(E)
   E.item_blink = function(L) return K.dash(L, { name = "NS_gen_item_blink", comment = "Flash ring blink: 26 faint cyan afterimages along the path, puff where he left, flare where he lands; 0.6 s.",
     tint = t(FLASH), col = FLASH, n = 26, w = 34, h = 110, k = 0.8, puff = 120, puff_mat = "gen_glow", dur = 0.7 }) end
   -- `flash_ring_end` (where he lands). A cyan star and sparks; no ring.
-  E.item_blink_land = function(L) return K.burst(L, { name = "NS_gen_item_blink_land", comment = "Flash ring landing: cyan star, flash, 10 sparks; no ring, 0.4 s.",
-    tint = t(FLASH), col = FLASH, star = { mat = "gen_star", size = 170, spin = true }, flash = 150, sparks = { n = 10, speed = { 250, 450 }, up = 60, size = { 8, 30 } }, dur = 0.5 }) end
+  -- (batch 172) ALICE's NS_Shibako_Dodge where he lands: dark disc, wide cyan flare burst, glow, sparks, smoke, twinkles.
+  E.item_blink_land = function(L) return K.adodge(L, { name = "NS_gen_item_blink_land", comment = "Flash ring landing (ALICE Shibako_Dodge): dark disc, wide cyan flare burst, glow, sparks, smoke, twinkles; 0.8 s.",
+    tint = { 0.60, 0.87, 1.00 }, col = { 0.6, 2.0, 4.0 } }) end
   -- `kaminaobi_glaive` (he appears at the unit and strikes). A gold crossed cut and a spray of glints.
   E.item_kaminaobi = function(L) return K.slash(L, { name = "NS_gen_item_kaminaobi", comment = "Kaminaobi arrival: gold crossed cut, flash, spray of glints; 0.4 s.",
     tint = t(KAMI), col = KAMI, cut = { mat = "gen_cut_cross", size = 220, k = 1.6 }, flash = 160, spray = { n = 10, speed = { 300, 550 }, size = { 8, 26 } }, dur = 0.5 }) end

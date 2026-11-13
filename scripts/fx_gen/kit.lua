@@ -520,6 +520,30 @@ function K.abuff(L, o)
   return L.system({ name = o.name, comment = o.comment, props = tint(o.tint or { 1.0, 1.0, 1.0 }), loop = "Infinite", dur = 1.0, bounds = box(200, 300), emitters = e })
 end
 
+-- A blink or dodge where it leaves or lands, after ALICE's NS_Shibako_Dodge (batch 172): a dark disc pressed on the
+-- ground, a wide stretched flare burst (600 x 500, 0.2 s), a soft glow, 15 sparks, a puff of smoke and a few small star
+-- twinkles lingering. o: col, tint, k, z, dur.
+function K.adodge(L, o)
+  local z, k = o.z or 90, o.k or 1.0
+  local e = {
+    L.ground({ name = "NE_Dark", comment = "Dark disc 240 cm on the ground, 50 % fading.", material = "gen_alice_dark", life = 0.5, count = 1, from = 200, to = 260, z = 3,
+      color = c(SHADOW, 1.0, "0.5 * " .. L.FADE) }),
+    L.emitter({ name = "NE_Burst", comment = "Wide flare burst 600 x 500 cm, 0.2 s.", material = "gen_alice_flare_02", life = 0.2, count = 1, dur = 1.0, camera = 40,
+      spawn = { L.pos(0, 0, z), "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };" },
+      update = { ("Vector2 Particles.SpriteSize = hlsl { float2(600.0, 500.0) * %s * %s };"):format(GROW_SHRINK, L.S), L.color(hue(L, o.col, k * 2.5, L.FADE)) } }),
+    sprite(L, { name = "NE_Glow", comment = "Soft glow 200 cm, 0.35 s.", mat = "gen_alice_glow", life = 0.35, size = 200, curve = "lerp(0.8, 1.2, " .. A .. ")", col = o.col, k = k * 1.5, z = z }),
+    L.sparks({ name = "NE_Sparks", comment = "15 sparks flung.", count = 15, z = z, radius = 20, speed = { 200, 500 }, drag = 3.0, life = { 0.25, 0.45 }, size = { 5, 30 },
+      material = "gen_alice_spark", color = hue(L, o.col, k * 3.0, L.FADE), camera = 40 }),
+    L.emitter({ name = "NE_Smoke", comment = "A puff of smoke, 0.6 s.", material = "gen_alice_smoke", life = 0.6, count = 3, dur = 1.0, camera = 20,
+      spawn = { L.pos(0, 0, z - 30), "ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = 30.0);",
+        "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };" },
+      update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(90.0, 150.0, %s) * %s };"):format(A, L.S), L.color(hue(L, o.col, k * 0.6, "0.7 * " .. L.FADE)) } }),
+    L.sparks({ name = "NE_Twinkles", comment = "4 star twinkles lingering.", count = 4, z = z, radius = 60, speed = { 10, 40 }, drag = 1.0, life = { 0.4, 0.7 }, size = { 30, 30 },
+      material = "gen_alice_star4", color = hue(L, o.col, k * 3.0, PULSE), camera = 45 }),
+  }
+  return L.system({ name = o.name, comment = o.comment, props = tint(o.tint or { 1.0, 1.0, 1.0 }), dur = o.dur or 0.8, bounds = box(400, 350), emitters = e })
+end
+
 -- A cast on the caster, after ALICE's NS_Shibako_CastSpell: a bright light (250 cm, 0.5 s), a wide flare (300 cm,
 -- 0.25 s), 20 sparks thrown up, a puff of smoke and a faint wide light lingering. o: col, tint, k, z.
 function K.acast(L, o)

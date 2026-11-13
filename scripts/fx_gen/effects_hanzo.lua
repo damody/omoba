@@ -85,24 +85,10 @@ return function(E)
   -- a ninja's puff of smoke. Smoke thrown out round the feet, a dark pop, a violet flash and leaves of steel light,
   -- 0.8 s.
   E.a13w_poof = function(L)
-    local fade = L.FADE
-    return L.system({
-      name = "NS_gen_a13w_poof",
-      comment = "A13 W vanish / appear: puff of indigo smoke round him, dark pop, violet flash, glints, 0.8 s.",
-      props = { "Color Tint = (0.5, 0.4, 1.0, 1.0)" },
-      dur = 1.0,
-      bounds = "box(-320.0, -320.0, -20.0, 320.0, 320.0, 360.0)",
-      emitters = {
-        L.glow({ name = "NE_Pop", comment = "Violet flash 220 cm.", material = "gen_glow", life = 0.14, z = 90, camera = 40, from = 160, to = 240,
-          color = L.tint(2.0, fade) }),
-        puffs(L, { name = "NE_Puff", comment = "12 puffs thrown out round him.", count = 12, dur = 1.0, life = { 0.55, 0.8 }, z = 60,
-          shape = ring(L, 40), speed = { 350, 650 }, up = 60, drag = 3.0, size = { 120, 260 }, color = SMOKE:format("0.9 * " .. PULSE) }),
-        puffs(L, { name = "NE_Column", comment = "4 puffs standing where he was.", count = 4, dur = 1.0, life = { 0.6, 0.8 }, z = 110,
-          shape = disc(L, 40), up = 90, drag = 1.5, size = { 180, 280 }, color = SMOKE:format("0.8 * " .. PULSE) }),
-        L.sparks({ name = "NE_Glints", comment = "8 violet glints.", count = 8, z = 100, radius = 30, speed = { 250, 500 }, drag = 4.0,
-          life = { 0.15, 0.25 }, size = { 6, 30 }, color = L.rgb(STEEL[1], STEEL[2], STEEL[3], fade), camera = 40 }),
-      },
-    })
+    -- (batch 172) ALICE's NS_Shibako_Dodge: dark disc on the ground, wide violet flare burst, glow, sparks, smoke puff,
+    -- star twinkles lingering.
+    return K.adodge(L, { name = "NS_gen_a13w_poof", comment = "A13 W blink puff (ALICE Shibako_Dodge): dark disc, wide violet flare burst, glow, sparks, smoke, twinkles; 0.8 s.",
+      tint = { 0.5, 0.4, 1.0 }, col = { 1.2, 0.6, 4.0 } })
   end
 
   -- -----------------------------------------------------------------------------------------------------------------
