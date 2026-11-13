@@ -75,6 +75,15 @@ local ROWS = {
   { "NS_gen_b02d_vanish", "cast", { 0.6, 0.45, 0.9 } },
   { "NS_gen_b02r_trap", "debuff", { 0.85, 0.9, 1 } },
   { "NS_gen_b02t_crackle", "debuff", { 0.55, 0.6, 1 } },
+  -- batch 179: 竹中重治 (takenaka_shigeharu)
+  { "NS_gen_a04d_chill", "debuff", { 0.5, 0.85, 1 } },
+  { "NS_gen_a34w_ice_block", "debuff", { 0.5, 0.85, 1 } },
+  { "NS_gen_a04r_crystal_nova", "cast", { 0.5, 0.85, 1 } },
+  { "NS_gen_a04r_frost_shield", "buff", { 0.5, 0.85, 1 } },
+  { "NS_gen_a04t_gust", "area", { 0.6, 0.9, 1 } },
+  { "NS_gen_a04t_snowed", "debuff", { 0.6, 0.9, 1 } },
+  { "NS_gen_a04t_snow_field", "area", { 0.6, 0.9, 1 } },
+  { "NS_gen_a04t_call", "cast", { 0.6, 0.9, 1 } },
 }
 
 return function(E)

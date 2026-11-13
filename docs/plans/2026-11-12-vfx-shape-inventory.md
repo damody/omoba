@@ -951,3 +951,14 @@
   - `b02e_flame`、`b02e_trail`：W 熾烈之徑在腳下留下的火焰。需求表把它們歸成增益，轉換後只剩一片暗圓，語意不對。
   - `b02r_shuriken`：這局錄影看不到它飛行，無法確認。
 - **驗收：** 錄影在 `target/fxgen/b178/fuma_r1`，並排比對圖是 `docs/acceptance/2026-11-09-vfx-gen/ingame_b178_alice_compare.jpg`。
+
+### 第 179 批：竹中重治（A04）8 個系統
+
+| 型別 | 系統 |
+|---|---|
+| 減益 | `a04d_chill`、`a34w_ice_block`（凍結）、`a04t_snowed` |
+| 施放 | `a04r_crystal_nova`、`a04t_call` |
+| 增益 | `a04r_frost_shield`（E 霜之庇護） |
+| 範圍 | `a04t_gust`、`a04t_snow_field`（R 吹雪，邊緣在真實的 835 半徑） |
+
+覆寫表的產生工具從這批起，會跳過 cue 名稱含 trail、path、ground、number、sound、voice 的系統，避免再把地上的痕跡當成增益（第 178 批的教訓）。第 1 輪就通過，錄影在 `target/fxgen/b179/takenaka_r1`，並排比對圖是 `docs/acceptance/2026-11-09-vfx-gen/ingame_b179_alice_compare.jpg`。
