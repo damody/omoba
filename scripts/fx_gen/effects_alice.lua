@@ -162,6 +162,15 @@ local ROWS = {
   { "NS_gen_c10t_shake", "hit", { 0.53, 0.23, 0.87 } },
   { "NS_gen_c10w_wave", "flight", { 0.53, 0.23, 0.87 } },
   { "NS_gen_c10w_slowed", "debuff", { 0.53, 0.23, 0.87 } },
+  -- batch 190: 大友宗麟 (otomo_sorin)
+  { "NS_gen_c12r_mask", "buff", { 0.27, 0.8, 0.93 } },
+  { "NS_gen_c12t_beam", "flight", { 1, 0.87, 0.53 } },
+  { "NS_gen_c12w_impact", "hit", { 1, 0.4, 0.13 } },
+  { "NS_gen_c12d_grid", "cast", { 0.27, 0.8, 0.93 } },
+  { "NS_gen_c12d_locator", "debuff", { 0.27, 0.8, 0.93 } },
+  { "NS_gen_c12e_shield", "buff", { 0.27, 0.8, 0.93 } },
+  { "NS_gen_c12t_charge", "cast", { 1, 0.87, 0.53 } },
+  { "NS_gen_c12w_missile", "flight", { 1, 0.4, 0.13 } },
 }
 
 return function(E)

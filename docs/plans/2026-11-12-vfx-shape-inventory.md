@@ -1069,3 +1069,15 @@
 | 飛行體 | `c10w_wave` |
 
 第 1 輪就通過：Q 黑龍波的飛行體與命中暗底、W 能量奪取的施放與吸取光團、R 無相天圓的震擊與緩速減益都正常。畫面上橘色的大虛線圈是前端的範圍提示，不是這批改的。`c10r_cleave` 這局沒有觸發，還沒實機確認。錄影在 `target/fxgen/b189/chikayasu_r1`，並排比對圖是 `docs/acceptance/2026-11-09-vfx-gen/ingame_b189_alice_compare.jpg`。
+
+### 第 190 批：大友宗麟（C12）8 個系統
+
+| 型別 | 系統 |
+|---|---|
+| 飛行體 | `c12w_missile`、`c12t_beam` |
+| 命中 | `c12w_impact` |
+| 自身施放 | `c12d_grid`、`c12t_charge` |
+| 增益 | `c12r_mask`、`c12e_shield` |
+| 減益 | `c12d_locator` |
+
+第 1 輪就通過：Q 導彈的飛行體與命中、E 光學遮罩的增益、R 殲敵光線的蓄力與光束頭、X 定位導彈的施放光團與標記暗底都正常。`c12e_shield` 這局沒有觸發，還沒實機確認。錄影在 `target/fxgen/b190/sorin_r1`，並排比對圖是 `docs/acceptance/2026-11-09-vfx-gen/ingame_b190_alice_compare.jpg`。
