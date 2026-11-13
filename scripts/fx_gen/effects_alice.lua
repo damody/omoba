@@ -149,6 +149,11 @@ local ROWS = {
   { "NS_gen_c07e_fetter", "debuff", { 0.67, 0.6, 1 } },
   { "NS_gen_c07e_spark", "cast", { 0.67, 0.6, 1 } },
   { "NS_gen_c07t_static", "debuff", { 0.67, 0.6, 1 } },
+  -- batch 188: 加藤段藏 (kato_danzo)
+  { "NS_gen_c08d_step", "buff", { 0.47, 0.27, 0.73 } },
+  { "NS_gen_c08e_hit", "hit", { 0.73, 0.8, 0.93 } },
+  { "NS_gen_c08t_inside", "debuff", { 0.47, 0.27, 0.73 } },
+  { "NS_gen_c08w_hunt", "cast", { 0.87, 0.1, 0.1 } },
 }
 
 return function(E)

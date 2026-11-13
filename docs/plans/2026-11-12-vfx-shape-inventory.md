@@ -1048,3 +1048,14 @@
 | 減益 | `c07e_fetter`、`c07t_static` |
 
 第 1 輪就通過：W 雷電桎梏的施放閃光與敵人身上的減益光團、X 禦魔之盾的增益光柱都正常，R 雷神之怒的靜電減益也有出現。錄影在 `target/fxgen/b187/dosetsu_r1`，並排比對圖是 `docs/acceptance/2026-11-09-vfx-gen/ingame_b187_alice_compare.jpg`。
+
+### 第 188 批：加藤段藏（C08）4 個系統
+
+| 型別 | 系統 |
+|---|---|
+| 自身施放 | `c08w_hunt` |
+| 命中 | `c08e_hit` |
+| 增益 | `c08d_step` |
+| 減益 | `c08t_inside` |
+
+第 1 輪就通過：Q 血獵的施放光團、W 亂擊脫離的命中閃光、R 鬼吞之術的紫色減益漩渦、X 迷蹤步的增益暗底都正常。錄影在 `target/fxgen/b188/danzo_r1`，並排比對圖是 `docs/acceptance/2026-11-09-vfx-gen/ingame_b188_alice_compare.jpg`。
