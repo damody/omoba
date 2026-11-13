@@ -293,4 +293,39 @@ return function(E)
   -- `flood_book_updraft` (the flood book's rising current: crossing terrain). Water drops rising round his feet.
   E.item_flood_walk = function(L) return K.status(L, { name = "NS_gen_item_flood_walk", comment = "Flood rising current: water motes rising from his feet, swirl; loops. No ring.",
     tint = t(FLOODB), col = FLOODB, motes = { n = 8, mat = "gen_glow", up = 220, size = { 6, 14 }, k = 1.3, z = 10 }, glow = { size = 90, z = 30, k = 0.4 } }) end
+
+  -- Item debuffs on a unit (vfx shape inventory 2026-11-13, batch 162): on the body, no ring.
+  local BURNMARK = { 3.0, 1.0, 0.25 }   -- the flame armours' burn (flame_armor_burn)
+  local SUKEZANE = { 0.8, 2.8, 0.4 }    -- item_sukezane poison
+  local CHIDORI = { 1.8, 0.9, 3.0 }     -- item_chidori poison
+  local FROSTLEG = { 1.0, 2.4, 3.0 }    -- frozen ring, kokumo, yubashiri slow (frozen_ring_ice)
+  local COLD = { 1.6, 2.2, 3.0 }        -- fubuki and hurricane slow (generic_slowed_cold)
+  local ROOTICE = { 1.4, 2.6, 3.0 }     -- ice storm book and kisyosen fuyuzuki root (maiden_frostbite)
+  local IGNITEB = { 3.0, 1.4, 0.3 }     -- item_ignite_book burn (ignite_book_flames)
+  local HEADSHOT = { 2.4, 2.4, 2.6 }    -- logs big tachi and spell book slow (sniper_headshot_slow)
+  local BLIND = { 0.6, 0.6, 0.9 }       -- the white lacing's blind (item_the_great_silver_armor_b)
+  local ARMORCUT = { 3.0, 0.3, 0.4 }    -- the drain sword's armour cut (great_sword_of_drain_ring)
+  local PHYSAMP = { 1.8, 0.4, 2.6 }     -- the soul sword's physical amplification (necrolyte_base_attack_glow)
+  E.item_burnmark = function(L) return K.status(L, { name = "NS_gen_item_burnmark", comment = "Flame armour burn: small flames licking at it, embers; loops. No ring.",
+    tint = t(BURNMARK), col = BURNMARK, flames = 2, motes = { n = 3, up = 160, size = { 4, 10 }, k = 1.4 } }) end
+  E.item_sukezane_poison = function(L) return K.status(L, { name = "NS_gen_item_sukezane_poison", comment = "Sukezane poison: green body glow, drops dripping, bubbles rising; loops. No ring.",
+    tint = t(SUKEZANE), col = SUKEZANE, glow = { size = 130, z = 90, k = 0.6 }, drops = 6, motes = { n = 4, mat = "gen_glow", up = 140, size = { 8, 16 }, k = 1.5 } }) end
+  E.item_chidori_poison = function(L) return K.status(L, { name = "NS_gen_item_chidori_poison", comment = "Chidori poison: violet crackle, violet drops dripping; loops. No ring.",
+    tint = t(CHIDORI), col = CHIDORI, crackle = { size = 70, n = 3 }, drops = 3 }) end
+  E.item_frost_legs = function(L) return K.status(L, { name = "NS_gen_item_frost_legs", comment = "Frost slow: cyan cold at the legs, snow drops; loops. No ring.",
+    tint = t(FROSTLEG), col = FROSTLEG, glow = { size = 100, z = 30, k = 0.6 }, drops = 3 }) end
+  E.item_cold_slow = function(L) return K.status(L, { name = "NS_gen_item_cold_slow", comment = "Cold slow: pale blue glow at the legs, frost motes sinking; loops. No ring.",
+    tint = t(COLD), col = COLD, glow = { size = 130, z = 40, k = 0.9 }, motes = { n = 5, mat = "gen_star", up = -80, size = { 8, 16 }, k = 1.6, z = 140 } }) end
+  E.item_ice_root = function(L) return K.status(L, { name = "NS_gen_item_ice_root", comment = "Ice root: frost glow at the feet, ice crackle; loops. No ring.",
+    tint = t(ROOTICE), col = ROOTICE, glow = { size = 150, z = 30, k = 1.0 }, crackle = { size = 110, n = 6 } }) end
+  E.item_ignite_burn = function(L) return K.status(L, { name = "NS_gen_item_ignite_burn", comment = "Ignite book burn: amber flames on it, smoke; loops. No ring.",
+    tint = t(IGNITEB), col = IGNITEB, flames = 3, glow = { size = 100, z = 80, k = 0.4 } }) end
+  E.item_headshot_slow = function(L) return K.status(L, { name = "NS_gen_item_headshot_slow", comment = "Headshot slow: grey weight glow at the legs, marks sinking round it; loops. No ring.",
+    tint = t(HEADSHOT), col = HEADSHOT, glow = { size = 110, z = 40, k = 0.6 }, motes = { n = 6, mat = "gen_streak", up = -220, size = { 10, 60 }, k = 1.6, z = 220 } }) end
+  E.item_blind = function(L) return K.status(L, { name = "NS_gen_item_blind", comment = "Blind: dark mist over its head; loops. No ring.",
+    tint = t(BLIND), col = BLIND, over = { mat = "gen_smoke", size = 90, z = 190, k = 0.8 } }) end
+  E.item_armor_cut = function(L) return K.status(L, { name = "NS_gen_item_armor_cut", comment = "Drain sword armour cut: crimson marks sinking, faint crackle; loops. No ring.",
+    tint = t(ARMORCUT), col = ARMORCUT, motes = { n = 4, mat = "gen_streak", up = -180, size = { 6, 36 }, k = 1.2, z = 200 }, crackle = { size = 60, n = 2 } }) end
+  E.item_phys_amp = function(L) return K.status(L, { name = "NS_gen_item_phys_amp", comment = "Soul sword physical amplification: dark violet glow, motes sinking; loops. No ring.",
+    tint = t(PHYSAMP), col = PHYSAMP, glow = { size = 130, z = 100, k = 0.5 }, motes = { n = 3, mat = "gen_glow", up = -100, size = { 5, 12 }, k = 1.2, z = 200 } }) end
 end

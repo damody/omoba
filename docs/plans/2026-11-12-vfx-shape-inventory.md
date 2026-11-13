@@ -578,3 +578,26 @@
 - **護殼的樣子：** 制魔腹卷、吹雪身上的大圓盤是 `gen_shield` 護殼，也就是護盾泡，不是地面圓環。
 - **更正第 160 批：** 孫子兵法、當世具足那兩格的圓盤也是這個護殼，不是前端佔位環。
 - **未錄到：** `item_spell_book_glow`、`magic_talisman_protection`。後者在錄影一開始就掛上，第一次觸發落在影格之前。
+
+### 第 162 批：道具減益狀態
+
+11 個減益原本由規則分到共用的 `NS_gen_slow`、`NS_gen_frost_status`、`NS_gen_poison_status`、`NS_gen_burn`、`NS_gen_guard`、`NS_gen_aura_flame`，改成各自掛在單位身上的形狀，都不畫圈：
+
+| cue | 道具 | 改成 |
+|---|---|---|
+| `flame_armor_burn` | 火鎧系列的燒傷 | `NS_gen_item_burnmark`：小火苗、火星 |
+| `sukezane_poison` | 助真 | `NS_gen_item_sukezane_poison`：綠色毒光、滴落、氣泡 |
+| `chidori_poison` | 千鳥 | `NS_gen_item_chidori_poison`：紫色電光、滴落 |
+| `frozen_ring_ice` | 凍牙輪、凍雲、雪走的緩速 | `NS_gen_item_frost_legs`：腿部青色寒光、落雪 |
+| `generic_slowed_cold` | 吹雪、颶風大太刀的緩速 | `NS_gen_item_cold_slow`：腿部淡藍冷光、下沉的霜點 |
+| `maiden_frostbite` | 冰風暴之書、冬月的定身 | `NS_gen_item_ice_root`：腳邊霜光、冰電光 |
+| `ignite_book_flames` | 火計之書的燒傷 | `NS_gen_item_ignite_burn`：琥珀火焰 |
+| `sniper_headshot_slow` | 薪、法術書的緩速 | `NS_gen_item_headshot_slow`：腿部灰色重光、往下沉的記號 |
+| `item_the_great_silver_armor_b` | 白糸威的致盲 | `NS_gen_item_blind`：頭上的暗霧 |
+| `great_sword_of_drain_ring` | 吉光骨食的破甲 | `NS_gen_item_armor_cut`：往下沉的深紅記號、電光 |
+| `necrolyte_base_attack_glow` | 菊一文字的物理增傷 | `NS_gen_item_phys_amp`：暗紫身光、下沉光點 |
+
+- **重錄：** 第一輪錄影裡，助真、冰風暴定身、寒冷緩速、緩速標記太淡看不到，加強光暈與光點後重錄（`s1`～`s3`）。助真、千鳥、魂之大太刀三把刀的合成材料加起來超過 6 格，改成各錄一局（`r1a`～`r1c`）。
+- **驗收圖：** `ingame_b162_items.jpg`，上方是觸發後第 45 格，最下排是加強後的四個。
+- **畫面上的大火團不是這批的形狀：** 吉光骨食、戒杖刀兩格敵人身上的大火團，是吉光每秒燒傷都會播一次的 `axe_battle_hunger_flames`（這局 67 次，用共用的 `NS_gen_burn`），會一直疊上去。這個 cue 留到「其他」那批改成精簡版。
+- **未錄到：** `flame_armor_burn`、`item_the_great_silver_armor_b`。致盲在錄影開始前就掛上了。
