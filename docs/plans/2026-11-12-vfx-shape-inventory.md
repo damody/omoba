@@ -619,3 +619,21 @@
 
 錄影在 `target/fxgen/b163`，驗收圖 `ingame_b163_items.jpg`（觸發後第 4 格）。
 - **狂風之書的黃色彗星不是這個 cue：** 第一輪看到滿畫面的黃白彗星，以為是風彈太亮，調精簡後重錄（`s2`），彗星卻沒有變化。這 28 個 cue 分別掛在 unit 41～68，也就是風彈本身；黃色彗星是前端給投射物單位的預設外觀，留在前端待查清單。第 162 批冰風暴那局的黃色彗星也是同一回事。
+
+### 第 164 批：其他道具 cue
+
+| cue | 道具 | 改成 | 實機 |
+|---|---|---|---|
+| `big_tachi_crit_blur` | 大太刀（暴擊準備好時） | `NS_gen_item_crit_ready`：刀上的白色閃光 | 已確認 |
+| `blowgun_shot` | 吹箭（發射） | `NS_gen_item_blowgun_shot`：前方的小綠煙、火花 | 已確認 |
+| `ninja2_burrow_crater` | 下忍（鑽地） | `NS_gen_item_burrow`：地面揚起的塵土 | 未錄到 |
+| `black_hole_loop` | 戒杖刀 | `NS_gen_item_black_hole`：暗紫色轉動的漩渦 | 已確認 |
+| `dragon_knight_breath_fire` | 星杵 | `NS_gen_item_nebula_breath`：前方的火焰掃擊（`K.slash`） | 有觸發，畫面上看不清 |
+| `axe_battle_hunger_flames` | 吉光骨食、大炎上之書（每秒燒傷） | `NS_gen_item_hunger_flame`：兩道小火苗，很精簡 | 已確認，不再疊成大火團 |
+| `item_the_great_sword_of_hurricane` | 鐵碎牙．妖刀（風場） | `NS_gen_item_hurricane_field`：四道繞圈的風痕 | 已確認 |
+| `viper_poison_debuff` | 魂之大太刀（定身） | `NS_gen_item_soul_root`：腳邊綠光、電光 | 未錄到 |
+| `new_moon_debuff` | 新月大太刀（視野標記） | `NS_gen_item_new_moon`：頭上的暗紫霧 | 未錄到 |
+
+- **燒傷火團：** `axe_battle_hunger_flames` 每秒播一次。原本用共用的 `NS_gen_burn`，會在敵人身上疊成大火團（第 158、162 批的畫面），現在改成兩道小火苗。
+- **registry 清理：** `new_moon_debuff` 原本在第 14 批就有一列，這次刪掉舊列，只留新列。
+- **錄影：** 在 `target/fxgen/b164`。薪那局第一次 client runtime 沒等到就緒就結束，換目錄重錄（`r2b`）。驗收圖 `ingame_b164_items.jpg`：上排是觸發後第 8 格，下排是第 30 格與黑洞。

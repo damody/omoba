@@ -71,8 +71,6 @@ return {
   -- better than a pillar (the sweep's frames were taken too late to show it, batch 11).
   -- Batch 12 (fx_overlap_check): 大熊 X shockwave drew the same system as its thunder clap at the same moment.
   -- 德川 W: the net on each rooted enemy drew the same root ring as the built-in root (fx_root) on top of it.
-  -- Batch 14 (preview of items with no live trigger): the new-moon sword's debuff fell back to the hero hash's orange.
-  new_moon_debuff = { system = "NS_gen_debuff", tint = { 0.45, 0.2, 0.9 } },
   c03e_vo = { system = "NS_gen_nova_shards", tint = { 1.0, 0.55, 0.2 } },        -- 島津 W 震地斧
   -- Batch 13 (77 other heroes, fx_overlap_check): two looks that drew the same system at the same moment.
   c21t_flash = { system = "NS_gen_holy_strike", tint = { 0.75, 0.82, 1.0 } },     -- 宮本 R: same pillar as his E flash
@@ -892,6 +890,15 @@ return {
   blowgun_dart = { system = "NS_gen_item_dart", tint = { 0.53, 0.87, 0.27 }, loop = true, face = true },
   commander_of_fan_wave = { system = "NS_gen_item_fan_wave", tint = { 0.93, 0.87, 0.67 }, loop = true, face = true },
   great_dragon_breath = { system = "NS_gen_item_dragon_breath", tint = { 1.00, 0.30, 0.07 }, loop = true, face = true },
+  big_tachi_crit_blur = { system = "NS_gen_item_crit_ready", tint = { 0.93, 0.93, 1.00 } },
+  blowgun_shot = { system = "NS_gen_item_blowgun_shot", tint = { 0.53, 0.87, 0.27 } },
+  ninja2_burrow_crater = { system = "NS_gen_item_burrow", tint = { 0.53, 0.40, 0.23 } },
+  black_hole_loop = { system = "NS_gen_item_black_hole", tint = { 0.47, 0.20, 0.87 } },
+  dragon_knight_breath_fire = { system = "NS_gen_item_nebula_breath", tint = { 1.00, 0.33, 0.17 } },
+  axe_battle_hunger_flames = { system = "NS_gen_item_hunger_flame", tint = { 1.00, 0.27, 0.07 } },
+  item_the_great_sword_of_hurricane = { system = "NS_gen_item_hurricane_field", tint = { 0.47, 0.93, 0.67 } },
+  viper_poison_debuff = { system = "NS_gen_item_soul_root", tint = { 0.30, 0.80, 0.33 } },
+  new_moon_debuff = { system = "NS_gen_item_new_moon", tint = { 0.33, 0.20, 0.67 } },
   red_lightning_bolt = { system = "NS_gen_item_red_thunder", tint = { 1.0, 0.2, 0.17 } },
   rockfall_meteor = { system = "NS_gen_item_rockfall", tint = { 0.87, 0.5, 0.23 } },
   snapjaw_rocket_explosion = { system = "NS_gen_item_napalm", tint = { 1.0, 0.43, 0.1 } },

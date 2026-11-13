@@ -355,4 +355,33 @@ return function(E)
     tint = t(FAN), col = FAN, head = { mat = "gen_crescent", size = 160, k = 1.5 }, glow = 140, trail = { n = 14, size = { 10, 40 }, mat = "gen_streak", k = 0.8 } }) end
   E.item_dragon_breath = function(L) return K.flight(L, { name = "NS_gen_item_dragon_breath", comment = "Great dragon breath: flame head, ember trail; loops.",
     tint = t(DRAGON), col = DRAGON, head = { mat = "gen_flame", size = 170, k = 1.8 }, glow = 220, trail = { n = 18, size = { 10, 36 }, up = 60 } }) end
+
+  -- The rest of the item cues with a known shape (vfx shape inventory 2026-11-13, batch 164).
+  local BIGTACHI = { 2.8, 2.8, 3.0 }    -- item_big_tachi crit ready
+  local BLOWGUN = { 1.6, 2.6, 0.8 }     -- item_blowgun
+  local BURROW = { 1.6, 1.2, 0.7 }      -- ninja2 underground
+  local BLACKHOLE = { 1.4, 0.6, 2.6 }   -- item_logs_big_tachi black hole
+  local NEBULAFIRE = { 3.0, 1.0, 0.5 }  -- item_the_club_of_nebula breath
+  local HUNGER = { 3.0, 0.8, 0.2 }      -- the drain sword and overflame burns, each second
+  local HURRFIELD = { 1.4, 2.8, 2.0 }   -- item_the_great_sword_of_hurricane field
+  local SOULROOT = { 0.9, 2.4, 1.0 }    -- item_the_great_sword_of_soul_hyper root
+  local NEWMOON = { 1.0, 0.6, 2.0 }     -- item_the_great_sword_of_xnew_moon vision
+  E.item_crit_ready = function(L) return K.status(L, { name = "NS_gen_item_crit_ready", comment = "Big tachi crit ready: white glint at his blade; loops, lean. No ring.",
+    tint = t(BIGTACHI), col = BIGTACHI, over = { mat = "gen_star", size = 55, z = 130, spin = true, k = 1.4 } }) end
+  E.item_blowgun_shot = function(L) return K.burst(L, { name = "NS_gen_item_blowgun_shot", comment = "Blowgun shot: small green puff ahead, sparks; no ring, 0.3 s; lean.",
+    tint = t(BLOWGUN), col = BLOWGUN, flash = 70, sparks = { n = 5, speed = { 200, 350 }, size = { 4, 10 } }, dur = 0.4 }) end
+  E.item_burrow = function(L) return K.status(L, { name = "NS_gen_item_burrow", comment = "Underground: dust stirring at the ground, faint brown glow; loops. No ring.",
+    tint = t(BURROW), col = BURROW, glow = { size = 110, z = 10, k = 0.4 }, motes = { n = 4, mat = "gen_smoke", up = 60, size = { 20, 40 }, k = 0.6, z = 5 } }) end
+  E.item_black_hole = function(L) return K.burst(L, { name = "NS_gen_item_black_hole", comment = "Logs big tachi black hole: dark violet swirl turning, flash; no ring, 0.7 s.",
+    tint = t(BLACKHOLE), col = BLACKHOLE, star = { mat = "gen_swirl", size = 220, spin = true }, flash = 140, dur = 0.8 }) end
+  E.item_nebula_breath = function(L) return K.slash(L, { name = "NS_gen_item_nebula_breath", comment = "Nebula club breath: flame sweep ahead, flash, embers; 0.5 s.",
+    tint = t(NEBULAFIRE), col = NEBULAFIRE, cut = { mat = "gen_flame", size = 220, k = 1.4 }, flash = 140, spray = { n = 10, speed = { 300, 550 }, size = { 6, 18 } }, dur = 0.6 }) end
+  E.item_hunger_flame = function(L) return K.burst(L, { name = "NS_gen_item_hunger_flame", comment = "Burn tick: two small flames licking up; no ring, 0.4 s; very lean (it plays every second).",
+    tint = t(HUNGER), col = HUNGER, flash = 60, flames = 2, flame_r = 20, dur = 0.5 }) end
+  E.item_hurricane_field = function(L) return K.status(L, { name = "NS_gen_item_hurricane_field", comment = "Hurricane field: 4 jade streaks circling, faint glow; loops. No ring.",
+    tint = t(HURRFIELD), col = HURRFIELD, orbit = { n = 4, r = 110, z = 60, size = 40, mat = "gen_streak", speed = 3.0 }, glow = { size = 120, z = 50, k = 0.3 } }) end
+  E.item_soul_root = function(L) return K.status(L, { name = "NS_gen_item_soul_root", comment = "Soul sword root: green glow at the feet, crackle; loops. No ring.",
+    tint = t(SOULROOT), col = SOULROOT, glow = { size = 130, z = 25, k = 0.8 }, crackle = { size = 90, n = 4 } }) end
+  E.item_new_moon = function(L) return K.status(L, { name = "NS_gen_item_new_moon", comment = "New moon mark: dark violet mist over its head, faint glint; loops. No ring.",
+    tint = t(NEWMOON), col = NEWMOON, over = { mat = "gen_smoke", size = 80, z = 200, k = 1.0 }, glow = { size = 90, z = 200, k = 0.4 } }) end
 end
