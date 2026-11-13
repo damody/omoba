@@ -1,0 +1,37 @@
+[
+ {
+  "cue": "b29w_earthshock",
+  "before": true,
+  "after": true
+ },
+ {
+  "cue": "b29e_thunderclap",
+  "before": true,
+  "after": true
+ },
+ {
+  "cue": "b29e_slam",
+  "before": true,
+  "after": true
+ },
+ {
+  "cue": "b29e_aura_glow",
+  "before": true,
+  "after": true
+ },
+ {
+  "cue": "b29e_armor_ring",
+  "before": true,
+  "after": true
+ },
+ {
+  "cue": "b29r_morale_glow",
+  "before": true,
+  "after": true
+ },
+ {
+  "cue": "b29t_strike_fall",
+  "before": true,
+  "after": true
+ }
+]

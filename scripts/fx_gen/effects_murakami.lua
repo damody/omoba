@@ -1,171 +1,236 @@
--- B29 村上義清's own effects (docs/character_pipeline/packages/murakami_yoshikiyo/v3.lua): a great-axe warrior who
--- breaks the earth. Amber light in the cracks, brown rock and dust; dark red for the armour-breaking aura, gold for
--- morale. Same units and rules as effects.lua (hero centimetres, User.Scale); a radius of R game units is
--- R * 100 / 78 hero centimetres. b29w_stunned and b29e_move_slow keep the shared stun and slow.
+-- B29 村上義清, redesigned 2026-11-13 (docs/plans/2026-11-13-vfx-design-murakami.md; the method:
+-- docs/plans/2026-11-13-vfx-design-method.md). Direction: the great axe that splits the earth — the ground breaks,
+-- heaves up in slabs and rolls out in dust. Weight above all; no thunder (that is 本多's), no fire. Brown rock and dust
+-- are the body of every effect, amber light only in the broken seams (the earth's heat, not flame), rust red for the
+-- armour-breaking aura, banner gold for morale. Signature: rock slabs heaving up round the blow (dark gen_shape_shard,
+-- alpha over the ground, with an amber seam behind each) and dust rolling low. Every shape but the dust is
+-- procedural (M_OmFxShape). b29w_stunned and b29e_move_slow keep the shared stun and slow (a foe's control reads the
+-- same on every hero, decision 2026-11-13).
+--
+-- Units: hero centimetres (lib.lua). A radius of R game units is R * 100 / 78 hero centimetres.
+local F = require("fx_gen.forms")
+
 local function radius(units) return units * 100 / 78 end
 
-return function(E)
-  local PULSE = "sin(3.1416 * Particles.NormalizedAge)"
-  local SOLVE = "SolveForcesAndVelocity(WritetoPresolveProperties = true, ClampVelocity = false, LimitAcceleration = false, WritetoIntrinsicProperties = true);"
-  local SPIN = "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };"
-  local AMBER = { 2.6, 1.2, 0.3 }
-  local RED = { 1.8, 0.2, 0.1 }
-  local GOLD = { 2.6, 1.8, 0.5 }
-  local function c(col, k, a) return ("float4(%s, %s, %s, %s)"):format(col[1] * k, col[2] * k, col[3] * k, a) end
-  local function disc(L, r)
-    return ("ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = %s, DiscCoverage = 1.0);"):format(L.num(r))
-  end
-  local function ring(L, r)
-    return ("ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = %s);"):format(L.num(r))
-  end
-  local DUST = "float4(0.42, 0.34, 0.26, %s)"
+local ROCK = { 0.2, 0.13, 0.08 } -- rock slabs and chips, alpha over the ground
+local DARK = { 0.06, 0.04, 0.02 } -- the broken ground
+local AMBER = { 4.0, 1.6, 0.35 } -- light in the seams
+local RUST = { 3.2, 0.4, 0.15 } -- armour broken
+local BANNER = { 4.0, 2.7, 0.7 } -- morale
+local DUST = "float4(0.45, 0.37, 0.28, %s)" -- alpha-blended
 
-  -- An earth slam of radius r hero-cm at the system's origin: dark crater, amber cracks across the area, a shock
-  -- ring to the real edge, an edge ring held a moment, rocks thrown up, dust rolling out low; about 1 s.
-  local function quake(L, name, comment, r, cracks)
-    local fade = L.FADE
+local function rgb(c, a, k) k = (k or 1.0) * 0.6 return ("float4(%s, %s, %s, %s)"):format(c[1] * k, c[2] * k, c[3] * k, a) end
+
+return function(E)
+  local L = require("fx_gen.lib")
+  local SPIN = "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };"
+
+  -- Per-slot fixed randoms (the same slot gets the same angle and height in every emitter that uses them, so a slab
+  -- and its amber seam stand in one place). id: an hlsl expression of the particle's slot.
+  local function hash(id, k) return ("frac(sin(float(%s) * %s) * 43758.5453)"):format(id, k) end
+
+  -- Rock slabs heaving up on a ring: n slots at 360/n (jittered), r out, each a shard h tall (varied), rising in 0.07 s,
+  -- held, sinking at the end of its life. o: name, comment, n, r, h, w, at, life, color, grow (size multiplier: the
+  -- amber seam drawn behind is the same slab, larger), sort, camera.
+  local function slabs(o)
+    local id = "Particles.UniqueID"
+    local a = ("radians(float(%s) * %s + %s * 25.0)"):format(id, L.num(360 / o.n), hash(id, "12.9898"))
+    local hk = ("lerp(0.65, 1.0, %s)"):format(hash(id, "78.233"))
+    local rise = "saturate(Particles.Age / 0.07) * saturate(5.0 * (1.0 - Particles.NormalizedAge))"
+    return L.emitter({ name = o.name, comment = o.comment, material = o.material or "gen_shape_rock", life = o.life, count = o.n, at = o.at, dur = o.dur or 1.6,
+      camera = o.camera or 10, sort = o.sort,
+      spawn = { ("Position Particles.Position = hlsl { float3(cos(%s) * %s, sin(%s) * %s, %s * %s) * User.Scale };"):format(a, L.num(o.r), a, L.num(o.r), L.num(o.h * 0.38), hk),
+        ("float Particles.SpriteRotation = hlsl { (%s - 0.5) * 44.0 };"):format(hash(id, "39.346")) },
+      update = { ("Vector2 Particles.SpriteSize = hlsl { float2(%s, %s) * %s * %s * %s * User.Scale };"):format(L.num(o.w or o.h * 0.42), L.num(o.h), hk, L.num(o.grow or 1.0), rise),
+        L.color(o.color) } })
+  end
+
+  -- Short seams of amber light lying on the broken floor, radiating out: n slots, centred r out, len long.
+  local function seams(o)
+    local id = "Particles.UniqueID"
+    local deg = ("(float(%s) * %s + %s * 30.0)"):format(id, L.num(360 / o.n), hash(id, "4.898"))
+    return L.emitter({ name = o.name, comment = o.comment, material = "gen_shape_bolt", life = o.life, count = o.n, at = o.at, dur = o.dur or 1.6, face = "ground",
+      spawn = { ("Position Particles.Position = hlsl { float3(cos(radians(%s)) * %s, sin(radians(%s)) * %s, 4.0) * User.Scale };"):format(deg, L.num(o.r), deg, L.num(o.r)),
+        ("float Particles.SpriteRotation = hlsl { %s + 90.0 };"):format(deg) },
+      update = { ("Vector2 Particles.SpriteSize = hlsl { float2(%s, %s) * User.Scale };"):format(L.num(o.len * 0.22), L.num(o.len)),
+        L.color(rgb(AMBER, "saturate(4.0 * (1.0 - Particles.NormalizedAge)) * saturate(Particles.Age / 0.05)", o.k or 1.0)) } })
+  end
+
+  -- Dust rolling out low (ALICE T_Smoke_01, 4 x 4 crossfaded), alpha-blended.
+  local function dust(o)
+    return L.emitter({ name = o.name, comment = o.comment, material = "gen_alice_smoke", life = o.life or { 0.8, 1.1 }, count = o.count, at = o.at, dur = o.dur or 1.6, sort = -1,
+      spawn = { L.pos(0, 0, o.z or 30), ("ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = %s);"):format(L.num(o.r or 80)),
+        ("AddVelocity(VelocityMode = FromPoint, RandomnessMode = SimulationDefaults, VelocitySpeed = RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = %s, Maximum = %s));"):format(L.num(o.speed[1]), L.num(o.speed[2])),
+        SPIN },
+      update = { "Drag(UseLinearDrag = true, Drag = 2.5, IgnoreMass = true);", F.SOLVE,
+        ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(%s, %s, Particles.NormalizedAge) * %s };"):format(L.num(o.from), L.num(o.to), L.S),
+        L.color(DUST:format(L.num(o.alpha or 0.7) .. " * " .. F.PULSE)) } })
+  end
+
+  -- Rock chips thrown up, tumbling, falling.
+  local function chips(o)
+    return F.fling({ name = o.name, comment = o.comment, material = "gen_shape_rock", tumble = 720, keep = true, count = o.count, at = o.at, z = 20, radius = o.r or 50,
+      shape = "ring", speed = o.speed or { 200, 500 }, up = o.up or 520, drag = 0.8, gravity = 2200, life = { 0.5, 0.75 }, size = o.size or { 18, 30 },
+      color = rgb(ROCK, F.HOLD, 1.0 / 0.6) })
+  end
+
+  -- -----------------------------------------------------------------------------------------------------------------
+  -- An earth slam at the system's origin, the real radius r (hero-cm): the floor broken dark, amber seams radiating,
+  -- rock slabs heaving up on a ring (an amber seam glowing behind each), a dust ring rolling out to the edge, chips
+  -- thrown up, the shock ring to the edge and the edge held (an area may draw its edge). n: slabs.
+  local function quake(name, comment, r, n, k)
     local edge = r * 2
     return L.system({
       name = name, comment = comment,
       props = { "Color Tint = (1.0, 0.5, 0.15, 1.0)" },
-      dur = 1.4,
-      bounds = ("box(%s, %s, -20.0, %s, %s, 500.0)"):format(-r - 150, -r - 150, r + 150, r + 150),
+      dur = 1.6,
+      bounds = ("box(%s, %s, -20.0, %s, %s, 600.0)"):format(-r - 200, -r - 200, r + 200, r + 200),
       emitters = {
-        L.ground({ name = "NE_Crater", comment = "Dark crater 420 cm at the axe.", material = "shade", life = 1.2, from = 380, to = 440, z = 2, sort = -1,
-          color = L.rgb(0.04, 0.02, 0.0, "0.7 * saturate(3.0 * " .. fade .. ")") }),
-        L.emitter({ name = "NE_Cracks", comment = cracks .. " amber cracks across the area.", material = "gen_crack", life = 1.0, count = cracks, dur = 1.4, face = "ground",
-          spawn = { L.pos(0, 0, 4), disc(L, r * 0.5), SPIN },
-          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * %s * %s };"):format(L.num(r * 0.8), L.S),
-            L.color(c(AMBER, 0.6, "saturate(4.0 * " .. fade .. ") * " .. fade)) } }),
-        L.ground({ name = "NE_Shock", comment = "Shock ring 150 cm -> the edge in 0.3 s.", material = "gen_shock", life = 0.3, from = 150, to = edge, ease = "out", z = 5,
-          color = c(AMBER, 1.0, fade) }),
-        L.ground({ name = "NE_Edge", comment = "Edge ring held 0.6 s.", material = "gen_ring", life = 0.6, at = 0.1, from = edge * 0.95, to = edge, z = 6,
-          color = c(AMBER, 1.1, "saturate(4.0 * " .. fade .. ") * " .. fade) }),
-        L.glow({ name = "NE_Flash", comment = "Amber flash 380 cm.", material = "gen_glow", life = 0.14, z = 40, from = 300, to = 420, color = c(AMBER, 0.9, fade) }),
-        L.sparks({ name = "NE_Rocks", comment = "26 rocks thrown up.", count = 26, z = 20, shape = "ring", radius = r * 0.35, speed = { 200, 600 }, up = 700, drag = 1.2,
-          life = { 0.5, 0.8 }, size = { 14, 44 }, color = L.rgb(1.3, 0.9, 0.6, fade) }),
-        L.emitter({ name = "NE_Dust", comment = "14 dust puffs rolling out low.", material = "gen_smoke", life = { 0.7, 1.0 }, count = 14, dur = 1.4, sort = -1,
-          spawn = { L.pos(0, 0, 30), ring(L, 80),
-            "AddVelocity(VelocityMode = FromPoint, RandomnessMode = SimulationDefaults, VelocitySpeed = RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = 500.0, Maximum = 900.0));", SPIN },
-          update = { "Drag(UseLinearDrag = true, Drag = 2.5, IgnoreMass = true);", SOLVE,
-            ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(150.0, 330.0, Particles.NormalizedAge) * %s };"):format(L.S),
-            L.color(DUST:format("0.6 * " .. PULSE)) } }),
+        F.dark({ name = "NE_Broken", comment = "The floor broken dark round the axe, 75 %, 1.3 s.", from = r * 0.9, to = r * 1.0, life = 1.3, alpha = 0.75, rgb = DARK }),
+        F.dark({ name = "NE_Shade", comment = "The whole area pressed a little darker, 35 %, 0.9 s.", from = edge * 0.95, to = edge, life = 0.9, alpha = 0.35, rgb = DARK, z = 1 }),
+        seams({ name = "NE_Seams", comment = "7 short seams of amber light radiating from the axe, 0.9 s (r1: half-radius-long ones read as lightning).", n = 7, r = r * 0.16, len = r * 0.24, life = 0.9, k = 0.7 * k }),
+        F.shape({ name = "NE_Strike", comment = "Amber strike flash 320 cm at the axe, 0.1 s.", material = "gen_shape_glow", z = 30, camera = 30, life = 0.1, from = 260, to = 360,
+          color = rgb(AMBER, F.FADE, k) }),
+        slabs({ name = "NE_SlabSeam", comment = "Amber seam glowing behind each slab (the same slabs, 1.12 x).", n = n, r = r * 0.5, h = 200, life = 0.9, grow = 1.12, sort = 1,
+          material = "gen_shape_shard", color = rgb(AMBER, "0.7", k) }),
+        slabs({ name = "NE_Slabs", comment = ("%d rock slabs 200 cm heaving up on a ring half-way out, held, sinking, 0.9 s."):format(n), n = n, r = r * 0.5, h = 200, life = 0.9, sort = 2,
+          color = rgb(ROCK, "1.0", 1.0 / 0.6) }),
+        F.shape({ name = "NE_Shock", comment = "Shock ring 150 cm -> the edge in 0.32 s.", material = "gen_shape_ring", face = "ground", z = 6, life = 0.32, from = 150, to = edge,
+          ease = "out", rot = "random", color = rgb(AMBER, F.FADE, 0.8 * k) }),
+        F.shape({ name = "NE_Edge", comment = "Edge ring at the real radius, held 0.7 s.", material = "gen_shape_ring", face = "ground", z = 7, life = 0.7, at = 0.15, from = edge * 0.97,
+          to = edge, rot = "random", color = rgb(AMBER, F.HOLD, 0.7 * k) }),
+        dust({ name = "NE_Dust", comment = "14 dust puffs rolling out low to the edge.", count = 14, at = 0.04, r = 90, speed = { r * 0.9, r * 1.4 }, from = 150, to = 190 }),
+        chips({ name = "NE_Chips", comment = "12 rock chips thrown up, tumbling and falling.", count = 12, r = r * 0.4 }),
       },
     })
   end
-  E.b29w_earthshock = function(L) return quake(L, "NS_gen_b29w_earthshock", "B29 Q earthshock: crater, amber cracks, shock to the 550 edge, edge ring, rocks, dust, 1.2 s.", radius(550), 8) end
-  E.b29e_quake = function(L) return quake(L, "NS_gen_b29e_quake", "B29 W quake axe landing: crater, amber cracks, shock to the 500 edge, edge ring, rocks, dust, 1.2 s.", radius(500), 7) end
+  E.b29w_earthshock = function(_) return quake("NS_gen_b29w_earthshock",
+    "B29 動地斧 (redesign 2026-11-13): broken dark floor, amber seams, 12 rock slabs heaving up, shock and edge at 550, dust rolling out, chips; 1.3 s.", radius(550), 12, 1.0) end
+  E.b29e_quake = function(_) return quake("NS_gen_b29e_quake",
+    "B29 震地斧 landing (redesign 2026-11-13): broken dark floor, amber seams, 10 rock slabs heaving up, shock and edge at 500, dust rolling out, chips; 1.3 s.", radius(500), 10, 0.85) end
 
   -- -----------------------------------------------------------------------------------------------------------------
-  -- `b29e_thunderclap` (W 震地斧 as he leaps): the take-off. Dust kicked out round his feet, a short amber flash and
-  -- a few chips; 0.6 s.
-  E.b29e_leap = function(L)
-    local fade = L.FADE
+  -- `b29e_thunderclap` (W 震地斧: the take-off; he lands 0.15 s later and slams 0.2 s after take-off). Strength 2: the
+  -- ground pushed away under his feet — a dust kick, a small dark scuff and a few chips. No light: the slam is the beat.
+  E.b29e_leap = function(_)
     return L.system({
       name = "NS_gen_b29e_leap",
-      comment = "B29 W leap take-off: dust kicked out round his feet, amber flash, chips, 0.6 s. No ring (vfx shape inventory 2026-11-12).",
+      comment = "B29 震地斧 take-off (redesign 2026-11-13): dust kicked out, dark scuff, chips; 0.8 s. No light: the landing slam is the beat.",
       props = { "Color Tint = (1.0, 0.5, 0.15, 1.0)" },
-      dur = 0.9,
-      bounds = "box(-320.0, -320.0, -20.0, 320.0, 320.0, 260.0)",
+      dur = 1.2,
+      bounds = "box(-350.0, -350.0, -20.0, 350.0, 350.0, 400.0)",
       emitters = {
-        L.emitter({ name = "NE_Dust", comment = "8 dust puffs kicked out.", material = "gen_smoke", life = { 0.45, 0.65 }, count = 8, dur = 0.9, sort = -1,
-          spawn = { L.pos(0, 0, 25), ring(L, 40),
-            "AddVelocity(VelocityMode = FromPoint, RandomnessMode = SimulationDefaults, VelocitySpeed = RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = 300.0, Maximum = 550.0));", SPIN },
-          update = { "Drag(UseLinearDrag = true, Drag = 3.0, IgnoreMass = true);", SOLVE,
-            ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(90.0, 200.0, Particles.NormalizedAge) * %s };"):format(L.S), L.color(DUST:format("0.55 * " .. PULSE)) } }),
-        L.sparks({ name = "NE_Chips", comment = "10 chips.", count = 10, z = 20, radius = 30, speed = { 150, 350 }, up = 350, drag = 2.0, life = { 0.3, 0.5 }, size = { 8, 26 },
-          color = L.rgb(1.3, 0.9, 0.6, fade) }),
+        F.dark({ name = "NE_Scuff", comment = "Dark scuff 220 cm where he pushed off, 0.8 s.", from = 200, to = 240, life = 0.8, alpha = 0.6, rgb = DARK }),
+        dust({ name = "NE_Kick", comment = "8 dust puffs kicked out from his feet.", count = 8, r = 40, speed = { 300, 520 }, from = 110, to = 170, life = { 0.6, 0.8 } }),
+        chips({ name = "NE_Chips", comment = "6 chips.", count = 6, r = 30, speed = { 150, 350 }, up = 380, size = { 14, 24 } }),
       },
     })
   end
 
   -- -----------------------------------------------------------------------------------------------------------------
-  -- `b29e_aura_glow` (破軍靈光: his aura, enemies within 800 lose armour) on him. A slow dark-red ring of broken marks
-  -- at his feet and a few red motes; loops, quiet.
-  E.b29e_breaker = function(L)
+  -- `b29e_aura_glow` (破軍靈光 on him, 8 s: foes within 800 lose armour). Strength 2, 8 s on him: an aura, so its
+  -- edge may be drawn at the real 800 — a faint rust ring; at his feet rust seams breathing; a rust mote rising now and
+  -- then. Quiet: it rides along with every fight he jumps into.
+  E.b29e_breaker = function(_)
+    local edge = radius(800) * 2
     return L.system({
       name = "NS_gen_b29e_breaker",
-      comment = "B29 armour-breaking aura on him: dark-red ring at the feet turning slowly, red motes; loops.",
+      comment = "B29 破軍靈光 on him (redesign 2026-11-13): faint rust edge at the real 800, rust seams breathing at his feet, rust motes; loops.",
       props = { "Color Tint = (1.0, 0.25, 0.08, 1.0)" },
       loop = "Infinite", dur = 1.0,
-      bounds = "box(-220.0, -220.0, -20.0, 220.0, 220.0, 260.0)",
+      bounds = ("box(%s, %s, -20.0, %s, %s, 300.0)"):format(-edge / 2 - 60, -edge / 2 - 60, edge / 2 + 60, edge / 2 + 60),
       emitters = {
-        L.emitter({ name = "NE_Marks", comment = "Ring of marks 210 cm, turning.", material = "gen_sigil", life = 0.7, rate = 3.0, loop = "Infinite", face = "ground",
-          spawn = { L.pos(0, 0, 4) },
-          update = { "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 + Particles.NormalizedAge * 30.0 };",
-            ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 210.0 * %s };"):format(L.S), L.color(c(RED, 0.9, "0.4 * " .. PULSE)) } }),
-        L.sparks({ name = "NE_Motes", comment = "4 red motes a second.", rate = 4, loop = "Infinite", shape = "ring", radius = 70, z = 20, speed = { 5, 20 }, up = 150, drag = 1.0,
-          life = { 0.5, 0.8 }, size = { 5, 20 }, color = c(RED, 1.8, L.FADE), camera = 25 }),
+        F.shape({ name = "NE_Edge", comment = "Faint rust edge at the aura's real radius (800), breathing.", material = "gen_shape_ring", face = "ground", z = 5, life = 1.0, rate = 1.5,
+          loop = "Infinite", from = edge * 0.99, to = edge, rot = "random", color = rgb(RUST, "0.35 * " .. F.PULSE) }),
+        F.dark({ name = "NE_Shade", comment = "Dark 200 cm at his feet.", from = 200, to = 200, life = 1.0, rate = 2, loop = "Infinite", alpha = 0.35, rgb = DARK, curve = "0.8 + 0.2 * " .. F.PULSE }),
+        L.emitter({ name = "NE_Seams", comment = "Rust seams at his feet, 6 a second, breathing.", material = "gen_shape_bolt", life = 0.9, rate = 6, loop = "Infinite", dur = 1.0, face = "ground",
+          spawn = { L.pos(0, 0, 4), "ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = 60.0, DiscCoverage = 1.0);", SPIN },
+          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(20.0, 90.0) * %s };"):format(L.S), L.color(rgb(RUST, "0.8 * " .. F.PULSE)) } }),
+        F.fling({ name = "NE_Motes", comment = "3 rust motes a second rising.", rate = 3, loop = "Infinite", shape = "ring", radius = 60, z = 10, speed = { 5, 15 }, up = 140, drag = 1.0,
+          life = { 0.5, 0.8 }, size = { 5, 22 }, color = rgb(RUST, F.FADE, 1.2) }),
       },
     })
   end
 
   -- -----------------------------------------------------------------------------------------------------------------
-  -- `b29e_armor_ring` (the armour-broken status on an enemy in his aura). Cracked armour: red shards drifting off
-  -- him and a broken red ring at his feet; loops.
-  E.b29e_armor_break = function(L)
+  -- `b29e_armor_ring` (the armour broken on each foe in his aura; refreshed every 0.5 s, gone 1 s after it leaves).
+  -- Strength 1, many at once: its armour cracking — two rust shards splitting apart at the chest now and then, dark
+  -- chips falling off. No ring (it is on a unit).
+  E.b29e_armor_break = function(_)
     return L.system({
       name = "NS_gen_b29e_armor_break",
-      comment = "B29 armour broken: red shards drifting off, broken red ring at the feet; loops.",
+      comment = "B29 armour broken (redesign 2026-11-13): rust shards splitting at the chest, dark chips falling off; loops, lean. No ring.",
       props = { "Color Tint = (0.9, 0.15, 0.1, 1.0)" },
       loop = "Infinite", dur = 1.0,
-      bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 260.0)",
+      bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 260.0)",
       emitters = {
-        L.emitter({ name = "NE_Crack", comment = "Red crack ring 160 cm at the feet.", material = "gen_crack", life = 0.8, rate = 2.5, loop = "Infinite", face = "ground",
-          spawn = { L.pos(0, 0, 4), SPIN },
-          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 160.0 * %s };"):format(L.S), L.color(c(RED, 1.0, "0.45 * " .. PULSE)) } }),
-        L.sparks({ name = "NE_Shards", comment = "5 red shards a second drifting off.", rate = 5, loop = "Infinite", z = 90, radius = 40, speed = { 30, 80 }, up = 60, drag = 1.0,
-          life = { 0.4, 0.6 }, size = { 8, 26 }, color = c(RED, 1.8, L.FADE), camera = 30 }),
+        F.shape({ name = "NE_SplitL", comment = "Rust shard 60 cm tilted left, about once a second.", material = "gen_shape_shard", life = 0.5, rate = 1.0, loop = "Infinite", x = 0, y = 12,
+          z = 110, camera = 40, from = 60, to = 60, w = 0.5, rot = -20,
+          color = rgb(RUST, F.HOLD) }),
+        F.shape({ name = "NE_SplitR", comment = "Rust shard 60 cm tilted right.", material = "gen_shape_shard", life = 0.5, rate = 1.0, loop = "Infinite", x = 0, y = -12, z = 110,
+          camera = 40, from = 60, to = 60, w = 0.5, rot = 20, color = rgb(RUST, F.HOLD) }),
+        F.fling({ name = "NE_Chips", comment = "3 dark chips a second falling off.", material = "gen_shape_rock", tumble = 400, keep = true, rate = 3, loop = "Infinite", z = 110, radius = 25,
+          speed = { 30, 90 }, up = 40, drag = 1.0, gravity = 900, life = { 0.4, 0.6 }, size = { 10, 18 }, color = rgb(ROCK, F.HOLD, 1.0 / 0.6) }),
       },
     })
   end
 
   -- -----------------------------------------------------------------------------------------------------------------
-  -- `b29r_morale_glow` (E 士氣提升 aura on allies near him: more attack damage). Morale: gold streaks rising and a
-  -- faint gold glow on the body; light, many units carry it.
-  E.b29r_morale = function(L)
+  -- `b29r_morale_glow` (士氣提升: every ally within 600 of him, always). Strength 1 and less: it never ends and sits
+  -- on the whole team. A faint banner-gold breath at the feet and one gold mote rising now and then.
+  E.b29r_morale = function(_)
     return L.system({
       name = "NS_gen_b29r_morale",
-      comment = "B29 morale aura on allies: gold streaks rising, faint body glow; loops, light. No ring (vfx shape inventory 2026-11-12).",
+      comment = "B29 士氣提升 on allies (redesign 2026-11-13): faint gold breath at the feet, a gold mote now and then; loops, the leanest. No ring.",
       props = { "Color Tint = (1.0, 0.7, 0.15, 1.0)" },
       loop = "Infinite", dur = 1.0,
-      bounds = "box(-180.0, -180.0, -20.0, 180.0, 180.0, 300.0)",
+      bounds = "box(-120.0, -120.0, -20.0, 120.0, 120.0, 300.0)",
       emitters = {
-        L.sparks({ name = "NE_Streaks", comment = "5 gold streaks a second rising.", rate = 5, loop = "Infinite", shape = "ring", radius = 45, z = 20, speed = { 5, 20 }, up = 380,
-          drag = 1.2, life = { 0.3, 0.45 }, size = { 14, 90 }, color = c(GOLD, 1.6, L.FADE) }),
-        L.glow({ name = "NE_Body", comment = "Faint gold glow 150 cm on the body.", material = "gen_glow", life = 1.0, rate = 1.5, loop = "Infinite", z = 100, camera = 30,
-          from = 145, to = 155, color = c(GOLD, 0.45, "0.7 * " .. PULSE) }),
+        F.shape({ name = "NE_Breath", comment = "Gold glow 150 cm on the floor, breathing, 2 s each.", material = "gen_shape_glow", face = "ground", z = 4, life = 2.0, rate = 0.8,
+          loop = "Infinite", from = 140, to = 160, color = rgb(BANNER, "0.4 * " .. F.PULSE) }),
+        F.fling({ name = "NE_Motes", comment = "1.5 gold motes a second rising.", rate = 1.5, loop = "Infinite", shape = "ring", radius = 45, z = 30, speed = { 5, 15 }, up = 160,
+          drag = 1.0, life = { 0.6, 0.9 }, size = { 4, 20 }, color = rgb(BANNER, F.FADE, 1.2) }),
       },
     })
   end
 
   -- -----------------------------------------------------------------------------------------------------------------
-  -- `b29t_strike_fall` (R 大地震撼: each of the strikes falling at random points round the target; each lands with a
-  -- wave of 340). A boulder of amber light streaking down, the impact: flash, cracks, a shock ring to the real 340
-  -- edge, rocks and dust; 0.9 s. They fall every 0.1 s (effects_roster.lua: a big one cluttered the screen), so each stays lean: no dust, one crack, six rocks.
-  E.b29t_rockfall = function(L)
-    local fade = L.FADE
+  -- `b29t_strike_fall` (R 大地震撼: one of 45-59 strikes, every 0.1 s at a random point round the target; it lands
+  -- 0.45 s after the cue with a wave of 340). Strength 2 each, ten in the air at once. 0-0.45 s: a rock coming down
+  -- with an amber streak behind it and its shadow growing on the floor; 0.45 s: the landing — amber flash, 5 slabs
+  -- heaving, 3 dust puffs, the shock ring to the real 340 edge. (The old one landed at 0.1 s, 0.35 s before the hit.)
+  E.b29t_rockfall = function(_)
     local r = radius(340)
     local edge = r * 2
+    local T = 0.45
+    local fall = ("saturate(Particles.Age / %s)"):format(L.num(T))
     return L.system({
       name = "NS_gen_b29t_rockfall",
-      comment = "B29 R strike: amber boulder streaking down, flash, cracks, shock to the 340 edge, rocks, 0.8 s; lean, they fall every 0.1 s.",
+      comment = "B29 大地震撼 strike (redesign 2026-11-13): rock falling 0.45 s with an amber streak and growing shadow; landing: flash, 5 slabs, dust, shock to the 340 edge; 1.2 s, lean.",
       props = { "Color Tint = (1.0, 0.35, 0.1, 1.0)" },
-      dur = 1.1,
-      bounds = ("box(%s, %s, -20.0, %s, %s, 900.0)"):format(-r - 120, -r - 120, r + 120, r + 120),
+      dur = 1.4,
+      bounds = ("box(%s, %s, -20.0, %s, %s, 1000.0)"):format(-r - 150, -r - 150, r + 150, r + 150),
       emitters = {
-        L.emitter({ name = "NE_Fall", comment = "Boulder streak 120 x 600 cm coming down.", material = "gen_streak", life = 0.12, dur = 1.1, camera = 30,
-          spawn = { L.pos(0, 0, 400) },
-          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(90.0, 520.0 * (1.0 - Particles.NormalizedAge)) * %s };"):format(L.S), L.color(c(AMBER, 1.4, fade)) } }),
-        L.glow({ name = "NE_Flash", comment = "Impact flash 240 cm.", material = "gen_glow", life = 0.12, at = 0.1, z = 40, from = 200, to = 260, color = c(AMBER, 1.0, fade) }),
-        L.emitter({ name = "NE_Cracks", comment = "1 crack.", material = "gen_crack", life = 0.7, count = 1, at = 0.1, dur = 1.1, face = "ground",
-          spawn = { L.pos(0, 0, 4), disc(L, r * 0.3), SPIN },
-          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * %s * %s };"):format(L.num(r * 0.9), L.S),
-            L.color(c(AMBER, 0.6, "saturate(4.0 * " .. fade .. ") * " .. fade)) } }),
-        L.ground({ name = "NE_Shock", comment = "Shock ring 100 cm -> the 340 edge.", material = "gen_shock", life = 0.28, at = 0.1, from = 100, to = edge, ease = "out", z = 5,
-          color = c(AMBER, 0.9, fade) }),
-        L.sparks({ name = "NE_Rocks", comment = "6 rocks.", count = 6, at = 0.1, z = 20, radius = 40, speed = { 200, 500 }, up = 500, drag = 1.5, life = { 0.4, 0.6 }, size = { 12, 36 },
-          color = L.rgb(1.3, 0.9, 0.6, fade) }),
+        -- The fall.
+        F.dark({ name = "NE_Shadow", comment = "Its shadow growing on the floor 60 -> 220 cm as it falls.", from = 60, to = 220, life = T, alpha = 0.55, rgb = DARK, curve = F.AGE }),
+        L.emitter({ name = "NE_Rock", comment = "A rock 90 cm falling from 800 cm, landing at 0.45 s.", material = "gen_shape_rock", life = T, count = 1, dur = 1.4, camera = 20, sort = 2,
+          spawn = { L.pos(0, 0, 800), SPIN },
+          update = { ("Position Particles.Position = hlsl { float3(0.0, 0.0, 800.0 * (1.0 - %s * %s) + 40.0) * User.Scale };"):format(fall, fall),
+            ("float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 + Particles.Age * 400.0 };"),
+            ("Vector2 Particles.SpriteSize = hlsl { float2(70.0, 90.0) * %s };"):format(L.S), L.color(rgb(ROCK, "1.0", 1.0 / 0.6)) } }),
+        L.emitter({ name = "NE_Streak", comment = "Amber streak 40 x 180 cm above the falling rock.", material = "gen_shape_streak", life = T, count = 1, dur = 1.4, camera = 15, sort = 1,
+          spawn = { L.pos(0, 0, 900) },
+          update = { ("Position Particles.Position = hlsl { float3(0.0, 0.0, 800.0 * (1.0 - %s * %s) + 130.0) * User.Scale };"):format(fall, fall),
+            ("Vector2 Particles.SpriteSize = hlsl { float2(40.0, 180.0) * %s };"):format(L.S), L.color(rgb(AMBER, "0.6 * " .. fall, 0.8)) } }),
+        -- The landing.
+        F.shape({ name = "NE_Flash", comment = "Landing: amber flash 240 cm.", material = "gen_shape_glow", at = T, life = 0.1, z = 30, camera = 30, from = 200, to = 260, color = rgb(AMBER, F.FADE) }),
+        F.dark({ name = "NE_Broken", comment = "Landing: broken floor 260 cm, 0.7 s.", at = T, from = 240, to = 270, life = 0.7, alpha = 0.6, rgb = DARK }),
+        slabs({ name = "NE_SlabSeam", comment = "Landing: amber seam behind each slab.", n = 5, r = 70, h = 120, at = T, life = 0.6, grow = 1.12, sort = 1, material = "gen_shape_shard",
+          color = rgb(AMBER, "0.6") }),
+        slabs({ name = "NE_Slabs", comment = "Landing: 5 rock slabs heaving up round it.", n = 5, r = 70, h = 120, at = T, life = 0.6, sort = 2, color = rgb(ROCK, "1.0", 1.0 / 0.6) }),
+        F.shape({ name = "NE_Shock", comment = "Landing: shock ring 100 cm -> the 340 edge in 0.25 s.", material = "gen_shape_ring", face = "ground", z = 5, at = T, life = 0.25,
+          from = 100, to = edge, ease = "out", rot = "random", color = rgb(AMBER, F.FADE, 0.6) }),
+        dust({ name = "NE_Dust", comment = "Landing: 3 dust puffs.", count = 3, at = T, r = 40, speed = { 200, 380 }, from = 110, to = 160, life = { 0.6, 0.8 }, alpha = 0.6 }),
       },
     })
   end
