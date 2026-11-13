@@ -179,6 +179,13 @@ local ROWS = {
   { "NS_gen_c17w_light_bind", "debuff", { 1, 0.55, 0.8 } },
   { "NS_gen_c17e_bless_cast", "hit", { 1, 0.55, 0.8 } },
   { "NS_gen_c17r_flash", "area", { 1, 0.6, 0.85 } },
+  -- batch 192: 德川家康 (tokugawa_ieyasu)
+  { "NS_gen_a01w_divine", "area", { 1, 0.85, 0.45 } },
+  { "NS_gen_a01e_bound", "debuff", { 1, 0.7, 0.3 } },
+  { "NS_gen_a01r_strike", "hit", { 0.4, 0.65, 1 } },
+  { "NS_gen_a01w_favour", "buff", { 1, 0.85, 0.45 } },
+  { "NS_gen_a01d_restore", "cast", { 1, 0.85, 0.45 } },
+  { "NS_gen_a01e_net_land", "area", { 1, 0.7, 0.3 } },
 }
 
 return function(E)

@@ -1092,3 +1092,21 @@
 | 範圍 | `c17r_flash` |
 
 清單原本也把連線用的 `chain`（`runtime_tether`、`c17w_chain`）歸成增益。它其實是光束／連線，所以拿掉，之後和光束類一起處理。第 1 輪通過：W 祈勝光輝的施放與增益、E 神助一擊的範圍閃光都正常。`heal`、`c17w_break`、`c17w_guard`、`c17w_light_bind` 這局沒有觸發，還沒實機確認。錄影在 `target/fxgen/b191/oichi_r1`，並排比對圖是 `docs/acceptance/2026-11-09-vfx-gen/ingame_b191_alice_compare.jpg`。
+
+### 第 192 批：德川家康（A01）6 個系統
+
+| 型別 | 系統 |
+|---|---|
+| 範圍 | `a01w_divine`、`a01e_net_land` |
+| 減益 | `a01e_bound` |
+| 命中 | `a01r_strike` |
+| 增益 | `a01w_favour` |
+| 自身施放 | `a01d_restore` |
+
+第 1 輪就通過，6 個 cue 都有觸發：
+- Q 東照權現：範圍光與增益正常。
+- W 天羅地網：落地範圍的金色邊緣落在技能的實際半徑上，束縛減益也正常。
+- E 雷霆刃：命中正常。
+- 回復：施放光團正常。
+
+錄影在 `target/fxgen/b192/ieyasu_r1`，並排比對圖是 `docs/acceptance/2026-11-09-vfx-gen/ingame_b192_alice_compare.jpg`。
