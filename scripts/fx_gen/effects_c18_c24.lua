@@ -113,10 +113,11 @@ return function(E)
   local T_JADE, T_CHILL = { 0.33, 0.87, 0.6 }, { 0.47, 0.73, 1.0 }
   -- `c24w_slash` (Q divine seizure on the target), `c24e_hit` (W floating boat, each foe), `c24r_slash` (E whole sword,
   -- each foe). Jade crossed cuts.
-  E.c24w_slash = function(L) return K.burst(L, { name = "NS_gen_c24w_slash", comment = "C24 Q divine seizure: jade crossed cut, flash, 0.5 s. No ring (vfx shape inventory 2026-11-12).", tint = T_JADE, col = JADE,
-    star = { mat = "gen_cut_cross", size = 170 }, flash = 120}) end
-  E.c24_hit = function(L) return K.burst(L, { name = "NS_gen_c24_hit", comment = "C24 blow on a foe: jade crossed cut, 0.35 s; lean.", tint = T_JADE, col = JADE,
-    star = { mat = "gen_cut_cross", size = 120 }, dur = 0.5 }) end
+  -- (batch 169) ALICE's NS_WG_Slash_Hitmark: crossed cut lines shooting out over a dark line each, a flare line, dots.
+  E.c24w_slash = function(L) return K.aslash(L, { name = "NS_gen_c24w_slash", comment = "C24 Q divine seizure (ALICE Slash_Hitmark): two crossed jade cuts, dark under, flare lines, dots; 0.6 s.",
+    tint = T_JADE, col = { 0.3, 3.0, 1.2 }, len = 300, rots = { 35, -40 } }) end
+  E.c24_hit = function(L) return K.aslash(L, { name = "NS_gen_c24_hit", comment = "C24 blow on a foe (ALICE Slash_Hitmark): one jade cut, dark under, flare line, dots; 0.6 s.",
+    tint = T_JADE, col = { 0.3, 3.0, 1.2 }, len = 220 }) end
   -- `c24e_chill_glow` (W floating boat haste, 8 s). Lean: a chill-blue ring and motes.
   E.c24e_chill = function(L) return K.status(L, { name = "NS_gen_c24e_chill", comment = "C24 W floating boat: motes; loops, lean. No ring (vfx shape inventory 2026-11-12).", tint = T_CHILL, col = CHILL, motes = { n = 4, up = 100 } }) end
   -- `c24t_hint` (T the last life marked on the target) and `c24t_burst` (it strikes).

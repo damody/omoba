@@ -441,6 +441,31 @@ function K.aflight(L, o)
   return L.system({ name = o.name, comment = o.comment, props = props, loop = "Infinite", dur = 1.0, bounds = box(o.streak and 1200 or 600, 300), emitters = e })
 end
 
+-- A cut on a unit, after ALICE's NS_WG_Slash_Hitmark (batch 169): per cut a dark line under, a bright line on it and a
+-- flare line, each shooting out along the cut (length 0.1 -> 1 with a fast ease-out, width 0.5 -> 1, ALICE's 5 -> 50),
+-- then 5 dots flung. The lines face the camera and are turned on the screen (o.rots, degrees), so the cut reads the same
+-- whichever way the blow came. o: col, tint, k, z, len (cm), rots (list; default one cut at 35), dur.
+function K.aslash(L, o)
+  local z, k, len = o.z or 100, o.k or 1.0, o.len or 260
+  local GROW = ("(1.0 - pow(1.0 - saturate(%s / 0.35), 3.0))"):format(A)
+  local HOLD = ("(1.0 - saturate((%s - 0.5) / 0.5))"):format(A)
+  local e = {}
+  local function line(name, comment, mat, life, w, l, col, kk, alpha, rot, cam)
+    return L.emitter({ name = name, comment = comment, material = mat, life = life, count = 1, dur = 1.0, camera = cam,
+      spawn = { L.pos(0, 0, z), ("float Particles.SpriteRotation = %s;"):format(L.num(rot)) },
+      update = { ("Vector2 Particles.SpriteSize = hlsl { float2(%s * lerp(0.5, 1.0, %s), %s * lerp(0.1, 1.0, %s)) * %s };"):format(L.num(w), A, L.num(l), GROW, L.S),
+        L.color(col and c(col, kk, alpha) or L.tint(kk, alpha)) } })
+  end
+  for i, rot in ipairs(o.rots or { 35 }) do
+    e[#e + 1] = line("NE_Dark" .. i, ("Dark line %d cm under cut %d."):format(len, i), "gen_alice_round", 0.3, 34, len * 1.05, SHADOW, 1.0, "0.6 * " .. HOLD, rot, 30)
+    e[#e + 1] = line("NE_Line" .. i, ("Bright line %d cm, cut %d."):format(math.floor(len * 0.95), i), "gen_alice_round", 0.275, 12, len * 0.95, o.col, k * 4.0, HOLD, rot, 35)
+    e[#e + 1] = line("NE_Flare" .. i, ("Flare line %d cm, cut %d."):format(math.floor(len * 0.6), i), "gen_alice_flare_02", 0.2, 70, len * 0.6, o.col, k * 2.0, HOLD, rot, 40)
+  end
+  e[#e + 1] = L.sparks({ name = "NE_Dots", comment = "5 dots flung from the cut.", count = 5, z = z, radius = 40, speed = { 60, 180 }, drag = 3.0, life = { 0.2, 0.4 },
+    size = { 16, 32 }, material = "gen_alice_glow", color = hue(L, o.col, k * 3.0, L.FADE), camera = 40 })
+  return L.system({ name = o.name, comment = o.comment, props = tint(o.tint or { 1.0, 1.0, 1.0 }), dur = o.dur or 0.6, bounds = box(320, 320), emitters = e })
+end
+
 -- A cast on the caster, after ALICE's NS_Shibako_CastSpell: a bright light (250 cm, 0.5 s), a wide flare (300 cm,
 -- 0.25 s), 20 sparks thrown up, a puff of smoke and a faint wide light lingering. o: col, tint, k, z.
 function K.acast(L, o)

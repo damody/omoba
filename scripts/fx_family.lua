@@ -34,6 +34,9 @@ M.IMAGES = {
   -- T_Flare_09 B (a crisp four-point star) and T_SmallFlameLoop002 R (8 x 8 small flame loop).
   alice_modglow = { gain = 1.0, mono = 1 }, alice_flame = { cols = 4, gain = 1.2, mono = 1 }, alice_star4 = { gain = 1.4, mono = 1 },
   alice_flameloop = { cols = 8, gain = 1.2, mono = 1 },
+  -- batch 169 (slashes): ALICE's M_BasicShape round (procedural there, drawn here): a disc fading to its edge, stretched
+  -- into a slash line whose ends taper.
+  alice_round = { gain = 1.0, mono = 1 },
   flame_sheet = { cols = 4, gain = 1.6 },
   flame_ember = { cols = 4, gain = 1.0 }, ring_thin_fire = { gain = 1.0 },
   smoke_sheet = { cols = 4, gain = 0.6, mono = 1 },

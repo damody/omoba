@@ -756,3 +756,23 @@
 - **毒箭尾巴時有時無：** 第四輪有、第五輪沒有。推測這支箭飛行期間 `Engine.Owner.Velocity` 有時是 0，可能和元件被 `SetWorldLocation` 移動、Niagara 沒有算出速度有關。
 - **冰凍暗底仍偏淡：** 50% 的暗圓在亮草地上只看得出一點。要再加深，或在地面加回一層冰霜色的實心圓。
 - **`NS_gen_projectile` 沒在錄影裡確認：** 共用投射物這兩局沒有可辨識的畫面，之後錄到再看。
+
+## 第 169 批：斬擊改 ALICE 型別（NS_WG_Slash_Hitmark）
+
+- **參考的選擇：** ALICE 的斬擊參考（FlySlash_L1、CycloneSlash、DeepOne_Claw）都是網格模型做的弧形刀光，要先移植網格與材質，量太大。NS_WG_Slash_Hitmark 全用 sprite，俯視看得清楚，所以照它做。需求表裡沒有獨立的斬擊類，英雄的斬擊都記在單體命中。
+- **新貼圖：** `alice_round`。ALICE 的 MI_Round_01 是 M_BasicShape 程序生成的圓，沒有貼圖；這裡照它的形狀畫一張：中心亮、往邊緣變暗的圓盤（(1−r)^0.8），拉長後兩端會變尖。材質實例是 `gen_alice_round`。
+- **`K.aslash`：** 每一道斬痕有三條線，都會沿斬向急速伸長：長度在前 35% 的時間從 0.1 長到 1，緩出曲線；寬度從 0.5 長到 1。
+  - 暗線：近黑、60%，墊在最底下。
+  - 亮線：亮度 4 倍。
+  - 光芒線：用 `gen_alice_flare_02`。
+
+  最後甩出 5 顆光點。斬痕是對著鏡頭的 sprite，用 `rots` 在畫面上轉角度，所以不管攻擊從哪個方向來，看起來都一樣。
+- **套用：**
+
+  | 系統 | 用在哪裡 | 斬痕 |
+  |---|---|---|
+  | `NS_gen_c24w_slash` | 柳生 Q | 兩道交叉，翠綠 |
+  | `NS_gen_c24_hit` | 柳生 W、E 命中 | 一道 |
+  | `NS_gen_a13t_slash` | 服部 R 煙霧中的攻擊 | 紫色 X |
+
+- **驗收：** 第 1 輪就通過，錄影在 `target/fxgen/b169/*_r1`。並排比對圖是 `docs/acceptance/2026-11-09-vfx-gen/ingame_b169_alice_compare.jpg`，ALICE 那邊是細長斬線加光點，omoba 三個斬擊都同型。

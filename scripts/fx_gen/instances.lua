@@ -44,4 +44,6 @@ return {
   alice_flame = { parent = "M_OmFxSprite", texture = "T_fx_alice_flame", scalars = { Cols = 4, Black = 0.04, Gain = 1.2, Mono = 1 } },
   alice_star4 = { parent = "M_OmFxSprite", texture = "T_fx_alice_star4", scalars = { Black = 0.02, Gain = 1.4, Halo = 1, Mono = 1 } },
   alice_flameloop = { parent = "M_OmFxSprite", texture = "T_fx_alice_flameloop", scalars = { Cols = 8, Black = 0.04, Gain = 1.2, Mono = 1 } },
+  -- Batch 169: ALICE's round shape (MI_Round_01), stretched into the slash line of NS_WG_Slash_Hitmark.
+  alice_round = { parent = "M_OmFxSprite", texture = "T_fx_alice_round", scalars = { Black = 0.0, Gain = 1.0, Halo = 1, Mono = 1 } },
 }

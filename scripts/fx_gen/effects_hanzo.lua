@@ -3,6 +3,8 @@
 -- effects.lua (hero centimetres, User.Scale); a radius of R game units is R * 100 / 78 hero centimetres.
 local function radius(units) return units * 100 / 78 end
 
+local K = require("fx_gen.kit")
+
 return function(E)
   local PULSE = "sin(3.1416 * Particles.NormalizedAge)"
   local SOLVE = "SolveForcesAndVelocity(WritetoPresolveProperties = true, ClampVelocity = false, LimitAcceleration = false, WritetoIntrinsicProperties = true);"
@@ -73,28 +75,9 @@ return function(E)
   -- `a13t_vendetta_start` (his attacks landing while he hides in it), at the target: an unseen blade. A cold X cut
   -- that flashes open, a dark core, a thin slash line and steel shards, 0.3 s.
   E.a13t_slash = function(L)
-    local fade = L.FADE
-    local function steel(k, a) return L.rgb(STEEL[1] * k, STEEL[2] * k, STEEL[3] * k, a) end
-    return L.system({
-      name = "NS_gen_a13t_slash",
-      comment = "A13 hidden blade: cold X cut, dark core, slash line, steel shards, 0.3 s.",
-      props = { "Color Tint = (0.55, 0.45, 1.0, 1.0)" },
-      dur = 0.5,
-      bounds = "box(-260.0, -260.0, -20.0, 260.0, 260.0, 300.0)",
-      emitters = {
-        L.glow({ name = "NE_Core", comment = "Dark core 150 cm.", material = "shade", life = 0.2, z = 100, camera = 40, from = 140, to = 170, sort = -1,
-          color = L.rgb(0.02, 0.01, 0.05, "0.8 * " .. fade) }),
-        L.emitter({ name = "NE_Cross", comment = "X cut 260 cm, flashing open.", material = "gen_cut_cross", life = 0.18, dur = 0.5, camera = 55,
-          spawn = { L.pos(0, 0, 100), "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 90.0 };" },
-          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(200.0, 280.0, Particles.NormalizedAge) * %s };"):format(L.S),
-            L.color(steel(1.0, fade)) } }),
-        L.emitter({ name = "NE_Line", comment = "A thin slash line 380 cm across him.", material = "gen_iai", life = 0.12, dur = 0.5, camera = 60,
-          spawn = { L.pos(0, 0, 100), "float Particles.SpriteRotation = hlsl { 30.0 + Particles.MaterialRandom * 120.0 };" },
-          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(60.0, 380.0) * %s };"):format(L.S), L.color(steel(1.3, fade)) } }),
-        L.sparks({ name = "NE_Shards", comment = "10 steel shards.", count = 10, z = 100, radius = 10, speed = { 350, 700 }, drag = 5.0,
-          life = { 0.12, 0.22 }, size = { 6, 38 }, color = steel(1.6, fade), camera = 45 }),
-      },
-    })
+    -- (batch 169) ALICE's NS_WG_Slash_Hitmark: an X of cold violet cuts shooting out over dark lines, flare lines, dots.
+    return K.aslash(L, { name = "NS_gen_a13t_slash", comment = "A13 R unseen blade (ALICE Slash_Hitmark): violet X cut, dark under, flare lines, dots; 0.5 s.",
+      tint = { 0.55, 0.45, 1.0 }, col = { 1.0, 0.6, 3.5 }, len = 240, rots = { 40, -45 }, dur = 0.5 })
   end
 
   -- -----------------------------------------------------------------------------------------------------------------
