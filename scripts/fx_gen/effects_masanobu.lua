@@ -33,7 +33,7 @@ return function(E)
   E.a33t_mark = function(L)
     return L.system({
       name = "NS_gen_a33t_mark",
-      comment = "A33 R deepen wounds mark: cold blue sigil above the head, blue ring at the feet; loops.",
+      comment = "A33 R deepen wounds mark: cold blue sigil above the head, loops. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.3, 0.65, 1.0, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-120.0, -120.0, -20.0, 120.0, 120.0, 300.0)",
@@ -41,7 +41,6 @@ return function(E)
         L.emitter({ name = "NE_Sigil", comment = "Sigil 70 cm above the head.", material = "gen_sigil", life = 1.0, rate = 1.5, loop = "Infinite", camera = 30, spawn = { L.pos(0, 0, 240) },
           update = { "float Particles.SpriteRotation = hlsl { Particles.NormalizedAge * -60.0 };",
             ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 70.0 * %s };"):format(L.S), L.color(c(MARK, 1.0, "0.8 * " .. PULSE)) } }),
-        L.ground({ name = "NE_Ring", comment = "Ring 110 cm.", material = "gen_ring", life = 1.0, rate = 1.5, loop = "Infinite", from = 105, to = 115, z = 4, color = c(MARK, 0.8, "0.6 * " .. PULSE) }),
       },
     })
   end

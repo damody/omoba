@@ -15,9 +15,10 @@ return function(E)
   local DREAM = { 1.4, 1.6, 2.8 }       -- slumber
   local function t(col) return { col[1] / 3, col[2] / 3, col[3] / 3 } end
 
-  -- `d09_lightning` (lightning katana: the chain leaps from the wielder, drawn at its source). A bolt and a flash.
-  E.item_d09_lightning = function(L) return K.burst(L, { name = "NS_gen_item_d09_lightning", comment = "Lightning katana chain: bolt, flash, ring 50 -> 170 cm, 0.4 s; lean.",
-    tint = t(LIGHTNING), col = LIGHTNING, column = { w = 90, h = 340, mat = "gen_bolt", life = 0.25, k = 2.2 }, flash = 160, flash_k = 1.4, ring = 220, ring_k = 1.6, dur = 0.6 }) end
+  -- `d09_lightning` (lightning katana: the chain leaps from the wielder or the last struck to the next, `to` it).
+  -- Lightning along the leap (K.beam).
+  E.item_d09_lightning = function(L) return K.beam(L, { name = "NS_gen_item_d09_lightning", comment = "Lightning katana chain: blue-white lightning along each leap, jittered arc, flares; 0.5 s. No ring (vfx shape inventory 2026-11-12).",
+    tint = t(LIGHTNING), col = LIGHTNING, n = 40, w = 18, core_k = 1.6, arc = 24, arc_w = 40, arc_k = 1.4, flare = 80, dur = 0.6 }) end
 
   -- `hurricane_tornado` (the hurricane sword's tornado shot in flight) and `medusa_attack_split` (each foe it strikes).
   E.item_hurricane_shot = function(L) return K.flight(L, { name = "NS_gen_item_hurricane_shot", comment = "Hurricane sword shot: jade swirl head, wind trail; loops, lean.",

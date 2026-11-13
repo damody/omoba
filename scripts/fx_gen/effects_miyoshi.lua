@@ -68,16 +68,17 @@ return function(E)
   end
 
   -- -----------------------------------------------------------------------------------------------------------------
-  -- `b10r_buff_ring` (E 魔性戰魂 aura on allies within 800). Very lean: a faint violet ring at the feet; loops.
+  -- `b10r_buff_ring` (E 魔性戰魂 aura on allies within 800). Very lean: a few violet wisps rising round the body; loops.
   E.b10r_aura = function(L)
     return L.system({
       name = "NS_gen_b10r_aura",
-      comment = "B10 E demonic war spirit aura: faint violet ring at the feet; loops, very lean.",
+      comment = "B10 E demonic war spirit aura: violet wisps rising; loops, very lean. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.6, 0.2, 0.9, 1.0)" },
       loop = "Infinite", dur = 1.0,
-      bounds = "box(-120.0, -120.0, -20.0, 120.0, 120.0, 60.0)",
+      bounds = "box(-120.0, -120.0, -20.0, 120.0, 120.0, 260.0)",
       emitters = {
-        L.ground({ name = "NE_Ring", comment = "Violet ring 120 cm.", material = "gen_ring", life = 1.0, rate = 1.5, loop = "Infinite", from = 115, to = 125, z = 4, color = c(ABYSS, 0.7, "0.5 * " .. PULSE) }),
+        L.sparks({ name = "NE_Wisps", comment = "4 violet wisps a second rising round the body.", rate = 4, loop = "Infinite", shape = "ring", radius = 40, z = 30, speed = { 5, 15 }, up = 170, drag = 0.8,
+          life = { 0.5, 0.8 }, size = { 6, 18 }, color = L.tint(2.4, L.FADE), camera = 25 }),
       },
     })
   end

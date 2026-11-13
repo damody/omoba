@@ -75,20 +75,19 @@ return function(E)
   end
 
   -- -----------------------------------------------------------------------------------------------------------------
-  -- `b23r_victory_aura` (R healing channel on her, radius 800, 4 s). A jade sigil turning under her, a faint ring to
-  -- the 800 edge and green motes rising; loops while she channels.
+  -- `b23r_victory_aura` (R healing channel on her, radius 800, 4 s). A jade body glow and green motes rising; loops
+  -- while she channels (no sigil or ring: vfx shape inventory 2026-11-12).
   E.b23r_heal = function(L)
     local r = radius(800)
     return L.system({
       name = "NS_gen_b23r_heal",
-      comment = "B23 R healing channel: jade sigil under her, green motes rising; loops. No ring (vfx shape inventory 2026-11-12).",
+      comment = "B23 R healing channel: jade body glow, green motes rising; loops. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.3, 1.0, 0.55, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = ("box(%s, %s, -20.0, %s, %s, 300.0)"):format(-r - 80, -r - 80, r + 80, r + 80),
       emitters = {
-        L.emitter({ name = "NE_Sigil", comment = "Sigil 260 cm.", material = "gen_sigil", life = 1.0, rate = 2, loop = "Infinite", face = "ground", spawn = { L.pos(0, 0, 4) },
-          update = { "float Particles.SpriteRotation = hlsl { Particles.NormalizedAge * 60.0 };",
-            ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 260.0 * %s };"):format(L.S), L.color(c(JADE, 0.7, "0.7 * " .. PULSE)) } }),
+        L.glow({ name = "NE_Glow", comment = "Jade body glow 200 cm.", material = "gen_glow", life = 1.0, rate = 2, loop = "Infinite", z = 100, camera = 30, from = 190, to = 210,
+          color = c(JADE, 0.5, "0.7 * " .. PULSE) }),
         L.sparks({ name = "NE_Motes", comment = "8 motes a second rising.", rate = 8, loop = "Infinite", z = 20, shape = "ring", radius = 100, speed = { 5, 15 }, up = 160, drag = 1.0,
           life = { 0.6, 0.9 }, size = { 6, 20 }, color = c(JADE, 1.1, L.FADE), camera = 25 }),
       },

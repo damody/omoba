@@ -81,20 +81,20 @@ return function(E)
   end
 
   -- -----------------------------------------------------------------------------------------------------------------
-  -- `a04w_owner_spell_hint` (on him while the shikigami is out). A water seal flashing at his feet; 0.8 s (a one-shot:
+  -- `a04w_owner_spell_hint` (on him while the shikigami is out). A water flash and droplets thrown up; 0.8 s (a one-shot:
   -- nothing says when a loop on him would end besides the shikigami's death).
   E.a04w_seal = function(L)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_a04w_seal",
-      comment = "A04 Q water seal flashing at his feet, 0.8 s.",
+      comment = "A04 Q water seal on him: water flash at his chest, droplets thrown up, 0.8 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.3, 0.7, 1.0, 1.0)" },
       dur = 1.0,
       bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 200.0)",
       emitters = {
-        L.emitter({ name = "NE_Seal", comment = "Water seal 220 cm, turning.", material = "gen_sigil", life = 0.8, dur = 1.0, face = "ground", spawn = { L.pos(0, 0, 4) },
-          update = { "float Particles.SpriteRotation = hlsl { Particles.NormalizedAge * 60.0 };",
-            ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(180.0, 230.0, Particles.NormalizedAge) * %s };"):format(L.S), L.color(c(WATER, 0.9, PULSE)) } }),
+        L.glow({ name = "NE_Flash", comment = "Water flash 160 cm at his chest.", material = "gen_glow", life = 0.3, z = 110, camera = 40, from = 120, to = 170, color = c(WATER, 0.8, L.FADE) }),
+        L.sparks({ name = "NE_Drops", comment = "16 droplets thrown up round him.", count = 16, z = 30, shape = "ring", radius = 40, speed = { 30, 80 }, up = 420, drag = 1.5,
+          life = { 0.4, 0.7 }, size = { 6, 18 }, color = c(WATER, 1.3, L.FADE), camera = 25 }),
       },
     })
   end

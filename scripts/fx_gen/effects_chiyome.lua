@@ -85,14 +85,13 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_b16r_thunder",
-      comment = "B16 R swift thunder: blue thunder flash, crackling ring, sparks, 0.5 s.",
+      comment = "B16 R swift thunder: blue thunder flash, sparks, 0.5 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.55, 0.6, 1.0, 1.0)" },
       dur = 0.7,
       bounds = "box(-220.0, -220.0, -20.0, 220.0, 220.0, 280.0)",
       emitters = {
         L.glow({ name = "NE_Flash", comment = "Flash 150 cm.", material = "gen_glow", life = 0.16, z = 100, camera = 40, from = 120, to = 160, color = c(THUNDER, 0.8, fade) }),
         L.glow({ name = "NE_Bolt", comment = "Bolt 160 cm.", material = "gen_bolt", life = 0.14, z = 110, camera = 45, from = 150, to = 170, spin = true, color = c(THUNDER, 1.2, fade) }),
-        L.ground({ name = "NE_Ring", comment = "Ring 50 -> 220 cm.", material = "gen_shock", life = 0.3, from = 50, to = 220, ease = "out", z = 4, color = c(THUNDER, 0.8, fade) }),
       },
     })
   end

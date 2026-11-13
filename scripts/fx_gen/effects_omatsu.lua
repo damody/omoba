@@ -168,19 +168,17 @@ return function(E)
   end
 
   -- -----------------------------------------------------------------------------------------------------------------
-  -- `a34t_godray` (R 急速冷卻 status on her: her skills come back fast). Winter around her: a slow ring of frost marks
-  -- turning at her feet, snow falling round her and a cold glow; loops.
+  -- `a34t_godray` (R 急速冷卻 status on her: her skills come back fast). Winter around her: snow falling round her and a
+  -- cold glow; loops (no ground marks: vfx shape inventory 2026-11-12).
   E.a34t_rapid_cool = function(L)
     return L.system({
       name = "NS_gen_a34t_rapid_cool",
-      comment = "A34 R rapid cooling: frost-mark ring turning at her feet, snow falling round her, cold glow; loops.",
+      comment = "A34 R rapid cooling: snow falling round her, cold glow; loops. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.5, 0.8, 1.0, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-260.0, -260.0, -20.0, 260.0, 260.0, 360.0)",
       emitters = {
-        L.emitter({ name = "NE_Marks", comment = "Frost-mark ring 240 cm, turning.", material = "gen_sigil", life = 0.7, rate = 3, loop = "Infinite", face = "ground", spawn = { L.pos(0, 0, 4) },
-          update = { "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 + Particles.NormalizedAge * 40.0 };",
-            ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 240.0 * %s };"):format(L.S), L.color(c(ICE, 0.9, "0.5 * " .. PULSE)) } }),
+
         L.glow({ name = "NE_Glow", comment = "Cold glow 220 cm.", material = "gen_glow", life = 0.8, rate = 2.5, loop = "Infinite", z = 100, camera = -30, from = 210, to = 230,
           color = c(ICE, 0.45, "0.5 * " .. PULSE) }),
         sparkles(L, { name = "NE_Snow", comment = "10 snowflakes a second falling round her.", rate = 10, loop = "Infinite", z = 280, shape = disc(L, 110), up = -150, size = 22,

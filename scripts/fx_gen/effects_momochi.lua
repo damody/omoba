@@ -40,14 +40,12 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_b13e_bell",
-      comment = "B13 E hypnosis bell toll: gold flash, two rings rippling out, 0.6 s.",
+      comment = "B13 E hypnosis bell toll: gold flash, two rings rippling out, 0.6 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.75, 0.3, 1.0)" },
       dur = 0.8,
       bounds = "box(-250.0, -250.0, -20.0, 250.0, 250.0, 260.0)",
       emitters = {
         L.glow({ name = "NE_Flash", comment = "Gold flash 150 cm.", material = "gen_glow", life = 0.2, z = 130, camera = 40, from = 110, to = 160, color = c(BELL, 0.8, fade) }),
-        L.glow({ name = "NE_Toll1", comment = "Upright ring 60 -> 220 cm.", material = "gen_ring", life = 0.35, z = 130, camera = 30, from = 60, to = 220, color = c(BELL, 0.9, fade) }),
-        L.glow({ name = "NE_Toll2", comment = "Second ring 0.15 s later.", material = "gen_ring", life = 0.35, at = 0.15, z = 130, camera = 30, from = 60, to = 200, color = c(BELL, 0.7, fade) }),
       },
     })
   end

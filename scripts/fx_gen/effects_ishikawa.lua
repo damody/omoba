@@ -147,15 +147,11 @@ return function(E)
   E.a03r_venom = function(L)
     return L.system({
       name = "NS_gen_a03r_venom",
-      comment = "A03 E poison: green bubbles off him, faint green stain at the feet; loops, light.",
+      comment = "A03 E poison: green bubbles off him, faint green stain at the feet; loops, light. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.6, 1.0, 0.2, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-160.0, -160.0, -20.0, 160.0, 160.0, 260.0)",
       emitters = {
-        L.emitter({ name = "NE_Bubbles", comment = "5 green bubbles a second.", material = "gen_ring", life = { 0.4, 0.6 }, rate = 5, loop = "Infinite", camera = 30,
-          spawn = { L.pos(0, 0, 60), sphere(L, 40), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 110.0));" },
-          update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(10.0, 28.0, Particles.NormalizedAge) * %s };"):format(L.S),
-            L.color(c(VENOM, 1.2, "0.8 * " .. PULSE)) } }),
         L.ground({ name = "NE_Stain", comment = "Faint green stain 120 cm.", material = "gen_glow", life = 0.8, rate = 2.5, loop = "Infinite", from = 120, to = 135, z = 3,
           color = c(VENOM, 0.7, "0.65 * " .. PULSE) }),
       },

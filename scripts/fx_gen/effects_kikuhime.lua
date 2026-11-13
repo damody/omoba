@@ -86,12 +86,11 @@ return function(E)
   E.b11r_pin = function(L)
     return L.system({
       name = "NS_gen_b11r_pin",
-      comment = "B11 R interception pin: dark violet ring, crow feathers turning at its feet; loops.",
+      comment = "B11 R interception pin: crow feathers turning at its feet; loops. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.5, 0.3, 0.9, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 200.0)",
       emitters = {
-        L.ground({ name = "NE_Ring", comment = "Dark ring 130 cm.", material = "gen_ring", life = 0.5, rate = 3, loop = "Infinite", from = 125, to = 135, z = 4, color = c(CROW, 0.9, PULSE) }),
         L.emitter({ name = "NE_Feathers", comment = "3 feathers orbiting 60 cm out.", material = "gen_crescent", life = 1.0, count = 3, dur = 1.0, loop = "Infinite", camera = 20,
           update = { ("Position Particles.Position = hlsl { float3(cos(float(Particles.UniqueID) * 2.0944 + Particles.Age * 5.0) * 60.0, sin(float(Particles.UniqueID) * 2.0944 + Particles.Age * 5.0) * 60.0, 30.0) * %s };"):format(L.S),
             ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 45.0 * %s };"):format(L.S), L.color(c(CROW, 1.1, "1.0")) } }),

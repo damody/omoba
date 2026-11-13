@@ -40,12 +40,11 @@ return function(E)
   E.b14e_shadow = function(L)
     return L.system({
       name = "NS_gen_b14e_shadow",
-      comment = "B14 E shadow warrior tactics: indigo smoke ring at the feet, dark wisps rising; loops, lean.",
+      comment = "B14 E shadow warrior tactics: dark wisps rising; loops, lean. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.6, 0.25, 1.0, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 240.0)",
       emitters = {
-        L.ground({ name = "NE_Ring", comment = "Smoke ring 130 cm.", material = "gen_ring", life = 0.6, rate = 2.5, loop = "Infinite", from = 125, to = 135, z = 4, color = c(NIGHT, 1.2, PULSE) }),
         L.sparks({ name = "NE_Wisps", comment = "10 wisps a second rising.", rate = 10, loop = "Infinite", z = 15, shape = "ring", radius = 45, speed = { 5, 15 }, up = 140, drag = 1.0,
           life = { 0.4, 0.7 }, size = { 14, 36 }, material = "gen_smoke", color = c(NIGHT, 1.0, L.FADE), camera = 20 }),
       },

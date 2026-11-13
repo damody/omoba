@@ -99,7 +99,7 @@ return function(E)
     local edge = radius(340) * 2
     return L.system({
       name = "NS_gen_c01t_meteor",
-      comment = "C01 R meteor: fire orb falling 600 cm with a trail, burst and ring to the 340 edge at 0.45 s, 0.9 s.",
+      comment = "C01 R meteor: fire orb falling 600 cm with a trail.45 s0.9 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.36, 0.08, 1.0)" },
       dur = 1.1,
       bounds = ("box(%s, %s, -20.0, %s, %s, 700.0)"):format(-edge / 2 - 80, -edge / 2 - 80, edge / 2 + 80, edge / 2 + 80),
@@ -111,7 +111,6 @@ return function(E)
           spawn = { L.pos(0, 0, 760), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, -1330.0));" },
           update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(50.0, 260.0) * %s };"):format(L.S), L.color(c(FIRE, 0.8, "0.8")) } }),
         L.glow({ name = "NE_Burst", comment = "Burst 220 cm at the landing (0.45 s).", material = "gen_glow", life = 0.3, at = 0.45, z = 40, camera = 30, from = 160, to = 230, color = c(FIRE, 0.9, fade) }),
-        L.ground({ name = "NE_Ring", comment = "Ring 60 cm -> the impact edge at the landing.", material = "gen_shock", life = 0.35, at = 0.45, from = 60, to = edge, ease = "out", z = 5, color = c(FIRE, 1.0, fade) }),
       },
     })
   end

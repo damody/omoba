@@ -18,14 +18,13 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_b15w_grow",
-      comment = "B15 W giant of Tokai cast: jade light column, ground ring, motes rising, 0.8 s.",
+      comment = "B15 W giant of Tokai cast: jade light column, motes rising, 0.8 s. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (0.3, 0.95, 1.0, 1.0)" },
       dur = 1.0,
       bounds = "box(-250.0, -250.0, -20.0, 250.0, 250.0, 500.0)",
       emitters = {
         L.emitter({ name = "NE_Column", comment = "Light column 140 x 450 cm.", material = "gen_streak", life = 0.45, count = 1, dur = 1.0, camera = 20, spawn = { L.pos(0, 0, 220) },
           update = { ("Vector2 Particles.SpriteSize = hlsl { float2(140.0, 450.0) * %s };"):format(L.S), L.color(c(JADE, 0.8, fade)) } }),
-        L.ground({ name = "NE_Ring", comment = "Ring 80 -> 260 cm.", material = "gen_shock", life = 0.35, from = 80, to = 260, ease = "out", z = 4, color = c(JADE, 0.8, fade) }),
         L.sparks({ name = "NE_Motes", comment = "14 motes rising.", count = 14, z = 20, shape = "ring", radius = 70, speed = { 20, 60 }, up = 320, drag = 1.0, life = { 0.5, 0.8 },
           size = { 6, 22 }, color = c(JADE, 1.2, fade), camera = 25 }),
       },

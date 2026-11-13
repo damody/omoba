@@ -81,7 +81,7 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_b07t_light",
-      comment = "B07 R reign over all: gold pillar of light, flash, ring, 0.6 s; lean.",
+      comment = "B07 R reign over all: gold pillar of light, flash, 0.6 s; lean. No ring (vfx shape inventory 2026-11-12).",
       props = { "Color Tint = (1.0, 0.85, 0.35, 1.0)" },
       dur = 0.8,
       bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 700.0)",
@@ -89,7 +89,6 @@ return function(E)
         L.emitter({ name = "NE_Pillar", comment = "Gold pillar 100 x 600 cm.", material = "gen_streak", life = 0.35, count = 1, dur = 0.8, camera = 20, spawn = { L.pos(0, 0, 300) },
           update = { ("Vector2 Particles.SpriteSize = hlsl { float2(100.0, 600.0) * %s };"):format(L.S), L.color(c(MOON, 1.1, fade)) } }),
         L.glow({ name = "NE_Flash", comment = "Flash 160 cm.", material = "gen_glow", life = 0.18, z = 80, camera = 40, from = 120, to = 170, color = c(MOON, 0.8, fade) }),
-        L.ground({ name = "NE_Ring", comment = "Ring 50 -> 200 cm.", material = "gen_shock", life = 0.25, from = 50, to = 200, ease = "out", z = 4, color = c(MOON, 0.8, fade) }),
       },
     })
   end
