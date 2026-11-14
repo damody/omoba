@@ -1,154 +1,368 @@
--- B06 真田幸村's own effects (docs/character_pipeline/packages/sanada_yukimura/v3.lua): the crimson-armoured
--- 赤備え with the six coins (六文銭) on his banner. Crimson fire and gold. Same units and rules as effects.lua (hero
--- centimetres, User.Scale). b06e_flame_bolt / b06e_hit are already his (effects.lua); b06e_stunned keeps the stun.
+-- B06 真田幸村, redesigned 2026-11-15 (docs/plans/2026-11-13-vfx-design-sanada.md; the method:
+-- docs/plans/2026-11-13-vfx-design-method.md). Direction: the crimson-lacquered 赤備え charging with the cross spear
+-- (十文字槍) — crimson fire and gold. Crimson flame is the body of every effect; gold only for the six coins (六文銭) of
+-- his banner, his signature, and the mind's eye; the dark is lacquer-black red. Signature: the six gold coins (a small
+-- procedural gold ring each) and the cross-spear X (two crossing streaks). Fire is the flame sheet (gen_fire, 4 x 4
+-- crossfaded, method 6), everything else is procedural (M_OmFxShape).
+--
+-- Units: hero centimetres (lib.lua). A radius of R game units is R * 100 / 78 hero centimetres.
+local F = require("fx_gen.forms")
+
+local function radius(units) return units * 100 / 78 end
+
+local CRIMSON = { 1.6, 0.04, 0.012 } -- r6: 2.0 on cored streaks still pink; with no white core (gen_shape_*_red) and under 1 after the 0.6 it reads red. lacquer-red fire (r2: 4.0, 0.35, 0.12 read salmon pink; r5: 3.4 still pink — the tone mapper turns bright red pink/orange, keep it near 1)
+local FLAME = { 0.95, 0.02, 0.006 } -- r10: back to the added flame sheet (gen_fire) over dark smoke; the procedural tongue read as candles (method 6.4). r8: 0.8 at alpha 0.6 read pale salmon over the floor; deeper and more opaque, over dark smoke on the body. r7: 1.2 with green 0.06 read vermilion (hue 20); now under 1 with almost no green. r6: the fire is now the alpha-blended gen_alice_flame (added on the bright floor it read orange whatever its colour); the flame sheet's colour (r2: green 0.42 read orange cotton; r5: 1.6 still orange — kept under 1)
+local GOLD = { 4.0, 1.7, 0.15 } -- the six coins, the mind's eye (r2: green over 0.6 of red read white; r3: still pale)
+local LACQUER = { 0.08, 0.01, 0.01 } -- the dark
+local HOT = { 4.0, 2.6, 1.4 }
+
+local SPIN = "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };"
+local function rgb(c, a, k) k = (k or 1.0) * 0.6 return ("float4(%s, %s, %s, %s)"):format(c[1] * k, c[2] * k, c[3] * k, a) end
+
 return function(E)
-  local PULSE = "sin(3.1416 * Particles.NormalizedAge)"
-  local SOLVE = "SolveForcesAndVelocity(WritetoPresolveProperties = true, ClampVelocity = false, LimitAcceleration = false, WritetoIntrinsicProperties = true);"
-  local SPIN = "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };"
-  local CRIMSON = { 2.2, 0.18, 0.08 }
-  local GOLD = { 2.6, 1.7, 0.4 }
-  local function c(col, k, a) return ("float4(%s, %s, %s, %s)"):format(col[1] * k, col[2] * k, col[3] * k, a) end
-  local function ring(L, r)
-    return ("ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = %s);"):format(L.num(r))
+  local L = require("fx_gen.lib")
+
+  -- Flames of the flame sheet rising from a place. o: name, comment, count | rate, loop, life, z, where (spawn line),
+  -- up, from, to, k, world, at.
+  local function flames(o)
+    local spawn = { L.pos(o.x or 0, 0, o.z or 0) }
+    if o.where then spawn[#spawn + 1] = o.where end
+    spawn[#spawn + 1] = ("AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, %s));"):format(L.num(o.up or 160))
+    spawn[#spawn + 1] = SPIN
+    if o.burst then spawn[#spawn + 1] = ("AddVelocity(VelocityMode = FromPoint, RandomnessMode = SimulationDefaults, VelocitySpeed = RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = %s, Maximum = %s));"):format(L.num(o.burst[1]), L.num(o.burst[2])) end
+    return L.emitter({ name = o.name, comment = o.comment, material = "gen_fire", life = o.life, count = o.count, rate = o.rate, loop = o.loop, at = o.at,
+      dur = o.dur or 1.0, world = o.world, interp = o.interp, camera = o.camera or 25, gpu = o.gpu,
+      spawn = spawn,
+      update = { "Drag(UseLinearDrag = true, Drag = 2.0, IgnoreMass = true);", F.SOLVE,
+        ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(%s, %s, Particles.NormalizedAge) * %s };"):format(L.num(o.from), L.num(o.to), L.S),
+        L.color(rgb(FLAME, F.FADE, (o.k or 1.0) / 0.6)) } }) -- added fire: it reads red only on the dark smoke under it (smoke())
+  end
+
+  -- Lacquer-dark smoke under a fire (r10: an added flame reads red only over something dark; on the sunny floor it read
+  -- coral or orange). r11: the smoke flipbook (Gain 0.7) never darkened the floor; now the dark disc (gen_shape_dark, as
+  -- F.dark), facing the camera, bigger than the fire, sorted behind it, held at 0.8 most of its life.
+  local function smoke(o)
+    local spawn = o.body and { L.ON_BODY } or { L.pos(0, 0, o.z or 40), ("ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = %s);"):format(L.num(o.radius or 40)) }
+    spawn[#spawn + 1] = ("AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, %s));"):format(L.num(o.up or 40))
+    spawn[#spawn + 1] = SPIN
+    return L.emitter({ name = o.name, comment = o.comment, material = "gen_shape_dark", life = o.life, count = o.count, rate = o.rate, loop = o.loop, at = o.at,
+      dur = o.dur or 1.0, gpu = o.body, camera = 10, sort = -1, spawn = spawn,
+      update = { F.SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(%s, %s, Particles.NormalizedAge) * %s };"):format(L.num(o.from), L.num(o.to), L.S),
+        L.color(("float4(0.07, 0.005, 0.004, %s * saturate(3.0 * sin(Particles.NormalizedAge * 3.14159)))"):format(L.num(o.alpha or 0.8))) } })
+  end
+
+  -- A gold coin of 六文銭: a thick soft ring (gen_shape_coin: a thick ring with no white core, r3) facing the camera (r2: the thin
+  -- gen_shape_ring read as soap bubbles). o: name, comment, spawn, update, life, rate | count, loop, at, material.
+  local function coins(o)
+    return L.emitter({ name = o.name, comment = o.comment, material = o.material or "gen_shape_coin", life = o.life, rate = o.rate, count = o.count, loop = o.loop, at = o.at,
+      dur = o.dur or 1.0, camera = o.camera or 40, world = o.world, sort = o.sort,
+      spawn = o.spawn,
+      update = { table.unpack(o.update or {}) } })
   end
 
   -- -----------------------------------------------------------------------------------------------------------------
-  -- `b06w_rally_glow` (W 真田勇士 status on every ally he rallies within 500: attack and regeneration). A war spirit
-  -- on each of them: crimson streaks rising, a faint crimson ring at the feet and a gold ember now and then. Light,
-  -- since a whole lane wave can carry it.
-  E.b06w_rally = function(L)
+  -- `b06w_war_cry` (Q 真田勇士, at him: allies within 500 rallied). Strength 3, an area: a war cry — a crimson
+  -- shock ring racing to the real 500 edge, the floor lit crimson, six gold coins flung up round him and falling,
+  -- flames rising off him, the edge held 0.5 s; 0.9 s.
+  E.b06w_war_cry = function(_)
+    local edge = radius(500) * 2
     return L.system({
-      name = "NS_gen_b06w_rally",
-      comment = "B06 W rally status: crimson streaks rising, gold embers; loops, light. No ring (vfx shape inventory 2026-11-12).",
-      props = { "Color Tint = (1.0, 0.1, 0.05, 1.0)" },
-      loop = "Infinite", dur = 1.0,
-      bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 320.0)",
+      name = "NS_gen_b06w_war_cry",
+      comment = "B06 真田勇士 war cry (redesign 2026-11-15): crimson shock ring to the 500 edge, crimson floor, six gold coins flung up and falling, flames off him, held edge; 0.9 s.",
+      props = { "Color Tint = (1.0, 0.1, 0.04, 1.0)" },
+      dur = 1.2,
+      bounds = ("box(%s, %s, -20.0, %s, %s, 500.0)"):format(-edge / 2 - 60, -edge / 2 - 60, edge / 2 + 60, edge / 2 + 60),
       emitters = {
-        L.sparks({ name = "NE_Streaks", comment = "8 crimson streaks a second rising.", rate = 8, loop = "Infinite", shape = "ring", radius = 45, z = 20, speed = { 5, 20 },
-          up = 420, drag = 1.2, life = { 0.3, 0.45 }, size = { 18, 120 }, color = L.rgb(CRIMSON[1] * 2.5, CRIMSON[2] * 2.5, CRIMSON[3] * 2.5, L.FADE) }),
-        L.sparks({ name = "NE_Embers", comment = "3 gold embers a second.", rate = 3, loop = "Infinite", z = 80, radius = 40, speed = { 10, 40 }, up = 160, drag = 1.0,
-          life = { 0.4, 0.6 }, size = { 5, 18 }, color = L.rgb(GOLD[1] * 1.6, GOLD[2] * 1.6, GOLD[3] * 1.6, L.FADE), camera = 25 }),
+        F.debug_range(500),
+        F.dark({ name = "NE_Shade", comment = "Lacquer dark under him 300 cm.", from = 280, to = 320, life = 0.7, alpha = 0.6, rgb = LACQUER }),
+        F.shape({ name = "NE_Floor", comment = "The floor lit crimson out to the edge, 0.5 s.", material = "gen_shape_glow", face = "ground", z = 4, life = 0.5, from = edge * 0.3,
+          to = edge, ease = "out", color = rgb(CRIMSON, F.FADE .. " * 0.35") }),
+        F.shape({ name = "NE_Shock", comment = "Crimson shock ring to the 500 edge in 0.3 s.", material = "gen_shape_ring_red", face = "ground", z = 6, life = 0.3, from = 150, to = edge,
+          ease = "out", rot = "random", color = rgb(CRIMSON, F.FADE, 1.1) }),
+        F.shape({ name = "NE_Edge", comment = "Edge ring held 0.5 s: who is rallied.", material = "gen_shape_ring_red", face = "ground", z = 7, at = 0.25, life = 0.55, from = edge * 0.97,
+          to = edge, rot = "random", color = rgb(CRIMSON, "saturate(4.0 * " .. F.FADE .. ") * " .. F.FADE, 0.8) }),
+        smoke({ name = "NE_FireSmoke", comment = "8 dark smoke puffs 150-200 cm at his waist under the flames.", count = 8, life = { 0.5, 0.7 }, z = 50, radius = 40, up = 60, from = 150, to = 200 }),
+        flames({ name = "NE_Fire", comment = "6 flames rising and spreading off him, waist to chest (r11: 10 of 110 cm blurred into one red cloud).", count = 6, life = { 0.4, 0.6 }, z = 30, burst = { 80, 160 },
+          where = "ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = 50.0);",
+          up = 150, from = 75, to = 35 }), -- r8: rising 280 they sat on his head
+        coins({ name = "NE_Coins", comment = "Six gold coins 48 cm flung out low round him, landing near his feet (r2: thrown up they piled on the health bar).", count = 6, life = 0.8,
+          -- r6: from one point at 110 they bunched at his chest under the name plate; now a ring of 120 at the waist from the first frame
+          spawn = { "Position Particles.Position = hlsl { float3(cos(float(Particles.UniqueID) * 1.0472) * 120.0, sin(float(Particles.UniqueID) * 1.0472) * 120.0, 70.0) * User.Scale };",
+            "Vector Particles.Velocity = hlsl { float3(cos(float(Particles.UniqueID) * 1.0472) * 220.0, sin(float(Particles.UniqueID) * 1.0472) * 220.0, 200.0) * User.Scale };" },
+          update = { "GravityForce(Gravity = (0.0, 0.0, -1200.0));", F.SOLVE,
+            ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 48.0 * %s };"):format(L.S), L.color(rgb(GOLD, F.HOLD, 1.6)) } }),
       },
     })
   end
 
   -- -----------------------------------------------------------------------------------------------------------------
-  -- `b06r_guard_glow` (E 心眼 passive: targeted by an enemy spell, he gains magic resistance for a few seconds). The
-  -- mind's eye opens: a faint gold shell round him, a thin gold ring at the feet and a glint at his brow.
-  E.b06r_mind_eye = function(L)
+  -- `b06w_rally_glow` (真田勇士 status on every rallied ally, 12 s). Strength 1, many at once: a war spirit — crimson
+  -- streaks rising off them, one gold coin glinting now and then. No ring, no chevrons.
+  E.b06w_rally = function(_)
+    return L.system({
+      name = "NS_gen_b06w_rally",
+      comment = "B06 真田勇士 status (redesign 2026-11-15): crimson streaks rising, a gold coin glinting now and then; loops, light.",
+      props = { "Color Tint = (1.0, 0.1, 0.04, 1.0)" },
+      loop = "Infinite", dur = 1.0,
+      bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 320.0)",
+      emitters = {
+        F.fling({ name = "NE_Streaks", comment = "10 crimson streaks a second rising (r2: 6 thin ones could not be seen).", rate = 10, loop = "Infinite", shape = "ring", radius = 45, z = 20,
+          speed = { 5, 20 }, up = 400, drag = 1.2, life = { 0.3, 0.45 }, size = { 16, 120 }, color = rgb(CRIMSON, F.FADE, 1.4) }),
+        coins({ name = "NE_Coin", comment = "A gold coin 40 cm glinting at the waist, 0.8 a second (r7: at 120 it lay on the face).", rate = 0.8, loop = "Infinite", life = 0.5,
+          spawn = { L.pos(0, 0, 60), "ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = 40.0);" },
+          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 40.0 * %s };"):format(L.S), L.color(rgb(GOLD, F.PULSE, 1.6)) } }),
+      },
+    })
+  end
+
+  -- -----------------------------------------------------------------------------------------------------------------
+  -- `b06e_flame_bolt` (W 連牙炎突: the fire bolt from the spear tip, tracking, bouncing up to 5 times). Strength 2, it
+  -- flies: a white-hot core in a crimson head, fire and embers left behind in the world (the projectile is stepped
+  -- each server frame, so nothing is drawn along its velocity: method 7.5 "bullets fly level, no velocity streak").
+  E.b06e_fang_bolt = function(_)
+    return L.system({
+      name = "NS_gen_b06e_fang_bolt",
+      comment = "B06 連牙炎突 bolt (redesign 2026-11-15): white-hot core in a crimson head, fire and embers left behind in the world; loops while it flies.",
+      props = { "Color Tint = (1.0, 0.25, 0.04, 1.0)" },
+      loop = "Infinite", dur = 1.0,
+      bounds = "box(-600.0, -600.0, -50.0, 600.0, 600.0, 300.0)",
+      emitters = {
+        F.shape({ name = "NE_Head", comment = "Crimson head 150 cm.", material = "gen_shape_glow", z = 90, camera = 30, life = 0.08, rate = 30, loop = "Infinite", from = 150, to = 130,
+          color = rgb(CRIMSON, "1.0", 0.9) }),
+        F.shape({ name = "NE_Core", comment = "White-hot core 60 cm.", material = "gen_shape_glow", z = 90, camera = 32, life = 0.06, rate = 30, loop = "Infinite", from = 60, to = 50,
+          color = rgb(HOT, "1.0") }),
+        flames({ name = "NE_Trail", comment = "70 small flames a second left behind in the world (r2: 40 of 110 cm read as separate cotton balls).", rate = 70, loop = "Infinite",
+          world = true, interp = true, life = { 0.2, 0.3 }, z = 90,
+          where = "ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = 10.0);", up = 40, from = 60, to = 20 }),
+        F.fling({ name = "NE_Embers", comment = "25 embers a second left behind.", rate = 25, loop = "Infinite", world = true, z = 90, radius = 15, speed = { 40, 140 }, up = 80, drag = 2.0,
+          life = { 0.25, 0.45 }, size = { 5, 22 }, color = rgb(HOT, F.FADE) }),
+      },
+    })
+  end
+
+  -- `b06e_hit` (連牙炎突 hitting: damage and a 0.5-1.4 s stun; bounces on). Strength 3, a control hit: the cross spear's
+  -- X burning on the foe, a fire burst, a dark core, gold sparks; 0.45 s.
+  E.b06e_fang_hit = function(_)
+    return L.system({
+      name = "NS_gen_b06e_fang_hit",
+      comment = "B06 連牙炎突 hit (redesign 2026-11-15): crimson X of the cross spear, fire burst, lacquer core, gold sparks; 0.45 s.",
+      props = { "Color Tint = (1.0, 0.25, 0.04, 1.0)" },
+      dur = 0.8,
+      bounds = "box(-260.0, -260.0, -20.0, 260.0, 260.0, 320.0)",
+      emitters = {
+        F.dark({ name = "NE_Core", comment = "Lacquer core 120 cm (r7: 170 left a dark patch at his feet).", face = "camera", z = 80, camera = 40, from = 100, to = 130, life = 0.15, alpha = 0.6, rgb = LACQUER }),
+        F.shape({ name = "NE_Flash", comment = "White-hot flash 180 cm.", material = "gen_shape_glow", z = 95, camera = 45, life = 0.08, from = 150, to = 200, color = rgb(HOT, F.FADE) }),
+        F.shape({ name = "NE_CutA", comment = "Crimson cut 16 x 260 cm.", material = "gen_shape_streak_red", z = 95, camera = 55, life = 0.2, from = 1.0, to = 1.0, w = 16, h = 260, rot = 45,
+          color = rgb(CRIMSON, F.HOLD, 1.3) }),
+        F.shape({ name = "NE_CutB", comment = "The crossing cut, 0.03 s after: the X of the cross spear.", material = "gen_shape_streak_red", at = 0.03, z = 95, camera = 55, life = 0.18,
+          from = 1.0, to = 1.0, w = 16, h = 260, rot = -45, color = rgb(CRIMSON, F.HOLD, 1.3) }),
+        flames({ name = "NE_Burst", comment = "3 small flames bursting out at the chest (r11: 6 of 110 cm became a fire ball over his head).", count = 3, life = { 0.25, 0.35 }, z = 60, burst = { 200, 380 }, up = 40, from = 60, to = 25 }),
+        F.fling({ name = "NE_Sparks", comment = "12 gold sparks.", count = 12, z = 95, radius = 10, speed = { 350, 700 }, drag = 4.5, life = { 0.14, 0.26 }, size = { 6, 40 },
+          color = rgb(GOLD, F.FADE, 1.2), camera = 45 }),
+      },
+    })
+  end
+
+  -- -----------------------------------------------------------------------------------------------------------------
+  -- `b06r_guard_glow` (E 心眼: targeted by an enemy spell, 3 s of magic resistance). Strength 2: the mind's eye opens —
+  -- a gold glint at the brow breathing, a faint gold shell round him.
+  E.b06r_mind_eye = function(_)
     return L.system({
       name = "NS_gen_b06r_mind_eye",
-      comment = "B06 mind's eye guard: faint gold shell, glint at the brow; loops. No ring (vfx shape inventory 2026-11-12).",
+      comment = "B06 心眼 guard (redesign 2026-11-15): gold glint at the brow, faint gold shell; loops.",
       props = { "Color Tint = (1.0, 0.75, 0.25, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-220.0, -220.0, -20.0, 220.0, 220.0, 340.0)",
       emitters = {
-        L.glow({ name = "NE_Shell", comment = "Gold shell 260 cm, breathing.", material = "gen_shield", life = 0.8, rate = 2.5, loop = "Infinite", z = 100, camera = -20,
-          from = 250, to = 265, color = L.rgb(GOLD[1] * 0.7, GOLD[2] * 0.7, GOLD[3] * 0.7, "0.45 * " .. PULSE) }),
-        L.glow({ name = "NE_Glint", comment = "Glint 70 cm at the brow.", material = "gen_star", life = 0.3, rate = 2.0, loop = "Infinite", z = 165, camera = 60, from = 30, to = 80,
-          spin = true, color = L.rgb(3.2, 2.6, 1.2, PULSE) }),
+        F.shape({ name = "NE_Shell", comment = "Gold shell 250 cm, breathing.", material = "gen_shape_shell", z = 100, camera = 35, life = 0.8, rate = 2.5, loop = "Infinite", from = 245,
+          to = 255, rot = "random", color = rgb(GOLD, "0.45 * " .. F.PULSE) }),
+        F.shape({ name = "NE_EyeV", comment = "Gold glint 60 cm at the brow.", material = "gen_shape_shard", z = 165, camera = 60, life = 0.4, rate = 2.5, loop = "Infinite", from = 70,
+          to = 40, w = 0.4, rot = 90, color = rgb(GOLD, F.PULSE, 1.3) }),
+        F.shape({ name = "NE_EyeH", comment = "Its crossing arm.", material = "gen_shape_shard", z = 165, camera = 60, life = 0.4, rate = 2.5, loop = "Infinite", from = 50, to = 30,
+          w = 0.4, rot = 0, color = rgb(GOLD, F.PULSE, 1.3) }),
       },
     })
   end
 
-  -- -----------------------------------------------------------------------------------------------------------------
-  -- `b06r_cooldown_tint` (心眼 spent: it cannot fire again for a while). Barely there: a dim dark-red smoulder over his
-  -- head, a closed eye, so an enemy who looks can tell the guard is down (no ring: vfx shape inventory 2026-11-12).
-  E.b06r_spent = function(L)
+  -- `b06r_cooldown_tint` (心眼 spent: it cannot fire again for a while). Strength below 1: a dim lacquer-red smoulder
+  -- over the head and embers sinking, so an enemy who looks can tell the guard is down.
+  E.b06r_spent = function(_)
     return L.system({
       name = "NS_gen_b06r_spent",
-      comment = "B06 mind's eye spent: dim dark-red smoulder over the head and a few embers sinking; loops, barely there. No ring.",
+      comment = "B06 心眼 spent (redesign 2026-11-15): dim red smoulder over the head, embers sinking; loops, barely there.",
       props = { "Color Tint = (0.6, 0.1, 0.08, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 300.0)",
       emitters = {
-        L.glow({ name = "NE_Smoulder", comment = "Dim dark-red smoulder 70 cm over the head, pulsing.", material = "gen_glow", life = 1.0, rate = 1.5, loop = "Infinite", z = 215,
-          camera = 30, from = 65, to = 75, color = L.tint(1.2, "0.55 * sin(3.1416 * Particles.NormalizedAge)") }),
-        L.sparks({ name = "NE_Sink", comment = "3 embers a second sinking from over the head.", rate = 3, loop = "Infinite", z = 215, radius = 20, speed = { 5, 10 }, up = -80, drag = 0.5,
-          life = { 0.6, 0.9 }, size = { 5, 14 }, color = L.tint(1.6, L.FADE), camera = 30 }),
+        F.shape({ name = "NE_Smoulder", comment = "Dim red smoulder 70 cm over the head.", material = "gen_shape_glow", z = 215, camera = 30, life = 1.0, rate = 1.5, loop = "Infinite",
+          from = 65, to = 75, color = rgb(CRIMSON, "0.3 * " .. F.PULSE, 0.6) }),
+        F.fling({ name = "NE_Sink", comment = "3 embers a second sinking.", rate = 3, loop = "Infinite", z = 215, radius = 20, speed = { 5, 10 }, up = -80, drag = 0.5,
+          life = { 0.6, 0.9 }, size = { 4, 12 }, color = rgb(CRIMSON, F.FADE, 0.8), camera = 30 }),
       },
     })
   end
 
   -- -----------------------------------------------------------------------------------------------------------------
-  -- `b06t_strafe` (R 日本第一武士 status on him: double attack speed, more life and attack). The greatest warrior
-  -- burns: crimson flames rising off his skinned body (sampled from the mesh), the six coins of his banner circling
-  -- his waist in gold, a crimson ring and embers at his feet; loops.
-  E.b06t_first_warrior = function(L)
-    local function coin(i)
-      local angle = ("(Emitter.Age * 1.8 + %s)"):format(L.num(i * 1.0472))
-      return L.emitter({ name = "NE_Coin" .. i, comment = "Gold coin " .. i .. " of six circling his waist.", material = "gen_glow", life = 0.12, rate = 20, loop = "Infinite",
-        camera = 30,
-        spawn = { ("Position Particles.Position = hlsl { float3(cos(%s) * 85.0, sin(%s) * 85.0, 95.0) * %s };"):format(angle, angle, L.S) },
-        update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 34.0 * %s };"):format(L.S), L.color(c(GOLD, 1.3, L.FADE)) } })
-    end
+  -- `b06t_strafe` (R 日本第一武士 on him, 40-60 s: method 7.5 "an ult is worn on the body"). The start, once (strength 5,
+  -- the signature picture): a pillar of crimson fire bursting up through him, the floor pressed lacquer-dark, six gold
+  -- coins flung out in a ring and falling. While it lasts (strength 2-3): crimson fire burning off his skinned body
+  -- (sampled from the mesh), the six coins circling his waist, embers rising.
+  E.b06t_first_warrior = function(_)
     local emitters = {
-      L.emitter({ name = "NE_BodyFire", comment = "30 crimson flames a second rising off his body.", material = "gen_flame", life = { 0.25, 0.4 }, rate = 30, loop = "Infinite",
-        gpu = true, camera = 25,
-        spawn = { L.ON_BODY, "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 160.0));", SPIN },
-        update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(70.0, 25.0, Particles.NormalizedAge) * %s };"):format(L.S),
-          L.color(c(CRIMSON, 0.9, "0.85 * " .. L.FADE)) } }),
-      L.sparks({ name = "NE_Embers", comment = "10 embers a second rising.", rate = 10, loop = "Infinite", z = 40, shape = "ring", radius = 60, speed = { 10, 40 }, up = 260,
-        drag = 1.0, life = { 0.4, 0.7 }, size = { 5, 22 }, color = L.rgb(GOLD[1] * 1.8, GOLD[2] * 1.4, GOLD[3], L.FADE), camera = 25 }),
+      -- While it lasts.
+      -- r8/r10 (review 2026-11-15): the smoke round his middle could not be seen; now on his body, below the shoulders,
+      -- bigger than the fire, alpha 0.85, sorted behind it.
+      L.emitter({ name = "NE_BodySmoke", comment = "16 lacquer-dark discs a second on his body below the shoulders, 140-200 cm, alpha 0.8 (r11: the smoke flipbook never darkened the floor).", material = "gen_shape_dark",
+        life = { 0.5, 0.8 }, rate = 16, loop = "Infinite", gpu = true, camera = 10, sort = -1,
+        spawn = { L.ON_BODY, "Position Particles.Position = hlsl { float3(Particles.Position.xy, min(Particles.Position.z, 40.0 * User.Scale)) };",
+          "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 40.0));", SPIN },
+        update = { F.SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(140.0, 200.0, Particles.NormalizedAge) * %s };"):format(L.S),
+          L.color("float4(0.07, 0.005, 0.004, 0.8 * saturate(3.0 * sin(Particles.NormalizedAge * 3.14159)))") } }),
+      -- r10 (review 2026-11-15): the procedural tongue read as pink candles (method 6.4 forbids it). The added flame sheet
+      -- again, deep red, on his body below the shoulders (local space, z clamped to 45 over the actor), over the smoke.
+      L.emitter({ name = "NE_BodyFire", comment = "24 deep-red flames a second on his body below the shoulders, 80 cm, added.", material = "gen_fire",
+        life = { 0.3, 0.45 }, rate = 24, loop = "Infinite", gpu = true, camera = 25,
+        spawn = { L.ON_BODY, "Position Particles.Position = hlsl { float3(Particles.Position.xy, min(Particles.Position.z, 45.0 * User.Scale)) };",
+          "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 120.0));", SPIN },
+        update = { F.SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(80.0, 30.0, Particles.NormalizedAge) * %s };"):format(L.S),
+          L.color(rgb(FLAME, F.FADE, 1 / 0.6)) } }),
+      -- r3 (review 2026-11-15): the crimson shell read as a pink ring round him, like an area: dropped.
+      F.fling({ name = "NE_Embers", comment = "8 gold embers a second rising.", rate = 8, loop = "Infinite", z = 40, shape = "ring", radius = 60, speed = { 10, 40 }, up = 260, drag = 1.0,
+        life = { 0.4, 0.7 }, size = { 5, 20 }, color = rgb(GOLD, F.FADE), camera = 25 }),
     }
-    for i = 0, 5 do emitters[#emitters + 1] = coin(i) end
+    -- r2: one lasting particle a coin, moved every frame (rate 20 of 0.12 s stacked two or three blurred rings), in two
+    -- rings (waist 95, chest 140) so they do not all lie over his body from above (r3: the lacquer disc behind each read as grey dirt, dropped).
+    for i = 0, 5 do
+      local angle = ("(Emitter.Age * 1.8 + %s)"):format(L.num(i * 1.0472))
+      -- r7 (review 2026-11-15): two rings at 95 and 140 read as three pairs, the far one on his name plate; one ring at the waist
+      local place = ("Position Particles.Position = hlsl { float3(cos(%s) * 95.0, sin(%s) * 95.0, 75.0) * %s };"):format(angle, angle, L.S) -- r9: 115 lay on the spear
+      emitters[#emitters + 1] = coins({ name = "NE_Coin" .. i, comment = "Gold coin " .. (i + 1) .. " of six, 48 cm, circling him.", count = 1, at = 0.5, loop = "Infinite", life = 1.0, -- r6: 0.5 s after the start's ring
+        spawn = { place },
+        update = { place, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 48.0 * %s };"):format(L.S), L.color(rgb(GOLD, "1.0", 1.2)) } })
+    end
     return L.system({
       name = "NS_gen_b06t_first_warrior",
-      comment = "B06 R greatest warrior: crimson flames off his skinned body, six gold coins circling his waist, embers; loops. No ring (vfx shape inventory 2026-11-12).",
-      props = { "Color Tint = (1.0, 0.1, 0.05, 1.0)", L.BODY_MESH },
+      comment = "B06 日本第一武士 status (redesign 2026-11-15, r2): fire off his skinned body over a dark smoke, a crimson shell, six gold coins circling him in two rings, embers; loops. The start burst is b06t_title.",
+      props = { "Color Tint = (1.0, 0.1, 0.04, 1.0)", L.BODY_MESH },
       loop = "Infinite", dur = 1.0,
-      bounds = "box(-260.0, -260.0, -20.0, 260.0, 260.0, 360.0)",
+      bounds = "box(-300.0, -300.0, -20.0, 300.0, 300.0, 400.0)",
       emitters = emitters,
     })
   end
 
-  -- -----------------------------------------------------------------------------------------------------------------
-  -- `b06t_hit_shake` (each attack that lands while R lasts, on the target): a cross-spear (十文字槍) blow. A crimson X
-  -- cut, a burst of crimson fire, a dark core, a floor shock ring and gold sparks; 0.4 s.
-  E.b06t_cross_hit = function(L)
-    local fade = L.FADE
+
+  -- `b06t_title` (R 日本第一武士, the moment he casts: the ult's signature picture, strength 5). r2 (review 2026-11-15):
+  -- the burst moved out of the looping status, which compiled late and showed 1.6 s after the cast. The floor pressed
+  -- lacquer-dark, a white-hot flash, a crimson pillar standing up from his feet, flames bursting up and out, six gold
+  -- coins flung out in a ring and falling; 0.9 s.
+  E.b06t_awake = function(_)
+    return L.system({
+      name = "NS_gen_b06t_awake",
+      comment = "B06 日本第一武士 start (redesign 2026-11-15, r2): lacquer floor, white-hot flash, crimson pillar from his feet, flames bursting, six coins flung out; 0.9 s.",
+      props = { "Color Tint = (1.0, 0.1, 0.04, 1.0)" },
+      dur = 1.2,
+      bounds = "box(-500.0, -500.0, -20.0, 500.0, 500.0, 700.0)",
+      emitters = {
+      F.dark({ name = "NE_AwakeShade", comment = "floor pressed lacquer-dark 520 cm.", from = 480, to = 540, life = 0.9, alpha = 0.6, rgb = LACQUER }),
+      F.shape({ name = "NE_AwakeFlash", comment = "white-hot flash 260 cm (r6: 380 hid his name plate).", material = "gen_shape_glow", z = 90, camera = 40, life = 0.14, from = 200, to = 280,
+        color = rgb(HOT, F.FADE) }),
+      -- r6 (review 2026-11-15): the crimson pillar read as a pink beam through him to his feet: dropped.
+      smoke({ name = "NE_AwakeSmoke", comment = "8 dark smoke puffs 180-240 cm at his waist under the flames.", count = 8, life = { 0.5, 0.8 }, z = 40, radius = 60, up = 40, from = 180, to = 240 }),
+      flames({ name = "NE_AwakeFire", comment = "10 flames bursting out sideways at the waist (r10: up 220 they covered his face).", count = 10, life = { 0.3, 0.45 }, z = 30, burst = { 220, 360 }, up = 60, from = 120, to = 40,
+        where = "ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = 40.0);" }),
+      coins({ name = "NE_AwakeCoins", comment = "six gold coins 50 cm flung out in a ring and falling.", count = 6, life = 0.9,
+        -- r6: a ring of 120 at the waist from the first frame (from one point they bunched at his chest)
+        spawn = { "Position Particles.Position = hlsl { float3(cos(float(Particles.UniqueID) * 1.0472) * 120.0, sin(float(Particles.UniqueID) * 1.0472) * 120.0, 70.0) * User.Scale };",
+          "Vector Particles.Velocity = hlsl { float3(cos(float(Particles.UniqueID) * 1.0472) * 140.0, sin(float(Particles.UniqueID) * 1.0472) * 140.0, 200.0) * User.Scale };" },
+        update = { "GravityForce(Gravity = (0.0, 0.0, -1200.0));", F.SOLVE,
+          ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 50.0 * %s };"):format(L.S), L.color(rgb(GOLD, F.FADE, 1.4)) } }), -- r3: nearer, fading before they land
+      },
+    })
+  end
+
+  -- `b06t_hit_shake` (each attack landing while R lasts: method 7.5 "an ult that changes the attack has an ult hit").
+  -- Strength 2-3, every attack at double speed: the cross spear's X in crimson fire with a gold coin glint at its
+  -- crossing, a fire burst, a lacquer core, gold sparks; 0.4 s.
+  E.b06t_cross_hit = function(_)
     return L.system({
       name = "NS_gen_b06t_cross_hit",
-      comment = "B06 R hit: crimson X cut of the cross spear, fire burst, dark core, gold sparks, 0.4 s. No ring (vfx shape inventory 2026-11-12).",
-      props = { "Color Tint = (1.0, 0.1, 0.05, 1.0)" },
+      comment = "B06 日本第一武士 hit (redesign 2026-11-15): crimson X of the cross spear, gold coin glint at its crossing, fire burst, lacquer core, gold sparks; 0.4 s.",
+      props = { "Color Tint = (1.0, 0.1, 0.04, 1.0)" },
       dur = 0.6,
       bounds = "box(-260.0, -260.0, -20.0, 260.0, 260.0, 300.0)",
       emitters = {
-        L.glow({ name = "NE_Core", comment = "Dark core 150 cm.", material = "shade", life = 0.2, z = 100, camera = 40, from = 140, to = 170, sort = -1,
-          color = L.rgb(0.04, 0.0, 0.0, "0.75 * " .. fade) }),
-        L.emitter({ name = "NE_Cross", comment = "Crimson X cut 260 cm.", material = "gen_cut_cross", life = 0.18, dur = 0.6, camera = 55,
-          spawn = { L.pos(0, 0, 100), "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 90.0 };" },
-          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(200.0, 280.0, Particles.NormalizedAge) * %s };"):format(L.S),
-            L.color(c(CRIMSON, 1.4, fade)) } }),
-        L.emitter({ name = "NE_Fire", comment = "6 crimson flames bursting.", material = "gen_flame", life = { 0.2, 0.3 }, count = 6, dur = 0.6, camera = 45,
-          spawn = { L.pos(0, 0, 100), "ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = 20.0);",
-            "AddVelocity(VelocityMode = FromPoint, RandomnessMode = SimulationDefaults, VelocitySpeed = RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = 200.0, Maximum = 400.0));", SPIN },
-          update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(100.0, 40.0, Particles.NormalizedAge) * %s };"):format(L.S),
-            L.color(c(CRIMSON, 0.9, fade)) } }),
-        L.sparks({ name = "NE_Sparks", comment = "12 gold sparks.", count = 12, z = 100, radius = 10, speed = { 350, 750 }, drag = 4.5, life = { 0.14, 0.26 }, size = { 6, 40 },
-          color = L.rgb(GOLD[1] * 1.8, GOLD[2] * 1.5, GOLD[3], fade), camera = 45 }),
+        F.dark({ name = "NE_Core", comment = "Lacquer core 160 cm.", face = "camera", z = 100, camera = 40, from = 140, to = 180, life = 0.2, alpha = 0.75, rgb = LACQUER }),
+        F.shape({ name = "NE_CutA", comment = "Crimson cut 20 x 300 cm.", material = "gen_shape_streak_red", z = 100, camera = 55, life = 0.18, from = 1.0, to = 1.0, w = 20, h = 300, rot = 45,
+          color = rgb(CRIMSON, F.HOLD, 1.5) }),
+        F.shape({ name = "NE_CutB", comment = "The crossing cut.", material = "gen_shape_streak_red", at = 0.02, z = 100, camera = 55, life = 0.16, from = 1.0, to = 1.0, w = 20, h = 300,
+          rot = -45, color = rgb(CRIMSON, F.HOLD, 1.5) }),
+        coins({ name = "NE_Coin", comment = "A gold coin 60 cm at the crossing.", count = 1, life = 0.2,
+          spawn = { L.pos(0, 0, 100) },
+          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(40.0, 70.0, Particles.NormalizedAge) * %s };"):format(L.S), L.color(rgb(GOLD, F.FADE, 1.4)) } }),
+        flames({ name = "NE_Fire", comment = "3 small flames bursting at the chest (r11: 5 of 100 cm hid his head and the coin).", count = 3, life = { 0.18, 0.26 }, z = 60, burst = { 200, 380 }, up = 30, from = 50, to = 20 }),
+        F.fling({ name = "NE_Sparks", comment = "10 gold sparks.", count = 10, z = 100, radius = 10, speed = { 350, 750 }, drag = 4.5, life = { 0.14, 0.26 }, size = { 6, 40 },
+          color = rgb(GOLD, F.FADE, 1.2), camera = 45 }),
+      },
+    })
+  end
+
+  -- `b06t_haste_glow` (R 全軍 haste on every ally on the map, 15 s). Strength 1, many: the red army on the march —
+  -- crimson wind streaks low at the feet, left behind in the world. No ring.
+  E.b06t_army_haste = function(_)
+    return L.system({
+      name = "NS_gen_b06t_army_haste",
+      comment = "B06 日本第一武士 army haste (redesign 2026-11-15): crimson wind streaks low at the feet, left behind; loops, light.",
+      props = { "Color Tint = (1.0, 0.1, 0.04, 1.0)" },
+      loop = "Infinite", dur = 1.0,
+      bounds = "box(-400.0, -400.0, -20.0, 400.0, 400.0, 200.0)",
+      emitters = {
+        F.fling({ name = "NE_Wind", comment = "10 crimson wind streaks a second at the feet, left behind.", rate = 10, loop = "Infinite", world = true, shape = "ring", radius = 35, z = 25,
+          speed = { 5, 20 }, up = 30, drag = 1.0, life = { 0.25, 0.4 }, size = { 8, 60 }, color = rgb(CRIMSON, F.FADE, 1.2) }),
       },
     })
   end
 
   -- -----------------------------------------------------------------------------------------------------------------
-  -- `b06t_haste_glow` (R 全軍 haste status on every ally: more movement speed while his aura lasts). The red army on
-  -- the march: crimson wind streaks low at the feet left in the world, and a small crimson ring. Light.
-  E.b06t_army_haste = function(L)
+  -- `b06_thrust` / `b06_strike` (his attack: the family rows fx_swing_sanada_yukimura / fx_strike_sanada_yukimura play
+  -- these through `also`). Strength 1: the thrust a crimson streak forward along the spear, 0.12 s; the strike a
+  -- small crimson X and gold sparks on the foe, 0.2 s.
+  E.b06_thrust = function(_)
     return L.system({
-      name = "NS_gen_b06t_army_haste",
-      comment = "B06 R army haste: crimson wind streaks low at the feet left in the world, small crimson ring; loops, light.",
-      props = { "Color Tint = (1.0, 0.1, 0.05, 1.0)" },
-      loop = "Infinite", dur = 1.0,
-      bounds = "box(-400.0, -400.0, -20.0, 400.0, 400.0, 200.0)",
+      name = "NS_gen_b06_thrust",
+      comment = "B06 attack thrust (redesign 2026-11-15, r2): crimson streak toward the foe, 0.12 s.",
+      props = { "Color Tint = (1.0, 0.1, 0.04, 1.0)", F.TRACER_PROPS[1] },
+      dur = 0.4,
+      bounds = "box(-400000.0, -400000.0, -20000.0, 400000.0, 400000.0, 40000.0)",
       emitters = {
-        L.ground({ name = "NE_Ring", comment = "Small crimson ring 130 cm.", material = "gen_ring", life = 0.6, rate = 2.5, loop = "Infinite", from = 125, to = 135, z = 3,
-          color = L.rgb(CRIMSON[1], CRIMSON[2], CRIMSON[3], "0.4 * " .. PULSE) }),
-        L.emitter({ name = "NE_Wind", comment = "10 crimson wind streaks a second at the feet, left behind.", material = "gen_streak", life = { 0.25, 0.4 }, rate = 10, loop = "Infinite",
-          world = true, face = "velocity",
-          spawn = { L.pos(0, 0, 25), ring(L, 35), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 30.0));" },
-          update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(10.0, 70.0) * (1.0 - Particles.NormalizedAge) * %s };"):format(L.S),
-            L.color(c(CRIMSON, 2.0, "0.8 * " .. L.FADE)) } }),
+        -- r8: it grew both ways from the middle (a floating stub first); now from the hand. r9: at 40 it lay at the knee
+        -- (the system's Z is the actor's, about the knee); 55 is the spear. A near-black hard line under pure red.
+        -- r7 (review 2026-11-15): thin and see-through on the yellow-green grass it read orange; it ended over his head and
+        -- ran 150 px past him; lit only 3 frames. Now from the hand to the foe (its length the way there) at spear height 60,
+        -- a lacquer-black line under a crimson one, 0.18 s, 0.03 s late.
+        -- r10: the near-black under-line never read darker than 0.85 of the grass; dropped (the pure red line reads red alone).
+        L.emitter({ name = "NE_Thrust", comment = "Pure red line 36 cm from the hand to the foe at spear height, growing forward (r9: CRIMSON read orange).", material = "gen_shape_streak_red", life = 0.18, count = 1, at = 0.05, dur = 0.4,
+          world = true, face = "axis", camera = 10,
+          spawn = { "Position Particles.Position = hlsl { Engine.Owner.Position + normalize(float3((User.To - Engine.Owner.Position).xy, 0.0) + float3(0.001, 0.0, 0.0)) * clamp(length((User.To - Engine.Owner.Position).xy), 60.0 * User.Scale, 400.0 * User.Scale) * 0.5 * saturate(Particles.Age / 0.05) + float3(0.0, 0.0, 55.0) * User.Scale };" },
+          update = { "Position Particles.Position = hlsl { float3(0.0, 0.0, 0.0) + Engine.Owner.Position + normalize(float3((User.To - Engine.Owner.Position).xy, 0.0) + float3(0.001, 0.0, 0.0)) * clamp(length((User.To - Engine.Owner.Position).xy), 60.0 * User.Scale, 400.0 * User.Scale) * 0.5 * saturate(Particles.Age / 0.05) + float3(0.0, 0.0, 55.0) * User.Scale };", "Vector Particles.SpriteAlignment = hlsl { normalize(float3((User.To - Engine.Owner.Position).xy, 0.0) + float3(0.001, 0.0, 0.0)) };", "Vector Particles.SpriteFacing = (0.0, 0.0, 1.0);",
+            "Vector2 Particles.SpriteSize = hlsl { float2(36.0 * User.Scale, clamp(length((User.To - Engine.Owner.Position).xy), 60.0 * User.Scale, 400.0 * User.Scale) * saturate(Particles.Age / 0.05)) };", L.color(L.rgb(0.9, 0.0, 0.0, F.HOLD)) } }),
+      },
+    })
+  end
+  E.b06_strike = function(_)
+    return L.system({
+      name = "NS_gen_b06_strike",
+      comment = "B06 attack strike (redesign 2026-11-15): small crimson X, flash, gold sparks; 0.2 s.",
+      props = { "Color Tint = (1.0, 0.1, 0.04, 1.0)" },
+      dur = 0.4,
+      bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 260.0)",
+      emitters = {
+        F.shape({ name = "NE_Flash", comment = "Flash 90 cm.", material = "gen_shape_glow", z = 100, camera = 40, life = 0.08, from = 80, to = 100, color = rgb(HOT, F.FADE) }),
+        F.shape({ name = "NE_CutA", comment = "Crimson cut 10 x 160 cm.", material = "gen_shape_streak_red", z = 100, camera = 55, life = 0.14, from = 1.0, to = 1.0, w = 10, h = 160, rot = 45,
+          color = rgb(CRIMSON, F.HOLD, 1.2) }),
+        F.shape({ name = "NE_CutB", comment = "The crossing cut.", material = "gen_shape_streak_red", z = 100, camera = 55, life = 0.14, from = 1.0, to = 1.0, w = 10, h = 160, rot = -45,
+          color = rgb(CRIMSON, F.HOLD, 1.2) }),
+        F.fling({ name = "NE_Sparks", comment = "5 gold sparks.", count = 5, z = 100, radius = 8, speed = { 300, 550 }, drag = 5.0, life = { 0.1, 0.18 }, size = { 5, 30 },
+          color = rgb(GOLD, F.FADE, 1.2), camera = 45 }),
       },
     })
   end

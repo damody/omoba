@@ -48,6 +48,8 @@ return function(ctx)
         events = {
           on_cast = {
             { op = "cue", id = "b06w_rally_sound", at = "caster" },
+            -- 2026-11-15 特效重做：戰吼的範圍環（真實 500 邊緣）。只加 cue。
+            { op = "cue", id = "b06w_war_cry", at = "caster" },
             { op = "for_each",
               select = { from = "caster", shape = "circle", radius = "$radius", team = "ally", types = BASIC,
                 flags = { "include_magic_immune" } },

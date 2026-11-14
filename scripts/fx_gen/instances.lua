@@ -67,6 +67,9 @@ return {
   -- A thin bright streak for sparks (velocity-aligned: the sprite's length is its motion), and the near-black soft disc
   -- that presses the ground down under an effect (alpha-blended: the particle colour is dark).
   shape_streak = { parent = "M_OmFxShape", textures = { Noise = "T_fx_alice_noise" }, scalars = { Shape = 3, Width = 0.9, Edge = 0.6, Core = 1.6 } },
+  -- 真田 r6 (review 2026-11-15): the streak's and ring's hot cores read salmon pink in red; the same shapes with no core.
+  shape_streak_red = { parent = "M_OmFxShape", textures = { Noise = "T_fx_alice_noise" }, scalars = { Shape = 3, Width = 0.9, Edge = 0.5, Core = 0 } },
+  shape_ring_red = { parent = "M_OmFxShape", textures = { Noise = "T_fx_alice_noise" }, scalars = { Shape = 1, Width = 0.16, Edge = 0.35, Core = 0, Distort = 0.04, Erode = 0.6, NScale = 2.0 } },
   shape_dark = { parent = "M_OmFxShape", textures = { Noise = "T_fx_alice_noise" }, scalars = { Shape = 0, Edge = 0.2, Core = 0, Distort = 0.06 } },
   -- A finer wheel for a gun reticle: 4 segments with ticks, thin.
   shape_reticle = { parent = "M_OmFxShape", textures = { Noise = "T_fx_alice_noise" }, scalars = { Shape = 6, Width = 0.09, Span = 4, Edge = 0.2, Core = 0.6 } },

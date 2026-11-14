@@ -1,0 +1,151 @@
+{
+ "rows": [
+  {
+   "cue": "b06w_war_cry",
+   "before": false,
+   "after": true
+  },
+  {
+   "cue": "b06w_rally_glow",
+   "before": true,
+   "after": true
+  },
+  {
+   "cue": "b06e_flame_bolt",
+   "before": true,
+   "after": true
+  },
+  {
+   "cue": "b06e_hit",
+   "before": true,
+   "after": true
+  },
+  {
+   "cue": "b06t_title",
+   "before": true,
+   "after": true
+  },
+  {
+   "cue": "b06t_strafe",
+   "before": true,
+   "after": true
+  },
+  {
+   "cue": "b06t_hit_shake",
+   "before": true,
+   "after": true
+  },
+  {
+   "cue": "b06t_haste_glow",
+   "before": true,
+   "after": true
+  },
+  {
+   "cue": "attack swing",
+   "before": false,
+   "after": true
+  }
+ ],
+ "new_all_cues_by_unit": {
+  "cast": {
+   "1": 3
+  },
+  "b06w_rally_sound": {
+   "1": 1
+  },
+  "b06w_war_cry": {
+   "1": 1
+  },
+  "b06w_rally_glow": {
+   "1": 1,
+   "13": 1
+  },
+  "b06e_cast_vo": {
+   "1": 1
+  },
+  "b06e_flame_bolt": {
+   "48": 1
+  },
+  "b06e_hit": {
+   "12": 1
+  },
+  "fx_stun": {
+   "12": 1
+  },
+  "b06t_cast_vo": {
+   "1": 1
+  },
+  "b06t_title": {
+   "1": 1
+  },
+  "b06t_strafe": {
+   "1": 1
+  },
+  "b06t_haste_glow": {
+   "1": 1,
+   "13": 1
+  },
+  "b06t_hit_shake": {
+   "12": 17
+  },
+  "b01r_hit": {
+   "1": 6
+  },
+  "fx_death": {
+   "1": 1
+  },
+  "b06r_guard_glow": false,
+  "b06r_cooldown_tint": false
+ },
+ "new_strikes": 47,
+ "old_all_cues_by_unit": {
+  "cast": {
+   "1": 3
+  },
+  "b06w_rally_sound": {
+   "1": 1
+  },
+  "b06w_rally_glow": {
+   "1": 1,
+   "13": 1
+  },
+  "b06e_cast_vo": {
+   "1": 1
+  },
+  "b06e_flame_bolt": {
+   "48": 1
+  },
+  "b06e_hit": {
+   "12": 1
+  },
+  "fx_stun": {
+   "12": 1
+  },
+  "b06t_cast_vo": {
+   "1": 1
+  },
+  "b06t_title": {
+   "1": 1
+  },
+  "b06t_strafe": {
+   "1": 1
+  },
+  "b06t_haste_glow": {
+   "1": 1,
+   "13": 1
+  },
+  "b06t_hit_shake": {
+   "12": 17
+  },
+  "b01r_hit": {
+   "1": 4
+  },
+  "fx_death": {
+   "1": 1
+  },
+  "b06r_guard_glow": false,
+  "b06r_cooldown_tint": false
+ },
+ "old_strikes": 0,
+ "note": "a melee swing (fx_swing_*/fx_swing_near_*) is played by PlayAttackFx and logs no OM_CUE line; new_strikes counts this hero's OM_STRIKE lines (one an attack). false: an expected cue that did not fire"
+}

@@ -28,8 +28,8 @@ return {
   -- 0.1 s after the hit cue arrives (b28 frames: flash at the downswing's start, the spear down three frames later).
   a07r_crit = { system = "NS_gen_a07r_crit", tint = { 1.0, 0.08, 0.03 }, delay = 0.1 },
   b04w_fire_hit = { system = "NS_gen_b04w_fire_hit", tint = { 1.0, 0.32, 0.04 } },
-  b06e_hit = { system = "NS_gen_b06e_hit", tint = { 1.0, 0.22, 0.03 } },
-  b06e_flame_bolt = { system = "NS_gen_b06e_flame_bolt", tint = { 1.0, 0.3, 0.04 }, loop = true, face = true },
+  b06e_hit = { system = "NS_gen_b06e_fang_hit", tint = { 1.0, 0.25, 0.04 } }, -- 真田 redesign 2026-11-15
+  b06e_flame_bolt = { system = "NS_gen_b06e_fang_bolt", tint = { 1.0, 0.25, 0.04 }, loop = true, face = true }, -- 真田 redesign 2026-11-15
   a07t_cleave = { system = "NS_gen_a07t_cleave", tint = { 1.0, 0.06, 0.03 } },
   a07w_shield = { system = "NS_gen_a07w_golden", tint = { 1.0, 0.78, 0.25 } },
   a07w_convert = { system = "NS_gen_a07w_convert", tint = { 1.0, 0.78, 0.25 } },
@@ -114,12 +114,16 @@ return {
   b01_shot = { system = "NS_gen_b01_shot", tint = { 1.0, 0.7, 0.25 } },
   b01t_volley = { system = "NS_gen_b01t_volley", tint = { 1.0, 0.25, 0.1 } },
   -- B06 真田幸村 (effects_sanada.lua): crimson fire and the six gold coins.
-  b06w_rally_glow = { system = "NS_gen_b06w_rally", tint = { 1.0, 0.1, 0.05 } },
+  b06w_rally_glow = { system = "NS_gen_b06w_rally", tint = { 1.0, 0.1, 0.04 } },
   b06r_guard_glow = { system = "NS_gen_b06r_mind_eye", tint = { 1.0, 0.75, 0.25 } },
   b06r_cooldown_tint = { system = "NS_gen_b06r_spent", tint = { 0.6, 0.1, 0.08 } },
   b06t_strafe = { system = "NS_gen_b06t_first_warrior", tint = { 1.0, 0.1, 0.05 } },
   b06t_hit_shake = { system = "NS_gen_b06t_cross_hit", tint = { 1.0, 0.1, 0.05 } },
   b06t_haste_glow = { system = "NS_gen_b06t_army_haste", tint = { 1.0, 0.1, 0.05 } },
+  b06w_war_cry = { system = "NS_gen_b06w_war_cry", tint = { 1.0, 0.1, 0.04 } },
+  b06_thrust = { system = "NS_gen_b06_thrust", tint = { 1.0, 0.1, 0.04 } },
+  b06_strike = { system = "NS_gen_b06_strike", tint = { 1.0, 0.1, 0.04 } },
+  b06t_title = { system = "NS_gen_b06t_awake", tint = { 1.0, 0.1, 0.04 } }, -- 真田 r2: the ult start at the cast
   -- C17 阿市: sakura light, petals, the aurora (effects_oichi.lua).
   c17w_root_glow = { system = "NS_gen_c17w_light_bind", tint = { 1.0, 0.55, 0.8 } },
   c17w_guard_glow = { system = "NS_gen_c17w_guard", tint = { 1.0, 0.55, 0.8 } },

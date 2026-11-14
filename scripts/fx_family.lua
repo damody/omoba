@@ -278,6 +278,12 @@ M.RECIPES.fx_swing_saika_magoichi = { system = "pop", sprite = "spark_star", siz
   height = 70, fly = true, from_hand = true, tint = { 1.0, 0.7, 0.25 }, also = { "b01_shot" } }
 M.RECIPES.fx_strike_saika_magoichi = { system = "burst", sprite = "spark_star", size = 130, life = 0.25, ground = "blink_flash", ground_size = 130, ground_seconds = 0.2, height = 30,
   grow = 0.4, tint = { 1.0, 0.6, 0.2 } }
+-- 真田幸村's attack (2026-11-15 redesign): the cross spear's thrust and X, generated (effects_sanada.lua).
+-- r5 (review 2026-11-15): the front end plays a melee swing cue only when the row flies (PlayAttackFx), so the thrust
+-- never played; fly + the near row (within 200 units, no flight, no weapon trail). It plays at the hand's XY at the actor's Z.
+M.RECIPES.fx_swing_sanada_yukimura = { system = "pop", sprite = "soft_glow", size = 2, life = 0.08, fly = true, tint = { 1.0, 0.1, 0.04 }, also = { "b06_thrust" } }
+M.RECIPES.fx_swing_near_sanada_yukimura = { system = "pop", sprite = "soft_glow", size = 2, life = 0.08, tint = { 1.0, 0.1, 0.04 }, also = { "b06_thrust" } }
+M.RECIPES.fx_strike_sanada_yukimura = { system = "pop", sprite = "spark_star", size = 70, life = 0.12, tint = { 1.0, 0.25, 0.04 }, also = { "b06_strike" } }
 -- Layers other cues play through `also`: no package names them.
 -- His blade light flies to what it strikes: at his longer reach the blow visibly crosses the gap.
 M.RECIPES.fx_swing_near_sasaki_kojiro = { ground = "iai_cut", ground_size = 170, ground_seconds = 0.2, height = 90, grow = 0.6, face_camera = 0.7, tint = { 0.15, 0.45, 1.0 } }
