@@ -53,7 +53,7 @@ return function(ctx)
         cost = { mana = "$mana_cost", cooldown = "$cooldown", cooldown_start = "on_cast" },
         statuses = {
           { id = "b08w_lockout", runtime_id = "command_restricted", text = { zh_TW = { name = "一刀．牙（收刀）", body = "收刀中，暫時無法下達新指令。" }, en = { name = "Fang Slash Recovery", body = "Recovering from the slash; cannot issue new orders." } }, duration = "$command_lock", stacking = "refresh", dispel = "basic", visibility = "debuff",
-            reveal = "public", states = { "command_restricted" },
+            reveal = "public", cue = "b08_sheathe", states = { "command_restricted" },
             notes = "原作 modifier_B08W：COMMAND_RESTRICTED 0.1 秒；沒寫 IsPurgable，依 §12.3 暫定 basic。" },
         },
         events = {
@@ -129,7 +129,7 @@ return function(ctx)
             reveal = "public", states = { "stun" },
             notes = "原作以 ApplyDataDrivenModifier 套引擎內建 modifier_stunned；受狀態抗性縮短。" },
           { id = "b08e_lockout", runtime_id = "command_restricted", text = { zh_TW = { name = "一刀．閃瞬（收刀）", body = "收刀中，暫時無法下達新指令。" }, en = { name = "Flash Cut Recovery", body = "Recovering from the strike; cannot issue new orders." } }, duration = "$command_lock", stacking = "refresh", dispel = "basic", visibility = "debuff",
-            reveal = "public", states = { "command_restricted" },
+            reveal = "public", cue = "b08_sheathe", states = { "command_restricted" },
             notes = "原作 modifier_B08E2：COMMAND_RESTRICTED 0.1 秒；沒寫 IsPurgable，暫定 basic。" },
         },
         events = {
@@ -138,7 +138,10 @@ return function(ctx)
             { op = "cue", id = "b08e_cast_sound", at = "caster" },
             { op = "dodge_projectiles", of = "caster", kind = "tracking", from_team = "any" },
             { op = "apply_status", status = "b08e_phased", to = "caster" },
+            -- 2026-11-14 特效重做（方法論 7.5「位移技要在路徑上留下東西」）：記下起點，沿路徑畫刀線與殘影。只加 cue。
+            { op = "let", name = "start", value = "position(caster)" },
             { op = "teleport", who = "caster", to = "position(target)", find_clear_space = false },
+            { op = "cue", id = "b08e_path", at = "start", to = "target" },
             { op = "if", cond = "not target.is_magic_immune", actions = {
               { op = "apply_status", status = "b08e_stun", to = "target" },
               { op = "damage", to = "target", type = "magical", amount = "$damage" },
@@ -196,6 +199,8 @@ return function(ctx)
           { id = "b08r_buff", runtime_id = "b08_living_soul_buff", text = { zh_TW = { name = "活心．魂", body = "攻擊力 +{attack_bonus}，受到的傷害降低 {damage_taken:abs}。層數只計數，不疊加數值。" }, en = { name = "Living Soul", body = "+{attack_bonus} attack damage and takes {damage_taken:abs} less damage. Stacks only count; the bonus does not add up." } }, duration = "$duration", stacking = { max = "$max_stacks" }, dispel = "basic", visibility = "buff",
             reveal = "public", cue = "b08r_soul_shield",
             stats = { attack_damage = "$attack_bonus", incoming_damage_pct = "$damage_taken" },
+            -- 2026-11-14 特效重做（方法論 7.5「加普攻的技能，普攻本身要有特效」）：只加 cue。
+            triggers = { on_attack_launch = { actions = { { op = "cue", id = "b08r_soul_cut", at = "event.target" } } } },
             notes = "原作 modifier_B08R_buff：PREATTACK_BONUS_DAMAGE 15、INCOMING_DAMAGE_PERCENTAGE −4（固定值，不乘層數）；沒寫 IsPurgable，暫定 basic。OnDestroy 只清粒子。" },
         },
         passive = {
@@ -277,11 +282,14 @@ return function(ctx)
         events = {
           on_cast = {
             { op = "cue", id = "b08t_cast_vo", at = "caster" },
+            -- 2026-11-14 特效重做：拔刀的招牌畫面朝瞄準點，命中加大招版刀線。只加 cue。
+            { op = "cue", id = "b08t_draw", at = "caster", to = "point" },
             { op = "projectile", kind = "linear", from = "caster", direction = "direction(caster, point)",
               speed = "$speed", distance = "$distance", radius = "$radius", end_radius = "$end_width", pierce = true,
               team = "enemy", types = BASIC, cue = "b08t_sky_fang",
               on_hit = {
                 { op = "damage", to = "it", type = "magical", amount = "$damage", require_source_alive = false },
+                { op = "cue", id = "b08t_hit", at = "it" },
               } },
             { op = "cue", id = "b08_blade_glow", at = "caster" },
           },
@@ -358,7 +366,7 @@ return function(ctx)
         requires = { hero_level = "$required_level" },
         statuses = {
           { id = "b08d_invulnerable", runtime_id = "b08_endless_fang_invulnerable", text = { zh_TW = { name = "一刀．連牙斷空（無敵）", body = "不受傷害。" }, en = { name = "Endless Fang Guard", body = "Takes no damage." } }, duration = "$guard_time", stacking = "refresh", dispel = "none", visibility = "buff",
-            reveal = "public", states = { "invulnerable" }, notes = "引擎 modifier_invulnerable（ApplyDataDrivenModifier 套內建名稱）。" },
+            reveal = "public", cue = "b08d_veil", states = { "invulnerable" }, notes = "引擎 modifier_invulnerable（ApplyDataDrivenModifier 套內建名稱）。" },
           { id = "b08d_self_stun", runtime_id = "stun", text = { zh_TW = { name = "一刀．連牙斷空（施展中）", body = "施展一刀．連牙斷空期間無法移動、攻擊或施法。" }, en = { name = "Endless Fang (Performing)", body = "Performing Endless Fang: cannot move, attack or cast." } }, duration = "$self_stun", stacking = "refresh", dispel = "strong", visibility = "debuff",
             reveal = "public", states = { "stun" }, notes = "引擎 modifier_stunned，套在自己身上（同隊，不受狀態抗性縮短）。" },
           { id = "b08d_stun", runtime_id = "stun", text = { zh_TW = { name = "暈眩", body = "無法移動、攻擊或施法。" }, en = { name = "Stunned", body = "Cannot move, attack or cast." } }, duration = "$target_stun", stacking = "refresh", dispel = "strong", visibility = "debuff",

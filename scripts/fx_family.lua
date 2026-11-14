@@ -278,6 +278,15 @@ M.RECIPES.fx_swing_saika_magoichi = { system = "pop", sprite = "spark_star", siz
   height = 70, fly = true, from_hand = true, tint = { 1.0, 0.7, 0.25 }, also = { "b01_shot" } }
 M.RECIPES.fx_strike_saika_magoichi = { system = "burst", sprite = "spark_star", size = 130, life = 0.25, ground = "blink_flash", ground_size = 130, ground_seconds = 0.2, height = 30,
   grow = 0.4, tint = { 1.0, 0.6, 0.2 } }
+-- 淺井長政's attack (2026-11-14 redesign): a small silver glint from the family row, the look itself generated
+-- (b08_swing / b08_strike in scripts/fx_gen/effects_asai.lua).
+-- r5 (review 2026-11-15): the front end plays a melee hero's swing cue only when the row flies (PlayAttackFx); a
+-- blade's swing was its weapon trail, so b08_swing never played. fly + the near row: within 200 units the near row
+-- plays instead, without flying (the weapon trail is off then). Either plays at the attacker's hand bone (SwingAt =
+-- hand_r in PlayAttackFx), not at the midpoint: the swing system starts there and reaches toward User.To.
+M.RECIPES.fx_swing_asai_nagamasa = { system = "pop", sprite = "soft_glow", size = 2, life = 0.08, fly = true, tint = { 0.85, 0.85, 1.0 }, also = { "b08_swing" } }
+M.RECIPES.fx_swing_near_asai_nagamasa = { system = "pop", sprite = "soft_glow", size = 2, life = 0.08, tint = { 0.85, 0.85, 1.0 }, also = { "b08_swing" } }
+M.RECIPES.fx_strike_asai_nagamasa = { system = "pop", sprite = "soft_glow", size = 30, life = 0.08, tint = { 0.85, 0.85, 1.0 }, also = { "b08_strike" } } -- r2: spark_star read gold
 -- 真田幸村's attack (2026-11-15 redesign): the cross spear's thrust and X, generated (effects_sanada.lua).
 -- r5 (review 2026-11-15): the front end plays a melee swing cue only when the row flies (PlayAttackFx), so the thrust
 -- never played; fly + the near row (within 200 units, no flight, no weapon trail). It plays at the hand's XY at the actor's Z.

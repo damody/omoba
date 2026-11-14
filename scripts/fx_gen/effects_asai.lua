@@ -1,176 +1,414 @@
--- B08 淺井長政's own effects (docs/character_pipeline/packages/asai_nagamasa/v3.lua): a one-stroke iai swordsman
--- (一刀). Cold steel blue, thin bright cut lines, crescent fang waves. Same units and rules as effects.lua (hero
--- centimetres, User.Scale); a radius of R game units is R * 100 / 78 hero centimetres.
+-- B08 淺井長政, redesigned 2026-11-13 (docs/plans/2026-11-13-vfx-design-asai.md; the method:
+-- docs/plans/2026-11-13-vfx-design-method.md). Direction: one stroke (一刀) — the blade is out and back before you see
+-- it; what you see is the wave of its edge and, a beat later, the clean line it left. Moonlit silver-white is the body
+-- of every effect, wisteria violet the only accent (his soul, the mana he burns), deep indigo for the dark (kept apart
+-- from 上杉謙信's ice blue). Signature: the fang crescent lying flat across its path (gen_shape_crescent) and the
+-- straight cut line that appears after the stroke (gen_shape_streak). Every shape is procedural (M_OmFxShape).
+--
+-- Units: hero centimetres (lib.lua). A radius of R game units is R * 100 / 78 hero centimetres. A fang system faces
+-- its motion (registry face = true), so local +X is ahead.
+local F = require("fx_gen.forms")
+
 local function radius(units) return units * 100 / 78 end
 
-return function(E)
-  local PULSE = "sin(3.1416 * Particles.NormalizedAge)"
-  local SOLVE = "SolveForcesAndVelocity(WritetoPresolveProperties = true, ClampVelocity = false, LimitAcceleration = false, WritetoIntrinsicProperties = true);"
-  local SPIN = "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };"
-  local BLUE = { 0.6, 1.3, 3.0 }
-  local WHITE = { 2.4, 2.8, 3.4 }
-  local function c(col, k, a) return ("float4(%s, %s, %s, %s)"):format(col[1] * k, col[2] * k, col[3] * k, a) end
-  local function sphere(L, r)
-    return ("ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = %s);"):format(L.num(r))
-  end
+local SILVER = { 3.6, 3.8, 4.0 } -- moonlit blade light
+local WISTERIA = { 2.6, 1.5, 4.0 } -- his soul, the mana he burns
+local INDIGO = { 0.04, 0.04, 0.12 } -- the dark
 
-  -- A flying fang wave (b08w_fang, b08d_fang, b08t_sky_fang; loops while it flies, faces its motion so +X is ahead):
-  -- a crescent lying flat across its path, a second fainter one, a bright cut line on its front edge, blue streaks
-  -- and sparks left behind in the world. w is the wave's width across the path in hero-cm.
-  local function fang(L, name, comment, w)
-    local h = w * 0.55
+-- The crescent's arc (M_OmFxShape Shape 2, Span 0.45) runs from the sprite's -X round its underside; ROT turns its
+-- middle to the sprite's +X, so on a ground-faced sprite in a fang system the bulge leads (old batch: -45 for the
+-- texture crescent).
+local ROT = 18 -- r4 (review 2026-11-15): 108 and 288 both laid the chord along the path, the bulge sideways; a
+-- quarter turn more. r4 records 18 on Q and R and 198 on X's fang (ROT_X) to see which one leads with the bulge.
+local ROT_X = ROT -- r5: r4 showed 18 leads with the bulge on Q and R, 198 trailed on X
+-- The arc's apex sits about 0.42 of the sprite ahead of its centre: a fang's crescent is drawn that far back so the apex
+-- is at the system's origin, the projectile's real position (r1: the hit landed before the wave was seen to touch).
+local APEX = 0.42
+
+local function rgb(c, a, k) k = (k or 1.0) * 0.6 return ("float4(%s, %s, %s, %s)"):format(c[1] * k, c[2] * k, c[3] * k, a) end
+
+return function(E)
+  local L = require("fx_gen.lib")
+
+  -- A flying fang wave, w hero-cm across its path: the crescent lying flat, a second fainter violet one just behind,
+  -- a soft silver glow under it, wind streaks and motes left behind in the world (interpolated, so a fast wave leaves
+  -- an unbroken wake). k: strength.
+  local function fang(name, comment, w, k, tint, units, rot)
     return L.system({
       name = name, comment = comment,
-      props = { "Color Tint = (0.3, 0.55, 1.0, 1.0)" },
+      props = { tint },
       loop = "Infinite", dur = 1.0,
       bounds = ("box(%s, %s, -50.0, %s, %s, 300.0)"):format(-w - 300, -w - 300, w + 300, w + 300),
       emitters = {
-        L.emitter({ name = "NE_Crescent", comment = "Crescent " .. L.num(w) .. " cm across the path, flat, curving forward.", material = "gen_crescent", life = 0.08, rate = 30,
-          loop = "Infinite", face = "ground",
-          spawn = { L.pos(0, 0, 60), "float Particles.SpriteRotation = -45.0;" },
-          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(%s, %s) * %s };"):format(L.num(h), L.num(w), L.S), L.color(c(BLUE, 1.2, "1.0")) } }),
-        L.emitter({ name = "NE_Edge", comment = "Bright cut line on the front edge.", material = "gen_iai", life = 0.06, rate = 30, loop = "Infinite", face = "ground",
-          spawn = { L.pos(h * 0.3, 0, 62), "float Particles.SpriteRotation = -45.0;" },
-          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(%s, %s) * %s };"):format(L.num(w * 0.08), L.num(w * 0.9), L.S), L.color(c(WHITE, 1.0, "1.0")) } }),
-        L.glow({ name = "NE_Glow", comment = "Soft blue glow under the wave.", material = "gen_glow", life = 0.08, rate = 25, loop = "Infinite", z = 60, camera = 10,
-          from = w * 0.7, to = w * 0.65, color = c(BLUE, 0.4, "0.6") }),
-        L.emitter({ name = "NE_Streaks", comment = "Blue streaks left behind across the wave's width.", material = "gen_streak", life = { 0.2, 0.3 }, rate = 50, loop = "Infinite",
-          world = true, face = "ground",
-          spawn = { L.pos(0, 0, 55), sphere(L, w * 0.35),
-            "float Particles.SpriteRotation = 90.0;" },
-          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(10.0, %s) * (1.0 - Particles.NormalizedAge) * %s };"):format(L.num(h * 0.5), L.S),
-            L.color(c(BLUE, 1.4, "0.8 * " .. L.FADE)) } }),
-        L.sparks({ name = "NE_Sparks", comment = "Sparks left behind.", rate = 25, loop = "Infinite", world = true, z = 60, radius = w * 0.3, speed = { 30, 120 }, up = 80, drag = 2.0,
-          life = { 0.2, 0.35 }, size = { 5, 22 }, color = c(WHITE, 1.2, L.FADE) }),
+        F.debug_range(units, 1.0, true),
+        F.shape({ name = "NE_Crescent", comment = ("Silver crescent %d cm across the path, flat, its bulge leading, apex at the origin; one particle a loop, from its start (r2: 40 a second read as a comb; r3: rate 1 spawned only after 1 s)."):format(math.floor(w + 0.5)),
+          material = "gen_shape_crescent", face = "ground", x = -w * APEX, z = 60, life = 1.0, count = 1, loop = "Infinite", from = w, to = w, rot = rot or ROT,
+          color = rgb(SILVER, "1.0", 1.3 * k) }),
+        F.shape({ name = "NE_Echo", comment = "Fainter violet crescent just behind it, one particle.", material = "gen_shape_crescent", face = "ground", x = -w * (APEX + 0.1), z = 58,
+          life = 1.0, count = 1, loop = "Infinite", from = w * 0.92, to = w * 0.92, rot = rot or ROT, color = rgb(WISTERIA, "0.6", k) }),
+        F.shape({ name = "NE_Glow", comment = "Soft silver glow under the wave.", material = "gen_shape_glow", face = "ground", z = 40, life = 0.06, rate = 30, loop = "Infinite",
+          from = w * 0.55, to = w * 0.55, color = rgb(SILVER, "0.25", k) }),
+        F.fling({ name = "NE_Wake", comment = "Wind streaks left behind across its width.", rate = 40 * k, loop = "Infinite", world = true, z = 60, radius = w * 0.3, speed = { 20, 80 },
+          drag = 2.0, life = { 0.18, 0.28 }, size = { 6, w * 0.18 }, color = rgb(SILVER, F.FADE, 0.9) }),
+        F.fling({ name = "NE_Motes", comment = "Violet motes left behind.", material = "gen_shape_glow", tumble = 0, rate = 18 * k, loop = "Infinite", world = true, z = 60, radius = w * 0.3,
+          speed = { 10, 40 }, drag = 2.0, life = { 0.25, 0.4 }, size = { 14, 14 }, color = rgb(WISTERIA, F.FADE) }),
       },
     })
   end
-  E.b08w_fang = function(L) return fang(L, "NS_gen_b08w_fang", "B08 Q fang wave: flat crescent 450 cm across, cut line on its edge, streaks and sparks left behind; loops.", radius(175) * 2) end
-  E.b08t_sky_fang = function(L) return fang(L, "NS_gen_b08t_sky_fang", "B08 R sky fang: a huge flat crescent 1280 cm across, cut line, streaks and sparks; loops.", radius(500) * 2) end
+  E.b08w_fang = function(_) return fang("NS_gen_b08w_fang", "B08 一刀．牙 fang wave (redesign 2026-11-13): flat silver crescent 450 cm, violet echo, glow, wind wake and motes; loops.",
+    radius(175) * 2, 1.0, "Color Tint = (0.85, 0.85, 1.0, 1.0)", 175) end
+  E.b08d_fang = function(_) return fang("NS_gen_b08d_fang", "B08 連牙斷空 fang (redesign 2026-11-13): one of 18, flat silver crescent 450 cm, lean; loops.",
+    radius(175) * 2, 0.6, "Color Tint = (0.85, 0.85, 1.0, 1.0)", 175, ROT_X) end
+
+  -- `b08t_sky_fang` (R 一刀．空牙: a huge fang, 1282 hero-cm across, 3000 far). Strength 5: the same wave, huge — a
+  -- double crescent, a third behind, the floor pressed indigo under it and a long wake.
+  E.b08t_sky_fang = function(_)
+    local w = radius(500) * 2
+    return L.system({
+      name = "NS_gen_b08t_sky_fang",
+      comment = "B08 一刀．空牙 (redesign 2026-11-13): huge silver crescent 1282 cm, two violet echoes, indigo pressed under it, long wake and motes; loops.",
+      props = { "Color Tint = (0.85, 0.85, 1.0, 1.0)" },
+      loop = "Infinite", dur = 1.0,
+      bounds = ("box(%s, %s, -50.0, %s, %s, 400.0)"):format(-w - 400, -w - 400, w + 400, w + 400),
+      emitters = {
+        F.debug_range(500, 1.0, true),
+        F.dark({ name = "NE_Shade", comment = "Indigo pressed under the wave.", from = w * 0.7, to = w * 0.7, life = 0.08, rate = 25, loop = "Infinite", alpha = 0.3, rgb = INDIGO,
+          curve = "1.0" }),
+        F.shape({ name = "NE_Crescent", comment = "Silver crescent 1282 cm across, apex at the origin, one particle (r2).", material = "gen_shape_crescent", face = "ground", x = -w * APEX,
+          z = 70, life = 1.0, count = 1, loop = "Infinite", from = w, to = w, rot = ROT, color = rgb(SILVER, "1.0", 1.5) }),
+        F.shape({ name = "NE_Echo", comment = "One violet echo behind it (r2: the second echo dropped, too many parallel arcs).", material = "gen_shape_crescent", face = "ground",
+          x = -w * (APEX + 0.08), z = 68, life = 1.0, count = 1, loop = "Infinite", from = w * 0.94, to = w * 0.94, rot = ROT, color = rgb(WISTERIA, "0.7", 1.1) }),
+        F.fling({ name = "NE_Wake", comment = "80 wind streaks a second left behind.", rate = 80, loop = "Infinite", world = true, z = 70, radius = w * 0.32, speed = { 20, 100 },
+          drag = 2.0, life = { 0.25, 0.4 }, size = { 10, 220 }, color = rgb(SILVER, F.FADE, 1.0) }),
+        F.fling({ name = "NE_Motes", comment = "30 violet motes a second.", material = "gen_shape_glow", tumble = 0, rate = 30, loop = "Infinite", world = true, z = 70, radius = w * 0.32,
+          speed = { 10, 50 }, drag = 2.0, life = { 0.3, 0.5 }, size = { 22, 22 }, color = rgb(WISTERIA, F.FADE) }),
+      },
+    })
+  end
 
   -- -----------------------------------------------------------------------------------------------------------------
-  -- `b08_blade_glow` (at the caster as Q, E or R begins: he lays his hand on the blade). The iai draw: a thin glint
-  -- running across at hip height, a small flash and a cold ring at his feet; 0.4 s.
-  E.b08_iai_draw = function(L)
-    local fade = L.FADE
+  -- `b08_blade_glow` (as Q, W or R begins, 0.1 s before the stroke: his hand on the hilt). Strength 1: a thin silver
+  -- glint drawn across at the hip, 0.15 s, and the smallest flash.
+  E.b08_iai_draw = function(_)
     return L.system({
       name = "NS_gen_b08_iai_draw",
-      comment = "B08 iai draw: thin glint across at hip height, small flash, 0.4 s. No ring (vfx shape inventory 2026-11-12).",
-      props = { "Color Tint = (0.3, 0.55, 1.0, 1.0)" },
+      comment = "B08 iai draw (redesign 2026-11-13): thin silver glint across at the hip, small flash; 0.2 s.",
+      props = { "Color Tint = (0.85, 0.85, 1.0, 1.0)" },
+      dur = 0.6,
+      bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 250.0)",
+      emitters = {
+        F.shape({ name = "NE_Glint", comment = "Thin glint 12 x 240 cm across at the hip, 0.15 s.", material = "gen_shape_streak", z = 90, camera = 50, life = 0.15, from = 1.0, to = 1.0,
+          w = 12, h = 240, rot = 80, color = rgb(SILVER, F.FADE, 1.3) }),
+        F.shape({ name = "NE_Flash", comment = "Flash 90 cm at the hilt.", material = "gen_shape_glow", z = 90, camera = 40, life = 0.1, from = 70, to = 110, color = rgb(SILVER, F.FADE) }),
+      },
+    })
+  end
+
+  -- -----------------------------------------------------------------------------------------------------------------
+  -- `b08w_hit_sound` / `b08d_hit_sound` (a fang cutting through a unit). Strength 2: one clean stroke — the cut line
+  -- 260 cm through it a beat after (0.04 s), a silver flash, four steel chips; 0.3 s.
+  E.b08_cut_hit = function(_)
+    return L.system({
+      name = "NS_gen_b08_cut_hit",
+      comment = "B08 fang cuts through (redesign 2026-11-13): silver flash, the cut line a beat after, steel chips; 0.3 s.",
+      props = { "Color Tint = (0.85, 0.85, 1.0, 1.0)" },
       dur = 0.6,
       bounds = "box(-220.0, -220.0, -20.0, 220.0, 220.0, 260.0)",
       emitters = {
-        L.emitter({ name = "NE_Glint", comment = "Thin glint 260 cm across at hip height.", material = "gen_iai", life = 0.14, dur = 0.6, camera = 50,
-          spawn = { L.pos(20, 0, 90), "float Particles.SpriteRotation = 80.0;" },
-          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(30.0, lerp(80.0, 260.0, saturate(Particles.NormalizedAge * 3.0))) * %s };"):format(L.S),
-            L.color(c(WHITE, 1.2, L.FADE)) } }),
-        L.glow({ name = "NE_Flash", comment = "Small blue flash 120 cm.", material = "gen_glow", life = 0.12, z = 90, camera = 40, from = 90, to = 140, color = c(BLUE, 0.8, fade) }),
+        F.shape({ name = "NE_Flash", comment = "Silver flash 140 cm.", material = "gen_shape_glow", z = 100, camera = 40, life = 0.1, from = 110, to = 160, color = rgb(SILVER, F.FADE) }),
+        F.shape({ name = "NE_Cut", comment = "Cut line 14 x 260 cm through it, 0.04 s after, held then gone, 0.2 s.", material = "gen_shape_streak", at = 0.04, z = 100, camera = 55,
+          life = 0.2, from = 1.0, to = 1.0, w = 14, h = 260, rot = -60, color = rgb(SILVER, F.HOLD, 1.4) }),
+        F.fling({ name = "NE_Chips", comment = "4 steel chips.", count = 4, z = 100, radius = 10, speed = { 350, 650 }, drag = 5.0, life = { 0.12, 0.2 }, size = { 6, 40 },
+          color = rgb(SILVER, F.FADE, 1.2) }),
       },
     })
   end
 
   -- -----------------------------------------------------------------------------------------------------------------
-  -- `b08w_hit_sound` / `b08d_hit_sound` (a fang wave cutting through a unit): one clean stroke. A long thin cut line
-  -- through him, a blue flash and steel shards; 0.3 s.
-  E.b08_cut_hit = function(L)
-    local fade = L.FADE
-    return L.system({
-      name = "NS_gen_b08_cut_hit",
-      comment = "B08 fang cuts through: long thin cut line, blue flash, steel shards, 0.3 s.",
-      props = { "Color Tint = (0.3, 0.55, 1.0, 1.0)" },
-      dur = 0.5,
-      bounds = "box(-260.0, -260.0, -20.0, 260.0, 260.0, 300.0)",
-      emitters = {
-        L.emitter({ name = "NE_Cut", comment = "Cut line 360 cm through him.", material = "gen_iai", life = 0.14, dur = 0.5, camera = 55,
-          spawn = { L.pos(0, 0, 100), "float Particles.SpriteRotation = hlsl { 40.0 + Particles.MaterialRandom * 100.0 };" },
-          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(50.0, 360.0) * %s };"):format(L.S), L.color(c(WHITE, 1.3, fade)) } }),
-        L.glow({ name = "NE_Flash", comment = "Blue flash 160 cm.", material = "gen_glow", life = 0.12, z = 100, camera = 40, from = 130, to = 190, color = c(BLUE, 0.9, fade) }),
-        L.sparks({ name = "NE_Shards", comment = "10 steel shards.", count = 10, z = 100, radius = 10, speed = { 350, 700 }, drag = 5.0, life = { 0.12, 0.22 }, size = { 6, 36 },
-          color = c(WHITE, 1.4, fade), camera = 45 }),
-      },
-    })
-  end
-
-  -- -----------------------------------------------------------------------------------------------------------------
-  -- `b08e_mana_burn` (E 一刀．閃瞬, at the target he blinks to: stun, damage, mana burned). A blue X cut, a dark core,
-  -- blue mana fire torn up out of him, a floor shock ring; 0.5 s.
-  E.b08e_flash_cut = function(L)
-    local fade = L.FADE
+  -- `b08e_mana_burn` (W 一刀．閃瞬: he blinks to the foe and strikes; stun 0.3 s, mana burned and dealt again). Strength
+  -- 3: an X of two cut lines, indigo pressed at the core, the burned mana torn up out of it as violet motes; 0.5 s.
+  E.b08e_flash_cut = function(_)
     return L.system({
       name = "NS_gen_b08e_flash_cut",
-      comment = "B08 E flash cut: blue X cut, dark core, blue mana fire torn up, 0.5 s. No ring (vfx shape inventory 2026-11-12).",
-      props = { "Color Tint = (0.3, 0.5, 1.0, 1.0)" },
-      dur = 0.8,
-      bounds = "box(-280.0, -280.0, -20.0, 280.0, 280.0, 360.0)",
+      comment = "B08 一刀．閃瞬 strike (redesign 2026-11-13): X of two cut lines, indigo core, violet mana torn up; 0.5 s.",
+      props = { "Color Tint = (0.85, 0.85, 1.0, 1.0)" },
+      dur = 1.0,
+      bounds = "box(-250.0, -250.0, -20.0, 250.0, 250.0, 400.0)",
       emitters = {
-        L.glow({ name = "NE_Core", comment = "Dark core 160 cm.", material = "shade", life = 0.24, z = 100, camera = 40, from = 150, to = 180, sort = -1,
-          color = L.rgb(0.0, 0.01, 0.05, "0.8 * " .. fade) }),
-        L.emitter({ name = "NE_Cross", comment = "Blue X cut 280 cm.", material = "gen_cut_cross", life = 0.18, dur = 0.8, camera = 55,
-          spawn = { L.pos(0, 0, 100), "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 90.0 };" },
-          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(220.0, 300.0, Particles.NormalizedAge) * %s };"):format(L.S), L.color(c(WHITE, 1.1, fade)) } }),
-        L.emitter({ name = "NE_Mana", comment = "10 blue mana flames torn up out of him.", material = "gen_flame", life = { 0.35, 0.5 }, count = 10, dur = 0.8, camera = 35,
-          spawn = { L.pos(0, 0, 80), sphere(L, 30), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 380.0));", SPIN },
-          update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(110.0, 40.0, Particles.NormalizedAge) * %s };"):format(L.S),
-            L.color(c(BLUE, 0.8, "0.9 * " .. fade)) } }),
+        F.shape({ name = "NE_Core", comment = "Indigo core 110 cm at the chest, alpha-blended (r2: 170 cm at 0.7 read as a dark disc).", material = "gen_shape_dark", z = 110, camera = 45,
+          sort = -1, life = 0.25, from = 100, to = 120, color = L.rgb(INDIGO[1], INDIGO[2], INDIGO[3], "0.45 * " .. F.HOLD) }),
+        F.shape({ name = "NE_CutA", comment = "Cut line 16 x 320 cm.", material = "gen_shape_streak", z = 100, camera = 55, life = 0.22, from = 1.0, to = 1.0, w = 16, h = 320, rot = 40,
+          color = rgb(SILVER, F.HOLD, 1.5) }),
+        F.shape({ name = "NE_CutB", comment = "Crossing cut line 0.05 s later.", material = "gen_shape_streak", at = 0.05, z = 100, camera = 55, life = 0.2, from = 1.0, to = 1.0, w = 16,
+          h = 300, rot = -40, color = rgb(SILVER, F.HOLD, 1.5) }),
+        F.shape({ name = "NE_Flash", comment = "Silver flash 180 cm.", material = "gen_shape_glow", z = 100, camera = 40, life = 0.1, from = 150, to = 210, color = rgb(SILVER, F.FADE) }),
+        F.fling({ name = "NE_Mana", comment = "14 violet motes of burned mana torn up.", material = "gen_shape_glow", tumble = 0, count = 14, z = 110, radius = 30, speed = { 60, 160 },
+          up = 280, drag = 2.0, life = { 0.35, 0.55 }, size = { 22, 22 }, color = rgb(WISTERIA, F.FADE, 1.2) }),
       },
     })
   end
 
   -- -----------------------------------------------------------------------------------------------------------------
-  -- `b08r_soul_shield` (活心．魂 passive: the status after each ability or item, more attack and less damage taken) and
-  -- `b08r_soul_shield_burst` (when it bursts). The living soul: a faint blue spirit shell and blue wisps rising off
-  -- him; the burst is a ring of blue light and wisps flung out.
-  E.b08r_soul = function(L)
+  -- `b08r_soul_shield` (活心．魂, 8 s after each ability or item: more attack, less damage taken; stacks). Strength 1:
+  -- a violet wisp rising off him now and then and a faint violet breath at the chest. No ring, no shell (it is on him
+  -- through every fight).
+  E.b08r_soul = function(_)
     return L.system({
       name = "NS_gen_b08r_soul",
-      comment = "B08 living soul status: faint blue spirit shell, blue wisps rising; loops.",
-      props = { "Color Tint = (0.3, 0.55, 1.0, 1.0)" },
+      comment = "B08 活心．魂 (redesign 2026-11-13): violet wisps rising off him, faint violet breath at the chest; loops, quiet.",
+      props = { "Color Tint = (0.85, 0.85, 1.0, 1.0)" },
       loop = "Infinite", dur = 1.0,
-      bounds = "box(-220.0, -220.0, -20.0, 220.0, 220.0, 340.0)",
+      bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 320.0)",
       emitters = {
-        L.glow({ name = "NE_Shell", comment = "Blue spirit shell 250 cm.", material = "gen_shield", life = 0.8, rate = 2.5, loop = "Infinite", z = 100, camera = -20, from = 245, to = 260,
-          color = c(BLUE, 0.45, "0.5 * " .. PULSE) }),
-        L.sparks({ name = "NE_Wisps", comment = "8 blue wisps a second rising.", rate = 8, loop = "Infinite", shape = "ring", radius = 50, z = 30, speed = { 5, 20 }, up = 260, drag = 1.0,
-          life = { 0.4, 0.7 }, size = { 8, 60 }, color = c(BLUE, 1.6, L.FADE), camera = 25 }),
+        F.shape({ name = "NE_Breath", comment = "Violet glow 120 cm at the chest, 2 s each.", material = "gen_shape_glow", z = 110, camera = 25, life = 2.0, rate = 0.8, loop = "Infinite",
+          from = 110, to = 130, color = rgb(WISTERIA, "0.45 * " .. F.PULSE) }),
+        F.fling({ name = "NE_Wisps", comment = "3 violet wisps a second rising.", rate = 3, loop = "Infinite", shape = "ring", radius = 40, z = 60, speed = { 5, 15 }, up = 220, drag = 1.0,
+          life = { 0.4, 0.6 }, size = { 8, 60 }, color = rgb(WISTERIA, F.FADE, 1.2) }),
       },
     })
   end
-  E.b08r_soul_burst = function(L)
-    local fade = L.FADE
+
+  -- `b08r_soul_shield_burst` (the moment the soul stacks again). Strength 1: a violet flash and wisps flung out, 0.35 s.
+  E.b08r_soul_burst = function(_)
     return L.system({
       name = "NS_gen_b08r_soul_burst",
-      comment = "B08 living soul burst: blue flash, wisps flung out, 0.4 s. No ring (vfx shape inventory 2026-11-12).",
-      props = { "Color Tint = (0.3, 0.55, 1.0, 1.0)" },
+      comment = "B08 活心．魂 burst (redesign 2026-11-13): violet flash, wisps flung out; 0.35 s.",
+      props = { "Color Tint = (0.85, 0.85, 1.0, 1.0)" },
       dur = 0.6,
-      bounds = "box(-280.0, -280.0, -20.0, 280.0, 280.0, 300.0)",
+      bounds = "box(-250.0, -250.0, -20.0, 250.0, 250.0, 300.0)",
       emitters = {
-        L.glow({ name = "NE_Flash", comment = "Blue flash 220 cm.", material = "gen_glow", life = 0.14, z = 100, camera = 40, from = 180, to = 260, color = c(BLUE, 0.9, fade) }),
-        L.sparks({ name = "NE_Wisps", comment = "14 wisps flung out.", count = 14, z = 100, radius = 20, speed = { 300, 600 }, up = 100, drag = 3.5, life = { 0.2, 0.35 }, size = { 6, 40 },
-          color = c(WHITE, 1.2, fade), camera = 40 }),
+        F.shape({ name = "NE_Flash", comment = "Violet flash 180 cm.", material = "gen_shape_glow", z = 100, camera = 40, life = 0.12, from = 150, to = 210, color = rgb(WISTERIA, F.FADE) }),
+        F.fling({ name = "NE_Wisps", comment = "10 wisps flung out.", count = 10, z = 100, radius = 20, speed = { 250, 500 }, up = 80, drag = 3.5, life = { 0.2, 0.32 }, size = { 8, 50 },
+          color = rgb(WISTERIA, F.FADE, 1.2) }),
       },
     })
   end
 
   -- -----------------------------------------------------------------------------------------------------------------
-  -- `b08d_afterimage` (D 一刀．連牙斷空: an afterimage at each of the 18 spots round the target a fang flies from). A
-  -- flicker of him there: a pale blue flash, a short cut line and a puff of blue mist; 0.35 s.
-  E.b08d_afterimage = function(L)
-    local fade = L.FADE
+  -- `b08d_afterimage` (D 連牙斷空: one of 18 spots round the target, 0.1 s apart, he blinks to each and a fang flies in).
+  -- Strength 2, many: an afterimage — a pale silver flash his height, a short cut line, a wisp of violet; 0.3 s.
+  E.b08d_afterimage = function(_)
     return L.system({
       name = "NS_gen_b08d_afterimage",
-      comment = "B08 D afterimage: pale blue flash, short cut line, puff of blue mist, 0.35 s.",
-      props = { "Color Tint = (0.3, 0.55, 1.0, 1.0)" },
+      comment = "B08 連牙斷空 afterimage (redesign 2026-11-13): pale silver flash his height, short cut line, violet wisp; 0.3 s, lean.",
+      props = { "Color Tint = (0.85, 0.85, 1.0, 1.0)" },
       dur = 0.6,
-      bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 280.0)",
+      bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 300.0)",
       emitters = {
-        L.glow({ name = "NE_Flash", comment = "Pale blue flash 180 cm tall.", material = "gen_glow", life = 0.16, z = 100, camera = 30, from = 150, to = 180, color = c(BLUE, 0.8, fade) }),
-        L.emitter({ name = "NE_Cut", comment = "Short cut line 220 cm.", material = "gen_iai", life = 0.12, dur = 0.6, camera = 45,
-          spawn = { L.pos(0, 0, 100), "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 180.0 };" },
-          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(36.0, 220.0) * %s };"):format(L.S), L.color(c(WHITE, 1.1, fade)) } }),
-        L.emitter({ name = "NE_Mist", comment = "3 puffs of blue mist.", material = "gen_smoke", life = { 0.3, 0.45 }, count = 3, dur = 0.6,
-          spawn = { L.pos(0, 0, 80), sphere(L, 30), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 80.0));", SPIN },
-          update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(80.0, 170.0, Particles.NormalizedAge) * %s };"):format(L.S),
-            L.color("float4(0.35, 0.5, 0.85, 0.5 * " .. PULSE .. ")") } }),
+        F.shape({ name = "NE_Ghost", comment = "Pale silver flash 90 x 190 cm, his height.", material = "gen_shape_glow", z = 100, camera = 30, life = 0.16, from = 1.0, to = 1.0, w = 90,
+          h = 190, color = rgb(SILVER, "0.45 * " .. F.FADE) }), -- r5: 0.6 left white fog blobs round the ring; r9: 0.3 could not be seen
+        F.shape({ name = "NE_Cut", comment = "Short cut line 10 x 200 cm.", material = "gen_shape_streak", z = 100, camera = 45, life = 0.12, from = 1.0, to = 1.0, w = 10, h = 200,
+          rot = "random", color = rgb(SILVER, F.HOLD, 1.3) }),
+        F.fling({ name = "NE_Wisp", comment = "3 violet wisps.", count = 3, z = 100, radius = 20, speed = { 60, 140 }, up = 60, drag = 2.0, life = { 0.2, 0.3 }, size = { 8, 40 },
+          color = rgb(WISTERIA, F.FADE) }),
+      },
+    })
+  end
+
+  -- -----------------------------------------------------------------------------------------------------------------
+  -- `b08e_path` (W 一刀．閃瞬: from where he stood, User.To, to the foe; method 7.5 "a dash leaves something along its
+  -- path"). Strength 2: the blink is too fast to see, so what is seen is what it left — one clean silver cut line
+  -- along the floor from start to foe (F.tracer, 0.06 s, its tail held 0.3 s), five pale afterimages of him along it
+  -- fading one after another, violet motes; 0.6 s. The package records `start` before the teleport.
+  E.b08e_path = function(_)
+    local N = 5
+    local t = ("((float(Particles.UniqueID) + 0.5) / %d.0)"):format(N)
+    return L.system({
+      name = "NS_gen_b08e_path",
+      comment = "B08 一刀．閃瞬 path (2026-11-14): a silver cut line from where he stood to the foe, five afterimages along it fading in turn, violet motes; 0.6 s.",
+      props = { "Color Tint = (0.85, 0.85, 1.0, 1.0)", F.TRACER_PROPS[1], F.TRACER_PROPS[2] },
+      dur = 1.0,
+      bounds = "box(-400000.0, -400000.0, -20000.0, 400000.0, 400000.0, 40000.0)",
+      emitters = {
+        F.tracer({ name = "NE_Line", comment = "Silver cut line from start to foe in 0.06 s, its tail held 0.3 s.", z = 20, zt = 20, w = 26, head = 70, t = 0.06, lag = 0.3,
+          color = rgb(SILVER, "1.0", 1.3), head_color = rgb(SILVER, "1.0", 1.6) }),
+        L.emitter({ name = "NE_Ghosts", comment = "5 pale afterimages 90 x 190 cm along the path, fading one after another.", material = "gen_shape_glow", life = 0.45, count = N,
+          dur = 1.0, world = true, camera = 25,
+          spawn = { ("Position Particles.Position = hlsl { Engine.Owner.Position + (User.To - Engine.Owner.Position) * %s + float3(0.0, 0.0, 100.0) * User.Scale };"):format(t) },
+          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(90.0, 190.0) * %s };"):format(L.S),
+            L.color(("float4(%s, %s, %s, 0.55 * saturate(1.0 - Particles.NormalizedAge * (2.2 - %s)))"):format(SILVER[1] * 0.6, SILVER[2] * 0.6, SILVER[3] * 0.6, t)) } }),
+        L.emitter({ name = "NE_Motes", comment = "16 violet motes along the path, rising.", material = "gen_shape_glow", life = { 0.35, 0.55 }, count = 16, dur = 1.0, world = true,
+          camera = 25,
+          spawn = { "Position Particles.Position = hlsl { Engine.Owner.Position + (User.To - Engine.Owner.Position) * Particles.MaterialRandom + float3(0.0, 0.0, 60.0) * User.Scale };",
+            "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 120.0));" },
+          update = { F.SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 20.0 * (1.0 - Particles.NormalizedAge) * %s };"):format(L.S), L.color(rgb(WISTERIA, F.FADE)) } }),
+      },
+    })
+  end
+
+  -- -----------------------------------------------------------------------------------------------------------------
+  -- `b08r_soul_cut` (活心．魂 while it lasts: every attack hits harder, +15; method 7.5 "an attack-modifier skill shows
+  -- on the attacks"). Strength 1-2, every attack: a violet cut line crossing the silver one and a small violet flash
+  -- on the foe; 0.25 s.
+  E.b08r_soul_cut = function(_)
+    return L.system({
+      name = "NS_gen_b08r_soul_cut",
+      comment = "B08 活心．魂 attack (2026-11-14): violet cut line through the foe, small violet flash, wisps; 0.25 s.",
+      props = { "Color Tint = (0.85, 0.85, 1.0, 1.0)" },
+      dur = 0.5,
+      bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 260.0)",
+      emitters = {
+        F.shape({ name = "NE_Flash", comment = "Violet flash 120 cm.", material = "gen_shape_glow", z = 100, camera = 40, life = 0.1, from = 100, to = 140, color = rgb(WISTERIA, F.FADE, 1.2) }),
+        F.shape({ name = "NE_Cut", comment = "Violet cut line 12 x 230 cm, 0.03 s after.", material = "gen_shape_streak", at = 0.03, z = 100, camera = 55, life = 0.18, from = 1.0, to = 1.0,
+          w = 12, h = 230, rot = 50, color = rgb(WISTERIA, F.HOLD, 1.5) }),
+        F.fling({ name = "NE_Wisps", comment = "4 violet wisps.", count = 4, z = 100, radius = 10, speed = { 200, 400 }, up = 60, drag = 4.0, life = { 0.14, 0.22 }, size = { 6, 40 },
+          color = rgb(WISTERIA, F.FADE, 1.2) }),
+      },
+    })
+  end
+
+  -- -----------------------------------------------------------------------------------------------------------------
+  -- `b08_swing` / `b08_strike` (his attack: the family rows fx_swing_asai_nagamasa / fx_strike_asai_nagamasa play
+  -- these through `also`). Strength 1: the swing a silver cut from his hand to the foe at chest height (r9); the strike
+  -- a silver cut line across the blow at the foe's chest and two chips, 0.2 s.
+  E.b08_swing = function(_)
+    return L.system({
+      name = "NS_gen_b08_swing",
+      comment = "B08 attack swing (redesign 2026-11-14, r9): a silver cut from the hand to the foe at chest height, growing forward, over a wisteria glow; 0.18 s late, 0.16 s.",
+      props = { "Color Tint = (0.85, 0.85, 1.0, 1.0)", F.TRACER_PROPS[1] },
+      dur = 0.4,
+      bounds = "box(-400000.0, -400000.0, -20000.0, 400000.0, 400000.0, 40000.0)",
+      emitters = {
+        -- r7 (review 2026-11-15): a camera-facing sprite turned by a fixed screen angle pointed up and over the foe, and
+        -- the crescent sat over his head. r8: +85 over the hand put it at head height, and it grew both ways from the
+        -- middle. r9: the system's Z is the actor's (about the knee: PlayAttackFx puts it at the hand's XY only), so 0
+        -- lay on the floor; +60 is the chest, level (no slope: it put the far end on the floor), 0.18 s late (the blade
+        -- falls 2-4 frames after the swing event). The cut lies along hand -> foe (face = "axis", lying flat, so its picture on
+        -- screen is that way whatever the camera), from the hand to the foe's chest, level.
+        L.emitter({ name = "NE_Cut", comment = "Silver cut 22 cm wide from the hand to the foe at chest height, level, growing forward, 0.18 s late, 0.16 s.", material = "gen_shape_streak",
+          life = 0.16, count = 1, at = 0.18, dur = 0.4, world = true, face = "axis", camera = 10,
+          spawn = { "Position Particles.Position = hlsl { Engine.Owner.Position + normalize(float3((User.To - Engine.Owner.Position).xy, 0.0) + float3(0.001, 0.0, 0.0)) * clamp(length((User.To - Engine.Owner.Position).xy), 60.0 * User.Scale, 320.0 * User.Scale) * 0.5 * saturate(Particles.Age / 0.04) + float3(0.0, 0.0, 60.0) * User.Scale };" },
+          update = { "Position Particles.Position = hlsl { float3(0.0, 0.0, 0.0) + Engine.Owner.Position + normalize(float3((User.To - Engine.Owner.Position).xy, 0.0) + float3(0.001, 0.0, 0.0)) * clamp(length((User.To - Engine.Owner.Position).xy), 60.0 * User.Scale, 320.0 * User.Scale) * 0.5 * saturate(Particles.Age / 0.04) + float3(0.0, 0.0, 60.0) * User.Scale };", "Vector Particles.SpriteAlignment = hlsl { normalize(float3((User.To - Engine.Owner.Position).xy, 0.0) + float3(0.001, 0.0, 0.0)) };", "Vector Particles.SpriteFacing = (0.0, 0.0, 1.0);",
+            "Vector2 Particles.SpriteSize = hlsl { float2(22.0 * User.Scale, clamp(length((User.To - Engine.Owner.Position).xy), 60.0 * User.Scale, 320.0 * User.Scale) * saturate(Particles.Age / 0.04)) };", L.color(rgb(SILVER, F.FADE, 1.3)) } }),
+        L.emitter({ name = "NE_Glow", comment = "Wisteria glow 70 cm wide under the cut, same line, 0.2 s: the cut's air.", material = "gen_shape_glow",
+          life = 0.2, count = 1, at = 0.18, dur = 0.4, world = true, face = "axis", camera = 8, sort = -1,
+          spawn = { "Position Particles.Position = hlsl { Engine.Owner.Position + normalize(float3((User.To - Engine.Owner.Position).xy, 0.0) + float3(0.001, 0.0, 0.0)) * clamp(length((User.To - Engine.Owner.Position).xy), 60.0 * User.Scale, 320.0 * User.Scale) * 0.5 * saturate(Particles.Age / 0.04) + float3(0.0, 0.0, 60.0) * User.Scale };" },
+          update = { "Position Particles.Position = hlsl { float3(0.0, 0.0, 0.0) + Engine.Owner.Position + normalize(float3((User.To - Engine.Owner.Position).xy, 0.0) + float3(0.001, 0.0, 0.0)) * clamp(length((User.To - Engine.Owner.Position).xy), 60.0 * User.Scale, 320.0 * User.Scale) * 0.5 * saturate(Particles.Age / 0.04) + float3(0.0, 0.0, 60.0) * User.Scale };", "Vector Particles.SpriteAlignment = hlsl { normalize(float3((User.To - Engine.Owner.Position).xy, 0.0) + float3(0.001, 0.0, 0.0)) };", "Vector Particles.SpriteFacing = (0.0, 0.0, 1.0);",
+            "Vector2 Particles.SpriteSize = hlsl { float2(70.0 * User.Scale, clamp(length((User.To - Engine.Owner.Position).xy), 60.0 * User.Scale, 320.0 * User.Scale) * saturate(Particles.Age / 0.04)) };", L.color(rgb(WISTERIA, "0.5 * " .. F.FADE, 0.9)) } }),
+      },
+    })
+  end
+  E.b08_strike = function(_)
+    return L.system({
+      name = "NS_gen_b08_strike",
+      comment = "B08 attack strike (2026-11-14, r8): silver cut line flat across the blow through the foe, small flash, two chips; 0.2 s.",
+      props = { "Color Tint = (0.85, 0.85, 1.0, 1.0)", F.TRACER_PROPS[1] },
+      dur = 0.4,
+      bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 260.0)",
+      emitters = {
+        F.shape({ name = "NE_Flash", comment = "Silver flash 60 cm at the chest, 0.1 s late: after the blade line (r10; r11: at 100 it sat on the helmet).", material = "gen_shape_glow", at = 0.1, z = 60, camera = 40, life = 0.08, from = 50, to = 65, color = rgb(SILVER, F.FADE) }),
+        -- r8 (review 2026-11-15): a fixed screen angle (-55) crossed the swing as a second, unrelated cut. Now flat along
+        -- the blow (User.To lies 100 cm past the foe, away from the attacker), turned 20 deg across it (r9: 60 read as a
+        -- second cut), 130 cm, at the chest (+60: the system's Z is the actor's, about the knee). r10: 0.12 s late, after the blade line.
+        L.emitter({ name = "NE_Cut", comment = "Silver cut 10 x 130 cm through the foe's chest, flat, 20 deg across the blow (r9: 60 deg on the floor read as a second cut).", material = "gen_shape_streak", life = 0.15, count = 1, at = 0.12,
+          dur = 0.4, world = true, face = "axis", camera = 15,
+          spawn = { "Position Particles.Position = hlsl { Engine.Owner.Position + float3(0.0, 0.0, 60.0) * User.Scale };" },
+          update = { "Vector Particles.SpriteAlignment = hlsl { normalize(normalize(float3((User.To - Engine.Owner.Position).xy, 0.0) + float3(0.001, 0.0, 0.0)) * 0.94 + float3(-normalize(float3((User.To - Engine.Owner.Position).xy, 0.0) + float3(0.001, 0.0, 0.0)).y, normalize(float3((User.To - Engine.Owner.Position).xy, 0.0) + float3(0.001, 0.0, 0.0)).x, 0.0) * 0.34) };", "Vector Particles.SpriteFacing = (0.0, 0.0, 1.0);",
+            "Vector2 Particles.SpriteSize = hlsl { float2(10.0, 130.0) * User.Scale };", L.color(rgb(SILVER, F.HOLD, 1.3)) } }),
+        F.fling({ name = "NE_Chips", comment = "2 steel chips at the chest.", count = 2, at = 0.1, z = 60, radius = 8, speed = { 300, 500 }, drag = 5.0, life = { 0.1, 0.16 }, size = { 5, 30 },
+          color = rgb(SILVER, F.FADE, 1.2) }),
+      },
+    })
+  end
+
+  -- -----------------------------------------------------------------------------------------------------------------
+  -- `b08t_draw` (R 一刀．空牙, the moment he draws: the ult's signature picture; User.To = the aim point, so +X faces it).
+  -- Strength 5: the floor pressed indigo ahead of him, a huge silver crescent drawn across the aim 400 -> 1100 cm in
+  -- 0.12 s, a violet one behind it, a white flash at the hilt, wind streaks blown forward; 0.6 s.
+  E.b08t_draw = function(_)
+    return L.system({
+      name = "NS_gen_b08t_draw",
+      comment = "B08 一刀．空牙 draw (2026-11-14): indigo floor ahead, huge silver crescent drawn across the aim, violet echo, white flash, wind blown forward; 0.6 s.",
+      props = { "Color Tint = (0.85, 0.85, 1.0, 1.0)", "Position To = (400.0, 0.0, 0.0)" },
+      dur = 1.0,
+      bounds = "box(-800.0, -800.0, -50.0, 1400.0, 800.0, 500.0)",
+      emitters = {
+        F.dark({ name = "NE_Shade", comment = "Indigo pressed 900 cm ahead of him, 0.5 s.", x = 300, from = 800, to = 950, life = 0.5, alpha = 0.5, rgb = INDIGO }),
+        -- r5 (review 2026-11-15): the draw's two crescents with the fang's two read as a row of concentric arcs; the
+        -- crescent is the fang's alone.
+        F.shape({ name = "NE_Flash", comment = "Silver flash 180 cm at the hilt (r2: 320 cm white burnt him out).", material = "gen_shape_glow", z = 100, camera = 40, life = 0.1, from = 150,
+          to = 190, color = rgb(SILVER, F.FADE, 0.8) }),
+        L.emitter({ name = "NE_Wind", comment = "16 wind streaks blown forward in a 12-degree cone (r2: 24 in 25 degrees scattered up the screen).", material = "gen_shape_streak",
+          life = { 0.12, 0.2 }, count = 16, dur = 1.0, face = "velocity", camera = 20,
+          spawn = { L.pos(60, 0, 70), "ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = 120.0);",
+            "AddVelocity(VelocityMode = InCone, RandomnessMode = SimulationDefaults, ConeAngleMode = Degrees, VelocitySpeed = RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = 1500.0, Maximum = 2600.0), ConeAxis = (1.0, 0.0, 0.0), ConeAngle = 12.0);" },
+          update = { "Drag(UseLinearDrag = true, Drag = 5.0, IgnoreMass = true);", F.SOLVE,
+            ("Vector2 Particles.SpriteSize = hlsl { float2(8.0, 180.0) * (1.0 - Particles.NormalizedAge) * %s };"):format(L.S), L.color(rgb(SILVER, F.FADE, 1.0)) } }),
+      },
+    })
+  end
+
+  -- `b08t_hit` (R 空牙 cutting through a foe). Strength 3: a long silver cut line 420 cm, a violet one crossing, indigo
+  -- core, flash; 0.4 s.
+  E.b08t_hit = function(_)
+    return L.system({
+      name = "NS_gen_b08t_hit",
+      comment = "B08 一刀．空牙 hit (2026-11-14): long silver cut line, violet crossing line, indigo core, flash; 0.4 s.",
+      props = { "Color Tint = (0.85, 0.85, 1.0, 1.0)" },
+      dur = 0.8,
+      bounds = "box(-300.0, -300.0, -20.0, 300.0, 300.0, 400.0)",
+      emitters = {
+        F.shape({ name = "NE_Core", comment = "Indigo core 200 cm.", material = "gen_shape_dark", z = 100, camera = 30, sort = -1, life = 0.25, from = 180, to = 220,
+          color = L.rgb(INDIGO[1], INDIGO[2], INDIGO[3], "0.7 * " .. F.HOLD) }),
+        F.shape({ name = "NE_Flash", comment = "Silver flash 200 cm.", material = "gen_shape_glow", z = 100, camera = 40, life = 0.1, from = 170, to = 230, color = rgb(SILVER, F.FADE) }),
+        F.shape({ name = "NE_Cut", comment = "Silver cut line 18 x 420 cm.", material = "gen_shape_streak", z = 100, camera = 55, life = 0.25, from = 1.0, to = 1.0, w = 18, h = 420, rot = 75,
+          color = rgb(SILVER, F.HOLD, 1.6) }),
+        F.shape({ name = "NE_CutV", comment = "Violet line crossing it, 0.04 s after.", material = "gen_shape_streak", at = 0.04, z = 100, camera = 55, life = 0.2, from = 1.0, to = 1.0, w = 12,
+          h = 300, rot = 15, color = rgb(WISTERIA, F.HOLD, 1.4) }),
+      },
+    })
+  end
+
+  -- -----------------------------------------------------------------------------------------------------------------
+  -- `b08_sheathe` (the 0.1 s lock after 一刀．牙 and 一刀．閃瞬: he sheathes the blade). 2026-11-14: not the shared buff
+  -- chevrons. Strength 1: one small silver glint at the hip and a click of light; the status is gone in 0.1 s, so the
+  -- system lives on its own 0.25 s (it loops only while the status lasts).
+  E.b08_sheathe = function(_)
+    return L.system({
+      name = "NS_gen_b08_sheathe",
+      comment = "B08 收刀 (2026-11-14): one small silver glint at the hip, a short streak along the scabbard; 0.25 s.",
+      props = { "Color Tint = (0.85, 0.85, 1.0, 1.0)" },
+      loop = "Infinite", dur = 1.0,
+      bounds = "box(-120.0, -120.0, -20.0, 120.0, 120.0, 220.0)",
+      emitters = {
+        F.shape({ name = "NE_Glint", comment = "Small silver glint 60 cm at the hip, once.", material = "gen_shape_shard", y = 25, z = 90, camera = 50, count = 1, life = 0.18,
+          from = 60, to = 30, w = 0.5, rot = 45, color = rgb(SILVER, F.FADE, 1.3) }),
+        F.shape({ name = "NE_Streak", comment = "Short streak 8 x 120 cm along the scabbard, once.", material = "gen_shape_streak", y = 25, z = 85, camera = 45, count = 1, life = 0.12,
+          from = 1.0, to = 1.0, w = 8, h = 120, rot = 100, color = rgb(SILVER, F.FADE, 1.2) }),
+      },
+    })
+  end
+
+  -- `b08d_veil` (連牙斷空: 2.2 s untouchable while he blinks round the ring). Strength 2: a wisteria glow, silver cut
+  -- lines and violet motes on his body; loops while it lasts. No ring, no chevrons.
+  E.b08d_veil = function(_)
+    -- r7 (review 2026-11-15): on the actor it lay beside him while he blinked (the model trails the actor), a dark puddle
+    -- on the floor. Now every layer is spawned on his skinned body (L.ON_BODY), so it is on the model he is seen as.
+    local function body(o)
+      return L.emitter({ name = o.name, comment = o.comment, material = o.material, life = o.life, rate = o.rate, loop = "Infinite", gpu = true,
+        camera = o.camera or 25, sort = o.sort,
+        spawn = { L.ON_BODY, o.vel or "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 40.0));", o.spin or "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };" },
+        update = { F.SOLVE, o.size, L.color(o.color) } })
+    end
+    return L.system({
+      name = "NS_gen_b08d_veil",
+      comment = "B08 連牙斷空 untouchable (redesign 2026-11-14, r12): a wisteria glow, silver cut lines and violet motes all on his skinned body; loops.",
+      props = { "Color Tint = (0.85, 0.85, 1.0, 1.0)", L.BODY_MESH },
+      loop = "Infinite", dur = 1.0,
+      bounds = "box(-400.0, -400.0, -50.0, 400.0, 400.0, 400.0)",
+      emitters = {
+        -- r12 (review 2026-11-15): three tries at an indigo shade (a soft disc, the smoke sheet, a big disc in front) never
+        -- darkened him; the dark particles stayed as grey smudges where he blinked from. Dropped: the veil is the wisteria
+        -- glow, the cut lines and the motes on his body (the indigo "half gone" waits on a model-material darkening).
+        body({ name = "NE_Glow", comment = "40 wisteria glows a second on his body, 50 cm, 0.12 s.", material = "gen_shape_glow", life = 0.12, rate = 40, camera = 30,
+          size = ("Vector2 Particles.SpriteSize = hlsl { float2(50.0, 50.0) * lerp(1.0, 0.6, Particles.NormalizedAge) * %s };"):format(L.S),
+          color = rgb(WISTERIA, F.FADE, 0.9) }),
+        body({ name = "NE_Cut", comment = "6 silver cut lines a second through his body, 12 x 200 cm: the blade never resting.", material = "gen_shape_streak", life = 0.1, rate = 6, camera = 45,
+          vel = "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 0.0));",
+          size = ("Vector2 Particles.SpriteSize = hlsl { float2(12.0, 200.0) * %s };"):format(L.S), color = rgb(SILVER, F.HOLD, 1.4) }),
+        body({ name = "NE_Motes", comment = "20 violet motes a second peeling off his body, rising.", material = "gen_shape_glow", life = 0.4, rate = 20, camera = 30,
+          vel = "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 120.0));",
+          size = ("Vector2 Particles.SpriteSize = hlsl { float2(14.0, 14.0) * %s };"):format(L.S), color = rgb(WISTERIA, F.FADE, 1.3) }),
       },
     })
   end

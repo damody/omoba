@@ -1,0 +1,265 @@
+{
+ "rows": [
+  {
+   "cue": "b08w_fang",
+   "before": true,
+   "after": true
+  },
+  {
+   "cue": "b08e_path",
+   "before": false,
+   "after": true
+  },
+  {
+   "cue": "b08e_mana_burn",
+   "before": true,
+   "after": true
+  },
+  {
+   "cue": "b08r_soul_cut",
+   "before": false,
+   "after": true
+  },
+  {
+   "cue": "b08r_soul_shield",
+   "before": true,
+   "after": true
+  },
+  {
+   "cue": "b08t_draw",
+   "before": false,
+   "after": true
+  },
+  {
+   "cue": "b08t_sky_fang",
+   "before": true,
+   "after": true
+  },
+  {
+   "cue": "b08t_hit",
+   "before": false,
+   "after": true
+  },
+  {
+   "cue": "b08d_afterimage",
+   "before": true,
+   "after": true
+  },
+  {
+   "cue": "b08d_fang",
+   "before": true,
+   "after": true
+  },
+  {
+   "cue": "b08d_veil",
+   "before": false,
+   "after": true
+  },
+  {
+   "cue": "b08_sheathe",
+   "before": false,
+   "after": true
+  },
+  {
+   "cue": "b08r_soul_shield_burst",
+   "before": true,
+   "after": true
+  },
+  {
+   "cue": "b08_blade_glow",
+   "before": true,
+   "after": true
+  },
+  {
+   "cue": "attack swing",
+   "before": false,
+   "after": true
+  }
+ ],
+ "new_all_cues_by_unit": {
+  "b08_blade_glow": {
+   "1": 4
+  },
+  "cast": {
+   "1": 4
+  },
+  "b08r_soul_shield_burst": {
+   "1": 4
+  },
+  "b08w_cast_sound": {
+   "1": 1
+  },
+  "b08w_hit_sound": {
+   "12": 1
+  },
+  "b08w_fang": {
+   "43": 1
+  },
+  "b08_sheathe": {
+   "1": 2
+  },
+  "b08r_soul_shield": {
+   "1": 4
+  },
+  "b08r_soul_cut": {
+   "12": 21
+  },
+  "b08e_cast_sound": {
+   "1": 1
+  },
+  "b08e_path": {
+   "1": 1
+  },
+  "b08e_mana_burn": {
+   "12": 1
+  },
+  "fx_stun": {
+   "12": 2,
+   "1": 1
+  },
+  "b08t_cast_vo": {
+   "1": 1
+  },
+  "b08t_draw": {
+   "1": 1
+  },
+  "b08t_hit": {
+   "12": 1
+  },
+  "b08t_sky_fang": {
+   "61": 1
+  },
+  "b08d_title": {
+   "12": 1
+  },
+  "b08d_cast_sound": {
+   "1": 1
+  },
+  "b08d_veil": {
+   "1": 1
+  },
+  "b08d_afterimage": {
+   "1": 16
+  },
+  "b08d_fang": {
+   "74": 1,
+   "76": 1,
+   "77": 1,
+   "78": 1,
+   "79": 1,
+   "80": 1,
+   "81": 1,
+   "86": 1,
+   "87": 1,
+   "89": 1,
+   "91": 1,
+   "92": 1,
+   "93": 1,
+   "94": 1,
+   "95": 1,
+   "96": 1,
+   "101": 1,
+   "102": 1
+  },
+  "b08d_hit_sound": {
+   "12": 18,
+   "14": 2,
+   "16": 2,
+   "15": 3,
+   "17": 2
+  },
+  "b01r_hit": {
+   "1": 3
+  },
+  "fx_death": {
+   "1": 1
+  }
+ },
+ "new_strikes": 43,
+ "old_all_cues_by_unit": {
+  "b08_blade_glow": {
+   "1": 4
+  },
+  "cast": {
+   "1": 4
+  },
+  "b08r_soul_shield_burst": {
+   "1": 4
+  },
+  "b08w_cast_sound": {
+   "1": 1
+  },
+  "b08w_hit_sound": {
+   "12": 1
+  },
+  "b08w_fang": {
+   "43": 1
+  },
+  "fx_buff_generic": {
+   "1": 3
+  },
+  "b08r_soul_shield": {
+   "1": 4
+  },
+  "b08e_cast_sound": {
+   "1": 1
+  },
+  "b08e_mana_burn": {
+   "12": 1
+  },
+  "fx_stun": {
+   "12": 2,
+   "1": 1
+  },
+  "b08t_cast_vo": {
+   "1": 1
+  },
+  "b08t_sky_fang": {
+   "61": 1
+  },
+  "b08d_title": {
+   "12": 1
+  },
+  "b08d_cast_sound": {
+   "1": 1
+  },
+  "b08d_afterimage": {
+   "1": 16
+  },
+  "b08d_fang": {
+   "74": 1,
+   "76": 1,
+   "77": 1,
+   "78": 1,
+   "79": 1,
+   "80": 1,
+   "81": 1,
+   "86": 1,
+   "87": 1,
+   "89": 1,
+   "91": 1,
+   "92": 1,
+   "93": 1,
+   "94": 1,
+   "95": 1,
+   "96": 1,
+   "101": 1,
+   "102": 1
+  },
+  "b08d_hit_sound": {
+   "12": 18,
+   "14": 2,
+   "16": 2,
+   "15": 2,
+   "17": 2
+  },
+  "b01r_hit": {
+   "1": 3
+  },
+  "fx_death": {
+   "1": 1
+  }
+ },
+ "old_strikes": 0,
+ "note": "a melee swing (fx_swing_*/fx_swing_near_*) is played by PlayAttackFx and logs no OM_CUE line; new_strikes counts this hero's OM_STRIKE lines (one an attack). false: an expected cue that did not fire"
+}
