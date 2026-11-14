@@ -90,6 +90,10 @@ Monorepo 目錄：
 - live 輸入一律經 `land_to_live` 放回（E143）：`scripts/lua_data`、`omfue/codegen`、`omfue/bridge`、omfue 的 C++ 原始碼與 Rust crate 都是其他 session 正在建置的 live 輸入，不要直接改到一半。在影子或副本改好後，用 `tools\lua\lua.exe scripts\land_to_live.lua --change SRC=LIVE@BASE ...` 放回。它會在 build lock 下以「live＋這批變更」跑 om_codegen、cargo check 和 UBT，全部通過才以 3-way merge 一次寫入；失敗就不寫入並說明原因。隨時可以用 `scripts\check_live_consistent.lua [--ubt]` 確認 live 目前能否 codegen 與編譯。
 - 影子 UE 專案（E116，`OM_UE_RUN_BINARIES`）一律用 `tools\lua\lua.exe scripts\stage_ue_shadow.lua --project DIR [--sync] [--build]` 同步原始碼、stage bridge／header／base_content 並寫 stage record；不要手動複製 DLL。launch 只檢查專案的 om_bridge.dll 與它一起 stage 的 header 一致（`ue_bridge_stage.verify_launch`），不要求等於共用 target 裡最新的 bridge。
 
+## 技能特效與動作設計（必讀）
+
+只要工作涉及技能、特效（Niagara／`scripts/fx_gen`／cue）或角色動作（FlowHMR 動補、攻擊與施法動作），開始前一律先讀方法論 `docs/plans/2026-11-13-vfx-design-method.md`，照它的流程做：方向卡評分軸 → 由分數推導設計 → 招式設計模板 → 材質品質規則 → 驗收（三方並排、1:1 放大、一招一段示範影片、自評分數）。第 7.5 節是使用者歷次驗收定下的規則，逐條檢查。這是使用者 2026-11-14 的指示：所有角色的特效與動作都要經過這份方法論，不得跳過。時間軸、分層、尺寸可另外參考 ALICE 的 `D:\ALICE_Old\.agents\skillslice-vfx\SKILL.md`。
+
 ## Submodule 提交
 
 submodule 內有實際變更時，先在該 submodule repo commit/push，再回主 repo bump gitlink。不要只在主 repo commit 指標而漏推 submodule commit。
