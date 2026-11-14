@@ -128,6 +128,15 @@ return {
   c17e_cast = { system = "NS_gen_c17e_bless_cast", tint = { 1.0, 0.55, 0.8 } },
   c17r_flash = { system = "NS_gen_c17r_flash", tint = { 1.0, 0.6, 0.85 } },
   c17t_aurora = { system = "NS_gen_c17t_aurora", tint = { 0.6, 1.0, 0.85 } },
+  -- Each redesigned hero's own cast look (effects_casts.lua): the front end tries cast_<hero code> before the shared cast.
+  cast_a07 = { system = "NS_gen_cast_a07", tint = { 1.0, 1.0, 1.0 } },
+  cast_b04 = { system = "NS_gen_cast_b04", tint = { 1.0, 1.0, 1.0 } },
+  cast_b01 = { system = "NS_gen_cast_b01", tint = { 1.0, 1.0, 1.0 } },
+  cast_b32 = { system = "NS_gen_cast_b32", tint = { 1.0, 1.0, 1.0 } },
+  cast_b29 = { system = "NS_gen_cast_b29", tint = { 1.0, 1.0, 1.0 } },
+  cast_c17 = { system = "NS_gen_cast_c17", tint = { 1.0, 1.0, 1.0 } },
+  cast_b08 = { system = "NS_gen_cast_b08", tint = { 1.0, 1.0, 1.0 } },
+  cast_b06 = { system = "NS_gen_cast_b06", tint = { 1.0, 1.0, 1.0 } },
   -- B08 淺井長政: one-stroke iai, cold blue fang waves (effects_asai.lua).
   b08w_fang = { system = "NS_gen_b08w_fang", tint = { 0.3, 0.55, 1.0 }, loop = true, face = true },
   b08d_fang = { system = "NS_gen_b08w_fang", tint = { 0.3, 0.55, 1.0 }, loop = true, face = true },

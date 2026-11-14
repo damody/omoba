@@ -681,6 +681,11 @@ function M.prepare(options,process)
         ue.args[#ue.args+1]='-om-spotlight-script='..path.absolute(options.spotlight_script,b.root)
         ue.args[#ue.args+1]='-om-spotlight-frames='..path.join(output,'spotlight-frames-p'..id)
         ue.args[#ue.args+1]='-om-spotlight-rate=30'
+        -- A spotlight is footage for review: the engine's on-screen messages ("Preparing Shaders",
+        -- "Animation Sequences (1)") landed in the frames (VFX review 2026-11-15).
+        for index,value in ipairs(ue.args) do
+          if value:match('^%-ExecCmds=') then ue.args[index]=value..', DisableAllScreenMessages' end
+        end
       end
       -- The virtual player plays the lane its seat was assigned in the locked plan.
       -- Renderer routes are named route_<i> in authored lane order, so pass both.

@@ -78,6 +78,8 @@ return {
   -- has Core 0.8: its white core turned dark rock into pale paper, 2026-11-13 r1), a little distorted at the edge.
   -- The debug range line (forms.lua F.debug_range, OM_FX_DEBUG_RANGE=1): a hard, thin ring with no noise.
   shape_debug_ring = { parent = "M_OmFxShape", textures = { Noise = "T_fx_alice_noise" }, scalars = { Shape = 1, Width = 0.01, Edge = 0.0, Core = 0, Distort = 0, Erode = 0 } },
+  -- A coin (真田 六文銭, 2026-11-15): a thick ring with no white-hot core, so gold stays gold on the bright floor.
+  shape_coin = { parent = "M_OmFxShape", textures = { Noise = "T_fx_alice_noise" }, scalars = { Shape = 1, Width = 0.4, Edge = 0.25, Core = 0, Distort = 0 } },
   shape_rock = { parent = "M_OmFxShape", textures = { Noise = "T_fx_alice_noise" }, scalars = { Shape = 4, Width = 0.36, Span = 0.4, Edge = 0.06, Core = 0, Distort = 0.05 } },
   -- The 4 x 4 fire flipbook (T_fx_flame_sheet, 128 px a frame) crossfaded frame to frame, for the redesigned fire
   -- (2026-11-13: the procedural tongue, gen_shape_flame, read as candles in three rounds; a real flame sheet kept within

@@ -379,8 +379,10 @@ require("fx_gen.effects_saika")(E)
 require("fx_gen.effects_sanada")(E)
 -- C17 阿市: sakura light, petals, the aurora (effects_oichi.lua).
 require("fx_gen.effects_oichi")(E)
--- B08 淺井長政: one-stroke iai, cold blue fang waves (effects_asai.lua).
+-- B08 淺井長政: one-stroke iai, moonlit silver and wisteria (effects_asai.lua, redesign 2026-11-14).
 require("fx_gen.effects_asai")(E)
+-- Each redesigned hero's own cast look, `cast_<hero code>` (effects_casts.lua, 2026-11-15).
+require("fx_gen.effects_casts")(E)
 -- B29 村上義清: the great axe that breaks the earth (effects_murakami.lua).
 require("fx_gen.effects_murakami")(E)
 -- A34 阿松: ice crystals, snow and cold mist (effects_omatsu.lua).

@@ -1,0 +1,45 @@
+-- Each redesigned hero's own cast look (2026-11-15). The front end plays the shared `cast` cue on every ability cast;
+-- since the 2026-11-15 VFX redesign it first looks up `cast_<ability id>`, then `cast_<hero code>` (OmUnitActor.cpp
+-- CatalogCue). The shared NS_gen_cast — a grey-blue column, white streaks rising and a cyan ring — clashed with every
+-- hero's palette (review of 本多, 伊達, 雜賀, 謙信, 淺井). A hero's cast is small, strength 1: the ability's own effect is
+-- the picture. A glint at the hands in the hero's main colour, a soft flash and a few motes of the accent; 0.3 s.
+local F = require("fx_gen.forms")
+
+local function rgb(c, a, k) k = (k or 1.0) * 0.6 return ("float4(%s, %s, %s, %s)"):format(c[1] * k, c[2] * k, c[3] * k, a) end
+
+-- code: hero code (a07), main, accent: colours, name: hero.
+local HEROES = {
+  { code = "a07", hero = "本多忠勝", main = { 4.0, 0.3, 0.15 }, accent = { 4.0, 2.2, 1.6 } },
+  { code = "b04", hero = "伊達政宗", main = { 4.0, 1.4, 0.25 }, accent = { 4.0, 2.8, 0.6 } },
+  { code = "b01", hero = "雜賀孫市", main = { 4.0, 2.4, 0.9 }, accent = { 4.0, 1.2, 0.3 } },
+  { code = "b32", hero = "上杉謙信", main = { 2.2, 3.4, 4.0 }, accent = { 3.8, 3.9, 4.0 } },
+  { code = "b29", hero = "村上義清", main = { 4.0, 1.6, 0.35 }, accent = { 3.2, 0.4, 0.15 } },
+  { code = "c17", hero = "阿市", main = { 4.0, 1.9, 2.7 }, accent = { 4.0, 3.1, 1.6 } },
+  { code = "b08", hero = "淺井長政", main = { 3.6, 3.8, 4.0 }, accent = { 2.6, 1.5, 4.0 } },
+  { code = "b06", hero = "真田幸村", main = { 4.0, 0.35, 0.12 }, accent = { 4.0, 2.7, 0.7 } },
+}
+
+return function(E)
+  local L = require("fx_gen.lib")
+  for _, h in ipairs(HEROES) do
+    E["cast_" .. h.code] = function(_)
+      return L.system({
+        name = "NS_gen_cast_" .. h.code,
+        comment = ("%s cast (2026-11-15): a small glint at the hands in his own colour, a soft flash, a few accent motes; 0.3 s. Replaces the shared cast look."):format(h.hero),
+        props = { "Color Tint = (1.0, 1.0, 1.0, 1.0)" },
+        dur = 0.6,
+        bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 250.0)",
+        emitters = {
+          F.shape({ name = "NE_Flash", comment = "Soft flash 110 cm at the hands.", material = "gen_shape_glow", x = 30, z = 100, camera = 40, life = 0.12, from = 90, to = 130,
+            color = rgb(h.main, F.FADE, 0.6) }),
+          F.shape({ name = "NE_GlintV", comment = "Four-point glint 70 cm, upright arm.", material = "gen_shape_shard", x = 30, z = 100, camera = 50, life = 0.12, from = 70, to = 40,
+            w = 0.35, rot = 90, color = rgb(h.main, F.FADE, 1.1) }),
+          F.shape({ name = "NE_GlintH", comment = "Its crossing arm.", material = "gen_shape_shard", x = 30, z = 100, camera = 50, life = 0.12, from = 55, to = 30, w = 0.35, rot = 0,
+            color = rgb(h.main, F.FADE, 1.1) }),
+          F.fling({ name = "NE_Motes", comment = "5 accent motes.", count = 5, x = 30, z = 100, radius = 15, speed = { 80, 200 }, up = 60, drag = 3.0, life = { 0.2, 0.3 }, size = { 5, 20 },
+            color = rgb(h.accent, F.FADE) }),
+        },
+      })
+    end
+  end
+end

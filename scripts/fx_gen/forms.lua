@@ -107,7 +107,7 @@ end
 function F.dark(o)
   local c = o.rgb or { 0.03, 0.02, 0.02 }
   return F.shape({ name = o.name, comment = o.comment, material = "gen_shape_dark", life = o.life, count = o.count, at = o.at,
-    rate = o.rate, loop = o.loop, dur = o.dur, face = o.face or "ground", z = o.z or 2, from = o.from, to = o.to, ease = o.ease,
+    rate = o.rate, loop = o.loop, dur = o.dur, face = o.face or "ground", x = o.x, y = o.y, z = o.z or 2, from = o.from, to = o.to, ease = o.ease,
     camera = o.camera, sort = o.sort or -1, color = L.rgb(c[1], c[2], c[3], ("%s * %s"):format(num(o.alpha or 0.6), o.curve or F.HOLD)) })
 end
 
@@ -119,7 +119,8 @@ function F.debug_range(units, life, loop)
   if os.getenv("OM_FX_DEBUG_RANGE") ~= "1" then return "" end
   local d = units * 100 / 78 * 2
   return F.shape({ name = "NE_DebugRange", comment = ("DEBUG: the skill's real range, %d units."):format(units), material = "gen_shape_debug_ring", face = "ground",
-    z = 12, life = life or 1.5, rate = loop and 1.0 or nil, loop = loop and "Infinite" or nil, from = d, to = d, color = L.rgb(4.0, 0.0, 4.0, "1.0") })
+    -- count, not rate 1, on a looping system: a rate of 1 spawns its first ring only after 1 s (淺井 r5dbg).
+    z = 12, life = life or 1.5, count = loop and 1 or nil, loop = loop and "Infinite" or nil, from = d, to = d, color = L.rgb(4.0, 0.0, 4.0, "1.0") })
 end
 
 -- A shot flying from the system to User.To (a gun's bullet, 2026-11-13 user review: "彈藥類的普攻要有長長的尾巴特效
