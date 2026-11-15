@@ -72,7 +72,7 @@ M.POLE_TURN_TRIM={honda_tadakatsu={attack=-9,attack_2=-10,attack_3=-16,critical_
 M.STRIKE_TURN_TRIM={date_masamune={attack_3=-32,critical_2=-17},hattori_hanzo={critical_2=-109},kashin_koji={attack_2=-26,critical_3=-21},
   -- attack: the rifle aims ~78 degrees left of the captured torso (a shooter stands side-on); the body turns so the
   -- barrel, not the chest, faces the target (flowhmr_prop_track.py; 2026-11-16 A 驗收：R 槍直立沒有擊發).
-  saika_magoichi={critical_3=84,attack=78,attack_3=81,aim_attack=43},murakami_yoshikiyo={critical=41,attack_2=-22}}
+  saika_magoichi={critical_3=84},murakami_yoshikiyo={critical=41,attack_2=-22}}
 M.FACE_POLE={great_spear=true,cross_spear=true,naginata=true}
 M.GRIP_OF={great_spear='pole',cross_spear='pole',naginata='pole',staff='pole',club='axe',war_axe='axe',katana='blade',
   nodachi='blade',tanto='blade',bow='bow',short_bow='bow',matchlock='gun',dual_pistol='gun',caster='caster'}
@@ -144,7 +144,21 @@ M.DEMO_PLAYBACK_SLOT={move=1.0}
 M.RETIME={attack='1.2:0.45',critical='2.0:0.9'}
 -- The strike's capture frame where the hand speed picks the wrong moment (flowhmr_to_library --retime-key): a gun's
 -- shot (the recoil), a bow's release. Read off each video (30 fps frames of the FlowHMR transcode).
-M.STRIKE_FRAME={}
+-- 2026-11-16 Grok 重拍：雜賀的火光（影片 24 fps 第 79／67／53 格 ×1.25）；玉子是合成放箭的第一格（M.RELEASE）。
+M.STRIKE_FRAME={
+  saika_magoichi={attack=99,attack_3=84,aim_attack=66},
+  tamako={attack=81},
+}
+-- A bow capture that only draws (2026-11-16 巡檢：玉子原片拉滿弓後一直停著，使用者要的是「射弓箭」): after the full draw
+-- at this capture frame scripts/flowhmr_synth_release.py appends a release (string hand snaps open and back, the bow dips)
+-- and eases back to the first pose. The strike goes on at + 1.
+-- 滿弓在第 80 幀（拉弦手離頭 0.19 m 停住；先前量錯手看成 48）。mirror: Grok 拍成左手拉弦（右手持弓），遊戲的弓在 hand_l，先左右鏡像再合成放箭（比對影片的原片也跟著翻）。
+M.RELEASE={tamako={attack={80,mirror=true}}}
+-- Shots whose capture barely recoils (2026-11-16 巡檢：雜賀 aim_attack 只動 6 度，要「明確擊發、有後座力」；量到原片上身俯仰
+-- 不到 1 度): scripts/flowhmr_synth_recoil.py kicks the upper body back and the muzzle up by deg at each capture frame.
+-- 三段的三發間隔只有 5～6 幀，每發小一點以免疊加過頭。
+-- 角度是 npz 的上身後挫量；2026-11-16 render 量到畫面上只剩約三分之一（npz 槍管 15 度、畫面約 5 度），故放大。
+M.RECOIL={saika_magoichi={attack={99,deg=26},attack_3={84,90,95,deg=16},aim_attack={66,deg=28}}}
 
 -- A status's own attacks (a slot set: the overlay plays <set>_idle, <set>_attack, <set>_critical, AOmAnimatedUnitActor
 -- SelectNativeAnimationSlot). base names the slot whose prompt, timing and facing they follow; motion replaces its blow.
@@ -163,7 +177,8 @@ M.EXTRA_SLOTS={
     {slot='aim_idle',base='idle',start_pose=false,from='aim_attack',loop={min=30,max=75,blend=8},first=40,last=120},
   },
 }
-M.EXTRA_WINDOW={saika_magoichi={aim_attack={first=104,last=150},aim_critical={first=100,last=172}}}
+-- 2026-11-16 Grok 重拍：新 AimAttack 第 30 幀已跪好、第一發火光在第 66 幀（舊片的 104–150 只剩開槍後）。
+M.EXTRA_WINDOW={saika_magoichi={aim_attack={first=36,last=100},aim_critical={first=100,last=172}}}
 
 -- 2026-11-10 使用者: idle 要有戰鬥感；所有動作從這個 idle 出發，只做前後搖就結束（遊戲 0.2 秒內插回 idle）；普攻、爆擊各三種，
 -- 爆擊要很大力很誇張。The idle's stance by grip type; every other clip's video starts from the idle video's first frame.

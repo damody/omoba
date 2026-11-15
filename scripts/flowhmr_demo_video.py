@@ -20,6 +20,8 @@ ap.add_argument('--step', type=float, default=1.0, help='source frames per clip 
 ap.add_argument('--source-frames', default=None,
                 help='comma list: the source frame of every clip frame (a retimed clip), instead of --first/--step')
 ap.add_argument('--title', default='')
+ap.add_argument('--mirror-source', action='store_true',
+                help='flip the source video left-right (the motion was mirrored: flowhmr_synth_release.py --mirror)')
 ap.add_argument('--playback', type=float, default=1.0, help='play both sides this much faster (every Nth frame, same fps)')
 a = ap.parse_args()
 
@@ -30,7 +32,7 @@ while True:
     ok, f = src.read()
     if not ok:
         break
-    source.append(f)
+    source.append(cv2.flip(f, 1) if a.mirror_source else f)
 assert source, 'no frames in ' + a.video
 
 rendered = sorted(n for n in os.listdir(a.frames) if n.startswith(a.hero + '_') and n.endswith('_movie_lit.png'))

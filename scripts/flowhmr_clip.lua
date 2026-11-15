@@ -455,6 +455,13 @@ function steps.add_to_game()
       assert(os.remove(imported));print('flowhmr add-to-game: re-importing '..clip..' (newer bake)')
     end
   end
+  -- --library-clips Mx_A,...: clips already imported into AddedClipsV1/library (a Mixamo one whose source fbx is gone,
+  -- 2026-11-16 玉子 Mx_Throw_Short): the commandlet reuses the library import by name, so they stay in the rebuilt folder.
+  for clip in(options['--library-clips']or''):gmatch('[^,]+')do
+    local imported=p.join(b.root,'omfue/Content/Omoba/Characters/AddedClipsV1/library',clip..'.uasset')
+    assert(p.is_file(imported),'--library-clips: no library import '..imported)
+    wanted[clip]=true;added[#added+1]={name=clip,fbx=imported}
+  end
   local folder=p.join(b.root,'omfue/Content/Omoba/Characters/AddedClipsV1',hero)
   local others={}
   if p.is_directory(folder)then
@@ -495,6 +502,9 @@ function steps.demo(name)
   local args={'-I',p.join(b.root,'scripts/flowhmr_demo_video.py'),'--video',video,'--frames',frames_dir,'--hero',hero,'--out',out,
     '--fps',tostring(report.fps or 30),'--first',tostring(first),
     '--step',tostring(step),'--title',name,'--playback',options['--playback']or'1'}
+  -- A mirrored motion (flowhmr_synth_release.py --mirror): flip the video too, so left and right still match.
+  local synth=p.join(WORK,'motions',name..'.synth.json')
+  if p.is_file(synth)and j.read(synth).mirror==true then args[#args+1]='--mirror-source'end
   if report.retime and type(speed.source_frames)=='table'then
     local list={};for i,v in ipairs(speed.source_frames)do list[i]=('%.2f'):format(v)end
     args[#args+1]='--source-frames';args[#args+1]=table.concat(list,',')

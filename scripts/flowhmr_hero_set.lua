@@ -478,6 +478,21 @@ local function run(plan)
     local npz=p.join(WORK,'motions',row.name..'.npz')
     local ok,text=true,''
     if not newer(npz,video)then ok,text=clip({'infer','--name',row.name,'--static-camera','--wait-live-lock',wait},log)end
+    -- A draw without its release (styles.RELEASE): append one before baking; the script skips an npz it already did.
+    local release=(styles.RELEASE[plan.hero]or{})[row.slot]
+    if ok and release then
+      local res=r.run(PYTHON,{'-I',p.join(b.root,'scripts/flowhmr_synth_release.py'),'--npz',npz,'--at',tostring(type(release)=='table'and release[1]or release),
+        type(release)=='table'and release.mirror and'--mirror'or nil},{cwd=b.root,check=false})
+      ok,text=res.exit_code==0,tostring(res.stdout)..tostring(res.stderr)
+    end
+    -- A gun capture whose shots barely move (styles.RECOIL): lay a recoil over each shot frame.
+    local recoil=(styles.RECOIL[plan.hero]or{})[row.slot]
+    if ok and recoil then
+      local cmd={'-I',p.join(b.root,'scripts/flowhmr_synth_recoil.py'),'--npz',npz,'--deg',tostring(recoil.deg or 12)}
+      for _,at in ipairs(recoil)do cmd[#cmd+1]='--at';cmd[#cmd+1]=tostring(at)end
+      local res=r.run(PYTHON,cmd,{cwd=b.root,check=false})
+      ok,text=res.exit_code==0,tostring(res.stdout)..tostring(res.stderr)
+    end
     if step('infer',ok,text)then
       ok,text=clip(bake_args(row,plan),log)
       local face_frame
