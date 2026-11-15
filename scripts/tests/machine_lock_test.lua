@@ -118,9 +118,60 @@ local _, child = process.spawn_owned(platform.lua_executable,
 real:attach(child, 'child')
 process.wait_owned(child, 15000)
 check(path.read(out) == real.token, 'a spawned launcher receives the holder token: ' .. tostring(path.read(out)))
+-- The launcher that took the lock (this test process) still runs: its child exiting is not an abnormal end
+-- (2026-11-16: a render was taken over between its UE child exiting and its own release).
+rejects(function() lock.acquire(root, 'live_match', {run = 'D:/runs/early'}, {log = function() end}) end, 'D:/runs/real')
+-- Once the launcher is gone too (here: its recorded identity no longer matches a live process) the lock is stale.
+local owner_file = path.join(dir_of, 'owner.json')
+local real_owner = json.decode(path.read(owner_file))
+check(type(real_owner.holder) == 'table' and real_owner.holder.pid, 'the owner records the launcher process')
+real_owner.holder.creation_token = 'gone'
+path.write(owner_file, json.encode(real_owner), true)
 local successor = lock.acquire(root, 'live_match', {run = 'D:/runs/successor'}, {log = function() end})
 check(successor.token ~= real.token, 'an exited holder process frees the lock')
 successor:release()
+
+-- Taking over is atomic: one waiter at a time (<lock>.reclaim), and only the stale holder it read.
+do
+  local racing = {}
+  for k, v in pairs(deps) do racing[k] = v end
+  racing.caller = function() return nil end
+  local stale = lock.acquire(root, 'live_match', {run = 'D:/runs/stale'}, racing)
+  stale:attach(record(61), 'server')
+  alive[61] = false
+  -- Another waiter holds the reclaim mutex: this one does not touch the lock.
+  clock = os.time() -- the mutex age is its directory time
+  lfs.mkdir(dir_of .. '.reclaim')
+  rejects(function() lock.acquire(root, 'live_match', {run = 'D:/runs/blocked', wait_seconds = 0}, racing) end, 'D:/runs/stale')
+  check(json.decode(path.read(path.join(dir_of, 'owner.json'))).token == stale.token, 'a waiter without the reclaim mutex leaves the lock')
+  -- A reclaim mutex left by a crashed waiter expires.
+  clock = clock + lock.RECLAIM_STALE_S + 1
+  local winner = lock.acquire(root, 'live_match', {run = 'D:/runs/winner'}, racing)
+  check(winner.token ~= stale.token and not path.is_directory(dir_of .. '.reclaim'), 'an expired reclaim mutex is cleared')
+  winner:attach(record(62), 'server')
+  alive[62] = false
+  -- The lock changes hands between the stale check and the mutex: the late waiter must not remove the new lock.
+  local fresh_token
+  local late = {}
+  for k, v in pairs(racing) do late[k] = v end
+  late.process = {validate_owned = process.validate_owned, owned_alive = function(rec)
+    if rec.pid == 62 and not fresh_token then
+      -- The other waiter takes the lock over right now.
+      for file in lfs.dir(dir_of) do if file ~= '.' and file ~= '..' then os.remove(path.join(dir_of, file)) end end
+      fresh_token = 'other-waiter'
+      path.write(path.join(dir_of, 'owner.json'), json.encode({schema = lock.SCHEMA, name = 'live_match',
+        run = 'D:/runs/other', acquired = clock, token = fresh_token}), true)
+      return false
+    end
+    return alive[rec.pid] == true
+  end}
+  rejects(function() lock.acquire(root, 'live_match', {run = 'D:/runs/late', wait_seconds = 0}, late) end, 'D:/runs/other')
+  check(json.decode(path.read(path.join(dir_of, 'owner.json'))).token == fresh_token, 'the late waiter leaves the new holder lock')
+  winner:release()
+  for file in lfs.dir(dir_of) do if file ~= '.' and file ~= '..' then os.remove(path.join(dir_of, file)) end end
+  lfs.rmdir(dir_of)
+  alive[61], alive[62] = nil, nil
+end
 
 -- A release ends its own attached processes before the lock goes (a server still bound to its
 -- port made the next run's authority fail, 20261106-084624).

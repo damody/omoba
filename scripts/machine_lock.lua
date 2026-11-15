@@ -31,6 +31,8 @@ M.POLL_MS = 2000
 M.RELEASE_WAIT_MS, M.RELEASE_POLL_MS = 15000, 200
 M.TOKEN_ENV = {live_match = 'OMOBA_LIVE_MATCH_LOCK', performance = 'OMOBA_PERFORMANCE_LOCK'}
 M.SCHEMA = 'omoba-machine-lock/1'
+-- A take-over runs inside <lock>.reclaim; one left behind by a crashed waiter is cleared after this long.
+M.RECLAIM_STALE_S, M.RECLAIM_POLL_MS = 30, 200
 
 local function deps_of(deps)
   deps = deps or {}
@@ -44,6 +46,8 @@ local function deps_of(deps)
     log = deps.log or print,
     getenv = deps.getenv or os.getenv,
     now = deps.now or os.time,
+    -- The holder's own process (lua-host caller_owned, as build_lock): alive while it is, whatever its children do.
+    caller = deps.caller or function() return require('tools.lua.lib.host').call('caller_owned', {}) end,
   }
 end
 
@@ -75,6 +79,13 @@ end
 -- Whether the holder of DIR still runs; a record that no longer validates counts as gone.
 function M.holder_alive(dir, owner, deps)
   local d = deps_of(deps)
+  -- The launcher that took the lock still runs: it releases when it is done. Its attached children ending first is
+  -- the normal end of a render, not an abnormal one (2026-11-16: a flowhmr render was taken over in the second
+  -- between its UE child exiting and its own release).
+  if owner and type(owner.holder) == 'table' then
+    local ok, alive = pcall(d.process.owned_alive, owner.holder)
+    if ok and alive then return true end
+  end
   local records = attached(d, dir)
   for _, record in ipairs(records) do
     local ok, alive = pcall(d.process.owned_alive, record)
@@ -192,12 +203,25 @@ function M.acquire(root, name, options, deps)
   local started = d.time.monotonic_ms()
   local announced = false
   local previous
+  local function wait_or_fail(owner)
+    if (d.time.monotonic_ms() - started) // 1000 >= wait then
+      error(('another live workload holds the %s lock: %s\nOnly one may run on this machine at a time; '
+        .. 'wait for it to finish (or pass %s SECONDS). Lock: %s'):format(name, M.describe(dir, owner, d),
+        options.wait_flag or '--wait-live-lock', dir), 0)
+    end
+    if not announced then
+      d.log(('[%s-lock] held by %s; waiting up to %d s'):format(name, M.describe(dir, owner, d), wait))
+      announced = true
+    end
+  end
   while true do
     if d.lfs.mkdir(dir) then
       local token = ('%d-%d-%d'):format(d.now(), d.time.monotonic_ms(), math.random(0, 999999999))
       local acquired = d.now()
+      local ok_h, holder = pcall(d.caller)
       d.path.write(d.path.join(dir, 'owner.json'), d.json.encode({schema = M.SCHEMA, name = name,
         run = options.run, label = options.label, acquired = acquired, token = token,
+        holder = ok_h and type(holder) == 'table' and holder or nil,
         grace_seconds = options.grace_seconds, previous_abnormal = previous}), true)
       history(d, dir, {event = 'acquired', run = options.run, label = options.label, token = token})
       if announced then d.log(('[%s-lock] acquired after %d s'):format(name, (d.time.monotonic_ms() - started) // 1000)) end
@@ -208,24 +232,32 @@ function M.acquire(root, name, options, deps)
       return guard(d, name, dir, inherited, true, tonumber(owner.acquired))
     end
     if not M.holder_alive(dir, owner, d) then
-      previous = abnormal_end(d, dir, owner)
-      d.log(('[%s-lock] ABNORMAL END of the previous holder (%s): %s; taking over'):format(name, previous.reason, M.describe(dir, owner, d)))
-      remove_dir(d, dir)
-      history(d, dir, previous)
-      if owner and type(owner.run) == 'string' and d.path.is_directory(owner.run) then
-        pcall(d.path.write, d.path.join(owner.run, 'machine-lock-abnormal.json'), d.json.encode(previous), true)
+      -- One waiter at a time takes a stale lock over (mkdir of <lock>.reclaim is atomic), and only the stale holder it
+      -- read: two waiters both removing the lock let the second remove the first's fresh one, and both ran on the GPU
+      -- (2026-11-16 巡檢：flowhmr infer 與 split_local 同一秒都拿到鎖).
+      local reclaim = dir .. '.reclaim'
+      local rmod = d.lfs.attributes(reclaim, 'modification')
+      if rmod and d.now() - rmod > M.RECLAIM_STALE_S then d.lfs.rmdir(reclaim) end
+      if d.lfs.mkdir(reclaim) then
+        local again = read_json(d, d.path.join(dir, 'owner.json'))
+        local same = (again and again.token) == (owner and owner.token)
+        if same and d.path.is_directory(dir) and not M.holder_alive(dir, again, d) then
+          previous = abnormal_end(d, dir, owner)
+          d.log(('[%s-lock] ABNORMAL END of the previous holder (%s): %s; taking over'):format(name, previous.reason, M.describe(dir, owner, d)))
+          remove_dir(d, dir)
+          history(d, dir, previous)
+          if owner and type(owner.run) == 'string' and d.path.is_directory(owner.run) then
+            pcall(d.path.write, d.path.join(owner.run, 'machine-lock-abnormal.json'), d.json.encode(previous), true)
+          end
+        end
+        d.lfs.rmdir(reclaim)
+      else
+        -- Another waiter is taking it over; whoever ends up holding it is a holder this launch waits for.
+        wait_or_fail(owner)
+        d.time.sleep_ms(M.RECLAIM_POLL_MS)
       end
     else
-      local waited = (d.time.monotonic_ms() - started) // 1000
-      if waited >= wait then
-        error(('another live workload holds the %s lock: %s\nOnly one may run on this machine at a time; '
-          .. 'wait for it to finish (or pass %s SECONDS). Lock: %s'):format(name, M.describe(dir, owner, d),
-          options.wait_flag or '--wait-live-lock', dir), 0)
-      end
-      if not announced then
-        d.log(('[%s-lock] held by %s; waiting up to %d s'):format(name, M.describe(dir, owner, d), wait))
-        announced = true
-      end
+      wait_or_fail(owner)
       d.time.sleep_ms(M.POLL_MS)
     end
   end
