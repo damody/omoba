@@ -64,7 +64,7 @@ parser.add_argument('--start-blend', type=int, default=8)
 parser.add_argument('--ground', action='store_true',
                     help='lift the pelvis on frames where a foot would go under the floor (bake twice: measure, then lift)')
 parser.add_argument('--retime-key', type=float, default=None,
-                    help='capture frame of the strike for --retime instead of the hand-speed guess (a gun's shot: the raise is faster)')
+                    help='capture frame of the strike for --retime instead of the hand-speed guess (the shot of a gun: the raise is faster)')
 parser.add_argument('--retime', default=None,
                     help='SECONDS:IMPACT, a trimmed action is warped to last SECONDS with its strike at IMPACT seconds')
 parser.add_argument('--retime-windup', type=float, default=1.5,
