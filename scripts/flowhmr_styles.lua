@@ -146,7 +146,10 @@ M.RETIME={attack='1.2:0.45',critical='2.0:0.9'}
 -- shot (the recoil), a bow's release. Read off each video (30 fps frames of the FlowHMR transcode).
 -- 2026-11-16 Grok 重拍：雜賀的火光（影片 24 fps 第 79／67／53 格 ×1.25）；玉子是合成放箭的第一格（M.RELEASE）。
 M.STRIKE_FRAME={
-  saika_magoichi={attack=99,attack_3=84,aim_attack=66},
+  saika_magoichi={attack=99,attack_3=84,aim_attack=66,stage_attack=99,
+    -- The volley's strike on a level-aim frame with no shot of its own; retimed (wind-up 1.5x) the cast's 0.07 / 0.25 /
+    -- 0.43 s land on capture frames 63 / 71 / 79 (M.RECOIL).
+    stage_volley=80},
   tamako={attack=81},
 }
 -- A bow capture that only draws (2026-11-16 巡檢：玉子原片拉滿弓後一直停著，使用者要的是「射弓箭」): after the full draw
@@ -158,7 +161,9 @@ M.RELEASE={tamako={attack={80,mirror=true}}}
 -- 不到 1 度): scripts/flowhmr_synth_recoil.py kicks the upper body back and the muzzle up by deg at each capture frame.
 -- 三段的三發間隔只有 5～6 幀，每發小一點以免疊加過頭。
 -- 角度是 npz 的上身後挫量；2026-11-16 render 量到畫面上只剩約三分之一（npz 槍管 15 度、畫面約 5 度），故放大。
-M.RECOIL={saika_magoichi={attack={99,deg=26},attack_3={84,90,95,deg=16},aim_attack={66,deg=28}}}
+-- Straight standing legs under the take's upper body (scripts/flowhmr_synth_stand.py; 阿市 r8 嚴 1).
+M.STAND={oichi={stand_chain=true,stand_aurora=true}}
+M.RECOIL={saika_magoichi={attack={99,deg=26},attack_3={84,90,95,deg=16},aim_attack={66,deg=28},stage_attack={99,deg=26},stage_volley={63,71,79,deg=16}}}
 
 -- A status's own attacks (a slot set: the overlay plays <set>_idle, <set>_attack, <set>_critical, AOmAnimatedUnitActor
 -- SelectNativeAnimationSlot). base names the slot whose prompt, timing and facing they follow; motion replaces its blow.
@@ -175,10 +180,25 @@ M.EXTRA_SLOTS={
     -- 2026-11-15 特效驗收：自動裁切只留了第一秒（還站著），開槍那一下是站姿。first/last 只從跪姿開槍那段取招
     -- （AimAttack 的槍口焰在第 126 幀）；aim_idle 是同一支影片的跪姿瞄準循環（from：沿用它的影片，不另拍）。
     {slot='aim_idle',base='idle',start_pose=false,from='aim_attack',loop={min=30,max=75,blend=8},first=40,last=120},
+    -- R 三段 (b01t_stage, 2026-11-16 巡檢 r9：約一半的射擊落在槍直立朝天時): the whole status holds the rifle level.
+    -- All three from the attack video's level aim (frames 40-140, the raise ends near 38), no Grok: an idle loop, an
+    -- attack that starts and ends level with its recoil at the shot, and the cast's volley with a kick under each of
+    -- the three flares of cast_b01_three_stage (0.07 / 0.25 / 0.43 s).
+    {slot='stage_idle',base='idle',start_pose=false,from='attack',loop={min=30,max=50,blend=8},first=40,last=95},
+    {slot='stage_attack',base='attack',start_pose=false,from='attack'},
+    {slot='stage_volley',base='attack',start_pose=false,from='attack'},
+  },
+  -- 阿市 Q 光鍊（3 秒引導）與 R 極光守護 (2026-11-16 巡檢 acceptance-oichi-r8 嚴 1: 兩腳大開的外八深蹲，要站姿施法／祈禱).
+  -- Every take of hers starts from the wide fighting stance, so the arms come from the takes and the legs stand
+  -- (M.STAND), no Grok: Q holds the cast's one hand forward (frames 30-170) as a loop for the whole channel; R raises
+  -- both hands over the head (victory blessing frames 30-135: up from 40, held to 125).
+  oichi={
+    {slot='stand_chain',base='idle',start_pose=false,from='cast',loop={min=30,max=60,blend=8},first=30,last=170},
+    {slot='stand_aurora',base='cast',start_pose=false,from='ability_c17_victory_blessing'},
   },
 }
 -- 2026-11-16 Grok 重拍：新 AimAttack 第 30 幀已跪好、第一發火光在第 66 幀（舊片的 104–150 只剩開槍後）。
-M.EXTRA_WINDOW={saika_magoichi={aim_attack={first=36,last=100},aim_critical={first=100,last=172}}}
+M.EXTRA_WINDOW={oichi={stand_aurora={first=30,last=135}},saika_magoichi={stage_attack={first=40,last=140},stage_volley={first=40,last=140},aim_attack={first=36,last=100},aim_critical={first=100,last=172}}}
 
 -- 2026-11-10 使用者: idle 要有戰鬥感；所有動作從這個 idle 出發，只做前後搖就結束（遊戲 0.2 秒內插回 idle）；普攻、爆擊各三種，
 -- 爆擊要很大力很誇張。The idle's stance by grip type; every other clip's video starts from the idle video's first frame.

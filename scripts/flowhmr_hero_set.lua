@@ -460,6 +460,15 @@ local function run(plan)
     end
     print(('== %s %s'):format(plan.hero,row.slot))
     local video=p.join(WORK,'videos',row.name..'.mp4')
+    -- from (styles EXTRA_SLOTS): the slot reuses another slot's video, never Grok. Copied here (2026-11-16: a missing copy
+    -- went to Grok and spent a video on 雜賀 stage_idle).
+    if row.from and not p.is_file(video)then
+      local source
+      for _,other in ipairs(plan.slots)do if other.slot==row.from then source=p.join(WORK,'videos',other.name..'.mp4')end end
+      assert(source and p.is_file(source),row.slot..' reuses '..row.from..'\'s video, which is missing: no Grok for a from slot')
+      p.write(video,p.read(source,true),false,true)
+    end
+    assert(not(row.from and regenerate[row.slot]),row.slot..' reuses '..row.from..'\'s video: regenerate that slot instead')
     if regenerate[row.slot]or not p.is_file(video)then
       -- --front-dummy re-shoots face the camera: the blow toward it, the body squared up (styles.FACE_FRONT).
       local prompt=options['--front-dummy']and(row.prompt..' '..styles.FACE_FRONT)or row.prompt
@@ -483,6 +492,11 @@ local function run(plan)
     if ok and release then
       local res=r.run(PYTHON,{'-I',p.join(b.root,'scripts/flowhmr_synth_release.py'),'--npz',npz,'--at',tostring(type(release)=='table'and release[1]or release),
         type(release)=='table'and release.mirror and'--mirror'or nil},{cwd=b.root,check=false})
+      ok,text=res.exit_code==0,tostring(res.stdout)..tostring(res.stderr)
+    end
+    -- A take whose stance is wrong for the move (styles.STAND): straight standing legs under its upper body.
+    if ok and (styles.STAND[plan.hero]or{})[row.slot]then
+      local res=r.run(PYTHON,{'-I',p.join(b.root,'scripts/flowhmr_synth_stand.py'),'--npz',npz},{cwd=b.root,check=false})
       ok,text=res.exit_code==0,tostring(res.stdout)..tostring(res.stderr)
     end
     -- A gun capture whose shots barely move (styles.RECOIL): lay a recoil over each shot frame.

@@ -240,13 +240,17 @@ end
 
 -- The hero's weapon as the game attaches it (moba_tripo_hero_visuals.lua weapons and grip_transform), for the renders;
 -- nil for a hero without one or with --no-weapon.
-local function weapon_spec(hero)
+-- set: a slot set's own weapon (moba_tripo_hero_visuals weapons <hero>.sets, e.g. 伊達 種子島 gun): the clips that set plays
+-- are retargeted and gripped with that weapon (--weapon-set; add-to-game --set-clips), 2026-11-16 伊達 R 槍管上翹.
+local function weapon_spec(hero,set)
   if options['--no-weapon']then return nil end
   local text=p.read(p.join(b.root,'scripts/lua_data/templates/moba_tripo_hero_visuals.lua'))
   local row
   for body in text:gmatch('\n%s*'..hero..'=(%b{})')do if body:match('^{mesh=')then row=body break end end
   if not row then return nil end
   local w=assert(load('return '..row,'weapon','t',{}))()
+  set=set or options['--weapon-set']
+  if set then w=assert((w.sets or{})[set],hero..' has no weapon set '..set)end
   local fbx=p.join(b.root,'omfue/SourceArt/Structures/TripoStaticV1',w.mesh,w.mesh..'.fbx')
   if not p.is_file(fbx)then return nil end
   -- grip_transform of moba_tripo_hero_visuals.lua: the palm at (0,-7,0) of the ideal hand frame, the tip on the thumb
@@ -259,7 +263,7 @@ local function weapon_spec(hero)
   -- Two-handed (the style's weapon class holds with both hands; flowhmr_styles.lua): the clip's left hand goes on the
   -- shaft (flowhmr_ue_retarget.py two_hand_fix). Only for a weapon on hand_r; --one-hand turns it off.
   local styles=require('flowhmr_styles')
-  local class=(styles.HEROES[hero]or{}).weapon or styles.MESH_CLASS[w.mesh]
+  local class=not set and(styles.HEROES[hero]or{}).weapon or styles.MESH_CLASS[w.mesh]
   local kind=class and styles.WEAPONS[class]
   local hands_ok=kind and w.hand=='hand_r' and not w.both_hands and not options['--one-hand']
   local two=hands_ok and kind.hand=='both' and class~='dual_pistol'
@@ -422,6 +426,9 @@ function steps.add_to_game()
   -- --one-hand-clips A,B: clips where the free hand leaves the weapon (the walk swings the left arm, an old clip that
   -- went in without the fix): no two-hand grip on them even with --two-hand (Honda 2026-11-11).
   local one_hand={};for clip in(options['--one-hand-clips']or''):gmatch('[^,]+')do one_hand[clip]=true end
+  -- --set-clips gun:Fh_A,Fh_B: those clips are gripped with the hero's gun set weapon (retarget them with --weapon-set gun).
+  local set_of={}
+  for set,clips in(options['--set-clips']or''):gmatch('([%w_]+):([^;]+)')do for clip in clips:gmatch('[^,]+')do set_of[clip]=set end end
   for _,clip in ipairs(names)do
     assert(clip:match('^Fh_[A-Za-z0-9_]+$'),'clip names start with Fh_: '..clip)
     local fbx=p.join(WORK,'baked',clip..'.fbx');assert(p.is_file(fbx),'missing '..fbx..' (run bake)')
@@ -429,7 +436,7 @@ function steps.add_to_game()
     -- --two-hand: the commandlet puts the left hand on the weapon's shaft (OmTwoHandGrip, needs the omfue build that has
     -- it; docs/character_pipeline/flowhmr-mocap.md 9.8). Off by default: clips go in exactly as before.
     if options['--two-hand']and not one_hand[clip]then
-      local w=assert(weapon_spec(hero),hero..' has no weapon on hand_r to hold in both hands')
+      local w=assert(weapon_spec(hero,set_of[clip]),hero..' has no weapon on hand_r to hold in both hands')
       assert(w.two_hand,hero..'\'s weapon is not two-handed (flowhmr_styles.lua)')
       added[#added].two_hand={translation_cm=w.translation_cm,rotation_deg=w.rotation_deg,scale=w.scale,grip=w.grip,center_z=w.center_z,
         butt_side=w.two_hand_mode=='close' or nil}
