@@ -280,37 +280,16 @@ M.RECIPES.fx_swing_saika_magoichi = { system = "pop", sprite = "soft_glow", size
 M.RECIPES.fx_strike_saika_magoichi = { system = "pop", sprite = "soft_glow", size = 30, life = 0.08, height = 30, tint = { 1.0, 0.6, 0.2 } }
 -- His shot in 三段 (the front end plays fx_swing_<status cue> in place of his swing while the status lasts): the crimson tracer.
 M.RECIPES.fx_swing_b01t_flame_aura = { system = "pop", sprite = "soft_glow", size = 2, life = 0.08, height = 70, fly = true, from_hand = true, tint = { 1.0, 0.25, 0.1 }, also = { "b01t_shot" } }
--- 淺井長政's attack (2026-11-14 redesign): a small silver glint from the family row, the look itself generated
--- (b08_swing / b08_strike in scripts/fx_gen/effects_asai.lua).
--- r5 (review 2026-11-15): the front end plays a melee hero's swing cue only when the row flies (PlayAttackFx); a
--- blade's swing was its weapon trail, so b08_swing never played. fly + the near row: within 200 units the near row
--- plays instead, without flying (the weapon trail is off then). Either plays at the attacker's hand bone (SwingAt =
--- hand_r in PlayAttackFx), not at the midpoint: the swing system starts there and reaches toward User.To.
-M.RECIPES.fx_swing_asai_nagamasa = { system = "pop", sprite = "soft_glow", size = 2, life = 0.08, fly = true, tint = { 0.85, 0.85, 1.0 }, also = { "b08_swing" } }
-M.RECIPES.fx_swing_near_asai_nagamasa = { system = "pop", sprite = "soft_glow", size = 2, life = 0.08, tint = { 0.85, 0.85, 1.0 }, also = { "b08_swing" } }
-M.RECIPES.fx_strike_asai_nagamasa = { system = "pop", sprite = "soft_glow", size = 30, life = 0.08, tint = { 0.85, 0.85, 1.0 }, also = { "b08_strike" } } -- r2: spark_star read gold
--- 真田幸村's attack (2026-11-15 redesign): the cross spear's thrust and X, generated (effects_sanada.lua).
--- r5 (review 2026-11-15): the front end plays a melee swing cue only when the row flies (PlayAttackFx), so the thrust
--- never played; fly + the near row (within 200 units, no flight, no weapon trail). It plays at the hand's XY at the actor's Z.
-M.RECIPES.fx_swing_sanada_yukimura = { system = "pop", sprite = "soft_glow", size = 2, life = 0.08, fly = true, tint = { 1.0, 0.1, 0.04 }, also = { "b06_thrust" } }
-M.RECIPES.fx_swing_near_sanada_yukimura = { system = "pop", sprite = "soft_glow", size = 2, life = 0.08, tint = { 1.0, 0.1, 0.04 }, also = { "b06_thrust" } }
-M.RECIPES.fx_strike_sanada_yukimura = { system = "pop", sprite = "spark_star", size = 70, life = 0.12, tint = { 1.0, 0.25, 0.04 }, also = { "b06_strike" } }
--- 上杉謙信's attack (2026-11-15, r4; review: his attack had no look): an ice-white cut from the hand to the foe and a small
--- ice blow, generated (b32_swing / b32_strike in scripts/fx_gen/effects_kenshin.lua); fly + the near row so the swing
--- plays (PlayAttackFx). While 毘沙門天 lasts its status cue b32t_orb gives his swing its own look (fx_swing_<status cue>).
-M.RECIPES.fx_swing_uesugi_kenshin = { system = "pop", sprite = "soft_glow", size = 2, life = 0.08, fly = true, tint = { 0.6, 0.85, 1.0 }, also = { "b32_swing" } }
-M.RECIPES.fx_swing_near_uesugi_kenshin = { system = "pop", sprite = "soft_glow", size = 2, life = 0.08, tint = { 0.6, 0.85, 1.0 }, also = { "b32_swing" } }
-M.RECIPES.fx_strike_uesugi_kenshin = { system = "pop", sprite = "soft_glow", size = 30, life = 0.08, tint = { 0.6, 0.85, 1.0 }, also = { "b32_strike" } }
-M.RECIPES.fx_swing_b32t_orb = { system = "pop", sprite = "soft_glow", size = 2, life = 0.08, fly = true, tint = { 1.0, 0.8, 0.4 }, also = { "b32t_swing" } }
--- 村上義清's attack (2026-11-15, r3; review: his attack had no look): the axe's arc and the broken ground at the foe,
--- generated (b29_swing / b29_strike in scripts/fx_gen/effects_murakami.lua); fly + the near row so the swing plays.
-M.RECIPES.fx_swing_murakami_yoshikiyo = { system = "pop", sprite = "soft_glow", size = 2, life = 0.08, fly = true, tint = { 1.0, 0.6, 0.25 }, also = { "b29_swing" } }
-M.RECIPES.fx_swing_near_murakami_yoshikiyo = { system = "pop", sprite = "soft_glow", size = 2, life = 0.08, tint = { 1.0, 0.6, 0.25 }, also = { "b29_swing" } }
-M.RECIPES.fx_strike_murakami_yoshikiyo = { system = "pop", sprite = "soft_glow", size = 30, life = 0.08, tint = { 1.0, 0.6, 0.25 }, also = { "b29_strike" } }
--- 阿市's attack (2026-11-15, r3; review: nothing flew from her to the foe): a sakura light bead from her hand over the
--- flight and a small sakura hit (c17_shot / c17_strike in scripts/fx_gen/effects_oichi.lua).
+-- 2026-11-16 user review: "近戰不應該有彈道射出…通常是有攻擊特效被動才有，不然普攻只有預設的打擊小特效". A melee hero's
+-- plain attack has no row (no flight, no own swing or blow: the shared hit alone); only a status or passive that changes
+-- the attack has its own look (fx_swing_<status cue>, which flies only for a shot; the package's on_attack cues). The
+-- rows 淺井、真田、謙信、村上 had (b08_swing, b06_thrust, b32_swing, b29_swing and their strikes) went. A ranged hero keeps
+-- its shot (7.5: an archer's or gunner's shot must be seen) but no blow of its own (阿市 c17_strike, 玉子 c15_strike went).
+-- 上杉謙信's 毘沙門天 (status cue b32t_orb): his attack's own look while it lasts, at the hand, not flying (melee).
+M.RECIPES.fx_swing_b32t_orb = { system = "pop", sprite = "soft_glow", size = 2, life = 0.08, tint = { 1.0, 0.8, 0.4 }, also = { "b32t_swing" } }
+-- 阿市's shot (2026-11-15, r3; review: nothing flew from her to the foe): a sakura light bead from her hand over the
+-- flight (c17_shot in scripts/fx_gen/effects_oichi.lua); the hit is the shared one (2026-11-16).
 M.RECIPES.fx_swing_oichi = { system = "pop", sprite = "soft_glow", size = 2, life = 0.08, height = 70, fly = true, from_hand = true, tint = { 1.0, 0.6, 0.85 }, also = { "c17_shot" } }
-M.RECIPES.fx_strike_oichi = { system = "pop", sprite = "soft_glow", size = 30, life = 0.08, height = 30, tint = { 1.0, 0.6, 0.85 }, also = { "c17_strike" } }
 -- Layers other cues play through `also`: no package names them.
 -- His blade light flies to what it strikes: at his longer reach the blow visibly crosses the gap.
 M.RECIPES.fx_swing_near_sasaki_kojiro = { ground = "iai_cut", ground_size = 170, ground_seconds = 0.2, height = 90, grow = 0.6, face_camera = 0.7, tint = { 0.15, 0.45, 1.0 } }

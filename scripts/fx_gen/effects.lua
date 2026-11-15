@@ -93,32 +93,31 @@ E.fx_impact_ring = function(L)
   })
 end
 
--- `fx_crit`: a critical hit on the struck unit (OnCriticalHitCue): bigger and gold, with a cross of two cuts.
+-- `fx_crit`: a critical hit on the struck unit (OnCriticalHitCue), every hero's. 2026-11-16 user review ("本多沒開大時的普攻
+-- 特效太炫了"; method 7.5, third review: a passive-triggered blow stays small): a 350 px gold burst on every crit read as
+-- an ultimate. Now a small gold cross of two short cuts, a small star and a few sparks, 0.25 s; the CRIT label carries
+-- the rest. (Before: a 170 cm dark core, 260 cm cuts, a 200 cm star, a 240 cm flash and 16 sparks.)
 E.fx_crit = function(L)
   local fade = L.FADE
   local function cut(name, rot, at)
-    return L.emitter({ name = name, comment = "Cut at " .. rot .. " degrees.", material = "gen_streak", life = 0.16, at = at, dur = 0.5, camera = 50,
+    return L.emitter({ name = name, comment = "Short cut 120 cm at " .. rot .. " degrees.", material = "gen_streak", life = 0.12, at = at, dur = 0.4, camera = 50,
       spawn = { L.pos(0, 0, 95), ("float Particles.SpriteRotation = %s;"):format(rot) },
-      update = { ("Vector2 Particles.SpriteSize = hlsl { float2(26.0 * (1.0 - Particles.NormalizedAge), 260.0 * saturate(Particles.Age / 0.04)) * %s };"):format(L.S),
-        L.color(L.rgb(3.5, 1.6, 0.2, fade)) } })
+      update = { ("Vector2 Particles.SpriteSize = hlsl { float2(14.0 * (1.0 - Particles.NormalizedAge), 120.0 * saturate(Particles.Age / 0.04)) * %s };"):format(L.S),
+        L.color(L.rgb(3.0, 1.4, 0.2, fade)) } })
   end
   return L.system({
     name = "NS_gen_fx_crit",
-    comment = "Critical hit: dark core, gold cross of cuts, star and sparks, 0.35 s; no ring (one unit is hit).",
+    comment = "Critical hit (small since 2026-11-16): gold cross of two short cuts, small star, 6 sparks, 0.25 s; no ring.",
     props = { "Color Tint = (1.0, 0.55, 0.05, 1.0)" },
-    dur = 0.5,
-    bounds = "box(-250.0, -250.0, -20.0, 250.0, 250.0, 320.0)",
+    dur = 0.4,
+    bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 250.0)",
     emitters = {
-      L.glow({ name = "NE_Core", comment = "Dark core 170 cm.", material = "shade", life = 0.18, z = 95, camera = 45, from = 160, to = 180,
-        sort = -1, color = L.rgb(0.03, 0.0, 0.0, "0.75 * " .. fade) }),
       cut("NE_Cut1", "45.0", 0),
       cut("NE_Cut2", "-45.0", 0.03),
-      L.glow({ name = "NE_Star", comment = "Gold star 200 cm.", material = "gen_star", life = 0.14, z = 95, camera = 45, from = 200, to = 120,
-        spin = true, color = L.tint(3.0, fade) }),
-      L.glow({ name = "NE_Flash", comment = "Gold flash 140 -> 240 cm.", material = "gen_glow", life = 0.16, z = 95, camera = 45, from = 140, to = 240,
-        color = L.tint(1.4, fade) }),
-      L.sparks({ name = "NE_Sparks", comment = "16 gold sparks.", count = 16, z = 95, camera = 45, radius = 10, speed = { 350, 750 }, drag = 4.0,
-        life = { 0.2, 0.35 }, size = { 8, 46 }, color = L.tint(5.0, fade) }),
+      L.glow({ name = "NE_Star", comment = "Gold star 90 cm.", material = "gen_star", life = 0.1, z = 95, camera = 45, from = 90, to = 60,
+        spin = true, color = L.tint(2.5, fade) }),
+      L.sparks({ name = "NE_Sparks", comment = "6 gold sparks.", count = 6, z = 95, camera = 45, radius = 8, speed = { 250, 500 }, drag = 4.0,
+        life = { 0.12, 0.22 }, size = { 6, 24 }, color = L.tint(4.0, fade) }),
     },
   })
 end
