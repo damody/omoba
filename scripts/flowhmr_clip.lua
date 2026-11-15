@@ -47,7 +47,7 @@ local REQUIRED={
 }
 
 local command=arg[1];local options={};local i=2
-local FLAGS={['--static-camera']=true,['--synthetic']=true,['--loop']=true,['--trim']=true,['--ground']=true,['--face-weapon']=true,['--no-weapon']=true,['--one-hand']=true,['--two-hand']=true,['--game-view']=true}
+local FLAGS={['--static-camera']=true,['--synthetic']=true,['--loop']=true,['--trim']=true,['--ground']=true,['--face-weapon']=true,['--no-weapon']=true,['--one-hand']=true,['--two-hand']=true,['--game-view']=true,['--no-prop-track']=true}
 while i<=#arg do
   local key=arg[i];assert(key:match('^%-%-'),'unexpected argument '..key)
   if FLAGS[key] then options[key]=true;i=i+1 else options[key]=assert(arg[i+1],key..' needs a value');i=i+2 end
@@ -192,7 +192,7 @@ function steps.bake(name)
   assert(motion=='synthetic'or p.is_file(motion),'missing motion '..tostring(motion)..' (run infer, or pass --npz)')
   local out=p.join(WORK,'baked',name..'.fbx');p.mkdir_p(p.parent(out))
   local args={'--library',LIBRARY,'--motion',motion,'--out',out,'--report',p.join(WORK,'baked',name..'.json')}
-  for _,key in ipairs({'--face','--face-frame','--root-motion','--first','--last','--ratio','--loop-min','--loop-max','--blend','--hold','--trim-level','--hand','--speed','--settle','--smooth','--start-pose','--start-blend','--retime','--retime-windup','--face-turn','--face-strike'})do
+  for _,key in ipairs({'--face','--face-frame','--root-motion','--first','--last','--ratio','--loop-min','--loop-max','--blend','--hold','--trim-level','--hand','--speed','--settle','--smooth','--start-pose','--start-blend','--retime','--retime-windup','--retime-key','--face-turn','--face-strike'})do
     if options[key]then args[#args+1]=key;args[#args+1]=options[key]end
   end
   for _,flag in ipairs({'--loop','--trim','--ground','--face-weapon'})do if options[flag]then args[#args+1]=flag end end
@@ -254,8 +254,8 @@ local function weapon_spec(hero)
   local s,gx=w.length,w.grip*100
   local t,rot
   if w.along=='fingers'then t,rot={0,-7+s*gx,-s*w.center_z},{0,-90,0}
-  elseif w.hand=='hand_r' then t,rot={s*w.center_z,-7,-s*gx},{90,0,0}
-  else t,rot={-s*w.center_z,-7,s*gx},{-90,0,0}end
+  elseif w.hand=='hand_r' then t,rot={(w.roll==180 and -1 or 1)*s*w.center_z,-7,-s*gx},{90,0,w.roll or 0}
+  else t,rot={-(w.roll==180 and -1 or 1)*s*w.center_z,-7,s*gx},{-90,0,w.roll or 0}end
   -- Two-handed (the style's weapon class holds with both hands; flowhmr_styles.lua): the clip's left hand goes on the
   -- shaft (flowhmr_ue_retarget.py two_hand_fix). Only for a weapon on hand_r; --one-hand turns it off.
   local styles=require('flowhmr_styles')
@@ -267,6 +267,43 @@ local function weapon_spec(hero)
   local close=hands_ok and kind.close_hands and not two
   return {mesh=w.mesh,fbx=fbx,bone=w.hand,scale=s,translation_cm=t,rotation_deg=rot,grip=w.grip,center_z=w.center_z,
     two_hand=(two or close) or nil,two_hand_mode=close and 'close' or nil}
+end
+
+-- The held prop's direction measured on the video (scripts/flowhmr_prop_track.py; 使用者 2026-11-15「武器還是歪的」),
+-- per frame of the baked clip: the bake's source frame of each clip frame (report.speed.source_frames, else first + k).
+-- nil when the capture has no FlowHMR camera output or the tracker finds nothing.
+local function prop_aim(name,report,weapon)
+  if options['--no-prop-track']then return nil end
+  local styles=require('flowhmr_styles')
+  local class=styles.MESH_CLASS[weapon.mesh]
+  local kind=class=='katana'and'blade'or class=='matchlock'and'gun'or'haft'
+  local out=p.join(WORK,'prop',name..'.json');p.mkdir_p(p.parent(out))
+  local script=p.join(b.root,'scripts/flowhmr_prop_track.py')
+  local fresh=p.is_file(out)and p.attributes(out).modification>=p.attributes(script).modification
+  if not fresh then
+    local result=r.run(PYTHON,{'-I',script,'--name',name,'--kind',kind,'--out',out,'--overlay',p.join(WORK,'prop',name..'.png')},{check=false})
+    if result.exit_code~=0 or not p.is_file(out)then print('flowhmr prop track: none for '..name);return nil end
+  end
+  local track=j.read(out)
+  if not(type(track.found)=='number'and track.found>0)then print('flowhmr prop track: no line in '..name);return nil end
+  local speed=type(report.speed)=='table'and type(report.speed.source_frames)=='table'and report.speed or nil
+  local torso,conf={},{}
+  for k=0,report.frames-1 do
+    local src=speed and speed.source_frames[k+1]or(report.first+k)
+    local i0=math.max(0,math.min(track.frames-1,math.floor(src)))
+    local i1=math.min(track.frames-1,i0+1)
+    local w=src-math.floor(src)
+    local a,c=track.rows[i0+1],track.rows[i1+1]
+    if type(a)~='table'or type(c)~='table'or type(a.torso)~='table'or type(c.torso)~='table'then return nil end
+    local v={}
+    for n=1,3 do v[n]=(1-w)*a.torso[n]+w*c.torso[n]end
+    local len=math.sqrt(v[1]^2+v[2]^2+v[3]^2)
+    if len<1e-6 then v,len=a.torso,1 end
+    torso[#torso+1]={v[1]/len,v[2]/len,v[3]/len}
+    conf[#conf+1]=(1-w)*a.conf+w*c.conf
+  end
+  print(('flowhmr prop track: %s %s, line in %d/%d capture frames'):format(name,kind,track.found,track.frames))
+  return {torso=torso,conf=conf,kind=kind}
 end
 
 function steps.retarget(name)
@@ -283,6 +320,7 @@ function steps.retarget(name)
     clip_fbx=normalized(baked,p.join(rigs,'clips',name..'.fbx'),'clip'),weapon=weapon_spec(hero),
     -- A loop's last frame runs into its first: the two-handed fix smooths across that seam.
     loop=report.loop and true or nil}
+  if plan.weapon and plan.weapon.two_hand then plan.prop_aim=prop_aim(name,report,plan.weapon)end
   local exe,file=editor(),project()
   local out_dir=p.join(WORK,'retargeted');p.mkdir_p(out_dir)
   plan.result=p.join(out_dir,name..'-'..hero..'.json')
@@ -406,6 +444,9 @@ function steps.add_to_game()
         local weights=j.read(rt).two_hand_weights
         assert(type(weights)=='table'and #weights==#lines,'no two_hand_weights in '..rt..': retarget '..clip..' again')
         added[#added].two_hand.weights=weights
+        -- The right hand's own weights where the video's blade line turns it beyond the two-handed keys.
+        local aim=j.read(rt).two_hand_aim_weights
+        if type(aim)=='table'and #aim==#lines then added[#added].two_hand.aim_weights=aim end
       end
     end
     -- The commandlet reuses an existing library import of the same name: drop ours when the bake is newer.

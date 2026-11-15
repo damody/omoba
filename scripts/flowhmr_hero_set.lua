@@ -194,17 +194,20 @@ local function motion(slot,style,ability,variant,custom)
   end
   -- Empty-handed casters (styles caster) hit the dummy with a thrown spell, not a weapon.
   local dummy=style.class.prop and styles.DUMMY_TARGET or (styles.DUMMY_TARGET:gsub('the weapon visibly hits','the magic visibly hits'))
+  -- Guns and bows shoot it (使用者 2026-11-15「雜賀根本沒有開槍」: the melee sentence had him club and kick the dummy).
+  local action=w.action
+  if grip=='gun'or grip=='bow'then dummy,action=styles.DUMMY_SHOT,styles.SHOT_ACTION end
   if base=='attack'then
     local v=variant or 1
     local own=custom or style.class.attack and v==1 and style.class.attack
     text='From the combat stance, '..at_dummy(own or (styles.ATTACKS[grip]or styles.ATTACKS.default)[v])
-      ..', a big exaggerated basic attack. '..dummy..' '..w.action
+      ..', a big exaggerated basic attack. '..dummy..' '..action
   elseif base=='critical'then
     local v=variant or 1
     local own=custom or style.class.critical and v==1 and style.class.critical
     text='From the combat stance, '..at_dummy(own or (styles.CRITICALS[grip]or styles.CRITICALS.default)[v])
       ..'. A critical hit: far more powerful, violent and exaggerated than a basic attack, like a fighting game super '
-      ..'move, every muscle thrown into it. '..dummy..' '..w.action
+      ..'move, every muscle thrown into it. '..dummy..' '..action
   elseif slot=='cast'then
     text='From the combat stance, performs a sharp, dramatic spell-casting gesture: thrusts the free hand forward with '
       ..'force and channels power for a beat with the whole body tense and the stance wide.'
@@ -326,6 +329,7 @@ local function bake_args(row,plan,face_frame,turn,smooth)
   if row.loop then args[#args+1]='--loop';add('--loop-min',row.loop.min);add('--loop-max',row.loop.max);add('--blend',row.loop.blend)end
   if row.trim then args[#args+1]='--trim';add('--hold',row.hold)end
   add('--retime',row.retime)
+  add('--retime-key',(styles.STRIKE_FRAME[plan.hero]or{})[row.slot])
   local speed=styles.SPEED[row.slot]or(row.ability and styles.SPEED.ability)or 1.0
   if math.abs(speed-1.0)>1e-6 then add('--speed',speed)end
   -- Every slot keeps its feet on the floor. Actions end after the follow-through (the game blends 0.2 s back to idle,

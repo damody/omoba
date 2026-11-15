@@ -269,6 +269,44 @@ def source_hand_lines(source, keys, length, turn_deg):
     return lines, arm, front
 
 
+def source_aim(source, keys, length, turn_deg, aim):
+    # The prop's direction measured on the video (scripts/flowhmr_prop_track.py, 使用者 2026-11-15「武器還是歪的」), per
+    # key: given in the captured torso's frame (right, up, forward), put back on the source clip's own torso and turned into
+    # the hero's component space like the wrists' lines. None where the plan has no track.
+    if not aim or not source:
+        return None
+    half = math.radians(turn_deg) / 2
+    q = (0.0, 0.0, math.sin(half), math.cos(half))
+    n = len(aim['torso'])
+    out = []
+    for i in range(keys):
+        pose = unreal.AnimPoseExtensions.get_anim_pose_at_time(source, length * i / max(1, keys - 1), unreal.AnimPoseEvaluationOptions())
+        get = lambda b: tup_v(unreal.AnimPoseExtensions.get_bone_pose(pose, b, unreal.AnimPoseSpaces.WORLD).translation)
+        right = v_norm(v_sub(get('upperarm_r'), get('upperarm_l')))
+        up = v_sub(get('neck_01'), get('pelvis'))
+        up = v_norm(v_sub(up, v_mul(right, v_dot(up, right))))
+        fwd = v_cross(right, up)       # UE is left-handed: right x up is the front
+        j = min(n - 1, int(round(i * (n - 1) / max(1, keys - 1))))
+        t, c = aim['torso'][j], float(aim['conf'][j])
+        d = v_norm(v_add(v_add(v_mul(right, t[0]), v_mul(up, t[1])), v_mul(fwd, t[2])))
+        out.append((q_rot(q, d), c))
+    # A short smoothing of the confidence so the blend does not pop.
+    conf = [c for _, c in out]
+    return [(d, sum(conf[max(0, k - 3):k + 4]) / len(conf[max(0, k - 3):k + 4])) for k, (d, _) in enumerate(out)]
+
+
+def v_slerp(a, b, t):
+    # From direction a toward b by the share t (unit vectors).
+    dot = max(-1.0, min(1.0, v_dot(a, b)))
+    th = math.acos(dot)
+    if th < 1e-6:
+        return a
+    if th > math.pi - 1e-3:
+        return b if t >= 0.5 else a
+    k0, k1 = math.sin((1 - t) * th) / math.sin(th), math.sin(t * th) / math.sin(th)
+    return v_norm(v_add(v_mul(a, k0), v_mul(b, k1)))
+
+
 def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
     looped = bool(plan.get('loop'))
 
@@ -325,8 +363,13 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
         scores = {sign: agree(sign) for sign in src_lines}
         sign = max(scores, key=scores.get)
         src_lines = src_lines[sign]
+        aim = source_aim(source, keys, length, sign, plan.get('prop_aim'))
+        if aim:
+            result['two_hand_aim_frames'] = sum(1 for _, c in aim if c > 0.5)
         result['two_hand_source_turn_deg'] = sign
         result['two_hand_source_turn_scores'] = {str(k): round(v, 1) for k, v in scores.items()}
+    else:
+        aim = None
     lines, last, spread, from_source, src_used = [], None, 0, 0, []
     for k, row in enumerate(frames):
         rp = v_add(row['hand_r']['p'], q_rot(row['hand_r']['q'], palm_r))
@@ -402,6 +445,11 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
                 lines[k] = v_mul(lines[k], -1.0)
                 flips += 1
         result['two_hand_tip_flipped_frames'] = flips
+        # The video's own line of the prop where it was measured (tip-wise), over the wrists' guess.
+        # The tracker finds the head end by its thick block (flowhmr_prop_track.py), where the wrists' choice above put
+        # Murakami's axe head on the floor (2026-11-16).
+        if aim and spec.get('two_hand_mode') != 'close':
+            lines = [v_slerp(d, a_, c) if c > 0 else d for d, (a_, c) in zip(lines, aim)]
         # The pole's line per key, tip-wise, in component space (before the +-4 key smoothing): add-to-game hands it to
         # the game's OmTwoHandGrip so the game clip holds the spear exactly as this demo does (2026-11-11: the game's own
         # pass has no source wrists, and pointed spread frames forward and flipped tips the demo did not).
@@ -413,6 +461,7 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
     # Elsewhere the clip keeps its own arms; the weights blend the keys in between.
     close = spec.get('two_hand_mode') == 'close'
     weights = [1.0] * len(frames)
+    aim_weights = weights
     if close:
         assert src_lines, 'two_hand_mode close needs the source clip'
         full, none = 0.45 * src_arm, 0.75 * src_arm
@@ -421,17 +470,22 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
             x = min(max((none - n) / max(none - full, 1e-6), 0.0), 1.0)
             raw.append(x * x * (3 - 2 * x))
         weights = [sum(win(raw, k, 6)) / len(win(raw, k, 6)) for k in range(len(raw))]
+        aim_weights = list(weights)
         lines, prev_turn, prev_part, debug = [], None, None, []
         for k, row in enumerate(frames):
             tip = v_norm(v_sub(shaft_point(row, x_right + 1.0), shaft_point(row, x_right)))
             forearms = v_add(v_norm(v_sub(row['hand_l']['p'], row['lowerarm_l']['p'])), v_norm(v_sub(row['hand_r']['p'], row['lowerarm_r']['p'])))
             want = v_norm(forearms) if v_len(forearms) > 0.2 else tip
+            # The video's line of the blade where it was measured: over the forearms (two hands) or the wrist (one hand).
+            if aim and aim[k][1] > 0:
+                want = v_slerp(want if weights[k] > 1e-3 else tip, aim[k][0], aim[k][1])
+                aim_weights[k] = max(weights[k], aim[k][1])
             # Turned from the clip's own blade toward the forearms by the weight. Of the turns that take the blade onto the
             # forearms (the shortest one, then any spin about the blade), the one nearest the previous key's: where the two
             # stand nearly opposite the shortest turn flips its axis from key to key, and a plain average or the shortest
             # turn swung the blade 83-121 degrees in one key (Asai FlashCut).
             debug.append([[round(c, 3) for c in tip], [round(c, 3) for c in want]])
-            if weights[k] <= 1e-3:
+            if aim_weights[k] <= 1e-3:
                 lines.append(tip)
                 prev_turn = prev_part = None
                 continue
@@ -456,7 +510,7 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
                     return (0.0, 0.0, 0.0, 1.0)
                 k_ = math.sin(t * th) / math.sin(th)
                 return (q[0] * k_, q[1] * k_, q[2] * k_, math.cos(t * th))
-            options = [part(full, weights[k]), part(tuple(-c for c in full), weights[k])]
+            options = [part(full, aim_weights[k]), part(tuple(-c for c in full), aim_weights[k])]
             if prev_part is None:
                 chosen = min(options, key=lambda q: math.acos(min(1.0, abs(q[3]))))
             else:
@@ -466,12 +520,13 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
         fallback = lines[0]
         result['two_hand_lines'] = [[round(c, 5) for c in d] for d in lines]
         result['two_hand_weights'] = [round(w, 4) for w in weights]
+        result['two_hand_aim_weights'] = [round(w, 4) for w in aim_weights]
         result['two_hand_close_tip_want'] = debug
         result['two_hand_close_frames'] = sum(1 for w in weights if w > 0.5)
     original = [{b: dict(row[b]) for b in ('hand_r', 'upperarm_l', 'lowerarm_l', 'hand_l', 'clavicle_l', 'lowerarm_r')} for row in frames]
     if fallback:
         for k, row in enumerate(frames):
-            if weights[k] <= 1e-3:
+            if aim_weights[k] <= 1e-3:
                 continue
             window = win(lines, k, 4)
             want = v_norm((sum(d[0] for d in window), sum(d[1] for d in window), sum(d[2] for d in window)))
@@ -546,11 +601,12 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
         for name, world, parent in (('upperarm_l', q_up, row['clavicle_l']['q']), ('lowerarm_l', q_low, q_up),
                                     ('hand_l', q_hand_new, q_low), ('hand_r', row['hand_r']['q'], row['lowerarm_r']['q'])):
             local = q_mul(q_inv(parent), world)
-            if weights[k] < 1.0:
+            w_k = aim_weights[k] if name == 'hand_r' else weights[k]
+            if w_k < 1.0:
                 o = original[k]
                 parent0 = {'upperarm_l': o['clavicle_l']['q'], 'lowerarm_l': o['upperarm_l']['q'], 'hand_l': o['lowerarm_l']['q'],
                            'hand_r': o['lowerarm_r']['q']}[name]
-                local = q_slerp(q_mul(q_inv(parent0), o[name]['q']), local, weights[k])
+                local = q_slerp(q_mul(q_inv(parent0), o[name]['q']), local, w_k)
             pos, rot, scl = out[name]
             pos.append(unreal.Vector(*row[name]['lp']))
             rot.append(unreal.Quat(*local))

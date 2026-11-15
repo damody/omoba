@@ -19,14 +19,15 @@ M.WEAPONS={
   nodachi={weight='medium',hand='both',prop='a very long wooden practice sword (nodachi)'},
   naginata={weight='medium',hand='both',prop='a wooden practice naginata (a pole with a curved blade end)'},
   matchlock={weight='medium',hand='both',prop='a long wooden prop rifle shaped like a matchlock musket',
-    attack='raises the rifle to the shoulder, aims straight ahead and fires with a clear recoil, then lowers it',
+    -- 2026-11-15: the gun attacks of M.ATTACKS (raise, aim, fire with recoil); this short line came out as a club swing.
+    attack=nil,
     critical='drops to one knee, aims carefully straight ahead and fires a heavy shot with a strong recoil, then rises'},
   staff={weight='medium',hand='both',prop='a plain wooden staff'},
   bow={weight='light',hand='r',prop='a long wooden practice bow, no arrows',
     attack='draws the bow quickly toward a target straight ahead, releases, and lowers it',
     critical='draws the bow to full draw with the whole body, holds a moment, and releases a powerful shot straight ahead'},
   short_bow={weight='light',hand='r',prop='a short wooden practice bow, no arrows',
-    attack='snaps the bow up, draws and releases quickly at a target straight ahead',
+    attack=nil,   -- M.ATTACKS.bow (2026-11-15 玉子：普攻要拉弓射箭)
     critical='draws the bow deep with a step forward and releases a powerful shot straight ahead'},
   dual_pistol={weight='light',hand='both',prop='a small wooden prop pistol in each hand',
     attack='snaps one pistol up, fires straight ahead with a small recoil, and brings it back',
@@ -69,7 +70,9 @@ M.POLE_TURN_TRIM={honda_tadakatsu={attack=-9,attack_2=-10,attack_3=-16,critical_
 -- the game's contact on the hero's own skeleton, and on these variants it disagreed with the bake (+ turns the test's
 -- strike by the same degrees; 2026-11-12 巡檢, the variants were not checked before).
 M.STRIKE_TURN_TRIM={date_masamune={attack_3=-32,critical_2=-17},hattori_hanzo={critical_2=-109},kashin_koji={attack_2=-26,critical_3=-21},
-  saika_magoichi={critical_3=84},murakami_yoshikiyo={critical=41,attack_2=-22}}
+  -- attack: the rifle aims ~78 degrees left of the captured torso (a shooter stands side-on); the body turns so the
+  -- barrel, not the chest, faces the target (flowhmr_prop_track.py; 2026-11-16 A 驗收：R 槍直立沒有擊發).
+  saika_magoichi={critical_3=84,attack=78,attack_3=81,aim_attack=43},murakami_yoshikiyo={critical=41,attack_2=-22}}
 M.FACE_POLE={great_spear=true,cross_spear=true,naginata=true}
 M.GRIP_OF={great_spear='pole',cross_spear='pole',naginata='pole',staff='pole',club='axe',war_axe='axe',katana='blade',
   nodachi='blade',tanto='blade',bow='bow',short_bow='bow',matchlock='gun',dual_pistol='gun',caster='caster'}
@@ -139,6 +142,9 @@ M.DEMO_PLAYBACK_SLOT={move=1.0}
 -- 使用者 2026-11-11: 攻擊／爆擊動作的時間要一致. Every attack variant (and every critical variant) is warped to the same
 -- length with its strike at the same moment (flowhmr_to_library --retime SECONDS:IMPACT), so one impact/contact fits all.
 M.RETIME={attack='1.2:0.45',critical='2.0:0.9'}
+-- The strike's capture frame where the hand speed picks the wrong moment (flowhmr_to_library --retime-key): a gun's
+-- shot (the recoil), a bow's release. Read off each video (30 fps frames of the FlowHMR transcode).
+M.STRIKE_FRAME={}
 
 -- A status's own attacks (a slot set: the overlay plays <set>_idle, <set>_attack, <set>_critical, AOmAnimatedUnitActor
 -- SelectNativeAnimationSlot). base names the slot whose prompt, timing and facing they follow; motion replaces its blow.
@@ -147,7 +153,8 @@ M.EXTRA_SLOTS={
   saika_magoichi={
     {slot='aim_attack',base='attack',start_pose=false,motion='drops onto one knee into a steady kneeling sniper position, braces the long '
       ..'rifle tight against the shoulder with the cheek on the stock, takes a short dead-still aim at the wooden training '
-      ..'dummy and fires one precise shot with a sharp recoil that jolts the shoulder back, staying kneeling and aimed after the shot'},
+      ..'dummy and fires one precise shot with a sharp, clearly visible recoil that jolts the shoulder and head back and kicks the '
+      ..'muzzle up, staying kneeling and aimed after the shot. Never swings the rifle and never touches the dummy'},
     {slot='aim_critical',base='critical',start_pose=false,motion='drops onto one knee into a low kneeling sniper position, braces the long '
       ..'rifle hard against the shoulder, holds a long deadly-still aim at the wooden training dummy, then fires a devastating '
       ..'heavy shot whose huge recoil rocks the whole upper body back, staying kneeling'},
@@ -187,6 +194,13 @@ M.DUMMY_FRONT_EDIT='Add one wooden martial arts training dummy standing on the f
   ..'including its base. Keep the person exactly as they are.'
 M.FACE_FRONT='The chest and hips face the camera squarely and the blow goes straight toward the camera the whole time: '
   ..'never turns sideways to the camera, never turns the back to the camera, never spins around.'
+-- Guns and bows shoot the dummy from where they stand (used instead of DUMMY_TARGET for those grips).
+M.DUMMY_SHOT='The wooden training dummy is the target, a few steps away in front: a shot from a distance, the weapon '
+  ..'aimed straight at it the whole time. Never walks up to it, never swings, clubs or hits with the weapon, never '
+  ..'kicks or punches. The shot is a real, committed one: the aim is steady and the recoil or release is big and clearly '
+  ..'visible, the eyes locked on the dummy.'
+M.SHOT_ACTION='Crisp and readable: a quick raise, a short dead-still aim, then the shot with its recoil or release clearly '
+  ..'visible, held for a beat afterwards. Video game action style, big readable silhouettes, no slow motion.'
 M.DUMMY_TARGET='Every blow is a real, committed strike that actually lands on the wooden training dummy standing in front: '
   ..'the weapon visibly hits the dummy and the dummy shakes from the impact. A real fight against a target, not a '
   ..'demonstration or a kata, the eyes locked on the dummy the whole time.'
@@ -220,6 +234,19 @@ M.ATTACKS={
   caster={'snaps the right arm forward and flings a bolt of magic from the open hand at a target straight ahead in a short, fast throw',
     'whips the right hand forward in a quick sidearm throw, hurling a spark of magic at a target straight ahead',
     'steps in and flicks both hands forward from the chest, casting a burst of magic at a target straight ahead'},
+  -- 使用者 2026-11-15「雜賀的普攻和狙擊模式動作都不及格，根本沒有開槍」: every shot raises and aims, then fires with recoil.
+  gun={'snaps the rifle up to the right shoulder in one quick motion, the butt pressed into the shoulder, the cheek down '
+      ..'on the stock and the left hand under the barrel, aims along the barrel straight ahead for a short dead-still beat, '
+      ..'then fires: a sharp recoil kicks the shoulder and head back and the muzzle jumps up, then holds the aim',
+    'swings the rifle up level in both hands, aims straight ahead along the barrel and fires a fast shot with a hard '
+      ..'recoil that jolts the arms and shoulders back',
+    'steps forward, shoulders the rifle fast with the cheek on the stock, aims straight ahead for a short beat and fires a '
+      ..'snap shot whose strong recoil kicks the shoulder back and the muzzle up, then brings the rifle back down to the ready position'},
+  bow={'raises the bow with the left arm straight out, draws the string all the way back to the cheek with the right hand, '
+      ..'aims straight ahead for a short beat and releases: the right hand flies back past the ear and the bow arm stays '
+      ..'pointed straight ahead',
+    'draws and releases fast twice in a row straight ahead, the right hand snapping back past the cheek each time',
+    'steps forward, raises the bow, draws deep to the cheek, aims straight ahead and releases with the right hand flying back'},
   default={'throws a fast, hard straight punch with a big step forward at an opponent straight ahead',
     'throws a wide, powerful hook with the whole body turning',
     'snaps a fast high kick forward'},

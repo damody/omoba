@@ -63,6 +63,8 @@ parser.add_argument('--start-pose', default=None,
 parser.add_argument('--start-blend', type=int, default=8)
 parser.add_argument('--ground', action='store_true',
                     help='lift the pelvis on frames where a foot would go under the floor (bake twice: measure, then lift)')
+parser.add_argument('--retime-key', type=float, default=None,
+                    help='capture frame of the strike for --retime instead of the hand-speed guess (a gun's shot: the raise is faster)')
 parser.add_argument('--retime', default=None,
                     help='SECONDS:IMPACT, a trimmed action is warped to last SECONDS with its strike at IMPACT seconds')
 parser.add_argument('--retime-windup', type=float, default=1.5,
@@ -267,6 +269,9 @@ if args.retime and not loop_report:
     while s_ > 0 and speed_[s_ - 1] >= 0.5 * speed_[top]:
         s_ -= 1
     key = first + s_ + 0.5
+    if args.retime_key is not None:
+        # 使用者 2026-11-15「雜賀根本沒有開槍」: the fastest hand is the rifle going up, so the shot itself fell outside the cut.
+        key = min(max(float(args.retime_key), first + 1.0), last - 1.0)
     before_n = impact * FPS * args.retime_windup
     after_n = (length - impact) * FPS
     # Never before the trimmed action's start (2026-11-11 A 特效維護: a short wind-up padded with the standing guard before
