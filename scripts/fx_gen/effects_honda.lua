@@ -34,21 +34,21 @@ return function(E)
       bounds = ("box(%s, %s, -20.0, %s, %s, 800.0)"):format(-edge / 2 - 60, -edge / 2 - 60, edge / 2 + 60, edge / 2 + 60),
       emitters = {
         F.debug_range(525),
-        F.dark({ name = "NE_Shade", comment = "The whole area pressed iron-dark, 55 %, 1.0 s.", from = edge * 0.95, to = edge, life = 1.0, alpha = 0.55, rgb = IRON }),
-        F.dark({ name = "NE_Crater", comment = "Crater 380 cm at the spear, 85 %, 1.2 s.", from = 340, to = 400, life = 1.2, alpha = 0.85, rgb = IRON, z = 3 }),
-        F.shape({ name = "NE_Shock", comment = "Shock ring 140 cm -> the 525 edge in 0.3 s, eroding.", material = "gen_shape_ring", face = "ground", z = 6, life = 0.32,
+        F.dark({ z = 22, name = "NE_Shade", comment = "The whole area pressed iron-dark, 55 %, 1.0 s.", from = edge * 0.95, to = edge, life = 1.0, alpha = 0.55, rgb = IRON }),
+        F.dark({ name = "NE_Crater", comment = "Crater 380 cm at the spear, 85 %, 1.2 s.", from = 340, to = 400, life = 1.2, alpha = 0.85, rgb = IRON, z = 23 }),
+        F.shape({ name = "NE_Shock", comment = "Shock ring 140 cm -> the 525 edge in 0.3 s, eroding.", material = "gen_shape_ring", face = "ground", z = 26, life = 0.32,
           from = 140, to = edge, ease = "out", rot = "random", color = L.tint(3.0, F.FADE) }),
-        F.shape({ name = "NE_Edge", comment = "Edge ring at the border, held 0.8 s: the slowed zone.", material = "gen_shape_ring", face = "ground", z = 7, life = 0.85,
+        F.shape({ name = "NE_Edge", comment = "Edge ring at the border, held 0.8 s: the slowed zone.", material = "gen_shape_ring", face = "ground", z = 27, life = 0.85,
           at = 0.12, from = edge * 0.96, to = edge, ease = "out", rot = "random", color = L.tint(2.2, "saturate(4.0 * " .. F.FADE .. ") * " .. F.FADE) }),
         F.shape({ name = "NE_Cracks", comment = "5 cracks of red light lying on the floor through the spear, half the area long, 0.6 s (r2: full-length thin cracks read as scribbles).", material = "gen_shape_bolt", face = "ground",
-          z = 5, count = 5, life = { 0.45, 0.65 }, from = edge * 0.28, to = edge * 0.32, w = 0.18, h = 1.0, rot = "random", color = L.tint(2.2, F.FADE .. " * " .. F.FADE) }),
-        F.shape({ name = "NE_Strike", comment = "White-hot strike 300 -> 440 cm at the spear, 0.14 s.", material = "gen_shape_glow", z = 40, camera = 30, life = 0.14,
+          z = 25, count = 5, life = { 0.45, 0.65 }, from = edge * 0.28, to = edge * 0.32, w = 0.18, h = 1.0, rot = "random", color = L.tint(2.2, F.FADE .. " * " .. F.FADE) }),
+        F.shape({ name = "NE_Strike", comment = "White-hot strike 300 -> 440 cm at the spear, 0.14 s, pulled 160 toward the camera (r10: its lower half went into the ground as a straight edge).", material = "gen_shape_glow", z = 40, camera = 160, life = 0.14,
           from = 300, to = 440, color = rgb(WHITE_HOT, F.FADE) }),
         F.bolts({ name = "NE_BoltMain", comment = "The great bolt down the spear, 760 cm tall.", count = 1, h = 760, w = 200, k = 3.9 }),
         F.bolts({ name = "NE_BoltsA", comment = "6 bolts striking over the area at once.", count = 6, at = 0.02, r = radius(525) * 0.85, h = 520, w = 140, k = 3.3 }),
         F.bolts({ name = "NE_BoltsB", comment = "5 more a beat later, the thunder rolling on.", count = 5, at = 0.14, r = radius(525) * 0.85, h = 440, w = 120, k = 2.8 }),
-        F.fling({ name = "NE_Sparks", comment = "10 short red sparks thrown out low (r2: long fast ones crossed the screen).", count = 10, z = 30, radius = 40, speed = { 600, 1200 }, up = 200, drag = 5.0,
-          life = { 0.18, 0.3 }, size = { 10, 60 }, color = L.tint(5.0, F.FADE) }),
+        F.fling({ material = "gen_shape_glow", tumble = 1, name = "NE_Sparks", comment = "10 short red sparks thrown out low (r2: long fast ones crossed the screen).", count = 10, z = 30, radius = 40, speed = { 600, 1200 }, up = 200, drag = 5.0,
+          life = { 0.18, 0.3 }, size = { 24, 24 }, color = L.tint(5.0, F.FADE) }),
         F.fling({ name = "NE_Chips", comment = "10 rock chips thrown up, tumbling and falling.", material = "gen_shape_shard", tumble = 720, keep = true, count = 10, z = 20, radius = 50,
           speed = { 250, 550 }, up = 450, drag = 0.8, gravity = 2200, life = { 0.45, 0.65 }, size = { 16, 26 }, color = rgb(ROCK, "1.0 * " .. F.HOLD) }),
         L.emitter({ name = "NE_Dust", comment = "10 dust puffs rolling out low (ALICE T_Smoke_01, 4 x 4 crossfaded).", material = "gen_alice_smoke", life = { 0.7, 1.0 }, count = 10,
@@ -89,8 +89,8 @@ return function(E)
           life = 0.12, from = 320, to = 200, w = 0.32, h = 1.0, rot = 20, color = rgb({ 4.0, 2.8, 1.0 }, F.FADE, 1.2) }),
         F.shape({ name = "NE_StarH", comment = "The star's crossing arm, 260 cm.", material = "gen_shape_shard", z = 100, camera = 65, life = 0.12, from = 260, to = 160,
           w = 0.32, h = 1.0, rot = 110, color = rgb({ 4.0, 2.8, 1.0 }, F.FADE, 1.2) }),
-        F.fling({ name = "NE_Metal", comment = "18 white-gold metal sparks all round.", count = 18, z = 100, radius = 15, speed = { 500, 1100 }, drag = 4.5,
-          life = { 0.18, 0.32 }, size = { 7, 70 }, color = rgb({ 4.0, 3.0, 1.4 }, F.FADE), camera = 45 }),
+        F.fling({ material = "gen_shape_glow", tumble = 1, name = "NE_Metal", comment = "18 white-gold metal sparks all round.", count = 18, z = 100, radius = 15, speed = { 500, 1100 }, drag = 4.5,
+          life = { 0.18, 0.32 }, size = { 28, 28 }, color = rgb({ 4.0, 3.0, 1.4 }, F.FADE), camera = 45 }),
       },
     })
   end
@@ -112,16 +112,16 @@ return function(E)
       emitters = {
         F.debug_range(365, 0.6),
         F.dark({ name = "NE_Core", comment = "Dark chaos core 200 cm at the body, 0.25 s.", face = "camera", z = 100, camera = 40, from = 170, to = 230, life = 0.25, alpha = 0.8, rgb = IRON }),
-        F.shape({ name = "NE_Flash", comment = "White-hot red flash 260 -> 360 cm, 0.09 s (r7: the blast's first frame).", material = "gen_shape_glow", z = 100, camera = 45, life = 0.09,
-          from = 260, to = 360, color = rgb(WHITE_HOT, F.FADE, 1.3) }),
+        F.shape({ name = "NE_Flash", comment = "Hot red flash 160 -> 220 cm, 0.07 s (r7: the blast's first frame; review 2026-11-15: 360 white covered the foe).", material = "gen_shape_glow", z = 100, camera = 45, life = 0.07,
+          from = 160, to = 220, color = rgb(WHITE_HOT, F.FADE, 0.8) }),
         -- r7 (2026-11-14 user review: "混沌擴散要有爆破感"): a fireball blowing out of the struck foe, a scorch and dust
         -- blown low over the floor toward the splash range, debris and dark smoke thrown out.
-        F.shape({ name = "NE_Fireball", comment = "Fireball 140 -> 460 cm blowing out, red-orange, 0.22 s.", material = "gen_shape_glow", z = 100, camera = 35, life = 0.22,
-          from = 140, to = 460, ease = "out", color = rgb({ 4.0, 0.9, 0.2 }, F.FADE .. " * " .. F.FADE, 1.2) }),
-        F.shape({ name = "NE_Blast", comment = "Hot red blast shell 120 -> 400 cm, eroding as it grows, 0.2 s.", material = "gen_shape_shell", z = 100, camera = 38, life = 0.2,
-          from = 120, to = 400, ease = "out", rot = "random", color = L.tint(5.0, F.FADE) }),
-        F.dark({ name = "NE_Scorch", comment = "Blast scorch 260 cm under the foe, 75 %, 0.6 s (a hit is no area: no ring).", from = 220, to = 280, life = 0.6, alpha = 0.75,
-          rgb = IRON, z = 3 }),
+        F.shape({ name = "NE_Fireball", comment = "Fireball 120 -> 320 cm blowing out, red-orange, 0.2 s (review 2026-11-15: 460 hid the foe).", material = "gen_shape_glow", z = 100, camera = 35, life = 0.2,
+          from = 120, to = 320, ease = "out", color = rgb({ 4.0, 0.9, 0.2 }, F.FADE .. " * " .. F.FADE, 1.2) }),
+        F.shape({ name = "NE_Blast", comment = "Hot red blast shell 120 -> 340 cm, eroding as it grows, 0.2 s.", material = "gen_shape_shell", z = 100, camera = 38, life = 0.2,
+          from = 120, to = 340, ease = "out", rot = "random", color = L.tint(5.0, F.FADE) }),
+        F.dark({ z = 22, name = "NE_Scorch", comment = "Blast scorch 260 cm under the foe, 75 %, 0.6 s (a hit is no area: no ring).", from = 220, to = 280, life = 0.6, alpha = 0.75,
+          rgb = IRON }),
         F.fling({ name = "NE_Dustwave", comment = "12 dust puffs blown out low over the floor toward the splash range.", material = "gen_alice_smoke", tumble = 90, count = 12,
           z = 25, shape = "ring", radius = 60, speed = { reach * 0.9, reach * 1.4 }, drag = 4.0, life = { 0.35, 0.5 }, size = { 90, 90 },
           color = "float4(0.3, 0.2, 0.17, 0.5 * sin(Particles.NormalizedAge * 3.14159))" }),
@@ -137,10 +137,10 @@ return function(E)
             L.color("float4(0.22, 0.1, 0.08, 0.6 * sin(Particles.NormalizedAge * 3.14159))") } }),
         F.bolts({ name = "NE_Burst", comment = "5 red bolts 260 cm bursting round it.", count = 5, r = 110, h = 260, w = 80, k = 3.6, life = { 0.12, 0.18 } }),
         F.bolts({ name = "NE_Centre", comment = "One bolt 300 cm through the body.", count = 1, h = 300, w = 90, k = 4.0, camera = 50, life = { 0.1, 0.14 } }),
-        F.shape({ name = "NE_Floor", comment = "Red light on the floor out toward the splash range, 0.3 s (a soft disc, not a ring).", material = "gen_shape_glow", face = "ground", z = 4,
+        F.shape({ name = "NE_Floor", comment = "Red light on the floor out toward the splash range, 0.3 s (a soft disc, not a ring).", material = "gen_shape_glow", face = "ground", z = 24,
           life = 0.3, from = reach * 0.4, to = reach, ease = "out", color = L.tint(1.6, F.FADE) }),
-        F.fling({ name = "NE_Sparks", comment = "20 red-hot sparks blown out (r7: 10 slower ones read as crackle, not a blast).", count = 20, z = 100, radius = 20, speed = { 700, 1300 }, drag = 5.0,
-          life = { 0.16, 0.26 }, size = { 7, 75 }, color = L.tint(5.0, F.FADE), camera = 45 }),
+        F.fling({ material = "gen_shape_glow", tumble = 1, name = "NE_Sparks", comment = "20 red-hot sparks blown out (r7: 10 slower ones read as crackle, not a blast).", count = 20, z = 100, radius = 20, speed = { 700, 1300 }, drag = 5.0,
+          life = { 0.16, 0.26 }, size = { 30, 30 }, color = L.tint(5.0, F.FADE), camera = 45 }),
       },
     })
   end
@@ -157,9 +157,11 @@ return function(E)
       loop = "Infinite", dur = 1.0,
       bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 200.0)",
       emitters = {
-        F.shape({ name = "NE_Floor", comment = "Dim red floor glow 170 cm, breathing.", material = "gen_shape_glow", face = "ground", z = 4, life = 0.8, rate = 2.5, loop = "Infinite",
-          from = 160, to = 180, color = L.tint(1.2, F.PULSE) }),
-        F.bolts({ name = "NE_Crackle", comment = "4 small red bolts a second at the feet.", rate = 4, loop = "Infinite", r = 40, h = 90, w = 36, k = 4.0, life = { 0.08, 0.12 } }),
+        F.dark({ z = 20, name = "NE_Shade", comment = "Iron-dark disc 260 cm under the foe, alpha 0.5 (r11: the red glow alone never read on grass; at z 45 it rose to the waist: the system's Z is the actor's).", from = 250, to = 270, life = 1.0, rate = 1.5, loop = "Infinite",
+          alpha = 0.5, rgb = IRON, curve = F.PULSE }),
+        F.shape({ name = "NE_Floor", comment = "Dim red floor glow 230 cm on the dark disc, breathing.", material = "gen_shape_glow", face = "ground", z = 22, life = 0.8, rate = 2.5, loop = "Infinite",
+          from = 220, to = 240, color = L.tint(1.2, F.PULSE) }),
+        F.bolts({ name = "NE_Crackle", comment = "8 small low red bolts a second over the disc (r11: 6 at the feet only).", rate = 8, loop = "Infinite", r = 100, h = 60, w = 36, k = 4.0, life = { 0.08, 0.12 } }),
       },
     })
   end
@@ -188,23 +190,23 @@ return function(E)
   E.a07d_rouse = function(L)
     local function sweep(name, comment, offset, size, z, face)
       return F.shape({ name = name, comment = comment, material = "gen_shape_arc", face = face, z = z, camera = face == nil and 40 or nil, life = 0.45,
-        from = size * 0.9, to = size, rot = offset, spin = 540, color = L.tint(4.0, F.PULSE) })
+        from = size * 0.9, to = size, rot = offset, spin = 540, color = L.tint(2.2, F.PULSE) }) -- r9: 4.0 read faint; r10: 6.0 read gold-orange (7.5: keep red near 1, a dark floor under it)
     end
     return L.system({
       name = "NS_gen_a07d_rouse",
       comment = "A07 奮起 (redesign 2026-11-13): dark floor, two crescents sweeping on the floor, one round the body, flash, rising embers; 0.7 s.",
-      props = { "Color Tint = (1.0, 0.2, 0.06, 1.0)" },
+      props = { "Color Tint = (1.0, 0.08, 0.03, 1.0)" }, -- r11: (1.0, 0.38, 0.06) in the registry read gold-orange; the main red
       dur = 0.9,
       bounds = "box(-260.0, -260.0, -20.0, 260.0, 260.0, 400.0)",
       emitters = {
-        F.dark({ name = "NE_Shade", comment = "Floor pressed dark 320 cm.", from = 300, to = 330, life = 0.6, alpha = 0.55, rgb = IRON }),
-        sweep("NE_SweepA", "Crescent 380 cm sweeping round on the floor.", 0, 380, 6, "ground"),
-        sweep("NE_SweepB", "The second crescent, opposite.", 180, 380, 7, "ground"),
-        sweep("NE_SweepBody", "Crescent 280 cm round the body, facing the camera.", 90, 280, 100, nil),
+        F.dark({ z = 22, name = "NE_Shade", comment = "Floor pressed dark 320 cm.", from = 300, to = 330, life = 0.6, alpha = 0.55, rgb = IRON }),
+        sweep("NE_SweepA", "Crescent 380 cm sweeping round on the floor.", 0, 380, 26, "ground"),
+        sweep("NE_SweepB", "The second crescent, opposite.", 180, 380, 27, "ground"),
+        sweep("NE_SweepBody", "Crescent 320 cm round the body, facing the camera.", 90, 320, 100, nil),
         F.shape({ name = "NE_Flash", comment = "Body flash 160 -> 240 cm, 0.16 s.", material = "gen_shape_glow", z = 100, camera = 45, life = 0.16, from = 160, to = 240,
           color = L.tint(2.4, F.FADE) }),
-        F.fling({ name = "NE_Embers", comment = "18 red embers rising round him.", count = 18, at = 0.1, shape = "ring", radius = 80, z = 20, speed = { 20, 80 }, up = 560,
-          drag = 1.8, life = { 0.35, 0.6 }, size = { 8, 60 }, color = L.tint(5.0, F.FADE) }),
+        F.fling({ material = "gen_shape_glow", tumble = 1, name = "NE_Embers", comment = "18 red embers rising round him.", count = 18, at = 0.1, shape = "ring", radius = 80, z = 20, speed = { 20, 80 }, up = 560,
+          drag = 1.8, life = { 0.35, 0.6 }, size = { 24, 24 }, color = L.tint(2.4, F.FADE) }), -- r11: 5.0 x the tint read gold
       },
     })
   end
@@ -216,16 +218,16 @@ return function(E)
     return L.system({
       name = "NS_gen_a07d_roused",
       comment = "A07 奮起 status (redesign 2026-11-13): faint red heat ring breathing at the feet, rising embers; loops.",
-      props = { "Color Tint = (1.0, 0.2, 0.06, 1.0)" },
+      props = { "Color Tint = (1.0, 0.08, 0.03, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-180.0, -180.0, -20.0, 180.0, 180.0, 320.0)",
       emitters = {
-        F.dark({ name = "NE_Shade", comment = "Feet pressed dark 200 cm, so the red reads on a sunny floor.", from = 190, to = 210, life = 1.2, rate = 1.2, loop = "Infinite",
-          alpha = 0.4, rgb = IRON, curve = F.PULSE }),
+        F.dark({ z = 22, name = "NE_Shade", comment = "Feet pressed dark 280 cm, past the team ring, so the red reads on a sunny floor (r11: 200 at 0.4 never read).", from = 270, to = 290, life = 1.2, rate = 1.2, loop = "Infinite",
+          alpha = 0.6, rgb = IRON, curve = F.PULSE }),
         F.shape({ name = "NE_Heat", comment = "Red heat glowing on the floor 210 cm, breathing, 1.2 s each (r5: a soft disc, not a ring: only an area draws a ring).", material = "gen_shape_glow",
-          face = "ground", z = 4, life = 1.2, rate = 1.6, loop = "Infinite", from = 200, to = 220, color = L.tint(2.4, "0.6 * " .. F.PULSE) }),
-        F.fling({ name = "NE_Embers", comment = "9 red embers a second rising.", rate = 9, loop = "Infinite", shape = "ring", radius = 60, z = 20, speed = { 5, 20 }, up = 320,
-          drag = 1.0, life = { 0.5, 0.8 }, size = { 7, 50 }, color = L.tint(5.0, F.FADE) }),
+          face = "ground", z = 24, life = 1.2, rate = 1.6, loop = "Infinite", from = 270, to = 290, color = L.tint(1.4, F.PULSE) }),
+        F.fling({ material = "gen_shape_glow", tumble = 1, name = "NE_Embers", comment = "14 red embers a second rising.", rate = 14, loop = "Infinite", shape = "ring", radius = 60, z = 20, speed = { 5, 20 }, up = 320,
+          drag = 1.0, life = { 0.5, 0.8 }, size = { 26, 26 }, color = L.tint(2.4, F.FADE) }),
         F.bolts({ name = "NE_Sparks", comment = "A small red bolt at the feet now and then (1.5 a second), the thunder still in him.", rate = 1.5, loop = "Infinite",
           r = 50, h = 140, w = 50, k = 3.0, life = { 0.08, 0.12 } }),
       },
@@ -262,19 +264,19 @@ return function(E)
       dur = 0.8,
       bounds = "box(-220.0, -220.0, -20.0, 220.0, 220.0, 420.0)",
       emitters = {
-        F.dark({ name = "NE_Shade", comment = "Floor pressed dark 280 cm.", from = 270, to = 290, life = 0.6, alpha = 0.5, rgb = IRON }),
+        F.dark({ z = 22, name = "NE_Shade", comment = "Floor pressed dark 280 cm.", from = 270, to = 290, life = 0.6, alpha = 0.5, rgb = IRON }),
         F.shape({ name = "NE_Spear", comment = "Upright gold bar 60 x 380 cm at the spear.", material = "gen_shape_beam", x = 20, z = 190, camera = 45, life = 0.32,
           from = 380, to = 360, w = 0.16, h = 1.0, color = rgb(GOLD, F.FADE) }),
         F.shape({ name = "NE_Shell", comment = "Thick gold shell 330 -> 250 cm closing on the body and held, 0.8 s (r3: a thin 0.5 s ring read as nothing).", material = "gen_shape_shell",
           z = 100, camera = 35, life = 0.8, from = 330, to = 250, ease = "out", rot = "random", color = rgb(GOLD, "0.9 * " .. F.HOLD) }),
         F.shape({ name = "NE_ShellFill", comment = "Faint gold inside the shell, 250 cm, 0.8 s.", material = "gen_shape_glow", z = 100, camera = 30, life = 0.8, from = 300, to = 250,
           color = rgb(GOLD, "0.3 * " .. F.HOLD, 0.6) }),
-        F.shape({ name = "NE_Ring", comment = "Floor ring 320 -> 150 cm, closing.", material = "gen_shape_ring", face = "ground", z = 4, life = 0.4, from = 320, to = 150,
+        F.shape({ name = "NE_Ring", comment = "Floor ring 320 -> 150 cm, closing.", material = "gen_shape_ring", face = "ground", z = 24, life = 0.4, from = 320, to = 150,
           ease = "out", rot = "random", color = rgb(GOLD, F.FADE) }),
         F.shape({ name = "NE_Brace", comment = "Gold flash 200 -> 100 cm at the brace.", material = "gen_shape_glow", at = 0.18, z = 110, camera = 45, life = 0.12, from = 200, to = 100,
           color = rgb({ 4.0, 2.2, 0.5 }, F.FADE, 0.7) }),
-        F.fling({ name = "NE_Glance", comment = "12 gold sparks glancing off the shell.", count = 12, at = 0.18, z = 100, radius = 110, speed = { 250, 550 }, drag = 4.0,
-          life = { 0.18, 0.3 }, size = { 6, 44 }, color = rgb(GOLD, F.FADE), camera = 40 }),
+        F.fling({ material = "gen_shape_glow", tumble = 1, name = "NE_Glance", comment = "12 round gold sparks glancing off the shell.", count = 12, at = 0.18, z = 100, radius = 110, speed = { 250, 550 }, drag = 4.0,
+          life = { 0.18, 0.3 }, size = { 18, 18 }, color = rgb(GOLD, F.FADE), camera = 40 }),
         golden_body(L, { life = 0.7, k = 1.1, once = true }),
       },
     })
@@ -293,10 +295,10 @@ return function(E)
         F.shape({ name = "NE_Shell", comment = "Gold shell 250 cm round him, breathing, while the guard lasts (r3: without it the guard could not be seen).", material = "gen_shape_shell",
           z = 100, camera = 35, life = 1.2, rate = 1.6, loop = "Infinite", from = 245, to = 255, rot = "random", color = rgb(GOLD, "0.55 * " .. F.PULSE) }),
         golden_body(L, { k = 1.0 }),
-        F.fling({ name = "NE_Motes", comment = "14 gold motes a second rising off the body.", rate = 14, loop = "Infinite", shape = "ring", radius = 45, z = 20, speed = { 5, 20 },
-          up = 380, drag = 1.0, life = { 0.4, 0.7 }, size = { 8, 55 }, color = rgb({ 4.0, 3.0, 1.2 }, F.FADE) }),
-        F.shape({ name = "NE_Glints", comment = "6 small cross glints a second on the body.", material = "gen_shape_shard", rate = 6, loop = "Infinite", life = 0.2, z = 100,
-          camera = 55, from = 40, to = 40, w = 1.0, h = 1.0, rot = "random", color = rgb({ 4.0, 3.6, 2.4 }, F.PULSE),
+        F.fling({ material = "gen_shape_glow", name = "NE_Motes", comment = "10 round gold motes a second drifting up off the body (review 2026-11-15: fast and velocity-stretched they read as the generic buff's white rising lines).", rate = 10, loop = "Infinite", shape = "ring", radius = 45, z = 20, speed = { 5, 20 },
+          up = 120, drag = 1.0, tumble = 1, life = { 0.5, 0.8 }, size = { 10, 10 }, color = rgb(GOLD, F.FADE) }),
+        F.shape({ name = "NE_Glints", comment = "6 small gold four-point glints a second on the body (review 2026-11-15: the shard read as opaque white diamonds).", material = "gen_alice_star4", rate = 6, loop = "Infinite", life = 0.2, z = 100,
+          camera = 55, from = 30, to = 30, w = 1.0, h = 1.0, rot = "random", color = rgb(GOLD, "0.8 * " .. F.PULSE),
           spawn = { "ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = 55.0);" } }),
       },
     })
@@ -306,11 +308,13 @@ return function(E)
   -- `a07t_eyes` (戰國最強, the status while it lasts). Strength 5 at the start, 3 while it lasts. The start, once: a
   -- great red bolt crashing down on him, a shock ring and the floor pressed dark (the signature picture of the ult).
   -- Then, looping: red bolts crawling over his skinned body (sampled from the mesh surface), red eyes burning under
-  -- the helmet, a war aura of red streaks rising, a dark pulse at the feet.
+  -- the helmet, a war aura of red streaks rising, a dark pulse at the feet. Ground layers sit 20 cm up (review
+  -- 2026-11-15: at 2-7 cm uneven terrain cut them into straight edges). The eyes: the system's Z is the actor's, not
+  -- the floor (r: at 166 they floated over the helmet); the face is about 105 over it.
   E.a07t_strongest = function(L)
     local function eye(name, y)
       return F.shape({ name = name, comment = "Eye glow 34 cm, flickering.", material = "gen_shape_glow", life = 0.25, rate = 8, loop = "Infinite", x = 14, y = y,
-        z = 166, camera = 60, from = 36, to = 24, color = rgb({ 4.0, 0.5, 0.25 }, F.PULSE) })
+        z = 105, camera = 60, from = 30, to = 20, color = rgb({ 4.0, 0.5, 0.25 }, F.PULSE) })
     end
     local function skin(name, comment, material, rate, life, w, h, camera, sort, color)
       return L.emitter({ name = name, comment = comment, material = material, life = life, rate = rate, loop = "Infinite", gpu = true,
@@ -327,15 +331,15 @@ return function(E)
       bounds = "box(-500.0, -500.0, -20.0, 500.0, 500.0, 900.0)",
       emitters = {
         -- The start (emitters that play once inside the looping system).
-        F.dark({ name = "NE_AwakeShade", comment = "Once: floor pressed dark 600 cm.", from = 560, to = 620, life = 0.9, alpha = 0.6, rgb = IRON }),
+        F.dark({ z = 22, name = "NE_AwakeShade", comment = "Once: floor pressed dark 600 cm.", from = 560, to = 620, life = 0.9, alpha = 0.6, rgb = IRON }),
         F.bolts({ name = "NE_AwakeBolt", comment = "Once: a great red bolt 900 cm crashing down on him.", count = 1, h = 900, w = 240, k = 4.1, life = { 0.22, 0.26 } }),
         F.bolts({ name = "NE_AwakeBolts", comment = "Once: 4 smaller bolts round him a beat later.", count = 4, at = 0.1, r = 200, h = 500, w = 130, k = 3.0 }),
         F.shape({ name = "NE_AwakeFloor", comment = "Once: the floor lit red 160 -> 700 cm in 0.35 s (r5: a soft disc, not a shock ring: a buff is not an area).", material = "gen_shape_glow",
-          face = "ground", z = 6, life = 0.35, from = 160, to = 700, ease = "out", color = L.tint(2.4, F.FADE) }),
-        F.shape({ name = "NE_AwakeFlash", comment = "Once: white-hot flash 360 cm on him.", material = "gen_shape_glow", z = 120, camera = 40, life = 0.16, from = 300, to = 400,
+          face = "ground", z = 45, life = 0.35, from = 160, to = 700, ease = "out", color = L.tint(2.4, F.FADE) }), -- r10: at 26 the grass covered it
+        F.shape({ name = "NE_AwakeFlash", comment = "Once: white-hot flash 360 cm on him, pulled 160 toward the camera (r10: cut by the ground).", material = "gen_shape_glow", z = 120, camera = 160, life = 0.16, from = 300, to = 400,
           color = rgb(WHITE_HOT, F.FADE) }),
         -- While it lasts.
-        F.dark({ name = "NE_Shade", comment = "Dark pulse 230 cm at the feet.", from = 210, to = 250, life = 1.0, rate = 2, loop = "Infinite", alpha = 0.45, rgb = IRON,
+        F.dark({ z = 22, name = "NE_Shade", comment = "Dark pulse 230 cm at the feet.", from = 210, to = 250, life = 1.0, rate = 2, loop = "Infinite", alpha = 0.45, rgb = IRON,
           curve = F.PULSE }),
         F.fling({ name = "NE_Aura", comment = "6 red streaks a second rising off him.", rate = 6, loop = "Infinite", shape = "ring", radius = 50, z = 20, speed = { 5, 25 },
           up = 560, drag = 1.2, life = { 0.35, 0.55 }, size = { 20, 160 }, color = L.tint(6.0, F.FADE) }),

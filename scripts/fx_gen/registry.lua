@@ -35,7 +35,7 @@ return {
   a07w_convert = { system = "NS_gen_a07w_convert", tint = { 1.0, 0.78, 0.25 } },
   a07e_jolt = { system = "NS_gen_a07e_jolt", tint = { 1.0, 0.06, 0.03 } },
   -- Batch 3: the rest of the default bot roster.
-  a07d_glow = { system = "NS_gen_a07d_roused", tint = { 1.0, 0.2, 0.06 } },
+  a07d_glow = { system = "NS_gen_a07d_roused", tint = { 1.0, 0.08, 0.03 } },
   a07t_eyes = { system = "NS_gen_a07t_strongest", tint = { 1.0, 0.12, 0.05 } },
   b29e_move_slow = { system = "NS_gen_slow", tint = { 0.35, 0.55, 1.0 } },
   a07e_slam = { system = "NS_gen_a07e_red_thunder", tint = { 1.0, 0.05, 0.03 } },
@@ -45,7 +45,7 @@ return {
   -- Batch 4: the roster's own casts, impacts and flights (c17w_chain, a tether, and b04t_gun_model, a weapon model, are not
   -- particle effects of this kind: left as they are).
   a07w_cast = { system = "NS_gen_a07w_unscathed", tint = { 1.0, 0.8, 0.3 } },
-  a07d_cast = { system = "NS_gen_a07d_rouse", tint = { 1.0, 0.38, 0.06 } },
+  a07d_cast = { system = "NS_gen_a07d_rouse", tint = { 1.0, 0.08, 0.03 } },
   b04e_impact = { system = "NS_gen_b04w_fire_hit", tint = { 1.0, 0.32, 0.04 } },
   -- Batch 5: built-in events and the built-in crowd control / shield (OmUnitActor SyncStatusCue fallbacks).
   fx_level_up = { system = "NS_gen_level_up", tint = { 1.0, 0.78, 0.25 } },
