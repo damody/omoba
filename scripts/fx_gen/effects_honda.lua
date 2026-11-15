@@ -65,32 +65,23 @@ return function(E)
 
   -- -----------------------------------------------------------------------------------------------------------------
   -- `a07r_crit` (碎擊槍 crit, at the struck target; the FlowHMR crits thrust, rip up and smash down, so no direction).
-  -- Strength 3. An iron-dark core holding 3/4 of its life, two crossing crescent cuts opening, a red bolt stub on the
-  -- body (the signature), a white-hot flash and white-gold metal sparks; 0.4 s.
+  -- 2026-11-16 user review: "本多沒開大時的普攻特效太炫了" — his plain attacks, crits included, stay quiet; the big look is
+  -- 戰國最強's alone (a07t_cleave). One short crescent cut, a small white-hot flash and a few metal sparks; 0.25 s.
+  -- (r3-r12: an iron-dark core, two crossing 360-460 cm cuts, a red bolt stub and a 320 cm four-point star burst.)
   E.a07r_crit = function(L)
-    local function cut(name, rot)
-      return F.shape({ name = name, comment = "Crescent cut 360 -> 460 cm at " .. rot .. " degrees, eroding as it opens (r3: 300 cm read weak).", material = "gen_shape_arc", z = 100, camera = 50,
-        life = 0.24, from = 360, to = 460, rot = rot, spin = 25, color = L.tint(6.5, F.FADE) })
-    end
     return L.system({
       name = "NS_gen_a07r_crit",
-      comment = "A07 crit (redesign 2026-11-13): iron-dark core, two crossing crescent cuts, red bolt stub, white-hot flash, metal sparks; 0.4 s.",
+      comment = "A07 crit (redesign 2026-11-13; quiet 2026-11-16): one short crescent cut 180 cm, small white-hot flash, 6 metal sparks; 0.25 s.",
       props = { "Color Tint = (1.0, 0.06, 0.03, 1.0)" },
-      dur = 0.6,
-      bounds = "box(-320.0, -320.0, -20.0, 320.0, 320.0, 420.0)",
+      dur = 0.5,
+      bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 300.0)",
       emitters = {
-        F.dark({ name = "NE_Core", comment = "Iron-dark core 200 cm on the body.", face = "camera", z = 100, camera = 45, from = 190, to = 210, life = 0.24, alpha = 0.8, rgb = IRON }),
-        cut("NE_CutA", 35),
-        cut("NE_CutB", 145),
-        F.bolts({ name = "NE_Bolt", comment = "A red bolt stub 260 cm through the body.", count = 1, h = 260, w = 80, k = 3.6, camera = 55, life = { 0.12, 0.16 } }),
-        F.shape({ name = "NE_Flash", comment = "White-hot flash 150 -> 230 cm, 0.1 s.", material = "gen_shape_glow", z = 100, camera = 60, life = 0.1, from = 150, to = 230,
-          color = rgb(WHITE_HOT, F.FADE) }),
-        F.shape({ name = "NE_StarV", comment = "White-gold star burst 320 cm, 0.12 s: the crit reads at a glance (r3 review).", material = "gen_shape_shard", z = 100, camera = 65,
-          life = 0.12, from = 320, to = 200, w = 0.32, h = 1.0, rot = 20, color = rgb({ 4.0, 2.8, 1.0 }, F.FADE, 1.2) }),
-        F.shape({ name = "NE_StarH", comment = "The star's crossing arm, 260 cm.", material = "gen_shape_shard", z = 100, camera = 65, life = 0.12, from = 260, to = 160,
-          w = 0.32, h = 1.0, rot = 110, color = rgb({ 4.0, 2.8, 1.0 }, F.FADE, 1.2) }),
-        F.fling({ material = "gen_shape_glow", tumble = 1, name = "NE_Metal", comment = "18 white-gold metal sparks all round.", count = 18, z = 100, radius = 15, speed = { 500, 1100 }, drag = 4.5,
-          life = { 0.18, 0.32 }, size = { 28, 28 }, color = rgb({ 4.0, 3.0, 1.4 }, F.FADE), camera = 45 }),
+        F.shape({ name = "NE_Cut", comment = "One crescent cut 160 -> 200 cm, eroding as it opens, 0.16 s.", material = "gen_shape_arc", z = 100, camera = 50,
+          life = 0.16, from = 160, to = 200, rot = 35, spin = 20, color = L.tint(3.0, F.FADE) }),
+        F.shape({ name = "NE_Flash", comment = "Small white-hot flash 70 cm, 0.08 s.", material = "gen_shape_glow", z = 100, camera = 50, life = 0.08, from = 60, to = 80,
+          color = rgb(WHITE_HOT, "0.8 * " .. F.FADE) }),
+        F.fling({ material = "gen_shape_glow", tumble = 1, name = "NE_Metal", comment = "6 small metal sparks.", count = 6, z = 100, radius = 10, speed = { 300, 600 }, drag = 4.5,
+          life = { 0.12, 0.22 }, size = { 14, 14 }, color = rgb({ 4.0, 3.0, 1.4 }, F.FADE), camera = 45 }),
       },
     })
   end
