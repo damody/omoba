@@ -647,6 +647,13 @@ return {
   b32r_frost_burst = { system = "NS_gen_b32r_burst", tint = { 0.47, 0.73, 1.0 } },
   b32d_brand = { system = "NS_gen_b32d_brand", tint = { 1.0, 0.75, 0.25 }, loop = true, face = true },
   b32t_orb = { system = "NS_gen_b32t_avatar", tint = { 1.0, 0.75, 0.25 }, loop = true, face = true },
+  b32w_haste = { system = "NS_gen_b32w_haste", tint = { 0.47, 0.73, 1.0 }, loop = true, face = true }, -- 謙信 Q haste (r4: was the shared up-arrow)
+  b32d_rally = { system = "NS_gen_b32d_rally", tint = { 1.0, 0.75, 0.25 }, loop = true, face = true }, -- 謙信 X rally (r4: was the shared up-arrow)
+  b32w_dash = { system = "NS_gen_b32w_dash", tint = { 1.0, 1.0, 1.0 } }, -- 謙信 Q: the way from where he set off to the target cut in the air
+  b32_swing = { system = "NS_gen_b32_swing", tint = { 1.0, 1.0, 1.0 } }, -- 謙信 attack (fx_swing_uesugi_kenshin also)
+  b32t_swing = { system = "NS_gen_b32t_swing", tint = { 1.0, 1.0, 1.0 } }, -- 謙信 attack while 毘沙門天 lasts (fx_swing_b32t_orb also)
+  b32_strike = { system = "NS_gen_b32_strike", tint = { 0.47, 0.73, 1.0 } }, -- 謙信 attack blow (fx_strike_uesugi_kenshin also)
+  b32w_impact_sound = { system = "NS_gen_b32_strike", tint = { 0.47, 0.73, 1.0 } }, -- 謙信 Q hit sound: the small ice blow (r6: its placeholder drew an orange glow on the target)
   -- B33 最上義姬 dedicated (effects_yoshihime.lua).
   b33w_bow_glow = { system = "NS_gen_b33w_bow", tint = { 0.6, 0.23, 0.87 } },
   b33e_bow_glow = { system = "NS_gen_b33e_bow", tint = { 0.8, 0.8, 0.87 } },

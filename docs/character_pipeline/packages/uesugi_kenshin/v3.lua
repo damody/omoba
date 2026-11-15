@@ -54,7 +54,7 @@ return function(ctx)
               zh_TW = { name = "神斬", body = "攻擊速度 +{attack_speed}。" },
               en = { name = "Divine Slash", body = "+{attack_speed} attack speed." },
             },
-            reveal = "public", stats = { attack_speed = "$attack_speed" },
+            reveal = "public", cue = "b32w_haste", stats = { attack_speed = "$attack_speed" },
             notes = "原作 modifier_B32W_buff：Duration 8（寫死）、ATTACKSPEED_BONUS_CONSTANT；沒寫 IsPurgable，暫定 basic。" },
           { id = "b32w_phase", duration = "$phase_time", stacking = "refresh", dispel = "none", visibility = "hidden",
             reveal = "public", states = { "no_unit_collision" }, notes = "原作 Dota 內建 modifier_phased。" },
@@ -62,6 +62,9 @@ return function(ctx)
         events = {
           on_cast = {
             { op = "cue", id = "b32w_vo", at = "caster" },
+            -- 特效重做 2026-11-15：神斬是瞬移，在出發點播一道到目標的路徑（不掛在謙信身上，施放 cue 播出時他已經在目標旁）。
+            { op = "let", name = "start", value = "position(caster)" },
+            { op = "cue", id = "b32w_dash", at = "start", to = "target" },
             { op = "projectile", kind = "tracking", from = "caster", to = "target", speed = "$projectile_speed",
               dodgeable = true, cue = "b32w_frostbite_projectile",
               on_hit = {
@@ -135,8 +138,9 @@ return function(ctx)
         events = {
           on_cast = {
             { op = "cue", id = "b32e_vo", at = "caster" },
-            { op = "cue", id = "b32e_ice_path", at = "caster", to = "point" },
             { op = "let", name = "start", value = "position(caster)" },
+            -- 特效重做 2026-11-15：冰道在出發點播放（不掛在謙信身上），終點是落點，前端才畫得出實際路徑長度。
+            { op = "cue", id = "b32e_ice_path", at = "start", to = "point" },
             { op = "let", name = "dir", value = "caster.forward" },
             { op = "let", name = "len", value = "distance(caster, point)" },
             -- FC-056（D13）：至少兩個判定點（起點與終點），短距離不再除以零
@@ -285,7 +289,7 @@ return function(ctx)
               zh_TW = { name = "越後之龍", body = "攻擊力 +{rally_attack}，每秒回復 {rally_regen} 生命；可以重疊。" },
               en = { name = "Dragon of Echigo", body = "+{rally_attack} attack damage and +{rally_regen} health regeneration; stacks." },
             },
-            reveal = "public",
+            reveal = "public", cue = "b32d_rally",
             stats = { attack_damage = "$rally_attack", hp_regen = "$rally_regen" },
             notes = "原作 modifier_B32D_20_buff_for_hero／_for_soldier：兩個 modifier 數值相同（Duration 5、MULTIPLE、+50 攻擊、+50 回血），英雄與非英雄各套一種，合併成一個狀態；施加者是受益者自己。沒寫 IsPurgable，暫定 basic。" },
         },

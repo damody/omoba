@@ -12,7 +12,9 @@ local HEROES = {
   { code = "a07", hero = "本多忠勝", main = { 4.0, 0.3, 0.15 }, accent = { 4.0, 2.2, 1.6 } },
   { code = "b04", hero = "伊達政宗", main = { 4.0, 1.4, 0.25 }, accent = { 4.0, 2.8, 0.6 } },
   { code = "b01", hero = "雜賀孫市", main = { 4.0, 2.4, 0.9 }, accent = { 4.0, 1.2, 0.3 } },
-  { code = "b32", hero = "上杉謙信", main = { 2.2, 3.4, 4.0 }, accent = { 3.8, 3.9, 4.0 } },
+  -- 謙信 (r8 review 2026-11-15): his direction card forbids the four-point star, and after Q / W's teleport the glint
+  -- stood over the foe's head. chips: no glint, a few ice chips; his ice is darker (r4: 2-4 read white).
+  { code = "b32", hero = "上杉謙信", main = { 0.9, 1.4, 2.1 }, accent = { 1.7, 1.95, 2.2 }, chips = true },
   { code = "b29", hero = "村上義清", main = { 4.0, 1.6, 0.35 }, accent = { 3.2, 0.4, 0.15 } },
   { code = "c17", hero = "阿市", main = { 4.0, 1.9, 2.7 }, accent = { 4.0, 3.1, 1.6 } },
   { code = "b08", hero = "淺井長政", main = { 3.6, 3.8, 4.0 }, accent = { 2.6, 1.5, 4.0 } },
@@ -32,9 +34,11 @@ return function(E)
         emitters = {
           F.shape({ name = "NE_Flash", comment = "Soft flash 110 cm at the hands.", material = "gen_shape_glow", x = 30, z = 100, camera = 40, life = 0.12, from = 90, to = 130,
             color = rgb(h.main, F.FADE, 0.6) }),
+          h.chips and F.fling({ name = "NE_Chips", comment = "4 ice chips 10-22 cm off the hands (no glint).", material = "gen_shape_shard", count = 4, x = 30, z = 100, radius = 10,
+            speed = { 120, 240 }, up = 60, drag = 2.0, gravity = 600, tumble = 300, keep = true, life = { 0.2, 0.3 }, size = { 10, 22 }, color = rgb(h.main, F.FADE, 1.0) }) or
           F.shape({ name = "NE_GlintV", comment = "Four-point glint 70 cm, upright arm.", material = "gen_shape_shard", x = 30, z = 100, camera = 50, life = 0.12, from = 70, to = 40,
             w = 0.35, rot = 90, color = rgb(h.main, F.FADE, 1.1) }),
-          F.shape({ name = "NE_GlintH", comment = "Its crossing arm.", material = "gen_shape_shard", x = 30, z = 100, camera = 50, life = 0.12, from = 55, to = 30, w = 0.35, rot = 0,
+          h.chips and "" or F.shape({ name = "NE_GlintH", comment = "Its crossing arm.", material = "gen_shape_shard", x = 30, z = 100, camera = 50, life = 0.12, from = 55, to = 30, w = 0.35, rot = 0,
             color = rgb(h.main, F.FADE, 1.1) }),
           F.fling({ name = "NE_Motes", comment = "5 accent motes.", count = 5, x = 30, z = 100, radius = 15, speed = { 80, 200 }, up = 60, drag = 3.0, life = { 0.2, 0.3 }, size = { 5, 20 },
             color = rgb(h.accent, F.FADE) }),

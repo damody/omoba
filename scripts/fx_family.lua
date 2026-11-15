@@ -295,6 +295,13 @@ M.RECIPES.fx_strike_asai_nagamasa = { system = "pop", sprite = "soft_glow", size
 M.RECIPES.fx_swing_sanada_yukimura = { system = "pop", sprite = "soft_glow", size = 2, life = 0.08, fly = true, tint = { 1.0, 0.1, 0.04 }, also = { "b06_thrust" } }
 M.RECIPES.fx_swing_near_sanada_yukimura = { system = "pop", sprite = "soft_glow", size = 2, life = 0.08, tint = { 1.0, 0.1, 0.04 }, also = { "b06_thrust" } }
 M.RECIPES.fx_strike_sanada_yukimura = { system = "pop", sprite = "spark_star", size = 70, life = 0.12, tint = { 1.0, 0.25, 0.04 }, also = { "b06_strike" } }
+-- 上杉謙信's attack (2026-11-15, r4; review: his attack had no look): an ice-white cut from the hand to the foe and a small
+-- ice blow, generated (b32_swing / b32_strike in scripts/fx_gen/effects_kenshin.lua); fly + the near row so the swing
+-- plays (PlayAttackFx). While 毘沙門天 lasts its status cue b32t_orb gives his swing its own look (fx_swing_<status cue>).
+M.RECIPES.fx_swing_uesugi_kenshin = { system = "pop", sprite = "soft_glow", size = 2, life = 0.08, fly = true, tint = { 0.6, 0.85, 1.0 }, also = { "b32_swing" } }
+M.RECIPES.fx_swing_near_uesugi_kenshin = { system = "pop", sprite = "soft_glow", size = 2, life = 0.08, tint = { 0.6, 0.85, 1.0 }, also = { "b32_swing" } }
+M.RECIPES.fx_strike_uesugi_kenshin = { system = "pop", sprite = "soft_glow", size = 30, life = 0.08, tint = { 0.6, 0.85, 1.0 }, also = { "b32_strike" } }
+M.RECIPES.fx_swing_b32t_orb = { system = "pop", sprite = "soft_glow", size = 2, life = 0.08, fly = true, tint = { 1.0, 0.8, 0.4 }, also = { "b32t_swing" } }
 -- Layers other cues play through `also`: no package names them.
 -- His blade light flies to what it strikes: at his longer reach the blow visibly crosses the gap.
 M.RECIPES.fx_swing_near_sasaki_kojiro = { ground = "iai_cut", ground_size = 170, ground_seconds = 0.2, height = 90, grow = 0.6, face_camera = 0.7, tint = { 0.15, 0.45, 1.0 } }

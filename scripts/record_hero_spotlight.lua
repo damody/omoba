@@ -128,7 +128,10 @@ end
 -- killed by the hero's own earlier illusions before the ultimate.
 M.FIRST={c02_culling_slash=true}
 M.CONDITIONS={
-  uesugi_kenshin={low_hp={[6]=4}},
+  -- b32r 神陣 answers to damage taken: seat 9 strikes him (VFX review 2026-11-15: E never fired in its segment). The
+  -- stand-in is no longer kept at 0.4 % life (it died to every Q/W/X, so no stun or brand lasted; the kill message hid each
+  -- segment): the X passive's kill rally is not recorded.
+  uesugi_kenshin={assault={[9]=1}},
   -- c02t 斬殺: under force_kill_hp, shown first (FIRST); 鏡花水月 (illusions on each hit of the hero's idle attacks)
   -- withheld until its own segment, or its illusions kill the low-life stand-in before the ultimate.
   akechi_hidemitsu={low_hp={[6]=25},withhold={'c02_kyoka_suigetsu'}},
