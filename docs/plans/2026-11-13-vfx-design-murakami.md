@@ -204,3 +204,7 @@
 9. **R 落石的直立琥珀光條：** 40×180 公分，方向卡禁忌有「光柱」；r2 時已接受，留給使用者判斷。
 10. **fired.json 的 R 引導列寫「not fired」：** 引導記成 `OM_CUE_LOOP`（frame 817），rd_accept 只找 `OM_CUE`；畫面用 frame 870 指定。
 11. **zoom／compare 的格子：** 狀態類、落擊、普攻改用指定 frame。緩速 365、破軍靈光 395、破甲 380、士氣 530、引導 870、落擊 845、普攻 1105。
+
+## 2026-11-16 普攻規則修正（使用者驗收）
+
+近戰普攻不射彈道；普攻的額外特效只來自改變普攻的被動或狀態（方法論 7.5 第三次驗收）。拿掉一般普攻的 `fx_swing_murakami_yoshikiyo`／近距列／`fx_strike_murakami_yoshikiyo`（`b29_swing`、`b29_strike` 不再播）：近戰不射彈道，一般普攻只播共用 `fx_hit`。
