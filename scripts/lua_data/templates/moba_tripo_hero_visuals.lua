@@ -122,11 +122,15 @@ return function(ctx)
     honda_tadakatsu={mesh='weapon_tonbokiri',hand='hand_r',length=2.2,grip=-0.15,center_z=3.3,material={slot='tripo_mat_c3c8b4ec',variant='bright'}},
     sanada_yukimura={mesh='weapon_jumonji',hand='hand_r',length=1.7,grip=-0.15,center_z=10.3},
     inahime={mesh='weapon_yumi',hand='hand_l',length=1.25,grip=-0.05,center_z=9.0},
-    tamako={mesh='weapon_hankyu',hand='hand_l',length=0.9,grip=0,center_z=10.1},
+    -- A bow's string is on its +Z side (the limbs bulge toward its bottom face): roll=180 turns the string to the palm,
+    -- toward the archer, and the back of the bow out (使用者 2026-11-15「玉子的弓拿反了」).
+    tamako={mesh='weapon_hankyu',hand='hand_l',length=0.9,grip=0,center_z=10.1,roll=180},
     -- The eleventh-of-November heroes share the existing weapon models.
     sasaki_kojiro={mesh='weapon_katana',hand='hand_r',length=1.15,grip=-0.40,center_z=6.0},
     tokugawa_ieyasu={mesh='weapon_katana',hand='hand_r',length=0.95,grip=-0.40,center_z=6.0},
     yamagata_masakage={mesh='weapon_katana',hand='hand_r',length=0.95,grip=-0.40,center_z=6.0},
+    -- 使用者 2026-11-15「上杉謙信沒拿刀」: the first-version body swings Mx_Sword_* empty-handed without it.
+    uesugi_kenshin={mesh='weapon_katana',hand='hand_r',length=0.95,grip=-0.40,center_z=6.0},
     -- Held in both hands (Mx_Axe2_*): the right fist is up the haft, the head on its thumb side, with room for the left below it.
     okuma_tomohide={mesh='weapon_war_axe',hand='hand_r',length=1.1,grip=-0.15,center_z=20.4},
     maeda_toshiie={mesh='weapon_jumonji',hand='hand_r',length=1.7,grip=-0.15,center_z=10.3},
@@ -143,8 +147,10 @@ return function(ctx)
     local s,gx=w.length,w.grip*100
     -- Along the fingers (-Y): yaw -90 maps the weapon's X onto -Y; the grip point lands in the palm.
     if w.along=='fingers'then return {palm[1],palm[2]+s*gx,palm[3]-s*w.center_z},{0,-90,0}end
-    if w.hand=='hand_r' then return {palm[1]+s*w.center_z,palm[2],palm[3]-s*gx},{90,0,0}end
-    return {palm[1]-s*w.center_z,palm[2],palm[3]+s*gx},{-90,0,0}
+    -- roll=180 turns the weapon about its own X (the line through the fist) before it is laid in the hand.
+    local r=w.roll==180 and -1 or 1
+    if w.hand=='hand_r' then return {palm[1]+r*s*w.center_z,palm[2],palm[3]-s*gx},{90,0,w.roll or 0}end
+    return {palm[1]-r*s*w.center_z,palm[2],palm[3]+s*gx},{-90,0,w.roll or 0}
   end
 
   -- First-version bodies: shared library clips only, melee or ranged by the hero's attack range.
