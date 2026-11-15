@@ -93,7 +93,7 @@ CAM, CAM_RMS = fit_camera()
 def wood_mask(f):
     hsv = cv2.cvtColor(f, cv2.COLOR_BGR2HSV)
     h, s, v = (hsv[..., i].astype(int) for i in range(3))
-    return ((h >= 4) & (h <= 24) & (s >= 70) & (v >= 40) & (v <= 235)).astype(np.uint8) * 255
+    return ((h >= 4) & (h <= 24) & (s >= 55) & (v >= 40) & (v <= 235)).astype(np.uint8) * 255
 
 
 def fat_wood(f):
@@ -108,7 +108,7 @@ def thin_wood(f):
     return cv2.morphologyEx(t, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3)))
 
 
-def line_near_hands(t, hands_px, reach, sat_img):
+def line_near_hands(t, hands_px, reach, sat_img, sat_min=100.0):
     # The longest qualifying line that is wood all along (the rim of an arm is skin: less saturated).
     segs = cv2.HoughLinesP(t, 1, np.pi / 360, 40, minLineLength=50, maxLineGap=25)
     if segs is None:
@@ -119,7 +119,7 @@ def line_near_hands(t, hands_px, reach, sat_img):
         if hit is None:
             return None
         centre, u, sel = hit
-        if float(np.median(sat_img[sel[:, 1].astype(int), sel[:, 0].astype(int)])) >= 100:
+        if float(np.median(sat_img[sel[:, 1].astype(int), sel[:, 0].astype(int)])) >= sat_min:
             return hit
         tried.append(u)
         if len(tried) > 6:
@@ -243,7 +243,13 @@ for i in range(N):
     head = project(CAM, J[i, 15])
     cv2.circle(t, (int(head[0]), int(head[1])), int(0.1 * height), 0, -1)
     sat_img = cv2.cvtColor(f, cv2.COLOR_BGR2HSV)[..., 1]
-    hit = line_near_hands(t, list(hands), 0.15 * height, sat_img)
+    # Wood is more saturated than this person's skin (a pale practice sword on a pale-skinned actor, Asai 2026-11-16):
+    # the face's saturation sets the bar.
+    hx, hy = int(head[0]), int(head[1])
+    r_ = max(6, int(0.035 * height))
+    face = sat_img[max(0, hy - r_):hy + r_, max(0, hx - r_):hx + r_]
+    sat_min = min(100.0, float(np.median(face)) + 12.0) if face.size else 100.0
+    hit = line_near_hands(t, list(hands), 0.15 * height, sat_img, sat_min)
     loose = False
     if hit is None:
         # FlowHMR's hands can land 100+ px off on the picture (Asai attack's follow-through): the longest wood line around
@@ -251,7 +257,7 @@ for i in range(N):
         x0, y0, x1, y1 = boxes[i]
         w_ = x1 - x0
         centre_px = np.array([(x0 + x1) / 2, (y0 + y1) / 2])
-        hit = line_near_hands(t, [centre_px], 0.5 * max(w_, height), sat_img)
+        hit = line_near_hands(t, [centre_px], 0.5 * max(w_, height), sat_img, sat_min)
         if hit is not None and np.ptp(hit[2] @ hit[1]) < 0.2 * height:
             hit = None
         loose = hit is not None
@@ -293,7 +299,7 @@ seen = [(o['ext'][0] + o['ext'][1]) * o['z'] / fx for o in obs if o]
 # the camera in every frame (Murakami idle 2026-11-16).
 # The median, with room: a run within 0.8 of it lies across the picture (an occasional long false line, a forearm,
 # must not make every other frame read as pointing at the camera).
-tip_m = args.tip_m or (0.8 * float(np.median(seen)) if seen else TIP_PRIOR + BUTT_PRIOR)
+tip_m = args.tip_m or max(0.6 * (TIP_PRIOR + BUTT_PRIOR), 0.8 * float(np.median(seen)) if seen else TIP_PRIOR + BUTT_PRIOR)
 
 
 def plane_basis(o, i):
@@ -329,7 +335,12 @@ for i, o in enumerate(obs):
             d = r_cam.T @ d_cam                       # camera -> FlowHMR world
             cost = 0.0
             # The longer visible side is the tip, unless the prop is foreshortened (then the hidden side may be).
-            if e_tip < e_butt:
+            short = (e_tip + e_butt) * o['z'] / fx < 0.3 * tip_m
+            if short and args.kind == 'blade':
+                # Pointed at the camera: only the hilt shows below the fists (Asai idle), the blade is the hidden side.
+                if e_tip > e_butt:
+                    cost += 1.5
+            elif e_tip < e_butt:
                 cost += 2.0 * min(1.0, (e_butt - e_tip) / 40.0)
             if args.kind == 'blade':
                 # The left hand holds the hilt below the right one: on the butt side.
@@ -390,6 +401,33 @@ for i in range(N):
     rows.append({'world': [round(float(c), 4) for c in d], 'torso': [round(float(c), 4) for c in T @ d],
                  'conf': round(float(conf), 3)})
 
+# Smoothing: a frame whose direction is far from both neighbours' median (a wrong line for one frame) takes the median;
+# gaps of up to 12 frames between confident frames are bridged by turning from one side to the other (2026-11-16 巡檢：
+# 沒對齊的格子要補).
+def _unit(v):
+    v = np.asarray(v, float)
+    n = np.linalg.norm(v)
+    return v / n if n > 1e-9 else v
+good = [i for i in range(N) if rows[i] and rows[i]['conf'] >= 0.5]
+for i in good:
+    nb = [np.array(rows[k]['torso']) for k in range(i - 3, i + 4) if 0 <= k < N and k != i and rows[k] and rows[k]['conf'] >= 0.5]
+    if len(nb) >= 3:
+        med = _unit(np.median(np.stack(nb), axis=0))
+        if float(np.dot(med, rows[i]['torso'])) < math.cos(math.radians(50)):
+            rows[i]['torso'] = [round(float(c), 4) for c in med]
+            rows[i]['conf'] = round(rows[i]['conf'] * 0.8, 3)
+good = [i for i in range(N) if rows[i] and rows[i]['conf'] >= 0.5]
+bridged = 0
+for a_, b_ in zip(good, good[1:]):
+    if 1 < b_ - a_ <= 13:
+        da, db = np.array(rows[a_]['torso']), np.array(rows[b_]['torso'])
+        for k in range(a_ + 1, b_):
+            t_ = (k - a_) / (b_ - a_)
+            d = _unit((1 - t_) * da + t_ * db) if float(np.dot(da, db)) > -0.5 else (da if t_ < 0.5 else db)
+            rows[k] = {'world': rows[k]['world'] if rows[k] else [0.0, 0.0, 0.0], 'torso': [round(float(c), 4) for c in d],
+                       'conf': round(0.75 * min(rows[a_]['conf'], rows[b_]['conf']), 3)}
+            bridged += 1
+
 # Gaps (no line found) take the nearest frames' direction at no confidence.
 filled = 0
 for i in range(N):
@@ -400,7 +438,7 @@ for i in range(N):
             filled += 1
 json.dump({'schema': 'omoba.flowhmr-prop-track.v1', 'name': args.name, 'kind': args.kind, 'frames': N,
            'camera': [round(float(c), 4) for c in CAM], 'camera_box_rms_px': round(CAM_RMS, 1), 'tip_m': round(tip_m, 3),
-           'found': sum(1 for o in obs if o), 'filled': filled, 'rows': rows}, open(args.out, 'w', encoding='utf-8'))
+           'found': sum(1 for o in obs if o), 'filled': filled, 'bridged': bridged, 'rows': rows}, open(args.out, 'w', encoding='utf-8'))
 print(f'OM_PROP {args.name}: line in {sum(1 for o in obs if o)}/{N} frames, camera rms {CAM_RMS:.1f}px, tip {tip_m:.2f} m')
 
 if args.overlay:
