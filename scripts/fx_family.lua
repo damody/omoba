@@ -251,7 +251,7 @@ M.WEAPONS = {
     strike = { system = "burst", sprite = "spark_star", size = 110, life = 0.28, ground = "blink_flash", ground_size = 120, ground_fixed = true, ground_seconds = 0.22, height = 30, grow = 0.4 } },
 }
 M.ATTACKS = {
-  sasaki_kojiro = { "katana", { 0.05, 0.3, 1.0 }, { system = "pop", sprite = "iai_cut", size = 380, life = 0.24, ground = "ramp_hit", ground_size = 110, ground_seconds = 0.2, height = 60, grow = 0.6, face_camera = 0.75, front = 100 } }, tokugawa_ieyasu = { "katana", { 1.0, 0.5, 0.04 }, { system = false, sprite = false, size = false, life = false, ground = "ramp_slash", ground_size = 240, ground_seconds = 0.28, height = 10, grow = 0.75, face_camera = 0.75, front = 150, ground_roll = 15 } }, yamagata_masakage = { "katana", { 1.0, 0.18, 0.015 }, { system = "pop", sprite = "ramp_hit", size = 130, life = 0.25, ground = "ramp_slash", ground_size = 230, ground_seconds = 0.28, height = 10, grow = 0.75, face_camera = 0.75, front = 150, ground_roll = -15 } },
+  tokugawa_ieyasu = { "katana", { 1.0, 0.5, 0.04 }, { system = false, sprite = false, size = false, life = false, ground = "ramp_slash", ground_size = 240, ground_seconds = 0.28, height = 10, grow = 0.75, face_camera = 0.75, front = 150, ground_roll = 15 } }, yamagata_masakage = { "katana", { 1.0, 0.18, 0.015 }, { system = "pop", sprite = "ramp_hit", size = 130, life = 0.25, ground = "ramp_slash", ground_size = 230, ground_seconds = 0.28, height = 10, grow = 0.75, face_camera = 0.75, front = 150, ground_roll = -15 } },
   okuma_tomohide = { "axe", { 1.0, 0.28, 0.02 }, { system = "pop", sprite = "ramp_hit", size = 130, life = 0.25, ground = "ramp_slash", ground_size = 230, ground_seconds = 0.28, height = 10, grow = 0.75, face_camera = 0.75, front = 150, ground_roll = 15 } },
   kojima_sadaoki = { "axe", { 1.0, 0.38, 0.02 }, { system = "pop", sprite = "ramp_hit", size = 130, life = 0.25, ground = "ramp_slash", ground_size = 230, ground_seconds = 0.28, height = 10, grow = 0.75, face_camera = 0.75, front = 150, ground_roll = 15 } },
   shimazu_yoshihiro = { "axe", { 1.0, 0.09, 0.015 }, { system = "pop", sprite = "ramp_hit", size = 130, life = 0.25, ground = "ramp_slash", ground_size = 230, ground_seconds = 0.28, height = 10, grow = 0.75, face_camera = 0.75, front = 150, ground_roll = 15 } },
@@ -291,9 +291,8 @@ M.RECIPES.fx_swing_b32t_orb = { system = "pop", sprite = "soft_glow", size = 2, 
 -- flight (c17_shot in scripts/fx_gen/effects_oichi.lua); the hit is the shared one (2026-11-16).
 M.RECIPES.fx_swing_oichi = { system = "pop", sprite = "soft_glow", size = 2, life = 0.08, height = 70, fly = true, from_hand = true, tint = { 1.0, 0.6, 0.85 }, also = { "c17_shot" } }
 -- Layers other cues play through `also`: no package names them.
--- His blade light flies to what it strikes: at his longer reach the blow visibly crosses the gap.
-M.RECIPES.fx_swing_near_sasaki_kojiro = { ground = "iai_cut", ground_size = 170, ground_seconds = 0.2, height = 90, grow = 0.6, face_camera = 0.7, tint = { 0.15, 0.45, 1.0 } }
-M.RECIPES.fx_swing_sasaki_kojiro = { ground = "sword_wave", ground_size = 180, ground_seconds = 0.2, height = 90, fly = true, face_camera = 0.7, tint = { 0.04, 0.22, 0.95 } }
+-- 佐佐木小次郎 (2026-11-16 user review, "近戰一律不射彈道"; method 7.5 third review): his flying blade light (sword_wave),
+-- the near iai cut and his own blow went; his plain attack is the shared hit, the crit cue of his passive stays.
 -- A passive has no cast: the renderer plays this as the spotlight learns it (AOmUnitActor::PlayNamedCue).
 M.RECIPES.fx_learn_c22_swallow_flash = { system = "pop", sprite = "ramp_star", size = 190, life = 0.4, tint = { 0.04, 0.22, 0.95 } }
 M.RECIPES.fx_swing_tokugawa_ieyasu.tint = { 1.0, 0.5, 0.06 }
