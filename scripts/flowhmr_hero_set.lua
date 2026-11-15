@@ -61,7 +61,7 @@ local function styles_of(hero)
   for _,item in ipairs(row.review or{})do notes[#notes+1]='review: '..item end
   local info=package_hero(hero)
   return {hero=hero,gender=gender,build=row.build or'athletic',weapon=weapon,class=class,weight=class.weight,
-    persona=row.persona,skills=row.skills or{},title=info and info.display_name,notes=notes,source=row.source}
+    persona=row.persona,skills=row.skills or{},skill_retime=row.skill_retime or{},skill_window=row.skill_window or{},title=info and info.display_name,notes=notes,source=row.source}
 end
 
 -- ---- abilities -----------------------------------------------------------------------------------------------------------
@@ -237,6 +237,10 @@ local function plan_of(hero)
       prompt=row.slot=='move'and run_prompt(style)or(person(style,row.slot)..' '..motion(row.base or row.slot,style,ability,row.variant,row.motion))}
     out.retime=styles.RETIME[row.base or row.slot:match('^(%a+)')]
     if ability and ability.resolve then out.retime=('%.2f:%.2f'):format(ability.resolve+0.9,ability.resolve)end
+    -- A skill whose strike follows its effect, not the cast point (styles skill_retime, total:strike seconds).
+    if ability and style.skill_retime[ability.id]then out.retime=style.skill_retime[ability.id]end
+    local window=ability and style.skill_window[ability.id]
+    if window then out.first,out.last=window.first,window.last end
     rows[#rows+1]=out
   end
   for _,row in ipairs(SLOTS)do add(row)end

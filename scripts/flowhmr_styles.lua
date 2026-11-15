@@ -285,7 +285,19 @@ M.HEROES={
   chacha={gender='female',build='slim',weapon='fan',persona='the proud, imperious lady of Osaka castle',source='history',review={'weapon','role'}},
   chosokabe_motochika={gender='male',build='athletic',weapon='great_spear',persona='the fiery lord of Shikoku who burns like a demon',
     source='package; history',review={'weapon: melee that turns ranged'}},
-  date_masamune={gender='male',build='athletic',weapon='katana',persona='the one-eyed dragon, bold and flamboyant',source='mesh weapon_katana; history'},
+  date_masamune={gender='male',build='athletic',weapon='katana',persona='the one-eyed dragon, bold and flamboyant',source='mesh weapon_katana; history',
+    -- 2026-11-15 特效驗收：Q、W 的舊片在遊戲裡像雙拳舉起的拳擊架式、刀在身後。Q 拔刀突進（刀在身前斜下），W 刀尖點地再向前
+    -- 一揮放火。skill_retime：出手對齊特效（Q 的火約在施放後 0.6 秒沿路出現，W 的爆炸約 0.7 秒、新月早 0.08 秒）。
+    skills={
+      b04_flame_trail_dash='draws the katana and dashes forward low and fast, the blade held in front of the body angled down with '
+        ..'its tip skimming the floor ahead, the body leaning hard into the dash, and keeps the blade low in front the whole way',
+      -- 第一版（刀尖點地再上揮）的刀從小指側伸出、舉過頭頂，遊戲的刀固定在拇指側，結果刀在身後、雙拳舉在臉前（2026-11-15 r2）。
+      b04_fire_blast='holds the katana in the right hand only, the blade always pointing forward out of the thumb side of the fist, '
+        ..'the left hand free: draws the right hand back low beside the hip, then makes one fast, low forward sweeping cut across '
+        ..'the front at knee height, the blade tip passing just above the floor, finishing with the right arm extended forward '
+        ..'and the blade pointing forward and slightly down',
+    },
+    skill_retime={b04_flame_trail_dash='1.30:0.20',b04_fire_blast='1.40:0.65'}},
   fuma_kotaro={gender='male',build='burly',weapon='tanto',persona='the towering, feral ninja chief of the Fuma',source='history',review={'weapon'}},
   hachisuka_masakatsu={gender='male',build='stocky',weapon='katana',persona='a rough river-bandit chief turned loyal retainer',source='history',review={'weapon'}},
   hashiba_hideyoshi={gender='male',build='slim',weapon='katana',persona='a quick-witted, cheerful upstart who rose from a peasant',
