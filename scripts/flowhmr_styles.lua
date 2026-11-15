@@ -67,7 +67,7 @@ M.POLE_TURN_TRIM={honda_tadakatsu={attack=-9,attack_2=-10,attack_3=-16,critical_
 -- the game's contact on the hero's own skeleton, and on these variants it disagreed with the bake (+ turns the test's
 -- strike by the same degrees; 2026-11-12 巡檢, the variants were not checked before).
 M.STRIKE_TURN_TRIM={date_masamune={attack_3=-32},hattori_hanzo={critical_2=-109},kashin_koji={attack_2=-26,critical_3=-21},
-  saika_magoichi={critical_3=84},murakami_yoshikiyo={critical=41}}
+  saika_magoichi={critical_3=84},murakami_yoshikiyo={critical=41,attack_2=-22}}
 M.FACE_POLE={great_spear=true,cross_spear=true,naginata=true}
 M.GRIP_OF={great_spear='pole',cross_spear='pole',naginata='pole',staff='pole',club='axe',war_axe='axe',katana='blade',
   nodachi='blade',tanto='blade',bow='bow',short_bow='bow',matchlock='gun',dual_pistol='gun',caster='caster'}
