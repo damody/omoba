@@ -158,6 +158,77 @@ def tup_q(q): return (q.x, q.y, q.z, q.w)
 PALM = (0.0, -7.0, 0.0)
 
 
+def fist_frame(hero, hand):
+    # The rig's fist the way the game finds it (omfue OmFistGrip.h FOmFistFrame): fingers hand -> middle_01, the knuckle
+    # line pinky_01 -> index_01 square to them (the thumb side), the palm, and where a haft runs through the closed fist,
+    # all in the hand bone's frame. None when the rig has no finger bones.
+    side = hand[-2:]
+    ref = unreal.AnimPoseExtensions.get_reference_pose(hero.skeleton)
+    try:
+        world = {b: unreal.AnimPoseExtensions.get_bone_pose(ref, b, unreal.AnimPoseSpaces.WORLD)
+                 for b in (hand, 'index_01' + side, 'middle_01' + side, 'pinky_01' + side)}
+    except Exception:
+        return None
+    h = world[hand]
+    hq = tup_q(h.rotation)
+
+    def local(b):
+        return q_rot(q_inv(hq), v_sub(tup_v(world[b].translation), tup_v(h.translation)))
+    middle = local('middle_01' + side)
+    knuckle = v_len(middle)
+    if knuckle < 0.5:
+        return None
+    fingers = v_mul(middle, 1.0 / knuckle)
+    bar = v_sub(local('index_01' + side), local('pinky_01' + side))
+    bar = v_norm(v_sub(bar, v_mul(fingers, v_dot(bar, fingers))))
+    normal = v_cross(fingers, bar)
+    palm = v_mul(normal, -1.0) if side == '_l' else normal
+    centre = v_add(v_mul(fingers, 0.85 * knuckle), v_mul(palm, 0.3 * knuckle))
+    return {'fingers': fingers, 'bar': bar, 'centre': centre}
+
+
+def basis_quat(x, y, z):
+    # The rotation taking the unit axes onto x, y, z (orthonormal, right-handed in the cross-product sense).
+    m = ((x[0], y[0], z[0]), (x[1], y[1], z[1]), (x[2], y[2], z[2]))
+    tr = m[0][0] + m[1][1] + m[2][2]
+    if tr > 0:
+        s = math.sqrt(tr + 1.0) * 2
+        return ((m[2][1] - m[1][2]) / s, (m[0][2] - m[2][0]) / s, (m[1][0] - m[0][1]) / s, 0.25 * s)
+    if m[0][0] > m[1][1] and m[0][0] > m[2][2]:
+        s = math.sqrt(1.0 + m[0][0] - m[1][1] - m[2][2]) * 2
+        return (0.25 * s, (m[0][1] + m[1][0]) / s, (m[0][2] + m[2][0]) / s, (m[2][1] - m[1][2]) / s)
+    if m[1][1] > m[2][2]:
+        s = math.sqrt(1.0 + m[1][1] - m[0][0] - m[2][2]) * 2
+        return ((m[0][1] + m[1][0]) / s, 0.25 * s, (m[1][2] + m[2][1]) / s, (m[0][2] - m[2][0]) / s)
+    s = math.sqrt(1.0 + m[2][2] - m[0][0] - m[1][1]) * 2
+    return ((m[0][2] + m[2][0]) / s, (m[1][2] + m[2][1]) / s, 0.25 * s, (m[1][0] - m[0][1]) / s)
+
+
+def fist_spec(hero, spec):
+    # The weapon spec carried from the ideal hand frame (moba_tripo_hero_visuals.lua grip_transform) onto this rig's fist,
+    # as the game does at runtime (OmFistGrip), with both palms and the left knuckle line for the two-handed fix.
+    # 使用者 2026-11-15「所有角色的武器都拿歪了」: the rigs' hand bones are rolled 45-85 degrees off the ideal frame.
+    out = dict(spec)
+    frame = fist_frame(hero, spec['bone'])
+    if not frame:
+        return out
+    left = spec['bone'] == 'hand_l'
+    ideal_f, ideal_b = (0.0, -1.0, 0.0), (0.0, 0.0, -1.0 if left else 1.0)
+    turn = q_mul(basis_quat(frame['fingers'], frame['bar'], v_cross(frame['fingers'], frame['bar'])),
+                 q_inv(basis_quat(ideal_f, ideal_b, v_cross(ideal_f, ideal_b))))
+    pitch, yaw, roll = spec['rotation_deg']
+    authored = tup_q(unreal.Rotator(roll=roll, pitch=pitch, yaw=yaw).quaternion())
+    out['grip_q'] = q_mul(turn, authored)
+    out['translation_cm'] = list(v_add(q_rot(turn, v_sub(tuple(spec['translation_cm']), PALM)), frame['centre']))
+    for hand, key in (('hand_r', 'palm_r'), ('hand_l', 'palm_l')):
+        f = fist_frame(hero, hand)
+        if f:
+            out[key] = f['centre']
+            if hand == 'hand_l':
+                out['bar_l'] = f['bar']
+    return out
+
+
 def source_hand_lines(source, keys, length, turn_deg):
     # The captured person's wrists, left -> right, per frame of the retargeted clip, turned into the hero's component
     # space (the retargeter turns the source root by `turn_deg`; the sign is chosen against the hero below). A full-size
@@ -197,8 +268,11 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
     length = anim.get_play_length()
     bones = ('pelvis', 'clavicle_l', 'upperarm_l', 'lowerarm_l', 'hand_l', 'lowerarm_r', 'hand_r', 'foot_l', 'ball_l', 'foot_r', 'ball_r')
     pitch, yaw, roll = spec['rotation_deg']
-    grip_q = tup_q(unreal.Rotator(roll=roll, pitch=pitch, yaw=yaw).quaternion())
+    grip_q = spec.get('grip_q') or tup_q(unreal.Rotator(roll=roll, pitch=pitch, yaw=yaw).quaternion())
     grip_t = tuple(spec['translation_cm'])
+    # The rig's own fists (fist_spec); the ideal hand frame without them.
+    palm_r, palm_l = spec.get('palm_r', PALM), spec.get('palm_l', PALM)
+    bar_l = spec.get('bar_l', (0.0, 0.0, -1.0))
     scale = float(spec['scale'])
     center = float(spec.get('center_z') or 0.0)
     x_right = float(spec.get('grip') or 0.0) * 100.0
@@ -229,7 +303,7 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
         def agree(sign):
             total = 0.0
             for row, (d, n) in zip(frames, src_lines[sign]):
-                hd = v_sub(v_add(row['hand_r']['p'], q_rot(row['hand_r']['q'], PALM)), v_add(row['hand_l']['p'], q_rot(row['hand_l']['q'], PALM)))
+                hd = v_sub(v_add(row['hand_r']['p'], q_rot(row['hand_r']['q'], palm_r)), v_add(row['hand_l']['p'], q_rot(row['hand_l']['q'], palm_l)))
                 if v_len(hd) > 0.25 * arm0 and n > 1e-3:
                     total += v_dot(v_norm(hd), v_norm(d))
             return total
@@ -240,8 +314,8 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
         result['two_hand_source_turn_scores'] = {str(k): round(v, 1) for k, v in scores.items()}
     lines, last, spread, from_source, src_used = [], None, 0, 0, []
     for k, row in enumerate(frames):
-        rp = v_add(row['hand_r']['p'], q_rot(row['hand_r']['q'], PALM))
-        lp = v_add(row['hand_l']['p'], q_rot(row['hand_l']['q'], PALM))
+        rp = v_add(row['hand_r']['p'], q_rot(row['hand_r']['q'], palm_r))
+        lp = v_add(row['hand_l']['p'], q_rot(row['hand_l']['q'], palm_l))
         d = v_sub(rp, lp)
         sd, sn = src_lines[k] if src_lines else (None, 0.0)
         # A full-size person holds a 3 m spear with the hands up to ~1 m apart (more than 1.5 arms); past both arms plus
@@ -301,8 +375,8 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
                 fwd = v_add(fwd, v_norm((step[0], step[1], 0.0)))
             pel = row['pelvis']['p']
             flat = lambda v: (v[0], v[1], 0.0)
-            rp = v_add(row['hand_r']['p'], q_rot(row['hand_r']['q'], PALM))
-            lp = v_add(row['hand_l']['p'], q_rot(row['hand_l']['q'], PALM))
+            rp = v_add(row['hand_r']['p'], q_rot(row['hand_r']['q'], palm_r))
+            lp = v_add(row['hand_l']['p'], q_rot(row['hand_l']['q'], palm_l))
             reach = v_len(flat(v_sub(rp, pel))) - v_len(flat(v_sub(lp, pel)))     # > 0: the right hand is in front
             span = v_len(v_sub(frames[0]["lowerarm_l"]["p"], frames[0]["upperarm_l"]["p"])) * 2 + 1.0
             dots.append(2.0 * reach / span + 0.5 * v_dot(d, v_norm(fwd)))
@@ -335,12 +409,12 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
         a, b = shaft_point(row, x_right), shaft_point(row, x_right - 1.0)
         unit = max(v_len(v_sub(b, a)), 1e-6)
         axis = v_mul(v_sub(b, a), 1.0 / unit)
-        rpalm = v_add(row['hand_r']['p'], q_rot(row['hand_r']['q'], PALM))
+        rpalm = v_add(row['hand_r']['p'], q_rot(row['hand_r']['q'], palm_r))
         right_gap = max(right_gap, v_len(v_sub(rpalm, a)))
 
         def keep_off(t):
             return t if abs(t) >= near else (near if t >= 0 else -near)
-        palm = v_add(row['hand_l']['p'], q_rot(row['hand_l']['q'], PALM))
+        palm = v_add(row['hand_l']['p'], q_rot(row['hand_l']['q'], palm_l))
         t = keep_off(v_dot(v_sub(palm, a), axis) / unit)
         if v_len(v_sub(v_add(a, v_mul(axis, t * unit)), row['upperarm_l']['p'])) > arm * 0.95:
             t = keep_off(v_dot(v_sub(row['upperarm_l']['p'], a), axis) / unit)
@@ -356,17 +430,17 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
     along = 0.0
     for row, t in zip(frames, smooth):
         shaft = v_norm(v_sub(shaft_point(row, x_right), shaft_point(row, x_right - t)))
-        along += v_dot(q_rot(row['hand_l']['q'], (0.0, 0.0, -1.0)), shaft)
+        along += v_dot(q_rot(row['hand_l']['q'], bar_l), shaft)
     bar_sign = 1.0 if along >= 0 else -1.0
     left_world = []
     for row, t in zip(frames, smooth):
         target = shaft_point(row, x_right - t)
         shaft = v_norm(v_sub(shaft_point(row, x_right), target))      # toward the tip
         q_hand = row['hand_l']['q']
-        bar = q_rot(q_hand, (0.0, 0.0, -1.0))
+        bar = q_rot(q_hand, bar_l)
         want = v_mul(shaft, bar_sign)
         q_hand_new = q_mul(q_between(bar, want), q_hand)
-        wrist = v_sub(target, q_rot(q_hand_new, PALM))
+        wrist = v_sub(target, q_rot(q_hand_new, palm_l))
         s_, e_, w_ = row['upperarm_l']['p'], row['lowerarm_l']['p'], row['hand_l']['p']
         l1, l2 = v_len(v_sub(e_, s_)), v_len(v_sub(w_, e_))
         to = v_sub(wrist, s_)
@@ -405,7 +479,7 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
         pose = unreal.AnimPoseExtensions.get_anim_pose_at_time(anim, length * i / max(1, keys - 1), unreal.AnimPoseEvaluationOptions())
         hl = unreal.AnimPoseExtensions.get_bone_pose(pose, 'hand_l', unreal.AnimPoseSpaces.WORLD)
         hr = unreal.AnimPoseExtensions.get_bone_pose(pose, 'hand_r', unreal.AnimPoseSpaces.WORLD)
-        palm = v_add(tup_v(hl.translation), q_rot(tup_q(hl.rotation), PALM))
+        palm = v_add(tup_v(hl.translation), q_rot(tup_q(hl.rotation), palm_l))
         row = {'hand_r': {'p': tup_v(hr.translation), 'q': tup_q(hr.rotation)}}
         a, b = shaft_point(row, x_right), shaft_point(row, x_right - 1.0)
         axis = v_norm(v_sub(b, a))
@@ -500,7 +574,7 @@ def retarget():
     out = retargeted[0]
     unreal.EditorAssetLibrary.save_loaded_asset(out)
     if (plan.get('weapon') or {}).get('two_hand'):
-        two_hand_fix(out, plan['weapon'], clip, turn)
+        two_hand_fix(out, fist_spec(hero, plan['weapon']), clip, turn)
     result['source_clip'] = clip.get_path_name()
     result['hero_mesh'] = hero.get_path_name()
     result['library_mesh'] = library.get_path_name()
@@ -551,8 +625,8 @@ def attach_weapon(actor, spec):
     snap = unreal.AttachmentRule.SNAP_TO_TARGET
     weapon.attach_to_component(actor.skeletal_mesh_component, spec['bone'], snap, snap, snap, False)
     pitch, yaw, roll = spec['rotation_deg']
-    weapon.set_actor_relative_transform(unreal.Transform(unreal.Vector(*spec['translation_cm']),
-                                                         unreal.Rotator(roll=roll, pitch=pitch, yaw=yaw),
+    rotator = unreal.Quat(*spec['grip_q']).rotator() if spec.get('grip_q') else unreal.Rotator(roll=roll, pitch=pitch, yaw=yaw)
+    weapon.set_actor_relative_transform(unreal.Transform(unreal.Vector(*spec['translation_cm']), rotator,
                                                          unreal.Vector(spec['scale'], spec['scale'], spec['scale'])), False, False)
     return weapon
 
@@ -615,7 +689,7 @@ def render():
         undo = float(plan.get('bake_facing_deg') or 0.0) if video_view else 0.0
         actor = posed_actor(unreal.Vector(0, 0, 0), 90 - rig_facing('hero_facing_deg', out_anim) + undo, hero, out_anim, 'flowhmr_hero')
         if plan.get('weapon'):
-            attach_weapon(actor, plan['weapon'])
+            attach_weapon(actor, fist_spec(hero, plan['weapon']))
         # Framed by the hero's standing head height: about 1.8x it fits the view (50 deg horizontal, 4:3) with room
         # for swings; heroes range from chibi (~75 cm) to full size.
         size = float(plan.get('hero_head_cm') or 170.0)
@@ -626,7 +700,7 @@ def render():
     else:
         actor = posed_actor(unreal.Vector(-50, 0, 0), 90 - rig_facing('hero_facing_deg', out_anim), hero, out_anim, 'flowhmr_hero')
         if plan.get('weapon'):
-            attach_weapon(actor, plan['weapon'])
+            attach_weapon(actor, fist_spec(hero, plan['weapon']))
         posed_actor(unreal.Vector(60, 0, 0), 90 - rig_facing('library_facing_deg', src_anim), library, src_anim, 'flowhmr_library')
         cameras = (('front', unreal.Vector(0, 430, 110), unreal.Rotator(roll=0, pitch=-8, yaw=-90)),
                    ('side', unreal.Vector(470, 0, 110), unreal.Rotator(roll=0, pitch=-8, yaw=180)))

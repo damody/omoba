@@ -1,7 +1,7 @@
 # Run by Blender (scripts/mixamo_clips.lua): a clip with both hands on one weapon, on the library's skeleton.
 # swing keeps the right arm's motion and puts the left hand on the haft; hold carries the weapon across the chest
 # (for standing, running and casts without a swing of their own). The weapon runs along the fist's index-pinky axis,
-# its head on the thumb side (flip in moba_tripo_hero_visuals), so both fists close on the same line.
+# its head on the thumb side (as the game closes the fist on it, omfue OmFistGrip.h), so both fists close on the same line.
 import sys
 import bpy
 from math import acos, sqrt

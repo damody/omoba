@@ -249,11 +249,12 @@ local function weapon_spec(hero)
   local w=assert(load('return '..row,'weapon','t',{}))()
   local fbx=p.join(b.root,'omfue/SourceArt/Structures/TripoStaticV1',w.mesh,w.mesh..'.fbx')
   if not p.is_file(fbx)then return nil end
-  -- grip_transform of moba_tripo_hero_visuals.lua: the palm at (0,-7,0) of the hand frame.
+  -- grip_transform of moba_tripo_hero_visuals.lua: the palm at (0,-7,0) of the ideal hand frame, the tip on the thumb
+  -- side; flowhmr_ue_retarget.py fist_spec carries it onto the rig's own fist as the game does (OmFistGrip).
   local s,gx=w.length,w.grip*100
   local t,rot
   if w.along=='fingers'then t,rot={0,-7+s*gx,-s*w.center_z},{0,-90,0}
-  elseif w.hand=='hand_r' and not w.flip then t,rot={s*w.center_z,-7,-s*gx},{90,0,0}
+  elseif w.hand=='hand_r' then t,rot={s*w.center_z,-7,-s*gx},{90,0,0}
   else t,rot={-s*w.center_z,-7,s*gx},{-90,0,0}end
   -- Two-handed (the style's weapon class holds with both hands; flowhmr_styles.lua): the clip's left hand goes on the
   -- shaft (flowhmr_ue_retarget.py two_hand_fix). Only for a weapon on hand_r; --one-hand turns it off.
