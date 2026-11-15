@@ -1,42 +1,181 @@
-[
- {
-  "cue": "b04w_path",
-  "before": true,
-  "after": true
+{
+ "rows": [
+  {
+   "cue": "b04w_path",
+   "before": true,
+   "after": true
+  },
+  {
+   "cue": "b04w_fire",
+   "before": true,
+   "after": true
+  },
+  {
+   "cue": "b04w_fire_hit",
+   "before": true,
+   "after": true
+  },
+  {
+   "cue": "b04e_blast",
+   "before": true,
+   "after": true
+  },
+  {
+   "cue": "b04e_impact",
+   "before": true,
+   "after": true
+  },
+  {
+   "cue": "b04t_shot",
+   "before": true,
+   "after": true
+  },
+  {
+   "cue": "b04t_bullet",
+   "before": true,
+   "after": true
+  },
+  {
+   "cue": "b04t_gun_model",
+   "before": true,
+   "after": true
+  },
+  {
+   "cue": "b04t_title",
+   "before": true,
+   "after": true
+  }
+ ],
+ "new_all_cues_by_unit": {
+  "cast": {
+   "1": 3
+  },
+  "b04w_path": {
+   "1": 1
+  },
+  "b04w_fire": {
+   "43": 1
+  },
+  "fx_buff_generic": {
+   "1": 1
+  },
+  "b04w_fire_hit": {
+   "12": 1
+  },
+  "area": {
+   "1": 1
+  },
+  "b04e_impact": {
+   "12": 1
+  },
+  "b04e_blast": {
+   "1": 1
+  },
+  "fx_stun": {
+   "12": 3
+  },
+  "b04t_title": {
+   "1": 1
+  },
+  "b04t_gun_model": {
+   "1": 1
+  },
+  "b04t_shot": {
+   "1": 12
+  },
+  "b04t_bullet": {
+   "51": 1,
+   "53": 1,
+   "55": 1,
+   "56": 1,
+   "57": 1,
+   "59": 1,
+   "60": 1,
+   "61": 1,
+   "64": 1,
+   "65": 1,
+   "66": 1,
+   "68": 1,
+   "69": 1,
+   "71": 1,
+   "72": 1,
+   "73": 1,
+   "75": 1,
+   "77": 1,
+   "78": 1,
+   "79": 1,
+   "82": 1,
+   "83": 1,
+   "84": 1
+  },
+  "b01r_hit": {
+   "1": 4
+  },
+  "fx_death": {
+   "1": 1
+  }
  },
- {
-  "cue": "b04w_fire",
-  "before": true,
-  "after": true
+ "new_strikes": 0,
+ "old_all_cues_by_unit": {
+  "cast": {
+   "1": 3
+  },
+  "b04w_path": {
+   "1": 1
+  },
+  "b04w_fire": {
+   "43": 1
+  },
+  "b04w_fire_hit": {
+   "12": 1
+  },
+  "area": {
+   "1": 1
+  },
+  "b04e_impact": {
+   "12": 1
+  },
+  "b04e_blast": {
+   "1": 1
+  },
+  "fx_stun": {
+   "12": 3
+  },
+  "b04t_title": {
+   "1": 1
+  },
+  "b04t_gun_model": {
+   "1": 1
+  },
+  "b04t_shot": {
+   "1": 12
+  },
+  "b04t_bullet": {
+   "62": 1,
+   "65": 1,
+   "66": 1,
+   "69": 1,
+   "70": 1,
+   "73": 1,
+   "74": 1,
+   "75": 1,
+   "78": 1,
+   "79": 1,
+   "80": 1,
+   "82": 1,
+   "84": 1,
+   "85": 1,
+   "87": 1,
+   "88": 1,
+   "90": 1
+  },
+  "b01r_hit": {
+   "1": 4
+  },
+  "fx_death": {
+   "1": 1
+  }
  },
- {
-  "cue": "b04w_fire_hit",
-  "before": true,
-  "after": true
- },
- {
-  "cue": "b04e_blast",
-  "before": true,
-  "after": true
- },
- {
-  "cue": "b04e_impact",
-  "before": true,
-  "after": true
- },
- {
-  "cue": "b04t_shot",
-  "before": true,
-  "after": true
- },
- {
-  "cue": "b04t_bullet",
-  "before": true,
-  "after": true
- },
- {
-  "cue": "b04t_gun_model",
-  "before": true,
-  "after": true
- }
-]
+ "old_strikes": 0,
+ "note": "a melee swing (fx_swing_*/fx_swing_near_*) is played by PlayAttackFx and logs no OM_CUE line; new_strikes counts this hero's OM_STRIKE lines (one an attack). false: an expected cue that did not fire"
+}

@@ -42,4 +42,20 @@ return function(E)
       })
     end
   end
+
+  -- 伊達 R 種子島 (r10 review 2026-11-15): the hero cast's gold glint landed on his head and stole the ult's start
+  -- picture (b04t_awake). cast_<ability id> is looked up first: a faint orange glow at the waist only, no glint.
+  E.cast_b04_tanegashima = function(_)
+    return L.system({
+      name = "NS_gen_cast_b04_tanegashima",
+      comment = "伊達政宗 R cast (2026-11-15): a faint orange glow at the waist only, so b04t_awake is the one picture; 0.1 s.",
+      props = { "Color Tint = (1.0, 1.0, 1.0, 1.0)" },
+      dur = 0.4,
+      bounds = "box(-100.0, -100.0, -20.0, 100.0, 100.0, 200.0)",
+      emitters = {
+        F.shape({ name = "NE_Glow", comment = "Faint orange glow 60 cm at the waist, 0.1 s.", material = "gen_shape_glow", z = 55, camera = 30, life = 0.1, from = 50, to = 60,
+          color = rgb({ 1.2, 0.35, 0.05 }, "0.5 * " .. F.FADE) }),
+      },
+    })
+  end
 end

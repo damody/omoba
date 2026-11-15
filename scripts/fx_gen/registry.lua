@@ -97,6 +97,7 @@ return {
   b04e_blast = { system = "NS_gen_b04e_blaze", tint = { 1.0, 0.32, 0.04 } },
   b04t_shot = { system = "NS_gen_b04t_shot", tint = { 1.0, 0.6, 0.15 } },
   b04t_gun_model = { system = "NS_gen_b04t_matchlock", tint = { 1.0, 0.45, 0.1 } },
+  b04t_title = { system = "NS_gen_b04t_awake", tint = { 1.0, 0.45, 0.1 } }, -- 伊達 review 2026-11-15: the ult start had no picture
   -- C16 果心居士 (effects_kashin.lua): pale onibi souls, violet curses, the eight-gate array.
   c16w_spotlight = { system = "NS_gen_c16w_soul_sever", tint = { 0.3, 1.0, 0.9 } },
   c16e_curse_orb = { system = "NS_gen_c16e_curse_orb", tint = { 0.55, 0.2, 1.0 }, loop = true, face = true },
@@ -135,6 +136,7 @@ return {
   -- Each redesigned hero's own cast look (effects_casts.lua): the front end tries cast_<hero code> before the shared cast.
   cast_a07 = { system = "NS_gen_cast_a07", tint = { 1.0, 1.0, 1.0 } },
   cast_b04 = { system = "NS_gen_cast_b04", tint = { 1.0, 1.0, 1.0 } },
+  cast_b04_tanegashima = { system = "NS_gen_cast_b04_tanegashima", tint = { 1.0, 1.0, 1.0 } }, -- 伊達 R: no glint over the ult start
   cast_b01 = { system = "NS_gen_cast_b01", tint = { 1.0, 1.0, 1.0 } },
   cast_b32 = { system = "NS_gen_cast_b32", tint = { 1.0, 1.0, 1.0 } },
   cast_b29 = { system = "NS_gen_cast_b29", tint = { 1.0, 1.0, 1.0 } },

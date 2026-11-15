@@ -133,6 +133,9 @@ F.TRACER_PROPS = { "Position To = (400.0, 0.0, 0.0)", "float Duration = 0.0" }
 function F.tracer(o)
   local T = ("lerp(%s, User.Duration, step(0.01, User.Duration))"):format(num(o.t or 0.1))
   local from = ("(Engine.Owner.Position + float3(0.0, 0.0, %s) * User.Scale)"):format(num(o.z or 110))
+  if o.x then -- the muzzle: o.x cm from the owner toward User.To, flat (review 2026-11-15: the tail started at the face)
+    from = ("(Engine.Owner.Position + normalize((User.To - Engine.Owner.Position) * float3(1.0, 1.0, 0.0) + float3(0.0001, 0.0, 0.0)) * %s * User.Scale + float3(0.0, 0.0, %s) * User.Scale)"):format(num(o.x), num(o.z or 110))
+  end
   local to = ("(User.To + float3(0.0, 0.0, %s) * User.Scale)"):format(num(o.zt or 100))
   local b = ("saturate(Particles.Age / %s)"):format(T)
   local a = ("saturate((Particles.Age - %s) / %s)"):format(num(o.lag or 0.06), T)
