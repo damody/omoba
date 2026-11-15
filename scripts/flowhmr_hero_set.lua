@@ -246,7 +246,12 @@ local function plan_of(hero)
   for _,row in ipairs(SLOTS)do add(row)end
   -- A status's own attacks (styles.EXTRA_SLOTS): timed and faced as their base slot.
   for _,x in ipairs(styles.EXTRA_SLOTS[hero]or{})do
-    add({slot=x.slot,base=x.base,motion=x.motion,seconds=6,trim=true,contact=true,variant=1})
+    local w=(styles.EXTRA_WINDOW[hero]or{})[x.slot]or{}
+    if x.loop then add({slot=x.slot,base=x.base,motion=x.motion,seconds=6,loop=x.loop,first=x.first,last=x.last})
+    else add({slot=x.slot,base=x.base,motion=x.motion,seconds=6,trim=true,contact=true,variant=1,first=w.first,last=w.last})end
+    -- from: the slot reuses another slot's video (copied under its own name before run), no Grok.
+    if x.from then rows[#rows].from=x.from end
+    if x.start_pose==false then rows[#rows].start_pose=false end
   end
   for _,a in ipairs(abilities_of(hero))do
     add({slot='ability_'..a.id,seconds=6,trim=true,contact=true},a)
@@ -326,7 +331,9 @@ local function bake_args(row,plan,face_frame,turn,smooth)
   -- Every slot keeps its feet on the floor. Actions end after the follow-through (the game blends 0.2 s back to idle,
   -- 使用者 2026-11-10) and start from the combat idle's pose: the first frames ease from the idle loop's first frame.
   args[#args+1]='--ground'
-  if row.from_idle and plan.idle_start then add('--start-pose',plan.idle_start);add('--start-blend',8)end
+  -- start_pose=false (styles EXTRA_SLOTS): a stance of its own (雜賀 狙擊 kneeling) never eases in from the standing idle,
+  -- or every shot starts standing (2026-11-15 特效驗收).
+  if row.from_idle and plan.idle_start and row.start_pose~=false then add('--start-pose',plan.idle_start);add('--start-blend',8)end
   -- Capture jitter (hit and rouse p95 3.7-3.9 on Honda round 2): sigma 1 frame takes it under 3 and keeps the blow.
   -- The run loop too (Honda run p95 5.5): the smoothing wraps around the loop's seam, so start and end still meet.
   if row.trim or row.slot=='move'then add('--smooth',smooth or 1.0)end

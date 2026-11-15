@@ -143,14 +143,18 @@ M.RETIME={attack='1.2:0.45',critical='2.0:0.9'}
 -- 雜賀孫市 Q 狙擊模式 (2026-11-13 巡檢): kneeling long shots instead of his standing ones.
 M.EXTRA_SLOTS={
   saika_magoichi={
-    {slot='aim_attack',base='attack',motion='drops onto one knee into a steady kneeling sniper position, braces the long '
+    {slot='aim_attack',base='attack',start_pose=false,motion='drops onto one knee into a steady kneeling sniper position, braces the long '
       ..'rifle tight against the shoulder with the cheek on the stock, takes a short dead-still aim at the wooden training '
       ..'dummy and fires one precise shot with a sharp recoil that jolts the shoulder back, staying kneeling and aimed after the shot'},
-    {slot='aim_critical',base='critical',motion='drops onto one knee into a low kneeling sniper position, braces the long '
+    {slot='aim_critical',base='critical',start_pose=false,motion='drops onto one knee into a low kneeling sniper position, braces the long '
       ..'rifle hard against the shoulder, holds a long deadly-still aim at the wooden training dummy, then fires a devastating '
       ..'heavy shot whose huge recoil rocks the whole upper body back, staying kneeling'},
+    -- 2026-11-15 特效驗收：自動裁切只留了第一秒（還站著），開槍那一下是站姿。first/last 只從跪姿開槍那段取招
+    -- （AimAttack 的槍口焰在第 126 幀）；aim_idle 是同一支影片的跪姿瞄準循環（from：沿用它的影片，不另拍）。
+    {slot='aim_idle',base='idle',start_pose=false,from='aim_attack',loop={min=30,max=75,blend=8},first=40,last=120},
   },
 }
+M.EXTRA_WINDOW={saika_magoichi={aim_attack={first=104,last=150},aim_critical={first=100,last=172}}}
 
 -- 2026-11-10 使用者: idle 要有戰鬥感；所有動作從這個 idle 出發，只做前後搖就結束（遊戲 0.2 秒內插回 idle）；普攻、爆擊各三種，
 -- 爆擊要很大力很誇張。The idle's stance by grip type; every other clip's video starts from the idle video's first frame.
