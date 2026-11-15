@@ -290,6 +290,9 @@ M.RECIPES.fx_swing_b32t_orb = { system = "pop", sprite = "soft_glow", size = 2, 
 -- 阿市's shot (2026-11-15, r3; review: nothing flew from her to the foe): a sakura light bead from her hand over the
 -- flight (c17_shot in scripts/fx_gen/effects_oichi.lua); the hit is the shared one (2026-11-16).
 M.RECIPES.fx_swing_oichi = { system = "pop", sprite = "soft_glow", size = 2, life = 0.08, height = 70, fly = true, from_hand = true, tint = { 1.0, 0.6, 0.85 }, also = { "c17_shot" } }
+-- 玉子's shot (redesign 2026-11-15; she had no attack look): a gold-white arrow with a long amethyst tail from her hand
+-- over the flight (c15_shot in scripts/fx_gen/effects_tamako.lua); the hit is the shared one (2026-11-16).
+M.RECIPES.fx_swing_tamako = { system = "pop", sprite = "soft_glow", size = 2, life = 0.08, height = 70, fly = true, from_hand = true, tint = { 1.0, 0.8, 0.45 }, also = { "c15_shot" } }
 -- Layers other cues play through `also`: no package names them.
 -- 佐佐木小次郎 (2026-11-16 user review, "近戰一律不射彈道"; method 7.5 third review): his flying blade light (sword_wave),
 -- the near iai cut and his own blow went; his plain attack is the shared hit, the crit cue of his passive stays.
@@ -317,6 +320,9 @@ M.RECIPES.fx_layer_mana_motes = { system = "sparks", tint = { 0.25, 0.55, 1.0 },
 
 -- Abilities whose every look is in the recipes above.
 M.FX_ABILITIES = {
+  -- 玉子 (VFX redesign 2026-11-15): Q's new starfall cue carries its radius, which drew the shared cyan area ring over
+  -- her own edge (c15w_starfall); her effects draw every ability.
+  "c15_scatter_shot", "c15_burst_arrow", "c15_precise_light", "c15_hundred_arrows",
   "a01_tosho_gongen", "a01_heaven_net", "a01_thunder_blade", "a01_mikawa_valor", "a01_realm_momentum",
   "b20_rock_rush", "b20_ruin_wave", "b20_tenacity", "b20_red_charge",
   "b26_charging_wave", "b26_release_wave", "b26_blood_fury", "b26_kozuke_valor", "b26_unstoppable",

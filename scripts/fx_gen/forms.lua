@@ -140,6 +140,12 @@ end
 F.TRACER_PROPS = { "Position To = (400.0, 0.0, 0.0)", "float Duration = 0.0" }
 function F.tracer(o)
   local T = ("lerp(%s, User.Duration, step(0.01, User.Duration))"):format(num(o.t or 0.1))
+  -- o.speed (hero cm/s): a projectile whose cue carries no flight time flies the distance at its own speed (玉子 Q,
+  -- 2026-11-15: one tracer per homing arrow, from the cue at her with the target). Lives as o.flight.
+  if o.speed then
+    T = ("max(length((User.To - Engine.Owner.Position) * float3(1.0, 1.0, 0.0)) / (%s * User.Scale), 0.05)"):format(num(o.speed))
+    o = setmetatable({ flight = true }, { __index = o })
+  end
   -- o.flight: an attack's shot flies the attack's whole flight (User.Duration, up to 1.2 s): head and tail live through
   -- it and the head goes out when it gets there (review 2026-11-15, 雜賀: with the fixed 0.12 / 0.45 s lives the ball
   -- went out a third of the way).

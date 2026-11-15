@@ -55,9 +55,13 @@ return function(ctx)
         events = {
           on_cast = {
             { op = "cue", id = "c15w_cast_vo", at = "caster" },
+            -- 特效重做 2026-11-15：落點的星落與真實範圍邊緣（舊版落點沒有任何表現）；只加外觀。
+            { op = "cue", id = "c15w_starfall", at = "point", radius = "$radius" },
             { op = "for_each",
               select = { from = "point", shape = "circle", radius = "$radius", team = "enemy", types = BASIC },
               actions = {
+                -- 特效重做 2026-11-15 r2：每支箭的水平尾巴由她畫到目標（投射物逐 frame 跳，自帶的光條會直立）；只加外觀。
+                { op = "cue", id = "c15w_volley", at = "caster", to = "it" },
                 { op = "projectile", kind = "tracking", from = "caster", to = "it", speed = "$arrow_speed", dodgeable = true,
                   cue = "c15w_frost_arrow",
                   on_hit = {

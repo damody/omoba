@@ -150,6 +150,7 @@ return {
   cast_b32 = { system = "NS_gen_cast_b32", tint = { 1.0, 1.0, 1.0 } },
   cast_b29 = { system = "NS_gen_cast_b29", tint = { 1.0, 1.0, 1.0 } },
   cast_c17 = { system = "NS_gen_cast_c17", tint = { 1.0, 1.0, 1.0 } },
+  cast_c15 = { system = "NS_gen_cast_c15", tint = { 1.0, 1.0, 1.0 } },
   cast_b08 = { system = "NS_gen_cast_b08", tint = { 1.0, 1.0, 1.0 } },
   cast_b06 = { system = "NS_gen_cast_b06", tint = { 1.0, 1.0, 1.0 } },
   -- B08 淺井長政: one-stroke iai, moonlit silver and wisteria (redesign 2026-11-14) (effects_asai.lua).
@@ -194,9 +195,13 @@ return {
   a34r_breath = { system = "NS_gen_a34r_breath", tint = { 0.55, 0.85, 1.0 }, loop = true, face = true },
   a34t_godray = { system = "NS_gen_a34t_rapid_cool", tint = { 0.5, 0.8, 1.0 } },
   a34t_debuff = { system = "NS_gen_a34t_brittle", tint = { 0.45, 0.35, 1.0 } },
-  -- C15 玉子: arrows of starlight, the burst arrow's fire (effects_tamako.lua).
+  -- C15 玉子 (redesign 2026-11-15, docs/plans/2026-11-13-vfx-design-tamako.md): the starlight bow (effects_tamako.lua).
   c15w_frost_arrow = { system = "NS_gen_c15w_star_arrow", tint = { 1.0, 0.75, 0.3 }, loop = true, face = true },
   c15w_impact = { system = "NS_gen_c15w_star_impact", tint = { 1.0, 0.72, 0.3 } },
+  c15w_volley = { system = "NS_gen_c15w_volley", tint = { 1.0, 0.8, 0.45 } }, -- 玉子 Q each arrow's tail (r2: the projectile's own bar stood upright)
+  c15w_starfall = { system = "NS_gen_c15w_starfall", tint = { 1.0, 0.8, 0.45 } }, -- 玉子 Q area (redesign 2026-11-15: the area had no look)
+  c15_shot = { system = "NS_gen_c15_shot", tint = { 1.0, 0.8, 0.45 } }, -- 玉子 attack (fx_swing_tamako also)
+  c15_strike = { system = "NS_gen_c15_strike", tint = { 1.0, 0.8, 0.45 } }, -- 玉子 attack hit (fx_strike_tamako also)
   c15e_burst_arrow = { system = "NS_gen_c15e_burst_launch", tint = { 1.0, 0.4, 0.06 } },
   c15e_fire = { system = "NS_gen_c15e_fire_patch", tint = { 1.0, 0.32, 0.04 } },
   c15t_arrow_glow = { system = "NS_gen_c15t_deadly_arrow", tint = { 1.0, 0.8, 0.35 } },
