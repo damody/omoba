@@ -132,6 +132,12 @@ end
 F.TRACER_PROPS = { "Position To = (400.0, 0.0, 0.0)", "float Duration = 0.0" }
 function F.tracer(o)
   local T = ("lerp(%s, User.Duration, step(0.01, User.Duration))"):format(num(o.t or 0.1))
+  -- o.flight: an attack's shot flies the attack's whole flight (User.Duration, up to 1.2 s): head and tail live through
+  -- it and the head goes out when it gets there (review 2026-11-15, 雜賀: with the fixed 0.12 / 0.45 s lives the ball
+  -- went out a third of the way).
+  local tail_life = o.flight and 1.4 or (o.t and (o.t + 0.25) or 0.45)
+  local head_life = o.flight and 1.25 or (o.t and (o.t + 0.02) or 0.12)
+  local head_gate = o.flight and (" * (1.0 - step(%s, Particles.Age))"):format(T) or ""
   local from = ("(Engine.Owner.Position + float3(0.0, 0.0, %s) * User.Scale)"):format(num(o.z or 110))
   if o.x then -- the muzzle: o.x cm from the owner toward User.To, flat (review 2026-11-15: the tail started at the face)
     from = ("(Engine.Owner.Position + normalize((User.To - Engine.Owner.Position) * float3(1.0, 1.0, 0.0) + float3(0.0001, 0.0, 0.0)) * %s * User.Scale + float3(0.0, 0.0, %s) * User.Scale)"):format(num(o.x), num(o.z or 110))
@@ -140,7 +146,7 @@ function F.tracer(o)
   local b = ("saturate(Particles.Age / %s)"):format(T)
   local a = ("saturate((Particles.Age - %s) / %s)"):format(num(o.lag or 0.06), T)
   local function e(name, comment, material, update)
-    return L.emitter({ name = name, comment = comment, material = material, life = o.t and (o.t + 0.25) or 0.45, count = 1, dur = 1.0, world = true, camera = 10,
+    return L.emitter({ name = name, comment = comment, material = material, life = tail_life, count = 1, dur = o.flight and 1.5 or 1.0, world = true, camera = 10,
       face = "axis", update = update })
   end
   return table.concat({
@@ -150,10 +156,10 @@ function F.tracer(o)
       "Vector Particles.SpriteFacing = (0.0, 0.0, 1.0);",
       ("Vector2 Particles.SpriteSize = hlsl { float2(%s * User.Scale, max(length(%s - %s) * (%s - %s), 1.0)) };"):format(num(o.w or 14), to, from, b, a),
       L.color(o.color) }),
-    L.emitter({ name = o.name .. "Head", comment = o.comment .. " (the head)", material = "gen_shape_glow", life = o.t and (o.t + 0.02) or 0.12, count = 1, dur = 1.0, world = true,
+    L.emitter({ name = o.name .. "Head", comment = o.comment .. " (the head)", material = "gen_shape_glow", life = head_life, count = 1, dur = o.flight and 1.5 or 1.0, world = true,
       camera = 20, update = {
         ("Position Particles.Position = hlsl { Engine.Owner.Position + (lerp(%s, %s, %s) - Engine.Owner.Position) };"):format(from, to, b),
-        ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * %s * User.Scale };"):format(num(o.head or 40)),
+        ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * %s * User.Scale%s };"):format(num(o.head or 40), head_gate),
         L.color(o.head_color or o.color) } }),
   })
 end

@@ -114,6 +114,7 @@ return {
   -- each attack in 三段 has the ultimate's own shot (package trigger on_attack_launch).
   b01_shot = { system = "NS_gen_b01_shot", tint = { 1.0, 0.7, 0.25 } },
   b01t_volley = { system = "NS_gen_b01t_volley", tint = { 1.0, 0.25, 0.1 } },
+  b01t_shot = { system = "NS_gen_b01t_shot", tint = { 1.0, 0.25, 0.1 } }, -- 雜賀 三段: his shot while it lasts (fx_swing_b01t_flame_aura)
   -- B06 真田幸村 (effects_sanada.lua): crimson fire and the six gold coins.
   b06w_rally_glow = { system = "NS_gen_b06w_rally", tint = { 1.0, 0.1, 0.04 } },
   b06w_war_cry = { system = "NS_gen_b06w_war_cry", tint = { 1.0, 0.1, 0.04 } },
@@ -138,6 +139,7 @@ return {
   cast_b04 = { system = "NS_gen_cast_b04", tint = { 1.0, 1.0, 1.0 } },
   cast_b04_tanegashima = { system = "NS_gen_cast_b04_tanegashima", tint = { 1.0, 1.0, 1.0 } }, -- 伊達 R: no glint over the ult start
   cast_b01 = { system = "NS_gen_cast_b01", tint = { 1.0, 1.0, 1.0 } },
+  cast_b01_three_stage = { system = "NS_gen_cast_b01_three_stage", tint = { 1.0, 1.0, 1.0 } }, -- 雜賀 R: the three ranks firing ahead of him
   cast_b32 = { system = "NS_gen_cast_b32", tint = { 1.0, 1.0, 1.0 } },
   cast_b29 = { system = "NS_gen_cast_b29", tint = { 1.0, 1.0, 1.0 } },
   cast_c17 = { system = "NS_gen_cast_c17", tint = { 1.0, 1.0, 1.0 } },

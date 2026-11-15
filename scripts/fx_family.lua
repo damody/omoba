@@ -274,10 +274,12 @@ M.RECIPES.fx_swing_nohime.ground, M.RECIPES.fx_swing_nohime.ground_size = "glow_
 
 -- 雜賀孫市's shot (2026-11-13 user review: a gun's shot must be seen, with a long tail): the gun swing flies a small
 -- ball from his hand, and the generated b01_shot (scripts/fx_gen/effects_saika.lua) draws the tail over the flight.
-M.RECIPES.fx_swing_saika_magoichi = { system = "pop", sprite = "spark_star", size = 90, life = 0.1, ground = "glow_tracer", ground_size = 60, ground_seconds = 0.2,
-  height = 70, fly = true, from_hand = true, tint = { 1.0, 0.7, 0.25 }, also = { "b01_shot" } }
-M.RECIPES.fx_strike_saika_magoichi = { system = "burst", sprite = "spark_star", size = 130, life = 0.25, ground = "blink_flash", ground_size = 130, ground_seconds = 0.2, height = 30,
-  grow = 0.4, tint = { 1.0, 0.6, 0.2 } }
+-- Review 2026-11-15: the family's spark_star 90 floated off the barrel and a ground glow lay at his feet; only the
+-- generated shot now (b01_shot), and the strike is a faint touch so 雨鐵炮's b01r_hit is the hit.
+M.RECIPES.fx_swing_saika_magoichi = { system = "pop", sprite = "soft_glow", size = 2, life = 0.08, height = 70, fly = true, from_hand = true, tint = { 1.0, 0.7, 0.25 }, also = { "b01_shot" } }
+M.RECIPES.fx_strike_saika_magoichi = { system = "pop", sprite = "soft_glow", size = 30, life = 0.08, height = 30, tint = { 1.0, 0.6, 0.2 } }
+-- His shot in 三段 (the front end plays fx_swing_<status cue> in place of his swing while the status lasts): the crimson tracer.
+M.RECIPES.fx_swing_b01t_flame_aura = { system = "pop", sprite = "soft_glow", size = 2, life = 0.08, height = 70, fly = true, from_hand = true, tint = { 1.0, 0.25, 0.1 }, also = { "b01t_shot" } }
 -- 淺井長政's attack (2026-11-14 redesign): a small silver glint from the family row, the look itself generated
 -- (b08_swing / b08_strike in scripts/fx_gen/effects_asai.lua).
 -- r5 (review 2026-11-15): the front end plays a melee hero's swing cue only when the row flies (PlayAttackFx); a
