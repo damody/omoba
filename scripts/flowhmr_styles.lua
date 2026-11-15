@@ -13,7 +13,9 @@ M.WEAPONS={
   cross_spear={weight='heavy',hand='both',prop='a long heavy wooden practice spear with a cross-shaped head'},
   war_axe={weight='heavy',hand='both',prop='a big heavy two-handed wooden practice battle axe'},
   club={weight='heavy',hand='both',prop='a huge heavy wooden practice club'},
-  katana={weight='medium',hand='r',prop='a wooden practice katana'},
+  -- close_hands: held in both hands only while the captured hands are together on the hilt (flowhmr_ue_retarget.py
+  -- two_hand_mode 'close'): FlowHMR's own wrist turns the blade about 90 degrees off the video (2026-11-15).
+  katana={weight='medium',hand='r',prop='a wooden practice katana',close_hands=true},
   nodachi={weight='medium',hand='both',prop='a very long wooden practice sword (nodachi)'},
   naginata={weight='medium',hand='both',prop='a wooden practice naginata (a pole with a curved blade end)'},
   matchlock={weight='medium',hand='both',prop='a long wooden prop rifle shaped like a matchlock musket',
@@ -66,7 +68,7 @@ M.POLE_TURN_TRIM={honda_tadakatsu={attack=-9,attack_2=-10,attack_3=-16,critical_
 -- The same for the other FlowHMR heroes (--face-turn on top of --face-strike): OmBodyFacingTests measures the strike at
 -- the game's contact on the hero's own skeleton, and on these variants it disagreed with the bake (+ turns the test's
 -- strike by the same degrees; 2026-11-12 巡檢, the variants were not checked before).
-M.STRIKE_TURN_TRIM={date_masamune={attack_3=-32},hattori_hanzo={critical_2=-109},kashin_koji={attack_2=-26,critical_3=-21},
+M.STRIKE_TURN_TRIM={date_masamune={attack_3=-32,critical_2=-17},hattori_hanzo={critical_2=-109},kashin_koji={attack_2=-26,critical_3=-21},
   saika_magoichi={critical_3=84},murakami_yoshikiyo={critical=41,attack_2=-22}}
 M.FACE_POLE={great_spear=true,cross_spear=true,naginata=true}
 M.GRIP_OF={great_spear='pole',cross_spear='pole',naginata='pole',staff='pole',club='axe',war_axe='axe',katana='blade',

@@ -260,10 +260,13 @@ local function weapon_spec(hero)
   -- shaft (flowhmr_ue_retarget.py two_hand_fix). Only for a weapon on hand_r; --one-hand turns it off.
   local styles=require('flowhmr_styles')
   local class=(styles.HEROES[hero]or{}).weapon or styles.MESH_CLASS[w.mesh]
-  local two=class and styles.WEAPONS[class] and styles.WEAPONS[class].hand=='both' and class~='dual_pistol'
-    and w.hand=='hand_r' and not w.both_hands and not options['--one-hand']
+  local kind=class and styles.WEAPONS[class]
+  local hands_ok=kind and w.hand=='hand_r' and not w.both_hands and not options['--one-hand']
+  local two=hands_ok and kind.hand=='both' and class~='dual_pistol'
+  -- A katana: both hands only where the captured hands are together (two_hand_mode 'close', 2026-11-15).
+  local close=hands_ok and kind.close_hands and not two
   return {mesh=w.mesh,fbx=fbx,bone=w.hand,scale=s,translation_cm=t,rotation_deg=rot,grip=w.grip,center_z=w.center_z,
-    two_hand=two or nil}
+    two_hand=(two or close) or nil,two_hand_mode=close and 'close' or nil}
 end
 
 function steps.retarget(name)
@@ -390,13 +393,20 @@ function steps.add_to_game()
     if options['--two-hand']and not one_hand[clip]then
       local w=assert(weapon_spec(hero),hero..' has no weapon on hand_r to hold in both hands')
       assert(w.two_hand,hero..'\'s weapon is not two-handed (flowhmr_styles.lua)')
-      added[#added].two_hand={translation_cm=w.translation_cm,rotation_deg=w.rotation_deg,scale=w.scale,grip=w.grip,center_z=w.center_z}
+      added[#added].two_hand={translation_cm=w.translation_cm,rotation_deg=w.rotation_deg,scale=w.scale,grip=w.grip,center_z=w.center_z,
+        butt_side=w.two_hand_mode=='close' or nil}
       -- The pole's line per key from the reviewed demo's retarget (flowhmr_ue_retarget.py two_hand_lines): the game clip
       -- holds the weapon as the demo does instead of guessing without the captured wrists (Honda 2026-11-11).
       local rt=p.join(WORK,'retargeted',clip..'-'..hero..'.json')
       local lines=p.is_file(rt)and j.read(rt).two_hand_lines
       assert(type(lines)=='table'and #lines>1,'no two_hand_lines in '..rt..': retarget '..clip..' again (it records them since 2026-11-11)')
       added[#added].two_hand.lines=lines
+      -- A katana's per-key weights (two_hand_mode 'close'): the game blends the grip in and out as the demo does.
+      if w.two_hand_mode=='close'then
+        local weights=j.read(rt).two_hand_weights
+        assert(type(weights)=='table'and #weights==#lines,'no two_hand_weights in '..rt..': retarget '..clip..' again')
+        added[#added].two_hand.weights=weights
+      end
     end
     -- The commandlet reuses an existing library import of the same name: drop ours when the bake is newer.
     local imported=p.join(b.root,'omfue/Content/Omoba/Characters/AddedClipsV1/library',clip..'.uasset')

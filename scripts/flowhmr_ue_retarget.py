@@ -135,6 +135,21 @@ def q_rot(q, v):
     return v_add(v_add(v, v_mul(t, q[3])), v_cross(q[:3], t))
 
 
+def q_slerp(a, b, t):
+    # Spherical blend from a (t=0) to b (t=1), the short way round.
+    d = sum(x * y for x, y in zip(a, b))
+    if d < 0:
+        b, d = tuple(-x for x in b), -d
+    if d > 0.9995:
+        q = tuple(x + (y - x) * t for x, y in zip(a, b))
+    else:
+        th = math.acos(d)
+        sa, sb = math.sin((1 - t) * th) / math.sin(th), math.sin(t * th) / math.sin(th)
+        q = tuple(sa * x + sb * y for x, y in zip(a, b))
+    n = math.sqrt(sum(x * x for x in q))
+    return tuple(x / n for x in q)
+
+
 def q_between(a, b):
     # The shortest rotation taking direction a onto direction b.
     a, b = v_norm(a), v_norm(b)
@@ -391,8 +406,73 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
         # the game's OmTwoHandGrip so the game clip holds the spear exactly as this demo does (2026-11-11: the game's own
         # pass has no source wrists, and pointed spread frames forward and flipped tips the demo did not).
         result['two_hand_lines'] = [[round(c, 5) for c in d] for d in lines]
+    # A katana (two_hand_mode 'close', 2026-11-15): FlowHMR's own wrist turns the blade about 90 degrees off the video, so
+    # where the captured hands are together on the hilt (within 0.45 of an arm, fading out by 0.75) the blade carries on
+    # along both forearms (elbow -> wrist, averaged on the hero), and the left fist closes right under the right one.
+    # The wrists' own line is no use there: hands stacked along a blade pointed at the camera come out side by side.
+    # Elsewhere the clip keeps its own arms; the weights blend the keys in between.
+    close = spec.get('two_hand_mode') == 'close'
+    weights = [1.0] * len(frames)
+    if close:
+        assert src_lines, 'two_hand_mode close needs the source clip'
+        full, none = 0.45 * src_arm, 0.75 * src_arm
+        raw = []
+        for _, n in src_lines:
+            x = min(max((none - n) / max(none - full, 1e-6), 0.0), 1.0)
+            raw.append(x * x * (3 - 2 * x))
+        weights = [sum(win(raw, k, 6)) / len(win(raw, k, 6)) for k in range(len(raw))]
+        lines, prev_turn, prev_part, debug = [], None, None, []
+        for k, row in enumerate(frames):
+            tip = v_norm(v_sub(shaft_point(row, x_right + 1.0), shaft_point(row, x_right)))
+            forearms = v_add(v_norm(v_sub(row['hand_l']['p'], row['lowerarm_l']['p'])), v_norm(v_sub(row['hand_r']['p'], row['lowerarm_r']['p'])))
+            want = v_norm(forearms) if v_len(forearms) > 0.2 else tip
+            # Turned from the clip's own blade toward the forearms by the weight. Of the turns that take the blade onto the
+            # forearms (the shortest one, then any spin about the blade), the one nearest the previous key's: where the two
+            # stand nearly opposite the shortest turn flips its axis from key to key, and a plain average or the shortest
+            # turn swung the blade 83-121 degrees in one key (Asai FlashCut).
+            debug.append([[round(c, 3) for c in tip], [round(c, 3) for c in want]])
+            if weights[k] <= 1e-3:
+                lines.append(tip)
+                prev_turn = prev_part = None
+                continue
+            base = q_between(tip, want)
+            if prev_turn is None:
+                full = base
+            else:
+                full, best = base, -1.0
+                for step in range(36):
+                    half = math.pi * step / 36
+                    spin = (tip[0] * math.sin(half), tip[1] * math.sin(half), tip[2] * math.sin(half), math.cos(half))
+                    cand = q_mul(base, spin)
+                    score = abs(sum(a * b for a, b in zip(cand, prev_turn)))
+                    if score > best:
+                        full, best = cand, score
+            prev_turn = full
+
+            def part(q, t):
+                # The share t of q from the identity along q itself (no short-way flip): -q goes round the other way.
+                th = math.acos(max(-1.0, min(1.0, q[3])))
+                if th < 1e-6:
+                    return (0.0, 0.0, 0.0, 1.0)
+                k_ = math.sin(t * th) / math.sin(th)
+                return (q[0] * k_, q[1] * k_, q[2] * k_, math.cos(t * th))
+            options = [part(full, weights[k]), part(tuple(-c for c in full), weights[k])]
+            if prev_part is None:
+                chosen = min(options, key=lambda q: math.acos(min(1.0, abs(q[3]))))
+            else:
+                chosen = max(options, key=lambda q: abs(sum(a * b for a, b in zip(q, prev_part))))
+            prev_part = chosen
+            lines.append(v_norm(q_rot(chosen, tip)))
+        fallback = lines[0]
+        result['two_hand_lines'] = [[round(c, 5) for c in d] for d in lines]
+        result['two_hand_weights'] = [round(w, 4) for w in weights]
+        result['two_hand_close_tip_want'] = debug
+        result['two_hand_close_frames'] = sum(1 for w in weights if w > 0.5)
+    original = [{b: dict(row[b]) for b in ('hand_r', 'upperarm_l', 'lowerarm_l', 'hand_l', 'clavicle_l', 'lowerarm_r')} for row in frames]
     if fallback:
         for k, row in enumerate(frames):
+            if weights[k] <= 1e-3:
+                continue
             window = win(lines, k, 4)
             want = v_norm((sum(d[0] for d in window), sum(d[1] for d in window), sum(d[2] for d in window)))
             tip = v_sub(shaft_point(row, x_right + 1.0), shaft_point(row, x_right))     # the shaft toward the tip
@@ -418,6 +498,8 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
         t = keep_off(v_dot(v_sub(palm, a), axis) / unit)
         if v_len(v_sub(v_add(a, v_mul(axis, t * unit)), row['upperarm_l']['p'])) > arm * 0.95:
             t = keep_off(v_dot(v_sub(row['upperarm_l']['p'], a), axis) / unit)
+        if close:
+            t = near
         params.append(t)
     smooth = []
     for k in range(len(params)):
@@ -433,7 +515,7 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
         along += v_dot(q_rot(row['hand_l']['q'], bar_l), shaft)
     bar_sign = 1.0 if along >= 0 else -1.0
     left_world = []
-    for row, t in zip(frames, smooth):
+    for k, (row, t) in enumerate(zip(frames, smooth)):
         target = shaft_point(row, x_right - t)
         shaft = v_norm(v_sub(shaft_point(row, x_right), target))      # toward the tip
         q_hand = row['hand_l']['q']
@@ -464,6 +546,11 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
         for name, world, parent in (('upperarm_l', q_up, row['clavicle_l']['q']), ('lowerarm_l', q_low, q_up),
                                     ('hand_l', q_hand_new, q_low), ('hand_r', row['hand_r']['q'], row['lowerarm_r']['q'])):
             local = q_mul(q_inv(parent), world)
+            if weights[k] < 1.0:
+                o = original[k]
+                parent0 = {'upperarm_l': o['clavicle_l']['q'], 'lowerarm_l': o['upperarm_l']['q'], 'hand_l': o['lowerarm_l']['q'],
+                           'hand_r': o['lowerarm_r']['q']}[name]
+                local = q_slerp(q_mul(q_inv(parent0), o[name]['q']), local, weights[k])
             pos, rot, scl = out[name]
             pos.append(unreal.Vector(*row[name]['lp']))
             rot.append(unreal.Quat(*local))
