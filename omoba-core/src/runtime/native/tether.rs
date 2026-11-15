@@ -37,6 +37,28 @@ pub fn trace(payload: &Value) -> Option<(String, String, String)> {
     Some((row.get("ability")?.as_str()?.to_owned(), row.get("expire")?.as_str()?.to_owned(), row.get("root")?.as_str()?.to_owned()))
 }
 
+/// The presentation row of a tether payload (2026-11-15, 阿市 Q): `{"end_cue": <cue hash>, "root_look": <status cue>}`,
+/// each optional. The generator folds the package's on_expire into this native tether, so the cue it named
+/// there and the look of the root status ride on the payload: settlement plays the cue on the target and gives
+/// the root buff `{"look": ..}` (the front end plays that look instead of the shared root).
+pub const LOOK_KEY: &str = "__tether_look_v1";
+
+/// (end cue hash, root status look) of a tether payload.
+pub fn look(payload: &Value) -> (Option<u64>, Option<String>) {
+    let Some(row) = payload.get(LOOK_KEY) else { return (None, None) };
+    (row.get("end_cue").and_then(Value::as_u64), row.get("root_look").and_then(Value::as_str).map(str::to_owned))
+}
+
+/// Adds the look row to a tether payload (nothing when both are absent).
+pub fn with_look(mut payload: Value, end_cue: Option<u64>, root_look: Option<&str>) -> Value {
+    if end_cue.is_none() && root_look.is_none() { return payload; }
+    let mut row = json!({});
+    if let Some(cue) = end_cue { row["end_cue"] = json!(cue); }
+    if let Some(name) = root_look { row["root_look"] = json!(name); }
+    payload[LOOK_KEY] = row;
+    payload
+}
+
 /// Adds the trace row to a tether payload.
 pub fn with_trace(mut payload: Value, ability: &str, expire: &str, root: &str) -> Value {
     payload[TRACE_KEY] = json!({ "ability": ability, "expire": expire, "root": root });
@@ -91,7 +113,8 @@ impl Spec {
     }
     pub fn from_payload(payload: &Value) -> Option<Self> {
         let traced = usize::from(payload.get(TRACE_KEY).is_some());
-        if payload.as_object()?.len() != 1 + traced { return None; }
+        let looked = usize::from(payload.get(LOOK_KEY).is_some());
+        if payload.as_object()?.len() != 1 + traced + looked { return None; }
         let row = payload.get(KEY)?.as_object()?;
         let optional = ["root_far_raw", "root_damage_raw", "edge", "root_after_source_death"].iter().filter(|k| row.contains_key(**k)).count();
         if row.len() != 6 + optional { return None; }

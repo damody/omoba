@@ -199,6 +199,9 @@ pub struct Tether {
     pub root_after_source_death: bool,
     /// (ability, expire damage path, root damage path) for a test damage trace.
     pub trace: (&'static str, &'static str, &'static str),
+    /// The cue the package's on_expire plays on the target, and the root status' own look (tether::LOOK_KEY).
+    pub end_cue: Option<&'static str>,
+    pub root_look: Option<&'static str>,
 }
 
 /// A generated `projectile` (host ability_projectile): flies from the caster, hits hostile units;
@@ -1079,6 +1082,7 @@ impl<'a, 'w> Cx<'a, 'w> {
         let id = id.replace("{caster}", &format!("{}:{}", self.caster.id, self.caster.gen));
         let mut payload = link.payload();
         if self.damage_trace_enabled() { payload = tether::with_trace(payload, t.trace.0, t.trace.1, t.trace.2); }
+        payload = tether::with_look(payload, t.end_cue.map(cue_hash), t.root_look);
         self.world.add_stat_buff(to, RStr::from_str(&id), duration, RStr::from_str(&payload.to_string()));
         Ok(())
     }

@@ -1732,6 +1732,15 @@ function Gen:ally_restore(a, ctx, line)
     else self:block("selector.team:ally (where)"); return "" end
   end
   local hp, mana, direct
+  -- 2026-11-15 (阿市 X): a cue on each restored unit; the host packet settles the heal, the script plays the cue on
+  -- the same units (the caster's team in the circle, alive, buildings as the packet).
+  local cue
+  for _, e in ipairs(a.actions or {}) do
+    if e.op == "cue" then
+      if cue or not is_id(parse(e.at), it) or e.to ~= nil or e.radius ~= nil then self:block("selector.team:ally (cue)"); return "" end
+      cue = e.id; self.cues[e.id] = true
+    end
+  end
   for _, e in ipairs(no_cues(a.actions)) do
     if not is_id(parse(e.to), it) then self:block("selector.team:ally (an effect not on " .. it .. ")"); return "" end
     if e.op == "heal" and not hp then hp = share_of(e.amount, it, "max_hp")
@@ -1767,6 +1776,10 @@ function Gen:ally_restore(a, ctx, line)
   return line("{") .. head .. line("    let radius = " .. radius .. ";")
     .. line("    let hp = " .. share(hp) .. ";") .. line("    let mana = " .. share(mana) .. ";")
     .. line(string.format("    cx.ally_restore(center, center_unit, radius, hp, mana, %s, %s)?;", tostring(direct == true), tostring(no_buildings)))
+    .. (cue and (line("    for l_cue in cx.units_in_circle(center, radius, \"ally\", Select { types: UnitTypes::All, include_magic_immune: true, include_invulnerable: true, include_hidden: false, include_illusions: true }) {")
+      .. (no_buildings and line("        if cx.is_building(l_cue) { continue; }") or "")
+      .. line("        cx.cue_event(super::ids::Cue::" .. camel(cue) .. ".as_str(), l_cue.into(), None, None, None);")
+      .. line("    }")) or "")
     .. line("}")
 end
 
@@ -1839,6 +1852,16 @@ function Gen:tether(a, ctx, line)
   local to = self:value(a.to, ctx, "unit")
   local dur = self:value(a.duration, ctx, "num")
   if a.cue then self.cues[a.cue] = true end
+  -- 2026-11-15 (阿市 Q): the cue on_expire names plays on the target at settlement, and the root status' own look
+  -- rides on the root buff (tether::LOOK_KEY); before, both were dropped with the fold into the host tether.
+  local end_cue
+  for _, x in ipairs(a.on_expire) do
+    if x.op == "cue" then
+      if end_cue or (x.at ~= nil and x.at ~= "target") then return shape("on_expire cue") end
+      end_cue = x.id; self.cues[x.id] = true
+    end
+  end
+  local root_look = so.def.cue
   return line("{") .. line("    let to = " .. to .. ";") .. line("    let duration = " .. dur .. ";")
     .. line("    let link = Tether {")
     .. line("        amount: " .. self:expr(amount, ctx) .. ",")
@@ -1850,6 +1873,8 @@ function Gen:tether(a, ctx, line)
     .. line("        edge: " .. tostring(d.fn == "edge_distance") .. ",")
     .. line("        root_after_source_death: " .. tostring(dmg.require_source_alive ~= false) .. ",")
     .. line("        trace: (" .. rust_str(self.entry.def.id) .. ", " .. rust_str(expire_path) .. ", " .. rust_str(root_path) .. "),")
+    .. line("        end_cue: " .. (end_cue and ("Some(" .. rust_str(end_cue) .. ")") or "None") .. ",")
+    .. line("        root_look: " .. (root_look and ("Some(" .. rust_str(root_look) .. ")") or "None") .. ",")
     .. line("    };")
     .. line("    cx.tether(to, " .. rust_str(self.entry.def.id .. ":{caster}") .. ", duration, link)?;")
     .. line("}")

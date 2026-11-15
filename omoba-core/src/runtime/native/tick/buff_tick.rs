@@ -128,6 +128,12 @@ impl<'a> System<'a> for Sys {
                 }
             }
             let Some((amount, root, root_damage)) = spec.settlement(source_alive, distance) else { continue; };
+            // The package's on_expire cue and its root status' look (tether::LOOK_KEY; 2026-11-15, 阿市 Q).
+            let (end_cue, root_look) = omoba_core::runtime::native::tether::look(payload);
+            if let Some(cue) = end_cue {
+                data.outcomes.push(Outcome::Cue { cue, source: Some(source), at_unit: Some(*target), at_point: (0, 0),
+                    to_unit: None, to_point: None, radius_raw: 0, duration_raw: 0 });
+            }
             if amount > zero {
                 let (phys, magi, real) = split(amount);
                 tag(&mut data.outcomes, false);
@@ -136,7 +142,7 @@ impl<'a> System<'a> for Sys {
             }
             if root > zero {
                 data.outcomes.push(Outcome::AddBuff { target: *target, buff_id: omb_script_abi::buff_ids::BuffId::Root.as_str().to_owned(),
-                    duration: root, payload: serde_json::Value::Null });
+                    duration: root, payload: root_look.map_or(serde_json::Value::Null, |look| serde_json::json!({ "look": look })) });
                 if root_damage > zero {
                     let (phys, magi, real) = split(root_damage);
                     // The root modifier's own Damage action (C17W C17.txt:109-114) has an
