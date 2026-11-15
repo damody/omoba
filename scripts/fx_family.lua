@@ -307,6 +307,10 @@ M.RECIPES.fx_swing_b32t_orb = { system = "pop", sprite = "soft_glow", size = 2, 
 M.RECIPES.fx_swing_murakami_yoshikiyo = { system = "pop", sprite = "soft_glow", size = 2, life = 0.08, fly = true, tint = { 1.0, 0.6, 0.25 }, also = { "b29_swing" } }
 M.RECIPES.fx_swing_near_murakami_yoshikiyo = { system = "pop", sprite = "soft_glow", size = 2, life = 0.08, tint = { 1.0, 0.6, 0.25 }, also = { "b29_swing" } }
 M.RECIPES.fx_strike_murakami_yoshikiyo = { system = "pop", sprite = "soft_glow", size = 30, life = 0.08, tint = { 1.0, 0.6, 0.25 }, also = { "b29_strike" } }
+-- 阿市's attack (2026-11-15, r3; review: nothing flew from her to the foe): a sakura light bead from her hand over the
+-- flight and a small sakura hit (c17_shot / c17_strike in scripts/fx_gen/effects_oichi.lua).
+M.RECIPES.fx_swing_oichi = { system = "pop", sprite = "soft_glow", size = 2, life = 0.08, height = 70, fly = true, from_hand = true, tint = { 1.0, 0.6, 0.85 }, also = { "c17_shot" } }
+M.RECIPES.fx_strike_oichi = { system = "pop", sprite = "soft_glow", size = 30, life = 0.08, height = 30, tint = { 1.0, 0.6, 0.85 }, also = { "c17_strike" } }
 -- Layers other cues play through `also`: no package names them.
 -- His blade light flies to what it strikes: at his longer reach the blow visibly crosses the gap.
 M.RECIPES.fx_swing_near_sasaki_kojiro = { ground = "iai_cut", ground_size = 170, ground_seconds = 0.2, height = 90, grow = 0.6, face_camera = 0.7, tint = { 0.15, 0.45, 1.0 } }

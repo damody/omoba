@@ -130,6 +130,13 @@ return {
   c17w_root_glow = { system = "NS_gen_c17w_light_bind", tint = { 1.0, 0.55, 0.8 } },
   c17w_guard_glow = { system = "NS_gen_c17w_guard", tint = { 1.0, 0.55, 0.8 } },
   c17w_break = { system = "NS_gen_c17w_break", tint = { 1.0, 0.55, 0.8 } },
+  runtime_tether_oichi = { system = "NS_gen_c17w_chain", tint = { 1.0, 0.6, 0.85 } }, -- 阿市 Q chain (r3: front end looks up runtime_tether_<hero> before the shared arc)
+  c17t_charge = { system = "NS_gen_c17t_charge", tint = { 0.6, 1.0, 0.85 } }, -- 阿市 R cast at the point (r3)
+  c17t_pray = { system = "NS_gen_c17t_pray", tint = { 1.0, 0.6, 0.85 } }, -- 阿市 R cast on her (r3)
+  c17t_hint = { system = "NS_gen_c17t_hint", tint = { 0.6, 1.0, 0.85 } }, -- 阿市 R range warning (r5: her own, in place of the shared orange spell_hint)
+  c17d_wave = { system = "NS_gen_c17d_wave", tint = { 1.0, 0.6, 0.85 } }, -- 阿市 X on her (r3: the routine cue is folded away)
+  c17_shot = { system = "NS_gen_c17_shot", tint = { 1.0, 0.6, 0.85 } }, -- 阿市 attack (fx_swing_oichi also)
+  c17_strike = { system = "NS_gen_c17_strike", tint = { 1.0, 0.6, 0.85 } }, -- 阿市 attack hit (fx_strike_oichi also)
   c17e_blessing_glow = { system = "NS_gen_c17e_blessing", tint = { 1.0, 0.55, 0.8 } },
   c17e_cast = { system = "NS_gen_c17e_bless_cast", tint = { 1.0, 0.55, 0.8 } },
   c17r_flash = { system = "NS_gen_c17r_flash", tint = { 1.0, 0.6, 0.85 } },

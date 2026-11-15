@@ -1,47 +1,163 @@
-[
- {
-  "cue": "c17w_chain",
-  "before": false,
-  "after": false
+{
+ "rows": [
+  {
+   "cue": "runtime_tether_oichi",
+   "before": false,
+   "after": true
+  },
+  {
+   "cue": "c17w_break",
+   "before": false,
+   "after": true
+  },
+  {
+   "cue": "c17e_cast",
+   "before": true,
+   "after": true
+  },
+  {
+   "cue": "c17e_blessing_glow",
+   "before": true,
+   "after": true
+  },
+  {
+   "cue": "c17r_flash",
+   "before": true,
+   "after": true
+  },
+  {
+   "cue": "c17t_charge",
+   "before": false,
+   "after": true
+  },
+  {
+   "cue": "c17t_hint",
+   "before": false,
+   "after": true
+  },
+  {
+   "cue": "c17t_aurora",
+   "before": true,
+   "after": true
+  },
+  {
+   "cue": "c17d_wave",
+   "before": false,
+   "after": true
+  },
+  {
+   "cue": "c17d_heal",
+   "before": false,
+   "after": true
+  },
+  {
+   "cue": "c17_strike",
+   "before": false,
+   "after": false,
+   "note": "not fired in the new run; the frame shows the moment it would"
+  }
+ ],
+ "new_all_cues_by_unit": {
+  "cast": {
+   "1": 4
+  },
+  "area": {
+   "1": 4
+  },
+  "c17d_heal": {
+   "1": 4,
+   "13": 4
+  },
+  "c17d_wave": {
+   "1": 4
+  },
+  "c17w_chain_vo": {
+   "1": 1
+  },
+  "runtime_tether_oichi": {
+   "1": 6
+  },
+  "c17w_break": {
+   "12": 1
+  },
+  "fx_root": {
+   "12": 1
+  },
+  "c17e_cast": {
+   "13": 1
+  },
+  "c17e_blessing_glow": {
+   "13": 1
+  },
+  "c17r_flash": {
+   "1": 1
+  },
+  "c17t_hint": {
+   "1": 1
+  },
+  "c17t_charge": {
+   "1": 1
+  },
+  "c17t_pray": {
+   "1": 1
+  },
+  "c17t_aurora": {
+   "1": 1
+  },
+  "b01r_hit": {
+   "1": 3
+  },
+  "fx_death": {
+   "1": 1
+  },
+  "_flights_by_attacker_and_aim": {
+   "1": {
+    "foe_ahead": 30
+   },
+   "14": {
+    "foe_ahead": 4
+   },
+   "16": {
+    "foe_ahead": 4
+   }
+  }
  },
- {
-  "cue": "c17w_break",
-  "before": false,
-  "after": false
+ "new_strikes": 30,
+ "old_all_cues_by_unit": {
+  "cast": {
+   "1": 4
+  },
+  "c17w_chain_vo": {
+   "1": 1
+  },
+  "runtime_tether": {
+   "1": 6
+  },
+  "fx_root": {
+   "12": 1
+  },
+  "c17e_cast": {
+   "13": 1
+  },
+  "c17e_blessing_glow": {
+   "13": 1
+  },
+  "c17r_flash": {
+   "1": 1
+  },
+  "spell_hint": {
+   "1": 1
+  },
+  "c17t_aurora": {
+   "1": 1
+  },
+  "b01r_hit": {
+   "1": 3
+  },
+  "fx_death": {
+   "1": 1
+  }
  },
- {
-  "cue": "c17w_root_glow",
-  "before": false,
-  "after": false
- },
- {
-  "cue": "c17w_guard_glow",
-  "before": false,
-  "after": false
- },
- {
-  "cue": "c17e_cast",
-  "before": true,
-  "after": true
- },
- {
-  "cue": "c17e_blessing_glow",
-  "before": true,
-  "after": true
- },
- {
-  "cue": "c17r_flash",
-  "before": true,
-  "after": true
- },
- {
-  "cue": "c17t_aurora",
-  "before": true,
-  "after": true
- },
- {
-  "cue": "c17d_heal",
-  "before": false,
-  "after": false
- }
-]
+ "old_strikes": 0,
+ "note": "a melee swing (fx_swing_*/fx_swing_near_*) is played by PlayAttackFx and logs no OM_CUE line; new_strikes counts this hero's OM_STRIKE lines (one an attack). false: an expected cue that did not fire"
+}

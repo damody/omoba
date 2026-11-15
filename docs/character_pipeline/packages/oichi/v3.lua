@@ -245,7 +245,11 @@ return function(ctx)
         cost = { mana = "$mana_cost", cooldown = "$cooldown", cooldown_start = "on_cast" },
         requires = { hero_level = "$required_level" },
         events = {
-          on_phase_start = { { op = "cue", id = "spell_hint", at = "point", radius = "$radius", team = "all" } },
+          -- 特效重做 2026-11-15 r5：範圍預警改用阿市自己的細環（共用 spell_hint 是火橘色低解析貼圖，方向卡禁橘）；公開性不變。
+          on_phase_start = { { op = "cue", id = "c17t_hint", at = "point", radius = "$radius", team = "all" },
+            -- 特效重做 2026-11-15：1 秒前搖的蓄力，目標點的光往內聚，阿市身上祈禱的櫻光。
+            { op = "cue", id = "c17t_charge", at = "point", radius = "$radius" },
+            { op = "cue", id = "c17t_pray", at = "caster" } },
           on_cast = {
             { op = "cue", id = "c17t_aurora", at = "point" },
             -- 敵方：現行 query_enemies_in_range（只看隊伍與中心距離），建築除外
@@ -311,7 +315,10 @@ return function(ctx)
             -- §12.5：技能與道具使用都算，在該技能 on_cast 之前（現行 hero UnitScript on_skill_cast 也在 handler execute 之前）
             on_ability_executed = { who = "self",
               filter = "not has_tag(event.ability, toggle) and not is_item(event.ability, item_logging) and not is_item(event.ability, item_tpscroll) and not is_item(event.ability, item_flash_shoes) and not is_item(event.ability, item_flash_ring) and not is_item(event.ability, item_samurai_cloth)",
-              actions = { { op = "call", routine = "c17d_restore", args = { center = "self" } } } },
+              actions = { { op = "call", routine = "c17d_restore", args = { center = "self" } },
+                -- 特效重做 2026-11-15：群體回復被產生器收成原生 ally_area_restore，routine 裡逐一單位的 cue 不會送出；
+                -- 在阿市身上另送一個擴散到 {radius} 的櫻光。
+                { op = "cue", id = "c17d_wave", at = "caster", radius = "$radius" } } },
           },
         },
         coverage = "expressible", confidence = "medium",
