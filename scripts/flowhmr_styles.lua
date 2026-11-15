@@ -72,7 +72,8 @@ M.POLE_TURN_TRIM={honda_tadakatsu={attack=-9,attack_2=-10,attack_3=-16,critical_
 M.STRIKE_TURN_TRIM={date_masamune={attack_3=-32,critical_2=-17},hattori_hanzo={critical_2=-109},kashin_koji={attack_2=-26,critical_3=-21},
   -- attack: the rifle aims ~78 degrees left of the captured torso (a shooter stands side-on); the body turns so the
   -- barrel, not the chest, faces the target (flowhmr_prop_track.py; 2026-11-16 A 驗收：R 槍直立沒有擊發).
-  saika_magoichi={critical_3=84},murakami_yoshikiyo={critical=41,attack_2=-22}}
+  -- 2026-11-16 Grok 重拍後重量（retarget two_hand_lines 的槍偏航，伊達 R 曳光與槍口差約 90 px）：開槍時槍朝正前方。
+  saika_magoichi={critical_3=84,attack=-46,attack_3=-48,aim_attack=21,stage_attack=-45,stage_volley=-46},murakami_yoshikiyo={critical=41,attack_2=-22}}
 M.FACE_POLE={great_spear=true,cross_spear=true,naginata=true}
 M.GRIP_OF={great_spear='pole',cross_spear='pole',naginata='pole',staff='pole',club='axe',war_axe='axe',katana='blade',
   nodachi='blade',tanto='blade',bow='bow',short_bow='bow',matchlock='gun',dual_pistol='gun',caster='caster'}
@@ -162,7 +163,8 @@ M.RELEASE={tamako={attack={80,mirror=true}}}
 -- 三段的三發間隔只有 5～6 幀，每發小一點以免疊加過頭。
 -- 角度是 npz 的上身後挫量；2026-11-16 render 量到畫面上只剩約三分之一（npz 槍管 15 度、畫面約 5 度），故放大。
 -- Straight standing legs under the take's upper body (scripts/flowhmr_synth_stand.py; 阿市 r8 嚴 1).
-M.STAND={oichi={stand_chain=true,stand_aurora=true}}
+-- 2026-11-16 live r1: Q 引導與 R 之後的深蹲其實是她在普攻（所有攻擊片都是寬步），攻擊與暴擊也站直。
+M.STAND={oichi={stand_chain=true,stand_aurora=true,attack=true,attack_2=true,attack_3=true,critical=true,critical_2=true,critical_3=true}}
 M.RECOIL={saika_magoichi={attack={99,deg=26},attack_3={84,90,95,deg=16},aim_attack={66,deg=28},stage_attack={99,deg=26},stage_volley={63,71,79,deg=16}}}
 
 -- A status's own attacks (a slot set: the overlay plays <set>_idle, <set>_attack, <set>_critical, AOmAnimatedUnitActor

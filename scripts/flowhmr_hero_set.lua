@@ -468,7 +468,7 @@ local function run(plan)
       assert(source and p.is_file(source),row.slot..' reuses '..row.from..'\'s video, which is missing: no Grok for a from slot')
       p.write(video,p.read(source,true),false,true)
     end
-    assert(not(row.from and regenerate[row.slot]),row.slot..' reuses '..row.from..'\'s video: regenerate that slot instead')
+    if row.from and regenerate[row.slot]then error(row.slot..' reuses '..row.from..'\'s video: regenerate that slot instead',0)end
     if regenerate[row.slot]or not p.is_file(video)then
       -- --front-dummy re-shoots face the camera: the blow toward it, the body squared up (styles.FACE_FRONT).
       local prompt=options['--front-dummy']and(row.prompt..' '..styles.FACE_FRONT)or row.prompt
