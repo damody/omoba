@@ -116,7 +116,15 @@ end
 -- WorldUnitsToCm), held `life` s, so a recording shows whether the effect's own edge sits on the real range.
 -- Returns "" in a normal build. loop: on a looping (status) system.
 function F.debug_range(units, life, loop)
-  if os.getenv("OM_FX_DEBUG_RANGE") ~= "1" then return "" end
+  -- OM_FX_DEBUG_RANGE names the heroes whose circles are drawn (their effects_<name>.lua, comma separated:
+  -- OM_FX_DEBUG_RANGE=oichi). 2026-11-15: "1" drew every hero's circle and rebuilt passed heroes with it; refused.
+  local want = os.getenv("OM_FX_DEBUG_RANGE")
+  if not want or want == "" then return "" end
+  assert(want ~= "1", "OM_FX_DEBUG_RANGE=1 is gone: name the hero, e.g. OM_FX_DEBUG_RANGE=oichi")
+  local file = (debug.getinfo(2, "S").source or ""):match("effects_([%w_]+)%.lua$")
+  local hit = false
+  for name in want:gmatch("[^,%s]+") do if name == file then hit = true end end
+  if not hit then return "" end
   local d = units * 100 / 78 * 2
   return F.shape({ name = "NE_DebugRange", comment = ("DEBUG: the skill's real range, %d units."):format(units), material = "gen_shape_debug_ring", face = "ground",
     -- count, not rate 1, on a looping system: a rate of 1 spawns its first ring only after 1 s (淺井 r5dbg).
