@@ -340,7 +340,30 @@ return function(E)
       bounds = "box(-400000.0, -400000.0, -20000.0, 400000.0, 400000.0, 40000.0)", emitters = emitters })
   end
   E.b32_swing = function(_) return swing("NS_gen_b32_swing", "B32 attack swing (2026-11-15, r4): an ice-white cut from the hand to the foe at chest height, 0.16 s.", 1.0, false) end
-  E.b32t_swing = function(_) return swing("NS_gen_b32t_swing", "B32 毘沙門天 attack swing (2026-11-15, r8): a gold cut round a white one, a gold glow, big gold sparks, a gold afterglow along the cut.", 1.6, true) end
+  -- 2026-11-16 user review ("近戰不應該有彈道射出"): his plain attack has no look of its own (b32_swing / b32_strike are
+  -- no longer played), and Bishamonten's cut no longer runs from the hand to the foe (a line across the gap read as a
+  -- shot): a gold crescent and a white one in front of his hand, camera-facing, gold sparks off it; 0.25 s. The front end
+  -- plays it at the hand (its XY at his height) while the avatar lasts, without flight.
+  E.b32t_swing = function(_)
+    local at = ("Position Particles.Position = hlsl { Engine.Owner.Position + %s * 70.0 * User.Scale + float3(0.0, 0.0, 60.0) * User.Scale };"):format(WAY)
+    return L.system({
+      name = "NS_gen_b32t_swing",
+      comment = "B32 毘沙門天 attack swing (2026-11-16): a gold crescent 120 -> 150 cm and a white one in front of his hand, 60 up, gold sparks; 0.25 s. No line to the foe.",
+      props = { "Color Tint = (1.0, 1.0, 1.0, 1.0)", F.TRACER_PROPS[1] },
+      dur = 0.6,
+      bounds = "box(-400000.0, -400000.0, -20000.0, 400000.0, 400000.0, 40000.0)",
+      emitters = {
+        F.shape({ name = "NE_GoldArc", comment = "Gold crescent 120 -> 150 cm before his hand, 0.2 s (review 2026-11-16: 240 cm at 90 up read as a blow on the foe's head).", material = "gen_shape_arc", place = at, world = true, camera = 45, life = 0.2,
+          from = 120, to = 150, rot = 35, spin = 30, color = rgb(GOLD, F.FADE, 1.0) }),
+        F.shape({ name = "NE_WhiteArc", comment = "White-ice crescent 90 -> 110 cm inside it, 0.14 s.", material = "gen_shape_arc", place = at, world = true, camera = 46, life = 0.14,
+          from = 90, to = 110, rot = 35, spin = 30, color = rgb(ICE, F.FADE, 1.0) }),
+        L.emitter({ name = "NE_Sparks", comment = "8 gold sparks off the crescent.", material = "gen_shape_glow", life = { 0.2, 0.32 }, count = 8, dur = 0.6, world = true, camera = 30,
+          spawn = { at, "Vector Particles.Velocity = hlsl { float3(cos(Particles.MaterialRandom * 6.2832), sin(Particles.MaterialRandom * 6.2832), 0.6) * lerp(250.0, 450.0, frac(Particles.MaterialRandom * 7.7)) * User.Scale };" },
+          update = { F.SOLVE, "Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(12.0, 22.0, frac(Particles.MaterialRandom * 3.3)) * (1.0 - Particles.NormalizedAge) * User.Scale };",
+            L.color(rgb(GOLD, F.FADE, 1.0)) } }),
+      },
+    })
+  end
   E.b32_strike = function(_)
     return L.system({
       name = "NS_gen_b32_strike",
