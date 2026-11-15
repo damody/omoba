@@ -20,6 +20,8 @@ return function(ctx)
     -- 伊達政宗 種子島 and 雜賀孫市 狙擊模式: a slot set (gun_, aim_) and Date's matchlock while they last (2026-11-13 巡檢).
     b04t_gun = { overlay = "b04t_gun", priority = 90 },
     b01w_sniper = { overlay = "b01w_sniper", priority = 90 },
+    -- 雜賀孫市 三段: the stage_ set (the rifle level the whole status, 2026-11-16 巡檢 r9).
+    b01t_stage = { overlay = "b01t_stage", priority = 90 },
   }
 
   local function sorted_keys(t)

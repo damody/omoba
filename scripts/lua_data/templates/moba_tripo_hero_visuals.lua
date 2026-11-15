@@ -25,9 +25,13 @@ return function(ctx)
     -- R 三段的舉槍吶喊槍朝後，改播持槍待機；狙擊模式的待機是跪姿瞄準循環（aim_idle），兩槍之間不再站起來。
     saika_magoichi={idle='Fh_SaikaMagoichi_Idle',idle_2='Fh_SaikaMagoichi_Idle',idle_3='Fh_SaikaMagoichi_Idle',move='Jog_Fwd_Loop',hit='Fh_SaikaMagoichi_Hit',cast='Fh_SaikaMagoichi_Cast',
       attack='Fh_SaikaMagoichi_Attack',critical='Fh_SaikaMagoichi_Critical',impact=0.45,contact=0.65,critical_impact=0.9,critical_contact=1.1,critical_start=0.35,critical_end=1.75,cast_start=0.48,cast_end=0.78,
-      extra={attack_3={'Fh_SaikaMagoichi_Attack3',false,0.45,0.65},death={'Fh_SaikaMagoichi_Death',false},['ability_b01_sniper_mode']={'Fh_SaikaMagoichi_SniperMode',false},['ability_b01_saika_corps']={'Fh_SaikaMagoichi_SaikaCorps',false},['ability_b01_three_stage']={'Fh_SaikaMagoichi_Attack',false,nil,nil,0,1.2},sniper={'Pistol_Aim_Neutral',true},sniper_move={'Walk_Loop',true},
+      extra={attack_3={'Fh_SaikaMagoichi_Attack3',false,0.45,0.65},death={'Fh_SaikaMagoichi_Death',false},['ability_b01_sniper_mode']={'Fh_SaikaMagoichi_SniperMode',false},['ability_b01_saika_corps']={'Fh_SaikaMagoichi_SaikaCorps',false},['ability_b01_three_stage']={'Fh_SaikaMagoichi_StageVolley',false,nil,nil,0,1.2},sniper={'Pistol_Aim_Neutral',true},sniper_move={'Walk_Loop',true},
         -- 狙擊模式 (b01w_sniper, 2026-11-13 巡檢): kneeling long shots; his idle and run stay.
-        aim_idle={'Fh_SaikaMagoichi_AimIdle',true},aim_attack={'Fh_SaikaMagoichi_AimAttack',false,0.45,0.65},aim_critical={'Fh_SaikaMagoichi_AimCritical',false,0.9,1.1,0.35,1.75}},state_slots={sniper_mode='sniper',sniper_walk='sniper_move',b01w_sniper='aim_idle'}},
+        aim_idle={'Fh_SaikaMagoichi_AimIdle',true},aim_attack={'Fh_SaikaMagoichi_AimAttack',false,0.45,0.65},aim_critical={'Fh_SaikaMagoichi_AimCritical',false,0.9,1.1,0.35,1.75},
+        -- R 三段 (b01t_stage, 2026-11-16 巡檢 r9：射擊落在槍直立朝天時): the rifle stays level the whole status; the cast's
+        -- volley kicks under each of its three flares (0.07 / 0.25 / 0.43 s), an attack fires level at 0.45 s; a critical takes its attack.
+        stage_idle={'Fh_SaikaMagoichi_StageIdle',true},stage_attack={'Fh_SaikaMagoichi_StageAttack',false,0.45,0.65}},
+      state_slots={sniper_mode='sniper',sniper_walk='sniper_move',b01w_sniper='aim_idle',b01t_stage='stage_idle'}},
     kashin_koji={idle='Fh_KashinKoji_Idle',idle_2='Fh_KashinKoji_Idle',idle_3='Fh_KashinKoji_Idle',move='Jog_Fwd_Loop',hit='Fh_KashinKoji_Hit',cast='Fh_KashinKoji_Cast',
       attack='Fh_KashinKoji_Attack',critical='Fh_KashinKoji_Critical',impact=0.45,contact=0.65,critical_impact=0.9,critical_contact=1.1,critical_start=0.35,critical_end=1.75,cast_start=0,cast_end=0.58,
       extra={attack_2={'Fh_KashinKoji_Attack2',false,0.45,0.65},attack_3={'Fh_KashinKoji_Attack3',false,0.45,0.65},critical_2={'Fh_KashinKoji_Critical2',false,0.9,1.1,0.35,1.75},critical_3={'Fh_KashinKoji_Critical3',false,0.9,1.1,0.35,1.75},death={'Fh_KashinKoji_Death',false},['ability_c16_soul_sever']={'Fh_KashinKoji_SoulSever',false},['ability_c16_curse_shadow']={'Fh_KashinKoji_CurseShadow',false},['ability_c16_wandering_souls']={'Fh_KashinKoji_WanderingSouls',false},['ability_c16_phantom_sight']={'Fh_KashinKoji_PhantomSight',false},['ability_c16_eight_gates']={'Fh_KashinKoji_EightGates',false}}},
@@ -56,16 +60,19 @@ return function(ctx)
       attack='Fh_SanadaYukimura_Attack',critical='Fh_SanadaYukimura_Critical3',impact=0.45,contact=0.65,critical_impact=0.9,critical_contact=1.1,critical_start=0.35,critical_end=1.75,cast_start=0.0,cast_end=0.58,
       extra={attack_2={'Fh_SanadaYukimura_Attack2',false,0.45,0.65},attack_3={'Fh_SanadaYukimura_Attack3',false,0.45,0.65},death={'Fh_SanadaYukimura_Death',false},['ability_b06_brave_warriors']={'Fh_SanadaYukimura_BraveWarriors',false},['ability_b06_flame_fangs']={'Fh_SanadaYukimura_FlameFangs',false},['ability_b06_first_warrior']={'Fh_SanadaYukimura_FirstWarrior',false}}},
     inahime={idle='Idle_Loop',attack='Mx_Throw_Short',critical='Mx_Throw_Short',impact=0.6},
-    tamako={idle='Idle_Loop',attack='Mx_Throw_Short',critical='Mx_Throw_Short',impact=0.6},
+    -- 2026-11-16 巡檢「玉子普攻要射弓箭」: FlowHMR 拉弓放箭（Grok 左手拉弦已鏡像、放箭為合成），箭在 0.45 秒出手；暴擊仍是原本的投擲。
+    tamako={idle='Idle_Loop',attack='Fh_Tamako_Attack',critical='Mx_Throw_Short',impact=0.45,critical_impact=0.6},
     -- A raised casting hand at rest leaves her cast/attack indistinguishable from idle (NativeHeroPoseSanity).
     omatsu={idle='Fh_Omatsu_Idle',idle_2='Fh_Omatsu_Idle',idle_3='Fh_Omatsu_Idle',move='Jog_Fwd_Loop',hit='Fh_Omatsu_Hit',cast='Fh_Omatsu_Cast',
       attack='Fh_Omatsu_Attack',critical='Fh_Omatsu_Critical',impact=0.45,contact=0.65,critical_impact=0.9,critical_contact=1.1,critical_start=0.35,critical_end=1.75,cast_start=0.25,cast_end=0.85,
       extra={attack_2={'Fh_Omatsu_Attack2',false,0.45,0.65},attack_3={'Fh_Omatsu_Attack3',false,0.45,0.65},critical_2={'Fh_Omatsu_Critical2',false,0.9,1.1,0.35,1.75},critical_3={'Fh_Omatsu_Critical3',false,0.9,1.1,0.35,1.75},death={'Fh_Omatsu_Death',false},['ability_a34_frost_bolt']={'Fh_Omatsu_FrostBolt',false},['ability_a34_iceberg_strike']={'Fh_Omatsu_IcebergStrike',false},['ability_a34_frost_breath']={'Fh_Omatsu_FrostBreath',false},['ability_a34_rapid_cooling']={'Fh_Omatsu_RapidCooling',false}}},
     -- 光鍊（引導 3 秒）用施法片：單手前伸站著引導；極光守護用神擊片：舉手召喚。原本的光鍊片在 Grok 影片裡是倒立翻滾，
     -- 守護片開頭攤開，遊戲裡看成蹲趴（2026-11-16 A 驗收 oichi r7）。
+    -- 2026-11-16 acceptance-oichi-r8 嚴 1（Q 引導、R 施放是外八深蹲）: Q 光鍊 holds a standing one-hand-forward loop for its
+    -- 3 s channel, R 極光守護 stands raising both hands; the legs are made standing (flowhmr_synth_stand.py), the arms are hers.
     oichi={idle='Fh_Oichi_Idle',idle_2='Fh_Oichi_Idle',idle_3='Fh_Oichi_Idle',move='Jog_Fwd_Loop',hit='Fh_Oichi_Hit',cast='Fh_Oichi_Cast',
       attack='Fh_Oichi_Attack',critical='Fh_Oichi_Critical',impact=0.45,contact=0.65,critical_impact=0.9,critical_contact=1.1,critical_start=0.35,critical_end=1.75,cast_start=0.0,cast_end=0.58,
-      extra={attack_2={'Fh_Oichi_Attack2',false,0.45,0.65},attack_3={'Fh_Oichi_Attack3',false,0.45,0.65},critical_2={'Fh_Oichi_Critical2',false,0.9,1.1,0.35,1.75},critical_3={'Fh_Oichi_Critical3',false,0.9,1.1,0.35,1.75},death={'Fh_Oichi_Death',false},['ability_c17_light_chain']={'Fh_Oichi_Cast',false},['ability_c17_victory_blessing']={'Fh_Oichi_VictoryBlessing',false},['ability_c17_divine_strike']={'Fh_Oichi_DivineStrike',false},['ability_c17_aurora_guard']={'Fh_Oichi_DivineStrike',false}}},
+      extra={attack_2={'Fh_Oichi_Attack2',false,0.45,0.65},attack_3={'Fh_Oichi_Attack3',false,0.45,0.65},critical_2={'Fh_Oichi_Critical2',false,0.9,1.1,0.35,1.75},critical_3={'Fh_Oichi_Critical3',false,0.9,1.1,0.35,1.75},death={'Fh_Oichi_Death',false},['ability_c17_light_chain']={'Fh_Oichi_StandChain',true},['ability_c17_victory_blessing']={'Fh_Oichi_VictoryBlessing',false},['ability_c17_divine_strike']={'Fh_Oichi_DivineStrike',false},['ability_c17_aurora_guard']={'Fh_Oichi_StandAurora',false}}},
     -- Empty-handed H3.1 rig (finger metacarpals; explicit retarget chains in its manifest).
     -- 仙石秀久: the first-version sword pair; the flame whirl's overlay loops the inward slash on a spinning mesh.
     sengoku_hidehisa={idle='Idle_Loop',cast='Mx_Throw_Short',cast_start=0.3,cast_end=0.6,attack='Mx_Sword_Inward',critical='Mx_Sword_Outward',
