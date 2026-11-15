@@ -302,6 +302,11 @@ M.RECIPES.fx_swing_uesugi_kenshin = { system = "pop", sprite = "soft_glow", size
 M.RECIPES.fx_swing_near_uesugi_kenshin = { system = "pop", sprite = "soft_glow", size = 2, life = 0.08, tint = { 0.6, 0.85, 1.0 }, also = { "b32_swing" } }
 M.RECIPES.fx_strike_uesugi_kenshin = { system = "pop", sprite = "soft_glow", size = 30, life = 0.08, tint = { 0.6, 0.85, 1.0 }, also = { "b32_strike" } }
 M.RECIPES.fx_swing_b32t_orb = { system = "pop", sprite = "soft_glow", size = 2, life = 0.08, fly = true, tint = { 1.0, 0.8, 0.4 }, also = { "b32t_swing" } }
+-- 村上義清's attack (2026-11-15, r3; review: his attack had no look): the axe's arc and the broken ground at the foe,
+-- generated (b29_swing / b29_strike in scripts/fx_gen/effects_murakami.lua); fly + the near row so the swing plays.
+M.RECIPES.fx_swing_murakami_yoshikiyo = { system = "pop", sprite = "soft_glow", size = 2, life = 0.08, fly = true, tint = { 1.0, 0.6, 0.25 }, also = { "b29_swing" } }
+M.RECIPES.fx_swing_near_murakami_yoshikiyo = { system = "pop", sprite = "soft_glow", size = 2, life = 0.08, tint = { 1.0, 0.6, 0.25 }, also = { "b29_swing" } }
+M.RECIPES.fx_strike_murakami_yoshikiyo = { system = "pop", sprite = "soft_glow", size = 30, life = 0.08, tint = { 1.0, 0.6, 0.25 }, also = { "b29_strike" } }
 -- Layers other cues play through `also`: no package names them.
 -- His blade light flies to what it strikes: at his longer reach the blow visibly crosses the gap.
 M.RECIPES.fx_swing_near_sasaki_kojiro = { ground = "iai_cut", ground_size = 170, ground_seconds = 0.2, height = 90, grow = 0.6, face_camera = 0.7, tint = { 0.15, 0.45, 1.0 } }

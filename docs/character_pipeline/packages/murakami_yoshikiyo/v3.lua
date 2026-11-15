@@ -146,10 +146,12 @@ return function(ctx)
             { op = "let", name = "landing",
               value = "select(distance(caster, point) > $leap_distance, offset(caster, direction(caster, point), $leap_distance), point)" },
             -- 0.0 秒：靈光 OnCreated 在施法者尚未位移時以起跳點選取
+            -- 特效重做 2026-11-15：起跳的塵土在起跳點播放、終點是落點（不掛在村上身上），才畫得出沿跳躍路徑的裂地。
+            { op = "let", name = "start", value = "position(caster)" },
+            { op = "cue", id = "b29e_thunderclap", at = "start", to = "landing" },
             { op = "leap", who = "caster", to = "landing", duration = "$leap_time", height = "$leap_height" },
             { op = "apply_status", status = "b29e_phased", to = "caster" },
             { op = "apply_status", status = "b29e_aura", to = "caster" },
-            { op = "cue", id = "b29e_thunderclap", at = "caster" },
             { op = "delay", time = "$slam_delay", actions = {
               { op = "cue", id = "b29e_slam", at = "caster" },
               { op = "for_each",

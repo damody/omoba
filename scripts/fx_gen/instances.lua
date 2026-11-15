@@ -86,6 +86,8 @@ return {
   -- A coin (真田 六文銭, 2026-11-15): a thick ring with no white-hot core, so gold stays gold on the bright floor.
   shape_coin = { parent = "M_OmFxShape", textures = { Noise = "T_fx_alice_noise" }, scalars = { Shape = 1, Width = 0.4, Edge = 0.25, Core = 0, Distort = 0 } },
   shape_rock = { parent = "M_OmFxShape", textures = { Noise = "T_fx_alice_noise" }, scalars = { Shape = 4, Width = 0.36, Span = 0.4, Edge = 0.06, Core = 0, Distort = 0.05 } },
+  -- 村上 r3 (review 2026-11-15: the narrow rock read as paper darts): a broad, blunt slab, no core.
+  shape_slab = { parent = "M_OmFxShape", textures = { Noise = "T_fx_alice_noise" }, scalars = { Shape = 4, Width = 0.75, Span = 0.4, Edge = 0.08, Core = 0, Distort = 0.08 } },
   -- The 4 x 4 fire flipbook (T_fx_flame_sheet, 128 px a frame) crossfaded frame to frame, for the redesigned fire
   -- (2026-11-13: the procedural tongue, gen_shape_flame, read as candles in three rounds; a real flame sheet kept within
   -- the resolution budget looks like fire).

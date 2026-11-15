@@ -37,7 +37,7 @@ return {
   -- Batch 3: the rest of the default bot roster.
   a07d_glow = { system = "NS_gen_a07d_roused", tint = { 1.0, 0.08, 0.03 } },
   a07t_eyes = { system = "NS_gen_a07t_strongest", tint = { 1.0, 0.12, 0.05 } },
-  b29e_move_slow = { system = "NS_gen_slow", tint = { 0.35, 0.55, 1.0 } },
+  b29e_move_slow = { system = "NS_gen_b29e_sink", tint = { 1.0, 0.5, 0.15 } }, -- 村上 W slow: the ground sunk under the foe (r3: was the shared blue down-arrows)
   a07e_slam = { system = "NS_gen_a07e_red_thunder", tint = { 1.0, 0.05, 0.03 } },
   c17d_heal = { system = "NS_gen_c17d_devotion", tint = { 1.0, 0.6, 0.85 } }, -- 阿市 redesign 2026-11-13: her own sakura heal
   b04w_fire = { system = "NS_gen_b04w_flame", tint = { 1.0, 0.32, 0.04 }, loop = true, face = true },
@@ -165,13 +165,16 @@ return {
   b08r_soul_shield_burst = { system = "NS_gen_b08r_soul_burst", tint = { 0.85, 0.85, 1.0 } },
   b08d_afterimage = { system = "NS_gen_b08d_afterimage", tint = { 0.85, 0.85, 1.0 } },
   -- B29 村上義清: the great axe that breaks the earth (effects_murakami.lua).
-  b29w_earthshock = { system = "NS_gen_b29w_earthshock", tint = { 1.0, 0.5, 0.15 } },
+  b29w_earthshock = { system = "NS_gen_b29w_earthshock", tint = { 1.0, 0.5, 0.15 }, delay = 0.33 }, -- r3: the axe meets the floor 0.33 s after the cast
   b29e_slam = { system = "NS_gen_b29e_quake", tint = { 1.0, 0.5, 0.15 } },
   b29e_thunderclap = { system = "NS_gen_b29e_leap", tint = { 1.0, 0.5, 0.15 } },
   b29e_aura_glow = { system = "NS_gen_b29e_breaker", tint = { 1.0, 0.25, 0.08 } },
   b29e_armor_ring = { system = "NS_gen_b29e_armor_break", tint = { 0.9, 0.15, 0.1 } },
   b29r_morale_glow = { system = "NS_gen_b29r_morale", tint = { 1.0, 0.7, 0.15 } },
   b29t_strike_fall = { system = "NS_gen_b29t_rockfall", tint = { 1.0, 0.35, 0.1 } },
+  fx_channel_murakami_yoshikiyo = { system = "NS_gen_b29t_channel", tint = { 1.0, 0.5, 0.15 }, loop = true }, -- 村上 R channel (front end: fx_channel_<hero> before fx_channel)
+  b29_swing = { system = "NS_gen_b29_swing", tint = { 1.0, 1.0, 1.0 } }, -- 村上 attack (fx_swing_murakami_yoshikiyo also)
+  b29_strike = { system = "NS_gen_b29_strike", tint = { 1.0, 0.5, 0.15 } }, -- 村上 attack blow (fx_strike_murakami_yoshikiyo also)
   -- A34 阿松: ice crystals, snow and cold mist (effects_omatsu.lua).
   a34w_frozen = { system = "NS_gen_a34w_ice_block", tint = { 0.5, 0.85, 1.0 } },
   a34w_bolt = { system = "NS_gen_a34w_frost_shard", tint = { 0.45, 0.8, 1.0 }, loop = true, face = true },

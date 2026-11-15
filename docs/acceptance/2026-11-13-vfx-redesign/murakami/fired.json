@@ -1,37 +1,184 @@
-[
- {
-  "cue": "b29w_earthshock",
-  "before": true,
-  "after": true
+{
+ "rows": [
+  {
+   "cue": "b29w_earthshock",
+   "before": true,
+   "after": true
+  },
+  {
+   "cue": "b29e_thunderclap",
+   "before": true,
+   "after": true
+  },
+  {
+   "cue": "b29e_slam",
+   "before": true,
+   "after": true
+  },
+  {
+   "cue": "b29e_move_slow",
+   "before": true,
+   "after": true
+  },
+  {
+   "cue": "b29e_aura_glow",
+   "before": true,
+   "after": true
+  },
+  {
+   "cue": "b29e_armor_ring",
+   "before": true,
+   "after": true
+  },
+  {
+   "cue": "b29r_morale_glow",
+   "before": true,
+   "after": true
+  },
+  {
+   "cue": "fx_channel_murakami_yoshikiyo",
+   "before": false,
+   "after": false,
+   "note": "not fired in the new run; the frame shows the moment it would"
+  },
+  {
+   "cue": "b29t_strike_fall",
+   "before": true,
+   "after": true
+  },
+  {
+   "cue": "b29_strike",
+   "before": false,
+   "after": false,
+   "note": "not fired in the new run; the frame shows the moment it would"
+  }
+ ],
+ "new_all_cues_by_unit": {
+  "cast": {
+   "1": 3
+  },
+  "fx_stun": {
+   "12": 4,
+   "1": 1,
+   "15": 4
+  },
+  "b29w_earthshock": {
+   "1": 1
+  },
+  "b29r_morale_glow": {
+   "1": 3,
+   "13": 3
+  },
+  "b29e_vo": {
+   "1": 1
+  },
+  "b29e_thunderclap": {
+   "1": 1
+  },
+  "fx_buff_generic": {
+   "1": 1
+  },
+  "b29e_aura_glow": {
+   "1": 1
+  },
+  "b29e_armor_ring": {
+   "12": 1,
+   "14": 1,
+   "15": 1,
+   "16": 1,
+   "17": 1
+  },
+  "b29e_slam": {
+   "1": 1
+  },
+  "b29e_move_slow": {
+   "12": 1
+  },
+  "spell_hint": {
+   "1": 2
+  },
+  "b29t_cast_vo": {
+   "1": 1
+  },
+  "b29t_strike_fall": {
+   "1": 48
+  },
+  "b01r_hit": {
+   "1": 5
+  },
+  "fx_death": {
+   "1": 1
+  },
+  "_flights_by_attacker_and_aim": {
+   "1": {
+    "foe_ahead": 36
+   },
+   "14": {
+    "foe_ahead": 5
+   },
+   "16": {
+    "foe_ahead": 5
+   }
+  }
  },
- {
-  "cue": "b29e_thunderclap",
-  "before": true,
-  "after": true
+ "new_strikes": 35,
+ "old_all_cues_by_unit": {
+  "cast": {
+   "1": 3
+  },
+  "b29w_earthshock": {
+   "1": 1
+  },
+  "fx_stun": {
+   "12": 3,
+   "1": 1,
+   "15": 1
+  },
+  "b29r_morale_glow": {
+   "1": 4,
+   "13": 4
+  },
+  "b29e_vo": {
+   "1": 1
+  },
+  "b29e_thunderclap": {
+   "1": 1
+  },
+  "fx_buff_generic": {
+   "1": 1
+  },
+  "b29e_aura_glow": {
+   "1": 1
+  },
+  "b29e_armor_ring": {
+   "12": 1,
+   "14": 1,
+   "15": 1,
+   "16": 1,
+   "17": 1
+  },
+  "b29e_slam": {
+   "1": 1
+  },
+  "b29e_move_slow": {
+   "12": 1
+  },
+  "spell_hint": {
+   "1": 2
+  },
+  "b29t_cast_vo": {
+   "1": 1
+  },
+  "b29t_strike_fall": {
+   "1": 42
+  },
+  "b01r_hit": {
+   "1": 5
+  },
+  "fx_death": {
+   "1": 1
+  }
  },
- {
-  "cue": "b29e_slam",
-  "before": true,
-  "after": true
- },
- {
-  "cue": "b29e_aura_glow",
-  "before": true,
-  "after": true
- },
- {
-  "cue": "b29e_armor_ring",
-  "before": true,
-  "after": true
- },
- {
-  "cue": "b29r_morale_glow",
-  "before": true,
-  "after": true
- },
- {
-  "cue": "b29t_strike_fall",
-  "before": true,
-  "after": true
- }
-]
+ "old_strikes": 0,
+ "note": "a melee swing (fx_swing_*/fx_swing_near_*) is played by PlayAttackFx and logs no OM_CUE line; new_strikes counts this hero's OM_STRIKE lines (one an attack). false: an expected cue that did not fire"
+}
