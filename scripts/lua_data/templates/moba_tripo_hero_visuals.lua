@@ -61,11 +61,13 @@ return function(ctx)
       extra={attack_2={'Fh_SanadaYukimura_Attack2',false,0.45,0.65},attack_3={'Fh_SanadaYukimura_Attack3',false,0.45,0.65},death={'Fh_SanadaYukimura_Death',false},['ability_b06_brave_warriors']={'Fh_SanadaYukimura_BraveWarriors',false},['ability_b06_flame_fangs']={'Fh_SanadaYukimura_FlameFangs',false},['ability_b06_first_warrior']={'Fh_SanadaYukimura_FirstWarrior',false}}},
     -- 2026-11-16 巡檢 batch8「稻姬普攻仍是投擲、弓橫拿」: 套用玉子的拉弓放箭片（retarget 到稻姬），箭在 0.45 秒出手；
     -- 待機改播玉子的站姿片，弓直握在身側。開毒（Q）與融影（R）都是瞬發，播拉弓到滿弓為止（舉弓）。
-    inahime={idle='Fh_Tamako_Idle',idle_2='Fh_Tamako_Idle',idle_3='Fh_Tamako_Idle',attack='Fh_Tamako_Attack',critical='Fh_Tamako_Attack',impact=0.45,
+    -- 跑步：通用跑步片配上站姿片的持弓左臂（scripts/flowhmr_synth_bow_run.py），弓直握在身側（巡檢 2026-11-16）。
+    inahime={idle='Fh_Tamako_Idle',idle_2='Fh_Tamako_Idle',idle_3='Fh_Tamako_Idle',move='Fh_Bow_Run',attack='Fh_Tamako_Attack',critical='Fh_Tamako_Attack',impact=0.45,
       extra={['ability_a02_venom_arrow']={'Fh_Tamako_Attack',false,nil,nil,0.0,0.45},['ability_a02_shadow_meld']={'Fh_Tamako_Attack',false,nil,nil,0.0,0.45}}},
     -- 2026-11-16 巡檢「玉子普攻要射弓箭」: FlowHMR 拉弓放箭（Grok 左手拉弦已鏡像、放箭為合成），箭在 0.45 秒出手；暴擊仍是原本的投擲。
     -- batch8 嚴 3: 暴擊也拉弓（原本投擲）；W 爆裂箭與 Q 散射的施放改播拉弓片，從舉弓開始，弓不再橫在腰後。
-    tamako={idle='Idle_Loop',attack='Fh_Tamako_Attack',critical='Fh_Tamako_Attack',impact=0.45,
+    -- 待機改站姿片、跑步改弓手跑步片：弓直握在身側，不再橫在腰側（7.4.5，巡檢 2026-11-16）。
+    tamako={idle='Fh_Tamako_Idle',idle_2='Fh_Tamako_Idle',idle_3='Fh_Tamako_Idle',move='Fh_Bow_Run',attack='Fh_Tamako_Attack',critical='Fh_Tamako_Attack',impact=0.45,
       extra={['ability_c15_burst_arrow']={'Fh_Tamako_Attack',false,nil,nil,0.2,1.2},['ability_c15_scatter_shot']={'Fh_Tamako_Attack',false,nil,nil,0.2,1.2}}},
     -- A raised casting hand at rest leaves her cast/attack indistinguishable from idle (NativeHeroPoseSanity).
     omatsu={idle='Fh_Omatsu_Idle',idle_2='Fh_Omatsu_Idle',idle_3='Fh_Omatsu_Idle',move='Jog_Fwd_Loop',hit='Fh_Omatsu_Hit',cast='Fh_Omatsu_Cast',
