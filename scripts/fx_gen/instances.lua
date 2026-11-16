@@ -92,4 +92,36 @@ return {
   -- (2026-11-13: the procedural tongue, gen_shape_flame, read as candles in three rounds; a real flame sheet kept within
   -- the resolution budget looks like fire).
   fire = { parent = "M_OmFxSprite", texture = "T_fx_flame_sheet", scalars = { Blend = 1, Cols = 4, Black = 0.08, Gain = 1.0, Mono = 1 } },
+  -- 玉子's own fire (2026-11-16, method 6.7 no repeats): her 4 x 4 starfire flipbook in its own colours, gold-white core
+  -- and amethyst edges (Mono 0: the particle colour only scales it).
+  tamako_fire = { parent = "M_OmFxSprite", texture = "T_fx_tamako_fire", scalars = { Blend = 1, Cols = 4, Black = 0.04, Gain = 1.0, Mono = 0 } },
+  -- 阿市's aurora curtain (2026-11-16): her own texture in its own colours (Mono 0).
+  oichi_aurora = { parent = "M_OmFxSprite", texture = "T_fx_oichi_aurora", scalars = { Black = 0.03, Gain = 1.0, Mono = 0 } },
+  oichi_sakura = { parent = "M_OmFxSprite", texture = "T_fx_oichi_sakura", scalars = { Black = 0.03, Gain = 1.0, Mono = 0 } },
+  -- 淺井's blade wave (2026-11-16): his own texture in its own colours (Mono 0).
+  asai_fang = { parent = "M_OmFxSprite", texture = "T_fx_asai_fang", scalars = { Black = 0.03, Gain = 1.0, Mono = 0 } },
+  -- Family crests (家紋, 2026-11-16) floating over a hero's head while a buff lasts (forms.lua F.kamon), tinted.
+  kamon_honda = { parent = "M_OmFxSprite", texture = "T_fx_kamon_honda", scalars = { Black = 0.05, Gain = 1.0, Halo = 1, Mono = 1 } },
+  kamon_sanada = { parent = "M_OmFxSprite", texture = "T_fx_kamon_sanada", scalars = { Black = 0.05, Gain = 1.0, Halo = 1, Mono = 1 } },
+  kamon_uesugi = { parent = "M_OmFxSprite", texture = "T_fx_kamon_uesugi", scalars = { Black = 0.05, Gain = 1.0, Halo = 1, Mono = 1 } },
+  kamon_oda = { parent = "M_OmFxSprite", texture = "T_fx_kamon_oda", scalars = { Black = 0.05, Gain = 1.0, Halo = 1, Mono = 1 } },
+  kamon_date = { parent = "M_OmFxSprite", texture = "T_fx_kamon_date", scalars = { Black = 0.05, Gain = 1.0, Halo = 1, Mono = 1 } },
+  kamon_saika = { parent = "M_OmFxSprite", texture = "T_fx_kamon_saika", scalars = { Black = 0.05, Gain = 1.0, Halo = 1, Mono = 1 } },
+  kamon_murakami = { parent = "M_OmFxSprite", texture = "T_fx_kamon_murakami", scalars = { Black = 0.05, Gain = 1.0, Halo = 1, Mono = 1 } },
+  kamon_azai = { parent = "M_OmFxSprite", texture = "T_fx_kamon_azai", scalars = { Black = 0.05, Gain = 1.0, Halo = 1, Mono = 1 } },
+  kamon_hosokawa = { parent = "M_OmFxSprite", texture = "T_fx_kamon_hosokawa", scalars = { Black = 0.05, Gain = 1.0, Halo = 1, Mono = 1 } },
+  -- 雜賀's gunpowder flash (2026-11-16): his own 4 x 4 flipbook in its own colours (Mono 0).
+  saika_fire = { parent = "M_OmFxSprite", texture = "T_fx_saika_fire", scalars = { Blend = 1, Cols = 4, Black = 0.03, Gain = 1.0, Mono = 0 } },
+  -- 伊達's dragon fire and 真田's spear flame (2026-11-16): their own 4 x 4 flipbooks in their own colours (Mono 0).
+  date_fire = { parent = "M_OmFxSprite", texture = "T_fx_date_fire", scalars = { Blend = 1, Cols = 4, Black = 0.03, Gain = 1.0, Mono = 0 } },
+  sanada_fire = { parent = "M_OmFxSprite", texture = "T_fx_sanada_fire", scalars = { Blend = 1, Cols = 4, Black = 0.03, Gain = 1.0, Mono = 0 } },
+  -- A fine ring for a big area's edge (阿市 R r7, 2026-11-16: gen_shape_ring's width is 14 % of the radius, 140 cm thick
+  -- at 800).
+  shape_ring_fine = { parent = "M_OmFxShape", textures = { Noise = "T_fx_alice_noise" }, scalars = { Shape = 1, Width = 0.025, Edge = 0.4, Core = 0.6, Distort = 0.01, Erode = 0.3, NScale = 2.0 } },
+  -- A link of a chain of light (阿市's 光鍊, 2026-11-16): a thick ring with a bright core, no noise; drawn upright or
+  -- flat along the chain, never as an area's edge.
+  shape_link = { parent = "M_OmFxShape", textures = { Noise = "T_fx_alice_noise" }, scalars = { Shape = 1, Width = 0.3, Edge = 0.25, Core = 1.0, Distort = 0 } },
+  -- A flat-topped dark patch for scorch (method 6.6: a dark layer needs a flat-top mask): the beam shape made wider
+  -- than the sprite, so its mask stays above 0.75 to the edge, frayed by the noise; no core.
+  shape_scorch = { parent = "M_OmFxShape", textures = { Noise = "T_fx_alice_noise" }, scalars = { Shape = 3, Width = 4.0, Edge = 0.0, Core = 0, Distort = 0.18, Erode = 0.5, NScale = 1.6 } },
 }

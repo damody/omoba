@@ -53,6 +53,32 @@ M.IMAGES = {
   alice_noise = { gain = 1.0, mono = 1 },
   flame_sheet = { cols = 4, gain = 1.6 },
   flame_ember = { cols = 4, gain = 1.0 }, ring_thin_fire = { gain = 1.0 },
+  -- 玉子's own fire (2026-11-16 user review: "too many fires look the same, no repeats"; method 6.7): a 4 x 4 flipbook
+  -- of a slender flame, gold-white core, amethyst edges, in its own colours (no mono).
+  tamako_fire = { cols = 4, gain = 1.0 },
+  -- 阿市's own aurora curtain (2026-11-16 user review: the aurora was poor): one curtain, mint-teal lower edge, lavender
+  -- and sakura rays above, faded at both sides; in its own colours.
+  oichi_aurora = { gain = 1.0 },
+  oichi_sakura = { gain = 1.0 },
+  -- 淺井's own blade wave (2026-11-16 user review: 一刀牙 not cool enough): a silver-edged crescent with wisteria speed
+  -- streaks, in its own colours.
+  asai_fang = { gain = 1.0 },
+  -- 雜賀's own fire (2026-11-16 user review: his ultimate's fire looked like everyone's): a 4 x 4 gunpowder flash, a
+  -- starburst, a ragged amber fireball, charcoal smoke; in its own colours.
+  saika_fire = { cols = 4, gain = 1.0 },
+  -- 伊達's and 真田's own fires (2026-11-16, no repeats): a dragon tongue crawling the floor; spears of fire rising
+  -- straight to a point (r16; the angular crystal and the soft tongue before it were refused).
+  date_fire = { cols = 4, gain = 1.0 }, sanada_fire = { cols = 4, gain = 1.0 },
+  -- Family crests (家紋) for buffs over the head (2026-11-16 user review): white on black, tinted per hero.
+  kamon_honda = { gain = 1.0, mono = 1 },
+  kamon_sanada = { gain = 1.0, mono = 1 },
+  kamon_uesugi = { gain = 1.0, mono = 1 },
+  kamon_oda = { gain = 1.0, mono = 1 },
+  kamon_date = { gain = 1.0, mono = 1 },
+  kamon_saika = { gain = 1.0, mono = 1 },
+  kamon_murakami = { gain = 1.0, mono = 1 },
+  kamon_azai = { gain = 1.0, mono = 1 },
+  kamon_hosokawa = { gain = 1.0, mono = 1 },
   smoke_sheet = { cols = 4, gain = 0.6, mono = 1 },
   spark_star = { gain = 1.6 },
   shock_ring = { gain = 1.5 },

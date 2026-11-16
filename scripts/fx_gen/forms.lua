@@ -164,7 +164,7 @@ function F.tracer(o)
       face = "axis", update = update })
   end
   return table.concat({
-    e(o.name .. "Tail", o.comment .. " (the tail)", "gen_shape_streak", {
+    e(o.name .. "Tail", o.comment .. " (the tail)", o.tail_material or "gen_shape_streak", { -- o.tail_material: e.g. gen_shape_dark for a shadow wake (稻姬 融影, 2026-11-16)
       ("Position Particles.Position = hlsl { Engine.Owner.Position + (lerp(%s, %s, (%s + %s) * 0.5) - Engine.Owner.Position) };"):format(from, to, a, b),
       ("Vector Particles.SpriteAlignment = hlsl { normalize(%s - %s + float3(0.0001, 0.0, 0.0)) };"):format(to, from),
       "Vector Particles.SpriteFacing = (0.0, 0.0, 1.0);",
@@ -175,6 +175,28 @@ function F.tracer(o)
         ("Position Particles.Position = hlsl { Engine.Owner.Position + (lerp(%s, %s, %s) - Engine.Owner.Position) };"):format(from, to, b),
         ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * %s * User.Scale%s };"):format(num(o.head or 40), head_gate),
         L.color(o.head_color or o.color) } }),
+  })
+end
+
+-- A family crest (家紋) floating over a unit's head while a buff lasts (2026-11-16 user review: "buffs can float the
+-- hero's crest over the head"; method 3: a buff shows the hero's signature on the body, the crest first). For a status
+-- system that loops each second: one crest a loop, stamped in from larger as the buff starts (Emitter.Age is the
+-- buff's whole age), bobbing a little, a soft glow behind it. o: clan (gen_kamon_<clan>), color (HDR rgb), z, size.
+function F.kamon(o)
+  -- r2 (雜賀 r8 review 2026-11-16: an HDR tint read cream white on the grass, the name plate covered its lower third):
+  -- higher, a saturated colour near 1 as it is, and a dark disc behind it in place of the glow so its outline reads.
+  -- r3 (第二批錄影 2026-11-16: at 255 cm the crest left the top of the spotlight frame for 雜賀, 本多, 謙信, the camera
+  -- keeping the hero in the upper third): 225 cm, just above the name plate.
+  local z, d, c = o.z or 225, o.size or 62, o.color
+  local pop = "saturate(Emitter.Age / 0.25)"
+  local at = ("Position Particles.Position = hlsl { float3(0.0, 0.0, %s + 6.0 * sin(Emitter.Age * 2.0)) * User.Scale };"):format(num(z))
+  return table.concat({
+    L.emitter({ name = "NE_KamonBack", comment = "A dark disc behind the crest, 1.35 x, 55 %.", material = "gen_alice_dark", life = 1.05, count = 1, loop = "Infinite", dur = 1.0, camera = 34,
+      spawn = { at }, update = { at, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * %s * %s * User.Scale };"):format(num(d * 1.35), pop),
+        L.color(("float4(0.03, 0.025, 0.03, 0.55 * %s)"):format(pop)) } }),
+    L.emitter({ name = "NE_Kamon", comment = ("The crest %d cm over the head, stamped in from 1.5 x."):format(d), material = "gen_kamon_" .. o.clan, life = 1.05, count = 1, loop = "Infinite", dur = 1.0, camera = 36,
+      spawn = { at }, update = { at, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * %s * lerp(1.5, 1.0, %s) * User.Scale };"):format(num(d), pop),
+        L.color(("float4(%s, %s, %s, 0.95 * %s * (0.9 + 0.1 * sin(Emitter.Age * 3.0)))"):format(num(c[1]), num(c[2]), num(c[3]), pop)) } }),
   })
 end
 
