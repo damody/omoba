@@ -132,7 +132,8 @@ M.FIRST={c02_culling_slash=true}
 -- the fang leaves the blade). The warm cast is a slot of its own, first, marked warm; the video and its keyframes
 -- start at the first slot after the warm ones (M.encode). Its cooldown (7 s at level 1) is over within the next slot's
 -- patience. A look only: nothing in the game warms anything.
-M.WARM_FIRST={b08_fang_slash=true}
+-- 伊達 Q／W (acceptance-date-r16 4: 0.11-0.12 s on their first cast) warm the same way, in their slot order.
+M.WARM_FIRST={b08_fang_slash=true,b04_flame_trail_dash=true,b04_fire_blast=true}
 M.CONDITIONS={
   -- b32r 神陣 answers to damage taken: seat 9 strikes him (VFX review 2026-11-15: E never fired in its segment). The
   -- stand-in is no longer kept at 0.4 % life (it died to every Q/W/X, so no stun or brand lasted; the kill message hid each
@@ -739,15 +740,16 @@ function M.script(package)
   for index=#slots,1,-1 do
     if M.FIRST[slots[index].id] then table.insert(slots,1,table.remove(slots,index)) break end
   end
-  for index=#slots,1,-1 do
-    if M.WARM_FIRST[slots[index].id] then
+  local warms={}
+  for _,slot in ipairs(slots) do
+    if M.WARM_FIRST[slot.id] then
       local warm={}
-      for key,value in pairs(slots[index]) do warm[key]=value end
+      for key,value in pairs(slot) do warm[key]=value end
       warm.warm=true
-      table.insert(slots,1,warm)
-      break
+      warms[#warms+1]=warm
     end
   end
+  for index=#warms,1,-1 do table.insert(slots,1,warms[index]) end
   -- What needs an ability still active has its turn while it is.
   for index=1,#slots-1 do
     if slots[index+1].after==slots[index].id and slots[index].hold then slots[index].hold=math.min(slots[index].hold,M.BASE_HOLD) end
