@@ -90,6 +90,7 @@ M.IMAGES = {
   vortex = { gain = 1.2, spin = 2.5 },
   lightning = { gain = 2.0 },
   soft_glow = { gain = 1.4, mono = 1 },
+  flare_rays = { gain = 1.0, mono = 1 }, ring_mask = { gain = 1.0, mono = 1 }, kenshin_frost_fern = { gain = 1.0, mono = 1 }, -- 7.6 (2026-11-16): textured burst peak; distort_ring mask
   flare_rays = { gain = 1.0, mono = 1 }, ring_mask = { gain = 1.0, mono = 1 }, -- 7.6 (2026-11-16): textured burst peak; distort_ring mask
   net = { gain = 1.0 },
   rock = { gain = 1.2, spin = 6, soft = 150 },

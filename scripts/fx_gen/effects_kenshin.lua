@@ -103,6 +103,8 @@ return function(E)
           color = rgb(ICE, "1.0") }),
         F.fling({ name = "NE_Motes", comment = "18 frost motes a second left behind.", rate = 18, loop = "Infinite", world = true, radius = 10, speed = { 10, 60 }, drag = 2.0,
           life = { 0.2, 0.35 }, size = { 4, 16 }, color = rgb(FROST, F.FADE, 1.2) }),
+        F.shape({ name = "NE_Trail", comment = "A frost glow 70 cm left behind, 25 a second, 0.3 s (7.6: residue; no smoke for him).", material = "gen_shape_glow", rate = 25, loop = "Infinite",
+          world = true, life = 0.3, from = 70, to = 40, camera = 15, color = rgb(FROST, "0.5 * " .. F.FADE, 0.8) }),
       },
     })
   end
@@ -147,8 +149,9 @@ return function(E)
       bounds = "box(-220.0, -220.0, -20.0, 220.0, 220.0, 300.0)",
       emitters = {
         -- The strike (once).
-        F.shape({ name = "NE_Flash", comment = "Once: white flash 150-200 cm.", material = "gen_shape_glow", z = 100, camera = 40, life = 0.12, from = 150 * k, to = 200 * k,
-          color = rgb(ICE, F.FADE) }),
+        F.shape({ name = "NE_Flash", comment = "Once: white flash 150-200 cm, peaking 1.5 x (7.6).", material = "gen_shape_glow", z = 100, camera = 40, life = 0.12, from = 150 * k, to = 200 * k,
+          color = rgb(ICE, ("%s * %s"):format(F.FADE, F.peak(0.03, 0.5, 0.025))) }),
+        F.light({ name = "NE_Light", comment = "Once: an ice light, 0.15 s (7.6).", z = 120, radius = 380 * k, life = 0.15, color = { 0.6, 0.85, 1.0 }, k = 4.0 }),
         F.shape({ name = "NE_Cut", comment = "Once: a clean cut 220 cm across it, 0.09 s.", material = "gen_shape_arc", z = 110, camera = 45, life = 0.09, from = 200 * k,
           to = 240 * k, rot = -35, color = rgb(ICE, F.FADE, 1.2) }),
         shatter({ name = "NE_Shatter", comment = "Once: 8 ice shards bursting out.", count = math.floor(8 * k + 0.5), z = 90, speed = { 220, 420 }, size = { 14 * k, 34 * k } }),
@@ -157,6 +160,8 @@ return function(E)
           curve = "0.8 + 0.2 * " .. F.PULSE }),
         crust({ name = "NE_Crust", comment = "Ice crust: 5 shards 70-130 cm standing round the feet, held still.", n = 5, r = 46 * k, h = 130 * k, rate = 6, life = 1.0,
           loop = "Infinite", k = 0.85 }),
+        F.fling({ name = "NE_Rime", comment = "3 frost glints a second rising off the crust, wandering (7.6: residue).", material = "gen_shape_glow", tumble = 1, rate = 3, loop = "Infinite",
+          shape = "ring", radius = 40 * k, z = 30, speed = { 5, 15 }, up = 80, drag = 1.0, noise = 40, life = { 0.6, 0.9 }, size = { 8, 8 }, color = rgb(ICE, F.FADE, 0.9) }),
       },
     })
   end
@@ -232,8 +237,13 @@ return function(E)
       dur = 0.6,
       bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 260.0)",
       emitters = {
-        F.shape({ name = "NE_Flash", comment = "Cold flash 110 cm.", material = "gen_shape_glow", z = 100, camera = 40, life = 0.12, from = 90, to = 120, color = rgb(FROST, F.FADE, 1.1) }),
+        F.shape({ name = "NE_Flash", comment = "Cold flash 110 cm, peaking 1.4 x (7.6).", material = "gen_shape_glow", z = 100, camera = 40, life = 0.12, from = 90, to = 120,
+          color = rgb(FROST, ("%s * %s"):format(F.FADE, F.peak(0.03, 0.4, 0.025)), 1.1) }),
         shatter({ name = "NE_Chips", comment = "4 ice chips.", count = 4, z = 100, speed = { 160, 300 }, size = { 10, 24 }, life = { 0.2, 0.3 } }),
+        F.shape({ name = "NE_Frost", comment = "Frost on the floor 150 cm, 0.35 s (7.6: ground).", material = "gen_shape_glow", face = "ground", z = 5, life = 0.35, from = 120, to = 160, ease = "out",
+          color = rgb(FROST, "0.6 * " .. F.FADE, 0.8) }),
+        F.fling({ name = "NE_Rime", comment = "4 frost glints drifting up (7.6: residue).", material = "gen_shape_glow", tumble = 1, count = 4, z = 80, radius = 30, speed = { 20, 60 }, up = 90,
+          drag = 1.5, noise = 40, life = { 0.4, 0.6 }, size = { 8, 8 }, color = rgb(ICE, F.FADE, 0.9) }),
       },
     })
   end
@@ -256,8 +266,15 @@ return function(E)
       emitters = {
         F.shape({ name = "NE_Stamp", comment = "Once: gold wheel 220 -> 100 cm stamped down on it, 0.25 s.", material = "gen_shape_wheel", z = 105, camera = -10, sort = -1, life = 0.25,
           from = 220, to = 100, ease = "out", color = rgb(GOLD, F.FADE, 1.1) }),
-        F.shape({ name = "NE_StampFlash", comment = "Once: gold flash 150 cm.", material = "gen_shape_glow", z = 170, camera = 40, life = 0.14, from = 130, to = 170,
-          color = rgb(GOLD, F.FADE, 0.8) }),
+        -- r12 (acceptance-kenshin-r11 中 2: no peak, the sparks not seen): as the stamp lands (0.25 s) the wheel pops to 1.3 x
+        -- and back in 2 frames, gold rays, 8 ice crystals flung off its rim, a gold frost mark at the feet.
+        F.shape({ name = "NE_StampPop", comment = "Once: the wheel 130 -> 100 cm in 2 frames as it lands.", material = "gen_shape_wheel", at = 0.25, z = 105, camera = -10, sort = -1, life = 0.07,
+          from = 130, to = 100, color = rgb(GOLD, F.FADE, 1.6) }),
+        F.flare({ name = "NE_StampFlare", comment = "Once: gold rays 220 cm as it lands, 3 frames.", at = 0.25, z = 105, camera = 30, size = 220, color = { 2.4, 1.5, 0.35 }, k = 0.8 }),
+        F.fling({ name = "NE_StampShards", comment = "Once: 8 ice crystals 10-34 cm flung off the rim as it lands, tumbling.", material = "gen_shape_shard", tumble = 540, keep = true, count = 8, at = 0.25,
+          z = 105, shape = "ring", radius = 50, speed = { 250, 480 }, up = 60, drag = 3.0, life = { 0.3, 0.45 }, size = { 10, 34 }, color = rgb(ICE, F.FADE, 0.9), camera = 40 }),
+        F.shape({ name = "NE_StampMark", comment = "Once: gold frost ferns 220 cm at its feet as it lands, 0.5 s.", material = "gen_kenshin_frost_fern", face = "ground", z = 6, at = 0.25, life = 0.5,
+          from = 160, to = 230, ease = "out", rot = "random", color = rgb(GOLD, F.FADE, 1.0) }),
         F.dark({ name = "NE_Shade", comment = "Indigo 150 cm under it.", from = 150, to = 150, life = 1.0, rate = 2, loop = "Infinite", alpha = 0.45, rgb = INDIGO,
           curve = "0.8 + 0.2 * " .. F.PULSE }),
         F.shape({ name = "NE_WheelShade", comment = "Indigo 120 cm behind the wheel, so the gold reads on a bright floor, the whole status.", material = "gen_shape_dark", z = 105, camera = -14,
@@ -353,6 +370,8 @@ return function(E)
       dur = 0.6,
       bounds = "box(-400000.0, -400000.0, -20000.0, 400000.0, 400000.0, 40000.0)",
       emitters = {
+        F.shape({ name = "NE_Glint", comment = "An ice glint 70 cm at his hand, peaking 1.5 x (7.6: core).", material = "gen_shape_glow", place = at, world = true, camera = 48, life = 0.1,
+          from = 60, to = 70, color = rgb(ICE, ("%s * %s"):format(F.FADE, F.peak(0.025, 0.5, 0.02)), 0.8) }),
         F.shape({ name = "NE_GoldArc", comment = "Gold crescent 120 -> 150 cm before his hand, 0.2 s (review 2026-11-16: 240 cm at 90 up read as a blow on the foe's head).", material = "gen_shape_arc", place = at, world = true, camera = 45, life = 0.2,
           from = 120, to = 150, rot = 35, spin = 30, color = rgb(GOLD, F.FADE, 1.0) }),
         F.shape({ name = "NE_WhiteArc", comment = "White-ice crescent 90 -> 110 cm inside it, 0.14 s.", material = "gen_shape_arc", place = at, world = true, camera = 46, life = 0.14,
@@ -361,6 +380,11 @@ return function(E)
           spawn = { at, "Vector Particles.Velocity = hlsl { float3(cos(Particles.MaterialRandom * 6.2832), sin(Particles.MaterialRandom * 6.2832), 0.6) * lerp(250.0, 450.0, frac(Particles.MaterialRandom * 7.7)) * User.Scale };" },
           update = { F.SOLVE, "Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(12.0, 22.0, frac(Particles.MaterialRandom * 3.3)) * (1.0 - Particles.NormalizedAge) * User.Scale };",
             L.color(rgb(GOLD, F.FADE, 1.0)) } }),
+        L.emitter({ name = "NE_Rime", comment = "4 frost glints left where the cut was, drifting down (7.6: residue).", material = "gen_shape_glow", life = { 0.4, 0.6 }, count = 4, at = 0.06, dur = 0.8,
+          world = true, camera = 30,
+          spawn = { at, "ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = 40.0);" },
+          update = { F.noise(40, 3), "GravityForce(Gravity = (0.0, 0.0, -60.0));", F.SOLVE,
+            "Vector2 Particles.SpriteSize = hlsl { float2(8.0, 8.0) * (1.0 - 0.5 * Particles.NormalizedAge) * User.Scale };", L.color(rgb(ICE, F.FADE, 0.9)) } }),
       },
     })
   end
@@ -374,6 +398,8 @@ return function(E)
       emitters = {
         F.shape({ name = "NE_Flash", comment = "Ice flash 60 cm at the chest, 0.08 s.", material = "gen_shape_glow", z = 60, camera = 40, life = 0.08, from = 50, to = 65, color = rgb(ICE, F.FADE, 0.9) }),
         shatter({ name = "NE_Chips", comment = "2 ice chips.", count = 2, z = 60, speed = { 160, 260 }, size = { 8, 16 }, life = { 0.15, 0.25 } }),
+        F.shape({ name = "NE_Frost", comment = "A small frost disc 100 cm on the floor, 0.25 s (7.6: ground; quiet, method 7.5 third review).", material = "gen_shape_glow", face = "ground", z = 5,
+          life = 0.25, from = 80, to = 110, ease = "out", color = rgb(FROST, "0.45 * " .. F.FADE, 0.8) }),
       },
     })
   end
@@ -397,19 +423,45 @@ return function(E)
         F.kamon({ clan = "uesugi", color = { 0.55, 0.8, 1.0 } }),
         -- The start (once).
         F.dark({ name = "NE_Press", comment = "Once: indigo 300 cm pressed under him, 0.6 s.", from = 280, to = 320, life = 0.6, alpha = 0.55, rgb = INDIGO }),
-        F.shape({ name = "NE_Pillar", comment = "Once: gold pillar of light 110 x 900 cm on him, 0.45 s (r3: 160 cm at full burnt him white).", material = "gen_shape_beam", z = 450, camera = 20,
-          life = 0.45, from = 1.0, to = 1.0, w = 110, h = 900, color = rgb(GOLD, "0.7 * " .. F.HOLD, 1.0) }),
+        L.emitter({ name = "NE_Gather", comment = "Once, the wind-up (前搖): 16 gold streaks drawn into him from 360 cm over 0.12 s (7.6).", material = "gen_shape_streak", life = 0.12, count = 16, dur = 1.0,
+          face = "axis", camera = 30, sort = 3,
+          spawn = { "Vector Particles.SpriteFacing = (0.0, 0.0, 1.0);" },
+          update = { "Position Particles.Position = hlsl { float3(cos(frac(abs(sin(float(Particles.UniqueID) * 7.3 + 2.7)) * 43758.5453) * 6.2832), sin(frac(abs(sin(float(Particles.UniqueID) * 7.3 + 2.7)) * 43758.5453) * 6.2832), 0.0) * 360.0 * (1.0 - saturate(Particles.Age / 0.12) * saturate(Particles.Age / 0.12)) * User.Scale + float3(0.0, 0.0, 130.0) * User.Scale };",
+            "Vector Particles.SpriteAlignment = hlsl { float3(cos(frac(abs(sin(float(Particles.UniqueID) * 7.3 + 2.7)) * 43758.5453) * 6.2832), sin(frac(abs(sin(float(Particles.UniqueID) * 7.3 + 2.7)) * 43758.5453) * 6.2832), 0.0) };",
+            "Vector2 Particles.SpriteSize = hlsl { float2(6.0, 110.0 * (1.0 - 0.6 * saturate(Particles.Age / 0.12))) * User.Scale };",
+            L.color(rgb(GOLD, "0.9 * saturate(Particles.Age / 0.03)", 1.0)) } }),
+        -- r12 (acceptance-kenshin-r11 中 1-4: the foe and floor were not lit): an ice-blue light 1500 cm, low, 0.45 s.
+        F.light({ name = "NE_Light", comment = "Once: the burst lights the ground and the foe ice blue, 1500 cm, 0.45 s (7.6).", at = 0.12, z = 120, radius = 1500, life = 0.45, color = { 0.55, 0.8, 1.0 }, k = 9.0 }),
+        F.shape({ name = "NE_Pillar", comment = "Once: gold pillar of light 110 x 900 cm on him at 0.12 s, 0.45 s (r3: 160 cm at full burnt him white).", material = "gen_shape_beam", z = 450, camera = 20,
+          at = 0.12, life = 0.45, from = 1.0, to = 1.0, w = 110, h = 900, color = rgb(GOLD, "0.7 * " .. F.HOLD, 1.0) }),
         F.shape({ name = "NE_GreatWheel", comment = "Once: great dharma wheel 160 -> 110 cm behind his chest at 120 cm (r10b), unfolding and closing down, 0.6 s (r3: 520 at 170 went into the floor; r7, r8: 380 at 250 and 300 at 230 ran off the top: the camera puts him high).",
-          material = "gen_shape_wheel", z = 120, camera = -20, sort = -1, life = 0.6, from = 160, to = 110, ease = "out", rot = 0, spin = 60, color = rgb(GOLD, F.HOLD, 1.1) }), -- r10 (acceptance-kenshin-r9 輕 1: at 190 from 220 its top met the frame's top and it covered his name plate): 165, 180 -> 120 still ringed the plate (r10 825-834); r10b: behind his chest at 120, 160 -> 110, its top at 200
-        spokes({ name = "NE_GreatSpokes", comment = "Once: the great wheel's 8 spokes, turning with it.", z = 120, camera = -21, sort = -1, life = 0.6, from = 160, to = 110, ease = "out",
+          material = "gen_shape_wheel", z = 120, camera = -20, sort = -1, at = 0.12, life = 0.6, from = 160, to = 110, ease = "out", rot = 0, spin = 60, color = rgb(GOLD, F.HOLD, 1.1) }), -- r10 (acceptance-kenshin-r9 輕 1: at 190 from 220 its top met the frame's top and it covered his name plate): 165, 180 -> 120 still ringed the plate (r10 825-834); r10b: behind his chest at 120, 160 -> 110, its top at 200
+        spokes({ name = "NE_GreatSpokes", comment = "Once: the great wheel's 8 spokes, turning with it.", z = 120, camera = -21, sort = -1, at = 0.12, life = 0.6, from = 160, to = 110, ease = "out",
           spin = 100, w = 10, color = rgb(GOLD, F.HOLD, 0.9) }),
-        F.shape({ name = "NE_Flash", comment = "Once: white-gold flash 260 cm.", material = "gen_shape_glow", z = 140, camera = 40, life = 0.14, from = 220, to = 300,
-          color = rgb({ 2.0, 1.85, 1.4 }, F.FADE) }),
-        F.shape({ name = "NE_FrostOut", comment = "Once: frost spreading on the floor 150 -> 600 cm, a soft disc, 0.5 s.", material = "gen_shape_glow", face = "ground", z = 5, life = 0.5,
+        -- r12 (acceptance-kenshin-r11 中 1-3: a white blob on his chest and face 3 frames): a small white core 2 frames inside
+        -- gold-white rays with a chipped edge (F.flare), gone in 3 frames.
+        F.shape({ name = "NE_Flash", comment = "Once: white core 70 cm at 0.12 s, 2 frames.", material = "gen_shape_glow", at = 0.12, z = 140, camera = 40, life = 0.07, from = 60,
+          to = 80, color = rgb({ 2.0, 1.85, 1.4 }, F.FADE) }),
+        F.flare({ name = "NE_Flare", comment = "Once: gold-white rays 340 cm at 0.12 s, 3 frames.", at = 0.12, z = 140, camera = 40, size = 340, color = { 2.4, 1.9, 1.0 }, k = 0.8 }),
+        F.shape({ name = "NE_FrostOut", comment = "Once: frost spreading on the floor 150 -> 600 cm, a soft disc, 0.5 s.", material = "gen_shape_glow", face = "ground", z = 5, at = 0.12, life = 0.5,
           from = 150, to = 600, ease = "out", color = rgb(FROST, F.FADE, 0.7) }),
         F.shape({ name = "NE_FrostFeet", comment = "Frost on the floor at his feet 200 cm, faint, breathing.", material = "gen_shape_glow", face = "ground", z = 5, life = 1.0, rate = 2,
           loop = "Infinite", from = 190, to = 210, color = rgb(FROST, "0.3 * " .. F.PULSE) }),
         shatter({ name = "NE_Shards", comment = "Once: 10 ice shards thrown out.", count = 10, z = 40, speed = { 250, 450 }, up = 300, size = { 16, 40 } }),
+        -- r12 7.6 ground (acceptance-kenshin-r11 中 1-2: only the shared selection ring under him): an ice-blue floor glow
+        -- and gold-white frost ferns spreading 200 -> 640 cm from 0.12 s, held to 0.95 s (828 -> 850).
+        F.shape({ name = "NE_FernBase", comment = "Once: ice-blue floor glow under the ferns 600 cm, 0.85 s.", material = "gen_shape_glow", face = "ground", z = 6, at = 0.12, life = 0.85,
+          from = 300, to = 640, ease = "out", color = rgb(FROST, "0.45 * " .. F.HOLD, 0.8) }),
+        F.shape({ name = "NE_Ferns", comment = "Once: gold-white frost ferns 200 -> 640 cm spreading on the floor, 0.85 s.", material = "gen_kenshin_frost_fern", face = "ground", z = 8, at = 0.12, life = 0.85,
+          from = 200, to = 640, ease = "out", rot = "random", color = rgb({ 2.2, 2.0, 1.5 }, "saturate(Particles.Age / 0.05) * saturate((1.0 - Particles.NormalizedAge) * 3.0)", 0.9) }),
+        -- r12 7.6 residue (中 1-1): 26 ice crystals from the wheel's rim drifting out, tumbling and fading 0.6-1.0 s,
+        -- 14-44 cm (big enough at 1:1), dense near the wheel and a few thrown far (two emitters).
+        F.fling({ name = "NE_Drift", comment = "Once: 20 ice crystals 14-44 cm drifting out from the wheel's rim, tumbling, 0.6-1.0 s.", material = "gen_shape_shard", tumble = 360, keep = true, noise = 120,
+          count = 20, at = 0.16, z = 120, shape = "ring", radius = 80, speed = { 80, 220 }, up = 40, drag = 1.2, life = { 0.6, 1.0 }, size = { 14, 44 },
+          color = rgb(ICE, F.FADE, 0.9), camera = 30 }),
+        F.fling({ name = "NE_DriftFar", comment = "Once: 6 crystals 10-26 cm thrown wide, sparse.", material = "gen_shape_shard", tumble = 360, keep = true, noise = 160,
+          count = 6, at = 0.18, z = 120, shape = "ring", radius = 120, speed = { 250, 420 }, up = 80, drag = 1.2, life = { 0.7, 1.0 }, size = { 10, 26 },
+          color = rgb(FROST, F.FADE, 1.0), camera = 30 }),
         -- While it lasts.
         F.shape({ name = "NE_BackWheel", comment = "One small gold wheel 100 cm behind his body the whole avatar (32 s), 30 degrees a second (r4dbg: one a second crossfaded, each from angle 0; r7: 150 cm at 170 sat on his name and bar like a reticle).", material = "gen_shape_wheel",
           z = 115, camera = -25, sort = -1, count = 1, life = 32.0, from = 100, to = 100, rot = 0, spin = 960, color = rgb(GOLD, "0.6 * saturate(4.0 * Particles.Age)", 1.1) }),
@@ -418,7 +470,7 @@ return function(E)
         F.shape({ name = "NE_Shoulders", comment = "Pale gold glow 150 cm at his shoulders, breathing.", material = "gen_shape_glow", z = 150, camera = 25, life = 1.0, rate = 2,
           loop = "Infinite", from = 140, to = 160, color = rgb(GOLD, "0.4 * " .. F.PULSE) }),
         F.fling({ name = "NE_Rime", comment = "4 frost motes a second rising from his feet.", rate = 4, loop = "Infinite", shape = "ring", radius = 60, z = 10, speed = { 5, 15 },
-          up = 120, drag = 1.0, life = { 0.5, 0.8 }, size = { 4, 14 }, color = rgb(FROST, F.FADE, 1.2) }),
+          up = 120, drag = 1.0, noise = 40, life = { 0.5, 0.8 }, size = { 4, 14 }, color = rgb(FROST, F.FADE, 1.2) }),
       },
     })
   end
