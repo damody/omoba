@@ -28,6 +28,20 @@ local function rgb(c, a, k) k = (k or 1.0) * 0.6 return ("float4(%s, %s, %s, %s)
 return function(E)
   local L = require("fx_gen.lib")
 
+  -- The draw before a burst (7.6 rhythm, as honda's): n streaks drawn into the centre from r cm over t s, in the
+  -- system's Color Tint times k. o: name, comment, n, r, z, t, len, k, dur.
+  local function gather(o)
+    local a = "(frac(abs(sin(float(Particles.UniqueID) * 7.3 + 2.7)) * 43758.5453) * 6.2832)"
+    local g = ("saturate(Particles.Age / %s)"):format(L.num(o.t))
+    return L.emitter({ name = o.name, comment = o.comment, material = "gen_shape_streak_red", life = o.t, count = o.n, dur = o.dur or 1.0, face = "axis", camera = 30, sort = 3,
+      spawn = { "Vector Particles.SpriteFacing = (0.0, 0.0, 1.0);" },
+      update = { ("Position Particles.Position = hlsl { float3(cos(%s), sin(%s), 0.0) * %s * (1.0 - %s * %s) * User.Scale + float3(0.0, 0.0, %s) * User.Scale };")
+          :format(a, a, L.num(o.r), g, g, L.num(o.z or 100)),
+        ("Vector Particles.SpriteAlignment = hlsl { float3(cos(%s), sin(%s), 0.0) };"):format(a, a),
+        ("Vector2 Particles.SpriteSize = hlsl { float2(6.0, %s * (1.0 - 0.6 * %s)) * User.Scale };"):format(L.num(o.len or 110), g),
+        L.color(L.tint(o.k or 1.0, ("saturate(Particles.Age / 0.03) * (1.0 - %s * %s)"):format(g, g))) } })
+  end
+
   -- Flames of the flame sheet rising from a place. o: name, comment, count | rate, loop, life, z, where (spawn line),
   -- up, from, to, k, world, at.
   local function flames(o)
@@ -39,7 +53,7 @@ return function(E)
     return L.emitter({ name = o.name, comment = o.comment, material = "gen_sanada_fire", life = o.life, count = o.count, rate = o.rate, loop = o.loop, at = o.at,
       dur = o.dur or 1.0, world = o.world, interp = o.interp, camera = o.camera or 25, gpu = o.gpu,
       spawn = spawn,
-      update = { "Drag(UseLinearDrag = true, Drag = 2.0, IgnoreMass = true);", F.SOLVE,
+      update = { "Drag(UseLinearDrag = true, Drag = 2.0, IgnoreMass = true);", o.noise and F.noise(o.noise, 3) or "", F.SOLVE,
         ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(%s, %s, Particles.NormalizedAge) * %s };"):format(L.num(o.from), L.num(o.to), L.S),
         L.color(("float4(%s, %s, %s, %s)"):format(1.3 * (o.k or 1.0), 0.38 * (o.k or 1.0), 0.12 * (o.k or 1.0), F.FADE)) } }) -- r12: his own spear flames; r15: the new swaying flame sheet (orange-gold) pressed to blood red, gold left in the core
   end
@@ -53,7 +67,7 @@ return function(E)
     spawn[#spawn + 1] = SPIN
     return L.emitter({ name = o.name, comment = o.comment, material = "gen_shape_dark", life = o.life, count = o.count, rate = o.rate, loop = o.loop, at = o.at,
       dur = o.dur or 1.0, gpu = o.body, camera = 10, sort = -1, spawn = spawn,
-      update = { F.SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(%s, %s, Particles.NormalizedAge) * %s };"):format(L.num(o.from), L.num(o.to), L.S),
+      update = { F.noise(o.noise or 120, 3), F.SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(%s, %s, Particles.NormalizedAge) * %s };"):format(L.num(o.from), L.num(o.to), L.S),
         L.color(("float4(0.07, 0.005, 0.004, %s * saturate(3.0 * sin(Particles.NormalizedAge * 3.14159)))"):format(L.num(o.alpha or 0.8))) } })
   end
 
@@ -87,7 +101,11 @@ return function(E)
           ease = "out", rot = "random", color = rgb(CRIMSON, F.FADE, 1.1) }),
         F.shape({ name = "NE_Edge", comment = "Edge ring held 0.5 s: who is rallied.", material = "gen_shape_ring_red", face = "ground", z = 7, at = 0.25, life = 0.55, from = edge * 0.97,
           to = edge, rot = "random", color = rgb(CRIMSON, "saturate(4.0 * " .. F.FADE .. ") * " .. F.FADE, 0.8) }),
-        smoke({ name = "NE_FireSmoke", comment = "8 dark smoke puffs 150-200 cm at his waist under the flames.", count = 8, life = { 0.5, 0.7 }, z = 50, radius = 40, up = 60, from = 150, to = 200 }),
+        -- 7.6 (acceptance-honda-r14 中 1, 巡檢 2026-11-16): no untextured white peak; a small core 2 frames inside rays (F.flare).
+        F.shape({ name = "NE_Core", comment = "White-hot core 50 cm at his chest, 2 frames.", material = "gen_shape_glow", z = 110, camera = 40, life = 0.07, from = 45, to = 55,
+          color = rgb(HOT, F.FADE, 0.8) }),
+        F.flare({ name = "NE_Flare", comment = "Crimson rays 240 cm at his chest as he cries, 3 frames.", z = 110, camera = 40, size = 240, color = { 1.0, 0.03, 0.01 } }),
+        smoke({ name = "NE_FireSmoke", comment = "8 dark smoke puffs 150-200 cm at his waist under the flames, wandering.", noise = 120, count = 8, life = { 0.5, 0.7 }, z = 50, radius = 40, up = 60, from = 150, to = 200 }),
         flames({ name = "NE_Fire", comment = "6 flames rising and spreading off him, waist to chest (r11: 10 of 110 cm blurred into one red cloud).", count = 6, life = { 0.4, 0.6 }, z = 30, burst = { 80, 160 },
           where = "ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = 50.0);",
           up = 150, from = 75, to = 35 }), -- r8: rising 280 they sat on his head
@@ -142,7 +160,7 @@ return function(E)
         flames({ name = "NE_Trail", comment = "70 small flames a second left behind in the world (r2: 40 of 110 cm read as separate cotton balls).", rate = 70, loop = "Infinite",
           world = true, interp = true, life = { 0.2, 0.3 }, z = 90,
           where = "ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = 10.0);", up = 40, from = 60, to = 20 }),
-        F.fling({ name = "NE_Embers", comment = "25 embers a second left behind.", rate = 25, loop = "Infinite", world = true, z = 90, radius = 15, speed = { 40, 140 }, up = 80, drag = 2.0,
+        F.fling({ name = "NE_Embers", comment = "25 embers a second left behind, wandering (7.6 noise).", rate = 25, loop = "Infinite", world = true, z = 90, radius = 15, speed = { 40, 140 }, up = 80, drag = 2.0, noise = 150, noise_freq = 4,
           life = { 0.25, 0.45 }, size = { 5, 22 }, color = rgb(HOT, F.FADE) }),
       },
     })
@@ -159,7 +177,14 @@ return function(E)
       bounds = "box(-260.0, -260.0, -20.0, 260.0, 260.0, 320.0)",
       emitters = {
         F.dark({ name = "NE_Core", comment = "Lacquer core 120 cm (r7: 170 left a dark patch at his feet).", face = "camera", z = 80, camera = 40, from = 100, to = 130, life = 0.15, alpha = 0.6, rgb = LACQUER }),
-        F.shape({ name = "NE_Flash", comment = "White-hot flash 180 cm.", material = "gen_shape_glow", z = 95, camera = 45, life = 0.08, from = 150, to = 200, color = rgb(HOT, F.FADE) }),
+        -- 7.6 (acceptance-honda-r14 中 1, 巡檢 2026-11-16): no untextured white peak; a small core 2 frames inside rays (F.flare).
+        F.shape({ name = "NE_Flash", comment = "White-hot core 50 cm, 2 frames.", material = "gen_shape_glow", z = 95, camera = 45, life = 0.07, from = 45, to = 55,
+          color = rgb(HOT, F.FADE) }),
+        F.flare({ name = "NE_Flare", comment = "Crimson rays 220 cm, 3 frames.", z = 95, camera = 45, size = 220, color = { 1.0, 0.03, 0.01 } }),
+        F.light({ name = "NE_Light", comment = "Crimson hit light 300 cm, 0.2 s (k 0.6: red near 1).", z = 100, radius = 300, life = 0.2, color = { 1.0, 0.1, 0.04 }, k = 0.6 }),
+        smoke({ name = "NE_Smoke", comment = "The after: 2 dark smoke puffs 80 -> 120 cm, wandering.", count = 2, at = 0.06, life = { 0.35, 0.45 }, z = 70, radius = 20, up = 50, from = 80, to = 120, noise = 120, alpha = 0.6 }),
+        F.fling({ name = "NE_Sink", comment = "The after: 6 lacquer-red embers sinking 0.5 s, wandering.", count = 6, at = 0.05, z = 90, radius = 30, speed = { 30, 80 }, up = -60, drag = 1.5,
+          life = { 0.4, 0.55 }, size = { 5, 12 }, noise = 120, color = rgb(CRIMSON, F.FADE, 0.9), camera = 40 }),
         F.shape({ name = "NE_CutA", comment = "Crimson cut 16 x 260 cm.", material = "gen_shape_streak_red", z = 95, camera = 55, life = 0.2, from = 1.0, to = 1.0, w = 16, h = 260, rot = 45,
           color = rgb(CRIMSON, F.HOLD, 1.3) }),
         F.shape({ name = "NE_CutB", comment = "The crossing cut, 0.03 s after: the X of the cross spear.", material = "gen_shape_streak_red", at = 0.03, z = 95, camera = 55, life = 0.18,
@@ -188,6 +213,8 @@ return function(E)
           to = 40, w = 0.4, rot = 90, color = rgb(GOLD, F.PULSE, 1.3) }),
         F.shape({ name = "NE_EyeH", comment = "Its crossing arm.", material = "gen_shape_shard", z = 165, camera = 60, life = 0.4, rate = 2.5, loop = "Infinite", from = 50, to = 30,
           w = 0.4, rot = 0, color = rgb(GOLD, F.PULSE, 1.3) }),
+        F.fling({ name = "NE_Motes", comment = "3 gold motes a second round him at 120 cm, wandering (7.6: a fourth layer; gold is allowed on the mind's eye).", rate = 3, loop = "Infinite", shape = "ring", radius = 120, z = 60,
+          speed = { 5, 15 }, up = 60, drag = 1.0, life = { 0.8, 1.1 }, size = { 6, 10 }, noise = 80, color = rgb(GOLD, F.FADE, 0.9), camera = 30 }),
       },
     })
   end
@@ -204,7 +231,7 @@ return function(E)
       emitters = {
         F.shape({ name = "NE_Smoulder", comment = "Dim red smoulder 70 cm over the head.", material = "gen_shape_glow", z = 215, camera = 30, life = 1.0, rate = 1.5, loop = "Infinite",
           from = 65, to = 75, color = rgb(CRIMSON, "0.3 * " .. F.PULSE, 0.6) }),
-        F.fling({ name = "NE_Sink", comment = "3 embers a second sinking.", rate = 3, loop = "Infinite", z = 215, radius = 20, speed = { 5, 10 }, up = -80, drag = 0.5,
+        F.fling({ name = "NE_Sink", comment = "3 embers a second sinking, wandering.", noise = 60, rate = 3, loop = "Infinite", z = 215, radius = 20, speed = { 5, 10 }, up = -80, drag = 0.5,
           life = { 0.6, 0.9 }, size = { 4, 12 }, color = rgb(CRIMSON, F.FADE, 0.8), camera = 30 }),
       },
     })
@@ -220,12 +247,14 @@ return function(E)
       -- While it lasts.
       -- r8/r10 (review 2026-11-15): the smoke round his middle could not be seen; now on his body, below the shoulders,
       -- bigger than the fire, alpha 0.85, sorted behind it.
-      L.emitter({ name = "NE_BodySmoke", comment = "16 lacquer-dark discs a second on his body below the shoulders, 140-200 cm, alpha 0.8 (r11: the smoke flipbook never darkened the floor).", material = "gen_shape_dark",
-        life = { 0.5, 0.8 }, rate = 16, loop = "Infinite", gpu = true, camera = 10, sort = -1,
+      -- r19 (acceptance-sanada-r18 中 2: 742-752 a textureless dark red-brown haze over 800 px round him and on his armour):
+      -- neutral smoke-black, smaller and thinner, pushed behind him (camera -40) so it backs the fire spears, never over him.
+      L.emitter({ name = "NE_BodySmoke", comment = "10 smoke-black discs a second behind his body below the shoulders, 90-130 cm, alpha 0.45 (r11: the smoke flipbook never darkened the floor).", material = "gen_shape_dark",
+        life = { 0.5, 0.8 }, rate = 10, loop = "Infinite", gpu = true, camera = -40, sort = -1,
         spawn = { L.ON_BODY, "Position Particles.Position = hlsl { float3(Particles.Position.xy, min(Particles.Position.z, 90.0 * User.Scale)) };",
           "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 40.0));", SPIN }, -- r14: up to the chest, behind the taller fire
-        update = { F.SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(140.0, 200.0, Particles.NormalizedAge) * %s };"):format(L.S),
-          L.color("float4(0.07, 0.005, 0.004, 0.8 * saturate(3.0 * sin(Particles.NormalizedAge * 3.14159)))") } }),
+        update = { F.SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(90.0, 130.0, Particles.NormalizedAge) * %s };"):format(L.S),
+          L.color("float4(0.05, 0.04, 0.035, 0.45 * saturate(3.0 * sin(Particles.NormalizedAge * 3.14159)))") } }),
       -- r10 (review 2026-11-15): the procedural tongue read as pink candles (method 6.4 forbids it). The added flame sheet
       -- again, deep red, on his body below the shoulders (local space, z clamped to 45 over the actor), over the smoke.
       -- r13 (acceptance-sanada-r12: 50-80 px red spikes over his red armour read as red grass, not fire): fewer and
@@ -238,12 +267,8 @@ return function(E)
       -- r16 (acceptance-sanada-r15b: the soft tongues had Tamako's shape; 巡檢: 赤備えの焰槍): straight pointed fire spears
       -- rising off him (gen_sanada_fire redrawn a third time), each over a dark wine-red shade a little wider (the dark
       -- layer, method 6.4), gold coin-shaped sparks drifting up. Shape, material and motion all differ from Tamako's.
-      L.emitter({ name = "NE_BodyShade", comment = "8 dark wine-red shades a second under the fire spears, 0.5 x 85 -> 105 cm (the dark layer).", material = "gen_shape_dark",
-        life = { 0.6, 0.9 }, rate = 8, loop = "Infinite", gpu = true, camera = 15, sort = -1,
-        spawn = { L.ON_BODY, "Position Particles.Position = hlsl { float3(Particles.Position.xy, min(Particles.Position.z, 160.0 * User.Scale)) };",
-          "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 110.0));", UPRIGHT },
-        update = { F.SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(0.5, 1.0) * lerp(85.0, 105.0, Particles.NormalizedAge) * %s };"):format(L.S),
-          L.color("float4(0.2, 0.01, 0.01, 0.65 * saturate(4.0 * Particles.NormalizedAge) * saturate(3.0 * (1.0 - Particles.NormalizedAge)))") } }),
+      -- r21 (acceptance-sanada-r20 中 2-a: 742-756 this textureless wine-red shade dyed his head, shoulders and white
+      -- sleeves red-brown, R -26 % / G -57 % / B -62 %): removed; the fire spears carry the dark fire alone.
       L.emitter({ name = "NE_BodyFire", comment = "8 blood-red fire spears a second on his body up past the shoulders, 75 -> 95 cm tall (the spear fills a third of its cell: 1.6 wide), 0.6-0.9 s, warm root (r12: his own flipbook; r14: bigger, slower, steady; r15: the flipbook redrawn as soft swaying fire, the spear-head one read as red crystal needles; r15b: the new sheet at 18 a second and 130 cm buried him in orange: 8 a second, 85 cm, pressed to blood red).", material = "gen_sanada_fire",
         life = { 0.6, 0.9 }, rate = 8, loop = "Infinite", gpu = true, camera = 25,
         spawn = { L.ON_BODY, "Position Particles.Position = hlsl { float3(Particles.Position.xy, min(Particles.Position.z, 160.0 * User.Scale)) };",
@@ -252,7 +277,7 @@ return function(E)
           L.color(("float4(lerp(1.5, 1.2, Particles.NormalizedAge), lerp(0.42, 0.28, Particles.NormalizedAge), 0.12, 0.95 * saturate(4.0 * Particles.NormalizedAge) * saturate(3.0 * (1.0 - Particles.NormalizedAge)))")) } }),
       -- r3 (review 2026-11-15): the crimson shell read as a pink ring round him, like an area: dropped.
       -- r16: the sparks are little gold coins (六文銭) drifting up, his banner in the fire.
-      F.fling({ material = "gen_shape_coin", tumble = 1, name = "NE_Embers", comment = "6 small gold coin sparks a second drifting up off him, 10-14 cm.", rate = 6, loop = "Infinite", z = 40, shape = "ring", radius = 60, speed = { 10, 40 }, up = 220, drag = 1.0,
+      F.fling({ material = "gen_shape_coin", tumble = 180, noise = 80, name = "NE_Embers", comment = "6 small gold coin sparks a second drifting up off him, 10-14 cm.", rate = 6, loop = "Infinite", z = 40, shape = "ring", radius = 60, speed = { 10, 40 }, up = 220, drag = 1.0,
         life = { 0.6, 0.9 }, size = { 10, 14 }, color = rgb(GOLD, F.FADE, 0.8), camera = 25 }),
     }
     -- r2: one lasting particle a coin, moved every frame (rate 20 of 0.12 s stacked two or three blurred rings), in two
@@ -285,17 +310,47 @@ return function(E)
       name = "NS_gen_b06t_awake",
       comment = "B06 日本第一武士 start (redesign 2026-11-15, r2): lacquer floor, white-hot flash, crimson pillar from his feet, flames bursting, six coins flung out; 0.9 s.",
       props = { "Color Tint = (1.0, 0.1, 0.04, 1.0)" },
-      dur = 1.2,
+      dur = 1.4,
       bounds = "box(-500.0, -500.0, -20.0, 500.0, 500.0, 700.0)",
       emitters = {
-      F.dark({ name = "NE_AwakeShade", comment = "floor pressed lacquer-dark 520 cm.", from = 480, to = 540, life = 0.9, alpha = 0.6, rgb = LACQUER }),
-      F.shape({ name = "NE_AwakeFlash", comment = "white-hot flash 260 cm (r6: 380 hid his name plate).", material = "gen_shape_glow", z = 90, camera = 40, life = 0.14, from = 200, to = 280,
+      -- 7.6 (2026-11-16): a draw before the burst, a peak, a light, a floor shock and embers after.
+      -- r19 (acceptance-sanada-r18 中 2: the lacquer shade, disc and scorch dyed 800 px of floor a textureless red-brown
+      -- that read as a stain): the press neutral black-brown and smaller, the scorch a neutral multiply 320 cm with
+      -- cracks, no dust (not seen).
+      F.dark({ name = "NE_AwakeShade", comment = "floor pressed black-brown 300 cm, from the first frame (the draw).", from = 260, to = 320, life = 1.0, alpha = 0.5, rgb = { 0.05, 0.04, 0.035 } }),
+      -- r18 (self-check of r17: the draw, the rays and the floor shock were not seen): longer brighter streaks, rays over a
+      -- lacquer disc so the red reads, a brighter low light, a scorch multiplied into the floor, dust pushed out, far embers.
+      gather({ name = "NE_AwakeGather", comment = "The draw: 20 crimson streaks drawn into his waist from 320 cm over 0.12 s.", n = 20, r = 320, z = 80, t = 0.12, len = 140, k = 1.6 }),
+      -- 7.6 (acceptance-honda-r14 中 1, 巡檢 2026-11-16): no untextured white peak; a small core 2 frames inside rays (F.flare).
+      -- r19 (acceptance-sanada-r18 中 1: an 80 px orange-white ball, the rays not found at 1:1): the core 50 cm for 2
+      -- frames, no lacquer disc, the rays at Honda's strength (gen-cue-fx_flare_rays) in deep crimson, 440 cm, in front.
+      F.shape({ name = "NE_AwakeFlash", comment = "white-hot core 50 cm at 0.12 s, 2 frames.", material = "gen_shape_glow", at = 0.12, z = 90, camera = 40, life = 0.066, from = 45, to = 55,
         color = rgb(HOT, F.FADE) }),
+      F.flare({ name = "NE_AwakeFlare", comment = "Deep crimson rays 440 cm round the core, up in a frame, gone in 3.", at = 0.12, z = 90, camera = 120, size = 440, color = { 4.0, 0.28, 0.1 }, k = 0.9 }),
+      F.light({ name = "NE_AwakeLight", comment = "Crimson light 800 cm, low so the foe is lit, 0.3 s.", at = 0.12, z = 80, radius = 800, life = 0.3, color = { 1.0, 0.1, 0.04 }, k = 4.0 }),
+      L.ground({ name = "NE_AwakeScorch", comment = "The floor scorched black-brown (multiply) 320 cm, 1.3 s.", material = "gen_dark_flat", life = 1.3, count = 1, at = 0.12, dur = 1.4,
+        from = 310, to = 320, z = 7, sort = -2, color = L.rgb(0.55, 0.5, 0.46, "saturate(Particles.Age / 0.05) * saturate((1.0 - Particles.NormalizedAge) * 2.5)") }),
+      -- r21 (中 2-b: the smooth branching lines read as roots or tentacles): angular quake cracks, 300 cm, 1.0 s, with
+      -- embers glowing in them for the first half second.
+      -- r23 (acceptance-sanada-r22 中 2-b: T_fx_crack_quake still read as roots): the cracks are T_fx_crack_scorch (via
+      -- dark_quake / crack_quake), 5 main cracks radiating as sharp-cornered polylines, wide inside, thin outside, short side cracks.
+      L.ground({ name = "NE_AwakeFissures", comment = "Burnt angular cracks multiplied into the scorch, 280 -> 300 cm, 1.0 s.", material = "gen_dark_quake", life = 1.0, count = 1, at = 0.12, dur = 1.4,
+        from = 280, to = 300, z = 8, sort = -1, ease = "out", rot = "hlsl { Particles.MaterialRandom * 360.0 }", color = L.rgb(0.3, 0.26, 0.23, "saturate(Particles.Age / 0.05) * saturate((1.0 - Particles.NormalizedAge) * 2.5)") }), -- r23b: 0.45 read faint
+      L.ground({ name = "NE_AwakeFissureGlow", comment = "Embers glowing in the cracks, crimson-orange, 280 -> 300 cm, 0.5 s.", material = "gen_crack_quake", life = 0.5, count = 1, at = 0.12, dur = 1.4,
+        from = 280, to = 300, z = 9, sort = 0, ease = "out", rot = "hlsl { Particles.MaterialRandom * 360.0 }", color = L.rgb(1.4, 0.25, 0.06, "saturate(Particles.Age / 0.04) * pow(1.0 - Particles.NormalizedAge, 2.0)") }),
+      F.fling({ name = "NE_AwakeEmbersFar", comment = "The after: 6 embers 4-10 cm thrown wide, sparse.", count = 6, at = 0.16, z = 50, shape = "ring", radius = 200, speed = { 100, 220 }, up = 160, drag = 1.0,
+        life = { 0.7, 1.0 }, size = { 4, 10 }, noise = 180, tumble = 180, color = rgb(CRIMSON, F.FADE, 0.9), camera = 25, dur = 1.4 }),
+      F.shape({ name = "NE_AwakeShock", comment = "A crimson floor shock (soft glow, no ring: not an area) 150 -> 520 cm in 0.25 s.", material = "gen_shape_glow", face = "ground", at = 0.12, z = 6, life = 0.25,
+        from = 150, to = 520, ease = "out", color = rgb(CRIMSON, F.FADE .. " * 0.45") }),
       -- r6 (review 2026-11-15): the crimson pillar read as a pink beam through him to his feet: dropped.
-      smoke({ name = "NE_AwakeSmoke", comment = "8 dark smoke puffs 180-240 cm at his waist under the flames.", count = 8, life = { 0.5, 0.8 }, z = 40, radius = 60, up = 40, from = 180, to = 240 }),
-      flames({ name = "NE_AwakeFire", comment = "10 flames bursting out sideways at the waist (r10: up 220 they covered his face).", count = 10, life = { 0.3, 0.45 }, z = 30, burst = { 220, 360 }, up = 60, from = 120, to = 40,
+      -- r22 (self-check r21, frames 742/746: the dark red mass over his body stayed with the floor layers flat on the
+      -- floor; acceptance-sanada-r20 中 2): it was these 8 camera-facing dark red smoke puffs 180-240 cm at his waist,
+      -- alpha 0.8: removed. The dark is the floor's alone (NE_AwakeShade, NE_AwakeScorch, NE_AwakeFissures).
+      flames({ name = "NE_AwakeFire", comment = "10 flames bursting out sideways at the waist (r10: up 220 they covered his face).", count = 10, at = 0.12, life = { 0.3, 0.45 }, z = 30, burst = { 220, 360 }, up = 60, from = 120, to = 40, dur = 1.4,
         where = "ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = 40.0);" }),
-      coins({ name = "NE_AwakeCoins", comment = "six gold coins 50 cm flung out in a ring and falling.", count = 6, life = 0.9,
+      F.fling({ name = "NE_AwakeEmbers", comment = "The after: 10 lacquer-red embers drifting up 0.8 s, wandering.", count = 10, at = 0.3, z = 60, shape = "ring", radius = 80, speed = { 20, 60 }, up = 180, drag = 1.0,
+        life = { 0.7, 0.9 }, size = { 6, 14 }, noise = 150, tumble = 180, color = rgb(CRIMSON, F.FADE, 0.9), camera = 25, dur = 1.4 }),
+      coins({ name = "NE_AwakeCoins", comment = "six gold coins 50 cm flung out in a ring and falling.", count = 6, at = 0.12, life = 0.9, dur = 1.4,
         -- r6: a ring of 120 at the waist from the first frame (from one point they bunched at his chest)
         spawn = { "Position Particles.Position = hlsl { float3(cos(float(Particles.UniqueID) * 1.0472) * 120.0, sin(float(Particles.UniqueID) * 1.0472) * 120.0, 70.0) * User.Scale };",
           "Vector Particles.Velocity = hlsl { float3(cos(float(Particles.UniqueID) * 1.0472) * 140.0, sin(float(Particles.UniqueID) * 1.0472) * 140.0, 200.0) * User.Scale };" },
@@ -323,7 +378,9 @@ return function(E)
           rot = -45, color = rgb(CRIMSON, F.HOLD, 1.5) }),
         coins({ name = "NE_Coin", comment = "A gold coin 60 cm at the crossing.", count = 1, life = 0.2,
           spawn = { L.pos(0, 0, 100) },
-          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(40.0, 70.0, Particles.NormalizedAge) * %s };"):format(L.S), L.color(rgb(GOLD, F.FADE, 1.4)) } }),
+          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(40.0, 70.0, Particles.NormalizedAge) * %s * %s };"):format(L.S, F.peak(0.02, 0.5, 0.02)), L.color(rgb(GOLD, F.FADE, 1.4)) } }),
+        F.light({ name = "NE_Light", comment = "Crimson hit light 250 cm, 0.12 s, k 0.5 (every attack at double speed: short and small).", z = 100, radius = 250, life = 0.12, color = { 1.0, 0.1, 0.04 }, k = 0.5 }),
+        smoke({ name = "NE_Smoke", comment = "The after: 2 dark smoke puffs 80 -> 120 cm, 0.35 s, wandering.", count = 2, at = 0.05, life = { 0.3, 0.4 }, z = 80, radius = 20, up = 50, from = 80, to = 120, noise = 120, alpha = 0.6 }),
         flames({ name = "NE_Fire", comment = "3 small flames bursting at the chest (r11: 5 of 100 cm hid his head and the coin).", count = 3, life = { 0.18, 0.26 }, z = 60, burst = { 200, 380 }, up = 30, from = 50, to = 20 }),
         F.fling({ name = "NE_Sparks", comment = "10 gold sparks.", count = 10, z = 100, radius = 10, speed = { 350, 750 }, drag = 4.5, life = { 0.14, 0.26 }, size = { 6, 40 },
           color = rgb(GOLD, F.FADE, 1.2), camera = 45 }),

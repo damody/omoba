@@ -51,6 +51,9 @@ M.IMAGES = {
   -- fourth frame (128 px a frame; the importer, OmFxFamilyBuilder.cpp, keeps images within 512), and M_OmFxSprite's
   -- Blend crossfades frame to frame.
   alice_noise = { gain = 1.0, mono = 1 },
+  -- 真田 R (acceptance-sanada-r22 中 2-b: the quake cracks read as roots): angular burnt cracks drawn in code, 5 main
+  -- cracks radiating as polylines with sharp turns, wide at the centre and thin at the tip, short side cracks; white on black.
+  crack_scorch = { gain = 1.0, mono = 1 },
   flame_sheet = { cols = 4, gain = 1.6 },
   flame_ember = { cols = 4, gain = 1.0 }, ring_thin_fire = { gain = 1.0 },
   -- 玉子's own fire (2026-11-16 user review: "too many fires look the same, no repeats"; method 6.7): a 4 x 4 flipbook

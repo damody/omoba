@@ -89,7 +89,7 @@
    "12": 17
   },
   "b01r_hit": {
-   "1": 4
+   "1": 5
   },
   "fx_death": {
    "1": 1
@@ -98,10 +98,10 @@
   "b06r_cooldown_tint": false,
   "_flights_by_attacker_and_aim": {
    "17": {
-    "foe_ahead": 6
+    "foe_ahead": 8
    },
    "16": {
-    "foe_ahead": 5
+    "foe_ahead": 7
    }
   }
  },

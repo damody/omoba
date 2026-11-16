@@ -140,6 +140,11 @@ return {
   omatsu_iceberg = { parent = "M_OmFxSprite", texture = "T_fx_omatsu_iceberg", scalars = { Blend = 1, Black = 0.04, Gain = 1.0, Mono = 0 } },
   kamon_omatsu = { parent = "M_OmFxSprite", texture = "T_fx_kamon_omatsu", scalars = { Black = 0.05, Gain = 1.0, Halo = 1, Mono = 1 } },
   dark_flat = { parent = "M_OmFxDark", texture = "T_fx_dark_disc", scalars = {} },
+  -- 真田 r21 (acceptance-sanada-r20 中 2-b: crack_earth read as roots): cracks multiplied, and the same cracks glowing
+  -- (additive) for the embers in them. r23 (acceptance-sanada-r22 中 2-b: T_fx_crack_quake read as roots too): the
+  -- angular burnt cracks T_fx_crack_scorch.
+  dark_quake = { parent = "M_OmFxDark", texture = "T_fx_crack_scorch", scalars = {} },
+  crack_quake = { parent = "M_OmFxSprite", texture = "T_fx_crack_scorch", scalars = { Black = 0.03, Gain = 1.2, Halo = 1, Mono = 1 } },
   -- Air distortion / heat shimmer (method 7.6, 2026-11-16; trial on 佐佐木 R first): the soft glow as the mask.
   distort_soft = { parent = "M_OmFxDistort", texture = "T_fx_soft_glow", scalars = { Strength = 0.12 } }, -- acceptance-honda-r14 嚴 1: 1.0 tore him apart
   -- 7.6 (acceptance-honda-r14 嚴 1): the air round a shock or heat source only; the mask is 0 inside 0.55 of the radius so the hero is never warped.
