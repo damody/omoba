@@ -71,29 +71,7 @@ return function(E)
   E.c21e_flash = function(L) return K.burst(L, { name = "NS_gen_c21e_flash", comment = "C21 W each blow: steel crossed cut, 0.35 s; lean.", tint = T_STEEL, col = STEEL,
     star = { mat = "gen_cut_cross", size = 130 }, dur = 0.5 }) end
 
-  -- ---------------------------------------------------------------------------------------------------------------
-  -- C22 佐佐木小次郎: swallow azure.
-  local SWALLOW = { 1.2, 2.0, 3.0 }
-  local T_SW = { 0.4, 0.67, 1.0 }
-  -- `c22d_hand_glow` (D Ganryu, 4 s). Lean: an azure glow at his hands.
-  E.c22d_glow = function(L) return K.status(L, { name = "NS_gen_c22d_glow", comment = "C22 D Ganryu: azure glow at his hands, glints; loops, lean.", tint = T_SW, col = SWALLOW,
-    glow = { size = 80, z = 100, k = 0.7 }, motes = { n = 3, z = 100, r = 20, up = 40, mat = "gen_star", size = { 5, 12 } } }) end
-  -- `c22d_return_projectile` (D the pull back to him, drawn at the foe). Lean: an azure streak; 0.4 s.
-  E.c22d_return = function(L) return K.burst(L, { name = "NS_gen_c22d_return", comment = "C22 D pull: azure streak, flash, 0.4 s; lean.", tint = T_SW, col = SWALLOW,
-    star = { mat = "gen_streak", size = 140, spin = true }, flash = 110, dur = 0.5 }) end
-  -- `c22w_hide_model` (Q swallow nest: he vanishes into it) and `c22w_swallow_ring` (the nest, radius 435).
-  E.c22w_hidden = function(L) return K.status(L, { name = "NS_gen_c22w_hidden", comment = "C22 Q in the nest: azure glow, swallows circling; loops.", tint = T_SW, col = SWALLOW,
-    glow = { size = 150, z = 100, k = 0.4 }, orbit = { n = 3, r = 90, z = 120, size = 70, mat = "gen_crescent", speed = 7 } }) end
-  E.c22w_nest = function(L) return K.status(L, { name = "NS_gen_c22w_nest", comment = "C22 Q swallow nest: edge ring at 435, swallows streaking; loops.", tint = T_SW, col = SWALLOW,
-    edge = 435, motes = { n = 10, r = 200, up = 80, size = { 6, 40 } } }) end
-  -- `c22e_swallow` (E flying swallow in flight) and `c22e_impact`.
-  E.c22e_swallow = function(L) return K.flight(L, { name = "NS_gen_c22e_swallow", comment = "C22 E flying swallow: azure crescent, glow, trail; loops.", tint = T_SW, col = SWALLOW,
-    head = { mat = "gen_crescent", size = 140 }, glow = 150, trail = { n = 14, size = { 5, 20 } } }) end
-  E.c22e_impact = function(L) return K.burst(L, { name = "NS_gen_c22e_impact", comment = "C22 E swallow lands: azure cut, flash, sparks, 0.4 s. No ring.", tint = T_SW, col = SWALLOW,
-    star = { mat = "gen_cut_cross", size = 160 }, flash = 110, sparks = { n = 8, speed = { 200, 400 } }, dur = 0.6 }) end
-  -- `c22t_thunder_clap` (R dream mist, radius 750). Azure flash, ring to the 750 edge, cuts thrown out; 0.8 s.
-  E.c22t_clap = function(L) return K.burst(L, { name = "NS_gen_c22t_clap", comment = "C22 R dream mist: azure flash, ring to the 750 edge, 18 cuts, 0.8 s.", tint = T_SW, col = SWALLOW,
-    flash = 240, ring = K.radius(750) * 2, ring_k = 0.8, sparks = { n = 18, ring = 60, speed = { 700, 1000 }, size = { 6, 40 } }, dur = 1.0 }) end
+  -- C22 佐佐木小次郎: redesigned 2026-11-16, effects_sasaki.lua.
 
   -- ---------------------------------------------------------------------------------------------------------------
   -- C23 加藤清正: tainted blood crimson.

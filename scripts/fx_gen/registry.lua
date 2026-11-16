@@ -152,6 +152,7 @@ return {
   cast_b32 = { system = "NS_gen_cast_b32", tint = { 1.0, 1.0, 1.0 } },
   cast_b29 = { system = "NS_gen_cast_b29", tint = { 1.0, 1.0, 1.0 } },
   cast_c17 = { system = "NS_gen_cast_c17", tint = { 1.0, 1.0, 1.0 } },
+  cast_c22 = { system = "NS_gen_cast_c22", tint = { 1.0, 1.0, 1.0 } },
   cast_c15 = { system = "NS_gen_cast_c15", tint = { 1.0, 1.0, 1.0 } },
   cast_a02 = { system = "NS_gen_cast_a02", tint = { 1.0, 1.0, 1.0 } },
   cast_b08 = { system = "NS_gen_cast_b08", tint = { 1.0, 1.0, 1.0 } },
@@ -184,6 +185,7 @@ return {
   b29r_morale_glow = { system = "NS_gen_b29r_morale", tint = { 1.0, 0.7, 0.15 } },
   b29t_strike_fall = { system = "NS_gen_b29t_rockfall", tint = { 1.0, 0.35, 0.1 } },
   fx_channel_murakami_yoshikiyo = { system = "NS_gen_b29t_channel", tint = { 1.0, 0.5, 0.15 }, loop = true }, -- 村上 R channel (front end: fx_channel_<hero> before fx_channel)
+  fx_channel_sasaki_kojiro = { system = "NS_gen_c22w_channel", tint = { 0.4, 0.8, 1.0 }, loop = true }, -- 佐佐木 Q channel: no star (acceptance-sasaki-r1c 中 2)
   b29_swing = { system = "NS_gen_b29_swing", tint = { 1.0, 1.0, 1.0 } }, -- 村上 attack (fx_swing_murakami_yoshikiyo also)
   b29_strike = { system = "NS_gen_b29_strike", tint = { 1.0, 0.5, 0.15 } }, -- 村上 attack blow (fx_strike_murakami_yoshikiyo also)
   -- A34 阿松: ice crystals, snow and cold mist (effects_omatsu.lua).
@@ -839,13 +841,18 @@ return {
   c21w_blade_fury_fx = { system = "NS_gen_c21w_storm", tint = { 0.8, 0.87, 0.97 } },
   c21e_prison_start = { system = "NS_gen_c21e_start", tint = { 0.8, 0.87, 0.97 } },
   c21e_flash = { system = "NS_gen_c21e_flash", tint = { 0.8, 0.87, 0.97 } },
-  c22d_hand_glow = { system = "NS_gen_c22d_glow", tint = { 0.4, 0.67, 1.0 } },
-  c22d_return_projectile = { system = "NS_gen_c22d_return", tint = { 0.4, 0.67, 1.0 } },
-  c22w_hide_model = { system = "NS_gen_c22w_hidden", tint = { 0.4, 0.67, 1.0 } },
-  c22w_swallow_ring = { system = "NS_gen_c22w_nest", tint = { 0.4, 0.67, 1.0 } },
-  c22e_swallow = { system = "NS_gen_c22e_swallow", tint = { 0.4, 0.67, 1.0 }, loop = true, face = true },
-  c22e_impact = { system = "NS_gen_c22e_impact", tint = { 0.4, 0.67, 1.0 } },
-  c22t_thunder_clap = { system = "NS_gen_c22t_clap", tint = { 0.4, 0.67, 1.0 } },
+  -- C22 佐佐木小次郎 (redesign 2026-11-16, effects_sasaki.lua): the V cut, swallows, the night mist.
+  c22e_voice = { system = "NS_gen_c22e_voice", tint = { 0.4, 0.8, 1.0 } },
+  c22e_swallow = { system = "NS_gen_c22e_swallow", tint = { 0.4, 0.8, 1.0 }, loop = true, face = true },
+  c22e_impact = { system = "NS_gen_c22e_impact", tint = { 0.4, 0.8, 1.0 } },
+  c22r_crit_sound = { system = "NS_gen_c22r_crit", tint = { 1.0, 1.0, 1.0 } },
+  c22w_voice = { system = "NS_gen_c22w_voice", tint = { 0.4, 0.8, 1.0 } },
+  c22w_swallow_ring = { system = "NS_gen_c22w_nest", tint = { 0.4, 0.8, 1.0 } },
+  c22w_hide_model = { system = "NS_gen_c22w_hidden", tint = { 0.4, 0.8, 1.0 } },
+  c22t_thunder_clap = { system = "NS_gen_c22t_clap", tint = { 0.4, 0.8, 1.0 } },
+  c22d_cast_sound = { system = "NS_gen_c22d_cast", tint = { 0.4, 0.8, 1.0 } },
+  c22d_hand_glow = { system = "NS_gen_c22d_glow", tint = { 0.4, 0.8, 1.0 } },
+  c22d_return_projectile = { system = "NS_gen_c22d_return", tint = { 0.4, 0.8, 1.0 } },
   c23w_red_aura = { system = "NS_gen_c23w_rage", tint = { 0.87, 0.08, 0.1 } },
   c23w_blood_burst = { system = "NS_gen_c23w_burst", tint = { 0.87, 0.08, 0.1 } },
   c23e_wall_hit_blood = { system = "NS_gen_c23w_burst", tint = { 0.87, 0.08, 0.1 } },

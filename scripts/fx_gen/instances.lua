@@ -129,6 +129,10 @@ return {
   -- M_OmFxSprite the fog's blue-grey in-scatter covered it, acceptance-murakami-r5d 中 1).
   -- No M_OmFxShape shape is flat-topped: shape_scorch (the beam widened) showed square slabs (r5), the ring mask
   -- |r - (1 - Width)| / Width left the centre empty at Width 0.5 (r5b) and is the glow's cone at 1.0 (r5c).
+  -- 佐佐木小次郎 (2026-11-16): his swallow silhouette (head up: a ground sprite leads with it along +X) and his night
+  -- mist flipbook (4 x 4, blended frame to frame); white, tinted by the particle.
+  sasaki_swallow = { parent = "M_OmFxSprite", texture = "T_fx_sasaki_swallow", scalars = { Black = 0.03, Gain = 1.0, Halo = 1, Mono = 1 } },
+  sasaki_mist = { parent = "M_OmFxSprite", texture = "T_fx_sasaki_mist", scalars = { Blend = 1, Cols = 4, Black = 0.03, Gain = 1.0, Halo = 1, Mono = 1 } },
   dark_flat = { parent = "M_OmFxDark", texture = "T_fx_dark_disc", scalars = {} },
   -- Air distortion / heat shimmer (method 7.6, 2026-11-16; trial on 佐佐木 R first): the soft glow as the mask.
   distort_soft = { parent = "M_OmFxDistort", texture = "T_fx_soft_glow", scalars = { Strength = 0.12 } }, -- acceptance-honda-r14 嚴 1: 1.0 tore him apart

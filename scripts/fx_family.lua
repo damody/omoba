@@ -71,6 +71,8 @@ M.IMAGES = {
   date_fire = { cols = 4, gain = 1.0 }, sanada_fire = { cols = 4, gain = 1.0 },
   -- A flat-topped round disc for dark layers (method 6.6, 村上 r5c): drawn by a script, white to r 0.7, soft to 0.96.
   dark_disc = { gain = 1.0, mono = 1 },
+  -- 佐佐木小次郎's own swallow (head up) and night mist flipbook (2026-11-16, Grok): white, tinted in engine.
+  sasaki_swallow = { gain = 1.0, mono = 1 }, sasaki_mist = { cols = 4, gain = 1.0, mono = 1 },
   -- Family crests (家紋) for buffs over the head (2026-11-16 user review): white on black, tinted per hero.
   kamon_honda = { gain = 1.0, mono = 1 },
   kamon_sanada = { gain = 1.0, mono = 1 },
@@ -171,20 +173,7 @@ M.RECIPES = {
   a12f_arrow = { look = "flight_glow", tint = ARCANE, ground = "spark_star", ground_size = 150 },
   a12t2 = { look = "flight_glow", tint = ARCANE },
   a12t_aura = { look = "aura_ground", tint = ARCANE },
-  -- C22 佐佐木小次郎: steel blue sword light; swallows and a thunder clap
-  c22d_hand_glow = { system = "stream", sprite = "ramp_pops", size = 70, life = 0.5, loop = true, tint = { 0.04, 0.22, 0.95 } },
-  c22d_return_projectile = { look = "line", tint = { 0.04, 0.22, 0.95 } },
-  c22d_cast_sound = { system = "pop", sprite = "ramp_rays", size = 210, life = 0.35, tint = { 0.04, 0.22, 0.95 }, also = { "fx_layer_giant_nodachi" } },
-  c22e_voice = { system = "pop", sprite = "ramp_slash", size = 200, life = 0.28, tint = { 0.04, 0.22, 0.95 } },
-  c22e_swallow = { system = "stream", sprite = "soft_glow", size = 50, life = 0.5, loop = true, face = true, tint = { 0.04, 0.22, 0.95 },
-    ground = "ramp_swallow", ground_size = 190, ground_seconds = 20, height = 90, face_camera = 0.75 },
-  c22e_impact = { system = "pop", sprite = "ramp_hit", size = 140, life = 0.25, tint = { 0.04, 0.22, 0.95 },
-    ground = "ramp_slash", ground_size = 240, ground_seconds = 0.28, height = 10, grow = 0.75, face_camera = 0.75, front = 120, ground_roll = -25 },
-  c22r_crit_sound = { system = "pop", sprite = "ramp_star", size = 170, life = 0.25, tint = { 0.04, 0.22, 0.95 },
-    ground = "ramp_slash", ground_size = 240, ground_seconds = 0.28, height = 10, grow = 0.75, face_camera = 0.75, front = 120, ground_roll = 60 },
-  c22w_voice = { system = "pop", sprite = "ramp_swallow", size = 200, life = 0.4, tint = { 0.04, 0.22, 0.95 }, also = { "fx_layer_nest_ring" } },
-  c22w_swallow_ring = { system = "orbit", sprite = "ramp_swallow", size = 115, life = 1.2, loop = true, tint = { 0.04, 0.22, 0.95 } },
-  c22t_thunder_clap = { system = "pop", sprite = "ramp_star", size = 200, fixed_size = true, life = 0.3, tint = { 0.04, 0.22, 0.95 }, also = { "fx_layer_mist_cuts" } },
+  -- C22 佐佐木小次郎: redesigned 2026-11-16 (fx_gen/effects_sasaki.lua, registry.lua).
   -- A26 濃姬: gunpowder fire and smoke
   a26w_hit_explosion = { look = "explosion_small" },
   a26e_smoke = { system = "burst", sprite = "smoke_sheet", size = 150, life = 0.8 },

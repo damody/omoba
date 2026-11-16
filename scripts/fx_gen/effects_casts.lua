@@ -24,6 +24,8 @@ local HEROES = {
   { code = "a02", hero = "稻姬", main = { 2.4, 3.8, 3.0 }, accent = { 1.0, 3.2, 2.0 }, chips = true },
   { code = "b08", hero = "淺井長政", main = { 3.6, 3.8, 4.0 }, accent = { 2.6, 1.5, 4.0 } },
   { code = "b06", hero = "真田幸村", main = { 4.0, 0.35, 0.12 }, accent = { 4.0, 2.7, 0.7 } },
+  -- 佐佐木 (redesign 2026-11-16): his card forbids the star burst; plain: the soft asagi flash and night-blue motes only.
+  { code = "c22", hero = "佐佐木小次郎", main = { 1.2, 2.4, 3.4 }, accent = { 0.6, 1.0, 2.6 }, plain = true },
 }
 
 return function(E)
@@ -39,11 +41,11 @@ return function(E)
         emitters = {
           F.shape({ name = "NE_Flash", comment = "Soft flash 110 cm at the hands.", material = "gen_shape_glow", x = 30, z = 100, camera = 40, life = 0.12, from = 90, to = 130,
             color = rgb(h.main, F.FADE, 0.6) }),
-          h.chips and F.fling({ name = "NE_Chips", comment = "4 ice chips 10-22 cm off the hands (no glint).", material = "gen_shape_shard", count = 4, x = 30, z = 100, radius = 10,
+          h.plain and "" or h.chips and F.fling({ name = "NE_Chips", comment = "4 ice chips 10-22 cm off the hands (no glint).", material = "gen_shape_shard", count = 4, x = 30, z = 100, radius = 10,
             speed = { 120, 240 }, up = 60, drag = 2.0, gravity = 600, tumble = 300, keep = true, life = { 0.2, 0.3 }, size = { 10, 22 }, color = rgb(h.main, F.FADE, 1.0) }) or
           F.shape({ name = "NE_GlintV", comment = "Four-point glint 70 cm, upright arm.", material = "gen_shape_shard", x = 30, z = 100, camera = 50, life = 0.12, from = 70, to = 40,
             w = 0.35, rot = 90, color = rgb(h.main, F.FADE, 1.1) }),
-          h.chips and "" or F.shape({ name = "NE_GlintH", comment = "Its crossing arm.", material = "gen_shape_shard", x = 30, z = 100, camera = 50, life = 0.12, from = 55, to = 30, w = 0.35, rot = 0,
+          (h.chips or h.plain) and "" or F.shape({ name = "NE_GlintH", comment = "Its crossing arm.", material = "gen_shape_shard", x = 30, z = 100, camera = 50, life = 0.12, from = 55, to = 30, w = 0.35, rot = 0,
             color = rgb(h.main, F.FADE, 1.1) }),
           F.fling({ name = "NE_Motes", comment = "5 accent motes.", count = 5, x = 30, z = 100, radius = 15, speed = { 80, 200 }, up = 60, drag = 3.0, life = { 0.2, 0.3 }, size = { 5, 20 },
             color = rgb(h.accent, F.FADE) }),
