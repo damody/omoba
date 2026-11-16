@@ -2,7 +2,7 @@
 -- docs/plans/2026-11-13-vfx-design-method.md). Direction: the crimson-lacquered 赤備え charging with the cross spear
 -- (十文字槍) — crimson fire and gold. Crimson flame is the body of every effect; gold only for the six coins (六文銭) of
 -- his banner, his signature, and the mind's eye; the dark is lacquer-black red. Signature: the six gold coins (a small
--- procedural gold ring each) and the cross-spear X (two crossing streaks). Fire is the flame sheet (gen_fire, 4 x 4
+-- procedural gold ring each) and the cross-spear X (two crossing streaks). Fire is his own spear flame (gen_sanada_fire, r12 2026-11-16; before, the flame sheet gen_fire), 4 x 4
 -- crossfaded, method 6), everything else is procedural (M_OmFxShape).
 --
 -- Units: hero centimetres (lib.lua). A radius of R game units is R * 100 / 78 hero centimetres.
@@ -12,6 +12,12 @@ local function radius(units) return units * 100 / 78 end
 
 local CRIMSON = { 1.6, 0.04, 0.012 } -- r6: 2.0 on cored streaks still pink; with no white core (gen_shape_*_red) and under 1 after the 0.6 it reads red. lacquer-red fire (r2: 4.0, 0.35, 0.12 read salmon pink; r5: 3.4 still pink — the tone mapper turns bright red pink/orange, keep it near 1)
 local FLAME = { 0.95, 0.02, 0.006 } -- r10: back to the added flame sheet (gen_fire) over dark smoke; the procedural tongue read as candles (method 6.4). r8: 0.8 at alpha 0.6 read pale salmon over the floor; deeper and more opaque, over dark smoke on the body. r7: 1.2 with green 0.06 read vermilion (hue 20); now under 1 with almost no green. r6: the fire is now the alpha-blended gen_alice_flame (added on the bright floor it read orange whatever its colour); the flame sheet's colour (r2: green 0.42 read orange cotton; r5: 1.6 still orange — kept under 1)
+-- r12 (2026-11-16 user review: "too many fires look the same, no repeats"; method 6.7): his own fire, a tall angular
+-- spear flame (gen_sanada_fire, Grok, 4 x 4: blood crimson, a gold core line, cut like lacquered armour), standing
+-- upright, tilted a little, in its own colours; before, the shared gen_fire tinted red.
+-- r15 (acceptance r13/r14: the spear-head sheet read as red crystal needles, not fire): the same id redrawn as a soft
+-- swaying flame (Grok sanada_fire_062427: white-gold core, scarlet body, crimson tips), tinted toward blood red here.
+local UPRIGHT = "float Particles.SpriteRotation = hlsl { (Particles.MaterialRandom - 0.5) * 16.0 };"
 local GOLD = { 4.0, 1.7, 0.15 } -- the six coins, the mind's eye (r2: green over 0.6 of red read white; r3: still pale)
 local LACQUER = { 0.08, 0.01, 0.01 } -- the dark
 local HOT = { 4.0, 2.6, 1.4 }
@@ -28,14 +34,14 @@ return function(E)
     local spawn = { L.pos(o.x or 0, 0, o.z or 0) }
     if o.where then spawn[#spawn + 1] = o.where end
     spawn[#spawn + 1] = ("AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, %s));"):format(L.num(o.up or 160))
-    spawn[#spawn + 1] = SPIN
+    spawn[#spawn + 1] = UPRIGHT
     if o.burst then spawn[#spawn + 1] = ("AddVelocity(VelocityMode = FromPoint, RandomnessMode = SimulationDefaults, VelocitySpeed = RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = %s, Maximum = %s));"):format(L.num(o.burst[1]), L.num(o.burst[2])) end
-    return L.emitter({ name = o.name, comment = o.comment, material = "gen_fire", life = o.life, count = o.count, rate = o.rate, loop = o.loop, at = o.at,
+    return L.emitter({ name = o.name, comment = o.comment, material = "gen_sanada_fire", life = o.life, count = o.count, rate = o.rate, loop = o.loop, at = o.at,
       dur = o.dur or 1.0, world = o.world, interp = o.interp, camera = o.camera or 25, gpu = o.gpu,
       spawn = spawn,
       update = { "Drag(UseLinearDrag = true, Drag = 2.0, IgnoreMass = true);", F.SOLVE,
         ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(%s, %s, Particles.NormalizedAge) * %s };"):format(L.num(o.from), L.num(o.to), L.S),
-        L.color(rgb(FLAME, F.FADE, (o.k or 1.0) / 0.6)) } }) -- added fire: it reads red only on the dark smoke under it (smoke())
+        L.color(("float4(%s, %s, %s, %s)"):format(1.3 * (o.k or 1.0), 0.38 * (o.k or 1.0), 0.12 * (o.k or 1.0), F.FADE)) } }) -- r12: his own spear flames; r15: the new swaying flame sheet (orange-gold) pressed to blood red, gold left in the core
   end
 
   -- Lacquer-dark smoke under a fire (r10: an added flame reads red only over something dark; on the sunny floor it read
@@ -106,6 +112,8 @@ return function(E)
       loop = "Infinite", dur = 1.0,
       bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 320.0)",
       emitters = {
+        -- 2026-11-16 user review (item 11): the sanada crest floating over the head while the buff lasts.
+        F.kamon({ clan = "sanada", z = 250, size = 54, color = { 1.0, 0.65, 0.1 } }), -- r14 (acceptance-sanada-r13: at 225 the name plate hid the lower row, three coins not six): higher, smaller, deeper gold
         F.fling({ name = "NE_Streaks", comment = "10 crimson streaks a second rising (r2: 6 thin ones could not be seen).", rate = 10, loop = "Infinite", shape = "ring", radius = 45, z = 20,
           speed = { 5, 20 }, up = 400, drag = 1.2, life = { 0.3, 0.45 }, size = { 16, 120 }, color = rgb(CRIMSON, F.FADE, 1.4) }),
         coins({ name = "NE_Coin", comment = "A gold coin 40 cm glinting at the waist, 0.8 a second (r7: at 120 it lay on the face).", rate = 0.8, loop = "Infinite", life = 0.5,
@@ -214,21 +222,38 @@ return function(E)
       -- bigger than the fire, alpha 0.85, sorted behind it.
       L.emitter({ name = "NE_BodySmoke", comment = "16 lacquer-dark discs a second on his body below the shoulders, 140-200 cm, alpha 0.8 (r11: the smoke flipbook never darkened the floor).", material = "gen_shape_dark",
         life = { 0.5, 0.8 }, rate = 16, loop = "Infinite", gpu = true, camera = 10, sort = -1,
-        spawn = { L.ON_BODY, "Position Particles.Position = hlsl { float3(Particles.Position.xy, min(Particles.Position.z, 40.0 * User.Scale)) };",
-          "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 40.0));", SPIN },
+        spawn = { L.ON_BODY, "Position Particles.Position = hlsl { float3(Particles.Position.xy, min(Particles.Position.z, 90.0 * User.Scale)) };",
+          "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 40.0));", SPIN }, -- r14: up to the chest, behind the taller fire
         update = { F.SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(140.0, 200.0, Particles.NormalizedAge) * %s };"):format(L.S),
           L.color("float4(0.07, 0.005, 0.004, 0.8 * saturate(3.0 * sin(Particles.NormalizedAge * 3.14159)))") } }),
       -- r10 (review 2026-11-15): the procedural tongue read as pink candles (method 6.4 forbids it). The added flame sheet
       -- again, deep red, on his body below the shoulders (local space, z clamped to 45 over the actor), over the smoke.
-      L.emitter({ name = "NE_BodyFire", comment = "24 deep-red flames a second on his body below the shoulders, 80 cm, added.", material = "gen_fire",
-        life = { 0.3, 0.45 }, rate = 24, loop = "Infinite", gpu = true, camera = 25,
-        spawn = { L.ON_BODY, "Position Particles.Position = hlsl { float3(Particles.Position.xy, min(Particles.Position.z, 45.0 * User.Scale)) };",
-          "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 120.0));", SPIN },
-        update = { F.SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(80.0, 30.0, Particles.NormalizedAge) * %s };"):format(L.S),
-          L.color(rgb(FLAME, F.FADE, 1 / 0.6)) } }),
+      -- r13 (acceptance-sanada-r12: 50-80 px red spikes over his red armour read as red grass, not fire): fewer and
+      -- bigger (130 -> 60 cm, 14 a second), up to the shoulders so they lick out past his outline over the floor, warmer
+      -- at the root (an orange-gold tint on the crimson sheet).
+      -- r14 (acceptance-sanada-r13: smaller, brighter, shorter read as red needles and gold threads flashing over his red
+      -- armour, the coins the brightest thing): the other way. Bigger (100 -> 130 cm, half again as tall as wide), up past
+      -- his shoulders (z to 160) so they lick out of his outline over the floor, living longer (0.6-0.9 s) and more of
+      -- them (18 a second) so he burns without a flicker, the root warmed orange-gold.
+      -- r16 (acceptance-sanada-r15b: the soft tongues had Tamako's shape; 巡檢: 赤備えの焰槍): straight pointed fire spears
+      -- rising off him (gen_sanada_fire redrawn a third time), each over a dark wine-red shade a little wider (the dark
+      -- layer, method 6.4), gold coin-shaped sparks drifting up. Shape, material and motion all differ from Tamako's.
+      L.emitter({ name = "NE_BodyShade", comment = "8 dark wine-red shades a second under the fire spears, 0.5 x 85 -> 105 cm (the dark layer).", material = "gen_shape_dark",
+        life = { 0.6, 0.9 }, rate = 8, loop = "Infinite", gpu = true, camera = 15, sort = -1,
+        spawn = { L.ON_BODY, "Position Particles.Position = hlsl { float3(Particles.Position.xy, min(Particles.Position.z, 160.0 * User.Scale)) };",
+          "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 110.0));", UPRIGHT },
+        update = { F.SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(0.5, 1.0) * lerp(85.0, 105.0, Particles.NormalizedAge) * %s };"):format(L.S),
+          L.color("float4(0.2, 0.01, 0.01, 0.65 * saturate(4.0 * Particles.NormalizedAge) * saturate(3.0 * (1.0 - Particles.NormalizedAge)))") } }),
+      L.emitter({ name = "NE_BodyFire", comment = "8 blood-red fire spears a second on his body up past the shoulders, 75 -> 95 cm tall (the spear fills a third of its cell: 1.6 wide), 0.6-0.9 s, warm root (r12: his own flipbook; r14: bigger, slower, steady; r15: the flipbook redrawn as soft swaying fire, the spear-head one read as red crystal needles; r15b: the new sheet at 18 a second and 130 cm buried him in orange: 8 a second, 85 cm, pressed to blood red).", material = "gen_sanada_fire",
+        life = { 0.6, 0.9 }, rate = 8, loop = "Infinite", gpu = true, camera = 25,
+        spawn = { L.ON_BODY, "Position Particles.Position = hlsl { float3(Particles.Position.xy, min(Particles.Position.z, 160.0 * User.Scale)) };",
+          "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 110.0));", UPRIGHT },
+        update = { F.SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.6, 1.0) * lerp(75.0, 95.0, Particles.NormalizedAge) * %s };"):format(L.S),
+          L.color(("float4(lerp(1.5, 1.2, Particles.NormalizedAge), lerp(0.42, 0.28, Particles.NormalizedAge), 0.12, 0.95 * saturate(4.0 * Particles.NormalizedAge) * saturate(3.0 * (1.0 - Particles.NormalizedAge)))")) } }),
       -- r3 (review 2026-11-15): the crimson shell read as a pink ring round him, like an area: dropped.
-      F.fling({ name = "NE_Embers", comment = "8 gold embers a second rising.", rate = 8, loop = "Infinite", z = 40, shape = "ring", radius = 60, speed = { 10, 40 }, up = 260, drag = 1.0,
-        life = { 0.4, 0.7 }, size = { 5, 20 }, color = rgb(GOLD, F.FADE), camera = 25 }),
+      -- r16: the sparks are little gold coins (六文銭) drifting up, his banner in the fire.
+      F.fling({ material = "gen_shape_coin", tumble = 1, name = "NE_Embers", comment = "6 small gold coin sparks a second drifting up off him, 10-14 cm.", rate = 6, loop = "Infinite", z = 40, shape = "ring", radius = 60, speed = { 10, 40 }, up = 220, drag = 1.0,
+        life = { 0.6, 0.9 }, size = { 10, 14 }, color = rgb(GOLD, F.FADE, 0.8), camera = 25 }),
     }
     -- r2: one lasting particle a coin, moved every frame (rate 20 of 0.12 s stacked two or three blurred rings), in two
     -- rings (waist 95, chest 140) so they do not all lie over his body from above (r3: the lacquer disc behind each read as grey dirt, dropped).
@@ -236,9 +261,9 @@ return function(E)
       local angle = ("(Emitter.Age * 1.8 + %s)"):format(L.num(i * 1.0472))
       -- r7 (review 2026-11-15): two rings at 95 and 140 read as three pairs, the far one on his name plate; one ring at the waist
       local place = ("Position Particles.Position = hlsl { float3(cos(%s) * 95.0, sin(%s) * 95.0, 75.0) * %s };"):format(angle, angle, L.S) -- r9: 115 lay on the spear
-      emitters[#emitters + 1] = coins({ name = "NE_Coin" .. i, comment = "Gold coin " .. (i + 1) .. " of six, 48 cm, circling him.", count = 1, at = 0.5, loop = "Infinite", life = 1.0, -- r6: 0.5 s after the start's ring
+      emitters[#emitters + 1] = coins({ name = "NE_Coin" .. i, comment = "Gold coin " .. (i + 1) .. " of six, 40 cm, circling him.", count = 1, at = 0.5, loop = "Infinite", life = 1.0, -- r6: 0.5 s after the start's ring
         spawn = { place },
-        update = { place, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 48.0 * %s };"):format(L.S), L.color(rgb(GOLD, "1.0", 1.2)) } })
+        update = { place, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 40.0 * %s };"):format(L.S), L.color(rgb(GOLD, "1.0", 0.55)) } }) -- r13: 30 % dimmer; r14: 40 cm and 0.55 (they were still the brightest thing over a thin fire)
     end
     return L.system({
       name = "NS_gen_b06t_first_warrior",

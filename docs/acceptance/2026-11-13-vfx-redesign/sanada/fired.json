@@ -43,7 +43,7 @@
   {
    "cue": "attack swing",
    "before": false,
-   "after": true
+   "after": false
   }
  ],
  "new_all_cues_by_unit": {
@@ -89,15 +89,23 @@
    "12": 17
   },
   "b01r_hit": {
-   "1": 6
+   "1": 4
   },
   "fx_death": {
    "1": 1
   },
   "b06r_guard_glow": false,
-  "b06r_cooldown_tint": false
+  "b06r_cooldown_tint": false,
+  "_flights_by_attacker_and_aim": {
+   "17": {
+    "foe_ahead": 6
+   },
+   "16": {
+    "foe_ahead": 5
+   }
+  }
  },
- "new_strikes": 47,
+ "new_strikes": 0,
  "old_all_cues_by_unit": {
   "cast": {
    "1": 3
