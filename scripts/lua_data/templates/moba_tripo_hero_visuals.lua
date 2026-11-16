@@ -11,11 +11,14 @@ return function(ctx)
     -- FlowHMR motion sets (scripts/flowhmr_hero_set.lua, docs/character_pipeline/flowhmr-mocap.md 9.19): every strike
     -- turned onto the front at the game's contact; three attacks and three criticals take turns, attacks 1.23 s striking
     -- at 0.45 s, criticals 2.03 s at 0.9 s. Trial heroes for the Honda standard, 2026-11-11.
-    -- 2026-11-15 特效驗收 r10: W's cast time (0.3 s) plays its own clip's wind-up (cast 0.25-0.70, the only prepared cast he
-    -- has: Q and R resolve in under 0.15 s), and the clip goes on from 0.70 at the cast cue, so the forward sweep is on the blast.
-    date_masamune={idle='Fh_DateMasamune_Idle',idle_2='Fh_DateMasamune_Idle',idle_3='Fh_DateMasamune_Idle',move='Jog_Fwd_Loop',hit='Fh_DateMasamune_Hit',cast='Fh_DateMasamune_FireBlast',
-      attack='Fh_DateMasamune_Attack',critical='Fh_DateMasamune_Critical',impact=0.45,contact=0.65,critical_impact=0.9,critical_contact=1.1,critical_start=0.35,critical_end=1.75,cast_start=0.25,cast_end=0.70,
-      extra={attack_2={'Fh_DateMasamune_Attack2',false,0.45,0.65},attack_3={'Fh_DateMasamune_Attack3',false,0.45,0.65},critical_2={'Fh_DateMasamune_Critical2',false,0.9,1.1,0.35,1.75},critical_3={'Fh_DateMasamune_Critical3',false,0.9,1.1,0.35,1.75},death={'Fh_DateMasamune_Death',false},['ability_b04_flame_trail_dash']={'Fh_DateMasamune_FlameTrailDash',false},['ability_b04_fire_blast']={'Fh_DateMasamune_FireBlast',false,nil,nil,0.70},['ability_b04_tanegashima']={'Fh_SaikaMagoichi_Idle',false,nil,nil,0,0.6},
+    -- 2026-11-15 特效驗收 r10: W's cast time (0.3 s) plays its own clip's wind-up (the only prepared cast he has: Q and R
+    -- resolve in under 0.15 s), and the clip goes on from the cast cue, so the forward sweep is on the blast.
+    -- 2026-11-16 使用者「伊達的沒開大的模式，刀沒有拿好，動作也是錯的，不是拿刀的動作」：他自己的 Grok 片段拿的是直木棍、
+    -- 棍術架式。沒開 R 時改用淺井已驗收的木刀片段（retarget 到他身上，同 R 借雜賀持槍片）：Q 用 FlashCut 兩步衝刺，
+    -- W 用 FangSlash 揮刀放斬擊（前搖 0～0.25 秒在施法時間播，0.25 起接放招）。
+    date_masamune={idle='Fh_AsaiNagamasa_Idle',idle_2='Fh_AsaiNagamasa_Idle',idle_3='Fh_AsaiNagamasa_Idle',move='Jog_Fwd_Loop',hit='Fh_AsaiNagamasa_Hit',cast='Fh_AsaiNagamasa_FangSlash',
+      attack='Fh_AsaiNagamasa_Attack',critical='Fh_AsaiNagamasa_Critical',impact=0.45,contact=0.65,critical_impact=0.9,critical_contact=1.1,critical_start=0.35,critical_end=1.75,cast_start=0,cast_end=0.25,
+      extra={attack_2={'Fh_AsaiNagamasa_Attack2',false,0.45,0.65},attack_3={'Fh_AsaiNagamasa_Attack3',false,0.45,0.65},critical_2={'Fh_AsaiNagamasa_Critical2',false,0.9,1.1,0.35,1.75},critical_3={'Fh_AsaiNagamasa_Critical3',false,0.9,1.1,0.35,1.75},death={'Fh_AsaiNagamasa_Death',false},['ability_b04_flame_trail_dash']={'Fh_AsaiNagamasa_FlashCut',false},['ability_b04_fire_blast']={'Fh_AsaiNagamasa_FangSlash',false,nil,nil,0.25},['ability_b04_tanegashima']={'Fh_SaikaMagoichi_Idle',false,nil,nil,0,0.6},
         -- 種子島's own clip raises the weapon overhead: with the matchlock on, the first shot (often right after the cast) left an
         -- upright barrel (特效驗收 r12). Saika's gun stance holds it level from the cast on (2026-11-15).
         -- 種子島 (b04t_gun, 2026-11-13 巡檢): Saika's matchlock set and his gun (weapons gun_weapon) while it lasts.
