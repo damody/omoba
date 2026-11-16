@@ -26,7 +26,8 @@ ok(t.q_guard == "q_guard_fx" and t["q_guard:{caster}"] == nil, "a per-source sta
 ok(t.sake_haste == "sake_glow" and t.Passive_sake == nil, "an item status by its id")
 ok(t.shared == nil and t.net == nil, "an id with different cues shows none")
 ok(#ambiguous == 2 and ambiguous[1] == "net" and ambiguous[2] == "shared", "ambiguous ids are listed")
-ok(t.q_plain == nil and t.q_orb == nil, "no cue, or an attack orb, no row")
+ok(t.q_plain == nil, "no cue, no row")
+ok(t.q_orb ~= nil, "an attack orb's status with a cue has its row (稻姬 蠍毒箭)")
 local cue_only = M.cue_only_of({ { name = "hero", value = { abilities = { { id = "w", statuses = {
   { id = "w_ambient", visibility = "hidden", cue = "w_ambient_fx" },
   { id = "w_buff", visibility = "buff", cue = "w_buff_fx" },

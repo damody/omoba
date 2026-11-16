@@ -37,7 +37,9 @@ function M.table_of(docs)
   local out, ambiguous = {}, {}
   for _, doc in ipairs(docs) do
     each_status(doc.value, function(s)
-      if type(s.id) ~= "string" or (s.runtime_id or ""):match("^attack_orb:") then return end
+      -- An attack orb's status is listed too (acceptance-inahime-r1e: 蠍毒箭's look was cue-only but had no row here,
+      -- so the front end never found fx_swing_<its cue>).
+      if type(s.id) ~= "string" then return end
       local cue = type(s.cue) == "string" and s.cue or false
       local key = s.id
       if out[key] ~= nil and out[key] ~= cue then ambiguous[key] = true end
