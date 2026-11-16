@@ -74,7 +74,7 @@ end
 
 -- Things flung out from a point: velocity-aligned streaks (gen_shape_streak, sparks), or tumbling pieces (shards, chips:
 -- o.tumble) that fall with gravity. o: name, comment, material, count, at, rate, loop, dur, z, radius, shape ("sphere" |
--- "ring"), speed {min, max}, up, drag, gravity, size {w, h}, life, color, camera, world.
+-- "ring"), speed {min, max}, up, drag, gravity, noise (curl noise strength), size {w, h}, life, color, camera, world.
 function F.fling(o)
   local spawn = { L.pos(o.x or 0, o.y or 0, o.z or 0) }
   if o.shape == "ring" then
@@ -88,6 +88,7 @@ function F.fling(o)
   if o.tumble then spawn[#spawn + 1] = "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };" end
   local update = { ("Drag(UseLinearDrag = true, Drag = %s, IgnoreMass = true);"):format(num(o.drag or 3.0)) }
   if o.gravity then update[#update + 1] = ("GravityForce(Gravity = (0.0, 0.0, %s));"):format(num(-o.gravity)) end
+  if o.noise then update[#update + 1] = F.noise(o.noise, o.noise_freq or 3) end -- 7.6: wandering instead of flying straight
   update[#update + 1] = SOLVE
   if o.tumble then
     update[#update + 1] = ("float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 + Particles.NormalizedAge * %s };"):format(num(o.tumble))
@@ -198,6 +199,43 @@ function F.kamon(o)
       spawn = { at }, update = { at, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * %s * lerp(1.5, 1.0, %s) * User.Scale };"):format(num(d), pop),
         L.color(("float4(%s, %s, %s, 0.95 * %s * (0.9 + 0.1 * sin(Emitter.Age * 3.0)))"):format(num(c[1]), num(c[2]), num(c[3]), pop)) } }),
   })
+end
+
+-- Method 7.6 (精緻度, 2026-11-16 user: "太簡陋了").
+-- A short dynamic light (Niagara light renderer): a hit or an ult lights the unit and the ground for <= 0.3 s. Never in a
+-- status loop (hot path). o: name, comment, at, life, dur, x, y, z, radius (hero cm), color (HDR rgb table), k.
+function F.light(o)
+  local fade = "saturate(Particles.Age / 0.02) * (1.0 - Particles.NormalizedAge) * (1.0 - Particles.NormalizedAge)"
+  local k = num(o.k or 1.0)
+  local function ch(c) return ("%s * %s * %s"):format(num(c), k, fade) end
+  return L.emitter({ name = o.name, comment = o.comment, light = true, material = "gen_shape_glow", life = o.life or 0.2, count = 1, at = o.at, dur = o.dur,
+    spawn = { L.pos(o.x or 0, o.y or 0, o.z or 120), "float Particles.LightExponent = 2.0;" },
+    update = { ("float Particles.LightRadius = hlsl { %s * lerp(1.0, 0.7, Particles.NormalizedAge) * User.Scale };"):format(num(o.radius or 400)),
+      L.color(("float4(%s, %s, %s, 1.0)"):format(ch(o.color[1]), ch(o.color[2]), ch(o.color[3]))) } })
+end
+
+-- Curl noise for an update list (before F.SOLVE): smoke, sparks, snow that wander instead of flying straight.
+function F.noise(strength, frequency)
+  return ("Forces/CurlNoiseForce(`NoiseQuality/Cost` = NewEnumerator1, WritetoIntrinsicParameters = true, MaskCurlNoise = false, NoiseStrength = %s, NoiseFrequency = %s);")
+    :format(num(strength or 200), num(frequency or 4))
+end
+
+-- The burst's peak: 1 + k at age t (seconds), back within w (method 7.6: brightness or size spikes over 1-3 frames).
+-- Multiply a size or a colour by it.
+function F.peak(t, k, w)
+  return ("(1.0 + %s * exp(-pow((Particles.Age - %s) / %s, 2.0)))"):format(num(k or 0.4), num(t or 0.04), num(w or 0.03))
+end
+
+-- The burst's peak drawn as rays (7.6; acceptance-honda-r14 / kenshin-r11 中 1: an untextured white blob over the hero
+-- read "brighter, not finer"). Rays of uneven length and a chipped edge (gen_flare_rays, Mono) in the hero's own colour,
+-- up in the first frame and gone in 2-3 (life 0.1 s), spinning a little. The white core is a separate small glow (20 %
+-- of this, 2 frames) the caller keeps. o: name, comment, at, x, y, z, size (cm), color {r, g, b}, k, life, camera, dur.
+function F.flare(o)
+  local k = o.k or 1.0
+  local c = o.color
+  return F.shape({ name = o.name, comment = o.comment, material = "gen_flare_rays", at = o.at, x = o.x, y = o.y, z = o.z or 100, camera = o.camera or 45,
+    life = o.life or 0.1, dur = o.dur, from = o.size * 0.85, to = o.size * 1.15, ease = "out", rot = "random", spin = o.spin or 25, sort = 2,
+    color = ("float4(%s, %s, %s, saturate(Particles.Age / 0.012) * pow(1.0 - Particles.NormalizedAge, 2.0))"):format(num(c[1] * k), num(c[2] * k), num(c[3] * k)) })
 end
 
 return F

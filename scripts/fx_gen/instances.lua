@@ -130,4 +130,10 @@ return {
   -- No M_OmFxShape shape is flat-topped: shape_scorch (the beam widened) showed square slabs (r5), the ring mask
   -- |r - (1 - Width)| / Width left the centre empty at Width 0.5 (r5b) and is the glow's cone at 1.0 (r5c).
   dark_flat = { parent = "M_OmFxDark", texture = "T_fx_dark_disc", scalars = {} },
+  -- Air distortion / heat shimmer (method 7.6, 2026-11-16; trial on 佐佐木 R first): the soft glow as the mask.
+  distort_soft = { parent = "M_OmFxDistort", texture = "T_fx_soft_glow", scalars = { Strength = 0.12 } }, -- acceptance-honda-r14 嚴 1: 1.0 tore him apart
+  -- 7.6 (acceptance-honda-r14 嚴 1): the air round a shock or heat source only; the mask is 0 inside 0.55 of the radius so the hero is never warped.
+  distort_ring = { parent = "M_OmFxDistort", texture = "T_fx_ring_mask", scalars = { Strength = 0.12 } },
+  -- 7.6 (acceptance r14/r11 中 1): the textured burst peak (rays and a chipped edge), tinted by the particle colour.
+  flare_rays = { parent = "M_OmFxSprite", texture = "T_fx_flare_rays", scalars = { Black = 0.02, Gain = 1.0, Halo = 1, Mono = 1 } },
 }

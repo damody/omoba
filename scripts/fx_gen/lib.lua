@@ -108,6 +108,9 @@ function M.emitter(o)
     spawn = ("SpawnBurst_Instantaneous(SpawnCount = %d, SpawnTime = %s, UseSpawnProbability = false, UseLoopCountLimit = false);"):format(o.count or 1, num(o.at or 0))
   end
   local face = o.face or "camera"
+  -- o.light: a Niagara light renderer instead of a sprite (method 7.6: a short dynamic light on a big hit or an ult;
+  -- the particle colour is the light colour, Particles.LightRadius its radius).
+  local renderer_text = o.light and "        LightRenderer\n        {\n            bUseInverseSquaredFalloff = false;\n            bAffectsTranslucency = true;\n            RadiusScale = 1;\n        }\n" or nil
   local renderer = { "        SpriteRenderer\n        {\n" }
   if face == "ground" or face == "axis" then
     renderer[#renderer + 1] = "            Alignment = CustomAlignment;\n            FacingMode = CustomFacingVector;\n"
@@ -132,7 +135,7 @@ function M.emitter(o)
     spawn_lines[#spawn_lines + 1] = l
   end
   local update = {}
-  for _, l in ipairs(o.update or {}) do update[#update + 1] = l end
+  for _, l in ipairs(o.update or {}) do if l ~= "" then update[#update + 1] = l end end
   -- Pushed toward the camera by `camera` hero-cm, so a body effect is drawn in front of the body it sits in.
   if o.camera then update[#update + 1] = ("CameraOffset(CameraOffsetAmount = hlsl { %s * %s });"):format(num(o.camera), M.S) end
   local function lines(t) local out = {} for _, l in ipairs(t) do out[#out + 1] = "            " .. l .. "\n" end return table.concat(out) end
@@ -150,7 +153,7 @@ function M.emitter(o)
     "                UsePositionOffset = false,\n                WriteMaterialRandom = true\n            );\n",
     lines(spawn_lines), "        }\n\n",
     "        ParticleUpdate = {\n            ParticleState(KillParticlesWhenLifetimeHasElapsed = true);\n", lines(update), "        }\n\n",
-    table.concat(renderer), "    }\n",
+    renderer_text or table.concat(renderer), "    }\n",
   })
 end
 
