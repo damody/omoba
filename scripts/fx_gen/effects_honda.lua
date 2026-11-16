@@ -321,6 +321,8 @@ return function(E)
       loop = "Infinite", dur = 1.0,
       bounds = "box(-500.0, -500.0, -20.0, 500.0, 500.0, 900.0)",
       emitters = {
+        -- 2026-11-16 user review (item 11): the honda crest floating over the head while the buff lasts.
+        F.kamon({ clan = "honda", color = { 1.0, 0.7, 0.15 } }),
         -- The start (emitters that play once inside the looping system).
         F.dark({ z = 22, name = "NE_AwakeShade", comment = "Once: floor pressed dark 600 cm.", from = 560, to = 620, life = 0.9, alpha = 0.6, rgb = IRON }),
         F.bolts({ name = "NE_AwakeBolt", comment = "Once: a great red bolt 900 cm crashing down on him.", count = 1, h = 900, w = 240, k = 4.1, life = { 0.22, 0.26 } }),
