@@ -2,7 +2,7 @@
 -- docs/plans/2026-11-13-vfx-design-method.md). Direction: the one-eyed dragon running on fire — fast, wild and showy:
 -- fire that licks and climbs, hot white at its heart, on dark scorch. Fire (deep orange to white-hot) is the body of
 -- every effect; gold only for his signature, the crescent of his helmet (a thin gold gen_shape_arc) cut through the
--- big moments; grey-white powder smoke for the matchlock. Flames are the fire flipbook crossfaded (gen_fire), kept
+-- big moments; grey-white powder smoke for the matchlock. Flames are his own dragon tongues (gen_date_fire, r13 2026-11-16; before, the shared gen_fire), kept
 -- within the resolution budget; rings, the crescent, stars and streaks are procedural (M_OmFxShape).
 --
 -- Units: hero centimetres (lib.lua). A radius of R game units is R * 100 / 78 hero centimetres.
@@ -31,13 +31,17 @@ local function sphere(r) return ("ShapeLocation(ShapePrimitive = Sphere, ApplyTo
 local function disc(r) return ("ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = %s, DiscCoverage = 1.0);"):format(L.num(r)) end
 local function ring(r) return ("ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = %s);"):format(L.num(r)) end
 
--- Flames: the fire flipbook (gen_fire: T_fx_flame_sheet 4 x 4, crossfaded), each turned at random, rising and
+-- Flames: his own dragon-tongue flipbook (gen_date_fire, 4 x 4, crossfaded; r13, before: gen_fire), tilted a little, rising and
 -- shrinking, in the fire colour (alpha-blended over the sunny floor, so it keeps its orange). Kept within 190 cm, the
 -- resolution budget of a 128 px frame. 2026-11-13 r1/r2: procedural tongues (gen_shape_flame) read as candles.
 -- o: name, comment, count, rate, at, loop, dur, life, x, z, where (spawn shape line), out {min, max}, up, from, to,
 -- k, a, world, interp, drag, camera
 local FLAME = { 1.0, 0.05, 0.01 } -- r8 review: 1.6 read as an even yellow-orange cloud; r10: 1.2 / 0.25 still yellow: red near 1 (7.5)
 local SPIN_LINE = "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };"
+-- r13 (2026-11-16 user review: "too many fires look the same, no repeats"; method 6.7): his own fire, a dragon tongue
+-- crawling the floor (gen_date_fire, Grok, 4 x 4: a low red-orange tongue lunging forward, its head rearing like a
+-- dragon's snout, dying into embers), in its own colours; a crawling tongue is tilted a little, never spun round.
+local TILT_LINE = "float Particles.SpriteRotation = hlsl { (Particles.MaterialRandom - 0.5) * 24.0 };"
 local function tongues(o)
   local spawn = { L.pos(o.x or 0, 0, o.z or 40) }
   if o.where then spawn[#spawn + 1] = o.where end
@@ -45,14 +49,23 @@ local function tongues(o)
     spawn[#spawn + 1] = ("AddVelocity(VelocityMode = FromPoint, RandomnessMode = SimulationDefaults, VelocitySpeed = RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = %s, Maximum = %s));"):format(L.num(o.out[1]), L.num(o.out[2]))
   end
   spawn[#spawn + 1] = ("AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, %s));"):format(L.num(o.up or 150))
-  spawn[#spawn + 1] = SPIN_LINE
+  if not o.face then spawn[#spawn + 1] = TILT_LINE end
+  -- o.rot: a fixed sprite turn (a velocity-aligned sheet points its top along the flight; the dragon head is drawn
+  -- pointing right, so -90 puts the head first).
+  if o.rot then spawn[#spawn + 1] = ("float Particles.SpriteRotation = hlsl { %s };"):format(L.num(o.rot)) end
+  -- o.mirror: the dragon head is drawn pointing right; a tongue on the screen's left of the centre is mirrored so its
+  -- head points away from the centre too (acceptance-date-r18 中 2; r17's quarter turn of a velocity-aligned sheet did
+  -- not show). Screen right is world +Y on the MOBA camera; the side is the particle's world offset along it.
+  if o.mirror then o.mirror = "Vector2 Particles.UVScale = hlsl { float2(sign(dot(Particles.Position, float3(Engine.Owner.SystemXAxis.y, Engine.Owner.SystemYAxis.y, Engine.Owner.SystemZAxis.y))) + 0.0001, 1.0) };" end
   local k = o.k or 1.0
-  return L.emitter({ name = o.name, comment = o.comment, material = "gen_fire", life = o.life, count = o.count, rate = o.rate, at = o.at, loop = o.loop,
-    dur = o.dur, world = o.world, interp = o.interp, camera = o.camera or 20,
+  -- o.face = "velocity": the tongue laid along its flight (W's tongues riding the ring out, r15: tilted camera-facing
+  -- they all reared the same way, up-right, as if the wind blew them).
+  return L.emitter({ name = o.name, comment = o.comment, material = "gen_date_fire", life = o.life, count = o.count, rate = o.rate, at = o.at, loop = o.loop,
+    dur = o.dur, world = o.world, interp = o.interp, camera = o.camera or 20, face = o.face,
     spawn = spawn,
     update = { ("Drag(UseLinearDrag = true, Drag = %s, IgnoreMass = true);"):format(L.num(o.drag or 1.5)), F.SOLVE,
       ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(%s, %s, Particles.NormalizedAge) * %s };"):format(L.num(math.min(o.from, 190)), L.num(math.min(o.to, 190)), L.S),
-      L.color(("float4(%s, %s, %s, %s * %s)"):format(FLAME[1] * k, FLAME[2] * k, FLAME[3] * k, o.a or "0.9", F.FADE)) } })
+      L.color(("float4(%s, %s, %s, %s * %s)"):format(1.3 * k, 1.3 * k, 1.3 * k, o.a or "0.9", F.FADE)), o.mirror } })
 end
 
 return function(E)
@@ -64,7 +77,9 @@ return function(E)
   -- floor and a white-hot flash. (r1-r4 spawned the fire on him: the runtime moves his root in a few frames, so the
   -- fire all stood at the end.)
   E.b04w_dash = function(_)
-    local N = 22
+    -- r15 (acceptance-date-r14 嚴 1: 22 tongues of 130 cm over 0.6-0.8 s, the 16-frame flipbook crossfading fast, read as
+    -- a blurred orange band): 15 apart, living 1.0-1.2 s so the flipbook turns slowly, 110 cm.
+    local N = 15
     local t = ("(float(Particles.UniqueID) / %d.0)"):format(N - 1)
     local along = "Engine.Owner.Position + (User.To - Engine.Owner.Position) * %s + float3(sin(Particles.MaterialRandom * 173.0) * 15.0, cos(Particles.MaterialRandom * 241.0) * 15.0, %s) * User.Scale"
     local catch = ("saturate((Particles.Age - %s * 0.35) / 0.06)"):format(t)
@@ -80,12 +95,13 @@ return function(E)
           z = 70, camera = 60, world = true, life = 0.4, from = 220, to = 260, ease = "out", rot = -20, sort = 1, color = rgb(CRESCENT, F.FADE, 1.1) }),
         F.shape({ name = "NE_Flash", comment = "Hot flash 130 cm where he sets off (r11: 300 with the kicked flames read as a fire cloud before the row).", material = "gen_shape_glow", z = 70, camera = 30, world = true, life = 0.1, from = 100,
           to = 130, color = rgb(HOT, F.FADE, 0.8) }),
-        L.emitter({ name = "NE_FireRow", comment = "22 upright flames 45 x 75 cm in a row along the path, apart, climbing fast, catching one after another in 0.35 s; 0.7 s each (r7-r10: 30-46 round puffs overlapping read as an orange cotton wall).", material = "gen_fire",
-          life = { 0.6, 0.8 }, count = N, dur = 1.6, world = true, camera = 20,
-          spawn = { ("Position Particles.Position = hlsl { %s };"):format(along:format(t, "12.0")), SPIN,
+        L.emitter({ name = "NE_FireRow", comment = "15 dragon tongues 110 cm in a row along the path (r15: 22 of 130 at 0.7 s blurred into a band), apart, climbing fast, catching one after another in 0.35 s; 0.7 s each (r7-r10: 30-46 round puffs overlapping read as an orange cotton wall).", material = "gen_date_fire",
+          life = { 1.0, 1.2 }, count = N, dur = 2.0, world = true, camera = 20,
+          spawn = { ("Position Particles.Position = hlsl { %s };"):format(along:format(t, "12.0")), TILT_LINE,
             "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 150.0));" }, -- r12: born at 35 rising 230, the scorch read as their shadow
-          update = { F.SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(0.6, 1.0) * lerp(75.0, 35.0, Particles.NormalizedAge) * %s * User.Scale };"):format(catch),
-            L.color(("float4(lerp(float3(%s, %s, %s), float3(0.35, 0.03, 0.01), saturate(Particles.NormalizedAge * 1.6)), 0.8 * saturate(2.0 * %s))"):format(FLAME[1], FLAME[2], FLAME[3], F.FADE)) } }), -- r11/r12: fading read salmon / flesh pink; die to red-brown, the alpha held longer
+          update = { F.SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(110.0, 90.0, Particles.NormalizedAge) * %s * User.Scale };"):format(catch),
+            -- r13: his own dragon tongues, 130 cm (the flipbook's tongue lies low in its frame), in their own colours.
+            L.color(("float4(1.3, 1.3, 1.3, 0.95 * saturate(2.0 * %s))"):format(F.FADE)) } }), -- r11/r12: fading read salmon / flesh pink; die to red-brown, the alpha held longer
         L.emitter({ name = "NE_Scorch", comment = "Scorched line: 22 dark discs 90 cm along the path, one under each flame, catching with it, alpha 0.55, 0.75 s (r8/r10: hidden by the fire; r11: 1.3 s at 0.8 stayed as a row of shadows).", material = "gen_shape_dark", life = 0.75, count = 22, dur = 1.6, world = true,
           face = "ground", sort = -1,
           spawn = { ("Position Particles.Position = hlsl { %s };"):format(along:format("(float(Particles.UniqueID) / 21.0)", "23.0")) },
@@ -169,9 +185,14 @@ return function(E)
       bounds = ("box(%s, %s, -20.0, %s, %s, 800.0)"):format(-r - 150, -r - 150, r + 150, r + 150),
       emitters = {
         F.debug_range(500),
-        F.dark({ name = "NE_Scorch", comment = "Scorched floor over the whole area, 75 %, 1.4 s.", z = 22, from = edge * 0.9, to = edge, life = 1.4, alpha = 0.75, rgb = SCORCH }),
-        F.shape({ name = "NE_Glow", comment = "Fire glow on the floor of the area, in and out over 0.7 s.", material = "gen_shape_glow", face = "ground", z = 24, life = 0.7,
-          from = edge * 0.7, to = edge * 1.05, color = rgb(FIRE, "0.6 * " .. F.PULSE) }),
+        -- r15 (acceptance-date-r14 中 4: the floor darkened 2-7 %, method 6.6 asks 35 %): 95 %, and the floor glow over it
+        -- at half, so the scorch is not washed back out.
+        -- r16 (acceptance-date-r16 3: still 3-10 % darker; the soft dark disc fades out long before its edge): two layers,
+        -- the second a third smaller so the middle of the area stacks dark, held 1.8 s.
+        F.dark({ name = "NE_Scorch", comment = "Scorched floor over the whole area, 95 %, 1.8 s.", z = 22, from = edge * 1.05, to = edge * 1.1, life = 1.8, alpha = 0.95, rgb = SCORCH }),
+        F.dark({ name = "NE_Scorch2", comment = "Second scorch layer, two thirds of the area, 95 %, 1.8 s.", z = 23, from = edge * 0.7, to = edge * 0.75, life = 1.8, alpha = 0.95, rgb = SCORCH }),
+        F.shape({ name = "NE_Glow", comment = "Fire glow on the floor of the area, in and out over 0.7 s, 30 % (r15: 60 % washed the scorch out).", material = "gen_shape_glow", face = "ground", z = 24, life = 0.7,
+          from = edge * 0.7, to = edge * 1.05, color = rgb(FIRE, "0.3 * " .. F.PULSE) }),
         dark_twin({ name = "NE_Crescent", face = "ground", z = 28, life = 0.35, from = 360, to = 420, ease = "out", rot = -30 }),
         F.shape({ name = "NE_Crescent", comment = "Thick gold crescent 400 cm cut flat on the floor at the centre, 0.35 s; the fire comes 0.08 s after (r7: hidden by the fire; r8: 700 facing the camera read as a vertical bar through him).", material = "gen_shape_crescent_thick",
           face = "ground", z = 29, life = 0.35, from = 360, to = 420, ease = "out", rot = -30, sort = 1, color = rgb(CRESCENT, F.FADE, 1.2) }),
@@ -182,9 +203,9 @@ return function(E)
           to = edge, ease = "out", rot = "random", color = rgb(FIRE, F.FADE, 0.9) }),
         F.shape({ name = "NE_Edge", comment = "Edge ring held 0.6 s: the stunned zone.", material = "gen_shape_ring", face = "ground", z = 26, life = 0.6, at = 0.15,
           from = edge * 0.96, to = edge, rot = "random", color = rgb(FIRE, "saturate(4.0 * " .. F.FADE .. ") * " .. F.FADE, 0.8) }),
-        tongues({ name = "NE_Wall", comment = "22 flame tongues riding the ring out to the edge.", count = 22, at = 0.08, a = "0.75", life = { 0.3, 0.45 }, dur = 1.8, z = 30, where = ring(80),
-          out = { 1500, 1900 }, up = 120, from = 120, to = 170, drag = 2.2 }),
-        tongues({ name = "NE_Erupt", comment = "12 flame tongues erupting over the area, low and see-through (review 2026-11-15: they hid both bodies).", count = 12, at = 0.1, a = "0.6", life = { 0.5, 0.8 }, dur = 1.8, z = 30, where = disc(r * 0.85),
+        tongues({ name = "NE_Wall", comment = "22 flame tongues riding the ring out to the edge, each laid along its own way out (r15; r16: turned a quarter so the dragon head, drawn pointing right, leads the way out, acceptance-date-r16 2).", count = 22, at = 0.08, a = "0.75", life = { 0.3, 0.45 }, dur = 1.8, z = 30, where = ring(80),
+          out = { 1500, 1900 }, up = 60, mirror = true, from = 120, to = 170, drag = 2.2 }), -- r18: facing the camera, mirrored by side (the quarter turn did not show)
+        tongues({ name = "NE_Erupt", comment = "12 flame tongues erupting over the area, low and see-through (review 2026-11-15: they hid both bodies); r18: heads mirrored to point away from the centre.", mirror = true, count = 12, at = 0.1, a = "0.6", life = { 0.5, 0.8 }, dur = 1.8, z = 30, where = disc(r * 0.85),
           up = 300, from = 130, to = 60 }),
         tongues({ name = "NE_Pillar", comment = "5 big flame tongues climbing a 700 cm pillar at the centre (review 2026-11-15: 10 read as a ball).", count = 5, at = 0.08, life = { 0.6, 0.8 }, dur = 1.8, z = 60, where = sphere(25),
           up = 1000, from = 190, to = 120, drag = 1.2, k = 1.1 }),
@@ -199,6 +220,24 @@ return function(E)
   end
 
   -- -----------------------------------------------------------------------------------------------------------------
+  -- `b04r_swift` (E 炎之迅捷, passive: on him from the moment it is learned; acceptance-date-r14 中 2, method 3: a passive
+  -- has a picture). Strength 1, always there: a small dragon tongue of his own fire darting out over the floor at his
+  -- feet now and then, laid along its way (his signature, small and see-through).
+  E.b04r_swift = function(_)
+    return L.system({
+      name = "NS_gen_b04r_swift",
+      comment = "B04 炎之迅捷 passive (2026-11-16): 1.5 small dragon tongues a second darting out 30 cm over the floor at his feet, see-through; loops, quiet.",
+      props = { "Color Tint = (1.0, 0.32, 0.04, 1.0)" },
+      loop = "Infinite", dur = 1.0,
+      bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 200.0)",
+      emitters = {
+        tongues({ name = "NE_Dart", comment = "1.5 small dragon tongues a second darting out from his feet, 45 -> 30 cm, half see-through.", rate = 1.5, loop = "Infinite", dur = 1.0, z = 12, where = ring(30),
+          out = { 80, 140 }, up = 20, from = 45, to = 30, life = { 0.35, 0.5 }, a = "0.85", k = 1.2, drag = 2.0, face = "velocity", rot = -90 }), -- r16 (acceptance-date-r16 5: half see-through it read pink on the floor): 0.85, head first
+      },
+    })
+  end
+
+  -- -----------------------------------------------------------------------------------------------------------------
   -- `b04t_shot` (R 種子島: each attack fired with the matchlock, at the shooter). Strength 2: it plays on every shot.
   -- A muzzle star and flash ahead of him, a short cone of burning powder grains, a puff of grey-white smoke drifting
   -- forward; 0.6 s (before 2026-11-13 a heavy 1.0 s cloud on every shot).
@@ -206,7 +245,10 @@ return function(E)
     return L.system({
       name = "NS_gen_b04t_shot",
       comment = "B04 種子島 shot (redesign 2026-11-13, r5): white-hot bullet with a long tail flying to its target (User.To), muzzle star and flash, burning powder, smoke puff; 0.6 s.",
-      props = { "Color Tint = (1.0, 0.55, 0.15, 1.0)", F.TRACER_PROPS[1], F.TRACER_PROPS[2] },
+      -- r15 (acceptance-date-r14 中 3: the tracer and star left 90 px under a raised barrel): MuzzleAt names where the
+      -- muzzle is drawn (155 ahead, 115 up); the front end moves the whole shot so that point sits on his held gun's
+      -- far end (AOmUnitActor::GetHeldWeaponTip), and leaves it here when he holds none.
+      props = { "Color Tint = (1.0, 0.55, 0.15, 1.0)", F.TRACER_PROPS[1], F.TRACER_PROPS[2], "Position MuzzleAt = (155.0, 0.0, 115.0)" },
       dur = 1.0,
       bounds = "box(-400000.0, -400000.0, -20000.0, 400000.0, 400000.0, 40000.0)",
       emitters = {
@@ -309,7 +351,7 @@ return function(E)
       bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 340.0)",
       emitters = {
         F.shape({ name = "NE_Ember", comment = "Ember 50 cm at the gun lock, breathing (review 2026-11-15: at 105 it read as a glowing eye).", material = "gen_shape_glow", life = 0.3, rate = 6, loop = "Infinite", z = 55,
-          camera = 40, from = 38, to = 32, color = rgb(FIRE, "0.5 + 0.3 * " .. F.PULSE) }), -- r10: 50 cm read as his belly glowing
+          camera = 40, from = 18, to = 14, color = rgb(FIRE, "0.35 + 0.25 * " .. F.PULSE) }), -- r10: 50 cm read as his belly glowing; r16 (acceptance-date-r16 5: still a lump of ember at his waist): 18 cm, dimmer
         tongues({ name = "NE_Cord", comment = "4 small flame tongues a second off the lit cord.", rate = 4, loop = "Infinite", life = { 0.25, 0.35 }, z = 55, up = 90, from = 40, to = 15 }), -- r8 review: a status is not turned with him (method 4): no x
         L.emitter({ name = "NE_Wisp", comment = "2 thin smoke wisps a second rising from the cord.", material = "gen_alice_smoke", life = { 0.9, 1.2 }, rate = 2, loop = "Infinite",
           sort = -1, spawn = { L.pos(0, 0, 65), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 90.0));", SPIN },

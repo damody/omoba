@@ -213,6 +213,7 @@ return {
   a02e_cast = { system = "NS_gen_a02e_wind_prayer", tint = { 0.3, 1.0, 0.45 } },
   a02e_bow_glow = { system = "NS_gen_a02e_wind", tint = { 0.3, 1.0, 0.45 } },
   a02t_windrun = { system = "NS_gen_a02t_meld", tint = { 0.55, 1.0, 0.75 } },
+  b04r_swift = { system = "NS_gen_b04r_swift", tint = { 1.0, 0.32, 0.04 } }, -- 伊達 炎之迅捷 passive look (2026-11-16 巡檢)
   -- B27 兒島貞興 鬼武者：赤紅烈焰、投斧 (effects_kojima.lua).
   b27w_armlet_glow = { system = "NS_gen_b27w_horse", tint = { 1.0, 0.35, 0.08 } },
   b27e_axe = { system = "NS_gen_b27e_axe", tint = { 1.0, 0.3, 0.08 }, loop = true, face = true },
