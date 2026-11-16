@@ -771,7 +771,11 @@ pub fn role_bot_inputs(world: &World, config: &RoleBotConfig) -> Result<Vec<(u32
                             continue;
                         }
                     }
-                    if let Some(patrol) = state.config.showcase.iter().flat_map(|showcase| showcase.patrols.iter()).find(|patrol| patrol.player == assignment.player_id) {
+                    // A patrol bound to a player's summons walks only while that hero has one alive (while_summons_of).
+                    let summons_alive = |owner: u32| state.heroes.iter().find(|hero| hero.player_id == owner).and_then(|hero| hero.entity)
+                        .is_some_and(|hero| assault_summon_target(world, hero, own.0, &positions, &properties).is_some());
+                    if let Some(patrol) = state.config.showcase.iter().flat_map(|showcase| showcase.patrols.iter())
+                        .find(|patrol| patrol.player == assignment.player_id && patrol.while_summons_of.is_none_or(|owner| summons_alive(owner))) {
                         let mut legs = world.write_resource::<super::ShowcasePatrolLegs>();
                         if let Some(action) = patrol_input(assignment.player_id, patrol, commands.get(entity), own.0, &mut legs) {
                             inputs.push((assignment.player_id, PlayerInput { action: Some(action) }));

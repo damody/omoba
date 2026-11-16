@@ -1069,7 +1069,7 @@ fn showcase_stand_in_patrol_takes_longer_over_the_same_leg_when_slowed() {
         ability_policies:vec![],ability_learning:vec![],sustain:None,item_builds:vec![],summoner_loadouts:Default::default(),
         showcase:Some(ShowcaseConfig {start_level:16,minion_waves:false,night:false,placements:[(1,[2000,2400]),(6,[2800,1900])].into(),
             hold_players:[6].into(),strike_players:Default::default(),hold_hp_permille:30000,start_items:Default::default(),props:vec![],casts:vec![],patrols,refill_players:Default::default(),withheld_abilities:Default::default(),low_hp_players:Default::default(),assault_players:Default::default(),assault_summons:Default::default()})};
-    let walk=vec![ShowcasePatrol {player:6,a:[2800,1900],b:[2800,2500]}];
+    let walk=vec![ShowcasePatrol {player:6,a:[2800,1900],b:[2800,2500],while_summons_of:None}];
     // Ticks at which the seat stood at b and back at a, and where it ended, over 40 s.
     let run=|patrols:Vec<ShowcasePatrol>,slow:bool| {
         let (mut config,bots)=plan(patrols).compile(3,SimulationTickProfile::Production60Hz).unwrap();
@@ -14141,7 +14141,7 @@ pub(crate) mod live_soak_replica_parity {
                 stage.hold_players.extend([7,8]);
                 stage.strike_players=[7].into();
                 stage.refill_players=[1].into();
-                stage.patrols=vec![ShowcasePatrol {player:8,a:[2800,1900],b:[2800,2500]}];
+                stage.patrols=vec![ShowcasePatrol {player:8,a:[2800,1900],b:[2800,2500],while_summons_of:None}];
             }
             let plan=RoleBotMatchPlan {schema_version:1,map_id:"three_lane_quick_training".into(),think_hz:5,mana_enabled:false,shop_range_rule:false,players,
                 ability_policies:vec![],ability_learning:vec![],sustain:None,item_builds:vec![],summoner_loadouts:Default::default(),showcase:Some(stage)};

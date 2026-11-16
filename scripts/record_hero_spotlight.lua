@@ -56,6 +56,10 @@ M.PROPS_HEROES={akiyama_nobutomo=true,mori_motonari=true}
 -- and whole again whenever no striker reaches it (refill_players).
 M.PATROL_RECIPE='scripts/lua_data/moba_hero_spotlight_patrol.lua'
 M.PATROL_HEROES={maeda_keiji=true,okuma_tomohide=true,tokugawa_ieyasu=true}
+-- A hero whose summons must be seen keeping on a moving target: the base stage with the enemy stand-in walking while
+-- the hero's summons live (while_summons_of; 玉子 百箭齊發, VFX acceptance 2026-11-16). Other segments hold it still.
+M.FOLLOW_RECIPE='scripts/lua_data/moba_hero_spotlight_follow.lua'
+M.FOLLOW_HEROES={tamako=true}
 -- An enemy unit-target cast that only works on a non-hero unit (its hook leaves a hero with the effect
 -- alone): aimed at the prop stage's enemy creep (team enemy_anchor, the renderer's EnemyAnchor).
 M.ENEMY_ANCHOR={c06_old_murder_and_loot=true}
@@ -102,11 +106,12 @@ function M.recipe_for(package)
   end
   if package.late then
     local hero=package.hero or ''
-    assert(not (M.PATROL_HEROES[hero] or M.LINE_HEROES[hero] or M.CASTS_HEROES[hero] or M.LANE_HEROES[hero]),
+    assert(not (M.PATROL_HEROES[hero] or M.FOLLOW_HEROES[hero] or M.LINE_HEROES[hero] or M.CASTS_HEROES[hero] or M.LANE_HEROES[hero]),
       hero..' needs the late stage and another one (no stage has both yet)')
     return M.LATE_RECIPE
   end
   if M.PATROL_HEROES[package.hero or ''] then return M.PATROL_RECIPE end
+  if M.FOLLOW_HEROES[package.hero or ''] then return M.FOLLOW_RECIPE end
   if M.LINE_HEROES[package.hero or ''] then return M.LINE_RECIPE end
   if M.CASTS_HEROES[package.hero or ''] then return M.CASTS_RECIPE end
   return M.LANE_HEROES[package.hero or ''] and M.LANE_RECIPE or M.RECIPE
@@ -759,7 +764,7 @@ function M.script(package)
   -- Every stage shows the attacks on its enemy stand-in; the death needs the held enemies at DEATH_AT,
   -- which the prop stage keeps from the base one (c18 松姬, a19 伊勢姬 had neither) and the tree stage
   -- places at the same offsets (TREE_DEATH_AT).
-  if stage==M.RECIPE or stage==M.LANE_RECIPE or stage==M.LINE_RECIPE or stage==M.PATROL_RECIPE or stage==M.CASTS_RECIPE or stage==M.LATE_RECIPE
+  if stage==M.RECIPE or stage==M.LANE_RECIPE or stage==M.LINE_RECIPE or stage==M.PATROL_RECIPE or stage==M.FOLLOW_RECIPE or stage==M.CASTS_RECIPE or stage==M.LATE_RECIPE
     or stage==M.PROPS_RECIPE or stage==M.TREE_RECIPE then
     local after_attack={}
     for index=#slots,1,-1 do

@@ -542,6 +542,10 @@ pub struct ShowcasePatrol {
     pub player: u32,
     pub a: [i32; 2],
     pub b: [i32; 2],
+    /// Walk only while this player's hero has a living summon, else hold the placement (a recording condition:
+    /// 玉子's 百箭齊發 arrows seen keeping on a moving target, VFX acceptance 2026-11-16). None: the whole match.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub while_summons_of: Option<u32>,
 }
 
 /// The seats on their way back to `a`. No row: heading for `b`. The seat's decision turns it round

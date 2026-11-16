@@ -633,7 +633,7 @@ mod tests {
         let mut p = showcase_plan();
         let stage = p.showcase.as_mut().unwrap();
         stage.placements.insert(6,[2750,2000]);
-        stage.patrols = vec![ShowcasePatrol { player:6, a:[2750,2000], b:[2750,2800] }];
+        stage.patrols = vec![ShowcasePatrol { player:6, a:[2750,2000], b:[2750,2800], while_summons_of:None }];
         p
     }
     #[test]
@@ -723,6 +723,10 @@ mod tests {
         let mut unknown = serde_json::to_value(patrol_plan()).unwrap();
         unknown["showcase"]["patrols"][0]["speed"] = serde_json::json!(5);
         assert!(serde_json::from_value::<RoleBotMatchPlan>(unknown).is_err(), "unknown patrol fields fail closed");
+        assert!(serde_json::to_value(patrol_plan()).unwrap()["showcase"]["patrols"][0].get("while_summons_of").is_none(), "a patrol without while_summons_of serializes as before");
+        let mut bound = serde_json::to_value(patrol_plan()).unwrap();
+        bound["showcase"]["patrols"][0]["while_summons_of"] = serde_json::json!(1);
+        assert_eq!(serde_json::from_value::<RoleBotMatchPlan>(bound).unwrap().showcase.unwrap().patrols[0].while_summons_of, Some(1), "while_summons_of reads back");
         assert!(serde_json::to_value(showcase_plan()).unwrap()["showcase"].get("patrols").is_none(), "a stage without patrols stays as it was");
     }
     #[test]
