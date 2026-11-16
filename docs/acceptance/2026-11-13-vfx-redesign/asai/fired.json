@@ -32,7 +32,7 @@
   },
   {
    "cue": "b08t_sky_fang",
-   "before": true,
+   "before": false,
    "after": true
   },
   {
@@ -73,48 +73,50 @@
   {
    "cue": "attack swing",
    "before": false,
-   "after": true
+   "after": false,
+   "note": "not fired in the new run; the frame shows the moment it would"
   }
  ],
  "new_all_cues_by_unit": {
   "b08_blade_glow": {
-   "1": 4
+   "1": 6
   },
   "cast": {
-   "1": 4
+   "1": 6
   },
   "b08r_soul_shield_burst": {
-   "1": 4
+   "1": 6
   },
   "b08w_cast_sound": {
-   "1": 1
-  },
-  "b08w_hit_sound": {
-   "12": 1
-  },
-  "b08w_fang": {
-   "43": 1
-  },
-  "b08_sheathe": {
    "1": 2
   },
-  "b08r_soul_shield": {
+  "b08w_hit_sound": {
+   "12": 2
+  },
+  "b08w_fang": {
+   "43": 1,
+   "51": 1
+  },
+  "b08_sheathe": {
    "1": 4
   },
+  "b08r_soul_shield": {
+   "1": 6
+  },
   "b08r_soul_cut": {
-   "12": 21
+   "12": 33
   },
   "b08e_cast_sound": {
-   "1": 1
+   "1": 2
   },
   "b08e_path": {
-   "1": 1
+   "1": 2
   },
   "b08e_mana_burn": {
-   "12": 1
+   "12": 2
   },
   "fx_stun": {
-   "12": 2,
+   "12": 3,
    "1": 1
   },
   "b08t_cast_vo": {
@@ -127,7 +129,7 @@
    "12": 1
   },
   "b08t_sky_fang": {
-   "61": 1
+   "70": 1
   },
   "b08d_title": {
    "12": 1
@@ -142,30 +144,30 @@
    "1": 16
   },
   "b08d_fang": {
-   "74": 1,
-   "76": 1,
-   "77": 1,
-   "78": 1,
-   "79": 1,
-   "80": 1,
-   "81": 1,
+   "83": 1,
+   "85": 1,
    "86": 1,
    "87": 1,
+   "88": 1,
    "89": 1,
-   "91": 1,
-   "92": 1,
-   "93": 1,
-   "94": 1,
+   "90": 1,
    "95": 1,
    "96": 1,
+   "98": 1,
+   "100": 1,
    "101": 1,
-   "102": 1
+   "102": 1,
+   "103": 1,
+   "104": 1,
+   "105": 1,
+   "110": 1,
+   "111": 1
   },
   "b08d_hit_sound": {
    "12": 18,
    "14": 2,
    "16": 2,
-   "15": 3,
+   "15": 2,
    "17": 2
   },
   "b01r_hit": {
@@ -173,9 +175,17 @@
   },
   "fx_death": {
    "1": 1
+  },
+  "_flights_by_attacker_and_aim": {
+   "17": {
+    "foe_ahead": 4
+   },
+   "16": {
+    "foe_ahead": 4
+   }
   }
  },
- "new_strikes": 43,
+ "new_strikes": 0,
  "old_all_cues_by_unit": {
   "b08_blade_glow": {
    "1": 4

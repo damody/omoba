@@ -24,66 +24,89 @@ local ROT_X = ROT -- r5: r4 showed 18 leads with the bulge on Q and R, 198 trail
 -- The arc's apex sits about 0.42 of the sprite ahead of its centre: a fang's crescent is drawn that far back so the apex
 -- is at the system's origin, the projectile's real position (r1: the hit landed before the wave was seen to touch).
 local APEX = 0.42
+-- His blade wave texture (gen_asai_fang, r14) bulges toward the image's bottom; a ground sprite's top follows +X, so a
+-- half turn leads with the bulge, which sits 0.18 of the sprite ahead of its centre.
+local FANG_ROT = 180
+local FANG_APEX = 0.18
 
 local function rgb(c, a, k) k = (k or 1.0) * 0.6 return ("float4(%s, %s, %s, %s)"):format(c[1] * k, c[2] * k, c[3] * k, a) end
 
 return function(E)
   local L = require("fx_gen.lib")
 
-  -- A flying fang wave, w hero-cm across its path: the crescent lying flat, a second fainter violet one just behind,
-  -- a soft silver glow under it, wind streaks and motes left behind in the world (interpolated, so a fast wave leaves
-  -- an unbroken wake). k: strength.
-  local function fang(name, comment, w, k, tint, units, rot)
-    return L.system({
-      name = name, comment = comment,
-      props = { tint },
-      loop = "Infinite", dur = 1.0,
-      bounds = ("box(%s, %s, -50.0, %s, %s, 300.0)"):format(-w - 300, -w - 300, w + 300, w + 300),
-      emitters = {
-        F.debug_range(units, 1.0, true),
-        F.shape({ name = "NE_Crescent", comment = ("Silver crescent %d cm across the path, flat, its bulge leading, apex at the origin; one particle a loop, from its start (r2: 40 a second read as a comb; r3: rate 1 spawned only after 1 s)."):format(math.floor(w + 0.5)),
-          material = "gen_shape_crescent", face = "ground", x = -w * APEX, z = 60, life = 1.0, count = 1, loop = "Infinite", from = w, to = w, rot = rot or ROT,
-          color = rgb(SILVER, "1.0", 1.3 * k) }),
-        F.shape({ name = "NE_Echo", comment = "Fainter violet crescent just behind it, one particle.", material = "gen_shape_crescent", face = "ground", x = -w * (APEX + 0.1), z = 58,
-          life = 1.0, count = 1, loop = "Infinite", from = w * 0.92, to = w * 0.92, rot = rot or ROT, color = rgb(WISTERIA, "0.6", k) }),
-        F.shape({ name = "NE_Glow", comment = "Soft silver glow under the wave.", material = "gen_shape_glow", face = "ground", z = 40, life = 0.06, rate = 30, loop = "Infinite",
-          from = w * 0.55, to = w * 0.55, color = rgb(SILVER, "0.25", k) }),
-        F.fling({ name = "NE_Wake", comment = "Wind streaks left behind across its width.", rate = 40 * k, loop = "Infinite", world = true, z = 60, radius = w * 0.3, speed = { 20, 80 },
-          drag = 2.0, life = { 0.18, 0.28 }, size = { 6, w * 0.18 }, color = rgb(SILVER, F.FADE, 0.9) }),
-        F.fling({ name = "NE_Motes", comment = "Violet motes left behind.", material = "gen_shape_glow", tumble = 0, rate = 18 * k, loop = "Infinite", world = true, z = 60, radius = w * 0.3,
-          speed = { 10, 40 }, drag = 2.0, life = { 0.25, 0.4 }, size = { 14, 14 }, color = rgb(WISTERIA, F.FADE) }),
-      },
-    })
+  -- A flying fang wave, w hero-cm across its path (r14, 2026-11-16 user review: "一刀牙、一刀空牙 not cool enough"; the
+  -- thin procedural arcs were gone in a blink, the R barely bigger than the Q). His own blade wave (gen_asai_fang, Grok:
+  -- a razor silver edge, wisteria speed streaks) lying flat, its bulge leading, with afterimages trailing behind it;
+  -- indigo pressed under it so the silver reads on the bright floor; the clean cut line drawn on the floor behind it
+  -- (his signature: the line left after the stroke); wind tearing off both horns; motes and wind left in the world.
+  -- o: name, comment, w, k (strength), units (debug radius), ghosts (afterimages), line (cut line width), rot.
+  local function fang(o)
+    local w, k = o.w, o.k
+    -- His texture is 512 px: past about 760 cm (the method's resolution budget) the blade and its afterimages are the
+    -- procedural thick crescent, sharp at any size, and his texture is the body's speed streaks at 760 cm in the middle.
+    local big = w > 760
+    local function blade(name, comment, back, scale, alpha, z)
+      if big then
+        return F.shape({ name = name, comment = comment .. " (procedural: past the texture's resolution)", material = "gen_shape_crescent_thick", face = "ground", x = -w * (APEX + back), z = z,
+          life = 1.0, count = 1, loop = "Infinite", from = w * scale, to = w * scale, rot = ROT, color = rgb(SILVER, ("0.45 * %s"):format(alpha), 1.3 * k) }) -- r18 (acceptance-asai-r17 嚴 1, 嚴 2): the soft thick crescent was the white fog; under half, silver afterimages
+      end
+      return F.shape({ name = name, comment = comment, material = "gen_asai_fang", face = "ground", x = -w * (FANG_APEX + back), z = z, life = 1.0, count = 1,
+        loop = "Infinite", from = w * scale, to = w * scale, rot = o.rot or FANG_ROT, color = ("float4(%s, %s, %s, %s * 0.32)"):format(1.2 * k, 1.2 * k, 1.25 * k, alpha) }) -- r18 (acceptance-asai-r17 嚴 2: its wisteria feathers outweighed the silver edge): 0.7 -> 0.32
+    end
+    -- r16 (acceptance-asai-r15 嚴 2: soft serrated wisteria feathers, no razor edge; wisteria is his soul's only, the
+    -- blade is moonlit silver): a hard silver edge line, the procedural thin crescent, HDR, leading the wave; the
+    -- texture under it at 70 % and less bright, a body of speed streaks behind the edge.
+    local emitters = {
+      F.debug_range(o.units, 1.0, true),
+      F.shape({ name = "NE_Edge", comment = ("The razor edge: a hard silver crescent line %d cm across leading the wave (r16)."):format(math.floor(w + 0.5)), material = "gen_shape_crescent", face = "ground",
+        x = -w * APEX, z = 64, life = 1.0, count = 1, loop = "Infinite", from = w, to = w, rot = ROT, sort = 2, color = rgb(SILVER, "1.0", 1.7 * math.min(k, 1.0)) }),
+      -- r18 (acceptance-asai-r17 嚴 2: the body should read "one silver blade line and a faint silver afterimage"): a second
+      -- hard silver line just behind the edge, fainter; wisteria is left to the texture's thin trace at a third.
+      F.shape({ name = "NE_Edge2", comment = "A fainter hard silver line 6 % behind the edge: the edge's afterimage (r18).", material = "gen_shape_crescent", face = "ground",
+        x = -w * (APEX + 0.06), z = 63, life = 1.0, count = 1, loop = "Infinite", from = w * 0.97, to = w * 0.97, rot = ROT, sort = 2, color = rgb(SILVER, "0.55", 1.3 * math.min(k, 1.0)) }),
+      -- r16 (acceptance-asai-r15 中 3: the soft round indigo dragged bruise-blue smudges over the grass): dropped.
+      blade("NE_Blade", ("His blade wave %d cm across, flat, its bulge leading at the origin, one particle."):format(math.floor(w + 0.5)), 0, 1.0, "1.0", 62),
+    }
+    if big then
+      emitters[#emitters + 1] = F.shape({ name = "NE_Body", comment = "His blade wave 760 cm in the middle of the huge crescent: its speed streaks and wisteria.", material = "gen_asai_fang", face = "ground",
+        x = -760 * FANG_APEX, z = 61, life = 1.0, count = 1, loop = "Infinite", from = 760, to = 760, rot = FANG_ROT, color = ("float4(%s, %s, %s, 0.18)"):format(1.1 * k, 1.1 * k, 1.1 * k) }) -- r16: a fog band at 1.0 (acceptance-asai-r15), halved; r18 (r17 嚴 1): 0.45 -> 0.18
+    end
+    for i = 1, o.ghosts do
+      -- r16: 22 % apart (14 % ran them into one smear), fainter (0.35 / i).
+      emitters[#emitters + 1] = blade("NE_Ghost" .. i, ("Afterimage %d of the wave, %d %% behind, fainter."):format(i, math.floor(i * 22)), i * 0.22, 1.0 - i * 0.04, L.num(0.35 / i), 60 - i)
+    end
+    -- r16 (acceptance-asai-r15 中 2: 2.4 x read as a laser line across the frame): 1.3 x; r18 (acceptance-asai-r17 中 2:
+    -- R's 1.3 x still crossed the whole frame): a fixed 320 cm whatever the wave's width, fading back.
+    local tail = 320
+    emitters[#emitters + 1] = L.emitter({ name = "NE_CutLine", comment = ("The clean cut line %d cm wide drawn on the floor behind the wave, %d cm long, bright at the wave, fading back."):format(o.line, math.floor(tail)),
+      material = "gen_shape_streak", life = 0.06, rate = 30, loop = "Infinite", dur = 1.0, face = "axis", sort = -1,
+      spawn = { L.pos(-tail * 0.5, 0, 5), "Vector Particles.SpriteAlignment = (1.0, 0.0, 0.0);", "Vector Particles.SpriteFacing = (0.0, 0.0, 1.0);" },
+      update = { ("Vector2 Particles.SpriteSize = hlsl { float2(%s, %s) * %s };"):format(L.num(math.min(o.line, 24)), L.num(tail), L.S), L.color(rgb(SILVER, "0.6", 1.0 * math.min(k, 1.0))) } })
+    for side = -1, 1, 2 do
+      emitters[#emitters + 1] = L.emitter({ name = side < 0 and "NE_HornL" or "NE_HornR", comment = "Wind tearing off the horn, streaks thrown out and back.", material = "gen_shape_streak",
+        life = { 0.15, 0.25 }, rate = 30 * k, loop = "Infinite", dur = 1.0, face = "velocity", camera = 15,
+        spawn = { L.pos(-w * 0.32, side * w * 0.42, 60),
+          ("Vector Particles.Velocity = hlsl { float3(-0.6, %s, 0.2) * lerp(500.0, 900.0, Particles.MaterialRandom) * User.Scale };"):format(L.num(side * 0.8)) },
+        update = { "Drag(UseLinearDrag = true, Drag = 4.0, IgnoreMass = true);", F.SOLVE,
+          ("Vector2 Particles.SpriteSize = hlsl { float2(6.0, %s) * (1.0 - Particles.NormalizedAge) * %s };"):format(L.num(math.min(w * 0.12, 110)), L.S), L.color(rgb(SILVER, F.FADE, 1.1)) } }) -- r16: at most 200 cm (long ones scratched across the foe); r18 (r17 中 2: still 500-600 px across him): 110
+    end
+    emitters[#emitters + 1] = F.fling({ name = "NE_Wake", comment = "Wind streaks left behind in the world across its width.", rate = 40 * k, loop = "Infinite", world = true, z = 60, radius = w * 0.3, speed = { 20, 80 },
+      drag = 2.0, life = { 0.18, 0.28 }, size = { 6, math.min(w * 0.18, 110) }, color = rgb(SILVER, F.FADE, 0.9) }) -- r18: at most 110 cm
+    emitters[#emitters + 1] = F.fling({ name = "NE_Motes", comment = "Violet motes left behind in the world.", material = "gen_shape_glow", tumble = 0, rate = 18 * k, loop = "Infinite", world = true, z = 60,
+      radius = w * 0.3, speed = { 10, 40 }, drag = 2.0, life = { 0.25, 0.4 }, size = { 14, 14 }, color = rgb(WISTERIA, F.FADE) })
+    return L.system({ name = o.name, comment = o.comment, props = { "Color Tint = (0.85, 0.85, 1.0, 1.0)" }, loop = "Infinite", dur = 1.0,
+      bounds = ("box(%s, %s, -50.0, %s, %s, 300.0)"):format(-tail - 300, -w - 300, w + 300, w + 300), emitters = emitters })
   end
-  E.b08w_fang = function(_) return fang("NS_gen_b08w_fang", "B08 一刀．牙 fang wave (redesign 2026-11-13): flat silver crescent 450 cm, violet echo, glow, wind wake and motes; loops.",
-    radius(175) * 2, 1.0, "Color Tint = (0.85, 0.85, 1.0, 1.0)", 175) end
-  E.b08d_fang = function(_) return fang("NS_gen_b08d_fang", "B08 連牙斷空 fang (redesign 2026-11-13): one of 18, flat silver crescent 450 cm, lean; loops.",
-    radius(175) * 2, 0.6, "Color Tint = (0.85, 0.85, 1.0, 1.0)", 175, ROT_X) end
+  E.b08w_fang = function(_) return fang({ name = "NS_gen_b08w_fang", comment = "B08 一刀．牙 fang wave (redesign 2026-11-13; r14 2026-11-16: his own blade wave): blade wave 450 cm flat, two afterimages, indigo under it, the cut line behind, wind off the horns, wake and motes; loops.",
+    w = radius(175) * 2, k = 1.0, units = 175, ghosts = 1, line = 16 }) end -- r16: one afterimage
+  E.b08d_fang = function(_) return fang({ name = "NS_gen_b08d_fang", comment = "B08 連牙斷空 fang (redesign 2026-11-13; r14: his own blade wave): one of 18, blade wave 450 cm, one afterimage, lean; loops.",
+    w = radius(175) * 2, k = 0.6, units = 175, ghosts = 1, line = 10 }) end
 
-  -- `b08t_sky_fang` (R 一刀．空牙: a huge fang, 1282 hero-cm across, 3000 far). Strength 5: the same wave, huge — a
-  -- double crescent, a third behind, the floor pressed indigo under it and a long wake.
+  -- `b08t_sky_fang` (R 一刀．空牙: a huge fang, 1282 hero-cm across, 3000 far). Strength 5, his signature: the same wave,
+  -- huge — three afterimages, the floor pressed indigo, a cut line 48 cm wide behind it, a long wake.
   E.b08t_sky_fang = function(_)
-    local w = radius(500) * 2
-    return L.system({
-      name = "NS_gen_b08t_sky_fang",
-      comment = "B08 一刀．空牙 (redesign 2026-11-13): huge silver crescent 1282 cm, two violet echoes, indigo pressed under it, long wake and motes; loops.",
-      props = { "Color Tint = (0.85, 0.85, 1.0, 1.0)" },
-      loop = "Infinite", dur = 1.0,
-      bounds = ("box(%s, %s, -50.0, %s, %s, 400.0)"):format(-w - 400, -w - 400, w + 400, w + 400),
-      emitters = {
-        F.debug_range(500, 1.0, true),
-        F.dark({ name = "NE_Shade", comment = "Indigo pressed under the wave.", from = w * 0.7, to = w * 0.7, life = 0.08, rate = 25, loop = "Infinite", alpha = 0.3, rgb = INDIGO,
-          curve = "1.0" }),
-        F.shape({ name = "NE_Crescent", comment = "Silver crescent 1282 cm across, apex at the origin, one particle (r2).", material = "gen_shape_crescent", face = "ground", x = -w * APEX,
-          z = 70, life = 1.0, count = 1, loop = "Infinite", from = w, to = w, rot = ROT, color = rgb(SILVER, "1.0", 1.5) }),
-        F.shape({ name = "NE_Echo", comment = "One violet echo behind it (r2: the second echo dropped, too many parallel arcs).", material = "gen_shape_crescent", face = "ground",
-          x = -w * (APEX + 0.08), z = 68, life = 1.0, count = 1, loop = "Infinite", from = w * 0.94, to = w * 0.94, rot = ROT, color = rgb(WISTERIA, "0.7", 1.1) }),
-        F.fling({ name = "NE_Wake", comment = "80 wind streaks a second left behind.", rate = 80, loop = "Infinite", world = true, z = 70, radius = w * 0.32, speed = { 20, 100 },
-          drag = 2.0, life = { 0.25, 0.4 }, size = { 10, 220 }, color = rgb(SILVER, F.FADE, 1.0) }),
-        F.fling({ name = "NE_Motes", comment = "30 violet motes a second.", material = "gen_shape_glow", tumble = 0, rate = 30, loop = "Infinite", world = true, z = 70, radius = w * 0.32,
-          speed = { 10, 50 }, drag = 2.0, life = { 0.3, 0.5 }, size = { 22, 22 }, color = rgb(WISTERIA, F.FADE) }),
-      },
-    })
+    return fang({ name = "NS_gen_b08t_sky_fang", comment = "B08 一刀．空牙 (redesign 2026-11-13; r14 2026-11-16: his own blade wave, huge): blade wave 1282 cm, three afterimages, indigo under it, a 48 cm cut line behind, wind off the horns, long wake; loops.",
+      w = radius(500) * 2, k = 1.4, units = 500, ghosts = 2, line = 40 }) -- r16: two afterimages
   end
 
   -- -----------------------------------------------------------------------------------------------------------------
@@ -160,6 +183,8 @@ return function(E)
       loop = "Infinite", dur = 1.0,
       bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 320.0)",
       emitters = {
+        -- 2026-11-16 user review (item 11): the azai crest floating over the head while the buff lasts.
+        F.kamon({ clan = "azai", color = { 0.85, 0.88, 1.0 } }),
         F.shape({ name = "NE_Breath", comment = "Violet glow 120 cm at the chest, 2 s each.", material = "gen_shape_glow", z = 110, camera = 25, life = 2.0, rate = 0.8, loop = "Infinite",
           from = 110, to = 130, color = rgb(WISTERIA, "0.45 * " .. F.PULSE) }),
         F.fling({ name = "NE_Wisps", comment = "3 violet wisps a second rising.", rate = 3, loop = "Infinite", shape = "ring", radius = 40, z = 60, speed = { 5, 15 }, up = 220, drag = 1.0,
@@ -318,7 +343,7 @@ return function(E)
   E.b08t_draw = function(_)
     return L.system({
       name = "NS_gen_b08t_draw",
-      comment = "B08 一刀．空牙 draw (2026-11-14): indigo floor ahead, huge silver crescent drawn across the aim, violet echo, white flash, wind blown forward; 0.6 s.",
+      comment = "B08 一刀．空牙 draw (2026-11-14; r14 2026-11-16: the iai line): indigo floor ahead, a white iai line across the aim, his blade wave flaring, huge silver crescent drawn across the aim, violet echo, white flash, wind blown forward; 0.6 s.",
       props = { "Color Tint = (0.85, 0.85, 1.0, 1.0)", "Position To = (400.0, 0.0, 0.0)" },
       dur = 1.0,
       bounds = "box(-800.0, -800.0, -50.0, 1400.0, 800.0, 500.0)",
@@ -326,14 +351,21 @@ return function(E)
         F.dark({ name = "NE_Shade", comment = "Indigo pressed 900 cm ahead of him, 0.5 s.", x = 300, from = 800, to = 950, life = 0.5, alpha = 0.5, rgb = INDIGO }),
         -- r5 (review 2026-11-15): the draw's two crescents with the fang's two read as a row of concentric arcs; the
         -- crescent is the fang's alone.
-        F.shape({ name = "NE_Flash", comment = "Silver flash 180 cm at the hilt (r2: 320 cm white burnt him out).", material = "gen_shape_glow", z = 100, camera = 40, life = 0.1, from = 150,
-          to = 190, color = rgb(SILVER, F.FADE, 0.8) }),
+        F.shape({ name = "NE_Flash", comment = "Silver flash 110 cm ahead of the hilt (r2: 320 cm white burnt him out; r16, acceptance-asai-r15 中 1: 180 at the hilt with the flare washed both of them white).", material = "gen_shape_glow", x = 90, z = 100, camera = 40, life = 0.08, from = 90,
+          to = 120, color = rgb(SILVER, F.FADE, 0.7) }),
+        -- r14 (2026-11-16 user review: 一刀．空牙 not cool enough): the iai flash, one white line 1400 cm across the aim in
+        -- front of him, 0.12 s, the instant the blade is out; his blade wave flaring at the hilt.
+        L.emitter({ name = "NE_Iai", comment = "One white iai line 14 x 520 cm across the aim at the waist, 150 cm ahead, flat, 0.12 s (r18, acceptance-asai-r17 嚴 1: 1400 cm ran top to bottom of the frame).", material = "gen_shape_streak", life = 0.12, count = 1, dur = 1.0,
+          face = "axis", camera = 30, spawn = { L.pos(150, 0, 90), "Vector Particles.SpriteAlignment = (0.0, 1.0, 0.0);", "Vector Particles.SpriteFacing = (0.0, 0.0, 1.0);" },
+          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(14.0, 520.0 * (0.6 + 0.4 * Particles.NormalizedAge)) * %s };"):format(L.S), L.color(rgb(SILVER, F.HOLD, 1.3)) } }),
+        F.shape({ name = "NE_Flare", comment = "His blade wave 240 cm flaring flat 300 cm ahead of the hilt, 0.15 s, 30 % (r16: 500 at the hilt at 1.6 whited him out; r18, acceptance-asai-r17 嚴 1: 420 at 60 % still washed both of them white).", material = "gen_asai_fang", face = "ground", x = 300, z = 80, life = 0.15, from = 180, to = 240,
+          rot = FANG_ROT, ease = "out", color = ("float4(1.0, 1.0, 1.05, 0.3 * %s)"):format(F.FADE) }),
         L.emitter({ name = "NE_Wind", comment = "16 wind streaks blown forward in a 12-degree cone (r2: 24 in 25 degrees scattered up the screen).", material = "gen_shape_streak",
           life = { 0.12, 0.2 }, count = 16, dur = 1.0, face = "velocity", camera = 20,
           spawn = { L.pos(60, 0, 70), "ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = 120.0);",
             "AddVelocity(VelocityMode = InCone, RandomnessMode = SimulationDefaults, ConeAngleMode = Degrees, VelocitySpeed = RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = 1500.0, Maximum = 2600.0), ConeAxis = (1.0, 0.0, 0.0), ConeAngle = 12.0);" },
           update = { "Drag(UseLinearDrag = true, Drag = 5.0, IgnoreMass = true);", F.SOLVE,
-            ("Vector2 Particles.SpriteSize = hlsl { float2(8.0, 180.0) * (1.0 - Particles.NormalizedAge) * %s };"):format(L.S), L.color(rgb(SILVER, F.FADE, 1.0)) } }),
+            ("Vector2 Particles.SpriteSize = hlsl { float2(6.0, 100.0) * (1.0 - Particles.NormalizedAge) * %s };"):format(L.S), L.color(rgb(SILVER, F.FADE, 1.0)) } }), -- r18: 180 -> 100 cm
       },
     })
   end
