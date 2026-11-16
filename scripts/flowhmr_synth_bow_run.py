@@ -7,10 +7,11 @@
 #           --run Jog_Fwd_Loop --hold <baked/Fh_Tamako_Idle.fbx> --hold-frame 30 --out <baked/Fh_Bow_Run.fbx> --report <json>
 import argparse
 import json
+import math
 import sys
 
 import bpy
-from mathutils import Matrix
+from mathutils import Matrix, Vector
 
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 parser = argparse.ArgumentParser()
@@ -19,6 +20,7 @@ parser.add_argument('--run', default='Jog_Fwd_Loop', help='the library action wh
 parser.add_argument('--hold', required=True, help='baked FlowHMR clip whose bow arm is held')
 parser.add_argument('--hold-frame', type=int, default=30)
 parser.add_argument('--side', default='l', help='the bow hand')
+parser.add_argument('--no-upright', dest='upright', action='store_false', help='keep the held wrist as it is')
 parser.add_argument('--out', required=True)
 parser.add_argument('--report')
 args = parser.parse_args(argv)
@@ -71,6 +73,21 @@ for f in range(start, end + 1):
         loc = m.to_translation()
         pb.matrix = Matrix.Translation(loc) @ held_dir[name].to_matrix().to_4x4()
     bpy.context.view_layer.update()
+    # The bow lies along the fist's knuckle line (FOmFistFrame); the standing clip holds it 20-30 degrees off upright,
+    # and from behind the running hero its lower tip swung out toward the ground (驗收 r1g 嚴 1). The wrist turns the
+    # knuckle line onto the vertical.
+    if args.upright and 'index_01' + side in library.pose.bones and 'pinky_01' + side in library.pose.bones:
+        hand = library.pose.bones['hand' + side]
+        knuckle = library.pose.bones['index_01' + side].head - library.pose.bones['pinky_01' + side].head
+        up = Vector((0, 0, 1 if knuckle.z >= 0 else -1))
+        turn = knuckle.normalized().rotation_difference(up)
+        m = hand.matrix.copy()
+        hand.matrix = Matrix.Translation(m.to_translation()) @ (turn.to_matrix().to_4x4() @ Matrix.Translation(-m.to_translation()) @ m)
+        bpy.context.view_layer.update()
+        if f == start:
+            k2 = library.pose.bones['index_01' + side].head - library.pose.bones['pinky_01' + side].head
+            print('OM_FLOWHMR bow_run wrist turned %.1f deg, knuckle line now %.1f deg off vertical' % (
+                math.degrees(turn.angle), math.degrees(k2.angle(up))))
     frames.append({pb.name: pb.matrix_basis.copy() for pb in library.pose.bones})
     play(run)
 # The run's body must move: a still clip is the rest pose leaking through (see play).
