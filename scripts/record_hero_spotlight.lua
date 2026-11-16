@@ -138,7 +138,9 @@ M.FIRST={c02_culling_slash=true}
 -- start at the first slot after the warm ones (M.encode). Its cooldown (7 s at level 1) is over within the next slot's
 -- patience. A look only: nothing in the game warms anything.
 -- 伊達 Q／W (acceptance-date-r16 4: 0.11-0.12 s on their first cast) warm the same way, in their slot order.
-M.WARM_FIRST={b08_fang_slash=true,b04_flame_trail_dash=true,b04_fire_blast=true}
+-- 淺井 W (acceptance-asai-r17 中 1: 0.106 s on its first cast, the blink eaten) warms too. Not R or X: their cooldowns
+-- (70 s, 150 s) outlast the recording, so a warm cast left no R or X in the video (asai r18, 2026-11-16).
+M.WARM_FIRST={b08_fang_slash=true,b08_flash_cut=true,b04_flame_trail_dash=true,b04_fire_blast=true}
 M.CONDITIONS={
   -- b32r 神陣 answers to damage taken: seat 9 strikes him (VFX review 2026-11-15: E never fired in its segment). The
   -- stand-in is no longer kept at 0.4 % life (it died to every Q/W/X, so no stun or brand lasted; the kill message hid each
