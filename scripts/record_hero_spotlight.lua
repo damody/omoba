@@ -607,7 +607,8 @@ M.VIEW_AT={b24_earth_stele={2020,2610},b05_chain_lightning={2020,2610},b22_force
 -- 引爆's turn; here, on the hero's row toward the stand-in, it is 350 from the stand-in and 110 from
 -- the hero, and 引爆's 500 still reaches the stand-in. The view frames the hero left and the stand-in
 -- right: (2150,2330) above and (2380,2200) toward the ally were outside it (20261106-081119, -083158).
-M.CAST_AT={c05_flash_thunder={2440,2300},a36_spike_trap={2300,2290}}
+-- b01 雜賀眾: at its usual point the gunner stood in front of the muzzle and the three blasts of 三段 covered him (acceptance-saika-r9 中 3, 巡檢 2026-11-16: a stage matter): below the firing line.
+M.CAST_AT={c05_flash_thunder={2440,2300},a36_spike_trap={2300,2290},b01_saika_corps={2220,2470}}
 -- A third half at the top rank. b26: the restore is a 17% chance, hence the long one.
 M.THIRD_HALF={b26_kozuke_valor={at=M.STRUCK_AT,seconds=4.5}}
 -- Struck for this long the hero lives: seat 7 took 17 hits and 14 s to kill c05 at 164 a hit (out of its reach refill_players makes it whole).

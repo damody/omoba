@@ -118,20 +118,37 @@ return function(E)
     end
     return L.system({
       name = "NS_gen_b01t_three_ranks",
-      comment = "B01 三段 (redesign 2026-11-13, r7): smoke-brown dark on his body, small hard crimson sparks, fire licks orange to crimson, an ember at the gun hand, heat motes, a smoke curl; loops. The three-rank volley is the cast (cast_b01_three_stage).",
+      comment = "B01 三段 (redesign 2026-11-13, r7; r8 2026-11-16: his own powder flares, his crest): smoke-brown dark on his body, small hard crimson sparks, gunpowder flares, an ember at the gun hand, heat motes, a smoke curl; loops. The three-rank volley is the cast (cast_b01_three_stage).",
       props = { "Color Tint = (1.0, 0.25, 0.1, 1.0)", L.BODY_MESH },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-280.0, -280.0, -20.0, 280.0, 280.0, 400.0)",
       emitters = {
+        -- 2026-11-16 user review (item 11): the saika crest floating over the head while the buff lasts.
+        F.kamon({ clan = "saika", color = { 0.95, 0.42, 0.04 } }), -- r9b (acceptance-saika-r9 中 2: pale cream-amber on the grass): deeper amber; the crest redrawn as a three-legged crow
         -- review 2026-11-15: the crimson glows read as pink bubbles on the bright floor: a dark under them, the reds near 1.
         skin("NE_SkinShade", "12 smoke-brown patches a second on his body, 40 cm, alpha 0.45: the dark the crimson reads on.", "gen_shape_dark", 12, { 0.3, 0.45 }, 40, 40,
           "float4(0.06, 0.03, 0.02, 0.45 * sin(Particles.NormalizedAge * 3.14159))", 1),
         skin("NE_SkinFire", "30 small hard crimson sparks a second crawling over his body, 12 cm, flickering.", "gen_shape_glow", 30, { 0.15, 0.25 }, 12, 12,
           rgb({ 1.6, 0.12, 0.05 }, "saturate(4.0 * (1.0 - Particles.NormalizedAge))")),
-        skin("NE_SkinEmbers", "10 flame licks a second on his body, orange to crimson as they die (the fire flipbook).", "gen_fire", 10, { 0.25, 0.35 }, 40, 40,
-          "float4(lerp(float3(1.2, 0.3, 0.03), float3(0.7, 0.03, 0.01), Particles.NormalizedAge), 0.9 * " .. F.FADE .. ")"),
-        F.shape({ name = "NE_Hand", comment = "The match-cord ember at the gun hand, 40 cm, flickering (review 2026-11-15: a 90 cm glow read as a pink bubble by his face).", material = "gen_shape_glow", z = 115, camera = 40, life = 0.25,
-          rate = 8, loop = "Infinite", from = 35, to = 42, color = rgb({ 1.6, 0.25, 0.04 }, "0.8 * " .. F.PULSE, 1 / 0.6) }),
+        -- r8 (2026-11-16 user review: "Saika's ultimate fire looks the same as everyone's, too many identical fires, no
+        -- repeats"; method 6.7): no shared flame licks (gen_fire) on his body; his own black powder flaring off him, a
+        -- starburst rolling into a ragged amber ball and charcoal smoke (gen_saika_fire), 3 a second, quick.
+        -- r8b (review acceptance-saika-r8: a flare sometimes burst over his face; the charcoal smoke of the flipbook did
+        -- not read, its opacity follows its brightness): the flares kept below the chest, and a dark powder smoke of
+        -- their own rolling off him.
+        -- r10f (acceptance-saika-r10e 中 1): the gunpowder flares off his body (NE_SkinPowder, gen_saika_fire, 3 a second at
+        -- 50-95 cm) burst as a gold star at his waist with every volley and took the picture from the muzzle stars:
+        -- removed; the stars are the muzzle's alone. His body keeps the crimson sparks, the powder smoke and the heat motes.
+        -- r9b (acceptance-saika-r9 中 1: gen_alice_smoke's opacity follows its brightness, the charcoal never read): the
+        -- dark disc sanada's smoke proved visible with (gen_shape_dark).
+        L.emitter({ name = "NE_SkinSmoke", comment = "3 puffs of charcoal powder smoke a second rolling off him below the chest, 80 -> 130 cm, 0.8 s (gen_shape_dark).", material = "gen_shape_dark",
+          life = { 0.7, 0.9 }, rate = 3, loop = "Infinite", gpu = true, camera = 15, sort = 1,
+          spawn = { L.ON_BODY, "Position Particles.Position = hlsl { float3(Particles.Position.xy, clamp(Particles.Position.z, 60.0 * User.Scale, 110.0 * User.Scale)) };",
+            "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 60.0));", "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };" },
+          update = { F.SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(80.0, 130.0, Particles.NormalizedAge) * %s };"):format(L.S),
+            L.color("float4(0.12, 0.10, 0.09, 0.9 * sin(Particles.NormalizedAge * 3.14159))") } }),
+        F.shape({ name = "NE_Hand", comment = "The match-cord ember at the trigger wrist, 20 cm, dim and flickering (review 2026-11-15: a 90 cm glow read as a pink bubble by his face; r10h, 巡檢 2026-11-16: at 115 cm it sat by his cheek: down to the wrist, smaller and dimmer).", material = "gen_shape_glow", x = 30, z = 85, camera = 40, life = 0.25,
+          rate = 8, loop = "Infinite", from = 18, to = 22, color = rgb({ 1.6, 0.25, 0.04 }, "0.45 * " .. F.PULSE, 1 / 0.6) }),
         F.fling({ material = "gen_shape_glow", tumble = 1, name = "NE_Heat", comment = "8 crimson heat motes a second rising off him.", rate = 8, loop = "Infinite", z = 80, shape = "ring", radius = 35, speed = { 5, 20 }, up = 260,
           drag = 1.0, life = { 0.35, 0.55 }, size = { 12, 12 }, color = rgb(CRIMSON, F.FADE, 1 / 0.6), camera = 25 }),
         powder("NE_Curl", "A thin curl of smoke rising off the gun, 2 a second.", nil, nil, 0, 130, 8, { 5, 20 }, 30, 90, { 0.8, 1.1 }, 0.3, 2),
@@ -144,15 +161,28 @@ return function(E)
   -- he casts; in the status (r1-r6) the volley stood along the world +X, over his allies' heads (review 2026-11-15).
   E.cast_b01_three_stage = function(_)
     local function volley(i)
-      local at = 0.07 + (i - 1) * 0.12
+      -- r8b (review: the three flares 20 cm apart read as one, over his gunner): 80, 150, 220 cm ahead, 0.18 s apart.
+      -- r9b (acceptance-saika-r9 中 3: the third at 220 cm burst on his gunner standing ahead): 60, 120, 180 cm.
+      local at = 0.07 + (i - 1) * 0.18
+      -- r10 (B 36d845c3: one gunner firing his gun three times, recoils at 0.086 / 0.257 / 0.429 s): the 60 / 120 cm
+      -- ones burst on his body and mid-barrel; all three at the muzzle, 170 cm ahead at gun height.
+      -- r10e (r10d frames: 170 / 110 stood a little past and over the muzzle): 150 / 95, the tip of the held gun.
+      local x, z = 150, 95
       return table.concat({
-        star("NE_Volley" .. i, "Muzzle star " .. i .. " of the three ranks, 90-130 cm ahead at gun height (r12: 140-180 cm at z 115 stood over his ally), 150 cm.", 70 + i * 20, 75, 150, 0.08, at, FIRE, 1.0),
-        powder("NE_Smoke" .. i, "Its puff of powder smoke.", 3, at + 0.02, 80 + i * 20, 75, 15, { 60, 160 }, 70, 170, { 0.6, 0.9 }, 0.6),
+        star("NE_Volley" .. i, "Muzzle star " .. i .. " of the three shots, at the muzzle, 150 cm.", x, z, 150, 0.08, at, FIRE, 1.0),
+        powder("NE_Smoke" .. i, "Its puff of powder smoke.", 3, at + 0.02, x, z, 15, { 60, 160 }, 70, 170, { 0.6, 0.9 }, 0.6),
+        F.shape({ name = "NE_Soot" .. i, comment = "Its dark soot rolling out after the flash, 100 -> 160 cm, 0.7 s.", material = "gen_shape_dark", x = x + 30, z = z, camera = 10, at = at + 0.1, life = 0.7, -- r9b: gen_alice_smoke never read dark
+          from = 100, to = 160, rot = "random", color = "float4(0.12, 0.10, 0.09, 0.9 * sin(Particles.NormalizedAge * 3.14159))" }),
+        -- r8 (2026-11-16): each rank's shot flares in his own gunpowder flash (gen_saika_fire), 170 cm, 0.5 s.
+        F.shape({ name = "NE_Powder" .. i, comment = "Rank " .. i .. "'s gunpowder flash 120 cm, 0.5 s (his own flipbook).", material = "gen_saika_fire", x = x, z = z, camera = 30,
+          at = at, life = 0.5, from = 110, to = 130, ease = "out", color = "float4(1.4, 1.4, 1.4, 1.0)" }),
       })
     end
     return L.system({
       name = "NS_gen_cast_b01_three_stage",
-      comment = "B01 三段 cast (2026-11-15): three muzzle stars ahead of him 0.12 s apart from 0.07 s, each with its smoke; 0.6 s.",
+      comment = "B01 三段 cast (2026-11-15): three muzzle stars at his gun's muzzle at 0.07 / 0.25 / 0.43 s, each with its smoke; 0.6 s.",
+      -- r10c: no MuzzleAt (the r10b log: the cast cue comes before the gun is raised, its tip then 47 cm off the floor);
+      -- B's StageVolley holds the gun straight ahead, so 170 cm ahead at 110 is the muzzle all three shots.
       props = { "Color Tint = (1.0, 1.0, 1.0, 1.0)" },
       dur = 1.4,
       bounds = "box(-150.0, -200.0, -20.0, 400.0, 200.0, 300.0)",
@@ -188,9 +218,9 @@ return function(E)
       dur = 1.0,
       bounds = "box(-400000.0, -400000.0, -20000.0, 400000.0, 400000.0, 40000.0)",
       emitters = {
-        F.tracer({ name = "NE_Ball", comment = "Crimson tracer 22 cm wide, white-hot head 50 cm, from the muzzle over the attack's whole flight (User.Duration), landing when the hit does. r8-r10: it stopped at his own gunner (the front end aimed at the nearest unit ahead, ally or not).", x = 70, z = 120, zt = 100, lag = 0.1, w = 22, head = 50, flight = true,
+        F.tracer({ name = "NE_Ball", comment = "Crimson tracer 22 cm wide, white-hot head 50 cm, from the muzzle over the attack's whole flight (User.Duration), landing when the hit does. r8-r10: it stopped at his own gunner (the front end aimed at the nearest unit ahead, ally or not).", x = 150, z = 95, zt = 100, lag = 0.1, w = 22, head = 50, flight = true,
           color = rgb({ 1.4, 0.1, 0.04 }, "1.0", 1 / 0.6), head_color = rgb({ 4.0, 3.4, 2.6 }, "1.0") }),
-        F.shape({ name = "NE_Muzzle", comment = "Crimson muzzle flash 80 cm at the muzzle (r8: no z, it lit his feet).", material = "gen_shape_glow", x = 70, z = 120, camera = 30, life = 0.06, from = 80, to = 55, color = rgb({ 1.4, 0.15, 0.04 }, F.FADE, 1 / 0.6) }),
+        F.shape({ name = "NE_Muzzle", comment = "Crimson muzzle flash 80 cm at the muzzle (r8: no z, it lit his feet).", material = "gen_shape_glow", x = 150, z = 95, camera = 30, life = 0.06, from = 80, to = 55, color = rgb({ 1.4, 0.15, 0.04 }, F.FADE, 1 / 0.6) }),
       },
     })
   end
@@ -202,9 +232,9 @@ return function(E)
       dur = 0.6,
       bounds = "box(-100.0, -150.0, -20.0, 300.0, 150.0, 300.0)",
       emitters = {
-        star("NE_StarA", "Muzzle star 1 of 3, at the barrel.", 90, 120, 110, 0.07, 0, FIRE, 1.0),
-        star("NE_StarB", "Muzzle star 2, a beat later.", 110, 120, 95, 0.07, 0.04, { 1.6, 0.15, 0.05 }, 1 / 0.6),
-        star("NE_StarC", "Muzzle star 3.", 130, 120, 80, 0.07, 0.08, { 1.6, 0.15, 0.05 }, 1 / 0.6),
+        star("NE_StarA", "Muzzle star 1 of 3, at the muzzle (r10e: 90-130 cm lit his hand and chest; the gun's tip is 150 ahead).", 150, 95, 110, 0.07, 0, FIRE, 1.0),
+        star("NE_StarB", "Muzzle star 2, a beat later.", 165, 95, 95, 0.07, 0.04, { 1.6, 0.15, 0.05 }, 1 / 0.6),
+        star("NE_StarC", "Muzzle star 3.", 180, 95, 80, 0.07, 0.08, { 1.6, 0.15, 0.05 }, 1 / 0.6),
       },
     })
   end
