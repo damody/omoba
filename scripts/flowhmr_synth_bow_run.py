@@ -46,7 +46,17 @@ chain = [n for n in ['clavicle' + side, 'upperarm' + side, 'lowerarm' + side, 'h
 
 start, end = (int(round(v)) for v in run.frame_range)
 library.animation_data_create()
-library.animation_data.action = run
+
+
+def play(action):
+    # Blender 4.4+ slotted actions: an action assigned without its slot animates nothing, and the run came out as the
+    # rest pose (right arm straight out, feet still) with only the held arm posed (2026-11-16 驗收 r1g 嚴 1).
+    library.animation_data.action = action
+    if hasattr(library.animation_data, 'action_slot') and not library.animation_data.action_slot and action.slots:
+        library.animation_data.action_slot = action.slots[0]
+
+
+play(run)
 out = bpy.data.actions.new(name='Armature|Armature|' + bpy.path.display_name_from_filepath(args.out))
 frames = []
 for f in range(start, end + 1):
@@ -62,7 +72,12 @@ for f in range(start, end + 1):
         pb.matrix = Matrix.Translation(loc) @ held_dir[name].to_matrix().to_4x4()
     bpy.context.view_layer.update()
     frames.append({pb.name: pb.matrix_basis.copy() for pb in library.pose.bones})
-    library.animation_data.action = run
+    play(run)
+# The run's body must move: a still clip is the rest pose leaking through (see play).
+spread = max((frames[k][b].to_quaternion().rotation_difference(frames[0][b].to_quaternion())).angle
+             for k in range(len(frames)) for b in ('thigh_l', 'upperarm_r') if b in frames[0])
+assert spread > 0.2, 'the run does not move (spread %.3f rad): its action was not evaluated' % spread
+library.animation_data.action = None
 library.animation_data.action = out
 for k, pose in enumerate(frames):
     for pb in library.pose.bones:
