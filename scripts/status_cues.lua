@@ -67,8 +67,10 @@ function M.looks_of(docs)
   local looks, clash = {}, {}
   for _, doc in ipairs(docs) do
     each_status(doc.value, function(s)
-      if type(s.id) == "string" and s.visibility == "hidden" and type(s.cue) == "string"
-        and not (s.runtime_id or ""):match("^attack_orb:") then
+      -- An attack orb's status (runtime_id attack_orb:<ability>, 稻姬 蠍毒箭) has a look too: the front end plays
+      -- fx_swing_<cue> for its attacks while it lasts (2026-11-16 巡檢; before, attack orbs were left out and the
+      -- venom arrow never showed).
+      if type(s.id) == "string" and s.visibility == "hidden" and type(s.cue) == "string" then
         if looks[s.id] and looks[s.id] ~= s.cue then clash[s.id] = true end
         looks[s.id] = looks[s.id] or s.cue
       end

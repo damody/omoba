@@ -3,6 +3,7 @@
 return function(ctx)
   return {
     ["a02w_old_orb"] = "a02w_orb_projectile",
+    ["a02w_orb"] = "a02w_orb_projectile",
     ["a03e_old_aura"] = "a03e_old_ward",
     ["a04w_old_body"] = "a04w_old_ambient",
     ["a04w_spirit_body"] = "a04w_ambient",

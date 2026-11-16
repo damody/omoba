@@ -33,7 +33,7 @@ local cue_only = M.cue_only_of({ { name = "hero", value = { abilities = { { id =
   { id = "w_quiet", visibility = "hidden" },
   { id = "w_orb", visibility = "hidden", runtime_id = "attack_orb:w", cue = "orb_fx" },
 } } } } } })
-ok(#cue_only == 1 and cue_only[1] == "w_ambient", "a hidden status with a cue is cue-only; a buff, a hidden status without a cue and an attack orb are not")
+ok(#cue_only == 2 and cue_only[1] == "w_ambient" and cue_only[2] == "w_orb", "a hidden status with a cue is cue-only, an attack orb's too; a buff and a hidden status without a cue are not")
 local looks = M.looks_of({ { name = "a", value = { statuses = {
   { id = "h1", visibility = "hidden", cue = "h1_fx" }, { id = "h2", visibility = "hidden", cue = "x" } } } },
   { name = "b", value = { statuses = { { id = "h2", visibility = "hidden", cue = "y" } } } } })
