@@ -462,7 +462,22 @@ M.HEROES={
   sakuma_morimasa={gender='male',build='burly',weapon='nodachi',persona='demon Genba, who trades his own blood for power',source='package',review={'weapon'}},
   sanada_masayuki={gender='male',build='elder',weapon='fan',persona='a crafty tactician who twice beat the Tokugawa',source='history',review={'role'}},
   sanada_yukimura={gender='male',build='athletic',weapon='cross_spear',persona='the crimson hero of Japan',source='mesh weapon_jumonji; history'},
-  sasaki_kojiro={gender='male',build='slim',weapon='katana',persona='an elegant, deadly swordsman of the swallow cut',source='mesh weapon_katana; package'},
+  -- 2026-11-16 方向卡（docs/plans/2026-11-13-vfx-design-sasaki.md「動作與武器」，使用者同意 Grok 重拍）：普攻是橫斬；
+  -- 暴擊是燕返（先斬下、立刻反手上撩，刀光成 V）；W 揮刀放飛燕；R 拔刀一閃後收刀。遊戲沒有刀鞘模型，刀一直在右手：
+  -- 「拔刀／收刀」是刀垂在左腰外側、刀尖朝後，從那裡一閃，最後回到同一處；刀身一律在身體外側，不穿過腰。
+  sasaki_kojiro={gender='male',build='slim',weapon='katana',persona='an elegant, deadly swordsman of the swallow cut',source='mesh weapon_katana; package',
+    attacks={'cuts the long sword in one fast, perfectly flat horizontal slash from right to left across the front at chest height at an opponent straight ahead, with a step in, the blade level the whole way',
+      'whips the long sword back in a fast, flat horizontal backhand slash from left to right across the front at waist height at an opponent straight ahead, the blade level the whole way',
+      'steps in deep and sweeps the long sword in one long horizontal slash at full arm extension across the front at an opponent straight ahead, the blade level and the arm straight'},
+    criticals={'the swallow return: brings the long sword down in a lightning-fast straight vertical cut onto an opponent straight ahead, then instantly turns the blade over and rips it back up along the same line in a reverse rising cut, down and up in one breath like a swallow turning in flight',
+      'dashes forward and cuts down diagonally through an opponent straight ahead, then without stopping flips the blade and slashes back up the other diagonal, the two cuts meeting in a V like a swallow tail, ending with the blade high',
+      'cuts through an opponent straight ahead in one devastating all-out flat horizontal slash, then instantly reverses the blade and returns along the same line in a second horizontal slash, the body leaning far into both cuts'},
+    skills={
+      c22_swallow_nest='sweeps the long sword once in a wide, flat circle all around the body at waist height, then holds it level at the side and stands perfectly still in a calm, coiled guard, as if about to vanish',
+      c22_flying_swallow='whips the long sword in one fast, flat diagonal slash from high right to low left at a target straight ahead, flinging a flying cut through the air, the blade ending pointed forward',
+      c22_ganryu='raises the long sword upright in front of the face in the right hand, the blade vertical and the left palm along its back, then snaps it down level and points it straight ahead at an opponent',
+      c22_dream_mist='a quick-draw: crouches slightly with the right hand holding the long sword low at the left hip, the blade outside the body pointing back behind him, then in one blinding flash cuts it out and across the front in a wide flat horizontal slash, holds the finished cut still for a beat, then slowly brings the blade back down to the left hip pointing back behind him, as if sheathing it',
+    }},
   sassa_narimasa={gender='male',build='athletic',weapon='katana',persona='a stubborn Oda general who crossed the mountains in winter',source='history',review={'weapon'}},
   sengoku_hidehisa={gender='male',build='burly',weapon='katana',persona='an unyielding warrior with a burning heart',source='package',review={'weapon'}},
   shibata_katsuie={gender='male',build='burly',weapon='great_spear',persona='demon Shibata, the fiercest Oda general',source='history',review={'weapon'}},

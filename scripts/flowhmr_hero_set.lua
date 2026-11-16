@@ -61,7 +61,7 @@ local function styles_of(hero)
   for _,item in ipairs(row.review or{})do notes[#notes+1]='review: '..item end
   local info=package_hero(hero)
   return {hero=hero,gender=gender,build=row.build or'athletic',weapon=weapon,class=class,weight=class.weight,
-    persona=row.persona,skills=row.skills or{},skill_retime=row.skill_retime or{},skill_window=row.skill_window or{},title=info and info.display_name,notes=notes,source=row.source}
+    persona=row.persona,skills=row.skills or{},attacks=row.attacks,criticals=row.criticals,skill_retime=row.skill_retime or{},skill_window=row.skill_window or{},title=info and info.display_name,notes=notes,source=row.source}
 end
 
 -- ---- abilities -----------------------------------------------------------------------------------------------------------
@@ -199,12 +199,13 @@ local function motion(slot,style,ability,variant,custom)
   if grip=='gun'or grip=='bow'then dummy,action=styles.DUMMY_SHOT,styles.SHOT_ACTION end
   if base=='attack'then
     local v=variant or 1
-    local own=custom or style.class.attack and v==1 and style.class.attack
+    -- A hero's own three (styles.HEROES attacks, 2026-11-16 佐佐木方向卡：普攻是橫斬) before the grip's.
+    local own=custom or style.attacks and style.attacks[v] or style.class.attack and v==1 and style.class.attack
     text='From the combat stance, '..at_dummy(own or (styles.ATTACKS[grip]or styles.ATTACKS.default)[v])
       ..', a big exaggerated basic attack. '..dummy..' '..action
   elseif base=='critical'then
     local v=variant or 1
-    local own=custom or style.class.critical and v==1 and style.class.critical
+    local own=custom or style.criticals and style.criticals[v] or style.class.critical and v==1 and style.class.critical
     text='From the combat stance, '..at_dummy(own or (styles.CRITICALS[grip]or styles.CRITICALS.default)[v])
       ..'. A critical hit: far more powerful, violent and exaggerated than a basic attack, like a fighting game super '
       ..'move, every muscle thrown into it. '..dummy..' '..action
