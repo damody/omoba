@@ -51,6 +51,9 @@ return function(ctx)
               dodgeable = true, cue = "a34w_bolt",
               on_hit = {
                 { op = "apply_status", status = "a34w_freeze", to = "it" },
+                -- 結凍的外觀（2026-11-16 巡檢）：結凍的 runtime 是共用的 stun，前端只播共用暈眩星；這個一次性 cue 在目標身上疊她的霜殼，
+                -- 隨 $freeze 淡出（User.Duration）。只動外觀，不改數值。
+                { op = "cue", id = "a34w_frozen", at = "it", duration = "$freeze" },
                 { op = "damage", to = "it", type = "magical", amount = "$damage", require_source_alive = false },
                 { op = "call", routine = "a34t_on_hit", args = { victim = "it" } },
               } },
