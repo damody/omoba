@@ -164,7 +164,11 @@ M.RELEASE={tamako={attack={80,mirror=true}}}
 -- 角度是 npz 的上身後挫量；2026-11-16 render 量到畫面上只剩約三分之一（npz 槍管 15 度、畫面約 5 度），故放大。
 -- Straight standing legs under the take's upper body (scripts/flowhmr_synth_stand.py; 阿市 r8 嚴 1).
 -- 2026-11-16 live r1: Q 引導與 R 之後的深蹲其實是她在普攻（所有攻擊片都是寬步），攻擊與暴擊也站直。
-M.STAND={oichi={stand_chain=true,stand_aurora=true,attack=true,attack_2=true,attack_3=true,critical=true,critical_2=true,critical_3=true}}
+-- 2026-11-16 阿松（A 轉巡檢，b174 omatsu_r2 的 300、520、1000 格）：所有片段都是兩膝外開的深蹲，連待機也是；
+-- 站姿施法照方向卡（Q 單手前推、W 上舉下壓、E 雙手前推、R 胸前合手後展開），手臂沿用原片，受擊與死亡不動。
+M.STAND={oichi={stand_chain=true,stand_aurora=true,attack=true,attack_2=true,attack_3=true,critical=true,critical_2=true,critical_3=true},
+  omatsu={idle=true,cast=true,attack=true,attack_2=true,attack_3=true,critical=true,critical_2=true,critical_3=true,
+    ability_a34_frost_bolt=true,ability_a34_iceberg_strike=true,ability_a34_frost_breath=true,ability_a34_rapid_cooling=true}}
 M.RECOIL={saika_magoichi={attack={99,deg=26},attack_3={84,90,95,deg=16},aim_attack={66,deg=28},stage_attack={99,deg=26},stage_volley={63,71,79,deg=16}}}
 
 -- A status's own attacks (a slot set: the overlay plays <set>_idle, <set>_attack, <set>_critical, AOmAnimatedUnitActor
