@@ -393,13 +393,15 @@ return function(E)
       loop = "Infinite", dur = 1.0,
       bounds = "box(-500.0, -500.0, -20.0, 500.0, 500.0, 1000.0)",
       emitters = {
+        -- 2026-11-16 user review (item 11): the uesugi crest floating over the head while the buff lasts.
+        F.kamon({ clan = "uesugi", color = { 0.55, 0.8, 1.0 } }),
         -- The start (once).
         F.dark({ name = "NE_Press", comment = "Once: indigo 300 cm pressed under him, 0.6 s.", from = 280, to = 320, life = 0.6, alpha = 0.55, rgb = INDIGO }),
         F.shape({ name = "NE_Pillar", comment = "Once: gold pillar of light 110 x 900 cm on him, 0.45 s (r3: 160 cm at full burnt him white).", material = "gen_shape_beam", z = 450, camera = 20,
           life = 0.45, from = 1.0, to = 1.0, w = 110, h = 900, color = rgb(GOLD, "0.7 * " .. F.HOLD, 1.0) }),
-        F.shape({ name = "NE_GreatWheel", comment = "Once: great dharma wheel 220 -> 140 cm behind him at 190 cm, unfolding and closing down, 0.6 s (r3: 520 at 170 went into the floor; r7, r8: 380 at 250 and 300 at 230 ran off the top: the camera puts him high).",
-          material = "gen_shape_wheel", z = 190, camera = -20, sort = -1, life = 0.6, from = 220, to = 140, ease = "out", rot = 0, spin = 60, color = rgb(GOLD, F.HOLD, 1.1) }),
-        spokes({ name = "NE_GreatSpokes", comment = "Once: the great wheel's 8 spokes, turning with it.", z = 190, camera = -21, sort = -1, life = 0.6, from = 220, to = 140, ease = "out",
+        F.shape({ name = "NE_GreatWheel", comment = "Once: great dharma wheel 160 -> 110 cm behind his chest at 120 cm (r10b), unfolding and closing down, 0.6 s (r3: 520 at 170 went into the floor; r7, r8: 380 at 250 and 300 at 230 ran off the top: the camera puts him high).",
+          material = "gen_shape_wheel", z = 120, camera = -20, sort = -1, life = 0.6, from = 160, to = 110, ease = "out", rot = 0, spin = 60, color = rgb(GOLD, F.HOLD, 1.1) }), -- r10 (acceptance-kenshin-r9 輕 1: at 190 from 220 its top met the frame's top and it covered his name plate): 165, 180 -> 120 still ringed the plate (r10 825-834); r10b: behind his chest at 120, 160 -> 110, its top at 200
+        spokes({ name = "NE_GreatSpokes", comment = "Once: the great wheel's 8 spokes, turning with it.", z = 120, camera = -21, sort = -1, life = 0.6, from = 160, to = 110, ease = "out",
           spin = 100, w = 10, color = rgb(GOLD, F.HOLD, 0.9) }),
         F.shape({ name = "NE_Flash", comment = "Once: white-gold flash 260 cm.", material = "gen_shape_glow", z = 140, camera = 40, life = 0.14, from = 220, to = 300,
           color = rgb({ 2.0, 1.85, 1.4 }, F.FADE) }),
