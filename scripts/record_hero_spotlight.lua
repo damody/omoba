@@ -127,6 +127,12 @@ end
 -- (takenaka_shigeharu: no video), so damage-taken triggers stay preview-only; a low-life stand-in for c02t 斬殺 was
 -- killed by the hero's own earlier illusions before the ultimate.
 M.FIRST={c02_culling_slash=true}
+-- Cast once before the video starts, so its first play is not the one recorded (2026-11-16 巡檢; acceptance-asai-r15:
+-- the first 一刀．牙 loaded its blade wave texture and system synchronously, 0.16 s with no frame, at the very moment
+-- the fang leaves the blade). The warm cast is a slot of its own, first, marked warm; the video and its keyframes
+-- start at the first slot after the warm ones (M.encode). Its cooldown (7 s at level 1) is over within the next slot's
+-- patience. A look only: nothing in the game warms anything.
+M.WARM_FIRST={b08_fang_slash=true}
 M.CONDITIONS={
   -- b32r 神陣 answers to damage taken: seat 9 strikes him (VFX review 2026-11-15: E never fired in its segment). The
   -- stand-in is no longer kept at 0.4 % life (it died to every Q/W/X, so no stun or brand lasted; the kill message hid each
@@ -733,6 +739,15 @@ function M.script(package)
   for index=#slots,1,-1 do
     if M.FIRST[slots[index].id] then table.insert(slots,1,table.remove(slots,index)) break end
   end
+  for index=#slots,1,-1 do
+    if M.WARM_FIRST[slots[index].id] then
+      local warm={}
+      for key,value in pairs(slots[index]) do warm[key]=value end
+      warm.warm=true
+      table.insert(slots,1,warm)
+      break
+    end
+  end
   -- What needs an ability still active has its turn while it is.
   for index=1,#slots-1 do
     if slots[index+1].after==slots[index].id and slots[index].hold then slots[index].hold=math.min(slots[index].hold,M.BASE_HOLD) end
@@ -959,9 +974,25 @@ function M.encode(options,hero,run_root)
   end
   local frames=M.read_frames(path.join(frames_dir,'frames.jsonl'))
   -- Before the first caption the hero is only hitting the stand-in: the video starts at it. video_start says how far trace times lie ahead of video times.
+  -- A warm cast (M.WARM_FIRST) comes before it: the video starts at the first slot after the warm ones.
+  local warm=0
+  local script_file=path.join(path.absolute(path.join(options.output,hero),b.root),'spotlight-script.json')
+  if path.is_file(script_file) then
+    for _,slot in ipairs(json.decode(path.read(script_file)).slots or {}) do if slot.warm then warm=warm+1 end end
+  end
   local video_start=0
   for _,event in ipairs(events) do
-    if event.event=='spotlight_slot' then video_start=tonumber(event.t) or 0;break end
+    if event.event=='spotlight_slot' then
+      if warm==0 then video_start=tonumber(event.t) or 0;break end
+      warm=warm-1
+    end
+  end
+  if video_start>0 then
+    local after={}
+    for _,event in ipairs(events) do
+      if not (event.event=='spotlight_slot' or event.event=='spotlight_cast') or (tonumber(event.t) or 0)>=video_start then after[#after+1]=event end
+    end
+    events=after
   end
   local shown={}
   for _,row in ipairs(frames) do if row.t>=video_start then shown[#shown+1]=row end end
