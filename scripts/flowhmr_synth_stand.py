@@ -27,7 +27,7 @@ for wrist in (20, 21):
         base = len(PARENTS)
         PARENTS += [wrist, base, base + 1]
 FLIP = np.array([-1.0, 1.0, -1.0])
-VERSION = 1
+VERSION = 2
 
 data = dict(np.load(args.npz, allow_pickle=False))
 raw = args.npz[:-4] + '.raw.npz'
@@ -72,12 +72,23 @@ def heading_only(rot):
     return R.from_euler('y', np.arctan2(fwd[0], fwd[2]))
 
 
+# The legs keep one heading for the whole take, the circular mean of the root's (version 2): following each frame's
+# heading turned them with the hips, so a twisting strike crossed the feet (2026-11-16 acceptance-oichi-r10 嚴 1: 普攻
+# 147-153 雙腳交叉). The feet stay planted and the hips turn over them.
+def heading_angle(rot):
+    fwd = rot.apply([0.0, 0.0, 1.0])
+    return np.arctan2(fwd[0], fwd[2])
+
+
+angles = np.array([heading_angle(R.from_rotvec(poses[f][0])) for f in range(total)])
+planted = R.from_euler('y', np.arctan2(np.sin(angles).mean(), np.cos(angles).mean()))
+
 new_poses = poses.copy()
 new_joints = joints.copy()
 for f in range(total):
     pose = poses[f].copy()
     root = R.from_rotvec(pose[0])
-    upright = heading_only(root)
+    upright = planted
     for hip, side in ((1, 1.0), (2, -1.0)):   # left hip, right hip (SMPL +X is the body's left)
         # In the rest pose the legs hang straight down: a hip whose global is the root's heading hangs that way too.
         spread = R.from_euler('z', side * np.radians(args.feet_deg))
