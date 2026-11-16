@@ -1,0 +1,142 @@
+{
+ "rows": [
+  {
+   "cue": "a34w_cast",
+   "before": true,
+   "after": true
+  },
+  {
+   "cue": "a34w_bolt",
+   "before": true,
+   "after": true
+  },
+  {
+   "cue": "a34w_frozen",
+   "before": false,
+   "after": true
+  },
+  {
+   "cue": "a34e_iceberg",
+   "before": true,
+   "after": true
+  },
+  {
+   "cue": "a34r_cast",
+   "before": true,
+   "after": true
+  },
+  {
+   "cue": "a34r_breath",
+   "before": true,
+   "after": true
+  },
+  {
+   "cue": "a34t_refresher",
+   "before": true,
+   "after": true
+  },
+  {
+   "cue": "a34t_godray",
+   "before": true,
+   "after": true
+  }
+ ],
+ "new_all_cues_by_unit": {
+  "cast": {
+   "1": 4
+  },
+  "a34w_cast": {
+   "1": 1
+  },
+  "a34w_bolt": {
+   "39": 1
+  },
+  "a34w_frozen": {
+   "12": 1
+  },
+  "fx_stun": {
+   "12": 1
+  },
+  "a34e_iceberg": {
+   "12": 1
+  },
+  "a34e_frost": {
+   "12": 1
+  },
+  "a34r_cast": {
+   "1": 1
+  },
+  "a34r_breath": {
+   "46": 1
+  },
+  "a34r_frost": {
+   "12": 1,
+   "49": 1
+  },
+  "a34t_refresher": {
+   "1": 1
+  },
+  "a34t_godray": {
+   "1": 1
+  },
+  "b01r_hit": {
+   "1": 3
+  },
+  "fx_death": {
+   "1": 1
+  },
+  "_flights_by_attacker_and_aim": {
+   "17": {
+    "foe_ahead": 4
+   },
+   "16": {
+    "foe_ahead": 3
+   }
+  }
+ },
+ "new_strikes": 0,
+ "old_all_cues_by_unit": {
+  "cast": {
+   "1": 4
+  },
+  "a34w_cast": {
+   "1": 1
+  },
+  "a34w_bolt": {
+   "39": 1
+  },
+  "fx_stun": {
+   "12": 1
+  },
+  "a34e_iceberg": {
+   "12": 1
+  },
+  "a34e_frost": {
+   "12": 1
+  },
+  "a34r_cast": {
+   "1": 1
+  },
+  "a34r_breath": {
+   "46": 1
+  },
+  "a34r_frost": {
+   "12": 1,
+   "49": 1
+  },
+  "a34t_refresher": {
+   "1": 1
+  },
+  "a34t_godray": {
+   "1": 1
+  },
+  "b01r_hit": {
+   "1": 3
+  },
+  "fx_death": {
+   "1": 1
+  }
+ },
+ "old_strikes": 0,
+ "note": "a melee swing (fx_swing_*/fx_swing_near_*) is played by PlayAttackFx and logs no OM_CUE line; new_strikes counts this hero's OM_STRIKE lines (one an attack). false: an expected cue that did not fire"
+}

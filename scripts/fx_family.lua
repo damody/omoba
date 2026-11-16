@@ -73,6 +73,10 @@ M.IMAGES = {
   dark_disc = { gain = 1.0, mono = 1 },
   -- 佐佐木小次郎's own swallow (head up) and night mist flipbook (2026-11-16, Grok): white, tinted in engine.
   sasaki_swallow = { gain = 1.0, mono = 1 }, sasaki_mist = { cols = 4, gain = 1.0, mono = 1 },
+  -- A34 阿松 (redesign 2026-11-16): the snow crystal (Grok), the snow ring 雪輪 and the 加賀梅鉢 crest (drawn), the
+  -- snowfall flipbook and the snow-capped iceberg (Grok, in colour).
+  omatsu_flake = { gain = 1.0, mono = 1 }, omatsu_yukiwa = { gain = 1.0, mono = 1 }, omatsu_snow = { cols = 4, gain = 1.0, mono = 1 },
+  omatsu_iceberg = { gain = 1.0 }, kamon_omatsu = { gain = 1.0, mono = 1 },
   -- Family crests (家紋) for buffs over the head (2026-11-16 user review): white on black, tinted per hero.
   kamon_honda = { gain = 1.0, mono = 1 },
   kamon_sanada = { gain = 1.0, mono = 1 },
@@ -358,6 +362,8 @@ M.FX_ABILITIES = {
   "c17_aurora_guard",
   "b26_charging_wave", "b26_release_wave", "b26_blood_fury", "b26_kozuke_valor", "b26_unstoppable",
   "c22_swallow_nest", "c22_flying_swallow", "c22_swallow_flash", "c22_dream_mist", "c22_ganryu",
+  -- 阿松 (redesign 2026-11-16): W's area is her own snow ring spreading to the 335 edge.
+  "a34_frost_bolt", "a34_iceberg_strike", "a34_frost_breath", "a34_rapid_cooling",
   "a12_insight_flash", "a12_insight_flash_t", "a12_mystic_pierce", "a12_mystic_field", "a12_awe", "a12_awe_t", "a12_mystic_possession", "a12_scheme", "a12_mystic_arrow",
   "a14_impact_spear", "a14_divine_strike", "a14_stacked_spear", "a14_spear_fury",
   "a26_volley", "a26_powder_kick", "a26_twin_guns", "a26_scorching_bomb",

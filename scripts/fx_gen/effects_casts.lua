@@ -26,6 +26,8 @@ local HEROES = {
   { code = "b06", hero = "真田幸村", main = { 4.0, 0.35, 0.12 }, accent = { 4.0, 2.7, 0.7 } },
   -- 佐佐木 (redesign 2026-11-16): his card forbids the star burst; plain: the soft asagi flash and night-blue motes only.
   { code = "c22", hero = "佐佐木小次郎", main = { 1.2, 2.4, 3.4 }, accent = { 0.6, 1.0, 2.6 }, plain = true },
+  -- 阿松 (redesign 2026-11-16): snow white, pale cyan motes; plain (no star: her card forbids the four-point star).
+  { code = "a34", hero = "阿松", main = { 2.4, 2.8, 3.2 }, accent = { 0.6, 0.95, 1.2 }, plain = true },
 }
 
 return function(E)

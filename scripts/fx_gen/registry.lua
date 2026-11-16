@@ -189,17 +189,19 @@ return {
   b29_swing = { system = "NS_gen_b29_swing", tint = { 1.0, 1.0, 1.0 } }, -- 村上 attack (fx_swing_murakami_yoshikiyo also)
   b29_strike = { system = "NS_gen_b29_strike", tint = { 1.0, 0.5, 0.15 } }, -- 村上 attack blow (fx_strike_murakami_yoshikiyo also)
   -- A34 阿松: ice crystals, snow and cold mist (effects_omatsu.lua).
-  a34w_frozen = { system = "NS_gen_a34w_ice_block", tint = { 0.5, 0.85, 1.0 } },
-  a34w_bolt = { system = "NS_gen_a34w_frost_shard", tint = { 0.45, 0.8, 1.0 }, loop = true, face = true },
-  a34w_cast = { system = "NS_gen_a34_frost_cast", tint = { 0.45, 0.8, 1.0 } },
-  a34r_cast = { system = "NS_gen_a34_frost_cast", tint = { 0.45, 0.8, 1.0 } },
-  a34t_refresher = { system = "NS_gen_a34_frost_cast", tint = { 0.5, 0.85, 1.0 } },
-  a34e_iceberg = { system = "NS_gen_a34e_iceberg", tint = { 0.45, 0.8, 1.0 } },
-  a34e_frost = { system = "NS_gen_a34_frostbite", tint = { 0.35, 0.75, 1.0 } },
-  a34r_frost = { system = "NS_gen_a34_frostbite", tint = { 0.35, 0.75, 1.0 } },
-  a34r_breath = { system = "NS_gen_a34r_breath", tint = { 0.55, 0.85, 1.0 }, loop = true, face = true },
-  a34t_godray = { system = "NS_gen_a34t_rapid_cool", tint = { 0.5, 0.8, 1.0 } },
-  a34t_debuff = { system = "NS_gen_a34t_brittle", tint = { 0.45, 0.35, 1.0 } },
+  -- A34 阿松: redesigned 2026-11-16 (effects_omatsu_snow.lua). Snow white, a pale cyan edge, plum red for R.
+  a34w_frozen = { system = "NS_gen_a34w_frozen", tint = { 0.8, 0.92, 1.0 } },
+  a34w_bolt = { system = "NS_gen_a34w_bolt", tint = { 0.8, 0.92, 1.0 }, loop = true, face = true },
+  a34w_cast = { system = "NS_gen_a34w_cast", tint = { 0.8, 0.92, 1.0 } },
+  a34r_cast = { system = "NS_gen_a34r_cast", tint = { 0.8, 0.92, 1.0 } },
+  a34t_refresher = { system = "NS_gen_a34t_refresher", tint = { 0.8, 0.92, 1.0 } },
+  a34e_iceberg = { system = "NS_gen_a34e_iceberg", tint = { 0.8, 0.92, 1.0 } },
+  a34e_frost = { system = "NS_gen_a34e_slow", tint = { 0.8, 0.92, 1.0 } },
+  a34r_frost = { system = "NS_gen_a34r_frostbite", tint = { 0.8, 0.92, 1.0 } },
+  a34r_breath = { system = "NS_gen_a34r_breath", tint = { 0.8, 0.92, 1.0 }, loop = true, face = true },
+  a34t_godray = { system = "NS_gen_a34t_rapid_cool", tint = { 1.0, 1.0, 1.0 } },
+  a34t_debuff = { system = "NS_gen_a34t_brittle", tint = { 1.0, 1.0, 1.0 } },
+  cast_a34 = { system = "NS_gen_cast_a34", tint = { 1.0, 1.0, 1.0 } },
   -- C15 玉子 (redesign 2026-11-15, docs/plans/2026-11-13-vfx-design-tamako.md): the starlight bow (effects_tamako.lua).
   c15w_frost_arrow = { system = "NS_gen_c15w_star_arrow", tint = { 1.0, 0.75, 0.3 }, loop = true, face = true },
   c15w_impact = { system = "NS_gen_c15w_star_impact", tint = { 1.0, 0.72, 0.3 } },

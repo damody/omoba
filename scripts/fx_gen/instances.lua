@@ -133,6 +133,12 @@ return {
   -- mist flipbook (4 x 4, blended frame to frame); white, tinted by the particle.
   sasaki_swallow = { parent = "M_OmFxSprite", texture = "T_fx_sasaki_swallow", scalars = { Black = 0.03, Gain = 1.0, Halo = 1, Mono = 1 } },
   sasaki_mist = { parent = "M_OmFxSprite", texture = "T_fx_sasaki_mist", scalars = { Blend = 1, Cols = 4, Black = 0.03, Gain = 1.0, Halo = 1, Mono = 1 } },
+  -- A34 阿松 (redesign 2026-11-16).
+  omatsu_flake = { parent = "M_OmFxSprite", texture = "T_fx_omatsu_flake", scalars = { Black = 0.03, Gain = 1.0, Halo = 1, Mono = 1 } },
+  omatsu_yukiwa = { parent = "M_OmFxSprite", texture = "T_fx_omatsu_yukiwa", scalars = { Black = 0.03, Gain = 1.0, Halo = 1, Mono = 1 } },
+  omatsu_snow = { parent = "M_OmFxSprite", texture = "T_fx_omatsu_snow", scalars = { Blend = 1, Cols = 4, Black = 0.03, Gain = 1.0, Halo = 1, Mono = 1 } },
+  omatsu_iceberg = { parent = "M_OmFxSprite", texture = "T_fx_omatsu_iceberg", scalars = { Blend = 1, Black = 0.04, Gain = 1.0, Mono = 0 } },
+  kamon_omatsu = { parent = "M_OmFxSprite", texture = "T_fx_kamon_omatsu", scalars = { Black = 0.05, Gain = 1.0, Halo = 1, Mono = 1 } },
   dark_flat = { parent = "M_OmFxDark", texture = "T_fx_dark_disc", scalars = {} },
   -- Air distortion / heat shimmer (method 7.6, 2026-11-16; trial on 佐佐木 R first): the soft glow as the mask.
   distort_soft = { parent = "M_OmFxDistort", texture = "T_fx_soft_glow", scalars = { Strength = 0.12 } }, -- acceptance-honda-r14 嚴 1: 1.0 tore him apart

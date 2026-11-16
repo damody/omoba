@@ -360,6 +360,8 @@ require("fx_gen.effects_casts")(E)
 require("fx_gen.effects_murakami")(E)
 -- A34 阿松: ice crystals, snow and cold mist (effects_omatsu.lua).
 require("fx_gen.effects_omatsu")(E)
+-- A34 阿松, redesigned 2026-11-16: snow crystals, the snow ring, the 加賀梅鉢 crest (effects_omatsu_snow.lua).
+require("fx_gen.effects_omatsu_snow")(E)
 -- C15 玉子: arrows of starlight, the burst arrow's fire (effects_tamako.lua).
 require("fx_gen.effects_tamako")(E)
 -- A02 稻姬: scorpion venom and the wind (effects_inahime.lua).

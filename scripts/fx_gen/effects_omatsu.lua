@@ -1,5 +1,5 @@
--- A34 阿松's own effects (docs/character_pipeline/packages/omatsu/v3.lua): a frost sorceress of the Maeda house.
--- Pale ice blue and white, snow sparkles, cold mist, ice crystals. Same units and rules as effects.lua (hero
+-- A34 阿松: the old batch 167-174 ice shell, kept only for 前田利家's a04e_frozen (registry.lua), which still plays it.
+-- 阿松's own effects were redesigned 2026-11-16 in effects_omatsu_snow.lua. Same units and rules as effects.lua (hero
 -- centimetres, User.Scale); a radius of R game units is R * 100 / 78 hero centimetres.
 local function radius(units) return units * 100 / 78 end
 
@@ -40,7 +40,7 @@ return function(E)
   end
 
   -- -----------------------------------------------------------------------------------------------------------------
-  -- `a34w_frozen` (Q 寒霜彈 freeze on the struck unit). Frozen solid: a tall pale ice shell round him, a frost ring
+  -- (old) `a34w_frozen`, now only a04e_frozen. Frozen solid: a tall pale ice shell round him, a frost ring
   -- at the feet, cold mist creeping out and snow sparkles; loops while he is frozen.
   E.a34w_ice_block = function(L)
     return L.system({
@@ -59,88 +59,4 @@ return function(E)
     })
   end
 
-  -- -----------------------------------------------------------------------------------------------------------------
-  -- `a34w_bolt` (Q 寒霜彈 flying at the target; loops, faces its motion). An ice shard: a white-blue core and glow,
-  -- snowflakes and cold mist trailing in the world.
-  E.a34w_frost_shard = function(L)
-    -- ALICE's NS_Shibako_SubProjectile_Ice (batch 168): darkened ground under it, white-blue core and star, ice trail and sparks.
-    return K.aflight(L, { name = "NS_gen_a34w_frost_shard", comment = "A34 Q frost shard (ALICE SubProjectile_Ice): dark glow under, core, four-point star, ice trail, sparks; loops.",
-      tint = { 0.45, 0.8, 1.0 }, col = { 0.35, 1.3, 3.0 }, z = 100, head = 75, streak = 240 })
-  end
-
-  -- -----------------------------------------------------------------------------------------------------------------
-  -- `a34w_cast` / `a34r_cast` / `a34t_refresher` (at the caster as Q, the breath or the refresh goes off). Cold
-  -- gathered at her hands: a pale flash, a puff of frost mist, a ring and snowflakes bursting; 0.5 s.
-  E.a34_frost_cast = function(L)
-    -- ALICE's NS_Shibako_CastSpell (batch 167): a bright light, a wide flare, sparks thrown up, a puff, a faint linger.
-    return K.acast(L, { name = "NS_gen_a34_frost_cast", comment = "A34 frost cast (ALICE NS_Shibako_CastSpell): bright light, wide flare, 20 sparks up, frost puff, linger; 0.6 s.",
-      tint = { 0.45, 0.8, 1.0 }, col = { 1.0, 1.9, 2.8 }, z = 110 })
-  end
-
-  -- -----------------------------------------------------------------------------------------------------------------
-  -- `a34e_iceberg` (W 冰山之襲, at the target: an iceberg strikes it, everyone within 335 takes damage and is
-  -- slowed). The iceberg comes down: a tall pale shard of light falling onto him, an icy flash, ice chips thrown up,
-  -- a frost ring out to the real 335 edge and a wave of cold mist; 1.0 s.
-  E.a34e_iceberg = function(L)
-    -- (batch 170) ALICE's NS_Lea_ElectricBall_Explosion / NS_Mob_013_Virus_Explosion: the area's ground darkened, a huge
-    -- icy light and star, frost bubbles flung to the edge, sparks, the edge ring at the real 335.
-    return K.aarea(L, { name = "NS_gen_a34e_iceberg", comment = "A34 W iceberg (ALICE area burst): dark ground, huge icy light, star, frost bubbles to the edge, sparks, edge ring at the real radius; 0.8 s.",
-      tint = { 0.45, 0.8, 1.0 }, col = { 0.3, 1.4, 4.0 }, fallback = radius(335) * 2 })
-  end
-
-  -- -----------------------------------------------------------------------------------------------------------------
-  -- `a34e_frost` (W slow) and `a34r_frost` (the breath's frostbite damage over time) on the enemy: frostbitten. Frost
-  -- creeping at the feet, cold mist round the legs and a snow sparkle now and then; loops.
-  E.a34_frostbite = function(L)
-    -- ALICE's NS_Debuff_Chill (batch 167): a slow cold smoke round the body, small flares flickering, frost motes falling.
-    return K.adebuff(L, { name = "NS_gen_a34_frostbite", comment = "A34 frostbite status (ALICE NS_Debuff_Chill): cold smoke, flickering flares, frost motes falling; loops.",
-      tint = { 0.35, 0.75, 1.0 }, col = { 0.3, 1.4, 4.0 }, smoke_k = 0.8, drift = -70 })
-  end
-
-  -- -----------------------------------------------------------------------------------------------------------------
-  -- `a34r_breath` (E 冰霜之息: a linear spray widening from 150 to 500 as it flies; loops, faces its motion). A wall
-  -- of frost: cold mist and snow streaks left in the world, a pale glow at its front, puffs growing as they drift.
-  E.a34r_breath = function(L)
-    return L.system({
-      name = "NS_gen_a34r_breath",
-      comment = "A34 E frost breath: pale glow at the front, cold mist and snow left in the world, growing as they drift; loops.",
-      props = { "Color Tint = (0.55, 0.85, 1.0, 1.0)" },
-      loop = "Infinite", dur = 1.0,
-      bounds = "box(-1500.0, -1500.0, -50.0, 1500.0, 1500.0, 400.0)",
-      emitters = {
-        L.glow({ name = "NE_Front", comment = "Pale glow 300 cm at the front.", material = "gen_glow", life = 0.08, rate = 25, loop = "Infinite", z = 80, camera = 20, from = 300, to = 280,
-          color = c(ICE, 0.6, "0.8") }),
-        mist(L, { name = "NE_Mist", comment = "30 mist puffs a second left behind, growing.", rate = 30, loop = "Infinite", world = true, z = 70, shape = sphere(L, 120),
-          size = { 150, 420 }, life = { 0.5, 0.75 }, alpha = "0.55",
-          vel = "AddVelocity(VelocityMode = FromPoint, RandomnessMode = SimulationDefaults, VelocitySpeed = RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = 60.0, Maximum = 160.0));" }),
-        sparkles(L, { name = "NE_Snow", comment = "30 snowflakes a second left behind.", rate = 30, loop = "Infinite", world = true, z = 80, shape = sphere(L, 160), up = -30, size = 24 }),
-      },
-    })
-  end
-
-  -- -----------------------------------------------------------------------------------------------------------------
-  -- `a34t_godray` (R 急速冷卻 status on her: her skills come back fast). Winter around her: snow falling round her and a
-  -- cold glow; loops (no ground marks: vfx shape inventory 2026-11-12).
-  E.a34t_rapid_cool = function(L)
-    -- (batch 171) ALICE's NS_SmokeBuff_L: cold chevrons rising round her (her skills come back fast), frost glow, smoke.
-    return K.abuff(L, { name = "NS_gen_a34t_rapid_cool", comment = "A34 R rapid cooling (ALICE SmokeBuff_L): dark disc and frost glow under, smoke, cold chevrons rising, flares; loops.",
-      tint = { 0.45, 0.8, 1.0 }, col = { 0.3, 1.4, 4.0 }, symbol = "gen_alice_chevrons" })
-  end
-
-  -- -----------------------------------------------------------------------------------------------------------------
-  -- `a34t_debuff` (R magic-resistance shred stacks on enemies she hits). Brittle with cold: pale violet-blue ice
-  -- shards drifting off him and a faint ring; loops, small.
-  E.a34t_brittle = function(L)
-    return L.system({
-      name = "NS_gen_a34t_brittle",
-      comment = "A34 R resist shred: pale violet-blue ice shards drifting off, loops, small. No ring (vfx shape inventory 2026-11-12).",
-      props = { "Color Tint = (0.45, 0.35, 1.0, 1.0)" },
-      loop = "Infinite", dur = 1.0,
-      bounds = "box(-180.0, -180.0, -20.0, 180.0, 180.0, 260.0)",
-      emitters = {
-        L.sparks({ name = "NE_Shards", comment = "4 ice shards a second drifting off.", rate = 4, loop = "Infinite", z = 90, radius = 40, speed = { 30, 80 }, up = 50, drag = 1.0,
-          life = { 0.4, 0.6 }, size = { 8, 26 }, color = L.rgb(1.6, 1.6, 3.4, L.FADE), camera = 30 }),
-      },
-    })
-  end
 end
