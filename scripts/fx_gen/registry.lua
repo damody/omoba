@@ -46,7 +46,9 @@ return {
   -- particle effects of this kind: left as they are).
   a07w_cast = { system = "NS_gen_a07w_unscathed", tint = { 1.0, 0.8, 0.3 } },
   a07d_cast = { system = "NS_gen_a07d_rouse", tint = { 1.0, 0.08, 0.03 } },
-  b04e_impact = { system = "NS_gen_b04w_fire_hit", tint = { 1.0, 0.32, 0.04 } },
+  -- r22: 伊達 W (FangSlash motion) holds the blade over his shoulder until 0.1 s after the cast cue and cuts 3 frames
+  -- later (r21 frames 360 -> 363); the blaze and its hit wait for the cut.
+  b04e_impact = { system = "NS_gen_b04w_fire_hit", tint = { 1.0, 0.32, 0.04 }, delay = 0.1 },
   -- Batch 5: built-in events and the built-in crowd control / shield (OmUnitActor SyncStatusCue fallbacks).
   fx_level_up = { system = "NS_gen_level_up", tint = { 1.0, 0.78, 0.25 } },
   fx_recall = { system = "NS_gen_recall", tint = { 0.25, 0.65, 1.0 } },
@@ -94,7 +96,7 @@ return {
   a13t_render_black = { system = "NS_gen_a13d_shadow", tint = { 0.5, 0.4, 1.0 } },
   -- B04 伊達政宗 (effects_date.lua): the one-eyed dragon's fire and the Tanegashima's black powder.
   b04w_path = { system = "NS_gen_b04w_dash", tint = { 1.0, 0.32, 0.04 } },
-  b04e_blast = { system = "NS_gen_b04e_blaze", tint = { 1.0, 0.32, 0.04 } },
+  b04e_blast = { system = "NS_gen_b04e_blaze", tint = { 1.0, 0.32, 0.04 }, delay = 0.1 }, -- r22: waits for the cut (b04e_impact)
   b04t_shot = { system = "NS_gen_b04t_shot", tint = { 1.0, 0.6, 0.15 } },
   b04t_gun_model = { system = "NS_gen_b04t_matchlock", tint = { 1.0, 0.45, 0.1 } },
   b04t_title = { system = "NS_gen_b04t_awake", tint = { 1.0, 0.45, 0.1 } }, -- 伊達 review 2026-11-15: the ult start had no picture
