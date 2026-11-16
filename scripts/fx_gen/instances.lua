@@ -124,4 +124,10 @@ return {
   -- A flat-topped dark patch for scorch (method 6.6: a dark layer needs a flat-top mask): the beam shape made wider
   -- than the sprite, so its mask stays above 0.75 to the edge, frayed by the noise; no core.
   shape_scorch = { parent = "M_OmFxShape", textures = { Noise = "T_fx_alice_noise" }, scalars = { Shape = 3, Width = 4.0, Edge = 0.0, Core = 0, Distort = 0.18, Erode = 0.5, NScale = 1.6 } },
+  -- A round flat-topped dark disc (method 6.6; 村上 r5): T_fx_dark_disc, white to r 0.7 (its edge wobbling a little)
+  -- then a smooth fall to 0.96, through M_OmFxDark (r5e: Modulate, the particle colour multiplies the floor; through
+  -- M_OmFxSprite the fog's blue-grey in-scatter covered it, acceptance-murakami-r5d 中 1).
+  -- No M_OmFxShape shape is flat-topped: shape_scorch (the beam widened) showed square slabs (r5), the ring mask
+  -- |r - (1 - Width)| / Width left the centre empty at Width 0.5 (r5b) and is the glow's cone at 1.0 (r5c).
+  dark_flat = { parent = "M_OmFxDark", texture = "T_fx_dark_disc", scalars = {} },
 }

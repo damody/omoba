@@ -69,6 +69,8 @@ M.IMAGES = {
   -- 伊達's and 真田's own fires (2026-11-16, no repeats): a dragon tongue crawling the floor; spears of fire rising
   -- straight to a point (r16; the angular crystal and the soft tongue before it were refused).
   date_fire = { cols = 4, gain = 1.0 }, sanada_fire = { cols = 4, gain = 1.0 },
+  -- A flat-topped round disc for dark layers (method 6.6, 村上 r5c): drawn by a script, white to r 0.7, soft to 0.96.
+  dark_disc = { gain = 1.0, mono = 1 },
   -- Family crests (家紋) for buffs over the head (2026-11-16 user review): white on black, tinted per hero.
   kamon_honda = { gain = 1.0, mono = 1 },
   kamon_sanada = { gain = 1.0, mono = 1 },

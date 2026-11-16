@@ -22,6 +22,18 @@ local BANNER = { 4.0, 2.7, 0.7 } -- morale
 local DUST = "float4(0.45, 0.37, 0.28, %s)" -- alpha-blended
 
 local function rgb(c, a, k) k = (k or 1.0) * 0.6 return ("float4(%s, %s, %s, %s)"):format(c[1] * k, c[2] * k, c[3] * k, a) end
+-- r5 (acceptance-murakami-r4 中 2, method 6.6): his dark layers never showed: gen_shape_dark's soft mask averages ~0.21.
+-- Every broken-ground layer is the flat-topped gen_dark_flat (as 伊達's scorch, seen), 90 % or more, a cooler near
+-- black so it parts from the warm floor; an area-wide shade keeps its own lighter alpha (o.light).
+-- r5e (acceptance-murakami-r5d 中 1: blue-grey, his forbidden colour): gen_dark_flat now multiplies the floor
+-- (M_OmFxDark), so SCORCHED is a warm scorched-brown multiplier, not a near-black colour.
+local SCORCHED = { 0.5, 0.36, 0.24 }
+local function dark(o)
+  o.material = o.material or "gen_dark_flat"
+  o.rgb = SCORCHED
+  if not o.light then o.alpha = math.max(o.alpha or 0.9, 0.9) end
+  return F.dark(o)
+end
 
 return function(E)
   local L = require("fx_gen.lib")
@@ -101,8 +113,8 @@ return function(E)
       bounds = ("box(%s, %s, -20.0, %s, %s, 600.0)"):format(-r - 200, -r - 200, r + 200, r + 200),
       emitters = {
         F.debug_range(math.floor(r * 78 / 100 + 0.5)),
-        F.dark({ name = "NE_Broken", comment = "The floor broken dark round the axe, 75 %, 1.3 s.", from = r * 0.9, to = r * 1.0, life = 1.3, alpha = 0.75, rgb = DARK, z = 12 }),
-        F.dark({ name = "NE_Shade", comment = "The whole area pressed a little darker, 35 %, 0.9 s.", from = edge * 0.95, to = edge, life = 0.9, alpha = 0.35, rgb = DARK, z = 12 }),
+        dark({ name = "NE_Broken", comment = "The floor broken dark round the axe, 75 %, 1.3 s.", from = r * 0.9, to = r * 1.0, life = 1.3, alpha = 0.75, rgb = DARK, z = 12 }),
+        dark({ name = "NE_Shade", light = true, comment = "The whole area pressed darker, 50 %, 0.9 s (r5: 35 % never read).", from = edge * 0.95, to = edge, life = 0.9, alpha = 0.5, rgb = DARK, z = 12 }),
         seams({ name = "NE_Seams", comment = "7 short seams of amber light radiating from the axe, 0.9 s (r1: half-radius-long ones read as lightning).", n = 7, r = r * 0.16, len = r * 0.24, life = 0.9, k = 0.7 * k }),
         F.shape({ name = "NE_Strike", comment = "Amber strike flash 300 cm at the axe, 0.1 s (r2: near white).", material = "gen_shape_glow", z = 30, camera = 30, life = 0.1, from = 240, to = 340,
           color = rgb(AMBER, F.FADE, 0.55 * k) }),
@@ -139,11 +151,11 @@ return function(E)
       dur = 1.2,
       bounds = "box(-400000.0, -400000.0, -20000.0, 400000.0, 400000.0, 40000.0)",
       emitters = {
-        F.dark({ name = "NE_Scuff", comment = "Dark scuff 260 cm where he pushed off, 0.9 s.", from = 240, to = 280, life = 0.9, alpha = 0.75, rgb = DARK, z = 12 }),
+        dark({ name = "NE_Scuff", comment = "Dark scuff 260 cm where he pushed off, 0.9 s.", from = 240, to = 280, life = 0.9, alpha = 0.75, rgb = DARK, z = 12 }),
         dust({ name = "NE_Kick", comment = "12 dust puffs kicked out from his feet.", count = 12, r = 50, speed = { 300, 560 }, from = 130, to = 190, life = { 0.7, 0.9 }, alpha = 0.8 }),
-        L.emitter({ name = "NE_Steps", comment = "3 cracked footfalls 150 cm along the leap, dark, 0.9 s.", material = "gen_shape_dark", life = 0.9, count = 3, dur = 1.2, world = true, face = "ground", sort = -1,
+        L.emitter({ name = "NE_Steps", comment = "3 cracked footfalls 150 cm along the leap, dark, 0.9 s (r5: flat-topped gen_dark_flat, 92 %, 6.6).", material = "gen_dark_flat", life = 0.9, count = 3, dur = 1.2, world = true, face = "ground", sort = -1,
           spawn = { ("Position Particles.Position = hlsl { %s };"):format(step:format("12.0")), "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };" },
-          update = { "Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 150.0 * User.Scale };", L.color(L.rgb(DARK[1], DARK[2], DARK[3], "0.7 * " .. F.HOLD)) } }),
+          update = { "Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 150.0 * User.Scale };", L.color(L.rgb(SCORCHED[1], SCORCHED[2], SCORCHED[3], "0.92 * " .. F.HOLD)) } }),
         L.emitter({ name = "NE_StepCracks", comment = "A thin amber seam in each footfall (r3b: a shard read as a gold crystal).", material = "gen_shape_streak_red", life = 0.7, count = 3, dur = 1.2, world = true, face = "ground",
           spawn = { ("Position Particles.Position = hlsl { %s };"):format(step:format("13.0")), "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };" },
           update = { "Vector2 Particles.SpriteSize = hlsl { float2(8.0, 80.0) * User.Scale };", L.color(rgb(AMBER, "0.5 * " .. F.HOLD, 0.6)) } }),
@@ -168,7 +180,7 @@ return function(E)
         F.debug_range(800, 1.0, true),
         F.shape({ name = "NE_Edge", comment = "Faint rust edge at the aura's real radius (800), breathing.", material = "gen_shape_ring", face = "ground", z = 5, life = 1.0, rate = 1.5,
           loop = "Infinite", from = edge * 0.99, to = edge, rot = "random", color = rgb(RUST, "0.35 * " .. F.PULSE) }),
-        F.dark({ name = "NE_Shade", comment = "Dark 200 cm at his feet.", from = 200, to = 200, life = 1.0, rate = 2, loop = "Infinite", alpha = 0.35, rgb = DARK, z = 12, curve = "0.8 + 0.2 * " .. F.PULSE }),
+        dark({ name = "NE_Shade", light = true, comment = "Dark 240 cm at his feet, 60 % (r5: 35 % never read; a passive, so not full).", from = 240, to = 240, life = 1.0, rate = 2, loop = "Infinite", alpha = 0.6, rgb = DARK, z = 12, curve = "0.8 + 0.2 * " .. F.PULSE }),
         L.emitter({ name = "NE_Seams", comment = "Rust wedge cracks at his feet, 6 a second, breathing (r3: bolts read as lightning; r3b: thin seams, no white core).", material = "gen_shape_streak_red", life = 0.9, rate = 6, loop = "Infinite", dur = 1.0, face = "ground",
           spawn = { L.pos(0, 0, 4), "ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = 60.0, DiscCoverage = 1.0);", SPIN },
           update = { ("Vector2 Particles.SpriteSize = hlsl { float2(7.0, 60.0) * %s };"):format(L.S), L.color(rgb(RUST, "0.6 * " .. F.PULSE)) } }),
@@ -212,6 +224,8 @@ return function(E)
       loop = "Infinite", dur = 1.0,
       bounds = "box(-120.0, -120.0, -20.0, 120.0, 120.0, 300.0)",
       emitters = {
+        -- 2026-11-16 user review (item 11): the murakami crest floating over the head while the buff lasts.
+        F.kamon({ clan = "murakami", z = 255, size = 68, color = { 1.0, 0.5, 0.1 } }), -- r5 (acceptance-murakami-r4 中 1: at 225 the name plate hid its lower half, thin on the stone road): higher, bigger
         F.shape({ name = "NE_Breath", comment = "Gold glow 150 cm on the floor, breathing, 2 s each.", material = "gen_shape_glow", face = "ground", z = 4, life = 2.0, rate = 0.8,
           loop = "Infinite", from = 140, to = 160, color = rgb(BANNER, "0.4 * " .. F.PULSE) }),
         F.fling({ name = "NE_Motes", comment = "1.5 gold motes a second rising.", rate = 1.5, loop = "Infinite", shape = "ring", radius = 45, z = 30, speed = { 5, 15 }, up = 160,
@@ -239,7 +253,8 @@ return function(E)
       emitters = {
         F.debug_range(340, 1.2),
         -- The fall.
-        F.dark({ name = "NE_Shadow", comment = "Its shadow growing on the floor 60 -> 220 cm as it falls.", from = 60, to = 220, life = T, alpha = 0.55, rgb = DARK, z = 12, curve = F.AGE }),
+        -- r5e (acceptance-murakami-r5d 中 2: ten strikes in the air at once laid a falling shadow and a broken floor each,
+        -- ~11 dark discs over the whole screen): no falling shadow; the broken floor is short (below).
         L.emitter({ name = "NE_Rock", comment = "A rock 90 cm falling from 800 cm, landing at 0.45 s.", material = "gen_shape_rock", life = T, count = 1, dur = 1.4, camera = 20, sort = 2,
           spawn = { L.pos(0, 0, 800), SPIN },
           update = { ("Position Particles.Position = hlsl { float3(0.0, 0.0, 800.0 * (1.0 - %s * %s) + 40.0) * User.Scale };"):format(fall, fall),
@@ -251,7 +266,7 @@ return function(E)
             ("Vector2 Particles.SpriteSize = hlsl { float2(40.0, 180.0) * %s };"):format(L.S), L.color(rgb(AMBER, "0.6 * " .. fall, 0.8)) } }),
         -- The landing.
         F.shape({ name = "NE_Flash", comment = "Landing: amber flash 240 cm.", material = "gen_shape_glow", at = T, life = 0.1, z = 30, camera = 30, from = 200, to = 260, color = rgb(AMBER, F.FADE) }),
-        F.dark({ name = "NE_Broken", comment = "Landing: broken floor 260 cm, 0.7 s.", at = T, from = 240, to = 270, life = 0.7, alpha = 0.6, rgb = DARK, z = 12 }),
+        dark({ name = "NE_Broken", comment = "Landing: broken floor 180 cm, 0.3 s (r5e: 260 cm for 0.7 s, about 3 at once).", at = T, from = 170, to = 190, life = 0.3, alpha = 0.6, rgb = DARK, z = 12 }),
         slabs({ name = "NE_Slabs", comment = "Landing: 2 rock slabs heaving up out of the floor (r2: 5 with amber shards, ten strikes at once filled the screen).", n = 2, r = 70, h = 100, at = T, life = 0.6, sort = 2, color = rgb(ROCK, "1.0", 1.0 / 0.6) }),
         F.shape({ name = "NE_Shock", comment = "Landing: shock ring 100 cm -> the 340 edge in 0.25 s.", material = "gen_shape_ring", face = "ground", z = 5, at = T, life = 0.25,
           from = 100, to = edge, ease = "out", rot = "random", color = rgb(AMBER, F.FADE, 0.6) }),
@@ -273,8 +288,8 @@ return function(E)
       bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 200.0)",
       emitters = {
         -- r3b: gen_shape_dark discs in this loop did not show on the unit; the soft dark the shared slow uses does.
-        L.ground({ name = "NE_Sunk", comment = "Dark sunk ground 280 cm under its feet, 85 % (r3b: 170 hid under the selection ring).", material = "gen_alice_dark", life = 0.1, rate = 10,
-          loop = "Infinite", dur = 1.0, from = 280, to = 280, z = 12, sort = -1, color = L.rgb(DARK[1], DARK[2], DARK[3], "0.85") }),
+        L.ground({ name = "NE_Sunk", comment = "Dark sunk ground 280 cm under its feet, 85 % (r3b: 170 hid under the selection ring).", material = "gen_dark_flat", life = 0.1, rate = 10, -- r5: flat-topped, 92 %, cooler (6.6)
+          loop = "Infinite", dur = 1.0, from = 300, to = 300, z = 12, sort = -1, color = L.rgb(SCORCHED[1], SCORCHED[2], SCORCHED[3], "0.92") }),
         F.fling({ name = "NE_Chips", comment = "2 rock chips a second settling round the feet.", material = "gen_shape_rock", tumble = 300, keep = true, rate = 3, loop = "Infinite", z = 40,
           radius = 70, shape = "ring", speed = { 10, 40 }, up = 60, drag = 1.0, gravity = 900, life = { 0.4, 0.6 }, size = { 16, 26 }, color = rgb(ROCK, F.HOLD, 1.0 / 0.6) }),
         dust({ name = "NE_Dust", comment = "2 low puffs of dust a second.", rate = 2, loop = "Infinite", dur = 1.0, r = 60, speed = { 20, 60 }, from = 110, to = 160, life = { 0.8, 1.0 }, alpha = 0.5, z = 15 }),
@@ -288,15 +303,27 @@ return function(E)
   E.b29t_channel = function(_)
     return L.system({
       name = "NS_gen_b29t_channel",
-      comment = "B29 大地震撼 channel on him (2026-11-15, r3): amber glow at the axe hands, the ground broken dark at his feet, low dust, wedge cracks opening; loops.",
-      props = { "Color Tint = (1.0, 0.5, 0.15, 1.0)" },
+      comment = "B29 大地震撼 channel on him (2026-11-15, r3; r5): amber seams cracking open over his whole body on a dark of their own, rock chips lifting off the ground round him, amber glow at the axe hands, the ground broken dark at his feet, low dust, wedge cracks opening; loops.",
+      props = { "Color Tint = (1.0, 0.5, 0.15, 1.0)", L.BODY_MESH },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-250.0, -250.0, -20.0, 250.0, 250.0, 300.0)",
       emitters = {
+        -- r5 (acceptance-murakami-r4 中 3, 7.5: the ultimate on him is his alone; r3-r4 only a glow at the hands): the earth's
+        -- light breaking out of him as out of the ground, on a dark of its own, and the ground's rocks rising round him.
+        L.emitter({ name = "NE_BodyShade", comment = "10 dark patches a second on his body, 45 cm, 60 %: the dark the seams read on.", material = "gen_shape_dark", life = { 0.35, 0.5 },
+          rate = 10, loop = "Infinite", gpu = true, camera = 22, sort = 1,
+          spawn = { L.ON_BODY, SPIN }, update = { ("Vector2 Particles.SpriteSize = hlsl { float2(45.0, 45.0) * %s };"):format(L.S),
+            L.color("float4(0.04, 0.03, 0.03, 0.6 * sin(Particles.NormalizedAge * 3.14159))") } }),
+        L.emitter({ name = "NE_BodySeams", comment = "22 amber seams a second cracking open over his body, 8 x 44 cm, flickering out.", material = "gen_shape_streak_red", life = { 0.25, 0.4 },
+          rate = 22, loop = "Infinite", gpu = true, camera = 26, sort = 2,
+          spawn = { L.ON_BODY, SPIN }, update = { ("Vector2 Particles.SpriteSize = hlsl { float2(8.0, 44.0) * (0.6 + 0.8 * frac(Particles.MaterialRandom * 13.7)) * %s };"):format(L.S),
+            L.color(rgb(AMBER, "saturate(3.0 * (1.0 - Particles.NormalizedAge))", 0.8)) } }),
+        F.fling({ name = "NE_Lift", comment = "5 rock chips a second lifting off the ground round him, hanging, 18-30 cm.", material = "gen_shape_rock", tumble = 120, keep = true, rate = 5, loop = "Infinite",
+          shape = "ring", radius = 120, z = 10, speed = { 5, 20 }, up = 160, drag = 2.0, life = { 0.9, 1.2 }, size = { 18, 30 }, color = rgb(ROCK, F.HOLD, 1.0 / 0.6) }),
         F.shape({ name = "NE_Hands", comment = "Amber glow 80 cm at the axe hands, breathing.", material = "gen_shape_glow", x = 30, z = 100, camera = 30, life = 1.0, rate = 2, loop = "Infinite",
           from = 80, to = 100, color = rgb(AMBER, "0.55 * " .. F.PULSE) }),
-        L.ground({ name = "NE_Broken", comment = "Ground broken dark 460 cm at his feet, 75 % (r3b: 300 hid under the channel ring; gen_shape_dark did not show in the loop).", material = "gen_alice_dark", life = 0.1, rate = 10,
-          loop = "Infinite", dur = 1.0, from = 460, to = 460, z = 12, sort = -1, color = L.rgb(DARK[1], DARK[2], DARK[3], "0.75") }),
+        L.ground({ name = "NE_Broken", comment = "Ground broken dark 460 cm at his feet, 75 % (r3b: 300 hid under the channel ring; gen_shape_dark did not show in the loop).", material = "gen_dark_flat", life = 0.1, rate = 10, -- r5: flat-topped, 92 %, cooler (6.6)
+          loop = "Infinite", dur = 1.0, from = 460, to = 460, z = 12, sort = -1, color = L.rgb(SCORCHED[1], SCORCHED[2], SCORCHED[3], "0.92") }),
         L.emitter({ name = "NE_Cracks", comment = "Thin amber seams opening round his feet, 3 a second.", material = "gen_shape_streak_red", life = 0.8, rate = 3, loop = "Infinite", dur = 1.0, face = "ground",
           spawn = { L.pos(0, 0, 4), "ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = 170.0, DiscCoverage = 0.3);", SPIN },
           update = { ("Vector2 Particles.SpriteSize = hlsl { float2(7.0, 70.0) * %s };"):format(L.S), L.color(rgb(AMBER, "0.5 * " .. F.PULSE, 0.6)) } }),
@@ -338,7 +365,7 @@ return function(E)
       dur = 0.8,
       bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 300.0)",
       emitters = {
-        F.dark({ name = "NE_Broken", comment = "Floor broken dark 240 cm, 0.5 s (r3b: 150 hid under the selection ring).", from = 230, to = 250, life = 0.5, alpha = 0.7, rgb = DARK, z = 12 }),
+        dark({ name = "NE_Broken", comment = "Floor broken dark 240 cm, 0.5 s (r3b: 150 hid under the selection ring).", from = 230, to = 250, life = 0.5, alpha = 0.7, rgb = DARK, z = 12 }),
         F.shape({ name = "NE_Flash", comment = "Small amber flash 70 cm at the chest, 0.08 s.", material = "gen_shape_glow", z = 70, camera = 40, life = 0.08, from = 60, to = 80, color = rgb(AMBER, F.FADE, 0.5) }),
         chips({ name = "NE_Chips", comment = "3 chips.", count = 3, r = 30, speed = { 120, 260 }, up = 300, size = { 12, 20 } }),
         dust({ name = "NE_Dust", comment = "2 low dust puffs.", count = 2, r = 30, speed = { 100, 200 }, from = 90, to = 130, life = { 0.5, 0.7 }, alpha = 0.55, z = 15 }),

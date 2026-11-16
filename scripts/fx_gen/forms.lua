@@ -106,7 +106,7 @@ end
 -- camera, sort.
 function F.dark(o)
   local c = o.rgb or { 0.03, 0.02, 0.02 }
-  return F.shape({ name = o.name, comment = o.comment, material = "gen_shape_dark", life = o.life, count = o.count, at = o.at,
+  return F.shape({ name = o.name, comment = o.comment, material = o.material or "gen_shape_dark", life = o.life, -- o.material: gen_shape_scorch is flat-topped (method 6.6) count = o.count, at = o.at,
     rate = o.rate, loop = o.loop, dur = o.dur, face = o.face or "ground", x = o.x, y = o.y, z = o.z or 2, from = o.from, to = o.to, ease = o.ease,
     camera = o.camera, sort = o.sort or -1, color = L.rgb(c[1], c[2], c[3], ("%s * %s"):format(num(o.alpha or 0.6), o.curve or F.HOLD)) })
 end

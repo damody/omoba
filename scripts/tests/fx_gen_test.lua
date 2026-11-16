@@ -168,7 +168,7 @@ end
 -- Procedural shapes (M_OmFxShape) have no pixels to show; smooth gradients (a soft glow) hide them, so they are exempt.
 -- Enforced on the redesigned systems (comment "redesign 2026-11-13"); the older ones are counted, to be redone.
 local PX_PER_CM=1.33
-local SMOOTH={T_fx_soft_glow=true,T_fx_alice_glow=true,T_fx_alice_round=true,T_fx_alice_modglow=true,T_fx_glow_tracer=true}
+local SMOOTH={T_fx_soft_glow=true,T_fx_alice_glow=true,T_fx_alice_round=true,T_fx_alice_modglow=true,T_fx_glow_tracer=true,T_fx_dark_disc=true}
 local instances=require('fx_gen.instances')
 local function frame_px(mat)
   local own=mat:match('/MI_gen_([%w_]+)%.')
