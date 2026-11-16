@@ -347,7 +347,9 @@ local function bake_args(row,plan,face_frame,turn,smooth)
     if styles.FACE_POLE[plan.style.weapon]then args[#args+1]='--face-weapon'
     -- Every other weapon (and bare hands): the shoulders-to-striking-hand line onto the front at the contact; the dummy
     -- stands beside the person in the video, so the hips alone strike sideways (2026-11-11 trial heroes).
-    else add('--face-strike',plan.style.hand or'r')end
+    -- A bow shoots along the bow arm: the drawing hand sits at the cheek, so the shoulders-to-it line ran sideways and turned
+    -- 玉子 60-90 degrees off her target (acceptance-tamako-r4g 嚴 3). The bow hand onto the front instead.
+    else add('--face-strike',(plan.style.weapon=='bow'or plan.style.weapon=='short_bow')and'l'or plan.style.hand or'r')end
   else add('--face',row.face)end
   if turn then add('--face-turn',('%.1f'):format(turn))end
   return args
