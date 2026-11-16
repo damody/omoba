@@ -50,8 +50,40 @@ return function(E)
         ("AddVelocity(VelocityMode = FromPoint, RandomnessMode = SimulationDefaults, VelocitySpeed = RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = %s, Maximum = %s));"):format(L.num((o.speed or { 0, 20 })[1]), L.num((o.speed or { 0, 20 })[2])),
         ("AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, %s));"):format(L.num(o.up or 0)) },
       update = { "GravityForce(Gravity = (0.0, 0.0, -900.0));", F.SOLVE,
-        ("Vector2 Particles.SpriteSize = hlsl { float2(0.7, 1.0) * %s * (1.0 - 0.4 * Particles.NormalizedAge) * %s };"):format(L.num(o.size or 12), L.S),
+        -- o.size {min, max} (7.6: sizes 3-4 x apart), or one size.
+        ("Vector2 Particles.SpriteSize = hlsl { float2(0.7, 1.0) * %s * (1.0 - 0.4 * Particles.NormalizedAge) * %s };"):format(type(o.size) == "table"
+          and ("lerp(%s, %s, frac(Particles.MaterialRandom * 9.7))"):format(L.num(o.size[1]), L.num(o.size[2])) or L.num(o.size or 12), L.S),
         L.color(rgb(VENOM, F.FADE, 0.9)) } })
+  end
+  -- 7.6 leaves in a burst, sizes {min, max} (3-4 x apart), flipping 540 degrees a life: from a ring of radius r at z,
+  -- radial speed {min, max} (negative: drawn in toward her), a tangential push, a rise. o: name, comment, count, at, r, z,
+  -- radial, tangent, up, drag, noise, life, size, col, k.
+  local function leaf_burst(o)
+    local update = { ("Drag(UseLinearDrag = true, Drag = %s, IgnoreMass = true);"):format(L.num(o.drag or 1.0)) }
+    if o.noise then update[#update + 1] = F.noise(o.noise, 3) end
+    update[#update + 1] = F.SOLVE
+    update[#update + 1] = "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 + Particles.NormalizedAge * 540.0 };"
+    update[#update + 1] = ("Vector2 Particles.SpriteSize = hlsl { float2(0.5, 1.0) * lerp(%s, %s, frac(Particles.MaterialRandom * 9.7)) * %s };"):format(L.num(o.size[1]), L.num(o.size[2]), L.S)
+    update[#update + 1] = L.color(rgb(o.col or DEEP, o.a or F.PULSE, o.k or 1.0))
+    return L.emitter({ name = o.name, comment = o.comment, material = "gen_shape_shard", life = o.life, count = o.count, at = o.at, dur = 1.4, camera = 25,
+      spawn = { L.pos(0, 0, o.z or 40),
+        ("ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = %s);"):format(L.num(o.r)),
+        ("Vector Particles.Velocity = hlsl { (normalize(float3(Particles.Position.xy, 0.001)) * lerp(%s, %s, frac(Particles.MaterialRandom * 7.31)) + normalize(float3(-Particles.Position.y, Particles.Position.x, 0.001)) * %s + float3(0.0, 0.0, %s)) * User.Scale };")
+          :format(L.num(o.radial[1]), L.num(o.radial[2]), L.num(o.tangent or 0), L.num(o.up or 0)), SPIN },
+      update = update })
+  end
+  -- 7.6 small motes drifting and wandering (curl noise), sizes {min, max}, turning. o: name, comment, count, at, z, r,
+  -- speed {min, max}, up, noise, life, size, color.
+  local function motes(o)
+    return L.emitter({ name = o.name, comment = o.comment, material = "gen_shape_glow", life = o.life, count = o.count, at = o.at, dur = 1.4, camera = o.camera or 25,
+      spawn = { L.pos(0, 0, o.z or 100),
+        ("ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = %s);"):format(L.num(o.r or 40)),
+        ("AddVelocity(VelocityMode = FromPoint, RandomnessMode = SimulationDefaults, VelocitySpeed = RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = %s, Maximum = %s));"):format(L.num(o.speed[1]), L.num(o.speed[2])),
+        ("AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, %s));"):format(L.num(o.up or 0)), SPIN },
+      update = { "Drag(UseLinearDrag = true, Drag = 1.5, IgnoreMass = true);", F.noise(o.noise or 100, 3), F.SOLVE,
+        "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 + Particles.NormalizedAge * 200.0 };",
+        ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(%s, %s, frac(Particles.MaterialRandom * 9.7)) * %s };"):format(L.num(o.size[1]), L.num(o.size[2]), L.S),
+        L.color(o.color) } })
   end
   -- A shot from her bow over the attack's whole flight (7.5: an archer's shot must be seen, with a tail).
   local function shot(name, comment, col, head_col, w, head, extra)
@@ -112,17 +144,35 @@ return function(E)
   E.a02w_poison_number = function(_)
     return L.system({
       name = "NS_gen_a02w_poison_number",
-      comment = "A02 venom arrow hit (redesign 2026-11-16; r1h: it stands in for the shared fx_hit, at its size): yellow-green flash 140 cm round a violet-black core 45 cm, 14 venom drops splashing and falling; 0.5 s.",
+      comment = "A02 venom arrow hit (redesign 2026-11-16; r1h: it stands in for the shared fx_hit, at its size; r1k 7.6): yellow-green rays 120 cm round a small venom core, a flat violet-black venom core 45 cm, venom drops flung out and falling near and far, venom mist and bubbles lingering, a short yellow-green light; 0.6 s.",
       props = { "Color Tint = (0.6, 1.0, 0.1, 1.0)" },
-      dur = 0.8,
+      dur = 0.9,
       bounds = "box(-300.0, -300.0, -20.0, 300.0, 300.0, 300.0)",
       emitters = {
         -- r1h (acceptance-inahime-r1g 中 1): with 蠍毒箭 on the splash replaces the shared 150 cm fx_hit star, so it is as big.
-        F.shape({ name = "NE_Flash", comment = "Yellow-green flash 140 cm at the chest, 0.15 s.", material = "gen_shape_glow", z = 100, camera = 40, life = 0.15, from = 110, to = 150,
-          color = rgb(VENOM, "0.9 * " .. F.FADE, 1.0) }),
-        F.shape({ name = "NE_Core", comment = "Violet-black venom core 45 cm, 0.18 s.", material = "gen_shape_dark", z = 100, camera = 42, life = 0.18, from = 40, to = 50,
-          color = L.rgb(0.12, 0.03, 0.14, "0.9 * " .. F.HOLD) }),
-        drops({ name = "NE_Splash", comment = "14 venom drops splashing out and falling.", count = 14, z = 100, r = 12, speed = { 220, 420 }, up = 200, life = { 0.4, 0.55 }, size = 22 }),
+        -- r1k (7.6 第 7 條, audit 2026-11-16): the untextured 140 cm flash over the foe's chest (it washed the violet-black
+        -- core out, r1j 3) became yellow-green rays (F.flare) round a 25 cm core of 2 frames; the core drawn flat-topped
+        -- and dark (M_OmFxDark, method 6.6) in front of the rays; the drops flung out and falling in two sets (r1j 2:
+        -- they bunched up and rose); venom mist and bubbles lingering, a short light.
+        F.shape({ name = "NE_Glint", comment = "Small yellow-green venom core 25 cm at the chest, 0.05 s (2 frames).", material = "gen_shape_glow", z = 100, camera = 50, life = 0.05, from = 25, to = 20,
+          color = rgb(VENOM, F.FADE, 0.8) }),
+        F.flare({ name = "NE_Flare", comment = "Yellow-green rays 120 cm at the chest, up in a frame, gone in 3 (7.6).", z = 100, camera = 45, size = 120, life = 0.1, color = VENOM, k = 0.5 }),
+        F.shape({ name = "NE_CoreFlat", comment = "Violet-black venom core 45 cm, flat-topped and dark (M_OmFxDark), in front of the rays, 0.18 s.", material = "gen_dark_flat", z = 100, camera = 60, sort = 3,
+          life = 0.18, from = 40, to = 50, color = L.rgb(0.12, 0.03, 0.14, "0.9 * " .. F.HOLD) }),
+        drops({ name = "NE_SplashOut", comment = "10 venom drops 8-24 cm flung out and falling, near (7.6: dense near).", count = 10, z = 100, r = 12, speed = { 300, 500 }, up = 60, life = { 0.4, 0.55 }, size = { 8, 24 } }),
+        drops({ name = "NE_SplashFar", comment = "4 venom drops 6-10 cm flung far and falling (7.6: sparse far).", count = 4, z = 100, r = 12, speed = { 500, 700 }, up = 80, life = { 0.45, 0.6 }, size = { 6, 10 } }),
+        L.emitter({ name = "NE_Mist", comment = "3 faint venom mist puffs 40 -> 80 cm lingering at the chest, wandering, from 0.1 s, 0.5 s (7.6 residue; no pool on the floor).", material = "gen_shape_glow", life = 0.5, count = 3, at = 0.1, dur = 1.0, sort = -1, camera = 20,
+          spawn = { L.pos(0, 0, 100), "ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = 25.0);",
+            "AddVelocity(VelocityMode = FromPoint, RandomnessMode = SimulationDefaults, VelocitySpeed = RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = 20.0, Maximum = 60.0));", SPIN },
+          update = { "Drag(UseLinearDrag = true, Drag = 2.0, IgnoreMass = true);", F.noise(60, 2), F.SOLVE,
+            ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(40.0, 80.0, Particles.NormalizedAge) * %s };"):format(L.S),
+            L.color(rgb(VENOM, "0.3 * " .. F.PULSE, 0.4)) } }),
+        L.emitter({ name = "NE_Bubbles", comment = "3 small venom bubbles rising off the wound, from 0.1 s.", material = "gen_shape_ring", life = { 0.4, 0.6 }, count = 3, at = 0.1, dur = 1.0, camera = 25,
+          spawn = { L.pos(0, 0, 95), "ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = 25.0);",
+            "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 60.0));" },
+          update = { F.SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(8.0, 16.0, Particles.NormalizedAge) * %s };"):format(L.S),
+            L.color(rgb(VENOM, "0.7 * " .. F.PULSE, 0.9)) } }),
+        F.light({ name = "NE_Light", comment = "A short yellow-green light 250 cm, 0.1 s (7.6).", z = 90, radius = 250, life = 0.1, color = { 0.5, 1.0, 0.1 }, k = 0.5 }),
       },
     })
   end
@@ -155,7 +205,7 @@ return function(E)
   E.a02e_wind_prayer = function(_)
     return L.system({
       name = "NS_gen_a02e_wind_prayer",
-      comment = "A02 風之祈 (redesign 2026-11-16): 24 jade wind streaks spiralling up round her, jade-white glow 70 cm at the chest, 8 leaves turning up; 0.8 s.",
+      comment = "A02 風之祈 (redesign 2026-11-16; r1k 7.6): 24 jade wind streaks spiralling up round her, then a jade-white glow 45 cm at the chest peaking, leaves flung out near and far, wind-pressed dust at her feet, jade motes and streaks lingering over her head; 1.0 s.",
       props = { "Color Tint = (0.6, 1.0, 0.8, 1.0)" },
       dur = 1.2,
       bounds = "box(-250.0, -250.0, -20.0, 250.0, 250.0, 380.0)",
@@ -163,9 +213,28 @@ return function(E)
         -- r1d (acceptance-inahime-r1c 輕 3: the streaks read white, the jade and the leaves were not seen): deep jade,
         -- bigger leaves.
         wind({ name = "NE_Spiral", comment = "24 deep jade wind streaks spiralling up from her feet (r1d: jade white read white).", count = 24, z = 20, r = 70, up = 380, speed = 300, life = { 0.45, 0.65 }, size = { 10, 110 }, col = DEEP, k = 1.1 }),
-        F.shape({ name = "NE_Heal", comment = "Jade-white glow 70 cm at her chest, 0.3 s (the heal).", material = "gen_shape_glow", z = 110, camera = 30, life = 0.3, from = 60, to = 80,
-          color = rgb(JADE, "0.6 * " .. F.PULSE, 0.9) }),
-        leaves({ name = "NE_Leaves", comment = "8 jade leaves 30 cm turning up on the wind (r1d: 20 cm were not seen).", count = 8, z = 30, r = 60, up = 260, life = { 0.6, 0.8 }, size = 30 }),
+        -- r1k (7.6, audit 2026-11-16): the wind climbs first and the heal comes at 0.12 s as it reaches her chest; the
+        -- untextured 70 cm glow down to 45 cm with a small size peak (no rays: radiant light at her chest reads holy, her
+        -- holiness is 1); the leaves flung out and up in two sets, wandering; wind-pressed dust at her feet; jade motes
+        -- and four streaks lingering over her head.
+        F.shape({ name = "NE_HealGlow", comment = "Jade-white glow 45 cm at her chest from 0.12 s, 0.3 s, a small size peak (the heal).", material = "gen_shape_glow", z = 110, camera = 30, at = 0.12, life = 0.3,
+          from = "40.0 * " .. F.peak(0.08, 0.4, 0.03), to = "50.0 * " .. F.peak(0.08, 0.4, 0.03), color = rgb(JADE, "0.45 * " .. F.PULSE, 0.9) }),
+        leaf_burst({ name = "NE_LeavesNear", comment = "8 jade leaves 12-40 cm flung out and up from 60 cm, flipping, wandering (7.6: near, dense).", count = 8, z = 30, r = 60, radial = { 120, 220 }, tangent = 180, up = 260,
+          noise = 120, life = { 0.6, 0.8 }, size = { 12, 40 } }),
+        leaf_burst({ name = "NE_LeavesFar", comment = "4 jade leaves 10-16 cm flung out wide from 140 cm (7.6: far, sparse).", count = 4, z = 40, r = 140, radial = { 200, 300 }, tangent = 150, up = 220,
+          noise = 120, life = { 0.6, 0.8 }, size = { 10, 16 } }),
+        L.emitter({ name = "NE_Dust", comment = "6 pale jade-grey wind-pressed dust puffs 50 -> 90 cm pushed out low to 120 cm, 0.5 s (ALICE smoke, turning; 7.6 ground, scattered, no ring).", material = "gen_alice_smoke",
+          life = { 0.45, 0.55 }, count = 6, dur = 1.2, sort = -1,
+          spawn = { L.pos(0, 0, 20), "ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = 30.0);",
+            "AddVelocity(VelocityMode = FromPoint, RandomnessMode = SimulationDefaults, VelocitySpeed = RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = 220.0, Maximum = 320.0));", SPIN },
+          update = { "Drag(UseLinearDrag = true, Drag = 3.0, IgnoreMass = true);", F.noise(60, 2), F.SOLVE,
+            "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 + Particles.NormalizedAge * 90.0 };",
+            ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(50.0, 90.0, Particles.NormalizedAge) * %s };"):format(L.S),
+            L.color("float4(0.55, 0.62, 0.58, 0.3 * sin(Particles.NormalizedAge * 3.14159))") } }),
+        motes({ name = "NE_Motes", comment = "10 jade motes 3-12 cm drifting round her head from 0.4 s, wandering, 0.5-0.6 s (7.6 residue).", count = 10, at = 0.4, z = 200, r = 50, speed = { 10, 40 }, up = 20,
+          noise = 100, life = { 0.5, 0.6 }, size = { 3, 12 }, color = rgb(JADE, F.PULSE, 0.9) }),
+        wind({ name = "NE_Crown", comment = "4 jade wind streaks still circling over her head from 0.4 s, fading over 0.6 s (7.6 residue).", count = 4, at = 0.4, z = 220, r = 50, up = 0, speed = 220,
+          life = { 0.55, 0.65 }, size = { 8, 80 }, a = "0.4" }),
       },
     })
   end
@@ -216,22 +285,46 @@ return function(E)
   E.a02t_fade = function(_)
     return L.system({
       name = "NS_gen_a02t_fade",
-      comment = "A02 融影術 cast (2026-11-16): 16 dark teal wind streaks drawn in toward her, dark teal smoke 160 cm wrapping her and clearing; 0.7 s.",
+      comment = "A02 融影術 cast (2026-11-16; r1k 7.6): wind-up — 16 dark teal streaks and leaves drawn in toward her; at 0.25 s she melts — a dark teal shadow collapsing on her, a 2-frame jade core in dark teal rays, the air folding in, a short teal light; a soft shadow spreading at her feet with teal wind blown out low; small teal haze and motes drifting up; 0.9 s.",
       props = { "Color Tint = (0.4, 1.0, 0.9, 1.0)" },
-      dur = 1.2,
+      dur = 1.4,
       bounds = "box(-300.0, -300.0, -20.0, 300.0, 300.0, 320.0)",
       emitters = {
+        -- r1k (7.6, audit 2026-11-16: 2 layers, no core, secondary, residue, ground or light; the 10 untextured teal glows
+        -- 90 -> 140 cm covered her, "no glow over her body"): three beats over 0.9 s.
+        -- 1. Wind-up (0-0.25 s): the streaks (NE_Inward) and leaves in two sets drawn in toward her.
+        leaf_burst({ name = "NE_LeavesIn", comment = "Wind-up: 8 dark teal leaves 12-40 cm drawn in from 120 cm, flipping (7.6: near, dense).", count = 8, z = 90, r = 120, radial = { -800, -500 }, tangent = 120,
+          drag = 0.0, life = { 0.2, 0.25 }, size = { 12, 40 }, col = SHADOW, k = 1.5, a = F.FADE }),
+        leaf_burst({ name = "NE_LeavesInFar", comment = "Wind-up: 4 dark teal leaves 10-16 cm drawn in from 240 cm (7.6: far, sparse).", count = 4, z = 100, r = 240, radial = { -800, -600 }, tangent = 100,
+          drag = 0.0, life = { 0.28, 0.32 }, size = { 10, 16 }, col = SHADOW, k = 1.5, a = F.FADE }),
+        -- 2. The melt (0.25 s).
+        F.dark({ name = "NE_Shade", comment = "Melt: a dark teal-black shadow 140 -> 40 cm on her, collapsing in over 0.2 s, alpha 0.7.", face = "camera", at = 0.25, z = 100, camera = 30, from = 140, to = 40, life = 0.2,
+          alpha = 0.7, rgb = { 0.02, 0.07, 0.07 }, sort = 1 }),
+        F.shape({ name = "NE_Core", comment = "Melt: a small jade core 25 cm, 0.035 s (2 frames).", material = "gen_shape_glow", at = 0.25, z = 100, camera = 50, life = 0.035, from = 25, to = 20,
+          color = rgb(JADE, F.FADE, 0.8) }),
+        F.flare({ name = "NE_Flare", comment = "Melt: dark teal rays 160 cm, up in a frame, gone in 3 (7.6).", at = 0.25, z = 100, camera = 45, size = 160, life = 0.1, spin = 25, color = SHADOW, k = 1.5 }),
+        F.shape({ name = "NE_Fold", comment = "Melt: the air folding in round her (inner 0.55 masked), 200 -> 320 cm, 0.4 s (distort_ring).", material = "gen_distort_ring", at = 0.25, z = 100, life = 0.4, count = 1,
+          from = 200, to = 320, ease = "out", camera = 20, color = "float4(1.0, 1.0, 1.0, " .. F.PULSE .. ")" }),
+        F.light({ name = "NE_Light", comment = "Melt: a dim teal light 500 cm, 0.2 s, low (an invisibility: not lit too bright).", at = 0.25, z = 60, radius = 500, life = 0.2, color = { 0.2, 0.8, 0.7 }, k = 2.5 }),
+        -- 3. Ground (0.25-1.0 s): a soft shadow spreading at her feet (no ring, no pool, <= 200 cm), teal wind blown out low.
+        F.dark({ name = "NE_Shadow", comment = "A soft dark teal shadow 160 -> 200 cm spreading at her feet, 0.75 s, alpha 0.5.", at = 0.25, z = 20, from = 160, to = 200, life = 0.75, alpha = 0.5,
+          rgb = { 0.02, 0.06, 0.06 } }),
+        wind({ name = "NE_Gust", comment = "6 dark teal wind streaks blown out low from her feet along the tangent, 0.3 s.", count = 6, at = 0.25, z = 15, r = 30, up = 0, speed = 420, life = { 0.25, 0.3 },
+          size = { 8, 80 }, col = SHADOW, k = 1.8, a = "0.7" }),
+        -- 4. Residue (0.3-0.9 s): small teal haze puffs (NE_Smoke renamed NE_Haze: count, lives and sizes changed) and motes.
         L.emitter({ name = "NE_Inward", comment = "16 dark teal streaks drawn in from 220 cm toward her.", material = "gen_shape_streak", life = 0.25, count = 16, dur = 1.0, face = "velocity", camera = 20,
           spawn = { L.pos(0, 0, 90), "ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = 220.0);",
             "Vector Particles.Velocity = hlsl { normalize(float3(-Particles.Position.xy, 0.001)) * 850.0 * User.Scale };" },
           update = { F.SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(10.0, 110.0) * (1.0 - Particles.NormalizedAge) * %s };"):format(L.S),
             L.color(rgb(SHADOW, F.FADE, 2.0)) } }),
-        L.emitter({ name = "NE_Smoke", comment = "10 teal shadow glows 90 -> 140 cm wrapping her, clearing (r1c: the smoke sheet stayed a faint smudge even brightened; a glow reads on the floor).", material = "gen_shape_glow", life = { 0.6, 0.8 }, count = 10, at = 0.15, dur = 1.2, sort = -1,
-          spawn = { L.pos(0, 0, 90), "ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = 40.0);",
+        L.emitter({ name = "NE_Haze", comment = "6 small dark teal shadow puffs 30 -> 70 cm round her from 0.3 s, wandering, alpha 0.5 (r1k: 10 of 90 -> 140 cm covered her; r1l: additive teal read as a glow at 800).", material = "gen_shape_dark", life = { 0.5, 0.6 }, count = 6, at = 0.3, dur = 1.2, sort = -1,
+          spawn = { L.pos(0, 0, 90), "ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = 50.0);",
             "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 40.0));", SPIN },
-          update = { "Drag(UseLinearDrag = true, Drag = 2.0, IgnoreMass = true);", F.SOLVE,
-            ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(90.0, 140.0, Particles.NormalizedAge) * %s };"):format(L.S),
-            L.color("float4(0.3, 1.1, 1.0, 0.6 * " .. F.PULSE .. ")") } }),
+          update = { "Drag(UseLinearDrag = true, Drag = 2.0, IgnoreMass = true);", F.noise(80, 2), F.SOLVE,
+            ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(30.0, 70.0, Particles.NormalizedAge) * %s };"):format(L.S),
+            L.color("float4(0.02, 0.08, 0.08, 0.5 * " .. F.PULSE .. ")") } }),
+        motes({ name = "NE_Motes", comment = "14 dark teal motes 4-14 cm drifting up from 0.3 s, turning and wandering, 0.6-1.0 s (7.6 residue).", count = 14, at = 0.3, z = 90, r = 60, speed = { 10, 50 }, up = 60,
+          noise = 120, life = { 0.6, 1.0 }, size = { 4, 14 }, color = rgb(SHADOW, F.PULSE, 1.5) }),
       },
     })
   end
@@ -242,16 +335,24 @@ return function(E)
   E.a02t_meld = function(_)
     return L.system({
       name = "NS_gen_a02t_meld",
-      comment = "A02 融影術 (redesign 2026-11-16): 10 dark teal shadow wisps a second rising round her body, 6 dark teal wind streaks a second at her feet; loops.",
+      comment = "A02 融影術 (redesign 2026-11-16; r1l): a dark teal shadow held over her body, dark shadow shreds peeling off her edge and rising, 6 dark teal wind streaks a second at her feet; loops.",
       props = { "Color Tint = (0.4, 1.0, 0.9, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 320.0)",
       emitters = {
-        L.emitter({ name = "NE_Wisps", comment = "24 teal shadow wisps a second rising round her body, 20 -> 45 cm glows (r1c: the smoke sheet barely read even brightened).", material = "gen_shape_glow", life = { 0.6, 0.9 }, rate = 24, loop = "Infinite", dur = 1.0, sort = -1,
-          spawn = { L.pos(0, 0, 90), "ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = 45.0);",
-            "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 70.0));", SPIN },
-          update = { F.SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(20.0, 45.0, Particles.NormalizedAge) * %s };"):format(L.S),
-            L.color("float4(0.3, 1.3, 1.15, 0.8 * " .. F.PULSE .. ")") } }),
+        -- r1l (acceptance-inahime-r1k 中 1: from 791 she was back to her own colours under 10-15 bright teal glows that
+        -- read as fireflies or a blessing, not as melting into the shadow): her body held in a dark teal shadow the whole
+        -- time (alpha-blended over her, overlapping so it never blinks), and dark shreds peeling off her edge instead of
+        -- additive glows.
+        L.emitter({ name = "NE_Veil", comment = "A dark teal shadow 190 -> 210 cm held over her body, 2 a second each 1.1 s (overlapping), alpha 0.7 (r1l measured -9 %: too thin).", material = "gen_shape_dark", life = 1.1, rate = 2, loop = "Infinite", dur = 1.0, camera = 35, sort = 1,
+          spawn = { L.pos(0, 0, 95), SPIN },
+          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(190.0, 210.0, Particles.NormalizedAge) * %s };"):format(L.S),
+            L.color("float4(0.015, 0.05, 0.05, 0.7 * saturate(Particles.Age / 0.25) * saturate((1.0 - Particles.NormalizedAge) / 0.25))") } }),
+        L.emitter({ name = "NE_Shreds", comment = "5 dark teal shadow shreds a second peeling off her edge and rising, 15 -> 35 cm, 0.6-0.8 s, alpha 0.6 (no glow).", material = "gen_shape_dark", life = { 0.6, 0.8 }, rate = 5, loop = "Infinite", dur = 1.0, camera = 25,
+          spawn = { L.pos(0, 0, 90), "ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = 55.0);",
+            "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 80.0));", SPIN },
+          update = { F.noise(60, 2), F.SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(15.0, 35.0, Particles.NormalizedAge) * %s };"):format(L.S),
+            L.color("float4(0.03, 0.09, 0.09, 0.6 * " .. F.PULSE .. ")") } }),
         wind({ name = "NE_Wind", comment = "6 dark teal wind streaks a second at her feet.", rate = 6, loop = "Infinite", z = 20, r = 50, up = 10, col = SHADOW, k = 1.8, a = "0.7", size = { 8, 80 } }),
       },
     })
