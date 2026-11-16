@@ -360,6 +360,9 @@ M.FX_ABILITIES = {
   "c15_scatter_shot", "c15_burst_arrow", "c15_precise_light", "c15_hundred_arrows",
   "a01_tosho_gongen", "a01_heaven_net", "a01_thunder_blade", "a01_mikawa_valor", "a01_realm_momentum",
   "b20_rock_rush", "b20_ruin_wave", "b20_tenacity", "b20_red_charge",
+  -- 阿市 R 極光 (acceptance-oichi-r10 中 1): its cast's area cue drew the shared thick cyan ring over the 800 area as she
+  -- raised her hands; her own fine hint ring (c17t_hint) and the aurora show the area.
+  "c17_aurora_guard",
   "b26_charging_wave", "b26_release_wave", "b26_blood_fury", "b26_kozuke_valor", "b26_unstoppable",
   "c22_swallow_nest", "c22_flying_swallow", "c22_swallow_flash", "c22_dream_mist", "c22_ganryu",
   "a12_insight_flash", "a12_insight_flash_t", "a12_mystic_pierce", "a12_mystic_field", "a12_awe", "a12_awe_t", "a12_mystic_possession", "a12_scheme", "a12_mystic_arrow",

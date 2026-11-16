@@ -21,10 +21,11 @@ local function rgb(c, a, k) k = (k or 1.0) * 0.6 return ("float4(%s, %s, %s, %s)
 return function(E)
   local L = require("fx_gen.lib")
 
-  -- Light petals: small shards tumbling as they drift down. o: name, comment, rate/count, at, loop, dur, z, r (disc
+  -- Light petals: small sakura tumbling as they drift down (r8, acceptance-oichi-r7: shards read as broken glass; the
+  -- sakura sprite keeps its own pink, the HDR colours are scaled to 0.4 on it). o: name, comment, rate/count, at, loop, dur, z, r (disc
   -- radius they start over), fall, life, size, col, k, alpha.
   local function petals(o)
-    return L.emitter({ name = o.name, comment = o.comment, material = "gen_shape_shard", life = o.life or { 0.9, 1.3 }, rate = o.rate, count = o.count, at = o.at,
+    return L.emitter({ name = o.name, comment = o.comment, material = "gen_oichi_sakura", life = o.life or { 0.9, 1.3 }, rate = o.rate, count = o.count, at = o.at,
       dur = o.dur or 1.6, loop = o.loop, camera = 30,
       spawn = { L.pos(0, 0, o.z or 200),
         ("ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = %s, DiscCoverage = 1.0);"):format(L.num(o.r or 60)),
@@ -34,8 +35,8 @@ return function(E)
         o.flat and ("Vector Particles.Velocity = hlsl { Particles.Velocity + float3(cos(Particles.MaterialRandom * 6.2832), sin(Particles.MaterialRandom * 6.2832), 0.0) * lerp(%s, %s, frac(Particles.MaterialRandom * 5.3)) * User.Scale };"):format(L.num(o.burst[1]), L.num(o.burst[2])) or nil },
       update = { "Drag(UseLinearDrag = true, Drag = 1.5, IgnoreMass = true);", F.SOLVE,
         "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 + Particles.Age * 300.0 * (Particles.MaterialRandom - 0.5) };",
-        ("Vector2 Particles.SpriteSize = hlsl { float2(0.6, 1.0) * %s * (0.7 + 0.6 * frac(Particles.MaterialRandom * 9.1)) * %s };"):format(L.num(o.size or 22), L.S),
-        L.color(rgb(o.col or SAKURA, (o.alpha or "1.0") .. " * " .. F.PULSE, o.k or 1.0)) } })
+        ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * %s * (0.7 + 0.6 * frac(Particles.MaterialRandom * 9.1)) * %s };"):format(L.num(o.size or 22), L.S),
+        L.color(rgb(o.col or SAKURA, (o.alpha or "1.0") .. " * " .. F.PULSE, (o.k or 1.0) * 0.4)) } })
   end
 
   -- -----------------------------------------------------------------------------------------------------------------
@@ -44,27 +45,61 @@ return function(E)
   -- runtime_tether_<hero content id> first, the registry row runtime_tether_oichi is this system. Strength 2: a string of light beads from her to it, a fine bright line through them and a light
   -- petal falling off now and then; each pulse 0.6 s, so the pulses overlap into a steady chain.
   E.c17w_chain = function(_)
-    -- r4 (review 2026-11-15: the chain left from the back of her head): hand height, 95 cm.
-    local along = "Engine.Owner.Position + (User.To - Engine.Owner.Position) * %s + float3(0.0, 0.0, 95.0) * User.Scale"
-    local function line(name, comment, o)
-      return L.emitter({ name = name, comment = comment, material = o.material, life = o.life, count = o.count, dur = 0.7, world = true, camera = o.camera or 20, sort = o.sort,
-        spawn = { ("Position Particles.Position = hlsl { %s };"):format(along:format(o.t)) },
-        update = { ("Vector2 Particles.SpriteSize = hlsl { float2(%s, %s) * %s * User.Scale };"):format(L.num(o.w), L.num(o.h or o.w), o.size or "1.0"), L.color(o.color) } })
-    end
-    local bead = "(float(Particles.UniqueID) / 23.0)"
+    -- r6 (2026-11-16 user review: "the chain of light is poor"; method 3: a linking skill follows its target every
+    -- frame): a real chain. A fine bright core from her hand to it, 16 interlocking links of light along it (each link
+    -- lying flat, the next standing, like a chain), light running along it from her to the target, a petal falling off
+    -- now and then. Every position is worked out each frame from where the system is and User.To, which the front end
+    -- moves with both units (AOmUnitActor::FollowLinkFx), so the chain stays on them while they move. Each play is
+    -- 0.6 s, replayed every 0.5 s: the plays overlap, so every layer is full from 0.05 s to 0.5 s (no breathing seam).
+    -- r8 (acceptance-oichi-r7: the near end sat on her face for the whole 3 s): it starts 45 cm in front of her toward
+    -- the target at 90 cm, at her reaching hand, not in her head.
+    -- r11b (acceptance-oichi-r11 中 1: the chain grew from the target back to her): the front end plays the runtime fact
+    -- at the target and sets User.To to her (AOmUnitActor: At is the target, To the origin), so she is User.To and the
+    -- target is the system's owner. Every earlier round had the two ends swapped (r9's "near end on her face" was the
+    -- far end's 95 cm on her).
+    local fwd = "float3(normalize((Engine.Owner.Position - User.To).xy + float2(0.0001, 0.0)), 0.0)"
+    -- r9 (acceptance-oichi-r8 中 1: at 90 cm up and 45 ahead the top-down camera still put the first link and its glow on
+    -- her face): 65 cm up (her hand held out), 60 cm ahead.
+    local from = ("(User.To + (float3(0.0, 0.0, 65.0) + %s * 60.0) * User.Scale)"):format(fwd)
+    local to = "(Engine.Owner.Position + float3(0.0, 0.0, 95.0) * User.Scale)"
+    local dir = ("normalize(%s - %s + float3(0.0001, 0.0, 0.0))"):format(to, from)
+    local at = ("Position Particles.Position = hlsl { Engine.Owner.Position + (lerp(%s, %s, %%s) - Engine.Owner.Position) };"):format(from, to)
+    -- r11 (acceptance-oichi-r10 中 2: at the cast the whole chain was already out to the target while her hand was still at
+    -- her face, its first link and glow on her face): each play draws the chain out from her hand to the target over
+    -- 0.25 s (R), so the first one reaches the target as her arm does; a play lives 0.85 s against the 0.5 s replay, so
+    -- a new play grows under one still full and the replays never show a seam. The first links fade in off her hand.
+    local hold = "(saturate(Particles.Age / 0.05) * saturate((0.85 - Particles.Age) / 0.1))"
+    local R = "saturate(Particles.Age / 0.25)"
+    local link = "(float(Particles.UniqueID) + 0.5) / 16.0"
+    local side = ("normalize(cross(%s, float3(0.0, 0.0, 1.0)) + float3(0.0, 0.0001, 0.0))"):format(dir)
     return L.system({
       name = "NS_gen_c17w_chain",
-      comment = "C17 光鍊 (redesign 2026-11-13): 24 light beads from her to User.To, a fine bright line, a petal falling off; one 0.6 s pulse, replayed every 0.5 s.",
+      comment = "C17 光鍊 (redesign 2026-11-13; r6 2026-11-16: a real chain following both ends): a bright core line, 16 interlocking links of light, light running along it, petals; one 0.85 s play (drawn out from her hand over 0.25 s) replayed every 0.5 s.",
       props = { "Color Tint = (1.0, 0.6, 0.85, 1.0)", "Position To = (400.0, 0.0, 0.0)" },
-      loop = "Once", dur = 0.7,
+      loop = "Once", dur = 0.95,
       bounds = "box(-400000.0, -400000.0, -20000.0, 400000.0, 400000.0, 40000.0)",
       emitters = {
-        line("NE_Beads", "24 light beads 20 cm evenly along the chain, breathing, bright cores (r4: 30 cm soft dots read as a dotted line).", { material = "gen_shape_glow", life = 0.6, count = 24, t = bead, w = 20,
-          size = "(0.8 + 0.3 * sin(Particles.Age * 12.0 + float(Particles.UniqueID)))", color = rgb(SAKURA, F.PULSE, 1.6) }),
-        line("NE_Core", "40 small white motes on the line between the beads.", { material = "gen_shape_glow", life = 0.6, count = 40, t = "Particles.MaterialRandom", w = 12,
-          color = rgb(WHITE, "0.8 * " .. F.PULSE) }),
-        line("NE_EndA", "A soft glow 40 cm where it leaves her hand (r4: 70 cm covered her head).", { material = "gen_shape_glow", life = 0.6, count = 1, t = "0.0", w = 40, color = rgb(SAKURA, "0.6 * " .. F.PULSE) }),
-        line("NE_EndB", "A soft glow 90 cm where it holds the target.", { material = "gen_shape_glow", life = 0.6, count = 1, t = "1.0", w = 90, color = rgb(SAKURA, "0.7 * " .. F.PULSE) }),
+        L.emitter({ name = "NE_Core", comment = "The fine bright core 6 cm wide from her hand to the target.", material = "gen_shape_streak", life = 0.85, count = 1, dur = 0.95, world = true, face = "axis", camera = 18,
+          update = { at:format("0.5 * " .. R), ("Vector Particles.SpriteAlignment = hlsl { %s };"):format(dir), "Vector Particles.SpriteFacing = (0.0, 0.0, 1.0);",
+            ("Vector2 Particles.SpriteSize = hlsl { float2(6.0 * User.Scale, max(length(%s - %s) * %s, 1.0)) };"):format(to, from, R), L.color(rgb(WHITE, "0.9 * " .. hold)) } }),
+        L.emitter({ name = "NE_Glow", comment = "A soft sakura band 30 cm wide round the core.", material = "gen_shape_streak", life = 0.85, count = 1, dur = 0.95, world = true, face = "axis", camera = 16,
+          update = { at:format("0.5 * " .. R), ("Vector Particles.SpriteAlignment = hlsl { %s };"):format(dir), "Vector Particles.SpriteFacing = (0.0, 0.0, 1.0);",
+            ("Vector2 Particles.SpriteSize = hlsl { float2(30.0 * User.Scale, max(length(%s - %s) * %s, 1.0)) };"):format(to, from, R), L.color(rgb(SAKURA, "0.45 * " .. hold, 0.8)) } }),
+        L.emitter({ name = "NE_Links", comment = "16 links of light 34 x 20 cm along it, every other one lying flat, the rest standing: a chain.", material = "gen_shape_link", life = 0.85, count = 16, dur = 0.95, world = true, face = "axis", camera = 20,
+          update = { at:format(link), ("Vector Particles.SpriteAlignment = hlsl { %s };"):format(dir),
+            ("Vector Particles.SpriteFacing = hlsl { lerp(float3(0.0, 0.0, 1.0), %s, fmod(float(Particles.UniqueID), 2.0)) };"):format(side),
+            "Vector2 Particles.SpriteSize = hlsl { float2(20.0, 34.0) * User.Scale };",
+            L.color(rgb(SAKURA, ("%s * step(%s, %s) * saturate(%s * 5.0)"):format(hold, link, R, link), 0.9)) } }), -- r7: at 1.4 the links washed white
+        L.emitter({ name = "NE_Run", comment = "4 bright motes 16 cm running along it from her to the target, 0.5 s a run, fading in off her hand (r9: 26 cm at 1.2 glowed on her face at the start).", material = "gen_shape_glow", life = 0.85, count = 4, dur = 0.95, world = true, camera = 24,
+          update = { at:format(R .. " * frac(Particles.Age * 2.0 + float(Particles.UniqueID) * 0.25)"), "Vector2 Particles.SpriteSize = hlsl { float2(16.0, 16.0) * User.Scale };",
+            L.color(rgb(WHITE, hold .. " * saturate(frac(Particles.Age * 2.0 + float(Particles.UniqueID) * 0.25) / 0.15)", 1.0)) } }),
+        L.emitter({ name = "NE_Hold", comment = "A sakura glow 70 cm where it holds the target.", material = "gen_shape_glow", life = 0.85, count = 1, dur = 0.95, world = true, camera = 20,
+          update = { at:format("1.0"), "Vector2 Particles.SpriteSize = hlsl { float2(70.0, 70.0) * User.Scale };", L.color(rgb(SAKURA, "0.6 * " .. hold .. " * saturate((" .. R .. " - 0.9) * 10.0)")) } }),
+        L.emitter({ name = "NE_Petals", comment = "3 sakura falling off the chain each play.", material = "gen_oichi_sakura", life = { 0.6, 0.8 }, count = 3, dur = 0.95, world = true, camera = 25,
+          spawn = { at:format("Particles.MaterialRandom"), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, -90.0));" },
+          update = { "Drag(UseLinearDrag = true, Drag = 1.5, IgnoreMass = true);", F.SOLVE,
+            "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 + Particles.Age * 200.0 };",
+            "Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 22.0 * User.Scale };", L.color(rgb(SAKURA, F.PULSE, 0.4)) } }),
       },
     })
   end
@@ -165,6 +200,8 @@ return function(E)
       loop = "Infinite", dur = 1.0,
       bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 300.0)",
       emitters = {
+        -- 2026-11-16 user review (item 11): the oda crest floating over the head while the buff lasts.
+        F.kamon({ clan = "oda", color = { 1.0, 0.8, 0.35 } }),
         F.shape({ name = "NE_Glow", comment = "Gold glow 70 cm at the chest, breathing, 2 s each (r3: 120 cm read as a grey-white blur over the body).", material = "gen_shape_glow", z = 110, camera = 45, life = 2.0, rate = 0.8,
           loop = "Infinite", from = 64, to = 76, color = rgb({ 4.0, 2.6, 0.7 }, "0.6 * " .. F.PULSE) }),
         L.emitter({ name = "NE_Orbit", comment = "4 gold motes 16 cm circling the body at 60 cm, chest high (r3).", material = "gen_shape_glow", life = 1.0, rate = 4, loop = "Infinite", dur = 1.0, camera = 45,
@@ -212,40 +249,60 @@ return function(E)
   -- swaying, held 1.4 s; the floor softly lit; the light running out to the edge and the edge held; a white flash at
   -- the centre; light motes rising and petals drifting down over the whole area. 1.8 s.
   E.c17t_aurora = function(_)
+    -- r6 (2026-11-16 user review: "the aurora is poor"; r5 was a thick white ring running out and pale bars washing the
+    -- screen): a real aurora. Her own aurora curtain (gen_oichi_aurora, Grok, mint-teal lower edge, lavender and sakura
+    -- rays above) stands as a crown of 18 walls round the real 800 edge, each upright and along the circle (so from the
+    -- camera above the near walls lie low along the edge instead of over the area), rising from the floor in 0.35 s,
+    -- swaying and shimmering for 1.6 s; light rain falling over the area (the heal and the hurt), the floor faintly lit,
+    -- a thin teal edge at the real 800; a soft flash at the centre and petals drifting.
     local r = radius(800)
     local edge = r * 2
-    local function curtain(name, comment, col, n, rr, h, at, phase)
-      local a = ("radians(float(Particles.UniqueID) * %s + %s)"):format(L.num(360 / n), L.num(phase))
-      -- r3 (review 2026-11-15: gen_shape_beam's tapered ends read as needles from above, the near ones as blurred bars
-      -- across the screen): a soft glow band, wide, at most 40 %.
-      -- r4 (review 2026-11-15: round glows read as bokeh): a soft bar with no hot core (gen_shape_streak_red), 0.3 wide.
-      return L.emitter({ name = name, comment = comment, material = "gen_shape_streak_red", life = 1.4, count = n, at = at, dur = 2.2, camera = 10,
-        spawn = { ("Position Particles.Position = hlsl { float3(cos(%s) * %s, sin(%s) * %s, %s) * User.Scale };"):format(a, L.num(rr), a, L.num(rr), L.num(h * 0.5)) },
-        update = { ("float Particles.SpriteRotation = hlsl { sin(Particles.Age * 2.5 + float(Particles.UniqueID)) * 6.0 };"),
-          ("Vector2 Particles.SpriteSize = hlsl { float2(%s, %s * saturate(Particles.Age / 0.3)) * %s };"):format(L.num(h * 0.3), L.num(h), L.S),
-          L.color(rgb(col, "0.4 * saturate(4.0 * (1.0 - Particles.NormalizedAge))", 0.8)) } })
-    end
+    local n = 18
+    local a = ("(float(Particles.UniqueID) * %s + 0.3 * sin(Particles.Age * 1.7 + float(Particles.UniqueID)))"):format(L.num(2 * math.pi / n))
+    -- r8 (acceptance-oichi-r7: rising side-on the walls read as planks across the screen, the near ones as pink smears
+    -- over the captions): the crown is low (260 cm) and faint, it shows only once it has half risen, and the sky
+    -- curtains carry the aurora.
+    local wall_w, wall_h = 2 * math.pi * r * 0.95 / n * 1.25, 260
+    local rise = "saturate(Particles.Age / 0.35)"
+    local shimmer = "(0.8 + 0.2 * sin(Particles.Age * 6.0 + float(Particles.UniqueID) * 2.3))"
+    local a7 = "(float(Particles.UniqueID) * 0.8976 + 0.25 * sin(Particles.Age * 1.5 + float(Particles.UniqueID)))"
     return L.system({
       name = "NS_gen_c17t_aurora",
-      comment = "C17 極光 (redesign 2026-11-13): teal and sakura aurora curtains rising round the 800 edge, swaying; floor light, light to the edge and held, centre flash, motes, petals; 1.8 s.",
+      comment = "C17 極光 (redesign 2026-11-13; r6 2026-11-16: her own aurora): a crown of 18 aurora walls rising round the real 800 edge, swaying and shimmering 1.6 s; light rain over the area; faint floor light; thin teal edge; soft centre flash; petals.",
       props = { "Color Tint = (0.6, 1.0, 0.85, 1.0)" },
       dur = 2.4,
-      bounds = ("box(%s, %s, -20.0, %s, %s, 900.0)"):format(-r - 200, -r - 200, r + 200, r + 200),
+      bounds = ("box(%s, %s, -20.0, %s, %s, 900.0)"):format(-r - 300, -r - 300, r + 300, r + 300),
       emitters = {
         F.debug_range(800, 2.0),
-        F.shape({ name = "NE_Floor", comment = "Soft teal light over the whole floor, 1.6 s.", material = "gen_shape_glow", face = "ground", z = 3, life = 1.6, from = edge * 0.85, to = edge,
-          color = rgb(TEAL, "0.3 * " .. F.PULSE) }),
-        F.shape({ name = "NE_Flash", comment = "White flash 300 cm at the centre, at most 55 % (r3: 500 cm greyed the foe out).", material = "gen_shape_glow", z = 150, camera = 40, life = 0.2, from = 260, to = 320,
-          color = rgb(WHITE, "0.55 * " .. F.FADE) }),
-        F.shape({ name = "NE_Run", comment = "Light running from 300 cm to the 800 edge in 0.45 s.", material = "gen_shape_ring", face = "ground", z = 5, life = 0.45, from = 300, to = edge,
-          ease = "out", rot = "random", color = rgb(WHITE, F.FADE, 0.8) }),
-        F.shape({ name = "NE_Edge", comment = "Edge at the real 800, held 1.5 s.", material = "gen_shape_ring", face = "ground", z = 6, life = 1.5, at = 0.2, from = edge * 0.97, to = edge,
-          rot = "random", color = rgb(TEAL, F.HOLD, 0.8) }),
-        curtain("NE_CurtainTeal", "16 teal aurora bands 180 x 600 cm rising round the edge, swaying.", TEAL, 16, r * 0.88, 600, 0.1, 0),
-        curtain("NE_CurtainPink", "12 sakura bands 145 x 480 cm between them, a beat later.", SAKURA, 12, r * 0.8, 480, 0.2, 15),
-        F.fling({ name = "NE_Motes", comment = "40 light motes rising over the area.", material = "gen_shape_glow", count = 40, at = 0.1, z = 20, shape = "ring", radius = r * 0.6,
-          speed = { 10, 40 }, up = 260, drag = 0.8, life = { 0.9, 1.4 }, size = { 24, 24 }, color = rgb(WHITE, F.FADE) }),
-        petals({ name = "NE_Petals", comment = "30 petals drifting down over the area.", count = 30, at = 0.2, z = 420, r = r * 0.8, fall = 220, life = { 1.4, 1.9 }, dur = 2.4 }),
+        F.shape({ name = "NE_Floor", comment = "Faint teal light over the floor, 1.6 s.", material = "gen_shape_glow", face = "ground", z = 3, life = 1.6, from = edge * 0.9, to = edge,
+          color = rgb(TEAL, "0.22 * " .. F.PULSE) }),
+        F.shape({ name = "NE_Flash", comment = "Soft white flash 260 cm at the centre, 30 % (r7: 45 % washed the middle).", material = "gen_shape_glow", z = 150, camera = 40, life = 0.25, from = 220, to = 280,
+          color = rgb(WHITE, "0.3 * " .. F.FADE) }),
+        F.shape({ name = "NE_Edge", comment = "A thin teal edge at the real 800, held 1.6 s (r7: gen_shape_ring was 140 cm thick at 800).", material = "gen_shape_ring_fine", face = "ground", z = 6, life = 1.6, at = 0.1, from = edge * 0.985, to = edge,
+          rot = "random", color = rgb(TEAL, "0.55 * saturate(Particles.Age / 0.2) * saturate(5.0 * (1.0 - Particles.NormalizedAge))", 0.8) }),
+        L.emitter({ name = "NE_Aurora", comment = ("%d low faint aurora walls %d x %d cm upright along the 800 edge, rising in 0.35 s and showing from half risen, swaying and shimmering, 1.6 s."):format(n, math.floor(wall_w), wall_h),
+          material = "gen_oichi_aurora", life = 1.6, count = n, at = 0.05, dur = 2.2, face = "axis", sort = -1,
+          update = { ("Position Particles.Position = hlsl { float3(cos(%s) * %s, sin(%s) * %s, %s * %s) * User.Scale };"):format(a, L.num(r * 0.95), a, L.num(r * 0.95), L.num(wall_h * 0.5), rise),
+            "Vector Particles.SpriteAlignment = (0.0, 0.0, 1.0);",
+            ("Vector Particles.SpriteFacing = hlsl { float3(cos(%s), sin(%s), 0.0) };"):format(a, a),
+            ("Vector2 Particles.SpriteSize = hlsl { float2(%s, %s * %s) * User.Scale };"):format(L.num(wall_w), L.num(wall_h), rise),
+            L.color(("float4(1.4, 1.4, 1.4, 0.5 * %s * saturate((Particles.Age - 0.15) / 0.25) * saturate(4.0 * (1.0 - Particles.NormalizedAge)))"):format(shimmer)) } }),
+        -- r7 (r6 recording: the 800 edge is wider than the camera sees, the crown stood off screen): the aurora in the sky
+        -- too, 7 curtains hanging over the middle of the area from 380 cm up, along a circle of 0.3 of the radius,
+        -- rising and swaying, so the camera sees an aurora over the fight.
+        L.emitter({ name = "NE_Sky", comment = "7 aurora curtains 520 x 480 cm hanging from 380 cm over the middle, rising in 0.4 s, swaying, 1.6 s.", material = "gen_oichi_aurora", life = 1.6, count = 7, at = 0.1,
+          dur = 2.2, face = "axis", sort = -1,
+          update = { ("Position Particles.Position = hlsl { float3(cos(%s) * %s, sin(%s) * %s, 380.0 + 240.0 * saturate(Particles.Age / 0.4)) * User.Scale };"):format(a7, L.num(r * 0.3), a7, L.num(r * 0.3)),
+            "Vector Particles.SpriteAlignment = (0.0, 0.0, 1.0);", ("Vector Particles.SpriteFacing = hlsl { float3(cos(%s), sin(%s), 0.0) };"):format(a7, a7),
+            "Vector2 Particles.SpriteSize = hlsl { float2(520.0, 480.0 * saturate(Particles.Age / 0.4)) * User.Scale };",
+            L.color(("float4(1.3, 1.3, 1.3, 0.75 * %s * saturate((Particles.Age - 0.1) / 0.3) * saturate(4.0 * (1.0 - Particles.NormalizedAge)))"):format(shimmer)) } }),
+        L.emitter({ name = "NE_Rain", comment = "70 drops of light falling over the area from 650 cm, teal or sakura.", material = "gen_shape_streak", life = { 0.45, 0.6 }, rate = 55, dur = 1.3, at = 0.2, face = "velocity", camera = 15,
+          spawn = { ("Position Particles.Position = hlsl { float3(cos(Particles.MaterialRandom * 6.2832), sin(Particles.MaterialRandom * 6.2832), 0.0) * sqrt(frac(Particles.MaterialRandom * 7.7)) * %s * User.Scale + float3(0.0, 0.0, 650.0) * User.Scale };"):format(L.num(r * 0.85)),
+            "Vector Particles.Velocity = hlsl { float3(0.0, 0.0, -1300.0) * User.Scale };" },
+          update = { F.SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(6.0, 90.0) * %s };"):format(L.S),
+            L.color(("float4(lerp(%s, %s, step(0.5, frac(Particles.MaterialRandom * 3.1))), lerp(%s, %s, step(0.5, frac(Particles.MaterialRandom * 3.1))), lerp(%s, %s, step(0.5, frac(Particles.MaterialRandom * 3.1))), 0.9)")
+              :format(TEAL[1] * 0.6, SAKURA[1] * 0.6, TEAL[2] * 0.6, SAKURA[2] * 0.6, TEAL[3] * 0.6, SAKURA[3] * 0.6)) } }),
+        petals({ name = "NE_Petals", comment = "20 petals drifting down over the area.", count = 20, at = 0.3, z = 420, r = r * 0.8, fall = 220, life = { 1.4, 1.9 }, dur = 2.4 }),
       },
     })
   end
@@ -321,7 +378,9 @@ return function(E)
       dur = 1.6,
       bounds = ("box(%s, %s, -20.0, %s, %s, 200.0)"):format(-edge / 2 - 100, -edge / 2 - 100, edge / 2 + 100, edge / 2 + 100),
       emitters = {
-        F.shape({ name = "NE_Ring", comment = "Thin teal ring at the real 800, 1.2 s.", material = "gen_shape_ring", face = "ground", z = 6, life = 1.2, from = edge * 0.98, to = edge,
+        -- r9 (acceptance-oichi-r8 中 2: gen_shape_ring is ~140 cm thick at 800, an opaque teal band swept the frame as the
+        -- aurora opened): the fine ring, as the aurora's own edge.
+        F.shape({ name = "NE_Ring", comment = "Thin teal ring at the real 800, 1.2 s.", material = "gen_shape_ring_fine", face = "ground", z = 6, life = 1.2, from = edge * 0.98, to = edge,
           rot = "random", color = rgb(TEAL, "0.35 * saturate(Particles.Age / 0.2) * saturate(8.0 * (1.0 - Particles.NormalizedAge))", 0.8) }),
       },
     })
@@ -332,19 +391,29 @@ return function(E)
   -- a soft sakura light running out from her to the 800 reach (an area: its edge may be drawn), a glow at her chest,
   -- motes rising round her; 0.7 s. Quiet: it plays with every cast.
   E.c17d_wave = function(_)
-    local edge = radius(800) * 2
+    -- r6 (2026-11-16 user review: "her passive should have an effect"; r5 was a faint glow at the waist no one saw;
+    -- method 3: a passive shows once as it triggers, quiet, strength at most 2). Strength 2: a five-petal sakura of
+    -- light blooms flat on the floor under her (90 cm, opening and turning a little, 0.8 s) and 8 petals spiral up
+    -- round her; it plays with every cast, so it stays low and small. No 800 ring (r4: it crossed every skill's area).
+    local petal = "radians(float(Particles.UniqueID) * 72.0 + Particles.Age * 40.0)"
+    local open = "(1.0 - (1.0 - saturate(Particles.Age / 0.25)) * (1.0 - saturate(Particles.Age / 0.25)))"
     return L.system({
       name = "NS_gen_c17d_wave",
-      comment = "C17 至誠 on her (2026-11-15, r3; r4 quiet): faint glow at her waist, motes rising; 0.7 s.",
+      comment = "C17 至誠 on her (2026-11-15, r3; r6 2026-11-16: a sakura blooming under her): five light petals opening flat under her and turning, 8 petals spiralling up; 0.8 s.",
       props = { "Color Tint = (1.0, 0.6, 0.85, 1.0)" },
       dur = 1.2,
-      bounds = ("box(%s, %s, -20.0, %s, %s, 300.0)"):format(-edge / 2 - 100, -edge / 2 - 100, edge / 2 + 100, edge / 2 + 100),
+      bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 300.0)",
       emitters = {
-        -- r4 (review 2026-11-15: the 800 ring crossed every skill's own area at the same moment): no ring.
-        F.shape({ name = "NE_Glow", comment = "Faint sakura glow 70 cm at her waist.", material = "gen_shape_glow", z = 80, camera = 40, life = 0.5, from = 60, to = 80,
-          color = rgb(SAKURA, "0.3 * " .. F.PULSE) }),
-        F.fling({ name = "NE_Motes", comment = "6 small light motes rising round her.", material = "gen_shape_glow", count = 6, z = 40, shape = "ring", radius = 70, speed = { 5, 15 }, up = 200,
-          drag = 1.0, tumble = 0, keep = false, life = { 0.5, 0.7 }, size = { 16, 16 }, color = rgb(WHITE, F.FADE) }),
+        L.emitter({ name = "NE_Bloom", comment = "One flat sakura 50 -> 120 cm opening under her feet and turning, sakura pink, 0.8 s (r8, acceptance-oichi-r7: five shard petals read as broken glass).", material = "gen_oichi_sakura", life = 0.8, count = 1, dur = 1.0, face = "ground", sort = -1,
+          spawn = { L.pos(0, 0, 4) },
+          update = { "float Particles.SpriteRotation = hlsl { Particles.Age * 60.0 };",
+            ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(50.0, 120.0, %s) * User.Scale };"):format(F.EASE_OUT),
+            L.color("float4(1.0, 0.72, 0.85, 0.95 * saturate(3.0 * (1.0 - Particles.NormalizedAge)))") } }),
+        F.shape({ name = "NE_Heart", comment = "A white heart 30 cm in the sakura.", material = "gen_shape_glow", face = "ground", z = 5, life = 0.6, from = 26, to = 34, color = rgb(WHITE, "0.7 * " .. F.PULSE) }),
+        L.emitter({ name = "NE_Spiral", comment = "8 small sakura 24 cm spiralling up round her from the bloom (r8: sakura in place of shards).", material = "gen_oichi_sakura", life = { 0.6, 0.8 }, count = 8, dur = 1.0, camera = 25,
+          update = { ("Position Particles.Position = hlsl { float3(cos(radians(float(Particles.UniqueID) * 45.0 + Particles.Age * 400.0)), sin(radians(float(Particles.UniqueID) * 45.0 + Particles.Age * 400.0)), 0.0) * lerp(30.0, 60.0, Particles.NormalizedAge) * User.Scale + float3(0.0, 0.0, lerp(10.0, 180.0, Particles.NormalizedAge)) * User.Scale };"),
+            "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 + Particles.Age * 300.0 };",
+            "Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 24.0 * User.Scale };", L.color("float4(1.0, 0.72, 0.85, " .. F.PULSE .. ")") } }),
       },
     })
   end
