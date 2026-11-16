@@ -174,6 +174,13 @@ return function(ctx)
           reveal = "public",
           stats = { attack_damage_pct = "$damage_pct", magic_resist = "$magic_resist" },
         },
+        -- 2026-11-16 巡檢（方法論第 3 節「被動一定要有畫面」）：只有外觀。key 是被動本身的 marker（ability_kit
+        -- passive_marker 以技能 id 存放），學會後一直在；hidden 狀態的 cue 由 status_looks／status_buffs 接到前端。
+        statuses = {
+          { id = "a02r_drift", runtime_id = "a02_wind_drift", duration = "infinite", stacking = "refresh", dispel = "none", visibility = "hidden",
+            reveal = "public", cue = "a02r_drift",
+            notes = "外觀：遊風行身學會後，腳邊偶爾一道玉色風紋（低調，強度 1）。不改任何數值。" },
+        },
         coverage = "expressible",
         confidence = "high",
         quirks = {

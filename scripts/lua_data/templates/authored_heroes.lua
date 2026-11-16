@@ -361,6 +361,9 @@ local data = {
         max_level = 4,
         schema = "3.3",
         source_id = "B04R",
+        statuses = {
+          { dispel = "none", id = "b04r_swift", reveal = "public", runtime_id = "b04_flame_swiftness", visibility = "hidden" },
+        },
         text = {
           en = {
             body = "Passive: permanently grants +{agility} agility (converted to armor and attack speed by the attribute rules; agility is Masamune's primary attribute, so it also raises attack damage).",
@@ -3140,6 +3143,9 @@ local data = {
         max_level = 4,
         schema = "3.3",
         source_id = "A02R",
+        statuses = {
+          { dispel = "none", id = "a02r_drift", reveal = "public", runtime_id = "a02_wind_drift", visibility = "hidden" },
+        },
         text = {
           en = {
             body = "Passive: +{magic_resist} magic resistance and +{damage_pct} total attack damage.",

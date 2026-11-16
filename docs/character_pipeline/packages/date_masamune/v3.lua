@@ -170,6 +170,12 @@ return function(ctx)
         },
         target = { type = "none" },
         passive = { reveal = "public", stats = { agi = "$agility" } },
+        -- 2026-11-16 巡檢（方法論第 3 節「被動一定要有畫面」）：只有外觀。key 是被動本身的 marker（以技能 id 存放）。
+        statuses = {
+          { id = "b04r_swift", runtime_id = "b04_flame_swiftness", duration = "infinite", stacking = "refresh", dispel = "none", visibility = "hidden",
+            reveal = "public", cue = "b04r_swift",
+            notes = "外觀：炎之迅捷學會後，腳邊偶爾一條小龍首火舌貼地竄出（低調，強度 1）。不改任何數值。" },
+        },
         coverage = "expressible",
         confidence = "high",
         quirks = {

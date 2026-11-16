@@ -2,6 +2,7 @@
 -- A hidden status's look: status id -> its v3 `cue` (templates/status_buffs.lua gives it a cue-only buff).
 return function(ctx)
   return {
+    ["a02r_drift"] = "a02r_drift",
     ["a02w_old_orb"] = "a02w_orb_projectile",
     ["a02w_orb"] = "a02w_orb_projectile",
     ["a03e_old_aura"] = "a03e_old_ward",
@@ -20,6 +21,7 @@ return function(ctx)
     ["a33t_old_aura"] = "a33t_old_darkness",
     ["a35e_seal"] = "a35e_seal_flame",
     ["b02w_old_wind_walk"] = "b02w_old_windwalk_trail",
+    ["b04r_swift"] = "b04r_swift",
     ["b07e_insight"] = "b07e_insight_beam",
     ["b10w_spirit_state"] = "b10w_spirit_glow",
     ["b11r_rooted"] = "b11r_viper_poison_debuff",
