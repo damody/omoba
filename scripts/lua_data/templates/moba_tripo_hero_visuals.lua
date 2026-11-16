@@ -139,7 +139,7 @@ return function(ctx)
     murakami_yoshikiyo={mesh='weapon_war_axe',hand='hand_r',length=1.1,grip=-0.35,center_z=20.4,material={slot='tripo_mat_a262ff90',variant='bright'}},
     honda_tadakatsu={mesh='weapon_tonbokiri',hand='hand_r',length=2.2,grip=-0.15,center_z=3.3,material={slot='tripo_mat_c3c8b4ec',variant='bright'}},
     sanada_yukimura={mesh='weapon_jumonji',hand='hand_r',length=1.7,grip=-0.15,center_z=10.3},
-    inahime={mesh='weapon_yumi',hand='hand_l',length=1.25,grip=-0.05,center_z=9.0},
+    inahime={mesh='weapon_yumi',hand='hand_l',length=1.25,grip=-0.05,center_z=9.0,twist=40},
     -- A bow's string is on its +Z side (the limbs bulge toward its bottom face): roll=180 turns the string to the palm,
     -- toward the archer, and the back of the bow out (使用者 2026-11-15「玉子的弓拿反了」).
     tamako={mesh='weapon_hankyu',hand='hand_l',length=0.9,grip=0,center_z=10.1,roll=180},
@@ -167,6 +167,14 @@ return function(ctx)
     if w.along=='fingers'then return {palm[1],palm[2]+s*gx,palm[3]-s*w.center_z},{0,-90,0}end
     -- roll=180 turns the weapon about its own X (the line through the fist) before it is laid in the hand.
     local r=w.roll==180 and -1 or 1
+    -- twist (degrees, added to the pitch) turns the weapon about the fingers, through the grip point: a rig whose knuckle line
+    -- sits rolled off the motion's (稻姬 37 degrees off 玉子 under the same bow clip) lays the bow flat along the arm
+    -- (2026-11-16 batch8 稻姬弓橫拿). scripts/flowhmr_clip.lua weapon_spec does the same for the renders.
+    if w.twist then
+      local pitch=(w.hand=='hand_r' and 90 or -90)+w.twist;local c,sn=math.cos(math.rad(pitch)),math.sin(math.rad(pitch))
+      local gx_,cz=s*gx,r*s*w.center_z
+      return {palm[1]-(gx_*c-cz*sn),palm[2],palm[3]-(gx_*sn+cz*c)},{pitch,0,w.roll or 0}
+    end
     if w.hand=='hand_r' then return {palm[1]+r*s*w.center_z,palm[2],palm[3]-s*gx},{90,0,w.roll or 0}end
     return {palm[1]-r*s*w.center_z,palm[2],palm[3]+s*gx},{-90,0,w.roll or 0}
   end

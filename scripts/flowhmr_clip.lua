@@ -258,6 +258,11 @@ local function weapon_spec(hero,set)
   local s,gx=w.length,w.grip*100
   local t,rot
   if w.along=='fingers'then t,rot={0,-7+s*gx,-s*w.center_z},{0,-90,0}
+  -- twist: the weapon turned about the fingers through the grip point (moba_tripo_hero_visuals.lua grip_transform).
+  elseif w.twist then
+    local pitch=(w.hand=='hand_r' and 90 or -90)+w.twist;local c,sn=math.cos(math.rad(pitch)),math.sin(math.rad(pitch))
+    local g,cz=s*gx,(w.roll==180 and -1 or 1)*s*w.center_z
+    t,rot={-(g*c-cz*sn),-7,-(g*sn+cz*c)},{pitch,0,w.roll or 0}
   elseif w.hand=='hand_r' then t,rot={(w.roll==180 and -1 or 1)*s*w.center_z,-7,-s*gx},{90,0,w.roll or 0}
   else t,rot={-(w.roll==180 and -1 or 1)*s*w.center_z,-7,s*gx},{-90,0,w.roll or 0}end
   -- Two-handed (the style's weapon class holds with both hands; flowhmr_styles.lua): the clip's left hand goes on the
