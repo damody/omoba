@@ -319,6 +319,15 @@ M.RECIPES.fx_swing_oichi = { system = "pop", sprite = "soft_glow", size = 2, lif
 -- 玉子's shot (redesign 2026-11-15; she had no attack look): a gold-white arrow with a long amethyst tail from her hand
 -- over the flight (c15_shot in scripts/fx_gen/effects_tamako.lua); the hit is the shared one (2026-11-16).
 M.RECIPES.fx_swing_tamako = { system = "pop", sprite = "soft_glow", size = 2, life = 0.08, height = 70, fly = true, from_hand = true, tint = { 1.0, 0.8, 0.45 }, also = { "c15_shot" } }
+-- 稻姬's shot (redesign 2026-11-16; she had no attack look): a jade wind arrow from her hand over the flight (a02_shot
+-- in scripts/fx_gen/effects_inahime.lua); the hit is the shared one. With 蠍毒箭 on (status cue a02w_orb_projectile) the
+-- venom arrow, in 融影術 (status cue a02t_windrun) the shadow arrow.
+M.RECIPES.fx_swing_inahime = { system = "pop", sprite = "soft_glow", size = 2, life = 0.08, height = 70, fly = true, from_hand = true, tint = { 0.6, 1.0, 0.8 }, also = { "a02_shot" } }
+M.RECIPES.fx_swing_a02w_orb_projectile = { system = "pop", sprite = "soft_glow", size = 2, life = 0.08, height = 70, fly = true, from_hand = true, tint = { 0.6, 1.0, 0.1 }, also = { "a02w_shot" } }
+-- Its hit (acceptance-inahime-r1f 中 1: the venom splash never played; the host orb sends no cue of its own): the front end
+-- plays fx_strike_<status cue> on the struck unit in place of the attack's blow while 蠍毒箭 is on.
+M.RECIPES.fx_strike_a02w_orb_projectile = { system = "pop", sprite = "soft_glow", size = 2, life = 0.08, height = 70, tint = { 0.6, 1.0, 0.1 }, also = { "a02w_poison_number" } }
+M.RECIPES.fx_swing_a02t_windrun = { system = "pop", sprite = "soft_glow", size = 2, life = 0.08, height = 70, fly = true, from_hand = true, tint = { 0.4, 1.0, 0.9 }, also = { "a02t_shot" } }
 -- Layers other cues play through `also`: no package names them.
 -- 佐佐木小次郎 (2026-11-16 user review, "近戰一律不射彈道"; method 7.5 third review): his flying blade light (sword_wave),
 -- the near iai cut and his own blow went; his plain attack is the shared hit, the crit cue of his passive stays.

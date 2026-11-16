@@ -151,6 +151,7 @@ return {
   cast_b29 = { system = "NS_gen_cast_b29", tint = { 1.0, 1.0, 1.0 } },
   cast_c17 = { system = "NS_gen_cast_c17", tint = { 1.0, 1.0, 1.0 } },
   cast_c15 = { system = "NS_gen_cast_c15", tint = { 1.0, 1.0, 1.0 } },
+  cast_a02 = { system = "NS_gen_cast_a02", tint = { 1.0, 1.0, 1.0 } },
   cast_b08 = { system = "NS_gen_cast_b08", tint = { 1.0, 1.0, 1.0 } },
   cast_b06 = { system = "NS_gen_cast_b06", tint = { 1.0, 1.0, 1.0 } },
   -- B08 淺井長政: one-stroke iai, moonlit silver and wisteria (redesign 2026-11-14) (effects_asai.lua).
@@ -207,12 +208,17 @@ return {
   c15t_arrow_glow = { system = "NS_gen_c15t_deadly_arrow", tint = { 1.0, 0.8, 0.35 } },
   c15t_arrow_attack = { system = "NS_gen_c15t_arrow_shot", tint = { 1.0, 0.85, 0.4 } },
   c15t_release = { system = "NS_gen_c15t_release", tint = { 1.0, 0.8, 0.35 } },
-  -- A02 稻姬: scorpion venom and the wind (effects_inahime.lua).
+  -- A02 稻姬 (redesign 2026-11-16, docs/plans/2026-11-13-vfx-design-inahime.md): arrows on the wind (effects_inahime.lua).
+  a02_shot = { system = "NS_gen_a02_shot", tint = { 0.6, 1.0, 0.8 } }, -- 稻姬 attack (fx_swing_inahime also)
+  a02w_shot = { system = "NS_gen_a02w_shot", tint = { 0.6, 1.0, 0.1 } }, -- 稻姬 attack with 蠍毒箭 on (fx_swing_a02w_orb_projectile also)
+  a02t_shot = { system = "NS_gen_a02t_shot", tint = { 0.4, 1.0, 0.9 } }, -- 稻姬 attack in 融影術 (fx_swing_a02t_windrun also)
+  a02t_title = { system = "NS_gen_a02t_fade", tint = { 0.4, 1.0, 0.9 } }, -- 稻姬 R cast (2026-11-16: had no look)
   a02w_orb_projectile = { system = "NS_gen_a02w_venom_bow", tint = { 0.3, 1.0, 0.15 } },
   a02w_poison_glow = { system = "NS_gen_a02w_venom", tint = { 0.25, 1.0, 0.1 } },
   a02e_cast = { system = "NS_gen_a02e_wind_prayer", tint = { 0.3, 1.0, 0.45 } },
   a02e_bow_glow = { system = "NS_gen_a02e_wind", tint = { 0.3, 1.0, 0.45 } },
   a02t_windrun = { system = "NS_gen_a02t_meld", tint = { 0.55, 1.0, 0.75 } },
+  a02r_drift = { system = "NS_gen_a02r_drift", tint = { 0.6, 1.0, 0.8 } }, -- 稻姬 遊風行身 passive look (2026-11-16 巡檢: a passive has a picture)
   b04r_swift = { system = "NS_gen_b04r_swift", tint = { 1.0, 0.32, 0.04 } }, -- 伊達 炎之迅捷 passive look (2026-11-16 巡檢)
   -- B27 兒島貞興 鬼武者：赤紅烈焰、投斧 (effects_kojima.lua).
   b27w_armlet_glow = { system = "NS_gen_b27w_horse", tint = { 1.0, 0.35, 0.08 } },

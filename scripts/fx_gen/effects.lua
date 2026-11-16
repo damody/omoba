@@ -165,33 +165,7 @@ local function fire_burst(L, o)
       L.color(L.rgb(1.7, 0.36, 0.05, "0.85 * saturate(3.0 * " .. fade .. ")")) } })
 end
 
--- `a02w_poison_number` (A02 稻姬 毒矢: the poison orb's attack hit, on the target). Venom green splash with a violet
--- rim, droplets thrown out and falling, a toxic ring at the feet, 0.5 s. Frequent (every orb attack): kept small.
-E.a02w_poison_number = function(L)
-  local fade = L.FADE
-  return L.system({
-    name = "NS_gen_a02w_poison_number",
-    comment = "A02 venom arrow hit: dark core, green splash, falling droplets, 0.5 s. No ring (vfx shape inventory 2026-11-12).",
-    props = { "Color Tint = (0.25, 1.0, 0.1, 1.0)" },
-    dur = 0.7,
-    bounds = "box(-250.0, -250.0, -20.0, 250.0, 250.0, 300.0)",
-    emitters = {
-      L.glow({ name = "NE_Core", comment = "Dark core 130 cm.", material = "shade", life = 0.18, z = 90, camera = 45, from = 120, to = 140,
-        sort = -1, color = L.rgb(0.02, 0.0, 0.03, "0.75 * " .. fade) }),
-      L.glow({ name = "NE_Splash", comment = "Green splash 100 -> 170 cm.", material = "gen_glow", life = 0.16, z = 90, camera = 45,
-        from = 100, to = 170, color = L.tint(1.8, fade) }),
-      L.emitter({ name = "NE_Drops", comment = "12 droplets thrown and falling.", material = "gen_glow", life = { 0.35, 0.5 }, count = 12,
-        dur = 1.0, camera = 35,
-        spawn = { L.pos(0, 0, 90), "ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = 15.0);",
-          "AddVelocity(VelocityMode = FromPoint, RandomnessMode = SimulationDefaults, VelocitySpeed = RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = 150.0, Maximum = 320.0));",
-          "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 200.0));" },
-        update = { "GravityForce(Gravity = (0.0, 0.0, -1400.0));",
-          "SolveForcesAndVelocity(WritetoPresolveProperties = true, ClampVelocity = false, LimitAcceleration = false, WritetoIntrinsicProperties = true);",
-          ("Vector2 Particles.SpriteSize = hlsl { float2(22.0, 22.0) * (1.0 - 0.6 * Particles.NormalizedAge) * %s };"):format(L.S),
-          L.color(L.tint(3.5, fade)) } }),
-    },
-  })
-end
+-- `a02w_poison_number` is 稻姬's own since the 2026-11-16 redesign (effects_inahime.lua).
 
 -- `b04w_fire_hit` is 伊達政宗's own since the 2026-11-13 redesign (effects_date.lua).
 

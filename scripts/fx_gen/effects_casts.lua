@@ -20,6 +20,8 @@ local HEROES = {
   { code = "c17", hero = "阿市", main = { 4.0, 1.9, 2.7 }, accent = { 4.0, 3.1, 1.6 }, chips = true },
   -- 玉子 (redesign 2026-11-15): gold-white starlight, amethyst motes; no glint (her four-point glint is kept for hits).
   { code = "c15", hero = "玉子", main = { 4.0, 3.2, 1.7 }, accent = { 2.4, 1.1, 4.0 }, chips = true },
+  -- 稻姬 (redesign 2026-11-16): jade-white wind, deep jade; no glint.
+  { code = "a02", hero = "稻姬", main = { 2.4, 3.8, 3.0 }, accent = { 1.0, 3.2, 2.0 }, chips = true },
   { code = "b08", hero = "淺井長政", main = { 3.6, 3.8, 4.0 }, accent = { 2.6, 1.5, 4.0 } },
   { code = "b06", hero = "真田幸村", main = { 4.0, 0.35, 0.12 }, accent = { 4.0, 2.7, 0.7 } },
 }
