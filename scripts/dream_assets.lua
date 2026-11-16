@@ -332,6 +332,28 @@ function M.decompile_all(options,project,run,p)
   return #failed==0 and 0 or 1
 end
 
+-- The exit code of a DreamFX run, judged by DreamFX's own summary. Unreal turns any logged error -- a
+-- handled engine ensure included -- into a non-zero exit, so on 2026-11-16 a full build that DreamFX
+-- itself reported as "0 failed | 0 error(s)" failed the recording that started it (a Niagara ensure,
+-- StaticSwitchNode->bSetByPin, while hashing a module). A run whose summary says nothing failed and no
+-- error was raised succeeds, and the engine's errors are printed as a warning; a run with no summary
+-- (a crash, a kill) keeps its exit code.
+function M.build_outcome(tool,code,log_file)
+  if code==0 or tool~='fx' then return code end
+  local f=io.open(log_file,'rb')
+  if not f then return code end
+  local text=f:read('a');f:close()
+  local failed,errors
+  for a,e in text:gmatch('DreamFX done: %d+ %a+, %d+ up to date, (%d+) failed | (%d+) error%(s%)') do failed,errors=tonumber(a),tonumber(e) end
+  if failed==0 and errors==0 then
+    local engine=0
+    for _ in text:gmatch(': Error: ') do engine=engine+1 end
+    print(('[dream-assets] warning: Unreal exited %d after DreamFX reported 0 failed, 0 error(s) (%d engine error line(s), e.g. a handled ensure); treated as success'):format(code,engine))
+    return 0
+  end
+  return code
+end
+
 function M.main(argv)
   local b=require('_bootstrap')
   local p,r=b.lib('path'),b.lib('process')
@@ -388,7 +410,7 @@ function M.main(argv)
     local run_options=setmetatable({passed=passed},{__index=options})
     local run_log=suffix and log:gsub('%.log$','-'..suffix..'.log') or log
     local result=r.run(editor,M.command_args(run_options,uproject,run_log),{cwd=project,check=false,label='dream_assets '..options.tool..' '..options.verb})
-    return result.exit_code or 1
+    return M.build_outcome(options.tool,result.exit_code or 1,run_log)
   end
   if options.verb=='decompile-all' and options.tool=='shader' then return M.decompile_all(options,project,run,p) end
   local code=run(options.passed)
