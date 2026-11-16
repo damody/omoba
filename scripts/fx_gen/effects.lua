@@ -528,6 +528,8 @@ require("fx_gen.effects_items_2")(E)
 require("fx_gen.effects_items_1")(E)
 -- C18～C24 dedicated (effects_c18_c24.lua).
 require("fx_gen.effects_c18_c24")(E)
+-- C22 佐佐木小次郎: the V cut (燕返し), swallows and the night mist (effects_sasaki.lua, redesign 2026-11-16).
+require("fx_gen.effects_sasaki")(E)
 -- Last: the ALICE types carried over to the rest (vfx batches 176 on); a system listed there replaces its older shape.
 require("fx_gen.effects_alice")(E)
 
