@@ -420,7 +420,7 @@ def hero_aim(anim, aim):
         want = v_norm(v_add(v_add(v_mul(right, t[0]), v_mul(up, t[1])), v_mul(fwd, t[2])))
         # A gun keeps its barrel's angle to the ground (火槍 session 2026-11-17, B 複查雜賀 Attack: the torso frame put the
         # barrel 5-9 degrees above the video's): placed in the hero's level heading frame, as weapon_aim does for a blade.
-        hd = aim.get('heading') if aim.get('kind') == 'gun' else None
+        hd = aim.get('heading') if aim.get('kind') in ('gun', 'spear') else None
         if hd and hd[j]:
             rl = v_sub(right, v_mul((0.0, 0.0, 1.0), right[2]))
             if v_len(rl) > 1e-4:
@@ -864,7 +864,7 @@ def weapon_aim(anim, spec, aim):
         # A blade keeps its angle to the ground (flowhmr_prop_track.py heading, 佐佐木 Move 2026-11-17: the chibi torso
         # leans further forward than the person's and the torso frame put the blade 8-9 degrees low): placed in the hero's
         # level heading frame, then written back in its torso frame, which is what the game's OmWeaponAim reads.
-        hd = aim.get('heading') if aim.get('kind') == 'blade' else None
+        hd = aim.get('heading') if aim.get('kind') in ('blade', 'spear') else None
         if hd and hd[j]:
             rl = v_sub(right, v_mul((0.0, 0.0, 1.0), right[2]))
             if v_len(rl) > 1e-4:

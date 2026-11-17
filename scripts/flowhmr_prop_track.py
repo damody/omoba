@@ -45,6 +45,7 @@ N = len(J)
 L_WRIST, R_WRIST, L_ELBOW, R_ELBOW, L_SH, R_SH, NECK, PELVIS = 20, 21, 18, 19, 16, 17, 12, 0
 GRIP_J, FREE_J = (R_WRIST, L_WRIST) if args.grip_hand == 'r' else (L_WRIST, R_WRIST)
 FREE_ELBOW = L_ELBOW if args.grip_hand == 'r' else R_ELBOW
+GRIP_ELBOW = R_ELBOW if args.grip_hand == 'r' else L_ELBOW
 # Hand to tip along the prop (meters): a practice katana gripped at the guard, an axe or spear haft beyond the hand.
 TIP_PRIOR = {'blade': 0.72, 'haft': 0.6, 'spear': 1.2, 'gun': 0.7, 'bow': 0.45}[args.kind]
 BUTT_PRIOR = {'blade': 0.22, 'haft': 0.35, 'spear': 0.8, 'gun': 0.3, 'bow': 0.45}[args.kind]
@@ -133,11 +134,22 @@ def line_near_hands(t, hands_px, reach, sat_img, sat_min=100.0, long_px=None):
         if hit is None:
             return None
         centre, u, sel = hit
+        # A blade is wood all along its run; scattered skin and rim pixels that happen to line up are not (佐佐木 Critical
+        # 2026-11-17: an 806 px "line" across arm and shirt covered 18% of its length, the blades 66-94%).
+        if args.kind == 'blade':
+            span_ = float(np.ptp(sel @ u))
+            if span_ > 0 and len(np.unique(np.round(sel @ u).astype(int))) / span_ < 0.25:
+                tried.append(u)
+                if len(tried) > 6:
+                    return None
+                continue
         if float(np.median(sat_img[sel[:, 1].astype(int), sel[:, 0].astype(int)])) >= sat_min:
             return hit
         # A pale practice sword can be less saturated than a tanned actor's skin (伊達 Move 2026-11-17): a straight run as
         # long as a third of the person is no arm's rim.
-        if long_px and float(np.ptp(sel @ u)) >= long_px:
+        # Still some colour: a grey sleeve's or trouser's rim runs as long (佐佐木 Critical 2026-11-17, saturation 13 against
+        # the pale sword's 50 and more).
+        if long_px and float(np.ptp(sel @ u)) >= long_px and (args.kind != 'blade' or float(np.median(sat_img[sel[:, 1].astype(int), sel[:, 0].astype(int)])) >= 35.0):
             return hit
         tried.append(u)
         if len(tried) > 6:
@@ -727,9 +739,18 @@ def track_line():
         r_ = max(6, int(0.035 * height))
         face = sat_img[max(0, hy - r_):hy + r_, max(0, hx - r_):hx + r_]
         sat_min = min(100.0, float(np.median(face)) + 12.0) if face.size else 100.0
+        # Not below a grey shirt's rim: the head's sample can land on the backdrop (佐佐木 Critical 2026-11-17).
+        if args.kind == 'blade':
+            sat_min = max(sat_min, 35.0)
         hit = line_near_hands(t, list(hands), 0.15 * height, sat_img, sat_min, 0.3 * height)
         free_arm = project(CAM, J[i, [FREE_ELBOW, FREE_J]])
-        if along_forearm(hit, free_arm[0], free_arm[1], height):
+        grip_arm = project(CAM, J[i, [GRIP_ELBOW, GRIP_J]])
+
+        def arm_like(h_):
+            # A blade's line is no forearm's: the free one held out, nor (佐佐木 Critical 2026-11-17, both fists over the
+            # head with the blade hidden behind it) the sword arm's own from the fist down to the elbow.
+            return along_forearm(h_, free_arm[0], free_arm[1], height) or (args.kind == 'blade' and along_forearm(h_, grip_arm[0], grip_arm[1], height))
+        if arm_like(hit):
             hit = None
         loose = False
         # A far longer straight wood line around the person is the prop, not what passes FlowHMR's hand (100-200 px off on
@@ -737,7 +758,7 @@ def track_line():
         x0, y0, x1, y1 = boxes[i]
         centre_px = np.array([(x0 + x1) / 2, (y0 + y1) / 2])
         wide = line_near_hands(t, [centre_px], 0.5 * max(x1 - x0, height), sat_img, sat_min, 0.3 * height)
-        if along_forearm(wide, free_arm[0], free_arm[1], height):
+        if arm_like(wide):
             wide = None
         if wide is not None and np.ptp(wide[2] @ wide[1]) >= 0.3 * height and                 (hit is None or np.ptp(wide[2] @ wide[1]) >= 1.8 * np.ptp(hit[2] @ hit[1])):
             hit = wide
@@ -748,7 +769,7 @@ def track_line():
             w_ = x1 - x0
             centre_px = np.array([(x0 + x1) / 2, (y0 + y1) / 2])
             hit = line_near_hands(t, [centre_px], 0.5 * max(w_, height), sat_img, sat_min)
-            if along_forearm(hit, free_arm[0], free_arm[1], height):
+            if arm_like(hit):
                 hit = None
             if hit is not None and np.ptp(hit[2] @ hit[1]) < 0.2 * height:
                 hit = None
@@ -772,7 +793,8 @@ def track_line():
             if eh is not None and (hit is None or dummy_share(hit[2]) > 0.5 or miss(eh) + 0.02 * height < miss(hit)):
                 hit, loose, edge = eh, False, True
         if os.environ.get('OM_PROP_DBG2') and i in [int(x) for x in os.environ['OM_PROP_DBG2'].split(',')]:
-            ln = lambda h_: None if h_ is None else (h_[0].round().tolist(), h_[1].round(2).tolist(), round(float(np.ptp(h_[2] @ h_[1]))))
+            ln = lambda h_: None if h_ is None else (h_[0].round().tolist(), h_[1].round(2).tolist(), round(float(np.ptp(h_[2] @ h_[1]))),
+                                                     round(len(np.unique(np.round(h_[2] @ h_[1]).astype(int))) / max(1.0, float(np.ptp(h_[2] @ h_[1]))), 2))
             fa = free_arm
             print('DBG', i, 'hit', ln(hit), 'edge', edge, 'hands', hands.round().tolist(), 'free_arm', fa.round().tolist(), 'hod', hand_on_dummy,
                   'eh', ln(edge_line(f, BG_EDGES, DUMMY_POST, list(hands), 0.2 * height, height)) if BG_EDGES is not None else None, 'h', round(float(height)))
@@ -935,7 +957,11 @@ def track_line():
                 cost = (4.0 * (c - cp) ** 2 if cp < c else 0.8 * (cp - c) ** 2) + 0.3 * math.sin(phi) ** 2
                 # The longer visible side is the tip, unless the prop is foreshortened (then the hidden side may be).
                 short = (e_tip + e_butt) * o['z'] / fx < 0.3 * tip_m
-                if short and args.kind == 'blade':
+                # Fists held below the neck, the blade foreshortened: a middle guard (chudan), the tip at the opponent, so
+                # at the camera, not hidden behind the body (淺井 Attack3 2026-11-17: frames 32-38 read pointing back and
+                # down, then turned 90 degrees in two frames when the blade rose into view). Overhead the rule below holds.
+                guard_front = short and args.kind == 'blade' and J[i, GRIP_J][1] < J[i, NECK][1] - 0.05
+                if short and args.kind == 'blade' and not guard_front:
                     # Pointed at the camera: only the hilt shows below the fists (Asai idle), the blade is the hidden side.
                     if e_tip > e_butt:
                         cost += 1.5
@@ -976,13 +1002,18 @@ def track_line():
                     hp, hm = o['head'] if side == 1 else o['head'][::-1]
                     if hp + hm > 300:
                         cost += 3.0 * (hm if args.kind == 'haft' else hp) / (hp + hm)
-                if short and args.kind == 'gun':
-                    # A gun seen end-on is aimed: in front of the body, at the target.
+                if short and (args.kind == 'gun' or guard_front):
+                    # A gun seen end-on is aimed, a guarded blade points at the opponent: in front of the body.
                     cost += 1.5 * max(0.0, -np.dot(d, T[2]))
                 elif short:
                     # Only the hilt shows: the blade is hidden, and behind the head or body far more often than pointed
                     # exactly at the camera (伊達 Attack 2026-11-17: raised overhead, the blade read toward the camera).
                     cost += 1.5 * max(0.0, -math.sin(phi))
+                elif args.kind == 'blade' and max(J[i, GRIP_J][1], J[i, FREE_J][1]) > J[i, NECK][1] + 0.02:
+                    # Fists raised over the head (jodan, a wind-up): the blade lies back over the head and shoulders, not
+                    # out toward the camera (佐佐木 Critical 2026-11-17 read it pointing at the camera, then swung through
+                    # the camera's axis).
+                    cost += 0.6 * max(0.0, np.dot(d, T[2]))
                 else:
                     # In front of the body rather than through it.
                     cost += 0.6 * max(0.0, -np.dot(d, T[2]))
@@ -1519,7 +1550,7 @@ if args.kind != 'bow':
 # leans unlike the person's (佐佐木 Move 2026-11-17: the chibi body leans further forward and the torso frame put the blade
 # 8-9 degrees lower than the video) keeps the blade's angle to the ground this way (flowhmr_ue_retarget.py weapon_aim).
 # A gun too (雜賀 Attack 2026-11-17: the torso frame put the barrel 5-9 degrees above the video's).
-if args.kind in ('blade', 'gun'):
+if args.kind in ('blade', 'gun', 'spear'):
     for i in range(N):
         if not rows[i]:
             continue
