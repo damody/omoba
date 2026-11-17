@@ -34,6 +34,13 @@ ap.add_argument('--every', type=int, default=3, help='clip frames between checks
 ap.add_argument('--limit', type=float, default=10.0, help='largest allowed angle difference, degrees')
 ap.add_argument('--wrist-bend', type=float, default=70.0, help='largest natural wrist bend from its rest pose, degrees')
 ap.add_argument('--wrist-twist', type=float, default=90.0, help='largest natural wrist twist about the forearm, degrees')
+ap.add_argument('--size-tol', type=float, default=0.10, help='weapon length over head height, game against source: off by more than this share fails (2026-11-18)')
+ap.add_argument('--grip-tol', type=float, default=0.10, help='the grip along the weapon (share of its length from the butt), game against source: off by more than this fails')
+ap.add_argument('--jerk-still', type=float, default=3.0, help='Idle / Move clips: the largest second difference of the weapon axis between frames, degrees')
+ap.add_argument('--roll-jerk-still', type=float, default=3.0, help='Idle / Move clips: the largest second difference of the blade roll, degrees')
+ap.add_argument('--roll-jerk', type=float, default=20.0, help='other clips: the largest second difference of the blade roll, degrees')
+ap.add_argument('--reversal-still', type=float, default=0.10, help='Idle / Move clips: share of frames whose axis turn reverses the one before (both over 0.5 degrees)')
+ap.add_argument('--reversal', type=float, default=0.15, help='other clips: share of frames whose axis turn reverses the one before (both over 2 degrees, over 120 degrees apart)')
 ap.add_argument('--kind', choices=('auto', 'line', 'bow'), default='auto', help='bow: a curved bow split by the hand, the arrow left out')
 ap.add_argument('--gross', type=float, default=30.0, help='a difference over this from FlowHMR view fails, never undecided (巡檢 2026-11-17)')
 ap.add_argument('--min-pass', type=float, default=10 / 13, help='share of checked frames that must pass for the clip to pass (玉子的標準 10/13)')
@@ -671,6 +678,48 @@ TRACK_FLIPPED = track_flipped_rows() if KIND != 'bow' else set()
 if TRACK_FLIPPED:
     print(f'track flips end for end on {len(TRACK_FLIPPED)} rows (picture keeps a full line): {min(TRACK_FLIPPED)}-{max(TRACK_FLIPPED)}')
 
+
+# ---- 武器大小與握點 (使用者 2026-11-18, weapon-mocap 技能 1): the weapon's length over the head height and where the hand
+# holds it, game against source. The source side in meters: the picture's full line on frames where the prop lies across
+# the view, through the track's fitted camera and FlowHMR's grip wrist depth (flowhmr_prop_track.py's own camera); the head
+# height is FlowHMR's pelvis-spine-neck-head chain plus a leg, which holds through crouches. The game side: the mounted
+# mesh's length in the diag over the hero's reference Head height (the retarget's hero_ref_head_cm). The grip: the grip
+# wrist along the weapon from its butt, as a share of the length, on both.
+FJ = FK = None
+GRIP_J = 21
+HERO_HEAD = None
+SRC_HEAD = None
+try:
+    _fh = os.path.join(ROOT, 'third_party', 'flowhmr', 'output', a.name)
+    FJ = np.asarray(np.load(os.path.join(_fh, 'flowhmr_latest.npz'))['local_joints_positions'], np.float64)
+    FK = np.asarray(np.load(os.path.join(_fh, a.name + '_static_camera.npz'))['K'][0], np.float64)
+    _d = lambda i, j: np.linalg.norm(FJ[:, i] - FJ[:, j], axis=1)
+    SRC_HEAD = float(np.median(_d(0, 3) + _d(3, 6) + _d(6, 9) + _d(9, 12) + _d(12, 15) + (_d(1, 4) + _d(4, 7) + _d(2, 5) + _d(5, 8)) / 2
+                               + np.abs(FJ[:, 1, 1] - FJ[:, 0, 1])))
+    if track_path and os.path.isfile(track_path) and json.load(open(track_path, encoding='utf-8')).get('grip_hand') == 'l':
+        GRIP_J = 20
+except (OSError, KeyError, ValueError):
+    FJ = FK = None
+try:
+    HERO_HEAD = float(json.load(open(os.path.join(WORK, 'retargeted', f'{a.name}-{a.hero}.json'), encoding='utf-8'))['hero_ref_head_cm'])
+except (OSError, KeyError, ValueError, TypeError):
+    HERO_HEAD = None
+
+
+def source_depth(ti):
+    # The grip wrist's distance in front of the track's fitted camera (meters), or None.
+    if FJ is None or TRACK_CAM is None or ti >= len(FJ):
+        return None
+    yaw, pitch, cx, cy, cz = TRACK_CAM
+    c, s_ = math.cos(yaw), math.sin(yaw)
+    cp, sp = math.cos(pitch), math.sin(pitch)
+    v = FJ[ti, GRIP_J] - np.array([cx, cy, cz])
+    v = (c * v[0] + s_ * v[2], v[1], -s_ * v[0] + c * v[2])
+    v = (-v[0], -v[1], v[2])
+    z = sp * v[1] + cp * v[2]
+    return float(z) if z > 0 else None
+
+
 for k in picks:
     si = source_index(k)
     frame = source[si].copy()
@@ -711,6 +760,7 @@ for k in picks:
             g_toward = 'away' if dot > 0 else 'toward'
     end_on = bool(gview is not None and sview is not None and gview < END_ON and sview < END_ON)
     tip_diff = gdir = sdir = None
+    tip3 = butt3 = hp = None
     tip_how = None
     tip_uncertain = False
     if KIND != 'bow' and g0 and g1 and not end_on:
@@ -806,6 +856,25 @@ for k in picks:
     wr_ = wrist(armed[str(k)]['bones']) if armed[str(k)].get('bones') else None
     wrist_bad = bool(wr_ and (wr_[0] > a.wrist_bend or wr_[1] > a.wrist_twist))
     face = bow_face(armed[str(k)]) if KIND == 'bow' else None
+    src_len_m = src_grip = game_grip = None
+    if (KIND != 'bow' and line is not None and not partial and not line['ambiguous'] and not disagrees and not end_on
+            and sdir is not None and not tip_uncertain and sview is not None and sview > 60.0 and tip3 is not None and hp is not None):
+        z_ = source_depth(round(source_frame30(k)))
+        if z_ is not None and FK is not None:
+            src_len_m = line['len'] * z_ / float(FK[0, 0]) / math.sin(math.radians(sview))
+        e0_, e1_ = line['ends']
+        a_ = heading(e0_, e1_)
+        tipp, butp = (e1_, e0_) if min(abs(a_ - sdir) % 360.0, 360.0 - abs(a_ - sdir) % 360.0) <= 90.0 else (e0_, e1_)
+        gp_ = track_dir(k)[1]
+        if gp_ is not None:
+            ax_ = (tipp[0] - butp[0], tipp[1] - butp[1])
+            n2 = ax_[0] ** 2 + ax_[1] ** 2
+            if n2 > 0:
+                src_grip = ((gp_[0] - butp[0]) * ax_[0] + (gp_[1] - butp[1]) * ax_[1]) / n2
+        ax3 = [tip3[i] - butt3[i] for i in range(3)]
+        n3 = sum(x * x for x in ax3)
+        if n3 > 0:
+            game_grip = sum((hp[i] - butt3[i]) * ax3[i] for i in range(3)) / n3
     rows.append({'clip_frame': k, 'source_frame': si, 'source_deg': None if sa is None else round(sa, 1),
                  'game_deg': None if ga is None else round(ga, 1), 'diff_deg': None if d is None else round(d, 1), 'status': status,
                  'diff_min_deg': None if lo is None else round(lo, 1), 'diff_max_deg': None if hi is None else round(hi, 1),
@@ -819,7 +888,9 @@ for k in picks:
                  'tip_dir_track': None if track_dir(k)[0] is None else round(track_dir(k)[0], 1), 'tip_how': tip_how,
                  'string_to_chest_deg': face[0] if face else None, 'string_to_draw_hand_deg': face[1] if face else None,
                  'string_away': bool(face and face[0] is not None and face[0] > 90.0),
-                 'wrist_bend_deg': wr_[0] if wr_ else None, 'wrist_twist_deg': wr_[1] if wr_ else None, 'wrist_over': wrist_bad})
+                 'wrist_bend_deg': wr_[0] if wr_ else None, 'wrist_twist_deg': wr_[1] if wr_ else None, 'wrist_over': wrist_bad,
+                 'source_len_m': None if src_len_m is None else round(src_len_m, 3), 'source_grip_share': None if src_grip is None else round(src_grip, 3),
+                 'game_grip_share': None if game_grip is None else round(game_grip, 3)})
     # The picture: source with its line (green), game with the weapon's line (red) and the source's angle beside it (green).
     sc = H / frame.shape[0]
     left = cv2.resize(frame, (round(frame.shape[1] * sc), H), interpolation=cv2.INTER_AREA)
@@ -910,6 +981,103 @@ summary = {'clip': a.name, 'hero': a.hero, 'limit_deg': a.limit, 'checked': len(
 soft = sorted(set(summary['passed_at_view_frames']) | set(summary['picture_disagreed_frames']) | set(summary['end_on_frames'])
               | set(summary['tip_uncertain_frames']))
 reasons = []
+# Size and grip over the frames that could measure them (three at least; fewer leave it to another clip of the hero).
+_lens = [r['source_len_m'] for r in rows if r['source_len_m'] is not None]
+_sg = [r['source_grip_share'] for r in rows if r['source_grip_share'] is not None]
+_gg = [r['game_grip_share'] for r in rows if r['source_grip_share'] is not None and r['game_grip_share'] is not None]
+_glen = float(np.median([math.dist(armed[str(k)]['min_x'], armed[str(k)]['max_x']) for k in picks]))
+size = {'source_len_m': None, 'source_head_m': None if SRC_HEAD is None else round(SRC_HEAD, 3), 'source_ratio': None,
+        'game_len': round(_glen, 1), 'game_head': HERO_HEAD, 'game_ratio': None if not HERO_HEAD else round(_glen / HERO_HEAD, 3),
+        'ratio_off': None, 'frames': len(_lens), 'source_grip_share': None, 'game_grip_share': None, 'grip_off': None, 'grip_frames': len(_sg),
+        'size_pass': None, 'grip_pass': None}
+# The picture's line is the wood it can see: a katana's hilt inside the fist, or a shaft lost against the dummy, shortens
+# it and never lengthens it, so the length is the 90th percentile over the frames, and it is only judged where the grip
+# sits inside the line (the wood seen on both sides of the hand: median 2-98% along it). Elsewhere the numbers are kept
+# for reference and the size is left to a clip of the hero that shows the whole weapon.
+_grip_inside = len(_sg) >= 3 and 0.02 <= float(np.median(_sg)) <= 0.98
+if len(_lens) >= 3 and SRC_HEAD and HERO_HEAD:
+    size['source_len_m'] = round(float(np.percentile(_lens, 90)), 3)
+    size['source_ratio'] = round(size['source_len_m'] / SRC_HEAD, 3)
+    size['ratio_off'] = round(size['game_ratio'] / size['source_ratio'] - 1.0, 3)
+    if _grip_inside:
+        size['size_pass'] = abs(size['ratio_off']) <= a.size_tol
+        if not size['size_pass']:
+            reasons.append(f"武器大小不符：遊戲 長/頭高 {size['game_ratio']:.2f}，原片 {size['source_ratio']:.2f}（差 {size['ratio_off']:+.0%}，上限 ±{a.size_tol:.0%}）")
+    else:
+        size['note'] = '原片只看得到手一側的武器（刀柄在手裡或一段被擋），長度只供參考，不判'
+if _grip_inside:
+    size['source_grip_share'] = round(float(np.median(_sg)), 3)
+    size['game_grip_share'] = round(float(np.median(_gg)), 3)
+    size['grip_off'] = round(size['game_grip_share'] - size['source_grip_share'], 3)
+    size['grip_pass'] = abs(size['grip_off']) <= a.grip_tol
+    if not size['grip_pass']:
+        reasons.append(f"握點不符：遊戲握在離尾端 {size['game_grip_share']:.0%}，原片 {size['source_grip_share']:.0%}（差 {size['grip_off']:+.0%}，上限 ±{a.grip_tol:.0%}）")
+summary['size'] = size
+
+
+# 武器抖動 (使用者 2026-11-18「武器的動補要平滑一點 現在一直在抖很怪」, weapon-mocap 技能 4): every diag frame of the game, the
+# axis's second difference |L[k+1] - 2L[k] + L[k-1]| in degrees, how often a turn reverses the one before (back and forth),
+# and the blade roll about the axis likewise. Idle and Move may not sway frame by frame at all; other clips may swing hard
+# but not shake: they are held to reversals and roll only. The source's track is measured alike, for reference.
+def _unit(v):
+    v = np.asarray(v, np.float64)
+    n = np.linalg.norm(v)
+    return v / n if n else v
+
+
+def axis_jitter(L, step_min, cos_max):
+    L = np.array([_unit(x) for x in L])
+    if len(L) < 3:
+        return None
+    j = np.degrees(np.linalg.norm(L[2:] - 2 * L[1:-1] + L[:-2], axis=1))
+    w = L[1:] - L[:-1]
+    wm = np.degrees(np.linalg.norm(w, axis=1))
+    rev = [i + 1 for i in range(1, len(w)) if wm[i] >= step_min and wm[i - 1] >= step_min
+           and np.dot(w[i], w[i - 1]) / (np.linalg.norm(w[i]) * np.linalg.norm(w[i - 1])) < cos_max]
+    return {'jerk_p95': round(float(np.percentile(j, 95)), 2), 'jerk_max': round(float(j.max()), 2),
+            'jerk_max_frame': int(np.argmax(j)) + 1, 'reversal_frames': rev, 'reversal_share': round(len(rev) / max(1, len(w) - 1), 3)}
+
+
+def roll_jitter(recs):
+    r = [0.0]
+    for i in range(1, len(recs)):
+        x = _unit(np.subtract(recs[i]['max_x'], recs[i]['min_x']))
+        y0, y1 = _unit(recs[i - 1]['axes']['y']), _unit(recs[i]['axes']['y'])
+        p0, p1 = _unit(y0 - np.dot(y0, x) * x), _unit(y1 - np.dot(y1, x) * x)
+        r.append(math.degrees(math.atan2(float(np.dot(np.cross(p0, p1), x)), float(np.dot(p0, p1)))))
+    r = np.cumsum(r)
+    if len(r) < 3:
+        return None
+    jr = np.abs(r[2:] - 2 * r[1:-1] + r[:-2])
+    st = np.abs(np.diff(r))
+    return {'roll_step_median': round(float(np.median(st)), 2), 'roll_step_max': round(float(st.max()), 2),
+            'roll_jerk_p95': round(float(np.percentile(jr, 95)), 2), 'roll_jerk_max': round(float(jr.max()), 2), 'roll_jerk_max_frame': int(np.argmax(jr)) + 1}
+
+
+STILL = bool(re.search(r'(Idle|Move)', a.name))
+_ks = sorted(int(x) for x in armed)
+_recs = [armed[str(x)] for x in _ks]
+step_min, cos_max = (0.5, 0.0) if STILL else (2.0, -0.5)
+jit = {'still_clip': STILL, 'game': axis_jitter([np.subtract(r_['max_x'], r_['min_x']) for r_ in _recs], step_min, cos_max), 'source': None}
+if jit['game'] and all(r_.get('axes') for r_ in _recs):
+    jit['game'].update(roll_jitter(_recs) or {})
+if track:
+    _tw = [track[min(len(track) - 1, round(source_frame30(x)))].get('world') for x in _ks]
+    if all(_tw):
+        jit['source'] = axis_jitter(_tw, step_min, cos_max)
+_g = jit['game'] or {}
+_why = []
+if _g:
+    if STILL and _g['jerk_max'] > a.jerk_still:
+        _why.append(f"軸向二次差最大 {_g['jerk_max']}°（第 {_g['jerk_max_frame']} 格，上限 {a.jerk_still:g}°）")
+    if _g['reversal_share'] > (a.reversal_still if STILL else a.reversal):
+        _why.append(f"來回擺動 {len(_g['reversal_frames'])} 格（{_g['reversal_share']:.0%}，上限 {(a.reversal_still if STILL else a.reversal):.0%}）")
+    if 'roll_jerk_max' in _g and _g['roll_jerk_max'] > (a.roll_jerk_still if STILL else a.roll_jerk):
+        _why.append(f"刃面滾轉二次差最大 {_g['roll_jerk_max']}°（第 {_g['roll_jerk_max_frame']} 格，上限 {(a.roll_jerk_still if STILL else a.roll_jerk):g}°）")
+jit['smooth_pass'] = (not _why) if _g else None
+summary['jitter'] = jit
+if _why:
+    reasons.append('武器抖動：' + '；'.join(_why))
 if summary['failed_frames']:
     reasons.append(f"失敗格 {summary['failed_frames']}")
 if summary['passed'] < a.min_pass * len(rows) - 1e-9:
@@ -923,4 +1091,6 @@ print(f"weapon check {a.name}: {summary['passed']}/{len(rows)} pass (at FlowHMR'
       + (f", string away {summary['string_away_frames']} (max {summary['string_to_chest_deg_max']})" if KIND == 'bow' else '')
       + (f", recoil (intended) {summary['recoil_frames']}" if summary['recoil_frames'] else '')
       + (f", tip reversed {summary['tip_reversed_frames']} ({summary['tip_checked']} checked)" if KIND != 'bow' else '')
+      + (f", size {size['game_ratio']} vs {size['source_ratio']} ({size['frames']} frames), grip {size['game_grip_share']} vs {size['source_grip_share']}" if KIND != 'bow' else '')
+      + (f", jerk max {_g.get('jerk_max')} reversals {len(_g.get('reversal_frames', []))} roll jerk max {_g.get('roll_jerk_max')}" if _g else '')
       + f"; clip {'PASS' if summary['clip_pass'] else 'NOT PASS: ' + '; '.join(reasons)}")
