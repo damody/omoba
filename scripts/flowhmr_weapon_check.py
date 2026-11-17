@@ -372,6 +372,9 @@ if track_path and os.path.isfile(track_path):
 def track_deg(si):
     if not track or si >= len(track) or track[si].get('img_deg') is None:
         return None, None
+    # Filled-in frames (slerp, median, held) are not a measure of the source picture: only measured ones stand in.
+    if track[si].get('img_how') in ('slerp', 'median', 'held'):
+        return None, None
     deg = float(track[si]['img_deg'])
     return ((180.0 - deg) % 180.0 if mirror else deg % 180.0), track[si].get('img_how')
 
