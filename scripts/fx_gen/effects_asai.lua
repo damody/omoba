@@ -34,6 +34,43 @@ local function rgb(c, a, k) k = (k or 1.0) * 0.6 return ("float4(%s, %s, %s, %s)
 return function(E)
   local L = require("fx_gen.lib")
 
+  -- 7.6 精緻度 re-review (2026-11-17, design doc "自評"): his peaks drawn as rays with a short light, chips near and far,
+  -- and a little silver mist left where the blade passed through (local +X from x0 to x1).
+  -- r19f (巡檢 2026-11-17: 7.6 point 7, an ult without residue and ground reads plain): short slash marks multiplied
+  -- into the floor on the wave's path, lying flat, the burnt-crack texture squeezed into a strip (textured, never a
+  -- soft grey band), fading in after the wave has passed, held 1.5 s, fading out.
+  local function slash(name, at, x, y, len, w, deg)
+    local r = math.rad(deg)
+    return L.emitter({ name = name, comment = ("A slash mark %d x %d cm multiplied into the floor %d cm ahead, %d degrees across the path, fading in after the wave, held 1.5 s."):format(w, len, x, deg),
+      material = "gen_dark_quake", life = 1.9, count = 1, at = at, dur = 2.4, face = "axis", sort = -2,
+      spawn = { L.pos(x, y, 6), ("Vector Particles.SpriteAlignment = (%s, %s, 0.0);"):format(L.num(math.cos(r)), L.num(math.sin(r))), "Vector Particles.SpriteFacing = (0.0, 0.0, 1.0);" },
+      update = { ("Vector2 Particles.SpriteSize = hlsl { float2(%s, %s) * %s };"):format(L.num(w), L.num(len), L.S),
+        L.color(L.rgb(0.42, 0.42, 0.48, "saturate(Particles.Age / 0.12) * saturate((1.9 - Particles.Age) / 0.3)")) } })
+  end
+  -- r19g (acceptance-asai-r19f 中 1: the camera-facing mist covered the foe's lower body): silver-white mist lying on the
+  -- floor 22 cm up (face ground, round soft puffs), only on the path from him to 150 cm short of the aim point (User.To),
+  -- never round the foe; alpha 0.4, 1.0-1.5 s.
+  local function flatmist(name, at, n)
+    local reach = "max(80.0, length((User.To - Engine.Owner.Position).xy) / User.Scale - 150.0)"
+    return L.emitter({ name = name, comment = ("%d puffs of silver-white mist lying on the floor on the path from him to 150 cm short of the aim, 120 -> 200 cm, alpha 0.4, 1.0-1.5 s."):format(n),
+      material = "gen_alice_smoke_a", life = { 1.0, 1.5 }, count = n, at = at, dur = 2.4, face = "ground", sort = -1,
+      spawn = { ("Position Particles.Position = hlsl { float3(lerp(60.0, %s, frac(Particles.MaterialRandom * 5.3)), (frac(Particles.MaterialRandom * 11.7) - 0.5) * 100.0, 22.0) };"):format(reach),
+        "Vector Particles.Velocity = hlsl { float3(lerp(20.0, 50.0, frac(Particles.MaterialRandom * 3.1)), 0.0, 0.0) * User.Scale };",
+        "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };" },
+      update = { F.SOLVE, "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 + Particles.NormalizedAge * 25.0 };",
+        ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(120.0, 200.0, Particles.NormalizedAge) * %s };"):format(L.S),
+        L.color("float4(0.82, 0.84, 0.95, 0.4 * " .. F.PULSE .. ")") } })
+  end
+  -- A peak: a small white core 2 frames (20 % of the rays) inside his rays (F.flare, silver touched with wisteria).
+  local PEAK = { 2.4, 2.0, 4.0 } -- r19g (acceptance-asai-r19f 中 2: near-white rays): moonlit silver leaning to his wisteria
+  local function peak(sfx, at, x, z, size, k)
+    return table.concat({
+      F.shape({ name = "NE_Core" .. sfx, comment = ("White core %d cm, 2 frames (7.6: 20 %% of the rays)."):format(math.floor(size * 0.2)), material = "gen_shape_glow", at = at, x = x, z = z, camera = 50,
+        life = 0.066, from = size * 0.2, to = size * 0.24, color = rgb(SILVER, F.FADE, 1.2) }),
+      F.flare({ name = "NE_Rays" .. sfx, comment = ("Silver rays touched with wisteria %d cm, up in a frame, gone in 3."):format(size), at = at, x = x, z = z, camera = 60, size = size, color = PEAK, k = k or 0.8 }),
+    })
+  end
+
   -- A flying fang wave, w hero-cm across its path (r14, 2026-11-16 user review: "一刀牙、一刀空牙 not cool enough"; the
   -- thin procedural arcs were gone in a blink, the R barely bigger than the Q). His own blade wave (gen_asai_fang, Grok:
   -- a razor silver edge, wisteria speed streaks) lying flat, its bulge leading, with afterimages trailing behind it;
@@ -138,11 +175,15 @@ return function(E)
       dur = 0.6,
       bounds = "box(-220.0, -220.0, -20.0, 220.0, 220.0, 260.0)",
       emitters = {
-        F.shape({ name = "NE_Flash", comment = "Silver flash 140 cm.", material = "gen_shape_glow", z = 100, camera = 40, life = 0.1, from = 110, to = 160, color = rgb(SILVER, F.FADE) }),
+        -- r19 (7.6 re-review): the untextured flash became the peak (core inside silver rays) with a short light.
+        peak("Peak", 0, 0, 100, 170, 0.6),
+        F.light({ name = "NE_Light", comment = "Silver light 350 cm on the foe, 0.12 s.", z = 70, radius = 350, life = 0.12, color = { 0.8, 0.82, 1.0 }, k = 2.0 }),
         F.shape({ name = "NE_Cut", comment = "Cut line 14 x 260 cm through it, 0.04 s after, held then gone, 0.2 s.", material = "gen_shape_streak", at = 0.04, z = 100, camera = 55,
           life = 0.2, from = 1.0, to = 1.0, w = 14, h = 260, rot = -60, color = rgb(SILVER, F.HOLD, 1.4) }),
-        F.fling({ name = "NE_Chips", comment = "4 steel chips.", count = 4, z = 100, radius = 10, speed = { 350, 650 }, drag = 5.0, life = { 0.12, 0.2 }, size = { 6, 40 },
+        F.fling({ name = "NE_ChipsNear", comment = "5 steel chips 8-24 cm, near and dense.", count = 5, z = 100, radius = 10, speed = { 300, 550 }, drag = 5.0, life = { 0.12, 0.2 }, size = { 8, 24 },
           color = rgb(SILVER, F.FADE, 1.2) }),
+        F.fling({ name = "NE_ChipsFar", comment = "2 thin chips 3-7 cm flung far, wandering.", count = 2, z = 100, radius = 10, speed = { 700, 950 }, drag = 3.0, noise = 120, life = { 0.16, 0.26 }, size = { 3, 7 },
+          color = rgb(SILVER, F.FADE, 1.0) }),
       },
     })
   end
@@ -164,9 +205,17 @@ return function(E)
           color = rgb(SILVER, F.HOLD, 1.5) }),
         F.shape({ name = "NE_CutB", comment = "Crossing cut line 0.05 s later.", material = "gen_shape_streak", at = 0.05, z = 100, camera = 55, life = 0.2, from = 1.0, to = 1.0, w = 16,
           h = 300, rot = -40, color = rgb(SILVER, F.HOLD, 1.5) }),
-        F.shape({ name = "NE_Flash", comment = "Silver flash 180 cm.", material = "gen_shape_glow", z = 100, camera = 40, life = 0.1, from = 150, to = 210, color = rgb(SILVER, F.FADE) }),
-        F.fling({ name = "NE_Mana", comment = "14 violet motes of burned mana torn up.", material = "gen_shape_glow", tumble = 0, count = 14, z = 110, radius = 30, speed = { 60, 160 },
-          up = 280, drag = 2.0, life = { 0.35, 0.55 }, size = { 22, 22 }, color = rgb(WISTERIA, F.FADE, 1.2) }),
+        -- r19 (7.6 re-review): the untextured flash became the peak with a short light; chips off both ends of the X.
+        peak("Peak", 0, 0, 100, 220, 0.7),
+        F.light({ name = "NE_Light", comment = "Silver light 450 cm on the foe, 0.15 s.", z = 70, radius = 450, life = 0.15, color = { 0.8, 0.82, 1.0 }, k = 2.5 }),
+        F.fling({ name = "NE_ChipsNear", comment = "6 steel chips 8-24 cm, near and dense.", count = 6, z = 100, radius = 20, speed = { 300, 550 }, drag = 5.0, life = { 0.12, 0.2 }, size = { 8, 24 },
+          color = rgb(SILVER, F.FADE, 1.2) }),
+        F.fling({ name = "NE_ChipsFar", comment = "3 thin chips 3-7 cm flung far, wandering.", count = 3, z = 100, radius = 20, speed = { 700, 950 }, drag = 3.0, noise = 120, life = { 0.16, 0.26 }, size = { 3, 7 },
+          color = rgb(SILVER, F.FADE, 1.0) }),
+        -- r19g (acceptance-asai-r19f 中 2: the violet-white haze of these motes covered the new peak): 2 frames later,
+        -- 14 cm, under half as bright, so the rays read first.
+        F.fling({ name = "NE_Mana", comment = "14 violet motes of burned mana torn up, 14 cm, 2 frames after the peak.", material = "gen_shape_glow", tumble = 0, count = 14, at = 0.066, z = 110, radius = 30, speed = { 60, 160 },
+          up = 280, drag = 2.0, life = { 0.35, 0.55 }, size = { 14, 14 }, color = rgb(WISTERIA, F.FADE, 0.5) }),
       },
     })
   end
@@ -202,7 +251,9 @@ return function(E)
       dur = 0.6,
       bounds = "box(-250.0, -250.0, -20.0, 250.0, 250.0, 300.0)",
       emitters = {
-        F.shape({ name = "NE_Flash", comment = "Violet flash 180 cm.", material = "gen_shape_glow", z = 100, camera = 40, life = 0.12, from = 150, to = 210, color = rgb(WISTERIA, F.FADE) }),
+        -- r19h (acceptance-asai-r19f 中 2: with W he lands by the foe, and this 180 cm untextured violet flash was the
+        -- violet-white haze over the new peak): 2 frames later, 110 cm, under half as bright.
+        F.shape({ name = "NE_Flash", comment = "Violet flash 110 cm, 2 frames after the cast.", material = "gen_shape_glow", at = 0.066, z = 100, camera = 40, life = 0.12, from = 90, to = 130, color = rgb(WISTERIA, F.FADE, 0.45) }),
         F.fling({ name = "NE_Wisps", comment = "10 wisps flung out.", count = 10, z = 100, radius = 20, speed = { 250, 500 }, up = 80, drag = 3.5, life = { 0.2, 0.32 }, size = { 8, 50 },
           color = rgb(WISTERIA, F.FADE, 1.2) }),
       },
@@ -273,7 +324,7 @@ return function(E)
       dur = 0.5,
       bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 260.0)",
       emitters = {
-        F.shape({ name = "NE_Flash", comment = "Violet flash 120 cm.", material = "gen_shape_glow", z = 100, camera = 40, life = 0.1, from = 100, to = 140, color = rgb(WISTERIA, F.FADE, 1.2) }),
+        F.shape({ name = "NE_Flash", comment = "Violet flash 90 cm (r19h: 120 cm at 1.2 hazed over the W peak).", material = "gen_shape_glow", z = 100, camera = 40, life = 0.1, from = 75, to = 105, color = rgb(WISTERIA, F.FADE, 0.6) }),
         F.shape({ name = "NE_Cut", comment = "Violet cut line 12 x 230 cm, 0.03 s after.", material = "gen_shape_streak", at = 0.03, z = 100, camera = 55, life = 0.18, from = 1.0, to = 1.0,
           w = 12, h = 230, rot = 50, color = rgb(WISTERIA, F.HOLD, 1.5) }),
         F.fling({ name = "NE_Wisps", comment = "4 violet wisps.", count = 4, z = 100, radius = 10, speed = { 200, 400 }, up = 60, drag = 4.0, life = { 0.14, 0.22 }, size = { 6, 40 },
@@ -343,16 +394,29 @@ return function(E)
   E.b08t_draw = function(_)
     return L.system({
       name = "NS_gen_b08t_draw",
-      comment = "B08 一刀．空牙 draw (2026-11-14; r14 2026-11-16: the iai line): indigo floor ahead, a white iai line across the aim, his blade wave flaring, huge silver crescent drawn across the aim, violet echo, white flash, wind blown forward; 0.6 s.",
+      comment = "B08 一刀．空牙 draw (2026-11-14; r14 2026-11-16: the iai line; r19 2026-11-17 7.6: rays, light, shimmer): indigo floor ahead, a white iai line across the aim, his blade wave flaring, huge silver crescent drawn across the aim, violet echo, white flash, wind blown forward; 0.6 s.",
       props = { "Color Tint = (0.85, 0.85, 1.0, 1.0)", "Position To = (400.0, 0.0, 0.0)" },
-      dur = 1.0,
+      dur = 2.2,
       bounds = "box(-800.0, -800.0, -50.0, 1400.0, 800.0, 500.0)",
       emitters = {
         F.dark({ name = "NE_Shade", comment = "Indigo pressed 900 cm ahead of him, 0.5 s.", x = 300, from = 800, to = 950, life = 0.5, alpha = 0.5, rgb = INDIGO }),
         -- r5 (review 2026-11-15): the draw's two crescents with the fang's two read as a row of concentric arcs; the
         -- crescent is the fang's alone.
-        F.shape({ name = "NE_Flash", comment = "Silver flash 110 cm ahead of the hilt (r2: 320 cm white burnt him out; r16, acceptance-asai-r15 中 1: 180 at the hilt with the flare washed both of them white).", material = "gen_shape_glow", x = 90, z = 100, camera = 40, life = 0.08, from = 90,
-          to = 120, color = rgb(SILVER, F.FADE, 0.7) }),
+        -- r19 (7.6 re-review): the untextured flash became the peak, a white core 2 frames inside silver rays; a moonlit
+        -- light low ahead, the air shaken round the hilt.
+        peak("", 0, 90, 100, 320, 0.8),
+        F.light({ name = "NE_Light", comment = "Moonlit silver light 900 cm, low (z 60) ahead of him so the foe is lit, 0.25 s.", x = 300, z = 60, radius = 900, life = 0.25, color = { 0.8, 0.82, 1.0 }, k = 4.0 }),
+        F.shape({ name = "NE_Heat", comment = "The air shaken round the hilt (inner 0.55 masked), 120 -> 260 cm, 0.2 s.", material = "gen_distort_ring", x = 90, z = 100, life = 0.2, count = 1,
+          from = 120, to = 260, ease = "out", camera = 20, color = "float4(1.0, 1.0, 1.0, " .. F.PULSE .. ")" }),
+        -- r19-r19d (self-check): a floor scar along the aim read as a grey band through the foe to the frame edge, the
+        -- dust and mist as white puffs over both men's feet. r19f (巡檢: an ult needs its ground and residue, done so they
+        -- read): three short slash marks on the path, silver shavings falling; r19g: the mist lies on the floor, short of the foe.
+        slash("NE_SlashA", 0.12, 320, -40, 320, 34, 28),
+        slash("NE_SlashB", 0.16, 520, 50, 260, 28, -32),
+        slash("NE_SlashC", 0.2, 700, -20, 220, 22, 20),
+        flatmist("NE_MistFlat", 0.15, 8),
+        F.fling({ name = "NE_Shavings", comment = "10 silver shavings 4-12 cm falling slowly along the path after the wave, turning.", material = "gen_shape_glow", tumble = 200, count = 10, at = 0.15,
+          x = 450, z = 120, radius = 250, speed = { 10, 40 }, drag = 1.0, gravity = 120, life = { 0.8, 1.2 }, size = { 4, 12 }, color = rgb(SILVER, F.FADE, 1.1), dur = 2.4 }),
         -- r14 (2026-11-16 user review: 一刀．空牙 not cool enough): the iai flash, one white line 1400 cm across the aim in
         -- front of him, 0.12 s, the instant the blade is out; his blade wave flaring at the hilt.
         L.emitter({ name = "NE_Iai", comment = "One white iai line 14 x 520 cm across the aim at the waist, 150 cm ahead, flat, 0.12 s (r18, acceptance-asai-r17 嚴 1: 1400 cm ran top to bottom of the frame).", material = "gen_shape_streak", life = 0.12, count = 1, dur = 1.0,
@@ -377,12 +441,19 @@ return function(E)
       name = "NS_gen_b08t_hit",
       comment = "B08 一刀．空牙 hit (2026-11-14): long silver cut line, violet crossing line, indigo core, flash; 0.4 s.",
       props = { "Color Tint = (0.85, 0.85, 1.0, 1.0)" },
-      dur = 0.8,
+      dur = 2.2,
       bounds = "box(-300.0, -300.0, -20.0, 300.0, 300.0, 400.0)",
       emitters = {
         F.shape({ name = "NE_Core", comment = "Indigo core 200 cm.", material = "gen_shape_dark", z = 100, camera = 30, sort = -1, life = 0.25, from = 180, to = 220,
           color = L.rgb(INDIGO[1], INDIGO[2], INDIGO[3], "0.7 * " .. F.HOLD) }),
-        F.shape({ name = "NE_Flash", comment = "Silver flash 200 cm.", material = "gen_shape_glow", z = 100, camera = 40, life = 0.1, from = 170, to = 230, color = rgb(SILVER, F.FADE) }),
+        -- r19 (7.6 re-review): the untextured flash became the peak; a short light on the foe; chips near and far. r19g
+        -- (acceptance-asai-r19f 中 1): no mist at the foe (it covered his lower body).
+        peak("Peak", 0, 0, 100, 260, 0.7), -- NE_CorePeak: NE_Core is the indigo core
+        F.light({ name = "NE_Light", comment = "Silver light 500 cm on the foe, 0.15 s.", z = 70, radius = 500, life = 0.15, color = { 0.8, 0.82, 1.0 }, k = 3.0 }),
+        F.fling({ name = "NE_ChipsNear", comment = "8 steel chips 6-20 cm, near and dense, stretched along their flight.", count = 8, z = 100, radius = 15, speed = { 250, 500 }, drag = 5.0,
+          life = { 0.12, 0.2 }, size = { 6, 20 }, color = rgb(SILVER, F.FADE, 1.2) }),
+        F.fling({ name = "NE_ChipsFar", comment = "3 thin chips 4-8 cm flung far, wandering.", count = 3, z = 100, radius = 15, speed = { 700, 1000 }, drag = 3.0, noise = 120,
+          life = { 0.18, 0.28 }, size = { 4, 8 }, color = rgb(SILVER, F.FADE, 1.0) }),
         F.shape({ name = "NE_Cut", comment = "Silver cut line 18 x 420 cm.", material = "gen_shape_streak", z = 100, camera = 55, life = 0.25, from = 1.0, to = 1.0, w = 18, h = 420, rot = 75,
           color = rgb(SILVER, F.HOLD, 1.6) }),
         F.shape({ name = "NE_CutV", comment = "Violet line crossing it, 0.04 s after.", material = "gen_shape_streak", at = 0.04, z = 100, camera = 55, life = 0.2, from = 1.0, to = 1.0, w = 12,
