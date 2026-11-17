@@ -21,6 +21,25 @@ local function rgb(c, a, k) k = (k or 1.0) * 0.6 return ("float4(%s, %s, %s, %s)
 return function(E)
   local L = require("fx_gen.lib")
 
+  -- 7.6 精緻度 re-review (2026-11-17, design doc "自評"): her peaks drawn as rays, not untextured white. A small white
+  -- core 2 frames (20 % of the rays) inside rays in her colour (F.flare), up in a frame, gone in 3.
+  local function peak(sfx, at, z, size, col, k)
+    return table.concat({
+      F.shape({ name = "NE_Core" .. sfx, comment = ("White core %d cm, 2 frames (7.6: 20 %% of the rays)."):format(math.floor(size * 0.2)), material = "gen_shape_glow", at = at, z = z, camera = 50,
+        life = 0.066, from = size * 0.2, to = size * 0.24, color = rgb(WHITE, F.FADE, 1.0) }),
+      F.flare({ name = "NE_Rays" .. sfx, comment = ("Rays %d cm in her light, up in a frame, gone in 3."):format(size), at = at, z = z, camera = 60, size = size, color = col, k = k or 0.7 }),
+    })
+  end
+  -- Petals that land and lie on the floor, then fade (7.6 residue on the ground). o: name, count, at, r, life, size, dur.
+  local function settled(o)
+    return L.emitter({ name = o.name, comment = ("%d sakura petals %d cm lying on the floor over %d cm, settling in, then fading, %s s."):format(o.count, o.size, math.floor(o.r), o.life),
+      material = "gen_oichi_sakura", life = o.life, count = o.count, at = o.at, dur = o.dur or 2.4, face = "ground", sort = -1,
+      spawn = { ("Position Particles.Position = hlsl { float3(cos(Particles.MaterialRandom * 6.2832), sin(Particles.MaterialRandom * 6.2832), 0.0) * sqrt(frac(Particles.MaterialRandom * 7.7)) * %s + float3(0.0, 0.0, 5.0) };"):format(L.num(o.r)),
+        "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };" },
+      update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * %s * (0.7 + 0.6 * frac(Particles.MaterialRandom * 9.1)) * %s };"):format(L.num(o.size), L.S),
+        L.color(rgb(SAKURA, "saturate(Particles.Age / 0.2) * saturate((1.0 - Particles.NormalizedAge) * 3.0)", 0.4)) } })
+  end
+
   -- Light petals: small sakura tumbling as they drift down (r8, acceptance-oichi-r7: shards read as broken glass; the
   -- sakura sprite keeps its own pink, the HDR colours are scaled to 0.4 on it). o: name, comment, rate/count, at, loop, dur, z, r (disc
   -- radius they start over), fall, life, size, col, k, alpha.
@@ -117,7 +136,9 @@ return function(E)
       dur = 1.0,
       bounds = "box(-300.0, -300.0, -20.0, 300.0, 300.0, 300.0)",
       emitters = {
-        F.shape({ name = "NE_Flash", comment = "White flash 200 cm.", material = "gen_shape_glow", z = 110, camera = 40, life = 0.12, from = 170, to = 230, color = rgb(WHITE, F.FADE) }),
+        -- r12 (7.6 re-review): the untextured flash became the peak in sakura rays; a short sakura light.
+        peak("", 0, 110, 200, SAKURA, 0.7),
+        F.light({ name = "NE_Light", comment = "Sakura light 350 cm, 0.15 s.", z = 80, radius = 350, life = 0.15, color = { 1.0, 0.55, 0.75 }, k = 2.0 }),
         F.fling({ name = "NE_Beads", comment = "16 chain beads scattering out bright, then fading (r4: in place of a four-point glint).", material = "gen_shape_glow", tumble = 0, keep = true, count = 16, z = 110, radius = 10, speed = { 220, 420 },
           drag = 3.0, life = { 0.3, 0.5 }, size = { 24, 24 }, color = rgb(SAKURA, F.FADE, 1.5) }),
         petals({ name = "NE_Petals", comment = "8 petals blown out, drifting down.", count = 8, z = 110, r = 20, burst = { 120, 260 }, fall = 60, life = { 0.5, 0.8 } }),
@@ -181,7 +202,9 @@ return function(E)
       emitters = {
         F.shape({ name = "NE_Beam", comment = "White-gold beam 70 x 800 cm from above, 0.35 s.", material = "gen_shape_beam", z = 400, camera = 15, life = 0.35, from = 1.0, to = 1.0,
           w = 70, h = 800, color = rgb(GOLD, F.HOLD) }),
-        F.shape({ name = "NE_Flash", comment = "Flash 200 cm at the chest.", material = "gen_shape_glow", z = 110, camera = 40, life = 0.14, from = 170, to = 230, color = rgb(WHITE, F.FADE) }),
+        -- r12 (7.6 re-review): the untextured chest flash became the peak in white-gold rays; a gold light.
+        peak("", 0.02, 110, 210, GOLD, 0.6),
+        F.light({ name = "NE_Light", comment = "White-gold light 450 cm, 0.2 s.", z = 90, radius = 450, life = 0.2, color = { 1.0, 0.8, 0.45 }, k = 2.5 }),
         F.shape({ name = "NE_Floor", comment = "Soft gold light on the floor 220 cm, 0.6 s.", material = "gen_shape_glow", face = "ground", z = 4, life = 0.6, from = 200, to = 240,
           color = rgb(GOLD, "0.5 * " .. F.FADE) }),
         petals({ name = "NE_Petals", comment = "12 petals bursting out.", count = 12, z = 120, r = 20, burst = { 150, 300 }, fall = 60, life = { 0.6, 0.9 }, col = SAKURA }),
@@ -227,10 +250,11 @@ return function(E)
       bounds = ("box(%s, %s, -20.0, %s, %s, 500.0)"):format(-edge / 2 - 150, -edge / 2 - 150, edge / 2 + 150, edge / 2 + 150),
       emitters = {
         F.debug_range(200),
-        F.shape({ name = "NE_Flash", comment = "Flash 280 cm, 0.16 s, at most 55 % (r3: 480 cm washed the foe to a grey shadow).", material = "gen_shape_glow", z = 110, camera = 40, life = 0.16, from = 240, to = 300,
-          color = rgb(WHITE, "0.55 * " .. F.FADE) }),
-        F.shape({ name = "NE_Core", comment = "A dazzling white core 130 cm, 0.12 s (r4: in place of the four-point star).", material = "gen_shape_glow", z = 110, camera = 50, life = 0.12, from = 150, to = 110,
-          color = rgb(WHITE, "0.9 * " .. F.FADE, 1.3) }),
+        -- r12 (7.6 re-review): the 280 cm untextured flash and 130 cm white core became the peak, a 50 cm core 2 frames
+        -- inside sakura rays 250 cm; a sakura light; petals landing on the floor.
+        peak("Peak", 0, 110, 250, SAKURA, 0.7),
+        F.light({ name = "NE_Glare", comment = "Sakura light 600 cm, 0.2 s.", z = 80, radius = 600, life = 0.2, color = { 1.0, 0.55, 0.75 }, k = 3.0 }),
+        settled({ name = "NE_Settled", count = 10, at = 0.35, r = edge * 0.4, life = 1.0, size = 22, dur = 1.6 }),
         -- r5 (review 2026-11-15: with the star gone the rays read as white needles up through the health bar): no rays.
         F.shape({ name = "NE_Light", comment = "Sakura light on the floor of the area, 0.4 s, peaking after the flash (r3).", material = "gen_shape_glow", face = "ground", z = 3, at = 0.08, life = 0.4, from = edge * 0.8,
           to = edge, color = rgb(SAKURA, "0.45 * " .. F.PULSE) }),
@@ -270,14 +294,24 @@ return function(E)
       name = "NS_gen_c17t_aurora",
       comment = "C17 極光 (redesign 2026-11-13; r6 2026-11-16: her own aurora): a crown of 18 aurora walls rising round the real 800 edge, swaying and shimmering 1.6 s; light rain over the area; faint floor light; thin teal edge; soft centre flash; petals.",
       props = { "Color Tint = (0.6, 1.0, 0.85, 1.0)" },
-      dur = 2.4,
+      dur = 2.8,
       bounds = ("box(%s, %s, -20.0, %s, %s, 900.0)"):format(-r - 300, -r - 300, r + 300, r + 300),
       emitters = {
         F.debug_range(800, 2.0),
         F.shape({ name = "NE_Floor", comment = "Faint teal light over the floor, 1.6 s.", material = "gen_shape_glow", face = "ground", z = 3, life = 1.6, from = edge * 0.9, to = edge,
           color = rgb(TEAL, "0.22 * " .. F.PULSE) }),
-        F.shape({ name = "NE_Flash", comment = "Soft white flash 260 cm at the centre, 30 % (r7: 45 % washed the middle).", material = "gen_shape_glow", z = 150, camera = 40, life = 0.25, from = 220, to = 280,
-          color = rgb(WHITE, "0.3 * " .. F.FADE) }),
+        -- r12 (7.6 re-review): the untextured centre flash became the peak, a core inside sakura-teal rays; a teal light
+        -- low over the area; petals that land and lie on the floor; a thin teal mist lying on the floor (alice_smoke_a).
+        peak("", 0, 150, 380, { 2.6, 3.4, 3.4 }, 1.2), -- r12b: 0.7 was lost on the bright floor
+        F.light({ name = "NE_Light", comment = "Aurora-teal light 1200 cm low over the area, 0.3 s.", z = 80, radius = 1200, life = 0.3, color = { 0.45, 1.0, 0.85 }, k = 8.0 }), -- r12b: 4 did not show on the foe
+        settled({ name = "NE_Settled", count = 40, at = 0.5, r = r * 0.6, life = 2.0, size = 32, dur = 2.8 }), -- r12b: 24 of 26 cm for 1.4 s were few
+        L.emitter({ name = "NE_MistFlat", comment = "20 puffs of teal mist 120 -> 180 cm lying on the floor over the area, alpha 0.6, 1.2-1.6 s (the smoke frame is 128 px: past 190 cm it blurs).", material = "gen_alice_smoke_a", life = { 1.2, 1.6 }, count = 20, at = 0.3,
+          dur = 2.4, face = "ground", sort = -2,
+          spawn = { ("Position Particles.Position = hlsl { float3(cos(Particles.MaterialRandom * 6.2832), sin(Particles.MaterialRandom * 6.2832), 0.0) * sqrt(frac(Particles.MaterialRandom * 7.7)) * %s + float3(0.0, 0.0, 18.0) };"):format(L.num(r * 0.7)),
+            "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };" },
+          update = { "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 + Particles.NormalizedAge * 20.0 };",
+            ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(120.0, 180.0, Particles.NormalizedAge) * %s };"):format(L.S),
+            L.color("float4(0.55, 1.0, 0.88, 0.6 * " .. F.PULSE .. ")") } }), -- r12b: 0.35 pale never read on the floor
         F.shape({ name = "NE_Edge", comment = "A thin teal edge at the real 800, held 1.6 s (r7: gen_shape_ring was 140 cm thick at 800).", material = "gen_shape_ring_fine", face = "ground", z = 6, life = 1.6, at = 0.1, from = edge * 0.985, to = edge,
           rot = "random", color = rgb(TEAL, "0.55 * saturate(Particles.Age / 0.2) * saturate(5.0 * (1.0 - Particles.NormalizedAge))", 0.8) }),
         L.emitter({ name = "NE_Aurora", comment = ("%d low faint aurora walls %d x %d cm upright along the 800 edge, rising in 0.35 s and showing from half risen, swaying and shimmering, 1.6 s."):format(n, math.floor(wall_w), wall_h),
@@ -443,7 +477,8 @@ return function(E)
       dur = 0.8,
       bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 250.0)",
       emitters = {
-        F.shape({ name = "NE_Flash", comment = "Sakura-white flash 90 cm at the chest, 0.1 s.", material = "gen_shape_glow", z = 100, camera = 40, life = 0.1, from = 80, to = 100, color = rgb(SAKURA, F.FADE, 1.1) }),
+        -- r12 (7.6 re-review): the untextured flash became a small peak in sakura rays (an attack stays light).
+        peak("", 0, 100, 100, SAKURA, 0.6),
         petals({ name = "NE_Petals", comment = "3 petals blown out low.", count = 3, z = 90, r = 10, burst = { 100, 200 }, flat = true, fall = 60, life = { 0.4, 0.6 } }),
       },
     })
