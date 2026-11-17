@@ -177,6 +177,9 @@ STATIC = (WOODFREQ >= 0.6).astype(np.uint8) * 255
 _n, _lab, _st, _ = cv2.connectedComponentsWithStats(STATIC, 8)
 STATIC = np.isin(_lab, [i for i in range(1, _n) if _st[i, cv2.CC_STAT_HEIGHT] > 0.3 * STATIC.shape[0]]).astype(np.uint8) * 255
 STATIC = cv2.dilate(STATIC, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (15, 15)))
+# Around the dummy (its post and what leans on it): where resident wood is the dummy's, not a prop.
+_zk = max(15, int(0.15 * STATIC.shape[0]) | 1)
+DUMMY_ZONE = cv2.dilate(STATIC, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (_zk, _zk)))
 
 
 def source_frame30(k):
@@ -273,7 +276,7 @@ _align = os.path.join(WORK, 'diag', f'{a.name}-{a.hero}-yaw', 'align.json')
 VIEW = json.load(open(_align, encoding='utf-8')) if os.path.isfile(_align) else None
 
 
-def prop_line(f):
+def prop_line(f, grip=None):
     m = cv2.bitwise_and(prop_mask(f), cv2.bitwise_not(STATIC))
     H = f.shape[0]
     # Thick wood (the dummy's post, forearms in warm light) is opened away; what is left thin is a prop, a peg or an edge.
@@ -308,9 +311,14 @@ def prop_line(f):
         if length < 0.04 * H or width > (0.6 if KIND == 'bow' else 0.25) * length or float(np.median(sat[ys, xs])) < 90:
             continue
         # Wood that sits there most of the clip (a dummy's brace that the feet keep hiding, under STATIC's 0.6: 佐佐木
-        # Critical2, 2026-11-17) is not a swung blade (over 0.2 of the clip). Not for a bow: a draw holds the bow still for long.
+        # Critical2, 2026-11-17) is not a swung blade (over 0.2 of the clip), when it is by the dummy and not in the hands.
+        # Not for a bow (a draw holds it still), and not for a blade held still in the hands away from the dummy (伊達 Idle,
+        # katana2h 2026-11-17: the whole idle's katana was dropped as background).
         if KIND != 'bow' and float(WOODFREQ[ys, xs].mean()) > 0.2:
-            continue
+            near_dummy = float((DUMMY_ZONE[ys, xs] > 0).mean()) > 0.3
+            in_hands = grip is not None and min(math.dist(grip, (float(x_), float(y_))) for x_, y_ in pts[::max(1, len(pts) // 200)]) < 0.08 * H
+            if near_dummy and not in_hands:
+                continue
         # A peg: short and at the dummy's post. A long prop passing in front of the post stays.
         if post[int(c[1]), int(c[0])] and length < 0.15 * H:
             continue
@@ -487,13 +495,11 @@ rows, tiles = [], []
 H = 420
 # First every line, then the checks: a line much shorter than the clip's usual one is the prop half hidden or half found
 # (a fist, a limb lost against the body), not a measure to trust.
-lines = {k: prop_line(source[source_index(k)]) for k in picks}
-found = sorted(l_['len'] for l_ in lines.values() if l_)
-usual = found[len(found) // 2] if found else 0.0
 # The bow's chord from weapon-mocap's prop track (2026-11-17): its bow finder splits the limbs by the arrow line through
 # the grip, so it holds at full draw, where this picture finder sees half a limb. img_deg is on the unmirrored source.
 track = None
 TRACK_CAM = None
+GRIP_ROWS = None
 track_path = (os.path.join(WORK, 'prop', a.name + '.json') if a.prop_track == 'auto' else a.prop_track) if a.prop_track != 'none' else None
 if track_path and os.path.isfile(track_path):
     t_ = json.load(open(track_path, encoding='utf-8'))
@@ -501,6 +507,23 @@ if track_path and os.path.isfile(track_path):
     if t_.get('schema') == 'omoba.flowhmr-prop-track.v2' and any(r_.get('img_deg') is not None for r_ in t_['rows']):
         track = t_['rows']
         TRACK_CAM = t_.get('camera') if isinstance(t_.get('camera'), list) and len(t_['camera']) == 5 else None
+    GRIP_ROWS = t_.get('rows') if t_.get('schema') == 'omoba.flowhmr-prop-track.v2' else None
+else:
+    GRIP_ROWS = None
+
+
+def grip_px(k):
+    # The track's grip on the picture as checked here (gpx: the hands FlowHMR projects), any how; None without a track.
+    ti = round(source_frame30(k))
+    if not GRIP_ROWS or ti >= len(GRIP_ROWS) or not GRIP_ROWS[ti].get('gpx'):
+        return None
+    g_ = GRIP_ROWS[ti]['gpx']
+    return (source[0].shape[1] - float(g_[0]), float(g_[1])) if mirror else (float(g_[0]), float(g_[1]))
+
+
+lines = {k: prop_line(source[source_index(k)], grip_px(k)) for k in picks}
+found = sorted(l_['len'] for l_ in lines.values() if l_)
+usual = found[len(found) // 2] if found else 0.0
 
 
 def source_view_deg(k):
