@@ -409,6 +409,12 @@ if track_path and os.path.isfile(track_path):
         track = t_['rows']
 
 
+def recoil_deg(k):
+    # A shot's kick laid on the capture on purpose (styles.RECOIL, 使用者「明確擊發、有後座力」): the track marks those frames.
+    ti = round(source_frame30(k))
+    return track[ti].get('recoil_deg') if track and ti < len(track) else None
+
+
 def track_deg(k):
     # The track's rows are FlowHMR 30 fps frames, not the video's 24 fps ones (火槍 session 2026-11-17: track[si] read a
     # frame about 20% early): look it up by the clip frame's 30 fps place.
@@ -430,6 +436,7 @@ for k in picks:
     td, thow = track_deg(k)
     # Where the picture's own line is missing, partial or ambiguous, the track's chord is the source angle.
     # A picture line far off the track's measure (over 15 degrees) is another thing found (a dummy's post), not the prop.
+    recoil = recoil_deg(k)
     disagrees = bool(td is not None and line and diff(angle(*line['ends']), td) > 15.0)
     use_track = td is not None and (line is None or partial or line['ambiguous'] or disagrees)
     game = cv2.imread(os.path.join(frames_dir, f'{a.hero}_{k:03d}_armed_lit.png'))
@@ -454,6 +461,8 @@ for k in picks:
     else:
         status = 'no_source_line' if line is None else ('ambiguous' if line['ambiguous'] else ('partial' if partial else
                  ('pass' if hi <= a.limit else ('fail' if lo > a.limit else 'view_sensitive'))))
+    if recoil and status in ('fail', 'view_sensitive'):
+        status = 'recoil'
     wr_ = wrist(armed[str(k)]['bones']) if armed[str(k)].get('bones') else None
     wrist_bad = bool(wr_ and (wr_[0] > a.wrist_bend or wr_[1] > a.wrist_twist))
     face = bow_face(armed[str(k)]) if KIND == 'bow' else None
@@ -463,6 +472,7 @@ for k in picks:
                  'source_from': ('track:' + str(thow) + (' (picture disagreed)' if disagrees else '')) if use_track else ('picture' if line else None),
                  'track_deg': None if td is None else round(td, 1),
                  'picture_vs_track_deg': None if (td is None or not line) else round(diff(angle(*line['ends']), td), 1),
+                 'recoil_deg': recoil,
                  'string_to_chest_deg': face[0] if face else None, 'string_to_draw_hand_deg': face[1] if face else None,
                  'string_away': bool(face and face[0] is not None and face[0] > 90.0),
                  'wrist_bend_deg': wr_[0] if wr_ else None, 'wrist_twist_deg': wr_[1] if wr_ else None, 'wrist_over': wrist_bad})
@@ -490,11 +500,12 @@ for k in picks:
             ux, uy = math.cos(math.radians(sa)), -math.sin(math.radians(sa))
             cv2.line(right, (int(mx - ux * half), int(my - uy * half)), (int(mx + ux * half), int(my + uy * half)), (0, 220, 0), 2)
     tile = np.hstack([left, np.full((H, 6, 3), 40, np.uint8), right])
-    colour = {'pass': (60, 200, 60), 'fail': (60, 60, 255), 'ambiguous': (0, 200, 255), 'partial': (0, 200, 255), 'view_sensitive': (0, 200, 255), 'no_source_line': (160, 160, 160)}[status]
+    colour = {'pass': (60, 200, 60), 'fail': (60, 60, 255), 'ambiguous': (0, 200, 255), 'partial': (0, 200, 255), 'view_sensitive': (0, 200, 255), 'no_source_line': (160, 160, 160), 'recoil': (200, 160, 60)}[status]
     tile = cv2.copyMakeBorder(tile, 6, 6, 6, 6, cv2.BORDER_CONSTANT, value=colour)
     pil = Image.fromarray(cv2.cvtColor(np.vstack([np.zeros((64, tile.shape[1], 3), np.uint8), tile]), cv2.COLOR_BGR2RGB))
     dr = ImageDraw.Draw(pil)
-    verdict = {'pass': '通過', 'fail': f'超過 {a.limit:g}°', 'ambiguous': '原片偵測有歧義（另一條長木條）', 'partial': '原片只偵測到一部分（不採計）', 'view_sensitive': '視角敏感（不下結論）', 'no_source_line': '原片找不到木條'}[status]
+    verdict = {'pass': '通過', 'fail': f'超過 {a.limit:g}°', 'ambiguous': '原片偵測有歧義（另一條長木條）', 'partial': '原片只偵測到一部分（不採計）', 'view_sensitive': '視角敏感（不下結論）', 'no_source_line': '原片找不到木條',
+               'recoil': f'刻意後座 {recoil}°（使用者要求，不算失敗）'}[status]
     view = f'  輪廓最吻合視角 {VIEW["best_yaw_deg"]}°（重疊 {VIEW["iou"]:.2f}）' if VIEW else ''
     dr.text((10, 4), f'{a.name}  片段第 {k} 格（{k / fps:.1f} 秒，原片第 {si} 格）  {verdict}{view}', font=font(22), fill=(255, 255, 255))
     txt = f'原片 {sa:.1f}°' if sa is not None else '原片 —'
@@ -526,7 +537,7 @@ with open(os.path.join(a.out, f'{a.name}_檢核.csv'), 'w', newline='', encoding
 fails = [r for r in rows if r['status'] == 'fail']
 unsure = [r for r in rows if r['status'] in ('ambiguous', 'partial', 'view_sensitive', 'no_source_line')]
 summary = {'clip': a.name, 'hero': a.hero, 'limit_deg': a.limit, 'checked': len(rows), 'passed': sum(1 for r in rows if r['status'] == 'pass'),
-           'failed_frames': [r['clip_frame'] for r in fails], 'unsure_frames': [r['clip_frame'] for r in unsure],
+           'failed_frames': [r['clip_frame'] for r in fails], 'recoil_frames': [r['clip_frame'] for r in rows if r['status'] == 'recoil'], 'unsure_frames': [r['clip_frame'] for r in unsure],
            'wrist_over_frames': [r['clip_frame'] for r in rows if r['wrist_over']],
            'wrist_limits_deg': {'bend': a.wrist_bend, 'twist': a.wrist_twist},
            'string_away_frames': [r['clip_frame'] for r in rows if r['string_away']],
@@ -535,4 +546,5 @@ summary = {'clip': a.name, 'hero': a.hero, 'limit_deg': a.limit, 'checked': len(
 json.dump({'summary': summary, 'rows': rows}, open(os.path.join(a.out, f'{a.name}_檢核.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 print(f"weapon check {a.name}: {summary['passed']}/{len(rows)} pass, fail {summary['failed_frames']}, unsure {summary['unsure_frames']}, "
       f"max {summary['max_diff_deg']}, wrist over {summary['wrist_over_frames']}"
-      + (f", string away {summary['string_away_frames']} (max {summary['string_to_chest_deg_max']})" if KIND == 'bow' else ''))
+      + (f", string away {summary['string_away_frames']} (max {summary['string_to_chest_deg_max']})" if KIND == 'bow' else '')
+      + (f", recoil (intended) {summary['recoil_frames']}" if summary['recoil_frames'] else ''))
