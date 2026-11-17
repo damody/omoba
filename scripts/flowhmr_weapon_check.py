@@ -82,11 +82,13 @@ def wood_mask(f):
 
 # Wood that never moves (the training dummy, its pegs): wood in nearly every frame of the video. The props move.
 _samples = source[::max(1, len(source) // 40)]
-STATIC = (np.mean([wood_mask(f_) > 0 for f_ in _samples], axis=0) >= 0.85).astype(np.uint8) * 255
+# 0.6, not 0.85: a Grok dummy sways a little and its edges fell under 0.85, so a post's edge was taken for the blade
+# (佐佐木 Fh_SasakiKojiro_Attack 6-27, 2026-11-17).
+STATIC = (np.mean([wood_mask(f_) > 0 for f_ in _samples], axis=0) >= 0.6).astype(np.uint8) * 255
 # Only a tall standing thing is the dummy: a prop held still (an idle, a spear aimed at the camera) stays (真田 FlameFangs).
 _n, _lab, _st, _ = cv2.connectedComponentsWithStats(STATIC, 8)
 STATIC = np.isin(_lab, [i for i in range(1, _n) if _st[i, cv2.CC_STAT_HEIGHT] > 0.3 * STATIC.shape[0]]).astype(np.uint8) * 255
-STATIC = cv2.dilate(STATIC, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7)))
+STATIC = cv2.dilate(STATIC, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (15, 15)))
 
 
 def source_frame30(k):
@@ -427,7 +429,9 @@ for k in picks:
     partial = bool(line and line['len'] < 0.7 * usual)
     td, thow = track_deg(k)
     # Where the picture's own line is missing, partial or ambiguous, the track's chord is the source angle.
-    use_track = td is not None and (line is None or partial or line['ambiguous'])
+    # A picture line far off the track's measure (over 15 degrees) is another thing found (a dummy's post), not the prop.
+    disagrees = bool(td is not None and line and diff(angle(*line['ends']), td) > 15.0)
+    use_track = td is not None and (line is None or partial or line['ambiguous'] or disagrees)
     game = cv2.imread(os.path.join(frames_dir, f'{a.hero}_{k:03d}_armed_lit.png'))
     assert game is not None, f'missing render frame {k}'
     g0, g1 = project(armed[str(k)]['min_x']), project(armed[str(k)]['max_x'])
@@ -456,7 +460,7 @@ for k in picks:
     rows.append({'clip_frame': k, 'source_frame': si, 'source_deg': None if sa is None else round(sa, 1),
                  'game_deg': None if ga is None else round(ga, 1), 'diff_deg': None if d is None else round(d, 1), 'status': status,
                  'diff_min_deg': None if lo is None else round(lo, 1), 'diff_max_deg': None if hi is None else round(hi, 1),
-                 'source_from': ('track:' + str(thow)) if use_track else ('picture' if line else None),
+                 'source_from': ('track:' + str(thow) + (' (picture disagreed)' if disagrees else '')) if use_track else ('picture' if line else None),
                  'track_deg': None if td is None else round(td, 1),
                  'picture_vs_track_deg': None if (td is None or not line) else round(diff(angle(*line['ends']), td), 1),
                  'string_to_chest_deg': face[0] if face else None, 'string_to_draw_hand_deg': face[1] if face else None,
