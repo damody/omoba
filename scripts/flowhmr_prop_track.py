@@ -322,6 +322,10 @@ def grip_on_line(sel, centre, u, fat_any, near_px, static=None):
         # by a peg was taken for the grip and the blade pointed back at the person).
         if static is not None and static[y, x]:
             continue
+        # Nor where the picture cuts the run off: the blade runs on past the frame's edge (佐佐木 Critical2 95-96
+        # 2026-11-18: the blade held up out of the top of the frame, its cut-off end read as the fist and the tip as down).
+        if args.kind == 'blade' and (y < 4 or x < 4 or y >= fat_any.shape[0] - 4 or x >= fat_any.shape[1] - 4):
+            continue
         y0, y1, x0, x1 = max(0, y - 12), y + 13, max(0, x - 12), x + 13
         if np.count_nonzero(fat_any[y0:y1, x0:x1]) < 60:
             continue
@@ -959,7 +963,13 @@ def track_line():
         if not on_line and not edge and not loose and float(np.linalg.norm(hands[0] - h)) > 0.1 * height                 and float(np.ptp(sel @ u)) >= 0.25 * height and sat_line >= sat_min:
             ts = (sel - centre) @ u
             th = float(np.dot(hands[0] - centre, u))
-            h = centre + u * (ts.min() if abs(ts.min() - th) < abs(ts.max() - th) else ts.max())
+            near_end = ts.min() if abs(ts.min() - th) < abs(ts.max() - th) else ts.max()
+            # Not an end the frame cuts off (佐佐木 Critical2 95-96 2026-11-18: the blade up out of the top of the picture,
+            # the cut end 118 px from the hand against the pommel's 121, read as the fist and the tip as down).
+            q_ = centre + u * near_end
+            if args.kind == 'blade' and (q_[1] < 4 or q_[0] < 4 or q_[1] >= f.shape[0] - 4 or q_[0] >= f.shape[1] - 4):
+                near_end = ts.max() if near_end == ts.min() else ts.min()
+            h = centre + u * near_end
             far_hand = True
         plus, minus = extent(sel, centre, u, h)
         # A haft's head (axe, spearhead) is a thick block of wood at one end of the thin line: wood blob just past each end.
