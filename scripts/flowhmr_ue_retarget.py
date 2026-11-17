@@ -230,6 +230,10 @@ def tup_q(q): return (q.x, q.y, q.z, q.w)
 
 
 PALM = (0.0, -7.0, 0.0)
+# A blade's edge side in its own mesh space (使用者 2026-11-17「記住武士刀是有正面反面的」). weapon_katana: the blade runs
+# along +X; across it the -Z side is thin (0.25-0.35 mesh units thick, the edge) and the +Z side thick (0.85, the back),
+# and the tip curves toward +Z (the back): the edge is -Z (measured on the imported mesh's vertices, 2026-11-17).
+EDGE_AXIS = {'weapon_katana': (0.0, 0.0, -1.0)}
 
 
 def fist_frame(hero, hand):
@@ -354,6 +358,45 @@ def source_aim(source, keys, length, turn_deg, aim):
     return [(d, sum(conf[max(0, k - 3):k + 4]) / len(conf[max(0, k - 3):k + 4])) for k, (d, _) in enumerate(out)]
 
 
+def roll_onto(q, local, axis, want):
+    # Turn q about the unit axis so its mesh direction `local` faces `want` across that axis (a blade's edge, a bow's
+    # string side). An exact turn about the axis: the shortest turn between two near-opposite vectors could tip the axis.
+    cur = q_rot(q, local)
+    cur = v_sub(cur, v_mul(axis, v_dot(cur, axis)))
+    tgt = v_sub(want, v_mul(axis, v_dot(want, axis)))
+    if v_len(cur) < 1e-4 or v_len(tgt) < 1e-4:
+        return q
+    cur, tgt = v_norm(cur), v_norm(tgt)
+    ang = math.atan2(v_dot(v_cross(cur, tgt), axis), v_dot(cur, tgt))
+    s_ = math.sin(ang / 2)
+    return q_mul((axis[0] * s_, axis[1] * s_, axis[2] * s_, math.cos(ang / 2)), q)
+
+
+def hero_face(anim, aim):
+    # The measured edge (or string) side per key of ANIM on ANIM's own torso, like hero_aim; None without one.
+    if not aim or not aim.get('face'):
+        return None
+    keys = unreal.AnimationLibrary.get_num_frames(anim) + 1
+    length = anim.get_play_length()
+    names = set(str(n) for n in unreal.AnimPoseExtensions.get_bone_names(anim_pose(anim, 0)))
+    neck = 'neck_01' if 'neck_01' in names else 'Head'
+    n = len(aim['face'])
+    out = []
+    for i in range(keys):
+        f_ = aim['face'][min(n - 1, int(round(i * (n - 1) / max(1, keys - 1))))]
+        if not f_:
+            out.append(None)
+            continue
+        pose = unreal.AnimPoseExtensions.get_anim_pose_at_time(anim, length * i / max(1, keys - 1), unreal.AnimPoseEvaluationOptions())
+        get = lambda b: tup_v(unreal.AnimPoseExtensions.get_bone_pose(pose, b, unreal.AnimPoseSpaces.WORLD).translation)
+        right = v_norm(v_sub(get('upperarm_r'), get('upperarm_l')))
+        up = v_sub(get(neck), get('pelvis'))
+        up = v_norm(v_sub(up, v_mul(right, v_dot(up, right))))
+        fwd = v_cross(right, up)
+        out.append(v_norm(v_add(v_add(v_mul(right, f_[0]), v_mul(up, f_[1])), v_mul(fwd, f_[2]))))
+    return out
+
+
 def hero_aim(anim, aim):
     # The measured prop axis per key of ANIM, put on ANIM's own torso (as weapon_aim does): no source-to-hero turn to
     # guess. None without a track.
@@ -464,6 +507,13 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
     exact = hero_aim(anim, plan.get('prop_aim')) if plan.get('weapon_aim', True) else None
     if exact:
         result['two_hand_exact'] = True
+    # A katana's edge side per key (使用者 2026-11-17「記住武士刀是有正面反面的」): the right fist turns about the measured
+    # axis so the mesh's edge faces it; the game gets the same faces (OmTwoHandGrip Faces).
+    edge = EDGE_AXIS.get(spec.get('mesh'))
+    faces = hero_face(anim, plan.get('prop_aim')) if exact and edge else None
+    if faces:
+        result['two_hand_edge_axis'] = list(edge)
+        result['two_hand_faces'] = [[round(c, 5) for c in f_] if f_ else [0.0, 0.0, 0.0] for f_ in faces]
     lines, last, spread, from_source, src_used = [], None, 0, 0, []
     for k, row in enumerate(frames):
         rp = v_add(row['hand_r']['p'], q_rot(row['hand_r']['q'], palm_r))
@@ -636,6 +686,8 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
             want = v_norm((sum(d[0] for d in window), sum(d[1] for d in window), sum(d[2] for d in window)))
             tip = v_sub(shaft_point(row, x_right + 1.0), shaft_point(row, x_right))     # the shaft toward the tip
             row['hand_r']['q'] = q_mul(q_between(tip, want), row['hand_r']['q'])
+            if faces and faces[k]:
+                row['hand_r']['q'] = roll_onto(row['hand_r']['q'], q_rot(grip_q, edge), want, faces[k])
             if share:
                 lq, wp, b_, t_ = wrist_share(row['hand_r']['q'], row['lowerarm_r']['q'], row['lowerarm_r']['p'], row['hand_r']['lp'], rest_r)
                 row['lowerarm_r'] = dict(row['lowerarm_r'], q=lq)
@@ -805,11 +857,23 @@ def weapon_aim(anim, spec, aim):
     # points that way more often (the mount's own design).
     axis = lambda q: q_rot(q, q_rot(grip_q, (1.0, 0.0, 0.0)))
     sign = 1.0 if sum(v_dot(axis(r['q']), r['want']) for r in rows) >= 0 else -1.0
-    # A bow's string side: the mesh's Z (its bend) one way or the other, again one choice for the clip.
-    side_axis = None
-    if any(r['face'] for r in rows):
-        sz = sum(v_dot(q_rot(r['q'], q_rot(grip_q, (0.0, 0.0, 1.0))), r['face']) for r in rows if r['face'])
-        side_axis = (0.0, 0.0, 1.0 if sz >= 0 else -1.0)
+    # A bow's string side: measured on the mesh where it can be (mesh_string_side); otherwise the mesh's Z (its bend) one
+    # way or the other, the way the clip's poses already lean.
+    side_axis, side_from = None, None
+    if aim.get('kind') == 'blade':
+        # A katana's edge (使用者 2026-11-17「記住武士刀是有正面反面的」): its mesh's edge side (EDGE_AXIS). A blade mesh
+        # not in that table keeps its roll: a vote could put the back where the edge is for a whole clip.
+        side_axis = EDGE_AXIS.get(spec.get('mesh')) if any(r['face'] for r in rows) else None
+        side_from = 'mesh' if side_axis else None
+        if not side_axis:
+            for r in rows:
+                r['face'], r['face_torso'] = None, False
+    elif any(r['face'] for r in rows):
+        side_axis = mesh_string_side(spec)
+        side_from = 'mesh'
+        if side_axis is None:
+            sz = sum(v_dot(q_rot(r['q'], q_rot(grip_q, (0.0, 0.0, 1.0))), r['face']) for r in rows if r['face'])
+            side_axis, side_from = (0.0, 0.0, 1.0 if sz >= 0 else -1.0), 'vote'
     pos, rot, scl, turns, lines = [], [], [], [], []
     fpos, frot, fscl, wrist = [], [], [], []
     for r in rows:
@@ -849,7 +913,22 @@ def weapon_aim(anim, spec, aim):
         d = v_mul(axis(q), sign)
         errs.append(round(math.degrees(math.acos(max(-1.0, min(1.0, v_dot(d, rows[i]['want']))))), 2))
     turns_sorted = sorted(turns)
-    result['weapon_aim'] = {'bone': bone, 'keys': keys, 'tip_sign': sign, 'side_axis': side_axis,
+    # Kept on the hand per key: the string side's turn from the wanted one (0 where the pass took, for keys with a side).
+    side_errs = []
+    if side_axis:
+        for i in range(keys):
+            if not rows[i]['face']:
+                continue
+            pose = unreal.AnimPoseExtensions.get_anim_pose_at_time(anim, length * i / max(1, keys - 1), unreal.AnimPoseEvaluationOptions())
+            q = tup_q(unreal.AnimPoseExtensions.get_bone_pose(pose, bone, unreal.AnimPoseSpaces.WORLD).rotation)
+            a_ = rows[i]['want']
+            cur = q_rot(q, q_rot(grip_q, side_axis))
+            cur = v_sub(cur, v_mul(a_, v_dot(cur, a_)))
+            tgt = v_sub(rows[i]['face'], v_mul(a_, v_dot(rows[i]['face'], a_)))
+            if v_len(cur) > 1e-4 and v_len(tgt) > 1e-4:
+                side_errs.append(round(math.degrees(math.acos(max(-1.0, min(1.0, v_dot(v_norm(cur), v_norm(tgt)))))), 2))
+    result['weapon_aim'] = {'bone': bone, 'keys': keys, 'tip_sign': sign, 'side_axis': side_axis, 'side_from': side_from,
+                            'side_error_deg_max': max(side_errs) if side_errs else None,
                             'hand_turn_deg_median': round(turns_sorted[len(turns) // 2], 1), 'hand_turn_deg_max': round(turns_sorted[-1], 1),
                             'axis_error_deg_max': max(errs), 'lines': lines, 'wrist_share': bool(share),
                             'wrist_left_deg_max': [max((w_[0] for w_ in wrist), default=0.0), max((abs(w_[1]) for w_ in wrist), default=0.0)],
@@ -963,10 +1042,8 @@ def posed_actor(world_loc, yaw, mesh, anim, tag):
     return actor
 
 
-def attach_weapon(actor, spec):
-    # The hero's weapon the way the game holds it (moba_tripo_hero_visuals.lua weapons, OmAnimatedUnitActor): the Tripo
-    # static mesh on the hand bone at the authored FRotator(pitch, yaw, roll), cm offset and length scale. The scratch
-    # rig is unit-scale centimeters, which is what bNormalizeReferenceBoneScale gives the game.
+def weapon_mesh(spec):
+    # The hero's Tripo weapon mesh in the scratch project, imported from its FBX the first time.
     folder = f"{ROOT}/Weapons/{spec['mesh']}"
     path = f"{folder}/{spec['mesh']}"
     mesh = unreal.load_asset(path) if unreal.EditorAssetLibrary.does_asset_exist(path) else None
@@ -977,6 +1054,46 @@ def attach_weapon(actor, spec):
         o.mesh_type_to_import = unreal.FBXImportType.FBXIT_STATIC_MESH
         o.static_mesh_import_data.combine_meshes = True
         mesh = first(import_fbx(spec['fbx'], folder, o), unreal.StaticMesh)
+    return mesh
+
+
+def mesh_string_side(spec):
+    # A bow's string side in its own mesh space, from its shape (使用者 2026-11-17「弓是有正面反面的」): strung, its tips
+    # sit off its middle toward the string (weapon_hankyu: body at z 0, tips and string at z 16-20 -> +Z). Square to the
+    # length axis X; None for a straight mesh. Not a vote over the clip's poses, which can pick the back.
+    if not spec.get('mesh'):
+        return None
+    try:
+        desc = weapon_mesh(spec).get_static_mesh_description(0)
+        pts = []
+        for i in range(desc.get_vertex_count()):
+            v = unreal.VertexID()
+            v.set_editor_property('id_value', i)
+            p = desc.get_vertex_position(v)
+            pts.append((p.x, p.y, p.z))
+    except Exception as e:
+        result['mesh_string_side_error'] = repr(e)
+        return None
+    if len(pts) < 50:
+        return None
+    lo, hi = min(p[0] for p in pts), max(p[0] for p in pts)
+    span = hi - lo
+    mid_x = 0.5 * (lo + hi)
+    ends = [p for p in pts if abs(p[0] - mid_x) > 0.4 * span]
+    middle = [p for p in pts if abs(p[0] - mid_x) < 0.1 * span]
+    if not ends or not middle:
+        return None
+    off = tuple(sum(p[k] for p in ends) / len(ends) - sum(p[k] for p in middle) / len(middle) for k in (1, 2))
+    if math.hypot(*off) < 0.05 * span:
+        return None
+    return v_norm((0.0, off[0], off[1]))
+
+
+def attach_weapon(actor, spec):
+    # The hero's weapon the way the game holds it (moba_tripo_hero_visuals.lua weapons, OmAnimatedUnitActor): the Tripo
+    # static mesh on the hand bone at the authored FRotator(pitch, yaw, roll), cm offset and length scale. The scratch
+    # rig is unit-scale centimeters, which is what bNormalizeReferenceBoneScale gives the game.
+    mesh = weapon_mesh(spec)
     box = mesh.get_bounding_box()
     result['weapon_length_cm'] = round(box.max.x - box.min.x, 2)
     weapon = unreal.EditorLevelLibrary.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 0))

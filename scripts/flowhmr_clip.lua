@@ -14,6 +14,7 @@
 --   tools\lua\lua.exe scripts\flowhmr_clip.lua retarget --name Fh_Slash [--hero honda_tadakatsu] [--frames 0,45,89]
 --   tools\lua\lua.exe scripts\flowhmr_clip.lua demo --name Fh_Slash [--hero ...] [--video clip.mp4] [--out demo.mp4]
 --   tools\lua\lua.exe scripts\flowhmr_clip.lua render --name Fh_Slash [--hero honda_tadakatsu] [--wait-live-lock S]
+--   tools\lua\lua.exe scripts\flowhmr_clip.lua weapon-run --name Fh_DateMasamune_Run --hero date_masamune --from Fh_DateMasamune_Move [--hold-frame N]
 --   tools\lua\lua.exe scripts\flowhmr_clip.lua add-to-game --hero honda_tadakatsu --clips Fh_Slash[,Fh_B] [--two-hand]   (omfue AddedClipsV1)
 --   common: [--ue-root D:\UE5.8_Omoba]
 --
@@ -283,6 +284,19 @@ end
 -- nil when the capture has no FlowHMR camera output or the tracker finds nothing.
 local function prop_aim(name,report,weapon)
   if options['--no-prop-track']then return nil end
+  -- A synthetic weapon run (weapon-run below): no video of its own; the walk's measured direction at the held frame, every key.
+  if report.synthetic=='weapon_run'then
+    local from,src=tostring(report.aim_from or''):match('^([%w_]+)@([%d%.]+)$')
+    if not from then return nil end
+    local walk=j.read(p.join(WORK,'baked',from..'.json'))
+    local aim=prop_aim(from,walk,weapon)
+    if not aim then return nil end
+    local k=math.max(1,math.min(#aim.torso,math.floor(tonumber(src)-(walk.first or 0)+0.5)+1))
+    local torso,conf={},{}
+    for i=1,report.frames do torso[i]=aim.torso[k];conf[i]=1.0 end
+    print(('flowhmr prop track: %s takes %s frame %s, %.2f %.2f %.2f (torso right, up, forward)'):format(name,from,src,aim.torso[k][1],aim.torso[k][2],aim.torso[k][3]))
+    return {torso=torso,conf=conf,kind=aim.kind}
+  end
   local styles=require('flowhmr_styles')
   local class=styles.MESH_CLASS[weapon.mesh]
   local kind=(class=='katana'or class=='nodachi'or class=='tanto')and'blade'or class=='matchlock'and'gun'
@@ -339,6 +353,30 @@ local function prop_aim(name,report,weapon)
   local any_face=false;for _,f in ipairs(face)do if f then any_face=true end end
   print(('flowhmr prop track: %s %s (%s hand in the video%s), in %d/%d capture frames'):format(name,kind,hand,mirror and', mirrored'or'',track.found,track.frames))
   return {torso=torso,conf=conf,kind=kind,how=how,face=any_face and face or nil,mirror=mirror or nil}
+end
+
+-- A weapon hero's run (巡檢 2026-11-17): the library run with the weapon arm held from the hero's own walk (Fh_*_Move), the
+-- held frame the walk's most confident measured one unless --hold-frame; retarget then turns the weapon to that frame's
+-- measured direction (prop_aim above). Output baked/<name>.fbx like any bake.
+function steps.weapon_run(name)
+  local hero=hero_option()
+  local from=assert(options['--from'],'--from Fh_<Hero>_Move required')
+  local held=p.join(WORK,'baked',from..'.fbx');assert(p.is_file(held),'missing '..held..' (bake the walk first)')
+  local walk=j.read(p.join(WORK,'baked',from..'.json'))
+  local w=assert(weapon_spec(hero),hero..' has no weapon')
+  local frame=tonumber(options['--hold-frame']or'')
+  if not frame then
+    local aim=assert(prop_aim(from,walk,w),'no prop track for '..from)
+    local best,bc=0,-1
+    for i,c in ipairs(aim.conf)do if c>bc+1e-6 then best,bc=i-1,c end end
+    frame=best
+  end
+  local src=(walk.first or 0)+frame
+  local out=p.join(WORK,'baked',name..'.fbx')
+  run_blender('flowhmr_synth_weapon_run.py',{'--library',LIBRARY,'--run',options['--run']or'Jog_Fwd_Loop','--hold',held,'--hold-frame',tostring(frame),
+    '--side',w.bone=='hand_l'and'l'or'r','--aim-from',from..'@'..tostring(src),'--out',out,'--report',p.join(WORK,'baked',name..'.json')},'weapon run')
+  print(('flowhmr weapon-run: %s from %s frame %d (video frame %d)'):format(out,from,frame,src))
+  return out
 end
 
 function steps.retarget(name)
@@ -493,6 +531,12 @@ function steps.add_to_game()
       added[#added].two_hand.lines=lines
       -- The lines are the prop's axis measured on the video (flowhmr_ue_retarget.py two_hand_exact): no smoothing in the game.
       if j.read(rt).two_hand_exact==true then added[#added].two_hand.exact_lines=true end
+      -- A katana's edge side per key and the mesh's edge axis (flowhmr_ue_retarget.py two_hand_faces, 使用者 2026-11-17
+      -- 「記住武士刀是有正面反面的」): OmTwoHandGrip turns the right fist about the blade the same way.
+      local faces=j.read(rt).two_hand_faces
+      if type(faces)=='table'and #faces==#lines then
+        added[#added].two_hand.faces=faces;added[#added].two_hand.edge_axis=j.read(rt).two_hand_edge_axis
+      end
       -- A katana's per-key weights (two_hand_mode 'close'): the game blends the grip in and out as the demo does.
       if w.two_hand_mode=='close'then
         local weights=j.read(rt).two_hand_weights
@@ -512,7 +556,9 @@ function steps.add_to_game()
         local w=assert(weapon_spec(hero,set_of[clip]),hero..' has no weapon')
         assert(w.bone==aim.bone,clip..': weapon_aim was written for '..tostring(aim.bone)..', the weapon is on '..w.bone)
         added[#added].weapon_aim={bone=w.bone,translation_cm=w.translation_cm,rotation_deg=w.rotation_deg,scale=w.scale,
-          torso=aim.torso,face=aim.face}
+          torso=aim.torso,face=aim.face,
+          -- A bow's string side measured on its mesh (flowhmr_ue_retarget.py mesh_string_side), not a vote in C++.
+          side_axis=aim.side_from=='mesh'and aim.side_axis or nil}
         print(('flowhmr add-to-game: %s weapon aim on %s, %d keys'):format(clip,w.bone,#aim.torso))
       end
     end
@@ -634,6 +680,7 @@ elseif command=='diag-bind' then
   io.write(result.stdout or'');assert(result.exit_code==0 and p.is_file(out),'diag-bind compose failed:\n'..tostring(result.stderr):sub(-1200))
   print('flowhmr diag-bind: '..out)
 elseif command=='add-to-game' then steps.add_to_game()
+elseif command=='weapon-run' then steps.weapon_run(name_option())
 elseif command=='pipeline' then
   local name=name_option();hero_option()
   local evidence={schema='omoba.flowhmr-pipeline.v1',name=name,hero=options['--hero']or'honda_tadakatsu',started=os.date('!%Y-%m-%dT%H:%M:%SZ'),steps={}}
