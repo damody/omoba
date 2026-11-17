@@ -168,6 +168,7 @@ def q_between(a, b):
 
 WRIST_BEND_MAX_DEG = 70.0    # 巡檢 2026-11-17: past these the wrist reads as broken (flowhmr_weapon_check.py wrist_over)
 WRIST_TWIST_MAX_DEG = 90.0
+WRIST_MOVE_MAX = 0.15         # weapon_aim: the face's roll may move the wrist at most this share of the forearm's length
 
 
 def q_axis(axis, ang):
@@ -882,7 +883,7 @@ def weapon_aim(anim, spec, aim):
                      'uq': tup_q(w(upper).rotation), 'pp': tup_v(w(parent).translation), 'plp': tup_v(ploc.translation),
                      'pls': tup_v(ploc.scale3d), 'plq': tup_q(ploc.rotation),
                      'ls': tup_v(loc.scale3d), 'want': want, 'face': face, 'torso': [round(c, 5) for c in t],
-                     'face_torso': ft if face else False})
+                     'face_torso': ft if face else False, 'frame': (right, up, fwd)})
     # Which end of the mesh is the measured tip (a bow: the upper one): one choice for the clip, the end that already
     # points that way more often (the mount's own design).
     axis = lambda q: q_rot(q, q_rot(grip_q, (1.0, 0.0, 0.0)))
@@ -905,7 +906,7 @@ def weapon_aim(anim, spec, aim):
             sz = sum(v_dot(q_rot(r['q'], q_rot(grip_q, (0.0, 0.0, 1.0))), r['face']) for r in rows if r['face'])
             side_axis, side_from = (0.0, 0.0, 1.0 if sz >= 0 else -1.0), 'vote'
     pos, rot, scl, turns, lines = [], [], [], [], []
-    fpos, frot, fscl, wrist = [], [], [], []
+    fpos, frot, fscl, wrist, face_shift = [], [], [], [], []
     for r in rows:
         now = v_mul(axis(r['q']), sign)
         q = q_mul(q_between(now, r['want']), r['q'])
@@ -916,6 +917,32 @@ def weapon_aim(anim, spec, aim):
             tgt = v_sub(r['face'], v_mul(a_, v_dot(r['face'], a_)))
             if v_len(cur) > 1e-4 and v_len(tgt) > 1e-4:
                 q = q_mul(q_between(v_norm(cur), v_norm(tgt)), q)
+            if share:
+                # The axis is what the clip is judged on, the face a second wish: a roll the wrist cannot take moves the
+                # whole forearm at the elbow (wrist_share), and a measured edge that swings about can drop the fist from
+                # over the head to below it (佐佐木 SwallowNest 2026-11-17: 19 cm, retarget's above-head check). Roll
+                # about the axis only as far from the measured face as keeps the wrist within WRIST_MOVE_MAX of its pose.
+                was = v_add(r['pp'], q_rot(r['pq'], r['lp']))
+                lim = WRIST_MOVE_MAX * v_len(r['lp'])
+                def moved(q_):
+                    return v_len(v_sub(wrist_share(q_, r['pq'], r['pp'], r['lp'], hand_rest)[1], was))
+                best = None
+                for k_ in range(13):
+                    for s_ in ((1,) if k_ in (0, 12) else (1, -1)):
+                        q_ = q_mul(q_axis(a_, math.radians(s_ * 15 * k_)), q)
+                        m_ = moved(q_)
+                        if best is None or (m_ <= lim and best[1] > lim) or (best[1] > lim and m_ < best[1]):
+                            best = (q_, m_, 15 * k_)
+                    if best[1] <= lim:
+                        break
+                q = best[0]
+                face_shift.append(best[2])
+                if best[2]:
+                    # What the hand now shows: the game's OmWeaponAim and the side check below follow it.
+                    f_ = q_rot(q, q_rot(grip_q, side_axis))
+                    f_ = v_norm(v_sub(f_, v_mul(a_, v_dot(f_, a_))))
+                    r['face'] = f_
+                    r['face_torso'] = [round(v_dot(f_, c), 5) for c in r['frame']]
         turns.append(math.degrees(2 * math.acos(min(1.0, abs(sum(a * b for a, b in zip(q, r['q'])))))))
         lines.append([round(c, 5) for c in r['want']])
         pq = r['pq']
@@ -959,6 +986,8 @@ def weapon_aim(anim, spec, aim):
                 side_errs.append(round(math.degrees(math.acos(max(-1.0, min(1.0, v_dot(v_norm(cur), v_norm(tgt)))))), 2))
     result['weapon_aim'] = {'bone': bone, 'keys': keys, 'tip_sign': sign, 'side_axis': side_axis, 'side_from': side_from,
                             'side_error_deg_max': max(side_errs) if side_errs else None,
+                            # Keys whose face rolled off the measured one to keep the wrist in place, and by how much.
+                            'face_shift_deg': {str(i): d_ for i, d_ in enumerate(face_shift) if d_},
                             'hand_turn_deg_median': round(turns_sorted[len(turns) // 2], 1), 'hand_turn_deg_max': round(turns_sorted[-1], 1),
                             'axis_error_deg_max': max(errs), 'lines': lines, 'wrist_share': bool(share),
                             'wrist_left_deg_max': [max((w_[0] for w_ in wrist), default=0.0), max((abs(w_[1]) for w_ in wrist), default=0.0)],
