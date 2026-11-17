@@ -190,6 +190,46 @@ def one_line(t, segs, hands_px, reach, tried):
     return centre, u, sel
 
 
+def fat_shaft(f, hand, height, sat_min, dummy):
+    # A spear thrust at the camera is thick on the picture (foreshortened, near the lens): thin_wood takes it out and the
+    # free forearm's rim is what is left (真田 FlameFangs 2026-11-17, frames 82-146). The long, narrow piece of thick
+    # saturated wood at the grip hand is the shaft then.
+    hsv_ = cv2.cvtColor(f, cv2.COLOR_BGR2HSV)
+    m = cv2.bitwise_and(fat_wood(f), ((hsv_[..., 1] >= max(70.0, sat_min)).astype(np.uint8) * 255))
+    if dummy is not None:
+        m = cv2.bitwise_and(m, cv2.bitwise_not(dummy))
+    n, lab, st, _ = cv2.connectedComponentsWithStats(m, 8)
+    best = None
+    for k in range(1, n):
+        if st[k, cv2.CC_STAT_AREA] < 1500:
+            continue
+        ys, xs = np.nonzero(lab == k)
+        # Skin is redder than the wood (hue about 6-8 against 9-11; 真田 Death took a bare arm reaching down).
+        if float(np.median(hsv_[ys, xs, 0])) < 8.5:
+            continue
+        pts = np.stack([xs, ys], 1).astype(float)
+        # FlowHMR's hand lands 150+ px off the fist here (真田 FlameFangs: on the shoulder).
+        if float(np.min(np.linalg.norm(pts - hand, axis=1))) > 0.4 * height:
+            continue
+        # From the end at the hand to the farthest point (a cross bar across the shaft turns the piece's main axis).
+        a_ = pts[int(np.argmin(np.linalg.norm(pts - hand, axis=1)))]
+        b_ = pts[int(np.argmax(np.linalg.norm(pts - a_, axis=1)))]
+        span_ = float(np.linalg.norm(b_ - a_))
+        if span_ < 1.0:
+            continue
+        u = (b_ - a_) / span_
+        perp = np.abs((pts - a_) @ np.array([-u[1], u[0]]))
+        # The cross bar and the head are wide: the shaft's run next to the hand sets the width.
+        near_ = ((pts - a_) @ u) < 0.25 * span_
+        width = 2.0 * float(np.percentile(perp[near_], 90)) if np.count_nonzero(near_) >= 20 else span_
+        if span_ < 0.3 * height or span_ < 4.0 * max(width, 1.0):
+            continue
+        sel = pts[perp < 12]
+        if best is None or span_ > best[0]:
+            best = (span_, (sel.mean(0), u, sel))
+    return None if best is None else best[1]
+
+
 def grip_on_line(sel, centre, u, fat_any, near_px, static=None):
     # Where a hand closes on the prop the thin line breaks under a thick blob (the fist): the breaks along the line, or an
     # end of the run that sits in a blob. The one nearest FlowHMR's hand (often 100+ px off on the picture) is the grip.
@@ -762,6 +802,13 @@ def track_line():
             wide = None
         if wide is not None and np.ptp(wide[2] @ wide[1]) >= 0.3 * height and                 (hit is None or np.ptp(wide[2] @ wide[1]) >= 1.8 * np.ptp(hit[2] @ hit[1])):
             hit = wide
+        if args.kind == 'spear':
+            fs = fat_shaft(f, hands[0], height, sat_min, DUMMY)
+            # Not a bare forearm (thick and as saturated as wood on a tanned arm; 真田 Death reaching for the spear on the floor).
+            if fs is not None and (along_forearm(fs, free_arm[0], free_arm[1], height) or along_forearm(fs, grip_arm[0], grip_arm[1], height)):
+                fs = None
+            if fs is not None and (hit is None or np.ptp(fs[2] @ fs[1]) >= 0.9 * np.ptp(hit[2] @ hit[1])):
+                hit = fs
         if hit is None:
             # FlowHMR's hands can land 100+ px off on the picture (Asai attack's follow-through): the longest wood line around
             # the person instead, as long as a fifth of them, at a lower confidence.

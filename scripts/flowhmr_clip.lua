@@ -323,6 +323,9 @@ local function prop_aim(name,report,weapon)
   local video=p.join(FLOWHMR,'output',name,name..'_30fps.mp4')
   local fresh=p.is_file(out)and p.attributes(out).modification>=p.attributes(script).modification
     and(not p.is_file(video)or p.attributes(out).modification>=p.attributes(video).modification)
+  -- The hand-marked tips (長槍 session 2026-11-17: a changed hint kept 本多 Move's old track).
+  local hints=p.join(b.root,'scripts/flowhmr_prop_hints.json')
+  fresh=fresh and(not p.is_file(hints)or p.attributes(out).modification>=p.attributes(hints).modification)
   if fresh then
     local old=j.read(out)
     fresh=old.schema=='omoba.flowhmr-prop-track.v2'and old.kind==kind and old.grip_hand==hand
