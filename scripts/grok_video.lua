@@ -91,6 +91,12 @@ for attempt=1,3 do
   print(('grok video: image reference not readable, retry %d/3'):format(attempt))
 end
 local video=text:match('VIDEO=([^\r\n]+%.mp4)')
+-- Grok sometimes retypes its session folder's escaped separator %5C as \5C (2026-11-17 Fh_DateMasamune_Chudan): the file is
+-- there under the real name.
+if video and not p.is_file(video)then
+  local fixed=video:gsub('\\5C','%%5C')
+  if p.is_file(fixed)then video=fixed end
+end
 assert(result.exit_code==0 and video and p.is_file(video),'Grok did not return a video; see '..p.join(work,'grok.log')..'\n'..text:sub(-800))
 p.mkdir_p(p.parent(out));p.write(out,assert(p.read(video,true)),true,true)
 j.write(p.join(work,'summary.json'),{schema='omoba.grok-video.v1',prompt=prompt,seconds=tonumber(seconds),resolution=resolution,source=video,out=out,first_frame=first_frame},false)

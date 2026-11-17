@@ -362,6 +362,13 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
             return total
         scores = {sign: agree(sign) for sign in src_lines}
         sign = max(scores, key=scores.get)
+        # A pinned turn (flowhmr_clip.lua --two-hand-turn): the vote above swings between quarter turns on a still or
+        # crouched pose (伊達 borrowing 淺井's idle voted 270 and laid the blade sideways, 使用者 2026-11-17「伊達的idle
+        # 拿刀動作錯誤」; the same source on 淺井 voted 0, as do the clips with a clear swing).
+        pinned = plan.get('two_hand_turn_deg')
+        if pinned is not None:
+            sign = float(pinned)
+            assert sign in src_lines, f'--two-hand-turn {pinned}: one of {sorted(src_lines)}'
         src_lines = src_lines[sign]
         aim = source_aim(source, keys, length, sign, plan.get('prop_aim'))
         if aim:
@@ -825,7 +832,54 @@ def render():
     # Both bodies turned to face +Y (the front camera), side by side along X: the hero left, the library mannequin right.
     # Movie mode (demo): the hero alone at the origin, one camera from the front three-quarters, every frame.
     movie = bool(plan.get('movie'))
-    if movie:
+    diag = plan.get('diag')
+    posed = []
+    if diag:
+        # 持刀診斷 (使用者 2026-11-17「是你武器沒裝好，還是原始影片就是錯的」): every layer apart, each from the front the
+        # video saw. clip: the library mannequin playing the FlowHMR bake (no weapon), the hero playing the retargeted clip
+        # bare, and the same hero armed the way the game holds it. bind: the hero in its reference pose, armed, whole and
+        # around the weapon hand, with the hand bone's and the weapon's frames written to the result for the axis overlay.
+        floor.set_actor_scale3d(unreal.Vector(40, 40, 1))
+        # The fill lights above stand around the origin: the bodies at +-1500 get their own, the same way.
+        for cx in (-1500, 1500):
+            for x, y in ((300, 400), (-300, 400), (400, -200)):
+                fill = spawn(unreal.PointLight, unreal.Vector(cx + x, y, 220), unreal.Rotator(0, 0, 0))
+                fill.light_component.set_intensity(3000.0)
+                fill.light_component.set_attenuation_radius(1500.0)
+        undo = float(plan.get('bake_facing_deg') or 0.0)
+        hero_yaw = 90 - rig_facing('hero_facing_deg', out_anim) + undo
+        size = float(plan.get('hero_head_cm') or 170.0)
+        lib_size = float(plan.get('library_head_cm') or 157.0)
+
+        def front_cam(tag, x, height, reach):
+            dist = 0.9 * 1.15 * reach / math.tan(math.radians(19.3))
+            return (tag, unreal.Vector(x, dist, 0.62 * height), unreal.Rotator(roll=0, pitch=-6, yaw=-90))
+        if diag == 'clip':
+            lib_actor = posed_actor(unreal.Vector(-1500, 0, 0), 90 - rig_facing('library_facing_deg', src_anim) + undo, library, src_anim, 'flowhmr_library')
+            posed_actor(unreal.Vector(0, 0, 0), hero_yaw, hero, out_anim, 'flowhmr_hero')
+            armed = posed_actor(unreal.Vector(1500, 0, 0), hero_yaw, hero, out_anim, 'flowhmr_armed')
+            attach_weapon(armed, fist_spec(hero, plan['weapon']))
+            posed = [('flowhmr_library', src_anim), ('flowhmr_hero', out_anim), ('flowhmr_armed', out_anim)]
+            cameras = (front_cam('lib', -1500, lib_size, lib_size), front_cam('bare', 0, size, size), front_cam('armed', 1500, size, size))
+        else:
+            actor = unreal.EditorLevelLibrary.spawn_actor_from_class(unreal.SkeletalMeshActor, unreal.Vector(0, 0, 0), unreal.Rotator(roll=0, pitch=0, yaw=hero_yaw))
+            actor.tags = ['flowhmr_hero']
+            actor.skeletal_mesh_component.set_skinned_asset_and_update(hero, True)
+            spec = fist_spec(hero, plan['weapon'])
+            attach_weapon(actor, spec)
+            result['bind_spec'] = {k: spec[k] for k in ('bone', 'scale', 'translation_cm', 'rotation_deg', 'grip', 'center_z') if k in spec}
+            result['bind_spec']['grip_q'] = spec.get('grip_q')
+            # The weapon hand in the reference pose, in the world (the actor's yaw on the component-space pose).
+            _, ref = ref_global(hero.skeleton)
+            hand = unreal.AnimPoseExtensions.get_bone_pose(ref, plan['weapon']['bone'], unreal.AnimPoseSpaces.WORLD).translation
+            yaw = math.radians(hero_yaw)
+            hx, hy = hand.x * math.cos(yaw) - hand.y * math.sin(yaw), hand.x * math.sin(yaw) + hand.y * math.cos(yaw)
+            near = 70.0
+            cameras = (front_cam('front', 0, size, size * 1.1),
+                       ('side', unreal.Vector(0.9 * 1.15 * size * 1.1 / math.tan(math.radians(19.3)), 0, 0.62 * size), unreal.Rotator(roll=0, pitch=-6, yaw=180)),
+                       ('front_hand', unreal.Vector(hx, hy + near, hand.z), unreal.Rotator(roll=0, pitch=0, yaw=-90)),
+                       ('side_hand', unreal.Vector(hx + near, hy, hand.z), unreal.Rotator(roll=0, pitch=0, yaw=180)))
+    elif movie:
         video_view = bool(plan.get('video_view'))
         # The bake turned the motion by facing_deg about Blender's Z (flowhmr_to_library.py); Unreal's Y is Blender's -Y,
         # so undoing it is a yaw of +facing_deg here. The rig front then faces the camera the way the person faced the video's.
@@ -892,7 +946,30 @@ def render():
             for tag, cc in cams:
                 jobs.append(('shot', frame, tag, cc, unreal.SceneCaptureSource.SCS_FINAL_COLOR_LDR, 'lit'))
         state.update(jobs=jobs, game=game, rt=rt, hero=tagged(game, 'flowhmr_hero').skeletal_mesh_component,
-                     library=None if movie else tagged(game, 'flowhmr_library').skeletal_mesh_component)
+                     library=None if movie or diag else tagged(game, 'flowhmr_library').skeletal_mesh_component,
+                     posed=[(tagged(game, t).skeletal_mesh_component, a) for t, a in posed])
+        if diag:
+            # Where everything is, for the axis overlay (flowhmr_diag_video.py projects these with each camera).
+            def xf(t):
+                q = t.rotation
+                return {'p': tup_v(t.translation), 'q': tup_q(q),
+                        'x': tup_v(q.get_axis_x()), 'y': tup_v(q.get_axis_y()), 'z': tup_v(q.get_axis_z())}
+            frames_ = {}
+            if diag == 'bind':
+                comp = state['hero']
+                frames_['hand'] = xf(comp.get_socket_transform(plan['weapon']['bone'], unreal.RelativeTransformSpace.RTS_WORLD))
+                weapon = tagged(game, 'flowhmr_weapon').static_mesh_component
+                frames_['weapon'] = xf(weapon.get_world_transform())
+                box = weapon.get_editor_property('static_mesh').get_bounding_box()
+                frames_['weapon_box'] = {'min': tup_v(box.min), 'max': tup_v(box.max)}
+                fist = fist_frame(unreal.load_asset(plan['hero_mesh']), plan['weapon']['bone'])
+                if fist:
+                    frames_['fist'] = fist
+            frames_['cameras'] = {}
+            for tag, cc in cams:
+                t = cc.get_world_transform()
+                frames_['cameras'][tag] = dict(xf(t), fov=cc.fov_angle, w=960, h=720)
+            result['diag_frames'] = frames_
 
     def tick(_delta):
         try:
@@ -915,6 +992,11 @@ def render():
             job = state['jobs'][state['index']]
             state['index'] += 1
             if job[0] == 'pose':
+                if diag:
+                    for comp, anim in state['posed']:
+                        apply_pose(comp, anim, job[1])
+                    state['wait'] = 4
+                    return
                 apply_pose(state['hero'], out_anim, job[1])
                 if state['library']:
                     apply_pose(state['library'], src_anim, job[1])

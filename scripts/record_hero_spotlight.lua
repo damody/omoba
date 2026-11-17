@@ -142,6 +142,10 @@ M.FIRST={c02_culling_slash=true}
 -- (70 s, 150 s) outlast the recording, so a warm cast left no R or X in the video (asai r18, 2026-11-16).
 M.WARM_FIRST={b08_fang_slash=true,b08_flash_cut=true,b04_flame_trail_dash=true,b04_fire_blast=true}
 M.CONDITIONS={
+  -- b04t 種子島 (28 s at level 1): the attack segment outlasts it, so the matchlock goes back to the katana mid-attack
+  -- and the katana's own attacks follow (使用者 2026-11-17「普攻動作跟大招時的普攻動作要不同，武器也要不同」: both
+  -- directions of the swap recorded; the renderer takes one attack segment only).
+  date_masamune={attack=34},
   -- b32r 神陣 answers to damage taken: seat 9 strikes him (VFX review 2026-11-15: E never fired in its segment). The
   -- stand-in is no longer kept at 0.4 % life (it died to every Q/W/X, so no stun or brand lasted; the kill message hid each
   -- segment): the X passive's kill rally is not recorded.

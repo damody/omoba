@@ -330,6 +330,12 @@ function steps.retarget(name)
     -- A loop's last frame runs into its first: the two-handed fix smooths across that seam.
     loop=report.loop and true or nil}
   if plan.weapon and plan.weapon.two_hand then plan.prop_aim=prop_aim(name,report,plan.weapon)end
+  -- --two-hand-turn 0|90|180|270: pin the source's quarter turn instead of the per-clip vote (flowhmr_ue_retarget.py).
+  if options['--two-hand-turn']then
+    local turn=assert(tonumber(options['--two-hand-turn']),'--two-hand-turn takes degrees')
+    assert(turn==0 or turn==90 or turn==180 or turn==270,'--two-hand-turn: 0, 90, 180 or 270')
+    plan.two_hand_turn_deg=turn
+  end
   local exe,file=editor(),project()
   local out_dir=p.join(WORK,'retargeted');p.mkdir_p(out_dir)
   plan.result=p.join(out_dir,name..'-'..hero..'.json')
@@ -367,21 +373,22 @@ function steps.retarget(name)
   return plan.result
 end
 
-function steps.render(name,movie)
+function steps.render(name,movie,diag)
   local hero=hero_option()
   local retarget_file=p.join(WORK,'retargeted',name..'-'..hero..'.json');assert(p.is_file(retarget_file),'run retarget first')
   local done=j.read(retarget_file);assert(done.success)
   local frames={}
-  if movie then
+  if diag=='bind' then frames={0}
+  elseif movie or diag then
     -- Every frame of the clip, the hero alone from one camera (demo).
     for f=0,j.read(p.join(WORK,'baked',name..'.json')).frames-1 do frames[#frames+1]=f end
   else
     for f in pairs(done.hero_probe)do frames[#frames+1]=math.tointeger(tonumber(f))end
     table.sort(frames)
   end
-  local out_dir=p.join(WORK,movie and 'movie' or 'stills',name..'-'..hero);p.mkdir_p(out_dir)
+  local out_dir=diag and p.join(WORK,'diag',(diag=='bind'and'bind'or name)..'-'..hero)or p.join(WORK,movie and 'movie' or 'stills',name..'-'..hero);p.mkdir_p(out_dir)
   local s=stamp();local plan_file=p.join(UE_PROJECT_DIR,'render-'..s..'.json')
-  local plan={mode='render',movie=movie or nil,hero_head_cm=done.hero_ref_head_cm,hero=hero,frames=frames,hero_mesh=done.hero_mesh,library_mesh=done.library_mesh,source_clip=done.source_clip,
+  local plan={mode='render',movie=movie or nil,diag=diag,library_head_cm=done.library_ref_head_cm,hero_head_cm=done.hero_ref_head_cm,hero=hero,frames=frames,hero_mesh=done.hero_mesh,library_mesh=done.library_mesh,source_clip=done.source_clip,
     retargeted_clip=done.retargeted_clip,out_dir=out_dir,result=p.join(out_dir,'render.json'),
     hero_facing_deg=done.facing.hero_deg,library_facing_deg=done.facing.library_deg,weapon=weapon_spec(hero),
     -- The demo shows the hero the way the video saw the person (the bake's turn undone, the camera straight in front);
@@ -403,14 +410,14 @@ function steps.render(name,movie)
   -- The bodies the camera saw hold the retargeted pose (bone heights as retarget measured them), and the shots of one
   -- camera differ between frames: a still scene or an unrendered world would repeat the same picture.
   local h=require('tools.lua.lib.hash')
-  for f,probe in pairs(value.pose_probe or {})do
+  for f,probe in pairs(diag=='bind'and{}or value.pose_probe or {})do
     if done.hero_probe[f] then for _,bone in ipairs({'Head','hand_r','hand_l','pelvis'})do
       local want=done.hero_probe[f][bone][3]
       assert(math.abs(probe.hero[bone]-want)<2,('frame %s: rendered hero %s at %.1f cm, retarget measured %.1f'):format(f,bone,probe.hero[bone],want))
     end end
   end
   assert(value.pose_probe and next(value.pose_probe),'render recorded no pose probe')
-  for _,tag in ipairs(movie and {'movie_lit'} or {'front_lit','side_lit'})do
+  for _,tag in ipairs(diag=='bind'and{}or diag and{'lib_lit','bare_lit','armed_lit'}or movie and {'movie_lit'} or {'front_lit','side_lit'})do
     local seen={}
     for _,f in ipairs(frames)do seen[h.sha256(p.join(out_dir,('%s_%03d_%s.png'):format(hero,f,tag)))]=true end
     local distinct=0;for _ in pairs(seen)do distinct=distinct+1 end
@@ -545,6 +552,36 @@ elseif command=='verify-ue' then
 elseif command=='retarget' then steps.retarget(name_option())
 elseif command=='render' then steps.render(name_option())
 elseif command=='demo' then steps.demo(name_option())
+elseif command=='diag' then
+  -- 持刀診斷 (使用者 2026-11-17): the source video, the FlowHMR bake on the library mannequin, the retargeted clip on the hero
+  -- bare and armed, frame for frame (scripts/flowhmr_diag_video.py).
+  local name,hero=name_option(),hero_option()
+  local video=p.absolute(options['--video']or p.join(WORK,'videos',name..'.mp4'),b.root);assert(p.is_file(video),'missing video '..video)
+  local frames_dir=steps.render(name,false,'clip')
+  local out=p.absolute(options['--out']or p.join(WORK,'diag',name..'-'..hero..'.mp4'),b.root);p.mkdir_p(p.parent(out))
+  local report=j.read(p.join(WORK,'baked',name..'.json'))
+  local speed=report.speed or{}
+  local args={'-I',p.join(b.root,'scripts/flowhmr_diag_video.py'),'clip','--video',video,'--frames',frames_dir,'--hero',hero,'--out',out,
+    '--fps',tostring(report.fps or 30),'--first',tostring(type(speed.source_first)=='number'and speed.source_first or report.first or 0),
+    '--step',tostring(type(speed.source_step)=='number'and speed.source_step or 1),'--title',name}
+  local synth=p.join(WORK,'motions',name..'.synth.json')
+  if p.is_file(synth)and j.read(synth).mirror==true then args[#args+1]='--mirror-source'end
+  if report.retime and type(speed.source_frames)=='table'then
+    local list={};for i,v in ipairs(speed.source_frames)do list[i]=('%.2f'):format(v)end
+    args[#args+1]='--source-frames';args[#args+1]=table.concat(list,',')
+  end
+  local result=r.run(PYTHON,args,{cwd=b.root,check=false})
+  io.write(result.stdout or'');assert(result.exit_code==0 and p.is_file(out),'diag compose failed:\n'..tostring(result.stderr):sub(-1200))
+  print('flowhmr diag: '..out)
+elseif command=='diag-bind' then
+  -- The hero in its reference pose with the weapon as the game mounts it, the hand bone's and the weapon's axes drawn on.
+  -- Takes any clip already retargeted to the hero (--name) for its rig and facing.
+  local name,hero=name_option(),hero_option()
+  local frames_dir=steps.render(name,false,'bind')
+  local out=p.absolute(options['--out']or p.join(WORK,'diag','bind-'..hero..'.png'),b.root);p.mkdir_p(p.parent(out))
+  local result=r.run(PYTHON,{'-I',p.join(b.root,'scripts/flowhmr_diag_video.py'),'bind','--frames',frames_dir,'--hero',hero,'--out',out},{cwd=b.root,check=false})
+  io.write(result.stdout or'');assert(result.exit_code==0 and p.is_file(out),'diag-bind compose failed:\n'..tostring(result.stderr):sub(-1200))
+  print('flowhmr diag-bind: '..out)
 elseif command=='add-to-game' then steps.add_to_game()
 elseif command=='pipeline' then
   local name=name_option();hero_option()
