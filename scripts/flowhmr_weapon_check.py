@@ -101,8 +101,8 @@ NAMED = {'green': (30, 60, 80, 255, 40, 255)}
 
 def _ranges(spec):
     # A colour as scripts/flowhmr_prop_colors.json and --prop-color write it (武器動補 2026-11-17, OpenCV H 0-179):
-    # a name ("green"; "wood" = no colour mask), [H_LO, H_HI, S_MIN(, V_MIN)], "H_LO,H_HI,S_MIN(,V_MIN)", or a list of
-    # these. H_LO > H_HI wraps through 0 (a red or magenta tip). V_MIN defaults to 40.
+    # a name ("green" = [30,60,80,255,40,255]; "wood" = no colour mask), [H_LO,H_HI,S_LO,S_HI,V_LO,V_HI] (the settled form),
+    # [H_LO,H_HI,S_MIN] (V from 40), the same as a "a,b,c" string, or a list of these. H_LO > H_HI wraps through 0.
     if spec is None or spec == 'wood':
         return None
     if isinstance(spec, str):
@@ -115,8 +115,13 @@ def _ranges(spec):
     for r_ in spec:
         if isinstance(r_, str):
             out += _ranges(r_) or []
-        elif isinstance(r_, list) and len(r_) >= 3:
-            out.append((int(r_[0]), int(r_[1]), int(r_[2]), 255, int(r_[3]) if len(r_) > 3 else 40, 255))
+        elif isinstance(r_, list) and len(r_) == 6:
+            out.append(tuple(int(v) for v in r_))
+        elif isinstance(r_, list) and len(r_) == 3:
+            out.append((int(r_[0]), int(r_[1]), int(r_[2]), 255, 40, 255))
+        elif isinstance(r_, list):
+            # 4 or 5 numbers read two ways (S_HI or V_MIN as the fourth, 2026-11-17 crossed messages): refuse, not guess.
+            raise SystemExit(f'colour range {r_}: write [H_LO,H_HI,S_LO,S_HI,V_LO,V_HI] or [H_LO,H_HI,S_MIN]')
     return out or None
 
 
