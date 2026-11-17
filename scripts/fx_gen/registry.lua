@@ -858,7 +858,7 @@ return {
   c22d_return_projectile = { system = "NS_gen_c22d_return", tint = { 0.4, 0.8, 1.0 } },
   c23w_red_aura = { system = "NS_gen_c23w_rage", tint = { 0.87, 0.08, 0.1 } },
   c23w_blood_burst = { system = "NS_gen_c23w_burst", tint = { 0.87, 0.08, 0.1 } },
-  c23e_wall_hit_blood = { system = "NS_gen_c23w_burst", tint = { 0.87, 0.08, 0.1 } },
+  c23e_wall_hit_blood = { system = "NS_gen_c23e_wall_blood", tint = { 0.87, 0.08, 0.1 } }, -- 2026-11-17: cued at the wall segment, drawn on the foe (User.To)
   c24w_slash = { system = "NS_gen_c24w_slash", tint = { 0.33, 0.87, 0.6 } },
   c24e_hit = { system = "NS_gen_c24_hit", tint = { 0.33, 0.87, 0.6 } },
   c24r_slash = { system = "NS_gen_c24_hit", tint = { 0.33, 0.87, 0.6 } },

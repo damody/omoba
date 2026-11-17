@@ -125,7 +125,9 @@ return function(ctx)
             aura = { radius = "$aura_radius", team = "ally", types = { "hero", "creep", "neutral", "summon" },
               flags = { "include_magic_immune" }, status = "c23e_rage", linger = "$aura_linger", include_self = true },
             triggers = {
-              on_attack_hit = { { op = "cue", id = "c23e_wall_hit_blood", at = "event.target" } },
+              -- 2026-11-17: at the wall segment that struck, toward the struck foe (the blood is drawn there, User.To). The
+              -- segments strike together, and one cue at the same unit in the same tick reads as one (team_projector).
+              on_attack_hit = { { op = "cue", id = "c23e_wall_hit_blood", at = "self", to = "event.target" } },
             },
             notes = "原作 modifier_C23E_aura（套在障壁上，施加者是清正）：UNSELECTABLE、INVULNERABLE、NO_HEALTH_BAR、NOT_ON_MINIMAP、ROOTED；Aura_ApplyToCaster 1。沒寫 IsPurgable，暫定 basic（障壁無敵，實際驅散不到）。" },
           { id = "c23e_fly_source", duration = "$lifetime", stacking = "refresh", dispel = "basic", visibility = "hidden",

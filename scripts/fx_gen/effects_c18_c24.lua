@@ -83,6 +83,31 @@ return function(E)
   -- `c23w_blood_burst` (Q each foe within 400) and `c23e_wall_hit_blood` (the wall's blows). Lean: a blood spray.
   E.c23w_burst = function(L) return K.burst(L, { name = "NS_gen_c23w_burst", comment = "C23 blood burst: crimson cut, 6 drops, 0.35 s; lean.", tint = T_BLOOD, col = BLOOD,
     star = { mat = "gen_cut_cross", size = 110 }, sparks = { n = 6, speed = { 120, 240 } }, dur = 0.5 }) end
+  -- `c23e_wall_hit_blood` (the wall's blows; 2026-11-17): cued at the wall segment that struck (at = self, to = the
+  -- struck foe), since one cue at the same unit in the same tick reads as one (team_projector project_cue) and the wall's
+  -- segments strike together. The blood is drawn on the foe, at User.To, never on the wall: the same crimson cut and drops
+  -- as c23w_burst, placed in the world at the far end.
+  E.c23e_wall_blood = function(L)
+    local F = require("fx_gen.forms")
+    local at = "Position Particles.Position = hlsl { Engine.Owner.Position + (User.To - Engine.Owner.Position) + float3(0.0, 0.0, 100.0) * User.Scale };"
+    local col = ("float4(%s, %s, %s, %s)"):format(BLOOD[1] * 1.2, BLOOD[2] * 1.2, BLOOD[3] * 1.2, L.FADE)
+    return L.system({
+      name = "NS_gen_c23e_wall_blood",
+      comment = "C23 E wall blow on a foe (2026-11-17): crimson cut 110 cm and 6 drops on the struck foe (User.To), 0.35 s; lean.",
+      props = { "Color Tint = (0.87, 0.08, 0.1, 1.0)", F.TRACER_PROPS[1], F.TRACER_PROPS[2] },
+      dur = 0.6,
+      bounds = "box(-400000.0, -400000.0, -20000.0, 400000.0, 400000.0, 40000.0)",
+      emitters = {
+        L.emitter({ name = "NE_Star", comment = "Crimson cut 80 -> 110 cm on the foe.", material = "gen_cut_cross", life = 0.25, count = 1, dur = 0.6, world = true, camera = 40,
+          spawn = { at, "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };" },
+          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(80.0, 110.0, Particles.NormalizedAge) * %s };"):format(L.S), L.color(col) } }),
+        L.emitter({ name = "NE_Sparks", comment = "6 blood drops thrown out from the foe and falling.", material = "gen_shape_streak", life = { 0.25, 0.4 }, count = 6, dur = 0.6, world = true, face = "velocity", camera = 35,
+          spawn = { at, "Vector Particles.Velocity = hlsl { float3(cos(Particles.MaterialRandom * 40.0), sin(Particles.MaterialRandom * 40.0), 0.3) * lerp(120.0, 240.0, frac(Particles.MaterialRandom * 7.1)) * User.Scale };" },
+          update = { "Drag(UseLinearDrag = true, Drag = 2.0, IgnoreMass = true);", "GravityForce(Gravity = (0.0, 0.0, -600.0));", F.SOLVE,
+            ("Vector2 Particles.SpriteSize = hlsl { float2(5.0, 16.0) * %s };"):format(L.S), L.color(col) } }),
+      },
+    })
+  end
 
   -- ---------------------------------------------------------------------------------------------------------------
   -- C24 柳生宗嚴: Shinkage jade with a chill blue.
