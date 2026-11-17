@@ -21,7 +21,7 @@ end
 local HEROES = {
   { code = "a07", hero = "本多忠勝", main = { 4.0, 0.3, 0.15 }, accent = { 4.0, 2.2, 1.6 } },
   { code = "b04", hero = "伊達政宗", main = { 4.0, 1.4, 0.25 }, accent = { 4.0, 2.8, 0.6 } },
-  { code = "b01", hero = "雜賀孫市", main = { 4.0, 2.4, 0.9 }, accent = { 4.0, 1.2, 0.3 } },
+  { code = "b01", hero = "雜賀孫市", main = { 4.0, 2.4, 0.9 }, accent = { 4.0, 1.2, 0.3 }, cap = true }, -- 2026-11-18: ≤ 1.8
   -- 謙信 (r8 review 2026-11-15): his direction card forbids the four-point star, and after Q / W's teleport the glint
   -- stood over the foe's head. chips: no glint, a few ice chips; his ice is darker (r4: 2-4 read white).
   { code = "b32", hero = "上杉謙信", main = { 0.9, 1.4, 2.1 }, accent = { 1.7, 1.95, 2.2 }, chips = true },

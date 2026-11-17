@@ -10,7 +10,20 @@ local AMBER = { 4.0, 1.7, 0.25 } -- saturated amber for what lies on the ground 
 local CRIMSON = { 1.1, 0.08, 0.04 } -- review 2026-11-15: 3.6 / 0.35 added on the bright floor read pink (7.5: red near 1, a dark base)
 local POWDER = "float4(0.5, 0.48, 0.46, %s)" -- grey powder smoke, alpha-blended
 
-local function rgb(c, a, k) k = (k or 1.0) * 0.6 return ("float4(%s, %s, %s, %s)"):format(c[1] * k, c[2] * k, c[3] * k, a) end
+-- 2026-11-18 (7.6 第 8 條, 巡檢: every channel ≤ about 1.8): a colour over 1.8 is scaled down as a whole, keeping its
+-- hue, so his amber reads amber, not a yellow-white sun (w2 measured up to 3.12 in the volley's stars).
+local function rgb(c, a, k)
+  k = (k or 1.0) * 0.6
+  local r, g, b = c[1] * k, c[2] * k, c[3] * k
+  local m = math.max(r, g, b)
+  if m > 1.8 then r, g, b = r * 1.8 / m, g * 1.8 / m, b * 1.8 / m end
+  local function n(v) return math.floor(v * 1000 + 0.5) / 1000 end
+  return ("float4(%s, %s, %s, %s)"):format(n(r), n(g), n(b), a)
+end
+
+-- 2026-11-18 使用者「縮小遊戲武器」: his matchlock 1.0 -> 0.44 (grip -0.30 -> -0.09), so the muzzle came in from 150 to
+-- about 85 cm ahead of him (redesign 2026-11-18, w1 frames 734-752: the stars stood a body's width past the barrel).
+local MUZZLE_X = 85
 
 return function(E)
   local L = require("fx_gen.lib")
@@ -218,17 +231,17 @@ return function(E)
       -- r10 (B 36d845c3: one gunner firing his gun three times, recoils at 0.086 / 0.257 / 0.429 s): the 60 / 120 cm
       -- ones burst on his body and mid-barrel; all three at the muzzle, 170 cm ahead at gun height.
       -- r10e (r10d frames: 170 / 110 stood a little past and over the muzzle): 150 / 95, the tip of the held gun.
-      local x, z = 150, 95
+      local x, z = MUZZLE_X, 95
       -- r11 (7.6 精緻度, audit 2026-11-16; r10i 送件說明 2: the third star read milk white and too big): the stars amber,
       -- 110 / 100 / 90 cm, peaking 1.4 x in their first frames, with amber rays (F.flare) and a short amber light low
       -- enough to light the foes ahead. Burning powder grains thrown forward in two sets (near and dense, far and
       -- sparse), the floor under the muzzle pressed smoke-brown with dust blown forward by the blast, the smoke drifting
       -- forward and wandering (r10i 送件說明 3: it drifted back over his head), embers falling, the air at the muzzle
       -- shimmering (distort_ring, inner 0.55 masked).
-      local d = ({ 110, 100, 90 })[i]
+      local d = ({ 80, 70, 65 })[i] -- 2026-11-18: 0.7 x with the 0.44 gun (were 110 / 100 / 90)
       return table.concat({
         star("NE_Volley" .. i, "Muzzle star " .. i .. " of the three shots, at the muzzle, " .. d .. " cm, amber, peaking 1.4 x (7.6).", x, z, d, 0.08, at, AMBER, 1.0, F.peak(0.02, 0.4, 0.02)),
-        F.flare({ name = "NE_Flare" .. i, comment = "Rank " .. i .. "'s amber rays 130 cm round the star, up in a frame, gone in 3 (7.6).", at = at, x = x, z = z, camera = 52, size = 130, life = 0.08, color = AMBER, k = 0.6 }),
+        F.flare({ name = "NE_Flare" .. i, comment = "Rank " .. i .. "'s amber rays 130 cm round the star, up in a frame, gone in 3 (7.6).", at = at, x = x, z = z, camera = 52, size = 95, life = 0.08, color = AMBER, k = 0.45 }),
         F.light({ name = "NE_Light" .. i, comment = "Rank " .. i .. "'s amber light 700 cm, 0.1 s, low (z 70) so the foes ahead are lit (7.6).", at = at, x = x, z = 70, radius = 700, life = 0.1, color = { 1.0, 0.55, 0.15 }, k = 4.0 }),
         bits({ name = "NE_Grains" .. i, comment = "8 burning powder grains 5-20 cm thrown forward, stretched along their flight (7.6: near, dense).", count = 8, at = at, x = x, z = z, radius = 10,
           speed = { 200, 400 }, vx = 600, drag = 5.0, life = { 0.15, 0.25 }, size = { 5, 20 }, color = rgb(FIRE, F.FADE), camera = 35 }),
@@ -257,7 +270,7 @@ return function(E)
       bounds = "box(-200.0, -250.0, -20.0, 700.0, 250.0, 320.0)",
       emitters = {
         -- r11 (7.6 rhythm: a wind-up): an amber reticle closing 80 -> 40 cm on the muzzle over 0.07 s, then the first rank fires.
-        F.shape({ name = "NE_Aim", comment = "Wind-up: an amber reticle 80 -> 40 cm closing on the muzzle, turning back 90 degrees, 0.07 s, alpha 0.5.", material = "gen_shape_reticle", x = 150, z = 95, camera = 45,
+        F.shape({ name = "NE_Aim", comment = "Wind-up: an amber reticle 80 -> 40 cm closing on the muzzle, turning back 90 degrees, 0.07 s, alpha 0.5.", material = "gen_shape_reticle", x = MUZZLE_X, z = 95, camera = 45,
           life = 0.07, from = 80, to = 40, spin = -90, color = rgb(AMBER, "0.5 * saturate(Particles.Age / 0.015)") }),
         volley(1), volley(2), volley(3) },
     })
@@ -291,11 +304,11 @@ return function(E)
       dur = 1.0,
       bounds = "box(-400000.0, -400000.0, -20000.0, 400000.0, 400000.0, 40000.0)",
       emitters = {
-        F.tracer({ name = "NE_Ball", comment = "Crimson tracer 22 cm wide, white-hot head 50 cm, from the muzzle over the attack's whole flight (User.Duration), landing when the hit does. r8-r10: it stopped at his own gunner (the front end aimed at the nearest unit ahead, ally or not).", x = 150, z = 95, zt = 100, lag = 0.1, w = 22, head = 50, flight = true,
+        F.tracer({ name = "NE_Ball", comment = "Crimson tracer 22 cm wide, white-hot head 50 cm, from the muzzle over the attack's whole flight (User.Duration), landing when the hit does. r8-r10: it stopped at his own gunner (the front end aimed at the nearest unit ahead, ally or not).", x = MUZZLE_X, z = 95, zt = 100, lag = 0.1, w = 22, head = 50, flight = true,
           color = rgb({ 1.4, 0.1, 0.04 }, "1.0", 1 / 0.6), head_color = rgb({ 4.0, 3.4, 2.6 }, "1.0") }),
         -- r11 (7.6 第 7 條, audit 2026-11-16): the untextured 80 cm crimson glow under b01t_volley's three stars became a
         -- 25 cm amber-white core at the stars' centre, 2 frames (renamed NE_MuzzleCore: its life changed).
-        F.shape({ name = "NE_MuzzleCore", comment = "Amber-white core 25 cm at the muzzle, the white centre of the volley's stars, 0.035 s (2 frames).", material = "gen_shape_glow", x = 150, z = 95, camera = 52, life = 0.035, from = 25, to = 20,
+        F.shape({ name = "NE_MuzzleCore", comment = "Amber-white core 25 cm at the muzzle, the white centre of the volley's stars, 0.035 s (2 frames).", material = "gen_shape_glow", x = MUZZLE_X, z = 95, camera = 52, life = 0.035, from = 25, to = 20,
           color = rgb(FIRE, F.FADE, 0.8) }),
       },
     })
@@ -308,10 +321,10 @@ return function(E)
       dur = 1.0,
       bounds = "box(-100.0, -250.0, -20.0, 450.0, 250.0, 300.0)",
       emitters = {
-        star("NE_StarA", "Muzzle star 1 of 3, at the muzzle (r10e: 90-130 cm lit his hand and chest; the gun's tip is 150 ahead).", 150, 95, 110, 0.07, 0, FIRE, 1.0),
-        star("NE_StarB", "Muzzle star 2, a beat later.", 165, 95, 95, 0.07, 0.04, { 1.6, 0.15, 0.05 }, 1 / 0.6),
-        star("NE_StarC", "Muzzle star 3.", 180, 95, 80, 0.07, 0.08, { 1.6, 0.15, 0.05 }, 1 / 0.6),
-        residue("", 0, 150, 95),
+        star("NE_StarA", "Muzzle star 1 of 3, at the muzzle (r10e: 90-130 cm lit his hand and chest; the gun's tip is MUZZLE_X ahead).", MUZZLE_X, 95, 80, 0.07, 0, FIRE, 1.0),
+        star("NE_StarB", "Muzzle star 2, a beat later.", MUZZLE_X + 15, 95, 70, 0.07, 0.04, { 1.6, 0.15, 0.05 }, 1 / 0.6),
+        star("NE_StarC", "Muzzle star 3.", MUZZLE_X + 30, 95, 60, 0.07, 0.08, { 1.6, 0.15, 0.05 }, 1 / 0.6),
+        residue("", 0, MUZZLE_X, 95),
       },
     })
   end
