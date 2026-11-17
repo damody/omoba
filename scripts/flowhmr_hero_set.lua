@@ -60,7 +60,7 @@ local function styles_of(hero)
   if not row.persona then notes[#notes+1]='no persona' end
   for _,item in ipairs(row.review or{})do notes[#notes+1]='review: '..item end
   local info=package_hero(hero)
-  return {hero=hero,gender=gender,build=row.build or'athletic',weapon=weapon,class=class,weight=class.weight,
+  return {hero=hero,gender=gender,build=row.build or'athletic',weapon=weapon,class=class,weight=row.weight or class.weight,
     persona=row.persona,skills=row.skills or{},attacks=row.attacks,criticals=row.criticals,skill_retime=row.skill_retime or{},skill_window=row.skill_window or{},title=info and info.display_name,notes=notes,source=row.source}
 end
 
@@ -209,6 +209,9 @@ local function motion(slot,style,ability,variant,custom)
     text='From the combat stance, '..at_dummy(own or (styles.CRITICALS[grip]or styles.CRITICALS.default)[v])
       ..'. A critical hit: far more powerful, violent and exaggerated than a basic attack, like a fighting game super '
       ..'move, every muscle thrown into it. '..dummy..' '..action
+  elseif slot=='cast'and custom then
+    -- A status's own cast (styles EXTRA_SLOTS motion, 2026-11-17 變身大招 R 期間的施法片).
+    text='From the combat stance, '..custom..'.'
   elseif slot=='cast'then
     text='From the combat stance, performs a sharp, dramatic spell-casting gesture: thrusts the free hand forward with '
       ..'force and channels power for a beat with the whole body tense and the stance wide.'
