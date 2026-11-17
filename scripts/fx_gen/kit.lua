@@ -54,6 +54,7 @@ function K.flight(L, o)
     e[#e + 1] = L.sparks({ name = "NE_Trail", comment = ("%d a second left behind."):format(t.n), rate = t.n, loop = "Infinite", world = true, z = o.z or 110, radius = t.radius or 12,
       speed = { 5, 15 }, up = t.up, drag = 1.0, life = { 0.2, 0.35 }, size = t.size or { 6, 18 }, material = t.mat, color = c(o.col, t.k or 1.1, L.FADE), camera = 20 })
   end
+  if o.v76 then for _, x in ipairs(K.v76_flight(L, o.v76, o)) do e[#e + 1] = x end end
   return L.system({ name = o.name, comment = o.comment, props = tint(o.tint), loop = "Infinite", dur = 1.0, bounds = box(o.bounds or 260), emitters = e })
 end
 
@@ -72,18 +73,19 @@ function K.burst(L, o)
     e[#e + 1] = L.glow({ name = "NE_Star", comment = ("%s %d cm."):format(o.star.mat, o.star.size), material = o.star.mat, life = 0.25, z = o.z or 100, camera = 40, from = o.star.size * 0.75,
       to = o.star.size, spin = o.star.spin, color = c(o.col, o.star.k or 1.2, fade) })
   end
-  if o.flash then
+  -- (7.6) with o.v76 the untextured flash gives way to the peak (a white-hot core inside the hero's rays)
+  if o.flash and not o.v76 then
     e[#e + 1] = L.glow({ name = "NE_Flash", comment = ("Flash %d cm."):format(o.flash), material = "gen_glow", life = 0.2, z = o.z or 90, camera = 40, from = o.flash * 0.75, to = o.flash,
       color = c(o.col, o.flash_k or 0.8, fade) })
   end
   if o.ring then
     -- o.area: the ring is the skill's edge, so it grows to the real radius (User.Radius) and o.ring is only the fallback.
-    e[#e + 1] = L.ground({ name = "NE_Ring", comment = ("Ring 50 -> %s cm."):format(o.area and "the skill's radius" or math.floor(o.ring)), material = "gen_shock", life = o.ring > 500 and 0.4 or 0.3, from = 50,
+    e[#e + 1] = L.ground({ name = "NE_Ring", comment = ("Ring 50 -> %s cm."):format(o.area and "the skill's radius" or math.floor(o.ring)), material = o.ring_mat or "gen_shock", life = o.ring > 500 and 0.4 or 0.3, from = 50,
       to = o.area and K.area_diameter(o.ring) or o.ring, ease = "out",
       z = 5, color = c(o.ring_col or o.col, o.ring_k or 1.0, fade) })
   end
   if o.crack then
-    e[#e + 1] = L.ground({ name = "NE_Crack", comment = ("Crack %d cm."):format(o.crack), material = "gen_crack", life = 0.6, from = o.crack * 0.85, to = o.crack, z = 4, color = c(o.col, 0.8, fade) })
+    e[#e + 1] = L.ground({ name = "NE_Crack", comment = ("Crack %d cm."):format(o.crack), material = "gen_crack", life = o.crack_life or 0.6, from = o.crack * 0.85, to = o.crack, z = 4, color = c(o.crack_col or o.col, o.crack_k or 0.8, fade) })
   end
   if o.sparks then
     local s = o.sparks
@@ -91,6 +93,9 @@ function K.burst(L, o)
       speed = s.speed or { 150, 300 }, up = s.up or 60, drag = 2.0, life = { 0.25, 0.4 }, size = s.size or { 5, 16 }, material = s.mat, color = c(o.col, s.k or 1.2, fade), camera = 35 })
   end
   if o.flames then e[#e + 1] = flames(L, { n = o.flames, once = true, col = o.col, r = o.flame_r or 50, up = 260, size = 100 }) end
+  if o.v76 then
+    for _, x in ipairs(K.v76_burst(L, o.v76, o.flash or (o.star and o.star.size) or (o.column and o.column.w * 1.5) or 160, o.col, o.z or 90)) do e[#e + 1] = x end
+  end
   local reach = o.area and 3000 or math.max(o.ring or 0, (o.crack or 0), 300) / 2 + 80
   local props = tint(o.tint)
   if o.area then props[#props + 1] = K.RADIUS_PROP end
@@ -153,6 +158,7 @@ function K.status(L, o)
     e[#e + 1] = orbit(L, { n = b.n, r = b.r, z = b.z, size = b.size, mat = b.mat or "gen_glow", speed = b.speed, col = o.col, k = b.k })
   end
   for _, x in ipairs(o.extra or {}) do e[#e + 1] = x end
+  if o.v76 then for _, x in ipairs(K.v76_status(L, o.v76, o)) do e[#e + 1] = x end end
   local half = math.max(o.edge and K.radius(o.edge) or 0, 120, (o.shell or 0) / 2, (o.halo or 0) / 2) + 80
   local props = tint(o.tint)
   if o.edge then props[#props + 1] = K.RADIUS_PROP; half = math.max(half, 3000) end
@@ -371,6 +377,7 @@ function K.ahit(L, o)
     e[#e + 1] = L.sparks({ name = "NE_Sparks", comment = ("%d sparks flung out and slowed."):format(n), count = n, z = z, radius = 10, speed = { 60, 260 }, drag = 3.0,
       life = { 0.2, 0.6 }, size = { 4, 26 }, material = "gen_alice_spark", color = hue(L, o.col, (o.k or 1.0) * 2.0, L.FADE), camera = 40 })
   end
+  if o.v76 then for _, x in ipairs(K.v76_burst(L, o.v76, size, o.col, z)) do e[#e + 1] = x end end
   return L.system({ name = o.name, comment = o.comment, props = tint(o.tint or { 1.0, 1.0, 1.0 }), dur = o.dur or 0.9, bounds = box(300, 320), emitters = e })
 end
 
@@ -401,6 +408,7 @@ function K.adebuff(L, o)
         ("AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, %s));"):format(up and "110.0" or "-110.0") },
       update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 36.0 * %s };"):format(L.S), L.color(hue(L, o.col, (o.k or 1.0) * 3.0, PULSE)) } })
   end
+  if o.v76 then for _, x in ipairs(K.v76_status(L, o.v76, o)) do e[#e + 1] = x end end
   return L.system({ name = o.name, comment = o.comment, props = tint(o.tint or { 1.0, 1.0, 1.0 }), loop = "Infinite", dur = 1.0, bounds = box(160, 260), emitters = e })
 end
 
@@ -454,6 +462,7 @@ function K.aflight(L, o)
         L.color(hue(L, o.col, k * 1.6, L.FADE)) } })
   end
   local props = tint(o.tint or { 1.0, 1.0, 1.0 })
+  if o.v76 then for _, x in ipairs(K.v76_flight(L, o.v76, o)) do e[#e + 1] = x end end
   return L.system({ name = o.name, comment = o.comment, props = props, loop = "Infinite", dur = 1.0, bounds = box(o.streak and 1200 or 600, 300), emitters = e })
 end
 
@@ -479,6 +488,7 @@ function K.aslash(L, o)
   end
   e[#e + 1] = L.sparks({ name = "NE_Dots", comment = "5 dots flung from the cut.", count = 5, z = z, radius = 40, speed = { 60, 180 }, drag = 3.0, life = { 0.2, 0.4 },
     size = { 16, 32 }, material = "gen_alice_glow", color = hue(L, o.col, k * 3.0, L.FADE), camera = 40 })
+  if o.v76 then for _, x in ipairs(K.v76_burst(L, o.v76, len * 0.6, o.col, z)) do e[#e + 1] = x end end
   return L.system({ name = o.name, comment = o.comment, props = tint(o.tint or { 1.0, 1.0, 1.0 }), dur = o.dur or 0.6, bounds = box(320, 320), emitters = e })
 end
 
@@ -537,6 +547,7 @@ function K.abuff(L, o)
     sprite(L, { name = "NE_Flares", comment = "Small flares twinkling on the body, 6 a second.", mat = "gen_alice_flare_03", life = 0.3, count = false, rate = 6, loop = "Infinite",
       size = 50, curve = PULSE, col = o.col, k = k * 3.0, alpha = "1.0", z = 100, sphere = 50 }),
   }
+  if o.v76 then for _, x in ipairs(K.v76_status(L, o.v76, o)) do e[#e + 1] = x end end
   return L.system({ name = o.name, comment = o.comment, props = tint(o.tint or { 1.0, 1.0, 1.0 }), loop = "Infinite", dur = 1.0, bounds = box(200, 300), emitters = e })
 end
 
@@ -607,7 +618,153 @@ function K.acast(L, o)
     sprite(L, { name = "NE_Linger", comment = "Faint wide light 300 cm lingering, 0.45 s.", mat = "gen_alice_glow", life = 0.45, at = 0.1, size = 300, col = o.col,
       k = (o.k or 1.0) * 0.6, z = z }),
   }
+  if o.v76 then for _, x in ipairs(K.v76_burst(L, o.v76, 250, o.col, z)) do e[#e + 1] = x end end
   return L.system({ name = o.name, comment = o.comment, props = tint(o.tint or { 1.0, 1.0, 1.0 }), dur = o.dur or 1.0, bounds = box(320, 420), emitters = e })
+end
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Method 7.6 (精緻度, 2026-11-17 patrol: lift the 13 heroes drawn only with K.burst / K.status / K.flight). Opt-in: a
+-- call passes o.v76 = V (the hero's own look) and gets the 7.6 layers on top of its old ones; without it nothing
+-- changes (items and the other heroes on this kit stay as they were). V:
+--   ground  multiply colour of the floor under it (gen_dark_flat, below 1: scorch brown, frost blue, ...)
+--   ember   material of the lingering motes (default gen_alice_spark), ember_col (default the call's col), ember_k
+--   smoke   colour of the slow smoke an ult leaves (gen_alice_smoke, dark tone of the hero's colour)
+--   light   false: no dynamic light (a hit that lands many times a second)
+-- per call: V.ult (an ult or a signature skill: smoke, the air shaken, a far set of motes, a bigger peak), V.rays (cm).
+-- Build one per call with K.v(V, { ult = true, rays = 420 }).
+local F_ = nil
+local function forms() F_ = F_ or require("fx_gen.forms") return F_ end
+function K.v(base, more)
+  local t = {}
+  for k, v in pairs(base) do t[k] = v end
+  for k, v in pairs(more or {}) do t[k] = v end
+  return t
+end
+local function unit(col)
+  local m = math.max(col[1], col[2], col[3], 0.001)
+  return { col[1] / m, col[2] / m, col[3] / m }
+end
+-- Motes lingering and wandering (curl noise) after the burst, near dense and small, far sparse and 3-4 x bigger
+-- (7.6 secondary elements). o: name, n, r (spawn radius), size {a, b}, up, life {a, b}, mat, col, k, loop (rate), z.
+local function embers(L, o)
+  local F = forms()
+  local spawn = { L.pos(0, 0, o.z or 60),
+    ("ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = %s);"):format(L.num(o.r or 40)),
+    ("AddVelocity(VelocityMode = FromPoint, RandomnessMode = SimulationDefaults, VelocitySpeed = RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = %s, Maximum = %s));")
+      :format(L.num((o.speed or { 40, 160 })[1]), L.num((o.speed or { 40, 160 })[2])),
+    ("AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, %s));"):format(L.num(o.up or 90)),
+    "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };" }
+  local s = o.size or { 5, 18 }
+  return L.emitter({ name = o.name, comment = o.comment, material = o.mat or "gen_alice_glow", life = o.life or { 0.8, 1.4 }, count = (not o.loop) and o.n or nil,
+    rate = o.loop and o.n or nil, loop = o.loop and "Infinite" or nil, at = o.at, dur = 1.0, camera = o.camera or 30, world = o.world, spawn = spawn,
+    update = { "Drag(UseLinearDrag = true, Drag = 1.8, IgnoreMass = true);", F.noise(o.noise or 160, 3), SOLVE,
+      "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 + Particles.Age * lerp(-220.0, 220.0, frac(Particles.MaterialRandom * 7.3)) };",
+      ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(%s, %s, pow(frac(Particles.MaterialRandom * 5.1), 2.0)) * (1.0 - 0.5 * Particles.NormalizedAge) * %s };")
+        :format(L.num(s[1]), L.num(s[2]), L.S),
+      L.color(c(o.col, o.k or 1.6, "saturate(Particles.Age / 0.05) * (1.0 - Particles.NormalizedAge)")) } })
+end
+K.embers = embers
+-- The 7.6 layers for a one-shot burst. size: the old flash or star (cm); col: the call's colour.
+local function v76_burst(L, V, size, col, z)
+  local F = forms()
+  local ult = V.ult
+  local rays = V.rays or math.max(size * 1.5, 180) * (ult and 1.3 or 1.0)
+  -- V.ray_col: the rays (and the light) in an accent when the hero's own colour is near white (acceptance-k76-k2 中 1)
+  local rc = V.ray_col or col
+  local hot = { 0.55 + rc[1] * 0.25, 0.55 + rc[2] * 0.25, 0.55 + rc[3] * 0.25 }
+  -- the core: 20 % of the rays; 12 % on an ult (acceptance-k76-k2 輕 1: 元親 R's core read head-sized)
+  local cf = V.core or (ult and 0.12 or 0.2)
+  -- k1 self-check (元親 R read as a 9 m brown blob): body-sized, capped; a hit lighter than an ult
+  local ground = V.ground_size or math.min(rays * (ult and 0.8 or 0.7), ult and 380 or 220)
+  local e = {
+    -- core: white-hot, 20 % of the rays, 2 frames
+    F.shape({ name = "NE_VCore", comment = ("White-hot core %d cm, 2 frames (7.6 peak, redesign 2026-11-17)."):format(math.floor(rays * cf)), material = "gen_shape_glow", z = z, camera = 50, life = 0.066, count = 1,
+      from = rays * cf, to = rays * cf * 0.8, sort = 3, color = c(hot, 1.6, "1.0") }),
+    -- rays in the hero's colour, gone in 3 frames
+    F.flare({ name = "NE_VRays", comment = ("Rays %d cm in the hero's colour, back within 3 frames (7.6 peak)."):format(math.floor(rays)), z = z, size = rays, color = rc, k = V.ray_k or 1.0 }),
+    -- the floor pressed under it, held then fading (ground)
+    F.dark({ name = "NE_VGround", comment = ("Floor multiplied %d cm under it, held, gone by %.1f s (7.6 ground)."):format(math.floor(ground), ult and 1.2 or 0.8), material = "gen_dark_flat",
+      rgb = V.ground or { 0.55, 0.5, 0.5 }, alpha = V.scorch and (V.scorch_alpha or 0.85) or (ult and 0.8 or 0.55), from = ground * (V.scorch and 0.6 or 0.85), to = ground * (V.scorch and 0.65 or 1.0), ease = "out",
+      life = V.ground_life or (V.scorch and 1.6 or (ult and 1.2 or 0.8)) }),
+    -- motes lingering near it (residual)
+    embers(L, { name = "NE_VEmbers", comment = "Motes lingering and wandering near it (7.6 residual, near and dense).", n = ult and 18 or 10, r = 40, size = { 4, 14 },
+      speed = { 40, 160 }, up = 80, mat = V.ember, col = V.ember_col or col, k = V.ember_k or 1.6, z = z * 0.6 }),
+  }
+  if V.light ~= false then
+    e[#e + 1] = F.light({ name = "NE_VLight", comment = "Short light in the hero's colour, low so the foes are lit, 0.2 s (7.6 light).", z = 60, radius = rays * 1.6,
+      life = 0.2, color = unit(rc), k = ult and 3.0 or 2.0 })
+  end
+  if V.scorch then
+    -- (acceptance-k76-k2 輕 2: 元親 R's floor read as a soft dirty shadow, 6-20 % darker) a burn with a broken edge: a
+    -- deep centre and patches scattered round it, held, and dark-orange cinders glowing along that edge
+    local F2 = forms()
+    e[#e + 1] = F2.shape({ name = "NE_VScorchPatches", comment = ("9 scorch patches %d cm round the centre: the burn's broken edge, held 1.4 s (7.6 ground; k4: smaller and tighter, k3 read as shadows to one side)."):format(math.floor(ground * 0.3)),
+      material = "gen_dark_flat", face = "ground", z = 2, life = V.ground_life or 1.4, count = 9, from = ground * 0.28, to = ground * 0.32, rot = "random", sort = -1,
+      spawn = { ("ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = %s, DiscCoverage = 1.0);"):format(L.num(ground * 0.3)) },
+      color = L.rgb(V.ground[1], V.ground[2], V.ground[3], ("%s * %s"):format(L.num(V.scorch_alpha or 0.85), F2.HOLD)) })
+    e[#e + 1] = L.ground({ name = "NE_VBurnCracks", comment = "Cracks glowing dark orange in the burn, fading over 1.4 s (k4: the burn reads as burnt, not a hole).", material = "gen_crack",
+      life = V.ground_life or 1.4, count = 1, from = ground * 0.75, to = ground * 0.8, z = 4, rot = "Particles.MaterialRandom * 360.0", color = c(V.cinder or { 2.2, 0.8, 0.2 }, 0.45, F2.HOLD .. " * (1.0 - Particles.NormalizedAge)") })
+    e[#e + 1] = embers(L, { name = "NE_VCinders", comment = "Dark-orange cinders glowing on the burn's edge, 1.2-1.8 s (7.6 residual on the ground; k4: more, bigger).", n = 26, r = ground * 0.4, size = { 8, 22 },
+      speed = { 5, 25 }, up = 15, mat = "gen_alice_glow", col = V.cinder or { 2.2, 0.8, 0.2 }, k = 1.4, z = 6, life = { 1.2, 1.8 }, noise = 40 })
+  end
+  if ult then
+    e[#e + 1] = embers(L, { name = "NE_VEmbersFar", comment = "Far, sparse, 3-4 x bigger motes (7.6 near dense / far sparse).", n = 6, r = rays * 0.3, size = { 12, 30 },
+      speed = { 160, 360 }, up = 120, mat = V.ember, col = V.ember_col or col, k = (V.ember_k or 1.6) * 0.8, z = z * 0.6, life = { 1.0, 1.6 } })
+    e[#e + 1] = L.emitter({ name = "NE_VSmoke", comment = "Slow smoke rising and wandering, 7 puffs up to 180 cm (the flipbook's 128 px frame), 1.6 s (7.6 residual, flipbook and curl noise).", material = "gen_alice_smoke", life = { 1.2, 1.7 }, count = 7,
+      dur = 1.0, sort = -1, camera = 10,
+      spawn = { L.pos(0, 0, 50), ("ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = %s);"):format(L.num(rays * 0.25)),
+        "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };", "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 45.0));" },
+      update = { forms().noise(60, 2), SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(%s, %s, Particles.NormalizedAge) * %s };"):format(L.num(math.min(rays * 0.35, 110)), L.num(math.min(rays * 0.6, 180)), L.S),
+        L.color(c(V.smoke or { col[1] * 0.25, col[2] * 0.25, col[3] * 0.25 }, 1.0, "0.75 * " .. PULSE)) } })
+    e[#e + 1] = forms().shape({ name = "NE_VHeat", comment = "The air shaken round it (inner masked), 0.25 s (7.6 distortion).", material = "gen_distort_ring", z = 40, life = 0.25, count = 1,
+      from = math.min(rays * 0.8, 330), to = math.min(rays * 1.7, 700), ease = "out", camera = 20, color = "float4(1.0, 1.0, 1.0, " .. PULSE .. ")" })
+  end
+  return e
+end
+K.v76_burst = v76_burst
+
+-- The 7.6 layers for a status (loops): a peak when it lands (once: core and rays; no light, a status is the hot path),
+-- the floor under the unit pressed a little (looping), and motes wandering off it (residual). V.rays: the landing rays (cm).
+function K.v76_status(L, V, o)
+  local F = forms()
+  local col = o.col
+  local rays = V.rays or 150
+  local hot = { 0.55 + col[1] * 0.25, 0.55 + col[2] * 0.25, 0.55 + col[3] * 0.25 }
+  local z = (o.glow and o.glow.z) or 100
+  local e = {
+    F.shape({ name = "NE_VCore", comment = ("White-hot core %d cm when it lands, 2 frames, once (7.6: a status starts with a peak; redesign 2026-11-17)."):format(math.floor(rays * 0.2)), material = "gen_shape_glow",
+      z = z, camera = 50, life = 0.066, count = 1, from = rays * 0.2, to = rays * 0.16, sort = 3, color = c(hot, 1.4, "1.0") }),
+    F.flare({ name = "NE_VRays", comment = ("Rays %d cm when it lands, once."):format(math.floor(rays)), z = z, size = rays, color = V.ray_col or col, k = V.ray_k or 0.9 }),
+    F.dark({ name = "NE_VGround", comment = "Floor under the unit multiplied lightly, 140 cm, looping (7.6 ground).", material = "gen_dark_flat", rgb = V.ground or { 0.6, 0.55, 0.55 },
+      alpha = 0.4, from = V.under or 140, to = V.under or 140, life = 0.1, rate = 10, loop = "Infinite", curve = "1.0" }),
+    embers(L, { name = "NE_VEmbers", comment = "Motes wandering off it, 5 a second (7.6 residual).", n = V.rate or 5, loop = true, r = 45, size = { 4, 16 }, speed = { 10, 50 }, up = 70,
+      mat = V.ember, col = V.ember_col or col, k = (V.ember_k or 1.6) * 0.9, z = 60, life = { 0.8, 1.2 } }),
+  }
+  if V.ult then
+    -- an ult's form or field: the landing also lights the ground once (0.25 s, not looping) and shakes the air
+    e[#e + 1] = F.light({ name = "NE_VLight", comment = "Short light when it lands, once, 0.25 s (7.6 light; never looping).", z = 60, radius = rays * 1.8, life = 0.25,
+      color = unit(col), k = 3.0 })
+    e[#e + 1] = F.shape({ name = "NE_VHeat", comment = "The air shaken round it when it lands (inner masked), once, 0.25 s (7.6 distortion).", material = "gen_distort_ring", z = 40, life = 0.25,
+      count = 1, from = math.min(rays * 0.8, 330), to = math.min(rays * 1.7, 700), ease = "out", camera = 20, color = "float4(1.0, 1.0, 1.0, " .. PULSE .. ")" })
+    e[#e + 1] = embers(L, { name = "NE_VEmbersFar", comment = "Far, sparse, 3-4 x bigger motes, 2 a second (7.6 near dense / far sparse).", n = 2, loop = true, r = 120, size = { 12, 30 },
+      speed = { 20, 80 }, up = 90, mat = V.ember, col = V.ember_col or col, k = (V.ember_k or 1.6) * 0.7, z = 60, life = { 1.0, 1.5 } })
+  end
+  return e
+end
+
+-- The 7.6 layers for a flight (loops): rays turning round the head
+-- (texture instead of one soft glow) and motes shed into the world, wandering (residual).
+function K.v76_flight(L, V, o)
+  local F = forms()
+  local z = o.z or 110
+  local head = type(o.head) == "table" and o.head.size or o.head or 60
+  return {
+    -- k4 (batch74 self-check: 宗麟's heads read as black balls in the air) no shadow: an ALICE flight has its own dark
+    F.shape({ name = "NE_VRays", comment = ("Rays %d cm turning round the head."):format(math.floor(head * 1.7)), material = "gen_flare_rays", z = z, camera = 40, life = 0.08, rate = 20,
+      loop = "Infinite", from = head * 1.5, to = head * 1.8, rot = "random", spin = 60, sort = 2, color = c(o.col, V.ray_k or 0.9, F.PULSE) }),
+    embers(L, { name = "NE_VEmbers", comment = "Motes shed into the world behind it, 30 a second, wandering (7.6 residual).", n = 30, loop = true, r = head * 0.3, size = { 3, 13 },
+      speed = { 10, 50 }, up = 40, mat = V.ember, col = V.ember_col or o.col, k = V.ember_k or 1.6, z = z, life = { 0.5, 0.9 }, world = true }),
+  }
 end
 
 return K

@@ -13,27 +13,33 @@ local function saturate(t)
   return col
 end
 
+-- 7.6 (2026-11-17): 親泰 (C10) and 宗麟 (C12) are drawn here, so their 7.6 looks (kit.lua K.v76_*) ride on these rows;
+-- the same looks as V_C10 / V_C12 in effects_chikayasu.lua / effects_sorin.lua.
+local V_C10 = { ground = { 0.6, 0.5, 0.75 }, smoke = { 0.22, 0.12, 0.35 } }
+local V_C12 = { ground = { 0.64, 0.72, 0.74 }, smoke = { 0.12, 0.22, 0.26 } }
+local function ult(v) return K.v(v, { ult = true }) end
+
 -- kind -> function(L, name, comment, tint, col, o)
 local KINDS = {
   hit = function(L, name, comment, tint, col, o)
-    return K.ahit(L, { name = name, comment = comment, tint = tint, col = col, flare = { size = o.size or 130 }, sparks = o.sparks or 14, z = o.z or 95, dur = 0.7 })
+    return K.ahit(L, { v76 = o.v76, name = name, comment = comment, tint = tint, col = col, flare = { size = o.size or 130 }, sparks = o.sparks or 14, z = o.z or 95, dur = 0.7 })
   end,
   debuff = function(L, name, comment, tint, col, o)
-    return K.adebuff(L, { name = name, comment = comment, tint = tint, col = col, smoke_k = 0.8, drift = o.drift or -60, symbol = o.symbol, symbol_up = o.symbol_up,
+    return K.adebuff(L, { v76 = o.v76, name = name, comment = comment, tint = tint, col = col, smoke_k = 0.8, drift = o.drift or -60, symbol = o.symbol, symbol_up = o.symbol_up,
       flare_mat = o.flare_mat })
   end,
   buff = function(L, name, comment, tint, col, o)
-    return K.abuff(L, { name = name, comment = comment, tint = tint, col = col, symbol = o.symbol or "gen_alice_chevrons" })
+    return K.abuff(L, { v76 = o.v76, name = name, comment = comment, tint = tint, col = col, symbol = o.symbol or "gen_alice_chevrons" })
   end,
   cast = function(L, name, comment, tint, col, o)
-    return K.acast(L, { name = name, comment = comment, tint = tint, col = col, z = o.z or 110 })
+    return K.acast(L, { v76 = o.v76, name = name, comment = comment, tint = tint, col = col, z = o.z or 110 })
   end,
   area = function(L, name, comment, tint, col, o)
     -- the edge only when the runtime sent the skill's radius; without one the burst keeps to a 320 cm body-sized default
     return K.aarea(L, { name = name, comment = comment, tint = tint, col = col, fallback = o.fallback or 320, bubbles = o.bubbles or 14, only_real = true, tick = o.tick })
   end,
   flight = function(L, name, comment, tint, col, o)
-    return K.aflight(L, { name = name, comment = comment, tint = tint, col = col, z = o.z or 100, head = o.head or 60, streak = o.streak or 240, flame = o.flame })
+    return K.aflight(L, { v76 = o.v76, name = name, comment = comment, tint = tint, col = col, z = o.z or 100, head = o.head or 60, streak = o.streak or 240, flame = o.flame })
   end,
   dodge = function(L, name, comment, tint, col, o)
     return K.adodge(L, { name = name, comment = comment, tint = tint, col = col })
@@ -155,22 +161,22 @@ local ROWS = {
   { "NS_gen_c08t_inside", "debuff", { 0.47, 0.27, 0.73 } },
   { "NS_gen_c08w_hunt", "cast", { 0.87, 0.1, 0.1 } },
   -- batch 189: 香宗我部親泰 (kosokabe_chikayasu)
-  { "NS_gen_c10e_cast", "hit", { 0.27, 0.47, 0.97 } },
-  { "NS_gen_c10r_cleave", "hit", { 0.73, 0.8, 0.93 } },
-  { "NS_gen_c10e_drain", "hit", { 0.27, 0.47, 0.97 } },
-  { "NS_gen_c10t_slowed", "debuff", { 0.53, 0.23, 0.87 } },
-  { "NS_gen_c10t_shake", "hit", { 0.53, 0.23, 0.87 } },
-  { "NS_gen_c10w_wave", "flight", { 0.53, 0.23, 0.87 } },
-  { "NS_gen_c10w_slowed", "debuff", { 0.53, 0.23, 0.87 } },
+  { "NS_gen_c10e_cast", "hit", { 0.27, 0.47, 0.97 }, { v76 = V_C10 } },
+  { "NS_gen_c10r_cleave", "hit", { 0.73, 0.8, 0.93 }, { v76 = V_C10 } },
+  { "NS_gen_c10e_drain", "hit", { 0.27, 0.47, 0.97 }, { v76 = V_C10 } },
+  { "NS_gen_c10t_slowed", "debuff", { 0.53, 0.23, 0.87 }, { v76 = V_C10 } },
+  { "NS_gen_c10t_shake", "hit", { 0.53, 0.23, 0.87 }, { v76 = V_C10 } },
+  { "NS_gen_c10w_wave", "flight", { 0.53, 0.23, 0.87 }, { v76 = V_C10 } },
+  { "NS_gen_c10w_slowed", "debuff", { 0.53, 0.23, 0.87 }, { v76 = V_C10 } },
   -- batch 190: 大友宗麟 (otomo_sorin)
-  { "NS_gen_c12r_mask", "buff", { 0.27, 0.8, 0.93 } },
-  { "NS_gen_c12t_beam", "flight", { 1, 0.87, 0.53 } },
-  { "NS_gen_c12w_impact", "hit", { 1, 0.4, 0.13 } },
-  { "NS_gen_c12d_grid", "cast", { 0.27, 0.8, 0.93 } },
+  { "NS_gen_c12r_mask", "buff", { 0.27, 0.8, 0.93 }, { v76 = V_C12 } },
+  { "NS_gen_c12t_beam", "flight", { 1, 0.87, 0.53 }, { v76 = V_C12 } },
+  { "NS_gen_c12w_impact", "hit", { 1, 0.4, 0.13 }, { v76 = V_C12 } },
+  { "NS_gen_c12d_grid", "cast", { 0.27, 0.8, 0.93 }, { v76 = V_C12 } },
   { "NS_gen_c12d_locator", "debuff", { 0.27, 0.8, 0.93 } },
-  { "NS_gen_c12e_shield", "buff", { 0.27, 0.8, 0.93 } },
-  { "NS_gen_c12t_charge", "cast", { 1, 0.87, 0.53 } },
-  { "NS_gen_c12w_missile", "flight", { 1, 0.4, 0.13 } },
+  { "NS_gen_c12e_shield", "buff", { 0.27, 0.8, 0.93 }, { v76 = V_C12 } },
+  { "NS_gen_c12t_charge", "cast", { 1, 0.87, 0.53 }, { v76 = ult(V_C12) } },
+  { "NS_gen_c12w_missile", "flight", { 1, 0.4, 0.13 }, { v76 = V_C12 } },
   -- batch 191: 阿市 (oichi); her own rows went with her redesign (2026-11-13), the shared heal stays
   { "NS_gen_heal", "hit", { 0.3, 1, 0.4 } },
   -- batch 192: 德川家康 (tokugawa_ieyasu)
