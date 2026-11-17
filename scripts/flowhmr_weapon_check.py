@@ -89,9 +89,14 @@ STATIC = np.isin(_lab, [i for i in range(1, _n) if _st[i, cv2.CC_STAT_HEIGHT] > 
 STATIC = cv2.dilate(STATIC, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7)))
 
 
+def source_frame30(k):
+    # The clip frame's place in the FlowHMR 30 fps timeline (the bake's frames; a prop track's rows count these).
+    return float(mapped[min(k, len(mapped) - 1)]) if mapped else first + k * step
+
+
 def source_index(k):
-    sf = float(mapped[min(k, len(mapped) - 1)]) if mapped else first + k * step
-    return min(len(source) - 1, round(sf / fps * src_fps))
+    # ... and in the video's own frames (Grok 24 fps), for the picture.
+    return min(len(source) - 1, round(source_frame30(k) / fps * src_fps))
 
 
 # ---- view alignment (--align): which way round the hero the video saw it, by silhouettes ----------------------------------
@@ -402,14 +407,17 @@ if track_path and os.path.isfile(track_path):
         track = t_['rows']
 
 
-def track_deg(si):
-    if not track or si >= len(track) or track[si].get('img_deg') is None:
+def track_deg(k):
+    # The track's rows are FlowHMR 30 fps frames, not the video's 24 fps ones (火槍 session 2026-11-17: track[si] read a
+    # frame about 20% early): look it up by the clip frame's 30 fps place.
+    ti = round(source_frame30(k))
+    if not track or ti >= len(track) or track[ti].get('img_deg') is None:
         return None, None
     # Filled-in frames (slerp, median, held) are not a measure of the source picture: only measured ones stand in.
-    if track[si].get('img_how') in ('slerp', 'median', 'held'):
+    if track[ti].get('img_how') in ('slerp', 'median', 'held'):
         return None, None
-    deg = float(track[si]['img_deg'])
-    return ((180.0 - deg) % 180.0 if mirror else deg % 180.0), track[si].get('img_how')
+    deg = float(track[ti]['img_deg'])
+    return ((180.0 - deg) % 180.0 if mirror else deg % 180.0), track[ti].get('img_how')
 
 
 for k in picks:
@@ -417,7 +425,7 @@ for k in picks:
     frame = source[si].copy()
     line = lines[k]
     partial = bool(line and line['len'] < 0.7 * usual)
-    td, thow = track_deg(si)
+    td, thow = track_deg(k)
     # Where the picture's own line is missing, partial or ambiguous, the track's chord is the source angle.
     use_track = td is not None and (line is None or partial or line['ambiguous'])
     game = cv2.imread(os.path.join(frames_dir, f'{a.hero}_{k:03d}_armed_lit.png'))
