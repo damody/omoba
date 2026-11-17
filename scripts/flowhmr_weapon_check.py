@@ -430,6 +430,27 @@ def recoil_deg(k):
     return track[ti].get('recoil_deg') if track and ti < len(track) else None
 
 
+def track_dir(k):
+    # The track's own pointing (img_deg runs from the grip toward the tip, -180..180 on the unmirrored video) and its grip
+    # (gpx: the hands projected) on the picture as checked here; measured frames only.
+    ti = round(source_frame30(k))
+    if not track or ti >= len(track) or track[ti].get('img_how') in ('slerp', 'median', 'held'):
+        return None, None
+    row = track[ti]
+    deg = row.get('img_deg')
+    gpx = row.get('gpx')
+    if deg is not None:
+        deg = (180.0 - float(deg)) % 360.0 if mirror else float(deg) % 360.0
+    if gpx is not None:
+        gpx = (source[0].shape[1] - float(gpx[0]), float(gpx[1])) if mirror else (float(gpx[0]), float(gpx[1]))
+    return deg, gpx
+
+
+def heading(p0, p1):
+    # Directed screen angle from p0 to p1, 0-360 (0 = right, 90 = up).
+    return math.degrees(math.atan2(-(p1[1] - p0[1]), p1[0] - p0[0])) % 360.0
+
+
 def track_deg(k):
     # The track's rows are FlowHMR 30 fps frames, not the video's 24 fps ones (火槍 session 2026-11-17: track[si] read a
     # frame about 20% early): look it up by the clip frame's 30 fps place.
@@ -460,6 +481,30 @@ for k in picks:
     assert game is not None, f'missing render frame {k}'
     g0, g1 = project(armed[str(k)]['min_x']), project(armed[str(k)]['max_x'])
     ga = angle(g0, g1) if g0 and g1 else None
+    # 刀尖在哪一側 (巡檢 2026-11-17: 佐佐木 five clips held the blade the wrong way round, which a 0-180 line never shows):
+    # the game's tip is the end farther from the weapon hand, the source's the end farther from the grip (the track's gpx,
+    # the hands; katana-mocap's rule), else the track's own pointing. Over 90 degrees apart, the weapon is reversed.
+    tip_diff = None
+    if KIND != 'bow' and g0 and g1:
+        rec = armed[str(k)]
+        hand = next(iter(rec.get('bones') or {}), None)
+        hp = (rec['bones'][hand]['p'] if hand else None)
+        if hp is not None:
+            dist = lambda q: sum((q[i] - hp[i]) ** 2 for i in range(3))
+            tip3, butt3 = (rec['max_x'], rec['min_x']) if dist(rec['max_x']) >= dist(rec['min_x']) else (rec['min_x'], rec['max_x'])
+            gt, gb = project(tip3), project(butt3)
+            gdir = heading(gb, gt) if gt and gb else None
+            tdir, gpx = track_dir(k)
+            sdir = None
+            if line is not None and gpx is not None and not use_track:
+                e0, e1 = line['ends']
+                far, near = (e1, e0) if math.dist(e1, gpx) >= math.dist(e0, gpx) else (e0, e1)
+                sdir = heading(near, far)
+            elif tdir is not None:
+                sdir = tdir
+            if gdir is not None and sdir is not None:
+                dd = abs(gdir - sdir) % 360.0
+                tip_diff = round(min(dd, 360.0 - dd), 1)
     sa = td if use_track else (angle(*line['ends']) if line else None)
     d = diff(sa, ga) if sa is not None and ga is not None else None
     # The view is known to within about +-20 degrees (the silhouettes cannot tell finer, 2026-11-17): the difference over
@@ -478,7 +523,10 @@ for k in picks:
     else:
         status = 'no_source_line' if line is None else ('ambiguous' if line['ambiguous'] else ('partial' if partial else
                  ('pass' if hi <= a.limit else ('fail' if lo > a.limit else 'view_sensitive'))))
-    if recoil and status in ('fail', 'view_sensitive'):
+    tip_reversed = bool(tip_diff is not None and tip_diff > 90.0)
+    if tip_reversed:
+        status = 'fail'
+    if recoil and status in ('fail', 'view_sensitive') and not tip_reversed:
         status = 'recoil'
     # 視角下通過 (2026-11-17, katana2h 淺井: a blade pointed near the camera swings 1-57 degrees on screen over +-20): the view
     # FlowHMR saw is the best guess of the video's, so a frame within the limit from it passes, counted apart from the
@@ -499,7 +547,7 @@ for k in picks:
                  'source_from': ('track:' + str(thow) + (' (picture disagreed)' if disagrees else '')) if use_track else ('picture' if line else None),
                  'track_deg': None if td is None else round(td, 1),
                  'picture_vs_track_deg': None if (td is None or not line) else round(diff(angle(*line['ends']), td), 1),
-                 'recoil_deg': recoil, 'picture_disagreed': disagrees,
+                 'recoil_deg': recoil, 'picture_disagreed': disagrees, 'tip_diff_deg': tip_diff, 'tip_reversed': tip_reversed,
                  'string_to_chest_deg': face[0] if face else None, 'string_to_draw_hand_deg': face[1] if face else None,
                  'string_away': bool(face and face[0] is not None and face[0] > 90.0),
                  'wrist_bend_deg': wr_[0] if wr_ else None, 'wrist_twist_deg': wr_[1] if wr_ else None, 'wrist_over': wrist_bad})
@@ -536,6 +584,8 @@ for k in picks:
                'pass_view': f'【注意】視角下通過（FlowHMR 視角 ≤{a.limit:g}°，±{a.view_spread}° 內有超過）'}[status]
     if disagrees:
         verdict += '　【注意】畫面與追蹤不一致，改用追蹤'
+    if tip_reversed:
+        verdict += f'　【刀尖反了】刀尖方向差 {tip_diff:.0f}°'
     view = f'  輪廓最吻合視角 {VIEW["best_yaw_deg"]}°（重疊 {VIEW["iou"]:.2f}）' if VIEW else ''
     dr.text((10, 4), f'{a.name}  片段第 {k} 格（{k / fps:.1f} 秒，原片第 {si} 格）  {verdict}{view}', font=font(22), fill=(255, 255, 255))
     txt = f'原片 {sa:.1f}°' if sa is not None else '原片 —'
@@ -576,6 +626,8 @@ summary = {'clip': a.name, 'hero': a.hero, 'limit_deg': a.limit, 'checked': len(
            'string_away_frames': [r['clip_frame'] for r in rows if r['string_away']],
            'string_to_chest_deg_max': max((r['string_to_chest_deg'] for r in rows if r['string_to_chest_deg'] is not None), default=None),
            'picture_disagreed_frames': [r['clip_frame'] for r in rows if r['picture_disagreed']],
+           'tip_reversed_frames': [r['clip_frame'] for r in rows if r['tip_reversed']],
+           'tip_checked': sum(1 for r in rows if r['tip_diff_deg'] is not None),
            'max_diff_deg': max((r['diff_deg'] for r in rows if r['diff_deg'] is not None), default=None), 'mirror_source': mirror}
 # The clip's verdict (玉子的標準 and 巡檢 2026-11-17): no failed frame, enough passes, and the soft passes (pass_view, or a
 # source taken from the track because the picture disagreed) at most --soft-max of the frames, or a human looks first.
@@ -593,4 +645,5 @@ print(f"weapon check {a.name}: {summary['passed']}/{len(rows)} pass (at FlowHMR'
       f"max {summary['max_diff_deg']}, wrist over {summary['wrist_over_frames']}"
       + (f", string away {summary['string_away_frames']} (max {summary['string_to_chest_deg_max']})" if KIND == 'bow' else '')
       + (f", recoil (intended) {summary['recoil_frames']}" if summary['recoil_frames'] else '')
+      + (f", tip reversed {summary['tip_reversed_frames']} ({summary['tip_checked']} checked)" if KIND != 'bow' else '')
       + f"; clip {'PASS' if summary['clip_pass'] else 'NOT PASS: ' + '; '.join(reasons)}")
