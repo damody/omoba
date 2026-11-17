@@ -1674,8 +1674,14 @@ if args.kind == 'blade' and all(rows):
         n_ = float(np.linalg.norm(sweep))
         span = min(N - 1, k + 1) - max(0, k - 1)
         deg = math.degrees(n_ / max(1, span))
-        w = 0.6 * min(1.0, max(0.0, (deg - 1.5) / 4.0))
-        e = _unit(prev + w * sweep / n_) if n_ > 1e-6 and w > 0 else prev
+        w = 0.3 * min(1.0, max(0.0, (deg - 1.5) / 4.0))
+        s_ = sweep / n_ if n_ > 1e-6 else sweep
+        # The hand does not turn the sword over when the swing reverses (佐佐木 Attack 15-16 2026-11-18: the edge turned
+        # 200 degrees in two keys as the wind-up became the cut, the game blade's roll jumped 75 degrees a frame): the edge
+        # leans toward the line of the sweep, whichever way along it is nearer, no more than about 17 degrees a frame.
+        if float(np.dot(s_, prev)) < 0:
+            s_ = -s_
+        e = _unit(prev + w * s_) if n_ > 1e-6 and w > 0 else prev
         rows[k]['face_torso'] = [round(float(c), 4) for c in e]
 # Filled rows: their world direction from the filled torso one (the torso frame is orthonormal).
 for i in range(N):
