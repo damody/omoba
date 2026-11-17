@@ -37,7 +37,7 @@ ap.add_argument('--kind', choices=('auto', 'line', 'bow'), default='auto', help=
 ap.add_argument('--gross', type=float, default=30.0, help='a difference over this from FlowHMR view fails, never undecided (巡檢 2026-11-17)')
 ap.add_argument('--min-pass', type=float, default=10 / 13, help='share of checked frames that must pass for the clip to pass (玉子的標準 10/13)')
 ap.add_argument('--soft-max', type=float, default=1 / 3, help='largest share of pass_view + picture-disagreed frames for the clip to pass (巡檢 2026-11-17)')
-ap.add_argument('--prop-color', default='wood', help='the source prop colour: wood (H 4-24), green (a lime-green re-shoot '
+ap.add_argument('--prop-color', default=None, help='the source prop colour: wood (H 4-24), green (a lime-green re-shoot '
                 'blade, H 30-60 S>=80), or H_LO,H_HI,S_MIN (OpenCV HSV); the dummy is still found by wood (使用者 2026-11-17 改刀色重拍)')
 ap.add_argument('--end-on', type=float, default=20.0, help='a prop this close to the line of sight (degrees) in both game and source is compared in 3D')
 ap.add_argument('--view-spread', type=int, default=20, help='degrees round the hero the view may be off; the check holds over all of it')
@@ -96,23 +96,28 @@ def wood_mask(f):
 
 # The prop's own colour (a re-shoot may paint the blade, katana-mocap 2026-11-17: lime green, a black grip); the dummy stays
 # wood. wood keeps the original thresholds.
-_PC = {'wood': None, 'green': (30, 60, 80)}.get(a.prop_color, 'custom')
-if _PC == 'custom':
-    _PC = tuple(int(v) for v in a.prop_color.split(','))
+NAMED = {'green': (30, 60, 80, 255, 40, 255)}
 
 
 def _ranges(spec):
-    # scripts/flowhmr_prop_colors.json ranges (OpenCV H 0-179), read leniently while its format settles: a list of
-    # [h_lo, h_hi, s_lo, s_hi, v_lo, v_hi] (or the first 2-4 of them), or {h: [lo, hi], s: [lo, hi], v: [lo, hi]}.
+    # A colour as scripts/flowhmr_prop_colors.json and --prop-color write it (武器動補 2026-11-17, OpenCV H 0-179):
+    # a name ("green"; "wood" = no colour mask), [H_LO, H_HI, S_MIN(, V_MIN)], "H_LO,H_HI,S_MIN(,V_MIN)", or a list of
+    # these. H_LO > H_HI wraps through 0 (a red or magenta tip). V_MIN defaults to 40.
+    if spec is None or spec == 'wood':
+        return None
+    if isinstance(spec, str):
+        if spec in NAMED:
+            return [NAMED[spec]]
+        spec = [int(v) for v in spec.split(',')]
+    if isinstance(spec, list) and spec and all(isinstance(v, (int, float)) for v in spec):
+        spec = [spec]
     out = []
-    for r_ in (spec if isinstance(spec, list) and spec and isinstance(spec[0], (list, dict)) else [spec]):
-        if isinstance(r_, dict):
-            h_, s_, v_ = r_.get('h', [0, 179]), r_.get('s', [0, 255]), r_.get('v', [0, 255])
-            out.append((h_[0], h_[1], s_[0], s_[1], v_[0], v_[1]))
-        elif isinstance(r_, list) and len(r_) >= 2:
-            q = list(r_) + [0, 255, 0, 255][len(r_) - 2:]
-            out.append(tuple(q[:6]))
-    return out
+    for r_ in spec:
+        if isinstance(r_, str):
+            out += _ranges(r_) or []
+        elif isinstance(r_, list) and len(r_) >= 3:
+            out.append((int(r_[0]), int(r_[1]), int(r_[2]), 255, int(r_[3]) if len(r_) > 3 else 40, 255))
+    return out or None
 
 
 # A clip re-shot with a painted prop (武器動補 2026-11-17: scripts/flowhmr_prop_colors.json, {clip: {shaft: [...], tip: [...]}}):
@@ -124,8 +129,9 @@ if os.path.isfile(_cj):
         _COLORS = (json.load(open(_cj, encoding='utf-8')) or {}).get(a.name) or {}
     except (ValueError, OSError):
         _COLORS = {}
-SHAFT = _ranges(_COLORS['shaft']) if _COLORS.get('shaft') else None
-TIP = _ranges(_COLORS['tip']) if _COLORS.get('tip') else None
+# --prop-color first, else the clip's json entry, else wood. The tip colour only from the json.
+SHAFT = _ranges(a.prop_color) if a.prop_color is not None else _ranges(_COLORS.get('shaft'))
+TIP = _ranges(_COLORS.get('tip'))
 
 
 def range_mask(f, ranges):
@@ -141,11 +147,7 @@ def prop_mask(f):
     if SHAFT:
         m = range_mask(f, SHAFT)
         return cv2.bitwise_or(m, range_mask(f, TIP)) if TIP else m
-    if _PC is None:
-        return wood_mask(f)
-    hsv = cv2.cvtColor(f, cv2.COLOR_BGR2HSV)
-    h, s, v = (hsv[..., i].astype(int) for i in range(3))
-    return ((h >= _PC[0]) & (h <= _PC[1]) & (s >= _PC[2]) & (v >= 40)).astype(np.uint8) * 255
+    return wood_mask(f)
 
 
 def tip_centroid(f):
@@ -786,7 +788,7 @@ if summary['passed'] < a.min_pass * len(rows) - 1e-9:
     reasons.append(f"通過 {summary['passed']}/{len(rows)} 未達 {a.min_pass:.0%}")
 if len(soft) > a.soft_max * len(rows) + 1e-9:
     reasons.append(f"視角下通過＋畫面不一致 {len(soft)} 格，超過 {a.soft_max:.0%}（{soft}），要人工看並排影片或修追蹤")
-summary.update({'prop_colors': _COLORS or None, 'soft_frames': soft, 'clip_pass': not reasons, 'clip_reasons': reasons, 'source_video': SOURCE_VIDEO})
+summary.update({'prop_colors': {'shaft': SHAFT, 'tip': TIP, 'from': 'arg' if a.prop_color is not None else ('json' if _COLORS else 'wood')}, 'soft_frames': soft, 'clip_pass': not reasons, 'clip_reasons': reasons, 'source_video': SOURCE_VIDEO})
 json.dump({'summary': summary, 'rows': rows}, open(os.path.join(a.out, f'{a.name}_檢核.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 print(f"weapon check {a.name}: {summary['passed']}/{len(rows)} pass (at FlowHMR's view only: {summary['passed_at_view_frames']}), fail {summary['failed_frames']}, unsure {summary['unsure_frames']}, "
       f"max {summary['max_diff_deg']}, wrist over {summary['wrist_over_frames']}"
