@@ -415,8 +415,20 @@ def hero_aim(anim, aim):
         up = v_sub(get(neck), get('pelvis'))
         up = v_norm(v_sub(up, v_mul(right, v_dot(up, right))))
         fwd = v_cross(right, up)
-        t = aim['torso'][min(n - 1, int(round(i * (n - 1) / max(1, keys - 1))))]
-        out.append(v_norm(v_add(v_add(v_mul(right, t[0]), v_mul(up, t[1])), v_mul(fwd, t[2]))))
+        j = min(n - 1, int(round(i * (n - 1) / max(1, keys - 1))))
+        t = aim['torso'][j]
+        want = v_norm(v_add(v_add(v_mul(right, t[0]), v_mul(up, t[1])), v_mul(fwd, t[2])))
+        # A gun keeps its barrel's angle to the ground (火槍 session 2026-11-17, B 複查雜賀 Attack: the torso frame put the
+        # barrel 5-9 degrees above the video's): placed in the hero's level heading frame, as weapon_aim does for a blade.
+        hd = aim.get('heading') if aim.get('kind') == 'gun' else None
+        if hd and hd[j]:
+            rl = v_sub(right, v_mul((0.0, 0.0, 1.0), right[2]))
+            if v_len(rl) > 1e-4:
+                rl = v_norm(rl)
+                zl = (0.0, 0.0, 1.0)
+                fl = v_cross(rl, zl)
+                want = v_norm(v_add(v_add(v_mul(rl, hd[j][0]), v_mul(zl, hd[j][1])), v_mul(fl, hd[j][2])))
+        out.append(want)
     return out
 
 
@@ -844,15 +856,33 @@ def weapon_aim(anim, spec, aim):
         j = min(n - 1, int(round(i * (n - 1) / max(1, keys - 1))))
         t = aim['torso'][j]
         want = v_norm(v_add(v_add(v_mul(right, t[0]), v_mul(up, t[1])), v_mul(fwd, t[2])))
-        face = None
+        face, ft = None, None
         if aim.get('face') and aim['face'][j]:
             f_ = aim['face'][j]
+            ft = [round(c, 5) for c in f_]
             face = v_norm(v_add(v_add(v_mul(right, f_[0]), v_mul(up, f_[1])), v_mul(fwd, f_[2])))
+        # A blade keeps its angle to the ground (flowhmr_prop_track.py heading, 佐佐木 Move 2026-11-17: the chibi torso
+        # leans further forward than the person's and the torso frame put the blade 8-9 degrees low): placed in the hero's
+        # level heading frame, then written back in its torso frame, which is what the game's OmWeaponAim reads.
+        hd = aim.get('heading') if aim.get('kind') == 'blade' else None
+        if hd and hd[j]:
+            rl = v_sub(right, v_mul((0.0, 0.0, 1.0), right[2]))
+            if v_len(rl) > 1e-4:
+                rl = v_norm(rl)
+                zl = (0.0, 0.0, 1.0)
+                fl = v_cross(rl, zl)
+                h_ = hd[j]
+                want = v_norm(v_add(v_add(v_mul(rl, h_[0]), v_mul(zl, h_[1])), v_mul(fl, h_[2])))
+                t = [v_dot(want, right), v_dot(want, up), v_dot(want, fwd)]
+                fh = aim.get('face_heading')
+                if face and fh and fh[j]:
+                    face = v_norm(v_add(v_add(v_mul(rl, fh[j][0]), v_mul(zl, fh[j][1])), v_mul(fl, fh[j][2])))
+                    ft = [round(v_dot(face, c), 5) for c in (right, up, fwd)]
         rows.append({'q': tup_q(w(bone).rotation), 'pq': tup_q(w(parent).rotation), 'lp': tup_v(loc.translation),
                      'uq': tup_q(w(upper).rotation), 'pp': tup_v(w(parent).translation), 'plp': tup_v(ploc.translation),
                      'pls': tup_v(ploc.scale3d), 'plq': tup_q(ploc.rotation),
                      'ls': tup_v(loc.scale3d), 'want': want, 'face': face, 'torso': [round(c, 5) for c in t],
-                     'face_torso': [round(c, 5) for c in aim['face'][j]] if face else False})
+                     'face_torso': ft if face else False})
     # Which end of the mesh is the measured tip (a bow: the upper one): one choice for the clip, the end that already
     # points that way more often (the mount's own design).
     axis = lambda q: q_rot(q, q_rot(grip_q, (1.0, 0.0, 0.0)))

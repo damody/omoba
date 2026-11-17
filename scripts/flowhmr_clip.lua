@@ -300,7 +300,7 @@ local function prop_aim(name,report,weapon)
   local styles=require('flowhmr_styles')
   local class=styles.MESH_CLASS[weapon.mesh]
   local kind=(class=='katana'or class=='nodachi'or class=='tanto')and'blade'or class=='matchlock'and'gun'
-    or(class=='bow'or class=='short_bow')and'bow'or'haft'
+    or(class=='bow'or class=='short_bow')and'bow'or(class=='great_spear'or class=='cross_spear')and'spear'or'haft'
   -- A mirrored motion (flowhmr_synth_release.py --mirror): the video's hand on the prop is the other one, and the measured
   -- direction comes back with its right component flipped (the torso frame mirrors as (-right, up, forward)).
   local synth=p.join(WORK,'motions',name..'.synth.json')
@@ -328,6 +328,8 @@ local function prop_aim(name,report,weapon)
     return {v[1]/len,v[2]/len,v[3]/len}
   end
   local torso,conf,face,how={},{},{},{}
+  -- A blade's axis and edge in the level heading frame too (flowhmr_prop_track.py heading; flowhmr_ue_retarget.py weapon_aim).
+  local heading,face_heading,all_heading={},{},true
   for k=0,report.frames-1 do
     local src=speed and speed.source_frames[k+1]or(report.first+k)
     local i0=math.max(0,math.min(track.frames-1,math.floor(src)))
@@ -349,10 +351,19 @@ local function prop_aim(name,report,weapon)
       fv=f or false
     end
     face[#face+1]=fv
+    local function lerp(key)
+      if type(a[key])~='table'or type(c[key])~='table'then return false end
+      local f={};for n=1,3 do f[n]=(1-w)*a[key][n]+w*c[key][n]end
+      f=unit(f);if f and mirror then f={-f[1],f[2],f[3]}end
+      return f or false
+    end
+    heading[#heading+1]=lerp('heading');face_heading[#face_heading+1]=lerp('face_heading')
+    if not heading[#heading]then all_heading=false end
   end
   local any_face=false;for _,f in ipairs(face)do if f then any_face=true end end
   print(('flowhmr prop track: %s %s (%s hand in the video%s), in %d/%d capture frames'):format(name,kind,hand,mirror and', mirrored'or'',track.found,track.frames))
-  return {torso=torso,conf=conf,kind=kind,how=how,face=any_face and face or nil,mirror=mirror or nil}
+  return {torso=torso,conf=conf,kind=kind,how=how,face=any_face and face or nil,mirror=mirror or nil,
+    heading=all_heading and #heading>0 and heading or nil,face_heading=all_heading and any_face and face_heading or nil}
 end
 
 -- A weapon hero's run (巡檢 2026-11-17): the library run with the weapon arm held from the hero's own walk (Fh_*_Move), the

@@ -27,8 +27,8 @@ ROOT = os.environ.get('OM_PROP_ROOT') or os.path.dirname(os.path.dirname(os.path
 parser = argparse.ArgumentParser()
 parser.add_argument('--name', required=True)
 parser.add_argument('--out', required=True)
-parser.add_argument('--kind', choices=('blade', 'haft', 'gun', 'bow'), default='blade',
-                    help='blade: gripped near one end (katana); haft: the thick head is the tip (axe, spear); gun: the thick stock is the butt, the muzzle the tip; bow: the chord between the tips')
+parser.add_argument('--kind', choices=('blade', 'haft', 'spear', 'gun', 'bow'), default='blade',
+                    help='blade: gripped near one end (katana); haft: the thick head is the tip (axe); spear: the pointed head that widens then tapers is the tip (great spear, cross spear); gun: the thick stock is the butt, the muzzle the tip; bow: the chord between the tips')
 parser.add_argument('--grip-hand', choices=('r', 'l'), default='r',
                     help="the captured person's hand on the prop (the video's own side: a mirrored clip's bow hand is the other one)")
 parser.add_argument('--tip-m', type=float, default=None, help='prop length from the right hand to the tip, meters')
@@ -46,8 +46,8 @@ L_WRIST, R_WRIST, L_ELBOW, R_ELBOW, L_SH, R_SH, NECK, PELVIS = 20, 21, 18, 19, 1
 GRIP_J, FREE_J = (R_WRIST, L_WRIST) if args.grip_hand == 'r' else (L_WRIST, R_WRIST)
 FREE_ELBOW = L_ELBOW if args.grip_hand == 'r' else R_ELBOW
 # Hand to tip along the prop (meters): a practice katana gripped at the guard, an axe or spear haft beyond the hand.
-TIP_PRIOR = {'blade': 0.72, 'haft': 0.6, 'gun': 0.7, 'bow': 0.45}[args.kind]
-BUTT_PRIOR = {'blade': 0.22, 'haft': 0.35, 'gun': 0.3, 'bow': 0.45}[args.kind]
+TIP_PRIOR = {'blade': 0.72, 'haft': 0.6, 'spear': 1.2, 'gun': 0.7, 'bow': 0.45}[args.kind]
+BUTT_PRIOR = {'blade': 0.22, 'haft': 0.35, 'spear': 0.8, 'gun': 0.3, 'bow': 0.45}[args.kind]
 
 
 # --- camera: FlowHMR's world is gravity-up with the subject facing -Z (the camera); fit its pose to the person boxes.
@@ -81,13 +81,23 @@ def fit_camera():
         for k, i in enumerate(idx):
             u, v = uv[k, :, 0], uv[k, :, 1]
             r += [(u.min() - boxes[i, 0]) * 0.5, (u.max() - boxes[i, 2]) * 0.5, v.min() - boxes[i, 1], v.max() - boxes[i, 3]]
+        # The person stands in front of the camera: the boxes alone also fit a mirrored camera behind them (淺井 Attack2
+        # 2026-11-17: depth -2.3 m, the foreshortening went negative and every frame read 80 degrees toward the camera).
+        depth = to_cam(p, J[idx, PELVIS])[:, 2]
+        r += list(200.0 * np.clip(0.5 - depth, 0.0, None))
+        # FlowHMR's world faces its own static camera (camera_RT is the identity; the body's heading Rh carries the turn:
+        # 伊達 Move's profile fits yaw 0 with Rh 90 degrees). The boxes alone barely hold the yaw: 淺井 Attack3 drifted to
+        # -42 degrees while the video and Rh show him square on, so every blade's lean came out of a camera 42 degrees off
+        # the one the weapon check renders (2026-11-17, 27-33 degrees off on the picture). Held near 0, 3 px per degree.
+        r += [3.0 * math.degrees(p[0])] * len(idx)
         return np.array(r)
     best = None
     for z in (-3.0, -5.0, -8.0):
-        s = least_squares(res, [0, 0.05, 0, 1.0, z], loss='soft_l1', f_scale=20)
-        if best is None or s.cost < best.cost:
-            best = s
-    return best.x, float(np.sqrt((best.fun ** 2).mean()))
+        for yaw0 in (0.0, 0.6, -0.6):
+            s = least_squares(res, [yaw0, 0.05, 0, 1.0, z], loss='soft_l1', f_scale=20)
+            if best is None or s.cost < best.cost:
+                best = s
+    return best.x, float(np.sqrt((best.fun[:-2 * len(idx)] ** 2).mean()))
 
 
 CAM, CAM_RMS = fit_camera()
@@ -452,6 +462,28 @@ def gun_obs(f, i, hands, dummy):
     reach = 0.08 * height
     w_hi = np.median([_thickness(m, c0 + u * (hi - fr * span), u, reach) for fr in (0.06, 0.1, 0.14)])
     w_lo = np.median([_thickness(m, c0 + u * (lo + fr * span), u, reach) for fr in (0.06, 0.1, 0.14)])
+    # The firing line is the barrel's: a matchlock's stock drops below it (the whole run read 5 degrees steeper than the
+    # barrel on 雜賀 Attack, 2026-11-17). Refit on the dark wood of the muzzle half only (the supporting hand is skin).
+    if max(w_hi, w_lo) > 1.35 * max(1.0, min(w_hi, w_lo)):
+        off = pts - c0
+        al = off @ u
+        pe = np.abs(off @ np.array([-u[1], u[0]]))
+        mid = lo + 0.45 * span
+        half = (al > mid) if w_hi < w_lo else (al < hi - 0.45 * span)
+        pick = (pe < band) & half & (al > lo - 5) & (al < hi + 5)
+        bp = pts[pick]
+        if len(bp) >= 40:
+            bv = v[bp[:, 1].astype(int), bp[:, 0].astype(int)].astype(float)
+            bp = bp[bv < face_v - 30] if np.count_nonzero(bv < face_v - 30) >= 40 else bp
+            vx, vy, X, Y = cv2.fitLine(bp.astype(np.float32), cv2.DIST_HUBER, 0, 0.01, 0.01).ravel()
+            nu = np.array([vx, vy], float)
+            if np.dot(nu, u) < 0:
+                nu = -nu
+            if np.dot(nu, u) > math.cos(math.radians(15)):
+                e0, e1 = c0 + u * lo, c0 + u * hi
+                c0, u = np.array([X, Y], float), nu
+                lo, hi = float(np.dot(e0 - c0, u)), float(np.dot(e1 - c0, u))
+                span = hi - lo
     hand = hands[0]
     t_g = min(hi, max(lo, float(np.dot(hand - c0, u))))
     grip = c0 + u * t_g
@@ -469,12 +501,130 @@ def gun_obs(f, i, hands, dummy):
     ext = (hi - t_g, t_g - lo)
     if pointed:
         ext = (0.08 * span, 0.08 * span)
-    conf_mul = (1.0 if dark else 0.5) * (1.0 if span >= 0.25 * height else 0.7) * (1.0 if near < 0.5 * height else 0.6)
+    # A skin-light run is an arm, not the gun (雜賀 Critical3 from frame 114: the video's gun has left the hands and lies
+    # on the dummy): too little to trust, the neighbours' gun holds.
+    conf_mul = (1.0 if dark else 0.3) * (1.0 if span >= 0.25 * height else 0.7) * (1.0 if near < 0.5 * height else 0.6)
     if os.environ.get('OM_PROP_DEBUG') and i % 16 == 2:
         print('gun', i, 'span', round(span), 'dark', dark, 'runV', round(run_v), 'skinV', round(face_v), 'w', w_lo, w_hi, 'near', round(near))
     return {'on_line': miss < 0.12 * height, 'head': (1000.0 * w_hi, 1000.0 * w_lo), 'loose': False, 'u': u, 'grip_px': grip,
             'ext': ext, 'z': z, 'hands': hands, 'span': 0.16 * span if pointed else span, 'pointed': pointed, 'conf_total': span, 'on_dummy': 0.0, 'miss_px': miss,
-            'conf_mul': conf_mul, 'how2d': 'gun_run', 'ends': (c0 + u * lo, c0 + u * hi), 'width': (float(w_lo), float(w_hi))}
+            'conf_mul': conf_mul, 'how2d': 'gun_run', 'run_v': run_v, 'skin_v': face_v, 'span_px': span, 'ends': (c0 + u * lo, c0 + u * hi), 'width': (float(w_lo), float(w_hi))}
+
+
+def spear_heads(f, h, u, plus, minus, height, sat_min, dummy):
+    # A spear's head on the picture (槍 session 2026-11-17): past the shaft the wood widens (the leaf, a cross spear's
+    # bar) and then narrows to a point; the butt stays as wide as the shaft, or ends in a fist (wide to the end). The
+    # perpendicular wood width is read along the line from inside the run out past each end. 0..1 per end [+u, -u].
+    hsv = cv2.cvtColor(f, cv2.COLOR_BGR2HSV)
+    m = (wood_mask(f) > 0) & (hsv[..., 1] >= sat_min)
+    H_, W_ = m.shape
+    nrm = np.array([-u[1], u[0]])
+    def width(p, half=max(8, int(0.07 * height))):
+        offs = np.arange(-half, half + 1)
+        q = p[None, :] + offs[:, None] * nrm[None, :]
+        x, y = np.round(q[:, 0]).astype(int), np.round(q[:, 1]).astype(int)
+        if x.min() < 0 or y.min() < 0 or x.max() >= W_ or y.max() >= H_:
+            return None
+        c = half
+        if dummy is not None and dummy[y[c], x[c]]:
+            return -1            # over the training dummy: no reading, look on past it
+        col = m[y, x]
+        hit = [k for k in range(c - 3, c + 4) if col[k]]
+        if not hit:
+            return 0
+        k0 = k1 = hit[0]
+        while k0 > 0 and col[k0 - 1]:
+            k0 -= 1
+        while k1 < len(col) - 1 and col[k1 + 1]:
+            k1 += 1
+        if k0 == 0 or k1 == len(col) - 1:
+            return None          # wider than the window: a fist, an arm, the body
+        return k1 - k0 + 1
+    span = plus + minus
+    mid = [width(h + u * t) for t in np.linspace(-minus + 0.25 * span, plus - 0.25 * span, 15)]
+    mid = [w for w in mid if w and w > 0]
+    if len(mid) < 4:
+        return (0.0, 0.0)
+    shaft = float(np.median(mid))
+    out = []
+    for side, ext in ((1, plus), (-1, minus)):
+        end = h + u * side * ext
+        prof = []
+        gone = 0
+        wide = 0
+        for t in np.arange(-0.12 * height, 0.25 * height, 2.0):
+            w = width(end + u * side * t)
+            if w == -1:
+                continue
+            if w is None and t > -0.03 * height:
+                # Wider than the window: a cross spear's bar (真田) reads in a wider one; a fist is skin, below the
+                # saturation floor, and reads as a gap.
+                w2 = width(end + u * side * t, max(16, int(0.2 * height)))
+                if w2 and w2 >= 2.5 * shaft:
+                    wide += 1
+            prof.append(w)
+            if w == 0:
+                gone += 1
+                if gone >= 5:
+                    break
+            else:
+                gone = 0
+        if globals().get('DEBUG'):
+            print('head side', side, 'shaft', shaft, 'prof', prof)
+        if gone < 5:
+            out.append(0.0)      # runs off the picture or into something wide: no say
+            continue
+        vals = [w for w in prof if w]
+        if not vals or any(w is None for w in prof[-12:]):
+            out.append(0.0)
+            continue
+        k = int(np.argmax([w or 0 for w in prof]))
+        peak = prof[k]
+        tail = [w for w in prof[k:] if w]
+        # Widens to 1.5 shafts or more, then narrows over several samples to a point (not cut square like a butt).
+        taper = len(tail) >= 4 and tail[-1] <= 0.5 * peak and np.mean(tail[len(tail) // 2:]) < 0.8 * peak
+        bulge = peak / max(shaft, 1.0)
+        out.append(float(min(1.0, max(0.0, (bulge - 1.3) / 0.7))) if taper else 0.0)
+    return tuple(out)
+
+
+SPAN_PX = float(np.median(boxes[:, 3] - boxes[:, 1]))
+# Which end is the tip, read off the video by a person where the picture alone cannot tell (scripts/flowhmr_prop_hints.json:
+# {clip: {frame: [dx, dy]}}, the tip's direction on the picture at that frame). The pass over the frames carries it on: a
+# spear does not change ends between frames.
+_hints_file = os.path.join(ROOT, 'scripts', 'flowhmr_prop_hints.json')
+TIP_HINTS = {int(k): np.asarray(v, float) for k, v in
+             (json.load(open(_hints_file, encoding='utf-8')).get(args.name, {}) if os.path.isfile(_hints_file) else {}).items()
+             if not k.startswith('_')}
+
+
+def spear_static_thin(still):
+    # Thin wood still all clip long. A spear can be held still for most of a clip (本多 Attack holds the thrust, Idle the
+    # guard): only the dummy's short pegs are taken out, not a still line as long as a third of the person.
+    m = still.astype(np.uint8) * 255
+    if args.kind != 'spear':
+        return m
+    n, lab, st, _ = cv2.connectedComponentsWithStats(m)
+    for k in range(1, n):
+        if max(st[k, cv2.CC_STAT_WIDTH], st[k, cv2.CC_STAT_HEIGHT]) >= 0.3 * SPAN_PX:
+            m[lab == k] = 0
+    return m
+
+
+def spear_static_wood(still):
+    # Wood still all clip long: the dummy. For a spear, its thick post and short pegs only (a still spear is thin and long).
+    m = still.astype(np.uint8) * 255
+    if args.kind != 'spear':
+        return m
+    fat = cv2.morphologyEx(m, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (21, 21)))
+    n, lab, st, _ = cv2.connectedComponentsWithStats(fat)
+    for k in range(1, n):
+        # The dummy's post stands as tall as a quarter of the person; a flat still block is where the spear and fists lie
+        # in two phases of the clip at the same place (真田 Attack: held across the chest, then thrust along that row).
+        if st[k, cv2.CC_STAT_AREA] < 3000 or st[k, cv2.CC_STAT_HEIGHT] < 0.25 * SPAN_PX:
+            fat[lab == k] = 0
+    # Its pegs stick out of the post (the dilation below takes them in); loose still thin pieces are left to THIN_STATIC.
+    return fat
 
 
 # What is thick wood in nearly every frame stands still: the training dummy (a haft's head moves).
@@ -496,11 +646,11 @@ def track_line():
         acc_t = m if acc_t is None else acc_t + m
         bg_frames.append(f)
         n_t += 1
-    THIN_STATIC = cv2.dilate(((acc_t / n_t) >= 0.8).astype(np.uint8) * 255, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9)))         if acc_t is not None and n_t >= 10 else None
+    THIN_STATIC = cv2.dilate(spear_static_thin((acc_t / n_t) >= 0.8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9)))         if acc_t is not None and n_t >= 10 else None
     # The dummy itself (thick wood standing still): a dark blade crossing it cannot be told from it by colour, so a line
     # lying mostly on it is not trusted (佐佐木 Attack took a peg for the sword while the blade rested on the dummy).
     cap = cv2.VideoCapture(os.path.join(OUT, args.name + '_30fps.mp4'))
-    acc_f, n_f = None, 0
+    acc_f, n_f, sat_f = None, 0, None
     for k in range(N):
         ok, f = cap.read()
         if not ok:
@@ -509,10 +659,29 @@ def track_line():
             continue
         m = (wood_mask(f) > 0).astype(np.float32)
         acc_f = m if acc_f is None else acc_f + m
+        sv = cv2.cvtColor(f, cv2.COLOR_BGR2HSV)[..., 1].astype(np.float32)
+        sat_f = sv if sat_f is None else sat_f + sv
         n_f += 1
     DUMMY = cv2.dilate(((acc_f / n_f) >= 0.8).astype(np.uint8) * 255, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (31, 31)))         if acc_f is not None and n_f >= 10 else None
+    if acc_f is not None and n_f >= 10 and args.kind == 'spear':
+        # A warm grey studio wall sits right at the wood mask's saturation floor (真田 Attack, about 55): the dummy is
+        # saturated wood on average, not a wall that flickers over the floor; and only its tall post (spear_static_wood).
+        still_f = ((acc_f / n_f) >= 0.8) & ((sat_f / n_f) >= 80)
+        DUMMY = cv2.dilate(spear_static_wood(still_f), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (31, 31)))
+    # The dummy alone, for the blade's grip and edge tests: what stands still is also a sword held still (佐佐木 Idle
+    # 2026-11-17: the idle's sword counted as the dummy, its grip was refused and the blade read off the head). The dummy is
+    # a tall standing piece (post and pegs in one) whose middle is off the person's usual box.
+    DUMMY_POST = None
+    if acc_f is not None and n_f >= 10:
+        st_ = ((acc_f / n_f) >= 0.8).astype(np.uint8) * 255
+        nl_, lab_, sts_, cen_ = cv2.connectedComponentsWithStats(st_, 8)
+        bx = np.median(boxes, axis=0)
+        keep_ = [k for k in range(1, nl_) if sts_[k, cv2.CC_STAT_HEIGHT] > 0.3 * st_.shape[0]
+                 and not (bx[0] <= cen_[k][0] <= bx[2])]
+        if keep_:
+            DUMMY_POST = cv2.dilate(np.isin(lab_, keep_).astype(np.uint8) * 255, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (31, 31)))
     BG_EDGES = None
-    if bg_frames and DUMMY is not None:
+    if bg_frames and DUMMY_POST is not None:
         bg = np.median(np.stack(bg_frames), 0).astype(np.uint8)
         BG_EDGES = cv2.dilate(cv2.Canny(cv2.GaussianBlur(bg, (5, 5), 0), 40, 100), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9)))
     del bg_frames
@@ -585,34 +754,34 @@ def track_line():
                 hit = None
             loose = hit is not None
         def dummy_share(sel_):
-            if DUMMY is None:
+            if DUMMY_POST is None:
                 return 0.0
-            yy = np.clip(sel_[:, 1].astype(int), 0, DUMMY.shape[0] - 1)
-            xx = np.clip(sel_[:, 0].astype(int), 0, DUMMY.shape[1] - 1)
-            return float(np.mean(DUMMY[yy, xx] > 0))
+            yy = np.clip(sel_[:, 1].astype(int), 0, DUMMY_POST.shape[0] - 1)
+            xx = np.clip(sel_[:, 0].astype(int), 0, DUMMY_POST.shape[1] - 1)
+            return float(np.mean(DUMMY_POST[yy, xx] > 0))
         edge = False
         def miss(h_):
             c_, u_, _ = h_
             return float(np.linalg.norm((hands[0] - c_) - u_ * np.dot(hands[0] - c_, u_)))
         gx, gy = int(np.clip(hands[0][0], 0, f.shape[1] - 1)), int(np.clip(hands[0][1], 0, f.shape[0] - 1))
-        hand_on_dummy = DUMMY is not None and DUMMY[gy, gx] > 0
+        hand_on_dummy = DUMMY_POST is not None and DUMMY_POST[gy, gx] > 0
         # Always in the running where there is a dummy: a long line around the person (an arm held straight out, the back
         # leg) can pass the hand loosely while the blade itself lies across the dummy (佐佐木 Attack's lunge).
         if args.kind == 'blade' and BG_EDGES is not None:
-            eh = edge_line(f, BG_EDGES, DUMMY, list(hands), 0.2 * height, height)
+            eh = edge_line(f, BG_EDGES, DUMMY_POST, list(hands), 0.2 * height, height)
             if eh is not None and (hit is None or dummy_share(hit[2]) > 0.5 or miss(eh) + 0.02 * height < miss(hit)):
                 hit, loose, edge = eh, False, True
         if os.environ.get('OM_PROP_DBG2') and i in [int(x) for x in os.environ['OM_PROP_DBG2'].split(',')]:
             ln = lambda h_: None if h_ is None else (h_[0].round().tolist(), h_[1].round(2).tolist(), round(float(np.ptp(h_[2] @ h_[1]))))
             fa = free_arm
             print('DBG', i, 'hit', ln(hit), 'edge', edge, 'hands', hands.round().tolist(), 'free_arm', fa.round().tolist(), 'hod', hand_on_dummy,
-                  'eh', ln(edge_line(f, BG_EDGES, DUMMY, list(hands), 0.2 * height, height)) if BG_EDGES is not None else None, 'h', round(float(height)))
+                  'eh', ln(edge_line(f, BG_EDGES, DUMMY_POST, list(hands), 0.2 * height, height)) if BG_EDGES is not None else None, 'h', round(float(height)))
         if hit is None:
             obs.append(None)
             continue
         centre, u, sel = hit
         # The grip point on the picture: the fist's break in the line nearest FlowHMR's right hand, else that hand's foot.
-        g = grip_on_line(sel, centre, u, fat_wood(f), hands[0], DUMMY)
+        g = grip_on_line(sel, centre, u, fat_wood(f), hands[0], DUMMY_POST)
         on_line = g is not None
         h = g if on_line else centre + u * np.dot(hands[0] - centre, u)
         if edge:
@@ -645,18 +814,56 @@ def track_line():
                 cv2.circle(m, (int(end[0]), int(end[1])), 35, 255, -1)
                 return float(np.count_nonzero(cv2.bitwise_and(m, fat)))
             head = (blob(h + u * plus), blob(h - u * minus))
+        if args.kind == 'spear':
+            # From the line's whole extent: the run out from the grip stops at a fist.
+            along = (sel - h) @ u
+            p_full, m_full = max(plus, float(along.max())), max(minus, float(-along.min()))
+            head = spear_heads(f, h, u, p_full, m_full, height, sat_min, DUMMY)
+            # A cross spear's bar (真田): a block of thick wood more saturated than skin at one end of the line.
+            hsv_ = cv2.cvtColor(f, cv2.COLOR_BGR2HSV)
+            fat = cv2.bitwise_and(fat_wood(f), ((hsv_[..., 1] >= max(95.0, sat_min + 15.0)).astype(np.uint8) * 255))
+            if DUMMY is not None:
+                fat = cv2.bitwise_and(fat, cv2.bitwise_not(DUMMY))
+            r_ = max(20, int(0.08 * height))
+
+            def blob(end):
+                m_ = np.zeros_like(fat)
+                cv2.circle(m_, (int(end[0]), int(end[1])), r_, 255, -1)
+                return float(np.count_nonzero(cv2.bitwise_and(m_, fat)))
+            bp, bm = blob(h + u * p_full), blob(h - u * m_full)
+            area = math.pi * r_ * r_
+            if max(bp, bm) > 0.12 * area and max(bp, bm) > 3.0 * min(bp, bm):
+                big = 1.0 if bp > bm else 0.0
+                head = (max(head[0], big), max(head[1], 1.0 - big))
         z = to_cam(CAM, J[i, GRIP_J])[2]
-        if os.environ.get('OM_PROP_DEBUG') and i % 16 == 2:
-            print('dbg', i, 'ext', [round(e) for e in (plus, minus)], 'u', u.round(2), 'miss', round(float(np.linalg.norm(hands[0] - h))))
+        if os.environ.get('OM_PROP_DEBUG') and i % int(os.environ.get('OM_PROP_DEBUG')) == 2:
+            print('dbg', i, 'ext', [round(e) for e in (plus, minus)], 'head', [round(float(x), 2) for x in head], 'u', u.round(2), 'miss', round(float(np.linalg.norm(hands[0] - h))), 'span', round(float(np.ptp(sel @ u))), 'online', on_line, 'loose', loose, 'H', round(float(height)))
         on_dummy = 0.0
         if DUMMY is not None and not edge:
-            yy = np.clip(sel[:, 1].astype(int), 0, DUMMY.shape[0] - 1)
-            xx = np.clip(sel[:, 0].astype(int), 0, DUMMY.shape[1] - 1)
+            sel_d = sel
+            if args.kind == 'spear':
+                # Only the run the hands hold: the dummy's pegs in line with the spear far off are not the spear lying
+                # on the dummy (真田 Attack holds it across the chest, level with the pegs).
+                al = (sel - h) @ u
+                sel_d = sel[(al <= plus + 10) & (al >= -minus - 10)]
+                if len(sel_d) == 0:
+                    sel_d = sel
+            yy = np.clip(sel_d[:, 1].astype(int), 0, DUMMY.shape[0] - 1)
+            xx = np.clip(sel_d[:, 0].astype(int), 0, DUMMY.shape[1] - 1)
             on_dummy = float(np.mean(DUMMY[yy, xx] > 0))
-        obs.append({'on_line': on_line, 'head': head, 'loose': loose, 'u': u, 'grip_px': h, 'ext': (plus, minus), 'z': z, 'hands': hands,
-                    'span': float(np.ptp(sel @ u)), 'on_dummy': on_dummy, 'far_hand': far_hand,
-                    'miss_px': float(np.linalg.norm(hands[0] - h))})
+        obs.append({'box_h': float(height), 'on_line': on_line, 'head': head, 'loose': loose, 'u': u, 'grip_px': h, 'ext': (plus, minus), 'z': z, 'hands': hands,
+                    'span': float(np.ptp(sel @ u)), 'on_dummy': on_dummy, 'far_hand': far_hand, 'edge': edge,
+                    'miss_px': float(np.linalg.norm(hands[0] - h)), 'height': float(height)})
 
+    if args.kind == 'gun':
+        # Against the clip's own gun length: a run far shorter than it and not clearly darker than skin is a forearm in
+        # shadow (雜賀 Critical3 from frame 114, V 160 against skin 190, half the gun's length; the gun has left the hands).
+        full = [o['span_px'] for o in obs if o and o['run_v'] < 0.75 * o['skin_v'] and not o.get('pointed')]
+        if full:
+            med = float(np.median(full))
+            for o in obs:
+                if o and not o.get('pointed') and o['span_px'] < 0.6 * med and o['run_v'] >= 0.75 * o['skin_v']:
+                    o['conf_mul'] *= 0.3
     # The tip's length on the picture's scale: at least the prior, more where the video shows it longer.
     fx = K[0, 0]
     # Foreshortening from the whole visible run (both sides of the hand): an axe's thick head drops out of the thin line, so
@@ -668,6 +875,14 @@ def track_line():
     # The median, with room: a run within 0.8 of it lies across the picture (an occasional long false line, a forearm,
     # must not make every other frame read as pointing at the camera).
     tip_m = args.tip_m or max(0.6 * (TIP_PRIOR + BUTT_PRIOR), 0.8 * float(np.median(seen)) if seen else TIP_PRIOR + BUTT_PRIOR)
+    # A spear lies across the picture in a good share of any clip, and its pale or hand-covered stretches drop out of the
+    # line far more often than a false line runs longer than it: the clip's long showings, against the person's height on
+    # the picture (no depth involved), are its full length (真田 Idle read 1.2 m from the prior and leaned every frame 50
+    # degrees off the picture).
+    rel_full = None
+    if args.kind == 'spear':
+        rels = [max(o['ext'][0] + o['ext'][1], o['span']) / max(1.0, o['box_h']) for o in obs if o]
+        rel_full = float(np.percentile(rels, 85)) if rels else None
 
 
     def plane_basis(o, i):
@@ -688,20 +903,27 @@ def track_line():
 
     r_cam, _ = camera(CAM)
     LEAN_GRID = [math.radians(x) for x in range(-80, 81, 10)]
-    cands, unary = [], []
+    cands, unary, tips2d = [], [], []
     for i, o in enumerate(obs):
         if o is None:
+            tips2d.append([])
             cands.append([])
             unary.append([])
             continue
         a, b = plane_basis(o, i)
         T = torso(J[i])
-        rows, costs = [], []
+        rows, costs, t2 = [], [], []
         for side in (1, -1):
             e_tip, e_butt = o['ext'] if side == 1 else o['ext'][::-1]
             # The whole line's length, not the runs out from the grip (a grip read off the line made those 0 and the prop
             # point straight at the camera).
             c = min(1.0, max(e_tip + e_butt, o['span']) * o['z'] / (fx * tip_m))
+            if o.get('edge'):
+                # Read across the dummy, the blade's run ends where a peg or the post hides it (佐佐木 Attack's thrust
+                # 2026-11-17): its shortness is no evidence of a lean toward or away from the camera.
+                c = max(c, 0.75)
+            if rel_full:
+                c = min(1.0, max(e_tip + e_butt, o['span']) / max(1.0, o['box_h']) / rel_full)
             # The lean toward or away from the camera on a grid (2026-11-17): the length on the picture is only soft
             # evidence. A prop can show shorter than it leans (a hand or a leg hides part of it: 伊達 Move read 50
             # degrees toward the camera while the video held it level), never longer; and a small pull toward the picture
@@ -722,14 +944,33 @@ def track_line():
                     # grip is found on the line and one side is far the longer, that side is the tip (佐佐木 Attack
                     # 2026-11-17: the turn between neighbouring frames outvoted a 367 px against 0 px reading).
                     w_ = 4.0 if o['on_line'] and e_butt > 2.5 * e_tip + 40 else 2.0
+                    if args.kind == 'spear':
+                        # A spear is held anywhere along it (本多 Attack holds it a hand behind the head): only a lean.
+                        w_ = 0.15
                     cost += w_ * min(1.0, (e_butt - e_tip) / 40.0)
                 if args.kind == 'blade':
+                    # The hilt is in the hands: the end of the run nearer the hands' midpoint is the butt, the farther the
+                    # tip (佐佐木 Attack 2026-11-17: the grip read at the elbow or the face, both sides came out alike and
+                    # the blade pointed back at the person for frames on end).
+                    hm = 0.5 * (o['hands'][0] + o['hands'][1])
+                    end_tip = o['grip_px'] + o['u'] * side * e_tip
+                    end_butt = o['grip_px'] - o['u'] * side * e_butt
+                    gap_ = float(np.linalg.norm(hm - end_butt) - np.linalg.norm(hm - end_tip))
+                    if gap_ > 0:
+                        cost += 2.0 * min(1.0, gap_ / (0.15 * o["height"]))
                     # The left hand holds the hilt below the right one: on the butt side.
                     lh = o['hands'][1] - o['grip_px']
                     gap = np.dot(lh, o['u'] * side)
                     # Only a left hand on the prop's line (both hands on the hilt), not one held out free.
                     if abs(np.dot(lh, (-o['u'][1], o['u'][0]))) < 30 and abs(gap) < 150:
                         cost += 1.0 * min(1.0, max(0.0, gap) / 25.0)
+                if i in TIP_HINTS and float(np.dot(o['u'] * side, TIP_HINTS[i])) < 0:
+                    cost += 50.0
+                if args.kind == 'spear':
+                    # The pointed head seen on one end (spear_heads) is the tip: weighs more than which side is longer
+                    # (the hands slide anywhere along a 3 m spear).
+                    hp, hm = o['head'] if side == 1 else o['head'][::-1]
+                    cost += 6.0 * max(0.0, hm - hp)
                 if args.kind in ('haft', 'gun'):
                     # A haft's head end carries the thick block; a gun's thick end is its stock, the muzzle the other way.
                     hp, hm = o['head'] if side == 1 else o['head'][::-1]
@@ -747,10 +988,32 @@ def track_line():
                     cost += 0.6 * max(0.0, -np.dot(d, T[2]))
                 rows.append(d)
                 costs.append(cost)
+                t2.append((side * np.asarray(o['u'], float), c))
+        tips2d.append(t2)
         cands.append(rows)
         unary.append(costs)
 
     # Viterbi over the frames that have a line: unary + the turn between neighbours.
+    def turn_cost(th, gap):
+        c_ = 2.0 * th / math.pi / max(1, gap ** 0.5)
+        if args.kind == 'blade':
+            # A blade swings no more than about 60 degrees a frame (33 ms) even in a fast cut: past that the tip end was
+            # read on the wrong side (佐佐木 Attack 2026-11-17 flipped half a turn and back from frame to frame).
+            c_ += 6.0 * max(0.0, th - math.radians(60) * gap) / math.radians(60)
+        return c_
+
+    def flip2d(ti, ci, tp, cp_, gap):
+        # Where both frames show a long run of the blade (lying across the picture, not at the camera), its tip does not
+        # swap ends on the picture from one frame to the next: going through the view axis to swap them is cheap in 3D
+        # but not what the video shows (佐佐木 Attack 2026-11-17, frames 48-50 and 64-66).
+        if args.kind != 'blade' or gap > 2:
+            return 0.0
+        both = min(ci, cp_)
+        if both < 0.5:
+            return 0.0
+        return 3.0 * (both - 0.5) / 0.5 * max(0.0, -float(np.dot(ti, tp)))
+    # A spear: past 40 degrees a frame costs (本多 Attack 2026-11-17, spear session).
+    FAST_COST = 8.0 if args.kind == 'spear' else 0.0
     best_path = [None] * N
     idx = [i for i in range(N) if cands[i]]
     if idx:
@@ -759,8 +1022,10 @@ def track_line():
         for p, i in zip(idx, idx[1:]):
             gap = i - p
             sc, bk = [], []
-            for d, cu in zip(cands[i], unary[i]):
-                opts = [score[p][j] + 2.0 * math.acos(max(-1, min(1, float(np.dot(d, dp))))) / math.pi / max(1, gap ** 0.5)
+            for d, cu, (ti, ci) in zip(cands[i], unary[i], tips2d[i]):
+                opts = [score[p][j] + turn_cost(math.acos(max(-1, min(1, float(np.dot(d, dp))))), gap)
+                        + flip2d(ti, ci, *tips2d[p][j], gap)
+                        + FAST_COST * max(0.0, math.acos(max(-1, min(1, float(np.dot(d, dp))))) - math.radians(40) * gap)
                         for j, dp in enumerate(cands[p])]
                 j = int(np.argmin(opts))
                 sc.append(opts[j] + cu)
@@ -788,6 +1053,10 @@ def track_line():
         hand_ok = 1.0 if o['on_line'] else min(1.0, max(0.0, (0.2 * h_px - o['miss_px']) / (0.1 * h_px)))
         if args.kind == 'gun':
             # The gun's whole run stands on its own (gun_obs); FlowHMR's hand only weighs in through conf_mul.
+            hand_ok = 1.0
+        if args.kind == 'spear' and o['span'] >= 0.5 * h_px and o['miss_px'] < 0.3 * h_px:
+            # A spear's line as long as half the person cannot be anything else; FlowHMR's hand lands 100 px off it
+            # (本多 Attack): the miss says nothing about the line.
             hand_ok = 1.0
         if o.get('far_hand'):
             hand_ok = max(hand_ok, 0.7)
@@ -1138,11 +1407,22 @@ def _slerp(a, b, t):
 
 # A frame whose direction is far from its neighbours' median (a wrong line for one frame) takes the median.
 good = [i for i in range(N) if rows[i] and rows[i]['conf'] >= 0.5]
-for i in good:
+seen_ = {i: np.array(rows[i]['torso']) for i in good}
+# Not a spear: its pass over the frames already keeps it continuous and on the hinted end, and the median of a few torso-frame
+# directions while the body turns cascades frame to frame (本多 RedThunder 2026-11-17: the second half all became medians).
+for i in (good if args.kind != 'spear' else []):
     nb = [np.array(rows[k]['torso']) for k in range(i - 3, i + 4) if 0 <= k < N and k != i and rows[k] and rows[k]['conf'] >= 0.5]
     if len(nb) >= 3:
         med = _unit(np.median(np.stack(nb), axis=0))
-        if float(np.dot(med, rows[i]['torso'])) < math.cos(math.radians(50)):
+        far = float(np.dot(med, rows[i]['torso'])) < math.cos(math.radians(50))
+        if far and args.kind == 'blade':
+            # A cut swings the blade half a turn in a few frames (佐佐木 Attack 2026-11-17: from pointing back over the
+            # shoulder to thrusting at the dummy in 4 frames, and the median turned the thrust round): only a spike, a
+            # frame far from both nearest confident neighbours while those two agree, is a wrong line.
+            pk = [k for k in good if k < i][-1:]
+            nk = [k for k in good if k > i][:1]
+            far = bool(pk and nk) and float(np.dot(seen_[pk[0]], seen_[nk[0]])) > math.cos(math.radians(45))                 and float(np.dot(seen_[pk[0]], seen_[i])) < math.cos(math.radians(50))                 and float(np.dot(seen_[nk[0]], seen_[i])) < math.cos(math.radians(50))
+        if far:
             rows[i]['torso'] = [round(float(c), 4) for c in med]
             rows[i]['conf'] = round(rows[i]['conf'] * 0.8, 3)
             rows[i]['how'] = 'median'
@@ -1235,11 +1515,66 @@ if args.kind != 'bow':
             continue
         rows[i]['img_deg'] = round(math.degrees(math.atan2(-v[1], v[0])), 2)
         rows[i]['img_how'] = rows[i].get('how', 'measured')
+# A blade also in the heading frame (right = the shoulders' line made level, up = gravity, forward): a hero whose torso
+# leans unlike the person's (佐佐木 Move 2026-11-17: the chibi body leans further forward and the torso frame put the blade
+# 8-9 degrees lower than the video) keeps the blade's angle to the ground this way (flowhmr_ue_retarget.py weapon_aim).
+# A gun too (雜賀 Attack 2026-11-17: the torso frame put the barrel 5-9 degrees above the video's).
+if args.kind in ('blade', 'gun'):
+    for i in range(N):
+        if not rows[i]:
+            continue
+        rt = J[i, R_SH] - J[i, L_SH]
+        rt = np.array([rt[0], 0.0, rt[2]])
+        if np.linalg.norm(rt) < 1e-6:
+            continue
+        rt /= np.linalg.norm(rt)
+        upw = np.array([0.0, 1.0, 0.0])
+        H = np.stack([rt, upw, -np.cross(rt, upw)])
+        rows[i]['heading'] = [round(float(c), 4) for c in H @ np.array(rows[i]['world'])]
+        if rows[i].get('face_torso'):
+            fw = torso(J[i]).T @ np.array(rows[i]['face_torso'])
+            rows[i]['face_heading'] = [round(float(c), 4) for c in H @ fw]
+# A gun's shot kicks the muzzle up (使用者 2026-11-16「明確擊發、有後座力」, kept by 巡檢 2026-11-17 over the frame match: the
+# video itself barely recoils). The heading frame holds the barrel to the video's angle to the ground, so the synthetic
+# upper-body kick (scripts/flowhmr_synth_recoil.py, om_recoil in the motion) no longer lifts it: the same kick, on the same
+# curve, is laid on the barrel here. recoil_deg marks those frames for the frame check (deliberate, listed apart).
+if args.kind == 'gun':
+    _motion = os.path.join(ROOT, 'target', 'flowhmr', 'motions', args.name + '.npz')
+    _rec = np.load(_motion)['om_recoil'] if os.path.isfile(_motion) and 'om_recoil' in np.load(_motion).files else None
+    if _rec is not None and len(_rec) >= 3:
+        _shots, _deg = [int(x) for x in _rec[:-2]], float(_rec[-2]) / 10.0
+
+        def _profile(k):
+            if k < 0 or k > 12:
+                return 0.0
+            if k <= 2:
+                return k / 2
+            if k <= 5:
+                return 1 - (k - 2) / 3
+            return -0.18 * math.sin(math.pi * (k - 5) / 7)
+        for i in range(N):
+            if not rows[i] or not rows[i].get('heading'):
+                continue
+            amt = sum(_profile(i - k) for k in _shots)
+            if abs(amt) < 1e-6:
+                continue
+            h_ = np.array(rows[i]['heading'], float)
+            flat = np.array([h_[0], 0.0, h_[2]])
+            if np.linalg.norm(flat) < 1e-6:
+                continue
+            ax = np.cross(h_, [0.0, 1.0, 0.0])
+            ax /= np.linalg.norm(ax)
+            th = math.radians(_deg * amt)
+            # Rodrigues about ax: toward up for a positive kick.
+            r_ = h_ * math.cos(th) + np.cross(ax, h_) * math.sin(th) + ax * np.dot(ax, h_) * (1 - math.cos(th))
+            rows[i]['heading'] = [round(float(c), 4) for c in r_ / np.linalg.norm(r_)]
+            rows[i]['recoil_deg'] = round(_deg * amt, 2)
+        print(f'OM_PROP {args.name}: recoil {_deg:g} deg at {_shots}')
 json.dump({'schema': 'omoba.flowhmr-prop-track.v2', 'name': args.name, 'kind': args.kind, 'frames': N,
            'grip_hand': args.grip_hand, 'camera': [round(float(c), 4) for c in CAM], 'camera_box_rms_px': round(CAM_RMS, 1),
            'tip_m': round(tip_m, 3), 'found': found, 'filled': filled, 'bridged': bridged,
            'axis': 'torso = the prop axis toward its tip (a bow: toward the upper tip) in the captured torso frame (right, up, forward); '
-                   'world = FlowHMR world; face_torso = a bow\'s string side, a blade\'s edge side; how = measured|median|slerp|held',
+                   'world = FlowHMR world; face_torso = a bow\'s string side, a blade\'s edge side; heading, face_heading = a blade\'s axis and edge in the level heading frame (right, up, forward); how =measured|median|slerp|held',
            'rows': rows}, open(args.out, 'w', encoding='utf-8'))
 print(f'OM_PROP {args.name}: {args.kind} in {found}/{N} frames, slerp {bridged}, held {filled}, camera rms {CAM_RMS:.1f}px, length {tip_m:.2f} m')
 
