@@ -188,12 +188,18 @@ def smooth_angles_deg(vals, loop=False):
     for v in vals[1:]:
         d = (v - un[-1] + 180.0) % 360.0 - 180.0
         un.append(un[-1] + d)
+    if loop and abs((un[-1] - un[0] + 180.0) % 360.0 - 180.0) > 45.0:
+        # A clip made a loop whose ends do not meet (佐佐木 Death 2026-11-18: the edge swung its first keys 40 degrees out
+        # filtering across the seam): smoothed as a plain clip.
+        loop = False
     out = []
     for k in range(n):
         s = 0.0
         for o, w_ in zip(range(-3, 4), SG7):
             j = (k + o) % n if loop else min(n - 1, max(0, k + o))
-            s += un[j] * w_ / 21.0
+            # Each neighbour on the turn nearest this key's: a loop whose angle winds a whole turn over the clip met its
+            # first keys 360 degrees off across the seam (佐佐木 Hit 2026-11-18, -144 degrees at key 0).
+            s += (un[k] + ((un[j] - un[k] + 180.0) % 360.0 - 180.0)) * w_ / 21.0
         out.append(s)
     return out
 
@@ -216,6 +222,10 @@ def q_between(a, b):
 
 WRIST_BEND_MAX_DEG = 70.0    # 巡檢 2026-11-17: past these the wrist reads as broken (flowhmr_weapon_check.py wrist_over)
 WRIST_TWIST_MAX_DEG = 90.0
+WRIST_SOFT = 0.0              # weapon_aim: the roll path's cost per share of the wrist limit exceeded (6 made 佐佐木
+                              # SwallowNest's edge hop 60 degrees a key between the rolls the wrist allows; WRIST_SLACK
+                              # alone holds the wrist)
+WRIST_SLACK = 2.0             # weapon_aim: the smoothed roll stands while the wrist moves at most this many limits
 ROLL_GATE_DEG = 30.0          # weapon_aim: the measured roll is kept only this near the clip-wide path
 WRIST_MOVE_MAX = 0.15         # weapon_aim: the face's roll may move the wrist at most this share of the forearm's length
 
@@ -1069,7 +1079,15 @@ def weapon_aim(anim, spec, aim):
     # 佐佐木 SwallowNest), then smoothed like the axis where the wrist still allows it.
     roll = [0.0] * keys
     roll_face = [None] * keys
+    side_off = []
     if side_axis and any(r['face'] for r in rows):
+        if spec.get('mesh') in EDGE_AXIS:
+            # A katana's measured edge, filtered like two_hand_fix's (smooth_faces) before the roll is read off it: the
+            # edge read off the tip's speed flips where a cut turns (katana 2026-11-18, 佐佐木 Critical3 126 degrees in
+            # one key, Hit, SwallowNest).
+            fs = smooth_faces([r['face'] for r in rows], [r['want'] for r in rows], loop_)
+            for r, f_ in zip(rows, fs):
+                r['face'] = f_
         side_w = q_rot(grip_q, side_axis)
         for k, r in enumerate(rows):
             if not r['face']:
@@ -1082,11 +1100,27 @@ def weapon_aim(anim, spec, aim):
                 cur, tgt = v_norm(cur), v_norm(tgt)
                 roll_face[k] = math.degrees(math.atan2(v_dot(v_cross(cur, tgt), a_), v_dot(cur, tgt)))
         rolled = lambda k, deg: q_mul(q_axis(rows[k]['want'], math.radians(deg)), q_ax[k])
+        # The path and the smoothing below run on the edge's own angle about the axis against a reference carried along
+        # it (parallel transport), not on the roll from the hand's axis-only turn: that turn is the shortest one onto the
+        # axis, and where the hand has to turn nearly 180 degrees it swaps sides from key to key, so a smooth roll on it
+        # was a jumping edge (katana 2026-11-18, 佐佐木 Hit, SwallowNest, Critical3: 60-130 degree steps). side_off[k] is the
+        # axis-only turn's side on that reference; roll = angle - side_off.
+        side_off, ref = [], None
+        for k, r in enumerate(rows):
+            a_ = v_norm(r['want'])
+            cur = q_rot(q_ax[k], side_w)
+            if ref is None:
+                ref = v_sub(cur, v_mul(a_, v_dot(cur, a_)))
+            ref = v_sub(ref, v_mul(a_, v_dot(ref, a_)))
+            ref = v_norm(ref) if v_len(ref) > 1e-6 else v_norm(v_cross(a_, (0.0, 0.0, 1.0)))
+            cur = v_sub(cur, v_mul(a_, v_dot(cur, a_)))
+            side_off.append(math.degrees(math.atan2(v_dot(v_cross(ref, cur), a_), v_dot(ref, cur))) if v_len(cur) > 1e-6 else (side_off[-1] if side_off else 0.0))
+        roll_face = [None if x is None else x + side_off[k] for k, x in enumerate(roll_face)]
         if share:
             def moved(k, deg):
                 r = rows[k]
                 was = v_add(r['pp'], q_rot(r['pq'], r['lp']))
-                return v_len(v_sub(wrist_share(rolled(k, deg), r['pq'], r['pp'], r['lp'], hand_rest)[1], was))
+                return v_len(v_sub(wrist_share(rolled(k, deg - side_off[k]), r['pq'], r['pp'], r['lp'], hand_rest)[1], was))
             cands = [15.0 * c - 180.0 for c in range(24)]
             dd = lambda x, y: abs((x - y + 180.0) % 360.0 - 180.0)
             unary = []
@@ -1095,7 +1129,9 @@ def weapon_aim(anim, spec, aim):
                 row_ = []
                 for c in cands:
                     m_ = moved(k, c)
-                    cost = 0.0 if m_ <= lim else 100.0 + m_
+                    # Soft (katana 2026-11-18, 佐佐木 Hit, SwallowNest: a hard wall made the path hop between the rolls
+                    # the wrist allows, 50-70 degrees a key): 50% past the limit costs as much as 90 degrees off.
+                    cost = WRIST_SOFT * max(0.0, m_ / max(lim, 1e-6) - 1.0)
                     if roll_face[k] is not None:
                         cost += dd(c, roll_face[k]) / 30.0
                     row_.append(cost)
@@ -1123,8 +1159,8 @@ def weapon_aim(anim, spec, aim):
             # Where the wrist cannot take a value, the feasible roll nearest to it on the arc back to the clip-wide choice
             # (玉子 Attack 2026-11-18: falling back to the 15-degree step outright twisted the bow 10-19 degrees a key
             # at the clip's end).
-            def nearest_ok(k, want, fallback):
-                lim = WRIST_MOVE_MAX * v_len(rows[k]['lp'])
+            def nearest_ok(k, want, fallback, slack=1.0):
+                lim = slack * WRIST_MOVE_MAX * v_len(rows[k]['lp'])
                 if moved(k, want) <= lim:
                     return want
                 span = (want - fallback + 180.0) % 360.0 - 180.0
@@ -1141,20 +1177,31 @@ def weapon_aim(anim, spec, aim):
             # The measured roll only where it stays near the clip-wide path: a cut's edge read off the tip's speed flips
             # 150-200 degrees in two or three keys where the swing turns (佐佐木 Attack 2026-11-18, katana session), and
             # the path above already declined to follow it.
+            # Faded rather than cut at the gate (a hard switch stepped the edge exactly 15-45 degrees a key, 佐佐木 2026-11-18):
+            # all of the measurement within ROLL_GATE_DEG of the path, none past twice that.
             target = []
             for k in range(keys):
                 f_ = roll_face[k]
-                near = f_ is not None and dd(f_, chosen[k]) <= ROLL_GATE_DEG
-                target.append(nearest_ok(k, f_, chosen[k]) if near else chosen[k])
+                if f_ is None:
+                    target.append(chosen[k])
+                    continue
+                w_ = min(1.0, max(0.0, (2.0 * ROLL_GATE_DEG - dd(f_, chosen[k])) / ROLL_GATE_DEG))
+                blend = chosen[k] + w_ * ((f_ - chosen[k] + 180.0) % 360.0 - 180.0)
+                target.append(nearest_ok(k, blend, chosen[k]))
             # Unwrapped against the clip-wide path so a measured value and a chosen one never meet 360 degrees apart.
             for k in range(keys):
                 target[k] = chosen[k] + ((target[k] - chosen[k] + 180.0) % 360.0 - 180.0)
             sm = smooth_angles_deg(target, loop_)
+            # The smoothed roll wherever the wrist moves at most twice the limit: holding the limit exactly key by key
+            # brought the hops back.
             for k in range(keys):
-                roll[k] = nearest_ok(k, sm[k], target[k])
+                roll[k] = nearest_ok(k, sm[k], target[k], WRIST_SLACK)
         else:
-            filled = [x if x is not None else 0.0 for x in roll_face]
+            filled = [x if x is not None else side_off[k] for k, x in enumerate(roll_face)]
             roll = smooth_angles_deg(filled, loop_)
+        # Back to the roll from the hand's axis-only turn.
+        roll = [x - side_off[k] for k, x in enumerate(roll)]
+        roll_face = [None if x is None else x - side_off[k] for k, x in enumerate(roll_face)]
         for k, r in enumerate(rows):
             if roll_face[k] is not None:
                 off = abs((roll[k] - roll_face[k] + 180.0) % 360.0 - 180.0)
@@ -1218,6 +1265,7 @@ def weapon_aim(anim, spec, aim):
                             'smooth_dev_deg_max': round(max(smooth_dev), 2) if smooth_dev else 0.0,
                             'roll_deg': [round(x, 1) for x in roll],
                             'roll_measured_deg': [None if x is None else round(x, 1) for x in roll_face],
+                            'roll_side_off_deg': [round(x, 1) for x in side_off] if side_off else None,
                             'hand_turn_deg_median': round(turns_sorted[len(turns) // 2], 1), 'hand_turn_deg_max': round(turns_sorted[-1], 1),
                             'axis_error_deg_max': max(errs), 'lines': lines, 'wrist_share': bool(share),
                             'wrist_left_deg_max': [max((w_[0] for w_ in wrist), default=0.0), max((abs(w_[1]) for w_ in wrist), default=0.0)],
