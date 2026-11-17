@@ -195,6 +195,43 @@ M.EXTRA_SLOTS={
     {slot='stage_attack',base='attack',start_pose=false,from='attack'},
     {slot='stage_volley',base='attack',start_pose=false,from='attack'},
   },
+  -- 變身大招 R 期間的片（2026-11-17 巡檢；使用者核准最少版 Grok：每位待機一支、R 期間普攻、暴擊、施法各一支）。
+  -- 三位 R 期間都改遠程，原本卻播空手近戰揮砍。待機（R 期間的 *_idle 沿用同一支待機影片）也是其他片的第一幀。
+  -- 不碰木頭人：遠程，從原地打向前方遠處的木頭人。
+  chosokabe_motochika={
+    {slot='demon_idle',base='idle',start_pose=false,from='idle',loop={min=30,max=75,blend=8}},
+    {slot='demon_attack',base='attack',motion='stays in place at a distance from the wooden training dummy, draws the right hand '
+      ..'back to the shoulder and snaps the open palm straight forward at the dummy, hurling a ball of demon fire from the hand '
+      ..'with a sharp whip of the whole arm and the body leaning into the throw, the arm ending fully extended toward the dummy. '
+      ..'Never walks to the dummy and never touches it'},
+    {slot='demon_critical',base='critical',motion='stays in place at a distance from the wooden training dummy, pulls both hands '
+      ..'back together beside the right hip, then drives both palms forward together at the dummy, launching a huge blast of fire '
+      ..'with a powerful recoil that pushes the whole body back half a step. Never walks to the dummy and never touches it'},
+    {slot='demon_cast',base='cast',motion='plants the feet wide, pulls both fists to the chest, then throws both arms forward '
+      ..'with open palms toward the front in one sharp casting gesture, the chest leaning forward'},
+  },
+  saito_yoshitatsu={
+    {slot='dragon_idle',base='idle',start_pose=false,from='idle',loop={min=30,max=75,blend=8}},
+    {slot='dragon_attack',base='attack',motion='stays in place at a distance from the wooden training dummy, sweeps both arms '
+      ..'back like folded wings, thrusts the head and chest forward and breathes a long stream of fire at the dummy, the mouth wide '
+      ..'open and the whole upper body pushing toward the dummy. Never walks to the dummy and never touches it'},
+    {slot='dragon_critical',base='critical',motion='stays in place at a distance from the wooden training dummy, rears up tall '
+      ..'with both arms spread wide like dragon wings, then lunges the whole upper body forward with a huge roaring breath of fire '
+      ..'at the dummy, both arms sweeping forward. Never walks to the dummy and never touches it'},
+    {slot='dragon_cast',base='cast',motion='spreads both arms wide like dragon wings and throws the head forward with a short '
+      ..'powerful roar toward the front, then pulls the arms in'},
+  },
+  shibata_katsuie={
+    {slot='oni_idle',base='idle',start_pose=false,from='idle',loop={min=30,max=75,blend=8}},
+    {slot='oni_attack',base='attack',motion='stays in place at a distance from the wooden training dummy, winds the right arm '
+      ..'far back over the shoulder and hurls a heavy stone overhand at the dummy with a huge powerful throw, the body twisting '
+      ..'through and the right arm ending pointing at the dummy. Never walks to the dummy and never touches it'},
+    {slot='oni_critical',base='critical',motion='stays in place at a distance from the wooden training dummy, lifts a huge '
+      ..'heavy boulder high over the head with both hands, then heaves it forward at the dummy with a massive two-handed '
+      ..'throw that bends the whole body forward. Never walks to the dummy and never touches it'},
+    {slot='oni_cast',base='cast',motion='stomps one foot hard on the floor and pounds the chest with both fists, roaring toward '
+      ..'the front with the chest open'},
+  },
   -- 阿市 Q 光鍊（3 秒引導）與 R 極光守護 (2026-11-16 巡檢 acceptance-oichi-r8 嚴 1: 兩腳大開的外八深蹲，要站姿施法／祈禱).
   -- Every take of hers starts from the wide fighting stance, so the arms come from the takes and the legs stand
   -- (M.STAND), no Grok: Q holds the cast's one hand forward (frames 30-170) as a loop for the whole channel; R raises
@@ -358,8 +395,10 @@ M.HEROES={
   baba_nobufusa={gender='male',build='stocky',weapon='great_spear',persona='a Takeda veteran who fought seventy battles without a wound',
     source='history',review={'weapon'}},
   chacha={gender='female',build='slim',weapon='fan',persona='the proud, imperious lady of Osaka castle',source='history',review={'weapon','role'}},
-  chosokabe_motochika={gender='male',build='athletic',weapon='great_spear',persona='the fiery lord of Shikoku who burns like a demon',
-    source='package; history',review={'weapon: melee that turns ranged'}},
+  -- 2026-11-17 B（變身大招 R 期間的片）：三位的模型與遊戲都沒有武器（Mixamo 空手揮砍），R 期間又改遠程，所以拍空手：
+  -- 長宗我部掌心擲鬼火、齋藤火龍吐息、柴田過肩重擲。之後若替他們加武器模型，再改回持武器的 style 重拍。
+  chosokabe_motochika={gender='male',build='athletic',weapon='unarmed',weight='medium',persona='the fiery lord of Shikoku who burns like a demon',
+    source='mesh (no weapon); history',review={'weapon: melee that turns ranged'}},
   date_masamune={gender='male',build='athletic',weapon='katana',persona='the one-eyed dragon, bold and flamboyant',source='mesh weapon_katana; history',
     -- 2026-11-15 特效驗收：Q、W 的舊片在遊戲裡像雙拳舉起的拳擊架式、刀在身後。Q 拔刀突進（刀在身前斜下），W 刀尖點地再向前
     -- 一揮放火。skill_retime：出手對齊特效（Q 的火約在施放後 0.6 秒沿路出現，W 的爆炸約 0.7 秒、新月早 0.08 秒）。
@@ -456,7 +495,7 @@ M.HEROES={
   saika_magoichi={gender='male',build='athletic',weapon='matchlock',persona='the cocky leader of the Saika gunners',source='mesh weapon_matchlock; history'},
   saito_dosan={gender='male',build='elder',weapon='katana',persona='the viper of Mino, a merchant who seized a province',source='history',review={'weapon'}},
   saito_tomonobu={gender='male',build='athletic',weapon='katana',persona='a loyal Uesugi general',source='history',review={'weapon','persona'}},
-  saito_yoshitatsu={gender='male',build='burly',weapon='katana',persona='a giant lord of Mino who becomes a fire dragon',source='package',review={'weapon'}},
+  saito_yoshitatsu={gender='male',build='burly',weapon='unarmed',weight='medium',persona='a giant lord of Mino who becomes a fire dragon',source='mesh (no weapon); package',review={'weapon'}},
   sakai_tadatsugu={gender='male',build='stocky',weapon='great_spear',persona='the first of the Tokugawa four heavenly kings, an unbreakable wall',
     source='package; history',review={'weapon'}},
   sakakibara_yasumasa={gender='male',build='athletic',weapon='katana',persona='a fierce, literate Tokugawa heavenly king',source='history',review={'weapon'}},
@@ -481,7 +520,7 @@ M.HEROES={
     }},
   sassa_narimasa={gender='male',build='athletic',weapon='katana',persona='a stubborn Oda general who crossed the mountains in winter',source='history',review={'weapon'}},
   sengoku_hidehisa={gender='male',build='burly',weapon='katana',persona='an unyielding warrior with a burning heart',source='package',review={'weapon'}},
-  shibata_katsuie={gender='male',build='burly',weapon='great_spear',persona='demon Shibata, the fiercest Oda general',source='history',review={'weapon'}},
+  shibata_katsuie={gender='male',build='burly',weapon='unarmed',weight='medium',persona='demon Shibata, the fiercest Oda general',source='mesh (no weapon); history',review={'weapon'}},
   shima_sakon={gender='male',build='athletic',weapon='katana',persona='demon Sakon, a blazing assassin',source='package; history',review={'weapon'}},
   shimazu_yoshihiro={gender='male',build='burly',weapon='war_axe',persona='the demon Shimazu, a savage southern warrior',source='mesh weapon_war_axe; history'},
   tachibana_dosetsu={gender='male',build='elder',weapon='katana',persona='the thunder god general who cut lightning',source='history'},
