@@ -3,7 +3,8 @@
 # weapon-in-mocap work (巡檢 2026-11-17: two sessions must not edit one file).
 #   rest(...)   the weapon hand and its forearm in the reference pose: the wrist's zero for the bend and twist check.
 #   armed(...)  per frame, the mounted weapon's two ends along its length (mesh X at the shaft's height) in the world, and
-#               the weapon hand, forearm and upper arm (使用者 2026-11-17「不需要 AI 的檢查方法」「每0.1秒一格」).
+#               the weapon hand, forearm and upper arm (使用者 2026-11-17「不需要 AI 的檢查方法」「每0.1秒一格」), the other
+#               hand and the chest, and the weapon mesh's world axes (a bow's string side, 2026-11-17 弓正反面).
 import unreal
 
 
@@ -34,4 +35,20 @@ def armed(weapon_comp, body_comp, bone, center_z):
     for b in (bone, 'lowerarm' + side, 'upperarm' + side):
         bt = body_comp.get_socket_transform(b, unreal.RelativeTransformSpace.RTS_WORLD)
         bones[b] = {'p': _v(bt.translation), 'q': _q(bt.rotation)}
-    return {'min_x': _v(ends[0]), 'max_x': _v(ends[1]), 'bones': bones}
+    # The mesh's own axes in the world and the body around it (2026-11-17 弓正反面): a bow's string is on its mesh +Z side,
+    # so the check can tell whether the string faces the archer (the drawing hand, the chest) or away.
+    other = 'hand_l' if side == '_r' else 'hand_r'
+    for b in (other, 'spine_03'):
+        try:
+            bt = body_comp.get_socket_transform(b, unreal.RelativeTransformSpace.RTS_WORLD)
+            bones[b] = {'p': _v(bt.translation), 'q': _q(bt.rotation)}
+        except Exception:
+            pass
+    o = t.transform_location(unreal.Vector(0.0, 0.0, 0.0))
+    axes = {}
+    for name, v in (('x', unreal.Vector(1.0, 0.0, 0.0)), ('y', unreal.Vector(0.0, 1.0, 0.0)), ('z', unreal.Vector(0.0, 0.0, 1.0))):
+        w = t.transform_location(v)
+        d = (w.x - o.x, w.y - o.y, w.z - o.z)
+        n = (d[0] ** 2 + d[1] ** 2 + d[2] ** 2) ** 0.5 or 1.0
+        axes[name] = (d[0] / n, d[1] / n, d[2] / n)
+    return {'min_x': _v(ends[0]), 'max_x': _v(ends[1]), 'bones': bones, 'axes': axes}

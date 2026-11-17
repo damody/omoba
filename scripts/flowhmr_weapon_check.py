@@ -347,6 +347,39 @@ def wrist(bones):
     return round(bend, 1), round(twist if twist <= 180 else 360 - twist, 1)
 
 
+def bow_face(rec):
+    # 弓正反面 (使用者 2026-11-15「玉子的弓拿反了」): the string (the mesh's +Z side, roll 180 turns it to the palm) faces the
+    # archer. Measured from the render's own geometry: the angle between the string side and the way from the bow's middle to
+    # the chest (and to the drawing hand), both taken square to the bow. Under 90 the string faces the body; over 90 it is the
+    # bow's back that does. None without the axes (a render before 2026-11-17).
+    axes, bones = rec.get('axes'), rec.get('bones') or {}
+    if not axes:
+        return None
+    m = [(rec['min_x'][i] + rec['max_x'][i]) / 2 for i in range(3)]
+    ax = [rec['max_x'][i] - rec['min_x'][i] for i in range(3)]
+    n = math.sqrt(sum(c * c for c in ax)) or 1.0
+    ax = [c / n for c in ax]
+
+    def to(p):
+        if p is None:
+            return None
+        d = [p[i] - m[i] for i in range(3)]
+        along = sum(d[i] * ax[i] for i in range(3))
+        d = [d[i] - along * ax[i] for i in range(3)]
+        dn = math.sqrt(sum(c * c for c in d))
+        if dn < 1e-3:
+            return None
+        z = axes['z']
+        return round(math.degrees(math.acos(max(-1.0, min(1.0, sum(z[i] * d[i] for i in range(3)) / dn)))), 1)
+    chest = (bones.get('spine_03') or {}).get('p')
+    draw = (bones.get('hand_r') or bones.get('hand_l') or {}).get('p')
+    hands = [b for b in ('hand_r', 'hand_l') if b in bones]
+    # The drawing hand is the one not holding the bow: the record's weapon hand comes first in its bones.
+    weapon_hand = next(iter(bones))
+    draw_b = next((b for b in hands if b != weapon_hand), None)
+    return to(chest), to(bones[draw_b]['p'] if draw_b else None)
+
+
 # ---- the checks ------------------------------------------------------------------------------------------------------------
 os.makedirs(a.out, exist_ok=True)
 keys = sorted(int(k) for k in armed)
@@ -411,12 +444,15 @@ for k in picks:
                  ('pass' if hi <= a.limit else ('fail' if lo > a.limit else 'view_sensitive'))))
     wr_ = wrist(armed[str(k)]['bones']) if armed[str(k)].get('bones') else None
     wrist_bad = bool(wr_ and (wr_[0] > a.wrist_bend or wr_[1] > a.wrist_twist))
+    face = bow_face(armed[str(k)]) if KIND == 'bow' else None
     rows.append({'clip_frame': k, 'source_frame': si, 'source_deg': None if sa is None else round(sa, 1),
                  'game_deg': None if ga is None else round(ga, 1), 'diff_deg': None if d is None else round(d, 1), 'status': status,
                  'diff_min_deg': None if lo is None else round(lo, 1), 'diff_max_deg': None if hi is None else round(hi, 1),
                  'source_from': ('track:' + str(thow)) if use_track else ('picture' if line else None),
                  'track_deg': None if td is None else round(td, 1),
                  'picture_vs_track_deg': None if (td is None or not line) else round(diff(angle(*line['ends']), td), 1),
+                 'string_to_chest_deg': face[0] if face else None, 'string_to_draw_hand_deg': face[1] if face else None,
+                 'string_away': bool(face and face[0] is not None and face[0] > 90.0),
                  'wrist_bend_deg': wr_[0] if wr_ else None, 'wrist_twist_deg': wr_[1] if wr_ else None, 'wrist_over': wrist_bad})
     # The picture: source with its line (green), game with the weapon's line (red) and the source's angle beside it (green).
     sc = H / frame.shape[0]
@@ -452,6 +488,8 @@ for k in picks:
     txt = f'原片 {sa:.1f}°' if sa is not None else '原片 —'
     txt += f'   遊戲 {ga:.1f}°' if ga is not None else '   遊戲 —'
     txt += f'   差 {d:.1f}°（視角±{a.view_spread}°內 {lo:.0f}～{hi:.0f}°）' if d is not None else ''
+    if face and face[0] is not None:
+        txt += f'   弦朝胸 {face[0]:.0f}°' + ('（弓背朝內，拿反）' if face[0] > 90 else '')
     if wr_:
         txt += f'   手腕 彎{wr_[0]:.0f}° 扭{wr_[1]:.0f}°' + ('（超出人體範圍）' if wrist_bad else '')
     dr.text((10, 34), txt + '    綠：原片木條　紅：遊戲武器', font=font(20), fill=(255, 120, 120) if wrist_bad else (255, 255, 255))
@@ -479,7 +517,10 @@ summary = {'clip': a.name, 'hero': a.hero, 'limit_deg': a.limit, 'checked': len(
            'failed_frames': [r['clip_frame'] for r in fails], 'unsure_frames': [r['clip_frame'] for r in unsure],
            'wrist_over_frames': [r['clip_frame'] for r in rows if r['wrist_over']],
            'wrist_limits_deg': {'bend': a.wrist_bend, 'twist': a.wrist_twist},
+           'string_away_frames': [r['clip_frame'] for r in rows if r['string_away']],
+           'string_to_chest_deg_max': max((r['string_to_chest_deg'] for r in rows if r['string_to_chest_deg'] is not None), default=None),
            'max_diff_deg': max((r['diff_deg'] for r in rows if r['diff_deg'] is not None), default=None), 'mirror_source': mirror}
 json.dump({'summary': summary, 'rows': rows}, open(os.path.join(a.out, f'{a.name}_檢核.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 print(f"weapon check {a.name}: {summary['passed']}/{len(rows)} pass, fail {summary['failed_frames']}, unsure {summary['unsure_frames']}, "
-      f"max {summary['max_diff_deg']}, wrist over {summary['wrist_over_frames']}")
+      f"max {summary['max_diff_deg']}, wrist over {summary['wrist_over_frames']}"
+      + (f", string away {summary['string_away_frames']} (max {summary['string_to_chest_deg_max']})" if KIND == 'bow' else ''))
