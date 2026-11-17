@@ -141,29 +141,32 @@ return function(ctx)
   -- other side made up for the rigs' rolled hand bones (使用者 2026-11-15「所有角色的武器都拿歪了」).
   -- material names a build-time colour variant (manifest recolors, scripts/recolor_characters.lua): the dark iron
   -- axe and black-lacquered spear are lightened ('bright') and made a little larger so they read at MOBA distance.
+  -- 使用者 2026-11-18「縮小遊戲武器」: length/grip set to the source videos' proportion (whole length / head height, within
+  -- 10%; flowhmr_weapon_check.py summary.size, docs/character_pipeline/weapon-groups.md). Grips from each weapon session's
+  -- measurement (fist clear of a katana's guard; a gun's two hands, about 19 cm apart). Unmeasured heroes take their group's.
   local weapons={
-    saika_magoichi={mesh='weapon_matchlock',hand='hand_r',length=1.0,grip=-0.30,center_z=13.3,along='fingers'},
+    saika_magoichi={mesh='weapon_matchlock',hand='hand_r',length=0.44,grip=-0.09,center_z=13.3,along='fingers'},
     -- sets: a slot set's own weapon (attachment <set>_weapon), worn by the held one while the set plays.
-    date_masamune={mesh='weapon_katana',hand='hand_r',length=0.95,grip=-0.25,center_z=6.0,roll=180,
-      sets={gun={mesh='weapon_matchlock',hand='hand_r',length=1.0,grip=-0.30,center_z=13.3,along='fingers'}}},
-    asai_nagamasa={mesh='weapon_katana',hand='hand_r',length=0.95,grip=-0.25,center_z=6.0,roll=180},
+    date_masamune={mesh='weapon_katana',hand='hand_r',length=0.46,grip=-0.27,center_z=6.0,roll=180,
+      sets={gun={mesh='weapon_matchlock',hand='hand_r',length=0.44,grip=-0.09,center_z=13.3,along='fingers'}}},
+    asai_nagamasa={mesh='weapon_katana',hand='hand_r',length=0.46,grip=-0.27,center_z=6.0,roll=180},
     murakami_yoshikiyo={mesh='weapon_war_axe',hand='hand_r',length=1.1,grip=-0.35,center_z=20.4,material={slot='tripo_mat_a262ff90',variant='bright'}},
-    honda_tadakatsu={mesh='weapon_tonbokiri',hand='hand_r',length=2.2,grip=-0.15,center_z=3.3,material={slot='tripo_mat_c3c8b4ec',variant='bright'}},
-    sanada_yukimura={mesh='weapon_jumonji',hand='hand_r',length=1.7,grip=-0.15,center_z=10.3},
+    honda_tadakatsu={mesh='weapon_tonbokiri',hand='hand_r',length=1.09,grip=-0.09,center_z=3.3,material={slot='tripo_mat_c3c8b4ec',variant='bright'}},
+    sanada_yukimura={mesh='weapon_jumonji',hand='hand_r',length=1.22,grip=-0.35,center_z=10.3},
     inahime={mesh='weapon_yumi',hand='hand_l',length=1.25,grip=-0.05,center_z=9.0,twist=40},
     -- A bow's string is on its +Z side (the limbs bulge toward its bottom face): roll=180 turns the string to the palm,
     -- toward the archer, and the back of the bow out (使用者 2026-11-15「玉子的弓拿反了」).
-    tamako={mesh='weapon_hankyu',hand='hand_l',length=0.9,grip=0,center_z=10.1,roll=180},
+    tamako={mesh='weapon_hankyu',hand='hand_l',length=0.57,grip=0,center_z=10.1,roll=180},
     -- The eleventh-of-November heroes share the existing weapon models.
-    sasaki_kojiro={mesh='weapon_katana',hand='hand_r',length=1.15,grip=-0.40,center_z=6.0,roll=180},
-    tokugawa_ieyasu={mesh='weapon_katana',hand='hand_r',length=0.95,grip=-0.40,center_z=6.0,roll=180},
-    yamagata_masakage={mesh='weapon_katana',hand='hand_r',length=0.95,grip=-0.40,center_z=6.0,roll=180},
+    sasaki_kojiro={mesh='weapon_katana',hand='hand_r',length=0.41,grip=-0.27,center_z=6.0,roll=180},
+    tokugawa_ieyasu={mesh='weapon_katana',hand='hand_r',length=0.41,grip=-0.27,center_z=6.0,roll=180},
+    yamagata_masakage={mesh='weapon_katana',hand='hand_r',length=0.45,grip=-0.27,center_z=6.0,roll=180},
     -- 使用者 2026-11-15「上杉謙信沒拿刀」: the first-version body swings Mx_Sword_* empty-handed without it.
-    uesugi_kenshin={mesh='weapon_katana',hand='hand_r',length=0.95,grip=-0.40,center_z=6.0,roll=180},
+    uesugi_kenshin={mesh='weapon_katana',hand='hand_r',length=0.47,grip=-0.27,center_z=6.0,roll=180},
     -- Held in both hands (Mx_Axe2_*): the right fist is up the haft, the head on its thumb side, with room for the left below it.
     okuma_tomohide={mesh='weapon_war_axe',hand='hand_r',length=1.1,grip=-0.15,center_z=20.4},
-    maeda_toshiie={mesh='weapon_jumonji',hand='hand_r',length=1.7,grip=-0.15,center_z=10.3},
-    maeda_keiji={mesh='weapon_tonbokiri',hand='hand_r',length=2.2,grip=-0.15,center_z=3.3},
+    maeda_toshiie={mesh='weapon_jumonji',hand='hand_r',length=1.22,grip=-0.35,center_z=10.3},
+    maeda_keiji={mesh='weapon_tonbokiri',hand='hand_r',length=1.09,grip=-0.09,center_z=3.3},
     kojima_sadaoki={mesh='weapon_war_axe',hand='hand_r',length=1.1,grip=-0.15,center_z=20.4},
     shimazu_yoshihiro={mesh='weapon_war_axe',hand='hand_r',length=1.25,grip=-0.15,center_z=20.4},
     -- A pistol in each hand, fired in turn (attack_left, Mx_Pistol_Fire_R and _L).
