@@ -239,6 +239,14 @@ end
 
 **光環**：被動 `passive.aura = { radius, team, status = "<給的狀態>", linger }`，被給的狀態另外宣告。
 
+**多個來源同時打同一個目標的命中 cue**：同一個 tick 裡，`id` 和 `at` 都相同的 cue 只播一次。這是伺服器投影的規則（`omoba-core/src/runtime/team_projector.rs` 的 `project_cue`），判斷時不看來源。召喚物、障壁、多段單位身上的狀態，如果用 `on_attack_hit` 寫命中 cue，而且 `at = "event.target"`，同一個 tick 一起命中時，畫面上只剩一個。命中 cue 改成綁在打出這一下的單位上，目標寫在 `to`，特效再用 `User.To` 畫在受擊者身上：
+
+```lua
+on_attack_hit = { { op = "cue", id = "x01e_hit", at = "self", to = "event.target" } },
+```
+
+要畫在目標身上的特效（濺血、命中閃光），粒子位置寫成 `Engine.Owner.Position + (User.To - Engine.Owner.Position)`，見 `scripts/fx_gen/effects_c18_c24.lua` 的 `c23e_wall_blood`。實例：玉子 R 的致命箭矢（`c15t_arrow_hit`，十支同一個 tick 命中）、加藤清正的障壁（`c23e_wall_hit_blood`）。單一攻擊者一個 tick 只打一下，`at = "event.target"` 不受影響。
+
 ## 6. 寫不出來時怎麼辦
 
 順序：
