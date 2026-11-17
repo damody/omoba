@@ -37,12 +37,14 @@ ap.add_argument('--kind', choices=('auto', 'line', 'bow'), default='auto', help=
 ap.add_argument('--gross', type=float, default=30.0, help='a difference over this from FlowHMR view fails, never undecided (巡檢 2026-11-17)')
 ap.add_argument('--min-pass', type=float, default=10 / 13, help='share of checked frames that must pass for the clip to pass (玉子的標準 10/13)')
 ap.add_argument('--soft-max', type=float, default=1 / 3, help='largest share of pass_view + picture-disagreed frames for the clip to pass (巡檢 2026-11-17)')
+ap.add_argument('--end-on', type=float, default=20.0, help='a prop this close to the line of sight (degrees) in both game and source is compared in 3D')
 ap.add_argument('--view-spread', type=int, default=20, help='degrees round the hero the view may be off; the check holds over all of it')
 ap.add_argument('--align', action='store_true', help='pick the view from diag-yaw silhouettes (writes <diag>/<clip>-<hero>-yaw/align.json)')
 ap.add_argument('--prop-track', default='auto', help='a weapon-mocap prop track (omoba.flowhmr-prop-track.v2) whose img_deg stands in where '
                 'the picture finds only part of the prop; auto = target/flowhmr/prop/<name>.json when it has img_deg, none = never')
 ap.add_argument('--frames-dir', default=None, help='the diag render (default target/flowhmr/diag/<name>-<hero>)')
 a = ap.parse_args()
+END_ON = a.end_on
 
 FONT = 'C:/Windows/Fonts/msjh.ttc'
 KIND = a.kind if a.kind != 'auto' else ('bow' if a.hero in ('tamako', 'inahime') else 'line')
@@ -416,12 +418,43 @@ usual = found[len(found) // 2] if found else 0.0
 # The bow's chord from weapon-mocap's prop track (2026-11-17): its bow finder splits the limbs by the arrow line through
 # the grip, so it holds at full draw, where this picture finder sees half a limb. img_deg is on the unmirrored source.
 track = None
+TRACK_CAM = None
 track_path = (os.path.join(WORK, 'prop', a.name + '.json') if a.prop_track == 'auto' else a.prop_track) if a.prop_track != 'none' else None
 if track_path and os.path.isfile(track_path):
     t_ = json.load(open(track_path, encoding='utf-8'))
     # A bow's chord, or (once weapon-mocap writes img_deg for them, 2026-11-17) a blade's, spear's or axe's line.
     if t_.get('schema') == 'omoba.flowhmr-prop-track.v2' and any(r_.get('img_deg') is not None for r_ in t_['rows']):
         track = t_['rows']
+        TRACK_CAM = t_.get('camera') if isinstance(t_.get('camera'), list) and len(t_['camera']) == 5 else None
+
+
+def source_view_deg(k):
+    # The source prop axis against the camera's line of sight (0 = end on to the lens): the track's world direction in its
+    # own fitted camera (flowhmr_prop_track.py camera(): rx(pitch) @ diag(-1,-1,1) @ ry(yaw)), against the optical axis.
+    ti = round(source_frame30(k))
+    if not track or TRACK_CAM is None or ti >= len(track) or track[ti].get('how') != 'measured' or not track[ti].get('world'):
+        return None
+    yaw, pitch = TRACK_CAM[0], TRACK_CAM[1]
+    c, s_ = math.cos(yaw), math.sin(yaw)
+    cp, sp = math.cos(pitch), math.sin(pitch)
+    w = track[ti]['world']
+    v = (c * w[0] + s_ * w[2], w[1], -s_ * w[0] + c * w[2])          # ry
+    v = (-v[0], -v[1], v[2])                                          # base
+    v = (v[0], cp * v[1] - sp * v[2], sp * v[1] + cp * v[2])          # rx
+    n = math.sqrt(sum(x * x for x in v)) or 1.0
+    return math.degrees(math.acos(min(1.0, abs(v[2]) / n)))
+
+
+def game_view_deg(rec, c=None):
+    # The mounted weapon's axis against the render camera's line of sight to its middle.
+    c = c or cam
+    a0, a1 = rec['min_x'], rec['max_x']
+    ax = [a1[i] - a0[i] for i in range(3)]
+    mid = [(a0[i] + a1[i]) / 2 for i in range(3)]
+    ray = [mid[i] - c['p'][i] for i in range(3)]
+    na = math.sqrt(sum(x * x for x in ax)) or 1.0
+    nr = math.sqrt(sum(x * x for x in ray)) or 1.0
+    return math.degrees(math.acos(min(1.0, abs(sum(ax[i] * ray[i] for i in range(3))) / (na * nr))))
 
 
 def recoil_deg(k):
@@ -484,9 +517,15 @@ for k in picks:
     # 刀尖在哪一側 (巡檢 2026-11-17: 佐佐木 five clips held the blade the wrong way round, which a 0-180 line never shows):
     # the game's tip is the end farther from the weapon hand, the source's the end farther from the grip (the track's gpx,
     # the hands; katana-mocap's rule), else the track's own pointing. Over 90 degrees apart, the weapon is reversed.
+    # 槍口正對鏡頭 (火槍 session 2026-11-17, 雜賀 SaikaCorps 15-33): a prop end on to the camera shrinks to a dot and its
+    # screen angle means nothing. Both ends of the comparison under END_ON degrees off the line of sight: compare those
+    # angles in 3D instead (the game's from the render camera, the source's from the track's fitted camera).
+    gview = game_view_deg(armed[str(k)]) if KIND != 'bow' else None
+    sview = source_view_deg(k) if KIND != 'bow' else None
+    end_on = bool(gview is not None and sview is not None and gview < END_ON and sview < END_ON)
     tip_diff = gdir = sdir = None
     tip_how = None
-    if KIND != 'bow' and g0 and g1:
+    if KIND != 'bow' and g0 and g1 and not end_on:
         rec = armed[str(k)]
         hand = next(iter(rec.get('bones') or {}), None)
         hp = (rec['bones'][hand]['p'] if hand else None)
@@ -534,6 +573,8 @@ for k in picks:
     else:
         status = 'no_source_line' if line is None else ('ambiguous' if line['ambiguous'] else ('partial' if partial else
                  ('pass' if hi <= a.limit else ('fail' if lo > a.limit else 'view_sensitive'))))
+    if end_on:
+        status = 'end_on_pass' if abs(gview - sview) <= a.limit else 'fail'
     tip_reversed = bool(tip_diff is not None and tip_diff > 90.0)
     if tip_reversed:
         status = 'fail'
@@ -558,7 +599,8 @@ for k in picks:
                  'source_from': ('track:' + str(thow) + (' (picture disagreed)' if disagrees else '')) if use_track else ('picture' if line else None),
                  'track_deg': None if td is None else round(td, 1),
                  'picture_vs_track_deg': None if (td is None or not line) else round(diff(angle(*line['ends']), td), 1),
-                 'recoil_deg': recoil, 'picture_disagreed': disagrees, 'tip_diff_deg': tip_diff, 'tip_reversed': tip_reversed,
+                 'recoil_deg': recoil, 'picture_disagreed': disagrees,
+                 'view_deg_game': None if gview is None else round(gview, 1), 'view_deg_source': None if sview is None else round(sview, 1), 'end_on': end_on, 'tip_diff_deg': tip_diff, 'tip_reversed': tip_reversed,
                  'tip_dir_source': None if sdir is None else round(sdir, 1), 'tip_dir_game': None if gdir is None else round(gdir, 1),
                  'tip_dir_track': None if track_dir(k)[0] is None else round(track_dir(k)[0], 1), 'tip_how': tip_how,
                  'string_to_chest_deg': face[0] if face else None, 'string_to_draw_hand_deg': face[1] if face else None,
@@ -588,12 +630,13 @@ for k in picks:
             ux, uy = math.cos(math.radians(sa)), -math.sin(math.radians(sa))
             cv2.line(right, (int(mx - ux * half), int(my - uy * half)), (int(mx + ux * half), int(my + uy * half)), (0, 220, 0), 2)
     tile = np.hstack([left, np.full((H, 6, 3), 40, np.uint8), right])
-    colour = {'pass': (60, 200, 60), 'fail': (60, 60, 255), 'ambiguous': (0, 200, 255), 'partial': (0, 200, 255), 'view_sensitive': (0, 200, 255), 'no_source_line': (160, 160, 160), 'recoil': (200, 160, 60), 'pass_view': (140, 220, 140)}[status]
+    colour = {'pass': (60, 200, 60), 'fail': (60, 60, 255), 'ambiguous': (0, 200, 255), 'partial': (0, 200, 255), 'view_sensitive': (0, 200, 255), 'no_source_line': (160, 160, 160), 'recoil': (200, 160, 60), 'pass_view': (140, 220, 140), 'end_on_pass': (140, 220, 140)}[status]
     tile = cv2.copyMakeBorder(tile, 6, 6, 6, 6, cv2.BORDER_CONSTANT, value=colour)
     pil = Image.fromarray(cv2.cvtColor(np.vstack([np.zeros((64, tile.shape[1], 3), np.uint8), tile]), cv2.COLOR_BGR2RGB))
     dr = ImageDraw.Draw(pil)
     verdict = {'pass': '通過', 'fail': f'超過 {a.limit:g}°', 'ambiguous': '原片偵測有歧義（另一條長木條）', 'partial': '原片只偵測到一部分（不採計）', 'view_sensitive': '視角敏感（不下結論）', 'no_source_line': '原片找不到木條',
                'recoil': f'刻意後座 {recoil}°（使用者要求，不算失敗）',
+               'end_on_pass': f'【注意】正對鏡頭，改比 3D（遊戲 {gview:.0f}°、原片 {sview:.0f}°）通過' if end_on else '',
                'pass_view': f'【注意】視角下通過（FlowHMR 視角 ≤{a.limit:g}°，±{a.view_spread}° 內有超過）'}[status]
     if disagrees:
         verdict += '　【注意】畫面與追蹤不一致，改用追蹤'
@@ -630,7 +673,8 @@ with open(os.path.join(a.out, f'{a.name}_檢核.csv'), 'w', newline='', encoding
 fails = [r for r in rows if r['status'] == 'fail']
 unsure = [r for r in rows if r['status'] in ('ambiguous', 'partial', 'view_sensitive', 'no_source_line')]
 summary = {'clip': a.name, 'hero': a.hero, 'limit_deg': a.limit, 'checked': len(rows),
-           'passed': sum(1 for r in rows if r['status'] in ('pass', 'pass_view')),
+           'passed': sum(1 for r in rows if r['status'] in ('pass', 'pass_view', 'end_on_pass')),
+           'end_on_frames': [r['clip_frame'] for r in rows if r['status'] == 'end_on_pass'],
            'passed_every_view': sum(1 for r in rows if r['status'] == 'pass'),
            'passed_at_view_frames': [r['clip_frame'] for r in rows if r['status'] == 'pass_view'],
            'failed_frames': [r['clip_frame'] for r in fails], 'recoil_frames': [r['clip_frame'] for r in rows if r['status'] == 'recoil'], 'unsure_frames': [r['clip_frame'] for r in unsure],
@@ -644,7 +688,7 @@ summary = {'clip': a.name, 'hero': a.hero, 'limit_deg': a.limit, 'checked': len(
            'max_diff_deg': max((r['diff_deg'] for r in rows if r['diff_deg'] is not None), default=None), 'mirror_source': mirror}
 # The clip's verdict (玉子的標準 and 巡檢 2026-11-17): no failed frame, enough passes, and the soft passes (pass_view, or a
 # source taken from the track because the picture disagreed) at most --soft-max of the frames, or a human looks first.
-soft = sorted(set(summary['passed_at_view_frames']) | set(summary['picture_disagreed_frames']))
+soft = sorted(set(summary['passed_at_view_frames']) | set(summary['picture_disagreed_frames']) | set(summary['end_on_frames']))
 reasons = []
 if summary['failed_frames']:
     reasons.append(f"失敗格 {summary['failed_frames']}")
