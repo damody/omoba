@@ -442,7 +442,8 @@ def source_view_deg(k):
     v = (-v[0], -v[1], v[2])                                          # base
     v = (v[0], cp * v[1] - sp * v[2], sp * v[1] + cp * v[2])          # rx
     n = math.sqrt(sum(x * x for x in v)) or 1.0
-    return math.degrees(math.acos(min(1.0, abs(v[2]) / n)))
+    # Signed too: the track's world runs from the grip to the tip; camera +z is away from the lens.
+    return math.degrees(math.acos(min(1.0, abs(v[2]) / n))), ('away' if v[2] > 0 else 'toward')
 
 
 def game_view_deg(rec, c=None):
@@ -521,7 +522,20 @@ for k in picks:
     # screen angle means nothing. Both ends of the comparison under END_ON degrees off the line of sight: compare those
     # angles in 3D instead (the game's from the render camera, the source's from the track's fitted camera).
     gview = game_view_deg(armed[str(k)]) if KIND != 'bow' else None
-    sview = source_view_deg(k) if KIND != 'bow' else None
+    _sv = source_view_deg(k) if KIND != 'bow' else None
+    sview, s_toward = _sv if _sv else (None, None)
+    # The game's tip (the end farther from the weapon hand) toward the lens or away from it, for the manual check of end-on
+    # frames (巡檢 2026-11-17: 槍口朝鏡頭或背向鏡頭要一致).
+    g_toward = None
+    if gview is not None:
+        rec_ = armed[str(k)]
+        hand_ = next(iter(rec_.get('bones') or {}), None)
+        if hand_:
+            hp_ = rec_['bones'][hand_]['p']
+            d2 = lambda q: sum((q[i] - hp_[i]) ** 2 for i in range(3))
+            tip_, butt_ = (rec_['max_x'], rec_['min_x']) if d2(rec_['max_x']) >= d2(rec_['min_x']) else (rec_['min_x'], rec_['max_x'])
+            dot = sum((tip_[i] - butt_[i]) * cam['x'][i] for i in range(3))
+            g_toward = 'away' if dot > 0 else 'toward'
     end_on = bool(gview is not None and sview is not None and gview < END_ON and sview < END_ON)
     tip_diff = gdir = sdir = None
     tip_how = None
@@ -600,7 +614,8 @@ for k in picks:
                  'track_deg': None if td is None else round(td, 1),
                  'picture_vs_track_deg': None if (td is None or not line) else round(diff(angle(*line['ends']), td), 1),
                  'recoil_deg': recoil, 'picture_disagreed': disagrees,
-                 'view_deg_game': None if gview is None else round(gview, 1), 'view_deg_source': None if sview is None else round(sview, 1), 'end_on': end_on, 'tip_diff_deg': tip_diff, 'tip_reversed': tip_reversed,
+                 'view_deg_game': None if gview is None else round(gview, 1), 'view_deg_source': None if sview is None else round(sview, 1), 'end_on': end_on,
+                 'muzzle_game': g_toward, 'muzzle_source': s_toward, 'tip_diff_deg': tip_diff, 'tip_reversed': tip_reversed,
                  'tip_dir_source': None if sdir is None else round(sdir, 1), 'tip_dir_game': None if gdir is None else round(gdir, 1),
                  'tip_dir_track': None if track_dir(k)[0] is None else round(track_dir(k)[0], 1), 'tip_how': tip_how,
                  'string_to_chest_deg': face[0] if face else None, 'string_to_draw_hand_deg': face[1] if face else None,
@@ -636,7 +651,8 @@ for k in picks:
     dr = ImageDraw.Draw(pil)
     verdict = {'pass': '通過', 'fail': f'超過 {a.limit:g}°', 'ambiguous': '原片偵測有歧義（另一條長木條）', 'partial': '原片只偵測到一部分（不採計）', 'view_sensitive': '視角敏感（不下結論）', 'no_source_line': '原片找不到木條',
                'recoil': f'刻意後座 {recoil}°（使用者要求，不算失敗）',
-               'end_on_pass': f'【注意】正對鏡頭，改比 3D（遊戲 {gview:.0f}°、原片 {sview:.0f}°）通過' if end_on else '',
+               'end_on_pass': (f'【注意】正對鏡頭，改比 3D（遊戲 {gview:.0f}°、原片 {sview:.0f}°）通過；刀尖 遊戲'
+                               f'{"朝鏡頭" if g_toward == "toward" else "背向"}／原片{"朝鏡頭" if s_toward == "toward" else "背向"}') if end_on else '',
                'pass_view': f'【注意】視角下通過（FlowHMR 視角 ≤{a.limit:g}°，±{a.view_spread}° 內有超過）'}[status]
     if disagrees:
         verdict += '　【注意】畫面與追蹤不一致，改用追蹤'
