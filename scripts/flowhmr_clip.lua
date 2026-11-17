@@ -581,7 +581,9 @@ function steps.add_to_game()
         added[#added].weapon_aim={bone=w.bone,translation_cm=w.translation_cm,rotation_deg=w.rotation_deg,scale=w.scale,
           torso=aim.torso,face=aim.face,
           -- A bow's string side measured on its mesh (flowhmr_ue_retarget.py mesh_string_side), not a vote in C++.
-          side_axis=aim.side_from=='mesh'and aim.side_axis or nil}
+          side_axis=aim.side_from=='mesh'and aim.side_axis or nil,
+          -- A blade's tip end from its mesh (flowhmr_ue_retarget.py TIP_SIGN), not the vote.
+          tip_sign=aim.tip_from=='mesh'and aim.tip_sign or nil}
         print(('flowhmr add-to-game: %s weapon aim on %s, %d keys'):format(clip,w.bone,#aim.torso))
       end
     end

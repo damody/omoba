@@ -235,6 +235,8 @@ PALM = (0.0, -7.0, 0.0)
 # along +X; across it the -Z side is thin (0.25-0.35 mesh units thick, the edge) and the +Z side thick (0.85, the back),
 # and the tip curves toward +Z (the back): the edge is -Z (measured on the imported mesh's vertices, 2026-11-17).
 EDGE_AXIS = {'weapon_katana': (0.0, 0.0, -1.0)}
+# Which end of a mesh's X the tip is at, where the mesh says so (weapon_katana: the blade runs along +X, as measured above).
+TIP_SIGN = {'weapon_katana': 1.0}
 
 
 def fist_frame(hero, hand):
@@ -888,6 +890,11 @@ def weapon_aim(anim, spec, aim):
     # points that way more often (the mount's own design).
     axis = lambda q: q_rot(q, q_rot(grip_q, (1.0, 0.0, 0.0)))
     sign = 1.0 if sum(v_dot(axis(r['q']), r['want']) for r in rows) >= 0 else -1.0
+    # A blade's tip is its mesh's, never a vote (佐佐木 SwallowNest 2026-11-17: the vote took the pommel for the tip in 5 of
+    # 15 clips, the blade pointing down where the video's points up; the 0-180 degree picture check cannot see it).
+    tip_from = 'vote'
+    if spec.get('mesh') in TIP_SIGN:
+        sign, tip_from = TIP_SIGN[spec['mesh']], 'mesh'
     # A bow's string side: measured on the mesh where it can be (mesh_string_side); otherwise the mesh's Z (its bend) one
     # way or the other, the way the clip's poses already lean.
     side_axis, side_from = None, None
@@ -984,7 +991,7 @@ def weapon_aim(anim, spec, aim):
             tgt = v_sub(rows[i]['face'], v_mul(a_, v_dot(rows[i]['face'], a_)))
             if v_len(cur) > 1e-4 and v_len(tgt) > 1e-4:
                 side_errs.append(round(math.degrees(math.acos(max(-1.0, min(1.0, v_dot(v_norm(cur), v_norm(tgt)))))), 2))
-    result['weapon_aim'] = {'bone': bone, 'keys': keys, 'tip_sign': sign, 'side_axis': side_axis, 'side_from': side_from,
+    result['weapon_aim'] = {'bone': bone, 'keys': keys, 'tip_sign': sign, 'tip_from': tip_from, 'side_axis': side_axis, 'side_from': side_from,
                             'side_error_deg_max': max(side_errs) if side_errs else None,
                             # Keys whose face rolled off the measured one to keep the wrist in place, and by how much.
                             'face_shift_deg': {str(i): d_ for i, d_ in enumerate(face_shift) if d_},
