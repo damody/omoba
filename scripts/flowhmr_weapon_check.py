@@ -18,6 +18,7 @@ import csv
 import json
 import math
 import os
+import re
 
 import cv2
 import numpy as np
@@ -50,6 +51,21 @@ END_ON = a.end_on
 
 FONT = 'C:/Windows/Fonts/msjh.ttc'
 KIND = a.kind if a.kind != 'auto' else ('bow' if a.hero in ('tamako', 'inahime') else 'line')
+
+
+def _hero_weapon(hero):
+    # The hero's weapon as flowhmr_styles.lua names it (great_spear, cross_spear, naginata, staff, katana, ...).
+    try:
+        txt = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'flowhmr_styles.lua'), encoding='utf-8').read()
+    except OSError:
+        return None
+    m = re.search(r'(?m)^\s*' + re.escape(hero) + r"=\{[^\n]*?weapon='([a-z_]+)'", txt)
+    return m.group(1) if m else None
+
+
+# Pole weapons held two hands apart (弓 session 2026-11-18, 本多 Attack2 / Cast): the front hand by the head is normal, so
+# the grip says nothing about which end is the tip; the track (and the picture-checked flip test) decides alone.
+POLE = _hero_weapon(a.hero) in ('great_spear', 'cross_spear', 'naginata', 'staff')
 
 
 def font(size):
@@ -726,7 +742,9 @@ for k in picks:
                 if tdir is not None:
                     a0 = heading(e0, e1)
                     by_track = a0 if min(abs(a0 - tdir) % 360.0, 360.0 - abs(a0 - tdir) % 360.0) <= 90.0 else (a0 + 180.0) % 360.0
-                if gpx is not None:
+                # The grip names the tip only when it sits clearly toward one end: a spear held mid-shaft (本多 Attack2, gpx on
+                # the front hand at 44% of the line) leaves both ends about as far, and its word is noise.
+                if gpx is not None and not POLE and max(math.dist(e0, gpx), math.dist(e1, gpx)) >= 1.5 * max(1.0, min(math.dist(e0, gpx), math.dist(e1, gpx))):
                     far, near = (e1, e0) if math.dist(e1, gpx) >= math.dist(e0, gpx) else (e0, e1)
                     by_grip = heading(near, far)
                 # Two cues for which end is the tip: the track's pointing and the end away from the grip. The game's motion
