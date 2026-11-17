@@ -1196,7 +1196,9 @@ def track_line():
         # Where both frames show a long run of the blade (lying across the picture, not at the camera), its tip does not
         # swap ends on the picture from one frame to the next: going through the view axis to swap them is cheap in 3D
         # but not what the video shows (佐佐木 Attack 2026-11-17, frames 48-50 and 64-66).
-        if args.kind != 'blade' or gap > 2:
+        # A spear too (本多 Idle 2026-11-18, spear session: frame 18 swapped ends and back in three 40-degree steps through
+        # the view axis, under FAST_COST's 40 degrees a frame, while the picture held the spear level at 178 degrees).
+        if args.kind not in ('blade', 'spear') or gap > 2:
             return 0.0
         both = min(ci, cp_)
         if both < 0.5:
