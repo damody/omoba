@@ -463,6 +463,11 @@ for k in picks:
                  ('pass' if hi <= a.limit else ('fail' if lo > a.limit else 'view_sensitive'))))
     if recoil and status in ('fail', 'view_sensitive'):
         status = 'recoil'
+    # 視角下通過 (2026-11-17, katana2h 淺井: a blade pointed near the camera swings 1-57 degrees on screen over +-20): the view
+    # FlowHMR saw is the best guess of the video's, so a frame within the limit from it passes, counted apart from the
+    # frames that pass from every view. One over the limit from FlowHMR's own view stays undecided.
+    if status == 'view_sensitive' and d is not None and d <= a.limit:
+        status = 'pass_view'
     wr_ = wrist(armed[str(k)]['bones']) if armed[str(k)].get('bones') else None
     wrist_bad = bool(wr_ and (wr_[0] > a.wrist_bend or wr_[1] > a.wrist_twist))
     face = bow_face(armed[str(k)]) if KIND == 'bow' else None
@@ -500,12 +505,13 @@ for k in picks:
             ux, uy = math.cos(math.radians(sa)), -math.sin(math.radians(sa))
             cv2.line(right, (int(mx - ux * half), int(my - uy * half)), (int(mx + ux * half), int(my + uy * half)), (0, 220, 0), 2)
     tile = np.hstack([left, np.full((H, 6, 3), 40, np.uint8), right])
-    colour = {'pass': (60, 200, 60), 'fail': (60, 60, 255), 'ambiguous': (0, 200, 255), 'partial': (0, 200, 255), 'view_sensitive': (0, 200, 255), 'no_source_line': (160, 160, 160), 'recoil': (200, 160, 60)}[status]
+    colour = {'pass': (60, 200, 60), 'fail': (60, 60, 255), 'ambiguous': (0, 200, 255), 'partial': (0, 200, 255), 'view_sensitive': (0, 200, 255), 'no_source_line': (160, 160, 160), 'recoil': (200, 160, 60), 'pass_view': (140, 220, 140)}[status]
     tile = cv2.copyMakeBorder(tile, 6, 6, 6, 6, cv2.BORDER_CONSTANT, value=colour)
     pil = Image.fromarray(cv2.cvtColor(np.vstack([np.zeros((64, tile.shape[1], 3), np.uint8), tile]), cv2.COLOR_BGR2RGB))
     dr = ImageDraw.Draw(pil)
     verdict = {'pass': '通過', 'fail': f'超過 {a.limit:g}°', 'ambiguous': '原片偵測有歧義（另一條長木條）', 'partial': '原片只偵測到一部分（不採計）', 'view_sensitive': '視角敏感（不下結論）', 'no_source_line': '原片找不到木條',
-               'recoil': f'刻意後座 {recoil}°（使用者要求，不算失敗）'}[status]
+               'recoil': f'刻意後座 {recoil}°（使用者要求，不算失敗）',
+               'pass_view': f'視角下通過（FlowHMR 視角 ≤{a.limit:g}°，±{a.view_spread}° 內有超過）'}[status]
     view = f'  輪廓最吻合視角 {VIEW["best_yaw_deg"]}°（重疊 {VIEW["iou"]:.2f}）' if VIEW else ''
     dr.text((10, 4), f'{a.name}  片段第 {k} 格（{k / fps:.1f} 秒，原片第 {si} 格）  {verdict}{view}', font=font(22), fill=(255, 255, 255))
     txt = f'原片 {sa:.1f}°' if sa is not None else '原片 —'
@@ -536,7 +542,10 @@ with open(os.path.join(a.out, f'{a.name}_檢核.csv'), 'w', newline='', encoding
     wr.writerows(rows)
 fails = [r for r in rows if r['status'] == 'fail']
 unsure = [r for r in rows if r['status'] in ('ambiguous', 'partial', 'view_sensitive', 'no_source_line')]
-summary = {'clip': a.name, 'hero': a.hero, 'limit_deg': a.limit, 'checked': len(rows), 'passed': sum(1 for r in rows if r['status'] == 'pass'),
+summary = {'clip': a.name, 'hero': a.hero, 'limit_deg': a.limit, 'checked': len(rows),
+           'passed': sum(1 for r in rows if r['status'] in ('pass', 'pass_view')),
+           'passed_every_view': sum(1 for r in rows if r['status'] == 'pass'),
+           'passed_at_view_frames': [r['clip_frame'] for r in rows if r['status'] == 'pass_view'],
            'failed_frames': [r['clip_frame'] for r in fails], 'recoil_frames': [r['clip_frame'] for r in rows if r['status'] == 'recoil'], 'unsure_frames': [r['clip_frame'] for r in unsure],
            'wrist_over_frames': [r['clip_frame'] for r in rows if r['wrist_over']],
            'wrist_limits_deg': {'bend': a.wrist_bend, 'twist': a.wrist_twist},
@@ -544,7 +553,7 @@ summary = {'clip': a.name, 'hero': a.hero, 'limit_deg': a.limit, 'checked': len(
            'string_to_chest_deg_max': max((r['string_to_chest_deg'] for r in rows if r['string_to_chest_deg'] is not None), default=None),
            'max_diff_deg': max((r['diff_deg'] for r in rows if r['diff_deg'] is not None), default=None), 'mirror_source': mirror}
 json.dump({'summary': summary, 'rows': rows}, open(os.path.join(a.out, f'{a.name}_檢核.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
-print(f"weapon check {a.name}: {summary['passed']}/{len(rows)} pass, fail {summary['failed_frames']}, unsure {summary['unsure_frames']}, "
+print(f"weapon check {a.name}: {summary['passed']}/{len(rows)} pass (at FlowHMR's view only: {summary['passed_at_view_frames']}), fail {summary['failed_frames']}, unsure {summary['unsure_frames']}, "
       f"max {summary['max_diff_deg']}, wrist over {summary['wrist_over_frames']}"
       + (f", string away {summary['string_away_frames']} (max {summary['string_to_chest_deg_max']})" if KIND == 'bow' else '')
       + (f", recoil (intended) {summary['recoil_frames']}" if summary['recoil_frames'] else ''))
