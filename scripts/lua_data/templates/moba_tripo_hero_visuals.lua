@@ -144,9 +144,9 @@ return function(ctx)
   local weapons={
     saika_magoichi={mesh='weapon_matchlock',hand='hand_r',length=1.0,grip=-0.30,center_z=13.3,along='fingers'},
     -- sets: a slot set's own weapon (attachment <set>_weapon), worn by the held one while the set plays.
-    date_masamune={mesh='weapon_katana',hand='hand_r',length=0.95,grip=-0.40,center_z=6.0,
+    date_masamune={mesh='weapon_katana',hand='hand_r',length=0.95,grip=-0.40,center_z=6.0,roll=180,
       sets={gun={mesh='weapon_matchlock',hand='hand_r',length=1.0,grip=-0.30,center_z=13.3,along='fingers'}}},
-    asai_nagamasa={mesh='weapon_katana',hand='hand_r',length=0.95,grip=-0.40,center_z=6.0},
+    asai_nagamasa={mesh='weapon_katana',hand='hand_r',length=0.95,grip=-0.40,center_z=6.0,roll=180},
     murakami_yoshikiyo={mesh='weapon_war_axe',hand='hand_r',length=1.1,grip=-0.35,center_z=20.4,material={slot='tripo_mat_a262ff90',variant='bright'}},
     honda_tadakatsu={mesh='weapon_tonbokiri',hand='hand_r',length=2.2,grip=-0.15,center_z=3.3,material={slot='tripo_mat_c3c8b4ec',variant='bright'}},
     sanada_yukimura={mesh='weapon_jumonji',hand='hand_r',length=1.7,grip=-0.15,center_z=10.3},
@@ -155,11 +155,11 @@ return function(ctx)
     -- toward the archer, and the back of the bow out (使用者 2026-11-15「玉子的弓拿反了」).
     tamako={mesh='weapon_hankyu',hand='hand_l',length=0.9,grip=0,center_z=10.1,roll=180},
     -- The eleventh-of-November heroes share the existing weapon models.
-    sasaki_kojiro={mesh='weapon_katana',hand='hand_r',length=1.15,grip=-0.40,center_z=6.0},
-    tokugawa_ieyasu={mesh='weapon_katana',hand='hand_r',length=0.95,grip=-0.40,center_z=6.0},
-    yamagata_masakage={mesh='weapon_katana',hand='hand_r',length=0.95,grip=-0.40,center_z=6.0},
+    sasaki_kojiro={mesh='weapon_katana',hand='hand_r',length=1.15,grip=-0.40,center_z=6.0,roll=180},
+    tokugawa_ieyasu={mesh='weapon_katana',hand='hand_r',length=0.95,grip=-0.40,center_z=6.0,roll=180},
+    yamagata_masakage={mesh='weapon_katana',hand='hand_r',length=0.95,grip=-0.40,center_z=6.0,roll=180},
     -- 使用者 2026-11-15「上杉謙信沒拿刀」: the first-version body swings Mx_Sword_* empty-handed without it.
-    uesugi_kenshin={mesh='weapon_katana',hand='hand_r',length=0.95,grip=-0.40,center_z=6.0},
+    uesugi_kenshin={mesh='weapon_katana',hand='hand_r',length=0.95,grip=-0.40,center_z=6.0,roll=180},
     -- Held in both hands (Mx_Axe2_*): the right fist is up the haft, the head on its thumb side, with room for the left below it.
     okuma_tomohide={mesh='weapon_war_axe',hand='hand_r',length=1.1,grip=-0.15,center_z=20.4},
     maeda_toshiie={mesh='weapon_jumonji',hand='hand_r',length=1.7,grip=-0.15,center_z=10.3},
