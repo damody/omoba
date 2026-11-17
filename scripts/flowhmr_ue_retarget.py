@@ -216,6 +216,7 @@ def q_between(a, b):
 
 WRIST_BEND_MAX_DEG = 70.0    # 巡檢 2026-11-17: past these the wrist reads as broken (flowhmr_weapon_check.py wrist_over)
 WRIST_TWIST_MAX_DEG = 90.0
+FACE_SMOOTH_CAP_DEG = 20.0      # two_hand_fix: the edge side may move this far off the measurement when smoothed
 WRIST_MOVE_MAX = 0.15         # weapon_aim: the face's roll may move the wrist at most this share of the forearm's length
 
 
@@ -449,6 +450,14 @@ def hero_face(anim, aim):
         up = v_norm(v_sub(up, v_mul(right, v_dot(up, right))))
         fwd = v_cross(right, up)
         out.append(v_norm(v_add(v_add(v_mul(right, f_[0]), v_mul(up, f_[1])), v_mul(fwd, f_[2]))))
+    # Smoothed in time like the axis (katana2h 2026-11-18, 淺井 Attack2: the edge's roll jerked 37 degrees at key 20 while
+    # the axis was smoothed). Keys without a measurement borrow the nearest one for the filter and stay None. The cap is
+    # wider than the axis's: the edge only has to face the right side, and a 5-degree cap leaves the jerk in place.
+    have = [k for k, f_ in enumerate(out) if f_]
+    if len(have) >= 5:
+        filled = [out[min(have, key=lambda h: abs(h - k))] for k in range(len(out))]
+        sm = smooth_dirs(filled, bool(plan.get('loop')), FACE_SMOOTH_CAP_DEG)
+        out = [sm[k] if out[k] else None for k in range(len(out))]
     return out
 
 
