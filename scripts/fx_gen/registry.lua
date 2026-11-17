@@ -77,7 +77,7 @@ return {
   -- 德川 W: the net on each rooted enemy drew the same root ring as the built-in root (fx_root) on top of it.
   c03e_vo = { system = "NS_gen_nova_shards", tint = { 1.0, 0.55, 0.2 } },        -- 島津 W 震地斧
   -- Batch 13 (77 other heroes, fx_overlap_check): two looks that drew the same system at the same moment.
-  c21t_flash = { system = "NS_gen_holy_strike", tint = { 0.75, 0.82, 1.0 } },     -- 宮本 R: same pillar as his E flash
+  c21t_flash = { system = "NS_gen_c21t_quake", tint = { 0.8, 0.87, 0.97 } },     -- 宮本 R: his own soaring quake cut (2026-11-17, was NS_gen_holy_strike)
   c18w_ride_fx = { system = "NS_gen_windrun", tint = { 0.75, 0.35, 1.0 } },       -- 小早川 ride: same motes as his aura
   c18d_aura_fx = { system = "NS_gen_aura_sigil", tint = { 0.75, 0.35, 1.0 } },   -- 小早川 aura: same motes as the generic buff
   -- Batch 13b: abilities whose own cues were sound-only or a faint halo (registry only, no script change).
