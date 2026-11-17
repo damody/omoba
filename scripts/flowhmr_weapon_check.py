@@ -1,0 +1,416 @@
+# 武器角度逐格檢查，不靠 AI（使用者 2026-11-17「想辦法做出一個不需要 AI 的檢查武器位置角度的方法」）.
+#
+# Every 0.1 s of a clip (3 frames at 30 fps), the prop's line on the Grok source picture against the mounted weapon's line
+# on the game render (`flowhmr_clip.lua diag`), both as angles in the picture:
+#   source: plain image processing. The studio background is plain and the props are bare wood: wood-coloured pixels
+#           (HSV), minus the thick parts (arms, the dummy's post), split into connected pieces; the longest thin, straight,
+#           saturated piece is the prop, joined with the pieces on its line (a fist hides the middle). Its direction is
+#           the pieces' principal axis (a bow's chord from tip to tip). No learned model anywhere.
+#   game:   no detection at all. The weapon's two ends along its length come from the render (render.json diag_armed,
+#           world cm) and are projected with the same camera that took the picture (diag_frames.cameras.armed).
+# The difference is the smaller angle between the two lines (they have no direction on a picture), 0..90 degrees.
+# Limits: only the angle within the picture plane is measured, not the lean toward or away from the camera, and the
+# render's camera stands straight in front of the hero where Grok's stood a little off.
+#
+#   python -I scripts/flowhmr_weapon_check.py --name Fh_Tamako_Attack --hero tamako --out <dir> [--every 3] [--limit 10]
+import argparse
+import csv
+import json
+import math
+import os
+
+import cv2
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+WORK = os.path.join(ROOT, 'target', 'flowhmr')
+ap = argparse.ArgumentParser()
+ap.add_argument('--name', required=True)
+ap.add_argument('--hero', required=True)
+ap.add_argument('--out', required=True, help='output folder')
+ap.add_argument('--every', type=int, default=3, help='clip frames between checks (3 = 0.1 s at 30 fps, 使用者 2026-11-17「每0.1秒一格」)')
+ap.add_argument('--limit', type=float, default=10.0, help='largest allowed angle difference, degrees')
+ap.add_argument('--wrist-bend', type=float, default=70.0, help='largest natural wrist bend from its rest pose, degrees')
+ap.add_argument('--wrist-twist', type=float, default=90.0, help='largest natural wrist twist about the forearm, degrees')
+ap.add_argument('--kind', choices=('auto', 'line', 'bow'), default='auto', help='bow: a curved bow split by the hand, the arrow left out')
+ap.add_argument('--align', action='store_true', help='pick the view from diag-yaw silhouettes (writes <diag>/<clip>-<hero>-yaw/align.json)')
+ap.add_argument('--frames-dir', default=None, help='the diag render (default target/flowhmr/diag/<name>-<hero>)')
+a = ap.parse_args()
+
+FONT = 'C:/Windows/Fonts/msjh.ttc'
+KIND = a.kind if a.kind != 'auto' else ('bow' if a.hero in ('tamako', 'inahime') else 'line')
+
+
+def font(size):
+    try:
+        return ImageFont.truetype(FONT, size)
+    except OSError:
+        return ImageFont.load_default()
+
+
+# ---- inputs ------------------------------------------------------------------------------------------------------------
+baked = json.load(open(os.path.join(WORK, 'baked', a.name + '.json'), encoding='utf-8'))
+speed = baked.get('speed') or {}
+fps = float(baked.get('fps') or 30)
+first = speed['source_first'] if isinstance(speed.get('source_first'), (int, float)) else (baked.get('first') or 0)
+step = speed['source_step'] if isinstance(speed.get('source_step'), (int, float)) else 1.0
+mapped = speed.get('source_frames') if baked.get('retime') and isinstance(speed.get('source_frames'), list) else None
+synth = os.path.join(WORK, 'motions', a.name + '.synth.json')
+mirror = os.path.isfile(synth) and json.load(open(synth, encoding='utf-8')).get('mirror') is True
+
+src = cv2.VideoCapture(os.path.join(WORK, 'videos', a.name + '.mp4'))
+src_fps = src.get(cv2.CAP_PROP_FPS) or 30.0
+source = []
+while True:
+    ok, f = src.read()
+    if not ok:
+        break
+    source.append(cv2.flip(f, 1) if mirror else f)
+assert source, 'no source frames'
+
+
+# ---- the prop on the source picture (image processing only) -----------------------------------------------------------
+def wood_mask(f):
+    hsv = cv2.cvtColor(f, cv2.COLOR_BGR2HSV)
+    h, s, v = (hsv[..., i].astype(int) for i in range(3))
+    return ((h >= 4) & (h <= 24) & (s >= 55) & (v >= 40) & (v <= 235)).astype(np.uint8) * 255
+
+
+# Wood that never moves (the training dummy, its pegs): wood in nearly every frame of the video. The props move.
+_samples = source[::max(1, len(source) // 40)]
+STATIC = (np.mean([wood_mask(f_) > 0 for f_ in _samples], axis=0) >= 0.85).astype(np.uint8) * 255
+STATIC = cv2.dilate(STATIC, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7)))
+
+
+def source_index(k):
+    sf = float(mapped[min(k, len(mapped) - 1)]) if mapped else first + k * step
+    return min(len(source) - 1, round(sf / fps * src_fps))
+
+
+# ---- view alignment (--align): which way round the hero the video saw it, by silhouettes ----------------------------------
+def person_mask(f):
+    # The person on the plain studio backdrop, by GrabCut (a graph cut on colour models, no learned model): seeded with what
+    # differs from the backdrop's colour (taken on the picture's border), the dummy and the border itself as backdrop.
+    h, w = f.shape[:2]
+    lab = cv2.cvtColor(f, cv2.COLOR_BGR2LAB).astype(np.float32)
+    border = np.concatenate([lab[:8].reshape(-1, 3), lab[-8:].reshape(-1, 3), lab[:, :8].reshape(-1, 3), lab[:, -8:].reshape(-1, 3)])
+    diff = np.linalg.norm(lab - np.median(border, 0), axis=2)
+    diff8 = np.clip(diff * 4, 0, 255).astype(np.uint8)
+    _, fg = cv2.threshold(cv2.GaussianBlur(diff8, (5, 5), 0), 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    mask = np.full((h, w), cv2.GC_PR_BGD, np.uint8)
+    mask[fg > 0] = cv2.GC_PR_FGD
+    mask[STATIC > 0] = cv2.GC_BGD
+    mask[:4], mask[-4:], mask[:, :4], mask[:, -4:] = cv2.GC_BGD, cv2.GC_BGD, cv2.GC_BGD, cv2.GC_BGD
+    bgd, fgd = np.zeros((1, 65), np.float64), np.zeros((1, 65), np.float64)
+    cv2.grabCut(f, mask, None, bgd, fgd, 4, cv2.GC_INIT_WITH_MASK)
+    m = ((mask == cv2.GC_FGD) | (mask == cv2.GC_PR_FGD)).astype(np.uint8) * 255
+    m[STATIC > 0] = 0
+    n, lab_, stats, _ = cv2.connectedComponentsWithStats(m, 8)
+    if n < 2:
+        return m
+    big = 1 + int(np.argmax(stats[1:, cv2.CC_STAT_AREA]))
+    return (lab_ == big).astype(np.uint8) * 255
+
+
+def normalised(m, size=256):
+    ys, xs = np.nonzero(m)
+    if len(xs) == 0:
+        return np.zeros((size, size), np.uint8)
+    crop = m[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    sc = (size - 8) / crop.shape[0]
+    cw = max(1, int(round(crop.shape[1] * sc)))
+    crop = cv2.resize(crop, (min(cw, size), size - 8), interpolation=cv2.INTER_NEAREST)
+    out = np.zeros((size, size), np.uint8)
+    cx = int(np.mean(np.nonzero(crop)[1])) if crop.any() else crop.shape[1] // 2
+    x0 = max(0, min(size - crop.shape[1], size // 2 - cx))
+    out[4:4 + crop.shape[0], x0:x0 + crop.shape[1]] = crop
+    return out
+
+
+if a.align:
+    ydir = os.path.join(WORK, 'diag', f'{a.name}-{a.hero}-yaw')
+    yr = json.load(open(os.path.join(ydir, 'render.json'), encoding='utf-8'))
+    frames_ = sorted({int(n[len(a.hero) + 1:].split('_')[0]) for n in os.listdir(ydir) if n.startswith(a.hero + '_') and n.endswith('_lit.png')})
+    scores = {}
+    srcs = {k: normalised(person_mask(source[source_index(k)])) for k in frames_}
+    # FlowHMR's own camera gives the view to within a few tens of degrees (the render's 0, 巡檢 2026-11-17); silhouettes
+    # only fine-tune it within +-20, where a turned-round body's silhouette cannot win by being its mirror image.
+    for t in (340, 350, 0, 10, 20):
+        total = 0.0
+        for k in frames_:
+            g = cv2.imread(os.path.join(ydir, f'{a.hero}_{k:03d}_y{t:03d}_lit.png'), cv2.IMREAD_GRAYSCALE)
+            gm = normalised(((g > 12).astype(np.uint8) * 255))
+            inter = np.logical_and(gm > 0, srcs[k] > 0).sum()
+            union = np.logical_or(gm > 0, srcs[k] > 0).sum()
+            total += inter / max(union, 1)
+        scores[t] = total / len(frames_)
+    best = max(scores, key=scores.get)
+    rank = sorted(scores.items(), key=lambda kv: -kv[1])
+    out = {'clip': a.name, 'hero': a.hero, 'best_yaw_deg': best, 'iou': round(scores[best], 3),
+           'runner_up': [[t, round(v, 3)] for t, v in rank[1:4]], 'frames': frames_, 'mirror_source': mirror}
+    json.dump(out, open(os.path.join(ydir, 'align.json'), 'w', encoding='utf-8'), indent=1)
+    # The picture: each frame's source silhouette (green) over the best view's (red).
+    tiles = []
+    for k in frames_:
+        g = cv2.imread(os.path.join(ydir, f'{a.hero}_{k:03d}_y{best:03d}_lit.png'), cv2.IMREAD_GRAYSCALE)
+        gm = normalised(((g > 12).astype(np.uint8) * 255))
+        tile = np.zeros((256, 256, 3), np.uint8)
+        tile[..., 1] = srcs[k]
+        tile[..., 2] = gm
+        tiles.append(tile)
+    cv2.imencode('.png', np.hstack(tiles))[1].tofile(os.path.join(ydir, 'align.png'))
+    print(f'weapon check align {a.name}: best yaw {best} deg (IoU {scores[best]:.3f}); next {rank[1:4]}')
+    raise SystemExit(0)
+
+frames_dir = a.frames_dir or os.path.join(WORK, 'diag', f'{a.name}-{a.hero}')
+render = json.load(open(os.path.join(frames_dir, 'render.json'), encoding='utf-8'))
+armed = render.get('diag_armed') or {}
+assert armed, 'render.json has no diag_armed: run `flowhmr_clip.lua diag` again (recorded since 2026-11-17)'
+cam = render['diag_frames']['cameras']['armed']
+_align = os.path.join(WORK, 'diag', f'{a.name}-{a.hero}-yaw', 'align.json')
+VIEW = json.load(open(_align, encoding='utf-8')) if os.path.isfile(_align) else None
+
+
+def prop_line(f):
+    m = cv2.bitwise_and(wood_mask(f), cv2.bitwise_not(STATIC))
+    H = f.shape[0]
+    # Thick wood (the dummy's post, forearms in warm light) is opened away; what is left thin is a prop, a peg or an edge.
+    k = max(9, int(round(H * 0.03)) | 1)
+    fat = cv2.morphologyEx(m, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k)))
+    # The dummy: the tallest thick wood, its pegs within a peg's length of it (they read as short thin props otherwise).
+    post = np.zeros_like(fat)
+    nf, fl, fs, _ = cv2.connectedComponentsWithStats(fat, 8)
+    tall = [i for i in range(1, nf) if fs[i, cv2.CC_STAT_HEIGHT] > 0.3 * H]
+    if tall:
+        post[fl == max(tall, key=lambda i: fs[i, cv2.CC_STAT_AREA])] = 255
+        reach = int(0.09 * H) | 1
+        post = cv2.dilate(post, cv2.getStructuringElement(cv2.MORPH_RECT, (2 * reach + 1, 9)))
+    fat = cv2.dilate(fat, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k // 2 | 1, k // 2 | 1)))
+    thin = cv2.bitwise_and(m, cv2.bitwise_not(fat))
+    thin = cv2.morphologyEx(thin, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3)))
+    sat = cv2.cvtColor(f, cv2.COLOR_BGR2HSV)[..., 1]
+    n, labels, stats, _ = cv2.connectedComponentsWithStats(thin, 8)
+    pieces = []
+    for i in range(1, n):
+        if stats[i, cv2.CC_STAT_AREA] < 40:
+            continue
+        ys, xs = np.nonzero(labels == i)
+        pts = np.stack([xs, ys], 1).astype(np.float64)
+        c = pts.mean(0)
+        u, s_, vt = np.linalg.svd(pts - c, full_matrices=False)
+        axis = vt[0]
+        proj = (pts - c) @ axis
+        length = float(proj.max() - proj.min())
+        width = float(2.0 * s_[1] / math.sqrt(len(pts))) * 2.0 if len(pts) > 1 else 0.0
+        # A bow is an arc and its grip holds a fist and the arrow's head: far wider than a straight haft.
+        if length < 0.04 * H or width > (0.6 if KIND == 'bow' else 0.25) * length or float(np.median(sat[ys, xs])) < 90:
+            continue
+        # A peg: short and at the dummy's post. A long prop passing in front of the post stays.
+        if post[int(c[1]), int(c[0])] and length < 0.15 * H:
+            continue
+        pieces.append({'pts': pts, 'c': c, 'axis': axis, 'len': length, 'bent': width / max(length, 1.0)})
+    if not pieces:
+        return None
+    pieces.sort(key=lambda p: -p['len'])
+    rival = None
+    if KIND == 'bow':
+        # A bow is curved and a hand splits it into its two limbs; the arrow across it is the straightest long piece.
+        straight = [p for p in pieces if p['bent'] < 0.035 and p['len'] > 0.1 * H]
+        arrow = straight[0] if straight and len(pieces) > 1 else None
+        rest = [p for p in pieces if p is not arrow]
+        best = rest[0]
+        # The limbs either side of the fist: grown piece by piece while one comes within a hand's width of the bow so far.
+        keep, left = [best], rest[1:]
+        grown = True
+        while grown and left:
+            grown = False
+            have = np.concatenate([p['pts'][::4] for p in keep])
+            for i in range(len(left) - 1, -1, -1):
+                q = left[i]['pts'][::4]
+                gap = float(np.min(np.linalg.norm(q[:, None, :] - have[None, :, :], axis=2)))
+                if gap < 0.1 * H:
+                    keep.append(left.pop(i)); grown = True
+    else:
+        best = pieces[0]
+        # Pieces of the same prop on the other side of a fist: on its line and about parallel.
+        keep = [best]
+        for p in pieces[1:]:
+            off = p['c'] - best['c']
+            dist = abs(off[0] * best['axis'][1] - off[1] * best['axis'][0])
+            par = abs(float(np.dot(p['axis'], best['axis'])))
+            if dist < 0.02 * H + 6 and par > math.cos(math.radians(12)):
+                keep.append(p)
+        # Ambiguous when another long straight piece runs another way.
+        kept = {id(p) for p in keep}
+        rival = next((p for p in pieces[1:] if id(p) not in kept and p['len'] > 0.6 * best['len']), None)
+    pts = np.concatenate([p['pts'] for p in keep])
+    if KIND == 'bow':
+        # The bow's line is its chord, tip to tip: the two bow pixels farthest apart.
+        hull = cv2.convexHull(pts.astype(np.float32)).reshape(-1, 2).astype(np.float64)
+        dd = np.linalg.norm(hull[:, None, :] - hull[None, :, :], axis=2)
+        i, j = np.unravel_index(int(np.argmax(dd)), dd.shape)
+        ends = (hull[i], hull[j])
+        total = float(dd[i, j])
+    else:
+        c = pts.mean(0)
+        axis = np.linalg.svd(pts - c, full_matrices=False)[2][0]
+        proj = (pts - c) @ axis
+        ends = (c + axis * proj.min(), c + axis * proj.max())
+        total = float(proj.max() - proj.min())
+    return {'ends': ends, 'len': total, 'ambiguous': rival is not None, 'pieces': len(keep)}
+
+
+def angle(p0, p1):
+    return math.degrees(math.atan2(-(p1[1] - p0[1]), p1[0] - p0[0])) % 180.0
+
+
+def diff(a1, a2):
+    d = abs(a1 - a2) % 180.0
+    return min(d, 180.0 - d)
+
+
+# ---- the mounted weapon on the render (geometry only) ------------------------------------------------------------------
+def project(p):
+    d = [p[i] - cam['p'][i] for i in range(3)]
+    z = sum(d[i] * cam['x'][i] for i in range(3))
+    if z <= 1e-3:
+        return None
+    x = sum(d[i] * cam['y'][i] for i in range(3))
+    y = sum(d[i] * cam['z'][i] for i in range(3))
+    f = (cam['w'] / 2) / math.tan(math.radians(cam['fov']) / 2)
+    return (cam['w'] / 2 + x / z * f, cam['h'] / 2 - y / z * f)
+
+
+# ---- the wrist: the weapon hand against its forearm, from the reference pose (巡檢 2026-11-17) --------------------------
+def qmul(a_, b_):
+    ax, ay, az, aw = a_; bx, by, bz, bw = b_
+    return (aw * bx + ax * bw + ay * bz - az * by, aw * by - ax * bz + ay * bw + az * bx,
+            aw * bz + ax * by - ay * bx + az * bw, aw * bw - ax * bx - ay * by - az * bz)
+
+
+def qinv(q):
+    return (-q[0], -q[1], -q[2], q[3])
+
+
+def qrot(q, v):
+    p = qmul(qmul(q, (v[0], v[1], v[2], 0.0)), qinv(q))
+    return p[:3]
+
+
+rest = render.get('diag_rest') or {}
+
+
+def wrist(bones):
+    # Bend: how far the hand swings off its rest line on the forearm; twist: its roll about the forearm. Both against the
+    # reference pose, so a rig's own rest angles count as zero.
+    hand = next(b for b in bones if b.startswith('hand'))
+    lower = 'lowerarm' + hand[-2:]
+    if hand not in rest or lower not in rest:
+        return None
+    cur = qmul(qinv(bones[lower]['q']), bones[hand]['q'])
+    ref = qmul(qinv(rest[lower]['q']), rest[hand]['q'])
+    d = qmul(qinv(ref), cur)                      # in the hand's rest frame
+    if d[3] < 0:
+        d = tuple(-c for c in d)
+    fore = [rest[hand]['p'][i] - rest[lower]['p'][i] for i in range(3)]
+    axis = qrot(qinv(rest[hand]['q']), fore)
+    n = math.sqrt(sum(c * c for c in axis)) or 1.0
+    axis = [c / n for c in axis]
+    proj = sum(d[i] * axis[i] for i in range(3))
+    tw = (axis[0] * proj, axis[1] * proj, axis[2] * proj, d[3])
+    tn = math.sqrt(sum(c * c for c in tw)) or 1.0
+    tw = tuple(c / tn for c in tw)
+    twist = math.degrees(2 * math.atan2(abs(proj), tw[3] * tn)) if tn else 0.0
+    sw = qmul(d, qinv(tw))
+    bend = math.degrees(2 * math.acos(min(1.0, abs(sw[3]))))
+    return round(bend, 1), round(twist if twist <= 180 else 360 - twist, 1)
+
+
+# ---- the checks ------------------------------------------------------------------------------------------------------------
+os.makedirs(a.out, exist_ok=True)
+keys = sorted(int(k) for k in armed)
+picks = [k for k in keys if k % a.every == 0]
+rows, tiles = [], []
+H = 420
+# First every line, then the checks: a line much shorter than the clip's usual one is the prop half hidden or half found
+# (a fist, a limb lost against the body), not a measure to trust.
+lines = {k: prop_line(source[source_index(k)]) for k in picks}
+found = sorted(l_['len'] for l_ in lines.values() if l_)
+usual = found[len(found) // 2] if found else 0.0
+for k in picks:
+    si = source_index(k)
+    frame = source[si].copy()
+    line = lines[k]
+    partial = bool(line and line['len'] < 0.7 * usual)
+    game = cv2.imread(os.path.join(frames_dir, f'{a.hero}_{k:03d}_armed_lit.png'))
+    assert game is not None, f'missing render frame {k}'
+    g0, g1 = project(armed[str(k)]['min_x']), project(armed[str(k)]['max_x'])
+    ga = angle(g0, g1) if g0 and g1 else None
+    sa = angle(*line['ends']) if line else None
+    d = diff(sa, ga) if sa is not None and ga is not None else None
+    status = 'no_source_line' if line is None else ('ambiguous' if line['ambiguous'] else ('partial' if partial else ('fail' if d > a.limit else 'pass')))
+    wr_ = wrist(armed[str(k)]['bones']) if armed[str(k)].get('bones') else None
+    wrist_bad = bool(wr_ and (wr_[0] > a.wrist_bend or wr_[1] > a.wrist_twist))
+    rows.append({'clip_frame': k, 'source_frame': si, 'source_deg': None if sa is None else round(sa, 1),
+                 'game_deg': None if ga is None else round(ga, 1), 'diff_deg': None if d is None else round(d, 1), 'status': status,
+                 'wrist_bend_deg': wr_[0] if wr_ else None, 'wrist_twist_deg': wr_[1] if wr_ else None, 'wrist_over': wrist_bad})
+    # The picture: source with its line (green), game with the weapon's line (red) and the source's angle beside it (green).
+    sc = H / frame.shape[0]
+    left = cv2.resize(frame, (round(frame.shape[1] * sc), H), interpolation=cv2.INTER_AREA)
+    if line:
+        p0, p1 = (tuple(int(v * sc) for v in e) for e in line['ends'])
+        cv2.line(left, p0, p1, (0, 220, 0), 4)
+    gc = H / game.shape[0]
+    right = cv2.resize(game, (round(game.shape[1] * gc), H), interpolation=cv2.INTER_AREA)
+    if g0 and g1:
+        q0, q1 = (int(g0[0] * gc), int(g0[1] * gc)), (int(g1[0] * gc), int(g1[1] * gc))
+        cv2.line(right, q0, q1, (0, 0, 255), 3)
+        if sa is not None:
+            # The source's angle drawn through the weapon's middle, as long as the weapon: the two lines side by side.
+            mx, my = (q0[0] + q1[0]) / 2, (q0[1] + q1[1]) / 2
+            half = math.hypot(q1[0] - q0[0], q1[1] - q0[1]) / 2
+            ux, uy = math.cos(math.radians(sa)), -math.sin(math.radians(sa))
+            cv2.line(right, (int(mx - ux * half), int(my - uy * half)), (int(mx + ux * half), int(my + uy * half)), (0, 220, 0), 2)
+    tile = np.hstack([left, np.full((H, 6, 3), 40, np.uint8), right])
+    colour = {'pass': (60, 200, 60), 'fail': (60, 60, 255), 'ambiguous': (0, 200, 255), 'partial': (0, 200, 255), 'no_source_line': (160, 160, 160)}[status]
+    tile = cv2.copyMakeBorder(tile, 6, 6, 6, 6, cv2.BORDER_CONSTANT, value=colour)
+    pil = Image.fromarray(cv2.cvtColor(np.vstack([np.zeros((64, tile.shape[1], 3), np.uint8), tile]), cv2.COLOR_BGR2RGB))
+    dr = ImageDraw.Draw(pil)
+    verdict = {'pass': '通過', 'fail': f'超過 {a.limit:g}°', 'ambiguous': '原片偵測有歧義（另一條長木條）', 'partial': '原片只偵測到一部分（不採計）', 'no_source_line': '原片找不到木條'}[status]
+    view = f'  視角 {VIEW["best_yaw_deg"]}°（輪廓重疊 {VIEW["iou"]:.2f}）' if VIEW else ''
+    dr.text((10, 4), f'{a.name}  片段第 {k} 格（{k / fps:.1f} 秒，原片第 {si} 格）  {verdict}{view}', font=font(22), fill=(255, 255, 255))
+    txt = f'原片 {sa:.1f}°' if sa is not None else '原片 —'
+    txt += f'   遊戲 {ga:.1f}°' if ga is not None else '   遊戲 —'
+    txt += f'   差 {d:.1f}°' if d is not None else ''
+    if wr_:
+        txt += f'   手腕 彎{wr_[0]:.0f}° 扭{wr_[1]:.0f}°' + ('（超出人體範圍）' if wrist_bad else '')
+    dr.text((10, 34), txt + '    綠：原片木條　紅：遊戲武器', font=font(20), fill=(255, 120, 120) if wrist_bad else (255, 255, 255))
+    img = cv2.cvtColor(np.array(pil), cv2.COLOR_RGB2BGR)
+    cv2.imencode('.png', img)[1].tofile(os.path.join(a.out, f'{a.name}_{k:03d}.png'))
+    tiles.append(img)
+
+# One sheet of every check, three per row.
+cols = 3
+w = max(t.shape[1] for t in tiles)
+padded = [cv2.copyMakeBorder(t, 0, 0, 0, w - t.shape[1], cv2.BORDER_CONSTANT, value=(20, 20, 20)) for t in tiles]
+while len(padded) % cols:
+    padded.append(np.full_like(padded[0], 20))
+sheet = np.vstack([np.hstack(padded[i:i + cols]) for i in range(0, len(padded), cols)])
+scale = min(1.0, 3600 / sheet.shape[1])
+sheet = cv2.resize(sheet, (int(sheet.shape[1] * scale), int(sheet.shape[0] * scale)), interpolation=cv2.INTER_AREA)
+cv2.imencode('.png', sheet)[1].tofile(os.path.join(a.out, f'{a.name}_檢核總表.png'))
+with open(os.path.join(a.out, f'{a.name}_檢核.csv'), 'w', newline='', encoding='utf-8-sig') as fh:
+    wr = csv.DictWriter(fh, fieldnames=list(rows[0].keys()))
+    wr.writeheader()
+    wr.writerows(rows)
+fails = [r for r in rows if r['status'] == 'fail']
+unsure = [r for r in rows if r['status'] in ('ambiguous', 'partial', 'no_source_line')]
+summary = {'clip': a.name, 'hero': a.hero, 'limit_deg': a.limit, 'checked': len(rows), 'passed': sum(1 for r in rows if r['status'] == 'pass'),
+           'failed_frames': [r['clip_frame'] for r in fails], 'unsure_frames': [r['clip_frame'] for r in unsure],
+           'wrist_over_frames': [r['clip_frame'] for r in rows if r['wrist_over']],
+           'wrist_limits_deg': {'bend': a.wrist_bend, 'twist': a.wrist_twist},
+           'max_diff_deg': max((r['diff_deg'] for r in rows if r['diff_deg'] is not None), default=None), 'mirror_source': mirror}
+json.dump({'summary': summary, 'rows': rows}, open(os.path.join(a.out, f'{a.name}_檢核.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+print(f"weapon check {a.name}: {summary['passed']}/{len(rows)} pass, fail {summary['failed_frames']}, unsure {summary['unsure_frames']}, "
+      f"max {summary['max_diff_deg']}, wrist over {summary['wrist_over_frames']}")

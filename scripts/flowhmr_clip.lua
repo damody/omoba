@@ -379,6 +379,10 @@ function steps.render(name,movie,diag)
   local done=j.read(retarget_file);assert(done.success)
   local frames={}
   if diag=='bind' then frames={0}
+  elseif diag=='yaw' then
+    -- The silhouette match's frames: --frames, else the clip's first, middle and last.
+    for v in (options['--frames']or''):gmatch('%d+')do frames[#frames+1]=math.tointeger(tonumber(v))end
+    if #frames==0 then local n=j.read(p.join(WORK,'baked',name..'.json')).frames;frames={0,n//2,n-1}end
   elseif movie or diag then
     -- Every frame of the clip, the hero alone from one camera (demo).
     for f=0,j.read(p.join(WORK,'baked',name..'.json')).frames-1 do frames[#frames+1]=f end
@@ -386,9 +390,9 @@ function steps.render(name,movie,diag)
     for f in pairs(done.hero_probe)do frames[#frames+1]=math.tointeger(tonumber(f))end
     table.sort(frames)
   end
-  local out_dir=diag and p.join(WORK,'diag',(diag=='bind'and'bind'or name)..'-'..hero)or p.join(WORK,movie and 'movie' or 'stills',name..'-'..hero);p.mkdir_p(out_dir)
+  local out_dir=diag and p.join(WORK,'diag',(diag=='bind'and'bind'or name)..'-'..hero..(diag=='yaw'and'-yaw'or''))or p.join(WORK,movie and 'movie' or 'stills',name..'-'..hero);p.mkdir_p(out_dir)
   local s=stamp();local plan_file=p.join(UE_PROJECT_DIR,'render-'..s..'.json')
-  local plan={mode='render',movie=movie or nil,diag=diag,library_head_cm=done.library_ref_head_cm,hero_head_cm=done.hero_ref_head_cm,hero=hero,frames=frames,hero_mesh=done.hero_mesh,library_mesh=done.library_mesh,source_clip=done.source_clip,
+  local plan={mode='render',movie=movie or nil,diag=diag,diag_yaw=tonumber(options['--diag-yaw']or''),library_head_cm=done.library_ref_head_cm,hero_head_cm=done.hero_ref_head_cm,hero=hero,frames=frames,hero_mesh=done.hero_mesh,library_mesh=done.library_mesh,source_clip=done.source_clip,
     retargeted_clip=done.retargeted_clip,out_dir=out_dir,result=p.join(out_dir,'render.json'),
     hero_facing_deg=done.facing.hero_deg,library_facing_deg=done.facing.library_deg,weapon=weapon_spec(hero),
     -- The demo shows the hero the way the video saw the person (the bake's turn undone, the camera straight in front);
@@ -410,14 +414,14 @@ function steps.render(name,movie,diag)
   -- The bodies the camera saw hold the retargeted pose (bone heights as retarget measured them), and the shots of one
   -- camera differ between frames: a still scene or an unrendered world would repeat the same picture.
   local h=require('tools.lua.lib.hash')
-  for f,probe in pairs(diag=='bind'and{}or value.pose_probe or {})do
+  for f,probe in pairs((diag=='bind'or diag=='yaw')and{}or value.pose_probe or {})do
     if done.hero_probe[f] then for _,bone in ipairs({'Head','hand_r','hand_l','pelvis'})do
       local want=done.hero_probe[f][bone][3]
       assert(math.abs(probe.hero[bone]-want)<2,('frame %s: rendered hero %s at %.1f cm, retarget measured %.1f'):format(f,bone,probe.hero[bone],want))
     end end
   end
   assert(value.pose_probe and next(value.pose_probe),'render recorded no pose probe')
-  for _,tag in ipairs(diag=='bind'and{}or diag and{'lib_lit','bare_lit','armed_lit'}or movie and {'movie_lit'} or {'front_lit','side_lit'})do
+  for _,tag in ipairs((diag=='bind'or diag=='yaw')and{}or diag and{'lib_lit','bare_lit','armed_lit'}or movie and {'movie_lit'} or {'front_lit','side_lit'})do
     local seen={}
     for _,f in ipairs(frames)do seen[h.sha256(p.join(out_dir,('%s_%03d_%s.png'):format(hero,f,tag)))]=true end
     local distinct=0;for _ in pairs(seen)do distinct=distinct+1 end
@@ -573,6 +577,9 @@ elseif command=='diag' then
   local result=r.run(PYTHON,args,{cwd=b.root,check=false})
   io.write(result.stdout or'');assert(result.exit_code==0 and p.is_file(out),'diag compose failed:\n'..tostring(result.stderr):sub(-1200))
   print('flowhmr diag: '..out)
+elseif command=='diag-yaw' then
+  -- The bare hero's silhouette every 10 degrees around it at a few frames, for flowhmr_weapon_check.py --align.
+  print('flowhmr diag-yaw: '..steps.render(name_option(),false,'yaw'))
 elseif command=='diag-bind' then
   -- The hero in its reference pose with the weapon as the game mounts it, the hand bone's and the weapon's axes drawn on.
   -- Takes any clip already retargeted to the hero (--name) for its rig and facing.

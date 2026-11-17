@@ -810,6 +810,19 @@ def apply_pose(comp, anim, frame):
     inst.set_position(min(frame / 30.0, anim.get_play_length()), False)
 
 
+def diag_capture():
+    # The weapon check's records (scripts/flowhmr_diag_capture.py, B session's file), loaded beside this script.
+    if getattr(diag_capture, 'module', None):
+        return diag_capture.module
+    import importlib.util
+    here = os.path.dirname(os.environ.get('OM_FLOWHMR_RETARGET_SCRIPT') or os.path.abspath(__file__))
+    spec = importlib.util.spec_from_file_location('flowhmr_diag_capture', os.path.join(here, 'flowhmr_diag_capture.py'))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    diag_capture.module = module
+    return module
+
+
 def render():
     # Runs in the full editor (UnrealEditor -RenderOffscreen, started from the scratch project's init_unreal.py), not a
     # commandlet, whose world never ticks. Build the scene in the editor world, start Simulate, then step on Slate ticks:
@@ -851,14 +864,26 @@ def render():
         size = float(plan.get('hero_head_cm') or 170.0)
         lib_size = float(plan.get('library_head_cm') or 157.0)
 
-        def front_cam(tag, x, height, reach):
+        # The weapon check's view (scripts/flowhmr_weapon_check.py): turned around the body by diag_yaw degrees, the one
+        # whose silhouette matched the video's best (diag 'yaw', flowhmr_diag_capture.py).
+        orbit = float(plan.get('diag_yaw') or 0.0)
+
+        def front_cam(tag, x, height, reach, turn=None):
             dist = 0.9 * 1.15 * reach / math.tan(math.radians(19.3))
-            return (tag, unreal.Vector(x, dist, 0.62 * height), unreal.Rotator(roll=0, pitch=-6, yaw=-90))
-        if diag == 'clip':
+            phi = math.radians(orbit if turn is None else turn)
+            return (tag, unreal.Vector(x + dist * math.sin(phi), dist * math.cos(phi), 0.62 * height),
+                    unreal.Rotator(roll=0, pitch=-6, yaw=-90 - math.degrees(phi)))
+        if diag == 'yaw':
+            # The bare hero alone from every 10 degrees around it, for the silhouette match.
+            posed_actor(unreal.Vector(0, 0, 0), hero_yaw, hero, out_anim, 'flowhmr_hero')
+            posed = [('flowhmr_hero', out_anim)]
+            cameras = tuple(front_cam(f'y{t:03d}', 0, size, size, t) for t in range(0, 360, 10))
+        elif diag == 'clip':
             lib_actor = posed_actor(unreal.Vector(-1500, 0, 0), 90 - rig_facing('library_facing_deg', src_anim) + undo, library, src_anim, 'flowhmr_library')
             posed_actor(unreal.Vector(0, 0, 0), hero_yaw, hero, out_anim, 'flowhmr_hero')
             armed = posed_actor(unreal.Vector(1500, 0, 0), hero_yaw, hero, out_anim, 'flowhmr_armed')
             attach_weapon(armed, fist_spec(hero, plan['weapon']))
+            result['diag_rest'] = diag_capture().rest(hero.skeleton, plan['weapon']['bone'], ref_global)  # flowhmr_diag_capture.py
             posed = [('flowhmr_library', src_anim), ('flowhmr_hero', out_anim), ('flowhmr_armed', out_anim)]
             cameras = (front_cam('lib', -1500, lib_size, lib_size), front_cam('bare', 0, size, size), front_cam('armed', 1500, size, size))
         else:
@@ -939,6 +964,10 @@ def render():
         for tag, _, _ in cameras:
             cc = tagged(game, 'flowhmr_cam_' + tag).capture_component2d
             cc.texture_target = rt
+            if diag == 'yaw':
+                # The hero alone on black: its silhouette (flowhmr_weapon_check.py --align).
+                cc.set_editor_property('primitive_render_mode', unreal.SceneCapturePrimitiveRenderMode.PRM_USE_SHOW_ONLY_LIST)
+                cc.set_editor_property('show_only_actors', [tagged(game, 'flowhmr_hero')])
             cams.append((tag, cc))
         jobs = []
         for frame in plan['frames']:
@@ -1008,6 +1037,10 @@ def render():
                 # What the posed components hold at this frame (cm, world z): the bodies the camera sees.
                 probe[str(frame)] = {who: {b: round(c.get_socket_location(b).z, 1) for b in ('Head', 'hand_r', 'hand_l', 'pelvis')}
                                      for who, c in (('hero', state['hero']), ('library', state['library'])) if c}
+            if diag == 'clip' and tag == 'armed' and str(frame) not in result.setdefault('diag_armed', {}):
+                result['diag_armed'][str(frame)] = diag_capture().armed(  # flowhmr_diag_capture.py
+                    tagged(state['game'], 'flowhmr_weapon').static_mesh_component, tagged(state['game'], 'flowhmr_armed').skeletal_mesh_component,
+                    plan['weapon']['bone'], float(plan['weapon'].get('center_z') or 0.0))
             if state.get('captured') != state['index']:
                 # Capture on this tick; export a few ticks later, once the renderer has drawn it.
                 cc.capture_source = source
