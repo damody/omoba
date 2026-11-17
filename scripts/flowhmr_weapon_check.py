@@ -94,7 +94,8 @@ def wood_mask(f):
 _samples = source[::max(1, len(source) // 40)]
 # 0.6, not 0.85: a Grok dummy sways a little and its edges fell under 0.85, so a post's edge was taken for the blade
 # (佐佐木 Fh_SasakiKojiro_Attack 6-27, 2026-11-17).
-STATIC = (np.mean([wood_mask(f_) > 0 for f_ in _samples], axis=0) >= 0.6).astype(np.uint8) * 255
+WOODFREQ = np.mean([wood_mask(f_) > 0 for f_ in _samples], axis=0)
+STATIC = (WOODFREQ >= 0.6).astype(np.uint8) * 255
 # Only a tall standing thing is the dummy: a prop held still (an idle, a spear aimed at the camera) stays (真田 FlameFangs).
 _n, _lab, _st, _ = cv2.connectedComponentsWithStats(STATIC, 8)
 STATIC = np.isin(_lab, [i for i in range(1, _n) if _st[i, cv2.CC_STAT_HEIGHT] > 0.3 * STATIC.shape[0]]).astype(np.uint8) * 255
@@ -228,6 +229,10 @@ def prop_line(f):
         width = float(2.0 * s_[1] / math.sqrt(len(pts))) * 2.0 if len(pts) > 1 else 0.0
         # A bow is an arc and its grip holds a fist and the arrow's head: far wider than a straight haft.
         if length < 0.04 * H or width > (0.6 if KIND == 'bow' else 0.25) * length or float(np.median(sat[ys, xs])) < 90:
+            continue
+        # Wood that sits there most of the clip (a dummy's brace that the feet keep hiding, under STATIC's 0.6: 佐佐木
+        # Critical2, 2026-11-17) is not a swung blade (over 0.2 of the clip). Not for a bow: a draw holds the bow still for long.
+        if KIND != 'bow' and float(WOODFREQ[ys, xs].mean()) > 0.2:
             continue
         # A peg: short and at the dummy's post. A long prop passing in front of the post stays.
         if post[int(c[1]), int(c[0])] and length < 0.15 * H:
