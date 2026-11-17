@@ -23,10 +23,11 @@ M.WEAPONS={
     attack=nil,
     critical='drops to one knee, aims carefully straight ahead and fires a heavy shot with a strong recoil, then rises'},
   staff={weight='medium',hand='both',prop='a plain wooden staff'},
-  bow={weight='light',hand='r',prop='a long wooden practice bow, no arrows',
+  bow={weight='light',hand='r',prop='a long strung wooden bow (yumi): a clearly curved wooden bow with a thin taut bowstring between its two tips, never a straight stick or staff, no arrows',
     attack='draws the bow quickly toward a target straight ahead, releases, and lowers it',
     critical='draws the bow to full draw with the whole body, holds a moment, and releases a powerful shot straight ahead'},
-  short_bow={weight='light',hand='r',prop='a short wooden practice bow, no arrows',
+  short_bow={weight='light',hand='r',prop='a short strung wooden bow (hankyu): a clearly curved wooden bow with a thin taut bowstring between its two tips, never a straight stick or staff, no arrows',
+    -- 2026-11-17 使用者「玉子有些影片拿棍子不是弓」: 'a short wooden practice bow' alone gave a straight stick (Fh_Tamako_Idle).
     attack=nil,   -- M.ATTACKS.bow (2026-11-15 玉子：普攻要拉弓射箭)
     critical='draws the bow deep with a step forward and releases a powerful shot straight ahead'},
   dual_pistol={weight='light',hand='both',prop='a small wooden prop pistol in each hand',

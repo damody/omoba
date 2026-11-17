@@ -47,7 +47,7 @@ local REQUIRED={
 }
 
 local command=arg[1];local options={};local i=2
-local FLAGS={['--static-camera']=true,['--synthetic']=true,['--loop']=true,['--trim']=true,['--ground']=true,['--face-weapon']=true,['--no-weapon']=true,['--one-hand']=true,['--two-hand']=true,['--game-view']=true,['--no-prop-track']=true}
+local FLAGS={['--static-camera']=true,['--synthetic']=true,['--loop']=true,['--trim']=true,['--ground']=true,['--face-weapon']=true,['--no-weapon']=true,['--one-hand']=true,['--two-hand']=true,['--game-view']=true,['--no-prop-track']=true,['--no-weapon-aim']=true}
 while i<=#arg do
   local key=arg[i];assert(key:match('^%-%-'),'unexpected argument '..key)
   if FLAGS[key] then options[key]=true;i=i+1 else options[key]=assert(arg[i+1],key..' needs a value');i=i+2 end
@@ -285,18 +285,35 @@ local function prop_aim(name,report,weapon)
   if options['--no-prop-track']then return nil end
   local styles=require('flowhmr_styles')
   local class=styles.MESH_CLASS[weapon.mesh]
-  local kind=class=='katana'and'blade'or class=='matchlock'and'gun'or'haft'
+  local kind=(class=='katana'or class=='nodachi'or class=='tanto')and'blade'or class=='matchlock'and'gun'
+    or(class=='bow'or class=='short_bow')and'bow'or'haft'
+  -- A mirrored motion (flowhmr_synth_release.py --mirror): the video's hand on the prop is the other one, and the measured
+  -- direction comes back with its right component flipped (the torso frame mirrors as (-right, up, forward)).
+  local synth=p.join(WORK,'motions',name..'.synth.json')
+  local mirror=p.is_file(synth)and j.read(synth).mirror==true
+  local hand=(weapon.bone=='hand_l')~=mirror and'l'or'r'
   local out=p.join(WORK,'prop',name..'.json');p.mkdir_p(p.parent(out))
   local script=p.join(b.root,'scripts/flowhmr_prop_track.py')
+  local video=p.join(FLOWHMR,'output',name,name..'_30fps.mp4')
   local fresh=p.is_file(out)and p.attributes(out).modification>=p.attributes(script).modification
+    and(not p.is_file(video)or p.attributes(out).modification>=p.attributes(video).modification)
+  if fresh then
+    local old=j.read(out)
+    fresh=old.schema=='omoba.flowhmr-prop-track.v2'and old.kind==kind and old.grip_hand==hand
+  end
   if not fresh then
-    local result=r.run(PYTHON,{'-I',script,'--name',name,'--kind',kind,'--out',out,'--overlay',p.join(WORK,'prop',name..'.png')},{check=false})
-    if result.exit_code~=0 or not p.is_file(out)then print('flowhmr prop track: none for '..name);return nil end
+    local result=r.run(PYTHON,{'-I',script,'--name',name,'--kind',kind,'--grip-hand',hand,'--out',out,'--overlay',p.join(WORK,'prop',name..'.png')},{check=false})
+    if result.exit_code~=0 or not p.is_file(out)then print('flowhmr prop track: none for '..name..': '..tostring(result.stderr):sub(-800));return nil end
   end
   local track=j.read(out)
   if not(type(track.found)=='number'and track.found>0)then print('flowhmr prop track: no line in '..name);return nil end
   local speed=type(report.speed)=='table'and type(report.speed.source_frames)=='table'and report.speed or nil
-  local torso,conf={},{}
+  local function unit(v)
+    local len=math.sqrt(v[1]^2+v[2]^2+v[3]^2)
+    if len<1e-6 then return nil end
+    return {v[1]/len,v[2]/len,v[3]/len}
+  end
+  local torso,conf,face,how={},{},{},{}
   for k=0,report.frames-1 do
     local src=speed and speed.source_frames[k+1]or(report.first+k)
     local i0=math.max(0,math.min(track.frames-1,math.floor(src)))
@@ -306,13 +323,22 @@ local function prop_aim(name,report,weapon)
     if type(a)~='table'or type(c)~='table'or type(a.torso)~='table'or type(c.torso)~='table'then return nil end
     local v={}
     for n=1,3 do v[n]=(1-w)*a.torso[n]+w*c.torso[n]end
-    local len=math.sqrt(v[1]^2+v[2]^2+v[3]^2)
-    if len<1e-6 then v,len=a.torso,1 end
-    torso[#torso+1]={v[1]/len,v[2]/len,v[3]/len}
+    v=unit(v)or a.torso
+    if mirror then v={-v[1],v[2],v[3]}end
+    torso[#torso+1]=v
     conf[#conf+1]=(1-w)*a.conf+w*c.conf
+    how[#how+1]=w<0.5 and a.how or c.how
+    local fv=false
+    if type(a.face_torso)=='table'and type(c.face_torso)=='table'then
+      local f={};for n=1,3 do f[n]=(1-w)*a.face_torso[n]+w*c.face_torso[n]end
+      f=unit(f);if f and mirror then f={-f[1],f[2],f[3]}end
+      fv=f or false
+    end
+    face[#face+1]=fv
   end
-  print(('flowhmr prop track: %s %s, line in %d/%d capture frames'):format(name,kind,track.found,track.frames))
-  return {torso=torso,conf=conf,kind=kind}
+  local any_face=false;for _,f in ipairs(face)do if f then any_face=true end end
+  print(('flowhmr prop track: %s %s (%s hand in the video%s), in %d/%d capture frames'):format(name,kind,hand,mirror and', mirrored'or'',track.found,track.frames))
+  return {torso=torso,conf=conf,kind=kind,how=how,face=any_face and face or nil,mirror=mirror or nil}
 end
 
 function steps.retarget(name)
@@ -329,7 +355,10 @@ function steps.retarget(name)
     clip_fbx=normalized(baked,p.join(rigs,'clips',name..'.fbx'),'clip'),weapon=weapon_spec(hero),
     -- A loop's last frame runs into its first: the two-handed fix smooths across that seam.
     loop=report.loop and true or nil}
-  if plan.weapon and plan.weapon.two_hand then plan.prop_aim=prop_aim(name,report,plan.weapon)end
+  -- The prop's measured axis: the two-handed fix blends it in; a one-handed weapon (any hand, a bow) takes it exactly per
+  -- key (flowhmr_ue_retarget.py weapon_aim, 使用者 2026-11-17「想辦法把武器也加入動補」). --no-weapon-aim keeps the old hold.
+  if plan.weapon then plan.prop_aim=prop_aim(name,report,plan.weapon)end
+  if options['--no-weapon-aim']then plan.weapon_aim=false end
   -- --two-hand-turn 0|90|180|270: pin the source's quarter turn instead of the per-clip vote (flowhmr_ue_retarget.py).
   if options['--two-hand-turn']then
     local turn=assert(tonumber(options['--two-hand-turn']),'--two-hand-turn takes degrees')
@@ -462,6 +491,8 @@ function steps.add_to_game()
       local lines=p.is_file(rt)and j.read(rt).two_hand_lines
       assert(type(lines)=='table'and #lines>1,'no two_hand_lines in '..rt..': retarget '..clip..' again (it records them since 2026-11-11)')
       added[#added].two_hand.lines=lines
+      -- The lines are the prop's axis measured on the video (flowhmr_ue_retarget.py two_hand_exact): no smoothing in the game.
+      if j.read(rt).two_hand_exact==true then added[#added].two_hand.exact_lines=true end
       -- A katana's per-key weights (two_hand_mode 'close'): the game blends the grip in and out as the demo does.
       if w.two_hand_mode=='close'then
         local weights=j.read(rt).two_hand_weights
@@ -470,6 +501,19 @@ function steps.add_to_game()
         -- The right hand's own weights where the video's blade line turns it beyond the two-handed keys.
         local aim=j.read(rt).two_hand_aim_weights
         if type(aim)=='table'and #aim==#lines then added[#added].two_hand.aim_weights=aim end
+      end
+    end
+    -- A one-handed weapon (any hand, a bow): the axis measured on the video per key, as the reviewed retarget wrote it
+    -- (flowhmr_ue_retarget.py weapon_aim); omfue OmWeaponAim turns the game clip's weapon hand the same way (2026-11-17).
+    if not added[#added].two_hand and not options['--no-weapon-aim']then
+      local rt=p.join(WORK,'retargeted',clip..'-'..hero..'.json')
+      local aim=p.is_file(rt)and j.read(rt).weapon_aim
+      if type(aim)=='table'and type(aim.torso)=='table'and #aim.torso>1 then
+        local w=assert(weapon_spec(hero,set_of[clip]),hero..' has no weapon')
+        assert(w.bone==aim.bone,clip..': weapon_aim was written for '..tostring(aim.bone)..', the weapon is on '..w.bone)
+        added[#added].weapon_aim={bone=w.bone,translation_cm=w.translation_cm,rotation_deg=w.rotation_deg,scale=w.scale,
+          torso=aim.torso,face=aim.face}
+        print(('flowhmr add-to-game: %s weapon aim on %s, %d keys'):format(clip,w.bone,#aim.torso))
       end
     end
     -- The commandlet reuses an existing library import of the same name: drop ours when the bake is newer.
