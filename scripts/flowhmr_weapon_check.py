@@ -1115,6 +1115,20 @@ step_min, cos_max = (0.5, 0.0) if STILL else (2.0, -0.5)
 jit = {'still_clip': STILL, 'game': axis_jitter([np.subtract(r_['max_x'], r_['min_x']) for r_ in _recs], step_min, cos_max), 'source': None}
 if jit['game'] and all(r_.get('axes') for r_ in _recs):
     jit['game'].update(roll_jitter(_recs) or {})
+# The loop seam, last frame back to the first (弓 session 2026-11-18, 6b4110f6: a looped clip no longer spreads a seam
+# over its last frames, so 玉子 Attack snaps 61° there in game). Reported for every clip; Idle and Move loop for ever and
+# are held to it, by how far the seam's step stands off the clip's median step.
+if jit['game'] and len(_recs) >= 3:
+    _sx = [_unit(np.subtract(r_['max_x'], r_['min_x'])) for r_ in (_recs[-1], _recs[0])]
+    _seam = {'axis_step': round(math.degrees(math.acos(max(-1.0, min(1.0, float(np.dot(*_sx)))))), 2),
+             'axis_step_median': round(float(np.median([math.degrees(math.acos(max(-1.0, min(1.0, float(np.dot(
+                 _unit(np.subtract(p_['max_x'], p_['min_x'])), _unit(np.subtract(q_['max_x'], q_['min_x']))))))))
+                 for p_, q_ in zip(_recs, _recs[1:])])), 2)}
+    if all(r_.get('axes') for r_ in _recs):
+        _rs = roll_jitter([_recs[-1], _recs[0], _recs[0]]) or {}
+        _seam['roll_step'] = _rs.get('roll_step_max')
+        _seam['roll_step_median'] = jit['game'].get('roll_step_median')
+    jit['game']['seam'] = _seam
 if track:
     _tw = [track[min(len(track) - 1, round(source_frame30(x)))].get('world') for x in _ks]
     if all(_tw):
@@ -1128,6 +1142,11 @@ if _g:
         _why.append(f"來回擺動 {len(_g['reversal_frames'])} 格（{_g['reversal_share']:.0%}，上限 {(a.reversal_still if STILL else a.reversal):.0%}）")
     if 'roll_jerk_max' in _g and _g['roll_jerk_max'] > (a.roll_jerk_still if STILL else a.roll_jerk):
         _why.append(f"刃面滾轉二次差最大 {_g['roll_jerk_max']}°（第 {_g['roll_jerk_max_frame']} 格，上限 {(a.roll_jerk_still if STILL else a.roll_jerk):g}°）")
+    _sm = _g.get('seam') or {}
+    if STILL and _sm and _sm['axis_step'] - _sm['axis_step_median'] > a.jerk_still:
+        _why.append(f"迴圈接縫刀軸一格轉 {_sm['axis_step']}°（平常 {_sm['axis_step_median']}°，多出上限 {a.jerk_still:g}°）")
+    if STILL and _sm.get('roll_step') is not None and _sm['roll_step'] - (_sm.get('roll_step_median') or 0.0) > a.roll_jerk_still:
+        _why.append(f"迴圈接縫刃面一格轉 {_sm['roll_step']}°（平常 {_sm['roll_step_median']}°，多出上限 {a.roll_jerk_still:g}°）")
 jit['smooth_pass'] = (not _why) if _g else None
 summary['jitter'] = jit
 if _why:
