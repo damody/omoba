@@ -7,6 +7,16 @@ local F = require("fx_gen.forms")
 
 local function rgb(c, a, k) k = (k or 1.0) * 0.6 return ("float4(%s, %s, %s, %s)"):format(c[1] * k, c[2] * k, c[3] * k, a) end
 
+-- 2026-11-18 (7.6 第 8 條: every channel ≤ about 1.8, white and silver included): a hero marked `cap` has its main and
+-- accent scaled down as a whole (hue kept) so their brightest use here (k 1.1) stays at 1.8. Heroes are moved onto it as
+-- they are re-reviewed; the rest are unchanged.
+local function capped(c)
+  local m = math.max(c[1], c[2], c[3]) * 0.6 * 1.1
+  if m <= 1.8 then return c end
+  local s = 1.8 / m
+  return { c[1] * s, c[2] * s, c[3] * s }
+end
+
 -- code: hero code (a07), main, accent: colours, name: hero.
 local HEROES = {
   { code = "a07", hero = "本多忠勝", main = { 4.0, 0.3, 0.15 }, accent = { 4.0, 2.2, 1.6 } },
@@ -22,7 +32,7 @@ local HEROES = {
   { code = "c15", hero = "玉子", main = { 4.0, 3.2, 1.7 }, accent = { 2.4, 1.1, 4.0 }, chips = true },
   -- 稻姬 (redesign 2026-11-16): jade-white wind, deep jade; no glint.
   { code = "a02", hero = "稻姬", main = { 2.4, 3.8, 3.0 }, accent = { 1.0, 3.2, 2.0 }, chips = true },
-  { code = "b08", hero = "淺井長政", main = { 3.6, 3.8, 4.0 }, accent = { 2.6, 1.5, 4.0 } },
+  { code = "b08", hero = "淺井長政", main = { 3.6, 3.8, 4.0 }, accent = { 2.6, 1.5, 4.0 }, cap = true }, -- 2026-11-18: silver ≤ 1.8
   { code = "b06", hero = "真田幸村", main = { 4.0, 0.35, 0.12 }, accent = { 4.0, 2.7, 0.7 } },
   -- 佐佐木 (redesign 2026-11-16): his card forbids the star burst; plain: the soft asagi flash and night-blue motes only.
   { code = "c22", hero = "佐佐木小次郎", main = { 1.2, 2.4, 3.4 }, accent = { 0.6, 1.0, 2.6 }, plain = true },
@@ -33,6 +43,7 @@ local HEROES = {
 return function(E)
   local L = require("fx_gen.lib")
   for _, h in ipairs(HEROES) do
+    if h.cap then h = { code = h.code, hero = h.hero, main = capped(h.main), accent = capped(h.accent), chips = h.chips } end
     E["cast_" .. h.code] = function(_)
       return L.system({
         name = "NS_gen_cast_" .. h.code,

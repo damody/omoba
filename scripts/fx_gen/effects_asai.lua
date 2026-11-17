@@ -29,7 +29,16 @@ local APEX = 0.42
 local FANG_ROT = 180
 local FANG_APEX = 0.18
 
-local function rgb(c, a, k) k = (k or 1.0) * 0.6 return ("float4(%s, %s, %s, %s)"):format(c[1] * k, c[2] * k, c[3] * k, a) end
+-- 2026-11-18 (7.6 第 8 條, 巡檢: a white or silver lead colour is no exception): a colour over 1.8 is scaled down as a
+-- whole, keeping its hue, so SILVER reads as a cool white (about 1.62 / 1.71 / 1.8), not an overexposed one.
+local function rgb(c, a, k)
+  k = (k or 1.0) * 0.6
+  local r, g, b = c[1] * k, c[2] * k, c[3] * k
+  local m = math.max(r, g, b)
+  if m > 1.8 then r, g, b = r * 1.8 / m, g * 1.8 / m, b * 1.8 / m end
+  local function n(v) return math.floor(v * 1000 + 0.5) / 1000 end
+  return ("float4(%s, %s, %s, %s)"):format(n(r), n(g), n(b), a)
+end
 
 return function(E)
   local L = require("fx_gen.lib")
@@ -67,7 +76,7 @@ return function(E)
     return table.concat({
       F.shape({ name = "NE_Core" .. sfx, comment = ("White core %d cm, 2 frames (7.6: 20 %% of the rays)."):format(math.floor(size * 0.2)), material = "gen_shape_glow", at = at, x = x, z = z, camera = 50,
         life = 0.066, from = size * 0.2, to = size * 0.24, color = rgb(SILVER, F.FADE, 1.2) }),
-      F.flare({ name = "NE_Rays" .. sfx, comment = ("Silver rays touched with wisteria %d cm, up in a frame, gone in 3."):format(size), at = at, x = x, z = z, camera = 60, size = size, color = PEAK, k = k or 0.8 }),
+      F.flare({ name = "NE_Rays" .. sfx, comment = ("Silver rays touched with wisteria %d cm, up in a frame, gone in 3."):format(size), at = at, x = x, z = z, camera = 60, size = size, color = PEAK, k = math.min(k or 0.8, 0.45) }), -- 2026-11-18 (7.6 第 8 條): PEAK × k ≤ 1.8
     })
   end
 
@@ -152,14 +161,14 @@ return function(E)
   E.b08_iai_draw = function(_)
     return L.system({
       name = "NS_gen_b08_iai_draw",
-      comment = "B08 iai draw (redesign 2026-11-13): thin silver glint across at the hip, small flash; 0.2 s.",
+      comment = "B08 iai draw (redesign 2026-11-18: the 0.46 sword, glint 240 -> 115 cm, flash 90 -> 50 cm): thin silver glint across at the hip, small flash; 0.2 s.",
       props = { "Color Tint = (0.85, 0.85, 1.0, 1.0)" },
       dur = 0.6,
       bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 250.0)",
       emitters = {
-        F.shape({ name = "NE_Glint", comment = "Thin glint 12 x 240 cm across at the hip, 0.15 s.", material = "gen_shape_streak", z = 90, camera = 50, life = 0.15, from = 1.0, to = 1.0,
-          w = 12, h = 240, rot = 80, color = rgb(SILVER, F.FADE, 1.3) }),
-        F.shape({ name = "NE_Flash", comment = "Flash 90 cm at the hilt.", material = "gen_shape_glow", z = 90, camera = 40, life = 0.1, from = 70, to = 110, color = rgb(SILVER, F.FADE) }),
+        F.shape({ name = "NE_Glint", comment = "Thin glint 8 x 115 cm across at the hip, the length of his 0.46 sword (使用者 2026-11-18「縮小遊戲武器」; was 240 for the 0.95 one), 0.15 s.", material = "gen_shape_streak", z = 90, camera = 50, life = 0.15, from = 1.0, to = 1.0,
+          w = 8, h = 115, rot = 80, color = rgb(SILVER, F.FADE, 1.3) }),
+        F.shape({ name = "NE_Flash", comment = "Flash 50 cm at the hilt.", material = "gen_shape_glow", z = 90, camera = 40, life = 0.1, from = 40, to = 60, color = rgb(SILVER, F.FADE) }),
       },
     })
   end
@@ -302,7 +311,7 @@ return function(E)
           dur = 1.0, world = true, camera = 25,
           spawn = { ("Position Particles.Position = hlsl { Engine.Owner.Position + (User.To - Engine.Owner.Position) * %s + float3(0.0, 0.0, 100.0) * User.Scale };"):format(t) },
           update = { ("Vector2 Particles.SpriteSize = hlsl { float2(90.0, 190.0) * %s };"):format(L.S),
-            L.color(("float4(%s, %s, %s, 0.55 * saturate(1.0 - Particles.NormalizedAge * (2.2 - %s)))"):format(SILVER[1] * 0.6, SILVER[2] * 0.6, SILVER[3] * 0.6, t)) } }),
+            L.color(("float4(%s, %s, %s, 0.55 * saturate(1.0 - Particles.NormalizedAge * (2.2 - %s)))"):format(SILVER[1] * 0.45, SILVER[2] * 0.45, SILVER[3] * 0.45, t)) } }), -- ≤ 1.8 (7.6 第 8 條)
         L.emitter({ name = "NE_Motes", comment = "16 violet motes along the path, rising.", material = "gen_shape_glow", life = { 0.35, 0.55 }, count = 16, dur = 1.0, world = true,
           camera = 25,
           spawn = { "Position Particles.Position = hlsl { Engine.Owner.Position + (User.To - Engine.Owner.Position) * Particles.MaterialRandom + float3(0.0, 0.0, 60.0) * User.Scale };",
