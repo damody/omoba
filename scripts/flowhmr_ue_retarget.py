@@ -216,7 +216,7 @@ def q_between(a, b):
 
 WRIST_BEND_MAX_DEG = 70.0    # 巡檢 2026-11-17: past these the wrist reads as broken (flowhmr_weapon_check.py wrist_over)
 WRIST_TWIST_MAX_DEG = 90.0
-FACE_SMOOTH_CAP_DEG = 20.0      # two_hand_fix: the edge side may move this far off the measurement when smoothed
+ROLL_GATE_DEG = 30.0          # weapon_aim: the measured roll is kept only this near the clip-wide path
 WRIST_MOVE_MAX = 0.15         # weapon_aim: the face's roll may move the wrist at most this share of the forearm's length
 
 
@@ -450,14 +450,55 @@ def hero_face(anim, aim):
         up = v_norm(v_sub(up, v_mul(right, v_dot(up, right))))
         fwd = v_cross(right, up)
         out.append(v_norm(v_add(v_add(v_mul(right, f_[0]), v_mul(up, f_[1])), v_mul(fwd, f_[2]))))
-    # Smoothed in time like the axis (katana2h 2026-11-18, 淺井 Attack2: the edge's roll jerked 37 degrees at key 20 while
-    # the axis was smoothed). Keys without a measurement borrow the nearest one for the filter and stay None. The cap is
-    # wider than the axis's: the edge only has to face the right side, and a 5-degree cap leaves the jerk in place.
-    have = [k for k, f_ in enumerate(out) if f_]
-    if len(have) >= 5:
-        filled = [out[min(have, key=lambda h: abs(h - k))] for k in range(len(out))]
-        sm = smooth_dirs(filled, bool(plan.get('loop')), FACE_SMOOTH_CAP_DEG)
-        out = [sm[k] if out[k] else None for k in range(len(out))]
+    return out
+
+
+def smooth_faces(faces, axes, loop=False):
+    # The edge side per key as a roll about the blade's axis, filtered in time (katana2h 2026-11-18, 淺井 Attack2: the edge
+    # jerked 37 degrees a key; katana 2026-11-18, 佐佐木 Attack: an edge read off the tip's speed flips 150-200 degrees in
+    # two or three keys where the swing turns). The roll is measured against a reference carried along the axis (parallel
+    # transport); a 7-key median on the circle drops flips up to three keys long (a steady spin passes it unchanged), then
+    # the SG7 filter. No cap on the rate: 淺井 Attack2 really turns its edge 32-38 degrees a key.
+    # Keys without a measurement borrow the nearest one and stay None.
+    n = len(faces)
+    have = [k for k, f_ in enumerate(faces) if f_]
+    if len(have) < 5 or len(axes) != n:
+        return faces
+    filled = [faces[min(have, key=lambda h: abs(h - k))] for k in range(n)]
+    refs, ang = [], []
+    ref = None
+    for k in range(n):
+        a_ = v_norm(axes[k])
+        if ref is None:
+            ref = v_sub(filled[k], v_mul(a_, v_dot(filled[k], a_)))
+            if v_len(ref) < 1e-4:
+                ref = v_cross(a_, (0.0, 0.0, 1.0)) if abs(a_[2]) < 0.9 else v_cross(a_, (1.0, 0.0, 0.0))
+        ref = v_sub(ref, v_mul(a_, v_dot(ref, a_)))
+        ref = v_norm(ref) if v_len(ref) > 1e-6 else v_norm(v_cross(a_, (0.0, 0.0, 1.0)))
+        refs.append(ref)
+        f_ = v_sub(filled[k], v_mul(a_, v_dot(filled[k], a_)))
+        ang.append(math.degrees(math.atan2(v_dot(v_cross(ref, f_), a_), v_dot(ref, f_))) if v_len(f_) > 1e-6 else (ang[-1] if ang else 0.0))
+    # The median on the circle (the window's value nearest all the others): unwrapping first would carry a half-turn
+    # flip on as a whole turn.
+    cd = lambda x, y: abs((x - y + 180.0) % 360.0 - 180.0)
+    # Not across a loop's seam: an attack made a loop can start and end its edge 120 degrees apart (佐佐木 Attack2, its
+    # axis 107 degrees apart too), and wrapping spread that over 50-degree steps at both ends. The seam stays where it is.
+    pick = lambda k, o: ang[min(n - 1, max(0, k + o))]
+    mid = []
+    for k in range(n):
+        win_ = [pick(k, o) for o in range(-3, 4)]
+        mid.append(min(win_, key=lambda x: sum(cd(x, y) for y in win_)))
+    med = [mid[0]]
+    for x in mid[1:]:
+        med.append(med[-1] + ((x - med[-1] + 180.0) % 360.0 - 180.0))
+    sm = smooth_angles_deg(med, False)
+    out = []
+    for k in range(n):
+        if not faces[k]:
+            out.append(None)
+            continue
+        a_ = v_norm(axes[k])
+        out.append(v_norm(q_rot(q_axis(a_, math.radians(sm[k])), refs[k])))
     return out
 
 
@@ -597,6 +638,7 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
     edge = EDGE_AXIS.get(spec.get('mesh'))
     faces = hero_face(anim, plan.get('prop_aim')) if exact and edge else None
     if faces:
+        faces = smooth_faces(faces, exact, looped)
         result['two_hand_edge_axis'] = list(edge)
         result['two_hand_faces'] = [[round(c, 5) for c in f_] if f_ else [0.0, 0.0, 0.0] for f_ in faces]
     lines, last, spread, from_source, src_used = [], None, 0, 0, []
@@ -1075,10 +1117,14 @@ def weapon_aim(anim, spec, aim):
                     else:
                         hi = mid
                 return fallback + lo * span
+            # The measured roll only where it stays near the clip-wide path: a cut's edge read off the tip's speed flips
+            # 150-200 degrees in two or three keys where the swing turns (佐佐木 Attack 2026-11-18, katana session), and
+            # the path above already declined to follow it.
             target = []
             for k in range(keys):
                 f_ = roll_face[k]
-                target.append(chosen[k] if f_ is None else nearest_ok(k, f_, chosen[k]))
+                near = f_ is not None and dd(f_, chosen[k]) <= ROLL_GATE_DEG
+                target.append(nearest_ok(k, f_, chosen[k]) if near else chosen[k])
             # Unwrapped against the clip-wide path so a measured value and a chosen one never meet 360 degrees apart.
             for k in range(keys):
                 target[k] = chosen[k] + ((target[k] - chosen[k] + 180.0) % 360.0 - 180.0)
