@@ -293,6 +293,9 @@ return function(ctx)
             reveal = "public", states = { "invulnerable" }, stats = { base_attack_damage = "$arrow_damage" }, cue = "c15t_arrow_glow",
             triggers = {
               on_attack_launch = { { op = "cue", id = "c15t_arrow_attack", at = "self" } },
+              -- 2026-11-17 user: "玉子的大招攻擊到敵人時要有攻擊跟傷害特效": every arrow hit shows. At the arrow (beside the
+              -- struck unit, melee): the ten arrows strike in the same tick and one cue a unit a tick reached the screen at the target.
+              on_attack_hit = { { op = "cue", id = "c15t_arrow_hit", at = "self" } },
               on_removed = { { op = "remove_unit", to = "self" } },
             },
             notes = "原作 modifier_C15T：INVULNERABLE、BASEATTACK_BONUSDAMAGE attack_dmg、Duration life_duration；OnDestroy ForceKill＋Destroy 箭矢；沒寫 IsPurgable，暫定 basic（無敵單位通常不會被驅散）。" },

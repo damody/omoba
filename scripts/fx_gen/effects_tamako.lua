@@ -1,8 +1,9 @@
 -- C15 玉子, redesigned 2026-11-15 (docs/plans/2026-11-13-vfx-design-tamako.md; the method:
 -- docs/plans/2026-11-13-vfx-design-method.md). Direction: the starlight bow — an arrow is a long thin line of gold-white
 -- light trailing amethyst star dust; quick, fine and certain. Only the burst arrow really burns. Gold-white starlight is
--- the body of every effect, amethyst (her dress, her arrows' crystal) for tails, dust and the deadly arrows' glow, the
--- fire flipbook (red near 1, rule 7.5) only for 爆裂箭. Signature: the long horizontal light arrow (F.tracer) and a small
+-- the body of every effect, amethyst (her dress, her arrows' crystal) for tails, dust and the deadly arrows' glow, her
+-- own starfire flipbook (gen_tamako_fire: gold-white core, amethyst edges; 2026-11-16, no fire repeated across heroes)
+-- only for 爆裂箭. Signature: the long horizontal light arrow (F.tracer) and a small
 -- four-point glint (two crossed gen_shape_shard) at the instant of a hit, never as the body of an effect.
 --
 -- Units: hero centimetres (lib.lua). A radius of R game units is R * 100 / 78 hero centimetres.
@@ -13,8 +14,6 @@ local function radius(units) return units * 100 / 78 end
 local STAR = { 4.0, 3.2, 1.7 } -- gold-white starlight
 local WHITE = { 4.0, 3.8, 3.4 } -- the white of a hit
 local VIOLET = { 2.4, 1.1, 4.0 } -- amethyst: her dress, her arrows
-local FLAME = { 1.0, 0.05, 0.01 } -- the fire flipbook: red near 1 (7.5)
-local EMBER = { 1.3, 0.35, 0.04 }
 
 local function rgb(c, a, k) k = (k or 1.0) * 0.6 return ("float4(%s, %s, %s, %s)"):format(c[1] * k, c[2] * k, c[3] * k, a) end
 
@@ -43,19 +42,6 @@ return function(E)
         ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * %s * lerp(0.6, 1.0, frac(Particles.MaterialRandom * 7.3)) * %s };"):format(L.num(o.size or 14), L.S),
         L.color(rgb(o.col or VIOLET, F.PULSE, o.k or 1.0)) } })
   end
-  -- Flames of the fire flipbook (gen_fire, 4 x 4 crossfaded), within 190 cm (the 128 px frame budget).
-  local function flames(o)
-    return L.emitter({ name = o.name, comment = o.comment, material = "gen_fire", life = o.life, count = o.count, rate = o.rate, loop = o.loop, dur = o.dur or 1.0, camera = 20,
-      spawn = { L.pos(0, 0, o.z or 40),
-        ("ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = %s, DiscCoverage = 1.0);"):format(L.num(o.r)),
-        ("AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, %s));"):format(L.num(o.up or 140)), SPIN },
-      update = { "Drag(UseLinearDrag = true, Drag = 1.5, IgnoreMass = true);", F.SOLVE,
-        ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(%s, %s, Particles.NormalizedAge) * %s };"):format(L.num(math.min(o.from, 190)), L.num(math.min(o.to, 190)), L.S),
-        -- r2 review (2026-11-16): they faded to salmon pink, and came in as pale peach puffs: full at once, held, the
-        -- colour darkening toward deep red as they go (alpha-blended: a dark colour stays red, not pink).
-        L.color(("float4(%s * lerp(1.0, 0.6, Particles.NormalizedAge), %s, %s, %s * %s)"):format(FLAME[1], FLAME[2], FLAME[3], o.a or "0.95", F.HOLD)) } })
-  end
-
   -- -----------------------------------------------------------------------------------------------------------------
   -- Her attack (fx_swing_tamako / fx_strike_tamako, scripts/fx_family.lua). `c15_shot`: a gold-white arrow head with a
   -- long amethyst tail from her hand over the attack's whole flight (7.5: an archer's shot must be seen, with a tail).
@@ -170,66 +156,153 @@ return function(E)
   end
 
   -- -----------------------------------------------------------------------------------------------------------------
+  -- 爆裂箭 r4 (2026-11-16 user review: "no sense of bursting, no feel of the floor burning"; method 3 burst type: flash,
+  -- shock wave, flung debris and sparks, then the floor burning; 6.7 no repeats: her own fire, not the shared gen_fire).
+  -- Her fire is starfire: her own flipbook (gen_tamako_fire, gold-white core, amethyst edges, a star spark as it lights,
+  -- violet embers as it dies), slender tongues that burst up in a chain racing along the line, then stand in place on
+  -- scorched, cracked ground glowing gold. No smoke (her card forbids it); Date's fire crawls the floor red-orange,
+  -- Saika's is a powder flash with black smoke.
+  --
   -- `c15e_burst_arrow` (W 爆裂箭 loosed, at her to the point). The fire is laid a segment every 0.03 s, 200 to 2600
-  -- ahead in 0.75 s; the burning head flies the same way in 0.78 s so the fire reads as lit by the arrow, and 60 small
-  -- flames along the path flare up only as the head passes. World space, along her flat direction to User.To.
+  -- ahead in 0.75 s; the burning head flies the same way in 0.78 s, and as it passes the line bursts behind it: 14
+  -- bursts a second, each a gold-white flash, a blast of light over the floor, a starfire fireball, debris and sparks flung up
+  -- and falling. World space, along her flat direction to User.To; each burst is placed where the head is when it spawns
+  -- (Emitter.Age).
   E.c15e_burst_launch = function(_)
     local D = radius(2600)
     local dir = "normalize((User.To - Engine.Owner.Position) * float3(1.0, 1.0, 0.0) + float3(0.0001, 0.0, 0.0))"
     local head = ("Engine.Owner.Position + %s * lerp(60.0, %s, saturate(Particles.Age / 0.78)) * User.Scale + float3(0.0, 0.0, 110.0) * User.Scale"):format(dir, L.num(D))
-    local t = "((float(Particles.UniqueID) + 0.5) / 60.0)"
-    local gate = ("(Particles.Age - %s * 0.78)"):format(t)
+    -- Where the head is as a burst spawns, z above the floor, spread at random.
+    local function at_head(z, spread)
+      return ("Position Particles.Position = hlsl { Engine.Owner.Position + %s * lerp(%s, %s, saturate(Emitter.Age / 0.78)) * User.Scale + float3((frac(Particles.MaterialRandom * 13.7) - 0.5) * %s, (frac(Particles.MaterialRandom * 29.3) - 0.5) * %s, %s) * User.Scale };")
+        :format(dir, L.num(radius(200)), L.num(D), L.num(spread), L.num(spread), L.num(z))
+    end
+    -- Flung up and out at random (debris, sparks, motes): out speed min, max, up min, max.
+    local function fling(o1, o2, u1, u2)
+      return ("Vector Particles.Velocity = hlsl { float3(cos(Particles.MaterialRandom * 40.0), sin(Particles.MaterialRandom * 40.0), 0.0) * lerp(%s, %s, frac(Particles.MaterialRandom * 7.1)) * User.Scale + float3(0.0, 0.0, lerp(%s, %s, frac(Particles.MaterialRandom * 3.3))) * User.Scale };")
+        :format(L.num(o1), L.num(o2), L.num(u1), L.num(u2))
+    end
+    local burnt = "saturate(Particles.NormalizedAge * 2.0)"
+    local function near_burst(i, d, t)
+      local at = ("Position Particles.Position = hlsl { Engine.Owner.Position + %s * %s * User.Scale + float3(0.0, 0.0, %%s) * User.Scale };"):format(dir, L.num(d))
+      return table.concat({
+        L.emitter({ name = "NE_NearCore" .. i, comment = ("White-hot core 200 cm, burst %d at %d cm, 0.1 s."):format(i, d), material = "gen_shape_glow", life = 0.1, count = 1, at = t, dur = 1.0, world = true, camera = 90,
+          spawn = { at:format("120.0") }, update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(200.0, 160.0, Particles.NormalizedAge) * %s };"):format(L.S), L.color(rgb(WHITE, F.HOLD, 2.0)) } }),
+        L.emitter({ name = "NE_NearFlash" .. i, comment = ("Gold flash 300 cm, burst %d, held 0.06 s then fading, 0.18 s (r4h: 480 cm at 90 cm cut the floor in a hard straight edge, acceptance-tamako-r4g 第 5 條)."):format(i), material = "gen_shape_glow", life = 0.18, count = 1, at = t, dur = 1.0, world = true, camera = 150,
+          spawn = { at:format("160.0") }, update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(260.0, 300.0, Particles.NormalizedAge) * %s };"):format(L.S),
+            L.color(rgb(STAR, "saturate((1.0 - Particles.NormalizedAge) * 1.5)", 1.8)) } }),
+        -- A ring is an area's edge only (method; fx_gen_test): the shock is a bright gold blast spreading over the floor.
+        L.emitter({ name = "NE_NearShock" .. i, comment = ("Bright gold blast 90 -> 490 cm spreading over the floor, burst %d, 0.25 s (r4h: it must read as spreading, 巡檢)."):format(i), material = "gen_shape_glow", life = 0.25, count = 1, at = t, dur = 1.0, world = true, face = "ground", camera = 10,
+          spawn = { at:format("8.0") }, update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(90.0, 490.0, %s) * %s };"):format(F.EASE_OUT, L.S), L.color(rgb(STAR, F.FADE, 2.0)) } }),
+        -- r4h (acceptance-tamako-r4g 第 5 條: the blast must read as spreading out; a ring is an area's edge only and this is a
+        -- line skill, method 7.5): 18 gold streaks flung flat out from the burst, 900 cm/s, 0.25 s.
+        L.emitter({ name = "NE_NearSpray" .. i, comment = ("18 gold streaks flung flat out from burst %d, 0.25 s."):format(i), material = "gen_shape_streak", life = 0.25, count = 18, at = t, dur = 1.0, world = true, face = "velocity", camera = 20,
+          spawn = { at:format("30.0"), "Vector Particles.Velocity = hlsl { float3(cos(Particles.MaterialRandom * 6.2832), sin(Particles.MaterialRandom * 6.2832), 0.05) * 900.0 * User.Scale };" },
+          update = { "Drag(UseLinearDrag = true, Drag = 3.0, IgnoreMass = true);", F.SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(14.0, lerp(60.0, 140.0, Particles.NormalizedAge)) * %s };"):format(L.S),
+            L.color(rgb(STAR, F.FADE, 1.6)) } }),
+      })
+    end
     return L.system({
       name = "NS_gen_c15e_burst_launch",
-      comment = "C15 W burst arrow (redesign 2026-11-15; r3 a fire tail): flash at the bow, a burning head with a fire tail flying 2600 ahead in 0.78 s with the fire, flames flaring along the path as it passes.",
-      props = { "Color Tint = (1.0, 0.4, 0.06, 1.0)", F.TRACER_PROPS[1], F.TRACER_PROPS[2] },
-      dur = 1.6,
+      comment = "C15 W burst arrow (redesign 2026-11-15; r4 2026-11-16: her own starfire, a chain of bursts): flash at the bow, a burning head trailing starfire 2600 ahead in 0.78 s, the line bursting behind it 14 times a second (flash, floor blast, fireball, debris, sparks).",
+      props = { "Color Tint = (1.0, 0.75, 0.3, 1.0)", F.TRACER_PROPS[1], F.TRACER_PROPS[2] },
+      dur = 1.8,
       bounds = "box(-400000.0, -400000.0, -20000.0, 400000.0, 400000.0, 40000.0)",
       emitters = {
         F.shape({ name = "NE_Bow", comment = "Gold-white flash 120 cm at the bow, 0.12 s.", material = "gen_shape_glow", x = 60, z = 120, camera = 30, life = 0.12, from = 100, to = 130,
           color = rgb(STAR, F.FADE) }),
         L.emitter({ name = "NE_HeadCore", comment = "Gold-white core 50 cm of the burning head.", material = "gen_shape_glow", life = 0.8, count = 1, dur = 1.6, world = true, camera = 20,
-          update = { ("Position Particles.Position = hlsl { %s };"):format(head), ("Vector2 Particles.SpriteSize = hlsl { float2(50.0, 50.0) * User.Scale * (1.0 - step(0.78, Particles.Age)) };"),
+          update = { ("Position Particles.Position = hlsl { %s };"):format(head), "Vector2 Particles.SpriteSize = hlsl { float2(50.0, 50.0) * User.Scale * (1.0 - step(0.78, Particles.Age)) };",
             L.color(rgb(WHITE, "1.0")) } }),
-        -- r2 review (2026-11-16: the head read as a white dot): fire 140 cm round it, fully opaque, and a fire tail 30 x up
-        -- to 320 cm trailing 0.12 s behind it along the path.
-        L.emitter({ name = "NE_HeadFire", comment = "Fire glow 140 cm round the head.", material = "gen_fire", life = 0.8, count = 1, dur = 1.6, world = true, camera = 15,
-          spawn = { SPIN },
-          update = { ("Position Particles.Position = hlsl { %s };"):format(head), ("Vector2 Particles.SpriteSize = hlsl { float2(140.0, 140.0) * User.Scale * (1.0 - step(0.78, Particles.Age)) };"),
-            L.color(("float4(%s, %s, %s, 1.0)"):format(1.2, 0.3, 0.03)) } }),
-        L.emitter({ name = "NE_Tail", comment = "Fire tail 30 cm wide from 0.12 s behind the head to the head.", material = "gen_shape_streak", life = 0.8, count = 1, dur = 1.6, world = true, camera = 12, face = "axis",
+        L.emitter({ name = "NE_HeadHalo", comment = "Amethyst halo 120 cm round the head.", material = "gen_shape_glow", life = 0.8, count = 1, dur = 1.6, world = true, camera = 18,
+          update = { ("Position Particles.Position = hlsl { %s };"):format(head), "Vector2 Particles.SpriteSize = hlsl { float2(120.0, 120.0) * User.Scale * (1.0 - step(0.78, Particles.Age)) };",
+            L.color(rgb(VIOLET, "0.8", 0.8)) } }),
+        L.emitter({ name = "NE_Tail", comment = "Gold tail 30 cm wide from 0.12 s behind the head to the head.", material = "gen_shape_streak", life = 0.8, count = 1, dur = 1.6, world = true, camera = 12, face = "axis",
           update = { ("Position Particles.Position = hlsl { Engine.Owner.Position + %s * lerp(60.0, %s, saturate((Particles.Age - 0.06) / 0.78)) * User.Scale + float3(0.0, 0.0, 110.0) * User.Scale };"):format(dir, L.num(D)),
             ("Vector Particles.SpriteAlignment = hlsl { %s };"):format(dir), "Vector Particles.SpriteFacing = (0.0, 0.0, 1.0);",
             ("Vector2 Particles.SpriteSize = hlsl { float2(30.0 * User.Scale, max((saturate(Particles.Age / 0.78) - saturate((Particles.Age - 0.12) / 0.78)) * %s * User.Scale, 1.0)) * (1.0 - step(0.84, Particles.Age)) };"):format(L.num(D - 60)),
-            L.color(("float4(%s, %s, %s, 1.0)"):format(1.4, 0.35, 0.04)) } }),
-        L.emitter({ name = "NE_Path", comment = "60 small flames 70 -> 40 cm along the path, each flaring for 0.55 s as the head passes.", material = "gen_fire", life = 1.4, count = 60, dur = 1.6, world = true, camera = 15,
-          spawn = { ("Position Particles.Position = hlsl { Engine.Owner.Position + %s * lerp(%s, %s, %s) * User.Scale + float3(0.0, 0.0, 50.0) * User.Scale };"):format(dir, L.num(radius(200)), L.num(D), t), SPIN },
-          update = { ("Position Particles.Position = hlsl { Particles.Position + float3(0.0, 0.0, 140.0) * Engine.DeltaTime * User.Scale * step(0.0, %s) };"):format(gate),
-            ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(70.0, 40.0, saturate(%s / 0.55)) * User.Scale };"):format(gate),
-            -- r2 review: it faded to a salmon pink; the colour darkens with the alpha (red near 1, then deep red).
-            L.color(("float4(%s * lerp(1.0, 0.6, saturate(%s / 0.55)), %s, %s, step(0.0, %s) * saturate(1.0 - %s / 0.55))"):format(FLAME[1], gate, FLAME[2], FLAME[3], gate, gate)) } }),
+            L.color(rgb(STAR, "1.0", 0.8)) } }),
+        L.emitter({ name = "NE_HeadTrail", comment = "Starfire licks 80 -> 40 cm streaming off the head, 45 a second, 0.3 s each.", material = "gen_tamako_fire", life = { 0.25, 0.35 }, rate = 45, dur = 0.78, world = true, camera = 15,
+          spawn = { at_head(110, 20), SPIN, "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 120.0));" },
+          update = { F.SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(0.8, 1.0) * lerp(80.0, 40.0, Particles.NormalizedAge) * %s };"):format(L.S), L.color("float4(1.6, 1.6, 1.6, 1.0)") } }),
+        -- The bursts.
+        -- r4b (r4 recording: the flash and the floor blast did not read on the bright floor, the fireballs began as the
+        -- flipbook's small spark): a white-hot core 160 cm under a gold flash 380 cm, and the tongues born big.
+        L.emitter({ name = "NE_BurstFlash", comment = "A gold flash 320 -> 400 cm at each burst, 0.14 s.", material = "gen_shape_glow", life = 0.14, rate = 14, dur = 0.78, world = true, camera = 40,
+          spawn = { at_head(90, 30) },
+          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(320.0, 400.0, Particles.NormalizedAge) * %s };"):format(L.S), L.color(rgb(STAR, F.FADE, 1.4)) } }),
+        L.emitter({ name = "NE_BurstCore", comment = "A white-hot core 160 cm at each burst, 0.1 s.", material = "gen_shape_glow", life = 0.1, rate = 14, dur = 0.78, world = true, camera = 45,
+          spawn = { at_head(90, 30) },
+          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(160.0, 120.0, Particles.NormalizedAge) * %s };"):format(L.S), L.color(rgb(WHITE, F.HOLD, 1.6)) } }),
+        -- r4f (acceptance-tamako-r4e 嚴 2: no frame read the flash or the shock; the head runs 4270 cm a second, so only
+        -- two or three of the 14 a second burst in the camera, each small against the bright floor): three big bursts
+        -- where the camera sees them, 300, 550 and 800 cm ahead, as the head passes (0.07, 0.13, 0.19 s): a white-hot
+        -- core 200 cm, a gold flash 460 cm held two frames, and a hard gold shock ring running out over the floor.
+        near_burst(1, 300, 0.07), near_burst(2, 550, 0.13), near_burst(3, 800, 0.19),
+        -- The shock: a blast of light spreading over the floor, not a ring (a flat ring reads as an area's edge).
+        L.emitter({ name = "NE_BurstShock", comment = "A gold blast spreading over the floor at each burst, 60 -> 320 cm in 0.3 s.", material = "gen_shape_glow", life = 0.3, rate = 14, dur = 0.78, world = true, face = "ground",
+          spawn = { at_head(6, 20) },
+          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(80.0, 420.0, %s) * %s };"):format(F.EASE_OUT, L.S), L.color(rgb(STAR, F.FADE, 1.3)) } }),
+        L.emitter({ name = "NE_Fireball", comment = "6 starfire tongues 190 -> 230 cm at each burst, bursting up, 0.6 s (the flipbook lights, peaks and dies over the life).", material = "gen_tamako_fire", life = { 0.45, 0.6 }, rate = 84, dur = 0.78, world = true, camera = 20,
+          spawn = { at_head(70, 90), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 260.0));", "float Particles.SpriteRotation = hlsl { (Particles.MaterialRandom - 0.5) * 30.0 };" },
+          update = { "Drag(UseLinearDrag = true, Drag = 2.5, IgnoreMass = true);", F.SOLVE,
+            ("Vector2 Particles.SpriteSize = hlsl { float2(0.8, 1.0) * lerp(190.0, 230.0, %s) * %s };"):format(F.EASE_OUT, L.S), L.color("float4(1.9, 1.9, 1.9, 1.0)") } }),
+        L.emitter({ name = "NE_Debris", comment = "Burnt chips flung up and out, 8 a burst, tumbling and falling, glowing gold then burnt dark, 0.7 s.", material = "gen_shape_rock", life = { 0.55, 0.8 }, rate = 112, dur = 0.78, world = true, camera = 15,
+          spawn = { at_head(40, 40), fling(250, 600, 450, 800), SPIN },
+          update = { "GravityForce(Gravity = (0.0, 0.0, -1800.0));", F.SOLVE,
+            "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 + Particles.NormalizedAge * 720.0 };",
+            ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(12.0, 24.0, frac(Particles.MaterialRandom * 5.7)) * %s };"):format(L.S),
+            -- r4b: at half the starlight they read white (gen_shape_rock has no core to colour): ember orange to burnt.
+            L.color(("float4(lerp(1.3, 0.12, %s), lerp(0.55, 0.05, %s), lerp(0.08, 0.1, %s), %s)"):format(burnt, burnt, burnt, F.HOLD)) } }),
+        L.emitter({ name = "NE_Sparks", comment = "Gold-white sparks flung up and out, 12 a burst, falling, 0.45 s.", material = "gen_shape_streak", life = { 0.35, 0.5 }, rate = 168, dur = 0.78, world = true, face = "velocity", camera = 25,
+          spawn = { at_head(60, 30), fling(350, 900, 300, 900) },
+          update = { "GravityForce(Gravity = (0.0, 0.0, -1400.0));", F.SOLVE,
+            ("Vector2 Particles.SpriteSize = hlsl { float2(5.0, 46.0) * (1.0 - 0.5 * Particles.NormalizedAge) * %s };"):format(L.S), L.color(rgb(STAR, F.FADE, 1.0)) } }),
+        L.emitter({ name = "NE_Stars", comment = "Amethyst star motes, 6 a burst, drifting up, 0.8 s.", material = "gen_shape_glow", life = { 0.6, 0.9 }, rate = 84, dur = 0.78, world = true, camera = 25,
+          spawn = { at_head(80, 80), fling(40, 140, 80, 200) },
+          update = { "Drag(UseLinearDrag = true, Drag = 2.0, IgnoreMass = true);", F.SOLVE,
+            ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 14.0 * %s };"):format(L.S), L.color(rgb(VIOLET, F.PULSE, 1.0)) } }),
       },
     })
   end
 
-  -- `c15e_fire` (each of the 25 burning segments, radius 170, 15 s; loops). Flames of the flipbook within 0.7 of the
-  -- half-width, embers rising, a faint deep-red glow on the floor. No scorch (7.5 dark-layer rule: without a flat-top
-  -- mask it would not be seen).
+  -- `c15e_fire` (each of the 25 burning segments, radius 170, 15 s; loops). The floor burning (r4, 2026-11-16 user
+  -- review: "no feel of the floor burning"): flat-topped scorch, cool violet-black (method 6.6: a flat-top mask, 0.92,
+  -- a hue apart from the sand and grass), glowing gold cracks in it breathing, her starfire tongues standing in place
+  -- (each lights, peaks and dies over its life), gold and amethyst embers rising.
   E.c15e_fire_patch = function(_)
     local r = radius(170)
+    local breathe = "(0.75 + 0.25 * sin(Engine.Time * 5.0 + Particles.MaterialRandom * 6.28))"
+    local pick = "step(0.5, frac(Particles.MaterialRandom * 9.1))"
     return L.system({
       name = "NS_gen_c15e_fire_patch",
-      comment = "C15 W burning segment (redesign 2026-11-15; r3 denser, darkening): 9 flames a second over the 170 segment (red near 1), embers, faint deep-red floor glow; loops.",
-      props = { "Color Tint = (1.0, 0.3, 0.04, 1.0)" },
+      comment = "C15 W burning segment (redesign 2026-11-15; r4 2026-11-16: the floor burning, her own fire): flat violet-black scorch, glowing gold cracks, 8 starfire tongues a second, rising gold and amethyst embers; loops.",
+      props = { "Color Tint = (1.0, 0.75, 0.3, 1.0)" },
       loop = "Infinite", dur = 1.0,
-      bounds = ("box(%s, %s, -20.0, %s, %s, 360.0)"):format(-r - 80, -r - 80, r + 80, r + 80),
+      bounds = ("box(%s, %s, -20.0, %s, %s, 360.0)"):format(-r - 100, -r - 100, r + 100, r + 100),
       emitters = {
         F.debug_range(170, nil, true),
-        flames({ name = "NE_Flames", comment = "9 flames a second, 110 -> 60 cm, rising (r2 review: 6 left gaps between segments).", rate = 9, loop = "Infinite", r = r * 0.8, z = 40, life = { 0.6, 0.85 }, from = 110, to = 60 }),
-        F.fling({ name = "NE_Embers", comment = "4 embers a second rising.", material = "gen_shape_glow", tumble = 0, keep = true, rate = 4, loop = "Infinite", z = 60, radius = r * 0.5, speed = { 10, 40 },
-          up = 220, drag = 1.0, life = { 0.5, 0.8 }, size = { 10, 10 }, color = rgb(EMBER, F.FADE, 1 / 0.6) }),
-        F.shape({ name = "NE_Glow", comment = "Faint deep-red glow over the segment, 25 %.", material = "gen_shape_glow", face = "ground", z = 6, life = 1.0, rate = 2, loop = "Infinite",
-          from = r * 1.6, to = r * 1.8, color = rgb(FLAME, "0.25 * " .. F.PULSE, 1 / 0.6) }),
+        -- r4b (r4 recording: the beam-shaped scorch had hard square sides, it read as purple tiles): the soft round dark
+        -- (gen_alice_dark: its opacity saturates over most of the disc, a flat top with a soft edge), round, overlapping.
+        L.emitter({ name = "NE_Scorch", comment = "Two round violet-black scorch patches 1.5 x the segment, flat-topped, 92 %, the segment's 15 s, fading at the end.", material = "gen_alice_dark", life = 15.0, count = 2, dur = 16.0, face = "ground", sort = -2,
+          spawn = { L.pos(0, 0, 3), "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };" },
+          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 0.85) * %s * %s };"):format(L.num(r * 1.5), L.S),
+            L.color("float4(0.035, 0.015, 0.05, 0.92 * saturate(Particles.Age * 6.0) * saturate((1.0 - Particles.NormalizedAge) * 10.0))") } }),
+        -- r4f (acceptance-tamako-r4e 中 1: one pink-peach glow in the middle of each segment, evenly spaced, read as a row
+        -- of lamps): 10 small embers 20-40 cm scattered at random in the scorch, each flickering on its own, ember
+        -- red-orange under 1.2 (a burnt rim would be a ring, an area's only).
+        L.emitter({ name = "NE_Embers15", comment = "10 smouldering embers 20-40 cm at random in the scorch, each flickering, red-orange, 15 s (r4c-r4e: cracks, then one glow, read as roots or lamps).", material = "gen_shape_glow", life = 15.0, count = 10, dur = 16.0, face = "ground",
+          spawn = { ("Position Particles.Position = hlsl { float3(cos(Particles.MaterialRandom * 6.2832), sin(Particles.MaterialRandom * 6.2832), 0.0) * sqrt(frac(Particles.MaterialRandom * 7.31)) * %s * User.Scale + float3(0.0, 0.0, 5.0) * User.Scale };"):format(L.num(r * 0.85)) },
+          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(20.0, 40.0, frac(Particles.MaterialRandom * 3.7)) * %s };"):format(L.S),
+            L.color("float4(1.0, 0.25, 0.05, 0.9 * saturate(0.3 + 0.7 * abs(sin(Engine.Time * (3.0 + 5.0 * frac(Particles.MaterialRandom * 11.3)) + Particles.MaterialRandom * 40.0))) * saturate(Particles.Age * 3.0) * saturate((1.0 - Particles.NormalizedAge) * 12.0))") } }),
+        L.emitter({ name = "NE_Flames", comment = "8 starfire tongues a second, 110 -> 150 cm, standing within 0.75 of the segment, 0.8 s each.", material = "gen_tamako_fire", life = { 0.7, 0.95 }, rate = 8, loop = "Infinite", dur = 1.0, camera = 20,
+          spawn = { L.pos(0, 0, 55),
+            ("ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = %s, DiscCoverage = 1.0);"):format(L.num(r * 0.75)),
+            "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 40.0));", "float Particles.SpriteRotation = hlsl { (Particles.MaterialRandom - 0.5) * 20.0 };" },
+          update = { F.SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(0.8, 1.0) * lerp(110.0, 150.0, %s) * %s };"):format(F.EASE_OUT, L.S), L.color("float4(1.5, 1.5, 1.5, 1.0)") } }),
+        F.fling({ name = "NE_Embers", comment = "5 embers a second rising, gold or amethyst.", material = "gen_shape_glow", tumble = 0, keep = true, rate = 5, loop = "Infinite", z = 60, radius = r * 0.6, speed = { 10, 40 },
+          up = 220, drag = 1.0, life = { 0.6, 0.9 }, size = { 10, 10 },
+          color = ("float4(lerp(%s, %s, %s), lerp(%s, %s, %s), lerp(%s, %s, %s), %s)"):format(STAR[1] * 0.6, VIOLET[1] * 0.6, pick, STAR[2] * 0.6, VIOLET[2] * 0.6, pick, STAR[3] * 0.6, VIOLET[3] * 0.6, pick, F.FADE) }),
       },
     })
   end
@@ -269,6 +342,34 @@ return function(E)
         F.shape({ name = "NE_Glow", comment = "Amethyst glow 90 cm on the arrow, breathing.", material = "gen_shape_glow", z = 80, camera = 20, life = 1.0, rate = 2, loop = "Infinite",
           from = 80, to = 100, color = rgb(VIOLET, "0.5 * " .. F.PULSE) }),
         dust({ name = "NE_Trail", comment = "10 gold-white motes a second left in the world.", rate = 10, loop = "Infinite", world = true, z = 80, r = 15, life = { 0.4, 0.7 }, size = 10, col = STAR, k = 0.9 }),
+      },
+    })
+  end
+
+  -- `c15t_arrow_hit` (each deadly arrow's hit, at the arrow beside the struck unit (r5b: at the target the ten of a tick showed as one); 2026-11-17 user: "玉子的大招攻擊到敵人時要有攻擊跟傷害
+  -- 特效"). Ten arrows strike about once a second each, so one hit is modest and the ten together read as a volley.
+  -- Three beats (7.6): the strike (frame 0-3: a white core 2 frames inside gold rays, a short gold light so the foe is
+  -- lit), the arrow breaking (amethyst crystal shards tumbling down, gold sparks flung), what stays (amethyst star dust
+  -- drifting down, a faint violet-black star scar on the floor under the foe, 1.2 s).
+  E.c15t_arrow_hit = function(_)
+    return L.system({
+      name = "NS_gen_c15t_arrow_hit",
+      comment = "C15 R deadly arrow hit (2026-11-17): white core 24 cm 2 frames in gold rays 130 cm; gold light 260 cm 0.12 s; 4 amethyst crystal shards and 6 gold sparks; 5 amethyst motes; violet-black scar 70 cm on the floor 1.2 s.",
+      props = { "Color Tint = (1.0, 0.8, 0.45, 1.0)" },
+      dur = 1.4,
+      bounds = "box(-250.0, -250.0, -20.0, 250.0, 250.0, 300.0)",
+      emitters = {
+        F.shape({ name = "NE_Core", comment = "White core 24 cm, 2 frames (7.6: 20 % of the rays).", material = "gen_shape_glow", z = 100, camera = 45, life = 0.066, from = 24, to = 28,
+          color = rgb(WHITE, F.FADE, 1.2) }),
+        F.flare({ name = "NE_Rays", comment = "Gold rays 110 cm, up in a frame, gone in 3 (r5b: ten play at once, one at each arrow).", z = 100, camera = 55, size = 110, color = STAR, k = 0.9 }),
+        F.light({ name = "NE_Light", comment = "Gold light 260 cm, 0.12 s, so the struck foe is lit (r5b: 0.5, ten add up).", z = 120, radius = 260, life = 0.12, color = { 1.0, 0.75, 0.35 }, k = 0.5 }),
+        F.fling({ name = "NE_Shards", comment = "4 amethyst crystal shards of the arrow, tumbling and falling.", material = "gen_shape_shard", tumble = 700, keep = true, count = 4, z = 100, radius = 8,
+          speed = { 220, 420 }, up = 250, drag = 1.2, gravity = 1400, life = { 0.4, 0.6 }, size = { 7, 18 }, camera = 30, color = rgb(VIOLET, F.FADE, 1.1) }),
+        F.fling({ name = "NE_Sparks", comment = "6 gold sparks flung out, 0.2 s.", count = 6, z = 100, radius = 6, speed = { 500, 800 }, drag = 4.0, gravity = 600, life = { 0.14, 0.24 },
+          size = { 3, 26 }, camera = 30, color = rgb(STAR, F.FADE, 1.0) }),
+        dust({ name = "NE_Dust", comment = "5 amethyst motes drifting down after the hit.", count = 5, at = 0.05, z = 100, r = 20, speed = { 40, 110 }, life = { 0.7, 1.0 }, size = 11, dur = 1.4 }),
+        L.ground({ name = "NE_Scar", comment = "The floor under the foe darkened a little toward violet (multiply, flat-topped) 110 -> 120 cm, 1.2 s; the ten hits of a volley lay it about half as bright.", material = "gen_dark_flat", life = 1.2, count = 1, at = 0.03, dur = 1.4,
+          from = 110, to = 120, z = 3, sort = -2, color = L.rgb(0.93, 0.88, 0.96, "saturate(Particles.Age / 0.05) * saturate((1.0 - Particles.NormalizedAge) * 2.5)") }),
       },
     })
   end

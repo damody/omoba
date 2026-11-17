@@ -97,9 +97,12 @@ return function(ctx)
         courier = { native_only = true, native_visual = {
           static_mesh_asset = '/Game/Omoba/Props/courier_horse/SM_courier_horse.SM_courier_horse', height_world_units = 80 } },
         -- 玉子's deadly arrows (VFX redesign 2026-11-15): drawn as grey placeholder cubes; the unused Tripo arrow
-        -- (fx_arcane_arrow: amethyst crystal, its head along +X, so it points where the unit faces).
+        -- (fx_arcane_arrow: amethyst crystal, its head along +X). aim_at_target (VFX review 2026-11-16, "the arrows
+        -- must keep pointing at the target"; they kept the caster's facing and piled into one): the front end points
+        -- each at its target and stands it off round it, a look only.
         c15t_arrow = { native_only = true, native_visual = {
-          static_mesh_asset = '/Game/Omoba/Structures/TripoStaticV1/fx_arcane_arrow/fx_arcane_arrow.fx_arcane_arrow', height_world_units = 26, z_offset_cm = 100 } },
+          static_mesh_asset = '/Game/Omoba/Structures/TripoStaticV1/fx_arcane_arrow/fx_arcane_arrow.fx_arcane_arrow', height_world_units = 26, z_offset_cm = 100,
+          aim_at_target = true } },
       }
       for _, row in ipairs(ctx.include('templates/v3_summons.lua')) do
         if v3_bodies[row.id] and not row.ue then row.ue = v3_bodies[row.id] end

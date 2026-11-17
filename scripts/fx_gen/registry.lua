@@ -213,6 +213,7 @@ return {
   c15e_fire = { system = "NS_gen_c15e_fire_patch", tint = { 1.0, 0.32, 0.04 } },
   c15t_arrow_glow = { system = "NS_gen_c15t_deadly_arrow", tint = { 1.0, 0.8, 0.35 } },
   c15t_arrow_attack = { system = "NS_gen_c15t_arrow_shot", tint = { 1.0, 0.85, 0.4 } },
+  c15t_arrow_hit = { system = "NS_gen_c15t_arrow_hit", tint = { 1.0, 0.8, 0.45 } }, -- 玉子 R deadly arrow hit, at the struck unit (2026-11-17)
   c15t_release = { system = "NS_gen_c15t_release", tint = { 1.0, 0.8, 0.35 } },
   -- A02 稻姬 (redesign 2026-11-16, docs/plans/2026-11-13-vfx-design-inahime.md): arrows on the wind (effects_inahime.lua).
   a02_shot = { system = "NS_gen_a02_shot", tint = { 0.6, 1.0, 0.8 } }, -- 稻姬 attack (fx_swing_inahime also)
