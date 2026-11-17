@@ -15,6 +15,8 @@ local function radius(units) return units * 100 / 78 end
 local SNOW = { 2.4, 2.8, 3.2 } -- the crystals, the snow (HDR)
 local EDGE = { 0.6, 0.95, 1.2 } -- the pale cyan edge that parts the white from her kimono
 local PLUM = { 1.6, 0.22, 0.42 } -- Kaga plum red (R only)
+-- 7.6 第 8 條 (redesign 2026-11-17): an ice white that still reads cold blue; × rgb's 0.6 and k ≤ 1.1 stays ≤ 1.8.
+local ICE_HUE = { 1.2, 2.0, 2.7 }
 local INDIGO_MUL = { 0.5, 0.55, 0.72 } -- the floor under her frost, a multiplier (M_OmFxDark)
 
 local function rgb(c, a, k) k = (k or 1.0) * 0.6 return ("float4(%s, %s, %s, %s)"):format(c[1] * k, c[2] * k, c[3] * k, a) end
@@ -109,7 +111,7 @@ return function(E)
   -- d (diameter), life, at, k.
   local function glint(o)
     return F.shape({ name = o.name, comment = o.comment, material = "gen_shape_glow", x = o.x, z = o.z or 110, at = o.at, life = o.life or 0.12, count = 1, from = o.d * 0.85,
-      to = o.d, camera = 35, color = rgb(SNOW, ("%s * %s"):format(F.FADE, F.peak(0.03, 0.5, 0.025)), o.k or 0.6) })
+      to = o.d, camera = 35, color = rgb(o.color or SNOW, ("%s * %s"):format(F.FADE, F.peak(0.03, 0.5, 0.025)), o.k or 0.6) })
   end
 
   -- The wind-up (前搖): n snow flakes drawn in from radius r to (x, z) over t s. o: name, comment, n, r, x, z, t, size.
@@ -182,21 +184,24 @@ return function(E)
   -- the whole body (60 -> 200 cm, white, 0.12 s); a frost crystal lying at the feet on an indigo floor, a frost shell
   -- of 7 crystals round the body (not a board: each crystal fixed in its place, half seen), snow falling on it. All of
   -- it fades over 0.25 s ending 0.05 s before the freeze does (better short than long: no frost on a unit that moves).
+  -- redesign 2026-11-17 (7.6 第 8 條, Session A 檢查: o1h 98 a white glow over the struck body, 1～2 frames): the glint is
+  -- a 40 cm ice-blue core inside 200 cm ice-blue rays (20 %), the opening crystal in ICE_HUE, not white.
   E.a34w_frozen = function(_)
     local D = "lerp(1.0, User.Duration, step(0.01, User.Duration))"
     local vis = ("saturate((%s - 0.05 - Emitter.Age) / 0.25)"):format(D)
     local LIFE, DUR = 2.6, 2.6 -- the longest freeze is 2.5 s
     return L.system({
       name = "NS_gen_a34w_frozen",
-      comment = "A34 結凍 (redesign 2026-11-16): one-shot over the shared stun, a crystal opening over the body, frost crystal on indigo, a shell of crystals, snow; ends with User.Duration.",
+      comment = "A34 結凍 (redesign 2026-11-17): one-shot over the shared stun, a crystal opening over the body, frost crystal on indigo, a shell of crystals, snow; ends with User.Duration.",
       props = { "Color Tint = (0.8, 0.92, 1.0, 1.0)", "float Duration = 0.0" },
       dur = DUR + 0.2,
       bounds = "box(-250.0, -250.0, -20.0, 250.0, 250.0, 360.0)",
       emitters = {
         F.light({ name = "NE_Light", comment = "A short cold light 380 cm as it freezes, 0.15 s (7.6).", z = 120, radius = 380, life = 0.15, color = { 0.75, 0.9, 1.0 }, k = 4.0 }),
-        glint({ name = "NE_Glint", comment = "A cold glint 160 cm over the body, peaking 1.5 x.", z = 110, d = 160, life = 0.14 }),
-        crystal({ name = "NE_Start", comment = "As it freezes: a crystal 60 -> 200 cm over the body.", z = 110, from = 60, to = 200, open = 0.12, life = 0.35, count = 1,
-          spin = 30, k = 1.1, camera = 50, dur = DUR }),
+        glint({ name = "NE_Glint", comment = "An ice-blue core 40 cm over the body, 2 frames (20 % of the rays).", z = 110, d = 40, life = 0.07, color = ICE_HUE, k = 0.9 }),
+        F.flare({ name = "NE_Flare", comment = "Ice-blue rays 200 cm, 3 frames (7.6 peak).", z = 110, camera = 35, size = 200, color = { 0.3, 0.9, 1.8 }, k = 0.8 }),
+        crystal({ name = "NE_Start", comment = "As it freezes: an ice-blue crystal 60 -> 200 cm over the body.", z = 110, from = 60, to = 200, open = 0.12, life = 0.35, count = 1,
+          spin = 30, k = 1.0, color = ICE_HUE, camera = 50, dur = DUR }),
         floor({ name = "NE_Floor", comment = "Indigo floor 230 cm under the frost.", d = 230, grow = 1.0, life = LIFE, count = 1, dur = DUR,
           curve = ("0.8 * saturate(Emitter.Age / 0.15) * %s"):format(vis) }),
         crystal({ name = "NE_Frost", comment = "A frost crystal 200 cm lying at the feet, turning slowly (no ring: not an area, vfx shape inventory 2026-11-12).", hold = true, face = "ground", z = 6,
@@ -359,12 +364,14 @@ return function(E)
   E.a34t_refresher = function(_)
     return L.system({
       name = "NS_gen_a34t_refresher",
-      comment = "A34 急速冷卻 start (redesign 2026-11-16): a big snow ring under her, crystals opening up her body, flash, crystals thrown up; 1.0 s.",
+      comment = "A34 急速冷卻 start (redesign 2026-11-17): a big snow ring under her, crystals opening up her body, flash, crystals thrown up; 1.0 s.",
       props = { "Color Tint = (0.8, 0.92, 1.0, 1.0)" },
       dur = 1.4,
       bounds = "box(-400.0, -400.0, -20.0, 400.0, 400.0, 400.0)",
       emitters = {
-        floor({ name = "NE_Floor", comment = "Indigo floor 560 cm, 1.0 s.", d = 560, life = 1.0, count = 1, dur = 1.4 }),
+        -- redesign 2026-11-17 (7.6 第 8 條, 巡檢: o1h 579～582 the floor read as a grey halo off to one side): fainter.
+        floor({ name = "NE_Floor", comment = "Indigo floor 560 cm, 1.0 s, faint (45 %).", d = 560, life = 1.0, count = 1, dur = 1.4,
+          curve = "0.45 * saturate(Particles.Age / 0.08) * saturate((1.0 - Particles.NormalizedAge) * 3.0)" }),
         crystal({ name = "NE_Frost", comment = "A big frost crystal opening under her, 100 -> 480 cm in 0.35 s (no ring: a self cast).", face = "ground", z = 6, from = 100, to = 480,
           open = 0.35, life = 1.0, count = 1, spin = 30, color = EDGE, k = 1.6, sort = 1, dur = 1.4 }),
         L.emitter({ name = "NE_Rise", comment = "7 crystals 50-110 cm opening one after another up her body, 0.06 s apart.", material = "gen_omatsu_flake", life = 0.8, count = 7, dur = 1.4, camera = 50,

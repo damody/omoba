@@ -333,7 +333,7 @@ return function(E)
   E.c15t_release = function(_)
     return L.system({
       name = "NS_gen_c15t_release",
-      comment = "C15 R release (redesign 2026-11-15; r1: smaller, lower; r8 2026-11-17: at the loose, 0.33 s after the tick): four-point glint 60 cm before the bow, 12 light lines shooting up, amethyst glow; 0.6 s.",
+      comment = "C15 R release (redesign 2026-11-15; r1: smaller, lower; r8 2026-11-17: at the loose, 0.33 s after the tick; r9 2026-11-18: glow and light before the bow): four-point glint 60 cm before the bow, 12 light lines shooting up, amethyst glow; 0.6 s.",
       props = { "Color Tint = (1.0, 0.8, 0.45, 1.0)" },
       dur = 1.0,
       bounds = "box(-300.0, -300.0, -20.0, 300.0, 300.0, 900.0)",
@@ -343,8 +343,10 @@ return function(E)
         -- r8 (2026-11-17, the new bow take c4dfba44): the server's release tick comes as she starts to raise the bow; she
         -- looses about 10 frames later (r7 624 -> 634), so every layer waits LOOSE s.
         glint("NE_Glint", "Four-point glint 60 cm before the bow, 0.1 s, at the loose.", 60, 0.1, 100, WHITE, 1.0, LOOSE, 60),
-        F.shape({ name = "NE_Glow", comment = "Amethyst glow 160 cm, 0.4 s, at the loose.", material = "gen_shape_glow", z = 120, camera = 30, at = LOOSE, life = 0.4, from = 130, to = 170, color = rgb(VIOLET, "0.6 * " .. F.PULSE) }),
-        F.light({ name = "NE_Light", comment = "r6 (7.6): amethyst light 400 cm, 0.25 s, she is lit as she looses.", at = LOOSE, z = 150, radius = 400, life = 0.25, color = { 0.7, 0.4, 1.0 }, k = 2.0 }),
+        -- r9 2026-11-18 (acceptance-tamako-r8 輕 1, r6 輕 4): the glow and light sat on her (z 120-150, 160 cm / 400 cm)
+        -- and dyed her hair violet while the bow stayed dark; both now 45-50 cm before the bow, low and small.
+        F.shape({ name = "NE_Glow", comment = "Amethyst glow 100 cm, 45 cm before the bow, 0.4 s, at the loose.", material = "gen_shape_glow", x = 45, z = 105, camera = 30, at = LOOSE, life = 0.4, from = 85, to = 110, color = rgb(VIOLET, "0.6 * " .. F.PULSE) }),
+        F.light({ name = "NE_Light", comment = "r9: amethyst light 200 cm, 50 cm before the bow and low, 0.25 s: the bow and hands lit, not her hair.", at = LOOSE, x = 50, z = 90, radius = 200, life = 0.25, color = { 0.7, 0.4, 1.0 }, k = 2.0 }),
         F.fling({ name = "NE_Up", comment = "12 gold-white lines shooting up, at the loose.", at = LOOSE, count = 12, z = 140, radius = 40, speed = { 40, 120 }, up = 1800, drag = 1.0, life = { 0.25, 0.4 },
           size = { 10, 150 }, color = rgb(STAR, F.FADE, 1.1), camera = 15 }),
       },

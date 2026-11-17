@@ -418,14 +418,19 @@ end
 -- o: col, tint, k, z, head (size), dark (multiply colour). Loops.
 function K.aflight(L, o)
   local z, k, head = o.z or 110, o.k or 1.0, o.head or 70
-  local e = {
-    sprite(L, { name = "NE_Dark", comment = ("Dark soft shadow %d cm under the flight, 60 %%."):format(math.floor(head * 2.6)), mat = "gen_alice_dark", life = 0.06, rate = 25, loop = "Infinite",
-      size = head * 2.6, col = o.dark or SHADOW, alpha = "0.6", z = z, camera = 0 }),
+  local e = {}
+  -- redesign 2026-11-18 (7.6 第 8 條, acceptance-k76-k5 中 2: 宗麟 R 光線頭部 800／826／830 的深藏青暗球): in the air a
+  -- dark glow only reads as a black ball, so a 7.6 flight (o.v76) has none; older flights keep it.
+  if not o.v76 then
+    e[1] = sprite(L, { name = "NE_Dark", comment = ("Dark soft shadow %d cm under the flight, 60 %%."):format(math.floor(head * 2.6)), mat = "gen_alice_dark", life = 0.06, rate = 25, loop = "Infinite",
+      size = head * 2.6, col = o.dark or SHADOW, alpha = "0.6", z = z, camera = 0 })
+  end
+  for _, x in ipairs({
     sprite(L, { name = "NE_Core", comment = ("Core %d cm."):format(head), mat = "gen_alice_glow", life = 0.06, rate = 25, loop = "Infinite", size = head,
       col = o.col, k = k * 3.0, alpha = "1.0", z = z, camera = 30 }),
     sprite(L, { name = "NE_Star", comment = ("Four-point star %d cm, turning."):format(math.floor(head * 1.4)), mat = "gen_alice_star4", life = 0.08, rate = 25, loop = "Infinite",
       size = head * 1.4, col = o.col, k = k * 2.5, alpha = "1.0", z = z, camera = 35, spin = true }),
-  }
+  }) do e[#e + 1] = x end
   -- The way it flies: the owner's own velocity (Niagara's, from its position frame to frame). A flight lerped from end
   -- to end has no holder to turn it (OmCombatVisualSubsystem TrackFlightFx) and User.To is not always its far end, so
   -- neither its rotation nor To can be trusted; how it moved can. Standing still the tail shrinks away (SPEED).
@@ -463,7 +468,8 @@ function K.aflight(L, o)
   end
   local props = tint(o.tint or { 1.0, 1.0, 1.0 })
   if o.v76 then for _, x in ipairs(K.v76_flight(L, o.v76, o)) do e[#e + 1] = x end end
-  return L.system({ name = o.name, comment = o.comment, props = props, loop = "Infinite", dur = 1.0, bounds = box(o.streak and 1200 or 600, 300), emitters = e })
+  local comment = o.v76 and (o.comment .. " (redesign 2026-11-18: no dark glow in the air, 7.6)") or o.comment
+  return L.system({ name = o.name, comment = comment, props = props, loop = "Infinite", dur = 1.0, bounds = box(o.streak and 1200 or 600, 300), emitters = e })
 end
 
 -- A cut on a unit, after ALICE's NS_WG_Slash_Hitmark (batch 169): per cut a dark line under, a bright line on it and a
