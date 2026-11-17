@@ -123,9 +123,9 @@ return function(E)
     end
     return L.system({
       name = "NS_gen_c15w_starfall",
-      comment = "C15 Q area (new 2026-11-15): 12 lines of starlight falling into it, the real 275 edge as a thin gold ring, faint amethyst floor glow.",
+      comment = "C15 Q area (new 2026-11-15; r6 7.6: star dust settling after): 12 lines of starlight falling into it, the real 275 edge as a thin gold ring, faint amethyst floor glow.",
       props = { "Color Tint = (1.0, 0.8, 0.45, 1.0)" },
-      dur = 1.2,
+      dur = 1.8,
       bounds = ("box(%s, %s, -20.0, %s, %s, 800.0)"):format(-edge / 2 - 100, -edge / 2 - 100, edge / 2 + 300, edge / 2 + 100),
       emitters = {
         F.debug_range(275),
@@ -134,6 +134,8 @@ return function(E)
           rot = "random", color = rgb({ 4.0, 2.2, 0.5 }, "0.35 * saturate(Particles.Age / 0.1) * " .. F.HOLD, 0.6) }),
         F.shape({ name = "NE_Floor", comment = "Faint amethyst glow over the area, 30 %, 0.8 s.", material = "gen_shape_glow", face = "ground", z = 6, life = 0.8, from = edge * 0.9, to = edge,
           color = rgb(VIOLET, "0.3 * " .. F.PULSE, 0.7) }),
+        -- r6 (7.6 re-review): what stays after the fall, gold and amethyst star dust drifting down over the area.
+        dust({ name = "NE_Settle", comment = "16 star motes drifting down over the area after the fall, 1.0-1.4 s.", count = 16, at = 0.3, z = 160, r = edge * 0.4, speed = { 10, 40 }, life = { 1.0, 1.4 }, size = 12, dur = 1.8 }),
       },
     })
   end
@@ -143,14 +145,21 @@ return function(E)
   E.c15w_star_impact = function(_)
     return L.system({
       name = "NS_gen_c15w_star_impact",
-      comment = "C15 Q arrow lands (redesign 2026-11-15): four-point glint 150 cm, gold-white glow 120 cm, 8 amethyst motes; 0.4 s. No ring.",
+      comment = "C15 Q arrow lands (redesign 2026-11-15; r6 7.6): four-point glint 150 cm, white core in gold rays 150 cm, gold light, 8 amethyst motes, a violet-dark mark on the floor 1 s. No ring.",
       props = { "Color Tint = (1.0, 0.8, 0.45, 1.0)" },
-      dur = 0.9,
+      dur = 1.2,
       bounds = "box(-240.0, -240.0, -20.0, 240.0, 240.0, 300.0)",
       emitters = {
         glint("NE_Glint", "Four-point glint 150 cm, 0.1 s.", 150, 0.1, 100, WHITE, 1.1),
-        F.shape({ name = "NE_Glow", comment = "Gold-white glow 120 cm, 0.14 s.", material = "gen_shape_glow", z = 100, camera = 40, life = 0.14, from = 100, to = 130, color = rgb(STAR, "0.8 * " .. F.FADE) }),
+        -- r6 (7.6 re-review): the untextured glow became the peak, a white core 2 frames inside gold rays; a short gold
+        -- light; the floor marked a little darker and violet where it struck, 1 s.
+        F.shape({ name = "NE_Core", comment = "White core 30 cm, 2 frames (7.6: 20 % of the rays).", material = "gen_shape_glow", z = 100, camera = 45, life = 0.066, from = 30, to = 34,
+          color = rgb(WHITE, F.FADE, 1.2) }),
+        F.flare({ name = "NE_Rays", comment = "Gold rays 150 cm, up in a frame, gone in 3.", z = 100, camera = 55, size = 150, color = STAR, k = 1.1 }),
+        F.light({ name = "NE_Light", comment = "Gold light 300 cm, 0.12 s.", z = 120, radius = 300, life = 0.12, color = { 1.0, 0.75, 0.35 }, k = 1.0 }),
         dust({ name = "NE_Dust", comment = "8 amethyst motes thrown out and falling.", count = 8, z = 100, r = 10, speed = { 150, 300 }, life = { 0.4, 0.7 }, size = 16 }),
+        L.ground({ name = "NE_Mark", comment = "The floor marked a little darker and violet (multiply, flat-topped) 200 cm, 1.0 s.", material = "gen_dark_flat", life = 1.0, count = 1, at = 0.03,
+          from = 190, to = 200, z = 3, sort = -2, color = L.rgb(0.8, 0.7, 0.88, "saturate(Particles.Age / 0.05) * saturate((1.0 - Particles.NormalizedAge) * 2.5)") }),
       },
     })
   end
@@ -186,11 +195,18 @@ return function(E)
     local function near_burst(i, d, t)
       local at = ("Position Particles.Position = hlsl { Engine.Owner.Position + %s * %s * User.Scale + float3(0.0, 0.0, %%s) * User.Scale };"):format(dir, L.num(d))
       return table.concat({
-        L.emitter({ name = "NE_NearCore" .. i, comment = ("White-hot core 200 cm, burst %d at %d cm, 0.1 s."):format(i, d), material = "gen_shape_glow", life = 0.1, count = 1, at = t, dur = 1.0, world = true, camera = 90,
-          spawn = { at:format("120.0") }, update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(200.0, 160.0, Particles.NormalizedAge) * %s };"):format(L.S), L.color(rgb(WHITE, F.HOLD, 2.0)) } }),
-        L.emitter({ name = "NE_NearFlash" .. i, comment = ("Gold flash 300 cm, burst %d, held 0.06 s then fading, 0.18 s (r4h: 480 cm at 90 cm cut the floor in a hard straight edge, acceptance-tamako-r4g 第 5 條)."):format(i), material = "gen_shape_glow", life = 0.18, count = 1, at = t, dur = 1.0, world = true, camera = 150,
-          spawn = { at:format("160.0") }, update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(260.0, 300.0, Particles.NormalizedAge) * %s };"):format(L.S),
-            L.color(rgb(STAR, "saturate((1.0 - Particles.NormalizedAge) * 1.5)", 1.8)) } }),
+        -- r6 (7.6 re-review): the 200 cm white blob became a white-hot core 70 cm, 2 frames, inside gold rays 340 cm (the
+        -- untextured gold flash); a short gold light so the floor and the foes round it are lit.
+        L.emitter({ name = "NE_NearCore" .. i, comment = ("White-hot core 70 cm, burst %d at %d cm, 2 frames (7.6: 20 %% of the rays)."):format(i, d), material = "gen_shape_glow", life = 0.066, count = 1, at = t, dur = 1.0, world = true, camera = 90,
+          spawn = { at:format("120.0") }, update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(70.0, 60.0, Particles.NormalizedAge) * %s };"):format(L.S), L.color(rgb(WHITE, F.FADE, 2.0)) } }),
+        L.emitter({ name = "NE_NearFlash" .. i, comment = ("Gold rays 340 cm, burst %d, up in a frame, gone in 3 (r4h: a 480 cm glow at 90 cm cut the floor in a hard straight edge)."):format(i), material = "gen_flare_rays", life = 0.1, count = 1, at = t, dur = 1.0, world = true, camera = 150, sort = 2,
+          spawn = { at:format("140.0"), SPIN }, update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(290.0, 390.0, %s) * %s };"):format(F.EASE_OUT, L.S),
+            ("float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 + Particles.NormalizedAge * 25.0 };"),
+            L.color(("float4(%s, %s, %s, saturate(Particles.Age / 0.012) * pow(1.0 - Particles.NormalizedAge, 2.0))"):format(STAR[1] * 1.3, STAR[2] * 1.3, STAR[3] * 1.3)) } }),
+        L.emitter({ name = "NE_NearLight" .. i, comment = ("Gold light 500 cm, burst %d, 0.15 s."):format(i), light = true, material = "gen_shape_glow", life = 0.15, count = 1, at = t, dur = 1.0, world = true,
+          spawn = { at:format("140.0"), "float Particles.LightExponent = 2.0;" },
+          update = { "float Particles.LightRadius = hlsl { 500.0 * lerp(1.0, 0.7, Particles.NormalizedAge) * User.Scale };",
+            L.color("float4(2.0 * (1.0 - Particles.NormalizedAge) * (1.0 - Particles.NormalizedAge), 1.5 * (1.0 - Particles.NormalizedAge) * (1.0 - Particles.NormalizedAge), 0.7 * (1.0 - Particles.NormalizedAge) * (1.0 - Particles.NormalizedAge), 1.0)") } }),
         -- A ring is an area's edge only (method; fx_gen_test): the shock is a bright gold blast spreading over the floor.
         L.emitter({ name = "NE_NearShock" .. i, comment = ("Bright gold blast 90 -> 490 cm spreading over the floor, burst %d, 0.25 s (r4h: it must read as spreading, 巡檢)."):format(i), material = "gen_shape_glow", life = 0.25, count = 1, at = t, dur = 1.0, world = true, face = "ground", camera = 10,
           spawn = { at:format("8.0") }, update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(90.0, 490.0, %s) * %s };"):format(F.EASE_OUT, L.S), L.color(rgb(STAR, F.FADE, 2.0)) } }),
@@ -228,12 +244,15 @@ return function(E)
         -- The bursts.
         -- r4b (r4 recording: the flash and the floor blast did not read on the bright floor, the fireballs began as the
         -- flipbook's small spark): a white-hot core 160 cm under a gold flash 380 cm, and the tongues born big.
-        L.emitter({ name = "NE_BurstFlash", comment = "A gold flash 320 -> 400 cm at each burst, 0.14 s.", material = "gen_shape_glow", life = 0.14, rate = 14, dur = 0.78, world = true, camera = 40,
+        -- r6 (7.6 re-review): the untextured gold flash became gold rays, the 160 cm white core 55 cm for 2 frames.
+        L.emitter({ name = "NE_BurstFlash", comment = "Gold rays 260 -> 340 cm at each burst, up in a frame, gone in 3.", material = "gen_flare_rays", life = 0.1, rate = 14, dur = 0.78, world = true, camera = 40, sort = 2,
+          spawn = { at_head(90, 30), SPIN },
+          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(260.0, 340.0, %s) * %s };"):format(F.EASE_OUT, L.S),
+            ("float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 + Particles.NormalizedAge * 25.0 };"),
+            L.color(("float4(%s, %s, %s, saturate(Particles.Age / 0.012) * pow(1.0 - Particles.NormalizedAge, 2.0))"):format(STAR[1] * 1.1, STAR[2] * 1.1, STAR[3] * 1.1)) } }),
+        L.emitter({ name = "NE_BurstCore", comment = "A white-hot core 55 cm at each burst, 2 frames (7.6: 20 % of the rays).", material = "gen_shape_glow", life = 0.066, rate = 14, dur = 0.78, world = true, camera = 45,
           spawn = { at_head(90, 30) },
-          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(320.0, 400.0, Particles.NormalizedAge) * %s };"):format(L.S), L.color(rgb(STAR, F.FADE, 1.4)) } }),
-        L.emitter({ name = "NE_BurstCore", comment = "A white-hot core 160 cm at each burst, 0.1 s.", material = "gen_shape_glow", life = 0.1, rate = 14, dur = 0.78, world = true, camera = 45,
-          spawn = { at_head(90, 30) },
-          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(160.0, 120.0, Particles.NormalizedAge) * %s };"):format(L.S), L.color(rgb(WHITE, F.HOLD, 1.6)) } }),
+          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(55.0, 48.0, Particles.NormalizedAge) * %s };"):format(L.S), L.color(rgb(WHITE, F.FADE, 1.6)) } }),
         -- r4f (acceptance-tamako-r4e 嚴 2: no frame read the flash or the shock; the head runs 4270 cm a second, so only
         -- two or three of the 14 a second burst in the camera, each small against the bright floor): three big bursts
         -- where the camera sees them, 300, 550 and 800 cm ahead, as the head passes (0.07, 0.13, 0.19 s): a white-hot
@@ -322,6 +341,7 @@ return function(E)
         -- 60 cm before the bow (60 ahead), 0.1 s.
         glint("NE_Glint", "Four-point glint 60 cm before the bow, 0.1 s.", 60, 0.1, 100, WHITE, 1.0, nil, 60),
         F.shape({ name = "NE_Glow", comment = "Amethyst glow 160 cm, 0.4 s.", material = "gen_shape_glow", z = 120, camera = 30, life = 0.4, from = 130, to = 170, color = rgb(VIOLET, "0.6 * " .. F.PULSE) }),
+        F.light({ name = "NE_Light", comment = "r6 (7.6): amethyst light 400 cm, 0.25 s, she is lit as she looses.", z = 150, radius = 400, life = 0.25, color = { 0.7, 0.4, 1.0 }, k = 2.0 }),
         F.fling({ name = "NE_Up", comment = "12 gold-white lines shooting up.", count = 12, z = 140, radius = 40, speed = { 40, 120 }, up = 1800, drag = 1.0, life = { 0.25, 0.4 },
           size = { 10, 150 }, color = rgb(STAR, F.FADE, 1.1), camera = 15 }),
       },
@@ -362,14 +382,16 @@ return function(E)
         F.shape({ name = "NE_Core", comment = "White core 24 cm, 2 frames (7.6: 20 % of the rays).", material = "gen_shape_glow", z = 100, camera = 45, life = 0.066, from = 24, to = 28,
           color = rgb(WHITE, F.FADE, 1.2) }),
         F.flare({ name = "NE_Rays", comment = "Gold rays 110 cm, up in a frame, gone in 3 (r5b: ten play at once, one at each arrow).", z = 100, camera = 55, size = 110, color = STAR, k = 0.9 }),
-        F.light({ name = "NE_Light", comment = "Gold light 260 cm, 0.12 s, so the struck foe is lit (r5b: 0.5, ten add up).", z = 120, radius = 260, life = 0.12, color = { 1.0, 0.75, 0.35 }, k = 0.5 }),
-        F.fling({ name = "NE_Shards", comment = "4 amethyst crystal shards of the arrow, tumbling and falling.", material = "gen_shape_shard", tumble = 700, keep = true, count = 4, z = 100, radius = 8,
-          speed = { 220, 420 }, up = 250, drag = 1.2, gravity = 1400, life = { 0.4, 0.6 }, size = { 7, 18 }, camera = 30, color = rgb(VIOLET, F.FADE, 1.1) }),
+        F.light({ name = "NE_Light", comment = "Gold light 260 cm, 0.12 s, so the struck foe is lit (r5b: 0.5, ten add up; r6 輕 5: 0.25, a white spot on the river).", z = 120, radius = 260, life = 0.12, color = { 1.0, 0.75, 0.35 }, k = 0.25 }),
+        -- r6 (acceptance-tamako-r5d 輕 2: thin white tangled lines at 1:1): 3 broad amethyst crystal shards, darker.
+        F.fling({ name = "NE_Shards", comment = "3 broad amethyst crystal shards of the arrow 16 x 24 cm, tumbling and falling.", material = "gen_shape_rock", tumble = 700, keep = true, count = 3, z = 100, radius = 8,
+          speed = { 220, 420 }, up = 250, drag = 1.2, gravity = 1400, life = { 0.4, 0.6 }, size = { 16, 24 }, camera = 30, color = rgb({ 1.3, 0.55, 2.2 }, F.HOLD, 1.0) }),
         F.fling({ name = "NE_Sparks", comment = "6 gold sparks flung out, 0.2 s.", count = 6, z = 100, radius = 6, speed = { 500, 800 }, drag = 4.0, gravity = 600, life = { 0.14, 0.24 },
           size = { 3, 26 }, camera = 30, color = rgb(STAR, F.FADE, 1.0) }),
         dust({ name = "NE_Dust", comment = "5 amethyst motes drifting down after the hit.", count = 5, at = 0.05, z = 100, r = 20, speed = { 40, 110 }, life = { 0.7, 1.0 }, size = 11, dur = 1.4 }),
-        L.ground({ name = "NE_Scar", comment = "The floor under the foe darkened a little toward violet (multiply, flat-topped) 110 -> 120 cm, 1.2 s; the ten hits of a volley lay it about half as bright.", material = "gen_dark_flat", life = 1.2, count = 1, at = 0.03, dur = 1.4,
-          from = 110, to = 120, z = 3, sort = -2, color = L.rgb(0.93, 0.88, 0.96, "saturate(Particles.Age / 0.05) * saturate((1.0 - Particles.NormalizedAge) * 2.5)") }),
+        -- r6 (acceptance-tamako-r5d 輕 3: inside the selection ring, a deep blue disc on the river): twice the ring, fainter.
+        L.ground({ name = "NE_Scar", comment = "The floor round the foe darkened a little toward violet (multiply, flat-topped) 300 -> 320 cm (twice the selection ring, method 6), 1.2 s; the ten hits of a volley lay it about two thirds as bright.", material = "gen_dark_flat", life = 1.2, count = 1, at = 0.03, dur = 1.4,
+          from = 300, to = 320, z = 3, sort = -2, color = L.rgb(0.96, 0.93, 0.97, "saturate(Particles.Age / 0.05) * saturate((1.0 - Particles.NormalizedAge) * 2.5)") }),
       },
     })
   end
