@@ -34,6 +34,7 @@ ap.add_argument('--limit', type=float, default=10.0, help='largest allowed angle
 ap.add_argument('--wrist-bend', type=float, default=70.0, help='largest natural wrist bend from its rest pose, degrees')
 ap.add_argument('--wrist-twist', type=float, default=90.0, help='largest natural wrist twist about the forearm, degrees')
 ap.add_argument('--kind', choices=('auto', 'line', 'bow'), default='auto', help='bow: a curved bow split by the hand, the arrow left out')
+ap.add_argument('--view-spread', type=int, default=20, help='degrees round the hero the view may be off; the check holds over all of it')
 ap.add_argument('--align', action='store_true', help='pick the view from diag-yaw silhouettes (writes <diag>/<clip>-<hero>-yaw/align.json)')
 ap.add_argument('--frames-dir', default=None, help='the diag render (default target/flowhmr/diag/<name>-<hero>)')
 a = ap.parse_args()
@@ -271,15 +272,29 @@ def diff(a1, a2):
 
 
 # ---- the mounted weapon on the render (geometry only) ------------------------------------------------------------------
-def project(p):
-    d = [p[i] - cam['p'][i] for i in range(3)]
-    z = sum(d[i] * cam['x'][i] for i in range(3))
+def turned(c, deg):
+    # The camera carried round the armed hero (it stands at x 1500, flowhmr_ue_retarget.py diag) by deg about the vertical:
+    # the same picture as a render from that view, for the weapon's two points.
+    t = math.radians(deg)
+    cs, sn = math.cos(t), math.sin(t)
+
+    def rz(v, about=None):
+        x0, y0 = (v[0] - about[0], v[1] - about[1]) if about else (v[0], v[1])
+        x1, y1 = x0 * cs - y0 * sn, x0 * sn + y0 * cs
+        return (x1 + about[0], y1 + about[1], v[2]) if about else (x1, y1, v[2])
+    return dict(c, p=rz(c['p'], (1500.0, 0.0)), x=rz(c['x']), y=rz(c['y']), z=rz(c['z']))
+
+
+def project(p, c=None):
+    c = c or cam
+    d = [p[i] - c['p'][i] for i in range(3)]
+    z = sum(d[i] * c['x'][i] for i in range(3))
     if z <= 1e-3:
         return None
-    x = sum(d[i] * cam['y'][i] for i in range(3))
-    y = sum(d[i] * cam['z'][i] for i in range(3))
-    f = (cam['w'] / 2) / math.tan(math.radians(cam['fov']) / 2)
-    return (cam['w'] / 2 + x / z * f, cam['h'] / 2 - y / z * f)
+    x = sum(d[i] * c['y'][i] for i in range(3))
+    y = sum(d[i] * c['z'][i] for i in range(3))
+    f = (c['w'] / 2) / math.tan(math.radians(c['fov']) / 2)
+    return (c['w'] / 2 + x / z * f, c['h'] / 2 - y / z * f)
 
 
 # ---- the wrist: the weapon hand against its forearm, from the reference pose (巡檢 2026-11-17) --------------------------
@@ -349,11 +364,24 @@ for k in picks:
     ga = angle(g0, g1) if g0 and g1 else None
     sa = angle(*line['ends']) if line else None
     d = diff(sa, ga) if sa is not None and ga is not None else None
-    status = 'no_source_line' if line is None else ('ambiguous' if line['ambiguous'] else ('partial' if partial else ('fail' if d > a.limit else 'pass')))
+    # The view is known to within about +-20 degrees (the silhouettes cannot tell finer, 2026-11-17): the difference over
+    # that range decides; a frame that passes from some views and fails from others is left undecided.
+    lo = hi = d
+    if d is not None:
+        spread = []
+        for t in range(-a.view_spread, a.view_spread + 1, 5):
+            c_ = turned(cam, t)
+            q0, q1 = project(armed[str(k)]['min_x'], c_), project(armed[str(k)]['max_x'], c_)
+            if q0 and q1:
+                spread.append(diff(sa, angle(q0, q1)))
+        lo, hi = min(spread), max(spread)
+    status = 'no_source_line' if line is None else ('ambiguous' if line['ambiguous'] else ('partial' if partial else
+             ('pass' if hi <= a.limit else ('fail' if lo > a.limit else 'view_sensitive'))))
     wr_ = wrist(armed[str(k)]['bones']) if armed[str(k)].get('bones') else None
     wrist_bad = bool(wr_ and (wr_[0] > a.wrist_bend or wr_[1] > a.wrist_twist))
     rows.append({'clip_frame': k, 'source_frame': si, 'source_deg': None if sa is None else round(sa, 1),
                  'game_deg': None if ga is None else round(ga, 1), 'diff_deg': None if d is None else round(d, 1), 'status': status,
+                 'diff_min_deg': None if lo is None else round(lo, 1), 'diff_max_deg': None if hi is None else round(hi, 1),
                  'wrist_bend_deg': wr_[0] if wr_ else None, 'wrist_twist_deg': wr_[1] if wr_ else None, 'wrist_over': wrist_bad})
     # The picture: source with its line (green), game with the weapon's line (red) and the source's angle beside it (green).
     sc = H / frame.shape[0]
@@ -373,16 +401,16 @@ for k in picks:
             ux, uy = math.cos(math.radians(sa)), -math.sin(math.radians(sa))
             cv2.line(right, (int(mx - ux * half), int(my - uy * half)), (int(mx + ux * half), int(my + uy * half)), (0, 220, 0), 2)
     tile = np.hstack([left, np.full((H, 6, 3), 40, np.uint8), right])
-    colour = {'pass': (60, 200, 60), 'fail': (60, 60, 255), 'ambiguous': (0, 200, 255), 'partial': (0, 200, 255), 'no_source_line': (160, 160, 160)}[status]
+    colour = {'pass': (60, 200, 60), 'fail': (60, 60, 255), 'ambiguous': (0, 200, 255), 'partial': (0, 200, 255), 'view_sensitive': (0, 200, 255), 'no_source_line': (160, 160, 160)}[status]
     tile = cv2.copyMakeBorder(tile, 6, 6, 6, 6, cv2.BORDER_CONSTANT, value=colour)
     pil = Image.fromarray(cv2.cvtColor(np.vstack([np.zeros((64, tile.shape[1], 3), np.uint8), tile]), cv2.COLOR_BGR2RGB))
     dr = ImageDraw.Draw(pil)
-    verdict = {'pass': '通過', 'fail': f'超過 {a.limit:g}°', 'ambiguous': '原片偵測有歧義（另一條長木條）', 'partial': '原片只偵測到一部分（不採計）', 'no_source_line': '原片找不到木條'}[status]
-    view = f'  視角 {VIEW["best_yaw_deg"]}°（輪廓重疊 {VIEW["iou"]:.2f}）' if VIEW else ''
+    verdict = {'pass': '通過', 'fail': f'超過 {a.limit:g}°', 'ambiguous': '原片偵測有歧義（另一條長木條）', 'partial': '原片只偵測到一部分（不採計）', 'view_sensitive': '視角敏感（不下結論）', 'no_source_line': '原片找不到木條'}[status]
+    view = f'  輪廓最吻合視角 {VIEW["best_yaw_deg"]}°（重疊 {VIEW["iou"]:.2f}）' if VIEW else ''
     dr.text((10, 4), f'{a.name}  片段第 {k} 格（{k / fps:.1f} 秒，原片第 {si} 格）  {verdict}{view}', font=font(22), fill=(255, 255, 255))
     txt = f'原片 {sa:.1f}°' if sa is not None else '原片 —'
     txt += f'   遊戲 {ga:.1f}°' if ga is not None else '   遊戲 —'
-    txt += f'   差 {d:.1f}°' if d is not None else ''
+    txt += f'   差 {d:.1f}°（視角±{a.view_spread}°內 {lo:.0f}～{hi:.0f}°）' if d is not None else ''
     if wr_:
         txt += f'   手腕 彎{wr_[0]:.0f}° 扭{wr_[1]:.0f}°' + ('（超出人體範圍）' if wrist_bad else '')
     dr.text((10, 34), txt + '    綠：原片木條　紅：遊戲武器', font=font(20), fill=(255, 120, 120) if wrist_bad else (255, 255, 255))
@@ -405,7 +433,7 @@ with open(os.path.join(a.out, f'{a.name}_檢核.csv'), 'w', newline='', encoding
     wr.writeheader()
     wr.writerows(rows)
 fails = [r for r in rows if r['status'] == 'fail']
-unsure = [r for r in rows if r['status'] in ('ambiguous', 'partial', 'no_source_line')]
+unsure = [r for r in rows if r['status'] in ('ambiguous', 'partial', 'view_sensitive', 'no_source_line')]
 summary = {'clip': a.name, 'hero': a.hero, 'limit_deg': a.limit, 'checked': len(rows), 'passed': sum(1 for r in rows if r['status'] == 'pass'),
            'failed_frames': [r['clip_frame'] for r in fails], 'unsure_frames': [r['clip_frame'] for r in unsure],
            'wrist_over_frames': [r['clip_frame'] for r in rows if r['wrist_over']],
