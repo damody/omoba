@@ -58,9 +58,9 @@
    "1": 3
   },
   "fx_stun": {
-   "12": 4,
+   "12": 3,
    "1": 1,
-   "15": 1
+   "15": 3
   },
   "b29w_earthshock": {
    "1": 1
@@ -101,17 +101,17 @@
    "1": 1
   },
   "b29t_strike_fall": {
-   "1": 44
+   "1": 45
   },
   "b01r_hit": {
-   "1": 4
+   "1": 5
   },
   "fx_death": {
    "1": 1
   },
   "_flights_by_attacker_and_aim": {
    "17": {
-    "foe_ahead": 5
+    "foe_ahead": 6
    },
    "16": {
     "foe_ahead": 5

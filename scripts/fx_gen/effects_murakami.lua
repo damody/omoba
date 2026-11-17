@@ -100,6 +100,27 @@ return function(E)
       color = rgb(ROCK, F.HOLD, 1.0 / 0.6) })
   end
 
+  -- 7.6 精緻度 re-review (2026-11-17, design doc "自評"): the slam's peak drawn as amber rays round a small hot core (the
+  -- earth's heat, never white fire), up in a frame, gone in 3; a short amber light low so the foes are lit; the air
+  -- shaken round the shock (distort_ring, inner 0.55 masked); a far, sparse set of small chips (7.6: near dense, far
+  -- sparse, sizes 3-4 x apart); dust that hangs low and settles after the blow (residue).
+  local function peak(sfx, at, z, size, k)
+    return table.concat({
+      F.shape({ name = "NE_Core" .. sfx, comment = ("Hot amber core %d cm, 2 frames (7.6: 20 %% of the rays)."):format(math.floor(size * 0.2)), material = "gen_shape_glow", at = at, z = z, camera = 40,
+        life = 0.066, from = size * 0.2, to = size * 0.24, color = rgb({ 4.0, 2.6, 1.2 }, F.FADE, k) }),
+      F.flare({ name = "NE_Rays" .. sfx, comment = ("Amber rays %d cm, up in a frame, gone in 3."):format(size), at = at, z = z, camera = 50, size = size, color = AMBER, k = 1.5 * k }), -- r6b: 0.7 did not read on the light floor
+    })
+  end
+  local function far_chips(o)
+    return F.fling({ name = o.name, comment = ("%d small chips 6-12 cm flung far, tumbling (7.6: far and sparse)."):format(o.count), material = "gen_shape_rock", tumble = 900, keep = true, count = o.count, at = o.at,
+      z = 20, radius = o.r or 40, shape = "ring", speed = { 600, 900 }, up = 500, drag = 0.6, gravity = 2200, life = { 0.6, 0.85 }, size = { 6, 12 },
+      color = rgb(ROCK, F.HOLD, 1.0 / 0.6) })
+  end
+  local function settle(o)
+    return dust({ name = o.name, comment = ("%d puffs of dust hanging low after the blow and settling, %d -> %d cm, 1.2-1.6 s."):format(o.count, o.from, o.to), count = o.count, at = o.at or 0.3,
+      r = o.r, speed = { 20, 60 }, from = o.from, to = o.to, life = { 1.2, 1.6 }, alpha = 0.55, z = 20, dur = 2.4 })
+  end
+
   -- -----------------------------------------------------------------------------------------------------------------
   -- An earth slam at the system's origin, the real radius r (hero-cm): the floor broken dark, amber seams radiating,
   -- rock slabs heaving up on a ring (an amber seam glowing behind each), a dust ring rolling out to the edge, chips
@@ -109,15 +130,19 @@ return function(E)
     return L.system({
       name = name, comment = comment,
       props = { "Color Tint = (1.0, 0.5, 0.15, 1.0)" },
-      dur = 1.6,
+      dur = 2.4,
       bounds = ("box(%s, %s, -20.0, %s, %s, 600.0)"):format(-r - 200, -r - 200, r + 200, r + 200),
       emitters = {
         F.debug_range(math.floor(r * 78 / 100 + 0.5)),
         dark({ name = "NE_Broken", comment = "The floor broken dark round the axe, 75 %, 1.3 s.", from = r * 0.9, to = r * 1.0, life = 1.3, alpha = 0.75, rgb = DARK, z = 12 }),
         dark({ name = "NE_Shade", light = true, comment = "The whole area pressed darker, 50 %, 0.9 s (r5: 35 % never read).", from = edge * 0.95, to = edge, life = 0.9, alpha = 0.5, rgb = DARK, z = 12 }),
         seams({ name = "NE_Seams", comment = "7 short seams of amber light radiating from the axe, 0.9 s (r1: half-radius-long ones read as lightning).", n = 7, r = r * 0.16, len = r * 0.24, life = 0.9, k = 0.7 * k }),
-        F.shape({ name = "NE_Strike", comment = "Amber strike flash 300 cm at the axe, 0.1 s (r2: near white).", material = "gen_shape_glow", z = 30, camera = 30, life = 0.1, from = 240, to = 340,
-          color = rgb(AMBER, F.FADE, 0.55 * k) }),
+        -- r6 (7.6 re-review): the untextured strike flash became the peak, a hot core inside amber rays; a short amber
+        -- light; the air shaken round the shock.
+        peak("", 0, 40, 340, k),
+        F.light({ name = "NE_Light", comment = "Amber earth-light, low, so the foes in the area are lit, 0.2 s.", z = 60, radius = r * 1.6, life = 0.2, color = { 1.0, 0.55, 0.2 }, k = 3.0 * k }),
+        F.shape({ name = "NE_Heat", comment = "The air shaken round the slam (inner 0.55 masked), 260 -> 560 cm, 0.25 s.", material = "gen_distort_ring", z = 40, life = 0.25, count = 1,
+          from = 260, to = 560, ease = "out", camera = 20, color = "float4(1.0, 1.0, 1.0, " .. F.PULSE .. ")" }),
         slabs({ name = "NE_Slabs", comment = ("%d rock slabs 140 cm heaving up out of the floor on a ring half-way out, held, sinking, 0.9 s (r2: amber shards behind them read as darts)."):format(n), n = n, r = r * 0.5, h = 140, life = 0.9, sort = 2,
           color = rgb(ROCK, "1.0", 1.0 / 0.6) }),
         F.shape({ name = "NE_Shock", comment = "Shock ring 150 cm -> the edge in 0.32 s.", material = "gen_shape_ring", face = "ground", z = 6, life = 0.32, from = 150, to = edge,
@@ -126,6 +151,8 @@ return function(E)
           to = edge, rot = "random", color = rgb(AMBER, F.HOLD, 0.7 * k) }),
         dust({ name = "NE_Dust", comment = "14 dust puffs rolling out low to the edge.", count = 14, at = 0.04, r = 90, speed = { r * 0.9, r * 1.4 }, from = 150, to = 190 }),
         chips({ name = "NE_Chips", comment = "12 rock chips thrown up, tumbling and falling.", count = 12, r = r * 0.4 }),
+        far_chips({ name = "NE_ChipsFar", count = 6, r = r * 0.3 }),
+        settle({ name = "NE_Settle", count = 10, r = r * 0.6, from = 160, to = 190 }),
       },
     })
   end
@@ -248,7 +275,7 @@ return function(E)
       name = "NS_gen_b29t_rockfall",
       comment = "B29 大地震撼 strike (redesign 2026-11-13): rock falling 0.45 s with an amber streak and growing shadow; landing: flash, 5 slabs, dust, shock to the 340 edge; 1.2 s, lean.",
       props = { "Color Tint = (1.0, 0.35, 0.1, 1.0)" },
-      dur = 1.4,
+      dur = 2.4,
       bounds = ("box(%s, %s, -20.0, %s, %s, 1000.0)"):format(-r - 150, -r - 150, r + 150, r + 150),
       emitters = {
         F.debug_range(340, 1.2),
@@ -265,12 +292,16 @@ return function(E)
           update = { ("Position Particles.Position = hlsl { float3(0.0, 0.0, 800.0 * (1.0 - %s * %s) + 130.0) * User.Scale };"):format(fall, fall),
             ("Vector2 Particles.SpriteSize = hlsl { float2(40.0, 180.0) * %s };"):format(L.S), L.color(rgb(AMBER, "0.6 * " .. fall, 0.8)) } }),
         -- The landing.
-        F.shape({ name = "NE_Flash", comment = "Landing: amber flash 240 cm.", material = "gen_shape_glow", at = T, life = 0.1, z = 30, camera = 30, from = 200, to = 260, color = rgb(AMBER, F.FADE) }),
+        -- r6 (7.6 re-review): the untextured landing flash became the peak; a short amber light; far chips; dust settling.
+        peak("", T, 30, 260, 1.0), -- r6b: 200 / 0.85 did not read
+        F.light({ name = "NE_Light", comment = "Landing: amber light 400 cm, 0.15 s.", at = T, z = 60, radius = 400, life = 0.15, color = { 1.0, 0.55, 0.2 }, k = 2.0 }),
         dark({ name = "NE_Broken", comment = "Landing: broken floor 180 cm, 0.3 s (r5e: 260 cm for 0.7 s, about 3 at once).", at = T, from = 170, to = 190, life = 0.3, alpha = 0.6, rgb = DARK, z = 12 }),
         slabs({ name = "NE_Slabs", comment = "Landing: 2 rock slabs heaving up out of the floor (r2: 5 with amber shards, ten strikes at once filled the screen).", n = 2, r = 70, h = 100, at = T, life = 0.6, sort = 2, color = rgb(ROCK, "1.0", 1.0 / 0.6) }),
         F.shape({ name = "NE_Shock", comment = "Landing: shock ring 100 cm -> the 340 edge in 0.25 s.", material = "gen_shape_ring", face = "ground", z = 5, at = T, life = 0.25,
           from = 100, to = edge, ease = "out", rot = "random", color = rgb(AMBER, F.FADE, 0.6) }),
         dust({ name = "NE_Dust", comment = "Landing: 3 dust puffs.", count = 3, at = T, r = 40, speed = { 200, 380 }, from = 110, to = 160, life = { 0.6, 0.8 }, alpha = 0.6 }),
+        far_chips({ name = "NE_ChipsFar", count = 3, at = T, r = 30 }),
+        settle({ name = "NE_Settle", count = 2, at = T + 0.2, r = 60, from = 130, to = 170 }),
       },
     })
   end
@@ -366,7 +397,8 @@ return function(E)
       bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 300.0)",
       emitters = {
         dark({ name = "NE_Broken", comment = "Floor broken dark 240 cm, 0.5 s (r3b: 150 hid under the selection ring).", from = 230, to = 250, life = 0.5, alpha = 0.7, rgb = DARK, z = 12 }),
-        F.shape({ name = "NE_Flash", comment = "Small amber flash 70 cm at the chest, 0.08 s.", material = "gen_shape_glow", z = 70, camera = 40, life = 0.08, from = 60, to = 80, color = rgb(AMBER, F.FADE, 0.5) }),
+        -- r6 (7.6 re-review): the untextured flash became a small peak in amber rays (an attack stays light).
+        peak("", 0, 70, 90, 0.6),
         chips({ name = "NE_Chips", comment = "3 chips.", count = 3, r = 30, speed = { 120, 260 }, up = 300, size = { 12, 20 } }),
         dust({ name = "NE_Dust", comment = "2 low dust puffs.", count = 2, r = 30, speed = { 100, 200 }, from = 90, to = 130, life = { 0.5, 0.7 }, alpha = 0.55, z = 15 }),
       },
