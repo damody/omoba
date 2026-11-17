@@ -147,7 +147,9 @@ local function run_locked(exe,args,opts,label,run)
   end
   return (p.read(stdout)or'')..(p.read(stderr)or''),(t.monotonic_ms()-started)/1000
 end
-local function stamp()return os.date('%Y%m%d_%H%M%S')end
+-- Seconds alone collide when sessions start in the same second (B 2026-11-18: 佐佐木 Death's render plan was refused as
+-- an existing file): a random tail, Lua 5.4 seeding each process on its own. Names still sort by time.
+local function stamp()return os.date('%Y%m%d_%H%M%S')..('_%04x'):format(math.random(0,0xffff))end
 
 local steps={}
 
