@@ -17,24 +17,49 @@ return function(E)
   local SPIN = "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };"
 
   -- A four-point muzzle star: two shards crossed, at x, z, size d, life t, at time at.
-  local function star(name, comment, x, z, d, t, at, col, k)
+  -- pk (optional): a size peak (F.peak) multiplied in, 7.6: the burst's 1-3 frames spike and fall back.
+  local function star(name, comment, x, z, d, t, at, col, k, pk)
+    local function sz(v) return pk and ("%s * %s"):format(L.num(v), pk) or v end
     return table.concat({
-      F.shape({ name = name .. "V", comment = comment, material = "gen_shape_shard", x = x, z = z, camera = 50, at = at, life = t, from = d, to = d * 0.6,
+      F.shape({ name = name .. "V", comment = comment, material = "gen_shape_shard", x = x, z = z, camera = 50, at = at, life = t, from = sz(d), to = sz(d * 0.6),
         w = 0.55, h = 1.0, rot = 0, color = rgb(col, F.FADE, k) }),
       F.shape({ name = name .. "H", comment = comment .. " (the crossing arm)", material = "gen_shape_shard", x = x, z = z, camera = 50, at = at, life = t,
-        from = d * 0.75, to = d * 0.45, w = 0.55, h = 1.0, rot = 90, color = rgb(col, F.FADE, k) }),
+        from = sz(d * 0.75), to = sz(d * 0.45), w = 0.55, h = 1.0, rot = 90, color = rgb(col, F.FADE, k) }),
     })
   end
+  -- 7.6 secondary pieces: like F.fling, but size = {min, max} (3-4 x apart) and an optional forward push (vx, Linear +X).
+  -- Velocity-aligned streaks (gen_shape_streak, aspect {0.35, 1.6} of the size) unless o.tumble (camera-facing, turning).
+  -- o: name, comment, material, count, at, dur, x, z, radius, speed {min, max}, vx, up, drag, gravity, noise, size, life,
+  -- color, camera, aspect {w, h} (streaks, default {0.35, 1.6}).
+  local function bits(o)
+    local spawn = { L.pos(o.x or 0, 0, o.z or 0),
+      ("ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = %s);"):format(L.num(o.radius or 10)),
+      ("AddVelocity(VelocityMode = FromPoint, RandomnessMode = SimulationDefaults, VelocitySpeed = RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = %s, Maximum = %s));"):format(L.num(o.speed[1]), L.num(o.speed[2])) }
+    if o.vx or o.up then spawn[#spawn + 1] = ("AddVelocity(VelocityMode = Linear, Velocity = (%s, 0.0, %s));"):format(L.num(o.vx or 0), L.num(o.up or 0)) end
+    if o.tumble then spawn[#spawn + 1] = SPIN end
+    local update = { ("Drag(UseLinearDrag = true, Drag = %s, IgnoreMass = true);"):format(L.num(o.drag or 3.0)) }
+    if o.gravity then update[#update + 1] = ("GravityForce(Gravity = (0.0, 0.0, %s));"):format(L.num(-o.gravity)) end
+    if o.noise then update[#update + 1] = F.noise(o.noise, o.noise_freq or 3) end
+    update[#update + 1] = F.SOLVE
+    if o.tumble then update[#update + 1] = ("float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 + Particles.NormalizedAge * %s };"):format(L.num(o.tumble)) end
+    local a = o.tumble and { 1.0, 1.0 } or o.aspect or { 0.35, 1.6 }
+    update[#update + 1] = ("Vector2 Particles.SpriteSize = hlsl { float2(%s, %s) * lerp(%s, %s, frac(Particles.MaterialRandom * 9.7)) * (1.0 - 0.5 * Particles.NormalizedAge) * %s };")
+      :format(L.num(a[1]), L.num(a[2]), L.num(o.size[1]), L.num(o.size[2]), L.S)
+    update[#update + 1] = L.color(o.color)
+    return L.emitter({ name = o.name, comment = o.comment, material = o.material or "gen_shape_streak", life = o.life, count = o.count, at = o.at, dur = o.dur or 1.6,
+      face = o.tumble and "camera" or "velocity", camera = o.camera or 30, spawn = spawn, update = update })
+  end
   -- Powder smoke puffs (ALICE T_Smoke_01, 4 x 4 crossfaded), alpha-blended grey, drifting.
-  -- o (optional): curve (alpha over life, default F.PULSE), col (a float4 format with one %s for alpha), up (rise cm/s, default 50).
+  -- o (optional): curve (alpha over life, default F.PULSE), col (a float4 format with one %s for alpha), up (rise cm/s, default 50),
+  -- vx (a push along +X, the muzzle's way), noise {strength, frequency} (7.6: curl noise).
   local function powder(name, comment, count, at, x, z, r, speed, from, to, life, a, rate, o)
     o = o or {}
     return L.emitter({ name = name, comment = comment, material = "gen_alice_smoke", life = life, count = count, at = at, rate = rate, loop = rate and "Infinite" or nil,
       dur = rate and 1.0 or 1.6, sort = -1,
       spawn = { L.pos(x, 0, z), ("ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = %s);"):format(L.num(r)),
         ("AddVelocity(VelocityMode = FromPoint, RandomnessMode = SimulationDefaults, VelocitySpeed = RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = %s, Maximum = %s));"):format(L.num(speed[1]), L.num(speed[2])),
-        ("AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, %s));"):format(L.num(o.up or 50)), SPIN },
-      update = { "Drag(UseLinearDrag = true, Drag = 2.0, IgnoreMass = true);", F.SOLVE,
+        ("AddVelocity(VelocityMode = Linear, Velocity = (%s, 0.0, %s));"):format(L.num(o.vx or 0), L.num(o.up or 50)), SPIN },
+      update = { "Drag(UseLinearDrag = true, Drag = 2.0, IgnoreMass = true);", o.noise and F.noise(o.noise[1], o.noise[2]) or "", F.SOLVE,
         ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(%s, %s, Particles.NormalizedAge) * %s };"):format(L.num(from), L.num(to), L.S),
         L.color((o.col or POWDER):format(L.num(a) .. " * " .. (o.curve or F.PULSE))) } })
   end
@@ -88,16 +113,21 @@ return function(E)
   E.b01r_ball_hit = function(_)
     return L.system({
       name = "NS_gen_b01r_ball_hit",
-      comment = "B01 雨鐵炮 shot landing (redesign 2026-11-13): dark pinpoint, small four-point star, 5 sparks, a wisp of powder smoke; 0.3 s.",
+      comment = "B01 雨鐵炮 shot landing (redesign 2026-11-13; r11 7.6): dark pinpoint, small four-point star peaking, stretched sparks near and far, a wandering wisp of powder smoke, a small amber light; 0.3 s.",
       props = { "Color Tint = (1.0, 0.6, 0.2, 1.0)" },
       dur = 0.8,
       bounds = "box(-160.0, -160.0, -20.0, 160.0, 160.0, 260.0)",
       emitters = {
         F.dark({ name = "NE_Pin", comment = "Dark pinpoint 80 cm.", face = "camera", z = 100, camera = 35, from = 70, to = 90, life = 0.14, alpha = 0.7, rgb = { 0.05, 0.04, 0.03 } }),
-        star("NE_Star", "Four-point star 60 cm, 0.09 s (r12: 100 cm read bigger than the shot).", 0, 100, 60, 0.09, 0, FIRE),
-        F.fling({ material = "gen_shape_glow", tumble = 1, name = "NE_Sparks", comment = "5 round sparks.", count = 5, z = 100, radius = 8, speed = { 300, 600 }, drag = 5.0, life = { 0.1, 0.18 }, size = { 10, 10 },
-          color = rgb(FIRE, F.FADE), camera = 40 }),
-        powder("NE_Wisp", "One wisp of powder smoke.", 1, 0.02, 0, 100, 8, { 20, 60 }, 50, 120, { 0.4, 0.55 }, 0.45),
+        -- r11 (7.6 精緻度, audit 2026-11-16): the star peaks 1.4 x in its first frames; the round sparks became stretched
+        -- streaks in two sets (dense near, sparse far, 3-12 cm); the wisp wanders (curl noise); a small short amber light.
+        star("NE_Star", "Four-point star 60 cm, 0.09 s, peaking 1.4 x (7.6; r12: 100 cm read bigger than the shot).", 0, 100, 60, 0.09, 0, FIRE, nil, F.peak(0.015, 0.4, 0.015)),
+        bits({ name = "NE_SparksNear", comment = "4 amber sparks 4-12 cm stretched along their flight, near (7.6: two sets, sizes 3 x apart).", count = 4, z = 100, radius = 8, speed = { 300, 600 }, drag = 5.0,
+          life = { 0.1, 0.18 }, size = { 4, 12 }, color = rgb(FIRE, F.FADE), camera = 40 }),
+        bits({ name = "NE_SparksFar", comment = "2 thin amber sparks 3-6 cm flung far.", count = 2, z = 100, radius = 8, speed = { 700, 900 }, drag = 4.0,
+          life = { 0.12, 0.2 }, size = { 3, 6 }, color = rgb(FIRE, F.FADE), camera = 40 }),
+        powder("NE_Wisp", "One wisp of powder smoke, wandering (7.6: curl noise).", 1, 0.02, 0, 100, 8, { 20, 60 }, 50, 120, { 0.4, 0.55 }, 0.45, nil, { noise = { 60, 2 } }),
+        F.light({ name = "NE_Light", comment = "A small amber light 200 cm, 0.08 s (every shot plays it: small and short, 7.6).", z = 90, radius = 200, life = 0.08, color = { 1.0, 0.55, 0.15 }, k = 0.4 }),
       },
     })
   end
@@ -109,6 +139,27 @@ return function(E)
   -- circling flames on the floor). Once: three muzzle stars ahead of him one after another, 0.12 s apart, each with
   -- its puff of smoke (the three ranks firing). Then, on him: crimson match-fire crawling over his body (GPU, on the
   -- mesh), the gun hand glowing red-hot, crimson heat streaks rising off him and a thin smoke curling up.
+  -- What one shot of 三段 leaves behind (acceptance-saika-r15e 中 2, r16b 中 1-3), on every rank: the cast's three and
+  -- every volley of the status (b01t_volley; r16b: it was on the cast alone, ranks 2-9 had none). sfx names the emitters.
+  -- 1. 3 wisps of powder smoke stretched along the barrel, warm grey, alpha 0.48 at most, 0.4-0.8 s, in ALICE smoke whose
+  --    opacity is its density (alice_smoke_a, never the flat grey blob of r14-r15d).
+  -- 2. 10 amber embers 10-16 cm drifting down from the muzzle with a short tail (velocity-aligned streaks).
+  -- 3. A small ring of dust (or spray, on the river) kicked out along the floor under the muzzle, 0.45 s (r16b: a
+  --    multiplied burn mark read as a puddle on the river).
+  local function residue(sfx, at, x, z)
+    return table.concat({
+      bits({ name = "NE_Wisp" .. sfx, comment = "4 wisps of powder smoke 70-120 cm long, 0.7 of that wide, stretched along the barrel, grey-brown, alpha 0.48 at most, 0.4-0.8 s (r16c: 50-90 cm pale grey never read at full frame).", material = "gen_alice_smoke_a", count = 4, at = at + 0.02,
+        x = x + 10, z = z, radius = 8, speed = { 10, 30 }, vx = 140, drag = 1.2, noise = 25, life = { 0.4, 0.8 }, size = { 70, 120 }, aspect = { 0.7, 1.6 },
+        color = "float4(0.5, 0.46, 0.41, 0.48 * " .. F.PULSE .. ")", camera = 15 }),
+      bits({ name = "NE_Embers" .. sfx, comment = "10 amber embers 10-16 cm scattered from the muzzle and drifting down with a short tail, wandering, 0.6-0.9 s (r16c: 40-110 cm/s from 12 cm they bunched into one sheaf of parallel strokes).", count = 10, at = at + 0.03,
+        x = x - 20, z = z, radius = 25, speed = { 90, 220 }, up = 40, drag = 1.5, gravity = 150, noise = 60, life = { 0.6, 0.9 }, size = { 10, 16 }, aspect = { 0.4, 1.3 },
+        color = rgb(AMBER, F.FADE, 1.3), camera = 30 }),
+      F.fling({ name = "NE_Dust" .. sfx, comment = "6 puffs of dust 30 -> 45 cm kicked out in a ring along the floor under the muzzle, sand-grey, 0.45 s.", material = "gen_alice_smoke_a", tumble = 60, keep = true,
+        count = 6, at = at, x = x, z = 12, shape = "ring", radius = 15, speed = { 120, 220 }, up = 20, drag = 4.0, life = { 0.35, 0.45 }, size = { 30, 45 },
+        color = "float4(0.78, 0.72, 0.62, 0.45 * " .. F.PULSE .. ")", camera = 10 }),
+    })
+  end
+
   E.b01t_three_ranks = function(_)
     local function skin(name, comment, material, rate, life, w, h, color, sort)
       return L.emitter({ name = name, comment = comment, material = material, life = life, rate = rate, loop = "Infinite", gpu = true, camera = 25, sort = sort or 2,
@@ -168,11 +219,29 @@ return function(E)
       -- ones burst on his body and mid-barrel; all three at the muzzle, 170 cm ahead at gun height.
       -- r10e (r10d frames: 170 / 110 stood a little past and over the muzzle): 150 / 95, the tip of the held gun.
       local x, z = 150, 95
+      -- r11 (7.6 精緻度, audit 2026-11-16; r10i 送件說明 2: the third star read milk white and too big): the stars amber,
+      -- 110 / 100 / 90 cm, peaking 1.4 x in their first frames, with amber rays (F.flare) and a short amber light low
+      -- enough to light the foes ahead. Burning powder grains thrown forward in two sets (near and dense, far and
+      -- sparse), the floor under the muzzle pressed smoke-brown with dust blown forward by the blast, the smoke drifting
+      -- forward and wandering (r10i 送件說明 3: it drifted back over his head), embers falling, the air at the muzzle
+      -- shimmering (distort_ring, inner 0.55 masked).
+      local d = ({ 110, 100, 90 })[i]
       return table.concat({
-        star("NE_Volley" .. i, "Muzzle star " .. i .. " of the three shots, at the muzzle, 150 cm.", x, z, 150, 0.08, at, FIRE, 1.0),
-        powder("NE_Smoke" .. i, "Its puff of powder smoke.", 3, at + 0.02, x, z, 15, { 60, 160 }, 70, 170, { 0.6, 0.9 }, 0.6),
-        F.shape({ name = "NE_Soot" .. i, comment = "Its dark soot rolling out after the flash, 100 -> 160 cm, 0.7 s.", material = "gen_shape_dark", x = x + 30, z = z, camera = 10, at = at + 0.1, life = 0.7, -- r9b: gen_alice_smoke never read dark
-          from = 100, to = 160, rot = "random", color = "float4(0.12, 0.10, 0.09, 0.9 * sin(Particles.NormalizedAge * 3.14159))" }),
+        star("NE_Volley" .. i, "Muzzle star " .. i .. " of the three shots, at the muzzle, " .. d .. " cm, amber, peaking 1.4 x (7.6).", x, z, d, 0.08, at, AMBER, 1.0, F.peak(0.02, 0.4, 0.02)),
+        F.flare({ name = "NE_Flare" .. i, comment = "Rank " .. i .. "'s amber rays 130 cm round the star, up in a frame, gone in 3 (7.6).", at = at, x = x, z = z, camera = 52, size = 130, life = 0.08, color = AMBER, k = 0.6 }),
+        F.light({ name = "NE_Light" .. i, comment = "Rank " .. i .. "'s amber light 700 cm, 0.1 s, low (z 70) so the foes ahead are lit (7.6).", at = at, x = x, z = 70, radius = 700, life = 0.1, color = { 1.0, 0.55, 0.15 }, k = 4.0 }),
+        bits({ name = "NE_Grains" .. i, comment = "8 burning powder grains 5-20 cm thrown forward, stretched along their flight (7.6: near, dense).", count = 8, at = at, x = x, z = z, radius = 10,
+          speed = { 200, 400 }, vx = 600, drag = 5.0, life = { 0.15, 0.25 }, size = { 5, 20 }, color = rgb(FIRE, F.FADE), camera = 35 }),
+        bits({ name = "NE_GrainsFar" .. i, comment = "3 thin grains 3-8 cm flung far forward, wandering (7.6: far, sparse).", count = 3, at = at, x = x, z = z, radius = 10,
+          speed = { 100, 300 }, vx = 1000, drag = 2.0, noise = 150, life = { 0.2, 0.3 }, size = { 3, 8 }, color = rgb(AMBER, F.FADE), camera = 35 }),
+        -- r15e (self-check r15d, frames 739-756: the grey blob 80 cm past the muzzle stayed after the dust went; it was
+        -- the powder smoke itself, gen_alice_smoke's opacity following its brightness, so every version's smoke there -
+        -- r14 soot, r15 fume, r15d plume - read as one textureless grey blob not joined to the muzzle; acceptance-saika-r14
+        -- 中 1): no smoke puff of its own past the muzzle; the smoke is the charcoal tail of his own gunpowder flipbook
+        -- (NE_Powder, gen_saika_fire) on the muzzle, and the curl off his gun (NE_Curl, b01t_three_ranks).
+        residue(tostring(i), at, x, z),
+        F.shape({ name = "NE_Heat" .. i, comment = "The air shimmering round the muzzle (inner 0.55 masked), 100 -> 180 cm, 0.25 s (distort_ring).", material = "gen_distort_ring", at = at, x = x, z = z, life = 0.25, count = 1,
+          from = 100, to = 180, ease = "out", camera = 20, color = "float4(1.0, 1.0, 1.0, " .. F.PULSE .. ")" }),
         -- r8 (2026-11-16): each rank's shot flares in his own gunpowder flash (gen_saika_fire), 170 cm, 0.5 s.
         F.shape({ name = "NE_Powder" .. i, comment = "Rank " .. i .. "'s gunpowder flash 120 cm, 0.5 s (his own flipbook).", material = "gen_saika_fire", x = x, z = z, camera = 30,
           at = at, life = 0.5, from = 110, to = 130, ease = "out", color = "float4(1.4, 1.4, 1.4, 1.0)" }),
@@ -180,13 +249,17 @@ return function(E)
     end
     return L.system({
       name = "NS_gen_cast_b01_three_stage",
-      comment = "B01 三段 cast (2026-11-15): three muzzle stars at his gun's muzzle at 0.07 / 0.25 / 0.43 s, each with its smoke; 0.6 s.",
+      comment = "B01 三段 cast (2026-11-15; r11 7.6): an amber reticle closing on the muzzle, then three amber muzzle stars with rays and light at 0.07 / 0.25 / 0.43 s, each with powder grains, a pressed floor and blown dust, forward-drifting smoke, embers and muzzle shimmer; 1.4 s.",
       -- r10c: no MuzzleAt (the r10b log: the cast cue comes before the gun is raised, its tip then 47 cm off the floor);
       -- B's StageVolley holds the gun straight ahead, so 170 cm ahead at 110 is the muzzle all three shots.
       props = { "Color Tint = (1.0, 1.0, 1.0, 1.0)" },
       dur = 1.4,
-      bounds = "box(-150.0, -200.0, -20.0, 400.0, 200.0, 300.0)",
-      emitters = { volley(1), volley(2), volley(3) },
+      bounds = "box(-200.0, -250.0, -20.0, 700.0, 250.0, 320.0)",
+      emitters = {
+        -- r11 (7.6 rhythm: a wind-up): an amber reticle closing 80 -> 40 cm on the muzzle over 0.07 s, then the first rank fires.
+        F.shape({ name = "NE_Aim", comment = "Wind-up: an amber reticle 80 -> 40 cm closing on the muzzle, turning back 90 degrees, 0.07 s, alpha 0.5.", material = "gen_shape_reticle", x = 150, z = 95, camera = 45,
+          life = 0.07, from = 80, to = 40, spin = -90, color = rgb(AMBER, "0.5 * saturate(Particles.Age / 0.015)") }),
+        volley(1), volley(2), volley(3) },
     })
   end
 
@@ -213,14 +286,17 @@ return function(E)
   E.b01t_shot = function(_)
     return L.system({
       name = "NS_gen_b01t_shot",
-      comment = "B01 三段 shot (2026-11-15): thick crimson tracer with a white-hot head over the attack's flight, in place of his amber shot; crimson muzzle flash.",
+      comment = "B01 三段 shot (2026-11-15): thick crimson tracer with a white-hot head over the attack's flight, in place of his amber shot; a small amber-white core at the muzzle (r11).",
       props = { "Color Tint = (1.0, 0.25, 0.1, 1.0)", F.TRACER_PROPS[1], F.TRACER_PROPS[2] },
       dur = 1.0,
       bounds = "box(-400000.0, -400000.0, -20000.0, 400000.0, 400000.0, 40000.0)",
       emitters = {
         F.tracer({ name = "NE_Ball", comment = "Crimson tracer 22 cm wide, white-hot head 50 cm, from the muzzle over the attack's whole flight (User.Duration), landing when the hit does. r8-r10: it stopped at his own gunner (the front end aimed at the nearest unit ahead, ally or not).", x = 150, z = 95, zt = 100, lag = 0.1, w = 22, head = 50, flight = true,
           color = rgb({ 1.4, 0.1, 0.04 }, "1.0", 1 / 0.6), head_color = rgb({ 4.0, 3.4, 2.6 }, "1.0") }),
-        F.shape({ name = "NE_Muzzle", comment = "Crimson muzzle flash 80 cm at the muzzle (r8: no z, it lit his feet).", material = "gen_shape_glow", x = 150, z = 95, camera = 30, life = 0.06, from = 80, to = 55, color = rgb({ 1.4, 0.15, 0.04 }, F.FADE, 1 / 0.6) }),
+        -- r11 (7.6 第 7 條, audit 2026-11-16): the untextured 80 cm crimson glow under b01t_volley's three stars became a
+        -- 25 cm amber-white core at the stars' centre, 2 frames (renamed NE_MuzzleCore: its life changed).
+        F.shape({ name = "NE_MuzzleCore", comment = "Amber-white core 25 cm at the muzzle, the white centre of the volley's stars, 0.035 s (2 frames).", material = "gen_shape_glow", x = 150, z = 95, camera = 52, life = 0.035, from = 25, to = 20,
+          color = rgb(FIRE, F.FADE, 0.8) }),
       },
     })
   end
@@ -229,12 +305,13 @@ return function(E)
       name = "NS_gen_b01t_volley",
       comment = "B01 三段 volley (redesign 2026-11-13, r7): three muzzle stars stacked at the barrel, one after another; the tracer is b01t_shot (review 2026-11-15: two tracers and three hit layers stacked).",
       props = { "Color Tint = (1.0, 0.25, 0.1, 1.0)" },
-      dur = 0.6,
-      bounds = "box(-100.0, -150.0, -20.0, 300.0, 150.0, 300.0)",
+      dur = 1.0,
+      bounds = "box(-100.0, -250.0, -20.0, 450.0, 250.0, 300.0)",
       emitters = {
         star("NE_StarA", "Muzzle star 1 of 3, at the muzzle (r10e: 90-130 cm lit his hand and chest; the gun's tip is 150 ahead).", 150, 95, 110, 0.07, 0, FIRE, 1.0),
         star("NE_StarB", "Muzzle star 2, a beat later.", 165, 95, 95, 0.07, 0.04, { 1.6, 0.15, 0.05 }, 1 / 0.6),
         star("NE_StarC", "Muzzle star 3.", 180, 95, 80, 0.07, 0.08, { 1.6, 0.15, 0.05 }, 1 / 0.6),
+        residue("", 0, 150, 95),
       },
     })
   end

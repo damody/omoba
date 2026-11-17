@@ -145,6 +145,11 @@ return {
   -- angular burnt cracks T_fx_crack_scorch.
   dark_quake = { parent = "M_OmFxDark", texture = "T_fx_crack_scorch", scalars = {} },
   crack_quake = { parent = "M_OmFxSprite", texture = "T_fx_crack_scorch", scalars = { Black = 0.03, Gain = 1.2, Halo = 1, Mono = 1 } },
+  -- 雜賀 r16 (acceptance-saika-r15e 中 2): ALICE smoke whose opacity is the smoke's density, not its brightness: Halo 1
+  -- makes the colour the particle colour alone (the texture normalised) and the opacity the texture's value unscaled
+  -- (alice_smoke: opacity 2.5 x the brightness, saturated, so a grey puff read as one flat grey disc).
+  -- r16e: Gain 1.8 (the texture's density is 0.3-0.5 over most of a puff: at 1.0 a wisp at alpha 0.48 showed about 0.15).
+  alice_smoke_a = { parent = "M_OmFxSprite", texture = "T_fx_alice_smoke", scalars = { Blend = 1, Cols = 4, Black = 0.04, Gain = 1.8, Halo = 1, Mono = 1, Soft = 0 } },
   -- Air distortion / heat shimmer (method 7.6, 2026-11-16; trial on 佐佐木 R first): the soft glow as the mask.
   distort_soft = { parent = "M_OmFxDistort", texture = "T_fx_soft_glow", scalars = { Strength = 0.12 } }, -- acceptance-honda-r14 嚴 1: 1.0 tore him apart
   -- 7.6 (acceptance-honda-r14 嚴 1): the air round a shock or heat source only; the mask is 0 inside 0.55 of the radius so the hero is never warped.

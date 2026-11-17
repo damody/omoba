@@ -26,14 +26,19 @@
    "after": true
   },
   {
-   "cue": "b01t_title",
-   "before": true,
+   "cue": "cast_b01_three_stage",
+   "before": false,
    "after": true
   },
   {
    "cue": "b01_shot",
    "before": false,
-   "after": false
+   "after": true
+  },
+  {
+   "cue": "b01t_shot",
+   "before": false,
+   "after": true
   }
  ],
  "new_all_cues_by_unit": {
@@ -77,7 +82,7 @@
    }
   }
  },
- "new_strikes": 0,
+ "new_strikes": 42,
  "old_all_cues_by_unit": {
   "b01r_hit": {
    "12": 37,

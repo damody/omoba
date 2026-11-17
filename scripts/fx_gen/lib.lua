@@ -169,7 +169,7 @@ function M.ground(o)
   local curve = o.ease == "out" and "(1.0 - (1.0 - Particles.NormalizedAge) * (1.0 - Particles.NormalizedAge))" or "Particles.NormalizedAge"
   return M.emitter({ name = o.name, comment = o.comment, material = o.material, life = o.life, count = o.count, at = o.at, dur = o.dur,
     face = "ground", sort = o.sort, rate = o.rate, loop = o.loop,
-    spawn = { M.pos(0, 0, o.z or 4), o.rot and ("float Particles.SpriteRotation = %s;"):format(o.rot) or nil },
+    spawn = { M.pos(o.x or 0, o.y or 0, o.z or 4), o.rot and ("float Particles.SpriteRotation = %s;"):format(o.rot) or nil },
     update = {
       ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(%s, %s, %s) * %s };"):format(num(o.from), num(o.to), curve, M.S),
       M.color(o.color),
