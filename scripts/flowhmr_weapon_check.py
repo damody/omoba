@@ -888,6 +888,13 @@ for k in picks:
         n3 = sum(x * x for x in ax3)
         if n3 > 0:
             game_grip = sum((hp[i] - butt3[i]) * ax3[i] for i in range(3)) / n3
+    # A bow: its line is the chord tip to tip, its whole length (弓 session 2026-11-18, 玉子 hankyu); the hand holds the
+    # middle, so only the length is compared. The track's own view of the bow (toward its upper tip) says how flat it lies.
+    if KIND == 'bow' and line is not None and not line['ambiguous']:
+        bv = row_view_deg(round(source_frame30(k)))
+        mpp = source_m_per_px(round(source_frame30(k)))
+        if bv is not None and bv[0] > 60.0 and mpp is not None:
+            src_len_m = line['len'] * mpp / math.sin(math.radians(bv[0]))
     rows.append({'clip_frame': k, 'source_frame': si, 'source_deg': None if sa is None else round(sa, 1),
                  'game_deg': None if ga is None else round(ga, 1), 'diff_deg': None if d is None else round(d, 1), 'status': status,
                  'diff_min_deg': None if lo is None else round(lo, 1), 'diff_max_deg': None if hi is None else round(hi, 1),
@@ -1013,7 +1020,7 @@ if len(_lens) >= 3 and SRC_HEAD and HERO_HEAD:
     size['source_len_m'] = round(float(np.percentile(_lens, 90)), 3)
     size['source_ratio'] = round(size['source_len_m'] / SRC_HEAD, 3)
     size['ratio_off'] = round(size['game_ratio'] / size['source_ratio'] - 1.0, 3)
-    if _grip_inside:
+    if _grip_inside or (KIND == 'bow' and len(_lens) >= 10):
         size['size_pass'] = abs(size['ratio_off']) <= a.size_tol
         if not size['size_pass']:
             reasons.append(f"武器大小不符：遊戲 長/頭高 {size['game_ratio']:.2f}，原片 {size['source_ratio']:.2f}（差 {size['ratio_off']:+.0%}，上限 ±{a.size_tol:.0%}）")
@@ -1105,6 +1112,7 @@ print(f"weapon check {a.name}: {summary['passed']}/{len(rows)} pass (at FlowHMR'
       + (f", string away {summary['string_away_frames']} (max {summary['string_to_chest_deg_max']})" if KIND == 'bow' else '')
       + (f", recoil (intended) {summary['recoil_frames']}" if summary['recoil_frames'] else '')
       + (f", tip reversed {summary['tip_reversed_frames']} ({summary['tip_checked']} checked)" if KIND != 'bow' else '')
-      + (f", size {size['game_ratio']} vs {size['source_ratio']} ({size['frames']} frames), grip {size['game_grip_share']} vs {size['source_grip_share']}" if KIND != 'bow' else '')
+      + f", size {size['game_ratio']} vs {size['source_ratio']} ({size['frames']} frames)"
+      + (f", grip {size['game_grip_share']} vs {size['source_grip_share']}" if KIND != 'bow' else '')
       + (f", jerk max {_g.get('jerk_max')} reversals {len(_g.get('reversal_frames', []))} roll jerk max {_g.get('roll_jerk_max')}" if _g else '')
       + f"; clip {'PASS' if summary['clip_pass'] else 'NOT PASS: ' + '; '.join(reasons)}")
