@@ -681,11 +681,14 @@ if TRACK_FLIPPED:
 
 # ---- 武器大小與握點 (使用者 2026-11-18, weapon-mocap 技能 1): the weapon's length over the head height and where the hand
 # holds it, game against source. The source side in meters: the picture's full line on frames where the prop lies across
-# the view, through the track's fitted camera and FlowHMR's grip wrist depth (flowhmr_prop_track.py's own camera); the head
-# height is FlowHMR's pelvis-spine-neck-head chain plus a leg, which holds through crouches. The game side: the mounted
+# the view, scaled by the person's own box on that frame (FlowHMR's bbox height against its head joint to sole height plus
+# 0.12 m to the crown). The track's fitted camera is not used: it fits the joints, not the crown, to the box and so sits
+# too near, which ran 20-35% short (本多 Attack2 1.12 against Cast 0.93; 弓 session 2026-11-18 on 佐佐木 0.175). The head
+# height is FlowHMR's pelvis-spine-neck-head chain plus a leg (ground to head joint, not crown), which holds through
+# crouches; the game's is likewise ground to the Head bone. The game side: the mounted
 # mesh's length in the diag over the hero's reference Head height (the retarget's hero_ref_head_cm). The grip: the grip
 # wrist along the weapon from its butt, as a share of the length, on both.
-FJ = FK = None
+FJ = FK = FB = None
 GRIP_J = 21
 HERO_HEAD = None
 SRC_HEAD = None
@@ -696,14 +699,24 @@ try:
     _d = lambda i, j: np.linalg.norm(FJ[:, i] - FJ[:, j], axis=1)
     SRC_HEAD = float(np.median(_d(0, 3) + _d(3, 6) + _d(6, 9) + _d(9, 12) + _d(12, 15) + (_d(1, 4) + _d(4, 7) + _d(2, 5) + _d(5, 8)) / 2
                                + np.abs(FJ[:, 1, 1] - FJ[:, 0, 1])))
+    FB = np.asarray(np.load(os.path.join(_fh, a.name + '_bbox.npz'))['bbox'], np.float64)
     if track_path and os.path.isfile(track_path) and json.load(open(track_path, encoding='utf-8')).get('grip_hand') == 'l':
         GRIP_J = 20
 except (OSError, KeyError, ValueError):
-    FJ = FK = None
+    FJ = FK = FB = None
 try:
     HERO_HEAD = float(json.load(open(os.path.join(WORK, 'retargeted', f'{a.name}-{a.hero}.json'), encoding='utf-8'))['hero_ref_head_cm'])
 except (OSError, KeyError, ValueError, TypeError):
     HERO_HEAD = None
+
+
+def source_m_per_px(ti):
+    # Meters per picture pixel at the person, from their box on this frame (see above), or None.
+    if FJ is None or FB is None or ti >= len(FJ) or ti >= len(FB):
+        return None
+    bh = float(FB[ti, 3] - FB[ti, 1])
+    ext = float(FJ[ti, 15, 1] - FJ[ti, [7, 8, 10, 11], 1].min()) + 0.12
+    return ext / bh if bh > 1 and ext > 0.3 else None
 
 
 def source_depth(ti):
@@ -859,9 +872,9 @@ for k in picks:
     src_len_m = src_grip = game_grip = None
     if (KIND != 'bow' and line is not None and not partial and not line['ambiguous'] and not disagrees and not end_on
             and sdir is not None and not tip_uncertain and sview is not None and sview > 60.0 and tip3 is not None and hp is not None):
-        z_ = source_depth(round(source_frame30(k)))
-        if z_ is not None and FK is not None:
-            src_len_m = line['len'] * z_ / float(FK[0, 0]) / math.sin(math.radians(sview))
+        mpp = source_m_per_px(round(source_frame30(k)))
+        if mpp is not None:
+            src_len_m = line['len'] * mpp / math.sin(math.radians(sview))
         e0_, e1_ = line['ends']
         a_ = heading(e0_, e1_)
         tipp, butp = (e1_, e0_) if min(abs(a_ - sdir) % 360.0, 360.0 - abs(a_ - sdir) % 360.0) <= 90.0 else (e0_, e1_)
@@ -986,7 +999,7 @@ _lens = [r['source_len_m'] for r in rows if r['source_len_m'] is not None]
 _sg = [r['source_grip_share'] for r in rows if r['source_grip_share'] is not None]
 _gg = [r['game_grip_share'] for r in rows if r['source_grip_share'] is not None and r['game_grip_share'] is not None]
 _glen = float(np.median([math.dist(armed[str(k)]['min_x'], armed[str(k)]['max_x']) for k in picks]))
-size = {'source_len_m': None, 'source_head_m': None if SRC_HEAD is None else round(SRC_HEAD, 3), 'source_ratio': None,
+size = {'definition': 'weapon length / ground-to-head-joint height (source: FlowHMR head joint 15; game: Head bone)', 'source_len_m': None, 'source_head_m': None if SRC_HEAD is None else round(SRC_HEAD, 3), 'source_ratio': None,
         'game_len': round(_glen, 1), 'game_head': HERO_HEAD, 'game_ratio': None if not HERO_HEAD else round(_glen / HERO_HEAD, 3),
         'ratio_off': None, 'frames': len(_lens), 'source_grip_share': None, 'game_grip_share': None, 'grip_off': None, 'grip_frames': len(_sg),
         'size_pass': None, 'grip_pass': None}
@@ -994,7 +1007,8 @@ size = {'source_len_m': None, 'source_head_m': None if SRC_HEAD is None else rou
 # it and never lengthens it, so the length is the 90th percentile over the frames, and it is only judged where the grip
 # sits inside the line (the wood seen on both sides of the hand: median 2-98% along it). Elsewhere the numbers are kept
 # for reference and the size is left to a clip of the hero that shows the whole weapon.
-_grip_inside = len(_sg) >= 3 and 0.02 <= float(np.median(_sg)) <= 0.98
+# Ten measured frames at least (弓 session 2026-11-18: five frames gave 佐佐木 Critical2 a third of the length).
+_grip_inside = len(_sg) >= 10 and 0.02 <= float(np.median(_sg)) <= 0.98
 if len(_lens) >= 3 and SRC_HEAD and HERO_HEAD:
     size['source_len_m'] = round(float(np.percentile(_lens, 90)), 3)
     size['source_ratio'] = round(size['source_len_m'] / SRC_HEAD, 3)
@@ -1004,7 +1018,7 @@ if len(_lens) >= 3 and SRC_HEAD and HERO_HEAD:
         if not size['size_pass']:
             reasons.append(f"武器大小不符：遊戲 長/頭高 {size['game_ratio']:.2f}，原片 {size['source_ratio']:.2f}（差 {size['ratio_off']:+.0%}，上限 ±{a.size_tol:.0%}）")
     else:
-        size['note'] = '原片只看得到手一側的武器（刀柄在手裡或一段被擋），長度只供參考，不判'
+        size['note'] = ('可量格不到 10 格' if len(_sg) < 10 else '原片只看得到手一側的武器（刀柄在手裡或一段被擋）') + '，長度只供參考，不判'
 if _grip_inside:
     size['source_grip_share'] = round(float(np.median(_sg)), 3)
     size['game_grip_share'] = round(float(np.median(_gg)), 3)
