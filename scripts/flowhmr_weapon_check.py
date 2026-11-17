@@ -484,7 +484,8 @@ for k in picks:
     # 刀尖在哪一側 (巡檢 2026-11-17: 佐佐木 five clips held the blade the wrong way round, which a 0-180 line never shows):
     # the game's tip is the end farther from the weapon hand, the source's the end farther from the grip (the track's gpx,
     # the hands; katana-mocap's rule), else the track's own pointing. Over 90 degrees apart, the weapon is reversed.
-    tip_diff = None
+    tip_diff = gdir = sdir = None
+    tip_how = None
     if KIND != 'bow' and g0 and g1:
         rec = armed[str(k)]
         hand = next(iter(rec.get('bones') or {}), None)
@@ -496,12 +497,22 @@ for k in picks:
             gdir = heading(gb, gt) if gt and gb else None
             tdir, gpx = track_dir(k)
             sdir = None
-            if line is not None and gpx is not None and not use_track:
+            # The picture's line gives the axis; which end is the tip comes from the track's measured pointing when there is
+            # one (its tracker follows the hands through the clip), else from the end farther from the grip. gpx alone flipped
+            # fast swings where the projected hands fell along the blade (佐佐木 Attack2 6 and 9, katana-mocap 2026-11-17).
+            if line is not None and not use_track and (tdir is not None or gpx is not None):
                 e0, e1 = line['ends']
-                far, near = (e1, e0) if math.dist(e1, gpx) >= math.dist(e0, gpx) else (e0, e1)
-                sdir = heading(near, far)
+                if tdir is not None:
+                    a0 = heading(e0, e1)
+                    sdir = a0 if min(abs(a0 - tdir) % 360.0, 360.0 - abs(a0 - tdir) % 360.0) <= 90.0 else (a0 + 180.0) % 360.0
+                    tip_how = 'picture+track'
+                else:
+                    far, near = (e1, e0) if math.dist(e1, gpx) >= math.dist(e0, gpx) else (e0, e1)
+                    sdir = heading(near, far)
+                    tip_how = 'picture+gpx'
             elif tdir is not None:
                 sdir = tdir
+                tip_how = 'track'
             if gdir is not None and sdir is not None:
                 dd = abs(gdir - sdir) % 360.0
                 tip_diff = round(min(dd, 360.0 - dd), 1)
@@ -548,6 +559,8 @@ for k in picks:
                  'track_deg': None if td is None else round(td, 1),
                  'picture_vs_track_deg': None if (td is None or not line) else round(diff(angle(*line['ends']), td), 1),
                  'recoil_deg': recoil, 'picture_disagreed': disagrees, 'tip_diff_deg': tip_diff, 'tip_reversed': tip_reversed,
+                 'tip_dir_source': None if sdir is None else round(sdir, 1), 'tip_dir_game': None if gdir is None else round(gdir, 1),
+                 'tip_dir_track': None if track_dir(k)[0] is None else round(track_dir(k)[0], 1), 'tip_how': tip_how,
                  'string_to_chest_deg': face[0] if face else None, 'string_to_draw_hand_deg': face[1] if face else None,
                  'string_away': bool(face and face[0] is not None and face[0] > 90.0),
                  'wrist_bend_deg': wr_[0] if wr_ else None, 'wrist_twist_deg': wr_[1] if wr_ else None, 'wrist_over': wrist_bad})
