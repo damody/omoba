@@ -36,8 +36,8 @@ ap.add_argument('--wrist-twist', type=float, default=90.0, help='largest natural
 ap.add_argument('--kind', choices=('auto', 'line', 'bow'), default='auto', help='bow: a curved bow split by the hand, the arrow left out')
 ap.add_argument('--view-spread', type=int, default=20, help='degrees round the hero the view may be off; the check holds over all of it')
 ap.add_argument('--align', action='store_true', help='pick the view from diag-yaw silhouettes (writes <diag>/<clip>-<hero>-yaw/align.json)')
-ap.add_argument('--prop-track', default='auto', help='a weapon-mocap prop track (omoba.flowhmr-prop-track.v2) whose bow img_deg stands in where '
-                'the picture finds only part of the bow; auto = target/flowhmr/prop/<name>.json for a bow, none = never')
+ap.add_argument('--prop-track', default='auto', help='a weapon-mocap prop track (omoba.flowhmr-prop-track.v2) whose img_deg stands in where '
+                'the picture finds only part of the prop; auto = target/flowhmr/prop/<name>.json when it has img_deg, none = never')
 ap.add_argument('--frames-dir', default=None, help='the diag render (default target/flowhmr/diag/<name>-<hero>)')
 a = ap.parse_args()
 
@@ -364,7 +364,8 @@ track = None
 track_path = (os.path.join(WORK, 'prop', a.name + '.json') if a.prop_track == 'auto' else a.prop_track) if a.prop_track != 'none' else None
 if track_path and os.path.isfile(track_path):
     t_ = json.load(open(track_path, encoding='utf-8'))
-    if t_.get('kind') == 'bow' and t_.get('schema') == 'omoba.flowhmr-prop-track.v2':
+    # A bow's chord, or (once weapon-mocap writes img_deg for them, 2026-11-17) a blade's, spear's or axe's line.
+    if t_.get('schema') == 'omoba.flowhmr-prop-track.v2' and any(r_.get('img_deg') is not None for r_ in t_['rows']):
         track = t_['rows']
 
 
