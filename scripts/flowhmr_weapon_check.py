@@ -445,10 +445,11 @@ for k in picks:
     partial = bool(line and line['len'] < 0.7 * usual)
     td, thow = track_deg(k)
     # Where the picture's own line is missing, partial or ambiguous, the track's chord is the source angle.
-    # A picture line far off the track's measure (over 15 degrees) is another thing found (a dummy's post), not the prop.
+    # A picture line off the track's measure by more than the limit: one of them is wrong (a dummy's post, a forearm taken
+    # for a short rifle, 雜賀 AimAttack 18, 2026-11-17); the measured track stands in, flagged, and 巡檢's 1/3 cap holds.
     recoil = recoil_deg(k)
     # Only a whole line counts as disagreeing: one already known to be partial or ambiguous gives way to the track as such.
-    disagrees = bool(td is not None and line and not partial and not line['ambiguous'] and diff(angle(*line['ends']), td) > 15.0)
+    disagrees = bool(td is not None and line and not partial and not line['ambiguous'] and diff(angle(*line['ends']), td) > a.limit)
     use_track = td is not None and (line is None or partial or line['ambiguous'] or disagrees)
     game = cv2.imread(os.path.join(frames_dir, f'{a.hero}_{k:03d}_armed_lit.png'))
     assert game is not None, f'missing render frame {k}'
