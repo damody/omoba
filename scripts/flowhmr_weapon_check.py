@@ -529,7 +529,11 @@ usual = found[len(found) // 2] if found else 0.0
 def source_view_deg(k):
     # The source prop axis against the camera's line of sight (0 = end on to the lens): the track's world direction in its
     # own fitted camera (flowhmr_prop_track.py camera(): rx(pitch) @ diag(-1,-1,1) @ ry(yaw)), against the optical axis.
-    ti = round(source_frame30(k))
+    return row_view_deg(round(source_frame30(k)))
+
+
+def row_view_deg(ti):
+    # The same for a track row (FlowHMR 30 fps frame).
     if not track or TRACK_CAM is None or ti >= len(track) or track[ti].get('how') != 'measured' or not track[ti].get('world'):
         return None
     yaw, pitch = TRACK_CAM[0], TRACK_CAM[1]
@@ -596,6 +600,61 @@ def track_deg(k):
     return ((180.0 - deg) % 180.0 if mirror else deg % 180.0), track[ti].get('img_how')
 
 
+
+def _row_picture_long(i, cache={}):
+    # Is the source picture's prop line at track row i (FlowHMR 30 fps) long enough that it is not end on to the lens?
+    if i not in cache:
+        si = min(len(source) - 1, round(i / fps * src_fps))
+        g = track[i].get('gpx')
+        g = None if g is None else ((source[0].shape[1] - float(g[0]), float(g[1])) if mirror else (float(g[0]), float(g[1])))
+        ln = prop_line(source[si], g)
+        # A turn through the line of sight collapses the shaft toward a dot; an arm over part of it only shortens it
+        # (本多 Attack2 95-98 read 46%): under 30% of the usual length, or no line at all, the turn may be real.
+        cache[i] = bool(ln and usual and ln['len'] >= 0.3 * usual)
+    return cache[i]
+
+
+def track_flipped_rows():
+    # 追蹤假翻面 (spear-mocap via 弓 session 2026-11-17, 本多 Attack2 83-97): the tracker turned the spear end for end through
+    # the depth axis in about three frames while the picture kept a full-length horizontal shaft. A real turn through the
+    # line of sight shrinks the shaft to a dot on screen. So a pointing jump over 120 degrees between two rows, with the
+    # track itself showing the prop well across the view (over 60 degrees off the line of sight) on a row within five
+    # before and after, the two anchors pointing opposite ways, and the picture's line never under 30% of its usual length
+    # from anchor to anchor, is the tracker's flip. Near end on (真田 Attack, Attack2: the track 70 degrees and more toward
+    # or away from the lens) a small 3D turn rightly swings the screen pointing round, and nothing is counted.
+    # Flips toggle a parity; the minority parity's rows are the flipped ones. The game's motion comes from the track, so
+    # these are exactly the rows where the track cannot vouch for itself.
+    if not track:
+        return set()
+    rows = [i for i, r in enumerate(track) if r.get('img_deg') is not None and r.get('img_how') not in ('slerp', 'median', 'held')]
+
+    def across(i):
+        v = row_view_deg(i)
+        return v is not None and v[0] > 60.0
+
+    def pointing_gap(i, j):
+        dd = abs(float(track[i]['img_deg']) - float(track[j]['img_deg'])) % 360.0
+        return min(dd, 360.0 - dd)
+
+    parity, p = {}, 0
+    for n, i in enumerate(rows):
+        if n and pointing_gap(rows[n - 1], i) > 120.0:
+            j = rows[n - 1]
+            before = next((q for q in reversed(rows[:n]) if q >= j - 5 and across(q)), None)
+            after = next((q for q in rows[n:] if q <= i + 5 and across(q)), None)
+            if (before is not None and after is not None and pointing_gap(before, after) > 120.0
+                    and all(_row_picture_long(q) for q in range(before, after + 1))):
+                p ^= 1
+        parity[i] = p
+    ones = sum(parity.values())
+    bad = 1 if 2 * ones <= len(parity) else 0
+    return {i for i, v in parity.items() if v == bad}
+
+
+TRACK_FLIPPED = track_flipped_rows() if KIND != 'bow' else set()
+if TRACK_FLIPPED:
+    print(f'track flips end for end on {len(TRACK_FLIPPED)} rows (picture keeps a full line): {min(TRACK_FLIPPED)}-{max(TRACK_FLIPPED)}')
+
 for k in picks:
     si = source_index(k)
     frame = source[si].copy()
@@ -661,6 +720,9 @@ for k in picks:
             elif line is not None and not use_track and (tdir is not None or gpx is not None):
                 e0, e1 = line['ends']
                 by_track = by_grip = None
+                flipped = round(source_frame30(k)) in TRACK_FLIPPED
+                if tdir is not None and flipped:
+                    tdir = (tdir + 180.0) % 360.0
                 if tdir is not None:
                     a0 = heading(e0, e1)
                     by_track = a0 if min(abs(a0 - tdir) % 360.0, 360.0 - abs(a0 - tdir) % 360.0) <= 90.0 else (a0 + 180.0) % 360.0
@@ -670,7 +732,12 @@ for k in picks:
                 # Two cues for which end is the tip: the track's pointing and the end away from the grip. The game's motion
                 # comes from the track, so the track alone cannot catch its own flip (真田 Idle 0-9, spear-mocap 2026-11-17),
                 # and the grip alone misreads fast swings (佐佐木 Attack2 6, 9). Agreeing, they stand; not, a human looks.
-                if by_track is not None and by_grip is not None and abs(by_track - by_grip) % 360.0 > 90.0 and abs(by_track - by_grip) % 360.0 < 270.0:
+                # A flip found against the picture is itself the evidence: the corrected track stands over the grip (a spear's
+                # gpx can sit on the front hand, by the head).
+                if flipped and by_track is not None:
+                    sdir = by_track
+                    tip_how = 'picture+track (track flipped, corrected)'
+                elif by_track is not None and by_grip is not None and abs(by_track - by_grip) % 360.0 > 90.0 and abs(by_track - by_grip) % 360.0 < 270.0:
                     tip_uncertain = True
                     sdir = by_track
                     tip_how = 'picture: track and grip disagree'
@@ -678,8 +745,8 @@ for k in picks:
                     sdir = by_track if by_track is not None else by_grip
                     tip_how = 'picture+track+grip' if by_track is not None and by_grip is not None else ('picture+track' if by_track is not None else 'picture+gpx')
             elif tdir is not None:
-                sdir = tdir
-                tip_how = 'track'
+                sdir = (tdir + 180.0) % 360.0 if round(source_frame30(k)) in TRACK_FLIPPED else tdir
+                tip_how = 'track (flipped, corrected)' if round(source_frame30(k)) in TRACK_FLIPPED else 'track'
             if gdir is not None and sdir is not None:
                 dd = abs(gdir - sdir) % 360.0
                 tip_diff = round(min(dd, 360.0 - dd), 1)
@@ -817,6 +884,7 @@ summary = {'clip': a.name, 'hero': a.hero, 'limit_deg': a.limit, 'checked': len(
            'picture_disagreed_frames': [r['clip_frame'] for r in rows if r['picture_disagreed']],
            'tip_reversed_frames': [r['clip_frame'] for r in rows if r['tip_reversed']],
            'tip_uncertain_frames': [r['clip_frame'] for r in rows if r['tip_uncertain']],
+           'track_flipped_source_rows': sorted(TRACK_FLIPPED),
            'tip_checked': sum(1 for r in rows if r['tip_diff_deg'] is not None),
            'max_diff_deg': max((r['diff_deg'] for r in rows if r['diff_deg'] is not None), default=None), 'mirror_source': mirror}
 # The clip's verdict (玉子的標準 and 巡檢 2026-11-17): no failed frame, enough passes, and the soft passes (pass_view, or a
