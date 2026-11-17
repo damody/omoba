@@ -5,7 +5,7 @@
 -- loop (bFxLoop): a looping system on something that moves (a flight), kept until it is gone; face (bFxFaceMotion):
 -- turned toward that motion. Statuses need neither: SyncStatusCue keeps them until the status ends.
 -- fx_attack, fx_hit, fx_impact_ring and fx_death are built-in events: OmNativeCombat::EventCue plays them only when the
--- row names an Effect (docs/plans/2026-11-09-vfx-generator-pipeline.md).
+-- row names an Effect (docs/character_pipeline/vfx-generator-pipeline.md).
 local GOLD = { 1.0, 0.75, 0.15 }
 return {
   -- Batch 12: every cast plays it under the skill's own look; dim and grey-blue so it never competes (fx_overlap_check).
@@ -202,7 +202,7 @@ return {
   a34t_godray = { system = "NS_gen_a34t_rapid_cool", tint = { 1.0, 1.0, 1.0 } },
   a34t_debuff = { system = "NS_gen_a34t_brittle", tint = { 1.0, 1.0, 1.0 } },
   cast_a34 = { system = "NS_gen_cast_a34", tint = { 1.0, 1.0, 1.0 } },
-  -- C15 玉子 (redesign 2026-11-15, docs/plans/2026-11-13-vfx-design-tamako.md): the starlight bow (effects_tamako.lua).
+  -- C15 玉子 (redesign 2026-11-15, docs/character_pipeline/vfx-design/tamako.md): the starlight bow (effects_tamako.lua).
   c15w_frost_arrow = { system = "NS_gen_c15w_star_arrow", tint = { 1.0, 0.75, 0.3 }, loop = true, face = true },
   c15w_impact = { system = "NS_gen_c15w_star_impact", tint = { 1.0, 0.72, 0.3 } },
   c15w_volley = { system = "NS_gen_c15w_volley", tint = { 1.0, 0.8, 0.45 } }, -- 玉子 Q each arrow's tail (r2: the projectile's own bar stood upright)
@@ -215,7 +215,7 @@ return {
   c15t_arrow_attack = { system = "NS_gen_c15t_arrow_shot", tint = { 1.0, 0.85, 0.4 } },
   c15t_arrow_hit = { system = "NS_gen_c15t_arrow_hit", tint = { 1.0, 0.8, 0.45 } }, -- 玉子 R deadly arrow hit, at the struck unit (2026-11-17)
   c15t_release = { system = "NS_gen_c15t_release", tint = { 1.0, 0.8, 0.35 } },
-  -- A02 稻姬 (redesign 2026-11-16, docs/plans/2026-11-13-vfx-design-inahime.md): arrows on the wind (effects_inahime.lua).
+  -- A02 稻姬 (redesign 2026-11-16, docs/character_pipeline/vfx-design/inahime.md): arrows on the wind (effects_inahime.lua).
   a02_shot = { system = "NS_gen_a02_shot", tint = { 0.6, 1.0, 0.8 } }, -- 稻姬 attack (fx_swing_inahime also)
   a02w_shot = { system = "NS_gen_a02w_shot", tint = { 0.6, 1.0, 0.1 } }, -- 稻姬 attack with 蠍毒箭 on (fx_swing_a02w_orb_projectile also)
   a02t_shot = { system = "NS_gen_a02t_shot", tint = { 0.4, 1.0, 0.9 } }, -- 稻姬 attack in 融影術 (fx_swing_a02t_windrun also)

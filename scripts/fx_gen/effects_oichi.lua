@@ -1,5 +1,5 @@
--- C17 阿市, redesigned 2026-11-13 (docs/plans/2026-11-13-vfx-design-oichi.md; the method:
--- docs/plans/2026-11-13-vfx-design-method.md). Direction: a prayer made light — soft, clear and beautiful; it heals
+-- C17 阿市, redesigned 2026-11-13 (docs/character_pipeline/vfx-design/oichi.md; the method:
+-- docs/character_pipeline/vfx-design-method.md). Direction: a prayer made light — soft, clear and beautiful; it heals
 -- and blesses more than it strikes, and when it strikes it dazzles rather than burns. Pale sakura light is the body
 -- of every effect (highlights to white), white-gold for the blessing, the aurora's teal only in her ultimate.
 -- Signature: the chain of light beads (a string of small glows) and falling light petals (gen_shape_shard, small,

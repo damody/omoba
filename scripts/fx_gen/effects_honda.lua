@@ -1,5 +1,5 @@
--- A07 本多忠勝, redesigned 2026-11-13 (docs/plans/2026-11-13-vfx-design-honda.md; the method:
--- docs/plans/2026-11-13-vfx-design-method.md). Direction: iron weight and red thunder falling with the spear 蜻蛉切 —
+-- A07 本多忠勝, redesigned 2026-11-13 (docs/character_pipeline/vfx-design/honda.md; the method:
+-- docs/character_pipeline/vfx-design-method.md). Direction: iron weight and red thunder falling with the spear 蜻蛉切 —
 -- slow to gather, heavy to land, a long rumble after. Red thunder is the body of every effect; gold only for the
 -- unbreakable guard (毫髮無傷); the dark is iron-brown, not black. Signature: the jagged red bolt (gen_shape_bolt) and the
 -- cracked, shaken floor. Every shape is procedural (M_OmFxShape), so nothing shows its pixels however big it is drawn.

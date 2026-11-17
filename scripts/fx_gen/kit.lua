@@ -329,7 +329,7 @@ function K.swirl(L, size, col, k, loop, spin)
 end
 
 -- ---------------------------------------------------------------------------------------------------------------------
--- ALICE-style shapes (docs/plans/2026-11-13-vfx-alice-reference-map.md): the layers, timings and curves of ALICE_Old's
+-- ALICE-style shapes (docs/character_pipeline/vfx-alice-reference-map.md): the layers, timings and curves of ALICE_Old's
 -- reference systems, drawn with its own textures (fx_family IMAGES alice_*). A punch: the brightness peaks at a fifth of
 -- the life (ALICE's ScaleColor curve 1 -> 10 -> 1.4 -> 0), the size grows to full then shrinks (0.5 -> 1 -> 0.05).
 local A = "Particles.NormalizedAge"

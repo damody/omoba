@@ -1,6 +1,6 @@
 -- One hero's or item's effects end to end (vfx inventory batches 13-25): generate the text, build the assets,
 -- record the live demonstration and write an acceptance report that says, cue by cue, what is confirmed and what
--- still needs work. docs/plans/2026-11-09-vfx-generator-pipeline.md "新內容一條龍" explains each step and verdict.
+-- still needs work. docs/character_pipeline/vfx-generator-pipeline.md "新內容一條龍" explains each step and verdict.
 --
 --   tools\lua\lua.exe scripts\fx_pipeline.lua --hero HERO [--out DIR] [--steps gen,build,record,report]
 --   tools\lua\lua.exe scripts\fx_pipeline.lua --item ITEM[,ITEM...] [--attack SECONDS] [--out DIR] [--steps ...]

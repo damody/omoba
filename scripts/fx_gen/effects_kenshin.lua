@@ -1,5 +1,5 @@
--- B32 上杉謙信, redesigned 2026-11-13 (docs/plans/2026-11-13-vfx-design-kenshin.md; the method:
--- docs/plans/2026-11-13-vfx-design-method.md). Direction: stillness, then one clean, heavy stroke — cold ice and holy
+-- B32 上杉謙信, redesigned 2026-11-13 (docs/character_pipeline/vfx-design/kenshin.md; the method:
+-- docs/character_pipeline/vfx-design-method.md). Direction: stillness, then one clean, heavy stroke — cold ice and holy
 -- gold. Few moves, each one weighty and clean. Ice blue-white is the body of every effect (highlights run to white),
 -- pale gold only for the holy part (the brand, the avatar), deep indigo for the dark (never pure black). Signature: the
 -- ice shard (gen_shape_shard, sharp at any size) and the gold dharma wheel (gen_shape_wheel). No smoke, no bubbles, no

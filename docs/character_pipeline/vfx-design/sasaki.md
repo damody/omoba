@@ -1,6 +1,6 @@
 # 佐佐木小次郎（C22）特效設計
 
-依 `2026-11-13-vfx-design-method.md` 的方法重做。這份目前只有方向卡與招式大綱（2026-11-16），送巡檢確認後才生成。原始碼將放在 `scripts/fx_gen/effects_sasaki.lua`，取代 `effects_c18_c24.lua` 裡 C22 的舊系統與 `fx_family.lua` 的 C22 舊配方。
+依 `docs/character_pipeline/vfx-design-method.md` 的方法重做。這份目前只有方向卡與招式大綱（2026-11-16），送巡檢確認後才生成。原始碼將放在 `scripts/fx_gen/effects_sasaki.lua`，取代 `effects_c18_c24.lua` 裡 C22 的舊系統與 `fx_family.lua` 的 C22 舊配方。
 
 ## 一、角色依據
 

@@ -1,6 +1,6 @@
 # 阿市（C17）特效設計
 
-依 `2026-11-13-vfx-design-method.md` 的方法重做，取代第 191 批的 ALICE 通用型別列。原始碼在 `scripts/fx_gen/effects_oichi.lua`。示範影片、三方並排圖、放大截圖在 `docs/acceptance/2026-11-13-vfx-redesign/oichi/`。
+依 `docs/character_pipeline/vfx-design-method.md` 的方法重做，取代第 191 批的 ALICE 通用型別列。原始碼在 `scripts/fx_gen/effects_oichi.lua`。示範影片、三方並排圖、放大截圖在 `docs/acceptance/2026-11-13-vfx-redesign/oichi/`。
 
 **排序：** 出場頻率依實機對局的固定陣容（`scripts/lua_data/moba_role_match.lua`），阿市是隊伍 1 的輔助。
 

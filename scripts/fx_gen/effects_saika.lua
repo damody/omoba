@@ -1,5 +1,5 @@
--- B01 雜賀孫市, redesigned 2026-11-13 (docs/plans/2026-11-13-vfx-design-saika.md; the method:
--- docs/plans/2026-11-13-vfx-design-method.md). Direction: the cool marksman — a shot is an instant, sharp and certain,
+-- B01 雜賀孫市, redesigned 2026-11-13 (docs/character_pipeline/vfx-design/saika.md; the method:
+-- docs/character_pipeline/vfx-design-method.md). Direction: the cool marksman — a shot is an instant, sharp and certain,
 -- and the powder smoke drifts thin after it. Amber-white gunfire is the body of every effect, his crimson only for the
 -- three ranks (三段), grey powder smoke for what lingers. Signature: the four-point muzzle star (two crossed
 -- gen_shape_shard) and a thin drift of powder smoke. Every shape but the smoke is procedural (M_OmFxShape).

@@ -1,5 +1,5 @@
 -- Generated effects: DreamFX text for omfue/DFX/Omoba/VFX/Gen and DreamShader instances for omfue/DShader/Omoba/VFX/Gen,
--- from the specs in scripts/fx_gen/. The layering follows the ALICE effect library (docs/plans/2026-11-09-vfx-generator-pipeline.md).
+-- from the specs in scripts/fx_gen/. The layering follows the ALICE effect library (docs/character_pipeline/vfx-generator-pipeline.md).
 --
 --   tools\lua\lua.exe scripts\fx_gen.lua --write [ID ...]   write the text (all ids when none is given)
 --   tools\lua\lua.exe scripts\fx_gen.lua --check            the text on disk is what the specs give

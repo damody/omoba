@@ -697,7 +697,7 @@
 
 ## 第 167 批：ALICE 材質移植試做（單體命中、減益狀態、自身施放）
 
-依 `docs/plans/2026-11-13-vfx-alice-reference-map.md` 的前 25 種材質，先移植 7 張 ALICE 貼圖，改寫 kit.lua 三種型別，各套一個實機會觸發的系統，與 ALICE 參考特效並排比對。
+依 `docs/character_pipeline/vfx-alice-reference-map.md` 的前 25 種材質，先移植 7 張 ALICE 貼圖，改寫 kit.lua 三種型別，各套一個實機會觸發的系統，與 ALICE 參考特效並排比對。
 
 - **貼圖來源：** ALICE 未 cook 的 `.uasset` 內嵌來源圖是 Oodle 壓縮，無法直接取用。改從 `Saved/Cooked/.../TPS/Art/FX/Textures` 的 cooked `.uexp`／`.ubulk` 解出 mip 0（加 DDS 檔頭後解碼），存成 `omfue/SourceArt/CueReferences/gen-cue-fx_alice_*.png`：glow、flare_01、flare_02、flare_03、flare_08、spark_streak、smoke（8 欄序列圖）。
 - **材質：** `scripts/fx_family.lua` 的 IMAGES 新增 `alice_*`，由 omoba 自己的 DreamShader 建 `MI_fx_alice_*`／`MIG_fx_alice_*`；`scripts/fx_gen/instances.lua` 新增 `gen_alice_glow`、`gen_alice_flare_01/02/03/08`、`gen_alice_spark`、`gen_alice_smoke`（都是 `M_OmFxSprite` 實例）。沒有搬 ALICE 的 `.dfs` 或材質。

@@ -1,5 +1,5 @@
--- C22 佐佐木小次郎, redesigned 2026-11-16 (docs/plans/2026-11-13-vfx-design-sasaki.md; the method:
--- docs/plans/2026-11-13-vfx-design-method.md). Direction: one long thin stroke of light turning back on itself into a
+-- C22 佐佐木小次郎, redesigned 2026-11-16 (docs/character_pipeline/vfx-design/sasaki.md; the method:
+-- docs/character_pipeline/vfx-design-method.md). Direction: one long thin stroke of light turning back on itself into a
 -- swallow's tail (燕返し) — too fast to see the blade, you see a swallow pass and the mist part. Asagi (a cyan, blue at
 -- least green, hue ~195°) is the light of the blade and the swallows' bright side; night-blue haze (夜藍霞) is the
 -- second main colour, the mist of the nest and of the dream; no greens (稻姬, 阿市), no wisteria (淺井), no gold.

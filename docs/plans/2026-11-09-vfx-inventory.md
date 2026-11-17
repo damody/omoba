@@ -1,6 +1,6 @@
 # omfue 特效（VFX）缺口盤點
 
-盤點日期 2026-11-09，master `7214e211`。盤點時只讀。生成管線見 [2026-11-09-vfx-generator-pipeline.md](2026-11-09-vfx-generator-pipeline.md)。完整逐列清單在 [2026-11-09-vfx-inventory.tsv](2026-11-09-vfx-inventory.tsv)（886 列，依優先分數排序）。
+盤點日期 2026-11-09，master `7214e211`。盤點時只讀。生成管線見 [vfx-generator-pipeline.md](../character_pipeline/vfx-generator-pipeline.md)。完整逐列清單在 [2026-11-09-vfx-inventory.tsv](2026-11-09-vfx-inventory.tsv)（886 列，依優先分數排序）。
 
 ## 一句話結論
 
@@ -376,7 +376,7 @@
 - 一條龍腳本 `scripts/fx_pipeline.lua`：
   - 輸入英雄或道具 id，依序生成、建置、錄影，最後寫出逐 cue 的驗收報告，附撞色檢查。
   - 會標出綁在同一 tick 死亡單位上的 cue。用它掃全部英雄，現在沒有剩下的。
-  - 用法與判定標準見 [2026-11-09-vfx-generator-pipeline.md](2026-11-09-vfx-generator-pipeline.md) 的「新內容一條龍」。
+  - 用法與判定標準見 [vfx-generator-pipeline.md](../character_pipeline/vfx-generator-pipeline.md) 的「新內容一條龍」。
   - 測試 `fx_pipeline_test` 23 項通過。
 - 召喚物、陷阱、牽制連線這類要大改錄影台的，不再追，維持只有預覽確認。
 

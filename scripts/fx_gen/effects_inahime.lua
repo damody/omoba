@@ -1,5 +1,5 @@
--- A02 稻姬, redesigned 2026-11-16 (docs/plans/2026-11-13-vfx-design-inahime.md; the method:
--- docs/plans/2026-11-13-vfx-design-method.md). Direction: arrows on the wind — a cold jade wind arrow; with 蠍毒箭 the
+-- A02 稻姬, redesigned 2026-11-16 (docs/character_pipeline/vfx-design/inahime.md; the method:
+-- docs/character_pipeline/vfx-design-method.md). Direction: arrows on the wind — a cold jade wind arrow; with 蠍毒箭 the
 -- arrow carries yellow-green venom, in 融影術 it is a dark teal shadow. Jade wind is the body of every effect, venom
 -- yellow-green only for Q, shadow teal only for R. Signature: the long horizontal wind arrow (F.tracer, in three
 -- colours) and jade wind streaks circling her. No ground pools, no big rings, no glow over her body.

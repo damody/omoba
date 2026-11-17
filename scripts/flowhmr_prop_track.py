@@ -1156,7 +1156,7 @@ def track_line():
 
 
 def track_bow():
-    # A bow (使用者 2026-11-17「把武器也加入動補」; docs/plans/2026-11-17-weapon-in-mocap.md). Its axis is the chord from the
+    # A bow (使用者 2026-11-17「把武器也加入動補」; docs/character_pipeline/weapon-in-mocap.md). Its axis is the chord from the
     # lower tip to the upper tip, measured where the video shows it best:
     #   1. The limbs: moving, saturated, thin wood (the dummy stands still, the skin is paler). At draw the arrow is the
     #      straight line through the grip along the draw (wood or dark shaft, within 25 degrees of FlowHMR's wrist line);

@@ -1,6 +1,6 @@
 # 本多忠勝（A07）特效設計
 
-依 `2026-11-13-vfx-design-method.md` 的方法重做。原始碼在 `scripts/fx_gen/effects_honda.lua`，共用的程序形狀在 `scripts/fx_gen/forms.lua` 與母材質 `omfue/DShader/Omoba/VFX/Fx/M_OmFxShape.dss`。
+依 `docs/character_pipeline/vfx-design-method.md` 的方法重做。原始碼在 `scripts/fx_gen/effects_honda.lua`，共用的程序形狀在 `scripts/fx_gen/forms.lua` 與母材質 `omfue/DShader/Omoba/VFX/Fx/M_OmFxShape.dss`。
 
 示範影片、三方並排圖和放大截圖都在 `docs/acceptance/2026-11-13-vfx-redesign/honda/`：
 - 一招一段：Q、W、E、R、X、普攻、暴擊共 7 段，左邊舊版、右邊新版，從施放前 0.5 秒到 reset。

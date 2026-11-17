@@ -1,6 +1,6 @@
 # 村上義清（B29）特效設計
 
-依 `2026-11-13-vfx-design-method.md` 的方法重做。原始碼在 `scripts/fx_gen/effects_murakami.lua`。示範影片、三方並排圖、放大截圖在 `docs/acceptance/2026-11-13-vfx-redesign/murakami/`。
+依 `docs/character_pipeline/vfx-design-method.md` 的方法重做。原始碼在 `scripts/fx_gen/effects_murakami.lua`。示範影片、三方並排圖、放大截圖在 `docs/acceptance/2026-11-13-vfx-redesign/murakami/`。
 
 **為什麼是他：** 依出場頻率排序。實機對局的陣容固定是 `scripts/lua_data/moba_role_match.lua` 的 10 位英雄，每局都會上場；本多、伊達、雜賀已經做完，謙信是上一個指定的角色。接下來照陣容順序做：村上義清（隊伍 1 上路）、阿市、淺井長政、真田幸村、玉子、稻姬、阿松。
 

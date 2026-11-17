@@ -1,0 +1,150 @@
+# 全英雄依武器分組動補：對應表與缺口（武器動補 session，2026-11-17）
+
+使用者：「目前我要改的流程就是 所有人的動作要依武器分別動補」。資料來源：`scripts/flowhmr_styles.lua`（M.HEROES、M.WEAPONS、M.GRIP_OF）、`scripts/lua_data/templates/moba_tripo_hero_visuals.lua`（weapons）、`scripts/flowhmr_clip.lua` 第 314 行（類別對應到 prop_track kind）、`scripts/flowhmr_ue_retarget.py`（TIP_SIGN、EDGE_AXIS）。共 97 位英雄。
+
+## 各類別缺口
+
+| 類別 | 英雄數 | 遊戲有武器 mesh | 握法提示詞（GRIP_OF） | prop_track kind | tip_sign | 缺什麼 |
+|---|---|---|---|---|---|---|
+| katana | 37 | 6（weapon_katana） | blade | blade | 有 | 31 位沒有武器 mesh／grip（要先產 Tripo 靜態武器並寫進 weapons 表） |
+| fan | 14 | 0（—） | - | haft | 無 | 14 位沒有武器 mesh／grip（要先產 Tripo 靜態武器並寫進 weapons 表）；沒有任何 mesh，TIP_SIGN 也沒有；kind 落到 haft，要新增專用 kind；扇子短小，木色遮罩難抓，建議改色重拍＋新 kind |
+| tanto | 8 | 0（—） | blade | blade | 無 | 8 位沒有武器 mesh／grip（要先產 Tripo 靜態武器並寫進 weapons 表）；沒有任何 mesh，TIP_SIGN 也沒有 |
+| great_spear | 7 | 2（weapon_tonbokiri） | pole | spear | 有 | 5 位沒有武器 mesh／grip（要先產 Tripo 靜態武器並寫進 weapons 表） |
+| staff | 7 | 0（—） | pole | haft | 無 | 7 位沒有武器 mesh／grip（要先產 Tripo 靜態武器並寫進 weapons 表）；沒有任何 mesh，TIP_SIGN 也沒有 |
+| cross_spear | 4 | 2（weapon_jumonji） | pole | spear | 有 | 2 位沒有武器 mesh／grip（要先產 Tripo 靜態武器並寫進 weapons 表） |
+| unarmed | 4 | 0（—） | - | 無道具 | 不需要 | 無道具，只做身體動補（不需武器軸） |
+| war_axe | 4 | 4（weapon_war_axe） | axe | haft | 有 | — |
+| naginata | 3 | 0（—） | pole | haft | 無 | 3 位沒有武器 mesh／grip（要先產 Tripo 靜態武器並寫進 weapons 表）；沒有任何 mesh，TIP_SIGN 也沒有；長柄刀：刀刃朝向（EDGE_AXIS）未定義 |
+| nodachi | 2 | 0（—） | blade | blade | 無 | 2 位沒有武器 mesh／grip（要先產 Tripo 靜態武器並寫進 weapons 表）；沒有任何 mesh，TIP_SIGN 也沒有；長柄刀：刀刃朝向（EDGE_AXIS）未定義 |
+| caster | 2 | 0（—） | caster | 無道具 | 不需要 | 無道具，只做身體動補（不需武器軸） |
+| bow | 1 | 1（weapon_yumi） | bow | bow | 有 | — |
+| club | 1 | 0（—） | axe | haft | 無 | 1 位沒有武器 mesh／grip（要先產 Tripo 靜態武器並寫進 weapons 表）；沒有任何 mesh，TIP_SIGN 也沒有 |
+| dual_pistol | 1 | 1（weapon_flintlock） | gun | haft | 有 | kind 落到 haft，要新增專用 kind；雙手各一把槍，kind 應為 gun、要支援雙手 |
+| matchlock | 1 | 1（weapon_matchlock） | gun | gun | 有 | — |
+| short_bow | 1 | 1（weapon_hankyu） | bow | bow | 有 | — |
+
+## 英雄 → 類別 → mesh（已做完或進行中的英雄標 ★）
+
+| 英雄 | 類別 | 握法 | 遊戲 mesh |
+|---|---|---|---|
+| akechi_hidemitsu | katana | blade | (無) |
+| akechi_mitsuhide | katana | blade | (無) |
+| ★ asai_nagamasa | katana | blade | weapon_katana |
+| ★ date_masamune | katana | blade | weapon_katana |
+| hachisuka_masakatsu | katana | blade | (無) |
+| hashiba_hideyoshi | katana | blade | (無) |
+| hirate_masahide | katana | blade | (無) |
+| imagawa_yoshimoto | katana | blade | (無) |
+| inaba_ittetsu | katana | blade | (無) |
+| ishikawa_kazumasa | katana | blade | (無) |
+| kamiizumi_nobutsuna | katana | blade | (無) |
+| katakura_kagetsuna | katana | blade | (無) |
+| kobayakawa_takakage | katana | blade | (無) |
+| kosokabe_chikayasu | katana | blade | (無) |
+| kuki_yoshitaka | katana | blade | (無) |
+| maeno_nagayasu | katana | blade | (無) |
+| miyamoto_musashi | katana | blade | (無) |
+| miyoshi_nagayoshi | katana | blade | (無) |
+| mori_ranmaru | katana | blade | (無) |
+| naoe_kanetsugu | katana | blade | (無) |
+| niwa_nagahide | katana | blade | (無) |
+| oda_nobunaga | katana | blade | (無) |
+| ryuzoji_takanobu | katana | blade | (無) |
+| saito_dosan | katana | blade | (無) |
+| saito_tomonobu | katana | blade | (無) |
+| sakakibara_yasumasa | katana | blade | (無) |
+| ★ sasaki_kojiro | katana | blade | weapon_katana |
+| sassa_narimasa | katana | blade | (無) |
+| sengoku_hidehisa | katana | blade | (無) |
+| shima_sakon | katana | blade | (無) |
+| tachibana_dosetsu | katana | blade | (無) |
+| tachibana_ginchiyo | katana | blade | (無) |
+| tachibana_muneshige | katana | blade | (無) |
+| tokugawa_ieyasu | katana | blade | weapon_katana |
+| uesugi_kenshin | katana | blade | weapon_katana |
+| yagyu_muneyoshi | katana | blade | (無) |
+| yamagata_masakage | katana | blade | weapon_katana |
+| ashikaga_yoshiaki | fan | - | (無) |
+| chacha | fan | - | (無) |
+| honda_masanobu | fan | - | (無) |
+| ise_hime | fan | - | (無) |
+| ishida_mitsunari | fan | - | (無) |
+| izumo_no_okuni | fan | - | (無) |
+| kuroda_yoshitaka | fan | - | (無) |
+| matsunaga_hisahide | fan | - | (無) |
+| mori_motonari | fan | - | (無) |
+| sanada_masayuki | fan | - | (無) |
+| takeda_shingen | fan | - | (無) |
+| takenaka_shigeharu | fan | - | (無) |
+| ukita_hideie | fan | - | (無) |
+| usami_sadamitsu | fan | - | (無) |
+| fuma_kotaro | tanto | blade | (無) |
+| hattori_hanzo | tanto | blade | (無) |
+| kato_danzo | tanto | blade | (無) |
+| kirigakure_saizo | tanto | blade | (無) |
+| mochizuki_chiyome | tanto | blade | (無) |
+| momochi_sandayu | tanto | blade | (無) |
+| nene | tanto | blade | (無) |
+| takigawa_kazumasu | tanto | blade | (無) |
+| baba_nobufusa | great_spear | pole | (無) |
+| ★ honda_tadakatsu | great_spear | pole | weapon_tonbokiri |
+| ii_naomasa | great_spear | pole | (無) |
+| maeda_keiji | great_spear | pole | weapon_tonbokiri |
+| sakai_tadatsugu | great_spear | pole | (無) |
+| takeda_katsuyori | great_spear | pole | (無) |
+| torii_mototada | great_spear | pole | (無) |
+| honganji_kennyo | staff | pole | (無) |
+| koihime | staff | pole | (無) |
+| otani_yoshitsugu | staff | pole | (無) |
+| otomo_sorin | staff | pole | (無) |
+| taigen_sessai | staff | pole | (無) |
+| yamamoto_kansuke | staff | pole | (無) |
+| zuiryuin_nisshu | staff | pole | (無) |
+| akiyama_nobutomo | cross_spear | pole | (無) |
+| kato_kiyomasa | cross_spear | pole | (無) |
+| maeda_toshiie | cross_spear | pole | weapon_jumonji |
+| ★ sanada_yukimura | cross_spear | pole | weapon_jumonji |
+| chosokabe_motochika | unarmed | - | (無) |
+| kashin_koji | unarmed | - | (無) |
+| saito_yoshitatsu | unarmed | - | (無) |
+| shibata_katsuie | unarmed | - | (無) |
+| kojima_sadaoki | war_axe | axe | weapon_war_axe |
+| murakami_yoshikiyo | war_axe | axe | weapon_war_axe |
+| okuma_tomohide | war_axe | axe | weapon_war_axe |
+| shimazu_yoshihiro | war_axe | axe | weapon_war_axe |
+| kikuhime | naginata | pole | (無) |
+| matsuhime | naginata | pole | (無) |
+| mogami_yoshihime | naginata | pole | (無) |
+| kakizaki_kageie | nodachi | blade | (無) |
+| sakuma_morimasa | nodachi | blade | (無) |
+| oichi | caster | caster | (無) |
+| omatsu | caster | caster | (無) |
+| inahime | bow | bow | weapon_yumi |
+| ishikawa_goemon | club | axe | (無) |
+| nohime | dual_pistol | gun | weapon_flintlock |
+| ★ saika_magoichi | matchlock | gun | weapon_matchlock |
+| ★ tamako | short_bow | bow | weapon_hankyu |
+
+## 補充說明
+- 弓（yumi、hankyu）兩端都是尖端，所以不用 TIP_SIGN，正反面改用 mesh 量弦的那一側（mesh_string_side）。表中「有」指的就是這個。
+- katana 37 位裡，單手和雙手持刀目前沒有資料欄位能區分，只靠各片的動作分。要分組時必須在 M.HEROES 加一個欄位，例如 grip_hands='one'|'two'。
+- war_axe 已有 mesh 和 tip_sign，但 kind 是 haft：斧頭面朝哪邊（類似刀刃朝向）還沒定義。村上和小島已有 Fh 片，還沒有人負責。
+- 鎖鐮：M.WEAPONS 裡沒有這個類別，目前沒有英雄用到。
+- 沒有 mesh 的類別要先跑「產 Tripo 靜態武器 → 寫進 weapons 表（mesh、grip、length、center_z）→ 量 mesh 的尖端和刃面」，才能做武器動補。這是遊戲美術的工作，不需要 Grok。
+
+## 推進順序（計畫；凡是用到 Grok 的步驟都要先取得使用者本人同意）
+估算基準：一位英雄約 15 支 Fh 片（idle、move、hit、cast、death、attack×3、critical×3、技能約 4 支），重拍率約 30%，所以一位約 20 支 Grok 影片，外加 1～2 張改色首格。
+
+| 順序 | 組 | 範圍 | 前置工作 | Grok 估計 |
+|---|---|---|---|---|
+| 0 | 現有五組收尾 | 玉子（已完成）；佐佐木；伊達、淺井；雜賀；本多、真田 | 彩色追蹤 land；B 檢查讀 prop_colors.json | 已列的重拍：雜賀 5、淺井 Attack 1、伊達和淺井 Idle 2、本多 Critical3 1、佐佐木約 3～5，每支最多 5 次。約 12 支 × 平均 2 次 ≈ 25 |
+| 1 | 武士刀擴大（6 位有 mesh：德川、山縣、上杉，加上已做的 3 位） | 先做有 mesh 的 3 位 | M.HEROES 加單手／雙手欄位 | 3 × 20 ≈ 60 |
+| 2 | 斧（村上、小島、大熊、島津，4 位都有 mesh） | 4 位 | 定義斧頭面朝向（類似 EDGE_AXIS），新增 axe kind 或沿用 haft | 4 × 20 ≈ 80 |
+| 3 | 長槍擴大（前田利家、前田慶次已有 mesh） | 2 位 | 無 | 2 × 20 ≈ 40 |
+| 4 | 雙槍（濃姬） | 1 位 | kind 改 gun 並支援雙手各一把 | ≈ 20 |
+| 5 | 沒有 mesh 的武士刀 31 位 | 依英雄重要度分批 | 先補 mesh 和 grip（不用 Grok） | 31 × 20 ≈ 620 |
+| 6 | 扇（14 位） | | 先補 mesh，新增 fan kind；扇子短小，建議原片就用改色 | 14 × 20 ≈ 280 |
+| 7 | 短刀（8 位）、棍（7 位）、薙刀（3 位）、野太刀（2 位）、大棒（1 位） | | 補 mesh；薙刀、野太刀要量刃面 | 21 × 20 ≈ 420 |
+| — | 空手（4 位）、術士（2 位） | 只做身體動補 | 不需要武器 | 照一般流程 |
+
+合計約 1,500 支 Grok 影片。建議每做完一組就請使用者驗收，再開下一組；Grok 額度和是否擴大，由使用者決定。

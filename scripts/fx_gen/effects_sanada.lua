@@ -1,5 +1,5 @@
--- B06 真田幸村, redesigned 2026-11-15 (docs/plans/2026-11-13-vfx-design-sanada.md; the method:
--- docs/plans/2026-11-13-vfx-design-method.md). Direction: the crimson-lacquered 赤備え charging with the cross spear
+-- B06 真田幸村, redesigned 2026-11-15 (docs/character_pipeline/vfx-design/sanada.md; the method:
+-- docs/character_pipeline/vfx-design-method.md). Direction: the crimson-lacquered 赤備え charging with the cross spear
 -- (十文字槍) — crimson fire and gold. Crimson flame is the body of every effect; gold only for the six coins (六文銭) of
 -- his banner, his signature, and the mind's eye; the dark is lacquer-black red. Signature: the six gold coins (a small
 -- procedural gold ring each) and the cross-spear X (two crossing streaks). Fire is his own spear flame (gen_sanada_fire, r12 2026-11-16; before, the flame sheet gen_fire), 4 x 4

@@ -26,7 +26,7 @@ M.SYSTEMS_DIR = "omfue/DFX/Omoba/VFX/Fx/Systems"
 -- of travel's +X; spin (radians a second) is for flat images only.
 M.IMAGES = {
   -- ALICE_Old's own effect textures (decoded from its cooked T_Glow_01 / T_Flare_01, 02, 03, 08 / T_Spark_01 R /
-  -- T_Smoke_01, docs/plans/2026-11-13-vfx-alice-reference-map.md): white on black, the particle colour is the colour.
+  -- T_Smoke_01, docs/character_pipeline/vfx-alice-reference-map.md): white on black, the particle colour is the colour.
   alice_glow = { gain = 1.2, mono = 1 }, alice_flare_01 = { gain = 1.4, mono = 1 }, alice_flare_02 = { gain = 1.4, mono = 1 },
   alice_flare_03 = { gain = 1.6, mono = 1 }, alice_flare_08 = { gain = 1.4, mono = 1 }, alice_spark_streak = { gain = 1.4, mono = 1 },
   alice_smoke = { cols = 4, gain = 0.7, mono = 1 },
@@ -45,7 +45,7 @@ M.IMAGES = {
   alice_cross = { gain = 1.0, mono = 1 }, alice_chevrons = { gain = 1.0, mono = 1 },
   -- batch 175: T_Symbol_15 R as it is, the triple chevron pointing down (ALICE's M_Debuff_DeclineArrow: a slow).
   alice_chevrons_down = { gain = 1.0, mono = 1 },
-  -- 2026-11-13 redesign (docs/plans/2026-11-13-vfx-design-method.md): T_Noise_05, a tiling noise M_OmFxShape samples at
+  -- 2026-11-13 redesign (docs/character_pipeline/vfx-design-method.md): T_Noise_05, a tiling noise M_OmFxShape samples at
   -- two scales to distort and erode its procedural shapes. alice_smoke, alice_flameloop and alice_bubble were 8 x 8
   -- flipbooks squeezed into 512 (64 px a frame); they are re-cut from their source (1024, 1024, 2048) as 4 x 4 of every
   -- fourth frame (128 px a frame; the importer, OmFxFamilyBuilder.cpp, keeps images within 512), and M_OmFxSprite's

@@ -1,6 +1,6 @@
 # 上杉謙信（B32）特效設計
 
-依 `2026-11-13-vfx-design-method.md` 的方法重做，取代第 197 批沒有 commit 的 ALICE 通用型別草稿。原始碼在 `scripts/fx_gen/effects_kenshin.lua`。示範影片、三方並排圖、放大截圖在 `docs/acceptance/2026-11-13-vfx-redesign/kenshin/`。
+依 `docs/character_pipeline/vfx-design-method.md` 的方法重做，取代第 197 批沒有 commit 的 ALICE 通用型別草稿。原始碼在 `scripts/fx_gen/effects_kenshin.lua`。示範影片、三方並排圖、放大截圖在 `docs/acceptance/2026-11-13-vfx-redesign/kenshin/`。
 
 ## 一、角色依據
 

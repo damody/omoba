@@ -1,6 +1,6 @@
 # 淺井長政（B08）特效設計
 
-依 `2026-11-13-vfx-design-method.md` 的方法重做，逐條對照第 7.5 節。原始碼在 `scripts/fx_gen/effects_asai.lua`。示範影片（一招一段）、三方並排圖、放大截圖在 `docs/acceptance/2026-11-13-vfx-redesign/asai/`。
+依 `docs/character_pipeline/vfx-design-method.md` 的方法重做，逐條對照第 7.5 節。原始碼在 `scripts/fx_gen/effects_asai.lua`。示範影片（一招一段）、三方並排圖、放大截圖在 `docs/acceptance/2026-11-13-vfx-redesign/asai/`。
 
 **排序：** 固定陣容（`scripts/lua_data/moba_role_match.lua`）中，阿市之後的下一位。
 

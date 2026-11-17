@@ -1,6 +1,6 @@
 # 阿松（A34）特效設計
 
-依 `2026-11-13-vfx-design-method.md` 的方法重做。這份目前只有方向卡與招式大綱（2026-11-16），送巡檢確認後才生成。原始碼在 `scripts/fx_gen/effects_omatsu.lua`（現在是第 167～174 批的舊系統，會整份重寫）。
+依 `docs/character_pipeline/vfx-design-method.md` 的方法重做。這份目前只有方向卡與招式大綱（2026-11-16），送巡檢確認後才生成。原始碼在 `scripts/fx_gen/effects_omatsu.lua`（現在是第 167～174 批的舊系統，會整份重寫）。
 
 ## 一、角色依據
 

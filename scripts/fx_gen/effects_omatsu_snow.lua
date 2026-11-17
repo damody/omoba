@@ -1,5 +1,5 @@
--- A34 阿松, redesigned 2026-11-16 (docs/plans/2026-11-13-vfx-design-omatsu.md; the method:
--- docs/plans/2026-11-13-vfx-design-method.md). Direction: a quiet snowfall. Six-armed snow crystals open at her hands,
+-- A34 阿松, redesigned 2026-11-16 (docs/character_pipeline/vfx-design/omatsu.md; the method:
+-- docs/character_pipeline/vfx-design-method.md). Direction: a quiet snowfall. Six-armed snow crystals open at her hands,
 -- snow drifts down, whatever she touches frosts over. Snow white leaning pale cyan, ringed with a pale cyan edge so the
 -- white parts from her white kimono; Kaga plum red only for R and her crest (雪中梅); deep indigo floors (her sash).
 -- Signature: the dendritic snow crystal (gen_omatsu_flake), the scalloped snow ring 雪輪 on the ground in place of any

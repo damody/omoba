@@ -1,6 +1,6 @@
 # 真田幸村（B06）特效設計
 
-依 `2026-11-13-vfx-design-method.md` 的方法重做，逐條對照第 7.5 節。原始碼在 `scripts/fx_gen/effects_sanada.lua`。示範影片（一招一段）、三方並排圖、放大截圖在 `docs/acceptance/2026-11-13-vfx-redesign/sanada/`。
+依 `docs/character_pipeline/vfx-design-method.md` 的方法重做，逐條對照第 7.5 節。原始碼在 `scripts/fx_gen/effects_sanada.lua`。示範影片（一招一段）、三方並排圖、放大截圖在 `docs/acceptance/2026-11-13-vfx-redesign/sanada/`。
 
 **排序：** 固定陣容中，淺井長政之後的下一位。
 

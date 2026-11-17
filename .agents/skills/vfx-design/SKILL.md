@@ -7,13 +7,13 @@ description: omoba 技能特效與角色動作設計的方法論。設計、重�
 
 使用者 2026-11-14 指示：所有角色的特效與動作，都要照這份方法論設計與驗收，不得跳過。
 
-1. 先讀 `docs/plans/2026-11-13-vfx-design-method.md` 全文，並且逐條檢查第 7.5 節的使用者驗收規則。
+1. 先讀 `docs/character_pipeline/vfx-design-method.md` 全文，並且逐條檢查第 7.5 節的使用者驗收規則。
 2. 照流程做：
    - 方向卡：評分軸與元素分數。
    - 由分數推導設計。
    - 招式設計模板：動機、強度、參考、設計、實現。
    - 材質品質規則。
-3. 每個角色寫一份設計文件：`docs/plans/2026-11-13-vfx-design-<角色>.md`。已完成的角色可以當範例，例如 honda、date、saika。
+3. 每個角色寫一份設計文件：`docs/character_pipeline/vfx-design/<角色>.md`。已完成的角色可以當範例，例如 honda、date、saika。
 4. 驗收：
    - 三方並排：舊版、新版、ALICE 參考。
    - 1:1 放大截圖。

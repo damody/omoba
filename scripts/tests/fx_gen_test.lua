@@ -162,7 +162,7 @@ for file,text in pairs(files) do
     assert(emitters>0 and emitters==local_space+world and world==at_owner,file..': every emitter in local space or spawned at the owner')
   end
 end
--- Resolution budget (docs/plans/2026-11-13-vfx-design-method.md, section 6). In the recording camera a hero centimetre
+-- Resolution budget (docs/character_pipeline/vfx-design-method.md, section 6). In the recording camera a hero centimetre
 -- is PX_PER_CM pixels of a 1080p frame (measured on 本多忠勝's 赤雷擊 edge ring, 1346 hero-cm across). A textured sprite
 -- may be drawn at most twice its texture's frame size on screen (frame px >= 0.5 x screen px), else its pixels show.
 -- Procedural shapes (M_OmFxShape) have no pixels to show; smooth gradients (a soft glow) hide them, so they are exempt.

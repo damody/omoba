@@ -1,5 +1,5 @@
--- B29 村上義清, redesigned 2026-11-13 (docs/plans/2026-11-13-vfx-design-murakami.md; the method:
--- docs/plans/2026-11-13-vfx-design-method.md). Direction: the great axe that splits the earth — the ground breaks,
+-- B29 村上義清, redesigned 2026-11-13 (docs/character_pipeline/vfx-design/murakami.md; the method:
+-- docs/character_pipeline/vfx-design-method.md). Direction: the great axe that splits the earth — the ground breaks,
 -- heaves up in slabs and rolls out in dust. Weight above all; no thunder (that is 本多's), no fire. Brown rock and dust
 -- are the body of every effect, amber light only in the broken seams (the earth's heat, not flame), rust red for the
 -- armour-breaking aura, banner gold for morale. Signature: rock slabs heaving up round the blow (dark gen_shape_shard,

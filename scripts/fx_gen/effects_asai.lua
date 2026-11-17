@@ -1,5 +1,5 @@
--- B08 淺井長政, redesigned 2026-11-13 (docs/plans/2026-11-13-vfx-design-asai.md; the method:
--- docs/plans/2026-11-13-vfx-design-method.md). Direction: one stroke (一刀) — the blade is out and back before you see
+-- B08 淺井長政, redesigned 2026-11-13 (docs/character_pipeline/vfx-design/asai.md; the method:
+-- docs/character_pipeline/vfx-design-method.md). Direction: one stroke (一刀) — the blade is out and back before you see
 -- it; what you see is the wave of its edge and, a beat later, the clean line it left. Moonlit silver-white is the body
 -- of every effect, wisteria violet the only accent (his soul, the mana he burns), deep indigo for the dark (kept apart
 -- from 上杉謙信's ice blue). Signature: the fang crescent lying flat across its path (gen_shape_crescent) and the

@@ -1,6 +1,6 @@
 # 雜賀孫市（B01）特效設計
 
-依 `2026-11-13-vfx-design-method.md` 的方法重做。原始碼在 `scripts/fx_gen/effects_saika.lua`。示範影片、三方並排圖、放大截圖在 `docs/acceptance/2026-11-13-vfx-redesign/saika/`。
+依 `docs/character_pipeline/vfx-design-method.md` 的方法重做。原始碼在 `scripts/fx_gen/effects_saika.lua`。示範影片、三方並排圖、放大截圖在 `docs/acceptance/2026-11-13-vfx-redesign/saika/`。
 
 ## 一、角色依據
 
@@ -221,7 +221,7 @@
 - **三段狀態：** 拿掉身上的 `gen_fire` 火舌，改成每秒 3 次在身上爆開的火藥爆燃（70 公分、0.4 秒）；其他層（暗底、深紅火星、火繩、熱氣、煙捲）不變。
 - **三段施放：** 三排槍口星各加一團 150→190 公分的爆燃（0.5 秒）。
 - **家紋：** 三段狀態期間，頭上浮著八咫烏家紋（見下）。
-- 元素登記表 `2026-11-13-vfx-element-registry.md` 已更新。
+- 元素登記表 `docs/plans/2026-11-13-vfx-element-registry.md` 已更新。
 
 ## 2026-11-16 家紋（使用者驗收第 11 條）
 

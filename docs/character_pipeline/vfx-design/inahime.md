@@ -1,6 +1,6 @@
 # 稻姬（A02）特效設計
 
-依 `2026-11-13-vfx-design-method.md` 的方法重做，取代舊版（綠色毒池、白色風紋、取樣模型的暗綠霧）。原始碼在 `scripts/fx_gen/effects_inahime.lua`。示範影片、三方並排、放大截圖在 `docs/acceptance/2026-11-13-vfx-redesign/inahime/`。
+依 `docs/character_pipeline/vfx-design-method.md` 的方法重做，取代舊版（綠色毒池、白色風紋、取樣模型的暗綠霧）。原始碼在 `scripts/fx_gen/effects_inahime.lua`。示範影片、三方並排、放大截圖在 `docs/acceptance/2026-11-13-vfx-redesign/inahime/`。
 
 **排序：** 實機對局的固定陣容（`scripts/lua_data/moba_role_match.lua`）裡，稻姬是隊伍 2 的輔助。
 

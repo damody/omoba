@@ -1,6 +1,6 @@
 # 特效 7.6 精緻度重審總表（2026-11-16～17）
 
-方法論 `docs/plans/2026-11-13-vfx-design-method.md` 第 7.6 節的逐位重審，10 位英雄全部通過，最後一位是玉子（2026-11-17 13:02）。每位的自評表、修正紀錄、層數表和驗收輕微項，都寫在各自的 `docs/plans/2026-11-13-vfx-design-<角色>.md`。驗收報告在驗收子對話的筆記資料夾，檔名是 `acceptance-<角色>-<版本>.md`。
+方法論 `docs/character_pipeline/vfx-design-method.md` 第 7.6 節的逐位重審，10 位英雄全部通過，最後一位是玉子（2026-11-17 13:02）。每位的自評表、修正紀錄、層數表和驗收輕微項，都寫在各自的 `docs/character_pipeline/vfx-design/<角色>.md`。驗收報告在驗收子對話的筆記資料夾，檔名是 `acceptance-<角色>-<版本>.md`。
 
 ## 一、各英雄版本與 commit
 

@@ -1,5 +1,5 @@
 -- Emitters drawn with the procedural shape materials (M_OmFxShape: gen_shape_*), for the 2026-11-13 character redesign
--- (docs/plans/2026-11-13-vfx-design-method.md). The shapes are computed per pixel, so they stay sharp at any size, and
+-- (docs/character_pipeline/vfx-design-method.md). The shapes are computed per pixel, so they stay sharp at any size, and
 -- a tiling noise distorts and erodes them, different on every particle (its MaterialRandom). Units and scaling as in
 -- lib.lua: hero centimetres, everything times User.Scale.
 local L = require("fx_gen.lib")

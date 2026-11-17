@@ -1,6 +1,6 @@
 # 伊達政宗（B04）特效設計
 
-依 `2026-11-13-vfx-design-method.md` 的方法重做。原始碼在 `scripts/fx_gen/effects_date.lua`。示範影片、三方並排圖和放大截圖在 `docs/acceptance/2026-11-13-vfx-redesign/date/`。
+依 `docs/character_pipeline/vfx-design-method.md` 的方法重做。原始碼在 `scripts/fx_gen/effects_date.lua`。示範影片、三方並排圖和放大截圖在 `docs/acceptance/2026-11-13-vfx-redesign/date/`。
 
 ## 一、角色依據
 

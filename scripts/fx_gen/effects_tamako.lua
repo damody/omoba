@@ -1,5 +1,5 @@
--- C15 玉子, redesigned 2026-11-15 (docs/plans/2026-11-13-vfx-design-tamako.md; the method:
--- docs/plans/2026-11-13-vfx-design-method.md). Direction: the starlight bow — an arrow is a long thin line of gold-white
+-- C15 玉子, redesigned 2026-11-15 (docs/character_pipeline/vfx-design/tamako.md; the method:
+-- docs/character_pipeline/vfx-design-method.md). Direction: the starlight bow — an arrow is a long thin line of gold-white
 -- light trailing amethyst star dust; quick, fine and certain. Only the burst arrow really burns. Gold-white starlight is
 -- the body of every effect, amethyst (her dress, her arrows' crystal) for tails, dust and the deadly arrows' glow, her
 -- own starfire flipbook (gen_tamako_fire: gold-white core, amethyst edges; 2026-11-16, no fire repeated across heroes)

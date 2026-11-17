@@ -53,7 +53,7 @@ return {
   alice_chevrons = { parent = "M_OmFxSprite", texture = "T_fx_alice_chevrons", scalars = { Black = 0.02, Gain = 1.2, Halo = 1, Mono = 1 } },
   -- Batch 175: the chevron pointing down, the symbol a slow sends falling.
   alice_chevrons_down = { parent = "M_OmFxSprite", texture = "T_fx_alice_chevrons_down", scalars = { Black = 0.02, Gain = 1.2, Halo = 1, Mono = 1 } },
-  -- 2026-11-13 redesign (docs/plans/2026-11-13-vfx-design-method.md): procedural shapes (M_OmFxShape) that stay sharp
+  -- 2026-11-13 redesign (docs/character_pipeline/vfx-design-method.md): procedural shapes (M_OmFxShape) that stay sharp
   -- at any size, their outline distorted and eroded by a tiling noise. Shape: 0 glow, 1 ring, 2 arc, 3 beam, 4 shard,
   -- 5 bolt, 6 wheel, 7 flame (see the master's header).
   shape_glow = { parent = "M_OmFxShape", textures = { Noise = "T_fx_alice_noise" }, scalars = { Shape = 0, Edge = 0.6, Core = 0.6, Distort = 0.08, NScale = 1.0 } },

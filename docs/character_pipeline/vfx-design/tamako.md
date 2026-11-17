@@ -1,6 +1,6 @@
 # 玉子（C15）特效設計
 
-依 `2026-11-13-vfx-design-method.md` 的方法重做，取代舊版（金光箭、星形貼圖 `gen_star`、通用火焰）。原始碼在 `scripts/fx_gen/effects_tamako.lua`。示範影片、三方並排圖、放大截圖在 `docs/acceptance/2026-11-13-vfx-redesign/tamako/`。
+依 `docs/character_pipeline/vfx-design-method.md` 的方法重做，取代舊版（金光箭、星形貼圖 `gen_star`、通用火焰）。原始碼在 `scripts/fx_gen/effects_tamako.lua`。示範影片、三方並排圖、放大截圖在 `docs/acceptance/2026-11-13-vfx-redesign/tamako/`。
 
 **排序：** 實機對局的固定陣容（`scripts/lua_data/moba_role_match.lua`）裡，玉子是隊伍 2 的 carry。
 

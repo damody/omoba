@@ -1,5 +1,5 @@
--- B04 伊達政宗, redesigned 2026-11-13 (docs/plans/2026-11-13-vfx-design-date.md; the method:
--- docs/plans/2026-11-13-vfx-design-method.md). Direction: the one-eyed dragon running on fire — fast, wild and showy:
+-- B04 伊達政宗, redesigned 2026-11-13 (docs/character_pipeline/vfx-design/date.md; the method:
+-- docs/character_pipeline/vfx-design-method.md). Direction: the one-eyed dragon running on fire — fast, wild and showy:
 -- fire that licks and climbs, hot white at its heart, on dark scorch. Fire (deep orange to white-hot) is the body of
 -- every effect; gold only for his signature, the crescent of his helmet (a thin gold gen_shape_arc) cut through the
 -- big moments; grey-white powder smoke for the matchlock. Flames are his own dragon tongues (gen_date_fire, r13 2026-11-16; before, the shared gen_fire), kept
