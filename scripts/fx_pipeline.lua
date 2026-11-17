@@ -2,7 +2,7 @@
 -- record the live demonstration and write an acceptance report that says, cue by cue, what is confirmed and what
 -- still needs work. docs/character_pipeline/vfx-generator-pipeline.md "新內容一條龍" explains each step and verdict.
 --
---   tools\lua\lua.exe scripts\fx_pipeline.lua --hero HERO [--out DIR] [--steps gen,build,record,report]
+--   tools\lua\lua.exe scripts\fx_pipeline.lua --hero HERO [--out DIR] [--steps gen,build,record,report] [--drop-frames yes]
 --   tools\lua\lua.exe scripts\fx_pipeline.lua --item ITEM[,ITEM...] [--attack SECONDS] [--out DIR] [--steps ...]
 --   tools\lua\lua.exe scripts\fx_pipeline.lua --hero HERO --steps report      (re-read an earlier recording)
 --
@@ -11,6 +11,10 @@
 --   build   dream_assets.lua ensure                                    (Niagara and material assets from the text)
 --   record  hero: record_hero_spotlight.lua (its CONDITIONS apply); items: item_spotlight.lua + run_moba_split_local
 --   report  DIR/fx-report.md and fx-report.json from the content, the cue rows and every ue-p*.log under DIR
+-- After record (also when it fails) every run under DIR loses its private copies of the script DLLs
+-- (run-*/p*/artifacts/scripts/*.dll and *.pdb, ~350 MB a run; E124 copies them per launch): the run has ended and
+-- nothing reads them again. --drop-frames yes also deletes the raw frames (spotlight-frames-p*/*.jpg, ~800 MB a run)
+-- of each run whose mp4 was written: for warm-up recordings nobody looks at.
 -- The preview (VFXLite, omoba_preview.py in the ALICE_Old skill) is outside this repo's tools: the report lists the
 -- systems to shoot. Exit code: 0 when no cue lacks an effect; 1 otherwise; errors abort.
 local source=debug.getinfo(1,'S').source:sub(2)
@@ -195,16 +199,51 @@ local function run(label,exe,args)
   return result
 end
 
+-- Delete what a finished recording under dir no longer needs; returns files, bytes.
+function M.prune(dir,drop_frames)
+  local lfs=require('lfs')
+  local files,bytes=0,0
+  local function drop(file)
+    local size=lfs.attributes(file,'size') or 0
+    local done,err=os.remove(file)
+    if done then files=files+1;bytes=bytes+size else io.stderr:write('[fx_pipeline] could not delete '..file..': '..tostring(err)..'\n') end
+  end
+  local function walk(at,parent_name,name)
+    local copies=name=='scripts' and parent_name=='artifacts'
+    local frames=drop_frames and name:match('^spotlight%-frames%-p%d+$')
+    local has_mp4=false
+    if frames then
+      -- the run's mp4 sits next to its run-* folder (record_hero_spotlight) or anywhere above the frames
+      local up=path.parent(path.parent(path.parent(at)))
+      for entry in lfs.dir(up) do if entry:match('%.mp4$') then has_mp4=true end end
+    end
+    for entry in lfs.dir(at) do
+      if entry~='.' and entry~='..' then
+        local full=path.join(at,entry)
+        local mode=lfs.attributes(full,'mode')
+        if mode=='directory' then walk(full,name,entry)
+        elseif mode=='file' then
+          if copies and (entry:match('%.dll$') or entry:match('%.pdb$')) then drop(full)
+          elseif frames and has_mp4 and entry:match('%.jpg$') then drop(full) end
+        end
+      end
+    end
+  end
+  if path.is_directory(dir) then walk(dir,'',dir:match('([^/\\]+)[/\\]*$') or dir) end
+  return files,bytes
+end
+
 function M.options(args)
   local options={steps={}}
   local i=1
   while i<=#args do
     local key,value=args[i],args[i+1]
-    assert(value,'usage: fx_pipeline.lua (--hero HERO | --item ITEM[,ITEM...]) [--attack SECONDS] [--out DIR] [--steps gen,build,record,report]')
+    assert(value,'usage: fx_pipeline.lua (--hero HERO | --item ITEM[,ITEM...]) [--attack SECONDS] [--out DIR] [--steps gen,build,record,report] [--drop-frames yes|no]')
     if key=='--hero' then assert(value:match('^[%w_]+$'),'--hero requires a hero id');options.hero=value
     elseif key=='--item' then options.items={};for id in value:gmatch('[^,]+') do options.items[#options.items+1]=id:find('^item_') and id or 'item_'..id end
     elseif key=='--attack' then options.attack=assert(math.tointeger(tonumber(value)),'--attack requires whole seconds')
     elseif key=='--out' then options.out=value
+    elseif key=='--drop-frames' then assert(value=='yes' or value=='no','--drop-frames yes|no');options.drop_frames=value=='yes'
     elseif key=='--steps' then for step in value:gmatch('[^,]+') do options.steps[step]=true end
     else error('unknown argument '..key) end
     i=i+2
@@ -252,6 +291,7 @@ function M.main(args)
   end
   if options.steps.build then run('dream_assets ensure',lua,{'scripts/dream_assets.lua','ensure'}) end
   if options.steps.record then
+    local recorded,err=pcall(function()
     if options.hero then
       run('record_hero_spotlight '..options.hero,lua,{'scripts/record_hero_spotlight.lua','--hero',options.hero,'--output',options.out})
     else
@@ -262,6 +302,10 @@ function M.main(args)
         '--autopilot','spotlight','--spotlight-script',path.join(options.out,'item-spotlight-script.json'),
         '--output',path.join(options.out,'run'),'--wait-live-lock','1800','--max-seconds','420'})
     end
+    end)
+    local files,bytes=M.prune(path.join(b.root,options.out),options.drop_frames)
+    print(('[fx_pipeline] pruned %d run copies (%.1f MB)'):format(files,bytes/1048576))
+    if not recorded then error(err,0) end
   end
   if not options.steps.report then return 0 end
   local ini_text=path.read(path.join(b.root,M.INI))

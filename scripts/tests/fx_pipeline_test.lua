@@ -70,4 +70,26 @@ ok(o.items[1]=='item_claw' and o.items[2]=='item_bow' and o.attack==12 and o.ste
 ok(M.options({'--hero','oichi','--steps','report'}).steps.gen==nil,'only the named steps')
 ok(not pcall(M.options,{'--hero','oichi','--attack','5'}),'--attack is for items')
 ok(not pcall(M.options,{'--hero','oichi','--steps','cook'}),'unknown step')
+-- prune: the run's DLL copies always go; frames only with drop_frames and only when the mp4 is there; nothing else.
+do
+  local lfs=require('lfs')
+  local root=(os.getenv('TEMP') or '.')..'/fx_pipeline_prune_test_'..os.time()
+  local function mk(d) local acc='' for part in d:gmatch('[^/]+') do acc=acc=='' and part or acc..'/'..part;lfs.mkdir(acc) end end
+  local function put(f) local h=assert(io.open(f,'wb'));h:write('xxxx');h:close() end
+  local function has(f) return lfs.attributes(f)~=nil end
+  root=root:gsub('\\','/')
+  mk(root..'/hero/run-1/p1/artifacts/scripts');mk(root..'/hero/run-1/p1/spotlight-frames-p1');mk(root..'/other/run-2/p1/spotlight-frames-p1')
+  put(root..'/hero/run-1/p1/artifacts/scripts/base_content.dll');put(root..'/hero/run-1/p1/artifacts/scripts/hero_a01.pdb')
+  put(root..'/hero/run-1/p1/artifacts/base_content.json');put(root..'/hero/run-1/p1/artifacts/scripts/keep.txt')
+  put(root..'/hero/run-1/p1/spotlight-frames-p1/frame_000001.jpg');put(root..'/hero/run-1/p1/spotlight-frames-p1/frames.jsonl')
+  put(root..'/other/run-2/p1/spotlight-frames-p1/frame_000001.jpg')
+  put(root..'/hero/hero_spotlight.mp4')
+  local files=M.prune(root,false)
+  ok(files==2 and not has(root..'/hero/run-1/p1/artifacts/scripts/base_content.dll') and not has(root..'/hero/run-1/p1/artifacts/scripts/hero_a01.pdb'),'prune drops the DLL and PDB copies')
+  ok(has(root..'/hero/run-1/p1/artifacts/base_content.json') and has(root..'/hero/run-1/p1/artifacts/scripts/keep.txt') and has(root..'/hero/run-1/p1/spotlight-frames-p1/frame_000001.jpg'),'prune keeps everything else without drop_frames')
+  files=M.prune(root,true)
+  ok(files==1 and not has(root..'/hero/run-1/p1/spotlight-frames-p1/frame_000001.jpg') and has(root..'/hero/run-1/p1/spotlight-frames-p1/frames.jsonl'),'drop_frames deletes the jpgs of a run with its mp4')
+  ok(has(root..'/other/run-2/p1/spotlight-frames-p1/frame_000001.jpg') and has(root..'/hero/hero_spotlight.mp4'),'no mp4, no frame deletion; the mp4 stays')
+  ok(M.options({'--hero','oichi','--drop-frames','yes'}).drop_frames==true and not pcall(M.options,{'--hero','oichi','--drop-frames','maybe'}),'--drop-frames yes|no')
+end
 print('fx_pipeline_test: '..checks..' checks passed')
