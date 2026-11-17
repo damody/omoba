@@ -188,12 +188,13 @@ def smooth_angles_deg(vals, loop=False):
     for v in vals[1:]:
         d = (v - un[-1] + 180.0) % 360.0 - 180.0
         un.append(un[-1] + d)
-    seam = (un[0] - un[-1] + 180.0) % 360.0 - 180.0
-    if loop and abs(seam) > 45.0:
-        # A clip made a loop whose ends do not meet (佐佐木 Death 2026-11-18: filtering across the seam swung the first keys
-        # 40 degrees out): the gap is spread over the last keys instead, at most SEAM_SPREAD_DEG a key, so the last key
-        # runs into the first (B 2026-11-18, 玉子 Attack: a 50-degree turn at the seam shows when attacks repeat), and the
-        # rest is smoothed as a plain clip.
+    # The seam's turn past what the keys on either side of it turn (the step a loop would take there anyway).
+    seam = (un[0] - un[-1] + 180.0) % 360.0 - 180.0 - 0.5 * ((un[1] - un[0]) + (un[-1] - un[-2]))
+    if loop and abs(seam) > 0.5:
+        # A loop whose ends do not meet: the gap is spread over the last keys, at most SEAM_SPREAD_DEG a key, so the last
+        # key runs into the first, and the rest is smoothed as a plain clip. Filtering across the seam instead swung the
+        # first keys 40 degrees out on a 120-degree gap (佐佐木 Death 2026-11-18) and left a 15-degree gap a single
+        # 15-degree step (伊達 Move, katana2h 2026-11-18; B: 玉子 Attack's 50-degree seam shows when attacks repeat).
         m = min(max(4, int(math.ceil(abs(seam) / SEAM_SPREAD_DEG))), max(1, n // 3))
         for i in range(m):
             t = (i + 1) / float(m + 1)
