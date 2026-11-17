@@ -188,9 +188,16 @@ def smooth_angles_deg(vals, loop=False):
     for v in vals[1:]:
         d = (v - un[-1] + 180.0) % 360.0 - 180.0
         un.append(un[-1] + d)
-    if loop and abs((un[-1] - un[0] + 180.0) % 360.0 - 180.0) > 45.0:
-        # A clip made a loop whose ends do not meet (佐佐木 Death 2026-11-18: the edge swung its first keys 40 degrees out
-        # filtering across the seam): smoothed as a plain clip.
+    seam = (un[0] - un[-1] + 180.0) % 360.0 - 180.0
+    if loop and abs(seam) > 45.0:
+        # A clip made a loop whose ends do not meet (佐佐木 Death 2026-11-18: filtering across the seam swung the first keys
+        # 40 degrees out): the gap is spread over the last keys instead, at most SEAM_SPREAD_DEG a key, so the last key
+        # runs into the first (B 2026-11-18, 玉子 Attack: a 50-degree turn at the seam shows when attacks repeat), and the
+        # rest is smoothed as a plain clip.
+        m = min(max(4, int(math.ceil(abs(seam) / SEAM_SPREAD_DEG))), max(1, n // 3))
+        for i in range(m):
+            t = (i + 1) / float(m + 1)
+            un[n - m + i] += seam * t * t * (3.0 - 2.0 * t)
         loop = False
     out = []
     for k in range(n):
@@ -226,6 +233,7 @@ WRIST_SOFT = 0.0              # weapon_aim: the roll path's cost per share of th
                               # SwallowNest's edge hop 60 degrees a key between the rolls the wrist allows; WRIST_SLACK
                               # alone holds the wrist)
 WRIST_SLACK = 2.0             # weapon_aim: the smoothed roll stands while the wrist moves at most this many limits
+SEAM_SPREAD_DEG = 10.0        # smooth_angles_deg: a loop's unmet ends spread over the last keys, at most this a key
 ROLL_GATE_DEG = 30.0          # weapon_aim: the measured roll is kept only this near the clip-wide path
 WRIST_MOVE_MAX = 0.15         # weapon_aim: the face's roll may move the wrist at most this share of the forearm's length
 
@@ -493,8 +501,8 @@ def smooth_faces(faces, axes, loop=False):
     # The median on the circle (the window's value nearest all the others): unwrapping first would carry a half-turn
     # flip on as a whole turn.
     cd = lambda x, y: abs((x - y + 180.0) % 360.0 - 180.0)
-    # Not across a loop's seam: an attack made a loop can start and end its edge 120 degrees apart (佐佐木 Attack2, its
-    # axis 107 degrees apart too), and wrapping spread that over 50-degree steps at both ends. The seam stays where it is.
+    # The median not across a loop's seam: an attack made a loop can start and end its edge 120 degrees apart (佐佐木
+    # Attack2, its axis 107 degrees apart too). smooth_angles_deg below closes such a seam over the last keys.
     pick = lambda k, o: ang[min(n - 1, max(0, k + o))]
     mid = []
     for k in range(n):
@@ -503,7 +511,7 @@ def smooth_faces(faces, axes, loop=False):
     med = [mid[0]]
     for x in mid[1:]:
         med.append(med[-1] + ((x - med[-1] + 180.0) % 360.0 - 180.0))
-    sm = smooth_angles_deg(med, False)
+    sm = smooth_angles_deg(med, loop)
     out = []
     for k in range(n):
         if not faces[k]:
