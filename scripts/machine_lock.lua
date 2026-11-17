@@ -87,10 +87,16 @@ function M.holder_alive(dir, owner, deps)
     if ok and alive then return true end
   end
   local records = attached(d, dir)
+  local unknown = false
   for _, record in ipairs(records) do
     local ok, alive = pcall(d.process.owned_alive, record)
     if ok and alive then return true end
+    if not ok then unknown = true end
   end
+  -- A query that fails is not proof the process ended: when Windows cannot start the query process
+  -- (0xC0000142, 2026-11-17 miyamoto_musashi k2) every live record would read as gone and the lock
+  -- would be taken over mid-recording. Treat it as still running and ask again on the next poll.
+  if unknown then return true end
   if #records > 0 then return false end
   local since = owner and tonumber(owner.acquired) or d.lfs.attributes(dir, 'modification') or 0
   local grace = owner and math.tointeger(owner.grace_seconds) or M.PREPARE_GRACE_S

@@ -108,6 +108,25 @@ check(joined_events:find('acquired,released', 1, true) and joined_events:find('a
 check(lock.wait_seconds(nil) == nil and lock.wait_seconds('30') == 30, 'wait seconds parse')
 rejects(function() lock.wait_seconds('-1') end, 'whole seconds')
 
+-- A liveness query that fails is not an ended process (0xC0000142 made every live record of a running
+-- recording read as gone, 2026-11-17 miyamoto_musashi k2): the lock stays with its holder.
+do
+  local failing = {}
+  for k, v in pairs(deps) do failing[k] = v end
+  local broken = true
+  failing.process = {validate_owned = process.validate_owned, owned_alive = function(rec)
+    if rec.pid == 71 and broken then error('STATUS_DLL_INIT_FAILED') end
+    return alive[rec.pid] == true
+  end}
+  local busy = lock.acquire(root, 'live_match', {run = 'D:/runs/busy'}, failing)
+  busy:attach(record(71), 'unreal-p1')
+  rejects(function() lock.acquire(root, 'live_match', {run = 'D:/runs/intruder', wait_seconds = 0}, failing) end, 'D:/runs/busy')
+  check(json.decode(path.read(path.join(dir_of, 'owner.json'))).token == busy.token, 'a failed liveness query keeps the holder lock')
+  broken = false
+  busy:release()
+  check(not path.is_directory(dir_of), 'the holder still releases its lock')
+end
+
 -- Real processes: the token reaches a spawned child, and an exited child is a gone holder.
 lock.POLL_MS = saved_poll
 local real = lock.acquire(root, 'live_match', {run = 'D:/runs/real'})
