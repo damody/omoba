@@ -34,6 +34,9 @@ ap.add_argument('--limit', type=float, default=10.0, help='largest allowed angle
 ap.add_argument('--wrist-bend', type=float, default=70.0, help='largest natural wrist bend from its rest pose, degrees')
 ap.add_argument('--wrist-twist', type=float, default=90.0, help='largest natural wrist twist about the forearm, degrees')
 ap.add_argument('--kind', choices=('auto', 'line', 'bow'), default='auto', help='bow: a curved bow split by the hand, the arrow left out')
+ap.add_argument('--gross', type=float, default=30.0, help='a difference over this from FlowHMR view fails, never undecided (巡檢 2026-11-17)')
+ap.add_argument('--min-pass', type=float, default=10 / 13, help='share of checked frames that must pass for the clip to pass (玉子的標準 10/13)')
+ap.add_argument('--soft-max', type=float, default=1 / 3, help='largest share of pass_view + picture-disagreed frames for the clip to pass (巡檢 2026-11-17)')
 ap.add_argument('--view-spread', type=int, default=20, help='degrees round the hero the view may be off; the check holds over all of it')
 ap.add_argument('--align', action='store_true', help='pick the view from diag-yaw silhouettes (writes <diag>/<clip>-<hero>-yaw/align.json)')
 ap.add_argument('--prop-track', default='auto', help='a weapon-mocap prop track (omoba.flowhmr-prop-track.v2) whose img_deg stands in where '
@@ -62,7 +65,14 @@ mapped = speed.get('source_frames') if baked.get('retime') and isinstance(speed.
 synth = os.path.join(WORK, 'motions', a.name + '.synth.json')
 mirror = os.path.isfile(synth) and json.load(open(synth, encoding='utf-8')).get('mirror') is True
 
-src = cv2.VideoCapture(os.path.join(WORK, 'videos', a.name + '.mp4'))
+# FlowHMR's own 30 fps copy of the video when there is one: its frames are the bake's source frames, so a fast swing is
+# measured on the very frame the motion came from (火槍 session 2026-11-17: 雜賀 Attack2 frame 33 read the Grok 24 fps frame
+# half a 30 fps frame off, 7-10 degrees of a swing apart). The Grok original otherwise, and always for a bow: the re-encoded
+# copy's colours broke the bow's wood up into one limb (玉子 Attack: 10 of 13 frames a half bow, picture and track 15-60 apart,
+# against 0.2-3 on the original), and a draw is slow enough for the half-frame step.
+_flow30 = os.path.join(ROOT, 'third_party', 'flowhmr', 'output', a.name, a.name + '_30fps.mp4')
+SOURCE_VIDEO = _flow30 if (os.path.isfile(_flow30) and KIND != 'bow') else os.path.join(WORK, 'videos', a.name + '.mp4')
+src = cv2.VideoCapture(SOURCE_VIDEO)
 src_fps = src.get(cv2.CAP_PROP_FPS) or 30.0
 source = []
 while True:
@@ -437,7 +447,8 @@ for k in picks:
     # Where the picture's own line is missing, partial or ambiguous, the track's chord is the source angle.
     # A picture line far off the track's measure (over 15 degrees) is another thing found (a dummy's post), not the prop.
     recoil = recoil_deg(k)
-    disagrees = bool(td is not None and line and diff(angle(*line['ends']), td) > 15.0)
+    # Only a whole line counts as disagreeing: one already known to be partial or ambiguous gives way to the track as such.
+    disagrees = bool(td is not None and line and not partial and not line['ambiguous'] and diff(angle(*line['ends']), td) > 15.0)
     use_track = td is not None and (line is None or partial or line['ambiguous'] or disagrees)
     game = cv2.imread(os.path.join(frames_dir, f'{a.hero}_{k:03d}_armed_lit.png'))
     assert game is not None, f'missing render frame {k}'
@@ -468,6 +479,11 @@ for k in picks:
     # frames that pass from every view. One over the limit from FlowHMR's own view stays undecided.
     if status == 'view_sensitive' and d is not None and d <= a.limit:
         status = 'pass_view'
+    # 巡檢 2026-11-17: an undecided frame never hides a gross error. Over --gross from FlowHMR's own view fails, whatever the
+    # other views say (the source measure was the picture's or a measured track frame; a disputed picture line already
+    # gave way to the track above).
+    if d is not None and d > a.gross and status in ('view_sensitive', 'pass_view'):
+        status = 'fail'
     wr_ = wrist(armed[str(k)]['bones']) if armed[str(k)].get('bones') else None
     wrist_bad = bool(wr_ and (wr_[0] > a.wrist_bend or wr_[1] > a.wrist_twist))
     face = bow_face(armed[str(k)]) if KIND == 'bow' else None
@@ -477,7 +493,7 @@ for k in picks:
                  'source_from': ('track:' + str(thow) + (' (picture disagreed)' if disagrees else '')) if use_track else ('picture' if line else None),
                  'track_deg': None if td is None else round(td, 1),
                  'picture_vs_track_deg': None if (td is None or not line) else round(diff(angle(*line['ends']), td), 1),
-                 'recoil_deg': recoil,
+                 'recoil_deg': recoil, 'picture_disagreed': disagrees,
                  'string_to_chest_deg': face[0] if face else None, 'string_to_draw_hand_deg': face[1] if face else None,
                  'string_away': bool(face and face[0] is not None and face[0] > 90.0),
                  'wrist_bend_deg': wr_[0] if wr_ else None, 'wrist_twist_deg': wr_[1] if wr_ else None, 'wrist_over': wrist_bad})
@@ -511,7 +527,9 @@ for k in picks:
     dr = ImageDraw.Draw(pil)
     verdict = {'pass': '通過', 'fail': f'超過 {a.limit:g}°', 'ambiguous': '原片偵測有歧義（另一條長木條）', 'partial': '原片只偵測到一部分（不採計）', 'view_sensitive': '視角敏感（不下結論）', 'no_source_line': '原片找不到木條',
                'recoil': f'刻意後座 {recoil}°（使用者要求，不算失敗）',
-               'pass_view': f'視角下通過（FlowHMR 視角 ≤{a.limit:g}°，±{a.view_spread}° 內有超過）'}[status]
+               'pass_view': f'【注意】視角下通過（FlowHMR 視角 ≤{a.limit:g}°，±{a.view_spread}° 內有超過）'}[status]
+    if disagrees:
+        verdict += '　【注意】畫面與追蹤不一致，改用追蹤'
     view = f'  輪廓最吻合視角 {VIEW["best_yaw_deg"]}°（重疊 {VIEW["iou"]:.2f}）' if VIEW else ''
     dr.text((10, 4), f'{a.name}  片段第 {k} 格（{k / fps:.1f} 秒，原片第 {si} 格）  {verdict}{view}', font=font(22), fill=(255, 255, 255))
     txt = f'原片 {sa:.1f}°' if sa is not None else '原片 —'
@@ -551,9 +569,22 @@ summary = {'clip': a.name, 'hero': a.hero, 'limit_deg': a.limit, 'checked': len(
            'wrist_limits_deg': {'bend': a.wrist_bend, 'twist': a.wrist_twist},
            'string_away_frames': [r['clip_frame'] for r in rows if r['string_away']],
            'string_to_chest_deg_max': max((r['string_to_chest_deg'] for r in rows if r['string_to_chest_deg'] is not None), default=None),
+           'picture_disagreed_frames': [r['clip_frame'] for r in rows if r['picture_disagreed']],
            'max_diff_deg': max((r['diff_deg'] for r in rows if r['diff_deg'] is not None), default=None), 'mirror_source': mirror}
+# The clip's verdict (玉子的標準 and 巡檢 2026-11-17): no failed frame, enough passes, and the soft passes (pass_view, or a
+# source taken from the track because the picture disagreed) at most --soft-max of the frames, or a human looks first.
+soft = sorted(set(summary['passed_at_view_frames']) | set(summary['picture_disagreed_frames']))
+reasons = []
+if summary['failed_frames']:
+    reasons.append(f"失敗格 {summary['failed_frames']}")
+if summary['passed'] < a.min_pass * len(rows) - 1e-9:
+    reasons.append(f"通過 {summary['passed']}/{len(rows)} 未達 {a.min_pass:.0%}")
+if len(soft) > a.soft_max * len(rows) + 1e-9:
+    reasons.append(f"視角下通過＋畫面不一致 {len(soft)} 格，超過 {a.soft_max:.0%}（{soft}），要人工看並排影片或修追蹤")
+summary.update({'soft_frames': soft, 'clip_pass': not reasons, 'clip_reasons': reasons, 'source_video': SOURCE_VIDEO})
 json.dump({'summary': summary, 'rows': rows}, open(os.path.join(a.out, f'{a.name}_檢核.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 print(f"weapon check {a.name}: {summary['passed']}/{len(rows)} pass (at FlowHMR's view only: {summary['passed_at_view_frames']}), fail {summary['failed_frames']}, unsure {summary['unsure_frames']}, "
       f"max {summary['max_diff_deg']}, wrist over {summary['wrist_over_frames']}"
       + (f", string away {summary['string_away_frames']} (max {summary['string_to_chest_deg_max']})" if KIND == 'bow' else '')
-      + (f", recoil (intended) {summary['recoil_frames']}" if summary['recoil_frames'] else ''))
+      + (f", recoil (intended) {summary['recoil_frames']}" if summary['recoil_frames'] else '')
+      + f"; clip {'PASS' if summary['clip_pass'] else 'NOT PASS: ' + '; '.join(reasons)}")
