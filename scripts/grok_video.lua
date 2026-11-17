@@ -28,7 +28,8 @@ local grok=options['--grok'] or p.join(home,'.grok/bin/grok.exe');assert(p.is_fi
 local MOCAP_RULES='One single person only. The whole body including both feet stays inside the frame for the entire clip. '
   ..'Locked-off static camera at chest height, no pan, no zoom, no cuts. Plain evenly lit studio background, flat floor. '
   ..'Realistic human proportions, natural physically plausible motion, no motion blur trails, no text.'
-local work=p.join(b.root,'target/grok-video',os.date('%Y%m%d-%H%M%S'));p.mkdir_p(work)
+-- A random tail and an existence check keep runs started in the same second apart (spear-mocap 2026-11-18).
+local work;repeat work=p.join(b.root,'target/grok-video',os.date('%Y%m%d-%H%M%S')..('_%04x'):format(math.random(0,0xffff))) until not p.exists(work);p.mkdir_p(work)
 
 local function run_grok(instruction,tools)
   p.write(p.join(work,'instruction.txt'),instruction,true)
