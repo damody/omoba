@@ -83,7 +83,19 @@ local function free_gb()
   local status=require('tools.lua.lib.host').call('memory_status',{})
   return math.tointeger(status.available_physical_bytes)/(1024^3)
 end
+-- 巡檢 2026-11-17: the fx session (A) creates target/flowhmr/BUILD_PAUSE while it builds and deletes it when done; no Unreal
+-- (render or commandlet) starts while it exists. The file's text says who is building.
+local BUILD_PAUSE=p.join(WORK,'BUILD_PAUSE')
+local function wait_build_pause()
+  local said=false
+  while p.is_file(BUILD_PAUSE) do
+    if not said then print(('flowhmr: waiting for %s (%s)'):format(BUILD_PAUSE,(p.read(BUILD_PAUSE)or''):gsub('%s+$',''))); said=true end
+    t.sleep_ms(30000)
+  end
+  if said then print('flowhmr: BUILD_PAUSE gone, starting Unreal') end
+end
 local function editor()
+  wait_build_pause()
   local engine=p.absolute(options['--ue-root']or'D:/UE5.8_Omoba',b.root)
   local exe=p.join(engine,'Engine/Binaries/Win64/UnrealEditor-Cmd.exe');assert(p.is_file(exe),'missing '..exe)
   local gb=free_gb();assert(gb>=MIN_FREE_GB,('only %.1f GB physical memory free; Unreal needs %d GB'):format(gb,MIN_FREE_GB))
