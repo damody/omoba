@@ -836,6 +836,13 @@ for k in picks:
     # The view is known to within about +-20 degrees (the silhouettes cannot tell finer, 2026-11-17): the difference over
     # that range decides; a frame that passes from some views and fails from others is left undecided.
     lo = hi = d
+    # A prop near the line of sight turns on screen by about its 3D turn / sin(view): the screen limit is the 3D limit so
+    # scaled by the farther of the two views (both must be near: a game end on against a source across is a real miss, 本多
+    # Strongest 27), up to --gross (katana-mocap 2026-11-18, 佐佐木 Critical 0: game 25°, source
+    # 33° off the line of sight, screen 26° apart). Under END_ON both, the 3D comparison below takes over.
+    lim = a.limit
+    if gview is not None and sview is not None:
+        lim = min(a.gross, a.limit / max(0.05, math.sin(math.radians(max(gview, sview)))))
     if d is not None:
         spread = []
         for t in range(-a.view_spread, a.view_spread + 1, 5):
@@ -845,10 +852,10 @@ for k in picks:
                 spread.append(diff(sa, angle(q0, q1)))
         lo, hi = min(spread), max(spread)
     if use_track:
-        status = 'pass' if hi <= a.limit else ('fail' if lo > a.limit else 'view_sensitive')
+        status = 'pass' if hi <= lim else ('fail' if lo > lim else 'view_sensitive')
     else:
         status = 'no_source_line' if line is None else ('ambiguous' if line['ambiguous'] else ('partial' if partial else
-                 ('pass' if hi <= a.limit else ('fail' if lo > a.limit else 'view_sensitive'))))
+                 ('pass' if hi <= lim else ('fail' if lo > lim else 'view_sensitive'))))
     if end_on:
         status = 'end_on_pass' if abs(gview - sview) <= a.limit else 'fail'
     tip_reversed = bool(tip_diff is not None and tip_diff > 90.0 and not tip_uncertain)
@@ -859,7 +866,7 @@ for k in picks:
     # 視角下通過 (2026-11-17, katana2h 淺井: a blade pointed near the camera swings 1-57 degrees on screen over +-20): the view
     # FlowHMR saw is the best guess of the video's, so a frame within the limit from it passes, counted apart from the
     # frames that pass from every view. One over the limit from FlowHMR's own view stays undecided.
-    if status == 'view_sensitive' and d is not None and d <= a.limit:
+    if status == 'view_sensitive' and d is not None and d <= lim:
         status = 'pass_view'
     # 巡檢 2026-11-17: an undecided frame never hides a gross error. Over --gross from FlowHMR's own view fails, whatever the
     # other views say (the source measure was the picture's or a measured track frame; a disputed picture line already
@@ -897,7 +904,7 @@ for k in picks:
             src_len_m = line['len'] * mpp / math.sin(math.radians(bv[0]))
     rows.append({'clip_frame': k, 'source_frame': si, 'source_deg': None if sa is None else round(sa, 1),
                  'game_deg': None if ga is None else round(ga, 1), 'diff_deg': None if d is None else round(d, 1), 'status': status,
-                 'diff_min_deg': None if lo is None else round(lo, 1), 'diff_max_deg': None if hi is None else round(hi, 1),
+                 'limit_deg': round(lim, 1), 'diff_min_deg': None if lo is None else round(lo, 1), 'diff_max_deg': None if hi is None else round(hi, 1),
                  'source_from': ('track:' + str(thow) + (' (picture disagreed)' if disagrees else '')) if use_track else ('picture' if line else None),
                  'track_deg': None if td is None else round(td, 1),
                  'picture_vs_track_deg': None if (td is None or not line) else round(diff(angle(*line['ends']), td), 1),
@@ -1060,19 +1067,39 @@ def axis_jitter(L, step_min, cos_max):
 
 
 def roll_jitter(recs):
-    r = [0.0]
+    # The spin about the blade alone: the last frame's blade face carried to this frame's axis by the least rotation
+    # (parallel transport), so a fast swing of the axis itself does not read as roll (katana-mocap 2026-11-18, 佐佐木
+    # Attack3: a 55° axis step read as 71° roll jerk by plain projection).
+    # Even so, a cut that swings the axis 30° or more a frame turns the wrist with it (佐佐木 Attack3 frames 23-24: 55° and
+    # 53° axis steps with a one-way 50° then 74° spin); a twist that goes one way inside such a swing is the cut, not a
+    # shake, so its jerk is reported but not judged. A spin over 90° in one frame is a flipped face and always judged.
+    r, sw = [0.0], [0.0]
     for i in range(1, len(recs)):
+        x0 = _unit(np.subtract(recs[i - 1]['max_x'], recs[i - 1]['min_x']))
         x = _unit(np.subtract(recs[i]['max_x'], recs[i]['min_x']))
         y0, y1 = _unit(recs[i - 1]['axes']['y']), _unit(recs[i]['axes']['y'])
+        c, ax_ = float(np.dot(x0, x)), np.cross(x0, x)
+        sw.append(math.degrees(math.acos(max(-1.0, min(1.0, c)))))
+        if c > -0.999:
+            y0 = y0 * c + np.cross(ax_, y0) + ax_ * np.dot(ax_, y0) / (1.0 + c)
         p0, p1 = _unit(y0 - np.dot(y0, x) * x), _unit(y1 - np.dot(y1, x) * x)
         r.append(math.degrees(math.atan2(float(np.dot(np.cross(p0, p1), x)), float(np.dot(p0, p1)))))
+    s = np.array(r)
     r = np.cumsum(r)
     if len(r) < 3:
         return None
     jr = np.abs(r[2:] - 2 * r[1:-1] + r[:-2])
     st = np.abs(np.diff(r))
-    return {'roll_step_median': round(float(np.median(st)), 2), 'roll_step_max': round(float(st.max()), 2),
-            'roll_jerk_p95': round(float(np.percentile(jr, 95)), 2), 'roll_jerk_max': round(float(jr.max()), 2), 'roll_jerk_max_frame': int(np.argmax(jr)) + 1}
+    # jr[j] spans steps j+1 and j+2.
+    swing = [j for j in range(len(jr)) if max(sw[j + 1], sw[j + 2]) >= 30.0 and abs(s[j + 1]) <= 90.0 and abs(s[j + 2]) <= 90.0
+             and s[j + 1] * s[j + 2] >= 0]
+    jj = jr.copy()
+    jj[swing] = 0.0
+    out = {'roll_step_median': round(float(np.median(st)), 2), 'roll_step_max': round(float(st.max()), 2),
+           'roll_jerk_p95': round(float(np.percentile(jj, 95)), 2), 'roll_jerk_max': round(float(jj.max()), 2), 'roll_jerk_max_frame': int(np.argmax(jj)) + 1}
+    if swing:
+        out.update({'roll_jerk_swing_frames': [j + 1 for j in swing], 'roll_jerk_swing_max': round(float(jr[swing].max()), 2)})
+    return out
 
 
 STILL = bool(re.search(r'(Idle|Move)', a.name))
