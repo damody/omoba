@@ -97,6 +97,17 @@ return function(ctx)
       if not ability.tombstone and ability.v3 then add_cue_only(ability.v3.statuses) end
     end
     for _, id in ipairs(sorted_keys(item_texts or {})) do add_cue_only(item_texts[id].statuses) end
+    -- The rules' presentation states (rules/vocab.rs NO_HEALTHBAR, NOT_ON_MINIMAP: "disclosed like any status"). A
+    -- status's `states` puts them in the BuffStore under these keys, but with no entry here they were never sent
+    -- (buff_visual_state keeps public entries only), so a hidden status's no_healthbar (加藤清正's wall, 2026-11-17)
+    -- never hid the bar. Public: every team that sees the unit draws it the same way. Appended last, so no existing
+    -- buff id moves; the front end shows them as no icon and no ring (OmStatusLook::IsPresentationState).
+    for _, key in ipairs({ "no_healthbar", "not_on_minimap" }) do
+      if not taken_id[key] and not taken_key[key] then
+        taken_id[key], taken_key[key] = true, true
+        out[#out + 1] = { id = key, display_name = key, ue = { native_only = true }, public = true }
+      end
+    end
     return out
   end
 
