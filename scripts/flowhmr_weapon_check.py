@@ -637,6 +637,7 @@ for k in picks:
     end_on = bool(gview is not None and sview is not None and gview < END_ON and sview < END_ON)
     tip_diff = gdir = sdir = None
     tip_how = None
+    tip_uncertain = False
     if KIND != 'bow' and g0 and g1 and not end_on:
         rec = armed[str(k)]
         hand = next(iter(rec.get('bones') or {}), None)
@@ -659,14 +660,23 @@ for k in picks:
                 tip_how = 'picture+painted_tip'
             elif line is not None and not use_track and (tdir is not None or gpx is not None):
                 e0, e1 = line['ends']
+                by_track = by_grip = None
                 if tdir is not None:
                     a0 = heading(e0, e1)
-                    sdir = a0 if min(abs(a0 - tdir) % 360.0, 360.0 - abs(a0 - tdir) % 360.0) <= 90.0 else (a0 + 180.0) % 360.0
-                    tip_how = 'picture+track'
-                else:
+                    by_track = a0 if min(abs(a0 - tdir) % 360.0, 360.0 - abs(a0 - tdir) % 360.0) <= 90.0 else (a0 + 180.0) % 360.0
+                if gpx is not None:
                     far, near = (e1, e0) if math.dist(e1, gpx) >= math.dist(e0, gpx) else (e0, e1)
-                    sdir = heading(near, far)
-                    tip_how = 'picture+gpx'
+                    by_grip = heading(near, far)
+                # Two cues for which end is the tip: the track's pointing and the end away from the grip. The game's motion
+                # comes from the track, so the track alone cannot catch its own flip (真田 Idle 0-9, spear-mocap 2026-11-17),
+                # and the grip alone misreads fast swings (佐佐木 Attack2 6, 9). Agreeing, they stand; not, a human looks.
+                if by_track is not None and by_grip is not None and abs(by_track - by_grip) % 360.0 > 90.0 and abs(by_track - by_grip) % 360.0 < 270.0:
+                    tip_uncertain = True
+                    sdir = by_track
+                    tip_how = 'picture: track and grip disagree'
+                else:
+                    sdir = by_track if by_track is not None else by_grip
+                    tip_how = 'picture+track+grip' if by_track is not None and by_grip is not None else ('picture+track' if by_track is not None else 'picture+gpx')
             elif tdir is not None:
                 sdir = tdir
                 tip_how = 'track'
@@ -693,7 +703,7 @@ for k in picks:
                  ('pass' if hi <= a.limit else ('fail' if lo > a.limit else 'view_sensitive'))))
     if end_on:
         status = 'end_on_pass' if abs(gview - sview) <= a.limit else 'fail'
-    tip_reversed = bool(tip_diff is not None and tip_diff > 90.0)
+    tip_reversed = bool(tip_diff is not None and tip_diff > 90.0 and not tip_uncertain)
     if tip_reversed:
         status = 'fail'
     if recoil and status in ('fail', 'view_sensitive') and not tip_reversed:
@@ -719,7 +729,7 @@ for k in picks:
                  'picture_vs_track_deg': None if (td is None or not line) else round(diff(angle(*line['ends']), td), 1),
                  'recoil_deg': recoil, 'picture_disagreed': disagrees,
                  'view_deg_game': None if gview is None else round(gview, 1), 'view_deg_source': None if sview is None else round(sview, 1), 'end_on': end_on,
-                 'muzzle_game': g_toward, 'muzzle_source': s_toward, 'tip_diff_deg': tip_diff, 'tip_reversed': tip_reversed,
+                 'muzzle_game': g_toward, 'muzzle_source': s_toward, 'tip_diff_deg': tip_diff, 'tip_reversed': tip_reversed, 'tip_uncertain': tip_uncertain,
                  'tip_dir_source': None if sdir is None else round(sdir, 1), 'tip_dir_game': None if gdir is None else round(gdir, 1),
                  'tip_dir_track': None if track_dir(k)[0] is None else round(track_dir(k)[0], 1), 'tip_how': tip_how,
                  'string_to_chest_deg': face[0] if face else None, 'string_to_draw_hand_deg': face[1] if face else None,
@@ -762,6 +772,8 @@ for k in picks:
         verdict += '　【注意】畫面與追蹤不一致，改用追蹤'
     if tip_reversed:
         verdict += f'　【刀尖反了】刀尖方向差 {tip_diff:.0f}°'
+    if tip_uncertain:
+        verdict += '　【注意】刀尖哪端：追蹤和握把位置說法不同，請人工確認'
     view = f'  輪廓最吻合視角 {VIEW["best_yaw_deg"]}°（重疊 {VIEW["iou"]:.2f}）' if VIEW else ''
     dr.text((10, 4), f'{a.name}  片段第 {k} 格（{k / fps:.1f} 秒，原片第 {si} 格）  {verdict}{view}', font=font(22), fill=(255, 255, 255))
     txt = f'原片 {sa:.1f}°' if sa is not None else '原片 —'
@@ -804,11 +816,13 @@ summary = {'clip': a.name, 'hero': a.hero, 'limit_deg': a.limit, 'checked': len(
            'string_to_chest_deg_max': max((r['string_to_chest_deg'] for r in rows if r['string_to_chest_deg'] is not None), default=None),
            'picture_disagreed_frames': [r['clip_frame'] for r in rows if r['picture_disagreed']],
            'tip_reversed_frames': [r['clip_frame'] for r in rows if r['tip_reversed']],
+           'tip_uncertain_frames': [r['clip_frame'] for r in rows if r['tip_uncertain']],
            'tip_checked': sum(1 for r in rows if r['tip_diff_deg'] is not None),
            'max_diff_deg': max((r['diff_deg'] for r in rows if r['diff_deg'] is not None), default=None), 'mirror_source': mirror}
 # The clip's verdict (玉子的標準 and 巡檢 2026-11-17): no failed frame, enough passes, and the soft passes (pass_view, or a
 # source taken from the track because the picture disagreed) at most --soft-max of the frames, or a human looks first.
-soft = sorted(set(summary['passed_at_view_frames']) | set(summary['picture_disagreed_frames']) | set(summary['end_on_frames']))
+soft = sorted(set(summary['passed_at_view_frames']) | set(summary['picture_disagreed_frames']) | set(summary['end_on_frames'])
+              | set(summary['tip_uncertain_frames']))
 reasons = []
 if summary['failed_frames']:
     reasons.append(f"失敗格 {summary['failed_frames']}")
