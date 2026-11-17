@@ -37,7 +37,7 @@ ap.add_argument('--kind', choices=('auto', 'line', 'bow'), default='auto', help=
 ap.add_argument('--gross', type=float, default=30.0, help='a difference over this from FlowHMR view fails, never undecided (巡檢 2026-11-17)')
 ap.add_argument('--min-pass', type=float, default=10 / 13, help='share of checked frames that must pass for the clip to pass (玉子的標準 10/13)')
 ap.add_argument('--soft-max', type=float, default=1 / 3, help='largest share of pass_view + picture-disagreed frames for the clip to pass (巡檢 2026-11-17)')
-ap.add_argument('--prop-color', default='wood', help='the source prop's colour: wood (H 4-24), green (a lime-green re-shoot '
+ap.add_argument('--prop-color', default='wood', help='the source prop colour: wood (H 4-24), green (a lime-green re-shoot '
                 'blade, H 30-60 S>=80), or H_LO,H_HI,S_MIN (OpenCV HSV); the dummy is still found by wood (使用者 2026-11-17 改刀色重拍)')
 ap.add_argument('--end-on', type=float, default=20.0, help='a prop this close to the line of sight (degrees) in both game and source is compared in 3D')
 ap.add_argument('--view-spread', type=int, default=20, help='degrees round the hero the view may be off; the check holds over all of it')
@@ -101,12 +101,63 @@ if _PC == 'custom':
     _PC = tuple(int(v) for v in a.prop_color.split(','))
 
 
+def _ranges(spec):
+    # scripts/flowhmr_prop_colors.json ranges (OpenCV H 0-179), read leniently while its format settles: a list of
+    # [h_lo, h_hi, s_lo, s_hi, v_lo, v_hi] (or the first 2-4 of them), or {h: [lo, hi], s: [lo, hi], v: [lo, hi]}.
+    out = []
+    for r_ in (spec if isinstance(spec, list) and spec and isinstance(spec[0], (list, dict)) else [spec]):
+        if isinstance(r_, dict):
+            h_, s_, v_ = r_.get('h', [0, 179]), r_.get('s', [0, 255]), r_.get('v', [0, 255])
+            out.append((h_[0], h_[1], s_[0], s_[1], v_[0], v_[1]))
+        elif isinstance(r_, list) and len(r_) >= 2:
+            q = list(r_) + [0, 255, 0, 255][len(r_) - 2:]
+            out.append(tuple(q[:6]))
+    return out
+
+
+# A clip re-shot with a painted prop (武器動補 2026-11-17: scripts/flowhmr_prop_colors.json, {clip: {shaft: [...], tip: [...]}}):
+# its shaft colour replaces the wood, its tip colour (if any) tells which end is the tip.
+_COLORS = {}
+_cj = os.path.join(ROOT, 'scripts', 'flowhmr_prop_colors.json')
+if os.path.isfile(_cj):
+    try:
+        _COLORS = (json.load(open(_cj, encoding='utf-8')) or {}).get(a.name) or {}
+    except (ValueError, OSError):
+        _COLORS = {}
+SHAFT = _ranges(_COLORS['shaft']) if _COLORS.get('shaft') else None
+TIP = _ranges(_COLORS['tip']) if _COLORS.get('tip') else None
+
+
+def range_mask(f, ranges):
+    hsv = cv2.cvtColor(f, cv2.COLOR_BGR2HSV)
+    m = np.zeros(hsv.shape[:2], bool)
+    for h0, h1, s0, s1, v0, v1 in ranges:
+        hh = (hsv[..., 0] >= h0) & (hsv[..., 0] <= h1) if h0 <= h1 else (hsv[..., 0] >= h0) | (hsv[..., 0] <= h1)
+        m |= hh & (hsv[..., 1] >= s0) & (hsv[..., 1] <= s1) & (hsv[..., 2] >= v0) & (hsv[..., 2] <= v1)
+    return m.astype(np.uint8) * 255
+
+
 def prop_mask(f):
+    if SHAFT:
+        m = range_mask(f, SHAFT)
+        return cv2.bitwise_or(m, range_mask(f, TIP)) if TIP else m
     if _PC is None:
         return wood_mask(f)
     hsv = cv2.cvtColor(f, cv2.COLOR_BGR2HSV)
     h, s, v = (hsv[..., i].astype(int) for i in range(3))
     return ((h >= _PC[0]) & (h <= _PC[1]) & (s >= _PC[2]) & (v >= 40)).astype(np.uint8) * 255
+
+
+def tip_centroid(f):
+    # The painted tip's middle on the picture, or None.
+    if not TIP:
+        return None
+    m = range_mask(f, TIP)
+    n_, lab_, st_, cen_ = cv2.connectedComponentsWithStats(m, 8)
+    if n_ < 2:
+        return None
+    i_ = 1 + int(np.argmax(st_[1:, cv2.CC_STAT_AREA]))
+    return tuple(cen_[i_]) if st_[i_, cv2.CC_STAT_AREA] >= 20 else None
 
 
 # Wood that never moves (the training dummy, its pegs): wood in nearly every frame of the video. The props move.
@@ -570,7 +621,13 @@ for k in picks:
             # The picture's line gives the axis; which end is the tip comes from the track's measured pointing when there is
             # one (its tracker follows the hands through the clip), else from the end farther from the grip. gpx alone flipped
             # fast swings where the projected hands fell along the blade (佐佐木 Attack2 6 and 9, katana-mocap 2026-11-17).
-            if line is not None and not use_track and (tdir is not None or gpx is not None):
+            tc = tip_centroid(source[source_index(k)]) if TIP else None
+            if line is not None and tc is not None:
+                e0, e1 = line['ends']
+                far, near = (e0, e1) if math.dist(e0, tc) <= math.dist(e1, tc) else (e1, e0)
+                sdir = heading(near, far)
+                tip_how = 'picture+painted_tip'
+            elif line is not None and not use_track and (tdir is not None or gpx is not None):
                 e0, e1 = line['ends']
                 if tdir is not None:
                     a0 = heading(e0, e1)
@@ -729,7 +786,7 @@ if summary['passed'] < a.min_pass * len(rows) - 1e-9:
     reasons.append(f"通過 {summary['passed']}/{len(rows)} 未達 {a.min_pass:.0%}")
 if len(soft) > a.soft_max * len(rows) + 1e-9:
     reasons.append(f"視角下通過＋畫面不一致 {len(soft)} 格，超過 {a.soft_max:.0%}（{soft}），要人工看並排影片或修追蹤")
-summary.update({'soft_frames': soft, 'clip_pass': not reasons, 'clip_reasons': reasons, 'source_video': SOURCE_VIDEO})
+summary.update({'prop_colors': _COLORS or None, 'soft_frames': soft, 'clip_pass': not reasons, 'clip_reasons': reasons, 'source_video': SOURCE_VIDEO})
 json.dump({'summary': summary, 'rows': rows}, open(os.path.join(a.out, f'{a.name}_檢核.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 print(f"weapon check {a.name}: {summary['passed']}/{len(rows)} pass (at FlowHMR's view only: {summary['passed_at_view_frames']}), fail {summary['failed_frames']}, unsure {summary['unsure_frames']}, "
       f"max {summary['max_diff_deg']}, wrist over {summary['wrist_over_frames']}"
