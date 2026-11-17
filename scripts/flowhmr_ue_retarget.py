@@ -415,10 +415,16 @@ def hero_aim(anim, aim):
     neck = 'neck_01' if 'neck_01' in names else 'Head'
     n = len(aim['torso'])
     out = []
+    # 長槍 session 2026-11-17 (本多 Attack2: the line swung 155 degrees while the person never turned): the hero's own
+    # shoulder line and hip line per key, as yaw degrees in component space, to tell a turning hero from a twisting one.
+    dbg = result['hero_aim_yaw_deg'] = {'shoulders': [], 'hips': []}
     for i in range(keys):
         pose = unreal.AnimPoseExtensions.get_anim_pose_at_time(anim, length * i / max(1, keys - 1), unreal.AnimPoseEvaluationOptions())
         get = lambda b: tup_v(unreal.AnimPoseExtensions.get_bone_pose(pose, b, unreal.AnimPoseSpaces.WORLD).translation)
         right = v_norm(v_sub(get('upperarm_r'), get('upperarm_l')))
+        hips = v_sub(get('thigh_r'), get('thigh_l'))
+        dbg['shoulders'].append(round(math.degrees(math.atan2(right[1], right[0])), 1))
+        dbg['hips'].append(round(math.degrees(math.atan2(hips[1], hips[0])), 1))
         up = v_sub(get(neck), get('pelvis'))
         up = v_norm(v_sub(up, v_mul(right, v_dot(up, right))))
         fwd = v_cross(right, up)
