@@ -891,6 +891,10 @@ for k in picks:
             n2 = ax_[0] ** 2 + ax_[1] ** 2
             if n2 > 0:
                 src_grip = ((gp_[0] - butp[0]) * ax_[0] + (gp_[1] - butp[1]) * ax_[1]) / n2
+                # The line must run through the hand that holds it: one off to the side by over 12% of its length is
+                # other wood of the same angle (火槍 session 2026-11-18, 雜賀 AimCritical 45-60: the dummy's arm under the gun).
+                if abs((gp_[0] - butp[0]) * ax_[1] - (gp_[1] - butp[1]) * ax_[0]) / n2 > 0.12:
+                    src_grip = src_len_m = None
         ax3 = [tip3[i] - butt3[i] for i in range(3)]
         n3 = sum(x * x for x in ax3)
         if n3 > 0:
@@ -1019,10 +1023,12 @@ size = {'definition': 'weapon length / ground-to-head-joint height (source: Flow
         'size_pass': None, 'grip_pass': None}
 # The picture's line is the wood it can see: a katana's hilt inside the fist, or a shaft lost against the dummy, shortens
 # it and never lengthens it, so the length is the 90th percentile over the frames, and it is only judged where the grip
-# sits inside the line (the wood seen on both sides of the hand: median 2-98% along it). Elsewhere the numbers are kept
+# sits inside the line (the wood seen on both sides of the hand: median 10-90% along it). Elsewhere the numbers are kept
 # for reference and the size is left to a clip of the hero that shows the whole weapon.
 # Ten measured frames at least (弓 session 2026-11-18: five frames gave 佐佐木 Critical2 a third of the length).
-_grip_inside = len(_sg) >= 10 and 0.02 <= float(np.median(_sg)) <= 0.98
+# A hand within 10% of an end cannot tell a weapon held at its end from one whose end is hidden (火槍 session 2026-11-18,
+# 雜賀 AimCritical: the stock behind the cheek gave 6%); it is not judged. A katana's hilt end shows past the hand.
+_grip_inside = len(_sg) >= 10 and 0.10 <= float(np.median(_sg)) <= 0.90
 if len(_lens) >= 3 and SRC_HEAD and HERO_HEAD:
     size['source_len_m'] = round(float(np.percentile(_lens, 90)), 3)
     size['source_ratio'] = round(size['source_len_m'] / SRC_HEAD, 3)
