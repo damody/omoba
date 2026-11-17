@@ -81,6 +81,9 @@ def wood_mask(f):
 # Wood that never moves (the training dummy, its pegs): wood in nearly every frame of the video. The props move.
 _samples = source[::max(1, len(source) // 40)]
 STATIC = (np.mean([wood_mask(f_) > 0 for f_ in _samples], axis=0) >= 0.85).astype(np.uint8) * 255
+# Only a tall standing thing is the dummy: a prop held still (an idle, a spear aimed at the camera) stays (真田 FlameFangs).
+_n, _lab, _st, _ = cv2.connectedComponentsWithStats(STATIC, 8)
+STATIC = np.isin(_lab, [i for i in range(1, _n) if _st[i, cv2.CC_STAT_HEIGHT] > 0.3 * STATIC.shape[0]]).astype(np.uint8) * 255
 STATIC = cv2.dilate(STATIC, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7)))
 
 
