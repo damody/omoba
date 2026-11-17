@@ -37,6 +37,8 @@ ap.add_argument('--kind', choices=('auto', 'line', 'bow'), default='auto', help=
 ap.add_argument('--gross', type=float, default=30.0, help='a difference over this from FlowHMR view fails, never undecided (巡檢 2026-11-17)')
 ap.add_argument('--min-pass', type=float, default=10 / 13, help='share of checked frames that must pass for the clip to pass (玉子的標準 10/13)')
 ap.add_argument('--soft-max', type=float, default=1 / 3, help='largest share of pass_view + picture-disagreed frames for the clip to pass (巡檢 2026-11-17)')
+ap.add_argument('--prop-color', default='wood', help='the source prop's colour: wood (H 4-24), green (a lime-green re-shoot '
+                'blade, H 30-60 S>=80), or H_LO,H_HI,S_MIN (OpenCV HSV); the dummy is still found by wood (使用者 2026-11-17 改刀色重拍)')
 ap.add_argument('--end-on', type=float, default=20.0, help='a prop this close to the line of sight (degrees) in both game and source is compared in 3D')
 ap.add_argument('--view-spread', type=int, default=20, help='degrees round the hero the view may be off; the check holds over all of it')
 ap.add_argument('--align', action='store_true', help='pick the view from diag-yaw silhouettes (writes <diag>/<clip>-<hero>-yaw/align.json)')
@@ -90,6 +92,21 @@ def wood_mask(f):
     hsv = cv2.cvtColor(f, cv2.COLOR_BGR2HSV)
     h, s, v = (hsv[..., i].astype(int) for i in range(3))
     return ((h >= 4) & (h <= 24) & (s >= 55) & (v >= 40) & (v <= 235)).astype(np.uint8) * 255
+
+
+# The prop's own colour (a re-shoot may paint the blade, katana-mocap 2026-11-17: lime green, a black grip); the dummy stays
+# wood. wood keeps the original thresholds.
+_PC = {'wood': None, 'green': (30, 60, 80)}.get(a.prop_color, 'custom')
+if _PC == 'custom':
+    _PC = tuple(int(v) for v in a.prop_color.split(','))
+
+
+def prop_mask(f):
+    if _PC is None:
+        return wood_mask(f)
+    hsv = cv2.cvtColor(f, cv2.COLOR_BGR2HSV)
+    h, s, v = (hsv[..., i].astype(int) for i in range(3))
+    return ((h >= _PC[0]) & (h <= _PC[1]) & (s >= _PC[2]) & (v >= 40)).astype(np.uint8) * 255
 
 
 # Wood that never moves (the training dummy, its pegs): wood in nearly every frame of the video. The props move.
@@ -199,7 +216,7 @@ VIEW = json.load(open(_align, encoding='utf-8')) if os.path.isfile(_align) else 
 
 
 def prop_line(f):
-    m = cv2.bitwise_and(wood_mask(f), cv2.bitwise_not(STATIC))
+    m = cv2.bitwise_and(prop_mask(f), cv2.bitwise_not(STATIC))
     H = f.shape[0]
     # Thick wood (the dummy's post, forearms in warm light) is opened away; what is left thin is a prop, a peg or an edge.
     k = max(9, int(round(H * 0.03)) | 1)
