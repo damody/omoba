@@ -36,6 +36,8 @@ ap.add_argument('--wrist-twist', type=float, default=90.0, help='largest natural
 ap.add_argument('--kind', choices=('auto', 'line', 'bow'), default='auto', help='bow: a curved bow split by the hand, the arrow left out')
 ap.add_argument('--view-spread', type=int, default=20, help='degrees round the hero the view may be off; the check holds over all of it')
 ap.add_argument('--align', action='store_true', help='pick the view from diag-yaw silhouettes (writes <diag>/<clip>-<hero>-yaw/align.json)')
+ap.add_argument('--prop-track', default='auto', help='a weapon-mocap prop track (omoba.flowhmr-prop-track.v2) whose bow img_deg stands in where '
+                'the picture finds only part of the bow; auto = target/flowhmr/prop/<name>.json for a bow, none = never')
 ap.add_argument('--frames-dir', default=None, help='the diag render (default target/flowhmr/diag/<name>-<hero>)')
 a = ap.parse_args()
 
@@ -356,16 +358,36 @@ H = 420
 lines = {k: prop_line(source[source_index(k)]) for k in picks}
 found = sorted(l_['len'] for l_ in lines.values() if l_)
 usual = found[len(found) // 2] if found else 0.0
+# The bow's chord from weapon-mocap's prop track (2026-11-17): its bow finder splits the limbs by the arrow line through
+# the grip, so it holds at full draw, where this picture finder sees half a limb. img_deg is on the unmirrored source.
+track = None
+track_path = (os.path.join(WORK, 'prop', a.name + '.json') if a.prop_track == 'auto' else a.prop_track) if a.prop_track != 'none' else None
+if track_path and os.path.isfile(track_path):
+    t_ = json.load(open(track_path, encoding='utf-8'))
+    if t_.get('kind') == 'bow' and t_.get('schema') == 'omoba.flowhmr-prop-track.v2':
+        track = t_['rows']
+
+
+def track_deg(si):
+    if not track or si >= len(track) or track[si].get('img_deg') is None:
+        return None, None
+    deg = float(track[si]['img_deg'])
+    return ((180.0 - deg) % 180.0 if mirror else deg % 180.0), track[si].get('img_how')
+
+
 for k in picks:
     si = source_index(k)
     frame = source[si].copy()
     line = lines[k]
     partial = bool(line and line['len'] < 0.7 * usual)
+    td, thow = track_deg(si)
+    # Where the picture's own line is missing, partial or ambiguous, the track's chord is the source angle.
+    use_track = td is not None and (line is None or partial or line['ambiguous'])
     game = cv2.imread(os.path.join(frames_dir, f'{a.hero}_{k:03d}_armed_lit.png'))
     assert game is not None, f'missing render frame {k}'
     g0, g1 = project(armed[str(k)]['min_x']), project(armed[str(k)]['max_x'])
     ga = angle(g0, g1) if g0 and g1 else None
-    sa = angle(*line['ends']) if line else None
+    sa = td if use_track else (angle(*line['ends']) if line else None)
     d = diff(sa, ga) if sa is not None and ga is not None else None
     # The view is known to within about +-20 degrees (the silhouettes cannot tell finer, 2026-11-17): the difference over
     # that range decides; a frame that passes from some views and fails from others is left undecided.
@@ -378,20 +400,32 @@ for k in picks:
             if q0 and q1:
                 spread.append(diff(sa, angle(q0, q1)))
         lo, hi = min(spread), max(spread)
-    status = 'no_source_line' if line is None else ('ambiguous' if line['ambiguous'] else ('partial' if partial else
-             ('pass' if hi <= a.limit else ('fail' if lo > a.limit else 'view_sensitive'))))
+    if use_track:
+        status = 'pass' if hi <= a.limit else ('fail' if lo > a.limit else 'view_sensitive')
+    else:
+        status = 'no_source_line' if line is None else ('ambiguous' if line['ambiguous'] else ('partial' if partial else
+                 ('pass' if hi <= a.limit else ('fail' if lo > a.limit else 'view_sensitive'))))
     wr_ = wrist(armed[str(k)]['bones']) if armed[str(k)].get('bones') else None
     wrist_bad = bool(wr_ and (wr_[0] > a.wrist_bend or wr_[1] > a.wrist_twist))
     rows.append({'clip_frame': k, 'source_frame': si, 'source_deg': None if sa is None else round(sa, 1),
                  'game_deg': None if ga is None else round(ga, 1), 'diff_deg': None if d is None else round(d, 1), 'status': status,
                  'diff_min_deg': None if lo is None else round(lo, 1), 'diff_max_deg': None if hi is None else round(hi, 1),
+                 'source_from': ('track:' + str(thow)) if use_track else ('picture' if line else None),
+                 'track_deg': None if td is None else round(td, 1),
+                 'picture_vs_track_deg': None if (td is None or not line) else round(diff(angle(*line['ends']), td), 1),
                  'wrist_bend_deg': wr_[0] if wr_ else None, 'wrist_twist_deg': wr_[1] if wr_ else None, 'wrist_over': wrist_bad})
     # The picture: source with its line (green), game with the weapon's line (red) and the source's angle beside it (green).
     sc = H / frame.shape[0]
     left = cv2.resize(frame, (round(frame.shape[1] * sc), H), interpolation=cv2.INTER_AREA)
     if line:
         p0, p1 = (tuple(int(v * sc) for v in e) for e in line['ends'])
-        cv2.line(left, p0, p1, (0, 220, 0), 4)
+        cv2.line(left, p0, p1, (0, 220, 0) if not use_track else (0, 120, 0), 4 if not use_track else 2)
+    if use_track:
+        # The track's chord (bright green) through the picture line's middle, or the frame's middle.
+        cx, cy = ((line['ends'][0][0] + line['ends'][1][0]) / 2 * sc, (line['ends'][0][1] + line['ends'][1][1]) / 2 * sc) if line             else (left.shape[1] / 2, left.shape[0] / 2)
+        r_ = 0.25 * H
+        dx, dy = r_ * math.cos(math.radians(td)), -r_ * math.sin(math.radians(td))
+        cv2.line(left, (int(cx - dx), int(cy - dy)), (int(cx + dx), int(cy + dy)), (0, 255, 0), 4)
     gc = H / game.shape[0]
     right = cv2.resize(game, (round(game.shape[1] * gc), H), interpolation=cv2.INTER_AREA)
     if g0 and g1:
