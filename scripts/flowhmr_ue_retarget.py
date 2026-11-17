@@ -830,7 +830,7 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
 
 def weapon_aim(anim, spec, aim):
     # The weapon's axis per key exactly as measured on the video (scripts/flowhmr_prop_track.py; 使用者 2026-11-17「想辦法把
-    # 武器也加入動補」, docs/plans/2026-11-17-weapon-in-mocap.md): the weapon hangs rigidly off its hand bone, so turning that
+    # 武器也加入動補」, docs/character_pipeline/weapon-in-mocap.md): the weapon hangs rigidly off its hand bone, so turning that
     # bone turns the weapon. Per key the hand turns by the shortest rotation taking the mounted weapon's length axis (mesh
     # X through the fist, fist_spec) onto the measured one, then (a bow) about that axis so its string side faces the
     # measured one. One hand or the other, one-handed weapons; no smoothing here (the track is filled and continuous).
@@ -917,10 +917,17 @@ def weapon_aim(anim, spec, aim):
             sz = sum(v_dot(q_rot(r['q'], q_rot(grip_q, (0.0, 0.0, 1.0))), r['face']) for r in rows if r['face'])
             side_axis, side_from = (0.0, 0.0, 1.0 if sz >= 0 else -1.0), 'vote'
     pos, rot, scl, turns, lines = [], [], [], [], []
-    fpos, frot, fscl, wrist, face_shift = [], [], [], [], []
-    for r in rows:
+    fpos, frot, fscl, wrist, face_shift, face_debug = [], [], [], [], {}, []
+
+    def wrist_need(q_, r_):
+        # The wrist's bend and twist (degrees) from its rest to Q_ on the clip's own forearm, before any sharing.
+        d_ = q_mul(q_mul(q_inv(r_['pq']), q_), q_inv(hand_rest))
+        _, t_, _, s_ = twist_swing(d_, v_norm(r_['lp']))
+        return round(math.degrees(s_), 1), round(math.degrees(t_), 1)
+    for key_, r in enumerate(rows):
         now = v_mul(axis(r['q']), sign)
         q = q_mul(q_between(now, r['want']), r['q'])
+        q_axis_only = q
         if side_axis and r['face']:
             cur = q_rot(q, q_rot(grip_q, side_axis))
             a_ = r['want']
@@ -946,8 +953,17 @@ def weapon_aim(anim, spec, aim):
                             best = (q_, m_, 15 * k_)
                     if best[1] <= lim:
                         break
+                # 佐佐木 Idle 2026-11-17 (every key shifted 90-105 degrees): what the measured face asks of the wrist against
+                # the axis-only turn, to tell the wrist's reach from a frame mix-up. [clip pose, axis only, measured face]
+                # as (bend, twist), then the wrist's move at the measured face and its allowance (cm).
+                face_debug.append({'key': key_, 'clip': wrist_need(r['q'], r) if hand_rest else None,
+                                   'axis_only': wrist_need(q_axis_only, r), 'face': wrist_need(q, r),
+                                   'move_cm': round(moved(q), 1), 'allow_cm': round(lim, 1),
+                                   'face_world': [round(c, 3) for c in r['face']],
+                                   'axis_only_side': [round(c, 3) for c in q_rot(q_axis_only, q_rot(grip_q, side_axis))]})
                 q = best[0]
-                face_shift.append(best[2])
+                if best[2]:
+                    face_shift[str(key_)] = best[2]
                 if best[2]:
                     # What the hand now shows: the game's OmWeaponAim and the side check below follow it.
                     f_ = q_rot(q, q_rot(grip_q, side_axis))
@@ -998,7 +1014,8 @@ def weapon_aim(anim, spec, aim):
     result['weapon_aim'] = {'bone': bone, 'keys': keys, 'tip_sign': sign, 'tip_from': tip_from, 'side_axis': side_axis, 'side_from': side_from,
                             'side_error_deg_max': max(side_errs) if side_errs else None,
                             # Keys whose face rolled off the measured one to keep the wrist in place, and by how much.
-                            'face_shift_deg': {str(i): d_ for i, d_ in enumerate(face_shift) if d_},
+                            'face_shift_deg': face_shift,
+                            'face_debug': face_debug,
                             'hand_turn_deg_median': round(turns_sorted[len(turns) // 2], 1), 'hand_turn_deg_max': round(turns_sorted[-1], 1),
                             'axis_error_deg_max': max(errs), 'lines': lines, 'wrist_share': bool(share),
                             'wrist_left_deg_max': [max((w_[0] for w_ in wrist), default=0.0), max((abs(w_[1]) for w_ in wrist), default=0.0)],
