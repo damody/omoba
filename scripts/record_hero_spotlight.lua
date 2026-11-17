@@ -140,6 +140,8 @@ M.FIRST={c02_culling_slash=true}
 -- 伊達 Q／W (acceptance-date-r16 4: 0.11-0.12 s on their first cast) warm the same way, in their slot order.
 -- 淺井 W (acceptance-asai-r17 中 1: 0.106 s on its first cast, the blink eaten) warms too. Not R or X: their cooldowns
 -- (70 s, 150 s) outlast the recording, so a warm cast left no R or X in the video (asai r18, 2026-11-16).
+-- Cast again during another's status (2026-11-17 巡檢：變身大招期間 Q、W 換片): 伊達 R 種子島's gun set has its own Q／W clips.
+M.AGAIN_DURING={b04_tanegashima={'b04_flame_trail_dash','b04_fire_blast'}}
 M.WARM_FIRST={b08_fang_slash=true,b08_flash_cut=true,b04_flame_trail_dash=true,b04_fire_blast=true}
 M.CONDITIONS={
   -- b04t 種子島 (28 s at level 1): the attack segment outlasts it, so the matchlock goes back to the katana mid-attack
@@ -762,6 +764,23 @@ function M.script(package)
     end
   end
   for index=#warms,1,-1 do table.insert(slots,1,warms[index]) end
+  -- Shown again while a status lasts (M.AGAIN_DURING): copies right after the slot that starts it.
+  for index=#slots,1,-1 do
+    local again=not slots[index].warm and M.AGAIN_DURING[slots[index].id]
+    if again then
+      for order=#again,1,-1 do
+        for _,slot in ipairs(slots) do
+          if slot.id==again[order] and not slot.warm then
+            local copy={}
+            for key,value in pairs(slot) do copy[key]=value end
+            copy.after=slots[index].id
+            table.insert(slots,index+1,copy)
+            break
+          end
+        end
+      end
+    end
+  end
   -- What needs an ability still active has its turn while it is.
   for index=1,#slots-1 do
     if slots[index+1].after==slots[index].id and slots[index].hold then slots[index].hold=math.min(slots[index].hold,M.BASE_HOLD) end
