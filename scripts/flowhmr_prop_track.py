@@ -1256,6 +1256,12 @@ def track_line():
         conf *= o.get('conf_mul', 1.0)
         rows.append({'world': [round(float(c), 4) for c in d], 'torso': [round(float(c), 4) for c in T @ d],
                      'conf': round(float(conf), 3), 'gpx': [round(float(c), 1) for c in o['grip_px']]})
+        # 使用者 2026-11-18「你的武器大小要先對上」(scripts/flowhmr_weapon_size.py): the prop's runs on the picture from the
+        # grip to the tip and to the butt, in metres at the grip's depth, and whether the grip was found on the line.
+        t2_ = tips2d[i][best_path[i]][0]
+        e_ = o['ext'] if float(np.dot(t2_, o['u'])) >= 0 else o['ext'][::-1]
+        rows[-1]['run_m'] = [round(float(e_[0]) * float(o['z']) / fx, 3), round(float(e_[1]) * float(o['z']) / fx, 3)]
+        rows[-1]['grip_on_line'] = bool(o['on_line'])
         if tip_decided(o):
             # Which end is the tip came from the tip's colour on the picture (not the shape tests or a hint).
             rows[-1]['tip_how'] = 'tip_color'

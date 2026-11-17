@@ -150,6 +150,54 @@ def q_slerp(a, b, t):
     return tuple(x / n for x in q)
 
 
+# 使用者 2026-11-18「武器的動補要平滑一點 現在一直在抖很怪」: the measured axis per key, smoothed in time with a 7-key
+# quadratic Savitzky-Golay filter (keeps a swing's shape better than a mean), never moved more than SMOOTH_CAP_DEG off the
+# measurement (the check allows 10).
+SG7 = (-2.0, 3.0, 6.0, 7.0, 6.0, 3.0, -2.0)
+SMOOTH_CAP_DEG = 5.0
+
+
+def smooth_dirs(dirs, loop=False, cap_deg=SMOOTH_CAP_DEG):
+    n = len(dirs)
+    if n < 5:
+        return [v_norm(d) for d in dirs]
+    raw = [v_norm(d) for d in dirs]
+    out = []
+    for k in range(n):
+        acc = (0.0, 0.0, 0.0)
+        for o, w_ in zip(range(-3, 4), SG7):
+            j = (k + o) % n if loop else min(n - 1, max(0, k + o))
+            acc = v_add(acc, v_mul(raw[j], w_ / 21.0))
+        v = v_norm(acc) if v_len(acc) > 1e-6 else raw[k]
+        d = math.degrees(math.acos(max(-1.0, min(1.0, v_dot(v, raw[k])))))
+        if d > cap_deg:
+            # Back toward the measurement until it is cap_deg off.
+            t = 1.0 - cap_deg / d
+            om = math.radians(d)
+            v = v_norm(v_add(v_mul(v, math.sin((1 - t) * om) / math.sin(om)), v_mul(raw[k], math.sin(t * om) / math.sin(om))))
+        out.append(v)
+    return out
+
+
+def smooth_angles_deg(vals, loop=False):
+    # The same filter on an angle track (degrees), unwrapped first.
+    n = len(vals)
+    if n < 5:
+        return list(vals)
+    un = [vals[0]]
+    for v in vals[1:]:
+        d = (v - un[-1] + 180.0) % 360.0 - 180.0
+        un.append(un[-1] + d)
+    out = []
+    for k in range(n):
+        s = 0.0
+        for o, w_ in zip(range(-3, 4), SG7):
+            j = (k + o) % n if loop else min(n - 1, max(0, k + o))
+            s += un[j] * w_ / 21.0
+        out.append(s)
+    return out
+
+
 def q_between(a, b):
     # The shortest rotation taking direction a onto direction b.
     a, b = v_norm(a), v_norm(b)
@@ -442,7 +490,10 @@ def hero_aim(anim, aim):
                 fl = v_cross(rl, zl)
                 want = v_norm(v_add(v_add(v_mul(rl, hd[j][0]), v_mul(zl, hd[j][1])), v_mul(fl, hd[j][2])))
         out.append(want)
-    return out
+    # 使用者 2026-11-18「武器的動補要平滑一點」: smoothed in time like weapon_aim's axis (at most SMOOTH_CAP_DEG off).
+    sm = smooth_dirs(out, bool(plan.get('loop')))
+    dbg['smooth_dev_deg_max'] = round(max(math.degrees(math.acos(max(-1.0, min(1.0, v_dot(a_, b_))))) for a_, b_ in zip(out, sm)), 2)
+    return sm
 
 
 def v_slerp(a, b, t):
@@ -923,59 +974,108 @@ def weapon_aim(anim, spec, aim):
             sz = sum(v_dot(q_rot(r['q'], q_rot(grip_q, (0.0, 0.0, 1.0))), r['face']) for r in rows if r['face'])
             side_axis, side_from = (0.0, 0.0, 1.0 if sz >= 0 else -1.0), 'vote'
     pos, rot, scl, turns, lines = [], [], [], [], []
-    fpos, frot, fscl, wrist, face_shift, face_debug = [], [], [], [], {}, []
+    fpos, frot, fscl, wrist, face_shift = [], [], [], [], {}
 
     def wrist_need(q_, r_):
         # The wrist's bend and twist (degrees) from its rest to Q_ on the clip's own forearm, before any sharing.
         d_ = q_mul(q_mul(q_inv(r_['pq']), q_), q_inv(hand_rest))
         _, t_, _, s_ = twist_swing(d_, v_norm(r_['lp']))
         return round(math.degrees(s_), 1), round(math.degrees(t_), 1)
-    for key_, r in enumerate(rows):
-        now = v_mul(axis(r['q']), sign)
-        q = q_mul(q_between(now, r['want']), r['q'])
-        q_axis_only = q
-        if side_axis and r['face']:
-            cur = q_rot(q, q_rot(grip_q, side_axis))
+
+    # 使用者 2026-11-18「武器的動補要平滑一點 現在一直在抖很怪」. 1) The axis: smoothed in time (smooth_dirs), at most
+    # SMOOTH_CAP_DEG off the measurement; the torso coordinates the game reads follow it.
+    loop_ = bool(plan.get('loop'))
+    raw_want = [r['want'] for r in rows]
+    for r, w_ in zip(rows, smooth_dirs(raw_want, loop_)):
+        r['want'] = w_
+        r['torso'] = [round(v_dot(w_, c), 5) for c in r['frame']]
+    smooth_dev = [math.degrees(math.acos(max(-1.0, min(1.0, v_dot(v_norm(a_), r['want']))))) for a_, r in zip(raw_want, rows)]
+    q_ax = [q_mul(q_between(v_mul(axis(r['q']), sign), r['want']), r['q']) for r in rows]
+    # 2) The roll about the axis (a katana's edge, a bow's string side), from the hand's axis-only turn. Chosen for the
+    # whole clip at once rather than key by key (佐佐木 Attack 2026-11-18: the edge jumped 45-127 degrees between keys):
+    # near the measured side, little change from key to key, and never a roll the wrist cannot take (WRIST_MOVE_MAX,
+    # 佐佐木 SwallowNest), then smoothed like the axis where the wrist still allows it.
+    roll = [0.0] * keys
+    roll_face = [None] * keys
+    if side_axis and any(r['face'] for r in rows):
+        side_w = q_rot(grip_q, side_axis)
+        for k, r in enumerate(rows):
+            if not r['face']:
+                continue
             a_ = r['want']
+            cur = q_rot(q_ax[k], side_w)
             cur = v_sub(cur, v_mul(a_, v_dot(cur, a_)))
             tgt = v_sub(r['face'], v_mul(a_, v_dot(r['face'], a_)))
             if v_len(cur) > 1e-4 and v_len(tgt) > 1e-4:
-                q = q_mul(q_between(v_norm(cur), v_norm(tgt)), q)
-            if share:
-                # The axis is what the clip is judged on, the face a second wish: a roll the wrist cannot take moves the
-                # whole forearm at the elbow (wrist_share), and a measured edge that swings about can drop the fist from
-                # over the head to below it (佐佐木 SwallowNest 2026-11-17: 19 cm, retarget's above-head check). Roll
-                # about the axis only as far from the measured face as keeps the wrist within WRIST_MOVE_MAX of its pose.
+                cur, tgt = v_norm(cur), v_norm(tgt)
+                roll_face[k] = math.degrees(math.atan2(v_dot(v_cross(cur, tgt), a_), v_dot(cur, tgt)))
+        rolled = lambda k, deg: q_mul(q_axis(rows[k]['want'], math.radians(deg)), q_ax[k])
+        if share:
+            def moved(k, deg):
+                r = rows[k]
                 was = v_add(r['pp'], q_rot(r['pq'], r['lp']))
-                lim = WRIST_MOVE_MAX * v_len(r['lp'])
-                def moved(q_):
-                    return v_len(v_sub(wrist_share(q_, r['pq'], r['pp'], r['lp'], hand_rest)[1], was))
-                best = None
-                for k_ in range(13):
-                    for s_ in ((1,) if k_ in (0, 12) else (1, -1)):
-                        q_ = q_mul(q_axis(a_, math.radians(s_ * 15 * k_)), q)
-                        m_ = moved(q_)
-                        if best is None or (m_ <= lim and best[1] > lim) or (best[1] > lim and m_ < best[1]):
-                            best = (q_, m_, 15 * k_)
-                    if best[1] <= lim:
-                        break
-                # 佐佐木 Idle 2026-11-17 (every key shifted 90-105 degrees): what the measured face asks of the wrist against
-                # the axis-only turn, to tell the wrist's reach from a frame mix-up. [clip pose, axis only, measured face]
-                # as (bend, twist), then the wrist's move at the measured face and its allowance (cm).
-                face_debug.append({'key': key_, 'clip': wrist_need(r['q'], r) if hand_rest else None,
-                                   'axis_only': wrist_need(q_axis_only, r), 'face': wrist_need(q, r),
-                                   'move_cm': round(moved(q), 1), 'allow_cm': round(lim, 1),
-                                   'face_world': [round(c, 3) for c in r['face']],
-                                   'axis_only_side': [round(c, 3) for c in q_rot(q_axis_only, q_rot(grip_q, side_axis))]})
-                q = best[0]
-                if best[2]:
-                    face_shift[str(key_)] = best[2]
-                if best[2]:
-                    # What the hand now shows: the game's OmWeaponAim and the side check below follow it.
-                    f_ = q_rot(q, q_rot(grip_q, side_axis))
-                    f_ = v_norm(v_sub(f_, v_mul(a_, v_dot(f_, a_))))
-                    r['face'] = f_
-                    r['face_torso'] = [round(v_dot(f_, c), 5) for c in r['frame']]
+                return v_len(v_sub(wrist_share(rolled(k, deg), r['pq'], r['pp'], r['lp'], hand_rest)[1], was))
+            cands = [15.0 * c - 180.0 for c in range(24)]
+            dd = lambda x, y: abs((x - y + 180.0) % 360.0 - 180.0)
+            unary = []
+            for k in range(keys):
+                lim = WRIST_MOVE_MAX * v_len(rows[k]['lp'])
+                row_ = []
+                for c in cands:
+                    m_ = moved(k, c)
+                    cost = 0.0 if m_ <= lim else 100.0 + m_
+                    if roll_face[k] is not None:
+                        cost += dd(c, roll_face[k]) / 30.0
+                    row_.append(cost)
+                unary.append(row_)
+            # Viterbi: a 15-degree step between keys costs as much as 30 degrees off the measured side.
+            acc = list(unary[0])
+            back = []
+            for k in range(1, keys):
+                nxt, bk = [], []
+                for j, c in enumerate(cands):
+                    best_i = min(range(len(cands)), key=lambda i: acc[i] + dd(cands[i], c) / 15.0)
+                    nxt.append(acc[best_i] + dd(cands[best_i], c) / 15.0 + unary[k][j])
+                    bk.append(best_i)
+                acc = nxt
+                back.append(bk)
+            j = min(range(len(cands)), key=lambda i: acc[i])
+            path = [j]
+            for bk in reversed(back):
+                j = bk[j]
+                path.append(j)
+            path.reverse()
+            chosen = [cands[j] for j in path]
+            # The measured roll itself wherever the wrist takes it; the clip-wide choice (15-degree steps) only where it
+            # does not (玉子 2026-11-18: the steps alone left the bow's string side 5-31 degrees off), then smoothed.
+            target = []
+            for k in range(keys):
+                lim = WRIST_MOVE_MAX * v_len(rows[k]['lp'])
+                f_ = roll_face[k]
+                target.append(f_ if f_ is not None and moved(k, f_) <= lim else chosen[k])
+            # Unwrapped against the clip-wide path so a measured value and a chosen one never meet 360 degrees apart.
+            for k in range(keys):
+                target[k] = chosen[k] + ((target[k] - chosen[k] + 180.0) % 360.0 - 180.0)
+            sm = smooth_angles_deg(target, loop_)
+            for k in range(keys):
+                lim = WRIST_MOVE_MAX * v_len(rows[k]['lp'])
+                roll[k] = sm[k] if moved(k, sm[k]) <= lim else target[k]
+        else:
+            filled = [x if x is not None else 0.0 for x in roll_face]
+            roll = smooth_angles_deg(filled, loop_)
+        for k, r in enumerate(rows):
+            if roll_face[k] is not None:
+                off = abs((roll[k] - roll_face[k] + 180.0) % 360.0 - 180.0)
+                if off >= 1.0:
+                    face_shift[str(k)] = round(off)
+            # What the hand shows, every key: the game's OmWeaponAim and the side check below follow it.
+            f_ = q_rot(rolled(k, roll[k]), side_w)
+            a_ = r['want']
+            f_ = v_norm(v_sub(f_, v_mul(a_, v_dot(f_, a_))))
+            r['face'] = f_
+            r['face_torso'] = [round(v_dot(f_, c), 5) for c in r['frame']]
+    for key_, r in enumerate(rows):
+        q = q_mul(q_axis(r['want'], math.radians(roll[key_])), q_ax[key_]) if roll[key_] else q_ax[key_]
         turns.append(math.degrees(2 * math.acos(min(1.0, abs(sum(a * b for a, b in zip(q, r['q'])))))))
         lines.append([round(c, 5) for c in r['want']])
         pq = r['pq']
@@ -1021,7 +1121,11 @@ def weapon_aim(anim, spec, aim):
                             'side_error_deg_max': max(side_errs) if side_errs else None,
                             # Keys whose face rolled off the measured one to keep the wrist in place, and by how much.
                             'face_shift_deg': face_shift,
-                            'face_debug': face_debug,
+                            # The smoothing (使用者 2026-11-18): how far the axis moved off the measurement, and the roll
+                            # about it per key (degrees from the hand's axis-only turn; None where nothing was measured).
+                            'smooth_dev_deg_max': round(max(smooth_dev), 2) if smooth_dev else 0.0,
+                            'roll_deg': [round(x, 1) for x in roll],
+                            'roll_measured_deg': [None if x is None else round(x, 1) for x in roll_face],
                             'hand_turn_deg_median': round(turns_sorted[len(turns) // 2], 1), 'hand_turn_deg_max': round(turns_sorted[-1], 1),
                             'axis_error_deg_max': max(errs), 'lines': lines, 'wrist_share': bool(share),
                             'wrist_left_deg_max': [max((w_[0] for w_ in wrist), default=0.0), max((abs(w_[1]) for w_ in wrist), default=0.0)],
@@ -1118,6 +1222,11 @@ def retarget():
     result['hero_probe'] = heights(out, plan['frames'])
     _, hero_pose = ref_global(hero.skeleton)
     result['hero_ref_head_cm'] = round(unreal.AnimPoseExtensions.get_bone_pose(hero_pose, 'Head', unreal.AnimPoseSpaces.WORLD).translation.z, 2)
+    # 使用者 2026-11-18「你的武器大小要先對上」(scripts/flowhmr_weapon_size.py): the hero's arm, shoulder to wrist, and the
+    # head's height, in its reference pose (cm), for the weapon's length against the body.
+    hp_ = lambda b: tup_v(unreal.AnimPoseExtensions.get_bone_pose(hero_pose, b, unreal.AnimPoseSpaces.WORLD).translation)
+    result['hero_ref_arm_cm'] = {side: round(v_len(v_sub(hp_('lowerarm' + side), hp_('upperarm' + side))) +
+                                             v_len(v_sub(hp_('hand' + side), hp_('lowerarm' + side))), 2) for side in ('_r', '_l')}
     _, lib_pose = ref_global(library.skeleton)
     result['library_ref_head_cm'] = round(unreal.AnimPoseExtensions.get_bone_pose(lib_pose, 'Head', unreal.AnimPoseSpaces.WORLD).translation.z, 2)
 
