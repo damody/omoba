@@ -1048,18 +1048,34 @@ def weapon_aim(anim, spec, aim):
             chosen = [cands[j] for j in path]
             # The measured roll itself wherever the wrist takes it; the clip-wide choice (15-degree steps) only where it
             # does not (玉子 2026-11-18: the steps alone left the bow's string side 5-31 degrees off), then smoothed.
+            # Where the wrist cannot take a value, the feasible roll nearest to it on the arc back to the clip-wide choice
+            # (玉子 Attack 2026-11-18: falling back to the 15-degree step outright twisted the bow 10-19 degrees a key
+            # at the clip's end).
+            def nearest_ok(k, want, fallback):
+                lim = WRIST_MOVE_MAX * v_len(rows[k]['lp'])
+                if moved(k, want) <= lim:
+                    return want
+                span = (want - fallback + 180.0) % 360.0 - 180.0
+                if moved(k, fallback) > lim:
+                    return fallback
+                lo, hi = 0.0, 1.0
+                for _ in range(12):
+                    mid = 0.5 * (lo + hi)
+                    if moved(k, fallback + mid * span) <= lim:
+                        lo = mid
+                    else:
+                        hi = mid
+                return fallback + lo * span
             target = []
             for k in range(keys):
-                lim = WRIST_MOVE_MAX * v_len(rows[k]['lp'])
                 f_ = roll_face[k]
-                target.append(f_ if f_ is not None and moved(k, f_) <= lim else chosen[k])
+                target.append(chosen[k] if f_ is None else nearest_ok(k, f_, chosen[k]))
             # Unwrapped against the clip-wide path so a measured value and a chosen one never meet 360 degrees apart.
             for k in range(keys):
                 target[k] = chosen[k] + ((target[k] - chosen[k] + 180.0) % 360.0 - 180.0)
             sm = smooth_angles_deg(target, loop_)
             for k in range(keys):
-                lim = WRIST_MOVE_MAX * v_len(rows[k]['lp'])
-                roll[k] = sm[k] if moved(k, sm[k]) <= lim else target[k]
+                roll[k] = nearest_ok(k, sm[k], target[k])
         else:
             filled = [x if x is not None else 0.0 for x in roll_face]
             roll = smooth_angles_deg(filled, loop_)
