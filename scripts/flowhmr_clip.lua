@@ -124,7 +124,18 @@ local function wait_lock_seconds(default)
 end
 -- A GPU workload under the live_match lock; the child is attached to the lock so a crash cannot leave it held.
 local function run_locked(exe,args,opts,label,run)
-  local lock <close> = lock_lib.acquire(b.root,'live_match',{run=run,label='flowhmr_clip '..label,wait_seconds=opts.wait or 0})
+  -- 巡檢 2026-11-18: a render that passed the BUILD_PAUSE check while queueing for the lock got it after the pause file
+  -- appeared (佐佐木 Cast 00:22:53, the pause at 00:22:32). Holding the lock, look again: give it back and wait out the
+  -- build before trying once more, so nothing starts while the file is there.
+  local lock
+  while true do
+    wait_build_pause()
+    lock=lock_lib.acquire(b.root,'live_match',{run=run,label='flowhmr_clip '..label,wait_seconds=opts.wait or 0})
+    if not p.is_file(BUILD_PAUSE)then break end
+    print('flowhmr: BUILD_PAUSE appeared while waiting for the live_match lock; releasing it')
+    lock:release()
+  end
+  local _ <close> = lock
   local stdout,stderr=p.join(run,label..'.stdout.log'),p.join(run,label..'.stderr.log')
   local _,record=r.spawn_owned(exe,args,{cwd=opts.cwd,stdout=stdout,stderr=stderr,env=opts.env or {}})
   lock:attach(record,label)
