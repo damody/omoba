@@ -979,10 +979,14 @@ def track_line():
                     # tip (佐佐木 Attack 2026-11-17: the grip read at the elbow or the face, both sides came out alike and
                     # the blade pointed back at the person for frames on end).
                     hm = 0.5 * (o['hands'][0] + o['hands'][1])
+                    # One hand on the hilt, the other held out free (佐佐木 DreamMist 54 2026-11-17: hands 264 px apart, the
+                    # midpoint above the fist read the pommel as the tip): a grip found on the line with one side far the
+                    # longer decides alone. Without that the free hand opposite the blade still helps (Hit 49-89).
+                    apart = float(np.linalg.norm(o['hands'][0] - o['hands'][1])) > 0.15 * o['height']
                     end_tip = o['grip_px'] + o['u'] * side * e_tip
                     end_butt = o['grip_px'] - o['u'] * side * e_butt
                     gap_ = float(np.linalg.norm(hm - end_butt) - np.linalg.norm(hm - end_tip))
-                    if gap_ > 0:
+                    if gap_ > 0 and not (apart and o['on_line'] and e_tip > 2.5 * e_butt + 40):
                         cost += 2.0 * min(1.0, gap_ / (0.15 * o["height"]))
                     # The left hand holds the hilt below the right one: on the butt side.
                     lh = o['hands'][1] - o['grip_px']
