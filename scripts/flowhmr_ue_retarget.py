@@ -284,6 +284,8 @@ PALM = (0.0, -7.0, 0.0)
 # along +X; across it the -Z side is thin (0.25-0.35 mesh units thick, the edge) and the +Z side thick (0.85, the back),
 # and the tip curves toward +Z (the back): the edge is -Z (measured on the imported mesh's vertices, 2026-11-17).
 EDGE_AXIS = {'weapon_katana': (0.0, 0.0, -1.0)}
+# Two-handed meshes whose roll about the shaft is filtered in time though nothing measures it (two_hand_fix).
+ROLL_SMOOTH_MESHES = ('weapon_tonbokiri', 'weapon_jumonji')
 # Which end of a mesh's X the tip is at, where the mesh says so (weapon_katana: the blade runs along +X, as measured above).
 # The others (巡檢 2026-11-17「槍口、槍頭也用 mesh 指定」): every authored grip (moba_tripo_hero_visuals.lua, grip < 0)
 # holds the -X end, and two_hand_fix has always taken +X for the tip (shaft_point(x + 1) - shaft_point(x)), so the
@@ -805,6 +807,25 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
     share = bool(exact) and plan.get('wrist_share', True)
     rest_r = bone_rest_local(anim, 'hand_r') if share else None
     wrist_left = []
+    # A spear has no measured face: its head's flat side turns with FlowHMR's wrist, which shakes (長槍 session 2026-11-18:
+    # 本多 Cast 239, 真田 FirstWarrior 128 degrees of roll jerk). The side the hand would give it, filtered like a
+    # katana's edge (smooth_faces), then held to.
+    if fallback and exact and not faces and spec.get('mesh') in ROLL_SMOOTH_MESHES:
+        side_l = (0.0, 0.0, 1.0)
+        sides = []
+        for k, row in enumerate(frames):
+            if aim_weights[k] <= 1e-3:
+                sides.append(None)
+                continue
+            tip = v_sub(shaft_point(row, x_right + 1.0), shaft_point(row, x_right))
+            q_ = q_mul(q_between(tip, lines[k]), row['hand_r']['q'])
+            sides.append(q_rot(q_, q_rot(grip_q, side_l)))
+        if sum(1 for s_ in sides if s_) >= 5:
+            faces, edge = smooth_faces(sides, lines, looped), side_l
+            result['two_hand_roll_smoothed'] = True
+            # The game's OmTwoHandGrip holds the same side (Faces, EdgeAxis in mesh space).
+            result['two_hand_edge_axis'] = list(edge)
+            result['two_hand_faces'] = [[round(c, 5) for c in f_] if f_ else [0.0, 0.0, 0.0] for f_ in faces]
     if fallback:
         for k, row in enumerate(frames):
             if aim_weights[k] <= 1e-3:
