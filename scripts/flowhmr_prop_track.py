@@ -105,10 +105,82 @@ CAM, CAM_RMS = fit_camera()
 
 
 # --- the prop's image line
+# A prop painted for tracking (使用者 2026-11-17：武器可以改顏色，影片是 AI 生成的): scripts/flowhmr_prop_colors.json
+# {clip: {"shaft": <colour>, "tip": <colour, optional>}}, read the same way as flowhmr_weapon_check.py (_ranges, B 36aa1ab0):
+# a name ("green" = [30,60,80,255,40,255]), [H_LO,H_HI,S_LO,S_HI,V_LO,V_HI], [H_LO,H_HI,S_MIN] (S to 255, V 40-255), the
+# same as an "a,b,c" string, or a list of these; OpenCV H 0-179, H_LO > H_HI wraps through 0; 4 or 5 numbers are refused.
+# The prop is then its colours instead of wood, and the tip's end is the one nearer the tip colour's blob. A clip not
+# listed is tracked as before.
+NAMED_COLORS = {'green': (30, 60, 80, 255, 40, 255)}
+
+
+def color_ranges(spec):
+    if spec is None or spec == 'wood':
+        return None
+    if isinstance(spec, str):
+        if spec in NAMED_COLORS:
+            return [NAMED_COLORS[spec]]
+        spec = [int(v) for v in spec.split(',')]
+    if isinstance(spec, list) and spec and all(isinstance(v, (int, float)) for v in spec):
+        spec = [spec]
+    out = []
+    for r_ in spec:
+        if isinstance(r_, str):
+            out += color_ranges(r_) or []
+        elif isinstance(r_, list) and len(r_) == 6:
+            out.append(tuple(int(v) for v in r_))
+        elif isinstance(r_, list) and len(r_) == 3:
+            out.append((int(r_[0]), int(r_[1]), int(r_[2]), 255, 40, 255))
+        elif isinstance(r_, list):
+            raise SystemExit(f'colour range {r_}: write [H_LO,H_HI,S_LO,S_HI,V_LO,V_HI] or [H_LO,H_HI,S_MIN]')
+    return out or None
+
+
+_colors_file = os.path.join(ROOT, 'scripts', 'flowhmr_prop_colors.json')
+_colors = ((json.load(open(_colors_file, encoding='utf-8')) or {}).get(args.name) or {}) if os.path.isfile(_colors_file) else {}
+SHAFT_COLOR = color_ranges(_colors.get('shaft'))
+TIP_COLOR_RANGES = color_ranges(_colors.get('tip')) if SHAFT_COLOR else None
+PROP_COLORS = bool(SHAFT_COLOR)
+
+
+def range_mask(f, ranges):
+    hsv = cv2.cvtColor(f, cv2.COLOR_BGR2HSV)
+    m = np.zeros(hsv.shape[:2], bool)
+    for h0, h1, s0, s1, v0, v1 in ranges:
+        hh = (hsv[..., 0] >= h0) & (hsv[..., 0] <= h1) if h0 <= h1 else (hsv[..., 0] >= h0) | (hsv[..., 0] <= h1)
+        m |= hh & (hsv[..., 1] >= s0) & (hsv[..., 1] <= s1) & (hsv[..., 2] >= v0) & (hsv[..., 2] <= v1)
+    return m.astype(np.uint8) * 255
+
+
+def color_mask(f):
+    m = range_mask(f, SHAFT_COLOR)
+    return cv2.bitwise_or(m, range_mask(f, TIP_COLOR_RANGES)) if TIP_COLOR_RANGES else m
+
+
 def wood_mask(f):
+    if PROP_COLORS:
+        return color_mask(f)
     hsv = cv2.cvtColor(f, cv2.COLOR_BGR2HSV)
     h, s, v = (hsv[..., i].astype(int) for i in range(3))
     return ((h >= 4) & (h <= 24) & (s >= 55) & (v >= 40) & (v <= 235)).astype(np.uint8) * 255
+
+
+def tip_counts(f, o, height):
+    # The tip colour's largest blob (as flowhmr_weapon_check.py tip_centroid): its distance from each end of the prop's
+    # run on the picture, (the +u end, the -u end); the nearer end is the tip.
+    if not TIP_COLOR_RANGES or o is None:
+        return None
+    m = range_mask(f, TIP_COLOR_RANGES)
+    n_, lab_, st_, cen_ = cv2.connectedComponentsWithStats(m, 8)
+    if n_ < 2:
+        return None
+    i_ = 1 + int(np.argmax(st_[1:, cv2.CC_STAT_AREA]))
+    if st_[i_, cv2.CC_STAT_AREA] < 20:
+        return None
+    c_ = np.asarray(cen_[i_], float)
+    g, u = np.asarray(o['grip_px'], float), np.asarray(o['u'], float)
+    plus, minus = o.get('ext_full', o['ext'])
+    return float(np.linalg.norm(c_ - (g + u * plus))), float(np.linalg.norm(c_ - (g - u * minus)))
 
 
 def fat_wood(f):
@@ -362,6 +434,8 @@ def torso(j):
 # which tells an arm's run from the gun's where the gun points at the camera.
 def gun_mask(f):
     hsv = cv2.cvtColor(f, cv2.COLOR_BGR2HSV)
+    if PROP_COLORS:
+        return color_mask(f), hsv[..., 2]
     h, s, v = (hsv[..., i].astype(int) for i in range(3))
     return ((h >= 2) & (h <= 24) & (s >= 50) & (v >= 25) & (v <= 235)).astype(np.uint8) * 255, hsv[..., 2]
 
@@ -680,6 +754,22 @@ def spear_static_wood(still):
 
 
 # What is thick wood in nearly every frame stands still: the training dummy (a haft's head moves).
+# The tip's colour is set: the shape tests on the ends (a spear's head, a haft's block, a gun's stock) give way to it.
+TIP_COLOR = bool(TIP_COLOR_RANGES)
+
+
+def tip_decided(o):
+    # +1 / -1: the tip's colour clearly at the +u / -u end of the run; 0: not told.
+    tc = o.get('tipc') if o else None
+    if not tc:
+        return 0
+    a_, b_ = tc
+    # Distances to the two ends: told only where one end is clearly the nearer (not a blob midway, the run seen end-on).
+    if abs(a_ - b_) < 20 or min(a_, b_) > 0.6 * max(a_, b_):
+        return 0
+    return 1 if a_ < b_ else -1
+
+
 def track_line():
     # The prop's straight line (blade, haft, gun): one line per frame, its tilt from the foreshortening (below).
     STATIC = None
@@ -765,6 +855,8 @@ def track_line():
         if args.kind == 'gun':
             # A matchlock (火槍 session 2026-11-17): the whole gun, stock and barrel, as the longest straight wood run.
             obs.append(gun_obs(f, i, hands, GUN_DUMMY))
+            if obs[-1] is not None:
+                obs[-1]['tipc'] = tip_counts(f, obs[-1], float(boxes[i, 3] - boxes[i, 1]))
             continue
         t = thin_wood(f)
         if THIN_STATIC is not None:
@@ -923,6 +1015,9 @@ def track_line():
         obs.append({'box_h': float(height), 'on_line': on_line, 'head': head, 'loose': loose, 'u': u, 'grip_px': h, 'ext': (plus, minus), 'z': z, 'hands': hands,
                     'span': float(np.ptp(sel @ u)), 'on_dummy': on_dummy, 'far_hand': far_hand, 'edge': edge,
                     'miss_px': float(np.linalg.norm(hands[0] - h)), 'height': float(height)})
+        al_ = (sel - h) @ u
+        obs[-1]['ext_full'] = (max(plus, float(al_.max())), max(minus, float(-al_.min())))
+        obs[-1]['tipc'] = tip_counts(f, obs[-1], height)
 
     if args.kind == 'gun':
         # Against the clip's own gun length: a run far shorter than it and not clearly darker than skin is a forearm in
@@ -1043,12 +1138,15 @@ def track_line():
                         cost += 1.0 * min(1.0, max(0.0, gap) / 25.0)
                 if i in TIP_HINTS and float(np.dot(o['u'] * side, TIP_HINTS[i])) < 0:
                     cost += 50.0
-                if args.kind == 'spear':
+                if tip_decided(o) and (tip_decided(o) > 0) != (side == 1):
+                    # The tip's own colour at the other end (flowhmr_prop_colors.json).
+                    cost += 50.0
+                if args.kind == 'spear' and not TIP_COLOR:
                     # The pointed head seen on one end (spear_heads) is the tip: weighs more than which side is longer
                     # (the hands slide anywhere along a 3 m spear).
                     hp, hm = o['head'] if side == 1 else o['head'][::-1]
                     cost += 6.0 * max(0.0, hm - hp)
-                if args.kind in ('haft', 'gun'):
+                if args.kind in ('haft', 'gun') and not TIP_COLOR:
                     # A haft's head end carries the thick block; a gun's thick end is its stock, the muzzle the other way.
                     hp, hm = o['head'] if side == 1 else o['head'][::-1]
                     if hp + hm > 300:
@@ -1148,6 +1246,9 @@ def track_line():
         conf *= o.get('conf_mul', 1.0)
         rows.append({'world': [round(float(c), 4) for c in d], 'torso': [round(float(c), 4) for c in T @ d],
                      'conf': round(float(conf), 3), 'gpx': [round(float(c), 1) for c in o['grip_px']]})
+        if tip_decided(o):
+            # Which end is the tip came from the tip's colour on the picture (not the shape tests or a hint).
+            rows[-1]['tip_how'] = 'tip_color'
         if args.kind == 'gun' and not o.get('pointed'):
             # The gun's line on the picture (flowhmr_weapon_check.py takes it where its own finder sees part of the gun).
             rows[-1]['img_deg'] = round(math.degrees(math.atan2(-o['u'][1], o['u'][0])), 2)

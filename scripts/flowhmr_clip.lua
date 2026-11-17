@@ -326,6 +326,9 @@ local function prop_aim(name,report,weapon)
   -- The hand-marked tips (長槍 session 2026-11-17: a changed hint kept 本多 Move's old track).
   local hints=p.join(b.root,'scripts/flowhmr_prop_hints.json')
   fresh=fresh and(not p.is_file(hints)or p.attributes(out).modification>=p.attributes(hints).modification)
+  -- The painted props' colours (flowhmr_prop_colors.json, 2026-11-17 彩色重拍) the same way.
+  local colors=p.join(b.root,'scripts/flowhmr_prop_colors.json')
+  fresh=fresh and(not p.is_file(colors)or p.attributes(out).modification>=p.attributes(colors).modification)
   if fresh then
     local old=j.read(out)
     fresh=old.schema=='omoba.flowhmr-prop-track.v2'and old.kind==kind and old.grip_hand==hand
