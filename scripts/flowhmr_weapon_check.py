@@ -102,7 +102,7 @@ NAMED = {'green': (30, 60, 80, 255, 40, 255)}
 def _ranges(spec):
     # A colour as scripts/flowhmr_prop_colors.json and --prop-color write it (武器動補 2026-11-17, OpenCV H 0-179):
     # a name ("green" = [30,60,80,255,40,255]; "wood" = no colour mask), [H_LO,H_HI,S_LO,S_HI,V_LO,V_HI] (the settled form),
-    # [H_LO,H_HI,S_MIN] (V from 40), the same as a "a,b,c" string, or a list of these. H_LO > H_HI wraps through 0.
+    # [H_LO,H_HI,S_MIN] (V from 40), the same as a "a,b,c" string, or a list of these. H_LO > H_HI wraps through 0, but avoid it for magenta: hue 0-10 is the red-brown of the wooden dummy, so write magenta as [140,175,...] not [140,10,...].
     if spec is None or spec == 'wood':
         return None
     if isinstance(spec, str):
