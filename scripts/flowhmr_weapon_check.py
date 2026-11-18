@@ -1183,6 +1183,9 @@ for k in picks:
     if dropped:
         status = status_before_hand = 'weapon_dropped'
         tip_reversed = hand_low = hand_wrong = wrist_bad = tip_uncertain = disagrees = False
+        # Nor its size: the weapon on the floor reads erratic lengths (弓 session 2026-11-18, 雜賀 Death r1: 0.31-0.76 on the
+        # floor against 0.52-0.56 held), so these frames neither measure the length or grip nor go into the hero's pool.
+        src_len_m = src_grip = game_grip = None
     rows.append({'status_before_hand': status_before_hand,'clip_frame': k, 'source_frame': si, 'source_deg': None if sa is None else round(sa, 1),
                  'hand_height_source': None if hh_src is None else round(hh_src, 3), 'hand_height_game': None if hh_game is None else round(hh_game, 3),
                  'hand_height_off': None if hh_off is None else round(hh_off, 3), 'hand_height_bad': hand_low,
@@ -1218,7 +1221,7 @@ for k in picks:
         cv2.line(left, (int(cx - dx), int(cy - dy)), (int(cx + dx), int(cy + dy)), (0, 255, 0), 4)
     gc = H / game.shape[0]
     right = cv2.resize(game, (round(game.shape[1] * gc), H), interpolation=cv2.INTER_AREA)
-    if g0 and g1:
+    if g0 and g1 and not dropped:   # a dropped weapon is hidden in the game (and the diag): no line for it
         q0, q1 = (int(g0[0] * gc), int(g0[1] * gc)), (int(g1[0] * gc), int(g1[1] * gc))
         cv2.line(right, q0, q1, (0, 0, 255), 3)
         if sa is not None:
@@ -1561,6 +1564,7 @@ size = {'definition': 'weapon length / ground-to-head-joint height (source: Flow
 # A hand within 10% of an end cannot tell a weapon held at its end from one whose end is hidden (火槍 session 2026-11-18,
 # 雜賀 AimCritical: the stock behind the cheek gave 6%); it is not judged. A katana's hilt end shows past the hand.
 _grip_inside = len(_sg) >= 10 and 0.10 <= float(np.median(_sg)) <= 0.90
+_PAINTED_BLADE = _hero_weapon(a.hero) in ('katana', 'nodachi', 'tanto') and (a.prop_color is not None or bool(_COLORS.get('shaft')))
 if len(_lens) >= 3 and SRC_HEAD and HERO_HEAD:
     size['source_len_m'] = round(float(np.percentile(_lens, 90)), 3)
     size['source_ratio'] = round(size['source_len_m'] / SRC_HEAD, 3)
@@ -1575,7 +1579,6 @@ if len(_lens) >= 3 and SRC_HEAD and HERO_HEAD:
 # blade only, from the guard to the tip, while the hand holds the hilt behind it, so the share along the picture's line
 # (FlowHMR's projected wrist, 50-125 px off, against the guard end) is not the grip on the whole sword the game's measures:
 # 12% against 23%, frame by frame -10% to 26%. Not judged; the numbers are kept for reference.
-_PAINTED_BLADE = _hero_weapon(a.hero) in ('katana', 'nodachi', 'tanto') and (a.prop_color is not None or bool(_COLORS.get('shaft')))
 if _grip_inside and _PAINTED_BLADE:
     size['source_grip_share'] = round(float(np.median(_sg)), 3)
     size['game_grip_share'] = round(float(np.median(_gg)), 3)
@@ -1612,6 +1615,29 @@ if size['source_ratio'] is not None or a.name in _pool:
 # clips' median reads short (B 2026-11-18: 雜賀 +25%, 佐佐木 +10% off by it), and even the frames pooled read 雜賀 +11%
 # where Death, the one clip that shows the whole gun, reads -10%. The clips judged on their own decide (their median);
 # with none, the 90th percentile over every frame of the hero's clips, three clips at least.
+# Only the clips the game plays for the hero (scripts/lua_data/templates/moba_tripo_hero_visuals.lua, the hero's entry)
+# and the clip checked now (katana2h 2026-11-18, 伊達 Move: 伊達's own staff-fighting takes, Critical 0.68 / Critical3 0.44 /
+# Death 0.95, rejected by the user on 11-16 and never played, set his standard at 0.90 against 0.53). A hero not in the
+# file keeps every clip.
+def _game_clips(hero):
+    try:
+        lines = open(os.path.join(ROOT, 'scripts', 'lua_data', 'templates', 'moba_tripo_hero_visuals.lua'), encoding='utf-8').read().splitlines()
+    except OSError:
+        return None
+    out, inside = set(), False
+    for ln in lines:
+        if re.match(r'^    ' + re.escape(hero) + r'=\{', ln):
+            inside = True
+        elif inside and (re.match(r'^    [a-z_0-9]+=\{', ln) or re.match(r'^  \}', ln)):
+            break
+        if inside:
+            out.update(re.findall(r'Fh_[A-Za-z0-9_]+', ln.split('--', 1)[0]))
+    return out or None
+
+
+_used = _game_clips(a.hero)
+_excluded = sorted(k_ for k_ in _pool if _used is not None and k_ not in _used and k_ != a.name)
+_pool = {k_: v_ for k_, v_ in _pool.items() if k_ not in _excluded}
 _alone = [v['source_ratio'] for v in _pool.values() if v.get('judged_alone')]
 _hr = _how = None
 # The judged clips' frames pooled at their 90th percentile, not the clips' median: a judged clip can still lie foreshortened
@@ -1624,7 +1650,7 @@ elif len(_pool) >= a.size_pool_min:
     _how = f'{len(_pool)} 支片所有格的 90 百分位'
 if _hr and size['game_ratio']:
     size['hero'] = {'clips': len(_pool), 'judged_alone_clips': len(_alone), 'frames': sum(len(v.get('frame_ratios', [0])) for v in _pool.values()),
-                    'source_ratio': round(_hr, 3), 'how': _how,
+                    'source_ratio': round(_hr, 3), 'how': _how, 'excluded_not_in_game': _excluded,
                     'source_ratio_range': [min(v['source_ratio'] for v in _pool.values()), max(v['source_ratio'] for v in _pool.values())],
                     'ratio_off': round(size['game_ratio'] / _hr - 1.0, 3)}
     size['hero']['size_pass'] = abs(size['hero']['ratio_off']) <= a.size_tol
