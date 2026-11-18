@@ -38,7 +38,11 @@ def armed(weapon_comp, body_comp, bone, center_z):
     # The mesh's own axes in the world and the body around it (2026-11-17 弓正反面): a bow's string is on its mesh +Z side,
     # so the check can tell whether the string faces the archer (the drawing hand, the chest) or away.
     other = 'hand_l' if side == '_r' else 'hand_r'
-    for b in (other, 'spine_03'):
+    # The whole body too (身體姿勢比對, 巡檢 2026-11-18 本多 Critical「這幀武器對了 動作錯誤」): appended after the weapon's
+    # arm, which stays first (the check reads the first hand as the weapon hand).
+    body = ('pelvis', 'neck_01', 'head', 'upperarm_l', 'lowerarm_l', 'hand_l', 'upperarm_r', 'lowerarm_r', 'hand_r',
+            'thigh_l', 'calf_l', 'foot_l', 'thigh_r', 'calf_r', 'foot_r')
+    for b in (other, 'spine_03') + tuple(x for x in body if x not in bones and x != other):
         try:
             bt = body_comp.get_socket_transform(b, unreal.RelativeTransformSpace.RTS_WORLD)
             bones[b] = {'p': _v(bt.translation), 'q': _q(bt.rotation)}

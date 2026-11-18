@@ -46,6 +46,19 @@ ap.add_argument('--gross', type=float, default=30.0, help='a difference over thi
 ap.add_argument('--min-pass', type=float, default=10 / 13, help='share of checked frames that must pass for the clip to pass (玉子的標準 10/13)')
 ap.add_argument('--soft-max', type=float, default=1 / 3, help='largest share of pass_view + picture-disagreed frames for the clip to pass (巡檢 2026-11-17); '
                 'also of those and the unsure frames together (巡檢 2026-11-18)')
+ap.add_argument('--arm-raise', type=float, default=20.0, help='the weapon arm raised (shoulder to wrist against straight down, degrees), game against source: '
+                'off by more than this fails the frame (弓 session 2026-11-18: by the arm, not head heights, for chibi proportions)')
+ap.add_argument('--body-facing', type=float, default=0.08, help='body pose: shoulder or hip width over height, game against source (0.25 square on, 0.08 side-on)')
+ap.add_argument('--body-hands', type=float, default=0.15, help='body pose: the hands apart over height, game against source')
+ap.add_argument('--body-stride', type=float, default=0.15, help='body pose: the ankles apart over height, game against source')
+ap.add_argument('--body-angle', type=float, default=35.0, help='body pose: an elbow, shoulder, hip or knee angle (3D), game against source, degrees')
+ap.add_argument('--body-angles-min', type=int, default=2, help='body pose: this many joint angles over --body-angle make the frame bad')
+ap.add_argument('--body-dir', type=float, default=45.0, help='body pose, reference only (rows body_dir_deg): a limb pointing this many degrees from the source limb in 3D camera frame; depth is FlowHMR guess so --body-plane judges')
+ap.add_argument('--body-plane', type=float, default=0.45, help='body pose: a limb or the shoulder/hip line, as its unit direction on the picture plane (each camera its own), this far from the source limb makes the frame bad')
+ap.add_argument('--body-pic', type=float, default=0.45, help='body pose, what judges: each limb and the shoulder/hip line on the picture (source: SAM-3D-Body 2D joints; game: its bones projected), over its longest in the clip, source against game; over this the frame is bad')
+ap.add_argument('--no-sam2d', action='store_true', help='do not run SAM-3D-Body for missing source frames (use the cache only)')
+ap.add_argument('--hand-height', type=float, default=0.12, help='the grip wrist over the pelvis in head heights, game against source: '
+                'off by more than this fails the frame (巡檢 2026-11-18; 0.12 is about 18 cm on a 1.5 m head height, chest against shoulder)')
 ap.add_argument('--size-pool-min', type=int, default=3, help='clips of the hero with a measured length before their median decides the size')
 ap.add_argument('--prop-color', default=None, help='the source prop colour: wood (H 4-24), green (a lime-green re-shoot '
                 'blade, H 30-60 S>=80), or H_LO,H_HI,S_MIN (OpenCV HSV); the dummy is still found by wood (使用者 2026-11-17 改刀色重拍)')
@@ -93,6 +106,17 @@ step = speed['source_step'] if isinstance(speed.get('source_step'), (int, float)
 mapped = speed.get('source_frames') if baked.get('retime') and isinstance(speed.get('source_frames'), list) else None
 synth = os.path.join(WORK, 'motions', a.name + '.synth.json')
 mirror = os.path.isfile(synth) and json.load(open(synth, encoding='utf-8')).get('mirror') is True
+# A synthesized release (scripts/flowhmr_synth_release.py, flowhmr_styles RELEASE): the video only draws, so after this
+# FlowHMR frame the string hand lets go in the bake while the person in the video still holds the string at the cheek.
+_ra = json.load(open(synth, encoding='utf-8')).get('release_after') if os.path.isfile(synth) else None
+RELEASE_AFTER = float(_ra) if isinstance(_ra, (int, float)) else None
+# The bake's ease in from the idle (flowhmr_to_library --start-blend) in clip frames: those frames are the idle's on
+# purpose, so the hand height is not judged there (B 2026-11-18).
+_st = baked.get('start') or {}
+_rt = baked.get('retime') or {}
+# At most five frames: an old bake that eased over most of a slowed wind-up (佐佐木 Critical3, 22.7 frames) is the very
+# fault this check is for.
+BLEND_OUT = min(5.0, float(_st.get('frames') or 0) / float(_rt.get('windup_rate') or (step if step else 1.0) or 1.0))
 
 # FlowHMR's own 30 fps copy of the video when there is one: its frames are the bake's source frames, so a fast swing is
 # measured on the very frame the motion came from (火槍 session 2026-11-17: 雜賀 Attack2 frame 33 read the Grok 24 fps frame
@@ -180,16 +204,65 @@ def prop_mask(f):
     return wood_mask(f)
 
 
-def tip_centroid(f):
-    # The painted tip's middle on the picture, or None.
+def tip_centroid(f, line=None, wrist=None, person_h=None):
+    # The painted tip's middle on the picture, or None. Not simply the largest blob (katana session 2026-11-18, the same
+    # rules as flowhmr_prop_track.py tip_counts, 90e4ade2): 佐佐木 Critical2's magenta range 140-175 takes the pink fist.
+    #   skin: a blob whose median hue is 170 and over or 10 and under (OpenCV H) is a fist or a face, never the tip;
+    #   on the line: with the picture's prop line, only blobs within max(25 px, 12% of its length) of it and along it no
+    #     further than 30% past either end;
+    #   not the fist: none within max(18% of the line, 12% of the person's height) of the grip wrist;
+    #   of those at least a quarter of the largest, the one furthest along the line from the grip wrist.
+    # Without a line it falls back to the largest non-skin blob.
     if not TIP:
         return None
     m = range_mask(f, TIP)
     n_, lab_, st_, cen_ = cv2.connectedComponentsWithStats(m, 8)
     if n_ < 2:
         return None
-    i_ = 1 + int(np.argmax(st_[1:, cv2.CC_STAT_AREA]))
-    return tuple(cen_[i_]) if st_[i_, cv2.CC_STAT_AREA] >= 20 else None
+    hue_ = cv2.cvtColor(f, cv2.COLOR_BGR2HSV)[..., 0]
+    ok_ = []
+    for i_ in range(1, n_):
+        if st_[i_, cv2.CC_STAT_AREA] < 20:
+            continue
+        h_ = float(np.median(hue_[lab_ == i_]))
+        if h_ >= 170 or h_ <= 10:
+            continue
+        ok_.append(i_)
+    if not ok_:
+        return None
+    if line is None:
+        return tuple(cen_[max(ok_, key=lambda i_: st_[i_, cv2.CC_STAT_AREA])])
+    e0, e1 = np.asarray(line['ends'][0], float), np.asarray(line['ends'][1], float)
+    run = max(1.0, float(np.linalg.norm(e1 - e0)))
+    u = (e1 - e0) / run
+    w_ = np.asarray(wrist, float) if wrist is not None else None
+    near = max(0.18 * run, 0.12 * float(person_h)) if person_h else 0.18 * run
+    w_al = float((w_ - e0) @ u) if w_ is not None else 0.0
+    cand = []
+    for i_ in ok_:
+        c_ = np.asarray(cen_[i_], float)
+        d_ = c_ - e0
+        al = float(d_ @ u)
+        if abs(d_[0] * u[1] - d_[1] * u[0]) > max(25.0, 0.12 * run) or not (-0.3 * run <= al <= 1.3 * run):
+            continue
+        if w_ is not None and np.linalg.norm(c_ - w_) < near:
+            continue
+        cand.append((abs(al - w_al), i_))
+    if not cand:
+        return None
+    big = max(st_[i_, cv2.CC_STAT_AREA] for _, i_ in cand)
+    return tuple(cen_[max(c for c in cand if st_[c[1], cv2.CC_STAT_AREA] >= 0.25 * big)[1]])
+
+
+def person_height_px(k):
+    # The person's height on the checked picture: FlowHMR's box (30 fps video pixels) scaled to the source's.
+    if FB is None:
+        return None
+    ti = min(len(FB) - 1, round(source_frame30(k)))
+    hb = float(FB[ti][3] - FB[ti][1])
+    if _flow30_h is None:
+        return hb
+    return hb * source[0].shape[0] / _flow30_h
 
 
 # Wood that never moves (the training dummy, its pegs): wood in nearly every frame of the video. The props move.
@@ -537,6 +610,76 @@ else:
     GRIP_ROWS = None
 
 
+def src_wrists_px(k):
+    # FlowHMR's two wrists on the picture as checked here, by the prop track's fitted camera (flowhmr_prop_track.camera),
+    # keyed by the game's side: a mirrored source's right hand is the game's left. None without the camera.
+    if TRACK_CAM is None or FJ is None or FK is None:
+        return None
+    ti = round(source_frame30(k))
+    if ti >= len(FJ):
+        return None
+    yaw, pitch, cx, cy, cz = TRACK_CAM
+    c_, s_, cp_, sp_ = math.cos(yaw), math.sin(yaw), math.cos(pitch), math.sin(pitch)
+    r_ = (np.array([[1, 0, 0], [0, cp_, -sp_], [0, sp_, cp_]]) @ np.array([[-1, 0, 0], [0, -1, 0], [0, 0, 1]], float)
+          @ np.array([[c_, 0, s_], [0, 1, 0], [-s_, 0, c_]]))
+    x_ = (FJ[ti, [21, 20]] - np.array([cx, cy, cz])) @ r_.T
+    if (x_[:, 2] <= 0).any():
+        return None
+    uv = x_[:, :2] / x_[:, 2:3] * np.array([FK[0, 0], FK[1, 1]]) + np.array([FK[0, 2], FK[1, 2]])
+    if mirror:
+        w_ = source[0].shape[1]
+        return {'l': (w_ - uv[0, 0], uv[0, 1]), 'r': (w_ - uv[1, 0], uv[1, 1])}
+    return {'r': tuple(uv[0]), 'l': tuple(uv[1])}
+
+
+def fist_runs(img, e0, e1):
+    # Where along the picture's line (0 at e0, 1 at e1) something other than the weapon covers it: the Lab colour of a
+    # 5 px band against the line's median, over max(25, 3x its median) for 3 px or more, ends (3%) left out.
+    e0, e1 = np.asarray(e0, np.float64), np.asarray(e1, np.float64)
+    n = int(np.linalg.norm(e1 - e0))
+    if n < 30:
+        return []
+    lab = cv2.cvtColor(img, cv2.COLOR_BGR2LAB).astype(np.float64)
+    u = (e1 - e0) / n
+    nv = np.array([-u[1], u[0]])
+    ts = np.linspace(0.0, 1.0, n)
+    cols = []
+    for t in ts:
+        p = e0 + t * (e1 - e0)
+        q = [p + nv * o for o in (-2, -1, 0, 1, 2)]
+        c = [lab[int(round(y)), int(round(x))] for x, y in q if 0 <= int(round(y)) < img.shape[0] and 0 <= int(round(x)) < img.shape[1]]
+        cols.append(np.median(c, 0) if c else np.full(3, np.nan))
+    cols = np.array(cols)
+    dev = np.linalg.norm(cols - np.nanmedian(cols, 0), axis=1)
+    hot = (dev > max(25.0, 3.0 * float(np.nanmedian(dev)))) & (ts >= 0.03) & (ts <= 0.97)
+    runs, i = [], 0
+    while i < n:
+        if hot[i]:
+            j = i
+            while j + 1 < n and (hot[j + 1] or (j + 10 < n and hot[j + 1:j + 11].any())):
+                j += 1
+            if j - i + 1 >= 3:
+                runs.append(float((ts[i] + ts[j]) / 2))
+            i = j + 1
+        else:
+            i += 1
+    return runs
+
+
+def seg_dist2(p, e0, e1):
+    p, e0, e1 = (np.asarray(v, np.float64)[:2] for v in (p, e0, e1))
+    u = e1 - e0
+    t = float(np.clip(np.dot(p - e0, u) / max(float(np.dot(u, u)), 1e-9), 0.0, 1.0))
+    return float(np.linalg.norm(p - (e0 + t * u)))
+
+
+def seg_dist3(p, e0, e1):
+    p, e0, e1 = (np.asarray(v, np.float64) for v in (p, e0, e1))
+    u = e1 - e0
+    t = float(np.clip(np.dot(p - e0, u) / max(float(np.dot(u, u)), 1e-9), 0.0, 1.0))
+    return float(np.linalg.norm(p - (e0 + t * u)))
+
+
 def grip_px(k):
     # The track's grip on the picture as checked here (gpx: the hands FlowHMR projects), any how; None without a track.
     ti = round(source_frame30(k))
@@ -702,10 +845,13 @@ try:
     SRC_HEAD = float(np.median(_d(0, 3) + _d(3, 6) + _d(6, 9) + _d(9, 12) + _d(12, 15) + (_d(1, 4) + _d(4, 7) + _d(2, 5) + _d(5, 8)) / 2
                                + np.abs(FJ[:, 1, 1] - FJ[:, 0, 1])))
     FB = np.asarray(np.load(os.path.join(_fh, a.name + '_bbox.npz'))['bbox'], np.float64)
+    _c30 = cv2.VideoCapture(_flow30)
+    _flow30_h = float(_c30.get(cv2.CAP_PROP_FRAME_HEIGHT)) or None
+    _c30.release()
     if track_path and os.path.isfile(track_path) and json.load(open(track_path, encoding='utf-8')).get('grip_hand') == 'l':
         GRIP_J = 20
 except (OSError, KeyError, ValueError):
-    FJ = FK = FB = None
+    FJ = FK = FB = _flow30_h = None
 try:
     HERO_HEAD = float(json.load(open(os.path.join(WORK, 'retargeted', f'{a.name}-{a.hero}.json'), encoding='utf-8'))['hero_ref_head_cm'])
 except (OSError, KeyError, ValueError, TypeError):
@@ -792,7 +938,7 @@ for k in picks:
             # The picture's line gives the axis; which end is the tip comes from the track's measured pointing when there is
             # one (its tracker follows the hands through the clip), else from the end farther from the grip. gpx alone flipped
             # fast swings where the projected hands fell along the blade (佐佐木 Attack2 6 and 9, katana-mocap 2026-11-17).
-            tc = tip_centroid(source[source_index(k)]) if TIP else None
+            tc = tip_centroid(source[source_index(k)], line, gpx, person_height_px(k)) if TIP else None
             if line is not None and tc is not None:
                 e0, e1 = line['ends']
                 far, near = (e0, e1) if math.dist(e0, tc) <= math.dist(e1, tc) else (e1, e0)
@@ -908,7 +1054,114 @@ for k in picks:
         mpp = source_m_per_px(round(source_frame30(k)))
         if bv is not None and bv[0] > 60.0 and mpp is not None:
             src_len_m = line['len'] * mpp / math.sin(math.radians(bv[0]))
-    rows.append({'clip_frame': k, 'source_frame': si, 'source_deg': None if sa is None else round(sa, 1),
+    # 握持手高度 (巡檢 2026-11-18, 佐佐木 Attack2 / Critical3: hands over the head in the video, at the chest in the game,
+    # the blade's angle on screen alike by chance): the grip wrist's height over the pelvis in head heights (FlowHMR: ground to
+    # head joint; game: the hero's reference Head), source against game. Off by more than --hand-height fails the frame,
+    # Idle and Move too.
+    hh_src = hh_game = hh_off = None
+    _pp = ((render.get('pose_probe') or {}).get(str(k)) or {}).get('hero') or {}
+    # The game's weapon hand (the hand bone nearest the mounted weapon) and the source's same hand: a mirrored source's
+    # left is the game's right (雜賀 Cast mirrored 2026-11-18 read 35 frames low against the wrong wrist).
+    # The diag lists the weapon's own hand bone first (the one it hangs on: hand_r, a bow's hand_l). Nearest-to-the-weapon
+    # read a pole's other hand (本多 Cast mirrored, 2026-11-18: hand l in the game, 39/54).
+    _bn0 = armed[str(k)].get('bones') or {}
+    _gh = next((h_ for h_ in _bn0 if h_ in ('hand_r', 'hand_l')), 'hand_l' if GRIP_J == 20 else 'hand_r')
+    _sj = (21 if _gh == 'hand_r' else 20) if not mirror else (20 if _gh == 'hand_r' else 21)
+    _ti = round(source_frame30(k))
+    if FJ is not None and SRC_HEAD and HERO_HEAD and _ti < len(FJ) and _gh in _pp and 'pelvis' in _pp:
+        hh_src = float(FJ[_ti, _sj, 1] - FJ[_ti, 0, 1]) / SRC_HEAD
+        hh_game = (_pp[_gh] - _pp['pelvis']) / HERO_HEAD
+        hh_off = hh_game - hh_src
+    # Judged by the arm's raise, not the height (弓 session 2026-11-18, 佐佐木 Attack2 12-18: the chibi hero's short arm and
+    # big head read a raise alike as 0.2 head heights lower): the shoulder-to-wrist line against straight down, degrees,
+    # source against game. The head heights stay in the rows for reference.
+    arm_src = arm_game = arm_off = None
+    _ua = 'upperarm_' + _gh[-1]
+    _sh = 16 if _sj == 20 else 17
+    if FJ is not None and _ti < len(FJ) and _ua in _bn0 and _gh in _bn0:
+        _vs = FJ[_ti, _sj] - FJ[_ti, _sh]
+        _vg = np.subtract(_bn0[_gh]['p'], _bn0[_ua]['p'])
+        if np.linalg.norm(_vs) > 1e-6 and np.linalg.norm(_vg) > 1e-6:
+            arm_src = math.degrees(math.acos(max(-1.0, min(1.0, float(-_vs[1] / np.linalg.norm(_vs))))))
+            arm_game = math.degrees(math.acos(max(-1.0, min(1.0, float(-_vg[2] / np.linalg.norm(_vg))))))
+            arm_off = arm_game - arm_src
+    hand_low = bool(arm_off is not None and abs(arm_off) > a.arm_raise and k >= BLEND_OUT)
+    # 持武器手一致 (使用者 2026-11-18「雜賀跟本多的cast武器綁錯誤的手上」, 巡檢): the hands on the weapon, source against
+    # game. Source: the wrist FlowHMR projects (the prop track's fitted camera) nearest the picture's whole line, when the
+    # other is clearly off it; game: the hand bone the weapon hangs on. A source held by one hand
+    # only, and that hand not on the game's weapon, fails the frame. Two hands on it on either side leave it be.
+    hold_src = hold_game = None
+    fists_t = hands_game_t = None
+    hand_wrong = False
+    weapon_free = False
+    if line is not None and not partial and not line['ambiguous'] and not disagrees and not use_track:
+        _w = src_wrists_px(k)
+        _ti2 = round(source_frame30(k))
+        if _w and FB is not None and _ti2 < len(FB):
+            _bh = float(FB[_ti2, 3] - FB[_ti2, 1])
+            _runs = fist_runs(frame, *line['ends'])
+            if _runs:
+                # A fist on the weapon covers its wood: where the colour along the line breaks off (本多 Cast 60: at 0.85,
+                # the left fist; the open right palm above the shaft does not cover it). Each break goes to the nearer
+                # wrist; one break with both wrists by it is a two-hand grip. FlowHMR's own wrists sit 60-125 px off
+                # there, too far to tell a palm over the shaft from the fist by distance alone.
+                _e0, _e1 = (np.asarray(e_, np.float64) for e_ in line['ends'])
+                # A wrist within 40% of the box of any break is on the weapon too: two hands on a hilt or on a rifle's
+                # stock and fore-end sit 50-125 px off FlowHMR's wrists and 0.1-0.3 of the box apart (B 2026-11-18:
+                # 雜賀 Idle / Hit, 佐佐木 Hit, 伊達 Move read one hand at 25%); the free hand of 本多 / 雜賀 Cast is 0.7 off.
+                # A break with no wrist within 15% of the box is not a hand (伊達 Move 30-54: a break at the blade's
+                # far end, 0.95, both wrists 300 px off, read the left hand; 巡檢 2026-11-18). One hand only where the
+                # other wrist is 40% of the box and twice as far off; else both (within 40%) or undecided.
+                # 25%, not 15%: 真田 FlameFangs, a spear thrust held wide, lost the far hand's break at 15% and read one hand.
+                _all = [_e0 + t_ * (_e1 - _e0) for t_ in _runs]
+                _rps = [rp_ for rp_ in _all if min(float(np.linalg.norm(np.asarray(p_) - rp_)) for p_ in _w.values()) < 0.25 * _bh]
+                fists_t = [round(t_, 3) for t_, rp_ in zip(_runs, _all) if min(float(np.linalg.norm(np.asarray(p_) - rp_)) for p_ in _w.values()) < 0.25 * _bh]
+                _runs = _runs if _rps else []
+            if _runs:
+                _near = {s_: min(float(np.linalg.norm(np.asarray(p_) - rp_)) for rp_ in _rps) for s_, p_ in _w.items()}
+                _d = sorted((v_, s_) for s_, v_ in _near.items())
+                _other_on = min(float(np.linalg.norm(np.asarray(_w[_d[1][1]]) - rp_)) for rp_ in _all) < 0.25 * _bh
+                if _d[1][0] < 0.40 * _bh or _other_on:
+                    hold_src = sorted(s_ for _, s_ in _d)
+                elif _d[1][0] >= 2.0 * _d[0][0]:
+                    hold_src = [_d[0][1]]
+                else:
+                    hold_src = []
+            else:
+                _ds = sorted((seg_dist2(p_, *line['ends']), s_) for s_, p_ in _w.items())
+                # No break (a hilt inside the fist at the line's end): the nearer wrist within a tenth of the box, the
+                # other 2.5 times as far and 40% of the box off at least (雜賀 Cast 90: left 39 px, right 423; two hands
+                # on a hilt, 淺井 Attack2 0 and 佐佐木 Attack2 6, read one hand at 8%: FlowHMR's wrists sit 50-125 px off).
+                # Both wrists a quarter of the box off the whole line: nobody holds it (雜賀 Death 33-36, the gun dropped
+                # on the floor; 火槍 session 2026-11-18). The game's hand keeps its weapon, so the arm is not compared.
+                weapon_free = _ds[0][0] > 0.25 * _bh
+                if _ds[0][0] < 0.10 * _bh:
+                    hold_src = [_ds[0][1]] if _ds[1][0] > max(2.5 * _ds[0][0], 0.40 * _bh) else sorted(s_ for _, s_ in _ds)
+                else:
+                    hold_src = []
+        _bn = armed[str(k)].get('bones') or {}
+        if all(h_ in _bn for h_ in ('hand_r', 'hand_l')):
+            # Each game hand's place along the weapon (0 at min_x, 1 at max_x), for the hands' spacing against the fists.
+            _a0, _a1 = np.asarray(armed[str(k)]['min_x'], np.float64), np.asarray(armed[str(k)]['max_x'], np.float64)
+            _ax = _a1 - _a0
+            hands_game_t = {h_[-1]: round(float(np.dot(np.asarray(_bn[h_]['p'], np.float64) - _a0, _ax) / max(float(np.dot(_ax, _ax)), 1e-9)), 3)
+                            for h_ in ('hand_l', 'hand_r')}
+            # The game's weapon hand: the bone it hangs on (listed first), not the nearest (a pole's other hand).
+            hold_game = [_gh[-1]]
+        hand_wrong = bool(hold_src is not None and hold_game and len(hold_src) == 1 and hold_src[0] not in hold_game)
+    if weapon_free:
+        hand_low = False
+    if hand_low:
+        status = 'fail'
+    status_before_hand = status
+    if hand_wrong:
+        status = 'fail'
+    rows.append({'status_before_hand': status_before_hand,'clip_frame': k, 'source_frame': si, 'source_deg': None if sa is None else round(sa, 1),
+                 'hand_height_source': None if hh_src is None else round(hh_src, 3), 'hand_height_game': None if hh_game is None else round(hh_game, 3),
+                 'hand_height_off': None if hh_off is None else round(hh_off, 3), 'hand_height_bad': hand_low,
+                 'arm_raise_source_deg': None if arm_src is None else round(arm_src, 1), 'arm_raise_game_deg': None if arm_game is None else round(arm_game, 1),
+                 'arm_raise_off_deg': None if arm_off is None else round(arm_off, 1),
+                 'holding_hands_source': hold_src, 'holding_hands_game': hold_game, 'fists_source_t': fists_t, 'hands_game_t': hands_game_t, 'holding_hand_wrong': hand_wrong, 'weapon_free_source': weapon_free,
                  'game_deg': None if ga is None else round(ga, 1), 'diff_deg': None if d is None else round(d, 1), 'status': status,
                  'limit_deg': round(lim, 1), 'diff_min_deg': None if lo is None else round(lo, 1), 'diff_max_deg': None if hi is None else round(hi, 1),
                  'source_from': ('track:' + str(thow) + (' (picture disagreed)' if disagrees else '')) if use_track else ('picture' if line else None),
@@ -963,6 +1216,10 @@ for k in picks:
         verdict += f'　【刀尖反了】刀尖方向差 {tip_diff:.0f}°'
     if tip_uncertain:
         verdict += '　【注意】刀尖哪端：追蹤和握把位置說法不同，請人工確認'
+    if hand_wrong:
+        verdict += f'　【持武器手不同】原片 {"右" if hold_src[0] == "r" else "左"}手、遊戲 {"、".join("右" if h_ == "r" else "左" for h_ in hold_game)}手'
+    if hand_low:
+        verdict += f'　【抬手角度不符】遊戲手{"低" if arm_off < 0 else "高"} {abs(arm_off):.0f}°（肩到腕離正下方：原片 {arm_src:.0f}°、遊戲 {arm_game:.0f}°）'
     view = f'  輪廓最吻合視角 {VIEW["best_yaw_deg"]}°（重疊 {VIEW["iou"]:.2f}）' if VIEW else ''
     dr.text((10, 4), f'{a.name}  片段第 {k} 格（{k / fps:.1f} 秒，原片第 {si} 格）  {verdict}{view}', font=font(22), fill=(255, 255, 255))
     txt = f'原片 {sa:.1f}°' if sa is not None else '原片 —'
@@ -991,6 +1248,221 @@ with open(os.path.join(a.out, f'{a.name}_檢核.csv'), 'w', newline='', encoding
     wr = csv.DictWriter(fh, fieldnames=list(rows[0].keys()))
     wr.writeheader()
     wr.writerows(rows)
+# 持武器手: one frame alone is FlowHMR's wrist projection, not a change of hands (真田 FlameFangs 12, a spear held wide;
+# 巡檢 2026-11-18): a wrong hand fails only with a checked neighbour wrong too; alone it is noted and the frame keeps
+# its other verdicts.
+for i_, r_ in enumerate(rows):
+    if r_['holding_hand_wrong'] and not any(0 <= j_ < len(rows) and rows[j_]['holding_hand_wrong'] for j_ in (i_ - 1, i_ + 1)):
+        r_['holding_hand_wrong'] = False
+        r_['holding_hand_alone'] = True
+        if not r_['hand_height_bad']:
+            r_['status'] = r_['status_before_hand']
+# ---- 身體姿勢比對 (巡檢 / 弓 session 2026-11-18, 本多 Critical「這幀武器對了 動作錯誤」: the blade within 0.1 degrees,
+# the body a deep side lunge in the video and square to the camera, hands at the chest, in the game). Per checked frame,
+# 身體姿勢 (使用者 2026-11-18 退件本多 Critical「這幀武器對了 動作錯誤」): the source's body against the game's, each
+# checked frame past the start blend. Two checked frames in a row body_bad fail the clip.
+# What judges (--body-pic, 0.45): the source picture's own 2D joints (SAM-3D-Body on the 30 fps frame with FlowHMR's box and
+# camera, scripts/flowhmr_sam2d.py, cached in target/flowhmr/sam2d/) against the game's bones projected by the diag camera.
+# Each limb (upper arm, forearm, thigh, shin) as its picture vector over its longest in the clip on that side (a chibi's
+# short arm against the person's; a limb turned to the lens shortens on its own picture), the shoulder and hip lines over
+# the torso's longest; source against game, the length of the difference: 0 the same, 0.45 about a quarter turn of a
+# full-length limb or the same direction at half length, 2 opposite.
+#   Why the picture: FlowHMR's 3D joints follow the person but guess the depth of a forearm that points at the lens, and the
+#   game's hands are put on the weapon after it; against FlowHMR every supporting arm read wrong (雜賀 Idle / Aim*), and
+#   its joints projected through the prop track's camera sit 50-125 px off. SAM-3D-Body's joints sit on the picture.
+#   Why 0.45: 本多 Critical's front forearm reaches out along the spear on the source and folds to the chest in the game,
+#   0.5-0.9 over frames 33-60 and at 6, the frame the user sent back (the other limbs 0.03-0.31); its elbow angle is the
+#   same in 3D (133° against 135°) and the weapon's direction in the torso frame 7° off, so nothing 3D sees it.
+#   The same reading finds a supporting hand that hangs off a two-hand grip (佐佐木 Idle, 淺井 Attack2: the source's two
+#   hands on the hilt, the game's left hand at the belt) and a gun held at the chest where the source's hangs at the hip.
+# Reference only, in the rows (FlowHMR 3D): body (hands apart over the arms, stride over the legs, elbow/shoulder/hip/knee
+# angles, the facing ratio), body_dir_deg (each limb's 3D direction in its camera frame), body_plane (its picture-plane
+# part), body_ref_over (what --body-hands/-stride/-angle/-plane would have flagged).
+SRC_J = {'pelvis': 0, 'hip_l': 1, 'hip_r': 2, 'knee_l': 4, 'knee_r': 5, 'ankle_l': 7, 'ankle_r': 8, 'neck': 12, 'head': 15,
+         'sh_l': 16, 'sh_r': 17, 'el_l': 18, 'el_r': 19, 'wr_l': 20, 'wr_r': 21}
+GAME_B = {'pelvis': 'pelvis', 'hip_l': 'thigh_l', 'hip_r': 'thigh_r', 'knee_l': 'calf_l', 'knee_r': 'calf_r', 'ankle_l': 'foot_l',
+          'ankle_r': 'foot_r', 'neck': 'neck_01', 'head': 'head', 'sh_l': 'upperarm_l', 'sh_r': 'upperarm_r', 'el_l': 'lowerarm_l',
+          'el_r': 'lowerarm_r', 'wr_l': 'hand_l', 'wr_r': 'hand_r'}
+
+
+def _swap(name):
+    return name[:-2] + ('_r' if name.endswith('_l') else '_l') if name[-2:] in ('_l', '_r') else name
+
+
+def src_body(k):
+    # FlowHMR's joints, keyed by the game's side (a mirrored source's left is the game's right): 3D and on the picture.
+    if FJ is None or TRACK_CAM is None or FK is None:
+        return None
+    ti = round(source_frame30(k))
+    if ti >= len(FJ):
+        return None
+    yaw, pitch, cx, cy, cz = TRACK_CAM
+    c_, s_, cp_, sp_ = math.cos(yaw), math.sin(yaw), math.cos(pitch), math.sin(pitch)
+    r_ = (np.array([[1, 0, 0], [0, cp_, -sp_], [0, sp_, cp_]]) @ np.array([[-1, 0, 0], [0, -1, 0], [0, 0, 1]], float)
+          @ np.array([[c_, 0, s_], [0, 1, 0], [-s_, 0, c_]]))
+    j3, j2 = {}, {}
+    for name, idx in SRC_J.items():
+        key = _swap(name) if mirror else name
+        p3 = np.asarray(FJ[ti, idx], np.float64)
+        x_ = (p3 - np.array([cx, cy, cz])) @ r_.T
+        if x_[2] <= 0:
+            return None
+        uv = x_[:2] / x_[2] * np.array([FK[0, 0], FK[1, 1]]) + np.array([FK[0, 2], FK[1, 2]])
+        j3[key] = p3
+        j2[key] = np.array([source[0].shape[1] - uv[0], uv[1]]) if mirror else uv
+    j3['_fwd'] = r_[2]
+    # The camera's right, up and view directions in FlowHMR's frame (the picture's x right, y down); a mirrored source's
+    # right is the picture's left.
+    j3['_cam'] = np.stack([-r_[0] if mirror else r_[0], -r_[1], r_[2]])
+    return j3, j2
+
+
+def game_body(k):
+    bn = armed[str(k)].get('bones') or {}
+    if not all(b in bn for b in GAME_B.values()):
+        return None
+    j3, j2 = {}, {}
+    for name, b in GAME_B.items():
+        j3[name] = np.asarray(bn[b]['p'], np.float64)
+        q = project(bn[b]['p'])
+        if q is None:
+            return None
+        j2[name] = np.asarray(q, np.float64)
+    j3['_fwd'] = np.asarray(cam['x'], np.float64)
+    j3['_cam'] = np.stack([np.asarray(cam['y'], np.float64), np.asarray(cam['z'], np.float64), np.asarray(cam['x'], np.float64)])
+    return j3, j2
+
+
+def _ang(u, v):
+    nu, nv = np.linalg.norm(u), np.linalg.norm(v)
+    if nu < 1e-9 or nv < 1e-9:
+        return None
+    return math.degrees(math.acos(max(-1.0, min(1.0, float(np.dot(u, v) / (nu * nv))))))
+
+
+def body_metrics(j3, j2):
+    # Proportion-free (本多 Critical calibration, B 2026-11-18): over the body's height a chibi hero's short legs and big head
+    # read the hands 0.80 apart against the video's 0.83 where the hero's were half as far. So: facing as the picture's
+    # width over the 3D width (|cos| of the turn from the camera, 1 square on, 0 side-on), the hands apart over the
+    # two arms' length, the stride over the two legs' length.
+    L = lambda a_, b_: float(np.linalg.norm(j3[a_] - j3[b_]))
+    arms = L('sh_l', 'el_l') + L('el_l', 'wr_l') + L('sh_r', 'el_r') + L('el_r', 'wr_r')
+    legs = L('hip_l', 'knee_l') + L('knee_l', 'ankle_l') + L('hip_r', 'knee_r') + L('knee_r', 'ankle_r')
+    if arms < 1e-6 or legs < 1e-6 or L('sh_l', 'sh_r') < 1e-6 or L('hip_l', 'hip_r') < 1e-6:
+        return None
+    # Facing: how much of the shoulder (hip) line lies across the camera, sqrt(1 - (line . view)^2) in 3D with each
+    # camera's own view direction (1 square on, 0 side-on); the picture's width over the height saturated at 1.
+    fwd = j3['_fwd'] / (np.linalg.norm(j3['_fwd']) or 1.0)
+    def face(a_, b_):
+        u = (j3[a_] - j3[b_]) / L(a_, b_)
+        return math.sqrt(max(0.0, 1.0 - float(np.dot(u, fwd)) ** 2))
+    down = j3['pelvis'] - j3['neck']
+    out = {'shoulder_w': face('sh_l', 'sh_r'), 'hip_w': face('hip_l', 'hip_r'), 'hands': L('wr_l', 'wr_r') / arms, 'stride': L('ankle_l', 'ankle_r') / legs}
+    for s_ in ('l', 'r'):
+        out['elbow_' + s_] = _ang(j3['sh_' + s_] - j3['el_' + s_], j3['wr_' + s_] - j3['el_' + s_])
+        out['shoulder_' + s_] = _ang(j3['el_' + s_] - j3['sh_' + s_], down)
+        out['hip_' + s_] = _ang(j3['knee_' + s_] - j3['hip_' + s_], down)
+        out['knee_' + s_] = _ang(j3['hip_' + s_] - j3['knee_' + s_], j3['ankle_' + s_] - j3['knee_' + s_])
+    # Each limb's direction in its own camera's right/up/view frame (unit vectors; compared as the angle between them).
+    out['_dirs'] = {}
+    for nm_, (a_, b_) in BODY_SEGS.items():
+        v_ = j3[b_] - j3[a_]
+        nv_ = np.linalg.norm(v_)
+        out['_dirs'][nm_] = None if nv_ < 1e-9 else j3['_cam'] @ (v_ / nv_)
+    return out
+
+
+BODY_SEGS = {'upperarm_l': ('sh_l', 'el_l'), 'forearm_l': ('el_l', 'wr_l'), 'upperarm_r': ('sh_r', 'el_r'), 'forearm_r': ('el_r', 'wr_r'),
+             'thigh_l': ('hip_l', 'knee_l'), 'shin_l': ('knee_l', 'ankle_l'), 'thigh_r': ('hip_r', 'knee_r'), 'shin_r': ('knee_r', 'ankle_r'),
+             'shoulders': ('sh_l', 'sh_r'), 'hips': ('hip_l', 'hip_r')}
+# The facing ratio (shoulder_w, hip_w) is kept for reference only: sin of the turn from the camera, it reads 伊達 Move's
+# 14° against 4° near side-on as 0.24 against 0.07. The shoulder and hip lines' directions in BODY_SEGS judge the facing.
+BODY_RATIO = {'hands': a.body_hands, 'stride': a.body_stride}
+BODY_ANGLES = ('elbow_l', 'elbow_r', 'shoulder_l', 'shoulder_r', 'hip_l', 'hip_r', 'knee_l', 'knee_r')
+# The source picture's own 2D joints (SAM-3D-Body, scripts/flowhmr_sam2d.py, cached per clip) against the game's bones on
+# its picture: what judges the frame. FlowHMR's 3D joints above are kept for reference.
+import subprocess
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import flowhmr_sam2d
+_sam_frames = sorted({round(source_frame30(r_['clip_frame'])) for r_ in rows})
+SAM2D = flowhmr_sam2d.load(a.name)
+if any(str(t_) not in SAM2D for t_ in _sam_frames) and not a.no_sam2d:
+    subprocess.run([sys.executable, '-I', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'flowhmr_sam2d.py'), '--name', a.name,
+                    '--frames', ','.join(str(t_) for t_ in _sam_frames)], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    SAM2D = flowhmr_sam2d.load(a.name)
+
+
+def src_pic(k):
+    p_ = SAM2D.get(str(round(source_frame30(k))))
+    if not p_:
+        return None
+    w_ = source[0].shape[1]
+    # A mirrored source: the picture flipped, the person's left is the game's right.
+    return {(_swap(n_) if mirror else n_): np.array([w_ - v_[0], v_[1]] if mirror else v_, np.float64) for n_, v_ in p_.items()}
+
+
+_pic = {}
+for r_ in rows:
+    k_ = r_['clip_frame']
+    gb_ = game_body(k_)
+    sp_ = src_pic(k_)
+    if gb_ and sp_ and all(n_ in sp_ for ab_ in BODY_SEGS.values() for n_ in ab_):
+        _pic[k_] = ({nm_: sp_[b_] - sp_[a_] for nm_, (a_, b_) in BODY_SEGS.items()},
+                    {nm_: gb_[1][b_] - gb_[1][a_] for nm_, (a_, b_) in BODY_SEGS.items()})
+# Each limb over its longest on that side's picture in the clip (a chibi hero's short arm against the person's long one;
+# a limb that turns toward the lens shortens on its own picture).
+# The shoulder and hip lines over the torso's longest instead (neck to the hips' middle): side-on they are a few pixels long
+# and their own longest made noise of them (佐佐木 Move walking side-on: the hips at 0.97).
+_torso = {}
+for k_ in _pic:
+    sp_, gb_ = src_pic(k_), game_body(k_)
+    for side_, q_ in ((0, sp_), (1, gb_[1])):
+        _torso.setdefault(side_, []).append(float(np.linalg.norm(q_['neck'] - (q_['hip_l'] + q_['hip_r']) / 2)))
+_full = {}
+for side_ in (0, 1):
+    for nm_ in BODY_SEGS:
+        _full[side_, nm_] = (max(_torso.get(side_) or [0.0]) if nm_ in ('shoulders', 'hips')
+                             else max([float(np.linalg.norm(v_[side_][nm_])) for v_ in _pic.values()] or [0.0]))
+for r_ in rows:
+    k_ = r_['clip_frame']
+    sb_, gb_ = src_body(k_), game_body(k_)
+    ms_ = body_metrics(*sb_) if sb_ else None
+    mg_ = body_metrics(*gb_) if gb_ else None
+    r_['body'] = None
+    r_['body_bad'] = False
+    r_['body_pic'] = None
+    if ms_ and mg_:
+        over = [m_ for m_, lim_ in BODY_RATIO.items() if abs(mg_[m_] - ms_[m_]) > lim_]
+        ang_over = [m_ for m_ in BODY_ANGLES if ms_[m_] is not None and mg_[m_] is not None and abs(mg_[m_] - ms_[m_]) > a.body_angle]
+        dirs_, plane_ = {}, {}
+        for nm_ in BODY_SEGS:
+            u_, v_ = ms_['_dirs'][nm_], mg_['_dirs'][nm_]
+            dirs_[nm_] = None if u_ is None or v_ is None else math.degrees(math.acos(max(-1.0, min(1.0, float(np.dot(u_, v_))))))
+            plane_[nm_] = None if u_ is None or v_ is None else float(np.linalg.norm(u_[:2] - v_[:2]))
+        r_['body_plane'] = {nm_: None if d_ is None else round(d_, 3) for nm_, d_ in plane_.items()}
+        r_['body'] = {m_: [None if ms_[m_] is None else round(ms_[m_], 3), None if mg_[m_] is None else round(mg_[m_], 3)] for m_ in ms_ if m_ != '_dirs'}
+        r_['body_dir_deg'] = {nm_: None if d_ is None else round(d_, 1) for nm_, d_ in dirs_.items()}
+        r_['body_ref_over'] = over + (ang_over if len(ang_over) >= a.body_angles_min else []) +             ['plane:' + nm_ for nm_, d_ in plane_.items() if d_ is not None and d_ > a.body_plane]
+    if k_ in _pic:
+        pic_ = {}
+        for nm_ in BODY_SEGS:
+            fs_, fg_ = _full[0, nm_], _full[1, nm_]
+            if fs_ < 1e-6 or fg_ < 1e-6:
+                continue
+            pic_[nm_] = float(np.linalg.norm(_pic[k_][0][nm_] / fs_ - _pic[k_][1][nm_] / fg_))
+        r_['body_pic'] = {nm_: round(d_, 3) for nm_, d_ in pic_.items()}
+        r_['body_over'] = [nm_ for nm_, d_ in pic_.items() if d_ > a.body_pic]
+        # 合成放箭後不比對 (弓 session 2026-11-18, 玉子 Attack 33/36: the string arm opened by the synthesized release
+        # against the video's arm still at the cheek, a difference made on purpose): past release_after the string hand's
+        # arm (the hand the bow does not hang on) is left out; the rest of the body is still judged.
+        if RELEASE_AFTER is not None and source_frame30(k_) > RELEASE_AFTER:
+            _bh = next((h_ for h_ in ((armed.get(str(k_)) or {}).get('bones') or {}) if h_ in ('hand_r', 'hand_l')), None)
+            if _bh:
+                _ss = 'r' if _bh == 'hand_l' else 'l'
+                r_['body_release_skipped'] = ['upperarm_' + _ss, 'forearm_' + _ss]
+                r_['body_over'] = [nm_ for nm_ in r_['body_over'] if nm_ not in r_['body_release_skipped']]
+        r_['body_bad'] = bool(k_ >= BLEND_OUT and r_['body_over'])
 fails = [r for r in rows if r['status'] == 'fail']
 unsure = [r for r in rows if r['status'] in ('ambiguous', 'partial', 'view_sensitive', 'no_source_line')]
 summary = {'clip': a.name, 'hero': a.hero, 'limit_deg': a.limit, 'checked': len(rows),
@@ -1000,6 +1472,13 @@ summary = {'clip': a.name, 'hero': a.hero, 'limit_deg': a.limit, 'checked': len(
            'passed_at_view_frames': [r['clip_frame'] for r in rows if r['status'] == 'pass_view'],
            'failed_frames': [r['clip_frame'] for r in fails], 'recoil_frames': [r['clip_frame'] for r in rows if r['status'] == 'recoil'], 'unsure_frames': [r['clip_frame'] for r in unsure],
            'wrist_over_frames': [r['clip_frame'] for r in rows if r['wrist_over']],
+           'hand_height_frames': [r['clip_frame'] for r in rows if r['hand_height_bad']], 'hand_height_tol': a.hand_height, 'arm_raise_tol_deg': a.arm_raise, 'start_blend_frames': round(BLEND_OUT, 1),
+           'hand_height_checked': sum(1 for r in rows if r['hand_height_off'] is not None),
+           'wrong_hand_frames': [r['clip_frame'] for r in rows if r['holding_hand_wrong']],
+           'wrong_hand_alone_frames': [r['clip_frame'] for r in rows if r.get('holding_hand_alone')],
+           'grip_hand_frames': {str(r['clip_frame']): ('?' if not r['holding_hands_source'] else ('both' if len(r['holding_hands_source']) == 2
+                                else r['holding_hands_source'][0].upper())) for r in rows},
+           'holding_hand_checked': sum(1 for r in rows if r['holding_hands_source'] is not None and r['holding_hands_game']),
            'wrist_limits_deg': {'bend': a.wrist_bend, 'twist': a.wrist_twist},
            'string_away_frames': [r['clip_frame'] for r in rows if r['string_away']],
            'string_to_chest_deg_max': max((r['string_to_chest_deg'] for r in rows if r['string_to_chest_deg'] is not None), default=None),
@@ -1014,6 +1493,14 @@ summary = {'clip': a.name, 'hero': a.hero, 'limit_deg': a.limit, 'checked': len(
 soft = sorted(set(summary['passed_at_view_frames']) | set(summary['picture_disagreed_frames']) | set(summary['end_on_frames'])
               | set(summary['tip_uncertain_frames']))
 reasons = []
+# A diag older than the clip's synth (mirror on or off, B 2026-11-18: 雜賀/本多 Cast turned mirrored at 10:49 against a
+# 02:34 render) checks the new source against the old game: every side and hand reads wrong. Re-render first.
+# Likewise a bake newer than the diag (雜賀 Attack3 re-shot and baked 10:53 against a 02:31 render).
+_rj = os.path.getmtime(os.path.join(frames_dir, 'render.json'))
+if os.path.isfile(synth) and os.path.getmtime(synth) > _rj:
+    reasons.append('diag 比 motions/<片>.synth.json 舊（鏡像設定改過），原片和遊戲對不上，請先重新 render diag')
+elif os.path.getmtime(os.path.join(WORK, 'baked', a.name + '.json')) > _rj:
+    reasons.append('diag 比 baked/<片>.json 舊（重新 bake 過），遊戲動作不是現在這份，請先重新 render diag')
 # Size and grip over the frames that could measure them (three at least; fewer leave it to another clip of the hero).
 _lens = [r['source_len_m'] for r in rows if r['source_len_m'] is not None]
 _sg = [r['source_grip_share'] for r in rows if r['source_grip_share'] is not None]
@@ -1057,9 +1544,14 @@ try:
     _pool = json.load(open(_pool_path, encoding='utf-8'))
 except (OSError, ValueError):
     _pool = {}
-if size['source_ratio'] is not None:
-    _pool[a.name] = {'source_ratio': size['source_ratio'], 'frames': size['frames'], 'judged_alone': size['size_pass'] is not None,
-                     'frame_ratios': [round(x / SRC_HEAD, 3) for x in _lens]}
+# A clip re-shot or re-checked without a measurable length drops its old entry (火槍 session 2026-11-18: 雜賀 Cast's old
+# mirrored take, its ends read backwards, stayed in the pool after the re-shoot).
+if size['source_ratio'] is not None or a.name in _pool:
+    if size['source_ratio'] is not None:
+        _pool[a.name] = {'source_ratio': size['source_ratio'], 'frames': size['frames'], 'judged_alone': size['size_pass'] is not None,
+                         'frame_ratios': [round(x / SRC_HEAD, 3) for x in _lens]}
+    else:
+        _pool.pop(a.name, None)
     os.makedirs(os.path.dirname(_pool_path), exist_ok=True)
     _tmp = _pool_path + f'.{os.getpid()}.tmp'
     json.dump(_pool, open(_tmp, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
@@ -1070,8 +1562,11 @@ if size['source_ratio'] is not None:
 # with none, the 90th percentile over every frame of the hero's clips, three clips at least.
 _alone = [v['source_ratio'] for v in _pool.values() if v.get('judged_alone')]
 _hr = _how = None
+# The judged clips' frames pooled at their 90th percentile, not the clips' median: a judged clip can still lie foreshortened
+# (雜賀 SaikaCorps 0.27 against Death 0.57 put the median at 0.45, +14%).
+_alone_fr = [x for v in _pool.values() if v.get('judged_alone') for x in v.get('frame_ratios', [v['source_ratio']])]
 if _alone:
-    _hr, _how = float(np.median(_alone)), f'{len(_alone)} 支可單獨判的片的中位數'
+    _hr, _how = float(np.percentile(_alone_fr, 90)), f'{len(_alone)} 支可單獨判的片所有格的 90 百分位'
 elif len(_pool) >= a.size_pool_min:
     _hr = float(np.percentile([x for v in _pool.values() for x in v.get('frame_ratios', [v['source_ratio']])], 90))
     _how = f'{len(_pool)} 支片所有格的 90 百分位'
@@ -1204,6 +1699,18 @@ _unver = sorted(set(soft) | set(summary['unsure_frames']))
 summary['unverified_frames'] = _unver
 if len(soft) <= a.soft_max * len(rows) + 1e-9 and len(_unver) > a.soft_max * len(rows) + 1e-9:
     reasons.append(f"未確認格（軟格＋待確認）{len(_unver)} 格，超過 {a.soft_max:.0%}（{_unver}），要人工看並排影片或修追蹤")
+# 身體姿勢: two checked frames in a row body_bad fail the clip (the start's ease from the idle is not judged).
+_bb = [r['clip_frame'] for r in rows if r.get('body_bad')]
+_bb_run = [r['clip_frame'] for i, r in enumerate(rows) if r.get('body_bad') and any(0 <= j < len(rows) and rows[j].get('body_bad') for j in (i - 1, i + 1))]
+summary['body_bad_frames'] = _bb
+summary['body_checked'] = sum(1 for r in rows if r.get('body_pic'))
+summary['body_release_after'] = RELEASE_AFTER
+summary['body_release_skipped_frames'] = [r['clip_frame'] for r in rows if r.get('body_release_skipped')]
+summary['body_limits'] = {'facing': a.body_facing, 'hands': a.body_hands, 'stride': a.body_stride, 'angle_deg': a.body_angle, 'angles_min': a.body_angles_min, 'limb_plane': a.body_plane, 'limb_picture': a.body_pic, 'judged_by': 'limb_picture'}
+if _bb_run:
+    reasons.append(f"身體姿勢不符：連續的檢查格 {_bb_run}（原片 2D 關節對遊戲畫面，四肢或肩、髖線的方向超過門檻），武器對了動作不對")
+if summary['body_release_skipped_frames']:
+    print(f"body: 合成放箭後不比對拉弦手手臂 {summary['body_release_skipped_frames']}（release_after {RELEASE_AFTER:g}）")
 summary.update({'prop_colors': {'shaft': SHAFT, 'tip': TIP, 'from': 'arg' if a.prop_color is not None else ('json' if _COLORS else 'wood')}, 'soft_frames': soft, 'clip_pass': not reasons, 'clip_reasons': reasons, 'source_video': SOURCE_VIDEO})
 json.dump({'summary': summary, 'rows': rows}, open(os.path.join(a.out, f'{a.name}_檢核.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 print(f"weapon check {a.name}: {summary['passed']}/{len(rows)} pass (at FlowHMR's view only: {summary['passed_at_view_frames']}), fail {summary['failed_frames']}, unsure {summary['unsure_frames']}, "
