@@ -1133,6 +1133,23 @@ def track_line():
         a, b = plane_basis(o, i)
         T = torso(J[i])
         rows, costs, t2 = [], [], []
+        # Both fists on a spear (the free hand on its line on the picture, the wrists apart): the spear runs along the
+        # captured wrists, so it leans toward or away from the camera as their line does (長槍 session 2026-11-18: 本多
+        # Attack3 83-92, a two-handed downward thrust side-on, read 44-46 degrees toward the camera from a stretch the
+        # hands cover while the wrists lean 8-13; the game's spear leaned with it and the left hand counted as let go).
+        hand_lean = None
+        if args.kind == 'spear':
+            lh_ = o['hands'][1] - o['grip_px']
+            perp_ = abs(float(np.dot(lh_, (-o['u'][1], o['u'][0]))))
+            hw_ = to_cam(CAM, J[i, [GRIP_J, FREE_J]])
+            hd_ = hw_[1] - hw_[0]
+            ha_, hb_ = float(np.dot(hd_, a)), float(np.dot(hd_, b))
+            if perp_ < 0.05 * o['box_h'] and math.hypot(ha_, hb_) > 0.2 and abs(ha_) > 0.05:
+                hand_lean = math.atan2(hb_ * math.copysign(1.0, ha_), abs(ha_))
+                # Only wrists lying near the picture plane: their depth decides no more than that the spear lies across
+                # the picture too (a steeper wrist line from FlowHMR's depth turned 本多 Rouse / 真田 Cast end over end).
+                if abs(hand_lean) > math.radians(20):
+                    hand_lean = None
         for side in (1, -1):
             e_tip, e_butt = o['ext'] if side == 1 else o['ext'][::-1]
             # The whole line's length, not the runs out from the grip (a grip read off the line made those 0 and the prop
@@ -1210,6 +1227,10 @@ def track_line():
                 if tip_decided(o) and (tip_decided(o) > 0) != (side == 1):
                     # The tip's own colour at the other end (flowhmr_prop_colors.json).
                     cost += 50.0
+                if hand_lean is not None:
+                    # No steeper than the wrists' line and 10 degrees: only how far it leans, not which way or which end is
+                    # the tip (a signed pull flipped 真田 Attack2's tip end over end), up to 2.0.
+                    cost += min(2.0, 2.0 * max(0.0, abs(phi) - abs(hand_lean) - math.radians(10)) ** 2)
                 if args.kind == 'spear' and not TIP_COLOR:
                     # The pointed head seen on one end (spear_heads) is the tip: weighs more than which side is longer
                     # (the hands slide anywhere along a 3 m spear).
