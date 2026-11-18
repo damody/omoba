@@ -71,8 +71,12 @@ return function(E)
           from = 140, to = edge, ease = "out", rot = "random", color = L.tint(3.0, F.FADE) }),
         F.shape({ name = "NE_Edge", comment = "Edge ring at the border, held 0.8 s: the slowed zone.", material = "gen_shape_ring", face = "ground", z = 27, life = 0.85,
           at = 0.12, from = edge * 0.96, to = edge, ease = "out", rot = "random", color = L.tint(2.2, "saturate(4.0 * " .. F.FADE .. ") * " .. F.FADE) }),
-        F.shape({ name = "NE_Cracks", comment = "5 cracks of red light lying on the floor through the spear, half the area long, 0.6 s (r2: full-length thin cracks read as scribbles).", material = "gen_shape_bolt", face = "ground",
-          z = 25, count = 5, life = { 0.45, 0.65 }, from = edge * 0.28, to = edge * 0.32, w = 0.18, h = 1.0, rot = "random", color = L.tint(2.2, F.FADE .. " * " .. F.FADE) }),
+        -- w7 (acceptance batch101 輕: centred on the slam at a random turn, 778-786 still drew long level lines across his
+        -- ankles): each crack lies along its own spoke, centred 280 cm out, so it runs out from 65-90 cm round the slam.
+        F.shape({ name = "NE_Cracks", comment = "5 cracks of red light running out on the floor from the slam, 380-430 cm long, 0.6 s (r2: full-length thin cracks read as scribbles).", material = "gen_shape_bolt", face = "axis",
+          place = "Position Particles.Position = hlsl { float3(cos(Particles.MaterialRandom * 6.2832), sin(Particles.MaterialRandom * 6.2832), 0.0) * 280.0 + float3(0.0, 0.0, 25.0) };",
+          spawn = { "Vector Particles.SpriteAlignment = hlsl { float3(cos(Particles.MaterialRandom * 6.2832), sin(Particles.MaterialRandom * 6.2832), 0.0) };", "Vector Particles.SpriteFacing = (0.0, 0.0, 1.0);" },
+          count = 5, life = { 0.45, 0.65 }, from = edge * 0.28, to = edge * 0.32, w = 0.18, h = 1.0, color = L.tint(2.2, F.FADE .. " * " .. F.FADE) }),
         -- r15 (acceptance-honda-r14 中 1: an untextured white blob is "brighter, not finer"): a small white-hot core (2 frames)
         -- inside red rays with a chipped edge (F.flare).
         F.shape({ name = "NE_Strike", comment = "White-hot core 90 cm at the spear, 2 frames, pulled 160 toward the camera.", material = "gen_shape_glow", z = 40, camera = 160, life = 0.07,
@@ -367,7 +371,7 @@ return function(E)
     end
     return L.system({
       name = "NS_gen_a07t_strongest",
-      comment = "A07 戰國最強 (redesign 2026-11-18, w6: floor cracks run out from his feet; w5: body bolts kept on the armour, upright; HDR <= 1.8): once a great bolt crashing on him with a shock ring; then red bolts crawling on his body, burning eyes, rising war aura, dark pulse; loops.",
+      comment = "A07 戰國最強 (redesign 2026-11-18, w7: no flat dark disc, burnt-crack scorch; w6: floor cracks run out from his feet; w5: body bolts kept on the armour, upright; HDR <= 1.8): once a great bolt crashing on him with a shock ring; then red bolts crawling on his body, burning eyes, rising war aura, dark pulse; loops.",
       props = { "Color Tint = (1.0, 0.06, 0.03, 1.0)", L.BODY_MESH },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-500.0, -500.0, -20.0, 500.0, 500.0, 900.0)",
@@ -376,7 +380,8 @@ return function(E)
         F.kamon({ clan = "honda", color = { 1.0, 0.7, 0.15 } }),
         -- The start (emitters that play once inside the looping system).
         gather(L, { name = "NE_AwakeGather", comment = "Once, the wind-up (前搖): 20 red streaks drawn into him from 420 cm over 0.15 s (7.6); w5: 90 cm long, stopping 70 cm out (batch91 輕 2: they crossed his legs as thin level lines).", n = 20, r = 420, z = 110, t = 0.15, len = 90, stop = 70 }),
-        F.dark({ z = 22, name = "NE_AwakeShade", comment = "Once: floor pressed dark 600 cm.", at = 0.1, from = 560, to = 620, life = 0.9, alpha = 0.6, rgb = IRON }),
+        -- w7 (acceptance batch91 / batch101 輕: a large untextured dark-brown glow behind him 772-799): the 600 cm pressed
+        -- dark disc is gone, and the scorch below is the burnt cracks (T_fx_crack_scorch, multiplied) instead of a flat disc.
         F.bolts({ name = "NE_AwakeBolt", comment = "Once: a great red bolt 900 cm crashing down on him at 0.15 s.", count = 1, at = 0.15, h = 900, w = 240, k = 4.1, life = { 0.22, 0.26 } }),
         F.bolts({ name = "NE_AwakeBolts", comment = "Once: 4 smaller bolts round him a beat later.", count = 4, at = 0.25, r = 200, h = 500, w = 130, k = 3.0 }),
         F.light({ name = "NE_AwakeLight", comment = "Once: the strike lights the ground red, 1100 cm, 0.3 s (7.6).", at = 0.15, z = 250, radius = 1100, life = 0.3, color = { 1.0, 0.1, 0.05 }, k = 7.0 }),
@@ -392,7 +397,7 @@ return function(E)
             ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(100.0, 185.0, Particles.NormalizedAge) * %s };"):format(L.S),
             L.color("float4(0.42, 0.12, 0.09, 0.6 * saturate(Particles.NormalizedAge * 6.0) * (1.0 - Particles.NormalizedAge))") } }),
         -- r15 7.6 ground: a scorch multiplied into the floor (M_OmFxDark), red cracks of light on it, rock dust pushed out.
-        L.ground({ name = "NE_AwakeScorch", comment = "Once: the floor scorched (multiply) 520 cm, 1.6 s.", material = "gen_dark_flat", life = 1.6, count = 1, at = 0.15, dur = 1.8,
+        L.ground({ name = "NE_AwakeScorch", comment = "Once: the floor scorched with burnt cracks (multiply) 520 cm, 1.6 s (w7: was a flat disc).", material = "gen_dark_quake", life = 1.6, count = 1, at = 0.15, dur = 1.8,
           from = 500, to = 520, z = 21, sort = -2, color = L.rgb(0.42, 0.3, 0.28, "saturate(Particles.Age / 0.05) * saturate((1.0 - Particles.NormalizedAge) * 2.5)") }),
         -- w6 (self-check of w5, 771-782: centred on him at a random turn, the cracks ran under his knees as long level
         -- red lines, batch91 輕 2): each crack now lies along its own spoke, centred 270 cm out, so its inner end stays
