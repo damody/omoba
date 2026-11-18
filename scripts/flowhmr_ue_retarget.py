@@ -1173,8 +1173,11 @@ def weapon_aim(anim, spec, aim):
                 if moved(k, want) <= lim:
                     return want
                 span = (want - fallback + 180.0) % 360.0 - 180.0
+                # The fallback past the limit too: nothing on the arc keeps the wrist, so the wanted roll stands
+                # (katana 2026-11-18, 佐佐木 Death 64-68, Critical2 26-30: returning the 15-degree step stair-stepped
+                # the edge 15-30 degrees a key where the measured edge turned 2-17 degrees a key).
                 if moved(k, fallback) > lim:
-                    return fallback
+                    return want
                 lo, hi = 0.0, 1.0
                 for _ in range(12):
                     mid = 0.5 * (lo + hi)
