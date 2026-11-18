@@ -534,7 +534,10 @@ function steps.render(name,movie,diag)
     for f in pairs(done.hero_probe)do frames[#frames+1]=math.tointeger(tonumber(f))end
     table.sort(frames)
   end
-  local out_dir=diag and p.join(WORK,'diag',(diag=='bind'and'bind'or name)..'-'..hero..(diag=='yaw'and'-yaw'or''))or p.join(WORK,movie and 'movie' or 'stills',name..'-'..hero);p.mkdir_p(out_dir)
+  -- --diag-root DIR: the diag renders somewhere else than target/flowhmr/diag (a before/after comparison that must not
+  -- overwrite what the other sessions' checks read, 巡檢 2026-11-18).
+  local diag_root=options['--diag-root']and p.absolute(options['--diag-root'],b.root)or p.join(WORK,'diag')
+  local out_dir=diag and p.join(diag_root,(diag=='bind'and'bind'or name)..'-'..hero..(diag=='yaw'and'-yaw'or''))or p.join(WORK,movie and 'movie' or 'stills',name..'-'..hero);p.mkdir_p(out_dir)
   local s=stamp();local plan_file=p.join(UE_PROJECT_DIR,'render-'..s..'.json')
   local plan={mode='render',movie=movie or nil,diag=diag,diag_yaw=tonumber(options['--diag-yaw']or''),library_head_cm=done.library_ref_head_cm,hero_head_cm=done.hero_ref_head_cm,hero=hero,frames=frames,hero_mesh=done.hero_mesh,library_mesh=done.library_mesh,source_clip=done.source_clip,
     retargeted_clip=done.retargeted_clip,out_dir=out_dir,result=p.join(out_dir,'render.json'),
