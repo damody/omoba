@@ -440,10 +440,15 @@ local function sorted(t)
   return keys
 end
 
+-- Effect images kept fully resident (NeverStream) instead of streamed: only where the streaming low mip shows
+-- (batch109: 元親 R's crack_core cuts the texture hard, so the blurred first mips drew as blobs for ~0.1 s).
+M.NEVER_STREAM = { crack_scorch = true }
+
 function M.spec(root)
   local textures = {}
   for _, id in ipairs(sorted(M.IMAGES)) do
-    textures[#textures + 1] = { id = "fx_" .. id, file = (root and (root .. "/") or "") .. M.ART .. "fx_" .. id .. ".png" }
+    textures[#textures + 1] = { id = "fx_" .. id, file = (root and (root .. "/") or "") .. M.ART .. "fx_" .. id .. ".png",
+      never_stream = M.NEVER_STREAM[id] or nil }
   end
   local meshes = {}
   for _, id in ipairs(sorted(M.MESHES)) do

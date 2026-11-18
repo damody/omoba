@@ -185,6 +185,9 @@ function M.classify(id, kind, row_text)
   else
     row.system = oneshot(lid, el, kind)
   end
+  -- batch108 (patrol 2026-11-18): silence is one violet look whoever casts it, so a cue drawn with it carries no tint of
+  -- its own (its colours are the system's; a15w_seal's gold and a35e_seal_flame's orange never showed).
+  if row.system == "NS_gen_silence" then row.tint = nil end
   return row
 end
 
@@ -207,7 +210,7 @@ end
 -- delays) is kept. A row with no effect field gets one.
 function M.patch_row(text, id, g)
   local path = ('"/Game/Omoba/VFX/Gen/%s.%s"'):format(g.system, g.system)
-  local tint = ("EffectTint=(R=%s,G=%s,B=%s,A=1)"):format(("%.3g"):format(g.tint[1]), ("%.3g"):format(g.tint[2]), ("%.3g"):format(g.tint[3]))
+  local tint = g.tint and ("EffectTint=(R=%s,G=%s,B=%s,A=1)"):format(("%.3g"):format(g.tint[1]), ("%.3g"):format(g.tint[2]), ("%.3g"):format(g.tint[3]))
   if not text then
     local f = { "Effect=" .. path, tint }
     if g.loop then f[#f + 1] = "bFxLoop=True" end

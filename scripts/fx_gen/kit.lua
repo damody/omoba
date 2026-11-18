@@ -409,7 +409,7 @@ function K.adebuff(L, o)
       life = 0.9, rate = 3, loop = "Infinite", camera = 40,
       spawn = { L.pos(0, 0, up and 40 or 200), "ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = 50.0);",
         ("AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, %s));"):format(up and "110.0" or "-110.0") },
-      update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 36.0 * %s };"):format(L.S), L.color(hue(L, o.col, (o.k or 1.0) * 3.0, PULSE)) } })
+      update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * %s * %s };"):format(L.num(o.symbol_size or 36), L.S), L.color(hue(L, o.col, (o.k or 1.0) * 3.0, PULSE)) } })
   end
   if o.v76 then for _, x in ipairs(K.v76_status(L, o.v76, o)) do e[#e + 1] = x end end
   return L.system({ name = o.name, comment = o.comment, props = tint(o.tint or { 1.0, 1.0, 1.0 }), loop = "Infinite", dur = 1.0, bounds = box(160, 260), emitters = e })
@@ -724,7 +724,10 @@ local function v76_burst(L, V, size, col, z)
         color = L.rgb(V.ground[1] * 0.6, V.ground[2] * 0.6, V.ground[3] * 0.6, F2.HOLD .. " * (1.0 - 0.5 * Particles.NormalizedAge)") })
     end
     e[#e + 1] = L.ground({ name = "NE_VBurnCracks", comment = "Cracks glowing dark orange in the burn, fading over 1.4 s (k4: the burn reads as burnt, not a hole).", material = V.burn_mat or "gen_crack",
-      life = V.ground_life or 1.4, count = 1, from = ground * 0.75, to = ground * 0.8, z = 4, rot = burn_rot, color = c(V.burn_col or V.cinder or { 2.2, 0.8, 0.2 }, 0.45, F2.HOLD .. " * (1.0 - Particles.NormalizedAge)") })
+      life = V.ground_life or 1.4, count = 1, from = ground * 0.75, to = ground * 0.8, z = 4, rot = burn_rot, color = c(V.burn_col or V.cinder or { 2.2, 0.8, 0.2 }, 0.45,
+        -- batch108 (b108 recording: a long linear fade left 元親's cracks half see-through, orange over the cyan river
+        -- mixed to peach): with burn_mat they stay opaque for the first 2/3 and fade over the last ~0.5 s.
+        V.burn_mat and "saturate(3.0 * (1.0 - Particles.NormalizedAge))" or (F2.HOLD .. " * (1.0 - Particles.NormalizedAge)")) })
     e[#e + 1] = embers(L, { name = "NE_VCinders", comment = "Dark-orange cinders glowing on the burn's edge, 1.2-1.8 s (7.6 residual on the ground; k4: more, bigger).", n = 26, r = ground * 0.4, size = { 8, 22 },
       speed = { 5, 25 }, up = 15, mat = "gen_alice_glow", col = V.cinder or { 2.2, 0.8, 0.2 }, k = 1.4, z = 6, life = { 1.2, 1.8 }, noise = 40 })
   end

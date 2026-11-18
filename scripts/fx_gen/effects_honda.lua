@@ -69,7 +69,9 @@ return function(E)
   -- the slowed zone reads. 1.2 s.
   E.a07e_red_thunder = function(L)
     local edge = radius(525) * 2 -- 1346 hero-cm across
-    local crack_place, crack_spawn = spokes(5, 140, edge * 0.32)
+    -- batch108 (acceptance-batch107 輕: the cracks started too far out to read as bursting from under him): inner end
+    -- 70 cm, at his feet; spokes stay odd and evenly spaced, so no two of them make one line through him.
+    local crack_place, crack_spawn = spokes(5, 70, edge * 0.32)
     return L.system({
       name = "NS_gen_a07e_red_thunder",
       comment = "A07 赤雷擊 (redesign 2026-11-13): dark floor, white-hot strike, great bolt, rolling bolts over 525, shock ring to the edge, floor cracks, rock chips, dust, held edge ring; 1.2 s.",
@@ -86,7 +88,7 @@ return function(E)
           at = 0.12, from = edge * 0.96, to = edge, ease = "out", rot = "random", color = L.tint(2.2, "saturate(4.0 * " .. F.FADE .. ") * " .. F.FADE) }),
         -- w7 (acceptance batch101 輕: centred on the slam at a random turn, 778-786 still drew long level lines across his
         -- ankles): each crack lies along its own spoke, centred 280 cm out, so it runs out from 65-90 cm round the slam.
-        F.shape({ name = "NE_Cracks", comment = "5 cracks of red light on evenly spaced spokes from 140 cm round the slam, 380-430 cm long, 0.6 s (r2: full-length thin cracks read as scribbles; w9: never one line through him).", material = "gen_shape_bolt", face = "axis",
+        F.shape({ name = "NE_Cracks", comment = "5 cracks of red light on evenly spaced spokes from 70 cm round the slam, 380-430 cm long, 0.6 s (r2: full-length thin cracks read as scribbles; w9: never one line through him).", material = "gen_shape_bolt", face = "axis",
           place = crack_place, spawn = crack_spawn,
           count = 5, life = { 0.45, 0.65 }, from = edge * 0.28, to = edge * 0.32, w = 0.18, h = 1.0, color = L.tint(2.2, F.FADE .. " * " .. F.FADE) }),
         -- r15 (acceptance-honda-r14 中 1: an untextured white blob is "brighter, not finer"): a small white-hot core (2 frames)
@@ -368,7 +370,7 @@ return function(E)
   -- 2026-11-15: at 2-7 cm uneven terrain cut them into straight edges). The eyes: the system's Z is the actor's, not
   -- the floor (r: at 166 they floated over the helmet); the face is about 105 over it.
   E.a07t_strongest = function(L)
-    local awake_place, awake_spawn = spokes(3, 140, 420)
+    local awake_place, awake_spawn = spokes(3, 70, 420) -- batch108: from his feet (70 cm), still never one line
     local function eye(name, y)
       return F.shape({ name = name, comment = "Eye glow 34 cm, flickering.", material = "gen_shape_glow", life = 0.25, rate = 8, loop = "Infinite", x = 14, y = y,
         z = 105, camera = 60, from = 30, to = 20, color = rgb({ 4.0, 0.5, 0.25 }, F.PULSE) })
@@ -418,7 +420,7 @@ return function(E)
         -- w8 (acceptance batch105 輕: 775-781 the red thunder's 5 cracks and these 7 piled into one knot): 4 cracks, at
         -- 0.35 s, as the thunder's fade, so the two sets come one after the other.
         -- w9 (acceptance batch106 輕): 3 cracks on spokes 120 degrees apart (never one line through him), from 140 cm out.
-        F.shape({ name = "NE_AwakeCracks", comment = "Once at 0.35 s: 3 cracks of red light running out on the floor from 140 cm round his feet, 300-420 cm long, cooling over 0.9 s.", material = "gen_shape_bolt", face = "axis",
+        F.shape({ name = "NE_AwakeCracks", comment = "Once at 0.35 s: 3 cracks of red light running out on the floor from 70 cm round his feet, 300-420 cm long, cooling over 0.9 s.", material = "gen_shape_bolt", face = "axis",
           place = awake_place, spawn = awake_spawn,
           count = 3, at = 0.35, life = { 0.7, 0.95 }, dur = 1.8, from = 300, to = 420, w = 0.16, h = 1.0, color = L.tint(2.4, F.FADE .. " * " .. F.FADE) }),
         L.emitter({ name = "NE_AwakeDust", comment = "Once: 10 rock-dust puffs pushed out low by the strike.", material = "gen_alice_smoke", life = { 0.6, 0.9 }, count = 10,
