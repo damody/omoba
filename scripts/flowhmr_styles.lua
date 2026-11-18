@@ -191,6 +191,8 @@ M.STRIKE_FRAME={
     -- 2026-11-18 綠槍重拍 r3：三發在 24fps 第 42／59／78 格（30fps 52.5／73.75／97.5），key 是第三發。
     stage_volley=97.5},
   tamako={attack=81},
+  -- 2026-11-18 真田 Attack3 換手重拍（長槍 session）：槍頭劈到木人樁頂是 30fps 第 91 格；手速選到收槍的 132.5，只留了 112-155。
+  sanada_yukimura={attack_3=91},
 }
 -- A bow capture that only draws (2026-11-16 巡檢：玉子原片拉滿弓後一直停著，使用者要的是「射弓箭」): after the full draw
 -- at this capture frame scripts/flowhmr_synth_release.py appends a release (string hand snaps open and back, the bow dips)
