@@ -935,7 +935,7 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
     original = [{b: dict(row[b]) for b in ('hand_r', 'upperarm_l', 'lowerarm_l', 'hand_l', 'clavicle_l', 'lowerarm_r', 'upperarm_r', 'clavicle_r')} for row in frames]
     # The measured axis can need more turn than a wrist has: the extra goes to the forearm (wrist_share), before the left
     # hand finds the shaft, so it closes where the moved right fist holds it.
-    share = bool(exact) and plan.get('wrist_share', True)
+    share = bool(exact) and plan.get('wrist_share', True) and os.environ.get('OM_WRIST_SHARE') != '0'
     rest_r = bone_rest_local(anim, 'hand_r') if share else None
     wrist_left = []
     # A spear has no measured face: its head's flat side turns with FlowHMR's wrist, which shakes (長槍 session 2026-11-18:
@@ -1145,7 +1145,9 @@ def weapon_aim(anim, spec, aim):
     side = bone[-2:]
     parent = 'lowerarm' + side
     upper = 'upperarm' + side
-    share = plan.get('wrist_share', True)
+    # OM_WRIST_SHARE=0 leaves the forearm as the clip has it, the wrist taking the whole turn (katana 2026-11-19 A/B:
+    # 佐佐木 Attack's right elbow 84 against the video's 169 at key 30, the forearm swung by the share?).
+    share = plan.get('wrist_share', True) and os.environ.get('OM_WRIST_SHARE') != '0'
     hand_rest = bone_rest_local(anim, bone) if share else None
     ctrl = anim.get_editor_property('controller')
     keys = unreal.AnimationLibrary.get_num_frames(anim) + 1
