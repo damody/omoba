@@ -289,6 +289,31 @@ def wrist_share(hand_q, lower_q, elbow_p, hand_t, hand_rest):
     return lower_q, v_add(elbow_p, q_rot(lower_q, hand_t)), math.degrees(s_ang), math.degrees(t_ang)
 
 
+def wrist_swivel(hand_q, lower_q, shoulder_p, wrist_p, hand_t, hand_rest):
+    # The turn of the arm about the shoulder-wrist line (the wrist and the elbow's angle stay; the elbow goes round) that
+    # brings the wrist's bend from LOWER_Q to HAND_Q within WRIST_BEND_MAX_DEG, the least one, or the one that brings it
+    # nearest: 1.5 degree steps, +-180. Identity when the bend is within the limit already. The twist is left to the
+    # forearm (it turns about itself).
+    lim_s = math.radians(WRIST_BEND_MAX_DEG)
+    axis = v_norm(hand_t)
+    line = v_sub(wrist_p, shoulder_p)
+
+    def bend_at(lq):
+        return twist_swing(q_mul(q_mul(q_inv(lq), hand_q), q_inv(hand_rest)), axis)[3]
+    if v_len(line) <= 1e-6 or bend_at(lower_q) <= lim_s:
+        return (0.0, 0.0, 0.0, 1.0)
+    best = None
+    for step in range(0, 121):
+        for sign_ in ((1,) if step == 0 else (1, -1)):
+            phi = math.radians(1.5 * step) * sign_
+            sw = q_axis(line, phi)
+            b_ = bend_at(q_mul(sw, lower_q))
+            key = (0 if b_ <= lim_s else 1, abs(phi) if b_ <= lim_s else b_)
+            if best is None or key < best[0]:
+                best = (key, sw)
+    return best[1]
+
+
 def wrist_share_shoulder(hand_q, upper_q, lower_q, shoulder_p, lower_t, hand_t, hand_rest):
     # wrist_share with the extra bend taken at the shoulder (巡檢 2026-11-19; katana2h: 淺井 Idle / Hit's arms 85-90
     # degrees up where the video's are about 60): the bend past the wrist's limit swings the upper arm and the forearm
@@ -304,24 +329,9 @@ def wrist_share_shoulder(hand_q, upper_q, lower_q, shoulder_p, lower_t, hand_t, 
     # against the video's 64, the wrist off its place.
     lim_t, lim_s = math.radians(WRIST_TWIST_MAX_DEG), math.radians(WRIST_BEND_MAX_DEG)
     wrist0 = v_add(v_add(shoulder_p, q_rot(upper_q, lower_t)), q_rot(lower_q, hand_t))
-    line = v_sub(wrist0, shoulder_p)
-
-    def bend_at(lq):
-        # The wrist's bend left once the forearm took any twist past the limit (it turns about itself, no bend).
-        tw_, t_, _, s_ = twist_swing(q_mul(q_mul(q_inv(lq), hand_q), q_inv(hand_rest)), axis)
-        return s_
-    if v_len(line) > 1e-6 and bend_at(lower_q) > lim_s:
-        best = None
-        for step in range(0, 121):
-            for sign_ in ((1,) if step == 0 else (1, -1)):
-                phi = math.radians(1.5 * step) * sign_
-                sw = q_axis(line, phi)
-                b_ = bend_at(q_mul(sw, lower_q))
-                key = (0 if b_ <= lim_s else 1, abs(phi) if b_ <= lim_s else b_)
-                if best is None or key < best[0]:
-                    best = (key, sw)
-        lower_q = q_mul(best[1], lower_q)
-        upper_q = q_mul(best[1], upper_q)
+    sw = wrist_swivel(hand_q, lower_q, shoulder_p, wrist0, hand_t, hand_rest)
+    lower_q = q_mul(sw, lower_q)
+    upper_q = q_mul(sw, upper_q)
     for _ in range(4):
         local = q_mul(q_inv(lower_q), hand_q)
         delta = q_mul(local, q_inv(hand_rest))
@@ -1329,6 +1339,10 @@ def weapon_aim(anim, spec, aim):
     fpos, frot, fscl, wrist, face_shift = [], [], [], [], {}
     # The upper arm keeps the elbow where it was (the game's OmWeaponAim the same).
     keep_arm = bool(share)
+    # Before the share, the arm round the shoulder-wrist line (wrist_swivel; the game's OmWeaponAim bWristSwivel): by hero
+    # (flowhmr_styles.lua WRIST_SWIVEL -> plan wrist_swivel), OM_WRIST_SWIVEL=1 for any. katana 2026-11-19 A/B: 佐佐木
+    # Attack's right elbow 169 -> 84 degrees (video 169) with the share swinging the forearm, 157 without it.
+    swivel = keep_arm and (bool(plan.get('wrist_swivel')) or os.environ.get('OM_WRIST_SWIVEL') == '1')
     upos, urot, uscl = [], [], []
 
     def wrist_need(q_, r_):
@@ -1495,17 +1509,23 @@ def weapon_aim(anim, spec, aim):
         lines.append([round(c, 5) for c in r['want']])
         pq = r['pq']
         uq = r['uq']
+        pp = r['pp']
+        if swivel:
+            sw = wrist_swivel(q, pq, r['up_p'], v_add(pp, q_rot(pq, r['lp'])), r['lp'], hand_rest)
+            pq, uq = q_mul(sw, pq), q_mul(sw, uq)
+            pp = v_add(r['up_p'], q_rot(sw, v_sub(pp, r['up_p'])))
         if share:
-            pq, _, bend, twist = wrist_share(q, pq, r['pp'], r['lp'], hand_rest)
+            pq0 = pq
+            pq, _, bend, twist = wrist_share(q, pq, pp, r['lp'], hand_rest)
             wrist.append((round(bend, 1), round(twist, 1)))
             if keep_arm:
                 # The forearm's swing at the elbow (wrist_share) dropped the raised arm 18-31 degrees (佐佐木 Attack2
                 # 2026-11-18, B's arm-raise check; without the aim the arm matched the video within 5): the upper arm
                 # turns at the shoulder instead so the wrist stays where the clip had it, the forearm keeping its turn.
-                wrist0 = v_add(r['pp'], q_rot(r['pq'], r['lp']))
+                wrist0 = v_add(pp, q_rot(pq0, r['lp']))
                 elbow_want = v_sub(wrist0, q_rot(pq, r['lp']))
-                r_up = q_between(v_sub(r['pp'], r['up_p']), v_sub(elbow_want, r['up_p']))
-                uq = q_mul(r_up, r['uq'])
+                r_up = q_between(v_sub(pp, r['up_p']), v_sub(elbow_want, r['up_p']))
+                uq = q_mul(r_up, uq)
                 upos.append(unreal.Vector(*r['ulp']))
                 urot.append(unreal.Quat(*q_mul(q_inv(r['cq']), uq)))
                 uscl.append(unreal.Vector(*r['uls']))
@@ -1557,7 +1577,7 @@ def weapon_aim(anim, spec, aim):
                             'roll_measured_deg': [None if x is None else round(x, 1) for x in roll_face],
                             'roll_side_off_deg': [round(x, 1) for x in side_off] if side_off else None,
                             'hand_turn_deg_median': round(turns_sorted[len(turns) // 2], 1), 'hand_turn_deg_max': round(turns_sorted[-1], 1),
-                            'axis_error_deg_max': max(errs), 'lines': lines, 'wrist_share': bool(share),
+                            'axis_error_deg_max': max(errs), 'lines': lines, 'wrist_share': bool(share), 'wrist_swivel': bool(swivel),
                             'wrist_left_deg_max': [max((w_[0] for w_ in wrist), default=0.0), max((abs(w_[1]) for w_ in wrist), default=0.0)],
                             # Per key in the clip's torso frame: add-to-game hands these to omfue OmWeaponAim, which puts them
                             # on the game clip's own torso the same way.

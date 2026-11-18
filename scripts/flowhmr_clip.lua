@@ -447,6 +447,8 @@ function steps.retarget(name)
   -- key (flowhmr_ue_retarget.py weapon_aim, 使用者 2026-11-17「想辦法把武器也加入動補」). --no-weapon-aim keeps the old hold.
   if plan.weapon then plan.prop_aim=prop_aim(name,report,plan.weapon)end
   if options['--no-weapon-aim']then plan.weapon_aim=false end
+  -- The one-handed arm round the shoulder-wrist line before the wrist share (flowhmr_ue_retarget.py wrist_swivel), by hero.
+  if (require('flowhmr_styles').WRIST_SWIVEL or {})[hero] then plan.wrist_swivel=true end
   -- The person lets go of the weapon (styles.WEAPON_DROP, the capture frame it leaves the hands; 火槍 session 2026-11-18:
   -- 雜賀 Death drops the gun and the hero kept both hands on it): those keys of the clip take no grip, the arms follow the
   -- person's (flowhmr_ue_retarget.py two_hand_fix weights 0).
@@ -684,7 +686,9 @@ function steps.add_to_game()
           -- A bow's string side measured on its mesh (flowhmr_ue_retarget.py mesh_string_side), not a vote in C++.
           side_axis=aim.side_from=='mesh'and aim.side_axis or nil,
           -- A blade's tip end from its mesh (flowhmr_ue_retarget.py TIP_SIGN), not the vote.
-          tip_sign=aim.tip_from=='mesh'and aim.tip_sign or nil}
+          tip_sign=aim.tip_from=='mesh'and aim.tip_sign or nil,
+          -- The arm round the shoulder-wrist line first (OmWeaponAim bWristSwivel), as the demo did.
+          wrist_swivel=aim.wrist_swivel or nil}
         print(('flowhmr add-to-game: %s weapon aim on %s, %d keys'):format(clip,w.bone,#aim.torso))
       end
     end

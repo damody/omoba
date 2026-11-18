@@ -161,6 +161,10 @@ M.RETIME_WINDUP={sasaki_kojiro={attack_2=2.0},saika_magoichi={stage_volley=4.17}
 -- length, so a number cannot shorten it), the game's own 0.1 s blend-in covers the idle. 本多 Attack3 starts with both fists on
 -- the spear raised for the downward thrust: the 6-frame ease from the idle (28 degrees off) kept the left hand off the
 -- measured shaft, read as let go over keys 0-9 (長槍 session 2026-11-18).
+-- One-handed weapon_aim: before the wrist share, the arm round the shoulder-wrist line, the elbow's angle and the wrist kept
+-- (flowhmr_ue_retarget.py wrist_swivel; katana 2026-11-19 A/B: 佐佐木 Attack's right elbow 84 against the video's 169;
+-- Attack2 with it within 2 degrees of the video every key).
+M.WRIST_SWIVEL={sasaki_kojiro=true}
 M.START_BLEND={sasaki_kojiro={attack=false,critical_3=false,swallow_nest=false},
   -- 2026-11-19 巡檢: weapon_check blend_check (7993e2e1) read key 0 still the idle on these.
   honda_tadakatsu={attack_2=false,attack_3=false,critical_3=false,ability_a07_red_thunder=false,ability_a07_unscathed=false},
