@@ -164,6 +164,15 @@ M.START_BLEND={sasaki_kojiro={critical_3=0}}
 M.SLOT_WINDOW={saika_magoichi={critical={first=50,last=150}},sasaki_kojiro={cast={first=0,last=52}}}
 -- No trim in the slot's window (flowhmr_hero_set.lua bake_args): the three shots of 雜賀 R barely move.
 M.NO_TRIM={saika_magoichi={stage_volley=true},sasaki_kojiro={cast=true}}
+-- The capture frame (30 fps) where the person lets go of the weapon, by clip (flowhmr_clip.lua retarget weapon_drop_keys):
+-- from there the hero's arms follow the person's instead of the grip. 雜賀 Death (r1 重拍): the left hand lets go at 21 (LEFT_RELEASE),
+-- the right one holds the gun till it falls at 27 (火槍 session 2026-11-18: the kneel kept both hands on it).
+M.WEAPON_DROP={Fh_SaikaMagoichi_Death=27}
+-- Capture frame spans (30 fps, inclusive) where the person's left hand is off the weapon, by clip, on top of the measured
+-- release (flowhmr_ue_retarget.py two_hand_fix). Read off the videos frame by frame (火槍 session 2026-11-18): 雜賀 Cast's left
+-- hand leaves the gun at 20 and stays out past 50; SaikaCorps (mirrored: the game's left) leaves the stock by 96, is
+-- raised 99-132 and back on it at 135.
+M.LEFT_RELEASE={Fh_SaikaMagoichi_Cast={{20,60}},Fh_SaikaMagoichi_SaikaCorps={{95,134}},Fh_SaikaMagoichi_Death={{21,166}}}
 -- The strike's capture frame where the hand speed picks the wrong moment (flowhmr_to_library --retime-key): a gun's
 -- shot (the recoil), a bow's release. Read off each video (30 fps frames of the FlowHMR transcode).
 -- 2026-11-16 Grok 重拍：雜賀的火光（影片 24 fps 第 79／67／53 格 ×1.25）；玉子是合成放箭的第一格（M.RELEASE）。

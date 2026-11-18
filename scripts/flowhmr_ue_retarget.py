@@ -384,6 +384,9 @@ def fist_spec(hero, spec):
     return out
 
 
+LEFT_POLES = {}
+
+
 def source_hand_lines(source, keys, length, turn_deg):
     # The captured person's wrists, left -> right, per frame of the retargeted clip, turned into the hero's component
     # space (the retargeter turns the source root by `turn_deg`; the sign is chosen against the hero below). A full-size
@@ -402,6 +405,13 @@ def source_hand_lines(source, keys, length, turn_deg):
         half = math.radians(sign) / 2
         q = (0.0, 0.0, math.sin(half), math.cos(half))
         lines[sign] = [(q_rot(q, v_sub(r['hand_r'], r['hand_l'])), v_len(v_sub(r['hand_r'], r['hand_l']))) for r in rows]
+        # The left elbow's side off its shoulder-wrist line, turned the same way (the left arm's bend below).
+        poles = []
+        for r in rows:
+            a_, e_ = v_sub(r['hand_l'], r['upperarm_l']), v_sub(r['lowerarm_l'], r['upperarm_l'])
+            d_ = v_norm(a_) if v_len(a_) > 1e-6 else (0.0, 0.0, 0.0)
+            poles.append(q_rot(q, v_sub(e_, v_mul(d_, v_dot(e_, d_)))))
+        LEFT_POLES[sign] = poles
     # The person's front hand, the one farther from the pelvis on the floor plane: > 0 when it is the right hand, so
     # the tip runs past it (+line); the hero's palms are too close together to tell.
     flat = lambda v: math.hypot(v[0], v[1])
@@ -695,6 +705,7 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
             sign = float(pinned)
             assert sign in src_lines, f'--two-hand-turn {pinned}: one of {sorted(src_lines)}'
         src_lines = src_lines[sign]
+        src_poles = LEFT_POLES.get(sign)
         aim = source_aim(source, keys, length, sign, plan.get('prop_aim'))
         if aim:
             result['two_hand_aim_frames'] = sum(1 for _, c in aim if c > 0.5)
@@ -702,6 +713,7 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
         result['two_hand_source_turn_scores'] = {str(k): round(v, 1) for k, v in scores.items()}
     else:
         aim = None
+        src_poles = None
     # The measured axis exactly, every key (使用者 2026-11-17「把武器也加入動補」): it replaces the wrists' line and the
     # blend, and the right hand takes it without the +-4 key smoothing. --no-weapon-aim keeps the old blend.
     exact = hero_aim(anim, plan.get('prop_aim')) if plan.get('weapon_aim', True) else None
@@ -890,6 +902,31 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
         # The right hand keeps the measured axis everywhere (OmTwoHandGrip takes the left's weights for it otherwise).
         result['two_hand_aim_weights'] = aim_weights
         result['two_hand_released_frames'] = sum(1 for w in weights if w < 0.5)
+    # The left hand off over given keys too (flowhmr_clip.lua left_release_keys, styles.LEFT_RELEASE): 0 there, easing
+    # over 3 keys each side, the right hand keeping the grip.
+    free = set(plan.get('left_release_keys') or [])
+    if free:
+        near_ = [min([abs(k - f) for f in free]) for k in range(len(frames))]
+        weights = [min(w, 0.0 if d_ == 0 else min(1.0, d_ / 3.0)) for w, d_ in zip(weights, near_)]
+        result['two_hand_weights'] = [round(w, 4) for w in weights]
+        result['two_hand_aim_weights'] = [round(w, 4) for w in aim_weights]
+        result['two_hand_released_frames'] = sum(1 for w in weights if w < 0.5)
+    # The weapon out of the person's hands (flowhmr_clip.lua weapon_drop_keys, styles.WEAPON_DROP): neither hand takes the
+    # grip there, easing out over its first 4 keys; both arms keep the clip's own motion (OmTwoHandGrip the same weights).
+    drop = set(plan.get('weapon_drop_keys') or [])
+    if drop:
+        # The grip holds up to the drop and eases out over its first 4 keys (the hand still on the weapon till then).
+        first_drop = min(drop)
+        fade = [max(0.0, 1.0 - (k - first_drop + 1) / 4.0) if k in drop else 1.0 for k in range(len(frames))]
+        weights = [min(w, f) for w, f in zip(weights, fade)]
+        aim_weights = [min(w, f) for w, f in zip(aim_weights, fade)]
+        result['two_hand_weights'] = [round(w, 4) for w in weights]
+        result['two_hand_aim_weights'] = [round(w, 4) for w in aim_weights]
+        result['two_hand_released_frames'] = sum(1 for w in weights if w < 0.5)
+        result['two_hand_dropped_frames'] = len(drop)
+        # The key from which the game hides the weapon (the death binding's ImpactSeconds, OmAnimatedUnitActor
+        # NativeDeathWeaponSeconds); the diag render hides it from there too.
+        result['weapon_drop_key'] = first_drop
     original = [{b: dict(row[b]) for b in ('hand_r', 'upperarm_l', 'lowerarm_l', 'hand_l', 'clavicle_l', 'lowerarm_r', 'upperarm_r', 'clavicle_r')} for row in frames]
     # The measured axis can need more turn than a wrist has: the extra goes to the forearm (wrist_share), before the left
     # hand finds the shaft, so it closes where the moved right fist holds it.
@@ -938,7 +975,11 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
     near = 0.3 * arm / scale
     right_gap = 0.0
     params = []
-    for row in frames:
+    # Behind OM_TWOHAND_SRC_SPACING until checked (火槍 session 2026-11-18: with the reach fix 雜賀 AimIdle / Attack held the
+    # hands 0.45-0.52 apart against the video's 0.32-0.34 and the left elbow hung): the left fist as far from the right
+    # one as the person's hands, in arms, and the left elbow bent the person's way.
+    src_spacing = os.environ.get('OM_TWOHAND_SRC_SPACING') == '1' and bool(src_lines)
+    for k, row in enumerate(frames):
         a, b = shaft_point(row, x_right), shaft_point(row, x_right - 1.0)
         unit = max(v_len(v_sub(b, a)), 1e-6)
         axis = v_mul(v_sub(b, a), 1.0 / unit)
@@ -949,6 +990,8 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
             return t if abs(t) >= near else (near if t >= 0 else -near)
         palm = v_add(row['hand_l']['p'], q_rot(row['hand_l']['q'], palm_l))
         t = keep_off(v_dot(v_sub(palm, a), axis) / unit)
+        if src_spacing and src_used[k]:
+            t = keep_off(math.copysign(src_lines[k][1] / max(src_arm, 1e-6) * arm / unit, t))
         if v_len(v_sub(v_add(a, v_mul(axis, t * unit)), row['upperarm_l']['p'])) > arm * 0.95:
             tc = v_dot(v_sub(row['upperarm_l']['p'], a), axis) / unit
             # Out of reach: the reachable point of the shaft nearest the wanted one, not the point nearest the
@@ -999,6 +1042,10 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
         d = min(max(d, abs(l1 - l2) * 1.001 + 1e-3), (l1 + l2) * 0.999)
         dirn = v_norm(to)
         bend = v_sub(v_sub(e_, s_), v_mul(dirn, v_dot(v_sub(e_, s_), dirn)))
+        if src_spacing and src_poles and k < len(src_poles):
+            pole = v_sub(src_poles[k], v_mul(dirn, v_dot(src_poles[k], dirn)))
+            if v_len(pole) > 1e-3 * max(src_arm, 1.0):
+                bend = pole
         bend = v_norm(bend) if v_len(bend) > 1e-3 else (0.0, 0.0, -1.0)
         along = (l1 * l1 - l2 * l2 + d * d) / (2 * d)
         up = math.sqrt(max(0.0, l1 * l1 - along * along))
@@ -1057,6 +1104,11 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
         # The step from the last frame back to the first, against a typical step: a pop at the seam shows here.
         seam = turn_p95([left_world[-1], left_world[0]])
         result['two_hand_loop_seam_deg'] = {'left_fist': seam, 'typical_step': turn_p95(left_world)}
+    if src_spacing:
+        # The game's OmTwoHandGrip takes the left fist's place and the elbow's side as given (LeftT, LeftPoles): it has
+        # no source clip to measure them on.
+        result['two_hand_left_t'] = [round(t, 5) for t in smooth]
+        result['two_hand_left_pole'] = [[round(c, 4) for c in p_] for p_ in (src_poles or [])]
     result['two_hand'] = {'frames': keys, 'out_of_reach_frames': misses, 'grip_offset_mean_cm': round(sum(smooth) / len(smooth) * scale, 1),
                           'right_palm_to_grip_max_cm': round(right_gap, 2), 'arm_cm': round(arm, 1),
                           'palm_to_shaft_max_cm': round(max(gaps), 2)}
@@ -1812,6 +1864,11 @@ def render():
                 if diag:
                     for comp, anim in state['posed']:
                         apply_pose(comp, anim, job[1])
+                    # The weapon out of the hands (styles.WEAPON_DROP): hidden from that key, as the game hides it.
+                    hide_from = plan.get('weapon_hide_from')
+                    if hide_from is not None:
+                        for a_ in unreal.GameplayStatics.get_all_actors_with_tag(state['game'], 'flowhmr_weapon'):
+                            a_.set_actor_hidden_in_game(job[1] >= hide_from)
                     state['wait'] = 4
                     return
                 apply_pose(state['hero'], out_anim, job[1])

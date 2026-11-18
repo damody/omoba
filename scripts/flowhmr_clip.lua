@@ -443,6 +443,29 @@ function steps.retarget(name)
   -- key (flowhmr_ue_retarget.py weapon_aim, 使用者 2026-11-17「想辦法把武器也加入動補」). --no-weapon-aim keeps the old hold.
   if plan.weapon then plan.prop_aim=prop_aim(name,report,plan.weapon)end
   if options['--no-weapon-aim']then plan.weapon_aim=false end
+  -- The person lets go of the weapon (styles.WEAPON_DROP, the capture frame it leaves the hands; 火槍 session 2026-11-18:
+  -- 雜賀 Death drops the gun and the hero kept both hands on it): those keys of the clip take no grip, the arms follow the
+  -- person's (flowhmr_ue_retarget.py two_hand_fix weights 0).
+  local styles_=require('flowhmr_styles')
+  local speed_=type(report.speed)=='table'and type(report.speed.source_frames)=='table'and report.speed or nil
+  local function keys_where(test)
+    local list={}
+    for k=0,report.frames-1 do
+      if test(speed_ and speed_.source_frames[k+1]or(report.first+k))then list[#list+1]=k end
+    end
+    return list
+  end
+  local drop=styles_.WEAPON_DROP[name]
+  if plan.weapon and drop then plan.weapon_drop_keys=keys_where(function(s)return s>=drop end)end
+  -- The left hand off the weapon over given capture frames (styles.LEFT_RELEASE), where the measured release starts or
+  -- ends late (火槍 session 2026-11-18: 雜賀 Cast's open palm from clip frame 6, SaikaCorps' order at both ends).
+  local free=styles_.LEFT_RELEASE[name]
+  if plan.weapon and free then
+    plan.left_release_keys={}
+    for _,span in ipairs(free)do
+      for _,k in ipairs(keys_where(function(s)return s>=span[1]and s<=span[2]end))do plan.left_release_keys[#plan.left_release_keys+1]=k end
+    end
+  end
   -- --two-hand-turn 0|90|180|270: pin the source's quarter turn instead of the per-clip vote (flowhmr_ue_retarget.py).
   if options['--two-hand-turn']then
     local turn=assert(tonumber(options['--two-hand-turn']),'--two-hand-turn takes degrees')
@@ -516,7 +539,9 @@ function steps.render(name,movie,diag)
     -- The demo shows the hero the way the video saw the person (the bake's turn undone, the camera straight in front);
     -- --game-view keeps the game's facing and the three-quarter camera.
     video_view=movie and not options['--game-view'] or nil,
-    bake_facing_deg=j.read(p.join(WORK,'baked',name..'.json')).facing_deg}
+    bake_facing_deg=j.read(p.join(WORK,'baked',name..'.json')).facing_deg,
+    -- The weapon hidden from the key it leaves the hands (styles.WEAPON_DROP), as the game hides it.
+    weapon_hide_from=done.weapon_drop_key}
   j.write(plan_file,plan,false)
   if p.is_file(plan.result)then os.remove(plan.result)end
   for name in require('lfs').dir(out_dir)do if name:match('%.png$')then os.remove(p.join(out_dir,name))end end
@@ -602,6 +627,11 @@ function steps.add_to_game()
       -- The raised right hand (flowhmr_ue_retarget.py raise_right_hand, katana2h 2026-11-18): OmTwoHandGrip RaiseCm.
       local raise=j.read(rt).two_hand_raise_cm
       if type(raise)=='table'and #raise==#lines then added[#added].two_hand.raise_cm=raise end
+      -- The left fist's place on the shaft and the left elbow's side as the retarget chose them from the person's hands
+      -- (flowhmr_ue_retarget.py two_hand_left_t / two_hand_left_pole): OmTwoHandGrip LeftT, LeftPoles.
+      local left_t,left_pole=j.read(rt).two_hand_left_t,j.read(rt).two_hand_left_pole
+      if type(left_t)=='table'and #left_t==#lines then added[#added].two_hand.left_t=left_t end
+      if type(left_pole)=='table'and #left_pole==#lines then added[#added].two_hand.left_pole=left_pole end
     end
     -- A one-handed weapon (any hand, a bow): the axis measured on the video per key, as the reviewed retarget wrote it
     -- (flowhmr_ue_retarget.py weapon_aim); omfue OmWeaponAim turns the game clip's weapon hand the same way (2026-11-17).
