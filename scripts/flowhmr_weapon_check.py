@@ -85,6 +85,29 @@ def _hero_weapon(hero):
     return m.group(1) if m else None
 
 
+def _weapon_drop(name):
+    # The capture frame (30 fps) from which the person no longer holds the weapon (flowhmr_styles.lua WEAPON_DROP, as the
+    # retarget reads it): a number, or one per hand ({l=52,r=67}), when the last hand lets go.
+    try:
+        txt = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'flowhmr_styles.lua'), encoding='utf-8').read()
+    except OSError:
+        return None
+    m = re.search(r'M\.WEAPON_DROP\s*=\s*\{(.*)\}\s*$', txt, re.M)
+    if not m:
+        return None
+    v = re.search(re.escape(name) + r'\s*=\s*(\{[^}]*\}|[0-9.]+)', m.group(1))
+    if not v:
+        return None
+    nums = [float(x) for x in re.findall(r'[0-9]+(?:\.[0-9]+)?', v.group(1))]
+    return max(nums) if nums else None
+
+
+# 原片武器離手不比對 (弓 session 2026-11-18, 雜賀 Death: the gun on the floor from capture frame 67, the hero's hands let go
+# of it there too but the game cannot drop it, so its direction read up to 89 degrees off and its tip reversed): from this
+# capture frame the weapon's direction, tip, hand height, holding hand and wrist are not compared; the body still is.
+DROP_AT = _weapon_drop(a.name)
+
+
 # Pole weapons held two hands apart (弓 session 2026-11-18, 本多 Attack2 / Cast): the front hand by the head is normal, so
 # the grip says nothing about which end is the tip; the track (and the picture-checked flip test) decides alone.
 POLE = _hero_weapon(a.hero) in ('great_spear', 'cross_spear', 'naginata', 'staff')
@@ -1156,6 +1179,10 @@ for k in picks:
     status_before_hand = status
     if hand_wrong:
         status = 'fail'
+    dropped = bool(DROP_AT is not None and source_frame30(k) >= DROP_AT)
+    if dropped:
+        status = status_before_hand = 'weapon_dropped'
+        tip_reversed = hand_low = hand_wrong = wrist_bad = tip_uncertain = disagrees = False
     rows.append({'status_before_hand': status_before_hand,'clip_frame': k, 'source_frame': si, 'source_deg': None if sa is None else round(sa, 1),
                  'hand_height_source': None if hh_src is None else round(hh_src, 3), 'hand_height_game': None if hh_game is None else round(hh_game, 3),
                  'hand_height_off': None if hh_off is None else round(hh_off, 3), 'hand_height_bad': hand_low,
@@ -1201,12 +1228,13 @@ for k in picks:
             ux, uy = math.cos(math.radians(sa)), -math.sin(math.radians(sa))
             cv2.line(right, (int(mx - ux * half), int(my - uy * half)), (int(mx + ux * half), int(my + uy * half)), (0, 220, 0), 2)
     tile = np.hstack([left, np.full((H, 6, 3), 40, np.uint8), right])
-    colour = {'pass': (60, 200, 60), 'fail': (60, 60, 255), 'ambiguous': (0, 200, 255), 'partial': (0, 200, 255), 'view_sensitive': (0, 200, 255), 'no_source_line': (160, 160, 160), 'recoil': (200, 160, 60), 'pass_view': (140, 220, 140), 'end_on_pass': (140, 220, 140)}[status]
+    colour = {'pass': (60, 200, 60), 'fail': (60, 60, 255), 'ambiguous': (0, 200, 255), 'partial': (0, 200, 255), 'view_sensitive': (0, 200, 255), 'no_source_line': (160, 160, 160), 'recoil': (200, 160, 60), 'weapon_dropped': (160, 160, 160), 'pass_view': (140, 220, 140), 'end_on_pass': (140, 220, 140)}[status]
     tile = cv2.copyMakeBorder(tile, 6, 6, 6, 6, cv2.BORDER_CONSTANT, value=colour)
     pil = Image.fromarray(cv2.cvtColor(np.vstack([np.zeros((64, tile.shape[1], 3), np.uint8), tile]), cv2.COLOR_BGR2RGB))
     dr = ImageDraw.Draw(pil)
     verdict = {'pass': '通過', 'fail': f'超過 {a.limit:g}°', 'ambiguous': '原片偵測有歧義（另一條長木條）', 'partial': '原片只偵測到一部分（不採計）', 'view_sensitive': '視角敏感（不下結論）', 'no_source_line': '原片找不到木條',
                'recoil': f'刻意後座 {recoil}°（使用者要求，不算失敗）',
+               'weapon_dropped': '原片武器離手不比對（身體照判）',
                'end_on_pass': (f'【注意】正對鏡頭，改比 3D（遊戲 {gview:.0f}°、原片 {sview:.0f}°）通過；刀尖 遊戲'
                                f'{"朝鏡頭" if g_toward == "toward" else "背向"}／原片{"朝鏡頭" if s_toward == "toward" else "背向"}') if end_on else '',
                'pass_view': f'【注意】視角下通過（FlowHMR 視角 ≤{a.limit:g}°，±{a.view_spread}° 內有超過）'}[status]
@@ -1484,7 +1512,8 @@ summary = {'clip': a.name, 'hero': a.hero, 'limit_deg': a.limit, 'checked': len(
            'end_on_frames': [r['clip_frame'] for r in rows if r['status'] == 'end_on_pass'],
            'passed_every_view': sum(1 for r in rows if r['status'] == 'pass'),
            'passed_at_view_frames': [r['clip_frame'] for r in rows if r['status'] == 'pass_view'],
-           'failed_frames': [r['clip_frame'] for r in fails], 'recoil_frames': [r['clip_frame'] for r in rows if r['status'] == 'recoil'], 'unsure_frames': [r['clip_frame'] for r in unsure],
+           'failed_frames': [r['clip_frame'] for r in fails], 'recoil_frames': [r['clip_frame'] for r in rows if r['status'] == 'recoil'],
+           'weapon_dropped_frames': [r['clip_frame'] for r in rows if r['status'] == 'weapon_dropped'], 'weapon_drop_at': DROP_AT, 'unsure_frames': [r['clip_frame'] for r in unsure],
            'wrist_over_frames': [r['clip_frame'] for r in rows if r['wrist_over']],
            'hand_height_frames': [r['clip_frame'] for r in rows if r['hand_height_bad']], 'hand_height_tol': a.hand_height, 'arm_raise_tol_deg': a.arm_raise, 'start_blend_frames': round(BLEND_OUT, 1),
            'hand_height_checked': sum(1 for r in rows if r['hand_height_off'] is not None),
@@ -1542,7 +1571,16 @@ if len(_lens) >= 3 and SRC_HEAD and HERO_HEAD:
             reasons.append(f"武器大小不符：遊戲 長/頭高 {size['game_ratio']:.2f}，原片 {size['source_ratio']:.2f}（差 {size['ratio_off']:+.0%}，上限 ±{a.size_tol:.0%}）")
     else:
         size['note'] = ('可量格不到 10 格' if len(_sg) < 10 else '原片只看得到手一側的武器（刀柄在手裡或一段被擋）') + '，長度只供參考，不判'
-if _grip_inside:
+# A painted blade (弓 session 2026-11-18, 佐佐木 Critical3 r2 純側面: a green blade, a black hilt): the colour shows the
+# blade only, from the guard to the tip, while the hand holds the hilt behind it, so the share along the picture's line
+# (FlowHMR's projected wrist, 50-125 px off, against the guard end) is not the grip on the whole sword the game's measures:
+# 12% against 23%, frame by frame -10% to 26%. Not judged; the numbers are kept for reference.
+_PAINTED_BLADE = _hero_weapon(a.hero) in ('katana', 'nodachi', 'tanto') and (a.prop_color is not None or bool(_COLORS.get('shaft')))
+if _grip_inside and _PAINTED_BLADE:
+    size['source_grip_share'] = round(float(np.median(_sg)), 3)
+    size['game_grip_share'] = round(float(np.median(_gg)), 3)
+    size['grip_note'] = '握點未量：彩色刀只有刀身上色，黑色刀柄不在遮罩內，原片握點量的是刀身段（數值只供參考）'
+elif _grip_inside:
     size['source_grip_share'] = round(float(np.median(_sg)), 3)
     size['game_grip_share'] = round(float(np.median(_gg)), 3)
     size['grip_off'] = round(size['game_grip_share'] - size['source_grip_share'], 3)
@@ -1659,7 +1697,8 @@ def roll_jitter(recs):
 
 
 STILL = bool(re.search(r'(Idle|Move)', a.name))
-_ks = sorted(int(x) for x in armed)
+# The weapon's own smoothness up to where the person lets go of it (a dropped weapon's frames are not judged).
+_ks = sorted(int(x) for x in armed if DROP_AT is None or source_frame30(int(x)) < DROP_AT)
 _recs = [armed[str(x)] for x in _ks]
 step_min, cos_max = (0.5, 0.0) if STILL else (2.0, -0.5)
 jit = {'still_clip': STILL, 'game': axis_jitter([np.subtract(r_['max_x'], r_['min_x']) for r_ in _recs], step_min, cos_max), 'source': None}
@@ -1703,15 +1742,17 @@ if _why:
     reasons.append('武器抖動：' + '；'.join(_why))
 if summary['failed_frames']:
     reasons.append(f"失敗格 {summary['failed_frames']}")
-if summary['passed'] < a.min_pass * len(rows) - 1e-9:
-    reasons.append(f"通過 {summary['passed']}/{len(rows)} 未達 {a.min_pass:.0%}")
-if len(soft) > a.soft_max * len(rows) + 1e-9:
+# Frames with the weapon out of the person's hands are not judged, so the shares count the others.
+_judged = max(1, len(rows) - len(summary['weapon_dropped_frames']))
+if summary['passed'] < a.min_pass * _judged - 1e-9:
+    reasons.append(f"通過 {summary['passed']}/{_judged} 未達 {a.min_pass:.0%}")
+if len(soft) > a.soft_max * _judged + 1e-9:
     reasons.append(f"視角下通過＋畫面不一致 {len(soft)} 格，超過 {a.soft_max:.0%}（{soft}），要人工看並排影片或修追蹤")
 # Soft passes and unsure frames are both frames nothing confirmed (巡檢 2026-11-18, 伊達 Attack3: three soft and three
 # unsure, 7/13 clean): together they too stay within --soft-max.
 _unver = sorted(set(soft) | set(summary['unsure_frames']))
 summary['unverified_frames'] = _unver
-if len(soft) <= a.soft_max * len(rows) + 1e-9 and len(_unver) > a.soft_max * len(rows) + 1e-9:
+if len(soft) <= a.soft_max * _judged + 1e-9 and len(_unver) > a.soft_max * _judged + 1e-9:
     reasons.append(f"未確認格（軟格＋待確認）{len(_unver)} 格，超過 {a.soft_max:.0%}（{_unver}），要人工看並排影片或修追蹤")
 # 身體姿勢: two checked frames in a row body_bad fail the clip (the start's ease from the idle is not judged).
 _bb = [r['clip_frame'] for r in rows if r.get('body_bad')]
@@ -1727,6 +1768,16 @@ if _bb_run:
     reasons.append(f"身體姿勢不符：連續的檢查格 {_bb_run}（原片 2D 關節對遊戲畫面，四肢或肩、髖線的方向超過門檻），武器對了動作不對")
 if summary['body_release_skipped_frames']:
     print(f"body: 合成放箭後不比對拉弦手手臂 {summary['body_release_skipped_frames']}（release_after {RELEASE_AFTER:g}）")
+# What the numbers did not judge and a human must look at frame by frame (巡檢 2026-11-18): the acceptance still asks for
+# them, so a clip that passes here is not done until they are seen.
+_manual = []
+if _PAINTED_BLADE and not size.get('grip_note'):
+    size['grip_note'] = '握點未量：彩色刀只有刀身上色，黑色刀柄不在遮罩內'
+if _PAINTED_BLADE:
+    _manual.append('握點未量：逐格目視確認手握在刀柄上，不是刀身中段')
+if summary['weapon_dropped_frames']:
+    _manual.append(f"原片武器離手（第 {summary['weapon_dropped_frames'][0]} 格起不比對）：逐格目視確認遊戲裡武器也放開或掉落，不是一直握著")
+summary['manual_checks'] = _manual
 summary.update({'prop_colors': {'shaft': SHAFT, 'tip': TIP, 'from': 'arg' if a.prop_color is not None else ('json' if _COLORS else 'wood')}, 'soft_frames': soft, 'clip_pass': not reasons, 'clip_reasons': reasons, 'source_video': SOURCE_VIDEO})
 json.dump({'summary': summary, 'rows': rows}, open(os.path.join(a.out, f'{a.name}_檢核.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 print(f"weapon check {a.name}: {summary['passed']}/{len(rows)} pass (at FlowHMR's view only: {summary['passed_at_view_frames']}), fail {summary['failed_frames']}, unsure {summary['unsure_frames']}, "
@@ -1737,4 +1788,5 @@ print(f"weapon check {a.name}: {summary['passed']}/{len(rows)} pass (at FlowHMR'
       + f", size {size['game_ratio']} vs {size['source_ratio']} ({size['frames']} frames)"
       + (f", grip {size['game_grip_share']} vs {size['source_grip_share']}" if KIND != 'bow' else '')
       + (f", jerk max {_g.get('jerk_max')} reversals {len(_g.get('reversal_frames', []))} roll jerk max {_g.get('roll_jerk_max')}" if _g else '')
-      + f"; clip {'PASS' if summary['clip_pass'] else 'NOT PASS: ' + '; '.join(reasons)}")
+      + f"; clip {'PASS' if summary['clip_pass'] else 'NOT PASS: ' + '; '.join(reasons)}"
+      + (f"; 需目視：{'；'.join(summary['manual_checks'])}" if summary['manual_checks'] else ''))
