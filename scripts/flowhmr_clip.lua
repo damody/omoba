@@ -346,12 +346,16 @@ local function prop_aim(name,report,weapon)
   -- than the track (火槍 session 2026-11-18: 雜賀 StageVolley's 16-degree kicks never reached the game) tracks again.
   local motion=p.join(WORK,'motions',name..'.npz')
   fresh=fresh and(kind~='gun'or not p.is_file(motion)or p.attributes(out).modification>=p.attributes(motion).modification)
+  -- The camera fitted with physical bounds for the clips listed (styles.CAM_CONSTRAINED, 巡檢 2026-11-18).
+  local constrained=require('flowhmr_styles').CAM_CONSTRAINED[name]==true
   if fresh then
     local old=j.read(out)
-    fresh=old.schema=='omoba.flowhmr-prop-track.v2'and old.kind==kind and old.grip_hand==hand
+    fresh=old.schema=='omoba.flowhmr-prop-track.v2'and old.kind==kind and old.grip_hand==hand and(old.camera_constrained==true)==constrained
   end
   if not fresh then
-    local result=r.run(PYTHON,{'-I',script,'--name',name,'--kind',kind,'--grip-hand',hand,'--out',out,'--overlay',p.join(WORK,'prop',name..'.png')},{check=false})
+    local args_={'-I',script,'--name',name,'--kind',kind,'--grip-hand',hand,'--out',out,'--overlay',p.join(WORK,'prop',name..'.png')}
+    if constrained then args_[#args_+1]='--constrained-camera'end
+    local result=r.run(PYTHON,args_,{check=false})
     if result.exit_code~=0 or not p.is_file(out)then print('flowhmr prop track: none for '..name..': '..tostring(result.stderr):sub(-800));return nil end
   end
   local track=j.read(out)
