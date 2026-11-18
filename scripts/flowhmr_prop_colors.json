@@ -373,5 +373,60 @@
    60,
    255
   ]
+ },
+ "Fh_AsaiNagamasa_Critical": {
+  "shaft": "green",
+  "tip": [
+   140,
+   175,
+   120,
+   255,
+   60,
+   255
+  ]
+ },
+ "Fh_AsaiNagamasa_Critical3": {
+  "shaft": "green",
+  "tip": [
+   140,
+   175,
+   120,
+   255,
+   60,
+   255
+  ]
+ },
+ "Fh_AsaiNagamasa_FangSlash": {
+  "shaft": "green",
+  "tip": [
+   140,
+   175,
+   120,
+   255,
+   60,
+   255
+  ]
+ },
+ "Fh_AsaiNagamasa_EndlessFang": {
+  "shaft": "green",
+  "tip": [
+   140,
+   175,
+   120,
+   255,
+   60,
+   255
+  ]
+ },
+ "Fh_AsaiNagamasa_Hit": {
+  "shaft": "green",
+  "tip": [
+   140,
+   175,
+   120,
+   255,
+   60,
+   255
+  ]
  }
 }
