@@ -333,6 +333,11 @@ v15 是 b2582a21 追蹤加 74c85b6b retarget，B 用 6419cd1a 判定。下面三
   - 影片 `佐佐木小次郎_Cast.mp4` 以 `--manual` 框出這 6 格，片頭標「人工確認 6 格」。
 - **撤回放行**：Critical（全身姿勢不符 36～42）、Ganryu（全身姿勢不符 27～33，而且通過 9/12 低於 77%）。人工確認只看武器方向，全身姿勢不符不能用人工確認放行。
 - **自動過關**：Move、Critical2、Critical3。Critical3 的蓄力手高這次通過，目視確認手有舉過頭。
+- **巡檢退件（同日）**：Critical2、Critical3、Cast 退回，移到 `未過驗收\佐佐木小次郎_*_v8_巡檢退.mp4`。新規則：每格在原視角都要過、全身姿勢要過，pass_view 加人工確認不能超過 1/3。
+  - Critical3：原片第 62～66 格雙手舉到頭的高度，刀扛在右肩後；遊戲雙手在胸前、刀平舉。第 27 格 pass_view，差 24.9°。
+  - Critical2：第 22 格原片刀高舉近垂直，遊戲刀在肩高，差 25.6°（view_sensitive）；第 27 格 pass_view。
+  - 原因：e27b50d0 的舉手補高（raise_right_hand）只在雙手路徑 two_hand_fix 裡，`--one-hand` 走 weapon_aim，沒有補高。單手補高副本在 `target/flowhmr/land/katana-dev/raise1h/`，正在試。
+  - Cast：pass_view 加人工確認 6/13，超過 1/3。巡檢懷疑第 22 格頭尾反了，放大檢查後刀尖朝下、和原片一致，往上豎的是刀柄。要再改善得讓追蹤看得到刀（彩色刀重拍）。
 - **Idle**：刀 21/21，但全身姿勢每一格都不符，原因是左手沒有握刀柄。`--one-hand` 關掉了武士刀的 close 模式（兩手合握時把左手放上刀柄）。原片有雙手握柄段落的片，要逐支比較 `--one-hand` 和 close 兩版，武器不能有任何一項變差，而且全身姿勢較好，才改用 close（武器動補 session 2026-11-18）。
 
 #### 重拍（待使用者在 katana-mocap session 同意）
