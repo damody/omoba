@@ -623,6 +623,13 @@ function steps.add_to_game()
       added[#added].two_hand.lines=lines
       -- The lines are the prop's axis measured on the video (flowhmr_ue_retarget.py two_hand_exact): no smoothing in the game.
       if j.read(rt).two_hand_exact==true then added[#added].two_hand.exact_lines=true end
+      -- The right hand's line as the demo finally used it (two_hand_lines_final, already smoothed) and the left fist's bar
+      -- way along the shaft (two_hand_bar_sign): the game takes the demo's choices, it does not make its own (長槍 session
+      -- 2026-11-18: 真田 7 of 11 clips off the demo at their ends, FirstWarrior's left fist half a turn round).
+      local final=j.read(rt).two_hand_lines_final
+      if type(final)=='table'and #final==#lines then added[#added].two_hand.lines=final;added[#added].two_hand.lines_final=true end
+      local bar=tonumber(j.read(rt).two_hand_bar_sign)
+      if bar then added[#added].two_hand.bar_sign=bar end
       -- A katana's edge side per key and the mesh's edge axis (flowhmr_ue_retarget.py two_hand_faces, 使用者 2026-11-17
       -- 「記住武士刀是有正面反面的」): OmTwoHandGrip turns the right fist about the blade the same way.
       local faces=j.read(rt).two_hand_faces

@@ -957,12 +957,17 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
             # The game's OmTwoHandGrip holds the same side (Faces, EdgeAxis in mesh space).
             result['two_hand_edge_axis'] = list(edge)
             result['two_hand_faces'] = [[round(c, 5) for c in f_] if f_ else [0.0, 0.0, 0.0] for f_ in faces]
+    # The right hand's line per key as used here, after the smoothing (a loop's window wraps its seam, the game's does not):
+    # the game takes it as it is (OmTwoHandGrip bLinesFinal, 長槍 session 2026-11-18: 真田 Hit / BraveWarriors 8-26 cm off
+    # the demo at the clip's first and last keys).
+    final_lines = list(lines) if lines else []
     if fallback:
         for k, row in enumerate(frames):
             if aim_weights[k] <= 1e-3:
                 continue
             window = win(lines, k, 0 if exact else 4)
             want = v_norm((sum(d[0] for d in window), sum(d[1] for d in window), sum(d[2] for d in window)))
+            final_lines[k] = want
             tip = v_sub(shaft_point(row, x_right + 1.0), shaft_point(row, x_right))     # the shaft toward the tip
             row['hand_r']['q'] = q_mul(q_between(tip, want), row['hand_r']['q'])
             if faces and faces[k]:
@@ -1114,10 +1119,13 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
         # The step from the last frame back to the first, against a typical step: a pop at the seam shows here.
         seam = turn_p95([left_world[-1], left_world[0]])
         result['two_hand_loop_seam_deg'] = {'left_fist': seam, 'typical_step': turn_p95(left_world)}
-    if src_spacing:
-        # The game's OmTwoHandGrip takes the left fist's place and the elbow's side as given (LeftT, LeftPoles): it has
-        # no source clip to measure them on.
-        result['two_hand_left_t'] = [round(t, 5) for t in smooth]
+    # The game's OmTwoHandGrip takes the left fist's place, its bar's way along the shaft and the right hand's final line
+    # as this pass chose them (LeftT, BarSign, bLinesFinal): every clip, not only with the person's spacing (長槍 session
+    # 2026-11-18: 7 of 真田's 11 clips off the demo at the ends, FirstWarrior's left fist half a turn round).
+    result['two_hand_left_t'] = [round(t, 5) for t in smooth]
+    result['two_hand_bar_sign'] = bar_sign
+    if len(final_lines) == len(frames):
+        result['two_hand_lines_final'] = [[round(c, 5) for c in d] for d in final_lines]
     if src_pole:
         result['two_hand_left_pole'] = [[round(c, 4) for c in p_] for p_ in (src_poles or [])]
     result['two_hand'] = {'frames': keys, 'out_of_reach_frames': misses, 'grip_offset_mean_cm': round(sum(smooth) / len(smooth) * scale, 1),
