@@ -307,9 +307,13 @@ if args.start_pose and not loop_report:
         # --start-blend output frames instead.
         n = max(1, int(round(n * retime_report['windup_rate'])))
     if retime_report and retime_report['source'][0] > retime_report['trimmed'][0]:
-        # --retime cut into a long wind-up: the clip starts mid-raise, far from the idle. Ease in over most of what is
-        # left of the wind-up instead of snapping there in 8 frames (Honda attack 3 / critical 3, 2026-11-11).
-        n = max(n, int(0.6 * (retime_report['source_key'] - first)))
+        # --retime cut into a long wind-up: the clip starts mid-raise, far from the idle. Ease in over a third of the
+        # wind-up's output frames, four at least, not snapping there in 8 frames (Honda attack 3 / critical 3,
+        # 2026-11-11). It was 60% of the wind-up: 佐佐木 Attack2 (巡檢 2026-11-18) eased 12 capture frames, output 0-8,
+        # and held the sword raised by the head down at the chest; the game's own blend-in covers the idle. The cost:
+        # the first keys move fastest (佐佐木 Attack2 22-24 cm a key against the cut's 15, katana session bakereg).
+        rate_ = retime_report['windup_rate']
+        n = max(1, int(round(max(4.0, retime_report['impact_s'] * FPS / 3.0) * rate_)))
     before = float(q_angle(quats[first, 1:], target[1:]).mean())
     for k in range(first, first + n):
         t = (k - first) / n
