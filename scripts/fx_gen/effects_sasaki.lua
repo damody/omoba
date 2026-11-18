@@ -384,24 +384,29 @@ return function(E)
   -- little down -> centre (55, 0, 40) along (0.995, 0, -0.1).
   local BLADE_POS = L.pos(55, 0, 40)
   local BLADE_DIR = "Vector Particles.Velocity = (0.995, 0.0, -0.1);"
-  local BLADE_IN = "saturate((Particles.Age - 0.09) / 0.03)"
+  -- r2h (acceptance batch90 中 1: 459-460 the blade still points ~20 deg up and the level line ran 45-65 px under it):
+  -- lit from 0.2 s (r2h at 0.15 s still drew at 459-460: X fires at 455, the blade is level at 461), so 459-460 draw nothing.
+  local BLADE_IN = "saturate((Particles.Age - 0.2) / 0.03)"
+  -- r2j (acceptance batch99 中: the line stays where it was lit, so with life 0.46 / 0.41 it was still at his waist
+  -- 465-467 after the blade had swung away): lit 0.2-0.29 s only (462-464), gone over the last 0.04 s.
+  local BLADE_OUT = "saturate((0.29 - Particles.Age) / 0.04)"
   E.c22d_cast = function(_)
     return L.system({
       name = "NS_gen_c22d_cast",
-      comment = "C22 嚴流 start (redesign 2026-11-18, r2c: the sword 1.15 -> 0.41; r2g: blade light on the held blade at his waist, 22 cm lower than r2f): flash, light, a 55 cm blade light, feathers, night press, 6 swallows round him once; 0.8 s.",
+      comment = "C22 嚴流 start (redesign 2026-11-18, r2c: the sword 1.15 -> 0.41; r2h: blade light on the held blade at his waist, lit once it is level at 0.2 s; r2j: out by 0.29 s as the blade swings away): flash, light, a 55 cm blade light, feathers, night press, 6 swallows round him once; 0.8 s.",
       props = { "Color Tint = (0.4, 0.8, 1.0, 1.0)" },
       dur = 1.0,
       bounds = "box(-400.0, -400.0, -50.0, 400.0, 400.0, 400.0)",
       emitters = {
-        L.emitter({ name = "NE_BladeGlow", comment = "Blade light: an asagi stroke 16 x 55 cm along the held 0.41 sword, lit 0.09-0.35 s (velocity-aligned, facing the camera; no solve, so it stays put).", material = "gen_shape_streak", life = 0.35, count = 1, dur = 1.0,
+        L.emitter({ name = "NE_BladeGlow", comment = "Blade light: an asagi stroke 16 x 55 cm along the held 0.41 sword, lit 0.2-0.29 s (velocity-aligned, facing the camera; no solve, so it stays put).", material = "gen_shape_streak", life = 0.3, count = 1, dur = 1.0,
           face = "velocity", camera = 25, sort = 3,
           spawn = { BLADE_POS, BLADE_DIR },
-          update = { "Vector2 Particles.SpriteSize = hlsl { float2(16.0, 55.0) * lerp(0.3, 1.0, saturate((Particles.Age - 0.09) / 0.04)) * User.Scale };",
-            L.color(rgb(ASAGI_HUE, "0.6 * " .. BLADE_IN .. " * (1.0 - Particles.NormalizedAge)", 1.1)) } }),
-        L.emitter({ name = "NE_BladeCore", comment = "Blade light core 5 x 55 cm, same line, lit 0.09-0.3 s.", material = "gen_shape_streak", life = 0.3, count = 1, dur = 1.0, face = "velocity", camera = 26, sort = 4,
+          update = { "Vector2 Particles.SpriteSize = hlsl { float2(16.0, 55.0) * lerp(0.3, 1.0, saturate((Particles.Age - 0.2) / 0.04)) * User.Scale };",
+            L.color(rgb(ASAGI_HUE, "0.6 * " .. BLADE_IN .. " * " .. BLADE_OUT, 1.1)) } }),
+        L.emitter({ name = "NE_BladeCore", comment = "Blade light core 5 x 55 cm, same line, lit 0.2-0.29 s.", material = "gen_shape_streak", life = 0.3, count = 1, dur = 1.0, face = "velocity", camera = 26, sort = 4,
           spawn = { BLADE_POS, BLADE_DIR },
-          update = { "Vector2 Particles.SpriteSize = hlsl { float2(5.0, 55.0) * lerp(0.3, 1.0, saturate((Particles.Age - 0.09) / 0.04)) * User.Scale };",
-            L.color(rgb(ASAGI_HUE, BLADE_IN .. " * (1.0 - Particles.NormalizedAge)", 1.2)) } }),
+          update = { "Vector2 Particles.SpriteSize = hlsl { float2(5.0, 55.0) * lerp(0.3, 1.0, saturate((Particles.Age - 0.2) / 0.04)) * User.Scale };",
+            L.color(rgb(ASAGI_HUE, BLADE_IN .. " * " .. BLADE_OUT, 1.2)) } }),
         F.shape({ name = "NE_Flash", comment = "An asagi flash 50 cm at the hands / blade root, peaking 1.5 x (7.6; r2c 455-459: 110 cm sat over his head and chest with the 0.41 sword; r2d: x 30 z 100 still sat on his shoulder, the hands are at x 45 z 92 at 455).", material = "gen_shape_glow", x = 45, z = 92, life = 0.1, count = 1, from = 40, to = 55,
           camera = 30, color = rgb(ASAGI, ("0.8 * %s * %s"):format(F.FADE, F.peak(0.03, 0.5, 0.025)), 0.8) }),
         F.light({ name = "NE_Light", comment = "A short asagi light 400 cm, 0.15 s.", z = 130, radius = 400, life = 0.15, color = { 0.4, 0.8, 1.0 }, k = 4.0 }),
