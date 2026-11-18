@@ -342,6 +342,10 @@ local function prop_aim(name,report,weapon)
   -- The painted props' colours (flowhmr_prop_colors.json, 2026-11-17 彩色重拍) the same way.
   local colors=p.join(b.root,'scripts/flowhmr_prop_colors.json')
   fresh=fresh and(not p.is_file(colors)or p.attributes(out).modification>=p.attributes(colors).modification)
+  -- A gun's synthetic recoil lives in the motion (om_recoil, flowhmr_prop_track.py lays it on the heading): a motion newer
+  -- than the track (火槍 session 2026-11-18: 雜賀 StageVolley's 16-degree kicks never reached the game) tracks again.
+  local motion=p.join(WORK,'motions',name..'.npz')
+  fresh=fresh and(kind~='gun'or not p.is_file(motion)or p.attributes(out).modification>=p.attributes(motion).modification)
   if fresh then
     local old=j.read(out)
     fresh=old.schema=='omoba.flowhmr-prop-track.v2'and old.kind==kind and old.grip_hand==hand
