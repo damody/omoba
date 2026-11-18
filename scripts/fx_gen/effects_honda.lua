@@ -40,8 +40,9 @@ local function gather(L, o)
   local k = ("saturate(Particles.Age / %s)"):format(L.num(o.t))
   return L.emitter({ name = o.name, comment = o.comment, material = "gen_shape_streak", life = o.t, count = o.n, dur = o.dur or 1.0, face = "axis", camera = 30, sort = 3,
     spawn = { "Vector Particles.SpriteFacing = (0.0, 0.0, 1.0);" },
-    update = { ("Position Particles.Position = hlsl { float3(cos(%s), sin(%s), 0.0) * %s * (1.0 - %s * %s) * User.Scale + float3(0.0, 0.0, %s) * User.Scale };")
-        :format(a, a, L.num(o.r), k, k, L.num(o.z or 100)),
+    -- o.stop (w5, acceptance batch91 輕 2): the streaks end this far out instead of crossing his body at knee height.
+    update = { ("Position Particles.Position = hlsl { float3(cos(%s), sin(%s), 0.0) * (%s + (%s - %s) * (1.0 - %s * %s)) * User.Scale + float3(0.0, 0.0, %s) * User.Scale };")
+        :format(a, a, L.num(o.stop or 0), L.num(o.r), L.num(o.stop or 0), k, k, L.num(o.z or 100)),
       ("Vector Particles.SpriteAlignment = hlsl { float3(cos(%s), sin(%s), 0.0) };"):format(a, a),
       ("Vector2 Particles.SpriteSize = hlsl { float2(6.0, %s * (1.0 - 0.6 * %s)) * User.Scale };"):format(L.num(o.len or 110), k),
       L.color(L.tint(o.k or 4.0, ("saturate(Particles.Age / 0.03) * (1.0 - %s * %s)"):format(k, k))) } })
@@ -366,7 +367,7 @@ return function(E)
     end
     return L.system({
       name = "NS_gen_a07t_strongest",
-      comment = "A07 戰國最強 (redesign 2026-11-18, w4: body bolts kept on the armour, upright): once a great bolt crashing on him with a shock ring; then red bolts crawling on his body, burning eyes, rising war aura, dark pulse; loops.",
+      comment = "A07 戰國最強 (redesign 2026-11-18, w6: floor cracks run out from his feet; w5: body bolts kept on the armour, upright; HDR <= 1.8): once a great bolt crashing on him with a shock ring; then red bolts crawling on his body, burning eyes, rising war aura, dark pulse; loops.",
       props = { "Color Tint = (1.0, 0.06, 0.03, 1.0)", L.BODY_MESH },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-500.0, -500.0, -20.0, 500.0, 500.0, 900.0)",
@@ -374,7 +375,7 @@ return function(E)
         -- 2026-11-16 user review (item 11): the honda crest floating over the head while the buff lasts.
         F.kamon({ clan = "honda", color = { 1.0, 0.7, 0.15 } }),
         -- The start (emitters that play once inside the looping system).
-        gather(L, { name = "NE_AwakeGather", comment = "Once, the wind-up (前搖): 20 red streaks drawn into him from 420 cm over 0.15 s (7.6).", n = 20, r = 420, z = 110, t = 0.15, len = 130 }),
+        gather(L, { name = "NE_AwakeGather", comment = "Once, the wind-up (前搖): 20 red streaks drawn into him from 420 cm over 0.15 s (7.6); w5: 90 cm long, stopping 70 cm out (batch91 輕 2: they crossed his legs as thin level lines).", n = 20, r = 420, z = 110, t = 0.15, len = 90, stop = 70 }),
         F.dark({ z = 22, name = "NE_AwakeShade", comment = "Once: floor pressed dark 600 cm.", at = 0.1, from = 560, to = 620, life = 0.9, alpha = 0.6, rgb = IRON }),
         F.bolts({ name = "NE_AwakeBolt", comment = "Once: a great red bolt 900 cm crashing down on him at 0.15 s.", count = 1, at = 0.15, h = 900, w = 240, k = 4.1, life = { 0.22, 0.26 } }),
         F.bolts({ name = "NE_AwakeBolts", comment = "Once: 4 smaller bolts round him a beat later.", count = 4, at = 0.25, r = 200, h = 500, w = 130, k = 3.0 }),
@@ -393,8 +394,13 @@ return function(E)
         -- r15 7.6 ground: a scorch multiplied into the floor (M_OmFxDark), red cracks of light on it, rock dust pushed out.
         L.ground({ name = "NE_AwakeScorch", comment = "Once: the floor scorched (multiply) 520 cm, 1.6 s.", material = "gen_dark_flat", life = 1.6, count = 1, at = 0.15, dur = 1.8,
           from = 500, to = 520, z = 21, sort = -2, color = L.rgb(0.42, 0.3, 0.28, "saturate(Particles.Age / 0.05) * saturate((1.0 - Particles.NormalizedAge) * 2.5)") }),
-        F.shape({ name = "NE_AwakeCracks", comment = "Once: 7 cracks of red light on the floor round him, 300-420 cm long, cooling over 0.9 s.", material = "gen_shape_bolt", face = "ground",
-          z = 25, count = 7, at = 0.15, life = { 0.7, 0.95 }, dur = 1.8, from = 300, to = 420, w = 0.16, h = 1.0, rot = "random", color = L.tint(2.4, F.FADE .. " * " .. F.FADE) }),
+        -- w6 (self-check of w5, 771-782: centred on him at a random turn, the cracks ran under his knees as long level
+        -- red lines, batch91 輕 2): each crack now lies along its own spoke, centred 270 cm out, so its inner end stays
+        -- 60-120 cm from his feet and the 7 read as cracks running out from where he stands.
+        F.shape({ name = "NE_AwakeCracks", comment = "Once: 7 cracks of red light running out on the floor from 60-120 cm round his feet, 300-420 cm long, cooling over 0.9 s.", material = "gen_shape_bolt", face = "axis",
+          place = "Position Particles.Position = hlsl { float3(cos(Particles.MaterialRandom * 6.2832), sin(Particles.MaterialRandom * 6.2832), 0.0) * 270.0 + float3(0.0, 0.0, 25.0) };",
+          spawn = { "Vector Particles.SpriteAlignment = hlsl { float3(cos(Particles.MaterialRandom * 6.2832), sin(Particles.MaterialRandom * 6.2832), 0.0) };", "Vector Particles.SpriteFacing = (0.0, 0.0, 1.0);" },
+          count = 7, at = 0.15, life = { 0.7, 0.95 }, dur = 1.8, from = 300, to = 420, w = 0.16, h = 1.0, color = L.tint(2.4, F.FADE .. " * " .. F.FADE) }),
         L.emitter({ name = "NE_AwakeDust", comment = "Once: 10 rock-dust puffs pushed out low by the strike.", material = "gen_alice_smoke", life = { 0.6, 0.9 }, count = 10,
           at = 0.16, dur = 1.8, sort = -1,
           spawn = { L.pos(0, 0, 20), "ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = 80.0);",
@@ -430,5 +436,19 @@ return function(E)
         eye("NE_EyeR", -7),
       },
     })
+  end
+  -- HDR (method 7.6 8, 2026-11-18): the final colour, User.Tint x k, stays <= 1.8. Every Honda tint's strongest channel is
+  -- 1.0, so L.tint's gained k is capped at 1.8 while his systems are built (R strongest was 5.4, cleave and red thunder 3.0).
+  for id, build in pairs(E) do
+    if type(id) == "string" and id:match("^a07") and type(build) == "function" then
+      E[id] = function(L, ...)
+        local tint = L.tint
+        L.tint = function(k, a) return tint(math.min(k, 1.8 / L.GAIN), a) end
+        local ok, result = pcall(build, L, ...)
+        L.tint = tint
+        if not ok then error(result, 0) end
+        return result
+      end
+    end
   end
 end
