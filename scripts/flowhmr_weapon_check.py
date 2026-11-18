@@ -72,6 +72,25 @@ ap.add_argument('--prop-track', default='auto', help='a weapon-mocap prop track 
                 'the picture finds only part of the prop; auto = target/flowhmr/prop/<name>.json when it has img_deg, none = never')
 ap.add_argument('--frames-dir', default=None, help='the diag render (default target/flowhmr/diag/<name>-<hero>)')
 a = ap.parse_args()
+
+
+# An uncaught error's traceback goes to target/flowhmr/weapon_check_errors.log as well as stderr (巡檢 2026-11-18: 本多
+# Attack exited 1 once in a regression and not on the rerun, with stderr thrown away; the next one leaves a trace).
+def _log_error(kind, value, tb):
+    import datetime
+    import sys as _sys
+    import traceback
+    text = ''.join(traceback.format_exception(kind, value, tb))
+    try:
+        with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'target', 'flowhmr', 'weapon_check_errors.log'),
+                  'a', encoding='utf-8') as f_:
+            f_.write(f"==== {datetime.datetime.now().isoformat(timespec='seconds')} pid {os.getpid()} {' '.join(_sys.argv[1:])}\n{text}\n")
+    except OSError:
+        pass
+    _sys.__excepthook__(kind, value, tb)
+
+
+__import__('sys').excepthook = _log_error
 END_ON = a.end_on
 
 FONT = 'C:/Windows/Fonts/msjh.ttc'
@@ -1732,6 +1751,15 @@ def _game_clips(hero):
 _used = _game_clips(a.hero)
 _excluded = sorted(k_ for k_ in _pool if _used is not None and k_ not in _used and k_ != a.name)
 _pool = {k_: v_ for k_, v_ in _pool.items() if k_ not in _excluded}
+# A clip whose own weapon reads longer than the group's settled ratio by more than --size-tol is a longer prop in that
+# video, not the hero's: a line only shortens by foreshortening or a hidden end, so a long one is the prop itself (弓
+# session 2026-11-18, 真田 Hit: the whole spear on the picture, 1.689 against the group's 1.41, put the hero at 1.671 and
+# failed Idle, Move, Attack2 by -15%; without it 1.408). It is still judged on its own; it only leaves the hero's standard.
+_GR0 = {'saika_magoichi': 0.50, 'honda_tadakatsu': 1.40, 'maeda_keiji': 1.40, 'sanada_yukimura': 1.41, 'maeda_toshiie': 1.41,
+        'asai_nagamasa': 0.53, 'date_masamune': 0.53, 'sasaki_kojiro': 0.47, 'tokugawa_ieyasu': 0.53, 'yamagata_masakage': 0.53,
+        'uesugi_kenshin': 0.53, 'tamako': 0.667}.get(a.hero)
+_long = sorted(k_ for k_, v_ in _pool.items() if _GR0 and k_ != a.name and v_.get('judged_alone') and v_.get('source_ratio') and v_['source_ratio'] > _GR0 * (1.0 + a.size_tol))
+_pool = {k_: v_ for k_, v_ in _pool.items() if k_ not in _long}
 _alone = [v['source_ratio'] for v in _pool.values() if v.get('judged_alone')]
 _hr = _how = None
 # The judged clips' frames pooled at their 90th percentile, not the clips' median: a judged clip can still lie foreshortened
@@ -1756,7 +1784,7 @@ if _group_used:
     _hr = _gr
 if _hr and size['game_ratio']:
     size['hero'] = {'clips': len(_pool), 'judged_alone_clips': len(_alone), 'frames': sum(len(v.get('frame_ratios', [0])) for v in _pool.values()),
-                    'source_ratio': round(_hr, 3), 'how': _how, 'excluded_not_in_game': _excluded, 'group_ratio_used': _group_used,
+                    'source_ratio': round(_hr, 3), 'how': _how, 'excluded_not_in_game': _excluded, 'excluded_longer_than_group': _long, 'group_ratio_used': _group_used,
                     'source_ratio_range': [min(v['source_ratio'] for v in _pool.values()), max(v['source_ratio'] for v in _pool.values())] if _pool else None,
                     'ratio_off': round(size['game_ratio'] / _hr - 1.0, 3)}
     size['hero']['size_pass'] = abs(size['hero']['ratio_off']) <= a.size_tol
