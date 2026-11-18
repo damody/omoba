@@ -1078,6 +1078,7 @@ for k in picks:
     wrist_bad = bool(wr_ and (wr_[0] > a.wrist_bend or wr_[1] > a.wrist_twist))
     face = bow_face(armed[str(k)]) if KIND == 'bow' else None
     src_len_m = src_grip = game_grip = None
+    src_at_edge = False
     if (KIND != 'bow' and line is not None and not partial and not line['ambiguous'] and not disagrees and not end_on
             and sdir is not None and not tip_uncertain and sview is not None and sview > 60.0 and tip3 is not None and hp is not None):
         mpp = source_m_per_px(round(source_frame30(k)))
@@ -1088,6 +1089,7 @@ for k in picks:
         a_ = heading(e0_, e1_)
         tipp, butp = (e1_, e0_) if min(abs(a_ - sdir) % 360.0, 360.0 - abs(a_ - sdir) % 360.0) <= 90.0 else (e0_, e1_)
         gp_ = track_dir(k)[1]
+        butt_is_e0 = butp is e0_
         if gp_ is not None:
             ax_ = (tipp[0] - butp[0], tipp[1] - butp[1])
             n2 = ax_[0] ** 2 + ax_[1] ** 2
@@ -1097,6 +1099,14 @@ for k in picks:
                 # other wood of the same angle (火槍 session 2026-11-18, 雜賀 AimCritical 45-60: the dummy's arm under the gun).
                 if abs((gp_[0] - butp[0]) * ax_[1] - (gp_[1] - butp[1]) * ax_[0]) / n2 > 0.12:
                     src_grip = src_len_m = None
+        # A line with an end at the picture's border runs out of the picture: its length is cut and the tracker puts the
+        # grip at the visible end (長槍 session 2026-11-18, 真田 Cast 30/60, Attack3 84/93: gpx on the line's top at the
+        # upper border, read 84-87% against the hand's 15%). Neither is measured there.
+        _fh, _fw = frame.shape[:2]
+        _mg = max(4.0, 0.01 * min(_fh, _fw))
+        if any(p_[0] <= _mg or p_[1] <= _mg or p_[0] >= _fw - 1 - _mg or p_[1] >= _fh - 1 - _mg for p_ in (e0_, e1_)):
+            src_grip = src_len_m = None
+            src_at_edge = True
         ax3 = [tip3[i] - butt3[i] for i in range(3)]
         n3 = sum(x * x for x in ax3)
         if n3 > 0:
@@ -1203,6 +1213,33 @@ for k in picks:
             # The game's weapon hand: the bone it hangs on (listed first), not the nearest (a pole's other hand).
             hold_game = [_gh[-1]]
         hand_wrong = bool(hold_src is not None and hold_game and len(hold_src) == 1 and hold_src[0] not in hold_game)
+    # The source's grip from the fist, not the track's gpx (長槍 session 2026-11-18, 真田 Cast 30: the whole spear in the
+    # picture over the head, gpx at the line's right end, 84% against the right fist's 15%). The break in the line's colour
+    # nearest the game weapon hand's wrist (a quarter of the box at most) is the grip; with no such break, gpx counts only
+    # within a quarter of the box of that wrist.
+    src_grip_how = 'gpx' if src_grip is not None else None
+    if src_grip is not None:
+        _wg = src_wrists_px(k)
+        _ti4 = round(source_frame30(k))
+        _wh = _wg.get(_gh[-1]) if _wg else None
+        if _wh is not None and FB is not None and _ti4 < len(FB):
+            _bh4 = float(FB[_ti4, 3] - FB[_ti4, 1])
+            _e0g, _e1g = (np.asarray(e_, np.float64) for e_ in line['ends'])
+            _fd = sorted((float(np.linalg.norm(_e0g + t_ * (_e1g - _e0g) - np.asarray(_wh))), t_) for t_ in fist_runs(frame, _e0g, _e1g))
+            _wo = _wg.get('l' if _gh[-1] == 'r' else 'r')
+            if _fd and _fd[0][0] < 0.25 * _bh4:
+                # Clearly that hand's: the other wrist 2.5 times as far at least. FlowHMR's wrists can sit 200 px off
+                # together (真田 Cast 9-21: both right of the hands, the front fist nearer the right wrist), and the rear
+                # fist often breaks no colour, so a break between the two is not measured.
+                _p_ = _e0g + _fd[0][1] * (_e1g - _e0g)
+                if _wo is None or float(np.linalg.norm(_p_ - np.asarray(_wo))) >= 2.5 * max(_fd[0][0], 1.0):
+                    src_grip = _fd[0][1] if butt_is_e0 else 1.0 - _fd[0][1]
+                    src_grip_how = 'fist'
+                else:
+                    src_grip, src_grip_how = None, 'fist_ambiguous'
+            elif (math.dist(track_dir(k)[1], _wh) > 0.25 * _bh4
+                  or (_wo is not None and math.dist(track_dir(k)[1], _wo) < 2.5 * max(math.dist(track_dir(k)[1], _wh), 1.0))):
+                src_grip, src_grip_how = None, 'gpx_off_hand'
     if weapon_free:
         hand_low = False
     if hand_low:
@@ -1237,7 +1274,9 @@ for k in picks:
                  'string_away': bool(face and face[0] is not None and face[0] > 90.0),
                  'wrist_bend_deg': wr_[0] if wr_ else None, 'wrist_twist_deg': wr_[1] if wr_ else None, 'wrist_over': wrist_bad,
                  'source_len_m': None if src_len_m is None else round(src_len_m, 3), 'source_grip_share': None if src_grip is None else round(src_grip, 3),
-                 'game_grip_share': None if game_grip is None else round(game_grip, 3)})
+                 'game_grip_share': None if game_grip is None else round(game_grip, 3), 'source_line_at_edge': src_at_edge, 'source_grip_how': src_grip_how,
+                 'source_line_ends_px': [[round(float(v_), 1) for v_ in e_[:2]] for e_ in line['ends']] if line else None,
+                 'source_wrists_px': {s_: [round(float(v_), 1) for v_ in p_] for s_, p_ in (src_wrists_px(k) or {}).items()}})
     # The picture: source with its line (green), game with the weapon's line (red) and the source's angle beside it (green).
     sc = H / frame.shape[0]
     left = cv2.resize(frame, (round(frame.shape[1] * sc), H), interpolation=cv2.INTER_AREA)
@@ -1846,6 +1885,10 @@ if _PAINTED_BLADE:
     _manual.append('握點未量：逐格目視確認手握在刀柄上，不是刀身中段')
 if summary['weapon_dropped_frames']:
     _manual.append(f"原片武器離手（第 {summary['weapon_dropped_frames'][0]} 格起不比對）：逐格目視確認遊戲裡武器也放開或掉落，不是一直握著")
+# A line running out of the picture measured neither length nor grip (巡檢 2026-11-18): those frames are looked at.
+summary['source_line_at_edge_frames'] = [r['clip_frame'] for r in rows if r.get('source_line_at_edge')]
+if summary['source_line_at_edge_frames']:
+    _manual.append(f"原片武器出畫（第 {'、'.join(str(x) for x in summary['source_line_at_edge_frames'])} 格不量長度和握點）：逐格目視確認長度和握點與遊戲一致")
 summary['manual_checks'] = _manual
 summary.update({'prop_colors': {'shaft': SHAFT, 'tip': TIP, 'from': 'arg' if a.prop_color is not None else ('json' if _COLORS else 'wood')}, 'soft_frames': soft, 'clip_pass': not reasons, 'clip_reasons': reasons, 'source_video': SOURCE_VIDEO})
 json.dump({'summary': summary, 'rows': rows}, open(os.path.join(a.out, f'{a.name}_檢核.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
