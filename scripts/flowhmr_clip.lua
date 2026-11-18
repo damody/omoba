@@ -679,10 +679,32 @@ function steps.add_to_game()
   local plan=require('character_retarget').validate(b.root,{hero},'tripo_v1');plan.added_clips=added
   local evidence=p.join(WORK,'game',hero..'-'..stamp());p.mkdir_p(evidence)
   local plan_file,output=p.join(evidence,'plan.json'),p.join(evidence,'result.json');j.write(plan_file,plan,false)
+  -- The commandlet deletes the hero's added clips before it saves the new ones: a run that fails between the two left live
+  -- omfue without them (火槍 session 2026-11-18: 15 locked in a run snapshot, 5 of 雜賀's deleted from live). The clips as
+  -- they were go to the evidence folder first and come back when the run fails.
+  local backup=p.join(evidence,'previous');p.mkdir_p(backup)
+  local kept={}
+  if p.is_directory(folder)then
+    for file in require('lfs').dir(folder)do
+      if file:match('^'..hero..'_.+%.uasset$')then
+        local src,dst=p.join(folder,file),p.join(backup,file)
+        local fi=assert(io.open(src,'rb'));local data=fi:read('a');fi:close()
+        local fo=assert(io.open(dst,'wb'));fo:write(data);fo:close()
+        kept[#kept+1]=file
+      end
+    end
+  end
   local exe=editor();local snapshot=require('ue_run_snapshot').prepare(b.root)
   local result=r.run(exe,{snapshot.uproject,'-run=OmCharacterRetarget','-OmRetargetPlan='..plan_file,'-OmRetargetResult='..output,
     '-unattended','-nop4','-nosplash','-nopause','-NoSound','-NoLiveCoding','-abslog='..p.join(evidence,'engine.log')},{cwd=snapshot.project_dir,check=false})
   local value=p.is_file(output)and j.read(output)or{}
+  if not(result.exit_code==0 and value.success)then
+    for _,file in ipairs(kept)do
+      local fi=assert(io.open(p.join(backup,file),'rb'));local data=fi:read('a');fi:close()
+      local fo=assert(io.open(p.join(folder,file),'wb'));fo:write(data);fo:close()
+    end
+    print(('flowhmr add-to-game: failed; restored %d clip(s) of %s as they were'):format(#kept,hero))
+  end
   assert(result.exit_code==0 and value.success,'retarget into omfue failed: '..tostring(value.error)..' (see '..evidence..')')
   for _,clip in ipairs(names)do
     local asset=p.join(folder,hero..'_'..clip..'.uasset');assert(p.is_file(asset),'commandlet saved no '..asset)
