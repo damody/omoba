@@ -205,4 +205,32 @@ for file,text in pairs(files) do
 end
 assert(#over==0,'textures drawn past their resolution:\n'..table.concat(over,'\n'))
 print(('fx_gen_test resolution: %d older emitters over budget, to be redone'):format(legacy))
+-- HDR (method 7.6 rule 8): no hero system's final colour channel (colour x the tint it is played with x every
+-- coefficient; Niagara lights left out) goes over 1.8. The heroes below were over the limit when the check came in
+-- (2026-11-18) and pass for now; a hero leaves the list once it is fixed, and the list only shrinks: a listed hero
+-- with nothing over the limit fails here until it is taken off. b06: only the unused old b06e_hit / b06e_flame_bolt.
+local hdr=require('fx_gen.hdr_check')
+local KNOWN_OVER={
+  a01=true,a02=true,a03=true,a04=true,a05=true,a06=true,a08=true,a09=true,a10=true,a11=true,a12=true,a13=true,a14=true,a15=true,a16=true,
+  a17=true,a18=true,a19=true,a20=true,a21=true,a22=true,a23=true,a24=true,a25=true,a26=true,a27=true,a28=true,a29=true,a30=true,a31=true,
+  a32=true,a33=true,a34=true,a35=true,a36=true,b02=true,b03=true,b05=true,b06=true,b07=true,b09=true,b10=true,b11=true,b12=true,b13=true,
+  b14=true,b15=true,b16=true,b17=true,b18=true,b19=true,b20=true,b21=true,b22=true,b23=true,b24=true,b25=true,b26=true,b27=true,b28=true,
+  b29=true,b30=true,b31=true,b32=true,b33=true,b34=true,b35=true,b36=true,c01=true,c02=true,c03=true,c04=true,c05=true,c06=true,c07=true,
+  c08=true,c09=true,c10=true,c11=true,c12=true,c13=true,c14=true,c16=true,c17=true,c18=true,c19=true,c20=true,c21=true,c23=true,c24=true,
+  c25=true}
+local ini_tints=hdr.ini_tints(ini)
+local hdr_over={}
+for file,text in pairs(files) do
+  local name=file:match('/(NS_gen_[%w_]+)%.dfs$')
+  local hero=name and (name:match('^NS_gen_([abc]%d%d)') or name:match('^NS_gen_cast_([abc]%d%d)'))
+  if hero then
+    local worst=hdr.scan(text,ini_tints[name])
+    if worst>hdr.LIMIT+1e-9 then
+      hdr_over[hero]=true
+      assert(KNOWN_OVER[hero],('%s: HDR %.2f > %.1f (method 7.6 rule 8)'):format(name,worst,hdr.LIMIT))
+    end
+  end
+end
+for hero in pairs(KNOWN_OVER) do assert(hdr_over[hero],hero..': no system over the HDR limit now; take it off KNOWN_OVER') end
+
 print('fx_gen_test ok')
