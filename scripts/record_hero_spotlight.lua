@@ -587,7 +587,7 @@ M.STRUCK_BOTH={c05_thunder_spear=M.STRUCK_AT,a01_realm_momentum=M.STRUCK_AT,b20_
 M.HOLDS_STILL={b20_tenacity=true,b04_flame_swiftness=true}
 -- b27 裂地刃 reaches 1000: the death's stand-ins are hit too, and at the usual cap (2) their ripples were cut off.
 -- a13 替身術 swaps with an illusion 影分身 left on its 900 circle (1058 from the hero): in view, nothing to walk to.
-M.VIEW_BACK={b24_earth_stele=1.5,b05_chain_lightning=1.5,b06_flame_fangs=1.5,b22_force_of_nature=1.3,b22_old_force_of_nature=1.3,b22_wood_spirit=1.3,a13_substitution=2.9,c03_iron_hammer=1.3,a26_powder_kick=1.5,a26_scorching_bomb=1.7,b20_ruin_wave=1.35,b20_red_charge=1.35,a12_insight_flash=1.25,a01_tosho_gongen=1.4,a01_mikawa_valor=1.4,b27_rending_blade=2.7,a26_volley=1.45,a14_impact_spear=1.45,a14_divine_strike=1.6,c05_thunder_dance=1.4,c05_flash_thunder=1.5,a12_mystic_arrow=1.45,a12_scheme=1.45}
+M.VIEW_BACK={b24_earth_stele=1.5,b05_chain_lightning=1.5,b06_flame_fangs=1.25,b22_force_of_nature=1.3,b22_old_force_of_nature=1.3,b22_wood_spirit=1.3,a13_substitution=2.9,c03_iron_hammer=1.3,a26_powder_kick=1.5,a26_scorching_bomb=1.7,b20_ruin_wave=1.35,b20_red_charge=1.35,a12_insight_flash=1.25,a01_tosho_gongen=1.4,a01_mikawa_valor=1.4,b27_rending_blade=2.7,a26_volley=1.45,a14_impact_spear=1.45,a14_divine_strike=1.6,c05_thunder_dance=1.4,c05_flash_thunder=1.5,a12_mystic_arrow=1.45,a12_scheme=1.45}
 -- Ranged: hero and stand-in stand far apart, in frame from the segment's start.
 M.FRAMED_HEROES={nohime=true,otani_yoshitsugu=true}
 -- The stage's showcase.withheld_abilities: no rank at birth, learned in their own segment.

@@ -82,10 +82,10 @@ return function(E)
     local spawn = o.body and { L.ON_BODY } or { L.pos(0, 0, o.z or 40), ("ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = %s);"):format(L.num(o.radius or 40)) }
     spawn[#spawn + 1] = ("AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, %s));"):format(L.num(o.up or 40))
     spawn[#spawn + 1] = SPIN
-    return L.emitter({ name = o.name, comment = o.comment, material = "gen_shape_dark", life = o.life, count = o.count, rate = o.rate, loop = o.loop, at = o.at,
+    return L.emitter({ name = o.name, comment = o.comment, material = o.material or "gen_shape_dark", life = o.life, count = o.count, rate = o.rate, loop = o.loop, at = o.at,
       dur = o.dur or 1.0, gpu = o.body, camera = 10, sort = -1, spawn = spawn,
       update = { F.noise(o.noise or 120, 3), F.SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(%s, %s, Particles.NormalizedAge) * %s };"):format(L.num(o.from), L.num(o.to), L.S),
-        L.color(("float4(0.07, 0.005, 0.004, %s * saturate(3.0 * sin(Particles.NormalizedAge * 3.14159)))"):format(L.num(o.alpha or 0.8))) } })
+        L.color(("float4(%s, %s * saturate(3.0 * sin(Particles.NormalizedAge * 3.14159)))"):format(o.rgb or "0.07, 0.005, 0.004", L.num(o.alpha or 0.8))) } })
   end
 
   -- A gold coin of 六文銭: a thick soft ring (gen_shape_coin: a thick ring with no white core, r3) facing the camera (r2: the thin
@@ -122,7 +122,7 @@ return function(E)
         F.shape({ name = "NE_Core", comment = "White-hot core 50 cm at his chest, 2 frames.", material = "gen_shape_glow", z = 110, camera = 40, life = 0.07, from = 45, to = 55,
           color = rgb(HOT, F.FADE, 0.8) }),
         F.flare({ name = "NE_Flare", comment = "Crimson rays 240 cm at his chest as he cries, 3 frames.", z = 110, camera = 40, size = 240, color = { 1.0, 0.03, 0.01 } }),
-        smoke({ name = "NE_FireSmoke", comment = "8 dark smoke puffs 150-200 cm at his waist under the flames, wandering.", noise = 120, count = 8, life = { 0.5, 0.7 }, z = 50, radius = 40, up = 60, from = 150, to = 200 }),
+        smoke({ name = "NE_FireSmoke", comment = "8 dark smoke puffs 110-160 cm at his waist under the flames, wandering (n1 2026-11-18, acceptance batch92 輕 1: the untextured dark-red disc 1.5 m behind him read as a smudge; now the textured smoke sheet, lacquer red).", material = "gen_alice_smoke", rgb = "0.11, 0.025, 0.018", alpha = 0.6, noise = 120, count = 8, life = { 0.5, 0.7 }, z = 50, radius = 40, up = 60, from = 110, to = 160 }),
         flames({ name = "NE_Fire", comment = "6 flames rising and spreading off him, waist to chest (r11: 10 of 110 cm blurred into one red cloud).", count = 6, life = { 0.4, 0.6 }, z = 30, burst = { 80, 160 },
           where = "ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = 50.0);",
           up = 150, from = 75, to = 35 }), -- r8: rising 280 they sat on his head
@@ -168,14 +168,16 @@ return function(E)
   E.b06e_fang_bolt = function(_)
     return L.system({
       name = "NS_gen_b06e_fang_bolt",
-      comment = "B06 連牙炎突 bolt (redesign 2026-11-18, w5: leaves the 1.22 spear tip through LaunchFromTip): white-hot core in a crimson head, fire and embers left behind in the world; loops while it flies.",
+      comment = "B06 連牙炎突 bolt (redesign 2026-11-18, n1: a textured fire ball, leaves the 1.22 spear tip through LaunchFromTip): white-hot core in a crimson head, fire and embers left behind in the world; loops while it flies.",
       props = { "Color Tint = (1.0, 0.25, 0.04, 1.0)", "float LaunchFromTip = 0.15" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-600.0, -600.0, -50.0, 600.0, 600.0, 300.0)",
       emitters = {
-        F.shape({ name = "NE_Head", comment = "Crimson head 150 cm over the projectile (w1 369-370 it came out mid-shaft; from w5 the system leaves the spear tip by LaunchFromTip).", material = "gen_shape_glow", z = 90, camera = 30, life = 0.08, rate = 30, loop = "Infinite", from = 150, to = 130,
-          color = rgb(CRIMSON, "1.0", 0.9) }),
-        F.shape({ name = "NE_Core", comment = "White-hot core 60 cm.", material = "gen_shape_glow", z = 90, camera = 32, life = 0.06, rate = 30, loop = "Infinite", from = 60, to = 50,
+        F.shape({ name = "NE_Head", comment = "Crimson halo 80 cm over the projectile, faint (n1 2026-11-18, acceptance batch94 輕: the 150 cm untextured glow read as a plain red blob; the fire ball is the body now). From w5 the system leaves the spear tip by LaunchFromTip.", material = "gen_shape_glow", z = 90, camera = 30, life = 0.08, rate = 30, loop = "Infinite", from = 80, to = 70,
+          color = rgb(CRIMSON, "0.5", 0.9) }),
+        flames({ name = "NE_FireBall", comment = "The bolt's body (n1): 45 flames a second of the flame sheet 90 -> 50 cm, churning on the projectile (local), so it reads as a ball of fire.", rate = 45, loop = "Infinite", life = { 0.1, 0.15 }, z = 85,
+          where = "ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = 14.0);", up = 30, noise = 200, camera = 34, from = 90, to = 50 }),
+        F.shape({ name = "NE_Core", comment = "White-hot core 40 cm inside the fire ball.", material = "gen_shape_glow", z = 90, camera = 36, life = 0.06, rate = 30, loop = "Infinite", from = 40, to = 34,
           color = rgb(HOT, "1.0") }),
         flames({ name = "NE_Trail", comment = "70 small flames a second left behind in the world (r2: 40 of 110 cm read as separate cotton balls).", rate = 70, loop = "Infinite",
           world = true, interp = true, life = { 0.2, 0.3 }, z = 90,
