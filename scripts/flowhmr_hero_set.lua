@@ -349,7 +349,7 @@ local function bake_args(row,plan,face_frame,turn,smooth)
   -- or every shot starts standing (2026-11-15 特效驗收).
   -- A made-standing take (styles.STAND) never eases in from the idle either: 阿市's idle is the wide fighting stance, and
   -- her standing attacks opened in that squat for 0.3 s (acceptance-oichi-r10 嚴 1). The game blends clips itself now.
-  if row.from_idle and plan.idle_start and row.start_pose~=false and not(styles.STAND[plan.hero]or{})[row.slot]then add('--start-pose',plan.idle_start);add('--start-blend',8)end
+  if row.from_idle and plan.idle_start and row.start_pose~=false and not(styles.STAND[plan.hero]or{})[row.slot]then add('--start-pose',plan.idle_start);add('--start-blend',(styles.START_BLEND[plan.hero]or{})[row.slot]or 8)end
   -- Capture jitter (hit and rouse p95 3.7-3.9 on Honda round 2): sigma 1 frame takes it under 3 and keeps the blow.
   -- The run loop too (Honda run p95 5.5): the smoothing wraps around the loop's seam, so start and end still meet.
   if row.trim or row.slot=='move'then add('--smooth',smooth or 1.0)end

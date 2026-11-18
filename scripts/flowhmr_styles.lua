@@ -153,6 +153,11 @@ M.RETIME={attack='1.2:0.45',critical='2.0:0.9'}
 -- the take's fourth shot at capture frame 112.5 (the follow-through plays at 1x).
 M.RETIME_SLOT={saika_magoichi={stage_volley='0.85:0.43'}}
 M.RETIME_WINDUP={sasaki_kojiro={attack_2=2.0},saika_magoichi={stage_volley=4.17}}
+-- The slot's --start-blend (flowhmr_to_library.py, default 8 output frames; the game blends 0.1 s from the idle itself,
+-- OmFistGrip.h PoseBlendSeconds). 佐佐木 Critical3 starts with the sword already raised behind the shoulder: the 3-frame
+-- ease from the idle held the arms 35/28/15 degrees low at frames 0/3/6, at 0 it is 30/14/3 (katana session 2026-11-18).
+-- Only where a slowed wind-up keeps the given blend; a retime cut into the wind-up sets its own (flowhmr_to_library.py).
+M.START_BLEND={sasaki_kojiro={critical_3=0}}
 -- 雜賀 critical r2 kneels by frame 34 and the trim stopped there, before the shot at 89.
 M.SLOT_WINDOW={saika_magoichi={critical={first=50,last=150}}}
 -- No trim in the slot's window (flowhmr_hero_set.lua bake_args): the three shots of 雜賀 R barely move.
