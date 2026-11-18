@@ -125,6 +125,9 @@ M.IMAGES = {
   -- Ramp: red is heat, green is opacity, the cue's tint is the colour (scripts/fx_images/gen_ramp_set.lua).
   ramp_hit = { gain = 1.0, black = 0, ramp = 1 }, ramp_pops = { gain = 1.0, black = 0, ramp = 1 }, ramp_star = { gain = 1.0, black = 0, ramp = 1 }, ramp_tracer = { rot = -1.571, gain = 1.0, black = 0, ramp = 1 },
   ramp_slash = { gain = 1.0, black = 0, ramp = 1 }, ramp_bolt_hit = { gain = 1.0, black = 0, ramp = 1 }, ramp_swallow = { rot = -1.571, gain = 1.0, black = 0, ramp = 1 }, ramp_blast_deep = { gain = 1.0, black = 0, ramp = 1 }, ramp_crack = { gain = 1.0, black = 0, ramp = 1 }, ramp_crack_deep = { gain = 1.0, black = 0, ramp = 1 }, ramp_mist_cuts = { gain = 1.0, black = 0, ramp = 1 }, ramp_spear = { rot = -1.571, gain = 1.0, black = 0, ramp = 1 }, ramp_rays = { gain = 1.0, black = 0, ramp = 1 }, ramp_blast = { gain = 1.0, black = 0, ramp = 1 }, ramp_mark = { gain = 1.0, black = 0, ramp = 1 },
+  -- batch110 (acceptance-batch108 中: the silence cross went one flat violet patch): dark rim, heat rising to the spine,
+  -- a bright crossing and a faint mottle (R heat, G opacity, linear values stored as v^(1/2.2) since it is sRGB).
+  seal_cross = { gain = 1.0, black = 0, ramp = 1 },
   ramp_ring_marks = { gain = 1.0, black = 0, ramp = 1 }, ramp_thin_ring = { gain = 1.0, black = 0, ramp = 1 }, ramp_band = { gain = 1.0, black = 0, ramp = 1 },
   -- Halo: brightness is opacity and the hue stays full, so a fade stays coloured over a bright ground (scripts/fx_images/gen_glow_set.lua).
   glow_tracer = { rot = -1.571, gain = 1.0, black = 0 }, glow_comet = { rot = -1.571, gain = 1.0, black = 0 }, glow_hit = { gain = 1.0, black = 0 }, glow_mark = { gain = 1.0, black = 0 }, glow_crit = { gain = 1.0, black = 0 }, glow_pops = { gain = 1.0, black = 0 }, glow_scorch = { gain = 1.0, black = 0 },

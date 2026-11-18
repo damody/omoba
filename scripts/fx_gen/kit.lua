@@ -405,11 +405,16 @@ function K.adebuff(L, o)
   if o.symbol then
     -- (batch 175) symbols from above the head, 3 a second: falling for a slow (chevrons down), rising for o.symbol_up
     local up = o.symbol_up
-    e[#e + 1] = L.emitter({ name = "NE_Symbols", comment = ("Symbols %s round the body, 3 a second, fading in and out."):format(up and "rising" or "falling"), material = o.symbol,
-      life = 0.9, rate = 3, loop = "Infinite", camera = 40,
-      spawn = { L.pos(0, 0, up and 40 or 200), "ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = 50.0);",
+    -- batch110 (acceptance-batch108 中: 武藏's crosses stacked into one patch): o.symbol_size may be { min, max } (each
+    -- symbol its own size), o.symbol_ring the spawn ring radius, o.symbol_rate how many a second, o.symbol_k their colour gain (3); defaults unchanged.
+    local size = o.symbol_size or 36
+    local size_expr = type(size) == "table" and ("lerp(%s, %s, frac(Particles.MaterialRandom * 7.13))"):format(L.num(size[1]), L.num(size[2])) or L.num(size)
+    local rate = o.symbol_rate or 3
+    e[#e + 1] = L.emitter({ name = "NE_Symbols", comment = ("Symbols %s round the body, %s a second, fading in and out."):format(up and "rising" or "falling", tostring(rate)), material = o.symbol,
+      life = 0.9, rate = rate, loop = "Infinite", camera = 40,
+      spawn = { L.pos(0, 0, up and 40 or 200), ("ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = %s);"):format(L.num(o.symbol_ring or 50)),
         ("AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, %s));"):format(up and "110.0" or "-110.0") },
-      update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * %s * %s };"):format(L.num(o.symbol_size or 36), L.S), L.color(hue(L, o.col, (o.k or 1.0) * 3.0, PULSE)) } })
+      update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * %s * %s };"):format(size_expr, L.S), L.color(hue(L, o.col, (o.k or 1.0) * (o.symbol_k or 3.0), PULSE)) } })
   end
   if o.v76 then for _, x in ipairs(K.v76_status(L, o.v76, o)) do e[#e + 1] = x end end
   return L.system({ name = o.name, comment = o.comment, props = tint(o.tint or { 1.0, 1.0, 1.0 }), loop = "Infinite", dur = 1.0, bounds = box(160, 260), emitters = e })

@@ -487,8 +487,14 @@ return function(E)
     -- (batch 175) ALICE's debuff layers: violet smoke, flares, motes falling, crosses falling over the head.
     -- batch107 (redesign 2026-11-18; acceptance batch105/106: under 武藏 Q the silence read as an untextured dark disc on the
     -- floor): no ground disc; HDR <= 1.8 (hdr_check.CAPPED_SYSTEMS, every tint it is played with).
+    -- batch108 (patrol: silence keeps one violet look for every source; acceptance-batch107 輕: the crosses' fill read
+    -- grey on grass): larger crosses. batch110 (acceptance-batch108 中: filled solid they went one flat violet patch, and
+    -- two or three stacked into one blob): the ramp cross fx_seal_cross (dark saturated rim, heat rising to the spine, a
+    -- bright crossing, a faint mottle), each 40-62 cm, from a wider ring (80 cm) and 2.5 a second so they stand apart.
+    -- Their colour at symbol_k 0.19, (0.30, 0.08, 0.76): at the cap (1.8) the game's exposure washed body and rim to pale
+    -- lavender (b110 b1 137: 239, 203, 251); below it the rim reads deep violet and the white crossing stands out.
     return K.adebuff(L, { name = "NS_gen_silence", comment = "Silenced (ALICE debuff; redesign 2026-11-18: no ground disc, HDR <= 1.8): violet smoke, flares, crosses falling, motes; loops.",
-      tint = { 0.65, 0.35, 1.0 }, col = { 1.6, 0.4, 4.0 }, smoke_k = 0.8, drift = -70, symbol = "gen_alice_cross", no_dark = true })
+      tint = { 0.65, 0.35, 1.0 }, col = { 1.6, 0.4, 4.0 }, smoke_k = 0.8, drift = -70, symbol = "fx_seal_cross", symbol_size = { 40, 62 }, symbol_ring = 80, symbol_rate = 2.5, symbol_k = 0.19, no_dark = true })
   end
 
   -- ---------------------------------------------------------------------------------------------------------------------
