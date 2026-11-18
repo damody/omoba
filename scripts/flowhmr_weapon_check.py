@@ -1419,11 +1419,20 @@ for k_ in _pic:
     sp_, gb_ = src_pic(k_), game_body(k_)
     for side_, q_ in ((0, sp_), (1, gb_[1])):
         _torso.setdefault(side_, []).append(float(np.linalg.norm(q_['neck'] - (q_['hip_l'] + q_['hip_r']) / 2)))
+# A limb's full length is its longest in the clip on either side of the body (2026-11-18 弓 session, 佐佐木 Idle one-hand
+# 21/21 on forearm_l alone: the left forearm points at the lens the whole clip, 16 px at most in the video and 13 in the
+# game against 98 and 51 for the right, so over its own longest a few pixels' wobble read 1.2-1.4).
 _full = {}
 for side_ in (0, 1):
     for nm_ in BODY_SEGS:
-        _full[side_, nm_] = (max(_torso.get(side_) or [0.0]) if nm_ in ('shoulders', 'hips')
-                             else max([float(np.linalg.norm(v_[side_][nm_])) for v_ in _pic.values()] or [0.0]))
+        if nm_ in ('shoulders', 'hips'):
+            _full[side_, nm_] = max(_torso.get(side_) or [0.0])
+            continue
+        _pair = (nm_, nm_[:-1] + ('r' if nm_.endswith('l') else 'l'))
+        _full[side_, nm_] = max([float(np.linalg.norm(v_[side_][x_])) for v_ in _pic.values() for x_ in _pair] or [0.0])
+# Pointing at the lens on both pictures (under BODY_SHORT of its full length in the video and in the game), a limb's picture
+# direction is noise and it is not judged that frame (body_short); one short and the other not is still a difference.
+BODY_SHORT = 0.35
 for r_ in rows:
     k_ = r_['clip_frame']
     sb_, gb_ = src_body(k_), game_body(k_)
@@ -1450,8 +1459,13 @@ for r_ in rows:
             fs_, fg_ = _full[0, nm_], _full[1, nm_]
             if fs_ < 1e-6 or fg_ < 1e-6:
                 continue
-            pic_[nm_] = float(np.linalg.norm(_pic[k_][0][nm_] / fs_ - _pic[k_][1][nm_] / fg_))
+            vs_, vg_ = _pic[k_][0][nm_] / fs_, _pic[k_][1][nm_] / fg_
+            if nm_ not in ('shoulders', 'hips') and np.linalg.norm(vs_) < BODY_SHORT and np.linalg.norm(vg_) < BODY_SHORT:
+                r_.setdefault('body_short', []).append(nm_)
+                continue
+            pic_[nm_] = float(np.linalg.norm(vs_ - vg_))
         r_['body_pic'] = {nm_: round(d_, 3) for nm_, d_ in pic_.items()}
+        r_['body_pic_len'] = {nm_: [round(float(np.linalg.norm(_pic[k_][0][nm_])), 1), round(float(np.linalg.norm(_pic[k_][1][nm_])), 1)] for nm_ in pic_}
         r_['body_over'] = [nm_ for nm_, d_ in pic_.items() if d_ > a.body_pic]
         # 合成放箭後不比對 (弓 session 2026-11-18, 玉子 Attack 33/36: the string arm opened by the synthesized release
         # against the video's arm still at the cheek, a difference made on purpose): past release_after the string hand's
@@ -1705,6 +1719,8 @@ _bb_run = [r['clip_frame'] for i, r in enumerate(rows) if r.get('body_bad') and 
 summary['body_bad_frames'] = _bb
 summary['body_checked'] = sum(1 for r in rows if r.get('body_pic'))
 summary['body_release_after'] = RELEASE_AFTER
+summary['body_full_px'] = {nm_: [round(_full[0, nm_], 1), round(_full[1, nm_], 1)] for nm_ in BODY_SEGS} if _pic else None
+summary['body_torso_px'] = [round(max(_torso.get(0) or [0.0]), 1), round(max(_torso.get(1) or [0.0]), 1)] if _pic else None
 summary['body_release_skipped_frames'] = [r['clip_frame'] for r in rows if r.get('body_release_skipped')]
 summary['body_limits'] = {'facing': a.body_facing, 'hands': a.body_hands, 'stride': a.body_stride, 'angle_deg': a.body_angle, 'angles_min': a.body_angles_min, 'limb_plane': a.body_plane, 'limb_picture': a.body_pic, 'judged_by': 'limb_picture'}
 if _bb_run:
