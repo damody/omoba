@@ -144,6 +144,13 @@ M.DEMO_PLAYBACK_SLOT={move=1.0}
 -- 使用者 2026-11-11: 攻擊／爆擊動作的時間要一致. Every attack variant (and every critical variant) is warped to the same
 -- length with its strike at the same moment (flowhmr_to_library --retime SECONDS:IMPACT), so one impact/contact fits all.
 M.RETIME={attack='1.2:0.45',critical='2.0:0.9'}
+-- Per hero and slot (flowhmr_hero_set.lua bake_args, 火槍 session 2026-11-18): RETIME_SLOT overrides a slot's --retime,
+-- RETIME_WINDUP its --retime-windup (source seconds of wind-up per output second, flowhmr_to_library.py default 1.5),
+-- SLOT_WINDOW its capture first/last. 佐佐木 Attack2 takes more of the raise (katana session bakereg: 0.17 s idle left
+-- 0%, hand height at frame 5 0.66 -> 0.96 of pelvis-to-head, 巡檢 2026-11-18「手舉不夠高」).
+M.RETIME_SLOT={}
+M.RETIME_WINDUP={sasaki_kojiro={attack_2=2.0}}
+M.SLOT_WINDOW={}
 -- The strike's capture frame where the hand speed picks the wrong moment (flowhmr_to_library --retime-key): a gun's
 -- shot (the recoil), a bow's release. Read off each video (30 fps frames of the FlowHMR transcode).
 -- 2026-11-16 Grok 重拍：雜賀的火光（影片 24 fps 第 79／67／53 格 ×1.25）；玉子是合成放箭的第一格（M.RELEASE）。

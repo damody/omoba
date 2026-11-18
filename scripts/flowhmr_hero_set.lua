@@ -248,6 +248,9 @@ local function plan_of(hero)
     if ability and style.skill_retime[ability.id]then out.retime=style.skill_retime[ability.id]end
     local window=ability and style.skill_window[ability.id]
     if window then out.first,out.last=window.first,window.last end
+    -- Any slot's own capture window (styles.SLOT_WINDOW): a shot that barely moves after a big wind-up (雜賀 critical 2026-11-18).
+    local sw=(styles.SLOT_WINDOW[hero]or{})[row.slot]
+    if sw then out.first,out.last=sw.first,sw.last end
     rows[#rows+1]=out
   end
   for _,row in ipairs(SLOTS)do add(row)end
@@ -332,7 +335,8 @@ local function bake_args(row,plan,face_frame,turn,smooth)
   add('--first',row.first);add('--last',row.last)
   if row.loop then args[#args+1]='--loop';add('--loop-min',row.loop.min);add('--loop-max',row.loop.max);add('--blend',row.loop.blend)end
   if row.trim then args[#args+1]='--trim';add('--hold',row.hold)end
-  add('--retime',row.retime)
+  add('--retime',(styles.RETIME_SLOT[plan.hero]or{})[row.slot]or row.retime)
+  add('--retime-windup',(styles.RETIME_WINDUP[plan.hero]or{})[row.slot])
   add('--retime-key',(styles.STRIKE_FRAME[plan.hero]or{})[row.slot])
   local speed=styles.SPEED[row.slot]or(row.ability and styles.SPEED.ability)or 1.0
   if math.abs(speed-1.0)>1e-6 then add('--speed',speed)end
