@@ -21,6 +21,10 @@ M.CAPPED = { a34 = true, c10 = true, c12 = true, c24 = true, b32 = true, c17 = t
   -- batch 5: 小早川隆景 c18, 松姬 c19, 加藤清正 c23, 茶茶 c25.
   c18 = true, c19 = true, c23 = true, c25 = true }
 
+-- Shared systems (not one hero's) built through M.cap, checked by name in tests/fx_gen_test.lua: the silence look
+-- (batch107; fx_silence, a15w_seal and a35e_seal_flame all play it, each in its own tint).
+M.CAPPED_SYSTEMS = { NS_gen_silence = true }
+
 local function lead(expr)
   local first, rest = expr:match("^%s*([%d%.]+)(.*)$")
   local v = first and tonumber(first)

@@ -222,6 +222,10 @@ local hdr_over={}
 for file,text in pairs(files) do
   local name=file:match('/(NS_gen_[%w_]+)%.dfs$')
   local hero=name and (name:match('^NS_gen_([abc]%d%d)') or name:match('^NS_gen_cast_([abc]%d%d)'))
+  if name and hdr.CAPPED_SYSTEMS[name] then
+    local worst=hdr.scan(text,ini_tints[name])
+    assert(worst<=hdr.LIMIT+1e-9,('%s: HDR %.2f > %.1f (method 7.6 rule 8)'):format(name,worst,hdr.LIMIT))
+  end
   if hero then
     local worst=hdr.scan(text,ini_tints[name])
     if worst>hdr.LIMIT+1e-9 then

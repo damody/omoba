@@ -484,9 +484,11 @@ return function(E)
   -- `fx_silence`: a violet cross over the head (barred) with marks falling from it, looping (no seal rings: vfx shape
   -- inventory 2026-11-12).
   E.silence = function(L)
-    -- (batch 175) ALICE's debuff layers: dark disc, violet smoke, flares, motes falling, crosses falling over the head.
-    return K.adebuff(L, { name = "NS_gen_silence", comment = "Silenced (ALICE debuff): dark disc, violet smoke, flares, crosses falling, motes; loops.",
-      tint = { 0.65, 0.35, 1.0 }, col = { 1.6, 0.4, 4.0 }, smoke_k = 0.8, drift = -70, symbol = "gen_alice_cross" })
+    -- (batch 175) ALICE's debuff layers: violet smoke, flares, motes falling, crosses falling over the head.
+    -- batch107 (redesign 2026-11-18; acceptance batch105/106: under 武藏 Q the silence read as an untextured dark disc on the
+    -- floor): no ground disc; HDR <= 1.8 (hdr_check.CAPPED_SYSTEMS, every tint it is played with).
+    return K.adebuff(L, { name = "NS_gen_silence", comment = "Silenced (ALICE debuff; redesign 2026-11-18: no ground disc, HDR <= 1.8): violet smoke, flares, crosses falling, motes; loops.",
+      tint = { 0.65, 0.35, 1.0 }, col = { 1.6, 0.4, 4.0 }, smoke_k = 0.8, drift = -70, symbol = "gen_alice_cross", no_dark = true })
   end
 
   -- ---------------------------------------------------------------------------------------------------------------------

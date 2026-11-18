@@ -398,6 +398,9 @@ function K.adebuff(L, o)
     L.sparks({ name = "NE_Drift", comment = "12 fine motes a second drifting.", rate = 12, loop = "Infinite", shape = "ring", radius = 45, z = o.drift and o.drift < 0 and 190 or 30,
       speed = { 5, 15 }, up = o.drift or 80, drag = 0.5, life = { 0.6, 1.0 }, size = { 8, 16 }, material = "gen_alice_glow", color = hue(L, o.col, (o.k or 1.0) * 4.0, L.FADE), camera = 25 }),
   }
+  -- o.no_dark (batch107, acceptance batch105/106: the silence's untextured dark disc under 武藏 Q): no ground shadow; the
+  -- symbols and particles carry it.
+  if o.no_dark then table.remove(e, 1) end -- NE_Dark
   for _, x in ipairs(o.extra or {}) do e[#e + 1] = x end
   if o.symbol then
     -- (batch 175) symbols from above the head, 3 a second: falling for a slow (chevrons down), rising for o.symbol_up
@@ -635,6 +638,7 @@ end
 --   ground  multiply colour of the floor under it (gen_dark_flat, below 1: scorch brown, frost blue, ...)
 --   ground_mat  the floor layer's material instead of the untextured gen_dark_flat (e.g. gen_dark_quake, burnt cracks;
 --           acceptance batch105: 元親 R, 武藏 Q read as untextured dark discs); no_ground: a status draws no floor layer
+--   burn_mat  (scorch) the glowing cracks' material, with the same cracks multiplied dark under them; burn_col their colour
 --   ember   material of the lingering motes (default gen_alice_spark), ember_col (default the call's col), ember_k
 --   smoke   colour of the slow smoke an ult leaves (gen_alice_smoke, dark tone of the hero's colour)
 --   light   false: no dynamic light (a hit that lands many times a second)
@@ -710,8 +714,17 @@ local function v76_burst(L, V, size, col, z)
       material = V.ground_mat or "gen_dark_flat", face = "ground", z = 2, life = V.ground_life or 1.4, count = 9, from = ground * 0.28, to = ground * 0.32, rot = "random", sort = -1,
       spawn = { ("ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = %s, DiscCoverage = 1.0);"):format(L.num(ground * 0.3)) },
       color = L.rgb(V.ground[1], V.ground[2], V.ground[3], ("%s * %s"):format(L.num(V.scorch_alpha or 0.85), F2.HOLD)) })
-    e[#e + 1] = L.ground({ name = "NE_VBurnCracks", comment = "Cracks glowing dark orange in the burn, fading over 1.4 s (k4: the burn reads as burnt, not a hole).", material = "gen_crack",
-      life = V.ground_life or 1.4, count = 1, from = ground * 0.75, to = ground * 0.8, z = 4, rot = "Particles.MaterialRandom * 360.0", color = c(V.cinder or { 2.2, 0.8, 0.2 }, 0.45, F2.HOLD .. " * (1.0 - Particles.NormalizedAge)") })
+    -- V.burn_mat (batch107, acceptance batch106 輕: 元親's glowing cracks went near white on a bright floor, nothing dark
+    -- under them): the glowing cracks in that material, and the same cracks multiplied dark under them (V.ground_mat's
+    -- colour) at the same size and turn (hashed from where it lands, so both emitters agree), in V.burn_col.
+    local burn_rot = V.burn_mat and "hlsl { frac(sin(dot(Engine.Owner.Position.xy, float2(12.9898, 78.233))) * 43758.5453) * 360.0 }" or "Particles.MaterialRandom * 360.0"
+    if V.burn_mat then
+      e[#e + 1] = L.ground({ name = "NE_VBurnShade", comment = "The glowing cracks' own lines multiplied dark under them, 1.4 s (batch107: orange reads on a bright floor).", material = V.ground_mat,
+        life = V.ground_life or 1.4, count = 1, from = ground * 0.75, to = ground * 0.8, z = 3, rot = burn_rot,
+        color = L.rgb(V.ground[1] * 0.6, V.ground[2] * 0.6, V.ground[3] * 0.6, F2.HOLD .. " * (1.0 - 0.5 * Particles.NormalizedAge)") })
+    end
+    e[#e + 1] = L.ground({ name = "NE_VBurnCracks", comment = "Cracks glowing dark orange in the burn, fading over 1.4 s (k4: the burn reads as burnt, not a hole).", material = V.burn_mat or "gen_crack",
+      life = V.ground_life or 1.4, count = 1, from = ground * 0.75, to = ground * 0.8, z = 4, rot = burn_rot, color = c(V.burn_col or V.cinder or { 2.2, 0.8, 0.2 }, 0.45, F2.HOLD .. " * (1.0 - Particles.NormalizedAge)") })
     e[#e + 1] = embers(L, { name = "NE_VCinders", comment = "Dark-orange cinders glowing on the burn's edge, 1.2-1.8 s (7.6 residual on the ground; k4: more, bigger).", n = 26, r = ground * 0.4, size = { 8, 22 },
       speed = { 5, 25 }, up = 15, mat = "gen_alice_glow", col = V.cinder or { 2.2, 0.8, 0.2 }, k = 1.4, z = 6, life = { 1.2, 1.8 }, noise = 40 })
   end

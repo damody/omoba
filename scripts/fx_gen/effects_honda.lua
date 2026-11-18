@@ -17,6 +17,18 @@ local F = setmetatable({
 
 local function radius(units) return units * 100 / 78 end
 
+-- w9 (acceptance batch106 輕: 775-786 one long red line crossed his ankles): the cracks were placed 270-280 cm out without
+-- User.Scale while their length had it, so their inner ends reached his feet, and two cracks on near-opposite spokes read
+-- as one line through him. Now n cracks (n odd: no two opposite) on evenly spaced spokes turned by a per-cast phase
+-- (hashed from where it lands) with a small jitter, each starting `inner` cm out (outside his selection ring), all in
+-- User.Scale. `len` is the longest the crack grows to.
+local function spokes(n, inner, len)
+  local a = ("(6.2832 * ((float(Particles.UniqueID) + 0.12 * (Particles.MaterialRandom - 0.5)) / %d.0 + frac(sin(dot(Engine.Owner.Position.xy, float2(12.9898, 78.233))) * 43758.5453)))"):format(n)
+  local dir = ("float3(cos(%s), sin(%s), 0.0)"):format(a, a)
+  return ("Position Particles.Position = hlsl { %s * %s * User.Scale + float3(0.0, 0.0, 25.0) };"):format(dir, ("%.1f"):format(inner + len / 2)),
+    { ("Vector Particles.SpriteAlignment = hlsl { %s };"):format(dir), "Vector Particles.SpriteFacing = (0.0, 0.0, 1.0);" }
+end
+
 -- Colours. The red thunder takes the cue's tint (registry: ~ (1.0, 0.06, 0.03)); these are the fixed ones.
 local IRON = { 0.05, 0.025, 0.02 } -- the dark under everything: iron-brown
 local ROCK = { 0.16, 0.07, 0.05 } -- rock chips, alpha-blended
@@ -57,6 +69,7 @@ return function(E)
   -- the slowed zone reads. 1.2 s.
   E.a07e_red_thunder = function(L)
     local edge = radius(525) * 2 -- 1346 hero-cm across
+    local crack_place, crack_spawn = spokes(5, 140, edge * 0.32)
     return L.system({
       name = "NS_gen_a07e_red_thunder",
       comment = "A07 赤雷擊 (redesign 2026-11-13): dark floor, white-hot strike, great bolt, rolling bolts over 525, shock ring to the edge, floor cracks, rock chips, dust, held edge ring; 1.2 s.",
@@ -73,9 +86,8 @@ return function(E)
           at = 0.12, from = edge * 0.96, to = edge, ease = "out", rot = "random", color = L.tint(2.2, "saturate(4.0 * " .. F.FADE .. ") * " .. F.FADE) }),
         -- w7 (acceptance batch101 輕: centred on the slam at a random turn, 778-786 still drew long level lines across his
         -- ankles): each crack lies along its own spoke, centred 280 cm out, so it runs out from 65-90 cm round the slam.
-        F.shape({ name = "NE_Cracks", comment = "5 cracks of red light running out on the floor from the slam, 380-430 cm long, 0.6 s (r2: full-length thin cracks read as scribbles).", material = "gen_shape_bolt", face = "axis",
-          place = "Position Particles.Position = hlsl { float3(cos(Particles.MaterialRandom * 6.2832), sin(Particles.MaterialRandom * 6.2832), 0.0) * 280.0 + float3(0.0, 0.0, 25.0) };",
-          spawn = { "Vector Particles.SpriteAlignment = hlsl { float3(cos(Particles.MaterialRandom * 6.2832), sin(Particles.MaterialRandom * 6.2832), 0.0) };", "Vector Particles.SpriteFacing = (0.0, 0.0, 1.0);" },
+        F.shape({ name = "NE_Cracks", comment = "5 cracks of red light on evenly spaced spokes from 140 cm round the slam, 380-430 cm long, 0.6 s (r2: full-length thin cracks read as scribbles; w9: never one line through him).", material = "gen_shape_bolt", face = "axis",
+          place = crack_place, spawn = crack_spawn,
           count = 5, life = { 0.45, 0.65 }, from = edge * 0.28, to = edge * 0.32, w = 0.18, h = 1.0, color = L.tint(2.2, F.FADE .. " * " .. F.FADE) }),
         -- r15 (acceptance-honda-r14 中 1: an untextured white blob is "brighter, not finer"): a small white-hot core (2 frames)
         -- inside red rays with a chipped edge (F.flare).
@@ -356,6 +368,7 @@ return function(E)
   -- 2026-11-15: at 2-7 cm uneven terrain cut them into straight edges). The eyes: the system's Z is the actor's, not
   -- the floor (r: at 166 they floated over the helmet); the face is about 105 over it.
   E.a07t_strongest = function(L)
+    local awake_place, awake_spawn = spokes(3, 140, 420)
     local function eye(name, y)
       return F.shape({ name = name, comment = "Eye glow 34 cm, flickering.", material = "gen_shape_glow", life = 0.25, rate = 8, loop = "Infinite", x = 14, y = y,
         z = 105, camera = 60, from = 30, to = 20, color = rgb({ 4.0, 0.5, 0.25 }, F.PULSE) })
@@ -371,7 +384,7 @@ return function(E)
     end
     return L.system({
       name = "NS_gen_a07t_strongest",
-      comment = "A07 戰國最強 (redesign 2026-11-18, w8: 4 floor cracks at 0.35 s after the thunder's; w7: no flat dark disc, burnt-crack scorch; w6: floor cracks run out from his feet; w5: body bolts kept on the armour, upright; HDR <= 1.8): once a great bolt crashing on him with a shock ring; then red bolts crawling on his body, burning eyes, rising war aura, dark pulse; loops.",
+      comment = "A07 戰國最強 (redesign 2026-11-18, w9: 3 floor cracks on spokes from 140 cm, in User.Scale; w8: 4 floor cracks at 0.35 s after the thunder's; w7: no flat dark disc, burnt-crack scorch; w6: floor cracks run out from his feet; w5: body bolts kept on the armour, upright; HDR <= 1.8): once a great bolt crashing on him with a shock ring; then red bolts crawling on his body, burning eyes, rising war aura, dark pulse; loops.",
       props = { "Color Tint = (1.0, 0.06, 0.03, 1.0)", L.BODY_MESH },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-500.0, -500.0, -20.0, 500.0, 500.0, 900.0)",
@@ -404,10 +417,10 @@ return function(E)
         -- 60-120 cm from his feet and the 7 read as cracks running out from where he stands.
         -- w8 (acceptance batch105 輕: 775-781 the red thunder's 5 cracks and these 7 piled into one knot): 4 cracks, at
         -- 0.35 s, as the thunder's fade, so the two sets come one after the other.
-        F.shape({ name = "NE_AwakeCracks", comment = "Once at 0.35 s: 4 cracks of red light running out on the floor from 60-120 cm round his feet, 300-420 cm long, cooling over 0.9 s.", material = "gen_shape_bolt", face = "axis",
-          place = "Position Particles.Position = hlsl { float3(cos(Particles.MaterialRandom * 6.2832), sin(Particles.MaterialRandom * 6.2832), 0.0) * 270.0 + float3(0.0, 0.0, 25.0) };",
-          spawn = { "Vector Particles.SpriteAlignment = hlsl { float3(cos(Particles.MaterialRandom * 6.2832), sin(Particles.MaterialRandom * 6.2832), 0.0) };", "Vector Particles.SpriteFacing = (0.0, 0.0, 1.0);" },
-          count = 4, at = 0.35, life = { 0.7, 0.95 }, dur = 1.8, from = 300, to = 420, w = 0.16, h = 1.0, color = L.tint(2.4, F.FADE .. " * " .. F.FADE) }),
+        -- w9 (acceptance batch106 輕): 3 cracks on spokes 120 degrees apart (never one line through him), from 140 cm out.
+        F.shape({ name = "NE_AwakeCracks", comment = "Once at 0.35 s: 3 cracks of red light running out on the floor from 140 cm round his feet, 300-420 cm long, cooling over 0.9 s.", material = "gen_shape_bolt", face = "axis",
+          place = awake_place, spawn = awake_spawn,
+          count = 3, at = 0.35, life = { 0.7, 0.95 }, dur = 1.8, from = 300, to = 420, w = 0.16, h = 1.0, color = L.tint(2.4, F.FADE .. " * " .. F.FADE) }),
         L.emitter({ name = "NE_AwakeDust", comment = "Once: 10 rock-dust puffs pushed out low by the strike.", material = "gen_alice_smoke", life = { 0.6, 0.9 }, count = 10,
           at = 0.16, dur = 1.8, sort = -1,
           spawn = { L.pos(0, 0, 20), "ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = 80.0);",
