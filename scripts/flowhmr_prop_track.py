@@ -242,8 +242,15 @@ def one_line(t, segs, hands_px, reach, tried):
         near = min(np.linalg.norm((h - a) - u * np.clip(np.dot(h - a, u), -2 * reach, n + 2 * reach)) for h in hands_px)
         if any(abs(np.dot(u, v)) > 0.995 for v in tried):
             continue
-        if near < reach and n > best_len:
-            best, best_len = (a, u), n
+        # A blade the frame cuts off is longer than the run it shows (佐佐木 Ganryu 67-81 2026-11-18: the sword held upright
+        # out of the top of the picture, 123 px seen, lost to the 140 px line down the fists and forearm below it).
+        eff = n
+        if args.kind == 'blade':
+            hh_, ww_ = t.shape[:2]
+            if min(y1, y2) < 4 or min(x1, x2) < 4 or max(y1, y2) >= hh_ - 4 or max(x1, x2) >= ww_ - 4:
+                eff = 1.5 * n
+        if near < reach and eff > best_len:
+            best, best_len = (a, u), eff
     if best is None:
         return None
     a, u = best
@@ -1027,6 +1034,10 @@ def track_line():
                     'miss_px': float(np.linalg.norm(hands[0] - h)), 'height': float(height)})
         al_ = (sel - h) @ u
         obs[-1]['ext_full'] = (max(plus, float(al_.max())), max(minus, float(-al_.min())))
+        # Which ends of the run the frame cuts off: a cut end's length says nothing (佐佐木 Ganryu 75-82 2026-11-18).
+        def _cut(q_):
+            return bool(q_[1] < 6 or q_[0] < 6 or q_[1] >= f.shape[0] - 6 or q_[0] >= f.shape[1] - 6)
+        obs[-1]['cut'] = (_cut(h + u * obs[-1]['ext_full'][0]), _cut(h - u * obs[-1]['ext_full'][1]))
         obs[-1]['tipc'] = tip_counts(f, obs[-1], height)
 
     if args.kind == 'gun':
@@ -1113,7 +1124,20 @@ def track_line():
                 # at the camera, not hidden behind the body (淺井 Attack3 2026-11-17: frames 32-38 read pointing back and
                 # down, then turned 90 degrees in two frames when the blade rose into view). Overhead the rule below holds.
                 guard_front = short and args.kind == 'blade' and J[i, GRIP_J][1] < J[i, NECK][1] - 0.05
-                if short and args.kind == 'blade' and not guard_front:
+                # One end of a blade's run cut off by the frame, the other in the picture: the hilt is in the fists, so in
+                # the picture; the cut end is the tip, and the visible lengths decide nothing (佐佐木 Ganryu 75-82
+                # 2026-11-18: held upright out of the top of the picture, the run down the fists and forearm read longer).
+                # Only where more than a hilt shows on the cut side: fists at the edge of the picture have the hilt's end
+                # cut off (伊達 Tanegashima 55-57 2026-11-18: 0.08-0.13 m past the fists at the top edge, the blade down).
+                cut_t, cut_b = (o.get('cut') or (False, False)) if side == 1 else (o.get('cut') or (False, False))[::-1]
+                # And the run on both sides of the grip: a run from the fists to the edge alone does not tell which way the
+                # blade goes (伊達 Attack 42: 0.16 m up to the top edge, nothing past the fists, the blade out of the line).
+                cut_run = (e_tip if cut_t else e_butt) * o['z'] / fx
+                free_run = (e_butt if cut_t else e_tip) * o['z'] / fx
+                if args.kind == 'blade' and cut_t != cut_b and cut_run >= 0.15 and free_run >= 0.05:
+                    if cut_b:
+                        cost += 3.0
+                elif short and args.kind == 'blade' and not guard_front:
                     # Pointed at the camera: only the hilt shows below the fists (Asai idle), the blade is the hidden side.
                     if e_tip > e_butt:
                         cost += 1.5
