@@ -44,6 +44,8 @@ ap.add_argument('--reversal', type=float, default=0.15, help='other clips: share
 ap.add_argument('--kind', choices=('auto', 'line', 'bow'), default='auto', help='bow: a curved bow split by the hand, the arrow left out')
 ap.add_argument('--gross', type=float, default=30.0, help='a difference over this from FlowHMR view fails, never undecided (巡檢 2026-11-17)')
 ap.add_argument('--interp-gap', type=float, default=30.0, help='two source frames a retimed frame falls between this far apart: looked at, not passed (巡檢 2026-11-19)')
+ap.add_argument('--blend-arm', type=float, default=40.0, help='inside the start blend: an arm raise off by more is looked at (巡檢 2026-11-19)')
+ap.add_argument('--blend-hand', type=float, default=0.24, help='inside the start blend: a hand height off by more (head heights) is looked at (巡檢 2026-11-19)')
 ap.add_argument('--min-pass', type=float, default=10 / 13, help='share of checked frames that must pass for the clip to pass (玉子的標準 10/13)')
 ap.add_argument('--soft-max', type=float, default=1 / 3, help='largest share of pass_view + picture-disagreed frames for the clip to pass (巡檢 2026-11-17); '
                 'also of those and the unsure frames together (巡檢 2026-11-18)')
@@ -1326,6 +1328,13 @@ for k in picks:
                 src_grip, src_grip_how = None, 'gpx_off_hand'
     if weapon_free:
         hand_low = False
+    # 融入段看得出姿勢不對就算問題 (巡檢 2026-11-19, 佐佐木 Critical3 0: the hands at the chest from the idle, the video's
+    # overhead): inside the start blend the arm is not failed, but a raise off by over --blend-arm or a hand height off by
+    # over --blend-hand (twice the limits) is looked at.
+    blend_eye = bool(k < BLEND_OUT and not weapon_free
+                     and ((hh_off is not None and abs(hh_off) > a.blend_hand) or (arm_off is not None and abs(arm_off) > a.blend_arm)))
+    if blend_eye and status in ('pass', 'pass_view', 'view_sensitive', 'end_on_pass'):
+        status = 'blend_check'
     if hand_low:
         status = 'fail'
     status_before_hand = status
@@ -1346,7 +1355,7 @@ for k in picks:
                  'hand_height_source': None if hh_src is None else round(hh_src, 3), 'hand_height_game': None if hh_game is None else round(hh_game, 3),
                  'hand_height_off': None if hh_off is None else round(hh_off, 3), 'hand_height_bad': hand_low,
                  'arm_raise_source_deg': None if arm_src is None else round(arm_src, 1), 'arm_raise_game_deg': None if arm_game is None else round(arm_game, 1),
-                 'arm_raise_off_deg': None if arm_off is None else round(arm_off, 1),
+                 'arm_raise_off_deg': None if arm_off is None else round(arm_off, 1), 'blend_pose_off': blend_eye,
                  'holding_hands_source': hold_src, 'holding_hands_game': hold_game, 'fists_source_t': fists_t, 'hands_game_t': hands_game_t, 'holding_hand_wrong': hand_wrong, 'weapon_free_source': weapon_free,
                  'game_deg': None if ga is None else round(ga, 1), 'diff_deg': None if d is None else round(d, 1), 'status': status,
                  'limit_deg': round(lim, 1), 'diff_min_deg': None if lo is None else round(lo, 1), 'diff_max_deg': None if hi is None else round(hi, 1),
@@ -1389,7 +1398,7 @@ for k in picks:
             ux, uy = math.cos(math.radians(sa)), -math.sin(math.radians(sa))
             cv2.line(right, (int(mx - ux * half), int(my - uy * half)), (int(mx + ux * half), int(my + uy * half)), (0, 220, 0), 2)
     tile = np.hstack([left, np.full((H, 6, 3), 40, np.uint8), right])
-    colour = {'pass': (60, 200, 60), 'fail': (60, 60, 255), 'ambiguous': (0, 200, 255), 'partial': (0, 200, 255), 'view_sensitive': (0, 200, 255), 'no_source_line': (160, 160, 160), 'recoil': (200, 160, 60), 'weapon_dropped': (160, 160, 160), 'pass_view': (140, 220, 140), 'end_on_pass': (140, 220, 140), 'interp_check': (0, 200, 255), 'end_on_unverified': (0, 200, 255)}[status]
+    colour = {'pass': (60, 200, 60), 'fail': (60, 60, 255), 'ambiguous': (0, 200, 255), 'partial': (0, 200, 255), 'view_sensitive': (0, 200, 255), 'no_source_line': (160, 160, 160), 'recoil': (200, 160, 60), 'weapon_dropped': (160, 160, 160), 'pass_view': (140, 220, 140), 'end_on_pass': (140, 220, 140), 'interp_check': (0, 200, 255), 'end_on_unverified': (0, 200, 255), 'blend_check': (0, 200, 255)}[status]
     tile = cv2.copyMakeBorder(tile, 6, 6, 6, 6, cv2.BORDER_CONSTANT, value=colour)
     pil = Image.fromarray(cv2.cvtColor(np.vstack([np.zeros((64, tile.shape[1], 3), np.uint8), tile]), cv2.COLOR_BGR2RGB))
     dr = ImageDraw.Draw(pil)
@@ -1399,6 +1408,7 @@ for k in picks:
                'end_on_pass': (f'【注意】正對鏡頭，改比 3D（遊戲 {gview:.0f}°、原片 {sview:.0f}°）通過；刀尖 遊戲'
                                f'{"朝鏡頭" if g_toward == "toward" else "背向"}／原片{"朝鏡頭" if s_toward == "toward" else "背向"}') if end_on else '',
                'pass_view': f'【注意】視角下通過（FlowHMR 視角 ≤{a.limit:g}°，±{a.view_spread}° 內有超過）',
+               'blend_check': (f'【需目視】片頭融入段姿勢差很多（抬手差 {arm_off if arm_off is not None else 0:.0f}°、手高差 {hh_off if hh_off is not None else 0:+.2f}）' if blend_eye else ''),
                'end_on_unverified': (f'【未確認】追蹤說正對鏡頭（遊戲 {gview:.0f}°、原片 {sview:.0f}°），但原片找不到畫面線、追蹤握點也不在線上，不改比 3D'
                                      if end_on else ''),
                'interp_check': (f'【需目視】原片落在第 {interp[1][0]}～{interp[2][0]} 格之間，兩格角度差 {interp_gap:.0f}°（>{a.interp_gap:g}°），不自動判過'
@@ -1696,7 +1706,7 @@ for r_ in rows:
                 r_['body_over'] = [nm_ for nm_ in r_['body_over'] if nm_ not in r_['body_release_skipped']]
         r_['body_bad'] = bool(k_ >= BLEND_OUT and r_['body_over'])
 fails = [r for r in rows if r['status'] == 'fail']
-unsure = [r for r in rows if r['status'] in ('ambiguous', 'partial', 'view_sensitive', 'no_source_line', 'interp_check', 'end_on_unverified')]
+unsure = [r for r in rows if r['status'] in ('ambiguous', 'partial', 'view_sensitive', 'no_source_line', 'interp_check', 'end_on_unverified', 'blend_check')]
 summary = {'clip': a.name, 'hero': a.hero, 'limit_deg': a.limit, 'checked': len(rows),
            'passed': sum(1 for r in rows if r['status'] in ('pass', 'pass_view', 'end_on_pass')),
            'end_on_frames': [r['clip_frame'] for r in rows if r['status'] == 'end_on_pass'],
@@ -2015,6 +2025,11 @@ if summary['weapon_dropped_frames']:
 summary['source_line_at_edge_frames'] = [r['clip_frame'] for r in rows if r.get('source_line_at_edge')]
 if summary['source_line_at_edge_frames']:
     _manual.append(f"原片武器出畫（第 {'、'.join(str(x) for x in summary['source_line_at_edge_frames'])} 格不量長度和握點）：逐格目視確認長度和握點與遊戲一致")
+summary['blend_check_frames'] = [r['clip_frame'] for r in rows if r.get('blend_pose_off')]
+if summary['blend_check_frames']:
+    _manual.append('片頭融入段姿勢差很多（' + '、'.join(
+        f"第 {r['clip_frame']} 格：抬手差 {r['arm_raise_off_deg']}°、手高差 {r['hand_height_off']}" for r in rows if r.get('blend_pose_off'))
+        + '）：逐格目視；看得出不對就改 styles 的 START_BLEND 重 bake')
 summary['end_on_unverified_frames'] = [r['clip_frame'] for r in rows if r['status'] == 'end_on_unverified']
 summary['interp_check_frames'] = [r['clip_frame'] for r in rows if r['status'] == 'interp_check']
 summary['interp_frames'] = sum(1 for r in rows if r.get('source_interp'))
