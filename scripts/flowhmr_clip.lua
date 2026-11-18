@@ -475,7 +475,7 @@ function steps.retarget(name)
   -- The left fist's spacing and elbow side from the captured person, by hero (styles.TWOHAND_SRC).
   local src_=styles_.TWOHAND_SRC[hero]
   if plan.weapon and src_ then plan.two_hand_src_spacing=src_.spacing or nil;plan.two_hand_src_pole=src_.pole or nil
-    plan.two_hand_shoulder_share=src_.shoulder or nil;plan.two_hand_reach_match=src_.reach or nil
+    plan.two_hand_shoulder_share=src_.shoulder or nil;plan.two_hand_reach_match=src_.reach and not(styles_.REACH_OFF or{})[name]or nil
     plan.two_hand_right_reach=src_.right_reach or nil end
   -- The hero's own retarget chains (its manifest's retarget, FK only): the game's OmCharacterRetarget builds the target rig
   -- from them where they exist (character_retarget.lua target_chains), so the demo does too (巡檢 2026-11-19: 佐佐木 Hit's

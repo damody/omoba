@@ -202,6 +202,9 @@ M.LEFT_RELEASE={Fh_SaikaMagoichi_Cast={{20,60}},Fh_SaikaMagoichi_SaikaCorps={{95
 -- shoulder = the wrist's bend past its limit taken at the shoulder, the elbow kept (flowhmr_ue_retarget.py
 -- wrist_share_shoulder; 巡檢 2026-11-19: 淺井 Idle / Hit's right elbow folded 40-75 degrees past the video's). reach = the
 -- left fist as far from its shoulder as the person's, in arms (本多 Attack's front arm bent 60-73 against 23-36).
+-- Clips the left-fist reach (TWOHAND_SRC reach) leaves out (長槍 2026-11-19: 本多 Death lies prone with the shaft near
+-- the left shoulder; the reach bent the straight left arm to 91-124 degrees, body-bad 5 -> 15, the wrist variant too).
+M.REACH_OFF={Fh_HondaTadakatsu_Death=true}
 M.TWOHAND_SRC={saika_magoichi={spacing=true,pole=true},asai_nagamasa={shoulder=true},date_masamune={shoulder=true},
   honda_tadakatsu={reach=true,right_reach=true}}
 -- The strike's capture frame where the hand speed picks the wrong moment (flowhmr_to_library --retime-key): a gun's
