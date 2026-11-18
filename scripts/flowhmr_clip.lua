@@ -555,7 +555,8 @@ function steps.render(name,movie,diag)
   local track_=p.join(WORK,'prop',name..'.json')
   if p.is_file(track_)then
     local cam_=j.read(track_).camera
-    if type(cam_)=='table'and type(cam_[2])=='number'then plan.camera_pitch_deg=math.deg(cam_[2])end
+    -- FlowHMR's world is y up and the optical axis' up part is -sin(pitch): UE's pitch (+ up) is -pitch (B 2026-11-18).
+    if type(cam_)=='table'and type(cam_[2])=='number'then plan.camera_pitch_deg=-math.deg(cam_[2])end
   end
   j.write(plan_file,plan,false)
   if p.is_file(plan.result)then os.remove(plan.result)end
