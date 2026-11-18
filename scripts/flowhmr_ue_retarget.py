@@ -1719,11 +1719,19 @@ def render():
         # whose silhouette matched the video's best (diag 'yaw', flowhmr_diag_capture.py).
         orbit = float(plan.get('diag_yaw') or 0.0)
 
+        # The video's camera pitch where the prop track fitted one (flowhmr_clip.lua render camera_pitch_deg), else 6 degrees
+        # down; the camera moves up or down so it still looks at the point the 6-degree one did (巡檢 2026-11-18 (a)).
+        cam_pitch = plan.get('camera_pitch_deg')
+        cam_pitch = -6.0 if cam_pitch is None else max(-35.0, min(15.0, float(cam_pitch)))
+        result['camera_pitch_deg'] = round(cam_pitch, 2)
+
         def front_cam(tag, x, height, reach, turn=None):
             dist = 0.9 * 1.15 * reach / math.tan(math.radians(19.3))
             phi = math.radians(orbit if turn is None else turn)
-            return (tag, unreal.Vector(x + dist * math.sin(phi), dist * math.cos(phi), 0.62 * height),
-                    unreal.Rotator(roll=0, pitch=-6, yaw=-90 - math.degrees(phi)))
+            aim_z = 0.62 * height - dist * math.tan(math.radians(6.0))
+            z = aim_z - dist * math.tan(math.radians(cam_pitch))
+            return (tag, unreal.Vector(x + dist * math.sin(phi), dist * math.cos(phi), z),
+                    unreal.Rotator(roll=0, pitch=cam_pitch, yaw=-90 - math.degrees(phi)))
         if diag == 'yaw':
             # The bare hero alone from every 10 degrees around it, for the silhouette match.
             posed_actor(unreal.Vector(0, 0, 0), hero_yaw, hero, out_anim, 'flowhmr_hero')

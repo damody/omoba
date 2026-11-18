@@ -545,6 +545,15 @@ function steps.render(name,movie,diag)
     bake_facing_deg=j.read(p.join(WORK,'baked',name..'.json')).facing_deg,
     -- The weapon hidden from the key it leaves the hands (styles.WEAPON_DROP), as the game hides it.
     weapon_hide_from=done.weapon_drop_key}
+  -- The video's own camera pitch (flowhmr_prop_track.py camera fit, [yaw, pitch, ...] radians): the render looks down or up
+  -- as the video does, so the weapon's angle on the picture compares like for like (B 2026-11-18: 本多 Attack3's video looks
+  -- down 21 degrees, the render 6, and a near-upright spear read 10 degrees flatter in the game; 巡檢 chose this over
+  -- reprojecting in the check).
+  local track_=p.join(WORK,'prop',name..'.json')
+  if p.is_file(track_)then
+    local cam_=j.read(track_).camera
+    if type(cam_)=='table'and type(cam_[2])=='number'then plan.camera_pitch_deg=math.deg(cam_[2])end
+  end
   j.write(plan_file,plan,false)
   if p.is_file(plan.result)then os.remove(plan.result)end
   for name in require('lfs').dir(out_dir)do if name:match('%.png$')then os.remove(p.join(out_dir,name))end end
