@@ -157,7 +157,11 @@ M.RETIME_WINDUP={sasaki_kojiro={attack_2=2.0},saika_magoichi={stage_volley=4.17}
 -- OmFistGrip.h PoseBlendSeconds). 佐佐木 Critical3 starts with the sword already raised behind the shoulder: the 3-frame
 -- ease from the idle held the arms 35/28/15 degrees low at frames 0/3/6, at 0 it is 30/14/3 (katana session 2026-11-18).
 -- Only where a slowed wind-up keeps the given blend; a retime cut into the wind-up sets its own (flowhmr_to_library.py).
-M.START_BLEND={sasaki_kojiro={critical_3=0}}
+-- false: no ease from the idle at all (flowhmr_hero_set.lua gives no --start-pose; a retime cut into the wind-up sets its own
+-- length, so a number cannot shorten it), the game's own 0.1 s blend-in covers the idle. 本多 Attack3 starts with both fists on
+-- the spear raised for the downward thrust: the 6-frame ease from the idle (28 degrees off) kept the left hand off the
+-- measured shaft, read as let go over keys 0-9 (長槍 session 2026-11-18).
+M.START_BLEND={sasaki_kojiro={critical_3=0},honda_tadakatsu={attack_3=false}}
 -- 雜賀 critical r2 kneels by frame 34 and the trim stopped there, before the shot at 89.
 -- 佐佐木 cast r1 (綠刀重拍 2026-11-18): the free hand is out by capture frame 36 and held till about 108; the trim cut it at 41,
 -- before the arm was all the way out (巡檢 sent it back). 0-52 ends on the open hand held out.
