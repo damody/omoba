@@ -25,7 +25,16 @@ local function dark_twin(o)
     color = ("float4(%s, %s, %s, %s * %s)"):format(c[1], c[2], c[3], o.alpha or "0.7", F.FADE) })
 end
 
-local function rgb(c, a, k) k = (k or 1.0) * 0.6 return ("float4(%s, %s, %s, %s)"):format(c[1] * k, c[2] * k, c[3] * k, a) end
+-- 7.6 第 8 條 (2026-11-18, weapon-shrink re-record): every channel ≤ 1.8; a brighter colour is scaled down as a whole,
+-- keeping its hue.
+local function rgb(c, a, k)
+  k = (k or 1.0) * 0.6
+  local r, g, b = c[1] * k, c[2] * k, c[3] * k
+  local m = math.max(r, g, b)
+  if m > 1.8 then r, g, b = r * 1.8 / m, g * 1.8 / m, b * 1.8 / m end
+  local function n(v) return (math.floor(v * 1000 + 0.5) / 1000) end
+  return ("float4(%s, %s, %s, %s)"):format(n(r), n(g), n(b), a)
+end
 local SPIN = "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };"
 local function sphere(r) return ("ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = %s);"):format(L.num(r)) end
 local function disc(r) return ("ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = %s, DiscCoverage = 1.0);"):format(L.num(r)) end

@@ -16,11 +16,29 @@ local ASAGI = { 1.2, 2.4, 3.4 } -- the blade light, the swallows' bright side (H
 local WHITE = { 3.4, 3.7, 4.0 } -- the stroke's core
 local YORU = { 0.02, 0.13, 0.28 } -- night-blue haze leaning teal, alpha-blended (r1: 0.12, 0.2, 0.55 and r1b: 0.04, 0.08, 0.3
 -- both read violet over the yellow sand and grass; more green holds it on the blue side)
+-- 7.6 第 8 條 (redesign 2026-11-17): a white that still reads asagi; × rgb's 0.6 and k ≤ 1.2 every channel stays ≤ 1.8.
+local ASAGI_HUE = { 1.1, 2.0, 2.5 }
 local SWALLOW = { 0.5, 1.4, 2.6 } -- the nest swallows: cyan, held under white (r1b: asagi at 1.3 read white)
 local YORU_MUL = { 0.18, 0.24, 0.45 } -- the dream's floor, a multiplier (M_OmFxDark, before tone mapping: r1c 0.62, 0.68, 0.9 took
 -- 6-11 % off the ground on screen, r1d 0.5, 0.58, 0.8 took 11-18 %; r1e 0.3, 0.38, 0.62 took 14-21 %: the multiply comes before tone mapping, so ~0.24 in luminance)
 
-local function rgb(c, a, k) k = (k or 1.0) * 0.6 return ("float4(%s, %s, %s, %s)"):format(c[1] * k, c[2] * k, c[3] * k, a) end
+-- r2c 2026-11-18 (7.6 第 8 條: every channel ≤ about 1.8, the hue still reads): a colour over 1.8 is scaled down as a
+-- whole, keeping its hue, so no layer of his washes white (r2b found 2.0-2.9 in Q, the W flight, X and the crit).
+local function rgb(c, a, k)
+  k = (k or 1.0) * 0.6
+  local r, g, b = c[1] * k, c[2] * k, c[3] * k
+  local m = math.max(r, g, b)
+  if m > 1.8 then r, g, b = r * 1.8 / m, g * 1.8 / m, b * 1.8 / m end
+  local function n(v) return (math.floor(v * 1000 + 0.5) / 1000) end
+  return ("float4(%s, %s, %s, %s)"):format(n(r), n(g), n(b), a)
+end
+-- redesign 2026-11-17 (7.6 第 8 條, 巡檢: R 收尾 1215 的暗弧改成帶主色的殘痕): the haze lifting from night blue to a pale
+-- asagi as it ages, so what is left at the edge reads as the dream thinning, not a dark arc.
+local YORU_TAIL = { 0.22, 0.5, 0.68 }
+local function tail_haze(a)
+  local t = "Particles.NormalizedAge"
+  return ("float4(lerp(%s, %s, %s), lerp(%s, %s, %s), lerp(%s, %s, %s), %s * lerp(1.0, 0.6, %s))"):format(YORU[1], YORU_TAIL[1], t, YORU[2], YORU_TAIL[2], t, YORU[3], YORU_TAIL[3], t, a, t)
+end
 local function haze(a) return ("float4(%s, %s, %s, %s)"):format(YORU[1], YORU[2], YORU[3], a) end
 
 -- Per-particle hashes (the same UniqueID gives the same value in every emitter with the same count). abs(): the CPU VM
@@ -36,7 +54,7 @@ return function(E)
   -- The V cut (燕返し): two long thin strokes lying flat at height z, meeting at their tip, the second 0.04 s after the
   -- first (down, then back up). o: name, comment, len (each stroke, cm), open (half angle, degrees), z, x, at, life, k
   -- (strength), core (white core width), glow (asagi width), n (cuts scattered over a disc of radius r, each its own
-  -- heading), r, silver (crit: no asagi glow, all white).
+  -- heading), r, silver (crit: no asagi glow, all white), hue (the core in ASAGI_HUE, not white: 7.6 第 8 條).
   local function vcut(o)
     local len, half, life, k = o.len, math.rad(o.open or 16), o.life or 0.16, o.k or 1.0
     local n = o.n or 1
@@ -67,9 +85,9 @@ return function(E)
           update = { ("Vector2 Particles.SpriteSize = hlsl { float2(%s, %s * %s) * User.Scale };"):format(num(width), num(len), grow), L.color(color) } })
       end
       if not o.silver then
-        out[#out + 1] = stroke("Glow", ("V cut stroke %d: an asagi glow %d cm wide."):format(s, o.glow or 30), o.glow or 30, rgb(ASAGI, ("0.45 * %s"):format(fade), k))
+        out[#out + 1] = stroke("Glow", ("V cut stroke %d: an asagi glow %d cm wide."):format(s, o.glow or 30), o.glow or 30, rgb(o.hue and ASAGI_HUE or ASAGI, ("0.45 * %s"):format(fade), k))
       end
-      out[#out + 1] = stroke("Core", ("V cut stroke %d: the white core %d cm wide, %d cm long."):format(s, o.core or 7, len), o.core or 7, rgb(WHITE, fade, k))
+      out[#out + 1] = stroke("Core", ("V cut stroke %d: the white core %d cm wide, %d cm long."):format(s, o.core or 7, len), o.core or 7, rgb(o.hue and ASAGI_HUE or WHITE, fade, k))
     end
     return table.concat(out)
   end
@@ -99,7 +117,7 @@ return function(E)
       update = { "Drag(UseLinearDrag = true, Drag = 2.0, IgnoreMass = true);", F.noise(o.noise or 60, 2), F.SOLVE,
         "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 + Particles.Age * (Particles.MaterialRandom * 50.0 - 25.0) };",
         ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(%s, %s, %s) * User.Scale };"):format(num(o.from), num(o.to), F.EASE_OUT),
-        L.color(haze(("%s * %s"):format(num(o.alpha or 0.45), F.PULSE))) } })
+        L.color(o.tail and tail_haze(("%s * %s"):format(num(o.alpha or 0.45), F.PULSE)) or haze(("%s * %s"):format(num(o.alpha or 0.45), F.PULSE))) } })
   end
 
   -- Feather glints: fine asagi streaks flung out and stretched along their motion (7.6: secondary element, velocity
@@ -107,7 +125,7 @@ return function(E)
   local function feathers(o)
     return F.fling({ name = o.name, comment = o.comment, count = o.count, at = o.at, dur = o.dur, x = o.x, z = o.z or 100, radius = o.radius or 15, shape = o.shape,
       speed = o.speed or { 300, 600 }, up = o.up, drag = o.drag or 4, size = o.size or { 4, 40 }, life = o.life or { 0.2, 0.34 }, camera = 25,
-      color = rgb(o.silver and WHITE or ASAGI, F.FADE, o.k or 1.1) })
+      color = rgb(o.silver and WHITE or (o.hue and ASAGI_HUE or ASAGI), F.FADE, o.k or 1.1) })
   end
 
   -- The draw (前搖): n thin asagi streaks drawn in from radius r to the centre over t s, then gone (7.6 rhythm: a wind-up
@@ -121,7 +139,7 @@ return function(E)
           :format(a, a, num(o.r), k, k, num(o.z or 110)),
         ("Vector Particles.SpriteAlignment = hlsl { float3(cos(%s), sin(%s), 0.0) };"):format(a, a),
         ("Vector2 Particles.SpriteSize = hlsl { float2(4.0, %s * (1.0 - 0.6 * %s)) * User.Scale };"):format(num(o.len or 90), k),
-        L.color(rgb(ASAGI, ("0.8 * saturate(Particles.Age / 0.03) * (1.0 - %s * %s)"):format(k, k), 1.0)) } })
+        L.color(rgb(ASAGI_HUE, ("0.8 * saturate(Particles.Age / 0.03) * (1.0 - %s * %s)"):format(k, k), 1.0)) } })
   end
 
   -- A small night-blue press on the floor under a hit (7.6: ground). o: name, comment, d, at, life.
@@ -138,16 +156,18 @@ return function(E)
   E.c22e_voice = function(_)
     return L.system({
       name = "NS_gen_c22e_voice",
-      comment = "C22 飛燕 cast (redesign 2026-11-16): a short V cut off the blade tip, the flight line to the target; 0.4 s.",
+      -- r2c 2026-11-18 (使用者「縮小遊戲武器」: his sword 1.15 -> 0.41): the tip came in from 120 to 70 cm, the V cut
+      -- 110 -> 60 cm, the flight line from 90 -> 60 cm.
+      comment = "C22 飛燕 cast (redesign 2026-11-18): a short V cut off the blade tip 70 cm ahead, the flight line to the target; 0.4 s.",
       props = { "Color Tint = (0.4, 0.8, 1.0, 1.0)", F.TRACER_PROPS[1], F.TRACER_PROPS[2] },
       dur = 0.6,
       bounds = "box(-2000.0, -2000.0, -50.0, 2000.0, 2000.0, 400.0)",
       emitters = {
-        F.shape({ name = "NE_Glint", comment = "A glint at the blade tip 70 cm, peaking 1.5 x at 0.03 s (7.6).", material = "gen_shape_glow", x = 120, z = 110, life = 0.12, count = 1,
-          from = 60, to = 70, camera = 30, color = rgb(WHITE, ("%s * %s"):format(F.FADE, F.peak(0.03, 0.5, 0.025)), 0.7) }),
-        vcut({ name = "NE_Cut", comment = "", len = 110, open = 18, x = 120, z = 110, life = 0.16, k = 1.0 }),
-        feathers({ name = "NE_Feathers", comment = "5 feather glints off the cut.", count = 5, x = 120, z = 110, speed = { 200, 400 }, size = { 3, 30 } }),
-        F.tracer({ name = "NE_Line", comment = "The swallow's flight line, 6 cm, asagi", x = 90, z = 110, zt = 100, t = 0.22, w = 6, head = 0,
+        F.shape({ name = "NE_Glint", comment = "A glint at the blade tip 45 cm, peaking 1.5 x at 0.03 s (7.6).", material = "gen_shape_glow", x = 70, z = 110, life = 0.12, count = 1,
+          from = 38, to = 45, camera = 30, color = rgb(WHITE, ("%s * %s"):format(F.FADE, F.peak(0.03, 0.5, 0.025)), 0.7) }),
+        vcut({ name = "NE_Cut", comment = "", len = 60, open = 18, x = 70, z = 110, life = 0.16, k = 1.0, hue = true }),
+        feathers({ name = "NE_Feathers", comment = "5 feather glints off the cut.", count = 5, x = 70, z = 110, hue = true, speed = { 200, 400 }, size = { 3, 30 } }),
+        F.tracer({ name = "NE_Line", comment = "The swallow's flight line, 6 cm, asagi", x = 60, z = 110, zt = 100, t = 0.22, w = 6, head = 0,
           color = rgb(ASAGI, "0.7 * (1.0 - Particles.NormalizedAge)", 1.0) }),
       },
     })
@@ -180,22 +200,27 @@ return function(E)
 
   -- W 飛燕 `c22e_impact` (on the struck foe). Strength 3: the V cut across it (燕返し, the second stroke 0.04 s later),
   -- a white flash, fine feather glints thrown off. The stun itself stays the shared fx_stun (method 7.5).
+  -- redesign 2026-11-17 (7.6 第 8 條, Session A 檢查): the 150 cm white flash washed the foe's upper body white (r1i
+  -- 315～316) and the cut read pure white. Now: a 36 cm asagi-white core 2 frames inside 180 cm asagi rays (20 %), the
+  -- cut's core in ASAGI_HUE.
   E.c22e_impact = function(_)
     return L.system({
       name = "NS_gen_c22e_impact",
-      comment = "C22 飛燕 hit (redesign 2026-11-16): the V cut 200 cm across the foe, flash, feather glints; 0.4 s.",
+      comment = "C22 飛燕 hit (redesign 2026-11-17): the V cut 200 cm across the foe, flash, feather glints; 0.4 s.",
       props = { "Color Tint = (0.4, 0.8, 1.0, 1.0)" },
       dur = 0.6,
       bounds = "box(-300.0, -300.0, -50.0, 300.0, 300.0, 300.0)",
       emitters = {
-        F.shape({ name = "NE_Flash", comment = "White flash 150 cm, 0.08 s, peaking 1.4 x at 0.03 s (7.6).", material = "gen_shape_glow", z = 100, life = 0.08, count = 1, from = 130, to = 170,
-          camera = 30, color = rgb(WHITE, ("%s * %s"):format(F.FADE, F.peak(0.03, 0.4, 0.02)), 0.8) }),
+        F.shape({ name = "NE_Flash", comment = "Asagi-white core 36 cm, 2 frames (20 % of the rays).", material = "gen_shape_glow", z = 100, life = 0.07, count = 1, from = 32, to = 40,
+          camera = 30, color = rgb(ASAGI_HUE, F.FADE, 0.9) }),
+        F.flare({ name = "NE_Flare", comment = "Asagi rays 180 cm, 3 frames (7.6 peak).", z = 100, camera = 30, size = 180, color = { 0.36, 0.87, 1.62 }, k = 1.0 }),
         F.light({ name = "NE_Light", comment = "A short asagi light 450 cm, 0.15 s (7.6).", z = 120, radius = 450, life = 0.15, color = { 0.4, 0.8, 1.0 }, k = 6.0 }),
         press({ name = "NE_Press", comment = "Night-blue press 220 cm under the foe, 0.5 s.", d = 220 }),
-        vcut({ name = "NE_Cut", comment = "", len = 200, open = 16, x = 100, z = 100, life = 0.18, k = 1.2, core = 8, glow = 36 }),
+        vcut({ name = "NE_Cut", comment = "", len = 200, open = 16, x = 100, z = 100, life = 0.18, k = 1.2, core = 8, glow = 36, hue = true }),
         mist({ name = "NE_Mist", comment = "3 night mist puffs 120 -> 220 cm left after the cut.", count = 3, at = 0.05, r = 30, z = 70, from = 120, to = 220, life = { 0.5, 0.7 }, alpha = 0.4 }),
+        -- r2b 2026-11-18 (7.6 第 8 條 HDR ≤ 1.8, 巡檢): the cut's glow (B 2.45) and these glints (B 2.24) were over; ASAGI_HUE.
         F.fling({ name = "NE_Feathers", comment = "10 feather glints thrown off, 0.3 s.", count = 10, z = 100, radius = 12, speed = { 260, 520 }, drag = 4, size = { 4, 34 },
-          life = { 0.2, 0.32 }, camera = 25, color = rgb(ASAGI, F.FADE, 1.1) }),
+          life = { 0.2, 0.32 }, camera = 25, color = rgb(ASAGI_HUE, F.FADE, 1.1) }),
       },
     })
   end
@@ -315,7 +340,7 @@ return function(E)
     local r = radius(750)
     return L.system({
       name = "NS_gen_c22t_clap",
-      comment = "C22 滅剎夢霞 (redesign 2026-11-16): flash; night mist over the 750; 36 V cuts at once; 24 swallows flying out; 1.2 s.",
+      comment = "C22 滅剎夢霞 (redesign 2026-11-17): flash; night mist over the 750; 36 V cuts at once; 24 swallows flying out; 1.2 s.",
       props = { "Color Tint = (0.4, 0.8, 1.0, 1.0)" },
       dur = 1.8,
       bounds = ("box(%s, %s, -50.0, %s, %s, 600.0)"):format(-r - 300, -r - 300, r + 300, r + 300),
@@ -324,7 +349,7 @@ return function(E)
         gather({ name = "NE_Gather", comment = "The draw (前搖): 18 asagi streaks drawn into him from 320 cm over 0.12 s (7.6 rhythm).", n = 18, r = 320, z = 110, t = 0.12, len = 100 }),
         -- 7.6 (acceptance-honda-r14 中 1, 巡檢 2026-11-16): no untextured white peak; a small core 2 frames inside rays (F.flare).
         F.shape({ name = "NE_Flash", comment = "The burst: white core 70 cm at 0.12 s, 2 frames.", material = "gen_shape_glow", at = 0.12, z = 110, life = 0.07, count = 1, from = 60, to = 80,
-          camera = 40, color = rgb(WHITE, F.FADE, 0.9) }),
+          camera = 40, color = rgb(WHITE, F.FADE, 0.75) }), -- r2b (7.6 第 8 條): 1.53 / 1.66 / 1.8
         F.flare({ name = "NE_Flare", comment = "The burst: asagi rays 340 cm, 3 frames.", at = 0.12, z = 110, camera = 40, size = 340, color = { 0.5, 1.4, 2.6 }, k = 0.6 }),
         F.light({ name = "NE_Light", comment = "The burst lights the field: asagi 1300 cm, 0.3 s.", at = 0.12, z = 200, radius = 1300, life = 0.3, color = { 0.4, 0.8, 1.0 }, k = 5.0 }),
         L.ground({ name = "NE_Shock", comment = "The air shock: a distortion disc 300 -> 1900 cm in 0.35 s (M_OmFxDistort, trial).", material = "gen_distort_ring", at = 0.12, life = 0.35, count = 1, dur = 1.6,
@@ -338,40 +363,50 @@ return function(E)
         -- r1i (acceptance-sasaki-r1h 中: the camera-facing 700 cm puffs cut into the floor in straight horizontal edges, a
         -- floor of square patches): the mist lies on the floor (face ground, no intersection), renamed so DreamFX rebuilds it.
         mist({ name = "NE_MistFlat", face = "ground", comment = "The dream mist lying on the floor: 30 puffs over the 750, 450 -> 700 cm, 70 %.", count = 30, at = 0.12, r = r * 0.85, z = 22,
-          from = 450, to = 700, life = { 1.0, 1.4 }, alpha = 0.7, dur = 1.6 }),
-        vcut({ name = "NE_Cuts", comment = "", n = 36, r = r * 0.9, len = 170, open = 15, z = 90, at = 0.16, life = 0.16, k = 1.1, core = 7, glow = 28, dur = 1.6 }),
+          from = 450, to = 700, life = { 1.0, 1.4 }, alpha = 0.7, dur = 1.6, tail = true }),
+        -- r2b 2026-11-18 (7.6 第 8 條, 巡檢: HDR ≤ 1.8): the 36 cuts' white cores (2.24-2.64) and asagi glows (B 2.24) read
+        -- white over the dream; both now ASAGI_HUE, so the field of cuts reads asagi.
+        vcut({ name = "NE_Cuts", comment = "", n = 36, r = r * 0.9, len = 170, open = 15, z = 90, at = 0.16, life = 0.16, k = 1.1, core = 7, glow = 28, dur = 1.6, hue = true }),
         feathers({ name = "NE_Glints", comment = "40 feather glints thrown off as the cuts break (7.6: velocity stretch).", count = 40, at = 0.24, z = 100, radius = r * 0.8, shape = "ring",
-          speed = { 200, 500 }, size = { 4, 50 }, life = { 0.3, 0.5 }, dur = 1.6 }),
+          speed = { 200, 500 }, size = { 4, 50 }, life = { 0.3, 0.5 }, dur = 1.6, hue = true }),
         F.fling({ name = "NE_Swallows", comment = "14 swallows 120 cm flying out of the cuts (r1c: 24 at 70 cm read as 20 px lines).", material = "gen_sasaki_swallow", count = 14, at = 0.28, z = 120,
-          radius = r * 0.5, speed = { 700, 1100 }, drag = 1.5, size = { 120, 120 }, keep = true, life = { 0.55, 0.75 }, camera = 25, color = rgb(SWALLOW, F.FADE, 1.2) }),
+          radius = r * 0.5, speed = { 700, 1100 }, drag = 1.5, size = { 120, 120 }, keep = true, life = { 0.55, 0.75 }, camera = 25, color = rgb(SWALLOW, F.FADE, 1.15) }),
       },
     })
   end
 
   -- X 嚴流 `c22d_cast_sound` (at him as it starts). Strength 3: his blade light flashing up the length of the long
   -- sword (a 260 cm asagi stroke ahead of him, held 0.2 s) and 6 swallows flying off it round him once.
+  -- X blade line (r2f): r2e 456-457 the blade still rises, 458-461 it is held level at his waist (hands x 30, z 60, the
+  -- point ~5 deg up). The line lights at 0.09 s, on that held blade, so it never crosses his head or chest
+  -- -> centre (55, 0, 62) along (0.995, 0, 0.1).
+  -- r2g: r2f 460-461 the line ran parallel but 20-25 cm above the blade, tipped up while the blade points a
+  -- little down -> centre (55, 0, 40) along (0.995, 0, -0.1).
+  local BLADE_POS = L.pos(55, 0, 40)
+  local BLADE_DIR = "Vector Particles.Velocity = (0.995, 0.0, -0.1);"
+  local BLADE_IN = "saturate((Particles.Age - 0.09) / 0.03)"
   E.c22d_cast = function(_)
     return L.system({
       name = "NS_gen_c22d_cast",
-      comment = "C22 嚴流 start (redesign 2026-11-16, 7.6 r1e): flash, light, a 170 cm blade light, feathers, night press, 6 swallows round him once; 0.8 s.",
+      comment = "C22 嚴流 start (redesign 2026-11-18, r2c: the sword 1.15 -> 0.41; r2g: blade light on the held blade at his waist, 22 cm lower than r2f): flash, light, a 55 cm blade light, feathers, night press, 6 swallows round him once; 0.8 s.",
       props = { "Color Tint = (0.4, 0.8, 1.0, 1.0)" },
       dur = 1.0,
       bounds = "box(-400.0, -400.0, -50.0, 400.0, 400.0, 400.0)",
       emitters = {
-        L.emitter({ name = "NE_BladeGlow", comment = "Blade light: an asagi stroke 30 x 260 cm ahead of him, 0.25 s.", material = "gen_shape_streak", life = 0.25, count = 1, dur = 1.0,
-          face = "axis", camera = 25, sort = 3,
-          spawn = { L.pos(85, 0, 105), "Vector Particles.SpriteFacing = (0.0, 0.0, 1.0);", "Vector Particles.SpriteAlignment = (1.0, 0.0, 0.0);" },
-          update = { "Vector2 Particles.SpriteSize = hlsl { float2(30.0, 170.0) * lerp(0.3, 1.0, saturate(Particles.Age / 0.06)) * User.Scale };",
-            L.color(rgb(ASAGI, "0.6 * (1.0 - Particles.NormalizedAge)", 1.1)) } }),
-        L.emitter({ name = "NE_BladeCore", comment = "Blade light core 7 x 260 cm.", material = "gen_shape_streak", life = 0.2, count = 1, dur = 1.0, face = "axis", camera = 26, sort = 4,
-          spawn = { L.pos(85, 0, 105), "Vector Particles.SpriteFacing = (0.0, 0.0, 1.0);", "Vector Particles.SpriteAlignment = (1.0, 0.0, 0.0);" },
-          update = { "Vector2 Particles.SpriteSize = hlsl { float2(7.0, 170.0) * lerp(0.3, 1.0, saturate(Particles.Age / 0.06)) * User.Scale };",
-            L.color(rgb(WHITE, "(1.0 - Particles.NormalizedAge)", 1.0)) } }),
-        F.shape({ name = "NE_Flash", comment = "An asagi flash 110 cm at the blade root, peaking 1.5 x (7.6).", material = "gen_shape_glow", x = 20, z = 105, life = 0.12, count = 1, from = 90, to = 120,
+        L.emitter({ name = "NE_BladeGlow", comment = "Blade light: an asagi stroke 16 x 55 cm along the held 0.41 sword, lit 0.09-0.35 s (velocity-aligned, facing the camera; no solve, so it stays put).", material = "gen_shape_streak", life = 0.35, count = 1, dur = 1.0,
+          face = "velocity", camera = 25, sort = 3,
+          spawn = { BLADE_POS, BLADE_DIR },
+          update = { "Vector2 Particles.SpriteSize = hlsl { float2(16.0, 55.0) * lerp(0.3, 1.0, saturate((Particles.Age - 0.09) / 0.04)) * User.Scale };",
+            L.color(rgb(ASAGI_HUE, "0.6 * " .. BLADE_IN .. " * (1.0 - Particles.NormalizedAge)", 1.1)) } }),
+        L.emitter({ name = "NE_BladeCore", comment = "Blade light core 5 x 55 cm, same line, lit 0.09-0.3 s.", material = "gen_shape_streak", life = 0.3, count = 1, dur = 1.0, face = "velocity", camera = 26, sort = 4,
+          spawn = { BLADE_POS, BLADE_DIR },
+          update = { "Vector2 Particles.SpriteSize = hlsl { float2(5.0, 55.0) * lerp(0.3, 1.0, saturate((Particles.Age - 0.09) / 0.04)) * User.Scale };",
+            L.color(rgb(ASAGI_HUE, BLADE_IN .. " * (1.0 - Particles.NormalizedAge)", 1.2)) } }),
+        F.shape({ name = "NE_Flash", comment = "An asagi flash 50 cm at the hands / blade root, peaking 1.5 x (7.6; r2c 455-459: 110 cm sat over his head and chest with the 0.41 sword; r2d: x 30 z 100 still sat on his shoulder, the hands are at x 45 z 92 at 455).", material = "gen_shape_glow", x = 45, z = 92, life = 0.1, count = 1, from = 40, to = 55,
           camera = 30, color = rgb(ASAGI, ("0.8 * %s * %s"):format(F.FADE, F.peak(0.03, 0.5, 0.025)), 0.8) }),
         F.light({ name = "NE_Light", comment = "A short asagi light 400 cm, 0.15 s.", z = 130, radius = 400, life = 0.15, color = { 0.4, 0.8, 1.0 }, k = 4.0 }),
         press({ name = "NE_Press", comment = "Night-blue press 260 cm under him, 0.5 s.", d = 260 }),
-        feathers({ name = "NE_Feathers", comment = "10 feather glints off the blade.", count = 10, x = 85, z = 105, radius = 60, speed = { 200, 450 }, up = 80, size = { 3, 36 } }),
+        feathers({ name = "NE_Feathers", comment = "10 feather glints off the blade.", count = 10, x = 60, z = 85, radius = 25, hue = true, speed = { 200, 450 }, up = 80, size = { 3, 36 } }),
         swallows_orbit({ name = "NE_Swallows", comment = "6 swallows round him once, 55 cm, 0.7 s.", n = 6, r = 130, z = 130, size = 55, speed = 420, loop = "Once", life = 0.7,
           fade = "(1.0 - Particles.NormalizedAge) * saturate(Particles.Age / 0.08)" }),
       },
@@ -383,13 +418,13 @@ return function(E)
   E.c22d_glow = function(_)
     return L.system({
       name = "NS_gen_c22d_glow",
-      comment = "C22 嚴流 (redesign 2026-11-16): 2 small swallows circling at his chest, faint glow, wind threads; loops, low.",
+      comment = "C22 嚴流 (redesign 2026-11-18, r2f: glow at the blade root): 2 small swallows circling at his chest, faint glow, wind threads; loops, low.",
       props = { "Color Tint = (0.4, 0.8, 1.0, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-300.0, -300.0, -50.0, 300.0, 300.0, 400.0)",
       emitters = {
-        F.shape({ name = "NE_Glow", comment = "Faint asagi glow 120 cm at his chest.", material = "gen_shape_glow", z = 110, life = 1.05, count = 1, loop = "Infinite", from = 120, to = 120, camera = 10,
-          color = rgb(ASAGI, "0.22", 1.0) }),
+        F.shape({ name = "NE_Glow", comment = "Faint asagi glow 60 cm at his hands / blade root (r2e: 120 cm at the chest read as a haze behind his head and shoulder).", material = "gen_shape_glow", x = 30, z = 70, life = 1.05, count = 1, loop = "Infinite", from = 60, to = 60, camera = 10,
+          color = rgb(ASAGI, "0.26", 1.0) }),
         swallows_orbit({ name = "NE_Swallows", comment = "2 swallows 40 cm circling his chest.", n = 2, r = 70, z = 120, size = 40, speed = 200, alpha = 0.8 }),
         F.fling({ name = "NE_Wind", comment = "Wind threads off him: 6 a second, rising.", rate = 6, loop = "Infinite", z = 80, radius = 40, shape = "ring", speed = { 60, 120 }, up = 140,
           drag = 1.5, size = { 3, 50 }, life = { 0.4, 0.6 }, color = rgb(ASAGI, "0.6 * " .. F.FADE, 0.9) }),

@@ -19,8 +19,8 @@ end
 
 -- code: hero code (a07), main, accent: colours, name: hero.
 local HEROES = {
-  { code = "a07", hero = "本多忠勝", main = { 4.0, 0.3, 0.15 }, accent = { 4.0, 2.2, 1.6 } },
-  { code = "b04", hero = "伊達政宗", main = { 4.0, 1.4, 0.25 }, accent = { 4.0, 2.8, 0.6 } },
+  { code = "a07", hero = "本多忠勝", main = { 4.0, 0.3, 0.15 }, accent = { 4.0, 2.2, 1.6 }, cap = true }, -- 2026-11-18: ≤ 1.8
+  { code = "b04", hero = "伊達政宗", main = { 4.0, 1.4, 0.25 }, accent = { 4.0, 2.8, 0.6 }, cap = true }, -- 2026-11-18: ≤ 1.8
   { code = "b01", hero = "雜賀孫市", main = { 4.0, 2.4, 0.9 }, accent = { 4.0, 1.2, 0.3 }, cap = true }, -- 2026-11-18: ≤ 1.8
   -- 謙信 (r8 review 2026-11-15): his direction card forbids the four-point star, and after Q / W's teleport the glint
   -- stood over the foe's head. chips: no glint, a few ice chips; his ice is darker (r4: 2-4 read white).
@@ -29,7 +29,7 @@ local HEROES = {
   -- 阿市 (r4 review 2026-11-15): her break and E lost their four-point stars; the cast glint goes too.
   { code = "c17", hero = "阿市", main = { 4.0, 1.9, 2.7 }, accent = { 4.0, 3.1, 1.6 }, chips = true },
   -- 玉子 (redesign 2026-11-15): gold-white starlight, amethyst motes; no glint (her four-point glint is kept for hits).
-  { code = "c15", hero = "玉子", main = { 4.0, 3.2, 1.7 }, accent = { 2.4, 1.1, 4.0 }, chips = true },
+  { code = "c15", hero = "玉子", main = { 4.0, 3.2, 1.7 }, accent = { 2.4, 1.1, 4.0 }, chips = true, cap = true }, -- 2026-11-18: ≤ 1.8
   -- 稻姬 (redesign 2026-11-16): jade-white wind, deep jade; no glint.
   { code = "a02", hero = "稻姬", main = { 2.4, 3.8, 3.0 }, accent = { 1.0, 3.2, 2.0 }, chips = true },
   { code = "b08", hero = "淺井長政", main = { 3.6, 3.8, 4.0 }, accent = { 2.6, 1.5, 4.0 }, cap = true }, -- 2026-11-18: silver ≤ 1.8

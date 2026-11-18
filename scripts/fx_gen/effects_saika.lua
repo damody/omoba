@@ -285,14 +285,15 @@ return function(E)
   E.b01_shot = function(_)
     return L.system({
       name = "NS_gen_b01_shot",
-      comment = "B01 basic shot (redesign 2026-11-13, r5): amber-white ball with a long tail flying to the target over the attack's flight; small muzzle flash.",
+      comment = "B01 basic shot (redesign 2026-11-18, w4: from the raised gun's muzzle): amber-white ball with a long tail flying to the target over the attack's flight; small muzzle flash.",
       props = { "Color Tint = (1.0, 0.7, 0.25, 1.0)", F.TRACER_PROPS[1], F.TRACER_PROPS[2] },
       dur = 1.0,
       bounds = "box(-400000.0, -400000.0, -20000.0, 400000.0, 400000.0, 40000.0)",
       emitters = {
-        F.tracer({ name = "NE_Ball", comment = "Amber-white ball 36 cm, a tail 12 cm wide, from the muzzle (70 cm toward the target at gun height; r6: from his feet, r8: from his face) over the attack's whole flight (User.Duration). r8-r10: it stopped at his own gunner: the front end aimed at the nearest unit ahead, ally or not (OmUnitActor, 2026-11-15).", x = 70, z = 120, zt = 100, lag = 0.1, w = 12, head = 36, flight = true, color = rgb(FIRE, "1.0", 1.1),
+        F.tracer({ name = "NE_Ball", comment = "Amber-white ball 36 cm, a tail 12 cm wide, from the muzzle (w4: 30 cm toward the target, 125 cm up: the raised gun's tip; w3 at 70 cm the first light hung 1.3 m ahead of it. r6: from his feet, r8: from his face) over the attack's whole flight (User.Duration). r8-r10: it stopped at his own gunner: the front end aimed at the nearest unit ahead, ally or not (OmUnitActor, 2026-11-15).", x = 30, z = 125, zt = 100, lag = 0.1, w = 12, head = 36, flight = true, color = rgb(FIRE, "1.0", 1.1),
           head_color = rgb({ 4.0, 3.6, 3.0 }, "1.0") }),
-        F.shape({ name = "NE_Muzzle", comment = "Muzzle flash 70 cm at the muzzle (r8: no z, it lit his feet).", material = "gen_shape_glow", x = 70, z = 120, camera = 30, life = 0.06, from = 70, to = 50, color = rgb(FIRE, F.FADE) }),
+        F.shape({ name = "NE_Muzzle", comment = "Muzzle flash 50 cm at the muzzle (r8: no z, it lit his feet; w4: on the raised gun's tip, 30 / 125).", material = "gen_shape_glow", x = 30, z = 125, camera = 30, life = 0.06, from = 50, to = 40, color = rgb(FIRE, F.FADE) }),
+        F.shape({ name = "NE_MuzzleSpark", comment = "w4 (acceptance batch86 中 1): a white-hot spark 25 cm right on the muzzle, 2 frames, so the shot reads as leaving the gun.", material = "gen_shape_glow", x = 30, z = 125, camera = 34, life = 0.06, from = 25, to = 20, color = rgb({ 4.0, 3.6, 3.0 }, F.FADE) }),
       },
     })
   end

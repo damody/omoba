@@ -5,7 +5,15 @@
 -- cracked, shaken floor. Every shape is procedural (M_OmFxShape), so nothing shows its pixels however big it is drawn.
 --
 -- Units: hero centimetres (lib.lua). A radius of R game units is R * 100 / 78 hero centimetres.
-local F = require("fx_gen.forms")
+local F = setmetatable({
+  -- 7.6 第 8 條 (2026-11-18): this hero's flares too keep every channel ≤ 1.8 (colour × k scaled down as a whole).
+  flare = function(o)
+    local k = o.k or 1.0
+    local m = math.max(o.color[1], o.color[2], o.color[3]) * k
+    if m > 1.8 then o.k = k * 1.8 / m end
+    return require("fx_gen.forms").flare(o)
+  end,
+}, { __index = require("fx_gen.forms") })
 
 local function radius(units) return units * 100 / 78 end
 
@@ -15,7 +23,16 @@ local ROCK = { 0.16, 0.07, 0.05 } -- rock chips, alpha-blended
 local GOLD = { 4.0, 1.9, 0.2 } -- the guard (r1: 2.4 green read white-yellow)
 local WHITE_HOT = { 4.0, 2.2, 1.6 }
 
-local function rgb(c, a, k) k = (k or 1.0) * 0.6 return ("float4(%s, %s, %s, %s)"):format(c[1] * k, c[2] * k, c[3] * k, a) end
+-- 7.6 第 8 條 (2026-11-18, weapon-shrink re-record): every channel ≤ 1.8; a brighter colour is scaled down as a whole,
+-- keeping its hue.
+local function rgb(c, a, k)
+  k = (k or 1.0) * 0.6
+  local r, g, b = c[1] * k, c[2] * k, c[3] * k
+  local m = math.max(r, g, b)
+  if m > 1.8 then r, g, b = r * 1.8 / m, g * 1.8 / m, b * 1.8 / m end
+  local function n(v) return (math.floor(v * 1000 + 0.5) / 1000) end
+  return ("float4(%s, %s, %s, %s)"):format(n(r), n(g), n(b), a)
+end
 
 -- 7.6 (精緻度, 2026-11-16 re-review): red streaks drawn in to the centre over t s before the burst (前搖).
 local function gather(L, o)
@@ -341,13 +358,15 @@ return function(E)
     local function skin(name, comment, material, rate, life, w, h, camera, sort, color)
       return L.emitter({ name = name, comment = comment, material = material, life = life, rate = rate, loop = "Infinite", gpu = true,
         camera = camera, sort = sort,
-        spawn = { L.ON_BODY, "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };" },
+        -- w4 (2026-11-18): upright +-20 deg, crawling up the armour; at any angle (w3 772/786/799) the diagonal and
+        -- level ones crossed his back and still read as cuts on himself.
+        spawn = { L.ON_BODY, "float Particles.SpriteRotation = hlsl { (frac(Particles.MaterialRandom * 7.1) - 0.5) * 40.0 };" },
         update = { ("Vector2 Particles.SpriteSize = hlsl { float2(%s, %s) * (0.6 + 0.8 * frac(Particles.MaterialRandom * 13.7)) * %s };"):format(w, h, L.S),
           L.color(color) } })
     end
     return L.system({
       name = "NS_gen_a07t_strongest",
-      comment = "A07 戰國最強 (redesign 2026-11-13): once a great bolt crashing on him with a shock ring; then red bolts crawling on his body, burning eyes, rising war aura, dark pulse; loops.",
+      comment = "A07 戰國最強 (redesign 2026-11-18, w4: body bolts kept on the armour, upright): once a great bolt crashing on him with a shock ring; then red bolts crawling on his body, burning eyes, rising war aura, dark pulse; loops.",
       props = { "Color Tint = (1.0, 0.06, 0.03, 1.0)", L.BODY_MESH },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-500.0, -500.0, -20.0, 500.0, 500.0, 900.0)",
@@ -405,7 +424,7 @@ return function(E)
           up = 560, drag = 1.2, life = { 0.35, 0.55 }, size = { 20, 160 }, color = L.tint(6.0, F.FADE) }),
         skin("NE_SkinArcs", "24 red bolts a second on the body surface, flickering.", "gen_shape_bolt", 24, { 0.07, 0.13 }, 36, 80, 30, 2,
           L.tint(7.0, "step(0.3, frac(Particles.NormalizedAge * 2.0 + Particles.MaterialRandom))")),
-        skin("NE_SkinBolts", "5 big bolts a second across the body, white-hot red.", "gen_shape_bolt", 5, { 0.1, 0.16 }, 70, 160, 40, 3,
+        skin("NE_SkinBolts", "5 bolts a second crawling on the body, white-hot red (w3 2026-11-18: 70 x 160 cm crossed his chest and head and read as a cut on himself; 30 x 75 cm stays on the armour as lightning).", "gen_shape_bolt", 5, { 0.1, 0.16 }, 30, 75, 40, 3,
           L.tint(9.0, "step(0.25, frac(Particles.NormalizedAge * 1.6 + 0.1)) * (1.0 - Particles.NormalizedAge * 0.5)")),
         eye("NE_EyeL", 7),
         eye("NE_EyeR", -7),

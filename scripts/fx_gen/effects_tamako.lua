@@ -7,7 +7,15 @@
 -- four-point glint (two crossed gen_shape_shard) at the instant of a hit, never as the body of an effect.
 --
 -- Units: hero centimetres (lib.lua). A radius of R game units is R * 100 / 78 hero centimetres.
-local F = require("fx_gen.forms")
+local F = setmetatable({
+  -- 7.6 第 8 條 (2026-11-18): this hero's flares too keep every channel ≤ 1.8 (colour × k scaled down as a whole).
+  flare = function(o)
+    local k = o.k or 1.0
+    local m = math.max(o.color[1], o.color[2], o.color[3]) * k
+    if m > 1.8 then o.k = k * 1.8 / m end
+    return require("fx_gen.forms").flare(o)
+  end,
+}, { __index = require("fx_gen.forms") })
 
 local function radius(units) return units * 100 / 78 end
 
@@ -15,7 +23,16 @@ local STAR = { 4.0, 3.2, 1.7 } -- gold-white starlight
 local WHITE = { 4.0, 3.8, 3.4 } -- the white of a hit
 local VIOLET = { 2.4, 1.1, 4.0 } -- amethyst: her dress, her arrows
 
-local function rgb(c, a, k) k = (k or 1.0) * 0.6 return ("float4(%s, %s, %s, %s)"):format(c[1] * k, c[2] * k, c[3] * k, a) end
+-- 7.6 第 8 條 (2026-11-18, weapon-shrink re-record): every channel ≤ 1.8; a brighter colour is scaled down as a whole,
+-- keeping its hue.
+local function rgb(c, a, k)
+  k = (k or 1.0) * 0.6
+  local r, g, b = c[1] * k, c[2] * k, c[3] * k
+  local m = math.max(r, g, b)
+  if m > 1.8 then r, g, b = r * 1.8 / m, g * 1.8 / m, b * 1.8 / m end
+  local function n(v) return (math.floor(v * 1000 + 0.5) / 1000) end
+  return ("float4(%s, %s, %s, %s)"):format(n(r), n(g), n(b), a)
+end
 
 return function(E)
   local L = require("fx_gen.lib")
@@ -202,11 +219,11 @@ return function(E)
         L.emitter({ name = "NE_NearFlash" .. i, comment = ("Gold rays 340 cm, burst %d, up in a frame, gone in 3 (r4h: a 480 cm glow at 90 cm cut the floor in a hard straight edge)."):format(i), material = "gen_flare_rays", life = 0.1, count = 1, at = t, dur = 1.0, world = true, camera = 150, sort = 2,
           spawn = { at:format("140.0"), SPIN }, update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(290.0, 390.0, %s) * %s };"):format(F.EASE_OUT, L.S),
             ("float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 + Particles.NormalizedAge * 25.0 };"),
-            L.color(("float4(%s, %s, %s, saturate(Particles.Age / 0.012) * pow(1.0 - Particles.NormalizedAge, 2.0))"):format(STAR[1] * 1.3, STAR[2] * 1.3, STAR[3] * 1.3)) } }),
+            L.color(("float4(%s, %s, %s, saturate(Particles.Age / 0.012) * pow(1.0 - Particles.NormalizedAge, 2.0))"):format(STAR[1] * 0.45, STAR[2] * 0.45, STAR[3] * 0.45)) } }),
         L.emitter({ name = "NE_NearLight" .. i, comment = ("Gold light 500 cm, burst %d, 0.15 s."):format(i), light = true, material = "gen_shape_glow", life = 0.15, count = 1, at = t, dur = 1.0, world = true,
           spawn = { at:format("140.0"), "float Particles.LightExponent = 2.0;" },
           update = { "float Particles.LightRadius = hlsl { 500.0 * lerp(1.0, 0.7, Particles.NormalizedAge) * User.Scale };",
-            L.color("float4(2.0 * (1.0 - Particles.NormalizedAge) * (1.0 - Particles.NormalizedAge), 1.5 * (1.0 - Particles.NormalizedAge) * (1.0 - Particles.NormalizedAge), 0.7 * (1.0 - Particles.NormalizedAge) * (1.0 - Particles.NormalizedAge), 1.0)") } }),
+            L.color("float4(1.8 * (1.0 - Particles.NormalizedAge) * (1.0 - Particles.NormalizedAge), 1.35 * (1.0 - Particles.NormalizedAge) * (1.0 - Particles.NormalizedAge), 0.63 * (1.0 - Particles.NormalizedAge) * (1.0 - Particles.NormalizedAge), 1.0)") } }),
         -- A ring is an area's edge only (method; fx_gen_test): the shock is a bright gold blast spreading over the floor.
         L.emitter({ name = "NE_NearShock" .. i, comment = ("Bright gold blast 90 -> 490 cm spreading over the floor, burst %d, 0.25 s (r4h: it must read as spreading, 巡檢)."):format(i), material = "gen_shape_glow", life = 0.25, count = 1, at = t, dur = 1.0, world = true, face = "ground", camera = 10,
           spawn = { at:format("8.0") }, update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(90.0, 490.0, %s) * %s };"):format(F.EASE_OUT, L.S), L.color(rgb(STAR, F.FADE, 2.0)) } }),
@@ -249,7 +266,7 @@ return function(E)
           spawn = { at_head(90, 30), SPIN },
           update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(260.0, 340.0, %s) * %s };"):format(F.EASE_OUT, L.S),
             ("float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 + Particles.NormalizedAge * 25.0 };"),
-            L.color(("float4(%s, %s, %s, saturate(Particles.Age / 0.012) * pow(1.0 - Particles.NormalizedAge, 2.0))"):format(STAR[1] * 1.1, STAR[2] * 1.1, STAR[3] * 1.1)) } }),
+            L.color(("float4(%s, %s, %s, saturate(Particles.Age / 0.012) * pow(1.0 - Particles.NormalizedAge, 2.0))"):format(STAR[1] * 0.45, STAR[2] * 0.45, STAR[3] * 0.45)) } }),
         L.emitter({ name = "NE_BurstCore", comment = "A white-hot core 55 cm at each burst, 2 frames (7.6: 20 % of the rays).", material = "gen_shape_glow", life = 0.066, rate = 14, dur = 0.78, world = true, camera = 45,
           spawn = { at_head(90, 30) },
           update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(55.0, 48.0, Particles.NormalizedAge) * %s };"):format(L.S), L.color(rgb(WHITE, F.FADE, 1.6)) } }),
@@ -265,7 +282,7 @@ return function(E)
         L.emitter({ name = "NE_Fireball", comment = "6 starfire tongues 190 -> 230 cm at each burst, bursting up, 0.6 s (the flipbook lights, peaks and dies over the life).", material = "gen_tamako_fire", life = { 0.45, 0.6 }, rate = 84, dur = 0.78, world = true, camera = 20,
           spawn = { at_head(70, 90), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 260.0));", "float Particles.SpriteRotation = hlsl { (Particles.MaterialRandom - 0.5) * 30.0 };" },
           update = { "Drag(UseLinearDrag = true, Drag = 2.5, IgnoreMass = true);", F.SOLVE,
-            ("Vector2 Particles.SpriteSize = hlsl { float2(0.8, 1.0) * lerp(190.0, 230.0, %s) * %s };"):format(F.EASE_OUT, L.S), L.color("float4(1.9, 1.9, 1.9, 1.0)") } }),
+            ("Vector2 Particles.SpriteSize = hlsl { float2(0.8, 1.0) * lerp(190.0, 230.0, %s) * %s };"):format(F.EASE_OUT, L.S), L.color("float4(1.8, 1.8, 1.8, 1.0)") } }),
         L.emitter({ name = "NE_Debris", comment = "Burnt chips flung up and out, 8 a burst, tumbling and falling, glowing gold then burnt dark, 0.7 s.", material = "gen_shape_rock", life = { 0.55, 0.8 }, rate = 112, dur = 0.78, world = true, camera = 15,
           spawn = { at_head(40, 40), fling(250, 600, 450, 800), SPIN },
           update = { "GravityForce(Gravity = (0.0, 0.0, -1800.0));", F.SOLVE,
