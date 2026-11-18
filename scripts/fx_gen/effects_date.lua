@@ -264,11 +264,13 @@ return function(E)
   E.b04t_shot = function(_)
     return L.system({
       name = "NS_gen_b04t_shot",
-      comment = "B04 種子島 shot (redesign 2026-11-13, r5): white-hot bullet with a long tail flying to its target (User.To), muzzle star and flash, burning powder, smoke puff; 0.6 s.",
+      comment = "B04 種子島 shot (redesign 2026-11-18, w3: MuzzleFollow 0.1 s): white-hot bullet with a long tail flying to its target (User.To), muzzle star and flash, burning powder, smoke puff; 0.6 s.",
       -- r15 (acceptance-date-r14 中 3: the tracer and star left 90 px under a raised barrel): MuzzleAt names where the
       -- muzzle is drawn (155 ahead, 115 up); the front end moves the whole shot so that point sits on his held gun's
       -- far end (AOmUnitActor::GetHeldWeaponTip), and leaves it here when he holds none.
-      props = { "Color Tint = (1.0, 0.55, 0.15, 1.0)", F.TRACER_PROPS[1], F.TRACER_PROPS[2], "Position MuzzleAt = (155.0, 0.0, 115.0)" },
+      -- w3 (acceptance batch88 中 1: the first shot fired while the gun was still being raised from the swap; the
+      -- star stayed 95 px off as the gun came level): MuzzleFollow keeps it on the tip for 0.1 s.
+      props = { "Color Tint = (1.0, 0.55, 0.15, 1.0)", F.TRACER_PROPS[1], F.TRACER_PROPS[2], "Position MuzzleAt = (155.0, 0.0, 115.0)", "float MuzzleFollow = 0.1" },
       dur = 1.0,
       bounds = "box(-400000.0, -400000.0, -20000.0, 400000.0, 400000.0, 40000.0)",
       emitters = {
