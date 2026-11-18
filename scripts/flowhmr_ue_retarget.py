@@ -1721,7 +1721,8 @@ def render():
 
         # The video's camera pitch where the prop track fitted one (flowhmr_clip.lua render camera_pitch_deg), else 6 degrees
         # down; the camera moves up or down so it still looks at the point the 6-degree one did (巡檢 2026-11-18 (a)).
-        cam_pitch = plan.get('camera_pitch_deg')
+        # Behind OM_DIAG_TRACK_PITCH=1 until the sampled before/after comparison is through (巡檢 2026-11-18).
+        cam_pitch = plan.get('camera_pitch_deg') if os.environ.get('OM_DIAG_TRACK_PITCH') == '1' else None
         cam_pitch = -6.0 if cam_pitch is None else max(-35.0, min(15.0, float(cam_pitch)))
         result['camera_pitch_deg'] = round(cam_pitch, 2)
 
