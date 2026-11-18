@@ -159,9 +159,11 @@ M.RETIME_WINDUP={sasaki_kojiro={attack_2=2.0},saika_magoichi={stage_volley=4.17}
 -- Only where a slowed wind-up keeps the given blend; a retime cut into the wind-up sets its own (flowhmr_to_library.py).
 M.START_BLEND={sasaki_kojiro={critical_3=0}}
 -- 雜賀 critical r2 kneels by frame 34 and the trim stopped there, before the shot at 89.
-M.SLOT_WINDOW={saika_magoichi={critical={first=50,last=150}}}
+-- 佐佐木 cast r1 (綠刀重拍 2026-11-18): the free hand is out by capture frame 36 and held till about 108; the trim cut it at 41,
+-- before the arm was all the way out (巡檢 sent it back). 0-52 ends on the open hand held out.
+M.SLOT_WINDOW={saika_magoichi={critical={first=50,last=150}},sasaki_kojiro={cast={first=0,last=52}}}
 -- No trim in the slot's window (flowhmr_hero_set.lua bake_args): the three shots of 雜賀 R barely move.
-M.NO_TRIM={saika_magoichi={stage_volley=true}}
+M.NO_TRIM={saika_magoichi={stage_volley=true},sasaki_kojiro={cast=true}}
 -- The strike's capture frame where the hand speed picks the wrong moment (flowhmr_to_library --retime-key): a gun's
 -- shot (the recoil), a bow's release. Read off each video (30 fps frames of the FlowHMR transcode).
 -- 2026-11-16 Grok 重拍：雜賀的火光（影片 24 fps 第 79／67／53 格 ×1.25）；玉子是合成放箭的第一格（M.RELEASE）。
