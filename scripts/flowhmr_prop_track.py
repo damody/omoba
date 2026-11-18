@@ -166,7 +166,7 @@ def wood_mask(f):
 
 
 def tip_counts(f, o, height):
-    # The tip colour's largest blob (as flowhmr_weapon_check.py tip_centroid): its distance from each end of the prop's
+    # The tip colour's blob (below; flowhmr_weapon_check.py tip_centroid takes the largest): its distance from each end of the prop's
     # run on the picture, (the +u end, the -u end); the nearer end is the tip.
     if not TIP_COLOR_RANGES or o is None:
         return None
@@ -174,12 +174,45 @@ def tip_counts(f, o, height):
     n_, lab_, st_, cen_ = cv2.connectedComponentsWithStats(m, 8)
     if n_ < 2:
         return None
-    i_ = 1 + int(np.argmax(st_[1:, cv2.CC_STAT_AREA]))
-    if st_[i_, cv2.CC_STAT_AREA] < 20:
-        return None
-    c_ = np.asarray(cen_[i_], float)
+    # Skin is not the tip: a blob whose median hue is at the red end (OpenCV H 170 and over, or 10 and under) is a fist
+    # or a face whatever the clip's range lets in (佐佐木 Critical2 at 140-175: the magenta tip H 156-162, the pink fist
+    # 172-175 even where FlowHMR's wrist sits too far up the blade to tell them apart by place; 2026-11-18).
+    hue_ = cv2.cvtColor(f, cv2.COLOR_BGR2HSV)[..., 0]
+    skin_ = set()
+    for k in range(1, n_):
+        if st_[k, cv2.CC_STAT_AREA] >= 20:
+            hk = float(np.median(hue_[lab_ == k]))
+            if hk >= 170 or hk <= 10:
+                skin_.add(k)
     g, u = np.asarray(o['grip_px'], float), np.asarray(o['u'], float)
     plus, minus = o.get('ext_full', o['ext'])
+    # Not simply the largest blob: a fist's skin can fall in the tip's range (佐佐木 Critical2 重拍, the magenta range
+    # 140-175 takes the pink fist), and stray blobs lie off the prop (the dummy, the background). Of the blobs on the
+    # prop's line (within 12% of the run's length, at least 25 px, of it, and along it no further out than 30% past
+    # either end), away from the grip wrist (below) and large enough (below), the one furthest along the line from the grip wrist (FlowHMR's, not the run's grip point: a spear's
+    # run grip can sit at its head) is the tip's; a fist sits at that wrist (2026-11-18).
+    run = max(1.0, float(plus + minus))
+    w_ = np.asarray(o['hands'][0], float) if o.get('hands') is not None else g
+    # A blob at the grip wrist is the fist, never the tip, even when it is the only one on the line (the tip out of the
+    # picture, 佐佐木 Critical2 39-43 at 140-175): within max(18% of the run, 12% of the person's height) of it. The free
+    # hand is not left out: a spear's front hand holds by its head (本多 Attack3, 98 px off it on a 775 px run).
+    near = max(0.18 * run, 0.12 * float(height))
+    cand = []
+    for k in range(1, n_):
+        if st_[k, cv2.CC_STAT_AREA] < 20 or k in skin_:
+            continue
+        d_ = np.asarray(cen_[k], float) - g
+        al = float(d_ @ u)
+        if np.linalg.norm(np.asarray(cen_[k], float) - w_) < near:
+            continue
+        if abs(d_[0] * u[1] - d_[1] * u[0]) <= max(25.0, 0.12 * run) and -minus - 0.3 * run <= al <= plus + 0.3 * run:
+            cand.append((abs(al - float((w_ - g) @ u)), k))
+    if not cand:
+        return None
+    # Large enough: a quarter of the largest on the line at least (真田 FirstWarrior 145: a 70 px speck by the butt
+    # against the 2032 px head).
+    big = max(st_[k, cv2.CC_STAT_AREA] for _, k in cand)
+    c_ = np.asarray(cen_[max(c for c in cand if st_[c[1], cv2.CC_STAT_AREA] >= 0.25 * big)[1]], float)
     return float(np.linalg.norm(c_ - (g + u * plus))), float(np.linalg.norm(c_ - (g - u * minus)))
 
 
