@@ -59,6 +59,8 @@ ap.add_argument('--body-pic', type=float, default=0.45, help='body pose, what ju
 ap.add_argument('--no-sam2d', action='store_true', help='do not run SAM-3D-Body for missing source frames (use the cache only)')
 ap.add_argument('--hand-height', type=float, default=0.12, help='the grip wrist over the pelvis in head heights, game against source: '
                 'off by more than this fails the frame (巡檢 2026-11-18; 0.12 is about 18 cm on a 1.5 m head height, chest against shoulder)')
+ap.add_argument('--size-pool-dir', default=None, help='where the per-hero size pools live (default target/flowhmr/size_pool); '
+                'a regression writes to a copy, never the shared pool (巡檢 2026-11-18)')
 ap.add_argument('--size-pool-min', type=int, default=3, help='clips of the hero with a measured length before their median decides the size')
 ap.add_argument('--prop-color', default=None, help='the source prop colour: wood (H 4-24), green (a lime-green re-shoot '
                 'blade, H 30-60 S>=80), or H_LO,H_HI,S_MIN (OpenCV HSV); the dummy is still found by wood (使用者 2026-11-17 改刀色重拍)')
@@ -395,6 +397,34 @@ assert armed, 'render.json has no diag_armed: run `flowhmr_clip.lua diag` again 
 cam = render['diag_frames']['cameras']['armed']
 _align = os.path.join(WORK, 'diag', f'{a.name}-{a.hero}-yaw', 'align.json')
 VIEW = json.load(open(_align, encoding='utf-8')) if os.path.isfile(_align) else None
+
+
+def painted_extent(f, line):
+    # A painted prop's whole length along the picture's line (火槍 session 2026-11-18): prop_line opens thick wood away, the
+    # dummy's post and forearms, and with them a green gun's stock (雜賀 StageVolley 12: the whole gun about 220 px, the line
+    # about 125; Critical 45: 225 against 160), so the green re-shoots read 0.23-0.27 against the wood guns' 0.42-0.57.
+    # Every painted pixel within a band of the line (6% of the picture's height either side), projected on it: the 2nd to
+    # the 98th percentile, gaps under a fist included. The paint is the prop's alone (not the dummy's wood).
+    if not SHAFT or line is None:
+        return None
+    m = prop_mask(f)
+    ys, xs = np.nonzero(m)
+    if len(xs) < 40:
+        return None
+    e0, e1 = np.asarray(line['ends'][0], np.float64), np.asarray(line['ends'][1], np.float64)
+    run = float(np.linalg.norm(e1 - e0))
+    if run < 1.0:
+        return None
+    u = (e1 - e0) / run
+    d = np.stack([xs, ys], 1).astype(np.float64) - e0
+    al = d @ u
+    off = np.abs(d[:, 0] * u[1] - d[:, 1] * u[0])
+    band = 0.06 * f.shape[0]
+    keep = (off <= band) & (al >= -1.0 * run) & (al <= 2.0 * run)
+    if keep.sum() < 40:
+        return None
+    lo, hi = np.percentile(al[keep], [2, 98])
+    return float(hi - lo)
 
 
 def prop_line(f, grip=None):
@@ -1052,7 +1082,8 @@ for k in picks:
             and sdir is not None and not tip_uncertain and sview is not None and sview > 60.0 and tip3 is not None and hp is not None):
         mpp = source_m_per_px(round(source_frame30(k)))
         if mpp is not None:
-            src_len_m = line['len'] * mpp / math.sin(math.radians(sview))
+            _pe = painted_extent(frame, line)
+            src_len_m = max(line['len'], _pe or 0.0) * mpp / math.sin(math.radians(sview))
         e0_, e1_ = line['ends']
         a_ = heading(e0_, e1_)
         tipp, butp = (e1_, e0_) if min(abs(a_ - sdir) % 360.0, 360.0 - abs(a_ - sdir) % 360.0) <= 90.0 else (e0_, e1_)
@@ -1594,7 +1625,7 @@ elif _grip_inside:
 # with the angle and with how much of the hilt the fist hides (伊達/淺井 0.456-0.594 over their clips). Every clip that
 # measured a length (three frames at least) is kept per hero in target/flowhmr/size_pool/<hero>.json, and the hero's
 # number (below) decides the size for every clip of the hero; the clip's own is kept as clip_size_pass.
-_pool_path = os.path.join(ROOT, 'target', 'flowhmr', 'size_pool', f'{a.hero}.json')
+_pool_path = os.path.join(a.size_pool_dir or os.path.join(ROOT, 'target', 'flowhmr', 'size_pool'), f'{a.hero}.json')
 try:
     _pool = json.load(open(_pool_path, encoding='utf-8'))
 except (OSError, ValueError):
@@ -1648,10 +1679,22 @@ if _alone:
 elif len(_pool) >= a.size_pool_min:
     _hr = float(np.percentile([x for v in _pool.values() for x in v.get('frame_ratios', [v['source_ratio']])], 90))
     _how = f'{len(_pool)} 支片所有格的 90 百分位'
+# The group's settled source ratio (docs/character_pipeline/weapon-groups.md「定案與新值」, whole length / head height)
+# stands in when the clips cannot (巡檢 2026-11-18, 雜賀: one judged clip left, SaikaCorps aimed at the lens, 0.27 against
+# the gun's 0.50): fewer than three clips behind the number, or the number under 80% of the group's (foreshortened).
+GROUP_RATIO = {'saika_magoichi': 0.50, 'honda_tadakatsu': 1.40, 'maeda_keiji': 1.40, 'sanada_yukimura': 1.41,
+               'maeda_toshiie': 1.41, 'asai_nagamasa': 0.53, 'date_masamune': 0.53, 'sasaki_kojiro': 0.47,
+               'tokugawa_ieyasu': 0.53, 'yamagata_masakage': 0.53, 'uesugi_kenshin': 0.53, 'tamako': 0.667}
+_n_behind = len(_alone) if _alone else len(_pool)
+_gr = GROUP_RATIO.get(a.hero)
+_group_used = bool(_gr and (_hr is None or _n_behind < 3 or _hr < 0.8 * _gr))
+if _group_used:
+    _how = f"基準改用 weapon-groups（原片比例 {_gr:g}；可用的片 {_n_behind} 支" + (f"、量到 {_hr:.3f}" if _hr else '') + '）'
+    _hr = _gr
 if _hr and size['game_ratio']:
     size['hero'] = {'clips': len(_pool), 'judged_alone_clips': len(_alone), 'frames': sum(len(v.get('frame_ratios', [0])) for v in _pool.values()),
-                    'source_ratio': round(_hr, 3), 'how': _how, 'excluded_not_in_game': _excluded,
-                    'source_ratio_range': [min(v['source_ratio'] for v in _pool.values()), max(v['source_ratio'] for v in _pool.values())],
+                    'source_ratio': round(_hr, 3), 'how': _how, 'excluded_not_in_game': _excluded, 'group_ratio_used': _group_used,
+                    'source_ratio_range': [min(v['source_ratio'] for v in _pool.values()), max(v['source_ratio'] for v in _pool.values())] if _pool else None,
                     'ratio_off': round(size['game_ratio'] / _hr - 1.0, 3)}
     size['hero']['size_pass'] = abs(size['hero']['ratio_off']) <= a.size_tol
     if size['size_pass'] is False:
