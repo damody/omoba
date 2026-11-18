@@ -334,7 +334,9 @@ local function bake_args(row,plan,face_frame,turn,smooth)
   local function add(k,v)if v~=nil then args[#args+1]=k;args[#args+1]=tostring(v)end end
   add('--first',row.first);add('--last',row.last)
   if row.loop then args[#args+1]='--loop';add('--loop-min',row.loop.min);add('--loop-max',row.loop.max);add('--blend',row.loop.blend)end
-  if row.trim then args[#args+1]='--trim';add('--hold',row.hold)end
+  -- styles.NO_TRIM: a slot whose blow barely moves after a big wind-up keeps its whole window (雜賀 R 三段 2026-11-18: the trim
+  -- kept only the raise and cut the three shots).
+  if row.trim and not(styles.NO_TRIM[plan.hero]or{})[row.slot]then args[#args+1]='--trim';add('--hold',row.hold)end
   add('--retime',(styles.RETIME_SLOT[plan.hero]or{})[row.slot]or row.retime)
   add('--retime-windup',(styles.RETIME_WINDUP[plan.hero]or{})[row.slot])
   add('--retime-key',(styles.STRIKE_FRAME[plan.hero]or{})[row.slot])

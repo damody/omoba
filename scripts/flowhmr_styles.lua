@@ -74,7 +74,7 @@ M.STRIKE_TURN_TRIM={date_masamune={attack_3=-32,critical_2=-17},hattori_hanzo={c
   -- attack: the rifle aims ~78 degrees left of the captured torso (a shooter stands side-on); the body turns so the
   -- barrel, not the chest, faces the target (flowhmr_prop_track.py; 2026-11-16 A 驗收：R 槍直立沒有擊發).
   -- 2026-11-16 Grok 重拍後重量（retarget two_hand_lines 的槍偏航，伊達 R 曳光與槍口差約 90 px）：開槍時槍朝正前方。
-  saika_magoichi={critical_3=84,attack=-46,attack_3=-48,aim_attack=21,stage_attack=-45,stage_volley=-46},murakami_yoshikiyo={critical=41,attack_2=-22}}
+  saika_magoichi={critical_3=84,attack=-46,attack_3=-46,aim_attack=21,stage_attack=-45,stage_volley=-46},murakami_yoshikiyo={critical=41,attack_2=-22}}
 M.FACE_POLE={great_spear=true,cross_spear=true,naginata=true}
 M.GRIP_OF={great_spear='pole',cross_spear='pole',naginata='pole',staff='pole',club='axe',war_axe='axe',katana='blade',
   nodachi='blade',tanto='blade',bow='bow',short_bow='bow',matchlock='gun',dual_pistol='gun',caster='caster'}
@@ -148,17 +148,26 @@ M.RETIME={attack='1.2:0.45',critical='2.0:0.9'}
 -- RETIME_WINDUP its --retime-windup (source seconds of wind-up per output second, flowhmr_to_library.py default 1.5),
 -- SLOT_WINDOW its capture first/last. 佐佐木 Attack2 takes more of the raise (katana session bakereg: 0.17 s idle left
 -- 0%, hand height at frame 5 0.66 -> 0.96 of pelvis-to-head, 巡檢 2026-11-18「手舉不夠高」).
-M.RETIME_SLOT={}
-M.RETIME_WINDUP={sasaki_kojiro={attack_2=2.0}}
-M.SLOT_WINDOW={}
+-- 雜賀 R 三段 (2026-11-18 巡檢選 (b)): the cast's three flares at 0.07 / 0.25 / 0.43 s on the take's three shots (Grok r3):
+-- the third shot is the key at 0.43 s and the wind-up runs 4.17x so the first lands at 0.07; the clip ends at 0.85 s, before
+-- the take's fourth shot at capture frame 112.5 (the follow-through plays at 1x).
+M.RETIME_SLOT={saika_magoichi={stage_volley='0.85:0.43'}}
+M.RETIME_WINDUP={sasaki_kojiro={attack_2=2.0},saika_magoichi={stage_volley=4.17}}
+-- 雜賀 critical r2 kneels by frame 34 and the trim stopped there, before the shot at 89.
+M.SLOT_WINDOW={saika_magoichi={critical={first=50,last=150}}}
+-- No trim in the slot's window (flowhmr_hero_set.lua bake_args): the three shots of 雜賀 R barely move.
+M.NO_TRIM={saika_magoichi={stage_volley=true}}
 -- The strike's capture frame where the hand speed picks the wrong moment (flowhmr_to_library --retime-key): a gun's
 -- shot (the recoil), a bow's release. Read off each video (30 fps frames of the FlowHMR transcode).
 -- 2026-11-16 Grok 重拍：雜賀的火光（影片 24 fps 第 79／67／53 格 ×1.25）；玉子是合成放箭的第一格（M.RELEASE）。
 M.STRIKE_FRAME={
-  saika_magoichi={attack=99,attack_3=84,aim_attack=66,stage_attack=99,
+  -- 2026-11-18 綠槍重拍（火槍 session）：attack_3 一發 24fps 第 49 格、critical 第 71 格（×1.25）；R 雜賀眾改成不開槍下令（r2，鏡像），
+  -- key 是揮手下令開始的 24fps 第 80 格。
+  saika_magoichi={attack=99,attack_3=61,critical=89,ability_b01_saika_corps=100,aim_attack=66,stage_attack=99,
     -- The volley's strike on a level-aim frame with no shot of its own; retimed (wind-up 1.5x) the cast's 0.07 / 0.25 /
     -- 0.43 s land on capture frames 63 / 71 / 79 (M.RECOIL).
-    stage_volley=80},
+    -- 2026-11-18 綠槍重拍 r3：三發在 24fps 第 42／59／78 格（30fps 52.5／73.75／97.5），key 是第三發。
+    stage_volley=97.5},
   tamako={attack=81},
 }
 -- A bow capture that only draws (2026-11-16 巡檢：玉子原片拉滿弓後一直停著，使用者要的是「射弓箭」): after the full draw
@@ -177,7 +186,9 @@ M.RELEASE={tamako={attack={80,mirror=true}}}
 M.STAND={oichi={stand_chain=true,stand_aurora=true,attack=true,attack_2=true,attack_3=true,critical=true,critical_2=true,critical_3=true},
   omatsu={idle=true,cast=true,attack=true,attack_2=true,attack_3=true,critical=true,critical_2=true,critical_3=true,
     ability_a34_frost_bolt=true,ability_a34_iceberg_strike=true,ability_a34_frost_breath=true,ability_a34_rapid_cooling=true}}
-M.RECOIL={saika_magoichi={attack={99,deg=26},attack_3={84,90,95,deg=16},aim_attack={66,deg=28},stage_attack={99,deg=26},stage_volley={63,71,79,deg=16}}}
+M.RECOIL={saika_magoichi={attack={99,deg=26},attack_3={61,deg=16},aim_attack={66,deg=28},stage_attack={99,deg=26},
+  -- 2026-11-18 綠槍重拍 r3：三發的後座在畫面上只有 1～5 度，各疊一次。
+  stage_volley={52,74,97,deg=16}}}
 
 -- A status's own attacks (a slot set: the overlay plays <set>_idle, <set>_attack, <set>_critical, AOmAnimatedUnitActor
 -- SelectNativeAnimationSlot). base names the slot whose prompt, timing and facing they follow; motion replaces its blow.
@@ -200,7 +211,8 @@ M.EXTRA_SLOTS={
     -- the three flares of cast_b01_three_stage (0.07 / 0.25 / 0.43 s).
     {slot='stage_idle',base='idle',start_pose=false,from='attack',loop={min=30,max=50,blend=8},first=40,last=95},
     {slot='stage_attack',base='attack',start_pose=false,from='attack'},
-    {slot='stage_volley',base='attack',start_pose=false,from='attack'},
+    -- 2026-11-18 使用者「開了三槍，但影片裡只有一槍」：自己的綠槍三連射影片（Grok r3），不再借 attack 的影片。
+    {slot='stage_volley',base='attack',start_pose=false},
   },
   -- 變身大招 R 期間的片（2026-11-17 巡檢；使用者核准最少版 Grok：每位待機一支、R 期間普攻、暴擊、施法各一支）。
   -- 三位 R 期間都改遠程，原本卻播空手近戰揮砍。待機（R 期間的 *_idle 沿用同一支待機影片）也是其他片的第一幀。
@@ -249,7 +261,7 @@ M.EXTRA_SLOTS={
   },
 }
 -- 2026-11-16 Grok 重拍：新 AimAttack 第 30 幀已跪好、第一發火光在第 66 幀（舊片的 104–150 只剩開槍後）。
-M.EXTRA_WINDOW={oichi={stand_aurora={first=30,last=135}},saika_magoichi={stage_attack={first=40,last=140},stage_volley={first=40,last=140},aim_attack={first=36,last=100},aim_critical={first=100,last=172}}}
+M.EXTRA_WINDOW={oichi={stand_aurora={first=30,last=135}},saika_magoichi={stage_attack={first=40,last=140},stage_volley={first=30,last=140},aim_attack={first=36,last=100},aim_critical={first=100,last=172}}}
 
 -- 2026-11-10 使用者: idle 要有戰鬥感；所有動作從這個 idle 出發，只做前後搖就結束（遊戲 0.2 秒內插回 idle）；普攻、爆擊各三種，
 -- 爆擊要很大力很誇張。The idle's stance by grip type; every other clip's video starts from the idle video's first frame.
@@ -499,7 +511,9 @@ M.HEROES={
   otani_yoshitsugu={gender='male',build='elder',weapon='staff',persona='a veiled, ailing strategist of iron will',source='package; history'},
   otomo_sorin={gender='male',build='stocky',weapon='staff',persona='a Christian lord of Bungo',source='history',review={'weapon','role'}},
   ryuzoji_takanobu={gender='male',build='burly',weapon='katana',persona='the ruthless bear of Hizen',source='history',review={'weapon'}},
-  saika_magoichi={gender='male',build='athletic',weapon='matchlock',persona='the cocky leader of the Saika gunners',source='mesh weapon_matchlock; history'},
+  saika_magoichi={gender='male',build='athletic',weapon='matchlock',persona='the cocky leader of the Saika gunners',source='mesh weapon_matchlock; history',
+    -- 2026-11-18 綠槍重拍：R 雜賀眾 r2 在 24fps 第 30、140 格各閃一次火光，取段只取中間的下令段。
+    skill_window={b01_saika_corps={first=60,last=150}}},
   saito_dosan={gender='male',build='elder',weapon='katana',persona='the viper of Mino, a merchant who seized a province',source='history',review={'weapon'}},
   saito_tomonobu={gender='male',build='athletic',weapon='katana',persona='a loyal Uesugi general',source='history',review={'weapon','persona'}},
   saito_yoshitatsu={gender='male',build='burly',weapon='unarmed',weight='medium',persona='a giant lord of Mino who becomes a fire dragon',source='mesh (no weapon); package',review={'weapon'}},
