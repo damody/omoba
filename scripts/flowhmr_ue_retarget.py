@@ -289,6 +289,72 @@ def wrist_share(hand_q, lower_q, elbow_p, hand_t, hand_rest):
     return lower_q, v_add(elbow_p, q_rot(lower_q, hand_t)), math.degrees(s_ang), math.degrees(t_ang)
 
 
+def wrist_share_shoulder(hand_q, upper_q, lower_q, shoulder_p, lower_t, hand_t, hand_rest):
+    # wrist_share with the extra bend taken at the shoulder (巡檢 2026-11-19; katana2h: 淺井 Idle / Hit's arms 85-90
+    # degrees up where the video's are about 60): the bend past the wrist's limit swings the upper arm and the forearm
+    # together about the shoulder, the elbow's angle kept as the clip has it. The forearm swinging alone at the elbow
+    # folded 淺井's right elbow 40-75 degrees past the video's (elbow 58 -> 100, Hit 80 -> 157) and pulled the wrist up to
+    # the shoulder. The extra twist still goes to the forearm turning about itself. The hand keeps HAND_Q exactly, the
+    # wrist's limits as wrist_share's. LOWER_T is the forearm's offset in the upper arm's frame. Returns the upper arm's
+    # and forearm's new world turns, the elbow's and the wrist's new positions and the bend and twist left on the wrist.
+    axis = v_norm(hand_t)
+    # First the elbow round the shoulder-wrist line (the wrist stays where the clip has it, the elbow's angle too), the
+    # least turn that brings the wrist's bend within its limit, or the one that brings it nearest; only the rest swings
+    # the whole arm about the shoulder. Swung at once, 淺井 Idle's arm went up to 101 degrees from straight down
+    # against the video's 64, the wrist off its place.
+    lim_t, lim_s = math.radians(WRIST_TWIST_MAX_DEG), math.radians(WRIST_BEND_MAX_DEG)
+    wrist0 = v_add(v_add(shoulder_p, q_rot(upper_q, lower_t)), q_rot(lower_q, hand_t))
+    line = v_sub(wrist0, shoulder_p)
+
+    def bend_at(lq):
+        # The wrist's bend left once the forearm took any twist past the limit (it turns about itself, no bend).
+        tw_, t_, _, s_ = twist_swing(q_mul(q_mul(q_inv(lq), hand_q), q_inv(hand_rest)), axis)
+        return s_
+    if v_len(line) > 1e-6 and bend_at(lower_q) > lim_s:
+        best = None
+        for step in range(0, 121):
+            for sign_ in ((1,) if step == 0 else (1, -1)):
+                phi = math.radians(1.5 * step) * sign_
+                sw = q_axis(line, phi)
+                b_ = bend_at(q_mul(sw, lower_q))
+                key = (0 if b_ <= lim_s else 1, abs(phi) if b_ <= lim_s else b_)
+                if best is None or key < best[0]:
+                    best = (key, sw)
+        lower_q = q_mul(best[1], lower_q)
+        upper_q = q_mul(best[1], upper_q)
+    for _ in range(4):
+        local = q_mul(q_inv(lower_q), hand_q)
+        delta = q_mul(local, q_inv(hand_rest))
+        tw, t_ang, s_axis, s_ang = twist_swing(delta, axis)
+        if abs(t_ang) > lim_t:
+            extra = t_ang - math.copysign(lim_t, t_ang)
+            lower_q = q_mul(lower_q, q_axis(axis, extra))
+            continue
+        if s_ang > lim_s:
+            turn = q_axis(q_rot(lower_q, q_rot(tw, s_axis)), s_ang - lim_s)
+            lower_q = q_mul(turn, lower_q)
+            upper_q = q_mul(turn, upper_q)
+            continue
+        break
+    local = q_mul(q_inv(lower_q), hand_q)
+    delta = q_mul(local, q_inv(hand_rest))
+    _, t_ang, _, s_ang = twist_swing(delta, axis)
+    elbow_p = v_add(shoulder_p, q_rot(upper_q, lower_t))
+    return upper_q, lower_q, elbow_p, v_add(elbow_p, q_rot(lower_q, hand_t)), math.degrees(s_ang), math.degrees(t_ang)
+
+
+def source_left_reach(source, keys, length):
+    # The person's left wrist from the left shoulder per key, in arms (upper arm + forearm): turns do not change it.
+    out = []
+    for i in range(keys):
+        pose = unreal.AnimPoseExtensions.get_anim_pose_at_time(source, length * i / max(1, keys - 1), unreal.AnimPoseEvaluationOptions())
+        get = lambda b: tup_v(unreal.AnimPoseExtensions.get_bone_pose(pose, b, unreal.AnimPoseSpaces.WORLD).translation)
+        s_, e_, w_ = get('upperarm_l'), get('lowerarm_l'), get('hand_l')
+        arm_ = v_len(v_sub(e_, s_)) + v_len(v_sub(w_, e_))
+        out.append(v_len(v_sub(w_, s_)) / arm_ if arm_ > 1e-6 else 0.0)
+    return out
+
+
 def bone_rest_local(anim, bone):
     ref = unreal.AnimPoseExtensions.get_reference_pose(anim.get_editor_property('skeleton'))
     return tup_q(unreal.AnimPoseExtensions.get_bone_pose(ref, bone, unreal.AnimPoseSpaces.LOCAL).rotation)
@@ -937,6 +1003,12 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
     # hand finds the shaft, so it closes where the moved right fist holds it.
     share = bool(exact) and plan.get('wrist_share', True) and os.environ.get('OM_WRIST_SHARE') != '0'
     rest_r = bone_rest_local(anim, 'hand_r') if share else None
+    # The extra bend at the shoulder, not the elbow (wrist_share_shoulder): by hero (flowhmr_styles.lua TWOHAND_SRC
+    # shoulder -> plan two_hand_shoulder_share), OM_TWOHAND_SHOULDER_SHARE=1 for any. The game's OmTwoHandGrip the same
+    # (bShoulderShare).
+    shoulder = share and (bool(plan.get('two_hand_shoulder_share')) or os.environ.get('OM_TWOHAND_SHOULDER_SHARE') == '1')
+    if shoulder:
+        result['two_hand_shoulder_share'] = True
     wrist_left = []
     # A spear has no measured face: its head's flat side turns with FlowHMR's wrist, which shakes (長槍 session 2026-11-18:
     # 本多 Cast 239, 真田 FirstWarrior 128 degrees of roll jerk). The side the hand would give it, filtered like a
@@ -972,7 +1044,14 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
             row['hand_r']['q'] = q_mul(q_between(tip, want), row['hand_r']['q'])
             if faces and faces[k]:
                 row['hand_r']['q'] = roll_onto(row['hand_r']['q'], q_rot(grip_q, edge), want, faces[k])
-            if share:
+            if shoulder:
+                uq, lq, ep, wp, b_, t_ = wrist_share_shoulder(row['hand_r']['q'], row['upperarm_r']['q'], row['lowerarm_r']['q'],
+                                                              row['upperarm_r']['p'], row['lowerarm_r']['lp'], row['hand_r']['lp'], rest_r)
+                row['upperarm_r'] = dict(row['upperarm_r'], q=uq)
+                row['lowerarm_r'] = dict(row['lowerarm_r'], q=lq, p=ep)
+                row['hand_r'] = dict(row['hand_r'], p=wp)
+                wrist_left.append((b_, t_))
+            elif share:
                 lq, wp, b_, t_ = wrist_share(row['hand_r']['q'], row['lowerarm_r']['q'], row['lowerarm_r']['p'], row['hand_r']['lp'], rest_r)
                 row['lowerarm_r'] = dict(row['lowerarm_r'], q=lq)
                 row['hand_r'] = dict(row['hand_r'], p=wp)
@@ -994,6 +1073,15 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
     # OM_TWOHAND_SRC_SPACING=1 / OM_TWOHAND_SRC_POLE=1 turn either on for any hero.
     src_spacing = (bool(plan.get('two_hand_src_spacing')) or os.environ.get('OM_TWOHAND_SRC_SPACING') == '1') and bool(src_lines)
     src_pole = (bool(plan.get('two_hand_src_pole')) or os.environ.get('OM_TWOHAND_SRC_POLE') == '1') and bool(src_lines)
+    # The left fist where the person's left wrist is as far from its shoulder, in arms (長槍 session 2026-11-19: 本多
+    # Attack's front arm 0.80-0.86 arms from the shoulder, elbow bent 60-73 degrees, against the video's 0.95-0.98 and 23-36;
+    # the person's spacing bent it 6-11 degrees more). On the shaft, of the two points that far from the shoulder the one
+    # nearer the place chosen so far. By hero (flowhmr_styles.lua TWOHAND_SRC reach -> plan two_hand_reach_match),
+    # OM_TWOHAND_REACH_MATCH=1 for any.
+    reach_match = (bool(plan.get('two_hand_reach_match')) or os.environ.get('OM_TWOHAND_REACH_MATCH') == '1') and source is not None
+    src_reach = source_left_reach(source, len(frames), length) if reach_match else None
+    if reach_match:
+        result['two_hand_reach_match'] = True
     for k, row in enumerate(frames):
         a, b = shaft_point(row, x_right), shaft_point(row, x_right - 1.0)
         unit = max(v_len(v_sub(b, a)), 1e-6)
@@ -1019,6 +1107,17 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
                 t = keep_off(min(max(t, tc - half), tc + half))
             else:
                 t = keep_off(tc)
+        if src_reach and k < len(src_reach) and src_reach[k] > 1e-3:
+            tc = v_dot(v_sub(row['upperarm_l']['p'], a), axis) / unit
+            off2 = v_dot(v_sub(row['upperarm_l']['p'], a), v_sub(row['upperarm_l']['p'], a)) - (tc * unit) ** 2
+            # The person's wrist distance; the shaft holds the palm, which sits about half its offset farther out along
+            # the arm (本多 Attack: the palm at 0.95 arms left the wrist at 0.77-0.86; a whole offset straightened the arm).
+            r2 = (min(src_reach[k], 0.97) * arm + 0.45 * v_len(palm_l)) ** 2
+            if r2 > off2:
+                half = math.sqrt(r2 - off2) / unit
+                t = keep_off(min((tc - half, tc + half), key=lambda x: abs(x - t)))
+            else:
+                t = keep_off(tc)
         if close:
             t = near
         params.append(t)
@@ -1028,7 +1127,7 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
         smooth.append(sum(window) / len(window))
     misses = 0
     out = {b: ([], [], []) for b in ('upperarm_l', 'lowerarm_l', 'hand_l', 'hand_r') + (('lowerarm_r',) if share or raise_cm else ()) +
-           (('upperarm_r',) if raise_cm else ())}
+           (('upperarm_r',) if raise_cm or shoulder else ())}
     if share:
         result['two_hand_wrist_left_deg_max'] = [round(max((w_[0] for w_ in wrist_left), default=0.0), 1),
                                                  round(max((abs(w_[1]) for w_ in wrist_left), default=0.0), 1)]
@@ -1078,7 +1177,7 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
             writes += (('lowerarm_r', row['lowerarm_r']['q'], row['upperarm_r']['q']),)
         elif raise_cm:
             writes += (('lowerarm_r', row['lowerarm_r']['q'], row['upperarm_r']['q']),)
-        if raise_cm:
+        if raise_cm or shoulder:
             writes += (('upperarm_r', row['upperarm_r']['q'], row['clavicle_r']['q']),)
         for name, world, parent in writes:
             local = q_mul(q_inv(parent), world)

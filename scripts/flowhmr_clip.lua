@@ -472,7 +472,8 @@ function steps.retarget(name)
   end
   -- The left fist's spacing and elbow side from the captured person, by hero (styles.TWOHAND_SRC).
   local src_=styles_.TWOHAND_SRC[hero]
-  if plan.weapon and src_ then plan.two_hand_src_spacing=src_.spacing or nil;plan.two_hand_src_pole=src_.pole or nil end
+  if plan.weapon and src_ then plan.two_hand_src_spacing=src_.spacing or nil;plan.two_hand_src_pole=src_.pole or nil
+    plan.two_hand_shoulder_share=src_.shoulder or nil;plan.two_hand_reach_match=src_.reach or nil end
   -- --two-hand-turn 0|90|180|270: pin the source's quarter turn instead of the per-clip vote (flowhmr_ue_retarget.py).
   if options['--two-hand-turn']then
     local turn=assert(tonumber(options['--two-hand-turn']),'--two-hand-turn takes degrees')
@@ -634,6 +635,9 @@ function steps.add_to_game()
       if type(final)=='table'and #final==#lines then added[#added].two_hand.lines=final;added[#added].two_hand.lines_final=true end
       local bar=tonumber(j.read(rt).two_hand_bar_sign)
       if bar then added[#added].two_hand.bar_sign=bar end
+      -- The wrist's extra bend at the shoulder (flowhmr_ue_retarget.py wrist_share_shoulder, 巡檢 2026-11-19): OmTwoHandGrip
+      -- bShoulderShare.
+      if j.read(rt).two_hand_shoulder_share then added[#added].two_hand.shoulder_share=true end
       -- A katana's edge side per key and the mesh's edge axis (flowhmr_ue_retarget.py two_hand_faces, 使用者 2026-11-17
       -- 「記住武士刀是有正面反面的」): OmTwoHandGrip turns the right fist about the blade the same way.
       local faces=j.read(rt).two_hand_faces
