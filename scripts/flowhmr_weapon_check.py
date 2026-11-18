@@ -56,6 +56,7 @@ ap.add_argument('--body-angles-min', type=int, default=2, help='body pose: this 
 ap.add_argument('--body-dir', type=float, default=45.0, help='body pose, reference only (rows body_dir_deg): a limb pointing this many degrees from the source limb in 3D camera frame; depth is FlowHMR guess so --body-plane judges')
 ap.add_argument('--body-plane', type=float, default=0.45, help='body pose: a limb or the shoulder/hip line, as its unit direction on the picture plane (each camera its own), this far from the source limb makes the frame bad')
 ap.add_argument('--body-pic', type=float, default=0.45, help='body pose, what judges: each limb and the shoulder/hip line on the picture (source: SAM-3D-Body 2D joints; game: its bones projected), over its longest in the clip, source against game; over this the frame is bad')
+ap.add_argument('--body-elbow', type=float, default=32.0, help='body pose: each elbow angle on the picture, source against game, where its upper arm and forearm are both 70%% of their full length or more on both pictures; over this the frame is bad (長槍 session 2026-11-18, 本多 Attack)')
 ap.add_argument('--no-sam2d', action='store_true', help='do not run SAM-3D-Body for missing source frames (use the cache only)')
 ap.add_argument('--hand-height', type=float, default=0.12, help='the grip wrist over the pelvis in head heights, game against source: '
                 'off by more than this fails the frame (巡檢 2026-11-18; 0.12 is about 18 cm on a 1.5 m head height, chest against shoulder)')
@@ -1568,6 +1569,29 @@ for r_ in rows:
         r_['body_pic'] = {nm_: round(d_, 3) for nm_, d_ in pic_.items()}
         r_['body_pic_len'] = {nm_: [round(float(np.linalg.norm(_pic[k_][0][nm_])), 1), round(float(np.linalg.norm(_pic[k_][1][nm_])), 1)] for nm_ in pic_}
         r_['body_over'] = [nm_ for nm_, d_ in pic_.items() if d_ > a.body_pic]
+        # The torso's lean on each picture (hips' middle to neck, degrees off the picture's up, + to the picture's right)
+        # and each elbow's angle on the picture (長槍 session 2026-11-18, 本多 Attack: the person upright with the front arm
+        # straight, the hero bent forward with it folded; no limb's direction alone was over 0.45).
+        _sq, _gq = src_pic(k_), game_body(k_)[1]
+        def _lean(q_):
+            v_ = q_['neck'] - (q_['hip_l'] + q_['hip_r']) / 2
+            return math.degrees(math.atan2(float(v_[0]), -float(v_[1])))
+        r_['body_lean_deg'] = [round(_lean(_sq), 1), round(_lean(_gq), 1)]
+        r_['body_elbow_pic_deg'] = {s_: [None if (x_ := _ang(q_['sh_' + s_] - q_['el_' + s_], q_['wr_' + s_] - q_['el_' + s_])) is None else round(x_, 1)
+                                         for q_ in (_sq, _gq)] for s_ in ('l', 'r')}
+        # The elbow judges where the arm lies across the picture on both sides (upper arm and forearm 70% of their full
+        # length at least): there the picture's angle is the arm's own. 32°: 本多 Attack's front arm 35-62° (18-21, 33-36)
+        # against 25-28° in the lunge; over the 79 clips with a body every other clip it flags already fails the body, and
+        # 雜賀 Hit's left arm, accepted, reads 31° at most.
+        for s_ in ('l', 'r'):
+            _ea = r_['body_elbow_pic_deg'][s_]
+            _ua, _fa = 'upperarm_' + s_, 'forearm_' + s_
+            if None in _ea or min(_full[0, _ua], _full[1, _ua], _full[0, _fa], _full[1, _fa]) < 1e-6:
+                continue
+            _lf = min(float(np.linalg.norm(_pic[k_][x_][_ua])) / _full[x_, _ua] for x_ in (0, 1))
+            _lf = min(_lf, min(float(np.linalg.norm(_pic[k_][x_][_fa])) / _full[x_, _fa] for x_ in (0, 1)))
+            if _lf >= 0.7 and abs(_ea[0] - _ea[1]) > a.body_elbow:
+                r_['body_over'].append('elbow_' + s_)
         # 合成放箭後不比對 (弓 session 2026-11-18, 玉子 Attack 33/36: the string arm opened by the synthesized release
         # against the video's arm still at the cheek, a difference made on purpose): past release_after the string hand's
         # arm (the hand the bow does not hang on) is left out; the rest of the body is still judged.
@@ -1575,7 +1599,7 @@ for r_ in rows:
             _bh = next((h_ for h_ in ((armed.get(str(k_)) or {}).get('bones') or {}) if h_ in ('hand_r', 'hand_l')), None)
             if _bh:
                 _ss = 'r' if _bh == 'hand_l' else 'l'
-                r_['body_release_skipped'] = ['upperarm_' + _ss, 'forearm_' + _ss]
+                r_['body_release_skipped'] = ['upperarm_' + _ss, 'forearm_' + _ss, 'elbow_' + _ss]
                 r_['body_over'] = [nm_ for nm_ in r_['body_over'] if nm_ not in r_['body_release_skipped']]
         r_['body_bad'] = bool(k_ >= BLEND_OUT and r_['body_over'])
 fails = [r for r in rows if r['status'] == 'fail']
@@ -1871,9 +1895,9 @@ summary['body_release_after'] = RELEASE_AFTER
 summary['body_full_px'] = {nm_: [round(_full[0, nm_], 1), round(_full[1, nm_], 1)] for nm_ in BODY_SEGS} if _pic else None
 summary['body_torso_px'] = [round(max(_torso.get(0) or [0.0]), 1), round(max(_torso.get(1) or [0.0]), 1)] if _pic else None
 summary['body_release_skipped_frames'] = [r['clip_frame'] for r in rows if r.get('body_release_skipped')]
-summary['body_limits'] = {'facing': a.body_facing, 'hands': a.body_hands, 'stride': a.body_stride, 'angle_deg': a.body_angle, 'angles_min': a.body_angles_min, 'limb_plane': a.body_plane, 'limb_picture': a.body_pic, 'judged_by': 'limb_picture'}
+summary['body_limits'] = {'facing': a.body_facing, 'hands': a.body_hands, 'stride': a.body_stride, 'angle_deg': a.body_angle, 'angles_min': a.body_angles_min, 'limb_plane': a.body_plane, 'limb_picture': a.body_pic, 'elbow_picture_deg': a.body_elbow, 'judged_by': 'limb_picture+elbow_picture'}
 if _bb_run:
-    reasons.append(f"身體姿勢不符：連續的檢查格 {_bb_run}（原片 2D 關節對遊戲畫面，四肢或肩、髖線的方向超過門檻），武器對了動作不對")
+    reasons.append(f"身體姿勢不符：連續的檢查格 {_bb_run}（原片 2D 關節對遊戲畫面，四肢或肩、髖線的方向，或手肘彎曲角度超過門檻），武器對了動作不對")
 if summary['body_release_skipped_frames']:
     print(f"body: 合成放箭後不比對拉弦手手臂 {summary['body_release_skipped_frames']}（release_after {RELEASE_AFTER:g}）")
 # What the numbers did not judge and a human must look at frame by frame (巡檢 2026-11-18): the acceptance still asks for
