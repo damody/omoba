@@ -203,7 +203,7 @@ M.LEFT_RELEASE={Fh_SaikaMagoichi_Cast={{20,60}},Fh_SaikaMagoichi_SaikaCorps={{95
 -- wrist_share_shoulder; 巡檢 2026-11-19: 淺井 Idle / Hit's right elbow folded 40-75 degrees past the video's). reach = the
 -- left fist as far from its shoulder as the person's, in arms (本多 Attack's front arm bent 60-73 against 23-36).
 M.TWOHAND_SRC={saika_magoichi={spacing=true,pole=true},asai_nagamasa={shoulder=true},date_masamune={shoulder=true},
-  honda_tadakatsu={reach=true}}
+  honda_tadakatsu={reach=true,right_reach=true}}
 -- The strike's capture frame where the hand speed picks the wrong moment (flowhmr_to_library --retime-key): a gun's
 -- shot (the recoil), a bow's release. Read off each video (30 fps frames of the FlowHMR transcode).
 -- 2026-11-16 Grok 重拍：雜賀的火光（影片 24 fps 第 79／67／53 格 ×1.25）；玉子是合成放箭的第一格（M.RELEASE）。

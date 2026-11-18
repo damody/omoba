@@ -715,6 +715,56 @@ def raise_right_hand(frames, source, keys, length):
     return lift
 
 
+def right_reach(frames, source, keys, length):
+    # The right wrist as far from the right shoulder as the person's, in arms (upper arm + forearm; at most 0.97), along
+    # the hero's own shoulder-wrist line (巡檢 2026-11-19, 長槍: 本多 Critical2's right arm locked straight at 174.9 degrees
+    # from key 45, the video's 121-140; the chibi's short arm reached for the video's raised grip). The arm bent onto it
+    # (two-bone IK, the elbow on its own side, the hand keeping its turn); the shaft hangs off hand_r, so the whole pole
+    # moves with the fist and keeps its angle. Returns the move per key (cm, component space), smoothed over 5 keys; the
+    # game's OmTwoHandGrip RightMoveCm applies the same.
+    src = []
+    for i in range(keys):
+        pose = unreal.AnimPoseExtensions.get_anim_pose_at_time(source, length * i / max(1, keys - 1), unreal.AnimPoseEvaluationOptions())
+        get = lambda b: tup_v(unreal.AnimPoseExtensions.get_bone_pose(pose, b, unreal.AnimPoseSpaces.WORLD).translation)
+        s_, e_, w_ = get('upperarm_r'), get('lowerarm_r'), get('hand_r')
+        arm_ = v_len(v_sub(e_, s_)) + v_len(v_sub(w_, e_))
+        src.append(v_len(v_sub(w_, s_)) / arm_ if arm_ > 1e-6 else 0.0)
+    raw = []
+    for ratio, row in zip(src, frames):
+        s_, e_, w_ = row['upperarm_r']['p'], row['lowerarm_r']['p'], row['hand_r']['p']
+        arm_ = v_len(v_sub(e_, s_)) + v_len(v_sub(w_, e_))
+        to = v_sub(w_, s_)
+        if ratio <= 1e-3 or v_len(to) <= 1e-6:
+            raw.append((0.0, 0.0, 0.0))
+            continue
+        want = v_add(s_, v_mul(v_norm(to), min(ratio, 0.97) * arm_))
+        raw.append(v_sub(want, w_))
+    moves = []
+    for k in range(len(raw)):
+        w_ = raw[max(0, k - 2):k + 3]
+        moves.append(tuple(sum(m[i] for m in w_) / len(w_) for i in range(3)))
+    for row, mv in zip(frames, moves):
+        if v_len(mv) <= 1e-3:
+            continue
+        s_, e_, w_ = row['upperarm_r']['p'], row['lowerarm_r']['p'], row['hand_r']['p']
+        l1, l2 = v_len(v_sub(e_, s_)), v_len(v_sub(w_, e_))
+        to = v_sub(v_add(w_, mv), s_)
+        d = min(max(v_len(to), abs(l1 - l2) * 1.001 + 1e-3), (l1 + l2) * 0.999)
+        dirn = v_norm(to)
+        bend = v_sub(v_sub(e_, s_), v_mul(dirn, v_dot(v_sub(e_, s_), dirn)))
+        bend = v_norm(bend) if v_len(bend) > 1e-3 else (0.0, 0.0, -1.0)
+        along = (l1 * l1 - l2 * l2 + d * d) / (2 * d)
+        elbow = v_add(s_, v_add(v_mul(dirn, along), v_mul(bend, math.sqrt(max(0.0, l1 * l1 - along * along)))))
+        reach = v_add(s_, v_mul(dirn, d))
+        r_up = q_between(v_sub(e_, s_), v_sub(elbow, s_))
+        moved = v_add(elbow, q_rot(r_up, v_sub(w_, e_)))
+        r_low = q_between(v_sub(moved, elbow), v_sub(reach, elbow))
+        row['upperarm_r'] = dict(row['upperarm_r'], q=q_mul(r_up, row['upperarm_r']['q']))
+        row['lowerarm_r'] = dict(row['lowerarm_r'], p=elbow, q=q_mul(r_low, q_mul(r_up, row['lowerarm_r']['q'])))
+        row['hand_r'] = dict(row['hand_r'], p=reach)
+    return moves
+
+
 def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
     looped = bool(plan.get('loop'))
 
@@ -750,6 +800,13 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
     raise_cm = raise_right_hand(frames, source, keys, length) if source else None
     if raise_cm:
         result['two_hand_raise_cm'] = [round(c, 2) for c in raise_cm]
+    # The rear hand's reach (right_reach): by hero (flowhmr_styles.lua TWOHAND_SRC right_reach -> plan two_hand_right_reach),
+    # OM_TWOHAND_RIGHT_REACH=1 for any. Its moves write the right arm's tracks below as a raise does.
+    if source and (plan.get('two_hand_right_reach') or os.environ.get('OM_TWOHAND_RIGHT_REACH') == '1'):
+        moves = right_reach(frames, source, keys, length)
+        result['two_hand_right_move_cm'] = [[round(c, 3) for c in m] for m in moves]
+        if not raise_cm:
+            raise_cm = [0.0] * keys
 
     # Shaft in component space: a mesh-local point (x, 0, center_z) through the grip (scale, rotate, offset) and hand_r.
     def shaft_point(row, x):

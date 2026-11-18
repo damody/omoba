@@ -475,7 +475,8 @@ function steps.retarget(name)
   -- The left fist's spacing and elbow side from the captured person, by hero (styles.TWOHAND_SRC).
   local src_=styles_.TWOHAND_SRC[hero]
   if plan.weapon and src_ then plan.two_hand_src_spacing=src_.spacing or nil;plan.two_hand_src_pole=src_.pole or nil
-    plan.two_hand_shoulder_share=src_.shoulder or nil;plan.two_hand_reach_match=src_.reach or nil end
+    plan.two_hand_shoulder_share=src_.shoulder or nil;plan.two_hand_reach_match=src_.reach or nil
+    plan.two_hand_right_reach=src_.right_reach or nil end
   -- The hero's own retarget chains (its manifest's retarget, FK only): the game's OmCharacterRetarget builds the target rig
   -- from them where they exist (character_retarget.lua target_chains), so the demo does too (巡檢 2026-11-19: 佐佐木 Hit's
   -- elbows 1.3-6.6 degrees off the game with the demo's auto chains + FBIK).
@@ -669,6 +670,9 @@ function steps.add_to_game()
       -- The raised right hand (flowhmr_ue_retarget.py raise_right_hand, katana2h 2026-11-18): OmTwoHandGrip RaiseCm.
       local raise=j.read(rt).two_hand_raise_cm
       if type(raise)=='table'and #raise==#lines then added[#added].two_hand.raise_cm=raise end
+      -- The rear hand's reach (flowhmr_ue_retarget.py right_reach, 巡檢 2026-11-19): OmTwoHandGrip RightMoveCm.
+      local rmove=j.read(rt).two_hand_right_move_cm
+      if type(rmove)=='table'and #rmove==#lines then added[#added].two_hand.right_move_cm=rmove end
       -- The left fist's place on the shaft and the left elbow's side as the retarget chose them from the person's hands
       -- (flowhmr_ue_retarget.py two_hand_left_t / two_hand_left_pole): OmTwoHandGrip LeftT, LeftPoles.
       local left_t,left_pole=j.read(rt).two_hand_left_t,j.read(rt).two_hand_left_pole
