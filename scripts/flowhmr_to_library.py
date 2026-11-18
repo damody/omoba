@@ -300,6 +300,12 @@ if args.start_pose and not loop_report:
     turn = yaw_of(quats[first, 0]) - yaw_of(target[0])
     target[0] = q_mul(np.array([np.cos(turn / 2), 0.0, np.sin(turn / 2), 0.0]), target[0])
     n = max(1, min(args.start_blend, (last - first) // 3))
+    if retime_report and retime_report['windup_rate'] < 1 and retime_report['source'][0] == retime_report['trimmed'][0]:
+        # The blend runs over capture frames before the retime resamples them: a wind-up slowed down (windup_rate < 1
+        # capture frames per output frame) stretched the 8 frames over far more of the clip (佐佐木 Critical3 2026-11-18:
+        # 0.352, the ease from the idle covered 0-0.73 s and held the sword raised overhead down at the chest). The same
+        # --start-blend output frames instead.
+        n = max(1, int(round(n * retime_report['windup_rate'])))
     if retime_report and retime_report['source'][0] > retime_report['trimmed'][0]:
         # --retime cut into a long wind-up: the clip starts mid-raise, far from the idle. Ease in over most of what is
         # left of the wind-up instead of snapping there in 8 frames (Honda attack 3 / critical 3, 2026-11-11).
