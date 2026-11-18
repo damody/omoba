@@ -6,7 +6,15 @@
 -- crossfaded, method 6), everything else is procedural (M_OmFxShape).
 --
 -- Units: hero centimetres (lib.lua). A radius of R game units is R * 100 / 78 hero centimetres.
-local F = require("fx_gen.forms")
+local F = setmetatable({
+  -- 7.6 第 8 條 (2026-11-18): this hero's flares too keep every channel ≤ 1.8 (colour × k scaled down as a whole).
+  flare = function(o)
+    local k = o.k or 1.0
+    local m = math.max(o.color[1], o.color[2], o.color[3]) * k
+    if m > 1.8 then o.k = k * 1.8 / m end
+    return require("fx_gen.forms").flare(o)
+  end,
+}, { __index = require("fx_gen.forms") })
 
 local function radius(units) return units * 100 / 78 end
 
@@ -23,7 +31,16 @@ local LACQUER = { 0.08, 0.01, 0.01 } -- the dark
 local HOT = { 4.0, 2.6, 1.4 }
 
 local SPIN = "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };"
-local function rgb(c, a, k) k = (k or 1.0) * 0.6 return ("float4(%s, %s, %s, %s)"):format(c[1] * k, c[2] * k, c[3] * k, a) end
+-- 7.6 第 8 條 (2026-11-18, weapon-shrink re-record): every channel ≤ 1.8; a brighter colour is scaled down as a whole,
+-- keeping its hue.
+local function rgb(c, a, k)
+  k = (k or 1.0) * 0.6
+  local r, g, b = c[1] * k, c[2] * k, c[3] * k
+  local m = math.max(r, g, b)
+  if m > 1.8 then r, g, b = r * 1.8 / m, g * 1.8 / m, b * 1.8 / m end
+  local function n(v) return (math.floor(v * 1000 + 0.5) / 1000) end
+  return ("float4(%s, %s, %s, %s)"):format(n(r), n(g), n(b), a)
+end
 
 return function(E)
   local L = require("fx_gen.lib")
@@ -145,15 +162,18 @@ return function(E)
   -- `b06e_flame_bolt` (W 連牙炎突: the fire bolt from the spear tip, tracking, bouncing up to 5 times). Strength 2, it
   -- flies: a white-hot core in a crimson head, fire and embers left behind in the world (the projectile is stepped
   -- each server frame, so nothing is drawn along its velocity: method 7.5 "bullets fly level, no velocity streak").
+  -- w5: the lead is the front end's: LaunchFromTip (seconds) draws the whole system from the caster's held spear tip and
+  -- closes it onto the projectile over 0.15 s (w2-w4 tried leads inside the effect: the projectile is placed, not
+  -- moved, each frame, so Engine.Owner.Velocity is 0 and its turn comes only after it has moved).
   E.b06e_fang_bolt = function(_)
     return L.system({
       name = "NS_gen_b06e_fang_bolt",
-      comment = "B06 連牙炎突 bolt (redesign 2026-11-15): white-hot core in a crimson head, fire and embers left behind in the world; loops while it flies.",
-      props = { "Color Tint = (1.0, 0.25, 0.04, 1.0)" },
+      comment = "B06 連牙炎突 bolt (redesign 2026-11-18, w5: leaves the 1.22 spear tip through LaunchFromTip): white-hot core in a crimson head, fire and embers left behind in the world; loops while it flies.",
+      props = { "Color Tint = (1.0, 0.25, 0.04, 1.0)", "float LaunchFromTip = 0.15" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-600.0, -600.0, -50.0, 600.0, 600.0, 300.0)",
       emitters = {
-        F.shape({ name = "NE_Head", comment = "Crimson head 150 cm.", material = "gen_shape_glow", z = 90, camera = 30, life = 0.08, rate = 30, loop = "Infinite", from = 150, to = 130,
+        F.shape({ name = "NE_Head", comment = "Crimson head 150 cm over the projectile (w1 369-370 it came out mid-shaft; from w5 the system leaves the spear tip by LaunchFromTip).", material = "gen_shape_glow", z = 90, camera = 30, life = 0.08, rate = 30, loop = "Infinite", from = 150, to = 130,
           color = rgb(CRIMSON, "1.0", 0.9) }),
         F.shape({ name = "NE_Core", comment = "White-hot core 60 cm.", material = "gen_shape_glow", z = 90, camera = 32, life = 0.06, rate = 30, loop = "Infinite", from = 60, to = 50,
           color = rgb(HOT, "1.0") }),
