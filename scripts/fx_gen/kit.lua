@@ -661,6 +661,23 @@ local function unit(col)
   local m = math.max(col[1], col[2], col[3], 0.001)
   return { col[1] / m, col[2] / m, col[3] / m }
 end
+-- The glowing cracks' colour (V.burn_col times 0.45). Without burn_mat: the old hold-and-fade. With it (batch108: a
+-- long linear fade left 元親's cracks half see-through, orange over the cyan river mixed to peach; batch111, acceptance
+-- batch108/109 輕: still pale peach-white as they faded, and yellowish, not glowing red-hot): they cool instead of
+-- fading, opaque, dimming to a dark red (green drops faster than red) from 30 % of their life, and only the last ~0.1 s
+-- fades out.
+local function burn_color(V)
+  local col = V.burn_col or V.cinder or { 2.2, 0.8, 0.2 }
+  if not V.burn_mat then return c(col, 0.45, forms().HOLD .. " * (1.0 - Particles.NormalizedAge)") end
+  -- batch111 b3 (self-check: a dark red half see-through on the cyan river still read grey-pink): it cools opaque to a
+  -- near-black red (0.12) by 90 % of its life, and only then fades, over the dark lines under it (NE_VBurnShade).
+  local cool = "lerp(1.0, 0.12, saturate((Particles.NormalizedAge - 0.3) / 0.6))"
+  local function n(v) return ("%.4g"):format(v * 0.45) end
+  return ("float4(%s * %s, %s * %s * %s, %s * %s * %s, saturate(12.0 * (1.0 - Particles.NormalizedAge)))"):format(
+    n(col[1]), cool, n(col[2]), cool, cool, n(col[3]), cool, cool)
+end
+K.burn_color = burn_color
+
 -- Motes lingering and wandering (curl noise) after the burst, near dense and small, far sparse and 3-4 x bigger
 -- (7.6 secondary elements). o: name, n, r (spawn radius), size {a, b}, up, life {a, b}, mat, col, k, loop (rate), z.
 local function embers(L, o)
@@ -724,15 +741,14 @@ local function v76_burst(L, V, size, col, z)
     -- colour) at the same size and turn (hashed from where it lands, so both emitters agree), in V.burn_col.
     local burn_rot = V.burn_mat and "hlsl { frac(sin(dot(Engine.Owner.Position.xy, float2(12.9898, 78.233))) * 43758.5453) * 360.0 }" or "Particles.MaterialRandom * 360.0"
     if V.burn_mat then
-      e[#e + 1] = L.ground({ name = "NE_VBurnShade", comment = "The glowing cracks' own lines multiplied dark under them, 1.4 s (batch107: orange reads on a bright floor).", material = V.ground_mat,
-        life = V.ground_life or 1.4, count = 1, from = ground * 0.75, to = ground * 0.8, z = 3, rot = burn_rot,
+      -- batch111 b2: it outlives the glow by half (2.1 s against 1.4 s), so the glow fades out over dark lines, not over
+      -- the bare floor (dark red half see-through on the cyan river read grey), and what is left reads as cooled scorch.
+      e[#e + 1] = L.ground({ name = "NE_VBurnShade", comment = "The glowing cracks' own lines multiplied dark under them, outliving the glow by half (batch107: orange reads on a bright floor).", material = V.ground_mat,
+        life = (V.ground_life or 1.4) * 1.5, count = 1, from = ground * 0.75, to = ground * 0.8, z = 3, rot = burn_rot,
         color = L.rgb(V.ground[1] * 0.6, V.ground[2] * 0.6, V.ground[3] * 0.6, F2.HOLD .. " * (1.0 - 0.5 * Particles.NormalizedAge)") })
     end
     e[#e + 1] = L.ground({ name = "NE_VBurnCracks", comment = "Cracks glowing dark orange in the burn, fading over 1.4 s (k4: the burn reads as burnt, not a hole).", material = V.burn_mat or "gen_crack",
-      life = V.ground_life or 1.4, count = 1, from = ground * 0.75, to = ground * 0.8, z = 4, rot = burn_rot, color = c(V.burn_col or V.cinder or { 2.2, 0.8, 0.2 }, 0.45,
-        -- batch108 (b108 recording: a long linear fade left 元親's cracks half see-through, orange over the cyan river
-        -- mixed to peach): with burn_mat they stay opaque for the first 2/3 and fade over the last ~0.5 s.
-        V.burn_mat and "saturate(3.0 * (1.0 - Particles.NormalizedAge))" or (F2.HOLD .. " * (1.0 - Particles.NormalizedAge)")) })
+      life = V.ground_life or 1.4, count = 1, from = ground * 0.75, to = ground * 0.8, z = 4, rot = burn_rot, color = burn_color(V) })
     e[#e + 1] = embers(L, { name = "NE_VCinders", comment = "Dark-orange cinders glowing on the burn's edge, 1.2-1.8 s (7.6 residual on the ground; k4: more, bigger).", n = 26, r = ground * 0.4, size = { 8, 22 },
       speed = { 5, 25 }, up = 15, mat = "gen_alice_glow", col = V.cinder or { 2.2, 0.8, 0.2 }, k = 1.4, z = 6, life = { 1.2, 1.8 }, noise = 40 })
   end

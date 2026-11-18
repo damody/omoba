@@ -215,7 +215,7 @@ local KNOWN_OVER={
   a17=true,a18=true,a19=true,a20=true,a21=true,a22=true,a23=true,a24=true,a25=true,a26=true,a27=true,a28=true,a29=true,a30=true,a31=true,
   a32=true,a33=true,a35=true,a36=true,b02=true,b03=true,b05=true,b06=true,b07=true,b09=true,b10=true,b11=true,b12=true,b13=true,
   b14=true,b15=true,b16=true,b17=true,b18=true,b19=true,b20=true,b21=true,b22=true,b23=true,b24=true,b25=true,b26=true,b27=true,b28=true,
-  b29=true,b30=true,b31=true,b33=true,b34=true,b35=true,b36=true,c01=true,c02=true,c03=true,c04=true,c05=true,c06=true,c07=true,
+  b29=true,b30=true,b31=true,c01=true,c02=true,c03=true,c04=true,c05=true,c06=true,c07=true,
   c08=true,c14=true}
 local ini_tints=hdr.ini_tints(ini)
 local hdr_over={}

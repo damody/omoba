@@ -65,7 +65,11 @@ return function(E)
   -- batch107 (acceptance batch106 輕: the glowing cracks went near white on a bright floor): they are the burnt cracks
   -- glowing deep orange (≤ 1.8) over the same cracks multiplied dark. batch108 (patrol: still pale pink on the river):
   -- the glow is crack_core, opaque narrow lines (halo cut), so it is orange on any floor; colour 4.0 x 0.45 = 1.8.
-  E.c20t_transform = function(L) return K.burst(L, { v76 = K.v(V_C20, { ult = true, scorch = true, ground = { 0.42, 0.3, 0.2 }, cinder = { 2.4, 0.8, 0.2 }, ground_mat = "gen_dark_quake", burn_mat = "gen_crack_core", burn_col = { 4.0, 0.9, 0.1 } }), name = "NS_gen_c20t_transform", comment = "C20 R transform: fire column, flash, ring 50 -> 320 cm, flames, 0.8 s.", tint = T_ONI,
+  -- batch111 (acceptance batch108/109 輕: yellowish, not red-hot; pale peach-white as it faded): redder (4.0, 0.6, 0.06),
+  -- and it cools to a dark red instead of fading (K.burn_color). batch111 b2 (self-check: fresh cracks still orange-yellow
+  -- under exposure, the last frames grey on the river): darker, redder (2.9, 0.27, 0.027) x 0.45, max 1.3, and the
+  -- dark lines under it outlive the glow (kit NE_VBurnShade).
+  E.c20t_transform = function(L) return K.burst(L, { v76 = K.v(V_C20, { ult = true, scorch = true, ground = { 0.42, 0.3, 0.2 }, cinder = { 2.4, 0.8, 0.2 }, ground_mat = "gen_dark_quake", burn_mat = "gen_crack_core", burn_col = { 2.9, 0.27, 0.027 } }), name = "NS_gen_c20t_transform", comment = "C20 R transform: fire column, flash, ring 50 -> 320 cm, flames, 0.8 s.", tint = T_ONI,
     col = ONI, column = { w = 150, h = 460, mat = "gen_flame", life = 0.45 }, flash = 220, ring = 320, flames = 10, dur = 1.0 }) end
   E.c20t_oni = function(L) return K.status(L, { v76 = K.v(V_C20, { ult = true, rays = 260 }), name = "NS_gen_c20t_oni", comment = "C20 R oni form: flames round him, fire halo, embers; loops. No ring (vfx shape inventory 2026-11-12).", tint = T_ONI, col = ONI,
     flames = 10, flame_k = 1.2, motes = { n = 5, up = 160 } }) end
