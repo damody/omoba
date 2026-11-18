@@ -583,7 +583,9 @@ def gun_obs(f, i, hands, dummy):
         span = hi - lo
         vv = v[sel[:, 1].astype(int), sel[:, 0].astype(int)].astype(float)
         run_v = float(np.median(vv))
-        dark = run_v < face_v - 30
+        # A painted gun (flowhmr_prop_colors.json) is as light as skin or lighter (雜賀 綠槍 2026-11-18: V 245 against the
+        # face's 250, every frame thrown away): its colour already tells it from an arm.
+        dark = PROP_COLORS or run_v < face_v - 30
         # Near FlowHMR's hands (they land up to ~150 px off on this picture).
         def seg_dist(h):
             t_ = min(hi, max(lo, float(np.dot(h - c0, u))))
