@@ -643,7 +643,11 @@ function steps.add_to_game()
       -- A katana's per-key weights (two_hand_mode 'close'): the game blends the grip in and out as the demo does.
       -- And a pole's where the person's left hand leaves the shaft (flowhmr_ue_retarget.py two_hand_released_frames,
       -- 長槍 session 2026-11-18): the hero's left arm keeps its own motion there.
-      if w.two_hand_mode=='close'or(tonumber(j.read(rt).two_hand_released_frames)or 0)>0 then
+      -- Any key held only in part too (長槍 session 2026-11-19: 真田 BraveWarriors / FirstWarrior, none released but keys
+      -- at 0.51-0.67, the game held them whole and came out 10-20 cm off the demo there).
+      local partly=false
+      for _,wt in ipairs(j.read(rt).two_hand_weights or {})do if tonumber(wt)and tonumber(wt)<0.999 then partly=true;break end end
+      if w.two_hand_mode=='close'or(tonumber(j.read(rt).two_hand_released_frames)or 0)>0 or partly then
         local weights=j.read(rt).two_hand_weights
         assert(type(weights)=='table'and #weights==#lines,'no two_hand_weights in '..rt..': retarget '..clip..' again')
         added[#added].two_hand.weights=weights
