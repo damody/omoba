@@ -43,6 +43,7 @@ ap.add_argument('--reversal-still', type=float, default=0.10, help='Idle / Move 
 ap.add_argument('--reversal', type=float, default=0.15, help='other clips: share of frames whose axis turn reverses the one before (both over 2 degrees, over 120 degrees apart)')
 ap.add_argument('--kind', choices=('auto', 'line', 'bow'), default='auto', help='bow: a curved bow split by the hand, the arrow left out')
 ap.add_argument('--gross', type=float, default=30.0, help='a difference over this from FlowHMR view fails, never undecided (巡檢 2026-11-17)')
+ap.add_argument('--interp-gap', type=float, default=30.0, help='two source frames a retimed frame falls between this far apart: looked at, not passed (巡檢 2026-11-19)')
 ap.add_argument('--min-pass', type=float, default=10 / 13, help='share of checked frames that must pass for the clip to pass (玉子的標準 10/13)')
 ap.add_argument('--soft-max', type=float, default=1 / 3, help='largest share of pass_view + picture-disagreed frames for the clip to pass (巡檢 2026-11-17); '
                 'also of those and the unsure frames together (巡檢 2026-11-18)')
@@ -755,7 +756,10 @@ def seg_dist3(p, e0, e1):
 
 def grip_px(k):
     # The track's grip on the picture as checked here (gpx: the hands FlowHMR projects), any how; None without a track.
-    ti = round(source_frame30(k))
+    return grip_px_at(round(source_frame30(k)))
+
+
+def grip_px_at(ti):
     if not GRIP_ROWS or ti >= len(GRIP_ROWS) or not GRIP_ROWS[ti].get('gpx'):
         return None
     g_ = GRIP_ROWS[ti]['gpx']
@@ -765,6 +769,36 @@ def grip_px(k):
 lines = {k: prop_line(source[source_index(k)], grip_px(k)) for k in picks}
 found = sorted(l_['len'] for l_ in lines.values() if l_)
 usual = found[len(found) // 2] if found else 0.0
+
+
+def source_angle_at(v):
+    # The source's screen angle (0-180) on the video's own frame v, by the same rule as a checked frame: the picture's
+    # whole line, else the measured track; None when neither measures it.
+    v = max(0, min(len(source) - 1, v))
+    ti = round(v * fps / src_fps)
+    ln = prop_line(source[v], grip_px_at(ti))
+    td_, _ = track_deg_at(ti)
+    part_ = bool(ln and ln['len'] < 0.7 * usual)
+    if td_ is not None and (ln is None or part_ or ln['ambiguous'] or diff(angle(*ln['ends']), td_) > a.limit):
+        return td_
+    return None if (ln is None or part_ or ln['ambiguous']) else angle(*ln['ends'])
+
+
+def source_angle_interp(k):
+    # 非整數原片格 (巡檢 2026-11-19, 佐佐木 Critical3 clip 33 at source 104.59): the retimed clip frame falls between two
+    # video frames, and the nearer one alone is up to half a frame of a fast swing off. The angle is taken between the two
+    # (along the shorter way round the 180-degree line). Returns (angle, (v0, a0), (v1, a1), frac) or None where the place
+    # is within 0.05 of a whole frame or either side measures nothing.
+    fv = source_frame30(k) / fps * src_fps
+    v0 = int(math.floor(fv))
+    fr = fv - v0
+    if fr < 0.05 or fr > 0.95 or v0 + 1 >= len(source):
+        return None
+    a0, a1 = source_angle_at(v0), source_angle_at(v0 + 1)
+    if a0 is None or a1 is None:
+        return None
+    dd = ((a1 - a0 + 90.0) % 180.0) - 90.0
+    return (a0 + fr * dd) % 180.0, (v0, a0), (v0 + 1, a1), fr
 
 
 def source_view_deg(k):
@@ -831,7 +865,10 @@ def heading(p0, p1):
 def track_deg(k):
     # The track's rows are FlowHMR 30 fps frames, not the video's 24 fps ones (火槍 session 2026-11-17: track[si] read a
     # frame about 20% early): look it up by the clip frame's 30 fps place.
-    ti = round(source_frame30(k))
+    return track_deg_at(round(source_frame30(k)))
+
+
+def track_deg_at(ti):
     if not track or ti >= len(track) or track[ti].get('img_deg') is None:
         return None, None
     # Filled-in frames (slerp, median, held) are not a measure of the source picture: only measured ones stand in.
@@ -1053,6 +1090,13 @@ for k in picks:
                 dd = abs(gdir - sdir) % 360.0
                 tip_diff = round(min(dd, 360.0 - dd), 1)
     sa = td if use_track else (angle(*line['ends']) if line else None)
+    # Between two source frames the interpolated angle stands for the frame (巡檢 2026-11-19). Over INTERP_GAP degrees
+    # between the two, the swing is too fast for a straight blend: the frame is not passed by numbers, it is looked at.
+    interp = source_angle_interp(k) if sa is not None else None
+    interp_gap = None if interp is None else diff(interp[1][1], interp[2][1])
+    sa_rounded = sa
+    if interp is not None:
+        sa = interp[0]
     d = diff(sa, ga) if sa is not None and ga is not None else None
     # The view is known to within about +-20 degrees (the silhouettes cannot tell finer, 2026-11-17): the difference over
     # that range decides; a frame that passes from some views and fails from others is left undecided.
@@ -1094,6 +1138,20 @@ for k in picks:
     # gave way to the track above).
     if d is not None and d > a.gross and status in ('view_sensitive', 'pass_view'):
         status = 'fail'
+    # 護欄: a fast swing between the two source frames. No pass by numbers there; a fail stands only when the game misses
+    # both source frames and the blend between them too.
+    interp_eye = bool(interp_gap is not None and interp_gap > a.interp_gap and ga is not None and not end_on and not tip_reversed
+                      and (status in ('pass', 'pass_view', 'view_sensitive')
+                           or (status == 'fail' and not (diff(interp[1][1], ga) > lim and diff(interp[2][1], ga) > lim))))
+    if interp_eye:
+        status = 'interp_check'
+    # 半格之內 (巡檢 2026-11-19): with the two source frames within --interp-gap, the game within the limit of either of
+    # them passes too; half a frame (about 16 ms) is not to be seen, and the retime's place between them is not exact.
+    interp_near = bool(interp_gap is not None and interp_gap <= a.interp_gap and ga is not None and not end_on and not tip_reversed
+                       and status in ('fail', 'view_sensitive')
+                       and min(diff(interp[1][1], ga), diff(interp[2][1], ga)) <= lim)
+    if interp_near:
+        status = 'pass'
     wr_ = wrist(armed[str(k)]['bones']) if armed[str(k)].get('bones') else None
     wrist_bad = bool(wr_ and (wr_[0] > a.wrist_bend or wr_[1] > a.wrist_twist))
     face = bow_face(armed[str(k)]) if KIND == 'bow' else None
@@ -1274,7 +1332,11 @@ for k in picks:
         # Nor its size: the weapon on the floor reads erratic lengths (弓 session 2026-11-18, 雜賀 Death r1: 0.31-0.76 on the
         # floor against 0.52-0.56 held), so these frames neither measure the length or grip nor go into the hero's pool.
         src_len_m = src_grip = game_grip = None
-    rows.append({'status_before_hand': status_before_hand,'clip_frame': k, 'source_frame': si, 'source_deg': None if sa is None else round(sa, 1),
+    rows.append({'status_before_hand': status_before_hand,'clip_frame': k, 'source_frame': si, 'source_frame_exact': round(source_frame30(k) / fps * src_fps, 2), 'source_deg': None if sa is None else round(sa, 1),
+                 'source_deg_rounded_frame': None if sa_rounded is None else round(sa_rounded, 1),
+                 'source_interp': None if interp is None else {'frames': [interp[1][0], interp[2][0]], 'deg': [round(interp[1][1], 1), round(interp[2][1], 1)],
+                                                               'frac': round(interp[3], 2), 'gap_deg': round(interp_gap, 1),
+                                                               'passed_by_neighbour': interp_near},
                  'hand_height_source': None if hh_src is None else round(hh_src, 3), 'hand_height_game': None if hh_game is None else round(hh_game, 3),
                  'hand_height_off': None if hh_off is None else round(hh_off, 3), 'hand_height_bad': hand_low,
                  'arm_raise_source_deg': None if arm_src is None else round(arm_src, 1), 'arm_raise_game_deg': None if arm_game is None else round(arm_game, 1),
@@ -1321,7 +1383,7 @@ for k in picks:
             ux, uy = math.cos(math.radians(sa)), -math.sin(math.radians(sa))
             cv2.line(right, (int(mx - ux * half), int(my - uy * half)), (int(mx + ux * half), int(my + uy * half)), (0, 220, 0), 2)
     tile = np.hstack([left, np.full((H, 6, 3), 40, np.uint8), right])
-    colour = {'pass': (60, 200, 60), 'fail': (60, 60, 255), 'ambiguous': (0, 200, 255), 'partial': (0, 200, 255), 'view_sensitive': (0, 200, 255), 'no_source_line': (160, 160, 160), 'recoil': (200, 160, 60), 'weapon_dropped': (160, 160, 160), 'pass_view': (140, 220, 140), 'end_on_pass': (140, 220, 140)}[status]
+    colour = {'pass': (60, 200, 60), 'fail': (60, 60, 255), 'ambiguous': (0, 200, 255), 'partial': (0, 200, 255), 'view_sensitive': (0, 200, 255), 'no_source_line': (160, 160, 160), 'recoil': (200, 160, 60), 'weapon_dropped': (160, 160, 160), 'pass_view': (140, 220, 140), 'end_on_pass': (140, 220, 140), 'interp_check': (0, 200, 255)}[status]
     tile = cv2.copyMakeBorder(tile, 6, 6, 6, 6, cv2.BORDER_CONSTANT, value=colour)
     pil = Image.fromarray(cv2.cvtColor(np.vstack([np.zeros((64, tile.shape[1], 3), np.uint8), tile]), cv2.COLOR_BGR2RGB))
     dr = ImageDraw.Draw(pil)
@@ -1330,7 +1392,9 @@ for k in picks:
                'weapon_dropped': '原片武器離手不比對（身體照判）',
                'end_on_pass': (f'【注意】正對鏡頭，改比 3D（遊戲 {gview:.0f}°、原片 {sview:.0f}°）通過；刀尖 遊戲'
                                f'{"朝鏡頭" if g_toward == "toward" else "背向"}／原片{"朝鏡頭" if s_toward == "toward" else "背向"}') if end_on else '',
-               'pass_view': f'【注意】視角下通過（FlowHMR 視角 ≤{a.limit:g}°，±{a.view_spread}° 內有超過）'}[status]
+               'pass_view': f'【注意】視角下通過（FlowHMR 視角 ≤{a.limit:g}°，±{a.view_spread}° 內有超過）',
+               'interp_check': (f'【需目視】原片落在第 {interp[1][0]}～{interp[2][0]} 格之間，兩格角度差 {interp_gap:.0f}°（>{a.interp_gap:g}°），不自動判過'
+                                if interp else '')}[status]
     if disagrees:
         verdict += '　【注意】畫面與追蹤不一致，改用追蹤'
     if tip_reversed:
@@ -1344,6 +1408,8 @@ for k in picks:
     view = f'  輪廓最吻合視角 {VIEW["best_yaw_deg"]}°（重疊 {VIEW["iou"]:.2f}）' if VIEW else ''
     dr.text((10, 4), f'{a.name}  片段第 {k} 格（{k / fps:.1f} 秒，原片第 {si} 格）  {verdict}{view}', font=font(22), fill=(255, 255, 255))
     txt = f'原片 {sa:.1f}°' if sa is not None else '原片 —'
+    if interp is not None:
+        txt += f'（插值：第 {interp[1][0]} 格 {interp[1][1]:.1f}°、第 {interp[2][0]} 格 {interp[2][1]:.1f}°，{interp[3]:.2f}' + ('，對上其中一格' if interp_near else '') + '）'
     txt += f'   遊戲 {ga:.1f}°' if ga is not None else '   遊戲 —'
     txt += f'   差 {d:.1f}°（視角±{a.view_spread}°內 {lo:.0f}～{hi:.0f}°）' if d is not None else ''
     if face and face[0] is not None:
@@ -1622,7 +1688,7 @@ for r_ in rows:
                 r_['body_over'] = [nm_ for nm_ in r_['body_over'] if nm_ not in r_['body_release_skipped']]
         r_['body_bad'] = bool(k_ >= BLEND_OUT and r_['body_over'])
 fails = [r for r in rows if r['status'] == 'fail']
-unsure = [r for r in rows if r['status'] in ('ambiguous', 'partial', 'view_sensitive', 'no_source_line')]
+unsure = [r for r in rows if r['status'] in ('ambiguous', 'partial', 'view_sensitive', 'no_source_line', 'interp_check')]
 summary = {'clip': a.name, 'hero': a.hero, 'limit_deg': a.limit, 'checked': len(rows),
            'passed': sum(1 for r in rows if r['status'] in ('pass', 'pass_view', 'end_on_pass')),
            'end_on_frames': [r['clip_frame'] for r in rows if r['status'] == 'end_on_pass'],
@@ -1941,6 +2007,12 @@ if summary['weapon_dropped_frames']:
 summary['source_line_at_edge_frames'] = [r['clip_frame'] for r in rows if r.get('source_line_at_edge')]
 if summary['source_line_at_edge_frames']:
     _manual.append(f"原片武器出畫（第 {'、'.join(str(x) for x in summary['source_line_at_edge_frames'])} 格不量長度和握點）：逐格目視確認長度和握點與遊戲一致")
+summary['interp_check_frames'] = [r['clip_frame'] for r in rows if r['status'] == 'interp_check']
+summary['interp_frames'] = sum(1 for r in rows if r.get('source_interp'))
+if summary['interp_check_frames']:
+    _manual.append('原片兩格之間擺動過快（' + '、'.join(
+        f"第 {r['clip_frame']} 格：原片第 {r['source_interp']['frames'][0]} 格 {r['source_interp']['deg'][0]}°／第 {r['source_interp']['frames'][1]} 格 {r['source_interp']['deg'][1]}°"
+        for r in rows if r['status'] == 'interp_check') + '）：逐格目視確認遊戲武器落在兩格之間')
 summary['manual_checks'] = _manual
 summary.update({'prop_colors': {'shaft': SHAFT, 'tip': TIP, 'from': 'arg' if a.prop_color is not None else ('json' if _COLORS else 'wood')}, 'soft_frames': soft, 'clip_pass': not reasons, 'clip_reasons': reasons, 'source_video': SOURCE_VIDEO})
 json.dump({'summary': summary, 'rows': rows}, open(os.path.join(a.out, f'{a.name}_檢核.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
