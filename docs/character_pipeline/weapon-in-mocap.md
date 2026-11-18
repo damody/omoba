@@ -367,12 +367,28 @@ v15 是 b2582a21 追蹤加 74c85b6b retarget，B 用 6419cd1a 判定。下面三
 #### 四項全過、已交付（target/驗收影片/武器動補/）
 | 片 | 逐格 | 備註 |
 |---|---|---|
-| 伊達政宗_Move | 19/19，刃面 jerk 0.46° | 持武器手由雙手刀 session 看投影總覽圖、武器動補 session 複核，巡檢目視原片 0.5 秒那格確認為右手（date_move_hands.jpg）：原片面朝右走，靠鏡頭的是右手。B 的持武器手一致判定（第 30、48、54 格判左手）是工具投影手腕偏移 30～60 px 造成的誤判，不鏡像 |
-| 淺井長政_Attack2 | 10/13，0 格失敗 | B 複核維持過關 |
+| 伊達政宗_Move | 19/19，刃面 jerk 1.44° | 持武器手由雙手刀 session 看投影總覽圖、武器動補 session 複核，巡檢目視原片 0.5 秒那格確認為右手（date_move_hands.jpg）：原片面朝右走，靠鏡頭的是右手。B 的持武器手一致判定（第 30、48、54 格判左手）是工具投影手腕偏移 30～60 px 造成的誤判，不鏡像。e27b50d0 重跑仍 19/19；刀長原本被英雄基準判不符（基準混進伊達自己被否決、遊戲沒播的棍術片，0.90），B 改成只算遊戲有播的片後基準 0.542、遊戲 0.527（−3%），通過 |
+
+淺井長政_Attack2、淺井長政_Idle、伊達政宗_Idle 曾交付，B 的全身姿勢比對上線後不過，已移到 target/flowhmr/未過驗收/（Attack2：左手沒在刀柄上；兩支 Idle：第 0～60 格全部不符）。
+
+#### 鏡像（2026-11-18，武器動補 session 同意）
+Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，雙手在肩前 0.43 m；source_probe 雙手離骨盆 65～68 cm），是原片「左手在刀鐔下方、右手在柄尾」，和遊戲握法（右手在刀鐔下方、左手在柄尾）前後相反，retarget 把兩手對調，左手前伸少了 29%、兩手距離 0.40→0.29（以骨盆到頭高換算）。重拍的首幀 reshoot/ff/idle-turn1.png 就是左手在前，提示詞寫的握點 Grok 沒照做。
+
+判定方法：只看 bake 實際取用的原片格（baked json 的 speed.source_frames），用 prop 的 world 刀尖方向（與 FlowHMR 關節同座標）比較左右手腕的前後，差 >3 cm 才算；分不出來的格放大原片看靠鏡頭那隻手握哪一段。腳本 target/flowhmr/land/katana2h-dev/hand_order_bake.py。
+
+| 片 | bake 取用的原片格 | 左手靠刀鐔／右手靠刀鐔（格） | 處理 |
+|---|---|---|---|
+| Idle | 210–271 | 62／0 | 鏡像（flowhmr_mirror.py） |
+| Hit（重拍 g3） | 74–140 | 65／0 | 鏡像 |
+| Attack | 59–102 | 2／4，其餘分不出；放大第 3.3 秒是右手在刀鐔 | 不鏡像 |
+| SkyFang、Critical、Critical3、FangSlash、EndlessFang | 出招段 | 5／13、4／18、2／30、6／25、8／13 | 不鏡像。Grok 從左手在前的首幀開始，出招時自己換成右手在前（放大看過 SkyFang、FangSlash、Critical3、Attack） |
+| Attack2、Attack3、Critical2 | 出招段 | 0／34、0／25、10／17 | 不鏡像 |
+| FlashCut、Cast、Death | 出招段 | — | 單手持刀（右手）或刀脫手，不鏡像 |
+
+攻擊片片頭的起始姿勢取自 Idle（start pose Idle@210），所以 Idle 鏡像後淺井全部片重新 bake、retarget、逐格檢查（all11）。待辦：之後重拍的首幀換成右手在刀鐔的版本。
 
 #### 還在修
-- 淺井、伊達 Attack3：沒有失敗格，但軟格加待確認格 6/13，超過 1/3（第 0、18 格原片量不到線，第 21 格差 22°）。
-- 其餘攻擊片：失敗格多半是追蹤錯，不是手腕上限。例如淺井 Critical 第 36 格、EndlessFang 第 24 格追蹤的刀軸錯；Critical2 第 18 格是揮刀太快、該格沒量到而內插出來的。
-- 淺井 Idle、Attack、SkyFang 已重拍（協調者同意，見側邊筆記 grok-reshoots.md）：先用 image_edit 把第一格改成 3/4 側面、綠刀身、洋紅刀尖、黑握把，再從新第一格生成。Attack、Idle 採用第 1 版，SkyFang 採用第 3 版（第 1 版變兩把刀，第 2 版動作太小）。原片備份在 target/flowhmr/land/katana2h-dev/reshoot/orig/。
-- Critical、EndlessFang、FangSlash、Critical3、Hit：等上面三支證明新第一格可用後再重拍。
+- 淺井 Attack、SkyFang（重拍）：e27b50d0 手臂補高後 0 格失敗，但存疑格超過 1/3，全身姿勢也不過；等 all11。
+- 淺井 Critical（g2）、Critical3（g3）、FangSlash（g2）、EndlessFang（g1）、Hit（g3）已重拍（刀長約身高 60%，協調者同意，見側邊筆記 grok-reshoots.md 第 7～17 列），原片備份在 target/flowhmr/land/katana2h-dev/reshoot/orig/。all10 未鏡像時 Hit 22/23、0 格失敗，其餘仍有失敗格；等 all11。
+- Attack3、Critical2、伊達 Attack2：retarget 雙手刀軸問題，武器動補 session 待修。
 - 都還沒 add-to-game：add-to-game 要列出全部片，所以等該英雄要進遊戲的片都過關再一起匯入。伊達 Run 是合成片，沒有原片可以比，先不交付。
