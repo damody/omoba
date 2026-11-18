@@ -1,0 +1,344 @@
+{
+ "_": "彩色重拍的武器顏色（flowhmr_prop_track.py 與 flowhmr_weapon_check.py 共用）：{片名: {shaft: 範圍, tip: 範圍}}。範圍為 OpenCV HSV [H_LO,H_HI,S_LO,S_HI,V_LO,V_HI] 或 [H_LO,H_HI,S_MIN]，或命名色 \"green\"。洋紅 tip 不要跨 0（會吃到木人樁的紅褐色）。",
+ "Fh_HondaTadakatsu_Critical2": {
+  "shaft": "green",
+  "tip": [
+   140,
+   175,
+   120,
+   255,
+   60,
+   255
+  ]
+ },
+ "Fh_HondaTadakatsu_Critical3": {
+  "shaft": "green",
+  "tip": [
+   140,
+   175,
+   120,
+   255,
+   60,
+   255
+  ]
+ },
+ "Fh_HondaTadakatsu_Attack3": {
+  "shaft": "green",
+  "tip": [
+   140,
+   175,
+   120,
+   255,
+   60,
+   255
+  ]
+ },
+ "Fh_HondaTadakatsu_Strongest": {
+  "shaft": "green",
+  "tip": [
+   140,
+   175,
+   120,
+   255,
+   60,
+   255
+  ]
+ },
+ "Fh_SanadaYukimura_Cast": {
+  "shaft": "green",
+  "tip": [
+   140,
+   175,
+   120,
+   255,
+   60,
+   255
+  ]
+ },
+ "Fh_SanadaYukimura_FlameFangs": {
+  "shaft": "green",
+  "tip": [
+   140,
+   175,
+   120,
+   255,
+   60,
+   255
+  ]
+ },
+ "Fh_SanadaYukimura_Attack3": {
+  "shaft": "green",
+  "tip": [
+   140,
+   175,
+   120,
+   255,
+   60,
+   255
+  ]
+ },
+ "Fh_SanadaYukimura_Critical3": {
+  "shaft": "green",
+  "tip": [
+   140,
+   175,
+   120,
+   255,
+   60,
+   255
+  ]
+ },
+ "Fh_SanadaYukimura_BraveWarriors": {
+  "shaft": "green",
+  "tip": [
+   140,
+   175,
+   120,
+   255,
+   60,
+   255
+  ]
+ },
+ "Fh_SanadaYukimura_Death": {
+  "shaft": "green",
+  "tip": [
+   140,
+   175,
+   120,
+   255,
+   60,
+   255
+  ]
+ },
+ "Fh_HondaTadakatsu_Idle": {
+  "shaft": "green",
+  "tip": [
+   140,
+   175,
+   120,
+   255,
+   60,
+   255
+  ]
+ },
+ "Fh_HondaTadakatsu_Critical": {
+  "shaft": "green",
+  "tip": [
+   140,
+   175,
+   120,
+   255,
+   60,
+   255
+  ]
+ },
+ "Fh_HondaTadakatsu_Death": {
+  "shaft": "green",
+  "tip": [
+   140,
+   175,
+   120,
+   255,
+   60,
+   255
+  ]
+ },
+ "Fh_HondaTadakatsu_Attack": {
+  "shaft": "green",
+  "tip": [
+   140,
+   175,
+   120,
+   255,
+   60,
+   255
+  ]
+ },
+ "Fh_HondaTadakatsu_RedThunder": {
+  "shaft": "green",
+  "tip": [
+   140,
+   175,
+   120,
+   255,
+   60,
+   255
+  ]
+ },
+ "Fh_HondaTadakatsu_Rouse": {
+  "shaft": "green",
+  "tip": [
+   140,
+   175,
+   120,
+   255,
+   60,
+   255
+  ]
+ },
+ "Fh_HondaTadakatsu_Attack2": {
+  "shaft": "green",
+  "tip": [
+   140,
+   175,
+   120,
+   255,
+   60,
+   255
+  ]
+ },
+ "Fh_HondaTadakatsu_Unscathed": {
+  "shaft": "green",
+  "tip": [
+   140,
+   175,
+   120,
+   255,
+   60,
+   255
+  ]
+ },
+ "Fh_SanadaYukimura_Attack": {
+  "shaft": "green",
+  "tip": [
+   140,
+   175,
+   120,
+   255,
+   60,
+   255
+  ]
+ },
+ "Fh_SanadaYukimura_Hit": {
+  "shaft": "green",
+  "tip": [
+   140,
+   175,
+   120,
+   255,
+   60,
+   255
+  ]
+ },
+ "Fh_SanadaYukimura_FirstWarrior": {
+  "shaft": "green",
+  "tip": [
+   140,
+   175,
+   120,
+   255,
+   60,
+   255
+  ]
+ },
+ "Fh_SanadaYukimura_Idle": {
+  "shaft": "green",
+  "tip": [
+   140,
+   175,
+   120,
+   255,
+   60,
+   255
+  ]
+ },
+ "Fh_AsaiNagamasa_Attack": {
+  "shaft": "green",
+  "tip": [
+   140,
+   175,
+   120,
+   255,
+   60,
+   255
+  ]
+ },
+ "Fh_AsaiNagamasa_Idle": {
+  "shaft": "green",
+  "tip": [
+   140,
+   175,
+   120,
+   255,
+   60,
+   255
+  ]
+ },
+ "Fh_AsaiNagamasa_SkyFang": {
+  "shaft": "green",
+  "tip": [
+   140,
+   175,
+   120,
+   255,
+   60,
+   255
+  ]
+ },
+ "Fh_SaikaMagoichi_SaikaCorps": {
+  "shaft": "green",
+  "tip": [
+   140,
+   175,
+   120,
+   255,
+   60,
+   255
+  ]
+ },
+ "Fh_SaikaMagoichi_Critical": {
+  "shaft": "green",
+  "tip": [
+   140,
+   175,
+   120,
+   255,
+   60,
+   255
+  ]
+ },
+ "Fh_SaikaMagoichi_Attack3": {
+  "shaft": "green",
+  "tip": [
+   140,
+   175,
+   120,
+   255,
+   60,
+   255
+  ]
+ },
+ "Fh_SaikaMagoichi_StageVolley": {
+  "shaft": "green",
+  "tip": [
+   140,
+   175,
+   120,
+   255,
+   60,
+   255
+  ]
+ },
+ "Fh_SasakiKojiro_DreamMist": {
+  "shaft": "green",
+  "tip": [
+   140,
+   169,
+   120,
+   255,
+   60,
+   255
+  ]
+ },
+ "Fh_SasakiKojiro_Critical2": {
+  "shaft": "green",
+  "tip": [
+   140,
+   169,
+   120,
+   255,
+   60,
+   255
+  ]
+ }
+}
