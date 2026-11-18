@@ -589,7 +589,9 @@ function steps.add_to_game()
         added[#added].two_hand.faces=faces;added[#added].two_hand.edge_axis=j.read(rt).two_hand_edge_axis
       end
       -- A katana's per-key weights (two_hand_mode 'close'): the game blends the grip in and out as the demo does.
-      if w.two_hand_mode=='close'then
+      -- And a pole's where the person's left hand leaves the shaft (flowhmr_ue_retarget.py two_hand_released_frames,
+      -- 長槍 session 2026-11-18): the hero's left arm keeps its own motion there.
+      if w.two_hand_mode=='close'or(tonumber(j.read(rt).two_hand_released_frames)or 0)>0 then
         local weights=j.read(rt).two_hand_weights
         assert(type(weights)=='table'and #weights==#lines,'no two_hand_weights in '..rt..': retarget '..clip..' again')
         added[#added].two_hand.weights=weights
@@ -597,6 +599,9 @@ function steps.add_to_game()
         local aim=j.read(rt).two_hand_aim_weights
         if type(aim)=='table'and #aim==#lines then added[#added].two_hand.aim_weights=aim end
       end
+      -- The raised right hand (flowhmr_ue_retarget.py raise_right_hand, katana2h 2026-11-18): OmTwoHandGrip RaiseCm.
+      local raise=j.read(rt).two_hand_raise_cm
+      if type(raise)=='table'and #raise==#lines then added[#added].two_hand.raise_cm=raise end
     end
     -- A one-handed weapon (any hand, a bow): the axis measured on the video per key, as the reviewed retarget wrote it
     -- (flowhmr_ue_retarget.py weapon_aim); omfue OmWeaponAim turns the game clip's weapon hand the same way (2026-11-17).

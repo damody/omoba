@@ -579,6 +579,56 @@ def v_slerp(a, b, t):
     return v_norm(v_add(v_mul(a, k0), v_mul(b, k1)))
 
 
+def raise_right_hand(frames, source, keys, length):
+    # A raised hand as high against the head as the captured person's (katana2h 2026-11-18: 淺井 Attack / SkyFang raise
+    # the fists over the head on the video and only to the face on the hero). The retargeter keeps the hand's height
+    # against the pelvis, but a chibi hero's head is big: against the head the hand lands about 0.1 pelvis heights lower.
+    # Where the source's right hand is above its shoulder, the hero's right wrist goes up by the difference in head
+    # heights (each rig's standing head height as the unit), the arm bent onto it (two-bone IK, the hand keeps its turn).
+    # The shaft hangs off hand_r and the left fist follows it below. Returns the lift per key (cm), the game's
+    # OmTwoHandGrip RaiseCm applies the same.
+    src = []
+    for i in range(keys):
+        pose = unreal.AnimPoseExtensions.get_anim_pose_at_time(source, length * i / max(1, keys - 1), unreal.AnimPoseEvaluationOptions())
+        get = lambda b: unreal.AnimPoseExtensions.get_bone_pose(pose, b, unreal.AnimPoseSpaces.WORLD).translation.z
+        src.append({b: get(b) for b in ('Head', 'hand_r', 'upperarm_r')})
+    src_ref = max(r['Head'] for r in src)
+    hero_ref = max(row['Head']['p'][2] for row in frames)
+    if src_ref <= 1.0 or hero_ref <= 1.0:
+        return None
+    raw = []
+    for s, row in zip(src, frames):
+        x = min(max((s['hand_r'] - s['upperarm_r']) / src_ref / 0.1, 0.0), 1.0)
+        gate = x * x * (3 - 2 * x)
+        want = (s['hand_r'] - s['Head']) / src_ref
+        have = (row['hand_r']['p'][2] - row['Head']['p'][2]) / hero_ref
+        raw.append(max(0.0, want - have) * hero_ref * gate)
+    lift = []
+    for k in range(len(raw)):
+        w_ = raw[max(0, k - 2):k + 3]
+        lift.append(sum(w_) / len(w_))
+    for row, up in zip(frames, lift):
+        if up <= 1e-3:
+            continue
+        s_, e_, w_ = row['upperarm_r']['p'], row['lowerarm_r']['p'], row['hand_r']['p']
+        l1, l2 = v_len(v_sub(e_, s_)), v_len(v_sub(w_, e_))
+        to = v_sub(v_add(w_, (0.0, 0.0, up)), s_)
+        d = min(max(v_len(to), abs(l1 - l2) * 1.001 + 1e-3), (l1 + l2) * 0.999)
+        dirn = v_norm(to)
+        bend = v_sub(v_sub(e_, s_), v_mul(dirn, v_dot(v_sub(e_, s_), dirn)))
+        bend = v_norm(bend) if v_len(bend) > 1e-3 else (0.0, 0.0, -1.0)
+        along = (l1 * l1 - l2 * l2 + d * d) / (2 * d)
+        elbow = v_add(s_, v_add(v_mul(dirn, along), v_mul(bend, math.sqrt(max(0.0, l1 * l1 - along * along)))))
+        reach = v_add(s_, v_mul(dirn, d))
+        r_up = q_between(v_sub(e_, s_), v_sub(elbow, s_))
+        moved = v_add(elbow, q_rot(r_up, v_sub(w_, e_)))
+        r_low = q_between(v_sub(moved, elbow), v_sub(reach, elbow))
+        row['upperarm_r'] = dict(row['upperarm_r'], q=q_mul(r_up, row['upperarm_r']['q']))
+        row['lowerarm_r'] = dict(row['lowerarm_r'], p=elbow, q=q_mul(r_low, q_mul(r_up, row['lowerarm_r']['q'])))
+        row['hand_r'] = dict(row['hand_r'], p=reach)
+    return lift
+
+
 def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
     looped = bool(plan.get('loop'))
 
@@ -591,7 +641,7 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
     ctrl = anim.get_editor_property('controller')
     keys = unreal.AnimationLibrary.get_num_frames(anim) + 1
     length = anim.get_play_length()
-    bones = ('pelvis', 'clavicle_l', 'upperarm_l', 'lowerarm_l', 'hand_l', 'upperarm_r', 'lowerarm_r', 'hand_r', 'foot_l', 'ball_l', 'foot_r', 'ball_r')
+    bones = ('pelvis', 'clavicle_l', 'upperarm_l', 'lowerarm_l', 'hand_l', 'clavicle_r', 'upperarm_r', 'lowerarm_r', 'hand_r', 'foot_l', 'ball_l', 'foot_r', 'ball_r', 'Head')
     pitch, yaw, roll = spec['rotation_deg']
     grip_q = spec.get('grip_q') or tup_q(unreal.Rotator(roll=roll, pitch=pitch, yaw=yaw).quaternion())
     grip_t = tuple(spec['translation_cm'])
@@ -611,6 +661,9 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
             l = unreal.AnimPoseExtensions.get_bone_pose(pose, b, unreal.AnimPoseSpaces.LOCAL)
             row[b] = {'p': tup_v(w.translation), 'q': tup_q(w.rotation), 'lp': tup_v(l.translation), 'ls': tup_v(l.scale3d)}
         frames.append(row)
+    raise_cm = raise_right_hand(frames, source, keys, length) if source else None
+    if raise_cm:
+        result['two_hand_raise_cm'] = [round(c, 2) for c in raise_cm]
 
     # Shaft in component space: a mesh-local point (x, 0, center_z) through the grip (scale, rotate, offset) and hand_r.
     def shaft_point(row, x):
@@ -820,7 +873,24 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
         result['two_hand_aim_weights'] = [round(w, 4) for w in aim_weights]
         result['two_hand_close_tip_want'] = debug
         result['two_hand_close_frames'] = sum(1 for w in weights if w > 0.5)
-    original = [{b: dict(row[b]) for b in ('hand_r', 'upperarm_l', 'lowerarm_l', 'hand_l', 'clavicle_l', 'lowerarm_r', 'upperarm_r')} for row in frames]
+    # A hand off the pole (長槍 session 2026-11-18: 本多 Attack3 96-125, 真田 FirstWarrior 20-90, a cast's open palm): where
+    # the person's left hand is off the measured shaft (its distance from the line through the right wrist, 0.5 to 0.8 of
+    # an arm; a two-handed idle's grip reads up to 0.4), the hero's left arm keeps its own motion. The game's OmTwoHandGrip
+    # takes the same weights (flowhmr_clip.lua add-to-game passes them where any key is released).
+    elif exact and src_lines:
+        raw = []
+        for k, (sd, sn) in enumerate(src_lines):
+            d_ = v_norm(exact[k])
+            off = v_len(v_sub(sd, v_mul(d_, v_dot(sd, d_)))) / max(src_arm, 1e-6) if sn > 1e-6 else 0.0
+            x = min(max((off - 0.5) / 0.3, 0.0), 1.0)
+            raw.append(1.0 - x * x * (3 - 2 * x))
+        weights = [sum(win(raw, k, 4)) / len(win(raw, k, 4)) for k in range(len(raw))]
+        aim_weights = [1.0] * len(frames)
+        result['two_hand_weights'] = [round(w, 4) for w in weights]
+        # The right hand keeps the measured axis everywhere (OmTwoHandGrip takes the left's weights for it otherwise).
+        result['two_hand_aim_weights'] = aim_weights
+        result['two_hand_released_frames'] = sum(1 for w in weights if w < 0.5)
+    original = [{b: dict(row[b]) for b in ('hand_r', 'upperarm_l', 'lowerarm_l', 'hand_l', 'clavicle_l', 'lowerarm_r', 'upperarm_r', 'clavicle_r')} for row in frames]
     # The measured axis can need more turn than a wrist has: the extra goes to the forearm (wrist_share), before the left
     # hand finds the shaft, so it closes where the moved right fist holds it.
     share = bool(exact) and plan.get('wrist_share', True)
@@ -864,7 +934,7 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
     arm = v_len(v_sub(first['lowerarm_l']['p'], first['upperarm_l']['p'])) + v_len(v_sub(first['hand_l']['p'], first['lowerarm_l']['p']))
     # The left fist sits on the shaft at least `near` from the right one (in mesh units along X; + is toward the butt).
     # First choice: where the left palm already is, projected on the shaft. When that is out of the arm's reach (chibi
-    # heroes have arms of about 24 cm), the point of the shaft nearest the left shoulder, on either side of the right fist.
+    # heroes have arms of about 24 cm), the reachable shaft point nearest it, on either side of the right fist.
     near = 0.3 * arm / scale
     right_gap = 0.0
     params = []
@@ -880,7 +950,17 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
         palm = v_add(row['hand_l']['p'], q_rot(row['hand_l']['q'], palm_l))
         t = keep_off(v_dot(v_sub(palm, a), axis) / unit)
         if v_len(v_sub(v_add(a, v_mul(axis, t * unit)), row['upperarm_l']['p'])) > arm * 0.95:
-            t = keep_off(v_dot(v_sub(row['upperarm_l']['p'], a), axis) / unit)
+            tc = v_dot(v_sub(row['upperarm_l']['p'], a), axis) / unit
+            # Out of reach: the reachable point of the shaft nearest the wanted one, not the point nearest the
+            # shoulder (長槍 session 2026-11-18: 本多 Critical's left fist came back to the chest every key, the hands
+            # half as far apart as the video's and half the reach forward).
+            off2 = v_dot(v_sub(row['upperarm_l']['p'], a), v_sub(row['upperarm_l']['p'], a)) - (tc * unit) ** 2
+            r2 = (arm * 0.95) ** 2
+            if r2 > off2:
+                half = math.sqrt(r2 - off2) / unit
+                t = keep_off(min(max(t, tc - half), tc + half))
+            else:
+                t = keep_off(tc)
         if close:
             t = near
         params.append(t)
@@ -889,7 +969,8 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
         window = win(params, k, 6)
         smooth.append(sum(window) / len(window))
     misses = 0
-    out = {b: ([], [], []) for b in ('upperarm_l', 'lowerarm_l', 'hand_l', 'hand_r') + (('lowerarm_r',) if share else ())}
+    out = {b: ([], [], []) for b in ('upperarm_l', 'lowerarm_l', 'hand_l', 'hand_r') + (('lowerarm_r',) if share or raise_cm else ()) +
+           (('upperarm_r',) if raise_cm else ())}
     if share:
         result['two_hand_wrist_left_deg_max'] = [round(max((w_[0] for w_ in wrist_left), default=0.0), 1),
                                                  round(max((abs(w_[1]) for w_ in wrist_left), default=0.0), 1)]
@@ -933,13 +1014,18 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
                   ('hand_l', q_hand_new, q_low), ('hand_r', row['hand_r']['q'], row['lowerarm_r']['q']))
         if share:
             writes += (('lowerarm_r', row['lowerarm_r']['q'], row['upperarm_r']['q']),)
+        elif raise_cm:
+            writes += (('lowerarm_r', row['lowerarm_r']['q'], row['upperarm_r']['q']),)
+        if raise_cm:
+            writes += (('upperarm_r', row['upperarm_r']['q'], row['clavicle_r']['q']),)
         for name, world, parent in writes:
             local = q_mul(q_inv(parent), world)
-            w_k = aim_weights[k] if name in ('hand_r', 'lowerarm_r') else weights[k]
+            w_k = aim_weights[k] if name in ('hand_r', 'lowerarm_r', 'upperarm_r') else weights[k]
             if w_k < 1.0:
                 o = original[k]
                 parent0 = {'upperarm_l': o['clavicle_l']['q'], 'lowerarm_l': o['upperarm_l']['q'], 'hand_l': o['lowerarm_l']['q'],
-                           'hand_r': o['lowerarm_r']['q'], 'lowerarm_r': o['upperarm_r']['q']}[name]
+                           'hand_r': o['lowerarm_r']['q'], 'lowerarm_r': o['upperarm_r']['q'],
+                           'upperarm_r': o['clavicle_r']['q']}[name]
                 local = q_slerp(q_mul(q_inv(parent0), o[name]['q']), local, w_k)
             pos, rot, scl = out[name]
             pos.append(unreal.Vector(*row[name]['lp']))
@@ -1037,7 +1123,10 @@ def weapon_aim(anim, spec, aim):
                      'uq': tup_q(w(upper).rotation), 'pp': tup_v(w(parent).translation), 'plp': tup_v(ploc.translation),
                      'pls': tup_v(ploc.scale3d), 'plq': tup_q(ploc.rotation),
                      'ls': tup_v(loc.scale3d), 'want': want, 'face': face, 'torso': [round(c, 5) for c in t],
-                     'face_torso': ft if face else False, 'frame': (right, up, fwd)})
+                     'face_torso': ft if face else False, 'frame': (right, up, fwd),
+                     'up_p': tup_v(w(upper).translation), 'cq': tup_q(w('clavicle' + side).rotation),
+                     'ulp': tup_v(unreal.AnimPoseExtensions.get_bone_pose(pose, upper, unreal.AnimPoseSpaces.LOCAL).translation),
+                     'uls': tup_v(unreal.AnimPoseExtensions.get_bone_pose(pose, upper, unreal.AnimPoseSpaces.LOCAL).scale3d)})
     # Which end of the mesh is the measured tip (a bow: the upper one): one choice for the clip, the end that already
     # points that way more often (the mount's own design).
     axis = lambda q: q_rot(q, q_rot(grip_q, (1.0, 0.0, 0.0)))
@@ -1066,6 +1155,9 @@ def weapon_aim(anim, spec, aim):
             side_axis, side_from = (0.0, 0.0, 1.0 if sz >= 0 else -1.0), 'vote'
     pos, rot, scl, turns, lines = [], [], [], [], []
     fpos, frot, fscl, wrist, face_shift = [], [], [], [], {}
+    # The upper arm keeps the elbow where it was (the game's OmWeaponAim the same).
+    keep_arm = bool(share)
+    upos, urot, uscl = [], [], []
 
     def wrist_need(q_, r_):
         # The wrist's bend and twist (degrees) from its rest to Q_ on the clip's own forearm, before any sharing.
@@ -1230,17 +1322,31 @@ def weapon_aim(anim, spec, aim):
         turns.append(math.degrees(2 * math.acos(min(1.0, abs(sum(a * b for a, b in zip(q, r['q'])))))))
         lines.append([round(c, 5) for c in r['want']])
         pq = r['pq']
+        uq = r['uq']
         if share:
             pq, _, bend, twist = wrist_share(q, pq, r['pp'], r['lp'], hand_rest)
             wrist.append((round(bend, 1), round(twist, 1)))
+            if keep_arm:
+                # The forearm's swing at the elbow (wrist_share) dropped the raised arm 18-31 degrees (佐佐木 Attack2
+                # 2026-11-18, B's arm-raise check; without the aim the arm matched the video within 5): the upper arm
+                # turns at the shoulder instead so the wrist stays where the clip had it, the forearm keeping its turn.
+                wrist0 = v_add(r['pp'], q_rot(r['pq'], r['lp']))
+                elbow_want = v_sub(wrist0, q_rot(pq, r['lp']))
+                r_up = q_between(v_sub(r['pp'], r['up_p']), v_sub(elbow_want, r['up_p']))
+                uq = q_mul(r_up, r['uq'])
+                upos.append(unreal.Vector(*r['ulp']))
+                urot.append(unreal.Quat(*q_mul(q_inv(r['cq']), uq)))
+                uscl.append(unreal.Vector(*r['uls']))
         fpos.append(unreal.Vector(*r['plp']))
-        frot.append(unreal.Quat(*(q_mul(q_inv(r['uq']), pq) if share else r['plq'])))
+        frot.append(unreal.Quat(*(q_mul(q_inv(uq), pq) if share else r['plq'])))
         fscl.append(unreal.Vector(*r['pls']))
         local = q_mul(q_inv(pq), q)
         pos.append(unreal.Vector(*r['lp']))
         rot.append(unreal.Quat(*local))
         scl.append(unreal.Vector(*r['ls']))
     ctrl.open_bracket(unreal.Text('FlowHMR weapon aim'), False)
+    if keep_arm:
+        assert ctrl.set_bone_track_keys(upper, upos, urot, uscl, False), 'could not write the track of ' + upper
     if share:
         assert ctrl.set_bone_track_keys(parent, fpos, frot, fscl, False), 'could not write the track of ' + parent
     assert ctrl.set_bone_track_keys(bone, pos, rot, scl, False), 'could not write the track of ' + bone
