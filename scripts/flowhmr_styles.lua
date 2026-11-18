@@ -164,7 +164,9 @@ M.RETIME_WINDUP={sasaki_kojiro={attack_2=2.0},saika_magoichi={stage_volley=4.17}
 -- One-handed weapon_aim: before the wrist share, the arm round the shoulder-wrist line, the elbow's angle and the wrist kept
 -- (flowhmr_ue_retarget.py wrist_swivel; katana 2026-11-19 A/B: 佐佐木 Attack's right elbow 84 against the video's 169;
 -- Attack2 with it within 2 degrees of the video every key).
-M.WRIST_SWIVEL={sasaki_kojiro=true}
+-- 2026-11-19 katana: off again. 佐佐木 SwallowNest's body went bad over keys 6-18 instead of 9-15 and the delivered Hit
+-- failed (30, 33, 54-60): the elbow carried round the shoulder-wrist line moved the upper arm off the video's in the picture.
+M.WRIST_SWIVEL={}
 M.START_BLEND={sasaki_kojiro={attack=false,critical_3=false,swallow_nest=false},
   -- 2026-11-19 巡檢: weapon_check blend_check (7993e2e1) read key 0 still the idle on these.
   honda_tadakatsu={attack_2=false,attack_3=false,critical_3=false,ability_a07_red_thunder=false,ability_a07_unscathed=false},
