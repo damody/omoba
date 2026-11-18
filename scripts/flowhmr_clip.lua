@@ -464,6 +464,10 @@ function steps.retarget(name)
   local failures={}
   local ref_head=value.hero_ref_head_cm
   local src0,hero0=value.source_probe[tostring(frames[1])],value.hero_probe[tostring(frames[1])]
+  -- The source's standing head height: the above-head margin is 8% of it, not of the frame's own head (真田 Death,
+  -- 長槍 session 2026-11-18: lying on the floor the head is near zero and any hand flipped the test).
+  local src_head=0
+  for _,f in ipairs(frames)do src_head=math.max(src_head,value.source_probe[tostring(f)].Head[3])end
   for _,f in ipairs(frames)do
     local src,dst=value.source_probe[tostring(f)],value.hero_probe[tostring(f)]
     -- Head to the farther foot in 3D: the same body length standing or lying (a death clip ends on the floor). A deep
@@ -474,7 +478,8 @@ function steps.retarget(name)
     -- A two-handed weapon puts the left hand on the shaft (two_hand_fix), so only the right hand follows the source there.
     for _,hand in ipairs(value.two_hand and {'hand_r'} or {'hand_l','hand_r'})do
       -- Only clear cases: a hand within 8% of body height of the head may land either side on a big-headed hero.
-      local clear=math.abs(src[hand][3]-src.Head[3])>0.08*src.Head[3]
+      -- With the head below half its standing height (lying, a deep crouch) up and down say nothing of the pose.
+      local clear=src.Head[3]>0.5*src_head and math.abs(src[hand][3]-src.Head[3])>0.08*src_head
       if clear and (src[hand][3]>src.Head[3])~=(dst[hand][3]>dst.Head[3])then failures[#failures+1]=('frame %d: %s above-head differs'):format(f,hand)end
     end
     local src_drop,dst_drop=src0.pelvis[3]-src.pelvis[3],hero0.pelvis[3]-dst.pelvis[3]
