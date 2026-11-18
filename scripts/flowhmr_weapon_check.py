@@ -43,6 +43,7 @@ ap.add_argument('--reversal-still', type=float, default=0.10, help='Idle / Move 
 ap.add_argument('--reversal', type=float, default=0.15, help='other clips: share of frames whose axis turn reverses the one before (both over 2 degrees, over 120 degrees apart)')
 ap.add_argument('--kind', choices=('auto', 'line', 'bow'), default='auto', help='bow: a curved bow split by the hand, the arrow left out')
 ap.add_argument('--gross', type=float, default=30.0, help='a difference over this from FlowHMR view fails, never undecided (巡檢 2026-11-17)')
+ap.add_argument('--tip-short', type=float, default=0.25, help='a picture line shorter than this share of the clip whole line (90th percentile, times sin of the view) is a piece of the weapon: the painted tip does not pick its tip end')
 ap.add_argument('--interp-gap', type=float, default=30.0, help='two source frames a retimed frame falls between this far apart: looked at, not passed (巡檢 2026-11-19)')
 ap.add_argument('--blend-arm', type=float, default=40.0, help='inside the start blend: an arm raise off by more is looked at (巡檢 2026-11-19)')
 ap.add_argument('--blend-hand', type=float, default=0.24, help='inside the start blend: a hand height off by more (head heights) is looked at (巡檢 2026-11-19)')
@@ -771,6 +772,11 @@ def grip_px_at(ti):
 lines = {k: prop_line(source[source_index(k)], grip_px(k)) for k in picks}
 found = sorted(l_['len'] for l_ in lines.values() if l_)
 usual = found[len(found) // 2] if found else 0.0
+# The weapon's whole length on the picture: the 90th percentile of the clip's lines. A line far shorter than that, for
+# the weapon's turn from the line of sight, is a piece of the blade (katana 2026-11-19, 佐佐木 Attack 0 and 6: the
+# charging blade glints white and only 40 px by the tip is found, against 214 px across): the painted tip then picks
+# an end of that piece and is not the evidence for which end is the tip.
+FULL_LINE = found[min(len(found) - 1, int(0.9 * len(found)))] if found else 0.0
 
 
 def source_angle_at(v):
@@ -1050,7 +1056,10 @@ for k in picks:
             # The picture's line gives the axis; which end is the tip comes from the track's measured pointing when there is
             # one (its tracker follows the hands through the clip), else from the end farther from the grip. gpx alone flipped
             # fast swings where the projected hands fell along the blade (佐佐木 Attack2 6 and 9, katana-mocap 2026-11-17).
-            tc = tip_centroid(source[source_index(k)], line, gpx, person_height_px(k)) if TIP else None
+            _vw = sview if sview is not None else gview
+            line_short = bool(line is not None and FULL_LINE > 0 and line['len'] < a.tip_short
+                              * FULL_LINE * (math.sin(math.radians(_vw)) if _vw is not None else 1.0))
+            tc = tip_centroid(source[source_index(k)], line, gpx, person_height_px(k)) if TIP and not line_short else None
             if line is not None and tc is not None:
                 e0, e1 = line['ends']
                 far, near = (e0, e1) if math.dist(e0, tc) <= math.dist(e1, tc) else (e1, e0)
@@ -1088,6 +1097,8 @@ for k in picks:
             elif tdir is not None:
                 sdir = (tdir + 180.0) % 360.0 if round(source_frame30(k)) in TRACK_FLIPPED else tdir
                 tip_how = 'track (flipped, corrected)' if round(source_frame30(k)) in TRACK_FLIPPED else 'track'
+            if line_short and tip_how:
+                tip_how += ' (short line: painted tip skipped)'
             if gdir is not None and sdir is not None:
                 dd = abs(gdir - sdir) % 360.0
                 tip_diff = round(min(dd, 360.0 - dd), 1)
