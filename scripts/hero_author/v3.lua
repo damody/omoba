@@ -102,6 +102,17 @@ end
 -- The content row of an ability that only the v3 document has (a test hero's every ability, a
 -- hero's `slot = "sub"` ability that swap_abilities brings in): levels, extras and text from the
 -- compiled document. opts.ue: the row's `ue` table (test heroes are UE native-only).
+-- a quoted value of a single rank (a document-wide or template number) repeated to the quoting block's ranks
+-- (om_codegen: every value of a block has its max level's ranks; the tooltip shows one number when they are equal)
+local function fit_ranks(value, n)
+  if value.per == "hero_level" or type(value.ranks) ~= "table" or #value.ranks ~= 1 or (n or 1) <= 1 then return value end
+  local out = {}
+  for k, v in pairs(value) do out[k] = v end
+  out.ranks, out.raw = {}, {}
+  for i = 1, n do out.ranks[i] = value.ranks[1]; out.raw[i] = value.raw and value.raw[1] end
+  return out
+end
+
 function M.ability_row(package, ab, compiled, opts)
   local id = ab.id
   local block = assert(compiled.abilities[id], package .. ": v3 has no compiled ability " .. id)
@@ -129,6 +140,26 @@ function M.ability_row(package, ab, compiled, opts)
     for i, n in ipairs(nums) do widths[i] = n * (bot.line_width_scale or 1) end
     extras.shape_width = widths
     targeting_shape = { kind = "line", width_key = "shape_width" }
+  end
+  -- A text can quote a value of the whole document (shared), a unit template or a status ({shared.hp_gate},
+  -- {b07e_cannon.hp}). The game's catalog carries no owners, so the ability carries the values it quotes, as an
+  -- item does (gen_item_v3.lua; Om.Runtime.TooltipBridgeCatalog: "{shared.hp_gate} has no value", 2026-11-18).
+  local quoted = {}
+  for _, text in pairs(block.text or {}) do
+    for _, piece in ipairs(type(text) == "table" and text.pieces or {}) do
+      local owner = piece.owner and piece.owner ~= id and (compiled.owner_values or {})[piece.owner]
+      if owner then
+        quoted[piece.owner] = quoted[piece.owner] or {}
+        quoted[piece.owner][piece.value] = true
+      end
+    end
+  end
+  for owner, names in pairs(quoted) do
+    block.owner_values = block.owner_values or {}
+    block.owner_values[owner] = {}
+    for _, value in ipairs(compiled.owner_values[owner].values) do
+      if names[value.name] then table.insert(block.owner_values[owner], fit_ranks(value, block.max_level)) end
+    end
   end
   return {
     id = id,

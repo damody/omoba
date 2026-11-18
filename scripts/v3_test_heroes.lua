@@ -265,6 +265,16 @@ end
 
 -- D22: a document whose source.variant is not "current" is another skill set of the hero in
 -- packages/<base>; its package is <base>_<variant> (asai_nagamasa_old, ..._v20).
+-- a quoted value of a single rank (a document-wide or template number) repeated to the quoting block's ranks
+-- (om_codegen: every value of a block has its max level's ranks; the tooltip shows one number when they are equal)
+local function fit_ranks(value, n)
+  if value.per == "hero_level" or type(value.ranks) ~= "table" or #value.ranks ~= 1 or (n or 1) <= 1 then return value end
+  local out = {}
+  for k, v in pairs(value) do out[k] = v end
+  out.ranks, out.raw = {}, {}
+  for i = 1, n do out.ranks[i] = value.ranks[1]; out.raw[i] = value.raw and value.raw[1] end
+  return out
+end
 local VARIANT_LABEL = { old = "舊版", v20 = "2.0" }
 local function variant_of(package, doc)
   local kind = doc.source and doc.source.variant
@@ -315,6 +325,23 @@ local function build(entry)
         for _, st in ipairs(v3b.statuses or {}) do have[st.id] = true end
         v3b.statuses = v3b.statuses or {}
         for _, st in ipairs(block.statuses) do if not have[st.id] then v3b.statuses[#v3b.statuses + 1] = st end end
+        -- the item's statuses quote the item's own values ({item_c06e.root_time}); the catalog has no item owner, so
+        -- the ability carries them (Om.Runtime.TooltipBridgeCatalog, 2026-11-18)
+        local names = {}
+        for _, st in ipairs(block.statuses) do
+          for _, text in pairs(st.text or {}) do
+            for _, piece in ipairs(type(text) == "table" and text.pieces or {}) do
+              if piece.owner == it.id then names[piece.value] = true end
+            end
+          end
+        end
+        if next(names) then
+          v3b.owner_values = v3b.owner_values or {}
+          v3b.owner_values[it.id] = {}
+          for _, value in ipairs(block.values or {}) do
+            if names[value.name] then table.insert(v3b.owner_values[it.id], fit_ranks(value, v3b.max_level)) end
+          end
+        end
       end
     end
   end

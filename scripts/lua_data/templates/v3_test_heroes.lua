@@ -4720,6 +4720,22 @@ local data = {
         },
         kind = "ability",
         max_level = 4,
+        owner_values = {
+          shared = {
+            {
+              name = "hp_gate",
+              ranks = { "10", "10", "10", "10" },
+              raw = { 10240, 10240, 10240, 10240 },
+              unit = "pct",
+            },
+            {
+              name = "shield_ratio",
+              ranks = { "2", "2", "2", "2" },
+              raw = { 2048, 2048, 2048, 2048 },
+              unit = "ratio",
+            },
+          },
+        },
         schema = "3.3",
         source_id = "A24W",
         statuses = {
@@ -4951,6 +4967,22 @@ local data = {
         },
         kind = "ability",
         max_level = 4,
+        owner_values = {
+          shared = {
+            {
+              name = "hp_gate",
+              ranks = { "10", "10", "10", "10" },
+              raw = { 10240, 10240, 10240, 10240 },
+              unit = "pct",
+            },
+            {
+              name = "shield_ratio",
+              ranks = { "2", "2", "2", "2" },
+              raw = { 2048, 2048, 2048, 2048 },
+              unit = "ratio",
+            },
+          },
+        },
         schema = "3.3",
         source_id = "A24E",
         statuses = {
@@ -5178,6 +5210,22 @@ local data = {
         },
         kind = "ability",
         max_level = 4,
+        owner_values = {
+          shared = {
+            {
+              name = "hp_gate",
+              ranks = { "10", "10", "10", "10" },
+              raw = { 10240, 10240, 10240, 10240 },
+              unit = "pct",
+            },
+            {
+              name = "shield_ratio",
+              ranks = { "2", "2", "2", "2" },
+              raw = { 2048, 2048, 2048, 2048 },
+              unit = "ratio",
+            },
+          },
+        },
         schema = "3.3",
         source_id = "A24R",
         statuses = {
@@ -5396,6 +5444,16 @@ local data = {
         },
         kind = "ability",
         max_level = 3,
+        owner_values = {
+          shared = {
+            {
+              name = "shield_ratio",
+              ranks = { "2", "2", "2" },
+              raw = { 2048, 2048, 2048 },
+              unit = "ratio",
+            },
+          },
+        },
         schema = "3.3",
         source_id = "A24T",
         statuses = {
@@ -62907,6 +62965,16 @@ local data = {
         },
         kind = "ability",
         max_level = 4,
+        owner_values = {
+          b07e_cannon = {
+            {
+              name = "hp",
+              ranks = { "1000", "1000", "1000", "1000" },
+              raw = { 1024000, 1024000, 1024000, 1024000 },
+              unit = "hp",
+            },
+          },
+        },
         schema = "3.3",
         source_id = "B07E",
         statuses = {
@@ -67674,6 +67742,16 @@ local data = {
         },
         kind = "ability",
         max_level = 4,
+        owner_values = {
+          item_c06e = {
+            {
+              name = "root_time",
+              ranks = { "2.5", "2.5", "2.5", "2.5" },
+              raw = { 2560, 2560, 2560, 2560 },
+              unit = "s",
+            },
+          },
+        },
         schema = "3.3",
         source_id = "C06E",
         statuses = {
