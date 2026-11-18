@@ -892,7 +892,12 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
     elif exact and src_lines:
         raw = []
         for k, (sd, sn) in enumerate(src_lines):
-            d_ = v_norm(exact[k])
+            # The person's wrists against the axis on the person's own torso (source_aim), both in the source's space; the
+            # axis put on the hero's torso (exact) carries the hero's lean and twist, which are not the person's (長槍
+            # session 2026-11-18: 本多 Attack3 0-12 read the left hand 0.95-1.09 arms off the shaft on the hero's axis,
+            # 0.18-0.34 against the video's own). A spear for now: 雜賀's guns were reviewed in the game with the hero's axis.
+            own = aim and (plan.get('prop_aim') or {}).get('kind') == 'spear' and k < len(aim) and v_len(aim[k][0]) > 1e-6
+            d_ = v_norm(aim[k][0]) if own else v_norm(exact[k])
             off = v_len(v_sub(sd, v_mul(d_, v_dot(sd, d_)))) / max(src_arm, 1e-6) if sn > 1e-6 else 0.0
             x = min(max((off - 0.5) / 0.3, 0.0), 1.0)
             raw.append(1.0 - x * x * (3 - 2 * x))
