@@ -12,8 +12,10 @@ local M = {}
 M.LIMIT = 1.8
 
 -- Heroes whose systems fx_gen.lua builds through M.cap (HDR fix batches, 2026-11-18): 阿松 a34, 長宗我部親泰 c10,
--- 大友宗麟 c12, 柳生宗矩 c24, 上杉謙信 b32, 阿市 c17. Each one also leaves KNOWN_OVER in tests/fx_gen_test.lua.
-M.CAPPED = { a34 = true, c10 = true, c12 = true, c24 = true, b32 = true, c17 = true }
+-- 大友宗麟 c12, 柳生宗矩 c24, 上杉謙信 b32, 阿市 c17 (batches 1-2). Each one also leaves KNOWN_OVER in tests/fx_gen_test.lua.
+M.CAPPED = { a34 = true, c10 = true, c12 = true, c24 = true, b32 = true, c17 = true,
+  -- batch 3: 立花誾千代 c09, 立花宗茂 c11, 龍造寺隆信 c13.
+  c09 = true, c11 = true, c13 = true }
 
 local function lead(expr)
   local first, rest = expr:match("^%s*([%d%.]+)(.*)$")
