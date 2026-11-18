@@ -67742,22 +67742,22 @@ local data = {
         },
         kind = "ability",
         max_level = 4,
-        owner_values = {
-          item_c06e = {
-            {
-              name = "root_time",
-              ranks = { "2.5", "2.5", "2.5", "2.5" },
-              raw = { 2560, 2560, 2560, 2560 },
-              unit = "s",
-            },
-          },
-        },
         schema = "3.3",
         source_id = "C06E",
         statuses = {
           {
             dispel = "basic",
             id = "c06e_trap_root",
+            owner_values = {
+              item_c06e = {
+                {
+                  name = "root_time",
+                  ranks = { "2.5", "2.5", "2.5", "2.5" },
+                  raw = { 2560, 2560, 2560, 2560 },
+                  unit = "s",
+                },
+              },
+            },
             reveal = "public",
             text = {
               en = {

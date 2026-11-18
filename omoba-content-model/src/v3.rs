@@ -130,6 +130,11 @@ pub struct V3Status {
     pub remove_on: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub values: Vec<V3Value>,
+    /// Values of other owners this status's text quotes, by owner id (as V3Block::owner_values): the
+    /// host reads a status as a tooltip entry of its own, so an item's status carries the item's
+    /// values (C06 c06e_trap_root quotes {item_c06e.root_time}).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub owner_values: BTreeMap<String, Vec<V3Value>>,
     #[serde(default)]
     pub text: BTreeMap<String, V3Text>,
 }
@@ -277,6 +282,9 @@ pub fn validate_block(block: &V3Block, kind: &str, max_level: u8) -> Result<(), 
     check_text(&block.text, &names, &owner, true)?;
     for s in &block.statuses {
         let snames = check_values(&s.values, max_level, &format!("{owner} status {}", s.id))?;
+        for (quoted, values) in &s.owner_values {
+            check_values(values, max_level, &format!("{owner} status {} quoted {quoted}", s.id))?;
+        }
         let mut all = names.clone();
         all.extend(snames);
         check_text(&s.text, &all, &format!("{owner} status {}", s.id), false)?;
@@ -344,5 +352,23 @@ mod tests {
             assert!(validate_block(&b, "ability", 2).is_err(), "case {i}");
         }
         assert!(validate_block(&block(), "item", 2).is_err());
+    }
+
+    #[test]
+    fn a_status_carries_the_values_it_quotes() {
+        let mut b = block();
+        b.statuses.push(serde_json::from_value(serde_json::json!({
+            "id": "c17r_mark",
+            "owner_values": {"item_x": [{"name": "root_time", "unit": "s", "ranks": ["2.5", "2.5"], "raw": [2560, 2560]}]},
+            "text": {
+                "zh_TW": {"name": "定身", "body": "定身 {root_time} 秒", "pieces": [{"text": "定身 "}, {"owner": "item_x", "value": "root_time"}, {"text": " 秒"}]},
+                "en": {"name": "Rooted", "body": "Rooted {root_time}", "pieces": [{"text": "Rooted "}, {"owner": "item_x", "value": "root_time"}]}
+            }
+        })).unwrap());
+        validate_block(&b, "ability", 2).unwrap();
+        let json = serde_json::to_value(&b).unwrap();
+        assert_eq!(json["statuses"][0]["owner_values"]["item_x"][0]["raw"][1], 2560);
+        b.statuses[0].owner_values.get_mut("item_x").unwrap()[0].ranks.pop();
+        assert!(validate_block(&b, "ability", 2).is_err(), "a quoted value needs the block's ranks");
     }
 }

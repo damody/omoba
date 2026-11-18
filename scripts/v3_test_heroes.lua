@@ -324,22 +324,27 @@ local function build(entry)
         local have = {}
         for _, st in ipairs(v3b.statuses or {}) do have[st.id] = true end
         v3b.statuses = v3b.statuses or {}
-        for _, st in ipairs(block.statuses) do if not have[st.id] then v3b.statuses[#v3b.statuses + 1] = st end end
         -- the item's statuses quote the item's own values ({item_c06e.root_time}); the catalog has no item owner, so
-        -- the ability carries them (Om.Runtime.TooltipBridgeCatalog, 2026-11-18)
-        local names = {}
+        -- each such status carries them in its owner_values (the host reads a status as an entry of its own;
+        -- Om.Runtime.TooltipBridgeCatalog, 2026-11-18), ranked to the carrying block's max_level
         for _, st in ipairs(block.statuses) do
-          for _, text in pairs(st.text or {}) do
-            for _, piece in ipairs(type(text) == "table" and text.pieces or {}) do
-              if piece.owner == it.id then names[piece.value] = true end
+          if not have[st.id] then
+            local names = {}
+            for _, text in pairs(st.text or {}) do
+              for _, piece in ipairs(type(text) == "table" and text.pieces or {}) do
+                if piece.owner == it.id then names[piece.value] = true end
+              end
             end
-          end
-        end
-        if next(names) then
-          v3b.owner_values = v3b.owner_values or {}
-          v3b.owner_values[it.id] = {}
-          for _, value in ipairs(block.values or {}) do
-            if names[value.name] then table.insert(v3b.owner_values[it.id], fit_ranks(value, v3b.max_level)) end
+            if next(names) then
+              local copy = {}
+              for k, v in pairs(st) do copy[k] = v end
+              copy.owner_values = { [it.id] = {} }
+              for _, value in ipairs(block.values or {}) do
+                if names[value.name] then table.insert(copy.owner_values[it.id], fit_ranks(value, v3b.max_level)) end
+              end
+              st = copy
+            end
+            v3b.statuses[#v3b.statuses + 1] = st
           end
         end
       end
