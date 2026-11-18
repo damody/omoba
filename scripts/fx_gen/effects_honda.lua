@@ -371,7 +371,7 @@ return function(E)
     end
     return L.system({
       name = "NS_gen_a07t_strongest",
-      comment = "A07 戰國最強 (redesign 2026-11-18, w7: no flat dark disc, burnt-crack scorch; w6: floor cracks run out from his feet; w5: body bolts kept on the armour, upright; HDR <= 1.8): once a great bolt crashing on him with a shock ring; then red bolts crawling on his body, burning eyes, rising war aura, dark pulse; loops.",
+      comment = "A07 戰國最強 (redesign 2026-11-18, w8: 4 floor cracks at 0.35 s after the thunder's; w7: no flat dark disc, burnt-crack scorch; w6: floor cracks run out from his feet; w5: body bolts kept on the armour, upright; HDR <= 1.8): once a great bolt crashing on him with a shock ring; then red bolts crawling on his body, burning eyes, rising war aura, dark pulse; loops.",
       props = { "Color Tint = (1.0, 0.06, 0.03, 1.0)", L.BODY_MESH },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-500.0, -500.0, -20.0, 500.0, 500.0, 900.0)",
@@ -402,10 +402,12 @@ return function(E)
         -- w6 (self-check of w5, 771-782: centred on him at a random turn, the cracks ran under his knees as long level
         -- red lines, batch91 輕 2): each crack now lies along its own spoke, centred 270 cm out, so its inner end stays
         -- 60-120 cm from his feet and the 7 read as cracks running out from where he stands.
-        F.shape({ name = "NE_AwakeCracks", comment = "Once: 7 cracks of red light running out on the floor from 60-120 cm round his feet, 300-420 cm long, cooling over 0.9 s.", material = "gen_shape_bolt", face = "axis",
+        -- w8 (acceptance batch105 輕: 775-781 the red thunder's 5 cracks and these 7 piled into one knot): 4 cracks, at
+        -- 0.35 s, as the thunder's fade, so the two sets come one after the other.
+        F.shape({ name = "NE_AwakeCracks", comment = "Once at 0.35 s: 4 cracks of red light running out on the floor from 60-120 cm round his feet, 300-420 cm long, cooling over 0.9 s.", material = "gen_shape_bolt", face = "axis",
           place = "Position Particles.Position = hlsl { float3(cos(Particles.MaterialRandom * 6.2832), sin(Particles.MaterialRandom * 6.2832), 0.0) * 270.0 + float3(0.0, 0.0, 25.0) };",
           spawn = { "Vector Particles.SpriteAlignment = hlsl { float3(cos(Particles.MaterialRandom * 6.2832), sin(Particles.MaterialRandom * 6.2832), 0.0) };", "Vector Particles.SpriteFacing = (0.0, 0.0, 1.0);" },
-          count = 7, at = 0.15, life = { 0.7, 0.95 }, dur = 1.8, from = 300, to = 420, w = 0.16, h = 1.0, color = L.tint(2.4, F.FADE .. " * " .. F.FADE) }),
+          count = 4, at = 0.35, life = { 0.7, 0.95 }, dur = 1.8, from = 300, to = 420, w = 0.16, h = 1.0, color = L.tint(2.4, F.FADE .. " * " .. F.FADE) }),
         L.emitter({ name = "NE_AwakeDust", comment = "Once: 10 rock-dust puffs pushed out low by the strike.", material = "gen_alice_smoke", life = { 0.6, 0.9 }, count = 10,
           at = 0.16, dur = 1.8, sort = -1,
           spawn = { L.pos(0, 0, 20), "ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = 80.0);",

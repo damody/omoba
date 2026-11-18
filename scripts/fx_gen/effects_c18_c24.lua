@@ -61,7 +61,8 @@ return function(E)
     flash = 220, ring = K.radius(550) * 2, flames = 14, flame_r = 160, dur = 1.0 }) end
   -- k3 (acceptance-k76-k2 輕 2): R's floor a burn with a broken edge, deep (0.42) and held, dark-orange cinders on it.
   -- `c20t_transform` (R the oni child awakes) and `c20t_metamorphosis` (R the form, 30 s).
-  E.c20t_transform = function(L) return K.burst(L, { v76 = K.v(V_C20, { ult = true, scorch = true, ground = { 0.42, 0.3, 0.2 }, cinder = { 2.4, 0.8, 0.2 } }), name = "NS_gen_c20t_transform", comment = "C20 R transform: fire column, flash, ring 50 -> 320 cm, flames, 0.8 s.", tint = T_ONI,
+  -- batch105 輕 (acceptance): R's burn and Q's floor were untextured dark discs; R's burn is burnt cracks now, Q draws none.
+  E.c20t_transform = function(L) return K.burst(L, { v76 = K.v(V_C20, { ult = true, scorch = true, ground = { 0.42, 0.3, 0.2 }, cinder = { 2.4, 0.8, 0.2 }, ground_mat = "gen_dark_quake" }), name = "NS_gen_c20t_transform", comment = "C20 R transform: fire column, flash, ring 50 -> 320 cm, flames, 0.8 s.", tint = T_ONI,
     col = ONI, column = { w = 150, h = 460, mat = "gen_flame", life = 0.45 }, flash = 220, ring = 320, flames = 10, dur = 1.0 }) end
   E.c20t_oni = function(L) return K.status(L, { v76 = K.v(V_C20, { ult = true, rays = 260 }), name = "NS_gen_c20t_oni", comment = "C20 R oni form: flames round him, fire halo, embers; loops. No ring (vfx shape inventory 2026-11-12).", tint = T_ONI, col = ONI,
     flames = 10, flame_k = 1.2, motes = { n = 5, up = 160 } }) end

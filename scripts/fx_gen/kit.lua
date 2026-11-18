@@ -633,6 +633,8 @@ end
 -- call passes o.v76 = V (the hero's own look) and gets the 7.6 layers on top of its old ones; without it nothing
 -- changes (items and the other heroes on this kit stay as they were). V:
 --   ground  multiply colour of the floor under it (gen_dark_flat, below 1: scorch brown, frost blue, ...)
+--   ground_mat  the floor layer's material instead of the untextured gen_dark_flat (e.g. gen_dark_quake, burnt cracks;
+--           acceptance batch105: 元親 R, 武藏 Q read as untextured dark discs); no_ground: a status draws no floor layer
 --   ember   material of the lingering motes (default gen_alice_spark), ember_col (default the call's col), ember_k
 --   smoke   colour of the slow smoke an ult leaves (gen_alice_smoke, dark tone of the hero's colour)
 --   light   false: no dynamic light (a hit that lands many times a second)
@@ -689,7 +691,7 @@ local function v76_burst(L, V, size, col, z)
     -- rays in the hero's colour, gone in 3 frames
     F.flare({ name = "NE_VRays", comment = ("Rays %d cm in the hero's colour, back within 3 frames (7.6 peak)."):format(math.floor(rays)), z = z, size = rays, color = rc, k = V.ray_k or 1.0 }),
     -- the floor pressed under it, held then fading (ground)
-    F.dark({ name = "NE_VGround", comment = ("Floor multiplied %d cm under it, held, gone by %.1f s (7.6 ground)."):format(math.floor(ground), ult and 1.2 or 0.8), material = "gen_dark_flat",
+    F.dark({ name = "NE_VGround", comment = ("Floor multiplied %d cm under it, held, gone by %.1f s (7.6 ground)."):format(math.floor(ground), ult and 1.2 or 0.8), material = V.ground_mat or "gen_dark_flat",
       rgb = V.ground or { 0.55, 0.5, 0.5 }, alpha = V.scorch and (V.scorch_alpha or 0.85) or (ult and 0.8 or 0.55), from = ground * (V.scorch and 0.6 or 0.85), to = ground * (V.scorch and 0.65 or 1.0), ease = "out",
       life = V.ground_life or (V.scorch and 1.6 or (ult and 1.2 or 0.8)) }),
     -- motes lingering near it (residual)
@@ -705,7 +707,7 @@ local function v76_burst(L, V, size, col, z)
     -- deep centre and patches scattered round it, held, and dark-orange cinders glowing along that edge
     local F2 = forms()
     e[#e + 1] = F2.shape({ name = "NE_VScorchPatches", comment = ("9 scorch patches %d cm round the centre: the burn's broken edge, held 1.4 s (7.6 ground; k4: smaller and tighter, k3 read as shadows to one side)."):format(math.floor(ground * 0.3)),
-      material = "gen_dark_flat", face = "ground", z = 2, life = V.ground_life or 1.4, count = 9, from = ground * 0.28, to = ground * 0.32, rot = "random", sort = -1,
+      material = V.ground_mat or "gen_dark_flat", face = "ground", z = 2, life = V.ground_life or 1.4, count = 9, from = ground * 0.28, to = ground * 0.32, rot = "random", sort = -1,
       spawn = { ("ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = %s, DiscCoverage = 1.0);"):format(L.num(ground * 0.3)) },
       color = L.rgb(V.ground[1], V.ground[2], V.ground[3], ("%s * %s"):format(L.num(V.scorch_alpha or 0.85), F2.HOLD)) })
     e[#e + 1] = L.ground({ name = "NE_VBurnCracks", comment = "Cracks glowing dark orange in the burn, fading over 1.4 s (k4: the burn reads as burnt, not a hole).", material = "gen_crack",
@@ -741,11 +743,12 @@ function K.v76_status(L, V, o)
     F.shape({ name = "NE_VCore", comment = ("White-hot core %d cm when it lands, 2 frames, once (7.6: a status starts with a peak; redesign 2026-11-17)."):format(math.floor(rays * 0.2)), material = "gen_shape_glow",
       z = z, camera = 50, life = 0.066, count = 1, from = rays * 0.2, to = rays * 0.16, sort = 3, color = c(hot, 1.4, "1.0") }),
     F.flare({ name = "NE_VRays", comment = ("Rays %d cm when it lands, once."):format(math.floor(rays)), z = z, size = rays, color = V.ray_col or col, k = V.ray_k or 0.9 }),
-    F.dark({ name = "NE_VGround", comment = "Floor under the unit multiplied lightly, 140 cm, looping (7.6 ground).", material = "gen_dark_flat", rgb = V.ground or { 0.6, 0.55, 0.55 },
+    F.dark({ name = "NE_VGround", comment = "Floor under the unit multiplied lightly, 140 cm, looping (7.6 ground).", material = V.ground_mat or "gen_dark_flat", rgb = V.ground or { 0.6, 0.55, 0.55 },
       alpha = 0.4, from = V.under or 140, to = V.under or 140, life = 0.1, rate = 10, loop = "Infinite", curve = "1.0" }),
     embers(L, { name = "NE_VEmbers", comment = "Motes wandering off it, 5 a second (7.6 residual).", n = V.rate or 5, loop = true, r = 45, size = { 4, 16 }, speed = { 10, 50 }, up = 70,
       mat = V.ember, col = V.ember_col or col, k = (V.ember_k or 1.6) * 0.9, z = 60, life = { 0.8, 1.2 } }),
   }
+  if V.no_ground then table.remove(e, 3) end -- NE_VGround
   if V.ult then
     -- an ult's form or field: the landing also lights the ground once (0.25 s, not looping) and shakes the air
     e[#e + 1] = F.light({ name = "NE_VLight", comment = "Short light when it lands, once, 0.25 s (7.6 light; never looping).", z = 60, radius = rays * 1.8, life = 0.25,

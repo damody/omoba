@@ -17,7 +17,9 @@ M.CAPPED = { a34 = true, c10 = true, c12 = true, c24 = true, b32 = true, c17 = t
   -- batch 3: 立花誾千代 c09, 立花宗茂 c11, 龍造寺隆信 c13.
   c09 = true, c11 = true, c13 = true,
   -- batch 4: 果心居士 c16, 長宗我部元親 c20, 宮本武藏 c21.
-  c16 = true, c20 = true, c21 = true }
+  c16 = true, c20 = true, c21 = true,
+  -- batch 5: 小早川隆景 c18, 松姬 c19, 加藤清正 c23, 茶茶 c25.
+  c18 = true, c19 = true, c23 = true, c25 = true }
 
 local function lead(expr)
   local first, rest = expr:match("^%s*([%d%.]+)(.*)$")
