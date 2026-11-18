@@ -1611,7 +1611,17 @@ def retarget():
     for side, mesh in (('source_rig', library), ('target_rig', hero)):
         rig = fresh(RIG_DIR, side, unreal.IKRigDefinition, unreal.IKRigDefinitionFactory())
         c = unreal.IKRigController.get_controller(rig)
-        ok = c.set_skeletal_mesh(mesh) and c.apply_auto_generated_retarget_definition() and c.apply_auto_fbik()
+        explicit = plan.get('target_chains') if side == 'target_rig' else None
+        if explicit:
+            # The hero's own chains from its manifest, FK only, as the game's OmCharacterRetarget builds them (MakeRig with
+            # target_chains; 巡檢 2026-11-19: 佐佐木 has them, and the demo's auto chains + FBIK put both elbows 1.3-2.8
+            # degrees off the game's, 6.6 once the wrist share started from the other forearm; 玉子, without them, matched).
+            ok = c.set_skeletal_mesh(mesh) and c.set_retarget_root(explicit['root'])
+            for ch in explicit['chains']:
+                ok = ok and str(c.add_retarget_chain(ch['name'], ch['start'], ch['end'], 'None')) == ch['name']
+            result['target_rig_explicit_chains'] = len(explicit['chains'])
+        else:
+            ok = c.set_skeletal_mesh(mesh) and c.apply_auto_generated_retarget_definition() and c.apply_auto_fbik()
         chains = c.get_retarget_chains()
         assert ok and len(chains) >= 8, f'auto characterization failed for {mesh.get_path_name()} ({len(chains)} chains)'
         rigs[side] = rig

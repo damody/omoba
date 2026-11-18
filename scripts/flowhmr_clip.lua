@@ -476,6 +476,11 @@ function steps.retarget(name)
   local src_=styles_.TWOHAND_SRC[hero]
   if plan.weapon and src_ then plan.two_hand_src_spacing=src_.spacing or nil;plan.two_hand_src_pole=src_.pole or nil
     plan.two_hand_shoulder_share=src_.shoulder or nil;plan.two_hand_reach_match=src_.reach or nil end
+  -- The hero's own retarget chains (its manifest's retarget, FK only): the game's OmCharacterRetarget builds the target rig
+  -- from them where they exist (character_retarget.lua target_chains), so the demo does too (巡檢 2026-11-19: 佐佐木 Hit's
+  -- elbows 1.3-6.6 degrees off the game with the demo's auto chains + FBIK).
+  local manifest_=p.join(HEROES,hero,'manifest.json')
+  if p.is_file(manifest_)then local rt_=j.read(manifest_).retarget;if type(rt_)=='table'and rt_.chains then plan.target_chains=rt_ end end
   -- --two-hand-turn 0|90|180|270: pin the source's quarter turn instead of the per-clip vote (flowhmr_ue_retarget.py).
   if options['--two-hand-turn']then
     local turn=assert(tonumber(options['--two-hand-turn']),'--two-hand-turn takes degrees')
