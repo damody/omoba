@@ -15,7 +15,9 @@ M.LIMIT = 1.8
 -- 大友宗麟 c12, 柳生宗矩 c24, 上杉謙信 b32, 阿市 c17 (batches 1-2). Each one also leaves KNOWN_OVER in tests/fx_gen_test.lua.
 M.CAPPED = { a34 = true, c10 = true, c12 = true, c24 = true, b32 = true, c17 = true,
   -- batch 3: 立花誾千代 c09, 立花宗茂 c11, 龍造寺隆信 c13.
-  c09 = true, c11 = true, c13 = true }
+  c09 = true, c11 = true, c13 = true,
+  -- batch 4: 果心居士 c16, 長宗我部元親 c20, 宮本武藏 c21.
+  c16 = true, c20 = true, c21 = true }
 
 local function lead(expr)
   local first, rest = expr:match("^%s*([%d%.]+)(.*)$")
