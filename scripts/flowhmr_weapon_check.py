@@ -1121,8 +1121,14 @@ for k in picks:
     else:
         status = 'no_source_line' if line is None else ('ambiguous' if line['ambiguous'] else ('partial' if partial else
                  ('pass' if hi <= lim else ('fail' if lo > lim else 'view_sensitive'))))
+    # 改比 3D 要有佐證 (巡檢 2026-11-19, katana 佐佐木 SwallowNest 21: the track's line on the thigh read 3 degrees off the
+    # lens while the picture showed the blade across): the source picture's own line, or the track's grip found on the
+    # line, must back the track's 3D axis. Neither: the frame is not judged in 3D, it is unverified.
+    _ti_eo = round(source_frame30(k))
+    end_on_backed = bool((line is not None and not line['ambiguous'])
+                         or (GRIP_ROWS and _ti_eo < len(GRIP_ROWS) and GRIP_ROWS[_ti_eo].get('grip_on_line')))
     if end_on:
-        status = 'end_on_pass' if abs(gview - sview) <= a.limit else 'fail'
+        status = ('end_on_pass' if abs(gview - sview) <= a.limit else 'fail') if end_on_backed else 'end_on_unverified'
     tip_reversed = bool(tip_diff is not None and tip_diff > 90.0 and not tip_uncertain)
     if tip_reversed:
         status = 'fail'
@@ -1383,7 +1389,7 @@ for k in picks:
             ux, uy = math.cos(math.radians(sa)), -math.sin(math.radians(sa))
             cv2.line(right, (int(mx - ux * half), int(my - uy * half)), (int(mx + ux * half), int(my + uy * half)), (0, 220, 0), 2)
     tile = np.hstack([left, np.full((H, 6, 3), 40, np.uint8), right])
-    colour = {'pass': (60, 200, 60), 'fail': (60, 60, 255), 'ambiguous': (0, 200, 255), 'partial': (0, 200, 255), 'view_sensitive': (0, 200, 255), 'no_source_line': (160, 160, 160), 'recoil': (200, 160, 60), 'weapon_dropped': (160, 160, 160), 'pass_view': (140, 220, 140), 'end_on_pass': (140, 220, 140), 'interp_check': (0, 200, 255)}[status]
+    colour = {'pass': (60, 200, 60), 'fail': (60, 60, 255), 'ambiguous': (0, 200, 255), 'partial': (0, 200, 255), 'view_sensitive': (0, 200, 255), 'no_source_line': (160, 160, 160), 'recoil': (200, 160, 60), 'weapon_dropped': (160, 160, 160), 'pass_view': (140, 220, 140), 'end_on_pass': (140, 220, 140), 'interp_check': (0, 200, 255), 'end_on_unverified': (0, 200, 255)}[status]
     tile = cv2.copyMakeBorder(tile, 6, 6, 6, 6, cv2.BORDER_CONSTANT, value=colour)
     pil = Image.fromarray(cv2.cvtColor(np.vstack([np.zeros((64, tile.shape[1], 3), np.uint8), tile]), cv2.COLOR_BGR2RGB))
     dr = ImageDraw.Draw(pil)
@@ -1393,6 +1399,8 @@ for k in picks:
                'end_on_pass': (f'【注意】正對鏡頭，改比 3D（遊戲 {gview:.0f}°、原片 {sview:.0f}°）通過；刀尖 遊戲'
                                f'{"朝鏡頭" if g_toward == "toward" else "背向"}／原片{"朝鏡頭" if s_toward == "toward" else "背向"}') if end_on else '',
                'pass_view': f'【注意】視角下通過（FlowHMR 視角 ≤{a.limit:g}°，±{a.view_spread}° 內有超過）',
+               'end_on_unverified': (f'【未確認】追蹤說正對鏡頭（遊戲 {gview:.0f}°、原片 {sview:.0f}°），但原片找不到畫面線、追蹤握點也不在線上，不改比 3D'
+                                     if end_on else ''),
                'interp_check': (f'【需目視】原片落在第 {interp[1][0]}～{interp[2][0]} 格之間，兩格角度差 {interp_gap:.0f}°（>{a.interp_gap:g}°），不自動判過'
                                 if interp else '')}[status]
     if disagrees:
@@ -1688,7 +1696,7 @@ for r_ in rows:
                 r_['body_over'] = [nm_ for nm_ in r_['body_over'] if nm_ not in r_['body_release_skipped']]
         r_['body_bad'] = bool(k_ >= BLEND_OUT and r_['body_over'])
 fails = [r for r in rows if r['status'] == 'fail']
-unsure = [r for r in rows if r['status'] in ('ambiguous', 'partial', 'view_sensitive', 'no_source_line', 'interp_check')]
+unsure = [r for r in rows if r['status'] in ('ambiguous', 'partial', 'view_sensitive', 'no_source_line', 'interp_check', 'end_on_unverified')]
 summary = {'clip': a.name, 'hero': a.hero, 'limit_deg': a.limit, 'checked': len(rows),
            'passed': sum(1 for r in rows if r['status'] in ('pass', 'pass_view', 'end_on_pass')),
            'end_on_frames': [r['clip_frame'] for r in rows if r['status'] == 'end_on_pass'],
@@ -2007,6 +2015,7 @@ if summary['weapon_dropped_frames']:
 summary['source_line_at_edge_frames'] = [r['clip_frame'] for r in rows if r.get('source_line_at_edge')]
 if summary['source_line_at_edge_frames']:
     _manual.append(f"原片武器出畫（第 {'、'.join(str(x) for x in summary['source_line_at_edge_frames'])} 格不量長度和握點）：逐格目視確認長度和握點與遊戲一致")
+summary['end_on_unverified_frames'] = [r['clip_frame'] for r in rows if r['status'] == 'end_on_unverified']
 summary['interp_check_frames'] = [r['clip_frame'] for r in rows if r['status'] == 'interp_check']
 summary['interp_frames'] = sum(1 for r in rows if r.get('source_interp'))
 if summary['interp_check_frames']:
