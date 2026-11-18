@@ -640,6 +640,9 @@ function steps.add_to_game()
     -- (flowhmr_ue_retarget.py weapon_aim); omfue OmWeaponAim turns the game clip's weapon hand the same way (2026-11-17).
     if not added[#added].two_hand and not options['--no-weapon-aim']then
       local rt=p.join(WORK,'retargeted',clip..'-'..hero..'.json')
+      -- A clip retargeted two-handed carries no weapon_aim: added one-handed it kept FlowHMR's own wrist (火槍 session
+      -- 2026-11-18: 雜賀 Move's gun 30-40 degrees low in the game, its retarget run without --one-hand).
+      assert(not(p.is_file(rt)and j.read(rt).two_hand),clip..' was retargeted two-handed but is added one-handed: retarget it again with --one-hand')
       local aim=p.is_file(rt)and j.read(rt).weapon_aim
       if type(aim)=='table'and type(aim.torso)=='table'and #aim.torso>1 then
         local w=assert(weapon_spec(hero,set_of[clip]),hero..' has no weapon')
