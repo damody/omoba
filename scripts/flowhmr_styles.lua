@@ -167,7 +167,7 @@ M.START_BLEND={sasaki_kojiro={critical_3=0},honda_tadakatsu={attack_3=false}}
 -- clips' weapons moved past 3 degrees and 3 turned end over end). 本多 Attack3's unbounded camera stood 0.62 m under the
 -- floor looking up 21 degrees, and the spear's lean came out of it. A clip turned on is accepted only when the weapon check,
 -- the body pose and lhcmp pass and its tip is seen frame by frame not to turn round.
-M.CAM_CONSTRAINED={Fh_HondaTadakatsu_Attack3=true,Fh_AsaiNagamasa_Critical3=true,Fh_AsaiNagamasa_SkyFang=true}
+M.CAM_CONSTRAINED={Fh_HondaTadakatsu_Attack3=true,Fh_AsaiNagamasa_Critical3=true,Fh_AsaiNagamasa_SkyFang=true,Fh_SanadaYukimura_Cast=true,Fh_HondaTadakatsu_Critical2=true,Fh_SanadaYukimura_Hit=true}
 -- 雜賀 critical r2 kneels by frame 34 and the trim stopped there, before the shot at 89.
 -- 佐佐木 cast r1 (綠刀重拍 2026-11-18): the free hand is out by capture frame 36 and held till about 108; the trim cut it at 41,
 -- before the arm was all the way out (巡檢 sent it back). 0-52 ends on the open hand held out.
