@@ -392,3 +392,29 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
 - 淺井 Critical（g2）、Critical3（g3）、FangSlash（g2）、EndlessFang（g1）、Hit（g3）已重拍（刀長約身高 60%，協調者同意，見側邊筆記 grok-reshoots.md 第 7～17 列），原片備份在 target/flowhmr/land/katana2h-dev/reshoot/orig/。all10 未鏡像時 Hit 22/23、0 格失敗，其餘仍有失敗格；等 all11。
 - Attack3、Critical2、伊達 Attack2：retarget 雙手刀軸問題，武器動補 session 待修。
 - 都還沒 add-to-game：add-to-game 要列出全部片，所以等該英雄要進遊戲的片都過關再一起匯入。伊達 Run 是合成片，沒有原片可以比，先不交付。
+
+### 雜賀孫市：左手照原片、指定放手格、Death 重拍，已進遊戲（2026-11-18 晚）
+- **左手握法**（巡檢 a2507a4d／omfue d45a4cb9）：
+  - 雜賀在 `flowhmr_styles.lua` 的 `TWOHAND_SRC` 設 spacing＋pole：左手握點照原片兩手間距，左肘方向照原片。add-to-game 帶 left_t／left_pole，OmTwoHandGrip 照用。
+  - 只開 spacing 不夠：AimIdle 10 格全不過，Attack 有 11 格不過，比 HEAD 原本的 6 格還多，因為手肘仍然下垂、前臂翻錯邊。
+  - 長槍（本多、真田）開 pole 會讓左上臂偏 7～21°，所以開關照英雄設定，不做全域預設。
+- **放手格**（`LEFT_RELEASE`／`WEAPON_DROP`，原片 30fps）：
+  - 從原片逐格取樣圖量出。
+  - Cast {20,60}。
+  - SaikaCorps {95,134}：鏡像片，遊戲左手對應原片右手。
+  - Death 左手 {21,166}，掉槍格 27。第 27 格起遊戲隱藏武器，檢查不比對武器，要逐格目視確認身體沒有一直抱著槍。
+- **Death 重拍 r1**（協調者 local_73997f2a 同意，超出雜賀額度 1 次）：
+  - 舊片在 3 格內從跪姿翻成側躺，FlowHMR 估成趴平，第 54～60 格全身姿勢不符。全身姿勢不符不能人工放行。
+  - 新片：側面，槍先掉到地上，人慢慢跪下、趴平。舊片在 `target/flowhmr/old-takes/saika-20261118/`。
+- **機位**：Death 的機位本來就對。輪廓最吻合的視角是 340°。對原片靜照時，片段格要先換成原片 30fps 的格號，再乘 0.8 換成 Grok 24fps 的影格，不能直接拿 30fps 的格號取。
+- **槍大小**：
+  - 綠槍片原本只量到 0.23～0.27，原因是量測的形態學開運算把又寬又綠的槍托濾掉了。B 改成量整把上色的槍（52b462a9），修好後是 0.41～0.52。
+  - 英雄基準用 weapon-groups 的 0.50，遊戲 0.511，差 +2%。遊戲槍長維持 0.44。
+- **結果**（逐格表在 `target/驗收影片/持刀診斷/雜賀孫市/逐格檢查_final/`）：
+  - 遊戲有播的 15 支四項全過，並排影片在 `target/驗收影片/武器動補/`：AimAttack、AimCritical、AimIdle、Attack、Attack3、Cast、Critical、Death、Hit、Idle、Move、SaikaCorps、StageAttack、StageIdle、StageVolley。
+  - add-to-game 20 支：omfue e1341ff7，主 repo 7dbf8517。
+- **還在修**（影片在 `target/flowhmr/未過驗收/`）：
+  - SniperMode：第 12～33 格舉臂比原片少約 22°，巡檢待辦。
+  - ThreeStage：不綁定，第 15～30 格左前臂不符。
+  - Attack2、Critical2、Critical3：不綁定，用現有資料匯入。
+  - 遊戲片段和 diag 的左手還沒做畫面比對，要先有能套 runtime OmTwoHandGrip 的渲染工具。
