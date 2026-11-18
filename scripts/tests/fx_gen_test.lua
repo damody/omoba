@@ -213,10 +213,10 @@ local hdr=require('fx_gen.hdr_check')
 local KNOWN_OVER={
   a01=true,a02=true,a03=true,a04=true,a05=true,a06=true,a08=true,a09=true,a10=true,a11=true,a12=true,a13=true,a14=true,a15=true,a16=true,
   a17=true,a18=true,a19=true,a20=true,a21=true,a22=true,a23=true,a24=true,a25=true,a26=true,a27=true,a28=true,a29=true,a30=true,a31=true,
-  a32=true,a33=true,a34=true,a35=true,a36=true,b02=true,b03=true,b05=true,b06=true,b07=true,b09=true,b10=true,b11=true,b12=true,b13=true,
+  a32=true,a33=true,a35=true,a36=true,b02=true,b03=true,b05=true,b06=true,b07=true,b09=true,b10=true,b11=true,b12=true,b13=true,
   b14=true,b15=true,b16=true,b17=true,b18=true,b19=true,b20=true,b21=true,b22=true,b23=true,b24=true,b25=true,b26=true,b27=true,b28=true,
-  b29=true,b30=true,b31=true,b32=true,b33=true,b34=true,b35=true,b36=true,c01=true,c02=true,c03=true,c04=true,c05=true,c06=true,c07=true,
-  c08=true,c09=true,c10=true,c11=true,c12=true,c13=true,c14=true,c16=true,c17=true,c18=true,c19=true,c20=true,c21=true,c23=true,c24=true,
+  b29=true,b30=true,b31=true,b33=true,b34=true,b35=true,b36=true,c01=true,c02=true,c03=true,c04=true,c05=true,c06=true,c07=true,
+  c08=true,c09=true,c11=true,c13=true,c14=true,c16=true,c18=true,c19=true,c20=true,c21=true,c23=true,
   c25=true}
 local ini_tints=hdr.ini_tints(ini)
 local hdr_over={}

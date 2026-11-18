@@ -6,9 +6,14 @@
 -- M.scan(text, tints) -> worst channel of one .dfs text.
 -- M.ini_tints(ini_text) -> { system = { {r, g, b}, ... } } from DefaultGame.ini cue rows.
 -- M.LIMIT = 1.8.
+-- M.cap(text, tints) -> the text with every colour over the limit scaled down whole, for the heroes in M.CAPPED.
 local M = {}
 
 M.LIMIT = 1.8
+
+-- Heroes whose systems fx_gen.lua builds through M.cap (HDR fix batches, 2026-11-18): 阿松 a34, 長宗我部親泰 c10,
+-- 大友宗麟 c12, 柳生宗矩 c24, 上杉謙信 b32, 阿市 c17. Each one also leaves KNOWN_OVER in tests/fx_gen_test.lua.
+M.CAPPED = { a34 = true, c10 = true, c12 = true, c24 = true, b32 = true, c17 = true }
 
 local function lead(expr)
   local first, rest = expr:match("^%s*([%d%.]+)(.*)$")
@@ -35,6 +40,17 @@ local function args(list)
   end
   parts[#parts + 1] = table.concat(cur)
   return parts
+end
+
+-- One channel's value: User.Tint.x * k with the strongest tint, else the leading literal product, else nil.
+function M.channel(part, i, tints)
+  local k = part:match("^%s*User%.Tint%.[rgb]%s*%*%s*([%d%.]+)")
+  if k and tonumber(k) then
+    local v = 0.0
+    for _, c in ipairs(tints) do v = math.max(v, c[i] * tonumber(k)) end
+    return v
+  end
+  return lead(part)
 end
 
 function M.ini_tints(ini)
@@ -67,14 +83,7 @@ function M.scan(text, tints)
         for i = 1, 3 do
           local part = parts[i]
           if part then
-            local k = part:match("^%s*User%.Tint%.[rgb]%s*%*%s*([%d%.]+)")
-            local v
-            if k and tonumber(k) then
-              v = 0.0
-              for _, c in ipairs(tints) do v = math.max(v, c[i] * tonumber(k)) end
-            else
-              v = lead(part)
-            end
+            local v = M.channel(part, i, tints)
             if v and v > worst then worst = v end
           end
         end
@@ -82,6 +91,65 @@ function M.scan(text, tints)
     end
   end
   return worst
+end
+
+local function fmt(v)
+  local t = ("%.4f"):format(v):gsub("0+$", "")
+  if t:sub(-1) == "." then t = t .. "0" end
+  return t
+end
+
+-- M.cap(text, tints) -> text with every particle colour over the limit scaled down as a whole (all three channels by
+-- the same factor, so the hue stays and nothing turns grey) until its strongest channel is M.LIMIT. A channel is
+-- "User.Tint.x * k" (k scaled), a leading literal product (the product scaled) or any other expression (multiplied).
+function M.cap(text, tints)
+  if not tints then
+    local r, g, b = text:match("Color Tint = %(([%d%.]+), ([%d%.]+), ([%d%.]+)")
+    tints = { r and { tonumber(r), tonumber(g), tonumber(b) } or { 1.0, 1.0, 1.0 } }
+  end
+  local out, start = {}, 1
+  while true do
+    local s = text:find("Emitter NE_", start + 1, true)
+    local block = text:sub(start, (s or 0) - 1)
+    if not block:find("LightRadius", 1, true) then
+      block = block:gsub("(Particles%.Color = hlsl { float4%()([^\n]*)(%) };)", function(head, list, tail)
+        local parts = args(list)
+        if #parts < 4 then return nil end
+        local worst = 0.0
+        for i = 1, 3 do
+          local v = M.channel(parts[i], i, tints)
+          if v and v > worst then worst = v end
+        end
+        if worst <= M.LIMIT + 1e-9 then return nil end
+        local f = M.LIMIT / worst
+        for i = 1, 3 do
+          local part = parts[i]
+          local pre, k, rest = part:match("^(%s*User%.Tint%.[rgb]%s*%*%s*)([%d%.]+)(.*)$")
+          if k and tonumber(k) then
+            parts[i] = pre .. fmt(tonumber(k) * f) .. rest
+          else
+            local sp, lit, more = part:match("^(%s*)([%d%.]+)(.*)$")
+            if lit and tonumber(lit) then
+              local v = tonumber(lit)
+              while true do
+                local k2, tail2 = more:match("^%s*%*%s*([%d%.]+)(.*)$")
+                if not k2 or not tonumber(k2) then break end
+                v, more = v * tonumber(k2), tail2
+              end
+              parts[i] = sp .. fmt(v * f) .. more
+            else
+              parts[i] = " " .. fmt(f) .. " * (" .. part:gsub("^%s+", "") .. ")"
+            end
+          end
+        end
+        return head .. table.concat(parts, ",") .. tail
+      end)
+    end
+    out[#out + 1] = block
+    if not s then break end
+    start = s
+  end
+  return table.concat(out)
 end
 
 return M
