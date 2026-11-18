@@ -161,7 +161,12 @@ M.RETIME_WINDUP={sasaki_kojiro={attack_2=2.0},saika_magoichi={stage_volley=4.17}
 -- length, so a number cannot shorten it), the game's own 0.1 s blend-in covers the idle. 本多 Attack3 starts with both fists on
 -- the spear raised for the downward thrust: the 6-frame ease from the idle (28 degrees off) kept the left hand off the
 -- measured shaft, read as let go over keys 0-9 (長槍 session 2026-11-18).
-M.START_BLEND={sasaki_kojiro={attack=false,critical_3=false,swallow_nest=false},honda_tadakatsu={attack_3=false}}
+M.START_BLEND={sasaki_kojiro={attack=false,critical_3=false,swallow_nest=false},
+  -- 2026-11-19 巡檢: weapon_check blend_check (7993e2e1) read key 0 still the idle on these.
+  honda_tadakatsu={attack_2=false,attack_3=false,critical_3=false,ability_a07_red_thunder=false,ability_a07_unscathed=false},
+  kojima_sadaoki={ability_b27_mighty_strike=false},murakami_yoshikiyo={attack=false,ability_b29_quake_axe=false},
+  saika_magoichi={attack=false,attack_2=false,attack_3=false,critical=false,ability_b01_saika_corps=false},
+  sanada_yukimura={attack_3=false,critical_3=false},tamako={attack=false}}
 -- Clips whose prop track fits the camera with physical bounds (flowhmr_prop_track.py --constrained-camera: 0.45-1.15 of the
 -- person's height above the floor). By clip, never for one already accepted (巡檢 2026-11-18: refitted so, 11 of 23 accepted
 -- clips' weapons moved past 3 degrees and 3 turned end over end). 本多 Attack3's unbounded camera stood 0.62 m under the
