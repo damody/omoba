@@ -44,7 +44,9 @@ ap.add_argument('--reversal', type=float, default=0.15, help='other clips: share
 ap.add_argument('--kind', choices=('auto', 'line', 'bow'), default='auto', help='bow: a curved bow split by the hand, the arrow left out')
 ap.add_argument('--gross', type=float, default=30.0, help='a difference over this from FlowHMR view fails, never undecided (巡檢 2026-11-17)')
 ap.add_argument('--min-pass', type=float, default=10 / 13, help='share of checked frames that must pass for the clip to pass (玉子的標準 10/13)')
-ap.add_argument('--soft-max', type=float, default=1 / 3, help='largest share of pass_view + picture-disagreed frames for the clip to pass (巡檢 2026-11-17)')
+ap.add_argument('--soft-max', type=float, default=1 / 3, help='largest share of pass_view + picture-disagreed frames for the clip to pass (巡檢 2026-11-17); '
+                'also of those and the unsure frames together (巡檢 2026-11-18)')
+ap.add_argument('--size-pool-min', type=int, default=3, help='clips of the hero with a measured length before their median decides the size')
 ap.add_argument('--prop-color', default=None, help='the source prop colour: wood (H 4-24), green (a lime-green re-shoot '
                 'blade, H 30-60 S>=80), or H_LO,H_HI,S_MIN (OpenCV HSV); the dummy is still found by wood (使用者 2026-11-17 改刀色重拍)')
 ap.add_argument('--end-on', type=float, default=20.0, help='a prop this close to the line of sight (degrees) in both game and source is compared in 3D')
@@ -1046,6 +1048,45 @@ if _grip_inside:
     size['grip_pass'] = abs(size['grip_off']) <= a.grip_tol
     if not size['grip_pass']:
         reasons.append(f"握點不符：遊戲握在離尾端 {size['game_grip_share']:.0%}，原片 {size['source_grip_share']:.0%}（差 {size['grip_off']:+.0%}，上限 ±{a.grip_tol:.0%}）")
+# The size belongs to the hero's weapon, not to one clip (katana2h's proposal, B 2026-11-18): one clip's length scatters
+# with the angle and with how much of the hilt the fist hides (伊達/淺井 0.456-0.594 over their clips). Every clip that
+# measured a length (three frames at least) is kept per hero in target/flowhmr/size_pool/<hero>.json, and the hero's
+# number (below) decides the size for every clip of the hero; the clip's own is kept as clip_size_pass.
+_pool_path = os.path.join(ROOT, 'target', 'flowhmr', 'size_pool', f'{a.hero}.json')
+try:
+    _pool = json.load(open(_pool_path, encoding='utf-8'))
+except (OSError, ValueError):
+    _pool = {}
+if size['source_ratio'] is not None:
+    _pool[a.name] = {'source_ratio': size['source_ratio'], 'frames': size['frames'], 'judged_alone': size['size_pass'] is not None,
+                     'frame_ratios': [round(x / SRC_HEAD, 3) for x in _lens]}
+    os.makedirs(os.path.dirname(_pool_path), exist_ok=True)
+    _tmp = _pool_path + f'.{os.getpid()}.tmp'
+    json.dump(_pool, open(_tmp, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    os.replace(_tmp, _pool_path)
+# A hidden hilt or a gun aimed at the camera only shortens the line (雜賀 StageAttack 0.19 against Death 0.57), so the
+# clips' median reads short (B 2026-11-18: 雜賀 +25%, 佐佐木 +10% off by it), and even the frames pooled read 雜賀 +11%
+# where Death, the one clip that shows the whole gun, reads -10%. The clips judged on their own decide (their median);
+# with none, the 90th percentile over every frame of the hero's clips, three clips at least.
+_alone = [v['source_ratio'] for v in _pool.values() if v.get('judged_alone')]
+_hr = _how = None
+if _alone:
+    _hr, _how = float(np.median(_alone)), f'{len(_alone)} 支可單獨判的片的中位數'
+elif len(_pool) >= a.size_pool_min:
+    _hr = float(np.percentile([x for v in _pool.values() for x in v.get('frame_ratios', [v['source_ratio']])], 90))
+    _how = f'{len(_pool)} 支片所有格的 90 百分位'
+if _hr and size['game_ratio']:
+    size['hero'] = {'clips': len(_pool), 'judged_alone_clips': len(_alone), 'frames': sum(len(v.get('frame_ratios', [0])) for v in _pool.values()),
+                    'source_ratio': round(_hr, 3), 'how': _how,
+                    'source_ratio_range': [min(v['source_ratio'] for v in _pool.values()), max(v['source_ratio'] for v in _pool.values())],
+                    'ratio_off': round(size['game_ratio'] / _hr - 1.0, 3)}
+    size['hero']['size_pass'] = abs(size['hero']['ratio_off']) <= a.size_tol
+    if size['size_pass'] is False:
+        reasons.remove(next(x for x in reasons if x.startswith('武器大小不符')))
+    size['clip_size_pass'] = size['size_pass']
+    size['size_pass'] = size['hero']['size_pass']
+    if not size['size_pass']:
+        reasons.append(f"武器大小不符（英雄{_how}）：遊戲 長/頭高 {size['game_ratio']:.2f}，原片 {_hr:.2f}（差 {size['hero']['ratio_off']:+.0%}，上限 ±{a.size_tol:.0%}）")
 summary['size'] = size
 
 
@@ -1157,6 +1198,12 @@ if summary['passed'] < a.min_pass * len(rows) - 1e-9:
     reasons.append(f"通過 {summary['passed']}/{len(rows)} 未達 {a.min_pass:.0%}")
 if len(soft) > a.soft_max * len(rows) + 1e-9:
     reasons.append(f"視角下通過＋畫面不一致 {len(soft)} 格，超過 {a.soft_max:.0%}（{soft}），要人工看並排影片或修追蹤")
+# Soft passes and unsure frames are both frames nothing confirmed (巡檢 2026-11-18, 伊達 Attack3: three soft and three
+# unsure, 7/13 clean): together they too stay within --soft-max.
+_unver = sorted(set(soft) | set(summary['unsure_frames']))
+summary['unverified_frames'] = _unver
+if len(soft) <= a.soft_max * len(rows) + 1e-9 and len(_unver) > a.soft_max * len(rows) + 1e-9:
+    reasons.append(f"未確認格（軟格＋待確認）{len(_unver)} 格，超過 {a.soft_max:.0%}（{_unver}），要人工看並排影片或修追蹤")
 summary.update({'prop_colors': {'shaft': SHAFT, 'tip': TIP, 'from': 'arg' if a.prop_color is not None else ('json' if _COLORS else 'wood')}, 'soft_frames': soft, 'clip_pass': not reasons, 'clip_reasons': reasons, 'source_video': SOURCE_VIDEO})
 json.dump({'summary': summary, 'rows': rows}, open(os.path.join(a.out, f'{a.name}_檢核.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 print(f"weapon check {a.name}: {summary['passed']}/{len(rows)} pass (at FlowHMR's view only: {summary['passed_at_view_frames']}), fail {summary['failed_frames']}, unsure {summary['unsure_frames']}, "
