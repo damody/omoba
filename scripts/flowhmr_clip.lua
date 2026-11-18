@@ -466,6 +466,9 @@ function steps.retarget(name)
       for _,k in ipairs(keys_where(function(s)return s>=span[1]and s<=span[2]end))do plan.left_release_keys[#plan.left_release_keys+1]=k end
     end
   end
+  -- The left fist's spacing and elbow side from the captured person, by hero (styles.TWOHAND_SRC).
+  local src_=styles_.TWOHAND_SRC[hero]
+  if plan.weapon and src_ then plan.two_hand_src_spacing=src_.spacing or nil;plan.two_hand_src_pole=src_.pole or nil end
   -- --two-hand-turn 0|90|180|270: pin the source's quarter turn instead of the per-clip vote (flowhmr_ue_retarget.py).
   if options['--two-hand-turn']then
     local turn=assert(tonumber(options['--two-hand-turn']),'--two-hand-turn takes degrees')

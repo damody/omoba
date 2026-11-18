@@ -173,6 +173,12 @@ M.WEAPON_DROP={Fh_SaikaMagoichi_Death=27}
 -- hand leaves the gun at 20 and stays out past 50; SaikaCorps (mirrored: the game's left) leaves the stock by 96, is
 -- raised 99-132 and back on it at 135.
 M.LEFT_RELEASE={Fh_SaikaMagoichi_Cast={{20,60}},Fh_SaikaMagoichi_SaikaCorps={{95,134}},Fh_SaikaMagoichi_Death={{21,166}}}
+-- The two-handed left fist from the captured person, by hero (flowhmr_ue_retarget.py two_hand_fix; the game's OmTwoHandGrip
+-- LeftT / LeftPoles): spacing = the hands as far apart as the person's, pole = the left elbow bent the person's way. Not a
+-- global default (2026-11-18): 雜賀 passes only with both (火槍 session: spacing alone flipped the forearm, Attack 0.92 off),
+-- while the pole turned 本多 / 真田's left upper arm 7-21 degrees further off the video (長槍 A/B, spear-ab-src-spacing.md).
+-- OM_TWOHAND_SRC_SPACING=1 / OM_TWOHAND_SRC_POLE=1 turn either on for any hero (A/B runs).
+M.TWOHAND_SRC={saika_magoichi={spacing=true,pole=true}}
 -- The strike's capture frame where the hand speed picks the wrong moment (flowhmr_to_library --retime-key): a gun's
 -- shot (the recoil), a bow's release. Read off each video (30 fps frames of the FlowHMR transcode).
 -- 2026-11-16 Grok 重拍：雜賀的火光（影片 24 fps 第 79／67／53 格 ×1.25）；玉子是合成放箭的第一格（M.RELEASE）。

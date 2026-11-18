@@ -978,7 +978,12 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
     # Behind OM_TWOHAND_SRC_SPACING until checked (火槍 session 2026-11-18: with the reach fix 雜賀 AimIdle / Attack held the
     # hands 0.45-0.52 apart against the video's 0.32-0.34 and the left elbow hung): the left fist as far from the right
     # one as the person's hands, in arms, and the left elbow bent the person's way.
-    src_spacing = os.environ.get('OM_TWOHAND_SRC_SPACING') == '1' and bool(src_lines)
+    # Two switches since the 長槍 A/B (2026-11-18, spear-ab-src-spacing.md): the spacing helped 本多 Attack/Critical and 真田
+    # FirstWarrior, while the elbow side turned the left upper arm 7-21 degrees further off the video's on three of five
+    # clips. Set by hero (flowhmr_styles.lua TWOHAND_SRC -> plan two_hand_src_spacing / two_hand_src_pole: 雜賀 needs both);
+    # OM_TWOHAND_SRC_SPACING=1 / OM_TWOHAND_SRC_POLE=1 turn either on for any hero.
+    src_spacing = (bool(plan.get('two_hand_src_spacing')) or os.environ.get('OM_TWOHAND_SRC_SPACING') == '1') and bool(src_lines)
+    src_pole = (bool(plan.get('two_hand_src_pole')) or os.environ.get('OM_TWOHAND_SRC_POLE') == '1') and bool(src_lines)
     for k, row in enumerate(frames):
         a, b = shaft_point(row, x_right), shaft_point(row, x_right - 1.0)
         unit = max(v_len(v_sub(b, a)), 1e-6)
@@ -1042,7 +1047,7 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
         d = min(max(d, abs(l1 - l2) * 1.001 + 1e-3), (l1 + l2) * 0.999)
         dirn = v_norm(to)
         bend = v_sub(v_sub(e_, s_), v_mul(dirn, v_dot(v_sub(e_, s_), dirn)))
-        if src_spacing and src_poles and k < len(src_poles):
+        if src_pole and src_poles and k < len(src_poles):
             pole = v_sub(src_poles[k], v_mul(dirn, v_dot(src_poles[k], dirn)))
             if v_len(pole) > 1e-3 * max(src_arm, 1.0):
                 bend = pole
@@ -1108,6 +1113,7 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
         # The game's OmTwoHandGrip takes the left fist's place and the elbow's side as given (LeftT, LeftPoles): it has
         # no source clip to measure them on.
         result['two_hand_left_t'] = [round(t, 5) for t in smooth]
+    if src_pole:
         result['two_hand_left_pole'] = [[round(c, 4) for c in p_] for p_ in (src_poles or [])]
     result['two_hand'] = {'frames': keys, 'out_of_reach_frames': misses, 'grip_offset_mean_cm': round(sum(smooth) / len(smooth) * scale, 1),
                           'right_palm_to_grip_max_cm': round(right_gap, 2), 'arm_cm': round(arm, 1),
