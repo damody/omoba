@@ -1,0 +1,247 @@
+# 原片｜遊戲 並排（武器動補驗收）. Left: the Grok source frame the clip frame came from (mirrored when the motion is);
+# right: the hero with the weapon as the game mounts it (flowhmr_clip.lua diag armed render). Each frame is labelled;
+# every 0.2 s (6 frames) the tip direction (0-360, 0 = right, 90 = up) of the source and of the game from
+# flowhmr_weapon_check.py is shown (巡檢 2026-11-20: the undirected 0-180 axis read 179.1° for a tip pointing right).
+# The game picture is cropped so the hero fills it as much as the person fills the source (巡檢 2026-11-20: the small
+# hero looked like another pose).
+#   target/flowhmr/venv/Scripts/python.exe -I scripts/flowhmr_side_by_side.py --name Fh_Tamako_Attack --hero tamako \
+#       --check <檢核.json> [--out <mp4>]
+#   (target/flowhmr/land/side_by_side.py forwards here.)
+#   (default out: target/驗收影片/武器動補/<英雄中文名>_<片名>.mp4, all in one flat folder)
+import argparse
+import json
+import os
+import subprocess
+
+import cv2
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+
+ROOT = 'D:/omoba'
+WORK = os.path.join(ROOT, 'target', 'flowhmr')
+ap = argparse.ArgumentParser()
+ap.add_argument('--name', required=True)
+ap.add_argument('--hero', required=True)
+ap.add_argument('--check', default=None)
+ap.add_argument('--title', default='')
+ap.add_argument('--out', default=None)
+# 巡檢 2026-11-17: a note on the whole clip (e.g. 原片錯誤，待重拍) and per-frame human notes ({"12": "人工確認：刀被身體擋住"}).
+ap.add_argument('--note', default='')
+ap.add_argument('--manual', default=None)
+# 巡檢 2026-11-18: a clip that has not passed (frames, by eye, size, jitter) goes to target/flowhmr/未過驗收/<英雄>_<片>.mp4,
+# never into 武器動補/ (weapon-mocap 技能第 6 條: 有已知問題的片不放進給使用者看的資料夾).
+ap.add_argument('--failed', action='store_true')
+# 火槍 session 2026-11-18（雜賀 StageVolley）: a retimed volley skips 3-4 source frames per clip frame and Grok's muzzle
+# flash lasts one frame, so the nearest frame missed two of three shots. --flash shows, per clip frame, the source frame
+# with the most muzzle-flash pixels within the span that clip frame covers (the header names the frame shown).
+ap.add_argument('--flash', action='store_true')
+a = ap.parse_args()
+# 使用者 2026-11-17「輸出的影片要在同一個資料夾」: every side-by-side in one flat folder, <英雄中文名>_<片名>.mp4.
+CN = {'tamako': '玉子', 'sasaki_kojiro': '佐佐木小次郎', 'date_masamune': '伊達政宗', 'asai_nagamasa': '淺井長政',
+      'honda_tadakatsu': '本多忠勝', 'sanada_yukimura': '真田幸村', 'saika_magoichi': '雜賀孫市',
+      'murakami_yoshikiyo': '村上義清', 'kojima_sadaoki': '小島貞興'}
+if not a.out:
+    short = a.name.split('_', 2)[-1] if a.name.count('_') >= 2 else a.name
+    folder = os.path.join(ROOT, 'target', 'flowhmr', '未過驗收') if a.failed else os.path.join(ROOT, 'target', '驗收影片', '武器動補')
+    a.out = os.path.join(folder, f"{CN.get(a.hero, a.hero)}_{short}.mp4")
+os.makedirs(os.path.dirname(a.out), exist_ok=True)
+baked = json.load(open(os.path.join(WORK, 'baked', a.name + '.json'), encoding='utf-8'))
+speed = baked.get('speed') or {}
+mapped = speed.get('source_frames') if baked.get('retime') and isinstance(speed.get('source_frames'), list) else None
+first = speed.get('source_first') if isinstance(speed.get('source_first'), (int, float)) else (baked.get('first') or 0)
+synth = os.path.join(WORK, 'motions', a.name + '.synth.json')
+mirror = os.path.isfile(synth) and json.load(open(synth, encoding='utf-8')).get('mirror') is True
+cap = cv2.VideoCapture(os.path.join(WORK, 'videos', a.name + '.mp4'))
+src_fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
+source = []
+while True:
+    ok, f = cap.read()
+    if not ok:
+        break
+    source.append(cv2.flip(f, 1) if mirror else f)
+frames_dir = os.path.join(WORK, 'diag', f'{a.name}-{a.hero}')
+n = baked['frames']
+checks = {}
+if a.check and os.path.isfile(a.check):
+    for row in json.load(open(a.check, encoding='utf-8')).get('rows', []):
+        checks[int(row['clip_frame'])] = row
+try:
+    font = ImageFont.truetype('C:/Windows/Fonts/msjh.ttc', 26)
+    small = ImageFont.truetype('C:/Windows/Fonts/msjh.ttc', 22)
+except OSError:
+    font = small = ImageFont.load_default()
+manual = {int(k): v for k, v in json.load(open(a.manual, encoding='utf-8')).items()} if a.manual else {}
+H = 540
+TOP = 90 + (40 if a.note else 0)
+# One scratch folder per run (長槍 session 2026-11-17: every session now writes into one folder and the shared one raced).
+tmp = os.path.join(os.path.dirname(a.out), f'_sbs_frames_{os.path.splitext(os.path.basename(a.out))[0]}_{os.getpid()}')
+os.makedirs(tmp, exist_ok=True)
+def src_at(k):
+    sf = float(mapped[min(max(k, 0), len(mapped) - 1)]) if mapped else first + k
+    return sf / 30.0 * src_fps
+
+
+# ---- the game crop (巡檢 2026-11-20) --------------------------------------------------------------------------------
+# The person's box on the source (FlowHMR's detector box, 30 fps video pixels, tight around the body) against the game
+# hero's box from its bones projected with the diag camera (render.json). The head bone sits at the skull's base and the
+# foot bones above the soles: the bone span grows by 23% upwards and 10% downwards (measured on 佐佐木 Hit frame 8).
+# One zoom for the whole clip (the median), so the hero does not pulse; the centre follows the hero, placed where the
+# person is on the source, smoothed over 9 frames.
+SRC_W, SRC_H = source[0].shape[1], source[0].shape[0]
+render = {}
+try:
+    render = json.load(open(os.path.join(frames_dir, 'render.json'), encoding='utf-8'))
+except (OSError, ValueError):
+    pass
+cam = (render.get('diag_frames') or {}).get('cameras', {}).get('armed')
+armed = render.get('diag_armed') or {}
+
+
+def project(p):
+    d_ = [p[i] - cam['p'][i] for i in range(3)]
+    z = sum(d_[i] * cam['x'][i] for i in range(3))
+    if z <= 1e-3:
+        return None
+    x = sum(d_[i] * cam['y'][i] for i in range(3))
+    y = sum(d_[i] * cam['z'][i] for i in range(3))
+    f_ = (cam['w'] / 2) / np.tan(np.radians(cam['fov']) / 2)
+    return cam['w'] / 2 + x / z * f_, cam['h'] / 2 - y / z * f_
+
+
+def game_box(k):
+    bones = (armed.get(str(k)) or {}).get('bones') or {}
+    pts = [q for q in (project(b['p']) for b in bones.values()) if q is not None] if cam else []
+    if len(pts) < 8:
+        return None
+    xs, ys = [q[0] for q in pts], [q[1] for q in pts]
+    span = max(ys) - min(ys)
+    return min(xs), min(ys) - 0.23 * span, max(xs), max(ys) + 0.10 * span
+
+
+FB = None
+try:
+    _fh = os.path.join(ROOT, 'third_party', 'flowhmr', 'output', a.name)
+    FB = np.asarray(np.load(os.path.join(_fh, a.name + '_bbox.npz'))['bbox'], np.float64)
+    _c30 = cv2.VideoCapture(os.path.join(_fh, a.name + '_30fps.mp4'))
+    _s30 = SRC_H / (float(_c30.get(cv2.CAP_PROP_FRAME_HEIGHT)) or SRC_H)
+    _c30.release()
+    FB = FB * _s30
+except (OSError, KeyError, ValueError):
+    FB = None
+
+
+def src_box(k):
+    if FB is None:
+        return None
+    sf = float(mapped[min(max(k, 0), len(mapped) - 1)]) if mapped else first + k
+    b = FB[min(len(FB) - 1, max(0, round(sf)))]
+    x0, x1 = (SRC_W - b[2], SRC_W - b[0]) if mirror else (b[0], b[2])
+    return x0, b[1], x1, b[3]
+
+
+GB = [game_box(k) for k in range(n)]
+SB = [src_box(k) for k in range(n)]
+_fr = [(s[3] - s[1]) / SRC_H for s in SB if s] or [0.85]
+_gh = [g[3] - g[1] for g in GB if g]
+CROP_H = float(np.median(_gh)) / float(np.median(_fr)) if _gh else None
+CROP_W = CROP_H * SRC_W / SRC_H if CROP_H else None
+
+
+def _fill(vals):
+    # Missing frames take the nearest known one.
+    known = [i for i, v in enumerate(vals) if v is not None]
+    return [vals[min(known, key=lambda j: abs(j - i))] for i in range(len(vals))] if known else vals
+
+
+def _smooth(xs, w=9):
+    return [float(np.mean(xs[max(0, i - w // 2):i + w // 2 + 1])) for i in range(len(xs))]
+
+
+if CROP_H:
+    GB, SB = _fill(GB), _fill(SB)
+    # Where the person's centre is on the source, as a share of the frame; the crop puts the hero's centre there too.
+    _rx = _smooth([((s[0] + s[2]) / 2 / SRC_W) if s else 0.5 for s in SB])
+    _ry = _smooth([((s[1] + s[3]) / 2 / SRC_H) if s else 0.5 for s in SB])
+    _gx = _smooth([(g[0] + g[2]) / 2 for g in GB])
+    _gy = _smooth([(g[1] + g[3]) / 2 for g in GB])
+
+
+def crop_game(g, k):
+    if not CROP_H:
+        return g
+    x0 = int(round(_gx[k] - _rx[k] * CROP_W))
+    y0 = int(round(_gy[k] - _ry[k] * CROP_H))
+    w, h = int(round(CROP_W)), int(round(CROP_H))
+    pad = max(0, -x0, -y0, x0 + w - g.shape[1], y0 + h - g.shape[0])
+    if pad:
+        g = cv2.copyMakeBorder(g, pad, pad, pad, pad, cv2.BORDER_CONSTANT, value=(0, 0, 0))
+    return g[y0 + pad:y0 + pad + h, x0 + pad:x0 + pad + w]
+
+
+def flash_px(img):
+    hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
+    return int(((hsv[..., 2] >= 235) & (hsv[..., 1] >= 60) & (hsv[..., 0] >= 8) & (hsv[..., 0] <= 40)).sum())
+
+
+for k in range(n):
+    si = min(len(source) - 1, round(src_at(k)))
+    if a.flash and n > 1:
+        lo = (src_at(k - 1) + src_at(k)) / 2 if k > 0 else src_at(k)
+        hi = (src_at(k) + src_at(k + 1)) / 2 if k < n - 1 else src_at(k)
+        span = [i for i in range(int(np.ceil(lo)), int(np.floor(hi)) + 1) if 0 <= i < len(source)]
+        if span:
+            best = max(span, key=lambda i: flash_px(source[i]))
+            if flash_px(source[best]) >= 50:
+                si = best
+    left = source[si]
+    left = cv2.resize(left, (int(left.shape[1] * H / left.shape[0]), H))
+    g = crop_game(cv2.imread(os.path.join(frames_dir, f'{a.hero}_{k:03d}_armed_lit.png')), k)
+    right = cv2.resize(g, (int(g.shape[1] * H / g.shape[0]), H))
+    img = Image.fromarray(cv2.cvtColor(np.hstack([left, right]), cv2.COLOR_BGR2RGB))
+    canvas = Image.new('RGB', (img.width, H + TOP), (20, 20, 20))
+    canvas.paste(img, (0, TOP))
+    d = ImageDraw.Draw(canvas)
+    if a.note:
+        d.text((10, 88), f'【整支片】{a.note}', font=font, fill=(255, 90, 90))
+    d.text((10, 6), f'{a.title or a.name}　片段第 {k} 格（{k / 30:.2f} 秒，原片第 {si} 格）　左：原片{"（鏡像）" if mirror else ""}｜右：遊戲（掛武器）', font=font, fill=(255, 255, 255))
+    near = min(checks, key=lambda c: abs(c - k)) if checks else None
+    if near is not None and abs(near - k) <= 2:
+        r = checks[near]
+        # 巡檢 2026-11-20: the tip's direction, 0-360 (0 = right, 90 = up), not the undirected 0-180 axis.
+        ts, tg = r.get('tip_dir_source'), r.get('tip_dir_game')
+        if ts is not None and tg is not None:
+            td = r.get('tip_diff_deg')
+            if td is None:
+                td = round(abs((ts - tg + 180) % 360 - 180), 1)
+            head = f'檢查格 {near}　刀尖朝向（0°＝右，90°＝上）：原片 {ts}°　遊戲 {tg}°　差 {td}°（{r.get("status")}）'
+        else:
+            head = (f'檢查格 {near}　刀尖朝向：未判定（武器線 原片 {r.get("source_deg")}°　遊戲 {r.get("game_deg")}°，'
+                    f'差 {r.get("diff_deg")}°）（{r.get("status")}）')
+        d.text((10, 46), head, font=small, fill=(120, 255, 120) if (r.get('diff_deg') or 99) <= 10 else (255, 200, 80))
+        # top 2026-11-17: the source angle came from the prop track because the picture disagreed by 15+ degrees, and the
+        # game's angle comes from the same track: flag the frame for a human look.
+        notes = []
+        if r.get('picture_disagreed') or 'picture disagreed' in str(r.get('source_from') or ''):
+            notes.append(('【注意】畫面與追蹤不一致，請人工確認', (255, 60, 60)))
+        # 巡檢 2026-11-17: a frame passed only at FlowHMR's view (within 10 degrees there, over it somewhere within +-20).
+        if r.get('status') == 'pass_view':
+            notes.append(('【注意】視角下通過（FlowHMR 視角 ≤10°，±20° 內有超過）', (255, 170, 40)))
+        # The other unsure ones (巡檢 2026-11-17: every soft verdict marked on the video).
+        soft = {'view_sensitive': '【注意】不確定：只在部分視角下 ≤10°', 'end_on_pass': '【注意】刀槍幾乎正對鏡頭，依朝向判定',
+                'recoil': '【說明】刻意的開槍上踢（使用者要求），不算失敗', 'partial': '【注意】原片只抓到部分線段',
+                'ambiguous': '【注意】原片偵測有歧義', 'no_source_line': '【注意】原片找不到武器線'}
+        if r.get('status') in soft:
+            notes.append((soft[r['status']], (255, 170, 40) if r['status'] != 'recoil' else (120, 200, 255)))
+        if near in manual:
+            notes.append(('【人工】' + manual[near], (120, 200, 255)))
+        for n_, (text_, col_) in enumerate(notes):
+            d.rectangle([n_ * 10, TOP + n_ * 10, canvas.width - 1 - n_ * 10, H + TOP - 1 - n_ * 10], outline=col_, width=8)
+            d.text((canvas.width - 760, 40 + 25 * n_), text_, font=small, fill=col_)
+    canvas.save(os.path.join(tmp, f'{k:04d}.png'))
+ff = __import__('imageio_ffmpeg').get_ffmpeg_exe()
+subprocess.run([ff, '-y', '-loglevel', 'error', '-framerate', '15', '-i', os.path.join(tmp, '%04d.png'), '-vf', 'pad=ceil(iw/2)*2:ceil(ih/2)*2',
+                '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', a.out], check=True)
+for f_ in os.listdir(tmp):
+    os.remove(os.path.join(tmp, f_))
+os.rmdir(tmp)
+print('wrote', a.out)
