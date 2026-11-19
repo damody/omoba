@@ -743,11 +743,20 @@ def glove_hold(img, line, sdir, bh, blade):
     red = (((h_ <= 8) | (h_ >= 172)) & (s_ >= 150) & (v_ >= 70))
     blue = ((h_ >= 100) & (h_ <= 128) & (s_ >= 130) & (v_ >= 50))
     need = 0.0015 * bh * bh
-    if red.sum() < need or blue.sum() < need:
-        return None
+    seen = {'r': red.sum() >= need, 'l': blue.sum() >= need}
+    if not (seen['r'] and seen['l']):
+        # A glove clip (most frames show both, GLOVED_CLIP) with one glove out of sight, behind the body (弓 session
+        # 2026-11-20, 佐佐木 HitR2 33, 45: the blue hand hidden, the wrists' distance read both hands on the hilt): the glove
+        # in sight decides, the hidden hand does not hold. Neither in sight: not known (巡檢: never both hands then).
+        if not GLOVED_CLIP:
+            return None
+        if not (seen['r'] or seen['l']):
+            return {'hands': None, 'px': {}, 'centre': {}, 'unsure': True}
     # Each glove's middle on the picture (its largest blob), for the body-side check below the loop's glove call.
     cen = {}
     for side, m in (('r', red), ('l', blue)):
+        if not seen[side]:
+            continue
         n_, lab_, st_, c_ = cv2.connectedComponentsWithStats(m.astype(np.uint8), 8)
         if n_ >= 2:
             k_ = 1 + int(np.argmax(st_[1:, cv2.CC_STAT_AREA]))
@@ -759,19 +768,34 @@ def glove_hold(img, line, sdir, bh, blade):
         e0, e1 = bp - 0.45 * (tp - bp), bp + 0.03 * (tp - bp)   # 只算刀柄：手套壓在刀身上（張開的手掌）不算握（佐佐木 Idle／Cast 重拍）
     u = e1 - e0
     uu = max(float(u @ u), 1e-9)
-    out = {}
+    out, wrap = {}, {}
+    nrm = np.array([-u[1], u[0]]) / max(float(np.sqrt(uu)), 1e-9)
     for side, m in (('r', red), ('l', blue)):
+        if not seen[side]:
+            out[side], wrap[side] = 0.0, None
+            continue
         ys, xs = np.nonzero(m)
         pts = np.stack([xs, ys], 1).astype(np.float64)
-        t = np.clip((pts - e0) @ u / uu, 0.0, 1.0)
+        t_raw = (pts - e0) @ u / uu
+        t = np.clip(t_raw, 0.0, 1.0)
         d = np.linalg.norm(pts - (e0 + t[:, None] * u), axis=1)
         # 握著＝手套包住一段柄：貼在線上（0.02 框高內）的手套沿柄蓋住 20% 以上。張開的手掌貼在刀鐔旁只蓋到一點點。
         near = d < 0.02 * bh
         out[side] = round(len(set(np.floor(t[near] * 20).astype(int).tolist())) / 20.0, 2) if near.any() else 0.0
-    on = [s2 for s2, f in out.items() if f >= 0.2]
+        # 而且要包住柄（弓 session 2026-11-20，巡檢同意；佐佐木 HitR2 69～75：藍手套張開垂在紅拳下方、手指朝下，貼著柄的下緣
+        # 蓋到 25%）：柄所在那段（0.06 框高內）的手套，柄線兩側都要各有 20% 以上，而且兩側都伸出 0.01 框高以上。拳頭握柄時
+        # 柄從拳中間穿過；靠在柄一側的手掌只在一側。
+        band = (t_raw >= 0.0) & (t_raw <= 1.0) & (d < 0.06 * bh)
+        if band.sum() >= 20:
+            sd = (pts[band] - e0) @ nrm
+            pos, neg = float(np.mean(sd > 0)), float(np.mean(sd < 0))
+            wrap[side] = bool(min(pos, neg) >= 0.2 and float(sd.max()) >= 0.01 * bh and float(-sd.min()) >= 0.01 * bh)
+        else:
+            wrap[side] = False
+    on = [s2 for s2, f in out.items() if f >= 0.2 and wrap.get(s2)]
     if mirror:
         on = ['l' if x == 'r' else 'r' for x in on]
-    return {'hands': sorted(on), 'px': out, 'centre': cen}
+    return {'hands': sorted(on), 'px': out, 'wrap': wrap, 'centre': cen}
 
 
 def fist_runs(img, e0, e1):
@@ -1114,14 +1138,19 @@ def _glove_side_frame(k, cen):
 # A person wears the gloves the whole clip: the frames whose wrists stand apart decide for the clip (a majority, two at
 # least), and the frames with both fists on one hilt follow it (佐佐木 Hit 0-18: both gloves on the hilt, apart only from 24).
 _gs = []
+_both = []
 for k_ in picks:
     _ti = min(len(FB) - 1, round(source_frame30(k_))) if FB is not None else None
     if _ti is None:
         break
     _bh0 = float(FB[_ti][3] - FB[_ti][1]) * (source[0].shape[0] / _flow30_h if _flow30_h else 1.0)
-    _v = _glove_side_frame(k_, _glove_centres(source[source_index(k_)], _bh0))
+    _cen0 = _glove_centres(source[source_index(k_)], _bh0)
+    _both.append(_cen0 is not None)
+    _v = _glove_side_frame(k_, _cen0)
     if _v is not None:
         _gs.append(_v)
+# A glove clip: both gloves in sight in most checked frames (a frame with one hidden then reads by the other, glove_hold).
+GLOVED_CLIP = bool(_both) and sum(_both) >= 0.5 * len(_both)
 GLOVES_CLIP = None if len(_gs) < 2 else (True if _gs.count(True) > _gs.count(False) else (False if _gs.count(False) > _gs.count(True) else None))
 
 
@@ -1131,10 +1160,12 @@ def glove_body_side(k, glove):
     # 2D 關節，量在原片上；FlowHMR 投影的手腕會偏 100 px 以上，不用）。True 一致、False 對不上、None 量不到。
     # The clip's verdict where it has one (False anywhere it was found: the gloves are on the wrong hands all clip long),
     # else the frame's own.
-    if glove is None or not glove.get('centre') or len(glove['centre']) < 2:
+    if glove is None or not glove.get('centre'):
         return None
     if GLOVES_CLIP is False:
         return False
+    if len(glove['centre']) < 2:
+        return GLOVES_CLIP
     v_ = _glove_side_frame(k, glove['centre'])
     return GLOVES_CLIP if v_ is None else v_
 
@@ -1472,7 +1503,7 @@ for k in picks:
             glove['body_side_ok'] = glove_body_side(k, glove)
             # Gloves on the wrong hands: which hand holds is not known (the frame is looked at, below). The body's sides not
             # measured (no SAM-3D-Body joints): the gloves stand, as before.
-            hold_src = None if glove['body_side_ok'] is False else glove['hands']
+            hold_src = None if (glove['body_side_ok'] is False or glove.get('unsure')) else glove['hands']
         _bn = armed[str(k)].get('bones') or {}
         if all(h_ in _bn for h_ in ('hand_r', 'hand_l')):
             # Each game hand's place along the weapon (0 at min_x, 1 at max_x), for the hands' spacing against the fists.
@@ -1538,7 +1569,7 @@ for k in picks:
     if hand_wrong or left_off_hilt:
         status = 'fail'
     # 手套和人體左右對不上：不准判通過，列不確定（弓 session 2026-11-20，巡檢同意）。
-    glove_bad = bool(glove is not None and glove.get('body_side_ok') is False)
+    glove_bad = bool(glove is not None and (glove.get('body_side_ok') is False or glove.get('unsure')))
     if glove_bad and status in ('pass', 'pass_view', 'view_sensitive', 'end_on_pass', 'recoil', 'blend_check', 'interp_check'):
         status = 'glove_check'
     dropped = bool(DROP_AT is not None and source_frame30(k) >= DROP_AT)
@@ -1610,7 +1641,8 @@ for k in picks:
                'end_on_pass': (f'【注意】正對鏡頭，改比 3D（遊戲 {gview:.0f}°、原片 {sview:.0f}°）通過；刀尖 遊戲'
                                f'{"朝鏡頭" if g_toward == "toward" else "背向"}／原片{"朝鏡頭" if s_toward == "toward" else "背向"}') if end_on else '',
                'pass_view': f'【注意】視角下通過（FlowHMR 視角 ≤{a.limit:g}°，±{a.view_spread}° 內有超過）',
-               'glove_check': '【不確定】手套和人體左右對不上（紅手套不在原片右腕或藍手套不在左腕），持武器手要目視',
+               'glove_check': ('【不確定】兩隻手套都看不到，持武器手要目視' if (glove or {}).get('unsure')
+                               else '【不確定】手套和人體左右對不上（紅手套不在原片右腕或藍手套不在左腕），持武器手要目視'),
                'blend_check': (f'【需目視】片頭融入段姿勢差很多（抬手差 {arm_off if arm_off is not None else 0:.0f}°、手高差 {hh_off if hh_off is not None else 0:+.2f}）' if blend_eye else ''),
                'end_on_unverified': (f'【未確認】追蹤說正對鏡頭（遊戲 {gview:.0f}°、原片 {sview:.0f}°），但原片找不到畫面線、追蹤握點也不在線上，不改比 3D'
                                      if end_on else ''),
@@ -2338,6 +2370,9 @@ if summary['blend_check_frames']:
         f"第 {r['clip_frame']} 格：抬手差 {r['arm_raise_off_deg']}°、手高差 {r['hand_height_off']}" for r in rows if r.get('blend_pose_off'))
         + '）：逐格目視；看得出不對就改 styles 的 START_BLEND 重 bake')
 summary['glove_side_mismatch_frames'] = [r['clip_frame'] for r in rows if (r.get('glove_hold') or {}).get('body_side_ok') is False]
+summary['glove_unseen_frames'] = [r['clip_frame'] for r in rows if (r.get('glove_hold') or {}).get('unsure')]
+if summary['glove_unseen_frames']:
+    _manual.append(f"手套片兩隻手套都看不到（第 {'、'.join(str(x) for x in summary['glove_unseen_frames'])} 格）：持武器手逐格目視")
 summary['glove_side_unmeasured_frames'] = [r['clip_frame'] for r in rows if r.get('glove_hold') and r['glove_hold'].get('body_side_ok') is None]
 if summary['glove_side_mismatch_frames']:
     _manual.append(f"手套和人體左右對不上（第 {'、'.join(str(x) for x in summary['glove_side_mismatch_frames'])} 格：紅手套不在原片右腕、"
