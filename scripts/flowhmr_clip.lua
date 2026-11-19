@@ -482,6 +482,8 @@ function steps.retarget(name)
   if plan.weapon and(styles_.RAISE_OFF or{})[name]then plan.two_hand_raise_off=true end
   -- Clips that take the person's hand spacing though their hero does not (styles.SRC_SPACING_ON).
   if plan.weapon and(styles_.SRC_SPACING_ON or{})[name]then plan.two_hand_src_spacing=true end
+  -- Clips that take the left-fist reach though their hero does not (styles.REACH_ON).
+  if plan.weapon and(styles_.REACH_ON or{})[name]then plan.two_hand_reach_match=true end
   -- The hero's own retarget chains (its manifest's retarget, FK only): the game's OmCharacterRetarget builds the target rig
   -- from them where they exist (character_retarget.lua target_chains), so the demo does too (巡檢 2026-11-19: 佐佐木 Hit's
   -- elbows 1.3-6.6 degrees off the game with the demo's auto chains + FBIK).

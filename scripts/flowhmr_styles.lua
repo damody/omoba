@@ -213,6 +213,9 @@ M.LEFT_RELEASE={Fh_SaikaMagoichi_Cast={{20,60}},Fh_SaikaMagoichi_SaikaCorps={{95
 -- Clips the left-fist reach (TWOHAND_SRC reach) leaves out (長槍 2026-11-19: 本多 Death lies prone with the shaft near
 -- the left shoulder; the reach bent the straight left arm to 91-124 degrees, body-bad 5 -> 15, the wrist variant too).
 M.REACH_OFF={Fh_HondaTadakatsu_Death=true}
+-- Clips that take the left-fist reach (TWOHAND_SRC reach) though their hero does not (長槍 2026-11-19: 真田 Hit's left
+-- arm straight on the video at 152-165 degrees, bent to 100-137 on the hero; body-bad 44 -> 7 frames in a private run).
+M.REACH_ON={Fh_SanadaYukimura_Hit=true}
 -- Clips the head-relative lift of the raised right hand (flowhmr_ue_retarget.py raise_right_hand) overshoots: 雜賀 SniperMode
 -- holds the gun overhead one-handed and the lift put the upper arm 22-24 degrees above the video's (143 vs 120, body 8 frames
 -- off); without it 11/12 frames pass and the body is off at 1 (協調者 A/B 2026-11-19, land/sniperab).
