@@ -38,6 +38,37 @@ return function(E)
   end
 
   -- -----------------------------------------------------------------------------------------------------------------
+  -- `a05w_slam_gesture` (each hit during 強悍之力, on 酒井 himself; batch114: it had no effect and drew the white
+  -- placeholder disc over his head every hit). His might surging out with the blow, in the aura's own motif (red
+  -- streaks rising off him): a dark under-glow, a red pulse at the chest, 8 red streaks shooting up and a few embers;
+  -- 0.35 s, small (method 4: a frequent per-attack trigger, strength <= 2). Red kept near 1 (7.5: red over ~2 goes
+  -- pink), every channel <= 1.8 (hdr_check.CAPPED_SYSTEMS).
+  E.a05w_surge = function(L)
+    local fade = L.FADE
+    return L.system({
+      name = "NS_gen_a05w_surge",
+      comment = "A05 Q each hit, on him: dark under-glow, red chest pulse, red streaks shooting up, embers; 0.35 s, small.",
+      props = { "Color Tint = (1.0, 0.2, 0.1, 1.0)" },
+      dur = 0.5,
+      bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 360.0)",
+      emitters = {
+        L.glow({ name = "NE_Dark", comment = "Dark under-glow 90 cm at the chest so the red reads on bright ground, 0.25 s.", material = "gen_alice_dark", life = 0.25, z = 95, camera = 30,
+          sort = -1, from = 80, to = 95, color = ("float4(0.12, 0.02, 0.02, 0.45 * %s)"):format(fade) }),
+        L.glow({ name = "NE_Pulse", comment = "Red pulse 50 -> 100 cm at the chest, 0.15 s: the burst's peak.", material = "gen_alice_glow", life = 0.15, z = 100, camera = 40,
+          from = 50, to = 100, color = c(RED, 0.45, fade) }),
+        L.sparks({ name = "NE_Surge", comment = "12 red streaks shooting up off him.", count = 12, shape = "ring", radius = 30, z = 60, speed = { 20, 60 }, up = 560, drag = 2.0,
+          life = { 0.22, 0.34 }, size = { 14, 110 }, color = c(RED, 0.6, fade), camera = 30 }),
+        -- r2 (b114 1:1: the surge on his body read as his Q aura, red on red): the blow itself, out at his fist toward the foe
+        -- (the system faces the cue's target): ray flare 70 -> 130 cm, 0.14 s, turned at random.
+        L.glow({ name = "NE_Fist", comment = "Red ray flare 70 -> 130 cm at his fist, 60 cm toward the foe, 0.14 s: the blow's peak.", material = "gen_flare_rays", life = 0.14, x = 60, z = 100,
+          camera = 50, from = 70, to = 130, spin = true, color = c(RED, 0.55, fade) }),
+        L.sparks({ name = "NE_Embers", comment = "5 orange embers flicked off.", count = 5, z = 100, radius = 15, speed = { 120, 260 }, up = 80, drag = 3.0, life = { 0.2, 0.35 },
+          size = { 4, 10 }, material = "gen_alice_spark", color = c(FIRE, 0.55, fade), camera = 40 }),
+      },
+    })
+  end
+
+  -- -----------------------------------------------------------------------------------------------------------------
   -- `a05w_crit_sound` (each hit during 強悍之力, at the struck unit: stunned). A heavy blow: a red burst, a short
   -- cross of sparks and a floor ring; 0.4 s.
   E.a05w_blow = function(L)

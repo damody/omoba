@@ -150,6 +150,32 @@ return function(E)
     })
   end
 
+  -- `a31t_attack_gesture` (each attack during 五月雨, on 蘭丸; batch114: it had no effect and drew the white placeholder
+  -- disc over his head every shot). The rain loosed: a soft dark under-glow, a sky-blue release flash at the bow
+  -- (chest height), a four-point glint and 5 blue motes; 0.25 s, small (method 4: every attack, strength <= 2). Every
+  -- channel <= 1.8 (hdr_check.CAPPED_SYSTEMS).
+  E.a31t_loose = function(L)
+    local fade = L.FADE
+    return L.system({
+      name = "NS_gen_a31t_loose",
+      comment = "A31 R each attack, on him: dark under-glow, sky-blue release flash, four-point glint, motes; 0.25 s, small.",
+      props = { "Color Tint = (0.55, 0.6, 1.0, 1.0)" },
+      dur = 0.4,
+      bounds = "box(-120.0, -120.0, -20.0, 120.0, 120.0, 240.0)",
+      emitters = {
+        L.glow({ name = "NE_Dark", comment = "Dark under-glow 60 cm, 0.2 s.", material = "gen_alice_dark", life = 0.2, z = 105, camera = 30, sort = -1, from = 55, to = 65,
+          color = ("float4(0.02, 0.05, 0.12, 0.4 * %s)"):format(fade) }),
+        -- r2 (b114 1:1: at his chest it read as nothing): out at the bow, 45 cm toward the target (the system faces it), larger.
+        L.glow({ name = "NE_Flash", comment = "Release flash 50 -> 90 cm at the bow, 45 cm toward the target, 0.12 s: the shot's peak.", material = "gen_alice_glow", life = 0.12, x = 45, z = 110,
+          camera = 40, from = 50, to = 90, color = c(SKY, 0.6, fade) }),
+        L.glow({ name = "NE_Glint", comment = "Four-point glint 70 cm at the bow, turned at random, 0.14 s.", material = "gen_alice_star4", life = 0.14, x = 45, z = 110, camera = 45, from = 70, to = 50,
+          spin = true, color = c(SKY, 0.6, fade) }),
+        L.sparks({ name = "NE_Motes", comment = "5 blue motes.", count = 5, z = 110, radius = 8, speed = { 100, 220 }, up = 30, drag = 3.0, life = { 0.12, 0.25 }, size = { 3, 12 },
+          material = "gen_alice_spark", color = c(SKY, 0.6, fade), camera = 40 }),
+      },
+    })
+  end
+
   -- `a31t_split_hit` (a split arrow hits). Lean: a small blue flash and a few glints; 0.3 s.
   E.a31t_split_hit = function(L)
     local fade = L.FADE

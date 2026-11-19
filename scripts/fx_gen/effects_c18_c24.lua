@@ -101,6 +101,53 @@ return function(E)
     column = { w = 46, h = 340, mat = "gen_shape_streak", life = 0.14, k = 0.8 }, star = { mat = "gen_cut_cross", size = 170, k = 0.7, spin = true }, crack = 280, crack_col = STEEL_BLUE, crack_k = 0.5, crack_life = 0.5,
     sparks = { n = 14, ring = 20, speed = { 300, 560 }, up = 120, size = { 6, 26 } }, dur = 1.2 }) end
 
+  -- `c21r_slam_gesture` (被動 二天一流's critical, on 武藏) and `c21r_crit_sound` (the same critical, at the foe). batch114:
+  -- neither had an effect; the gesture drew the white placeholder disc over his head on every critical. A passive
+  -- trigger outside his R, so lean (7.5 third review: a short cut and a small hit; method 4: strength <= 2): on him a
+  -- dark under-glow and two thin steel-blue streaks crossing (his two swords) with a glint, 0.25 s; at the foe a small
+  -- steel-blue crossed cut, chips and a dark under-glow, 0.3 s. Steel blue under 1.8 (c21 is in hdr_check.CAPPED).
+  local function f4(col, k, a) return ("float4(%s, %s, %s, %s)"):format(col[1] * k, col[2] * k, col[3] * k, a) end
+  E.c21r_twin = function(L)
+    local fade = L.FADE
+    return L.system({
+      name = "NS_gen_c21r_twin",
+      comment = "C21 passive critical, on him: dark under-glow, two crossing steel-blue streaks, glint; 0.25 s, lean.",
+      props = { "Color Tint = (0.8, 0.87, 0.97, 1.0)" },
+      dur = 0.4,
+      bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 240.0)",
+      emitters = {
+        L.glow({ name = "NE_Dark", comment = "Dark under-glow 90 cm, 0.2 s.", material = "gen_alice_dark", life = 0.2, z = 100, camera = 30, sort = -1, from = 85, to = 95,
+          color = ("float4(0.02, 0.04, 0.08, 0.4 * %s)"):format(fade) }),
+        L.glow({ name = "NE_Cross", comment = "Two crossing streaks (his two swords) 70 -> 110 cm, turned at random, 0.16 s.", material = "gen_cut_cross", life = 0.16, z = 105, camera = 45,
+          from = 70, to = 110, spin = true, color = f4(STEEL_HUE, 0.75, fade) }),
+        L.glow({ name = "NE_Glint", comment = "Glint 40 cm at the crossing, 0.08 s: the peak.", material = "gen_alice_star4", life = 0.08, z = 105, camera = 50, from = 40, to = 30, spin = true,
+          color = f4(STEEL_BLUE, 0.8, fade) }),
+        L.sparks({ name = "NE_Chips", comment = "5 steel chips.", count = 5, z = 105, radius = 10, speed = { 150, 300 }, up = 40, drag = 3.0, life = { 0.12, 0.22 }, size = { 3, 14 },
+          color = f4(STEEL_HUE, 0.8, fade), camera = 45 }),
+      },
+    })
+  end
+  E.c21r_crit = function(L)
+    local fade = L.FADE
+    return L.system({
+      name = "NS_gen_c21r_crit",
+      comment = "C21 passive critical, at the foe: dark under-glow, steel-blue crossed cut, glint, chips; 0.3 s, lean.",
+      props = { "Color Tint = (0.8, 0.87, 0.97, 1.0)" },
+      dur = 0.45,
+      bounds = "box(-160.0, -160.0, -20.0, 160.0, 160.0, 240.0)",
+      emitters = {
+        L.glow({ name = "NE_Dark", comment = "Dark under-glow 110 cm, 0.25 s.", material = "gen_alice_dark", life = 0.25, z = 100, camera = 30, sort = -1, from = 100, to = 115,
+          color = ("float4(0.02, 0.04, 0.08, 0.45 * %s)"):format(fade) }),
+        L.glow({ name = "NE_Cut", comment = "Crossed cut 100 -> 130 cm, turned at random, 0.18 s.", material = "gen_cut_cross", life = 0.18, z = 100, camera = 45, from = 100, to = 130, spin = true,
+          color = f4(STEEL_HUE, 0.8, fade) }),
+        L.glow({ name = "NE_Glint", comment = "Glint 50 cm, 0.08 s: the peak.", material = "gen_alice_star4", life = 0.08, z = 100, camera = 50, from = 50, to = 35, spin = true,
+          color = f4(STEEL_BLUE, 0.85, fade) }),
+        L.sparks({ name = "NE_Chips", comment = "8 steel chips.", count = 8, z = 100, radius = 12, speed = { 220, 420 }, up = 60, drag = 3.0, life = { 0.15, 0.28 }, size = { 4, 18 },
+          color = f4(STEEL_HUE, 0.85, fade), camera = 45 }),
+      },
+    })
+  end
+
   -- C22 佐佐木小次郎: redesigned 2026-11-16, effects_sasaki.lua.
 
   -- ---------------------------------------------------------------------------------------------------------------

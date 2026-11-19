@@ -29,7 +29,9 @@ M.CAPPED = { a34 = true, c10 = true, c12 = true, c24 = true, b32 = true, c17 = t
 
 -- Shared systems (not one hero's) built through M.cap, checked by name in tests/fx_gen_test.lua: the silence look
 -- (batch107; fx_silence, a15w_seal and a35e_seal_flame all play it, each in its own tint).
-M.CAPPED_SYSTEMS = { NS_gen_silence = true }
+M.CAPPED_SYSTEMS = { NS_gen_silence = true,
+  -- batch114: the placeholder fixes of heroes not yet in CAPPED (酒井 a05, 森蘭丸 a31).
+  NS_gen_a05w_surge = true, NS_gen_a31t_loose = true }
 
 local function lead(expr)
   local first, rest = expr:match("^%s*([%d%.]+)(.*)$")

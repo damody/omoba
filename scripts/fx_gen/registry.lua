@@ -272,6 +272,7 @@ return {
   -- A05 酒井忠次 四天王之首：血紅、三河金、反擊烈焰、假死、誓伐 (effects_sakai.lua).
   a05w_red_aura = { system = "NS_gen_a05w_might", tint = { 1.0, 0.2, 0.1 } },
   a05w_crit_sound = { system = "NS_gen_a05w_blow", tint = { 1.0, 0.2, 0.1 } },
+  a05w_slam_gesture = { system = "NS_gen_a05w_surge", tint = { 1.0, 0.2, 0.1 } }, -- batch114: was the white placeholder disc
   a05e_strafe_glow = { system = "NS_gen_a05e_courage", tint = { 1.0, 0.7, 0.2 } },
   a05r_flames = { system = "NS_gen_a05r_counter", tint = { 1.0, 0.4, 0.08 } },
   a05d_die_gesture = { system = "NS_gen_a05d_feign", tint = { 0.85, 0.9, 1.0 } },
@@ -477,6 +478,7 @@ return {
   a31t_arrow_storm = { system = "NS_gen_a31t_storm", tint = { 0.55, 0.6, 1.0 }, loop = true, face = true },
   a31t_split_arrow = { system = "NS_gen_a31t_split_arrow", tint = { 0.55, 0.6, 1.0 }, loop = true, face = true },
   a31t_split_hit = { system = "NS_gen_a31t_split_hit", tint = { 0.26, 0.72, 1.0 } },
+  a31t_attack_gesture = { system = "NS_gen_a31t_loose", tint = { 0.55, 0.6, 1.0 } }, -- batch114: was the white placeholder disc
   -- A32 瀧川一益 dedicated (effects_takigawa.lua).
   a32w_thunderclap = { system = "NS_gen_a32w_slam", tint = { 0.6, 0.3, 1.0 } },
   a32e_siphon_beam = { system = "NS_gen_a32e_siphon", tint = { 0.6, 0.3, 1.0 }, loop = true, face = true },
@@ -847,6 +849,8 @@ return {
   c21w_blade_fury_fx = { system = "NS_gen_c21w_storm", tint = { 0.8, 0.87, 0.97 } },
   c21e_prison_start = { system = "NS_gen_c21e_start", tint = { 0.8, 0.87, 0.97 } },
   c21e_flash = { system = "NS_gen_c21e_flash", tint = { 0.8, 0.87, 0.97 } },
+  c21r_slam_gesture = { system = "NS_gen_c21r_twin", tint = { 0.8, 0.87, 0.97 } }, -- batch114: was the white placeholder disc
+  c21r_crit_sound = { system = "NS_gen_c21r_crit", tint = { 0.8, 0.87, 0.97 } }, -- batch114: the passive critical had no look
   -- C22 佐佐木小次郎 (redesign 2026-11-16, effects_sasaki.lua): the V cut, swallows, the night mist.
   c22e_voice = { system = "NS_gen_c22e_voice", tint = { 0.4, 0.8, 1.0 } },
   c22e_swallow = { system = "NS_gen_c22e_swallow", tint = { 0.4, 0.8, 1.0 }, loop = true, face = true },

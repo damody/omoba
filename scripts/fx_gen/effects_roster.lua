@@ -493,8 +493,11 @@ return function(E)
     -- bright crossing, a faint mottle), each 40-62 cm, from a wider ring (80 cm) and 2.5 a second so they stand apart.
     -- Their colour at symbol_k 0.19, (0.30, 0.08, 0.76): at the cap (1.8) the game's exposure washed body and rim to pale
     -- lavender (b110 b1 137: 239, 203, 251); below it the rim reads deep violet and the white crossing stands out.
+    -- batch114 (acceptance-seal-flame 輕: 島左近's seal crosses sat about a body height off 伊達, half off screen): the
+    -- ring back to 50 cm so a cross reads as on the sealed unit, and 2 a second (fewer alive at once, so the tighter ring
+    -- does not stack them into one patch again).
     return K.adebuff(L, { name = "NS_gen_silence", comment = "Silenced (ALICE debuff; redesign 2026-11-18: no ground disc, HDR <= 1.8): violet smoke, flares, crosses falling, motes; loops.",
-      tint = { 0.65, 0.35, 1.0 }, col = { 1.6, 0.4, 4.0 }, smoke_k = 0.8, drift = -70, symbol = "fx_seal_cross", symbol_size = { 40, 62 }, symbol_ring = 80, symbol_rate = 2.5, symbol_k = 0.19 })
+      tint = { 0.65, 0.35, 1.0 }, col = { 1.6, 0.4, 4.0 }, smoke_k = 0.8, drift = -70, symbol = "fx_seal_cross", symbol_size = { 40, 62 }, symbol_ring = 50, symbol_rate = 2.0, symbol_k = 0.19 })
   end
 
   -- ---------------------------------------------------------------------------------------------------------------------
