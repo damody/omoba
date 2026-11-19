@@ -216,7 +216,12 @@ M.REACH_OFF={Fh_HondaTadakatsu_Death=true}
 -- Clips the head-relative lift of the raised right hand (flowhmr_ue_retarget.py raise_right_hand) overshoots: 雜賀 SniperMode
 -- holds the gun overhead one-handed and the lift put the upper arm 22-24 degrees above the video's (143 vs 120, body 8 frames
 -- off); without it 11/12 frames pass and the body is off at 1 (協調者 A/B 2026-11-19, land/sniperab).
-M.RAISE_OFF={Fh_SaikaMagoichi_SniperMode=true}
+-- 本多 Attack3 第 2 次重拍（長槍 2026-11-19，私人副本分層試驗）：關掉後全身姿勢不符 7 → 4 格，第 6、24、33 格左肘對上。
+M.RAISE_OFF={Fh_SaikaMagoichi_SniperMode=true,Fh_HondaTadakatsu_Attack3=true}
+-- Clips that take the person's hand spacing on the pole (TWOHAND_SRC spacing) though their hero does not (長槍 2026-11-19:
+-- 本多 Attack3's overhead stab holds the fists about a shoulder apart; with RAISE_OFF the body-bad frames 4 -> 3, the
+-- left elbow at 9 / 12 bent 75 against the video's 56-64).
+M.SRC_SPACING_ON={Fh_HondaTadakatsu_Attack3=true}
 M.TWOHAND_SRC={saika_magoichi={spacing=true,pole=true},asai_nagamasa={shoulder=true},date_masamune={shoulder=true},
   honda_tadakatsu={reach=true,right_reach=true},
   -- 伊達's gun set (retarget --weapon-set gun) takes 雜賀's matchlock grip, not his own katana's shoulder share (katana2h
