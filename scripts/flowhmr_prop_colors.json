@@ -33,6 +33,17 @@
    255
   ]
  },
+ "Fh_HondaTadakatsu_Cast": {
+  "shaft": "green",
+  "tip": [
+   140,
+   175,
+   120,
+   255,
+   60,
+   255
+  ]
+ },
  "Fh_HondaTadakatsu_Strongest": {
   "shaft": "green",
   "tip": [
