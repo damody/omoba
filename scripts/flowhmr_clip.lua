@@ -222,6 +222,9 @@ function steps.bake(name)
     if options[key]then args[#args+1]=key;args[#args+1]=options[key]end
   end
   for _,flag in ipairs({'--loop','--trim','--ground','--face-weapon'})do if options[flag]then args[#args+1]=flag end end
+  -- The spine leaned further back by clip (styles.SPINE_LEAN; flowhmr_to_library.py --spine-lean), off for any clip not listed.
+  local lean_=(require('flowhmr_styles').SPINE_LEAN or{})[name]
+  if lean_ then args[#args+1]='--spine-lean';args[#args+1]=table.concat(lean_,',')end
   run_blender('flowhmr_to_library.py',args,'bake '..name)
   assert(p.is_file(out),'bake wrote nothing');print('flowhmr bake: wrote '..out)
   return out

@@ -71,7 +71,17 @@ parser.add_argument('--retime-windup', type=float, default=1.5,
                     help='--retime takes up to this many seconds of source per second of wind-up (the rest is cut); never before the trimmed start')
 parser.add_argument('--speed', type=float, default=1.0,
                     help='play the cut faster (>1) or slower: resampled after --loop/--trim, a loop stays seamless')
+parser.add_argument('--spine-lean', default=None,
+                    help='A,B,C degrees: spine_01 / spine_02 / spine_03 (neck and head with it) leaned further back about the '
+                         'hips\' left-right axis, each the total from the pelvis (flowhmr_styles SPINE_LEAN, by clip). The '
+                         'library stands about 10 degrees forward of SMPL (pelvis to neck; the upper back 12-14), so a person '
+                         'thrown back lands upright (長槍 2026-11-19, 真田 Hit). Off by default.')
 args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:])
+SPINE_LEAN = None
+if args.spine_lean:
+    _lean = [float(x) for x in args.spine_lean.split(',')]
+    assert len(_lean) == 3, '--spine-lean takes three degrees: spine_01,spine_02,spine_03'
+    SPINE_LEAN = {'spine_01': _lean[0], 'spine_02': _lean[1], 'spine_03': _lean[2], 'neck_01': _lean[2], 'Head': _lean[2]}
 
 FPS = 30
 # SMPL-H joint order (52): body 0-21, then left hand 22-36 and right hand 37-51 (index, middle, pinky, ring, thumb; 3 each).
@@ -527,10 +537,16 @@ def bake_frame(frame, lift):
     else:
         horizontal = turn @ Vector((path.x - start.x, path.y - start.y, 0)) * ratio
     height = (path.z - floor) * ratio + lift
+    if SPINE_LEAN:
+        # The hips' left-right axis this frame (the library's thigh_l -> thigh_r turned with the pelvis); a positive turn
+        # about it takes up toward the back.
+        lean_axis = (face_turn @ rest_turn @ world[0] @ rest_turn.inverted()) @ across_t.normalized()
     for bone, joint in order:
         if joint >= len(world):
             continue
         rotation = face_turn @ rest_turn @ world[joint] @ rest_turn.inverted() @ library_t[bone]
+        if SPINE_LEAN and bone in SPINE_LEAN:
+            rotation = Quaternion(lean_axis, radians(SPINE_LEAN[bone])) @ rotation
         pb = library.pose.bones[bone]
         at = (to_world @ pb.matrix).translation.copy()
         if bone == 'pelvis':
