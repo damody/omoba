@@ -1829,6 +1829,20 @@ def attach_weapon(actor, spec):
     return weapon
 
 
+def attach_drawn(actor, hero):
+    # The weapon as the game draws it where the plan carries one (flowhmr_clip.lua drawn_spec, 使用者 2026-11-19「武器被縮的
+    # 太短小了」: the acceptance videos): the same grip point in the palm, the drawn length or a katana's lengthened mesh in
+    # the original katana's material. Without it, the motion's weapon (the weapon check's diag). The motion is the retarget's.
+    drawn = plan.get('weapon_drawn')
+    shown = attach_weapon(actor, fist_spec(hero, dict(plan['weapon'], **drawn) if drawn else plan['weapon']))
+    if drawn and drawn.get('material_like'):
+        like = weapon_mesh(dict(plan['weapon'], mesh=drawn['material_like']))
+        for i_ in range(like.get_num_sections(0)):
+            shown.static_mesh_component.set_material(i_, like.get_material(i_))
+    result['weapon_drawn'] = {k_: drawn[k_] for k_ in ('mesh', 'scale')} if drawn else None
+    return shown
+
+
 def clip_facing(anim):
     # Where the body faces at the clip's first frame (yaw of the feet's foot -> ball steps, degrees), in its own component
     # space: a clip need not face where its rig's rest pose does.
@@ -1939,7 +1953,7 @@ def render():
             lib_actor = posed_actor(unreal.Vector(-1500, 0, 0), 90 - rig_facing('library_facing_deg', src_anim) + undo, library, src_anim, 'flowhmr_library')
             posed_actor(unreal.Vector(0, 0, 0), hero_yaw, hero, out_anim, 'flowhmr_hero')
             armed = posed_actor(unreal.Vector(1500, 0, 0), hero_yaw, hero, out_anim, 'flowhmr_armed')
-            attach_weapon(armed, fist_spec(hero, plan['weapon']))
+            attach_drawn(armed, hero)
             result['diag_rest'] = diag_capture().rest(hero.skeleton, plan['weapon']['bone'], ref_global)  # flowhmr_diag_capture.py
             posed = [('flowhmr_library', src_anim), ('flowhmr_hero', out_anim), ('flowhmr_armed', out_anim)]
             cameras = (front_cam('lib', -1500, lib_size, lib_size), front_cam('bare', 0, size, size), front_cam('armed', 1500, size, size))
@@ -1968,7 +1982,7 @@ def render():
         undo = float(plan.get('bake_facing_deg') or 0.0) if video_view else 0.0
         actor = posed_actor(unreal.Vector(0, 0, 0), 90 - rig_facing('hero_facing_deg', out_anim) + undo, hero, out_anim, 'flowhmr_hero')
         if plan.get('weapon'):
-            attach_weapon(actor, fist_spec(hero, plan['weapon']))
+            attach_drawn(actor, hero)
         # Framed by the hero's standing head height: about 1.8x it fits the view (50 deg horizontal, 4:3) with room
         # for swings; heroes range from chibi (~75 cm) to full size.
         size = float(plan.get('hero_head_cm') or 170.0)

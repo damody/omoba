@@ -172,6 +172,26 @@ return function(ctx)
     -- A pistol in each hand, fired in turn (attack_left, Mx_Pistol_Fire_R and _L).
     nohime={mesh='weapon_flintlock',hand='hand_r',length=0.32,grip=-0.32,center_z=20,along='fingers',both_hands=true},
   }
+  -- What the game draws (使用者 2026-11-19「3d人物模型的武器被縮的太短小了 要修正」): the weapon's whole length as shown,
+  -- back to the size before 2026-11-18. The table above stays the motion's length (the source videos' proportion), which
+  -- the mocap (flowhmr_clip.lua weapon_spec, weapon aim, the two-handed fix, the weapon check) keeps using; the drawn mesh
+  -- grows about the same grip point (grip_transform: the point (grip, 0, center_z) sits in the palm), so the fist, the
+  -- shaft's line and the left hand on it stay where the motion put them. One number per hero here; a set is hero:set.
+  -- A katana keeps its hilt: its drawn mesh is weapon_katana_<hero> (omfue SourceArt TripoStaticV1, blade only lengthened
+  -- by target/flowhmr/land/weapon-size/make_long2.py so the whole is this length at the motion's scale); changing a
+  -- katana's number needs that mesh rebuilt. Guns, spears and the bow grow whole.
+  local drawn_length={saika_magoichi=1.0,['date_masamune:gun']=1.0,honda_tadakatsu=2.2,maeda_keiji=2.2,sanada_yukimura=1.7,
+    maeda_toshiie=1.7,asai_nagamasa=0.95,date_masamune=0.95,sasaki_kojiro=1.15,tokugawa_ieyasu=0.95,yamagata_masakage=0.95,
+    uesugi_kenshin=0.95,tamako=0.9}
+  local katana_hilt_kept={asai_nagamasa=true,date_masamune=true,sasaki_kojiro=true,tokugawa_ieyasu=true,yamagata_masakage=true,uesugi_kenshin=true}
+  -- The weapon as drawn: the mesh asset, its scale, and the drawn copy of the row for grip_transform.
+  local function drawn(key,w)
+    local shown=setmetatable({},{__index=w})
+    local mesh=w.mesh
+    if katana_hilt_kept[key]and w.mesh=='weapon_katana'then mesh='weapon_katana_'..key
+    elseif drawn_length[key]then shown.length=drawn_length[key]end
+    return '/Game/Omoba/Structures/TripoStaticV1/'..mesh..'/'..mesh..'.'..mesh,shown,mesh~=w.mesh
+  end
   -- Hand frame of the generated UE5 Mannequin rig: fingers along -Y, the fist's bar axis along +Z (hand_r)
   -- or -Z (hand_l). The weapon's X axis runs through the fist (pitch +-90) and its grip point sits in the palm.
   local palm={0,-7,0}
@@ -326,10 +346,14 @@ return function(ctx)
     end
     local weapon=weapons[hero_id]
     if weapon then
-      local mesh='/Game/Omoba/Structures/TripoStaticV1/'..weapon.mesh..'/'..weapon.mesh..'.'..weapon.mesh
-      local translation,rotation=grip_transform(weapon)
-      profile.attachments[1]={id='weapon',bone=weapon.hand,mesh_asset=mesh,scale=weapon.length,
+      local mesh,shown,own_mesh=drawn(hero_id,weapon)
+      local translation,rotation=grip_transform(shown)
+      profile.attachments[1]={id='weapon',bone=weapon.hand,mesh_asset=mesh,scale=shown.length,
         translation_cm=translation,rotation_deg=rotation,normalize_reference_bone_scale=true}
+      -- A lengthened katana is drawn in the original katana's own material (its import has the slot, not the texture).
+      if own_mesh then
+        profile.attachments[1].material_slots={tripo_mat_6a530d5a='/Game/Omoba/Structures/TripoStaticV1/weapon_katana/tripo_mat_6a530d5a.tripo_mat_6a530d5a'}
+      end
       if weapon.material then
         local name=weapon.mesh..'_mat_'..weapon.material.variant
         profile.attachments[1].material_slots={[weapon.material.slot]='/Game/Omoba/Structures/TripoStaticVariantsV1/'..weapon.mesh..'/'..name..'.'..name}
@@ -340,9 +364,10 @@ return function(ctx)
       local names={};for set in pairs(weapon.sets)do names[#names+1]=set end;table.sort(names)
       for _,set in ipairs(names)do
         local w=weapon.sets[set];assert(w.hand==weapon.hand,hero_id..' '..set..': a set weapon stays in the same hand')
-        local translation,rotation=grip_transform(w)
+        local mesh,shown=drawn(hero_id..':'..set,w)
+        local translation,rotation=grip_transform(shown)
         profile.attachments[#profile.attachments+1]={id=set..'_weapon',bone=w.hand,
-          mesh_asset='/Game/Omoba/Structures/TripoStaticV1/'..w.mesh..'/'..w.mesh..'.'..w.mesh,scale=w.length,
+          mesh_asset=mesh,scale=shown.length,
           translation_cm=translation,rotation_deg=rotation,normalize_reference_bone_scale=true}
       end
     end

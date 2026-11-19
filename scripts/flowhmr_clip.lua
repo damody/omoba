@@ -48,7 +48,7 @@ local REQUIRED={
 }
 
 local command=arg[1];local options={};local i=2
-local FLAGS={['--static-camera']=true,['--synthetic']=true,['--loop']=true,['--trim']=true,['--ground']=true,['--face-weapon']=true,['--no-weapon']=true,['--one-hand']=true,['--two-hand']=true,['--game-view']=true,['--no-prop-track']=true,['--no-weapon-aim']=true}
+local FLAGS={['--static-camera']=true,['--synthetic']=true,['--loop']=true,['--trim']=true,['--ground']=true,['--face-weapon']=true,['--no-weapon']=true,['--one-hand']=true,['--two-hand']=true,['--game-view']=true,['--no-prop-track']=true,['--no-weapon-aim']=true,['--motion-weapon']=true,['--drawn-weapon']=true}
 while i<=#arg do
   local key=arg[i];assert(key:match('^%-%-'),'unexpected argument '..key)
   if FLAGS[key] then options[key]=true;i=i+1 else options[key]=assert(arg[i+1],key..' needs a value');i=i+2 end
@@ -271,6 +271,43 @@ end
 -- nil for a hero without one or with --no-weapon.
 -- set: a slot set's own weapon (moba_tripo_hero_visuals weapons <hero>.sets, e.g. 伊達 種子島 gun): the clips that set plays
 -- are retargeted and gripped with that weapon (--weapon-set; add-to-game --set-clips), 2026-11-16 伊達 R 槍管上翹.
+-- grip_transform of moba_tripo_hero_visuals.lua for a weapon row drawn at scale s: the palm at (0,-7,0) of the ideal hand
+-- frame, the grip point (grip, 0, center_z) in it; the translation and rotation the attachment takes.
+local function placed(w,s)
+  local gx=w.grip*100
+  if w.along=='fingers'then return {0,-7+s*gx,-s*w.center_z},{0,-90,0}
+  -- twist: the weapon turned about the fingers through the grip point (moba_tripo_hero_visuals.lua grip_transform).
+  elseif w.twist then
+    local pitch=(w.hand=='hand_r' and 90 or -90)+w.twist;local c,sn=math.cos(math.rad(pitch)),math.sin(math.rad(pitch))
+    local g,cz=s*gx,(w.roll==180 and -1 or 1)*s*w.center_z
+    return {-(g*c-cz*sn),-7,-(g*sn+cz*c)},{pitch,0,w.roll or 0}
+  elseif w.hand=='hand_r' then return {(w.roll==180 and -1 or 1)*s*w.center_z,-7,-s*gx},{90,0,w.roll or 0}end
+  return {-(w.roll==180 and -1 or 1)*s*w.center_z,-7,s*gx},{-90,0,w.roll or 0}
+end
+
+-- The weapon as the game draws it (moba_tripo_hero_visuals.lua drawn_length / katana_hilt_kept, 使用者 2026-11-19「3d人物模型
+-- 的武器被縮的太短小了 要修正」): only the demo's renders (the acceptance videos) hang it; the retarget, the diag and the
+-- weapon check keep weapon_spec's (the motion's) length. nil where the game draws the motion's weapon.
+local function drawn_spec(hero,set)
+  local text=p.read(p.join(b.root,'scripts/lua_data/templates/moba_tripo_hero_visuals.lua'))
+  local lengths=text:match('local drawn_length=(%b{})');local kept=text:match('local katana_hilt_kept=(%b{})')
+  if not lengths then return nil end
+  lengths=assert(load('return '..lengths,'drawn','t',{}))();kept=kept and assert(load('return '..kept,'kept','t',{}))()or{}
+  local row
+  for body in text:gmatch('\n%s*'..hero..'=(%b{})')do if body:match('^{mesh=')then row=body break end end
+  if not row then return nil end
+  local w=assert(load('return '..row,'weapon','t',{}))()
+  set=set or options['--weapon-set'];local key=hero
+  if set then w=assert((w.sets or{})[set],hero..' has no weapon set '..set);key=hero..':'..set end
+  local mesh,s=w.mesh,w.length
+  if kept[key]and w.mesh=='weapon_katana'then mesh='weapon_katana_'..key
+  elseif lengths[key]then s=lengths[key]else return nil end
+  local fbx=p.join(b.root,'omfue/SourceArt/Structures/TripoStaticV1',mesh,mesh..'.fbx');assert(p.is_file(fbx),'missing drawn weapon '..fbx)
+  local t,rot=placed(w,s)
+  return {mesh=mesh,fbx=fbx,scale=s,translation_cm=t,rotation_deg=rot,grip=w.grip,center_z=w.center_z,
+    material_like=mesh~=w.mesh and w.mesh or nil}
+end
+
 local function weapon_spec(hero,set)
   if options['--no-weapon']then return nil end
   local text=p.read(p.join(b.root,'scripts/lua_data/templates/moba_tripo_hero_visuals.lua'))
@@ -284,16 +321,8 @@ local function weapon_spec(hero,set)
   if not p.is_file(fbx)then return nil end
   -- grip_transform of moba_tripo_hero_visuals.lua: the palm at (0,-7,0) of the ideal hand frame, the tip on the thumb
   -- side; flowhmr_ue_retarget.py fist_spec carries it onto the rig's own fist as the game does (OmFistGrip).
-  local s,gx=w.length,w.grip*100
-  local t,rot
-  if w.along=='fingers'then t,rot={0,-7+s*gx,-s*w.center_z},{0,-90,0}
-  -- twist: the weapon turned about the fingers through the grip point (moba_tripo_hero_visuals.lua grip_transform).
-  elseif w.twist then
-    local pitch=(w.hand=='hand_r' and 90 or -90)+w.twist;local c,sn=math.cos(math.rad(pitch)),math.sin(math.rad(pitch))
-    local g,cz=s*gx,(w.roll==180 and -1 or 1)*s*w.center_z
-    t,rot={-(g*c-cz*sn),-7,-(g*sn+cz*c)},{pitch,0,w.roll or 0}
-  elseif w.hand=='hand_r' then t,rot={(w.roll==180 and -1 or 1)*s*w.center_z,-7,-s*gx},{90,0,w.roll or 0}
-  else t,rot={-(w.roll==180 and -1 or 1)*s*w.center_z,-7,s*gx},{-90,0,w.roll or 0}end
+  local s=w.length
+  local t,rot=placed(w,s)
   -- Two-handed (the style's weapon class holds with both hands; flowhmr_styles.lua): the clip's left hand goes on the
   -- shaft (flowhmr_ue_retarget.py two_hand_fix). Only for a weapon on hand_r; --one-hand turns it off.
   local styles=require('flowhmr_styles')
@@ -559,12 +588,17 @@ function steps.render(name,movie,diag)
   end
   -- --diag-root DIR: the diag renders somewhere else than target/flowhmr/diag (a before/after comparison that must not
   -- overwrite what the other sessions' checks read, 巡檢 2026-11-18).
+  -- The drawn weapon's diag (side_by_side.py's acceptance video) never lands where the weapon check reads the motion's.
+  assert(not(diag and options['--drawn-weapon'])or options['--diag-root'],'--drawn-weapon needs its own --diag-root')
   local diag_root=options['--diag-root']and p.absolute(options['--diag-root'],b.root)or p.join(WORK,'diag')
   local out_dir=diag and p.join(diag_root,(diag=='bind'and'bind'or name)..'-'..hero..(diag=='yaw'and'-yaw'or''))or p.join(WORK,movie and 'movie' or 'stills',name..'-'..hero);p.mkdir_p(out_dir)
   local s=stamp();local plan_file=p.join(UE_PROJECT_DIR,'render-'..s..'.json')
   local plan={mode='render',movie=movie or nil,diag=diag,diag_yaw=tonumber(options['--diag-yaw']or''),library_head_cm=done.library_ref_head_cm,hero_head_cm=done.hero_ref_head_cm,hero=hero,frames=frames,hero_mesh=done.hero_mesh,library_mesh=done.library_mesh,source_clip=done.source_clip,
     retargeted_clip=done.retargeted_clip,out_dir=out_dir,result=p.join(out_dir,'render.json'),
     hero_facing_deg=done.facing.hero_deg,library_facing_deg=done.facing.library_deg,weapon=weapon_spec(hero),
+    -- The demo (acceptance video) hangs the weapon as the game draws it; the diag keeps the motion's (the weapon check).
+    -- --drawn-weapon gives a diag the drawn weapon too (side_by_side.py's acceptance video), into its own --diag-root.
+    weapon_drawn=((movie and not options['--motion-weapon'])or(diag=='clip'and options['--drawn-weapon']))and weapon_spec(hero)and drawn_spec(hero)or nil,
     -- The demo shows the hero the way the video saw the person (the bake's turn undone, the camera straight in front);
     -- --game-view keeps the game's facing and the three-quarter camera.
     video_view=movie and not options['--game-view'] or nil,
