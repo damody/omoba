@@ -79,6 +79,21 @@ ap.add_argument('--prop-track', default='auto', help='a weapon-mocap prop track 
 ap.add_argument('--frames-dir', default=None, help='the diag render (default target/flowhmr/diag/<name>-<hero>)')
 a = ap.parse_args()
 
+# Clips the game never plays and the user rejected are not judged (巡檢 2026-11-20): 伊達's own Grok takes are staff-fighting
+# stances, rejected by the user on 2026-11-16 (docs/character_pipeline/weapon-in-mocap.md; 944e4312 moved 伊達 to 淺井's
+# clips, and no Fh_DateMasamune_* is named in scripts/lua_data or omfue Config/Source/codegen). Their game ratio 1.09
+# against 0.48 only measured the wrong prop. The run writes a summary saying so and stops.
+NOT_JUDGED = {f'Fh_DateMasamune_{c_}': '使用者 2026-11-16 否決（伊達自己的 Grok 片是棍術架式），遊戲改用淺井的片，不播放'
+              for c_ in ('Attack', 'Attack2', 'Attack3', 'Cast', 'Critical', 'Critical2', 'Critical3', 'Death', 'Idle')}
+if a.name in NOT_JUDGED:
+    os.makedirs(a.out, exist_ok=True)
+    _why = NOT_JUDGED[a.name]
+    json.dump({'summary': {'clip': a.name, 'hero': a.hero, 'not_judged': _why, 'clip_pass': None,
+                           'clip_reasons': [f'不判：{_why}']}, 'rows': []},
+              open(os.path.join(a.out, f'{a.name}_檢核.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    print(f'weapon check {a.name}: not judged ({_why})')
+    raise SystemExit(0)
+
 
 # An uncaught error's traceback goes to target/flowhmr/weapon_check_errors.log as well as stderr (巡檢 2026-11-18: 本多
 # Attack exited 1 once in a regression and not on the rerun, with stderr thrown away; the next one leaves a trace).
