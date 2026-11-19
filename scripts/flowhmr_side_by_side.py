@@ -35,6 +35,10 @@ ap.add_argument('--failed', action='store_true')
 # flash lasts one frame, so the nearest frame missed two of three shots. --flash shows, per clip frame, the source frame
 # with the most muzzle-flash pixels within the span that clip frame covers (the header names the frame shown).
 ap.add_argument('--flash', action='store_true')
+# 協調者 2026-11-20（方向 C 加長刀柄）：私人試驗的 diag 資料夾（預設 target/flowhmr/diag/<片>-<英雄>），以及遊戲畫面右下角的
+# 柄尾特寫（柄尾附近放大，看加長的柄有沒有從身體另一側穿出去）。
+ap.add_argument('--frames-dir', default=None)
+ap.add_argument('--butt-inset', action='store_true')
 a = ap.parse_args()
 # 使用者 2026-11-17「輸出的影片要在同一個資料夾」: every side-by-side in one flat folder, <英雄中文名>_<片名>.mp4.
 CN = {'tamako': '玉子', 'sasaki_kojiro': '佐佐木小次郎', 'date_masamune': '伊達政宗', 'asai_nagamasa': '淺井長政',
@@ -59,7 +63,7 @@ while True:
     if not ok:
         break
     source.append(cv2.flip(f, 1) if mirror else f)
-frames_dir = os.path.join(WORK, 'diag', f'{a.name}-{a.hero}')
+frames_dir = a.frames_dir or os.path.join(WORK, 'diag', f'{a.name}-{a.hero}')
 n = baked['frames']
 checks = {}
 if a.check and os.path.isfile(a.check):
@@ -193,6 +197,19 @@ _TIPS = {'katana': '刀尖', 'nodachi': '刀尖', 'tanto': '刀尖', 'naginata':
 TIP_WORD = _TIPS.get(_hero_weapon(a.hero), '武器前端')
 
 
+def butt_px(k):
+    # The weapon's butt on the render: of diag_armed's two ends, the one nearer the grip hand is the butt.
+    rec = armed.get(str(k)) or {}
+    if not cam or 'min_x' not in rec or 'max_x' not in rec:
+        return None
+    hb = ((rec.get('bones') or {}).get('hand_r') or {}).get('p')
+    e0, e1 = rec['min_x'], rec['max_x']
+    if hb is not None:
+        d0 = sum((e0[i] - hb[i]) ** 2 for i in range(3)); d1 = sum((e1[i] - hb[i]) ** 2 for i in range(3))
+        e0 = e0 if d0 <= d1 else e1
+    return project(e0)
+
+
 def flash_px(img):
     hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
     return int(((hsv[..., 2] >= 235) & (hsv[..., 1] >= 60) & (hsv[..., 0] >= 8) & (hsv[..., 0] <= 40)).sum())
@@ -210,14 +227,34 @@ for k in range(n):
                 si = best
     left = source[si]
     left = cv2.resize(left, (int(left.shape[1] * H / left.shape[0]), H))
-    g = crop_game(cv2.imread(os.path.join(frames_dir, f'{a.hero}_{k:03d}_armed_lit.png')), k)
+    g_full = cv2.imread(os.path.join(frames_dir, f'{a.hero}_{k:03d}_armed_lit.png'))
+    g = crop_game(g_full, k)
     right = cv2.resize(g, (int(g.shape[1] * H / g.shape[0]), H))
+    if a.butt_inset:
+        right = right.copy()
+        bt = butt_px(k)
+        if bt is not None:
+            # The butt's neighbourhood on the full render, 3 x the crop's zoom, in the bottom-right corner.
+            half = max(20, int(0.12 * (CROP_H or g_full.shape[0])))
+            pad_ = half
+            gp = cv2.copyMakeBorder(g_full, pad_, pad_, pad_, pad_, cv2.BORDER_CONSTANT, value=(0, 0, 0))
+            cx, cy = int(round(bt[0])) + pad_, int(round(bt[1])) + pad_
+            patch = gp[cy - half:cy + half, cx - half:cx + half]
+            side = int(0.42 * H)
+            patch = cv2.resize(patch, (side, side), interpolation=cv2.INTER_LINEAR)
+            cv2.circle(patch, (side // 2, side // 2), max(4, side // 40), (255, 0, 255), 2)
+            y0_, x0_ = H - side - 6, right.shape[1] - side - 6
+            right[y0_:y0_ + side, x0_:x0_ + side] = patch
+            cv2.rectangle(right, (x0_ - 2, y0_ - 2), (x0_ + side + 1, y0_ + side + 1), (255, 0, 255), 2)
     img = Image.fromarray(cv2.cvtColor(np.hstack([left, right]), cv2.COLOR_BGR2RGB))
     canvas = Image.new('RGB', (img.width, H + TOP), (20, 20, 20))
     canvas.paste(img, (0, TOP))
     d = ImageDraw.Draw(canvas)
     if a.note:
         d.text((10, 88), f'【整支片】{a.note}', font=font, fill=(255, 90, 90))
+    if a.butt_inset:
+        _side = int(0.42 * H)
+        d.text((left.shape[1] + right.shape[1] - _side - 6, TOP + H - _side - 36), '柄尾特寫（洋紅圈）', font=small, fill=(255, 120, 255))
     d.text((10, 6), f'{a.title or a.name}　片段第 {k} 格（{k / 30:.2f} 秒，原片第 {si} 格）　左：原片{"（鏡像）" if mirror else ""}｜右：遊戲（掛武器）', font=font, fill=(255, 255, 255))
     near = min(checks, key=lambda c: abs(c - k)) if checks else None
     if near is not None and abs(near - k) <= 2:
