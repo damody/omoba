@@ -405,10 +405,12 @@ function K.adebuff(L, o)
   -- colour instead, never the dark disc back): o.ground_glow = the colour scale (stun, poison); o.ground_col,
   -- o.ground_alpha, o.ground_rate, o.ground_size (the stun: amber, 0.7, 2.5 a second, 220-260 cm -- gold at 0.45 and 170 cm hardly
   -- showed on the yellow-green grass; the glow texture's core is small).
+  -- batch113 (acceptance batch112 輕: still faint at game distance): steady instead of breathing (each one fades in and out
+  -- in its first and last sixth, three overlapping), and larger and denser (stun 260-300 cm 0.75, poison 200-240 cm 0.6).
   if o.ground_glow then
     e[#e + 1] = L.ground({ name = "NE_GroundGlow", comment = "Low-alpha glow 170 cm on the ground in the status colour, breathing.", material = "gen_alice_glow",
       life = 1.2, rate = o.ground_rate or 1.5, loop = "Infinite", from = o.ground_size and o.ground_size[1] or 150, to = o.ground_size and o.ground_size[2] or 180, z = 4,
-      color = hue(L, o.ground_col or o.col, o.ground_glow, ("%s * %s"):format(L.num(o.ground_alpha or 0.45), PULSE)) })
+      color = hue(L, o.ground_col or o.col, o.ground_glow, ("%s * saturate(3.0 * %s)"):format(L.num(o.ground_alpha or 0.45), PULSE)) })
   end
   for _, x in ipairs(o.extra or {}) do e[#e + 1] = x end
   if o.symbol then
@@ -683,9 +685,11 @@ local function burn_color(V)
   if not V.burn_mat then return c(col, 0.45, forms().HOLD .. " * (1.0 - Particles.NormalizedAge)") end
   -- batch111 b3 (self-check: a dark red half see-through on the cyan river still read grey-pink): it cools opaque to a
   -- near-black red (0.12) by 90 % of its life, and only then fades, over the dark lines under it (NE_VBurnShade).
-  local cool = "lerp(1.0, 0.12, saturate((Particles.NormalizedAge - 0.3) / 0.6))"
+  -- batch113 (acceptance batch112b 輕: 964 still a little grey-violet on the river: the last dark red, half faded, over the
+  -- dark teal): it cools further, to 0.05, and fades faster (the last 5 %).
+  local cool = "lerp(1.0, 0.05, saturate((Particles.NormalizedAge - 0.3) / 0.6))"
   local function n(v) return ("%.4g"):format(v * 0.45) end
-  return ("float4(%s * %s, %s * %s * %s, %s * %s * %s, saturate(12.0 * (1.0 - Particles.NormalizedAge)))"):format(
+  return ("float4(%s * %s, %s * %s * %s, %s * %s * %s, saturate(20.0 * (1.0 - Particles.NormalizedAge)))"):format(
     n(col[1]), cool, n(col[2]), cool, cool, n(col[3]), cool, cool)
 end
 K.burn_color = burn_color

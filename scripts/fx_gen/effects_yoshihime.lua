@@ -11,7 +11,8 @@ return function(E)
   -- web drew cut_cross, four slash blades. It draws fx_spider_web now, a ramp orb web (R heat, G opacity): spokes
   -- brightening to the hub, capture rings widening outward and alternating bright and dim, darker outer rings, dew beads
   -- white at the crossings and a dark outline on every thread; the colour is the ramp tint, pale violet, ≤ 1.0.
-  local WEB_T = { 0.6, 0.4, 1.0 } -- h7c: 0.8/0.65 washed every thread to pale lavender; deeper so the outer rings go dark violet
+  local WEB_T = { 0.55, 0.3, 1.0 } -- h7c: 0.8/0.65 washed every thread to pale lavender; batch113 (acceptance 輕: no light/dark seen): deeper, and drawn at 0.6 (WEB_K) so the dim rings go mid-deep violet while the dew beads stay pale
+  local WEB_K = 0.6
   local function c(col, k, a) return ("float4(%s, %s, %s, %s)"):format(col[1] * k, col[2] * k, col[3] * k, a) end
 
   -- -----------------------------------------------------------------------------------------------------------------
@@ -126,7 +127,7 @@ return function(E)
       dur = 1.8,
       bounds = "box(-400.0, -400.0, -20.0, 400.0, 400.0, 200.0)",
       emitters = {
-        L.ground({ name = "NE_Web", comment = "Web 120 -> 360 cm.", material = "fx_spider_web", life = 1.5, from = 120, to = 360, ease = "out", z = 4, color = c(WEB_T, 1.0, PULSE) }),
+        L.ground({ name = "NE_Web", comment = "Web 120 -> 360 cm.", material = "fx_spider_web", life = 1.5, from = 120, to = 360, ease = "out", z = 4, color = c(WEB_T, WEB_K, PULSE) }),
       },
     })
   end

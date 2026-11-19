@@ -717,6 +717,9 @@ return {
   c01e_light_strike = { system = "NS_gen_c01e_pillar", tint = { 1.0, 0.36, 0.08 } },
   c01r_weapon_glow = { system = "NS_gen_c01r_charge", tint = { 1.0, 0.3, 0.1 } },
   c01t_meteor_fly = { system = "NS_gen_c01t_meteor", tint = { 1.0, 0.36, 0.08 } },
+  -- batch113: the attack windups had no effect (the engine drew a white ball there).
+  c01w_slam_gesture = { system = "NS_gen_c01w_windup", tint = { 0.87, 0.08, 0.1 } },
+  c01r_slam_gesture = { system = "NS_gen_c01r_windup", tint = { 1.0, 0.3, 0.1 } },
   -- C02 明智秀滿 dedicated (effects_hidemitsu.lua).
   c02w_mirage_wave = { system = "NS_gen_c02w_wave", tint = { 0.27, 0.8, 0.93 }, loop = true, face = true },
   c02w_hit = { system = "NS_gen_c02w_hit", tint = { 0.27, 0.8, 0.93 } },

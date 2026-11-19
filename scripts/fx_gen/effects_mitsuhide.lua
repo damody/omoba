@@ -33,6 +33,31 @@ return function(E)
     })
   end
 
+  -- batch113 (acceptance batch112 另記: a plain white ball over his head at 104 and 144): `c01w_slam_gesture` (each attack
+  -- windup in the frenzy) and `c01r_slam_gesture` (E) had no effect, so the engine drew its white placeholder there. A
+  -- short glint on the blade instead: a dark crescent swipe, its thin hot edge and a few drops flicked off; 0.3 s.
+  local function windup(L, name, what, col, tint)
+    local fade = L.FADE
+    local hot = ("float4(1.8, %s, %s, %s)"):format(L.num(col[2] / col[1] * 1.8 + 0.35), L.num(col[3] / col[1] * 1.8 + 0.3), fade)
+    return L.system({
+      name = name,
+      comment = ("C01 %s windup: dark crescent swipe, a thin hot edge, drops, 0.3 s."):format(what),
+      props = { ("Color Tint = (%s, %s, %s, 1.0)"):format(tint[1], tint[2], tint[3]) },
+      dur = 0.5,
+      bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 240.0)",
+      emitters = {
+        L.glow({ name = "NE_Swipe", comment = "Dark crescent 70 -> 100 cm in front of the chest, 0.22 s.", material = "gen_crescent", life = 0.22, z = 100, camera = 45, from = 70, to = 100,
+          spin = true, color = c(col, 0.5, fade) }),
+        L.glow({ name = "NE_Edge", comment = "Its hot edge: a thin bright streak 90 -> 110 cm, 0.12 s.", material = "gen_streak", life = 0.12, z = 105, camera = 50, from = 90, to = 110,
+          spin = true, color = hot }),
+        L.sparks({ name = "NE_Drops", comment = "5 drops flicked off.", count = 5, z = 100, radius = 15, speed = { 150, 280 }, up = 40, drag = 3.0, life = { 0.2, 0.3 }, size = { 4, 12 },
+          color = c(col, 0.9, fade), camera = 45 }),
+      },
+    })
+  end
+  E.c01w_windup = function(L) return windup(L, "NS_gen_c01w_windup", "Q frenzy attack", BLOOD, { 0.87, 0.08, 0.1 }) end
+  E.c01r_windup = function(L) return windup(L, "NS_gen_c01r_windup", "E charged attack", FIRE, { 1.0, 0.3, 0.1 }) end
+
   -- `c01w_blood_burst` (each foe within 400 his attacks cut, many at once). Lean: a crimson slash flash; 0.35 s.
   E.c01w_burst = function(L)
     local fade = L.FADE
@@ -110,7 +135,25 @@ return function(E)
         L.emitter({ name = "NE_Trail", comment = "Trail streak behind the orb.", material = "gen_streak", life = 0.45, count = 1, dur = 1.0, camera = 30,
           spawn = { L.pos(0, 0, 760), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, -1330.0));" },
           update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(50.0, 260.0) * %s };"):format(L.S), L.color(c(FIRE, 0.8, "0.8")) } }),
-        L.glow({ name = "NE_Burst", comment = "Burst 220 cm at the landing (0.45 s).", material = "gen_glow", life = 0.3, at = 0.45, z = 40, camera = 30, from = 160, to = 230, color = c(FIRE, 0.9, fade) }),
+        -- batch113 (acceptance batch112 另記: at 915 one big soft orange glow over him): the landing in layers instead: a
+        -- small white-hot core, flame tongues thrown out, sparks, dark smoke rising, and a smaller glow for the light.
+        L.glow({ name = "NE_Core", comment = "White-hot core 60 -> 100 cm at the landing (0.45 s), 0.14 s.", material = "gen_glow", life = 0.14, at = 0.45, z = 50, camera = 45,
+          from = 60, to = 100, color = ("float4(1.8, 1.25, 0.6, %s)"):format(fade) }),
+        L.emitter({ name = "NE_Tongues", comment = "8 flame tongues thrown out from the landing, shrinking, 0.35-0.5 s.", material = "gen_flame", life = { 0.35, 0.5 }, count = 8, at = 0.45, dur = 1.0, camera = 35,
+          spawn = { L.pos(0, 0, 40), "ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = 20.0);",
+            "AddVelocity(VelocityMode = FromPoint, RandomnessMode = SimulationDefaults, VelocitySpeed = RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = 220.0, Maximum = 380.0));",
+            "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };" },
+          update = { "Drag(UseLinearDrag = true, Drag = 4.0, IgnoreMass = true);", SOLVE,
+            ("Vector2 Particles.SpriteSize = hlsl { float2(0.8, 1.0) * lerp(80.0, 30.0, Particles.NormalizedAge) * %s };"):format(L.S), L.color(c(FIRE, 1.0, fade)) } }),
+        L.sparks({ name = "NE_Sparks", comment = "14 sparks flung.", count = 14, at = 0.45, z = 40, radius = 15, speed = { 350, 650 }, up = 120, drag = 2.5, life = { 0.3, 0.5 },
+          size = { 5, 28 }, color = c(FIRE, 1.1, fade), camera = 40 }),
+        L.emitter({ name = "NE_Smoke", comment = "3 dark smoke puffs rising from the landing, 0.9 s.", material = "gen_alice_smoke", life = 0.9, count = 3, at = 0.45, dur = 1.0, camera = 20,
+          spawn = { L.pos(0, 0, 60), "ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = 40.0);",
+            "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };", "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 60.0));" },
+          update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(90.0, 170.0, Particles.NormalizedAge) * %s };"):format(L.S),
+            L.color(("float4(0.22, 0.1, 0.06, 0.6 * %s)"):format(fade)) } }),
+        L.glow({ name = "NE_Burst", comment = "Soft glow 120 -> 160 cm at the landing for the light, 0.25 s (was 160 -> 230 cm at 0.9).", material = "gen_glow", life = 0.25, at = 0.45, z = 40, camera = 30,
+          from = 120, to = 160, color = c(FIRE, 0.5, "0.6 * " .. fade) }),
       },
     })
   end
