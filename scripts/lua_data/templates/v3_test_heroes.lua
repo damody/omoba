@@ -42,6 +42,7 @@ local data = {
             dispel = "basic",
             id = "a13d_stealth",
             reveal = "public",
+            states = { "no_unit_collision", "low_attack_priority" },
             text = {
               en = {
                 body = "+{move_speed_pct} movement speed, no unit collision and low attack priority; launching an attack deals {bonus_damage} bonus physical damage to a non-building target and reveals Hanzo, as does using an ability or item. Lasts {duration} seconds.",
@@ -78,6 +79,7 @@ local data = {
             dispel = "basic",
             id = "a13d_invisible",
             reveal = "public",
+            states = { "invisible" },
             tags = { "invisible", "engine_invisible" },
             text = {
               en = {
@@ -232,8 +234,20 @@ local data = {
         schema = "3.3",
         source_id = "A13W",
         statuses = {
-          { dispel = "none", id = "a13w_invulnerable", reveal = "public", visibility = "hidden" },
-          { dispel = "none", id = "a13w_phased", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "a13w_invulnerable",
+            reveal = "public",
+            states = { "invulnerable" },
+            visibility = "hidden",
+          },
+          {
+            dispel = "none",
+            id = "a13w_phased",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
           { dispel = "none", id = "a13w_illusion_mark", reveal = "public", visibility = "hidden" },
         },
         text = {
@@ -544,9 +558,27 @@ local data = {
         schema = "3.3",
         source_id = "A13E",
         statuses = {
-          { dispel = "none", id = "a13e_followthrough", reveal = "public", visibility = "hidden" },
-          { dispel = "none", id = "a13e_hook_back", reveal = "public", visibility = "hidden" },
-          { dispel = "none", id = "a13e_phased", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "a13e_followthrough",
+            reveal = "public",
+            states = { "stun" },
+            visibility = "hidden",
+          },
+          {
+            dispel = "none",
+            id = "a13e_hook_back",
+            reveal = "public",
+            states = { "stun" },
+            visibility = "hidden",
+          },
+          {
+            dispel = "none",
+            id = "a13e_phased",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -926,6 +958,7 @@ local data = {
             dispel = "basic",
             id = "a13t_shadow",
             reveal = "public",
+            states = { "invisible", "no_unit_collision", "mute", "disarm", "magic_immune" },
             tags = { "invisible" },
             text = {
               en = {
@@ -1574,6 +1607,7 @@ local data = {
             dispel = "basic",
             id = "c05t_restrict",
             reveal = "public",
+            states = { "command_restricted" },
             text = {
               en = {
                 body = "Channeling the blink; cannot be given orders for {restrict_time} seconds.",
@@ -1602,6 +1636,7 @@ local data = {
             dispel = "strong",
             id = "c05t_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned for {stun} seconds: cannot move, attack or cast.",
@@ -2098,7 +2133,13 @@ local data = {
             },
             visibility = "debuff",
           },
-          { dispel = "none", id = "c09r_phased", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "c09r_phased",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -2609,6 +2650,7 @@ local data = {
             dispel = "basic",
             id = "a18e_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Suppressed and stunned for {stun} seconds.",
@@ -2933,6 +2975,7 @@ local data = {
             dispel = "strong",
             id = "a18t_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned by By Force for {stun} seconds.",
@@ -2961,6 +3004,7 @@ local data = {
             dispel = "strong",
             id = "a18t_self_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Recoil from By Force: stunned for {self_stun} seconds.",
@@ -3465,7 +3509,13 @@ local data = {
         schema = "3.3",
         source_id = "B30R",
         statuses = {
-          { dispel = "none", id = "b30r_phase", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "b30r_phase",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -3645,6 +3695,7 @@ local data = {
             dispel = "basic",
             id = "b30t_lock",
             reveal = "public",
+            states = { "command_restricted" },
             text = {
               en = {
                 body = "Briefly unable to issue commands after the slash.",
@@ -4379,6 +4430,7 @@ local data = {
             dispel = "basic",
             id = "a16t_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Hit by a Dark Blood Decree burst and stunned for {stun} seconds.",
@@ -4990,6 +5042,7 @@ local data = {
             dispel = "strong",
             id = "a24e_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned by Blood Charge for {stun_min} to {stun_max} seconds, longer the closer Morimasa started.",
@@ -5019,7 +5072,13 @@ local data = {
             visibility = "debuff",
           },
           { dispel = "basic", id = "a24e_attack", reveal = "public", visibility = "hidden" },
-          { dispel = "none", id = "a24e_phased", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "a24e_phased",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -5461,6 +5520,7 @@ local data = {
             dispel = "strong",
             id = "a24t_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned by Bloodbath Assault for {stun} seconds.",
@@ -5872,6 +5932,7 @@ local data = {
             dispel = "basic",
             id = "c01e_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned by {@c01_ground_flame}: {stun} seconds from the first eruption, {wave_stun} seconds from extra eruptions.",
@@ -6266,6 +6327,7 @@ local data = {
             dispel = "strong",
             id = "c01t_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned by a {@c01_honnoji} fireball for {stun} seconds; not reduced by status resistance.",
@@ -6544,6 +6606,7 @@ local data = {
             dispel = "strong",
             id = "a23w_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned by the Cursed Blood burst for {stun} seconds.",
@@ -7206,6 +7269,7 @@ local data = {
             dispel = "none",
             id = "a23t_curse",
             reveal = "public",
+            states = { "silence", "mute", "break" },
             text = {
               en = {
                 body = "Silenced, cannot use items and passives disabled; takes {damage} magic damage every {tick} seconds for {duration} seconds.",
@@ -7366,7 +7430,13 @@ local data = {
         source_id = "A35W",
         statuses = {
           { dispel = "none", id = "a35w_hit", reveal = "public", visibility = "hidden" },
-          { dispel = "none", id = "a35w_phased", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "a35w_phased",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -7521,11 +7591,18 @@ local data = {
         schema = "3.3",
         source_id = "A35E",
         statuses = {
-          { dispel = "basic", id = "a35e_seal", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "basic",
+            id = "a35e_seal",
+            reveal = "public",
+            states = { "break", "mute", "silence" },
+            visibility = "hidden",
+          },
           {
             dispel = "strong",
             id = "a35e_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned: cannot move, attack or cast.",
@@ -7758,6 +7835,7 @@ local data = {
             dispel = "strong",
             id = "a35t_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned: cannot move, attack or cast.",
@@ -8122,6 +8200,7 @@ local data = {
             dispel = "basic",
             id = "a01e_root",
             reveal = "public",
+            states = { "root" },
             text = {
               en = {
                 body = "Rooted by the net for {duration} seconds.",
@@ -8686,6 +8765,7 @@ local data = {
             dispel = "strong",
             id = "b20w_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned by {@b20_rock_rush} rocks for {stun} seconds; each rock that lands restarts the timer.",
@@ -8865,11 +8945,18 @@ local data = {
         schema = "3.3",
         source_id = "B20E",
         statuses = {
-          { dispel = "none", id = "b20e_phased", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "b20e_phased",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
           {
             dispel = "strong",
             id = "b20e_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned by {@b20_ruin_wave} for {stun} seconds.",
@@ -9599,6 +9686,7 @@ local data = {
             dispel = "basic",
             id = "b26e_immune",
             reveal = "public",
+            states = { "magic_immune" },
             text = {
               en = {
                 body = "Spell immune.",
@@ -10024,7 +10112,13 @@ local data = {
             },
             visibility = "buff",
           },
-          { dispel = "none", id = "c22d_phased", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "c22d_phased",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -10160,6 +10254,7 @@ local data = {
             id = "c22w_vanish",
             remove_on = { "channel_end" },
             reveal = "public",
+            states = { "invulnerable", "unselectable", "no_healthbar" },
             text = {
               en = {
                 body = "Hidden, invulnerable and unselectable until the channel ends.",
@@ -10303,6 +10398,7 @@ local data = {
             dispel = "basic",
             id = "c22e_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned for {stun} seconds: cannot move, attack or cast; can be pulled to Kojiro by {@c22_ganryu}.",
@@ -10567,6 +10663,7 @@ local data = {
             dispel = "basic",
             id = "c22t_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned for {stun} seconds: cannot move, attack or cast.",
@@ -10726,6 +10823,7 @@ local data = {
             id = "a12w_stun",
             reveal = "public",
             runtime_id = "stun",
+            states = { "stun" },
             text = {
               en = {
                 body = "Cannot move, attack or cast.",
@@ -11713,6 +11811,7 @@ local data = {
             dispel = "basic",
             id = "a12w_t_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned by Flash of Insight for {stun_base} seconds, plus {stun_step} seconds for each level of {@a12_insight_flash} above the first.",
@@ -12273,6 +12372,7 @@ local data = {
             dispel = "basic",
             id = "a14w_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Knocked flying by Impact Spear and stunned for up to {stun} seconds.",
@@ -12502,6 +12602,7 @@ local data = {
             dispel = "basic",
             id = "a14e_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned by Divine Strike for {stun} seconds.",
@@ -12811,6 +12912,7 @@ local data = {
             dispel = "none",
             id = "a14t_rage",
             reveal = "public",
+            states = { "no_unit_collision" },
             text = {
               en = {
                 body = "{evasion} evasion, fixed movement speed of {move_speed} and no unit collision for {duration} seconds.",
@@ -13088,6 +13190,7 @@ local data = {
             dispel = "strong",
             id = "a26e_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned: cannot move, attack or cast.",
@@ -13339,6 +13442,7 @@ local data = {
             dispel = "basic",
             id = "a26t_cast_lock",
             reveal = "public",
+            states = { "command_restricted" },
             text = {
               en = {
                 body = "Hurling the bomb: cannot receive commands.",
@@ -13363,6 +13467,7 @@ local data = {
             dispel = "strong",
             id = "a26t_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned: cannot move, attack or cast.",
@@ -13383,7 +13488,13 @@ local data = {
             },
             visibility = "debuff",
           },
-          { dispel = "none", id = "a26t_phased", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "a26t_phased",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
           {
             dispel = "basic",
             id = "a26t_big_bomb",
@@ -13753,6 +13864,7 @@ local data = {
             dispel = "strong",
             id = "b27e_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned by {@b27_mighty_strike} for {stun} seconds.",
@@ -13781,7 +13893,13 @@ local data = {
             },
             visibility = "debuff",
           },
-          { dispel = "none", id = "b27e_phase", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "b27e_phase",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -13921,6 +14039,7 @@ local data = {
             dispel = "basic",
             id = "b27r_courage",
             reveal = "public",
+            states = { "magic_immune" },
             text = {
               en = {
                 body = "+{attack_bonus} base attack damage and spell immunity.",
@@ -14253,6 +14372,7 @@ local data = {
             dispel = "basic",
             id = "c03w_iron",
             reveal = "public",
+            states = { "magic_immune" },
             text = {
               en = {
                 body = "Spell immune; +{base_attack} base attack damage, +{armor} armor and +{max_hp} maximum health.",
@@ -14557,6 +14677,7 @@ local data = {
             dispel = "strong",
             id = "c03r_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned for {stun} seconds: cannot move, attack or cast.",
@@ -14692,6 +14813,7 @@ local data = {
             dispel = "strong",
             id = "c03t_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned for {stun} seconds: cannot move, attack or cast.",
@@ -14905,6 +15027,7 @@ local data = {
             dispel = "strong",
             id = "a05w_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned by Valiant Power for {stun} seconds.",
@@ -15188,6 +15311,7 @@ local data = {
             dispel = "strong",
             id = "a05r_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned by Counterattack Stance for {stun} seconds.",
@@ -15329,6 +15453,7 @@ local data = {
             dispel = "basic",
             id = "a05d_feign",
             reveal = "public",
+            states = { "invulnerable", "stun", "no_healthbar" },
             text = {
               en = {
                 body = "Playing dead: invulnerable, stunned and has no health bar for {feign_duration} seconds.",
@@ -16456,13 +16581,32 @@ local data = {
         source_id = "A30W",
         statuses = {
           { dispel = "basic", id = "a30w_summon", reveal = "public", visibility = "hidden" },
-          { dispel = "none", id = "a30w_invulnerable", reveal = "public", visibility = "hidden" },
-          { dispel = "none", id = "a30w_phase", reveal = "public", visibility = "hidden" },
-          { dispel = "none", id = "a30w_no_collision", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "a30w_invulnerable",
+            reveal = "public",
+            states = { "invulnerable" },
+            visibility = "hidden",
+          },
+          {
+            dispel = "none",
+            id = "a30w_phase",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
+          {
+            dispel = "none",
+            id = "a30w_no_collision",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
           {
             dispel = "basic",
             id = "a30w_view",
             reveal = "public",
+            states = { "provides_vision" },
             text = {
               en = {
                 body = "Hunted by the wolves; the enemy team keeps vision of this unit.",
@@ -16664,6 +16808,7 @@ local data = {
             dispel = "strong",
             id = "a30e_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned: cannot move, attack or cast.",
@@ -16998,6 +17143,7 @@ local data = {
             dispel = "strong",
             id = "a30t_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned: cannot move, attack or cast.",
@@ -17340,6 +17486,7 @@ local data = {
             dispel = "strong",
             id = "b21e_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Terrified by {@b21_killing_intent}; stunned for {stun_time} seconds.",
@@ -17635,6 +17782,7 @@ local data = {
             dispel = "basic",
             id = "b21t_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned by {@b21_undying_demon} for {stun_duration} seconds; not reduced by status resistance.",
@@ -17843,6 +17991,7 @@ local data = {
             dispel = "basic",
             id = "c14w_curse",
             reveal = "public",
+            states = { "silence" },
             tags = { "slow" },
             text = {
               en = {
@@ -18037,6 +18186,7 @@ local data = {
             dispel = "none",
             id = "c14e_lock",
             reveal = "public",
+            states = { "command_restricted" },
             text = {
               en = {
                 body = "Briefly cannot be given orders.",
@@ -18392,6 +18542,7 @@ local data = {
             id = "c14t_form",
             remove_on = { "death" },
             reveal = "public",
+            states = { "ranged_attack", "attack_slow_immune" },
             text = {
               en = {
                 body = "Ranged attacks, +{attack_range} attack range, +{move_speed} movement speed, +{armor} armor and immune to attack speed slows; attacks splash and leave burning ground.",
@@ -18937,6 +19088,7 @@ local data = {
             dispel = "basic",
             id = "c24e_silence",
             reveal = "public",
+            states = { "silence" },
             text = {
               en = {
                 body = "Silenced for {silence} seconds: cannot cast abilities.",
@@ -18961,7 +19113,13 @@ local data = {
             },
             visibility = "debuff",
           },
-          { dispel = "none", id = "c24e_phased", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "c24e_phased",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -19145,6 +19303,7 @@ local data = {
             dispel = "strong",
             id = "c24r_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned for {stun} seconds ({immune_stun_ratio} times as long if spell immune): cannot move, attack or cast.",
@@ -19346,7 +19505,13 @@ local data = {
             },
             visibility = "buff",
           },
-          { dispel = "none", id = "c24t_phased", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "c24t_phased",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -19472,6 +19637,7 @@ local data = {
             dispel = "basic",
             id = "a22w_whirl",
             reveal = "public",
+            states = { "magic_immune", "silence" },
             text = {
               en = {
                 body = "Spinning: spell immune but silenced, dealing {damage} magic damage to enemy heroes and units within {radius} every {tick} seconds for {duration} seconds.",
@@ -20937,6 +21103,7 @@ local data = {
             dispel = "none",
             id = "b31t_mountain",
             reveal = "public",
+            states = { "magic_immune" },
             text = {
               en = {
                 body = "+{bonus_health} maximum health, +{bonus_attack} attack damage and spell immunity. Cannot be dispelled.",
@@ -21456,6 +21623,7 @@ local data = {
             dispel = "strong",
             id = "c04r_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned for {stun} seconds: cannot move, attack or cast.",
@@ -21480,7 +21648,13 @@ local data = {
             },
             visibility = "debuff",
           },
-          { dispel = "none", id = "c04r_phased", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "c04r_phased",
+            reveal = "public",
+            states = { "no_unit_collision", "flying_for_pathing" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -21616,6 +21790,7 @@ local data = {
             dispel = "strong",
             id = "c04t_stun",
             reveal = "public",
+            states = { "stun" },
             tags = { "cleanse_protected" },
             text = {
               en = {
@@ -22072,6 +22247,7 @@ local data = {
             dispel = "basic",
             id = "c20r_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned for {stun} seconds: cannot move, attack or cast.",
@@ -22213,6 +22389,7 @@ local data = {
             id = "c20t_demon",
             remove_on = { "death" },
             reveal = "public",
+            states = { "ranged_attack" },
             text = {
               en = {
                 body = "Ranged attacks, +{bonus_range} attack range, base attack time set to {base_attack_time} seconds, +{bonus_damage} base attack damage and +{bonus_hp} maximum health; attacks cleave {cleave_pct} damage to enemies within {cleave_radius}.",
@@ -23162,6 +23339,7 @@ local data = {
             dispel = "basic",
             id = "a06e_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Struck by the red meteor and stunned for {stun} seconds.",
@@ -23804,11 +23982,18 @@ local data = {
         schema = "3.3",
         source_id = "A36W",
         statuses = {
-          { dispel = "basic", id = "a36w_windwalk", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "basic",
+            id = "a36w_windwalk",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
           {
             dispel = "none",
             id = "a36w_invisible",
             reveal = "public",
+            states = { "invisible" },
             tags = { "invisible", "engine_invisible" },
             text = {
               en = {
@@ -23939,12 +24124,25 @@ local data = {
         schema = "3.3",
         source_id = "A36E",
         statuses = {
-          { dispel = "none", id = "a36e_arming", reveal = "public", visibility = "hidden" },
-          { dispel = "none", id = "a36e_mine_base", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "a36e_arming",
+            reveal = "public",
+            states = { "invulnerable" },
+            visibility = "hidden",
+          },
+          {
+            dispel = "none",
+            id = "a36e_mine_base",
+            reveal = "public",
+            states = { "root", "no_unit_collision", "magic_immune" },
+            visibility = "hidden",
+          },
           {
             dispel = "none",
             id = "a36e_detector",
             reveal = "public",
+            states = { "invisible", "no_unit_collision", "no_healthbar", "magic_immune" },
             tags = { "invisible" },
             text = {
               en = {
@@ -24379,6 +24577,7 @@ local data = {
             dispel = "strong",
             id = "a36t_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned: cannot move, attack or cast.",
@@ -24503,6 +24702,7 @@ local data = {
             dispel = "strong",
             id = "b34w_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Struck by {@b34_wrath_axe}; stunned for {stun} seconds.",
@@ -24700,7 +24900,13 @@ local data = {
             },
             visibility = "debuff",
           },
-          { dispel = "none", id = "b34e_post_body", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "b34e_post_body",
+            reveal = "public",
+            states = { "invulnerable", "magic_immune", "attack_immune", "unselectable", "no_healthbar", "not_on_minimap", "no_unit_collision", "untargetable_by_spells" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -25156,6 +25362,7 @@ local data = {
             dispel = "basic",
             id = "b02d_stealth",
             reveal = "public",
+            states = { "no_unit_collision", "low_attack_priority" },
             text = {
               en = {
                 body = "+{move_speed_pct} movement speed, no unit collision and low attack priority. Attacking while invisible deals {bonus_damage} bonus physical damage to a non-building target and reveals him.",
@@ -25188,6 +25395,7 @@ local data = {
             dispel = "basic",
             id = "b02d_invisible",
             reveal = "public",
+            states = { "invisible" },
             tags = { "invisible", "engine_invisible" },
             text = {
               en = {
@@ -25453,7 +25661,13 @@ local data = {
         schema = "3.3",
         source_id = "B02E",
         statuses = {
-          { dispel = "none", id = "b02e_phased", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "b02e_phased",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
           {
             dispel = "basic",
             id = "b02e_path",
@@ -25660,6 +25874,7 @@ local data = {
             dispel = "basic",
             id = "b02r_root",
             reveal = "public",
+            states = { "root" },
             text = {
               en = {
                 body = "Rooted by a trap: cannot move; re-applied at once if dispelled.",
@@ -25685,6 +25900,7 @@ local data = {
             dispel = "basic",
             id = "b02r_ministun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned: cannot move, attack or cast.",
@@ -25879,6 +26095,7 @@ local data = {
             dispel = "basic",
             id = "b02t_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned: cannot move, attack or cast.",
@@ -25903,6 +26120,7 @@ local data = {
             dispel = "strong",
             id = "b02t_first_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned: cannot move, attack or cast.",
@@ -26072,11 +26290,18 @@ local data = {
         schema = "3.3",
         source_id = "B17W",
         statuses = {
-          { dispel = "basic", id = "b17w_body", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "basic",
+            id = "b17w_body",
+            reveal = "public",
+            states = { "magic_immune", "root" },
+            visibility = "hidden",
+          },
           {
             dispel = "basic",
             id = "b17w_dormant",
             reveal = "public",
+            states = { "no_unit_collision", "disarm", "root" },
             text = {
               en = {
                 body = "Not yet active: cannot attack or move. Activates when an enemy is detected or after {dormant_time} seconds.",
@@ -26105,6 +26330,7 @@ local data = {
             dispel = "basic",
             id = "b17w_active",
             reveal = "public",
+            states = { "no_healthbar", "invulnerable" },
             text = {
               en = {
                 body = "Invulnerable and automatically attacks nearby enemies; vanishes after {active_time} seconds.",
@@ -26133,6 +26359,7 @@ local data = {
             dispel = "basic",
             id = "b17w_invisible",
             reveal = "public",
+            states = { "invisible" },
             tags = { "invisible", "engine_invisible" },
             text = {
               en = {
@@ -26195,6 +26422,7 @@ local data = {
             dispel = "strong",
             id = "b17w_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned by {@b17w_ward} for {stun} seconds.",
@@ -26227,6 +26455,7 @@ local data = {
             dispel = "strong",
             id = "b17w_hit_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned by an attack from {@b17w_ward} for {hit_stun} seconds.",
@@ -26689,7 +26918,13 @@ local data = {
         schema = "3.3",
         source_id = "B17R",
         statuses = {
-          { dispel = "none", id = "b17r_phased", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "b17r_phased",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -26828,6 +27063,7 @@ local data = {
             dispel = "basic",
             id = "b17t_stalk",
             reveal = "public",
+            states = { "no_unit_collision", "low_attack_priority" },
             text = {
               en = {
                 body = "+{move_speed_pct} movement speed, no unit collision and low attack priority; can use abilities or items {spell_times} times without being revealed. Launching an attack reveals Saizo and deals {damage} bonus physical damage to a non-building target.",
@@ -26864,6 +27100,7 @@ local data = {
             dispel = "basic",
             id = "b17t_invisible",
             reveal = "public",
+            states = { "invisible" },
             tags = { "invisible", "engine_invisible" },
             text = {
               en = {
@@ -27210,7 +27447,13 @@ local data = {
             },
             visibility = "buff",
           },
-          { dispel = "none", id = "c02e_phased", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "c02e_phased",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -27508,6 +27751,7 @@ local data = {
             dispel = "strong",
             id = "c02t_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned by {@c02_culling_slash} for {stun} seconds.",
@@ -27747,7 +27991,13 @@ local data = {
         schema = "3.3",
         source_id = "A20W",
         statuses = {
-          { dispel = "none", id = "a20w_banner_aura", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "a20w_banner_aura",
+            reveal = "public",
+            states = { "invulnerable", "unselectable", "no_healthbar", "not_on_minimap", "root" },
+            visibility = "hidden",
+          },
           {
             dispel = "basic",
             id = "a20w_buff",
@@ -27788,6 +28038,7 @@ local data = {
             id = "a20w_transparent",
             remove_on = { "death" },
             reveal = "public",
+            states = { "no_unit_collision", "low_attack_priority" },
             visibility = "hidden",
           },
           {
@@ -27795,6 +28046,7 @@ local data = {
             id = "a20w_invisible",
             remove_on = { "attack", "cast", "death" },
             reveal = "public",
+            states = { "invisible" },
             tags = { "invisible", "engine_invisible" },
             text = {
               en = {
@@ -28024,6 +28276,7 @@ local data = {
             dispel = "basic",
             id = "a20e_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned by Water Burst for {stun} seconds; not shortened by status resistance.",
@@ -28673,6 +28926,7 @@ local data = {
             dispel = "strong",
             id = "b14w_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned: cannot move, attack or cast.",
@@ -28825,6 +29079,7 @@ local data = {
             dispel = "basic",
             id = "b14e_silence",
             reveal = "public",
+            states = { "silence" },
             tags = { "slow" },
             text = {
               en = {
@@ -28858,6 +29113,7 @@ local data = {
             dispel = "basic",
             id = "b14e_magic_immune",
             reveal = "public",
+            states = { "magic_immune" },
             text = {
               en = {
                 body = "Spell immune.",
@@ -29138,6 +29394,7 @@ local data = {
             id = "b14t2_shadow",
             remove_on = { "death" },
             reveal = "public",
+            states = { "invisible", "no_unit_collision", "low_attack_priority" },
             tags = { "invisible" },
             text = {
               en = {
@@ -29723,6 +29980,7 @@ local data = {
             dispel = "basic",
             id = "a17r_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Shot in a vital point and stunned for {stun} seconds.",
@@ -30072,7 +30330,13 @@ local data = {
         schema = "3.3",
         source_id = "A27W",
         statuses = {
-          { dispel = "none", id = "a27w_invulnerable", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "a27w_invulnerable",
+            reveal = "public",
+            states = { "invulnerable" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -30246,7 +30510,13 @@ local data = {
             },
             visibility = "buff",
           },
-          { dispel = "none", id = "a27e_spawn_phased", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "a27e_spawn_phased",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -30513,6 +30783,7 @@ local data = {
             dispel = "basic",
             id = "a27d_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned: cannot move, attack or cast.",
@@ -30690,7 +30961,13 @@ local data = {
             },
             visibility = "buff",
           },
-          { dispel = "none", id = "a27t_ranged", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "a27t_ranged",
+            reveal = "public",
+            states = { "ranged_attack" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -30830,6 +31107,7 @@ local data = {
             dispel = "strong",
             id = "a33w_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned: cannot move, attack or cast.",
@@ -30850,7 +31128,13 @@ local data = {
             },
             visibility = "debuff",
           },
-          { dispel = "none", id = "a33w_phased", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "a33w_phased",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
           {
             dispel = "basic",
             id = "a33w_skeleton_decay",
@@ -31341,6 +31625,7 @@ local data = {
             dispel = "basic",
             id = "a33t_mark",
             reveal = "public",
+            states = { "provides_vision", "revealed" },
             text = {
               en = {
                 body = "Armor reduced by {armor_reduction}; visible to the enemy team and cannot turn invisible.",
@@ -31496,6 +31781,7 @@ local data = {
             dispel = "strong",
             id = "b03w_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned: cannot move, attack or cast.",
@@ -32040,6 +32326,7 @@ local data = {
             dispel = "strong",
             id = "b03t_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned: cannot move, attack or cast.",
@@ -32411,6 +32698,7 @@ local data = {
             dispel = "strong",
             id = "a25e_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned: cannot move, attack or cast.",
@@ -32706,6 +32994,7 @@ local data = {
             dispel = "basic",
             id = "a25t_barrier",
             reveal = "public",
+            states = { "magic_immune", "silence" },
             text = {
               en = {
                 body = "Spell immune, but silenced.",
@@ -33125,6 +33414,7 @@ local data = {
             dispel = "strong",
             id = "b18w_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned by the {@b18_earth_raid} shockwave for {stun} seconds.",
@@ -33374,6 +33664,7 @@ local data = {
             dispel = "strong",
             id = "b18e_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned by an {@b18_echo} shockwave for {stun} seconds.",
@@ -33636,12 +33927,25 @@ local data = {
         schema = "3.3",
         source_id = "B18T",
         statuses = {
-          { dispel = "none", id = "b18t_phased", reveal = "public", visibility = "hidden" },
-          { dispel = "none", id = "b18t_invulnerable", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "b18t_phased",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
+          {
+            dispel = "none",
+            id = "b18t_invulnerable",
+            reveal = "public",
+            states = { "invulnerable", "no_unit_collision" },
+            visibility = "hidden",
+          },
           {
             dispel = "none",
             id = "b18t_reveal",
             reveal = "public",
+            states = { "revealed" },
             tags = { "true_sight" },
             visibility = "hidden",
           },
@@ -34245,6 +34549,7 @@ local data = {
             dispel = "strong",
             id = "b05r_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned: cannot move, attack or cast.",
@@ -34269,6 +34574,7 @@ local data = {
             dispel = "none",
             id = "b05r_revealed",
             reveal = "public",
+            states = { "revealed" },
             text = {
               en = {
                 body = "Cannot be invisible to the enemy team.",
@@ -34473,6 +34779,7 @@ local data = {
             dispel = "basic",
             id = "b05t_lock",
             reveal = "public",
+            states = { "command_restricted" },
             text = {
               en = {
                 body = "Gathering spirit: cannot cancel or receive commands.",
@@ -34497,6 +34804,7 @@ local data = {
             dispel = "strong",
             id = "b05t_stun1",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned: cannot move, attack or cast.",
@@ -34521,6 +34829,7 @@ local data = {
             dispel = "strong",
             id = "b05t_stun2",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned: cannot move, attack or cast.",
@@ -34925,6 +35234,7 @@ local data = {
             dispel = "strong",
             id = "b19e_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Frozen by {@b19_ice_fence}; stunned for {stun} seconds.",
@@ -35198,6 +35508,7 @@ local data = {
             dispel = "strong",
             id = "b19t_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned by {@b19_kuruma_gakari} for {stun} seconds.",
@@ -35226,7 +35537,13 @@ local data = {
             },
             visibility = "debuff",
           },
-          { dispel = "none", id = "b19t_phased", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "b19t_phased",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
           { dispel = "basic", id = "b19t_rider", reveal = "public", visibility = "hidden" },
         },
         text = {
@@ -35453,6 +35770,7 @@ local data = {
             dispel = "basic",
             id = "c13w_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned for {stun} seconds: cannot move, attack or cast.",
@@ -35477,7 +35795,13 @@ local data = {
             },
             visibility = "debuff",
           },
-          { dispel = "none", id = "c13w_phased", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "c13w_phased",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -35724,7 +36048,13 @@ local data = {
         schema = "3.3",
         source_id = "C13R",
         statuses = {
-          { dispel = "none", id = "c13r_wind_ai", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "c13r_wind_ai",
+            reveal = "public",
+            states = { "unselectable", "invulnerable", "no_unit_collision" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -35894,6 +36224,7 @@ local data = {
             dispel = "basic",
             id = "c13t_hold",
             reveal = "public",
+            states = { "root", "evade_disabled", "silence", "disarm", "no_unit_collision" },
             text = {
               en = {
                 body = "Caught in the vortex: rooted, silenced, disarmed and unable to evade attacks.",
@@ -36188,11 +36519,18 @@ local data = {
         schema = "3.3",
         source_id = "A10W",
         statuses = {
-          { dispel = "basic", id = "a10w_stun", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "basic",
+            id = "a10w_stun",
+            reveal = "public",
+            states = { "stun" },
+            visibility = "hidden",
+          },
           {
             dispel = "none",
             id = "a10w_phase",
             reveal = "public",
+            states = { "stun", "invulnerable" },
             text = {
               en = {
                 body = "Stunned and invulnerable for {duration} seconds; afterwards an enemy takes {damage} magic damage, while an ally is healed for {heal}.",
@@ -36945,6 +37283,7 @@ local data = {
             dispel = "strong",
             id = "a32w_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned: cannot move, attack or cast.",
@@ -37125,6 +37464,7 @@ local data = {
             dispel = "strong",
             id = "a32d_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned: cannot move, attack or cast.",
@@ -37436,6 +37776,7 @@ local data = {
             dispel = "none",
             id = "a32r_void",
             reveal = "public",
+            states = { "disarm", "physical_immune" },
             tags = { "isvoid", "a32r_void" },
             text = {
               en = {
@@ -38160,6 +38501,7 @@ local data = {
             dispel = "basic",
             id = "a29e_overgrowth",
             reveal = "public",
+            states = { "root", "disarm" },
             text = {
               en = {
                 body = "Held by ghostly hands; cannot move or attack.",
@@ -38184,6 +38526,7 @@ local data = {
             dispel = "basic",
             id = "a29e_grip",
             reveal = "public",
+            states = { "root" },
             text = {
               en = {
                 body = "Rooted; takes {damage} magic damage every {damage_interval} seconds.",
@@ -38564,7 +38907,13 @@ local data = {
           },
           { dispel = "none", id = "a29t_spirit_rest", reveal = "public", visibility = "hidden" },
           { dispel = "none", id = "a29t_carrying", reveal = "public", visibility = "hidden" },
-          { dispel = "none", id = "a29t_spirit_state", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "a29t_spirit_state",
+            reveal = "public",
+            states = { "invulnerable", "no_healthbar", "no_unit_collision", "not_on_minimap", "unselectable", "flying", "disarm" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -38858,7 +39207,13 @@ local data = {
             visibility = "buff",
           },
           { dispel = "none", id = "b10w_spirit_rest", reveal = "public", visibility = "hidden" },
-          { dispel = "none", id = "b10w_spirit_state", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "b10w_spirit_state",
+            reveal = "public",
+            states = { "invulnerable", "no_healthbar", "no_unit_collision", "not_on_minimap", "unselectable", "flying", "disarm" },
+            visibility = "hidden",
+          },
           {
             dispel = "basic",
             id = "b10w_slow",
@@ -39167,6 +39522,7 @@ local data = {
             dispel = "strong",
             id = "b10e_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned: cannot move, attack or cast.",
@@ -39448,6 +39804,7 @@ local data = {
             dispel = "basic",
             id = "b10t_self",
             reveal = "public",
+            states = { "no_unit_collision" },
             text = {
               en = {
                 body = "+{move_speed_pct} movement speed, regenerates {regen} of maximum health per second, and ignores unit collision.",
@@ -39762,6 +40119,7 @@ local data = {
             dispel = "none",
             id = "c16e_ghost_state",
             reveal = "public",
+            states = { "invisible", "magic_immune" },
             tags = { "engine_invisible" },
             visibility = "hidden",
           },
@@ -39990,7 +40348,13 @@ local data = {
           },
           { dispel = "none", id = "c16r_spirit_rest", reveal = "public", visibility = "hidden" },
           { dispel = "none", id = "c16r_carrying", reveal = "public", visibility = "hidden" },
-          { dispel = "none", id = "c16r_spirit_state", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "c16r_spirit_state",
+            reveal = "public",
+            states = { "invulnerable", "no_healthbar", "no_unit_collision", "not_on_minimap", "unselectable", "flying", "disarm" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -40353,6 +40717,7 @@ local data = {
             dispel = "strong",
             id = "c16t_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned for {stun} seconds: cannot move, attack or cast.",
@@ -40377,7 +40742,13 @@ local data = {
             },
             visibility = "debuff",
           },
-          { dispel = "none", id = "c16t_stone_state", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "c16t_stone_state",
+            reveal = "public",
+            states = { "magic_immune" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -40728,6 +41099,7 @@ local data = {
             dispel = "basic",
             id = "c10e_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned for {stun} seconds: cannot move, attack or cast.",
@@ -41276,6 +41648,7 @@ local data = {
             dispel = "basic",
             id = "c11_lightning_form",
             reveal = "public",
+            states = { "invulnerable" },
             values = {
               {
                 hidden = true,
@@ -41572,6 +41945,7 @@ local data = {
             dispel = "basic",
             id = "c11r_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned for {stun} seconds: cannot move, attack or cast.",
@@ -41793,6 +42167,7 @@ local data = {
             dispel = "strong",
             id = "c11t_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned: cannot move, attack or cast.",
@@ -41817,6 +42192,7 @@ local data = {
             dispel = "basic",
             id = "c11_lightning_form",
             reveal = "public",
+            states = { "invulnerable" },
             values = {
               {
                 hidden = true,
@@ -42535,7 +42911,13 @@ local data = {
             },
             visibility = "buff",
           },
-          { dispel = "none", id = "b35t_phased", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "b35t_phased",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -42900,6 +43282,7 @@ local data = {
             dispel = "basic",
             id = "b25r_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Struck by {@b25_finger_of_death}; stunned for {stun} seconds.",
@@ -43494,7 +43877,13 @@ local data = {
             },
             visibility = "buff",
           },
-          { dispel = "none", id = "a03e_melee", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "a03e_melee",
+            reveal = "public",
+            states = { "melee_attack" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -43909,6 +44298,7 @@ local data = {
             id = "c12d_mark",
             remove_on = { "death" },
             reveal = "public",
+            states = { "provides_vision" },
             text = {
               en = {
                 body = "Visible to Sorin's team and the sole target of {@c12_missile_launch}; ends if more than {break_range} away from Sorin.",
@@ -44042,6 +44432,7 @@ local data = {
             dispel = "basic",
             id = "c12w_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned for {stun} seconds: cannot move, attack or cast.",
@@ -44371,6 +44762,7 @@ local data = {
             id = "c12r_invis",
             remove_on = { "attack", "cast" },
             reveal = "public",
+            states = { "invisible" },
             tags = { "invisible", "engine_invisible" },
             text = {
               en = {
@@ -45461,6 +45853,7 @@ local data = {
             dispel = "basic",
             id = "a15d_stealth",
             reveal = "public",
+            states = { "no_unit_collision", "low_attack_priority" },
             text = {
               en = {
                 body = "+{move_speed_pct} movement speed, no unit collision and low attack priority; launching an attack deals {bonus_damage} bonus physical damage to a non-building target and ends it, as does using an ability or item. Lasts {buff_duration} seconds.",
@@ -45497,6 +45890,7 @@ local data = {
             dispel = "basic",
             id = "a15d_invisible",
             reveal = "public",
+            states = { "invisible" },
             tags = { "invisible", "engine_invisible" },
             text = {
               en = {
@@ -45659,6 +46053,7 @@ local data = {
             dispel = "basic",
             id = "a15w_seal",
             reveal = "public",
+            states = { "silence" },
             text = {
               en = {
                 body = "Silenced, base attack damage reduced by {damage_reduction}, and takes {dot_damage} magic damage every {tick} seconds for {duration} seconds.",
@@ -45837,6 +46232,7 @@ local data = {
             dispel = "strong",
             id = "a15e_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Struck by a moonbeam and stunned for {stun} seconds.",
@@ -46602,7 +46998,13 @@ local data = {
         schema = "3.3",
         source_id = "A31E",
         statuses = {
-          { dispel = "none", id = "a31e_phased", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "a31e_phased",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -46704,6 +47106,7 @@ local data = {
             dispel = "basic",
             id = "a31r_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned: cannot move, attack or cast.",
@@ -47049,6 +47452,7 @@ local data = {
             dispel = "basic",
             id = "b32w_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Struck by the frost of {@b32_divine_slash}; stunned for {stun} seconds.",
@@ -47105,7 +47509,13 @@ local data = {
             },
             visibility = "buff",
           },
-          { dispel = "none", id = "b32w_phase", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "b32w_phase",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -47253,6 +47663,7 @@ local data = {
             dispel = "basic",
             id = "b32e_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Frozen by {@b32_divine_flash}; stunned for {stun} seconds, taking {damage} magic damage when applied.",
@@ -47285,7 +47696,13 @@ local data = {
             },
             visibility = "debuff",
           },
-          { dispel = "none", id = "b32e_phase", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "b32e_phase",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -47548,6 +47965,7 @@ local data = {
             dispel = "basic",
             id = "b32d_mark",
             reveal = "public",
+            states = { "silence", "provides_vision" },
             tags = { "slow" },
             text = {
               en = {
@@ -48136,7 +48554,13 @@ local data = {
         schema = "3.3",
         source_id = "C23E",
         statuses = {
-          { dispel = "basic", id = "c23e_wall_body", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "basic",
+            id = "c23e_wall_body",
+            reveal = "public",
+            states = { "invulnerable", "unselectable", "no_healthbar", "not_on_minimap", "root" },
+            visibility = "hidden",
+          },
           { dispel = "basic", id = "c23e_fly_source", reveal = "public", visibility = "hidden" },
           {
             dispel = "basic",
@@ -48166,8 +48590,20 @@ local data = {
             },
             visibility = "buff",
           },
-          { dispel = "none", id = "c23e_fly", reveal = "public", visibility = "hidden" },
-          { dispel = "none", id = "c23e_phased", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "c23e_fly",
+            reveal = "public",
+            states = { "flying", "no_unit_collision" },
+            visibility = "hidden",
+          },
+          {
+            dispel = "none",
+            id = "c23e_phased",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -48494,6 +48930,7 @@ local data = {
             dispel = "basic",
             id = "c23t_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned for {stun} seconds: cannot move, attack or cast.",
@@ -48834,6 +49271,7 @@ local data = {
             dispel = "basic",
             id = "a08e_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned by the War Proclamation Roar for {stun} seconds.",
@@ -49294,6 +49732,7 @@ local data = {
             dispel = "basic",
             id = "c21w_blade_fury",
             reveal = "public",
+            states = { "magic_immune", "silence" },
             text = {
               en = {
                 body = "Spell immune but silenced; deals {damage} magic damage to enemies within {radius} every {tick} seconds.",
@@ -49457,6 +49896,7 @@ local data = {
             dispel = "basic",
             id = "c21e_combo",
             reveal = "public",
+            states = { "invulnerable", "disarm" },
             text = {
               en = {
                 body = "Chasing: invulnerable and cannot attack normally; damage dealt reduced by {damage_cut}.",
@@ -49485,6 +49925,7 @@ local data = {
             dispel = "basic",
             id = "c21e_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned for {stun} seconds: cannot move, attack or cast.",
@@ -49797,6 +50238,7 @@ local data = {
             dispel = "basic",
             id = "c21t_omnislash",
             reveal = "public",
+            states = { "invulnerable", "silence" },
             text = {
               en = {
                 body = "Invulnerable and silenced with +{attack_speed} attack speed; ends early when no enemy is within {search_radius}.",
@@ -49988,7 +50430,13 @@ local data = {
         schema = "3.3",
         source_id = "B12W",
         statuses = {
-          { dispel = "none", id = "b12w_phased", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "b12w_phased",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -50463,6 +50911,7 @@ local data = {
             dispel = "basic",
             id = "c19w_silence",
             reveal = "public",
+            states = { "silence" },
             text = {
               en = {
                 body = "Silenced for {silence} seconds: cannot cast abilities.",
@@ -50761,6 +51210,7 @@ local data = {
             dispel = "none",
             id = "c19r_lock",
             reveal = "public",
+            states = { "command_restricted" },
             text = {
               en = {
                 body = "Briefly cannot be given orders.",
@@ -51071,6 +51521,7 @@ local data = {
             dispel = "none",
             id = "c19t_aura",
             reveal = "public",
+            states = { "untargetable_by_spells" },
             text = {
               en = {
                 body = "Cannot be targeted by enemy abilities.",
@@ -51288,11 +51739,18 @@ local data = {
             },
             visibility = "buff",
           },
-          { dispel = "none", id = "a04w_phased", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "a04w_phased",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
           {
             dispel = "basic",
             id = "a04w_building_freeze",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "The building is frozen by a shikigami and stunned for {building_freeze} seconds.",
@@ -51516,6 +51974,7 @@ local data = {
             dispel = "basic",
             id = "a04e_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Frozen by the ice path and stunned for {stun} seconds.",
@@ -51725,6 +52184,7 @@ local data = {
             dispel = "basic",
             id = "a04r_freeze",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Frozen by a shattering frost shield and stunned for {freeze} seconds.",
@@ -52418,6 +52878,7 @@ local data = {
             dispel = "basic",
             id = "b13e_sleep",
             reveal = "public",
+            states = { "stun", "low_attack_priority" },
             tags = { "b13e_sleep" },
             text = {
               en = {
@@ -52447,6 +52908,7 @@ local data = {
             dispel = "strong",
             id = "b13e_wake_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned: cannot move, attack or cast.",
@@ -52678,6 +53140,7 @@ local data = {
             id = "b13d_burrow",
             remove_on = { "death" },
             reveal = "public",
+            states = { "invisible", "disarm" },
             tags = { "invisible" },
             visibility = "hidden",
           },
@@ -52686,6 +53149,7 @@ local data = {
             id = "b13d_crater",
             remove_on = { "death" },
             reveal = "public",
+            states = { "invisible" },
             tags = { "invisible" },
             visibility = "hidden",
           },
@@ -52809,7 +53273,13 @@ local data = {
         schema = "3.3",
         source_id = "B13B",
         statuses = {
-          { dispel = "none", id = "b13b_phased", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "b13b_phased",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -53127,7 +53597,13 @@ local data = {
         source_id = "A09W",
         statuses = {
           { dispel = "none", id = "a09w_spawner", reveal = "public", visibility = "hidden" },
-          { dispel = "none", id = "a09w_sapling", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "a09w_sapling",
+            reveal = "public",
+            states = { "invulnerable", "no_healthbar", "not_on_minimap", "no_unit_collision", "unselectable" },
+            visibility = "hidden",
+          },
           {
             dispel = "basic",
             id = "a09w_poison",
@@ -53322,6 +53798,7 @@ local data = {
             dispel = "basic",
             id = "a09e_lignified",
             reveal = "public",
+            states = { "disarm", "mute", "silence", "evade_disabled", "block_disabled", "hex" },
             text = {
               en = {
                 body = "Turned into a sapling: cannot attack, cast or use items, loses evasion and damage block, and base movement speed becomes {hex_move_speed}. Lasts {duration} seconds.",
@@ -53702,6 +54179,7 @@ local data = {
             dispel = "none",
             id = "a09t_tentacle",
             reveal = "public",
+            states = { "root", "magic_immune" },
             tags = { "a09t_tentacle" },
             text = {
               en = {
@@ -53986,6 +54464,7 @@ local data = {
             dispel = "basic",
             id = "a28w_hex",
             reveal = "public",
+            states = { "disarm", "mute", "silence", "evade_disabled", "block_disabled" },
             tags = { "cleanse_protected" },
             text = {
               en = {
@@ -55400,6 +55879,7 @@ local data = {
             dispel = "basic",
             id = "b09t_silence",
             reveal = "public",
+            states = { "silence" },
             text = {
               en = {
                 body = "Cannot cast abilities.",
@@ -55834,7 +56314,13 @@ local data = {
         source_id = "B11R",
         statuses = {
           { dispel = "none", id = "b11r_rooted", reveal = "public", visibility = "hidden" },
-          { dispel = "none", id = "b11r_phased", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "b11r_phased",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
           { dispel = "none", id = "b11r_lockout", reveal = "team", visibility = "hidden" },
         },
         text = {
@@ -56403,7 +56889,13 @@ local data = {
             visibility = "buff",
           },
           { dispel = "none", id = "b23d_ghost_link", reveal = "public", visibility = "hidden" },
-          { dispel = "none", id = "b23d_phase", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "b23d_phase",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -56946,6 +57438,7 @@ local data = {
             dispel = "basic",
             id = "b23r_magic_immune",
             reveal = "public",
+            states = { "magic_immune" },
             text = {
               en = {
                 body = "Spell immune.",
@@ -57102,6 +57595,7 @@ local data = {
             dispel = "basic",
             id = "b23t_invulnerable",
             reveal = "public",
+            states = { "invulnerable" },
             text = {
               en = {
                 body = "Within {radius} of Ise-hime: invulnerable.",
@@ -57528,6 +58022,7 @@ local data = {
             dispel = "basic",
             id = "b28e_stun",
             reveal = "public",
+            states = { "stun" },
             tags = { "cleanse_protected" },
             text = {
               en = {
@@ -58361,6 +58856,7 @@ local data = {
             dispel = "basic",
             id = "b33e_web",
             reveal = "public",
+            states = { "root", "disarm" },
             text = {
               en = {
                 body = "Rooted and disarmed; takes {damage} magic damage per second.",
@@ -58737,8 +59233,20 @@ local data = {
             },
             visibility = "debuff",
           },
-          { dispel = "none", id = "b33t_spider", reveal = "public", visibility = "hidden" },
-          { dispel = "none", id = "b33t_spider_body", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "b33t_spider",
+            reveal = "public",
+            states = { "flying", "flying_for_pathing" },
+            visibility = "hidden",
+          },
+          {
+            dispel = "none",
+            id = "b33t_spider_body",
+            reveal = "public",
+            states = { "invulnerable", "unselectable", "no_healthbar", "no_unit_collision", "untargetable_by_spells" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -58921,8 +59429,20 @@ local data = {
         schema = "3.3",
         source_id = "B22W",
         statuses = {
-          { dispel = "none", id = "b22w_rock_immune", reveal = "public", visibility = "hidden" },
-          { dispel = "none", id = "b22w_phased", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "b22w_rock_immune",
+            reveal = "public",
+            states = { "magic_immune" },
+            visibility = "hidden",
+          },
+          {
+            dispel = "none",
+            id = "b22w_phased",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -59067,6 +59587,7 @@ local data = {
             dispel = "basic",
             id = "b22e_fly",
             reveal = "public",
+            states = { "flying" },
             text = {
               en = {
                 body = "Freshly summoned: flies over terrain for {fly_time} seconds.",
@@ -59091,7 +59612,13 @@ local data = {
             },
             visibility = "buff",
           },
-          { dispel = "none", id = "b22e_phased", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "b22e_phased",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -59444,9 +59971,21 @@ local data = {
         schema = "3.3",
         source_id = "B22D",
         statuses = {
-          { dispel = "none", id = "b22d_dummy_body", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "b22d_dummy_body",
+            reveal = "public",
+            states = { "invulnerable", "unselectable", "no_healthbar", "no_unit_collision" },
+            visibility = "hidden",
+          },
           { dispel = "none", id = "b22d_watch", reveal = "public", visibility = "hidden" },
-          { dispel = "none", id = "b22d_truesight", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "b22d_truesight",
+            reveal = "public",
+            states = { "revealed" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -59578,7 +60117,13 @@ local data = {
         schema = "3.3",
         source_id = "B22T",
         statuses = {
-          { dispel = "none", id = "b22t_spirit_immune", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "b22t_spirit_immune",
+            reveal = "public",
+            states = { "magic_immune" },
+            visibility = "hidden",
+          },
           { dispel = "none", id = "b22t_barrier", reveal = "public", visibility = "hidden" },
         },
         text = {
@@ -59869,6 +60414,7 @@ local data = {
             dispel = "basic",
             id = "c07e_bind",
             reveal = "public",
+            states = { "stun" },
             tags = { "cleanse_protected" },
             text = {
               en = {
@@ -60153,7 +60699,13 @@ local data = {
         schema = "3.3",
         source_id = "C07T",
         statuses = {
-          { dispel = "basic", id = "c07t_storm", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "basic",
+            id = "c07t_storm",
+            reveal = "public",
+            states = { "invulnerable" },
+            visibility = "hidden",
+          },
           {
             dispel = "basic",
             id = "c07t_static",
@@ -60425,6 +60977,7 @@ local data = {
             id = "c07d_shield",
             remove_on = { "death" },
             reveal = "public",
+            states = { "magic_immune" },
             text = {
               en = {
                 body = "Spell immune; physical damage taken reduced by {physical_taken:abs}; movement speed fixed at {fixed_move_speed}.",
@@ -60694,6 +61247,7 @@ local data = {
             dispel = "none",
             id = "a11e_mesmerize",
             reveal = "public",
+            states = { "command_restricted" },
             text = {
               en = {
                 body = "Mesmerized: cannot be given orders and is forced to walk at a fixed speed toward the point Dosan chose until the channel ends; ignores status resistance.",
@@ -61515,6 +62069,7 @@ local data = {
             dispel = "strong",
             id = "a21e_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned by Energy Oppression for {stun} seconds.",
@@ -61677,7 +62232,13 @@ local data = {
         schema = "3.3",
         source_id = "A21R",
         statuses = {
-          { dispel = "basic", id = "a21r_turret", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "basic",
+            id = "a21r_turret",
+            reveal = "public",
+            states = { "root" },
+            visibility = "hidden",
+          },
           { dispel = "basic", id = "a21r_aura_source", reveal = "public", visibility = "hidden" },
           {
             dispel = "basic",
@@ -61711,6 +62272,7 @@ local data = {
             dispel = "none",
             id = "a21r_immune",
             reveal = "public",
+            states = { "magic_immune" },
             text = {
               en = {
                 body = "The disc is spell immune for {lifetime} seconds.",
@@ -61735,11 +62297,18 @@ local data = {
             },
             visibility = "buff",
           },
-          { dispel = "none", id = "a21r_phased", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "a21r_phased",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
           {
             dispel = "strong",
             id = "a21r_cast_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Interrupted by Pearl Disc and stunned for {cast_stun} seconds.",
@@ -62136,6 +62705,7 @@ local data = {
             dispel = "basic",
             id = "b15w_giant",
             reveal = "public",
+            states = { "magic_immune" },
             text = {
               en = {
                 body = "+{attack_bonus} base attack damage and spell immunity.",
@@ -62622,6 +63192,7 @@ local data = {
             dispel = "basic",
             id = "b15t_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned: cannot move, attack or cast.",
@@ -62978,10 +63549,22 @@ local data = {
         schema = "3.3",
         source_id = "B07E",
         statuses = {
-          { dispel = "none", id = "b07e_phased", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "b07e_phased",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
           { dispel = "none", id = "b07e_mana_cap", reveal = "public", visibility = "hidden" },
           { dispel = "none", id = "b07e_insight", reveal = "public", visibility = "hidden" },
-          { dispel = "none", id = "b07e_revealed", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "b07e_revealed",
+            reveal = "public",
+            states = { "revealed" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -63767,6 +64350,7 @@ local data = {
             dispel = "basic",
             id = "b16e_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Struck by {@b16_falling_leaves}; stunned for {stun} seconds.",
@@ -63988,6 +64572,7 @@ local data = {
             dispel = "basic",
             id = "b16d_body",
             reveal = "public",
+            states = { "no_unit_collision" },
             text = {
               en = {
                 body = "+{mm_regen} health regeneration, +{mm_attack_speed} attack speed, +{mm_attack} base attack damage, +{mm_armor} armor and +{mm_magic_resist} magic resistance; no unit collision. Its death disables {@b16_flying_raid}.",
@@ -64576,6 +65161,7 @@ local data = {
             dispel = "basic",
             id = "b16mmt_root",
             reveal = "public",
+            states = { "root" },
             text = {
               en = {
                 body = "Rooted for {root} seconds.",
@@ -64709,6 +65295,7 @@ local data = {
             dispel = "basic",
             id = "b16mmf_invis",
             reveal = "public",
+            states = { "invisible" },
             tags = { "invisible", "engine_invisible" },
             visibility = "hidden",
           },
@@ -64785,6 +65372,7 @@ local data = {
             dispel = "basic",
             id = "c08d_stealth",
             reveal = "public",
+            states = { "no_unit_collision", "low_attack_priority" },
             text = {
               en = {
                 body = "+{move_speed_pct} movement speed, no unit collision and lower attack priority. Attacking deals {bonus_damage} bonus physical damage to a non-building target and reveals him; using an ability or item also reveals him.",
@@ -64817,6 +65405,7 @@ local data = {
             dispel = "basic",
             id = "c08d_invisible",
             reveal = "public",
+            states = { "invisible" },
             tags = { "invisible", "engine_invisible" },
             text = {
               en = {
@@ -65005,6 +65594,7 @@ local data = {
             dispel = "basic",
             id = "c08w_silence",
             reveal = "public",
+            states = { "silence" },
             text = {
               en = {
                 body = "Silenced for {silence} seconds: cannot cast abilities.",
@@ -65189,6 +65779,7 @@ local data = {
             dispel = "basic",
             id = "c08e_restrict",
             reveal = "public",
+            states = { "command_restricted" },
             text = {
               en = {
                 body = "Briefly cannot be given orders.",
@@ -65341,13 +65932,32 @@ local data = {
         schema = "3.3",
         source_id = "C08R",
         statuses = {
-          { dispel = "none", id = "c08r_followthrough", reveal = "public", visibility = "hidden" },
-          { dispel = "none", id = "c08r_hook_back", reveal = "public", visibility = "hidden" },
-          { dispel = "none", id = "c08r_phased", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "c08r_followthrough",
+            reveal = "public",
+            states = { "stun" },
+            visibility = "hidden",
+          },
+          {
+            dispel = "none",
+            id = "c08r_hook_back",
+            reveal = "public",
+            states = { "stun" },
+            visibility = "hidden",
+          },
+          {
+            dispel = "none",
+            id = "c08r_phased",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
           {
             dispel = "strong",
             id = "c08r_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned for {stun} seconds: cannot move, attack or cast.",
@@ -65592,6 +66202,7 @@ local data = {
             dispel = "strong",
             id = "c08t_devoured",
             reveal = "public",
+            states = { "stun", "blind", "no_unit_collision" },
             tags = { "cleanse_protected", "c08t_bleeding" },
             text = {
               en = {
@@ -65621,8 +66232,20 @@ local data = {
             },
             visibility = "debuff",
           },
-          { dispel = "strong", id = "c08t_belly", reveal = "public", visibility = "hidden" },
-          { dispel = "none", id = "c08t_phased", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "strong",
+            id = "c08t_belly",
+            reveal = "public",
+            states = { "stun", "blind", "no_unit_collision", "attack_immune", "magic_immune" },
+            visibility = "hidden",
+          },
+          {
+            dispel = "none",
+            id = "c08t_phased",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
           {
             dispel = "none",
             id = "c08t_steal_stack",
@@ -65859,6 +66482,7 @@ local data = {
             dispel = "basic",
             id = "c18w_hold",
             reveal = "public",
+            states = { "root", "evade_disabled", "silence", "disarm" },
             text = {
               en = {
                 body = "Dragged behind Takakage: cannot move, cast or attack, and cannot evade attacks.",
@@ -66656,6 +67280,7 @@ local data = {
             dispel = "strong",
             id = "b24w_ministun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Knocked away by the {@b24w_stele}; stunned for {ministun} seconds.",
@@ -66684,7 +67309,13 @@ local data = {
             },
             visibility = "debuff",
           },
-          { dispel = "none", id = "b24w_phase", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "b24w_phase",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
           { dispel = "none", id = "b24w_bounced", reveal = "public", visibility = "hidden" },
         },
         text = {
@@ -66987,6 +67618,7 @@ local data = {
             id = "b24e_taunt",
             remove_on = { "owner_death" },
             reveal = "public",
+            states = { "taunt" },
             visibility = "hidden",
           },
           {
@@ -67155,7 +67787,13 @@ local data = {
         source_id = "B24R",
         statuses = {
           { dispel = "none", id = "b24r_icd", reveal = "public", visibility = "hidden" },
-          { dispel = "basic", id = "b24r_stun", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "basic",
+            id = "b24r_stun",
+            reveal = "public",
+            states = { "stun" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -67312,6 +67950,7 @@ local data = {
             dispel = "basic",
             id = "b24t_silence",
             reveal = "public",
+            states = { "silence", "mute", "cannot_miss" },
             text = {
               en = {
                 body = "Silenced and cannot use items for {silence_duration} seconds; attacks cannot miss meanwhile.",
@@ -67336,7 +67975,13 @@ local data = {
             },
             visibility = "debuff",
           },
-          { dispel = "none", id = "b24t_phase", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "b24t_phase",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -67759,6 +68404,7 @@ local data = {
               },
             },
             reveal = "public",
+            states = { "root" },
             text = {
               en = {
                 body = "Rooted for {root_time} seconds: cannot move.",
@@ -68192,6 +68838,7 @@ local data = {
             dispel = "strong",
             id = "c06t_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned for {stun} seconds: cannot move, attack or cast.",
@@ -68523,7 +69170,13 @@ local data = {
         schema = "3.3",
         source_id = "B08E_old",
         statuses = {
-          { dispel = "none", id = "b08e_old_phased", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "b08e_old_phased",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -69063,7 +69716,13 @@ local data = {
         schema = "3.3",
         source_id = "A21W_old",
         statuses = {
-          { dispel = "basic", id = "a21w_old_barrier", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "basic",
+            id = "a21w_old_barrier",
+            reveal = "public",
+            states = { "root" },
+            visibility = "hidden",
+          },
           {
             dispel = "basic",
             id = "a21w_old_regen",
@@ -69093,11 +69752,18 @@ local data = {
             visibility = "buff",
           },
           { dispel = "none", id = "a21w_old_insight", reveal = "public", visibility = "hidden" },
-          { dispel = "none", id = "a21w_old_revealed", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "a21w_old_revealed",
+            reveal = "public",
+            states = { "revealed" },
+            visibility = "hidden",
+          },
           {
             dispel = "none",
             id = "a21w_old_immune",
             reveal = "public",
+            states = { "magic_immune" },
             text = {
               en = {
                 body = "The barrier is spell immune for {duration} seconds.",
@@ -69122,7 +69788,13 @@ local data = {
             },
             visibility = "buff",
           },
-          { dispel = "none", id = "a21w_old_phased", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "a21w_old_phased",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -69354,11 +70026,18 @@ local data = {
         schema = "3.3",
         source_id = "A21E_old",
         statuses = {
-          { dispel = "basic", id = "a21e_old_turret", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "basic",
+            id = "a21e_old_turret",
+            reveal = "public",
+            states = { "root" },
+            visibility = "hidden",
+          },
           {
             dispel = "none",
             id = "a21e_old_immune",
             reveal = "public",
+            states = { "magic_immune" },
             text = {
               en = {
                 body = "The disc is spell immune for {lifetime} seconds.",
@@ -69383,11 +70062,18 @@ local data = {
             },
             visibility = "buff",
           },
-          { dispel = "none", id = "a21e_old_phased", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "a21e_old_phased",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
           {
             dispel = "strong",
             id = "a21e_old_cast_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Interrupted by Pearl Disc and stunned for {cast_stun} seconds.",
@@ -69893,6 +70579,7 @@ local data = {
             dispel = "basic",
             id = "a13w_old_stealth",
             reveal = "public",
+            states = { "no_unit_collision", "low_attack_priority" },
             text = {
               en = {
                 body = "+{move_speed_pct} movement speed, no unit collision and low attack priority; launching an attack deals {bonus_damage} bonus physical damage to a non-building target and reveals Hanzo, as does using an ability or item. Lasts {duration} seconds.",
@@ -69929,6 +70616,7 @@ local data = {
             dispel = "basic",
             id = "a13w_old_invisible",
             reveal = "public",
+            states = { "invisible" },
             tags = { "invisible", "engine_invisible" },
             text = {
               en = {
@@ -70078,9 +70766,27 @@ local data = {
         schema = "3.3",
         source_id = "A13E_old",
         statuses = {
-          { dispel = "none", id = "a13e_old_followthrough", reveal = "public", visibility = "hidden" },
-          { dispel = "none", id = "a13e_old_hook_back", reveal = "public", visibility = "hidden" },
-          { dispel = "none", id = "a13e_old_phased", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "a13e_old_followthrough",
+            reveal = "public",
+            states = { "stun" },
+            visibility = "hidden",
+          },
+          {
+            dispel = "none",
+            id = "a13e_old_hook_back",
+            reveal = "public",
+            states = { "stun" },
+            visibility = "hidden",
+          },
+          {
+            dispel = "none",
+            id = "a13e_old_phased",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -70295,6 +71001,7 @@ local data = {
             dispel = "basic",
             id = "a13r_old_self_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Cannot act briefly after casting Shadow Clone, for {self_stun} seconds.",
@@ -70319,7 +71026,13 @@ local data = {
             },
             visibility = "buff",
           },
-          { dispel = "none", id = "a13r_old_phased", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "a13r_old_phased",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -70541,6 +71254,7 @@ local data = {
             dispel = "basic",
             id = "a13t_old_invisible",
             reveal = "public",
+            states = { "invisible" },
             tags = { "invisible", "engine_invisible" },
             text = {
               en = {
@@ -70570,6 +71284,7 @@ local data = {
             dispel = "basic",
             id = "a13t_old_vanish",
             reveal = "public",
+            states = { "no_healthbar", "no_unit_collision", "not_on_minimap", "unselectable", "invulnerable", "stun" },
             text = {
               en = {
                 body = "Vanished: invulnerable, unselectable and unable to act for {vanish_time} seconds.",
@@ -71105,6 +71820,7 @@ local data = {
             dispel = "strong",
             id = "c06t_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned for {stun} seconds: cannot move, attack or cast.",
@@ -71245,6 +71961,7 @@ local data = {
             id = "c06d_old_hide",
             remove_on = { "attack", "cast", "move" },
             reveal = "public",
+            states = { "invisible", "no_unit_collision", "low_attack_priority" },
             text = {
               en = {
                 body = "Invisible, no unit collision and low attack priority; any order ends it.",
@@ -71795,11 +72512,18 @@ local data = {
         schema = "3.3",
         source_id = "C02T_old",
         statuses = {
-          { dispel = "strong", id = "c02t_old_stunned", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "strong",
+            id = "c02t_old_stunned",
+            reveal = "public",
+            states = { "stun" },
+            visibility = "hidden",
+          },
           {
             dispel = "basic",
             id = "c02t_old_playing",
             reveal = "public",
+            states = { "invulnerable" },
             text = {
               en = {
                 body = "Invulnerable and cannot be healed.",
@@ -72616,6 +73340,7 @@ local data = {
             dispel = "strong",
             id = "c01d_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned by {@c01_old_anointing_slash} for {stun} seconds.",
@@ -72778,6 +73503,7 @@ local data = {
             dispel = "strong",
             id = "c01t_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned by a {@c01_old_honnoji} fireball for {stun} seconds; not reduced by status resistance.",
@@ -73061,7 +73787,13 @@ local data = {
         schema = "3.3",
         source_id = "B07W_old",
         statuses = {
-          { dispel = "none", id = "b07w_old_phased", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "b07w_old_phased",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
           { dispel = "none", id = "b07w_old_barracks", reveal = "public", visibility = "hidden" },
           {
             dispel = "basic",
@@ -73976,6 +74708,7 @@ local data = {
             dispel = "strong",
             id = "b21e_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Terrified by {@b21_old_killing_intent}; stunned for {stun_time} seconds.",
@@ -74354,6 +75087,7 @@ local data = {
             dispel = "basic",
             id = "b21t_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned by {@b21_old_undying_demon} for {stun_duration} seconds; not reduced by status resistance.",
@@ -74660,6 +75394,7 @@ local data = {
             dispel = "strong",
             id = "c25e_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned for {stun} seconds: cannot move, attack or cast.",
@@ -74999,6 +75734,7 @@ local data = {
             dispel = "strong",
             id = "c25t_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned for {stun} seconds: cannot move, attack or cast.",
@@ -75177,7 +75913,13 @@ local data = {
         schema = "3.3",
         source_id = "C25D_old",
         statuses = {
-          { dispel = "none", id = "c25d_old_phased", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "c25d_old_phased",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -75586,6 +76328,7 @@ local data = {
             dispel = "basic",
             id = "c20r_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned for {stun} seconds: cannot move, attack or cast.",
@@ -75725,6 +76468,7 @@ local data = {
             id = "c20t_old_demon",
             remove_on = { "death" },
             reveal = "public",
+            states = { "ranged_attack" },
             text = {
               en = {
                 body = "Ranged attacks, +{bonus_range} attack range and +{bonus_hp} maximum health; attacks spread {cleave_pct} damage of each of three types to enemies within {cleave_radius}.",
@@ -76178,6 +76922,7 @@ local data = {
             id = "b04r_old_stun",
             reveal = "public",
             runtime_id = "stun",
+            states = { "stun" },
             text = {
               en = {
                 body = "Cannot move, attack or cast.",
@@ -76372,6 +77117,7 @@ local data = {
             dispel = "basic",
             id = "b04t_old_gun",
             reveal = "public",
+            states = { "ranged_attack", "cannot_miss" },
             text = {
               en = {
                 body = "Ranged attacks, +{range_bonus} attack range, +{attack_bonus} base attack damage, attacks cannot miss. Each attack fired has a {stun_chance} chance to stun the target for {stun_time} seconds.",
@@ -76413,6 +77159,7 @@ local data = {
             id = "b04t_old_stun",
             reveal = "public",
             runtime_id = "stun",
+            states = { "stun" },
             text = {
               en = {
                 body = "Cannot move, attack or cast.",
@@ -76695,6 +77442,7 @@ local data = {
             dispel = "basic",
             id = "a09e_old_lignified",
             reveal = "public",
+            states = { "disarm", "mute", "silence", "evade_disabled", "block_disabled", "hex" },
             text = {
               en = {
                 body = "Turned into a treant: cannot attack, cast or use items, loses evasion and damage block, and base movement speed becomes {hex_move_speed}. Lasts {duration} seconds.",
@@ -77033,6 +77781,7 @@ local data = {
             dispel = "none",
             id = "a09t_old_vine",
             reveal = "public",
+            states = { "root", "magic_immune" },
             text = {
               en = {
                 body = "Vine: cannot move and is spell immune; hits on non-buildings add a poison stack, hits on buildings deal {building_pct} of {dot_damage} as magic damage. Ends when the vine disappears.",
@@ -77261,6 +78010,7 @@ local data = {
             dispel = "basic",
             id = "a28w_old_hex",
             reveal = "public",
+            states = { "disarm", "mute", "silence", "evade_disabled", "block_disabled" },
             tags = { "cleanse_protected" },
             text = {
               en = {
@@ -77559,6 +78309,7 @@ local data = {
             dispel = "basic",
             id = "a28r_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned.",
@@ -77896,6 +78647,7 @@ local data = {
             dispel = "basic",
             id = "a28tw_old_debuff",
             reveal = "public",
+            states = { "silence" },
             text = {
               en = {
                 body = "Silenced; attack speed reduced by {attack_slow} and movement speed by {move_slow}; takes {dot_damage} pure damage every {dot_interval} seconds.",
@@ -78170,6 +78922,7 @@ local data = {
             dispel = "basic",
             id = "a28w_20_hex",
             reveal = "public",
+            states = { "disarm", "mute", "silence", "evade_disabled", "block_disabled" },
             tags = { "cleanse_protected" },
             text = {
               en = {
@@ -79335,6 +80088,7 @@ local data = {
             dispel = "strong",
             id = "a10w_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned for {stun} seconds.",
@@ -79903,6 +80657,7 @@ local data = {
             dispel = "basic",
             id = "a33w_old_mark",
             reveal = "public",
+            states = { "provides_vision", "revealed" },
             text = {
               en = {
                 body = "Armor reduced by {armor_reduction}; visible to the enemy team and cannot turn invisible.",
@@ -80326,7 +81081,13 @@ local data = {
         schema = "3.3",
         source_id = "A33T_old",
         statuses = {
-          { dispel = "none", id = "a33t_old_aura", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "a33t_old_aura",
+            reveal = "public",
+            states = { "invulnerable", "unselectable", "no_healthbar", "not_on_minimap", "root" },
+            visibility = "hidden",
+          },
           {
             dispel = "none",
             id = "a33t_old_slow",
@@ -80355,7 +81116,13 @@ local data = {
             },
             visibility = "debuff",
           },
-          { dispel = "none", id = "a33t_old_phased", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "a33t_old_phased",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
           {
             dispel = "basic",
             id = "a33t_old_decay",
@@ -80731,6 +81498,7 @@ local data = {
             dispel = "basic",
             id = "a07e_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned by a thunderous attack for {stun} seconds.",
@@ -80947,6 +81715,7 @@ local data = {
             dispel = "none",
             id = "a07t_old_mightiest",
             reveal = "public",
+            states = { "magic_immune" },
             text = {
               en = {
                 body = "Spell immune, +{move_speed} movement speed, base attack time {base_attack_time} seconds; attacks deal physical splash damage to enemies within {radius}.",
@@ -81406,6 +82175,7 @@ local data = {
             dispel = "basic",
             id = "a07f_20_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned by a thunderous attack for {stun} seconds.",
@@ -81661,6 +82431,7 @@ local data = {
             dispel = "none",
             id = "a07t_20_mightiest",
             reveal = "public",
+            states = { "magic_immune" },
             text = {
               en = {
                 body = "Spell immune, +{move_speed} movement speed, +{strength} strength, base attack time {base_attack_time} seconds.",
@@ -82181,6 +82952,7 @@ local data = {
             dispel = "basic",
             id = "b25r_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned for {stun} seconds.",
@@ -82344,7 +83116,13 @@ local data = {
         schema = "3.3",
         source_id = "B25T_old",
         statuses = {
-          { dispel = "basic", id = "b25t_old_grip_count", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "basic",
+            id = "b25t_old_grip_count",
+            reveal = "public",
+            states = { "low_attack_priority" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -82691,6 +83469,7 @@ local data = {
             dispel = "basic",
             id = "a06e_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned for {stun} seconds.",
@@ -83447,6 +84226,7 @@ local data = {
             dispel = "basic",
             id = "b15d_20_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned: cannot move, attack or cast.",
@@ -84470,6 +85250,7 @@ local data = {
             dispel = "basic",
             id = "a02t_old_meld",
             reveal = "public",
+            states = { "invisible", "no_unit_collision" },
             tags = { "invisible" },
             text = {
               en = {
@@ -84633,7 +85414,13 @@ local data = {
             visibility = "buff",
           },
           { dispel = "none", id = "b23d_old_ghost_link", reveal = "public", visibility = "hidden" },
-          { dispel = "none", id = "b23d_old_phase", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "b23d_old_phase",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -85169,6 +85956,7 @@ local data = {
             dispel = "basic",
             id = "b23r_old_magic_immune",
             reveal = "public",
+            states = { "magic_immune" },
             text = {
               en = {
                 body = "Spell immune.",
@@ -85319,6 +86107,7 @@ local data = {
             dispel = "basic",
             id = "b23t_old_control",
             reveal = "public",
+            states = { "mind_control" },
             text = {
               en = {
                 body = "Controlled by Ise-hime and temporarily on her team.",
@@ -85343,6 +86132,7 @@ local data = {
             dispel = "none",
             id = "b23t_old_rescue",
             reveal = "public",
+            states = { "invulnerable" },
             text = {
               en = {
                 body = "Briefly invulnerable as the mind control breaks.",
@@ -85696,6 +86486,7 @@ local data = {
             dispel = "basic",
             id = "a29e_old_roots",
             reveal = "public",
+            states = { "root", "disarm" },
             text = {
               en = {
                 body = "Cannot move or attack; takes {damage} magic damage every {damage_interval} seconds.",
@@ -86057,7 +86848,13 @@ local data = {
           },
           { dispel = "none", id = "a29t_old_spirit_rest", reveal = "public", visibility = "hidden" },
           { dispel = "none", id = "a29t_old_carrying", reveal = "public", visibility = "hidden" },
-          { dispel = "none", id = "a29t_old_spirit_state", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "a29t_old_spirit_state",
+            reveal = "public",
+            states = { "invulnerable", "no_healthbar", "no_unit_collision", "not_on_minimap", "unselectable", "flying", "disarm" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -86846,7 +87643,13 @@ local data = {
             },
             visibility = "buff",
           },
-          { dispel = "none", id = "a03t_old_magic_immune", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "a03t_old_magic_immune",
+            reveal = "public",
+            states = { "magic_immune" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -87035,6 +87838,7 @@ local data = {
             dispel = "strong",
             id = "a03tw_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned by Fawn Stomp for {stun} seconds.",
@@ -87476,6 +88280,7 @@ local data = {
             dispel = "strong",
             id = "c04r_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned for {stun} seconds: cannot move, attack or cast.",
@@ -88152,6 +88957,7 @@ local data = {
             dispel = "strong",
             id = "c04r_20_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned for {stun} seconds: cannot move, attack or cast.",
@@ -88176,7 +88982,13 @@ local data = {
             },
             visibility = "debuff",
           },
-          { dispel = "none", id = "c04r_20_phased", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "c04r_20_phased",
+            reveal = "public",
+            states = { "no_unit_collision", "flying_for_pathing" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -88311,6 +89123,7 @@ local data = {
             dispel = "strong",
             id = "c04t_20_stun",
             reveal = "public",
+            states = { "stun" },
             tags = { "cleanse_protected" },
             text = {
               en = {
@@ -89586,11 +90399,18 @@ local data = {
         schema = "3.3",
         source_id = "B35T_old",
         statuses = {
-          { dispel = "strong", id = "b35t_old_stunned", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "strong",
+            id = "b35t_old_stunned",
+            reveal = "public",
+            states = { "stun" },
+            visibility = "hidden",
+          },
           {
             dispel = "basic",
             id = "b35t_old_playing",
             reveal = "public",
+            states = { "invulnerable" },
             text = {
               en = {
                 body = "Invulnerable and cannot be healed.",
@@ -89983,10 +90803,17 @@ local data = {
             dispel = "none",
             id = "c16e_old_ghost_state",
             reveal = "public",
+            states = { "invisible", "magic_immune" },
             tags = { "engine_invisible" },
             visibility = "hidden",
           },
-          { dispel = "none", id = "c16e_old_show_invi", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "c16e_old_show_invi",
+            reveal = "public",
+            states = { "revealed" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -90222,7 +91049,13 @@ local data = {
           },
           { dispel = "none", id = "c16r_old_spirit_rest", reveal = "public", visibility = "hidden" },
           { dispel = "none", id = "c16r_old_carrying", reveal = "public", visibility = "hidden" },
-          { dispel = "none", id = "c16r_old_spirit_state", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "c16r_old_spirit_state",
+            reveal = "public",
+            states = { "invulnerable", "no_healthbar", "no_unit_collision", "not_on_minimap", "unselectable", "flying", "disarm" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -90549,6 +91382,7 @@ local data = {
             dispel = "strong",
             id = "c16t_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned for {stun} seconds: cannot move, attack or cast.",
@@ -90573,7 +91407,13 @@ local data = {
             },
             visibility = "debuff",
           },
-          { dispel = "none", id = "c16t_old_stone_state", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "c16t_old_stone_state",
+            reveal = "public",
+            states = { "magic_immune", "root" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -90751,6 +91591,7 @@ local data = {
             dispel = "strong",
             id = "b14w_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned: cannot move, attack or cast.",
@@ -90880,6 +91721,7 @@ local data = {
             dispel = "basic",
             id = "b14e_old_magic_immune",
             reveal = "public",
+            states = { "magic_immune" },
             text = {
               en = {
                 body = "Spell immune.",
@@ -91075,6 +91917,7 @@ local data = {
             dispel = "basic",
             id = "b14d_old_shadow",
             reveal = "public",
+            states = { "no_unit_collision", "low_attack_priority" },
             text = {
               en = {
                 body = "+{move_speed_pct} movement speed, no unit collision and low attack priority; launching an attack deals {bonus_damage} bonus physical damage to a non-building target and reveals Kagetsuna, as does using an ability or item.",
@@ -91107,6 +91950,7 @@ local data = {
             dispel = "basic",
             id = "b14d_old_invisible",
             reveal = "public",
+            states = { "invisible" },
             tags = { "invisible", "engine_invisible" },
             text = {
               en = {
@@ -91387,11 +92231,18 @@ local data = {
         schema = "3.3",
         source_id = "B02W_old",
         statuses = {
-          { dispel = "basic", id = "b02w_old_wind_walk", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "basic",
+            id = "b02w_old_wind_walk",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
           {
             dispel = "basic",
             id = "b02w_old_invisible",
             reveal = "public",
+            states = { "invisible" },
             tags = { "invisible", "engine_invisible" },
             text = {
               en = {
@@ -91742,6 +92593,7 @@ local data = {
             dispel = "basic",
             id = "b02r_old_root",
             reveal = "public",
+            states = { "root" },
             text = {
               en = {
                 body = "Rooted by a trap: cannot move; re-applied at once if dispelled.",
@@ -91767,6 +92619,7 @@ local data = {
             dispel = "basic",
             id = "b02r_old_ministun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned: cannot move, attack or cast.",
@@ -91995,6 +92848,7 @@ local data = {
             dispel = "basic",
             id = "b02t_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned: cannot move, attack or cast.",
@@ -92235,6 +93089,7 @@ local data = {
             dispel = "basic",
             id = "c08d_old_tree",
             reveal = "public",
+            states = { "disarm", "mute", "evade_disabled", "block_disabled", "silence", "root" },
             text = {
               en = {
                 body = "Turned into a tree: cannot move, attack, cast or use items; evasion and block are disabled.",
@@ -92400,6 +93255,7 @@ local data = {
             dispel = "basic",
             id = "c08w_old_cloak",
             reveal = "public",
+            states = { "no_unit_collision", "low_attack_priority" },
             text = {
               en = {
                 body = "+{move_speed} movement speed, no unit collision and lower attack priority. Attacking deals {bonus_damage} bonus physical damage to a non-building target and reveals him; using an ability or item also reveals him.",
@@ -92432,6 +93288,7 @@ local data = {
             dispel = "basic",
             id = "c08w_old_invisible",
             reveal = "public",
+            states = { "invisible" },
             tags = { "invisible", "engine_invisible" },
             text = {
               en = {
@@ -92684,6 +93541,7 @@ local data = {
             dispel = "strong",
             id = "c08e_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned: cannot move, attack or cast.",
@@ -93308,6 +94166,7 @@ local data = {
             dispel = "basic",
             id = "b11e_old_root",
             reveal = "public",
+            states = { "root" },
             text = {
               en = {
                 body = "Bound by spider silk and unable to move.",
@@ -93522,6 +94381,7 @@ local data = {
             dispel = "none",
             id = "b11f_old_invuln",
             reveal = "public",
+            states = { "invulnerable" },
             text = {
               en = {
                 body = "Invulnerable.",
@@ -93542,7 +94402,13 @@ local data = {
             },
             visibility = "buff",
           },
-          { dispel = "none", id = "b11f_old_phased", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "b11f_old_phased",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -93781,6 +94647,7 @@ local data = {
             dispel = "strong",
             id = "b11d_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned and unable to act.",
@@ -93908,6 +94775,7 @@ local data = {
             dispel = "basic",
             id = "b17w_old_stalk",
             reveal = "public",
+            states = { "no_unit_collision", "low_attack_priority" },
             text = {
               en = {
                 body = "+{move_speed_pct} movement speed, no unit collision and low attack priority. Launching an attack reveals Saizo and deals {damage} bonus physical damage to a non-building target; using an ability or item reveals him.",
@@ -93940,6 +94808,7 @@ local data = {
             dispel = "basic",
             id = "b17w_old_invisible",
             reveal = "public",
+            states = { "invisible" },
             tags = { "invisible", "engine_invisible" },
             text = {
               en = {
@@ -94267,7 +95136,13 @@ local data = {
         schema = "3.3",
         source_id = "B17R_old",
         statuses = {
-          { dispel = "none", id = "b17r_old_spin", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "b17r_old_spin",
+            reveal = "public",
+            states = { "magic_immune", "disarm", "invulnerable", "flying", "no_healthbar", "unselectable" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -94447,7 +95322,13 @@ local data = {
         schema = "3.3",
         source_id = "B17T_old",
         statuses = {
-          { dispel = "none", id = "b17t_old_invulnerable", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "b17t_old_invulnerable",
+            reveal = "public",
+            states = { "invulnerable" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -94758,6 +95639,7 @@ local data = {
             dispel = "strong",
             id = "b18e_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned by the {@b18_old_earth_spike} fang for {stun} seconds.",
@@ -95139,13 +96021,26 @@ local data = {
         schema = "3.3",
         source_id = "B18T_old",
         statuses = {
-          { dispel = "none", id = "b18t_old_phased", reveal = "public", visibility = "hidden" },
-          { dispel = "none", id = "b18t_old_invulnerable", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "b18t_old_phased",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
+          {
+            dispel = "none",
+            id = "b18t_old_invulnerable",
+            reveal = "public",
+            states = { "invulnerable", "no_unit_collision" },
+            visibility = "hidden",
+          },
           { dispel = "none", id = "b18t_old_insight", reveal = "public", visibility = "hidden" },
           {
             dispel = "none",
             id = "b18t_old_reveal",
             reveal = "public",
+            states = { "revealed" },
             tags = { "true_sight" },
             visibility = "hidden",
           },
@@ -95570,6 +96465,7 @@ local data = {
             dispel = "strong",
             id = "b27e_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned by {@b27_old_mighty_strike} for {stun} seconds.",
@@ -96148,6 +97044,7 @@ local data = {
             dispel = "strong",
             id = "c10e_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned for {stun} seconds: cannot move, attack or cast.",
@@ -96479,7 +97376,13 @@ local data = {
         schema = "3.3",
         source_id = "A20W_old",
         statuses = {
-          { dispel = "none", id = "a20w_old_waters_aura", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "a20w_old_waters_aura",
+            reveal = "public",
+            states = { "invulnerable", "unselectable", "no_healthbar", "not_on_minimap", "root" },
+            visibility = "hidden",
+          },
           {
             dispel = "basic",
             id = "a20w_old_slow",
@@ -96673,7 +97576,13 @@ local data = {
         schema = "3.3",
         source_id = "A20E_old",
         statuses = {
-          { dispel = "none", id = "a20e_old_domain_aura", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "a20e_old_domain_aura",
+            reveal = "public",
+            states = { "invulnerable", "unselectable", "no_healthbar", "not_on_minimap", "root" },
+            visibility = "hidden",
+          },
           {
             dispel = "basic",
             id = "a20e_old_member",
@@ -99052,6 +99961,7 @@ local data = {
             dispel = "strong",
             id = "c05r_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned for {stun} seconds: cannot move, attack or cast.",
@@ -99349,6 +100259,7 @@ local data = {
             dispel = "basic",
             id = "a14w_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Knocked flying by Instinct Strike and stunned for {stun} seconds.",
@@ -99522,6 +100433,7 @@ local data = {
             dispel = "basic",
             id = "a14e_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Tossed by Wild Slash and stunned for {stun} seconds.",
@@ -100979,6 +101891,7 @@ local data = {
             dispel = "basic",
             id = "b28e_old_stun",
             reveal = "public",
+            states = { "stun" },
             tags = { "cleanse_protected" },
             text = {
               en = {
@@ -101225,6 +102138,7 @@ local data = {
             dispel = "strong",
             id = "b28r_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned by {@b28_old_flame_storm} for {stun} seconds.",
@@ -101478,7 +102392,13 @@ local data = {
         schema = "3.3",
         source_id = "B28T_old",
         statuses = {
-          { dispel = "none", id = "b28t_old_aura", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "b28t_old_aura",
+            reveal = "public",
+            states = { "invulnerable", "unselectable", "no_healthbar", "not_on_minimap", "root" },
+            visibility = "hidden",
+          },
           {
             dispel = "none",
             id = "b28t_old_slow",
@@ -101695,6 +102615,7 @@ local data = {
             dispel = "basic",
             id = "c21w_old_blade_fury",
             reveal = "public",
+            states = { "magic_immune" },
             text = {
               en = {
                 body = "Spell immune; deals {damage} magic damage to enemies within {radius} every {tick} seconds.",
@@ -101849,6 +102770,7 @@ local data = {
             dispel = "basic",
             id = "c21e_old_combo",
             reveal = "public",
+            states = { "invulnerable" },
             text = {
               en = {
                 body = "Chasing: invulnerable, base attack time set to {base_attack_time} seconds.",
@@ -101877,6 +102799,7 @@ local data = {
             dispel = "strong",
             id = "c21e_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned for {stun} seconds: cannot move, attack or cast.",
@@ -102142,6 +103065,7 @@ local data = {
             dispel = "basic",
             id = "c21t_old_on_move",
             reveal = "public",
+            states = { "invulnerable" },
             text = {
               en = {
                 body = "Airborne: invulnerable.",
@@ -102314,6 +103238,7 @@ local data = {
             dispel = "basic",
             id = "b10w_old_march",
             reveal = "public",
+            states = { "no_unit_collision" },
             text = {
               en = {
                 body = "+{move_speed} movement speed; can pass through other units.",
@@ -102435,6 +103360,7 @@ local data = {
             id = "b10e_old_stun",
             reveal = "public",
             runtime_id = "stun",
+            states = { "stun" },
             text = {
               en = {
                 body = "Cannot move, attack or cast.",
@@ -102898,7 +103824,13 @@ local data = {
             },
             visibility = "buff",
           },
-          { dispel = "basic", id = "b16w_old_body", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "basic",
+            id = "b16w_old_body",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
           {
             dispel = "basic",
             id = "b16w_old_buff",
@@ -103232,6 +104164,7 @@ local data = {
             dispel = "strong",
             id = "b16e_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Struck by {@b16_old_falling_leaves}; stunned for {stun} seconds.",
@@ -103458,6 +104391,7 @@ local data = {
             dispel = "strong",
             id = "b16t_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Struck by {@b16_old_smoke_bomb}; stunned for {stun} seconds.",
@@ -103674,6 +104608,7 @@ local data = {
             dispel = "basic",
             id = "b16mme_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned for {stun} seconds.",
@@ -103811,6 +104746,7 @@ local data = {
             dispel = "basic",
             id = "b16mmt_old_invis",
             reveal = "public",
+            states = { "invisible" },
             tags = { "invisible", "engine_invisible" },
             visibility = "hidden",
           },
@@ -104069,6 +105005,7 @@ local data = {
             dispel = "basic",
             id = "b33e_old_web",
             reveal = "public",
+            states = { "root", "disarm" },
             text = {
               en = {
                 body = "Cannot move or attack; takes {damage} magic damage every {interval} seconds.",
@@ -104430,8 +105367,20 @@ local data = {
             },
             visibility = "debuff",
           },
-          { dispel = "none", id = "b33t_old_spider", reveal = "public", visibility = "hidden" },
-          { dispel = "none", id = "b33t_old_spider_body", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "b33t_old_spider",
+            reveal = "public",
+            states = { "flying", "flying_for_pathing" },
+            visibility = "hidden",
+          },
+          {
+            dispel = "none",
+            id = "b33t_old_spider_body",
+            reveal = "public",
+            states = { "invulnerable", "unselectable", "no_healthbar", "no_unit_collision", "untargetable_by_spells" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -104595,6 +105544,7 @@ local data = {
             id = "b13w_old_underground",
             remove_on = { "death" },
             reveal = "public",
+            states = { "invisible", "disarm", "magic_immune", "root" },
             tags = { "invisible" },
             visibility = "hidden",
           },
@@ -104603,6 +105553,7 @@ local data = {
             id = "b13w_old_crater",
             remove_on = { "death" },
             reveal = "public",
+            states = { "invisible" },
             tags = { "invisible" },
             visibility = "hidden",
           },
@@ -104705,6 +105656,7 @@ local data = {
             dispel = "basic",
             id = "b13e_old_sleep",
             reveal = "public",
+            states = { "stun", "low_attack_priority" },
             text = {
               en = {
                 body = "Asleep: cannot act and enemies prefer other targets. Taking damage wakes it up and stuns it for {wake_stun} seconds.",
@@ -104733,6 +105685,7 @@ local data = {
             dispel = "strong",
             id = "b13e_old_wake_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned: cannot move, attack or cast.",
@@ -104757,6 +105710,7 @@ local data = {
             dispel = "basic",
             id = "b13e_old_invulnerable",
             reveal = "public",
+            states = { "invulnerable" },
             text = {
               en = {
                 body = "Invulnerable: takes no damage and cannot be targeted.",
@@ -104903,11 +105857,18 @@ local data = {
         schema = "3.3",
         source_id = "B13R_old",
         statuses = {
-          { dispel = "none", id = "b13r_old_mine_base", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "b13r_old_mine_base",
+            reveal = "public",
+            states = { "root", "no_unit_collision", "magic_immune" },
+            visibility = "hidden",
+          },
           {
             dispel = "none",
             id = "b13r_old_detector",
             reveal = "public",
+            states = { "invisible", "no_unit_collision", "no_healthbar", "magic_immune" },
             tags = { "invisible" },
             text = {
               en = {
@@ -105736,6 +106697,7 @@ local data = {
             dispel = "strong",
             id = "b05t_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned: cannot move, attack or cast.",
@@ -106022,7 +106984,13 @@ local data = {
         schema = "3.3",
         source_id = "A31E_old",
         statuses = {
-          { dispel = "none", id = "a31e_old_phased", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "a31e_old_phased",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -106124,6 +107092,7 @@ local data = {
             dispel = "basic",
             id = "a31r_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned: cannot move, attack or cast.",
@@ -106553,7 +107522,13 @@ local data = {
         schema = "3.3",
         source_id = "A31E_20",
         statuses = {
-          { dispel = "none", id = "a31e_20_phased", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "a31e_20_phased",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -106655,6 +107630,7 @@ local data = {
             dispel = "basic",
             id = "a31r_20_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned: cannot move, attack or cast.",
@@ -107194,6 +108170,7 @@ local data = {
             dispel = "basic",
             id = "b29w_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Cannot move, attack or cast.",
@@ -107627,6 +108604,7 @@ local data = {
             dispel = "strong",
             id = "b29t_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Cannot move, attack or cast.",
@@ -108301,6 +109279,7 @@ local data = {
             dispel = "basic",
             id = "b36r_old_hex",
             reveal = "public",
+            states = { "disarm", "mute", "silence", "evade_disabled", "block_disabled" },
             tags = { "cleanse_protected" },
             text = {
               en = {
@@ -108453,7 +109432,13 @@ local data = {
         schema = "3.3",
         source_id = "B36D_old",
         statuses = {
-          { dispel = "none", id = "b36d_old_ranged", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "b36d_old_ranged",
+            reveal = "public",
+            states = { "ranged_attack" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -108663,6 +109648,7 @@ local data = {
             dispel = "basic",
             id = "a15w_old_stealth",
             reveal = "public",
+            states = { "no_unit_collision", "low_attack_priority" },
             text = {
               en = {
                 body = "+{move_speed_pct} movement speed, no unit collision and low attack priority; launching an attack deals {bonus_damage} bonus physical damage to a non-building target and reveals Nene, as does using an ability or item. Lasts {duration} seconds.",
@@ -108699,6 +109685,7 @@ local data = {
             dispel = "basic",
             id = "a15w_old_invisible",
             reveal = "public",
+            states = { "invisible" },
             tags = { "invisible", "engine_invisible" },
             text = {
               en = {
@@ -108838,6 +109825,7 @@ local data = {
             dispel = "none",
             id = "a15e_old_truesight",
             reveal = "public",
+            states = { "revealed" },
             tags = { "true_sight" },
             visibility = "hidden",
           },
@@ -109322,7 +110310,13 @@ local data = {
         source_id = "A30W_old",
         statuses = {
           { dispel = "basic", id = "a30w_old_summon", reveal = "public", visibility = "hidden" },
-          { dispel = "none", id = "a30w_old_phase", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "a30w_old_phase",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -109488,6 +110482,7 @@ local data = {
             dispel = "strong",
             id = "a30e_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned: cannot move, attack or cast.",
@@ -109508,7 +110503,13 @@ local data = {
             },
             visibility = "debuff",
           },
-          { dispel = "none", id = "a30e_old_airborne", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "a30e_old_airborne",
+            reveal = "public",
+            states = { "invulnerable" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -109809,6 +110810,7 @@ local data = {
             dispel = "strong",
             id = "a30t_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned: cannot move, attack or cast.",
@@ -110370,6 +111372,7 @@ local data = {
             dispel = "basic",
             id = "a26t_old_cast_lock",
             reveal = "public",
+            states = { "command_restricted" },
             text = {
               en = {
                 body = "Hurling the bomb: cannot receive commands.",
@@ -110659,6 +111662,7 @@ local data = {
             dispel = "strong",
             id = "a26e_20_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned: cannot move, attack or cast.",
@@ -110902,7 +111906,13 @@ local data = {
         schema = "3.3",
         source_id = "A26T_20",
         statuses = {
-          { dispel = "none", id = "a26t_20_phased", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "a26t_20_phased",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -111047,6 +112057,7 @@ local data = {
             dispel = "none",
             id = "a26d_20_mine_base",
             reveal = "public",
+            states = { "invisible", "no_unit_collision", "magic_immune" },
             tags = { "invisible" },
             visibility = "hidden",
           },
@@ -111054,6 +112065,7 @@ local data = {
             dispel = "none",
             id = "a26d_20_detector",
             reveal = "public",
+            states = { "invisible", "no_healthbar" },
             tags = { "invisible" },
             text = {
               en = {
@@ -111368,6 +112380,7 @@ local data = {
             dispel = "strong",
             id = "a25e_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned: cannot move, attack or cast.",
@@ -111691,6 +112704,7 @@ local data = {
             dispel = "basic",
             id = "a25t_old_barrier",
             reveal = "public",
+            states = { "magic_immune", "silence" },
             text = {
               en = {
                 body = "Spell immune, but silenced.",
@@ -112128,7 +113142,13 @@ local data = {
         schema = "3.3",
         source_id = "C17R_old",
         statuses = {
-          { dispel = "none", id = "c17r_old_trap_base", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "c17r_old_trap_base",
+            reveal = "public",
+            states = { "magic_immune", "no_unit_collision" },
+            visibility = "hidden",
+          },
           {
             dispel = "none",
             id = "c17r_old_arming",
@@ -112157,6 +113177,7 @@ local data = {
             dispel = "none",
             id = "c17r_old_detector",
             reveal = "public",
+            states = { "invisible" },
             tags = { "invisible" },
             text = {
               en = {
@@ -112188,6 +113209,7 @@ local data = {
             id = "c17r_old_stun",
             reveal = "public",
             runtime_id = "stun",
+            states = { "stun" },
             text = {
               en = {
                 body = "Cannot move, attack or cast.",
@@ -112490,6 +113512,7 @@ local data = {
             dispel = "basic",
             id = "a34w_old_freeze",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Cannot move, attack or cast.",
@@ -113031,7 +114054,13 @@ local data = {
             },
             visibility = "buff",
           },
-          { dispel = "none", id = "a34t_old_invulnerable", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "a34t_old_invulnerable",
+            reveal = "public",
+            states = { "invulnerable" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -113193,6 +114222,7 @@ local data = {
             dispel = "basic",
             id = "a34w_20_freeze",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Cannot move, attack or cast.",
@@ -113742,7 +114772,13 @@ local data = {
             },
             visibility = "buff",
           },
-          { dispel = "none", id = "a34t_20_invulnerable", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "a34t_20_invulnerable",
+            reveal = "public",
+            states = { "invulnerable" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -113933,6 +114969,7 @@ local data = {
             dispel = "basic",
             id = "c13d_old_bind",
             reveal = "public",
+            states = { "root", "evade_disabled", "silence", "blind", "disarm" },
             text = {
               en = {
                 body = "Bound by a whirlwind: cannot move, attack or cast, blinded and cannot evade.",
@@ -114059,7 +115096,13 @@ local data = {
         schema = "3.3",
         source_id = "C13W_old",
         statuses = {
-          { dispel = "none", id = "c13w_old_wind_ai", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "c13w_old_wind_ai",
+            reveal = "public",
+            states = { "unselectable", "invulnerable", "no_unit_collision" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -114385,6 +115428,7 @@ local data = {
             dispel = "basic",
             id = "c13t_old_hold",
             reveal = "public",
+            states = { "root", "evade_disabled", "silence", "disarm", "flying" },
             text = {
               en = {
                 body = "Caught in the vortex: lifted, rooted, silenced, disarmed and unable to evade attacks.",
@@ -115242,6 +116286,7 @@ local data = {
             dispel = "basic",
             id = "a11e_old_bind",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned, taking {damage} magic damage every {tick} seconds for {duration} seconds.",
@@ -115833,6 +116878,7 @@ local data = {
             dispel = "strong",
             id = "b03r_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned: cannot move, attack or cast.",
@@ -116062,6 +117108,7 @@ local data = {
             dispel = "basic",
             id = "c14w_old_curse",
             reveal = "public",
+            states = { "silence" },
             tags = { "slow" },
             text = {
               en = {
@@ -116490,6 +117537,7 @@ local data = {
             id = "c14t_old_form",
             remove_on = { "death" },
             reveal = "public",
+            states = { "magic_immune", "ranged_attack", "attack_slow_immune" },
             text = {
               en = {
                 body = "Spell immune, ranged attacks, +{attack_range} attack range, +{move_speed} movement speed, +{armor} armor, +{bonus_hp} maximum health, +{base_damage} base attack damage and immune to attack speed slows; attacks splash.",
@@ -116907,11 +117955,18 @@ local data = {
         schema = "3.3",
         source_id = "A05R_old",
         statuses = {
-          { dispel = "none", id = "a05r_old_nomiss", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "a05r_old_nomiss",
+            reveal = "public",
+            states = { "cannot_miss" },
+            visibility = "hidden",
+          },
           {
             dispel = "strong",
             id = "a05r_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned by Mighty Blow for {stun} seconds.",
@@ -117035,6 +118090,7 @@ local data = {
             dispel = "basic",
             id = "a05t_old_guard",
             reveal = "public",
+            states = { "invulnerable", "no_healthbar" },
             text = {
               en = {
                 body = "Invulnerable with no health bar for {guard_time} seconds.",
@@ -117772,6 +118828,7 @@ local data = {
             id = "b09e_old_stun",
             reveal = "public",
             runtime_id = "stun",
+            states = { "stun" },
             text = {
               en = {
                 body = "Cannot move, attack or cast.",
@@ -118211,7 +119268,13 @@ local data = {
             },
             visibility = "debuff",
           },
-          { dispel = "none", id = "b09tw_old_invulnerable", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "b09tw_old_invulnerable",
+            reveal = "public",
+            states = { "invulnerable" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -118495,6 +119558,7 @@ local data = {
             id = "b06e_old_stun",
             reveal = "public",
             runtime_id = "stun",
+            states = { "stun" },
             text = {
               en = {
                 body = "Cannot move, attack or cast.",
@@ -118877,6 +119941,7 @@ local data = {
             dispel = "strong",
             id = "c22w_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned for {stun} seconds: cannot move, attack or cast.",
@@ -119063,6 +120128,7 @@ local data = {
             dispel = "basic",
             id = "c22e_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned for {stun} seconds: cannot move, attack or cast.",
@@ -119523,6 +120589,7 @@ local data = {
             dispel = "basic",
             id = "a17w_old_burn",
             reveal = "public",
+            states = { "provides_vision" },
             text = {
               en = {
                 body = "{armor_cut} less armor and revealed, taking {damage} magic damage every {tick} seconds for {duration} seconds.",
@@ -120166,7 +121233,13 @@ local data = {
             },
             visibility = "debuff",
           },
-          { dispel = "none", id = "a22d_old_taunt", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "a22d_old_taunt",
+            reveal = "public",
+            states = { "taunt" },
+            visibility = "hidden",
+          },
           {
             dispel = "basic",
             id = "a22d_old_regen",
@@ -121146,6 +122219,7 @@ local data = {
             dispel = "strong",
             id = "a27e_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned: cannot move, attack or cast.",
@@ -121369,7 +122443,13 @@ local data = {
         schema = "3.3",
         source_id = "A27T_old",
         statuses = {
-          { dispel = "none", id = "a27t_old_invulnerable", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "a27t_old_invulnerable",
+            reveal = "public",
+            states = { "invulnerable" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -121521,7 +122601,13 @@ local data = {
         source_id = "A35W_old",
         statuses = {
           { dispel = "none", id = "a35w_old_hit", reveal = "public", visibility = "hidden" },
-          { dispel = "none", id = "a35w_old_phased", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "a35w_old_phased",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -121713,6 +122799,7 @@ local data = {
             dispel = "strong",
             id = "a35e_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned: cannot move, attack or cast.",
@@ -122115,6 +123202,7 @@ local data = {
             dispel = "basic",
             id = "c03w_old_iron",
             reveal = "public",
+            states = { "magic_immune" },
             text = {
               en = {
                 body = "Spell immune; +{base_attack} base attack damage, +{armor} armor and +{max_hp} maximum health.",
@@ -122419,6 +123507,7 @@ local data = {
             dispel = "strong",
             id = "c03r_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned for {stun} seconds: cannot move, attack or cast.",
@@ -122552,6 +123641,7 @@ local data = {
             dispel = "strong",
             id = "c03t_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned for {stun} seconds: cannot move, attack or cast.",
@@ -122727,6 +123817,7 @@ local data = {
             id = "c07w_old_shield",
             remove_on = { "death" },
             reveal = "public",
+            states = { "magic_immune", "root" },
             text = {
               en = {
                 body = "Spell immune and rooted; physical damage taken reduced by {physical_taken:abs}; +{mana_regen} mana regeneration.",
@@ -122846,6 +123937,7 @@ local data = {
             dispel = "strong",
             id = "c07e_old_bind",
             reveal = "public",
+            states = { "stun" },
             tags = { "cleanse_protected" },
             text = {
               en = {
@@ -123113,7 +124205,13 @@ local data = {
         schema = "3.3",
         source_id = "C07T_old",
         statuses = {
-          { dispel = "basic", id = "c07t_old_storm", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "basic",
+            id = "c07t_old_storm",
+            reveal = "public",
+            states = { "invulnerable" },
+            visibility = "hidden",
+          },
           {
             dispel = "basic",
             id = "c07t_old_static",
@@ -123642,7 +124740,13 @@ local data = {
             },
             visibility = "debuff",
           },
-          { dispel = "none", id = "c09r_old_phased", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "c09r_old_phased",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -124233,6 +125337,7 @@ local data = {
             dispel = "basic",
             id = "c11r_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned for {stun} seconds: cannot move, attack or cast.",
@@ -124507,7 +125612,13 @@ local data = {
         schema = "3.3",
         source_id = "C11W_20",
         statuses = {
-          { dispel = "basic", id = "c11w_20_lightning_form", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "basic",
+            id = "c11w_20_lightning_form",
+            reveal = "public",
+            states = { "invulnerable" },
+            visibility = "hidden",
+          },
           {
             dispel = "basic",
             id = "c11w_20_buff",
@@ -124899,6 +126010,7 @@ local data = {
             dispel = "basic",
             id = "c11r_20_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned for {stun} seconds: cannot move, attack or cast.",
@@ -125075,8 +126187,20 @@ local data = {
         schema = "3.3",
         source_id = "B22W_old",
         statuses = {
-          { dispel = "none", id = "b22w_old_rock_immune", reveal = "public", visibility = "hidden" },
-          { dispel = "none", id = "b22w_old_phased", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "b22w_old_rock_immune",
+            reveal = "public",
+            states = { "magic_immune" },
+            visibility = "hidden",
+          },
+          {
+            dispel = "none",
+            id = "b22w_old_phased",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -125223,6 +126347,7 @@ local data = {
             dispel = "basic",
             id = "b22e_old_fly",
             reveal = "public",
+            states = { "flying" },
             text = {
               en = {
                 body = "Freshly summoned: flies over terrain for {fly_time} seconds.",
@@ -125247,7 +126372,13 @@ local data = {
             },
             visibility = "buff",
           },
-          { dispel = "none", id = "b22e_old_phased", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "b22e_old_phased",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -125633,11 +126764,18 @@ local data = {
         schema = "3.3",
         source_id = "B22T_old",
         statuses = {
-          { dispel = "none", id = "b22t_old_dummy_body", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "b22t_old_dummy_body",
+            reveal = "public",
+            states = { "invulnerable", "unselectable", "no_healthbar", "no_unit_collision" },
+            visibility = "hidden",
+          },
           {
             dispel = "strong",
             id = "b22t_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned by the Wrath of Nature blast and unable to act.",
@@ -125899,6 +127037,7 @@ local data = {
             dispel = "strong",
             id = "b34w_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Struck by {@b34_old_wrath_axe}; stunned for {stun} seconds.",
@@ -127015,6 +128154,7 @@ local data = {
             dispel = "none",
             id = "b31t_old_mountain",
             reveal = "public",
+            states = { "magic_immune" },
             text = {
               en = {
                 body = "Spell immune, +{bonus_health} maximum health and +{bonus_armor} armor; drops a meteor on a nearby enemy every {interval} seconds.",
@@ -127299,6 +128439,7 @@ local data = {
             dispel = "basic",
             id = "a04w_old_freeze",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Frozen by the water shikigami; stunned for {building_stun} seconds.",
@@ -127487,6 +128628,7 @@ local data = {
             dispel = "basic",
             id = "a04e_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Frozen by the ice path and stunned for {stun} seconds.",
@@ -128272,6 +129414,7 @@ local data = {
             dispel = "strong",
             id = "a32w_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned: cannot move, attack or cast.",
@@ -128428,6 +129571,7 @@ local data = {
             dispel = "none",
             id = "a32e_old_banish",
             reveal = "public",
+            states = { "disarm", "physical_immune" },
             tags = { "isvoid" },
             text = {
               en = {
@@ -128846,6 +129990,7 @@ local data = {
             id = "c15w_old_stun",
             reveal = "public",
             runtime_id = "stun",
+            states = { "stun" },
             text = {
               en = {
                 body = "Cannot move, attack or cast.",
@@ -129193,6 +130338,7 @@ local data = {
             id = "c15t_old_stun",
             reveal = "public",
             runtime_id = "stun",
+            states = { "stun" },
             text = {
               en = {
                 body = "Cannot move, attack or cast.",
@@ -129217,6 +130363,7 @@ local data = {
             dispel = "basic",
             id = "c15t_old_arrow_power",
             reveal = "public",
+            states = { "invulnerable" },
             text = {
               en = {
                 body = "Invulnerable; each attack deals {arrow_damage} physical damage.",
@@ -129553,6 +130700,7 @@ local data = {
             dispel = "basic",
             id = "a01e_old_root",
             reveal = "public",
+            states = { "root" },
             text = {
               en = {
                 body = "Rooted by the net for {duration} seconds; reapplied at once if dispelled.",
@@ -130115,6 +131263,7 @@ local data = {
             dispel = "basic",
             id = "b32w_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned.",
@@ -130167,7 +131316,13 @@ local data = {
             },
             visibility = "buff",
           },
-          { dispel = "none", id = "b32w_old_phase", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "b32w_old_phase",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -130326,6 +131481,7 @@ local data = {
             dispel = "basic",
             id = "b32e_old_freeze",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Frozen: cannot move, attack or cast; takes {damage} magic damage when applied.",
@@ -130350,7 +131506,13 @@ local data = {
             },
             visibility = "debuff",
           },
-          { dispel = "none", id = "b32e_old_phase", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "b32e_old_phase",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -130517,6 +131679,7 @@ local data = {
             dispel = "basic",
             id = "b32r_old_fury",
             reveal = "public",
+            states = { "silence", "provides_vision" },
             text = {
               en = {
                 body = "Silenced; deals {damage_cut} less damage, loses {attack_cut} base attack damage and {slow} movement speed, base attack time set to {base_attack_time} seconds, takes {tick_damage} magic damage every {interval} seconds and gives vision to Kenshin's team.",
@@ -130908,6 +132071,7 @@ local data = {
             dispel = "basic",
             id = "b32w_20_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned.",
@@ -130956,7 +132120,13 @@ local data = {
             },
             visibility = "buff",
           },
-          { dispel = "none", id = "b32w_20_phase", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "b32w_20_phase",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -131104,6 +132274,7 @@ local data = {
             dispel = "basic",
             id = "b32e_20_freeze",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Frozen: cannot move, attack or cast; takes {damage} magic damage when applied.",
@@ -131128,7 +132299,13 @@ local data = {
             },
             visibility = "debuff",
           },
-          { dispel = "none", id = "b32e_20_phase", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "b32e_20_phase",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -131391,6 +132568,7 @@ local data = {
             dispel = "basic",
             id = "b32d_20_mark",
             reveal = "public",
+            states = { "silence", "provides_vision" },
             text = {
               en = {
                 body = "Silenced, deals {nerf} less damage, loses {nerf} movement speed and {attack_slow} attack speed, takes {damage} magic damage every {interval} seconds and gives vision to Kenshin's team.",
@@ -131952,6 +133130,7 @@ local data = {
             dispel = "strong",
             id = "b19e_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Frozen by {@b19_old_ice_fence}; stunned for {stun} seconds.",
@@ -132342,6 +133521,7 @@ local data = {
             dispel = "strong",
             id = "b19t_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned by {@b19_old_kuruma_gakari} for {stun} seconds.",
@@ -132370,7 +133550,13 @@ local data = {
             },
             visibility = "debuff",
           },
-          { dispel = "none", id = "b19t_old_phased", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "b19t_old_phased",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
           { dispel = "basic", id = "b19t_old_rider", reveal = "public", visibility = "hidden" },
         },
         text = {
@@ -132559,6 +133745,7 @@ local data = {
             dispel = "strong",
             id = "c24w_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned for {stun} seconds: cannot move, attack or cast.",
@@ -132718,7 +133905,13 @@ local data = {
             },
             visibility = "buff",
           },
-          { dispel = "none", id = "c24e_old_phased", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "c24e_old_phased",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {
@@ -132971,11 +134164,18 @@ local data = {
         schema = "3.3",
         source_id = "C24T_old",
         statuses = {
-          { dispel = "basic", id = "c24t_old_stunned", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "basic",
+            id = "c24t_old_stunned",
+            reveal = "public",
+            states = { "stun" },
+            visibility = "hidden",
+          },
           {
             dispel = "basic",
             id = "c24t_old_playing",
             reveal = "public",
+            states = { "invulnerable" },
             text = {
               en = {
                 body = "Dueling: invulnerable and cannot be healed.",
@@ -133207,6 +134407,7 @@ local data = {
             dispel = "strong",
             id = "b20w_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned by {@b20_old_rock_rush} rocks for {stun} seconds; each rock that lands restarts the timer.",
@@ -133386,11 +134587,18 @@ local data = {
         schema = "3.3",
         source_id = "B20E_old",
         statuses = {
-          { dispel = "none", id = "b20e_old_phased", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "b20e_old_phased",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
           {
             dispel = "strong",
             id = "b20e_old_stun",
             reveal = "public",
+            states = { "stun" },
             text = {
               en = {
                 body = "Stunned by {@b20_old_ruin_wave} for {stun} seconds.",
@@ -133874,6 +135082,7 @@ local data = {
             dispel = "basic",
             id = "ninja2_underground",
             reveal = "public",
+            states = { "root", "disarm", "invisible", "magic_immune" },
             tags = { "invisible" },
             visibility = "hidden",
           },
@@ -133881,6 +135090,7 @@ local data = {
             dispel = "none",
             id = "ninja2_underground_model",
             reveal = "public",
+            states = { "invisible" },
             tags = { "invisible" },
             visibility = "hidden",
           },
@@ -133952,7 +135162,13 @@ local data = {
         schema = "3.3",
         source_id = "flash",
         statuses = {
-          { dispel = "none", id = "ninja1_flash_phased", reveal = "public", visibility = "hidden" },
+          {
+            dispel = "none",
+            id = "ninja1_flash_phased",
+            reveal = "public",
+            states = { "no_unit_collision" },
+            visibility = "hidden",
+          },
         },
         text = {
           en = {

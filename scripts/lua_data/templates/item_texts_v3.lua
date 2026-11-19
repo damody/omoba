@@ -434,6 +434,7 @@ local data = {
         id = "blowgun_stun",
         reveal = "public",
         runtime_id = "stun",
+        states = { "stun" },
         text = {
           en = {
             body = "Cannot move, attack or cast.",
@@ -971,6 +972,7 @@ local data = {
         dispel = "basic",
         id = "commander_fan_silence",
         reveal = "public",
+        states = { "silence" },
         text = {
           en = {
             body = "Cannot cast abilities.",
@@ -1499,6 +1501,7 @@ local data = {
         dispel = "none",
         id = "cross_spear_aura_reveal",
         reveal = "public",
+        states = { "revealed" },
         tags = { "true_sight" },
         visibility = "hidden",
       },
@@ -1506,6 +1509,7 @@ local data = {
         dispel = "none",
         id = "cross_spear_reveal",
         reveal = "public",
+        states = { "revealed" },
         tags = { "true_sight" },
         text = {
           en = {
@@ -1730,6 +1734,7 @@ local data = {
         id = "dark_boots_immune",
         reveal = "public",
         runtime_id = "magic_immune",
+        states = { "magic_immune" },
         tags = { "perceive_wine" },
         text = {
           en = {
@@ -1866,6 +1871,7 @@ local data = {
         id = "dark_boots_1_immune",
         reveal = "public",
         runtime_id = "magic_immune",
+        states = { "magic_immune" },
         tags = { "perceive_wine" },
         text = {
           en = {
@@ -2430,8 +2436,20 @@ local data = {
       { stat = "max_mana", value = "mana" },
     },
     statuses = {
-      { dispel = "none", id = "earth_wall_phased", reveal = "public", visibility = "hidden" },
-      { dispel = "none", id = "earth_wall_invulnerable", reveal = "public", visibility = "hidden" },
+      {
+        dispel = "none",
+        id = "earth_wall_phased",
+        reveal = "public",
+        states = { "no_unit_collision" },
+        visibility = "hidden",
+      },
+      {
+        dispel = "none",
+        id = "earth_wall_invulnerable",
+        reveal = "public",
+        states = { "invulnerable" },
+        visibility = "hidden",
+      },
     },
     text = {
       en = {
@@ -3148,6 +3166,7 @@ local data = {
         dispel = "basic",
         id = "flood_book_walk",
         reveal = "public",
+        states = { "flying_for_pathing" },
         text = {
           en = {
             body = "Can cross terrain.",
@@ -3337,7 +3356,13 @@ local data = {
     schema = "3.3",
     source_id = "item_forest_scroll",
     statuses = {
-      { dispel = "none", id = "forest_scroll_phased", reveal = "public", visibility = "hidden" },
+      {
+        dispel = "none",
+        id = "forest_scroll_phased",
+        reveal = "public",
+        states = { "no_unit_collision" },
+        visibility = "hidden",
+      },
     },
     text = {
       en = {
@@ -3668,6 +3693,7 @@ local data = {
         dispel = "basic",
         id = "frozen_book_root",
         reveal = "public",
+        states = { "root" },
         text = {
           en = {
             body = "Cannot move.",
@@ -4560,7 +4586,13 @@ local data = {
         reveal = "public",
         visibility = "hidden",
       },
-      { dispel = "none", id = "great_dragon_backswing", reveal = "public", visibility = "hidden" },
+      {
+        dispel = "none",
+        id = "great_dragon_backswing",
+        reveal = "public",
+        states = { "command_restricted" },
+        visibility = "hidden",
+      },
     },
     text = {
       en = {
@@ -5007,7 +5039,13 @@ local data = {
         },
         visibility = "buff",
       },
-      { dispel = "none", id = "healing_totem_phase", reveal = "public", visibility = "hidden" },
+      {
+        dispel = "none",
+        id = "healing_totem_phase",
+        reveal = "public",
+        states = { "no_unit_collision" },
+        visibility = "hidden",
+      },
     },
     text = {
       en = {
@@ -5147,6 +5185,7 @@ local data = {
         dispel = "basic",
         id = "ice_storm_root",
         reveal = "public",
+        states = { "root" },
         text = {
           en = {
             body = "Cannot move.",
@@ -5565,11 +5604,18 @@ local data = {
       { stat = "vision_night", value = "night_vision" },
     },
     statuses = {
-      { dispel = "none", id = "insight_gem_aura_reveal", reveal = "public", visibility = "hidden" },
+      {
+        dispel = "none",
+        id = "insight_gem_aura_reveal",
+        reveal = "public",
+        states = { "revealed" },
+        visibility = "hidden",
+      },
       {
         dispel = "none",
         id = "insight_gem_reveal",
         reveal = "public",
+        states = { "revealed" },
         text = {
           en = {
             body = "Revealed to the enemy team; invisibility is seen through.",
@@ -5683,11 +5729,18 @@ local data = {
     schema = "3.3",
     source_id = "item_insight_gem_hero",
     statuses = {
-      { dispel = "none", id = "insight_hero_aura_reveal", reveal = "public", visibility = "hidden" },
+      {
+        dispel = "none",
+        id = "insight_hero_aura_reveal",
+        reveal = "public",
+        states = { "revealed" },
+        visibility = "hidden",
+      },
       {
         dispel = "none",
         id = "insight_hero_reveal",
         reveal = "public",
+        states = { "revealed" },
         text = {
           en = {
             body = "Revealed to the enemy team; invisibility is seen through.",
@@ -5789,6 +5842,7 @@ local data = {
         dispel = "none",
         id = "insight_ninja_aura_reveal",
         reveal = "public",
+        states = { "revealed" },
         text = {
           en = {
             body = "Revealed to the enemy team; invisibility is seen through.",
@@ -5813,6 +5867,7 @@ local data = {
         dispel = "none",
         id = "insight_ninja_reveal",
         reveal = "public",
+        states = { "revealed" },
         text = {
           en = {
             body = "Revealed to the enemy team; invisibility is seen through.",
@@ -5911,11 +5966,18 @@ local data = {
     schema = "3.3",
     source_id = "item_insight_gem_Shard",
     statuses = {
-      { dispel = "none", id = "insight_shard_aura_reveal", reveal = "public", visibility = "hidden" },
+      {
+        dispel = "none",
+        id = "insight_shard_aura_reveal",
+        reveal = "public",
+        states = { "revealed" },
+        visibility = "hidden",
+      },
       {
         dispel = "none",
         id = "insight_shard_reveal",
         reveal = "public",
+        states = { "revealed" },
         text = {
           en = {
             body = "Revealed to the enemy team; invisibility is seen through.",
@@ -6229,6 +6291,7 @@ local data = {
         dispel = "basic",
         id = "kisyosennfuyuzuki_root",
         reveal = "public",
+        states = { "root", "disarm", "silence" },
         text = {
           en = {
             body = "Rooted, disarmed and silenced; takes {tick_damage} magic damage every {tick_interval} seconds.",
@@ -6682,6 +6745,7 @@ local data = {
         dispel = "basic",
         id = "hiragumo_magic_immune",
         reveal = "public",
+        states = { "magic_immune" },
         tags = { "perceive_wine" },
         text = {
           en = {
@@ -7084,7 +7148,13 @@ local data = {
       { stat = "attack_speed", value = "attack_speed" },
     },
     statuses = {
-      { dispel = "none", id = "lightning_katana_cannot_miss", reveal = "public", visibility = "hidden" },
+      {
+        dispel = "none",
+        id = "lightning_katana_cannot_miss",
+        reveal = "public",
+        states = { "cannot_miss" },
+        visibility = "hidden",
+      },
     },
     text = {
       en = {
@@ -7684,6 +7754,7 @@ local data = {
         dispel = "basic",
         id = "magic_defence_boots_immune",
         reveal = "public",
+        states = { "magic_immune" },
         tags = { "perceive_wine" },
         text = {
           en = {
@@ -7815,6 +7886,7 @@ local data = {
         dispel = "basic",
         id = "magic_defence_boots_1_immune",
         reveal = "public",
+        states = { "magic_immune" },
         tags = { "perceive_wine" },
         text = {
           en = {
@@ -8154,6 +8226,7 @@ local data = {
         id = "mana_boots_immune",
         reveal = "public",
         runtime_id = "magic_immune",
+        states = { "magic_immune" },
         tags = { "perceive_wine" },
         text = {
           en = {
@@ -8311,6 +8384,7 @@ local data = {
         id = "mana_boots_1_immune",
         reveal = "public",
         runtime_id = "magic_immune",
+        states = { "magic_immune" },
         tags = { "perceive_wine" },
         text = {
           en = {
@@ -9661,12 +9735,19 @@ local data = {
     schema = "3.3",
     source_id = "item_ninja1",
     statuses = {
-      { dispel = "none", id = "ninja1_spawn_phased", reveal = "public", visibility = "hidden" },
+      {
+        dispel = "none",
+        id = "ninja1_spawn_phased",
+        reveal = "public",
+        states = { "no_unit_collision" },
+        visibility = "hidden",
+      },
       { dispel = "none", id = "ninja1_lifetime", reveal = "public", visibility = "hidden" },
       {
         dispel = "none",
         id = "ninja1_passive",
         reveal = "public",
+        states = { "magic_immune", "no_unit_collision" },
         text = {
           en = {
             body = "Spell immune, no collision, takes no damage ({damage_block} reduction); loses {hp_per_attack} health each time it is attacked.",
@@ -9709,7 +9790,13 @@ local data = {
         },
         visibility = "hidden",
       },
-      { dispel = "none", id = "ninja1_invisible", reveal = "public", visibility = "hidden" },
+      {
+        dispel = "none",
+        id = "ninja1_invisible",
+        reveal = "public",
+        states = { "invisible" },
+        visibility = "hidden",
+      },
     },
     text = {
       en = {
@@ -9816,7 +9903,13 @@ local data = {
     schema = "3.3",
     source_id = "item_ninja2",
     statuses = {
-      { dispel = "none", id = "ninja2_spawn_phased", reveal = "public", visibility = "hidden" },
+      {
+        dispel = "none",
+        id = "ninja2_spawn_phased",
+        reveal = "public",
+        states = { "no_unit_collision" },
+        visibility = "hidden",
+      },
       {
         dispel = "none",
         id = "ninja2_lifetime",
@@ -9845,6 +9938,7 @@ local data = {
         dispel = "none",
         id = "ninja2_passive",
         reveal = "public",
+        states = { "no_unit_collision", "untargetable_by_spells" },
         text = {
           en = {
             body = "No collision, cannot be targeted by spells, takes no damage ({damage_block} reduction); loses {hp_per_attack} health each time an attack hits it. Reveals invisible enemies within {sight_radius}.",
@@ -9897,7 +9991,13 @@ local data = {
         },
         visibility = "hidden",
       },
-      { dispel = "none", id = "ninja2_true_sight_reveal", reveal = "public", visibility = "hidden" },
+      {
+        dispel = "none",
+        id = "ninja2_true_sight_reveal",
+        reveal = "public",
+        states = { "revealed" },
+        visibility = "hidden",
+      },
     },
     text = {
       en = {
@@ -10167,6 +10267,7 @@ local data = {
         dispel = "none",
         id = "ninja_sword_invisible",
         reveal = "public",
+        states = { "invisible" },
         tags = { "invisible", "engine_invisible" },
         text = {
           en = {
@@ -10192,6 +10293,7 @@ local data = {
         dispel = "basic",
         id = "ninja_sword_walk",
         reveal = "public",
+        states = { "no_unit_collision" },
         text = {
           en = {
             body = "+{move_speed_pct} movement speed and no unit collision; ends when you attack or use an ability or item.",
@@ -10320,11 +10422,18 @@ local data = {
       { stat = "max_mana", value = "mana" },
     },
     statuses = {
-      { dispel = "none", id = "oochidori_cannot_miss", reveal = "public", visibility = "hidden" },
+      {
+        dispel = "none",
+        id = "oochidori_cannot_miss",
+        reveal = "public",
+        states = { "cannot_miss" },
+        visibility = "hidden",
+      },
       {
         dispel = "basic",
         id = "oochidori_root",
         reveal = "public",
+        states = { "root", "disarm", "silence" },
         text = {
           en = {
             body = "Rooted, disarmed and silenced; takes {tick_damage} magic damage every {tick_interval} seconds.",
@@ -10603,6 +10712,7 @@ local data = {
         id = "perceive_wine_immune",
         reveal = "public",
         runtime_id = "magic_immune",
+        states = { "magic_immune" },
         tags = { "perceive_wine" },
         text = {
           en = {
@@ -10795,6 +10905,7 @@ local data = {
         dispel = "none",
         id = "akazonae_aura_reveal",
         reveal = "public",
+        states = { "revealed" },
         tags = { "true_sight" },
         visibility = "hidden",
       },
@@ -10802,6 +10913,7 @@ local data = {
         dispel = "none",
         id = "akazonae_reveal",
         reveal = "public",
+        states = { "revealed" },
         tags = { "true_sight" },
         text = {
           en = {
@@ -10965,6 +11077,7 @@ local data = {
         dispel = "none",
         id = "prophet_aura_reveal",
         reveal = "public",
+        states = { "revealed" },
         tags = { "true_sight" },
         visibility = "hidden",
       },
@@ -10972,6 +11085,7 @@ local data = {
         dispel = "none",
         id = "prophet_reveal",
         reveal = "public",
+        states = { "revealed" },
         tags = { "true_sight" },
         text = {
           en = {
@@ -11204,7 +11318,13 @@ local data = {
       { stat = "attack_speed", value = "attack_speed" },
     },
     statuses = {
-      { dispel = "none", id = "raikiri_cannot_miss", reveal = "public", visibility = "hidden" },
+      {
+        dispel = "none",
+        id = "raikiri_cannot_miss",
+        reveal = "public",
+        states = { "cannot_miss" },
+        visibility = "hidden",
+      },
     },
     text = {
       en = {
@@ -12021,6 +12141,7 @@ local data = {
         id = "rockfall_stun",
         reveal = "public",
         runtime_id = "stun",
+        states = { "stun" },
         text = {
           en = {
             body = "Cannot move, attack or cast.",
@@ -12214,6 +12335,7 @@ local data = {
         dispel = "strong",
         id = "ronin_jitte_stun",
         reveal = "public",
+        states = { "stun" },
         text = {
           en = {
             body = "Cannot move, attack or cast.",
@@ -12390,6 +12512,7 @@ local data = {
         dispel = "basic",
         id = "ryukyu_clogs_immune",
         reveal = "public",
+        states = { "magic_immune" },
         tags = { "perceive_wine" },
         text = {
           en = {
@@ -12535,6 +12658,7 @@ local data = {
         dispel = "basic",
         id = "ryukyu_clogs_1_immune",
         reveal = "public",
+        states = { "magic_immune" },
         tags = { "perceive_wine" },
         text = {
           en = {
@@ -12673,6 +12797,7 @@ local data = {
         dispel = "strong",
         id = "sakabatou_stun",
         reveal = "public",
+        states = { "stun" },
         text = {
           en = {
             body = "Cannot move, attack or cast.",
@@ -13231,6 +13356,7 @@ local data = {
         id = "shuriken_stun",
         reveal = "public",
         runtime_id = "stun",
+        states = { "stun" },
         text = {
           en = {
             body = "Cannot move, attack or cast.",
@@ -13368,6 +13494,7 @@ local data = {
         dispel = "strong",
         id = "soul_adder_sleep",
         reveal = "public",
+        states = { "stun", "invulnerable" },
         text = {
           en = {
             body = "Stunned and invulnerable.",
@@ -14435,6 +14562,7 @@ local data = {
         dispel = "basic",
         id = "swiftness_boots_immune",
         reveal = "public",
+        states = { "magic_immune" },
         tags = { "perceive_wine" },
         text = {
           en = {
@@ -14626,6 +14754,7 @@ local data = {
         dispel = "basic",
         id = "swiftness_boots_1_immune",
         reveal = "public",
+        states = { "magic_immune" },
         tags = { "perceive_wine" },
         text = {
           en = {
@@ -14978,11 +15107,18 @@ local data = {
         },
         visibility = "buff",
       },
-      { dispel = "none", id = "art_of_war_phased", reveal = "public", visibility = "hidden" },
+      {
+        dispel = "none",
+        id = "art_of_war_phased",
+        reveal = "public",
+        states = { "no_unit_collision" },
+        visibility = "hidden",
+      },
       {
         dispel = "none",
         id = "art_of_war_truesight",
         reveal = "public",
+        states = { "revealed" },
         tags = { "true_sight" },
         visibility = "hidden",
       },
@@ -15499,7 +15635,13 @@ local data = {
         },
         visibility = "buff",
       },
-      { dispel = "none", id = "forest_chapter_phased", reveal = "public", visibility = "hidden" },
+      {
+        dispel = "none",
+        id = "forest_chapter_phased",
+        reveal = "public",
+        states = { "no_unit_collision" },
+        visibility = "hidden",
+      },
     },
     text = {
       en = {
@@ -16847,6 +16989,7 @@ local data = {
         dispel = "basic",
         id = "silver_armor_immune",
         reveal = "public",
+        states = { "magic_immune" },
         tags = { "perceive_wine" },
         text = {
           en = {
@@ -17152,6 +17295,7 @@ local data = {
         dispel = "strong",
         id = "great_sword_of_anger_stun",
         reveal = "public",
+        states = { "stun" },
         text = {
           en = {
             body = "Cannot move, attack or cast.",
@@ -17379,6 +17523,7 @@ local data = {
         dispel = "basic",
         id = "disease_immune",
         reveal = "public",
+        states = { "magic_immune" },
         tags = { "perceive_wine" },
         text = {
           en = {
@@ -17849,7 +17994,13 @@ local data = {
         reveal = "public",
         visibility = "hidden",
       },
-      { dispel = "none", id = "hurricane_field_dummy", reveal = "public", visibility = "hidden" },
+      {
+        dispel = "none",
+        id = "hurricane_field_dummy",
+        reveal = "public",
+        states = { "invulnerable", "unselectable", "no_healthbar", "no_unit_collision", "untargetable_by_spells" },
+        visibility = "hidden",
+      },
       {
         dispel = "basic",
         id = "hurricane_debuff",
@@ -18606,6 +18757,7 @@ local data = {
         dispel = "strong",
         id = "spike_stun",
         reveal = "public",
+        states = { "stun" },
         text = {
           en = {
             body = "Cannot move, attack or cast.",
@@ -18792,6 +18944,7 @@ local data = {
         dispel = "none",
         id = "teleport_sword_truesight",
         reveal = "public",
+        states = { "revealed" },
         tags = { "true_sight" },
         visibility = "hidden",
       },
@@ -18799,6 +18952,7 @@ local data = {
         dispel = "basic",
         id = "teleport_sword_exposed",
         reveal = "public",
+        states = { "provides_vision" },
         text = {
           en = {
             body = "You are visible to enemies.",
@@ -18819,7 +18973,13 @@ local data = {
         },
         visibility = "buff",
       },
-      { dispel = "none", id = "teleport_sword_phased", reveal = "public", visibility = "hidden" },
+      {
+        dispel = "none",
+        id = "teleport_sword_phased",
+        reveal = "public",
+        states = { "no_unit_collision" },
+        visibility = "hidden",
+      },
     },
     text = {
       en = {
@@ -18966,6 +19126,7 @@ local data = {
         dispel = "strong",
         id = "tiger_bash_stun",
         reveal = "public",
+        states = { "stun" },
         text = {
           en = {
             body = "Cannot move, attack or cast.",
@@ -18990,6 +19151,7 @@ local data = {
         dispel = "strong",
         id = "tiger_leap_stun",
         reveal = "public",
+        states = { "stun" },
         text = {
           en = {
             body = "Cannot move, attack or cast.",
@@ -19010,7 +19172,13 @@ local data = {
         },
         visibility = "debuff",
       },
-      { dispel = "none", id = "tiger_phased", reveal = "public", visibility = "hidden" },
+      {
+        dispel = "none",
+        id = "tiger_phased",
+        reveal = "public",
+        states = { "no_unit_collision" },
+        visibility = "hidden",
+      },
     },
     text = {
       en = {
@@ -19262,6 +19430,7 @@ local data = {
         dispel = "basic",
         id = "toxic_silence",
         reveal = "public",
+        states = { "silence" },
         text = {
           en = {
             body = "Cannot cast abilities.",
@@ -19580,7 +19749,13 @@ local data = {
     },
     statuses = {
       { dispel = "none", id = "new_moon_primary", reveal = "public", visibility = "hidden" },
-      { dispel = "basic", id = "new_moon_vision", reveal = "public", visibility = "hidden" },
+      {
+        dispel = "basic",
+        id = "new_moon_vision",
+        reveal = "public",
+        states = { "provides_vision" },
+        visibility = "hidden",
+      },
       {
         dispel = "basic",
         id = "new_moon_resist_cut",
@@ -19882,11 +20057,18 @@ local data = {
         },
         visibility = "buff",
       },
-      { dispel = "none", id = "lost_art_1_phased", reveal = "public", visibility = "hidden" },
+      {
+        dispel = "none",
+        id = "lost_art_1_phased",
+        reveal = "public",
+        states = { "no_unit_collision" },
+        visibility = "hidden",
+      },
       {
         dispel = "none",
         id = "lost_art_1_truesight",
         reveal = "public",
+        states = { "revealed" },
         tags = { "true_sight" },
         visibility = "hidden",
       },
@@ -20626,6 +20808,7 @@ local data = {
         dispel = "strong",
         id = "overflame_stun",
         reveal = "public",
+        states = { "stun" },
         text = {
           en = {
             body = "Cannot move, attack or cast.",
@@ -21022,6 +21205,7 @@ local data = {
         dispel = "basic",
         id = "red_lightning_mute",
         reveal = "public",
+        states = { "mute" },
         text = {
           en = {
             body = "Cannot use items.",
@@ -21193,6 +21377,7 @@ local data = {
         dispel = "basic",
         id = "purple_lightning_mute",
         reveal = "public",
+        states = { "mute" },
         text = {
           en = {
             body = "Cannot use items.",
@@ -22146,7 +22331,13 @@ local data = {
       { stat = "str", value = "str" },
     },
     statuses = {
-      { dispel = "none", id = "kaminaobi_phased", reveal = "public", visibility = "hidden" },
+      {
+        dispel = "none",
+        id = "kaminaobi_phased",
+        reveal = "public",
+        states = { "no_unit_collision" },
+        visibility = "hidden",
+      },
     },
     text = {
       en = {

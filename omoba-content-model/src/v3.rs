@@ -128,6 +128,11 @@ pub struct V3Status {
     /// v3 `remove_on` (`owner_death`, ...): when the host removes it besides its duration (E448).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub remove_on: Vec<String>,
+    /// v3 `states` (`invisible`, `invulnerable`, `no_healthbar`, ...): what the renderer's status looks
+    /// read (stealth overlay, hidden health bar, the nameplate line). Presentation only: the host runs a
+    /// status's states from its generated Rust (v3_rust.lua StatusDef), not from the catalog. No IR.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub states: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub values: Vec<V3Value>,
     /// Values of other owners this status's text quotes, by owner id (as V3Block::owner_values): the
