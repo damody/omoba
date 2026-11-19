@@ -466,6 +466,18 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
     - 匯出權重之前，BraveWarriors、FirstWarrior 的頭尾是部分握（0.51～0.67），遊戲卻整支全握，lhcmp 差到 12～20 cm。
     - 改好後 11 支 lhcmp 全部一致，最多 0.11 cm、0.2°。
     - 注意：還原 add-to-game 時，library 也要從同一次匯入前的狀態還原，不能用 git 還原。git 還原會讓檔案時間變新，下一次匯入就會沿用舊 bake。
+  - **本多 reach／right_reach 與 13 支重新匯入**（omfue 82a4ef77，主 repo b4320972）：
+    - reach 讓左拳到左肩的距離對上原片（左拳 reach）；right_reach 沿肩→腕移動右腕，讓右臂比例對上原片（bfdbc796，omfue c7d91eeb）。Death 不套左拳 reach（f79ccde3）。
+    - 以回歸版為基準，身體不符格數的變化：Attack 4→0（通過）、Critical2 11→1（通過）、Idle 8→0（只剩抖動未過）、Critical 12→9、Death 5→5；Strongest、Hit、Rouse 不變。
+    - 有 3 支（Attack2、Critical3、RedThunder）同一輪也去掉了片頭融入，數字混到兩種改動，不能直接比較。
+    - 匯入 16 支（Grok_Slash_Crit、Move 用 `--one-hand-clips`），lhcmp：
+      - 13 支一致，最多 1.46 cm。
+      - Critical2 左肘差 3.33 cm（key 45～60，right_reach 作用段）。
+      - Cast 有 3 個低權重 key（0.02～0.22）差 13 cm。
+      - 這兩支還原成 HEAD，交協調者查遊戲 C++ 和 demo 的差異。比對檔在 `target/flowhmr/land/spear-lhcmp-honda/`。
+    - Attack3 照巡檢 11-18 的規則維持 11-15 版：照樣列進清單（commandlet 會照清單重建英雄資料夾），匯入後用備份還原，和 HEAD 逐位元相同。
+    - 交付：本多忠勝_Attack.mp4。還在修：Critical2（lhcmp）、Cast、Death（武器逐格 15/53，第 0～108 格失敗），以及其餘未過檢查器的片。
+    - 注意：Critical2、Cast 用 git show 還原，library 的檔案時間比 bake 新。重匯前要先明確刪掉這兩個 library uasset。
 
 ### 原片相機俯角與檢查器的約束相機（2026-11-18，協調者）
 - prop 追蹤只靠人框擬合相機，相機高度和俯角互相抵換，約束不足。107 支裡有 32 支把相機放在地板下往上看；本多 Attack3 擬合成往上看 21°，但原片其實是從上方看得到地板（B 查出）。
