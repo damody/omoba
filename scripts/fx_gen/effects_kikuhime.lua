@@ -8,6 +8,30 @@ return function(E)
   local CROW = { 1.1, 0.6, 1.8 }
   local HEAL = { 0.9, 2.5, 1.2 }
   local function c(col, k, a) return ("float4(%s, %s, %s, %s)"):format(col[1] * k, col[2] * k, col[3] * k, a) end
+  -- `b11t_echo_slam_gesture` (R 極限體術・鴉襲: the wind-up of her critical, on 菊姬; batch114: no effect, the white
+  -- placeholder disc, lost on her white robe). The crow gathering (method 4: dark and drawing in; strength <= 2): a crow
+  -- black-violet under-glow, a violet halo closing 140 -> 50 cm, 5 dark feathers flicked off and a small sakura glint;
+  -- 0.3 s. Dark first, so it reads on her white robe. Every channel <= 1.8.
+  E.b11t_windup = function(L)
+    local fade = L.FADE
+    return L.system({
+      name = "NS_gen_b11t_windup",
+      comment = "B11 R crow-raid crit wind-up, on her: crow under-glow, violet halo closing in, dark feathers, sakura glint; 0.3 s, lean.",
+      props = { "Color Tint = (0.6, 0.35, 1.0, 1.0)" },
+      dur = 0.45,
+      bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 260.0)",
+      emitters = {
+        L.glow({ name = "NE_Dark", comment = "Crow black-violet under-glow 110 cm, 0.28 s.", material = "gen_alice_dark", life = 0.28, z = 110, camera = 30, sort = -1, from = 110, to = 95,
+          color = ("float4(0.05, 0.02, 0.09, 0.55 * %s)"):format(fade) }),
+        L.glow({ name = "NE_Gather", comment = "Violet halo closing 140 -> 50 cm, 0.25 s.", material = "gen_alice_glow", life = 0.25, z = 115, camera = 35, from = 140, to = 50,
+          color = c(CROW, 0.6, PULSE) }),
+        L.sparks({ name = "NE_Feathers", comment = "5 dark crow feathers flicked off.", count = 5, z = 120, radius = 20, speed = { 120, 240 }, up = 60, drag = 2.5, life = { 0.2, 0.3 }, size = { 8, 30 },
+          color = ("float4(0.15, 0.08, 0.25, %s)"):format(fade), camera = 45 }),
+        L.glow({ name = "NE_Glint", comment = "Sakura glint 35 cm, 0.08 s: the peak.", material = "gen_alice_star4", life = 0.08, z = 120, camera = 50, from = 35, to = 25, spin = true,
+          color = c(SAKURA, 0.6, fade) }),
+      },
+    })
+  end
 
   -- -----------------------------------------------------------------------------------------------------------------
   -- `b11w_spray` (Q 櫻雨 on her: every visible enemy in range is struck). A storm of petals bursting out round her,

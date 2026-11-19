@@ -10,6 +10,33 @@ return function(E)
   local NIGHT = { 1.1, 0.7, 2.6 }
   local GOLD = { 2.7, 2.2, 0.9 }
   local function c(col, k, a) return ("float4(%s, %s, %s, %s)"):format(col[1] * k, col[2] * k, col[3] * k, a) end
+  -- `b14r_slam_gesture` (passive 侍從洞察: the wind-up of his critical, on 景綱; batch114: no effect, the white placeholder
+  -- disc; "no look" above had left it to the placeholder). The iai about to leave the scabbard (method 4: dark and
+  -- drawing in; strength <= 2): a night-indigo under-glow, a thin steel-white line drawn across his hip like a blade
+  -- half out, a small blood-red glint and 4 steel motes; 0.25 s. Every channel <= 1.8.
+  E.b14r_windup = function(L)
+    local fade = L.FADE
+    return L.system({
+      name = "NS_gen_b14r_windup",
+      comment = "B14 passive crit wind-up, on him: night under-glow, steel-white drawn line, blood glint, steel motes; 0.25 s, lean.",
+      props = { "Color Tint = (0.85, 0.9, 1.0, 1.0)" },
+      dur = 0.4,
+      bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 240.0)",
+      emitters = {
+        L.glow({ name = "NE_Dark", comment = "Night-indigo under-glow 100 cm, 0.25 s.", material = "gen_alice_dark", life = 0.25, z = 90, camera = 30, sort = -1, from = 100, to = 90,
+          color = ("float4(0.03, 0.02, 0.1, 0.5 * %s)"):format(fade) }),
+        -- r2 (b114c raw 243-246: as a square glow the streak read as a blurred white block at his chest): a thin line,
+        -- 150 x 12 cm, turned at random, in a steel blue so it is not a pale patch.
+        L.emitter({ name = "NE_Draw", comment = "Steel-blue drawn line 150 x 12 cm at the hip, turned at random, 0.16 s.", material = "gen_shape_streak", life = 0.16, count = 1, camera = 45,
+          spawn = { L.pos(0, 0, 85), "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };" },
+          update = { L.size("lerp(130.0, 160.0, Particles.NormalizedAge)", 12), L.color(("float4(0.55, 0.85, 1.6, %s)"):format(fade)) } }),
+        L.glow({ name = "NE_Glint", comment = "Blood-red glint 40 cm, 0.08 s: the peak.", material = "gen_alice_star4", life = 0.08, z = 90, camera = 50, from = 40, to = 30, spin = true,
+          color = c(BLOOD, 0.4, fade) }),
+        L.sparks({ name = "NE_Motes", comment = "4 steel motes.", count = 4, z = 90, radius = 20, speed = { 80, 160 }, up = 30, drag = 3.0, life = { 0.1, 0.2 }, size = { 3, 12 },
+          material = "gen_alice_spark", color = c(STEEL, 0.6, fade), camera = 45 }),
+      },
+    })
+  end
   local function ring(L, r)
     return ("ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = %s);"):format(L.num(r))
   end

@@ -54,6 +54,33 @@ return function(E)
   end
 
   -- -----------------------------------------------------------------------------------------------------------------
+  -- `a27r_echo_slam_gesture` (E 武者之道: the wind-up of a critical, on 柴田; batch114: it had no effect and drew the
+  -- white placeholder disc over his head). The blow gathering before it lands (method 4: wind-up is dark and drawing
+  -- in; a passive trigger, strength <= 2): a dark under-glow, a bronze halo closing 150 -> 60 cm, a bronze crescent
+  -- where the weapon is raised and a few gold glints; 0.3 s. Every channel <= 1.8 (hdr_check.CAPPED_SYSTEMS); the
+  -- crit on the foe stays NS_gen_a27r_cleave.
+  E.a27r_windup = function(L)
+    local fade = L.FADE
+    return L.system({
+      name = "NS_gen_a27r_windup",
+      comment = "A27 E crit wind-up, on him: dark under-glow, bronze halo closing in, raised bronze crescent, gold glints; 0.3 s, lean.",
+      props = { "Color Tint = (1.0, 0.55, 0.25, 1.0)" },
+      dur = 0.45,
+      bounds = "box(-160.0, -160.0, -20.0, 160.0, 160.0, 260.0)",
+      emitters = {
+        L.glow({ name = "NE_Dark", comment = "Dark under-glow 110 cm, 0.28 s.", material = "gen_alice_dark", life = 0.28, z = 110, camera = 30, sort = -1, from = 110, to = 95,
+          color = ("float4(0.1, 0.05, 0.02, 0.45 * %s)"):format(fade) }),
+        L.glow({ name = "NE_Gather", comment = "Bronze halo closing 150 -> 60 cm, 0.25 s: the blow drawing in.", material = "gen_alice_glow", life = 0.25, z = 110, camera = 35, from = 150, to = 60,
+          color = c(BRONZE, 0.5, PULSE) }),
+        L.glow({ name = "NE_Raise", comment = "Bronze crescent 80 -> 110 cm where the weapon is raised, turned at random, 0.22 s.", material = "gen_crescent", life = 0.22, z = 140, camera = 45,
+          from = 80, to = 110, spin = true, color = c(BRONZE, 0.6, fade) }),
+        L.sparks({ name = "NE_Glints", comment = "6 gold glints.", count = 6, z = 130, radius = 25, speed = { 60, 140 }, up = 60, drag = 3.0, life = { 0.15, 0.28 }, size = { 4, 14 },
+          material = "gen_alice_spark", color = c(GOLD, 0.6, fade), camera = 45 }),
+      },
+    })
+  end
+
+  -- -----------------------------------------------------------------------------------------------------------------
   -- `a27d_hammer` (D 暴虐之鎚: the hammer thrown at a target). A spinning bronze hammer glow with a gold rim and a
   -- trail of sparks; loops while it flies.
   E.a27d_hammer = function(L)

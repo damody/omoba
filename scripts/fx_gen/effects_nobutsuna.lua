@@ -9,6 +9,31 @@ return function(E)
   local SWORD = { 1.6, 2.2, 3.0 }
   local LIFE = { 1.4, 2.8, 1.6 }
   local function c(col, k, a) return ("float4(%s, %s, %s, %s)"):format(col[1] * k, col[2] * k, col[3] * k, a) end
+  -- `b35r_attack_gesture` (E 無刀取: the counter when he is struck, on 信綱; batch114: no effect, the white placeholder
+  -- disc). The sword saint turning the blow aside (strength 2; the drink that follows stays NS_gen_b35r_drink): a dark
+  -- under-glow, a silver-azure parry flash 60 -> 100 cm, a thin parry arc and 5 silver chips; 0.25 s. b35 is in
+  -- hdr_check.CAPPED; drawn under 1.8 anyway.
+  E.b35r_parry = function(L)
+    local fade = L.FADE
+    return L.system({
+      name = "NS_gen_b35r_parry",
+      comment = "B35 E disarming counter, on him: dark under-glow, silver-azure parry flash, parry arc, silver chips; 0.25 s, lean.",
+      props = { "Color Tint = (0.6, 0.8, 1.0, 1.0)" },
+      dur = 0.4,
+      bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 240.0)",
+      emitters = {
+        L.glow({ name = "NE_Dark", comment = "Dark under-glow 90 cm, 0.22 s.", material = "gen_alice_dark", life = 0.22, z = 105, camera = 30, sort = -1, from = 90, to = 85,
+          color = ("float4(0.02, 0.04, 0.08, 0.45 * %s)"):format(fade) }),
+        -- r2 (b114c raw 576-577: the flash over his chest read as a plain white blob, method 7.6 rule 7): dimmer and bluer.
+        L.glow({ name = "NE_Flash", comment = "Azure parry flash 60 -> 100 cm, 0.12 s: the peak.", material = "gen_alice_star4", life = 0.12, z = 110, camera = 50, from = 60, to = 100, spin = true,
+          color = ("float4(0.35, 0.75, 1.5, %s)"):format(fade) }),
+        L.glow({ name = "NE_Arc", comment = "Thin parry arc 90 -> 120 cm, turned at random, 0.16 s.", material = "gen_crescent", life = 0.16, z = 110, camera = 45, from = 90, to = 120, spin = true,
+          color = c(SWORD, 0.5, fade) }),
+        L.sparks({ name = "NE_Chips", comment = "5 silver chips.", count = 5, z = 110, radius = 10, speed = { 150, 300 }, up = 40, drag = 3.0, life = { 0.12, 0.22 }, size = { 3, 14 },
+          color = c(SWORD, 0.55, fade), camera = 45 }),
+      },
+    })
+  end
 
   -- -----------------------------------------------------------------------------------------------------------------
   -- `b35w_aura_fx` (Q focus on him, 20 s, stacks). Lean: an azure ring at his feet and motes rising; loops.

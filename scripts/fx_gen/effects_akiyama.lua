@@ -11,6 +11,29 @@ return function(E)
   local ROCK = { 1.5, 1.1, 0.8 }
   local TAUNT = { 2.7, 0.5, 0.3 }
   local function c(col, k, a) return ("float4(%s, %s, %s, %s)"):format(col[1] * k, col[2] * k, col[3] * k, a) end
+  -- `b24r_gesture` (passive 石之共鳴: when he is struck, by chance, on 信友; batch114: no effect, the white placeholder
+  -- disc). The stone answering the blow (strength 2): a dark earth under-glow, an amber pulse ring 60 -> 140 cm round
+  -- his body, 5 rock chips knocked off and a small amber glint; 0.3 s. Every channel <= 1.8.
+  E.b24r_resonance = function(L)
+    local fade = L.FADE
+    return L.system({
+      name = "NS_gen_b24r_resonance",
+      comment = "B24 passive stone resonance, on him: dark earth under-glow, amber pulse ring, rock chips, amber glint; 0.3 s, lean.",
+      props = { "Color Tint = (1.0, 0.65, 0.25, 1.0)" },
+      dur = 0.45,
+      bounds = "box(-160.0, -160.0, -20.0, 160.0, 160.0, 240.0)",
+      emitters = {
+        L.glow({ name = "NE_Dark", comment = "Dark earth under-glow 100 -> 115 cm, 0.25 s.", material = "gen_alice_dark", life = 0.25, z = 90, camera = 30, sort = -1, from = 100, to = 115,
+          color = ("float4(0.1, 0.06, 0.02, 0.5 * %s)"):format(fade) }),
+        L.glow({ name = "NE_Pulse", comment = "Amber pulse ring 60 -> 140 cm, 0.22 s.", material = "gen_ring", life = 0.22, z = 90, camera = 35, from = 60, to = 140,
+          color = c(EARTH, 0.6, fade) }),
+        L.sparks({ name = "NE_Chips", comment = "5 rock chips knocked off.", count = 5, z = 90, radius = 25, speed = { 120, 260 }, up = 120, drag = 2.0, life = { 0.2, 0.3 }, size = { 6, 18 },
+          material = "gen_alice_spark", color = c(ROCK, 0.7, fade), camera = 40 }),
+        L.glow({ name = "NE_Glint", comment = "Amber glint 40 cm, 0.08 s: the peak.", material = "gen_alice_star4", life = 0.08, z = 95, camera = 50, from = 40, to = 30, spin = true,
+          color = c(EARTH, 0.6, fade) }),
+      },
+    })
+  end
   local function ring(L, r)
     return ("ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = %s);"):format(L.num(r))
   end

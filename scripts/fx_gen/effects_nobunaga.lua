@@ -15,6 +15,30 @@ return function(E)
   local VOLT = { 1.9, 1.5, 2.8 }
   local GOLD = { 2.6, 1.9, 0.6 }
   local function c(col, k, a) return ("float4(%s, %s, %s, %s)"):format(col[1] * k, col[2] * k, col[3] * k, a) end
+  -- `a25r_slam_gesture` (passive 壓切: the wind-up of his pressing critical, on 信長; batch114: no effect, the white
+  -- placeholder disc). The demon king bearing down (method 4: wind-up is dark and drawing in; a passive trigger,
+  -- strength <= 2): a dark crimson under-glow, a crimson halo closing 150 -> 60 cm, a crimson crescent where the blade
+  -- is raised and a few violet-white sparks of his lightning; 0.3 s. Red kept near 1 (7.5), every channel <= 1.8.
+  E.a25r_windup = function(L)
+    local fade = L.FADE
+    return L.system({
+      name = "NS_gen_a25r_windup",
+      comment = "A25 passive pressing-crit wind-up, on him: dark crimson under-glow, crimson halo closing in, raised crescent, violet-white sparks; 0.3 s, lean.",
+      props = { "Color Tint = (1.0, 0.1, 0.15, 1.0)" },
+      dur = 0.45,
+      bounds = "box(-160.0, -160.0, -20.0, 160.0, 160.0, 260.0)",
+      emitters = {
+        L.glow({ name = "NE_Dark", comment = "Dark crimson under-glow 110 cm, 0.28 s.", material = "gen_alice_dark", life = 0.28, z = 110, camera = 30, sort = -1, from = 110, to = 95,
+          color = ("float4(0.12, 0.01, 0.02, 0.5 * %s)"):format(fade) }),
+        L.glow({ name = "NE_Gather", comment = "Crimson halo closing 150 -> 60 cm, 0.25 s.", material = "gen_alice_glow", life = 0.25, z = 110, camera = 35, from = 150, to = 60,
+          color = c(CRIMSON, 0.4, PULSE) }),
+        L.glow({ name = "NE_Raise", comment = "Crimson crescent 80 -> 110 cm where the blade is raised, turned at random, 0.22 s.", material = "gen_crescent", life = 0.22, z = 140, camera = 45,
+          from = 80, to = 110, spin = true, color = c(CRIMSON, 0.42, fade) }),
+        L.sparks({ name = "NE_Volt", comment = "6 violet-white sparks.", count = 6, z = 130, radius = 25, speed = { 80, 180 }, up = 60, drag = 3.0, life = { 0.12, 0.25 }, size = { 4, 16 },
+          material = "gen_alice_spark", color = c(VOLT, 0.6, fade), camera = 45 }),
+      },
+    })
+  end
   local function ring(L, r)
     return ("ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = %s);"):format(L.num(r))
   end

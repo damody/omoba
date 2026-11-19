@@ -423,6 +423,7 @@ return {
   a25w_hit = { system = "NS_gen_a25w_hit", tint = { 0.75, 0.6, 1.0 } },
   a25e_spikes = { system = "NS_gen_a25e_thorns", tint = { 1.0, 0.1, 0.15 } },
   a25r_crit_sound = { system = "NS_gen_a25r_crit", tint = { 1.0, 0.1, 0.15 } },
+  a25r_slam_gesture = { system = "NS_gen_a25r_windup", tint = { 1.0, 0.1, 0.15 } }, -- batch114: was the white placeholder disc
   a25t_model_scale = { system = "NS_gen_a25t_cast", tint = { 1.0, 0.1, 0.15 } },
   a25t_victory_spin = { system = "NS_gen_a25t_barrier", tint = { 1.0, 0.1, 0.15 }, loop = true, face = true },
   a25t_tornado = { system = "NS_gen_a25t_tornado", tint = { 1.0, 0.1, 0.15 }, loop = true, face = true },
@@ -442,6 +443,7 @@ return {
   -- A27 柴田勝家 dedicated (effects_shibata.lua).
   a27ee_gold_shine = { system = "NS_gen_a27e_banner", tint = { 1.0, 0.75, 0.3 }, loop = true, face = true },
   a27r_crit_sound = { system = "NS_gen_a27r_cleave", tint = { 1.0, 0.55, 0.25 } },
+  a27r_echo_slam_gesture = { system = "NS_gen_a27r_windup", tint = { 1.0, 0.55, 0.25 } }, -- batch114: was the white placeholder disc
   a27d_hammer = { system = "NS_gen_a27d_hammer", tint = { 1.0, 0.55, 0.25 }, loop = true, face = true },
   a27d_impact = { system = "NS_gen_a27d_impact", tint = { 1.0, 0.55, 0.25 } },
   a27t_aura = { system = "NS_gen_a27t_oni", tint = { 1.0, 0.15, 0.4 }, loop = true, face = true },
@@ -553,6 +555,7 @@ return {
   b11r_viper_poison_debuff = { system = "NS_gen_b11r_pin", tint = { 0.5, 0.3, 0.9 }, loop = true, face = true },
   b11f_blade_glow = { system = "NS_gen_b11f_glint", tint = { 0.5, 0.3, 0.9 } },
   b11f_cast_sounds = { system = "NS_gen_b11f_crows", tint = { 0.5, 0.3, 0.9 } },
+  b11t_echo_slam_gesture = { system = "NS_gen_b11t_windup", tint = { 0.6, 0.35, 1.0 } }, -- batch114: was the white placeholder disc
   -- B12 山本勘助 dedicated (effects_kansuke.lua).
   b12w_aoe_hint = { system = "NS_gen_b12w_hint", tint = { 0.3, 1.0, 0.55 } },
   b12w_ground_symbol = { system = "NS_gen_b12w_sigil", tint = { 0.3, 1.0, 0.55 }, loop = true, face = true },
@@ -571,6 +574,7 @@ return {
   b14e_shadow_glow = { system = "NS_gen_b14e_shadow", tint = { 0.6, 0.25, 1.0 }, loop = true, face = true },
   b14e_wine_glow = { system = "NS_gen_b14e_immune", tint = { 1.0, 0.85, 0.3 }, loop = true, face = true },
   b14t_aura = { system = "NS_gen_b14t_cut", tint = { 0.6, 0.25, 1.0 }, loop = true, face = true },
+  b14r_slam_gesture = { system = "NS_gen_b14r_windup", tint = { 0.85, 0.9, 1.0 } }, -- batch114: was the white placeholder disc
   -- B15 今川義元 dedicated (effects_imagawa.lua).
   b15w_model_grow = { system = "NS_gen_b15w_grow", tint = { 0.3, 0.95, 1.0 } },
   b15w_giant_aura = { system = "NS_gen_b15w_giant", tint = { 0.3, 0.95, 1.0 }, loop = true, face = true },
@@ -630,6 +634,7 @@ return {
   b24w_stele_glow = { system = "NS_gen_b24w_stele", tint = { 1.0, 0.65, 0.25 }, loop = true, face = true },
   b24w_missile = { system = "NS_gen_b24w_stone", tint = { 1.0, 0.65, 0.25 }, loop = true, face = true },
   b24r_avalanche = { system = "NS_gen_b24w_stone", tint = { 1.0, 0.65, 0.25 }, loop = true, face = true },
+  b24r_gesture = { system = "NS_gen_b24r_resonance", tint = { 1.0, 0.65, 0.25 } }, -- batch114: was the white placeholder disc
   b24e_cast = { system = "NS_gen_b24e_taunt", tint = { 1.0, 0.3, 0.2 } },
   b24e_target_overhead = { system = "NS_gen_b24e_mark", tint = { 1.0, 0.3, 0.2 }, loop = true, face = true },
   b24e_strength_glow = { system = "NS_gen_b24e_might", tint = { 1.0, 0.65, 0.25 }, loop = true, face = true },
@@ -695,6 +700,7 @@ return {
   b33r_splash_projectile = { system = "NS_gen_b33r_splash", tint = { 0.6, 0.23, 0.87 } },
   b33t_web_ground = { system = "NS_gen_b33t_web_ground", tint = { 0.8, 0.8, 0.87 } },
   b33t_spider_fall = { system = "NS_gen_b33t_fall", tint = { 0.6, 0.23, 0.87 } },
+  b33t_spider_attack_gesture = { system = "NS_gen_b33t_bite", tint = { 0.4, 1.0, 0.3 } }, -- batch114: was the white placeholder disc
   -- B34 武田勝賴 dedicated (effects_katsuyori.lua).
   b34w_wild_axe = { system = "NS_gen_b34w_axe", tint = { 1.0, 0.18, 0.1 }, loop = true, face = true },
   b34e_spike_fx = { system = "NS_gen_b34e_spike", tint = { 0.8, 0.53, 0.27 }, loop = true, face = true },
@@ -705,6 +711,7 @@ return {
   b35e_sword_wave = { system = "NS_gen_b35e_wave", tint = { 0.53, 0.73, 1.0 }, loop = true, face = true },
   b35e_explosion = { system = "NS_gen_b35e_burst", tint = { 0.53, 0.73, 1.0 } },
   b35r_lifesteal = { system = "NS_gen_b35r_drink", tint = { 0.47, 0.93, 0.53 } },
+  b35r_attack_gesture = { system = "NS_gen_b35r_parry", tint = { 0.6, 0.8, 1.0 } }, -- batch114: was the white placeholder disc
   b35t_ribbons = { system = "NS_gen_b35t_ribbons", tint = { 0.53, 0.73, 1.0 }, loop = true, face = true },
   -- B36 直江兼續 dedicated (effects_kanetsugu.lua).
   b36w_seal = { system = "NS_gen_b36w_seal", tint = { 1.0, 0.13, 0.17 }, loop = true, face = true },

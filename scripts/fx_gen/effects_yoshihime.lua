@@ -14,6 +14,25 @@ return function(E)
   local WEB_T = { 0.55, 0.3, 1.0 } -- h7c: 0.8/0.65 washed every thread to pale lavender; batch113 (acceptance 輕: no light/dark seen): deeper, and drawn at 0.6 (WEB_K) so the dim rings go mid-deep violet while the dew beads stay pale
   local WEB_K = 0.6
   local function c(col, k, a) return ("float4(%s, %s, %s, %s)"):format(col[1] * k, col[2] * k, col[3] * k, a) end
+  -- `b33t_spider_attack_gesture` (R 蜘蛛纏身: each bite of the spider, on the spider; it bites every 0.1 s, about 97 a
+  -- match; batch114: no effect, the white placeholder disc). Strength 1 and shorter than the 0.1 s between bites
+  -- (method 4, periodic cues): a 30 cm venom-green glint and 3 motes, 0.08 s. Every channel <= 1.8.
+  E.b33t_bite = function(L)
+    local fade = L.FADE
+    return L.system({
+      name = "NS_gen_b33t_bite",
+      comment = "B33 R spider bite, on the spider: venom-green glint, motes; 0.08 s, tiny (it bites every 0.1 s).",
+      props = { "Color Tint = (0.4, 1.0, 0.3, 1.0)" },
+      dur = 0.2,
+      bounds = "box(-80.0, -80.0, -20.0, 80.0, 80.0, 120.0)",
+      emitters = {
+        L.glow({ name = "NE_Glint", comment = "Venom-green glint 30 cm, 0.08 s.", material = "gen_alice_star4", life = 0.08, z = 40, camera = 40, from = 30, to = 20, spin = true,
+          color = c(VENOM, 0.6, fade) }),
+        L.sparks({ name = "NE_Motes", comment = "3 venom motes.", count = 3, z = 40, radius = 6, speed = { 60, 120 }, up = 20, drag = 3.0, life = { 0.06, 0.08 }, size = { 2, 8 },
+          material = "gen_alice_spark", color = c(VENOM, 0.6, fade), camera = 40 }),
+      },
+    })
+  end
 
   -- -----------------------------------------------------------------------------------------------------------------
   -- `b33w_bow_glow` / `b33e_bow_glow` (the bow drawn while she aims). Lean: a glow at her hands and motes drawn in;
