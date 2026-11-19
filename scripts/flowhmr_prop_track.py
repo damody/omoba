@@ -904,6 +904,26 @@ def track_line():
         if acc is not None and n_ >= 10:
             STATIC = cv2.dilate(((acc / n_) >= 0.85).astype(np.uint8) * 255, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (15, 15)))
     GUN_DUMMY = gun_dummy() if args.kind == 'gun' else None
+    # The glove re-shoots (flowhmr_styles.lua GLOVES, 使用者 2026-11-19: red right, blue left): both gloves in most of the
+    # clip. Only they read a painted blade's grip at its guard (below); the clips before them keep their tracks.
+    GLOVED = False
+    if args.kind == 'blade' and PROP_COLORS:
+        cap = cv2.VideoCapture(os.path.join(OUT, args.name + '_30fps.mp4'))
+        hits_, seen_ = 0, 0
+        for k in range(N):
+            ok, f = cap.read()
+            if not ok:
+                break
+            if k % 10:
+                continue
+            hsv_ = cv2.cvtColor(f, cv2.COLOR_BGR2HSV)
+            hh_, ss_, vv_ = hsv_[..., 0].astype(np.int16), hsv_[..., 1], hsv_[..., 2]
+            need_ = 0.0015 * float(boxes[k, 3] - boxes[k, 1]) ** 2
+            red_n = int(np.count_nonzero(((hh_ <= 8) | (hh_ >= 172)) & (ss_ >= 150) & (vv_ >= 70)))
+            blue_n = int(np.count_nonzero((hh_ >= 100) & (hh_ <= 128) & (ss_ >= 130) & (vv_ >= 50)))
+            seen_ += 1
+            hits_ += int(red_n >= need_ and blue_n >= need_)
+        GLOVED = seen_ > 0 and hits_ >= 0.5 * seen_
     cap = cv2.VideoCapture(os.path.join(OUT, args.name + '_30fps.mp4'))
     frames_px = []
     obs = []
@@ -1029,7 +1049,48 @@ def track_line():
                 near_end = ts.max() if near_end == ts.min() else ts.min()
             h = centre + u * near_end
             far_hand = True
+        # A painted blade is painted from the guard to the tip only (佐佐木 glove re-shoots 2026-11-20, Cast 31-180 and
+        # Critical3 32-103 held or bridged): the fist closes on the short bare hilt by the painted run's near end, while
+        # FlowHMR's wrist lands 100-150 px up the forearm, past extent()'s 70 px gap, so both sides read 0 and the miss
+        # put the confidence under 0.5. The painted run's end nearer the grip wrist (not the tip colour's end) is the guard:
+        # the grip is there and the run is measured from it. A red blob at it (the right glove, flowhmr_styles.lua GLOVES)
+        # is the fist on the line; else the wrist within 30% of the person's height of it stands in as a far hand.
+        hilt_grip = False
+        if args.kind == 'blade' and PROP_COLORS and GLOVED and not edge and not on_line:
+            ts_ = (sel - centre) @ u
+            lo_, hi_ = float(ts_.min()), float(ts_.max())
+            e_lo, e_hi = centre + u * lo_, centre + u * hi_
+            lo_near = np.linalg.norm(hands[0] - e_lo) <= np.linalg.norm(hands[0] - e_hi)
+            r_ = max(20, int(0.06 * height))
+            def _blob_at(q_, m_):
+                d_ = np.zeros_like(m_)
+                cv2.circle(d_, (int(q_[0]), int(q_[1])), r_, 255, -1)
+                return int(np.count_nonzero(cv2.bitwise_and(d_, m_)))
+            if TIP_COLOR_RANGES:
+                tm_ = range_mask(f, TIP_COLOR_RANGES)
+                t_lo, t_hi = _blob_at(e_lo, tm_), _blob_at(e_hi, tm_)
+                if max(t_lo, t_hi) >= 20 and (t_lo > t_hi) == lo_near:
+                    lo_near = not lo_near
+            g_ = e_lo if lo_near else e_hi
+            hsv_g = cv2.cvtColor(f, cv2.COLOR_BGR2HSV)
+            red_ = ((((hsv_g[..., 0] <= 8) | (hsv_g[..., 0] >= 172)) & (hsv_g[..., 1] >= 140) & (hsv_g[..., 2] >= 70))
+                    .astype(np.uint8) * 255)
+            glove_ = _blob_at(g_, red_) >= 0.08 * math.pi * r_ * r_
+            wrist_d = float(np.linalg.norm(hands[0] - g_))
+            if os.environ.get('OM_PROP_HILT'):
+                print('hilt', i, 'glove', glove_, 'wrist_d', round(wrist_d), 'run', round(hi_ - lo_), 'H', round(float(height)),
+                      'P', [round(float(v)) for v in (*g_, *(e_hi if lo_near else e_lo), *hands[0], *hands[1])])
+            # Only where the run from the grip as found reads nothing (both sides under 30 px, a confidence under 0.5): a
+            # frame the old reading measured keeps it (the delivered clips' tracks stay as they were).
+            p0_, m0_ = extent(sel, centre, u, h)
+            if (glove_ or wrist_d <= 0.3 * height) and p0_ + m0_ < 30.0:
+                h = g_
+                hilt_grip = True
+                on_line = bool(glove_)
+                far_hand = not glove_
         plus, minus = extent(sel, centre, u, h)
+        if hilt_grip:
+            plus, minus = (hi_ - lo_, 0.0) if lo_near else (0.0, hi_ - lo_)
         # A haft's head (axe, spearhead) is a thick block of wood at one end of the thin line: wood blob just past each end.
         head = (0.0, 0.0)
         if args.kind in ('haft', 'gun'):
@@ -1082,7 +1143,7 @@ def track_line():
             on_dummy = float(np.mean(DUMMY[yy, xx] > 0))
         obs.append({'box_h': float(height), 'on_line': on_line, 'head': head, 'loose': loose, 'u': u, 'grip_px': h, 'ext': (plus, minus), 'z': z, 'hands': hands,
                     'span': float(np.ptp(sel @ u)), 'on_dummy': on_dummy, 'far_hand': far_hand, 'edge': edge,
-                    'miss_px': float(np.linalg.norm(hands[0] - h)), 'height': float(height)})
+                    'miss_px': float(np.linalg.norm(hands[0] - h)), 'height': float(height), 'hilt_grip': hilt_grip})
         al_ = (sel - h) @ u
         obs[-1]['ext_full'] = (max(plus, float(al_.max())), max(minus, float(-al_.min())))
         # Which ends of the run the frame cuts off: a cut end's length says nothing (佐佐木 Ganryu 75-82 2026-11-18).
@@ -1104,7 +1165,9 @@ def track_line():
     fx = K[0, 0]
     # Foreshortening from the whole visible run (both sides of the hand): an axe's thick head drops out of the thin line, so
     # one side alone under-reads; the whole run does not depend on which end is the tip (Murakami idle 2026-11-16).
-    seen = [max(o['ext'][0] + o['ext'][1], o['span']) * o['z'] / fx for o in obs if o]
+    # Not the frames read from the guard of a painted blade (above): the clip's length stays what the old readings set,
+    # so the frames they measured keep their lean.
+    seen = [max(o['ext'][0] + o['ext'][1], o['span']) * o['z'] / fx for o in obs if o and not o.get('hilt_grip')]
     # The clip's own longest showing (90th percentile) is the prop lying across the picture; the prior only floors it, or a
     # prop the video shows shorter than the prior (an axe whose thick head drops out of the thin line) reads as pointing at
     # the camera in every frame (Murakami idle 2026-11-16).
