@@ -178,6 +178,21 @@ def crop_game(g, k):
     return g[y0 + pad:y0 + pad + h, x0 + pad:x0 + pad + w]
 
 
+# 巡檢 2026-11-20: the label names the weapon's end (刀尖／槍口／槍尖／箭頭), by the hero's weapon in flowhmr_styles.lua.
+def _hero_weapon(hero):
+    try:
+        txt = open(os.path.join(ROOT, 'scripts', 'flowhmr_styles.lua'), encoding='utf-8').read()
+    except OSError:
+        return None
+    m = __import__('re').search(r'(?m)^\s*' + __import__('re').escape(hero) + r"=\{[^\n]*?weapon='([a-z_]+)'", txt)
+    return m.group(1) if m else None
+
+
+_TIPS = {'katana': '刀尖', 'nodachi': '刀尖', 'tanto': '刀尖', 'naginata': '刀尖', 'matchlock': '槍口', 'dual_pistol': '槍口',
+         'great_spear': '槍尖', 'cross_spear': '槍尖', 'bow': '箭頭', 'short_bow': '箭頭'}
+TIP_WORD = _TIPS.get(_hero_weapon(a.hero), '武器前端')
+
+
 def flash_px(img):
     hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
     return int(((hsv[..., 2] >= 235) & (hsv[..., 1] >= 60) & (hsv[..., 0] >= 8) & (hsv[..., 0] <= 40)).sum())
@@ -208,14 +223,15 @@ for k in range(n):
     if near is not None and abs(near - k) <= 2:
         r = checks[near]
         # 巡檢 2026-11-20: the tip's direction, 0-360 (0 = right, 90 = up), not the undirected 0-180 axis.
+        TIP = TIP_WORD
         ts, tg = r.get('tip_dir_source'), r.get('tip_dir_game')
         if ts is not None and tg is not None:
             td = r.get('tip_diff_deg')
             if td is None:
                 td = round(abs((ts - tg + 180) % 360 - 180), 1)
-            head = f'檢查格 {near}　刀尖朝向（0°＝右，90°＝上）：原片 {ts}°　遊戲 {tg}°　差 {td}°（{r.get("status")}）'
+            head = f'檢查格 {near}　{TIP}朝向（0°＝右，90°＝上）：原片 {ts}°　遊戲 {tg}°　差 {td}°（{r.get("status")}）'
         else:
-            head = (f'檢查格 {near}　刀尖朝向：未判定（武器線 原片 {r.get("source_deg")}°　遊戲 {r.get("game_deg")}°，'
+            head = (f'檢查格 {near}　{TIP}朝向：未判定（武器線 原片 {r.get("source_deg")}°　遊戲 {r.get("game_deg")}°，'
                     f'差 {r.get("diff_deg")}°）（{r.get("status")}）')
         d.text((10, 46), head, font=small, fill=(120, 255, 120) if (r.get('diff_deg') or 99) <= 10 else (255, 200, 80))
         # top 2026-11-17: the source angle came from the prop track because the picture disagreed by 15+ degrees, and the

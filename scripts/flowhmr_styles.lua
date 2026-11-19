@@ -82,7 +82,8 @@ M.STRIKE_TURN_TRIM={date_masamune={attack_3=-32,critical_2=-17},hattori_hanzo={c
 M.FACE_POLE={great_spear=true,cross_spear=true,naginata=true}
 -- 左右手不同顏色的手套（使用者 2026-11-19「左右手帶不同顏色的手套」）：追蹤用手套顏色分辨哪隻手拿武器。紅、藍和灰衣服、
 -- 灰背景、綠刀身、洋紅刀尖、木色都分得開；刀尖或武器改色時不要用紅、藍。flowhmr_hero_set.lua person／run_prompt 加在拿武器的人身上。
-M.GLOVES='The person wears a plain solid bright red glove on the right hand and a plain solid bright blue glove on the left hand (one flat colour each, no pattern, no other red or blue anywhere), so the two hands are easy to tell apart.'
+-- 巡檢 2026-11-20：佐佐木 Hit 重拍片 Grok 把紅手套戴到左手（面向鏡頭、畫面右側那隻手），所以寫明面向鏡頭時紅手套在畫面左側。
+M.GLOVES='The person wears a plain solid bright red glove on the right hand and a plain solid bright blue glove on the left hand (one flat colour each, no pattern, no other red or blue anywhere), so the two hands are easy to tell apart. When the person faces the camera, the red glove is on the hand on the left side of the picture (his own right hand) and the blue glove is on the hand on the right side of the picture (his own left hand); never swap them.'
 M.GRIP_OF={great_spear='pole',cross_spear='pole',naginata='pole',staff='pole',club='axe',war_axe='axe',katana='blade',
   nodachi='blade',tanto='blade',bow='bow',short_bow='bow',matchlock='gun',dual_pistol='gun',caster='caster'}
 
