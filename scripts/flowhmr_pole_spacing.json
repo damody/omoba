@@ -1,0 +1,13 @@
+{
+ "clips": {
+  "Fh_HondaTadakatsu_Attack": 1.712,
+  "Fh_HondaTadakatsu_Critical": 1.692,
+  "Fh_HondaTadakatsu_Critical2": 1.542
+ },
+ "contact_s": {
+  "Fh_HondaTadakatsu_Attack": 0.65,
+  "Fh_HondaTadakatsu_Critical": 1.15,
+  "Fh_HondaTadakatsu_Critical2": 1.15
+ },
+ "schema": "omoba.flowhmr-pole-spacing.v1"
+}
