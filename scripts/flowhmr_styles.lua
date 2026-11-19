@@ -216,7 +216,10 @@ M.REACH_OFF={Fh_HondaTadakatsu_Death=true}
 -- off); without it 11/12 frames pass and the body is off at 1 (協調者 A/B 2026-11-19, land/sniperab).
 M.RAISE_OFF={Fh_SaikaMagoichi_SniperMode=true}
 M.TWOHAND_SRC={saika_magoichi={spacing=true,pole=true},asai_nagamasa={shoulder=true},date_masamune={shoulder=true},
-  honda_tadakatsu={reach=true,right_reach=true}}
+  honda_tadakatsu={reach=true,right_reach=true},
+  -- 伊達's gun set (retarget --weapon-set gun) takes 雜賀's matchlock grip, not his own katana's shoulder share (katana2h
+  -- 2026-11-19: 伊達 Fh_SaikaMagoichi_Idle's left elbow bent 106 degrees on the gun where the video's is 162-168).
+  ['date_masamune:gun']={spacing=true,pole=true}}
 -- The strike's capture frame where the hand speed picks the wrong moment (flowhmr_to_library --retime-key): a gun's
 -- shot (the recoil), a bow's release. Read off each video (30 fps frames of the FlowHMR transcode).
 -- 2026-11-16 Grok 重拍：雜賀的火光（影片 24 fps 第 79／67／53 格 ×1.25）；玉子是合成放箭的第一格（M.RELEASE）。

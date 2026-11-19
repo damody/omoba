@@ -473,7 +473,8 @@ function steps.retarget(name)
     end
   end
   -- The left fist's spacing and elbow side from the captured person, by hero (styles.TWOHAND_SRC).
-  local src_=styles_.TWOHAND_SRC[hero]
+  -- A weapon set's own entry first (hero..':'..set): 伊達's gun set holds 雜賀's matchlock, not his katana (katana2h 2026-11-19).
+  local src_=options['--weapon-set']and styles_.TWOHAND_SRC[hero..':'..options['--weapon-set']]or styles_.TWOHAND_SRC[hero]
   if plan.weapon and src_ then plan.two_hand_src_spacing=src_.spacing or nil;plan.two_hand_src_pole=src_.pole or nil
     plan.two_hand_shoulder_share=src_.shoulder or nil;plan.two_hand_reach_match=src_.reach and not(styles_.REACH_OFF or{})[name]or nil
     plan.two_hand_right_reach=src_.right_reach or nil end
