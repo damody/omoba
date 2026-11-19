@@ -197,7 +197,9 @@ M.WEAPON_DROP={Fh_SaikaMagoichi_Death=27}
 -- release (flowhmr_ue_retarget.py two_hand_fix). Read off the videos frame by frame (火槍 session 2026-11-18): 雜賀 Cast's left
 -- hand leaves the gun at 20 and stays out past 50; SaikaCorps (mirrored: the game's left) leaves the stock by 96, is
 -- raised 99-132 and back on it at 135.
-M.LEFT_RELEASE={Fh_SaikaMagoichi_Cast={{20,60}},Fh_SaikaMagoichi_SaikaCorps={{95,134}},Fh_SaikaMagoichi_Death={{21,166}}}
+-- SniperMode (火槍 2026-11-19): both hands on the gun at 100, the left fist off by 104 and the gun raised overhead one-handed to the end.
+M.LEFT_RELEASE={Fh_SaikaMagoichi_Cast={{20,60}},Fh_SaikaMagoichi_SaikaCorps={{95,134}},Fh_SaikaMagoichi_Death={{21,166}},
+  Fh_SaikaMagoichi_SniperMode={{102,140}}}
 -- The two-handed left fist from the captured person, by hero (flowhmr_ue_retarget.py two_hand_fix; the game's OmTwoHandGrip
 -- LeftT / LeftPoles): spacing = the hands as far apart as the person's, pole = the left elbow bent the person's way. Not a
 -- global default (2026-11-18): 雜賀 passes only with both (火槍 session: spacing alone flipped the forearm, Attack 0.92 off),
