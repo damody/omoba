@@ -745,6 +745,13 @@ def glove_hold(img, line, sdir, bh, blade):
     need = 0.0015 * bh * bh
     if red.sum() < need or blue.sum() < need:
         return None
+    # Each glove's middle on the picture (its largest blob), for the body-side check below the loop's glove call.
+    cen = {}
+    for side, m in (('r', red), ('l', blue)):
+        n_, lab_, st_, c_ = cv2.connectedComponentsWithStats(m.astype(np.uint8), 8)
+        if n_ >= 2:
+            k_ = 1 + int(np.argmax(st_[1:, cv2.CC_STAT_AREA]))
+            cen[side] = [round(float(c_[k_][0]), 1), round(float(c_[k_][1]), 1)]
     e0, e1 = (np.asarray(e_, np.float64) for e_ in line['ends'])
     if blade and sdir is not None:
         ha = heading(tuple(e0), tuple(e1))
@@ -764,7 +771,7 @@ def glove_hold(img, line, sdir, bh, blade):
     on = [s2 for s2, f in out.items() if f >= 0.2]
     if mirror:
         on = ['l' if x == 'r' else 'r' for x in on]
-    return {'hands': sorted(on), 'px': out}
+    return {'hands': sorted(on), 'px': out, 'centre': cen}
 
 
 def fist_runs(img, e0, e1):
@@ -1055,6 +1062,81 @@ def source_depth(ti):
     v = (-v[0], -v[1], v[2])
     z = sp * v[1] + cp * v[2]
     return float(z) if z > 0 else None
+
+
+# The source picture's 2D joints (SAM-3D-Body, flowhmr_sam2d.py) loaded before the frames are judged: the gloves' sides
+# are checked against the body's (below). The body pose check further down uses the same cache.
+import subprocess
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import flowhmr_sam2d
+_sam_frames0 = sorted({round(source_frame30(k_)) for k_ in picks})
+SAM2D = flowhmr_sam2d.load(a.name)
+if any(str(t_) not in SAM2D for t_ in _sam_frames0) and not a.no_sam2d:
+    subprocess.run([sys.executable, '-I', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'flowhmr_sam2d.py'), '--name', a.name,
+                    '--frames', ','.join(str(t_) for t_ in _sam_frames0)], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    SAM2D = flowhmr_sam2d.load(a.name)
+
+
+def _glove_centres(img, bh):
+    # The two gloves' middles (largest blob of each colour, glove_hold's ranges), or None without both.
+    hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
+    h_, s_, v_ = hsv[..., 0].astype(np.int16), hsv[..., 1], hsv[..., 2]
+    out = {}
+    for side, m in (('r', ((h_ <= 8) | (h_ >= 172)) & (s_ >= 150) & (v_ >= 70)), ('l', (h_ >= 100) & (h_ <= 128) & (s_ >= 130) & (v_ >= 50))):
+        if m.sum() < 0.0015 * bh * bh:
+            return None
+        n_, lab_, st_, c_ = cv2.connectedComponentsWithStats(m.astype(np.uint8), 8)
+        k_ = 1 + int(np.argmax(st_[1:, cv2.CC_STAT_AREA]))
+        out[side] = [float(c_[k_][0]), float(c_[k_][1])]
+    return out
+
+
+def _glove_side_frame(k, cen):
+    # One frame's gloves against the body's wrists: True, False, or None where the wrists are too close to tell (both on
+    # one hilt) or not measured.
+    p_ = SAM2D.get(str(round(source_frame30(k))))
+    if not cen or not p_ or 'wr_r' not in p_ or 'wr_l' not in p_ or FB is None:
+        return None
+    ti_ = min(len(FB) - 1, round(source_frame30(k)))
+    bh_ = float(FB[ti_][3] - FB[ti_][1]) * (source[0].shape[0] / _flow30_h if _flow30_h else 1.0)
+    w_ = source[0].shape[1]
+    pt_ = lambda v_: np.array([w_ - v_[0], v_[1]] if mirror else v_, np.float64)   # the checked picture is flipped for a mirror
+    wr_r, wr_l = pt_(p_['wr_r']), pt_(p_['wr_l'])
+    if np.linalg.norm(wr_r - wr_l) < 0.15 * bh_:
+        return None
+    red_, blue_ = np.asarray(cen['r'], np.float64), np.asarray(cen['l'], np.float64)
+    ok_r = np.linalg.norm(red_ - wr_r) < np.linalg.norm(red_ - wr_l)
+    ok_b = np.linalg.norm(blue_ - wr_l) < np.linalg.norm(blue_ - wr_r)
+    return True if ok_r and ok_b else (False if not ok_r and not ok_b else None)
+
+
+# A person wears the gloves the whole clip: the frames whose wrists stand apart decide for the clip (a majority, two at
+# least), and the frames with both fists on one hilt follow it (佐佐木 Hit 0-18: both gloves on the hilt, apart only from 24).
+_gs = []
+for k_ in picks:
+    _ti = min(len(FB) - 1, round(source_frame30(k_))) if FB is not None else None
+    if _ti is None:
+        break
+    _bh0 = float(FB[_ti][3] - FB[_ti][1]) * (source[0].shape[0] / _flow30_h if _flow30_h else 1.0)
+    _v = _glove_side_frame(k_, _glove_centres(source[source_index(k_)], _bh0))
+    if _v is not None:
+        _gs.append(_v)
+GLOVES_CLIP = None if len(_gs) < 2 else (True if _gs.count(True) > _gs.count(False) else (False if _gs.count(False) > _gs.count(True) else None))
+
+
+def glove_body_side(k, glove):
+    # 手套要接在對的那隻手（弓 session 2026-11-20，巡檢同意；佐佐木 Hit 重拍：面向鏡頭，Grok 把紅手套戴在左手，左手
+    # 持刀，手套判成右手持刀而過關）：紅手套（提示詞的右手）要比較靠近原片人體的右腕，藍手套靠近左腕（SAM-3D-Body 的
+    # 2D 關節，量在原片上；FlowHMR 投影的手腕會偏 100 px 以上，不用）。True 一致、False 對不上、None 量不到。
+    # The clip's verdict where it has one (False anywhere it was found: the gloves are on the wrong hands all clip long),
+    # else the frame's own.
+    if glove is None or not glove.get('centre') or len(glove['centre']) < 2:
+        return None
+    if GLOVES_CLIP is False:
+        return False
+    v_ = _glove_side_frame(k, glove['centre'])
+    return GLOVES_CLIP if v_ is None else v_
 
 
 for k in picks:
@@ -1387,7 +1469,10 @@ for k in picks:
                if FB is not None and round(source_frame30(k)) < len(FB) else None)
         glove = glove_hold(frame, line, sdir, _gb, _hero_weapon(a.hero) in ('katana', 'nodachi', 'tanto')) if _gb else None
         if glove is not None:
-            hold_src = glove['hands']
+            glove['body_side_ok'] = glove_body_side(k, glove)
+            # Gloves on the wrong hands: which hand holds is not known (the frame is looked at, below). The body's sides not
+            # measured (no SAM-3D-Body joints): the gloves stand, as before.
+            hold_src = None if glove['body_side_ok'] is False else glove['hands']
         _bn = armed[str(k)].get('bones') or {}
         if all(h_ in _bn for h_ in ('hand_r', 'hand_l')):
             # Each game hand's place along the weapon (0 at min_x, 1 at max_x), for the hands' spacing against the fists.
@@ -1452,6 +1537,10 @@ for k in picks:
     status_before_hand = status
     if hand_wrong or left_off_hilt:
         status = 'fail'
+    # 手套和人體左右對不上：不准判通過，列不確定（弓 session 2026-11-20，巡檢同意）。
+    glove_bad = bool(glove is not None and glove.get('body_side_ok') is False)
+    if glove_bad and status in ('pass', 'pass_view', 'view_sensitive', 'end_on_pass', 'recoil', 'blend_check', 'interp_check'):
+        status = 'glove_check'
     dropped = bool(DROP_AT is not None and source_frame30(k) >= DROP_AT)
     if dropped:
         status = status_before_hand = 'weapon_dropped'
@@ -1511,7 +1600,7 @@ for k in picks:
             ux, uy = math.cos(math.radians(sa)), -math.sin(math.radians(sa))
             cv2.line(right, (int(mx - ux * half), int(my - uy * half)), (int(mx + ux * half), int(my + uy * half)), (0, 220, 0), 2)
     tile = np.hstack([left, np.full((H, 6, 3), 40, np.uint8), right])
-    colour = {'pass': (60, 200, 60), 'fail': (60, 60, 255), 'ambiguous': (0, 200, 255), 'partial': (0, 200, 255), 'view_sensitive': (0, 200, 255), 'no_source_line': (160, 160, 160), 'recoil': (200, 160, 60), 'weapon_dropped': (160, 160, 160), 'pass_view': (140, 220, 140), 'end_on_pass': (140, 220, 140), 'interp_check': (0, 200, 255), 'end_on_unverified': (0, 200, 255), 'blend_check': (0, 200, 255)}[status]
+    colour = {'pass': (60, 200, 60), 'fail': (60, 60, 255), 'ambiguous': (0, 200, 255), 'partial': (0, 200, 255), 'view_sensitive': (0, 200, 255), 'no_source_line': (160, 160, 160), 'recoil': (200, 160, 60), 'weapon_dropped': (160, 160, 160), 'pass_view': (140, 220, 140), 'end_on_pass': (140, 220, 140), 'interp_check': (0, 200, 255), 'end_on_unverified': (0, 200, 255), 'blend_check': (0, 200, 255), 'glove_check': (0, 200, 255)}[status]
     tile = cv2.copyMakeBorder(tile, 6, 6, 6, 6, cv2.BORDER_CONSTANT, value=colour)
     pil = Image.fromarray(cv2.cvtColor(np.vstack([np.zeros((64, tile.shape[1], 3), np.uint8), tile]), cv2.COLOR_BGR2RGB))
     dr = ImageDraw.Draw(pil)
@@ -1521,6 +1610,7 @@ for k in picks:
                'end_on_pass': (f'【注意】正對鏡頭，改比 3D（遊戲 {gview:.0f}°、原片 {sview:.0f}°）通過；刀尖 遊戲'
                                f'{"朝鏡頭" if g_toward == "toward" else "背向"}／原片{"朝鏡頭" if s_toward == "toward" else "背向"}') if end_on else '',
                'pass_view': f'【注意】視角下通過（FlowHMR 視角 ≤{a.limit:g}°，±{a.view_spread}° 內有超過）',
+               'glove_check': '【不確定】手套和人體左右對不上（紅手套不在原片右腕或藍手套不在左腕），持武器手要目視',
                'blend_check': (f'【需目視】片頭融入段姿勢差很多（抬手差 {arm_off if arm_off is not None else 0:.0f}°、手高差 {hh_off if hh_off is not None else 0:+.2f}）' if blend_eye else ''),
                'end_on_unverified': (f'【未確認】追蹤說正對鏡頭（遊戲 {gview:.0f}°、原片 {sview:.0f}°），但原片找不到畫面線、追蹤握點也不在線上，不改比 3D'
                                      if end_on else ''),
@@ -1876,7 +1966,7 @@ for r_ in rows:
                 r_['body_over'] = [nm_ for nm_ in r_['body_over'] if nm_ not in r_['body_release_skipped']]
         r_['body_bad'] = bool(k_ >= BLEND_OUT and r_['body_over'])
 fails = [r for r in rows if r['status'] == 'fail']
-unsure = [r for r in rows if r['status'] in ('ambiguous', 'partial', 'view_sensitive', 'no_source_line', 'interp_check', 'end_on_unverified', 'blend_check')]
+unsure = [r for r in rows if r['status'] in ('ambiguous', 'partial', 'view_sensitive', 'no_source_line', 'interp_check', 'end_on_unverified', 'blend_check', 'glove_check')]
 summary = {'clip': a.name, 'hero': a.hero, 'limit_deg': a.limit, 'checked': len(rows),
            'passed': sum(1 for r in rows if r['status'] in ('pass', 'pass_view', 'end_on_pass')),
            'end_on_frames': [r['clip_frame'] for r in rows if r['status'] == 'end_on_pass'],
@@ -2247,6 +2337,11 @@ if summary['blend_check_frames']:
     _manual.append('片頭融入段姿勢差很多（' + '、'.join(
         f"第 {r['clip_frame']} 格：抬手差 {r['arm_raise_off_deg']}°、手高差 {r['hand_height_off']}" for r in rows if r.get('blend_pose_off'))
         + '）：逐格目視；看得出不對就改 styles 的 START_BLEND 重 bake')
+summary['glove_side_mismatch_frames'] = [r['clip_frame'] for r in rows if (r.get('glove_hold') or {}).get('body_side_ok') is False]
+summary['glove_side_unmeasured_frames'] = [r['clip_frame'] for r in rows if r.get('glove_hold') and r['glove_hold'].get('body_side_ok') is None]
+if summary['glove_side_mismatch_frames']:
+    _manual.append(f"手套和人體左右對不上（第 {'、'.join(str(x) for x in summary['glove_side_mismatch_frames'])} 格：紅手套不在原片右腕、"
+                   "或藍手套不在左腕）：持武器手不能用手套判，逐格目視哪隻手握；原片左右手戴反就改提示詞重拍")
 summary['end_on_unverified_frames'] = [r['clip_frame'] for r in rows if r['status'] == 'end_on_unverified']
 summary['interp_check_frames'] = [r['clip_frame'] for r in rows if r['status'] == 'interp_check']
 summary['interp_frames'] = sum(1 for r in rows if r.get('source_interp'))
