@@ -357,6 +357,15 @@ v15 是 b2582a21 追蹤加 74c85b6b retarget，B 用 6419cd1a 判定。下面三
 - add-to-game 15 支加上 Mx_ library 11 支，共 26 個 .uasset。
 - 證據：`target/flowhmr/game/sasaki_kojiro-20261118_005418`。
 
+#### 2026-11-19：重拍、片頭融入、右臂、遊戲＝交付
+- **交付（omfue d09427ac，主 repo gitlink 49017b6d）**：Idle、Move、Cast、Hit、Critical3。retarget 0e20d61b（照 manifest 的 21 條 chain 建 rig，和遊戲一致），遊戲對 demo 的 lhcmp 最大 0.012 cm、0.041°。交付＝omfue 已 commit 且 lhcmp 通過（巡檢 2026-11-19）。
+- **lhcmp 單手版**：`target/flowhmr/land/katana-dev/lhcmp/`（run_dump.lua、dump_pose.py、cmp_r.py），比 hand_r／lowerarm_r 位置與上臂、前臂、手相對 pelvis 的旋轉，左臂一起比。改 chain 前 Hit 差 1.94 cm／6.56°：手的朝向一致，差在上臂和前臂；左臂不受 weapon_aim 影響也差 2°，是 IK 解出不同的肘位（demo 用自動 chain 加 FBIK，遊戲照 manifest 只用 FK）。
+- **片頭融入**：有 retime 的片 START_BLEND 填 0 沒用，要設 false 才不從 Idle 融入（Critical3、SwallowNest、Attack，c8963c40、769ce71a）。katana-dev 的 rebake.py 照抄上一次 hero_set log 的 bake 參數，要用 `OM_REBAKE_DROPARG=--start-pose,--start-blend` 才會拿掉。
+- **Critical3 第 33 格**：retime 落在原片第 104.59 格，出刀瞬間一格轉 58°。遊戲跟著插值走（66°），舊檢查拿第 105 格（46°）比才差 19.4°；檢查器 0e8157dd 改成和插值角度比。
+- **重拍**（Grok #10～#12，佐佐木額度用完，不再拍）：SwallowNest（#10 卡 max-turns 只出首幀，#11 用該首幀 --first-frame 補拍）、Attack（#12）。都是純側面、綠刀身、洋紅刀尖，顏色設定 f13e52b2、9cd432bc；舊片在 `old-takes/sasaki-2026-11-19-{swallownest,attack}/`。SwallowNest 另開約束相機（cdf5fe77）。新 Attack 蓄力段綠刀反光發白，第 30～70 格偵測不到；畫面只抓到刀尖附近一小段時刀尖會判反，B 加 `--tip-short 0.25` 護欄。
+- **右臂身體不符**（Attack、Attack2、SwallowNest、FlyingSwallow 等）：Attack A/B 證實來自 wrist_share。關掉後身體不符從 8 格降到 1 格，武器仍 12/13，但手腕要彎 105～161°。WRIST_SWIVEL（手臂繞肩→腕軸轉）讓 3D 肘角對上，但畫面上上臂方向偏掉，SwallowNest 從 3 格增加到 5 格、Hit 變成不過，已撤回（db85bff5）。之後同類修法先用檢查器的 2D 身體判定決定開不開。
+- **未過**：Attack、Attack2、Attack3、Critical、Death、SwallowNest、FlyingSwallow、Ganryu、DreamMist；Critical2 檢查器 PASS，但第 21、24 格刀比原片平 20° 以上，不交付。
+
 ### 淺井長政、伊達政宗（2026-11-18，雙手武士刀，katana2h session）
 伊達沒開 R 時，待機、攻擊、暴擊、受擊、死亡都借用淺井的片（伊達自己的 Grok 片是棍術架式，使用者 2026-11-16 否決）。伊達的移動用自己的 Move（單手）。
 
