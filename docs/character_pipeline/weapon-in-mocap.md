@@ -487,6 +487,15 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
     - Cast 還在修：RAW 和 compressed 兩種 dump 結果相同，所以不是壓縮造成的。協調者懷疑是右臂打直時 bend 向量退化，正在查 C++。
     - Attack 在 08:34 交付後，uasset 又在 180f6c1e 重匯。用 HEAD 的遊戲檔對交付影片用的 demo（r20261119_062925_e6e2）重跑 lhcmp：最大 0.01 cm、0.0°，交付仍然有效。
     - **Critical2 待查**（巡檢 2026-11-19）：新的 HeroBodyFacesFront 判定 critical_2「沒同時握桿」。weapon-mocap 正在補原片間距資料、修門檻，修好重判前，影片留在交付資料夾，但標成待查。
+    - 握桿門檻改成依原片間距（omfue 54c8e65b，主 repo f86acb5f）後，協調者確認本多 Attack 沒有失敗條目，Attack 的待查解除。
+    - **Critical2 撤回交付**（協調者 2026-11-19）：
+      - 門檻修好後，HeroBodyFacesFront 在 contact 1.15 s 量到槍朝 -175°，hips +95°；同英雄其他 critical 的 hips 是 -60～-75°。
+      - 影片移到 `target/flowhmr/未過驗收/本多忠勝_Critical2_遊戲中槍朝後175度.mp4`。
+      - 原因：pole_turn 量到轉身前的槍尖是 -104.4°，超過 back 門檻（|at|>100），被當成槍尖朝後，只轉線，結果轉了 +75.6°。正確應該轉 -104.4°，和 Critical 的 -78°、Attack 的 -88° 同方向。
+      - 轉完後 retarget 的 two_hand_lines 在 contact key 30～36 是 ±171～178°，demo 和遊戲一起朝後。檢查器只比相機視角，所以看不出來。
+      - 修法由協調者決定（styles）：POLE_TURN_TRIM 加 critical_2=-180，或攻擊、暴擊欄位不判 tip_back。
+      - 修好後重跑 bake、檢查器、lhcmp，HeroBodyFacesFront 的槍方向要 ≤16°。
+    - 交付條件新增一條（巡檢 2026-11-19）：放進交付資料夾之前，新 DLL 上的 Om.Runtime.HeroBodyFacesFront 不能有這支片的失敗條目。
 
 ### 原片相機俯角與檢查器的約束相機（2026-11-18，協調者）
 - prop 追蹤只靠人框擬合相機，相機高度和俯角互相抵換，約束不足。107 支裡有 32 支把相機放在地板下往上看；本多 Attack3 擬合成往上看 21°，但原片其實是從上方看得到地板（B 查出）。
