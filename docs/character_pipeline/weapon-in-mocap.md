@@ -434,6 +434,14 @@ v15 是 b2582a21 追蹤加 74c85b6b retarget，B 用 6419cd1a 判定。下面三
 - **結果**：原片單手，影片留在 `武器動補/伊達政宗_Move.mp4`。
 - **武器大小 +10%（這次重檢）**：重檢用的是 handseg 自己的 size pool，伊達那份混進了 4 支雜賀槍片（gun 組，原片比例最低 0.182），把刀的基準拉低到 0.477，遊戲 0.527 就變成 +10.5%。共用 pool（target/flowhmr/size_pool/date_masamune.json）只有刀的片，11-19 交付時基準 0.508、遊戲 0.527（+4%），通過。槍片要和刀片分開判。
 
+#### 2026-11-20：伊達 critical_2 出手方向（HeroBodyFacesFront 19°）
+- **原因**：伊達的 critical_2 借淺井的 Fh_AsaiNagamasa_Critical2，兩人共用同一份 bake；伊達的出手方向 19°（上限 16°），淺井 8.4°。
+- **修法**：styles aa95c36d 在 STRIKE_TURN_TRIM 加 `asai_nagamasa={critical_2=-9}`，用 flowhmr_hero_set 只重烘這一支（bake face_turn −9°），再 retarget 到兩位英雄。
+- **結果**（英雄身體朝前檢查，快照 ue-run/b26ca3a56ab24a54）：伊達、淺井的 critical_2 都沒有條目。用測試的取法量，伊達 19.1° → −5.1°，淺井 8.4° → −3.8°。
+- **逐格武器檢查**：淺井 13/21 → 10/21、伊達 12/21 → 10/21，身體姿勢不符 19／18 格不變；每格武器角度和之前相同，少掉的格是新規則「左手要在刀柄上」（ab6af213）判的。這支片不交付影片。
+- **只放回伊達那支**（omfue 2d891a95）：遊戲裡淺井的 critical_2 仍是 aa95c36d 之前的 bake，伊達的是新 bake。之後拿淺井 critical_2 跑遊戲對示範的骨架比對（lhcmp），會因為 bake 不同而不過，這是預期內的。
+- **待查**：淺井 Critical2 右前臂約 180° 的扭轉翻轉，遊戲和示範都有，只差一個 key（遊戲第 10→11 個 key，示範第 11→12 個 key），所以第 11 個 key 的 lhcmp 不過。伊達同一支片沒有這個翻轉。
+
 淺井長政_Attack2、淺井長政_Idle、伊達政宗_Idle 曾交付，B 的全身姿勢比對上線後不過，已移到 target/flowhmr/未過驗收/（Attack2：左手沒在刀柄上；兩支 Idle：第 0～60 格全部不符）。
 
 #### 鏡像（2026-11-18，武器動補 session 同意）
