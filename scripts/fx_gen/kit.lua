@@ -689,6 +689,16 @@ local function burn_color(V)
     n(col[1]), cool, n(col[2]), cool, cool, n(col[3]), cool, cool)
 end
 K.burn_color = burn_color
+-- The hot core inside the glowing cracks (batch112, acceptance batch111 輕: 元親's deep red at 955-960 had no glow in
+-- the middle): the same cracks with only their centre lines (V.burn_core's higher Black), orange-yellow cooling to a
+-- red-orange more slowly than the rim, so the cracks read hot inside red; gone at 93 % of the life, before the rim fades.
+local function burn_core_color()
+  local hk = "lerp(1.0, 0.35, saturate((Particles.NormalizedAge - 0.3) / 0.6))"
+  -- batch112b (acceptance batch112 中: at 930-945 the yellow-white core (1.8, 1.44, 0.36) pushed the fresh cracks to pale
+  -- cream): a bright orange (G 0.6, B 0.1), and it only fades in once the rim has turned red (50-62 % of the life; b112 h8 at 35-50 % already
+  -- read yellow-orange at 945).
+  return ("float4(1.8 * %s, 0.6 * %s * %s, 0.1 * %s * %s * %s, saturate((Particles.NormalizedAge - 0.5) / 0.12) * saturate(14.0 * (0.93 - Particles.NormalizedAge)))"):format(hk, hk, hk, hk, hk, hk)
+end
 
 -- Motes lingering and wandering (curl noise) after the burst, near dense and small, far sparse and 3-4 x bigger
 -- (7.6 secondary elements). o: name, n, r (spawn radius), size {a, b}, up, life {a, b}, mat, col, k, loop (rate), z.
@@ -762,6 +772,10 @@ local function v76_burst(L, V, size, col, z)
     end
     e[#e + 1] = L.ground({ name = "NE_VBurnCracks", comment = "Cracks glowing dark orange in the burn, fading over 1.4 s (k4: the burn reads as burnt, not a hole).", material = V.burn_mat or "gen_crack",
       life = V.ground_life or 1.4, count = 1, from = ground * 0.75, to = ground * 0.8, z = 4, rot = burn_rot, color = burn_color(V) })
+    if V.burn_core then
+      e[#e + 1] = L.ground({ name = "NE_VBurnCore", comment = "The cracks' centre lines glowing orange-yellow inside the red, cooling slower than the rim (batch112).", material = V.burn_core,
+        life = V.ground_life or 1.4, count = 1, from = ground * 0.75, to = ground * 0.8, z = 5, rot = burn_rot, color = burn_core_color() })
+    end
     e[#e + 1] = embers(L, { name = "NE_VCinders", comment = "Dark-orange cinders glowing on the burn's edge, 1.2-1.8 s (7.6 residual on the ground; k4: more, bigger).", n = 26, r = ground * 0.4, size = { 8, 22 },
       speed = { 5, 25 }, up = 15, mat = "gen_alice_glow", col = V.cinder or { 2.2, 0.8, 0.2 }, k = 1.4, z = 6, life = { 1.2, 1.8 }, noise = 40 })
   end

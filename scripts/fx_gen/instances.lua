@@ -149,6 +149,8 @@ return {
   -- with the soft halo cut (Black 0.3) and the lines' opacity pushed to full (Gain 2.5), so the particle colour covers
   -- the floor instead of mixing with it: orange on any floor, over the dark copy multiplied under it.
   crack_core = { parent = "M_OmFxSprite", texture = "T_fx_crack_scorch", scalars = { Black = 0.3, Gain = 2.5, Halo = 1, Mono = 1 } },
+  -- batch112: only the crack lines' centres (元親 R's hot core inside the red cracks).
+  crack_core_hot = { parent = "M_OmFxSprite", texture = "T_fx_crack_scorch", scalars = { Black = 0.72, Gain = 3.0, Halo = 1, Mono = 1 } },
   -- 雜賀 r16 (acceptance-saika-r15e 中 2): ALICE smoke whose opacity is the smoke's density, not its brightness: Halo 1
   -- makes the colour the particle colour alone (the texture normalised) and the opacity the texture's value unscaled
   -- (alice_smoke: opacity 2.5 x the brightness, saturated, so a grey puff read as one flat grey disc).
