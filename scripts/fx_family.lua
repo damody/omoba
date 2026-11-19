@@ -128,6 +128,8 @@ M.IMAGES = {
   -- batch110 (acceptance-batch108 中: the silence cross went one flat violet patch): dark rim, heat rising to the spine,
   -- a bright crossing and a faint mottle (R heat, G opacity, linear values stored as v^(1/2.2) since it is sRGB).
   seal_cross = { gain = 1.0, black = 0, ramp = 1 },
+  -- batch112 (最上義姬's webs were cut_cross, flat white blades): an orb web, spokes, widening rings, dew beads, outlined.
+  spider_web = { gain = 1.0, black = 0, ramp = 1 },
   ramp_ring_marks = { gain = 1.0, black = 0, ramp = 1 }, ramp_thin_ring = { gain = 1.0, black = 0, ramp = 1 }, ramp_band = { gain = 1.0, black = 0, ramp = 1 },
   -- Halo: brightness is opacity and the hue stays full, so a fade stays coloured over a bright ground (scripts/fx_images/gen_glow_set.lua).
   glow_tracer = { rot = -1.571, gain = 1.0, black = 0 }, glow_comet = { rot = -1.571, gain = 1.0, black = 0 }, glow_hit = { gain = 1.0, black = 0 }, glow_mark = { gain = 1.0, black = 0 }, glow_crit = { gain = 1.0, black = 0 }, glow_pops = { gain = 1.0, black = 0 }, glow_scorch = { gain = 1.0, black = 0 },

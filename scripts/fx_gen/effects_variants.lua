@@ -136,7 +136,7 @@ return function(E)
   E.aura_motes = function(L)
     -- (batch 171) ALICE's NS_SmokeBuff_L / NS_Item132_Heal: dark disc and glow under, smoke at the feet, chevrons rising,
     -- flares twinkling; in the buff's own colour (the cue's Tint).
-    return K.abuff(L, { name = "NS_gen_aura_motes", comment = "Buff (ALICE SmokeBuff_L): dark disc and glow under, smoke at the feet, chevrons rising, flares twinkling; loops.",
+    return K.abuff(L, { name = "NS_gen_aura_motes", comment = "Buff (ALICE SmokeBuff_L): glow under, smoke at the feet, chevrons rising, flares twinkling; loops.",
       tint = { 1.0, 0.88, 0.7 }, symbol = "gen_alice_chevrons" })
   end
 

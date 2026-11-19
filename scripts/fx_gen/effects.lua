@@ -230,8 +230,8 @@ local PULSE = "sin(3.1416 * Particles.NormalizedAge)"
 -- ring: vfx shape inventory 2026-11-12).
 E.stun = function(L)
   -- (batch 175) ALICE's NS_Debuff_Stun: dark disc, smoke, four-point stars flickering and three circling over the head.
-  return K.adebuff(L, { name = "NS_gen_stun", comment = "Stunned (ALICE Debuff_Stun): dark disc, smoke, stars flickering and circling over the head; loops.",
-    tint = { 1.0, 0.85, 0.3 }, col = { 4.0, 2.6, 0.3 }, smoke_k = 0.6, drift = 60, flare_mat = "gen_alice_star4", flare_size = 40, flare_z = 190,
+  return K.adebuff(L, { name = "NS_gen_stun", comment = "Stunned (ALICE Debuff_Stun): smoke, stars flickering and circling over the head; loops.",
+    tint = { 1.0, 0.85, 0.3 }, col = { 4.0, 2.6, 0.3 }, smoke_k = 0.6, drift = 60, flare_mat = "gen_alice_star4", flare_size = 40, flare_z = 190, ground_glow = 0.45, ground_col = { 4.0, 1.8, 0.1 }, ground_alpha = 0.7, ground_rate = 2.5, ground_size = { 220, 260 },
     extra = { K.orbit(L, { name = "NE_Stars", n = 3, r = 45, z = 200, size = 45, mat = "gen_alice_star4", speed = 6, col = { 4.0, 2.6, 0.3 }, k = 1.0 }) } })
 end
 
@@ -240,7 +240,7 @@ end
 E.guard = function(L)
   -- (batch 175) ALICE's NS_SmokeBuff_L / NS_Barrier light: dark disc and glow under, smoke, chevrons rising, flares;
   -- in the shield's colour (the cue's Tint).
-  return K.abuff(L, { name = "NS_gen_guard", comment = "Guarded (ALICE buff): dark disc and glow under, smoke, chevrons rising, flares; loops.",
+  return K.abuff(L, { name = "NS_gen_guard", comment = "Guarded (ALICE buff): glow under, smoke, chevrons rising, flares; loops.",
     tint = { 1.0, 0.85, 0.45 }, symbol = "gen_alice_chevrons" })
 end
 
@@ -265,8 +265,8 @@ end
 -- Poison statuses (`a02w_poison_glow`): bubbles rising round the body, drops falling, a sickly glow, looping.
 E.poison_status = function(L)
   -- (batch 175) ALICE's NS_Debuff_Poison: dark disc, green smoke, flares, motes rising, bubble clusters rising.
-  return K.adebuff(L, { name = "NS_gen_poison_status", comment = "Poisoned (ALICE Debuff_Poison): dark disc, green smoke, flares, bubbles rising, motes; loops.",
-    tint = { 0.4, 1.0, 0.3 }, col = { 0.6, 3.5, 0.3 }, smoke_k = 0.8, drift = 60, symbol = "gen_alice_bubble", symbol_up = true })
+  return K.adebuff(L, { name = "NS_gen_poison_status", comment = "Poisoned (ALICE Debuff_Poison): green smoke, flares, bubbles rising, motes; loops.",
+    tint = { 0.4, 1.0, 0.3 }, col = { 0.6, 3.5, 0.3 }, smoke_k = 0.8, drift = 60, symbol = "gen_alice_bubble", symbol_up = true, ground_glow = 0.4 })
 end
 
 -- Frost statuses (`a34e_frost` slow, `a34r_frost` frostbite, `a34w_frozen` freeze): glints flashing on the body, cold

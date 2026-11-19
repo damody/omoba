@@ -398,9 +398,18 @@ function K.adebuff(L, o)
     L.sparks({ name = "NE_Drift", comment = "12 fine motes a second drifting.", rate = 12, loop = "Infinite", shape = "ring", radius = 45, z = o.drift and o.drift < 0 and 190 or 30,
       speed = { 5, 15 }, up = o.drift or 80, drag = 0.5, life = { 0.6, 1.0 }, size = { 8, 16 }, material = "gen_alice_glow", color = hue(L, o.col, (o.k or 1.0) * 4.0, L.FADE), camera = 25 }),
   }
-  -- o.no_dark (batch107, acceptance batch105/106: the silence's untextured dark disc under 武藏 Q): no ground shadow; the
-  -- symbols and particles carry it.
-  if o.no_dark then table.remove(e, 1) end -- NE_Dark
+  -- batch112 (巡檢裁決, after batch107's silence): no ground shadow by default -- the untextured 300 cm disc read as a dark
+  -- plate on the river (最上 W/E, 武田 Q); the smoke, flares and motes carry the status. o.dark_disc = true keeps it.
+  if not o.dark_disc then table.remove(e, 1) end -- NE_Dark
+  -- batch112 (巡檢: where a status no longer reads on bright grass without the disc, a low-alpha ground glow in its own
+  -- colour instead, never the dark disc back): o.ground_glow = the colour scale (stun, poison); o.ground_col,
+  -- o.ground_alpha, o.ground_rate, o.ground_size (the stun: amber, 0.7, 2.5 a second, 220-260 cm -- gold at 0.45 and 170 cm hardly
+  -- showed on the yellow-green grass; the glow texture's core is small).
+  if o.ground_glow then
+    e[#e + 1] = L.ground({ name = "NE_GroundGlow", comment = "Low-alpha glow 170 cm on the ground in the status colour, breathing.", material = "gen_alice_glow",
+      life = 1.2, rate = o.ground_rate or 1.5, loop = "Infinite", from = o.ground_size and o.ground_size[1] or 150, to = o.ground_size and o.ground_size[2] or 180, z = 4,
+      color = hue(L, o.ground_col or o.col, o.ground_glow, ("%s * %s"):format(L.num(o.ground_alpha or 0.45), PULSE)) })
+  end
   for _, x in ipairs(o.extra or {}) do e[#e + 1] = x end
   if o.symbol then
     -- (batch 175) symbols from above the head, 3 a second: falling for a slow (chevrons down), rising for o.symbol_up
@@ -561,6 +570,9 @@ function K.abuff(L, o)
     sprite(L, { name = "NE_Flares", comment = "Small flares twinkling on the body, 6 a second.", mat = "gen_alice_flare_03", life = 0.3, count = false, rate = 6, loop = "Infinite",
       size = 50, curve = PULSE, col = o.col, k = k * 3.0, alpha = "1.0", z = 100, sphere = 50 }),
   }
+  -- batch112 (巡檢裁決): no dark disc under a buff by default (it read as a dark plate on the river); the breathing glow
+  -- stays. o.dark_disc = true keeps it.
+  if not o.dark_disc then table.remove(e, 1) end -- NE_Dark
   if o.v76 then for _, x in ipairs(K.v76_status(L, o.v76, o)) do e[#e + 1] = x end end
   return L.system({ name = o.name, comment = o.comment, props = tint(o.tint or { 1.0, 1.0, 1.0 }), loop = "Infinite", dur = 1.0, bounds = box(200, 300), emitters = e })
 end
@@ -745,7 +757,8 @@ local function v76_burst(L, V, size, col, z)
       -- the bare floor (dark red half see-through on the cyan river read grey), and what is left reads as cooled scorch.
       e[#e + 1] = L.ground({ name = "NE_VBurnShade", comment = "The glowing cracks' own lines multiplied dark under them, outliving the glow by half (batch107: orange reads on a bright floor).", material = V.ground_mat,
         life = (V.ground_life or 1.4) * 1.5, count = 1, from = ground * 0.75, to = ground * 0.8, z = 3, rot = burn_rot,
-        color = L.rgb(V.ground[1] * 0.6, V.ground[2] * 0.6, V.ground[3] * 0.6, F2.HOLD .. " * (1.0 - 0.5 * Particles.NormalizedAge)") })
+        -- batch112 (962 still read grey-violet): it stays near opaque (1 - 0.3 age) while the glow fades over it.
+        color = L.rgb(V.ground[1] * 0.6, V.ground[2] * 0.6, V.ground[3] * 0.6, F2.HOLD .. " * (1.0 - 0.3 * Particles.NormalizedAge)") })
     end
     e[#e + 1] = L.ground({ name = "NE_VBurnCracks", comment = "Cracks glowing dark orange in the burn, fading over 1.4 s (k4: the burn reads as burnt, not a hole).", material = V.burn_mat or "gen_crack",
       life = V.ground_life or 1.4, count = 1, from = ground * 0.75, to = ground * 0.8, z = 4, rot = burn_rot, color = burn_color(V) })

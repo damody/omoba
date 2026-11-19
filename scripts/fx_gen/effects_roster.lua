@@ -33,7 +33,7 @@ return function(E)
   E.slow = function(L)
     -- (batch 175) ALICE's NS_Debuff_Chill / NS_SmokeBuff_L's decline arrows: dark disc, cold smoke, chevrons falling
     -- round the body, flares; in the slow's colour (the cue's Tint).
-    return K.adebuff(L, { name = "NS_gen_slow", comment = "Slowed (ALICE Debuff_Chill + decline arrows): dark disc, smoke, chevrons falling, flares, motes falling; loops.",
+    return K.adebuff(L, { name = "NS_gen_slow", comment = "Slowed (ALICE Debuff_Chill + decline arrows): smoke, chevrons falling, flares, motes falling; loops.",
       tint = { 0.4, 0.75, 1.0 }, smoke_k = 0.8, drift = -70, symbol = "gen_alice_chevrons_down" })
   end
 
@@ -494,7 +494,7 @@ return function(E)
     -- Their colour at symbol_k 0.19, (0.30, 0.08, 0.76): at the cap (1.8) the game's exposure washed body and rim to pale
     -- lavender (b110 b1 137: 239, 203, 251); below it the rim reads deep violet and the white crossing stands out.
     return K.adebuff(L, { name = "NS_gen_silence", comment = "Silenced (ALICE debuff; redesign 2026-11-18: no ground disc, HDR <= 1.8): violet smoke, flares, crosses falling, motes; loops.",
-      tint = { 0.65, 0.35, 1.0 }, col = { 1.6, 0.4, 4.0 }, smoke_k = 0.8, drift = -70, symbol = "fx_seal_cross", symbol_size = { 40, 62 }, symbol_ring = 80, symbol_rate = 2.5, symbol_k = 0.19, no_dark = true })
+      tint = { 0.65, 0.35, 1.0 }, col = { 1.6, 0.4, 4.0 }, smoke_k = 0.8, drift = -70, symbol = "fx_seal_cross", symbol_size = { 40, 62 }, symbol_ring = 80, symbol_rate = 2.5, symbol_k = 0.19 })
   end
 
   -- ---------------------------------------------------------------------------------------------------------------------

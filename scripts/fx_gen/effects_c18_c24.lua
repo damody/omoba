@@ -69,6 +69,7 @@ return function(E)
   -- and it cools to a dark red instead of fading (K.burn_color). batch111 b2 (self-check: fresh cracks still orange-yellow
   -- under exposure, the last frames grey on the river): darker, redder (2.9, 0.27, 0.027) x 0.45, max 1.3, and the
   -- dark lines under it outlive the glow (kit NE_VBurnShade).
+  -- batch112 (acceptance batch111 輕: 962 grey-violet): the dark lines under it stay near opaque while the glow fades (kit NE_VBurnShade).
   E.c20t_transform = function(L) return K.burst(L, { v76 = K.v(V_C20, { ult = true, scorch = true, ground = { 0.42, 0.3, 0.2 }, cinder = { 2.4, 0.8, 0.2 }, ground_mat = "gen_dark_quake", burn_mat = "gen_crack_core", burn_col = { 2.9, 0.27, 0.027 } }), name = "NS_gen_c20t_transform", comment = "C20 R transform: fire column, flash, ring 50 -> 320 cm, flames, 0.8 s.", tint = T_ONI,
     col = ONI, column = { w = 150, h = 460, mat = "gen_flame", life = 0.45 }, flash = 220, ring = 320, flames = 10, dur = 1.0 }) end
   E.c20t_oni = function(L) return K.status(L, { v76 = K.v(V_C20, { ult = true, rays = 260 }), name = "NS_gen_c20t_oni", comment = "C20 R oni form: flames round him, fire halo, embers; loops. No ring (vfx shape inventory 2026-11-12).", tint = T_ONI, col = ONI,
@@ -150,7 +151,7 @@ return function(E)
   E.c24_hit = function(L) return K.aslash(L, { v76 = V_C24, name = "NS_gen_c24_hit", comment = "C24 blow on a foe (ALICE Slash_Hitmark): one jade cut, dark under, flare line, dots; 0.6 s.",
     tint = T_JADE, col = { 0.3, 3.0, 1.2 }, len = 220 }) end
   -- `c24e_chill_glow` (W floating boat haste, 8 s). Lean: a chill-blue ring and motes.
-  E.c24e_chill = function(L) return K.abuff(L, { v76 = V_C24, name = "NS_gen_c24e_chill", comment = "C24 W floating boat haste (ALICE SmokeBuff_L): dark disc and chill glow under, smoke, chevrons rising, flares; loops.",
+  E.c24e_chill = function(L) return K.abuff(L, { v76 = V_C24, name = "NS_gen_c24e_chill", comment = "C24 W floating boat haste (ALICE SmokeBuff_L): chill glow under, smoke, chevrons rising, flares; loops.",
     tint = T_CHILL, col = { 0.4, 1.4, 4.0 }, symbol = "gen_alice_chevrons" }) end
   -- `c24t_hint` (T the last life marked on the target) and `c24t_burst` (it strikes).
   E.c24t_hint = function(L) return K.burst(L, { name = "NS_gen_c24t_hint", comment = "C24 T mark: jade sigil, 0.6 s; lean.", tint = T_JADE, col = JADE,

@@ -21,7 +21,9 @@ M.CAPPED = { a34 = true, c10 = true, c12 = true, c24 = true, b32 = true, c17 = t
   -- batch 5: 小早川隆景 c18, 松姬 c19, 加藤清正 c23, 茶茶 c25.
   c18 = true, c19 = true, c23 = true, c25 = true,
   -- batch 6 (batch111): 最上義姬 b33, 武田勝賴 b34, 上泉信綱 b35, 直江兼續 b36.
-  b33 = true, b34 = true, b35 = true, b36 = true }
+  b33 = true, b34 = true, b35 = true, b36 = true,
+  -- batch 7 (batch112): 明智光秀 c01, 明智秀滿 c02, 島津義弘 c03, 出雲阿國 c04.
+  c01 = true, c02 = true, c03 = true, c04 = true }
 
 -- Shared systems (not one hero's) built through M.cap, checked by name in tests/fx_gen_test.lua: the silence look
 -- (batch107; fx_silence, a15w_seal and a35e_seal_flame all play it, each in its own tint).
