@@ -64,7 +64,9 @@ M.GRIP={
 -- Degrees added to pole_turn per hero slot (flowhmr_hero_set.lua): the shown tip and the hands' line split the difference
 -- where they disagree. Honda's attacks show the tip at 0 and the hands 18-24 degrees off (OmBodyFacingTests holds the hand
 -- line within 16): half back, so both lie within 9-12 degrees (2026-11-11 巡檢).
-M.POLE_TURN_TRIM={honda_tadakatsu={attack=-9,attack_2=-10,attack_3=-16,critical_3=49},
+-- critical_2 -180 (2026-11-19 長槍): the tip measured at -104.4 passed the backward gate (|at|>100) by 4.4 degrees, so
+-- pole_turn turned the line, not the tip (+75.6) and the game's spear struck backward (HeroBodyFacesFront -175).
+M.POLE_TURN_TRIM={honda_tadakatsu={attack=-9,attack_2=-10,attack_3=-16,critical_2=-180,critical_3=49},
   -- Sanada (2026-11-12, second batch): OmBodyFacingTests measured attack 22, attack_3 -30, critical_3 24 at contact.
   sanada_yukimura={attack=-22,attack_3=30,critical_3=-24}}
 -- The same for the other FlowHMR heroes (--face-turn on top of --face-strike): OmBodyFacingTests measures the strike at
