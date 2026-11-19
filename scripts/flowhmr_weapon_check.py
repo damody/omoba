@@ -1918,7 +1918,25 @@ elif _grip_inside:
 # with the angle and with how much of the hilt the fist hides (伊達/淺井 0.456-0.594 over their clips). Every clip that
 # measured a length (three frames at least) is kept per hero in target/flowhmr/size_pool/<hero>.json, and the hero's
 # number (below) decides the size for every clip of the hero; the clip's own is kept as clip_size_pass.
-_pool_path = os.path.join(a.size_pool_dir or os.path.join(ROOT, 'target', 'flowhmr', 'size_pool'), f'{a.hero}.json')
+# A hero playing another hero's weapon (弓 session 2026-11-20, 伊達 with 雜賀's gun clips: the gun's 0.18 pulled the
+# katana standard from 0.508 to 0.477 and failed 伊達 Move +10.5%) keeps that weapon's clips in a pool of its own,
+# <hero>.<weapon>.json: the clip's owner (Fh_<Owner>_) names the weapon by flowhmr_styles.lua. The own weapon's pool stays
+# <hero>.json, and reads only the clips of that weapon.
+def _clip_owner(name):
+    m_ = re.match(r'Fh_([A-Z][A-Za-z0-9]*?)_', name)
+    return re.sub(r'(?<!^)([A-Z])', r'_\1', m_.group(1)).lower() if m_ else None
+
+
+def _clip_weapon(name):
+    o_ = _clip_owner(name)
+    return (_hero_weapon(o_) if o_ else None) or HERO_WEAPON
+
+
+HERO_WEAPON = _hero_weapon(a.hero)
+CLIP_WEAPON = _clip_weapon(a.name)
+BORROWED = bool(HERO_WEAPON and CLIP_WEAPON and CLIP_WEAPON != HERO_WEAPON)
+_pool_path = os.path.join(a.size_pool_dir or os.path.join(ROOT, 'target', 'flowhmr', 'size_pool'),
+                          f'{a.hero}.{CLIP_WEAPON}.json' if BORROWED else f'{a.hero}.json')
 try:
     _pool = json.load(open(_pool_path, encoding='utf-8'))
 except (OSError, ValueError):
@@ -1960,6 +1978,9 @@ def _game_clips(hero):
 
 
 _used = _game_clips(a.hero)
+# Clips of another weapon left in the pool before it was split by weapon: not this weapon's standard.
+_other_weapon = sorted(k_ for k_ in _pool if k_ != a.name and _clip_weapon(k_) != CLIP_WEAPON)
+_pool = {k_: v_ for k_, v_ in _pool.items() if k_ not in _other_weapon}
 _excluded = sorted(k_ for k_ in _pool if _used is not None and k_ not in _used and k_ != a.name)
 _pool = {k_: v_ for k_, v_ in _pool.items() if k_ not in _excluded}
 # A clip whose own weapon reads longer than the group's settled ratio by more than --size-tol is a longer prop in that
@@ -1968,7 +1989,7 @@ _pool = {k_: v_ for k_, v_ in _pool.items() if k_ not in _excluded}
 # failed Idle, Move, Attack2 by -15%; without it 1.408). It is still judged on its own; it only leaves the hero's standard.
 _GR0 = {'saika_magoichi': 0.50, 'honda_tadakatsu': 1.40, 'maeda_keiji': 1.40, 'sanada_yukimura': 1.41, 'maeda_toshiie': 1.41,
         'asai_nagamasa': 0.53, 'date_masamune': 0.53, 'sasaki_kojiro': 0.47, 'tokugawa_ieyasu': 0.53, 'yamagata_masakage': 0.53,
-        'uesugi_kenshin': 0.53, 'tamako': 0.667}.get(a.hero)
+        'uesugi_kenshin': 0.53, 'tamako': 0.667}.get(_clip_owner(a.name) if BORROWED else a.hero)
 _long = sorted(k_ for k_, v_ in _pool.items() if _GR0 and k_ != a.name and v_.get('judged_alone') and v_.get('source_ratio') and v_['source_ratio'] > _GR0 * (1.0 + a.size_tol))
 _pool = {k_: v_ for k_, v_ in _pool.items() if k_ not in _long}
 _alone = [v['source_ratio'] for v in _pool.values() if v.get('judged_alone')]
@@ -1988,14 +2009,14 @@ GROUP_RATIO = {'saika_magoichi': 0.50, 'honda_tadakatsu': 1.40, 'maeda_keiji': 1
                'maeda_toshiie': 1.41, 'asai_nagamasa': 0.53, 'date_masamune': 0.53, 'sasaki_kojiro': 0.47,
                'tokugawa_ieyasu': 0.53, 'yamagata_masakage': 0.53, 'uesugi_kenshin': 0.53, 'tamako': 0.667}
 _n_behind = len(_alone) if _alone else len(_pool)
-_gr = GROUP_RATIO.get(a.hero)
+_gr = GROUP_RATIO.get(_clip_owner(a.name) if BORROWED else a.hero)
 _group_used = bool(_gr and (_hr is None or _n_behind < 3 or _hr < 0.8 * _gr))
 if _group_used:
     _how = f"基準改用 weapon-groups（原片比例 {_gr:g}；可用的片 {_n_behind} 支" + (f"、量到 {_hr:.3f}" if _hr else '') + '）'
     _hr = _gr
 if _hr and size['game_ratio']:
     size['hero'] = {'clips': len(_pool), 'judged_alone_clips': len(_alone), 'frames': sum(len(v.get('frame_ratios', [0])) for v in _pool.values()),
-                    'source_ratio': round(_hr, 3), 'how': _how, 'excluded_not_in_game': _excluded, 'excluded_longer_than_group': _long, 'group_ratio_used': _group_used,
+                    'source_ratio': round(_hr, 3), 'how': _how, 'excluded_not_in_game': _excluded, 'excluded_other_weapon': _other_weapon, 'pool_file': os.path.basename(_pool_path), 'excluded_longer_than_group': _long, 'group_ratio_used': _group_used,
                     'source_ratio_range': [min(v['source_ratio'] for v in _pool.values()), max(v['source_ratio'] for v in _pool.values())] if _pool else None,
                     'ratio_off': round(size['game_ratio'] / _hr - 1.0, 3)}
     size['hero']['size_pass'] = abs(size['hero']['ratio_off']) <= a.size_tol
