@@ -63,6 +63,7 @@ ap.add_argument('--body-plane', type=float, default=0.45, help='body pose: a lim
 ap.add_argument('--body-pic', type=float, default=0.45, help='body pose, what judges: each limb and the shoulder/hip line on the picture (source: SAM-3D-Body 2D joints; game: its bones projected), over its longest in the clip, source against game; over this the frame is bad')
 ap.add_argument('--body-elbow', type=float, default=32.0, help='body pose: each elbow angle on the picture, source against game, where its upper arm and forearm are both 70%% of their full length or more on both pictures; over this the frame is bad (長槍 session 2026-11-18, 本多 Attack)')
 ap.add_argument('--no-sam2d', action='store_true', help='do not run SAM-3D-Body for missing source frames (use the cache only)')
+ap.add_argument('--left-hilt', type=float, default=0.10, help='雙手段左掌離刀柄（刀長的比例）上限（協調者 2026-11-19，佐佐木 Cast）')
 ap.add_argument('--hand-height', type=float, default=0.12, help='the grip wrist over the pelvis in head heights, game against source: '
                 'off by more than this fails the frame (巡檢 2026-11-18; 0.12 is about 18 cm on a 1.5 m head height, chest against shoulder)')
 ap.add_argument('--size-pool-dir', default=None, help='where the per-hero size pools live (default target/flowhmr/size_pool); '
@@ -417,6 +418,14 @@ if a.align:
 
 frames_dir = a.frames_dir or os.path.join(WORK, 'diag', f'{a.name}-{a.hero}')
 render = json.load(open(os.path.join(frames_dir, 'render.json'), encoding='utf-8'))
+# 兩手掌心在手骨座標裡的位置（flowhmr_ue_retarget.py fist_frame，diag 2026-11-19 起才有）：雙手段量遊戲左掌是否在刀柄上。
+FISTS = render.get('fist_frames') or {}
+
+
+def _qrot(q, v):
+    q, v = np.asarray(q, np.float64), np.asarray(v, np.float64)
+    t = 2.0 * np.cross(q[:3], v)
+    return v + q[3] * t + np.cross(q[:3], t)
 armed = render.get('diag_armed') or {}
 assert armed, 'render.json has no diag_armed: run `flowhmr_clip.lua diag` again (recorded since 2026-11-17)'
 cam = render['diag_frames']['cameras']['armed']
@@ -1267,6 +1276,8 @@ for k in picks:
     fists_t = hands_game_t = None
     hand_wrong = False
     weapon_free = False
+    left_hilt_off = None
+    left_off_hilt = False
     if line is not None and not partial and not line['ambiguous'] and not disagrees and not use_track:
         _w = src_wrists_px(k)
         _ti2 = round(source_frame30(k))
@@ -1333,6 +1344,19 @@ for k in picks:
             # The game's weapon hand: the bone it hangs on (listed first), not the nearest (a pole's other hand).
             hold_game = [_gh[-1]]
         hand_wrong = bool(hold_src is not None and hold_game and len(hold_src) == 1 and hold_src[0] not in hold_game)
+        # 雙手段的左手要握在刀柄上（協調者 2026-11-19 裁定，佐佐木 Cast 第 0～12 格：遊戲左手懸在右拳旁、離刀 0.3 刀長）：
+        # 每格都量；判不判失敗看時段表（下方：原片「雙手」時段的格），（手骨＋fist_frame 掌心）到刀柄（柄尾到右掌前 0.06 刀長）的距離，以刀長計。
+        if (_hero_weapon(a.hero) in ('katana', 'nodachi', 'tanto')
+                and FISTS.get('hand_l') and FISTS.get('hand_r') and 'hand_l' in _bn and 'hand_r' in _bn and 'q' in _bn['hand_l'] and 'q' in _bn['hand_r']):
+            _L = float(np.linalg.norm(_ax))
+            if _L > 1e-6:
+                _u = _ax / _L
+                _pl = np.asarray(_bn['hand_l']['p'], np.float64) + _qrot(_bn['hand_l']['q'], FISTS['hand_l']['centre'])
+                _pr = np.asarray(_bn['hand_r']['p'], np.float64) + _qrot(_bn['hand_r']['q'], FISTS['hand_r']['centre'])
+                _tr = float((_pr - _a0) @ _u) / _L
+                _lo, _hi = sorted((0.0 if _tr < 0.5 else 1.0, _tr + (0.06 if _tr < 0.5 else -0.06)))
+                _tl = min(max(float((_pl - _a0) @ _u) / _L, _lo), _hi)
+                left_hilt_off = round(float(np.linalg.norm(_pl - (_a0 + _u * _tl * _L))) / _L, 3)
     # The source's grip from the fist, not the track's gpx (長槍 session 2026-11-18, 真田 Cast 30: the whole spear in the
     # picture over the head, gpx at the line's right end, 84% against the right fist's 15%). The break in the line's colour
     # nearest the game weapon hand's wrist (a quarter of the box at most) is the grip; with no such break, gpx counts only
@@ -1372,12 +1396,12 @@ for k in picks:
     if hand_low:
         status = 'fail'
     status_before_hand = status
-    if hand_wrong:
+    if hand_wrong or left_off_hilt:
         status = 'fail'
     dropped = bool(DROP_AT is not None and source_frame30(k) >= DROP_AT)
     if dropped:
         status = status_before_hand = 'weapon_dropped'
-        tip_reversed = hand_low = hand_wrong = wrist_bad = tip_uncertain = disagrees = False
+        tip_reversed = hand_low = hand_wrong = wrist_bad = tip_uncertain = disagrees = left_off_hilt = False
         # Nor its size: the weapon on the floor reads erratic lengths (弓 session 2026-11-18, 雜賀 Death r1: 0.31-0.76 on the
         # floor against 0.52-0.56 held), so these frames neither measure the length or grip nor go into the hero's pool.
         src_len_m = src_grip = game_grip = None
@@ -1391,6 +1415,7 @@ for k in picks:
                  'arm_raise_source_deg': None if arm_src is None else round(arm_src, 1), 'arm_raise_game_deg': None if arm_game is None else round(arm_game, 1),
                  'arm_raise_off_deg': None if arm_off is None else round(arm_off, 1), 'blend_pose_off': blend_eye,
                  'holding_hands_source': hold_src, 'holding_hands_game': hold_game, 'fists_source_t': fists_t, 'hands_game_t': hands_game_t, 'holding_hand_wrong': hand_wrong, 'weapon_free_source': weapon_free,
+                 'left_hilt_off': left_hilt_off, 'left_off_hilt': left_off_hilt,
                  'game_deg': None if ga is None else round(ga, 1), 'diff_deg': None if d is None else round(d, 1), 'status': status,
                  'limit_deg': round(lim, 1), 'diff_min_deg': None if lo is None else round(lo, 1), 'diff_max_deg': None if hi is None else round(hi, 1),
                  'source_from': ('track:' + str(thow) + (' (picture disagreed)' if disagrees else '')) if use_track else ('picture' if line else None),
@@ -1453,6 +1478,8 @@ for k in picks:
         verdict += f'　【刀尖反了】刀尖方向差 {tip_diff:.0f}°'
     if tip_uncertain:
         verdict += '　【注意】刀尖哪端：追蹤和握把位置說法不同，請人工確認'
+    if left_off_hilt:
+        verdict += f'　【雙手段左手沒握柄】離柄 {left_hilt_off:.2f} 刀長（上限 {a.left_hilt:.2f}）'
     if hand_wrong:
         verdict += f'　【持武器手不同】原片 {"右" if hold_src[0] == "r" else "左"}手、遊戲 {"、".join("右" if h_ == "r" else "左" for h_ in hold_game)}手'
     if hand_low:
@@ -1527,6 +1554,19 @@ for run_ in _hs_runs:
         _hs_merged[-1][2] = run_[2]
     else:
         _hs_merged.append(list(run_))
+# 雙手時段的左手要握在刀柄上（協調者 2026-11-19）：時段表判「雙手」的格，遊戲左掌離柄超過 --left-hilt 刀長，相鄰的檢查格也超過，
+# 該格判失敗；單獨一格只記下。
+_both_ = set()
+for l_, i0_, i1_ in _hs_merged:
+    if l_ == 'both':
+        _both_.update(range(i0_, i1_ + 1))
+_lf_ = [i_ in _both_ and rows[i_]['left_hilt_off'] is not None and rows[i_]['left_hilt_off'] > a.left_hilt for i_ in range(len(rows))]
+for i_, r_ in enumerate(rows):
+    r_['left_off_hilt'] = bool(_lf_[i_] and any(0 <= j_ < len(rows) and _lf_[j_] for j_ in (i_ - 1, i_ + 1)))
+    if r_['left_off_hilt']:
+        r_['status'] = 'fail'
+    elif _lf_[i_]:
+        r_['left_off_hilt_alone'] = True
 hand_segments, hand_mismatch = [], []
 _hs_zh = {'r': '右手', 'l': '左手', 'both': '雙手', '?': '判不出'}
 for l_, i0_, i1_ in _hs_merged:
@@ -1810,6 +1850,8 @@ summary = {'clip': a.name, 'hero': a.hero, 'limit_deg': a.limit, 'checked': len(
 # The clip's verdict (玉子的標準 and 巡檢 2026-11-17): no failed frame, enough passes, and the soft passes (pass_view, or a
 # source taken from the track because the picture disagreed) at most --soft-max of the frames, or a human looks first.
 summary['hand_segments'] = hand_segments
+summary['left_off_hilt_frames'] = [r_['clip_frame'] for r_ in rows if r_['left_off_hilt']]
+summary['left_hilt_off_max'] = max((r_['left_hilt_off'] for r_ in rows if r_['left_hilt_off'] is not None), default=None)
 summary['hand_segment_mismatch'] = hand_mismatch
 soft = sorted(set(summary['passed_at_view_frames']) | set(summary['picture_disagreed_frames']) | set(summary['end_on_frames'])
               | set(summary['tip_uncertain_frames']))
@@ -1822,6 +1864,11 @@ if os.path.isfile(synth) and os.path.getmtime(synth) > _rj:
     reasons.append('diag 比 motions/<片>.synth.json 舊（鏡像設定改過），原片和遊戲對不上，請先重新 render diag')
 elif os.path.getmtime(os.path.join(WORK, 'baked', a.name + '.json')) > _rj:
     reasons.append('diag 比 baked/<片>.json 舊（重新 bake 過），遊戲動作不是現在這份，請先重新 render diag')
+if summary['left_off_hilt_frames']:
+    reasons.append(f"雙手段左手沒握在刀柄上：第 {summary['left_off_hilt_frames']} 格（離柄最多 {summary['left_hilt_off_max']:.2f} 刀長，上限 {a.left_hilt:.2f}）")
+if (_hero_weapon(a.hero) in ('katana', 'nodachi', 'tanto') and not FISTS
+        and any(x_['source'] == 'both' for x_ in hand_segments)):
+    reasons.append('diag 沒有掌心資料（fist_frames），量不到雙手段左手是否握柄，請用新版 flowhmr_ue_retarget.py 重新 render diag')
 for m_ in hand_mismatch:
     reasons.append(f"持武器手不符：第 {m_['from']}～{m_['to']} 格原片{_hs_zh[m_['source']]}拿武器，遊戲掛在{_hs_zh[m_['game']]}")
 # Size and grip over the frames that could measure them (three at least; fewer leave it to another clip of the hero).

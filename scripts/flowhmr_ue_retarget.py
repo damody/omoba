@@ -2117,6 +2117,11 @@ def render():
                 result['diag_armed'][str(frame)] = diag_capture().armed(  # flowhmr_diag_capture.py
                     tagged(state['game'], 'flowhmr_weapon').static_mesh_component, tagged(state['game'], 'flowhmr_armed').skeletal_mesh_component,
                     plan['weapon']['bone'], float(plan['weapon'].get('center_z') or 0.0))
+                # Both fists in their hand bones' frames (fist_frame), once: the weapon check puts the game's palms on the
+                # hilt with them (使用者 2026-11-19 佐佐木 Cast「當前武器在哪隻手或是雙手」: the two-handed left fist off the hilt).
+                if 'fist_frames' not in result:
+                    mesh_ = unreal.load_asset(plan['hero_mesh'])
+                    result['fist_frames'] = {h_: fist_frame(mesh_, h_) for h_ in ('hand_l', 'hand_r')}
             if state.get('captured') != state['index']:
                 # Capture on this tick; export a few ticks later, once the renderer has drawn it.
                 cc.capture_source = source
