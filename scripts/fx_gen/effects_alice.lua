@@ -39,7 +39,7 @@ local KINDS = {
     return K.aarea(L, { name = name, comment = comment, tint = tint, col = col, fallback = o.fallback or 320, bubbles = o.bubbles or 14, only_real = true, tick = o.tick })
   end,
   flight = function(L, name, comment, tint, col, o)
-    return K.aflight(L, { v76 = o.v76, name = name, comment = comment, tint = tint, col = col, z = o.z or 100, head = o.head or 60, streak = o.streak or 240, flame = o.flame })
+    return K.aflight(L, { v76 = o.v76, no_dark = o.no_dark, name = name, comment = comment, tint = tint, col = col, z = o.z or 100, head = o.head or 60, streak = o.streak or 240, flame = o.flame })
   end,
   dodge = function(L, name, comment, tint, col, o)
     return K.adodge(L, { name = name, comment = comment, tint = tint, col = col })
@@ -120,7 +120,7 @@ local ROWS = {
   -- batch 183: 最上義姬 (mogami_yoshihime)
   { "NS_gen_b33e_bow", "cast", { 0.8, 0.8, 0.87 } },
   { "NS_gen_b33e_web", "debuff", { 0.8, 0.8, 0.87 } },
-  { "NS_gen_b33e_web_bolt", "flight", { 0.8, 0.8, 0.87 } },
+  { "NS_gen_b33e_web_bolt", "flight", { 0.8, 0.8, 0.87 }, { no_dark = true } }, -- batch116: no dark glow in the air (7.6 rule 8)
   { "NS_gen_b33r_miasma", "buff", { 0.6, 0.23, 0.87 } },
   { "NS_gen_aura_sigil", "debuff", { 0.75, 0.35, 1 } },
   { "NS_gen_b33w_bow", "cast", { 0.6, 0.23, 0.87 } },

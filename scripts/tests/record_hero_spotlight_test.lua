@@ -276,4 +276,18 @@ do
   lfs.rmdir(path.join(run,'server'));lfs.rmdir(path.join(run,'p1'));lfs.rmdir(run)
   os.remove(path.join(out,'saika_magoichi','spotlight.json'));lfs.rmdir(path.join(out,'saika_magoichi'));lfs.rmdir(out)
 end
+-- --stage NAME (batch116): a named stage's conditions replace the hero's CONDITIONS for that recording only, and the
+-- children of a batch get it too; an unknown stage, or a stage without that hero, is refused.
+do
+  assert(not pcall(spotlight.options,{'--hero','akechi_hidemitsu','--stage','no_such_stage'}))
+  local staged=spotlight.options({'--hero','akechi_hidemitsu','--stage','execute_fail'})
+  assert(staged.stage=='execute_fail' and spotlight.active_stage=='execute_fail')
+  local c=spotlight.conditions('akechi_hidemitsu')
+  assert(c.low_hp==nil and c.attack==20,'execute_fail: no low-life stand-in, a longer attack segment')
+  assert(not pcall(spotlight.conditions,'saika_magoichi'),'a stage without the hero is refused')
+  local child=spotlight.child_args(staged,'akechi_hidemitsu',1)
+  assert(table.concat(child,' '):find('--stage execute_fail',1,true),'a child recording keeps the stage')
+  spotlight.active_stage=nil
+  assert(spotlight.conditions('akechi_hidemitsu').low_hp[6]==25,'the default stage keeps CONDITIONS')
+end
 print('record_hero_spotlight_test ok')

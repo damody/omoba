@@ -2,7 +2,7 @@
 -- record the live demonstration and write an acceptance report that says, cue by cue, what is confirmed and what
 -- still needs work. docs/character_pipeline/vfx-generator-pipeline.md "新內容一條龍" explains each step and verdict.
 --
---   tools\lua\lua.exe scripts\fx_pipeline.lua --hero HERO [--out DIR] [--steps gen,build,record,report] [--drop-frames yes]
+--   tools\lua\lua.exe scripts\fx_pipeline.lua --hero HERO [--stage NAME] [--out DIR] [--steps gen,build,record,report] [--drop-frames yes]
 --   tools\lua\lua.exe scripts\fx_pipeline.lua --item ITEM[,ITEM...] [--attack SECONDS] [--out DIR] [--steps ...]
 --   tools\lua\lua.exe scripts\fx_pipeline.lua --hero HERO --steps report      (re-read an earlier recording)
 --
@@ -241,6 +241,7 @@ function M.options(args)
     assert(value,'usage: fx_pipeline.lua (--hero HERO | --item ITEM[,ITEM...]) [--attack SECONDS] [--out DIR] [--steps gen,build,record,report] [--drop-frames yes|no]')
     if key=='--hero' then assert(value:match('^[%w_]+$'),'--hero requires a hero id');options.hero=value
     elseif key=='--item' then options.items={};for id in value:gmatch('[^,]+') do options.items[#options.items+1]=id:find('^item_') and id or 'item_'..id end
+    elseif key=='--stage' then options.stage=value
     elseif key=='--attack' then options.attack=assert(math.tointeger(tonumber(value)),'--attack requires whole seconds')
     elseif key=='--out' then options.out=value
     elseif key=='--drop-frames' then assert(value=='yes' or value=='no','--drop-frames yes|no');options.drop_frames=value=='yes'
@@ -293,7 +294,9 @@ function M.main(args)
   if options.steps.record then
     local recorded,err=pcall(function()
     if options.hero then
-      run('record_hero_spotlight '..options.hero,lua,{'scripts/record_hero_spotlight.lua','--hero',options.hero,'--output',options.out})
+      local args={'scripts/record_hero_spotlight.lua','--hero',options.hero,'--output',options.out}
+      if options.stage then args[#args+1]='--stage';args[#args+1]=options.stage end
+      run('record_hero_spotlight '..options.hero,lua,args)
     else
       local args={'scripts/item_spotlight.lua','--items',table.concat(options.items,','),'--out',options.out}
       if options.attack then args[#args+1]='--attack';args[#args+1]=tostring(options.attack) end

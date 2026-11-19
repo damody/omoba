@@ -175,8 +175,9 @@ return function(E)
       emitters = {
         L.glow({ name = "NE_Dark", comment = "Dark under-glow 120 cm, 0.32 s.", material = "gen_alice_dark", life = 0.32, z = 100, camera = 30, sort = -1, from = 110, to = 120,
           color = ("float4(0.01, 0.03, 0.06, 0.45 * %s)"):format(fade) }),
-        L.glow({ name = "NE_Gather", comment = "Lake-steel glow drawn in 150 -> 60 cm, 0.3 s.", material = "gen_alice_glow", life = 0.3, z = 105, camera = 40, from = 150, to = 60,
-          color = ("float4(0.5, 1.4, 1.75, 0.6 * %s)"):format(fade) }),
+        -- batch116 (b115 輕: raw 142, the first frame a big pale ball): starts smaller and lower, the lake hue kept.
+        L.glow({ name = "NE_Gather", comment = "Lake-steel glow drawn in 120 -> 50 cm, 0.3 s.", material = "gen_alice_glow", life = 0.3, z = 105, camera = 40, from = 120, to = 50,
+          color = ("float4(0.3, 0.95, 1.25, 0.55 * %s)"):format(fade) }),
         L.sparks({ name = "NE_Pull", comment = "6 steel streaks pulled in toward him.", count = 6, z = 105, radius = 90, speed = { -260, -160 }, up = 0, drag = 1.0,
           life = { 0.18, 0.26 }, size = { 4, 50 }, material = "gen_streak", color = ("float4(1.4, 1.6, 1.75, 0.75 * %s)"):format(fade), camera = 40 }),
       },

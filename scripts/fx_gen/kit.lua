@@ -439,8 +439,9 @@ function K.aflight(L, o)
   local z, k, head = o.z or 110, o.k or 1.0, o.head or 70
   local e = {}
   -- redesign 2026-11-18 (7.6 第 8 條, acceptance-k76-k5 中 2: 宗麟 R 光線頭部 800／826／830 的深藏青暗球): in the air a
-  -- dark glow only reads as a black ball, so a 7.6 flight (o.v76) has none; older flights keep it.
-  if not o.v76 then
+  -- dark glow only reads as a black ball, so a 7.6 flight (o.v76) has none; older flights keep it unless o.no_dark
+  -- (batch116: 最上 E's web bolt, b115 acceptance 中: a dark grey glow bigger than the struck head, raw 373-374).
+  if not o.v76 and not o.no_dark then
     e[1] = sprite(L, { name = "NE_Dark", comment = ("Dark soft shadow %d cm under the flight, 60 %%."):format(math.floor(head * 2.6)), mat = "gen_alice_dark", life = 0.06, rate = 25, loop = "Infinite",
       size = head * 2.6, col = o.dark or SHADOW, alpha = "0.6", z = z, camera = 0 })
   end

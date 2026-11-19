@@ -175,15 +175,17 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_b33e_hit",
-      comment = "B33 E web bolt hit, on the foe: dark under-glow, lavender-white splat, thread streaks; 0.3 s, lean.",
+      comment = "B33 E web bolt hit, on the foe: orb web bursting open, small splat core, thread streaks; 0.3 s, lean.",
       props = { "Color Tint = (0.8, 0.8, 0.87, 1.0)" },
       dur = 0.45,
       bounds = "box(-160.0, -160.0, -20.0, 160.0, 160.0, 280.0)",
       emitters = {
-        L.glow({ name = "NE_Dark", comment = "Dark under-glow 110 cm, 0.25 s.", material = "gen_alice_dark", life = 0.25, z = 100, camera = 30, sort = -1, from = 90, to = 110,
-          color = ("float4(0.04, 0.02, 0.07, 0.45 * %s)"):format(fade) }),
-        L.glow({ name = "NE_Splat", comment = "Lavender-white web splat 80 -> 115 cm, turned at random, 0.18 s.", material = "gen_alice_flare_01", life = 0.18, z = 100, camera = 45, from = 80, to = 115, spin = true,
-          color = ("float4(1.2, 1.0, 1.75, 0.85 * %s)"):format(fade) }),
+        -- batch116 (b115 acceptance 中: a dark grey glow bigger than his head, and no web to be seen, raw 373-374): no
+        -- dark layer; the web itself is the batch113 orb web (fx_spider_web, WEB_T at WEB_K), bursting open 60 -> 140 cm.
+        L.glow({ name = "NE_Web", comment = "Orb web bursting open 60 -> 140 cm, turned at random, 0.28 s.", material = "fx_spider_web", life = 0.28, z = 100, camera = 45, from = 60, to = 140, spin = true,
+          color = c(WEB_T, WEB_K * 1.3, fade) }),
+        L.glow({ name = "NE_Splat", comment = "Small lavender splat core 45 -> 30 cm, 0.1 s.", material = "gen_alice_flare_01", life = 0.1, z = 100, camera = 50, from = 45, to = 30, spin = true,
+          color = ("float4(1.0, 0.8, 1.5, 0.8 * %s)"):format(fade) }),
         L.sparks({ name = "NE_Threads", comment = "6 thread streaks flung out.", count = 6, z = 100, radius = 10, speed = { 200, 360 }, up = 20, drag = 3.0,
           life = { 0.15, 0.25 }, size = { 3, 40 }, material = "gen_streak", color = ("float4(1.3, 1.15, 1.75, 0.8 * %s)"):format(fade), camera = 40 }),
       },
