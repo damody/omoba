@@ -1301,14 +1301,25 @@ for k in picks:
                 else:
                     hold_src = []
             else:
-                _ds = sorted((seg_dist2(p_, *line['ends']), s_) for s_, p_ in _w.items())
+                # 持武器手分時段（使用者 2026-11-19「佐佐木小次郎_Cast 拿武器的手設定錯了」）：彩色刀身只看得到刀鐔到刀尖，
+                # 握在黑色刀柄上的拳頭在線外；刀類把線從刀鐔往柄尾延長 0.45 倍刀身（刀柄）再量兩腕。
+                _le0, _le1 = line['ends']
+                if _hero_weapon(a.hero) in ('katana', 'nodachi', 'tanto') and sdir is not None:
+                    _ha = heading(_le0, _le1)
+                    _tp, _bp = (_le1, _le0) if min(abs(_ha - sdir) % 360.0, 360.0 - abs(_ha - sdir) % 360.0) <= 90.0 else (_le0, _le1)
+                    _tp, _bp = np.asarray(_tp, np.float64), np.asarray(_bp, np.float64)
+                    _le0, _le1 = tuple(_bp - 0.45 * (_tp - _bp)), tuple(_tp)
+                    _near_tol = 0.15     # 佐佐木 Cast 21-51：左腕 68-81 px（0.11 框高），右腕 300-460 px
+                else:
+                    _near_tol = 0.10
+                _ds = sorted((seg_dist2(p_, _le0, _le1), s_) for s_, p_ in _w.items())
                 # No break (a hilt inside the fist at the line's end): the nearer wrist within a tenth of the box, the
                 # other 2.5 times as far and 40% of the box off at least (雜賀 Cast 90: left 39 px, right 423; two hands
                 # on a hilt, 淺井 Attack2 0 and 佐佐木 Attack2 6, read one hand at 8%: FlowHMR's wrists sit 50-125 px off).
                 # Both wrists a quarter of the box off the whole line: nobody holds it (雜賀 Death 33-36, the gun dropped
                 # on the floor; 火槍 session 2026-11-18). The game's hand keeps its weapon, so the arm is not compared.
                 weapon_free = _ds[0][0] > 0.25 * _bh
-                if _ds[0][0] < 0.10 * _bh:
+                if _ds[0][0] < _near_tol * _bh:
                     hold_src = [_ds[0][1]] if _ds[1][0] > max(2.5 * _ds[0][0], 0.40 * _bh) else sorted(s_ for _, s_ in _ds)
                 else:
                     hold_src = []
@@ -1485,6 +1496,48 @@ for i_, r_ in enumerate(rows):
         r_['holding_hand_alone'] = True
         if not r_['hand_height_bad']:
             r_['status'] = r_['status_before_hand']
+# ---- 持武器手時段表（使用者 2026-11-19、協調者）：每檢查格的原片持武器手（右／左／雙手／判不出）平滑成時段：
+# 判不出的格取 3 格內最近的判斷，5 格多數決，不到 3 格的時段併入前一段。原片單手、遊戲掛的是另一隻手的時段（2 格以上有判斷）
+# 判整支不過；判不出的時段只記下。
+def _hs_lab(r_):
+    h_ = r_['holding_hands_source']
+    return None if not h_ else ('both' if len(h_) == 2 else h_[0])
+_hs_raw = [_hs_lab(r_) for r_ in rows]
+_hs_fill = []
+for i_, l_ in enumerate(_hs_raw):
+    if l_ is None:
+        near_ = [(abs(j_ - i_), _hs_raw[j_]) for j_ in range(max(0, i_ - 3), min(len(rows), i_ + 4)) if _hs_raw[j_] is not None]
+        l_ = min(near_)[1] if near_ else '?'
+    _hs_fill.append(l_)
+_hs_mode = []
+for i_ in range(len(_hs_fill)):
+    w_ = [x_ for x_ in _hs_fill[max(0, i_ - 2):i_ + 3] if x_ != '?']
+    _hs_mode.append(max(set(w_), key=lambda x_: (w_.count(x_), x_ == _hs_fill[i_])) if w_ else '?')
+_hs_runs = []
+for i_, l_ in enumerate(_hs_mode):
+    if _hs_runs and _hs_runs[-1][0] == l_:
+        _hs_runs[-1][2] = i_
+    else:
+        _hs_runs.append([l_, i_, i_])
+_hs_merged = []
+for run_ in _hs_runs:
+    if _hs_merged and run_[2] - run_[1] + 1 < 3:
+        _hs_merged[-1][2] = run_[2]
+    elif _hs_merged and _hs_merged[-1][0] == run_[0]:
+        _hs_merged[-1][2] = run_[2]
+    else:
+        _hs_merged.append(list(run_))
+hand_segments, hand_mismatch = [], []
+_hs_zh = {'r': '右手', 'l': '左手', 'both': '雙手', '?': '判不出'}
+for l_, i0_, i1_ in _hs_merged:
+    seg_ = rows[i0_:i1_ + 1]
+    measured_ = sum(1 for x_ in _hs_raw[i0_:i1_ + 1] if x_ is not None)
+    games_ = [g_ for r_ in seg_ for g_ in (r_['holding_hands_game'] or [])]
+    game_ = max(set(games_), key=games_.count) if games_ else None
+    item_ = {'from': seg_[0]['clip_frame'], 'to': seg_[-1]['clip_frame'], 'source': l_, 'game': game_, 'measured_rows': measured_, 'rows': len(seg_)}
+    hand_segments.append(item_)
+    if l_ in ('r', 'l') and game_ and game_ != l_ and measured_ >= 2:
+        hand_mismatch.append(item_)
 # ---- 身體姿勢比對 (巡檢 / 弓 session 2026-11-18, 本多 Critical「這幀武器對了 動作錯誤」: the blade within 0.1 degrees,
 # the body a deep side lunge in the video and square to the camera, hands at the chest, in the game). Per checked frame,
 # 身體姿勢 (使用者 2026-11-18 退件本多 Critical「這幀武器對了 動作錯誤」): the source's body against the game's, each
@@ -1756,6 +1809,8 @@ summary = {'clip': a.name, 'hero': a.hero, 'limit_deg': a.limit, 'checked': len(
            'max_diff_deg': max((r['diff_deg'] for r in rows if r['diff_deg'] is not None), default=None), 'mirror_source': mirror}
 # The clip's verdict (玉子的標準 and 巡檢 2026-11-17): no failed frame, enough passes, and the soft passes (pass_view, or a
 # source taken from the track because the picture disagreed) at most --soft-max of the frames, or a human looks first.
+summary['hand_segments'] = hand_segments
+summary['hand_segment_mismatch'] = hand_mismatch
 soft = sorted(set(summary['passed_at_view_frames']) | set(summary['picture_disagreed_frames']) | set(summary['end_on_frames'])
               | set(summary['tip_uncertain_frames']))
 reasons = []
@@ -1767,6 +1822,8 @@ if os.path.isfile(synth) and os.path.getmtime(synth) > _rj:
     reasons.append('diag 比 motions/<片>.synth.json 舊（鏡像設定改過），原片和遊戲對不上，請先重新 render diag')
 elif os.path.getmtime(os.path.join(WORK, 'baked', a.name + '.json')) > _rj:
     reasons.append('diag 比 baked/<片>.json 舊（重新 bake 過），遊戲動作不是現在這份，請先重新 render diag')
+for m_ in hand_mismatch:
+    reasons.append(f"持武器手不符：第 {m_['from']}～{m_['to']} 格原片{_hs_zh[m_['source']]}拿武器，遊戲掛在{_hs_zh[m_['game']]}")
 # Size and grip over the frames that could measure them (three at least; fewer leave it to another clip of the hero).
 _lens = [r['source_len_m'] for r in rows if r['source_len_m'] is not None]
 _sg = [r['source_grip_share'] for r in rows if r['source_grip_share'] is not None]

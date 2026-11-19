@@ -80,6 +80,9 @@ M.STRIKE_TURN_TRIM={date_masamune={attack_3=-32,critical_2=-17},hattori_hanzo={c
   -- 2026-11-19 巡檢：佐佐木 critical_3 contact 1.1 s 揮擊偏 17°（原片在同一格只偏 2～3°，差在英雄骨架與握法）。
   sasaki_kojiro={critical_3=-17}}
 M.FACE_POLE={great_spear=true,cross_spear=true,naginata=true}
+-- 左右手不同顏色的手套（使用者 2026-11-19「左右手帶不同顏色的手套」）：追蹤用手套顏色分辨哪隻手拿武器。紅、藍和灰衣服、
+-- 灰背景、綠刀身、洋紅刀尖、木色都分得開；刀尖或武器改色時不要用紅、藍。flowhmr_hero_set.lua person／run_prompt 加在拿武器的人身上。
+M.GLOVES='The person wears a plain solid bright red glove on the right hand and a plain solid bright blue glove on the left hand (one flat colour each, no pattern, no other red or blue anywhere), so the two hands are easy to tell apart.'
 M.GRIP_OF={great_spear='pole',cross_spear='pole',naginata='pole',staff='pole',club='axe',war_axe='axe',katana='blade',
   nodachi='blade',tanto='blade',bow='bow',short_bow='bow',matchlock='gun',dual_pistol='gun',caster='caster'}
 

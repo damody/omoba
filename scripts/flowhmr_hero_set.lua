@@ -150,7 +150,7 @@ local function person(style,slot)
     local grip=styles.GRIP_OF[style.weapon]or'default'
     -- The run carries the prop (on the shoulder for a pole) instead of holding it in the fighting grip.
     local carry=slot=='move'and styles.RUN_CARRY[grip]
-    text=text..' '..(carry or styles.GRIP[grip])
+    text=text..' '..(carry or styles.GRIP[grip])..' '..styles.GLOVES
   end
   return text
 end
@@ -161,7 +161,7 @@ local function run_prompt(style)
   local noun=style.gender=='female'and'woman'or'man'
   local text=('%s %s in plain grey training clothes'):format(styles.BUILD[style.build]or styles.BUILD.athletic,noun)
   if style.class.prop then text=text..', with '..style.class.prop..', gripped in the right hand, held low at the side with its tip forward'end
-  return (text:gsub('^%l',string.upper))..'. Seen from the side, walks from the left of the frame to the right. '
+  return (text:gsub('^%l',string.upper))..'.'..(style.class.prop and(' '..styles.GLOVES)or'')..' Seen from the side, walks from the left of the frame to the right. '
     ..'A brisk, fast walk, NOT a run: one foot always on the floor. The whole body stays in frame. '
     .."A general's fast march at the head of an army: heavy, determined steps, upright and commanding."
 end
