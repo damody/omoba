@@ -148,7 +148,7 @@ return function(ctx)
     saika_magoichi={mesh='weapon_matchlock',hand='hand_r',length=0.44,grip=-0.09,center_z=13.3,along='fingers'},
     -- sets: a slot set's own weapon (attachment <set>_weapon), worn by the held one while the set plays.
     date_masamune={mesh='weapon_katana',hand='hand_r',length=0.46,grip=-0.27,center_z=6.0,roll=180,
-      sets={gun={mesh='weapon_matchlock',hand='hand_r',length=0.44,grip=-0.09,center_z=13.3,along='fingers'}}},
+      sets={gun={mesh='weapon_matchlock',hand='hand_r',length=0.40,grip=-0.09,center_z=13.3,along='fingers'}}},
     asai_nagamasa={mesh='weapon_katana',hand='hand_r',length=0.42,grip=-0.27,center_z=6.0,roll=180},
     murakami_yoshikiyo={mesh='weapon_war_axe',hand='hand_r',length=1.1,grip=-0.35,center_z=20.4,material={slot='tripo_mat_a262ff90',variant='bright'}},
     honda_tadakatsu={mesh='weapon_tonbokiri',hand='hand_r',length=1.09,grip=-0.09,center_z=3.3,material={slot='tripo_mat_c3c8b4ec',variant='bright'}},
