@@ -797,7 +797,8 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
             l = unreal.AnimPoseExtensions.get_bone_pose(pose, b, unreal.AnimPoseSpaces.LOCAL)
             row[b] = {'p': tup_v(w.translation), 'q': tup_q(w.rotation), 'lp': tup_v(l.translation), 'ls': tup_v(l.scale3d)}
         frames.append(row)
-    raise_cm = raise_right_hand(frames, source, keys, length) if source else None
+    # Not where the clip turns it off (flowhmr_styles.lua RAISE_OFF -> plan two_hand_raise_off): no RaiseCm reaches the game.
+    raise_cm = raise_right_hand(frames, source, keys, length) if source and not plan.get('two_hand_raise_off') else None
     if raise_cm:
         result['two_hand_raise_cm'] = [round(c, 2) for c in raise_cm]
     # The rear hand's reach (right_reach): by hero (flowhmr_styles.lua TWOHAND_SRC right_reach -> plan two_hand_right_reach),

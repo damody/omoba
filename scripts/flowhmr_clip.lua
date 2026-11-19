@@ -477,6 +477,8 @@ function steps.retarget(name)
   if plan.weapon and src_ then plan.two_hand_src_spacing=src_.spacing or nil;plan.two_hand_src_pole=src_.pole or nil
     plan.two_hand_shoulder_share=src_.shoulder or nil;plan.two_hand_reach_match=src_.reach and not(styles_.REACH_OFF or{})[name]or nil
     plan.two_hand_right_reach=src_.right_reach or nil end
+  -- Clips whose raised right hand is not lifted against the head (styles.RAISE_OFF; flowhmr_ue_retarget.py raise_right_hand).
+  if plan.weapon and(styles_.RAISE_OFF or{})[name]then plan.two_hand_raise_off=true end
   -- The hero's own retarget chains (its manifest's retarget, FK only): the game's OmCharacterRetarget builds the target rig
   -- from them where they exist (character_retarget.lua target_chains), so the demo does too (巡檢 2026-11-19: 佐佐木 Hit's
   -- elbows 1.3-6.6 degrees off the game with the demo's auto chains + FBIK).
