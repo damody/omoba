@@ -611,6 +611,14 @@ function steps.add_to_game()
   -- hero's folder from the plan, deleting whatever else is there, so a hero that already holds clips not listed here
   -- (Mixamo ones from mixamo_clips.lua) is refused: run those together through mixamo_clips.lua instead.
   local hero=hero_option()
+  -- A live match (UnrealEditor -game) that loaded this hero's clips keeps their uassets open through the run snapshot's
+  -- Content junction, and the commandlet can neither delete nor save them (火槍 2026-11-19: 雜賀 SniperMode, Error 32 under
+  -- an fx spotlight run). The import holds live_match from before it drops any library file until it is done; the lock goes
+  -- as this function returns (巡檢 2026-11-19: label names the import and the hero, at most 20 minutes waiting by default,
+  -- --wait-live-lock SECONDS to change it). No process is attached: the commandlet runs synchronously, so the lock counts as
+  -- held for its grace (15 minutes) and a crash leaves it stale after that.
+  local live <close> = lock_lib.acquire(b.root,'live_match',{run=p.join(WORK,'game'),label='flowhmr add-to-game '..hero,
+    wait_seconds=wait_lock_seconds(1200),wait_flag='--wait-live-lock',grace_seconds=900})
   local names={};for clip in assert(options['--clips'],'--clips required (Fh_A[,Fh_B])'):gmatch('[^,]+')do names[#names+1]=clip end
   local wanted,added={},{}
   -- --one-hand-clips A,B: clips where the free hand leaves the weapon (the walk swings the left arm, an old clip that
