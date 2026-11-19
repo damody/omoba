@@ -496,6 +496,13 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
       - 修法由協調者決定（styles）：POLE_TURN_TRIM 加 critical_2=-180，或攻擊、暴擊欄位不判 tip_back。
       - 修好後重跑 bake、檢查器、lhcmp，HeroBodyFacesFront 的槍方向要 ≤16°。
     - 交付條件新增一條（巡檢 2026-11-19）：放進交付資料夾之前，新 DLL 上的 Om.Runtime.HeroBodyFacesFront 不能有這支片的失敗條目。
+  - **Critical2 修好後重新交付**（omfue fd5fe656，主 repo 60ad9d1d）：
+    - styles POLE_TURN_TRIM critical_2=-180（82c7d67e）。face_turn 改成 -104.4°，contact key 30～36 的槍尖在 -5～+9°。
+    - 檢查器 21/21 PASS，身體不符只有第 60 格單格；lhcmp 最大 0.01 cm。
+    - HeroBodyFacesFront 沒有這支片的條目（協調者跑，快照 ue-run/5ec0a3e3898fd08f，OmEditor DLL 09:06:51）。
+    - 匯入時第一次失敗：Cast 的 library 用 git 還原後時間變新，沒有重匯，HEAD 的 160 key 對不上 json 的 147 key。先明確刪掉 Cast 的 library 再跑才成功。
+    - 匯入後除了 Critical2，其他檔都還原成 HEAD。Cast 的 library 又用 git 還原，下次重匯前一樣要先刪。
+    - 交付：本多忠勝_Critical2.mp4。
 
 ### 原片相機俯角與檢查器的約束相機（2026-11-18，協調者）
 - prop 追蹤只靠人框擬合相機，相機高度和俯角互相抵換，約束不足。107 支裡有 32 支把相機放在地板下往上看；本多 Attack3 擬合成往上看 21°，但原片其實是從上方看得到地板（B 查出）。
