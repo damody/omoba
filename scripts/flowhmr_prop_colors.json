@@ -461,5 +461,27 @@
    60,
    255
   ]
+ },
+ "Fh_SasakiKojiro_Idle": {
+  "shaft": "green",
+  "tip": [
+   140,
+   169,
+   120,
+   255,
+   60,
+   255
+  ]
+ },
+ "Fh_SasakiKojiro_Hit": {
+  "shaft": "green",
+  "tip": [
+   140,
+   169,
+   120,
+   255,
+   60,
+   255
+  ]
  }
 }
