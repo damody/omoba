@@ -478,6 +478,13 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
     - Attack3 照巡檢 11-18 的規則維持 11-15 版：照樣列進清單（commandlet 會照清單重建英雄資料夾），匯入後用備份還原，和 HEAD 逐位元相同。
     - 交付：本多忠勝_Attack.mp4。還在修：Critical2（lhcmp）、Cast、Death（武器逐格 15/53，第 0～108 格失敗），以及其餘未過檢查器的片。
     - 注意：Critical2、Cast 用 git show 還原，library 的檔案時間比 bake 新。重匯前要先明確刪掉這兩個 library uasset。
+  - **Critical2 修好、重新匯入**（omfue 180f6c1e，主 repo 772c0839）：
+    - 原因：C++ 把 raise 和 move 加總後只解一次，demo 是分兩次解。協調者改成分兩輪（omfue 651d793c）。
+    - 重匯前先刪掉 Critical2、Cast 的 library uasset，再匯入 16 支。
+    - lhcmp：Critical2 左肘 3.33 → 0.01 cm，Strongest 肘 1.46 → 0.01 cm，其餘 ≤0.01 cm。
+    - Critical2 和 13 支 Fh_ 一起 commit；Attack3、Cast 維持 HEAD。
+    - 交付：本多忠勝_Critical2.mp4。第 60 格身體判定單格不符，但不是連續兩格，整支仍然通過；目視和原片一致。
+    - Cast 還在修：RAW 和 compressed 兩種 dump 結果相同，所以不是壓縮造成的。協調者懷疑是右臂打直時 bend 向量退化，正在查 C++。
 
 ### 原片相機俯角與檢查器的約束相機（2026-11-18，協調者）
 - prop 追蹤只靠人框擬合相機，相機高度和俯角互相抵換，約束不足。107 支裡有 32 支把相機放在地板下往上看；本多 Attack3 擬合成往上看 21°，但原片其實是從上方看得到地板（B 查出）。
