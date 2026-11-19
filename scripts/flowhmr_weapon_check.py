@@ -734,6 +734,39 @@ def src_wrists_px(k):
     return {'r': tuple(uv[0]), 'l': tuple(uv[1])}
 
 
+def glove_hold(img, line, sdir, bh, blade):
+    # 手套判持武器手（使用者 2026-11-19「左右手帶不同顏色的手套」，flowhmr_styles.lua M.GLOVES：右手純紅、左手純藍）：
+    # 畫面上兩種手套都看得到時，貼在武器線上（刀類只算刀柄：刀鐔往柄尾 0.45 倍刀身，到刀鐔前 0.03）的手套就是握著的手。
+    # 回傳遊戲那一側的手（鏡像片的右手是遊戲的左手）；看不到兩隻手套時回傳 None，照舊用手腕判。
+    hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
+    h_, s_, v_ = hsv[..., 0].astype(np.int16), hsv[..., 1], hsv[..., 2]
+    red = (((h_ <= 8) | (h_ >= 172)) & (s_ >= 150) & (v_ >= 70))
+    blue = ((h_ >= 100) & (h_ <= 128) & (s_ >= 130) & (v_ >= 50))
+    need = 0.0015 * bh * bh
+    if red.sum() < need or blue.sum() < need:
+        return None
+    e0, e1 = (np.asarray(e_, np.float64) for e_ in line['ends'])
+    if blade and sdir is not None:
+        ha = heading(tuple(e0), tuple(e1))
+        tp, bp = (e1, e0) if min(abs(ha - sdir) % 360.0, 360.0 - abs(ha - sdir) % 360.0) <= 90.0 else (e0, e1)
+        e0, e1 = bp - 0.45 * (tp - bp), bp + 0.03 * (tp - bp)   # 只算刀柄：手套壓在刀身上（張開的手掌）不算握（佐佐木 Idle／Cast 重拍）
+    u = e1 - e0
+    uu = max(float(u @ u), 1e-9)
+    out = {}
+    for side, m in (('r', red), ('l', blue)):
+        ys, xs = np.nonzero(m)
+        pts = np.stack([xs, ys], 1).astype(np.float64)
+        t = np.clip((pts - e0) @ u / uu, 0.0, 1.0)
+        d = np.linalg.norm(pts - (e0 + t[:, None] * u), axis=1)
+        # 握著＝手套包住一段柄：貼在線上（0.02 框高內）的手套沿柄蓋住 20% 以上。張開的手掌貼在刀鐔旁只蓋到一點點。
+        near = d < 0.02 * bh
+        out[side] = round(len(set(np.floor(t[near] * 20).astype(int).tolist())) / 20.0, 2) if near.any() else 0.0
+    on = [s2 for s2, f in out.items() if f >= 0.2]
+    if mirror:
+        on = ['l' if x == 'r' else 'r' for x in on]
+    return {'hands': sorted(on), 'px': out}
+
+
 def fist_runs(img, e0, e1):
     # Where along the picture's line (0 at e0, 1 at e1) something other than the weapon covers it: the Lab colour of a
     # 5 px band against the line's median, over max(25, 3x its median) for 3 px or more, ends (3%) left out.
@@ -1288,6 +1321,7 @@ for k in picks:
     # other is clearly off it; game: the hand bone the weapon hangs on. A source held by one hand
     # only, and that hand not on the game's weapon, fails the frame. Two hands on it on either side leave it be.
     hold_src = hold_game = None
+    glove = None
     fists_t = hands_game_t = None
     hand_wrong = False
     weapon_free = False
@@ -1349,6 +1383,11 @@ for k in picks:
                     hold_src = [_ds[0][1]] if _ds[1][0] > max(2.5 * _ds[0][0], 0.40 * _bh) else sorted(s_ for _, s_ in _ds)
                 else:
                     hold_src = []
+        _gb = (float(FB[round(source_frame30(k)), 3] - FB[round(source_frame30(k)), 1])
+               if FB is not None and round(source_frame30(k)) < len(FB) else None)
+        glove = glove_hold(frame, line, sdir, _gb, _hero_weapon(a.hero) in ('katana', 'nodachi', 'tanto')) if _gb else None
+        if glove is not None:
+            hold_src = glove['hands']
         _bn = armed[str(k)].get('bones') or {}
         if all(h_ in _bn for h_ in ('hand_r', 'hand_l')):
             # Each game hand's place along the weapon (0 at min_x, 1 at max_x), for the hands' spacing against the fists.
@@ -1429,7 +1468,7 @@ for k in picks:
                  'hand_height_off': None if hh_off is None else round(hh_off, 3), 'hand_height_bad': hand_low,
                  'arm_raise_source_deg': None if arm_src is None else round(arm_src, 1), 'arm_raise_game_deg': None if arm_game is None else round(arm_game, 1),
                  'arm_raise_off_deg': None if arm_off is None else round(arm_off, 1), 'blend_pose_off': blend_eye,
-                 'holding_hands_source': hold_src, 'holding_hands_game': hold_game, 'fists_source_t': fists_t, 'hands_game_t': hands_game_t, 'holding_hand_wrong': hand_wrong, 'weapon_free_source': weapon_free,
+                 'holding_hands_source': hold_src, 'holding_hands_game': hold_game, 'fists_source_t': fists_t, 'hands_game_t': hands_game_t, 'holding_hand_wrong': hand_wrong, 'weapon_free_source': weapon_free, 'glove_hold': glove,
                  'left_hilt_off': left_hilt_off, 'left_off_hilt': left_off_hilt,
                  'game_deg': None if ga is None else round(ga, 1), 'diff_deg': None if d is None else round(d, 1), 'status': status,
                  'limit_deg': round(lim, 1), 'diff_min_deg': None if lo is None else round(lo, 1), 'diff_max_deg': None if hi is None else round(hi, 1),
