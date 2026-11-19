@@ -2389,9 +2389,9 @@ mod ability_cue_projection_tests {
     #[test]
     fn a_hidden_status_look_reaches_its_owner_team_only() {
         use crate::runtime::buff_visual_state::{BuffVisualState,SCHEMA_ID};
-        // vfx inventory batch 26: a hidden status with a cue has a cue-only buff, never public.
-        let Some(look)=(1..u16::MAX).map(omoba_template_ids::BuffId).find(|id|omoba_template_ids::buff_is_cue_only(*id)) else {return;};
-        assert!(!omoba_template_ids::buff_is_public(look),"a cue-only buff is never public");
+        // vfx inventory batch 26: a hidden status with a cue has a cue-only buff, not public (one exception below).
+        let Some(look)=(1..u16::MAX).map(omoba_template_ids::BuffId)
+            .find(|id|omoba_template_ids::buff_is_cue_only(*id)&&!omoba_template_ids::buff_is_public(*id)) else {return;};
         let stun=omoba_template_ids::buff_by_name("stun").unwrap();
         let state=BuffVisualState(vec![(stun.raw(),1024),(look.raw(),2048)]);
         let public=BuffVisualState(vec![(stun.raw(),1024)]).encode().unwrap();
@@ -2401,6 +2401,43 @@ mod ability_cue_projection_tests {
             (SCHEMA_ID,state.encode().unwrap())]);
         assert_eq!(team_safe_components(&bytes,1).get(&SCHEMA_ID),Some(&state.encode().unwrap()),"the owner team gets the look");
         assert_eq!(team_safe_components(&bytes,2).get(&SCHEMA_ID),Some(&public),"the other team never does");
+    }
+
+    #[test]
+    fn only_the_seal_flame_is_a_public_cue_only_look() {
+        // 使用者 2026-11-19（島左近封火要顯示）: a35e_seal's flame is the one hidden status every team sees; every other
+        // hidden status with a cue stays with the unit's own team (status_buffs.lua CUE_ONLY_PUBLIC).
+        let public:Vec<_>=(1..u16::MAX).map(omoba_template_ids::BuffId)
+            .filter(|id|omoba_template_ids::buff_is_cue_only(*id)&&omoba_template_ids::buff_is_public(*id)).collect();
+        let seal=omoba_template_ids::buff_by_name("a35e_seal").expect("a35e_seal has a cue-only buff");
+        assert!(omoba_template_ids::buff_is_cue_only(seal),"the seal draws no icon");
+        assert_eq!(public,vec![seal],"no other hidden status became public");
+    }
+
+    #[test]
+    fn the_seal_flame_reaches_every_team_and_other_hidden_looks_do_not() {
+        use crate::runtime::buff_visual_state::{BuffVisualState,SCHEMA_ID};
+        let seal=omoba_template_ids::buff_by_name("a35e_seal").expect("a35e_seal has a cue-only buff");
+        let stun=omoba_template_ids::buff_by_name("stun").unwrap();
+        let others:Vec<_>=(1..u16::MAX).map(omoba_template_ids::BuffId)
+            .filter(|id|omoba_template_ids::buff_is_cue_only(*id)&&*id!=seal).collect();
+        assert!(!others.is_empty());
+        // a look state lists its buffs by id
+        let sorted=|mut entries:Vec<(u16,i64)>|{entries.sort_by_key(|entry|entry.0);BuffVisualState(entries)};
+        let public=sorted(vec![(stun.raw(),1024),(seal.raw(),2048)]).encode().unwrap();
+        // every other hidden status with a cue, one at a time on the unit with the seal: an enemy hero (owner 7)
+        // and a creep (no owner); the other team gets the stun and the seal flame, never that look
+        for other in &others {
+            let state=sorted(vec![(stun.raw(),1024),(seal.raw(),2048),(other.raw(),512)]);
+            for owner in [7,0] {
+                let bytes=crate::runtime::encode_disclosed_baseline(&[
+                    (crate::runtime::DEMO_RENDER_COMPONENT_SCHEMA_ID,crate::runtime::encode_demo_render_state(
+                        crate::runtime::DemoRenderState {x_raw:0,y_raw:0,team_id:1,kind:1,owner_player_id:owner})),
+                    (SCHEMA_ID,state.encode().unwrap())]);
+                assert_eq!(team_safe_components(&bytes,2).get(&SCHEMA_ID),Some(&public),
+                    "owner {owner}, look {}: the other team sees the seal flame and not the other hidden look",other.raw());
+            }
+        }
     }
 
     #[cfg(feature="kcp")]

@@ -77,10 +77,15 @@ return function(ctx)
     end
     for _, id in ipairs(sorted_keys(item_texts or {})) do add(item_texts[id].statuses) end
     -- A `hidden` status with a look of its own (`cue`) gets a cue-only entry, after every other buff so
-    -- no existing buff id moves (vfx inventory batch 26). Never public, whatever its `reveal`: only the
+    -- no existing buff id moves (vfx inventory batch 26). Not public, whatever its `reveal` (but see CUE_ONLY_PUBLIC): only the
     -- unit's own team receives it (buff_visual_state); the HUD draws no icon for it (status-cues-v1.json
     -- `cue_only`); the renderer plays its cue while it lasts. An attack orb's key (attack_orb:<ability>) is a status
     -- look too since 2026-11-16 (稻姬 蠍毒箭: the front end plays fx_swing_<cue> for its attacks while it lasts).
+    -- The one exception (使用者 2026-11-19：島左近封火要顯示): 島左近's seal lands on an enemy, so with the rule above
+    -- its flame (a35e_seal_flame) showed only to the sealed unit's team, never to his own, and on a creep to nobody.
+    -- It is public: every team that sees the unit plays the flame; still no icon (cue_only). Every other hidden
+    -- status keeps the rule (omoba-core team_projector tests).
+    local CUE_ONLY_PUBLIC = { a35e_seal = true }
     local function add_cue_only(statuses)
       for _, s in ipairs(statuses or {}) do
         local key = s.runtime_id or s.id
@@ -89,7 +94,8 @@ return function(ctx)
         if s.visibility == "hidden" and type(cue) == "string"
           and not taken_id[s.id] and not taken_key[key] then
           taken_id[s.id], taken_key[key] = true, true
-          out[#out + 1] = { id = s.id, display_name = s.id, runtime_id = key, ue = { native_only = true }, cue_only = true }
+          out[#out + 1] = { id = s.id, display_name = s.id, runtime_id = key, ue = { native_only = true }, cue_only = true,
+            public = CUE_ONLY_PUBLIC[s.id] or nil }
         end
       end
     end
