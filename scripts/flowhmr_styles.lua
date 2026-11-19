@@ -78,7 +78,11 @@ M.STRIKE_TURN_TRIM={date_masamune={attack_3=-32,critical_2=-17},hattori_hanzo={c
   -- 2026-11-16 Grok 重拍後重量（retarget two_hand_lines 的槍偏航，伊達 R 曳光與槍口差約 90 px）：開槍時槍朝正前方。
   saika_magoichi={critical_3=84,attack=-46,attack_3=-46,aim_attack=21,stage_attack=-45,stage_volley=-46},murakami_yoshikiyo={critical=41,attack_2=-22},
   -- 2026-11-19 巡檢：佐佐木 critical_3 contact 1.1 s 揮擊偏 17°（原片在同一格只偏 2～3°，差在英雄骨架與握法）。
-  sasaki_kojiro={critical_3=-17}}
+  sasaki_kojiro={critical_3=-17},
+  -- 2026-11-20 協調者：伊達沒開 R 時借淺井的 Critical2（同一份 bake），HeroBodyFacesFront 伊達 19°、淺井剛好在 16° 內；
+  -- 兩位英雄在出手格的揮擊方向只差 1～3°（diag 骨架量），所以修在淺井這支 bake 上。date_masamune 的 critical_2=-17 是伊達自己的片
+  -- （11-15），遊戲已不用。
+  asai_nagamasa={critical_2=-9}}
 M.FACE_POLE={great_spear=true,cross_spear=true,naginata=true}
 -- 左右手不同顏色的手套（使用者 2026-11-19「左右手帶不同顏色的手套」）：追蹤用手套顏色分辨哪隻手拿武器。紅、藍和灰衣服、
 -- 灰背景、綠刀身、洋紅刀尖、木色都分得開；刀尖或武器改色時不要用紅、藍。flowhmr_hero_set.lua person／run_prompt 加在拿武器的人身上。
