@@ -44,6 +44,7 @@ ap.add_argument('--reversal', type=float, default=0.15, help='other clips: share
 ap.add_argument('--kind', choices=('auto', 'line', 'bow'), default='auto', help='bow: a curved bow split by the hand, the arrow left out')
 ap.add_argument('--gross', type=float, default=30.0, help='a difference over this from FlowHMR view fails, never undecided (巡檢 2026-11-17)')
 ap.add_argument('--tip-short', type=float, default=0.25, help='a picture line shorter than this share of the clip whole line (90th percentile, times sin of the view) is a piece of the weapon: the painted tip does not pick its tip end')
+ap.add_argument('--view-run', type=int, default=3, help='this many checked frames in a row matching only from some view (pass_view, view_sensitive), two of them over --limit from FlowHMR view, fail the clip (巡檢 2026-11-19)')
 ap.add_argument('--interp-gap', type=float, default=30.0, help='two source frames a retimed frame falls between this far apart: looked at, not passed (巡檢 2026-11-19)')
 ap.add_argument('--blend-arm', type=float, default=40.0, help='inside the start blend: an arm raise off by more is looked at (巡檢 2026-11-19)')
 ap.add_argument('--blend-hand', type=float, default=0.24, help='inside the start blend: a hand height off by more (head heights) is looked at (巡檢 2026-11-19)')
@@ -1114,6 +1115,7 @@ for k in picks:
     # The view is known to within about +-20 degrees (the silhouettes cannot tell finer, 2026-11-17): the difference over
     # that range decides; a frame that passes from some views and fails from others is left undecided.
     lo = hi = d
+    spread_g = []
     # A prop near the line of sight turns on screen by about its 3D turn / sin(view): the screen limit is the 3D limit so
     # scaled by the farther of the two views (both must be near: a game end on against a source across is a real miss, 本多
     # Strongest 27), up to --gross (katana-mocap 2026-11-18, 佐佐木 Critical 0: game 25°, source
@@ -1127,7 +1129,8 @@ for k in picks:
             c_ = turned(cam, t)
             q0, q1 = project(armed[str(k)]['min_x'], c_), project(armed[str(k)]['max_x'], c_)
             if q0 and q1:
-                spread.append(diff(sa, angle(q0, q1)))
+                spread_g.append(angle(q0, q1))
+                spread.append(diff(sa, spread_g[-1]))
         lo, hi = min(spread), max(spread)
     if use_track:
         status = 'pass' if hi <= lim else ('fail' if lo > lim else 'view_sensitive')
@@ -1166,11 +1169,20 @@ for k in picks:
         status = 'interp_check'
     # 半格之內 (巡檢 2026-11-19): with the two source frames within --interp-gap, the game within the limit of either of
     # them passes too; half a frame (about 16 ms) is not to be seen, and the retime's place between them is not exact.
-    interp_near = bool(interp_gap is not None and interp_gap <= a.interp_gap and ga is not None and not end_on and not tip_reversed
-                       and status in ('fail', 'view_sensitive')
-                       and min(diff(interp[1][1], ga), diff(interp[2][1], ga)) <= lim)
+    # The neighbour is judged as a frame is (巡檢 2026-11-19, 佐佐木 Critical2 21: 20 degrees off at FlowHMR's view, 5-34 over
+    # +-20, passed outright on a neighbour 14.9 off at that one view): within the limit from every view it passes, from
+    # FlowHMR's view only it is pass_view, a soft frame.
+    interp_near = None
+    if (interp_gap is not None and interp_gap <= a.interp_gap and ga is not None and not end_on and not tip_reversed
+            and status in ('fail', 'view_sensitive')):
+        for nb_ in (interp[1][1], interp[2][1]):
+            if diff(nb_, ga) > lim:
+                continue
+            nb_st = 'pass' if spread_g and max(diff(nb_, g_) for g_ in spread_g) <= lim else 'pass_view'
+            if interp_near != 'pass':
+                interp_near = nb_st
     if interp_near:
-        status = 'pass'
+        status = interp_near
     wr_ = wrist(armed[str(k)]['bones']) if armed[str(k)].get('bones') else None
     wrist_bad = bool(wr_ and (wr_[0] > a.wrist_bend or wr_[1] > a.wrist_twist))
     face = bow_face(armed[str(k)]) if KIND == 'bow' else None
@@ -2011,6 +2023,21 @@ if len(soft) <= a.soft_max * _judged + 1e-9 and len(_unver) > a.soft_max * _judg
     reasons.append(f"未確認格（軟格＋待確認）{len(_unver)} 格，超過 {a.soft_max:.0%}（{_unver}），要人工看並排影片或修追蹤")
 # 身體姿勢: two checked frames in a row body_bad fail the clip (the start's ease from the idle is not judged).
 _bb = [r['clip_frame'] for r in rows if r.get('body_bad')]
+# 連續視角下才對上 (巡檢 2026-11-19, 佐佐木 Critical2 21-30: the blade 20 degrees flatter than the source for 0.4 s, each
+# frame soft, 4 of 21 under the share): --view-run checked frames in a row that match only from some view, two of them
+# over --limit from FlowHMR's own view, are a stretch the eye sees, not a view estimate off on one frame. Soft runs
+# within the limit at FlowHMR's view (真田 Death, a blade near the lens) are left to the share.
+_vr, _cur = [], []
+for r in rows + [None]:
+    if r is not None and r['status'] in ('pass_view', 'view_sensitive'):
+        _cur.append(r)
+        continue
+    if len(_cur) >= a.view_run and sum(1 for r_ in _cur if r_['diff_deg'] is not None and r_['diff_deg'] > a.limit) >= 2:
+        _vr += [r_['clip_frame'] for r_ in _cur]
+    _cur = []
+summary['view_run_frames'] = _vr
+if _vr:
+    reasons.append(f"連續 {a.view_run} 格以上只在視角下對上、其中兩格以上在 FlowHMR 視角差超過 {a.limit:.0f}°（{_vr}），刀角在這段持續偏離原片，要修動作")
 _bb_run = [r['clip_frame'] for i, r in enumerate(rows) if r.get('body_bad') and any(0 <= j < len(rows) and rows[j].get('body_bad') for j in (i - 1, i + 1))]
 summary['body_bad_frames'] = _bb
 summary['body_checked'] = sum(1 for r in rows if r.get('body_pic'))
