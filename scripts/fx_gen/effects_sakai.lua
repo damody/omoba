@@ -47,7 +47,7 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_a05w_surge",
-      comment = "A05 Q each hit, on him: dark under-glow, red chest pulse, red streaks shooting up, embers; 0.35 s, small.",
+      comment = "A05 Q each hit, on him: dark under-glow, red chest pulse, short red streaks, orange-gold fist flare with a core, embers; 0.35 s.",
       props = { "Color Tint = (1.0, 0.2, 0.1, 1.0)" },
       dur = 0.5,
       bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 360.0)",
@@ -56,12 +56,17 @@ return function(E)
           sort = -1, from = 80, to = 95, color = ("float4(0.12, 0.02, 0.02, 0.45 * %s)"):format(fade) }),
         L.glow({ name = "NE_Pulse", comment = "Red pulse 50 -> 100 cm at the chest, 0.15 s: the burst's peak.", material = "gen_alice_glow", life = 0.15, z = 100, camera = 40,
           from = 50, to = 100, color = c(RED, 0.45, fade) }),
-        L.sparks({ name = "NE_Surge", comment = "12 red streaks shooting up off him.", count = 12, shape = "ring", radius = 30, z = 60, speed = { 20, 60 }, up = 560, drag = 2.0,
-          life = { 0.22, 0.34 }, size = { 14, 110 }, color = c(RED, 0.6, fade), camera = 30 }),
+        -- batch115 (b114 acceptance 輕: streaks the colour of his Q aura, the fist flare a small orange dot): the streaks
+        -- shorter so the fist is the focus.
+        L.sparks({ name = "NE_Surge", comment = "8 short red streaks shooting up off him.", count = 8, shape = "ring", radius = 30, z = 60, speed = { 20, 60 }, up = 360, drag = 2.0,
+          life = { 0.16, 0.24 }, size = { 12, 60 }, color = c(RED, 0.6, fade), camera = 30 }),
         -- r2 (b114 1:1: the surge on his body read as his Q aura, red on red): the blow itself, out at his fist toward the foe
-        -- (the system faces the cue's target): ray flare 70 -> 130 cm, 0.14 s, turned at random.
-        L.glow({ name = "NE_Fist", comment = "Red ray flare 70 -> 130 cm at his fist, 60 cm toward the foe, 0.14 s: the blow's peak.", material = "gen_flare_rays", life = 0.14, x = 60, z = 100,
-          camera = 50, from = 70, to = 130, spin = true, color = c(RED, 0.55, fade) }),
+        -- (the system faces the cue's target). batch115: twice as big (140 -> 260 cm), orange-gold apart from the red aura,
+        -- with a bright core.
+        L.glow({ name = "NE_Fist", comment = "Orange-gold ray flare 140 -> 260 cm at his fist, 60 cm toward the foe, 0.16 s: the blow's peak.", material = "gen_flare_rays", life = 0.16, x = 60, z = 100,
+          camera = 50, from = 140, to = 260, spin = true, color = ("float4(1.1, 0.42, 0.06, %s)"):format(fade) }), -- r3 (b115b raw 130-133: r2 1.75/0.8/0.18 still pale yellow): lower, so the tonemapper keeps the orange
+        L.glow({ name = "NE_FistCore", comment = "Pale gold core 45 -> 30 cm at the fist, 0.08 s.", material = "gen_alice_glow", life = 0.08, x = 60, z = 100,
+          camera = 55, from = 45, to = 30, color = ("float4(1.3, 0.75, 0.25, %s)"):format(fade) }),
         L.sparks({ name = "NE_Embers", comment = "5 orange embers flicked off.", count = 5, z = 100, radius = 15, speed = { 120, 260 }, up = 80, drag = 3.0, life = { 0.2, 0.35 },
           size = { 4, 10 }, material = "gen_alice_spark", color = c(FIRE, 0.55, fade), camera = 40 }),
       },

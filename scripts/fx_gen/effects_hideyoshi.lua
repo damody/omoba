@@ -156,4 +156,32 @@ return function(E)
       },
     })
   end
+  -- batch115 (2026-11-20): placeholder fixes (scripts/cue_placeholder_scan.lua).
+  -- `a28r_gesture` (R 沼澤 cast, on 秀吉; batch115: no effect, the white placeholder disc). Calling the swamp up
+  -- (strength 2; the swamp stays NS_gen_a28r_swamp at the point): a dark mud under-glow, a sun-gold flash at his
+  -- raised hand 50 -> 110 cm, 6 mud drops falling off it and a gold glint; 0.3 s. Every channel <= 1.8.
+  E.a28r_beckon = function(L)
+    local fade = L.FADE
+    return L.system({
+      name = "NS_gen_a28r_beckon",
+      comment = "A28 R swamp cast, on him: dark mud under-glow, sun-gold hand flash, falling mud drops, glint; 0.3 s, lean.",
+      props = { "Color Tint = (0.6, 0.55, 0.25, 1.0)" },
+      dur = 0.45,
+      bounds = "box(-160.0, -160.0, -20.0, 160.0, 160.0, 280.0)",
+      emitters = {
+        L.glow({ name = "NE_Dark", comment = "Dark under-glow 110 cm, 0.25 s.", material = "gen_alice_dark", life = 0.25, z = 110, camera = 30, sort = -1, from = 90, to = 110,
+          color = ("float4(0.08, 0.06, 0.02, 0.45 * %s)"):format(fade) }),
+        -- r2 (b115 raw 435-437: a small gold dot under the shared cast flash): bigger, a deeper sun orange, a ray flare.
+        L.glow({ name = "NE_Flash", comment = "Sun-orange flash 80 -> 150 cm at his raised hand, 0.2 s.", material = "gen_alice_glow", life = 0.2, z = 130, camera = 45, from = 80, to = 150, x = 25,
+          color = ("float4(1.75, 1.05, 0.22, 1.0 * %s)"):format(fade) }),
+        L.glow({ name = "NE_Rays", comment = "Sun ray flare 70 -> 130 cm, turned at random, 0.14 s.", material = "gen_flare_rays", life = 0.14, z = 130, camera = 50, from = 70, to = 130, x = 25, spin = true,
+          color = ("float4(1.75, 1.2, 0.3, 0.9 * %s)"):format(fade) }),
+        L.sparks({ name = "NE_Mud", comment = "6 mud drops shaken off, falling.", count = 6, z = 140, radius = 20, speed = { 60, 140 }, up = -200, drag = 1.0,
+          life = { 0.2, 0.32 }, size = { 5, 14 }, material = "gen_alice_spark", color = ("float4(0.75, 0.6, 0.28, 0.9 * %s)"):format(fade), camera = 40 }),
+        L.glow({ name = "NE_Glint", comment = "Gold glint 35 cm, 0.08 s: the peak.", material = "gen_alice_star4", life = 0.08, z = 140, camera = 50, from = 35, to = 25, x = 25, spin = true,
+          color = ("float4(1.75, 1.35, 0.45, 1.0 * %s)"):format(fade) }),
+      },
+    })
+  end
+
 end

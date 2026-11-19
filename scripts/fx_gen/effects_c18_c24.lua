@@ -107,23 +107,33 @@ return function(E)
   -- dark under-glow and two thin steel-blue streaks crossing (his two swords) with a glint, 0.25 s; at the foe a small
   -- steel-blue crossed cut, chips and a dark under-glow, 0.3 s. Steel blue under 1.8 (c21 is in hdr_check.CAPPED).
   local function f4(col, k, a) return ("float4(%s, %s, %s, %s)"):format(col[1] * k, col[2] * k, col[3] * k, a) end
+  -- batch115 (b114 acceptance 輕: the critical read as a flat pale-blue star, not two swords crossing): two thin
+  -- saturated steel-blue cut lines crossed at +-35 deg on the screen, a small white core where they meet; no star.
+  local function twin_cross(L, fade, z, len, w)
+    local e = {}
+    for i, rot in ipairs({ 35, -35 }) do
+      e[i] = L.emitter({ name = "NE_Cut" .. i, comment = ("Steel-blue cut line %d x %d cm at %d deg, 0.16 s."):format(len, w, rot), material = "gen_shape_streak", life = 0.16,
+        count = 1, camera = 45, spawn = { L.pos(0, 0, z), ("float Particles.SpriteRotation = %d.0;"):format(rot) },
+        update = { L.size(("lerp(%s, %s, Particles.NormalizedAge)"):format(len * 0.7, len), w), L.color(f4(STEEL_BLUE, 0.95, fade)) } })
+    end
+    e[3] = L.glow({ name = "NE_Core", comment = "White core 22 cm where the cuts cross, 0.07 s.", material = "gen_alice_glow", life = 0.07, z = z, camera = 50, from = 22, to = 16,
+      color = ("float4(1.5, 1.6, 1.75, %s)"):format(fade) })
+    return e
+  end
   E.c21r_twin = function(L)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_c21r_twin",
-      comment = "C21 passive critical, on him: dark under-glow, two crossing steel-blue streaks, glint; 0.25 s, lean.",
+      comment = "C21 passive critical, on him: dark under-glow, two steel-blue cut lines crossed, white core, chips; 0.25 s, lean.",
       props = { "Color Tint = (0.8, 0.87, 0.97, 1.0)" },
       dur = 0.4,
       bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 240.0)",
       emitters = {
         L.glow({ name = "NE_Dark", comment = "Dark under-glow 90 cm, 0.2 s.", material = "gen_alice_dark", life = 0.2, z = 100, camera = 30, sort = -1, from = 85, to = 95,
           color = ("float4(0.02, 0.04, 0.08, 0.4 * %s)"):format(fade) }),
-        L.glow({ name = "NE_Cross", comment = "Two crossing streaks (his two swords) 70 -> 110 cm, turned at random, 0.16 s.", material = "gen_cut_cross", life = 0.16, z = 105, camera = 45,
-          from = 70, to = 110, spin = true, color = f4(STEEL_HUE, 0.75, fade) }),
-        L.glow({ name = "NE_Glint", comment = "Glint 40 cm at the crossing, 0.08 s: the peak.", material = "gen_alice_star4", life = 0.08, z = 105, camera = 50, from = 40, to = 30, spin = true,
-          color = f4(STEEL_BLUE, 0.8, fade) }),
         L.sparks({ name = "NE_Chips", comment = "5 steel chips.", count = 5, z = 105, radius = 10, speed = { 150, 300 }, up = 40, drag = 3.0, life = { 0.12, 0.22 }, size = { 3, 14 },
           color = f4(STEEL_HUE, 0.8, fade), camera = 45 }),
+        table.unpack(twin_cross(L, fade, 105, 120, 10)),
       },
     })
   end
@@ -131,19 +141,16 @@ return function(E)
     local fade = L.FADE
     return L.system({
       name = "NS_gen_c21r_crit",
-      comment = "C21 passive critical, at the foe: dark under-glow, steel-blue crossed cut, glint, chips; 0.3 s, lean.",
+      comment = "C21 passive critical, at the foe: dark under-glow, two steel-blue cut lines crossed, white core, chips; 0.3 s, lean.",
       props = { "Color Tint = (0.8, 0.87, 0.97, 1.0)" },
       dur = 0.45,
       bounds = "box(-160.0, -160.0, -20.0, 160.0, 160.0, 240.0)",
       emitters = {
         L.glow({ name = "NE_Dark", comment = "Dark under-glow 110 cm, 0.25 s.", material = "gen_alice_dark", life = 0.25, z = 100, camera = 30, sort = -1, from = 100, to = 115,
           color = ("float4(0.02, 0.04, 0.08, 0.45 * %s)"):format(fade) }),
-        L.glow({ name = "NE_Cut", comment = "Crossed cut 100 -> 130 cm, turned at random, 0.18 s.", material = "gen_cut_cross", life = 0.18, z = 100, camera = 45, from = 100, to = 130, spin = true,
-          color = f4(STEEL_HUE, 0.8, fade) }),
-        L.glow({ name = "NE_Glint", comment = "Glint 50 cm, 0.08 s: the peak.", material = "gen_alice_star4", life = 0.08, z = 100, camera = 50, from = 50, to = 35, spin = true,
-          color = f4(STEEL_BLUE, 0.85, fade) }),
         L.sparks({ name = "NE_Chips", comment = "8 steel chips.", count = 8, z = 100, radius = 12, speed = { 220, 420 }, up = 60, drag = 3.0, life = { 0.15, 0.28 }, size = { 4, 18 },
           color = f4(STEEL_HUE, 0.85, fade), camera = 45 }),
+        table.unpack(twin_cross(L, fade, 100, 150, 12)),
       },
     })
   end
@@ -206,4 +213,31 @@ return function(E)
     star = { mat = "gen_sigil", size = 160, spin = true }, dur = 0.8 }) end
   E.c24t_burst = function(L) return K.burst(L, { v76 = K.v(V_C24, { ult = true }), name = "NS_gen_c24t_burst", comment = "C24 T last life: jade column, crossed cuts, flash, 0.7 s. No ring (vfx shape inventory 2026-11-12).", tint = T_JADE,
     col = JADE, column = { w = 100, h = 420, life = 0.3 }, star = { mat = "gen_cut_cross", size = 240 }, flash = 220, dur = 0.9 }) end
+  -- batch115 (2026-11-20): placeholder fixes (scripts/cue_placeholder_scan.lua).
+  -- `c23t_swap_gesture` (T life swap, on 清正; batch115: no effect, the white placeholder disc). The blood traded
+  -- (strength 2): a dark under-glow, two crimson crescents turning against each other 100 -> 140 cm, 8 blood drops
+  -- and a crimson core; 0.35 s. c23 is in hdr_check.CAPPED.
+  E.c23t_swap = function(L)
+    local fade = L.FADE
+    return L.system({
+      name = "NS_gen_c23t_swap",
+      comment = "C23 T life swap, on him: dark under-glow, two crimson crescents, blood drops, core; 0.35 s, lean.",
+      props = { "Color Tint = (0.87, 0.08, 0.1, 1.0)" },
+      dur = 0.5,
+      bounds = "box(-160.0, -160.0, -20.0, 160.0, 160.0, 280.0)",
+      emitters = {
+        L.glow({ name = "NE_Dark", comment = "Dark under-glow 120 cm, 0.25 s.", material = "gen_alice_dark", life = 0.25, z = 100, camera = 30, sort = -1, from = 100, to = 120,
+          color = ("float4(0.07, 0.0, 0.01, 0.5 * %s)"):format(fade) }),
+        L.glow({ name = "NE_Arc1", comment = "Crimson crescent 100 -> 140 cm, turned at random, 0.24 s.", material = "gen_crescent", life = 0.24, z = 100, camera = 45, from = 100, to = 140, spin = true,
+          color = ("float4(1.75, 0.17, 0.2, 0.85 * %s)"):format(fade) }),
+        L.glow({ name = "NE_Arc2", comment = "Second crimson crescent 140 -> 100 cm, turned at random, 0.24 s.", material = "gen_crescent", life = 0.24, z = 100, camera = 45, from = 140, to = 100, spin = true,
+          color = ("float4(1.75, 0.17, 0.2, 0.7 * %s)"):format(fade) }),
+        L.glow({ name = "NE_Core", comment = "Crimson core 50 -> 30 cm, 0.1 s.", material = "gen_alice_glow", life = 0.1, z = 100, camera = 50, from = 50, to = 30,
+          color = ("float4(1.75, 0.3, 0.3, 1.0 * %s)"):format(fade) }),
+        L.sparks({ name = "NE_Drops", comment = "8 blood drops.", count = 8, z = 100, radius = 15, speed = { 120, 260 }, up = 80, drag = 2.0,
+          life = { 0.18, 0.3 }, size = { 4, 14 }, material = "gen_alice_spark", color = ("float4(1.6, 0.2, 0.25, 0.85 * %s)"):format(fade), camera = 40 }),
+      },
+    })
+  end
+
 end

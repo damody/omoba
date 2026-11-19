@@ -135,4 +135,27 @@ return function(E)
       },
     })
   end
+  -- batch115 (2026-11-20): placeholder fixes (scripts/cue_placeholder_scan.lua).
+  -- `c08r_cast_gesture` (R hook wind-up, on 段藏; batch115: no effect, the white placeholder disc). The hook swung back
+  -- before the throw (strength 2; the chain stays NS_gen_c08r_chain): a dark under-glow, a dusk-violet glow drawn in
+  -- 120 -> 60 cm and a steel glint at his hand; 0.3 s. c08 is in hdr_check.CAPPED.
+  E.c08r_windup = function(L)
+    local fade = L.FADE
+    return L.system({
+      name = "NS_gen_c08r_windup",
+      comment = "C08 R hook wind-up, on him: dark under-glow, dusk glow drawn in, steel glint at the hand; 0.3 s, lean.",
+      props = { "Color Tint = (0.47, 0.27, 0.73, 1.0)" },
+      dur = 0.45,
+      bounds = "box(-160.0, -160.0, -20.0, 160.0, 160.0, 280.0)",
+      emitters = {
+        L.glow({ name = "NE_Dark", comment = "Dark under-glow 105 cm, 0.25 s.", material = "gen_alice_dark", life = 0.25, z = 110, camera = 30, sort = -1, from = 90, to = 105,
+          color = ("float4(0.03, 0.02, 0.06, 0.45 * %s)"):format(fade) }),
+        L.glow({ name = "NE_Gather", comment = "Dusk-violet glow drawn in 120 -> 60 cm, 0.25 s.", material = "gen_alice_glow", life = 0.25, z = 110, camera = 40, from = 120, to = 60,
+          color = ("float4(1.0, 0.55, 1.6, 0.6 * %s)"):format(fade) }),
+        L.glow({ name = "NE_Glint", comment = "Steel glint 35 cm at his hand, 0.1 s.", material = "gen_alice_star4", life = 0.1, z = 120, camera = 50, from = 35, to = 25, x = 30, spin = true,
+          color = ("float4(1.4, 1.5, 1.75, 1.0 * %s)"):format(fade) }),
+      },
+    })
+  end
+
 end

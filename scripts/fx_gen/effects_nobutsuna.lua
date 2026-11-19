@@ -25,9 +25,11 @@ return function(E)
         L.glow({ name = "NE_Dark", comment = "Dark under-glow 90 cm, 0.22 s.", material = "gen_alice_dark", life = 0.22, z = 105, camera = 30, sort = -1, from = 90, to = 85,
           color = ("float4(0.02, 0.04, 0.08, 0.45 * %s)"):format(fade) }),
         -- r2 (b114c raw 576-577: the flash over his chest read as a plain white blob, method 7.6 rule 7): dimmer and bluer.
-        L.glow({ name = "NE_Flash", comment = "Azure parry flash 60 -> 100 cm, 0.12 s: the peak.", material = "gen_alice_star4", life = 0.12, z = 110, camera = 50, from = 60, to = 100, spin = true,
+        -- batch115 (b114 acceptance 輕: the azure was lost under the hit flash and his E drink glow, all on his chest): the
+        -- flash and the arc 40 cm forward, out on his blade, off the struck point.
+        L.glow({ name = "NE_Flash", comment = "Azure parry flash 60 -> 100 cm, 40 cm forward on the blade, 0.12 s: the peak.", material = "gen_alice_star4", life = 0.12, x = 40, z = 110, camera = 50, from = 60, to = 100, spin = true,
           color = ("float4(0.35, 0.75, 1.5, %s)"):format(fade) }),
-        L.glow({ name = "NE_Arc", comment = "Thin parry arc 90 -> 120 cm, turned at random, 0.16 s.", material = "gen_crescent", life = 0.16, z = 110, camera = 45, from = 90, to = 120, spin = true,
+        L.glow({ name = "NE_Arc", comment = "Thin parry arc 90 -> 120 cm, 40 cm forward, turned at random, 0.16 s.", material = "gen_crescent", life = 0.16, x = 40, z = 110, camera = 45, from = 90, to = 120, spin = true,
           color = c(SWORD, 0.5, fade) }),
         L.sparks({ name = "NE_Chips", comment = "5 silver chips.", count = 5, z = 110, radius = 10, speed = { 150, 300 }, up = 40, drag = 3.0, life = { 0.12, 0.22 }, size = { 3, 14 },
           color = c(SWORD, 0.55, fade), camera = 45 }),

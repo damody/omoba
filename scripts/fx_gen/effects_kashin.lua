@@ -200,4 +200,17 @@ return function(E)
       },
     })
   end
+  -- batch115 (2026-11-20): placeholder fixes (scripts/cue_placeholder_scan.lua).
+  -- `c16r_exorcism_sound` (R 行空魂 on 居士 while the souls wander; batch115: no effect, the green placeholder ring).
+  -- Faint: the souls are the show (NS_gen_c16r_onibi). Pale ghost-fire motes rising off him, 4 a second, and a
+  -- faint glow at his feet; loops. c16 is in hdr_check.CAPPED.
+  -- r2 (b115 raw 440-454, b115b 455-620: nothing read on her white robe): the kit's status shape: a dark teal
+  -- glow behind her, 3 ghost-fire souls circling her and 4 rising motes; loops. Still under the wandering souls.
+  E.c16r_haunt = function(L) return require("fx_gen.kit").status(L, { name = "NS_gen_c16r_haunt",
+    comment = "C16 R wandering souls on her: dark teal glow, 3 ghost-fire souls circling, rising motes; loops, faint.", tint = { 0.3, 1.0, 0.9 }, col = { 0.35, 1.5, 1.35 },
+    orbit = { n = 3, r = 70, z = 110, size = 36, mat = "gen_glow", speed = 1.8, k = 1.0 },
+    motes = { n = 4, up = 100, size = { 6, 16 }, k = 1.0 },
+    extra = { L.glow({ name = "NE_Shade", comment = "Dark teal glow 160 cm behind her so the ghost fire reads on the white robe.", material = "gen_alice_dark", life = 1.0, rate = 1.5,
+      loop = "Infinite", z = 100, camera = 10, from = 155, to = 160, color = "float4(0.0, 0.05, 0.05, 0.35)" }) } }) end
+
 end

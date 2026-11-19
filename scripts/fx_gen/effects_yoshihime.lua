@@ -167,4 +167,70 @@ return function(E)
       },
     })
   end
+  -- batch115 (2026-11-20): placeholder fixes (scripts/cue_placeholder_scan.lua).
+  -- `b33e_impact_sound` (E web bolt lands, at the struck unit; batch115: no effect, the red placeholder disc). The web
+  -- bursting over it (strength 2; the web left on it stays NS_gen_b33e_web): a dark under-glow, a lavender-white
+  -- splat 80 -> 115 cm, 6 thread streaks flung out; 0.3 s. No ring (a hit). b33 is in hdr_check.CAPPED.
+  E.b33e_hit = function(L)
+    local fade = L.FADE
+    return L.system({
+      name = "NS_gen_b33e_hit",
+      comment = "B33 E web bolt hit, on the foe: dark under-glow, lavender-white splat, thread streaks; 0.3 s, lean.",
+      props = { "Color Tint = (0.8, 0.8, 0.87, 1.0)" },
+      dur = 0.45,
+      bounds = "box(-160.0, -160.0, -20.0, 160.0, 160.0, 280.0)",
+      emitters = {
+        L.glow({ name = "NE_Dark", comment = "Dark under-glow 110 cm, 0.25 s.", material = "gen_alice_dark", life = 0.25, z = 100, camera = 30, sort = -1, from = 90, to = 110,
+          color = ("float4(0.04, 0.02, 0.07, 0.45 * %s)"):format(fade) }),
+        L.glow({ name = "NE_Splat", comment = "Lavender-white web splat 80 -> 115 cm, turned at random, 0.18 s.", material = "gen_alice_flare_01", life = 0.18, z = 100, camera = 45, from = 80, to = 115, spin = true,
+          color = ("float4(1.2, 1.0, 1.75, 0.85 * %s)"):format(fade) }),
+        L.sparks({ name = "NE_Threads", comment = "6 thread streaks flung out.", count = 6, z = 100, radius = 10, speed = { 200, 360 }, up = 20, drag = 3.0,
+          life = { 0.15, 0.25 }, size = { 3, 40 }, material = "gen_streak", color = ("float4(1.3, 1.15, 1.75, 0.8 * %s)"):format(fade), camera = 40 }),
+      },
+    })
+  end
+
+  -- `b33t_spider_run_gesture` (R spiderling running to its victim, on the spider; batch115: no effect, the white
+  -- placeholder disc). Tiny (strength 1): 3 violet dust puffs at its feet and 3 venom dots; 0.2 s.
+  E.b33t_skitter = function(L)
+    local fade = L.FADE
+    return L.system({
+      name = "NS_gen_b33t_skitter",
+      comment = "B33 R spiderling running, on it: violet dust puffs at its feet, venom dots; 0.2 s, tiny.",
+      props = { "Color Tint = (0.6, 0.23, 0.87, 1.0)" },
+      dur = 0.3,
+      bounds = "box(-160.0, -160.0, -20.0, 160.0, 160.0, 280.0)",
+      emitters = {
+        L.sparks({ name = "NE_Dust", comment = "3 violet dust puffs at its feet.", count = 3, z = 5, radius = 15, speed = { 40, 90 }, up = 15, drag = 3.0,
+          life = { 0.15, 0.22 }, size = { 14, 30 }, material = "gen_smoke", color = ("float4(0.6, 0.3, 0.8, 0.45 * %s)"):format(fade), camera = 20 }),
+        L.sparks({ name = "NE_Dots", comment = "3 venom dots.", count = 3, z = 15, radius = 10, speed = { 40, 100 }, up = 30, drag = 3.0,
+          life = { 0.1, 0.18 }, size = { 3, 8 }, material = "gen_alice_spark", color = ("float4(0.6, 1.7, 0.45, 0.8 * %s)"):format(fade), camera = 40 }),
+      },
+    })
+  end
+
+  -- `b33w_impact_sound` (W poison arrow lands, at the struck unit; batch115: no effect, the red placeholder disc). The
+  -- venom splashing (strength 2): a dark under-glow, a venom-green flash 50 -> 95 cm, 8 green droplets thrown up
+  -- and falling, a small glint; 0.3 s. No ring (a hit). b33 is in hdr_check.CAPPED.
+  E.b33w_hit = function(L)
+    local fade = L.FADE
+    return L.system({
+      name = "NS_gen_b33w_hit",
+      comment = "B33 W poison arrow hit, on the foe: dark under-glow, venom-green flash, droplets, glint; 0.3 s, lean.",
+      props = { "Color Tint = (0.33, 0.87, 0.23, 1.0)" },
+      dur = 0.45,
+      bounds = "box(-160.0, -160.0, -20.0, 160.0, 160.0, 280.0)",
+      emitters = {
+        L.glow({ name = "NE_Dark", comment = "Dark under-glow 100 cm, 0.25 s.", material = "gen_alice_dark", life = 0.25, z = 100, camera = 30, sort = -1, from = 85, to = 100,
+          color = ("float4(0.02, 0.06, 0.02, 0.45 * %s)"):format(fade) }),
+        L.glow({ name = "NE_Flash", comment = "Venom-green flash 50 -> 95 cm, 0.16 s.", material = "gen_alice_glow", life = 0.16, z = 100, camera = 45, from = 50, to = 95,
+          color = ("float4(0.6, 1.7, 0.45, 0.85 * %s)"):format(fade) }),
+        L.sparks({ name = "NE_Drops", comment = "8 green droplets thrown up and falling.", count = 8, z = 100, radius = 10, speed = { 100, 220 }, up = 160, drag = 1.0,
+          life = { 0.22, 0.34 }, size = { 4, 14 }, material = "gen_alice_spark", color = ("float4(0.55, 1.7, 0.4, 0.9 * %s)"):format(fade), camera = 40 }),
+        L.glow({ name = "NE_Glint", comment = "Green glint 30 cm, 0.08 s.", material = "gen_alice_star4", life = 0.08, z = 100, camera = 50, from = 30, to = 22, spin = true,
+          color = ("float4(0.7, 1.75, 0.5, 1.0 * %s)"):format(fade) }),
+      },
+    })
+  end
+
 end

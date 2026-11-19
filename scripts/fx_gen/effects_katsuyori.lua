@@ -91,4 +91,29 @@ return function(E)
       },
     })
   end
+  -- batch115 (2026-11-20): placeholder fixes (scripts/cue_placeholder_scan.lua).
+  -- `b34w_hit_sound` (W thrown axe lands, at the struck unit, stunned; batch115: no effect, the red placeholder disc).
+  -- The axe biting (strength 2): a dark under-glow, a wrath-red crescent cut 110 -> 150 cm, a short iron-orange ray
+  -- flare and 10 iron sparks; 0.3 s. No ring (a hit). b34 is in hdr_check.CAPPED.
+  E.b34w_hit = function(L)
+    local fade = L.FADE
+    return L.system({
+      name = "NS_gen_b34w_hit",
+      comment = "B34 W axe hit, on the foe: dark under-glow, wrath-red cut, iron flare, sparks; 0.3 s, lean.",
+      props = { "Color Tint = (1.0, 0.18, 0.1, 1.0)" },
+      dur = 0.45,
+      bounds = "box(-160.0, -160.0, -20.0, 160.0, 160.0, 280.0)",
+      emitters = {
+        L.glow({ name = "NE_Dark", comment = "Dark under-glow 130 cm, 0.25 s.", material = "gen_alice_dark", life = 0.25, z = 100, camera = 30, sort = -1, from = 110, to = 130,
+          color = ("float4(0.08, 0.02, 0.01, 0.45 * %s)"):format(fade) }),
+        L.glow({ name = "NE_Cut", comment = "Wrath-red crescent cut 110 -> 150 cm, turned at random, 0.18 s.", material = "gen_crescent", life = 0.18, z = 100, camera = 45, from = 110, to = 150, spin = true,
+          color = ("float4(1.75, 0.35, 0.2, 1.0 * %s)"):format(fade) }),
+        L.glow({ name = "NE_Flare", comment = "Iron-orange ray flare 70 -> 100 cm, 0.1 s: the peak.", material = "gen_flare_rays", life = 0.1, z = 100, camera = 50, from = 70, to = 100, spin = true,
+          color = ("float4(1.6, 1.05, 0.5, 0.8 * %s)"):format(fade) }),
+        L.sparks({ name = "NE_Sparks", comment = "10 iron sparks.", count = 10, z = 100, radius = 12, speed = { 200, 400 }, up = 60, drag = 3.0,
+          life = { 0.15, 0.28 }, size = { 4, 20 }, material = "gen_alice_spark", color = ("float4(1.6, 1.05, 0.5, 0.85 * %s)"):format(fade), camera = 40 }),
+      },
+    })
+  end
+
 end

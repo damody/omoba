@@ -120,4 +120,39 @@ return function(E)
       },
     })
   end
+  -- batch115 (2026-11-20): placeholder fixes (scripts/cue_placeholder_scan.lua).
+  -- `b10e_hit_sound` (E black flame lands, at the struck unit, stunned; batch115: no effect, the red placeholder disc).
+  -- The black flame bursting on it (strength 2): a dark violet under-glow, a violet flare 90 -> 130 cm, 10 violet
+  -- sparks and a deep core; 0.35 s. No ring (a hit). Every channel <= 1.8.
+  E.b10e_hit = function(L)
+    local fade = L.FADE
+    return L.system({
+      name = "NS_gen_b10e_hit",
+      comment = "B10 E black flame hit, on the foe: dark violet under-glow, violet flare, sparks, core; 0.35 s, lean.",
+      props = { "Color Tint = (0.6, 0.2, 0.9, 1.0)" },
+      dur = 0.5,
+      bounds = "box(-160.0, -160.0, -20.0, 160.0, 160.0, 280.0)",
+      emitters = {
+        L.glow({ name = "NE_Dark", comment = "Dark under-glow 130 cm, 0.25 s.", material = "gen_alice_dark", life = 0.25, z = 100, camera = 30, sort = -1, from = 110, to = 130,
+          color = ("float4(0.05, 0.0, 0.08, 0.55 * %s)"):format(fade) }),
+        L.glow({ name = "NE_Flare", comment = "Violet flare 90 -> 130 cm, turned at random, 0.2 s.", material = "gen_alice_flare_01", life = 0.2, z = 100, camera = 45, from = 90, to = 130, spin = true,
+          color = ("float4(1.4, 0.3, 1.75, 0.9 * %s)"):format(fade) }),
+        L.glow({ name = "NE_Core", comment = "Deep violet core 50 -> 30 cm, 0.1 s.", material = "gen_alice_glow", life = 0.1, z = 100, camera = 50, from = 50, to = 30,
+          color = ("float4(1.75, 0.5, 1.6, 1.0 * %s)"):format(fade) }),
+        L.sparks({ name = "NE_Sparks", comment = "10 violet sparks.", count = 10, z = 100, radius = 12, speed = { 150, 320 }, up = 60, drag = 3.0,
+          life = { 0.15, 0.3 }, size = { 4, 18 }, material = "gen_alice_spark", color = ("float4(1.3, 0.35, 1.75, 0.85 * %s)"):format(fade), camera = 40 }),
+      },
+    })
+  end
+
+  -- `b10w_exorcism_sound` (W 亡靈之怒 on 長慶 while the spirits hunt; batch115: no effect, the green placeholder ring).
+  -- Faint: the spirits are the show (NS_gen_b10w_spirit). Pale violet wisps rising off him, 5 a second, and a
+  -- faint glow at his feet; loops. Every channel <= 1.8.
+  -- r2 (b115 raw 101-114: the faint wisps did not read at all): the kit's status shape, which reads in the game: a
+  -- soft violet glow on him, 3 pale wisps circling him and 4 rising motes; loops. Still under his spirits.
+  E.b10w_haunt = function(L) return require("fx_gen.kit").status(L, { name = "NS_gen_b10w_haunt",
+    comment = "B10 W exorcism on him: soft violet glow, 3 pale wisps circling, rising motes; loops, faint.", tint = { 0.6, 0.45, 1.0 }, col = { 0.9, 0.75, 1.7 },
+    glow = { size = 150, z = 100, k = 0.4 }, orbit = { n = 3, r = 70, z = 110, size = 34, mat = "gen_glow", speed = 2.0, k = 0.9 },
+    motes = { n = 4, up = 100, size = { 6, 16 }, k = 0.9 } }) end
+
 end

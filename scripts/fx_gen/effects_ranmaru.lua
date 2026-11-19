@@ -192,4 +192,28 @@ return function(E)
       },
     })
   end
+  -- batch115 (2026-11-20): placeholder fixes (scripts/cue_placeholder_scan.lua).
+  -- `a31w_cast_gesture` (W 響雨 cast, on 蘭丸; batch115: no effect, the white placeholder disc). The volley loosed up
+  -- into the sky before the rain falls at the point (strength 2; the rain stays NS_gen_a31w_rain): a dark
+  -- under-glow, 7 sky-blue streaks shooting up off the bow, a sky flash at the bow; 0.3 s. Every channel <= 1.8.
+  E.a31w_volley = function(L)
+    local fade = L.FADE
+    return L.system({
+      name = "NS_gen_a31w_volley",
+      comment = "A31 W arrow rain cast, on him: dark under-glow, sky-blue streaks shot up off the bow, bow flash; 0.3 s, lean.",
+      props = { "Color Tint = (0.25, 0.6, 1.0, 1.0)" },
+      dur = 0.45,
+      bounds = "box(-160.0, -160.0, -20.0, 160.0, 160.0, 280.0)",
+      emitters = {
+        L.glow({ name = "NE_Dark", comment = "Dark under-glow 95 cm, 0.25 s.", material = "gen_alice_dark", life = 0.25, z = 120, camera = 30, sort = -1, from = 80, to = 95,
+          color = ("float4(0.02, 0.04, 0.08, 0.45 * %s)"):format(fade) }),
+        L.sparks({ name = "NE_Volley", comment = "7 sky-blue arrow streaks shooting up off the bow.", count = 7, z = 130, radius = 15, speed = { 20, 60 }, up = 900, drag = 1.0,
+          life = { 0.22, 0.32 }, size = { 16, 120 }, material = "gen_streak", color = ("float4(0.1, 0.42, 1.15, 1.0 * %s)"):format(fade), camera = 40 }),
+        -- r2 (b115 raw 96-106: the streaks read as the shared cast's white ones): thicker and deeper blue, a bigger flash.
+        L.glow({ name = "NE_Flash", comment = "Sky flash 90 -> 50 cm at the bow, 0.12 s: the loose.", material = "gen_alice_star4", life = 0.12, z = 130, camera = 50, from = 90, to = 50, x = 30, spin = true,
+          color = ("float4(0.4, 1.0, 1.75, 1.0 * %s)"):format(fade) }),
+      },
+    })
+  end
+
 end

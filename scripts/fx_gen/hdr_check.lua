@@ -32,7 +32,10 @@ M.CAPPED = { a34 = true, c10 = true, c12 = true, c24 = true, b32 = true, c17 = t
 M.CAPPED_SYSTEMS = { NS_gen_silence = true,
   -- batch114: the placeholder fixes of heroes not yet in CAPPED (酒井 a05, 森蘭丸 a31, 柴田 a27, 織田 a25, 片倉 b14, 菊姬 b11, 秋山 b24).
   NS_gen_a05w_surge = true, NS_gen_a31t_loose = true, NS_gen_a27r_windup = true,
-  NS_gen_a25r_windup = true, NS_gen_b14r_windup = true, NS_gen_b11t_windup = true, NS_gen_b24r_resonance = true }
+  NS_gen_a25r_windup = true, NS_gen_b14r_windup = true, NS_gen_b11t_windup = true, NS_gen_b24r_resonance = true,
+  -- batch115: 仙石 a22, 秀吉 a28, 蘭丸 a31, 瀧川 a32, 本多正信 a33, 三好 b10, the brave ring item.
+  NS_gen_a22w_spinup = true, NS_gen_a28r_beckon = true, NS_gen_a31w_volley = true, NS_gen_a32w_takeoff = true,
+  NS_gen_a33t_order = true, NS_gen_b10e_hit = true, NS_gen_b10w_haunt = true, NS_gen_item_brave_ring = true }
 
 local function lead(expr)
   local first, rest = expr:match("^%s*([%d%.]+)(.*)$")

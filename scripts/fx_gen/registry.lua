@@ -1004,4 +1004,24 @@ return {
   shuriken_projectile = { system = "NS_gen_item_shuriken", tint = { 0.8, 0.87, 0.97 }, loop = true, face = true },
   rations_restore = { system = "NS_gen_item_rations", tint = { 0.47, 0.93, 0.33 } },
   nyx_mana_burn_flames = { system = "NS_gen_item_mana_burn", tint = { 0.33, 0.43, 1.0 } },
+  -- batch115 (2026-11-20): the last placeholder discs and rings (scripts/cue_placeholder_scan.lua).
+  a22w_spin_gesture = { system = "NS_gen_a22w_spinup", tint = { 1.0, 0.25, 0.1 } }, -- batch115: was the placeholder
+  a28r_gesture = { system = "NS_gen_a28r_beckon", tint = { 0.6, 0.55, 0.25 } }, -- batch115: was the placeholder
+  a31w_cast_gesture = { system = "NS_gen_a31w_volley", tint = { 0.25, 0.6, 1.0 } }, -- batch115: was the placeholder
+  a32w_leap_gesture = { system = "NS_gen_a32w_takeoff", tint = { 0.6, 0.3, 1.0 } }, -- batch115: was the placeholder
+  a33t_attack_gesture = { system = "NS_gen_a33t_order", tint = { 0.3, 0.65, 1.0 } }, -- batch115: was the placeholder
+  b10e_hit_sound = { system = "NS_gen_b10e_hit", tint = { 0.6, 0.2, 0.9 } }, -- batch115: was the placeholder
+  b10w_exorcism_sound = { system = "NS_gen_b10w_haunt", tint = { 0.6, 0.45, 1.0 }, loop = true, face = true }, -- batch115: was the placeholder
+  b33e_impact_sound = { system = "NS_gen_b33e_hit", tint = { 0.8, 0.8, 0.87 } }, -- batch115: was the placeholder
+  b33t_spider_run_gesture = { system = "NS_gen_b33t_skitter", tint = { 0.6, 0.23, 0.87 } }, -- batch115: was the placeholder
+  b33w_impact_sound = { system = "NS_gen_b33w_hit", tint = { 0.33, 0.87, 0.23 } }, -- batch115: was the placeholder
+  b34w_hit_sound = { system = "NS_gen_b34w_hit", tint = { 1.0, 0.18, 0.1 } }, -- batch115: was the placeholder
+  b36r_attack_gesture = { system = "NS_gen_b36r_roar", tint = { 1.0, 0.13, 0.17 } }, -- batch115: was the placeholder
+  brave_ring_slam_gesture = { system = "NS_gen_item_brave_ring", tint = { 1.0, 0.75, 0.25 } }, -- batch115: was the placeholder
+  c02t_echo_slam_gesture = { system = "NS_gen_c02t_surge", tint = { 0.27, 0.8, 0.93 } }, -- batch115: was the placeholder
+  c02t_leap_gesture = { system = "NS_gen_c02t_gather", tint = { 0.27, 0.8, 0.93 } }, -- batch115: was the placeholder
+  c08r_cast_gesture = { system = "NS_gen_c08r_windup", tint = { 0.47, 0.27, 0.73 } }, -- batch115: was the placeholder
+  c14w_cast_gesture = { system = "NS_gen_c14w_hex", tint = { 0.8, 0.17, 0.47 } }, -- batch115: was the placeholder
+  c16r_exorcism_sound = { system = "NS_gen_c16r_haunt", tint = { 0.3, 1.0, 0.9 }, loop = true, face = true }, -- batch115: was the placeholder
+  c23t_swap_gesture = { system = "NS_gen_c23t_swap", tint = { 0.87, 0.08, 0.1 } }, -- batch115: was the placeholder
 }

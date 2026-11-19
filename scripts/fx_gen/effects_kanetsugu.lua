@@ -121,4 +121,30 @@ return function(E)
       },
     })
   end
+  -- batch115 (2026-11-20): placeholder fixes (scripts/cue_placeholder_scan.lua).
+  -- `b36r_attack_gesture` (R throws every foe round him up, on 兼續; batch115: no effect, the white placeholder disc). The
+  -- shock going out of him (strength 3; each foe keeps NS_gen_b36r_strike): a dark under-glow, an aizen-red ring
+  -- standing round his body 80 -> 220 cm, a red pulse and 12 gold sparks thrown up; 0.35 s. Standing, not a ground
+  -- ring. b36 is in hdr_check.CAPPED.
+  E.b36r_roar = function(L)
+    local fade = L.FADE
+    return L.system({
+      name = "NS_gen_b36r_roar",
+      comment = "B36 R shock, on him: dark under-glow, aizen-red standing ring, red pulse, gold sparks up; 0.35 s.",
+      props = { "Color Tint = (1.0, 0.13, 0.17, 1.0)" },
+      dur = 0.5,
+      bounds = "box(-160.0, -160.0, -20.0, 160.0, 160.0, 280.0)",
+      emitters = {
+        L.glow({ name = "NE_Dark", comment = "Dark under-glow 150 cm, 0.25 s.", material = "gen_alice_dark", life = 0.25, z = 100, camera = 30, sort = -1, from = 120, to = 150,
+          color = ("float4(0.08, 0.01, 0.02, 0.5 * %s)"):format(fade) }),
+        L.glow({ name = "NE_Ring", comment = "Aizen-red ring standing round him 80 -> 220 cm, 0.25 s.", material = "gen_ring", life = 0.25, z = 100, camera = 35, from = 80, to = 220,
+          color = ("float4(1.75, 0.25, 0.3, 0.8 * %s)"):format(fade) }),
+        L.glow({ name = "NE_Pulse", comment = "Red pulse 60 -> 120 cm, 0.12 s: the peak.", material = "gen_alice_glow", life = 0.12, z = 100, camera = 40, from = 60, to = 120,
+          color = ("float4(1.75, 0.3, 0.3, 0.75 * %s)"):format(fade) }),
+        L.sparks({ name = "NE_Sparks", comment = "12 gold sparks thrown up round him.", shape = "ring", count = 12, z = 60, radius = 40, speed = { 120, 260 }, up = 300, drag = 2.0,
+          life = { 0.2, 0.34 }, size = { 4, 20 }, material = "gen_alice_spark", color = ("float4(1.75, 1.3, 0.5, 0.85 * %s)"):format(fade), camera = 40 }),
+      },
+    })
+  end
+
 end

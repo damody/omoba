@@ -44,4 +44,27 @@ return function(E)
       },
     })
   end
+  -- batch115 (2026-11-20): placeholder fixes (scripts/cue_placeholder_scan.lua).
+  -- `a33t_attack_gesture` (R mark and strike order, on 正信; batch115: no effect, the white placeholder disc). The order
+  -- given (strength 2; the mark on the foe stays NS_gen_a33t_mark): a dark under-glow, a blue mark sigil at his hand
+  -- 60 -> 90 cm and 4 blue motes; 0.3 s. Every channel <= 1.8.
+  E.a33t_order = function(L)
+    local fade = L.FADE
+    return L.system({
+      name = "NS_gen_a33t_order",
+      comment = "A33 R order, on him: dark under-glow, blue mark sigil at the hand, motes; 0.3 s, lean.",
+      props = { "Color Tint = (0.3, 0.65, 1.0, 1.0)" },
+      dur = 0.45,
+      bounds = "box(-160.0, -160.0, -20.0, 160.0, 160.0, 280.0)",
+      emitters = {
+        L.glow({ name = "NE_Dark", comment = "Dark under-glow 95 cm, 0.25 s.", material = "gen_alice_dark", life = 0.25, z = 130, camera = 30, sort = -1, from = 80, to = 95,
+          color = ("float4(0.02, 0.03, 0.08, 0.45 * %s)"):format(fade) }),
+        L.glow({ name = "NE_Sigil", comment = "Blue mark sigil 60 -> 90 cm at his hand, turned at random, 0.25 s.", material = "gen_sigil", life = 0.25, z = 140, camera = 45, from = 60, to = 90, x = 30, spin = true,
+          color = ("float4(0.4, 0.8, 1.75, 1.0 * %s)"):format(fade) }),
+        L.sparks({ name = "NE_Motes", comment = "4 blue motes.", count = 4, z = 140, radius = 20, speed = { 40, 100 }, up = 60, drag = 2.0,
+          life = { 0.2, 0.3 }, size = { 4, 12 }, material = "gen_alice_spark", color = ("float4(0.45, 0.85, 1.7, 0.8 * %s)"):format(fade), camera = 40 }),
+      },
+    })
+  end
+
 end

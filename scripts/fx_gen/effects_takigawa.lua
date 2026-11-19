@@ -102,4 +102,29 @@ return function(E)
       },
     })
   end
+  -- batch115 (2026-11-20): placeholder fixes (scripts/cue_placeholder_scan.lua).
+  -- `a32w_leap_gesture` (W leap takes off, on 一益; batch115: no effect, the white placeholder disc). The spring off the
+  -- ground (strength 2; the landing stays NS_gen_a32w_slam): a dark glow at his feet, a violet spirit flash low,
+  -- 10 violet streaks shooting up round him and 5 dust puffs kicked out; 0.3 s. Every channel <= 1.8.
+  E.a32w_takeoff = function(L)
+    local fade = L.FADE
+    return L.system({
+      name = "NS_gen_a32w_takeoff",
+      comment = "A32 W leap takeoff, on him: dark glow at the feet, violet flash, violet streaks up, dust puffs; 0.3 s, lean.",
+      props = { "Color Tint = (0.6, 0.3, 1.0, 1.0)" },
+      dur = 0.45,
+      bounds = "box(-160.0, -160.0, -20.0, 160.0, 160.0, 280.0)",
+      emitters = {
+        L.glow({ name = "NE_Dark", comment = "Dark under-glow 110 cm, 0.25 s.", material = "gen_alice_dark", life = 0.25, z = 30, camera = 30, sort = -1, from = 90, to = 110,
+          color = ("float4(0.04, 0.02, 0.06, 0.45 * %s)"):format(fade) }),
+        L.glow({ name = "NE_Flash", comment = "Violet spirit flash 60 -> 110 cm low at his feet, 0.15 s.", material = "gen_alice_glow", life = 0.15, z = 35, camera = 45, from = 60, to = 110,
+          color = ("float4(1.0, 0.4, 1.7, 0.8 * %s)"):format(fade) }),
+        L.sparks({ name = "NE_Lift", comment = "10 violet streaks shooting up round him.", shape = "ring", count = 10, z = 15, radius = 35, speed = { 20, 60 }, up = 700, drag = 1.5,
+          life = { 0.2, 0.3 }, size = { 8, 80 }, material = "gen_streak", color = ("float4(1.0, 0.45, 1.75, 1.0 * %s)"):format(fade), camera = 40 }),
+        L.sparks({ name = "NE_Dust", comment = "5 dust puffs kicked out at the feet.", shape = "ring", count = 5, z = 8, radius = 30, speed = { 120, 220 }, up = 20, drag = 3.0,
+          life = { 0.25, 0.4 }, size = { 30, 60 }, material = "gen_smoke", color = ("float4(0.35, 0.3, 0.35, 0.5 * %s)"):format(fade), camera = 20 }),
+      },
+    })
+  end
+
 end

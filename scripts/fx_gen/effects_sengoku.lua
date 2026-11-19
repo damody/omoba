@@ -120,4 +120,29 @@ return function(E)
       },
     })
   end
+  -- batch115 (2026-11-20): placeholder fixes (scripts/cue_placeholder_scan.lua).
+  -- `a22w_spin_gesture` (W 旋風斬 begins, on 秀久; batch115: no effect, the white placeholder disc). The whirl winding up
+  -- (strength 2; the whirl itself stays NS_gen_a22w_whirl): a dark under-glow, a red crescent sweeping round his
+  -- waist 100 -> 170 cm, 8 gold sparks flung round and a gold glint; 0.3 s. Every channel <= 1.8.
+  E.a22w_spinup = function(L)
+    local fade = L.FADE
+    return L.system({
+      name = "NS_gen_a22w_spinup",
+      comment = "A22 W whirl begins, on him: dark under-glow, red crescent sweep, gold sparks flung round, glint; 0.3 s, lean.",
+      props = { "Color Tint = (1.0, 0.25, 0.1, 1.0)" },
+      dur = 0.45,
+      bounds = "box(-160.0, -160.0, -20.0, 160.0, 160.0, 280.0)",
+      emitters = {
+        L.glow({ name = "NE_Dark", comment = "Dark under-glow 120 cm, 0.25 s.", material = "gen_alice_dark", life = 0.25, z = 90, camera = 30, sort = -1, from = 100, to = 120,
+          color = ("float4(0.04, 0.02, 0.06, 0.45 * %s)"):format(fade) }),
+        L.glow({ name = "NE_Sweep", comment = "Red crescent sweep 100 -> 170 cm at the waist, turned at random, 0.22 s.", material = "gen_crescent", life = 0.22, z = 85, camera = 45, from = 100, to = 170, spin = true,
+          color = ("float4(1.7, 0.3, 0.15, 1.0 * %s)"):format(fade) }),
+        L.sparks({ name = "NE_Sparks", comment = "8 gold sparks flung round off the sweep.", shape = "ring", count = 8, z = 85, radius = 40, speed = { 200, 380 }, up = 40, drag = 3.0,
+          life = { 0.15, 0.28 }, size = { 4, 20 }, material = "gen_alice_spark", color = ("float4(1.75, 1.2, 0.35, 0.8 * %s)"):format(fade), camera = 40 }),
+        L.glow({ name = "NE_Glint", comment = "Gold glint 40 cm, 0.08 s: the peak.", material = "gen_alice_star4", life = 0.08, z = 90, camera = 50, from = 40, to = 30, spin = true,
+          color = ("float4(1.75, 1.2, 0.35, 1.0 * %s)"):format(fade) }),
+      },
+    })
+  end
+
 end

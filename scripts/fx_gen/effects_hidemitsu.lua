@@ -135,4 +135,52 @@ return function(E)
   end
   E.c02t_execute = function(L) return execute(L, "NS_gen_c02t_execute", "C02 R execution: crimson crossed cuts 260 cm, flash, 0.6 s. No ring (vfx shape inventory 2026-11-12).", EXEC, 260) end
   E.c02t_execute_fail = function(L) return execute(L, "NS_gen_c02t_execute_fail", "C02 R leap without a kill: steel crossed cuts 170 cm, flash, 0.6 s. No ring (vfx shape inventory 2026-11-12).", STEEL, 170) end
+  -- batch115 (2026-11-20): placeholder fixes (scripts/cue_placeholder_scan.lua).
+  -- `c02t_echo_slam_gesture` (T 浩瀚之力: a hit by chance strikes every foe round him, on 秀滿; batch115: no effect, the
+  -- white placeholder disc). The lake surging out of him (strength 2): a dark under-glow, a lake-blue ring standing
+  -- round him 80 -> 220 cm, a lake flash and 10 droplets flung round; 0.3 s. Standing, not a ground ring. c02 is in
+  -- hdr_check.CAPPED.
+  E.c02t_surge = function(L)
+    local fade = L.FADE
+    return L.system({
+      name = "NS_gen_c02t_surge",
+      comment = "C02 T vastness proc, on him: dark under-glow, lake-blue standing ring, flash, droplets; 0.3 s, lean.",
+      props = { "Color Tint = (0.27, 0.8, 0.93, 1.0)" },
+      dur = 0.45,
+      bounds = "box(-160.0, -160.0, -20.0, 160.0, 160.0, 280.0)",
+      emitters = {
+        L.glow({ name = "NE_Dark", comment = "Dark under-glow 130 cm, 0.25 s.", material = "gen_alice_dark", life = 0.25, z = 100, camera = 30, sort = -1, from = 110, to = 130,
+          color = ("float4(0.01, 0.04, 0.06, 0.45 * %s)"):format(fade) }),
+        L.glow({ name = "NE_Ring", comment = "Lake-blue ring standing round him 80 -> 220 cm, 0.22 s.", material = "gen_ring", life = 0.22, z = 100, camera = 35, from = 80, to = 220,
+          color = ("float4(0.45, 1.4, 1.75, 0.8 * %s)"):format(fade) }),
+        L.glow({ name = "NE_Flash", comment = "Lake flash 60 -> 40 cm, 0.08 s: the peak.", material = "gen_alice_star4", life = 0.08, z = 105, camera = 50, from = 60, to = 40, spin = true,
+          color = ("float4(0.6, 1.5, 1.75, 1.0 * %s)"):format(fade) }),
+        L.sparks({ name = "NE_Drops", comment = "10 lake droplets flung round.", shape = "ring", count = 10, z = 90, radius = 40, speed = { 160, 300 }, up = 80, drag = 3.0,
+          life = { 0.15, 0.28 }, size = { 4, 16 }, material = "gen_alice_spark", color = ("float4(0.5, 1.45, 1.75, 0.85 * %s)"):format(fade), camera = 40 }),
+      },
+    })
+  end
+
+  -- `c02t_leap_gesture` (T execution wind-up, on 秀滿; batch115: no effect, the white placeholder disc). The breath held
+  -- before the leap (strength 2; method 4 dark and gather): a dark under-glow, a lake-steel glow drawn in 150 -> 60
+  -- cm and 6 steel streaks pulled in; 0.35 s. c02 is in hdr_check.CAPPED.
+  E.c02t_gather = function(L)
+    local fade = L.FADE
+    return L.system({
+      name = "NS_gen_c02t_gather",
+      comment = "C02 T wind-up, on him: dark under-glow, lake-steel glow drawn in, steel streaks pulled in; 0.35 s, lean.",
+      props = { "Color Tint = (0.27, 0.8, 0.93, 1.0)" },
+      dur = 0.5,
+      bounds = "box(-160.0, -160.0, -20.0, 160.0, 160.0, 280.0)",
+      emitters = {
+        L.glow({ name = "NE_Dark", comment = "Dark under-glow 120 cm, 0.32 s.", material = "gen_alice_dark", life = 0.32, z = 100, camera = 30, sort = -1, from = 110, to = 120,
+          color = ("float4(0.01, 0.03, 0.06, 0.45 * %s)"):format(fade) }),
+        L.glow({ name = "NE_Gather", comment = "Lake-steel glow drawn in 150 -> 60 cm, 0.3 s.", material = "gen_alice_glow", life = 0.3, z = 105, camera = 40, from = 150, to = 60,
+          color = ("float4(0.5, 1.4, 1.75, 0.6 * %s)"):format(fade) }),
+        L.sparks({ name = "NE_Pull", comment = "6 steel streaks pulled in toward him.", count = 6, z = 105, radius = 90, speed = { -260, -160 }, up = 0, drag = 1.0,
+          life = { 0.18, 0.26 }, size = { 4, 50 }, material = "gen_streak", color = ("float4(1.4, 1.6, 1.75, 0.75 * %s)"):format(fade), camera = 40 }),
+      },
+    })
+  end
+
 end

@@ -54,4 +54,27 @@ return function(E)
     star = { mat = "gen_swirl", size = 150, spin = true }, sparks = { n = 8, speed = { 40, 90 }, up = 120, mat = "gen_star", size = { 6, 14 } }, dur = 0.8 }) end
   E.item_sleep = function(L) return K.status(L, { name = "NS_gen_item_sleep", comment = "Asleep: blue-violet swirl over its head, loops. No ring (vfx shape inventory 2026-11-12).", tint = t(DREAM), col = DREAM,
     over = { mat = "gen_swirl", size = 100, z = 220, spin = true }, motes = { n = 2, z = 200, r = 20, up = 60, mat = "gen_star", size = { 6, 12 } } }) end
+  -- batch115 (2026-11-20): placeholder fixes (scripts/cue_placeholder_scan.lua).
+  -- `brave_ring_slam_gesture` (武尊環 critical, on the wielder; batch115: no effect, the white placeholder disc). Lean
+  -- (strength 1, about one hit in six): a dark under-glow, a gold ray flare 70 -> 120 cm and 5 gold sparks; 0.25 s.
+  -- Gold of its own, apart from the other items. Every channel <= 1.8.
+  E.item_brave_ring = function(L)
+    local fade = L.FADE
+    return L.system({
+      name = "NS_gen_item_brave_ring",
+      comment = "Brave ring critical, on the wielder: dark under-glow, gold ray flare, sparks; 0.25 s, lean.",
+      props = { "Color Tint = (1.0, 0.75, 0.25, 1.0)" },
+      dur = 0.4,
+      bounds = "box(-160.0, -160.0, -20.0, 160.0, 160.0, 280.0)",
+      emitters = {
+        L.glow({ name = "NE_Dark", comment = "Dark under-glow 95 cm, 0.25 s.", material = "gen_alice_dark", life = 0.25, z = 100, camera = 30, sort = -1, from = 80, to = 95,
+          color = ("float4(0.06, 0.04, 0.01, 0.4 * %s)"):format(fade) }),
+        L.glow({ name = "NE_Flare", comment = "Gold ray flare 70 -> 120 cm, turned at random, 0.14 s.", material = "gen_flare_rays", life = 0.14, z = 105, camera = 45, from = 70, to = 120, x = 30, spin = true,
+          color = ("float4(1.75, 1.3, 0.45, 0.85 * %s)"):format(fade) }),
+        L.sparks({ name = "NE_Sparks", comment = "5 gold sparks.", count = 5, z = 105, radius = 10, speed = { 150, 300 }, up = 40, drag = 3.0,
+          life = { 0.12, 0.22 }, size = { 3, 14 }, material = "gen_alice_spark", color = ("float4(1.75, 1.3, 0.45, 0.85 * %s)"):format(fade), camera = 40 }),
+      },
+    })
+  end
+
 end
