@@ -187,6 +187,12 @@ DROP_AT = _weapon_drop(a.name)
 # the grip says nothing about which end is the tip; the track (and the picture-checked flip test) decides alone.
 TWO_HAND_BLADE = _two_hand_hero(a.hero)
 POLE = _hero_weapon(a.hero) in ('great_spear', 'cross_spear', 'naginata', 'staff')
+# A gun's clip (by the clip's owner, so 伊達 playing 雜賀's clips counts too): the left hand holds the barrel anywhere along
+# it, so the grip found on the picture can sit mid-gun and name the stock as the muzzle (火槍 session 2026-11-20, 雜賀
+# Attack2J 6-21: the picture's line cut at the blue glove). Where the track and the grip then disagree, the muzzle end
+# the previous checked frame settled holds when the track keeps it (below).
+_gun_owner = re.match(r'Fh_([A-Z][A-Za-z0-9]*?)_', a.name)
+GUN = (_hero_weapon(re.sub(r'(?<!^)([A-Z])', r'_\1', _gun_owner.group(1)).lower()) if _gun_owner else _hero_weapon(a.hero)) == 'matchlock'
 
 
 def font(size):
@@ -1406,9 +1412,16 @@ for k in picks:
                     sdir = by_track
                     tip_how = 'picture+track (track flipped, corrected)'
                 elif by_track is not None and by_grip is not None and abs(by_track - by_grip) % 360.0 > 90.0 and abs(by_track - by_grip) % 360.0 < 270.0:
-                    tip_uncertain = True
                     sdir = by_track
-                    tip_how = 'picture: track and grip disagree'
+                    _prev = rows[-1] if GUN and rows and not rows[-1]['tip_uncertain'] else None
+                    _held = _prev is not None and _prev['tip_dir_source'] is not None and \
+                        min(abs(by_track - _prev['tip_dir_source']) % 360.0, 360.0 - abs(by_track - _prev['tip_dir_source']) % 360.0) <= 45.0
+                    if _held:
+                        # Never flipped on the grip's word alone: the track and the last settled frame agree on the muzzle end.
+                        tip_how = 'picture+track (grip disagreed; the previous frame\'s muzzle end held)'
+                    else:
+                        tip_uncertain = True
+                        tip_how = 'picture: track and grip disagree'
                 else:
                     sdir = by_track if by_track is not None else by_grip
                     tip_how = 'picture+track+grip' if by_track is not None and by_grip is not None else ('picture+track' if by_track is not None else 'picture+gpx')

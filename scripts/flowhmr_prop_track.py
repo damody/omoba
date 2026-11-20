@@ -1403,6 +1403,17 @@ def track_line():
         if both < 0.5:
             return 0.0
         return 3.0 * (both - 0.5) / 0.5 * max(0.0, -float(np.dot(ti, tp)))
+    def gun_hold(i, p, ti, tp, gap):
+        # A gun lying across the picture on both frames, its line turned no more than 30 degrees between them, does not
+        # swap muzzle and stock (火槍 session 2026-11-20, 雜賀 Attack2J 67-77: the muzzle's colour lost behind the left
+        # fist, the run past the fist read the stock as the muzzle, 179 degrees round while the video held the gun level).
+        # Only where this frame's own muzzle colour does not decide; a gun turned through the view shows a short, pointed
+        # run on the way and is left to the costs above.
+        if args.kind != 'gun' or gap > 2 or obs[i].get('pointed') or obs[p].get('pointed') or tip_decided(obs[i]):
+            return 0.0
+        if abs(float(np.dot(ti, tp))) < math.cos(math.radians(30)):
+            return 0.0
+        return 50.0 * max(0.0, -float(np.dot(ti, tp)))
     # A spear: past 40 degrees a frame costs (本多 Attack 2026-11-17, spear session).
     FAST_COST = 8.0 if args.kind == 'spear' else 0.0
     best_path = [None] * N
@@ -1425,6 +1436,7 @@ def track_line():
             for d, cu, (ti, ci) in zip(cands[i], unary[i], tips2d[i]):
                 opts = [score[p][j] + turn_cost(math.acos(max(-1, min(1, float(np.dot(d, dp))))), gap)
                         + flip2d(ti, ci, *tips2d[p][j], gap)
+                        + gun_hold(i, p, ti, tips2d[p][j][0], gap)
                         + FAST_COST * max(0.0, math.acos(max(-1, min(1, float(np.dot(d, dp))))) - math.radians(40) * gap)
                         for j, dp in enumerate(cands[p])]
                 j = int(np.argmin(opts))
