@@ -175,7 +175,7 @@ local ROWS = {
   { "NS_gen_c12d_grid", "cast", { 0.27, 0.8, 0.93 }, { v76 = V_C12 } },
   { "NS_gen_c12d_locator", "debuff", { 0.27, 0.8, 0.93 } },
   { "NS_gen_c12e_shield", "buff", { 0.27, 0.8, 0.93 }, { v76 = V_C12 } },
-  { "NS_gen_c12t_charge", "cast", { 1, 0.87, 0.53 }, { v76 = ult(V_C12) } },
+  { "NS_gen_c12t_charge", "cast", { 1, 0.87, 0.53 }, { v76 = K.v(V_C12, { ult = true, no_ground = true }) } }, -- batch119b: no untextured floor press
   { "NS_gen_c12w_missile", "flight", { 1, 0.4, 0.13 }, { v76 = V_C12 } },
   -- batch 191: 阿市 (oichi); her own rows went with her redesign (2026-11-13), the shared heal stays
   { "NS_gen_heal", "hit", { 0.3, 1, 0.4 } },

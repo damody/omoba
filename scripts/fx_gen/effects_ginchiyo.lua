@@ -26,7 +26,7 @@ return function(E)
     star = { mat = "gen_star", size = 108, spin = true, k = 0.45 }, flash = 200, area = true, ring = K.radius(300) * 2, ring_mat = "gen_shape_ring", ring_col = { 0.3, 0.8, 1.6 }, ring_k = 0.8, sparks = { n = 14, ring = 40, speed = { 400, 650 }, mat = "gen_star", size = { 8, 20 } } }) end
 
   -- `c09t_burst` (T armour break at her, radius 800). Violet shatter: flash, ring to the 800 edge, crack, shards.
-  E.c09t_break = function(L) return K.burst(L, { v76 = K.v(V_C09, { ult = true }), name = "NS_gen_c09t_break", comment = "C09 T armour break: violet flash, ring to the 800 edge, crack, 16 shards, 0.7 s.", tint = T_SHATTER,
+  E.c09t_break = function(L) return K.burst(L, { v76 = K.v(V_C09, { ult = true, ground_mat = "gen_dark_quake" }), name = "NS_gen_c09t_break", comment = "C09 T armour break: violet flash, ring to the 800 edge, crack, 16 shards, 0.7 s.", tint = T_SHATTER,
     col = SHATTER, flash = 230, ring = K.radius(800) * 2, ring_k = 0.7, crack = 300, sparks = { n = 16, ring = 40, speed = { 600, 900 } }, dur = 0.9 }) end
 
   -- `c09t_stomp_debuff` (T broken armour on a foe, 7 s). Lean: a violet ring and shards falling.

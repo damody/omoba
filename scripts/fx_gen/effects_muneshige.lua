@@ -32,6 +32,6 @@ return function(E)
     column = { w = 90, h = 460, mat = "gen_bolt", life = 0.25, k = 1.3 }, flash = 220, ring = K.radius(450) * 2, crack = 260, dur = 0.9 }) end
 
   -- `c11t_manavoid` (T a peerless blow drains a foe). Lean: a blue flash and mana motes.
-  E.c11t_drain = function(L) return K.burst(L, { v76 = K.v(V_C11, { ult = true }), name = "NS_gen_c11t_drain", comment = "C11 T peerless drain: blue flash, mana torn away, 0.5 s; lean.", tint = T_MANA, col = MANA,
+  E.c11t_drain = function(L) return K.burst(L, { v76 = K.v(V_C11, { ult = true, no_ground = true }), name = "NS_gen_c11t_drain", comment = "C11 T peerless drain: blue flash, mana torn away, 0.5 s; lean.", tint = T_MANA, col = MANA,
     flash = 140, sparks = { n = 8, speed = { 150, 300 }, up = 120 }, dur = 0.6 }) end
 end

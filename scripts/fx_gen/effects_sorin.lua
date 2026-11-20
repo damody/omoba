@@ -40,7 +40,7 @@ return function(E)
     glow = { size = 140, z = 100, k = 0.25 }, alpha = 0.5 }) end
 
   -- `c12t_charge` (T the beam charging at him). A white-gold glow drawing in and sparks; 1 s.
-  E.c12t_charge = function(L) return K.burst(L, { v76 = K.v(V_C12, { ult = true }), name = "NS_gen_c12t_charge", comment = "C12 T beam charge: white-gold glow, motes drawn up, 1 s.", tint = T_BEAM, col = BEAM,
+  E.c12t_charge = function(L) return K.burst(L, { v76 = K.v(V_C12, { ult = true, no_ground = true }), name = "NS_gen_c12t_charge", comment = "C12 T beam charge: white-gold glow, motes drawn up, 1 s.", tint = T_BEAM, col = BEAM,
     star = { mat = "gen_glow", size = 180, k = 0.9 }, sparks = { n = 12, ring = 80, speed = { 20, 50 }, up = 200 }, dur = 1.2 }) end
   -- `c12t_beam` (T the annihilation beam in flight, radius 100). A white-gold head and a bright streak; loops.
   E.c12t_beam = function(L) return K.flight(L, { v76 = V_C12, name = "NS_gen_c12t_beam", comment = "C12 T annihilation beam: white-gold head, glow, bright trail; loops.", tint = T_BEAM, col = BEAM,

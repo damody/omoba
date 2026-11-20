@@ -16,6 +16,6 @@ return function(E)
   E.c25r_blow = function(L) return K.burst(L, { v76 = V_C25, name = "NS_gen_c25r_blow", comment = "C25 E crippling blow: crimson crossed cut, flash, drops, 0.5 s. No ring (vfx shape inventory 2026-11-12).", tint = T_BLOOD,
     col = BLOOD, star = { mat = "gen_cut_cross", size = 180 }, flash = 140, sparks = { n = 8, speed = { 150, 300 } } }) end
   -- `c25t_blood_ritual` (R falling blossoms, each foe within 400 struck). Sakura petals bursting and a pink ring; 0.6 s.
-  E.c25t_blossom = function(L) return K.burst(L, { v76 = K.v(V_C25, { ult = true }), name = "NS_gen_c25t_blossom", comment = "C25 R falling blossoms: pink star, flash, 22 petals, 0.6 s. No ring (vfx shape inventory 2026-11-12).", tint = T_SAKURA,
+  E.c25t_blossom = function(L) return K.burst(L, { v76 = K.v(V_C25, { ult = true, no_ground = true }), name = "NS_gen_c25t_blossom", comment = "C25 R falling blossoms: pink star, flash, 22 petals, 0.6 s. No ring (vfx shape inventory 2026-11-12).", tint = T_SAKURA,
     col = SAKURA, star = { mat = "gen_star", size = 220, spin = true, k = 1.6 }, flash = 200, sparks = { n = 22, speed = { 120, 260 }, up = 180, mat = "gen_star", size = { 12, 26 }, k = 1.6 } }) end
 end

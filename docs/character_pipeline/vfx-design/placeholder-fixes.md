@@ -237,3 +237,10 @@
 - 巡檢裁定：不繞過 UE 直接刪檔，留到有人開互動式編輯器時用內容瀏覽器刪。
 - uasset 留在 Content 而沒有來源時，`dream_assets.lua ensure` 回傳 1，錄影前的建置因此停下，擋住所有實機局（batch119 第一次錄影 3 支都因此失敗）。所以先把來源 `NS_gen_a34w_frost_shard.dfs` 從 79532025~1 還原（omfue 167cef11、主 repo 5e148235），ensure 和 `build_ue_moba.lua --build-only` 都回到結束碼 0。等 uasset 用編輯器刪掉後，再把來源一起移除。
 - 紀錄：`target/fxgen/b119_frost/`（4 份 UE log、3 支 Python 腳本、4 份結果 json）。
+- 影響查核（巡檢 2026-11-20）：12:08～12:20（uasset 放回 Content 到來源還原）之間，實機局鎖只有動補組 18 次 `flowhmr_clip render`，它們不走 `dream_assets ensure`；全 `target/` 搜尋「ensure text-owned assets failed」只有 Session A 自己的 batch119 第一次錄影 3 支。沒有其他組需要重跑，結案。
+
+## 第八批（batch120）
+acceptance-b119 的建議：掃一次其他用無紋理地面層（`gen_dark_flat`）的大招。掃描生成的特效檔，還有 7 個大招的 `NE_VGround` 用無紋理材質：
+- 碎裂、震地類改用裂紋材質 `gen_dark_quake`（同元親 R）：誾千代 R `c09t_break`、武藏 R `c21t_quake`。
+- 其他 5 個比照香宗我部拿掉（`no_ground`）：宗茂 T `c11t_drain`、大友 R `c12t_charge`、小早川 R `c18t_moonfall`、柳生 R `c24t_burst`、茶茶 R `c25t_blossom`。
+- 生成器只改寫了這 7 個特效檔。

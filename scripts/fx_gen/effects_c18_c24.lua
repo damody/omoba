@@ -22,7 +22,7 @@ return function(E)
   E.c18e_glint = function(L) return K.burst(L, { v76 = V_C18, name = "NS_gen_c18e_glint", comment = "C18 W wind-up: violet blade glint, flash, 0.4 s; lean.", tint = T_SCHEME, col = SCHEME,
     star = { mat = "gen_star", size = 120, spin = true }, flash = 120, dur = 0.5 }) end
   -- `c18t_moonfall` (R four cannons, each foe struck). A violet-white moon falling: column, flash, ring, crack; 0.6 s.
-  E.c18t_moonfall = function(L) return K.burst(L, { v76 = K.v(V_C18, { ult = true }), name = "NS_gen_c18t_moonfall", comment = "C18 R moonfall: violet column, flash, crack, 0.6 s. No ring (vfx shape inventory 2026-11-12).", tint = T_SCHEME,
+  E.c18t_moonfall = function(L) return K.burst(L, { v76 = K.v(V_C18, { ult = true, no_ground = true }), name = "NS_gen_c18t_moonfall", comment = "C18 R moonfall: violet column, flash, crack, 0.6 s. No ring (vfx shape inventory 2026-11-12).", tint = T_SCHEME,
     col = SCHEME, column = { w = 110, h = 420, life = 0.3 }, flash = 200, crack = 220 }) end
 
   -- ---------------------------------------------------------------------------------------------------------------
@@ -96,7 +96,7 @@ return function(E)
   -- NS_gen_holy_strike, 2026-11-17 patrol): the leap coming down (a steel streak falling, the wind-up), a steel-blue
   -- crossed cut with a white-hot core and rays (the peak), the ground cracked and scorched grey with a broken edge,
   -- steel chips flung, a short steel-blue light, smoke and chips lingering (the residue). 0.9 s each.
-  E.c21t_quake = function(L) return K.burst(L, { v76 = K.v(V_C21, { ult = true, scorch = true, scorch_alpha = 0.5, ground_life = 0.5, ground = { 0.68, 0.68, 0.7 }, cinder = { 0.5, 1.0, 2.0 }, ray_col = STEEL_BLUE, ray_k = 1.0, rays = 300 }),
+  E.c21t_quake = function(L) return K.burst(L, { v76 = K.v(V_C21, { ult = true, ground_mat = "gen_dark_quake", scorch = true, scorch_alpha = 0.5, ground_life = 0.5, ground = { 0.68, 0.68, 0.7 }, cinder = { 0.5, 1.0, 2.0 }, ray_col = STEEL_BLUE, ray_k = 1.0, rays = 300 }),
     name = "NS_gen_c21t_quake", comment = "C21 R soaring quake slash, each cut: falling steel streak, steel-blue crossed cut, crack, chips, 7.6 peak/ground/residue; 0.9 s (redesign 2026-11-17).", tint = T_STEEL, col = STEEL_HUE,
     column = { w = 46, h = 340, mat = "gen_shape_streak", life = 0.14, k = 0.8 }, star = { mat = "gen_cut_cross", size = 170, k = 0.7, spin = true }, crack = 280, crack_col = STEEL_BLUE, crack_k = 0.5, crack_life = 0.5,
     sparks = { n = 14, ring = 20, speed = { 300, 560 }, up = 120, size = { 6, 26 } }, dur = 1.2 }) end
@@ -211,7 +211,7 @@ return function(E)
   -- `c24t_hint` (T the last life marked on the target) and `c24t_burst` (it strikes).
   E.c24t_hint = function(L) return K.burst(L, { name = "NS_gen_c24t_hint", comment = "C24 T mark: jade sigil, 0.6 s; lean.", tint = T_JADE, col = JADE,
     star = { mat = "gen_sigil", size = 160, spin = true }, dur = 0.8 }) end
-  E.c24t_burst = function(L) return K.burst(L, { v76 = K.v(V_C24, { ult = true }), name = "NS_gen_c24t_burst", comment = "C24 T last life: jade column, crossed cuts, flash, 0.7 s. No ring (vfx shape inventory 2026-11-12).", tint = T_JADE,
+  E.c24t_burst = function(L) return K.burst(L, { v76 = K.v(V_C24, { ult = true, no_ground = true }), name = "NS_gen_c24t_burst", comment = "C24 T last life: jade column, crossed cuts, flash, 0.7 s. No ring (vfx shape inventory 2026-11-12).", tint = T_JADE,
     col = JADE, column = { w = 100, h = 420, life = 0.3 }, star = { mat = "gen_cut_cross", size = 240 }, flash = 220, dur = 0.9 }) end
   -- batch115 (2026-11-20): placeholder fixes (scripts/cue_placeholder_scan.lua).
   -- `c23t_swap_gesture` (T life swap, on 清正; batch115: no effect, the white placeholder disc). The blood traded
