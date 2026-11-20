@@ -99,9 +99,8 @@ M.GAME_STYLE='Video game action style: exaggerated, dynamic and explosive, big r
   ..'committed like a fighting game character, no slow motion.'
 M.WEIGHT={
   heavy={
-    action='The weapon is heavy: a short, powerful wind-up that coils the whole body, then an explosive, violent and very fast '
-      ..'strike with a huge exaggerated follow-through that drags the body after it, a wide low stance that slams into the '
-      ..'floor at the impact, then a short heavy recovery. The weight shows in the power and the impact, not in slowness.',
+    -- 使用者 2026-11-20「提示詞不要把動作描述得太細」: the feel only; the time points are in ENDING.
+    action='The weapon is heavy: its weight shows in the power and the impact, never in slowness.',
     idle='Weight settled low on both feet, the heavy weapon held ready, chest rising with strong breathing, a menacing presence.',
     run='A heavy, powerful charging run: big strides that pound the floor, the body leaning forward, shoulders driving, the heavy weapon carried on the shoulder.',
     -- 使用者 2026-11-11: 跑步要像魔物獵人裡拿重武器的感覺. A monster-hunting action-game hunter jogging with a huge weapon:
@@ -114,14 +113,12 @@ M.WEIGHT={
       ..'free arm swinging hard front and back by the side',
   },
   medium={
-    action='Sharp and aggressive: a very short wind-up, a lightning-fast committed strike driven by the hips with a big '
-      ..'exaggerated follow-through, then a short crisp recovery.',
+    action='Sharp, aggressive and fully committed.',
     idle='Alert, coiled guard, weight evenly on both feet, ready to spring.',
     run='A fast, determined combat run, leaning forward, the weapon carried.',
   },
   light={
-    action='Light and blindingly fast: almost no wind-up, whip-fast flicks and spins on the balls of the feet, springy '
-      ..'footwork, exaggerated acrobatic flair, and a short instant recovery.',
+    action='Light and blindingly fast, springy footwork.',
     idle='Light on the balls of the feet, bouncing slightly, small quick weight shifts.',
     run='A light, very fast sprint on the balls of the feet, nimble and springy.',
   },
@@ -386,8 +383,8 @@ M.DUMMY_SHOT='The wooden training dummy is the target, a few steps away in front
   ..'aimed straight at it the whole time. Never walks up to it, never swings, clubs or hits with the weapon, never '
   ..'kicks or punches. The shot is a real, committed one: the aim is steady and the recoil or release is big and clearly '
   ..'visible, the eyes locked on the dummy.'
-M.SHOT_ACTION='Crisp and readable: a quick raise, a short dead-still aim, then the shot with its recoil or release clearly '
-  ..'visible, held for a beat afterwards. Video game action style, big readable silhouettes, no slow motion.'
+-- Guns and bows: DUMMY_SHOT already says the shot is real with a visible recoil; the time points are in ENDING.
+M.SHOT_ACTION=''
 M.DUMMY_TARGET='Every blow is a real, committed strike that actually lands on the wooden training dummy standing in front: '
   ..'the weapon visibly hits the dummy and the dummy shakes from the impact. A real fight against a target, not a '
   ..'demonstration or a kata, the eyes locked on the dummy the whole time.'
@@ -400,65 +397,58 @@ M.RUN_CARRY={
   axe='Carry rule while running: the axe rests on the right shoulder, the right hand holding the haft; the left arm pumps freely.',
   blade='Carry rule while running: the sword is held low in the right hand, pointing back; the left arm pumps freely.',
 }
-M.ENDING='The clip starts in exactly the combat stance of the first frame. After the follow-through there is only a short '
-  ..'recovery and the motion ends there: never return to the starting stance.'
+-- 使用者 2026-11-20「前後搖的時間太長了，你要跟 AI 規定前搖後搖的時間點」「攻擊動作 2 秒是比較剛好」: every action slot
+-- (attack, critical, cast, ability; hit too) ends with the time points; idle and move do not use ENDING. Only what the
+-- mocap needs is spelled out (fixed camera, whole body and weapon in frame, room around); the move itself is left to the
+-- AI (docs/character_pipeline/weapon-groups.md 原片提示詞).
+M.ENDING='The clip starts in exactly the combat stance of the first frame. The whole move takes at most 2 seconds: 0 to '
+  ..'0.6 seconds the wind-up, 0.6 to 1.2 seconds the strike landing, 1.2 to 2.0 seconds the recovery, then the person '
+  ..'stays completely still until the end of the clip. Do not drag out the wind-up or the recovery, and never return to '
+  ..'the starting stance. The camera never moves or cuts: the same fixed view as the first frame, the whole body and the '
+  ..'whole weapon always inside the frame with clear empty space on every side.'
 -- Three basic attacks and three criticals by grip type (criticals: the most violent and exaggerated moves of all).
+-- 使用者 2026-11-20「動作要帥、要像真人拼殺，提示詞不要描述得太細」: one short line each, the move itself left to the AI; kept
+-- only what earlier shoots needed: NOT a thrust (Honda 2026-11-10 sweeps came out as thrusts), no spinning (使用者
+-- 2026-11-10 爆擊 2 不要轉圈), a real shot with recoil (使用者 2026-11-15 雜賀根本沒有開槍).
 M.ATTACKS={
-  pole={'drives the spear straight forward in a fast, powerful lunging thrust at an opponent straight ahead, the back leg '
-      ..'kicking long behind',
-    -- Honda 2026-11-10: "sweep" and "overhead" came out as thrusts; the path of the shaft is spelled out, thrusting forbidden.
-    'swings the spear sideways in a wide horizontal arc, NOT a thrust: the hips and shoulders turn hard and the whole '
-      ..'shaft travels flat through the air from one side to the other at waist height, the side of the shaft striking '
-      ..'an opponent from the side',
-    'swings the spear up high overhead and chops it straight down, NOT a thrust: the spearhead travels in a big vertical '
-      ..'arc from above the head down onto the very top of an opponent, landing squarely on top of it'},
-  axe={'swings the axe in a fast, heavy diagonal chop down at an opponent straight ahead',
-    'swings the axe in a wide, fast horizontal cleave across the front',
-    'heaves the axe overhead and smashes it straight down in front'},
-  blade={'slashes the sword in a fast diagonal cut down at an opponent straight ahead',
-    'cuts the sword in a fast horizontal slash across the front with a step in',
-    'lunges and drives the sword straight forward in a fast stab'},
-  caster={'snaps the right arm forward and flings a bolt of magic from the open hand at a target straight ahead in a short, fast throw',
-    'whips the right hand forward in a quick sidearm throw, hurling a spark of magic at a target straight ahead',
-    'steps in and flicks both hands forward from the chest, casting a burst of magic at a target straight ahead'},
-  -- 使用者 2026-11-15「雜賀的普攻和狙擊模式動作都不及格，根本沒有開槍」: every shot raises and aims, then fires with recoil.
-  gun={'snaps the rifle up to the right shoulder in one quick motion, the butt pressed into the shoulder, the cheek down '
-      ..'on the stock and the left hand under the barrel, aims along the barrel straight ahead for a short dead-still beat, '
-      ..'then fires: a sharp recoil kicks the shoulder and head back and the muzzle jumps up, then holds the aim',
-    'swings the rifle up level in both hands, aims straight ahead along the barrel and fires a fast shot with a hard '
-      ..'recoil that jolts the arms and shoulders back',
-    'steps forward, shoulders the rifle fast with the cheek on the stock, aims straight ahead for a short beat and fires a '
-      ..'snap shot whose strong recoil kicks the shoulder back and the muzzle up, then brings the rifle back down to the ready position'},
-  bow={'raises the bow with the left arm straight out, draws the string all the way back to the cheek with the right hand, '
-      ..'aims straight ahead for a short beat and releases: the right hand flies back past the ear and the bow arm stays '
-      ..'pointed straight ahead',
-    'draws and releases fast twice in a row straight ahead, the right hand snapping back past the cheek each time',
-    'steps forward, raises the bow, draws deep to the cheek, aims straight ahead and releases with the right hand flying back'},
-  default={'throws a fast, hard straight punch with a big step forward at an opponent straight ahead',
-    'throws a wide, powerful hook with the whole body turning',
+  pole={'thrusts the spear at an opponent straight ahead',
+    'swings the spear sideways in a wide arc at an opponent, NOT a thrust',
+    'chops the spear down from overhead onto an opponent, NOT a thrust'},
+  axe={'chops the axe down at an opponent straight ahead',
+    'cleaves the axe across the front',
+    'smashes the axe down from overhead in front'},
+  blade={'cuts the sword down diagonally at an opponent straight ahead',
+    'slashes the sword across the front',
+    'stabs the sword straight forward'},
+  caster={'flings a bolt of magic from the hand at a target straight ahead',
+    'hurls a spark of magic at a target straight ahead with a quick throw',
+    'casts a burst of magic from both hands at a target straight ahead'},
+  gun={'raises the rifle to the shoulder, aims straight ahead and fires with a sharp recoil',
+    'aims the rifle straight ahead and fires a fast shot with a hard recoil',
+    'steps forward, shoulders the rifle, aims straight ahead and fires a snap shot with a strong recoil'},
+  bow={'draws the bow, aims straight ahead and releases',
+    'draws and releases fast twice in a row straight ahead',
+    'steps forward, draws deep, aims straight ahead and releases'},
+  default={'punches hard at an opponent straight ahead',
+    'throws a powerful hook',
     'snaps a fast high kick forward'},
 }
 M.CRITICALS={
-  pole={'charges two explosive steps forward and drives the spear through an opponent in one devastating, all-out thrust, '
-      ..'the whole body stretched out behind it, the back foot leaving the floor',
-    -- 使用者 2026-11-10: 爆擊 2 不要轉圈. A rising strike from below, never a spin and never a straight thrust.
-    'drops into a very deep crouch with the spearhead low near the floor, then explodes upward and rips the spearhead up '
-      ..'through an opponent from below in one huge rising strike, the whole body rising onto the toes, the spear ending '
-      ..'high; no spinning and no turning around, the body keeps facing an opponent',
-    'leaps up with the spear raised high overhead in both hands and crashes down, smashing it onto an opponent in front with '
-      ..'a tremendous ground-shaking impact, landing in a deep crouch'},
-  axe={'charges forward and cleaves the axe through an opponent in one tremendous, all-out horizontal swing',
-    'leaps and smashes the axe down into the floor with a tremendous ground-shaking impact',
-    'charges forward and rips the axe up from the floor in a massive rising strike'},
-  blade={'dashes forward and cuts through an opponent in one devastating all-out slash, the body flying past the cut',
-    'drops low and rips the sword up through an opponent in a huge, violent rising cut',
-    'leaps and brings the sword down in a tremendous overhead cleave, landing in a deep crouch'},
-  caster={'draws the right hand far back with the whole body coiled, then hurls a huge blast of magic from the open palm at a target straight ahead, the arm fully extended',
-    'gathers power between both hands at the hip, then thrusts both open palms forward together and blasts a target straight ahead',
-    'raises the right hand high, then sweeps it forward and down in a big arc, throwing a heavy bolt of magic at a target straight ahead'},
-  default={'charges forward and drives a devastating all-out punch through an opponent, the whole body thrown into it',
-    'leaps forward into a devastating flying knee into an opponent',
-    'leaps and smashes both fists down into the floor with a tremendous impact'},
+  pole={'charges in and drives the spear through an opponent in an all-out thrust',
+    'rips the spear up through an opponent from low in a huge rising strike, no spinning',
+    'leaps and smashes the spear down onto an opponent in front'},
+  axe={'charges in and cleaves the axe through an opponent in an all-out swing',
+    'leaps and smashes the axe down into the floor',
+    'rips the axe up from the floor in a massive rising strike'},
+  blade={'dashes in and cuts through an opponent in an all-out slash',
+    'rips the sword up through an opponent in a violent rising cut',
+    'leaps and brings the sword down in a tremendous overhead cleave'},
+  caster={'hurls a huge blast of magic from the palm at a target straight ahead',
+    'blasts a target straight ahead with both palms',
+    'throws a heavy bolt of magic at a target straight ahead in a big overhead arc'},
+  default={'drives an all-out punch through an opponent',
+    'leaps into a flying knee at an opponent',
+    'smashes both fists down into the floor'},
 }
 M.BUILD={
   burly='a tall, broad-shouldered, heavily built',
