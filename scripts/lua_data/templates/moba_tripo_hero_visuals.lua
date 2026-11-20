@@ -61,7 +61,7 @@ return function(ctx)
         death={'Fh_HondaTadakatsu_Death',false},['ability_a07_unscathed']={'Fh_HondaTadakatsu_Unscathed',false},
         ['ability_a07_red_thunder']={'Fh_HondaTadakatsu_RedThunder',false},['ability_a07_strongest']={'Fh_HondaTadakatsu_Strongest',false},
         ['ability_a07_rouse']={'Fh_HondaTadakatsu_Rouse',false}}},
-    sanada_yukimura={idle='Fh_SanadaYukimura_Idle',idle_2='Fh_SanadaYukimura_Idle',idle_3='Fh_SanadaYukimura_Idle',move='Jog_Fwd_Loop',hit='Fh_SanadaYukimura_Hit',cast='Fh_SanadaYukimura_Cast',
+    sanada_yukimura={idle='Fh_SanadaYukimura_Idle',idle_2='Fh_SanadaYukimura_Idle',idle_3='Fh_SanadaYukimura_Idle',move='Fh_SanadaYukimura_Move',hit='Fh_SanadaYukimura_Hit',cast='Fh_SanadaYukimura_Cast',
       attack='Fh_SanadaYukimura_Attack',critical='Fh_SanadaYukimura_Critical3',impact=0.45,contact=0.65,critical_impact=0.9,critical_contact=1.1,critical_start=0.35,critical_end=1.75,cast_start=0.0,cast_end=0.58,
       extra={attack_2={'Fh_SanadaYukimura_Attack2',false,0.45,0.65},attack_3={'Fh_SanadaYukimura_Attack3',false,0.45,0.65},death={'Fh_SanadaYukimura_Death',false},['ability_b06_brave_warriors']={'Fh_SanadaYukimura_BraveWarriors',false},['ability_b06_flame_fangs']={'Fh_SanadaYukimura_FlameFangs',false},['ability_b06_first_warrior']={'Fh_SanadaYukimura_FirstWarrior',false}}},
     -- 2026-11-16 巡檢 batch8「稻姬普攻仍是投擲、弓橫拿」: 套用玉子的拉弓放箭片（retarget 到稻姬），箭在 0.45 秒出手；
@@ -150,7 +150,7 @@ return function(ctx)
     date_masamune={mesh='weapon_katana',hand='hand_r',length=0.46,grip=-0.27,center_z=6.0,roll=180,
       sets={gun={mesh='weapon_matchlock',hand='hand_r',length=0.40,grip=-0.09,center_z=13.3,along='fingers'}}},
     asai_nagamasa={mesh='weapon_katana',hand='hand_r',length=0.42,grip=-0.27,center_z=6.0,roll=180},
-    murakami_yoshikiyo={mesh='weapon_war_axe',hand='hand_r',length=0.58,grip=-0.2,center_z=20.4,material={slot='tripo_mat_a262ff90',variant='bright'}},
+    murakami_yoshikiyo={mesh='weapon_war_axe',hand='hand_r',length=0.47,grip=-0.2,center_z=20.4,material={slot='tripo_mat_a262ff90',variant='bright'}},
     honda_tadakatsu={mesh='weapon_tonbokiri',hand='hand_r',length=1.09,grip=-0.09,center_z=3.3,material={slot='tripo_mat_c3c8b4ec',variant='bright'}},
     sanada_yukimura={mesh='weapon_jumonji',hand='hand_r',length=1.22,grip=-0.35,center_z=10.3},
     inahime={mesh='weapon_yumi',hand='hand_l',length=1.25,grip=-0.05,center_z=9.0,twist=40},
@@ -164,11 +164,11 @@ return function(ctx)
     -- 使用者 2026-11-15「上杉謙信沒拿刀」: the first-version body swings Mx_Sword_* empty-handed without it.
     uesugi_kenshin={mesh='weapon_katana',hand='hand_r',length=0.47,grip=-0.27,center_z=6.0,roll=180},
     -- Held in both hands (Mx_Axe2_*): the right fist is up the haft, the head on its thumb side, with room for the left below it.
-    okuma_tomohide={mesh='weapon_war_axe',hand='hand_r',length=0.62,grip=-0.15,center_z=20.4},
+    okuma_tomohide={mesh='weapon_war_axe',hand='hand_r',length=0.52,grip=-0.15,center_z=20.4},
     maeda_toshiie={mesh='weapon_jumonji',hand='hand_r',length=1.22,grip=-0.35,center_z=10.3},
     maeda_keiji={mesh='weapon_tonbokiri',hand='hand_r',length=1.09,grip=-0.09,center_z=3.3},
-    kojima_sadaoki={mesh='weapon_war_axe',hand='hand_r',length=0.63,grip=-0.2,center_z=20.4},
-    shimazu_yoshihiro={mesh='weapon_war_axe',hand='hand_r',length=0.67,grip=-0.15,center_z=20.4},
+    kojima_sadaoki={mesh='weapon_war_axe',hand='hand_r',length=0.54,grip=-0.2,center_z=20.4},
+    shimazu_yoshihiro={mesh='weapon_war_axe',hand='hand_r',length=0.56,grip=-0.15,center_z=20.4},
     -- A pistol in each hand, fired in turn (attack_left, Mx_Pistol_Fire_R and _L).
     nohime={mesh='weapon_flintlock',hand='hand_r',length=0.32,grip=-0.32,center_z=20,along='fingers',both_hands=true},
   }
