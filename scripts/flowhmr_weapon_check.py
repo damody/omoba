@@ -509,6 +509,83 @@ def painted_extent(f, line):
     return float(hi - lo)
 
 
+AXE = _hero_weapon(a.hero) in ('war_axe', 'club')
+
+
+_AXE_STATIC = []
+
+
+def _axe_static():
+    # The dummy only: STATIC's pieces whose middle stands off the person's usual box (an axe held still through an idle,
+    # with the arms on it, is as resident and as tall as a post; 村上 Idle has no dummy and STATIC was the axe itself).
+    if _AXE_STATIC:
+        return _AXE_STATIC[0]
+    out = STATIC
+    if FB is not None and len(FB):
+        sc = source[0].shape[0] / _flow30_h if _flow30_h else 1.0
+        x0, x1 = float(np.median(FB[:, 0])) * sc, float(np.median(FB[:, 2])) * sc
+        n_, lab_, st_, cen_ = cv2.connectedComponentsWithStats(STATIC, 8)
+        out = np.isin(lab_, [i_ for i_ in range(1, n_) if not (x0 <= cen_[i_][0] <= x1)]).astype(np.uint8) * 255
+    _AXE_STATIC.append(out)
+    return out
+
+
+def axe_extent(f, line):
+    # A wooden axe's whole length on the picture (弓 session 2026-11-20，巡檢同意; 村上 Idle 0.41 / 小島 Move 0.36 against
+    # 0.66-0.77 by eye): prop_line keeps the thin haft between the fists and the head's neck, so the head and the butt past
+    # the hands drop out. Along the line's axis: the haft runs on over thin wood near the axis (gaps up to a fist, 12% of the
+    # picture's height), and a thick wood blob at either end of that run (the head) adds its far reach. The dummy's wood
+    # (STATIC) is not the prop. None without wood or an axe hero.
+    if not AXE or SHAFT or line is None:
+        return None
+    H = f.shape[0]
+    m = cv2.bitwise_and(wood_mask(f), cv2.bitwise_not(_axe_static()))
+    e0, e1 = np.asarray(line['ends'][0], np.float64), np.asarray(line['ends'][1], np.float64)
+    run = float(np.linalg.norm(e1 - e0))
+    if run < 1.0:
+        return None
+    u = (e1 - e0) / run
+    ys, xs = np.nonzero(m)
+    if len(xs) < 40:
+        return None
+    d = np.stack([xs, ys], 1).astype(np.float64) - e0
+    al = d @ u
+    off = np.abs(d[:, 0] * u[1] - d[:, 1] * u[0])
+    gap = 0.12 * H
+    lo, hi = 0.0, run
+    thin = np.sort(al[off <= max(6.0, 0.012 * H)])
+    for v in thin[thin > hi]:
+        if v - hi > gap:
+            break
+        hi = float(v)
+    for v in thin[thin < lo][::-1]:
+        if lo - v > gap:
+            break
+        lo = float(v)
+    k = max(9, int(round(0.03 * H)) | 1)
+    fat = cv2.morphologyEx(m, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k)))
+    n_, lab_, st_, _ = cv2.connectedComponentsWithStats(fat, 8)
+    lo2, hi2 = lo, hi
+    for i_ in range(1, n_):
+        if st_[i_, cv2.CC_STAT_AREA] < 0.002 * H * H:
+            continue
+        by, bx = np.nonzero(lab_ == i_)
+        bd = np.stack([bx, by], 1).astype(np.float64) - e0
+        bal, boff = bd @ u, np.abs(bd[:, 0] * u[1] - bd[:, 1] * u[0])
+        if float(np.min(boff)) > 0.02 * H:
+            continue                                   # not on the haft's line
+        b_lo, b_hi = np.percentile(bal, [2, 98])
+        # A head sits at an end of the haft's run and reaches past it; a blob in the middle (a fist) adds nothing.
+        if b_hi > hi and b_lo <= hi + 0.05 * H and b_lo >= hi - 0.25 * H:
+            hi2 = max(hi2, float(b_hi))
+        if b_lo < lo and b_hi >= lo - 0.05 * H and b_hi <= lo + 0.25 * H:
+            lo2 = min(lo2, float(b_lo))
+    if os.environ.get('OM_AXE_DEBUG'):
+        q0, q1 = e0 + u * lo2, e0 + u * hi2
+        print('AXE', [round(float(v)) for v in (*e0, *e1, *q0, *q1)], round(float(hi2 - lo2)), round(run))
+    return float(hi2 - lo2)
+
+
 def prop_line(f, grip=None):
     m = cv2.bitwise_and(prop_mask(f), cv2.bitwise_not(STATIC))
     H = f.shape[0]
@@ -1396,7 +1473,8 @@ for k in picks:
         mpp = source_m_per_px(round(source_frame30(k)))
         if mpp is not None:
             _pe = painted_extent(frame, line)
-            src_len_m = max(line['len'], _pe or 0.0) * mpp / math.sin(math.radians(sview))
+            _ae = axe_extent(frame, line)
+            src_len_m = max(line['len'], _pe or 0.0, _ae or 0.0) * mpp / math.sin(math.radians(sview))
         e0_, e1_ = line['ends']
         a_ = heading(e0_, e1_)
         tipp, butp = (e1_, e0_) if min(abs(a_ - sdir) % 360.0, 360.0 - abs(a_ - sdir) % 360.0) <= 90.0 else (e0_, e1_)
