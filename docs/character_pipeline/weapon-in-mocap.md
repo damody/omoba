@@ -709,6 +709,10 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
       - 遊戲內身體朝前檢查：快照 ue-run/32bf6c7e97bd65f2，DLL 16:22:01，Hit 沒有條目（整個測試的 Fail 是伊達 critical_2）。
       - omfue cc330871，主 repo 28fecace。
     - 驗收影片：用遊戲長度的武器（a24a36c4；本多 2.2、真田 1.7）重新渲染 diag，私人 `--drawn-weapon --diag-root`，retarget 和遊戲裡的是同一份。人工確認過的格用 --manual 標說明。三支都放進 `驗收影片/武器動補/`：本多忠勝_Cast、本多忠勝_Attack3、真田幸村_Hit。
+- **2026-11-20 並排影片照新預設重做**（協調者交辦）：本多 Attack、Critical2、Cast、Attack3，真田 Hit 用 `scripts/flowhmr_side_by_side.py` 現在的預設（3ea6223c 後，畫面武器長度，diag 渲到 `target/flowhmr/diag_drawn`）重做。
+  - 新舊長度核對：舊版 5 支其實都在 a24a36c4（11-19 19:24）之後用畫面長度私人重渲過，Attack、Critical2 是 weapon-size 那批，另外 3 支是長槍組。新舊 render.json 都是本多 tonbokiri 倍率 2.2、真田 jumonji 倍率 1.7，抽中間格目視，槍長一致。
+  - 人工確認標註照舊：Cast、Attack3、Hit 帶 `--manual` 和片頭說明。retarget 沒重做，遊戲資產沒動。
+  - 舊檔改名為 `未過驗收/<英雄>_<片>_動補刀長_舊版_20261120.mp4`，新檔放回 `武器動補/`；腳本與 log 在 `target/flowhmr/land/spear-redraw-1120/`。
 - **待辦：兩副骨架站直定義對齊（方案 2）**：烘焙時讓 SMPL 站直對應資料庫骨架站直，所有片的上身會往後約 10°。影響所有片，需全面重烘重檢，另行評估（協調者 2026-11-19）。
 - **待辦（檢查器負責人）**：槍長量法改取站直格或中位數（真田 11 支都量成約 1.62，見上）；手在槍端 10% 內不判握，會把握在槍尾的手判成沒握。
 
