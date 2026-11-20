@@ -505,5 +505,16 @@
    60,
    255
   ]
+ },
+ "Fh_SasakiKojiro_Critical3J2": {
+  "shaft": "green",
+  "tip": [
+   140,
+   169,
+   120,
+   255,
+   60,
+   255
+  ]
  }
 }
