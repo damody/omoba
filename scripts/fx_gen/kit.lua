@@ -757,6 +757,8 @@ local function v76_burst(L, V, size, col, z)
     embers(L, { name = "NE_VEmbers", comment = "Motes lingering and wandering near it (7.6 residual, near and dense).", n = ult and 18 or 10, r = 40, size = { 4, 14 },
       speed = { 40, 160 }, up = 80, mat = V.ember, col = V.ember_col or col, k = V.ember_k or 1.6, z = z * 0.6 }),
   }
+  -- batch119 (acceptance-b118): V.no_ground drops the untextured floor press (香宗我部 R read it as a dark disc).
+  if V.no_ground then table.remove(e, 3) end -- NE_VGround
   if V.light ~= false then
     e[#e + 1] = F.light({ name = "NE_VLight", comment = "Short light in the hero's colour, low so the foes are lit, 0.2 s (7.6 light).", z = 60, radius = rays * 1.6,
       life = 0.2, color = unit(rc), k = ult and 3.0 or 2.0 })

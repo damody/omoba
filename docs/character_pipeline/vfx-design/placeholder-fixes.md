@@ -221,3 +221,19 @@
    - 已驗收通過的瀧川、蘭丸、仙石、蜂須賀、酒井維持原值。
    - 有自己施法特效系統的 12 位不受影響。
 3. **孤兒系統 `NS_gen_a34w_frost_shard`**：沒有任何設定檔、原始碼或產生器引用它，從 omfue 移除特效檔；沒進版控的 uasset 搬到 `target/fxgen/_removed/`（沒刪）。
+
+## 第七批（batch119）
+巡檢 2026-11-20，照 acceptance-b118 的建議。
+
+1. **香宗我部 R 的地面變暗層**：大招起手 `c10t_cast` 和結束 `c10t_end` 的地面層是一片沒有紋理的深灰紫（`gen_dark_flat`），讀起來像暗盤；施放時英雄在跑，留在原地的那片看起來偏在英雄後方。`K.burst` 的 v76 層加 `no_ground` 選項（原本只有 `K.status` 有），這兩個系統拿掉地面層。
+2. **施法色調補一條規則**：混合後比預設還灰（HSV 飽和度 < 0.2）的也視同接近預設。
+   - 瑞龍院：PEARL 珍珠白 → 第二色 LOTUS 蓮粉 60%。
+   - 榊原：ROAR 暖白（第二色）混合後只剩 0.17；其他顏色是鋼藍、銀白（接近預設）和一點治癒綠（不是代表色），所以維持預設灰藍，對照表明確寫成預設值（設定檔合併工具不會刪掉舊列）。
+
+### 待辦：frost_shard 的 uasset 待用互動式編輯器刪除
+- `omfue/Content/Omoba/VFX/Gen/NS_gen_a34w_frost_shard.uasset` 還在（沒進版控，特效檔已在 batch118 移除）。
+- UE 資產登錄表查參照：0 個（`get_referencers`，軟硬參照都算）。
+- headless UE（`-run=pythonscript -EnablePlugins=PythonScriptPlugin,EditorScriptingUtilities`）三種刪法都無效：`EditorAssetLibrary.delete_asset`、`EditorAssetSubsystem.delete_loaded_asset`、刪除後再強制垃圾回收，都回報成功，但檔案仍在、資產也仍被認為存在。
+- 巡檢裁定：不繞過 UE 直接刪檔，留到有人開互動式編輯器時用內容瀏覽器刪。
+- uasset 留在 Content 而沒有來源時，`dream_assets.lua ensure` 回傳 1，錄影前的建置因此停下，擋住所有實機局（batch119 第一次錄影 3 支都因此失敗）。所以先把來源 `NS_gen_a34w_frost_shard.dfs` 從 79532025~1 還原（omfue 167cef11、主 repo 5e148235），ensure 和 `build_ue_moba.lua --build-only` 都回到結束碼 0。等 uasset 用編輯器刪掉後，再把來源一起移除。
+- 紀錄：`target/fxgen/b119_frost/`（4 份 UE log、3 支 Python 腳本、4 份結果 json）。

@@ -16,11 +16,13 @@ return {
   -- 60 % of the hero's main colour (bright gold/white accepted as only a little warmer); a main colour near the
   -- default (hue 165-245 deg, cyan to sky blue) uses the hero's second colour, or keeps the default when it has none.
   -- Heroes with their own cast_<code> system below keep it. scripts tint118.py, batch118.
+  -- batch119 (acceptance-b118): a blend greyer than the default (HSV saturation < 0.2) counts as near it too: 瑞龍院 uses
+  -- the lotus pink; 榊原 (warm-white roar, the other colours steel blue / silver / a little heal green) keeps the default.
   cast_a01 = { system = "NS_gen_cast", tint = { 0.413, 0.352, 0.257 } }, -- 德川家康: GOLD 60%
   cast_a03 = { system = "NS_gen_cast", tint = { 0.276, 0.397, 0.212 } }, -- 石川數正: VENOM 60%
   cast_a05 = { system = "NS_gen_cast", tint = { 0.582, 0.306, 0.212 } }, -- 酒井忠次: FIRE 60%（b117 通過）
   cast_a06 = { system = "NS_gen_cast", tint = { 0.778, 0.248, 0.208 } }, -- 井伊直政: SCARLET 60%
-  cast_a08 = { system = "NS_gen_cast", tint = { 0.379, 0.356, 0.315 } }, -- 榊原康政: ROAR 60%（第二色）
+  cast_a08 = { system = "NS_gen_cast", tint = { 0.32, 0.36, 0.45 } }, -- 榊原康政: 預設灰藍（batch119: ROAR 混合後比預設還灰，其他顏色都接近預設）
   cast_a09 = { system = "NS_gen_cast", tint = { 0.207, 0.415, 0.236 } }, -- 蜂須賀正勝: LEAF 60%（b117 通過）
   cast_a10 = { system = "NS_gen_cast", tint = { 0.366, 0.311, 0.8 } }, -- 平手政秀: INDIGO 60%
   cast_a11 = { system = "NS_gen_cast", tint = { 0.221, 0.412, 0.231 } }, -- 齋藤道三: VENOM 60%
@@ -32,7 +34,7 @@ return {
   cast_a17 = { system = "NS_gen_cast", tint = { 0.536, 0.319, 0.224 } }, -- 佐佐成政: FIRE 60%
   cast_a18 = { system = "NS_gen_cast", tint = { 0.535, 0.318, 0.231 } }, -- 稻葉一鐵: EMBER 60%（第二色）
   cast_a19 = { system = "NS_gen_cast", tint = { 0.558, 0.313, 0.218 } }, -- 黑田孝高: FIRE 60%
-  cast_a21 = { system = "NS_gen_cast", tint = { 0.357, 0.354, 0.399 } }, -- 瑞龍院日秀: PEARL 60%
+  cast_a21 = { system = "NS_gen_cast", tint = { 0.492, 0.312, 0.418 } }, -- 瑞龍院日秀: LOTUS 60%（第二色；batch119: PEARL 混合後比預設還灰）
   cast_a22 = { system = "NS_gen_cast", tint = { 0.771, 0.247, 0.237 } }, -- 仙石秀久: HEART 60%（b117 通過）
   cast_a23 = { system = "NS_gen_cast", tint = { 0.769, 0.224, 0.474 } }, -- 宇喜多秀家: CURSE 60%
   cast_a24 = { system = "NS_gen_cast", tint = { 0.931, 0.201, 0.223 } }, -- 佐久間盛政: SCARLET 60%

@@ -28,9 +28,9 @@ return function(E)
     star = { mat = "gen_cut_cross", size = 120 }, dur = 0.5 }) end
 
   -- `c10t_cast` (R boundless circle at him, radius 600) and `c10t_end` (it closes).
-  E.c10t_cast = function(L) return K.burst(L, { v76 = K.v(V_C10, { ult = true }), name = "NS_gen_c10t_cast", comment = "C10 R boundless circle: violet flash, sigil, 0.8 s. No ring (vfx shape inventory 2026-11-12).", tint = T_DRAGON, col = DRAGON,
+  E.c10t_cast = function(L) return K.burst(L, { v76 = K.v(V_C10, { ult = true, no_ground = true }), name = "NS_gen_c10t_cast", comment = "C10 R boundless circle: violet flash, sigil, 0.8 s. No ring (vfx shape inventory 2026-11-12).", tint = T_DRAGON, col = DRAGON,
     flash = 220, star = { mat = "gen_sigil", size = 300, spin = true, k = 0.9 }, dur = 1.0 }) end
-  E.c10t_end = function(L) return K.burst(L, { v76 = K.v(V_C10, { ult = true }), name = "NS_gen_c10t_end", comment = "C10 R circle closes: violet flash, 0.5 s. No ring (vfx shape inventory 2026-11-12).", tint = T_DRAGON, col = DRAGON,
+  E.c10t_end = function(L) return K.burst(L, { v76 = K.v(V_C10, { ult = true, no_ground = true }), name = "NS_gen_c10t_end", comment = "C10 R circle closes: violet flash, 0.5 s. No ring (vfx shape inventory 2026-11-12).", tint = T_DRAGON, col = DRAGON,
     flash = 180}) end
   -- `c10t_shake` (R each foe the circle strikes). Lean: a violet star and a small ring.
   E.c10t_shake = function(L) return K.burst(L, { v76 = V_C10, name = "NS_gen_c10t_shake", comment = "C10 R circle strike on a foe: violet star, 0.4 s; lean. No ring (vfx shape inventory 2026-11-12).", tint = T_DRAGON, col = DRAGON,
