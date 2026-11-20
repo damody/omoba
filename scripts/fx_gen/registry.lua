@@ -10,17 +10,94 @@ local GOLD = { 1.0, 0.75, 0.15 }
 return {
   -- Batch 12: every cast plays it under the skill's own look; dim and grey-blue so it never competes (fx_overlap_check).
   cast = { system = "NS_gen_cast", tint = { 0.32, 0.36, 0.45 } },
-  -- batch116 (patrol 2026-11-20): the shared cast in the hero's hue, hue only. Same system, so the shape, the timing
-  -- and the white-hot core stay; the tint is 60 % of the way from the default grey-blue to the hero's own hue, both at
-  -- the default's luminance (Rec. 709 Y 0.358), so the brightness stays too. Three heroes first, for acceptance.
-  cast_a28 = { system = "NS_gen_cast", tint = { 0.431, 0.355, 0.175 } }, -- 羽柴秀吉: sun gold, batch117: 80 % (60 % only warmed it)
-  cast_a31 = { system = "NS_gen_cast", tint = { 0.587, 0.278, 0.475 } }, -- 森蘭丸: batch117: sakura pink at 70 % (his sky blue sat on the grey-blue default)
-  cast_a32 = { system = "NS_gen_cast", tint = { 0.439, 0.3, 0.698 } }, -- 瀧川一益: spirit violet
-  -- batch117 (patrol 2026-11-20): four more colour families before applying to every hero, same rule (same luminance).
-  cast_a22 = { system = "NS_gen_cast", tint = { 0.771, 0.247, 0.237 } }, -- 仙石秀久: heart red, 60 %
-  cast_a09 = { system = "NS_gen_cast", tint = { 0.207, 0.415, 0.236 } }, -- 蜂須賀正勝: leaf green, 60 %
-  cast_a05 = { system = "NS_gen_cast", tint = { 0.582, 0.306, 0.212 } }, -- 酒井忠次: fire orange, 60 %
-  cast_c16 = { system = "NS_gen_cast", tint = { 0.16, 0.412, 0.409 } }, -- 果心居士: ghost-fire teal, 80 % (60 % stays near the grey-blue default)
+  -- batch116-118 (patrol 2026-11-20): the shared cast in the hero's hue, hue only. Same system, so the shape, the
+  -- timing and the white-hot core stay; the hero colour and the default grey-blue are both taken to the default's
+  -- luminance (Rec. 709 Y 0.358), blended, and taken back to it, so the brightness stays too. acceptance-b117 rules:
+  -- 60 % of the hero's main colour (bright gold/white accepted as only a little warmer); a main colour near the
+  -- default (hue 165-245 deg, cyan to sky blue) uses the hero's second colour, or keeps the default when it has none.
+  -- Heroes with their own cast_<code> system below keep it. scripts tint118.py, batch118.
+  cast_a01 = { system = "NS_gen_cast", tint = { 0.413, 0.352, 0.257 } }, -- 德川家康: GOLD 60%
+  cast_a03 = { system = "NS_gen_cast", tint = { 0.276, 0.397, 0.212 } }, -- 石川數正: VENOM 60%
+  cast_a05 = { system = "NS_gen_cast", tint = { 0.582, 0.306, 0.212 } }, -- 酒井忠次: FIRE 60%（b117 通過）
+  cast_a06 = { system = "NS_gen_cast", tint = { 0.778, 0.248, 0.208 } }, -- 井伊直政: SCARLET 60%
+  cast_a08 = { system = "NS_gen_cast", tint = { 0.379, 0.356, 0.315 } }, -- 榊原康政: ROAR 60%（第二色）
+  cast_a09 = { system = "NS_gen_cast", tint = { 0.207, 0.415, 0.236 } }, -- 蜂須賀正勝: LEAF 60%（b117 通過）
+  cast_a10 = { system = "NS_gen_cast", tint = { 0.366, 0.311, 0.8 } }, -- 平手政秀: INDIGO 60%
+  cast_a11 = { system = "NS_gen_cast", tint = { 0.221, 0.412, 0.231 } }, -- 齋藤道三: VENOM 60%
+  cast_a12 = { system = "NS_gen_cast", tint = { 0.21, 0.411, 0.272 } }, -- 大谷吉繼: HEAL 60%（第二色）
+  cast_a13 = { system = "NS_gen_cast", tint = { 0.36, 0.328, 0.644 } }, -- 服部半藏: STEEL 60%
+  cast_a14 = { system = "NS_gen_cast", tint = { 0.604, 0.297, 0.239 } }, -- 前田利家: VERM 60%
+  cast_a15 = { system = "NS_gen_cast", tint = { 0.357, 0.324, 0.703 } }, -- 寧寧: SHADE 60%（第二色）
+  cast_a16 = { system = "NS_gen_cast", tint = { 0.869, 0.215, 0.266 } }, -- 鳥居元忠: BLOOD 60%
+  cast_a17 = { system = "NS_gen_cast", tint = { 0.536, 0.319, 0.224 } }, -- 佐佐成政: FIRE 60%
+  cast_a18 = { system = "NS_gen_cast", tint = { 0.535, 0.318, 0.231 } }, -- 稻葉一鐵: EMBER 60%（第二色）
+  cast_a19 = { system = "NS_gen_cast", tint = { 0.558, 0.313, 0.218 } }, -- 黑田孝高: FIRE 60%
+  cast_a21 = { system = "NS_gen_cast", tint = { 0.357, 0.354, 0.399 } }, -- 瑞龍院日秀: PEARL 60%
+  cast_a22 = { system = "NS_gen_cast", tint = { 0.771, 0.247, 0.237 } }, -- 仙石秀久: HEART 60%（b117 通過）
+  cast_a23 = { system = "NS_gen_cast", tint = { 0.769, 0.224, 0.474 } }, -- 宇喜多秀家: CURSE 60%
+  cast_a24 = { system = "NS_gen_cast", tint = { 0.931, 0.201, 0.223 } }, -- 佐久間盛政: SCARLET 60%
+  cast_a25 = { system = "NS_gen_cast", tint = { 0.906, 0.204, 0.27 } }, -- 織田信長: CRIMSON 60%
+  cast_a26 = { system = "NS_gen_cast", tint = { 0.625, 0.286, 0.286 } }, -- 濃姬: BLAST 60%
+  cast_a27 = { system = "NS_gen_cast", tint = { 0.414, 0.353, 0.246 } }, -- 柴田勝家: GOLD 60%
+  cast_a28 = { system = "NS_gen_cast", tint = { 0.404, 0.356, 0.244 } }, -- 羽柴秀吉: SUN 60%
+  cast_a29 = { system = "NS_gen_cast", tint = { 0.202, 0.417, 0.233 } }, -- 石田三成: POISON 60%
+  cast_a30 = { system = "NS_gen_cast", tint = { 0.432, 0.343, 0.284 } }, -- 丹羽長秀: EARTH 60%（第二色）
+  cast_a31 = { system = "NS_gen_cast", tint = { 0.587, 0.278, 0.475 } }, -- 森蘭丸: PINK 70%（b117 通過）
+  cast_a32 = { system = "NS_gen_cast", tint = { 0.439, 0.3, 0.698 } }, -- 瀧川一益: SPIRIT 60%（b116 通過）
+  cast_a33 = { system = "NS_gen_cast", tint = { 0.47, 0.281, 0.795 } }, -- 本多正信: GHOST 60%
+  cast_a35 = { system = "NS_gen_cast", tint = { 0.581, 0.306, 0.22 } }, -- 島左近: FIRE 60%
+  cast_a36 = { system = "NS_gen_cast", tint = { 0.251, 0.39, 0.356 } }, -- 前野長康: SHADOW 60%
+  cast_b02 = { system = "NS_gen_cast", tint = { 0.392, 0.327, 0.566 } }, -- 風魔小太郎: SHADOW 60%
+  cast_b03 = { system = "NS_gen_cast", tint = { 0.411, 0.354, 0.243 } }, -- 齋藤朝信: GOLD 60%
+  cast_b05 = { system = "NS_gen_cast", tint = { 0.411, 0.354, 0.243 } }, -- 毛利元就: GOLD 60%（第二色）
+  cast_b07 = { system = "NS_gen_cast", tint = { 0.389, 0.357, 0.277 } }, -- 足利義昭: MOON 60%（第二色）
+  cast_b09 = { system = "NS_gen_cast", tint = { 0.199, 0.407, 0.342 } }, -- 真田昌幸: JADE 60%
+  cast_b10 = { system = "NS_gen_cast", tint = { 0.364, 0.33, 0.619 } }, -- 三好長慶: GHOST 60%
+  cast_b11 = { system = "NS_gen_cast", tint = { 0.51, 0.306, 0.43 } }, -- 菊姬: SAKURA 60%
+  cast_b12 = { system = "NS_gen_cast", tint = { 0.199, 0.407, 0.342 } }, -- 山本勘助: JADE 60%
+  cast_b13 = { system = "NS_gen_cast", tint = { 0.417, 0.312, 0.637 } }, -- 百地三太夫: SMOKE 60%
+  cast_b14 = { system = "NS_gen_cast", tint = { 0.836, 0.226, 0.262 } }, -- 片倉景綱: BLOOD 60%（第二色）
+  cast_b15 = { system = "NS_gen_cast", tint = { 0.536, 0.319, 0.224 } }, -- 今川義元: FLAME 60%（第二色）
+  cast_b16 = { system = "NS_gen_cast", tint = { 0.417, 0.314, 0.622 } }, -- 望月千代女: MOON 60%
+  cast_b17 = { system = "NS_gen_cast", tint = { 0.221, 0.412, 0.231 } }, -- 霧隱才藏: POISON 60%（第二色）
+  cast_b18 = { system = "NS_gen_cast", tint = { 0.445, 0.342, 0.259 } }, -- 小井姬: EARTH 60%
+  cast_b19 = { system = "NS_gen_cast", tint = { 0.381, 0.358, 0.287 } }, -- 宇佐美定滿: MOON 60%（第二色）
+  cast_b20 = { system = "NS_gen_cast", tint = { 0.736, 0.257, 0.248 } }, -- 山縣昌景: RED 60%
+  cast_b21 = { system = "NS_gen_cast", tint = { 0.772, 0.243, 0.279 } }, -- 馬場信房: INTENT 60%（第二色）
+  cast_b22 = { system = "NS_gen_cast", tint = { 0.231, 0.401, 0.303 } }, -- 太原雪齋: LEAF 60%
+  cast_b23 = { system = "NS_gen_cast", tint = { 0.427, 0.303, 0.698 } }, -- 伊勢姬: GHOST 60%
+  cast_b24 = { system = "NS_gen_cast", tint = { 0.432, 0.346, 0.256 } }, -- 秋山信友: EARTH 60%
+  cast_b25 = { system = "NS_gen_cast", tint = { 0.4, 0.355, 0.261 } }, -- 本願寺顯如: GOLD 60%
+  cast_b26 = { system = "NS_gen_cast", tint = { 0.608, 0.298, 0.214 } }, -- 大熊朝秀: FIRE 60%
+  cast_b27 = { system = "NS_gen_cast", tint = { 0.87, 0.221, 0.205 } }, -- 兒島貞興: CRIMSON 60%
+  cast_b28 = { system = "NS_gen_cast", tint = { 0.5, 0.33, 0.22 } }, -- 松永久秀: PHOENIX 60%
+  cast_b30 = { system = "NS_gen_cast", tint = { 0.487, 0.279, 0.764 } }, -- 柿崎景家: SOUL 60%（第二色）
+  cast_b31 = { system = "NS_gen_cast", tint = { 0.255, 0.398, 0.265 } }, -- 武田信玄: FOREST 60%
+  cast_b33 = { system = "NS_gen_cast", tint = { 0.489, 0.284, 0.701 } }, -- 最上義姬: MIASMA 60%
+  cast_b34 = { system = "NS_gen_cast", tint = { 0.745, 0.254, 0.246 } }, -- 武田勝賴: WRATH 60%
+  cast_b35 = { system = "NS_gen_cast", tint = { 0.252, 0.393, 0.322 } }, -- 上泉信綱: LIFE 60%（第二色）
+  cast_b36 = { system = "NS_gen_cast", tint = { 0.784, 0.238, 0.297 } }, -- 直江兼續: AIZEN 60%
+  cast_c01 = { system = "NS_gen_cast", tint = { 0.869, 0.215, 0.266 } }, -- 明智光秀: BLOOD 60%
+  cast_c02 = { system = "NS_gen_cast", tint = { 0.848, 0.221, 0.27 } }, -- 明智秀滿: EXEC 60%（第二色）
+  cast_c03 = { system = "NS_gen_cast", tint = { 0.473, 0.335, 0.244 } }, -- 島津義弘: IRON 60%
+  cast_c04 = { system = "NS_gen_cast", tint = { 0.546, 0.293, 0.448 } }, -- 出雲阿國: ROSE 60%
+  cast_c05 = { system = "NS_gen_cast", tint = { 0.372, 0.361, 0.284 } }, -- 前田慶次: THUNDER 60%
+  cast_c06 = { system = "NS_gen_cast", tint = { 0.4, 0.358, 0.238 } }, -- 石川五右衛門: COIN 60%
+  cast_c07 = { system = "NS_gen_cast", tint = { 0.351, 0.344, 0.514 } }, -- 立花道雪: THUNDER 60%
+  cast_c08 = { system = "NS_gen_cast", tint = { 0.42, 0.311, 0.639 } }, -- 加藤段藏: DUSK 60%
+  cast_c09 = { system = "NS_gen_cast", tint = { 0.393, 0.354, 0.29 } }, -- 立花誾千代: HEAT 60%（第二色）
+  cast_c10 = { system = "NS_gen_cast", tint = { 0.462, 0.29, 0.723 } }, -- 香宗我部親泰: DRAGON 60%
+  cast_c11 = { system = "NS_gen_cast", tint = { 0.351, 0.344, 0.514 } }, -- 立花宗茂: THUNDER 60%
+  cast_c12 = { system = "NS_gen_cast", tint = { 0.534, 0.318, 0.238 } }, -- 大友宗麟: MISSILE 60%（第二色）
+  cast_c13 = { system = "NS_gen_cast", tint = { 0.25, 0.388, 0.374 } }, -- 龍造寺隆信: STORM 60%
+  cast_c14 = { system = "NS_gen_cast", tint = { 0.66, 0.255, 0.49 } }, -- 齋藤義龍: CURSE 60%
+  cast_c16 = { system = "NS_gen_cast", tint = { 0.495, 0.261, 0.915 } }, -- 果心居士: CURSE 60%（第二色）
+  cast_c18 = { system = "NS_gen_cast", tint = { 0.455, 0.299, 0.661 } }, -- 小早川隆景: SCHEME 60%
+  cast_c19 = { system = "NS_gen_cast", tint = { 0.546, 0.293, 0.448 } }, -- 松姬: ROSE 60%
+  cast_c20 = { system = "NS_gen_cast", tint = { 0.668, 0.279, 0.228 } }, -- 長宗我部元親: ONI 60%
+  cast_c23 = { system = "NS_gen_cast", tint = { 0.869, 0.215, 0.266 } }, -- 加藤清正: BLOOD 60%
+  cast_c24 = { system = "NS_gen_cast", tint = { 0.226, 0.398, 0.356 } }, -- 柳生宗嚴: JADE 60%
+  cast_c25 = { system = "NS_gen_cast", tint = { 0.866, 0.215, 0.279 } }, -- 茶茶: BLOOD 60%
   fx_attack = { system = "NS_gen_fx_attack", tint = { 1.0, 0.55, 0.1 } },
   fx_hit = { system = "NS_gen_fx_hit", tint = { 1.0, 0.42, 0.08 } },
   fx_impact_ring = { system = "NS_gen_fx_impact_ring", tint = { 1.0, 0.45, 0.04 } },

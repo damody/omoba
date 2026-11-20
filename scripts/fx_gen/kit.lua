@@ -340,6 +340,12 @@ end
 -- the life (ALICE's ScaleColor curve 1 -> 10 -> 1.4 -> 0), the size grows to full then shrinks (0.5 -> 1 -> 0.05).
 local A = "Particles.NormalizedAge"
 local function hue(L, col, k, a) if col then return c(col, k, a) end return L.tint(k, a) end
+-- batch118 (patrol 2026-11-20, 7.6 rule 8): smoke in the air is a pale wash of the hero's hue, never a dark tone of it;
+-- 佐久間 Q's black-red cast puff read as a dark halo. 55 % white + 45 % the colour scaled to its brightest channel, x 0.9.
+local function pale(col)
+  local m = math.max(col[1], col[2], col[3], 1e-3)
+  return { 0.9 * (0.55 + 0.45 * col[1] / m), 0.9 * (0.55 + 0.45 * col[2] / m), 0.9 * (0.55 + 0.45 * col[3] / m) }
+end
 local SHADOW = { 0.02, 0.03, 0.05 }
 local PUNCH = ("(1.0 + 9.0 * exp(-pow((%s - 0.2) / 0.12, 2.0))) * (1.0 - %s)"):format(A, A)
 local GROW_SHRINK = ("lerp(0.5, 1.0, saturate(%s / 0.2)) * lerp(1.0, 0.05, saturate((%s - 0.2) / 0.8))"):format(A, A)
@@ -643,7 +649,7 @@ function K.acast(L, o)
       life = { 0.3, 0.6 }, size = { 5, 30 }, material = "gen_alice_spark", color = hue(L, o.col, (o.k or 1.0) * 2.0, L.FADE), camera = 40 }),
     L.emitter({ name = "NE_Smoke", comment = "A puff of smoke 120 cm, 0.6 s.", material = "gen_alice_smoke", life = 0.6, count = 2, dur = 1.0, camera = 30,
       spawn = { L.pos(0, 0, z - 20), "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };" },
-      update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(90.0, 140.0, %s) * %s };"):format(A, L.S), L.color(hue(L, o.col, (o.k or 1.0) * 0.5, "0.7 * " .. L.FADE)) } }),
+      update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(90.0, 140.0, %s) * %s };"):format(A, L.S), L.color(o.col and c(pale(o.col), 1.0, "0.7 * " .. L.FADE) or L.tint(1.0, "0.7 * " .. L.FADE)) } }), -- batch118: pale, not col x 0.5
     sprite(L, { name = "NE_Linger", comment = "Faint wide light 300 cm lingering, 0.45 s.", mat = "gen_alice_glow", life = 0.45, at = 0.1, size = 300, col = o.col,
       k = (o.k or 1.0) * 0.6, z = z }),
   }
@@ -660,7 +666,7 @@ end
 --           acceptance batch105: 元親 R, 武藏 Q read as untextured dark discs); no_ground: a status draws no floor layer
 --   burn_mat  (scorch) the glowing cracks' material, with the same cracks multiplied dark under them; burn_col their colour
 --   ember   material of the lingering motes (default gen_alice_spark), ember_col (default the call's col), ember_k
---   smoke   colour of the slow smoke an ult leaves (gen_alice_smoke, dark tone of the hero's colour)
+--   smoke   (unused since batch118: an ult's slow smoke is a pale wash of the call's col, 7.6 rule 8)
 --   light   false: no dynamic light (a hit that lands many times a second)
 -- per call: V.ult (an ult or a signature skill: smoke, the air shaken, a far set of motes, a bigger peak), V.rays (cm).
 -- Build one per call with K.v(V, { ult = true, rays = 420 }).
@@ -792,7 +798,7 @@ local function v76_burst(L, V, size, col, z)
       spawn = { L.pos(0, 0, 50), ("ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = %s);"):format(L.num(rays * 0.25)),
         "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };", "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 45.0));" },
       update = { forms().noise(60, 2), SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(%s, %s, Particles.NormalizedAge) * %s };"):format(L.num(math.min(rays * 0.35, 110)), L.num(math.min(rays * 0.6, 180)), L.S),
-        L.color(c(V.smoke or { col[1] * 0.25, col[2] * 0.25, col[3] * 0.25 }, 1.0, "0.75 * " .. PULSE)) } })
+        L.color(c(pale(col), 1.0, "0.75 * " .. PULSE)) } }) -- batch118: pale, V.smoke (a dark tone) no longer used
     e[#e + 1] = forms().shape({ name = "NE_VHeat", comment = "The air shaken round it (inner masked), 0.25 s (7.6 distortion).", material = "gen_distort_ring", z = 40, life = 0.25, count = 1,
       from = math.min(rays * 0.8, 330), to = math.min(rays * 1.7, 700), ease = "out", camera = 20, color = "float4(1.0, 1.0, 1.0, " .. PULSE .. ")" })
   end
