@@ -39,6 +39,7 @@ ap.add_argument('--flash', action='store_true')
 # 柄尾特寫（柄尾附近放大，看加長的柄有沒有從身體另一側穿出去）。
 ap.add_argument('--frames-dir', default=None)
 ap.add_argument('--butt-inset', action='store_true')
+ap.add_argument('--motion-weapon', action='store_true')
 a = ap.parse_args()
 # 使用者 2026-11-17「輸出的影片要在同一個資料夾」: every side-by-side in one flat folder, <英雄中文名>_<片名>.mp4.
 CN = {'tamako': '玉子', 'sasaki_kojiro': '佐佐木小次郎', 'date_masamune': '伊達政宗', 'asai_nagamasa': '淺井長政',
@@ -63,7 +64,25 @@ while True:
     if not ok:
         break
     source.append(cv2.flip(f, 1) if mirror else f)
-frames_dir = a.frames_dir or os.path.join(WORK, 'diag', f'{a.name}-{a.hero}')
+# 巡檢 2026-11-20（使用者「佐佐木的刀太短了」）: the game picture hangs the weapon as the game draws it
+# (moba_tripo_hero_visuals.lua drawn_length / katana_hilt_kept), never the motion's shorter weapon that
+# target/flowhmr/diag keeps for the weapon check. By default the drawn-weapon diag is rendered into
+# target/flowhmr/diag_drawn (flowhmr_clip.lua diag --drawn-weapon --diag-root) when it is missing or older than the
+# retarget; --motion-weapon keeps the old picture.
+if a.frames_dir:
+    frames_dir = a.frames_dir
+elif a.motion_weapon:
+    frames_dir = os.path.join(WORK, 'diag', f'{a.name}-{a.hero}')
+else:
+    drawn_root = os.path.join(WORK, 'diag_drawn')
+    frames_dir = os.path.join(drawn_root, f'{a.name}-{a.hero}')
+    rt = os.path.join(WORK, 'retargeted', f'{a.name}-{a.hero}.json')
+    rj = os.path.join(frames_dir, 'render.json')
+    if not os.path.isfile(rj) or (os.path.isfile(rt) and os.path.getmtime(rj) < os.path.getmtime(rt)):
+        subprocess.run([os.path.join(ROOT, 'tools', 'lua', 'lua.exe'), 'scripts/flowhmr_clip.lua', 'diag', '--name', a.name,
+                        '--hero', a.hero, '--drawn-weapon', '--diag-root', drawn_root,
+                        '--out', os.path.join(drawn_root, f'{a.name}-{a.hero}.mp4'), '--ue-root', 'D:/UE5.8_Omoba',
+                        '--wait-live-lock', '3600'], cwd=ROOT, check=True)
 n = baked['frames']
 checks = {}
 if a.check and os.path.isfile(a.check):
