@@ -1407,8 +1407,17 @@ def track_line():
     FAST_COST = 8.0 if args.kind == 'spear' else 0.0
     best_path = [None] * N
     idx = [i for i in range(N) if cands[i]]
-    if idx:
-        score = {idx[0]: list(unary[idx[0]])}
+    # The haft pass below may pin a frame to its flipped tip; the path is then run again with those frames held, so the
+    # frames beside them pick their depth against the corrected tip (村上 Idle 105, 協調者 2026-11-20: it kept the depth
+    # that led into 106's wrong end, 19 degrees toward the camera while the picture held the axe at 143 degrees).
+    pinned = {}
+
+    def viterbi():
+        if not idx:
+            return
+        BIG = 1e9
+        pin_cost = lambda i, j_: 0.0 if i not in pinned or j_ in pinned[i] else BIG
+        score = {idx[0]: [u_ + pin_cost(idx[0], j_) for j_, u_ in enumerate(unary[idx[0]])]}
         back = {}
         for p, i in zip(idx, idx[1:]):
             gap = i - p
@@ -1419,7 +1428,7 @@ def track_line():
                         + FAST_COST * max(0.0, math.acos(max(-1, min(1, float(np.dot(d, dp))))) - math.radians(40) * gap)
                         for j, dp in enumerate(cands[p])]
                 j = int(np.argmin(opts))
-                sc.append(opts[j] + cu)
+                sc.append(opts[j] + cu + pin_cost(i, len(sc)))
                 bk.append(j)
             score[i] = sc
             back[i] = bk
@@ -1429,6 +1438,7 @@ def track_line():
             best_path[i] = j
             if k:
                 j = back[i][j]
+    viterbi()
     # An axe's head read at the haft's end for a frame or three (村上 Idle 106, 巡檢 2026-11-20: the same line on the picture
     # 180 degrees round while the video holds the axe head up-left through 102-110): a short run whose tip is opposite to
     # the frames on both sides, while those agree and the line stands still at both joins (within 10 degrees), takes the
@@ -1455,7 +1465,11 @@ def track_line():
                         if flip:
                             best_path[i] = min(flip, key=lambda j_: unary[i][j_])
                             tipd[i] = tips2d[i][best_path[i]][0]
+                            pinned[i] = set(flip)
             pos_ = max(hi_, lo_ + 1)
+
+    if pinned:
+        viterbi()
 
     rows = []
     for i in range(N):
