@@ -4,6 +4,42 @@
 
 驗收標準：每 0.2 秒一格，原片武器軸和遊戲武器軸夾角都在 10° 以內。逐格檢查工具是 B 的 `scripts/flowhmr_weapon_check.py`。
 
+## 0. 2026-11-20 本輪總結（協調者）
+
+本輪結束時的狀態。細節見各英雄小節；「交付」＝四項全過（逐格、身體、大小與握點、不抖）＋ lhcmp ＋ HBFF 無此片條目＋ omfue commit ＋遊戲有綁定在播。
+
+### 交付 35 支（`target/驗收影片/武器動補/`）
+- 玉子（2）：Attack、Idle。
+- 佐佐木小次郎（5）：Attack3（即夢 J2 單手版）、Cast、Critical3（即夢 J3）、Hit、Idle。
+- 伊達政宗（4，火槍 gun 槽借雜賀片）：Saika_Attack、Saika_Attack3、Saika_Critical、Saika_Idle。
+- 本多忠勝（6）：Attack、Attack3、Cast、Critical（LEFT_WRIST_FIT，c3c02ba3）、Critical2、Idle（SMOOTH_PASSES，359a5643）。
+- 真田幸村（2）：Hit、Idle（SMOOTH_PASSES＋REACH_ON）。
+- 雜賀孫市（15）：AimAttack、AimCritical、AimIdle、Attack、Attack3、Cast、Critical、Death、Hit、Idle、SaikaCorps、SniperMode、StageAttack、StageIdle、StageVolley。
+- 村上義清（1）：Idle（追蹤 31e13e77＋檢查器 2bda7da9）。
+
+### 檢查通過但遊戲沒播（不算交付，`target/flowhmr/未過驗收/已過未綁定/`）
+- 雜賀 ThreeStage：three_stage 槽播的是已交付的 StageVolley，換不換由使用者決定。
+- 佐佐木 Move、雜賀 Move：move 綁 Jog_Fwd_Loop；步幅只有 Jog 的 26%／41%，改綁會滑步。
+
+### 已知限制（原片問題，不重拍就做不了）
+- **Move 片步幅不夠**（遊戲倍率上限 2.5 倍，約要 Jog 的 85%）：伊達 Move 25%（撤回 d6164707 的改綁，影片移到未過驗收）、小島 Move 16%、真田 Move 43%、村上 Move（另卡抖動 3.05°）。Grok 拍的 Move 多是慢走，要用就得重拍成跑步。
+- **斧組**：小島 Attack、Critical、Idle、MightyStrike，村上 Attack、Critical：木色斧在正面或揮動時量不到線（大量未確認格、刀尖判反），攻擊片又有連續全身姿勢不符。村上 QuakeAxe：原片斧頭頭尾難分，換色重拍三支（Grok 改圖、即夢 J1／J2／J3）都沒過。要彩色斧重拍才有機會。
+- **佐佐木**：FlyingSwallow、Critical2、SwallowNest 原片雙手握刀或刀正對鏡頭；即夢單手重拍兩輪（J、J2）都沒過（即夢會自己加刀光；J2 剩右肘、正對鏡頭、橫掃殘影）。
+- **長槍**：真田 FlameFangs、真田 Attack3、本多 Strongest（Q 版手臂短，上臂方向與雙手間距對不上原片）；真田 Attack2（原片中途換手，重拍 8 次未成）；本多 Attack3 維持 11-15 版。
+- **火槍**：雜賀 Attack2（英雄手臂 26.6 cm 搆不到槍管前段，算進大小基準會差 +10.4%）；Critical2、Critical3 未處理。
+
+### 待使用者決定
+- 淺井整組全身姿勢不符（伊達借用淺井的片同樣有問題），巡檢 11-20 指示不為此重拍。
+- 雙手刀左手握柄（方向 C 加長刀柄被否決後的做法）。
+- 是否開大量即夢重拍：彩色斧（斧組 7 支）、跑步版 Move（伊達、小島、真田、村上、佐佐木、雜賀）、長槍與火槍的 Q 版比例片。屬大量付費額度，巡檢已列入待使用者清單，不自行開拍。
+- 雜賀 three_stage 槽要不要改播 ThreeStage。
+
+### 本輪放回的共用改動
+- 斧組動補長度改原片比例（ace40045、b7a3062e），畫面長度不變；檢查器斧類量法（B 236b0668、2bda7da9）。
+- 長槍 SMOOTH_PASSES（359a5643）、LEFT_WRIST_FIT（c3c02ba3）；雜賀 ThreeStage REACH_ON（379a27ee）。
+- 追蹤：斧柄反向修正後重跑路徑（31e13e77）。檢查器刀尖判定（B a63fdc33）。
+- 規則：Move 片改綁前先量步幅（weapon-groups.md）；遊戲沒播不算交付；HBFF 前先 build_ue_moba --build-only。
+
 ## 1. 文獻與可用工具
 
 | 類別 | 代表 | 能否在本機用在 Grok 原片 | 結論 |
