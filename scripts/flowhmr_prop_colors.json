@@ -496,7 +496,7 @@
   ]
  },
  "Fh_SasakiKojiro_Critical3J": {
-  "shaft": "green",
+  "shaft": ["green", [25, 45, 18, 255, 215, 255]],
   "tip": [
    140,
    169,
@@ -507,7 +507,7 @@
   ]
  },
  "Fh_SasakiKojiro_Critical3J2": {
-  "shaft": "green",
+  "shaft": ["green", [25, 45, 18, 255, 215, 255]],
   "tip": [
    140,
    169,
@@ -518,7 +518,7 @@
   ]
  },
  "Fh_SasakiKojiro_Critical3J3": {
-  "shaft": "green",
+  "shaft": ["green", [25, 45, 18, 255, 215, 255]],
   "tip": [
    140,
    169,
