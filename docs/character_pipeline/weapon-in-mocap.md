@@ -754,6 +754,14 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
   - 新舊長度核對：舊版 5 支其實都在 a24a36c4（11-19 19:24）之後用畫面長度私人重渲過，Attack、Critical2 是 weapon-size 那批，另外 3 支是長槍組。新舊 render.json 都是本多 tonbokiri 倍率 2.2、真田 jumonji 倍率 1.7，抽中間格目視，槍長一致。
   - 人工確認標註照舊：Cast、Attack3、Hit 帶 `--manual` 和片頭說明。retarget 沒重做，遊戲資產沒動。
   - 舊檔改名為 `未過驗收/<英雄>_<片>_動補刀長_舊版_20261120.mp4`，新檔放回 `武器動補/`；腳本與 log 在 `target/flowhmr/land/spear-redraw-1120/`。
+- **2026-11-20 長槍「差一項就過」**（協調者派工，私人試驗在 `target/flowhmr/land/spear-near/`）：
+  - 開工前用現行流程重跑 8 支，數字和弓組 r6 回歸完全一樣。
+  - **多遍武器軸平滑**（styles `SMOOTH_PASSES`，359a5643，玉子放回）：retarget 的 7 格 Savitzky-Golay 平滑跑 3 遍，每遍仍限制離量測 5° 以內；沒列的片只跑一遍，程式路徑不變（已交付的本多 Cast 用新舊腳本各 retarget 一次，json 相同）。
+  - **本多 Idle 交付**：來回擺動 9 格 14% → 1 格 1.6%，武器 22/22。lhcmp 65 key 全 0.00 cm。omfue 10b6d29a，主 repo e39a1ce2。
+  - **真田 Idle 交付**：平滑 3 遍＋REACH_ON。迴圈接縫 3.68° → 2.84°，全身姿勢不符 51～57 → 0，武器 20/20。lhcmp 60 key 全 0.00 cm。omfue 32aa1d90，主 repo b125a784。
+  - 兩支的 HBFF：快照 ue-run/326b829ae5fd0a9a，OmEditor DLL 20:51:03，測試 Success，兩支都沒有條目。並排影片用畫面武器長度，放在 `武器動補/`。
+  - **真田 Move 不交付**：逐格（10/10、抖動過）、lhcmp、HBFF 都過，但步幅太小。遊戲依片子腳著地往後滑的速度調播放速率，範圍 0.7～2.5 倍（OmAnimatedUnitActor::UpdateNativeMoveRate）。轉存遊戲資產量到：Jog_Fwd_Loop 每秒 139 cm，Fh_SanadaYukimura_Move 每秒 57 cm（原片是慢走）。跑步本來就要約 2.1～2.2 倍，這支要約 5.4 倍，被 2.5 倍卡住會滑步。巡檢同意的改綁由玉子改回 Jog。影片在 `未過驗收/真田幸村_Move_原片慢走步幅只有跑步41%會滑步.mp4`，量測在 `spear-near/stride/`。要用動補片當移動，原片得拍跑步。
+  - **第 4 組（真田 Attack3、FlameFangs，本多 Critical、Move、Strongest）**：不是片頭融入造成的，不符格都標「不是融入姿勢」，而且延續到片中。主要是左前臂、左肘方向；本多 Move 是腿。試過 REACH_ON、REACH_OFF、RREACH_OFF、SRC_SPACING_ON，只有真田 FlameFangs 開 reach 少一格，其他沒效果；reach 開著時雙手間距那一項不起作用。本多 Strongest 是 Q 版短手臂（24 cm）雙手舉過頭，要在 retarget 另外處理，繼續查。
 - **待辦：兩副骨架站直定義對齊（方案 2）**：烘焙時讓 SMPL 站直對應資料庫骨架站直，所有片的上身會往後約 10°。影響所有片，需全面重烘重檢，另行評估（協調者 2026-11-19）。
 - **待辦（檢查器負責人）**：槍長量法改取站直格或中位數（真田 11 支都量成約 1.62，見上）；手在槍端 10% 內不判握，會把握在槍尾的手判成沒握。
 
