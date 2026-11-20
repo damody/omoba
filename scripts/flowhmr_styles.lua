@@ -221,7 +221,7 @@ M.LEFT_RELEASE={Fh_SaikaMagoichi_Cast={{20,60}},Fh_SaikaMagoichi_SaikaCorps={{95
 M.REACH_OFF={Fh_HondaTadakatsu_Death=true}
 -- Clips that take the left-fist reach (TWOHAND_SRC reach) though their hero does not (長槍 2026-11-19: 真田 Hit's left
 -- arm straight on the video at 152-165 degrees, bent to 100-137 on the hero; body-bad 44 -> 7 frames in a private run).
-M.REACH_ON={Fh_SanadaYukimura_Hit=true}
+M.REACH_ON={Fh_SanadaYukimura_Hit=true,Fh_SaikaMagoichi_ThreeStage=true}
 -- The spine leaned further back at the bake, by clip: degrees for spine_01, spine_02, spine_03 (neck and head with it),
 -- each the total from the pelvis (flowhmr_to_library.py --spine-lean). The library stands about 10 degrees forward of
 -- SMPL (pelvis to neck; the upper back 12-14), so a person thrown back lands nearly upright (長槍 2026-11-19, 真田 Hit:
