@@ -785,6 +785,7 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
 - **不交付**：步幅每秒 19.5 cm，只有小島 Jog（121.9）的 16%，遊戲倍率上限 2.5 倍跟不上，會嚴重滑步。move 綁定改回 Jog_Fwd_Loop，遊戲裡的 Move uasset 從 previous 還原（新匯入的另存在 `target/flowhmr/land/axe-size/unbound/`）。原片是慢走，要用得重拍成跑步。
 - 同時量到已綁定的伊達 Move 步幅只有 Jog 的 25%，遊戲裡會滑步。巡檢裁定撤回 11-20 早上的改綁（d6164707）：伊達 move 改回 Jog_Fwd_Loop，交付影片移到 `target/flowhmr/未過驗收/伊達政宗_Move_滑步_舊版_20261120.mp4`，伊達 Move 不再算交付。
 - 改回後 HBFF（快照 ue-run/77b20bbdb6b62ed2，OmEditor DLL 11-20 20:51、OmRuntime 11-19 22:08＝OmRuntime 原始碼最後修改 11-19 21:44 之後的建置）：Success，33 條與 post2 完全相同；伊達 move 取樣到 Jog；佐佐木所有槽（含 attack_3、critical_3、cast、hit）都沒有條目。
+- 交付資料夾掃描（巡檢 2026-11-20，對照 HBFF 取樣表的實際槽位）：35 支裡 33 支遊戲有播。佐佐木 Move、雜賀 Move 兩位的 move 綁的是 Jog_Fwd_Loop，改標「檢查通過、未綁定、不算交付」，影片移到 `target/flowhmr/未過驗收/已過未綁定/<英雄>_Move_未綁定_20261120.mp4`。步幅：佐佐木 37.6（Jog 的 26%）、雜賀 54.6（41%），都不夠改綁。上面佐佐木、雜賀兩節寫的「Move 交付」以這條為準。
 
 ### 原片相機俯角與檢查器的約束相機（2026-11-18，協調者）
 - prop 追蹤只靠人框擬合相機，相機高度和俯角互相抵換，約束不足。107 支裡有 32 支把相機放在地板下往上看；本多 Attack3 擬合成往上看 21°，但原片其實是從上方看得到地板（B 查出）。
