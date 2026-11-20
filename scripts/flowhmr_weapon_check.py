@@ -520,10 +520,20 @@ def _axe_static():
     # with the arms on it, is as resident and as tall as a post; 村上 Idle has no dummy and STATIC was the axe itself).
     if _AXE_STATIC:
         return _AXE_STATIC[0]
+    # Loaded here, not from FB: prop_line needs it before FB is read (弓 2026-11-20, 村上 Idle 9 frames without a line).
     out = STATIC
-    if FB is not None and len(FB):
-        sc = source[0].shape[0] / _flow30_h if _flow30_h else 1.0
-        x0, x1 = float(np.median(FB[:, 0])) * sc, float(np.median(FB[:, 2])) * sc
+    try:
+        fb_ = np.asarray(np.load(os.path.join(ROOT, 'third_party', 'flowhmr', 'output', a.name, a.name + '_bbox.npz'))['bbox'], np.float64)
+        c_ = cv2.VideoCapture(_flow30)
+        h30_ = float(c_.get(cv2.CAP_PROP_FRAME_HEIGHT)) or None
+        c_.release()
+    except (OSError, KeyError, ValueError):
+        fb_ = None
+    if fb_ is not None and len(fb_):
+        sc = source[0].shape[0] / h30_ if h30_ else 1.0
+        x0, x1 = float(np.median(fb_[:, 0])) * sc, float(np.median(fb_[:, 2])) * sc
+        if mirror:
+            x0, x1 = source[0].shape[1] - x1, source[0].shape[1] - x0
         n_, lab_, st_, cen_ = cv2.connectedComponentsWithStats(STATIC, 8)
         out = np.isin(lab_, [i_ for i_ in range(1, n_) if not (x0 <= cen_[i_][0] <= x1)]).astype(np.uint8) * 255
     _AXE_STATIC.append(out)
@@ -586,8 +596,22 @@ def axe_extent(f, line):
     return float(hi2 - lo2)
 
 
+_AXE_ZONE = []
+
+
+def _dummy_zone():
+    # DUMMY_ZONE, for an axe hero round the dummy only (_axe_static): an axe held still is not the dummy's.
+    if not AXE:
+        return DUMMY_ZONE
+    if not _AXE_ZONE:
+        _AXE_ZONE.append(cv2.dilate(_axe_static(), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (_zk, _zk))))
+    return _AXE_ZONE[0]
+
+
 def prop_line(f, grip=None):
-    m = cv2.bitwise_and(prop_mask(f), cv2.bitwise_not(STATIC))
+    # An axe hero: only the dummy's resident wood is taken away, not an axe held still in the person's box (弓 2026-11-20,
+    # 村上 Idle: its slanted haft stood 0.39 of the picture tall and was masked as a post, 9 frames without a line).
+    m = cv2.bitwise_and(prop_mask(f), cv2.bitwise_not(_axe_static() if AXE else STATIC))
     H = f.shape[0]
     # Thick wood (the dummy's post, forearms in warm light) is opened away; what is left thin is a prop, a peg or an edge.
     k = max(9, int(round(H * 0.03)) | 1)
@@ -625,7 +649,7 @@ def prop_line(f, grip=None):
         # Not for a bow (a draw holds it still), and not for a blade held still in the hands away from the dummy (伊達 Idle,
         # katana2h 2026-11-17: the whole idle's katana was dropped as background).
         if KIND != 'bow' and float(WOODFREQ[ys, xs].mean()) > 0.2:
-            near_dummy = float((DUMMY_ZONE[ys, xs] > 0).mean()) > 0.3
+            near_dummy = float((_dummy_zone()[ys, xs] > 0).mean()) > 0.3
             in_hands = grip is not None and min(math.dist(grip, (float(x_), float(y_))) for x_, y_ in pts[::max(1, len(pts) // 200)]) < 0.08 * H
             if near_dummy and not in_hands:
                 continue
