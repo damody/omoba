@@ -150,7 +150,7 @@ return function(ctx)
     date_masamune={mesh='weapon_katana',hand='hand_r',length=0.46,grip=-0.27,center_z=6.0,roll=180,
       sets={gun={mesh='weapon_matchlock',hand='hand_r',length=0.40,grip=-0.09,center_z=13.3,along='fingers'}}},
     asai_nagamasa={mesh='weapon_katana',hand='hand_r',length=0.42,grip=-0.27,center_z=6.0,roll=180},
-    murakami_yoshikiyo={mesh='weapon_war_axe',hand='hand_r',length=1.1,grip=-0.35,center_z=20.4,material={slot='tripo_mat_a262ff90',variant='bright'}},
+    murakami_yoshikiyo={mesh='weapon_war_axe',hand='hand_r',length=0.58,grip=-0.2,center_z=20.4,material={slot='tripo_mat_a262ff90',variant='bright'}},
     honda_tadakatsu={mesh='weapon_tonbokiri',hand='hand_r',length=1.09,grip=-0.09,center_z=3.3,material={slot='tripo_mat_c3c8b4ec',variant='bright'}},
     sanada_yukimura={mesh='weapon_jumonji',hand='hand_r',length=1.22,grip=-0.35,center_z=10.3},
     inahime={mesh='weapon_yumi',hand='hand_l',length=1.25,grip=-0.05,center_z=9.0,twist=40},
@@ -164,11 +164,11 @@ return function(ctx)
     -- 使用者 2026-11-15「上杉謙信沒拿刀」: the first-version body swings Mx_Sword_* empty-handed without it.
     uesugi_kenshin={mesh='weapon_katana',hand='hand_r',length=0.47,grip=-0.27,center_z=6.0,roll=180},
     -- Held in both hands (Mx_Axe2_*): the right fist is up the haft, the head on its thumb side, with room for the left below it.
-    okuma_tomohide={mesh='weapon_war_axe',hand='hand_r',length=1.1,grip=-0.15,center_z=20.4},
+    okuma_tomohide={mesh='weapon_war_axe',hand='hand_r',length=0.62,grip=-0.15,center_z=20.4},
     maeda_toshiie={mesh='weapon_jumonji',hand='hand_r',length=1.22,grip=-0.35,center_z=10.3},
     maeda_keiji={mesh='weapon_tonbokiri',hand='hand_r',length=1.09,grip=-0.09,center_z=3.3},
-    kojima_sadaoki={mesh='weapon_war_axe',hand='hand_r',length=1.1,grip=-0.15,center_z=20.4},
-    shimazu_yoshihiro={mesh='weapon_war_axe',hand='hand_r',length=1.25,grip=-0.15,center_z=20.4},
+    kojima_sadaoki={mesh='weapon_war_axe',hand='hand_r',length=0.63,grip=-0.2,center_z=20.4},
+    shimazu_yoshihiro={mesh='weapon_war_axe',hand='hand_r',length=0.67,grip=-0.15,center_z=20.4},
     -- A pistol in each hand, fired in turn (attack_left, Mx_Pistol_Fire_R and _L).
     nohime={mesh='weapon_flintlock',hand='hand_r',length=0.32,grip=-0.32,center_z=20,along='fingers',both_hands=true},
   }
@@ -182,7 +182,7 @@ return function(ctx)
   -- katana's number needs that mesh rebuilt. Guns, spears and the bow grow whole.
   local drawn_length={saika_magoichi=1.0,['date_masamune:gun']=1.0,honda_tadakatsu=2.2,maeda_keiji=2.2,sanada_yukimura=1.7,
     maeda_toshiie=1.7,asai_nagamasa=0.95,date_masamune=0.95,sasaki_kojiro=1.15,tokugawa_ieyasu=0.95,yamagata_masakage=0.95,
-    uesugi_kenshin=0.95,tamako=0.9}
+    uesugi_kenshin=0.95,tamako=0.9,murakami_yoshikiyo=1.1,okuma_tomohide=1.1,kojima_sadaoki=1.1,shimazu_yoshihiro=1.25}
   local katana_hilt_kept={asai_nagamasa=true,date_masamune=true,sasaki_kojiro=true,tokugawa_ieyasu=true,yamagata_masakage=true,uesugi_kenshin=true}
   -- The weapon as drawn: the mesh asset, its scale, and the drawn copy of the row for grip_transform.
   local function drawn(key,w)
