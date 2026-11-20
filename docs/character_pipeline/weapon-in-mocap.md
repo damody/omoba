@@ -569,10 +569,11 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
   - Attack2、Critical2、Critical3：不綁定，用現有資料匯入。
   - 遊戲片段和 diag 的左手還沒做畫面比對，要先有能套 runtime OmTwoHandGrip 的渲染工具。
 
-### 雜賀孫市：SniperMode、ThreeStage 交付，Attack2 擱置（2026-11-19～20，火槍）
+### 雜賀孫市：SniperMode 交付、ThreeStage 檢查通過但未綁定（不算交付）、Attack2 擱置（2026-11-19～20，火槍）
 
 - **SniperMode**（11-19 交付，omfue 9010394b）：原片第 102 格起只用右手把槍舉過頭。右手抬高（raise）讓遊戲右上臂多抬 23°（143° 對 120°）。styles `RAISE_OFF`（a84ae2f9）關掉這支的抬高後，檢核 11/12 通過，lhcmp 位置差 0.0032 cm。
-- **ThreeStage**（11-20 交付，omfue 0fb86e03）：
+- **ThreeStage**（11-20 檢查通過、未綁定、不算交付；omfue 0fb86e03）：
+  - 比照 11-19 伊達 Move「遊戲沒播就不算交付」的先例（巡檢 2026-11-20）。並排影片放在 `target/flowhmr/未過驗收/已過未綁定/雜賀孫市_ThreeStage.mp4`，不放進 `武器動補/`。three_stage 技能槽照舊播 StageVolley（已交付片），要不要換由使用者決定。
   - 原因：原片第 12～30 格左臂幾乎伸直托槍管（左肘 142～144°），遊戲彎到 110～132°，全身姿勢 7 格不符。
   - 修法：styles `REACH_ON` 加這支（379a27ee），左拳照原片左手腕離肩膀的距離放。改後第 12～30 格左肘 148～175°，武器 12/12，全身姿勢 0 格不符。
   - lhcmp：34/34 key，位置最大差 0.0122 cm，旋轉最大差 0.060°。
