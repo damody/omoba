@@ -40,6 +40,10 @@ ap.add_argument('--flash', action='store_true')
 ap.add_argument('--frames-dir', default=None)
 ap.add_argument('--butt-inset', action='store_true')
 ap.add_argument('--motion-weapon', action='store_true')
+# 協調者 2026-11-20（雙手刀組：伊達借用的雜賀片掛成武士刀）: the hero's weapon set the clip is retarget with
+# (flowhmr_clip.lua --weapon-set; add-to-game --set-clips). Default: worked out from moba_tripo_hero_visuals.lua (clip_set
+# below); 'none' forces the hero's own weapon.
+ap.add_argument('--weapon-set', default=None)
 a = ap.parse_args()
 # 使用者 2026-11-17「輸出的影片要在同一個資料夾」: every side-by-side in one flat folder, <英雄中文名>_<片名>.mp4.
 CN = {'tamako': '玉子', 'sasaki_kojiro': '佐佐木小次郎', 'date_masamune': '伊達政宗', 'asai_nagamasa': '淺井長政',
@@ -74,15 +78,73 @@ if a.frames_dir:
 elif a.motion_weapon:
     frames_dir = os.path.join(WORK, 'diag', f'{a.name}-{a.hero}')
 else:
-    drawn_root = os.path.join(WORK, 'diag_drawn')
+    # 協調者 2026-11-20: the auto render hangs the weapon set the clip was retargeted with (伊達's borrowed 雜賀 gun clips
+    # came out with his katana, blade upright). A set clip renders into its own diag_drawn/<set>/ folder, and a cached render
+    # whose drawn mesh is not the set's (or the hero's own) weapon renders again.
+    import re as _re
+    _vis = open(os.path.join(ROOT, 'scripts', 'lua_data', 'templates', 'moba_tripo_hero_visuals.lua'), encoding='utf-8').read()
+
+    def _row(hero, head):
+        # The hero's table `hero={<head>...}` with balanced braces (its weapon row starts {mesh=, its animations {idle=).
+        for m_ in _re.finditer(r'\n\s*' + _re.escape(hero) + r'=\{' + head, _vis):
+            i_, depth = m_.end() - len(head) - 1, 0
+            for j_ in range(i_, len(_vis)):
+                depth += {'{': 1, '}': -1}.get(_vis[j_], 0)
+                if depth == 0:
+                    return _vis[i_:j_ + 1]
+        return ''
+
+    def _mesh(row):
+        m_ = _re.match(r"\{mesh='([a-z0-9_]+)'", row)
+        return m_.group(1) if m_ else None
+
+    def clip_set(hero, name):
+        # A set clip: the game plays it from a `<set>_...` slot (moba_tripo_hero_visuals.lua: 伊達 gun_attack =
+        # Fh_SaikaMagoichi_Attack), or it is another hero's clip whose weapon is the set's (雜賀's matchlock clips that no
+        # slot plays yet, Critical2/3, were retargeted with --weapon-set gun too).
+        weapon = _row(hero, 'mesh=')
+        sm = _re.search(r'sets=\{', weapon)
+        if not sm:
+            return None
+        sets = dict(_re.findall(r"([a-z0-9_]+)=\{mesh='([a-z0-9_]+)'", weapon[sm.end():]))
+        anims = _row(hero, 'idle=')
+        for s_ in sets:
+            if _re.search(r"\[?'?" + _re.escape(s_) + r"_[A-Za-z0-9_]+'?\]?=\{'" + _re.escape(name) + "'", anims):
+                return s_
+        pm = _re.match(r'Fh_([A-Za-z0-9]+)_', name)
+        if pm:
+            other = _re.sub(r'(?<!^)([A-Z])', r'_\1', pm.group(1)).lower()
+            if other != hero:
+                om = _mesh(_row(other, 'mesh='))
+                for s_, mesh_ in sets.items():
+                    if om == mesh_:
+                        return s_
+        return None
+
+    wset = None if a.weapon_set == 'none' else (a.weapon_set or clip_set(a.hero, a.name))
+    _wrow = _row(a.hero, 'mesh=')
+    want_mesh = _mesh(_wrow)
+    if wset:
+        _sm = _re.search(r'sets=\{', _wrow)
+        want_mesh = dict(_re.findall(r"([a-z0-9_]+)=\{mesh='([a-z0-9_]+)'", _wrow[_sm.end():] if _sm else '')).get(wset)
+        if not want_mesh:
+            raise SystemExit(f'{a.hero} has no weapon set {wset}')
+    drawn_root = os.path.join(WORK, 'diag_drawn', wset) if wset else os.path.join(WORK, 'diag_drawn')
     frames_dir = os.path.join(drawn_root, f'{a.name}-{a.hero}')
     rt = os.path.join(WORK, 'retargeted', f'{a.name}-{a.hero}.json')
     rj = os.path.join(frames_dir, 'render.json')
-    if not os.path.isfile(rj) or (os.path.isfile(rt) and os.path.getmtime(rj) < os.path.getmtime(rt)):
+    stale = not os.path.isfile(rj) or (os.path.isfile(rt) and os.path.getmtime(rj) < os.path.getmtime(rt))
+    if not stale and want_mesh:
+        # The drawn mesh is the set's weapon or its per-hero kept-hilt copy (weapon_katana_<hero>[:<set>]).
+        got = ((json.load(open(rj, encoding='utf-8')).get('weapon_drawn') or {}).get('mesh')) or ''
+        stale = bool(got) and not got.startswith(want_mesh)
+    if stale:
+        print(f'side_by_side: drawn diag {a.name}-{a.hero}' + (f' weapon set {wset}' if wset else ''), flush=True)
         subprocess.run([os.path.join(ROOT, 'tools', 'lua', 'lua.exe'), 'scripts/flowhmr_clip.lua', 'diag', '--name', a.name,
-                        '--hero', a.hero, '--drawn-weapon', '--diag-root', drawn_root,
-                        '--out', os.path.join(drawn_root, f'{a.name}-{a.hero}.mp4'), '--ue-root', 'D:/UE5.8_Omoba',
-                        '--wait-live-lock', '3600'], cwd=ROOT, check=True)
+                        '--hero', a.hero, '--drawn-weapon', '--diag-root', drawn_root]
+                       + (['--weapon-set', wset] if wset else [])
+                       + ['--out', os.path.join(drawn_root, f'{a.name}-{a.hero}.mp4'), '--ue-root', 'D:/UE5.8_Omoba',
+                          '--wait-live-lock', '3600'], cwd=ROOT, check=True)
 n = baked['frames']
 checks = {}
 if a.check and os.path.isfile(a.check):
