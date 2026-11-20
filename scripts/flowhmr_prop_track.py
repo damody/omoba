@@ -1429,6 +1429,33 @@ def track_line():
             best_path[i] = j
             if k:
                 j = back[i][j]
+    # An axe's head read at the haft's end for a frame or three (村上 Idle 106, 巡檢 2026-11-20: the same line on the picture
+    # 180 degrees round while the video holds the axe head up-left through 102-110): a short run whose tip is opposite to
+    # the frames on both sides, while those agree and the line stands still at both joins (within 10 degrees), takes the
+    # flipped tip. Only such a short, bounded run; a fast swing or a long stretch is left to the pass above.
+    if args.kind == 'haft' and idx:
+        tipd = {i: tips2d[i][best_path[i]][0] for i in idx}
+        still = math.cos(math.radians(10.0))
+        pos_ = 0
+        while pos_ < len(idx):
+            lo_ = pos_
+            if lo_ == 0:
+                pos_ += 1
+                continue
+            a_ = idx[lo_ - 1]
+            hi_ = lo_
+            while hi_ < len(idx) and float(np.dot(tipd[idx[hi_]], tipd[a_])) < -still:
+                hi_ += 1
+            run = idx[lo_:hi_]
+            if run and hi_ < len(idx) and len(run) <= 3 and idx[hi_] - a_ <= 8:
+                b_ = idx[hi_]
+                if float(np.dot(tipd[b_], tipd[a_])) > still:
+                    for i in run:
+                        flip = [j_ for j_ in range(len(cands[i])) if float(np.dot(tips2d[i][j_][0], tipd[i])) < 0]
+                        if flip:
+                            best_path[i] = min(flip, key=lambda j_: unary[i][j_])
+                            tipd[i] = tips2d[i][best_path[i]][0]
+            pos_ = max(hi_, lo_ + 1)
 
     rows = []
     for i in range(N):
