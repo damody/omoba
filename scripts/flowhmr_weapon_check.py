@@ -1346,6 +1346,19 @@ for k in picks:
                 far, near = (e0, e1) if math.dist(e0, tc) <= math.dist(e1, tc) else (e1, e0)
                 sdir = heading(near, far)
                 tip_how = 'picture+painted_tip'
+                # The painted tip mid-line (弓 2026-11-20, 佐佐木 Attack3J2 33: the blade over the dummy's arm, the picture's
+                # line ran on past the magenta tip): neither end is clearly the tip's. The blade runs from the grip toward
+                # the painted tip, so the side comes from the grip; no grip clearly off the tip along the line, a human looks.
+                if math.dist(far, tc) * 1.5 > math.dist(near, tc):
+                    _ax = (e1[0] - e0[0], e1[1] - e0[1])
+                    _run = max(1.0, math.hypot(*_ax))
+                    _al = ((tc[0] - gpx[0]) * _ax[0] + (tc[1] - gpx[1]) * _ax[1]) / _run if gpx is not None else 0.0
+                    if abs(_al) >= 0.15 * _run:
+                        sdir = heading(e0, e1) if _al > 0 else heading(e1, e0)
+                        tip_how = 'picture+painted_tip (tip mid-line, side from grip)'
+                    else:
+                        tip_uncertain = True
+                        tip_how = 'picture+painted_tip (tip mid-line, no grip)'
             elif line is not None and not use_track and (tdir is not None or gpx is not None):
                 e0, e1 = line['ends']
                 by_track = by_grip = None
