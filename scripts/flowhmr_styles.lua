@@ -286,7 +286,7 @@ M.EXTRA_SLOTS={
       ..'dummy and fires one precise shot with a sharp, clearly visible recoil that jolts the shoulder and head back and kicks the '
       ..'muzzle up, staying kneeling and aimed after the shot. Never swings the rifle and never touches the dummy'},
     {slot='aim_critical',base='critical',start_pose=false,motion='drops onto one knee into a low kneeling sniper position, braces the long '
-      ..'rifle hard against the shoulder, holds a long deadly-still aim at the wooden training dummy, then fires a devastating '
+      ..'rifle hard against the shoulder, holds a deadly-still aim at the wooden training dummy, then fires a devastating '
       ..'heavy shot whose huge recoil rocks the whole upper body back, staying kneeling'},
     -- 2026-11-15 特效驗收：自動裁切只留了第一秒（還站著），開槍那一下是站姿。first/last 只從跪姿開槍那段取招
     -- （AimAttack 的槍口焰在第 126 幀）；aim_idle 是同一支影片的跪姿瞄準循環（from：沿用它的影片，不另拍）。
@@ -616,7 +616,7 @@ M.HEROES={
       c22_swallow_nest='sweeps the long sword once in a wide, flat circle all around the body at waist height, then holds it level at the side and stands perfectly still in a calm, coiled guard, as if about to vanish',
       c22_flying_swallow='whips the long sword in one fast, flat diagonal slash from high right to low left at a target straight ahead, flinging a flying cut through the air, the blade ending pointed forward',
       c22_ganryu='raises the long sword upright in front of the face in the right hand, the blade vertical and the left palm along its back, then snaps it down level and points it straight ahead at an opponent',
-      c22_dream_mist='a quick-draw: crouches slightly with the right hand holding the long sword low at the left hip, the blade outside the body pointing back behind him, then in one blinding flash cuts it out and across the front in a wide flat horizontal slash, holds the finished cut still for a beat, then slowly brings the blade back down to the left hip pointing back behind him, as if sheathing it',
+      c22_dream_mist='a quick-draw: crouches slightly with the right hand holding the long sword low at the left hip, the blade outside the body pointing back behind him, then in one blinding flash cuts it out and across the front in a wide flat horizontal slash, holds the finished cut still for a beat, then brings the blade back down to the left hip pointing back behind him, as if sheathing it',
     }},
   sassa_narimasa={gender='male',build='athletic',weapon='katana',persona='a stubborn Oda general who crossed the mountains in winter',source='history',review={'weapon'}},
   sengoku_hidehisa={gender='male',build='burly',weapon='katana',persona='an unyielding warrior with a burning heart',source='package',review={'weapon'}},
