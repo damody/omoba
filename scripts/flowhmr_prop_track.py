@@ -1183,7 +1183,7 @@ def track_line():
             on_dummy = float(np.mean(DUMMY[yy, xx] > 0))
         obs.append({'box_h': float(height), 'on_line': on_line, 'head': head, 'loose': loose, 'u': u, 'grip_px': h, 'ext': (plus, minus), 'z': z, 'hands': hands,
                     'span': float(np.ptp(sel @ u)), 'on_dummy': on_dummy, 'far_hand': far_hand, 'edge': edge,
-                    'miss_px': float(np.linalg.norm(hands[0] - h)), 'height': float(height), 'hilt_grip': hilt_grip})
+                    'miss_px': float(np.linalg.norm(hands[0] - h)), 'height': float(height), 'hilt_grip': hilt_grip, 'blur': blur})
         al_ = (sel - h) @ u
         obs[-1]['ext_full'] = (max(plus, float(al_.max())), max(minus, float(-al_.min())))
         # Which ends of the run the frame cuts off: a cut end's length says nothing (佐佐木 Ganryu 75-82 2026-11-18).
@@ -1457,6 +1457,8 @@ def track_line():
         conf *= o.get('conf_mul', 1.0)
         rows.append({'world': [round(float(c), 4) for c in d], 'torso': [round(float(c), 4) for c in T @ d],
                      'conf': round(float(conf), 3), 'gpx': [round(float(c), 1) for c in o['grip_px']]})
+        if o.get('blur'):
+            rows[-1]['blur'] = True
         # 使用者 2026-11-18「你的武器大小要先對上」(scripts/flowhmr_weapon_size.py): the prop's runs on the picture from the
         # grip to the tip and to the butt, in metres at the grip's depth, and whether the grip was found on the line.
         t2_ = tips2d[i][best_path[i]][0]
@@ -1857,6 +1859,15 @@ for i in range(N):
 # Before the first sweep it faces down (below a raised blade: forward), the kamae's edge.
 if args.kind == 'blade' and all(rows):
     A = [_unit(r['torso']) for r in rows]
+    # A smeared blade read from its colour blob (blur_blade) gives the axis only: its sharp dip turned the sweep and the
+    # edge followed it half a turn by the clip's end (佐佐木 Critical3J3 2026-11-20: face 68-176 degrees off from frame 42,
+    # the right elbow bent to make up the wrist's turn). For the edge, the stretch between the measured frames around it
+    # turns along the great circle between them, as before the blob was read.
+    anchors = [k for k in range(N) if rows[k].get('how') == 'measured' and not rows[k].get('blur') and rows[k]['conf'] >= 0.5]
+    for a_, b_ in zip(anchors, anchors[1:]):
+        if any(rows[k].get('blur') for k in range(a_ + 1, b_)):
+            for k in range(a_ + 1, b_):
+                A[k] = _slerp(A[a_], A[b_], (k - a_) / (b_ - a_))
     def across(v, a):
         return np.asarray(v, float) - a * float(np.dot(v, a))
     e = across([0.0, -1.0, 0.0], A[0])
