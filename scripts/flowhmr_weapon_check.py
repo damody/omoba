@@ -128,6 +128,38 @@ def _hero_weapon(hero):
     return m.group(1) if m else None
 
 
+def _two_hand_hero(hero):
+    # A hero whose blade the retarget holds in two hands (flowhmr_styles.lua M.TWOHAND_SRC lists him: 淺井, 伊達, 雜賀, 本多):
+    # the table's top-level keys, read by matching its braces (comments dropped).
+    try:
+        txt = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'flowhmr_styles.lua'), encoding='utf-8').read()
+    except OSError:
+        return False
+    txt = '\n'.join(l_.split('--', 1)[0] for l_ in txt.splitlines())
+    m = re.search(r'M\.TWOHAND_SRC\s*=\s*\{', txt)
+    if not m:
+        return False
+    depth, i, keys, tok = 1, m.end(), set(), ''
+    while i < len(txt) and depth:
+        ch = txt[i]
+        if ch == '{':
+            if depth == 1:
+                k_ = re.search(r'([A-Za-z_][A-Za-z0-9_]*)\s*=\s*$', tok)
+                if k_:
+                    keys.add(k_.group(1))
+            depth += 1
+            tok = ''
+        elif ch == '}':
+            depth -= 1
+            tok = ''
+        elif ch == ',' and depth == 1:
+            tok = ''
+        else:
+            tok += ch
+        i += 1
+    return hero in keys
+
+
 def _weapon_drop(name):
     # The capture frame (30 fps) from which the person no longer holds the weapon (flowhmr_styles.lua WEAPON_DROP, as the
     # retarget reads it): a number, or one per hand ({l=52,r=67}), when the last hand lets go.
@@ -153,6 +185,7 @@ DROP_AT = _weapon_drop(a.name)
 
 # Pole weapons held two hands apart (弓 session 2026-11-18, 本多 Attack2 / Cast): the front hand by the head is normal, so
 # the grip says nothing about which end is the tip; the track (and the picture-checked flip test) decides alone.
+TWO_HAND_BLADE = _two_hand_hero(a.hero)
 POLE = _hero_weapon(a.hero) in ('great_spear', 'cross_spear', 'naginata', 'staff')
 
 
@@ -1504,9 +1537,10 @@ for k in picks:
             # Gloves on the wrong hands: which hand holds is not known (the frame is looked at, below). The body's sides not
             # measured (no SAM-3D-Body joints): the gloves stand, as before.
             hold_src = None if (glove['body_side_ok'] is False or glove.get('unsure')) else glove['hands']
-        elif hold_src is not None and len(hold_src) == 2 and _hero_weapon(a.hero) in ('katana', 'nodachi', 'tanto'):
-            # 沒手套的刀類原片（舊木刀片，協調者 2026-11-20，佐佐木 Move）：兩腕都靠近刀柄只說明手在附近，FlowHMR 的手腕偏
-            # 50～125 px，分不出是握著還是空手擺在柄旁。不推成「雙手」，判「?」（不確定）；單手與無手的判法照舊。
+        elif hold_src is not None and len(hold_src) == 2 and _hero_weapon(a.hero) in ('katana', 'nodachi', 'tanto') and not TWO_HAND_BLADE:
+            # 沒手套的單手刀原片（舊木刀片，協調者 2026-11-20，佐佐木 Move）：兩腕都靠近刀柄只說明手在附近，FlowHMR 的手腕偏
+            # 50～125 px，分不出是握著還是空手擺在柄旁。不推成「雙手」，判「?」（不確定）；單手與無手的判法照舊。雙手刀英雄
+            # （styles M.TWOHAND_SRC 有列的，淺井、伊達）照舊判雙手，「雙手段左手要握柄」繼續檢查。
             hold_src = None
         _bn = armed[str(k)].get('bones') or {}
         if all(h_ in _bn for h_ in ('hand_r', 'hand_l')):
