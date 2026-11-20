@@ -1504,6 +1504,10 @@ for k in picks:
             # Gloves on the wrong hands: which hand holds is not known (the frame is looked at, below). The body's sides not
             # measured (no SAM-3D-Body joints): the gloves stand, as before.
             hold_src = None if (glove['body_side_ok'] is False or glove.get('unsure')) else glove['hands']
+        elif hold_src is not None and len(hold_src) == 2 and _hero_weapon(a.hero) in ('katana', 'nodachi', 'tanto'):
+            # 沒手套的刀類原片（舊木刀片，協調者 2026-11-20，佐佐木 Move）：兩腕都靠近刀柄只說明手在附近，FlowHMR 的手腕偏
+            # 50～125 px，分不出是握著還是空手擺在柄旁。不推成「雙手」，判「?」（不確定）；單手與無手的判法照舊。
+            hold_src = None
         _bn = armed[str(k)].get('bones') or {}
         if all(h_ in _bn for h_ in ('hand_r', 'hand_l')):
             # Each game hand's place along the weapon (0 at min_x, 1 at max_x), for the hands' spacing against the fists.
