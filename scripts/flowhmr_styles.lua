@@ -229,6 +229,11 @@ M.REACH_ON={Fh_SanadaYukimura_Hit=true,Fh_SaikaMagoichi_ThreeStage=true,Fh_Sanad
 -- 本多 Idle swayed back and forth 9 frames (14%, limit 10%) -> 1; 真田 Move jerk 3.31 -> 1.89 and 18% -> 7%; 真田 Idle's
 -- loop seam 3.68 -> 2.84 degrees (median step 0.08). Weapon per frame unchanged on all three.
 M.SMOOTH_PASSES={Fh_HondaTadakatsu_Idle=3,Fh_SanadaYukimura_Move=3,Fh_SanadaYukimura_Idle=3}
+-- Clips whose left fist is placed on the shaft so the left wrist stands the person's distance from the shoulder (the
+-- palm's offset as the fist turns; flowhmr_ue_retarget.py two_hand_wrist_reach) and whose left elbow bends the person's
+-- way (TWOHAND_SRC pole). 長槍 2026-11-20 (land/spear-near): 本多 Critical's chibi left arm locked straight reaching for
+-- the shaft (32/61 keys out of reach, elbow 175 against the video's 138); body-bad 9 frames -> 0, weapon 21/21.
+M.LEFT_WRIST_FIT={Fh_HondaTadakatsu_Critical=true}
 -- The spine leaned further back at the bake, by clip: degrees for spine_01, spine_02, spine_03 (neck and head with it),
 -- each the total from the pelvis (flowhmr_to_library.py --spine-lean). The library stands about 10 degrees forward of
 -- SMPL (pelvis to neck; the upper back 12-14), so a person thrown back lands nearly upright (長槍 2026-11-19, 真田 Hit:

@@ -1311,6 +1311,50 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
     side_held = sum(w_ * (1.0 if t <= 0 else -1.0) for w_, t in zip(weights, smooth))
     if side_held < 0:
         bar_sign = -bar_sign
+    # The left fist's place on the shaft so the left WRIST stands as far
+    # from the left shoulder as the person's (in arms), the palm's offset taken as the fist will actually turn; the reach
+    # above sizes it with half the palm's offset, which on a 24 cm chibi arm overshoots and locks the arm straight
+    # (長槍 2026-11-20: 本多 Critical 32/61 keys out of reach, elbow 175 against the video's 138). By clip
+    # (flowhmr_styles.lua LEFT_WRIST_FIT -> plan two_hand_wrist_reach), OM_TWOHAND_WRIST_REACH=1 for any. Only the left
+    # fist's place changes (two_hand_left_t, which the game's OmTwoHandGrip LeftT takes as it is).
+    if (bool(plan.get('two_hand_wrist_reach')) or os.environ.get('OM_TWOHAND_WRIST_REACH') == '1') and source is not None:
+        src_w = source_left_reach(source, len(frames), length)
+
+        def wrist_d(row, t):
+            target_ = shaft_point(row, x_right - t)
+            shaft_ = shaft_dir(row, t)
+            qh = q_mul(q_between(q_rot(row['hand_l']['q'], bar_l), v_mul(shaft_, bar_sign)), row['hand_l']['q'])
+            return v_len(v_sub(v_sub(target_, q_rot(qh, palm_l)), row['upperarm_l']['p']))
+        fixed = []
+        for k, (row, t) in enumerate(zip(frames, smooth)):
+            if k >= len(src_w) or src_w[k] <= 1e-3 or weights[k] <= 1e-3:
+                fixed.append(t)
+                continue
+            goal = min(src_w[k], 0.97) * arm
+            a_ = shaft_point(row, x_right)
+            unit_ = max(v_len(v_sub(shaft_point(row, x_right - 1.0), a_)), 1e-6)
+            ax_ = v_mul(v_sub(shaft_point(row, x_right - 1.0), a_), 1.0 / unit_)
+            tc = v_dot(v_sub(row['upperarm_l']['p'], a_), ax_) / unit_
+            if wrist_d(row, t) <= goal or abs(t - tc) < 1e-6:
+                fixed.append(t)
+                continue
+            if wrist_d(row, tc) >= goal:
+                nt = tc
+            else:
+                lo, hi = tc, t
+                for _ in range(30):
+                    mid = 0.5 * (lo + hi)
+                    if wrist_d(row, mid) > goal:
+                        hi = mid
+                    else:
+                        lo = mid
+                nt = lo
+            # keep the fist off the right one as before
+            if abs(nt) < near:
+                nt = near if t >= 0 else -near
+            fixed.append(nt)
+        smooth = [sum(win(fixed, k, 2)) / len(win(fixed, k, 2)) for k in range(len(fixed))]
+        result['two_hand_wrist_reach_moved'] = sum(1 for a_, b_ in zip(fixed, params) if abs(a_ - b_) > 1e-6)
     left_world = []
     for k, (row, t) in enumerate(zip(frames, smooth)):
         target = shaft_point(row, x_right - t)
