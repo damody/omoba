@@ -261,7 +261,39 @@ def twist_swing(q, axis):
     return tw, t_ang, s_axis, s_ang
 
 
-def wrist_share(hand_q, lower_q, elbow_p, hand_t, hand_rest):
+def twist_continuous(t_ang, state):
+    # The wrist's twist about the forearm, kept on the branch nearest the previous key's (協調者 2026-11-20, 淺井 Critical2):
+    # twist_swing wraps it into +-180, so a twist going past 180 came back as -179 and the share past WRIST_TWIST_MAX_DEG
+    # handed to the forearm jumped from +89 to -89, the forearm turning about itself by 180 in one key while the hand
+    # stayed put. STATE (a dict per arm, carried key to key in order) holds the last key's; None keeps the wrapped value.
+    if state is None:
+        return t_ang
+    prev = state.get('tw')
+    if prev is not None:
+        t_ = prev + ((t_ang - prev + math.pi) % (2 * math.pi) - math.pi)
+        if abs(t_ - t_ang) > 1e-6:
+            state['unwrapped'] = state.get('unwrapped', 0) + 1
+        t_ang = t_
+    state['tw'] = t_ang
+    return t_ang
+
+
+def bend_continuous(axis_w, s_ang, state):
+    # The bend past the limit goes to the arm along the swing's axis (world). Near a half turn that axis is ill-defined and
+    # came back reversed from one key to the next (佐佐木 Attack 17-18, 淺井 FlashCut 3-5: the forearm swung 100-164 degrees
+    # at the elbow in one key while the hand moved 8-37): the same swing the other way round (-axis, 2pi - angle), when the
+    # bend is past a quarter turn and the axis turned against the last key's. STATE as twist_continuous's.
+    if state is None:
+        return axis_w, s_ang
+    prev = state.get('bend_axis')
+    if prev is not None and s_ang > math.pi / 2 and v_dot(axis_w, prev) < 0.0:
+        axis_w, s_ang = v_mul(axis_w, -1.0), 2 * math.pi - s_ang
+        state['bend_flipped'] = state.get('bend_flipped', 0) + 1
+    state['bend_axis'] = axis_w
+    return axis_w, s_ang
+
+
+def wrist_share(hand_q, lower_q, elbow_p, hand_t, hand_rest, state=None):
     # The weapon hand turned to HAND_Q (world) on a forearm LOWER_Q (world) at ELBOW_P: the hand's turn from its rest pose
     # (HAND_REST, local to the forearm) split into the twist about the forearm (HAND_T, the hand's offset in the forearm's
     # frame, gives the axis) and the bend. Past the limits (巡檢 2026-11-17「不能只讓刀對了，手腕卻折斷」): the extra twist
@@ -269,18 +301,27 @@ def wrist_share(hand_q, lower_q, elbow_p, hand_t, hand_rest):
     # moves the wrist a little; the hand keeps HAND_Q exactly. Returns the forearm's new world turn, the wrist's new
     # position and the bend and twist left on the wrist (degrees).
     axis = v_norm(hand_t)
-    for _ in range(4):
+    bent_ = False
+    for it_ in range(4):
         local = q_mul(q_inv(lower_q), hand_q)
         delta = q_mul(local, q_inv(hand_rest))
         tw, t_ang, s_axis, s_ang = twist_swing(delta, axis)
+        if it_ == 0:
+            t_ang = twist_continuous(t_ang, state)
         lim_t, lim_s = math.radians(WRIST_TWIST_MAX_DEG), math.radians(WRIST_BEND_MAX_DEG)
-        if abs(t_ang) > lim_t:
+        # 1e-6: a twist held at the limit read back a hair past it and spent the iterations on nothing (佐佐木 Attack 17:
+        # all four on the twist, the wrist left bent 160 degrees between keys bent to 70; 協調者 2026-11-20).
+        if abs(t_ang) > lim_t + 1e-6:
             extra = t_ang - math.copysign(lim_t, t_ang)
             lower_q = q_mul(lower_q, q_axis(axis, extra))
             continue
         if s_ang > lim_s:
             w_local = q_rot(tw, s_axis)
-            lower_q = q_mul(q_axis(q_rot(lower_q, w_local), s_ang - lim_s), lower_q)
+            axis_w, s_use = q_rot(lower_q, w_local), s_ang
+            if not bent_:
+                axis_w, s_use = bend_continuous(axis_w, s_ang, state)
+                bent_ = True
+            lower_q = q_mul(q_axis(axis_w, s_use - lim_s), lower_q)
             continue
         break
     local = q_mul(q_inv(lower_q), hand_q)
@@ -289,7 +330,7 @@ def wrist_share(hand_q, lower_q, elbow_p, hand_t, hand_rest):
     return lower_q, v_add(elbow_p, q_rot(lower_q, hand_t)), math.degrees(s_ang), math.degrees(t_ang)
 
 
-def wrist_swivel(hand_q, lower_q, shoulder_p, wrist_p, hand_t, hand_rest):
+def wrist_swivel(hand_q, lower_q, shoulder_p, wrist_p, hand_t, hand_rest, elbow_p=None, state=None):
     # The turn of the arm about the shoulder-wrist line (the wrist and the elbow's angle stay; the elbow goes round) that
     # brings the wrist's bend from LOWER_Q to HAND_Q within WRIST_BEND_MAX_DEG, the least one, or the one that brings it
     # nearest: 1.5 degree steps, +-180. Identity when the bend is within the limit already. The twist is left to the
@@ -302,19 +343,36 @@ def wrist_swivel(hand_q, lower_q, shoulder_p, wrist_p, hand_t, hand_rest):
         return twist_swing(q_mul(q_mul(q_inv(lq), hand_q), q_inv(hand_rest)), axis)[3]
     if v_len(line) <= 1e-6 or bend_at(lower_q) <= lim_s:
         return (0.0, 0.0, 0.0, 1.0)
+    # 協調者 2026-11-20 (淺井 FlashCut 3-5, Critical 30): the least turn picked the elbow's side afresh every key and it went
+    # round the shoulder-wrist line 100-200 degrees from one key to the next. With STATE (and ELBOW_P), a turn is also
+    # charged the elbow's jump from the last key's place about the line.
+    ln = v_norm(line)
+    prev_e = state.get('elbow_off') if state is not None else None
+    e0 = None
+    if elbow_p is not None:
+        e0 = v_sub(elbow_p, shoulder_p)
+        e0 = v_sub(e0, v_mul(ln, v_dot(e0, ln)))
+    if prev_e is not None:
+        prev_e = v_sub(prev_e, v_mul(ln, v_dot(prev_e, ln)))
+
+    def jump(sw):
+        if prev_e is None or e0 is None or v_len(prev_e) < 1e-6 or v_len(e0) < 1e-6:
+            return 0.0
+        e_ = q_rot(sw, e0)
+        return math.atan2(v_dot(v_cross(prev_e, e_), ln), v_dot(prev_e, e_))
     best = None
     for step in range(0, 121):
         for sign_ in ((1,) if step == 0 else (1, -1)):
             phi = math.radians(1.5 * step) * sign_
             sw = q_axis(line, phi)
             b_ = bend_at(q_mul(sw, lower_q))
-            key = (0 if b_ <= lim_s else 1, abs(phi) if b_ <= lim_s else b_)
+            key = (0 if b_ <= lim_s else 1, abs(phi) + abs(jump(sw)) if b_ <= lim_s else b_)
             if best is None or key < best[0]:
                 best = (key, sw)
     return best[1]
 
 
-def wrist_share_shoulder(hand_q, upper_q, lower_q, shoulder_p, lower_t, hand_t, hand_rest):
+def wrist_share_shoulder(hand_q, upper_q, lower_q, shoulder_p, lower_t, hand_t, hand_rest, state=None):
     # wrist_share with the extra bend taken at the shoulder (巡檢 2026-11-19; katana2h: 淺井 Idle / Hit's arms 85-90
     # degrees up where the video's are about 60): the bend past the wrist's limit swings the upper arm and the forearm
     # together about the shoulder, the elbow's angle kept as the clip has it. The forearm swinging alone at the elbow
@@ -328,20 +386,30 @@ def wrist_share_shoulder(hand_q, upper_q, lower_q, shoulder_p, lower_t, hand_t, 
     # the whole arm about the shoulder. Swung at once, 淺井 Idle's arm went up to 101 degrees from straight down
     # against the video's 64, the wrist off its place.
     lim_t, lim_s = math.radians(WRIST_TWIST_MAX_DEG), math.radians(WRIST_BEND_MAX_DEG)
-    wrist0 = v_add(v_add(shoulder_p, q_rot(upper_q, lower_t)), q_rot(lower_q, hand_t))
-    sw = wrist_swivel(hand_q, lower_q, shoulder_p, wrist0, hand_t, hand_rest)
+    bent_ = False
+    elbow0 = v_add(shoulder_p, q_rot(upper_q, lower_t))
+    wrist0 = v_add(elbow0, q_rot(lower_q, hand_t))
+    sw = wrist_swivel(hand_q, lower_q, shoulder_p, wrist0, hand_t, hand_rest, elbow_p=elbow0, state=state)
     lower_q = q_mul(sw, lower_q)
     upper_q = q_mul(sw, upper_q)
-    for _ in range(4):
+    for it_ in range(4):
         local = q_mul(q_inv(lower_q), hand_q)
         delta = q_mul(local, q_inv(hand_rest))
         tw, t_ang, s_axis, s_ang = twist_swing(delta, axis)
-        if abs(t_ang) > lim_t:
+        if it_ == 0:
+            t_ang = twist_continuous(t_ang, state)
+        # 1e-6: a twist held at the limit read back a hair past it and spent the iterations on nothing (佐佐木 Attack 17:
+        # all four on the twist, the wrist left bent 160 degrees between keys bent to 70; 協調者 2026-11-20).
+        if abs(t_ang) > lim_t + 1e-6:
             extra = t_ang - math.copysign(lim_t, t_ang)
             lower_q = q_mul(lower_q, q_axis(axis, extra))
             continue
         if s_ang > lim_s:
-            turn = q_axis(q_rot(lower_q, q_rot(tw, s_axis)), s_ang - lim_s)
+            axis_w, s_use = q_rot(lower_q, q_rot(tw, s_axis)), s_ang
+            if not bent_:
+                axis_w, s_use = bend_continuous(axis_w, s_ang, state)
+                bent_ = True
+            turn = q_axis(axis_w, s_use - lim_s)
             lower_q = q_mul(turn, lower_q)
             upper_q = q_mul(turn, upper_q)
             continue
@@ -350,6 +418,8 @@ def wrist_share_shoulder(hand_q, upper_q, lower_q, shoulder_p, lower_t, hand_t, 
     delta = q_mul(local, q_inv(hand_rest))
     _, t_ang, _, s_ang = twist_swing(delta, axis)
     elbow_p = v_add(shoulder_p, q_rot(upper_q, lower_t))
+    if state is not None:
+        state['elbow_off'] = v_sub(elbow_p, shoulder_p)
     return upper_q, lower_q, elbow_p, v_add(elbow_p, q_rot(lower_q, hand_t)), math.degrees(s_ang), math.degrees(t_ang)
 
 
@@ -1101,6 +1171,7 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
     # the game takes it as it is (OmTwoHandGrip bLinesFinal, 長槍 session 2026-11-18: 真田 Hit / BraveWarriors 8-26 cm off
     # the demo at the clip's first and last keys).
     final_lines = list(lines) if lines else []
+    twist_state = {}
     if fallback:
         for k, row in enumerate(frames):
             if aim_weights[k] <= 1e-3:
@@ -1114,13 +1185,15 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
                 row['hand_r']['q'] = roll_onto(row['hand_r']['q'], q_rot(grip_q, edge), want, faces[k])
             if shoulder:
                 uq, lq, ep, wp, b_, t_ = wrist_share_shoulder(row['hand_r']['q'], row['upperarm_r']['q'], row['lowerarm_r']['q'],
-                                                              row['upperarm_r']['p'], row['lowerarm_r']['lp'], row['hand_r']['lp'], rest_r)
+                                                              row['upperarm_r']['p'], row['lowerarm_r']['lp'], row['hand_r']['lp'], rest_r,
+                                                              state=twist_state)
                 row['upperarm_r'] = dict(row['upperarm_r'], q=uq)
                 row['lowerarm_r'] = dict(row['lowerarm_r'], q=lq, p=ep)
                 row['hand_r'] = dict(row['hand_r'], p=wp)
                 wrist_left.append((b_, t_))
             elif share:
-                lq, wp, b_, t_ = wrist_share(row['hand_r']['q'], row['lowerarm_r']['q'], row['lowerarm_r']['p'], row['hand_r']['lp'], rest_r)
+                lq, wp, b_, t_ = wrist_share(row['hand_r']['q'], row['lowerarm_r']['q'], row['lowerarm_r']['p'], row['hand_r']['lp'], rest_r,
+                                             state=twist_state)
                 row['lowerarm_r'] = dict(row['lowerarm_r'], q=lq)
                 row['hand_r'] = dict(row['hand_r'], p=wp)
                 wrist_left.append((b_, t_))
@@ -1197,6 +1270,8 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
     out = {b: ([], [], []) for b in ('upperarm_l', 'lowerarm_l', 'hand_l', 'hand_r') + (('lowerarm_r',) if share or raise_cm else ()) +
            (('upperarm_r',) if raise_cm or shoulder else ())}
     if share:
+        result['two_hand_twist_unwrapped_keys'] = twist_state.get('unwrapped', 0)
+        result['two_hand_bend_flipped_keys'] = twist_state.get('bend_flipped', 0)
         result['two_hand_wrist_left_deg_max'] = [round(max((w_[0] for w_ in wrist_left), default=0.0), 1),
                                                  round(max((abs(w_[1]) for w_ in wrist_left), default=0.0), 1)]
     # Which way the left fist's bar runs along the shaft: one choice for the whole clip. Choosing per frame flipped the
@@ -1395,6 +1470,7 @@ def weapon_aim(anim, spec, aim):
             side_axis, side_from = (0.0, 0.0, 1.0 if sz >= 0 else -1.0), 'vote'
     pos, rot, scl, turns, lines = [], [], [], [], []
     fpos, frot, fscl, wrist, face_shift = [], [], [], [], {}
+    twist_state = {}
     # The upper arm keeps the elbow where it was (the game's OmWeaponAim the same).
     keep_arm = bool(share)
     # Before the share, the arm round the shoulder-wrist line (wrist_swivel; the game's OmWeaponAim bWristSwivel): by hero
@@ -1574,7 +1650,7 @@ def weapon_aim(anim, spec, aim):
             pp = v_add(r['up_p'], q_rot(sw, v_sub(pp, r['up_p'])))
         if share:
             pq0 = pq
-            pq, _, bend, twist = wrist_share(q, pq, pp, r['lp'], hand_rest)
+            pq, _, bend, twist = wrist_share(q, pq, pp, r['lp'], hand_rest, state=twist_state)
             wrist.append((round(bend, 1), round(twist, 1)))
             if keep_arm:
                 # The forearm's swing at the elbow (wrist_share) dropped the raised arm 18-31 degrees (佐佐木 Attack2
@@ -1636,6 +1712,7 @@ def weapon_aim(anim, spec, aim):
                             'roll_side_off_deg': [round(x, 1) for x in side_off] if side_off else None,
                             'hand_turn_deg_median': round(turns_sorted[len(turns) // 2], 1), 'hand_turn_deg_max': round(turns_sorted[-1], 1),
                             'axis_error_deg_max': max(errs), 'lines': lines, 'wrist_share': bool(share), 'wrist_swivel': bool(swivel),
+                            'twist_unwrapped_keys': twist_state.get('unwrapped', 0), 'bend_flipped_keys': twist_state.get('bend_flipped', 0),
                             'wrist_left_deg_max': [max((w_[0] for w_ in wrist), default=0.0), max((abs(w_[1]) for w_ in wrist), default=0.0)],
                             # Per key in the clip's torso frame: add-to-game hands these to omfue OmWeaponAim, which puts them
                             # on the game clip's own torso the same way.
