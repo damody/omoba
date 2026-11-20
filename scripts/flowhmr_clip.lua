@@ -115,7 +115,21 @@ local function project()
     'import json, os',
     "plan = os.environ.get('OM_FLOWHMR_RETARGET_PLAN')",
     "if plan and json.load(open(plan, encoding='utf-8')).get('mode') == 'render':",
-    "    exec(compile(open(os.environ['OM_FLOWHMR_RETARGET_SCRIPT'], encoding='utf-8').read(), os.environ['OM_FLOWHMR_RETARGET_SCRIPT'], 'exec'), {'__name__': '__main__'})",
+    -- 巡檢 2026-11-20: a script that fails here (a relative path, FileNotFoundError) left the editor idling 20 minutes under
+    -- live_match. Any exception writes the plan's result as failed and ends the editor at once with a non-zero code.
+    '    try:',
+    "        exec(compile(open(os.environ['OM_FLOWHMR_RETARGET_SCRIPT'], encoding='utf-8').read(), os.environ['OM_FLOWHMR_RETARGET_SCRIPT'], 'exec'), {'__name__': '__main__'})",
+    '    except BaseException:',
+    '        import traceback',
+    '        err = traceback.format_exc()',
+    "        print('OM_FLOWHMR_STARTUP_FAILED ' + err)",
+    '        try:',
+    "            res = json.load(open(plan, encoding='utf-8')).get('result')",
+    "            if res:",
+    "                json.dump({'success': False, 'error': err}, open(res, 'w', encoding='utf-8'))",
+    '        except BaseException:',
+    '            pass',
+    '        os._exit(3)',
     ''},'\n'),true)
   return file
 end
@@ -140,10 +154,27 @@ local function run_locked(exe,args,opts,label,run)
   local _,record=r.spawn_owned(exe,args,{cwd=opts.cwd,stdout=stdout,stderr=stderr,env=opts.env or {}})
   lock:attach(record,label)
   local started=t.monotonic_ms()
-  while not r.wait_owned(record,30000)do
-    local seconds=(t.monotonic_ms()-started)//1000
-    print(('flowhmr %s: %d s'):format(label,seconds))
-    if opts.timeout_s and seconds>opts.timeout_s then r.stop_owned(record);r.wait_owned(record,30000);error(label..' timed out after '..seconds..' s; see '..run,0)end
+  -- 巡檢 2026-11-20: an editor whose script died at startup idled 20 minutes under the lock. opts.stall_log: the log the
+  -- child writes; no growth for opts.stall_s seconds stops it. opts.result: a result file written as failed stops it at
+  -- once. Either way the lock goes with this function (the child stopped first).
+  local poll=(opts.stall_log or opts.result)and 5000 or 30000
+  local last_size,last_change,last_print=-1,t.monotonic_ms(),0
+  while not r.wait_owned(record,poll)do
+    local now=t.monotonic_ms()
+    local seconds=(now-started)//1000
+    if now-last_print>=30000 then print(('flowhmr %s: %d s'):format(label,seconds));last_print=now end
+    local function stop(why)r.stop_owned(record);r.wait_owned(record,30000);error(label..' '..why..'; see '..run..(opts.stall_log and ('\n'..opts.stall_log)or''),0)end
+    if opts.timeout_s and seconds>opts.timeout_s then stop('timed out after '..seconds..' s')end
+    if opts.result and p.is_file(opts.result)then
+      local ok_,value_=pcall(j.read,opts.result)
+      if ok_ and type(value_)=='table'and value_.success==false then stop('failed: '..tostring(value_.error):sub(-600))end
+    end
+    if opts.stall_log then
+      local a_=require('lfs').attributes(opts.stall_log)
+      local size=a_ and a_.size or -1
+      if size~=last_size then last_size,last_change=size,now
+      elseif opts.stall_s and (now-last_change)//1000>=opts.stall_s then stop(('wrote nothing to its log for %d s'):format((now-last_change)//1000))end
+    end
   end
   return (p.read(stdout)or'')..(p.read(stderr)or''),(t.monotonic_ms()-started)/1000
 end
@@ -620,10 +651,17 @@ function steps.render(name,movie,diag)
   for name in require('lfs').dir(out_dir)do if name:match('%.png$')then os.remove(p.join(out_dir,name))end end
   -- The full editor, offscreen: a commandlet's world never ticks, so posed bones would never reach the renderer.
   local exe=editor():gsub('UnrealEditor%-Cmd%.exe$','UnrealEditor.exe');local file=project()
-  local log=run_locked(exe,{file,'-RenderOffscreen','-unattended','-nop4',
-    '-nosplash','-NoSound','-NoLiveCoding','-abslog='..p.join(UE_PROJECT_DIR,'render-'..s..'.log')},
-    {cwd=UE_PROJECT_DIR,env={OM_FLOWHMR_RETARGET_PLAN=plan_file,OM_FLOWHMR_RETARGET_SCRIPT=p.join(b.root,'scripts/flowhmr_ue_retarget.py')},
-     wait=wait_lock_seconds(3600),timeout_s=1800},'render',out_dir)
+  -- The editor runs with its own working directory: every path handed to it absolute (巡檢 2026-11-20: a trial's relative
+  -- retarget script was not found and the editor idled under the lock). OM_TRIAL_RETARGET names a trial copy of
+  -- flowhmr_ue_retarget.py (relative to the clone root); it must exist before the lock is taken.
+  local script=p.absolute(os.getenv('OM_TRIAL_RETARGET')or p.join(b.root,'scripts/flowhmr_ue_retarget.py'),b.root)
+  assert(p.is_file(script),'missing retarget script '..script)
+  local abs_plan=p.absolute(plan_file,b.root)
+  local render_log=p.absolute(p.join(UE_PROJECT_DIR,'render-'..s..'.log'),b.root)
+  local log=run_locked(exe,{p.absolute(file,b.root),'-RenderOffscreen','-unattended','-nop4',
+    '-nosplash','-NoSound','-NoLiveCoding','-abslog='..render_log},
+    {cwd=UE_PROJECT_DIR,env={OM_FLOWHMR_RETARGET_PLAN=abs_plan,OM_FLOWHMR_RETARGET_SCRIPT=script},
+     wait=wait_lock_seconds(3600),timeout_s=1800,stall_log=render_log,stall_s=tonumber(os.getenv('OM_RENDER_STALL_S')or'')or 300,result=plan.result},'render',out_dir)
   assert(p.is_file(plan.result),'no render result; see '..p.join(UE_PROJECT_DIR,'render-'..s..'.log')..'\n'..log:sub(-800))
   local value=j.read(plan.result);assert(value.success,'render failed: '..tostring(value.error))
   for _,still in ipairs(value.stills)do assert(p.attributes(p.join(out_dir,still)).size>10000,'empty still '..still)end
