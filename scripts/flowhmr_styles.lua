@@ -221,7 +221,14 @@ M.LEFT_RELEASE={Fh_SaikaMagoichi_Cast={{20,60}},Fh_SaikaMagoichi_SaikaCorps={{95
 M.REACH_OFF={Fh_HondaTadakatsu_Death=true}
 -- Clips that take the left-fist reach (TWOHAND_SRC reach) though their hero does not (長槍 2026-11-19: 真田 Hit's left
 -- arm straight on the video at 152-165 degrees, bent to 100-137 on the hero; body-bad 44 -> 7 frames in a private run).
-M.REACH_ON={Fh_SanadaYukimura_Hit=true,Fh_SaikaMagoichi_ThreeStage=true}
+-- 長槍 2026-11-20: 真田 Idle's left elbow straight on the video at 153, bent to 101-108 at frames 51-57; with the reach
+-- the body passes (private run land/spear-near).
+M.REACH_ON={Fh_SanadaYukimura_Hit=true,Fh_SaikaMagoichi_ThreeStage=true,Fh_SanadaYukimura_Idle=true}
+-- Clips whose weapon axis is smoothed more than once (flowhmr_ue_retarget.py smooth_dirs, each pass still at most
+-- SMOOTH_CAP_DEG off the measurement): the count of passes, 1 for any clip not listed. 長槍 2026-11-20 (land/spear-near):
+-- 本多 Idle swayed back and forth 9 frames (14%, limit 10%) -> 1; 真田 Move jerk 3.31 -> 1.89 and 18% -> 7%; 真田 Idle's
+-- loop seam 3.68 -> 2.84 degrees (median step 0.08). Weapon per frame unchanged on all three.
+M.SMOOTH_PASSES={Fh_HondaTadakatsu_Idle=3,Fh_SanadaYukimura_Move=3,Fh_SanadaYukimura_Idle=3}
 -- The spine leaned further back at the bake, by clip: degrees for spine_01, spine_02, spine_03 (neck and head with it),
 -- each the total from the pelvis (flowhmr_to_library.py --spine-lean). The library stands about 10 degrees forward of
 -- SMPL (pelvis to neck; the upper back 12-14), so a person thrown back lands nearly upright (長槍 2026-11-19, 真田 Hit:

@@ -179,6 +179,24 @@ def smooth_dirs(dirs, loop=False, cap_deg=SMOOTH_CAP_DEG):
     return out
 
 
+def smooth_dirs_passes(dirs, loop=False, passes=1):
+    # 長槍 2026-11-20 (flowhmr_styles.lua SMOOTH_PASSES): the filter run PASSES times, each pass at most SMOOTH_CAP_DEG off
+    # the measurement (本多 Idle's small sway reversed 14% of frames after one pass, 1.6% after three).
+    raw = [v_norm(d) for d in dirs]
+    out = smooth_dirs(dirs, loop)
+    for _ in range(max(1, int(passes or 1)) - 1):
+        nxt = []
+        for v, r_ in zip(smooth_dirs(out, loop, cap_deg=180.0), raw):
+            d = math.degrees(math.acos(max(-1.0, min(1.0, v_dot(v, r_)))))
+            if d > SMOOTH_CAP_DEG:
+                t = 1.0 - SMOOTH_CAP_DEG / d
+                om = math.radians(d)
+                v = v_norm(v_add(v_mul(v, math.sin((1 - t) * om) / math.sin(om)), v_mul(r_, math.sin(t * om) / math.sin(om))))
+            nxt.append(v)
+        out = nxt
+    return out
+
+
 def smooth_angles_deg(vals, loop=False):
     # The same filter on an angle track (degrees), unwrapped first.
     n = len(vals)
@@ -718,7 +736,7 @@ def hero_aim(anim, aim):
                 want = v_norm(v_add(v_add(v_mul(rl, hd[j][0]), v_mul(zl, hd[j][1])), v_mul(fl, hd[j][2])))
         out.append(want)
     # 使用者 2026-11-18「武器的動補要平滑一點」: smoothed in time like weapon_aim's axis (at most SMOOTH_CAP_DEG off).
-    sm = smooth_dirs(out, bool(plan.get('loop')))
+    sm = smooth_dirs_passes(out, bool(plan.get('loop')), plan.get('smooth_passes'))
     dbg['smooth_dev_deg_max'] = round(max(math.degrees(math.acos(max(-1.0, min(1.0, v_dot(a_, b_))))) for a_, b_ in zip(out, sm)), 2)
     return sm
 
@@ -1549,7 +1567,7 @@ def weapon_aim(anim, spec, aim):
     # SMOOTH_CAP_DEG off the measurement; the torso coordinates the game reads follow it.
     loop_ = bool(plan.get('loop'))
     raw_want = [r['want'] for r in rows]
-    for r, w_ in zip(rows, smooth_dirs(raw_want, loop_)):
+    for r, w_ in zip(rows, smooth_dirs_passes(raw_want, loop_, plan.get('smooth_passes'))):
         r['want'] = w_
         r['torso'] = [round(v_dot(w_, c), 5) for c in r['frame']]
     smooth_dev = [math.degrees(math.acos(max(-1.0, min(1.0, v_dot(v_norm(a_), r['want']))))) for a_, r in zip(raw_want, rows)]
