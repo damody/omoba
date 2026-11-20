@@ -482,6 +482,8 @@ v15 是 b2582a21 追蹤加 74c85b6b retarget，B 用 6419cd1a 判定。下面三
   - 回歸（第六輪 112 支，私人輸出 `target/flowhmr/land/twistfix/run_r6`）：已交付的 32 支和舊輸出完全一樣（轉角差 0.0°、位置差 0.0 cm）；佐佐木 Critical3 換成 J3 後，和它交付時的 diag 也完全一樣。淺井 Attack3、Critical3（兩位英雄）retarget 自我檢查失敗，是先前記錄的輸入問題，新舊都一樣。
   - 左手跳動消失或減少的片：本多 Attack2、Critical3、Hit、Rouse，真田 Cast、FirstWarrior，兒島 Critical、MightyStrike，村上 Attack、Idle，伊達 Cast、Critical2、Critical3，雜賀 Critical3。
   - 還有左手（前臂或手）相鄰格超過 90° 的片（都沒有交付）：伊達 Attack 第 23 格、伊達 Critical 第 17～18 格、伊達演淺井 Death 第 56 格、兒島 Attack 第 5、18、22～24 格、村上 Critical 第 21～22 格、村上 QuakeAxe 第 12、26～27 格、本多 RedThunder 第 28 格、真田 Attack2 第 1、6～7、10 格、真田 BraveWarriors 第 8 格。這些多半是左手在快速揮動中整個手臂甩過去（例如真田 BraveWarriors 第 8 格手每格移動 20 cm、前臂方向轉 65°），不是一格翻半圈，之後各組交付時再逐支看。
+  - 放回後的身體朝前檢查（HeroBodyFacesFront，新 DLL）：Success，33 條，和前一次放回後完全相同，沒有新條目；已交付片只有本多 Attack3「接觸格槍 −16°」這條既有警告。
+- **玉子並排影片改用畫面弓長（2026-11-20）**：flowhmr_side_by_side.py 在 3ea6223c 之前，遊戲畫面掛的是動補用的武器長度。重跑逐格檢查（Attack 13/13、Idle 20/20，都沒有人工確認格），用現在的預設（畫面武器長度）重做 `驗收影片/武器動補/玉子_Attack.mp4`、`玉子_Idle.mp4`；舊檔改名 `*_動補刀長_舊版_20261120.mp4` 移到 `target/flowhmr/未過驗收/`。
 - **追蹤修正（同日）**：
   - 刀身揮刀模糊找不到刀線時，改用整塊刀色主軸（a34cbf74）；模糊格只給刀軸，不帶動刃面延續（6db5b128）。佐佐木 Critical3J3 第 37 格因此量到刀往下壓的那一段，已交付。
   - 斧類修正頭尾反向的短段（0edd1754）：村上 Idle 第 106 格把斧頭讀在斧柄那端，遊戲第 28 格武器翻 179°，修正後消失。村上 QuakeAxe 從第 23 格起整段反向，不是短段，記為追蹤已知限制，之後由斧組評估換色重拍（斧頭與斧柄用不同的高對比顏色）。
