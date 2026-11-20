@@ -8,13 +8,13 @@
 
 本輪結束時的狀態。細節見各英雄小節；「交付」＝四項全過（逐格、身體、大小與握點、不抖）＋ lhcmp ＋ HBFF 無此片條目＋ omfue commit ＋遊戲有綁定在播。
 
-### 交付 35 支（`target/驗收影片/武器動補/`）
+### 交付 36 支（`target/驗收影片/武器動補/`）
 - 玉子（2）：Attack、Idle。
 - 佐佐木小次郎（5）：Attack3（即夢 J2 單手版）、Cast、Critical3（即夢 J3）、Hit、Idle。
 - 伊達政宗（4，火槍 gun 槽借雜賀片）：Saika_Attack、Saika_Attack3、Saika_Critical、Saika_Idle。
 - 本多忠勝（6）：Attack、Attack3、Cast、Critical（LEFT_WRIST_FIT，c3c02ba3）、Critical2、Idle（SMOOTH_PASSES，359a5643）。
 - 真田幸村（2）：Hit、Idle（SMOOTH_PASSES＋REACH_ON）。
-- 雜賀孫市（15）：AimAttack、AimCritical、AimIdle、Attack、Attack3、Cast、Critical、Death、Hit、Idle、SaikaCorps、SniperMode、StageAttack、StageIdle、StageVolley。
+- 雜賀孫市（16）：AimAttack、AimCritical、AimIdle、Attack、Attack2（即夢重拍，2026-11-21 綁定 attack_2）、Attack3、Cast、Critical、Death、Hit、Idle、SaikaCorps、SniperMode、StageAttack、StageIdle、StageVolley。
 - 村上義清（1）：Idle（追蹤 31e13e77＋檢查器 2bda7da9）。
 
 ### 檢查通過但遊戲沒播（不算交付，`target/flowhmr/未過驗收/已過未綁定/`）
@@ -36,7 +36,7 @@
     - 唯一明顯的相關：遊戲肩線在畫面上和原片差 16～57°（中位數：小島 Attack 56°、Idle 16°，村上 Attack 42°、Critical 14°），已交付的村上 Idle 只差 3.7°；小島 Critical 肩線差 5～8° 的格大多通過。推測和這幾支即夢原片的身體朝向（FlowHMR 怎麼抓正側面的軀幹）有關，但沒有證明。
 - **佐佐木**：FlyingSwallow、Critical2、SwallowNest 原片雙手握刀或刀正對鏡頭；即夢單手重拍兩輪（J、J2）都沒過（即夢會自己加刀光；J2 剩右肘、正對鏡頭、橫掃殘影）。
 - **長槍**：真田 FlameFangs、真田 Attack3、本多 Strongest（Q 版手臂短，上臂方向與雙手間距對不上原片）；真田 Attack2（原片中途換手，重拍 8 次未成）；本多 Attack3 維持 11-15 版。
-- **火槍**：雜賀 Attack2（英雄手臂 26.6 cm 搆不到槍管前段，算進大小基準會差 +10.4%）；Critical2、Critical3 未處理。
+- **火槍**：雜賀 Critical2、Critical3（即夢重拍也沒過，見雜賀小節）。Attack2 已用即夢重拍交付。
 
 ### 待使用者決定
 - 淺井整組全身姿勢不符（伊達借用淺井的片同樣有問題），巡檢 11-20 指示不為此重拍。
@@ -661,6 +661,17 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
     - 只在 FlowHMR 視角通過的有 10 格，超過 1/3。
     - 第 27～60 格全身姿勢不符。
   - 三支照規則不再重拍，遊戲維持原狀（三支本來就沒綁定）。即夢片的顏色條目和 size_pool 裡的 `Critical3J` 條目已移除，都沒有 commit。
+- **Attack2 即夢版交付（2026-11-21，巡檢核准修追蹤與檢查器）**：
+  - 原因：Attack2J 不過是追蹤問題。左手藍手套把槍線切斷，槍口顏色抓不到時，追蹤把槍托當槍口，第 66～81 格翻成 179°；檢查器也拿左手當握點，第 6、12、18、21 格判不出槍口端。
+  - 修正（804810af）：追蹤器槍兩格都橫在畫面上、槍線轉不到 30°、這格槍口顏色判不出時，不准槍口槍托對調；檢查器在火槍片追蹤和握點說法不同時，追蹤和前一個已定格的槍口端一致（45° 內）就採追蹤，不再單靠左手位置翻向。
+  - 回歸：檢查器雜賀 15 支＋伊達 4 支逐格完全一樣；追蹤 13 支完全一樣，SaikaCorps 變動在片段外、重定向骨架 0 差；Death 落槍後的格不再翻向，連帶開頭骨架最大 0.03 cm／0.27°，判定完全一樣，第 0 格角度差 5.9→6.0°、抖動 5.84→6.29（上限內），巡檢裁定為雜訊。已交付的 Death 不重新匯入。
+  - **回歸規則（巡檢 2026-11-21）**：回歸以判定結果與人工確認格數為準，單格角度 ≤0.5°、抖動仍在上限內的變動視為雜訊。
+  - 正式化：Attack2J 改成正式片名 `Fh_SaikaMagoichi_Attack2`，舊檔移到 `target/flowhmr/old-takes/saika-2026-11-21-a2-old/`。styles bd3d2745（巡檢）：NO_TRIM、RETIME_WINDUP 3.2、STRIKE_FRAME 52.5，原片 9～75 格，0.45 秒開槍。顏色條目照雜賀綠槍洋紅槍口。
+  - 結果：逐格 13/13，人工確認 2/13（第 0、36 格只在 FlowHMR 視角通過），不抖（jerk 5.97、roll 5.49），全身姿勢 0 格不符。
+  - lhcmp：37/37 key，位置最大差 0.0052 cm，旋轉最大差 0.029°。
+  - 綁定：`moba_tripo_hero_visuals.lua` 雜賀 extra 加 `attack_2`（0.45／0.65，land_to_live）。omfue 2df8d3bc（只含 Attack2 兩個資產）、28478df5（codegen；同一次重產也帶入已 commit 但 codegen 未 commit 的伊達 move 改回 Jog 79e7af12，以及村上、小島斧頭掛點）。
+  - HBFF：build-only 後（OmGenerated 11-21 00:50；OmRuntime 11-19 22:08，原始碼最後修改 11-19 21:44；OmEditor 11-20 20:51，原始碼 11-20 17:33），快照 `target/ue-run/90ac980a840f68ce`，HeroBodyFacesFront 與 AttackClipVariants 通過，attack_2 有 72 筆樣本，無失敗條目。Om.Editor.TwoHandGrip 有 1 筆失敗（本多 Fh_Grok_Slash_Crit 的「spaced left palm on the shaft」），和雜賀無關。
+  - 影片：`target/驗收影片/武器動補/雜賀孫市_Attack2.mp4`（drawn 長度）。
 
 ### 本多忠勝、真田幸村（2026-11-18，長槍，spear-mocap session）
 - **槍長與握點**：
