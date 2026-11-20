@@ -774,6 +774,11 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
   - 兩支的 HBFF：快照 ue-run/326b829ae5fd0a9a，OmEditor DLL 20:51:03，測試 Success，兩支都沒有條目。並排影片用畫面武器長度，放在 `武器動補/`。
   - **真田 Move 不交付**：逐格（10/10、抖動過）、lhcmp、HBFF 都過，但步幅太小。遊戲依片子腳著地往後滑的速度調播放速率，範圍 0.7～2.5 倍（OmAnimatedUnitActor::UpdateNativeMoveRate）。轉存遊戲資產量到：Jog_Fwd_Loop 每秒 139 cm，Fh_SanadaYukimura_Move 每秒 57 cm（原片是慢走）。跑步本來就要約 2.1～2.2 倍，這支要約 5.4 倍，被 2.5 倍卡住會滑步。巡檢同意的改綁由玉子改回 Jog。影片在 `未過驗收/真田幸村_Move_原片慢走步幅只有跑步41%會滑步.mp4`，量測在 `spear-near/stride/`。要用動補片當移動，原片得拍跑步。
   - **第 4 組（真田 Attack3、FlameFangs，本多 Critical、Move、Strongest）**：不是片頭融入造成的，不符格都標「不是融入姿勢」，而且延續到片中。主要是左前臂、左肘方向；本多 Move 是腿。試過 REACH_ON、REACH_OFF、RREACH_OFF、SRC_SPACING_ON，只有真田 FlameFangs 開 reach 少一格，其他沒效果；reach 開著時雙手間距那一項不起作用。本多 Strongest 是 Q 版短手臂（24 cm）雙手舉過頭，要在 retarget 另外處理，繼續查。
+- **2026-11-20 長槍第 4 組：左手腕離肩照原片比例**（巡檢指示做左前臂提案，c3c02ba3 由玉子放回）：
+  - 新功能 `two_hand_wrist_reach`（styles `LEFT_WRIST_FIT`，同時開 `two_hand_src_pole`）：決定左拳在槍上的位置時，讓左手腕離左肩的距離等於原片比例，手掌偏移照左拳實際的轉向計算。原本的 reach 只算一半手掌偏移，24 cm 的 Q 版手臂會超出而被拉直。
+  - 已交付 33 支用新舊腳本各 retarget 一次，除資產路徑外 json 逐欄相同 33/33。
+  - **本多 Critical 交付**：構不到 32/61 → 0，全身姿勢不符 9 格 → 0，武器 21/21。lhcmp 61 key：左掌 0.00 cm、左肘 ≤0.01 cm、左拳 0.0°。HBFF 快照 ue-run/ef54d53f814da445，OmEditor DLL 20:51:03，沒有條目。原片第 9～27 格槍尾出畫，長度和握點以並排影片逐格目視確認。omfue c7fb86c7，主 repo 5756f5fc。
+  - **Q 版比例限制，不交付**：真田 FlameFangs（8 → 6 格，肘角已對，上臂差 25～33°）、本多 Strongest（9 格，雙手間距只有原片的 6～7 成）、真田 Attack3（4 格，槍身離左肩太遠）。整支槍往左肩拉也試過，真田 Attack3 反而 4 → 12 格。本多 Move（腿）這輪不做。
 - **待辦：兩副骨架站直定義對齊（方案 2）**：烘焙時讓 SMPL 站直對應資料庫骨架站直，所有片的上身會往後約 10°。影響所有片，需全面重烘重檢，另行評估（協調者 2026-11-19）。
 - **待辦（檢查器負責人）**：槍長量法改取站直格或中位數（真田 11 支都量成約 1.62，見上）；手在槍端 10% 內不判握，會把握在槍尾的手判成沒握。
 
