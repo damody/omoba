@@ -1276,15 +1276,27 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
                                                  round(max((abs(w_[1]) for w_ in wrist_left), default=0.0), 1)]
     # Which way the left fist's bar runs along the shaft: one choice for the whole clip. Choosing per frame flipped the
     # fist half a turn whenever the captured bar stood near square to the shaft (使用者 2026-11-10: idle 左手在抖).
+    # The shaft's direction comes from a fixed side of the right grip, not from where the left palm sits: taken toward the
+    # palm, it turned round whenever the palm slid past the right grip (t changing sign) and the fist turned half round with
+    # it (本多 Hit 第 16 格、真田 BraveWarriors 第 6／16 格; 巡檢 2026-11-20). Clips whose t stays below zero are unchanged.
+    def shaft_dir(row, t):
+        return v_norm(v_sub(shaft_point(row, x_right), shaft_point(row, x_right - (-abs(t) if abs(t) > 1e-9 else -1.0))))
+    # The vote as it always was (its shaft toward the palm), then turned into shaft_dir's fixed side so the fist keeps the
+    # way it had over most of the held keys: where the palm sat past the right grip (t > 0) the old shaft ran the other
+    # way. Every delivered clip keeps its fist (本多 Cast, 雜賀 Cast／SaikaCorps／Death; 巡檢 2026-11-20).
     along = 0.0
     for row, t in zip(frames, smooth):
         shaft = v_norm(v_sub(shaft_point(row, x_right), shaft_point(row, x_right - t)))
         along += v_dot(q_rot(row['hand_l']['q'], bar_l), shaft)
-    bar_sign = 1.0 if along >= 0 else -1.0
+    bar_sign = bar_vote = 1.0 if along >= 0 else -1.0
+    # two_hand_bar_sign stays the vote (the game's OmTwoHandGrip takes it and turns it the same way).
+    side_held = sum(w_ * (1.0 if t <= 0 else -1.0) for w_, t in zip(weights, smooth))
+    if side_held < 0:
+        bar_sign = -bar_sign
     left_world = []
     for k, (row, t) in enumerate(zip(frames, smooth)):
         target = shaft_point(row, x_right - t)
-        shaft = v_norm(v_sub(shaft_point(row, x_right), target))      # toward the tip
+        shaft = shaft_dir(row, t)
         q_hand = row['hand_l']['q']
         bar = q_rot(q_hand, bar_l)
         want = v_mul(shaft, bar_sign)
@@ -1325,16 +1337,64 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
         for name, world, parent in writes:
             local = q_mul(q_inv(parent), world)
             w_k = aim_weights[k] if name in ('hand_r', 'lowerarm_r', 'upperarm_r') else weights[k]
-            if w_k < 1.0:
-                o = original[k]
-                parent0 = {'upperarm_l': o['clavicle_l']['q'], 'lowerarm_l': o['upperarm_l']['q'], 'hand_l': o['lowerarm_l']['q'],
-                           'hand_r': o['lowerarm_r']['q'], 'lowerarm_r': o['upperarm_r']['q'],
-                           'upperarm_r': o['clavicle_r']['q']}[name]
-                local = q_slerp(q_mul(q_inv(parent0), o[name]['q']), local, w_k)
+            o = original[k]
+            parent0 = {'upperarm_l': o['clavicle_l']['q'], 'lowerarm_l': o['upperarm_l']['q'], 'hand_l': o['lowerarm_l']['q'],
+                       'hand_r': o['lowerarm_r']['q'], 'lowerarm_r': o['upperarm_r']['q'],
+                       'upperarm_r': o['clavicle_r']['q']}[name]
             pos, rot, scl = out[name]
             pos.append(unreal.Vector(*row[name]['lp']))
-            rot.append(unreal.Quat(*local))
+            rot.append((q_mul(q_inv(parent0), o[name]['q']), local, w_k))
             scl.append(unreal.Vector(*row[name]['ls']))
+    # The blend of the captured and the fixed rotation goes the same way round as at the key held most firmly, with both
+    # rotations followed continuously from there: the short way round swapped sides wherever the two passed half a turn
+    # apart, and the bone turned half round in one key (本多 Hit, the left fist 165-173 degrees from the captured one at
+    # weight 0.6-0.7; 巡檢 2026-11-20). Where the short way is that same way (every clip whose bones never pass half a turn
+    # from the capture) the blend is q_slerp exactly as before.
+    blend_other = 0
+    dot4 = lambda p_, q_: sum(x * y for x, y in zip(p_, q_))
+    for name, (pos, rot, scl) in out.items():
+        n_ = len(rot)
+        # Each stretch of keys between ones the grip lets go of entirely (weight 0, where both ways are the capture) on its
+        # own: the capture can turn past half a turn while the hand is off (雜賀 SaikaCorps, 本多 Cast), and the way round
+        # the grip comes back on is that stretch's own, as before.
+        caps, fixs, sides = [None] * n_, [None] * n_, [1.0] * n_
+        k0 = 0
+        while k0 < n_:
+            k1 = k0
+            while k1 + 1 < n_ and (rot[k1][2] > 0.0) == (rot[k1 + 1][2] > 0.0):
+                k1 += 1
+            anchor = max(range(k0, k1 + 1), key=lambda k_: (rot[k_][2], -k_))
+            caps[anchor], fixs[anchor] = rot[anchor][0], rot[anchor][1]
+            for order in (range(anchor + 1, k1 + 1), range(anchor - 1, k0 - 1, -1)):
+                for k_ in order:
+                    j_ = k_ - 1 if k_ > anchor else k_ + 1
+                    c_, f_ = rot[k_][0], rot[k_][1]
+                    caps[k_] = c_ if dot4(c_, caps[j_]) >= 0 else tuple(-x for x in c_)
+                    fixs[k_] = f_ if dot4(f_, fixs[j_]) >= 0 else tuple(-x for x in f_)
+            side_ = 1.0 if dot4(caps[anchor], fixs[anchor]) >= 0 else -1.0
+            for k_ in range(k0, k1 + 1):
+                sides[k_] = side_
+            k0 = k1 + 1
+        chosen = []
+        for k_ in range(n_):
+            cap, fix, w_ = rot[k_]
+            side = sides[k_]
+            if w_ >= 1.0:
+                chosen.append(fix)
+                continue
+            far = tuple(side * x for x in fixs[k_])
+            if dot4(caps[k_], far) >= 0 or dot4(caps[k_], far) < -1.0 + 1e-12:
+                chosen.append(q_slerp(cap, fix, w_))
+                continue
+            # The same way round as the anchor, which is the long way here.
+            th = math.acos(max(-1.0, min(1.0, dot4(caps[k_], far))))
+            sa, sb = math.sin((1 - w_) * th) / math.sin(th), math.sin(w_ * th) / math.sin(th)
+            q_ = tuple(sa * x + sb * y for x, y in zip(caps[k_], far))
+            nq = math.sqrt(sum(x * x for x in q_))
+            chosen.append(tuple(x / nq for x in q_))
+            blend_other += 1
+        rot[:] = [unreal.Quat(*q_) for q_ in chosen]
+    result['two_hand_blend_other_keys'] = blend_other
     ctrl.open_bracket(unreal.Text('FlowHMR two-handed grip'), False)
     for name, (pos, rot, scl) in out.items():
         assert ctrl.set_bone_track_keys(name, pos, rot, scl, False), 'could not write the track of ' + name
@@ -1365,7 +1425,7 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
     # as this pass chose them (LeftT, BarSign, bLinesFinal): every clip, not only with the person's spacing (長槍 session
     # 2026-11-18: 7 of 真田's 11 clips off the demo at the ends, FirstWarrior's left fist half a turn round).
     result['two_hand_left_t'] = [round(t, 5) for t in smooth]
-    result['two_hand_bar_sign'] = bar_sign
+    result['two_hand_bar_sign'] = bar_vote
     if len(final_lines) == len(frames):
         result['two_hand_lines_final'] = [[round(c, 5) for c in d] for d in final_lines]
     if src_pole:
