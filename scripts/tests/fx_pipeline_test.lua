@@ -92,4 +92,22 @@ do
   ok(has(root..'/other/run-2/p1/spotlight-frames-p1/frame_000001.jpg') and has(root..'/hero/hero_spotlight.mp4'),'no mp4, no frame deletion; the mp4 stays')
   ok(M.options({'--hero','oichi','--drop-frames','yes'}).drop_frames==true and not pcall(M.options,{'--hero','oichi','--drop-frames','maybe'}),'--drop-frames yes|no')
 end
+-- One effect recording at a time (batch117): --wait-record-lock is whole seconds, and while one recording holds the
+-- fx_record machine lock a second is refused at once and names the holder.
+do
+  ok(M.options({'--hero','oichi','--wait-record-lock','60'}).wait_record_lock==60,'--wait-record-lock SECONDS')
+  ok(not pcall(M.options,{'--hero','oichi','--wait-record-lock','soon'}),'--wait-record-lock must be whole seconds')
+  local b=require('_bootstrap')
+  local machine_lock=require('machine_lock')
+  local root=b.root..'/target/fx_pipeline_test_lock'
+  local path=b.lib('path')
+  path.mkdir_p(root)
+  local first=machine_lock.acquire(root,'fx_record',{run=root..'/first',label='fx_pipeline record first'})
+  local refused,err=pcall(machine_lock.acquire,root,'fx_record',{run=root..'/second',label='fx_pipeline record second',wait_flag='--wait-record-lock'})
+  ok(not refused and tostring(err):find('fx_record',1,true) and tostring(err):find('--wait-record-lock',1,true),'a second recording is refused and told how to wait')
+  first:release()
+  local again=machine_lock.acquire(root,'fx_record',{run=root..'/second',label='fx_pipeline record second'})
+  again:release()
+  ok(true,'the lock is free again after the first recording ends')
+end
 print('fx_pipeline_test: '..checks..' checks passed')

@@ -2,7 +2,7 @@
 -- record the live demonstration and write an acceptance report that says, cue by cue, what is confirmed and what
 -- still needs work. docs/character_pipeline/vfx-generator-pipeline.md "新內容一條龍" explains each step and verdict.
 --
---   tools\lua\lua.exe scripts\fx_pipeline.lua --hero HERO [--stage NAME] [--out DIR] [--steps gen,build,record,report] [--drop-frames yes]
+--   tools\lua\lua.exe scripts\fx_pipeline.lua --hero HERO [--stage NAME] [--wait-record-lock SECONDS] [--out DIR] [--steps gen,build,record,report] [--drop-frames yes]
 --   tools\lua\lua.exe scripts\fx_pipeline.lua --item ITEM[,ITEM...] [--attack SECONDS] [--out DIR] [--steps ...]
 --   tools\lua\lua.exe scripts\fx_pipeline.lua --hero HERO --steps report      (re-read an earlier recording)
 --
@@ -242,6 +242,7 @@ function M.options(args)
     if key=='--hero' then assert(value:match('^[%w_]+$'),'--hero requires a hero id');options.hero=value
     elseif key=='--item' then options.items={};for id in value:gmatch('[^,]+') do options.items[#options.items+1]=id:find('^item_') and id or 'item_'..id end
     elseif key=='--stage' then options.stage=value
+    elseif key=='--wait-record-lock' then options.wait_record_lock=require('machine_lock').wait_seconds(value)
     elseif key=='--attack' then options.attack=assert(math.tointeger(tonumber(value)),'--attack requires whole seconds')
     elseif key=='--out' then options.out=value
     elseif key=='--drop-frames' then assert(value=='yes' or value=='no','--drop-frames yes|no');options.drop_frames=value=='yes'
@@ -292,6 +293,11 @@ function M.main(args)
   end
   if options.steps.build then run('dream_assets ensure',lua,{'scripts/dream_assets.lua','ensure'}) end
   if options.steps.record then
+    -- One effect recording at a time on the machine (machine_lock fx_record), held through the clean-up below: the
+    -- clean-up drops the script DLLs of every run under the output folder, so a second recording there lost the DLLs
+    -- of its running match (batch117, 2026-11-20). A second one is refused at once unless --wait-record-lock SECONDS.
+    local record_lock <close> = require('machine_lock').acquire(b.root,'fx_record',{run=path.join(b.root,options.out),
+      label='fx_pipeline record '..options.subject,wait_seconds=options.wait_record_lock or 0,wait_flag='--wait-record-lock'})
     local recorded,err=pcall(function()
     if options.hero then
       local args={'scripts/record_hero_spotlight.lua','--hero',options.hero,'--output',options.out}

@@ -57,7 +57,7 @@ local WHAT = {
 -- { system, kind, tint, options }, batch by batch.
 local ROWS = {
   -- batch 176: 大谷吉繼 (otani_yoshitsugu, A12)
-  { "NS_gen_a12f_arrow", "flight", { 0.4, 1.0, 0.85 } },
+  { "NS_gen_a12f_arrow", "flight", { 0.4, 1.0, 0.85 } , { no_dark = true } }, -- batch117: no dark glow in the air (7.6 rule 8)
   { "NS_gen_a12r_awe", "area", { 0.4, 1.0, 0.85 } },
   { "NS_gen_a12r_daze", "debuff", { 0.4, 1.0, 0.85 }, { flare_mat = "gen_alice_star4", drift = 60 } },
   { "NS_gen_a12w_hit", "hit", { 0.4, 1.0, 0.85 } },
@@ -71,7 +71,7 @@ local ROWS = {
   { "NS_gen_a24e_strike", "hit", { 1, 0.1, 0.05 } },
   { "NS_gen_a24r_cast", "area", { 1, 0.1, 0.05 } },
   { "NS_gen_a24t_slam", "area", { 1, 0.1, 0.05 } },
-  { "NS_gen_a24w_shot", "flight", { 1, 0.1, 0.05 } },
+  { "NS_gen_a24w_shot", "flight", { 1, 0.1, 0.05 } , { no_dark = true } }, -- batch117: no dark glow in the air (7.6 rule 8)
   { "NS_gen_a24w_cast", "cast", { 1, 0.1, 0.05 } },
   { "NS_gen_a24w_impact", "area", { 1, 0.1, 0.05 } },
   -- batch 178: 風魔小太郎 (fuma_kotaro); left as they were: b02e_flame / b02e_trail (fire left on the ground as he
@@ -96,7 +96,7 @@ local ROWS = {
   { "NS_gen_a25e_thorns", "area", { 1, 0.1, 0.15 } },
   { "NS_gen_a25t_cast", "area", { 1, 0.1, 0.15 } },
   { "NS_gen_a25t_barrier", "buff", { 1, 0.1, 0.15 } },
-  { "NS_gen_a25w_bolt", "flight", { 0.75, 0.6, 1 } },
+  { "NS_gen_a25w_bolt", "flight", { 0.75, 0.6, 1 } , { no_dark = true } }, -- batch117: no dark glow in the air (7.6 rule 8)
   { "NS_gen_a25w_cast", "cast", { 0.75, 0.6, 1 } },
   { "NS_gen_a25w_hit", "hit", { 0.75, 0.6, 1 } },
   -- batch 181: 大熊朝秀 (okuma_tomohide)
@@ -138,9 +138,9 @@ local ROWS = {
   -- batch 185: 濃姬 (nohime)
   { "NS_gen_a26t_big_boom", "area", { 1, 0.35, 0.3 } },
   { "NS_gen_a26t_small_boom", "area", { 1, 0.35, 0.3 } },
-  { "NS_gen_a26t_bomb", "flight", { 1, 0.35, 0.3 } },
+  { "NS_gen_a26t_bomb", "flight", { 1, 0.35, 0.3 } , { no_dark = true } }, -- batch117: no dark glow in the air (7.6 rule 8)
   { "NS_gen_a26t_ready", "buff", { 1, 0.35, 0.3 } },
-  { "NS_gen_a26t_small_bomb", "flight", { 1, 0.35, 0.3 } },
+  { "NS_gen_a26t_small_bomb", "flight", { 1, 0.35, 0.3 } , { no_dark = true } }, -- batch117: no dark glow in the air (7.6 rule 8)
   { "NS_gen_a26w_hit", "hit", { 1, 0.35, 0.3 } },
   -- batch 186: 明智秀滿 (akechi_hidemitsu)
   { "NS_gen_c02t_riptide", "hit", { 0.27, 0.8, 0.93 } },
@@ -188,18 +188,18 @@ local ROWS = {
   { "NS_gen_a01e_net_land", "area", { 1, 0.7, 0.3 } },
   -- batch 193: 平手政秀 (hirate_masahide)
   { "NS_gen_a10e_hit_burst", "hit", { 1, 0.9, 0.55 } },
-  { "NS_gen_a10e_sword_wave", "flight", { 1, 0.9, 0.55 } },
+  { "NS_gen_a10e_sword_wave", "flight", { 1, 0.9, 0.55 } , { no_dark = true } }, -- batch117: no dark glow in the air (7.6 rule 8)
   { "NS_gen_a10t_quake", "area", { 1, 0.55, 0.15 }, { tick = 0.5 } },
   { "NS_gen_a10w_phase_cast", "hit", { 1, 0.8, 0.35 } },
   { "NS_gen_a10w_statue", "buff", { 1, 0.8, 0.35 } },
   -- batch 194: 森蘭丸 (mori_ranmaru)
   { "NS_gen_a31t_split_hit", "hit", { 0.26, 0.72, 1 } },
-  { "NS_gen_a31r_arrow", "flight", { 0.4, 0.7, 1 } },
+  { "NS_gen_a31r_arrow", "flight", { 0.4, 0.7, 1 } , { no_dark = true } }, -- batch117: no dark glow in the air (7.6 rule 8)
   { "NS_gen_a31r_impact", "hit", { 0.4, 0.7, 1 } },
-  { "NS_gen_a31t_split_arrow", "flight", { 0.55, 0.6, 1 } },
+  { "NS_gen_a31t_split_arrow", "flight", { 0.55, 0.6, 1 } , { no_dark = true } }, -- batch117: no dark glow in the air (7.6 rule 8)
   -- batch 195: 前田慶次 (maeda_keiji)
   { "NS_gen_c05e_impact", "hit", { 0.93, 0.83, 0.4 } },
-  { "NS_gen_c05e_bolt", "flight", { 0.93, 0.83, 0.4 } },
+  { "NS_gen_c05e_bolt", "flight", { 0.93, 0.83, 0.4 } , { no_dark = true } }, -- batch117: no dark glow in the air (7.6 rule 8)
   { "NS_gen_c05r_shock", "debuff", { 0.93, 0.83, 0.4 } },
   { "NS_gen_c05t_eclipse", "area", { 0.53, 0.27, 0.93 } },
   { "NS_gen_c05w_matsukaze", "buff", { 0.27, 0.87, 0.53 } },
@@ -209,7 +209,7 @@ local ROWS = {
   { "NS_gen_a03e_spider", "buff", { 0.7, 0.4, 1 } },
   { "NS_gen_a03r_venom", "debuff", { 0.6, 1, 0.2 } },
   { "NS_gen_a03w_infest", "debuff", { 0.6, 1, 0.2 } },
-  { "NS_gen_a03w_gu", "flight", { 0.6, 1, 0.2 } },
+  { "NS_gen_a03w_gu", "flight", { 0.6, 1, 0.2 } , { no_dark = true } }, -- batch117: no dark glow in the air (7.6 rule 8)
   { "NS_gen_item_lifesteal", "cast", { 0.87, 0.17, 0.2 } },
 }
 

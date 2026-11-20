@@ -39,7 +39,7 @@ return function(E)
   -- `a29w_arrow` (each poison arrow in flight). A thin green streak with a poison mist trail; loops.
   E.a29w_arrow = function(L)
     -- ALICE's NS_Lea_Arrow / SubProjectile (batch 168): a green streak along the flight on a darkened glow, core, star, trail.
-    return K.aflight(L, { name = "NS_gen_a29w_arrow", comment = "A29 Q poison arrow (ALICE Lea_Arrow): dark glow under, green core, star, tail and streak behind, sparks; loops.",
+    return K.aflight(L, { no_dark = true, name = "NS_gen_a29w_arrow", comment = "A29 Q poison arrow (ALICE Lea_Arrow): dark glow under, green core, star, tail and streak behind, sparks; loops.",
       tint = { 0.4, 1.0, 0.3 }, col = { 0.5, 3.0, 0.25 }, z = 100, head = 45, streak = 200 })
   end
 

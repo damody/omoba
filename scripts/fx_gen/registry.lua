@@ -13,9 +13,14 @@ return {
   -- batch116 (patrol 2026-11-20): the shared cast in the hero's hue, hue only. Same system, so the shape, the timing
   -- and the white-hot core stay; the tint is 60 % of the way from the default grey-blue to the hero's own hue, both at
   -- the default's luminance (Rec. 709 Y 0.358), so the brightness stays too. Three heroes first, for acceptance.
-  cast_a28 = { system = "NS_gen_cast", tint = { 0.394, 0.357, 0.26 } }, -- 羽柴秀吉: sun gold
-  cast_a31 = { system = "NS_gen_cast", tint = { 0.225, 0.376, 0.567 } }, -- 森蘭丸: sky blue
+  cast_a28 = { system = "NS_gen_cast", tint = { 0.431, 0.355, 0.175 } }, -- 羽柴秀吉: sun gold, batch117: 80 % (60 % only warmed it)
+  cast_a31 = { system = "NS_gen_cast", tint = { 0.587, 0.278, 0.475 } }, -- 森蘭丸: batch117: sakura pink at 70 % (his sky blue sat on the grey-blue default)
   cast_a32 = { system = "NS_gen_cast", tint = { 0.439, 0.3, 0.698 } }, -- 瀧川一益: spirit violet
+  -- batch117 (patrol 2026-11-20): four more colour families before applying to every hero, same rule (same luminance).
+  cast_a22 = { system = "NS_gen_cast", tint = { 0.771, 0.247, 0.237 } }, -- 仙石秀久: heart red, 60 %
+  cast_a09 = { system = "NS_gen_cast", tint = { 0.207, 0.415, 0.236 } }, -- 蜂須賀正勝: leaf green, 60 %
+  cast_a05 = { system = "NS_gen_cast", tint = { 0.582, 0.306, 0.212 } }, -- 酒井忠次: fire orange, 60 %
+  cast_c16 = { system = "NS_gen_cast", tint = { 0.16, 0.412, 0.409 } }, -- 果心居士: ghost-fire teal, 80 % (60 % stays near the grey-blue default)
   fx_attack = { system = "NS_gen_fx_attack", tint = { 1.0, 0.55, 0.1 } },
   fx_hit = { system = "NS_gen_fx_hit", tint = { 1.0, 0.42, 0.08 } },
   fx_impact_ring = { system = "NS_gen_fx_impact_ring", tint = { 1.0, 0.45, 0.04 } },

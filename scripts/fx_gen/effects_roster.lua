@@ -506,7 +506,7 @@ return function(E)
   E.projectile = function(L)
     -- ALICE's NS_Mob_CommonProjectile (batch 168): dark glow under, core and star, flames and sparks left behind, in the
     -- projectile's style colour (the cue's Tint).
-    return K.aflight(L, { name = "NS_gen_projectile", comment = "Projectile flight (ALICE Mob_CommonProjectile): dark glow under, core, four-point star, flames, trail, sparks; loops.",
+    return K.aflight(L, { no_dark = true, name = "NS_gen_projectile", comment = "Projectile flight (ALICE Mob_CommonProjectile): dark glow under, core, four-point star, flames, trail, sparks; loops.",
       tint = { 1.0, 0.85, 0.45 }, z = 110, head = 60, flame = "gen_alice_flameloop" })
   end
 

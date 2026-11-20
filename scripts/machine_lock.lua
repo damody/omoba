@@ -6,6 +6,9 @@
 --   live_match   every launch that starts a match authority, a client runtime or Unreal
 --                (run_moba_role_ue, run_moba_split_local); headless batches do not take it
 --   performance  one performance measurement at a time (verify_moba_local_baseline)
+--   fx_record    one effect recording at a time (fx_pipeline's record step, the recording and the clean-up after it;
+--                batch117: two recording queues ran side by side on 2026-11-20 and one queue's clean-up deleted the
+--                script DLLs of the other's running match in the same output folder)
 --
 -- The lock is target/locks/<name> (mkdir is atomic). owner.json names the holder's run
 -- directory; every process the holder starts is attached as proc-<pid>-<token>.json with
@@ -29,7 +32,7 @@ M.PREPARE_GRACE_S = 300
 M.POLL_MS = 2000
 -- A release waits this long for its attached processes to end, then stops them and waits again.
 M.RELEASE_WAIT_MS, M.RELEASE_POLL_MS = 15000, 200
-M.TOKEN_ENV = {live_match = 'OMOBA_LIVE_MATCH_LOCK', performance = 'OMOBA_PERFORMANCE_LOCK'}
+M.TOKEN_ENV = {live_match = 'OMOBA_LIVE_MATCH_LOCK', performance = 'OMOBA_PERFORMANCE_LOCK', fx_record = 'OMOBA_FX_RECORD_LOCK'}
 M.SCHEMA = 'omoba-machine-lock/1'
 -- A take-over runs inside <lock>.reclaim; one left behind by a crashed waiter is cleared after this long.
 M.RECLAIM_STALE_S, M.RECLAIM_POLL_MS = 30, 200
