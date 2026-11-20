@@ -244,6 +244,34 @@ def thin_wood(f):
     return cv2.morphologyEx(t, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3)))
 
 
+def blur_blade(f, hand_px, height):
+    # A painted blade in a fast swing smears wider than thin_wood keeps (佐佐木 Critical3J3 2026-11-20, source 37-38: 146
+    # and 27 px left of the blade, no line, the frames bridged 127 -> 172 degrees while the blade dipped to 111 first).
+    # Only where no line was found at all: the blade's whole colour mask (blade and tip) as one long piece by the grip
+    # hand, its main axis the blade's line. The caller reads it loosely (a lower confidence); the tip colour still picks
+    # the tip end.
+    m = cv2.morphologyEx(color_mask(f), cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3)))
+    n_, lab_, st_, _ = cv2.connectedComponentsWithStats(m, 8)
+    best, best_area = None, 0
+    for k in range(1, n_):
+        area = int(st_[k, cv2.CC_STAT_AREA])
+        if area < 0.002 * height * height or area <= best_area:
+            continue
+        ys, xs = np.nonzero(lab_ == k)
+        pts = np.stack([xs, ys], 1).astype(float)
+        c = pts.mean(0)
+        _, sv, vt = np.linalg.svd(pts - c, full_matrices=False)
+        if sv[1] <= 0 or sv[0] / sv[1] < 2.5:
+            continue
+        u = vt[0]
+        if float(np.ptp((pts - c) @ u)) < 0.15 * height:
+            continue
+        if float(np.min(np.linalg.norm(pts - np.asarray(hand_px, float), axis=1))) > 0.25 * height:
+            continue
+        best, best_area = (c, u, pts), area
+    return best
+
+
 def line_near_hands(t, hands_px, reach, sat_img, sat_min=100.0, long_px=None):
     # The longest qualifying line that is wood all along (the rim of an arm is skin: less saturated).
     segs = cv2.HoughLinesP(t, 1, np.pi / 360, 40, minLineLength=50, maxLineGap=25)
@@ -1002,6 +1030,7 @@ def track_line():
             xx = np.clip(sel_[:, 0].astype(int), 0, DUMMY_POST.shape[1] - 1)
             return float(np.mean(DUMMY_POST[yy, xx] > 0))
         edge = False
+        blur = False
         def miss(h_):
             c_, u_, _ = h_
             return float(np.linalg.norm((hands[0] - c_) - u_ * np.dot(hands[0] - c_, u_)))
@@ -1019,6 +1048,12 @@ def track_line():
             fa = free_arm
             print('DBG', i, 'hit', ln(hit), 'edge', edge, 'hands', hands.round().tolist(), 'free_arm', fa.round().tolist(), 'hod', hand_on_dummy,
                   'eh', ln(edge_line(f, BG_EDGES, DUMMY_POST, list(hands), 0.2 * height, height)) if BG_EDGES is not None else None, 'h', round(float(height)))
+        if hit is None and args.kind == 'blade' and PROP_COLORS:
+            hit = blur_blade(f, hands[0], height)
+            if arm_like(hit):
+                hit = None
+            loose = hit is not None
+            blur = hit is not None
         if hit is None:
             obs.append(None)
             continue
@@ -1027,6 +1062,11 @@ def track_line():
         g = grip_on_line(sel, centre, u, fat_wood(f), hands[0], DUMMY_POST)
         on_line = g is not None
         h = g if on_line else centre + u * np.dot(hands[0] - centre, u)
+        if blur:
+            # A smeared blade shows no fist break: the grip is the run's end nearer the grip hand (as for the edges below).
+            ts = (sel - centre) @ u
+            th = float(np.dot(hands[0] - centre, u))
+            h = centre + u * (ts.min() if abs(ts.min() - th) < abs(ts.max() - th) else ts.max())
         if edge:
             # The blade's edges start where it leaves the fist: the end of the run nearer the hand is the grip side.
             ts = (sel - centre) @ u
