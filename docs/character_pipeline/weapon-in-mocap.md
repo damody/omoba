@@ -676,6 +676,22 @@ retarget 全部 PASS；7 支都沒有 clip_pass，維持已知限制，不匯入
 - Critical 變差（左手離柄 5 格），SkyFang、EndlessFang 的刃面在大角度改向（157～175°）附近抖動超過上限。
 - 結果 json 在 `target/驗收影片/持刀診斷/淺井長政/逐格檢查_武器動補後/`，舊結果備份在 `target/flowhmr/land/katana2h-dev/old_j3/`。
 
+#### 2026-11-21：淺井 7 支再加雙手握肩部分攤 ns50 試跑（巡檢交辦，B omfue 6288f62e、主 repo e6449cc7）
+retarget 前設 `OM_TWOHAND_SHOULDER_MODE=ns50`，7 支結果 json 的 two_hand_shoulder_mode 都是 ns50，retarget 全部 PASS。逐格用預設門檻，和上一節（只有刃口修法）比。7 支都沒有 clip_pass，不加進 styles 的 TWOHAND_SHOULDER_MODE，不匯入、不交付，維持已知限制。
+
+| 片 | 逐格 上一節→ns50 | 身體不符 上一節→ns50 | 左手離柄格 上一節→ns50 | 不過的原因 |
+|---|---|---|---|---|
+| Idle | 29/29→29/29 | 12→12 | 0→0 | 同上一節：身體 42～75 格不符，迴圈接縫刃面 3.4° |
+| Hit | 23/23→23/23 | 19→20 | 0→0 | 右肩改善（第 15 格遊戲 30°、原片 43°），但左前臂方向差 86°、兩手距離 8 cm 對原片 25 cm，身體 6～60 格不符；部分視角 13 格仍超過 1/3 |
+| Attack3 | 10/13→6/13 | 11→11 | 0→4 | 變差：第 6～15、21 格失敗，左手離柄最多 0.155 刀長，武器角速度二次差 50.46 |
+| Critical | 7/21→1/21 | 19→19 | 5→12 | 變差（和 B 量的一樣）：16 格失敗，左手離柄最多 0.312 刀長 |
+| SkyFang | 6/12→7/12 | 7→7 | 0→0 | 第 18、21 格失敗，未確認 3 格 |
+| Attack2 | 11/13→11/13 | 7→10 | 0→0 | 第 24 格失敗，身體 6～36 格不符 |
+| EndlessFang | 9/13→9/13 | 5→5 | 0→0 | 第 0～12 格失敗 4 格 |
+
+- ns50 讓右上臂不再被甩高，但淺井的身體不符主要在左臂（左前臂方向、兩手距離），所以沒有一支因此過關；Attack3、Critical 的左手更容易離開刀柄。
+- 結果 json 在同一個資料夾（已被 ns50 結果覆蓋），上一節的結果備份在 `target/flowhmr/land/katana2h-dev/old_j3b/`，跑法 `ns50.sh`、紀錄 `ns50.txt`。
+
 #### 2026-11-20：伊達 critical_2 出手方向（HeroBodyFacesFront 19°）
 - **原因**：伊達的 critical_2 借淺井的 Fh_AsaiNagamasa_Critical2，兩人共用同一份 bake；伊達的出手方向 19°（上限 16°），淺井 8.4°。
 - **修法**：styles aa95c36d 在 STRIKE_TURN_TRIM 加 `asai_nagamasa={critical_2=-9}`，用 flowhmr_hero_set 只重烘這一支（bake face_turn −9°），再 retarget 到兩位英雄。
