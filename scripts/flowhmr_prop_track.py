@@ -183,6 +183,52 @@ PROP_COLORS = bool(SHAFT_COLOR)
 # test clips the other way round from its prompt); the bands give the edge's side on the picture and, by their width, how far
 # it turns off the picture. Clips without the entry keep the edge read off the motion alone.
 EDGE_BANDS = [color_ranges(b_) for b_ in _colors.get('edge_bands')] if isinstance(_colors.get('edge_bands'), list) and len(_colors.get('edge_bands')) == 2 else None
+# A haft painted only at its head (協調者 2026-11-21, 小島／村上 HitJ5 from B's v3 reference: the head yellow and purple, the
+# haft still dark red and black, so no coloured line runs along it): the haft's line is the red glove's centre to the head's
+# yellow-purple seam (the seam runs along the haft's own axis through the head, the bands splitting the head's width at it).
+# Only a haft with edge bands (war_axe); every other clip tracks as before.
+AXE_HEAD = args.kind == 'haft' and EDGE_BANDS is not None
+
+
+def axe_head_line(f, grip_px, height):
+    # (centre, u, run points, grip point) from the red glove's centre toward the head's seam, or None. The head first (the
+    # painted blobs near FlowHMR's grip wrist), then the red piece nearest its seam: 村上's armour is red too (HitJ5 24: the
+    # largest red piece by the wrist was the breastplate).
+    hsv = cv2.cvtColor(f, cv2.COLOR_BGR2HSV)
+    ya, pu = range_mask(f, EDGE_BANDS[0]), range_mask(f, EDGE_BANDS[1])
+    head = cv2.bitwise_or(ya, pu)
+    if TIP_COLOR_RANGES:
+        head = cv2.bitwise_or(head, range_mask(f, TIP_COLOR_RANGES))
+    head = cv2.morphologyEx(head, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3)))
+    n_, lab_, st_, cen_ = cv2.connectedComponentsWithStats(head, 8)
+    hk = [k for k in range(1, n_) if st_[k, cv2.CC_STAT_AREA] >= 0.001 * height * height
+          and np.linalg.norm(np.asarray(cen_[k]) - np.asarray(grip_px)) <= 0.6 * height]
+    if not hk:
+        return None
+    hm = np.isin(lab_, hk).astype(np.uint8) * 255
+    k5 = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
+    seam = cv2.bitwise_and(cv2.dilate(cv2.bitwise_and(ya, hm), k5), cv2.dilate(cv2.bitwise_and(pu, hm), k5))
+    ys, xs = np.nonzero(seam)
+    if len(xs) < 15:
+        return None
+    B = np.array([xs.mean(), ys.mean()])
+    red = ((((hsv[..., 0] <= 8) | (hsv[..., 0] >= 172)) & (hsv[..., 1] >= 140) & (hsv[..., 2] >= 70)).astype(np.uint8) * 255)
+    red = cv2.morphologyEx(red, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3)))
+    n_, lab_, st_, cen_ = cv2.connectedComponentsWithStats(red, 8)
+    ok_ = [k for k in range(1, n_) if st_[k, cv2.CC_STAT_AREA] >= 0.0005 * height * height
+           and np.linalg.norm(np.asarray(cen_[k]) - B) <= 0.45 * height]
+    if not ok_:
+        return None
+    # Nearest the seam and FlowHMR's grip wrist together: the glove's fist is at both, an armour plate at one at most
+    # (村上 CastJ5 90-102: a red thigh plate 3 px nearer the seam than the glove, the haft read leaning 64 degrees).
+    R = np.asarray(cen_[min(ok_, key=lambda k: np.linalg.norm(np.asarray(cen_[k]) - B) + np.linalg.norm(np.asarray(cen_[k]) - np.asarray(grip_px)))], float)
+    d = B - R
+    n = float(np.linalg.norm(d))
+    if n < 0.08 * height:
+        return None
+    u = d / n
+    sel = R + np.outer(np.arange(0.0, n + 1.0), u)
+    return sel.mean(0), u, sel, R
 
 
 def range_mask(f, ranges):
@@ -308,20 +354,26 @@ def blur_blade(f, hand_px, height):
     # hand, its main axis the blade's line. The caller reads it loosely (a lower confidence); the tip colour still picks
     # the tip end.
     m = cv2.morphologyEx(color_mask(f), cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3)))
+    if SHORT:
+        # A short blade's two painted bands show as two parallel 20 px strips (服部 HitJ5 52-72): one piece closed up, its
+        # length over its width 1.7-2.5 (against a katana smear's 2.5 and more).
+        m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7)))
     n_, lab_, st_, _ = cv2.connectedComponentsWithStats(m, 8)
     best, best_area = None, 0
     for k in range(1, n_):
         area = int(st_[k, cv2.CC_STAT_AREA])
-        if area < 0.002 * height * height or area <= best_area:
+        # A short painted blade (服部 HitJ5 45-72, the tanto hanging down by the thigh): its paint shows 25-35 px on a
+        # 330 px person, under the katana's 0.15 of the height; its own length sets the bars instead.
+        if area < (0.0008 if SHORT else 0.002) * height * height or area <= best_area:
             continue
         ys, xs = np.nonzero(lab_ == k)
         pts = np.stack([xs, ys], 1).astype(float)
         c = pts.mean(0)
         _, sv, vt = np.linalg.svd(pts - c, full_matrices=False)
-        if sv[1] <= 0 or sv[0] / sv[1] < 2.5:
+        if sv[1] <= 0 or sv[0] / sv[1] < (1.6 if SHORT else 2.5):
             continue
         u = vt[0]
-        if float(np.ptp((pts - c) @ u)) < 0.15 * height:
+        if float(np.ptp((pts - c) @ u)) < (0.3 * args.length_frac if SHORT else 0.15) * height:
             continue
         if float(np.min(np.linalg.norm(pts - np.asarray(hand_px, float), axis=1))) > 0.25 * height:
             continue
@@ -961,6 +1013,9 @@ def track_line():
     # (服部 IdleJ5: 0.97 of its line "on the dummy", every frame's confidence cut to 0.3), never a dummy.
     if SHORT and PROP_COLORS:
         DUMMY = None
+    # Nor a head-painted axe: held still at the side all clip long (村上 CastJ5) its paint reads as the dummy.
+    if AXE_HEAD:
+        DUMMY = None
     # The dummy alone, for the blade's grip and edge tests: what stands still is also a sword held still (佐佐木 Idle
     # 2026-11-17: the idle's sword counted as the dummy, its grip was refused and the blade read off the head). The dummy is
     # a tall standing piece (post and pegs in one) whose middle is off the person's usual box.
@@ -990,7 +1045,7 @@ def track_line():
             m = (fat_wood(f) > 0).astype(np.float32)
             acc = m if acc is None else acc + m
             n_ += 1
-        if acc is not None and n_ >= 10:
+        if acc is not None and n_ >= 10 and not AXE_HEAD:
             STATIC = cv2.dilate(((acc / n_) >= 0.85).astype(np.uint8) * 255, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (15, 15)))
     GUN_DUMMY = gun_dummy() if args.kind == 'gun' else None
     # The glove re-shoots (flowhmr_styles.lua GLOVES, 使用者 2026-11-19: red right, blue left): both gloves in most of the
@@ -1048,6 +1103,13 @@ def track_line():
         if args.kind == 'blade':
             sat_min = max(sat_min, 35.0)
         hit = line_near_hands(t, list(hands), 0.15 * height, sat_img, sat_min, long_share(0.3) * height, hough_min(height))
+        if os.environ.get('OM_PROP_DBG3') and i in [int(x) for x in os.environ['OM_PROP_DBG3'].split(',')]:
+            _fa = project(CAM, J[i, [FREE_ELBOW, FREE_J]]); _ga = project(CAM, J[i, [GRIP_ELBOW, GRIP_J]])
+            print('DBG3', i, 'raw', None if hit is None else (hit[0].round().tolist(), hit[1].round(2).tolist(), round(float(np.ptp(hit[2] @ hit[1])))),
+                  'free_arm_like', None if hit is None else along_forearm(hit, _fa[0], _fa[1], height),
+                  'grip_arm_like', None if hit is None else along_forearm(hit, _ga[0], _ga[1], height),
+                  'grip_arm', _ga.round().tolist(), 'sat_min', round(sat_min), 'H', round(float(height)), 'long', round(long_share(0.3) * height), 'hough', hough_min(height),
+                  'blur', (lambda bb: None if bb is None else (bb[0].round().tolist(), bb[1].round(2).tolist(), round(float(np.ptp(bb[2] @ bb[1]))), along_forearm(bb, _ga[0], _ga[1], height)))(blur_blade(f, hands[0], height)))
         free_arm = project(CAM, J[i, [FREE_ELBOW, FREE_J]])
         grip_arm = project(CAM, J[i, [GRIP_ELBOW, GRIP_J]])
 
@@ -1115,8 +1177,14 @@ def track_line():
             hit = blur_blade(f, hands[0], height)
             if arm_like(hit):
                 hit = None
-            loose = hit is not None
+            # A short blade's blob is its whole paint, still and clear, not a smear: read as firmly as a line.
+            loose = hit is not None and not SHORT
             blur = hit is not None
+        axe_grip = None
+        if AXE_HEAD:
+            ah = axe_head_line(f, hands[0], height)
+            if ah is not None:
+                hit, loose, edge, blur, axe_grip = ah[:3], False, False, False, ah[3]
         if hit is None:
             obs.append(None)
             continue
@@ -1136,6 +1204,9 @@ def track_line():
             th = float(np.dot(hands[0] - centre, u))
             h = centre + u * (ts.min() if abs(ts.min() - th) < abs(ts.max() - th) else ts.max())
             on_line = True
+        if axe_grip is not None:
+            # The glove's centre is the grip (the right fist on the haft).
+            h, on_line = axe_grip, True
         # FlowHMR's hands can land 200+ px off on the picture (淺井 Attack's ending put them on the head while the fists held
         # the blade at the chest): a long, truly wood-coloured line that is not the free forearm is still the blade, gripped
         # at its end nearer that hand.
@@ -1172,7 +1243,21 @@ def track_line():
             if TIP_COLOR_RANGES:
                 tm_ = range_mask(f, TIP_COLOR_RANGES)
                 t_lo, t_hi = _blob_at(e_lo, tm_), _blob_at(e_hi, tm_)
-                if max(t_lo, t_hi) >= 20 and (t_lo > t_hi) == lo_near:
+                if SHORT:
+                    # A short blade's whole run (25-40 px) lies inside one 20 px circle at either end, so both counts take
+                    # the whole tip (服部 HitJ5 48-51, 73-78: the grip put on the tip, the blade read pointing back up), and
+                    # the red glove's shaded rim falls in the magenta range too: the red glove's centre by the run is the
+                    # fist, its nearer end the grip.
+                    hsv_r = cv2.cvtColor(f, cv2.COLOR_BGR2HSV)
+                    ys_, xs_ = np.nonzero(((hsv_r[..., 0] <= 8) | (hsv_r[..., 0] >= 172)) & (hsv_r[..., 1] >= 140) & (hsv_r[..., 2] >= 70))
+                    if len(xs_):
+                        P_ = np.stack([xs_, ys_], 1).astype(float)
+                        mid_ = 0.5 * (e_lo + e_hi)
+                        P_ = P_[np.linalg.norm(P_ - mid_, axis=1) <= 0.75 * (hi_ - lo_) + 15.0]
+                        if len(P_) >= 20:
+                            c_r = P_.mean(0)
+                            lo_near = bool(np.linalg.norm(c_r - e_lo) < np.linalg.norm(c_r - e_hi))
+                elif max(t_lo, t_hi) >= 20 and (t_lo > t_hi) == lo_near:
                     lo_near = not lo_near
             g_ = e_lo if lo_near else e_hi
             hsv_g = cv2.cvtColor(f, cv2.COLOR_BGR2HSV)
@@ -1186,7 +1271,13 @@ def track_line():
             # Only where the run from the grip as found reads nothing (both sides under 30 px, a confidence under 0.5): a
             # frame the old reading measured keeps it (the delivered clips' tracks stay as they were).
             p0_, m0_ = extent(sel, centre, u, h)
-            if (glove_ or wrist_d <= 0.3 * height) and p0_ + m0_ < 30.0:
+            # A short painted blade with the glove on its run's end: always from there (服部 HitJ5 73-78: FlowHMR's wrist on
+            # the tip put the grip there, the run measured 30 px back from it and the tip read at the fist).
+            # Only where that grip sits nearer the far end than the glove's: the frames read from the fist keep their reading
+            # (and the clip's length from them).
+            g_far = e_hi if lo_near else e_lo
+            on_tip = SHORT and glove_ and float(np.linalg.norm(h - g_far)) < float(np.linalg.norm(h - g_))
+            if (glove_ or wrist_d <= 0.3 * height) and (p0_ + m0_ < 30.0 or on_tip):
                 h = g_
                 hilt_grip = True
                 on_line = bool(glove_)
@@ -1283,6 +1374,9 @@ def track_line():
     # A short blade's floor from its own length (against a 1.7 m person), not a katana's prior.
     prior_m = 1.7 * args.length_frac if SHORT else TIP_PRIOR + BUTT_PRIOR
     tip_m = args.tip_m or max(0.6 * prior_m, 0.8 * float(np.median(seen)) if seen else prior_m)
+    if AXE_HEAD and seen and not args.tip_m:
+        # The glove-to-seam run is half the axe, far under the haft prior: the clip's own showings set it.
+        tip_m = 0.8 * float(np.median(seen))
     # A spear lies across the picture in a good share of any clip, and its pale or hand-covered stretches drop out of the
     # line far more often than a false line runs longer than it: the clip's long showings, against the person's height on
     # the picture (no depth involved), are its full length (真田 Idle read 1.2 m from the prior and leaned every frame 50

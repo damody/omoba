@@ -519,6 +519,50 @@ def painted_extent(f, line):
 
 
 AXE = _hero_weapon(a.hero) in ('war_axe', 'club')
+# A war axe painted only at its head (協調者 2026-11-21, 小島／村上 J5 from B's v3 reference: the head's edge bands yellow and
+# purple, the haft dark red and black, no coloured line along it): the haft's line on the picture is the red glove's centre
+# to the head's yellow-purple seam, which runs along the haft's axis through the head (flowhmr_prop_track.py AXE_HEAD).
+_EB = _COLORS.get('edge_bands') if isinstance(_COLORS.get('edge_bands'), list) and len(_COLORS.get('edge_bands')) == 2 else None
+AXE_HEAD = AXE and SHAFT is not None and _EB is not None
+AXE_BANDS = [_ranges(b_) for b_ in _EB] if AXE_HEAD else None
+
+
+def axe_head_line(f, grip=None):
+    # The head first (the painted blobs, by the source wrist when one is given), then the red piece nearest its seam:
+    # 村上's armour is red too (HitJ5 24: the largest red piece by the wrist was the breastplate).
+    H = f.shape[0]
+    ya, pu = range_mask(f, AXE_BANDS[0]), range_mask(f, AXE_BANDS[1])
+    head = cv2.bitwise_or(ya, pu)
+    if TIP:
+        head = cv2.bitwise_or(head, range_mask(f, TIP))
+    head = cv2.morphologyEx(head, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3)))
+    n_, lab_, st_, cen_ = cv2.connectedComponentsWithStats(head, 8)
+    hk = [k for k in range(1, n_) if st_[k, cv2.CC_STAT_AREA] >= 0.0004 * H * H]
+    if grip is not None:
+        hk = [k for k in hk if math.dist(cen_[k], grip) <= 0.35 * H] or hk
+    if not hk:
+        return None
+    hm = np.isin(lab_, hk).astype(np.uint8) * 255
+    k5 = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
+    seam = cv2.bitwise_and(cv2.dilate(cv2.bitwise_and(ya, hm), k5), cv2.dilate(cv2.bitwise_and(pu, hm), k5))
+    ys, xs = np.nonzero(seam)
+    if len(xs) < 15:
+        return None
+    B = np.array([xs.mean(), ys.mean()])
+    hsv = cv2.cvtColor(f, cv2.COLOR_BGR2HSV)
+    red = ((((hsv[..., 0] <= 8) | (hsv[..., 0] >= 172)) & (hsv[..., 1] >= 140) & (hsv[..., 2] >= 70)).astype(np.uint8) * 255)
+    red = cv2.morphologyEx(red, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3)))
+    n_, lab_, st_, cen_ = cv2.connectedComponentsWithStats(red, 8)
+    ok_ = [k for k in range(1, n_) if st_[k, cv2.CC_STAT_AREA] >= 0.0002 * H * H and math.dist(cen_[k], B) <= 0.25 * H]
+    if not ok_:
+        return None
+    # Nearest the seam and the source's grip wrist together: the glove's fist is at both, an armour plate at one at most
+    # (村上 CastJ5 90-102: a red thigh plate 3 px nearer the seam than the glove).
+    R = np.asarray(cen_[min(ok_, key=lambda k: math.dist(cen_[k], B) + (math.dist(cen_[k], grip) if grip is not None else 0.0))], np.float64)
+    run = float(np.linalg.norm(B - R))
+    if run < 0.03 * H:
+        return None
+    return {'ends': (R, B), 'len': run, 'ambiguous': False, 'pieces': 1, 'whole': False, 'axe_head': True}
 
 
 _AXE_STATIC = []
@@ -620,6 +664,8 @@ def _dummy_zone():
 def prop_line(f, grip=None):
     # An axe hero: only the dummy's resident wood is taken away, not an axe held still in the person's box (弓 2026-11-20,
     # 村上 Idle: its slanted haft stood 0.39 of the picture tall and was masked as a post, 9 frames without a line).
+    if AXE_HEAD:
+        return axe_head_line(f, grip)
     m = cv2.bitwise_and(prop_mask(f), cv2.bitwise_not(_axe_static() if AXE else STATIC))
     H = f.shape[0]
     # Thick wood (the dummy's post, forearms in warm light) is opened away; what is left thin is a prop, a peg or an edge.
