@@ -265,7 +265,7 @@ M.REACH_ON={Fh_SanadaYukimura_Hit=true,Fh_SaikaMagoichi_ThreeStage=true,Fh_Sanad
 -- SMOOTH_CAP_DEG off the measurement): the count of passes, 1 for any clip not listed. 長槍 2026-11-20 (land/spear-near):
 -- 本多 Idle swayed back and forth 9 frames (14%, limit 10%) -> 1; 真田 Move jerk 3.31 -> 1.89 and 18% -> 7%; 真田 Idle's
 -- loop seam 3.68 -> 2.84 degrees (median step 0.08). Weapon per frame unchanged on all three.
-M.SMOOTH_PASSES={Fh_HondaTadakatsu_Idle=3,Fh_SanadaYukimura_Move=3,Fh_SanadaYukimura_Idle=3}
+M.SMOOTH_PASSES={Fh_HondaTadakatsu_Idle=3,Fh_SanadaYukimura_Move=3,Fh_SanadaYukimura_Idle=3,Fh_HattoriHanzo_IdleJ5=2}
 -- Clips whose left fist is placed on the shaft so the left wrist stands the person's distance from the shoulder (the
 -- palm's offset as the fist turns; flowhmr_ue_retarget.py two_hand_wrist_reach) and whose left elbow bends the person's
 -- way (TWOHAND_SRC pole). 長槍 2026-11-20 (land/spear-near): 本多 Critical's chibi left arm locked straight reaching for

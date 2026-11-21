@@ -1169,6 +1169,19 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
     - 人物高度從第 8 格約 338 px 變到第 24 格約 406 px，約大 20%，可能是走近鏡頭或推鏡。
     - 刀長：揮出後刀橫向伸直的第 38～40 格，色帶約身高 0.18，加上拳約 0.2，大致合格；其他格刀朝鏡頭，色帶只有 0.12。
     - 沒跑 GPU，服部 Attack 暫停重拍。
+- **IdleJ5 交付（2026-11-21，協調者交辦）**：
+  - 追蹤：B 的短刀門檻（a565aa0f，flowhmr_clip.lua 自動傳 --length-frac 0.21）後，追蹤從 0/121 變 121/121，但逐格 0/11、11 格全判刀尖反向。原因是 styles 的 MESH_CLASS 沒有 weapon_tanto_thin，刀被當成 haft；B 補上 weapon_tanto／weapon_tanto_thin='tanto'，retarget 的 TIP_SIGN 定 +1（1b5c0e37，3 支已交付片 0 差）。修正後追蹤判 blade，111/121 格。
+  - 抖動：沒平滑時軸向二次差 3.76°、來回 13%；SMOOTH_PASSES 設 2 後降到 1.85°、來回 2 次。
+  - bake：--root-motion inplace --hand r --ground --loop，33 格，接縫 0.12 cm。retarget 用 --one-hand。
+  - 逐格：11/11 通過，最大差 4.5°，刀尖沒有反向（`持刀診斷/服部半藏/逐格檢查_武器動補後/`）。
+  - 握點：檢查器沒量，目視第 12 格刀從右拳往前伸出、柄在拳裡（`target/flowhmr/land/katana-dev/runs/hanzo5c/game_grip_f12.png`）。
+  - 大小：檢查器量的遊戲 0.232 是整把刀，量法和原片不同，不能直接比。改用同一把尺，量遊戲 diag 第 4、12、24 格的「拳背到刀尖 ÷ 身高」，得 0.204～0.207（約 56～57 px ÷ 273～277 px，放大圖 `runs/hanzo5c/game_blade_*.png`）。原片中位數 0.19，差 +8%，巡檢判通過。
+  - 已知差異：原片右拳在胸前，遊戲略低、在腹部；檢查器身體項沒判錯，記錄在此。
+  - 順序：這支片在遊戲裡原本不存在，所以先 add-to-game、再綁定，避免綁定指向不存在的資產。
+  - add-to-game：17 支，evidence `target/flowhmr/game/hattori_hanzo-20261121_185203_aaf6`；其他 16 支依路徑從 HEAD 還原。lhcmp 33 key，最大 0.01 cm、0.037°。
+  - 綁定：idle、idle_2、idle_3 改成 Fh_HattoriHanzo_IdleJ5，玉子 land（主 repo 2b422fee、omfue codegen 69534a24），build-only 後 OmGenerated DLL 18:59:48。
+  - HBFF：HeroBodyFacesFront、NativeHeroEquipment 都 Success（快照 ue-run/66a0d11a7bf6c08e）；服部短刀 length/height 0.21。
+  - 並排影片 `target/驗收影片/武器動補/服部半藏_IdleJ5.mp4`。
 
 ### 原片相機俯角與檢查器的約束相機（2026-11-18，協調者）
 - prop 追蹤只靠人框擬合相機，相機高度和俯角互相抵換，約束不足。107 支裡有 32 支把相機放在地板下往上看；本多 Attack3 擬合成往上看 21°，但原片其實是從上方看得到地板（B 查出）。
