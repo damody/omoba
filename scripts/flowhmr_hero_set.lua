@@ -337,7 +337,10 @@ local function bake_args(row,plan,face_frame,turn,smooth)
   -- styles.NO_TRIM: a slot whose blow barely moves after a big wind-up keeps its whole window (雜賀 R 三段 2026-11-18: the trim
   -- kept only the raise and cut the three shots).
   if row.trim and not(styles.NO_TRIM[plan.hero]or{})[row.slot]then args[#args+1]='--trim';add('--hold',row.hold)end
-  add('--retime',(styles.RETIME_SLOT[plan.hero]or{})[row.slot]or row.retime)
+  -- RETIME_SLOT false: the slot keeps the capture's own speed, no --retime at all (雜賀 critical_2 即夢重拍 2026-11-21: the
+  -- take's window 22-82 already lands the shot at 0.9 s of 2.0 s).
+  local retime_=(styles.RETIME_SLOT[plan.hero]or{})[row.slot]
+  if retime_~=false then add('--retime',retime_ or row.retime)end
   add('--retime-windup',(styles.RETIME_WINDUP[plan.hero]or{})[row.slot])
   add('--retime-key',(styles.STRIKE_FRAME[plan.hero]or{})[row.slot])
   local speed=styles.SPEED[row.slot]or(row.ability and styles.SPEED.ability)or 1.0
@@ -528,7 +531,11 @@ local function run(plan)
       -- Degrees on top of --face-strike where the game's measure disagrees with the bake's (styles.STRIKE_TURN_TRIM).
       local strike_trim=not styles.FACE_POLE[plan.style.weapon]and(styles.STRIKE_TURN_TRIM[plan.hero]or{})[row.slot]or nil
       st.strike_trim=strike_trim
-      if ok and row.contact then
+      -- A slot's face frame given by hand (styles.FACE_FRAME_SLOT, capture frames): the contact found below is a frame off
+      -- where the accepted take was faced (雜賀 critical_2 即夢重拍 2026-11-21: 55, the found contact 56).
+      local given_face=((styles.FACE_FRAME_SLOT or{})[plan.hero]or{})[row.slot]
+      if ok and given_face then face_frame=given_face;ok,text=clip(bake_args(row,plan,face_frame,strike_trim),log)
+      elseif ok and row.contact then
         -- Face the clip where the blow lands: the contact frame in source frames.
         local report=j.read(p.join(WORK,'baked',row.name..'.json'))
         local contact=report.qc and report.qc.suggest_contact_s

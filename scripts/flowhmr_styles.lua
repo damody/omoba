@@ -160,7 +160,11 @@ M.RETIME={attack='1.2:0.45',critical='2.0:0.9'}
 -- 雜賀 R 三段 (2026-11-18 巡檢選 (b)): the cast's three flares at 0.07 / 0.25 / 0.43 s on the take's three shots (Grok r3):
 -- the third shot is the key at 0.43 s and the wind-up runs 4.17x so the first lands at 0.07; the clip ends at 0.85 s, before
 -- the take's fourth shot at capture frame 112.5 (the follow-through plays at 1x).
-M.RETIME_SLOT={saika_magoichi={stage_volley='0.85:0.43'}}
+-- 2026-11-21 雜賀 critical_2 即夢重拍（火槍 session）：原片第 22～82 格本來就是 2.0 秒、0.9 秒開槍，不變速（false）。
+M.RETIME_SLOT={saika_magoichi={stage_volley='0.85:0.43',critical_2=false}}
+-- A slot's --face-frame by hand (capture frames; flowhmr_hero_set.lua), where the contact it finds is off the accepted take's.
+-- 2026-11-21 雜賀 critical_2 即夢重拍：驗收那版對第 55 格（自動找的是 56）。
+M.FACE_FRAME_SLOT={saika_magoichi={critical_2=55}}
 -- 2026-11-21 雜賀 attack_2 即夢重拍：蓄力要包含舉槍，3.2。
 M.RETIME_WINDUP={sasaki_kojiro={attack_2=2.0},saika_magoichi={stage_volley=4.17,attack_2=3.2}}
 -- The slot's --start-blend (flowhmr_to_library.py, default 8 output frames; the game blends 0.1 s from the idle itself,
@@ -181,7 +185,7 @@ M.START_BLEND={sasaki_kojiro={attack=false,critical_3=false,swallow_nest=false},
   -- 2026-11-19 巡檢: weapon_check blend_check (7993e2e1) read key 0 still the idle on these.
   honda_tadakatsu={attack_2=false,attack_3=false,critical_3=false,ability_a07_red_thunder=false,ability_a07_unscathed=false},
   kojima_sadaoki={ability_b27_mighty_strike=false},murakami_yoshikiyo={attack=false,ability_b29_quake_axe=false},
-  saika_magoichi={attack=false,attack_2=false,attack_3=false,critical=false,ability_b01_saika_corps=false},
+  saika_magoichi={attack=false,attack_2=false,attack_3=false,critical=false,critical_2=false,ability_b01_saika_corps=false},
   sanada_yukimura={attack_3=false,critical_3=false},tamako={attack=false}}
 -- Clips whose prop track fits the camera with physical bounds (flowhmr_prop_track.py --constrained-camera: 0.45-1.15 of the
 -- person's height above the floor). By clip, never for one already accepted (巡檢 2026-11-18: refitted so, 11 of 23 accepted
@@ -193,10 +197,10 @@ M.CAM_CONSTRAINED={Fh_AsaiNagamasa_Critical3=true,Fh_AsaiNagamasa_SkyFang=true,F
 -- 雜賀 critical r2 kneels by frame 34 and the trim stopped there, before the shot at 89.
 -- 佐佐木 cast r1 (綠刀重拍 2026-11-18): the free hand is out by capture frame 36 and held till about 108; the trim cut it at 41,
 -- before the arm was all the way out (巡檢 sent it back). 0-52 ends on the open hand held out.
-M.SLOT_WINDOW={saika_magoichi={critical={first=50,last=150}},sasaki_kojiro={cast={first=0,last=52}}}
+M.SLOT_WINDOW={saika_magoichi={critical={first=50,last=150},critical_2={first=22,last=82}},sasaki_kojiro={cast={first=0,last=52}}}
 -- No trim in the slot's window (flowhmr_hero_set.lua bake_args): the three shots of 雜賀 R barely move.
 -- 2026-11-21 雜賀 attack_2 即夢重拍：自動裁切會裁掉開槍格。
-M.NO_TRIM={saika_magoichi={stage_volley=true,attack_2=true},sasaki_kojiro={cast=true}}
+M.NO_TRIM={saika_magoichi={stage_volley=true,attack_2=true,critical_2=true},sasaki_kojiro={cast=true}}
 -- The capture frame (30 fps) where the person lets go of the weapon, by clip (flowhmr_clip.lua retarget weapon_drop_keys):
 -- from there the hero's arms follow the person's instead of the grip. 雜賀 Death (r1 重拍): the left hand lets go at 21 (LEFT_RELEASE),
 -- the right one holds the gun till it falls at 27 (火槍 session 2026-11-18: the kneel kept both hands on it).
