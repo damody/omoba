@@ -172,10 +172,11 @@ return function(ctx)
     shimazu_yoshihiro={mesh='weapon_war_axe',hand='hand_r',length=0.56,grip=-0.15,center_z=20.4},
     -- A tanto (協調者 2026-11-21: the Jimeng takes drew it 61-70 cm, so set from the weapon itself): weapon_tanto_thin,
     -- the Tripo tanto with its blade thinned to a katana's wedge, the edge on -Z as weapon_katana's. The mesh is 98 units
-    -- long (hilt -49..-12, guard -12..-10, blade -10..49): 0.38 makes it about 37 cm whole with a 22 cm blade (asked: about
-    -- 35 and 25; this mesh's long hilt cannot give both). Held and rolled as the katana: the fist 11 units behind the guard
-    -- (grip -0.23, the katana's -0.27 is 12 behind its guard at -15), on the hilt's axis (center_z 9.1).
-    hattori_hanzo={mesh='weapon_tanto_thin',hand='hand_r',length=0.38,grip=-0.23,center_z=9.1,roll=180},
+    -- long (hilt -49..-12, guard -12..-10, blade -10..49). A real tanto is about 35 cm on a 170 cm person (0.23 of the head
+    -- joint's height, 150 cm): on 服部's 88.9 cm that is 20.6 cm, length 0.21 (0.38 drew it 37 cm, 0.37 of his height,
+    -- 協調者 2026-11-21). Held and rolled as the katana: the fist 11 units behind the guard (grip -0.23, the katana's -0.27
+    -- is 12 behind its guard at -15), on the hilt's axis (center_z 9.1).
+    hattori_hanzo={mesh='weapon_tanto_thin',hand='hand_r',length=0.21,grip=-0.23,center_z=9.1,roll=180},
     -- A pistol in each hand, fired in turn (attack_left, Mx_Pistol_Fire_R and _L).
     nohime={mesh='weapon_flintlock',hand='hand_r',length=0.32,grip=-0.32,center_z=20,along='fingers',both_hands=true},
   }
