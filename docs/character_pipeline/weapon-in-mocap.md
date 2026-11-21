@@ -974,6 +974,17 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
     左肘 175° 在每一組都沒變。
   - 全身姿勢不符不能人工放行，所以不交付。遊戲 attack_2 維持原狀。
   - 顏色條目已移除（8e0f0cee；這一行曾被 ade1a1d6 一併提交）。size_pool 已還原成跑之前的備份。
+- **2026-11-21 雙手握刃口修法（28b7b8da）重跑長槍 4 支，仍是已知限制**（巡檢排定、協調者派工，私人輸出在 `target/flowhmr/land/spear-edge/`，new＝修法後，old＝`OM_TWOHAND_EDGE_REACH=0`）：
+
+  | 片 | 武器 | 全身姿勢不符 | 未確認 | 刃口改朝向 key／最大角度 |
+  |---|---|---|---|---|
+  | 真田 FlameFangs | 12/12 | 8（12～33） | 0 | 6／18.3° |
+  | 真田 Attack3 | 13/13 | 3（0、3、6） | 0 | 0 |
+  | 本多 Strongest | 12/12 | 9（9～33） | 0 | 0 |
+  | 真田 Attack2J2 | 13/13 | 8（9、12、15、21～33） | 0 | 0 |
+
+  - 修法前後逐格結果完全相同；FlameFangs 改了 6 個 key 的刃面朝向，但不影響全身姿勢判定。不符格仍是左臂的 Q 版比例限制，不能人工放行，不交付，遊戲裡的綁定不變。
+  - Attack2J2 要用顏色條目追蹤，重跑時暫時加回那一行，跑完已移除；size_pool 已還原成跑之前的備份。
 - **2026-11-21 Om.Editor.TwoHandGrip 的 1 筆失敗**（巡檢交辦查證，快照 ue-run/90ac980a840f68ce）：
   - 測試用的 `honda_tadakatsu_Fh_Grok_Slash_Crit` 沒有綁在遊戲上。本多的 critical 是 `Fh_HondaTadakatsu_Critical`，extra 也沒有這支；它只是 11-10 第一支進遊戲的單手片，留在 AddedClipsV1 給這個測試用。素材最後一次變動是 omfue 180f6c1e（11-19 09:06）。
   - 失敗的是「spaced left palm on the shaft」：指定左拳位置（平均位置＋2）後的掌距要小於自動算出的掌距加 1 cm。
