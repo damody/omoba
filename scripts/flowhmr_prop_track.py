@@ -2202,7 +2202,10 @@ if args.kind != 'bow':
 # leans unlike the person's (佐佐木 Move 2026-11-17: the chibi body leans further forward and the torso frame put the blade
 # 8-9 degrees lower than the video) keeps the blade's angle to the ground this way (flowhmr_ue_retarget.py weapon_aim).
 # A gun too (雜賀 Attack 2026-11-17: the torso frame put the barrel 5-9 degrees above the video's).
-if args.kind in ('blade', 'gun', 'spear'):
+# A head-painted axe too (協調者 2026-11-21, 斧 Cast: the haft put on the hero's torso stood 6 degrees straighter than the
+# video's, the hero's torso leaning otherwise than the person's): flowhmr_ue_retarget.py hero_aim takes a haft's heading
+# where the track carries one. Axes without the head paint keep their tracks as they were.
+if args.kind in ('blade', 'gun', 'spear') or AXE_HEAD:
     for i in range(N):
         if not rows[i]:
             continue

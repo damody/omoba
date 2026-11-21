@@ -732,7 +732,9 @@ def hero_aim(anim, aim):
         want = v_norm(v_add(v_add(v_mul(right, t[0]), v_mul(up, t[1])), v_mul(fwd, t[2])))
         # A gun keeps its barrel's angle to the ground (火槍 session 2026-11-17, B 複查雜賀 Attack: the torso frame put the
         # barrel 5-9 degrees above the video's): placed in the hero's level heading frame, as weapon_aim does for a blade.
-        hd = aim.get('heading') if aim.get('kind') in ('gun', 'spear') else None
+        # A head-painted axe's haft the same (協調者 2026-11-21, 斧 Cast: 6 degrees straighter than the video's on the torso
+        # frame): only where its track carries a heading (flowhmr_prop_track.py AXE_HEAD); the other axes as before.
+        hd = aim.get('heading') if aim.get('kind') in ('gun', 'spear') or (aim.get('kind') == 'haft' and aim.get('heading')) else None
         if hd and hd[j]:
             rl = v_sub(right, v_mul((0.0, 0.0, 1.0), right[2]))
             if v_len(rl) > 1e-4:
