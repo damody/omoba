@@ -186,8 +186,18 @@
 #### 2.4.2 單手對刀：手腕超出的彎曲一半在手肘、一半在肩（B 2026-11-21，`flowhmr_ue_retarget.py` weapon_aim）
 - **問題**：佐佐木 FlyingSwallowJ3 第 13～38 格，不論刃口怎麼轉，手腕都要彎 70° 以上（照量到的刃口約 105°）。多出的約 35° 原本全給前臂在手肘處折，畫面上右肘從原片 146° 被折到 105°，第 12、33、36 格身體判定不符。
 - **試過**：全部改給整條手臂繞肩轉（手抬高差 18～26°，超過門檻 20°）；先繞肩到腕的軸轉再繞肩轉（蓄力時彎著的手肘被甩到旁邊，第 0～6 格不符）。
-- **做法**：多出的彎曲一半在手肘折、一半由整條手臂繞肩轉，不做繞軸轉（`AIM_ELBOW_FRAC = 0.5`）。`OM_AIM_ARM=elbow` 可退回舊做法。
-- **結果**：J3 從 11/13（身體判定第 12、33、36 格不符）變成 11/13 整支通過，右肘 133～139°。已交付的單手片 7 支（佐佐木 Attack3、Cast、Critical3、Hit、Idle，玉子 Attack、Idle）逐支結論不變。
+- **做法**：多出的彎曲一半在手肘折、一半由整條手臂繞肩轉，不做繞軸轉（`AIM_ELBOW_FRAC = 0.5`）。
+- **結果**：J3 從 11/13（身體判定第 12、33、36 格不符）變成 11/13 整支通過，右肘 133～139°。已交付的單手片 7 支（佐佐木 Attack3、Cast、Critical3、Hit、Idle，玉子 Attack、Idle）逐格檢查的結論不變。
+- **改成依片開啟（協調者 2026-11-21）**：結論不變，但姿勢會變。用 lhcmp 比對 git HEAD 的已交付資產，佐佐木 Attack3、Critical3、Hit 分別差 16.0 cm／59.7°、14.6 cm／53.9°、5.9 cm／20.9°；Cast、Idle 和玉子的兩支是 0。已交付片不應該因為修另一支片而外觀大改，所以：
+  - 預設維持舊做法：全部在手肘折，再轉上臂保住手腕位置。
+  - split50 只對 `flowhmr_styles.lua` 的 `AIM_ARM`（依片名，目前只有 FlyingSwallow／FlyingSwallowJ3）開啟。
+  - 傳遞路線：retarget 的 plan `aim_arm` → 結果 `weapon_aim.aim_arm` → add-to-game 轉成 `wrist_split` → omfue `OmWeaponAim` 的 `bWristSplit`。
+  - 遊戲和 Python 讀同一份清單。環境變數 `OM_AIM_ARM=elbow／split50` 可以對所有片強制覆寫，兩邊相同。
+- **C++ 驗證**：
+  - 匯入走 commandlet 的 `-OmRetargetOutput=/Game/Omoba/Scratch/<dir>`：added 片寫到 Scratch，不碰出貨資產。
+  - 新預設下，7 支已交付片和 HEAD 都是 0 差。
+  - FlyingSwallow 開 split50 時，和 Python split50 差 0.008 cm／0.027°。
+  - HBFF 四項（NativeHeroEquipment、HeroBodyFacesFront、TwoHandGrip、WristShareShoulder）全過。
 - **要注意**：J3 第 33、36 格手抬高差 19.4°、19.7°，離門檻 20° 很近；第 3 格右肘從 103° 變 50°，那格前臂在畫面上太短，檢查器不判。交付前要逐格肉眼看。
 
 ### 2.5 檢查器的兩個已知行為（B 2026-11-21，協調者指示記錄）

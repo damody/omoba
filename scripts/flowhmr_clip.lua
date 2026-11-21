@@ -564,6 +564,8 @@ function steps.retarget(name)
   if plan.weapon and(styles_.REACH_ON or{})[name]then plan.two_hand_reach_match=true end
   -- Clips whose weapon axis is smoothed more than once (styles.SMOOTH_PASSES; flowhmr_ue_retarget.py smooth_dirs).
   if plan.weapon and(styles_.SMOOTH_PASSES or{})[name]then plan.smooth_passes=styles_.SMOOTH_PASSES[name]end
+  -- One-handed weapon_aim's wrist share by clip (styles.AIM_ARM: 'split50'; flowhmr_ue_retarget.py aim_arm), else 'elbow'.
+  if plan.weapon and(styles_.AIM_ARM or{})[name]then plan.aim_arm=styles_.AIM_ARM[name]end
   -- Clips whose left wrist takes the person's reach and left elbow the person's side (styles.LEFT_WRIST_FIT).
   if plan.weapon and(styles_.LEFT_WRIST_FIT or{})[name]then plan.two_hand_wrist_reach=true;plan.two_hand_src_pole=true end
   -- The hero's own retarget chains (its manifest's retarget, FK only): the game's OmCharacterRetarget builds the target rig
@@ -582,7 +584,10 @@ function steps.retarget(name)
   plan.result=p.join(out_dir,name..'-'..hero..'.json')
   local plan_file=p.join(UE_PROJECT_DIR,'retarget-'..plan.tag..'.json');j.write(plan_file,plan,false)
   if p.is_file(plan.result)then os.remove(plan.result)end
-  local result=r.run(exe,{file,'-run=pythonscript','-script='..p.join(b.root,'scripts/flowhmr_ue_retarget.py'),'-unattended','-nop4','-nosplash',
+  -- OM_TRIAL_RETARGET: a trial copy of flowhmr_ue_retarget.py, as render takes it (B 2026-11-21: the two-handed reach trial).
+  local rt_script=p.absolute(os.getenv('OM_TRIAL_RETARGET')or p.join(b.root,'scripts/flowhmr_ue_retarget.py'),b.root)
+  assert(p.is_file(rt_script),'missing retarget script '..rt_script)
+  local result=r.run(exe,{file,'-run=pythonscript','-script='..rt_script,'-unattended','-nop4','-nosplash',
     '-nopause','-NullRHI','-NoSound','-NoLiveCoding','-abslog='..p.join(UE_PROJECT_DIR,'retarget-'..plan.tag..'.log')},
     {cwd=UE_PROJECT_DIR,check=false,env={OM_FLOWHMR_RETARGET_PLAN=plan_file}})
   assert(p.is_file(plan.result),'no retarget result; see '..p.join(UE_PROJECT_DIR,'retarget-'..plan.tag..'.log'))
@@ -807,7 +812,9 @@ function steps.add_to_game()
           -- A blade's tip end from its mesh (flowhmr_ue_retarget.py TIP_SIGN), not the vote.
           tip_sign=aim.tip_from=='mesh'and aim.tip_sign or nil,
           -- The arm round the shoulder-wrist line first (OmWeaponAim bWristSwivel), as the demo did.
-          wrist_swivel=aim.wrist_swivel or nil}
+          wrist_swivel=aim.wrist_swivel or nil,
+          -- The wrist's extra bend half at the elbow, half at the shoulder (OmWeaponAim bWristSplit), as the retarget did.
+          wrist_split=aim.aim_arm=='split50'or nil}
         print(('flowhmr add-to-game: %s weapon aim on %s, %d keys'):format(clip,w.bone,#aim.torso))
       end
     end

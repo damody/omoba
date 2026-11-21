@@ -194,6 +194,12 @@ M.RETIME_WINDUP={sasaki_kojiro={attack_2=2.0},saika_magoichi={stage_volley=4.17,
 -- 2026-11-19 katana: off again. 佐佐木 SwallowNest's body went bad over keys 6-18 instead of 9-15 and the delivered Hit
 -- failed (30, 33, 54-60): the elbow carried round the shoulder-wrist line moved the upper arm off the video's in the picture.
 M.WRIST_SWIVEL={}
+-- One-handed weapon_aim, by clip name: the wrist's bend past its limit 'split50' (half folded at the elbow, half swung with
+-- the whole arm about the shoulder; flowhmr_ue_retarget.py AIM_ELBOW_FRAC, omfue OmWeaponAim bWristSplit) instead of the
+-- default, all at the elbow. 佐佐木 FlyingSwallow (B 2026-11-21): all at the elbow folded the right elbow from the video's
+-- 146 to 105 degrees. Not the default (協調者 2026-11-21): it moved the delivered 佐佐木 Attack3 / Critical3 / Hit 6-16 cm
+-- and 21-60 degrees from what was accepted.
+M.AIM_ARM={Fh_SasakiKojiro_FlyingSwallow='split50',Fh_SasakiKojiro_FlyingSwallowJ3='split50'}
 M.START_BLEND={sasaki_kojiro={attack=false,critical_3=false,swallow_nest=false},
   -- 2026-11-19 巡檢: weapon_check blend_check (7993e2e1) read key 0 still the idle on these.
   honda_tadakatsu={attack_2=false,attack_3=false,critical_3=false,ability_a07_red_thunder=false,ability_a07_unscathed=false},

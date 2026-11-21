@@ -1718,6 +1718,9 @@ def weapon_aim(anim, spec, aim):
     # (flowhmr_styles.lua WRIST_SWIVEL -> plan wrist_swivel), OM_WRIST_SWIVEL=1 for any. katana 2026-11-19 A/B: 佐佐木
     # Attack's right elbow 169 -> 84 degrees (video 169) with the share swinging the forearm, 157 without it.
     swivel = keep_arm and (bool(plan.get('wrist_swivel')) or os.environ.get('OM_WRIST_SWIVEL') == '1')
+    # The wrist's extra bend: 'elbow' (default) or 'split50' (half at the elbow, half with the arm at the shoulder), by clip.
+    aim_arm = os.environ.get('OM_AIM_ARM') or plan.get('aim_arm') or 'elbow'
+    assert aim_arm in ('elbow', 'split50'), 'aim_arm must be elbow or split50: ' + str(aim_arm)
     upos, urot, uscl = [], [], []
 
     def wrist_need(q_, r_):
@@ -1892,9 +1895,11 @@ def weapon_aim(anim, spec, aim):
         # The bend past the wrist's limit, half folded at the elbow and half swung at the shoulder (B 2026-11-21, 佐佐木
         # FlyingSwallowJ3: the whole of it at the elbow folded the right elbow from the video's 146 to 105 degrees, frames
         # 12-36; the whole at the shoulder raised the arm 18-26 degrees past the video's; half and half kept both under the
-        # check's limits, 11/13 with no body mismatch, the 7 delivered one-handed clips' verdicts unchanged).
-        # OM_AIM_ARM=elbow keeps the old share (all at the elbow, the upper arm turned to keep the wrist in place).
-        if share and os.environ.get('OM_AIM_ARM', 'split') != 'elbow':
+        # check's limits, 11/13 with no body mismatch). By clip only (協調者 2026-11-21): it moved the delivered 佐佐木 Attack3 /
+        # Critical3 / Hit 6-16 cm and 21-60 degrees from what was accepted, so the old share (all at the elbow, the upper arm
+        # turned to keep the wrist in place) stays the default; flowhmr_styles.lua AIM_ARM -> plan aim_arm 'split50' turns
+        # it on, as omfue OmWeaponAim bWristSplit (weapon_aim wrist_split). OM_AIM_ARM=elbow / split50 sets it for any clip.
+        if share and aim_arm == 'split50':
             uq, pq, _, _, bend, twist = wrist_share_shoulder(q, uq, pq, r['up_p'], r['plp'], r['lp'], hand_rest, state=twist_state,
                                                             swivel=False, elbow_frac=AIM_ELBOW_FRAC)
             wrist.append((round(bend, 1), round(twist, 1)))
@@ -1965,6 +1970,7 @@ def weapon_aim(anim, spec, aim):
                             'roll_side_off_deg': [round(x, 1) for x in side_off] if side_off else None,
                             'hand_turn_deg_median': round(turns_sorted[len(turns) // 2], 1), 'hand_turn_deg_max': round(turns_sorted[-1], 1),
                             'axis_error_deg_max': max(errs), 'lines': lines, 'wrist_share': bool(share), 'wrist_swivel': bool(swivel),
+                            'aim_arm': aim_arm if share else None,
                             'twist_unwrapped_keys': twist_state.get('unwrapped', 0), 'bend_flipped_keys': twist_state.get('bend_flipped', 0),
                             'wrist_left_deg_max': [max((w_[0] for w_ in wrist), default=0.0), max((abs(w_[1]) for w_ in wrist), default=0.0)],
                             # Per key in the clip's torso frame: add-to-game hands these to omfue OmWeaponAim, which puts them
