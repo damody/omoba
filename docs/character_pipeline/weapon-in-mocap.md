@@ -595,6 +595,14 @@ v15 是 b2582a21 追蹤加 74c85b6b retarget，B 用 6419cd1a 判定。下面三
     - SwallowNestJ3 8/12：繞身一圈拍得慢、刀身清楚，但刀舉過頭那段（第 12、15、18、27 格）量不到原片刀線，第 3～9 格只在視角下對上，通過率不到 77%。
   - 顏色條目沒用上，已從 prop_colors 移除。遊戲裡 FlyingSwallow、Critical2、SwallowNest 仍是舊片。
   - 佐佐木單手片的共同限制：FlyingSwallow 兩輪都卡在 wrist_share 造成的右肘不符；要再推進，得改共用重定向的手腕分攤（先給協調者看、確認已交付的片不變）。
+- **FlyingSwallow 交付（即夢 J3，2026-11-21，協調者交辦）**：B 的依片 split50（9a2965cd 起，依片開關 a49075a8／omfue bdfbf6ce，`flowhmr_styles.lua` AIM_ARM）解開右肘問題後交付。
+  - 正式片名 `Fh_SasakiKojiro_FlyingSwallow` 換成 J3 原片，舊 Grok 片的影片、motion、追蹤、bake、retarget 和 diag-yaw 快取都移到 `target/flowhmr/old-takes/sasaki-2026-11-21-flyingswallow-grok/`。
+  - 重跑推算、bake（第 34～72 格，face-frame 44，face-turn -17）、追蹤 110/121 格、retarget --one-hand（weapon_aim.aim_arm＝split50）。
+  - 逐格檢查 PASS：11/13 格過，最大差 3.6°，0 格不過，身體 0 格不符。人工確認 2 格（第 0、9 格）：第 0 格刀舉過頭，第 9 格揮刀拖影，遊戲刀方向一致。第 33、36 格抬手差接近門檻，刀角差 0.9°、2.2°。
+  - lhcmp 0.008 cm／0.027°。HBFF 在 build-only 後跑（OmEditor 11-21 17:12，原始碼 17:02；OmRuntime 11-19 22:08，原始碼 21:44；快照 `target/ue-run/f3f9db43ca43ad8a`），結果 Success。
+  - 匯入陷阱：用 git checkout 還原 library 檔會更新檔案時間，比 bake 的 fbx 新，匯入工具就沿用舊的 library 匯入（第一次 lhcmp 因此差 127°）。重匯前要用明確路徑刪掉該片的 library uasset。
+  - 只有 FlyingSwallow 開 split50；預設維持全部在手肘折，已交付的佐佐木 Attack3、Critical3、Hit 等片不受影響。
+  - 影片 `target/驗收影片/武器動補/佐佐木小次郎_FlyingSwallow.mp4`；顏色條目 `Fh_SasakiKojiro_FlyingSwallow` 一起 commit。
 
 
 ### 淺井長政、伊達政宗（2026-11-18，雙手武士刀，katana2h session）
