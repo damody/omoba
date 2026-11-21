@@ -181,7 +181,11 @@
   用 Viterbi（動態規劃）選整片成本最低的路徑，展開後取 5 key 平均，避免逐 key 自由選造成的翻面（淺井 Attack3 曾翻 175°）。選定的朝向寫回 `two_hand_faces`，遊戲的 `OmTwoHandGrip` 直接用，不用改 C++。
 - **輸出**：retargeted json 多 `two_hand_edge_reach_keys`（改了幾個 key）、`two_hand_edge_reach_deg_max`（最大改幾度）。`OM_TWOHAND_EDGE_REACH=0` 可關閉。
 - **結果（淺井，改前→改後）**：Idle 搆不到 86→0 格、逐格 0→29/29；Hit 67→0、0→23/23；Attack3 1→10；Critical 2→7；SkyFang 3→6；EndlessFang 搆不到 17→3。沒有片變差。Cast、Critical2、EndlessFang、FlashCut、SkyFang 的刃面抖動（roll jerk）升到 20～33°，這幾支本來就沒過。
-- **已交付長槍片**：本多、真田共 8 支 retarget 重跑，只有本多 Attack3（5 key，最多 15°）、Critical2（3 key，1.7°）有變；兩支逐格檢查與改前相同（13/13、21/21，Attack3 身體判定第 0、3 格本來就不符），沒有退步。
+- **已交付長槍片**：本多、真田共 8 支 retarget 重跑，只有本多 Attack3（5 key，最多 15°）、Critical2（3 key，1.7°）有變；兩支逐格檢查與改前相同（13/13、21/21，Attack3 身體判定第 0、3 格本來就不符），沒有退步。其餘 29 支已交付片 retarget 前後逐位元相同。
+
+### 2.5 檢查器的兩個已知行為（B 2026-11-21，協調者指示記錄）
+- **武器大小會受跑的順序影響**：每支片檢查完會把自己量到的刀長比例寫進 `target/flowhmr/size_pool/<英雄>.json`，「武器大小」這一項用這位英雄已記錄的片來判。一位英雄能用的片不到 3 支時改用 weapon-groups 的定案值，所以剛開始累積時，同一支片先跑或後跑，大小判定可能不同。只影響「武器大小」，不影響逐格通過、左手離柄和身體判定。協調者決定先不改成固定基準。
+- **styles 讀不到就停止**（f6530794）：檢查器依 `flowhmr_styles.lua` 判斷英雄的武器類型（雙手段左手要握柄、長柄、雙手刀、武器離手都靠它）。以前從檢查器所在資料夾讀，複製到別處跑時讀不到，這些檢查會靜默跳過（淺井 Critical 因此跑出 12/21，正式版 7/21）。現在改從 repo 的 `scripts/` 讀，或用 `OM_FLOWHMR_STYLES` 指定；讀不到、或英雄查不到武器類型，直接報錯停止。私人副本要跑，請設這個環境變數。
 
 ## 3. 輸出格式
 - `target/flowhmr/prop/<clip>.json`，schema `omoba.flowhmr-prop-track.v2`。每格 `rows[i]` 有以下欄位：
