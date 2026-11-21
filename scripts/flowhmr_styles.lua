@@ -42,7 +42,9 @@ M.WEAPONS={
 }
 -- omfue weapon meshes (moba_tripo_hero_visuals.lua weapons) to a class, for heroes without an explicit weapon below.
 M.MESH_CLASS={weapon_tonbokiri='great_spear',weapon_jumonji='cross_spear',weapon_war_axe='war_axe',weapon_katana='katana',
-  weapon_yumi='bow',weapon_hankyu='short_bow',weapon_matchlock='matchlock',weapon_flintlock='dual_pistol'}
+  weapon_yumi='bow',weapon_hankyu='short_bow',weapon_matchlock='matchlock',weapon_flintlock='dual_pistol',
+  -- 服部's tanto (B 2026-11-21: without it the clip tracked it as a haft and the tip came out reversed every frame).
+  weapon_tanto='tanto',weapon_tanto_thin='tanto'}
 
 -- How the prop is gripped, matching how the game attaches the weapon (moba_tripo_hero_visuals.lua grip_transform): the
 -- mesh runs straight through one fist (the hand bone's bar axis) and keeps that line, so a video where both hands hold a

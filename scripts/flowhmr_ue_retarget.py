@@ -480,7 +480,7 @@ ROLL_SMOOTH_MESHES = ('weapon_tonbokiri', 'weapon_jumonji')
 # holds the -X end, and two_hand_fix has always taken +X for the tip (shaft_point(x + 1) - shaft_point(x)), so the
 # muzzle, the spearhead and the axe head are +X. Bows stay with the vote (both ends are tips; the upper one is measured).
 TIP_SIGN = {'weapon_katana': 1.0, 'weapon_matchlock': 1.0, 'weapon_flintlock': 1.0, 'weapon_tonbokiri': 1.0,
-            'weapon_jumonji': 1.0, 'weapon_war_axe': 1.0}
+            'weapon_jumonji': 1.0, 'weapon_war_axe': 1.0, 'weapon_tanto': 1.0, 'weapon_tanto_thin': 1.0}
 
 
 def fist_frame(hero, hand):
