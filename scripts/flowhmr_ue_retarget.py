@@ -251,6 +251,7 @@ WRIST_TWIST_MAX_DEG = 90.0
 WRIST_SOFT = 0.0              # weapon_aim: the roll path's cost per share of the wrist limit exceeded (6 made 佐佐木
                               # SwallowNest's edge hop 60 degrees a key between the rolls the wrist allows; WRIST_SLACK
                               # alone holds the wrist)
+AIM_ELBOW_FRAC = 0.5          # weapon_aim: the share of the wrist's extra bend folded at the elbow (the rest at the shoulder)
 WRIST_SLACK = 2.0             # weapon_aim: the smoothed roll stands while the wrist moves at most this many limits
 SEAM_SPREAD_DEG = 10.0        # smooth_angles_deg: a loop's unmet ends spread over the last keys, at most this a key
 ROLL_GATE_DEG = 30.0          # weapon_aim: the measured roll is kept only this near the clip-wide path
@@ -390,7 +391,7 @@ def wrist_swivel(hand_q, lower_q, shoulder_p, wrist_p, hand_t, hand_rest, elbow_
     return best[1]
 
 
-def wrist_share_shoulder(hand_q, upper_q, lower_q, shoulder_p, lower_t, hand_t, hand_rest, state=None):
+def wrist_share_shoulder(hand_q, upper_q, lower_q, shoulder_p, lower_t, hand_t, hand_rest, state=None, swivel=True, elbow_frac=0.0):
     # wrist_share with the extra bend taken at the shoulder (巡檢 2026-11-19; katana2h: 淺井 Idle / Hit's arms 85-90
     # degrees up where the video's are about 60): the bend past the wrist's limit swings the upper arm and the forearm
     # together about the shoulder, the elbow's angle kept as the clip has it. The forearm swinging alone at the elbow
@@ -407,7 +408,9 @@ def wrist_share_shoulder(hand_q, upper_q, lower_q, shoulder_p, lower_t, hand_t, 
     bent_ = False
     elbow0 = v_add(shoulder_p, q_rot(upper_q, lower_t))
     wrist0 = v_add(elbow0, q_rot(lower_q, hand_t))
-    sw = wrist_swivel(hand_q, lower_q, shoulder_p, wrist0, hand_t, hand_rest, elbow_p=elbow0, state=state)
+    # SWIVEL False (weapon_aim): no turn about the shoulder-wrist line (it threw 佐佐木 FlyingSwallowJ3's bent wind-up elbow
+    # out to the side, frames 0-6). ELBOW_FRAC of the extra bend folds the forearm at the elbow, the rest swings the whole arm.
+    sw = wrist_swivel(hand_q, lower_q, shoulder_p, wrist0, hand_t, hand_rest, elbow_p=elbow0, state=state) if swivel else (0.0, 0.0, 0.0, 1.0)
     lower_q = q_mul(sw, lower_q)
     upper_q = q_mul(sw, upper_q)
     for it_ in range(4):
@@ -427,7 +430,10 @@ def wrist_share_shoulder(hand_q, upper_q, lower_q, shoulder_p, lower_t, hand_t, 
             if not bent_:
                 axis_w, s_use = bend_continuous(axis_w, s_ang, state)
                 bent_ = True
-            turn = q_axis(axis_w, s_use - lim_s)
+            ex_ = s_use - lim_s
+            if elbow_frac > 0.0:
+                lower_q = q_mul(q_axis(axis_w, elbow_frac * ex_), lower_q)
+            turn = q_axis(axis_w, (1.0 - elbow_frac) * ex_)
             lower_q = q_mul(turn, lower_q)
             upper_q = q_mul(turn, upper_q)
             continue
@@ -1883,7 +1889,19 @@ def weapon_aim(anim, spec, aim):
             sw = wrist_swivel(q, pq, r['up_p'], v_add(pp, q_rot(pq, r['lp'])), r['lp'], hand_rest)
             pq, uq = q_mul(sw, pq), q_mul(sw, uq)
             pp = v_add(r['up_p'], q_rot(sw, v_sub(pp, r['up_p'])))
-        if share:
+        # The bend past the wrist's limit, half folded at the elbow and half swung at the shoulder (B 2026-11-21, 佐佐木
+        # FlyingSwallowJ3: the whole of it at the elbow folded the right elbow from the video's 146 to 105 degrees, frames
+        # 12-36; the whole at the shoulder raised the arm 18-26 degrees past the video's; half and half kept both under the
+        # check's limits, 11/13 with no body mismatch, the 7 delivered one-handed clips' verdicts unchanged).
+        # OM_AIM_ARM=elbow keeps the old share (all at the elbow, the upper arm turned to keep the wrist in place).
+        if share and os.environ.get('OM_AIM_ARM', 'split') != 'elbow':
+            uq, pq, _, _, bend, twist = wrist_share_shoulder(q, uq, pq, r['up_p'], r['plp'], r['lp'], hand_rest, state=twist_state,
+                                                            swivel=False, elbow_frac=AIM_ELBOW_FRAC)
+            wrist.append((round(bend, 1), round(twist, 1)))
+            upos.append(unreal.Vector(*r['ulp']))
+            urot.append(unreal.Quat(*q_mul(q_inv(r['cq']), uq)))
+            uscl.append(unreal.Vector(*r['uls']))
+        elif share:
             pq0 = pq
             pq, _, bend, twist = wrist_share(q, pq, pp, r['lp'], hand_rest, state=twist_state)
             wrist.append((round(bend, 1), round(twist, 1)))
