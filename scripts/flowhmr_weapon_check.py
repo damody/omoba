@@ -635,10 +635,16 @@ def prop_line(f, grip=None):
     thin = cv2.morphologyEx(thin, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3)))
     sat = cv2.cvtColor(f, cv2.COLOR_BGR2HSV)[..., 1]
     n, labels, stats, _ = cv2.connectedComponentsWithStats(thin, 8)
+    comps = [(labels, i, 'thin') for i in range(1, n) if stats[i, cv2.CC_STAT_AREA] >= 40]
+    # A painted prop thicker than the opening (雜賀 Critical3J2 2026-11-21: the green gun's barrel, 15-20 px against the
+    # 15 px opening, went with the thick wood and a 36 px sliver by the stock read the gun 25-30 degrees off level): the
+    # paint is no post or forearm, so the whole painted parts are pieces too (the long-and-narrow rule below still applies).
+    if SHAFT:
+        whole = cv2.morphologyEx(m, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3)))
+        nf0, fl0, fs0, _ = cv2.connectedComponentsWithStats(whole, 8)
+        comps += [(fl0, i, 'whole') for i in range(1, nf0) if fs0[i, cv2.CC_STAT_AREA] >= 40 and fs0[i, cv2.CC_STAT_HEIGHT] <= 0.3 * H]
     pieces = []
-    for i in range(1, n):
-        if stats[i, cv2.CC_STAT_AREA] < 40:
-            continue
+    for labels, i, src_ in comps:
         ys, xs = np.nonzero(labels == i)
         pts = np.stack([xs, ys], 1).astype(np.float64)
         c = pts.mean(0)
@@ -662,7 +668,21 @@ def prop_line(f, grip=None):
         # A peg: short and at the dummy's post. A long prop passing in front of the post stays.
         if post[int(c[1]), int(c[0])] and length < 0.15 * H:
             continue
-        pieces.append({'pts': pts, 'c': c, 'axis': axis, 'len': length, 'bent': width / max(length, 1.0)})
+        pieces.append({'pts': pts, 'c': c, 'axis': axis, 'len': length, 'bent': width / max(length, 1.0), 'src': src_})
+    # The whole painted parts only where the thin ones missed a thick prop (Critical3J2: a sliver at 30 degrees, the gun at
+    # 3): the longest whole one as wide as 0.6 of the opening or more (a gun's barrel; a blade stays with the thin pieces),
+    # at least twice the longest thin one and 12 degrees or more off it. A frame with no thin piece at all stays without a
+    # line (佐佐木 Attack: a swing's blur, 35 px wide). Where the thin pieces lie along the paint already, the line stays as
+    # it was (the delivered clips' sizes and grips were judged on it; 60 painted clips' verdicts unchanged, B 2026-11-21).
+    use_whole = False
+    if SHAFT:
+        th_ = [p for p in pieces if p['src'] == 'thin']
+        wh_ = [p for p in pieces if p['src'] == 'whole']
+        bt_ = max(th_, key=lambda p: p['len']) if th_ else None
+        bw_ = max(wh_, key=lambda p: p['len']) if wh_ else None
+        use_whole = (KIND != 'bow' and bw_ is not None and bt_ is not None and bw_['bent'] * bw_['len'] >= 0.6 * k
+                     and bw_['len'] >= 2.0 * bt_['len'] and abs(float(np.dot(bw_['axis'], bt_['axis']))) < math.cos(math.radians(12)))
+        pieces = th_ + (wh_ if use_whole else [])
     if not pieces:
         return None
     pieces.sort(key=lambda p: -p['len'])
@@ -711,7 +731,7 @@ def prop_line(f, grip=None):
         proj = (pts - c) @ axis
         ends = (c + axis * proj.min(), c + axis * proj.max())
         total = float(proj.max() - proj.min())
-    return {'ends': ends, 'len': total, 'ambiguous': rival is not None, 'pieces': len(keep)}
+    return {'ends': ends, 'len': total, 'ambiguous': rival is not None, 'pieces': len(keep), 'whole': bool(SHAFT and KIND != 'bow' and use_whole)}
 
 
 def angle(p0, p1):
@@ -906,6 +926,10 @@ def glove_hold(img, line, sdir, bh, blade):
         ha = heading(tuple(e0), tuple(e1))
         tp, bp = (e1, e0) if min(abs(ha - sdir) % 360.0, 360.0 - abs(ha - sdir) % 360.0) <= 90.0 else (e0, e1)
         e0, e1 = bp - 0.45 * (tp - bp), bp + 0.03 * (tp - bp)   # 只算刀柄：手套壓在刀身上（張開的手掌）不算握（佐佐木 Idle／Cast 重拍）
+    elif SHAFT and line.get('whole'):
+        # 塗色的槍、長柄（線取自整塊塗色區時）：握在尾端的手套蓋住塗色，畫面上的線停在手套邊上（雜賀 Critical3J2 54～60，紅手套握槍托）；兩端各延長一個拳頭寬（0.06 框高）再量。
+        u_ = (e1 - e0) / max(float(np.linalg.norm(e1 - e0)), 1e-9)
+        e0, e1 = e0 - 0.06 * bh * u_, e1 + 0.06 * bh * u_
     u = e1 - e0
     uu = max(float(u @ u), 1e-9)
     out, wrap = {}, {}
