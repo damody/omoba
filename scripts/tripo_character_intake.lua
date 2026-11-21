@@ -1,6 +1,6 @@
 -- Intake of one downloaded Tripo hero rig into omfue/SourceArt/Characters/TripoV1/<hero>/.
 -- The download is untrusted data: it is only read (header, size, node walk for a bone estimate),
--- copied byte-for-byte to <hero>/<hero>.fbx and hash-pinned in that directory's manifest.json
+-- copied byte-for-byte (save texture names the importer refuses, M.safe_texture_names) to <hero>/<hero>.fbx and hash-pinned in that directory's manifest.json
 -- (schema omoba.tripo-character-source.v1, validated by character_source_import.lua). Nothing in
 -- the file is executed. The Grok reference images already in <hero>/reference/ are hash-listed.
 local source=debug.getinfo(1,'S').source:sub(2)
@@ -42,6 +42,27 @@ function M.limb_nodes(bytes)
   return count
 end
 
+-- Texture file names in the FBX with characters the importer refuses in a package name (B 2026-11-21: Tripo H3.1 names the
+-- texture <task-id>_basecolor.png and the task id carries hyphens; character_source_import.verify_result only takes letters,
+-- digits and underscores, so weapon_tanto's import failed). Each such stem has its hyphens turned into underscores
+-- everywhere in the file: the same length, so every FBX string length and offset stays as it was and the mesh is untouched.
+-- Returns the new bytes and the renames ({from, to}), empty when nothing needed it.
+function M.safe_texture_names(bytes)
+  local stems,seen={},{}
+  for stem in bytes:gmatch('([%w_%-]+)%.[PpJjTt][NnPpGg][GgEeAa]')do
+    if stem:find('-',1,true)and not seen[stem]then seen[stem]=true;stems[#stems+1]=stem end
+  end
+  table.sort(stems)
+  local renames={}
+  for _,stem in ipairs(stems)do
+    local to=stem:gsub('%-','_')
+    local esc=stem:gsub('[%-%.%+%[%]%(%)%$%^%%%?%*]','%%%0')
+    bytes=bytes:gsub(esc,(to:gsub('%%','%%%%')))
+    renames[#renames+1]={from=stem,to=to}
+  end
+  return bytes,renames
+end
+
 local function main()
   local hero,download,task,version,credits,scale,bones,replace,static;local options={}
   local i=1;while i<=#arg do
@@ -68,6 +89,7 @@ local function main()
   local size=p.attributes(download).size;assert(size>=27 and size<=64*1024*1024,'bounded FBX required')
   local bytes=assert(p.read(download,true));local estimate=M.limb_nodes(bytes)
   assert(not static or estimate==0,'static world model must carry no skeleton joints')
+  local renamed;bytes,renamed=M.safe_texture_names(bytes)
   p.write(target,bytes,true,true)
   local refs={}
   local ref_dir=p.join(dir,'reference')
@@ -80,6 +102,7 @@ local function main()
     provenance={service='tripo3d.ai',task_id=task,model_version=version,options=options,credits_spent=credits,
       downloaded_at=os.date('!%Y-%m-%dT%H:%M:%SZ'),download_name=download:match('[^/\\]+$'),download_sha256=h.sha256(download),
       fbx_limb_nodes=estimate,reference_images=refs}}
+  if #renamed>0 then value.texture_renamed=renamed end
   j.write(manifest,value,true)
   print(('Intake %s: %d bytes, %d LimbNode joints, manifest %s'):format(hero,size,estimate,manifest))
 end
