@@ -2330,13 +2330,21 @@ for m_ in hand_mismatch:
     reasons.append(f"持武器手不符：第 {m_['from']}～{m_['to']} 格原片{_hs_zh[m_['source']]}拿武器，遊戲掛在{_hs_zh[m_['game']]}")
 # Size and grip over the frames that could measure them (three at least; fewer leave it to another clip of the hero).
 _lens = [r['source_len_m'] for r in rows if r['source_len_m'] is not None]
+# 大小只用武器視角 80° 以上的格（巡檢 2026-11-21 裁示 P1，真田 Hit）：長度要除以 sin(視角)，FlowHMR 視角略偏時，斜看的格會被
+# 放大（真田 Hit 第 93 格 66.5° 量到 1.93，正側面 88° 的格 1.43～1.52）。基準（全長÷頭高、p90）不變；80° 以上不到 3 格照舊用全部格。
+# 弓另有自己的視角量法，照舊。
+SIZE_VIEW_MIN = 80.0
+_lens_side = [r['source_len_m'] for r in rows if r['source_len_m'] is not None and (r.get('view_deg_source') or 0.0) >= SIZE_VIEW_MIN]
+_lens_all_n = len(_lens)
+if KIND != 'bow' and len(_lens_side) >= 3:
+    _lens = _lens_side
 _sg = [r['source_grip_share'] for r in rows if r['source_grip_share'] is not None]
 _gg = [r['game_grip_share'] for r in rows if r['source_grip_share'] is not None and r['game_grip_share'] is not None]
 _glen = float(np.median([math.dist(armed[str(k)]['min_x'], armed[str(k)]['max_x']) for k in picks]))
 size = {'definition': 'weapon length / ground-to-head-joint height (source: FlowHMR head joint 15; game: Head bone)', 'source_len_m': None, 'source_head_m': None if SRC_HEAD is None else round(SRC_HEAD, 3), 'source_ratio': None,
         'game_len': round(_glen, 1), 'game_head': HERO_HEAD, 'game_ratio': None if not HERO_HEAD else round(_glen / HERO_HEAD, 3),
         'ratio_off': None, 'frames': len(_lens), 'source_grip_share': None, 'game_grip_share': None, 'grip_off': None, 'grip_frames': len(_sg),
-        'size_pass': None, 'grip_pass': None}
+        'size_pass': None, 'grip_pass': None, 'view_min_deg': SIZE_VIEW_MIN, 'frames_all_views': _lens_all_n}
 # The picture's line is the wood it can see: a katana's hilt inside the fist, or a shaft lost against the dummy, shortens
 # it and never lengthens it, so the length is the 90th percentile over the frames, and it is only judged where the grip
 # sits inside the line (the wood seen on both sides of the hand: median 10-90% along it). Elsewhere the numbers are kept
