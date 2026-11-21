@@ -96,6 +96,8 @@
 | 2026-11-01 | Tripo | general_tower（大將塔） | 同上，上限 5,000 | 25 | 24,545 | `86d5f473-253e-4fcc-b276-584b38272058` | 4,616 tris |
 | 2026-11-01 | Tripo | fountain_honjin（本陣泉水） | 同上，上限 8,000 | 25 | 24,520 | `7967e9e8-898c-4f5b-b473-dde4b558180c` | 7,171 tris |
 | 2026-11-01 | Tripo | shop_stall（商店） | 同上，上限 8,000 | 25 | 24,495 | `c2f679cc-aea9-49a1-babc-93178743d39a` | 7,313 tris |
+| 2026-11-21 | Grok Build CLI（image_gen） | weapon_tanto（服部半藏等 tanto 類短刀）參考圖 1 張 | 1:1 橫放側視，握把在左、刀尖在右；藍繩白鮫皮柄、黑圓刀鐔，與 weapon_katana 同風格；淺灰單色背景 | 不另計費 | — | `TripoStaticV1/weapon_tanto/reference/weapon_tanto_front.png`（sha256 `cc54eee1…`） | 第一次有生成，但 Grok 存檔時用完回合數，沒有拿到檔案；第二次改成回傳圖檔路徑再自己複製，一次可用 |
+| 2026-11-21 | Tripo（studio，巡檢操作） | weapon_tanto | image-to-3D 單張圖、H3.1、銳利幾何 on、AI 補全 off、紋理 2K、去光 on、PBR off、三角面上限 10,000、不綁骨、8K 關；匯出 FBX 2K 不扣點 | 40 | 11,785 | `41314bc7-fe16-48cd-b6fe-19bfe92a2c0c` | 9,528 面／6,570 頂點。依使用者「以一次可用為準、不硬選最便宜」選 H3.1。刀身截面幾乎是方棒（厚 0.054、寬 0.065），在 Blender 壓薄成刃朝 -Z 的楔形，存成衍生的 `weapon_tanto_thin`（0 點，manifest 記 derived_from）；Tripo 原檔留在 `weapon_tanto` |
 
 7 位是先連續送出生成、再逐一綁骨，所以點數是交錯扣的，中間的剩餘點數不逐列記。7 位合計 315 點（7410 → 7095），與「7 × 45」相符。
 
