@@ -157,6 +157,19 @@
 - 遊戲匯入（omfue C++，待做）：照同樣算法新增一個 pass，輸入每 key 的軀幹座標方向。雙手武器的副手照舊 IK 到柄上。
 - 鏡像片（`*.synth.json` mirror）：原片中握武器的是另一隻手，量到的方向右分量取負。
 
+#### 2.4.1 雙手握：刃口朝向改選左手搆得到的一面（B 2026-11-21，`flowhmr_ue_retarget.py`）
+- **問題**：淺井 Idle、Hit 左手每一格都搆不到柄。刀靜止時原片看不出刃口朝哪，追蹤沿用架式的「刃口朝下」。照這個朝向，右手腕要彎約 150°，超過上限 70° 的部分被分給整條手臂往外甩，左手就離柄太遠。英雄模型手臂加長 25% 也沒有改善（左手目標以臂長為單位），所以不是模型的問題。
+- **做法**：`two_hand_fix` 在對刀之前，每個 key 繞刀身每 5° 試一個刃口朝向，算成本：
+  - 偏離量到的朝向：每度 0.3；刀在揮（每 key 轉 4° 以上，看得出刃口）時每度再加 1.7。
+  - 手腕彎超過上限：每度 4（先扣掉繞肩－腕軸轉手臂、和前臂分掉的扭轉）。
+  - 握點離左肩比量到的朝向更遠：每 1 倍臂長 300。量到的朝向手腕本來就做不到時，任何一面更遠都算。
+  - 相鄰 key 之間換朝向：照實際轉的角度計。
+  
+  用 Viterbi（動態規劃）選整片成本最低的路徑，展開後取 5 key 平均，避免逐 key 自由選造成的翻面（淺井 Attack3 曾翻 175°）。選定的朝向寫回 `two_hand_faces`，遊戲的 `OmTwoHandGrip` 直接用，不用改 C++。
+- **輸出**：retargeted json 多 `two_hand_edge_reach_keys`（改了幾個 key）、`two_hand_edge_reach_deg_max`（最大改幾度）。`OM_TWOHAND_EDGE_REACH=0` 可關閉。
+- **結果（淺井，改前→改後）**：Idle 搆不到 86→0 格、逐格 0→29/29；Hit 67→0、0→23/23；Attack3 1→10；Critical 2→7；SkyFang 3→6；EndlessFang 搆不到 17→3。沒有片變差。Cast、Critical2、EndlessFang、FlashCut、SkyFang 的刃面抖動（roll jerk）升到 20～33°，這幾支本來就沒過。
+- **已交付長槍片**：本多、真田共 8 支 retarget 重跑，只有本多 Attack3（5 key，最多 15°）、Critical2（3 key，1.7°）有變；兩支逐格檢查與改前相同（13/13、21/21，Attack3 身體判定第 0、3 格本來就不符），沒有退步。
+
 ## 3. 輸出格式
 - `target/flowhmr/prop/<clip>.json`，schema `omoba.flowhmr-prop-track.v2`。每格 `rows[i]` 有以下欄位：
   - `torso`：軸，擷取者軀幹的 right/up/forward 座標。

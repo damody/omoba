@@ -1190,6 +1190,114 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
     # the demo at the clip's first and last keys).
     final_lines = list(lines) if lines else []
     twist_state = {}
+    edge_moved = [0, 0.0]
+    # The edge's side within what the wrist can do and the left hand can reach (B 2026-11-21). An edge the video does not
+    # show is a guess (flowhmr_prop_track.py: a still blade keeps the kamae's edge down): held to it, 淺井 Idle's right wrist
+    # needed 150 degrees of bend, the share swung the arm out to the side and the left hand reached the hilt in no key.
+    # Per key, the sides about the blade in 5 degree steps; a side is charged 4 a degree for the wrist's bend past
+    # WRIST_BEND_MAX_DEG (after its best turn about the shoulder-wrist line and the twist given to the forearm), for
+    # leaving the grip farther from the left shoulder than the measured side leaves it (300 an arm length; any farther
+    # when the measured side is out of the wrist's reach), 0.3 a degree for its turn off the measured side and 1.7 more
+    # on a key the blade sweeps (4 degrees a key or faster: the cut shows the edge); going from key to key is charged for the turn
+    # (a free pick per key flipped 淺井 Attack3's edge 175 degrees). The cheapest path through the clip (Viterbi). Keys
+    # whose measured side the wrist takes keep it wherever the path agrees. The game takes the faces as chosen (Faces).
+    if fallback and faces and share and rest_r is not None and os.environ.get('OM_TWOHAND_EDGE_REACH', '1') != '0':
+        lim_b, lim_t_ = math.radians(WRIST_BEND_MAX_DEG), math.radians(WRIST_TWIST_MAX_DEG)
+        steps_ = 72
+        layers = []
+        for k, row in enumerate(frames):
+            if aim_weights[k] <= 1e-3 or not faces[k]:
+                layers.append(None)
+                continue
+            window = win(lines, k, 0 if exact else 4)
+            want = v_norm((sum(d[0] for d in window), sum(d[1] for d in window), sum(d[2] for d in window)))
+            tip = v_sub(shaft_point(row, x_right + 1.0), shaft_point(row, x_right))
+            hq0 = q_mul(q_between(tip, want), row['hand_r']['q'])
+            axis_h = v_norm(row['hand_r']['lp'])
+            lq0, ep0, wp0, sp0, sl0 = row['lowerarm_r']['q'], row['lowerarm_r']['p'], row['hand_r']['p'], row['upperarm_r']['p'], row['upperarm_l']['p']
+            arm_l_ = v_len(v_sub(row['lowerarm_l']['p'], sl0)) + v_len(v_sub(row['hand_l']['p'], row['lowerarm_l']['p']))
+
+            def bend_of(hq_):
+                sw_ = wrist_swivel(hq_, lq0, sp0, wp0, row['hand_r']['lp'], rest_r, elbow_p=ep0)
+                lq_ = q_mul(sw_, lq0)
+                for _ in range(3):
+                    _, t_a, _, s_a = twist_swing(q_mul(q_mul(q_inv(lq_), hq_), q_inv(rest_r)), axis_h)
+                    if abs(t_a) <= lim_t_ + 1e-6:
+                        return s_a
+                    lq_ = q_mul(lq_, q_axis(axis_h, t_a - math.copysign(lim_t_, t_a)))
+                return twist_swing(q_mul(q_mul(q_inv(lq_), hq_), q_inv(rest_r)), axis_h)[3]
+            opts = []
+            for st_ in range(steps_):
+                f_ = q_rot(q_axis(want, 2.0 * math.pi * st_ / steps_), faces[k])
+                hq_ = roll_onto(hq0, q_rot(grip_q, edge), want, f_)
+                far_ = v_len(v_sub(v_add(wp0, q_rot(hq_, palm_r)), sl0))
+                opts.append((bend_of(hq_), far_, f_))
+            far_meas = opts[0][1]
+            meas_ok = opts[0][0] <= lim_b
+            costs = []
+            for st_, (b_, far_, f_) in enumerate(opts):
+                off_ = min(st_, steps_ - st_) * 360.0 / steps_
+                # nearer the left shoulder than the measured side earns only where the wrist cannot take that side
+                nearer = (far_ - far_meas) / max(arm_l_, 1e-6)
+                if meas_ok:
+                    nearer = max(0.0, nearer)
+                bend_over = math.degrees(max(0.0, b_ - lim_b))
+                costs.append(0.3 * off_ + 300.0 * nearer + 4.0 * bend_over)
+            # A sweeping blade's edge is measured (it leads the cut, flowhmr_prop_track.py): its turn off the measured side costs
+            # 2 a degree, a still one's (a guess) 0.3 (the axis turning under 4 degrees a key).
+            def want_at(i_):
+                w_ = win(lines, i_, 0 if exact else 4)
+                return v_norm((sum(d[0] for d in w_), sum(d[1] for d in w_), sum(d[2] for d in w_)))
+            k0_, k1_ = max(0, k - 1), min(len(frames) - 1, k + 1)
+            sweep_ = math.degrees(math.acos(max(-1.0, min(1.0, v_dot(want_at(k0_), want_at(k1_)))))) / max(1, k1_ - k0_)
+            if sweep_ >= 4.0:
+                costs = [c_ + 1.7 * min(st_, steps_ - st_) * 360.0 / steps_ for st_, c_ in enumerate(costs)]
+            fv = [v_norm(v_sub(o[2], v_mul(want, v_dot(o[2], want)))) for o in opts]
+            layers.append((costs, [o[2] for o in opts], fv, want))
+        # Viterbi over the keys that have a side; the turn between neighbouring sides costs 1 per degree.
+        idx = [k for k, l_ in enumerate(layers) if l_]
+        if idx:
+            best = list(layers[idx[0]][0])
+            back = []
+            prev_v = layers[idx[0]][2]
+            for k in idx[1:]:
+                c_, _, cur_v, _ = layers[k]
+                nb, bk = [], []
+                for j in range(steps_):
+                    # the turn between the actual sides (the measured side itself moves from key to key)
+                    tj = [math.degrees(math.acos(max(-1.0, min(1.0, v_dot(prev_v[i], cur_v[j]))))) for i in range(steps_)]
+                    i_ = min(range(steps_), key=lambda i: best[i] + tj[i])
+                    nb.append(best[i_] + tj[i_] + c_[j])
+                    bk.append(i_)
+                best = nb
+                back.append(bk)
+                prev_v = cur_v
+            j = min(range(steps_), key=lambda i: best[i])
+            path = [j]
+            for bk in reversed(back):
+                j = bk[j]
+                path.append(j)
+            path.reverse()
+            # The chosen turn off the measured side, unwrapped and averaged over 5 keys: where the wrist's room moves to the
+            # other side of the blade, the edge goes round over a few keys rather than in one.
+            phi = []
+            for j in path:
+                a_ = j * 360.0 / steps_
+                a_ = a_ - 360.0 if a_ > 180.0 else a_
+                if phi:
+                    while a_ - phi[-1] > 180.0:
+                        a_ -= 360.0
+                    while a_ - phi[-1] < -180.0:
+                        a_ += 360.0
+                phi.append(a_)
+            if any(abs(a_) > 1e-6 for a_ in phi):
+                sm = [sum(phi[max(0, i - 2):i + 3]) / len(phi[max(0, i - 2):i + 3]) for i in range(len(phi))]
+                for k, a_ in zip(idx, sm):
+                    if abs(a_) > 0.5:
+                        w_ = layers[k][3]
+                        faces[k] = q_rot(q_axis(w_, math.radians(a_)), faces[k])
+                        edge_moved[0] += 1
+                        edge_moved[1] = max(edge_moved[1], abs(a_))
     if fallback:
         for k, row in enumerate(frames):
             if aim_weights[k] <= 1e-3:
@@ -1457,6 +1565,11 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
             blend_other += 1
         rot[:] = [unreal.Quat(*q_) for q_ in chosen]
     result['two_hand_blend_other_keys'] = blend_other
+    if faces:
+        # The faces as the right fist took them (the edge turned within the wrist above): the game's OmTwoHandGrip takes these.
+        result['two_hand_edge_reach_keys'] = edge_moved[0]
+        result['two_hand_edge_reach_deg_max'] = edge_moved[1]
+        result['two_hand_faces'] = [[round(c, 5) for c in f_] if f_ else [0.0, 0.0, 0.0] for f_ in faces]
     ctrl.open_bracket(unreal.Text('FlowHMR two-handed grip'), False)
     for name, (pos, rot, scl) in out.items():
         assert ctrl.set_bone_track_keys(name, pos, rot, scl, False), 'could not write the track of ' + name
