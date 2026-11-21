@@ -1089,7 +1089,7 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
   - 判斷：本多兩支都不是片頭片尾過渡（本多 attack_3 本來就不融入），是 Q 版短手臂。Attack3 第 0、3 格是原片第 55～60 格雙手高舉過頭，兩手間距 0.37 對原片 0.58；Cast 第 165、168 格回握時原片左肘 128°，遊戲伸直 175°。
   - 私人試跑開 LEFT_WRIST_FIT：Cast 身體不符 165、168、177 → 0；真田 Hit 24～39、159 → 0；本多 Attack3 反而 0、3、12 → 0～12（5 格），不採用。
   - **本多 Cast 交付**：styles LEFT_WRIST_FIT 加 Cast（依片開關，玉子放回 19cad32a）。共用流程重跑和私人試跑逐格相同：武器 61/61，最大差 0.3°，身體 0 格不符，未確認 0。evidence `game/honda_tadakatsu-20261121_215809_7e93`，只留 Cast，其他 15 支從 previous 和 library 備份 cp -p 還原。lhcmp 37 key 全 0.00 cm、0.0°。HBFF 快照 ue-run/a044b304db838e85，OmEditor DLL 18:59:49，Success，Cast 沒有條目。omfue 8734ef0f，主 repo 325fed57。影片 `武器動補/本多忠勝_Cast.mp4`（畫面武器長度）。
-  - **真田 Hit**：身體靠 LEFT_WRIST_FIT 可解，但還有檢查器兩項：第 36～45 格右拳在槍線末端沒形成斷點，被判成只有左手；大小 −13.6%。已轉給 B，styles 等檢查器改好再加。
+  - **真田 Hit 交付**：B 修好檢查器兩項（持武器手：拳頭在握把端也算握，3a9b4173；大小只用武器視角 ≥80° 的格，cdbdc5cf，巡檢核准 P1），styles LEFT_WRIST_FIT 加 Hit（玉子放回 0e62f446；REACH_ON、SPINE_LEAN 不動）。共用流程：武器 56/56，最大差 1.5°，身體 0 格不符，持武器手過，大小 1.517 對 1.416（−6.7%，4 格），clip PASS。第 78～90 格原片槍尾出畫，用並排影片目視確認長度和握點一致（第 96 格槍尾回到畫面，比例對得上）。evidence `game/sanada_yukimura-20261121_222256_bfc9`，只留 Hit，其他 10 支用 `git checkout --` 明確路徑還原（協調者 2026-11-21 規則）。lhcmp 166 key 全 0.00 cm、0.0°。HBFF 快照 ue-run/4457095399a30811，OmEditor DLL 18:59:49，Success，Hit 沒有條目。omfue d4e750b0，主 repo b6188fa0。影片 `武器動補/真田幸村_Hit.mp4`。
   - **本多 Attack3**：開關修不了，即夢重拍 1 支（28 點）。參考圖用本多本人模型、正側面、紅右藍左手套、槍頭黃紫色帶，兩拳 0.75 肩寬握在頭頂高度（1 肩寬左手構不到）；腳本、圖和提示詞在 `spear-recheck/reshoot/`。
 - **2026-11-21 雙手握刃口修法（28b7b8da）重跑斧組 7 支，修法對斧不作用，仍是已知限制**（巡檢排定，協調者跑，私人輸出在 `target/flowhmr/land/axe-er/`：run2＝原相機，run_cc＝限制相機）：
   - 修法只在 retarget 有刃面朝向（`two_hand_faces`）時才選刃口朝向；斧的追蹤沒有刃面資料，7 支的輸出都沒有 `two_hand_faces`。小島 AttackJ 新舊 retarget 輸出除了資產名稱以外逐項相同，逐格結果也和修法前一樣。
