@@ -1736,6 +1736,13 @@ for k in picks:
                 _near = {s_: min(float(np.linalg.norm(np.asarray(p_) - rp_)) for rp_ in _rps) for s_, p_ in _w.items()}
                 _d = sorted((v_, s_) for s_, v_ in _near.items())
                 _other_on = min(float(np.linalg.norm(np.asarray(_w[_d[1][1]]) - rp_)) for rp_ in _all) < 0.25 * _bh
+                # A fist at the line's butt end holds it too (巡檢 2026-11-21, 真田 Hit 36-45: the right fist round the spear's
+                # butt by the hip, the left mid-shaft; the colour runs out under the right fist with no break to find, so only
+                # the left read and the frame said one hand): the other wrist within a quarter of the box of the end away
+                # from the tip (the grip end) is on the weapon. The tip's end by sdir; none known, as before.
+                if not _other_on and sdir is not None:
+                    _bt = _e0 if abs((heading(_e0, _e1) - sdir + 180.0) % 360.0 - 180.0) <= 90.0 else _e1
+                    _other_on = float(np.linalg.norm(np.asarray(_w[_d[1][1]]) - _bt)) < 0.25 * _bh
                 if _d[1][0] < 0.40 * _bh or _other_on:
                     hold_src = sorted(s_ for _, s_ in _d)
                 elif _d[1][0] >= 2.0 * _d[0][0]:
