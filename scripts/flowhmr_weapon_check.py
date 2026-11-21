@@ -118,12 +118,19 @@ FONT = 'C:/Windows/Fonts/msjh.ttc'
 KIND = a.kind if a.kind != 'auto' else ('bow' if a.hero in ('tamako', 'inahime') else 'line')
 
 
+# flowhmr_styles.lua, the hero table the checks branch on (weapon type, two-handed blade, weapon drop): from the repo's
+# scripts/ (ROOT), or OM_FLOWHMR_STYLES. Missing, or the hero not in it, stops the check (協調者 2026-11-21: a checker copy
+# away from scripts/ read no weapon type and quietly skipped the blade-only checks, 淺井 Critical 12/21 against 7/21).
+STYLES_PATH = os.environ.get('OM_FLOWHMR_STYLES') or os.path.join(ROOT, 'scripts', 'flowhmr_styles.lua')
+try:
+    STYLES_TEXT = open(STYLES_PATH, encoding='utf-8').read()
+except OSError as e_:
+    raise SystemExit(f'weapon check: flowhmr_styles.lua not readable at {STYLES_PATH} ({e_}); set OM_FLOWHMR_STYLES')
+
+
 def _hero_weapon(hero):
     # The hero's weapon as flowhmr_styles.lua names it (great_spear, cross_spear, naginata, staff, katana, ...).
-    try:
-        txt = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'flowhmr_styles.lua'), encoding='utf-8').read()
-    except OSError:
-        return None
+    txt = STYLES_TEXT
     m = re.search(r'(?m)^\s*' + re.escape(hero) + r"=\{[^\n]*?weapon='([a-z_]+)'", txt)
     return m.group(1) if m else None
 
@@ -131,10 +138,7 @@ def _hero_weapon(hero):
 def _two_hand_hero(hero):
     # A hero whose blade the retarget holds in two hands (flowhmr_styles.lua M.TWOHAND_SRC lists him: 淺井, 伊達, 雜賀, 本多):
     # the table's top-level keys, read by matching its braces (comments dropped).
-    try:
-        txt = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'flowhmr_styles.lua'), encoding='utf-8').read()
-    except OSError:
-        return False
+    txt = STYLES_TEXT
     txt = '\n'.join(l_.split('--', 1)[0] for l_ in txt.splitlines())
     m = re.search(r'M\.TWOHAND_SRC\s*=\s*\{', txt)
     if not m:
@@ -163,10 +167,7 @@ def _two_hand_hero(hero):
 def _weapon_drop(name):
     # The capture frame (30 fps) from which the person no longer holds the weapon (flowhmr_styles.lua WEAPON_DROP, as the
     # retarget reads it): a number, or one per hand ({l=52,r=67}), when the last hand lets go.
-    try:
-        txt = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'flowhmr_styles.lua'), encoding='utf-8').read()
-    except OSError:
-        return None
+    txt = STYLES_TEXT
     m = re.search(r'M\.WEAPON_DROP\s*=\s*\{(.*)\}\s*$', txt, re.M)
     if not m:
         return None
@@ -185,6 +186,8 @@ DROP_AT = _weapon_drop(a.name)
 
 # Pole weapons held two hands apart (弓 session 2026-11-18, 本多 Attack2 / Cast): the front hand by the head is normal, so
 # the grip says nothing about which end is the tip; the track (and the picture-checked flip test) decides alone.
+if _hero_weapon(a.hero) is None:
+    raise SystemExit(f"weapon check: hero {a.hero} has no weapon in {STYLES_PATH} (HEROES entry with weapon='...'); the checks by weapon type cannot run")
 TWO_HAND_BLADE = _two_hand_hero(a.hero)
 POLE = _hero_weapon(a.hero) in ('great_spear', 'cross_spear', 'naginata', 'staff')
 # A gun's clip (by the clip's owner, so 伊達 playing 雜賀's clips counts too): the left hand holds the barrel anywhere along
