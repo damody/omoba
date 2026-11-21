@@ -199,6 +199,13 @@ M.WRIST_SWIVEL={}
 -- default, all at the elbow. 佐佐木 FlyingSwallow (B 2026-11-21): all at the elbow folded the right elbow from the video's
 -- 146 to 105 degrees. Not the default (協調者 2026-11-21): it moved the delivered 佐佐木 Attack3 / Critical3 / Hit 6-16 cm
 -- and 21-60 degrees from what was accepted.
+-- Two-handed shoulder share (TWOHAND_SRC shoulder), by clip name or hero id: 'ns50' takes the right wrist's bend past its
+-- limit without first turning the arm about the shoulder-wrist line, half folded at the elbow and half swung with the whole
+-- arm about the shoulder (flowhmr_ue_retarget.py two_hand_shoulder_mode, omfue OmTwoHandGrip bShoulderSplit). B 2026-11-21:
+-- the turn about that line threw 淺井 Hit's right upper arm up to 80 degrees from straight down against the video's 40
+-- (ns50: 50, the elbow 97 as the video's 97); Critical 104 -> 82 against 68. Not the default (協調者 2026-11-21): on only for
+-- the clips that pass with it.
+M.TWOHAND_SHOULDER_MODE={}
 M.AIM_ARM={Fh_SasakiKojiro_FlyingSwallow='split50',Fh_SasakiKojiro_FlyingSwallowJ3='split50'}
 M.START_BLEND={sasaki_kojiro={attack=false,critical_3=false,swallow_nest=false},
   -- 2026-11-19 巡檢: weapon_check blend_check (7993e2e1) read key 0 still the idle on these.

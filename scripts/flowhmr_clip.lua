@@ -554,7 +554,11 @@ function steps.retarget(name)
   -- A weapon set's own entry first (hero..':'..set): 伊達's gun set holds 雜賀's matchlock, not his katana (katana2h 2026-11-19).
   local src_=options['--weapon-set']and styles_.TWOHAND_SRC[hero..':'..options['--weapon-set']]or styles_.TWOHAND_SRC[hero]
   if plan.weapon and src_ then plan.two_hand_src_spacing=src_.spacing or nil;plan.two_hand_src_pole=src_.pole or nil
-    plan.two_hand_shoulder_share=src_.shoulder or nil;plan.two_hand_reach_match=src_.reach and not(styles_.REACH_OFF or{})[name]or nil
+    plan.two_hand_shoulder_share=src_.shoulder or nil
+    -- How the shoulder share takes the wrist's extra bend (styles.TWOHAND_SHOULDER_MODE, by clip name or hero): 'ns50'.
+    local mode_=(styles_.TWOHAND_SHOULDER_MODE or{})[name]or(styles_.TWOHAND_SHOULDER_MODE or{})[hero]
+    if src_.shoulder and mode_ then plan.two_hand_shoulder_mode=mode_ end
+    plan.two_hand_reach_match=src_.reach and not(styles_.REACH_OFF or{})[name]or nil
     plan.two_hand_right_reach=src_.right_reach or nil end
   -- Clips whose raised right hand is not lifted against the head (styles.RAISE_OFF; flowhmr_ue_retarget.py raise_right_hand).
   if plan.weapon and(styles_.RAISE_OFF or{})[name]then plan.two_hand_raise_off=true end
@@ -722,8 +726,11 @@ function steps.add_to_game()
   -- as this function returns (巡檢 2026-11-19: label names the import and the hero, at most 20 minutes waiting by default,
   -- --wait-live-lock SECONDS to change it). No process is attached: the commandlet runs synchronously, so the lock counts as
   -- held for its grace (15 minutes) and a crash leaves it stale after that.
-  local live <close> = lock_lib.acquire(b.root,'live_match',{run=p.join(WORK,'game'),label='flowhmr add-to-game '..hero,
-    wait_seconds=wait_lock_seconds(1200),wait_flag='--wait-live-lock',grace_seconds=900})
+  -- --plan-only FILE (B 2026-11-21): write the commandlet's plan there and stop, nothing in omfue touched (a check of the C++
+  -- through OmCharacterRetarget -OmRetargetOutput=/Game/Omoba/Scratch/...). It reads the retarget results from --retarget-dir.
+  local plan_only=options['--plan-only']
+  local live <close> = not plan_only and lock_lib.acquire(b.root,'live_match',{run=p.join(WORK,'game'),label='flowhmr add-to-game '..hero,
+    wait_seconds=wait_lock_seconds(1200),wait_flag='--wait-live-lock',grace_seconds=900})or nil
   local names={};for clip in assert(options['--clips'],'--clips required (Fh_A[,Fh_B])'):gmatch('[^,]+')do names[#names+1]=clip end
   local wanted,added={},{}
   -- --one-hand-clips A,B: clips where the free hand leaves the weapon (the walk swings the left arm, an old clip that
@@ -745,7 +752,7 @@ function steps.add_to_game()
         butt_side=w.two_hand_mode=='close' or nil}
       -- The pole's line per key from the reviewed demo's retarget (flowhmr_ue_retarget.py two_hand_lines): the game clip
       -- holds the weapon as the demo does instead of guessing without the captured wrists (Honda 2026-11-11).
-      local rt=p.join(WORK,'retargeted',clip..'-'..hero..'.json')
+      local rt=p.join(retarget_dir(),clip..'-'..hero..'.json')
       local lines=p.is_file(rt)and j.read(rt).two_hand_lines
       assert(type(lines)=='table'and #lines>1,'no two_hand_lines in '..rt..': retarget '..clip..' again (it records them since 2026-11-11)')
       added[#added].two_hand.lines=lines
@@ -761,6 +768,8 @@ function steps.add_to_game()
       -- The wrist's extra bend at the shoulder (flowhmr_ue_retarget.py wrist_share_shoulder, 巡檢 2026-11-19): OmTwoHandGrip
       -- bShoulderShare.
       if j.read(rt).two_hand_shoulder_share then added[#added].two_hand.shoulder_share=true end
+      -- Without the turn about the shoulder-wrist line, half at the elbow (styles.TWOHAND_SHOULDER_MODE ns50): bShoulderSplit.
+      if j.read(rt).two_hand_shoulder_mode=='ns50'then added[#added].two_hand.shoulder_split=true end
       -- A katana's edge side per key and the mesh's edge axis (flowhmr_ue_retarget.py two_hand_faces, 使用者 2026-11-17
       -- 「記住武士刀是有正面反面的」): OmTwoHandGrip turns the right fist about the blade the same way.
       local faces=j.read(rt).two_hand_faces
@@ -797,7 +806,7 @@ function steps.add_to_game()
     -- A one-handed weapon (any hand, a bow): the axis measured on the video per key, as the reviewed retarget wrote it
     -- (flowhmr_ue_retarget.py weapon_aim); omfue OmWeaponAim turns the game clip's weapon hand the same way (2026-11-17).
     if not added[#added].two_hand and not options['--no-weapon-aim']then
-      local rt=p.join(WORK,'retargeted',clip..'-'..hero..'.json')
+      local rt=p.join(retarget_dir(),clip..'-'..hero..'.json')
       -- A clip retargeted two-handed carries no weapon_aim: added one-handed it kept FlowHMR's own wrist (火槍 session
       -- 2026-11-18: 雜賀 Move's gun 30-40 degrees low in the game, its retarget run without --one-hand).
       assert(not(p.is_file(rt)and j.read(rt).two_hand),clip..' was retargeted two-handed but is added one-handed: retarget it again with --one-hand')
@@ -820,7 +829,7 @@ function steps.add_to_game()
     end
     -- The commandlet reuses an existing library import of the same name: drop ours when the bake is newer.
     local imported=p.join(b.root,'omfue/Content/Omoba/Characters/AddedClipsV1/library',clip..'.uasset')
-    if p.is_file(imported)and p.attributes(fbx).modification>p.attributes(imported).modification then
+    if not plan_only and p.is_file(imported)and p.attributes(fbx).modification>p.attributes(imported).modification then
       assert(os.remove(imported));print('flowhmr add-to-game: re-importing '..clip..' (newer bake)')
     end
   end
@@ -839,9 +848,10 @@ function steps.add_to_game()
       if clip and not wanted[clip]then others[#others+1]=clip end
     end
   end
-  assert(#others==0,hero..' already has added clips the commandlet would delete: '..table.concat(others,', ')..
+  assert(plan_only or #others==0,hero..' already has added clips the commandlet would delete: '..table.concat(others,', ')..
     '\nlist them too, or add the Fh_ clips through scripts/mixamo_clips.lua together with them')
   local plan=require('character_retarget').validate(b.root,{hero},'tripo_v1');plan.added_clips=added
+  if plan_only then j.write(p.absolute(plan_only,b.root),plan,true);print('flowhmr add-to-game: plan only, '..plan_only);return end
   local evidence=p.join(WORK,'game',hero..'-'..stamp());p.mkdir_p(evidence)
   local plan_file,output=p.join(evidence,'plan.json'),p.join(evidence,'result.json');j.write(plan_file,plan,false)
   -- The commandlet deletes the hero's added clips before it saves the new ones: a run that fails between the two left live

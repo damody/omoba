@@ -1171,6 +1171,15 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
     shoulder = share and (bool(plan.get('two_hand_shoulder_share')) or os.environ.get('OM_TWOHAND_SHOULDER_SHARE') == '1')
     if shoulder:
         result['two_hand_shoulder_share'] = True
+    # How it takes the extra bend (協調者 2026-11-21, by clip or hero: flowhmr_styles.lua TWOHAND_SHOULDER_MODE -> plan
+    # two_hand_shoulder_mode; OM_TWOHAND_SHOULDER_MODE for any): 'ns50' skips the turn about the shoulder-wrist line first
+    # (it threw 淺井 Hit's right upper arm up to 80 degrees against the video's 40) and folds half at the elbow, half with
+    # the whole arm at the shoulder, as the one-handed split50; the default keeps the turn and swings it all at the shoulder.
+    # The game's OmTwoHandGrip bShoulderSplit the same.
+    shoulder_mode = os.environ.get('OM_TWOHAND_SHOULDER_MODE') or plan.get('two_hand_shoulder_mode') or 'default'
+    assert shoulder_mode in ('default', 'ns50'), 'two_hand_shoulder_mode must be default or ns50: ' + str(shoulder_mode)
+    if shoulder and shoulder_mode == 'ns50':
+        result['two_hand_shoulder_mode'] = 'ns50'
     wrist_left = []
     # A spear has no measured face: its head's flat side turns with FlowHMR's wrist, which shakes (長槍 session 2026-11-18:
     # 本多 Cast 239, 真田 FirstWarrior 128 degrees of roll jerk). The side the hand would give it, filtered like a
@@ -1318,7 +1327,8 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
             if shoulder:
                 uq, lq, ep, wp, b_, t_ = wrist_share_shoulder(row['hand_r']['q'], row['upperarm_r']['q'], row['lowerarm_r']['q'],
                                                               row['upperarm_r']['p'], row['lowerarm_r']['lp'], row['hand_r']['lp'], rest_r,
-                                                              state=twist_state)
+                                                              state=twist_state, swivel=shoulder_mode != 'ns50',
+                                                              elbow_frac=AIM_ELBOW_FRAC if shoulder_mode == 'ns50' else 0.0)
                 row['upperarm_r'] = dict(row['upperarm_r'], q=uq)
                 row['lowerarm_r'] = dict(row['lowerarm_r'], q=lq, p=ep)
                 row['hand_r'] = dict(row['hand_r'], p=wp)
