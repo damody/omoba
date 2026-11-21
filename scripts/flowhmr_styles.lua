@@ -216,7 +216,8 @@ M.START_BLEND={sasaki_kojiro={attack=false,critical_3=false,swallow_nest=false},
   -- 2026-11-19 巡檢: weapon_check blend_check (7993e2e1) read key 0 still the idle on these.
   honda_tadakatsu={attack_2=false,attack_3=false,critical_3=false,ability_a07_red_thunder=false,ability_a07_unscathed=false},
   -- 2026-11-21 小島 HitJ5（即夢 v3 斧，斧組）：從 Idle 融入時片頭第 0、3 格人物還蹲著、斧差 27～34°，不融入 17/17。
-  kojima_sadaoki={ability_b27_mighty_strike=false,hit=false},murakami_yoshikiyo={attack=false,ability_b29_quake_axe=false},
+  -- 2026-11-21 村上 HitJ5（斧組即夢 v3）：照小島 HitJ5 不融入 Idle（bake 不加 --start-pose）。
+  kojima_sadaoki={ability_b27_mighty_strike=false,hit=false},murakami_yoshikiyo={attack=false,ability_b29_quake_axe=false,hit=false},
   saika_magoichi={attack=false,attack_2=false,attack_3=false,critical=false,critical_2=false,ability_b01_saika_corps=false},
   sanada_yukimura={attack_3=false,critical_3=false},tamako={attack=false}}
 -- Clips whose prop track fits the camera with physical bounds (flowhmr_prop_track.py --constrained-camera: 0.45-1.15 of the
@@ -227,7 +228,8 @@ M.START_BLEND={sasaki_kojiro={attack=false,critical_3=false,swallow_nest=false},
 -- 2026-11-20 協調者：佐佐木 Critical3 重拍 r2 蓄力段追蹤相機俯角約 34°（擬合誤差 10.5 px），遊戲和原片視角差 17～20°，試限制相機。
 -- 2026-11-21 小島 HitJ5：平視原片擬合出俯仰 −43.3°，限制後 15.9°。
 -- 2026-11-21 斧 CastJ5R 兩支：平視原片，照 HitJ5 限制相機。
-M.CAM_CONSTRAINED={Fh_KojimaSadaoki_CastJ5R=true,Fh_MurakamiYoshikiyo_CastJ5R=true,Fh_KojimaSadaoki_HitJ5=true,Fh_AsaiNagamasa_Critical3=true,Fh_AsaiNagamasa_SkyFang=true,Fh_SasakiKojiro_SwallowNest=true,Fh_SasakiKojiro_Critical3=true}
+-- 2026-11-21 村上 HitJ5：平視原片，照小島 HitJ5 限制相機。
+M.CAM_CONSTRAINED={Fh_MurakamiYoshikiyo_HitJ5=true,Fh_KojimaSadaoki_CastJ5R=true,Fh_MurakamiYoshikiyo_CastJ5R=true,Fh_KojimaSadaoki_HitJ5=true,Fh_AsaiNagamasa_Critical3=true,Fh_AsaiNagamasa_SkyFang=true,Fh_SasakiKojiro_SwallowNest=true,Fh_SasakiKojiro_Critical3=true}
 -- 雜賀 critical r2 kneels by frame 34 and the trim stopped there, before the shot at 89.
 -- 佐佐木 cast r1 (綠刀重拍 2026-11-18): the free hand is out by capture frame 36 and held till about 108; the trim cut it at 41,
 -- before the arm was all the way out (巡檢 sent it back). 0-52 ends on the open hand held out.
