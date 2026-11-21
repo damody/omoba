@@ -418,11 +418,23 @@ local function prop_aim(name,report,weapon)
   if not fresh then
     local args_={'-I',script,'--name',name,'--kind',kind,'--grip-hand',hand,'--out',out,'--overlay',p.join(WORK,'prop',name..'.png')}
     if constrained then args_[#args_+1]='--constrained-camera'end
+    -- The weapon's set length against the hero's height (visuals length): a short blade's line thresholds scale with it
+    -- (flowhmr_prop_track.py SHORT_FRAC; 服部's tanto 0.21). Longer weapons track as before.
+    if type(weapon.scale)=='number'then args_[#args_+1]='--length-frac';args_[#args_+1]=('%.4f'):format(weapon.scale)end
     local result=r.run(PYTHON,args_,{check=false})
-    if result.exit_code~=0 or not p.is_file(out)then print('flowhmr prop track: none for '..name..': '..tostring(result.stderr):sub(-800));return nil end
+    -- A failed track stops the run (協調者 2026-11-21: a --length-frac the script did not take yet left 30 minutes of
+    -- retargets going on with no measured weapon); styles.NO_PROP_TRACK or --no-prop-track for a clip that runs without one.
+    if result.exit_code~=0 or not p.is_file(out)then
+      local msg='flowhmr prop track: none for '..name..': '..tostring(result.stderr):sub(-800)
+      if(require('flowhmr_styles').NO_PROP_TRACK or{})[name]then print(msg);return nil end
+      error(msg..' (list the clip in flowhmr_styles.lua NO_PROP_TRACK, or pass --no-prop-track, to go on without it)')
+    end
   end
   local track=j.read(out)
-  if not(type(track.found)=='number'and track.found>0)then print('flowhmr prop track: no line in '..name);return nil end
+  if not(type(track.found)=='number'and track.found>0)then
+    if(require('flowhmr_styles').NO_PROP_TRACK or{})[name]then print('flowhmr prop track: no line in '..name);return nil end
+    error('flowhmr prop track: no line in '..name..' (list it in flowhmr_styles.lua NO_PROP_TRACK, or pass --no-prop-track, to go on without it)')
+  end
   local speed=type(report.speed)=='table'and type(report.speed.source_frames)=='table'and report.speed or nil
   local function unit(v)
     local len=math.sqrt(v[1]^2+v[2]^2+v[3]^2)

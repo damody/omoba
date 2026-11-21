@@ -205,6 +205,9 @@ M.WRIST_SWIVEL={}
 -- the turn about that line threw 淺井 Hit's right upper arm up to 80 degrees from straight down against the video's 40
 -- (ns50: 50, the elbow 97 as the video's 97); Critical 104 -> 82 against 68. Not the default (協調者 2026-11-21): on only for
 -- the clips that pass with it.
+-- Clips that go on without a measured weapon when the prop track fails or finds no line (flowhmr_clip.lua prop_aim stops
+-- otherwise; 協調者 2026-11-21). By clip name.
+M.NO_PROP_TRACK={}
 M.TWOHAND_SHOULDER_MODE={}
 M.AIM_ARM={Fh_SasakiKojiro_FlyingSwallow='split50',Fh_SasakiKojiro_FlyingSwallowJ3='split50'}
 M.START_BLEND={sasaki_kojiro={attack=false,critical_3=false,swallow_nest=false},

@@ -32,6 +32,9 @@ parser.add_argument('--kind', choices=('blade', 'haft', 'spear', 'gun', 'bow'), 
 parser.add_argument('--grip-hand', choices=('r', 'l'), default='r',
                     help="the captured person's hand on the prop (the video's own side: a mirrored clip's bow hand is the other one)")
 parser.add_argument('--tip-m', type=float, default=None, help='prop length from the right hand to the tip, meters')
+parser.add_argument('--length-frac', type=float, default=None,
+                    help="the weapon's set length against the hero's height (moba_tripo_hero_visuals.lua length); below "
+                         "SHORT_FRAC the line lengths it must show scale with it")
 parser.add_argument('--overlay', default=None)
 parser.add_argument('--constrained-camera', action='store_true',
                     help="hold the fitted camera 0.45-1.15 of the person's height above the floor (flowhmr_styles.lua CAM_CONSTRAINED)")
@@ -150,6 +153,24 @@ def color_ranges(spec):
         elif isinstance(r_, list):
             raise SystemExit(f'colour range {r_}: write [H_LO,H_HI,S_LO,S_HI,V_LO,V_HI] or [H_LO,H_HI,S_MIN]')
     return out or None
+
+
+# A short blade (B 2026-11-21, 服部's tanto at 0.21 of the height; 玉子 IdleJ5 0/121): the line lengths a blade must show
+# were set for katana and longer (0.3 of the person's height, Hough's 50 px), more than the whole tanto on the picture
+# (about 42 px of paint on a 365 px person). Under SHORT_FRAC they take SHORT_SHOW of the weapon's own length instead;
+# longer weapons keep theirs.
+SHORT_FRAC = 0.3
+SHORT_SHOW = 0.5
+SHORT = args.length_frac is not None and args.length_frac < SHORT_FRAC
+
+
+def long_share(default):
+    # A share of the person's height a held prop's line must span: the default, or SHORT_SHOW of a short blade's length.
+    return min(default, SHORT_SHOW * args.length_frac) if SHORT else default
+
+
+def hough_min(height):
+    return min(50, max(12, int(0.4 * args.length_frac * height))) if SHORT else 50
 
 
 _colors_file = os.path.join(ROOT, 'scripts', 'flowhmr_prop_colors.json')
@@ -308,9 +329,9 @@ def blur_blade(f, hand_px, height):
     return best
 
 
-def line_near_hands(t, hands_px, reach, sat_img, sat_min=100.0, long_px=None):
+def line_near_hands(t, hands_px, reach, sat_img, sat_min=100.0, long_px=None, min_len=50):
     # The longest qualifying line that is wood all along (the rim of an arm is skin: less saturated).
-    segs = cv2.HoughLinesP(t, 1, np.pi / 360, 40, minLineLength=50, maxLineGap=25)
+    segs = cv2.HoughLinesP(t, 1, np.pi / 360, (40 if min_len >= 50 else int(0.75 * min_len)), minLineLength=min_len, maxLineGap=25)
     if segs is None:
         return None
     tried = []
@@ -414,7 +435,7 @@ def fat_shaft(f, hand, height, sat_min, dummy):
         # The cross bar and the head are wide: the shaft's run next to the hand sets the width.
         near_ = ((pts - a_) @ u) < 0.25 * span_
         width = 2.0 * float(np.percentile(perp[near_], 90)) if np.count_nonzero(near_) >= 20 else span_
-        if span_ < 0.3 * height or span_ < 4.0 * max(width, 1.0):
+        if span_ < long_share(0.3) * height or span_ < 4.0 * max(width, 1.0):
             continue
         sel = pts[perp < 12]
         if best is None or span_ > best[0]:
@@ -936,6 +957,10 @@ def track_line():
         # saturated wood on average, not a wall that flickers over the floor; and only its tall post (spear_static_wood).
         still_f = ((acc_f / n_f) >= 0.8) & ((sat_f / n_f) >= 80)
         DUMMY = cv2.dilate(spear_static_wood(still_f), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (31, 31)))
+    # A painted short blade: only the blade carries the paint, so what stands still in the paint is the tanto held still
+    # (服部 IdleJ5: 0.97 of its line "on the dummy", every frame's confidence cut to 0.3), never a dummy.
+    if SHORT and PROP_COLORS:
+        DUMMY = None
     # The dummy alone, for the blade's grip and edge tests: what stands still is also a sword held still (佐佐木 Idle
     # 2026-11-17: the idle's sword counted as the dummy, its grip was refused and the blade read off the head). The dummy is
     # a tall standing piece (post and pegs in one) whose middle is off the person's usual box.
@@ -1005,7 +1030,9 @@ def track_line():
                 obs[-1]['tipc'] = tip_counts(f, obs[-1], float(boxes[i, 3] - boxes[i, 1]))
             continue
         t = thin_wood(f)
-        if THIN_STATIC is not None:
+        # Not for a painted short blade: only the blade carries the paint, and an idle tanto held still reads as static
+        # (服部 IdleJ5: half its paint taken away, no line left).
+        if THIN_STATIC is not None and not (SHORT and PROP_COLORS):
             t = cv2.bitwise_and(t, cv2.bitwise_not(THIN_STATIC))
         # Not the face: its rim survives the thin filter and reads as a short straight edge.
         head = project(CAM, J[i, 15])
@@ -1020,7 +1047,7 @@ def track_line():
         # Not below a grey shirt's rim: the head's sample can land on the backdrop (佐佐木 Critical 2026-11-17).
         if args.kind == 'blade':
             sat_min = max(sat_min, 35.0)
-        hit = line_near_hands(t, list(hands), 0.15 * height, sat_img, sat_min, 0.3 * height)
+        hit = line_near_hands(t, list(hands), 0.15 * height, sat_img, sat_min, long_share(0.3) * height, hough_min(height))
         free_arm = project(CAM, J[i, [FREE_ELBOW, FREE_J]])
         grip_arm = project(CAM, J[i, [GRIP_ELBOW, GRIP_J]])
 
@@ -1035,10 +1062,10 @@ def track_line():
         # this picture): 伊達 Move took the free forearm's rim while the sword lay in plain view (2026-11-17).
         x0, y0, x1, y1 = boxes[i]
         centre_px = np.array([(x0 + x1) / 2, (y0 + y1) / 2])
-        wide = line_near_hands(t, [centre_px], 0.5 * max(x1 - x0, height), sat_img, sat_min, 0.3 * height)
+        wide = line_near_hands(t, [centre_px], 0.5 * max(x1 - x0, height), sat_img, sat_min, long_share(0.3) * height, hough_min(height))
         if arm_like(wide):
             wide = None
-        if wide is not None and np.ptp(wide[2] @ wide[1]) >= 0.3 * height and                 (hit is None or np.ptp(wide[2] @ wide[1]) >= 1.8 * np.ptp(hit[2] @ hit[1])):
+        if wide is not None and np.ptp(wide[2] @ wide[1]) >= long_share(0.3) * height and                 (hit is None or np.ptp(wide[2] @ wide[1]) >= 1.8 * np.ptp(hit[2] @ hit[1])):
             hit = wide
         if args.kind == 'spear':
             fs = fat_shaft(f, hands[0], height, sat_min, DUMMY)
@@ -1053,10 +1080,10 @@ def track_line():
             x0, y0, x1, y1 = boxes[i]
             w_ = x1 - x0
             centre_px = np.array([(x0 + x1) / 2, (y0 + y1) / 2])
-            hit = line_near_hands(t, [centre_px], 0.5 * max(w_, height), sat_img, sat_min)
+            hit = line_near_hands(t, [centre_px], 0.5 * max(w_, height), sat_img, sat_min, min_len=hough_min(height))
             if arm_like(hit):
                 hit = None
-            if hit is not None and np.ptp(hit[2] @ hit[1]) < 0.2 * height:
+            if hit is not None and np.ptp(hit[2] @ hit[1]) < long_share(0.2) * height:
                 hit = None
             loose = hit is not None
         def dummy_share(sel_):
@@ -1253,7 +1280,9 @@ def track_line():
     # the camera in every frame (Murakami idle 2026-11-16).
     # The median, with room: a run within 0.8 of it lies across the picture (an occasional long false line, a forearm,
     # must not make every other frame read as pointing at the camera).
-    tip_m = args.tip_m or max(0.6 * (TIP_PRIOR + BUTT_PRIOR), 0.8 * float(np.median(seen)) if seen else TIP_PRIOR + BUTT_PRIOR)
+    # A short blade's floor from its own length (against a 1.7 m person), not a katana's prior.
+    prior_m = 1.7 * args.length_frac if SHORT else TIP_PRIOR + BUTT_PRIOR
+    tip_m = args.tip_m or max(0.6 * prior_m, 0.8 * float(np.median(seen)) if seen else prior_m)
     # A spear lies across the picture in a good share of any clip, and its pale or hand-covered stretches drop out of the
     # line far more often than a false line runs longer than it: the clip's long showings, against the person's height on
     # the picture (no depth involved), are its full length (真田 Idle read 1.2 m from the prior and leaned every frame 50
@@ -1544,7 +1573,9 @@ def track_line():
             hand_ok = 1.0
         if o.get('far_hand'):
             hand_ok = max(hand_ok, 0.7)
-        conf = min(1.0, total / 60.0) * (0.6 if o['loose'] else 1.0) * max(hand_ok, 0.8 if o['on_line'] else 0.0)
+        # A short blade's full confidence at SHORT_SHOW of its own length on the picture, not 60 px.
+        full_px = min(60.0, SHORT_SHOW * args.length_frac * h_px) if SHORT else 60.0
+        conf = min(1.0, total / full_px) * (0.6 if o['loose'] else 1.0) * max(hand_ok, 0.8 if o['on_line'] else 0.0)
         if o.get('on_dummy', 0.0) > 0.5:
             conf *= 0.3
         conf *= o.get('conf_mul', 1.0)
