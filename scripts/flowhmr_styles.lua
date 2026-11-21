@@ -272,7 +272,7 @@ M.SMOOTH_PASSES={Fh_HondaTadakatsu_Idle=3,Fh_SanadaYukimura_Move=3,Fh_SanadaYuki
 -- palm's offset as the fist turns; flowhmr_ue_retarget.py two_hand_wrist_reach) and whose left elbow bends the person's
 -- way (TWOHAND_SRC pole). 長槍 2026-11-20 (land/spear-near): 本多 Critical's chibi left arm locked straight reaching for
 -- the shaft (32/61 keys out of reach, elbow 175 against the video's 138); body-bad 9 frames -> 0, weapon 21/21.
-M.LEFT_WRIST_FIT={Fh_HondaTadakatsu_Critical=true,Fh_HondaTadakatsu_Cast=true}
+M.LEFT_WRIST_FIT={Fh_HondaTadakatsu_Critical=true,Fh_HondaTadakatsu_Cast=true,Fh_SanadaYukimura_Hit=true}
 -- The spine leaned further back at the bake, by clip: degrees for spine_01, spine_02, spine_03 (neck and head with it),
 -- each the total from the pelvis (flowhmr_to_library.py --spine-lean). The library stands about 10 degrees forward of
 -- SMPL (pelvis to neck; the upper back 12-14), so a person thrown back lands nearly upright (長槍 2026-11-19, 真田 Hit:
