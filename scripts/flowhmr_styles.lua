@@ -76,7 +76,7 @@ M.STRIKE_TURN_TRIM={date_masamune={attack_3=-32,critical_2=-17},hattori_hanzo={c
   -- attack: the rifle aims ~78 degrees left of the captured torso (a shooter stands side-on); the body turns so the
   -- barrel, not the chest, faces the target (flowhmr_prop_track.py; 2026-11-16 A 驗收：R 槍直立沒有擊發).
   -- 2026-11-16 Grok 重拍後重量（retarget two_hand_lines 的槍偏航，伊達 R 曳光與槍口差約 90 px）：開槍時槍朝正前方。
-  saika_magoichi={critical_3=84,attack=-46,attack_3=-46,aim_attack=21,stage_attack=-45,stage_volley=-46},murakami_yoshikiyo={critical=41,attack_2=-22},
+  saika_magoichi={attack=-46,attack_3=-46,aim_attack=21,stage_attack=-45,stage_volley=-46},murakami_yoshikiyo={critical=41,attack_2=-22},
   -- 2026-11-19 巡檢：佐佐木 critical_3 contact 1.1 s 揮擊偏 17°（原片在同一格只偏 2～3°，差在英雄骨架與握法）。
   sasaki_kojiro={critical_3=-17},
   -- 2026-11-20 協調者：伊達沒開 R 時借淺井的 Critical2（同一份 bake），HeroBodyFacesFront 伊達 19°、淺井剛好在 16° 內；
@@ -172,10 +172,12 @@ M.RETIME={attack='1.2:0.45',critical='2.0:0.9'}
 -- the third shot is the key at 0.43 s and the wind-up runs 4.17x so the first lands at 0.07; the clip ends at 0.85 s, before
 -- the take's fourth shot at capture frame 112.5 (the follow-through plays at 1x).
 -- 2026-11-21 雜賀 critical_2 即夢重拍（火槍 session）：原片第 22～82 格本來就是 2.0 秒、0.9 秒開槍，不變速（false）。
-M.RETIME_SLOT={saika_magoichi={stage_volley='0.85:0.43',critical_2=false}}
+-- 2026-11-21 雜賀 critical_3 即夢重拍（Critical3J2，火槍 session）：同 critical_2，原片第 33～93 格照原速，對第 66 格；
+-- 舊片的 STRIKE_TURN_TRIM critical_3=84 已拿掉（新片手動 bake 沒有 --face-turn）。
+M.RETIME_SLOT={saika_magoichi={stage_volley='0.85:0.43',critical_2=false,critical_3=false}}
 -- A slot's --face-frame by hand (capture frames; flowhmr_hero_set.lua), where the contact it finds is off the accepted take's.
 -- 2026-11-21 雜賀 critical_2 即夢重拍：驗收那版對第 55 格（自動找的是 56）。
-M.FACE_FRAME_SLOT={saika_magoichi={critical_2=55}}
+M.FACE_FRAME_SLOT={saika_magoichi={critical_2=55,critical_3=66}}
 -- 2026-11-21 雜賀 attack_2 即夢重拍：蓄力要包含舉槍，3.2。
 M.RETIME_WINDUP={sasaki_kojiro={attack_2=2.0},saika_magoichi={stage_volley=4.17,attack_2=3.2}}
 -- The slot's --start-blend (flowhmr_to_library.py, default 8 output frames; the game blends 0.1 s from the idle itself,
@@ -208,10 +210,10 @@ M.CAM_CONSTRAINED={Fh_AsaiNagamasa_Critical3=true,Fh_AsaiNagamasa_SkyFang=true,F
 -- 雜賀 critical r2 kneels by frame 34 and the trim stopped there, before the shot at 89.
 -- 佐佐木 cast r1 (綠刀重拍 2026-11-18): the free hand is out by capture frame 36 and held till about 108; the trim cut it at 41,
 -- before the arm was all the way out (巡檢 sent it back). 0-52 ends on the open hand held out.
-M.SLOT_WINDOW={saika_magoichi={critical={first=50,last=150},critical_2={first=22,last=82}},sasaki_kojiro={cast={first=0,last=52}}}
+M.SLOT_WINDOW={saika_magoichi={critical={first=50,last=150},critical_2={first=22,last=82},critical_3={first=33,last=93}},sasaki_kojiro={cast={first=0,last=52}}}
 -- No trim in the slot's window (flowhmr_hero_set.lua bake_args): the three shots of 雜賀 R barely move.
 -- 2026-11-21 雜賀 attack_2 即夢重拍：自動裁切會裁掉開槍格。
-M.NO_TRIM={saika_magoichi={stage_volley=true,attack_2=true,critical_2=true},sasaki_kojiro={cast=true}}
+M.NO_TRIM={saika_magoichi={stage_volley=true,attack_2=true,critical_2=true,critical_3=true},sasaki_kojiro={cast=true}}
 -- The capture frame (30 fps) where the person lets go of the weapon, by clip (flowhmr_clip.lua retarget weapon_drop_keys):
 -- from there the hero's arms follow the person's instead of the grip. 雜賀 Death (r1 重拍): the left hand lets go at 21 (LEFT_RELEASE),
 -- the right one holds the gun till it falls at 27 (火槍 session 2026-11-18: the kneel kept both hands on it).
