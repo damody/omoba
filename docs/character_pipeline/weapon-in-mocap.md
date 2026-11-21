@@ -1182,6 +1182,7 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
   - 綁定：idle、idle_2、idle_3 改成 Fh_HattoriHanzo_IdleJ5，玉子 land（主 repo 2b422fee、omfue codegen 69534a24），build-only 後 OmGenerated DLL 18:59:48。
   - HBFF：HeroBodyFacesFront、NativeHeroEquipment 都 Success（快照 ue-run/66a0d11a7bf6c08e）；服部短刀 length/height 0.21。
   - 並排影片 `target/驗收影片/武器動補/服部半藏_IdleJ5.mp4`。
+- **CastJ5（未過，2026-11-21，巡檢判定不再重拍）**：v3 參考圖拍的，97 格每格都看得到面罩開口的臉（側面的 HitJ5 是 0 像素），全程朝鏡頭：第 8～55 格正對（肩寬 0.34～0.46 倍身高，第 48 格最正），其餘 3/4 正面（0.25～0.28）。刀長本身合格，拳背到刀尖約 0.2（起手 0.198～0.203）。沒跑 GPU。
 
 ### 原片相機俯角與檢查器的約束相機（2026-11-18，協調者）
 - prop 追蹤只靠人框擬合相機，相機高度和俯角互相抵換，約束不足。107 支裡有 32 支把相機放在地板下往上看；本多 Attack3 擬合成往上看 21°，但原片其實是從上方看得到地板（B 查出）。
