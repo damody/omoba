@@ -226,14 +226,17 @@ M.START_BLEND={sasaki_kojiro={attack=false,critical_3=false,swallow_nest=false},
 -- the body pose and lhcmp pass and its tip is seen frame by frame not to turn round.
 -- 2026-11-20 協調者：佐佐木 Critical3 重拍 r2 蓄力段追蹤相機俯角約 34°（擬合誤差 10.5 px），遊戲和原片視角差 17～20°，試限制相機。
 -- 2026-11-21 小島 HitJ5：平視原片擬合出俯仰 −43.3°，限制後 15.9°。
-M.CAM_CONSTRAINED={Fh_KojimaSadaoki_HitJ5=true,Fh_AsaiNagamasa_Critical3=true,Fh_AsaiNagamasa_SkyFang=true,Fh_SasakiKojiro_SwallowNest=true,Fh_SasakiKojiro_Critical3=true}
+-- 2026-11-21 斧 CastJ5R 兩支：平視原片，照 HitJ5 限制相機。
+M.CAM_CONSTRAINED={Fh_KojimaSadaoki_CastJ5R=true,Fh_MurakamiYoshikiyo_CastJ5R=true,Fh_KojimaSadaoki_HitJ5=true,Fh_AsaiNagamasa_Critical3=true,Fh_AsaiNagamasa_SkyFang=true,Fh_SasakiKojiro_SwallowNest=true,Fh_SasakiKojiro_Critical3=true}
 -- 雜賀 critical r2 kneels by frame 34 and the trim stopped there, before the shot at 89.
 -- 佐佐木 cast r1 (綠刀重拍 2026-11-18): the free hand is out by capture frame 36 and held till about 108; the trim cut it at 41,
 -- before the arm was all the way out (巡檢 sent it back). 0-52 ends on the open hand held out.
-M.SLOT_WINDOW={saika_magoichi={critical={first=50,last=150},critical_2={first=22,last=82},critical_3={first=33,last=93}},sasaki_kojiro={cast={first=0,last=52}}}
+-- 2026-11-21 村上 CastJ5R（斧組重拍，修法 A）：自動裁切只留 42～64，推掌在 60～80 會被切掉；取 45～95。
+M.SLOT_WINDOW={saika_magoichi={critical={first=50,last=150},critical_2={first=22,last=82},critical_3={first=33,last=93}},sasaki_kojiro={cast={first=0,last=52}},
+  murakami_yoshikiyo={cast={first=45,last=95}}}
 -- No trim in the slot's window (flowhmr_hero_set.lua bake_args): the three shots of 雜賀 R barely move.
 -- 2026-11-21 雜賀 attack_2 即夢重拍：自動裁切會裁掉開槍格。
-M.NO_TRIM={saika_magoichi={stage_volley=true,attack_2=true,critical_2=true,critical_3=true},sasaki_kojiro={cast=true}}
+M.NO_TRIM={saika_magoichi={stage_volley=true,attack_2=true,critical_2=true,critical_3=true},sasaki_kojiro={cast=true},murakami_yoshikiyo={cast=true}}
 -- The capture frame (30 fps) where the person lets go of the weapon, by clip (flowhmr_clip.lua retarget weapon_drop_keys):
 -- from there the hero's arms follow the person's instead of the grip. 雜賀 Death (r1 重拍): the left hand lets go at 21 (LEFT_RELEASE),
 -- the right one holds the gun till it falls at 27 (火槍 session 2026-11-18: the kneel kept both hands on it).
@@ -246,7 +249,9 @@ M.WEAPON_DROP={Fh_SaikaMagoichi_Death=27}
 M.LEFT_RELEASE={Fh_SaikaMagoichi_Cast={{20,60}},Fh_SaikaMagoichi_SaikaCorps={{95,134}},Fh_SaikaMagoichi_Death={{21,166}},
   Fh_SaikaMagoichi_SniperMode={{102,140}},
   -- 本多 Cast 正手握重拍（長槍 2026-11-19）：前手第 17 格放開往前伸掌，第 160 格回到槍上；伸出的手離槍線只有 0.5～0.8 臂長，量測權重只降到 0.5～0.9。
-  Fh_HondaTadakatsu_Cast={{17,160}}}
+  Fh_HondaTadakatsu_Cast={{17,160}},
+  -- 2026-11-21 斧 CastJ5R（小島、村上重拍，修法 A）：原片左手全程張開施法、從沒握柄；不放開的話雙手握會在收手時把左手拉去握柄，左前臂身體不符。
+  Fh_KojimaSadaoki_CastJ5R={{0,120}},Fh_MurakamiYoshikiyo_CastJ5R={{0,120}}}
 -- The two-handed left fist from the captured person, by hero (flowhmr_ue_retarget.py two_hand_fix; the game's OmTwoHandGrip
 -- LeftT / LeftPoles): spacing = the hands as far apart as the person's, pole = the left elbow bent the person's way. Not a
 -- global default (2026-11-18): 雜賀 passes only with both (火槍 session: spacing alone flipped the forearm, Attack 0.92 off),
