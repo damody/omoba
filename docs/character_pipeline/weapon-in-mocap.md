@@ -1066,6 +1066,7 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
 
   - 修法前後逐格結果完全相同；FlameFangs 改了 6 個 key 的刃面朝向，但不影響全身姿勢判定。不符格仍是左臂的 Q 版比例限制，不能人工放行，不交付，遊戲裡的綁定不變。
   - Attack2J2 要用顏色條目追蹤，重跑時暫時加回那一行，跑完已移除；size_pool 已還原成跑之前的備份。
+  - ns50 試跑（e6449cc7，巡檢要求，私人輸出 `spear-edge/ns50/`）：真田 Attack3 開 ns50 加肩部分攤（`OM_TWOHAND_SHOULDER_SHARE=1`、`OM_TWOHAND_SHOULDER_MODE=ns50`），結果 json 確實寫出 shoulder_share 和 ns50，但每格的身體角度都和開之前相同，沒有改善。原因：右腕最多彎 49.1°、扭 20.9°，沒超過上限（70°／90°），分攤一格都沒觸發；不符格又都在左臂，ns50 只動右臂。其他 3 支右腕頂到上限（Strongest 彎 70°／扭 13.4°、FlameFangs 70°／50.4°、Attack2J2 70°／18.7°），但不符格在左臂，判斷改善機會小，沒跑（協調者同意）。
 - **2026-11-21 雙手握刃口修法（28b7b8da）重跑斧組 7 支，修法對斧不作用，仍是已知限制**（巡檢排定，協調者跑，私人輸出在 `target/flowhmr/land/axe-er/`：run2＝原相機，run_cc＝限制相機）：
   - 修法只在 retarget 有刃面朝向（`two_hand_faces`）時才選刃口朝向；斧的追蹤沒有刃面資料，7 支的輸出都沒有 `two_hand_faces`。小島 AttackJ 新舊 retarget 輸出除了資產名稱以外逐項相同，逐格結果也和修法前一樣。
   - 原相機：小島 AttackJ 2/13、CriticalJ 13/21、IdleJ 1/21、MightyStrikeJ 8/13，村上 AttackJ 1/13、CriticalJ 13/21、QuakeAxeJ2 9/12。
