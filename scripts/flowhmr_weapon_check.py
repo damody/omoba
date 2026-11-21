@@ -1646,6 +1646,10 @@ for k in picks:
         if any(p_[0] <= _mg or p_[1] <= _mg or p_[0] >= _fw - 1 - _mg or p_[1] >= _fh - 1 - _mg for p_ in (e0_, e1_)):
             src_grip = src_len_m = None
             src_at_edge = True
+        # A head-painted axe's line runs from the glove to the head's seam (axe_head_line): half the axe, its butt the fist.
+        # Neither the length nor the grip is measured on it (協調者 2026-11-21: 小島 HitJ5 read 0.40 m against about 0.93).
+        if line.get('axe_head'):
+            src_grip = src_len_m = None
         ax3 = [tip3[i] - butt3[i] for i in range(3)]
         n3 = sum(x * x for x in ax3)
         if n3 > 0:
@@ -2340,6 +2344,9 @@ if len(_lens) >= 3 and SRC_HEAD and HERO_HEAD:
             reasons.append(f"武器大小不符：遊戲 長/頭高 {size['game_ratio']:.2f}，原片 {size['source_ratio']:.2f}（差 {size['ratio_off']:+.0%}，上限 ±{a.size_tol:.0%}）")
     else:
         size['note'] = ('可量格不到 10 格' if len(_sg) < 10 else '原片只看得到手一側的武器（刀柄在手裡或一段被擋）') + '，長度只供參考，不判'
+if AXE_HEAD:
+    size['not_measured'] = True
+    size['note'] = '量不到：只有斧頭上色，畫面線只到斧頭（手套→黃紫交界），斧長與握點都不量、不判；改在並排影片同一格人工量整支斧子 ÷ 身高'
 # A painted blade (弓 session 2026-11-18, 佐佐木 Critical3 r2 純側面: a green blade, a black hilt): the colour shows the
 # blade only, from the guard to the tip, while the hand holds the hilt behind it, so the share along the picture's line
 # (FlowHMR's projected wrist, 50-125 px off, against the guard end) is not the grip on the whole sword the game's measures:
@@ -2455,7 +2462,8 @@ _group_used = bool(_gr and (_hr is None or _n_behind < 3 or _hr < 0.8 * _gr))
 if _group_used:
     _how = f"基準改用 weapon-groups（原片比例 {_gr:g}；可用的片 {_n_behind} 支" + (f"、量到 {_hr:.3f}" if _hr else '') + '）'
     _hr = _gr
-if _hr and size['game_ratio']:
+# Not a head-painted axe's clip: its size is not measured, nor judged against the hero's other clips (協調者 2026-11-21).
+if _hr and size['game_ratio'] and not AXE_HEAD:
     size['hero'] = {'clips': len(_pool), 'judged_alone_clips': len(_alone), 'frames': sum(len(v.get('frame_ratios', [0])) for v in _pool.values()),
                     'source_ratio': round(_hr, 3), 'how': _how, 'excluded_not_in_game': _excluded, 'excluded_other_weapon': _other_weapon, 'pool_file': os.path.basename(_pool_path), 'excluded_longer_than_group': _long, 'group_ratio_used': _group_used,
                     'source_ratio_range': [min(v['source_ratio'] for v in _pool.values()), max(v['source_ratio'] for v in _pool.values())] if _pool else None,
@@ -2649,6 +2657,9 @@ if summary['interp_check_frames']:
     _manual.append('原片兩格之間擺動過快（' + '、'.join(
         f"第 {r['clip_frame']} 格：原片第 {r['source_interp']['frames'][0]} 格 {r['source_interp']['deg'][0]}°／第 {r['source_interp']['frames'][1]} 格 {r['source_interp']['deg'][1]}°"
         for r in rows if r['status'] == 'interp_check') + '）：逐格目視確認遊戲武器落在兩格之間')
+if AXE_HEAD:
+    # 協調者 2026-11-21: the size of a head-painted axe by hand, on the side-by-side video, the same frame and the same ruler.
+    _manual.append('斧長量不到（只有斧頭上色）：在並排影片同一格，原片和遊戲都量整支斧子（含深色斧柄和柄尾）÷ 身高，差要在 10% 內')
 summary['manual_checks'] = _manual
 summary.update({'prop_colors': {'shaft': SHAFT, 'tip': TIP, 'from': 'arg' if a.prop_color is not None else ('json' if _COLORS else 'wood')}, 'soft_frames': soft, 'clip_pass': not reasons, 'clip_reasons': reasons, 'source_video': SOURCE_VIDEO})
 json.dump({'summary': summary, 'rows': rows}, open(os.path.join(a.out, f'{a.name}_檢核.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
@@ -2657,7 +2668,7 @@ print(f"weapon check {a.name}: {summary['passed']}/{len(rows)} pass (at FlowHMR'
       + (f", string away {summary['string_away_frames']} (max {summary['string_to_chest_deg_max']})" if KIND == 'bow' else '')
       + (f", recoil (intended) {summary['recoil_frames']}" if summary['recoil_frames'] else '')
       + (f", tip reversed {summary['tip_reversed_frames']} ({summary['tip_checked']} checked)" if KIND != 'bow' else '')
-      + f", size {size['game_ratio']} vs {size['source_ratio']} ({size['frames']} frames)"
+      + (", size not measured (head-painted axe)" if AXE_HEAD else f", size {size['game_ratio']} vs {size['source_ratio']} ({size['frames']} frames)")
       + (f", grip {size['game_grip_share']} vs {size['source_grip_share']}" if KIND != 'bow' else '')
       + (f", jerk max {_g.get('jerk_max')} reversals {len(_g.get('reversal_frames', []))} roll jerk max {_g.get('roll_jerk_max')}" if _g else '')
       + f"; clip {'PASS' if summary['clip_pass'] else 'NOT PASS: ' + '; '.join(reasons)}"
