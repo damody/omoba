@@ -359,7 +359,21 @@ def tip_centroid(f, line=None, wrist=None, person_h=None):
     if not cand:
         return None
     big = max(st_[i_, cv2.CC_STAT_AREA] for _, i_ in cand)
-    return tuple(cen_[max(c for c in cand if st_[c[1], cv2.CC_STAT_AREA] >= 0.25 * big)[1]])
+    tip_ = tuple(cen_[max(c for c in cand if st_[c[1], cv2.CC_STAT_AREA] >= 0.25 * big)[1]])
+    if SHORT_TIP:
+        # A tanto (服部 HitJ5 82, B 2026-11-21): the whole blade is 25-40 px; its pale magenta tip can fall out of the tip
+        # range while the purple band's pinkish part by the fist falls in, and FlowHMR's wrist lands on the tip as often as on
+        # the fist, so the blob picked above can be at the fist. Where it picked one, the red glove decides: the line's end
+        # farther from the glove's centre is the tip. Where it picked none, as before.
+        hsv_ = cv2.cvtColor(f, cv2.COLOR_BGR2HSV)
+        ry, rx = np.nonzero((((hsv_[..., 0] <= 8) | (hsv_[..., 0] >= 172)) & (hsv_[..., 1] >= 140) & (hsv_[..., 2] >= 70)))
+        if len(rx):
+            P_ = np.stack([rx, ry], 1).astype(float)
+            P_ = P_[np.linalg.norm(P_ - 0.5 * (e0 + e1), axis=1) <= 0.75 * run + 15.0]
+            if len(P_) >= 20:
+                g_ = P_.mean(0)
+                return tuple(e0 if np.linalg.norm(e0 - g_) > np.linalg.norm(e1 - g_) else e1)
+    return tip_
 
 
 def person_height_px(k):
@@ -519,6 +533,11 @@ def painted_extent(f, line):
 
 
 AXE = _hero_weapon(a.hero) in ('war_axe', 'club')
+# A short blade (flowhmr_styles.lua weapon='tanto'): its painted tip is told from the glove's rim by the glove (tip_centroid).
+SHORT_TIP = _hero_weapon(a.hero) == 'tanto'
+# Clips whose tanto hangs by the thigh, its two bands side by side 0.28-0.4 as wide as long: such pieces stand in where no
+# line passes (prop_line). By clip name, not by hero: on the delivered IdleJ5 they replaced the track in 11 frames.
+SHORT_WIDE_CLIPS = {'Fh_HattoriHanzo_HitJ5'}
 # A war axe painted only at its head (協調者 2026-11-21, 小島／村上 J5 from B's v3 reference: the head's edge bands yellow and
 # purple, the haft dark red and black, no coloured line along it): the haft's line on the picture is the red glove's centre
 # to the head's yellow-purple seam, which runs along the haft's axis through the head (flowhmr_prop_track.py AXE_HEAD).
@@ -693,6 +712,7 @@ def prop_line(f, grip=None):
         nf0, fl0, fs0, _ = cv2.connectedComponentsWithStats(whole, 8)
         comps += [(fl0, i, 'whole') for i in range(1, nf0) if fs0[i, cv2.CC_STAT_AREA] >= 40 and fs0[i, cv2.CC_STAT_HEIGHT] <= 0.3 * H]
     pieces = []
+    wide_short = []
     for labels, i, src_ in comps:
         ys, xs = np.nonzero(labels == i)
         pts = np.stack([xs, ys], 1).astype(np.float64)
@@ -704,6 +724,10 @@ def prop_line(f, grip=None):
         width = float(2.0 * s_[1] / math.sqrt(len(pts))) * 2.0 if len(pts) > 1 else 0.0
         # A bow is an arc and its grip holds a fist and the arrow's head: far wider than a straight haft.
         if length < 0.04 * H or width > (0.6 if KIND == 'bow' else 0.25) * length or float(np.median(sat[ys, xs])) < 90:
+            # A tanto's two painted bands side by side make it 0.28-0.4 as wide as long (服部 HitJ5 70-91, hanging by the
+            # thigh): kept aside, taken only where no piece passes as above, for the clips listed (SHORT_WIDE_CLIPS).
+            if SHORT_TIP and a.name in SHORT_WIDE_CLIPS and length >= 0.04 * H and width <= 0.45 * length and float(np.median(sat[ys, xs])) >= 90:
+                wide_short.append({'pts': pts, 'c': c, 'axis': axis, 'len': length, 'bent': width / max(length, 1.0), 'src': src_})
             continue
         # Wood that sits there most of the clip (a dummy's brace that the feet keep hiding, under STATIC's 0.6: 佐佐木
         # Critical2, 2026-11-17) is not a swung blade (over 0.2 of the clip), when it is by the dummy and not in the hands.
@@ -732,6 +756,8 @@ def prop_line(f, grip=None):
         use_whole = (KIND != 'bow' and bw_ is not None and bt_ is not None and bw_['bent'] * bw_['len'] >= 0.6 * k
                      and bw_['len'] >= 2.0 * bt_['len'] and abs(float(np.dot(bw_['axis'], bt_['axis']))) < math.cos(math.radians(12)))
         pieces = th_ + (wh_ if use_whole else [])
+    if not pieces and wide_short:
+        pieces = [p for p in wide_short if p['src'] == 'thin'] or wide_short
     if not pieces:
         return None
     pieces.sort(key=lambda p: -p['len'])
