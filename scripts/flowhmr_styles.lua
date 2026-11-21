@@ -88,6 +88,17 @@ M.FACE_POLE={great_spear=true,cross_spear=true,naginata=true}
 -- 灰背景、綠刀身、洋紅刀尖、木色都分得開；刀尖或武器改色時不要用紅、藍。flowhmr_hero_set.lua person／run_prompt 加在拿武器的人身上。
 -- 巡檢 2026-11-20：佐佐木 Hit 重拍片 Grok 把紅手套戴到左手（面向鏡頭、畫面右側那隻手），所以寫明面向鏡頭時紅手套在畫面左側。
 M.GLOVES='The person wears a plain solid bright red glove on the right hand and a plain solid bright blue glove on the left hand (one flat colour each, no pattern, no other red or blue anywhere), so the two hands are easy to tell apart. When the person faces the camera, the red glove is on the hand on the left side of the picture (his own right hand) and the blue glove is on the hand on the right side of the picture (his own left hand); never swap them.'
+-- The weapon's normal painted on (使用者 2026-11-21「以後ai生成的影片 都要標明武器的normal方向」, weapon-mocap skill 3): two
+-- flat bands along the working side and the other, each half the width, measured by flowhmr_prop_track.py EDGE_BANDS (the
+-- clip's own cut says which band leads, so a swapped paint job still reads). Bright yellow on the working side, bright purple
+-- on the other, in place of the plain green; the tip stays magenta as before (weapon-mocap skill 3). By GRIP_OF class.
+M.EDGE_BANDS={
+  blade='The blade is painted in two flat colours along its whole length: the half of its width on the cutting edge bright yellow, the half on the back (spine) bright purple, a sharp line between them, and the blade drawn one hand width wider than a real one so both colours read clearly. Only the very tip is magenta-pink; no other marks on the blade.',
+  axe='The axe head is painted in two flat colours: the half on the cutting edge bright yellow, the half toward the haft and back bright purple, a sharp line between them, drawn large enough that both colours read clearly. No other marks on it.',
+  pole='The head of the pole weapon is painted in two flat colours along its length: the half of its width on the cutting or leading edge bright yellow, the other half bright purple, a sharp line between them, drawn wide enough that both colours read clearly. Only the very tip is magenta-pink; no other marks on it.',
+  gun='The barrel is painted in two flat colours along its whole length: the half on the sight side (top) bright yellow, the underside half bright purple, a sharp line between them. No other marks on it.',
+  bow='Each limb of the bow is painted in two flat colours along its length: the half facing the string bright yellow, the outer (back) half bright purple, a sharp line between them. No other marks on it.',
+}
 M.GRIP_OF={great_spear='pole',cross_spear='pole',naginata='pole',staff='pole',club='axe',war_axe='axe',katana='blade',
   nodachi='blade',tanto='blade',bow='bow',short_bow='bow',matchlock='gun',dual_pistol='gun',caster='caster'}
 

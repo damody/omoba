@@ -157,6 +157,11 @@ _colors = ((json.load(open(_colors_file, encoding='utf-8')) or {}).get(args.name
 SHAFT_COLOR = color_ranges(_colors.get('shaft'))
 TIP_COLOR_RANGES = color_ranges(_colors.get('tip')) if SHAFT_COLOR else None
 PROP_COLORS = bool(SHAFT_COLOR)
+# A blade painted in two bands along its width (B 2026-11-21, 使用者「一定可以畫標記」): {"edge_bands": [band A, band B]} in
+# flowhmr_prop_colors.json. Which band is the edge's comes from the clip's own cut (the edge leads: Jimeng painted 1 of 2
+# test clips the other way round from its prompt); the bands give the edge's side on the picture and, by their width, how far
+# it turns off the picture. Clips without the entry keep the edge read off the motion alone.
+EDGE_BANDS = [color_ranges(b_) for b_ in _colors.get('edge_bands')] if isinstance(_colors.get('edge_bands'), list) and len(_colors.get('edge_bands')) == 2 else None
 
 
 def range_mask(f, ranges):
@@ -166,6 +171,37 @@ def range_mask(f, ranges):
         hh = (hsv[..., 0] >= h0) & (hsv[..., 0] <= h1) if h0 <= h1 else (hsv[..., 0] >= h0) | (hsv[..., 0] <= h1)
         m |= hh & (hsv[..., 1] >= s0) & (hsv[..., 1] <= s1) & (hsv[..., 2] >= v0) & (hsv[..., 2] <= v1)
     return m.astype(np.uint8) * 255
+
+
+def band_obs(f, h, u, plus, height):
+    # The two painted bands along the blade from the grip toward +u: the unit picture vector from band B's half to band A's
+    # (square to the blade), the bands' width across the blade and their centre; None where either band is not seen apart.
+    if not EDGE_BANDS or plus is None or plus < 10:
+        return None
+    a_ = range_mask(f, EDGE_BANDS[0]) > 0
+    b_ = range_mask(f, EDGE_BANDS[1]) > 0
+    nrm = np.array([-u[1], u[0]], float)
+    reach = max(6.0, 0.06 * float(height))
+    def pts(m_):
+        ys_, xs_ = np.nonzero(m_)
+        if len(xs_) == 0:
+            return np.zeros((0, 2))
+        P_ = np.stack([xs_, ys_], 1).astype(float) - h
+        al_, of_ = P_ @ u, P_ @ nrm
+        keep = (al_ >= 0.1 * plus) & (al_ <= 1.05 * plus) & (np.abs(of_) <= reach)
+        return P_[keep]
+    pa, pb = pts(a_), pts(b_)
+    if len(pa) < 30 or len(pb) < 30:
+        return None
+    oa, ob = float(np.median(pa @ nrm)), float(np.median(pb @ nrm))
+    allp = np.concatenate([pa, pb]) @ nrm
+    width = float(np.percentile(allp, 97) - np.percentile(allp, 3))
+    if abs(oa - ob) < max(1.0, 0.15 * width):
+        return None
+    side = nrm * (1.0 if oa > ob else -1.0)
+    c_ = h + np.concatenate([pa, pb]).mean(0)
+    return {'a_side': [float(side[0]), float(side[1])], 'width': width, 'c': [float(c_[0]), float(c_[1])], 'height': float(height),
+            'run': float(plus)}
 
 
 def color_mask(f):
@@ -1190,6 +1226,10 @@ def track_line():
         def _cut(q_):
             return bool(q_[1] < 6 or q_[0] < 6 or q_[1] >= f.shape[0] - 6 or q_[0] >= f.shape[1] - 6)
         obs[-1]['cut'] = (_cut(h + u * obs[-1]['ext_full'][0]), _cut(h - u * obs[-1]['ext_full'][1]))
+        if EDGE_BANDS and args.kind == 'blade':
+            # Along whichever side of the grip the blade runs (M6 0-14: the grip was found at the run's end, the blade all on -u).
+            pl_, mi_ = obs[-1]['ext_full']
+            obs[-1]['band'] = band_obs(f, h, u, pl_, height) if pl_ >= mi_ else band_obs(f, h, -u, mi_, height)
         obs[-1]['tipc'] = tip_counts(f, obs[-1], height)
 
     if args.kind == 'gun':
@@ -1927,6 +1967,42 @@ if args.kind == 'blade' and all(rows):
     if np.linalg.norm(e) < 0.3:
         e = across([0.0, 0.0, 1.0], A[0])
     e = _unit(e)
+    # The painted bands (EDGE_BANDS): which one is the edge's, from the clip's cut. Where the bands' centre crosses the
+    # blade 3 px a frame or more, the leading band is the edge's; 80% of those frames must agree (and 5 at least), or the
+    # bands are not used for the clip. Frames whose blade run is under half the clip's median are left out. Then, per frame they are seen: the edge's side on the picture, and how far it turns
+    # off the picture from the bands' width against the clip's widest (95th percentile, over the person's height).
+    BAND_E = {}
+    if EDGE_BANDS:
+        bo = [(o or {}).get('band') if isinstance(o, dict) else None for o in obs]
+        # A run far shorter than the clip's is the blade half lost (M6 30-31: in the cut's blur on the post the grip was
+        # found near the tip, and the bands read on the wrong side): its bands are not used.
+        runs_ = [b_['run'] for b_ in bo if b_]
+        if runs_:
+            run_med = float(np.median(runs_))
+            bo = [b_ if b_ and b_['run'] >= 0.5 * run_med else None for b_ in bo]
+        lead_a = lead_b = 0
+        for k in range(1, N - 1):
+            if bo[k] and bo[k - 1] and bo[k + 1]:
+                mv = float((np.array(bo[k + 1]['c']) - np.array(bo[k - 1]['c'])) @ np.array(bo[k]['a_side'])) / 2.0
+                if abs(mv) >= 3.0:
+                    lead_a += int(mv > 0)
+                    lead_b += int(mv < 0)
+        tot = lead_a + lead_b
+        sign_e = 1.0 if tot >= 5 and lead_a >= 0.8 * tot else (-1.0 if tot >= 5 and lead_b >= 0.8 * tot else 0.0)
+        print(f'edge bands: cut frames band A leads {lead_a}, band B leads {lead_b}: '
+              + ('edge is band ' + ('A' if sign_e > 0 else 'B') if sign_e else 'no agreed edge band, bands not used'))
+        if sign_e:
+            wn = [b_['width'] / max(b_['height'], 1.0) for b_ in bo if b_]
+            wmax = float(np.percentile(wn, 95)) if wn else 1.0
+            r_cb, _ = camera(CAM)
+            # The width by the median of the 5 frames about it: one frame's width is noisy (M6 0-14: the edge turned 45 degrees
+            # back and forth a frame on a still blade).
+            wr = [b_['width'] / max(b_['height'], 1.0) if b_ else None for b_ in bo]
+            for k in range(N):
+                if bo[k]:
+                    n2 = np.array(bo[k]['a_side']) * sign_e
+                    near_ = [w_ for w_ in wr[max(0, k - 2):k + 3] if w_ is not None]
+                    BAND_E[k] = (r_cb.T @ np.array([n2[0], n2[1], 0.0]), min(1.0, float(np.median(near_)) / max(wmax, 1e-6)))
     for k in range(N):
         a = A[k]
         prev = across(e, a)
@@ -1945,6 +2021,18 @@ if args.kind == 'blade' and all(rows):
         if float(np.dot(s_, prev)) < 0:
             s_ = -s_
         e = _unit(prev + w * s_) if n_ > 1e-6 and w > 0 else prev
+        if k in BAND_E:
+            # The edge from the bands: its part on the picture square to the blade, and off the picture by the bands'
+            # narrowing; toward or away from the camera is not painted, so the side nearer the edge carried so far.
+            n3 = across(torso(J[k]) @ BAND_E[k][0], a)
+            if np.linalg.norm(n3) > 1e-3:
+                n3 = _unit(n3)
+                m3 = _unit(np.cross(a, n3))
+                ca = BAND_E[k][1]
+                sa = math.sqrt(max(0.0, 1.0 - ca * ca))
+                c1, c2 = _unit(ca * n3 + sa * m3), _unit(ca * n3 - sa * m3)
+                e = c1 if float(np.dot(c1, e)) >= float(np.dot(c2, e)) else c2
+                rows[k]['face_how'] = 'band'
         rows[k]['face_torso'] = [round(float(c), 4) for c in e]
 # Filled rows: their world direction from the filled torso one (the torso frame is orthonormal).
 for i in range(N):
