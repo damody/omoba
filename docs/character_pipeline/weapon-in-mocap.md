@@ -985,6 +985,11 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
 
   - 修法前後逐格結果完全相同；FlameFangs 改了 6 個 key 的刃面朝向，但不影響全身姿勢判定。不符格仍是左臂的 Q 版比例限制，不能人工放行，不交付，遊戲裡的綁定不變。
   - Attack2J2 要用顏色條目追蹤，重跑時暫時加回那一行，跑完已移除；size_pool 已還原成跑之前的備份。
+- **2026-11-21 雙手握刃口修法（28b7b8da）重跑斧組 7 支，修法對斧不作用，仍是已知限制**（巡檢排定，協調者跑，私人輸出在 `target/flowhmr/land/axe-er/`：run2＝原相機，run_cc＝限制相機）：
+  - 修法只在 retarget 有刃面朝向（`two_hand_faces`）時才選刃口朝向；斧的追蹤沒有刃面資料，7 支的輸出都沒有 `two_hand_faces`。小島 AttackJ 新舊 retarget 輸出除了資產名稱以外逐項相同，逐格結果也和修法前一樣。
+  - 原相機：小島 AttackJ 2/13、CriticalJ 13/21、IdleJ 1/21、MightyStrikeJ 8/13，村上 AttackJ 1/13、CriticalJ 13/21、QuakeAxeJ2 9/12。
+  - 限制相機（俯仰角超過 30° 的照規則用這版判定）：小島 AttackJ 9/13（−50.6°→−1.1°）、村上 AttackJ 8/13（−36.4°→−1.1°）、村上 QuakeAxeJ2 8/12（35.2°→18.1°）；參考用的小島 IdleJ 19/21、MightyStrikeJ 9/13。數字和 cc0c7537 的限制相機表相同，每支都還有失敗格、刃面滾轉二次差超過 20° 或全身姿勢不符，不交付。
+  - 注意：`target/flowhmr/prop/` 裡小島 4 支 J 片的追蹤是沒有顏色條目的版本，只找到 0～38 格；有顏色的原始追蹤在 `target/flowhmr/land/axe-j/prop_*.json`，找到 108～121 格。村上兩支相同。這次重跑用的是有顏色的版本，顏色條目放在私人檔，沒有加回共用的 flowhmr_prop_colors.json。
 - **2026-11-21 Om.Editor.TwoHandGrip 的 1 筆失敗**（巡檢交辦查證，快照 ue-run/90ac980a840f68ce）：
   - 測試用的 `honda_tadakatsu_Fh_Grok_Slash_Crit` 沒有綁在遊戲上。本多的 critical 是 `Fh_HondaTadakatsu_Critical`，extra 也沒有這支；它只是 11-10 第一支進遊戲的單手片，留在 AddedClipsV1 給這個測試用。素材最後一次變動是 omfue 180f6c1e（11-19 09:06）。
   - 失敗的是「spaced left palm on the shaft」：指定左拳位置（平均位置＋2）後的掌距要小於自動算出的掌距加 1 cm。
