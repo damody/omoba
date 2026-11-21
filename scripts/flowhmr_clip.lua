@@ -492,6 +492,21 @@ function steps.weapon_run(name)
   return out
 end
 
+-- --hero-fbx FILE: a trial body for the hero (B 2026-11-21 模型重做試做: the arms lengthened in Blender), normalized beside
+-- the hero's own copy under its own name; pair it with --retarget-dir so the shared results stay the hero's.
+local function hero_fbx_option(hero,rigs)
+  local trial=options['--hero-fbx']
+  if not trial then return normalized(p.join(HEROES,hero,hero..'.fbx'),p.join(rigs,hero..'.fbx'),'mesh')end
+  trial=p.absolute(trial,b.root);assert(p.is_file(trial),'missing --hero-fbx '..trial)
+  assert(options['--retarget-dir'],'--hero-fbx needs its own --retarget-dir')
+  return normalized(trial,p.join(rigs,'trial',hero..'-'..trial:gsub('\\','/'):match('([^/]+)%.fbx$')..'.fbx'),'mesh')
+end
+
+-- --retarget-dir DIR: retarget results somewhere else than target/flowhmr/retargeted (a trial body), read back by render.
+local function retarget_dir()
+  return options['--retarget-dir']and p.absolute(options['--retarget-dir'],b.root)or p.join(WORK,'retargeted')
+end
+
 function steps.retarget(name)
   local hero=hero_option()
   local baked=p.join(WORK,'baked',name..'.fbx');assert(p.is_file(baked),'missing '..baked..' (run bake)')
@@ -502,7 +517,7 @@ function steps.retarget(name)
   local rigs=p.join(WORK,'rigs')
   local plan={mode='retarget',tag='r'..stamp(),hero=hero,frames=frames,clip=name,
     library_fbx=normalized(LIBRARY,p.join(rigs,'animation_library.fbx'),'mesh'),
-    hero_fbx=normalized(p.join(HEROES,hero,hero..'.fbx'),p.join(rigs,hero..'.fbx'),'mesh'),
+    hero_fbx=hero_fbx_option(hero,rigs),
     clip_fbx=normalized(baked,p.join(rigs,'clips',name..'.fbx'),'clip'),weapon=weapon_spec(hero),
     -- A loop's last frame runs into its first: the two-handed fix smooths across that seam.
     loop=report.loop and true or nil}
@@ -563,7 +578,7 @@ function steps.retarget(name)
     plan.two_hand_turn_deg=turn
   end
   local exe,file=editor(),project()
-  local out_dir=p.join(WORK,'retargeted');p.mkdir_p(out_dir)
+  local out_dir=retarget_dir();p.mkdir_p(out_dir)
   plan.result=p.join(out_dir,name..'-'..hero..'.json')
   local plan_file=p.join(UE_PROJECT_DIR,'retarget-'..plan.tag..'.json');j.write(plan_file,plan,false)
   if p.is_file(plan.result)then os.remove(plan.result)end
@@ -606,7 +621,8 @@ end
 
 function steps.render(name,movie,diag)
   local hero=hero_option()
-  local retarget_file=p.join(WORK,'retargeted',name..'-'..hero..'.json');assert(p.is_file(retarget_file),'run retarget first')
+  local retarget_file=p.join(retarget_dir(),name..'-'..hero..'.json');assert(p.is_file(retarget_file),'run retarget first')
+  assert(not options['--retarget-dir']or options['--diag-root']or not diag,'--retarget-dir needs its own --diag-root')
   local done=j.read(retarget_file);assert(done.success)
   local frames={}
   if diag=='bind' then frames={0}
