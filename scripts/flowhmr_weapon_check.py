@@ -196,6 +196,11 @@ POLE = _hero_weapon(a.hero) in ('great_spear', 'cross_spear', 'naginata', 'staff
 # the previous checked frame settled holds when the track keeps it (below).
 _gun_owner = re.match(r'Fh_([A-Z][A-Za-z0-9]*?)_', a.name)
 GUN = (_hero_weapon(re.sub(r'(?<!^)([A-Z])', r'_\1', _gun_owner.group(1)).lower()) if _gun_owner else _hero_weapon(a.hero)) == 'matchlock'
+# The blade rules (the fists on the hilt, the left hand on it in two-handed spans, the painted blade's size) by the clip's
+# own weapon too (玉子 2026-11-21: 伊達 playing 雜賀's gun clips, --hero date_masamune, read every frame as "left hand off
+# the hilt", 0/13-0/46). A hero's own clips as before.
+_CLIP_OWN_WEAPON = _hero_weapon(re.sub(r'(?<!^)([A-Z])', r'_\1', _gun_owner.group(1)).lower()) if _gun_owner else None
+CLIP_BLADE = _hero_weapon(a.hero) in ('katana', 'nodachi', 'tanto') and (_CLIP_OWN_WEAPON or _hero_weapon(a.hero)) in ('katana', 'nodachi', 'tanto')
 
 
 def font(size):
@@ -1741,7 +1746,7 @@ for k in picks:
                 # 持武器手分時段（使用者 2026-11-19「佐佐木小次郎_Cast 拿武器的手設定錯了」）：彩色刀身只看得到刀鐔到刀尖，
                 # 握在黑色刀柄上的拳頭在線外；刀類把線從刀鐔往柄尾延長 0.45 倍刀身（刀柄）再量兩腕。
                 _le0, _le1 = line['ends']
-                if _hero_weapon(a.hero) in ('katana', 'nodachi', 'tanto') and sdir is not None:
+                if CLIP_BLADE and sdir is not None:
                     _ha = heading(_le0, _le1)
                     _tp, _bp = (_le1, _le0) if min(abs(_ha - sdir) % 360.0, 360.0 - abs(_ha - sdir) % 360.0) <= 90.0 else (_le0, _le1)
                     _tp, _bp = np.asarray(_tp, np.float64), np.asarray(_bp, np.float64)
@@ -1762,13 +1767,13 @@ for k in picks:
                     hold_src = []
         _gb = (float(FB[round(source_frame30(k)), 3] - FB[round(source_frame30(k)), 1])
                if FB is not None and round(source_frame30(k)) < len(FB) else None)
-        glove = glove_hold(frame, line, sdir, _gb, _hero_weapon(a.hero) in ('katana', 'nodachi', 'tanto')) if _gb else None
+        glove = glove_hold(frame, line, sdir, _gb, CLIP_BLADE) if _gb else None
         if glove is not None:
             glove['body_side_ok'] = glove_body_side(k, glove)
             # Gloves on the wrong hands: which hand holds is not known (the frame is looked at, below). The body's sides not
             # measured (no SAM-3D-Body joints): the gloves stand, as before.
             hold_src = None if (glove['body_side_ok'] is False or glove.get('unsure')) else glove['hands']
-        elif hold_src is not None and len(hold_src) == 2 and _hero_weapon(a.hero) in ('katana', 'nodachi', 'tanto') and not TWO_HAND_BLADE:
+        elif hold_src is not None and len(hold_src) == 2 and CLIP_BLADE and not TWO_HAND_BLADE:
             # 沒手套的單手刀原片（舊木刀片，協調者 2026-11-20，佐佐木 Move）：兩腕都靠近刀柄只說明手在附近，FlowHMR 的手腕偏
             # 50～125 px，分不出是握著還是空手擺在柄旁。不推成「雙手」，判「?」（不確定）；單手與無手的判法照舊。雙手刀英雄
             # （styles M.TWOHAND_SRC 有列的，淺井、伊達）照舊判雙手，「雙手段左手要握柄」繼續檢查。
@@ -1785,7 +1790,7 @@ for k in picks:
         hand_wrong = bool(hold_src is not None and hold_game and len(hold_src) == 1 and hold_src[0] not in hold_game)
         # 雙手段的左手要握在刀柄上（協調者 2026-11-19 裁定，佐佐木 Cast 第 0～12 格：遊戲左手懸在右拳旁、離刀 0.3 刀長）：
         # 每格都量；判不判失敗看時段表（下方：原片「雙手」時段的格），（手骨＋fist_frame 掌心）到刀柄（柄尾到右掌前 0.06 刀長）的距離，以刀長計。
-        if (_hero_weapon(a.hero) in ('katana', 'nodachi', 'tanto')
+        if (CLIP_BLADE
                 and FISTS.get('hand_l') and FISTS.get('hand_r') and 'hand_l' in _bn and 'hand_r' in _bn and 'q' in _bn['hand_l'] and 'q' in _bn['hand_r']):
             _L = float(np.linalg.norm(_ax))
             if _L > 1e-6:
@@ -2311,7 +2316,7 @@ elif os.path.getmtime(os.path.join(WORK, 'baked', a.name + '.json')) > _rj:
     reasons.append('diag 比 baked/<片>.json 舊（重新 bake 過），遊戲動作不是現在這份，請先重新 render diag')
 if summary['left_off_hilt_frames']:
     reasons.append(f"雙手段左手沒握在刀柄上：第 {summary['left_off_hilt_frames']} 格（離柄最多 {summary['left_hilt_off_max']:.2f} 刀長，上限 {a.left_hilt:.2f}）")
-if (_hero_weapon(a.hero) in ('katana', 'nodachi', 'tanto') and not FISTS
+if (CLIP_BLADE and not FISTS
         and any(x_['source'] == 'both' for x_ in hand_segments)):
     reasons.append('diag 沒有掌心資料（fist_frames），量不到雙手段左手是否握柄，請用新版 flowhmr_ue_retarget.py 重新 render diag')
 for m_ in hand_mismatch:
@@ -2333,7 +2338,7 @@ size = {'definition': 'weapon length / ground-to-head-joint height (source: Flow
 # A hand within 10% of an end cannot tell a weapon held at its end from one whose end is hidden (火槍 session 2026-11-18,
 # 雜賀 AimCritical: the stock behind the cheek gave 6%); it is not judged. A katana's hilt end shows past the hand.
 _grip_inside = len(_sg) >= 10 and 0.10 <= float(np.median(_sg)) <= 0.90
-_PAINTED_BLADE = _hero_weapon(a.hero) in ('katana', 'nodachi', 'tanto') and (a.prop_color is not None or bool(_COLORS.get('shaft')))
+_PAINTED_BLADE = CLIP_BLADE and (a.prop_color is not None or bool(_COLORS.get('shaft')))
 if len(_lens) >= 3 and SRC_HEAD and HERO_HEAD:
     size['source_len_m'] = round(float(np.percentile(_lens, 90)), 3)
     size['source_ratio'] = round(size['source_len_m'] / SRC_HEAD, 3)
