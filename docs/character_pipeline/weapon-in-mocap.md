@@ -8,13 +8,13 @@
 
 本輪結束時的狀態。細節見各英雄小節；「交付」＝四項全過（逐格、身體、大小與握點、不抖）＋ lhcmp ＋ HBFF 無此片條目＋ omfue commit ＋遊戲有綁定在播。
 
-### 交付 37 支（`target/驗收影片/武器動補/`）
+### 交付 38 支（`target/驗收影片/武器動補/`）
 - 玉子（2）：Attack、Idle。
 - 佐佐木小次郎（5）：Attack3（即夢 J2 單手版）、Cast、Critical3（即夢 J3）、Hit、Idle。
 - 伊達政宗（4，火槍 gun 槽借雜賀片）：Saika_Attack、Saika_Attack3、Saika_Critical、Saika_Idle。
 - 本多忠勝（6）：Attack、Attack3、Cast、Critical（LEFT_WRIST_FIT，c3c02ba3）、Critical2、Idle（SMOOTH_PASSES，359a5643）。
 - 真田幸村（2）：Hit、Idle（SMOOTH_PASSES＋REACH_ON）。
-- 雜賀孫市（17）：AimAttack、AimCritical、AimIdle、Attack、Attack2（即夢重拍，2026-11-21 綁定 attack_2）、Attack3、Cast、Critical、Critical2（即夢第三批，2026-11-21 綁定 critical_2）、Death、Hit、Idle、SaikaCorps、SniperMode、StageAttack、StageIdle、StageVolley。
+- 雜賀孫市（18）：AimAttack、AimCritical、AimIdle、Attack、Attack2（即夢重拍，2026-11-21 綁定 attack_2）、Attack3、Cast、Critical、Critical2（即夢第三批，2026-11-21 綁定 critical_2）、Critical3（即夢第三批 J2，2026-11-21 綁定 critical_3）、Death、Hit、Idle、SaikaCorps、SniperMode、StageAttack、StageIdle、StageVolley。
 - 村上義清（1）：Idle（追蹤 31e13e77＋檢查器 2bda7da9）。
 
 ### 檢查通過但遊戲沒播（不算交付，`target/flowhmr/未過驗收/已過未綁定/`）
@@ -52,7 +52,7 @@
     - 建議：之後這幾支若能解決左手握法，就把它們加進 CAM_CONSTRAINED（逐片設定，不影響其他片），再照交付定義走。新拍的即夢或 Grok 片，追蹤後先跑 `scripts/flowhmr_cam_audit.py <clip> ...`（只讀追蹤檔，不改任何東西）。建議只看俯仰角，高度只當參考，因為已交付的村上 Idle 高度 0.14 也在範圍外：|俯仰角| ≤ 20° 是 OK；20～30° 是 CHECK，要看原片；超過 30° 是 CONSTRAIN，原片是平視時就加進 CAM_CONSTRAINED。用已交付的 36 支跑過（共 32 支不同的片，伊達 4 支借雜賀的片）：25 支 OK、7 支 CHECK（雜賀 Critical −26.4°、玉子 Idle −26.4°、雜賀 Attack2 −25.7°、AimCritical −25.6°、本多 Critical2 −22.2°、雜賀 Death 21.9°、AimAttack −21.3°），沒有任何一支被建議 CONSTRAIN。失敗的 4 支裡，小島 AttackJ（−50.6°）、村上 AttackJ（−36.4°）是 CONSTRAIN；小島 IdleJ（26.0°）、MightyStrikeJ（23.9°）只是 CHECK。它們的俯仰角和通過的已交付片重疊，單靠俯仰角分不出來，要看原片判斷。
 - **佐佐木**：FlyingSwallow、Critical2、SwallowNest 原片雙手握刀或刀正對鏡頭；即夢單手重拍兩輪（J、J2）都沒過（即夢會自己加刀光；J2 剩右肘、正對鏡頭、橫掃殘影）。
 - **長槍**：真田 FlameFangs、真田 Attack3、本多 Strongest（Q 版手臂短，上臂方向與雙手間距對不上原片）；真田 Attack2（原片中途換手，重拍 8 次未成）；本多 Attack3 維持 11-15 版。
-- **火槍**：雜賀 Critical3（即夢兩批都沒過，見雜賀小節）。Attack2、Critical2 已用即夢重拍交付。
+- **火槍**：無。Attack2、Critical2、Critical3 已用即夢重拍交付。
 - **服部半藏短刀**（Idle、Attack、Move）：即夢三輪（J、J2、J3）拍出的刀都是頭高的 0.42～0.6 倍，約 61～70 cm，遠超設定的短刀（35 cm，頭高約 0.24 倍）；而且有兩輪照搬了佐佐木的參考圖，連人物都換成佐佐木那張的灰衣男子。2026-11-21 巡檢判定記為已知限制、不再重拍，細節見第 5 節「服部半藏」。
 
 ### 待使用者決定
@@ -798,7 +798,12 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
     - HBFF：build-only 後（OmGenerated、OmEditor 11-21 13:16，OmEditor 原始碼 11-21 01:11；OmRuntime 11-19 22:08，原始碼 11-19 21:44），快照 `target/ue-run/33dc451d10c2d73a`，HeroBodyFacesFront、AttackClipVariants、TwoHandGrip 等 6 項全過，Critical2 有 84 筆樣本。
     - omfue 618da394（Critical2 兩個資產＋OmGenerated）。影片 `target/驗收影片/武器動補/雜賀孫市_Critical2.mp4`。
     - 注意：原片衝刺段在第 22 格前，只裁頭尾時被裁掉，這支從跪姿開始，遊戲裡由站姿待機直接接到跪姿。
-  - **Critical3J2**：逐格 19/21，第 0～39 格「視角下通過＋畫面不一致」13 格，超過 1/3。追蹤量到槍平舉（2～6°，和原片一致），但檢查器自己在畫面上找的槍線偏了 15～27°。是檢查器找槍線的問題，不在核准範圍內，記為已知限制；要不要修由巡檢決定。顏色條目已移除。
+  - **Critical3J2（2026-11-21 交付）**：原本逐格 19/21，第 0～39 格「視角下通過＋畫面不一致」13 格，超過 1/3：追蹤量到槍平舉（2～6°，和原片一致），但檢查器在畫面上找的槍線偏了 15～27°。B 修檢查器（16b67128，塗色的粗槍管被當成粗木頭濾掉時改用整塊塗色區找線）後，預設門檻 20/21、只剩第 27 格「只在 FlowHMR 視角下通過」（人工確認 1/21），片段判定通過。
+    - 顏色條目 `Fh_SaikaMagoichi_Critical3`：shaft [30,60,80,255,40,255]、tip [140,175,120,255,60,255]。只裁頭尾、不變速，取原片第 33～93 格（61 格），對準格 66，從待機融入 8 格（預設）。改成正式片名 `Fh_SaikaMagoichi_Critical3`，舊檔移到 `target/flowhmr/old-takes/saika-2026-11-21-c3-old/`。
+    - styles／綁定（協調者 e23204e6）：SLOT_WINDOW 33～93、NO_TRIM、RETIME_SLOT false、FACE_FRAME_SLOT 66，拿掉舊片的 STRIKE_TURN_TRIM critical_3=84；雜賀 extra 加 critical_3（0.9／1.1／0.35／1.75）。
+    - lhcmp：61/61 key，位置最大差 0.0061 cm，旋轉最大差 0.034°。
+    - HBFF：build-only 後（OmGenerated 11-21 16:15，原始碼 16:13；OmEditor 11-21 13:16；OmRuntime 11-19 22:08），快照 `target/ue-run/6ee57e58cea9e08d`，HeroBodyFacesFront、AttackClipVariants、TwoHandGrip、NativeHeroAnimationLifecycle、NativeHeroPresentation 通過，critical_3 有 84 筆樣本。NativeHeroEquipment 失敗在服部短刀長度 0.21（047633c8），和雜賀無關。
+    - omfue aec1ac8c（Critical3 兩個資產；OmGenerated 的 critical_3 綁定和服部短刀一起重產，未在這次 commit）。影片 `target/驗收影片/武器動補/雜賀孫市_Critical3.mp4`。
 
 ### 本多忠勝、真田幸村（2026-11-18，長槍，spear-mocap session）
 - **槍長與握點**：
