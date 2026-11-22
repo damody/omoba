@@ -695,5 +695,19 @@
  "Fh_DateMasamune_GunAttackG3F": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
  "Fh_DateMasamune_GunAttack2G3F": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
  "Fh_DateMasamune_GunCritical3G3F": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
- "Fh_DateMasamune_GunRunG3F": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]}
+ "Fh_DateMasamune_GunRunG3F": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_MurakamiYoshikiyo_AttackK": {"shaft": [[20, 38, 110, 255, 120, 255], [124, 146, 90, 255, 90, 255]], "tip": [148, 170, 110, 255, 110, 255], "edge_bands": [[20, 38, 110, 255, 120, 255], [124, 146, 90, 255, 90, 255]]},
+ "Fh_MurakamiYoshikiyo_Attack2K": {"shaft": [[20, 38, 110, 255, 120, 255], [124, 146, 90, 255, 90, 255]], "tip": [148, 170, 110, 255, 110, 255], "edge_bands": [[20, 38, 110, 255, 120, 255], [124, 146, 90, 255, 90, 255]]},
+ "Fh_MurakamiYoshikiyo_Attack3K": {"shaft": [[20, 38, 110, 255, 120, 255], [124, 146, 90, 255, 90, 255]], "tip": [148, 170, 110, 255, 110, 255], "edge_bands": [[20, 38, 110, 255, 120, 255], [124, 146, 90, 255, 90, 255]]},
+ "Fh_MurakamiYoshikiyo_CriticalK": {"shaft": [[20, 38, 110, 255, 120, 255], [124, 146, 90, 255, 90, 255]], "tip": [148, 170, 110, 255, 110, 255], "edge_bands": [[20, 38, 110, 255, 120, 255], [124, 146, 90, 255, 90, 255]]},
+ "Fh_MurakamiYoshikiyo_Critical2K": {"shaft": [[20, 38, 110, 255, 120, 255], [124, 146, 90, 255, 90, 255]], "tip": [148, 170, 110, 255, 110, 255], "edge_bands": [[20, 38, 110, 255, 120, 255], [124, 146, 90, 255, 90, 255]]},
+ "Fh_MurakamiYoshikiyo_Critical3K": {"shaft": [[20, 38, 110, 255, 120, 255], [124, 146, 90, 255, 90, 255]], "tip": [148, 170, 110, 255, 110, 255], "edge_bands": [[20, 38, 110, 255, 120, 255], [124, 146, 90, 255, 90, 255]]},
+ "Fh_MurakamiYoshikiyo_Idle6K": {"shaft": [[20, 38, 110, 255, 120, 255], [124, 146, 90, 255, 90, 255]], "tip": [148, 170, 110, 255, 110, 255], "edge_bands": [[20, 38, 110, 255, 120, 255], [124, 146, 90, 255, 90, 255]]},
+ "Fh_MurakamiYoshikiyo_Idle10K": {"shaft": [[20, 38, 110, 255, 120, 255], [124, 146, 90, 255, 90, 255]], "tip": [148, 170, 110, 255, 110, 255], "edge_bands": [[20, 38, 110, 255, 120, 255], [124, 146, 90, 255, 90, 255]]},
+ "Fh_SanadaYukimura_AttackY3": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_SanadaYukimura_Attack2Y3": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_SanadaYukimura_Attack3Y3": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_SanadaYukimura_CriticalY3": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_SanadaYukimura_Critical2Y3": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_SanadaYukimura_Critical3Y3": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]}
 }
