@@ -155,3 +155,7 @@
 | 2 | 03:26 | Fh_DateMasamune_GunAttack2G3（手臂伸直斜下、腰際射擊） | 6 | 成功生成；中段槍直直朝下 |
 | 3 | 03:27 | Fh_DateMasamune_GunCritical3G3（高舉 45° 重射） | 6 | 成功生成；舉高時手臂彎起、槍豎在頭旁 |
 | 4 | 03:27 | Fh_DateMasamune_GunRunG3（原地小跑） | 6 | 成功生成；原地高抬腿，位置穩定 |
+| 5 | 04:19 | Fh_DateMasamune_GunRunG4（要求從右跑到左、鏡頭固定） | 6 | 成功生成；仍拍成走路，鏡頭仍跟拍 |
+| 6 | 04:20 | date_dual_ref_back20.png（改圖：攝影機往背側轉約 20°） | — | 不用：變成面朝右的 3/4 背面，背對鏡頭超過規則 |
+
+第三批結果（6/12 次，B 11-23 收尾）：GunRunG3F 逐格過但遊戲步速只有 Jog 的 30%，不綁；GunAttackG3F、GunAttack2G3F 角度全對但只在部分視角通過超過 1/3；GunCritical3G3F 9/32；GunRunG4F 37/40。gun_attack、gun_critical_3、gun_move 記為已知限制（weapon-in-mocap.md 伊達一手刀一手槍一節），剩下 6 次不用。
