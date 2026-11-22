@@ -712,6 +712,22 @@ retarget 前設 `OM_TWOHAND_SHOULDER_MODE=ns50`，7 支結果 json 的 two_hand_
 - ns50 讓右上臂不再被甩高，但淺井的身體不符主要在左臂（左前臂方向、兩手距離），所以沒有一支因此過關；Attack3、Critical 的左手更容易離開刀柄。
 - 結果 json 在同一個資料夾（已被 ns50 結果覆蓋），上一節的結果備份在 `target/flowhmr/land/katana2h-dev/old_j3b/`，跑法 `ns50.sh`、紀錄 `ns50.txt`。
 
+#### 2026-11-23：淺井長政動作組第一輪（B 派工、協調者決定；Grok 11 次，停拍）
+- **原片**：從舊 Idle 第一格改圖成雙手中段架式（紅手套右手在刀鐔、藍手套左手在柄尾、綠刀洋紅刀尖、正側面朝左、**不深蹲**），拍 10 支：AttackG、Attack2G、Attack3G、CriticalG、Critical2G、Critical3G、CastG、IdleG、Idle6G、Idle10G（walk 不拍，見伊達一節）。片與結果在 `target/flowhmr/land/asai-set/`，逐格在 `target/驗收影片/持刀診斷/淺井長政/逐格檢查_動作組/`；長度只記錄（SIZE_RECORD_ONLY 65342a07），追蹤都沒用限制相機。
+- **結果：10 支都沒過，主因全是左臂身體不符。**
+
+| 片 | 逐格 | 身體不符 | 其他 |
+|---|---|---|---|
+| IdleG | 40/40 | 40/40 | — |
+| Idle6G／Idle10G | 41/41、81/81（頭尾 30 格不判） | 中段全部 | — |
+| CastG | 41/41 | 37 | 只在部分視角通過 28 格 |
+| AttackG／Attack2G／Attack3G | 9/13、6/13、11/13 | 10、11、10 | 失敗格、刃面二次差 33～37° |
+| CriticalG／Critical2G／Critical3G | 14/21、16/21、15/21 | 10、13、16 | 失敗格、未確認格 |
+
+- 不符的部位幾乎只有左臂：左肘遊戲約 139°（伸直）、原片約 82°；兩手距離遊戲 0.18 m、原片 0.23 m；左前臂方向差約 50°。膝、髖、肩線都在門檻內，不深蹲的站姿有效。
+- **左腕貼合試驗無效**（B 建議，長槍組的作法；live `OM_TWOHAND_WRIST_REACH=1 OM_TWOHAND_SRC_POLE=1`，等同 styles LEFT_WRIST_FIT，再加 `OM_TWOHAND_REACH_MATCH=1`）：IdleG、CastG 的 `two_hand_wrist_reach_moved` 都是 0，左肘仍 139° 對 82°，身體不符 40/40、39/41 不變。這個修法只把左拳沿刀柄往肩膀方向移，雙手刀的左拳本來就緊貼右拳（near），沒有空間可移。私人輸出 `asai-set/wfit/`、`wfit_rm/`。
+- **已知限制**：雙手刀片左臂伸直，遊戲刀柄較短，等使用者決定左臂判定規則。10 支原片與流程結果保留，規則定了可直接重跑檢查（IdleG、Idle6G、Idle10G、CastG 的武器角度已全對）。
+
 #### 2026-11-23：伊達一手刀一手槍 gun 組（B 派工，使用者「一手拿槍一手拿刀，平時用刀砍人，開大時用槍攻擊人」）
 - **遊戲端**（omfue 19efd180、主 repo ed9fd03a）：伊達右手刀不變，左手一直拿燧發槍（weapon_flintlock，visuals sets.gun offhand → weapon_l 附件，平時與開大都顯示）；開大期間槍口、刀光改從左手槍出（OmAnimatedUnitActor FindNativeHeldWeapon）。flowhmr_clip.lua 的左手 along=fingers 握法與遊戲一致；手槍類追蹤改用 gun（b70fc2e0）。
 - **原片拍法**：Grok 從 `target/flowhmr/land/date-dual/date_dual_ref3.png`（正側面、面朝畫面左方、藍手套持槍伸前、紅手套垂刀）生成。**Grok 畫的是左右相反的身體**：面朝左卻是右側（持刀的紅手）靠近鏡頭，FlowHMR 因此把持槍臂判成右手（不翻轉時遊戲變成空手伸出，鏡像後手套左右對不上）。**所以原片一律先水平翻轉**（片名加 F）：翻轉後面朝右、近鏡頭的右手持刀、遠側的左手持槍伸前，解剖上一致。並排影片的整支片註記寫「原片已水平翻轉」。3/4 側面試拍（GunIdleG）不可用：FlowHMR 把槍臂估成朝鏡頭，逐格 2/41。

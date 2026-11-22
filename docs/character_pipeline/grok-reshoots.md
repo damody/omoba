@@ -182,3 +182,23 @@
 | 6 | 04:20 | date_dual_ref_back20.png（改圖：攝影機往背側轉約 20°） | — | 不用：變成面朝右的 3/4 背面，背對鏡頭超過規則 |
 
 第三批結果（6/12 次，B 11-23 收尾）：GunRunG3F 逐格過但遊戲步速只有 Jog 的 30%，不綁；GunAttackG3F、GunAttack2G3F 角度全對但只在部分視角通過超過 1/3；GunCritical3G3F 9/32；GunRunG4F 37/40。gun_attack、gun_critical_3、gun_move 記為已知限制（weapon-in-mocap.md 伊達一手刀一手槍一節），剩下 6 次不用。
+
+## 2026-11-23 淺井長政動作組（B 派工、協調者決定，每批最多 12 次）
+
+規格：attack×3、critical×3、cast 原片 2 秒（遊戲照現行 retime）；idle 4 秒循環；idle_2 6 秒、idle_3 10 秒頭尾各 30 格混回 idle 不判；walk 先不拍（Grok 拍成走路並跟拍，見伊達一節）。第一格 `target/flowhmr/land/asai-set/asai_ref.png`：從舊 Idle 第一格改圖，雙手中段架式（紅手套右手在刀鐔、藍手套左手在柄尾）、綠刀洋紅刀尖、正側面朝左、不深蹲（舊片身體不符多在深蹲大跨步）。提示詞在 `asai-set/set/`。
+
+| # | 時間 | 片名 | 秒數設定 | 結果 |
+|---|---|---|---|---|
+| 1 | 05:12 | asai_ref.png（改圖） | — | 可用 |
+| 2 | 05:13 | Fh_AsaiNagamasa_AttackG（正面劈） | 6 | 成功生成 |
+| 3 | 05:13 | Fh_AsaiNagamasa_Attack2G（斜劈） | 6 | 成功生成 |
+| 4 | 05:14 | Fh_AsaiNagamasa_Attack3G（突刺） | 6 | 成功生成；突刺幅度小 |
+| 5 | 05:15 | Fh_AsaiNagamasa_CriticalG（大上段重劈） | 6 | 成功生成；動作出現晚、幅度小 |
+| 6 | 05:15 | Fh_AsaiNagamasa_Critical2G（逆斜上撩） | 6 | 成功生成 |
+| 7 | 05:16 | Fh_AsaiNagamasa_Critical3G（二連斬） | 6 | 成功生成 |
+| 8 | 05:17 | Fh_AsaiNagamasa_CastG（刀豎臉前凝神） | 6 | 成功生成 |
+| 9 | 05:18 | Fh_AsaiNagamasa_IdleG | 6 | 成功生成；穩定 |
+| 10 | 05:19 | Fh_AsaiNagamasa_Idle6G | 6 | 成功生成 |
+| 11 | 05:19 | Fh_AsaiNagamasa_Idle10G | 10 | 成功生成 |
+
+淺井第一批結果（11/12 次，停拍）：10 支都沒過，主因是雙手刀左臂伸直（遊戲刀柄較短），左腕貼合試驗無效，記為已知限制（weapon-in-mocap.md 淺井動作組一節）。剩下 1 次不用。
