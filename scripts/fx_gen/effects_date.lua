@@ -377,25 +377,53 @@ return function(E)
   end
 
   -- -----------------------------------------------------------------------------------------------------------------
-  -- `b04t_gun_model` (the 種子島 status while he holds the matchlock, 28-36 s). Strength 1, half a minute on him: the
-  -- lit match cord — a small ember breathing at his hands, a thin wisp of smoke and a spark now and then.
+  -- `b04t_gun_model` (the 種子島 status while he holds the gun, 28-36 s). Strength 1-2, half a minute on him.
+  -- f1 (2026-11-23, 巡檢: 伊達 holds a flintlock in his left hand at all times, katana2h): a flintlock has no lit cord,
+  -- so the match-cord ember and tongues are gone. The system sits on the gun itself: MuzzleAt names where the muzzle
+  -- is drawn (LOCK_TO_MUZZLE ahead of the lock, which is the system's origin), and the front end hangs a status that
+  -- declares it on the held weapon (OmUnitActor status cues), turned along the barrel, so it follows his hand. With no
+  -- weapon in hand it stays on the unit as before. What it shows: the pan flashing once as he takes the gun up (the
+  -- status's peak), then flint on steel — a few hard white-gold sparks off the lock every 1.6 s — a faint warm glint
+  -- at the pan and a thin wisp of light grey smoke. No dark layer (7.6 第 8 條).
+  -- NOTE for every status effect: declaring `Position MuzzleAt` on a status system means "hang me on the held weapon"
+  -- (acceptance-b121 3). Do not declare it on a status for any other reason, or it moves onto his weapon.
+  local LOCK_TO_MUZZLE = 26 -- hero cm from the lock to the muzzle (f1 recording: 40 put the glint on the stock, behind the lock)
   E.b04t_matchlock = function(_)
+    local SPARK = { 3.0, 2.2, 1.1 } -- flint spark: white-gold, hotter than his orange fire
     return L.system({
       name = "NS_gen_b04t_matchlock",
-      comment = "B04 種子島 status (redesign 2026-11-13): ember of the match cord breathing at his hands, thin smoke wisp, a spark now and then; loops.",
-      props = { "Color Tint = (1.0, 0.45, 0.1, 1.0)" },
+      comment = "B04 種子島 status (f1 2026-11-23, flintlock): on the held gun; pan flash once, flint sparks every 1.6 s, a faint glint at the pan, a thin wisp; loops.",
+      props = { "Color Tint = (1.0, 0.45, 0.1, 1.0)", ("Position MuzzleAt = (%s, 0.0, 0.0)"):format(L.num(LOCK_TO_MUZZLE)) },
       loop = "Infinite", dur = 1.0,
-      bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 340.0)",
+      bounds = "box(-300.0, -300.0, -200.0, 300.0, 300.0, 300.0)",
       emitters = {
-        F.shape({ name = "NE_Ember", comment = "Ember 50 cm at the gun lock, breathing (review 2026-11-15: at 105 it read as a glowing eye).", material = "gen_shape_glow", life = 0.3, rate = 6, loop = "Infinite", z = 55,
-          camera = 40, from = 18, to = 14, color = rgb(FIRE, "0.35 + 0.25 * " .. F.PULSE) }), -- r10: 50 cm read as his belly glowing; r16 (acceptance-date-r16 5: still a lump of ember at his waist): 18 cm, dimmer
-        tongues({ name = "NE_Cord", comment = "4 small flame tongues a second off the lit cord.", rate = 4, loop = "Infinite", life = { 0.25, 0.35 }, z = 55, up = 90, from = 40, to = 15 }), -- r8 review: a status is not turned with him (method 4): no x
-        L.emitter({ name = "NE_Wisp", comment = "2 thin smoke wisps a second rising from the cord.", material = "gen_alice_smoke", life = { 0.9, 1.2 }, rate = 2, loop = "Infinite",
-          sort = -1, spawn = { L.pos(0, 0, 65), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 90.0));", SPIN },
-          update = { F.noise(60, 2), F.SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(25.0, 80.0, Particles.NormalizedAge) * %s };"):format(L.S),
-            L.color("float4(0.55, 0.52, 0.5, 0.3 * " .. F.PULSE .. ")") } }),
-        F.fling({ material = "gen_shape_glow", tumble = 1, name = "NE_Sparks", comment = "3 sparks a second off the cord.", rate = 3, loop = "Infinite", z = 110, radius = 8, speed = { 60, 160 }, up = 120, drag = 2.0,
-          life = { 0.2, 0.35 }, size = { 8, 8 }, color = rgb({ 4.0, 1.4, 0.2 }, F.FADE), camera = 40 }),
+        -- The peak (7.6 第 2 條: a status's first moment has its own peak): the priming pan flashing as he takes the gun up.
+        F.flare({ name = "NE_PanFlash", comment = "Pan flash once, rays 45 cm in his orange, 0.12 s.", x = 0, z = 0, size = 45, color = { 1.6, 0.6, 0.1 }, life = 0.12, camera = 25 }),
+        F.shape({ name = "NE_PanCore", comment = "White-hot core 10 cm (20 % of the flash), 2 frames.", material = "gen_shape_glow", count = 1, life = 0.07, z = 0, camera = 26,
+          from = 10, to = 8, color = rgb(HOT, F.FADE) }),
+        L.emitter({ name = "NE_PanPuff", comment = "3 puffs of light grey powder smoke from the pan flash, drifting up.", material = "gen_alice_smoke", life = { 0.6, 0.8 }, count = 3,
+          world = true, sort = -1, spawn = { L.pos(0, 0, 0), sphere(5), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 70.0));", SPIN },
+          update = { "Drag(UseLinearDrag = true, Drag = 2.0, IgnoreMass = true);", F.noise(60, 3), F.SOLVE,
+            ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(20.0, 70.0, Particles.NormalizedAge) * %s };"):format(L.S),
+            L.color("float4(0.82, 0.8, 0.77, 0.42 * " .. F.PULSE .. ")") } }),
+        -- Flint on steel: a few hard sparks every 1.6 s, flung up and forward off the lock, falling (world: they stay behind).
+        F.fling({ name = "NE_Strike", comment = "7 flint sparks every 1.6 s off the lock, velocity streaks, falling (f2: f1's 5 at 2.5 x 11 cm were hairlines at 1:1).", count = 7, at = 0.5, loop = "Infinite", dur = 1.6,
+          x = 2, z = 3, radius = 2, speed = { 140, 280 }, up = 100, drag = 1.5, gravity = 380, life = { 0.2, 0.32 }, size = { 3.5, 15 },
+          color = rgb(SPARK, F.FADE), camera = 30, world = true }),
+        F.shape({ name = "NE_StrikeGlint", comment = "A 12 cm glint with each strike, 2 frames.", material = "gen_shape_glow", count = 1, at = 0.5, loop = "Infinite", dur = 1.6,
+          life = 0.07, x = 2, z = 3, camera = 28, from = 12, to = 8, color = rgb(SPARK, F.FADE, 0.8) }),
+        L.emitter({ name = "NE_StrikePuff", comment = "2 small light grey puffs off the pan with each strike (f2: the strike reads at 1:1).", material = "gen_alice_smoke", life = { 0.45, 0.6 }, count = 2,
+          at = 0.52, loop = "Infinite", dur = 1.6, world = true, sort = -1, spawn = { L.pos(2, 0, 3), sphere(3), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 60.0));", SPIN },
+          update = { "Drag(UseLinearDrag = true, Drag = 2.0, IgnoreMass = true);", F.noise(50, 3), F.SOLVE,
+            ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(14.0, 40.0, Particles.NormalizedAge) * %s };"):format(L.S),
+            L.color("float4(0.82, 0.8, 0.77, 0.38 * " .. F.PULSE .. ")") } }),
+        -- Ready: a faint warm glint at the pan, breathing; small enough not to read as an ember.
+        F.shape({ name = "NE_Glint", comment = "Faint warm glint 9 cm at the pan, breathing.", material = "gen_shape_glow", life = 0.4, rate = 4, loop = "Infinite", z = 1,
+          camera = 24, from = 9, to = 7, color = rgb(FIRE, "0.22 + 0.12 * " .. F.PULSE) }),
+        L.emitter({ name = "NE_Wisp", comment = "1.5 thin light grey wisps a second off the pan (world: they trail as he moves).", material = "gen_alice_smoke", life = { 0.8, 1.1 }, rate = 1.5, loop = "Infinite",
+          world = true, sort = -1, spawn = { L.pos(0, 0, 2), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 80.0));", SPIN },
+          update = { F.noise(50, 2), F.SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(12.0, 45.0, Particles.NormalizedAge) * %s };"):format(L.S),
+            L.color("float4(0.78, 0.76, 0.73, 0.28 * " .. F.PULSE .. ")") } }),
       },
     })
   end
