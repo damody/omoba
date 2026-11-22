@@ -306,7 +306,9 @@ end
 -- frame, the grip point (grip, 0, center_z) in it; the translation and rotation the attachment takes.
 local function placed(w,s)
   local gx=w.grip*100
-  if w.along=='fingers'then return {0,-7+s*gx,-s*w.center_z},{0,-90,0}
+  -- hand_l: turned over about its length, as the game's grip_transform (伊達政宗's left-hand gun, 使用者 2026-11-23).
+  if w.along=='fingers'and w.hand=='hand_l'then return {0,-7+s*gx,s*w.center_z},{0,-90,180}
+  elseif w.along=='fingers'then return {0,-7+s*gx,-s*w.center_z},{0,-90,0}
   -- twist: the weapon turned about the fingers through the grip point (moba_tripo_hero_visuals.lua grip_transform).
   elseif w.twist then
     local pitch=(w.hand=='hand_r' and 90 or -90)+w.twist;local c,sn=math.cos(math.rad(pitch)),math.sin(math.rad(pitch))

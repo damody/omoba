@@ -149,7 +149,9 @@ return function(ctx)
     saika_magoichi={mesh='weapon_matchlock',hand='hand_r',length=0.44,grip=-0.09,center_z=13.3,along='fingers'},
     -- sets: a slot set's own weapon (attachment <set>_weapon), worn by the held one while the set plays.
     date_masamune={mesh='weapon_katana',hand='hand_r',length=0.46,grip=-0.27,center_z=6.0,roll=180,
-      sets={gun={mesh='weapon_matchlock',hand='hand_r',length=0.40,grip=-0.09,center_z=13.3,along='fingers'}}},
+      -- 使用者 2026-11-23「要一手拿槍一手拿刀，平時用刀砍人，開大時用槍攻擊人」: the gun (a one-handed flintlock, the
+      -- grip of 濃姬's) is held in the left hand all the time (weapon_l); 種子島's gun clips fire it.
+      sets={gun={mesh='weapon_flintlock',hand='hand_l',length=0.32,grip=-0.32,center_z=20,along='fingers',offhand=true}}},
     asai_nagamasa={mesh='weapon_katana',hand='hand_r',length=0.42,grip=-0.27,center_z=6.0,roll=180},
     murakami_yoshikiyo={mesh='weapon_war_axe',hand='hand_r',length=0.47,grip=-0.2,center_z=20.4,material={slot='tripo_mat_a262ff90',variant='bright'}},
     honda_tadakatsu={mesh='weapon_tonbokiri',hand='hand_r',length=1.09,grip=-0.09,center_z=3.3,material={slot='tripo_mat_c3c8b4ec',variant='bright'}},
@@ -188,7 +190,7 @@ return function(ctx)
   -- A katana keeps its hilt: its drawn mesh is weapon_katana_<hero> (omfue SourceArt TripoStaticV1, blade only lengthened
   -- by target/flowhmr/land/weapon-size/make_long2.py so the whole is this length at the motion's scale); changing a
   -- katana's number needs that mesh rebuilt. Guns, spears and the bow grow whole.
-  local drawn_length={saika_magoichi=1.0,['date_masamune:gun']=1.0,honda_tadakatsu=2.2,maeda_keiji=2.2,sanada_yukimura=1.7,
+  local drawn_length={saika_magoichi=1.0,honda_tadakatsu=2.2,maeda_keiji=2.2,sanada_yukimura=1.7,
     maeda_toshiie=1.7,asai_nagamasa=0.95,date_masamune=0.95,sasaki_kojiro=1.15,tokugawa_ieyasu=0.95,yamagata_masakage=0.95,
     uesugi_kenshin=0.95,tamako=0.9,murakami_yoshikiyo=1.1,okuma_tomohide=1.1,kojima_sadaoki=1.1,shimazu_yoshihiro=1.25}
   local katana_hilt_kept={asai_nagamasa=true,date_masamune=true,sasaki_kojiro=true,tokugawa_ieyasu=true,yamagata_masakage=true,uesugi_kenshin=true}
@@ -206,7 +208,11 @@ return function(ctx)
   local function grip_transform(w)
     local s,gx=w.length,w.grip*100
     -- Along the fingers (-Y): yaw -90 maps the weapon's X onto -Y; the grip point lands in the palm.
-    if w.along=='fingers'then return {palm[1],palm[2]+s*gx,palm[3]-s*w.center_z},{0,-90,0}end
+    -- hand_l: its bar axis is the right's reversed, so the weapon turns over about its length (濃姬's weapon_l).
+    if w.along=='fingers'then
+      if w.hand=='hand_l'then return {palm[1],palm[2]+s*gx,palm[3]+s*w.center_z},{0,-90,180}end
+      return {palm[1],palm[2]+s*gx,palm[3]-s*w.center_z},{0,-90,0}
+    end
     -- roll=180 turns the weapon about its own X (the line through the fist) before it is laid in the hand.
     local r=w.roll==180 and -1 or 1
     -- twist (degrees, added to the pitch) turns the weapon about the fingers, through the grip point: a rig whose knuckle line
@@ -367,14 +373,17 @@ return function(ctx)
         profile.attachments[1].material_slots={[weapon.material.slot]='/Game/Omoba/Structures/TripoStaticVariantsV1/'..weapon.mesh..'/'..name..'.'..name}
       end
     end
-    -- A slot set's weapon (AOmAnimatedUnitActor::ShowNativeWeaponLook): on the same hand, its own grip.
+    -- A slot set's weapon (AOmAnimatedUnitActor::ShowNativeWeaponLook): on the same hand, its own grip. offhand: held in
+    -- the other hand all the time (weapon_l), and the set's shots leave from it (AOmAnimatedUnitActor held weapon).
     if weapon and weapon.sets then
       local names={};for set in pairs(weapon.sets)do names[#names+1]=set end;table.sort(names)
       for _,set in ipairs(names)do
-        local w=weapon.sets[set];assert(w.hand==weapon.hand,hero_id..' '..set..': a set weapon stays in the same hand')
+        local w=weapon.sets[set]
+        if w.offhand then assert(w.hand~=weapon.hand,hero_id..' '..set..': an offhand weapon is in the other hand')
+        else assert(w.hand==weapon.hand,hero_id..' '..set..': a set weapon stays in the same hand')end
         local mesh,shown=drawn(hero_id..':'..set,w)
         local translation,rotation=grip_transform(shown)
-        profile.attachments[#profile.attachments+1]={id=set..'_weapon',bone=w.hand,
+        profile.attachments[#profile.attachments+1]={id=w.offhand and 'weapon_l' or set..'_weapon',bone=w.hand,
           mesh_asset=mesh,scale=shown.length,
           translation_cm=translation,rotation_deg=rotation,normalize_reference_bone_scale=true}
       end
