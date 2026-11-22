@@ -23,7 +23,9 @@ return function(ctx)
         -- upright barrel (特效驗收 r12). Saika's gun stance holds it level from the cast on (2026-11-15).
         -- 種子島 (b04t_gun, 2026-11-13 巡檢): Saika's matchlock set and his gun (weapons gun_weapon) while it lasts.
         -- Not his second attack: on Date's arms its shot faces 69 degrees off the front (HeroBodyFacesFront).
-        gun_idle={'Fh_SaikaMagoichi_Idle',true},gun_move={'Jog_Fwd_Loop',true},gun_attack={'Fh_SaikaMagoichi_Attack',false,0.45,0.65},gun_attack_3={'Fh_SaikaMagoichi_Attack3',false,0.45,0.65},gun_critical={'Fh_SaikaMagoichi_Critical',false,0.9,1.1,0.35,1.75},
+        -- 伊達自己的一手刀一手槍片（使用者 2026-11-23，Grok 原片水平翻轉 *F）：gun_idle／gun_attack_3／gun_critical／gun_critical_2。
+        -- gun_attack、gun_critical_3 還沒過驗收，暫用雜賀的片；gun_move 原地小跑的遊戲步速只有 Jog 的 30%，暫用 Jog。
+        gun_idle={'Fh_DateMasamune_GunIdleG2F',true},gun_move={'Jog_Fwd_Loop',true},gun_attack={'Fh_SaikaMagoichi_Attack',false,0.45,0.65},gun_attack_3={'Fh_DateMasamune_GunAttack3GF',false,0.45,0.65},gun_critical={'Fh_DateMasamune_GunCriticalGF',false,0.9,1.1,0.35,1.75},gun_critical_2={'Fh_DateMasamune_GunCritical2GF',false,0.9,1.1,0.35,1.75},
         -- 種子島期間的 Q／W (2026-11-17 巡檢：變身大招期間技能換片): 暫用雜賀現有的持槍片頂替，等新片。
         ['gun_ability_b04_flame_trail_dash']={'Fh_SaikaMagoichi_Critical',false},['gun_ability_b04_fire_blast']={'Fh_SaikaMagoichi_Attack3',false}},state_slots={b04t_gun='gun_idle'}},
     -- 2026-11-15 特效驗收：attack_2、critical_2、critical_3 在開槍前後轉身、槍朝後方，不再輪流（伊達的持槍組同樣拿掉）；

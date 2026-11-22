@@ -711,6 +711,26 @@ retarget 前設 `OM_TWOHAND_SHOULDER_MODE=ns50`，7 支結果 json 的 two_hand_
 - ns50 讓右上臂不再被甩高，但淺井的身體不符主要在左臂（左前臂方向、兩手距離），所以沒有一支因此過關；Attack3、Critical 的左手更容易離開刀柄。
 - 結果 json 在同一個資料夾（已被 ns50 結果覆蓋），上一節的結果備份在 `target/flowhmr/land/katana2h-dev/old_j3b/`，跑法 `ns50.sh`、紀錄 `ns50.txt`。
 
+#### 2026-11-23：伊達一手刀一手槍 gun 組（B 派工，使用者「一手拿槍一手拿刀，平時用刀砍人，開大時用槍攻擊人」）
+- **遊戲端**（omfue 19efd180、主 repo ed9fd03a）：伊達右手刀不變，左手一直拿燧發槍（weapon_flintlock，visuals sets.gun offhand → weapon_l 附件，平時與開大都顯示）；開大期間槍口、刀光改從左手槍出（OmAnimatedUnitActor FindNativeHeldWeapon）。flowhmr_clip.lua 的左手 along=fingers 握法與遊戲一致；手槍類追蹤改用 gun（b70fc2e0）。
+- **原片拍法**：Grok 從 `target/flowhmr/land/date-dual/date_dual_ref3.png`（正側面、面朝畫面左方、藍手套持槍伸前、紅手套垂刀）生成。**Grok 畫的是左右相反的身體**：面朝左卻是右側（持刀的紅手）靠近鏡頭，FlowHMR 因此把持槍臂判成右手（不翻轉時遊戲變成空手伸出，鏡像後手套左右對不上）。**所以原片一律先水平翻轉**（片名加 F）：翻轉後面朝右、近鏡頭的右手持刀、遠側的左手持槍伸前，解剖上一致。並排影片的整支片註記寫「原片已水平翻轉」。3/4 側面試拍（GunIdleG）不可用：FlowHMR 把槍臂估成朝鏡頭，逐格 2/41。
+- **長度只記錄**：Grok 片照 11-22 規則只判角度，翻轉片都列在 styles SIZE_RECORD_ONLY。Grok 跟拍或擬合失敗的片列 CAM_CONSTRAINED（GunCriticalGF、GunCritical2GF、GunWalkGF）。
+
+| 片 | 槽 | 逐格 | 身體不符 | lhcmp | 結果 |
+|---|---|---|---|---|---|
+| GunIdleG2F | gun_idle | 37/37，最大差 7.7° | 0 | 0.003 cm／0.013° | 交付 |
+| GunAttack3GF（跨步射擊） | gun_attack_3 | 22/22，最大差 5.8° | 0 | 0.003 cm／0.013° | 交付 |
+| GunCriticalGF（瞄準重射，限制相機） | gun_critical | 23/23，最大差 5.1° | 0 | 0.003 cm／0.013° | 交付 |
+| GunCritical2GF（單膝蹲射，限制相機） | gun_critical_2 | 38/38，最大差 8.3° | 0 | 0.003 cm／0.014° | 交付 |
+| GunRunG3F（原地小跑） | gun_move | 40/40，最大差 4.6° | 0 | — | 不交付：遊戲步速 39.9 cm/s，是伊達 Jog（130.8 cm/s）的 30%，不到 85% |
+| GunAttackGF／G2F／G3F | gun_attack | 14/16、36/36、61/61 | 0 | — | 不過：只在部分視角通過 10、33、21 格，超過 1/3 |
+| GunAttack2GF／G2F／G3F | （gun_attack_2） | 22/22、3/14、35/35 | 0 | — | 不過：只在部分視角通過 17、—、24 格；G2F 多格失敗 |
+| GunCritical3GF／G2F／G3F | gun_critical_3 | 9/16、2/14、9/32 | 0 | — | 不過：槍托下砸、前刺、高舉段槍豎起或轉向鏡頭 |
+| GunWalkGF | — | 30/40（限制相機） | 2 | — | 不過：Grok 跟拍，槍一直低約 10°，6 格失敗 |
+
+- 「只在部分視角通過」的原因：遊戲角色的身體都比原片多轉向鏡頭（約 3/4），槍跟著偏向鏡頭，視角 ±20° 內就超過上限；平舉、長時間不動的攻擊片格數最多。之後試攝影機往背側偏約 20° 重拍。
+- 並排影片逐格看過（第 7a 條），槍向全部一致：`target/驗收影片/武器動補/伊達政宗_Fh_DateMasamune_<片>.mp4`。私人輸出 `target/flowhmr/land/date-dual/`（逐格 `target/驗收影片/持刀診斷/伊達政宗/逐格檢查_雙持試拍/`）。Grok 次數見 grok-reshoots.md「伊達雙持」各批。
+
 #### 2026-11-20：伊達 critical_2 出手方向（HeroBodyFacesFront 19°）
 - **原因**：伊達的 critical_2 借淺井的 Fh_AsaiNagamasa_Critical2，兩人共用同一份 bake；伊達的出手方向 19°（上限 16°），淺井 8.4°。
 - **修法**：styles aa95c36d 在 STRIKE_TURN_TRIM 加 `asai_nagamasa={critical_2=-9}`，用 flowhmr_hero_set 只重烘這一支（bake face_turn −9°），再 retarget 到兩位英雄。

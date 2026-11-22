@@ -138,3 +138,20 @@
 | 3 | 02:46 | Fh_DateMasamune_GunAttackG2（連開兩槍、後座 15°） | 6 | 成功生成；後座仍跳到垂直，收尾槍朝下 |
 | 4 | 02:47 | Fh_DateMasamune_GunAttack2G2（胸前推槍射擊） | 6 | 成功生成；大致水平 |
 | 5 | 02:47 | Fh_DateMasamune_GunCritical3G2（射擊後槍管前刺） | 6 | 成功生成；中段槍豎在臉旁 |
+
+第二批結果（5/12 次，跑完的 4 支都沒過，失敗率過半，先停拍檢討）：
+- GunWalkGF：Grok 跟拍，相機擬合 0/40；改用限制相機（CAM_CONSTRAINED）後 30/40，遊戲的槍一直比原片低約 10°，6 格失敗、角速度二次差 64。
+- GunAttackG2F：36/36 角度對，但只在部分視角通過 33 格。GunAttack2G2F：3/14。GunCritical3G2F：2/14、9 格未確認。
+- 同時期第一批：GunCriticalGF、GunCritical2GF 改用限制相機後 23/23、38/38 過關；GunAttack3GF 22/22 過關；GunAttackGF、GunAttack2GF、GunCritical3GF 只在部分視角通過的格太多。
+- 檢討：過關片的槍都在身體側面的平面內移動；沒過的有收手到胸前、前刺或前後移動，槍轉向或背離鏡頭，對視角很敏感。
+
+### 伊達雙持第三批（B 11-23：檢討後直接開，上限 12 次）
+
+提示詞改成手臂全程伸直、槍只在身體側面的平面內上下動；walk 改拍原地小跑（B 轉達服部 RunS 經驗）。第一格仍是 date_dual_ref3.png，拍完水平翻轉成 `<片名>F`。
+
+| # | 時間 | 片名 | 秒數設定 | 結果 |
+|---|---|---|---|---|
+| 1 | 03:25 | Fh_DateMasamune_GunAttackG3（平舉射擊、整臂上跳 25°） | 6 | 成功生成；手臂伸直，槍在側面平面內 |
+| 2 | 03:26 | Fh_DateMasamune_GunAttack2G3（手臂伸直斜下、腰際射擊） | 6 | 成功生成；中段槍直直朝下 |
+| 3 | 03:27 | Fh_DateMasamune_GunCritical3G3（高舉 45° 重射） | 6 | 成功生成；舉高時手臂彎起、槍豎在頭旁 |
+| 4 | 03:27 | Fh_DateMasamune_GunRunG3（原地小跑） | 6 | 成功生成；原地高抬腿，位置穩定 |
