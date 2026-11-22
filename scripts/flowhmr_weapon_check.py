@@ -178,6 +178,18 @@ def _weapon_drop(name):
     return max(nums) if nums else None
 
 
+def _clip_flag(table, name):
+    # A per-clip switch in flowhmr_styles.lua, M.<table>={Fh_...=true,...} (comments dropped).
+    txt = '\n'.join(l_.split('--', 1)[0] for l_ in STYLES_TEXT.splitlines())
+    m = re.search(r'M\.' + re.escape(table) + r'\s*=\s*\{([^}]*)\}', txt)
+    return bool(m and re.search(r'(?<![A-Za-z0-9_])' + re.escape(name) + r'\s*=\s*true', m.group(1)))
+
+
+# 武器長度只記錄（使用者 2026-11-22「改成只判角度」，Grok 生成的原片）：flowhmr_styles.lua M.SIZE_RECORD_ONLY 列出的片，
+# 武器大小照量、寫進 summary.size，但不影響過關，也不進英雄的 size_pool；握點與其他判定照舊。
+SIZE_RECORD_ONLY = _clip_flag('SIZE_RECORD_ONLY', a.name)
+
+
 # 原片武器離手不比對 (弓 session 2026-11-18, 雜賀 Death: the gun on the floor from capture frame 67, the hero's hands let go
 # of it there too but the game cannot drop it, so its direction read up to 89 degrees off and its tip reversed): from this
 # capture frame the weapon's direction, tip, hand height, holding hand and wrist are not compared; the body still is.
@@ -2454,7 +2466,7 @@ except (OSError, ValueError):
 # A clip re-shot or re-checked without a measurable length drops its old entry (火槍 session 2026-11-18: 雜賀 Cast's old
 # mirrored take, its ends read backwards, stayed in the pool after the re-shoot).
 if size['source_ratio'] is not None or a.name in _pool:
-    if size['source_ratio'] is not None:
+    if size['source_ratio'] is not None and not SIZE_RECORD_ONLY:
         _pool[a.name] = {'source_ratio': size['source_ratio'], 'frames': size['frames'], 'judged_alone': size['size_pass'] is not None,
                          'frame_ratios': [round(x / SRC_HEAD, 3) for x in _lens]}
     else:
@@ -2491,6 +2503,8 @@ _used = _game_clips(a.hero)
 # Clips of another weapon left in the pool before it was split by weapon: not this weapon's standard.
 _other_weapon = sorted(k_ for k_ in _pool if k_ != a.name and _clip_weapon(k_) != CLIP_WEAPON)
 _pool = {k_: v_ for k_, v_ in _pool.items() if k_ not in _other_weapon}
+# 長度只記錄的片（M.SIZE_RECORD_ONLY）不算英雄的基準。
+_pool = {k_: v_ for k_, v_ in _pool.items() if not _clip_flag('SIZE_RECORD_ONLY', k_)}
 _excluded = sorted(k_ for k_ in _pool if _used is not None and k_ not in _used and k_ != a.name)
 _pool = {k_: v_ for k_, v_ in _pool.items() if k_ not in _excluded}
 # A clip whose own weapon reads longer than the group's settled ratio by more than --size-tol is a longer prop in that
@@ -2537,6 +2551,10 @@ if _hr and size['game_ratio'] and not AXE_HEAD:
     size['size_pass'] = size['hero']['size_pass']
     if not size['size_pass']:
         reasons.append(f"武器大小不符（英雄{_how}）：遊戲 長/頭高 {size['game_ratio']:.2f}，原片 {_hr:.2f}（差 {size['hero']['ratio_off']:+.0%}，上限 ±{a.size_tol:.0%}）")
+if SIZE_RECORD_ONLY:
+    reasons[:] = [x for x in reasons if not x.startswith('武器大小不符')]
+    size['record_only'] = True
+    size['record_only_note'] = '武器長度只記錄、不判（使用者 2026-11-22「改成只判角度」，Grok 原片）；握點照判'
 summary['size'] = size
 
 

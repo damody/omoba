@@ -229,6 +229,10 @@ M.START_BLEND={sasaki_kojiro={attack=false,critical_3=false,swallow_nest=false},
 -- 2026-11-21 小島 HitJ5：平視原片擬合出俯仰 −43.3°，限制後 15.9°。
 -- 2026-11-21 斧 CastJ5R 兩支：平視原片，照 HitJ5 限制相機。
 -- 2026-11-21 村上 HitJ5：平視原片，照小島 HitJ5 限制相機。
+-- 武器長度只記錄、不判（使用者 2026-11-22「改成只判角度」）：Grok 生成的原片武器長度不守參考圖（+27%～約 3 倍），
+-- 這裡列出的片 flowhmr_weapon_check.py 照量武器大小、寫進 summary.size，但不影響過關，也不寫進、不讀進英雄的 size_pool。
+-- 其他判定照原標準：逐格角度、刀尖、刃面、握點、持武器手、抖動、身體比對、人工確認上限。即夢片不列。
+M.SIZE_RECORD_ONLY={Fh_HattoriHanzo_AttackJ8G=true,Fh_HattoriHanzo_CastJ8G=true,Fh_HattoriHanzo_HitJ8G=true,Fh_HondaTadakatsu_Attack3J3G=true}
 M.CAM_CONSTRAINED={Fh_MurakamiYoshikiyo_HitJ5=true,Fh_KojimaSadaoki_CastJ5R=true,Fh_MurakamiYoshikiyo_CastJ5R=true,Fh_KojimaSadaoki_HitJ5=true,Fh_AsaiNagamasa_Critical3=true,Fh_AsaiNagamasa_SkyFang=true,Fh_SasakiKojiro_SwallowNest=true,Fh_SasakiKojiro_Critical3=true}
 -- 雜賀 critical r2 kneels by frame 34 and the trim stopped there, before the shot at 89.
 -- 佐佐木 cast r1 (綠刀重拍 2026-11-18): the free hand is out by capture frame 36 and held till about 108; the trim cut it at 41,
