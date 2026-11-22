@@ -112,6 +112,7 @@
 - 規則：Move 片改綁前先量步幅（weapon-groups.md）；遊戲沒播不算交付；HBFF 前先 build_ue_moba --build-only。
 - 規則（巡檢 2026-11-23）：先逐格檢查、再人工看並排影片（快速揮刀格、刀尖方向、所有 unverified_frames），兩項都確認沒問題才寫綁定、land_to_live。服部 Critical2S、Critical3S2 都是綁定後才發現問題，多做了兩次 land 改回。細節見 weapon-mocap 技能第 7a 條。
 - 規則（巡檢 2026-11-23）：idle 4 秒是循環片，要判接縫。idle_2（6 秒）、idle_3（10 秒）只播一次，播完回 idle，不判頭尾接縫。做法：bake 時頭用 `--start-pose <idle npz>@<格> --start-blend N`，尾用 `--settle M` 混回 idle；檢查器帶 `--skip-frames 0-(N-1),(總格數-M)-(總格數-1) --one-shot`，混合格不判，manual_checks 會寫明排除了哪幾格。中段照原標準：逐格、身體比對、人工看並排影片。Grok 片起頭有推近，start-blend 用 30 格比較穩（服部 Idle10S4：12 格時第 25 格附近急動 3.6°）。私人腳本 `target/flowhmr/land/jmgrok/set/idle_settle.sh`、`live_set/idle_live.sh`。
+- 規則（巡檢 2026-11-23，真田、村上之後）：每批 Grok 先送 1 支試拍，確認人物外觀和武器照參考圖畫，再送其餘的（真田第二批前 6 次拍成灰衣真人，沒進管線，額度白花）。每位英雄先拍 idle、cast；攻擊、爆擊每招最多拍 2 次。攻擊、爆擊失敗大多因為出招時原片身體轉向鏡頭，或左臂對不上（真田 12 支、村上 6 支都是），所以提示詞要強調「出招全程保持正側面，胸口不轉向鏡頭」，參考圖的握法要照遊戲畫：雙手握距、單手握都要對。
 
 ## 1. 文獻與可用工具
 
