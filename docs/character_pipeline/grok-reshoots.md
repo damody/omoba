@@ -214,3 +214,52 @@ gun_attack 先用既有候選片改限制相機重跑（不拍）；三個技能
 | 3 | 07:06 | Fh_DateMasamune_GunTanegashimaG4（ability_b04_tanegashima：舉槍亮槍） | 6 | 成功生成；舉槍時手臂彎、槍近臉 |
 
 第四批結果（3/12 次，暫停待巡檢決定）：限制相機重跑與新拍 6 支都沒過。GunAttackG3F（61/61、只在部分視角通過 21 格）、GunAttack2G3F（35/35、24 格）角度全對，仍卡只在部分視角通過超過 1/3；GunAttackGF 14/16。新拍：GunFireBlastG4F 19/27（身體不符 8 格，相機推算高度貼下限 0.45 身高）；GunDashG4F 17/17 但只在部分視角通過 14 格且連續偏離；GunTanegashimaG4F 29/60（槍朝上指天、短縮，追蹤失敗 23 格）。三支新拍全部失敗，照規則停拍回報。
+
+## 2026-11-23 真田幸村、村上義清動作組（巡檢交辦，每批最多 12 次）
+
+### 真田動作組第一批（十文字長槍，上限 12 次，用了 8 次）
+
+| # | 時間 | 片名 | 秒數設定 | 結果 |
+|---|---|---|---|---|
+| 1 | 05:12 | Fh_SanadaYukimura_AttackY | 6 | 角度 13/13 全對；身體不符 11 格 |
+| 2 | 05:13 | Fh_SanadaYukimura_Attack2Y | 6 | 13/13；身體不符 11 格 |
+| 3 | 05:14 | Fh_SanadaYukimura_Attack3Y | 6 | 10/13；身體不符 5 格 |
+| 4 | 05:14 | Fh_SanadaYukimura_CriticalY | 6 | 19/21；身體不符 11 格 |
+| 5 | 05:15 | Fh_SanadaYukimura_Critical2Y | 6 | 21/21；身體不符 15 格 |
+| 6 | 05:16 | Fh_SanadaYukimura_Critical3Y | 6 | 21/21；身體不符 12 格 |
+| 7 | 05:17 | Fh_SanadaYukimura_Idle6Y | 6 | 預設 41/41 但左臂整段不符；加左腕貼合＋伸手長度對齊後通過，交付 idle_2 |
+| 8 | 05:17 | Fh_SanadaYukimura_Idle10Y | 10 | 同上，加兩個開關後通過，交付 idle_3 |
+
+### 真田動作組第二批（上限 12 次，用了 12 次）
+
+| # | 時間 | 片名 | 秒數設定 | 結果 |
+|---|---|---|---|---|
+| 1 | 07:06 | Fh_SanadaYukimura_AttackY2 | 6 | 成功生成；人物是灰衣真人、不是英雄外觀，沒進管線 |
+| 2 | 07:07 | Fh_SanadaYukimura_Attack2Y2 | 6 | 同上 |
+| 3 | 07:08 | Fh_SanadaYukimura_Attack3Y2 | 6 | 同上 |
+| 4 | 07:08 | Fh_SanadaYukimura_CriticalY2 | 6 | 同上 |
+| 5 | 07:09 | Fh_SanadaYukimura_Critical2Y2 | 6 | 同上 |
+| 6 | 07:10 | Fh_SanadaYukimura_Critical3Y2 | 6 | 同上 |
+| 7 | 07:21 | Fh_SanadaYukimura_AttackY3（照英雄參考圖重寫） | 6 | 13/13；身體不符 9 格 |
+| 8 | 07:22 | Fh_SanadaYukimura_Attack2Y3 | 6 | 13/13；身體不符 8 格 |
+| 9 | 07:22 | Fh_SanadaYukimura_Attack3Y3 | 6 | 11/13；身體不符 9 格 |
+| 10 | 07:23 | Fh_SanadaYukimura_CriticalY3 | 6 | 21/21；身體不符 5 格 |
+| 11 | 07:24 | Fh_SanadaYukimura_Critical2Y3 | 6 | 10/21；身體不符 12 格 |
+| 12 | 07:25 | Fh_SanadaYukimura_Critical3Y3 | 6 | 19/21；身體不符 2 格 |
+
+真田結果：idle_2、idle_3 交付（Idle6Y、Idle10Y）。攻擊、爆擊兩輪 12 支都卡身體不符：長槍寬握，刺出時原片身體轉正對鏡頭，遊戲身體跟不上；左腕貼合、伸手長度對齊兩個開關都開了也一樣。記為已知限制、停拍。
+
+### 村上動作組第一批（大斧，上限 12 次，用了 8 次）
+
+| # | 時間 | 片名 | 秒數設定 | 結果 |
+|---|---|---|---|---|
+| 1 | 06:18 | Fh_MurakamiYoshikiyo_AttackK | 6 | 13/13；身體不符 2 格（左臂） |
+| 2 | 06:19 | Fh_MurakamiYoshikiyo_Attack2K | 6 | 13/13；身體不符 8 格 |
+| 3 | 06:19 | Fh_MurakamiYoshikiyo_Attack3K | 6 | 13/13；身體不符 6 格 |
+| 4 | 06:20 | Fh_MurakamiYoshikiyo_CriticalK | 6 | 17/21；身體不符 8 格 |
+| 5 | 06:21 | Fh_MurakamiYoshikiyo_Critical2K | 6 | 19/21；身體不符 6 格 |
+| 6 | 06:21 | Fh_MurakamiYoshikiyo_Critical3K | 6 | 18/21；身體不符 15 格 |
+| 7 | 06:22 | Fh_MurakamiYoshikiyo_Idle6K | 6 | 通過，交付 idle_2 |
+| 8 | 06:23 | Fh_MurakamiYoshikiyo_Idle10K | 10 | 原片抓不到斧柄線，追蹤失敗 |
+
+村上結果：idle_2 交付（Idle6K）。6 支攻擊、爆擊都卡左臂身體不符，開左腕貼合、伸手長度對齊後改善有限；Idle10K 追蹤失敗。記為已知限制、停拍。
