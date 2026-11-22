@@ -640,6 +640,17 @@
   "tip": [150, 170, 110, 255, 120, 255],
   "edge_bands": [[18, 38, 110, 255, 120, 255], [132, 147, 90, 255, 100, 255]]
  },
+ "Fh_HattoriHanzo_Idle10S4": {
+  "shaft": [[18, 38, 110, 255, 120, 255], [132, 147, 90, 255, 100, 255]],
+  "tip": [150, 170, 110, 255, 120, 255],
+  "edge_bands": [[18, 38, 110, 255, 120, 255], [132, 147, 90, 255, 100, 255]]
+ },
+ "Fh_SasakiKojiro_AttackM": {"shaft": ["green", [25, 45, 18, 255, 215, 255]], "tip": [140, 169, 120, 255, 60, 255]},
+ "Fh_SasakiKojiro_Attack2M": {"shaft": ["green", [25, 45, 18, 255, 215, 255]], "tip": [140, 169, 120, 255, 60, 255]},
+ "Fh_SasakiKojiro_CriticalM": {"shaft": ["green", [25, 45, 18, 255, 215, 255]], "tip": [140, 169, 120, 255, 60, 255]},
+ "Fh_SasakiKojiro_Critical2M": {"shaft": ["green", [25, 45, 18, 255, 215, 255]], "tip": [140, 169, 120, 255, 60, 255]},
+ "Fh_SasakiKojiro_Idle6M": {"shaft": ["green", [25, 45, 18, 255, 215, 255]], "tip": [140, 169, 120, 255, 60, 255]},
+ "Fh_SasakiKojiro_Idle10M": {"shaft": ["green", [25, 45, 18, 255, 215, 255]], "tip": [140, 169, 120, 255, 60, 255]},
  "Fh_KojimaSadaoki_HitJ5": {
   "shaft": [[20, 38, 110, 255, 120, 255], [124, 146, 90, 255, 90, 255]],
   "tip": [148, 170, 110, 255, 110, 255],
@@ -659,5 +670,22 @@
   "shaft": [[20, 38, 110, 255, 120, 255], [124, 146, 90, 255, 90, 255]],
   "tip": [148, 170, 110, 255, 110, 255],
   "edge_bands": [[20, 38, 110, 255, 120, 255], [124, 146, 90, 255, 90, 255]]
- }
+ },
+ "Fh_DateMasamune_GunIdleG": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_DateMasamune_GunIdleG2": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_DateMasamune_GunIdleG2F": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_DateMasamune_GunAttackGF": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_DateMasamune_GunAttack2GF": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_DateMasamune_GunAttack3GF": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_DateMasamune_GunCriticalGF": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_DateMasamune_GunCritical2GF": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_DateMasamune_GunCritical3GF": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_DateMasamune_GunWalkGF": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_DateMasamune_GunAttackG2F": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_DateMasamune_GunAttack2G2F": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_DateMasamune_GunCritical3G2F": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_DateMasamune_GunAttackG3F": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_DateMasamune_GunAttack2G3F": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_DateMasamune_GunCritical3G3F": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_DateMasamune_GunRunG3F": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]}
 }
