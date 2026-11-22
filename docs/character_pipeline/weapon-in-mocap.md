@@ -1357,3 +1357,12 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
 - **CastJ9G2（cast 槽，Grok 重拍第二批的重試）**：提示詞明寫紅右藍左不互換、刀伸在胸前完整露出、0.58 秒推到底。追蹤 181/181、相機 OK（俯角 −0.2°）；bake --trim（36～146）＋IdleJ5 融入；live 檢查 37/37、0 失敗、最大差 4.3°，身體過。lhcmp 111 key 最大 0.009 cm／0.032°。匯入 omfue 25fd5cf8、綁定 c367b707（玉子 land）、codegen 4e7426cc、子模組指標 f86dda3b；HBFF 兩項 Success（快照 `target/ue-run/31c97a59a1b2109b`）。
 - **沒過的 Grok 片**（並排影片在 `target/flowhmr/未過驗收/`，原因見 `grok-reshoots.md`）：服部 HitJ8G、HitJ9G、HitJ9G2、CastJ8G、CastJ9G、MoveJ9G，佐佐木 Critical2G、SwallowNestG，本多 Attack3J3G。
 - 服部已知限制更新：Attack、Cast 已用 Grok 片交付；Hit、Move 仍是已知限制（Grok 拍 Hit 會蹲下閃躲或甩刀，Move 全速跑刀身模糊）。佐佐木 Critical2、SwallowNest 仍是已知限制。
+- **11-23 追加（協調者交辦）**：
+  - 本多 Attack3 用 Grok 重拍 2 次（Attack3J4G、J4G2，原因見 `grok-reshoots.md`）都沒過，維持已知限制。
+  - 佐佐木 Critical2G、SwallowNestG 試逐片修法（限時 1 小時，私人輸出 `target/flowhmr/land/jmgrok/runs/<片>_{sp,nb,sw}`，共用腳本沒改）：
+    - 身體不符全在右臂：Critical2G 第 6～18 格右前臂、第 54～60 格右前臂和右肘；SwallowNestG 第 6、9 格右上臂和右前臂、第 27～33 格右前臂和右肘。遊戲手腕扭轉每格卡在 72～90°。
+    - AIM_ARM split50（OM_AIM_ARM）：Critical2G retarget 被擋（第 60 格右手高過頭對不上原片）；SwallowNestG 6/12 → 3/12。
+    - START_BLEND=false（Critical2G）：身體不符格完全不變。
+    - WRIST_SWIVEL（OM_WRIST_SWIVEL）：Critical2G 不符格多一格（第 21 格）；SwallowNestG 不符格從 5 格變 4 格，失敗格仍是 30、33。
+    - CAM_CONSTRAINED 不適用：cam_audit 俯角 −4.2°、−7.3°，都是 OK。LEFT_WRIST_FIT 管左手，不相關。
+    - 結論：卡在單手刀的手腕扭轉分攤（和 FlyingSwallow J2 同類，但 split50 這次無效），兩支維持已知限制。共用 baked 已還原成 stage2 版本。

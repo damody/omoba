@@ -235,7 +235,7 @@ M.START_BLEND={sasaki_kojiro={attack=false,critical_3=false,swallow_nest=false},
 -- 2026-11-22 協調者核准的 Grok 重拍第二批（grok-reshoots.md）也列入。
 M.SIZE_RECORD_ONLY={Fh_HattoriHanzo_AttackJ8G=true,Fh_HattoriHanzo_CastJ8G=true,Fh_HattoriHanzo_HitJ8G=true,Fh_HondaTadakatsu_Attack3J3G=true,
   Fh_HattoriHanzo_HitJ9G=true,Fh_HattoriHanzo_CastJ9G=true,Fh_HattoriHanzo_MoveJ9G=true,Fh_SasakiKojiro_Critical2G=true,Fh_SasakiKojiro_SwallowNestG=true,
-  Fh_HattoriHanzo_CastJ9G2=true,Fh_HattoriHanzo_HitJ9G2=true}
+  Fh_HattoriHanzo_CastJ9G2=true,Fh_HattoriHanzo_HitJ9G2=true,Fh_HondaTadakatsu_Attack3J4G=true,Fh_HondaTadakatsu_Attack3J4G2=true}
 M.CAM_CONSTRAINED={Fh_MurakamiYoshikiyo_HitJ5=true,Fh_KojimaSadaoki_CastJ5R=true,Fh_MurakamiYoshikiyo_CastJ5R=true,Fh_KojimaSadaoki_HitJ5=true,Fh_AsaiNagamasa_Critical3=true,Fh_AsaiNagamasa_SkyFang=true,Fh_SasakiKojiro_SwallowNest=true,Fh_SasakiKojiro_Critical3=true}
 -- 雜賀 critical r2 kneels by frame 34 and the trim stopped there, before the shot at 89.
 -- 佐佐木 cast r1 (綠刀重拍 2026-11-18): the free hand is out by capture frame 36 and held till about 108; the trim cut it at 41,
