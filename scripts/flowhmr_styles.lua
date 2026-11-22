@@ -236,7 +236,8 @@ M.START_BLEND={sasaki_kojiro={attack=false,critical_3=false,swallow_nest=false},
 M.SIZE_RECORD_ONLY={Fh_HattoriHanzo_AttackJ8G=true,Fh_HattoriHanzo_CastJ8G=true,Fh_HattoriHanzo_HitJ8G=true,Fh_HondaTadakatsu_Attack3J3G=true,
   Fh_HattoriHanzo_HitJ9G=true,Fh_HattoriHanzo_CastJ9G=true,Fh_HattoriHanzo_MoveJ9G=true,Fh_SasakiKojiro_Critical2G=true,Fh_SasakiKojiro_SwallowNestG=true,
   Fh_HattoriHanzo_CastJ9G2=true,Fh_HattoriHanzo_HitJ9G2=true,Fh_HondaTadakatsu_Attack3J4G=true,Fh_HondaTadakatsu_Attack3J4G2=true,Fh_DateMasamune_GunIdleG2F=true,
-  Fh_HattoriHanzo_Attack2S=true,Fh_HattoriHanzo_Attack3S=true,Fh_HattoriHanzo_CriticalS=true,Fh_HattoriHanzo_Critical2S=true,Fh_HattoriHanzo_Critical3S=true,Fh_HattoriHanzo_IdleS=true,Fh_HattoriHanzo_Idle6S=true,Fh_HattoriHanzo_Idle10S=true,Fh_HattoriHanzo_WalkS=true}
+  Fh_HattoriHanzo_Attack2S=true,Fh_HattoriHanzo_Attack3S=true,Fh_HattoriHanzo_CriticalS=true,Fh_HattoriHanzo_Critical2S=true,Fh_HattoriHanzo_Critical3S=true,Fh_HattoriHanzo_IdleS=true,Fh_HattoriHanzo_Idle6S=true,Fh_HattoriHanzo_Idle10S=true,Fh_HattoriHanzo_WalkS=true,
+  Fh_DateMasamune_GunAttackGF=true,Fh_DateMasamune_GunAttack2GF=true,Fh_DateMasamune_GunAttack3GF=true,Fh_DateMasamune_GunCriticalGF=true,Fh_DateMasamune_GunCritical2GF=true,Fh_DateMasamune_GunCritical3GF=true}
 -- 2026-11-23 服部動作組 Grok 片：平視原片、cam_audit CONSTRAIN（俯角 34～38°）的 4 支。
 M.CAM_CONSTRAINED={Fh_HattoriHanzo_Attack3S=true,Fh_HattoriHanzo_Critical2S=true,Fh_HattoriHanzo_IdleS=true,Fh_HattoriHanzo_Idle10S=true,Fh_MurakamiYoshikiyo_HitJ5=true,Fh_KojimaSadaoki_CastJ5R=true,Fh_MurakamiYoshikiyo_CastJ5R=true,Fh_KojimaSadaoki_HitJ5=true,Fh_AsaiNagamasa_Critical3=true,Fh_AsaiNagamasa_SkyFang=true,Fh_SasakiKojiro_SwallowNest=true,Fh_SasakiKojiro_Critical3=true}
 -- 雜賀 critical r2 kneels by frame 34 and the trim stopped there, before the shot at 89.
