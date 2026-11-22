@@ -733,7 +733,7 @@ retarget 前設 `OM_TWOHAND_SHOULDER_MODE=ns50`，7 支結果 json 的 two_hand_
 - **已知限制（B 11-23 定）：gun_attack、gun_critical_3、gun_move 維持原綁定**（gun_attack 雜賀片、gun_critical_3 未綁、gun_move Jog_Fwd_Loop）。
   - gun_attack、gun_critical_3：FlowHMR 估的身體比原片多朝鏡頭約 20°，diag 依輪廓對準視角後抵銷不掉，只在部分視角通過的格超過 1/3。試過：攝影機往背側偏 20° 改圖（Grok 畫成 3/4 背面，不能用）；GunAttackG3F bake `--face-turn ±20`（−20：21/61、+20：20/61，每格角度不變，diag 對準把轉身抵銷，+20 只少第 177 格剛好壓過 1/3，不算修好、不交付，shared baked／retargeted 已用 0° 還原）。
   - gun_move：Grok 會拍成走路並跟拍（GunWalkGF 30/40、GunRunG4F 37/40，第 30、60 格失敗、角速度二次差 55）；原地跑（GunRunG3F）逐格過但遊戲步速只有 Jog 的 30%。walk 照上限還剩 1 次，等找到能真正固定鏡頭的拍法再用。
-- 並排影片逐格看過（第 7a 條），槍向全部一致：`target/驗收影片/武器動補/伊達政宗_Fh_DateMasamune_<片>.mp4`。私人輸出 `target/flowhmr/land/date-dual/`（逐格 `target/驗收影片/持刀診斷/伊達政宗/逐格檢查_雙持試拍/`）。Grok 次數見 grok-reshoots.md「伊達雙持」各批。
+- 並排影片逐格看過（第 7a 條），槍向全部一致：`target/驗收影片/武器動補/伊達政宗_<片>.mp4`（例：伊達政宗_GunIdleG2F.mp4）。私人輸出 `target/flowhmr/land/date-dual/`（逐格 `target/驗收影片/持刀診斷/伊達政宗/逐格檢查_雙持試拍/`）。Grok 次數見 grok-reshoots.md「伊達雙持」各批。
 
 #### 2026-11-20：伊達 critical_2 出手方向（HeroBodyFacesFront 19°）
 - **原因**：伊達的 critical_2 借淺井的 Fh_AsaiNagamasa_Critical2，兩人共用同一份 bake；伊達的出手方向 19°（上限 16°），淺井 8.4°。
