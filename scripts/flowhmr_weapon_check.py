@@ -71,6 +71,11 @@ ap.add_argument('--size-pool-dir', default=None, help='where the per-hero size p
 ap.add_argument('--size-pool-min', type=int, default=3, help='clips of the hero with a measured length before their median decides the size')
 ap.add_argument('--prop-color', default=None, help='the source prop colour: wood (H 4-24), green (a lime-green re-shoot '
                 'blade, H 30-60 S>=80), or H_LO,H_HI,S_MIN (OpenCV HSV); the dummy is still found by wood (使用者 2026-11-17 改刀色重拍)')
+ap.add_argument('--skip-frames', default='',
+                help='clip frames not judged, "A-B,C-D": the ends of a one-shot eased into the hero idle with --start-pose/--settle '
+                     '(巡檢 2026-11-23: idle_2/idle_3 play once and return to the idle; the eased frames are listed in manual_checks)')
+ap.add_argument('--one-shot', action='store_true',
+                help='the clip plays once (idle_2/idle_3), so the last-to-first seam is reported but not judged')
 ap.add_argument('--end-on', type=float, default=20.0, help='a prop this close to the line of sight (degrees) in both game and source is compared in 3D')
 ap.add_argument('--view-spread', type=int, default=20, help='degrees round the hero the view may be off; the check holds over all of it')
 ap.add_argument('--align', action='store_true', help='pick the view from diag-yaw silhouettes (writes <diag>/<clip>-<hero>-yaw/align.json)')
@@ -942,7 +947,11 @@ def bow_face(rec):
 # ---- the checks ------------------------------------------------------------------------------------------------------------
 os.makedirs(a.out, exist_ok=True)
 keys = sorted(int(k) for k in armed)
-picks = [k for k in keys if k % a.every == 0]
+SKIP = set()
+for _part in filter(None, (x_.strip() for x_ in a.skip_frames.split(','))):
+    _lo, _, _hi = _part.partition('-')
+    SKIP.update(range(int(_lo), int(_hi or _lo) + 1))
+picks = [k for k in keys if k % a.every == 0 and k not in SKIP]
 rows, tiles = [], []
 H = 420
 # First every line, then the checks: a line much shorter than the clip's usual one is the prop half hidden or half found
@@ -2619,7 +2628,7 @@ def roll_jitter(recs):
 
 STILL = bool(re.search(r'(Idle|Move)', a.name))
 # The weapon's own smoothness up to where the person lets go of it (a dropped weapon's frames are not judged).
-_ks = sorted(int(x) for x in armed if DROP_AT is None or source_frame30(int(x)) < DROP_AT)
+_ks = sorted(int(x) for x in armed if (DROP_AT is None or source_frame30(int(x)) < DROP_AT) and int(x) not in SKIP)
 _recs = [armed[str(x)] for x in _ks]
 step_min, cos_max = (0.5, 0.0) if STILL else (2.0, -0.5)
 jit = {'still_clip': STILL, 'game': axis_jitter([np.subtract(r_['max_x'], r_['min_x']) for r_ in _recs], step_min, cos_max), 'source': None}
@@ -2653,9 +2662,9 @@ if _g:
     if 'roll_jerk_max' in _g and _g['roll_jerk_max'] > (a.roll_jerk_still if STILL else a.roll_jerk):
         _why.append(f"刃面滾轉二次差最大 {_g['roll_jerk_max']}°（第 {_g['roll_jerk_max_frame']} 格，上限 {(a.roll_jerk_still if STILL else a.roll_jerk):g}°）")
     _sm = _g.get('seam') or {}
-    if STILL and _sm and _sm['axis_step'] - _sm['axis_step_median'] > a.jerk_still:
+    if STILL and not a.one_shot and _sm and _sm['axis_step'] - _sm['axis_step_median'] > a.jerk_still:
         _why.append(f"迴圈接縫刀軸一格轉 {_sm['axis_step']}°（平常 {_sm['axis_step_median']}°，多出上限 {a.jerk_still:g}°）")
-    if STILL and _sm.get('roll_step') is not None and _sm['roll_step'] - (_sm.get('roll_step_median') or 0.0) > a.roll_jerk_still:
+    if STILL and not a.one_shot and _sm.get('roll_step') is not None and _sm['roll_step'] - (_sm.get('roll_step_median') or 0.0) > a.roll_jerk_still:
         _why.append(f"迴圈接縫刃面一格轉 {_sm['roll_step']}°（平常 {_sm['roll_step_median']}°，多出上限 {a.roll_jerk_still:g}°）")
 jit['smooth_pass'] = (not _why) if _g else None
 summary['jitter'] = jit
@@ -2708,6 +2717,11 @@ if summary['body_release_skipped_frames']:
 # What the numbers did not judge and a human must look at frame by frame (巡檢 2026-11-18): the acceptance still asks for
 # them, so a clip that passes here is not done until they are seen.
 _manual = []
+if SKIP:
+    summary['skipped_frames'] = sorted(k for k in keys if k in SKIP)
+    _manual.append(f"第 {a.skip_frames} 格是融入英雄 idle 的混合段，不判（巡檢 2026-11-23）：目視確認開頭、結尾順接 idle")
+if a.one_shot:
+    summary['one_shot'] = True
 if _PAINTED_BLADE and not size.get('grip_note'):
     size['grip_note'] = '握點未量：彩色刀只有刀身上色，黑色刀柄不在遮罩內'
 if _PAINTED_BLADE:

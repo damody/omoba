@@ -111,6 +111,7 @@
 - 追蹤：斧柄反向修正後重跑路徑（31e13e77）。檢查器刀尖判定（B a63fdc33）。
 - 規則：Move 片改綁前先量步幅（weapon-groups.md）；遊戲沒播不算交付；HBFF 前先 build_ue_moba --build-only。
 - 規則（巡檢 2026-11-23）：先逐格檢查、再人工看並排影片（快速揮刀格、刀尖方向、所有 unverified_frames），兩項都確認沒問題才寫綁定、land_to_live。服部 Critical2S、Critical3S2 都是綁定後才發現問題，多做了兩次 land 改回。細節見 weapon-mocap 技能第 7a 條。
+- 規則（巡檢 2026-11-23）：idle 4 秒是循環片，要判接縫。idle_2（6 秒）、idle_3（10 秒）只播一次，播完回 idle，不判頭尾接縫。做法：bake 時頭用 `--start-pose <idle npz>@<格> --start-blend N`，尾用 `--settle M` 混回 idle；檢查器帶 `--skip-frames 0-(N-1),(總格數-M)-(總格數-1) --one-shot`，混合格不判，manual_checks 會寫明排除了哪幾格。中段照原標準：逐格、身體比對、人工看並排影片。Grok 片起頭有推近，start-blend 用 30 格比較穩（服部 Idle10S4：12 格時第 25 格附近急動 3.6°）。私人腳本 `target/flowhmr/land/jmgrok/set/idle_settle.sh`、`live_set/idle_live.sh`。
 
 ## 1. 文獻與可用工具
 
