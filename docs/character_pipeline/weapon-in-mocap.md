@@ -110,6 +110,7 @@
 - 長槍 SMOOTH_PASSES（359a5643）、LEFT_WRIST_FIT（c3c02ba3）；雜賀 ThreeStage REACH_ON（379a27ee）。
 - 追蹤：斧柄反向修正後重跑路徑（31e13e77）。檢查器刀尖判定（B a63fdc33）。
 - 規則：Move 片改綁前先量步幅（weapon-groups.md）；遊戲沒播不算交付；HBFF 前先 build_ue_moba --build-only。
+- 規則（巡檢 2026-11-23）：先逐格檢查、再人工看並排影片（快速揮刀格、刀尖方向、所有 unverified_frames），兩項都確認沒問題才寫綁定、land_to_live。服部 Critical2S、Critical3S2 都是綁定後才發現問題，多做了兩次 land 改回。細節見 weapon-mocap 技能第 7a 條。
 
 ## 1. 文獻與可用工具
 
