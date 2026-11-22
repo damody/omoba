@@ -1346,3 +1346,14 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
   - 未過的並排影片在 `target/flowhmr/未過驗收/hattori_hanzo_{AttackJ8G,CastJ8G,HitJ8G}.mp4`、`本多忠勝_Attack3J3G.mp4`。
   - 私人輸出在 `target/flowhmr/land/jmgrok/runs/`。
   - Grok 片沒有加進共用顏色檔，也沒進遊戲。
+
+### Grok 片交付：服部 AttackJ8G、CastJ9G2（2026-11-22，使用者「改成只判角度」後，協調者交辦）
+- **規則**：Grok 片列進 `flowhmr_styles.lua` 的 `M.SIZE_RECORD_ONLY`，武器長度只記錄（0ecc353f，見 2.5 節）。並排影片標「Grok 原片，武器長度不判」，驗收清單加「來源」欄（依原片規格判：即夢 854×480、97 格；Grok 1280×720 或 640×480）。
+- **AttackJ8G（attack 槽）**：
+  - bake 照攻擊格位標準加 `--retime 1.2:0.45`（未 retime 時 27/29，刺擊在 2.5 秒）；IdleJ5@58 融入起手。retarget --one-hand，live 檢查 13/13、0 失敗、最大差 6.2°，身體過；手腕彎曲每格貼 70° 上限（未超過）。
+  - 第一次匯入（omfue 481097e7）HBFF 不過：attack 接觸時出招偏 −49°。原因是照 Hattori j7 的做法沒加 face-strike。照 `flowhmr_hero_set.lua` 標準補 `--face-frame 78 --face-strike r`（接觸 0.65 秒換回原片第 78 格，轉 +65°）重 bake、重匯入（omfue fbcd08f5）：檢查結果不變，lhcmp 37 key 最大 0.012 cm／0.045°，HBFF 兩項 Success（快照 `target/ue-run/e5513d5369a0e8d3`）。
+  - 綁定 a21a3f1c（玉子 land），codegen omfue 95696996，子模組指標 8b53e4a0 → 70350263。並排影片 `target/驗收影片/武器動補/服部半藏_AttackJ8G.mp4`。
+  - 教訓：攻擊、暴擊片不管用哪個私人流程，bake 都要帶 face-strike（或 face-weapon），否則 HBFF 會抓到。
+- **CastJ9G2（cast 槽，Grok 重拍第二批的重試）**：提示詞明寫紅右藍左不互換、刀伸在胸前完整露出、0.58 秒推到底。追蹤 181/181、相機 OK（俯角 −0.2°）；bake --trim（36～146）＋IdleJ5 融入；live 檢查 37/37、0 失敗、最大差 4.3°，身體過。lhcmp 111 key 最大 0.009 cm／0.032°。匯入 omfue 25fd5cf8、綁定 c367b707（玉子 land）、codegen 4e7426cc、子模組指標 f86dda3b；HBFF 兩項 Success（快照 `target/ue-run/31c97a59a1b2109b`）。
+- **沒過的 Grok 片**（並排影片在 `target/flowhmr/未過驗收/`，原因見 `grok-reshoots.md`）：服部 HitJ8G、HitJ9G、HitJ9G2、CastJ8G、CastJ9G、MoveJ9G，佐佐木 Critical2G、SwallowNestG，本多 Attack3J3G。
+- 服部已知限制更新：Attack、Cast 已用 Grok 片交付；Hit、Move 仍是已知限制（Grok 拍 Hit 會蹲下閃躲或甩刀，Move 全速跑刀身模糊）。佐佐木 Critical2、SwallowNest 仍是已知限制。
