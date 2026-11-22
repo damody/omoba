@@ -357,6 +357,7 @@
 |---|---|---|
 | 3 個攻擊、3 個爆擊輪流播 | **已支援**。伺服器每揮一次 `attack_seq` 加 1；前端以 `(entity_id<<32 \| attack_seq) % 變體數` 選 attack／attack_2／attack_3（爆擊同理）。攻擊和爆擊共用同一個計數，所以混著爆擊時各自不會照 1→2→3 走。 | `omoba-core/src/runtime/native/tick/hero_tick.rs:305`、`omfue/bridge/src/projection.rs:288`、`OmAnimatedUnitActor.cpp:871-881` |
 | idle 依閒置時間觸發 6 秒、10 秒版 | **不支援**。`idle_variant_id` 是全域時鐘每秒換一次（`(tick/fps)%3+1`），和英雄站多久無關；三個 idle 又綁同一支片，換槽位時 `PlayNativeSlot` 會重播並混合，可能每秒重起一次待機。 | `projection.rs:215-216`、`OmWorldBridgeActor.cpp:6859`、`OmAnimatedUnitActor.cpp:349-372,818-819` |
+| ↳ 2026-11-23 已實作（火槍 session，omfue 19efd180） | **已支援**。前端忽略 `IdleVariant`，一般待機一律播 `idle`；站滿 6 秒播一次 `idle_2`，再 10 秒播一次 `idle_3`，之後重來（6、10 秒是使用者說的片長，觸發時間是沿用的設計選擇）。攻擊、移動、施法、受擊、狀態組、死亡、隱藏會重設；沒綁片或和 idle 同一支時不播。實機確認：雜賀暫綁 Hit／Cast，照 6 秒、10 秒間隔輪流觸發（`target/flowhmr/land/gun-dev/idle/live2/match/ue-p1.log`，暫綁未提交、已還原）。**野怪與中立生物也適用、刻意保留**：牠們的 idle_3 綁了和 idle 不同的片，現在約每 16 秒播一次（以前伺服器每秒換變體時約三分之一時間在播），只是畫面表現、不影響玩法（B 2026-11-23）。 | `OmAnimatedUnitActor.cpp` `UpdateNativeIdleFidget`、`SelectNativeIdleFidget` |
 | 伊達平時刀、開大換槍 | **部分**：開大（`b04t_gun` 狀態）時動作換 `gun_*` 槽位、武器 mesh 由刀換成槍（同一個 hand_r 元件換 mesh）。**沒有一手槍一手刀**；gun 組只有 gun_attack、gun_attack_3、gun_critical。 | `moba_tripo_hero_visuals.lua:26-29,151-152,371-380`、`OmAnimatedUnitActor.cpp:384-416,544-548,828-848` |
 
 ### 實作方案
