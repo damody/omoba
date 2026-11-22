@@ -389,7 +389,7 @@ local function prop_aim(name,report,weapon)
   end
   local styles=require('flowhmr_styles')
   local class=styles.MESH_CLASS[weapon.mesh]
-  local kind=(class=='katana'or class=='nodachi'or class=='tanto')and'blade'or class=='matchlock'and'gun'
+  local kind=(class=='katana'or class=='nodachi'or class=='tanto')and'blade'or(class=='matchlock'or class=='dual_pistol')and'gun'
     or(class=='bow'or class=='short_bow')and'bow'or(class=='great_spear'or class=='cross_spear')and'spear'or'haft'
   -- A mirrored motion (flowhmr_synth_release.py --mirror): the video's hand on the prop is the other one, and the measured
   -- direction comes back with its right component flipped (the torso frame mirrors as (-right, up, forward)).
