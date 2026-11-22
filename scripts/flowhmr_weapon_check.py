@@ -2211,6 +2211,40 @@ for side_ in (0, 1):
 # Pointing at the lens on both pictures (under BODY_SHORT of its full length in the video and in the game), a limb's picture
 # direction is noise and it is not judged that frame (body_short); one short and the other not is still a difference.
 BODY_SHORT = 0.35
+
+
+def body_arm_unmeasured(k):
+    # The source arms whose SAM-3D-Body joints the gloves cannot vouch for (see the call below): a glove clip only.
+    if not GLOVED_CLIP or FB is None:
+        return []
+    p_ = src_pic(k)
+    if not p_:
+        return []
+    ti_ = min(len(FB) - 1, round(source_frame30(k)))
+    bh_ = float(FB[ti_][3] - FB[ti_][1]) * (source[0].shape[0] / _flow30_h if _flow30_h else 1.0)
+    hsv = cv2.cvtColor(source[source_index(k)], cv2.COLOR_BGR2HSV)
+    h_, s_, v_ = hsv[..., 0].astype(np.int16), hsv[..., 1], hsv[..., 2]
+    # Brighter than glove_hold's ranges (V 110 up): 服部's navy suit reads blue at V about 53 and its blobs by the neck
+    # stood in for a hidden glove; the gloves themselves sit at V 200 and up.
+    masks = {'r': ((h_ <= 8) | (h_ >= 172)) & (s_ >= 150) & (v_ >= 110), 'l': (h_ >= 100) & (h_ <= 128) & (s_ >= 130) & (v_ >= 110)}
+    out = []
+    for side_, m_ in masks.items():
+        # The person's own side: a mirrored source wears the red glove on the game's left.
+        ps_ = (_swap('wr_' + side_) if mirror else 'wr_' + side_)
+        if ps_ not in p_:
+            continue
+        seen_ = m_.sum() >= 0.0015 * bh_ * bh_
+        far_ = False
+        if seen_:
+            n_, lab_, st_, c_ = cv2.connectedComponentsWithStats(m_.astype(np.uint8), 8)
+            g_ = np.asarray(c_[1 + int(np.argmax(st_[1:, cv2.CC_STAT_AREA]))], np.float64)
+            far_ = float(np.linalg.norm(g_ - p_[ps_])) > 0.2 * bh_
+        if not seen_ or far_:
+            gs_ = ps_[-1]
+            out += ['upperarm_' + gs_, 'forearm_' + gs_, 'elbow_' + gs_]
+    return out
+
+
 for r_ in rows:
     k_ = r_['clip_frame']
     sb_, gb_ = src_body(k_), game_body(k_)
@@ -2277,6 +2311,14 @@ for r_ in rows:
                 _ss = 'r' if _bh == 'hand_l' else 'l'
                 r_['body_release_skipped'] = ['upperarm_' + _ss, 'forearm_' + _ss, 'elbow_' + _ss]
                 r_['body_over'] = [nm_ for nm_ in r_['body_over'] if nm_ not in r_['body_release_skipped']]
+        # 被擋住的手臂記未量測（協調者 2026-11-22，服部 AttackJ8G 第 15、18 格：左手擺在身後被身體擋住，SAM-3D-Body
+        # 把看不到的左腕猜到前面右拳旁，左前臂判成不符）。只在手套片（GLOVED_CLIP）用手套核對原片那一側的手臂：
+        # 該側手套在畫面上找不到（被擋），或找到了但離 SAM 的同側手腕超過 0.2 個人物框高（SAM 猜錯），那一格那一側的
+        # 上臂、前臂、手肘不判，記在 body_unmeasured。遊戲端照判；其他部位、另一隻手照原門檻判。
+        _unm = body_arm_unmeasured(k_)
+        if _unm:
+            r_['body_unmeasured'] = _unm
+            r_['body_over'] = [nm_ for nm_ in r_['body_over'] if nm_ not in _unm]
         r_['body_bad'] = bool(k_ >= BLEND_OUT and r_['body_over'])
 fails = [r for r in rows if r['status'] == 'fail']
 unsure = [r for r in rows if r['status'] in ('ambiguous', 'partial', 'view_sensitive', 'no_source_line', 'interp_check', 'end_on_unverified', 'blend_check', 'glove_check')]
@@ -2635,6 +2677,7 @@ if _vr:
 _bb_run = [r['clip_frame'] for i, r in enumerate(rows) if r.get('body_bad') and any(0 <= j < len(rows) and rows[j].get('body_bad') for j in (i - 1, i + 1))]
 summary['body_bad_frames'] = _bb
 summary['body_checked'] = sum(1 for r in rows if r.get('body_pic'))
+summary['body_unmeasured'] = {str(r['clip_frame']): r['body_unmeasured'] for r in rows if r.get('body_unmeasured')}
 summary['body_release_after'] = RELEASE_AFTER
 summary['body_full_px'] = {nm_: [round(_full[0, nm_], 1), round(_full[1, nm_], 1)] for nm_ in BODY_SEGS} if _pic else None
 summary['body_torso_px'] = [round(max(_torso.get(0) or [0.0]), 1), round(max(_torso.get(1) or [0.0]), 1)] if _pic else None
