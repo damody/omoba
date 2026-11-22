@@ -202,3 +202,15 @@
 | 11 | 05:19 | Fh_AsaiNagamasa_Idle10G | 10 | 成功生成 |
 
 淺井第一批結果（11/12 次，停拍）：10 支都沒過，主因是雙手刀左臂伸直（遊戲刀柄較短），左腕貼合試驗無效，記為已知限制（weapon-in-mocap.md 淺井動作組一節）。剩下 1 次不用。
+
+### 伊達雙持第四批：待替換 4 槽（巡檢 11-23 交辦，上限 12 次）
+
+gun_attack 先用既有候選片改限制相機重跑（不拍）；三個技能槽新拍，第一格 date_dual_ref3.png，拍完水平翻轉成 `<片名>F`。
+
+| # | 時間 | 片名 | 秒數設定 | 結果 |
+|---|---|---|---|---|
+| 1 | 07:05 | Fh_DateMasamune_GunFireBlastG4（gun_ability_b04_fire_blast：瞄準後強力重射） | 6 | 成功生成；開槍較晚（約 2.5 秒） |
+| 2 | 07:05 | Fh_DateMasamune_GunDashG4（gun_ability_b04_flame_trail_dash：衝刺急停射擊） | 6 | 成功生成；有一格槍口火光 |
+| 3 | 07:06 | Fh_DateMasamune_GunTanegashimaG4（ability_b04_tanegashima：舉槍亮槍） | 6 | 成功生成；舉槍時手臂彎、槍近臉 |
+
+第四批結果（3/12 次，暫停待巡檢決定）：限制相機重跑與新拍 6 支都沒過。GunAttackG3F（61/61、只在部分視角通過 21 格）、GunAttack2G3F（35/35、24 格）角度全對，仍卡只在部分視角通過超過 1/3；GunAttackGF 14/16。新拍：GunFireBlastG4F 19/27（身體不符 8 格，相機推算高度貼下限 0.45 身高）；GunDashG4F 17/17 但只在部分視角通過 14 格且連續偏離；GunTanegashimaG4F 29/60（槍朝上指天、短縮，追蹤失敗 23 格）。三支新拍全部失敗，照規則停拍回報。
