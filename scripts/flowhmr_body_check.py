@@ -257,7 +257,27 @@ def axis_jitter(L, step_min, cos_max):
             'step_median': round(float(np.median(steps)), 2)}
 
 
+def gait_spikes(L, loop):
+    # Walk / run (巡檢 2026-11-23, weapon-in-mocap.md): the arm swing reverses every half stride, so a gait clip's forearm
+    # turns are judged by spikes only: a second difference over 3x the clip's median, not within 2 frames of a swing
+    # reversal. Looping clips wrap the last frame onto the first. Indices are into L.
+    L = np.array([_unit(x) for x in L]); n = len(L)
+    if n < 5:
+        return None
+    m = n if loop else n - 1
+    step = np.array([L[(i + 1) % n] - L[i] for i in range(m)])
+    k = len(step) if loop else len(step) - 1
+    jerk = np.degrees(np.linalg.norm(np.array([step[(i + 1) % len(step)] - step[i] for i in range(k)]), axis=1))
+    rev = [i for i in range(k) if np.dot(step[i], step[(i + 1) % len(step)]) < 0]
+    med = float(np.median(jerk))
+    near = {(r + o) % n for r in rev for o in range(-2, 3)}
+    spikes = [i for i in range(k) if jerk[i] > 3 * med and i not in near]
+    return {'jerk_median': round(med, 2), 'jerk_max': round(float(jerk.max()), 2), 'jerk_max_frame': int(np.argmax(jerk)),
+            'swing_reversal_frames': rev, 'spike_frames': spikes}
+
+
 STILL = bool(re.search(r'(Idle|Move|Walk|Run)', a.name))
+GAIT = bool(re.match(r'(Walk|Run|Move|Jog)', re.sub(r'^Fh_[A-Za-z0-9]+?_', '', a.name)))
 _ks = [x for x in keys if x not in SKIP]
 step_min, cos_max = (0.5, 0.0) if STILL else (2.0, -0.5)
 jit = {'still_clip': STILL}
@@ -268,12 +288,27 @@ for s_ in ('l', 'r'):
         if 'lowerarm_' + s_ in bn and 'hand_' + s_ in bn:
             _v.append(np.subtract(bn['hand_' + s_]['p'], bn['lowerarm_' + s_]['p']))
     jit['forearm_' + s_] = axis_jitter(_v, step_min, cos_max) if len(_v) == len(_ks) else None
+    if GAIT and jit['forearm_' + s_]:
+        _gs = gait_spikes(_v, not a.one_shot)
+        if _gs:
+            _gs['spike_frames'] = [_ks[i] for i in _gs['spike_frames']]
+            _gs['swing_reversal_frames'] = [_ks[i] for i in _gs['swing_reversal_frames']]
+            _gs['jerk_max_frame'] = _ks[_gs['jerk_max_frame']]
+        jit['forearm_' + s_]['gait'] = _gs
+jit['gait_clip'] = GAIT
 _why = []
 for s_ in ('l', 'r'):
     g_ = jit['forearm_' + s_]
     if not g_:
         continue
     side_ = '左' if s_ == 'l' else '右'
+    if GAIT:
+        _gs = g_.get('gait')
+        if _gs and _gs['spike_frames']:
+            _why.append(f"{side_}前臂不合步伐週期的尖峰：第 {_gs['spike_frames']} 格（二次差超過全片中位數 {_gs['jerk_median']}° 的 3 倍，且不在擺臂反轉格前後 2 格）")
+        if not a.one_shot and g_['seam_step'] - g_['step_median'] > a.jerk_still:
+            _why.append(f"迴圈接縫{side_}前臂一格轉 {g_['seam_step']}°（平常 {g_['step_median']}°，多出上限 {a.jerk_still:g}°）")
+        continue
     if STILL and g_['jerk_max'] > a.jerk_still:
         _why.append(f"{side_}前臂方向二次差最大 {g_['jerk_max']}°（第 {g_['jerk_max_frame']} 格，上限 {a.jerk_still:g}°）")
     if g_['reversal_share'] > (a.reversal_still if STILL else a.reversal):
