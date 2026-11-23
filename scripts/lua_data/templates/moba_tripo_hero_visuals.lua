@@ -27,7 +27,7 @@ return function(ctx)
         -- gun_attack、gun_critical_3 還沒過驗收，暫用雜賀的片；gun_move 原地小跑的遊戲步速只有 Jog 的 30%，暫用 Jog。
         gun_idle={'Fh_DateMasamune_GunIdleG2F',true},gun_move={'Jog_Fwd_Loop',true},gun_attack={'Fh_DateMasamune_GunAttackG3F',false,0.45,0.65},gun_attack_2={'Fh_DateMasamune_GunAttack2G3F',false,0.45,0.65},gun_attack_3={'Fh_DateMasamune_GunAttack3GF',false,0.45,0.65},gun_critical={'Fh_DateMasamune_GunCriticalGF',false,0.9,1.1,0.35,1.75},gun_critical_2={'Fh_DateMasamune_GunCritical2GF',false,0.9,1.1,0.35,1.75},
         -- 種子島期間的 Q／W (2026-11-17 巡檢：變身大招期間技能換片): 暫用雜賀現有的持槍片頂替，等新片。
-        ['gun_ability_b04_flame_trail_dash']={'Fh_SaikaMagoichi_Critical',false},['gun_ability_b04_fire_blast']={'Fh_DateMasamune_GunFireBlastG5F',false}},state_slots={b04t_gun='gun_idle'}},
+        ['gun_ability_b04_flame_trail_dash']={'Fh_SaikaMagoichi_Critical',false},['gun_ability_b04_fire_blast']={'Fh_DateMasamune_GunFireBlastG5FT',false}},state_slots={b04t_gun='gun_idle'}},
     -- 2026-11-15 特效驗收：attack_2、critical_2、critical_3 在開槍前後轉身、槍朝後方，不再輪流（伊達的持槍組同樣拿掉）；
     -- R 三段的舉槍吶喊槍朝後，改播持槍待機；狙擊模式的待機是跪姿瞄準循環（aim_idle），兩槍之間不再站起來。
     saika_magoichi={idle='Fh_SaikaMagoichi_Idle',idle_2='Fh_SaikaMagoichi_Idle',idle_3='Fh_SaikaMagoichi_Idle',move='Jog_Fwd_Loop',hit='Fh_SaikaMagoichi_Hit',cast='Fh_SaikaMagoichi_Cast',
