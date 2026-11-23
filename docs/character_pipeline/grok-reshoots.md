@@ -461,3 +461,11 @@ walk 用大谷那套「跑步機大步跑」提示詞；伊達技能槽改原地
 | 6 | 23:48 | Fh_DateMasamune_GunTanegashimaG7（水平舉槍） | 6 | 11/13 沒有失敗格，只在部分視角通過 8 格，未判 2 格；立體差多數 > 10°，不過 |
 
 結果：walk 四位英雄步速都過（95～150%），身體都卡在手臂，記已知限制、move 留 Jog、這輪停（細節與可行拍法在共用筆記 B-walk-loop-blockers.md）。伊達火焰突進、種子島兩次用完，記已知限制，仍借雜賀片。
+
+### 佐佐木 attack_2 重拍（巡檢 11-24 00:04「照阿市過關寫法、拍 1 次，不過記已知限制」，用了 1 次）
+
+| # | 時間 | 片名 | 秒 | 結果 |
+|---|---|---|---|---|
+| 1 | 11-24 00:14 | Fh_SasakiKojiro_Attack2Q（由右上往前下斜劈；參考圖沿用 Attack2M，提示詞照阿市／阿松加雙膝伸直、手腕不翻轉） | 6 | 9/13，第 24 格失敗（差 41.5°），第 9、12、21、24 格身體不符，不過 |
+
+結果：Grok 實際拍成弓步、刀先高舉過頭約 1 秒再劈下，停在木人樁高度沒收回架式。相機審查 CHECK（pitch −20.7°）改限制相機追蹤 174/181 格。第一輪 retarget 只追到 9 格，是因為 retarget 固定讀共用顏色檔、看不到私人條目（B 補 prop_colors 與 CAM_CONSTRAINED 後重跑）。佐佐木 attack_2 兩次（Attack2M、Attack2Q）都沒過，記已知限制、維持舊片 Fh_SasakiKojiro_Attack2。私人資料夾 `target/flowhmr/land/jmgrok/sasaki_q/`、`runs/Fh_SasakiKojiro_Attack2Q/`，影片 未過驗收/佐佐木小次郎_Attack2Q.mp4。critical 剩 1 次，等伺服器暴擊旗標定案後再用。服部 attack_3 已拍 3 次超過上限，不再拍（草稿存在協調者筆記 hattori-attack3-draft.md）。
