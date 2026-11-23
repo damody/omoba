@@ -7,4 +7,4 @@
 - [x] 7. 第二版重錄：仍沒播出（大太刀的暴擊經 modify_attack 加上，沒同步到計時）
 - [x] 8. 第三版：modify_attack 的暴擊同步到 AttackAnimationTiming.critical；land 0257b81f、測試、build-only、HBFF
 - [x] 9. 第三版重錄確認：阿市大太刀 12 次切到 critical 槽，從前搖開始播、沒跳回一般攻擊（A rd_i3_oichi_crit）
-- [ ] 10. 播出後發現的動作問題（舊暴擊片出手時間、待機接暴擊轉身）另案處理
+- [x] 10. 播出後發現的動作問題（舊暴擊片出手時間、待機接暴擊轉身）移到動作組另案處理（共用筆記 B-crit-impact-scan.md）
