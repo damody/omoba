@@ -562,10 +562,11 @@ walk 用大谷那套「跑步機大步跑」提示詞；伊達技能槽改原地
 | 4 | 11-24 05:36 | Fh_TokugawaIeyasu_Critical3T2（critical_3 重拍） | 6 | 自判不過，critical_3 兩次用完記已知限制 |
 | 5 | 11-24 05:56 | Fh_TokugawaIeyasu_CriticalT2（critical 重拍：參考圖改成刺出到底的姿勢） | 6 | 參考圖用遊戲握法擺刺出姿勢：前臂往鏡頭斜出 1.6、手腕彎 36°、刀和前臂夾 59°（遊戲握法刀沿指根，刀和前臂一定有夾角，做不到成一直線），雙腳並站。Grok 第 24～47 格（24fps）跨步、第 48 格左右鏡頭推近、刺出停 1.2 秒。處理見下 |
 
-結果：critical_2 交付 Critical2T（綁定 5b85c221：extra critical_2 impact 0.9、contact 1.1；styles STRIKE_TURN_TRIM tokugawa_ieyasu={critical_2=-5} 由 B 在 99bd56ec 提交，巡檢同意；omfue 32b0461b；lhcmp 61/61，最大 0.007 cm／0.028°；HBFF 快照 target/ue-run/d49f87ee32f70312 三項 Success，critical_2 取樣 84 筆；影片 target/驗收影片/武器動補/德川家康_Critical2T.mp4）。critical_3 兩次用完記已知限制。critical 的 CriticalT2 待玉子判定。
+結果：critical_2 交付 Critical2T（綁定 5b85c221：extra critical_2 impact 0.9、contact 1.1；styles STRIKE_TURN_TRIM tokugawa_ieyasu={critical_2=-5} 由 B 在 99bd56ec 提交，巡檢同意；omfue 32b0461b；lhcmp 61/61，最大 0.007 cm／0.028°；HBFF 快照 target/ue-run/d49f87ee32f70312 三項 Success，critical_2 取樣 84 筆；影片 target/驗收影片/武器動補/德川家康_Critical2T.mp4）。critical_3 兩次用完記已知限制。critical 兩次用完記已知限制，維持 Mx_Sword_Outward（見下）。
 
 德川 CriticalT2 的處理（玉子 11-24「裁片、修鏡頭救不了就記已知限制」）：
 - 原片刺出後靜止停留 2.6～3.6 秒，用 ffmpeg 剪掉，讓收刀落在 2 秒片長內。未剪版留在 `tokugawa/ct2_uncut/`。
 - 跨步在第 32～47 格（24fps），bake 用 --first 56（30fps，跨步之後）起算，RK=68。
 - 從第 56 格開始：21/21、存疑和未驗證都 0、身體不合格 1 格（第 21 格左前臂，畫面差 0.475，上限 0.45），手腕最大彎 70°（剛好在上限），持刀手臂比原片低 2.7～5.9°。contact 0.87 秒偏 12.0°、1.1 秒偏 −0.2°；切進轉 41～42°。
 - 從第 40 格開始：20/21、第 0 格未驗證、身體不合格 1 格，但片頭帶到跨步。
+- 結論（玉子 11-24）：不採用，critical 記已知限制，維持 Mx_Sword_Outward。量烘焙後腳踝：片段第 0～9 格左腳抬起約 8 cm、位移 14 cm，右腳位移 13 cm，兩腳前後拉開到 26 cm，遊戲裡看得出跨步；左腳到第 24 格（原片約第 66 格）才並站，出刀在第 68 格，原片是邊收腳邊刺，再往後裁就沒有蓄力。CAM_CONSTRAINED 撤回；CriticalT2 片子與並排影片不進交付區。
