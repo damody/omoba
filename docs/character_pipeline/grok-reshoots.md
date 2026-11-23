@@ -477,3 +477,17 @@ walk 用大谷那套「跑步機大步跑」提示詞；伊達技能槽改原地
 | 1 | 11-24 00:14 | Fh_SasakiKojiro_Attack2Q（由右上往前下斜劈；參考圖沿用 Attack2M，提示詞照阿市／阿松加雙膝伸直、手腕不翻轉） | 6 | 9/13，第 24 格失敗（差 41.5°），第 9、12、21、24 格身體不符，不過 |
 
 結果：Grok 實際拍成弓步、刀先高舉過頭約 1 秒再劈下，停在木人樁高度沒收回架式。相機審查 CHECK（pitch −20.7°）改限制相機追蹤 174/181 格。第一輪 retarget 只追到 9 格，是因為 retarget 固定讀共用顏色檔、看不到私人條目（B 補 prop_colors 與 CAM_CONSTRAINED 後重跑）。佐佐木 attack_2 兩次（Attack2M、Attack2Q）都沒過，記已知限制、維持舊片 Fh_SasakiKojiro_Attack2。私人資料夾 `target/flowhmr/land/jmgrok/sasaki_q/`、`runs/Fh_SasakiKojiro_Attack2Q/`，影片 未過驗收/佐佐木小次郎_Attack2Q.mp4。critical 剩 1 次，等伺服器暴擊旗標定案後再用。服部 attack_3 已拍 3 次超過上限，不再拍（草稿存在協調者筆記 hattori-attack3-draft.md）。
+
+### 德川家康動作組第一批（B 轉達巡檢 11-24 派工：先 idle、cast，每槽最多 2 次，暴擊跳過，用了 5 次）
+
+武器：weapon_katana 右手單手，動補長度 0.41、grip −0.27，和佐佐木相同，模型可用。參考圖用 Blender 渲染遊戲 FBX，照遊戲握法掛德川保留刀柄的刀（weapon_katana_tokugawa_ieyasu，動補長度比例），刀身塗綠、刀尖洋紅、手套右紅左藍（`target/flowhmr/land/jmgrok/tokugawa/pose_tokugawa.py`，由服部 v4 改寫；指令在同資料夾 ref.cmd.txt）。提示詞照阿市／阿松過關寫法（寫實 3D 動畫、雙膝伸直、時間分段）。私人資料夾 `target/flowhmr/land/jmgrok/tokugawa/`、`runs/Fh_TokugawaIeyasu_*`。
+
+| # | 時間 | 片名 | 秒 | 結果 |
+|---|---|---|---|---|
+| 1 | 11-24 01:13 | Fh_TokugawaIeyasu_IdleT（4 秒循環） | 6 | 武器 40/40，但第 54～114 格右前臂不符：參考圖要遊戲手腕彎 63°，遊戲卡 70° 上限把拳頭抬到胸口；AIM_ARM split50＋SMOOTH 2 試過更差（38/40，2 格失敗），不過 |
+| 2 | 11-24 01:26 | Fh_TokugawaIeyasu_IdleT2（重拍：前臂往外下、手腕只需彎 37°） | 6 | 相機審查 CHECK（pitch 25.7°、height 1.44，Grok 開頭推近），加 CAM_CONSTRAINED 重追；42/42、最大 2.4°，過 |
+| 3 | 11-24 01:34 | Fh_TokugawaIeyasu_CastT（右手刀不動、左手 0.3～0.6 秒推掌） | 6 | 取擷取第 48～108 格、起手融入 IdleT2，推到底在 0.6 秒；21/21、最大 3.9°，過 |
+| 4 | 11-24 01:43 | Fh_TokugawaIeyasu_AttackT（右手直刺） | 6 | 武器 13/13，但 Grok 先舉刀過頭、收招轉成正面：第 24～30 格身體不符、命中格方向 −20.7°，不過 |
+| 5 | 11-24 01:49 | Fh_TokugawaIeyasu_AttackT2（重拍：刀不舉過肩、收招保持側面） | 6 | 13/13、最大 5.9°，過；face-strike 整支偏轉 +63°（同服部 J8G），從 idle 切進時身體一次轉約 60°，玉子判可接受、記已知差異，待錄實機普攻看切換 |
+
+結果：idle、cast、attack 交付（綁定 d1e4f7a6、0e32897b，玉子 land；omfue 339fda2e；lhcmp 三支最大 0.008 cm／0.03°；HBFF 快照 target/ue-run/68ff81389894f0b8 兩項 Success；影片 target/驗收影片/武器動補/德川家康_{IdleT2,CastT,AttackT2}.mp4；impact 0.45、contact 0.65 對 bake 後 0.60～0.70 秒刀身水平）。add-to-game 要先把私人 retarget json 複製到共用 `target/flowhmr/retargeted/`，否則不帶 weapon aim（第一次匯入就漏了，重跑補上）。idle_2、idle_3、attack_2、attack_3 待拍；暴擊槽等巡檢恢復。
