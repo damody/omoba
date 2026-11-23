@@ -2762,6 +2762,17 @@ if summary['interp_check_frames']:
 if AXE_HEAD:
     # 協調者 2026-11-21: the size of a head-painted axe by hand, on the side-by-side video, the same frame and the same ruler.
     _manual.append('斧長量不到（只有斧頭上色）：在並排影片同一格，原片和遊戲都量整支斧子（含深色斧柄和柄尾）÷ 身高，差要在 10% 內')
+# 命中格的出手方向（巡檢 2026-11-23）：HBFF HeroBodyFacesFront 的同一算法在綁定前先判（scripts/flowhmr_contact_facing.py）。
+import flowhmr_contact_facing
+_cf = flowhmr_contact_facing.contact_facing(ROOT, a.name, a.hero, armed, baked, weapon=True)
+summary['contact_facing'] = _cf
+if _cf and _cf.get('yaw_deg') is not None and not _cf.get('pass'):
+    _what = '槍尖' if _cf.get('kind') == 'pole' else '出手'
+    _msg = f"命中格（{_cf['slot']} {_cf['contact_s']:g} 秒）{_what}方向偏離正前方 {_cf['yaw_deg']:g}°（HBFF 上限 {flowhmr_contact_facing.LIMIT:g}°）"
+    if _cf.get('known_off'):
+        _manual.append(_msg + '：HBFF 列為已知偏離（KnownOff），只報警告；逐格目視')
+    else:
+        reasons.append(_msg + '：bake 要加 --face-frame／--face-strike（或 --face-turn）轉正')
 summary['manual_checks'] = _manual
 summary.update({'prop_colors': {'shaft': SHAFT, 'tip': TIP, 'from': 'arg' if a.prop_color is not None else ('json' if _COLORS else 'wood')}, 'soft_frames': soft, 'clip_pass': not reasons, 'clip_reasons': reasons, 'source_video': SOURCE_VIDEO})
 json.dump({'summary': summary, 'rows': rows}, open(os.path.join(a.out, f'{a.name}_檢核.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)

@@ -300,12 +300,21 @@ if _want and abs(_sec - _want) > 0.05 * _want:
 if SKIP:
     manual.append(f"第 {a.skip_frames} 格是融入英雄 idle 的混合段，不判（巡檢 2026-11-23）：目視確認開頭、結尾順接 idle")
 manual.append('只判身體（沒有武器）：在並排影片逐格目視手勢、手的位置和身體朝向')
+# 命中格的出手方向（巡檢 2026-11-23，阿市 AttackQ／Attack3Q）：HBFF HeroBodyFacesFront 的同一算法在綁定前先判。
+import flowhmr_contact_facing  # noqa: E402
+_cf = flowhmr_contact_facing.contact_facing(ROOT, a.name, a.hero, armed, baked, weapon=False)
+if _cf and _cf.get('yaw_deg') is not None and not _cf.get('pass'):
+    _msg = f"命中格（{_cf['slot']} {_cf['contact_s']:g} 秒）出手方向偏離正前方 {_cf['yaw_deg']:g}°（HBFF 上限 {flowhmr_contact_facing.LIMIT:g}°）"
+    if _cf.get('known_off'):
+        manual.append(_msg + '：HBFF 列為已知偏離，只報警告；逐格目視')
+    else:
+        reasons.append(_msg + '：bake 要加 --face-frame／--face-strike（或 --face-turn）轉正')
 _bad = [r['clip_frame'] for r in rows if r['body_bad']]
 summary = {'clip': a.name, 'hero': a.hero, 'body_only': True, 'checked': len(rows),
            'passed': sum(1 for r in rows if not r['body_bad'] and not r.get('body_unmeasured')),
            'failed_frames': [], 'unsure_frames': [], 'unverified_frames': _unm,
            'body_bad_frames': _bad, 'body_bad_run_frames': _bb_run, 'body_checked': sum(1 for r in rows if r['body_pic'] is not None),
-           'start_blend_frames': round(BLEND_OUT, 1), 'jitter': jit, 'length': length,
+           'start_blend_frames': round(BLEND_OUT, 1), 'jitter': jit, 'length': length, 'contact_facing': _cf,
            'body_full_px': {nm_: [round(_full[0, nm_], 1), round(_full[1, nm_], 1)] for nm_ in BODY_SEGS} if _pic else None,
            'body_limits': {'limb_picture': a.body_pic, 'elbow_picture_deg': a.body_elbow, 'hands_apart': a.hands_apart, 'hand_height': a.hand_height,
                            'judged_by': 'limb_picture+elbow_picture+hands'},
