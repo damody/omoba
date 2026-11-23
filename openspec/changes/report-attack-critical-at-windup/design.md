@@ -19,3 +19,17 @@
 
 - 前搖期間才套上的強制暴擊（`modify_attack` 的 `crit_multiplier`）：傷害會暴擊，但前搖提示已經送出 `false`，前端這次會播一般攻擊。這和改之前一樣，不會更差；目前沒有技能在前搖中途才改暴擊，之後若有需要，再補送一次提示。
 - 取消的攻擊：前端已經開始播 critical 動作，取消提示（`AttackCancelFx`）會讓前端照舊中止動作，伺服器不會產生傷害。
+
+## 第二版（2026-11-24，實機錄影沒播出暴擊後）
+
+第一版只把結果填進 `AttackPhaseFx`。A 錄阿市大太刀普攻，伺服器有打出約 1.85 倍的暴擊傷害，但前端一次都沒切 critical 槽。
+
+原因：實機局前端收到的是過濾後的 snapshot（`FilteredRenderSnapshot`），裡面只有權威端送的 `AttackVisualState` 元件，沒有 `attack_phase_fx`。bridge 的 `projection.rs` 只要有這個元件，就一律投影成 `ActionAttack`。這個元件原本刻意不帶暴擊（檔頭註解「no inferred critical」）。
+
+修法：
+- `AttackAnimationTiming` 加 `critical`。`handle_attack_phase_cue` 擲完之後，寫進該次攻擊（`attack_seq` 相同）的計時。
+- `hero_tick` 在同一次攻擊中重建計時的三處（出手、後搖改攻速、已承諾出手），用 `keeping_critical` 保留旗標，避免出手後跳回一般攻擊。
+- `AttackVisualState` 加 `critical`，網路格式 `AVS2` 升成 `AVS3`（多 1 個位元組，舊格式拒收）。
+- bridge 投影：`critical` 為真時設 `ActionCriticalAttack`。
+
+揭露：敵方從前搖開始就會看到暴擊動作。這是使用者「改到攻擊開始」的直接效果；倍率和來源仍然不送。
