@@ -72,7 +72,7 @@ parser.add_argument('--retime-windup', type=float, default=1.5,
 parser.add_argument('--speed', type=float, default=1.0,
                     help='play the cut faster (>1) or slower: resampled after --loop/--trim, a loop stays seamless')
 parser.add_argument('--spine-lean', default=None,
-                    help='A,B,C degrees: spine_01 / spine_02 / spine_03 (neck and head with it) leaned further back about the '
+                    help='A,B,C[,D,E] degrees: spine_01 / spine_02 / spine_03 (neck and head with it, or D and E for them) leaned further back about the '
                          'hips\' left-right axis, each the total from the pelvis (flowhmr_styles SPINE_LEAN, by clip). The '
                          'library stands about 10 degrees forward of SMPL (pelvis to neck; the upper back 12-14), so a person '
                          'thrown back lands upright (長槍 2026-11-19, 真田 Hit). Off by default.')
@@ -80,8 +80,11 @@ args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:])
 SPINE_LEAN = None
 if args.spine_lean:
     _lean = [float(x) for x in args.spine_lean.split(',')]
-    assert len(_lean) == 3, '--spine-lean takes three degrees: spine_01,spine_02,spine_03'
-    SPINE_LEAN = {'spine_01': _lean[0], 'spine_02': _lean[1], 'spine_03': _lean[2], 'neck_01': _lean[2], 'Head': _lean[2]}
+    # Five values add the neck and the head on their own (B 2026-11-23, 阿市 Idle6Q / Idle10Q: FlowHMR bowed the neck and the
+    # head about 10 degrees each where the video stands upright looking ahead); three keep them with spine_03 as before.
+    assert len(_lean) in (3, 5), '--spine-lean takes three degrees (spine_01,spine_02,spine_03) or five (... ,neck_01,Head)'
+    SPINE_LEAN = {'spine_01': _lean[0], 'spine_02': _lean[1], 'spine_03': _lean[2], 'neck_01': _lean[3 if len(_lean) == 5 else 2],
+                  'Head': _lean[4 if len(_lean) == 5 else 2]}
 
 FPS = 30
 # SMPL-H joint order (52): body 0-21, then left hand 22-36 and right hand 37-51 (index, middle, pinky, ring, thumb; 3 each).

@@ -294,7 +294,7 @@ M.LEFT_WRIST_FIT={Fh_SanadaYukimura_Idle6Y=true,Fh_SanadaYukimura_Idle10Y=true,F
 -- each the total from the pelvis (flowhmr_to_library.py --spine-lean). The library stands about 10 degrees forward of
 -- SMPL (pelvis to neck; the upper back 12-14), so a person thrown back lands nearly upright (長槍 2026-11-19, 真田 Hit:
 -- pelvis-to-neck 35.5 on the capture, 25.2 baked; with 11,14,14 baked 35.8, the upper back 49.5 / 49.3).
-M.SPINE_LEAN={Fh_SanadaYukimura_Hit={11,14,14}}
+M.SPINE_LEAN={Fh_SanadaYukimura_Hit={11,14,14},Fh_Oichi_Idle6Q={0,8,8,18,28},Fh_Oichi_Idle10Q={0,8,8,18,28}}
 -- Clips the head-relative lift of the raised right hand (flowhmr_ue_retarget.py raise_right_hand) overshoots: 雜賀 SniperMode
 -- holds the gun overhead one-handed and the lift put the upper arm 22-24 degrees above the video's (143 vs 120, body 8 frames
 -- off); without it 11/12 frames pass and the body is off at 1 (協調者 A/B 2026-11-19, land/sniperab).
