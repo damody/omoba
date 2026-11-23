@@ -25,9 +25,9 @@ return function(ctx)
         -- Not his second attack: on Date's arms its shot faces 69 degrees off the front (HeroBodyFacesFront).
         -- 伊達自己的一手刀一手槍片（使用者 2026-11-23，Grok 原片水平翻轉 *F）：gun_idle／gun_attack_3／gun_critical／gun_critical_2。
         -- gun_attack、gun_critical_3 還沒過驗收，暫用雜賀的片；gun_move 原地小跑的遊戲步速只有 Jog 的 30%，暫用 Jog。
-        gun_idle={'Fh_DateMasamune_GunIdleG2F',true},gun_move={'Jog_Fwd_Loop',true},gun_attack={'Fh_DateMasamune_GunAttackG3F',false,0.45,0.65},gun_attack_3={'Fh_DateMasamune_GunAttack3GF',false,0.45,0.65},gun_critical={'Fh_DateMasamune_GunCriticalGF',false,0.9,1.1,0.35,1.75},gun_critical_2={'Fh_DateMasamune_GunCritical2GF',false,0.9,1.1,0.35,1.75},
+        gun_idle={'Fh_DateMasamune_GunIdleG2F',true},gun_move={'Jog_Fwd_Loop',true},gun_attack={'Fh_DateMasamune_GunAttackG3F',false,0.45,0.65},gun_attack_2={'Fh_DateMasamune_GunAttack2G3F',false,0.45,0.65},gun_attack_3={'Fh_DateMasamune_GunAttack3GF',false,0.45,0.65},gun_critical={'Fh_DateMasamune_GunCriticalGF',false,0.9,1.1,0.35,1.75},gun_critical_2={'Fh_DateMasamune_GunCritical2GF',false,0.9,1.1,0.35,1.75},
         -- 種子島期間的 Q／W (2026-11-17 巡檢：變身大招期間技能換片): 暫用雜賀現有的持槍片頂替，等新片。
-        ['gun_ability_b04_flame_trail_dash']={'Fh_SaikaMagoichi_Critical',false},['gun_ability_b04_fire_blast']={'Fh_SaikaMagoichi_Attack3',false}},state_slots={b04t_gun='gun_idle'}},
+        ['gun_ability_b04_flame_trail_dash']={'Fh_SaikaMagoichi_Critical',false},['gun_ability_b04_fire_blast']={'Fh_DateMasamune_GunFireBlastG5F',false}},state_slots={b04t_gun='gun_idle'}},
     -- 2026-11-15 特效驗收：attack_2、critical_2、critical_3 在開槍前後轉身、槍朝後方，不再輪流（伊達的持槍組同樣拿掉）；
     -- R 三段的舉槍吶喊槍朝後，改播持槍待機；狙擊模式的待機是跪姿瞄準循環（aim_idle），兩槍之間不再站起來。
     saika_magoichi={idle='Fh_SaikaMagoichi_Idle',idle_2='Fh_SaikaMagoichi_Idle',idle_3='Fh_SaikaMagoichi_Idle',move='Jog_Fwd_Loop',hit='Fh_SaikaMagoichi_Hit',cast='Fh_SaikaMagoichi_Cast',
@@ -94,9 +94,9 @@ return function(ctx)
       extra={attack_2={'Fh_Oichi_Attack2Q2',false,0.45,0.65},attack_3={'Fh_Oichi_Attack3',false,0.45,0.65},critical_2={'Fh_Oichi_Critical2',false,0.9,1.1,0.35,1.75},critical_3={'Fh_Oichi_Critical3',false,0.9,1.1,0.35,1.75},death={'Fh_Oichi_Death',false},['ability_c17_light_chain']={'Fh_Oichi_StandChain',true},channel={'Fh_Oichi_StandChain',true},['ability_c17_victory_blessing']={'Fh_Oichi_VictoryBlessing',false},['ability_c17_divine_strike']={'Fh_Oichi_DivineStrike',false},['ability_c17_aurora_guard']={'Fh_Oichi_StandAurora',false,nil,nil,1.0}}},
     -- Empty-handed H3.1 rig (finger metacarpals; explicit retarget chains in its manifest).
     -- 仙石秀久: the first-version sword pair; the flame whirl's overlay loops the inward slash on a spinning mesh.
-    sengoku_hidehisa={idle='Fh_SengokuHidehisa_IdleQ',cast='Mx_Throw_Short',cast_start=0.3,cast_end=0.6,attack='Mx_Sword_Inward',critical='Mx_Sword_Outward',
-      impact=0.3,contact=0.59,critical_impact=0.72,critical_contact=0.87,critical_start=0.15,
-      extra={spin_whirl={'Mx_Sword_Inward',true}},state_slots={a22w_whirl='spin_whirl'}},
+    sengoku_hidehisa={idle='Fh_SengokuHidehisa_IdleQ',cast='Mx_Throw_Short',cast_start=0.3,cast_end=0.6,attack='Fh_SengokuHidehisa_AttackQ',critical='Mx_Sword_Outward',
+      impact=0.35,contact=0.42,critical_impact=0.72,critical_contact=0.87,critical_start=0.15,
+      extra={attack_2={'Fh_SengokuHidehisa_Attack2Q',false,0.3,0.59},attack_3={'Fh_SengokuHidehisa_Attack3Q',false,0.3,0.59},spin_whirl={'Mx_Sword_Inward',true}},state_slots={a22w_whirl='spin_whirl'}},
     tokugawa_ieyasu={idle='Idle_Loop',cast='Mx_Throw_Short',cast_start=0.3,cast_end=0.6,attack='Mx_Sword_Inward',critical='Mx_Sword_Outward',impact=0.3,contact=0.59,critical_impact=0.72,critical_contact=0.87,critical_start=0.15,
       extra={death={'Mx_Death_Back',false},['ability_a01_heaven_net']={'Mx_Throw',false},['ability_a01_mikawa_valor']={'Mx_Charge',false},['ability_a01_thunder_blade']={'Mx_Sword_Slash',false},['ability_a01_tosho_gongen']={'Mx_Cast_Two',false}}},
     yamagata_masakage={idle='Idle_Loop',cast='Mx_Throw_Short',cast_start=0.3,cast_end=0.6,attack='Mx_Sword_Inward',critical='Mx_Sword_Slash',impact=0.3,contact=0.59,critical_impact=0.47,critical_contact=0.64,
@@ -109,7 +109,7 @@ return function(ctx)
       attack='Fh_SasakiKojiro_AttackM',critical='Fh_SasakiKojiro_Critical',impact=0.45,contact=0.65,critical_impact=0.9,critical_contact=1.1,critical_start=0.35,critical_end=1.75,cast_start=0.1,cast_end=0.45,
       extra={attack_2={'Fh_SasakiKojiro_Attack2',false,0.45,0.65},attack_3={'Fh_SasakiKojiro_Attack3',false,0.45,0.65},critical_2={'Fh_SasakiKojiro_Critical2',false,0.9,1.1,0.35,1.75},critical_3={'Fh_SasakiKojiro_Critical3',false,0.9,1.1,0.35,1.75},death={'Fh_SasakiKojiro_Death',false},
         ['ability_c22_dream_mist']={'Fh_SasakiKojiro_DreamMist',false},['ability_c22_flying_swallow']={'Fh_SasakiKojiro_FlyingSwallow',false},['ability_c22_ganryu']={'Fh_SasakiKojiro_Ganryu',false},['ability_c22_swallow_nest']={'Fh_SasakiKojiro_SwallowNest',false}}},
-    otani_yoshitsugu={idle='Fh_OtaniYoshitsugu_IdleQ',idle_2='Fh_OtaniYoshitsugu_Idle6Q',idle_3='Fh_OtaniYoshitsugu_Idle10Q',cast='Mx_Throw_Short',cast_start=0.3,cast_end=0.6,attack='Mx_Throw_Short',critical='Mx_Throw_Short',impact=0.6,
+    otani_yoshitsugu={idle='Fh_OtaniYoshitsugu_IdleQ',idle_2='Fh_OtaniYoshitsugu_Idle6Q',idle_3='Fh_OtaniYoshitsugu_Idle10Q',cast='Mx_Throw_Short',cast_start=0.3,cast_end=0.6,attack='Fh_OtaniYoshitsugu_AttackQ2',critical='Mx_Throw_Short',impact=0.6,
       extra={death={'Mx_Death_Back',false},['ability_a12_awe']={'Mx_Cast_Two',false},['ability_a12_insight_flash']={'Mx_Cast_Two',false},['ability_a12_mystic_arrow']={'Mx_Throw',false},['ability_a12_mystic_pierce']={'Mx_Battlecry',false},['ability_a12_mystic_possession']={'Mx_Channel',false}}},
     maeda_toshiie={idle='Idle_Loop',cast='Mx_Throw_Short',cast_start=0.3,cast_end=0.6,attack='Mx_Spear_Thrust',critical='Mx_Sweep',impact=0.6,contact=0.74,critical_impact=0.35,critical_contact=0.58,
       extra={['ability_a14_divine_strike']={'Mx_Spear_Upward',false},['ability_a14_impact_spear']={'Mx_Sweep',false},['ability_a14_spear_fury']={'Mx_Battlecry',false}}},
