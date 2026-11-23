@@ -196,13 +196,22 @@ impl<'a> System<'a> for Sys {
                             tr.move_targets.get(e).is_some(),
                             tr.command_queues.get(e).and_then(|queue| queue.active),
                         ));
-                    if moving || tr.casts.as_ref().is_some_and(|casts|casts.0.contains_key(&e))
-                        || super::super::cast_windup::hero_recalling(tr.moba.as_deref(),tr.disclosed_recalls.as_deref(),&tr.owners,e) {
+                    let casting = tr.casts.as_ref().is_some_and(|casts|casts.0.contains_key(&e));
+                    let recalling = super::super::cast_windup::hero_recalling(tr.moba.as_deref(),tr.disclosed_recalls.as_deref(),&tr.owners,e);
+                    if moving || casting || recalling {
+                        // Diagnostic only (B 2026-11-24, 巡檢): an impact tick that never reaches the strike branch.
+                        if matches!(attack_phase, AttackPhaseStep::Impact) {
+                            log::info!("OM_ATTACK_TRACE skip tick={} e={} seq={} reason={} asd={:.3}", tick, e.id(), atk.attack_seq,
+                                if moving { "movement_priority" } else if casting { "casting" } else { "recalling" }, atk.asd_count.to_f32_for_render());
+                        }
                         return (e.id(), outcomes);
                     }
 
                     // 當攻擊前搖完成或冷卻就緒時，嘗試攻擊。
                     if !matches!(attack_phase, AttackPhaseStep::Charging) {
+                        if dt <= Fixed64::ZERO && matches!(attack_phase, AttackPhaseStep::Impact) {
+                            log::info!("OM_ATTACK_TRACE skip tick={} e={} seq={} reason=dt_zero", tick, e.id(), atk.attack_seq);
+                        }
                         // Wall time is never a deterministic gameplay gate.
                         if dt > Fixed64::ZERO {
                             // 攻擊範圍：UnitStats 聚合（Dota ATTACK_RANGE_BONUS + ATTACK_RANGE_BONUS_UNIQUE，MAX_ATTACK_RANGE clamp）
@@ -303,6 +312,8 @@ impl<'a> System<'a> for Sys {
                                                 effective_interval,
                                             );
                                             let attack_seq = atk.begin_attack_windup();
+                                            log::info!("OM_ATTACK_TRACE windup tick={} e={} seq={} windup={:.3} asd={:.3}", tick, e.id(), attack_seq,
+                                                windup.to_f32_for_render(), atk.asd_count.to_f32_for_render());
                                             if keyboard { atk.committed_target = Some(target); }
                                             atk.animation_timing = Some(AttackAnimationTiming::new((windup, backswing), false));
                                             outcomes.push(Outcome::AttackPhaseCue {
@@ -316,6 +327,7 @@ impl<'a> System<'a> for Sys {
                                                 dir_rad: desired,
                                             });
                                         } else {
+                                            log::info!("OM_ATTACK_TRACE impact tick={} e={} seq={} committed={}", tick, e.id(), atk.attack_seq, committed_impact);
                                             atk.mark_attack_impact();
                                             atk.animation_timing = Some(AttackAnimationTiming::new(attack_phase_durations(effective_interval), false).keeping_critical(atk.animation_timing));
                                             outcomes.push(Outcome::ProjectileLine2 {
@@ -330,8 +342,16 @@ impl<'a> System<'a> for Sys {
                                         }
                                     }
                                     // 角度太大 → 繼續轉，本 tick 不開火
+                                    else if matches!(attack_phase, AttackPhaseStep::Impact) {
+                                        log::info!("OM_ATTACK_TRACE skip tick={} e={} seq={} reason=turning angle_deg={:.1}", tick, e.id(), atk.attack_seq,
+                                            angle_diff.to_degrees());
+                                    }
                                 }
                             } else {
+                                if matches!(attack_phase, AttackPhaseStep::Impact) && !committed_impact {
+                                    log::info!("OM_ATTACK_TRACE skip tick={} e={} seq={} reason=no_target intent={:?} explicit={:?}", tick, e.id(),
+                                        atk.attack_seq, intent, explicit_target.map(|t| t.id()));
+                                }
                                 log::trace!("{} 沒有找到目標", hero_name);
                             }
                             // A hidden, dead, recycled or out-of-range committed life

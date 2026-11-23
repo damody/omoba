@@ -52,6 +52,10 @@ impl AttackVisualState {
         let (windup, backswing) = (timing.windup, timing.backswing);
         let (phase, duration, elapsed) = match attack.attack_phase {
             AttackSequencePhase::Idle => return Self::default(),
+            // A windup whose clock is past the impact never struck (the impact tick missed the strike branch:
+            // hero_tick / tower_tick leave the phase and run the clock on to Ready). Shown as idle, not as a pose held
+            // on the impact frame (B 2026-11-24, 巡檢: the frozen first attack after idle; damage and timing unchanged).
+            AttackSequencePhase::Windup if attack.asd_count.raw() >= 0 => return Self::default(),
             AttackSequencePhase::Windup => (1, windup.raw(), i128::from(windup.raw()) + i128::from(attack.asd_count.raw())),
             AttackSequencePhase::Backswing => (2, backswing.raw(), i128::from(attack.asd_count.raw()) - i128::from(windup.raw())),
         };
@@ -103,6 +107,13 @@ mod tests {
         attack.asd_count = Fixed64::from_raw(-40);
         let windup = AttackVisualState::from_attack(&attack);
         assert_eq!((windup.phase,windup.elapsed_raw,windup.duration_raw),(1,60,100));
+        // Past the impact with no strike: idle, never a full windup held on the impact frame.
+        for raw in [0, 1, 100, 150] {
+            let mut missed = attack.clone(); missed.asd_count = Fixed64::from_raw(raw);
+            assert_eq!(AttackVisualState::from_attack(&missed), AttackVisualState::default(), "asd {raw}");
+        }
+        let mut last = attack.clone(); last.asd_count = Fixed64::from_raw(-1);
+        assert_eq!(AttackVisualState::from_attack(&last).elapsed_raw, 99, "the windup's last tick still shows");
         assert_eq!(AttackVisualState::decode(&windup.encode().unwrap()),Some(windup));
         attack.animation_timing.as_mut().unwrap().paused = true;
         let paused = AttackVisualState::from_attack(&attack);

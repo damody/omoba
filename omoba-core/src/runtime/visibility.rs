@@ -1515,6 +1515,11 @@ pub fn build_wave_b_read_view(world: &World, tick: u64) -> WaveBReadView {
             if moba && (heroes.get(entity).is_some() || attacks.get(entity).is_some() || unit_attack_states.contains_key(&crate::runtime::canonical_entity_id(entity))) {
                 let state = unit_attack_states.get(&crate::runtime::canonical_entity_id(entity)).copied()
                     .unwrap_or_else(|| attacks.get(entity).map(crate::runtime::attack_visual_state::AttackVisualState::from_attack).unwrap_or_default());
+                // Diagnostic only (B 2026-11-24, 巡檢): a hero's windup as it leaves for the clients (its first tick).
+                if state.phase == 1 && heroes.get(entity).is_some() && state.elapsed_raw <= 17 {
+                    log::info!("OM_ATTACK_TRACE disclose tick={} e={} seq={} elapsed={} duration={} paused={}", tick, entity.id(),
+                        state.sequence, state.elapsed_raw, state.duration_raw, state.paused);
+                }
                 disclosed.push((crate::runtime::attack_visual_state::SCHEMA_ID, state.encode().expect("bounded resolved attack timing")));
                 let channel = channels.get(&canonical_id).copied().unwrap_or_default();
                 disclosed.push((crate::runtime::channel_visual_state::SCHEMA_ID, channel.encode()));
