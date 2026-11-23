@@ -36,12 +36,16 @@ parser.add_argument('--length-frac', type=float, default=None,
                     help="the weapon's set length against the hero's height (moba_tripo_hero_visuals.lua length); below "
                          "SHORT_FRAC the line lengths it must show scale with it")
 parser.add_argument('--overlay', default=None)
+parser.add_argument('--colors-key', default=None,
+                    help="the key in flowhmr_prop_colors.json (default the clip's name; a second weapon's is <name>#<hand>, "
+                         "openspec per-hand-weapon-mocap)")
 parser.add_argument('--constrained-camera', action='store_true',
                     help="hold the fitted camera 0.45-1.15 of the person's height above the floor (flowhmr_styles.lua CAM_CONSTRAINED)")
 parser.add_argument('--level-camera', action='store_true',
                     help="hold the fitted camera's pitch within 2 degrees of level (flowhmr_styles.lua CAM_LEVEL: a Grok clip is "
                          "shot level at waist height)")
 args = parser.parse_args()
+COLORS_KEY = args.colors_key or args.name
 
 OUT = os.path.join(ROOT, 'third_party', 'flowhmr', 'output', args.name)
 cam = np.load(os.path.join(OUT, args.name + '_static_camera.npz'))
@@ -182,7 +186,7 @@ def hough_min(height):
 
 
 _colors_file = os.path.join(ROOT, 'scripts', 'flowhmr_prop_colors.json')
-_colors = ((json.load(open(_colors_file, encoding='utf-8')) or {}).get(args.name) or {}) if os.path.isfile(_colors_file) else {}
+_colors = ((json.load(open(_colors_file, encoding='utf-8')) or {}).get(COLORS_KEY) or {}) if os.path.isfile(_colors_file) else {}
 SHAFT_COLOR = color_ranges(_colors.get('shaft'))
 TIP_COLOR_RANGES = color_ranges(_colors.get('tip')) if SHAFT_COLOR else None
 PROP_COLORS = bool(SHAFT_COLOR)
@@ -927,7 +931,7 @@ SPAN_PX = float(np.median(boxes[:, 3] - boxes[:, 1]))
 # spear does not change ends between frames.
 _hints_file = os.path.join(ROOT, 'scripts', 'flowhmr_prop_hints.json')
 TIP_HINTS = {int(k): np.asarray(v, float) for k, v in
-             (json.load(open(_hints_file, encoding='utf-8')).get(args.name, {}) if os.path.isfile(_hints_file) else {}).items()
+             (json.load(open(_hints_file, encoding='utf-8')).get(COLORS_KEY, {}) if os.path.isfile(_hints_file) else {}).items()
              if not k.startswith('_')}
 
 

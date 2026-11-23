@@ -379,10 +379,39 @@ local function weapon_spec(hero,set)
     two_hand=(two or close) or nil,two_hand_mode=close and 'close' or nil}
 end
 
+-- The second weapon, in the other hand (openspec per-hand-weapon-mocap; 巡檢 2026-11-24 濃姬雙槍、伊達刀槍): for the clips
+-- listed in flowhmr_styles.lua OFFHAND only. From the hero's weapon row: both_hands mirrors the main weapon onto the other
+-- hand (the game's weapon_l, moba_tripo_hero_visuals.lua), a set with offhand=true is that set's weapon (伊達's gun).
+-- Exactly one of the two, or an error. Returns the spec as weapon_spec does, held one-handed, plus set and class.
+local function offhand_spec(hero)
+  local text=p.read(p.join(b.root,'scripts/lua_data/templates/moba_tripo_hero_visuals.lua'))
+  local row
+  for body in text:gmatch('\n%s*'..hero..'=(%b{})')do if body:match('^{mesh=')then row=body break end end
+  assert(row,hero..' has no weapon')
+  local main=assert(load('return '..row,'weapon','t',{}))()
+  local found={}
+  if main.both_hands then
+    local m={};for k,v in pairs(main)do if k~='sets'and k~='both_hands'then m[k]=v end end
+    m.hand=main.hand=='hand_r'and'hand_l'or'hand_r'
+    found[#found+1]={w=m}
+  end
+  local sets={};for set in pairs(main.sets or{})do sets[#sets+1]=set end;table.sort(sets)
+  for _,set in ipairs(sets)do if main.sets[set].offhand then found[#found+1]={w=main.sets[set],set=set}end end
+  assert(#found==1,hero..': OFFHAND needs exactly one second weapon (both_hands, or one set with offhand=true), found '..#found)
+  local w,set=found[1].w,found[1].set
+  assert(w.hand~=main.hand,hero..': the second weapon must be in the other hand')
+  local fbx=p.join(b.root,'omfue/SourceArt/Structures/TripoStaticV1',w.mesh,w.mesh..'.fbx')
+  assert(p.is_file(fbx),'missing weapon '..fbx)
+  local t,rot=placed(w,w.length)
+  local class=require('flowhmr_styles').MESH_CLASS[w.mesh]
+  return {mesh=w.mesh,fbx=fbx,bone=w.hand,scale=w.length,translation_cm=t,rotation_deg=rot,grip=w.grip,center_z=w.center_z,
+    set=set,class=class}
+end
+
 -- The held prop's direction measured on the video (scripts/flowhmr_prop_track.py; 使用者 2026-11-15「武器還是歪的」),
 -- per frame of the baked clip: the bake's source frame of each clip frame (report.speed.source_frames, else first + k).
 -- nil when the capture has no FlowHMR camera output or the tracker finds nothing.
-local function prop_aim(name,report,weapon)
+local function prop_aim(name,report,weapon,suffix)
   if options['--no-prop-track']then return nil end
   -- A synthetic weapon run (weapon-run below): no video of its own; the walk's measured direction at the held frame, every key.
   if report.synthetic=='weapon_run'then
@@ -406,7 +435,9 @@ local function prop_aim(name,report,weapon)
   local synth=p.join(WORK,'motions',name..'.synth.json')
   local mirror=p.is_file(synth)and j.read(synth).mirror==true
   local hand=(weapon.bone=='hand_l')~=mirror and'l'or'r'
-  local out=p.join(WORK,'prop',name..'.json');p.mkdir_p(p.parent(out))
+  -- suffix: the second weapon's track and colours, <name>#<hand> (offhand_spec); the main weapon's as before.
+  local key=name..(suffix or'')
+  local out=p.join(WORK,'prop',key..'.json');p.mkdir_p(p.parent(out))
   local script=p.join(b.root,'scripts/flowhmr_prop_track.py')
   local video=p.join(FLOWHMR,'output',name,name..'_30fps.mp4')
   local fresh=p.is_file(out)and p.attributes(out).modification>=p.attributes(script).modification
@@ -430,7 +461,8 @@ local function prop_aim(name,report,weapon)
     fresh=old.schema=='omoba.flowhmr-prop-track.v2'and old.kind==kind and old.grip_hand==hand and(old.camera_constrained==true)==constrained and(old.camera_level==true)==level
   end
   if not fresh then
-    local args_={'-I',script,'--name',name,'--kind',kind,'--grip-hand',hand,'--out',out,'--overlay',p.join(WORK,'prop',name..'.png')}
+    local args_={'-I',script,'--name',name,'--kind',kind,'--grip-hand',hand,'--out',out,'--overlay',p.join(WORK,'prop',key..'.png')}
+    if suffix then args_[#args_+1]='--colors-key';args_[#args_+1]=key end
     if constrained then args_[#args_+1]='--constrained-camera'end
     if level then args_[#args_+1]='--level-camera'end
     -- The weapon's set length against the hero's height (visuals length): a short blade's line thresholds scale with it
@@ -551,6 +583,17 @@ function steps.retarget(name)
   -- The prop's measured axis: the two-handed fix blends it in; a one-handed weapon (any hand, a bow) takes it exactly per
   -- key (flowhmr_ue_retarget.py weapon_aim, 使用者 2026-11-17「想辦法把武器也加入動補」). --no-weapon-aim keeps the old hold.
   if plan.weapon then plan.prop_aim=prop_aim(name,report,plan.weapon)end
+  -- The second weapon (styles.OFFHAND, openspec per-hand-weapon-mocap): the main one held one-handed (the other hand has
+  -- its own), the second tracked from its own colours (<name>#<hand>) and aimed on its own hand (weapon_aim_2).
+  if (require('flowhmr_styles').OFFHAND or{})[name]then
+    assert(plan.weapon and not options['--weapon-set'],name..': OFFHAND takes the main weapon of the hero (no --weapon-set)')
+    assert(not(plan.weapon.two_hand and not plan.weapon.two_hand_mode),name..': OFFHAND with a two-handed main weapon')
+    plan.weapon.two_hand=nil;plan.weapon.two_hand_mode=nil
+    if not plan.prop_aim then plan.prop_aim=prop_aim(name,report,plan.weapon)end
+    plan.weapon2=offhand_spec(hero)
+    plan.prop_aim2=prop_aim(name,report,plan.weapon2,'#'..plan.weapon2.bone:sub(-1))
+    assert(plan.prop_aim and plan.prop_aim2,name..': OFFHAND needs both hands tracked')
+  end
   if options['--no-weapon-aim']then plan.weapon_aim=false end
   -- The one-handed arm round the shoulder-wrist line before the wrist share (flowhmr_ue_retarget.py wrist_swivel), by hero.
   if (require('flowhmr_styles').WRIST_SWIVEL or {})[hero] then plan.wrist_swivel=true end
@@ -696,6 +739,12 @@ function steps.render(name,movie,diag)
   -- as the video does, so the weapon's angle on the picture compares like for like (B 2026-11-18: 本多 Attack3's video looks
   -- down 21 degrees, the render 6, and a near-upright spear read 10 degrees flatter in the game; 巡檢 chose this over
   -- reprojecting in the check).
+  -- The second weapon (styles.OFFHAND): hung on the other hand too; the diag records it as diag_armed_2 (the weapon check
+  -- --offhand). The demo draws a set weapon as the game does (drawn_spec), a mirrored one at the motion's size.
+  if plan.weapon and(require('flowhmr_styles').OFFHAND or{})[name]then
+    plan.weapon2=offhand_spec(hero)
+    plan.weapon_drawn2=plan.weapon_drawn and plan.weapon2.set and drawn_spec(hero,plan.weapon2.set)or nil
+  end
   local track_=p.join(WORK,'prop',name..'.json')
   if p.is_file(track_)then
     local cam_=j.read(track_).camera
@@ -772,7 +821,9 @@ function steps.add_to_game()
     wanted[clip]=true;added[#added+1]={name=clip,fbx=fbx}
     -- --two-hand: the commandlet puts the left hand on the weapon's shaft (OmTwoHandGrip, needs the omfue build that has
     -- it; docs/character_pipeline/flowhmr-mocap.md 9.8). Off by default: clips go in exactly as before.
-    if options['--two-hand']and not one_hand[clip]then
+    -- A clip with a weapon in each hand (styles.OFFHAND) is never gripped two-handed: the other hand holds its own.
+    local offhand_clip=(require('flowhmr_styles').OFFHAND or{})[clip]
+    if options['--two-hand']and not one_hand[clip]and not offhand_clip then
       local w=assert(weapon_spec(hero,set_of[clip]),hero..' has no weapon on hand_r to hold in both hands')
       assert(w.two_hand,hero..'\'s weapon is not two-handed (flowhmr_styles.lua)')
       added[#added].two_hand={translation_cm=w.translation_cm,rotation_deg=w.rotation_deg,scale=w.scale,grip=w.grip,center_z=w.center_z,
@@ -852,6 +903,18 @@ function steps.add_to_game()
           -- The wrist's extra bend half at the elbow, half at the shoulder (OmWeaponAim bWristSplit), as the retarget did.
           wrist_split=aim.aim_arm=='split50'or nil}
         print(('flowhmr add-to-game: %s weapon aim on %s, %d keys'):format(clip,w.bone,#aim.torso))
+      end
+      -- The second weapon's (styles.OFFHAND; flowhmr_ue_retarget.py weapon_aim_2): omfue's commandlet turns that hand too.
+      if offhand_clip then
+        local aim2=p.is_file(rt)and j.read(rt).weapon_aim_2
+        assert(type(aim2)=='table'and type(aim2.torso)=='table'and #aim2.torso>1,clip..': OFFHAND but '..rt..' has no weapon_aim_2 (retarget it again)')
+        local w2=offhand_spec(hero)
+        assert(w2.bone==aim2.bone,clip..': weapon_aim_2 was written for '..tostring(aim2.bone)..', the second weapon is on '..w2.bone)
+        added[#added].weapon_aim_2={bone=w2.bone,translation_cm=w2.translation_cm,rotation_deg=w2.rotation_deg,scale=w2.scale,
+          torso=aim2.torso,face=aim2.face,side_axis=aim2.side_from=='mesh'and aim2.side_axis or nil,
+          tip_sign=aim2.tip_from=='mesh'and aim2.tip_sign or nil,wrist_swivel=aim2.wrist_swivel or nil,
+          wrist_split=aim2.aim_arm=='split50'or nil}
+        print(('flowhmr add-to-game: %s second weapon aim on %s, %d keys'):format(clip,w2.bone,#aim2.torso))
       end
     end
     -- The commandlet reuses an existing library import of the same name: drop ours when the bake is newer.

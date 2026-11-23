@@ -1628,7 +1628,7 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
                           'palm_to_shaft_max_cm': round(max(gaps), 2)}
 
 
-def weapon_aim(anim, spec, aim):
+def weapon_aim(anim, spec, aim, key='weapon_aim'):
     # The weapon's axis per key exactly as measured on the video (scripts/flowhmr_prop_track.py; 使用者 2026-11-17「想辦法把
     # 武器也加入動補」, docs/character_pipeline/weapon-in-mocap.md): the weapon hangs rigidly off its hand bone, so turning that
     # bone turns the weapon. Per key the hand turns by the shortest rotation taking the mounted weapon's length axis (mesh
@@ -1636,6 +1636,7 @@ def weapon_aim(anim, spec, aim):
     # measured one. One hand or the other, one-handed weapons; no smoothing here (the track is filled and continuous).
     # The direction comes in the captured torso's frame (right, up, forward) and is put on the hero's own torso per key,
     # so no turn between the source and hero component spaces has to be guessed.
+    # key: where the result goes; the second weapon's (openspec per-hand-weapon-mocap) is weapon_aim_2, on the other arm.
     bone = spec['bone']
     side = bone[-2:]
     parent = 'lowerarm' + side
@@ -1970,7 +1971,7 @@ def weapon_aim(anim, spec, aim):
             tgt = v_sub(rows[i]['face'], v_mul(a_, v_dot(rows[i]['face'], a_)))
             if v_len(cur) > 1e-4 and v_len(tgt) > 1e-4:
                 side_errs.append(round(math.degrees(math.acos(max(-1.0, min(1.0, v_dot(v_norm(cur), v_norm(tgt)))))), 2))
-    result['weapon_aim'] = {'bone': bone, 'keys': keys, 'tip_sign': sign, 'tip_from': tip_from, 'side_axis': side_axis, 'side_from': side_from,
+    result[key] = {'bone': bone, 'keys': keys, 'tip_sign': sign, 'tip_from': tip_from, 'side_axis': side_axis, 'side_from': side_from,
                             'side_error_deg_max': max(side_errs) if side_errs else None,
                             # Keys whose face rolled off the measured one to keep the wrist in place, and by how much.
                             'face_shift_deg': face_shift,
@@ -2078,6 +2079,11 @@ def retarget():
         two_hand_fix(out, fist_spec(hero, plan['weapon']), clip, turn)
     elif plan.get('weapon') and plan.get('prop_aim') and plan.get('weapon_aim', True):
         weapon_aim(out, fist_spec(hero, plan['weapon']), plan['prop_aim'])
+    # The second weapon (flowhmr_clip.lua offhand_spec, styles.OFFHAND): its own hand turned to its own measured axis. The
+    # two calls change different arms (each its hand, forearm and upper arm), so the order does not matter.
+    if plan.get('weapon2') and plan.get('prop_aim2') and plan.get('weapon_aim', True):
+        assert not (plan.get('weapon') or {}).get('two_hand'), 'a second weapon with a two-handed main weapon'
+        weapon_aim(out, fist_spec(hero, plan['weapon2']), plan['prop_aim2'], key='weapon_aim_2')
     result['source_clip'] = clip.get_path_name()
     result['hero_mesh'] = hero.get_path_name()
     result['library_mesh'] = library.get_path_name()
@@ -2157,17 +2163,17 @@ def mesh_string_side(spec):
     return v_norm((0.0, off[0], off[1]))
 
 
-def attach_weapon(actor, spec):
+def attach_weapon(actor, spec, tag='flowhmr_weapon'):
     # The hero's weapon the way the game holds it (moba_tripo_hero_visuals.lua weapons, OmAnimatedUnitActor): the Tripo
     # static mesh on the hand bone at the authored FRotator(pitch, yaw, roll), cm offset and length scale. The scratch
     # rig is unit-scale centimeters, which is what bNormalizeReferenceBoneScale gives the game.
     mesh = weapon_mesh(spec)
     box = mesh.get_bounding_box()
-    result['weapon_length_cm'] = round(box.max.x - box.min.x, 2)
+    result['weapon_length_cm' if tag == 'flowhmr_weapon' else 'weapon2_length_cm'] = round(box.max.x - box.min.x, 2)
     weapon = unreal.EditorLevelLibrary.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 0))
     weapon.static_mesh_component.set_mobility(unreal.ComponentMobility.MOVABLE)
     weapon.static_mesh_component.set_static_mesh(mesh)
-    weapon.tags = ['flowhmr_weapon']
+    weapon.tags = [tag]
     snap = unreal.AttachmentRule.SNAP_TO_TARGET
     weapon.attach_to_component(actor.skeletal_mesh_component, spec['bone'], snap, snap, snap, False)
     pitch, yaw, roll = spec['rotation_deg']
@@ -2194,6 +2200,14 @@ def attach_drawn(actor, hero):
         for i_ in range(like.get_num_sections(0)):
             shown.static_mesh_component.set_material(i_, like.get_material(i_))
     result['weapon_drawn'] = {k_: drawn.get(k_) for k_ in ('mesh', 'scale', 'scale_xyz')} if drawn else None
+    # The second weapon in the other hand (styles.OFFHAND), drawn the same way (weapon_drawn2: a set weapon's game size).
+    if plan.get('weapon2'):
+        drawn2 = plan.get('weapon_drawn2')
+        second = attach_weapon(actor, fist_spec(hero, dict(plan['weapon2'], **drawn2) if drawn2 else plan['weapon2']), 'flowhmr_weapon_2')
+        if drawn2 and drawn2.get('material_like'):
+            like = weapon_mesh(dict(plan['weapon2'], mesh=drawn2['material_like']))
+            for i_ in range(like.get_num_sections(0)):
+                second.static_mesh_component.set_material(i_, like.get_material(i_))
     return shown
 
 
@@ -2452,8 +2466,9 @@ def render():
                     # The weapon out of the hands (styles.WEAPON_DROP): hidden from that key, as the game hides it.
                     hide_from = plan.get('weapon_hide_from')
                     if hide_from is not None:
-                        for a_ in unreal.GameplayStatics.get_all_actors_with_tag(state['game'], 'flowhmr_weapon'):
-                            a_.set_actor_hidden_in_game(job[1] >= hide_from)
+                        for tag_ in ('flowhmr_weapon', 'flowhmr_weapon_2'):
+                            for a_ in unreal.GameplayStatics.get_all_actors_with_tag(state['game'], tag_):
+                                a_.set_actor_hidden_in_game(job[1] >= hide_from)
                     state['wait'] = 4
                     return
                 apply_pose(state['hero'], out_anim, job[1])
@@ -2472,6 +2487,12 @@ def render():
                     tagged(state['game'], 'flowhmr_weapon').static_mesh_component if plan.get('weapon') else None,
                     tagged(state['game'], 'flowhmr_armed').skeletal_mesh_component,
                     (plan.get('weapon') or {}).get('bone', 'hand_r'), float((plan.get('weapon') or {}).get('center_z') or 0.0))
+                # The second weapon (styles.OFFHAND) the same way, its hand first: the weapon check --offhand reads it.
+                if plan.get('weapon2'):
+                    result.setdefault('diag_armed_2', {})[str(frame)] = diag_capture().armed(
+                        tagged(state['game'], 'flowhmr_weapon_2').static_mesh_component,
+                        tagged(state['game'], 'flowhmr_armed').skeletal_mesh_component,
+                        plan['weapon2']['bone'], float(plan['weapon2'].get('center_z') or 0.0))
                 # Both fists in their hand bones' frames (fist_frame), once: the weapon check puts the game's palms on the
                 # hilt with them (使用者 2026-11-19 佐佐木 Cast「當前武器在哪隻手或是雙手」: the two-handed left fist off the hilt).
                 if 'fist_frames' not in result:

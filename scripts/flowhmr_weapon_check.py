@@ -87,8 +87,18 @@ ap.add_argument('--view-spread', type=int, default=20, help='degrees round the h
 ap.add_argument('--align', action='store_true', help='pick the view from diag-yaw silhouettes (writes <diag>/<clip>-<hero>-yaw/align.json)')
 ap.add_argument('--prop-track', default='auto', help='a weapon-mocap prop track (omoba.flowhmr-prop-track.v2) whose img_deg stands in where '
                 'the picture finds only part of the prop; auto = target/flowhmr/prop/<name>.json when it has img_deg, none = never')
+ap.add_argument('--offhand', choices=('l', 'r'), default=None,
+                help='check the second weapon, the one in this hand (per-hand weapons, openspec per-hand-weapon-mocap): reads '
+                     'render.json diag_armed_2, the track prop/<name>#<hand>.json, the colours <name>#<hand>, and writes '
+                     '<name>#<hand>_檢核.*; the clip passes only when both hands do')
+ap.add_argument('--weapon-type', default=None,
+                help="with --offhand: the second weapon's type when it is not the hero's own (伊達 the gun set: matchlock); "
+                     "its size pool is then <hero>.<type>.json")
 ap.add_argument('--frames-dir', default=None, help='the diag render (default target/flowhmr/diag/<name>-<hero>)')
 a = ap.parse_args()
+assert a.weapon_type is None or a.offhand, '--weapon-type is for the second weapon only (with --offhand)'
+# The name this check writes and keys by: the clip's own for its main weapon, <clip>#<hand> for the second weapon.
+OUT_NAME = f'{a.name}#{a.offhand}' if a.offhand else a.name
 
 # Clips the game never plays and the user rejected are not judged (巡檢 2026-11-20): 伊達's own Grok takes are staff-fighting
 # stances, rejected by the user on 2026-11-16 (docs/character_pipeline/weapon-in-mocap.md; 944e4312 moved 伊達 to 淺井's
@@ -140,7 +150,10 @@ except OSError as e_:
 
 
 def _hero_weapon(hero):
-    # The hero's weapon as flowhmr_styles.lua names it (great_spear, cross_spear, naginata, staff, katana, ...).
+    # The hero's weapon as flowhmr_styles.lua names it (great_spear, cross_spear, naginata, staff, katana, ...); the second
+    # weapon's own type with --weapon-type.
+    if a.weapon_type and hero == a.hero:
+        return a.weapon_type
     txt = STYLES_TEXT
     m = re.search(r'(?m)^\s*' + re.escape(hero) + r"=\{[^\n]*?weapon='([a-z_]+)'", txt)
     return m.group(1) if m else None
@@ -317,7 +330,7 @@ _COLORS = {}
 _cj = os.path.join(ROOT, 'scripts', 'flowhmr_prop_colors.json')
 if os.path.isfile(_cj):
     try:
-        _COLORS = (json.load(open(_cj, encoding='utf-8')) or {}).get(a.name) or {}
+        _COLORS = (json.load(open(_cj, encoding='utf-8')) or {}).get(OUT_NAME) or {}
     except (ValueError, OSError):
         _COLORS = {}
 # --prop-color first, else the clip's json entry, else wood. The tip colour only from the json.
@@ -526,8 +539,9 @@ def _qrot(q, v):
     q, v = np.asarray(q, np.float64), np.asarray(v, np.float64)
     t = 2.0 * np.cross(q[:3], v)
     return v + q[3] * t + np.cross(q[:3], t)
-armed = render.get('diag_armed') or {}
-assert armed, 'render.json has no diag_armed: run `flowhmr_clip.lua diag` again (recorded since 2026-11-17)'
+armed = render.get('diag_armed_2' if a.offhand else 'diag_armed') or {}
+assert armed, ('render.json has no diag_armed_2: the clip was rendered without a second weapon (flowhmr_styles.lua OFFHAND)'
+               if a.offhand else 'render.json has no diag_armed: run `flowhmr_clip.lua diag` again (recorded since 2026-11-17)')
 # 漸進轉正（bake --face-ramp，報告 face_ramp；巡檢 2026-11-24 比照身體檢查器）：漸進期間遊戲身體和武器都比最終轉正少轉
 # (1-w)·turned_deg，w 是片段格 k 的 smoothstep 權重（和 bake 同一條）。這是 bake 參數算得出來的已知值：比對前把每格的
 # 武器兩端、骨頭（位置和朝向）、武器三軸都繞骨盆垂直軸轉回 -(1-w)·turned_deg，不移動診斷相機。沒有 face_ramp 的片不經過這段。
@@ -1018,7 +1032,7 @@ H = 420
 track = None
 TRACK_CAM = None
 GRIP_ROWS = None
-track_path = (os.path.join(WORK, 'prop', a.name + '.json') if a.prop_track == 'auto' else a.prop_track) if a.prop_track != 'none' else None
+track_path = (os.path.join(WORK, 'prop', OUT_NAME + '.json') if a.prop_track == 'auto' else a.prop_track) if a.prop_track != 'none' else None
 if track_path and os.path.isfile(track_path):
     t_ = json.load(open(track_path, encoding='utf-8'))
     # A bow's chord, or (once weapon-mocap writes img_deg for them, 2026-11-17) a blade's, spear's or axe's line.
@@ -2032,7 +2046,7 @@ for k in picks:
         txt += f'   手腕 彎{wr_[0]:.0f}° 扭{wr_[1]:.0f}°' + ('（超出人體範圍）' if wrist_bad else '')
     dr.text((10, 34), txt + '    綠：原片木條　紅：遊戲武器', font=font(20), fill=(255, 120, 120) if wrist_bad else (255, 255, 255))
     img = cv2.cvtColor(np.array(pil), cv2.COLOR_RGB2BGR)
-    cv2.imencode('.png', img)[1].tofile(os.path.join(a.out, f'{a.name}_{k:03d}.png'))
+    cv2.imencode('.png', img)[1].tofile(os.path.join(a.out, f'{OUT_NAME}_{k:03d}.png'))
     tiles.append(img)
 
 # One sheet of every check, three per row.
@@ -2044,8 +2058,8 @@ while len(padded) % cols:
 sheet = np.vstack([np.hstack(padded[i:i + cols]) for i in range(0, len(padded), cols)])
 scale = min(1.0, 3600 / sheet.shape[1])
 sheet = cv2.resize(sheet, (int(sheet.shape[1] * scale), int(sheet.shape[0] * scale)), interpolation=cv2.INTER_AREA)
-cv2.imencode('.png', sheet)[1].tofile(os.path.join(a.out, f'{a.name}_檢核總表.png'))
-with open(os.path.join(a.out, f'{a.name}_檢核.csv'), 'w', newline='', encoding='utf-8-sig') as fh:
+cv2.imencode('.png', sheet)[1].tofile(os.path.join(a.out, f'{OUT_NAME}_檢核總表.png'))
+with open(os.path.join(a.out, f'{OUT_NAME}_檢核.csv'), 'w', newline='', encoding='utf-8-sig') as fh:
     wr = csv.DictWriter(fh, fieldnames=list(rows[0].keys()))
     wr.writeheader()
     wr.writerows(rows)
@@ -2525,19 +2539,19 @@ HERO_WEAPON = _hero_weapon(a.hero)
 CLIP_WEAPON = _clip_weapon(a.name)
 BORROWED = bool(HERO_WEAPON and CLIP_WEAPON and CLIP_WEAPON != HERO_WEAPON)
 _pool_path = os.path.join(a.size_pool_dir or os.path.join(ROOT, 'target', 'flowhmr', 'size_pool'),
-                          f'{a.hero}.{CLIP_WEAPON}.json' if BORROWED else f'{a.hero}.json')
+                          f'{a.hero}.{CLIP_WEAPON}.json' if BORROWED or a.weapon_type else f'{a.hero}.json')
 try:
     _pool = json.load(open(_pool_path, encoding='utf-8'))
 except (OSError, ValueError):
     _pool = {}
 # A clip re-shot or re-checked without a measurable length drops its old entry (火槍 session 2026-11-18: 雜賀 Cast's old
 # mirrored take, its ends read backwards, stayed in the pool after the re-shoot).
-if size['source_ratio'] is not None or a.name in _pool:
+if size['source_ratio'] is not None or OUT_NAME in _pool:
     if size['source_ratio'] is not None and not SIZE_RECORD_ONLY:
-        _pool[a.name] = {'source_ratio': size['source_ratio'], 'frames': size['frames'], 'judged_alone': size['size_pass'] is not None,
+        _pool[OUT_NAME] = {'source_ratio': size['source_ratio'], 'frames': size['frames'], 'judged_alone': size['size_pass'] is not None,
                          'frame_ratios': [round(x / SRC_HEAD, 3) for x in _lens]}
     else:
-        _pool.pop(a.name, None)
+        _pool.pop(OUT_NAME, None)
     os.makedirs(os.path.dirname(_pool_path), exist_ok=True)
     _tmp = _pool_path + f'.{os.getpid()}.tmp'
     json.dump(_pool, open(_tmp, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
@@ -2568,11 +2582,11 @@ def _game_clips(hero):
 
 _used = _game_clips(a.hero)
 # Clips of another weapon left in the pool before it was split by weapon: not this weapon's standard.
-_other_weapon = sorted(k_ for k_ in _pool if k_ != a.name and _clip_weapon(k_) != CLIP_WEAPON)
+_other_weapon = sorted(k_ for k_ in _pool if k_ != OUT_NAME and _clip_weapon(k_) != CLIP_WEAPON)
 _pool = {k_: v_ for k_, v_ in _pool.items() if k_ not in _other_weapon}
 # 長度只記錄的片（M.SIZE_RECORD_ONLY）不算英雄的基準。
 _pool = {k_: v_ for k_, v_ in _pool.items() if not _clip_flag('SIZE_RECORD_ONLY', k_)}
-_excluded = sorted(k_ for k_ in _pool if _used is not None and k_ not in _used and k_ != a.name)
+_excluded = sorted(k_ for k_ in _pool if _used is not None and k_ not in _used and k_ != OUT_NAME)
 _pool = {k_: v_ for k_, v_ in _pool.items() if k_ not in _excluded}
 # A clip whose own weapon reads longer than the group's settled ratio by more than --size-tol is a longer prop in that
 # video, not the hero's: a line only shortens by foreshortening or a hidden end, so a long one is the prop itself (弓
@@ -2581,7 +2595,7 @@ _pool = {k_: v_ for k_, v_ in _pool.items() if k_ not in _excluded}
 _GR0 = {'saika_magoichi': 0.50, 'honda_tadakatsu': 1.40, 'maeda_keiji': 1.40, 'sanada_yukimura': 1.41, 'maeda_toshiie': 1.41,
         'asai_nagamasa': 0.53, 'date_masamune': 0.53, 'sasaki_kojiro': 0.47, 'tokugawa_ieyasu': 0.53, 'yamagata_masakage': 0.53,
         'uesugi_kenshin': 0.53, 'tamako': 0.667}.get(_clip_owner(a.name) if BORROWED else a.hero)
-_long = sorted(k_ for k_, v_ in _pool.items() if _GR0 and k_ != a.name and v_.get('judged_alone') and v_.get('source_ratio') and v_['source_ratio'] > _GR0 * (1.0 + a.size_tol))
+_long = sorted(k_ for k_, v_ in _pool.items() if _GR0 and k_ != OUT_NAME and v_.get('judged_alone') and v_.get('source_ratio') and v_['source_ratio'] > _GR0 * (1.0 + a.size_tol))
 _pool = {k_: v_ for k_, v_ in _pool.items() if k_ not in _long}
 _alone = [v['source_ratio'] for v in _pool.values() if v.get('judged_alone')]
 _hr = _how = None
@@ -2826,8 +2840,8 @@ if _cf and _cf.get('yaw_deg') is not None and not _cf.get('pass'):
         reasons.append(_msg + '：bake 要加 --face-frame／--face-strike（或 --face-turn）轉正')
 summary['manual_checks'] = _manual
 summary.update({'prop_colors': {'shaft': SHAFT, 'tip': TIP, 'from': 'arg' if a.prop_color is not None else ('json' if _COLORS else 'wood')}, 'soft_frames': soft, 'clip_pass': not reasons, 'clip_reasons': reasons, 'source_video': SOURCE_VIDEO})
-json.dump({'summary': summary, 'rows': rows}, open(os.path.join(a.out, f'{a.name}_檢核.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
-print(f"weapon check {a.name}: {summary['passed']}/{len(rows)} pass (at FlowHMR's view only: {summary['passed_at_view_frames']}), fail {summary['failed_frames']}, unsure {summary['unsure_frames']}, "
+json.dump({'summary': summary, 'rows': rows}, open(os.path.join(a.out, f'{OUT_NAME}_檢核.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+print(f"weapon check {OUT_NAME}: {summary['passed']}/{len(rows)} pass (at FlowHMR's view only: {summary['passed_at_view_frames']}), fail {summary['failed_frames']}, unsure {summary['unsure_frames']}, "
       f"max {summary['max_diff_deg']}, wrist over {summary['wrist_over_frames']}"
       + (f", string away {summary['string_away_frames']} (max {summary['string_to_chest_deg_max']})" if KIND == 'bow' else '')
       + (f", recoil (intended) {summary['recoil_frames']}" if summary['recoil_frames'] else '')
