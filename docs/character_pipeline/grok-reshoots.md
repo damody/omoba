@@ -263,3 +263,21 @@ gun_attack 先用既有候選片改限制相機重跑（不拍）；三個技能
 | 8 | 06:23 | Fh_MurakamiYoshikiyo_Idle10K | 10 | 原片抓不到斧柄線，追蹤失敗 |
 
 村上結果：idle_2 交付（Idle6K）。6 支攻擊、爆擊都卡左臂身體不符，開左腕貼合、伸手長度對齊後改善有限；Idle10K 追蹤失敗。記為已知限制、停拍。
+
+### 兒島動作組第一批（單手戰斧，巡檢 11-23「先試 1 支」新規則，上限 12 次，用了 9 次）
+
+參考圖沿用已交付 CastJ5R 那張（`target/flowhmr/land/axehead/reshoot/kojima_CastJ5_ref.png`），右手單握、斧直立身前；提示詞加「出招全程保持正側面，胸口不轉向鏡頭」。
+
+| # | 時間 | 片名 | 秒數設定 | 結果 |
+|---|---|---|---|---|
+| 1 | 08:07 | Fh_KojimaSadaoki_Idle6K（試拍） | 6 | 人物、斧照參考圖；通過 35/41，交付候選 idle_2 |
+| 2 | 08:09 | Fh_KojimaSadaoki_IdleK | 6 | 角度 40/40，但全部只在部分視角通過（遊戲斧在 3D 往鏡頭斜） |
+| 3 | 08:10 | Fh_KojimaSadaoki_Idle10K | 10 | 68/81，第 216 格附近抖動 6.5°、1 格失敗 |
+| 4 | 08:11 | Fh_KojimaSadaoki_AttackK | 6 | 9/13，軟格 5 格 |
+| 5 | 08:11 | Fh_KojimaSadaoki_Attack2K | 6 | 9/13，軟格 7 格 |
+| 6 | 08:12 | Fh_KojimaSadaoki_Attack3K | 6 | 6/13，失敗 2 格、身體不符 7 格 |
+| 7 | 08:13 | Fh_KojimaSadaoki_CriticalK | 6 | 10/21，失敗 10 格、刃面滾轉跳動 |
+| 8 | 08:13 | Fh_KojimaSadaoki_Critical2K | 6 | 19/21，軟格 12 格 |
+| 9 | 08:14 | Fh_KojimaSadaoki_Critical3K | 6 | 19/21，軟格 9 格 |
+
+相機：9 支 FlowHMR 推算俯角 −28°～+40°（原片是腰高水平拍），全部改限制相機（styles CAM_CONSTRAINED）。以前私人第一段的相機審查讀錯資料夾，從沒套用限制相機，已修。
