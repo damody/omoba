@@ -427,3 +427,22 @@ gun_attack 先用既有候選片改限制相機重跑（不拍）；三個技能
 | 2 | 22:19 | Fh_OtaniYoshitsugu_RunT2（頭尾同姿勢、兩手不被擋） | 6 | 步速 169 cm/s（121%，過）；身體 24/41，不過 |
 
 結果：第一次步速過關，但兩次身體檢查都沒過，記為已知限制，move 留 Jog。抖動改用跑步片標準（weapon-in-mocap.md），兩次都過。細節在共用筆記 B-walk-loop-blockers.md。
+
+### 攻擊槽補拍（巡檢 11-23 晚「攻擊槽優先，照阿市過關寫法，每支最多 2 次」，用了 10 次）
+
+提示詞照阿市 AttackQ／Attack2Q／Attack3Q 與阿松 Attack3Q 的寫法，加「全程雙膝伸直」，參考圖用各自的 IdleQ 站姿；大谷第 2 次加「袖口綁緊、捲到手肘」。雙掌推的片用雙手中點對準（face-strike both）。
+
+| # | 時間 | 片名 | 秒 | 結果 |
+|---|---|---|---|---|
+| 1 | 22:29 | Fh_SengokuHidehisa_AttackQ（右直拳） | 6 | 13/13；拳在 0.30～0.43 秒伸直，玉子指出偏早，命中改 0.35／0.42、在 0.42 秒對準（偏 1.0°），交付 attack |
+| 2 | 22:30 | Fh_SengokuHidehisa_Attack2Q（左拳橫揮） | 6 | 12/13，命中 −5.7°，交付 attack_2 |
+| 3 | 22:31 | Fh_SengokuHidehisa_Attack3Q（雙掌猛推） | 6 | 13/13；右手對準偏 40°，改雙手中點後 0.3°，交付 attack_3 |
+| 4 | 22:32 | Fh_OtaniYoshitsugu_AttackQ（右推掌） | 6 | 10/13，第 33～36 格連續不符 |
+| 5 | 22:32 | Fh_OtaniYoshitsugu_Attack2Q（左手橫揮） | 6 | 6/13，第 18～36 格不符 |
+| 6 | 22:33 | Fh_OtaniYoshitsugu_Attack3Q（雙手前推） | 6 | 10/13，第 15～18 格不符 |
+| 7 | 22:34 | Fh_Oichi_Attack3Q2（Attack3Q 最後 1 次） | 6 | 12/13；雙手中點對準後出手偏 47°，再整體轉 −47° 才過，但玉子看身體朝鏡頭轉約 40°、不像正對著推，不交付 |
+| 8 | 22:58 | Fh_OtaniYoshitsugu_AttackQ2（袖口綁緊） | 6 | 12/13，命中 6.0°，玉子同意，交付 attack（預備動作比原片小） |
+| 9 | 22:58 | Fh_OtaniYoshitsugu_Attack2Q2（袖口綁緊） | 6 | 轉成面向鏡頭、蹲下，不能用 |
+| 10 | 22:59 | Fh_OtaniYoshitsugu_Attack3Q2（袖口綁緊） | 6 | 10/13，第 6～9 格不符，命中偏 38°，不過 |
+
+結果：仙石三槽、大谷 attack 交付；阿市 attack_3、大谷 attack_2／attack_3 兩次用完，記已知限制，維持舊片。
