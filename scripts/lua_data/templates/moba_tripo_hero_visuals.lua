@@ -78,9 +78,9 @@ return function(ctx)
     tamako={idle='Fh_Tamako_Idle',idle_2='Fh_Tamako_Idle',idle_3='Fh_Tamako_Idle',move='Fh_Bow_Run',attack='Fh_Tamako_Attack',critical='Fh_Tamako_Attack',impact=0.45,
       extra={['ability_c15_burst_arrow']={'Fh_Tamako_Attack',false,nil,nil,0.2,1.2},['ability_c15_scatter_shot']={'Fh_Tamako_Attack',false,nil,nil,0.2,1.2}}},
     -- A raised casting hand at rest leaves her cast/attack indistinguishable from idle (NativeHeroPoseSanity).
-    omatsu={idle='Fh_Omatsu_Idle',idle_2='Fh_Omatsu_Idle',idle_3='Fh_Omatsu_Idle',move='Jog_Fwd_Loop',hit='Fh_Omatsu_Hit',cast='Fh_Omatsu_Cast',
-      attack='Fh_Omatsu_Attack',critical='Fh_Omatsu_Critical',impact=0.45,contact=0.65,critical_impact=0.9,critical_contact=1.1,critical_start=0.35,critical_end=1.75,cast_start=0.25,cast_end=0.85,
-      extra={attack_2={'Fh_Omatsu_Attack2',false,0.45,0.65},attack_3={'Fh_Omatsu_Attack3',false,0.45,0.65},critical_2={'Fh_Omatsu_Critical2',false,0.9,1.1,0.35,1.75},critical_3={'Fh_Omatsu_Critical3',false,0.9,1.1,0.35,1.75},death={'Fh_Omatsu_Death',false},['ability_a34_frost_bolt']={'Fh_Omatsu_FrostBolt',false},['ability_a34_iceberg_strike']={'Fh_Omatsu_IcebergStrike',false},['ability_a34_frost_breath']={'Fh_Omatsu_FrostBreath',false},['ability_a34_rapid_cooling']={'Fh_Omatsu_RapidCooling',false}}},
+    omatsu={idle='Fh_Omatsu_IdleQ',idle_2='Fh_Omatsu_Idle6Q',idle_3='Fh_Omatsu_Idle10Q',move='Jog_Fwd_Loop',hit='Fh_Omatsu_Hit',cast='Fh_Omatsu_CastQ',
+      attack='Fh_Omatsu_Attack',critical='Fh_Omatsu_Critical',impact=0.45,contact=0.65,critical_impact=0.9,critical_contact=1.1,critical_start=0.35,critical_end=1.75,cast_start=0.3,cast_end=1.4,
+      extra={attack_2={'Fh_Omatsu_Attack2',false,0.45,0.65},attack_3={'Fh_Omatsu_Attack3Q',false,0.45,0.65},critical_2={'Fh_Omatsu_Critical2',false,0.9,1.1,0.35,1.75},critical_3={'Fh_Omatsu_Critical3Q',false,0.9,1.1,0.35,1.75},death={'Fh_Omatsu_Death',false},['ability_a34_frost_bolt']={'Fh_Omatsu_FrostBolt',false},['ability_a34_iceberg_strike']={'Fh_Omatsu_IcebergStrike',false},['ability_a34_frost_breath']={'Fh_Omatsu_FrostBreath',false},['ability_a34_rapid_cooling']={'Fh_Omatsu_RapidCooling',false}}},
     -- 光鍊（引導 3 秒）用施法片：單手前伸站著引導；極光守護用神擊片：舉手召喚。原本的光鍊片在 Grok 影片裡是倒立翻滾，
     -- 守護片開頭攤開，遊戲裡看成蹲趴（2026-11-16 A 驗收 oichi r7）。
     -- 2026-11-16 acceptance-oichi-r8 嚴 1（Q 引導、R 施放是外八深蹲）: Q 光鍊 holds a standing one-hand-forward loop for its
