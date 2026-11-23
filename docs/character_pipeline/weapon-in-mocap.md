@@ -1478,3 +1478,15 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
 - 命中格出手方向：攻擊爆擊都 bake 兩次加 `--face-frame <impact+0.2 秒的原片格> --face-strike r`；Attack2G、CriticalG、Critical3G 仍偏 20～24°，再疊 `--face-turn` −24／−20／−21 後 ≤0.3°。AttackG、Attack3G、Critical2G 出手距離 <20 cm 不判。HBFF 量到命中格手方向 −15.9°～10.5°。
 - walk 已知限制：WalkG 原片慢走，遊戲步速 21.3 cm/s，是果心 Jog（140.4 cm/s）的 15%；重拍 WalkG2（慢跑）接近原地高抬腿，44.1 cm/s，31%。兩次用完，move 留 Jog。量法：`target/flowhmr/land/kashin-set/stride/`（dump_feet＋stride_speed，和 UpdateNativeMoveRate 同算法）。
 - Grok：第一批 12 次、第二批 1 次，紀錄在 grok-reshoots.md。
+
+### 每隻手一把武器（2026-11-24，巡檢決定，B 實作；openspec per-hand-weapon-mocap）
+
+濃姬雙槍、伊達刀槍雙持用。原本每支片只追蹤、校正、檢查一把武器，副手那把沒量過也沒檢查。
+
+- **開啟方式**：片名列進 `scripts/flowhmr_styles.lua` 的 `OFFHAND`。沒列的片完全照舊（回歸：檢查器 197 支、重定向＋診斷 6 支，新舊輸出一致，4b579f05）。
+- **副手武器從哪來**：英雄武器 `both_hands=true` → 主武器鏡像到另一隻手（濃姬）；`sets.<set>.offhand=true` → 那個 set 的武器（伊達左槍）。兩種都有或都沒有就報錯。主手一律單手（長槍、火槍那種雙手握主武器不能搭副手）。
+- **顏色**：`flowhmr_prop_colors.json` 主手照舊用 `<片名>`，副手用 `<片名>#l`（或 `#r`）。**兩把武器一定要不同顏色**，也要避開紅藍手套、黃紫法向色帶；同色會互相搶線。
+- **輸出**：副手追蹤 `prop/<片名>#l.json`；重定向結果 `weapon_aim_2`；診斷 `diag_armed_2`；檢查 `flowhmr_weapon_check.py --offhand l`（伊達左槍再加 `--weapon-type matchlock`，尺寸池另放 `<英雄>.<種類>.json`），輸出 `<片名>#l_檢核.*`。
+- **過關**：兩隻手的武器檢查都過、身體檢查過，才算交付。
+- **匯入**：add-to-game 寫 `weapon_aim_2`，omfue 匯入指令對副手再套一次 OmWeaponAim（land 後生效）。
+- **未驗證**：端到端要等濃姬第一支兩把不同色的原片。

@@ -125,6 +125,8 @@ tools\lua\lua.exe scripts\flowhmr_clip.lua video --name Fh_Sword_Slash --prompt 
 
 用其他方式取得的影片放到 `target/flowhmr/videos/<name>.mp4`（不進版控），或在後續步驟用 `--video` 指定。
 
+- **兩手各一把武器**（濃姬雙槍、伊達刀槍，2026-11-24）：兩把武器用不同顏色（例如右槍綠身洋紅口、左槍另一組），避開紅藍手套和黃紫法向色帶，片名列 `flowhmr_styles.lua` `OFFHAND`。見 weapon-in-mocap.md「每隻手一把武器」。
+
 ### 4.2 推論
 
 ```bash

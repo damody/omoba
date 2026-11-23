@@ -6,5 +6,5 @@
 - [ ] 6. omfue commandlet 讀 `weapon_aim_2`（經玉子 land，build-only、HBFF）
 - [x] 7. 回歸比對：檢查器 197 支（私人試跑 140＋火槍、弓 57）整份檢核 json 與尺寸池一致；重定向＋診斷 6 支（單手刀、雙手槍、短刀、雜賀火槍、伊達左手槍、玉子弓）json 一致
 - [ ] 7b. 副手路徑端到端試跑：以火槍組濃姬第一支為準（目前沒有兩手各一把、兩組顏色的原片可測）
-- [ ] 8. 文件：weapon-in-mocap.md、flowhmr-mocap.md 拍片規則（兩把不同顏色）
+- [x] 8. 文件：weapon-in-mocap.md、flowhmr-mocap.md 拍片規則（兩把不同顏色）
 - [ ] 9. 交火槍組拍濃姬第一支試跑；伊達刀槍雙持另排
