@@ -2569,8 +2569,8 @@ mod ability_cue_projection_tests {
         let mut projector = TeamViewProjector::new(1, TeamProjectorConfig::default());
         let mapping = projector.identity.disclose(canonical).unwrap();
         projector.hash_entities.insert(mapping.replica_id.get(), (mapping.disclosure_epoch, 0, BTreeMap::new()));
-        for (tick, state) in [(1, AttackVisualState { sequence: 9, phase: 1, paused: true, elapsed_raw: 40, duration_raw: 100 }),
-            (2, AttackVisualState { sequence: 9, phase: 2, paused: false, elapsed_raw: 60, duration_raw: 200 }), (3, Default::default())] {
+        for (tick, state) in [(1, AttackVisualState {critical:false, sequence: 9, phase: 1, paused: true, elapsed_raw: 40, duration_raw: 100 }),
+            (2, AttackVisualState {critical:false, sequence: 9, phase: 2, paused: false, elapsed_raw: 60, duration_raw: 200 }), (3, Default::default())] {
             let baseline = crate::runtime::encode_disclosed_baseline(&[
                 (crate::runtime::DEMO_RENDER_COMPONENT_SCHEMA_ID, crate::runtime::encode_demo_render_state(
                     crate::runtime::DemoRenderState { x_raw: 0, y_raw: 0, team_id: 2, kind: 1, owner_player_id: 9 })),

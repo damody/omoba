@@ -1351,7 +1351,7 @@ impl MobaMatch {
         })).collect();
         for unit in self.units.values().filter(|u|matches!(u.role,LaneRole::Creep | LaneRole::Tower | LaneRole::NexusTower)) {
             let state=if self.phase==MobaMatchPhase::Playing && unit.attack_sequence>0 && unit.attack_remaining>Fixed64::ZERO {
-                crate::runtime::attack_visual_state::AttackVisualState {sequence:unit.attack_sequence,phase:2,paused,
+                crate::runtime::attack_visual_state::AttackVisualState {critical:false,sequence:unit.attack_sequence,phase:2,paused,
                     elapsed_raw:(unit.attack_duration-unit.attack_remaining).max(Fixed64::ZERO).raw(),duration_raw:unit.attack_duration.raw()}
             } else {Default::default()};
             states.insert(crate::runtime::canonical_entity_id(unit.entity),state);

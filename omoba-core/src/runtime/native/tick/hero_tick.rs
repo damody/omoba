@@ -179,7 +179,7 @@ impl<'a> System<'a> for Sys {
                     );
                     let effective_interval = stats.final_attack_interval(atk.asd.v, e);
                     if atk.attack_phase == AttackSequencePhase::Backswing && atk.animation_timing.is_some() {
-                        atk.animation_timing = Some(AttackAnimationTiming::new(attack_phase_durations(effective_interval), dt <= Fixed64::ZERO));
+                        atk.animation_timing = Some(AttackAnimationTiming::new(attack_phase_durations(effective_interval), dt <= Fixed64::ZERO).keeping_critical(atk.animation_timing));
                     }
 
                     let attack_phase =
@@ -317,7 +317,7 @@ impl<'a> System<'a> for Sys {
                                             });
                                         } else {
                                             atk.mark_attack_impact();
-                                            atk.animation_timing = Some(AttackAnimationTiming::new(attack_phase_durations(effective_interval), false));
+                                            atk.animation_timing = Some(AttackAnimationTiming::new(attack_phase_durations(effective_interval), false).keeping_critical(atk.animation_timing));
                                             outcomes.push(Outcome::ProjectileLine2 {
                                                 pos: pos.0,
                                                 source: Some(e.clone()),
@@ -338,7 +338,7 @@ impl<'a> System<'a> for Sys {
                             // fizzles; it must never retarget or reset the ready clock.
                             if committed_impact {
                                 atk.mark_attack_impact();
-                                atk.animation_timing = Some(AttackAnimationTiming::new(attack_phase_durations(effective_interval), false));
+                                atk.animation_timing = Some(AttackAnimationTiming::new(attack_phase_durations(effective_interval), false).keeping_critical(atk.animation_timing));
                             }
                             if selected.is_none() && matches!(attack_phase, AttackPhaseStep::Ready) {
                                 // 沒有有效目標時，減少一些攻擊冷卻時間避免過度檢查

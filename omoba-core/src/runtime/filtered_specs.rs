@@ -2434,8 +2434,8 @@ mod committed_actor_state_tests {
         let mut world = world();
         let idle = AttackVisualState::default().encode().unwrap();
         world.entities.get_mut(&1).unwrap().components.insert(SCHEMA_ID, idle.clone());
-        for state in [AttackVisualState { sequence: 9, phase: 1, paused: true, elapsed_raw: 40, duration_raw: 100 },
-            AttackVisualState { sequence: 9, phase: 2, paused: false, elapsed_raw: 60, duration_raw: 200 }, Default::default()] {
+        for state in [AttackVisualState {critical:false, sequence: 9, phase: 1, paused: true, elapsed_raw: 40, duration_raw: 100 },
+            AttackVisualState {critical:false, sequence: 9, phase: 2, paused: false, elapsed_raw: 60, duration_raw: 200 }, Default::default()] {
             let bytes = state.encode().unwrap();
             let update = event(FactKind::AttackVisual, bytes.clone());
             apply_disclosed_events(&mut world, &update).unwrap();

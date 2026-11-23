@@ -8087,6 +8087,10 @@ fn handle_attack_phase_cue(
     // 改到攻擊開始). The launch reads the same record; a canceled windup drops it with the attack.
     let is_critical = is_critical
         || super::rules::attack::launch_critical(world, entity, attack_seq).flatten().is_some();
+    // Live matches show attacks through AttackVisualState (from TAttack), not this cue queue.
+    if let Some(attack) = world.write_storage::<TAttack>().get_mut(entity).filter(|attack| attack.attack_seq == attack_seq) {
+        if let Some(timing) = attack.animation_timing.as_mut() { timing.critical = is_critical; }
+    }
     let current_tick = world.read_resource::<Tick>().0 as u32;
     world
         .write_resource::<crate::runtime::comp::AttackPhaseFxQueue>()

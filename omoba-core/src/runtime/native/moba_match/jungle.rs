@@ -79,7 +79,7 @@ impl MobaJungleCamp {
             return AttackVisualState::default();
         }
         let duration = self.attack_duration;
-        let state = AttackVisualState { sequence: self.attack_sequence, phase: 2, paused,
+        let state = AttackVisualState {critical:false, sequence: self.attack_sequence, phase: 2, paused,
             elapsed_raw: (duration - self.attack_remaining).max(Fixed64::ZERO).raw(), duration_raw: duration.raw() };
         if state.is_valid() { state } else { AttackVisualState::default() }
     }

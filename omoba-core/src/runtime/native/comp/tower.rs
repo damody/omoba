@@ -306,9 +306,15 @@ pub struct AttackAnimationTiming {
     pub windup: Fixed64,
     pub backswing: Fixed64,
     pub paused: bool,
+    /// This attack's critical, rolled when its windup started (rules::attack::windup); shown from the windup on.
+    pub critical: bool,
 }
 impl AttackAnimationTiming {
-    pub fn new((windup, backswing): (Fixed64, Fixed64), paused: bool) -> Self { Self { windup, backswing, paused } }
+    pub fn new((windup, backswing): (Fixed64, Fixed64), paused: bool) -> Self { Self { windup, backswing, paused, critical: false } }
+    /// The same attack's timing rebuilt (impact, attack speed change): its critical stays.
+    pub fn keeping_critical(self, previous: Option<AttackAnimationTiming>) -> Self {
+        Self { critical: previous.is_some_and(|timing| timing.critical), ..self }
+    }
 }
 
 #[derive(Copy, Clone, Debug, Deserialize, Serialize)]

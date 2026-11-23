@@ -1,4 +1,5 @@
-//! Current resolved phase only: no target, modifier source, or inferred critical.
+//! Current resolved phase only: no target or modifier source. The critical is the one rolled at windup start
+//! (使用者 2026-11-24「改到攻擊開始」): enemies see it when the attack starts, as they see the critical clip.
 use crate::runtime::{AttackSequencePhase, TAttack};
 use specs::{Component, Join, WorldExt};
 use omoba_sim::Fixed64;
@@ -42,6 +43,8 @@ pub struct AttackVisualState {
     pub paused: bool,
     pub elapsed_raw: i64,
     pub duration_raw: i64,
+    /// This attack crits (rolled at windup start); false while idle.
+    pub critical: bool,
 }
 impl AttackVisualState {
     pub fn from_attack(attack: &TAttack) -> Self {
@@ -53,7 +56,7 @@ impl AttackVisualState {
             AttackSequencePhase::Backswing => (2, backswing.raw(), i128::from(attack.asd_count.raw()) - i128::from(windup.raw())),
         };
         if !(1..=MAX_DURATION_RAW).contains(&duration) { return Self::default(); }
-        Self { sequence: attack.attack_seq, phase, paused: timing.paused, elapsed_raw: elapsed.clamp(0, i128::from(duration)) as i64, duration_raw: duration }
+        Self { sequence: attack.attack_seq, phase, paused: timing.paused, elapsed_raw: elapsed.clamp(0, i128::from(duration)) as i64, duration_raw: duration, critical: timing.critical }
     }
     pub fn is_valid(self) -> bool {
         self.phase <= 2 && if self.phase == 0 { self == Self::default() }
@@ -61,15 +64,17 @@ impl AttackVisualState {
     }
     pub fn encode(self) -> Option<Vec<u8>> {
         if !self.is_valid() { return None; }
-        let mut bytes = b"AVS2".to_vec();
+        let mut bytes = b"AVS3".to_vec();
         bytes.extend(self.sequence.to_le_bytes()); bytes.push(self.phase); bytes.push(u8::from(self.paused));
         bytes.extend(self.elapsed_raw.to_le_bytes()); bytes.extend(self.duration_raw.to_le_bytes());
+        bytes.push(u8::from(self.critical));
         Some(bytes)
     }
     pub fn decode(bytes: &[u8]) -> Option<Self> {
-        if bytes.len() != 26 || &bytes[..4] != b"AVS2" || bytes[9] > 1 { return None; }
+        if bytes.len() != 27 || &bytes[..4] != b"AVS3" || bytes[9] > 1 || bytes[26] > 1 { return None; }
         let state = Self { sequence:u32::from_le_bytes(bytes[4..8].try_into().ok()?),phase:bytes[8],
-            paused: bytes[9] == 1, elapsed_raw:i64::from_le_bytes(bytes[10..18].try_into().ok()?),duration_raw:i64::from_le_bytes(bytes[18..26].try_into().ok()?) };
+            paused: bytes[9] == 1, elapsed_raw:i64::from_le_bytes(bytes[10..18].try_into().ok()?),duration_raw:i64::from_le_bytes(bytes[18..26].try_into().ok()?),
+            critical: bytes[26] == 1 };
         state.is_valid().then_some(state)
     }
 }
@@ -105,8 +110,17 @@ mod tests {
         assert_eq!(AttackVisualState::decode(&paused.encode().unwrap()), Some(paused));
         let mut malformed = paused.encode().unwrap(); malformed[9] = 2;
         assert!(AttackVisualState::decode(&malformed).is_none());
-        let mut old = windup.encode().unwrap(); old[..4].copy_from_slice(b"AVS1");
+        let mut old = windup.encode().unwrap(); old[..4].copy_from_slice(b"AVS2");
         assert!(AttackVisualState::decode(&old).is_none());
+        assert!(AttackVisualState::decode(&old[..26]).is_none(), "the AVS2 length is refused");
+        let mut flag = windup.encode().unwrap(); flag[26] = 2;
+        assert!(AttackVisualState::decode(&flag).is_none());
+        // The windup's critical rides the timing into the state and over the wire.
+        attack.animation_timing.as_mut().unwrap().critical = true;
+        let critical = AttackVisualState::from_attack(&attack);
+        assert!(critical.critical);
+        assert_eq!(AttackVisualState::decode(&critical.encode().unwrap()), Some(critical));
+        attack.animation_timing.as_mut().unwrap().critical = false;
         assert!(!serde_json::to_string(&attack).unwrap().contains("animation_timing"));
         attack.mark_attack_impact(); attack.asd_count = Fixed64::from_raw(150);
         let recovery = AttackVisualState::from_attack(&attack);
