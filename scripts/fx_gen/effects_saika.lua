@@ -286,7 +286,10 @@ return function(E)
     return L.system({
       name = "NS_gen_b01_shot",
       comment = "B01 basic shot (redesign 2026-11-18, w4: from the raised gun's muzzle): amber-white ball with a long tail flying to the target over the attack's flight; small muzzle flash.",
-      props = { "Color Tint = (1.0, 0.7, 0.25, 1.0)", F.TRACER_PROPS[1], F.TRACER_PROPS[2] },
+      -- g4 (2026-11-23, 巡檢: the shot left the barrel's middle, ~40 cm short of his muzzle): MuzzleAt names where the
+      -- muzzle is drawn (30 / 125), and the front end moves the shot so that point sits on his held gun's far end
+      -- (AOmUnitActor::GetHeldWeaponTip), as 伊達's b04t_shot; with no gun in hand it stays where drawn.
+      props = { "Color Tint = (1.0, 0.7, 0.25, 1.0)", F.TRACER_PROPS[1], F.TRACER_PROPS[2], "Position MuzzleAt = (30.0, 0.0, 125.0)" },
       dur = 1.0,
       bounds = "box(-400000.0, -400000.0, -20000.0, 400000.0, 400000.0, 40000.0)",
       emitters = {
@@ -301,7 +304,8 @@ return function(E)
     return L.system({
       name = "NS_gen_b01t_shot",
       comment = "B01 三段 shot (2026-11-15): thick crimson tracer with a white-hot head over the attack's flight, in place of his amber shot; a small amber-white core at the muzzle (r11).",
-      props = { "Color Tint = (1.0, 0.25, 0.1, 1.0)", F.TRACER_PROPS[1], F.TRACER_PROPS[2] },
+      -- g4 (2026-11-23): its muzzle (MUZZLE_X / 95) on his held gun's far end, as b01_shot.
+      props = { "Color Tint = (1.0, 0.25, 0.1, 1.0)", F.TRACER_PROPS[1], F.TRACER_PROPS[2], ("Position MuzzleAt = (%s, 0.0, 95.0)"):format(L.num(MUZZLE_X)) },
       dur = 1.0,
       bounds = "box(-400000.0, -400000.0, -20000.0, 400000.0, 400000.0, 40000.0)",
       emitters = {
