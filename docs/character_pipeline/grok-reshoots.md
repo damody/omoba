@@ -512,7 +512,15 @@ walk 用大谷那套「跑步機大步跑」提示詞；伊達技能槽改原地
 | idle_3 | 1（Idle10T） | 交付 |
 | cast | 1（CastT） | 交付 |
 | attack | 2（AttackT、AttackT2） | AttackT2 交付（切進轉約 60°） |
-| attack_2 | 1（Attack2T） | 玉子不同意（偏轉 +86°、刀舉過頭），沒綁；剩 1 次，待玉子／巡檢決定是否再拍 |
+| attack_2 | 2（Attack2T、Attack2T2） | Attack2T2 交付（切進轉約 43°，和 Attack3T 同為上撩） |
 | attack_3 | 1（Attack3T） | 交付（切進轉約 40°，刀扛肩可能穿頭盔） |
-| critical、critical_2、critical_3 | 0 | 跳過，等 A 確認暴擊實機播得出來 |
+| critical、critical_2、critical_3 | 0 | 目前綁素材庫片；巡檢 11-24 恢復暴擊排程，排在 idle、cast、attack 之後拍 |
 | walk | 0 | 這輪不拍（巡檢 walk 停），move 仍是 Jog_Fwd_Loop |
+
+德川 attack_2 第 2 次（玉子 11-24 同意再拍 1 次）：
+
+| # | 時間 | 片名 | 秒 | 結果 |
+|---|---|---|---|---|
+| 1 | 11-24 02:57 | Fh_TokugawaIeyasu_Attack2T2（attack_2 重拍：刀不舉過肩、腰胸高度橫揮） | 6 | 相機審查 CONSTRAIN 加 CAM_CONSTRAINED；13/13，最大差 8.1°；偏轉 +41°（從 idle 切進轉約 43°），玉子同意，過 |
+
+結果：attack_2 交付（綁定 9608ac2e，玉子 land；omfue 85744ebc；lhcmp 37/37 格最大 0.007 cm／0.027°；HBFF 快照 target/ue-run/b2284720850e075b，HeroBodyFacesFront、NativeHeroEquipment、AttackClipVariants 都 Success，attack_2 取樣 72 筆；影片 target/驗收影片/武器動補/德川家康_Attack2T2.mp4）。Grok 實際揮成由下往上的斜撩，和 Attack3T 看起來相近，記已知差異。
