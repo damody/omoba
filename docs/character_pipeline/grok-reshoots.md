@@ -491,3 +491,14 @@ walk 用大谷那套「跑步機大步跑」提示詞；伊達技能槽改原地
 | 5 | 11-24 01:49 | Fh_TokugawaIeyasu_AttackT2（重拍：刀不舉過肩、收招保持側面） | 6 | 13/13、最大 5.9°，過；face-strike 整支偏轉 +63°（同服部 J8G），從 idle 切進時身體一次轉約 60°，玉子判可接受、記已知差異，待錄實機普攻看切換 |
 
 結果：idle、cast、attack 交付（綁定 d1e4f7a6、0e32897b，玉子 land；omfue 339fda2e；lhcmp 三支最大 0.008 cm／0.03°；HBFF 快照 target/ue-run/68ff81389894f0b8 兩項 Success；影片 target/驗收影片/武器動補/德川家康_{IdleT2,CastT,AttackT2}.mp4；impact 0.45、contact 0.65 對 bake 後 0.60～0.70 秒刀身水平）。add-to-game 要先把私人 retarget json 複製到共用 `target/flowhmr/retargeted/`，否則不帶 weapon aim（第一次匯入就漏了，重跑補上）。idle_2、idle_3、attack_2、attack_3 待拍；暴擊槽等巡檢恢復。
+
+### 德川家康動作組第二批（idle_2、idle_3、attack_2、attack_3，B 11-24「idle 過了可直接接著拍」，用了 4 次）
+
+| # | 時間 | 片名 | 秒 | 結果 |
+|---|---|---|---|---|
+| 1 | 11-24 02:18 | Fh_TokugawaIeyasu_Idle6T（idle_2：刀手固定，頭看一眼、深呼吸） | 6 | 頭尾 30 格融入 IdleT2 不判；40/41、最大 7.5°，玉子同意，過 |
+| 2 | 11-24 02:19 | Fh_TokugawaIeyasu_Idle10T（idle_3：只動頭和呼吸） | 10 | 相機審查 CHECK（pitch 26.6°）加 CAM_CONSTRAINED；71/81，未確認 10 格都是原片抓不到刀線、目視一致，玉子同意，過 |
+| 3 | 11-24 02:20 | Fh_TokugawaIeyasu_Attack2T（attack_2：往前下斜劈） | 6 | Grok 仍舉刀過頭；自動出刀格抓到舉刀（44.5），--retime-key 62 後 12/13、未確認 3 格，但整支偏轉 +86°、從 idle 切進轉約 90°，玉子不同意 |
+| 4 | 11-24 02:21 | Fh_TokugawaIeyasu_Attack3T（attack_3：由下往前上撩） | 6 | 相機審查 CONSTRAIN 加 CAM_CONSTRAINED；13/13、未確認 1 格，偏轉 +47°（切進轉約 40°），玉子同意，過；刀扛肩時可能穿過頭盔下緣（放大圖 tokugawa/deliver/a3t_helmet_f27_36.jpg），記已知差異 |
+
+結果：idle_2、idle_3、attack_3 交付（綁定 91a5d616，玉子 land；omfue 7cd3f7a5；lhcmp 三支最大 0.007 cm／0.028°；HBFF 快照 target/ue-run/5e28fb0861d7fa54，HeroBodyFacesFront、NativeHeroEquipment、AttackClipVariants 都 Success；影片 target/驗收影片/武器動補/德川家康_{Idle6T,Idle10T,Attack3T}.mp4）。attack_2 只拍了 Attack2T 1 次（還剩 1 次），玉子判偏轉過大不同意，目前沒綁（不播）。暴擊槽跳過。
