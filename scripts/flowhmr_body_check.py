@@ -112,10 +112,40 @@ def _swap(name):
     return name[:-2] + ('_r' if name.endswith('_l') else '_l') if name[-2:] in ('_l', '_r') else name
 
 
+# 漸進轉正（bake --face-ramp，報告 face_ramp）：漸進期間遊戲身體比最終轉正少轉，少的角度是 bake 參數算得出來的已知值。
+# 比對前逐格繞骨盆垂直軸扣回，不移動診斷相機（巡檢 2026-11-24）。片段格 k 的權重 w 是 from_frame→to_frame 的 smoothstep，
+# 遊戲座標下（繞 +Z）把漸進版轉回最終轉正要轉 -(1-w)·turned_deg：阿市 CriticalQ2R 對已交付 CriticalQ2 逐格擬合，扣回後骨頭殘差 ≤0.3 cm。
+RAMP = baked.get('face_ramp') or None
+
+
+def ramp_yaw(k):
+    if not RAMP:
+        return 0.0
+    lo, hi = RAMP['from_frame'], RAMP['to_frame']
+    if k >= hi:
+        return 0.0
+    x = 0.0 if k <= lo else (k - lo) / max(hi - lo, 1e-9)
+    return -(1.0 - x * x * (3 - 2 * x)) * float(RAMP['turned_deg'])
+
+
+def unramp(k, bn):
+    yaw = ramp_yaw(k)
+    if not yaw or 'pelvis' not in bn:
+        return bn
+    c_, s_ = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+    px, py = bn['pelvis']['p'][0], bn['pelvis']['p'][1]
+    out = {}
+    for b_, r_ in bn.items():
+        x0, y0 = r_['p'][0] - px, r_['p'][1] - py
+        out[b_] = dict(r_, p=(x0 * c_ - y0 * s_ + px, x0 * s_ + y0 * c_ + py, r_['p'][2]))
+    return out
+
+
 def game_pic(k):
     bn = (armed.get(str(k)) or {}).get('bones') or {}
     if not all(b in bn for b in GAME_B.values()):
         return None
+    bn = unramp(k, bn)
     out = {}
     for name, b in GAME_B.items():
         q = project(bn[b]['p'])
@@ -346,6 +376,7 @@ if _cf and _cf.get('yaw_deg') is not None and not _cf.get('pass'):
         reasons.append(_msg + '：bake 要加 --face-frame／--face-strike（或 --face-turn）轉正')
 _bad = [r['clip_frame'] for r in rows if r['body_bad']]
 summary = {'clip': a.name, 'hero': a.hero, 'body_only': True, 'checked': len(rows),
+           **({'face_ramp_unturned': RAMP} if RAMP else {}),
            'passed': sum(1 for r in rows if not r['body_bad'] and not r.get('body_unmeasured')),
            'failed_frames': [], 'unsure_frames': [], 'unverified_frames': _unm,
            'body_bad_frames': _bad, 'body_bad_run_frames': _bb_run, 'body_checked': sum(1 for r in rows if r['body_pic'] is not None),
