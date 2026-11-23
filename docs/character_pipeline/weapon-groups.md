@@ -366,3 +366,14 @@
 1. **閒置觸發 idle（C++，前端）**：在 `AOmAnimatedUnitActor` 記錄進入一般 idle 的時間；站滿 6 秒播一次 `idle_2`（6 秒片，不循環）、站滿 10 秒（從上一次發呆結束起算）播 `idle_3`（10 秒片），播完回 `idle` 並重設計時。用既有的 `PlayNativeTransient` 播單次片。`projection.rs` 的 `idle_variant_id` 改成固定 1（Rust bridge），或前端忽略它，避免每秒換槽重播。Lua 綁定 idle_2／idle_3 給各自的片。改 omfue C++ 與 bridge 要先通知 A，經 land_to_live 放回。
 2. **伊達一手槍一手刀（Lua＋C++）**：visuals 的 `sets` 允許副手（例如 `sets={gun={..., hand='hand_l', offhand=true}}`），拿掉同手斷言（:374）；C++ 給副手附件一個真的元件、平時隱藏、開大時顯示（`ShowNativeWeaponLook` 旁），武器隱藏與槍口位置跟著改。另外要新拍「右手刀、左手單手持槍」的動補片（現在借雜賀的是雙手持槍，不能用），並補 gun_attack_2、gun_critical_2／3。
 3. **3 攻擊、3 爆擊**：遊戲端不用改，只缺片。攻擊、爆擊各自照 1→2→3 輪流算是可選項（要把計數拆開，牽涉伺服器，屬玩法表現，先不動）。
+
+### 換 idle 的連動規則（巡檢 2026-11-23）
+
+idle_2（6 秒）、idle_3（10 秒）是單次播放的發呆片，頭尾各 30 格融入「主 idle 的某一格姿勢」（bake 的 `--start-pose <idle>.npz@<格>`，記在 baked json 的 `start.pose`），播完回主 idle 才不會跳。所以：
+
+1. **換主 idle 時，idle_2、idle_3 同一批重 bake**：`--start-pose` 改成新 idle 的 `.npz@<loop 起點>`（Grok 4 秒 idle 是 `@20`），重跑檢查、並排影片，舊片移到 `_舊版_<日期>/`。
+2. **同一批放回**：新 idle、重 bake 的 idle_2、idle_3 一起匯入、一起交 land，不要拆開；只換 idle 會在 idle 和 idle_2／idle_3 互切時，從新姿勢跳回舊姿勢（例如站直跳成合掌、深蹲），髖部朝向一致也一樣。
+3. **cast、新攻擊、新爆擊**的 `--start-pose` 也用新 idle。
+4. 放回前比對新 idle 的髖部朝向和現用攻擊、爆擊起手（HBFF rows.csv 的 hip）；差太多就整支 `--face-turn` 轉正再 bake（阿松 IdleQ 轉 +55°、村上 Idle6K／Idle10K 轉 +50°）。
+
+起因：兒島 IdleK（Idle6K 融入舊深蹲 idle）、阿市 IdleQ4（Idle6Q、Idle10Q 融入舊合掌 idle），兩次都是玉子在放回前抓到。
