@@ -543,5 +543,29 @@ walk 用大谷那套「跑步機大步跑」提示詞；伊達技能槽改原地
 | 10 | 11-24 04:02 | Fh_YamagataMasakage_Attack3T2（attack_3 重拍：肩旁往前下斜劈） | 6 | Grok 把刀舉到頭頂、刀尖朝後停約 1.2 秒才劈；相機 CONSTRAIN；刀過頭，自判不過、未跑第二段 |
 | 11 | 11-24 04:04 | Fh_YamagataMasakage_CriticalT（critical：腰側蓄力後全力前斬） | 6 | 相機 OK；蓄力時原片身體轉成 3/4 面向鏡頭；--retime-key 82＋--face-ramp 0.4，16/21、前段身體不符 6 格，自判不過（玉子同意） |
 | 12 | 11-24 04:12 | Fh_YamagataMasakage_CriticalT2（critical 重拍：蓄力全程正側面、刀在腰側前方） | 6 | 相機 OK；--retime-key 67（目視原片 24fps 第 54 格手臂伸直）；開 --face-ramp 0.4 為 14/21（前段投影偏差），不開 face-ramp（整支 +71°）21/21、最大 6.0°；contact 1.1 秒偏 12.1°；切進轉約 49°，玉子同意，過 |
+| 13 | 11-24 05:18 | Fh_YamagataMasakage_Critical2T（critical_2：上撩） | 6 | 一開始就跨大弓步，蓄力時刀拉到身後；自判不過，未跑第二段 |
+| 14 | 11-24 05:19 | Fh_YamagataMasakage_Critical3T（critical_3：下劈） | 6 | 刀舉過頭、停在頭頂上方很久才劈；自判不過，未跑第二段 |
+| 15 | 11-24 05:21 | Fh_YamagataMasakage_Critical2T2（critical_2 重拍：照 CriticalT2 腰側蓄力、往前上斜刺） | 6 | 追蹤刀角在第 79～85 格往上翻到 146°，刀舉過頭、停約 1.5 秒才放下，雙腳也跨步；自判不過，未跑第二段 |
+| 16 | 11-24 05:22 | Fh_YamagataMasakage_Critical3T2（critical_3 重拍：腰側蓄力、往前下斜斬） | 6 | 刀沒過頭，但蓄力時身體轉成 3/4 面向鏡頭、雙腳跨步；RK=88、不開 face-ramp：20/21（第 33 格不過）、身體不合格 15 格、整支偏轉 +102°；不過 |
 
-結果：idle、cast 交付（綁定 f33b77a7，玉子 land；omfue f861dd55；lhcmp IdleT 120/120、CastT 73/73，最大 0.01 cm／0.04°；HBFF 快照 target/ue-run/34dfa1121367d8c2 三項 Success；影片 target/驗收影片/武器動補/山縣昌景_{IdleT,CastT}.mp4）。critical 交付（綁定 b1db6ad1：critical_impact 0.9、critical_contact 1.1；omfue 2ca77148，OmGenerated 由 B 與本多／果心一起 commit 在 7ed34238、gitlink 557c2fbd；lhcmp 61/61，最大 0.01 cm／0.038°；HBFF 快照 target/ue-run/4221451149e7a97b，HeroBodyFacesFront、NativeHeroEquipment 都 Success，critical 取樣 122 筆都是 CriticalT2；影片 山縣昌景_CriticalT2.mp4）。第一次合跑 HBFF（cdf127abef7ed1d5）因本多 critical_2 的 pole_spacing 沿用舊值 Fail，B 修正（d744eac5）後重跑全過。已知差異：切進轉約 49°、片尾 2.0 秒刀還平舉。attack_3 兩次用完記已知限制。attack_2 交付 Attack2T2（綁定 ed567500：extra attack_2 impact 0.45、contact 0.6；omfue 89838f8b；lhcmp 37/37，最大 0.007 cm／0.029°；HBFF 快照 target/ue-run/b61f9e69d5f3bcc7 三項 Success，attack_2 取樣 74 筆都是 Attack2T2；影片 山縣昌景_Attack2T2.mp4）。山縣最後：idle、idle_2、idle_3、cast、attack_2、critical 交付；attack（維持 Mx_Sword_Inward）、attack_3（不綁）兩次用完記已知限制；critical_2、critical_3 沒拍。idle_2、idle_3 交付（綁定 61f460a7，玉子 land；omfue 7adcdd97；lhcmp Idle6T 181/181、Idle10T 301/301，最大 0.008 cm／0.034°；HBFF 快照 target/ue-run/7b0ecbbdc6bf69a2 三項 Success；影片 target/驗收影片/武器動補/山縣昌景_{Idle6T,Idle10T}.mp4）。attack 兩次用完（AttackT 跨弓步偏轉 +76°；AttackT2 不像攻擊），維持 Mx_Sword_Inward，記已知限制。attack_2、attack_3 各剩 1 次（Attack2T2：不往後拉刀、從腰側上揮、0.3 秒收；Attack3T2：玉子建議改肩旁往前下斜劈，和上撩分開）。B 新增的 bake --face-ramp 讓切進時先不轉身、前搖再轉正，AttackT2 切進只轉 15°。共用 flowhmr_side_by_side.py 對只用 --speed 的片原片取錯格（first+k 沒乘 source_step），B 在 366d989a 修好；交付影片用修好的共用版產生。
+結果：idle、cast 交付（綁定 f33b77a7，玉子 land；omfue f861dd55；lhcmp IdleT 120/120、CastT 73/73，最大 0.01 cm／0.04°；HBFF 快照 target/ue-run/34dfa1121367d8c2 三項 Success；影片 target/驗收影片/武器動補/山縣昌景_{IdleT,CastT}.mp4）。critical 交付（綁定 b1db6ad1：critical_impact 0.9、critical_contact 1.1；omfue 2ca77148，OmGenerated 由 B 與本多／果心一起 commit 在 7ed34238、gitlink 557c2fbd；lhcmp 61/61，最大 0.01 cm／0.038°；HBFF 快照 target/ue-run/4221451149e7a97b，HeroBodyFacesFront、NativeHeroEquipment 都 Success，critical 取樣 122 筆都是 CriticalT2；影片 山縣昌景_CriticalT2.mp4）。第一次合跑 HBFF（cdf127abef7ed1d5）因本多 critical_2 的 pole_spacing 沿用舊值 Fail，B 修正（d744eac5）後重跑全過。已知差異：切進轉約 49°、片尾 2.0 秒刀還平舉。attack_3 兩次用完記已知限制。attack_2 交付 Attack2T2（綁定 ed567500：extra attack_2 impact 0.45、contact 0.6；omfue 89838f8b；lhcmp 37/37，最大 0.007 cm／0.029°；HBFF 快照 target/ue-run/b61f9e69d5f3bcc7 三項 Success，attack_2 取樣 74 筆都是 Attack2T2；影片 山縣昌景_Attack2T2.mp4）。山縣最後：idle、idle_2、idle_3、cast、attack_2、critical 交付；attack（維持 Mx_Sword_Inward）、attack_3（不綁）兩次用完記已知限制；critical_2、critical_3 各拍 2 次都不過（上表 13～16），記已知限制，維持素材庫片。idle_2、idle_3 交付（綁定 61f460a7，玉子 land；omfue 7adcdd97；lhcmp Idle6T 181/181、Idle10T 301/301，最大 0.008 cm／0.034°；HBFF 快照 target/ue-run/7b0ecbbdc6bf69a2 三項 Success；影片 target/驗收影片/武器動補/山縣昌景_{Idle6T,Idle10T}.mp4）。attack 兩次用完（AttackT 跨弓步偏轉 +76°；AttackT2 不像攻擊），維持 Mx_Sword_Inward，記已知限制。attack_2、attack_3 各剩 1 次（Attack2T2：不往後拉刀、從腰側上揮、0.3 秒收；Attack3T2：玉子建議改肩旁往前下斜劈，和上撩分開）。B 新增的 bake --face-ramp 讓切進時先不轉身、前搖再轉正，AttackT2 切進只轉 15°。共用 flowhmr_side_by_side.py 對只用 --speed 的片原片取錯格（first+k 沒乘 source_step），B 在 366d989a 修好；交付影片用修好的共用版產生。
+
+### 德川家康暴擊（巡檢 11-24 05:14：critical、critical_2、critical_3 每槽最多 2 次，用了 6 次）
+
+提示詞照山縣 CriticalT2 過關寫法（腰側蓄力、往前刺或斬、全程正側面、雙腳並站、刀不過頭），只換人物描述。參考圖原本沿用 IdleT2。
+
+| # | 時間 | 片名 | 秒 | 結果 |
+|---|---|---|---|---|
+| 1 | 11-24 05:27 | Fh_TokugawaIeyasu_CriticalT（critical：腰側蓄力、往前平刺） | 6 | 加 face-strike（轉 +46°）後武器 21/21，但第 30～57 格身體不合格、持刀手臂比原片高 25～34°。B 試過 RAISE_OFF、關手腕分擔、split50 都救不了：原片持刀握角讓遊戲手腕要彎 105～139°（上限 70°），手腕分擔把多的角度轉到肩膀，所以手臂被抬高。不過 |
+| 2 | 11-24 05:28 | Fh_TokugawaIeyasu_Critical2T（critical_2：往前上斜刺） | 6 | 相機 CHECK 加 CAM_CONSTRAINED；RK=90、不開 face-ramp，face-strike +34°；21/21、身體全合格；contact 1.1 秒偏 18.3°（超過 16°），用 STRIKE_TURN_TRIM 多轉 −5°（+4° 方向會變大到 22.3°）後偏 13.3°、切進轉 31.5°，玉子同意，過 |
+| 3 | 11-24 05:29 | Fh_TokugawaIeyasu_Critical3T（critical_3：往前下斜斬） | 6 | 追蹤刀角在第 100～112 格翻到 77～108°，刀舉過頭；自判不過 |
+| 4 | 11-24 05:36 | Fh_TokugawaIeyasu_Critical3T2（critical_3 重拍） | 6 | 自判不過，critical_3 兩次用完記已知限制 |
+| 5 | 11-24 05:56 | Fh_TokugawaIeyasu_CriticalT2（critical 重拍：參考圖改成刺出到底的姿勢） | 6 | 參考圖用遊戲握法擺刺出姿勢：前臂往鏡頭斜出 1.6、手腕彎 36°、刀和前臂夾 59°（遊戲握法刀沿指根，刀和前臂一定有夾角，做不到成一直線），雙腳並站。Grok 第 24～47 格（24fps）跨步、第 48 格左右鏡頭推近、刺出停 1.2 秒。處理見下 |
+
+結果：critical_2 交付 Critical2T（綁定 5b85c221：extra critical_2 impact 0.9、contact 1.1；styles STRIKE_TURN_TRIM tokugawa_ieyasu={critical_2=-5} 由 B 在 99bd56ec 提交，巡檢同意；omfue 32b0461b；lhcmp 61/61，最大 0.007 cm／0.028°；HBFF 快照 target/ue-run/d49f87ee32f70312 三項 Success，critical_2 取樣 84 筆；影片 target/驗收影片/武器動補/德川家康_Critical2T.mp4）。critical_3 兩次用完記已知限制。critical 的 CriticalT2 待玉子判定。
+
+德川 CriticalT2 的處理（玉子 11-24「裁片、修鏡頭救不了就記已知限制」）：
+- 原片刺出後靜止停留 2.6～3.6 秒，用 ffmpeg 剪掉，讓收刀落在 2 秒片長內。未剪版留在 `tokugawa/ct2_uncut/`。
+- 跨步在第 32～47 格（24fps），bake 用 --first 56（30fps，跨步之後）起算，RK=68。
+- 從第 56 格開始：21/21、存疑和未驗證都 0、身體不合格 1 格（第 21 格左前臂，畫面差 0.475，上限 0.45），手腕最大彎 70°（剛好在上限），持刀手臂比原片低 2.7～5.9°。contact 0.87 秒偏 12.0°、1.1 秒偏 −0.2°；切進轉 41～42°。
+- 從第 40 格開始：20/21、第 0 格未驗證、身體不合格 1 格，但片頭帶到跨步。
