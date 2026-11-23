@@ -48,7 +48,9 @@ a = ap.parse_args()
 # 使用者 2026-11-17「輸出的影片要在同一個資料夾」: every side-by-side in one flat folder, <英雄中文名>_<片名>.mp4.
 CN = {'tamako': '玉子', 'sasaki_kojiro': '佐佐木小次郎', 'date_masamune': '伊達政宗', 'asai_nagamasa': '淺井長政',
       'honda_tadakatsu': '本多忠勝', 'sanada_yukimura': '真田幸村', 'saika_magoichi': '雜賀孫市',
-      'murakami_yoshikiyo': '村上義清', 'kojima_sadaoki': '小島貞興'}
+      'murakami_yoshikiyo': '村上義清', 'kojima_sadaoki': '小島貞興',
+      'maeda_toshiie': '前田利家', 'maeda_keiji': '前田慶次', 'tokugawa_ieyasu': '德川家康', 'yamagata_masakage': '山縣昌景',
+      'shimazu_yoshihiro': '島津義弘', 'inahime': '稻姬', 'nohime': '濃姬', 'hattori_hanzo': '服部半藏'}
 if not a.out:
     short = a.name.split('_', 2)[-1] if a.name.count('_') >= 2 else a.name
     folder = os.path.join(ROOT, 'target', 'flowhmr', '未過驗收') if a.failed else os.path.join(ROOT, 'target', '驗收影片', '武器動補')
