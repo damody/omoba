@@ -38,6 +38,9 @@ parser.add_argument('--length-frac', type=float, default=None,
 parser.add_argument('--overlay', default=None)
 parser.add_argument('--constrained-camera', action='store_true',
                     help="hold the fitted camera 0.45-1.15 of the person's height above the floor (flowhmr_styles.lua CAM_CONSTRAINED)")
+parser.add_argument('--level-camera', action='store_true',
+                    help="hold the fitted camera's pitch within 2 degrees of level (flowhmr_styles.lua CAM_LEVEL: a Grok clip is "
+                         "shot level at waist height)")
 args = parser.parse_args()
 
 OUT = os.path.join(ROOT, 'third_party', 'flowhmr', 'output', args.name)
@@ -93,6 +96,11 @@ def fit_camera():
         stature = (float(np.percentile(J[:, 15, 1], 95)) - floor) / 0.92
         lo[3], hi[3] = floor + 0.45 * stature, floor + 1.15 * stature
         starts = (floor + 0.6 * stature, floor + 0.9 * stature)
+    # --level-camera (flowhmr_styles.lua CAM_LEVEL, by clip; B 2026-11-23): the pitch held within 2 degrees of level. The
+    # boxes fitted 兒島 IdleK 17 degrees and 村上 Idle10K 29 degrees off a level video, and the weapon, pushed into 3D through
+    # that camera, leaned as far toward the camera in the game (17-28 degrees off the picture's plane).
+    if args.level_camera:
+        lo[1], hi[1] = -math.radians(2.0), math.radians(2.0)
 
     def res(p):
         uv = project(p, J[idx, :22])
@@ -114,7 +122,7 @@ def fit_camera():
     for z in (-3.0, -5.0, -8.0):
         for yaw0 in (0.0, 0.6, -0.6):
             for y0 in starts:
-                s = least_squares(res, [yaw0, 0.05, 0, y0, z], loss='soft_l1', f_scale=20, bounds=(lo, hi))
+                s = least_squares(res, [yaw0, 0.0 if args.level_camera else 0.05, 0, y0, z], loss='soft_l1', f_scale=20, bounds=(lo, hi))
                 if best is None or s.cost < best.cost:
                     best = s
     return best.x, float(np.sqrt((best.fun[:-2 * len(idx)] ** 2).mean()))
@@ -2258,7 +2266,7 @@ if args.kind == 'gun':
         print(f'OM_PROP {args.name}: recoil {_deg:g} deg at {_shots}')
 json.dump({'schema': 'omoba.flowhmr-prop-track.v2', 'name': args.name, 'kind': args.kind, 'frames': N,
            'grip_hand': args.grip_hand, 'camera': [round(float(c), 4) for c in CAM], 'camera_box_rms_px': round(CAM_RMS, 1),
-           'camera_constrained': bool(args.constrained_camera),
+           'camera_constrained': bool(args.constrained_camera), 'camera_level': bool(args.level_camera),
            'tip_m': round(tip_m, 3), 'found': found, 'filled': filled, 'bridged': bridged,
            'axis': 'torso = the prop axis toward its tip (a bow: toward the upper tip) in the captured torso frame (right, up, forward); '
                    'world = FlowHMR world; face_torso = a bow\'s string side, a blade\'s edge side; heading, face_heading = a blade\'s axis and edge in the level heading frame (right, up, forward); how =measured|median|slerp|held',
