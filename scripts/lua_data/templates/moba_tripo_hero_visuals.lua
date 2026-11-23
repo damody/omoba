@@ -90,7 +90,7 @@ return function(ctx)
     -- time (1.0 s; hers are 0-0.1 s otherwise): it raises both hands over it, and R's own clip goes on from 1.0 s, held up then down.
     -- Q's 3 s channel holds the standing hand forward.
     oichi={idle='Fh_Oichi_IdleQ4',idle_2='Fh_Oichi_Idle6Q',idle_3='Fh_Oichi_Idle10Q',move='Jog_Fwd_Loop',hit='Fh_Oichi_Hit',cast='Fh_Oichi_CastQ3',
-      attack='Fh_Oichi_AttackQ',critical='Fh_Oichi_CriticalQ2',impact=0.57,contact=0.67,critical_impact=0.9,critical_contact=1.1,critical_start=0.35,critical_end=1.75,cast_start=0.3,cast_end=1.5,
+      attack='Fh_Oichi_AttackQ',critical='Fh_Oichi_CriticalQ2R',impact=0.57,contact=0.67,critical_impact=0.9,critical_contact=1.1,critical_start=0.35,critical_end=1.75,cast_start=0.3,cast_end=1.5,
       extra={attack_2={'Fh_Oichi_Attack2Q2',false,0.45,0.65},attack_3={'Fh_Oichi_Attack3',false,0.45,0.65},critical_2={'Fh_Oichi_Critical2',false,0.9,1.1,0.35,1.75},critical_3={'Fh_Oichi_Critical3',false,0.9,1.1,0.35,1.75},death={'Fh_Oichi_Death',false},['ability_c17_light_chain']={'Fh_Oichi_StandChain',true},channel={'Fh_Oichi_StandChain',true},['ability_c17_victory_blessing']={'Fh_Oichi_VictoryBlessing',false},['ability_c17_divine_strike']={'Fh_Oichi_DivineStrike',false},['ability_c17_aurora_guard']={'Fh_Oichi_StandAurora',false,nil,nil,1.0}}},
     -- Empty-handed H3.1 rig (finger metacarpals; explicit retarget chains in its manifest).
     -- 仙石秀久: the first-version sword pair; the flame whirl's overlay loops the inward slash on a spinning mesh.
