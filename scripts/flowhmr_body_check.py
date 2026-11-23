@@ -1,0 +1,320 @@
+# 只判身體的逐格檢查（巡檢 2026-11-23）：給沒有武器的英雄（徒手、術士：果心居士、阿市、阿松等）。
+# flowhmr_weapon_check.py 遇到 flowhmr_styles.lua 沒寫 weapon 的英雄會停下；`flowhmr_weapon_check.py --body-only` 轉到這支。
+#
+# 每 0.1 秒一格（30 fps 的 3 格），原片和遊戲比：
+#   身體：和 flowhmr_weapon_check.py 的身體比對同一套規則與門檻。原片用 SAM-3D-Body 在原片畫面上的 2D 關節
+#         （scripts/flowhmr_sam2d.py，快取在 target/flowhmr/sam2d/），遊戲用 diag 相機投影的骨頭。每段肢體（上臂、前臂、
+#         大腿、小腿）和肩線、髖線在畫面上的方向（--body-pic 0.45），加上手臂橫在畫面上時的手肘角度（--body-elbow 32°）。
+#   手部（施法片的手勢）：雙手距離、左右手腕高度，畫面上量，除以軀幹長（脖子到兩髖中點），原片對遊戲。
+#         門檻（--hands-apart、--hand-height）用已交付片回測定出，見 docs/character_pipeline/weapon-in-mocap.md。
+# 判定（照有武器片的身體規則）：融入段以後，連續兩個檢查格身體不符，整支不過；不另訂通過比例。
+# 抖動：遊戲兩條前臂方向的二次差與來回擺動，門檻和武器軸向一樣（Idle／Move 片 3°、10%；其他片只判來回擺動 15%）。
+# 接縫：Idle／Move 片（--one-shot 除外）最後一格回第一格，前臂一格轉角比平常多出 3° 以上不過。
+# 秒數：照片名判（Idle6→6 秒、Idle10→10 秒、其他 Idle／Walk／Run→4 秒、Attack→1.2 秒、Critical→約 2.03 秒），差 5% 以上不過；
+#       其他片名或 --seconds 0 只記錄。
+#
+#   python -I scripts/flowhmr_body_check.py --name Fh_KashinKoji_Idle6X --hero kashin_koji --out <dir>
+#       [--frames-dir <diag>] [--skip-frames 0-11,170-180] [--one-shot] [--seconds 6]
+import argparse
+import json
+import math
+import os
+import re
+import subprocess
+import sys
+
+import cv2
+import numpy as np
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+WORK = os.path.join(ROOT, 'target', 'flowhmr')
+ap = argparse.ArgumentParser()
+ap.add_argument('--name', required=True)
+ap.add_argument('--hero', required=True)
+ap.add_argument('--out', required=True, help='output folder')
+ap.add_argument('--frames-dir', default=None, help='the diag render (default target/flowhmr/diag/<name>-<hero>)')
+ap.add_argument('--every', type=int, default=3, help='clip frames between checks (3 = 0.1 s at 30 fps)')
+ap.add_argument('--skip-frames', default='', help='clip frames not judged, "A-B,C-D" (the blend into the hero idle, 巡檢 2026-11-23)')
+ap.add_argument('--one-shot', action='store_true', help='idle_2 / idle_3: played once, the loop seam is not judged')
+ap.add_argument('--seconds', type=float, default=None, help='the expected length; default from the clip name, 0 records only')
+ap.add_argument('--body-pic', type=float, default=0.45, help='a limb or the shoulder/hip line on the picture, source against game (as flowhmr_weapon_check.py)')
+ap.add_argument('--body-elbow', type=float, default=32.0, help='an elbow angle on the picture where the arm lies across it, degrees (as flowhmr_weapon_check.py)')
+ap.add_argument('--hands-apart', type=float, default=0.35, help='the hands apart over the torso length on the picture, game against source '
+                '(B 2026-11-23: over the delivered clips past the start blend, two checked frames in a row reach 0.26 at most)')
+ap.add_argument('--hand-height', type=float, default=0.35, help='each wrist over the hips middle, over the torso length on the picture, game against source '
+                '(B 2026-11-23: the delivered clips reach 0.30 at most, two frames in a row)')
+ap.add_argument('--jerk-still', type=float, default=3.0, help='Idle / Move clips: the largest second difference of a forearm direction, degrees')
+ap.add_argument('--reversal-still', type=float, default=0.10, help='Idle / Move clips: share of frames whose forearm turn reverses the one before')
+ap.add_argument('--reversal', type=float, default=0.15, help='other clips: the same share')
+ap.add_argument('--no-sam2d', action='store_true', help='do not run SAM-3D-Body for missing source frames (use the cache only)')
+a = ap.parse_args()
+
+# ---- inputs (as flowhmr_weapon_check.py) ------------------------------------------------------------------------------
+baked = json.load(open(os.path.join(WORK, 'baked', a.name + '.json'), encoding='utf-8'))
+speed = baked.get('speed') or {}
+fps = float(baked.get('fps') or 30)
+first = speed['source_first'] if isinstance(speed.get('source_first'), (int, float)) else (baked.get('first') or 0)
+step = speed['source_step'] if isinstance(speed.get('source_step'), (int, float)) else 1.0
+mapped = speed.get('source_frames') if baked.get('retime') and isinstance(speed.get('source_frames'), list) else None
+synth = os.path.join(WORK, 'motions', a.name + '.synth.json')
+mirror = os.path.isfile(synth) and json.load(open(synth, encoding='utf-8')).get('mirror') is True
+_st = baked.get('start') or {}
+_rt = baked.get('retime') or {}
+BLEND_OUT = min(5.0, float(_st.get('frames') or 0) / float(_rt.get('windup_rate') or (step if step else 1.0) or 1.0))
+_flow30 = os.path.join(ROOT, 'third_party', 'flowhmr', 'output', a.name, a.name + '_30fps.mp4')
+SOURCE_VIDEO = _flow30 if os.path.isfile(_flow30) else os.path.join(WORK, 'videos', a.name + '.mp4')
+_c = cv2.VideoCapture(SOURCE_VIDEO)
+SRC_W = float(_c.get(cv2.CAP_PROP_FRAME_WIDTH))
+_c.release()
+assert SRC_W > 0, f'no source video {SOURCE_VIDEO}'
+
+frames_dir = a.frames_dir or os.path.join(WORK, 'diag', f'{a.name}-{a.hero}')
+render = json.load(open(os.path.join(frames_dir, 'render.json'), encoding='utf-8'))
+armed = render.get('diag_armed') or {}
+assert armed, 'render.json has no diag_armed: run `flowhmr_clip.lua diag` again'
+cam = render['diag_frames']['cameras']['armed']
+
+
+def source_frame30(k):
+    return float(mapped[min(k, len(mapped) - 1)]) if mapped else first + k * step
+
+
+def project(p):
+    d = [p[i] - cam['p'][i] for i in range(3)]
+    z = sum(d[i] * cam['x'][i] for i in range(3))
+    if z <= 1e-3:
+        return None
+    x = sum(d[i] * cam['y'][i] for i in range(3))
+    y = sum(d[i] * cam['z'][i] for i in range(3))
+    f = (cam['w'] / 2) / math.tan(math.radians(cam['fov']) / 2)
+    return (cam['w'] / 2 + x / z * f, cam['h'] / 2 - y / z * f)
+
+
+os.makedirs(a.out, exist_ok=True)
+keys = sorted(int(k) for k in armed)
+SKIP = set()
+for _part in filter(None, (x_.strip() for x_ in a.skip_frames.split(','))):
+    _lo, _, _hi = _part.partition('-')
+    SKIP.update(range(int(_lo), int(_hi or _lo) + 1))
+picks = [k for k in keys if k % a.every == 0 and k not in SKIP]
+
+# ---- body (the same joints, limbs and limits as flowhmr_weapon_check.py) ------------------------------------------------
+GAME_B = {'pelvis': 'pelvis', 'hip_l': 'thigh_l', 'hip_r': 'thigh_r', 'knee_l': 'calf_l', 'knee_r': 'calf_r', 'ankle_l': 'foot_l',
+          'ankle_r': 'foot_r', 'neck': 'neck_01', 'head': 'head', 'sh_l': 'upperarm_l', 'sh_r': 'upperarm_r', 'el_l': 'lowerarm_l',
+          'el_r': 'lowerarm_r', 'wr_l': 'hand_l', 'wr_r': 'hand_r'}
+BODY_SEGS = {'upperarm_l': ('sh_l', 'el_l'), 'forearm_l': ('el_l', 'wr_l'), 'upperarm_r': ('sh_r', 'el_r'), 'forearm_r': ('el_r', 'wr_r'),
+             'thigh_l': ('hip_l', 'knee_l'), 'shin_l': ('knee_l', 'ankle_l'), 'thigh_r': ('hip_r', 'knee_r'), 'shin_r': ('knee_r', 'ankle_r'),
+             'shoulders': ('sh_l', 'sh_r'), 'hips': ('hip_l', 'hip_r')}
+BODY_SHORT = 0.35
+
+
+def _swap(name):
+    return name[:-2] + ('_r' if name.endswith('_l') else '_l') if name[-2:] in ('_l', '_r') else name
+
+
+def game_pic(k):
+    bn = (armed.get(str(k)) or {}).get('bones') or {}
+    if not all(b in bn for b in GAME_B.values()):
+        return None
+    out = {}
+    for name, b in GAME_B.items():
+        q = project(bn[b]['p'])
+        if q is None:
+            return None
+        out[name] = np.asarray(q, np.float64)
+    return out
+
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import flowhmr_sam2d  # noqa: E402
+_sam_frames = sorted({round(source_frame30(k_)) for k_ in picks})
+SAM2D = flowhmr_sam2d.load(a.name)
+if any(str(t_) not in SAM2D for t_ in _sam_frames) and not a.no_sam2d:
+    subprocess.run([sys.executable, '-I', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'flowhmr_sam2d.py'), '--name', a.name,
+                    '--frames', ','.join(str(t_) for t_ in _sam_frames)], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    SAM2D = flowhmr_sam2d.load(a.name)
+
+
+def src_pic(k):
+    p_ = SAM2D.get(str(round(source_frame30(k))))
+    if not p_:
+        return None
+    return {(_swap(n_) if mirror else n_): np.array([SRC_W - v_[0], v_[1]] if mirror else v_, np.float64) for n_, v_ in p_.items()}
+
+
+def _ang(u, v):
+    nu, nv = np.linalg.norm(u), np.linalg.norm(v)
+    if nu < 1e-9 or nv < 1e-9:
+        return None
+    return math.degrees(math.acos(max(-1.0, min(1.0, float(np.dot(u, v) / (nu * nv))))))
+
+
+def _torso(q_):
+    return float(np.linalg.norm(q_['neck'] - (q_['hip_l'] + q_['hip_r']) / 2))
+
+
+_pic, _qs = {}, {}
+for k_ in picks:
+    sp_, gp_ = src_pic(k_), game_pic(k_)
+    if sp_ and gp_ and all(n_ in sp_ for ab_ in BODY_SEGS.values() for n_ in ab_) and 'neck' in sp_:
+        _qs[k_] = (sp_, gp_)
+        _pic[k_] = ({nm_: sp_[b_] - sp_[a_] for nm_, (a_, b_) in BODY_SEGS.items()},
+                    {nm_: gp_[b_] - gp_[a_] for nm_, (a_, b_) in BODY_SEGS.items()})
+_torso_px = {side_: [_torso(q_[side_]) for q_ in _qs.values()] for side_ in (0, 1)}
+_full = {}
+for side_ in (0, 1):
+    for nm_ in BODY_SEGS:
+        if nm_ in ('shoulders', 'hips'):
+            _full[side_, nm_] = max(_torso_px.get(side_) or [0.0])
+            continue
+        _pair = (nm_, nm_[:-1] + ('r' if nm_.endswith('l') else 'l'))
+        _full[side_, nm_] = max([float(np.linalg.norm(v_[side_][x_])) for v_ in _pic.values() for x_ in _pair] or [0.0])
+
+
+def hand_metrics(q_):
+    # On the picture over the torso length (neck to the hips' middle): the hands apart, and each wrist above the hips'
+    # middle (+ up; the picture's y runs down).
+    t_ = _torso(q_)
+    if t_ < 1e-6:
+        return None
+    mid_ = (q_['hip_l'] + q_['hip_r']) / 2
+    return {'hands_apart': float(np.linalg.norm(q_['wr_l'] - q_['wr_r'])) / t_,
+            'hand_height_l': float(mid_[1] - q_['wr_l'][1]) / t_, 'hand_height_r': float(mid_[1] - q_['wr_r'][1]) / t_}
+
+
+rows = []
+for k_ in picks:
+    r_ = {'clip_frame': k_, 'source_frame30': round(source_frame30(k_), 2), 'body_pic': None, 'body_over': [], 'body_bad': False}
+    if k_ in _pic:
+        pic_ = {}
+        for nm_ in BODY_SEGS:
+            fs_, fg_ = _full[0, nm_], _full[1, nm_]
+            if fs_ < 1e-6 or fg_ < 1e-6:
+                continue
+            vs_, vg_ = _pic[k_][0][nm_] / fs_, _pic[k_][1][nm_] / fg_
+            if nm_ not in ('shoulders', 'hips') and np.linalg.norm(vs_) < BODY_SHORT and np.linalg.norm(vg_) < BODY_SHORT:
+                r_.setdefault('body_short', []).append(nm_)
+                continue
+            pic_[nm_] = float(np.linalg.norm(vs_ - vg_))
+        r_['body_pic'] = {nm_: round(d_, 3) for nm_, d_ in pic_.items()}
+        r_['body_over'] = [nm_ for nm_, d_ in pic_.items() if d_ > a.body_pic]
+        _sq, _gq = _qs[k_]
+        r_['body_elbow_pic_deg'] = {s_: [None if (x_ := _ang(q_['sh_' + s_] - q_['el_' + s_], q_['wr_' + s_] - q_['el_' + s_])) is None else round(x_, 1)
+                                         for q_ in (_sq, _gq)] for s_ in ('l', 'r')}
+        for s_ in ('l', 'r'):
+            _ea = r_['body_elbow_pic_deg'][s_]
+            _ua, _fa = 'upperarm_' + s_, 'forearm_' + s_
+            if None in _ea or min(_full[0, _ua], _full[1, _ua], _full[0, _fa], _full[1, _fa]) < 1e-6:
+                continue
+            _lf = min(float(np.linalg.norm(_pic[k_][x_][_ua])) / _full[x_, _ua] for x_ in (0, 1))
+            _lf = min(_lf, min(float(np.linalg.norm(_pic[k_][x_][_fa])) / _full[x_, _fa] for x_ in (0, 1)))
+            if _lf >= 0.7 and abs(_ea[0] - _ea[1]) > a.body_elbow:
+                r_['body_over'].append('elbow_' + s_)
+        hs_, hg_ = hand_metrics(_sq), hand_metrics(_gq)
+        if hs_ and hg_:
+            r_['hands'] = {m_: [round(hs_[m_], 3), round(hg_[m_], 3)] for m_ in hs_}
+            if abs(hg_['hands_apart'] - hs_['hands_apart']) > a.hands_apart:
+                r_['body_over'].append('hands_apart')
+            for s_ in ('l', 'r'):
+                if abs(hg_['hand_height_' + s_] - hs_['hand_height_' + s_]) > a.hand_height:
+                    r_['body_over'].append('hand_height_' + s_)
+        r_['body_bad'] = bool(k_ >= BLEND_OUT and r_['body_over'])
+    else:
+        r_['body_unmeasured'] = True
+    rows.append(r_)
+
+reasons, manual = [], []
+_bb_run = [r['clip_frame'] for i, r in enumerate(rows) if r['body_bad'] and any(0 <= j < len(rows) and rows[j]['body_bad'] for j in (i - 1, i + 1))]
+if _bb_run:
+    reasons.append(f"身體姿勢不符：連續的檢查格 {_bb_run}（原片 2D 關節對遊戲畫面，四肢或肩、髖線的方向、手肘彎曲角度、雙手距離或手高超過門檻）")
+_unm = [r['clip_frame'] for r in rows if r.get('body_unmeasured')]
+if len(_unm) > len(rows) / 3:
+    reasons.append(f"身體量不到的格太多：{len(_unm)}/{len(rows)}（{_unm}），原片關節或遊戲骨頭缺")
+elif _unm:
+    manual.append(f"身體量不到（第 {'、'.join(str(x) for x in _unm)} 格）：在並排影片逐格目視")
+
+
+# ---- smoothness: the game's forearm directions, frame by frame (as the weapon axis in flowhmr_weapon_check.py) -----------
+def _unit(v):
+    v = np.asarray(v, np.float64)
+    n = np.linalg.norm(v)
+    return v / n if n else v
+
+
+def axis_jitter(L, step_min, cos_max):
+    L = np.array([_unit(x) for x in L])
+    if len(L) < 3:
+        return None
+    j = np.degrees(np.linalg.norm(L[2:] - 2 * L[1:-1] + L[:-2], axis=1))
+    w = L[1:] - L[:-1]
+    wm = np.degrees(np.linalg.norm(w, axis=1))
+    rev = [i + 1 for i in range(1, len(w)) if wm[i] >= step_min and wm[i - 1] >= step_min
+           and np.dot(w[i], w[i - 1]) / (np.linalg.norm(w[i]) * np.linalg.norm(w[i - 1])) < cos_max]
+    steps = np.degrees(np.arccos(np.clip(np.sum(L[1:] * L[:-1], axis=1), -1.0, 1.0)))
+    return {'jerk_p95': round(float(np.percentile(j, 95)), 2), 'jerk_max': round(float(j.max()), 2),
+            'jerk_max_frame': int(np.argmax(j)) + 1, 'reversal_frames': rev, 'reversal_share': round(len(rev) / max(1, len(w) - 1), 3),
+            'seam_step': round(math.degrees(math.acos(max(-1.0, min(1.0, float(np.dot(L[-1], L[0])))))), 2),
+            'step_median': round(float(np.median(steps)), 2)}
+
+
+STILL = bool(re.search(r'(Idle|Move|Walk|Run)', a.name))
+_ks = [x for x in keys if x not in SKIP]
+step_min, cos_max = (0.5, 0.0) if STILL else (2.0, -0.5)
+jit = {'still_clip': STILL}
+for s_ in ('l', 'r'):
+    _v = []
+    for x in _ks:
+        bn = armed[str(x)].get('bones') or {}
+        if 'lowerarm_' + s_ in bn and 'hand_' + s_ in bn:
+            _v.append(np.subtract(bn['hand_' + s_]['p'], bn['lowerarm_' + s_]['p']))
+    jit['forearm_' + s_] = axis_jitter(_v, step_min, cos_max) if len(_v) == len(_ks) else None
+_why = []
+for s_ in ('l', 'r'):
+    g_ = jit['forearm_' + s_]
+    if not g_:
+        continue
+    side_ = '左' if s_ == 'l' else '右'
+    if STILL and g_['jerk_max'] > a.jerk_still:
+        _why.append(f"{side_}前臂方向二次差最大 {g_['jerk_max']}°（第 {g_['jerk_max_frame']} 格，上限 {a.jerk_still:g}°）")
+    if g_['reversal_share'] > (a.reversal_still if STILL else a.reversal):
+        _why.append(f"{side_}前臂來回擺動 {len(g_['reversal_frames'])} 格（{g_['reversal_share']:.0%}，上限 {(a.reversal_still if STILL else a.reversal):.0%}）")
+    if STILL and not a.one_shot and g_['seam_step'] - g_['step_median'] > a.jerk_still:
+        _why.append(f"迴圈接縫{side_}前臂一格轉 {g_['seam_step']}°（平常 {g_['step_median']}°，多出上限 {a.jerk_still:g}°）")
+jit['smooth_pass'] = not _why
+if _why:
+    reasons.append('身體抖動：' + '；'.join(_why))
+jit['loop_wrap_cm'] = (baked.get('qc') or {}).get('loop_wrap_cm')
+
+# ---- length --------------------------------------------------------------------------------------------------------------
+_sec = (baked.get('qc') or {}).get('seconds') or (len(keys) / fps)
+if a.seconds is not None:
+    _want = a.seconds or None
+else:
+    _short = re.sub(r'^Fh_[A-Za-z0-9]+?_', '', a.name)
+    _want = (6.0 if re.match(r'Idle6', _short) else 10.0 if re.match(r'Idle10', _short) else 4.0 if re.match(r'(Idle|Walk|Run|Move)', _short)
+             else 1.2 if re.match(r'Attack', _short) else 2.03 if re.match(r'Critical', _short) else None)
+length = {'seconds': round(float(_sec), 3), 'expected': _want}
+if _want and abs(_sec - _want) > 0.05 * _want:
+    reasons.append(f"秒數 {_sec:.2f} s，規格 {_want:g} s（差超過 5%）")
+
+if SKIP:
+    manual.append(f"第 {a.skip_frames} 格是融入英雄 idle 的混合段，不判（巡檢 2026-11-23）：目視確認開頭、結尾順接 idle")
+manual.append('只判身體（沒有武器）：在並排影片逐格目視手勢、手的位置和身體朝向')
+_bad = [r['clip_frame'] for r in rows if r['body_bad']]
+summary = {'clip': a.name, 'hero': a.hero, 'body_only': True, 'checked': len(rows),
+           'passed': sum(1 for r in rows if not r['body_bad'] and not r.get('body_unmeasured')),
+           'failed_frames': [], 'unsure_frames': [], 'unverified_frames': _unm,
+           'body_bad_frames': _bad, 'body_bad_run_frames': _bb_run, 'body_checked': sum(1 for r in rows if r['body_pic'] is not None),
+           'start_blend_frames': round(BLEND_OUT, 1), 'jitter': jit, 'length': length,
+           'body_full_px': {nm_: [round(_full[0, nm_], 1), round(_full[1, nm_], 1)] for nm_ in BODY_SEGS} if _pic else None,
+           'body_limits': {'limb_picture': a.body_pic, 'elbow_picture_deg': a.body_elbow, 'hands_apart': a.hands_apart, 'hand_height': a.hand_height,
+                           'judged_by': 'limb_picture+elbow_picture+hands'},
+           'source_video': SOURCE_VIDEO}
+if SKIP:
+    summary['skipped_frames'] = sorted(k for k in keys if k in SKIP)
+if a.one_shot:
+    summary['one_shot'] = True
+summary.update({'manual_checks': manual, 'clip_pass': not reasons, 'clip_reasons': reasons})
+json.dump({'summary': summary, 'rows': rows}, open(os.path.join(a.out, f'{a.name}_檢核.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+print(f"body check {a.name}: {summary['passed']}/{len(rows)} body ok, bad {_bad}, unmeasured {_unm}, length {length['seconds']} s"
+      + f" (spec {_want})" + f"; clip {'PASS' if summary['clip_pass'] else 'NOT PASS: ' + '; '.join(reasons)}")

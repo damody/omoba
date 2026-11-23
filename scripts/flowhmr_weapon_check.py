@@ -26,6 +26,12 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WORK = os.path.join(ROOT, 'target', 'flowhmr')
+# 沒有武器的英雄（徒手、術士）只判身體（巡檢 2026-11-23）：--body-only 把其餘參數交給 flowhmr_body_check.py，預設路徑不變。
+if '--body-only' in __import__('sys').argv:
+    import subprocess as _sp
+    import sys as _sys
+    raise SystemExit(_sp.call([_sys.executable, '-I', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'flowhmr_body_check.py')]
+                              + [x_ for x_ in _sys.argv[1:] if x_ != '--body-only']))
 ap = argparse.ArgumentParser()
 ap.add_argument('--name', required=True)
 ap.add_argument('--hero', required=True)
@@ -204,7 +210,8 @@ DROP_AT = _weapon_drop(a.name)
 # Pole weapons held two hands apart (弓 session 2026-11-18, 本多 Attack2 / Cast): the front hand by the head is normal, so
 # the grip says nothing about which end is the tip; the track (and the picture-checked flip test) decides alone.
 if _hero_weapon(a.hero) is None:
-    raise SystemExit(f"weapon check: hero {a.hero} has no weapon in {STYLES_PATH} (HEROES entry with weapon='...'); the checks by weapon type cannot run")
+    raise SystemExit(f"weapon check: hero {a.hero} has no weapon in {STYLES_PATH} (HEROES entry with weapon='...'); the checks by weapon type cannot run"
+                     " (a hero without a weapon: --body-only)")
 TWO_HAND_BLADE = _two_hand_hero(a.hero)
 POLE = _hero_weapon(a.hero) in ('great_spear', 'cross_spear', 'naginata', 'staff')
 # A gun's clip (by the clip's owner, so 伊達 playing 雜賀's clips counts too): the left hand holds the barrel anywhere along
