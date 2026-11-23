@@ -2181,6 +2181,10 @@ def attach_drawn(actor, hero):
     # The weapon as the game draws it where the plan carries one (flowhmr_clip.lua drawn_spec, 使用者 2026-11-19「武器被縮的
     # 太短小了」: the acceptance videos): the same grip point in the palm, the drawn length or a katana's lengthened mesh in
     # the original katana's material. Without it, the motion's weapon (the weapon check's diag). The motion is the retarget's.
+    if not plan.get('weapon'):
+        # A hero without a weapon (果心居士, 2026-11-23): nothing in the hands; the body check reads the bones only.
+        result['weapon_drawn'] = None
+        return None
     drawn = plan.get('weapon_drawn')
     shown = attach_weapon(actor, fist_spec(hero, dict(plan['weapon'], **drawn) if drawn else plan['weapon']))
     if drawn and drawn.get('material_like'):
@@ -2302,7 +2306,7 @@ def render():
             posed_actor(unreal.Vector(0, 0, 0), hero_yaw, hero, out_anim, 'flowhmr_hero')
             armed = posed_actor(unreal.Vector(1500, 0, 0), hero_yaw, hero, out_anim, 'flowhmr_armed')
             attach_drawn(armed, hero)
-            result['diag_rest'] = diag_capture().rest(hero.skeleton, plan['weapon']['bone'], ref_global)  # flowhmr_diag_capture.py
+            result['diag_rest'] = diag_capture().rest(hero.skeleton, (plan.get('weapon') or {}).get('bone', 'hand_r'), ref_global)  # flowhmr_diag_capture.py
             posed = [('flowhmr_library', src_anim), ('flowhmr_hero', out_anim), ('flowhmr_armed', out_anim)]
             cameras = (front_cam('lib', -1500, lib_size, lib_size), front_cam('bare', 0, size, size), front_cam('armed', 1500, size, size))
         else:
@@ -2463,8 +2467,9 @@ def render():
                                      for who, c in (('hero', state['hero']), ('library', state['library'])) if c}
             if diag == 'clip' and tag == 'armed' and str(frame) not in result.setdefault('diag_armed', {}):
                 result['diag_armed'][str(frame)] = diag_capture().armed(  # flowhmr_diag_capture.py
-                    tagged(state['game'], 'flowhmr_weapon').static_mesh_component, tagged(state['game'], 'flowhmr_armed').skeletal_mesh_component,
-                    plan['weapon']['bone'], float(plan['weapon'].get('center_z') or 0.0))
+                    tagged(state['game'], 'flowhmr_weapon').static_mesh_component if plan.get('weapon') else None,
+                    tagged(state['game'], 'flowhmr_armed').skeletal_mesh_component,
+                    (plan.get('weapon') or {}).get('bone', 'hand_r'), float((plan.get('weapon') or {}).get('center_z') or 0.0))
                 # Both fists in their hand bones' frames (fist_frame), once: the weapon check puts the game's palms on the
                 # hilt with them (使用者 2026-11-19 佐佐木 Cast「當前武器在哪隻手或是雙手」: the two-handed left fist off the hilt).
                 if 'fist_frames' not in result:

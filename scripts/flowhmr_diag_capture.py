@@ -27,9 +27,11 @@ def rest(hero_skeleton, bone, ref_global):
 
 
 def armed(weapon_comp, body_comp, bone, center_z):
-    t = weapon_comp.get_world_transform()
-    box = weapon_comp.get_editor_property('static_mesh').get_bounding_box()
-    ends = [t.transform_location(unreal.Vector(x, 0.0, center_z)) for x in (box.min.x, box.max.x)]
+    # weapon_comp None: a hero without a weapon (果心居士, 2026-11-23 B 派工): the body only, for flowhmr_body_check.py.
+    if weapon_comp is not None:
+        t = weapon_comp.get_world_transform()
+        box = weapon_comp.get_editor_property('static_mesh').get_bounding_box()
+        ends = [t.transform_location(unreal.Vector(x, 0.0, center_z)) for x in (box.min.x, box.max.x)]
     side = bone[-2:]
     bones = {}
     for b in (bone, 'lowerarm' + side, 'upperarm' + side):
@@ -48,6 +50,8 @@ def armed(weapon_comp, body_comp, bone, center_z):
             bones[b] = {'p': _v(bt.translation), 'q': _q(bt.rotation)}
         except Exception:
             pass
+    if weapon_comp is None:
+        return {'bones': bones}
     o = t.transform_location(unreal.Vector(0.0, 0.0, 0.0))
     axes = {}
     for name, v in (('x', unreal.Vector(1.0, 0.0, 0.0)), ('y', unreal.Vector(0.0, 1.0, 0.0)), ('z', unreal.Vector(0.0, 0.0, 1.0))):
