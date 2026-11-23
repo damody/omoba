@@ -292,3 +292,24 @@ gun_attack 先用既有候選片改限制相機重跑（不拍）；三個技能
 | 9 | 08:14 | Fh_KojimaSadaoki_Critical3K | 6 | 19/21，軟格 9 格 |
 
 相機：9 支 FlowHMR 推算俯角 −28°～+40°（原片是腰高水平拍），全部改限制相機（styles CAM_CONSTRAINED）。以前私人第一段的相機審查讀錯資料夾，從沒套用限制相機，已修。
+
+### 阿市動作組第一批（術士，無武器，只判身體，上限 12 次，用了 12 次）
+
+參考圖：遊戲 FBX 在 Blender 渲染（`target/flowhmr/land/jmgrok/oichi/pose_caster.py`），正側面朝右、雙手腹前、手掌塗紅右藍左。
+
+| # | 時間 | 片名 | 秒數設定 | 結果 |
+|---|---|---|---|---|
+| 1 | 09:33 | Fh_Oichi_Idle6Q（試拍） | 6 | 外觀照參考圖；41/41，交付 idle_2 |
+| 2 | 09:34 | Fh_Oichi_IdleQ | 6 | 原地踏步走路，不能當 idle |
+| 3 | 09:35 | Fh_Oichi_Idle10Q | 10 | 81/81，交付 idle_3 |
+| 4 | 09:35 | Fh_Oichi_CastQ | 6 | 19/21，第 42、45 格左前臂不符（左手藏到身後） |
+| 5 | 09:36 | Fh_Oichi_IdleQ2（IdleQ 重拍） | 6 | 還是走路，停拍 |
+| 6 | 09:47 | Fh_Oichi_CastQ2（CastQ 重拍） | 6 | 檢查器過，但原片轉身背對畫面右方、遊戲也跟著轉；施法背對目標，不用 |
+| 7 | 09:59 | Fh_Oichi_AttackQ | 6 | 12/13，交付 attack |
+| 8 | 09:59 | Fh_Oichi_Attack2Q | 6 | 6/13，身體不符 |
+| 9 | 10:00 | Fh_Oichi_Attack3Q | 6 | 11/13，交付 attack_3 |
+| 10 | 10:01 | Fh_Oichi_CriticalQ | 6 | 18/21，第 6、9 格連續不符 |
+| 11 | 10:02 | Fh_Oichi_Critical2Q | 6 | 12/21，轉正面，身體不符 |
+| 12 | 10:03 | Fh_Oichi_Critical3Q | 6 | 7/21，轉身背對，身體不符 |
+
+結果：idle_2、idle_3、attack、attack_3 交付。4 秒 idle 兩次都拍成走路、cast 兩次都不能用，記已知限制，維持舊片。爆擊 3 支、Attack2Q 沒過，每招還剩 1 次可重拍（下一批）。
