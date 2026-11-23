@@ -58,6 +58,9 @@ baked = json.load(open(os.path.join(WORK, 'baked', a.name + '.json'), encoding='
 speed = baked.get('speed') or {}
 mapped = speed.get('source_frames') if baked.get('retime') and isinstance(speed.get('source_frames'), list) else None
 first = speed.get('source_first') if isinstance(speed.get('source_first'), (int, float)) else (baked.get('first') or 0)
+# A --speed cut without retime steps through the source by source_step per clip frame, as flowhmr_weapon_check.py
+# source_frame30 does (佐佐木 session 2026-11-24: 山縣 CastT showed the wrong source frames).
+step = speed['source_step'] if isinstance(speed.get('source_step'), (int, float)) else 1.0
 synth = os.path.join(WORK, 'motions', a.name + '.synth.json')
 mirror = os.path.isfile(synth) and json.load(open(synth, encoding='utf-8')).get('mirror') is True
 cap = cv2.VideoCapture(os.path.join(WORK, 'videos', a.name + '.mp4'))
@@ -162,7 +165,7 @@ TOP = 90 + (40 if a.note else 0)
 tmp = os.path.join(os.path.dirname(a.out), f'_sbs_frames_{os.path.splitext(os.path.basename(a.out))[0]}_{os.getpid()}')
 os.makedirs(tmp, exist_ok=True)
 def src_at(k):
-    sf = float(mapped[min(max(k, 0), len(mapped) - 1)]) if mapped else first + k
+    sf = float(mapped[min(max(k, 0), len(mapped) - 1)]) if mapped else first + k * step
     return sf / 30.0 * src_fps
 
 
@@ -218,7 +221,7 @@ except (OSError, KeyError, ValueError):
 def src_box(k):
     if FB is None:
         return None
-    sf = float(mapped[min(max(k, 0), len(mapped) - 1)]) if mapped else first + k
+    sf = float(mapped[min(max(k, 0), len(mapped) - 1)]) if mapped else first + k * step
     b = FB[min(len(FB) - 1, max(0, round(sf)))]
     x0, x1 = (SRC_W - b[2], SRC_W - b[0]) if mirror else (b[0], b[2])
     return x0, b[1], x1, b[3]
