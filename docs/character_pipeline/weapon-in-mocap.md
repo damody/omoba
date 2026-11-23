@@ -744,17 +744,23 @@ retarget 前設 `OM_TWOHAND_SHOULDER_MODE=ns50`，7 支結果 json 的 two_hand_
 | GunCriticalGF（瞄準重射，限制相機） | gun_critical | 23/23，最大差 5.1° | 0 | 0.003 cm／0.013° | 交付 |
 | GunCritical2GF（單膝蹲射，限制相機） | gun_critical_2 | 38/38，最大差 8.3° | 0 | 0.003 cm／0.014° | 交付 |
 | GunRunG3F（原地小跑） | gun_move | 40/40，最大差 4.6° | 0 | — | 不交付：遊戲步速 39.9 cm/s，是伊達 Jog（130.8 cm/s）的 30%，不到 85% |
-| GunAttackGF／G2F／G3F | gun_attack | 14/16、36/36、61/61 | 0 | — | 不過：只在部分視角通過 10、33、21 格，超過 1/3 |
+| GunAttackG3F（限制相機重跑） | gun_attack | 61/61，最大差 6.3° | 0 | 0.003 cm／0.013° | 交付（omfue 2966fda8，HBFF 通過）；例外放行（巡檢 11-23 准申請、B 放行）：只在 FlowHMR 視角下才對 21/61＝34%，略超 1/3 |
+| GunAttackGF／G2F | gun_attack | 14/16、36/36 | 0 | — | 不過：只在部分視角通過 10、33 格，超過 1/3 |
 | GunAttack2GF／G2F／G3F | （gun_attack_2） | 22/22、3/14、35/35 | 0 | — | 不過：只在部分視角通過 17、—、24 格；G2F 多格失敗 |
 | GunCritical3GF／G2F／G3F | gun_critical_3 | 9/16、2/14、9/32 | 0 | — | 不過：槍托下砸、前刺、高舉段槍豎起或轉向鏡頭 |
 | GunWalkGF | — | 30/40（限制相機） | 2 | — | 不過：Grok 跟拍，槍一直低約 10°，6 格失敗 |
+| GunFireBlastG4F／G5F／G5bF | gun_ability_b04_fire_blast | 19/27、24/27、23/41 | 8、0、0 | — | 不過：只在部分視角通過 11、15、14 格；G4F 身體不符、G5bF 失敗 6 格 |
+| GunDashG4F | gun_ability_b04_flame_trail_dash | 17/17 | 0 | — | 不過：只在部分視角通過 14 格，且連續偏離 |
+| GunTanegashimaG4F／G5F／G5bF | ability_b04_tanegashima | 29/60、14/18、42/61 | 0 | — | 不過：G4F 槍朝天追蹤失敗；G5F、G5bF 只在部分視角通過 10、41 格，失敗 1、12 格 |
 
 - 「只在部分視角通過」的原因：遊戲角色的身體都比原片多轉向鏡頭（約 3/4），槍跟著偏向鏡頭，視角 ±20° 內就超過上限；平舉、長時間不動的攻擊片格數最多。
 - **已知限制（B 11-23 定）：gun_attack、gun_critical_3、gun_move 維持原綁定**（gun_attack 雜賀片、gun_critical_3 未綁、gun_move Jog_Fwd_Loop）。
   - gun_attack、gun_critical_3：FlowHMR 估的身體比原片多朝鏡頭約 20°，diag 依輪廓對準視角後抵銷不掉，只在部分視角通過的格超過 1/3。試過：攝影機往背側偏 20° 改圖（Grok 畫成 3/4 背面，不能用）；GunAttackG3F bake `--face-turn ±20`（−20：21/61、+20：20/61，每格角度不變，diag 對準把轉身抵銷，+20 只少第 177 格剛好壓過 1/3，不算修好、不交付，shared baked／retargeted 已用 0° 還原）。
+  - 技能三槽（fire_blast、flame_trail_dash、tanegashima，巡檢 11-23 決定重拍、第四批 7/12 次後停拍）：重拍 7 支（含 G5 改成原地、槍保持水平）都卡同一個視角問題，提示詞改不了，維持雜賀借用片。
   - gun_move：Grok 會拍成走路並跟拍（GunWalkGF 30/40、GunRunG4F 37/40，第 30、60 格失敗、角速度二次差 55）；原地跑（GunRunG3F）逐格過但遊戲步速只有 Jog 的 30%。walk 照上限還剩 1 次，等找到能真正固定鏡頭的拍法再用。
+- **GunAttackG3F 例外放行（巡檢 11-23 只准這一支申請、B 11-23 放行）**：限制相機重跑後 61/61（最大差 6.3°），身體 0 格不符，抖動最大 0.68、沒有來回擺；只在 FlowHMR 視角下才對的格是第 39、42、45、48、51、54、57、60、63、66、69、72、75、78、81、84、87、93、96、174、177 格（21/61＝34%）。katana2h 逐格看並排影片，21 格遊戲槍口都朝右微上、與原片同向（差 0.1～6.3°）；B 抽看第 39、51、63、75、87、96、174、177 格確認。manual_checks 例外理由：「視角敏感 21/61＝34%，略超 1/3；替換已知不符的借用片（雜賀 Attack）」。已知差異：身體比原片多轉向鏡頭約 20°、舉槍手略高。GunAttack2G3F（24/35＝69%）不例外。
 - **待拍清單（巡檢 11-23 裁示）**：雜賀借用片在左手燧發槍之後姿勢不符（雙手持火繩槍的動作配右手刀、左手手槍），移出「已交付」，影片移到 `target/flowhmr/未過驗收/伊達政宗_Saika_{Attack,Attack3,Critical,Idle}_姿勢不符_燧發槍.mp4`。以下槽位拍到過關前維持現狀、不另外改綁：
-  - gun_attack（現綁 Fh_SaikaMagoichi_Attack）
+  - ~~gun_attack~~：已換成 GunAttackG3F（omfue 2966fda8）
   - gun_ability_b04_fire_blast（現綁 Fh_SaikaMagoichi_Attack3）
   - gun_ability_b04_flame_trail_dash（現綁 Fh_SaikaMagoichi_Critical）
   - ability_b04_tanegashima（現綁 Fh_SaikaMagoichi_Idle）
