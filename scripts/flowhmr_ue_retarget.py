@@ -2172,8 +2172,10 @@ def attach_weapon(actor, spec):
     weapon.attach_to_component(actor.skeletal_mesh_component, spec['bone'], snap, snap, snap, False)
     pitch, yaw, roll = spec['rotation_deg']
     rotator = unreal.Quat(*spec['grip_q']).rotator() if spec.get('grip_q') else unreal.Rotator(roll=roll, pitch=pitch, yaw=yaw)
+    # scale_xyz: drawn longer along X than its section (flowhmr_clip.lua drawn_spec, 使用者 2026-11-23「武器太粗了」).
+    sxyz = spec.get('scale_xyz') or (spec['scale'],) * 3
     weapon.set_actor_relative_transform(unreal.Transform(unreal.Vector(*spec['translation_cm']), rotator,
-                                                         unreal.Vector(spec['scale'], spec['scale'], spec['scale'])), False, False)
+                                                         unreal.Vector(*sxyz)), False, False)
     return weapon
 
 
@@ -2191,7 +2193,7 @@ def attach_drawn(actor, hero):
         like = weapon_mesh(dict(plan['weapon'], mesh=drawn['material_like']))
         for i_ in range(like.get_num_sections(0)):
             shown.static_mesh_component.set_material(i_, like.get_material(i_))
-    result['weapon_drawn'] = {k_: drawn[k_] for k_ in ('mesh', 'scale')} if drawn else None
+    result['weapon_drawn'] = {k_: drawn.get(k_) for k_ in ('mesh', 'scale', 'scale_xyz')} if drawn else None
     return shown
 
 

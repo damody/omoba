@@ -304,18 +304,21 @@ end
 -- are retargeted and gripped with that weapon (--weapon-set; add-to-game --set-clips), 2026-11-16 伊達 R 槍管上翹.
 -- grip_transform of moba_tripo_hero_visuals.lua for a weapon row drawn at scale s: the palm at (0,-7,0) of the ideal hand
 -- frame, the grip point (grip, 0, center_z) in it; the translation and rotation the attachment takes.
-local function placed(w,s)
+-- sx: the drawn length along the weapon's X (the grip's offset); s: the section's (center_z), the motion's length
+-- (使用者 2026-11-23「武器長度夠了，但太粗了」).
+local function placed(w,s,sx)
   local gx=w.grip*100
+  sx=sx or s
   -- hand_l: turned over about its length, as the game's grip_transform (伊達政宗's left-hand gun, 使用者 2026-11-23).
-  if w.along=='fingers'and w.hand=='hand_l'then return {0,-7+s*gx,s*w.center_z},{0,-90,180}
-  elseif w.along=='fingers'then return {0,-7+s*gx,-s*w.center_z},{0,-90,0}
+  if w.along=='fingers'and w.hand=='hand_l'then return {0,-7+sx*gx,s*w.center_z},{0,-90,180}
+  elseif w.along=='fingers'then return {0,-7+sx*gx,-s*w.center_z},{0,-90,0}
   -- twist: the weapon turned about the fingers through the grip point (moba_tripo_hero_visuals.lua grip_transform).
   elseif w.twist then
     local pitch=(w.hand=='hand_r' and 90 or -90)+w.twist;local c,sn=math.cos(math.rad(pitch)),math.sin(math.rad(pitch))
-    local g,cz=s*gx,(w.roll==180 and -1 or 1)*s*w.center_z
+    local g,cz=sx*gx,(w.roll==180 and -1 or 1)*s*w.center_z
     return {-(g*c-cz*sn),-7,-(g*sn+cz*c)},{pitch,0,w.roll or 0}
-  elseif w.hand=='hand_r' then return {(w.roll==180 and -1 or 1)*s*w.center_z,-7,-s*gx},{90,0,w.roll or 0}end
-  return {-(w.roll==180 and -1 or 1)*s*w.center_z,-7,s*gx},{-90,0,w.roll or 0}
+  elseif w.hand=='hand_r' then return {(w.roll==180 and -1 or 1)*s*w.center_z,-7,-sx*gx},{90,0,w.roll or 0}end
+  return {-(w.roll==180 and -1 or 1)*s*w.center_z,-7,sx*gx},{-90,0,w.roll or 0}
 end
 
 -- The weapon as the game draws it (moba_tripo_hero_visuals.lua drawn_length / katana_hilt_kept, 使用者 2026-11-19「3d人物模型
@@ -324,6 +327,7 @@ end
 local function drawn_spec(hero,set)
   local text=p.read(p.join(b.root,'scripts/lua_data/templates/moba_tripo_hero_visuals.lua'))
   local lengths=text:match('local drawn_length=(%b{})');local kept=text:match('local katana_hilt_kept=(%b{})')
+  local whole=text:match('local drawn_whole=(%b{})');whole=whole and assert(load('return '..whole,'whole','t',{}))()or{}
   if not lengths then return nil end
   lengths=assert(load('return '..lengths,'drawn','t',{}))();kept=kept and assert(load('return '..kept,'kept','t',{}))()or{}
   local row
@@ -336,8 +340,11 @@ local function drawn_spec(hero,set)
   if kept[key]and w.mesh=='weapon_katana'then mesh='weapon_katana_'..key
   elseif lengths[key]then s=lengths[key]else return nil end
   local fbx=p.join(b.root,'omfue/SourceArt/Structures/TripoStaticV1',mesh,mesh..'.fbx');assert(p.is_file(fbx),'missing drawn weapon '..fbx)
-  local t,rot=placed(w,s)
-  return {mesh=mesh,fbx=fbx,scale=s,translation_cm=t,rotation_deg=rot,grip=w.grip,center_z=w.center_z,
+  -- Lengthened along X only; the section stays the motion's (moba_tripo_hero_visuals.lua scale_of).
+  -- drawn_whole (axes until their own mesh): grown whole, as before.
+  local sec=whole[key]and s or w.length
+  local t,rot=placed(w,sec,s)
+  return {mesh=mesh,fbx=fbx,scale=s,scale_xyz=s~=sec and {s,sec,sec}or nil,translation_cm=t,rotation_deg=rot,grip=w.grip,center_z=w.center_z,
     material_like=mesh~=w.mesh and w.mesh or nil}
 end
 
