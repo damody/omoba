@@ -410,6 +410,8 @@ mod tests {
         let mut attack = crate::runtime::TAttack::new(Fixed64::ONE, Fixed64::from_i32(8), Fixed64::ONE, Fixed64::ONE);
         let seq = attack.begin_attack_windup();
         attack.animation_timing = Some(crate::runtime::AttackAnimationTiming::new((Fixed64::from_raw(100), Fixed64::from_raw(200)), false));
+        // Mid-windup (the clock before the impact), as start_attack_windup leaves it: past the impact a windup shows idle.
+        attack.asd_count = Fixed64::from_raw(-40);
         let attacker = w.create_entity().with(attack).build();
         set_tick(&mut w, 10);
         windup(&mut w, attacker, seq, Some(target));
