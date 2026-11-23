@@ -158,7 +158,7 @@ return function(ctx)
     murakami_yoshikiyo={mesh='weapon_war_axe',hand='hand_r',length=0.47,grip=-0.2,center_z=20.4,material={slot='tripo_mat_a262ff90',variant='bright'}},
     honda_tadakatsu={mesh='weapon_tonbokiri',hand='hand_r',length=1.09,grip=-0.09,center_z=3.3,material={slot='tripo_mat_c3c8b4ec',variant='bright'}},
     sanada_yukimura={mesh='weapon_jumonji',hand='hand_r',length=1.22,grip=-0.35,center_z=10.3},
-    inahime={mesh='weapon_yumi',hand='hand_l',length=1.25,grip=-0.05,center_z=9.0,twist=40},
+    inahime={mesh='weapon_yumi',hand='hand_l',length=1.25,grip=-0.05,center_z=9.0,twist=40,roll=180},
     -- A bow's string is on its +Z side (the limbs bulge toward its bottom face): roll=180 turns the string to the palm,
     -- toward the archer, and the back of the bow out (使用者 2026-11-15「玉子的弓拿反了」).
     tamako={mesh='weapon_hankyu',hand='hand_l',length=0.57,grip=0,center_z=10.1,roll=180},
