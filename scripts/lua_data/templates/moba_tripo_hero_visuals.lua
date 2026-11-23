@@ -94,9 +94,9 @@ return function(ctx)
       extra={attack_2={'Fh_Oichi_Attack2Q2',false,0.45,0.65},attack_3={'Fh_Oichi_Attack3',false,0.45,0.65},critical_2={'Fh_Oichi_Critical2',false,0.9,1.1,0.35,1.75},critical_3={'Fh_Oichi_Critical3',false,0.9,1.1,0.35,1.75},death={'Fh_Oichi_Death',false},['ability_c17_light_chain']={'Fh_Oichi_StandChain',true},channel={'Fh_Oichi_StandChain',true},['ability_c17_victory_blessing']={'Fh_Oichi_VictoryBlessing',false},['ability_c17_divine_strike']={'Fh_Oichi_DivineStrike',false},['ability_c17_aurora_guard']={'Fh_Oichi_StandAurora',false,nil,nil,1.0}}},
     -- Empty-handed H3.1 rig (finger metacarpals; explicit retarget chains in its manifest).
     -- 仙石秀久: the first-version sword pair; the flame whirl's overlay loops the inward slash on a spinning mesh.
-    sengoku_hidehisa={idle='Fh_SengokuHidehisa_IdleQ',cast='Mx_Throw_Short',cast_start=0.3,cast_end=0.6,attack='Fh_SengokuHidehisa_AttackQ',critical='Mx_Sword_Outward',
+    sengoku_hidehisa={idle='Fh_SengokuHidehisa_IdleQA',cast='Mx_Throw_Short',cast_start=0.3,cast_end=0.6,attack='Fh_SengokuHidehisa_AttackQ',critical='Mx_Sword_Outward',
       impact=0.35,contact=0.42,critical_impact=0.72,critical_contact=0.87,critical_start=0.15,
-      extra={attack_2={'Fh_SengokuHidehisa_Attack2Q',false,0.3,0.59},attack_3={'Fh_SengokuHidehisa_Attack3Q',false,0.3,0.59},spin_whirl={'Mx_Sword_Inward',true}},state_slots={a22w_whirl='spin_whirl'}},
+      extra={attack_2={'Fh_SengokuHidehisa_Attack2QA',false,0.3,0.59},attack_3={'Fh_SengokuHidehisa_Attack3QA',false,0.3,0.59},spin_whirl={'Mx_Sword_Inward',true}},state_slots={a22w_whirl='spin_whirl'}},
     tokugawa_ieyasu={idle='Idle_Loop',cast='Mx_Throw_Short',cast_start=0.3,cast_end=0.6,attack='Mx_Sword_Inward',critical='Mx_Sword_Outward',impact=0.3,contact=0.59,critical_impact=0.72,critical_contact=0.87,critical_start=0.15,
       extra={death={'Mx_Death_Back',false},['ability_a01_heaven_net']={'Mx_Throw',false},['ability_a01_mikawa_valor']={'Mx_Charge',false},['ability_a01_thunder_blade']={'Mx_Sword_Slash',false},['ability_a01_tosho_gongen']={'Mx_Cast_Two',false}}},
     yamagata_masakage={idle='Idle_Loop',cast='Mx_Throw_Short',cast_start=0.3,cast_end=0.6,attack='Mx_Sword_Inward',critical='Mx_Sword_Slash',impact=0.3,contact=0.59,critical_impact=0.47,critical_contact=0.64,
