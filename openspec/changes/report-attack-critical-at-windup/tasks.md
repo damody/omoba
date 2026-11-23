@@ -1,5 +1,5 @@
 - [x] 1. 追查擲暴擊的時間點與前端提示的來源（`rules::attack::windup`、`launch_critical`、`AttackPhaseFx`）
-- [ ] 2. `handle_attack_phase_cue` 用前搖紀錄的暴擊結果填 `AttackPhaseFx.is_critical`
-- [ ] 3. 測試：同一次攻擊的提示旗標和發出時的暴擊一致；50% 來源 400 次的暴擊比例不變；呼叫端給的旗標保留
-- [ ] 4. 經 `land_to_live` 放回，build-only、HBFF
+- [x] 2. `handle_attack_phase_cue` 用前搖紀錄的暴擊結果填 `AttackPhaseFx.is_critical`
+- [x] 3. 測試：同一次攻擊的提示旗標和發出時的暴擊一致；50% 來源 400 次的暴擊比例不變；呼叫端給的旗標保留
+- [x] 4. 經 `land_to_live` 放回，build-only、HBFF
 - [ ] 5. 實機錄一支有暴擊被動的普攻，確認 critical 槽播出、看接點
