@@ -361,3 +361,16 @@ gun_attack 先用既有候選片改限制相機重跑（不拍）；三個技能
 | 12 | 14:58 | Fh_Omatsu_Critical2Q2（Critical2Q 重拍） | 6 | 17/21，第 33、36 格連續不符 |
 
 結果：idle（IdleQ）、idle_2（Idle6Q）、idle_3（Idle10Q）、cast（CastQ）、attack_3（Attack3Q）、critical_3（Critical3Q，styles STRIKE_TURN_TRIM −28）交付。attack、attack_2、critical、critical_2 兩次都沒過，維持舊片（站姿合成），記已知限制。AttackQ、Critical2Q 已拍滿 2 次；Attack2Q、CriticalQ 各剩 1 次可重拍（下一批）。
+
+### 阿市動作組第二批（idle、cast 重拍，提示詞照阿松成功的寫法，上限 12 次，用了 4 次）
+
+巡檢 11-23：先補 idle 和 cast。第一批 IdleQ 兩次都拍成原地走路、CastQ 左手藏到身後、CastQ2 背對目標；這批照阿松 IdleQ、CastQ 的提示詞改寫（腳底全程貼地、左手全程在身體前方、絕對不轉身），提示詞在 `target/flowhmr/land/jmgrok/oichi2/`。
+
+| # | 時間 | 片名 | 秒 | 結果 |
+|---|---|---|---|---|
+| 1 | 18:58 | Fh_Oichi_IdleQ3 | 6 | 40/40，過（抖動 0.16） |
+| 2 | 18:59 | Fh_Oichi_IdleQ4 | 6 | 40/40，過（抖動 0.07、循環接縫 0.06），選用 |
+| 3 | 18:59 | Fh_Oichi_CastQ3 | 6 | 原片推出在 2.0～3.0 秒、3.5 秒收手，超過 2 秒；取原片 0.5～3.5 秒以 1.5 倍速壓成 2 秒，20/21（第 6 格），過，選用 |
+| 4 | 19:00 | Fh_Oichi_CastQ4 | 6 | 18/21，第 18、21、24 格連續不符 |
+
+結果：idle（IdleQ4，髖部約 0°，和 idle_2、idle_3 一致）、cast（CastQ3，1.5 倍速）交付。Grok 的施法常比提示詞寫的時間慢，2 秒內做不完時可取完整一招再加速壓回 2 秒。
