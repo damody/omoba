@@ -1426,3 +1426,13 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
     - WRIST_SWIVEL（OM_WRIST_SWIVEL）：Critical2G 不符格多一格（第 21 格）；SwallowNestG 不符格從 5 格變 4 格，失敗格仍是 30、33。
     - CAM_CONSTRAINED 不適用：cam_audit 俯角 −4.2°、−7.3°，都是 OK。LEFT_WRIST_FIT 管左手，不相關。
     - 結論：卡在單手刀的手腕扭轉分攤（和 FlyingSwallow J2 同類，但 split50 這次無效），兩支維持已知限制。共用 baked 已還原成 stage2 版本。
+
+### 果心居士：Grok 徒手動作組 10 支交付，walk 記已知限制（2026-11-23，B 派工、巡檢同意，katana2h）
+
+- 交付：idle IdleG、idle_2 Idle6G、idle_3 Idle10G、cast CastG、attack／attack_2／attack_3 AttackG／Attack2G／Attack3G、critical／critical_2／critical_3 CriticalG／Critical2G／Critical3G。綁定 bba77f44（玉子 land），omfue 853d27c4。
+- 參考圖：舊 Idle 第一格請 Grok 改成正側面、紅（右）藍（左）手套、施法架式；Grok 畫成面朝右且左右相反，水平翻轉後面朝左、近鏡頭左手藍（`target/flowhmr/land/kashin-set/kashin_ref.png`）。
+- 檢查：只判身體（`--body-only`，75aa6c8d 讓 diag 支援沒有武器的英雄）全過，CriticalG、Critical2G 各一格單格不符；並排影片人工過；lhcmp 10/10（0.007 cm、0.03°）；HBFF HeroBodyFacesFront、NativeHeroEquipment Success。
+- 頭頸前傾：並排影片遊戲低頭、原片抬頭站直（同阿市）。FlowHMR poses 前屈中位數 spine2 7～8°、頸 2～5°、頭 10～13°，styles SPINE_LEAN 逐片設（70912f7d），重 bake 後頭部直立。
+- 命中格出手方向：攻擊爆擊都 bake 兩次加 `--face-frame <impact+0.2 秒的原片格> --face-strike r`；Attack2G、CriticalG、Critical3G 仍偏 20～24°，再疊 `--face-turn` −24／−20／−21 後 ≤0.3°。AttackG、Attack3G、Critical2G 出手距離 <20 cm 不判。HBFF 量到命中格手方向 −15.9°～10.5°。
+- walk 已知限制：WalkG 原片慢走，遊戲步速 21.3 cm/s，是果心 Jog（140.4 cm/s）的 15%；重拍 WalkG2（慢跑）接近原地高抬腿，44.1 cm/s，31%。兩次用完，move 留 Jog。量法：`target/flowhmr/land/kashin-set/stride/`（dump_feet＋stride_speed，和 UpdateNativeMoveRate 同算法）。
+- Grok：第一批 12 次、第二批 1 次，紀錄在 grok-reshoots.md。

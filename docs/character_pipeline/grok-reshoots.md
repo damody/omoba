@@ -293,6 +293,33 @@ gun_attack 先用既有候選片改限制相機重跑（不拍）；三個技能
 
 相機：9 支 FlowHMR 推算俯角 −28°～+40°（原片是腰高水平拍），全部改限制相機（styles CAM_CONSTRAINED）。以前私人第一段的相機審查讀錯資料夾，從沒套用限制相機，已修。
 
+## 2026-11-23 果心居士動作組（B 派工、巡檢同意，徒手；每批最多 12 次）
+
+規格：attack×3、critical×3、cast 原片 2 秒；walk 4 秒循環（遊戲步幅要 Jog 85%，最多拍 2 次）；idle 4 秒循環判接縫；idle_2 6 秒、idle_3 10 秒頭尾融入 idle 不判。提示詞強調「出招全程保持正側面，胸口不轉向鏡頭」。私人輸出 `target/flowhmr/land/kashin-set/`，提示詞在 `set/`。
+
+| # | 時間 | 片名 | 秒數設定 | 結果 |
+|---|---|---|---|---|
+| 1 | 09:16 | kashin_ref.png（改圖：舊 Idle 第一格改正側面、紅藍手套、施法架式） | — | 可用；Grok 畫成面朝右且身體左右相反（近鏡頭是左手），水平翻轉後面朝左、近鏡頭左手藍，一致 |
+| 2 | 09:17 | Fh_KashinKoji_IdleG（試拍） | 6 | 成功生成；外觀照參考圖、鏡頭固定 |
+| 3 | 09:26 | Fh_KashinKoji_Idle6G（撫鬚沉思） | 6 | 成功生成 |
+| 4 | 09:26 | Fh_KashinKoji_Idle10G（雙手畫圓調息） | 10 | 成功生成；畫圓時出現白色光環特效 |
+| 5 | 09:27 | Fh_KashinKoji_CastG（結印雙推） | 6 | 成功生成 |
+| 6 | 09:28 | Fh_KashinKoji_AttackG（右掌推出） | 6 | 成功生成 |
+| 7 | 09:29 | Fh_KashinKoji_Attack2G（左手甩出） | 6 | 成功生成 |
+| 8 | 09:29 | Fh_KashinKoji_Attack3G（雙指點出） | 6 | 成功生成 |
+| 9 | 09:30 | Fh_KashinKoji_CriticalG（雙掌重推） | 6 | 成功生成 |
+| 10 | 09:31 | Fh_KashinKoji_Critical2G（高舉下劈） | 6 | 成功生成 |
+| 11 | 09:31 | Fh_KashinKoji_Critical3G（畫圓雙推） | 6 | 成功生成 |
+| 12 | 09:32 | Fh_KashinKoji_WalkG（由右往左走） | 6 | 逐格 38/39 過，但原片慢走，遊戲步速 21.3 cm/s 只有 Jog（140.4）的 15%，不過 |
+
+第二批（B 11-23 同意 walk 第 2 次，再不過記已知限制、move 留 Jog）：
+
+| # | 時間 | 片名 | 秒數設定 | 結果 |
+|---|---|---|---|---|
+| 1 | 10:40 | Fh_KashinKoji_WalkG2（慢跑由右往左） | 6 | 逐格 42/42 過，但接近原地高抬腿跑，遊戲步速 44.1 cm/s 只有 Jog 的 31%，不過；walk 兩次用完，記已知限制，move 留 Jog |
+
+結果：idle、idle_2、idle_3、cast、attack×3、critical×3 交付（綁定 bba77f44，omfue 853d27c4）；walk 兩次步幅不夠，記已知限制，move 留 Jog。
+
 ### 阿市動作組第一批（術士，無武器，只判身體，上限 12 次，用了 12 次）
 
 參考圖：遊戲 FBX 在 Blender 渲染（`target/flowhmr/land/jmgrok/oichi/pose_caster.py`），正側面朝右、雙手腹前、手掌塗紅右藍左。
