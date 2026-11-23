@@ -81,6 +81,12 @@ parser.add_argument('--arm-abduct', default=None,
                          'chest front-back axis, rigidly at the shoulder (flowhmr_styles ARM_ABDUCT, by clip). For a hero whose '
                          'mesh carries the hands closer in than the video (仙石 2026-11-24: upper arm 9-12 degrees short in the '
                          'torso frame, measured game against capture); negative turns in. Off by default.')
+parser.add_argument('--face-ramp', type=float, default=0.0,
+                    help='SECONDS: the strike turn (--face-strike / --face-turn / --face-weapon) eases in over this long before the '
+                         '--face-frame instead of turning the whole clip, so the clip starts facing as the hips do (as the idle '
+                         'does) and turns during the wind-up (阿市 CriticalQ2 2026-11-24: turned 76 degrees from the first '
+                         'frame, the idle snapped 88 degrees into it). Full by 3 frames before the face frame; stretched '
+                         'earlier when the peak turn would pass 360 degrees a second. Off (0) by default.')
 args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:])
 ARM_ABDUCT = None
 if args.arm_abduct:
@@ -517,6 +523,9 @@ elif args.face != 'none':
 face_turn = Quaternion(UP, facing)
 # The whole posed body turns by face_turn; each joint's own turn is first carried from SMPL's rest frame into the library's.
 turn = face_turn @ rest_turn
+# --face-ramp: the hips' facing, before any strike turn; frames before the ramp keep it.
+facing_hips = facing
+RAMP = None
 start = blender_point(pelvis_path[first])
 print(f'OM_FLOWHMR source {source_name} frames {first}-{last} of {total} ratio {ratio:.4f} '
       f'subject pelvis {subject_height:.3f} m facing {degrees(facing):+.1f} deg root {args.root_motion}')
@@ -543,9 +552,26 @@ def bake_pass(lift):
         bake_frame(frame, lift[frame - first] if lift is not None else 0.0)
 
 
+def ramp_weight(k):
+    # 0 before the ramp, 1 from its end on; smoothstep between.
+    a, b = RAMP['from'], RAMP['to']
+    if k >= b:
+        return 1.0
+    if k <= a:
+        return 0.0
+    x = (k - a) / (b - a)
+    return x * x * (3 - 2 * x)
+
+
 def bake_frame(frame, lift):
     global frames
     world = smpl_world(frame)
+    if RAMP:
+        # This frame's own facing: from the hips' toward the full strike turn.
+        face_turn = Quaternion(UP, facing_hips + ramp_weight(frame - first) * (facing - facing_hips))
+        turn = face_turn @ rest_turn
+    else:
+        face_turn, turn = globals()['face_turn'], globals()['turn']
     path = blender_point(pelvis_path[frame])
     if args.root_motion == 'inplace':
         horizontal = Vector((0, 0, 0))
@@ -654,6 +680,22 @@ if abs(args.face_turn) > 1e-6:
     bake_pass(None)
     turn_report = {'turned_deg': round(args.face_turn, 1)}
     print(f'OM_FLOWHMR face turn: {args.face_turn:+.0f} deg')
+ramp_report = None
+if args.face_ramp > 0 and args.face_frame is not None and abs(facing - facing_hips) > 1e-6:
+    delta_deg = degrees((facing - facing_hips + pi) % (2 * pi) - pi)
+    facing = facing_hips + radians(delta_deg)
+    end_k = max(0, face_at - 3)
+    span = max(1, int(round(args.face_ramp * FPS)))
+    # smoothstep peaks at 1.5x the mean rate
+    need = int(np.ceil(1.5 * abs(delta_deg) * FPS / 360.0))
+    span = min(max(span, need), end_k) if end_k > 0 else 0
+    RAMP = {'from': end_k - span, 'to': end_k}
+    peak = 1.5 * abs(delta_deg) * FPS / span if span else None
+    bake_pass(None)
+    ramp_report = {'turned_deg': round(delta_deg, 1), 'from_frame': end_k - span, 'to_frame': end_k,
+                   'seconds': round(span / FPS, 3), 'peak_deg_per_s': round(peak, 1) if peak else None}
+    print(f'OM_FLOWHMR face ramp: {delta_deg:+.0f} deg over frames {end_k - span}-{end_k} '
+          f'({span / FPS:.2f} s, peak {peak if peak else 0:.0f} deg/s)')
 ground_report = None
 if args.ground:
     # The lowest of the feet per frame (cm, Z up); lift where it is under the floor, a running max over 5 frames so the
@@ -756,6 +798,6 @@ if args.report:
                    'first': first, 'last': last, 'source_frames': total, 'ratio': ratio, 'subject_pelvis_m': subject_height,
                    'facing_deg': degrees(facing), 'root_motion': args.root_motion, 'hands': hand_joints,
                    'probe_frame': mid, 'probe_world_cm': probe, 'loop': loop_report, 'trim': trim_report, 'speed': speed_report, 'retime': retime_report,
-                   'smooth': smooth_report, 'start': start_report, 'settle': settle_report, 'ground': ground_report, 'face_weapon': weapon_report, 'face_turn': turn_report, 'face_strike': strike_report,
+                   'smooth': smooth_report, 'start': start_report, 'settle': settle_report, 'ground': ground_report, 'face_weapon': weapon_report, 'face_turn': turn_report, 'face_ramp': ramp_report, 'face_strike': strike_report,
                    'qc': qc}, f, indent=1)
 print('OM_FLOWHMR wrote', args.out)
