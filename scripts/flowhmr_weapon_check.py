@@ -528,6 +528,56 @@ def _qrot(q, v):
     return v + q[3] * t + np.cross(q[:3], t)
 armed = render.get('diag_armed') or {}
 assert armed, 'render.json has no diag_armed: run `flowhmr_clip.lua diag` again (recorded since 2026-11-17)'
+# 漸進轉正（bake --face-ramp，報告 face_ramp；巡檢 2026-11-24 比照身體檢查器）：漸進期間遊戲身體和武器都比最終轉正少轉
+# (1-w)·turned_deg，w 是片段格 k 的 smoothstep 權重（和 bake 同一條）。這是 bake 參數算得出來的已知值：比對前把每格的
+# 武器兩端、骨頭（位置和朝向）、武器三軸都繞骨盆垂直軸轉回 -(1-w)·turned_deg，不移動診斷相機。沒有 face_ramp 的片不經過這段。
+FACE_RAMP = baked.get('face_ramp') or None
+
+
+def ramp_yaw(k):
+    if not FACE_RAMP:
+        return 0.0
+    lo, hi = FACE_RAMP['from_frame'], FACE_RAMP['to_frame']
+    if k >= hi:
+        return 0.0
+    x = 0.0 if k <= lo else (k - lo) / max(hi - lo, 1e-9)
+    return -(1.0 - x * x * (3 - 2 * x)) * float(FACE_RAMP['turned_deg'])
+
+
+def _unramp(k, rec):
+    yaw = ramp_yaw(k)
+    bn = rec.get('bones') or {}
+    piv = (bn.get('pelvis') or {}).get('p')
+    if piv is None and 'thigh_l' in bn and 'thigh_r' in bn:
+        piv = [(bn['thigh_l']['p'][i] + bn['thigh_r']['p'][i]) / 2 for i in range(3)]
+    if not yaw or piv is None:
+        return
+    c_, s_ = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+    hz = (0.0, 0.0, math.sin(math.radians(yaw) / 2), math.cos(math.radians(yaw) / 2))
+
+    def pt(p):
+        x0, y0 = p[0] - piv[0], p[1] - piv[1]
+        return [x0 * c_ - y0 * s_ + piv[0], x0 * s_ + y0 * c_ + piv[1], p[2]]
+
+    def vec(v):
+        return [v[0] * c_ - v[1] * s_, v[0] * s_ + v[1] * c_, v[2]]
+    for key_ in ('min_x', 'max_x'):
+        if rec.get(key_) is not None:
+            rec[key_] = pt(rec[key_])
+    for b_ in bn.values():
+        if b_.get('p') is not None:
+            b_['p'] = pt(b_['p'])
+        if b_.get('q') is not None:
+            ax_, ay_, az_, aw_ = hz; bx_, by_, bz_, bw_ = b_['q']
+            b_['q'] = [aw_ * bx_ + ax_ * bw_ + ay_ * bz_ - az_ * by_, aw_ * by_ - ax_ * bz_ + ay_ * bw_ + az_ * bx_,
+                       aw_ * bz_ + ax_ * by_ - ay_ * bx_ + az_ * bw_, aw_ * bw_ - ax_ * bx_ - ay_ * by_ - az_ * bz_]
+    if rec.get('axes'):
+        rec['axes'] = {n_: vec(v_) for n_, v_ in rec['axes'].items()}
+
+
+if FACE_RAMP:
+    for _k, _rec in armed.items():
+        _unramp(int(_k), _rec)
 cam = render['diag_frames']['cameras']['armed']
 _align = os.path.join(WORK, 'diag', f'{a.name}-{a.hero}-yaw', 'align.json')
 VIEW = json.load(open(_align, encoding='utf-8')) if os.path.isfile(_align) else None
@@ -2351,6 +2401,7 @@ for r_ in rows:
 fails = [r for r in rows if r['status'] == 'fail']
 unsure = [r for r in rows if r['status'] in ('ambiguous', 'partial', 'view_sensitive', 'no_source_line', 'interp_check', 'end_on_unverified', 'blend_check', 'glove_check')]
 summary = {'clip': a.name, 'hero': a.hero, 'limit_deg': a.limit, 'checked': len(rows),
+           **({'face_ramp_unturned': FACE_RAMP} if FACE_RAMP else {}),
            'passed': sum(1 for r in rows if r['status'] in ('pass', 'pass_view', 'end_on_pass')),
            'end_on_frames': [r['clip_frame'] for r in rows if r['status'] == 'end_on_pass'],
            'passed_every_view': sum(1 for r in rows if r['status'] == 'pass'),
