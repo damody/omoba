@@ -722,5 +722,9 @@
  "Fh_DateMasamune_GunFireBlastG5F": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
  "Fh_DateMasamune_GunFireBlastG5bF": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
  "Fh_DateMasamune_GunTanegashimaG5F": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_DateMasamune_GunDashG6F": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_DateMasamune_GunTanegashimaG6F": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_DateMasamune_GunDashG7F": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_DateMasamune_GunTanegashimaG7F": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
  "Fh_DateMasamune_GunTanegashimaG5bF": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]}
 }
