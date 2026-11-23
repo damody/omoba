@@ -1,0 +1,5 @@
+- [x] 1. 依 A 的 trace2（rd_i7）對照伺服器程式，確認卡住來自出手 tick 被跳過、畫面狀態夾到滿前搖
+- [x] 2. `AttackVisualState::from_attack`：Windup 且計時已過出手點 → 待機；測試涵蓋已過出手點、前搖最後一個 tick、既有的暫停、暴擊、後搖
+- [x] 3. 伺服器診斷 log（`OM_ATTACK_TRACE` windup／impact／skip／disclose），不改行為
+- [x] 4. 經 `land_to_live` 放回（2c33cac4；測試假資料修正 41108df6），omoba-core lib 1635 過、build-only、HBFF 兩項 Success
+- [ ] 5. A 重錄阿市、雜賀待機後第一下：不再停在出手格；依 skip 原因與 disclose 行補 (i)／(ii) 對傷害與出手時間的影響
