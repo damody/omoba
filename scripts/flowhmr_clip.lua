@@ -327,7 +327,8 @@ end
 local function drawn_spec(hero,set)
   local text=p.read(p.join(b.root,'scripts/lua_data/templates/moba_tripo_hero_visuals.lua'))
   local lengths=text:match('local drawn_length=(%b{})');local kept=text:match('local katana_hilt_kept=(%b{})')
-  local whole=text:match('local drawn_whole=(%b{})');whole=whole and assert(load('return '..whole,'whole','t',{}))()or{}
+  -- axe_head_kept: an axe drawn as its own weapon_axe_<hero> (the haft lengthened, the head kept), as a katana.
+  local axes=text:match('local axe_head_kept=(%b{})');axes=axes and assert(load('return '..axes,'axes','t',{}))()or{}
   if not lengths then return nil end
   lengths=assert(load('return '..lengths,'drawn','t',{}))();kept=kept and assert(load('return '..kept,'kept','t',{}))()or{}
   local row
@@ -338,13 +339,12 @@ local function drawn_spec(hero,set)
   if set then w=assert((w.sets or{})[set],hero..' has no weapon set '..set);key=hero..':'..set end
   local mesh,s=w.mesh,w.length
   if kept[key]and w.mesh=='weapon_katana'then mesh='weapon_katana_'..key
+  elseif axes[key]and w.mesh=='weapon_war_axe'then mesh='weapon_axe_'..key
   elseif lengths[key]then s=lengths[key]else return nil end
   local fbx=p.join(b.root,'omfue/SourceArt/Structures/TripoStaticV1',mesh,mesh..'.fbx');assert(p.is_file(fbx),'missing drawn weapon '..fbx)
   -- Lengthened along X only; the section stays the motion's (moba_tripo_hero_visuals.lua scale_of).
-  -- drawn_whole (axes until their own mesh): grown whole, as before.
-  local sec=whole[key]and s or w.length
-  local t,rot=placed(w,sec,s)
-  return {mesh=mesh,fbx=fbx,scale=s,scale_xyz=s~=sec and {s,sec,sec}or nil,translation_cm=t,rotation_deg=rot,grip=w.grip,center_z=w.center_z,
+  local t,rot=placed(w,w.length,s)
+  return {mesh=mesh,fbx=fbx,scale=s,scale_xyz=s~=w.length and {s,w.length,w.length}or nil,translation_cm=t,rotation_deg=rot,grip=w.grip,center_z=w.center_z,
     material_like=mesh~=w.mesh and w.mesh or nil}
 end
 

@@ -218,8 +218,8 @@
 - **畫出來的長度**集中在 `moba_tripo_hero_visuals.lua` 的 `drawn_length`，每位英雄一個數字（武器組寫成 `英雄:組`）。之後要調只改這一個數字。
 - 遊戲掛武器時，網格上的握點（grip, 0, center_z）落在掌心，網格以這一點縮放（grip_transform）。所以拳頭位置、刀軸那條線、左手在軸上的位置都和動補一樣，動畫與遊戲資產不必重匯，遊戲對示範的骨架比對不變。
 - **刀只拉長刀身**（`katana_hilt_kept`）：整支等比例放大會讓拳頭後的刀柄尾巴一起變長，佐佐木的刀柄會從身體另一側穿出（側面特寫 `target/flowhmr/land/weapon-size/柄尾側面_*.png`）。所以每位英雄有一把自己的網格 `weapon_katana_<英雄>`（omfue `SourceArt/Structures/TripoStaticV1/`，manifest 的 derived_from 記錄來源）：刀鐔前緣（網格 x＝−15）以後的刀身沿長度放大，刀柄和刀鐔不動，縮放仍用動補的 length，總長正好是畫出來的長度。遊戲用原刀的材質。改刀的數字要重跑 `target/flowhmr/land/weapon-size/make_long2.py` 產生新網格再匯入。
-- 火槍、長槍、弓沒有刀鐔，沿長度放大；斧暫時整支等比例放大（見下一條）。放大後左手都還在槍身上（雜賀 Idle 136/136 格、本多 Attack 37/37 格）。
-- **粗細照動補比例，只有長度照 drawn_length**（使用者 2026-11-23「3d模型的武器長度夠了，但太粗了」）：原本整支等比例放大，截面跟著變粗（本多、前田 2.0 倍，斧 2.0～2.3 倍，雜賀 2.3 倍）。改成只有網格的 X（武器軸向）用 drawn_length，Y、Z（截面）用動補的 length，也就是拳頭當初對的粗細；握點沿軸向的偏移用 X 的縮放，center_z 用截面的縮放，握點仍落在掌心、拳頭照樣包住握柄。遊戲屬性是 attachment 的 `scale_xyz`（omfue codegen，三個軸各一個數）；`drawn_length` 和 length 相同或刀類（刀身另做網格、縮放仍是 length）照舊用單一 `scale`。**斧類例外**（巡檢 2026-11-23）：斧頭在網格的截面方向，只拉 X 會把斧頭壓扁成戟，所以村上、大熊、小島、島津暫列 `drawn_whole` 照舊等比例放大，之後比照刀類做自己的網格 `weapon_axe_<英雄>`：只把柄沿 X 拉長、柄截面維持動補比例、斧頭等比保持原形（大小比照改前或動補比例 ×1.2 左右），做好再跳過三軸縮放。刀類的 `weapon_katana_<英雄>` 只沿 X 拉長刀身，刀身寬、厚本來就是動補比例，不必重建。示範影片和驗收影片（`flowhmr_clip.lua` drawn_spec、`flowhmr_ue_retarget.py` attach_weapon）照同一規則畫。
+- 火槍、長槍、弓沒有刀鐔，沿長度放大；斧另做網格（見下一條）。放大後左手都還在槍身上（雜賀 Idle 136/136 格、本多 Attack 37/37 格）。
+- **粗細照動補比例，只有長度照 drawn_length**（使用者 2026-11-23「3d模型的武器長度夠了，但太粗了」）：原本整支等比例放大，截面跟著變粗（本多、前田 2.0 倍，斧 2.0～2.3 倍，雜賀 2.3 倍）。改成只有網格的 X（武器軸向）用 drawn_length，Y、Z（截面）用動補的 length，也就是拳頭當初對的粗細；握點沿軸向的偏移用 X 的縮放，center_z 用截面的縮放，握點仍落在掌心、拳頭照樣包住握柄。遊戲屬性是 attachment 的 `scale_xyz`（omfue codegen，三個軸各一個數）；`drawn_length` 和 length 相同或刀類（刀身另做網格、縮放仍是 length）照舊用單一 `scale`。**斧類例外**（巡檢 2026-11-23）：斧頭在網格的截面方向，只拉 X 會把斧頭壓扁成戟，所以村上、大熊、小島、島津（`axe_head_kept`）比照刀類各有自己的網格 `weapon_axe_<英雄>`（omfue d41df1ae）：柄尾與握把纏繩（網格 x≤−6）不動，素柄 −6～5 沿 X 拉長，斧頭以柄軸（y＝0、z＝26.8）為中心等比放大 1.6 倍（巡檢裁定：1.2 倍太小像戟），縮放仍用動補 length，總長＝drawn_length。做法 `target/flowhmr/land/axe-mesh/blender/make_axe_blender.py`（Blender 從原 FBX 改頂點；UE 匯出的 FBX 匯入 omfue 時 FbxStaticMeshImport 的 UV 斷言會當掉）。改斧的數字要重做網格再匯入。刀類的 `weapon_katana_<英雄>` 只沿 X 拉長刀身，刀身寬、厚本來就是動補比例，不必重建。示範影片和驗收影片（`flowhmr_clip.lua` drawn_spec、`flowhmr_ue_retarget.py` attach_weapon）照同一規則畫。
 - 驗收影片（`side_by_side.py` 的右邊）畫遊戲的長度：`flowhmr_clip.lua diag --drawn-weapon --diag-root <私人目錄>`，示範影片（demo）預設也畫遊戲的長度（`--motion-weapon` 關掉）。檢查器讀的 diag 仍畫動補的長度。
 
 | 英雄 | mesh | 動補 length | 畫出來的長度 | 做法 |
@@ -232,8 +232,8 @@
 | 佐佐木 | katana | 0.41 | 1.15 | weapon_katana_sasaki_kojiro（刀身 ×3.77） |
 | 德川、山縣、上杉 | katana | 0.41／0.45／0.47 | 0.95 | weapon_katana_<英雄>（刀身 ×3.02／2.71／2.57） |
 | 玉子 | hankyu | 0.57 | 0.9 | 沿長度放大，截面照動補（11-23），握在中段 |
-| 村上、大熊、小島 | war_axe | 0.47／0.52／0.54 | 1.1 | 等比例放大（2026-11-20）；待做 weapon_axe_<英雄> |
-| 島津 | war_axe | 0.56 | 1.25 | 等比例放大（2026-11-20）；待做 weapon_axe_<英雄> |
+| 村上、大熊、小島 | war_axe | 0.47／0.52／0.54 | 1.1 | weapon_axe_<英雄>（柄 ×10.7／8.7／8.0，斧頭 ×1.6） |
+| 島津 | war_axe | 0.56 | 1.25 | weapon_axe_shimazu_yoshihiro（柄 ×9.8，斧頭 ×1.6） |
 
 ## Move 片改綁前先量步幅（巡檢 2026-11-20）
 
