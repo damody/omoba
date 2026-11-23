@@ -268,13 +268,23 @@ pub fn modify_spec(buff_id: &str, duration: Fixed64, payload: &Value) -> Option<
 /// Applies the packet to the attacker's attack in windup; false when there is none.
 pub fn modify_attack(world: &mut World, attacker: Entity, buff_id: &str, duration: Fixed64, payload: &Value) -> bool {
     let Some(modify) = modify_spec(buff_id, duration, payload) else { return false };
-    let Some(mut records) = world.try_fetch_mut::<AttackRecords>() else { return false };
-    let Some(record) = records.0.get_mut(&attacker).filter(|record| !record.launched) else { return false };
-    if let Some(multiplier) = modify.crit_multiplier {
-        record.critical = Some(record.critical.map_or(multiplier, |current| current.max(multiplier)));
+    let seq = {
+        let Some(mut records) = world.try_fetch_mut::<AttackRecords>() else { return false };
+        let Some(record) = records.0.get_mut(&attacker).filter(|record| !record.launched) else { return false };
+        if let Some(multiplier) = modify.crit_multiplier {
+            record.critical = Some(record.critical.map_or(multiplier, |current| current.max(multiplier)));
+        }
+        record.cannot_miss |= modify.cannot_miss;
+        record.is_orb |= modify.is_orb;
+        record.seq
+    };
+    // A packet's critical (an item's on_attack_windup, 大太刀) shows from this windup too: live clients read the
+    // attack's timing through AttackVisualState (使用者 2026-11-24「改到攻擊開始」).
+    if modify.crit_multiplier.is_some() && world.has_value::<specs::storage::MaskedStorage<crate::runtime::TAttack>>() {
+        if let Some(attack) = world.write_storage::<crate::runtime::TAttack>().get_mut(attacker).filter(|attack| attack.attack_seq == seq) {
+            if let Some(timing) = attack.animation_timing.as_mut() { timing.critical = true; }
+        }
     }
-    record.cannot_miss |= modify.cannot_miss;
-    record.is_orb |= modify.is_orb;
     true
 }
 
@@ -391,6 +401,31 @@ mod tests {
     }
 
     fn set_tick(w: &mut World, tick: u64) { w.write_resource::<Tick>().0 = tick; }
+
+    #[test]
+    fn a_windup_crit_packet_shows_on_the_attacks_timing() {
+        // 大太刀：the item crits through modify_attack after the windup's own roll; the client's state must see it.
+        use specs::Builder;
+        let (mut w, _, target) = world();
+        let mut attack = crate::runtime::TAttack::new(Fixed64::ONE, Fixed64::from_i32(8), Fixed64::ONE, Fixed64::ONE);
+        let seq = attack.begin_attack_windup();
+        attack.animation_timing = Some(crate::runtime::AttackAnimationTiming::new((Fixed64::from_raw(100), Fixed64::from_raw(200)), false));
+        let attacker = w.create_entity().with(attack).build();
+        set_tick(&mut w, 10);
+        windup(&mut w, attacker, seq, Some(target));
+        assert_eq!(launch_critical(&w, attacker, seq), Some(None), "no crit source of its own");
+        let shown = |w: &World| w.read_storage::<crate::runtime::TAttack>().get(attacker).unwrap().animation_timing.unwrap().critical;
+        assert!(!shown(&w));
+        // A packet without a multiplier leaves the flag alone.
+        let sure = modify_payload_with(Modify { cannot_miss: true, ..Modify::default() });
+        assert!(modify_attack(&mut w, attacker, MODIFY_BUFF, Fixed64::ONE, &sure));
+        assert!(!shown(&w));
+        assert!(modify_attack(&mut w, attacker, MODIFY_BUFF, Fixed64::ONE, &modify_payload(Fixed64::from_raw(1894))));
+        assert!(shown(&w), "the item's critical shows from the windup");
+        assert_eq!(launch_critical(&w, attacker, seq), Some(Some(Fixed64::from_raw(1894))));
+        assert!(crate::runtime::attack_visual_state::AttackVisualState::from_attack(
+            w.read_storage::<crate::runtime::TAttack>().get(attacker).unwrap()).critical);
+    }
 
     #[test]
     fn the_critical_is_rolled_at_windup_and_kept_until_launch() {
