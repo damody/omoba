@@ -97,7 +97,7 @@ return function(ctx)
     sengoku_hidehisa={idle='Fh_SengokuHidehisa_IdleQA',cast='Mx_Throw_Short',cast_start=0.3,cast_end=0.6,attack='Fh_SengokuHidehisa_AttackQ',critical='Mx_Sword_Outward',
       impact=0.35,contact=0.42,critical_impact=0.72,critical_contact=0.87,critical_start=0.15,
       extra={attack_2={'Fh_SengokuHidehisa_Attack2QA',false,0.3,0.59},attack_3={'Fh_SengokuHidehisa_Attack3QA',false,0.3,0.59},spin_whirl={'Mx_Sword_Inward',true}},state_slots={a22w_whirl='spin_whirl'}},
-    tokugawa_ieyasu={idle='Idle_Loop',cast='Mx_Throw_Short',cast_start=0.3,cast_end=0.6,attack='Mx_Sword_Inward',critical='Mx_Sword_Outward',impact=0.3,contact=0.59,critical_impact=0.72,critical_contact=0.87,critical_start=0.15,
+    tokugawa_ieyasu={idle='Fh_TokugawaIeyasu_IdleT2',cast='Fh_TokugawaIeyasu_CastT',cast_start=0.3,cast_end=0.6,attack='Mx_Sword_Inward',critical='Mx_Sword_Outward',impact=0.3,contact=0.59,critical_impact=0.72,critical_contact=0.87,critical_start=0.15,
       extra={death={'Mx_Death_Back',false},['ability_a01_heaven_net']={'Mx_Throw',false},['ability_a01_mikawa_valor']={'Mx_Charge',false},['ability_a01_thunder_blade']={'Mx_Sword_Slash',false},['ability_a01_tosho_gongen']={'Mx_Cast_Two',false}}},
     yamagata_masakage={idle='Idle_Loop',cast='Mx_Throw_Short',cast_start=0.3,cast_end=0.6,attack='Mx_Sword_Inward',critical='Mx_Sword_Slash',impact=0.3,contact=0.59,critical_impact=0.47,critical_contact=0.64,
       extra={['ability_b20_red_charge']={'Mx_Battlecry',false},['ability_b20_rock_rush']={'Mx_Throw',false},['ability_b20_ruin_wave']={'Mx_Axe_Smash',false}}},
