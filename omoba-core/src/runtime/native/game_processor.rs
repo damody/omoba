@@ -5306,6 +5306,34 @@ fn handle_script_start_cooldown(
 mod tests {
     use super::*;
     #[test]
+    fn the_windup_cue_reports_the_critical_the_launch_uses() {
+        // 使用者 2026-11-24：暴擊在普攻開始時決定。The cue's flag and the launch's critical are the
+        // same roll for every attack, and the share of crits is the rolled chance's.
+        use specs::Builder;
+        let mut w = crate::runtime::StateInitializer::setup_campaign_ecs_world(&crate::runtime::StateInitializer::create_thread_pool());
+        w.insert(MasterSeed(0x5eed));
+        let attacker = w.create_entity().build();
+        let target = w.create_entity().build();
+        w.write_resource::<BuffStore>().add(attacker, "half", Fixed64::from_i32(100000),
+            serde_json::json!({"preattack_criticalstrike": 512}));
+        let mut crits = 0;
+        for seq in 1..=400u32 {
+            w.write_resource::<Tick>().0 = u64::from(seq) * 7;
+            handle_attack_phase_cue(&mut w, attacker, seq, false, Some(target), None, 300, 400, 0.0);
+            let cue = w.write_resource::<AttackPhaseFxQueue>().pending.pop().expect("a cue per windup");
+            assert_eq!(cue.attack_seq, seq);
+            let launch = super::super::rules::attack::launch_critical(&w, attacker, seq).expect("the windup's record");
+            assert_eq!(cue.is_critical, launch.is_some(), "seq {seq}: the cue and the launch disagree");
+            crits += usize::from(cue.is_critical);
+        }
+        // Half the attacks crit (a 50% source), as when the roll was read only at launch.
+        assert!((160..=240).contains(&crits), "{crits} crits of 400");
+        // A forced flag stays set without a rolled critical.
+        w.write_resource::<BuffStore>().remove(attacker, "half");
+        handle_attack_phase_cue(&mut w, attacker, 401, true, Some(target), None, 300, 400, 0.0);
+        assert!(w.write_resource::<AttackPhaseFxQueue>().pending.pop().unwrap().is_critical);
+    }
+    #[test]
     fn hostile_item_relation_is_opt_in_and_preserves_legacy_enemy_matrix() {
         use omoba_template_ids::MobaItemTeamConst as Scope;
         let source=Faction {faction_id:FactionType::Player,team_id:1};
@@ -8055,6 +8083,10 @@ fn handle_attack_phase_cue(
     crate::runtime::native::moba_match::break_home_speed_up(world, entity);
     // The attack's record starts here; its critical is rolled now (rules::attack).
     super::rules::attack::windup(world, entity, attack_seq, target);
+    // The cue carries that roll, so the critical clip plays from the windup (使用者 2026-11-24：暴擊判定
+    // 改到攻擊開始). The launch reads the same record; a canceled windup drops it with the attack.
+    let is_critical = is_critical
+        || super::rules::attack::launch_critical(world, entity, attack_seq).flatten().is_some();
     let current_tick = world.read_resource::<Tick>().0 as u32;
     world
         .write_resource::<crate::runtime::comp::AttackPhaseFxQueue>()
