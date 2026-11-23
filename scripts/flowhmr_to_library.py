@@ -76,7 +76,17 @@ parser.add_argument('--spine-lean', default=None,
                          'hips\' left-right axis, each the total from the pelvis (flowhmr_styles SPINE_LEAN, by clip). The '
                          'library stands about 10 degrees forward of SMPL (pelvis to neck; the upper back 12-14), so a person '
                          'thrown back lands upright (長槍 2026-11-19, 真田 Hit). Off by default.')
+parser.add_argument('--arm-abduct', default=None,
+                    help='L,R degrees: each whole arm (upper arm, forearm, hand, fingers) turned out from the body about the '
+                         'chest front-back axis, rigidly at the shoulder (flowhmr_styles ARM_ABDUCT, by clip). For a hero whose '
+                         'mesh carries the hands closer in than the video (仙石 2026-11-24: upper arm 9-12 degrees short in the '
+                         'torso frame, measured game against capture); negative turns in. Off by default.')
 args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:])
+ARM_ABDUCT = None
+if args.arm_abduct:
+    _abd = [float(x) for x in args.arm_abduct.split(',')]
+    assert len(_abd) == 2, '--arm-abduct takes two degrees (left,right)'
+    ARM_ABDUCT = {'l': _abd[0], 'r': _abd[1]}
 SPINE_LEAN = None
 if args.spine_lean:
     _lean = [float(x) for x in args.spine_lean.split(',')]
@@ -101,6 +111,8 @@ for side, o in (('l', 0), ('r', 1)):
               (f'clavicle_{side}', 13 + o), (f'upperarm_{side}', 16 + o), (f'lowerarm_{side}', 18 + o), (f'hand_{side}', 20 + o)]
     for f, finger in enumerate(FINGERS):
         PAIRS += [(f'{finger}_0{n + 1}_{side}', 22 + 15 * o + 3 * f + n) for n in range(3)]
+# The bones --arm-abduct turns, by side: the upper arm and everything below it (the clavicle stays).
+ARM_SIDE = {bone: bone[-1] for bone, joint in PAIRS if joint >= 16}
 # SMPL is Y-up with the body facing +Z; Blender is Z-up. A quarter turn about X takes +Y to +Z (and +Z to -Y).
 TO_BLENDER = Quaternion((1, 0, 0), pi / 2)
 UP = Vector((0, 0, 1))
@@ -544,12 +556,25 @@ def bake_frame(frame, lift):
         # The hips' left-right axis this frame (the library's thigh_l -> thigh_r turned with the pelvis); a positive turn
         # about it takes up toward the back.
         lean_axis = (face_turn @ rest_turn @ world[0] @ rest_turn.inverted()) @ across_t.normalized()
+    if ARM_ABDUCT:
+        # The chest this frame (SMPL spine3 turned like the bones); each arm's turn axis is down x outward, so a positive
+        # angle carries a hanging arm toward its own side whatever way the chest faces. Every bone of the arm takes the
+        # same world turn, so the elbow and the fingers keep their bend and the arm swings whole about the shoulder.
+        chest = face_turn @ rest_turn @ world[9] @ rest_turn.inverted()
+        down = chest @ -UP
+        abduct = {}
+        for side, sign in (('l', -1), ('r', 1)):
+            if ARM_ABDUCT[side]:
+                axis = down.cross(chest @ (across_t.normalized() * sign)).normalized()
+                abduct[side] = Quaternion(axis, radians(ARM_ABDUCT[side]))
     for bone, joint in order:
         if joint >= len(world):
             continue
         rotation = face_turn @ rest_turn @ world[joint] @ rest_turn.inverted() @ library_t[bone]
         if SPINE_LEAN and bone in SPINE_LEAN:
             rotation = Quaternion(lean_axis, radians(SPINE_LEAN[bone])) @ rotation
+        if ARM_ABDUCT and ARM_SIDE.get(bone) in abduct:
+            rotation = abduct[ARM_SIDE[bone]] @ rotation
         pb = library.pose.bones[bone]
         at = (to_world @ pb.matrix).translation.copy()
         if bone == 'pelvis':

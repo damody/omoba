@@ -256,6 +256,9 @@ function steps.bake(name)
   -- The spine leaned further back by clip (styles.SPINE_LEAN; flowhmr_to_library.py --spine-lean), off for any clip not listed.
   local lean_=(require('flowhmr_styles').SPINE_LEAN or{})[name]
   if lean_ then args[#args+1]='--spine-lean';args[#args+1]=table.concat(lean_,',')end
+  -- Each arm turned out at the shoulder by clip (styles.ARM_ABDUCT {left,right}; flowhmr_to_library.py --arm-abduct), off for any clip not listed.
+  local abd_=(require('flowhmr_styles').ARM_ABDUCT or{})[name]
+  if abd_ then args[#args+1]='--arm-abduct';args[#args+1]=table.concat(abd_,',')end
   run_blender('flowhmr_to_library.py',args,'bake '..name)
   assert(p.is_file(out),'bake wrote nothing');print('flowhmr bake: wrote '..out)
   return out

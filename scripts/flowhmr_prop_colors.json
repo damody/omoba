@@ -647,6 +647,7 @@
  },
  "Fh_SasakiKojiro_AttackM": {"shaft": ["green", [25, 45, 18, 255, 215, 255]], "tip": [140, 169, 120, 255, 60, 255]},
  "Fh_SasakiKojiro_Attack2M": {"shaft": ["green", [25, 45, 18, 255, 215, 255]], "tip": [140, 169, 120, 255, 60, 255]},
+ "Fh_SasakiKojiro_Attack2Q": {"shaft": ["green", [25, 45, 18, 255, 215, 255]], "tip": [140, 169, 120, 255, 60, 255]},
  "Fh_SasakiKojiro_CriticalM": {"shaft": ["green", [25, 45, 18, 255, 215, 255]], "tip": [140, 169, 120, 255, 60, 255]},
  "Fh_SasakiKojiro_Critical2M": {"shaft": ["green", [25, 45, 18, 255, 215, 255]], "tip": [140, 169, 120, 255, 60, 255]},
  "Fh_SasakiKojiro_Idle6M": {"shaft": ["green", [25, 45, 18, 255, 215, 255]], "tip": [140, 169, 120, 255, 60, 255]},
