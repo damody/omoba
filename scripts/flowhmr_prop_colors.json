@@ -764,5 +764,6 @@
  "Fh_DateMasamune_GunTanegashimaG6F": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
  "Fh_DateMasamune_GunDashG7F": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
  "Fh_DateMasamune_GunTanegashimaG7F": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
- "Fh_DateMasamune_GunTanegashimaG5bF": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]}
+ "Fh_DateMasamune_GunTanegashimaG5bF": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_Inahime_IdleB2": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]}
 }
