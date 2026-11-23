@@ -571,6 +571,20 @@ walk 用大谷那套「跑步機大步跑」提示詞；伊達技能槽改原地
 - 從第 40 格開始：20/21、第 0 格未驗證、身體不合格 1 格，但片頭帶到跨步。
 - 結論（玉子 11-24）：不採用，critical 記已知限制，維持 Mx_Sword_Outward。量烘焙後腳踝：片段第 0～9 格左腳抬起約 8 cm、位移 14 cm，右腳位移 13 cm，兩腳前後拉開到 26 cm，遊戲裡看得出跨步；左腳到第 24 格（原片約第 66 格）才並站，出刀在第 68 格，原片是邊收腳邊刺，再往後裁就沒有蓄力。CAM_CONSTRAINED 撤回；CriticalT2 片子與並排影片不進交付區。
 
+### 前田利家動作組（B 轉達巡檢 11-24：長槍組接手前田，先 idle、cast，每批先試 1 支，每槽最多 2 次；Grok 由 B 協調，每支送前等 B ok）
+
+參考圖用真田窄握距的同一組參數換成利家本人模型（`target/flowhmr/land/spear-recheck/reshoot/pose_spear_sanada.py`，參數見 `jmgrok/toshiie/*_ref.cmd.txt`）：weapon_jumonji length 1.22、grip −0.35，左手需伸 0.275、臂長 0.277，兩手都搆得到。提示詞照真田 Y3、德川 IdleT 寫法。
+
+| # | 時間 | 片名 | 秒 | 結果 |
+|---|---|---|---|---|
+| 1 | 11-24 06:21 | Fh_MaedaToshiie_IdleM（idle：持槍戰鬥架式） | 6 | 外觀、十文字槍顏色與握距照參考圖，全程正側面；2.5～4.5 秒膝蓋微沉、後腳跟略動，最後一格回到起始姿勢。交付（見下）|
+| 2 | 11-24 06:45 | Fh_MaedaToshiie_Idle6M（idle_2：轉頭瞪一眼、挺胸深呼吸） | 6 | 外觀、槍、握距照參考圖，全程正側面，腳不動，手和槍固定。交付（見下）|
+| 3 | 11-24 06:55 | Fh_MaedaToshiie_Idle10M（idle_3：抬頭看遠方、深呼吸、低頭再抬下巴） | 10 | 外觀、槍、握距照參考圖，全程正側面，腳、手和槍不動，只有頭在轉。交付（見下）|
+| 4 | 11-24 07:05 | Fh_MaedaToshiie_CastM（cast：衝擊槍，槍頭壓低再往前上挑） | 6 | 不能用：蓄力拖到約 1.6 秒，約 2 秒挑槍時人轉成正面朝鏡頭、雙腳跨開成馬步，之後一直正面。第 2 次 CastM2 改成 1.2 秒內做完、雙腳不動、只動手臂和槍，並強調不轉正面 |
+| 5 | 11-24 07:25 | Fh_MaedaToshiie_CastM2（cast 重拍：1.2 秒內、雙腳不動、強調正側面） | 6 | 不能用：約 0.4 秒轉成 3/4 正面；2.2～2.8 秒把槍舉過頭轉一圈、槍尖朝後；結尾單手伸直、3/4 正面。cast 兩次用完，記已知限制，維持 Mx_Throw_Short |
+
+結果：idle、idle_2、idle_3 交付（綁定 63dffa25，玉子 land；omfue 451b2846 片段、bce9f5d5 codegen；主 repo 98268c6d；live 逐格 IdleM 42/42、Idle6M 41/41、Idle10M 81/81，身體 0 格不符、人工確認 0 格；IdleM 迴圈接縫刃面 2.40°（styles SMOOTH_PASSES=3，B 9cf08783，巡檢同意）；REACH_ON、LEFT_WRIST_FIT 三支（9cf08783，玉子放行）；lhcmp 124/124、181/181、301/301，最大 0.009 cm／0.044°；HBFF 快照 target/ue-run/58adec3c235746ca，HeroBodyFacesFront、NativeHeroEquipment 都 Success，idle／idle_2／idle_3 取樣 248／362／602 筆都是新片）。已知差異：左手腕在上限（彎 70°、扭 90°）：參考圖窄握距（兩拳 11～13 cm）造成，換英雄、開關修正都一樣，玉子看左手放大格後接受；往後攻擊、暴擊參考圖改中等握距（約 1.3 肩寬）。cast 兩次都轉成正面（挑槍動作），記已知限制，維持 Mx_Throw_Short。idle 槽剩 1 次沒用。
+
 ## 2026-11-24 稻姬弓組（巡檢派工，玉子；每槽最多 2 次，Grok 由 B 逐支放行）
 
 參考圖：遊戲 inahime.fbx 在 Blender 擺姿勢（`target/flowhmr/land/inahime/pose_bow.py`）。weapon_yumi 照 weapons 表：length 1.25、grip −0.05，弦在 mesh +Z、朝身體；弓身鮮綠、兩梢洋紅、弦白；手套藍左紅右。私人輸出在 `target/flowhmr/land/inahime/`。
