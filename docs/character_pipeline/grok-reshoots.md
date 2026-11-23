@@ -502,3 +502,17 @@ walk 用大谷那套「跑步機大步跑」提示詞；伊達技能槽改原地
 | 4 | 11-24 02:21 | Fh_TokugawaIeyasu_Attack3T（attack_3：由下往前上撩） | 6 | 相機審查 CONSTRAIN 加 CAM_CONSTRAINED；13/13、未確認 1 格，偏轉 +47°（切進轉約 40°），玉子同意，過；刀扛肩時可能穿過頭盔下緣（放大圖 tokugawa/deliver/a3t_helmet_f27_36.jpg），記已知差異 |
 
 結果：idle_2、idle_3、attack_3 交付（綁定 91a5d616，玉子 land；omfue 7cd3f7a5；lhcmp 三支最大 0.007 cm／0.028°；HBFF 快照 target/ue-run/5e28fb0861d7fa54，HeroBodyFacesFront、NativeHeroEquipment、AttackClipVariants 都 Success；影片 target/驗收影片/武器動補/德川家康_{Idle6T,Idle10T,Attack3T}.mp4）。attack_2 只拍了 Attack2T 1 次（還剩 1 次），玉子判偏轉過大不同意，目前沒綁（不播）。暴擊槽跳過。
+
+德川各槽總表（11-24）：
+
+| 槽 | 用掉次數（上限 2） | 結果 |
+|---|---|---|
+| idle | 2（IdleT、IdleT2） | IdleT2 交付 |
+| idle_2 | 1（Idle6T） | 交付 |
+| idle_3 | 1（Idle10T） | 交付 |
+| cast | 1（CastT） | 交付 |
+| attack | 2（AttackT、AttackT2） | AttackT2 交付（切進轉約 60°） |
+| attack_2 | 1（Attack2T） | 玉子不同意（偏轉 +86°、刀舉過頭），沒綁；剩 1 次，待玉子／巡檢決定是否再拍 |
+| attack_3 | 1（Attack3T） | 交付（切進轉約 40°，刀扛肩可能穿頭盔） |
+| critical、critical_2、critical_3 | 0 | 跳過，等 A 確認暴擊實機播得出來 |
+| walk | 0 | 這輪不拍（巡檢 walk 停），move 仍是 Jog_Fwd_Loop |
