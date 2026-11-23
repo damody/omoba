@@ -80,7 +80,7 @@ return function(ctx)
     -- A raised casting hand at rest leaves her cast/attack indistinguishable from idle (NativeHeroPoseSanity).
     omatsu={idle='Fh_Omatsu_IdleQ',idle_2='Fh_Omatsu_Idle6Q',idle_3='Fh_Omatsu_Idle10Q',move='Jog_Fwd_Loop',hit='Fh_Omatsu_Hit',cast='Fh_Omatsu_CastQ',
       attack='Fh_Omatsu_Attack',critical='Fh_Omatsu_Critical',impact=0.45,contact=0.65,critical_impact=0.9,critical_contact=1.1,critical_start=0.35,critical_end=1.75,cast_start=0.3,cast_end=1.4,
-      extra={attack_2={'Fh_Omatsu_Attack2',false,0.45,0.65},attack_3={'Fh_Omatsu_Attack3Q',false,0.45,0.65},critical_2={'Fh_Omatsu_Critical2',false,0.9,1.1,0.35,1.75},critical_3={'Fh_Omatsu_Critical3Q',false,0.9,1.1,0.35,1.75},death={'Fh_Omatsu_Death',false},['ability_a34_frost_bolt']={'Fh_Omatsu_FrostBolt',false},['ability_a34_iceberg_strike']={'Fh_Omatsu_IcebergStrike',false},['ability_a34_frost_breath']={'Fh_Omatsu_FrostBreath',false},['ability_a34_rapid_cooling']={'Fh_Omatsu_RapidCooling',false}}},
+      extra={attack_2={'Fh_Omatsu_Attack2Q2',false,0.45,0.65},attack_3={'Fh_Omatsu_Attack3Q',false,0.45,0.65},critical_2={'Fh_Omatsu_Critical2',false,0.9,1.1,0.35,1.75},critical_3={'Fh_Omatsu_Critical3Q',false,0.9,1.1,0.35,1.75},death={'Fh_Omatsu_Death',false},['ability_a34_frost_bolt']={'Fh_Omatsu_FrostBolt',false},['ability_a34_iceberg_strike']={'Fh_Omatsu_IcebergStrike',false},['ability_a34_frost_breath']={'Fh_Omatsu_FrostBreath',false},['ability_a34_rapid_cooling']={'Fh_Omatsu_RapidCooling',false}}},
     -- 光鍊（引導 3 秒）用施法片：單手前伸站著引導；極光守護用神擊片：舉手召喚。原本的光鍊片在 Grok 影片裡是倒立翻滾，
     -- 守護片開頭攤開，遊戲裡看成蹲趴（2026-11-16 A 驗收 oichi r7）。
     -- 2026-11-16 acceptance-oichi-r8 嚴 1（Q 引導、R 施放是外八深蹲）: Q 光鍊 holds a standing one-hand-forward loop for its
@@ -94,7 +94,7 @@ return function(ctx)
       extra={attack_2={'Fh_Oichi_Attack2Q2',false,0.45,0.65},attack_3={'Fh_Oichi_Attack3',false,0.45,0.65},critical_2={'Fh_Oichi_Critical2',false,0.9,1.1,0.35,1.75},critical_3={'Fh_Oichi_Critical3',false,0.9,1.1,0.35,1.75},death={'Fh_Oichi_Death',false},['ability_c17_light_chain']={'Fh_Oichi_StandChain',true},channel={'Fh_Oichi_StandChain',true},['ability_c17_victory_blessing']={'Fh_Oichi_VictoryBlessing',false},['ability_c17_divine_strike']={'Fh_Oichi_DivineStrike',false},['ability_c17_aurora_guard']={'Fh_Oichi_StandAurora',false,nil,nil,1.0}}},
     -- Empty-handed H3.1 rig (finger metacarpals; explicit retarget chains in its manifest).
     -- 仙石秀久: the first-version sword pair; the flame whirl's overlay loops the inward slash on a spinning mesh.
-    sengoku_hidehisa={idle='Idle_Loop',cast='Mx_Throw_Short',cast_start=0.3,cast_end=0.6,attack='Mx_Sword_Inward',critical='Mx_Sword_Outward',
+    sengoku_hidehisa={idle='Fh_SengokuHidehisa_IdleQ',cast='Mx_Throw_Short',cast_start=0.3,cast_end=0.6,attack='Mx_Sword_Inward',critical='Mx_Sword_Outward',
       impact=0.3,contact=0.59,critical_impact=0.72,critical_contact=0.87,critical_start=0.15,
       extra={spin_whirl={'Mx_Sword_Inward',true}},state_slots={a22w_whirl='spin_whirl'}},
     tokugawa_ieyasu={idle='Idle_Loop',cast='Mx_Throw_Short',cast_start=0.3,cast_end=0.6,attack='Mx_Sword_Inward',critical='Mx_Sword_Outward',impact=0.3,contact=0.59,critical_impact=0.72,critical_contact=0.87,critical_start=0.15,
@@ -109,7 +109,7 @@ return function(ctx)
       attack='Fh_SasakiKojiro_AttackM',critical='Fh_SasakiKojiro_Critical',impact=0.45,contact=0.65,critical_impact=0.9,critical_contact=1.1,critical_start=0.35,critical_end=1.75,cast_start=0.1,cast_end=0.45,
       extra={attack_2={'Fh_SasakiKojiro_Attack2',false,0.45,0.65},attack_3={'Fh_SasakiKojiro_Attack3',false,0.45,0.65},critical_2={'Fh_SasakiKojiro_Critical2',false,0.9,1.1,0.35,1.75},critical_3={'Fh_SasakiKojiro_Critical3',false,0.9,1.1,0.35,1.75},death={'Fh_SasakiKojiro_Death',false},
         ['ability_c22_dream_mist']={'Fh_SasakiKojiro_DreamMist',false},['ability_c22_flying_swallow']={'Fh_SasakiKojiro_FlyingSwallow',false},['ability_c22_ganryu']={'Fh_SasakiKojiro_Ganryu',false},['ability_c22_swallow_nest']={'Fh_SasakiKojiro_SwallowNest',false}}},
-    otani_yoshitsugu={idle='Idle_Loop',cast='Mx_Throw_Short',cast_start=0.3,cast_end=0.6,attack='Mx_Throw_Short',critical='Mx_Throw_Short',impact=0.6,
+    otani_yoshitsugu={idle='Fh_OtaniYoshitsugu_IdleQ',idle_2='Fh_OtaniYoshitsugu_Idle6Q',idle_3='Fh_OtaniYoshitsugu_Idle10Q',cast='Mx_Throw_Short',cast_start=0.3,cast_end=0.6,attack='Mx_Throw_Short',critical='Mx_Throw_Short',impact=0.6,
       extra={death={'Mx_Death_Back',false},['ability_a12_awe']={'Mx_Cast_Two',false},['ability_a12_insight_flash']={'Mx_Cast_Two',false},['ability_a12_mystic_arrow']={'Mx_Throw',false},['ability_a12_mystic_pierce']={'Mx_Battlecry',false},['ability_a12_mystic_possession']={'Mx_Channel',false}}},
     maeda_toshiie={idle='Idle_Loop',cast='Mx_Throw_Short',cast_start=0.3,cast_end=0.6,attack='Mx_Spear_Thrust',critical='Mx_Sweep',impact=0.6,contact=0.74,critical_impact=0.35,critical_contact=0.58,
       extra={['ability_a14_divine_strike']={'Mx_Spear_Upward',false},['ability_a14_impact_spear']={'Mx_Sweep',false},['ability_a14_spear_fury']={'Mx_Battlecry',false}}},
