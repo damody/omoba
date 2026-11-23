@@ -534,8 +534,10 @@ walk 用大谷那套「跑步機大步跑」提示詞；伊達技能槽改原地
 | 1 | 11-24 03:01 | Fh_YamagataMasakage_IdleT（idle） | 6 | 相機 OK；40/40、最大 3.8°，玉子同意，過 |
 | 2 | 11-24 03:07 | Fh_YamagataMasakage_CastT（cast：左手推掌） | 6 | 相機 CHECK 加 CAM_CONSTRAINED；原片推完撐很久，取第 12～155 格 2 倍速，推掌 0.3～0.55 秒；25/25、最大 6.7°，玉子同意，過 |
 | 3 | 11-24 03:15 | Fh_YamagataMasakage_Idle6T（idle_2） | 6 | 開頭鏡頭推近，相機 CONSTRAIN 加 CAM_CONSTRAINED（內插 slerp 105、held 53）；41/41、未確認 3 格（102、108、111），玉子目視放行 |
-| 4 | 11-24 03:28 | Fh_YamagataMasakage_Idle10T（idle_3） | 10 | 相機 CHECK 加 CAM_CONSTRAINED；81/81、最大 4.5° |
+| 4 | 11-24 03:28 | Fh_YamagataMasakage_Idle10T（idle_3） | 10 | 相機 CHECK 加 CAM_CONSTRAINED；81/81、最大 4.5°，玉子同意，過 |
 | 5 | 11-24 03:29 | Fh_YamagataMasakage_AttackT（attack：直刺） | 6 | Grok 跨弓步、刀先轉一圈舉到臉前才刺；自動出刀格抓到停住段（91.5）偏轉 +120°，--retime-key 36 後偏轉 +76°、11/13（第 6 格差 42.4°），不過 |
-| 6 | 11-24 03:38 | Fh_YamagataMasakage_AttackT2（attack 重拍：雙腳並站、開頭不轉刀不舉刀） | 6 | 雙腳並站、直接刺出；相機 CHECK |
+| 6 | 11-24 03:38 | Fh_YamagataMasakage_AttackT2（attack 重拍：雙腳並站、開頭不轉刀不舉刀） | 6 | 雙腳並站，但刀從腰後往前撈到腰高平舉就停住；相機 CHECK 加 CAM_CONSTRAINED；自動出刀格抓到 0.5，--retime-key 22＋--face-ramp 0.4 後切進只轉 15°、12/13，第 6 格身體不符；玉子判看不出是攻擊，不過 |
+| 7 | 11-24 03:48 | Fh_YamagataMasakage_Attack2T（attack_2：照德川 Attack2T2 橫揮） | 6 | 刀先拉到身後再往前上揮、停到第 84 格；--retime-key 51＋--face-ramp 0.4，13/13、最大 7.6°，但第 6、18 格身體不符（身體轉向鏡頭、手臂外張），切進反向 47°、片內髖部轉約 110°，玉子不同意 |
+| 8 | 11-24 03:49 | Fh_YamagataMasakage_Attack3T（attack_3：照德川 Attack3T 上撩） | 6 | 刀經頭頂轉到垂直朝上停住、雙腳跨步；10/13、第 3 格不過、身體不符 4 格，自判不過（玉子同意） |
 
-結果：idle、cast 交付（綁定 f33b77a7，玉子 land；omfue f861dd55；lhcmp IdleT 120/120、CastT 73/73，最大 0.01 cm／0.04°；HBFF 快照 target/ue-run/34dfa1121367d8c2 三項 Success；影片 target/驗收影片/武器動補/山縣昌景_{IdleT,CastT}.mp4）。共用 flowhmr_side_by_side.py 對只用 --speed 的片原片取錯格（first+k 沒乘 source_step），B 在 366d989a 修好；交付影片用修好的共用版產生。
+結果：idle、cast 交付（綁定 f33b77a7，玉子 land；omfue f861dd55；lhcmp IdleT 120/120、CastT 73/73，最大 0.01 cm／0.04°；HBFF 快照 target/ue-run/34dfa1121367d8c2 三項 Success；影片 target/驗收影片/武器動補/山縣昌景_{IdleT,CastT}.mp4）。idle_2、idle_3 交付（綁定 61f460a7，玉子 land；omfue 7adcdd97；lhcmp Idle6T 181/181、Idle10T 301/301，最大 0.008 cm／0.034°；HBFF 快照 target/ue-run/7b0ecbbdc6bf69a2 三項 Success；影片 target/驗收影片/武器動補/山縣昌景_{Idle6T,Idle10T}.mp4）。attack 兩次用完（AttackT 跨弓步偏轉 +76°；AttackT2 不像攻擊），維持 Mx_Sword_Inward，記已知限制。attack_2、attack_3 各剩 1 次（Attack2T2：不往後拉刀、從腰側上揮、0.3 秒收；Attack3T2：玉子建議改肩旁往前下斜劈，和上撩分開）。B 新增的 bake --face-ramp 讓切進時先不轉身、前搖再轉正，AttackT2 切進只轉 15°。共用 flowhmr_side_by_side.py 對只用 --speed 的片原片取錯格（first+k 沒乘 source_step），B 在 366d989a 修好；交付影片用修好的共用版產生。
