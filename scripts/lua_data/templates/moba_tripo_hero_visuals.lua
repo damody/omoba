@@ -90,7 +90,7 @@ return function(ctx)
     -- time (1.0 s; hers are 0-0.1 s otherwise): it raises both hands over it, and R's own clip goes on from 1.0 s, held up then down.
     -- Q's 3 s channel holds the standing hand forward.
     oichi={idle='Fh_Oichi_Idle',idle_2='Fh_Oichi_Idle6Q',idle_3='Fh_Oichi_Idle10Q',move='Jog_Fwd_Loop',hit='Fh_Oichi_Hit',cast='Fh_Oichi_StandAurora',
-      attack='Fh_Oichi_AttackQ',critical='Fh_Oichi_Critical',impact=0.45,contact=0.65,critical_impact=0.9,critical_contact=1.1,critical_start=0.35,critical_end=1.75,cast_start=0.0,cast_end=1.0,
+      attack='Fh_Oichi_AttackQ',critical='Fh_Oichi_Critical',impact=0.57,contact=0.67,critical_impact=0.9,critical_contact=1.1,critical_start=0.35,critical_end=1.75,cast_start=0.0,cast_end=1.0,
       extra={attack_2={'Fh_Oichi_Attack2',false,0.45,0.65},attack_3={'Fh_Oichi_Attack3',false,0.45,0.65},critical_2={'Fh_Oichi_Critical2',false,0.9,1.1,0.35,1.75},critical_3={'Fh_Oichi_Critical3',false,0.9,1.1,0.35,1.75},death={'Fh_Oichi_Death',false},['ability_c17_light_chain']={'Fh_Oichi_StandChain',true},channel={'Fh_Oichi_StandChain',true},['ability_c17_victory_blessing']={'Fh_Oichi_VictoryBlessing',false},['ability_c17_divine_strike']={'Fh_Oichi_DivineStrike',false},['ability_c17_aurora_guard']={'Fh_Oichi_StandAurora',false,nil,nil,1.0}}},
     -- Empty-handed H3.1 rig (finger metacarpals; explicit retarget chains in its manifest).
     -- 仙石秀久: the first-version sword pair; the flame whirl's overlay loops the inward slash on a spinning mesh.
@@ -191,29 +191,44 @@ return function(ctx)
   -- shaft's line and the left hand on it stay where the motion put them. One number per hero here; a set is hero:set.
   -- A katana keeps its hilt: its drawn mesh is weapon_katana_<hero> (omfue SourceArt TripoStaticV1, blade only lengthened
   -- by target/flowhmr/land/weapon-size/make_long2.py so the whole is this length at the motion's scale); changing a
-  -- katana's number needs that mesh rebuilt. Guns, spears and the bow grow whole.
+  -- katana's number needs that mesh rebuilt. Guns, spears and the bow grow along their length (the mesh's X) only
+  -- (使用者 2026-11-23「3d模型的武器長度夠了，但太粗了」): the section (Y, Z) stays the motion's length, the size the fist was
+  -- fitted to, and the grip point's offsets scale with their own axis, so the fist still closes on the same shaft.
   local drawn_length={saika_magoichi=1.0,honda_tadakatsu=2.2,maeda_keiji=2.2,sanada_yukimura=1.7,
     maeda_toshiie=1.7,asai_nagamasa=0.95,date_masamune=0.95,sasaki_kojiro=1.15,tokugawa_ieyasu=0.95,yamagata_masakage=0.95,
     uesugi_kenshin=0.95,tamako=0.9,murakami_yoshikiyo=1.1,okuma_tomohide=1.1,kojima_sadaoki=1.1,shimazu_yoshihiro=1.25}
+  -- Axes still grow whole (巡檢 2026-11-23): their head is in the section, and only its X kept would flatten it into a
+  -- halberd. They wait for their own weapon_axe_<hero> (the haft lengthened, the head kept), as the katanas.
+  local drawn_whole={murakami_yoshikiyo=true,okuma_tomohide=true,kojima_sadaoki=true,shimazu_yoshihiro=true}
   local katana_hilt_kept={asai_nagamasa=true,date_masamune=true,sasaki_kojiro=true,tokugawa_ieyasu=true,yamagata_masakage=true,uesugi_kenshin=true}
-  -- The weapon as drawn: the mesh asset, its scale, and the drawn copy of the row for grip_transform.
+  -- The weapon as drawn: the mesh asset, its scale, and the drawn copy of the row for grip_transform (length_x: the drawn
+  -- length along the weapon's X; length stays the motion's, the section's).
   local function drawn(key,w)
     local shown=setmetatable({},{__index=w})
     local mesh=w.mesh
     if katana_hilt_kept[key]and w.mesh=='weapon_katana'then mesh='weapon_katana_'..key
-    elseif drawn_length[key]then shown.length=drawn_length[key]end
+    elseif drawn_length[key]and drawn_whole[key]then shown.length=drawn_length[key]
+    elseif drawn_length[key]then shown.length_x=drawn_length[key]end
     return '/Game/Omoba/Structures/TripoStaticV1/'..mesh..'/'..mesh..'.'..mesh,shown,mesh~=w.mesh
+  end
+  -- The attachment's scale: one number, or per mesh axis where the drawn length differs from the section.
+  local function scale_of(shown,t)
+    if shown.length_x and shown.length_x~=shown.length then t.scale_xyz={shown.length_x,shown.length,shown.length}
+    else t.scale=shown.length end
+    return t
   end
   -- Hand frame of the generated UE5 Mannequin rig: fingers along -Y, the fist's bar axis along +Z (hand_r)
   -- or -Z (hand_l). The weapon's X axis runs through the fist (pitch +-90) and its grip point sits in the palm.
   local palm={0,-7,0}
   local function grip_transform(w)
+    -- sx along the weapon's X (the grip's offset), s across it (center_z).
     local s,gx=w.length,w.grip*100
+    local sx=w.length_x or s
     -- Along the fingers (-Y): yaw -90 maps the weapon's X onto -Y; the grip point lands in the palm.
     -- hand_l: its bar axis is the right's reversed, so the weapon turns over about its length (濃姬's weapon_l).
     if w.along=='fingers'then
-      if w.hand=='hand_l'then return {palm[1],palm[2]+s*gx,palm[3]+s*w.center_z},{0,-90,180}end
-      return {palm[1],palm[2]+s*gx,palm[3]-s*w.center_z},{0,-90,0}
+      if w.hand=='hand_l'then return {palm[1],palm[2]+sx*gx,palm[3]+s*w.center_z},{0,-90,180}end
+      return {palm[1],palm[2]+sx*gx,palm[3]-s*w.center_z},{0,-90,0}
     end
     -- roll=180 turns the weapon about its own X (the line through the fist) before it is laid in the hand.
     local r=w.roll==180 and -1 or 1
@@ -222,11 +237,11 @@ return function(ctx)
     -- (2026-11-16 batch8 稻姬弓橫拿). scripts/flowhmr_clip.lua weapon_spec does the same for the renders.
     if w.twist then
       local pitch=(w.hand=='hand_r' and 90 or -90)+w.twist;local c,sn=math.cos(math.rad(pitch)),math.sin(math.rad(pitch))
-      local gx_,cz=s*gx,r*s*w.center_z
+      local gx_,cz=sx*gx,r*s*w.center_z
       return {palm[1]-(gx_*c-cz*sn),palm[2],palm[3]-(gx_*sn+cz*c)},{pitch,0,w.roll or 0}
     end
-    if w.hand=='hand_r' then return {palm[1]+r*s*w.center_z,palm[2],palm[3]-s*gx},{90,0,w.roll or 0}end
-    return {palm[1]-r*s*w.center_z,palm[2],palm[3]+s*gx},{-90,0,w.roll or 0}
+    if w.hand=='hand_r' then return {palm[1]+r*s*w.center_z,palm[2],palm[3]-sx*gx},{90,0,w.roll or 0}end
+    return {palm[1]-r*s*w.center_z,palm[2],palm[3]+sx*gx},{-90,0,w.roll or 0}
   end
 
   -- First-version bodies: shared library clips only, melee or ranged by the hero's attack range.
@@ -364,8 +379,8 @@ return function(ctx)
     if weapon then
       local mesh,shown,own_mesh=drawn(hero_id,weapon)
       local translation,rotation=grip_transform(shown)
-      profile.attachments[1]={id='weapon',bone=weapon.hand,mesh_asset=mesh,scale=shown.length,
-        translation_cm=translation,rotation_deg=rotation,normalize_reference_bone_scale=true}
+      profile.attachments[1]=scale_of(shown,{id='weapon',bone=weapon.hand,mesh_asset=mesh,
+        translation_cm=translation,rotation_deg=rotation,normalize_reference_bone_scale=true})
       -- A lengthened katana is drawn in the original katana's own material (its import has the slot, not the texture).
       if own_mesh then
         profile.attachments[1].material_slots={tripo_mat_6a530d5a='/Game/Omoba/Structures/TripoStaticV1/weapon_katana/tripo_mat_6a530d5a.tripo_mat_6a530d5a'}
@@ -385,9 +400,9 @@ return function(ctx)
         else assert(w.hand==weapon.hand,hero_id..' '..set..': a set weapon stays in the same hand')end
         local mesh,shown=drawn(hero_id..':'..set,w)
         local translation,rotation=grip_transform(shown)
-        profile.attachments[#profile.attachments+1]={id=w.offhand and 'weapon_l' or set..'_weapon',bone=w.hand,
-          mesh_asset=mesh,scale=shown.length,
-          translation_cm=translation,rotation_deg=rotation,normalize_reference_bone_scale=true}
+        profile.attachments[#profile.attachments+1]=scale_of(shown,{id=w.offhand and 'weapon_l' or set..'_weapon',bone=w.hand,
+          mesh_asset=mesh,
+          translation_cm=translation,rotation_deg=rotation,normalize_reference_bone_scale=true})
       end
     end
     -- The left hand's bar axis is the right's reversed: the same gun upright turns over about its length.
