@@ -197,9 +197,11 @@ return function(ctx)
   local drawn_length={saika_magoichi=1.0,honda_tadakatsu=2.2,maeda_keiji=2.2,sanada_yukimura=1.7,
     maeda_toshiie=1.7,asai_nagamasa=0.95,date_masamune=0.95,sasaki_kojiro=1.15,tokugawa_ieyasu=0.95,yamagata_masakage=0.95,
     uesugi_kenshin=0.95,tamako=0.9,murakami_yoshikiyo=1.1,okuma_tomohide=1.1,kojima_sadaoki=1.1,shimazu_yoshihiro=1.25}
-  -- Axes still grow whole (巡檢 2026-11-23): their head is in the section, and only its X kept would flatten it into a
-  -- halberd. They wait for their own weapon_axe_<hero> (the haft lengthened, the head kept), as the katanas.
-  local drawn_whole={murakami_yoshikiyo=true,okuma_tomohide=true,kojima_sadaoki=true,shimazu_yoshihiro=true}
+  -- An axe keeps its head (巡檢 2026-11-23): its head is in the section, and only its X lengthened would flatten it into a
+  -- halberd. Its drawn mesh is weapon_axe_<hero> (target/flowhmr/land/axe-mesh/make_axe.py: the haft's plain part
+  -- lengthened, the head 1.6 times the motion's, the grip wrap and the butt as they were), drawn at the motion's length
+  -- as the katanas; changing an axe's number needs that mesh rebuilt.
+  local axe_head_kept={murakami_yoshikiyo=true,okuma_tomohide=true,kojima_sadaoki=true,shimazu_yoshihiro=true}
   local katana_hilt_kept={asai_nagamasa=true,date_masamune=true,sasaki_kojiro=true,tokugawa_ieyasu=true,yamagata_masakage=true,uesugi_kenshin=true}
   -- The weapon as drawn: the mesh asset, its scale, and the drawn copy of the row for grip_transform (length_x: the drawn
   -- length along the weapon's X; length stays the motion's, the section's).
@@ -207,7 +209,7 @@ return function(ctx)
     local shown=setmetatable({},{__index=w})
     local mesh=w.mesh
     if katana_hilt_kept[key]and w.mesh=='weapon_katana'then mesh='weapon_katana_'..key
-    elseif drawn_length[key]and drawn_whole[key]then shown.length=drawn_length[key]
+    elseif axe_head_kept[key]and w.mesh=='weapon_war_axe'then mesh='weapon_axe_'..key
     elseif drawn_length[key]then shown.length_x=drawn_length[key]end
     return '/Game/Omoba/Structures/TripoStaticV1/'..mesh..'/'..mesh..'.'..mesh,shown,mesh~=w.mesh
   end
@@ -381,9 +383,10 @@ return function(ctx)
       local translation,rotation=grip_transform(shown)
       profile.attachments[1]=scale_of(shown,{id='weapon',bone=weapon.hand,mesh_asset=mesh,
         translation_cm=translation,rotation_deg=rotation,normalize_reference_bone_scale=true})
-      -- A lengthened katana is drawn in the original katana's own material (its import has the slot, not the texture).
+      -- A lengthened katana or axe is drawn in the original weapon's own material (its import has the slot, not the texture).
       if own_mesh then
-        profile.attachments[1].material_slots={tripo_mat_6a530d5a='/Game/Omoba/Structures/TripoStaticV1/weapon_katana/tripo_mat_6a530d5a.tripo_mat_6a530d5a'}
+        local slot=({weapon_katana='tripo_mat_6a530d5a',weapon_war_axe='tripo_mat_a262ff90'})[weapon.mesh]
+        profile.attachments[1].material_slots={[slot]='/Game/Omoba/Structures/TripoStaticV1/'..weapon.mesh..'/'..slot..'.'..slot}
       end
       if weapon.material then
         local name=weapon.mesh..'_mat_'..weapon.material.variant
