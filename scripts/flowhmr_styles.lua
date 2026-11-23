@@ -74,7 +74,7 @@ M.POLE_TURN_TRIM={honda_tadakatsu={attack=-9,attack_2=-10,attack_3=-16,critical_
 -- The same for the other FlowHMR heroes (--face-turn on top of --face-strike): OmBodyFacingTests measures the strike at
 -- the game's contact on the hero's own skeleton, and on these variants it disagreed with the bake (+ turns the test's
 -- strike by the same degrees; 2026-11-12 巡檢, the variants were not checked before).
-M.STRIKE_TURN_TRIM={date_masamune={attack_3=-32,critical_2=-17},hattori_hanzo={critical_2=-109},kashin_koji={attack_2=-26,critical_3=-21},
+M.STRIKE_TURN_TRIM={omatsu={critical_3=-28},date_masamune={attack_3=-32,critical_2=-17},hattori_hanzo={critical_2=-109},kashin_koji={attack_2=-26,critical_3=-21},
   -- attack: the rifle aims ~78 degrees left of the captured torso (a shooter stands side-on); the body turns so the
   -- barrel, not the chest, faces the target (flowhmr_prop_track.py; 2026-11-16 A 驗收：R 槍直立沒有擊發).
   -- 2026-11-16 Grok 重拍後重量（retarget two_hand_lines 的槍偏航，伊達 R 曳光與槍口差約 90 px）：開槍時槍朝正前方。
@@ -294,7 +294,7 @@ M.LEFT_WRIST_FIT={Fh_SanadaYukimura_Idle6Y=true,Fh_SanadaYukimura_Idle10Y=true,F
 -- each the total from the pelvis (flowhmr_to_library.py --spine-lean). The library stands about 10 degrees forward of
 -- SMPL (pelvis to neck; the upper back 12-14), so a person thrown back lands nearly upright (長槍 2026-11-19, 真田 Hit:
 -- pelvis-to-neck 35.5 on the capture, 25.2 baked; with 11,14,14 baked 35.8, the upper back 49.5 / 49.3).
-M.SPINE_LEAN={Fh_SanadaYukimura_Hit={11,14,14},Fh_Oichi_Idle6Q={0,8,8,18,28},Fh_Oichi_Idle10Q={0,8,8,18,28},Fh_Oichi_AttackQ={0,7,7,13,20},Fh_Oichi_Attack3Q={0,3,3,12,20},Fh_KashinKoji_IdleG={0,8,8,12,24},Fh_KashinKoji_Idle6G={0,8,8,13,25},Fh_KashinKoji_Idle10G={0,7,7,9,21},Fh_KashinKoji_CastG={0,4,4,5,15},Fh_KashinKoji_AttackG={0,8,8,13,25},Fh_KashinKoji_Attack2G={0,8,8,11,24},Fh_KashinKoji_Attack3G={0,1,1,11,18},Fh_KashinKoji_CriticalG={0,7,7,11,24},Fh_KashinKoji_Critical2G={0,7,7,11,22},Fh_KashinKoji_Critical3G={0,7,7,10,22}}
+M.SPINE_LEAN={Fh_Omatsu_IdleQ={0,9,9,15,22},Fh_Omatsu_Idle6Q={0,8,8,17,24},Fh_Omatsu_Idle10Q={0,8,8,15,22},Fh_Omatsu_CastQ={0,6,6,11,20},Fh_Omatsu_AttackQ={0,2,2,10,16},Fh_Omatsu_Attack2Q={0,8,8,13,23},Fh_Omatsu_Attack3Q={0,8,8,15,21},Fh_Omatsu_CriticalQ={0,7,7,14,23},Fh_Omatsu_Critical2Q={0,7,7,13,21},Fh_Omatsu_Critical3Q={0,5,5,10,19},Fh_SanadaYukimura_Hit={11,14,14},Fh_Oichi_Idle6Q={0,8,8,18,28},Fh_Oichi_Idle10Q={0,8,8,18,28},Fh_Oichi_AttackQ={0,7,7,13,20},Fh_Oichi_Attack3Q={0,3,3,12,20},Fh_KashinKoji_IdleG={0,8,8,12,24},Fh_KashinKoji_Idle6G={0,8,8,13,25},Fh_KashinKoji_Idle10G={0,7,7,9,21},Fh_KashinKoji_CastG={0,4,4,5,15},Fh_KashinKoji_AttackG={0,8,8,13,25},Fh_KashinKoji_Attack2G={0,8,8,11,24},Fh_KashinKoji_Attack3G={0,1,1,11,18},Fh_KashinKoji_CriticalG={0,7,7,11,24},Fh_KashinKoji_Critical2G={0,7,7,11,22},Fh_KashinKoji_Critical3G={0,7,7,10,22}}
 -- Clips the head-relative lift of the raised right hand (flowhmr_ue_retarget.py raise_right_hand) overshoots: 雜賀 SniperMode
 -- holds the gun overhead one-handed and the lift put the upper arm 22-24 degrees above the video's (143 vs 120, body 8 frames
 -- off); without it 11/12 frames pass and the body is off at 1 (協調者 A/B 2026-11-19, land/sniperab).

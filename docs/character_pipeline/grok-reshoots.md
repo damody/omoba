@@ -340,3 +340,24 @@ gun_attack 先用既有候選片改限制相機重跑（不拍）；三個技能
 | 12 | 10:03 | Fh_Oichi_Critical3Q | 6 | 7/21，轉身背對，身體不符 |
 
 結果：idle_2、idle_3、attack、attack_3 交付。4 秒 idle 兩次都拍成走路、cast 兩次都不能用，記已知限制，維持舊片。爆擊 3 支、Attack2Q 沒過，每招還剩 1 次可重拍（下一批）。
+
+### 阿松動作組第一批（術士，無武器，只判身體，上限 12 次，用了 10 次）
+
+參考圖：遊戲 FBX 在 Blender 渲染（`target/flowhmr/land/jmgrok/omatsu/pose_caster.py`，同阿市），正側面朝右、雙手垂在腹前、手掌塗紅右藍左。提示詞照阿市那批改人物描述，另加「全程雙膝伸直站好，不蹲」（舊片全是兩膝外開的深蹲，styles.STAND）。頸頭前屈照阿市的做法逐片設 SPINE_LEAN。
+
+| # | 時間 | 片名 | 秒數設定 | 結果 |
+|---|---|---|---|---|
+| 1 | 13:27 | Fh_Omatsu_Idle6Q（試拍） | 6 | 外觀照參考圖、站直；41/41 |
+| 2 | 13:28 | Fh_Omatsu_Idle10Q | 10 | 81/81 |
+| 3 | 13:29 | Fh_Omatsu_IdleQ | 6 | 站定沒走路；4 秒循環 42/42 |
+| 4 | 13:29 | Fh_Omatsu_CastQ | 6 | 18/21（第 21、33、39 格不連續），過 |
+| 5 | 13:30 | Fh_Omatsu_AttackQ | 6 | 7/13，第 24～36 格連續身體不符 |
+| 6 | 13:31 | Fh_Omatsu_Attack2Q | 6 | 11/13，第 9、12 格連續不符；命中格出手偏 76.9° |
+| 7 | 13:32 | Fh_Omatsu_Attack3Q | 6 | 13/13，命中格 6.3°，過 |
+| 8 | 13:33 | Fh_Omatsu_CriticalQ | 6 | 13/21，第 39～57 格連續不符；出手偏 121° |
+| 9 | 13:33 | Fh_Omatsu_Critical2Q | 6 | 18/21，第 36～42 格連續不符 |
+| 10 | 13:34 | Fh_Omatsu_Critical3Q | 6 | 19/21；出手偏 28.2°，加 face-turn −28 後 0.2°，過 |
+| 11 | 14:57 | Fh_Omatsu_AttackQ2（AttackQ 重拍） | 6 | 10/13，第 15～21 格連續不符；出手偏 19.9° |
+| 12 | 14:58 | Fh_Omatsu_Critical2Q2（Critical2Q 重拍） | 6 | 17/21，第 33、36 格連續不符 |
+
+結果：idle（IdleQ）、idle_2（Idle6Q）、idle_3（Idle10Q）、cast（CastQ）、attack_3（Attack3Q）、critical_3（Critical3Q，styles STRIKE_TURN_TRIM −28）交付。attack、attack_2、critical、critical_2 兩次都沒過，維持舊片（站姿合成），記已知限制。AttackQ、Critical2Q 已拍滿 2 次；Attack2Q、CriticalQ 各剩 1 次可重拍（下一批）。
