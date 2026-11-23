@@ -721,6 +721,7 @@
  "Fh_KojimaSadaoki_Critical2K": {"shaft": [[20, 38, 110, 255, 120, 255], [124, 146, 90, 255, 90, 255]], "tip": [148, 170, 110, 255, 110, 255], "edge_bands": [[20, 38, 110, 255, 120, 255], [124, 146, 90, 255, 90, 255]]},
  "Fh_KojimaSadaoki_Critical3K": {"shaft": [[20, 38, 110, 255, 120, 255], [124, 146, 90, 255, 90, 255]], "tip": [148, 170, 110, 255, 110, 255], "edge_bands": [[20, 38, 110, 255, 120, 255], [124, 146, 90, 255, 90, 255]]},
  "Fh_DateMasamune_GunFireBlastG5F": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_DateMasamune_GunFireBlastG5FT": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
  "Fh_DateMasamune_GunFireBlastG5bF": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
  "Fh_DateMasamune_GunTanegashimaG5F": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
  "Fh_DateMasamune_GunDashG6F": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
