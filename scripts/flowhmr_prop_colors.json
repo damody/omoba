@@ -389,6 +389,8 @@
  "Fh_SaikaMagoichi_Critical3": {"shaft": [30, 60, 80, 255, 40, 255], "tip": [140, 175, 120, 255, 60, 255]},
  "Fh_Nohime_IdleN": {"shaft": [6, 22, 165, 255, 90, 255], "tip": [85, 98, 80, 255, 195, 255]},
  "Fh_Nohime_IdleN#l": {"shaft": [30, 55, 80, 255, 80, 255], "tip": [150, 171, 70, 255, 120, 255]},
+ "Fh_Nohime_IdleN2": {"shaft": [55, 78, 100, 255, 100, 255], "tip": [145, 160, 70, 255, 150, 255]},
+ "Fh_Nohime_IdleN2#l": {"shaft": [22, 33, 110, 255, 170, 255], "tip": [145, 160, 70, 255, 150, 255]},
  "Fh_SaikaMagoichi_Cast": {
   "shaft": "green",
   "tip": [
