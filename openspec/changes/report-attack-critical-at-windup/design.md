@@ -33,3 +33,9 @@
 - bridge 投影：`critical` 為真時設 `ActionCriticalAttack`。
 
 揭露：敵方從前搖開始就會看到暴擊動作。這是使用者「改到攻擊開始」的直接效果；倍率和來源仍然不送。
+
+## 第三版（2026-11-24，第二版重錄仍沒播出）
+
+阿市大太刀的暴擊來自物品：命中時擲骰，中了就掛 `big_tachi_crit_ready`，下一次 `on_attack_windup` 用 `modify_attack` 加 `crit_multiplier`。這發生在 `handle_attack_phase_cue` 寫完計時之後，`modify_attack` 只改了 `AttackRecords`，所以傷害有暴擊，`AttackVisualState` 卻是一般攻擊。
+
+修法：`modify_attack` 帶 `crit_multiplier` 時，也把同一次攻擊（`attack_seq` 相同）的 `TAttack.animation_timing.critical` 設成真；只帶 `cannot_miss`、`is_orb` 的封包不動這個旗標。測試 `a_windup_crit_packet_shows_on_the_attacks_timing`。

@@ -4,4 +4,6 @@
 - [x] 4. 經 `land_to_live` 放回，build-only、HBFF
 - [ ] 5. 實機錄一支有暴擊被動的普攻，確認 critical 槽播出、看接點（第一版沒播出：實機只讀 AttackVisualState）
 - [x] 6. 第二版：AttackAnimationTiming／AttackVisualState（AVS3）帶 critical，bridge 投影 ActionCriticalAttack；land、測試、build-only、HBFF
-- [ ] 7. 重錄確認
+- [x] 7. 第二版重錄：仍沒播出（大太刀的暴擊經 modify_attack 加上，沒同步到計時）
+- [x] 8. 第三版：modify_attack 的暴擊同步到 AttackAnimationTiming.critical；land 0257b81f、測試、build-only、HBFF
+- [ ] 9. 第三版重錄確認
