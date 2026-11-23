@@ -524,3 +524,18 @@ walk 用大谷那套「跑步機大步跑」提示詞；伊達技能槽改原地
 | 1 | 11-24 02:57 | Fh_TokugawaIeyasu_Attack2T2（attack_2 重拍：刀不舉過肩、腰胸高度橫揮） | 6 | 相機審查 CONSTRAIN 加 CAM_CONSTRAINED；13/13，最大差 8.1°；偏轉 +41°（從 idle 切進轉約 43°），玉子同意，過 |
 
 結果：attack_2 交付（綁定 9608ac2e，玉子 land；omfue 85744ebc；lhcmp 37/37 格最大 0.007 cm／0.027°；HBFF 快照 target/ue-run/b2284720850e075b，HeroBodyFacesFront、NativeHeroEquipment、AttackClipVariants 都 Success，attack_2 取樣 72 筆；影片 target/驗收影片/武器動補/德川家康_Attack2T2.mp4）。Grok 實際揮成由下往上的斜撩，和 Attack3T 看起來相近，記已知差異。
+
+### 山縣昌景動作組（B 11-24「先試 idle 1 支，過了再拍其他槽；每槽最多 2 次」）
+
+參考圖鎧甲改灰色，避開紅手套色帶（檢查器固定把 H≤8／≥172 當紅手套）；遊戲模型不變，提示詞加「鎧甲全程維持參考圖的灰色」。提示詞由德川過關的同槽片改人物。私人資料夾 `target/flowhmr/land/jmgrok/yamagata/`、`runs/Fh_YamagataMasakage_*`。
+
+| # | 時間 | 片名 | 秒 | 結果 |
+|---|---|---|---|---|
+| 1 | 11-24 03:01 | Fh_YamagataMasakage_IdleT（idle） | 6 | 相機 OK；40/40、最大 3.8°，玉子同意，過 |
+| 2 | 11-24 03:07 | Fh_YamagataMasakage_CastT（cast：左手推掌） | 6 | 相機 CHECK 加 CAM_CONSTRAINED；原片推完撐很久，取第 12～155 格 2 倍速，推掌 0.3～0.55 秒；25/25、最大 6.7°，玉子同意，過 |
+| 3 | 11-24 03:15 | Fh_YamagataMasakage_Idle6T（idle_2） | 6 | 開頭鏡頭推近，相機 CONSTRAIN 加 CAM_CONSTRAINED（內插 slerp 105、held 53）；41/41、未確認 3 格（102、108、111），玉子目視放行 |
+| 4 | 11-24 03:28 | Fh_YamagataMasakage_Idle10T（idle_3） | 10 | 相機 CHECK 加 CAM_CONSTRAINED；81/81、最大 4.5° |
+| 5 | 11-24 03:29 | Fh_YamagataMasakage_AttackT（attack：直刺） | 6 | Grok 跨弓步、刀先轉一圈舉到臉前才刺；自動出刀格抓到停住段（91.5）偏轉 +120°，--retime-key 36 後偏轉 +76°、11/13（第 6 格差 42.4°），不過 |
+| 6 | 11-24 03:38 | Fh_YamagataMasakage_AttackT2（attack 重拍：雙腳並站、開頭不轉刀不舉刀） | 6 | 雙腳並站、直接刺出；相機 CHECK |
+
+結果：idle、cast 交付（綁定 f33b77a7，玉子 land；omfue f861dd55；lhcmp IdleT 120/120、CastT 73/73，最大 0.01 cm／0.04°；HBFF 快照 target/ue-run/34dfa1121367d8c2 三項 Success；影片 target/驗收影片/武器動補/山縣昌景_{IdleT,CastT}.mp4）。共用 flowhmr_side_by_side.py 對只用 --speed 的片原片取錯格（first+k 沒乘 source_step），B 在 366d989a 修好；交付影片用修好的共用版產生。
