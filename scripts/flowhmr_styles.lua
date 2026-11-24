@@ -298,6 +298,7 @@ M.FACE_RAMP_START={
   Fh_SanadaYukimura_Critical2Y={start=-82.2,['end']='contact',end_back=0},
   Fh_SasakiKojiro_DreamMist={start=-17.4},
   Fh_TokugawaIeyasu_CastT={start=46.4},
+  Fh_YamagataMasakage_Critical3T3={start=-0.7},
   Fh_YamagataMasakage_CriticalT2={start=-0.7},
 }
 M.CAM_LEVEL={Fh_DateMasamune_IdleK2=true,Fh_DateMasamune_Idle6K=true,Fh_KojimaSadaoki_Idle10K2=true,Fh_KojimaSadaoki_IdleK=true,Fh_MurakamiYoshikiyo_Idle10K=true}
