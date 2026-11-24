@@ -87,6 +87,19 @@ parser.add_argument('--face-ramp', type=float, default=0.0,
                          'does) and turns during the wind-up (阿市 CriticalQ2 2026-11-24: turned 76 degrees from the first '
                          'frame, the idle snapped 88 degrees into it). Full by 3 frames before the face frame; stretched '
                          'earlier when the peak turn would pass 360 degrees a second. Off (0) by default.')
+parser.add_argument('--face-ramp-start', type=float, default=None,
+                    help='DEGREES (with --face-frame): the strike turn eases in from the first frame instead, starting where '
+                         'the baked hips face DEGREES off the front (OmBodyFacingTests hip yaw; the idle hips, so the idle '
+                         'blends into the attack without a snap) and reaching the full turn by 3 frames before the face '
+                         'frame (巡檢 2026-11-24: 真田 Attack2 started 141 degrees off its idle, 雜賀 Attack3 83). '
+                         'The face frame and everything after it are as without it. Off by default.')
+parser.add_argument('--face-ramp-share', type=float, default=1.0,
+                    help='with --face-ramp-start: how much of the way from the full turn to the idle the first frame goes '
+                         '(1: onto the idle, 0.5: halfway, the rest left to the game blend; 0: no ramp). Default 1.')
+parser.add_argument('--face-ramp-end', choices=('contact', 'impact'), default='contact',
+                    help='with --face-ramp-start: where the turn is full, 3 frames before the --face-frame (contact: the '
+                         "game's hit, impact + 0.2 s for attacks and criticals; melee) or before the retime's impact when that "
+                         'comes first (impact: a gun or a bow lets go at the impact; 巡檢 2026-11-24).')
 args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:])
 ARM_ABDUCT = None
 if args.arm_abduct:
@@ -681,7 +694,28 @@ if abs(args.face_turn) > 1e-6:
     turn_report = {'turned_deg': round(args.face_turn, 1)}
     print(f'OM_FLOWHMR face turn: {args.face_turn:+.0f} deg')
 ramp_report = None
-if args.face_ramp > 0 and args.face_frame is not None and abs(facing - facing_hips) > 1e-6:
+if args.face_ramp_start is not None and args.face_frame is not None:
+    # The facing at the first frame that puts the baked hips DEGREES off the front: body_front is where the hips face
+    # under no turn, and facing turns it onto heading(library_front) (as the --face-frame facing above).
+    front0 = body_front(smpl_world(first))
+    start_facing = heading(library_front) - heading(front0) + radians(args.face_ramp_start) if front0.length > 1e-6 else facing
+    delta_deg = args.face_ramp_share * degrees((facing - start_facing + pi) % (2 * pi) - pi)
+    facing_hips = facing - radians(delta_deg)
+    # Full by 3 frames before the blow: the face frame, or the retime's impact when that comes first (火槍組 2026-11-24:
+    # 雜賀 Attack3 fires at its retime key 61 while faced at 67; ramping to the face frame left the shot 12 degrees short).
+    hit_k = face_at
+    if retime_report and args.face_ramp_end == 'impact':
+        hit_k = min(hit_k, int(round(retime_report['impact_s'] * FPS)) - first)
+    end_k = max(0, hit_k - 3)
+    RAMP = {'from': 0, 'to': end_k} if end_k > 0 else None
+    peak = 1.5 * abs(delta_deg) * FPS / end_k if end_k > 0 else None
+    if RAMP:
+        bake_pass(None)
+    ramp_report = {'turned_deg': round(delta_deg, 1), 'from_frame': 0, 'to_frame': end_k, 'start_hips_deg': args.face_ramp_start, 'hit_frame': hit_k, 'end': args.face_ramp_end, 'share': args.face_ramp_share,
+                   'seconds': round(end_k / FPS, 3), 'peak_deg_per_s': round(peak, 1) if peak else None}
+    print(f'OM_FLOWHMR face ramp start: hips {args.face_ramp_start:+.0f} deg at the first frame, {delta_deg:+.0f} deg '
+          f'over frames 0-{end_k} (peak {peak if peak else 0:.0f} deg/s)')
+elif args.face_ramp > 0 and args.face_frame is not None and abs(facing - facing_hips) > 1e-6:
     delta_deg = degrees((facing - facing_hips + pi) % (2 * pi) - pi)
     facing = facing_hips + radians(delta_deg)
     end_k = max(0, face_at - 3)
