@@ -290,6 +290,7 @@ gun_attack 先用既有候選片改限制相機重跑（不拍）；三個技能
 | 7 | 08:13 | Fh_KojimaSadaoki_CriticalK | 6 | 10/21，失敗 10 格、刃面滾轉跳動 |
 | 8 | 08:13 | Fh_KojimaSadaoki_Critical2K | 6 | 19/21，軟格 12 格 |
 | 9 | 08:14 | Fh_KojimaSadaoki_Critical3K | 6 | 19/21，軟格 9 格 |
+| 10 | 11-24 09:52 | Fh_KojimaSadaoki_Idle10K2（idle_3 第 2 次、最後一次；左手改在身體外側握拳張開，不再敲胸） | 10 | 舊 Idle10K 現行流程重 bake 仍 68/81（左拳敲胸擋住右臂，第 213～237 格握斧手認成左手）。新片限制相機＋水平相機 81/81、每個視角都過、身體 0 格、最大差 9.2°、抖動最大 1.31°；只開限制相機時每個視角都過僅 4 格。頭尾融入 IdleK@57。styles CAM_CONSTRAINED 686c3f13、CAM_LEVEL dd199388（巡檢同意）；玉子放行；lhcmp 301/301（0.007 cm／0.027°）；omfue 7a592866、綁定 17483d56（玉子 land）、OmGenerated 13b2531a；HBFF 三項 Success（快照 3cae0f77f27e414c）；gitlink 484c7f59。**交付** |
 
 相機：9 支 FlowHMR 推算俯角 −28°～+40°（原片是腰高水平拍），全部改限制相機（styles CAM_CONSTRAINED）。以前私人第一段的相機審查讀錯資料夾，從沒套用限制相機，已修。
 
