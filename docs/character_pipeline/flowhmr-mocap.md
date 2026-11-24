@@ -380,7 +380,7 @@ FBX 匯出不是決定性的：同一份動作、同樣參數 bake 兩次，檔�
 - 槍、弓在 retime impact 就放手（開槍、放箭），轉完的時間點以 impact 為準（雜賀 Attack3：開槍在 retime-key 第 61 格，face-frame 第 67 格）。
 - **起手對齊 idle：`--face-ramp-start`**（B 2026-11-24，巡檢核准；玉子選定為遠程預設）：
   - 起因：出手用的轉角（face_strike、face_weapon、face_turn，含 STRIKE_TURN_TRIM／POLE_TURN_TRIM）原本整支片一起套用，連起手和用 `--start-pose` 融入的 idle 那幾格也被轉了，idle 一接上就跳（真田 Attack2 起手差 141°、雜賀 Attack3 −83°、服部 Attack2S +72°）。現有 `--face-ramp` 的起點是「出手格髖部對正、不加轉角」的朝向，對不到 idle。
-  - `--face-ramp-start DEG`（搭配 `--face-frame`）：第 0 格烘焙後髖部朝 DEG（和 HBFF hip 同一套量法，填該英雄 idle 的髖角），用 smoothstep 轉到終點，之後的朝向和不加時完全一樣。轉的方向取最短的一邊。
+  - `--face-ramp-start DEG`（搭配 `--face-frame`）：第 0 格烘焙後髖部朝 DEG（和 HBFF hip 同一套量法，填該英雄 idle 的髖角），用 smoothstep 轉到終點，終點格之後的朝向和不加時完全一樣。轉的方向取最短的一邊。近戰（end contact）的 retime impact 格落在漸變中段，還沒轉完（真田 Attack2 C 案比現行少 16°），這是預期行為，命中和 HBFF 都看 contact。
   - `--face-ramp-end contact|impact`：終點在 face-frame 前 3 格（contact，預設，近戰），或 face-frame 和 retime impact 取較早者的前 3 格（impact，槍、弓）。
   - `--face-ramp-share S`：第 0 格只往 idle 轉 S 的比例（預設 1），剩下交給遊戲混合。
   - baked json 的 `face_ramp` 記 start_hips_deg、turned_deg、hit_frame、end、share、峰值角速度。
