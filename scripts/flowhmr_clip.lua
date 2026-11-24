@@ -734,8 +734,13 @@ function steps.retarget(name)
     local lines=assert(idle_rt.two_hand_lines_final or idle_rt.two_hand_lines,name..': START_AIM_BLEND: '..idle..' has no two-handed line')
     local key=math.tointeger(tonumber(at))-idle_report.first
     local line=assert(lines[key+1],name..': START_AIM_BLEND: '..idle..' has no key '..key)
-    plan.start_aim={line=line,frames=st.frames}
-    print(('flowhmr retarget: start aim from %s key %d (%.5f,%.5f,%.5f) over %d frames'):format(idle,key,line[1],line[2],line[3],st.frames))
+    -- The idle's shoulder line heading at that key (hero_aim_yaw_deg, component space): the retarget turns the idle's line
+    -- by this clip's own heading at key 0 less it, so two clips baked to different fronts still meet (長槍組 2026-11-24,
+    -- 本多 Rouse: the idle's front 168.5 degrees off the clip's, the idle's line came in on the other side; 巡檢核准).
+    local yaws=type(idle_rt.hero_aim_yaw_deg)=='table'and idle_rt.hero_aim_yaw_deg.shoulders or nil
+    local yaw=assert(type(yaws)=='table'and tonumber(yaws[key+1]),name..': START_AIM_BLEND: '..idle..' has no hero_aim_yaw_deg.shoulders at key '..key..' (retarget it again)')
+    plan.start_aim={line=line,frames=st.frames,idle_yaw=yaw}
+    print(('flowhmr retarget: start aim from %s key %d (%.5f,%.5f,%.5f), shoulders %.1f deg, over %d frames'):format(idle,key,line[1],line[2],line[3],yaw,st.frames))
   end
   -- One-handed weapon_aim's wrist share by clip (styles.AIM_ARM: 'split50'; flowhmr_ue_retarget.py aim_arm), else 'elbow'.
   if plan.weapon and(styles_.AIM_ARM or{})[name]then plan.aim_arm=styles_.AIM_ARM[name]end

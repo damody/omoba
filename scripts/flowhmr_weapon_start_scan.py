@@ -18,6 +18,9 @@
 # Last, the ability slots (ability_*, 巡檢 2026-11-24, 本多 Rouse: the spear stood up for a frame and fell back, 190 degrees
 # read at the hips): the same idle-end angle at the slot's start, listed apart so the rows above stay as they were. An
 # ability with a cast time plays the cast slot first, so its start may follow the cast, not the idle.
+# Then every row above again with the idle's line turned about the vertical by the two clips' shoulder headings
+# (hero_aim_yaw_deg; 巡檢 2026-11-24, 本多 Rouse: baked to a front 168.5 degrees off the idle's, its 158.9 mostly that): the
+# component-space angle reads high where the two clips face apart; this column takes the heading out. List only.
 #
 #   target/flowhmr/venv/Scripts/python.exe -I scripts/flowhmr_weapon_start_scan.py [--limit 30] [--hero NAME] [--out FILE]
 import argparse
@@ -75,6 +78,35 @@ def newer_than_game(path, hero, clip):
 
 over, under, skipped, chain = [], [], [], []
 ab_rows, ab_skipped = [], []
+turned = []
+
+
+def shoulders_of(clip, hero):
+    path = os.path.join(WORK, 'retargeted', f'{clip}-{hero}.json')
+    try:
+        y = (json.load(open(path, encoding='utf-8')).get('hero_aim_yaw_deg') or {}).get('shoulders')
+    except (OSError, ValueError):
+        return None
+    return y if isinstance(y, list) and y else None
+
+
+def turned_angle(idle_line, idle_yaw, line, yaw):
+    # The idle's line turned about the vertical by yaw - idle_yaw (degrees), against the clip's line.
+    t = math.radians(yaw - idle_yaw)
+    c, s_ = math.cos(t), math.sin(t)
+    return angle((idle_line[0] * c - idle_line[1] * s_, idle_line[0] * s_ + idle_line[1] * c, idle_line[2]), line)
+
+
+def add_turned(hero, slot, clip, idle_clip, idle_lines, lines, k):
+    yi, yc = shoulders_of(idle_clip, hero), shoulders_of(clip, hero)
+    if not yi or not yc:
+        turned.append((-1.0, f'{hero:20s} {slot:32s} {clip:36s} no hero_aim_yaw_deg (an older retarget)'))
+        return
+    ki = min(len(yi) - 1, len(idle_lines) - 1)
+    kc = min(len(yc) - 1, k)
+    d = turned_angle(idle_lines[-1], float(yi[ki]), lines[k], float(yc[kc]))
+    turned.append((d, f'{hero:20s} {slot:32s} {clip:36s} key {k:3d} | headings {float(yi[ki]):7.1f} -> {float(yc[kc]):7.1f} deg, '
+                      f'idle end turned {d:5.1f} deg (line only {min(d, 180.0 - d):5.1f})'))
 for hero in sorted(slots):
     if a.hero and hero != a.hero:
         continue
@@ -100,6 +132,7 @@ for hero in sorted(slots):
             note = ' [retarget json newer than the game clip]' if (newer_than_game(path, hero, clip) or newer_than_game(idle_path, hero, idle_clip)) else ''
             ab_rows.append((end, f'{hero:20s} {slot:32s} {clip:36s} start {start:.2f} s (key {k:3d}) | idle end {end:5.1f} deg '
                                  f'(line only {min(end, 180.0 - end):5.1f}), nearest idle key {best:5.1f} deg{note}'))
+            add_turned(hero, slot, clip, idle_clip, idle_lines, lines, k)
             continue
         if not SLOT.match(slot):
             continue
@@ -120,6 +153,7 @@ for hero in sorted(slots):
         row = (end, f'{hero:20s} {slot:12s} {clip:36s} start {start:.2f} s (key {k:3d}) | idle end {end:5.1f} deg '
                     f'(line only {line_only:5.1f}), nearest idle key {best:5.1f} deg' + (f'  [{"; ".join(note)}]' if note else ''))
         (over if end > a.limit else under).append(row)
+        add_turned(hero, slot, clip, idle_clip, idle_lines, lines, k)
 
 # Attack into attack (巡檢 2026-11-24): the previous attack's last played key (EndSeconds, 0 = the whole clip) against the
 # next one's start key, round the three attack slots in the game's order.
@@ -158,6 +192,8 @@ out.append(f'ability slots from the idle (list only; an ability with a cast time
 out += [('* ' if d > a.limit else '  ') + r for d, r in sorted(ab_rows, reverse=True)]
 out.append('ability slots not measured:')
 out += ['  ' + s for s in ab_skipped]
+out.append(f'the idle end turned by the shoulder headings (idle end key -> the slot start key; list only), over {a.limit:g} deg marked *:')
+out += [('* ' if d > a.limit else '  ') + r for d, r in sorted(turned, reverse=True)]
 text_out = '\n'.join(out) + '\n'
 if a.out:
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)

@@ -752,6 +752,14 @@ def hero_aim(anim, aim):
                 want = v_norm(v_add(v_add(v_mul(rl, hd[j][0]), v_mul(zl, hd[j][1])), v_mul(fl, hd[j][2])))
         if sa_line and i < sa_n:
             if sa_loc is None:
+                # Turned about the vertical by this clip's shoulder heading at key 0 less the idle's at the start pose
+                # (sa['idle_yaw']): a clip baked to another front than the idle (本多 Rouse, 168.5 degrees) gets the
+                # idle's line on its own side. 0.5 degrees for 村上 CastJ5R.
+                if sa.get('idle_yaw') is not None:
+                    tz = math.radians(math.degrees(math.atan2(right[1], right[0])) - float(sa['idle_yaw']))
+                    cz, sz = math.cos(tz), math.sin(tz)
+                    sa_line = (sa_line[0] * cz - sa_line[1] * sz, sa_line[0] * sz + sa_line[1] * cz, sa_line[2])
+                    result['start_aim_turn_deg'] = round(math.degrees(tz), 2)
                 sa_loc = (v_dot(sa_line, right), v_dot(sa_line, up), v_dot(sa_line, fwd))
             li = v_norm(v_add(v_add(v_mul(right, sa_loc[0]), v_mul(up, sa_loc[1])), v_mul(fwd, sa_loc[2])))
             tt = i / sa_n
