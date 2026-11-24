@@ -296,10 +296,17 @@ function steps.verify_ue(names)
 end
 
 -- Unit-scale centimeter copies for the scratch project (scripts/flowhmr_normalize_rig.py explains why).
+-- A normalized copy is reused only when <out>.src names this very source (its path and time) and the copy's own time
+-- (B 2026-11-24, 巡檢): a private trial's retarget (its own clip.lua copy, OM_TRIAL_BAKED) wrote rigs/clips/<name>.fbx from
+-- the trial's bake, newer than the shared bake, and a later shared retarget took it as fresh (真田 Attack2, 本多 Critical3).
+-- A copy without the record, or written over since, is normalized again.
 local function normalized(source,out,kind)
-  local fresh=p.is_file(out)and p.attributes(out).modification>=p.attributes(source).modification
+  local function stamp_of() return table.concat({p.absolute(source,b.root),tostring(p.attributes(source).modification),kind,
+    tostring(p.attributes(out).modification)},'|') end
+  local rec=out..'.src'
+  local fresh=p.is_file(out)and p.is_file(rec)and p.read(rec)==stamp_of()
     and p.attributes(out).modification>=p.attributes(p.join(b.root,'scripts/flowhmr_normalize_rig.py')).modification
-  if not fresh then p.mkdir_p(p.parent(out));run_blender('flowhmr_normalize_rig.py',{source,out,kind},'normalize '..out)end
+  if not fresh then p.mkdir_p(p.parent(out));run_blender('flowhmr_normalize_rig.py',{source,out,kind},'normalize '..out);p.write(rec,stamp_of(),true)end
   return out
 end
 
@@ -582,7 +589,9 @@ function steps.retarget(name)
   local plan={mode='retarget',tag='r'..stamp(),hero=hero,frames=frames,clip=name,
     library_fbx=normalized(LIBRARY,p.join(rigs,'animation_library.fbx'),'mesh'),
     hero_fbx=hero_fbx_option(hero,rigs),
-    clip_fbx=normalized(baked,p.join(rigs,'clips',name..'.fbx'),'clip'),weapon=weapon_spec(hero),
+    -- A private trial (OM_TRIAL_BAKED set) normalizes into its own folder, never the shared rigs/clips (巡檢 2026-11-24).
+    clip_fbx=normalized(baked,os.getenv('OM_TRIAL_BAKED')and p.join(os.getenv('OM_TRIAL_BAKED'),'rigs_clips',name..'.fbx')
+      or p.join(rigs,'clips',name..'.fbx'),'clip'),weapon=weapon_spec(hero),
     -- A loop's last frame runs into its first: the two-handed fix smooths across that seam.
     loop=report.loop and true or nil}
   -- The prop's measured axis: the two-handed fix blends it in; a one-handed weapon (any hand, a bow) takes it exactly per
