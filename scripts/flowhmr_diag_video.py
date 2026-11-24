@@ -32,7 +32,7 @@ ap.add_argument('--title', default='')
 ap.add_argument('--mirror-source', action='store_true')
 a = ap.parse_args()
 
-FONT_PATH = 'C:/Windows/Fonts/msjh.ttc'
+FONT_PATH = os.path.join(os.environ.get('WINDIR') or os.environ.get('SystemRoot', ''), 'Fonts', 'msjh.ttc')
 
 
 def font(size):

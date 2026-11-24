@@ -17,7 +17,8 @@ import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-ROOT = 'D:/omoba'
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # the repo root (this file is scripts/...)
+FONT_PATH = os.path.join(os.environ.get('WINDIR') or os.environ.get('SystemRoot', ''), 'Fonts', 'msjh.ttc')
 WORK = os.path.join(ROOT, 'target', 'flowhmr')
 ap = argparse.ArgumentParser()
 ap.add_argument('--name', required=True)
@@ -148,7 +149,7 @@ else:
         subprocess.run([os.path.join(ROOT, 'tools', 'lua', 'lua.exe'), 'scripts/flowhmr_clip.lua', 'diag', '--name', a.name,
                         '--hero', a.hero, '--drawn-weapon', '--diag-root', drawn_root]
                        + (['--weapon-set', wset] if wset else [])
-                       + ['--out', os.path.join(drawn_root, f'{a.name}-{a.hero}.mp4'), '--ue-root', 'D:/UE5.8_Omoba',
+                       + ['--out', os.path.join(drawn_root, f'{a.name}-{a.hero}.mp4'),
                           '--wait-live-lock', '3600'], cwd=ROOT, check=True)
 n = baked['frames']
 checks = {}
@@ -156,8 +157,8 @@ if a.check and os.path.isfile(a.check):
     for row in json.load(open(a.check, encoding='utf-8')).get('rows', []):
         checks[int(row['clip_frame'])] = row
 try:
-    font = ImageFont.truetype('C:/Windows/Fonts/msjh.ttc', 26)
-    small = ImageFont.truetype('C:/Windows/Fonts/msjh.ttc', 22)
+    font = ImageFont.truetype(FONT_PATH, 26)
+    small = ImageFont.truetype(FONT_PATH, 22)
 except OSError:
     font = small = ImageFont.load_default()
 manual = {int(k): v for k, v in json.load(open(a.manual, encoding='utf-8')).items()} if a.manual else {}
