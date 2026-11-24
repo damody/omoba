@@ -940,6 +940,8 @@ function steps.add_to_game()
   -- imported without grip data (two_hand / weapon_aim) and its retarget json is not read (katana2h 2026-11-24: 淺井's game
   -- clips were imported from an older bake, their json no longer fits today's shared bake, 73 lines for 67 keys; 巡檢核准).
   local delivering={};for _,clip in ipairs(deliver or{})do delivering[clip]=true end
+  local allow_stale={};for clip in(options['--allow-stale-rt']or''):gmatch('[^,]+')do
+    assert(delivering[clip],'--allow-stale-rt '..clip..' is not in --deliver');allow_stale[clip]=true end
   local omfue_repo=p.join(b.root,'omfue')
   local scope_paths=scope_lib.scope(hero,names)
   local dirty_before=not plan_only and scope_lib.dirty(omfue_repo,scope_paths)or{}
@@ -956,6 +958,25 @@ function steps.add_to_game()
     wanted[clip]=true;added[#added+1]={name=clip,fbx=fbx}
     local placeholder=deliver~=nil and not delivering[clip]
     if placeholder then print('flowhmr add-to-game: '..clip..' not delivered: placeholder without grip data, put back after')end
+    -- A delivered clip's retarget older than its bake is a retarget of an earlier take (玉子 2026-11-24: Inahime CastB c4 read
+    -- the shared retargeted json of 08:08, baked 17:40, and went in with the old bow). mtimes only (cp -p keeps the old one,
+    -- git checkout sets now), so only --deliver clips are checked, and --allow-stale-rt Fh_A[,Fh_B] lets one through by name,
+    -- logged (巡檢 2026-11-24).
+    if deliver~=nil and not placeholder then
+      local rt=p.join(retarget_dir(),clip..'-'..hero..'.json')
+      if p.is_file(rt)then
+        local rt_t=p.attributes(rt).modification
+        for _,src in ipairs({fbx,p.join(WORK,'baked',clip..'.json')})do
+          if p.is_file(src)and p.attributes(src).modification>rt_t+1 then
+            local why=('%s: retarget %s (%s) is older than %s (%s)'):format(clip,rt,os.date('%Y-%m-%d %H:%M:%S',rt_t),
+              src,os.date('%Y-%m-%d %H:%M:%S',p.attributes(src).modification))
+            if allow_stale[clip]then print('flowhmr add-to-game: --allow-stale-rt '..why)
+            else error(why..'; retarget it again, or --allow-stale-rt '..clip..' if this retarget is the one to deliver')end
+            break
+          end
+        end
+      end
+    end
     -- --two-hand: the commandlet puts the left hand on the weapon's shaft (OmTwoHandGrip, needs the omfue build that has
     -- it; docs/character_pipeline/flowhmr-mocap.md 9.8). Off by default: clips go in exactly as before.
     -- A clip with a weapon in each hand (styles.OFFHAND) is never gripped two-handed: the other hand holds its own.

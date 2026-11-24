@@ -457,6 +457,11 @@ FBX 匯出不是決定性的：同一份動作、同樣參數 bake 兩次，檔�
     - 握把資料只套在各片自己的 AnimSequence 上（OmCharacterRetargetCommandlet RetargetAddedClips，只存輸出的片）。英雄資料夾裡只有逐片的 uasset，沒有英雄層級的資產會因為佔位片而改變。
     - 跑完自動檢查：放回之後，英雄資料夾和 `--clips` 的 library 檔中，不屬於 `--deliver`、開跑前也沒有改動的檔案，只要和 HEAD 不同就報錯（exit 1），這時不要 commit。
     - 回歸：只出計畫的模式下，不帶 `--deliver` 和全部 `--deliver` 的計畫和舊版逐項相同。實跑雜賀 20 支全部 `--deliver`（20:57）：39 個 uasset 都重新匯入重新存檔，所以 bytes 不同；但 lhcmp 對 HEAD 逐 key 比 7 根骨頭，全部 0 cm、0°。所以驗收寫成「全部 `--deliver` 實跑，lhcmp 對 HEAD 為 0」，不用逐 byte（只要重新匯入就不可能逐 byte 相同）。部分交付的第一次實測是淺井 Critical3。
+  - **add-to-game 擋舊 retarget**（巡檢 2026-11-24，玉子稻姬 CastB）：
+    - 起因：玉子沒設 RT_DIR，CastB 的 add-to-game 讀到共用 retargeted 裡 08:08 的舊 json（baked 是 17:40），匯入的仍是舊弓向，lhcmp 卻照樣通過。C2（7656a83c）也是這樣進遊戲的。
+    - 現在 `--deliver` 的片，retarget json 比 baked fbx 或 json 舊時直接報錯，訊息印出兩邊的路徑和時間。確定要交付這份 retarget 時，用 `--allow-stale-rt Fh_A[,Fh_B]` 逐片放行，放行會印進 log。
+    - 只比 mtime，所以只檢查 `--deliver` 的片：cp -p 會保留舊時間，git checkout 會把時間改成現在，佔位片本來就不讀 json。只改 styles、baked 沒變時抓不到。輸入指紋版（retarget json 記下 baked sha 和該片的 styles 項）記在 B-todo，暫不做。
+    - 11-24 掃描結果：445 份裡有 34 份比 baked 舊，清單在共用筆記 B-stale-retarget-scan.txt。借用 Fh_AsaiNagamasa_Idle 的英雄，如果要交付，要附新舊並排和 HBFF facing：共用 baked 是 11-18 重 bake 的，遊戲現行版是 11-16。
 
 ## 7. 已知限制
 
