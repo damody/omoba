@@ -5,10 +5,12 @@
 --   ... --first-frame still.png   animate this image instead of generating one (every action of a hero starts from
 --   its idle's first frame: the same person in the same combat stance, flowhmr_hero_set.lua)
 --   ... --tool reference --first-frame still.png --seconds 1..15 [--last-frame still.png] [--keyframe 1.33=pose.png[,2=b.png]]
---       [--aspect-ratio 16:9]   reference_to_video instead of image_to_video (巡檢 2026-11-24): image_to_video only makes
+--       [--aspect-ratio W:H]   reference_to_video instead of image_to_video (巡檢 2026-11-24): image_to_video only makes
 --       6 or 10 s and Grok spreads a 2 s attack over all of it (玉子 CritPowerT released at 4.0 s). reference_to_video takes
 --       1-15 s and pins exact frames: the first, the last (the idle stance again, so the clip ends back in it) and up to 4
 --       inside, which Grok snaps to a 1/3 s grid. Without --tool the image_to_video instruction is unchanged.
+--       --aspect-ratio defaults to the first frame's own (its PNG/JPEG size, nearest of Grok's ratios): a 16:9 video of a
+--       4:3 still enlarged the person and cut the bow's top tip off (玉子 DownB 2026-11-24).
 --   ... --edit-image still.png --prompt "add ..." --out edited.png   one image_edit, no video (a wooden training dummy
 --   added to the idle's first frame, the start of every attack: 使用者 2026-11-10 攻擊要打木頭人，不要像表演)
 --
@@ -82,9 +84,30 @@ end
 
 local first_frame,steps=options['--first-frame'],nil
 local pinned
+-- Width and height of a PNG or JPEG, or nil.
+local function image_size(file)
+  local f=assert(io.open(file,'rb'));local data=f:read(65536);f:close()
+  if data:sub(1,8)=='\137PNG\r\n\26\n' then return string.unpack('>I4I4',data,17)end
+  if data:sub(1,2)=='\255\216' then
+    local i=3
+    while i+8<=#data do
+      local marker,len=data:byte(i+1),string.unpack('>I2',data,i+2)
+      if marker>=0xC0 and marker<=0xC3 then local h,w=string.unpack('>I2I2',data,i+5);return w,h end
+      i=i+2+len
+    end
+  end
+end
+local RATIOS={{'16:9',16/9},{'4:3',4/3},{'3:2',3/2},{'1:1',1},{'2:3',2/3},{'3:4',3/4},{'9:16',9/16}}
+local function aspect_of(file)
+  local w,h=image_size(file);assert(w and h and h>0,'cannot read the size of '..file..'; pass --aspect-ratio')
+  local best,gap
+  for _,r in ipairs(RATIOS)do local d=math.abs(math.log((w/h)/r[2]));if not gap or d<gap then best,gap=r[1],d end end
+  return best
+end
 if tool=='reference' then
   local shown;first_frame,shown=staged(first_frame,'first')
-  pinned={first_frame=first_frame}
+  local aspect=options['--aspect-ratio']or aspect_of(first_frame)
+  pinned={first_frame=first_frame,aspect_ratio=aspect}
   local args={('first_frame %s'):format(shown)}
   local keys={}
   for item in (options['--keyframe']or''):gmatch('[^,]+')do
@@ -101,7 +124,7 @@ if tool=='reference' then
   steps={'Make one video and nothing else. Use only this tool:',
     ('1) reference_to_video with %s, no images and no voices, aspect_ratio %s, duration %s, resolution_name %s, and a prompt '
       ..'describing the motion below. The pinned frames are exact frames of this video: the same person, clothes, prop, pose and camera.')
-      :format(table.concat(args,', '),options['--aspect-ratio']or'16:9',seconds,resolution)}
+      :format(table.concat(args,', '),aspect,seconds,resolution)}
 elseif first_frame then
   local shown;first_frame,shown=staged(first_frame,'first')
   steps={'Make one video and nothing else. Use only this tool:',
