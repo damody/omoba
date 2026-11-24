@@ -411,7 +411,7 @@ FBX 匯出不是決定性的：同一份動作、同樣參數 bake 兩次，檔�
     - 驗收：片內相鄰 key 的武器線差 ≤25°；逐格檢查不比現行差；用 --deliver 匯入；批次 HBFF 通過後才 bump gitlink。
     - 25° 例外清單（原片目視確認動作本來就這麼快，才可以列入）：
       - Death 片：倒地時本來就轉得快，雜賀、淺井 Death 先不動。
-      - 佐佐木 Attack2，原片第 86～89 格（後拉時刀從頭後方甩到水平，三格約轉 110°）：第 88 格加手標，把擠在 88→89 一格的轉動平均分到三格，每格仍約 35～40°。只限這一段，其他 key 照 25°。
+      - 佐佐木 Attack2，原片第 86～89 格（後拉時刀從頭後方甩到水平，三格約轉 110°）：只限這一段，其他 key 照 25°。第 88 格手標試過（--one-hand，oh88）：片內最大步長 64→37°，但手標延續到第 87 格，把刀尖翻成朝左下（原片第 87 格刀身短、朝左上），第 15 格差 4.7→23.3°。所以不 commit，Attack2 維持遊戲現行版。
   - **試跑一律寫私人資料夾，不准寫共用的 retargeted/**（巡檢 2026-11-24）：
     - retarget 帶 `--retarget-dir <私人資料夾>`，或設定 OM_TRIAL_DIR。baked、prop 也一樣，用 OM_TRIAL_BAKED、OM_TRIAL_PROP。
     - 案例：11-21 淺井的 ns50 試跑把共用的 json 蓋掉了，遊戲在 11-20 匯入的 Idle、Hit、Attack2、Attack3、Critical、EndlessFang、SkyFang 因此找不到原始的 retarget json。
