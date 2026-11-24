@@ -315,6 +315,11 @@ tools\lua\lua.exe scripts\flowhmr_clip.lua add-to-game --hero honda_tadakatsu --
   5. 從錄影抽格（或做 contact sheet）給玉子看互切前後的手和武器。
      - 換算錄影格號：（switch 那行的時間 − `OM_SPOTLIGHT recording` 那行的時間）× 30。
      - 再用 `spotlight-frames-p1/frames.jsonl` 的 `t` 對準。
+- **idle_2、idle_3 的 bake 要繼承主 idle 的 face_turn**（巡檢 2026-11-24）：
+  - 起因：本多、真田的主 Idle bake 時轉了 −73.6°、−82.3°（`--face-turn`），變體（Idle6H、Idle10H2、Idle6Y、Idle10Y）沒有轉。實機互切時，0.3 秒內身體轉 70～80° 變成正面（長槍組發現，玉子看抽格確認）。4 支已移到 `target/flowhmr/未過驗收/`，退綁定後重 bake。
+  - 規則：變體 bake 時，`--face-turn` 用和主 idle 相同的值；主 idle 沒轉，變體也不轉。頭尾融入主 idle 的起始姿勢（`--start-pose <主 idle>.npz@N`）不會自動帶上轉向，要另外給。
+  - 交付前比對 baked json：主 idle 和變體的 `face_turn.turned_deg` 要相同，錄互切時身體朝向不能跳。
+  - B 用 baked json 掃描（11-24）：除了本多、真田，佐佐木（主 Idle 23.3°，變體沒有）、村上（主 Idle 22.5°，變體 50°）也不一致，由佐佐木組處理。德川、山縣的 facing 差 18～21°，但 face_turn 都沒有，由伊達組錄互切確認。
 - **idle_3 不是自己循環**：idle_3 只播一次，頭尾各 30 格融入主 idle（例如島津融入 IdleS2@45）。提示詞仍要求最後回到首格，讓融入時的落差小一點。
 - **首例**：島津 Idle6S2。run 是 `rec_switch/run-20261124-121126`，混合 0.400 秒，錄到三輪。玉子判兩拳一直在柄上、只沿握把滑動，通過，交付。
 
