@@ -12,5 +12,10 @@
   - 後搖中加攻速 → 換算那一 tick 進度連續、就緒 tick 符合比例公式，下一下前搖 = 0.35 × 新間隔
   - 後搖中改攻速時 critical 保留；`a_windup_crit_packet_shows_on_the_attacks_timing` 照舊通過
 - [x] 6. 交玉子 `land_to_live`（cargo check 通過才寫入）→ `cargo test -p omoba-core`、build-only＋HBFF — 玉子 land 83147eae；build-only＋HBFF 三項全過，gitlink e72c199a（omfue 8f133f0b）
-- [ ] 7. 實機：A 錄阿市、雜賀「待機後第一下」與「戰鬥中吃攻速 buff」各一段，`OM_ATTACK_TRACE`＋`OM_ANIM_TRACE`：第一下有 impact、沒有 Windup progress=1.000、後搖進度沒有跳（A 改用本多 hero spotlight ic3_honda_spot：Rouse、Strongest 加攻速，spotlight_return 取消；omobab.exe 須 ≥22:23:12）
-- [ ] 8. 過渡修正 `show-missed-impact-as-idle` 保留為防呆；寫進 B-first-attack-freeze.md 結案
+- [x] 7. 實機：A 錄阿市、雜賀「待機後第一下」與「戰鬥中吃攻速 buff」各一段，`OM_ATTACK_TRACE`＋`OM_ANIM_TRACE`：第一下有 impact、沒有 Windup progress=1.000、後搖進度沒有跳（A 改用本多 hero spotlight ic3_honda_spot：Rouse、Strongest 加攻速，spotlight_return 取消；omobab.exe 須 ≥22:23:12）
+  - 結果（巡檢 2026-11-24 結案）：ic3 本多 hero spotlight，server run-bin/8eac74171aae379e/omobab.exe（22:23:12，新計時），trace `target/fxgen/ic3_honda_spot/honda_tadakatsu/run-20261124-223931/server/server.stdout.log`
+  - 取消後第一下有 impact：實機通過（基礎攻速的 spotlight_return 取消兩次，seq 7→8、19→20，都在完整前搖 +22 tick 後出手）；「加攻速後取消」由 headless `attack_speed_timing_tests::the_first_attack_after_a_ready_reset_with_attack_speed_strikes` 覆蓋
+  - 前搖 = 新攻速 × 0.35：實機通過（0.352→21～22 tick ×34、0.156→9～10 tick ×18、0.226→13～14 tick）
+  - 後搖中加攻速進度不倒退：實機沒抓到乾淨案例，由 headless `attack_speed_gained_in_the_backswing_keeps_its_share_and_moves_the_next_windup`、`attack_phase::tests::a_backswing_rescale_keeps_its_done_share` 覆蓋
+  - 另見：observer replica 比 authority 早約 30 tick 預測前搖、攻速判讀不同（舊問題，另案查，B-todo）
+- [x] 8. 過渡修正 `show-missed-impact-as-idle` 保留為防呆；寫進 B-first-attack-freeze.md 結案
