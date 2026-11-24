@@ -458,6 +458,8 @@ FBX 匯出不是決定性的：同一份動作、同樣參數 bake 兩次，檔�
   - 空手施法（cast 槽、空手技能）套 C 一律不加 face_strike（巡檢 2026-11-24，延伸 65708965「空手施法不准用 face_strike」）：佐佐木 cast 曾因 face_strike 對著刀轉了 54°。持武器、終點要對準武器指向的施法（弓等）可以照武器指向加 face_strike，但要並排確認（例：稻姬 CastB `--face-strike l`，放箭時弓臂對正前方，額外 −11°）。原本沒有 `--face-frame` 的施法片（例：村上 CastJ5R），face-frame 設在原片推掌（出手）那一格，終點朝向＝該格髖部對正前方；施法沒有 impact＋0.2 的 contact 規則，ramp 在 face-frame 前 3 格轉完。並排看推掌是否正對目標（地上紅箭頭），不正就改量出手格的實際朝向。
   - 正負號驗證：同一支片 DEG＝2.4 第 0 格 +2.4、DEG＝182.4 第 0 格 −177.6，只有前者對上 idle。
   - **英雄的爆擊不准和普攻同片**（使用者 2026-11-24，巡檢轉達）：critical／critical_2／critical_3 每支都要是那位英雄自己的動作，不能和同英雄任何 attack 槽同一支片，也不能用 Mx_ 動畫庫片或借別位英雄的片充數；小兵和野怪照舊共用。缺的爆擊先找同英雄原片裡可用的段落，不行再用 Grok／即夢補拍（照額度規則）。補拍交付前，現行綁定維持不動。盤點：共用筆記 B-crit-share-scan.md；規格：weapon-mocap 技能「動作組規格」。
+    - **同一支原片、不同段落，不算共用**（巡檢 2026-11-24，稻姬 CastB 原片第 88～108 格）：只要切出來的段落不在另一槽的播段裡（例如 cast 的 0.2～1.5 秒），畫面明顯不同，就算一支新片。條件：逐格確認，在遊戲裡看起來和 cast、attack 都不同，起手接得上 idle。
+  - **flowhmr_pole_spacing.py 預設只印結果**（巡檢 2026-11-24）：試算時直接寫進共用 json，留下了本多 Attack3 兩列沒人認領。現在預設只印；交付時帶 `--write` 才寫共用的 `scripts/flowhmr_pole_spacing.json`（寫完要 commit），私人試算用 `--out FILE`。借用別人原片的片寫成 `Fh_A=0.74@Fh_來源片`，讀來源片的 npz、用自己的 bake（例：前田 AttackHB 借本多 Attack，1.714；c390ee18）。HBFF 報「the hands are not both on the pole」時，先查這支片有沒有登記。
   - **add-to-game `--deliver` 的未交付片是佔位片**（巡檢 2026-11-24，katana2h 淺井 Critical3）：
     - commandlet 會整個重建英雄資料夾，所以 `--clips` 要列出該英雄全部的片。未列在 `--deliver` 的片，匯入時不帶握把資料（two_hand、weapon_aim），也不讀它的 retarget json；跑完照舊用 git 放回。起因：淺井的遊戲片是用舊 bake 匯入的，它們的 json 已經對不上今天的共用 bake（73 行對 67 個 key），整批匯入會失敗。
     - 握把資料只套在各片自己的 AnimSequence 上（OmCharacterRetargetCommandlet RetargetAddedClips，只存輸出的片）。英雄資料夾裡只有逐片的 uasset，沒有英雄層級的資產會因為佔位片而改變。
