@@ -54,9 +54,9 @@
 | `omfue/run_om.bat:7-16`、`omfue/generate_project_files.bat:7-16` | 退回 `D:\UE5.8` | 引擎 | 呼叫 `..\scripts\ue_root.lua`（`generate_project_files.bat` 沒有執行，規則禁止產生 .sln） | omfue a63e0c48 |
 | `omfue/tools/run_ue.ps1:2,6` | `D:\code\omoba`、退回 `D:\UE5.8` | 專案內／引擎 | `$PSScriptRoot\..\..`；`scripts\ue_root.lua` | omfue a63e0c48 |
 | `omfue/run.sh:6` | `/home/damody/work/UE5.7` | 引擎 | 必須設定 `OMOBA_UE_ROOT` | omfue a63e0c48 |
-| `scripts/flowhmr_clip.lua:19,34,99` | `D:/UE5.8_Omoba`、`C:/Program Files/Blender Foundation/Blender 4.5/blender.exe` | 引擎／外部工具 | `platform.ue_root(--ue-root)`；Blender 改讀 `blender`／`OMOBA_BLENDER`，再找 repo 內可攜版 | 見第 5 節 |
-| `scripts/flowhmr_side_by_side.py:20,151,159-160` | `ROOT='D:/omoba'`、`--ue-root D:/UE5.8_Omoba`、`C:/Windows/Fonts/msjh.ttc` | 專案內／引擎／系統字型 | `ROOT` 由 `__file__` 推算；不再傳 `--ue-root`（flowhmr_clip 自己讀設定）；字型用 `%WINDIR%\Fonts` | 見第 5 節 |
-| `scripts/flowhmr_diag_video.py:35`、`scripts/flowhmr_weapon_check.py:138` | `C:/Windows/Fonts/msjh.ttc` | 系統字型 | `%WINDIR%\Fonts\msjh.ttc` | 見第 5 節 |
+| `scripts/flowhmr_clip.lua:19,34,99` | `D:/UE5.8_Omoba`、`C:/Program Files/Blender Foundation/Blender 4.5/blender.exe` | 引擎／外部工具 | `platform.ue_root(--ue-root)`；Blender 改讀 `blender`／`OMOBA_BLENDER`，再找 repo 內可攜版 | 8ffd7ff4（凍結窗內新舊 diag 比對一致） |
+| `scripts/flowhmr_side_by_side.py:20,151,159-160` | `ROOT='D:/omoba'`、`--ue-root D:/UE5.8_Omoba`、`C:/Windows/Fonts/msjh.ttc` | 專案內／引擎／系統字型 | `ROOT` 由 `__file__` 推算；不再傳 `--ue-root`（flowhmr_clip 自己讀設定）；字型用 `%WINDIR%\Fonts` | 1556141b（新舊輸出 md5 相同） |
+| `scripts/flowhmr_diag_video.py:35`、`scripts/flowhmr_weapon_check.py:138` | `C:/Windows/Fonts/msjh.ttc` | 系統字型 | `%WINDIR%\Fonts\msjh.ttc` | 1556141b、8ffd7ff4（新舊輸出 md5 相同） |
 | `scripts/fx_gen/lib.lua:4`（註解） | `D:/ALICE_Old/.agents/skills/alice-vfx` | 外部專案 | `<ALICE_Old>/...` | 0d68bafa（A 同意；fx_gen_test 通過） |
 
 ## 3. 文件與紀錄（機械替換）
@@ -99,9 +99,12 @@
 | `openspec/**/unit-template-references/spec.md` | `C:/secret.toml` | 規格裡「拒絕讀 repo 外檔案」的反例 |
 | `omoba.local.example.toml` | 占位說明 | 範例設定檔 |
 
-## 5. 等待協調中的項目
+## 5. 共用 flowhmr 檔案的放回流程
 
-- `scripts/flowhmr_clip.lua`、`flowhmr_side_by_side.py`、`flowhmr_diag_video.py`、`flowhmr_weapon_check.py`：改法已備妥。依「批次跑著時不改原始碼」的規則，要等長槍、雙手武士刀、火槍各動補組確認沒有批次在跑才套用。
+flowhmr 四支檔案有多組動補批次同時在用。依「批次跑著時不改原始碼」的規則，先在暫存區改好並驗證，再分兩次放回：
+- `flowhmr_side_by_side.py`、`flowhmr_diag_video.py`：B 同意後放回。本多 Idle6H 新舊各跑一次，兩支的輸出 mp4 md5 都相同（1556141b）。
+- `flowhmr_clip.lua`、`flowhmr_weapon_check.py`：在 B 開的凍結窗（11:08～11:18，各組暫停）內放回。雜賀 Idle 的 weapon_check 新舊 49 個輸出檔 md5 全部相同（私人 size_pool、`--no-sam2d`）。本多 Idle6H 的 clip diag 新舊影片 md5 相同，543 張 UE 圖像素完全相同，兩次都用同一個引擎（8ffd7ff4）。
+- 事故紀錄：10:09～10:13 `tools/lua/lib/platform.lua` 曾停在寫到一半的狀態（寫入時跳脫字元被吃掉），grok_video.lua 等工具啟動失敗。已在 beb5d762 修好，並通報巡檢與 B。之後共用檔一律先在暫存區寫好、驗證過，再一次覆蓋。
 
 ## 6. 驗證
 
@@ -129,9 +132,9 @@
 
 ## 8. 最終搜尋結果
 
-2026-11-24 的搜尋結果（還在等待協調的 flowhmr 四支檔案與 fx_gen 註解尚未套用）。每一行都屬於第 4 節的「刻意保留」或第 5 節的「等待協調」，沒有其他機器專屬路徑。
+2026-11-24 11:12 的搜尋結果（不含本文件；本文件第 2、3 節刻意列出原本的路徑）。每一行都屬於第 4 節的「刻意保留」：測試假資料、Windows 系統路徑、第三方外掛、歷史紀錄裡的系統路徑。已經沒有機器專屬的絕對路徑。
 
-### 主 repo：148 行、49 個檔案
+### 主 repo：138 行、44 個檔案
 
 | 檔案 | 行數 |
 |---|---|
@@ -143,11 +146,6 @@
 | `openspec/changes/archive/2026-05-11-centralize-unit-definitions/specs/unit-template-references/spec.md` | 1 |
 | `openspec/specs/unit-template-references/spec.md` | 1 |
 | `scripts/build_world_surface_assets.lua` | 1 |
-| `scripts/flowhmr_clip.lua` | 3 |
-| `scripts/flowhmr_diag_video.py` | 1 |
-| `scripts/flowhmr_side_by_side.py` | 4 |
-| `scripts/flowhmr_weapon_check.py` | 1 |
-| `scripts/fx_gen/lib.lua` | 1 |
 | `scripts/lua_content_check.lua` | 1 |
 | `scripts/lua_data/templates.lua` | 1 |
 | `scripts/test_hero_registry_includes.lua` | 1 |
