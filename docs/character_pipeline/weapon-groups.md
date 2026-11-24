@@ -340,6 +340,8 @@
 
 規格見 weapon-mocap 技能「動作組規格」：攻擊 3、爆擊 3、cast 1（原片 2 秒；遊戲內照現行 retime，攻擊 1.2 秒、爆擊約 2.03 秒），walk 4 秒無限循環，idle 4 秒戰鬥架式＋6 秒、10 秒發呆版。盤點腳本 `target/flowhmr/land/moveset/inventory.py`（讀 `moba_tripo_hero_visuals.lua` 的綁定、`target/flowhmr/baked/<片>.json` 的長度、驗收清單）。
 
+**英雄爆擊不准共用**（使用者 2026-11-24）：每位英雄的 critical／critical_2／critical_3 都要是自己的片，不能和同英雄的普攻同片，也不能用 Mx_ 片或借別位英雄的片；小兵和野怪不限。2026-11-24 盤點（共用筆記 B-crit-share-scan.md）：97 位英雄裡只有 11 位完整；已動補的英雄中有 8 位要補（玉子、稻姬、伊達、德川、山縣、大谷、仙石、真田），其餘 78 位整組還是素材庫，等該英雄動補時一起做。補拍交付前現行綁定不動。
+
 圖例：✓ 自己的片、已在驗收清單、秒數符合；△ 已驗 Ns＝已交付但長度不符規格（idle 要 4 秒、cast 原片 2 秒）；△ 未驗＝自己的 Fh 片但沒經過逐格與身體驗收；△ 借用＝綁別人的片（伊達借淺井、稻姬借玉子）；✗ 素材庫＝Mx_／Idle_Loop 等通用片；✗ 素材庫跑步＝move 綁 Jog_Fwd_Loop、Bow_Run 等；✗ 同 idle＝idle_2／idle_3 綁和 idle 同一支；✗ 無＝沒綁。
 
 | 英雄 | attack | attack_2 | attack_3 | critical | critical_2 | critical_3 | cast | move | idle | idle_2 | idle_3 | 缺 |
