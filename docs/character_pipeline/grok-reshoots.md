@@ -746,3 +746,9 @@ AttackM2 試動補（不用 Grok）：face-weapon 因原片兩手相距 101 cm �
 reference_to_video 試拍結論（巡檢 2026-11-24）：時間軸會照提示詞做（DownB 1.45 秒放箭、2.2 秒回站姿，最後一格釘回參考圖有效）；session token 費用和 image_to_video 幾乎相同（102319600 對 104930800 ticks），影片工具本身的費用 usage 看不到。畫面比例要和參考圖一致：16:9 輸出 4:3 參考圖會放大人物、切掉弓梢；grok_video 606c51df 起預設讀第一格的比例。使用者確認帳單前，只用在已核准的名額：DownB、TurnB，以及待重拍的 SkyT、LowT、PowerT。
 
 **暴擊補拍改用 reference_to_video**（巡檢 2026-11-24，取代「只用在已核准名額」）：費用和 image_to_video 相同，DownB 第 2 次也證明時間軸和出手方向都會照做，各組的暴擊補拍直接用它，不必再申請。做法：`grok_video.lua --tool reference --seconds 3`，比例和參考圖一致（606c51df 起預設讀第一格；4:3 參考圖就是 4:3），`--first-frame` 和 `--last-frame` 都用參考圖，需要時加 keyframe（pose 腳本照參考圖同一組相機、光源、背景產生；時間落在 1/3 秒格線上，例如 0.33、0.67、1.0；多張用逗號合在一個 `--keyframe`，fb199d17 起重複參數直接報錯）。每支最多 2 次；提示詞和「參考圖＋keyframe」並排圖先給 B 逐字比對，送出前後核 md5，送出後看 instruction.txt 裡 keyframe 數量。例：稻姬 DownB 第 2 次（1.0 秒俯射 keyframe），1.45 秒放箭、1.75 秒回站姿，不用壓速。
+
+**reference_to_video 的 keyframe 限制**（稻姬 KyudoB／TurnB，2026-11-24）：
+- 最後一張 keyframe 之後，Grok 會停頓補時間。KyudoB 第 1 次最後一張在 1.0 秒，拉滿停到 1.9 秒才放；TurnB 第 1 次 1.0 秒那張之後停到 1.45 秒。
+- 「放箭後」的 keyframe 不能用來夾住出手。B 建議在 1.0 秒加一張放箭後姿勢，結果 Grok 把它當成一個要擺的姿勢：先做出空手甩臂，之後才搭箭、拉弦、真的放箭，放箭反而更晚（TurnB 2.1 秒、KyudoB 1.85 秒），兩支第 2 次都白用。三張 keyframe 的費用也較高（TurnB 243011600 ticks，約兩張時的 2.2 倍）。
+- 目前有效的用法：出手就在最後一張 keyframe 附近、之後動作單純的招，例如 DownB 1.0 秒俯射瞄準、1.45 秒放箭。特徵動作要在出手前很久的招（高舉、扭身），用 keyframe 釘住特徵也拉不近出手時間，照 flowhmr-mocap 6.4「特徵動作要落在可見前搖裡」會不過。
+
