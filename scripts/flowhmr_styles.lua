@@ -259,6 +259,10 @@ M.BOW_IN_PLANE={Fh_Inahime_CastB=true}
 -- the wide green upper limb went with the thick parts, the lower limb alone read 115 deg against the bow's 95 tip to tip,
 -- and the game leaned the bow 15-20 deg. Listed by clip only, apart from BOW_IN_PLANE (CastB's track stays as verified).
 M.BOW_PAINT_CHORD={Fh_Inahime_IdleB2=true}
+-- A painted bow's chord from its two tips where both show (flowhmr_prop_track.py --bow-tip-paint; 稻姬 CritDownB 2026-11-24,
+-- B／巡檢): aimed 30 deg down with FlowHMR's wrists 35-55 deg off the arrow, the limbs read 9/91 and the shot arrow on the
+-- ground took the line; the magenta tips show in nearly every frame (91/91 with them). Listed by clip only.
+M.BOW_TIP_PAINT={Fh_Inahime_CritDownB=true}
 -- The two-handed weapon eased in from the idle's line over the bake's start blend (flowhmr_ue_retarget.py hero_aim start_aim;
 -- katana-mocap 2026-11-24, 村上 CastJ5R 版本三，巡檢、玉子選定): key 2's axe sat 60 degrees off the idle's, 5.7 with it.
 -- Needs a bake with --start-pose and --start-blend; the idle's line comes from the shared retargeted idle. Listed by clip only.

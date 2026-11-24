@@ -48,6 +48,8 @@ parser.add_argument('--bow-in-plane', action='store_true',
                     help="a bow held undrawn in the picture's plane (flowhmr_styles.lua BOW_IN_PLANE, by clip; 稻姬 CastB 2026-11-24): "
                          "both limbs beyond the bow hand are taken, an undrawn bow leans little toward the camera, and a frame "
                          "that found one limb only is bridged from its neighbours")
+parser.add_argument('--bow-tip-paint', action='store_true',
+                    help='bow: frames whose two painted tips both show take the chord from them (styles.BOW_TIP_PAINT)')
 parser.add_argument('--bow-paint-chord', action='store_true',
                     help="a painted bow undrawn: its whole paint (and painted tips) grown onto the limbs found, a hand's width "
                          "apart, so a wide limb the thin pieces dropped counts too (flowhmr_styles.lua BOW_PAINT_CHORD, by clip; "
@@ -1986,8 +1988,52 @@ def track_bow():
         s = (pts[keep] - grip) @ u
         return u, c, float(2 * max(abs(s.min()), abs(s.max()))), float(np.median(err[keep])), rad
 
+    def tip_paint(i):
+        # Both painted tips on the picture (B 2026-11-24, 稻姬 CritDownB: the bow aimed down 30 deg with FlowHMR's wrists
+        # 35-55 deg off the arrow, the limbs read 9/91; its magenta tips show in nearly every frame): the chord is the line
+        # between them. Of the tip-coloured blobs off the skin and within reach of the bow hand, the farthest pair.
+        f = frames[i]
+        height = boxes[i, 3] - boxes[i, 1]
+        m_ = range_mask(f, TIP_COLOR_RANGES)
+        n_, lab_, st_, cen_ = cv2.connectedComponentsWithStats(m_, 8)
+        hue_ = cv2.cvtColor(f, cv2.COLOR_BGR2HSV)[..., 0]
+        gh = project(CAM, J[i, GRIP_J])
+        cand = []
+        for k in range(1, n_):
+            if st_[k, cv2.CC_STAT_AREA] < 20:
+                continue
+            hk = float(np.median(hue_[lab_ == k]))
+            if hk >= 170 or hk <= 10:
+                continue
+            q = np.asarray(cen_[k], float)
+            if np.linalg.norm(q - gh) < 0.9 * height:
+                cand.append((st_[k, cv2.CC_STAT_AREA], q))
+        cand = [q for _, q in sorted(cand, key=lambda x: -x[0])[:4]]
+        best = None
+        for a_ in range(len(cand)):
+            for b_ in range(a_ + 1, len(cand)):
+                d_ = float(np.linalg.norm(cand[a_] - cand[b_]))
+                if d_ >= 0.45 * height and (best is None or d_ > best[0]):
+                    best = (d_, cand[a_], cand[b_])
+        if best is None:
+            return None
+        ext, p1, p2 = best
+        u = (p2 - p1) / ext
+        if u[1] > 0:
+            u = -u
+        c = 0.5 * (p1 + p2)
+        grip = c + u * np.dot(gh - c, u)
+        drawn = float(np.linalg.norm(J[i, GRIP_J] - J[i, FREE_J])) > 0.35
+        return {'u': u, 'tip_u': u, 'grip_px': grip, 'ext': ext, 'resid': 0.0, 'drawn': drawn, 'z': to_cam(CAM, J[i, GRIP_J])[2],
+                'string2d': None, 'centre_px': c, 'n': 0, 'height': height}
+
     obs = [None] * N
     for i in range(min(N, len(frames))):
+        if args.bow_tip_paint and TIP_COLOR_RANGES:
+            o_ = tip_paint(i)
+            if o_ is not None:
+                obs[i] = o_
+                continue
         hit = pieces(i)
         if hit is None or len(hit[0]) < 80:
             continue
@@ -2420,6 +2466,7 @@ json.dump({'schema': 'omoba.flowhmr-prop-track.v2', 'name': args.name, 'kind': a
            'camera_constrained': bool(args.constrained_camera), 'camera_level': bool(args.level_camera),
            **({'bow_in_plane': True} if args.bow_in_plane else {}),
            **({'bow_paint_chord': True} if args.bow_paint_chord else {}),
+           **({'bow_tip_paint': True} if args.bow_tip_paint else {}),
            'tip_m': round(tip_m, 3), 'found': found, 'filled': filled, 'bridged': bridged,
            'axis': 'torso = the prop axis toward its tip (a bow: toward the upper tip) in the captured torso frame (right, up, forward); '
                    'world = FlowHMR world; face_torso = a bow\'s string side, a blade\'s edge side; heading, face_heading = a blade\'s axis and edge in the level heading frame (right, up, forward); how =measured|median|slerp|held',
