@@ -73,7 +73,9 @@ for (hero, slot), (clip, t0, t1) in sorted(slots.items()):
         continue
     xs, n = d
     length = (n - 1) / FPS
-    if t0 > length + 1e-3 or t1 > length + 0.05:
+    # Only the start judges: a binding with no end plays the asset's whole length, which can run past the baked json's
+    # frames (淺井 Hit: end 0 read as the asset's 2.40 s against the bake's 2.20 s), not a stale window.
+    if t0 > length + 1e-3:
         past.append(f'{hero:20s} {slot:28s} {clip:36s} {t0:.2f}-{t1:.2f} s, clip {length:.2f} s')
         continue
     if slot != 'cast' and not slot.startswith('ability_'):
@@ -85,7 +87,7 @@ for (hero, slot), (clip, t0, t1) in sorted(slots.items()):
     speeds.append((float(v.mean()), hero, slot, clip, t0, t1))
 
 print(f'HBFF slot windows ({os.path.basename(a.rows)}): list only, not a pass / fail')
-print(f'A. windows past the clip end: {len(past)}')
+print(f'A. windows starting past the clip end: {len(past)}')
 for line in past:
     print('  ' + line)
 if speeds:
