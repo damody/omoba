@@ -1,0 +1,6 @@
+- [ ] 1. 巡檢審 proposal／design（方案 A 或 B）；未核准前不改 C++
+- [ ] 2. 影子檔：`OmFistGrip.h` 加 `IsPoseBlending()`；`OmAnimatedUnitActor.h/.cpp` 加 `PoseSourceSlot`，改 `bAttackIntoAttack` 判斷，`OM_ANIM_TRACE switch` 加印 `pose_source`、`attack_into_attack`
+- [ ] 3. 交玉子 `land_to_live`（om_codegen、cargo check、UBT 通過才寫入），之後 build-only＋HBFF（共用 `scripts/run_hbff.lua`，看 exit code 與 facing.txt）
+- [ ] 4. 驗收錄影：服部連攻（item spotlight 普攻 30 秒，`OM_ANIM_TRACE=1`），找 `attack -> idle -> attack_2` 且 idle 不到 0.1 秒的段落：`blend_from seconds≈0.197`，196～199 格（或同型段落）逐格連續
+- [ ] 5. 回歸：同一局或另一局確認 idle↔idle 0.4、attack→attack 0.2（上限照舊）、idle（已融完）→attack 0.1、move→attack 0.1、attack→move／cast 0.1 都不變
+- [ ] 6. 逐格與 trace 交玉子判；過了 commit omfue → bump gitlink（暫存 index、明確路徑，bump 後 `git restore --staged omfue`）
