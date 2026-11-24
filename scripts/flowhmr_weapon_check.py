@@ -1501,10 +1501,18 @@ try:
         GRIP_J = 20
 except (OSError, KeyError, ValueError):
     FJ = FK = FB = _flow30_h = None
-try:
-    HERO_HEAD = float(json.load(open(os.path.join(WORK, 'retargeted', f'{a.name}-{a.hero}.json'), encoding='utf-8'))['hero_ref_head_cm'])
-except (OSError, KeyError, ValueError, TypeError):
-    HERO_HEAD = None
+# The retarget's json of this very run: a private trial's (OM_TRIAL_DIR/retargeted, or the retargeted/ beside its diag
+# root, flowhmr_clip.lua --retarget-dir) before the shared one. Read only from the shared one, every trial's game head
+# height was None and the size went unjudged as "None vs None" (巡檢 2026-11-24, 玉子 CritPowerT: its bow 43% long).
+HERO_HEAD_FROM = None
+for _rd in ([os.path.join(os.environ['OM_TRIAL_DIR'], 'retargeted')] if os.environ.get('OM_TRIAL_DIR') else []) + [
+        os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(frames_dir))), 'retargeted'), os.path.join(WORK, 'retargeted')]:
+    try:
+        HERO_HEAD = float(json.load(open(os.path.join(_rd, f'{a.name}-{a.hero}.json'), encoding='utf-8'))['hero_ref_head_cm'])
+        HERO_HEAD_FROM = os.path.abspath(_rd)
+        break
+    except (OSError, KeyError, ValueError, TypeError):
+        HERO_HEAD = None
 
 
 def source_m_per_px(ti):
@@ -2744,8 +2752,24 @@ if _hr and size['game_ratio'] and not AXE_HEAD:
     size['size_pass'] = size['hero']['size_pass']
     if not size['size_pass']:
         reasons.append(f"武器大小不符（英雄{_how}）：遊戲 長/頭高 {size['game_ratio']:.2f}，原片 {_hr:.2f}（差 {size['hero']['ratio_off']:+.0%}，上限 ±{a.size_tol:.0%}）")
-if SIZE_RECORD_ONLY:
+size['game_head_from'] = HERO_HEAD_FROM
+# A bow seen longer than the game's is that video's prop, not foreshortening (a line only shortens): the clip's own
+# judgement stands over the hero's standard (巡檢 2026-11-24, 玉子 CritPowerT 1.21 head heights against the game's 0.67,
+# passed on the group's 0.667, which is the game's own). Bows only for now; other weapons as before.
+if KIND == 'bow' and size.get('clip_size_pass') is False and size['ratio_off'] is not None and size['ratio_off'] < -a.size_tol:
+    size['size_pass'] = False
+    size['longer_than_game'] = True
     reasons[:] = [x for x in reasons if not x.startswith('武器大小不符')]
+    reasons.append(f"武器大小不符（這支片的弓比遊戲長）：遊戲 長/頭高 {size['game_ratio']:.2f}，原片 {size['source_ratio']:.2f}（差 {size['ratio_off']:+.0%}，上限 ±{a.size_tol:.0%}）；英雄基準不能蓋掉，要重拍或改遊戲弓長")
+# Not measured is a failure, not a pass (巡檢 2026-11-24: "None vs None" passed every bow): no length on either side, or
+# no judgement from the clip or the hero. A head-painted axe keeps its own note (measured by hand on the side-by-side).
+if size['size_pass'] is None and not AXE_HEAD:
+    _miss = [w_ for w_, ok_ in (('遊戲頭高（retargeted json 找不到）', HERO_HEAD), ('原片頭高', SRC_HEAD),
+                                ('原片武器長（可量格不到 3 格）', len(_lens) >= 3)) if not ok_]
+    size['not_measured'] = True
+    reasons.append('武器大小量不到：' + ('、'.join(_miss) if _miss else (size.get('note') or '片和英雄都沒有可判的長度')) + '，不能當作通過')
+if SIZE_RECORD_ONLY:
+    reasons[:] = [x for x in reasons if not x.startswith('武器大小不符') and not x.startswith('武器大小量不到')]
     size['record_only'] = True
     size['record_only_note'] = '武器長度只記錄、不判（使用者 2026-11-22「改成只判角度」，Grok 原片）；握點照判'
 summary['size'] = size
