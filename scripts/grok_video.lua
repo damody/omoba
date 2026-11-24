@@ -4,6 +4,11 @@
 --   tools\lua\lua.exe scripts\grok_video.lua --prompt-file prompt.txt --out ...
 --   ... --first-frame still.png   animate this image instead of generating one (every action of a hero starts from
 --   its idle's first frame: the same person in the same combat stance, flowhmr_hero_set.lua)
+--   ... --tool reference --first-frame still.png --seconds 1..15 [--last-frame still.png] [--keyframe 1.33=pose.png[,2=b.png]]
+--       [--aspect-ratio 16:9]   reference_to_video instead of image_to_video (巡檢 2026-11-24): image_to_video only makes
+--       6 or 10 s and Grok spreads a 2 s attack over all of it (玉子 CritPowerT released at 4.0 s). reference_to_video takes
+--       1-15 s and pins exact frames: the first, the last (the idle stance again, so the clip ends back in it) and up to 4
+--       inside, which Grok snaps to a 1/3 s grid. Without --tool the image_to_video instruction is unchanged.
 --   ... --edit-image still.png --prompt "add ..." --out edited.png   one image_edit, no video (a wooden training dummy
 --   added to the idle's first frame, the start of every attack: 使用者 2026-11-10 攻擊要打木頭人，不要像表演)
 --
@@ -19,7 +24,14 @@ while i<=#arg do options[arg[i]]=assert(arg[i+1],arg[i]..' needs a value');i=i+2
 local prompt=options['--prompt'] or (options['--prompt-file'] and assert(p.read(options['--prompt-file'])))
 assert(prompt and #prompt>10,'--prompt or --prompt-file required')
 local out=p.absolute(assert(options['--out'],'--out required'),b.root)
-local seconds=options['--seconds'] or '6';assert(seconds=='6' or seconds=='10','--seconds is 6 or 10')
+local tool=options['--tool'] or 'image';assert(tool=='image' or tool=='reference','--tool is image or reference')
+local seconds=options['--seconds'] or '6'
+if tool=='image' then assert(seconds=='6' or seconds=='10','--seconds is 6 or 10')
+else
+  local n=math.tointeger(tonumber(seconds));assert(n and n>=1 and n<=15,'--seconds is a whole 1..15 with --tool reference')
+  assert(options['--first-frame'],'--tool reference needs --first-frame')
+end
+assert(tool=='reference' or not(options['--last-frame']or options['--keyframe']),'--last-frame and --keyframe need --tool reference')
 local resolution=options['--resolution'] or '720p';assert(resolution=='480p' or resolution=='720p')
 local home=assert(os.getenv('USERPROFILE'),'USERPROFILE not set')
 local grok=options['--grok'] or p.join(home,'.grok/bin/grok.exe');assert(p.is_file(grok),'Grok Build not found: '..grok)
@@ -69,7 +81,28 @@ if options['--edit-image']then
 end
 
 local first_frame,steps=options['--first-frame'],nil
-if first_frame then
+local pinned
+if tool=='reference' then
+  local shown;first_frame,shown=staged(first_frame,'first')
+  pinned={first_frame=first_frame}
+  local args={('first_frame %s'):format(shown)}
+  local keys={}
+  for item in (options['--keyframe']or''):gmatch('[^,]+')do
+    local at,path=item:match('^%s*([%d.]+)%s*=%s*(.-)%s*$')
+    local t=assert(tonumber(at),'--keyframe SECONDS=IMAGE, got '..item);assert(t>0 and t<tonumber(seconds),'keyframe '..at..' s is not inside the clip')
+    local copy,kshown=staged(path,'key'..(#keys+1))
+    keys[#keys+1]={image=copy,timestamp_s=t};args[#args+1]=('keyframe %s at timestamp_s %s'):format(kshown,at)
+  end
+  assert(#keys<=4,'at most 4 keyframes')
+  if #keys>0 then pinned.keyframes=keys end
+  if options['--last-frame']then
+    local copy,lshown=staged(options['--last-frame'],'last');pinned.last_frame=copy;args[#args+1]=('last_frame %s'):format(lshown)
+  end
+  steps={'Make one video and nothing else. Use only this tool:',
+    ('1) reference_to_video with %s, no images and no voices, aspect_ratio %s, duration %s, resolution_name %s, and a prompt '
+      ..'describing the motion below. The pinned frames are exact frames of this video: the same person, clothes, prop, pose and camera.')
+      :format(table.concat(args,', '),options['--aspect-ratio']or'16:9',seconds,resolution)}
+elseif first_frame then
   local shown;first_frame,shown=staged(first_frame,'first')
   steps={'Make one video and nothing else. Use only this tool:',
     ('1) image_to_video with the image %s as the first frame, duration %s, resolution_name %s, and a prompt describing the motion below. '
@@ -87,7 +120,7 @@ local instruction=table.concat({
 -- path encoding; 2026-11-11 it stopped 3 of 5 trial heroes in a row). Nothing was rendered then: try again, at most 3 times.
 local result,text
 for attempt=1,3 do
-  result,text=run_grok(instruction,first_frame and 'image_to_video' or 'image_gen,image_to_video')
+  result,text=run_grok(instruction,tool=='reference' and 'reference_to_video' or first_frame and 'image_to_video' or 'image_gen,image_to_video')
   if not text:find('image reference not readable',1,true)then break end
   print(('grok video: image reference not readable, retry %d/3'):format(attempt))
 end
@@ -100,5 +133,5 @@ if video and not p.is_file(video)then
 end
 assert(result.exit_code==0 and video and p.is_file(video),'Grok did not return a video; see '..p.join(work,'grok.log')..'\n'..text:sub(-800))
 p.mkdir_p(p.parent(out));p.write(out,assert(p.read(video,true)),true,true)
-j.write(p.join(work,'summary.json'),{schema='omoba.grok-video.v1',prompt=prompt,seconds=tonumber(seconds),resolution=resolution,source=video,out=out,first_frame=first_frame},false)
+j.write(p.join(work,'summary.json'),{schema='omoba.grok-video.v1',prompt=prompt,seconds=tonumber(seconds),resolution=resolution,source=video,out=out,first_frame=first_frame,tool=tool~='image' and tool or nil,pinned=pinned},false)
 print('grok video: wrote '..out)
