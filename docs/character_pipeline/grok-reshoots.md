@@ -572,7 +572,9 @@ walk 用大谷那套「跑步機大步跑」提示詞；伊達技能槽改原地
 - T3（往下刺）：Grok 先舉刀過頭、轉身、跨弓步。往下的招式都會先舉刀（同 Critical3T／3T2）。
 - T4（腰高平刺）：推鏡、刺出後停住約 3 秒；救片後手腕 90°、命中偏 −37°。
 - T5（橫斬）：蓄力轉成 3/4 背對、斬出後大馬步。
-- 共同問題：刺出或斬出時「前臂和刀身成一直線」的握角。遊戲握法刀和前臂一定有夾角（CriticalT2 參考圖量到 59°），照原片對齊會讓手腕彎過 70° 上限。重拍時參考圖和提示詞要讓刀和前臂保持夾角，或改成不需要伸直手臂的招式。
+- 共同問題：刺出或斬出時「前臂和刀身成一直線」的握角。遊戲握法刀和前臂一定有夾角（CriticalT2 參考圖量到 59°），照原片對齊會讓手腕彎過 70° 上限（T4 試跑量到 90°，命中格偏 −37°）。
+- 下次方向：換握法描述，或換參考圖，例如用已過關、握角正確的德川片（Critical2T、AttackT2）第一格當參考圖；也可改成不需要伸直手臂的招式。
+- 目前遊戲裡 critical（Mx_Sword_Outward）從新 idle 起手差 −61°（HBFF 快照 534537976cc28019），屬已知限制。
 
 結果：critical_2 交付 Critical2T（綁定 5b85c221：extra critical_2 impact 0.9、contact 1.1；styles STRIKE_TURN_TRIM tokugawa_ieyasu={critical_2=-5} 由 B 在 99bd56ec 提交，巡檢同意；omfue 32b0461b；lhcmp 61/61，最大 0.007 cm／0.028°；HBFF 快照 target/ue-run/d49f87ee32f70312 三項 Success，critical_2 取樣 84 筆；影片 target/驗收影片/武器動補/德川家康_Critical2T.mp4）。critical_3 兩次用完記已知限制。critical 兩次用完記已知限制，維持 Mx_Sword_Outward（見下）。
 
