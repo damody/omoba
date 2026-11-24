@@ -412,6 +412,10 @@ FBX 匯出不是決定性的：同一份動作、同樣參數 bake 兩次，檔�
     - 25° 例外清單（原片目視確認動作本來就這麼快，才可以列入）：
       - Death 片：倒地時本來就轉得快，雜賀、淺井 Death 先不動。
       - 佐佐木 Attack2，原片第 86～89 格（後拉時刀從頭後方甩到水平，三格約轉 110°）：第 88 格加手標，把擠在 88→89 一格的轉動平均分到三格，每格仍約 35～40°。只限這一段，其他 key 照 25°。
+  - **試跑一律寫私人資料夾，不准寫共用的 retargeted/**（巡檢 2026-11-24）：
+    - retarget 帶 `--retarget-dir <私人資料夾>`，或設定 OM_TRIAL_DIR。baked、prop 也一樣，用 OM_TRIAL_BAKED、OM_TRIAL_PROP。
+    - 案例：11-21 淺井的 ns50 試跑把共用的 json 蓋掉了，遊戲在 11-20 匯入的 Idle、Hit、Attack2、Attack3、Critical、EndlessFang、SkyFang 因此找不到原始的 retarget json。
+    - 找不回時的補救：用 11-20 那次 add-to-game 的參數和工具版本，在私人資料夾重新 retarget，和遊戲現行曲線每格比對，≤0.5° 才可以 cp -p 放回共用資料夾。對不上的那幾支，add-to-game 時沿用遊戲現行的資產，不重新匯入。
   - 弓的大小怎麼量（巡檢 2026-11-24，稻姬 CastB）：
     - 原片：上漆的弓（綠漆，弓尖洋紅）從一端弦扣蓋的最外緣量到另一端的最外緣。弦扣蓋是弓本身的末端，和遊戲 mesh 的 min_x→max_x 定義一致。檢核器從 da9981cb 起，把漆色和弓尖色都算進弦裡。只量到弦扣中心的話，原片會短約 7%。
     - 遊戲：沒在 drawn_length 表裡的英雄，畫的就是 weapons 的 length。稻姬原本是 1.25，對原片 +10.6%，所以加了 drawn_length inahime=1.13。弓的 scale_xyz 只改 X，截面和握點都不動。
