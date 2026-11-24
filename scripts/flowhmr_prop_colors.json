@@ -823,5 +823,15 @@
  "Fh_OkumaTomohide_IdleO2": {"shaft": [[20, 38, 110, 255, 120, 255], [124, 146, 90, 255, 90, 255]], "tip": [148, 170, 110, 255, 110, 255], "edge_bands": [[20, 38, 110, 255, 120, 255], [124, 146, 90, 255, 90, 255]]},
  "Fh_Inahime_CastB": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
  "Fh_Inahime_CriticalB": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
- "Fh_Inahime_Critical2B": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]}
+ "Fh_Inahime_Critical2B": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_YamagataMasakage_Critical2T3": {"shaft": ["green", [25, 45, 18, 255, 215, 255]], "tip": [140, 169, 120, 255, 60, 255]},
+ "Fh_YamagataMasakage_Critical3T3": {"shaft": ["green", [25, 45, 18, 255, 215, 255]], "tip": [140, 169, 120, 255, 60, 255]},
+ "Fh_TokugawaIeyasu_CriticalT6": {"shaft": ["green", [25, 45, 18, 255, 215, 255]], "tip": [140, 169, 120, 255, 60, 255]},
+ "Fh_TokugawaIeyasu_Critical3T4": {"shaft": ["green", [25, 45, 18, 255, 215, 255]], "tip": [140, 169, 120, 255, 60, 255]},
+ "Fh_DateMasamune_CriticalK": {"shaft": [6, 22, 165, 255, 90, 255], "tip": [85, 98, 80, 255, 195, 255]},
+ "Fh_DateMasamune_CriticalK#l": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_DateMasamune_Critical2K": {"shaft": [6, 22, 165, 255, 90, 255], "tip": [85, 98, 80, 255, 195, 255]},
+ "Fh_DateMasamune_Critical2K#l": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_DateMasamune_Critical3K": {"shaft": [6, 22, 165, 255, 90, 255], "tip": [85, 98, 80, 255, 195, 255]},
+ "Fh_DateMasamune_Critical3K#l": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]}
 }
