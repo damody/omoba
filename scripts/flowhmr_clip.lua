@@ -956,6 +956,29 @@ function steps.add_to_game()
   local omfue_repo=p.join(b.root,'omfue')
   local scope_paths=scope_lib.scope(hero,names)
   local dirty_before=not plan_only and scope_lib.dirty(omfue_repo,scope_paths)or{}
+  -- Any failure from here on puts back what this run changed in the hero's folder and the --clips' library files, and
+  -- checks it, before live_match goes (巡檢 2026-11-24: 伊達's commandlet crashed, the lock went with 33 library files
+  -- still changed and they were put back by hand 20 s later). Declared after the lock, so it closes first.
+  local settled=false
+  local guard <close> = not plan_only and setmetatable({},{__close=function(_,err)
+    if err==nil or settled then return end
+    local now=scope_lib.dirty(omfue_repo,scope_paths)
+    local restored,_,left=scope_lib.settle(omfue_repo,dirty_before,now,{})
+    for _,path in ipairs(restored)do print('flowhmr add-to-game: failed; put back omfue/'..path)end
+    -- New files this run left (a library import that never was in git): moved aside with the evidence, not deleted.
+    local stray_dir=p.join(WORK,'game',hero..'-failed-'..stamp())
+    for path,code in pairs(now)do
+      if code=='??'and not dirty_before[path]then
+        p.mkdir_p(stray_dir);local src=p.join(omfue_repo,path)
+        if p.is_file(src)then assert(os.rename(src,p.join(stray_dir,(path:gsub('[/\\]','__')))));print('flowhmr add-to-game: failed; moved aside omfue/'..path..' -> '..stray_dir)end
+      end
+    end
+    local stray={}
+    for path in pairs(scope_lib.dirty(omfue_repo,scope_paths))do if not dirty_before[path]then stray[#stray+1]=path end end
+    table.sort(stray)
+    for _,path in ipairs(stray)do print('flowhmr add-to-game: STILL CHANGED omfue/'..path)end
+    print(('flowhmr add-to-game: failed; put back %d, left %d, still changed %d at %s, before live_match goes; do not commit'):format(#restored,#left,#stray,os.date('%H:%M:%S')))
+  end})or nil
   local wanted,added={},{}
   -- --one-hand-clips A,B: clips where the free hand leaves the weapon (the walk swings the left arm, an old clip that
   -- went in without the fix): no two-hand grip on them even with --two-hand (Honda 2026-11-11).
@@ -1153,6 +1176,7 @@ function steps.add_to_game()
   local dirty_after=scope_lib.dirty(omfue_repo,scope_paths)
   if deliver then
     local restored,kept,left=scope_lib.settle(omfue_repo,dirty_before,dirty_after,scope_lib.deliver_paths(hero,deliver))
+    settled=true  -- the delivered files stay; the check below fails the run with them listed, not put back
     for _,path in ipairs(restored)do print('flowhmr add-to-game: put back (not delivered) omfue/'..path)end
     for _,path in ipairs(left)do print('flowhmr add-to-game: WARNING left as is omfue/'..path)end
     print(('flowhmr add-to-game: put back %d, left %d; commit these %d now, by explicit path:'):format(#restored,#left,#kept))
@@ -1171,6 +1195,7 @@ function steps.add_to_game()
     for _,path in ipairs(stray)do print('flowhmr add-to-game: NOT DELIVERED BUT CHANGED omfue/'..path)end
     assert(#stray==0,('add-to-game: %d file(s) not delivered still differ from HEAD after the put-back; do not commit (see above)'):format(#stray))
   else
+    settled=true
     local changed={};for path in pairs(dirty_after)do if not dirty_before[path]then changed[#changed+1]=path end end;table.sort(changed)
     print(('flowhmr add-to-game: no --deliver, nothing put back; %d file(s) changed by this run:'):format(#changed))
     for _,path in ipairs(changed)do print('  omfue/'..path)end

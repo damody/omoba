@@ -463,6 +463,10 @@ FBX 匯出不是決定性的：同一份動作、同樣參數 bake 兩次，檔�
     - 握把資料只套在各片自己的 AnimSequence 上（OmCharacterRetargetCommandlet RetargetAddedClips，只存輸出的片）。英雄資料夾裡只有逐片的 uasset，沒有英雄層級的資產會因為佔位片而改變。
     - 跑完自動檢查：放回之後，英雄資料夾和 `--clips` 的 library 檔中，不屬於 `--deliver`、開跑前也沒有改動的檔案，只要和 HEAD 不同就報錯（exit 1），這時不要 commit。
     - 回歸：只出計畫的模式下，不帶 `--deliver` 和全部 `--deliver` 的計畫和舊版逐項相同。實跑雜賀 20 支全部 `--deliver`（20:57）：39 個 uasset 都重新匯入重新存檔，所以 bytes 不同；但 lhcmp 對 HEAD 逐 key 比 7 根骨頭，全部 0 cm、0°。所以驗收寫成「全部 `--deliver` 實跑，lhcmp 對 HEAD 為 0」，不用逐 byte（只要重新匯入就不可能逐 byte 相同）。部分交付的第一次實測是淺井 Critical3。
+  - **add-to-game 失敗時，放回完才放鎖**（巡檢 2026-11-24，katana2h 伊達 a2g commandlet 崩潰）：
+    - 起因：失敗路徑原本只還原英雄資料夾，接著 assert 丟錯、live_match 跟著放掉，library 的 33 個 uasset 留在 M，約 20 秒後才手動放回。這段空檔裡，別人拿鎖做 snapshot 或 render 會讀到中間狀態。
+    - 現在：在 dirty_before 之後加一個 `<close>` 守衛，宣告得比 live_match 晚，所以會先關。任何錯誤都會先把這次改到的英雄資料夾和 `--clips` library 檔用 git 放回（只動開跑前沒改過的），新增的未追蹤檔移到 `target/flowhmr/game/<英雄>-failed-<時間>/`，不刪。接著逐檔檢查，印出「failed; put back N, left N, still changed N at 時間, before live_match goes; do not commit」，exit 1。成功路徑在 settle 之後標記完成，守衛不會動到交付的檔。
+    - 回歸：雜賀 20 支、`--deliver` Idle，commandlet 實跑後強制當成失敗。放回 19 個 library 檔，仍不同 0；放回和放鎖都在 21:46:09，omfue 全部乾淨，exit 1。
   - **add-to-game 擋舊 retarget**（巡檢 2026-11-24，玉子稻姬 CastB）：
     - 起因：玉子沒設 RT_DIR，CastB 的 add-to-game 讀到共用 retargeted 裡 08:08 的舊 json（baked 是 17:40），匯入的仍是舊弓向，lhcmp 卻照樣通過。C2（7656a83c）也是這樣進遊戲的。
     - 現在 `--deliver` 的片，retarget json 比 baked fbx 或 json 舊時直接報錯，訊息印出兩邊的路徑和時間。確定要交付這份 retarget 時，用 `--allow-stale-rt Fh_A[,Fh_B]` 逐片放行，放行會印進 log。
