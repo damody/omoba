@@ -337,6 +337,50 @@ do
   alive[83] = nil
 end
 
+-- A lua-host call that fails to start (0xC0000142, katana2h 2026-11-24: two waiters died in host.lua:103) is retried
+-- and the wait goes on; one that keeps failing raises, and the waiter's ticket goes with it.
+do
+  local fails, spins, retried = 0, 0, {}
+  local flaky = setmetatable({
+    time = {monotonic_ms = time.monotonic_ms, sleep_ms = function(ms)
+      if fails > 0 then fails = fails - 1; error('invalid omoba-lua-host response (exit 0xC0000142 STATUS_DLL_INIT_FAILED)') end
+      time.sleep_ms(1)
+    end},
+    spin = function() spins = spins + 1 end,
+    log = function(line) retried[#retried + 1] = line end,
+  }, {__index = deps})
+  local held = lock.acquire(root, 'live_match', {run = 'D:/runs/holder', label = 'holder'}, deps)
+  held:attach(record(91), 'server')
+  alive[91] = true
+  local polls = 0
+  local releasing = setmetatable({time = {monotonic_ms = time.monotonic_ms, sleep_ms = function(ms)
+    polls = polls + 1
+    if polls == 1 then fails = 2 end
+    if fails > 0 then fails = fails - 1; error('invalid omoba-lua-host response (exit 0xC0000142 STATUS_DLL_INIT_FAILED)') end
+    if polls >= 4 then alive[91] = false; held:release() end
+    time.sleep_ms(1)
+  end}}, {__index = flaky})
+  local waiter = lock.acquire(root, 'live_match', {run = 'D:/runs/waiter', wait_seconds = 30}, releasing)
+  local retry_lines = 0
+  for _, line in ipairs(retried) do if line:find('lua-host sleep failed', 1, true) then retry_lines = retry_lines + 1 end end
+  check(waiter.token and spins == 2 and retry_lines == 2, ('two failed sleeps were retried and the wait went on (spins %d, logged %d)'):format(spins, retry_lines))
+  waiter:release()
+  alive[91] = nil
+  -- Failing every time: raises after HOST_RETRIES attempts, the ticket is taken out.
+  local blocker = lock.acquire(root, 'live_match', {run = 'D:/runs/blocker'}, deps)
+  blocker:attach(record(92), 'server')
+  alive[92] = true
+  fails, spins = 1000, 0
+  rejects(function() lock.acquire(root, 'live_match', {run = 'D:/runs/doomed', wait_seconds = 30}, flaky) end, 'lua-host sleep failed ' .. lock.HOST_RETRIES .. ' times')
+  check(spins == lock.HOST_RETRIES - 1, 'the pause grows between attempts, none after the last: ' .. spins)
+  local left = 0
+  if path.is_directory(dir_of .. '.queue') then for f in lfs.dir(dir_of .. '.queue') do if f:match('%.json$') then left = left + 1 end end end
+  check(left == 0, 'a waiter that died of the host failures leaves no ticket')
+  fails = 0
+  alive[92] = nil
+  blocker:release()
+end
+
 local function rm(target)
   for name in lfs.dir(target) do
     if name ~= '.' and name ~= '..' then

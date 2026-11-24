@@ -37,16 +37,43 @@ M.SCHEMA = 'omoba-machine-lock/1'
 -- A take-over runs inside <lock>.reclaim; one left behind by a crashed waiter is cleared after this long.
 M.RECLAIM_STALE_S, M.RECLAIM_POLL_MS = 30, 200
 
+-- The clock and the sleep are lua-host calls, a new process each (tools/lua/lib/host.lua). Several waiters polling at
+-- once, one of those processes can fail to start (0xC0000142 STATUS_DLL_INIT_FAILED, katana2h 2026-11-24: two queued
+-- launches died in host.lua:103 while waiting for live_match). A failed call is retried HOST_RETRIES times with a
+-- growing pause (HOST_RETRY_MS x attempt, a busy wait: the sleep itself is the failing call) before it raises.
+M.HOST_RETRIES, M.HOST_RETRY_MS = 5, 500
+local function busy_wait(ms) local stop = os.clock() + ms / 1000; while os.clock() < stop do end end
+local function retrying(fn, what, log, spin)
+  return function(...)
+    local err
+    for attempt = 1, M.HOST_RETRIES do
+      local ok, value = pcall(fn, ...)
+      if ok then return value end
+      err = value
+      if attempt < M.HOST_RETRIES then
+        log(('[machine-lock] %s failed (%s); retry %d of %d'):format(what, tostring(err):sub(1, 160), attempt, M.HOST_RETRIES - 1))
+        spin(M.HOST_RETRY_MS * attempt)
+      end
+    end
+    error(('%s failed %d times: %s'):format(what, M.HOST_RETRIES, tostring(err)), 0)
+  end
+end
+
 local function deps_of(deps)
   deps = deps or {}
   local b = require('_bootstrap')
+  local log = deps.log or print
+  local time = deps.time or b.lib('time')
+  local spin = deps.spin or busy_wait
   return {
     path = deps.path or b.lib('path'),
     json = deps.json or b.lib('json'),
     lfs = deps.lfs or require('lfs'),
     process = deps.process or b.lib('process'),
-    time = deps.time or b.lib('time'),
-    log = deps.log or print,
+    time = time.retrying and time or {retrying = true,
+      monotonic_ms = retrying(time.monotonic_ms, 'lua-host clock', log, spin),
+      sleep_ms = retrying(time.sleep_ms, 'lua-host sleep', log, spin)},
+    log = log,
     getenv = deps.getenv or os.getenv,
     now = deps.now or os.time,
     -- The holder's own process (lua-host caller_owned, as build_lock): alive while it is, whatever its children do.
