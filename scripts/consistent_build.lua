@@ -132,7 +132,7 @@ end
 
 if arg and arg[0] and arg[0]:match('consistent_build%.lua$') then
   if arg[1]=='--help' then
-    print('Usage: tools/lua/lua.exe scripts/consistent_build.lua [--ue-root D:/UE5.8]')
+    print('Usage: tools/lua/lua.exe scripts/consistent_build.lua [--ue-root <ue-root>]')
     print('Builds release omobab/moba-config, release client runtime and the Unreal bridge/game, repeating the whole set until no input changed during a pass.')
     return
   end

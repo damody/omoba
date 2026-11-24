@@ -48,8 +48,8 @@ do local all={}
   assert(all:find('omobab',1,true) and all:find('omoba-client-runtime',1,true) and all:find('--release',1,true),
     'the split build covers the authority and the client runtime')
   -- E330: the UE frontend is built too, before the Rust binaries, unless a shadow or packaged game runs.
-  local first=split.build_commands({ue_root='D:/UE5.8'})[1]
-  assert(table.concat(first.args,' '):find('build_ue_moba.lua --build-only --ue-root D:/UE5.8',1,true),'the frontend is built first')
+  local first=split.build_commands({ue_root='E:/FixtureEngine'})[1]
+  assert(table.concat(first.args,' '):find('build_ue_moba.lua --build-only --ue-root E:/FixtureEngine',1,true),'the frontend is built first')
   assert(not table.concat(split.build_commands({},'D:/shadow')[1].args,' '):find('build_ue_moba',1,true),'a shadow project is staged elsewhere')
   assert(not table.concat(split.build_commands({packaged_game='G'})[1].args,' '):find('build_ue_moba',1,true),'a packaged game has no frontend build') end
 assert(#split.humans(require('moba_role_launch').load_recipe({recipe='scripts/lua_data/moba_two_player.lua',hero_selections={}}))==2)
@@ -173,7 +173,7 @@ do
       end
       events[#events+1]=command.locked and 'frontend' or command.exe; return {exit_code=0}
     end}
-  split.build_all({ue_root='D:/UE5.8'},deps)
+  split.build_all({ue_root='E:/FixtureEngine'},deps)
   local order=table.concat(events,',')
   local name=split.snapshot_lock_name(snap):gsub('%p','%%%0')
   assert(order:find('^acquire '..name..',acquire build,frontend,mirror,release build,cargo'),order)
@@ -242,7 +242,7 @@ do
       out:write("return {{hero='oichi',package='hero_c17',dir='heroes/oichi'}}\n");out:close();return 0
     end,
     run=function() return {exit_code=0} end}
-  local record=split.build_once({ue_root='D:/UE5.8'},deps)
+  local record=split.build_once({ue_root='E:/FixtureEngine'},deps)
   assert(record.commit=='abc123' and record.heroes[1]=='oichi' and #record.heroes==1)
   local read=split.prebuilt({heroes={'1=oichi'}},snap,{'oichi','hattori_hanzo'})
   assert(read.as_of==record.as_of and read.commit=='abc123','the match launches the recorded build')

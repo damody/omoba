@@ -1,0 +1,17 @@
+# omoba 本機設定範例。複製成 repo 根目錄的 omoba.local.toml（不進版控）再改成這台機器的路徑。
+# 也可以用環境變數覆寫（括號內），環境變數優先。
+# 格式只支援 key = "value" 與 [section]；路徑用正斜線即可。
+
+# omoba 專用的 Unreal 引擎（OMOBA_UE_ROOT）。沒有設定時所有工具會直接報錯，不會自動找別的引擎。
+ue_root = "<omoba 專用 UE 5.8 引擎目錄>"
+
+# Blender 4.5（OMOBA_BLENDER）。沒設定時 flowhmr 先找 repo 內 target/tools/blender/ 的可攜版。
+# blender = "<Blender 4.5 目錄>/blender.exe"
+
+# 原作 history_nobu 的本機 clone（OMOBA_HISTORY_NOBU_ROOT），gen_nobu_map／import_nobu_icons／build_site 使用。
+# history_nobu_root = "<history_nobu clone 目錄>"
+
+# 這台機器上屬於其他專案、omoba 絕對不能用的引擎：路徑 = 擁有者。
+# 不論 --ue-root、環境變數或設定檔指到這些路徑，都會報錯。
+[foreign_ue_roots]
+# "<其他專案的引擎目錄>" = "<擁有者>"

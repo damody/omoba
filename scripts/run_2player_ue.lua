@@ -160,19 +160,8 @@ if not path.is_file(content_dll) then
   content_dll = path.join(b.root, "scripts", "base_content.dll")
 end
 
-local ue = os.getenv("UE_5_8_ROOT") or os.getenv("UE_ROOT") or os.getenv("UE_5_7_ROOT")
-if not ue then
-  for _, candidate in ipairs({
-    "D:/UE5.8", "D:/UE_5.8", "C:/Program Files/Epic Games/UE_5.8",
-    "D:/UE5.7", "D:/UE_5.7", "C:/Program Files/Epic Games/UE_5.7",
-  }) do
-    if path.is_file(path.join(candidate, "Engine", "Binaries", "Win64", "UnrealEditor.exe")) then
-      ue = candidate
-      break
-    end
-  end
-end
-ue = ue or "D:/UE5.8"
+-- The engine comes from OMOBA_UE_ROOT or omoba.local.toml (platform.ue_root raises when neither is set).
+local ue = b.lib("platform").ue_root()
 local omfue = path.join(b.root, "omfue")
 local project = path.join(omfue, "om.uproject")
 local editor = path.join(ue, "Engine", "Binaries", "Win64", "UnrealEditor.exe")

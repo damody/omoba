@@ -255,16 +255,11 @@ function M.packaged_game(value)
 end
 
 function M.editor(options)
-  local candidates={options.ue_root or os.getenv('UE_5_8_ROOT') or os.getenv('UE_ROOT') or os.getenv('UE_5_7_ROOT')}
-  if not candidates[1] then
-    candidates={'D:/UE5.8','D:/UE_5.8','C:/Program Files/Epic Games/UE_5.8',
-      'D:/UE5.7','D:/UE_5.7','C:/Program Files/Epic Games/UE_5.7'}
-  end
-  for _,root in ipairs(candidates) do
-    local exe=path.join(root,'Engine','Binaries','Win64','UnrealEditor.exe')
-    if path.is_file(exe) then return path.absolute(exe),path.absolute(root) end
-  end
-  error('UnrealEditor.exe not found; specify --ue-root')
+  -- --ue-root, else OMOBA_UE_ROOT or omoba.local.toml; platform.ue_root raises when none is set.
+  local root=b.lib('platform').ue_root(options.ue_root)
+  local exe=path.join(root,'Engine','Binaries','Win64','UnrealEditor.exe')
+  if path.is_file(exe) then return path.absolute(exe),path.absolute(root) end
+  error('UnrealEditor.exe not found under '..root..'; check --ue-root, OMOBA_UE_ROOT or omoba.local.toml')
 end
 
 function M.load_recipe(options)

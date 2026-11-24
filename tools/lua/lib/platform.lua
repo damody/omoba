@@ -41,27 +41,102 @@ M.repo_root = assert(M.lua_directory:match('^(.*)[/\\]tools[/\\]lua$'),
   'platform.lua must be loaded from tools/lua/lib')
 M.lua_executable = M.lua_directory .. sep .. (M.is_windows and 'lua.exe' or 'lua')
 package.cpath = M.lua_directory .. sep .. '?.' .. extension .. ';' .. inherited_cpath
--- The Unreal engine omoba builds against (2026-11-10 engine isolation): D:/UE5.8 belongs to ALICE_Mobile
--- and D:/UE5.8_VFX to the VFX service; neither may build or run omfue. land_to_live once fell through to
--- D:/UE5.8 here and UBT stopped on the engine mismatch.
-M.OMOBA_UE_ROOT = 'D:/UE5.8_Omoba'
-M.FOREIGN_UE_ROOTS = { ['d:/ue5.8'] = 'ALICE_Mobile', ['d:/ue5.8_vfx'] = 'the VFX service' }
+-- Machine-specific paths (the Unreal engine, Blender, the history_nobu checkout) are never written in the
+-- source: they come from an environment variable or from omoba.local.toml, an unversioned file at the repo
+-- root (or any directory above it, so clones nested under the main checkout share it). Copy
+-- omoba.local.example.toml to start one. Format: `key = "value"` lines and `[section]` tables of them.
+M.LOCAL_CONFIG_NAME = 'omoba.local.toml'
+local function parse_local_config(text, file)
+  local config = {}
+  local section = config
+  for line in (text .. '\n'):gmatch('([^\r\n]*)\r?\n') do
+    local body = line:gsub('^%s+', ''):gsub('%s+$', '')
+    if body ~= '' and not body:match('^#') then
+      local name = body:match('^%[%s*([%w_]+)%s*%]$')
+      if name then
+        config[name] = config[name] or {}
+        section = config[name]
+      else
+        local key, value = body:match('^"([^"]+)"%s*=%s*"([^"]*)"%s*$')
+        if not key then key, value = body:match('^([%w_]+)%s*=%s*"([^"]*)"%s*$') end
+        assert(key, ('%s: cannot read line %q (use key = "value")'):format(file, line))
+        section[key] = value
+      end
+    end
+  end
+  return config
+end
+M.parse_local_config = parse_local_config
+local local_config_cache
+-- The parsed omoba.local.toml nearest the repo root (searching upwards), or {} when there is none.
+function M.local_config()
+  if local_config_cache then return local_config_cache end
+  local dir = M.repo_root
+  while true do
+    local file = (dir:match('[/\\]$') and dir or dir .. sep) .. M.LOCAL_CONFIG_NAME
+    local handle = io.open(file, 'rb')
+    if handle then
+      local text = handle:read('a'); handle:close()
+      local_config_cache = parse_local_config(text, file)
+      local_config_cache.__file = file
+      return local_config_cache
+    end
+    local parent = dir:match('^(.*)[/\\][^/\\]+$')
+    if not parent or parent == '' then break end
+    if parent:match('^%a:$') then parent = parent .. sep end
+    if parent == dir then break end
+    dir = parent
+  end
+  local_config_cache = {}
+  return local_config_cache
+end
+-- Tests replace the configuration with a table (nil reloads the file).
+function M.set_local_config(value) local_config_cache = value end
+-- A machine path: the environment variable `env` if set, else `key` from omoba.local.toml, else nil.
+function M.local_path(key, env)
+  local value = env and os.getenv(env)
+  if value and value ~= '' then return value, 'environment variable ' .. env end
+  local config = M.local_config()
+  value = config[key]
+  if type(value) == 'string' and value ~= '' then return value, config.__file end
+  return nil
+end
+-- Like local_path, but raises a message that says exactly where to set it.
+function M.require_local_path(key, env, what)
+  local value, origin = M.local_path(key, env)
+  assert(value, ('%s is not configured: set %s, or add %s = "<path>" to %s at the repo root (see omoba.local.example.toml)')
+    :format(what or key, env or key, key, M.LOCAL_CONFIG_NAME))
+  return value, origin
+end
 local function engine_key(root)
   return (tostring(root):gsub('\\', '/'):gsub('/+$', ''):lower())
 end
--- An explicit --ue-root, else UE_5_8_ROOT, UE_ROOT or UE_5_7_ROOT, else D:/UE5.8_Omoba. Raises on an
--- engine another project owns, whichever way it was chosen.
+-- Engines on this machine that belong to other projects ([foreign_ue_roots] in omoba.local.toml: path = owner).
+-- 2026-11-10 engine isolation: land_to_live once fell through to another project's engine and UBT stopped.
+function M.foreign_ue_roots()
+  local result = {}
+  for root, owner in pairs(M.local_config().foreign_ue_roots or {}) do result[engine_key(root)] = owner end
+  return result
+end
+-- The engine omoba builds and runs with: OMOBA_UE_ROOT, else ue_root in omoba.local.toml. Raises when neither
+-- is set; there is no built-in default, so nothing silently picks up another project's engine.
+function M.omoba_ue_root()
+  return (M.require_local_path('ue_root', 'OMOBA_UE_ROOT', 'The omoba Unreal engine'))
+end
+-- An explicit --ue-root, else the configured omoba engine. Raises on an engine another project owns,
+-- whichever way it was chosen.
 function M.ue_root(given)
-  local root = given or os.getenv('UE_5_8_ROOT') or os.getenv('UE_ROOT') or os.getenv('UE_5_7_ROOT') or M.OMOBA_UE_ROOT
-  local owner = M.FOREIGN_UE_ROOTS[engine_key(root)]
-  assert(not owner, ('Unreal engine %s belongs to %s; omoba uses only %s (check --ue-root, UE_5_8_ROOT, UE_ROOT)')
-    :format(root, owner or '', M.OMOBA_UE_ROOT))
+  local root = given or M.omoba_ue_root()
+  local owner = M.foreign_ue_roots()[engine_key(root)]
+  assert(not owner, ('Unreal engine %s belongs to %s; omoba uses only its configured engine (check --ue-root, OMOBA_UE_ROOT, %s)')
+    :format(root, owner or '', M.LOCAL_CONFIG_NAME))
   return root
 end
--- For the steps that build or run omfue itself (UBT of a shadow, land_to_live): exactly D:/UE5.8_Omoba.
+-- For the steps that build or run omfue itself (UBT of a shadow, land_to_live): exactly the configured engine.
 function M.assert_omoba_engine(root)
-  assert(engine_key(root) == engine_key(M.OMOBA_UE_ROOT),
-    ('omfue builds only with %s, not %s'):format(M.OMOBA_UE_ROOT, tostring(root)))
+  local omoba = M.omoba_ue_root()
+  assert(engine_key(root) == engine_key(omoba),
+    ('omfue builds only with %s, not %s'):format(omoba, tostring(root)))
   return root
 end
 -- Where rustup puts cargo, rustc and cbindgen. The desktop app's processes start without it on PATH

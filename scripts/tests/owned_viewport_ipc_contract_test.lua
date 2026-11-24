@@ -950,7 +950,7 @@ reject_phase('feature stages preserve actual extra envelopes', function(sample) 
   'published sequence does not match actual IPC envelopes')
 reject_phase('feature cases cannot omit a real shortcut', function(sample) table.remove(sample.native.cases) end,
   'native case inventory mismatch')
-local unknown_phase = ipc.run({ue_root='D:/UE5.8',phase='invented'})
+local unknown_phase = ipc.run({ue_root='E:/FixtureEngine',phase='invented'})
 assert(not unknown_phase.success and unknown_phase.error == 'unknown owned viewport phase')
 count = count + 1
 

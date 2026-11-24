@@ -1,6 +1,6 @@
 -- Shared master material and per-model instances for the Tripo scene art (OmSceneArtMaterials):
 -- one shader map for every model, with the instanced-static-mesh usage the map's HISMs need.
---   tools/lua/lua.exe scripts/ue_scene_art_materials.lua --ue-root D:/UE5.8 --run-id FRESH [--ids a,b,...]
+--   tools/lua/lua.exe scripts/ue_scene_art_materials.lua --ue-root <ue-root> --run-id FRESH [--ids a,b,...]
 -- Runs the commandlet twice from a binaries snapshot (E116); the second pass must save nothing.
 local source=debug.getinfo(1,'S').source:sub(2)
 package.path=assert(source:match('^(.*)[/\\]'))..'/?.lua;'..package.path

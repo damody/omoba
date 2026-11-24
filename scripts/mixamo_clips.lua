@@ -2,7 +2,7 @@
 -- Blender moves each onto the CC0 library's skeleton (scripts/mixamo_to_library.py), then the retarget commandlet
 -- sends it through each hero's existing retargeter into /Game/Omoba/Characters/AddedClipsV1/<hero>/<hero>_<Clip>.
 --
---   tools\lua\lua.exe scripts\mixamo_clips.lua --ue-root D:\UE5.8 --heroes sasaki_kojiro [--clips Mx_A,Mx_B] [--bake-only] [--reuse-baked]
+--   tools\lua\lua.exe scripts\mixamo_clips.lua --ue-root <ue-root> --heroes sasaki_kojiro [--clips Mx_A,Mx_B] [--bake-only] [--reuse-baked]
 local script=debug.getinfo(1,'S').source:sub(2);local dir=assert(script:match('^(.*)[/\\]'));package.path=dir..'/?.lua;'..package.path
 local b=require('_bootstrap');local p,j,r=b.lib('path'),b.lib('json'),b.lib('process')
 local model=require('character_retarget')

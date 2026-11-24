@@ -1,6 +1,6 @@
 -- LOD copies of the character bodies and their attachments (OmCharacterLods):
 -- /Game/Omoba/Characters/TripoLodV1/SK_<body> and SM_<attachment>. The imported packages stay as registered.
---   tools/lua/lua.exe scripts/ue_character_lods.lua --ue-root D:/UE5.8 --run-id FRESH
+--   tools/lua/lua.exe scripts/ue_character_lods.lua --ue-root <ue-root> --run-id FRESH
 -- Runs the commandlet twice from a binaries snapshot (E116); the second pass must build nothing, and every
 -- level the runtime forces has to stay within its triangle budget.
 local source=debug.getinfo(1,'S').source:sub(2)

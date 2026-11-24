@@ -168,7 +168,7 @@ function M.build_commands(options,ue_shadow,source_root)
   options=options or {}
   local commands={}
   if not options.packaged_game and not ue_shadow then
-    commands[1]={exe=platform.lua_executable,locked=true,args={path.join(b.root,'scripts','build_ue_moba.lua'),'--build-only','--ue-root',options.ue_root or 'D:/UE5.8'}}
+    commands[1]={exe=platform.lua_executable,locked=true,args={path.join(b.root,'scripts','build_ue_moba.lua'),'--build-only','--ue-root',platform.ue_root(options.ue_root)}}
   end
   for _,command in ipairs(require('moba_server_build').commands({profile='release',root=source_root})) do commands[#commands+1]=command end
   commands[#commands+1]={exe='cargo',crate='omoba-client-runtime',args={'build','--manifest-path',path.join(source_root or b.root,'omoba-client-runtime','Cargo.toml'),

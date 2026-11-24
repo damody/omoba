@@ -23,7 +23,7 @@ result=entry.plan({'--help'});check(result.help,'help must be handled without en
 result=entry.plan({'--td','--help'});check(result.help,'explicit TD help')
 result=entry.plan({'--moba'});check(result.mode=='moba' and not result.help,'MOBA route');equal(result.args,{'--interactive-selection'})
 result=entry.plan({'--moba','--help'});check(result.mode=='moba' and not result.help,'MOBA help belongs to maintained role launcher');equal(result.args,{'--help'})
-local advanced={'--interactive-selection','--recipe','D:/遊戲 data/duo.lua','--ue-root','D:/UE5.8','--no-build'}
+local advanced={'--interactive-selection','--recipe','D:/遊戲 data/duo.lua','--ue-root','E:/FixtureEngine','--no-build'}
 local input={'--moba'};for _,value in ipairs(advanced)do input[#input+1]=value end
 result=entry.plan(input);equal(result.args,advanced)
 result=entry.plan({'--moba','--prepare-only'});equal(result.args,{'--prepare-only'})

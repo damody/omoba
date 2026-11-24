@@ -1,6 +1,6 @@
 -- Supervised build-time recolour of generated hero bodies (scripts/character_recolor.lua), followed by
 -- a second, verify-only commandlet pass that must save nothing new.
---   tools/lua/lua.exe scripts/recolor_characters.lua --ue-root D:/UE5.8 --run-id FRESH [--source-set SET] [--validate-only]
+--   tools/lua/lua.exe scripts/recolor_characters.lua --ue-root <ue-root> --run-id FRESH [--source-set SET] [--validate-only]
 local source=debug.getinfo(1,'S').source:sub(2)
 package.path=assert(source:match('^(.*)[/\\]'))..'/?.lua;'..package.path
 local b=require('_bootstrap');local p,j,h,r=b.lib('path'),b.lib('json'),b.lib('hash'),b.lib('process')

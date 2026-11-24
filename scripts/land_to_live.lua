@@ -319,7 +319,7 @@ function M.check(plan,need,d)
   local platform=require('_bootstrap').lib('platform')
   local env={CARGO_TARGET_DIR=d.path.join(work,'cargo-target'),CARGO_BUILD_JOBS=tostring(jobs),
     CARGO_PROFILE_DEV_DEBUG='0',CARGO_PROFILE_TEST_DEBUG='0',PATH=platform.path_with_cargo()}
-  -- The engine is settled before anything builds: only D:/UE5.8_Omoba compiles omfue (engine isolation).
+  -- The engine is settled before anything builds: only the configured omoba engine compiles omfue (engine isolation, platform.lua).
   local ue_root=need.ubt and platform.assert_omoba_engine(platform.ue_root(d.ue_root))
   for _,entry in ipairs(M.TREE) do
     local from=d.path.join(d.root,entry)

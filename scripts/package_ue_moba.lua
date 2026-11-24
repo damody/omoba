@@ -135,7 +135,7 @@ end
 
 if arg and arg[0] and arg[0]:match('package_ue_moba%.lua$') then
   if arg[1]=='--help' then
-    print('Usage: tools/lua/lua.exe scripts/package_ue_moba.lua [--ue-root D:/UE5.8] [--config Development|Shipping] [--output NEW_DIRECTORY]')
+    print('Usage: tools/lua/lua.exe scripts/package_ue_moba.lua [--ue-root <ue-root>] [--config Development|Shipping] [--output NEW_DIRECTORY]')
     print('Runs the engine BuildCookRun for Win64, then checks the archive for OmGame.exe, om_bridge.dll, base_content.dll and paks and writes package-report.json with SHA-256.')
     return
   end

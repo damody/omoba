@@ -40,7 +40,7 @@ function M.help()
     '  One human and nine Bots: pick a hero in Unreal, then play a full MOBA match.',
     '  Same as run_ue.bat --moba. Uses fresh match output, the compiled authority and the Unreal frontend.',
     '  Skip rebuilding: run_ue.bat --no-build',
-    '  Advanced example: run_ue.bat --moba --interactive-selection --no-build --ue-root D:/UE5.8',
+    '  Advanced example: run_ue.bat --moba --interactive-selection --no-build --ue-root <ue-root>',
     '  All role-launch options: run_ue.bat --moba --help',
     '',
     'TD: run_ue.bat --td [options]. Legacy TD flags as the first argument also select TD:',
