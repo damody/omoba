@@ -235,6 +235,21 @@
 | 村上、大熊、小島 | war_axe | 0.47／0.52／0.54 | 1.1 | weapon_axe_<英雄>（柄 ×10.7／8.7／8.0，斧頭 ×1.6） |
 | 島津 | war_axe | 0.56 | 1.25 | weapon_axe_shimazu_yoshihiro（柄 ×9.8，斧頭 ×1.6） |
 
+### 借用別人的刀網格：drawn_as（巡檢 2026-11-24）
+
+- 沒有自己刀網格的英雄，可以在 visuals `weapons` 的那一列寫 `drawn_as='<英雄>'`，直接借用那位英雄只拉長刀身的網格 `weapon_katana_<英雄>`，不必產新網格。visuals 的 `drawn()` 和 `scripts/flowhmr_clip.lua` 的 `drawn_spec()` 用同一條規則，只把查表用的名字換成 drawn_as，所以遊戲裡的刀、並排影片和示範影片畫出來的刀是同一把。
+- **前提是刀長相同**：借用那一列的 length、grip、center_z、roll 要和被借的英雄相同，網格才會剛好落在掌心、總長才是對方的畫出長度。需要不同刀長的英雄不能用 drawn_as，因為借來的網格會連刀柄一起被拉長，要另外做網格。
+- 回歸（巡檢 11-24 條件）：加 drawn_as 的查表後，3 支已交付片（德川 IdleT2 刀、雜賀 Idle 槍、玉子 Idle 弓）用 `diag --drawn-weapon` 改前改後各渲染一次，共 963 格，解碼後的像素逐位元相同；渲染輸入（render plan 去掉輸出路徑）也完全相同。PNG 檔案本身的位元組會因為編碼不同而不同，所以比對的是像素，不是檔案。紀錄在 `target/flowhmr/land/katana-share/reg/`。
+- 用 `flowhmr_clip.lua` 私人副本的人（例如 `target/flowhmr/land/inahime/smooth/clip_smooth.lua`），副本不會自動帶上這一行，要先從 live 重新複製再補自己的改動。
+
+### 沒有網格的武士刀英雄先不掛刀（巡檢 2026-11-24，已知限制）
+
+- 範圍：weapon-groups 名單裡 31 位沒有網格的武士刀英雄。遠程 11 位（普攻、施法是右手丟擲 Mx_Throw_Short）不掛：右手要丟東西，掛刀會和丟擲衝突，看起來也像在用刀；以後要掛（例如掛在腰上）另開一案。仙石不掛，他的動補片是徒手。其餘近戰 19 位原本要用 drawn_as 借德川的刀。
+- 試做織田信長時發現：近戰第一版共用普攻 `Mx_Sword_Inward` 前搖時，兩拳收在胸前、刀尖朝後下方，刀身從拳頭往後穿過軀幹和披風，每一下約 0.3～0.5 秒（實機錄影逐格 `target/flowhmr/land/katana-share/cmp/織田_改後_普攻逐格.jpg`）。待機、施法、暴擊（`Mx_Sword_Outward`）握法正確、不浮空，刀柄不穿身，粗細和德川相同。
+- 找替代普攻（只改映射、不拍片，而且要和暴擊不同，因為暴擊在攻擊開始時判定，要看得出差別）：織田身上只有 Inward、Outward 和動畫庫的 Sword_Attack（11-12 已判定身體偏離正前方 40～108°）；`Mx_Sword_Slash` 在德川的錄影裡前搖一樣穿身；`Mx_Axe_Smash` 沒辦法驗；`Mx_Sword_Draw` 命中 0.9 秒，比 Inward 的 0.59 秒晚 0.31 秒。要把新的 Mixamo 片套到織田，需要不進版控的 `target/mixamo-input` 原始檔，這台機器上沒有。
+- 所以撤掉織田的刀（主 repo 4f1b7c89、omfue 8c8995f8），已知會穿身的畫面不留在 live。19 位近戰要等找到不穿身的共用普攻才掛刀；drawn_as 留著，到時直接用。
+- 同一次發現：德川的技能雷霆刃（`ability_a01_thunder_blade`）綁的是 `Mx_Sword_Slash`，11-20 的錄影（`target/fxgen/rd_b118/tokugawa_ieyasu`）在按下後約 14.6～15.3 秒刀身穿過軀幹；之後到約 16.9 秒還有一段刀朝後的姿勢，那支錄影沒有開動畫追蹤，判斷不了是技能收尾還是待機（疑似）。逐格 `target/flowhmr/land/katana-share/cmp/德川_雷霆刃_Mx_Sword_Slash_逐格_t14.3-17.0.jpg`。巡檢決定換片，候選依序是 `Fh_TokugawaIeyasu_CastT`、`Mx_Axe_Smash`；兩個都不合格就維持現狀、記為已知限制。
+
 ## Move 片改綁前先量步幅（巡檢 2026-11-20）
 
 遊戲依片子的步幅調整播放速率（`OmAnimatedUnitActor::UpdateNativeMoveRate`）：每格較低的腳算著地腳，著地時往後滑的水平速度就是片子的步幅速度；播放倍率 = 英雄實際移動速度 ÷ 步幅速度，限制在 0.7～2.5 倍。英雄移動速度約是通用跑步（Jog_Fwd_Loop，每秒 122～142 cm）的 2.1～2.2 倍，所以 Move 片的步幅要達到該英雄 Jog 的約 85% 以上，倍率才在 2.5 倍內跟得上；不夠就會滑步。

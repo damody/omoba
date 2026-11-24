@@ -340,6 +340,9 @@ local function drawn_spec(hero,set)
   local w=assert(load('return '..row,'weapon','t',{}))()
   set=set or options['--weapon-set'];local key=hero
   if set then w=assert((w.sets or{})[set],hero..' has no weapon set '..set);key=hero..':'..set end
+  -- drawn_as: another hero's drawn mesh, shared as is, as moba_tripo_hero_visuals.lua drawn() (巡檢 2026-11-24: the katana
+  -- heroes without a mesh of their own borrow weapon_katana_tokugawa_ieyasu; the acceptance video draws what the game does).
+  if w.drawn_as then key=w.drawn_as end
   local mesh,s=w.mesh,w.length
   if kept[key]and w.mesh=='weapon_katana'then mesh='weapon_katana_'..key
   elseif axes[key]and w.mesh=='weapon_war_axe'then mesh='weapon_axe_'..key
