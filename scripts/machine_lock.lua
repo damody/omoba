@@ -191,9 +191,45 @@ function Guard:release()
       end
       while any_alive() and d.time.monotonic_ms() - started < 2 * M.RELEASE_WAIT_MS do d.time.sleep_ms(M.RELEASE_POLL_MS) end
     end
+    -- Every process this holder attached, with its identity: the next holder can check they are really gone (a
+    -- survivor past the stop still holds files; add-to-game's Error 32, wait_released_gone).
+    local processes = {}
+    for _, record in ipairs(attached(d, self.dir)) do processes[#processes + 1] = record end
     remove_dir(d, self.dir)
-    history(d, self.dir, {event = 'released', run = owner.run, label = owner.label, token = owner.token})
+    history(d, self.dir, {event = 'released', run = owner.run, label = owner.label, token = owner.token, processes = processes})
   end
+end
+
+-- The processes the last release recorded (scripts/flowhmr_clip.lua add-to-game, 巡檢 2026-11-24): wait until each is
+-- gone by its identity (pid and creation token), at most TIMEOUT_S; returns the run released and how many it waited
+-- on, or raises naming the ones still alive. No process listing: only what the holder itself attached.
+function M.wait_released_gone(root, name, timeout_s, deps)
+  local d = deps_of(deps)
+  local file = M.dir(root, name, d) .. '.history.jsonl'
+  if not d.path.is_file(file) then return nil, 0 end
+  local last
+  for line in d.path.read(file):gmatch('[^\n]+') do
+    local ok, row = pcall(d.json.decode, line)
+    if ok and type(row) == 'table' and row.event == 'released' then last = row end
+  end
+  if not last then return nil, 0 end
+  local records = type(last.processes) == 'table' and last.processes or {}
+  local function alive()
+    local left = {}
+    for _, record in ipairs(records) do
+      local ok, yes = pcall(d.process.owned_alive, record)
+      if ok and yes then left[#left + 1] = ('%s %s'):format(record.label or '?', tostring(record.pid)) end
+    end
+    return left
+  end
+  local started = d.time.monotonic_ms()
+  local left = alive()
+  while #left > 0 and d.time.monotonic_ms() - started < (timeout_s or 600) * 1000 do
+    d.time.sleep_ms(M.RELEASE_POLL_MS * 5)
+    left = alive()
+  end
+  assert(#left == 0, ('%s: the last holder (%s) still has processes running: %s'):format(name, tostring(last.run), table.concat(left, ', ')))
+  return last.run, #records
 end
 
 -- ACQUIRED is the holder's acquire time (os.time seconds, from owner.json for a joined guard):

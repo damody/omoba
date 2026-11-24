@@ -884,6 +884,15 @@ function steps.add_to_game()
   local plan_only=options['--plan-only']
   local live <close> = not plan_only and lock_lib.acquire(b.root,'live_match',{run=p.join(WORK,'game'),label='flowhmr add-to-game '..hero,
     wait_seconds=wait_lock_seconds(1200),wait_flag='--wait-live-lock',grace_seconds=900})or nil
+  -- The snapshot's Content is a junction to live omfue: a game the last holder ran may still hold this hero's assets
+  -- open, and the commandlet then fails to write them (Error 32, 2026-11-19). Before writing: every process the last
+  -- holder attached is gone (machine_lock records them at release), then 30 s more for its handles (巡檢 2026-11-24;
+  -- this replaces the import wrappers' own wait for an idle live_match, which other runs kept from ever coming).
+  if live then
+    local prev_run,count=lock_lib.wait_released_gone(b.root,'live_match',600)
+    print(('flowhmr add-to-game: last live_match holder %s, %d process(es) gone; waiting 30 s'):format(tostring(prev_run),count))
+    t.sleep_ms(30000)
+  end
   local names={};for clip in assert(options['--clips'],'--clips required (Fh_A[,Fh_B])'):gmatch('[^,]+')do names[#names+1]=clip end
   local wanted,added={},{}
   -- --one-hand-clips A,B: clips where the free hand leaves the weapon (the walk swings the left arm, an old clip that

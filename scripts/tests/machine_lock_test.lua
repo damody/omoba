@@ -254,6 +254,26 @@ do
   lfs.rmdir(dir_of)
 end
 
+-- The release records its attached processes; add-to-game waits on exactly those (巡檢 2026-11-24, Error 32).
+do
+  local saved_wait = lock.RELEASE_WAIT_MS
+  lock.RELEASE_WAIT_MS = 50
+  local w = lock.acquire(root, 'live_match', {run = 'D:/runs/w1', label = 'w1'}, deps)
+  w:attach(record(61), 'unreal')
+  alive[61] = false
+  w:release()
+  local run_, count_ = lock.wait_released_gone(root, 'live_match', 1, deps)
+  check(run_ == 'D:/runs/w1' and count_ == 1, 'the release recorded its process and it is gone')
+  alive[61] = true
+  rejects(function() lock.wait_released_gone(root, 'live_match', 1, deps) end, 'unreal 61')
+  alive[61] = false
+  local none = lock.acquire(root, 'live_match', {run = 'D:/runs/w2'}, deps)
+  none:release()
+  local run2, count2 = lock.wait_released_gone(root, 'live_match', 1, deps)
+  check(run2 == 'D:/runs/w2' and count2 == 0, 'a release with nothing attached waits on nothing')
+  lock.RELEASE_WAIT_MS = saved_wait
+end
+
 local function rm(target)
   for name in lfs.dir(target) do
     if name ~= '.' and name ~= '..' then
