@@ -721,10 +721,16 @@ def hero_aim(anim, aim):
     # katana-mocap 2026-11-24, 村上 CastJ5R 版本三，巡檢核准): the idle's line at the start pose (component space) is put on
     # key 0's torso, then carried on each key's torso, so it turns with the start; slerped to the measured axis by
     # 1-smoothstep(i/n), the curve of the body's start blend. Off for any clip not listed.
+    # A table in START_AIM_BLEND (katana-mocap 2026-11-24, 村上 CastJ5R; 巡檢: the blend on the game's start, 0.114 s) gives
+    # its own window: the idle's line held before `from`, then eased over `frames` by `curve`: smoothstep, linear or
+    # ease_out (1-(1-t)^2, no ease in: the axe already turning when the game starts the cast; 巡檢 第四版).
     sa = plan.get('start_aim') or None
     sa_line = v_norm(tuple(float(v) for v in sa['line'])) if sa else None
-    sa_n = int(sa['frames']) if sa else 0
+    sa_n = max(1, int(sa['frames'])) if sa else 0
+    sa_from = int(sa.get('from') or 0) if sa else 0
+    sa_curve = (sa.get('curve') or 'smoothstep') if sa else 'smoothstep'
     sa_loc = None
+    sa_sweep = None
     for i in range(keys):
         pose = unreal.AnimPoseExtensions.get_anim_pose_at_time(anim, length * i / max(1, keys - 1), unreal.AnimPoseEvaluationOptions())
         get = lambda b: tup_v(unreal.AnimPoseExtensions.get_bone_pose(pose, b, unreal.AnimPoseSpaces.WORLD).translation)
@@ -750,7 +756,7 @@ def hero_aim(anim, aim):
                 zl = (0.0, 0.0, 1.0)
                 fl = v_cross(rl, zl)
                 want = v_norm(v_add(v_add(v_mul(rl, hd[j][0]), v_mul(zl, hd[j][1])), v_mul(fl, hd[j][2])))
-        if sa_line and i < sa_n:
+        if sa_line and i < sa_from + sa_n:
             if sa_loc is None:
                 # Turned about the vertical by this clip's shoulder heading at key 0 less the idle's at the start pose
                 # (sa['idle_yaw']): a clip baked to another front than the idle (本多 Rouse, 168.5 degrees) gets the
@@ -762,13 +768,61 @@ def hero_aim(anim, aim):
                     result['start_aim_turn_deg'] = round(math.degrees(tz), 2)
                 sa_loc = (v_dot(sa_line, right), v_dot(sa_line, up), v_dot(sa_line, fwd))
             li = v_norm(v_add(v_add(v_mul(right, sa_loc[0]), v_mul(up, sa_loc[1])), v_mul(fwd, sa_loc[2])))
-            tt = i / sa_n
-            want = v_slerp(li, want, tt * tt * (3 - 2 * tt))
+            if i < sa_from:
+                want = li
+            else:
+                tt = (i - sa_from) / sa_n
+                w_ = tt if sa_curve == 'linear' else 1 - (1 - tt) * (1 - tt) if sa_curve == 'ease_out' else tt * tt * (3 - 2 * tt)
+                if sa_sweep is None:
+                    sa_sweep = start_aim_sweep(li, want, right, up, fwd, v_sub(v_mul(v_add(get('hand_l'), get('hand_r')), 0.5),
+                                                                                    v_mul(v_add(get('upperarm_l'), get('upperarm_r')), 0.5)))
+                    if sa_sweep:
+                        result['start_aim_sweep'] = {'key': i, 'apart_deg': sa_sweep['apart_deg'], 'turn_deg': round(math.degrees(sa_sweep['turn']), 1)}
+                want = sweep_dir(li, want, w_, right, up, fwd, sa_sweep) if sa_sweep else v_slerp(li, want, w_)
         out.append(want)
     # 使用者 2026-11-18「武器的動補要平滑一點」: smoothed in time like weapon_aim's axis (at most SMOOTH_CAP_DEG off).
     sm = smooth_dirs_passes(out, bool(plan.get('loop')), plan.get('smooth_passes'))
     dbg['smooth_dev_deg_max'] = round(max(math.degrees(math.acos(max(-1.0, min(1.0, v_dot(a_, b_))))) for a_, b_ in zip(out, sm)), 2)
     return sm
+
+
+SWEEP_APART_DEG = 120.0     # start_aim: lines farther apart than this ...
+SWEEP_LEVEL_DOT = 0.5       # ... both this near level (|cos| to the torso's up; 60 degrees off vertical) sweep round the front
+
+
+def _az_el(d, right, up, fwd):
+    return math.atan2(v_dot(d, fwd), v_dot(d, right)), math.asin(max(-1.0, min(1.0, v_dot(d, up))))
+
+
+def start_aim_sweep(a, b, right, up, fwd, hands):
+    # 長槍組 2026-11-24 (真田 FirstWarrior: the idle's line 150 degrees from key 0's; the least turn stood the spear up over
+    # keys 2-3; 巡檢核准): two level lines far apart turn about the torso's up through the side the hands are on (the front),
+    # the tilt eased on its own, so the shaft sweeps level before the body instead of over the head. None otherwise.
+    apart = math.degrees(math.acos(max(-1.0, min(1.0, v_dot(a, b)))))
+    if apart <= SWEEP_APART_DEG or abs(v_dot(a, up)) >= SWEEP_LEVEL_DOT or abs(v_dot(b, up)) >= SWEEP_LEVEL_DOT:
+        return None
+    a0, _ = _az_el(a, right, up, fwd)
+    a1, _ = _az_el(b, right, up, fwd)
+    front = math.atan2(v_dot(hands, fwd), v_dot(hands, right))
+    short = (a1 - a0 + math.pi) % (2 * math.pi) - math.pi
+    other = short - math.copysign(2 * math.pi, short)
+    # The way whose middle lies nearer the hands' side.
+    off = lambda d_: abs((a0 + d_ / 2 - front + math.pi) % (2 * math.pi) - math.pi)
+    turn = short if off(short) <= off(other) else other
+    return {'apart_deg': round(apart, 1), 'turn': turn}
+
+
+def sweep_dir(a, b, t, right, up, fwd, sw):
+    # From a toward b by the share t on start_aim_sweep's way: the heading round the torso's up the chosen way (kept on that
+    # side as b moves key to key), the tilt linear.
+    a0, e0 = _az_el(a, right, up, fwd)
+    a1, e1 = _az_el(b, right, up, fwd)
+    d_ = (a1 - a0 + math.pi) % (2 * math.pi) - math.pi
+    if d_ * sw['turn'] < 0 and abs(d_) > 1e-6:
+        d_ += math.copysign(2 * math.pi, sw['turn'])
+    az, el = a0 + d_ * t, e0 + (e1 - e0) * t
+    ce = math.cos(el)
+    return v_norm(v_add(v_add(v_mul(right, ce * math.cos(az)), v_mul(fwd, ce * math.sin(az))), v_mul(up, math.sin(el))))
 
 
 def v_slerp(a, b, t):

@@ -42,7 +42,7 @@ local UE_PROJECT_DIR=p.join(WORK,'ue-verify')
 -- none set. A step that would still write a shared folder under a trial stops (trial_dir), and the steps that write
 -- the game or the shared sources (video, infer, add-to-game) refuse to run under any of them (refuse_in_trial).
 local TRIAL_VARS={'OM_TRIAL_BAKED','OM_TRIAL_PROP','OM_TRIAL_PROP_DIR','OM_PROP_DIR','OM_TRIAL_DIR','OM_TRIAL_RETARGET',
-  'OM_TRIAL_TO_LIBRARY','OM_TRIAL_PROP_SCRIPT'}
+  'OM_TRIAL_TO_LIBRARY','OM_TRIAL_PROP_SCRIPT','OM_TRIAL_START_AIM'}
 local function trial_env(v)local x=os.getenv(v);return x~=''and x or nil end
 local function trial_vars()local set={};for _,v in ipairs(TRIAL_VARS)do if trial_env(v)then set[#set+1]=v end end;return set end
 local function refuse_in_trial(what)
@@ -748,6 +748,17 @@ function steps.retarget(name)
   -- The weapon eased in from the idle's over the bake's start blend (styles.START_AIM_BLEND; flowhmr_ue_retarget.py
   -- hero_aim; katana-mocap 2026-11-24, 村上 CastJ5R 版本三，巡檢核准): the idle's two-handed line at the start pose, from
   -- the game's idle (shared baked/retargeted, not a trial's), and the blend's length from this clip's bake report.
+  -- OM_TRIAL_START_AIM="from,frames[,curve]": a private trial's own window for this clip, in place of the styles entry
+  -- (katana-mocap 2026-11-24: four versions of 村上 CastJ5R without editing the shared styles four times). A trial
+  -- variable, so the steps that write shared folders refuse while it is set.
+  local trial_sa_=trial_env('OM_TRIAL_START_AIM')
+  if trial_sa_ then
+    local f_,n_,c_=trial_sa_:match('^%s*(%d+)%s*,%s*(%d+)%s*,?%s*([%a_]*)%s*$')
+    assert(f_,'OM_TRIAL_START_AIM is "from,frames[,curve]", got '..trial_sa_)
+    styles_.START_AIM_BLEND=styles_.START_AIM_BLEND or{}
+    styles_.START_AIM_BLEND[name]={from=tonumber(f_),frames=tonumber(n_),curve=c_~=''and c_ or nil}
+    print(('flowhmr retarget: OM_TRIAL_START_AIM %s for %s (private trial)'):format(trial_sa_,name))
+  end
   if plan.weapon and(styles_.START_AIM_BLEND or{})[name]then
     local st=report.start
     assert(type(st)=='table'and st~=j.null and st.pose and st.frames,name..': START_AIM_BLEND needs a bake with --start-pose and --start-blend')
@@ -765,8 +776,18 @@ function steps.retarget(name)
     -- 本多 Rouse: the idle's front 168.5 degrees off the clip's, the idle's line came in on the other side; 巡檢核准).
     local yaws=type(idle_rt.hero_aim_yaw_deg)=='table'and idle_rt.hero_aim_yaw_deg.shoulders or nil
     local yaw=assert(type(yaws)=='table'and tonumber(yaws[key+1]),name..': START_AIM_BLEND: '..idle..' has no hero_aim_yaw_deg.shoulders at key '..key..' (retarget it again)')
-    plan.start_aim={line=line,frames=st.frames,idle_yaw=yaw}
-    print(('flowhmr retarget: start aim from %s key %d (%.5f,%.5f,%.5f), shoulders %.1f deg, over %d frames'):format(idle,key,line[1],line[2],line[3],yaw,st.frames))
+    -- A table gives the weapon's own window, apart from the body's --start-blend (katana-mocap 2026-11-24, 村上 CastJ5R:
+    -- the game starts the cast at 0.114 s and cut the first half of the ease; 巡檢: the ease on the game's start):
+    -- {from=key, frames=n, curve='smoothstep'|'linear'|'ease_out'}. true: from 0 over the bake's blend, as before.
+    local sa_=styles_.START_AIM_BLEND[name]
+    local from_,frames_,curve_=0,st.frames,nil
+    if type(sa_)=='table'then
+      from_=math.tointeger(sa_.from or 0);frames_=math.tointeger(sa_.frames or st.frames);curve_=sa_.curve
+      assert(from_ and from_>=0 and frames_ and frames_>0,name..': START_AIM_BLEND {from, frames} must be whole keys')
+      assert(curve_==nil or curve_=='smoothstep'or curve_=='linear'or curve_=='ease_out',name..': START_AIM_BLEND curve is smoothstep, linear or ease_out')
+    end
+    plan.start_aim={line=line,frames=frames_,idle_yaw=yaw,from=from_~=0 and from_ or nil,curve=curve_}
+    print(('flowhmr retarget: start aim from %s key %d (%.5f,%.5f,%.5f), shoulders %.1f deg, keys %d-%d%s'):format(idle,key,line[1],line[2],line[3],yaw,from_,from_+frames_,curve_ and(' '..curve_)or''))
   end
   -- One-handed weapon_aim's wrist share by clip (styles.AIM_ARM: 'split50'; flowhmr_ue_retarget.py aim_arm), else 'elbow'.
   if plan.weapon and(styles_.AIM_ARM or{})[name]then plan.aim_arm=styles_.AIM_ARM[name]end
