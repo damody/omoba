@@ -168,10 +168,6 @@ return function(ctx)
     yamagata_masakage={mesh='weapon_katana',hand='hand_r',length=0.45,grip=-0.27,center_z=6.0,roll=180},
     -- 使用者 2026-11-15「上杉謙信沒拿刀」: the first-version body swings Mx_Sword_* empty-handed without it.
     uesugi_kenshin={mesh='weapon_katana',hand='hand_r',length=0.47,grip=-0.27,center_z=6.0,roll=180},
-    -- 巡檢 2026-11-24: the katana heroes without a weapon mesh of their own share weapon_katana, held one-handed as
-    -- Tokugawa's (their Mx_Sword_* clips are his): his row, unmeasured heroes taking the group's, and his drawn mesh
-    -- (drawn_as: weapon_katana_tokugawa_ieyasu, the blade alone lengthened to 0.95, the section the motion's).
-    oda_nobunaga={mesh='weapon_katana',hand='hand_r',length=0.41,grip=-0.27,center_z=6.0,roll=180,drawn_as='tokugawa_ieyasu'},
     -- Held in both hands (Mx_Axe2_*): the right fist is up the haft, the head on its thumb side, with room for the left below it.
     okuma_tomohide={mesh='weapon_war_axe',hand='hand_r',length=0.52,grip=-0.15,center_z=20.4},
     maeda_toshiie={mesh='weapon_jumonji',hand='hand_r',length=1.22,grip=-0.35,center_z=10.3},
