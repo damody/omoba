@@ -194,7 +194,7 @@ return function(ctx)
   -- katana's number needs that mesh rebuilt. Guns, spears and the bow grow along their length (the mesh's X) only
   -- (使用者 2026-11-23「3d模型的武器長度夠了，但太粗了」): the section (Y, Z) stays the motion's length, the size the fist was
   -- fitted to, and the grip point's offsets scale with their own axis, so the fist still closes on the same shaft.
-  local drawn_length={saika_magoichi=1.0,honda_tadakatsu=2.2,maeda_keiji=2.2,sanada_yukimura=1.7,
+  local drawn_length={inahime=1.13,saika_magoichi=1.0,honda_tadakatsu=2.2,maeda_keiji=2.2,sanada_yukimura=1.7,
     maeda_toshiie=1.7,asai_nagamasa=0.95,date_masamune=0.95,sasaki_kojiro=1.15,tokugawa_ieyasu=0.95,yamagata_masakage=0.95,
     uesugi_kenshin=0.95,tamako=0.9,murakami_yoshikiyo=1.1,okuma_tomohide=1.1,kojima_sadaoki=1.1,shimazu_yoshihiro=1.25}
   -- An axe keeps its head (巡檢 2026-11-23): its head is in the section, and only its X lengthened would flatten it into a
