@@ -329,6 +329,11 @@ tools\lua\lua.exe scripts\flowhmr_clip.lua add-to-game --hero honda_tadakatsu --
     - 已知例外：仙石 idle_2／idle_3、島津 idle_3 綁動畫庫片時只印出、不判；綁回 Fh_ 片後照常比。
     - 加 `--attack` 會印出 idle 對出招起手的差，只供參考。
     - 腳本由長槍組起草、B 審過（3e61ac32）。回歸用的是快照 faa95ab27265405e 的 rows。
+  - 德川（katana2h 查，巡檢 11-24）：
+    - 主 idle 應該自動轉約 46° 但沒轉。IdleT2 的 baked 沒有 face_turn，四支 Fh 出招的 face_strike 是 62.9、41.3、47.4、33.6°，平均約 46°，照 hero_set 應該套上（同上面的重算問題）。HBFF 裡 idle 髖 0°，出招起手 +30～+60°（中位數約 +41°）。巡檢先不動主 idle：出招前轉身看不看得出來，等 A 的 idle→attack 錄影由玉子判斷後再定。
+    - idle_2（Idle6T −14.4°）、idle_3（Idle10T −10.3°）超過門檻，原因不是 face_turn。原片第 0 格 FlowHMR 推出的根骨朝向錯了：Idle6T 96.5° 對之後穩定的約 55°，Idle10T 104.9° 對約 81.5°，約 0.5 秒後才穩定。bake 預設 `--face first` 取前 1 秒平均當正面，`--start-pose` 的融入又對齊第 `--first` 格的根骨朝向，所以整支歪了 13～22°，頭尾還多轉 20～40°。
+    - 檢查方法：讀 `motions/<片名>.npz` 的 `poses[:, 0]`，算根骨前向的 yaw，看片頭幾格有沒有跳。有跳就把 `--first` 設在穩定以後。
+    - 修法與結果：Idle6T `--first 20`、Idle10T `--first 15` 重 bake，不加 face_turn。逐格 34/34、66/76（10 格存疑，玉子人工放行）。HBFF 三項 Success（快照 c3771c4999534cf6），髖的頭、中、尾都和 idle 相差 2° 以內。互切錄影 `katana-share/tok_switch/run-20261124-142747` 由玉子放行。omfue 3a086a53，gitlink 2e5f676f。
 - **片頭推鏡會讓朝向算錯**（巡檢 2026-11-24，B 組片頭 yaw 檢查 23 支的結論）：
   - Grok 原片開頭 0.3～0.5 秒常有鏡頭快速推近（第 0 格人很小，第 8～12 格才是正常大小），人本身沒有轉身，但 FlowHMR 在這段推出的根骨朝向會錯，例如德川 Idle6T、Idle10T、山縣 Idle6T、Idle10T（katana2h 抽格在 `land/katana-share/yawscan/`）。
   - 風險最高的是 idle 變體：從第 0 格開始、`--face first` 取第一秒平均當正面，`--start-pose` 又對齊起點，整支會歪。bake idle 變體時預設用 `--first` 跳過推鏡段：逐格看原片，從人物大小穩定的那一格開始（德川 Idle6T 第 20 格、Idle10T 第 15 格）。
