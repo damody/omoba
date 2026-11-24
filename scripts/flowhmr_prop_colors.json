@@ -766,6 +766,7 @@
  "Fh_SanadaYukimura_Critical2Y3": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
  "Fh_SanadaYukimura_Critical3Y3": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
  "Fh_MaedaKeiji_IdleM": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_MaedaKeiji_IdleM2": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
  "Fh_MaedaKeiji_Idle6M": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
  "Fh_MaedaKeiji_Idle6M2": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
  "Fh_MaedaToshiie_IdleM": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
