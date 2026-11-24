@@ -714,6 +714,7 @@ Honda 6 支影片重拍，全部通過檢查。
    - 結果記在 report 的 `face_strike`（`reach_cm`、`turned_deg`、`used`）。`TRACKED` 加入兩邊的 upperarm。
 3. **`flowhmr_hero_set.lua`**：
    - 非長槍英雄的動作（普攻、爆擊、cast、技能）一律帶 `--face-strike <hand>`。
+   - **例外：空手出招不能用 `--face-strike` 對武器**（巡檢 2026-11-24）。cast 或技能的出招動作如果是空手（推掌、結印），武器只是跟著放到身側，face_strike 會把「刀伸出的方向」轉到正前方，身體和推出的手反而側向目標。佐佐木 Cast 原片面朝目標推左掌、刀放到身側，face_strike 轉了 54°，遊戲起手髖 81°，和攻擊起手中位數差約 100°。這類片拿掉 face_strike，改用 `--face-turn` 對齊主 idle。判斷方式：目視原片，出招的是手還是武器；是武器、只是揮向身側或後方的，不算這個例外。
    - 待機、命中、死亡沒有要瞄準的一擊，在所有動作之後以「普攻和爆擊出手轉角的平均」帶 `--face-turn` 重烘，結果記在 status 的 `face_turn`（`deg`、`from`）。
    - 最後一次烘焙的抖動尖峰超過 30 deg/frame²（不通過門檻）時，改用平滑 2 重烘，之後的重烘沿用（status 的 `smooth`）。
    - 果心居士「斷魂」從 32.5 降到通過，p95 2.76。
