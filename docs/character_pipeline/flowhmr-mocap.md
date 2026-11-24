@@ -441,6 +441,10 @@ FBX 匯出不是決定性的：同一份動作、同樣參數 bake 兩次，檔�
   - **C 的對齊點是遊戲開始播的那一格，不是片子第 0 格**（B 2026-11-24，巡檢核准）：前端從各槽的 StartSeconds 開始播（`OmAnimatedUnitActor.cpp` `SetPosition(ActiveStartSeconds)`），critical 槽一律 critical_start 0.35，cast 槽是各英雄的 cast_start。只對齊第 0 格時，淺井 Critical3 在遊戲起手那一格（第 10 格）已經轉了約 28%，對 idle 還差約 10°。
     - `--face-ramp-from SECONDS`：骨盆在這一格等於 DEG，漸變從這一格開始；之前的格遊戲不播，維持起始朝向。秒數超過片長就停止（請先修 visuals 的 start）。
     - `flowhmr_clip.lua bake` 有 `--face-ramp-start` 而沒給 `--face-ramp-from` 時，自動從 omfue 產生的 `OmContentClasses.cpp` 讀這支片所有綁定的 StartSeconds，log 印出值和來源；綁定的秒數不一致就停止，要明寫。還沒綁進遊戲的片用 0 並印提醒，暴擊、施法新片請明寫（暴擊 0.35）。
+    - **手動參數寫進 styles.FACE_RAMP_START**（巡檢 2026-11-24）：hero_set 不帶任何 `--face-ramp-*`，所以手動正式 bake 的片在 hero_set 重跑時，C 會整個掉掉。現在 `flowhmr_clip.lua bake` 會以這張逐片表當預設值，欄位有 start、end、share、end_back、from，命令列有帶的參數逐項優先。from 不寫的話，照舊從 OmContentClasses 自動取。
+      - 新增的 C 正式 bake 要同時把片加進表裡，不然 hero_set 重跑時會掉。
+      - 11-24 收錄了 21 支：共用 baked json 裡有 face_ramp 起點的 20 支，加上長槍組的真田 Attack3（rs82，−82.4）。
+      - 回歸：把 run_blender 換成只印參數。表內 21 支「舊版帶手動參數」和「新版不帶參數」的 bake 參數逐字相同；表外的片，帶不帶 `--face-ramp-start` 新舊都相同；命令列帶的值會覆蓋表的值。
     - 驗收一律看 HBFF 的朝向差表（遊戲實播），不再用片子第 0 格。
     - 回歸：既有 6 組（含沒加新參數的 C）曲線 SAME；淺井 Critical3 加 0.35 後第 10 格骨盆 17.4°（DEG 17.3，原本 7.6°），contact 格不變。
   - **cast_start／cast_end 怎麼定**（巡檢 2026-11-24 通則；動補組算值，玉子 land 時確認）：

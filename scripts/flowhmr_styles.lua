@@ -264,6 +264,33 @@ M.BOW_PAINT_CHORD={Fh_Inahime_IdleB2=true}
 -- Needs a bake with --start-pose and --start-blend; the idle's line comes from the shared retargeted idle. Listed by clip only.
 -- 本多 Rouse（長槍組 2026-11-24，玉子放行）：起手轉成對齊 idle 之後，長槍從 idle 的線漸入。
 M.START_AIM_BLEND={Fh_MurakamiYoshikiyo_CastJ5R=true,Fh_HondaTadakatsu_Rouse=true}
+-- C's start by clip (flowhmr_clip.lua bake --face-ramp-start and its --face-ramp-*; 巡檢 2026-11-24): what each formal bake
+-- was run with by hand, so a hero_set run bakes it the same way. start = the idle's hips (DEG); end 'impact' for a gun or
+-- a bow (default contact); end_back (default 3); share (default 1); from (default: the game's StartSeconds, OmContentClasses).
+-- Taken from the shared baked json face_ramp of 11-24 (and 長槍組's 真田 Attack3 rs82, 玉子放行). A command-line flag wins.
+M.FACE_RAMP_START={
+  Fh_AsaiNagamasa_Critical3={start=17.3},
+  Fh_HattoriHanzo_Attack2S={start=0.1},
+  Fh_HattoriHanzo_Attack3={start=0.1},
+  Fh_HondaTadakatsu_Critical3={start=-73.3},
+  Fh_Inahime_CastB={start=-54.8,['end']='impact'},
+  Fh_KojimaSadaoki_CastJ5R={start=-0.5},
+  Fh_MaedaKeiji_AttackHB={start=-13.3},
+  Fh_MaedaToshiie_AttackYB={start=7.5},
+  Fh_MurakamiYoshikiyo_CastJ5R={start=53.3,end_back=0},
+  Fh_SaikaMagoichi_Attack={start=2.4,['end']='impact'},
+  Fh_SaikaMagoichi_Attack3={start=2.4,['end']='impact'},
+  Fh_SaikaMagoichi_Cast={start=2.4,['end']='impact'},
+  Fh_SaitoDosan_Attack2D={start=-3,['end']='impact'},
+  Fh_SaitoDosan_Attack3D={start=-3,['end']='impact'},
+  Fh_SaitoDosan_AttackD={start=-3,['end']='impact'},
+  Fh_SaitoDosan_CastD={start=-3,['end']='impact'},
+  Fh_SaitoDosan_CriticalD={start=-3,['end']='impact'},
+  Fh_SanadaYukimura_Attack2={start=-82.4},
+  Fh_SanadaYukimura_Attack3={start=-82.4},
+  Fh_SasakiKojiro_DreamMist={start=-17.4},
+  Fh_TokugawaIeyasu_CastT={start=46.4},
+}
 M.CAM_LEVEL={Fh_DateMasamune_IdleK2=true,Fh_DateMasamune_Idle6K=true,Fh_KojimaSadaoki_Idle10K2=true,Fh_KojimaSadaoki_IdleK=true,Fh_MurakamiYoshikiyo_Idle10K=true}
 -- 每隻手一把武器（openspec per-hand-weapon-mocap，巡檢 2026-11-24 濃姬雙槍、伊達刀槍）：列在這裡的片，另一隻手的武器
 -- （英雄武器 both_hands 的鏡像，或 offhand=true 的 set 武器）另外追蹤（顏色 key <片名>#l／#r）、重定向（weapon_aim_2）、

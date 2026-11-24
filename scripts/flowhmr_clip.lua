@@ -299,6 +299,17 @@ function steps.bake(name)
   local bake_dir=trial_dir(trial_env('OM_TRIAL_BAKED'),p.join(WORK,'baked'),'bake')
   local out=p.join(bake_dir,name..'.fbx');p.mkdir_p(p.parent(out))
   local args={'--library',LIBRARY,'--motion',motion,'--out',out,'--report',p.join(bake_dir,name..'.json')}
+  -- C's start by clip (styles.FACE_RAMP_START, 巡檢 2026-11-24): the --face-ramp-* a formal bake was run with by hand, so a
+  -- hero_set run (which passes none of them) bakes the clip the same way. Each one given on the command line wins over its own.
+  local ramp_=(require('flowhmr_styles').FACE_RAMP_START or{})[name]
+  if ramp_ then
+    for _,pair in ipairs({{'--face-ramp-start','start'},{'--face-ramp-end','end'},{'--face-ramp-share','share'},{'--face-ramp-end-back','end_back'},{'--face-ramp-from','from'}})do
+      local key,field=pair[1],pair[2]
+      if options[key]==nil and ramp_[field]~=nil then
+        options[key]=tostring(ramp_[field]);print(('flowhmr bake: %s %s (styles.FACE_RAMP_START)'):format(key,options[key]))
+      end
+    end
+  end
   for _,key in ipairs({'--face','--face-frame','--root-motion','--first','--last','--ratio','--loop-min','--loop-max','--blend','--hold','--trim-level','--hand','--speed','--settle','--smooth','--start-pose','--start-blend','--retime','--retime-windup','--retime-key','--face-turn','--face-strike','--face-ramp','--face-ramp-start','--face-ramp-share','--face-ramp-end','--face-ramp-from','--face-ramp-end-back'})do
     if options[key]then args[#args+1]=key;args[#args+1]=options[key]end
   end
