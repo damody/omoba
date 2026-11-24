@@ -744,3 +744,5 @@ AttackM2 試動補（不用 Grok）：face-weapon 因原片兩手相距 101 cm �
 免費候選（不用 Grok）：稻姬 Fh_Inahime_CriticalB（IdleB 第 1 次射箭）：IdleB 的箭和弓同色，追蹤把箭當弓線，8～13/17，放棄。Fh_Inahime_Critical2B（CastB 原片第 88～108 格，巡檢判例 6.4 55999a69）：in-plane 14/14 PASS，但起手是結印後兩臂前伸、不是 idle，待巡檢判。
 
 reference_to_video 試拍結論（巡檢 2026-11-24）：時間軸會照提示詞做（DownB 1.45 秒放箭、2.2 秒回站姿，最後一格釘回參考圖有效）；session token 費用和 image_to_video 幾乎相同（102319600 對 104930800 ticks），影片工具本身的費用 usage 看不到。畫面比例要和參考圖一致：16:9 輸出 4:3 參考圖會放大人物、切掉弓梢；grok_video 606c51df 起預設讀第一格的比例。使用者確認帳單前，只用在已核准的名額：DownB、TurnB，以及待重拍的 SkyT、LowT、PowerT。
+
+**暴擊補拍改用 reference_to_video**（巡檢 2026-11-24，取代「只用在已核准名額」）：費用和 image_to_video 相同，DownB 第 2 次也證明時間軸和出手方向都會照做，各組的暴擊補拍直接用它，不必再申請。做法：`grok_video.lua --tool reference --seconds 3`，比例和參考圖一致（606c51df 起預設讀第一格；4:3 參考圖就是 4:3），`--first-frame` 和 `--last-frame` 都用參考圖，需要時加 keyframe（pose 腳本照參考圖同一組相機、光源、背景產生；時間落在 1/3 秒格線上，例如 0.33、0.67、1.0；多張用逗號合在一個 `--keyframe`，fb199d17 起重複參數直接報錯）。每支最多 2 次；提示詞和「參考圖＋keyframe」並排圖先給 B 逐字比對，送出前後核 md5，送出後看 instruction.txt 裡 keyframe 數量。例：稻姬 DownB 第 2 次（1.0 秒俯射 keyframe），1.45 秒放箭、1.75 秒回站姿，不用壓速。
