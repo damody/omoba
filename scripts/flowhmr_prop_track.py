@@ -704,7 +704,17 @@ PISTOL_POINTED = float(os.environ.get('OM_PISTOL_POINTED', '0.6')) * args.length
 GLOVE_USED = []
 # Set below: the pistol shows near its whole length across the clip (the median run 0.7 of its length or more).
 PISTOL_FULL = [False]
+# A pistol hanging down at the side (伊達 IdleK / IdleK2's off-hand flintlock; 巡檢 2026-11-24, katana2h): about 0.6 of its
+# length shows, under the matchlock's "aimed at the camera" bound (0.32 of the person, more than a pistol's whole
+# length), so every frame read aimed: the run cut to 0.017 m, the depth guessed toward the camera (in the game 8-12
+# degrees back, 16 toward the camera). Where most of the clip shows it like that (PISTOL_HANG_SHARE of the frames looked
+# at before the track), a frame showing PISTOL_SHOWN of its length or more is not aimed. Clips mostly seen otherwise
+# (伊達's gun set: at most 15 % of frames, maybe aimed for real) track exactly as before.
+PISTOL_SHOWN = float(os.environ.get('OM_PISTOL_SHOWN', '0.5')) * args.length_frac if PISTOL else None
+PISTOL_HANG_SHARE = 0.5
+PISTOL_HANG = [False]
 PISTOL_SEEN = [None]
+PISTOL_UNAIMED = [0]
 PISTOL_GLOVE = PISTOL and os.environ.get('OM_PISTOL_GLOVE', '1') == '1'
 
 
@@ -865,7 +875,10 @@ def gun_obs(f, i, hands, dummy):
     # Aimed at the camera (雜賀 SaikaCorps 66-130): the gun shrinks to its muzzle and the run found is a forearm, as
     # thick at both ends and half the gun's length. Its line on the picture means nothing; the lean search takes the gun
     # as pointing along the view (in front of the body), and no picture angle is written.
-    pointed = span < (PISTOL_POINTED if PISTOL_FULL[0] else 0.32) * height and max(w_hi, w_lo) < 1.35 * max(1.0, min(w_hi, w_lo))
+    even = max(w_hi, w_lo) < 1.35 * max(1.0, min(w_hi, w_lo))
+    shown = bool(PISTOL and not PISTOL_FULL[0] and even and PISTOL_SHOWN * height <= span < 0.32 * height)
+    PISTOL_UNAIMED[0] += int(shown)
+    pointed = span < (PISTOL_POINTED if PISTOL_FULL[0] else 0.32) * height and even and not (shown and PISTOL_HANG[0])
     ext = (hi - t_g, t_g - lo)
     if pointed:
         ext = (0.08 * span, 0.08 * span)
@@ -1119,6 +1132,7 @@ def track_line():
     if PISTOL:
         cap = cv2.VideoCapture(os.path.join(OUT, args.name + '_30fps.mp4'))
         rel_ = []
+        PISTOL_UNAIMED[0] = 0
         for i in range(N):
             ok, f = cap.read()
             if not ok:
@@ -1130,6 +1144,8 @@ def track_line():
                 rel_.append(o_['span_px'] / max(1.0, float(boxes[i, 3] - boxes[i, 1])))
         PISTOL_SEEN[0] = float(np.median(rel_)) if rel_ else None
         PISTOL_FULL[0] = PISTOL_SEEN[0] is not None and PISTOL_SEEN[0] >= 0.7 * args.length_frac
+        PISTOL_HANG[0] = bool(rel_) and not PISTOL_FULL[0] and PISTOL_UNAIMED[0] >= PISTOL_HANG_SHARE * len(rel_)
+        PISTOL_UNAIMED[0] = 0
     cap = cv2.VideoCapture(os.path.join(OUT, args.name + '_30fps.mp4'))
     frames_px = []
     obs = []
@@ -2330,6 +2346,8 @@ json.dump({'schema': 'omoba.flowhmr-prop-track.v2', 'name': args.name, 'kind': a
            'axis': 'torso = the prop axis toward its tip (a bow: toward the upper tip) in the captured torso frame (right, up, forward); '
                    'world = FlowHMR world; face_torso = a bow\'s string side, a blade\'s edge side; heading, face_heading = a blade\'s axis and edge in the level heading frame (right, up, forward); how =measured|median|slerp|held',
            'rows': rows}, open(args.out, 'w', encoding='utf-8'))
+if PISTOL_HANG[0]:
+    print(f'OM_PROP {args.name}: warning: pistol hanging, {PISTOL_UNAIMED[0]}/{N} frames show {PISTOL_SHOWN:.3f}-0.32 of the person, read as leaning, not aimed at the camera')
 if PISTOL_FULL[0]:
     print(f'OM_PROP {args.name}: warning: pistol seen side-on (median run {PISTOL_SEEN[0]:.3f} of the person), glove grip in {len(GLOVE_USED)}/{N} frames, aimed-at-camera bound {PISTOL_POINTED:.3f} of the person')
 print(f'OM_PROP {args.name}: {args.kind} in {found}/{N} frames, slerp {bridged}, held {filled}, camera rms {CAM_RMS:.1f}px, length {tip_m:.2f} m')
