@@ -1,0 +1,14 @@
+- [x] 1. A 二審同意上限 20°；巡檢 2026-11-24 核准（照 A 二審後的 spec）
+- [ ] 2. 前置：land_blend 驗收並 commit 之後才開始（巡檢 2026-11-24：不讓兩個沒 commit 的 C++ 改動同時留在 live）
+- [ ] 3. python：`flowhmr_ue_retarget.py wrist_swivel` 加上 `SWIVEL_STEP_MAX_DEG`，並處理「彎曲已合格」那條路徑；`wrist_share_shoulder` 不變；json 寫 `wrist_swivel_limited_keys`（不為 0 才寫）
+- [ ] 4. python 回歸（私人資料夾，OM_TRIAL_RETARGET／OM_TRIAL_DIR）：
+  - 淺井 Critical3：第 56、59 格肘位跳動 ≤20°，手掌差 0
+  - 掃描清單裡沒跳的片抽 10 支（含單手、雙手、弓、槍）：json 逐字相同
+- [ ] 5. C++ 影子：`OmWeaponAim.cpp`／`.h` 的 OmWristSwivel 與 Track 加上相同的上限（常數互相加註）；交玉子 `land_to_live`，之後 build-only＋HBFF
+- [ ] 6. 遊戲回歸：淺井 Critical3 新 retarget 加 `--deliver` add-to-game，lhcmp 第 56 格通過；雜賀全部 `--deliver` 實跑，lhcmp 對 HEAD 為 0
+- [ ] 7. 重做清單（B-elbow-jumps-scan.json 右臂 swivel 跳動的片）分給各組，隨下一輪交付重新 retarget 並加 `--deliver`；左臂的跳動另開待查（OmTwoHandGrip 左手）
+- [ ] 8. A 補錄淺井 critical_3，玉子看第 54～58 格；寫進 flowhmr-mocap 6.4
+- [ ] 9. 巡檢補充驗收（2026-11-24）：
+  - retarget 和 lhcmp 回歸之外，再跑一次全英雄 HBFF，三項都要過；A 錄淺井 Critical3 收刀段實機。
+  - OmWristSwivel 在 OmEditor 模組，只在 add-to-game 匯入時重算，遊戲執行時不跑。所以已匯入的片要重新匯入才會改變；全英雄 HBFF 用來確認重新匯入的那幾支沒有改壞。
+- [ ] 10. 已交付、有跳動的 52 支，等實作驗完後列清單給巡檢，分批重新匯入，不一次全部重匯。
