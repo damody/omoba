@@ -121,6 +121,8 @@
    255
   ]
  },
+ "Fh_HondaTadakatsu_Idle6H": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_HondaTadakatsu_Idle10H": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
  "Fh_HondaTadakatsu_Idle": {
   "shaft": "green",
   "tip": [
