@@ -416,6 +416,11 @@ FBX 匯出不是決定性的：同一份動作、同樣參數 bake 兩次，檔�
     - retarget 帶 `--retarget-dir <私人資料夾>`，或設定 OM_TRIAL_DIR。baked、prop 也一樣，用 OM_TRIAL_BAKED、OM_TRIAL_PROP。
     - 案例：11-21 淺井的 ns50 試跑把共用的 json 蓋掉了，遊戲在 11-20 匯入的 Idle、Hit、Attack2、Attack3、Critical、EndlessFang、SkyFang 因此找不到原始的 retarget json。
     - 找不回時的補救：用 11-20 那次 add-to-game 的參數和工具版本，在私人資料夾重新 retarget，和遊戲現行曲線每格比對，≤0.5° 才可以 cp -p 放回共用資料夾。對不上的那幾支，add-to-game 時沿用遊戲現行的資產，不重新匯入。
+  - **spotlight 不能判斷 idle→X 有沒有轉身**（巡檢 2026-11-24，本多 Rouse）：
+    - 原因：spotlight 錄影每一輪開頭，actor 會一格翻轉約 180°（收招後背對著站回原位，下一招開始時轉回去）。這個翻轉可能剛好抵消片子本身的前方差，所以畫面上看不出轉身。
+    - 案例：本多 Rouse 在 HBFF 量到的髖部差是 −168°，錄影裡卻看不出轉身；正常對戰中伺服器不會翻 actor（target none 的技能不轉向，dispatch.rs cast_turn）。
+    - 判定方法：idle→X 改用 HBFF 的 rows.csv（idle 髖角中位數，和該槽 StartSeconds 那一格比），或用不翻 actor 的錄法（例如 tok_switch/rec.sh）。同一輪裡的連續普攻不受影響。
+    - 前方差很大的片（例如本多 Rouse、真田 FirstWarrior／BraveWarriors、佐佐木 SwallowNest、服部 ShadowIllusion、雜賀 StageVolley）列進各組待辦，處理到該英雄時用重 bake 對齊 idle 髖角（face-ramp-start／face-turn）評估。清單在共用筆記 B-idle-to-x-hbff_p5_1937.txt。
   - 弓的大小怎麼量（巡檢 2026-11-24，稻姬 CastB）：
     - 原片：上漆的弓（綠漆，弓尖洋紅）從一端弦扣蓋的最外緣量到另一端的最外緣。弦扣蓋是弓本身的末端，和遊戲 mesh 的 min_x→max_x 定義一致。檢核器從 da9981cb 起，把漆色和弓尖色都算進弦裡。只量到弦扣中心的話，原片會短約 7%。
     - 遊戲：沒在 drawn_length 表裡的英雄，畫的就是 weapons 的 length。稻姬原本是 1.25，對原片 +10.6%，所以加了 drawn_length inahime=1.13。弓的 scale_xyz 只改 X，截面和握點都不動。
