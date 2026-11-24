@@ -35,6 +35,31 @@ local HEROES=p.join(b.root,'omfue/SourceArt/Characters/TripoV1')
 local BLENDERS={};BLENDERS[#BLENDERS+1]=b.lib('platform').local_path('blender','OMOBA_BLENDER')
 BLENDERS[#BLENDERS+1]=p.join(b.root,'target/tools/blender/blender-4.5.9-windows-x64/blender.exe')
 local UE_PROJECT_DIR=p.join(WORK,'ue-verify')
+-- Private trials (B 2026-11-24, 巡檢): with OM_TRIAL_BAKED / OM_TRIAL_PROP (OM_TRIAL_PROP_DIR, OM_PROP_DIR) / OM_TRIAL_DIR set,
+-- the bake, the prop track, the retarget's normalized clip, retargeted/ and the renders go to those folders, and the
+-- trial scripts OM_TRIAL_TO_LIBRARY / OM_TRIAL_PROP_SCRIPT / OM_TRIAL_RETARGET stand in for the shared ones, so a trial
+-- runs on this script with no private copy (each team had one, 17 hand edits in katana2h's alone). Nothing changes with
+-- none set. A step that would still write a shared folder under a trial stops (trial_dir), and the steps that write
+-- the game or the shared sources (video, infer, add-to-game) refuse to run under any of them (refuse_in_trial).
+local TRIAL_VARS={'OM_TRIAL_BAKED','OM_TRIAL_PROP','OM_TRIAL_PROP_DIR','OM_PROP_DIR','OM_TRIAL_DIR','OM_TRIAL_RETARGET',
+  'OM_TRIAL_TO_LIBRARY','OM_TRIAL_PROP_SCRIPT'}
+local function trial_env(v)local x=os.getenv(v);return x~=''and x or nil end
+local function trial_vars()local set={};for _,v in ipairs(TRIAL_VARS)do if trial_env(v)then set[#set+1]=v end end;return set end
+local function refuse_in_trial(what)
+  local set=trial_vars()
+  assert(#set==0,what..' writes the game or shared sources: unset the private trial variables first ('..table.concat(set,', ')..')')
+end
+-- The folder a step writes: the trial's own when it has one, else the shared one, which a trial may not write.
+local function trial_dir(private,shared,what)
+  if private then return p.absolute(private,b.root)end
+  local set=trial_vars()
+  assert(#set==0,what..' would write the shared '..shared..' under a private trial ('..table.concat(set,', ')..'): give it a private folder')
+  return shared
+end
+local TRIAL_PROP=trial_env('OM_TRIAL_PROP')or trial_env('OM_TRIAL_PROP_DIR')or trial_env('OM_PROP_DIR')
+-- Read from: the trial's bake and track when set, else the shared ones.
+local BAKED_DIR=trial_env('OM_TRIAL_BAKED')and p.absolute(trial_env('OM_TRIAL_BAKED'),b.root)or p.join(WORK,'baked')
+local PROP_DIR=TRIAL_PROP and p.absolute(TRIAL_PROP,b.root)or p.join(WORK,'prop')
 local MIN_FREE_GB=50
 local SMPLH_MODEL=p.join(FLOWHMR,'assets/body_models/smplh/neutral/model.npz')
 local SMPLH_PROVENANCE=p.join(FLOWHMR,'assets/body_models/smplh/neutral/model.provenance.json')
@@ -69,7 +94,8 @@ local function blender()
   error('Blender 4.5 not found; pass --blender <blender.exe>, set OMOBA_BLENDER or blender in omoba.local.toml')
 end
 local function run_blender(script_name,args,label)
-  local full={'-b','--python-exit-code','1','-P',p.join(b.root,'scripts',script_name),'--'};for _,v in ipairs(args)do full[#full+1]=v end
+  local full={'-b','--python-exit-code','1','-P',script_name=='flowhmr_to_library.py'and trial_env('OM_TRIAL_TO_LIBRARY')
+    and p.absolute(trial_env('OM_TRIAL_TO_LIBRARY'),b.root)or p.join(b.root,'scripts',script_name),'--'};for _,v in ipairs(args)do full[#full+1]=v end
   local result=r.run(blender(),full,{cwd=b.root,check=false})
   for line in (result.stdout or''):gmatch('[^\n]+')do if line:find('OM_FLOWHMR',1,true)then print(line)end end
   assert(result.exit_code==0,label..' failed\n'..tostring(result.stdout):sub(-1500)..tostring(result.stderr):sub(-800))
@@ -209,6 +235,7 @@ function steps.doctor()
 end
 
 function steps.video(name)
+  refuse_in_trial('video')
   local prompt=assert(options['--prompt'],'--prompt required')
   local out=p.join(WORK,'videos',name..'.mp4')
   local args={p.join(b.root,'scripts/grok_video.lua'),'--prompt',prompt,'--out',out,'--seconds',options['--seconds']or'6'}
@@ -220,6 +247,7 @@ function steps.video(name)
 end
 
 function steps.infer(name)
+  refuse_in_trial('infer')
   local video=p.absolute(options['--video']or p.join(WORK,'videos',name..'.mp4'),b.root)
   assert(p.is_file(video),'missing video '..video);assert(p.is_file(PYTHON),'venv missing: run doctor')
   local static=options['--static-camera']==true
@@ -249,8 +277,9 @@ end
 function steps.bake(name)
   local motion=options['--synthetic']and'synthetic'or p.absolute(options['--npz']or p.join(WORK,'motions',name..'.npz'),b.root)
   assert(motion=='synthetic'or p.is_file(motion),'missing motion '..tostring(motion)..' (run infer, or pass --npz)')
-  local out=p.join(WORK,'baked',name..'.fbx');p.mkdir_p(p.parent(out))
-  local args={'--library',LIBRARY,'--motion',motion,'--out',out,'--report',p.join(WORK,'baked',name..'.json')}
+  local bake_dir=trial_dir(trial_env('OM_TRIAL_BAKED'),p.join(WORK,'baked'),'bake')
+  local out=p.join(bake_dir,name..'.fbx');p.mkdir_p(p.parent(out))
+  local args={'--library',LIBRARY,'--motion',motion,'--out',out,'--report',p.join(bake_dir,name..'.json')}
   for _,key in ipairs({'--face','--face-frame','--root-motion','--first','--last','--ratio','--loop-min','--loop-max','--blend','--hold','--trim-level','--hand','--speed','--settle','--smooth','--start-pose','--start-blend','--retime','--retime-windup','--retime-key','--face-turn','--face-strike','--face-ramp','--face-ramp-start','--face-ramp-share','--face-ramp-end'})do
     if options[key]then args[#args+1]=key;args[#args+1]=options[key]end
   end
@@ -270,8 +299,8 @@ function steps.verify_ue(names)
   local exe,file=editor(),project()
   local clips,reports={},{}
   for _,clip in ipairs(names)do
-    local report=j.read(p.join(WORK,'baked',clip..'.json'))
-    clips[#clips+1]={name=clip,fbx=p.join(WORK,'baked',clip..'.fbx'),probe_frame=report.probe_frame};reports[clip]=report
+    local report=j.read(p.join(BAKED_DIR,clip..'.json'))
+    clips[#clips+1]={name=clip,fbx=p.join(BAKED_DIR,clip..'.fbx'),probe_frame=report.probe_frame};reports[clip]=report
   end
   local s=stamp();local plan_file,result_file=p.join(UE_PROJECT_DIR,'plan-'..s..'.json'),p.join(UE_PROJECT_DIR,'result-'..s..'.json')
   j.write(plan_file,{library=LIBRARY,clips=clips,result=result_file},false)
@@ -298,7 +327,7 @@ end
 -- Unit-scale centimeter copies for the scratch project (scripts/flowhmr_normalize_rig.py explains why).
 -- A normalized copy is reused only when <out>.src names this very source (its path and time) and the copy's own time
 -- (B 2026-11-24, 巡檢): a private trial's retarget (its own clip.lua copy, OM_TRIAL_BAKED) wrote rigs/clips/<name>.fbx from
--- the trial's bake, newer than the shared bake, and a later shared retarget took it as fresh (真田 Attack2, 本多 Critical3).
+-- the trial's bake, newer than the shared bake, so a later shared retarget would take it as fresh (本多 Critical3, 真田 Attack2 were overwritten; neither was reused).
 -- A copy without the record, or written over since, is normalized again.
 local function normalized(source,out,kind)
   local function stamp_of() return table.concat({p.absolute(source,b.root),tostring(p.attributes(source).modification),kind,
@@ -429,7 +458,7 @@ local function prop_aim(name,report,weapon,suffix)
   if report.synthetic=='weapon_run'then
     local from,src=tostring(report.aim_from or''):match('^([%w_]+)@([%d%.]+)$')
     if not from then return nil end
-    local walk=j.read(p.join(WORK,'baked',from..'.json'))
+    local walk=j.read(p.join(BAKED_DIR,from..'.json'))
     local aim=prop_aim(from,walk,weapon)
     if not aim then return nil end
     local k=math.max(1,math.min(#aim.torso,math.floor(tonumber(src)-(walk.first or 0)+0.5)+1))
@@ -449,8 +478,9 @@ local function prop_aim(name,report,weapon,suffix)
   local hand=(weapon.bone=='hand_l')~=mirror and'l'or'r'
   -- suffix: the second weapon's track and colours, <name>#<hand> (offhand_spec); the main weapon's as before.
   local key=name..(suffix or'')
-  local out=p.join(WORK,'prop',key..'.json');p.mkdir_p(p.parent(out))
-  local script=p.join(b.root,'scripts/flowhmr_prop_track.py')
+  local prop_dir=trial_dir(TRIAL_PROP,p.join(WORK,'prop'),'prop track')
+  local out=p.join(prop_dir,key..'.json');p.mkdir_p(p.parent(out))
+  local script=trial_env('OM_TRIAL_PROP_SCRIPT')and p.absolute(trial_env('OM_TRIAL_PROP_SCRIPT'),b.root)or p.join(b.root,'scripts/flowhmr_prop_track.py')
   local video=p.join(FLOWHMR,'output',name,name..'_30fps.mp4')
   local fresh=p.is_file(out)and p.attributes(out).modification>=p.attributes(script).modification
     and(not p.is_file(video)or p.attributes(out).modification>=p.attributes(video).modification)
@@ -473,7 +503,7 @@ local function prop_aim(name,report,weapon,suffix)
     fresh=old.schema=='omoba.flowhmr-prop-track.v2'and old.kind==kind and old.grip_hand==hand and(old.camera_constrained==true)==constrained and(old.camera_level==true)==level
   end
   if not fresh then
-    local args_={'-I',script,'--name',name,'--kind',kind,'--grip-hand',hand,'--out',out,'--overlay',p.join(WORK,'prop',key..'.png')}
+    local args_={'-I',script,'--name',name,'--kind',kind,'--grip-hand',hand,'--out',out,'--overlay',p.join(prop_dir,key..'.png')}
     if suffix then args_[#args_+1]='--colors-key';args_[#args_+1]=key end
     if constrained then args_[#args_+1]='--constrained-camera'end
     if level then args_[#args_+1]='--level-camera'end
@@ -545,8 +575,8 @@ end
 function steps.weapon_run(name)
   local hero=hero_option()
   local from=assert(options['--from'],'--from Fh_<Hero>_Move required')
-  local held=p.join(WORK,'baked',from..'.fbx');assert(p.is_file(held),'missing '..held..' (bake the walk first)')
-  local walk=j.read(p.join(WORK,'baked',from..'.json'))
+  local held=p.join(BAKED_DIR,from..'.fbx');assert(p.is_file(held),'missing '..held..' (bake the walk first)')
+  local walk=j.read(p.join(BAKED_DIR,from..'.json'))
   local w=assert(weapon_spec(hero),hero..' has no weapon')
   local frame=tonumber(options['--hold-frame']or'')
   if not frame then
@@ -556,9 +586,9 @@ function steps.weapon_run(name)
     frame=best
   end
   local src=(walk.first or 0)+frame
-  local out=p.join(WORK,'baked',name..'.fbx')
+  local out=p.join(trial_dir(trial_env('OM_TRIAL_BAKED'),p.join(WORK,'baked'),'weapon-run'),name..'.fbx')
   run_blender('flowhmr_synth_weapon_run.py',{'--library',LIBRARY,'--run',options['--run']or'Jog_Fwd_Loop','--hold',held,'--hold-frame',tostring(frame),
-    '--side',w.bone=='hand_l'and'l'or'r','--aim-from',from..'@'..tostring(src),'--out',out,'--report',p.join(WORK,'baked',name..'.json')},'weapon run')
+    '--side',w.bone=='hand_l'and'l'or'r','--aim-from',from..'@'..tostring(src),'--out',out,'--report',p.join(p.parent(out),name..'.json')},'weapon run')
   print(('flowhmr weapon-run: %s from %s frame %d (video frame %d)'):format(out,from,frame,src))
   return out
 end
@@ -575,13 +605,14 @@ end
 
 -- --retarget-dir DIR: retarget results somewhere else than target/flowhmr/retargeted (a trial body), read back by render.
 local function retarget_dir()
-  return options['--retarget-dir']and p.absolute(options['--retarget-dir'],b.root)or p.join(WORK,'retargeted')
+  return trial_dir(options['--retarget-dir']or(trial_env('OM_TRIAL_DIR')and p.join(trial_env('OM_TRIAL_DIR'),'retargeted')),
+    p.join(WORK,'retargeted'),'retargeted')
 end
 
 function steps.retarget(name)
   local hero=hero_option()
-  local baked=p.join(WORK,'baked',name..'.fbx');assert(p.is_file(baked),'missing '..baked..' (run bake)')
-  local report=j.read(p.join(WORK,'baked',name..'.json'))
+  local baked=p.join(BAKED_DIR,name..'.fbx');assert(p.is_file(baked),'missing '..baked..' (run bake)')
+  local report=j.read(p.join(BAKED_DIR,name..'.json'))
   local frames={}
   for v in (options['--frames']or''):gmatch('%d+')do frames[#frames+1]=math.tointeger(tonumber(v))end
   if #frames==0 then frames={0,report.probe_frame,report.frames-1}end
@@ -590,8 +621,8 @@ function steps.retarget(name)
     library_fbx=normalized(LIBRARY,p.join(rigs,'animation_library.fbx'),'mesh'),
     hero_fbx=hero_fbx_option(hero,rigs),
     -- A private trial (OM_TRIAL_BAKED set) normalizes into its own folder, never the shared rigs/clips (巡檢 2026-11-24).
-    clip_fbx=normalized(baked,os.getenv('OM_TRIAL_BAKED')and p.join(os.getenv('OM_TRIAL_BAKED'),'rigs_clips',name..'.fbx')
-      or p.join(rigs,'clips',name..'.fbx'),'clip'),weapon=weapon_spec(hero),
+    clip_fbx=normalized(baked,p.join(trial_env('OM_TRIAL_BAKED')and p.join(BAKED_DIR,'rigs_clips')or p.join(rigs,'clips'),
+      name..'.fbx'),'clip'),weapon=weapon_spec(hero),
     -- A loop's last frame runs into its first: the two-handed fix smooths across that seam.
     loop=report.loop and true or nil}
   -- The prop's measured axis: the two-handed fix blends it in; a one-handed weapon (any hand, a bow) takes it exactly per
@@ -724,10 +755,10 @@ function steps.render(name,movie,diag)
   elseif diag=='yaw' then
     -- The silhouette match's frames: --frames, else the clip's first, middle and last.
     for v in (options['--frames']or''):gmatch('%d+')do frames[#frames+1]=math.tointeger(tonumber(v))end
-    if #frames==0 then local n=j.read(p.join(WORK,'baked',name..'.json')).frames;frames={0,n//2,n-1}end
+    if #frames==0 then local n=j.read(p.join(BAKED_DIR,name..'.json')).frames;frames={0,n//2,n-1}end
   elseif movie or diag then
     -- Every frame of the clip, the hero alone from one camera (demo).
-    for f=0,j.read(p.join(WORK,'baked',name..'.json')).frames-1 do frames[#frames+1]=f end
+    for f=0,j.read(p.join(BAKED_DIR,name..'.json')).frames-1 do frames[#frames+1]=f end
   else
     for f in pairs(done.hero_probe)do frames[#frames+1]=math.tointeger(tonumber(f))end
     table.sort(frames)
@@ -736,8 +767,9 @@ function steps.render(name,movie,diag)
   -- overwrite what the other sessions' checks read, 巡檢 2026-11-18).
   -- The drawn weapon's diag (side_by_side.py's acceptance video) never lands where the weapon check reads the motion's.
   assert(not(diag and options['--drawn-weapon'])or options['--diag-root'],'--drawn-weapon needs its own --diag-root')
-  local diag_root=options['--diag-root']and p.absolute(options['--diag-root'],b.root)or p.join(WORK,'diag')
-  local out_dir=diag and p.join(diag_root,(diag=='bind'and'bind'or name)..'-'..hero..(diag=='yaw'and'-yaw'or''))or p.join(WORK,movie and 'movie' or 'stills',name..'-'..hero);p.mkdir_p(out_dir)
+  local diag_root=trial_dir(options['--diag-root']or(trial_env('OM_TRIAL_DIR')and p.join(trial_env('OM_TRIAL_DIR'),'diag')),
+    p.join(WORK,'diag'),'render (diag)')
+  local out_dir=diag and p.join(diag_root,(diag=='bind'and'bind'or name)..'-'..hero..(diag=='yaw'and'-yaw'or''))or p.join(trial_dir(trial_env('OM_TRIAL_DIR'),WORK,'render'),movie and 'movie' or 'stills',name..'-'..hero);p.mkdir_p(out_dir)
   local s=stamp();local plan_file=p.join(UE_PROJECT_DIR,'render-'..s..'.json')
   local plan={mode='render',movie=movie or nil,diag=diag,diag_yaw=tonumber(options['--diag-yaw']or''),library_head_cm=done.library_ref_head_cm,hero_head_cm=done.hero_ref_head_cm,hero=hero,frames=frames,hero_mesh=done.hero_mesh,library_mesh=done.library_mesh,source_clip=done.source_clip,
     retargeted_clip=done.retargeted_clip,out_dir=out_dir,result=p.join(out_dir,'render.json'),
@@ -748,7 +780,7 @@ function steps.render(name,movie,diag)
     -- The demo shows the hero the way the video saw the person (the bake's turn undone, the camera straight in front);
     -- --game-view keeps the game's facing and the three-quarter camera.
     video_view=movie and not options['--game-view'] or nil,
-    bake_facing_deg=j.read(p.join(WORK,'baked',name..'.json')).facing_deg,
+    bake_facing_deg=j.read(p.join(BAKED_DIR,name..'.json')).facing_deg,
     -- The weapon hidden from the key it leaves the hands (styles.WEAPON_DROP), as the game hides it.
     weapon_hide_from=done.weapon_drop_key}
   -- The video's own camera pitch (flowhmr_prop_track.py camera fit, [yaw, pitch, ...] radians): the render looks down or up
@@ -761,7 +793,7 @@ function steps.render(name,movie,diag)
     plan.weapon2=offhand_spec(hero)
     plan.weapon_drawn2=plan.weapon_drawn and plan.weapon2.set and drawn_spec(hero,plan.weapon2.set)or nil
   end
-  local track_=p.join(WORK,'prop',name..'.json')
+  local track_=p.join(PROP_DIR,name..'.json')
   if p.is_file(track_)then
     local cam_=j.read(track_).camera
     -- FlowHMR's world is y up and the optical axis' up part is -sin(pitch): UE's pitch (+ up) is -pitch (B 2026-11-18).
@@ -807,6 +839,7 @@ function steps.render(name,movie,diag)
 end
 
 function steps.add_to_game()
+  refuse_in_trial('add-to-game')
   -- Baked clips into omfue through each hero's own retargeter (OmCharacterRetarget added_clips, the same path as
   -- scripts/mixamo_clips.lua): /Game/Omoba/Characters/AddedClipsV1/<hero>/<hero>_<clip>. The commandlet rebuilds a
   -- hero's folder from the plan, deleting whatever else is there, so a hero that already holds clips not listed here
@@ -833,7 +866,7 @@ function steps.add_to_game()
   for set,clips in(options['--set-clips']or''):gmatch('([%w_]+):([^;]+)')do for clip in clips:gmatch('[^,]+')do set_of[clip]=set end end
   for _,clip in ipairs(names)do
     assert(clip:match('^Fh_[A-Za-z0-9_]+$'),'clip names start with Fh_: '..clip)
-    local fbx=p.join(WORK,'baked',clip..'.fbx');assert(p.is_file(fbx),'missing '..fbx..' (run bake)')
+    local fbx=p.join(WORK,'baked',clip..'.fbx');assert(p.is_file(fbx),'missing '..fbx..' (run bake)')  -- the shared bake only
     wanted[clip]=true;added[#added+1]={name=clip,fbx=fbx}
     -- --two-hand: the commandlet puts the left hand on the weapon's shaft (OmTwoHandGrip, needs the omfue build that has
     -- it; docs/character_pipeline/flowhmr-mocap.md 9.8). Off by default: clips go in exactly as before.
@@ -999,8 +1032,8 @@ function steps.demo(name)
   local hero=hero_option()
   local video=p.absolute(options['--video']or p.join(WORK,'videos',name..'.mp4'),b.root);assert(p.is_file(video),'missing video '..video)
   local frames_dir=steps.render(name,true)
-  local out=p.absolute(options['--out']or p.join(WORK,'demo',name..'-'..hero..'.mp4'),b.root);p.mkdir_p(p.parent(out))
-  local report=j.read(p.join(WORK,'baked',name..'.json'))
+  local out=p.absolute(options['--out']or p.join(trial_dir(trial_env('OM_TRIAL_DIR'),WORK,'demo'),'demo',name..'-'..hero..'.mp4'),b.root);p.mkdir_p(p.parent(out))
+  local report=j.read(p.join(BAKED_DIR,name..'.json'))
   -- A retimed clip (flowhmr_to_library --retime) has no single step: the bake lists each frame's source frame.
   -- JSON null reads back as a non-number, so only numbers count (2026-11-11: the retimed attacks failed here).
   local speed=report.speed or{}
@@ -1046,8 +1079,8 @@ elseif command=='diag' then
   local name,hero=name_option(),hero_option()
   local video=p.absolute(options['--video']or p.join(WORK,'videos',name..'.mp4'),b.root);assert(p.is_file(video),'missing video '..video)
   local frames_dir=steps.render(name,false,'clip')
-  local out=p.absolute(options['--out']or p.join(WORK,'diag',name..'-'..hero..'.mp4'),b.root);p.mkdir_p(p.parent(out))
-  local report=j.read(p.join(WORK,'baked',name..'.json'))
+  local out=p.absolute(options['--out']or p.join(trial_dir(trial_env('OM_TRIAL_DIR'),WORK,'diag'),'diag',name..'-'..hero..'.mp4'),b.root);p.mkdir_p(p.parent(out))
+  local report=j.read(p.join(BAKED_DIR,name..'.json'))
   local speed=report.speed or{}
   local args={'-I',p.join(b.root,'scripts/flowhmr_diag_video.py'),'clip','--video',video,'--frames',frames_dir,'--hero',hero,'--out',out,
     '--fps',tostring(report.fps or 30),'--first',tostring(type(speed.source_first)=='number'and speed.source_first or report.first or 0),
@@ -1069,7 +1102,7 @@ elseif command=='diag-bind' then
   -- Takes any clip already retargeted to the hero (--name) for its rig and facing.
   local name,hero=name_option(),hero_option()
   local frames_dir=steps.render(name,false,'bind')
-  local out=p.absolute(options['--out']or p.join(WORK,'diag','bind-'..hero..'.png'),b.root);p.mkdir_p(p.parent(out))
+  local out=p.absolute(options['--out']or p.join(trial_dir(trial_env('OM_TRIAL_DIR'),WORK,'diag-bind'),'diag','bind-'..hero..'.png'),b.root);p.mkdir_p(p.parent(out))
   local result=r.run(PYTHON,{'-I',p.join(b.root,'scripts/flowhmr_diag_video.py'),'bind','--frames',frames_dir,'--hero',hero,'--out',out},{cwd=b.root,check=false})
   io.write(result.stdout or'');assert(result.exit_code==0 and p.is_file(out),'diag-bind compose failed:\n'..tostring(result.stderr):sub(-1200))
   print('flowhmr diag-bind: '..out)
