@@ -354,6 +354,7 @@ FBX 匯出不是決定性的：同一份動作、同樣參數 bake 兩次，檔�
 - 首例：村上主 idle 重新 retarget 時，共用的 `prop/Fh_MurakamiYoshikiyo_Idle.json` 被 live 追蹤器重追、改寫；事先做的備份因為和更早的備份撞名沒存到，舊版追蹤檔已經找不回來（baked json 還在）。
 - 寫入前先檢查備份路徑不存在；已存在就換一個時間戳，絕不覆蓋舊備份。
 - 試跑照常輸出到 `land/` 下自己的私人資料夾，不碰共用檔（見 6.2 節）。
+- 只有巡檢派的正式重新烘焙可以直接寫共用位置（後面的 retarget、diag、檢查、並排影片都寫死讀共用的 baked／retargeted）。寫之前備份 baked、rigs/clips、retargeted、diag、prop 這幾類；新舊比完之前不放進遊戲；新版比較差就從備份還原，baked 用 `flowhmr_fbx_anim_cmp.py` 確認 SAME、baked json 除 `source`、`out` 外完全相同，再回報。首例：雜賀 Cast 拿掉 face_strike 重新烘焙（B 2026-11-24）。
 
 ## 7. 已知限制
 
