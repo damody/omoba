@@ -57,7 +57,11 @@ if not a.out:
     folder = os.path.join(ROOT, 'target', 'flowhmr', '未過驗收') if a.failed else os.path.join(ROOT, 'target', '驗收影片', '武器動補')
     a.out = os.path.join(folder, f"{CN.get(a.hero, a.hero)}_{short}.mp4")
 os.makedirs(os.path.dirname(a.out), exist_ok=True)
-baked = json.load(open(os.path.join(WORK, 'baked', a.name + '.json'), encoding='utf-8'))
+# A private trial's bake (OM_TRIAL_BAKED, the folder the private clip.lua copies bake into; B 2026-11-24, 巡檢核准): its
+# face_ramp is what the game body was turned by. Read from the shared baked/ instead, a C trial's ramp went undone and
+# 山縣 CriticalT2 C 6, 9 read as the body off. Unset, the shared baked/ as before.
+BAKED_DIR = os.environ.get('OM_TRIAL_BAKED') or os.path.join(WORK, 'baked')
+baked = json.load(open(os.path.join(BAKED_DIR, a.name + '.json'), encoding='utf-8'))
 speed = baked.get('speed') or {}
 mapped = speed.get('source_frames') if baked.get('retime') and isinstance(speed.get('source_frames'), list) else None
 first = speed.get('source_first') if isinstance(speed.get('source_first'), (int, float)) else (baked.get('first') or 0)

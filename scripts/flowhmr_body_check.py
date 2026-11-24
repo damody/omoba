@@ -50,7 +50,11 @@ ap.add_argument('--no-sam2d', action='store_true', help='do not run SAM-3D-Body 
 a = ap.parse_args()
 
 # ---- inputs (as flowhmr_weapon_check.py) ------------------------------------------------------------------------------
-baked = json.load(open(os.path.join(WORK, 'baked', a.name + '.json'), encoding='utf-8'))
+# A private trial's bake (OM_TRIAL_BAKED, the folder the private clip.lua copies bake into; B 2026-11-24, 巡檢核准): its
+# face_ramp is what the game body was turned by. Read from the shared baked/ instead, a C trial's ramp went undone and
+# 山縣 CriticalT2 C 6, 9 read as the body off. Unset, the shared baked/ as before.
+BAKED_DIR = os.environ.get('OM_TRIAL_BAKED') or os.path.join(WORK, 'baked')
+baked = json.load(open(os.path.join(BAKED_DIR, a.name + '.json'), encoding='utf-8'))
 speed = baked.get('speed') or {}
 fps = float(baked.get('fps') or 30)
 first = speed['source_first'] if isinstance(speed.get('source_first'), (int, float)) else (baked.get('first') or 0)

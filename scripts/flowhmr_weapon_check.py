@@ -248,7 +248,11 @@ def font(size):
 
 
 # ---- inputs ------------------------------------------------------------------------------------------------------------
-baked = json.load(open(os.path.join(WORK, 'baked', a.name + '.json'), encoding='utf-8'))
+# A private trial's bake (OM_TRIAL_BAKED, the folder the private clip.lua copies bake into; B 2026-11-24, 巡檢核准): its
+# face_ramp is what the game body was turned by. Read from the shared baked/ instead, a C trial's ramp went undone and
+# 山縣 CriticalT2 C 6, 9 read as the body off. Unset, the shared baked/ as before.
+BAKED_DIR = os.environ.get('OM_TRIAL_BAKED') or os.path.join(WORK, 'baked')
+baked = json.load(open(os.path.join(BAKED_DIR, a.name + '.json'), encoding='utf-8'))
 speed = baked.get('speed') or {}
 fps = float(baked.get('fps') or 30)
 first = speed['source_first'] if isinstance(speed.get('source_first'), (int, float)) else (baked.get('first') or 0)
@@ -2541,7 +2545,7 @@ reasons = []
 _rj = os.path.getmtime(os.path.join(frames_dir, 'render.json'))
 if os.path.isfile(synth) and os.path.getmtime(synth) > _rj:
     reasons.append('diag 比 motions/<片>.synth.json 舊（鏡像設定改過），原片和遊戲對不上，請先重新 render diag')
-elif os.path.getmtime(os.path.join(WORK, 'baked', a.name + '.json')) > _rj:
+elif os.path.getmtime(os.path.join(BAKED_DIR, a.name + '.json')) > _rj:
     reasons.append('diag 比 baked/<片>.json 舊（重新 bake 過），遊戲動作不是現在這份，請先重新 render diag')
 if summary['left_off_hilt_frames']:
     reasons.append(f"雙手段左手沒握在刀柄上：第 {summary['left_off_hilt_frames']} 格（離柄最多 {summary['left_hilt_off_max']:.2f} 刀長，上限 {a.left_hilt:.2f}）")
