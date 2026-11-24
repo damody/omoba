@@ -1998,6 +1998,12 @@ def track_bow():
         n_, lab_, st_, cen_ = cv2.connectedComponentsWithStats(m_, 8)
         hue_ = cv2.cvtColor(f, cv2.COLOR_BGR2HSV)[..., 0]
         gh = project(CAM, J[i, GRIP_J])
+        # A tip ends a limb: the bow's own paint lies right by it (玉子 CritPowerT: her purple kimono and stockings fall in
+        # the tip's 140-175 and made a 1.5 m pair of a 0.57 bow).
+        shaft_ = range_mask(f, SHAFT_COLOR) > 0 if SHAFT_COLOR else None
+        # 0.04 of the height: a blurred swing leaves a pale gap between the tip and its limb (稻姬 CritDownB 26-27).
+        r_ = max(4, int(0.04 * height))
+        ring_ = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r_ + 1, 2 * r_ + 1))
         cand = []
         for k in range(1, n_):
             if st_[k, cv2.CC_STAT_AREA] < 20:
@@ -2005,6 +2011,13 @@ def track_bow():
             hk = float(np.median(hue_[lab_ == k]))
             if hk >= 170 or hk <= 10:
                 continue
+            if shaft_ is not None:
+                x_, y_, w_, h_ = (int(v) for v in st_[k, :4])
+                x0_, y0_ = max(0, x_ - r_), max(0, y_ - r_)
+                blob_ = (lab_[y0_:y_ + h_ + r_, x0_:x_ + w_ + r_] == k).astype(np.uint8)
+                near_ = cv2.dilate(blob_, ring_) > 0
+                if int((near_ & shaft_[y0_:y_ + h_ + r_, x0_:x_ + w_ + r_]).sum()) < 3:
+                    continue
             q = np.asarray(cen_[k], float)
             if np.linalg.norm(q - gh) < 0.9 * height:
                 cand.append((st_[k, cv2.CC_STAT_AREA], q))
@@ -2018,6 +2031,10 @@ def track_bow():
         if best is None:
             return None
         ext, p1, p2 = best
+        # The bow's set length (--length-frac, the visuals length against the height): a pair more than 25% off it is
+        # not this bow's tips (巡檢 2026-11-24); the frame goes back to the limbs.
+        if args.length_frac and abs(ext / (args.length_frac * height) - 1.0) > 0.25:
+            return None
         u = (p2 - p1) / ext
         if u[1] > 0:
             u = -u
