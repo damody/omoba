@@ -468,6 +468,7 @@ FBX 匯出不是決定性的：同一份動作、同樣參數 bake 兩次，檔�
       - 例：暴擊現行 critical_impact 0.9、critical_start 0.35、windup 1.5 → 出手前約 0.825 秒；普攻 impact 0.45、start 0 → 約 0.675 秒。各英雄 visuals 的值不同時照實算。
       - 規則：招式用來區分的特徵動作（舉弓過頭、扭身蓄力、躍起等）必須落在這段裡，否則遊戲裡看不到，算不過。KyudoB 第 1 次 1.9 秒放箭，可見段從約 1.08 秒開始，0.33～0.75 秒的高舉完全沒播到，重拍。
       - 送出前檢查：提示詞和 keyframe 要讓特徵動作落在可見段（例：特徵在 0.33 秒、暴擊可見 0.825 秒 → 出手要在約 1.15 秒以內）。已拍回的片交付前也照這條算一次，記進交付紀錄。
+      - 不能靠改 `critical_start`／`attack_start` 來擴大可見段：前端把 [start, impact] 整段縮放進伺服器前搖播放（`omfue/Plugins/OmRuntime/Source/OmRuntime/Private/OmAnimatedUnitActor.cpp` 約 1047 行，速率 =（impact − start）／前搖秒數），start 從 0.35 改 0 等於前搖再加速約 1.64 倍（稻姬 TurnB／KyudoB 2026-11-24 查證，判不可行）。遊戲裡的前搖本來就會隨攻速再加速一次（間隔 1.0 秒時約 1.57 倍），6.4 的「壓縮 ≤1.6 倍」只管 bake。
     - **暴擊每支只能有一次明顯的出手**（巡檢 2026-11-24）：伺服器一次暴擊只結算一次傷害、只有一支彈道，畫面上砍兩刀或連射兩箭會被看成多段傷害。所以不做連斬、連射；要和普攻有區別，就靠蓄力停頓、角度、身體高度、轉腕或收刀姿勢。已經拍回的兩段式片，第一下要看起來只是起手或預備動作、沒有打過目標，才能接受，否則判不過、列待重拍，不追加次數（例：德川 Critical3T4）。critical_impact 對在那一次出手。
   - **flowhmr_pole_spacing.py 預設只印結果**（巡檢 2026-11-24）：試算時直接寫進共用 json，留下了本多 Attack3 兩列沒人認領。現在預設只印；交付時帶 `--write` 才寫共用的 `scripts/flowhmr_pole_spacing.json`（寫完要 commit），私人試算用 `--out FILE`。借用別人原片的片寫成 `Fh_A=0.74@Fh_來源片`，讀來源片的 npz、用自己的 bake（例：前田 AttackHB 借本多 Attack，1.714；c390ee18）。HBFF 報「the hands are not both on the pole」時，先查這支片有沒有登記。
   - **add-to-game `--deliver` 的未交付片是佔位片**（巡檢 2026-11-24，katana2h 淺井 Critical3）：
