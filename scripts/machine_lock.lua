@@ -232,6 +232,46 @@ function M.wait_released_gone(root, name, timeout_s, deps)
   return last.run, #records
 end
 
+-- Waiters queue first come, first served (巡檢 2026-11-24, as build_lock's E462): polling mkdir alone let whoever
+-- polled first after a release win, and add-to-game waited from 18:24 while renders and split runs kept taking
+-- live_match (the second starvation that day). A waiter that finds the lock taken leaves a ticket in <lock>.queue
+-- (named by its time, so the names sort in arrival order) and tries the lock only when no live ticket is ahead of it.
+-- A ticket is live while its waiter's process runs (the waiter's own owned record); a failed liveness query counts as
+-- live; a ticket without a process record counts while its waiter keeps touching it (TICKET_STALE_S).
+M.TICKET_STALE_S = 60
+
+local function ticket_alive(d, file)
+  local ticket = read_json(d, file)
+  if ticket and type(ticket.holder) == 'table' then
+    local ok, alive = pcall(d.process.owned_alive, ticket.holder)
+    return not ok or alive
+  end
+  local modified = d.lfs.attributes(file, 'modification')
+  return modified ~= nil and os.time() - modified <= M.TICKET_STALE_S
+end
+
+-- Whether OWN (nil: a newcomer without a ticket) may try the lock: no live ticket queued before it. Dead tickets ahead
+-- are removed. Returns the decision and the labels of the live tickets ahead.
+local function first_in_line(d, queue, own)
+  if not d.path.is_directory(queue) then return true, {} end
+  local names = {}
+  for name in d.lfs.dir(queue) do if name:match('%.json$') then names[#names + 1] = name end end
+  table.sort(names)
+  local own_name = own and own:match('[^/\\]+$')
+  local ahead = {}
+  for _, name in ipairs(names) do
+    if name == own_name then break end
+    local file = d.path.join(queue, name)
+    if ticket_alive(d, file) then
+      local ticket = read_json(d, file)
+      ahead[#ahead + 1] = ticket and (ticket.label or ticket.run) or name
+    else
+      os.remove(file)
+    end
+  end
+  return #ahead == 0, ahead
+end
+
 -- ACQUIRED is the holder's acquire time (os.time seconds, from owner.json for a joined guard):
 -- a launch measures its time limits from it (E322), so startup inside the lock counts.
 local function guard(d, name, dir, token, joined, acquired)
@@ -253,19 +293,40 @@ function M.acquire(root, name, options, deps)
   local started = d.time.monotonic_ms()
   local announced = false
   local previous
-  local function wait_or_fail(owner)
+  local queue, ticket = dir .. '.queue', nil
+  local function leave_queue() if ticket then os.remove(ticket); ticket = nil end end
+  -- Whatever ends the wait (acquired, joined, timed out, an error) takes the ticket out of the queue.
+  local _queued <close> = setmetatable({}, {__close = function() leave_queue() end})
+  local function take_ticket()
+    if ticket and d.path.is_file(ticket) then
+      d.lfs.touch(ticket)
+      return
+    end
+    if ticket then d.log(('[%s-lock] queue ticket removed by another waiter; queueing again'):format(name)) end
+    d.path.mkdir_p(queue)
+    local ok_h, holder = pcall(d.caller)
+    ticket = d.path.join(queue, ('%012d-%09d-%09d.json'):format(os.time(), d.time.monotonic_ms() % 1000000000, math.random(0, 999999999)))
+    d.path.write(ticket, d.json.encode({label = options.label, run = options.run, at = d.now(),
+      holder = ok_h and type(holder) == 'table' and holder or nil}), true)
+  end
+  local function wait_or_fail(owner, ahead)
+    local waiting = M.describe(dir, owner, d)
+    if ahead and #ahead > 0 then waiting = waiting .. ('; queued ahead: %s'):format(table.concat(ahead, ', ')) end
     if (d.time.monotonic_ms() - started) // 1000 >= wait then
+      leave_queue()
       error(('another live workload holds the %s lock: %s\nOnly one may run on this machine at a time; '
-        .. 'wait for it to finish (or pass %s SECONDS). Lock: %s'):format(name, M.describe(dir, owner, d),
+        .. 'wait for it to finish (or pass %s SECONDS). Lock: %s'):format(name, waiting,
         options.wait_flag or '--wait-live-lock', dir), 0)
     end
     if not announced then
-      d.log(('[%s-lock] held by %s; waiting up to %d s'):format(name, M.describe(dir, owner, d), wait))
+      d.log(('[%s-lock] held by %s; waiting up to %d s'):format(name, waiting, wait))
       announced = true
     end
   end
   while true do
-    if d.lfs.mkdir(dir) then
+    local first, ahead = first_in_line(d, queue, ticket)
+    if first and d.lfs.mkdir(dir) then
+      leave_queue()
       local token = ('%d-%d-%d'):format(d.now(), d.time.monotonic_ms(), math.random(0, 999999999))
       local acquired = d.now()
       local ok_h, holder = pcall(d.caller)
@@ -279,9 +340,15 @@ function M.acquire(root, name, options, deps)
     end
     local owner = read_json(d, d.path.join(dir, 'owner.json'))
     if inherited and owner and owner.token == inherited then
+      leave_queue()
       return guard(d, name, dir, inherited, true, tonumber(owner.acquired))
     end
-    if not M.holder_alive(dir, owner, d) then
+    take_ticket()
+    if not d.path.is_directory(dir) then
+      -- Free, but an earlier waiter goes first (or another took it between mkdir and here).
+      wait_or_fail(owner, ahead)
+      d.time.sleep_ms(M.POLL_MS)
+    elseif not M.holder_alive(dir, owner, d) then
       -- One waiter at a time takes a stale lock over (mkdir of <lock>.reclaim is atomic), and only the stale holder it
       -- read: two waiters both removing the lock let the second remove the first's fresh one, and both ran on the GPU
       -- (2026-11-16 巡檢：flowhmr infer 與 split_local 同一秒都拿到鎖).
@@ -303,11 +370,11 @@ function M.acquire(root, name, options, deps)
         d.lfs.rmdir(reclaim)
       else
         -- Another waiter is taking it over; whoever ends up holding it is a holder this launch waits for.
-        wait_or_fail(owner)
+        wait_or_fail(owner, ahead)
         d.time.sleep_ms(M.RECLAIM_POLL_MS)
       end
     else
-      wait_or_fail(owner)
+      wait_or_fail(owner, ahead)
       d.time.sleep_ms(M.POLL_MS)
     end
   end

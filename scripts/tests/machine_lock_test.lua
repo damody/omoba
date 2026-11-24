@@ -274,6 +274,69 @@ do
   lock.RELEASE_WAIT_MS = saved_wait
 end
 
+-- Waiters queue first come, first served (巡檢 2026-11-24: add-to-game waited behind renders and split runs that kept
+-- taking live_match the moment it was released).
+do
+  local queue = dir_of .. '.queue'
+  local function queued() local n = 0; if path.is_directory(queue) then for f in lfs.dir(queue) do if f:match('%.json$') then n = n + 1 end end end; return n end
+  local function ticket(stamp, pid, label)
+    path.mkdir_p(queue)
+    local file = path.join(queue, ('%012d-000000000-000000000.json'):format(stamp))
+    path.write(file, json.encode({label = label, holder = pid and record(pid) or nil}), true)
+    return file
+  end
+  -- Held; a waiter queues (here: a ticket of a live process); a newcomer goes behind it.
+  local held = lock.acquire(root, 'live_match', {run = 'D:/runs/held', label = 'held'}, deps)
+  local early = ticket(1, 81, 'add-to-game sasaki')
+  alive[81] = true
+  rejects(function() lock.acquire(root, 'live_match', {run = 'D:/runs/render', label = 'render', wait_seconds = 0}, deps) end, 'queued ahead: add-to-game sasaki')
+  check(queued() == 1, 'a newcomer that gives up takes its ticket back out')
+  -- The holder releases while a later waiter polls: the free lock stays for the earlier waiter, and the later one
+  -- takes it only once that waiter's process is gone.
+  local polls, free_while_waiting = 0, false
+  local stepping = setmetatable({time = {monotonic_ms = time.monotonic_ms, sleep_ms = function()
+    polls = polls + 1
+    if polls == 1 then held:release() end
+    if polls == 3 then free_while_waiting = not path.is_directory(dir_of) end
+    if polls == 5 then alive[81] = false end
+    time.sleep_ms(1)
+  end}}, {__index = deps})
+  local later = lock.acquire(root, 'live_match', {run = 'D:/runs/later', label = 'later', wait_seconds = 30}, stepping)
+  check(free_while_waiting and polls >= 5, 'the later waiter waited on a free lock while the earlier waiter lived: ' .. polls)
+  check(not path.is_file(early) and queued() == 0, 'the dead earlier ticket is cleared and the winner left the queue')
+  later:release()
+  alive[81] = nil
+  -- A dead ticket does not block anyone: its waiter's process is gone.
+  ticket(2, 82, 'killed waiter')
+  alive[82] = false
+  local through = lock.acquire(root, 'live_match', {run = 'D:/runs/through', wait_seconds = 0}, deps)
+  check(queued() == 0, 'a dead ticket is removed and the lock taken at once')
+  through:release()
+  -- A ticket without a process record counts while its waiter keeps touching it.
+  local quiet = ticket(3, nil, 'no record')
+  rejects(function() lock.acquire(root, 'live_match', {run = 'D:/runs/x', wait_seconds = 0}, deps) end, 'queued ahead: no record')
+  lfs.touch(quiet, os.time() - lock.TICKET_STALE_S - 5, os.time() - lock.TICKET_STALE_S - 5)
+  local after_quiet = lock.acquire(root, 'live_match', {run = 'D:/runs/y', wait_seconds = 0}, deps)
+  check(queued() == 0, 'an untouched ticket past TICKET_STALE_S is removed')
+  -- A waiter that gives up (timeout) leaves no ticket behind.
+  rejects(function() lock.acquire(root, 'live_match', {run = 'D:/runs/z', wait_seconds = 1}, deps) end, '--wait-live-lock')
+  check(queued() == 0, 'a timed-out waiter takes its ticket out')
+  after_quiet:release()
+  -- A nested launcher with the holder's token still joins at once, whatever is queued.
+  local parent = lock.acquire(root, 'live_match', {run = 'D:/runs/parent'}, deps)
+  ticket(4, 83, 'queued')
+  alive[83] = true
+  env[lock.TOKEN_ENV.live_match] = parent.token
+  local nested = lock.acquire(root, 'live_match', {run = 'D:/runs/parent/p1', wait_seconds = 0}, deps)
+  check(nested.joined, 'a nested launcher joins its parent past the queue')
+  env = {}
+  nested:release();parent:release()
+  alive[83] = false
+  local cleared = lock.acquire(root, 'live_match', {run = 'D:/runs/cleared', wait_seconds = 0}, deps)
+  cleared:release()
+  alive[83] = nil
+end
+
 local function rm(target)
   for name in lfs.dir(target) do
     if name ~= '.' and name ~= '..' then
