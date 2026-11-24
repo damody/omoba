@@ -429,6 +429,7 @@ FBX 匯出不是決定性的：同一份動作、同樣參數 bake 兩次，檔�
       - 驗法：
         1. 從 codegen 的 OmContentClasses.cpp 讀 Attachment 的 scale（例如稻姬是 (1.13, 1.25, 1.25)），換算成「檢查量到的比值 × drawn_length ÷ length」，再和原片比，要在 ±10% 內。稻姬是 1.467×1.13/1.25＝1.326，原片 1.327。
         2. 用 demo render 拍改前改後並排（待機、出手格），確認手沒有浮空、武器彎度和外形正常。
+      - 借用片只記錄大小，不比 ±10%（巡檢 2026-11-24）：借用別的英雄的片時，原片拍的是片主人的武器，不能拿來比借用者的武器。例如稻姬借用 Tamako_Idle／Tamako_Attack，原片是玉子的短弓（source ratio 0.667）；Bow_Run 是合成片。角度照常檢查，大小以借用者自己的片（稻姬是 CastB）為準。
   - 共用片、兩位英雄 idle 不同（巡檢 2026-11-24）：一支片只能有一個起點，DEG 以片的主人為準；借用者的差異記在下面清單，等借用者換成自己的片時一併處理，不另做複本。
     - Fh_AsaiNagamasa_Critical3：主人淺井（DEG ≈ +17.3）；伊達刀模式 critical_3 借用，伊達 idle 是 Fh_DateMasamune_IdleK2（baked 約 −0.4），起手差約 17°，暫時接受，等伊達刀模式 9 支自己的片。
   - DEG 一律用新的 idle 髖角（baked 量法）；idle 還在重做的英雄（德川）等新 idle 進遊戲後再量。`--start-pose` 用遊戲實際播的 idle 起點（佐佐木是新 Idle.npz@202，loop 起點）。
