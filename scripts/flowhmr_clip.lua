@@ -15,7 +15,7 @@
 --   tools\lua\lua.exe scripts\flowhmr_clip.lua demo --name Fh_Slash [--hero ...] [--video clip.mp4] [--out demo.mp4]
 --   tools\lua\lua.exe scripts\flowhmr_clip.lua render --name Fh_Slash [--hero honda_tadakatsu] [--wait-live-lock S]
 --   tools\lua\lua.exe scripts\flowhmr_clip.lua weapon-run --name Fh_DateMasamune_Run --hero date_masamune --from Fh_DateMasamune_Move [--hold-frame N]
---   tools\lua\lua.exe scripts\flowhmr_clip.lua add-to-game --hero honda_tadakatsu --clips Fh_Slash[,Fh_B] [--two-hand]   (omfue AddedClipsV1)
+--   tools\lua\lua.exe scripts\flowhmr_clip.lua add-to-game --hero honda_tadakatsu --clips Fh_Slash[,Fh_B] [--two-hand] [--deliver Fh_Slash]   (omfue AddedClipsV1)
 --   common: [--ue-root DIR] (default: OMOBA_UE_ROOT or ue_root in omoba.local.toml)
 --
 -- Paths: target/flowhmr/{videos,motions,baked,rigs,retargeted,stills}/; the Unreal steps run UnrealEditor-Cmd in the scratch
@@ -894,6 +894,19 @@ function steps.add_to_game()
     t.sleep_ms(30000)
   end
   local names={};for clip in assert(options['--clips'],'--clips required (Fh_A[,Fh_B])'):gmatch('[^,]+')do names[#names+1]=clip end
+  -- --deliver Fh_A[,Fh_B] (巡檢 2026-11-24): the clips this run delivers, out of --clips. The rest of what the run changes in
+  -- the hero's folder and in its --clips' library files goes back to git when it succeeds; the list of what was changed
+  -- before is taken here, after the locks, so another group's import left uncommitted is never taken for ours
+  -- (flowhmr_import_scope.lua). Without --deliver nothing is put back and the changed files are listed.
+  local scope_lib=require('flowhmr_import_scope')
+  local deliver
+  if options['--deliver']then
+    deliver={};local listed={};for _,clip in ipairs(names)do listed[clip]=true end
+    for clip in options['--deliver']:gmatch('[^,]+')do assert(listed[clip],'--deliver '..clip..' is not in --clips');deliver[#deliver+1]=clip end
+  end
+  local omfue_repo=p.join(b.root,'omfue')
+  local scope_paths=scope_lib.scope(hero,names)
+  local dirty_before=not plan_only and scope_lib.dirty(omfue_repo,scope_paths)or{}
   local wanted,added={},{}
   -- --one-hand-clips A,B: clips where the free hand leaves the weapon (the walk swings the left arm, an old clip that
   -- went in without the fix): no two-hand grip on them even with --two-hand (Honda 2026-11-11).
@@ -1060,6 +1073,18 @@ function steps.add_to_game()
   for _,clip in ipairs(names)do
     local asset=p.join(folder,hero..'_'..clip..'.uasset');assert(p.is_file(asset),'commandlet saved no '..asset)
     print('flowhmr add-to-game: '..asset)
+  end
+  local dirty_after=scope_lib.dirty(omfue_repo,scope_paths)
+  if deliver then
+    local restored,kept,left=scope_lib.settle(omfue_repo,dirty_before,dirty_after,scope_lib.deliver_paths(hero,deliver))
+    for _,path in ipairs(restored)do print('flowhmr add-to-game: put back (not delivered) omfue/'..path)end
+    for _,path in ipairs(left)do print('flowhmr add-to-game: WARNING left as is omfue/'..path)end
+    print(('flowhmr add-to-game: put back %d, left %d; commit these %d now, by explicit path:'):format(#restored,#left,#kept))
+    for _,path in ipairs(kept)do print('  omfue/'..path)end
+  else
+    local changed={};for path in pairs(dirty_after)do if not dirty_before[path]then changed[#changed+1]=path end end;table.sort(changed)
+    print(('flowhmr add-to-game: no --deliver, nothing put back; %d file(s) changed by this run:'):format(#changed))
+    for _,path in ipairs(changed)do print('  omfue/'..path)end
   end
   print(('flowhmr add-to-game: %d clip(s) for %s, saved %d; evidence %s'):format(#names,hero,value.saved or -1,evidence))
 end
