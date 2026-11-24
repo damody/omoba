@@ -347,6 +347,14 @@ FBX 匯出不是決定性的：同一份動作、同樣參數 bake 兩次，檔�
 - baked json 另外比：除了 `source`、`out` 兩個路徑欄位，其他欄位都要相同。
 - 首例：濃姬 AttackN 共用 baked 被試跑暫時覆蓋，之後蓋回。火槍組私人重 bake 兩次，659 條曲線、24383 個關鍵格，最大差 0，證明共用檔就是原參數版本。工具改自火槍組的 `rebake_check/cmp_anim.py`。
 
+### 6.3 覆寫共用檔前先備份，備份檔名加時間戳（巡檢 2026-11-24）
+
+重跑 retarget、bake 這類步驟會直接改寫共用的 `target/flowhmr/prop/*.json`（追蹤檔）、`baked/*.fbx`、`baked/*.json`。覆寫前先用 `cp -p` 備份，檔名一律加時間戳，例如 `Fh_X_Idle.json.bak-20261124-1256`，不要用固定的 `.bak`：
+
+- 首例：村上主 idle 重新 retarget 時，共用的 `prop/Fh_MurakamiYoshikiyo_Idle.json` 被 live 追蹤器重追、改寫；事先做的備份因為和更早的備份撞名沒存到，舊版追蹤檔已經找不回來（baked json 還在）。
+- 寫入前先檢查備份路徑不存在；已存在就換一個時間戳，絕不覆蓋舊備份。
+- 試跑照常輸出到 `land/` 下自己的私人資料夾，不碰共用檔（見 6.2 節）。
+
 ## 7. 已知限制
 
 - 上游只在 Linux 驗證過。Windows 上目前只確認能安裝和匯入，完整推論還沒跑。
