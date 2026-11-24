@@ -720,3 +720,4 @@ AttackM2 試動補（不用 Grok）：face-weapon 因原片兩手相距 101 cm �
 | 片 | 問題 | 現況 |
 |---|---|---|
 | Fh_MurakamiYoshikiyo_CastJ5R（村上 cast） | 施法時兩掌往左右和身後張開，上視一臂指向身後（和目標反方向），可讀性差。原片動作本身，非朝向問題（`target/flowhmr/land/jmgrok/bclass/Fh_MurakamiYoshikiyo_CastJ5R/peek.jpg`） | 巡檢接受，只修朝向（近戰 C，選項一）正式 bake、進遊戲 |
+| Fh_HondaTadakatsu_Strongest（本多 cast，借用） | 身體第 9～33 格是馬步，原片是直立大開；玉子判為 (1) | 巡檢 11-24：已上線當過渡、不交付影片；cast_end 改 0.4（a07_red_thunder cast_time 0.2） |
