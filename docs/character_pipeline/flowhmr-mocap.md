@@ -462,6 +462,12 @@ FBX 匯出不是決定性的：同一份動作、同樣參數 bake 兩次，檔�
     - **同一支原片、不同段落，不算共用**（巡檢 2026-11-24，稻姬 CastB 原片第 88～108 格）：只要切出來的段落不在另一槽的播段裡（例如 cast 的 0.2～1.5 秒），畫面明顯不同，就算一支新片。條件：逐格確認，在遊戲裡看起來和 cast、attack 都不同，起手接得上 idle。
     - **攻擊、暴擊的 2 秒看成片**：成片 ≤2 秒（巡檢 2026-11-24，取代先前「原片 2 秒內做完」的寫法）：Grok 常不照時間軸、把出手拖到 4 秒左右，所以原片可以較長，切段加速後的成片在 2 秒內做完即可。條件：切點從站姿或搭箭／蓄力開始，起手接得上 idle（HBFF idle→X ≤25°）；壓縮倍率 ≤1.6 倍，超過就重拍；原片沒有出手前的預備段、切不出合格起點的也算不過。例：玉子 CritPowerT 第 1 次 4.0 秒放箭，先試切第 1.9～4.5 秒（約 1.3 倍），切點合格就用、不拍第 2 次。
     - **暴擊補拍改用 reference_to_video**（巡檢 2026-11-24，取代「只用在已核准名額」）：費用和 image_to_video 相同，DownB 第 2 次也證明時間軸和出手方向都會照做，各組的暴擊補拍直接用它，不必再申請。做法：`grok_video.lua --tool reference --seconds 3`，比例和參考圖一致（606c51df 起預設讀第一格；4:3 參考圖就是 4:3），`--first-frame` 和 `--last-frame` 都用參考圖，需要時加 keyframe（pose 腳本照參考圖同一組相機、光源、背景產生；時間落在 1/3 秒格線上，例如 0.33、0.67、1.0；多張用逗號合在一個 `--keyframe`，fb199d17 起重複參數直接報錯）。每支最多 2 次；提示詞和「參考圖＋keyframe」並排圖先給 B 逐字比對，送出前後核 md5，送出後看 instruction.txt 裡 keyframe 數量。例：稻姬 DownB 第 2 次（1.0 秒俯射 keyframe），1.45 秒放箭、1.75 秒回站姿，不用壓速。
+    - **特徵動作要落在遊戲看得到的前搖裡**（巡檢 2026-11-24，稻姬 KyudoB）：
+      - 機制：bake 的 `--retime 秒數:impact` 以出手格（`source_key`：武器手速度第一次到峰值一半的格，或 `styles.STRIKE_FRAME` 指定的格）為準，出手前只保留 `impact × retime_windup` 秒原片（`--retime-windup`，預設 1.5，`styles.RETIME_WINDUP` 可逐片改），更早的切掉；遊戲再從成片的 start 秒（visuals 的 `critical_start`／`attack_start`，沒寫就是 0）開始播。
+      - 通式：遊戲看得到的原片 ≈ 出手格之前 `(impact − start) × windup_rate` 秒。`windup_rate` 是 bake log「OM_FLOWHMR retime」和 report 的 `retime.windup_rate`；原片前搖夠長時等於 retime_windup，不夠長時比它小。
+      - 例：暴擊現行 critical_impact 0.9、critical_start 0.35、windup 1.5 → 出手前約 0.825 秒；普攻 impact 0.45、start 0 → 約 0.675 秒。各英雄 visuals 的值不同時照實算。
+      - 規則：招式用來區分的特徵動作（舉弓過頭、扭身蓄力、躍起等）必須落在這段裡，否則遊戲裡看不到，算不過。KyudoB 第 1 次 1.9 秒放箭，可見段從約 1.08 秒開始，0.33～0.75 秒的高舉完全沒播到，重拍。
+      - 送出前檢查：提示詞和 keyframe 要讓特徵動作落在可見段（例：特徵在 0.33 秒、暴擊可見 0.825 秒 → 出手要在約 1.15 秒以內）。已拍回的片交付前也照這條算一次，記進交付紀錄。
     - **暴擊每支只能有一次明顯的出手**（巡檢 2026-11-24）：伺服器一次暴擊只結算一次傷害、只有一支彈道，畫面上砍兩刀或連射兩箭會被看成多段傷害。所以不做連斬、連射；要和普攻有區別，就靠蓄力停頓、角度、身體高度、轉腕或收刀姿勢。已經拍回的兩段式片，第一下要看起來只是起手或預備動作、沒有打過目標，才能接受，否則判不過、列待重拍，不追加次數（例：德川 Critical3T4）。critical_impact 對在那一次出手。
   - **flowhmr_pole_spacing.py 預設只印結果**（巡檢 2026-11-24）：試算時直接寫進共用 json，留下了本多 Attack3 兩列沒人認領。現在預設只印；交付時帶 `--write` 才寫共用的 `scripts/flowhmr_pole_spacing.json`（寫完要 commit），私人試算用 `--out FILE`。借用別人原片的片寫成 `Fh_A=0.74@Fh_來源片`，讀來源片的 npz、用自己的 bake（例：前田 AttackHB 借本多 Attack，1.714；c390ee18）。HBFF 報「the hands are not both on the pole」時，先查這支片有沒有登記。
   - **add-to-game `--deliver` 的未交付片是佔位片**（巡檢 2026-11-24，katana2h 淺井 Critical3）：
