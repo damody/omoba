@@ -394,6 +394,12 @@ FBX 匯出不是決定性的：同一份動作、同樣參數 bake 兩次，檔�
   - 共用片、兩位英雄 idle 不同（巡檢 2026-11-24）：一支片只能有一個起點，DEG 以片的主人為準；借用者的差異記在下面清單，等借用者換成自己的片時一併處理，不另做複本。
     - Fh_AsaiNagamasa_Critical3：主人淺井（DEG ≈ +17.3）；伊達刀模式 critical_3 借用，伊達 idle 是 Fh_DateMasamune_IdleK2（baked 約 −0.4），起手差約 17°，暫時接受，等伊達刀模式 9 支自己的片。
   - DEG 一律用新的 idle 髖角（baked 量法）；idle 還在重做的英雄（德川）等新 idle 進遊戲後再量。`--start-pose` 用遊戲實際播的 idle 起點（佐佐木是新 Idle.npz@202，loop 起點）。
+  - **C 的對齊點是遊戲開始播的那一格，不是片子第 0 格**（B 2026-11-24，巡檢核准）：前端從各槽的 StartSeconds 開始播（`OmAnimatedUnitActor.cpp` `SetPosition(ActiveStartSeconds)`），critical 槽一律 critical_start 0.35，cast 槽是各英雄的 cast_start。只對齊第 0 格時，淺井 Critical3 在遊戲起手那一格（第 10 格）已經轉了約 28%，對 idle 還差約 10°。
+    - `--face-ramp-from SECONDS`：骨盆在這一格等於 DEG，漸變從這一格開始；之前的格遊戲不播，維持起始朝向。秒數超過片長就停止（請先修 visuals 的 start）。
+    - `flowhmr_clip.lua bake` 有 `--face-ramp-start` 而沒給 `--face-ramp-from` 時，自動從 omfue 產生的 `OmContentClasses.cpp` 讀這支片所有綁定的 StartSeconds，log 印出值和來源；綁定的秒數不一致就停止，要明寫。還沒綁進遊戲的片用 0 並印提醒，暴擊、施法新片請明寫（暴擊 0.35）。
+    - 驗收一律看 HBFF 的朝向差表（遊戲實播），不再用片子第 0 格。
+    - 回歸：既有 6 組（含沒加新參數的 C）曲線 SAME；淺井 Critical3 加 0.35 後第 10 格骨盆 17.4°（DEG 17.3，原本 7.6°），contact 格不變。
+  - **播段檢查**（巡檢 2026-11-24）：`run_hbff.lua` 跑完後接 `scripts/hbff_slot_windows.py`，寫 `slot_windows.txt`，只列不判：A. 播段超過片尾（例：村上、兒島 CastJ5R cast_start 5.18／4.18 超過 1.7／1.6 秒的片）；B. cast／技能播段內雙腕平均速度低於全體中位數三分之一（例：佐佐木 Cast 0.10～0.45 秒是融入段加起手前的靜止段，遊戲看起來像愣住 0.3 秒）。站樁類技能（借 idle、站姿引導）會被列出，屬正常。
   - 空手施法（cast 槽、空手技能）套 C 一律不加 face_strike（巡檢 2026-11-24，延伸 65708965「空手施法不准用 face_strike」）：佐佐木 cast 曾因 face_strike 對著刀轉了 54°。持武器、終點要對準武器指向的施法（弓等）可以照武器指向加 face_strike，但要並排確認（例：稻姬 CastB `--face-strike l`，放箭時弓臂對正前方，額外 −11°）。原本沒有 `--face-frame` 的施法片（例：村上 CastJ5R），face-frame 設在原片推掌（出手）那一格，終點朝向＝該格髖部對正前方；施法沒有 impact＋0.2 的 contact 規則，ramp 在 face-frame 前 3 格轉完。並排看推掌是否正對目標（地上紅箭頭），不正就改量出手格的實際朝向。
   - 正負號驗證：同一支片 DEG＝2.4 第 0 格 +2.4、DEG＝182.4 第 0 格 −177.6，只有前者對上 idle。
 

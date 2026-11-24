@@ -73,6 +73,13 @@ local function run_tests()
     local f=io.open(p.join(out,'facing.txt'),'w');f:write(text);f:close()
     io.write(text)
     if facing.exit_code~=0 then ok=false end
+    -- The playback windows (scripts/hbff_slot_windows.py, B 2026-11-24): past the clip's end, or the wrists nearly still.
+    -- Listed in slot_windows.txt for a look; it never fails the run.
+    local win=r.run(p.join(b.root,'target/flowhmr/venv/Scripts/python.exe'),{'-I',p.join(b.root,'scripts/hbff_slot_windows.py'),rows},
+      {cwd=b.root,check=false})
+    local wtext=(win.stdout or'')..(win.stderr or'')
+    local wf=io.open(p.join(out,'slot_windows.txt'),'w');wf:write(wtext);wf:close()
+    io.write(wtext)
   else
     print('HBFF: no rows.csv (OM_BODY_FACING_OUT) at '..rows);ok=false
   end

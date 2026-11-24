@@ -274,16 +274,44 @@ function steps.infer(name)
   return out
 end
 
+-- The second the game starts each slot bound to this clip (StartSeconds in omfue's generated OmContentClasses.cpp, the
+-- bindings scripts/lua_data's visuals hold, critical_start / cast_start): one value for all of them, or stop and ask for
+-- --face-ramp-from (a clip two slots start at different seconds). A clip the game does not play yet: 0, said so.
+local function game_start_seconds(name)
+  local file=p.join(b.root,'omfue/Plugins/OmRuntime/Source/OmGenerated/Private/OmContentClasses.cpp')
+  if not p.is_file(file)then return 0,'no '..file..': 0'end
+  local seen,list={},{}
+  for path,start,slot in p.read(file):gmatch('AddedClipsV1/([%w_]+/[%w_]+)%.[%w_]+"%)%)%);%s*Binding%.StartSeconds = ([%d%.%-]+)f;.-NativeAnimations%.Add%(FName%(TEXT%("([^"]+)"')do
+    local hero,clip=path:match('^([%w_]+)/(.+)$')
+    if clip==hero..'_'..name then
+      local v=tonumber(start);seen[v]=true;list[#list+1]=('%s %s %g'):format(hero,slot,v)
+    end
+  end
+  local values={};for v in pairs(seen)do values[#values+1]=v end
+  if #values==0 then return 0,'not bound in the game yet (OmContentClasses.cpp): 0, pass --face-ramp-from if it will start later'end
+  assert(#values==1,name..': the game starts its slots at different seconds ('..table.concat(list,', ')..'): pass --face-ramp-from')
+  return values[1],'OmContentClasses.cpp: '..table.concat(list,', ')
+end
+
 function steps.bake(name)
   local motion=options['--synthetic']and'synthetic'or p.absolute(options['--npz']or p.join(WORK,'motions',name..'.npz'),b.root)
   assert(motion=='synthetic'or p.is_file(motion),'missing motion '..tostring(motion)..' (run infer, or pass --npz)')
   local bake_dir=trial_dir(trial_env('OM_TRIAL_BAKED'),p.join(WORK,'baked'),'bake')
   local out=p.join(bake_dir,name..'.fbx');p.mkdir_p(p.parent(out))
   local args={'--library',LIBRARY,'--motion',motion,'--out',out,'--report',p.join(bake_dir,name..'.json')}
-  for _,key in ipairs({'--face','--face-frame','--root-motion','--first','--last','--ratio','--loop-min','--loop-max','--blend','--hold','--trim-level','--hand','--speed','--settle','--smooth','--start-pose','--start-blend','--retime','--retime-windup','--retime-key','--face-turn','--face-strike','--face-ramp','--face-ramp-start','--face-ramp-share','--face-ramp-end'})do
+  for _,key in ipairs({'--face','--face-frame','--root-motion','--first','--last','--ratio','--loop-min','--loop-max','--blend','--hold','--trim-level','--hand','--speed','--settle','--smooth','--start-pose','--start-blend','--retime','--retime-windup','--retime-key','--face-turn','--face-strike','--face-ramp','--face-ramp-start','--face-ramp-share','--face-ramp-end','--face-ramp-from'})do
     if options[key]then args[#args+1]=key;args[#args+1]=options[key]end
   end
   for _,flag in ipairs({'--loop','--trim','--ground','--face-weapon'})do if options[flag]then args[#args+1]=flag end end
+  -- C's turn lines up with the idle where the game starts the slot (OmAnimatedUnitActor SetPosition(StartSeconds)):
+  -- with --face-ramp-start and no --face-ramp-from, the second comes from the game's own bindings (B 2026-11-24, 巡檢).
+  if options['--face-ramp-start']and not options['--face-ramp-from']then
+    local from_,where_=game_start_seconds(name)
+    args[#args+1]='--face-ramp-from';args[#args+1]=tostring(from_)
+    print(('flowhmr bake: --face-ramp-from %s (%s)'):format(tostring(from_),where_))
+  elseif options['--face-ramp-from']then
+    print('flowhmr bake: --face-ramp-from '..options['--face-ramp-from']..' (given)')
+  end
   -- The spine leaned further back by clip (styles.SPINE_LEAN; flowhmr_to_library.py --spine-lean), off for any clip not listed.
   local lean_=(require('flowhmr_styles').SPINE_LEAN or{})[name]
   if lean_ then args[#args+1]='--spine-lean';args[#args+1]=table.concat(lean_,',')end

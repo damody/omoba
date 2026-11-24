@@ -96,6 +96,10 @@ parser.add_argument('--face-ramp-start', type=float, default=None,
 parser.add_argument('--face-ramp-share', type=float, default=1.0,
                     help='with --face-ramp-start: how much of the way from the full turn to the idle the first frame goes '
                          '(1: onto the idle, 0.5: halfway, the rest left to the game blend; 0: no ramp). Default 1.')
+parser.add_argument('--face-ramp-from', type=float, default=0.0,
+                    help='with --face-ramp-start: the clip second the game starts the slot at (critical_start, cast_start; '
+                         'OmAnimatedUnitActor SetPosition(StartSeconds)). The hips are DEGREES there and the turn runs from '
+                         'that frame; the frames before it, which the game never plays, keep that facing (B 2026-11-24)')
 parser.add_argument('--face-ramp-end', choices=('contact', 'impact'), default='contact',
                     help='with --face-ramp-start: where the turn is full, 3 frames before the --face-frame (contact: the '
                          "game's hit, impact + 0.2 s for attacks and criticals; melee) or before the retime's impact when that "
@@ -697,7 +701,11 @@ ramp_report = None
 if args.face_ramp_start is not None and args.face_frame is not None:
     # The facing at the first frame that puts the baked hips DEGREES off the front: body_front is where the hips face
     # under no turn, and facing turns it onto heading(library_front) (as the --face-frame facing above).
-    front0 = body_front(smpl_world(first))
+    # The frame the game starts the slot at (--face-ramp-from; criticals 0.35 s, some casts later): the turn starts there.
+    k0 = max(0, int(round(args.face_ramp_from * FPS)))
+    assert first + k0 <= last, (f'--face-ramp-from {args.face_ramp_from} s is past the clip ({(last - first) / FPS:.2f} s): '
+                                'fix the slot start in the visuals or pass --face-ramp-from')
+    front0 = body_front(smpl_world(first + k0))
     start_facing = heading(library_front) - heading(front0) + radians(args.face_ramp_start) if front0.length > 1e-6 else facing
     delta_deg = args.face_ramp_share * degrees((facing - start_facing + pi) % (2 * pi) - pi)
     facing_hips = facing - radians(delta_deg)
@@ -707,14 +715,16 @@ if args.face_ramp_start is not None and args.face_frame is not None:
     if retime_report and args.face_ramp_end == 'impact':
         hit_k = min(hit_k, int(round(retime_report['impact_s'] * FPS)) - first)
     end_k = max(0, hit_k - 3)
-    RAMP = {'from': 0, 'to': end_k} if end_k > 0 else None
-    peak = 1.5 * abs(delta_deg) * FPS / end_k if end_k > 0 else None
+    RAMP = {'from': k0, 'to': end_k} if end_k > k0 else None
+    peak = 1.5 * abs(delta_deg) * FPS / (end_k - k0) if end_k > k0 else None
+    if not RAMP:
+        print(f'OM_FLOWHMR face ramp start: WARNING the game start frame {k0} is not before the turn end {end_k}: no ramp')
     if RAMP:
         bake_pass(None)
-    ramp_report = {'turned_deg': round(delta_deg, 1), 'from_frame': 0, 'to_frame': end_k, 'start_hips_deg': args.face_ramp_start, 'hit_frame': hit_k, 'end': args.face_ramp_end, 'share': args.face_ramp_share,
-                   'seconds': round(end_k / FPS, 3), 'peak_deg_per_s': round(peak, 1) if peak else None}
-    print(f'OM_FLOWHMR face ramp start: hips {args.face_ramp_start:+.0f} deg at the first frame, {delta_deg:+.0f} deg '
-          f'over frames 0-{end_k} (peak {peak if peak else 0:.0f} deg/s)')
+    ramp_report = {'turned_deg': round(delta_deg, 1), 'from_frame': k0, 'to_frame': end_k, 'start_hips_deg': args.face_ramp_start, 'from_s': args.face_ramp_from, 'hit_frame': hit_k, 'end': args.face_ramp_end, 'share': args.face_ramp_share,
+                   'seconds': round((end_k - k0) / FPS, 3), 'peak_deg_per_s': round(peak, 1) if peak else None}
+    print(f'OM_FLOWHMR face ramp start: hips {args.face_ramp_start:+.0f} deg at frame {k0}, {delta_deg:+.0f} deg '
+          f'over frames {k0}-{end_k} (peak {peak if peak else 0:.0f} deg/s)')
 elif args.face_ramp > 0 and args.face_frame is not None and abs(facing - facing_hips) > 1e-6:
     delta_deg = degrees((facing - facing_hips + pi) % (2 * pi) - pi)
     facing = facing_hips + radians(delta_deg)
