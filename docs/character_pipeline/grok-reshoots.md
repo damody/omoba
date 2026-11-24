@@ -701,3 +701,9 @@ AttackM2 試動補（不用 Grok）：face-weapon 因原片兩手相距 101 cm �
 | 5 | 11:40 | Fh_SaikaMagoichi_Idle10S2（idle_3 第 2 次，最後一次） | saika_ref_edit1.png | 10 | 槍全程在腰前：張望、低頭看火繩、打呵欠。新檢查器（e43e9ebb）角度 81/81、持武器手 0 格；不過：二次差 4.03°（第 80 格）、第 117～174 格左前臂不符。私人試 SMOOTH_PASSES=3（二次差 3.45°、p95 1.39）、LEFT_WRIST_FIT（無改善）、REACH_ON（身體不符 18 → 37 格）都不過，記已知限制 |
 
 結論（巡檢 11-24）：雜賀 idle_2（Idle6S2）、idle_3（Idle10S2）記已知限制，兩槽維持綁 idle。雙手火繩槍彎腰、低頭的動作，原片左前臂朝鏡頭方向伸（畫面上 14～18 px），遊戲兩手固定握距、左前臂躺在畫面平面內（34～41 px）；two_hand_left_t 約 −45～−46，兩手間距除以身高原片 0.42、遊戲 0.54。REACH_ON 把左手推得更遠（0.62），身體不符 18 → 37 格。試跑在 `target/flowhmr/land/gun-dev/idle23/trial/`。
+
+## 待重拍候選（巡檢 2026-11-24：現在不花額度，等之後有 Grok 額度、重做該英雄動作組時再考慮）
+
+| 片 | 問題 | 現況 |
+|---|---|---|
+| Fh_MurakamiYoshikiyo_CastJ5R（村上 cast） | 施法時兩掌往左右和身後張開，上視一臂指向身後（和目標反方向），可讀性差。原片動作本身，非朝向問題（`target/flowhmr/land/jmgrok/bclass/Fh_MurakamiYoshikiyo_CastJ5R/peek.jpg`） | 巡檢接受，只修朝向（近戰 C，選項一）正式 bake、進遊戲 |
