@@ -439,6 +439,7 @@ FBX 匯出不是決定性的：同一份動作、同樣參數 bake 兩次，檔�
       - 借用片只記錄大小，不比 ±10%（巡檢 2026-11-24）：借用別的英雄的片時，原片拍的是片主人的武器，不能拿來比借用者的武器。例如稻姬借用 Tamako_Idle／Tamako_Attack，原片是玉子的短弓（source ratio 0.667）；Bow_Run 是合成片。角度照常檢查，大小以借用者自己的片（稻姬是 CastB）為準。
   - 共用片、兩位英雄 idle 不同（巡檢 2026-11-24）：一支片只能有一個起點，DEG 以片的主人為準；借用者的差異記在下面清單，等借用者換成自己的片時一併處理，不另做複本。
     - Fh_AsaiNagamasa_Critical3：主人淺井（DEG ≈ +17.3）；伊達刀模式 critical_3 借用，伊達 idle 是 Fh_DateMasamune_IdleK2（baked 約 −0.4），起手差約 17°，暫時接受，等伊達刀模式 9 支自己的片。
+      - 11-24 進遊戲（katana2h）：淺井 omfue 31f5249f；伊達的複本 omfue 9c267c7a（綁定不變；add-to-game --deliver 只放這支，第一、二次因 --clips 重複列名讓 commandlet 當在 GetRefCount assert，去重後成功）。lhcmp 淺井 60/61（第 56 格收刀右肘晚一格跳，demo 本身也跳）、伊達 61/61。HBFF 快照 target/ue-run/5772370ddba90505：idle→critical_3 淺井 +67° → −15°、伊達 +101° → +18°。玉子判通過：第 54～58 格在播放窗 end 1.75 秒之外，實機看不到（A ib7、伊達 item 局）。逐格檢查淺井 11/21、伊達 6/21，都不比舊版差但沒過，所以不出交付影片。
   - DEG 一律用新的 idle 髖角（baked 量法）；idle 還在重做的英雄（德川）等新 idle 進遊戲後再量。`--start-pose` 用遊戲實際播的 idle 起點（佐佐木是新 Idle.npz@202，loop 起點）。
   - **C 的對齊點是遊戲開始播的那一格，不是片子第 0 格**（B 2026-11-24，巡檢核准）：前端從各槽的 StartSeconds 開始播（`OmAnimatedUnitActor.cpp` `SetPosition(ActiveStartSeconds)`），critical 槽一律 critical_start 0.35，cast 槽是各英雄的 cast_start。只對齊第 0 格時，淺井 Critical3 在遊戲起手那一格（第 10 格）已經轉了約 28%，對 idle 還差約 10°。
     - `--face-ramp-from SECONDS`：骨盆在這一格等於 DEG，漸變從這一格開始；之前的格遊戲不播，維持起始朝向。秒數超過片長就停止（請先修 visuals 的 start）。
