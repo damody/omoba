@@ -74,7 +74,9 @@ M.POLE_TURN_TRIM={honda_tadakatsu={attack=-9,attack_2=-10,attack_3=-16,critical_
 -- The same for the other FlowHMR heroes (--face-turn on top of --face-strike): OmBodyFacingTests measures the strike at
 -- the game's contact on the hero's own skeleton, and on these variants it disagreed with the bake (+ turns the test's
 -- strike by the same degrees; 2026-11-12 巡檢, the variants were not checked before).
-M.STRIKE_TURN_TRIM={omatsu={critical_3=-28},date_masamune={attack_3=-32,critical_2=-17},hattori_hanzo={critical_2=-109},kashin_koji={attack_2=-26,critical_3=-21},
+-- 2026-11-24 巡檢：阿市 StandAurora、阿松 FrostBolt／RapidCooling 是空手出招，原片正對鏡頭，face_strike 對著單手轉了
+-- 87.5、27.8、106.1 度（HBFF 髖部 86～90、21～36、104～116）。抵掉後整支髖部在 ±8 度內（長槍組私人試跑 land/spear-maeda/fs/runs/）。
+M.STRIKE_TURN_TRIM={omatsu={critical_3=-28,ability_a34_frost_bolt=-27.8,ability_a34_rapid_cooling=-106.1},oichi={stand_aurora=-87.5},date_masamune={attack_3=-32,critical_2=-17},hattori_hanzo={critical_2=-109},kashin_koji={attack_2=-26,critical_3=-21},
   -- attack: the rifle aims ~78 degrees left of the captured torso (a shooter stands side-on); the body turns so the
   -- barrel, not the chest, faces the target (flowhmr_prop_track.py; 2026-11-16 A 驗收：R 槍直立沒有擊發).
   -- 2026-11-16 Grok 重拍後重量（retarget two_hand_lines 的槍偏航，伊達 R 曳光與槍口差約 90 px）：開槍時槍朝正前方。
