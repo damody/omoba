@@ -179,8 +179,8 @@ do
   assert(order:find('^acquire '..name..',acquire build,frontend,mirror,release build,cargo'),order)
   assert(order:find('release '..name..'$'),'the snapshot lock is released last: '..order)
   os.remove(snap..'/scripts/hero_dlls.lua');lfs.rmdir(snap..'/scripts');lfs.rmdir(snap)
-  assert(split.snapshot_root('D:/omoba',function() return 'D:\\omoba\\target\\lineC-bins' end):gsub('\\','/'):find('lineC%-bins/split%-src$'))
-  assert(split.snapshot_root('D:/omoba',function() return nil end):gsub('\\','/')=='D:/omoba/target/split-src')
+  assert(split.snapshot_root('E:/repo',function() return 'E:\\repo\\target\\lineC-bins' end):gsub('\\','/'):find('lineC%-bins/split%-src$'))
+  assert(split.snapshot_root('E:/repo',function() return nil end):gsub('\\','/')=='E:/repo/target/split-src')
 end
 -- E507: a build from the source snapshot stages and compares the snapshot's script DLL set, so a
 -- hero made playable while cargo ran from the snapshot is not staged before it is built.
@@ -217,7 +217,7 @@ do
   lfs.mkdir(root);lfs.mkdir(root..'/p1')
   assert(split.role_failure(root,'p1')==nil,'no errors.md, no failure')
   local out=assert(io.open(root..'/p1/errors.md','wb'))
-  out:write('# Role launch error\n\nD:/omoba/scripts/moba_role_launch.lua:910: runtime-p1 exited during match\nstack traceback:\n');out:close()
+  out:write('# Role launch error\n\nE:/repo/scripts/moba_role_launch.lua:910: runtime-p1 exited during match\nstack traceback:\n');out:close()
   assert(split.role_failure(root,'p1'):find('runtime-p1 exited during match',1,true),'the first line after the title is the reason')
   assert(split.role_failure(root,'netem')==nil,'a role without a directory has no failure')
   local text=assert(io.open('scripts/run_moba_split_local.lua','rb')):read('a')

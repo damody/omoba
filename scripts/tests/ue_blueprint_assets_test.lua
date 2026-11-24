@@ -270,7 +270,7 @@ rejected_list('identity mismatch rejects', listing({{
   name = name, path = folder .. '/BP_Other.BP_Other', class = 'Blueprint',
 }}), 'malformed asset identity')
 rejected_list('filesystem asset path rejects', listing({{
-  name = name, path = 'D:/omoba/BP_SaikaMagoichi', class = 'Blueprint',
+  name = name, path = 'E:/repo/BP_SaikaMagoichi', class = 'Blueprint',
 }}), 'malformed asset inventory')
 rejected_list('null asset list rejects', {folder_path = folder, assets = j.null, count = 0}, 'malformed asset inventory')
 rejected_list('sparse asset list rejects', {

@@ -13,7 +13,7 @@ local function rejects(fn)
 end
 local record = process.validate_owned({
   pid = 41,
-  executable = 'D:/UE5.8/Engine/Binaries/Win64/UnrealEditor.exe',
+  executable = 'E:/Engine/Engine/Binaries/Win64/UnrealEditor.exe',
   creation_token = '133000000000000041',
 })
 

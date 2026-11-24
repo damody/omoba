@@ -3,7 +3,7 @@ require('_bootstrap')
 local P=require('tools.lua.lib.process')
 local T=require('tools.lua.lib.time')
 local host=require('tools.lua.lib.host')
-local record=P.validate_owned({pid=7,executable='D:/code/omoba/fixture.exe',creation_token='133000000000000001'})
+local record=P.validate_owned({pid=7,executable='E:/checkout/fixture.exe',creation_token='133000000000000001'})
 local count=0
 local function test(name,fn)
   local inspect,clock,sleep,call=P.inspect_owned,T.monotonic_ms,T.sleep_ms,host.call

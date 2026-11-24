@@ -272,7 +272,7 @@ test('idle running is not treated as a passed-test report',function()
 end)
 
 test('owned tools/list argv is the original record, --list, and evidence path',function()
-  local root,owned,out='D:/omoba','D:/evidence/owned-editor.json','D:/evidence/mcp-001-tools-list.json'
+  local root,owned,out='E:/repo','D:/evidence/owned-editor.json','D:/evidence/mcp-001-tools-list.json'
   local args=preflight.owned_tools_list_args(root,owned,out)
   assert(#args==6)
   assert(args[1]==path.join(root,'scripts/ue_mcp.lua'))

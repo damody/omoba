@@ -7,8 +7,8 @@ local function test(name,fn) fn();n=n+1;print('PASS '..name) end
 local function rejects(fn) assert(not pcall(fn),'expected rejection') end
 local function state()
   return {identity_version=1,session_id='fixture',processes={
-    {role='server',pid=7,executable='D:/code/omoba/fixture.exe',creation_token='133000000000000001'},
-    {role='client',pid=8,executable='D:/code/omoba/fixture.exe',creation_token='133000000000000002'}}}
+    {role='server',pid=7,executable='E:/checkout/fixture.exe',creation_token='133000000000000001'},
+    {role='client',pid=8,executable='E:/checkout/fixture.exe',creation_token='133000000000000002'}}}
 end
 local function mock(failure)
   local stops={}
@@ -48,7 +48,7 @@ test('valid session cleans reverse order using captured exact identity',function
   local p,stops=mock();M.clean(state(),p);assert(stops[1]==8 and stops[2]==7)
 end)
 test('replacement token must replace full identity not only PID',function()
-  local s=state();local replacement=P.validate_owned({pid=9,path='D:/code/omoba/fixture.exe',creation_token='133000000000000009'})
+  local s=state();local replacement=P.validate_owned({pid=9,path='E:/checkout/fixture.exe',creation_token='133000000000000009'})
   replacement.role='client';s.processes[2]=replacement
   local p,stops=mock();M.clean(s,p);assert(stops[1]==9)
 end)

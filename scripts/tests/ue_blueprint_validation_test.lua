@@ -51,7 +51,7 @@ scenario('class object path normalizes', v.package_path(asset .. '.BP_Test_C') =
 scenario('mismatched object path rejects', not pcall(v.package_path, asset .. '.BP_Other_C'))
 scenario('parent segment rejects', not pcall(v.package_path, '/Game/../BP_Test'))
 scenario('empty segment rejects', not pcall(v.package_path, '/Game//BP_Test'))
-scenario('filesystem path rejects', not pcall(v.package_path, 'D:/code/omoba/BP_Test'))
+scenario('filesystem path rejects', not pcall(v.package_path, 'E:/checkout/BP_Test'))
 
 local native = check(native_clean())
 scenario('success-only native provider compiles', native.success and native.status == 'compiled'
