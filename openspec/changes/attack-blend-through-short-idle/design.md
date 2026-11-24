@@ -44,6 +44,11 @@
 
 `OM_ANIM_TRACE switch` 這一行加印 `pose_source=<槽名>`，以及判斷用的類別（`attack_into_attack=0/1`），方便驗收時對照。
 
+## 邊界情況
+
+- `attack → idle` 的融入還沒完成就切到 `move`：此時仍在融入中，`PoseSourceSlot` 留在 `attack`。如果 move 的換槽融入也還沒完成就再切攻擊，會判為攻擊→攻擊、用 0.2 秒。這時畫面上確實還混著攻擊姿勢，巡檢 2026-11-24 確認可以接受。
+- move 一開始就觸發 turn ease：turn ease 蓋掉換槽融入（`bSwitchBlend = false`），之後切攻擊回到原本的 move→attack 0.1 秒。
+
 ## 風險
 
 - 攻擊→idle 的融入還在進行時，如果下一個切換是 cast 或 move，秒數不受影響（只有新槽是攻擊才沿用）。
