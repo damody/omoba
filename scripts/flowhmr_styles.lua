@@ -186,7 +186,8 @@ M.RETIME={attack='1.2:0.45',critical='2.0:0.9'}
 M.RETIME_SLOT={saika_magoichi={stage_volley='0.85:0.43',critical_2=false,critical_3=false}}
 -- A slot's --face-frame by hand (capture frames; flowhmr_hero_set.lua), where the contact it finds is off the accepted take's.
 -- 2026-11-21 雜賀 critical_2 即夢重拍：驗收那版對第 55 格（自動找的是 56）。
-M.FACE_FRAME_SLOT={saika_magoichi={critical_2=55,critical_3=66}}
+-- 2026-11-24 真田 Critical2Y（長槍組 c3long）：--face-frame 80，和 STRIKE_FRAME 的砸地格相同（長槍走 FACE_POLE，自動值取手速 contact）。
+M.FACE_FRAME_SLOT={saika_magoichi={critical_2=55,critical_3=66},sanada_yukimura={critical_2=80}}
 -- 2026-11-21 雜賀 attack_2 即夢重拍：蓄力要包含舉槍，3.2。
 M.RETIME_WINDUP={sasaki_kojiro={attack_2=2.0},saika_magoichi={stage_volley=4.17,attack_2=3.2}}
 -- The slot's --start-blend (flowhmr_to_library.py, default 8 output frames; the game blends 0.1 s from the idle itself,
