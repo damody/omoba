@@ -866,6 +866,7 @@ retarget 前設 `OM_TWOHAND_SHOULDER_MODE=ns50`，7 支結果 json 的 two_hand_
 | GunDashG4F | gun_ability_b04_flame_trail_dash | 17/17 | 0 | — | 不過：只在部分視角通過 14 格，且連續偏離 |
 | GunTanegashimaG4F／G5F／G5bF | ability_b04_tanegashima | 29/60、14/18、42/61 | 0 | — | 不過：G4F 槍朝天追蹤失敗；G5F、G5bF 只在部分視角通過 10、41 格，失敗 1、12 格 |
 
+- **GunCriticalGF 新檢查器下人工放行（玉子 11-24）**：手槍畫面線檢查器改版（f953b6f3）後，這支由 PASS 變成 NOT PASS。逐格仍是 23/23，最大差 5.1°，失敗、存疑、身體不符、手腕超限都是 0。NOT PASS 的原因只有一個：只在視角下通過或畫面不一致的格有 12/23，超過三分之一。新增的是第 36、39、42 格，畫面線／追蹤／遊戲的角度分別是 12.9／18.4／15.3°、11.2／16.7／13.5°、6.7／13.8／11.0°，遊戲落在畫面線和追蹤之間。玉子看了第 33～45 格（`target/flowhmr/land/date-sword/gcgf_33_45.jpg`）：遊戲的手臂伸直、槍口朝前略往上，沒有反轉，比原片多抬 1.6～4.2°，在 10° 以內。這是畫面線和追蹤兩種量法對不上，不是遊戲偏掉，所以放行、不撤片。檢查輸出在 `target/flowhmr/land/jmgrok/offhand/pistol/chk/reg/final/Fh_DateMasamune_GunCriticalGF/`。
 - 「只在部分視角通過」的原因：遊戲角色的身體都比原片多轉向鏡頭（約 3/4），槍跟著偏向鏡頭，視角 ±20° 內就超過上限；平舉、長時間不動的攻擊片格數最多。
 - **已知限制（B 11-23 定）：gun_attack、gun_critical_3、gun_move 維持原綁定**（gun_attack 雜賀片、gun_critical_3 未綁、gun_move Jog_Fwd_Loop）。
   - gun_attack、gun_critical_3：FlowHMR 估的身體比原片多朝鏡頭約 20°，diag 依輪廓對準視角後抵銷不掉，只在部分視角通過的格超過 1/3。試過：攝影機往背側偏 20° 改圖（Grok 畫成 3/4 背面，不能用）；GunAttackG3F bake `--face-turn ±20`（−20：21/61、+20：20/61，每格角度不變，diag 對準把轉身抵銷，+20 只少第 177 格剛好壓過 1/3，不算修好、不交付，shared baked／retargeted 已用 0° 還原）。
