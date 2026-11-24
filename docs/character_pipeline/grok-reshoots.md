@@ -776,3 +776,4 @@ reference_to_video 試拍結論（巡檢 2026-11-24）：時間軸會照提示�
 | 4 | 11-24 21:52 | Fh_TokugawaIeyasu_Critical3T3（critical_3 第 1 次：來回兩連斬） | 6 | 約 3 秒刀舉過頭，目視不過，未處理 |
 | 5 | 11-24 21:53 | Fh_DateMasamune_CriticalK（critical 第 1 次，探路：腰高橫斬；首格 date_sword_ref_k.png） | 6 | 全程側面、沒跨步；RK 51：逐格 20/21（第 21 格失敗）、身體 12～24、51～60 格不符，0.3～0.6 秒刀拉到肩上刀尖朝上。不過，2K／3K 依探路規則暫不送 |
 | 6 | 11-24 22:11 | Fh_TokugawaIeyasu_Critical3T4（critical_3 第 2 次，最後一次：兩刀同向、中間收刀；md5 32ea0320） | 6 | 兩刀都是明顯出手（違反暴擊單刀規則），1.7～2 秒刀拉到肩後上方；逐格 17/21、命中格方向偏 −36°。不過，德川 critical_3 兩次用完列待重拍 |
+| 7 | 11-24 23:35 | Fh_TokugawaIeyasu_CriticalT7（critical 第 2 次，最後一次：T6 加「全程正側面、不露背、並站、刀往正前方」一句；reference_to_video 3 秒，首尾格都是 Critical2T_ref.png；B 逐字比對 ok，md5 6928b6b2 送前送後一致，summary 一致） | 3 | 全程正側面、沒轉身、並站（reference 首尾格有效），但前 0.8 秒幾乎不動（沒有蓄力），1.0 秒平斬後 1.2～1.5 秒把刀舉過頭再放下。目視不過；德川 critical 兩次用完列待重拍，維持 Mx_Sword_Outward |
