@@ -721,3 +721,5 @@ AttackM2 試動補（不用 Grok）：face-weapon 因原片兩手相距 101 cm �
 |---|---|---|
 | Fh_MurakamiYoshikiyo_CastJ5R（村上 cast） | 施法時兩掌往左右和身後張開，上視一臂指向身後（和目標反方向），可讀性差。原片動作本身，非朝向問題（`target/flowhmr/land/jmgrok/bclass/Fh_MurakamiYoshikiyo_CastJ5R/peek.jpg`） | 巡檢接受，只修朝向（近戰 C，選項一）正式 bake、進遊戲 |
 | Fh_HondaTadakatsu_Strongest（本多 cast，借用） | 身體第 9～33 格是馬步，原片是直立大開；玉子判為 (1) | 巡檢 11-24：已上線當過渡、不交付影片；cast_end 改 0.4（a07_red_thunder cast_time 0.2） |
+| Fh_SasakiKojiro_SwallowNest（佐佐木燕巢，ability_c22） | 原片起手就朝另一個方向，0.2 秒出手（第 6 格）。HBFF 量 idle −18、起手 +132；改法 (b) 只能把一格大跳換成 3 格急轉：face ramp 第 0→3 格轉 +147°，峰值 2201°/s，逐格的身體不符多了 9、12、15 格（`target/flowhmr/land/jmgrok/p1turn/`） | 巡檢 11-24：維持現行版不進遊戲；延長起手（伺服器出手時間是玩法數值）、出刀轉回 idle 方向、部分轉身都不做；等重拍時讓起手朝前 |
+| Fh_HattoriHanzo_ShadowIllusion（服部影分身，ability_a13） | 原片起手就朝另一個方向，0.2 秒出手（第 6 格）。HBFF 量 IdleJ5 0.7、起手 −111；改法 (b) 在第 0→3 格轉 −111°，峰值 1662°/s，jerk 從 25 升到 68；逐格 0/12（舊問題）→ 4/12（`target/flowhmr/land/jmgrok/p1turn/`） | 巡檢 11-24：同上，維持現行版，等重拍 |
