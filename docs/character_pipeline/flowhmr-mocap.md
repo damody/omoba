@@ -421,6 +421,7 @@ FBX 匯出不是決定性的：同一份動作、同樣參數 bake 兩次，檔�
     - 已經啟動的局（HBFF、spotlight、split）不受影響：ue_run_snapshot 把 Binaries 複製一份，跑著的局只載入自己那份；land 改的是 live 原始碼，UBT 也是在 shadow 專案裡跑。
     - 會受影響的是 land 之後才開始的 build-only：先後順序由 build 鎖決定，有沒有包含 land 的改動要寫在 meta.txt（omfue HEAD；工作區有未 commit 的 live 改動時要另外註明）。
     - 所以 land 不必等錄影或 HBFF，也不要為了這個再包一層 live_match。
+  - **綁定 land 之前，先用私人 HBFF 跑過一次**（巡檢 2026-11-24，道三 AttackD）：或至少量那支片 contact 格的出拳／出手朝向（--face-strike）。綁定 land 之後，整組 HBFF 都會檢查這位英雄，有一支沒過就擋住所有組的 gitlink。道三 AttackD 在 land 後才量到 contact 偏 −20°，用 --face-turn +20 重 bake 修正（omfue 7b491bf3），期間其他組的 HBFF 都被擋。
   - **spotlight 不能判斷 idle→X 有沒有轉身**（巡檢 2026-11-24，本多 Rouse）：
     - 原因：spotlight 錄影每一輪開頭，actor 會一格翻轉約 180°（收招後背對著站回原位，下一招開始時轉回去）。這個翻轉可能剛好抵消片子本身的前方差，所以畫面上看不出轉身。
     - 案例：本多 Rouse 在 HBFF 量到的髖部差是 −168°，錄影裡卻看不出轉身；正常對戰中伺服器不會翻 actor（target none 的技能不轉向，dispatch.rs cast_turn）。
