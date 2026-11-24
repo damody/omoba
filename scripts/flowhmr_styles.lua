@@ -70,7 +70,7 @@ M.GRIP={
 -- pole_turn turned the line, not the tip (+75.6) and the game's spear struck backward (HeroBodyFacesFront -175).
 M.POLE_TURN_TRIM={honda_tadakatsu={attack=-9,attack_2=-10,attack_3=-16,critical_2=-180,critical_3=49},
   -- Sanada (2026-11-12, second batch): OmBodyFacingTests measured attack 22, attack_3 -30, critical_3 24 at contact.
-  sanada_yukimura={attack=-22,attack_3=30,critical_3=-24}}
+  sanada_yukimura={attack=-22,attack_3=30,critical_3=-24,cast=-168}}
 -- The same for the other FlowHMR heroes (--face-turn on top of --face-strike): OmBodyFacingTests measures the strike at
 -- the game's contact on the hero's own skeleton, and on these variants it disagreed with the bake (+ turns the test's
 -- strike by the same degrees; 2026-11-12 巡檢, the variants were not checked before).
@@ -246,7 +246,7 @@ M.SIZE_RECORD_ONLY={Fh_HondaTadakatsu_Idle10H2=true,Fh_DateMasamune_IdleK=true,F
 -- The prop track's camera pitch held within 2 degrees of level (flowhmr_prop_track.py --level-camera; B 2026-11-23, 巡檢核准):
 -- Grok clips are shot level at waist height, yet the boxes fitted 兒島 IdleK 17 degrees off and its axe leaned 17 degrees
 -- toward the camera in the game. Listed by clip only: 服部 Idle10S4 tracked that way went over the weapon jitter limit.
-M.CAM_LEVEL={Fh_DateMasamune_IdleK2=true,Fh_KojimaSadaoki_Idle10K2=true,Fh_KojimaSadaoki_IdleK=true,Fh_MurakamiYoshikiyo_Idle10K=true}
+M.CAM_LEVEL={Fh_DateMasamune_IdleK2=true,Fh_DateMasamune_Idle6K=true,Fh_KojimaSadaoki_Idle10K2=true,Fh_KojimaSadaoki_IdleK=true,Fh_MurakamiYoshikiyo_Idle10K=true}
 -- 每隻手一把武器（openspec per-hand-weapon-mocap，巡檢 2026-11-24 濃姬雙槍、伊達刀槍）：列在這裡的片，另一隻手的武器
 -- （英雄武器 both_hands 的鏡像，或 offhand=true 的 set 武器）另外追蹤（顏色 key <片名>#l／#r）、重定向（weapon_aim_2）、
 -- 診斷（diag_armed_2）與檢查（flowhmr_weapon_check.py --offhand）。沒列的片完全照舊。
