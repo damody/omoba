@@ -416,6 +416,11 @@ FBX 匯出不是決定性的：同一份動作、同樣參數 bake 兩次，檔�
     - retarget 帶 `--retarget-dir <私人資料夾>`，或設定 OM_TRIAL_DIR。baked、prop 也一樣，用 OM_TRIAL_BAKED、OM_TRIAL_PROP。
     - 案例：11-21 淺井的 ns50 試跑把共用的 json 蓋掉了，遊戲在 11-20 匯入的 Idle、Hit、Attack2、Attack3、Critical、EndlessFang、SkyFang 因此找不到原始的 retarget json。
     - 找不回時的補救：用 11-20 那次 add-to-game 的參數和工具版本，在私人資料夾重新 retarget，和遊戲現行曲線每格比對，≤0.5° 才可以 cp -p 放回共用資料夾。對不上的那幾支，add-to-game 時沿用遊戲現行的資產，不重新匯入。
+  - **land 只拿 build 鎖，不拿 live_match**（巡檢 2026-11-24，land_blend 在道三 HBFF 持鎖時寫進 live）：
+    - 程式依據：scripts/land_to_live.lua 只呼叫 build_lock.acquire。
+    - 已經啟動的局（HBFF、spotlight、split）不受影響：ue_run_snapshot 把 Binaries 複製一份，跑著的局只載入自己那份；land 改的是 live 原始碼，UBT 也是在 shadow 專案裡跑。
+    - 會受影響的是 land 之後才開始的 build-only：先後順序由 build 鎖決定，有沒有包含 land 的改動要寫在 meta.txt（omfue HEAD；工作區有未 commit 的 live 改動時要另外註明）。
+    - 所以 land 不必等錄影或 HBFF，也不要為了這個再包一層 live_match。
   - **spotlight 不能判斷 idle→X 有沒有轉身**（巡檢 2026-11-24，本多 Rouse）：
     - 原因：spotlight 錄影每一輪開頭，actor 會一格翻轉約 180°（收招後背對著站回原位，下一招開始時轉回去）。這個翻轉可能剛好抵消片子本身的前方差，所以畫面上看不出轉身。
     - 案例：本多 Rouse 在 HBFF 量到的髖部差是 −168°，錄影裡卻看不出轉身；正常對戰中伺服器不會翻 actor（target none 的技能不轉向，dispatch.rs cast_turn）。
