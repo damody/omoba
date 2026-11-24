@@ -12,7 +12,8 @@
 #   best  the same against the idle's nearest key (the game may leave the idle anywhere in its loop)
 #   line only  the end angle folded at 90 (which end is the tip left out): near 180 end with a small line-only angle is a
 #         tip turned round, not the line swung
-# Rows over --limit (default 30 degrees) at the idle's end are listed, worst first, then the ones not measured and why.
+# Rows over --limit (default 30 degrees) at the idle's end are listed, worst first, then attack into attack (the previous
+# attack's last played key against the next attack's start key), then the ones not measured and why.
 # A retarget json newer than the hero's clip in omfue may hold a newer aim than the game plays; such rows are marked.
 #
 #   target/flowhmr/venv/Scripts/python.exe -I scripts/flowhmr_weapon_start_scan.py [--limit 30] [--hero NAME] [--out FILE]
@@ -36,12 +37,14 @@ ap.add_argument('--out')
 a = ap.parse_args()
 
 text = open(CPP, encoding='utf-8', errors='replace').read()
-binding = re.compile(r'AddedClipsV1/([\w]+)/([\w]+)\.[\w]+"\)\)\);\s*Binding\.StartSeconds = ([\d.\-]+)f;.*?NativeAnimations\.Add\(FName\(TEXT\("([^"]+)"', re.S)
+binding = re.compile(r'AddedClipsV1/([\w]+)/([\w]+)\.[\w]+"\)\)\);\s*Binding\.StartSeconds = ([\d.\-]+)f;\s*Binding\.EndSeconds = ([\d.\-]+)f;.*?NativeAnimations\.Add\(FName\(TEXT\("([^"]+)"', re.S)
 slots = {}
-for hero, asset, start, slot in binding.findall(text):
+ends = {}
+for hero, asset, start, end, slot in binding.findall(text):
     if not asset.startswith(hero + '_'):
         continue
     slots.setdefault(hero, {})[slot] = (asset[len(hero) + 1:], float(start))
+    ends[(hero, slot)] = float(end)
 
 
 def lines_of(clip, hero):
@@ -66,7 +69,7 @@ def newer_than_game(path, hero, clip):
     return os.path.isfile(asset) and os.path.getmtime(path) > os.path.getmtime(asset) + 60
 
 
-over, under, skipped = [], [], []
+over, under, skipped, chain = [], [], [], []
 for hero in sorted(slots):
     if a.hero and hero != a.hero:
         continue
@@ -98,11 +101,37 @@ for hero in sorted(slots):
                     f'(line only {line_only:5.1f}), nearest idle key {best:5.1f} deg' + (f'  [{"; ".join(note)}]' if note else ''))
         (over if end > a.limit else under).append(row)
 
+# Attack into attack (巡檢 2026-11-24): the previous attack's last played key (EndSeconds, 0 = the whole clip) against the
+# next one's start key, round the three attack slots in the game's order.
+for hero in sorted(slots):
+    if a.hero and hero != a.hero:
+        continue
+    bound = slots[hero]
+    order = [s_ for s_ in ('attack', 'attack_2', 'attack_3') if s_ in bound]
+    for i, s0 in enumerate(order):
+        s1 = order[(i + 1) % len(order)]
+        if len(order) < 2 or s0 == s1:
+            continue
+        c0, c1 = bound[s0][0], bound[s1][0]
+        if not (c0.startswith('Fh_') and c1.startswith('Fh_')):
+            continue
+        l0, _, p0 = lines_of(c0, hero)
+        l1, _, p1 = lines_of(c1, hero)
+        if l0 is None or l1 is None:
+            continue
+        e = ends.get((hero, s0)) or 0.0
+        k0 = min(len(l0) - 1, int(round(e * FPS))) if e > 0 else len(l0) - 1
+        k1 = min(len(l1) - 1, max(0, int(round(bound[s1][1] * FPS))))
+        d = angle(l0[k0], l1[k1])
+        chain.append((d, f'{hero:20s} {s0:8s} -> {s1:8s} {c0} key {k0} -> {c1} key {k1} | {d:5.1f} deg (line only {min(d, 180.0 - d):5.1f})'))
+
 out = [f'two-handed weapon jump from the idle to the slot start (list only); over {a.limit:g} deg: {len(over)}, '
        f'within: {len(under)}, not measured: {len(skipped)}']
 out += ['  ' + r for _, r in sorted(over, reverse=True)]
 out.append(f'within {a.limit:g} deg:')
 out += ['  ' + r for _, r in sorted(under, reverse=True)]
+out.append(f'attack into attack (the previous attack\'s last played key -> the next one\'s start), over {a.limit:g} deg marked *:')
+out += [('* ' if d > a.limit else '  ') + r for d, r in sorted(chain, reverse=True)]
 out.append('not measured:')
 out += ['  ' + s for s in skipped]
 text_out = '\n'.join(out) + '\n'

@@ -80,6 +80,11 @@ local function run_tests()
     local wtext=(win.stdout or'')..(win.stderr or'')
     local wf=io.open(p.join(out,'slot_windows.txt'),'w');wf:write(wtext);wf:close()
     io.write(wtext)
+    -- A two-handed weapon's jump into each slot's start, from the idle and from the previous attack
+    -- (scripts/flowhmr_weapon_start_scan.py, 巡檢 2026-11-24): the hips above do not see it. Listed only, never fails the run.
+    local jump=r.run(p.join(b.root,'target/flowhmr/venv/Scripts/python.exe'),
+      {'-I',p.join(b.root,'scripts/flowhmr_weapon_start_scan.py'),'--out',p.join(out,'weapon_start.txt')},{cwd=b.root,check=false})
+    io.write((jump.stdout or'')..(jump.stderr or''))
   else
     print('HBFF: no rows.csv (OM_BODY_FACING_OUT) at '..rows);ok=false
   end
