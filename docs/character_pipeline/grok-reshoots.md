@@ -562,6 +562,7 @@ walk 用大谷那套「跑步機大步跑」提示詞；伊達技能槽改原地
 | 3 | 11-24 05:29 | Fh_TokugawaIeyasu_Critical3T（critical_3：往前下斜斬） | 6 | 追蹤刀角在第 100～112 格翻到 77～108°，刀舉過頭；自判不過 |
 | 4 | 11-24 05:36 | Fh_TokugawaIeyasu_Critical3T2（critical_3 重拍） | 6 | 自判不過，critical_3 兩次用完記已知限制 |
 | 5 | 11-24 05:56 | Fh_TokugawaIeyasu_CriticalT2（critical 重拍：參考圖改成刺出到底的姿勢） | 6 | 參考圖用遊戲握法擺刺出姿勢：前臂往鏡頭斜出 1.6、手腕彎 36°、刀和前臂夾 59°（遊戲握法刀沿指根，刀和前臂一定有夾角，做不到成一直線），雙腳並站。Grok 第 24～47 格（24fps）跨步、第 48 格左右鏡頭推近、刺出停 1.2 秒。處理見下 |
+| 6 | 11-24 18:27 | Fh_TokugawaIeyasu_CriticalT3（critical 換動補片，巡檢 11-24 另開名額 1 支最多 2 次，B 排；Critical2T 提示詞只改動作兩段：胸口高度往前下方刺向膝蓋；B 逐字 diff ok，送前、送後比對一致；首格 Critical2T_ref.png） | 6 | 不能用：0.75～1.75 秒刀舉過頭往後上方甩、轉成 3/4 正面；約 2 秒下刺後跨成大弓步並停到片尾，沒收刀。往下的招式 Grok 都先舉刀（同 Critical3T／3T2） |
 
 結果：critical_2 交付 Critical2T（綁定 5b85c221：extra critical_2 impact 0.9、contact 1.1；styles STRIKE_TURN_TRIM tokugawa_ieyasu={critical_2=-5} 由 B 在 99bd56ec 提交，巡檢同意；omfue 32b0461b；lhcmp 61/61，最大 0.007 cm／0.028°；HBFF 快照 target/ue-run/d49f87ee32f70312 三項 Success，critical_2 取樣 84 筆；影片 target/驗收影片/武器動補/德川家康_Critical2T.mp4）。critical_3 兩次用完記已知限制。critical 兩次用完記已知限制，維持 Mx_Sword_Outward（見下）。
 
