@@ -626,6 +626,8 @@ def painted_extent(f, line):
 
 
 AXE = _hero_weapon(a.hero) in ('war_axe', 'club')
+# A weapon the game holds in both hands though it hangs on one (巡檢 2026-11-24): 雜賀's matchlock, the poles, the axes.
+TWO_HANDED = bool(GUN or POLE or AXE)
 # A short blade (flowhmr_styles.lua weapon='tanto'): its painted tip is told from the glove's rim by the glove (tip_centroid).
 SHORT_TIP = _hero_weapon(a.hero) == 'tanto'
 # Clips whose tanto hangs by the thigh, its two bands side by side 0.28-0.4 as wide as long: such pieces stand in where no
@@ -1178,9 +1180,39 @@ def glove_hold(img, line, sdir, bh, blade):
         else:
             wrap[side] = False
     on = [s2 for s2, f in out.items() if f >= 0.2 and wrap.get(s2)]
+    # 碰到武器的手套（雙手武器用，巡檢 2026-11-24）。
+    touch = []
+    if TWO_HANDED and not blade:
+        # 雙手武器：畫面線常只取到兩手之間或手前的一段（雜賀 Idle10S：藍手套前的 80 像素槍管，紅手套在線後一整段長）。沿線把
+        # 同色塗色延伸到整支武器（線的 0.02 框高內、前後各最多 2 倍線長），手套貼在這段（0.03 框高內）就算碰到。
+        e0_, e1_ = (np.asarray(e_, np.float64) for e_ in line['ends'])
+        v_ = e1_ - e0_
+        vv_ = max(float(v_ @ v_), 1e-9)
+        lo_, hi_ = 0.0, 1.0
+        if SHAFT:
+            pys, pxs = np.nonzero(range_mask(img, SHAFT))
+            if len(pxs):
+                pp_ = np.stack([pxs, pys], 1).astype(np.float64)
+                tp_ = (pp_ - e0_) @ v_ / vv_
+                dp_ = np.abs((pp_ - e0_) @ np.array([-v_[1], v_[0]])) / math.sqrt(vv_)
+                on_ = (dp_ < 0.02 * bh) & (tp_ >= -2.0) & (tp_ <= 3.0)
+                if on_.any():
+                    lo_, hi_ = min(0.0, float(tp_[on_].min())), max(1.0, float(tp_[on_].max()))
+        a_, b_ = e0_ + lo_ * v_, e0_ + hi_ * v_
+        w_ = b_ - a_
+        ww_ = max(float(w_ @ w_), 1e-9)
+        for side, m in (('r', red), ('l', blue)):
+            if not seen[side]:
+                continue
+            ys, xs = np.nonzero(m)
+            pts = np.stack([xs, ys], 1).astype(np.float64)
+            t2 = np.clip((pts - a_) @ w_ / ww_, 0.0, 1.0)
+            if float(np.linalg.norm(pts - (a_ + t2[:, None] * w_), axis=1).min()) < 0.03 * bh:
+                touch.append(side)
     if mirror:
         on = ['l' if x == 'r' else 'r' for x in on]
-    return {'hands': sorted(on), 'px': out, 'wrap': wrap, 'centre': cen}
+        touch = ['l' if x == 'r' else 'r' for x in touch]
+    return {'hands': sorted(on), 'touch': sorted(touch), 'px': out, 'wrap': wrap, 'centre': cen}
 
 
 def fist_runs(img, e0, e1):
@@ -1935,6 +1967,12 @@ for k in picks:
                             for h_ in ('hand_l', 'hand_r')}
             # The game's weapon hand: the bone it hangs on (listed first), not the nearest (a pole's other hand).
             hold_game = [_gh[-1]]
+        # 雙手武器（雜賀的火繩槍、長柄、斧；巡檢 2026-11-24）：兩手本來都在武器上，遊戲把它掛在其中一隻手。手套判「只有一手
+        # 握」時，另一隻手套也碰到武器線、而且遊戲掛的手是碰到的其中一隻，原片就算雙手握，不判持武器手不符。單手武器（刀、手槍）
+        # 照舊。雜賀 Idle10S：藍手套沿槍身蓋 20～25%、紅手套握槍托只蓋 0～5%，41 格被判成「原片左手拿」。
+        if (TWO_HANDED and glove is not None and hold_src is not None and len(hold_src) == 1 and hold_game
+                and len(glove.get('touch') or []) == 2 and hold_game[0] in glove['touch']):
+            hold_src = list(glove['touch'])
         hand_wrong = bool(hold_src is not None and hold_game and len(hold_src) == 1 and hold_src[0] not in hold_game)
         # 雙手段的左手要握在刀柄上（協調者 2026-11-19 裁定，佐佐木 Cast 第 0～12 格：遊戲左手懸在右拳旁、離刀 0.3 刀長）：
         # 每格都量；判不判失敗看時段表（下方：原片「雙手」時段的格），（手骨＋fist_frame 掌心）到刀柄（柄尾到右掌前 0.06 刀長）的距離，以刀長計。
