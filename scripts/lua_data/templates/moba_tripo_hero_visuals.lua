@@ -106,7 +106,7 @@ return function(ctx)
     -- 2026-11-16 方向卡（A 轉巡檢「連鞘握刀」，使用者同意 Grok 重拍）：FlowHMR 動作組取代 Mixamo 通用片（Q 的雙手施法片讓刀
     -- 橫穿過腰，看起來像連鞘握著）。普攻三種橫斬、暴擊三種燕返、W 揮刀放飛燕、R 拔刀一閃後收刀；右手單手持刀。
     sasaki_kojiro={idle='Fh_SasakiKojiro_Idle',idle_2='Fh_SasakiKojiro_Idle6M',idle_3='Fh_SasakiKojiro_Idle10M',move='Jog_Fwd_Loop',hit='Fh_SasakiKojiro_Hit',cast='Fh_SasakiKojiro_Cast',
-      attack='Fh_SasakiKojiro_AttackM',critical='Fh_SasakiKojiro_Critical',impact=0.45,contact=0.65,critical_impact=0.9,critical_contact=1.1,critical_start=0.35,critical_end=1.75,cast_start=0.1,cast_end=0.45,
+      attack='Fh_SasakiKojiro_AttackM',critical='Fh_SasakiKojiro_Critical',impact=0.45,contact=0.65,critical_impact=0.9,critical_contact=1.1,critical_start=0.35,critical_end=1.75,cast_start=0.45,cast_end=0.95,
       extra={attack_2={'Fh_SasakiKojiro_Attack2',false,0.45,0.65},attack_3={'Fh_SasakiKojiro_Attack3',false,0.45,0.65},critical_2={'Fh_SasakiKojiro_Critical2',false,0.9,1.1,0.35,1.75},critical_3={'Fh_SasakiKojiro_Critical3',false,0.9,1.1,0.35,1.75},death={'Fh_SasakiKojiro_Death',false},
         ['ability_c22_dream_mist']={'Fh_SasakiKojiro_DreamMist',false},['ability_c22_flying_swallow']={'Fh_SasakiKojiro_FlyingSwallow',false},['ability_c22_ganryu']={'Fh_SasakiKojiro_Ganryu',false},['ability_c22_swallow_nest']={'Fh_SasakiKojiro_SwallowNest',false}}},
     otani_yoshitsugu={idle='Fh_OtaniYoshitsugu_IdleQA',idle_2='Fh_OtaniYoshitsugu_Idle6QA',idle_3='Fh_OtaniYoshitsugu_Idle10QA',cast='Mx_Throw_Short',cast_start=0.3,cast_end=0.6,attack='Fh_OtaniYoshitsugu_AttackQ2A',critical='Mx_Throw_Short',impact=0.6,
