@@ -1,0 +1,6 @@
+- [x] 1. 巡檢審 proposal／design（方案 A 或 B）；未核准前不改 C++（巡檢 11-24 核准方案 A，審影子時加上「turn ease 不算換槽融入」）
+- [x] 2. 影子檔：`OmFistGrip.h`／`.cpp` 加 `IsPoseBlending()` 與 `bSwitchBlend`（只算換槽融入，不算 turn ease）；`OmAnimatedUnitActor.h/.cpp` 加 `PoseSourceSlot`，改 `bAttackIntoAttack` 判斷，`OM_ANIM_TRACE pose_source` 印 `pose_source`、`easing`、`attack_into_attack`（`target/fxgen/land_blend/{base,src}`）
+- [x] 3. 交玉子 `land_to_live`（UBT 用 D:\UE5.8_Omoba，exit 0），之後 build-only＋HBFF（玉子 21:02 那次與 katana2h 21:17／22:23 那幾次的 build 都含 land_blend）
+- [x] 4. 驗收錄影：主要證據改用大谷普攻（ib4_otani_atk，`attack -> idle -> attack` 在 30 秒內約 35 次，比服部穩定）：35 次 `pose_source=attack easing=1 attack_into_attack=1`、`blend_from seconds=0.200`（Windup 時 `LimitPoseBlend` 收到 0.180），沒有一次落回 0.1；逐格 `target/fxgen/ib_sheets/otani_a_idle_a_131.jpg` 連續、沒有一格起身。服部 196～199 格的對照（ib5）那局沒出現極短 idle，對照不到，巡檢確認不擋
+- [x] 5. 回歸（ib1、ib3、ib4、ib6）：idle↔idle_3 0.4、attack→attack 0.2、idle（已融完）→attack 0.1、move→attack 0.1、attack 融入中切 move／cast／death 0.1、技能進出 0.1；奔跑 turn ease 進行中切 attack（ib3 敵方淺井 658→663 frame）：`pose_source=move`、`easing=0`、0.1
+- [x] 6. 巡檢判定驗收通過；玉子 commit omfue 8f133f0b（4 檔，明確路徑）；B 的攻擊計時 build-only＋HBFF 三項全過後 bump gitlink（主 repo e72c199a）
