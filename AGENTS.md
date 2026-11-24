@@ -92,7 +92,7 @@ Monorepo 目錄：
 
 ## 技能特效與動作設計（必讀）
 
-只要工作涉及技能、特效（Niagara／`scripts/fx_gen`／cue）或角色動作（FlowHMR 動補、攻擊與施法動作），開始前一律先讀方法論 `docs/character_pipeline/vfx-design-method.md`，照它的流程做：方向卡評分軸 → 由分數推導設計 → 招式設計模板 → 材質品質規則 → 驗收（三方並排、1:1 放大、一招一段示範影片、自評分數）。第 7.5 節是使用者歷次驗收定下的規則，逐條檢查。這是使用者 2026-11-14 的指示：所有角色的特效與動作都要經過這份方法論，不得跳過。時間軸、分層、尺寸可另外參考 ALICE 的 `D:\ALICE_Old\.agents\skillslice-vfx\SKILL.md`。
+只要工作涉及技能、特效（Niagara／`scripts/fx_gen`／cue）或角色動作（FlowHMR 動補、攻擊與施法動作），開始前一律先讀方法論 `docs/character_pipeline/vfx-design-method.md`，照它的流程做：方向卡評分軸 → 由分數推導設計 → 招式設計模板 → 材質品質規則 → 驗收（三方並排、1:1 放大、一招一段示範影片、自評分數）。第 7.5 節是使用者歷次驗收定下的規則，逐條檢查。這是使用者 2026-11-14 的指示：所有角色的特效與動作都要經過這份方法論，不得跳過。時間軸、分層、尺寸可另外參考 ALICE 的 `<ALICE_Old>\.agents\skills\alice-vfx\SKILL.md`（`<ALICE_Old>` 是 ALICE 舊專案在本機的 clone 位置）。
 
 ## Submodule 提交
 

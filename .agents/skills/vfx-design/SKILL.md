@@ -20,5 +20,5 @@ description: omoba 技能特效與角色動作設計的方法論。設計、重�
    - 示範影片一招一段，再加普攻；有暴擊的加一段暴擊。
    - 自評分數。
 5. 動作：需要新動作或武器模型時，交給 FlowHMR 動補那條線；動作的時機同樣要配合特效的時間軸。
-6. 時間軸、分層、尺寸可另外參考 ALICE 的 `D:\ALICE_Old\.agents\skills\alice-vfx\SKILL.md`（「定規格」與「通則」）。
+6. 時間軸、分層、尺寸可另外參考 ALICE 的 `<ALICE_Old>\.agents\skills\alice-vfx\SKILL.md`（「定規格」與「通則」；`<ALICE_Old>` 是 ALICE 舊專案在本機的 clone 位置）。
 7. 使用者的新意見，整理成規則補進方法論第 7.5 節與修訂紀錄。

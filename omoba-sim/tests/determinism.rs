@@ -7,7 +7,7 @@
 //! type's arithmetic (Fixed64 ops, RNG impl, trig LUT, etc.) that alters the
 //! sequence will fail this test loudly — preventing silent desync introduction.
 //!
-//! See `D:\omoba\docs\plans\2026-05-02-server-paced-lockstep-design.md` Phase 0
+//! See `docs/plans/2026-05-02-server-paced-lockstep-design.md` Phase 0
 //! Task 0.5 for the rationale.
 
 use omoba_sim::fixed::Fixed64;

@@ -50,7 +50,7 @@ Run the safe toolchain diagnostic before generating packages.
 Use:
 
 ```text
-D:\code\omoba\tools\lua\lua.exe docs\character_pipeline\tools\bootstrap.lua --diagnose
+tools\lua\lua.exe docs\character_pipeline\tools\bootstrap.lua --diagnose
 ```
 
 The diagnostic checks:
@@ -100,7 +100,7 @@ Rules:
 Validate and review the package:
 
 ```text
-D:\code\omoba\tools\lua\lua.exe docs\character_pipeline\tools\validate_package.lua docs\character_pipeline\packages\<hero_id>
+tools\lua\lua.exe docs\character_pipeline\tools\validate_package.lua docs\character_pipeline\packages\<hero_id>
 ```
 
 Then read all package files and update `review.md` with:
