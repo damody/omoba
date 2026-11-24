@@ -140,6 +140,10 @@ tools\lua\lua.exe scripts\flowhmr_clip.lua video --name Fh_Sword_Slash --prompt 
   - 拍回來整支轉成正面，但身體動作本身對：先在 bake 用 `--face-turn` 或 `--face-ramp` 轉回來再判，不要直接算失敗。轉不回來才記已知限制。
   - 每槽最多 2 次；兩次都失敗就記已知限制，維持原本的片。
 
+- **送 Grok 前逐字比對提示詞**（巡檢 2026-11-24）：
+  - 送出前，把實際要送出的提示詞全文印出來，和定稿檔逐字比對（diff），完全一致才送。回報放行結果時附一句「已比對，一致」。
+  - 起因：島津 Idle10S2（idle_3 最後一次）改提示詞時，用 find 切段切錯位置，送出的版本少了「手腕不轉、斧不動，整把戰斧完整露出」一句，多了一段舊句殘尾。送出的那份留在 `target/flowhmr/land/jmgrok/shimazu/old_prompt/Fh_ShimazuYoshihiro_Idle10S2_prompt_as_sent_broken.txt`。每槽只有 2 次，送錯就少一次。
+
 ### 4.2 推論
 
 ```bash
