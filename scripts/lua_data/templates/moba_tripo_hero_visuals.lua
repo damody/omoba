@@ -56,7 +56,7 @@ return function(ctx)
     -- the spear held in both hands (OmTwoHandGrip) except on the walk. Three attacks and three criticals take turns
     -- (attack_2/attack_3, critical_2/critical_3); each set is retimed to one length with its strike at the same moment:
     -- attacks 1.23 s striking at 0.45 s, criticals 2.03 s striking at 0.9 s. Approved by the user 2026-11-11.
-    honda_tadakatsu={idle='Fh_HondaTadakatsu_Idle',idle_2='Fh_HondaTadakatsu_Idle6H',idle_3='Fh_HondaTadakatsu_Idle10H2',
+    honda_tadakatsu={idle='Fh_HondaTadakatsu_Idle',idle_2='Fh_HondaTadakatsu_Idle',idle_3='Fh_HondaTadakatsu_Idle',
       move='Jog_Fwd_Loop',hit='Fh_HondaTadakatsu_Hit',cast='Fh_HondaTadakatsu_Cast',
       attack='Fh_HondaTadakatsu_Attack',critical='Fh_HondaTadakatsu_Critical',impact=0.45,contact=0.65,critical_impact=0.9,critical_contact=1.15,critical_start=0.35,critical_end=1.75,cast_start=0.82,cast_end=1.22,
       extra={attack_2={'Fh_HondaTadakatsu_Attack2',false,0.45,0.65},attack_3={'Fh_HondaTadakatsu_Attack3',false,0.45,0.65},
@@ -64,7 +64,7 @@ return function(ctx)
         death={'Fh_HondaTadakatsu_Death',false},['ability_a07_unscathed']={'Fh_HondaTadakatsu_Unscathed',false},
         ['ability_a07_red_thunder']={'Fh_HondaTadakatsu_RedThunder',false},['ability_a07_strongest']={'Fh_HondaTadakatsu_Strongest',false},
         ['ability_a07_rouse']={'Fh_HondaTadakatsu_Rouse',false}}},
-    sanada_yukimura={idle='Fh_SanadaYukimura_Idle',idle_2='Fh_SanadaYukimura_Idle6Y',idle_3='Fh_SanadaYukimura_Idle10Y',move='Jog_Fwd_Loop',hit='Fh_SanadaYukimura_Hit',cast='Fh_SanadaYukimura_Cast',
+    sanada_yukimura={idle='Fh_SanadaYukimura_Idle',idle_2='Fh_SanadaYukimura_Idle',idle_3='Fh_SanadaYukimura_Idle',move='Jog_Fwd_Loop',hit='Fh_SanadaYukimura_Hit',cast='Fh_SanadaYukimura_Cast',
       attack='Fh_SanadaYukimura_Attack',critical='Fh_SanadaYukimura_Critical3',impact=0.45,contact=0.65,critical_impact=0.9,critical_contact=1.1,critical_start=0.35,critical_end=1.75,cast_start=0.0,cast_end=0.58,
       extra={attack_2={'Fh_SanadaYukimura_Attack2',false,0.45,0.65},attack_3={'Fh_SanadaYukimura_Attack3',false,0.45,0.65},death={'Fh_SanadaYukimura_Death',false},['ability_b06_brave_warriors']={'Fh_SanadaYukimura_BraveWarriors',false},['ability_b06_flame_fangs']={'Fh_SanadaYukimura_FlameFangs',false},['ability_b06_first_warrior']={'Fh_SanadaYukimura_FirstWarrior',false}}},
     -- 2026-11-16 巡檢 batch8「稻姬普攻仍是投擲、弓橫拿」: 套用玉子的拉弓放箭片（retarget 到稻姬），箭在 0.45 秒出手；
