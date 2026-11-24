@@ -423,7 +423,12 @@ FBX 匯出不是決定性的：同一份動作、同樣參數 bake 兩次，檔�
     - 前方差很大的片（例如本多 Rouse、真田 FirstWarrior／BraveWarriors、佐佐木 SwallowNest、服部 ShadowIllusion、雜賀 StageVolley）列進各組待辦，處理到該英雄時用重 bake 對齊 idle 髖角（face-ramp-start／face-turn）評估。清單在共用筆記 B-idle-to-x-hbff_p5_1937.txt。
   - 弓的大小怎麼量（巡檢 2026-11-24，稻姬 CastB）：
     - 原片：上漆的弓（綠漆，弓尖洋紅）從一端弦扣蓋的最外緣量到另一端的最外緣。弦扣蓋是弓本身的末端，和遊戲 mesh 的 min_x→max_x 定義一致。檢核器從 da9981cb 起，把漆色和弓尖色都算進弦裡。只量到弦扣中心的話，原片會短約 7%。
-    - 遊戲：沒在 drawn_length 表裡的英雄，畫的就是 weapons 的 length。稻姬原本是 1.25，對原片 +10.6%，所以加了 drawn_length inahime=1.13。弓的 scale_xyz 只改 X，截面和握點都不動。
+    - 遊戲：沒在 drawn_length 表裡的英雄，畫的就是 weapons 的 length。稻姬原本是 1.25，對原片 +10.6%，所以加了 drawn_length inahime=1.13。弓的 scale_xyz 只改 X，截面不動；握點位移跟著 X 縮放，約 0.4～0.5 cm。
+    - **有 drawn_length 的英雄，大小用換算值驗**（巡檢 2026-11-24）：
+      - drawn_length 只有 demo render 會掛。retarget、diag、逐格檢查一律用 length（動作長度），所以檢查量到的大小永遠是 length 的大小，不能拿來驗 drawn_length。
+      - 驗法：
+        1. 從 codegen 的 OmContentClasses.cpp 讀 Attachment 的 scale（例如稻姬是 (1.13, 1.25, 1.25)），換算成「檢查量到的比值 × drawn_length ÷ length」，再和原片比，要在 ±10% 內。稻姬是 1.467×1.13/1.25＝1.326，原片 1.327。
+        2. 用 demo render 拍改前改後並排（待機、出手格），確認手沒有浮空、武器彎度和外形正常。
   - 共用片、兩位英雄 idle 不同（巡檢 2026-11-24）：一支片只能有一個起點，DEG 以片的主人為準；借用者的差異記在下面清單，等借用者換成自己的片時一併處理，不另做複本。
     - Fh_AsaiNagamasa_Critical3：主人淺井（DEG ≈ +17.3）；伊達刀模式 critical_3 借用，伊達 idle 是 Fh_DateMasamune_IdleK2（baked 約 −0.4），起手差約 17°，暫時接受，等伊達刀模式 9 支自己的片。
   - DEG 一律用新的 idle 髖角（baked 量法）；idle 還在重做的英雄（德川）等新 idle 進遊戲後再量。`--start-pose` 用遊戲實際播的 idle 起點（佐佐木是新 Idle.npz@202，loop 起點）。
