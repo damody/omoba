@@ -84,6 +84,17 @@ local function name_option()
   local name=assert(options['--name'],'--name required (letters, digits, _; e.g. Fh_Sword_Slash)')
   assert(name:match('^[A-Za-z][A-Za-z0-9_]*$'),'invalid --name '..name);return name
 end
+-- --clips Fh_A[,Fh_B]: a name listed twice is refused (巡檢 2026-11-24). The commandlet copies every added clip by its own
+-- name into one /Temp scope, and the second copy replaced the first one still held, a GetRefCount assert (katana2h 伊達
+-- Critical3: a script listed Fh_AsaiNagamasa_Critical3 twice).
+local function clip_names(required)
+  local names,seen,twice={},{},{}
+  for clip in assert(options['--clips'],required):gmatch('[^,]+')do
+    if seen[clip]then twice[#twice+1]=clip else seen[clip]=true;names[#names+1]=clip end
+  end
+  if #twice>0 then error('--clips lists '..table.concat(twice,',')..' more than once; list each clip once',0)end
+  return names
+end
 local function hero_option()
   local hero=options['--hero']or'honda_tadakatsu';assert(hero:match('^[a-z][a-z0-9_]*$'),'invalid --hero')
   assert(p.is_file(p.join(HEROES,hero,hero..'.fbx')),'no Tripo rig for hero '..hero..' under '..HEROES);return hero
@@ -915,6 +926,7 @@ function steps.add_to_game()
   -- hero's folder from the plan, deleting whatever else is there, so a hero that already holds clips not listed here
   -- (Mixamo ones from mixamo_clips.lua) is refused: run those together through mixamo_clips.lua instead.
   local hero=hero_option()
+  local names=clip_names('--clips required (Fh_A[,Fh_B])') -- checked before the locks
   -- A live match (UnrealEditor -game) that loaded this hero's clips keeps their uassets open through the run snapshot's
   -- Content junction, and the commandlet can neither delete nor save them (火槍 2026-11-19: 雜賀 SniperMode, Error 32 under
   -- an fx spotlight run). The import holds live_match from before it drops any library file until it is done; the lock goes
@@ -935,7 +947,6 @@ function steps.add_to_game()
     print(('flowhmr add-to-game: last live_match holder %s, %d process(es) gone; waiting 30 s'):format(tostring(prev_run),count))
     t.sleep_ms(30000)
   end
-  local names={};for clip in assert(options['--clips'],'--clips required (Fh_A[,Fh_B])'):gmatch('[^,]+')do names[#names+1]=clip end
   -- --deliver Fh_A[,Fh_B] (巡檢 2026-11-24): the clips this run delivers, out of --clips. The rest of what the run changes in
   -- the hero's folder and in its --clips' library files goes back to git when it succeeds; the list of what was changed
   -- before is taken here, after the locks, so another group's import left uncommitted is never taken for ours
@@ -1244,8 +1255,7 @@ elseif command=='video' then steps.video(name_option())
 elseif command=='infer' then steps.infer(name_option())
 elseif command=='bake' then steps.bake(name_option())
 elseif command=='verify-ue' then
-  local names={};for clip in assert(options['--clips'],'--clips required'):gmatch('[^,]+')do names[#names+1]=clip end
-  steps.verify_ue(names)
+  steps.verify_ue(clip_names('--clips required'))
 elseif command=='retarget' then steps.retarget(name_option())
 elseif command=='render' then steps.render(name_option())
 elseif command=='demo' then steps.demo(name_option())

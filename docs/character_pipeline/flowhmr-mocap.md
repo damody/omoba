@@ -469,6 +469,11 @@ FBX 匯出不是決定性的：同一份動作、同樣參數 bake 兩次，檔�
     - 起因：失敗路徑原本只還原英雄資料夾，接著 assert 丟錯、live_match 跟著放掉，library 的 33 個 uasset 留在 M，約 20 秒後才手動放回。這段空檔裡，別人拿鎖做 snapshot 或 render 會讀到中間狀態。
     - 現在：在 dirty_before 之後加一個 `<close>` 守衛，宣告得比 live_match 晚，所以會先關。任何錯誤都會先把這次改到的英雄資料夾和 `--clips` library 檔用 git 放回（只動開跑前沒改過的），新增的未追蹤檔移到 `target/flowhmr/game/<英雄>-failed-<時間>/`，不刪。接著逐檔檢查，印出「failed; put back N, left N, still changed N at 時間, before live_match goes; do not commit」，exit 1。成功路徑在 settle 之後標記完成，守衛不會動到交付的檔。
     - 回歸：雜賀 20 支、`--deliver` Idle，commandlet 實跑後強制當成失敗。放回 19 個 library 檔，仍不同 0；放回和放鎖都在 21:46:09，omfue 全部乾淨，exit 1。
+  - **`--clips` 不能列重名**（巡檢 2026-11-24，katana2h 伊達 Critical3）：
+    - 起因：腳本是從匯入新片那次改來的，新片本來就在 OLD 清單裡，結果 Fh_AsaiNagamasa_Critical3 在 `--clips` 裡出現兩次（plan 的 added_clips 有 42 筆）。commandlet 把每支片用原名複製到同一個 /Temp scope，第二支同名片取代第一支時，第一支還被持有，觸發 GetRefCount assert，兩次重跑都在這裡當掉。這不是引擎偶發。
+    - 現在 `add-to-game` 和 `verify-ue` 遇到 `--clips` 重名直接報錯，訊息印出重複的片名。add-to-game 在拿鎖之前就檢查，不用排隊。
+    - 各組的 atg 腳本也要自己去重，不能只靠工具擋：組 OLD＋NEW 清單時，NEW 已經在 OLD 裡就不要再加。
+    - 回歸：只出計畫的模式下，雜賀 20 支全部 `--deliver` 的計畫和 HEAD 版逐 byte 相同；`--clips` 帶重名時 exit 1、不寫計畫。
   - **add-to-game 擋舊 retarget**（巡檢 2026-11-24，玉子稻姬 CastB）：
     - 起因：玉子沒設 RT_DIR，CastB 的 add-to-game 讀到共用 retargeted 裡 08:08 的舊 json（baked 是 17:40），匯入的仍是舊弓向，lhcmp 卻照樣通過。C2（7656a83c）也是這樣進遊戲的。
     - 現在 `--deliver` 的片，retarget json 比 baked fbx 或 json 舊時直接報錯，訊息印出兩邊的路徑和時間。確定要交付這份 retarget 時，用 `--allow-stale-rt Fh_A[,Fh_B]` 逐片放行，放行會印進 log。
