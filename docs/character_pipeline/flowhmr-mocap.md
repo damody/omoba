@@ -323,6 +323,10 @@ tools\lua\lua.exe scripts\flowhmr_clip.lua add-to-game --hero honda_tadakatsu --
   - 朝向要以 HBFF 的 rows.csv（`OM_BODY_FACING_OUT`，hip、shoulder）為準，那是遊戲實際播出的朝向。baked json 的 `facing_deg` 是 SMPL 骨盆朝向，定義不同，不能拿來比。
   - 根因：`scripts/flowhmr_hero_set.lua` 約第 620～640 行，非長柄英雄的 idle、hit、death 會自動加「攻擊、爆擊 face_strike 的平均轉角」。這個值只在第一次算，之後換攻擊片不會重算，idle_2、idle_3 也沒套。已列 B-todo。
   - HBFF 檢查：idle、idle_2、idle_3 兩兩朝向差 >10° 判不過。idle 對出招起手的差先只印出、不判，已交付片中位數 29°、90% 65°。
+  - 跑法：每次跑 HBFF（`Om.Runtime.HeroBodyFacesFront`）時都設 `OM_BODY_FACING_OUT=<rows.csv>`，跑完接著執行 `tools\lua\lua.exe scripts\hbff_idle_facing.lua <rows.csv>`。
+    - exit 1 就算 HBFF 不過，報告附上它列出的英雄、槽、差幾度。
+    - 加 `--attack` 會印出 idle 對出招起手的差，只供參考。
+    - 腳本由長槍組起草、B 審過（3e61ac32）。回歸用的是快照 faa95ab27265405e 的 rows。
 - **idle_3 不是自己循環**：idle_3 只播一次，頭尾各 30 格融入主 idle（例如島津融入 IdleS2@45）。提示詞仍要求最後回到首格，讓融入時的落差小一點。
 - **首例**：島津 Idle6S2。run 是 `rec_switch/run-20261124-121126`，混合 0.400 秒，錄到三輪。玉子判兩拳一直在柄上、只沿握把滑動，通過，交付。
 
