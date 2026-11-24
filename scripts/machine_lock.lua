@@ -62,7 +62,12 @@ end
 
 local function read_json(d, file)
   if not d.path.is_file(file) then return nil end
-  local ok, value = pcall(d.json.decode, d.path.read(file))
+  -- The holder can release between the check and the read (2026-11-24 長槍組: a waiting diag died on
+  -- path.lua:50 owner.json: No such file or directory). Unreadable reads as absent: holder_alive then goes by the
+  -- directory's age, so a lock taken a moment ago and not yet written still counts as held.
+  local read_ok, text = pcall(d.path.read, file)
+  if not read_ok then return nil end
+  local ok, value = pcall(d.json.decode, text)
   return ok and type(value) == 'table' and value or nil
 end
 

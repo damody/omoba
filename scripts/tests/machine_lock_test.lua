@@ -211,6 +211,49 @@ do
   lock.RELEASE_WAIT_MS = saved_wait
 end
 
+-- The holder releases between the waiter's check of owner.json and its read (2026-11-24 長槍組: a waiting diag died on
+-- path.lua:50 owner.json: No such file or directory). The waiter neither dies nor takes a lock that is still held.
+do
+  local owner_file = path.join(dir_of, 'owner.json')
+  local race
+  local racy = setmetatable({read = function(file)
+    if race and file == owner_file then local r = race; race = nil; r() end
+    return path.read(file)
+  end}, {__index = path})
+  local racing = setmetatable({path = racy}, {__index = deps})
+  -- The whole lock goes between the check and the read: the waiter takes it on its next poll, no abnormal end.
+  local first = lock.acquire(root, 'live_match', {run = 'D:/runs/released'}, deps)
+  first:attach(record(71), 'server')
+  alive[71] = true
+  local logged = #logs
+  race = function()
+    for file in lfs.dir(dir_of) do if file ~= '.' and file ~= '..' then os.remove(path.join(dir_of, file)) end end
+    lfs.rmdir(dir_of)
+    alive[71] = nil
+  end
+  local next_ = lock.acquire(root, 'live_match', {run = 'D:/runs/next', wait_seconds = 5}, racing)
+  local owner = json.decode(path.read(owner_file))
+  check(race == nil and owner.run == 'D:/runs/next' and owner.token == next_.token, 'a waiter takes a lock released mid-read')
+  check(owner.previous_abnormal == nil and #logs == logged or not logs[#logs]:find('ABNORMAL', 1, true), 'a lock released mid-read is no abnormal end')
+  next_:release()
+  -- Only owner.json is gone while the holder's process still runs: the waiter keeps waiting, the lock stays the holder's.
+  local held = lock.acquire(root, 'live_match', {run = 'D:/runs/held'}, deps)
+  held:attach(record(72), 'server')
+  alive[72] = true
+  local saved = path.read(owner_file)
+  race = function() os.remove(owner_file) end
+  rejects(function() lock.acquire(root, 'live_match', {run = 'D:/runs/waiter', wait_seconds = 1}, racing) end, '--wait-live-lock')
+  check(race == nil and path.is_directory(dir_of) and path.is_file(path.join(dir_of, 'proc-72-1072.json')), 'an unreadable owner.json does not hand over a held lock')
+  path.write(owner_file, saved, true)
+  alive[72] = nil
+  held:release()
+  -- A lock directory made a moment ago, owner.json not yet written: still held for the preparation grace.
+  check(lfs.mkdir(dir_of), 'a fresh lock directory')
+  rejects(function() lock.acquire(root, 'live_match', {run = 'D:/runs/early', wait_seconds = 1}, deps) end, '--wait-live-lock')
+  check(path.is_directory(dir_of) and not path.is_file(owner_file), 'a fresh lock without owner.json is not taken over')
+  lfs.rmdir(dir_of)
+end
+
 local function rm(target)
   for name in lfs.dir(target) do
     if name ~= '.' and name ~= '..' then
