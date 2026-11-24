@@ -329,6 +329,12 @@ tools\lua\lua.exe scripts\flowhmr_clip.lua add-to-game --hero honda_tadakatsu --
     - 已知例外：仙石 idle_2／idle_3、島津 idle_3 綁動畫庫片時只印出、不判；綁回 Fh_ 片後照常比。
     - 加 `--attack` 會印出 idle 對出招起手的差，只供參考。
     - 腳本由長槍組起草、B 審過（3e61ac32）。回歸用的是快照 faa95ab27265405e 的 rows。
+- **片頭推鏡會讓朝向算錯**（巡檢 2026-11-24，B 組片頭 yaw 檢查 23 支的結論）：
+  - Grok 原片開頭 0.3～0.5 秒常有鏡頭快速推近（第 0 格人很小，第 8～12 格才是正常大小），人本身沒有轉身，但 FlowHMR 在這段推出的根骨朝向會錯，例如德川 Idle6T、Idle10T、山縣 Idle6T、Idle10T（katana2h 抽格在 `land/katana-share/yawscan/`）。
+  - 風險最高的是 idle 變體：從第 0 格開始、`--face first` 取第一秒平均當正面，`--start-pose` 又對齊起點，整支會歪。bake idle 變體時預設用 `--first` 跳過推鏡段：逐格看原片，從人物大小穩定的那一格開始（德川 Idle6T 第 20 格、Idle10T 第 15 格）。
+  - 攻擊、施法有 retime 或 `--first` 時，起點通常已經在推鏡之後（山縣 CastT 第 10 格、德川 AttackT2 第 28 格、山縣 CriticalT2 第 21 格），但仍要抽看並排影片前 0.5 秒，確認遊戲裡沒有轉身。
+  - 片頭跳動、遊戲裡卻看不出影響的（三槽朝向比對過、互切錄影沒轉身），只記一句「片頭 yaw 跳動但遊戲內無影響」，不重 bake（例：利家 IdleM）。
+  - 待辦：bake 時自動比 [--first, --first+0.5 秒] 和之後穩定段的根骨 yaw，超過門檻就印 warning 並建議 `--first`（B-todo「bake 時自動檢查片頭 yaw 跳動」）。
 - **idle_3 不是自己循環**：idle_3 只播一次，頭尾各 30 格融入主 idle（例如島津融入 IdleS2@45）。提示詞仍要求最後回到首格，讓融入時的落差小一點。
 - **首例**：島津 Idle6S2。run 是 `rec_switch/run-20261124-121126`，混合 0.400 秒，錄到三輪。玉子判兩拳一直在柄上、只沿握把滑動，通過，交付。
 
