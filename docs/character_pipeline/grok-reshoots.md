@@ -723,3 +723,22 @@ AttackM2 試動補（不用 Grok）：face-weapon 因原片兩手相距 101 cm �
 | Fh_HondaTadakatsu_Strongest（本多 cast，借用） | 身體第 9～33 格是馬步，原片是直立大開；玉子判為 (1) | 巡檢 11-24：已上線當過渡、不交付影片；cast_end 改 0.4（a07_red_thunder cast_time 0.2） |
 | Fh_SasakiKojiro_SwallowNest（佐佐木燕巢，ability_c22） | 原片起手就朝另一個方向，0.2 秒出手（第 6 格）。HBFF 量 idle −18、起手 +132；改法 (b) 只能把一格大跳換成 3 格急轉：face ramp 第 0→3 格轉 +147°，峰值 2201°/s，逐格的身體不符多了 9、12、15 格（`target/flowhmr/land/jmgrok/p1turn/`） | 巡檢 11-24：維持現行版不進遊戲；延長起手（伺服器出手時間是玩法數值）、出刀轉回 idle 方向、部分轉身都不做；等重拍時讓起手朝前 |
 | Fh_HattoriHanzo_ShadowIllusion（服部影分身，ability_a13） | 原片起手就朝另一個方向，0.2 秒出手（第 6 格）。HBFF 量 IdleJ5 0.7、起手 −111；改法 (b) 在第 0→3 格轉 −111°，峰值 1662°/s，jerk 從 25 升到 68；逐格 0/12（舊問題）→ 4/12（`target/flowhmr/land/jmgrok/p1turn/`） | 巡檢 11-24：同上，維持現行版，等重拍 |
+
+## 2026-11-24 玉子、稻姬暴擊（巡檢：英雄暴擊不共用；Grok 每支最多 2 次、不用即夢；每支送前 B 逐字 diff）
+
+設計：`target/flowhmr/land/tamako_crit/crit_design.md`。玉子參考圖 `tamako_crit/Fh_Tamako_Crit_ref.png`（tamako.fbx＋weapon_hankyu 0.57，`pose_bow_tamako.py mode=idle`）；稻姬用 `inahime/Fh_Inahime_IdleB2_ref.png`。箭一律黃色。
+
+| # | 時間 | 片名 | 秒數 | 結果 |
+|---|---|---|---|---|
+| 1 | 11-24 22:09 | Fh_Tamako_CritPowerT（critical：蓄力重射，第 1 次） | 6 | 動作、外觀、鏡頭都對，但第 0.88 秒才搭箭、約 3.96 秒放箭、4.4 秒收完。依 9db9c8f2 新規則（成片 ≤2 秒、切點從站姿或搭箭、壓縮 ≤1.6 倍）試切：搭箭到收完約 3.5 秒（1.75 倍），只切到放箭後 0.2 秒也要 1.65 倍，切點不合格，送第 2 次。片子留在 `land/tamako_crit/Fh_Tamako_CritPowerT.try1.mp4` |
+| 2 | 11-24 22:1x | Fh_Tamako_CritSkyT（critical_2：仰角射天，第 1 次） | 6 | 不能用：1.0～1.7 秒箭弓方向亂，之後是一般水平拉弓，第 4.1 秒水平放箭，沒有仰射 |
+| 3 | 11-24 22:1x | Fh_Tamako_CritLowT（critical_3：低姿蹲射，第 1 次） | 6 | 不能用：一開始就大步跨成弓步，腳有動，和普攻大跨步太像 |
+| 4 | 11-24 22:1x | Fh_Inahime_CritDownB（critical_2：俯射前方地面，第 1 次） | 6 | 動作對：先水平拉滿，1.6 秒起往左下壓、瞄前方地面，第 4.1 秒放箭；腳不動、正側面朝左。依 9db9c8f2 試切：約 0.4 秒搭箭到 4.4 秒收完約 4.0 秒（2.0 倍），切點不合格，要拍第 2 次 |
+| 5 | 11-24 22:2x | Fh_Tamako_CritSkyT（第 2 次，最後一次；開頭寫明射向天空） | 6 | 不能用：仍是一般水平拉弓，第 3.8 秒水平放箭，沒有仰射。兩次用完，列待重拍 |
+| 6 | 11-24 22:2x | Fh_Tamako_CritLowT（第 2 次，最後一次；腳不准跨步） | 6 | 有半蹲、腳大致沒動，但約 1.3 秒搭箭、3.75 秒放箭、4.8 秒才站起（約 3.5 秒，2.2 倍），切點不合格。兩次用完，列待重拍 |
+| 7 | 11-24 22:3x | Fh_Tamako_CritPowerT（第 2 次，最後一次；加「很快、從站定到放箭只有 1.2 秒」） | 6 | 0.88 秒搭箭、約 3.3 秒放箭、3.9 秒收完；從搭箭切起約 3.0 秒，壓 1.5 倍，合 9db9c8f2。動補與檢查中 |
+| 8 | 11-24 22:25 | Fh_Inahime_CritDownB_ref3s（第 2 次；reference_to_video 試拍，3 秒，第一格和最後一格都釘 IdleB2_ref；grok_video 52592ec1） | 3 | 時間軸第一次照做：約 0.6 秒搭箭、1.45 秒放箭、2.2 秒回站姿，最後一格回到參考圖。但 16:9 輸出把人放大，上弓梢整段在畫面外；拉弦時箭水平，放箭後才把弓往前下甩成 45° 斜躺，沒有俯射。不能用。花費：session token 費用 costUsdTicks 102319600，image_to_video（PowerT 第 2 次）104930800；影片工具本身的費用 usage 看不到，巡檢請使用者看帳單 |
+
+免費候選（不用 Grok）：稻姬 Fh_Inahime_CriticalB（IdleB 第 1 次射箭）：IdleB 的箭和弓同色，追蹤把箭當弓線，8～13/17，放棄。Fh_Inahime_Critical2B（CastB 原片第 88～108 格，巡檢判例 6.4 55999a69）：in-plane 14/14 PASS，但起手是結印後兩臂前伸、不是 idle，待巡檢判。
+
+reference_to_video 試拍結論（巡檢 2026-11-24）：時間軸會照提示詞做（DownB 1.45 秒放箭、2.2 秒回站姿，最後一格釘回參考圖有效）；session token 費用和 image_to_video 幾乎相同（102319600 對 104930800 ticks），影片工具本身的費用 usage 看不到。畫面比例要和參考圖一致：16:9 輸出 4:3 參考圖會放大人物、切掉弓梢；grok_video 606c51df 起預設讀第一格的比例。使用者確認帳單前，只用在已核准的名額：DownB、TurnB，以及待重拍的 SkyT、LowT、PowerT。
