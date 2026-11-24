@@ -58,7 +58,11 @@ prop = load(prop_path) if os.path.isfile(prop_path) else None
 aim = rt.get('weapon_aim_2' if a.offhand else 'weapon_aim') or {}
 armed = render.get('diag_armed_2' if a.offhand else 'diag_armed') or {}
 assert armed, f'{frames_dir}/render.json has no diag_armed: render the diag again'
-assert aim.get('torso'), f'{rt_path} has no weapon_aim.torso: a one-handed weapon retarget writes it'
+# A two-handed retarget (spear, axe, odachi) writes no weapon_aim: its aim is two_hand_lines(_final), the pole's tip-wise
+# line per key in component space (長槍組 2026-11-24: 本多 Critical3 / Idle stopped here). Those go into the torso frame
+# with the game's own bones below; the roll is not compared (no side face per key).
+two_lines = None if aim.get('torso') else (rt.get('two_hand_lines_final') or rt.get('two_hand_lines'))
+assert aim.get('torso') or two_lines, f'{rt_path} has neither weapon_aim.torso nor two_hand_lines: retarget it again'
 check_rows = {}
 if a.check:
     for r in load(a.check).get('rows') or []:
@@ -95,6 +99,32 @@ def side_in_plane(face, axis):
 
 
 tip_sign = float(aim.get('tip_sign') or 1.0)
+n_aim = len(aim['torso']) if aim.get('torso') else len(two_lines)
+comp_yaw = None
+if two_lines:
+    # The diag stands the hero turned by its own hero_yaw (flowhmr_ue_retarget.py posed_actor, not written to render.json),
+    # so component space is the render's world turned about the vertical. One turn and one tip end (which mesh end the
+    # lines point at) for the whole clip, fitted over all keys (2D Procrustes): a constant offset is the diag's placement,
+    # while a key off the rest, or a tip turned round (about 180 degrees), still shows.
+    best = None
+    for sgn in (1.0, -1.0):
+        sc = ss = 0.0
+        for k_ in range(n_aim):
+            r_ = armed.get(str(k_))
+            if not r_:
+                continue
+            g_ = np.array(r_['axes']['x'], float) * sgn
+            l_ = np.array(two_lines[k_], float)
+            sc += l_[0] * g_[0] + l_[1] * g_[1]
+            ss += l_[0] * g_[1] - l_[1] * g_[0]
+        th = math.atan2(ss, sc)
+        score = math.hypot(sc, ss)
+        if best is None or score > best[0]:
+            best = (score, sgn, th)
+    _, tip_sign, th = best
+    comp_yaw = math.degrees(th)
+    c_, s_ = math.cos(th), math.sin(th)
+    two_lines = [[c_ * l[0] - s_ * l[1], s_ * l[0] + c_ * l[1], l[2]] for l in two_lines]
 side_axis = np.array(aim.get('side_axis') or [0.0, 0.0, 1.0], float)
 first = int(baked['first'])
 sp = baked.get('speed')
@@ -102,14 +132,14 @@ src_of = (lambda k: float(sp['source_frames'][k])) if isinstance(sp, dict) and i
 rows = []
 for k in range(int(baked['frames'])):
     rec = armed.get(str(k))
-    if not rec or k >= len(aim['torso']):
+    if not rec or k >= n_aim:
         continue
     T = game_torso(rec['bones'])
     ax = rec.get('axes') or {}
     gx = np.array(ax['x'], float) * tip_sign
     g_axis = T @ gx
     g_face = T @ (side_axis[0] * np.array(ax['x'], float) + side_axis[1] * np.array(ax['y'], float) + side_axis[2] * np.array(ax['z'], float))
-    t_axis = np.array(aim['torso'][k], float)
+    t_axis = np.array(aim['torso'][k], float) if aim.get('torso') else T @ np.array(two_lines[k], float)
     t_face = np.array(aim['face'][k], float) if aim.get('face') and k < len(aim['face']) else None
     si = src_of(k)
     tr_axis = None
@@ -160,7 +190,8 @@ def swing(key):
 
 
 summary = {'clip': a.clip, 'hero': a.hero, 'frames_dir': frames_dir, 'retarget': rt_path, 'prop': prop_path if prop else None,
-           'window_s': [a.t0, a.t1], 'keys': len(win)}
+           'window_s': [a.t0, a.t1], 'keys': len(win),
+           'aim': 'weapon_aim.torso' if aim.get('torso') else 'two_hand_lines (fitted diag turn %.1f deg, tip end %+d)' % (comp_yaw, tip_sign)}
 for key in ('track_to_target', 'target_to_game', 'roll'):
     m, x = med(key)
     summary[key] = {'median': m, 'max': x}
@@ -181,7 +212,7 @@ out = a.out or frames_dir
 os.makedirs(out, exist_ok=True)
 json.dump({'summary': summary, 'rows': rows}, open(os.path.join(out, f'{a.clip}_axis_compare.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 lines = [f'weapon axis compare {a.clip} ({a.hero}); torso frame; tilt = degrees from the torso\'s up, lean 0 right / 90 forward',
-         f'window {a.t0}..{a.t1} s, {len(win)} keys; median / max of each gap:']
+         f'aim: {summary["aim"]}', f'window {a.t0}..{a.t1} s, {len(win)} keys; median / max of each gap:']
 for key in ('picture_vs_track', 'track_to_target', 'target_to_game', 'roll'):
     lines.append(f'  {key:18s} {summary[key]}')
 lines.append(f'  tilt track {summary["track_tilt"]}  target {summary["target_tilt"]}  game {summary["game_tilt"]}')
