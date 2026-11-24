@@ -22,7 +22,12 @@ local script=debug.getinfo(1,'S').source:sub(2);local dir=assert(script:match('^
 local b=require('_bootstrap');local p,j,r=b.lib('path'),b.lib('json'),b.lib('process')
 
 local options={};local i=1
-while i<=#arg do options[arg[i]]=assert(arg[i+1],arg[i]..' needs a value');i=i+2 end
+-- An option given twice is refused: the second used to replace the first without a word (玉子 KyudoB 2026-11-24 nearly
+-- sent --keyframe twice and lost the 0.33 s pose). Several keyframes go in one --keyframe, joined by commas.
+while i<=#arg do
+  assert(options[arg[i]]==nil,arg[i]..' given twice (several keyframes: --keyframe 0.33=a.png,1.0=b.png)')
+  options[arg[i]]=assert(arg[i+1],arg[i]..' needs a value');i=i+2
+end
 local prompt=options['--prompt'] or (options['--prompt-file'] and assert(p.read(options['--prompt-file'])))
 assert(prompt and #prompt>10,'--prompt or --prompt-file required')
 local out=p.absolute(assert(options['--out'],'--out required'),b.root)
