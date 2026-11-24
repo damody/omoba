@@ -66,4 +66,44 @@ check(after3[A .. '/library/Fh_Y.uasset'] == ' D', 'deleted: read')
 scope.settle(repo, before2, after3, scope.deliver_paths('hero_a', {'Fh_X'}))
 check(read(A .. '/library/Fh_Y.uasset') == 'v1', 'deleted: restored')
 
+-- A library import is reused only while it is the very import of the current bake (巡檢 2026-11-24: a git checkout put
+-- back an older DreamMist library file with a new file time, the next import kept it; omfue 01b43eb8).
+do
+  local sha = function(file) return 'h:' .. (read(file:sub(#repo + 2)) or '') end
+  local rec = path.join(repo, 'library_src', 'Fh_X.json')
+  local fbx_rel, lib_rel = 'baked/Fh_X.fbx', A .. '/library/Fh_X.uasset'
+  local fbx, lib = path.join(repo, fbx_rel), path.join(repo, lib_rel)
+  write(fbx_rel, 'bake 1'); write(lib_rel, 'import of bake 1')
+  check(scope.library_stale(rec, fbx, lib, sha) == 'no record of the bake it came from', 'no record: import again')
+  scope.record_library(rec, fbx, lib, sha)
+  check(scope.library_stale(rec, fbx, lib, sha) == nil, 'recorded and unchanged: reused')
+  -- git checkout puts back the committed (older) library file: its time is new, its content is not this import.
+  git('add', '-A'); git('commit', '-qm', 'library of bake 0', '--allow-empty')
+  write(lib_rel, 'import of bake 0')
+  check(scope.library_stale(rec, fbx, lib, sha):find('not the one imported', 1, true), 'a put-back library file is imported again')
+  write(lib_rel, 'import of bake 1')
+  check(scope.library_stale(rec, fbx, lib, sha) == nil, 'the recorded import back in place: reused')
+  write(fbx_rel, 'bake 2')
+  check(scope.library_stale(rec, fbx, lib, sha):find('bake changed', 1, true), 'a new bake: imported again')
+  os.remove(lib)
+  check(scope.library_stale(rec, fbx, lib, sha) == nil, 'no library file: nothing to drop, the commandlet imports')
+  path.write(rec, 'not json', true)
+  write(lib_rel, 'x')
+  check(scope.library_stale(rec, fbx, lib, sha) == 'no record of the bake it came from', 'an unreadable record: import again')
+end
+
+local lfs = require('lfs')
+local function rm(target)
+  for name in lfs.dir(target) do
+    if name ~= '.' and name ~= '..' then
+      local entry = path.join(target, name)
+      if lfs.attributes(entry, 'mode') == 'directory' then rm(entry) else os.remove(entry) end
+    end
+  end
+  lfs.rmdir(target)
+end
+-- git marks its objects read-only; os.remove fails on them under Windows.
+process.run('attrib', {'-R', path.join(repo, '*'), '/S', '/D'}, {check = false})
+rm(repo)
+
 print(('flowhmr_import_scope_test: %d checks passed'):format(checks))

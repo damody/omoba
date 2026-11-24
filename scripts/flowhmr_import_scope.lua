@@ -69,4 +69,29 @@ function M.settle(repo,before,after,deliver)
   return restored,kept,left
 end
 
+-- Which bake a library import came from (巡檢 2026-11-24). The commandlet reuses library/<clip>.uasset by name, and
+-- add-to-game dropped it only when the bake's time was newer than the uasset's: 18:17 a git checkout put back an older
+-- library/Fh_SasakiKojiro_DreamMist.uasset with a new file time, the 18:19 import kept it, and omfue 01b43eb8 came out
+-- the old motion with the new weapon aim. Now each import records the baked fbx's and the imported uasset's SHA-256
+-- (<work>/library_src/<clip>.json), and the next run drops the uasset unless both still match.
+--   library_stale(record_file, fbx, uasset, sha) -> nil (keep it), or why it is to be imported again
+--   record_library(record_file, fbx, uasset, sha)
+-- SHA is a function file -> hex digest (tools/lua/lib/hash.lua sha256).
+local p=b.lib('path')
+local j=b.lib('json')
+
+function M.library_stale(record_file,fbx,uasset,sha)
+  if not p.is_file(uasset)then return nil end
+  local ok,rec=pcall(function()return p.is_file(record_file)and j.read(record_file)or nil end)
+  if not(ok and type(rec)=='table')then return 'no record of the bake it came from' end
+  if rec.fbx_sha256~=sha(fbx)then return 'the bake changed since it was imported' end
+  if rec.uasset_sha256~=sha(uasset)then return 'the library file is not the one imported then (put back or replaced)' end
+  return nil
+end
+
+function M.record_library(record_file,fbx,uasset,sha)
+  p.mkdir_p(p.parent(record_file))
+  j.write(record_file,{fbx=fbx,fbx_sha256=sha(fbx),uasset=uasset,uasset_sha256=sha(uasset),at=os.time()},true)
+end
+
 return M

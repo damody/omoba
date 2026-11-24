@@ -899,6 +899,7 @@ function steps.add_to_game()
   -- before is taken here, after the locks, so another group's import left uncommitted is never taken for ours
   -- (flowhmr_import_scope.lua). Without --deliver nothing is put back and the changed files are listed.
   local scope_lib=require('flowhmr_import_scope')
+  local sha256=require('tools.lua.lib.hash').sha256
   local deliver
   if options['--deliver']then
     deliver={};local listed={};for _,clip in ipairs(names)do listed[clip]=true end
@@ -1016,11 +1017,11 @@ function steps.add_to_game()
         print(('flowhmr add-to-game: %s second weapon aim on %s, %d keys'):format(clip,w2.bone,#aim2.torso))
       end
     end
-    -- The commandlet reuses an existing library import of the same name: drop ours when the bake is newer.
+    -- The commandlet reuses an existing library import of the same name: drop it unless it is the very import of this
+    -- bake (its record in library_src, flowhmr_import_scope.lua; a file time is no proof, a git checkout renews it).
     local imported=p.join(b.root,'omfue/Content/Omoba/Characters/AddedClipsV1/library',clip..'.uasset')
-    if not plan_only and p.is_file(imported)and p.attributes(fbx).modification>p.attributes(imported).modification then
-      assert(os.remove(imported));print('flowhmr add-to-game: re-importing '..clip..' (newer bake)')
-    end
+    local why=not plan_only and scope_lib.library_stale(p.join(WORK,'library_src',clip..'.json'),fbx,imported,sha256)
+    if why then assert(os.remove(imported));print('flowhmr add-to-game: re-importing '..clip..' ('..why..')')end
   end
   -- --library-clips Mx_A,...: clips already imported into AddedClipsV1/library (a Mixamo one whose source fbx is gone,
   -- 2026-11-16 玉子 Mx_Throw_Short): the commandlet reuses the library import by name, so they stay in the rebuilt folder.
@@ -1073,6 +1074,12 @@ function steps.add_to_game()
   for _,clip in ipairs(names)do
     local asset=p.join(folder,hero..'_'..clip..'.uasset');assert(p.is_file(asset),'commandlet saved no '..asset)
     print('flowhmr add-to-game: '..asset)
+  end
+  -- Which bake each library import now holds; taken before a non-delivered clip's file goes back to git below, so a
+  -- put-back one no longer matches its record and is imported again next time.
+  for _,clip in ipairs(names)do
+    local imported=p.join(b.root,'omfue/Content/Omoba/Characters/AddedClipsV1/library',clip..'.uasset')
+    if p.is_file(imported)then scope_lib.record_library(p.join(WORK,'library_src',clip..'.json'),p.join(WORK,'baked',clip..'.fbx'),imported,sha256)end
   end
   local dirty_after=scope_lib.dirty(omfue_repo,scope_paths)
   if deliver then
