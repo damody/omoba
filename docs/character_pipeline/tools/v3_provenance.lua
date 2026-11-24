@@ -23,7 +23,9 @@ local v3 = dofile(tools_dir .. "/package_v3.lua")
 PACKAGE_V3_AS_MODULE = nil
 
 local M = {}
-M.DEFAULT_SOURCE = "C:/nobu/history_nobu"
+-- The local history_nobu checkout: OMOBA_HISTORY_NOBU_ROOT or history_nobu_root in omoba.local.toml
+-- (nil when unset: every key then counts as missing).
+M.DEFAULT_SOURCE = require('_bootstrap').lib('platform').local_path('history_nobu_root', 'OMOBA_HISTORY_NOBU_ROOT')
 
 local cache = {}
 local function load_kv(root, rel)
@@ -206,7 +208,7 @@ function M.check_doc(doc, root)
 end
 
 function M.main(argv)
-  local root, strict, files = M.DEFAULT_SOURCE, false, {}
+  local root, strict, files = M.DEFAULT_SOURCE or '', false, {}
   local i = 1
   while i <= #argv do
     if argv[i] == "--source" then root = argv[i + 1]; i = i + 1

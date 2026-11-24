@@ -3,7 +3,7 @@
 -- the original checkout; no asset is copied. Art is later work: cues without an original asset use
 -- the generic placeholder effect.
 --
---   tools\lua\lua.exe docs\character_pipeline\tools\v3_cues.lua [--source C:\nobu\history_nobu] [--out DIR]
+--   tools\lua\lua.exe docs\character_pipeline\tools\v3_cues.lua [--source <history_nobu>] [--out DIR]
 --
 -- Writes DIR (default docs/character_pipeline/presentation):
 --   cue-catalog.lua   return { schema, source, cues = { [cue id] = { kind, kinds?, uses, assets, placeholder? } },
@@ -502,7 +502,7 @@ function M.main(argv)
   local root = tools_dir .. "/../../.."
   package.path = root .. "/scripts/?.lua;scripts/?.lua;" .. package.path
   local b = require("_bootstrap")
-  local source, out_dir = "C:/nobu/history_nobu", b.root .. "/docs/character_pipeline/presentation"
+  local source, out_dir = nil, b.root .. "/docs/character_pipeline/presentation"
   local i = 1
   while i <= #argv do
     if argv[i] == "--source" then source = argv[i + 1]; i = i + 1
@@ -510,7 +510,8 @@ function M.main(argv)
     else error("unknown argument " .. argv[i]) end
     i = i + 1
   end
-  source = source:gsub("\\", "/")
+  source = (source or b.lib("platform").require_local_path("history_nobu_root", "OMOBA_HISTORY_NOBU_ROOT",
+    "The history_nobu checkout (--source)")):gsub("\\", "/")
   PACKAGE_V3_AS_MODULE = true
   local P = dofile(tools_dir .. "/package_v3.lua")
   PACKAGE_V3_AS_MODULE = nil
