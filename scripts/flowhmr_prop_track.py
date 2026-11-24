@@ -48,6 +48,10 @@ parser.add_argument('--bow-in-plane', action='store_true',
                     help="a bow held undrawn in the picture's plane (flowhmr_styles.lua BOW_IN_PLANE, by clip; 稻姬 CastB 2026-11-24): "
                          "both limbs beyond the bow hand are taken, an undrawn bow leans little toward the camera, and a frame "
                          "that found one limb only is bridged from its neighbours")
+parser.add_argument('--bow-paint-chord', action='store_true',
+                    help="a painted bow undrawn: its whole paint (and painted tips) grown onto the limbs found, a hand's width "
+                         "apart, so a wide limb the thin pieces dropped counts too (flowhmr_styles.lua BOW_PAINT_CHORD, by clip; "
+                         "稻姬 IdleB2 2026-11-24, as flowhmr_weapon_check.py da9981cb)")
 args = parser.parse_args()
 COLORS_KEY = args.colors_key or args.name
 
@@ -1913,6 +1917,31 @@ def track_bow():
                 if float(np.dot(off, bu)) * side_b >= 0 or abs(float(np.dot(off, np.array([-bu[1], bu[0]])))) > 0.12 * height:
                     continue
                 bestk = np.concatenate([bestk, q])
+        if args.bow_paint_chord and PROP_COLORS:
+            # The painted bow's wider limb goes with the thick opening in thin_wood and was never a piece (稻姬 IdleB2: the
+            # lower limb alone read 115 deg against 95 tip to tip). The paint, whole, saturated, off the head and by the
+            # person, is grown onto the piece a hand's width apart; not the still mask: a bow held still all clip long (an
+            # idle) is still too, and a hand's width from the piece keeps the dummy out.
+            pm = cv2.morphologyEx(color_mask(f), cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3)))
+            pm[hsv[..., 1] < sat_min] = 0
+            cv2.circle(pm, (hx, hy), int(0.08 * height), 0, -1)
+            pm = cv2.bitwise_and(pm, m)
+            nb_, bl_, bs_, _ = cv2.connectedComponentsWithStats(pm, 8)
+            left = []
+            for k in range(1, nb_):
+                if bs_[k, cv2.CC_STAT_AREA] < 40:
+                    continue
+                ys_, xs_ = np.nonzero(bl_ == k)
+                left.append(np.stack([xs_, ys_], 1).astype(float))
+            grown = True
+            while grown and left:
+                grown = False
+                have = bestk[::4]
+                for k in range(len(left) - 1, -1, -1):
+                    q = left[k][::4]
+                    if float(np.min(np.linalg.norm(q[:, None, :] - have[None, :, :], axis=2))) < 0.1 * height:
+                        bestk = np.concatenate([bestk, left.pop(k)]); grown = True
+            bestk = np.unique(bestk, axis=0)
         return bestk, None, None, height
 
     def chord(pts):
@@ -2390,6 +2419,7 @@ json.dump({'schema': 'omoba.flowhmr-prop-track.v2', 'name': args.name, 'kind': a
            'grip_hand': args.grip_hand, 'camera': [round(float(c), 4) for c in CAM], 'camera_box_rms_px': round(CAM_RMS, 1),
            'camera_constrained': bool(args.constrained_camera), 'camera_level': bool(args.level_camera),
            **({'bow_in_plane': True} if args.bow_in_plane else {}),
+           **({'bow_paint_chord': True} if args.bow_paint_chord else {}),
            'tip_m': round(tip_m, 3), 'found': found, 'filled': filled, 'bridged': bridged,
            'axis': 'torso = the prop axis toward its tip (a bow: toward the upper tip) in the captured torso frame (right, up, forward); '
                    'world = FlowHMR world; face_torso = a bow\'s string side, a blade\'s edge side; heading, face_heading = a blade\'s axis and edge in the level heading frame (right, up, forward); how =measured|median|slerp|held',

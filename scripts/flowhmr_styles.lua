@@ -252,6 +252,10 @@ M.SIZE_RECORD_ONLY={Fh_MaedaKeiji_AttackHB=true,Fh_HondaTadakatsu_Idle10H2=true,
 -- the bow hand parts the limbs, the tracker kept the upper one only and read half the chord as 56 degrees of lean toward
 -- the camera, so the game laid the bow flat during cast. Listed by clip only; the delivered bow clips track as before.
 M.BOW_IN_PLANE={Fh_Inahime_CastB=true}
+-- A painted bow's chord from its whole paint (flowhmr_prop_track.py --bow-paint-chord; 稻姬 IdleB2 2026-11-24, B／巡檢核准):
+-- the wide green upper limb went with the thick parts, the lower limb alone read 115 deg against the bow's 95 tip to tip,
+-- and the game leaned the bow 15-20 deg. Listed by clip only, apart from BOW_IN_PLANE (CastB's track stays as verified).
+M.BOW_PAINT_CHORD={Fh_Inahime_IdleB2=true}
 -- The two-handed weapon eased in from the idle's line over the bake's start blend (flowhmr_ue_retarget.py hero_aim start_aim;
 -- katana-mocap 2026-11-24, 村上 CastJ5R 版本三，巡檢、玉子選定): key 2's axe sat 60 degrees off the idle's, 5.7 with it.
 -- Needs a bake with --start-pose and --start-blend; the idle's line comes from the shared retargeted idle. Listed by clip only.

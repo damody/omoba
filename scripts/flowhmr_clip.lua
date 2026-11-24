@@ -528,10 +528,13 @@ local function prop_aim(name,report,weapon,suffix)
   local level=(require('flowhmr_styles').CAM_LEVEL or{})[name]==true
   -- An undrawn bow kept near the picture's plane for the clips listed (styles.BOW_IN_PLANE, 稻姬 CastB 2026-11-24).
   local in_plane=kind=='bow'and(require('flowhmr_styles').BOW_IN_PLANE or{})[name]==true
+  -- A painted bow's chord from its whole paint for the clips listed (styles.BOW_PAINT_CHORD, 稻姬 IdleB2 2026-11-24).
+  local paint_chord=kind=='bow'and(require('flowhmr_styles').BOW_PAINT_CHORD or{})[name]==true
   if fresh then
     local old=j.read(out)
     fresh=old.schema=='omoba.flowhmr-prop-track.v2'and old.kind==kind and old.grip_hand==hand and(old.camera_constrained==true)==constrained and(old.camera_level==true)==level
       and(old.bow_in_plane==true)==in_plane
+      and(old.bow_paint_chord==true)==paint_chord
   end
   if not fresh then
     local args_={'-I',script,'--name',name,'--kind',kind,'--grip-hand',hand,'--out',out,'--overlay',p.join(prop_dir,key..'.png')}
@@ -539,6 +542,7 @@ local function prop_aim(name,report,weapon,suffix)
     if constrained then args_[#args_+1]='--constrained-camera'end
     if level then args_[#args_+1]='--level-camera'end
     if in_plane then args_[#args_+1]='--bow-in-plane'end
+    if paint_chord then args_[#args_+1]='--bow-paint-chord'end
     -- The weapon's set length against the hero's height (visuals length): a short blade's line thresholds scale with it
     -- (flowhmr_prop_track.py SHORT_FRAC; 服部's tanto 0.21). Longer weapons track as before.
     if type(weapon.scale)=='number'then args_[#args_+1]='--length-frac';args_[#args_+1]=('%.4f'):format(weapon.scale)end
