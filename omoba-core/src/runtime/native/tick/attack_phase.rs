@@ -32,9 +32,15 @@ pub fn advance_attack_phase(
         return AttackPhaseStep::Impact;
     }
 
-    if *asd_count < interval {
-        *asd_count += dt;
+    // Already ready on entry (a cancel / match start / set_range set the base interval, or the interval shrank while
+    // the unit waited): clamp to the interval, so the next windup starts from its beginning with no carry. Only the
+    // part of this tick past a natural crossing (< dt) is carried (openspec lock-windup-attack-speed, 使用者 2026-11-24
+    // 「這下普攻的前搖沒結束前不改變攻速」).
+    if *asd_count >= interval {
+        *asd_count = interval;
+        return AttackPhaseStep::Ready;
     }
+    *asd_count += dt;
     if *asd_count >= interval {
         AttackPhaseStep::Ready
     } else {
@@ -52,8 +58,23 @@ pub fn start_attack_windup(asd_count: &mut Fixed64, interval: Fixed64) -> (Fixed
             Fixed64::ZERO
         }
     };
+    // Never a whole windup: the clock starts before the impact, so advance_attack_phase crosses 0 and strikes
+    // (the first attack after a cancel struck nothing when the carry exceeded the windup, B-first-attack-freeze).
+    let over = over.min((windup - Fixed64::from_raw(1)).max(Fixed64::ZERO));
     *asd_count = over - windup;
     (windup, backswing)
+}
+
+/// The backswing's clock moved to a new attack speed, its done share kept (openspec lock-windup-attack-speed,
+/// 巡檢 2026-11-24 依剩餘比例縮放): `asd_count` is `old_windup + done` and becomes `new_windup + done × new/old`.
+/// Unchanged when the durations are.
+pub fn rescale_backswing(asd_count: &mut Fixed64, old: (Fixed64, Fixed64), new: (Fixed64, Fixed64)) {
+    if old == new || old.1 <= Fixed64::ZERO {
+        return;
+    }
+    let done = (*asd_count - old.0).max(Fixed64::ZERO).min(old.1);
+    let scaled = (i128::from(done.raw()) * i128::from(new.1.raw())) / i128::from(old.1.raw());
+    *asd_count = new.0 + Fixed64::from_raw(scaled as i64);
 }
 
 pub fn fixed_secs_to_ms(value: Fixed64) -> u32 {
@@ -108,6 +129,85 @@ mod tests {
             AttackPhaseStep::Impact
         );
         assert_eq!(asd_count, windup);
+    }
+
+    // openspec lock-windup-attack-speed: the first attack after a cancel with attack speed strikes.
+    fn ticks_to_impact(asd_count: &mut Fixed64, interval: Fixed64, dt: Fixed64) -> Option<u32> {
+        let mut started = false;
+        for tick in 1..=400u32 {
+            match advance_attack_phase(asd_count, dt, interval) {
+                AttackPhaseStep::Ready if !started => {
+                    started = true;
+                    start_attack_windup(asd_count, interval);
+                    assert!(*asd_count < Fixed64::ZERO, "a windup starts before its impact");
+                }
+                AttackPhaseStep::Impact => return Some(tick),
+                _ => {}
+            }
+        }
+        None
+    }
+
+    #[test]
+    fn ready_on_entry_clamps_and_the_windup_starts_whole() {
+        let interval = Fixed64::from_i32(1);
+        let mut asd_count = interval * Fixed64::from_i32(3);
+        assert_eq!(advance_attack_phase(&mut asd_count, Fixed64::from_raw(68), interval), AttackPhaseStep::Ready);
+        assert_eq!(asd_count, interval);
+        let (windup, _) = start_attack_windup(&mut asd_count, interval);
+        assert_eq!(asd_count, -windup);
+    }
+
+    #[test]
+    fn the_carry_never_exceeds_the_windup() {
+        let interval = Fixed64::from_i32(1);
+        let (windup, _) = attack_phase_durations(interval);
+        let mut asd_count = interval + windup * Fixed64::from_i32(10);
+        start_attack_windup(&mut asd_count, interval);
+        assert_eq!(asd_count, -Fixed64::from_raw(1));
+        assert_eq!(advance_attack_phase(&mut asd_count, Fixed64::from_raw(1), interval), AttackPhaseStep::Impact);
+    }
+
+    #[test]
+    fn the_first_attack_after_a_cancel_with_attack_speed_strikes_after_a_whole_windup() {
+        // 阿市-like: base 1.7 s, effective 0.5 s with attack speed; a cancel set the clock to the base interval.
+        for profile in [SimulationTickProfile::Coarse15Hz, SimulationTickProfile::Production120Hz] {
+            let dt = Fixed64::from_raw(profile.fixed_raw_for_tick(1));
+            let base = Fixed64::from_raw(1741);
+            let effective = Fixed64::from_raw(512);
+            let mut asd_count = base;
+            let ticks = ticks_to_impact(&mut asd_count, effective, dt).expect("the first attack strikes");
+            let (windup, _) = attack_phase_durations(effective);
+            let elapsed = dt * Fixed64::from_i32(ticks as i32 - 1);
+            assert!(elapsed >= windup - dt && elapsed <= windup + dt, "{profile:?}: impact after {elapsed:?}, windup {windup:?}");
+        }
+    }
+
+    #[test]
+    fn an_interval_change_in_the_windup_keeps_its_impact_tick() {
+        let dt = Fixed64::from_raw(8);
+        let interval = Fixed64::from_i32(1);
+        let mut plain = interval;
+        let mut buffed = interval;
+        start_attack_windup(&mut plain, interval);
+        start_attack_windup(&mut buffed, interval);
+        let half = interval / Fixed64::from_i32(2);
+        let impact = |asd: &mut Fixed64, after: Fixed64| (1..=1000).find(|_| advance_attack_phase(asd, dt, after) == AttackPhaseStep::Impact);
+        assert_eq!(impact(&mut plain, interval), impact(&mut buffed, half));
+    }
+
+    #[test]
+    fn a_backswing_rescale_keeps_its_done_share() {
+        let old = attack_phase_durations(Fixed64::from_i32(1));
+        let new = attack_phase_durations(Fixed64::from_i32(1) / Fixed64::from_i32(2));
+        let mut asd_count = old.0 + old.1 * Fixed64::from_raw(410) / Fixed64::from_i32(1); // ~40% of the backswing
+        let share = |asd: Fixed64, d: (Fixed64, Fixed64)| (asd - d.0).raw() as f64 / d.1.raw() as f64;
+        let before = share(asd_count, old);
+        rescale_backswing(&mut asd_count, old, new);
+        assert!((share(asd_count, new) - before).abs() < 0.01, "{before} -> {}", share(asd_count, new));
+        let mut same = asd_count;
+        rescale_backswing(&mut same, new, new);
+        assert_eq!(same, asd_count, "no change when the durations are the same");
     }
 
     #[test]

@@ -4,7 +4,7 @@ use crate::runtime::native::combat_acquisition::{
     acquire, body_radius, AcquisitionRequest, CombatAcquisitionView, DisclosureContext,
 };
 use crate::tick::attack_phase::{
-    advance_attack_phase, attack_phase_durations, fixed_secs_to_ms, start_attack_windup, AttackPhaseStep,
+    advance_attack_phase, attack_phase_durations, fixed_secs_to_ms, rescale_backswing, start_attack_windup, AttackPhaseStep,
 };
 use omoba_sim::Fixed64;
 use specs::prelude::ParallelIterator;
@@ -179,7 +179,14 @@ impl<'a> System<'a> for Sys {
                     );
                     let effective_interval = stats.final_attack_interval(atk.asd.v, e);
                     if atk.attack_phase == AttackSequencePhase::Backswing && atk.animation_timing.is_some() {
-                        atk.animation_timing = Some(AttackAnimationTiming::new(attack_phase_durations(effective_interval), dt <= Fixed64::ZERO).keeping_critical(atk.animation_timing));
+                        // An attack-speed change in the backswing keeps its done share; only the rest runs at the new
+                        // speed (openspec lock-windup-attack-speed, 巡檢 2026-11-24 依剩餘比例縮放). The windup's
+                        // impact was locked when it started: its timing is never rebuilt here.
+                        let durations = attack_phase_durations(effective_interval);
+                        if let Some(old) = atk.animation_timing {
+                            rescale_backswing(&mut atk.asd_count, (old.windup, old.backswing), durations);
+                        }
+                        atk.animation_timing = Some(AttackAnimationTiming::new(durations, dt <= Fixed64::ZERO).keeping_critical(atk.animation_timing));
                     }
 
                     let attack_phase =
@@ -453,5 +460,128 @@ mod explicit_target_tests {
             chase_origin: None,
         });
         assert_eq!(fix.attack_targets(), vec![explicit]);
+    }
+}
+
+// openspec lock-windup-attack-speed (使用者 2026-11-24): the windup locks its impact when it starts; an attack-speed
+// change moves this attack's backswing (its done share kept) and the next windup; after a cancel / ready the next
+// windup starts whole and strikes.
+#[cfg(test)]
+mod attack_speed_timing_tests {
+    use crate::comp::{run_now, AttackSequencePhase, DeltaTime, Outcome, TAttack, Tick};
+    use crate::runtime::attack_visual_state::AttackVisualState;
+    use crate::runtime::native::combat_acquisition::test_support::{CombatFixture, IndexedBody};
+    use omb_script_abi::stat_keys::StatKey;
+    use crate::runtime::BuffStore;
+    use crate::tick::attack_phase::{attack_phase_durations, fixed_secs_to_ms};
+    use omoba_sim::Fixed64;
+    use serde_json::json;
+    use specs::WorldExt;
+
+    const DT: i64 = 64;
+
+    fn fixture() -> CombatFixture {
+        let mut fix = CombatFixture::legacy();
+        fix.world.insert(DeltaTime(Fixed64::from_raw(DT)));
+        fix.spawn_units(IndexedBody::Creep, 1, 2, 1000);
+        fix
+    }
+
+    fn haste(fix: &mut CombatFixture, bonus: i64) {
+        let key = StatKey::AttackSpeedBonusConstant.as_str();
+        fix.world.write_resource::<BuffStore>().add(fix.hero, "haste", Fixed64::from_i32(100), json!({ key: bonus * 1024 }));
+    }
+
+    /// One tick: (the windup cue's windup_ms, struck).
+    fn step(fix: &mut CombatFixture) -> (Option<u32>, bool) {
+        fix.rebuild();
+        fix.world.write_resource::<Vec<Outcome>>().clear();
+        run_now::<super::Sys>(&fix.world);
+        fix.world.write_resource::<Tick>().0 += 1;
+        let outcomes = fix.world.read_resource::<Vec<Outcome>>();
+        let cue = outcomes.iter().find_map(|o| match o { Outcome::AttackPhaseCue { windup_ms, .. } => Some(*windup_ms), _ => None });
+        let struck = outcomes.iter().any(|o| matches!(o, Outcome::ProjectileLine2 { .. }));
+        (cue, struck)
+    }
+
+    /// Ticks from the first windup cue to its strike.
+    fn cue_to_strike(fix: &mut CombatFixture, mut on_cue: impl FnMut(&mut CombatFixture)) -> Option<u32> {
+        let mut cue_at = None;
+        for tick in 0..200u32 {
+            let (cue, struck) = step(fix);
+            if struck { return cue_at.map(|at| tick - at); }
+            if cue.is_some() && cue_at.is_none() { cue_at = Some(tick); on_cue(fix); }
+        }
+        None
+    }
+
+    fn progress(fix: &CombatFixture) -> f64 {
+        let state = AttackVisualState::from_attack(fix.world.read_storage::<TAttack>().get(fix.hero).unwrap());
+        assert_eq!(state.phase, 2, "in the backswing");
+        state.elapsed_raw as f64 / state.duration_raw as f64
+    }
+
+    fn hasted(bonus: i32) -> (Fixed64, Fixed64) {
+        attack_phase_durations(Fixed64::from_i32(1) / (Fixed64::ONE + Fixed64::from_i32(bonus) / Fixed64::from_i32(100)))
+    }
+
+    #[test]
+    fn the_first_attack_after_a_ready_reset_with_attack_speed_strikes() {
+        // +70: 0.588 s effective against the 1 s base the reset sets. The 0.412 s carry swallowed the 0.206 s windup and
+        // left the clock inside the interval: no impact until the next Ready (阿市 rd_i8, B-first-attack-freeze).
+        let mut fix = fixture();
+        haste(&mut fix, 70);
+        fix.ready();
+        let ticks = cue_to_strike(&mut fix, |_| {}).expect("the first attack after the reset strikes");
+        let whole = ((hasted(70).0.raw() + DT - 1) / DT) as u32;
+        assert!(ticks + 1 >= whole && ticks <= whole + 1, "struck {ticks} ticks after the cue, the windup is {whole} ticks");
+    }
+
+    #[test]
+    fn an_idle_unit_given_attack_speed_strikes_its_first_attack() {
+        let mut fix = CombatFixture::legacy();
+        fix.world.insert(DeltaTime(Fixed64::from_raw(DT)));
+        fix.ready();
+        for _ in 0..10 { step(&mut fix); } // no target: the clock sits at the base interval
+        haste(&mut fix, 100); // the carry past the halved interval exceeds its windup
+        fix.spawn_units(IndexedBody::Creep, 1, 2, 1000);
+        // The old clock carried that excess into the windup and struck a tick after the cue; now the windup is whole.
+        let ticks = cue_to_strike(&mut fix, |_| {}).expect("the first attack strikes");
+        let whole = ((hasted(100).0.raw() + DT - 1) / DT) as u32;
+        assert!(ticks + 1 >= whole && ticks <= whole + 1, "struck {ticks} ticks after the cue, the windup is {whole} ticks");
+    }
+
+    #[test]
+    fn attack_speed_gained_in_the_windup_keeps_its_impact_tick() {
+        let mut plain = fixture();
+        plain.ready();
+        let mut buffed = fixture();
+        buffed.ready();
+        let a = cue_to_strike(&mut plain, |_| {});
+        let b = cue_to_strike(&mut buffed, |fix| haste(fix, 300));
+        assert!(a.is_some());
+        assert_eq!(a, b, "the impact tick is locked when the windup starts");
+    }
+
+    #[test]
+    fn attack_speed_gained_in_the_backswing_keeps_its_share_and_moves_the_next_windup() {
+        let mut fix = fixture();
+        fix.ready();
+        assert!(cue_to_strike(&mut fix, |_| {}).is_some());
+        for _ in 0..3 { step(&mut fix); }
+        fix.world.write_storage::<TAttack>().get_mut(fix.hero).unwrap().animation_timing.as_mut().unwrap().critical = true;
+        let before = progress(&fix);
+        haste(&mut fix, 150);
+        step(&mut fix);
+        let after = progress(&fix);
+        let backswing = hasted(150).1;
+        let one_tick = DT as f64 / backswing.raw() as f64;
+        assert!(after >= before && after - before <= one_tick * 1.5, "progress {before:.3} -> {after:.3}, one tick {one_tick:.3}");
+        let attack = *fix.world.read_storage::<TAttack>().get(fix.hero).unwrap();
+        assert!(attack.animation_timing.unwrap().critical, "the critical rides the rebuilt timing");
+        assert_eq!(attack.attack_phase, AttackSequencePhase::Backswing);
+        let mut next = None;
+        for _ in 0..100 { if let (Some(ms), _) = step(&mut fix) { next = Some(ms); break; } }
+        assert_eq!(next, Some(fixed_secs_to_ms(hasted(150).0)), "the next windup runs at the new speed");
     }
 }
