@@ -254,7 +254,7 @@ M.SIZE_RECORD_ONLY={Fh_MaedaKeiji_AttackHB=true,Fh_HondaTadakatsu_Idle10H2=true,
 -- A bow held undrawn in the picture's plane (flowhmr_prop_track.py --bow-in-plane; 稻姬 CastB 2026-11-24, B／巡檢核准):
 -- the bow hand parts the limbs, the tracker kept the upper one only and read half the chord as 56 degrees of lean toward
 -- the camera, so the game laid the bow flat during cast. Listed by clip only; the delivered bow clips track as before.
-M.BOW_IN_PLANE={Fh_Inahime_CastB=true,Fh_Inahime_Critical2B=true}
+M.BOW_IN_PLANE={Fh_Inahime_CastB=true}
 -- A painted bow's chord from its whole paint (flowhmr_prop_track.py --bow-paint-chord; 稻姬 IdleB2 2026-11-24, B／巡檢核准):
 -- the wide green upper limb went with the thick parts, the lower limb alone read 115 deg against the bow's 95 tip to tip,
 -- and the game leaned the bow 15-20 deg. Listed by clip only, apart from BOW_IN_PLANE (CastB's track stays as verified).
