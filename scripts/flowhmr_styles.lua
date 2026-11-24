@@ -68,9 +68,12 @@ M.GRIP={
 -- line within 16): half back, so both lie within 9-12 degrees (2026-11-11 巡檢).
 -- critical_2 -180 (2026-11-19 長槍): the tip measured at -104.4 passed the backward gate (|at|>100) by 4.4 degrees, so
 -- pole_turn turned the line, not the tip (+75.6) and the game's spear struck backward (HeroBodyFacesFront -175).
-M.POLE_TURN_TRIM={honda_tadakatsu={attack=-9,attack_2=-10,attack_3=-16,critical_2=-180,critical_3=49},
+-- 2026-11-24 長槍組（玉子放行）：起手髖部對齊 idle，idle→技能不再大轉身。本多 Rouse 起手 +118→−73.2、真田 FirstWarrior
+-- +83.6→−82.1、BraveWarriors +8.7→−82.2（idle −73.2／−82.2）。trim＝試跑的 face-turn 總值 −145／−127／−58.3 減現行 pole_turn
+-- 46.49／38.74／32.57。長槍組私人試跑在 land/spear-maeda/turnprio/runs/。
+M.POLE_TURN_TRIM={honda_tadakatsu={attack=-9,attack_2=-10,attack_3=-16,critical_2=-180,critical_3=49,ability_a07_rouse=-191.5},
   -- Sanada (2026-11-12, second batch): OmBodyFacingTests measured attack 22, attack_3 -30, critical_3 24 at contact.
-  sanada_yukimura={attack=-22,attack_3=30,critical_3=-24,cast=-168}}
+  sanada_yukimura={attack=-22,attack_3=30,critical_3=-24,cast=-168,ability_b06_first_warrior=-165.7,ability_b06_brave_warriors=-90.9}}
 -- The same for the other FlowHMR heroes (--face-turn on top of --face-strike): OmBodyFacingTests measures the strike at
 -- the game's contact on the hero's own skeleton, and on these variants it disagreed with the bake (+ turns the test's
 -- strike by the same degrees; 2026-11-12 巡檢, the variants were not checked before).
@@ -259,7 +262,8 @@ M.BOW_PAINT_CHORD={Fh_Inahime_IdleB2=true}
 -- The two-handed weapon eased in from the idle's line over the bake's start blend (flowhmr_ue_retarget.py hero_aim start_aim;
 -- katana-mocap 2026-11-24, 村上 CastJ5R 版本三，巡檢、玉子選定): key 2's axe sat 60 degrees off the idle's, 5.7 with it.
 -- Needs a bake with --start-pose and --start-blend; the idle's line comes from the shared retargeted idle. Listed by clip only.
-M.START_AIM_BLEND={Fh_MurakamiYoshikiyo_CastJ5R=true}
+-- 本多 Rouse（長槍組 2026-11-24，玉子放行）：起手轉成對齊 idle 之後，長槍從 idle 的線漸入。
+M.START_AIM_BLEND={Fh_MurakamiYoshikiyo_CastJ5R=true,Fh_HondaTadakatsu_Rouse=true}
 M.CAM_LEVEL={Fh_DateMasamune_IdleK2=true,Fh_DateMasamune_Idle6K=true,Fh_KojimaSadaoki_Idle10K2=true,Fh_KojimaSadaoki_IdleK=true,Fh_MurakamiYoshikiyo_Idle10K=true}
 -- 每隻手一把武器（openspec per-hand-weapon-mocap，巡檢 2026-11-24 濃姬雙槍、伊達刀槍）：列在這裡的片，另一隻手的武器
 -- （英雄武器 both_hands 的鏡像，或 offhand=true 的 set 武器）另外追蹤（顏色 key <片名>#l／#r）、重定向（weapon_aim_2）、
