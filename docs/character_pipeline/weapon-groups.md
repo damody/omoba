@@ -249,6 +249,13 @@
 - 找替代普攻（只改映射、不拍片，而且要和暴擊不同，因為暴擊在攻擊開始時判定，要看得出差別）：織田身上只有 Inward、Outward 和動畫庫的 Sword_Attack（11-12 已判定身體偏離正前方 40～108°）；`Mx_Sword_Slash` 在德川的錄影裡前搖一樣穿身；`Mx_Axe_Smash` 沒辦法驗；`Mx_Sword_Draw` 命中 0.9 秒，比 Inward 的 0.59 秒晚 0.31 秒。要把新的 Mixamo 片套到織田，需要不進版控的 `target/mixamo-input` 原始檔，這台機器上沒有。
 - 所以撤掉織田的刀（主 repo 4f1b7c89、omfue 8c8995f8），已知會穿身的畫面不留在 live。19 位近戰要等找到不穿身的共用普攻才掛刀；drawn_as 留著，到時直接用。
 - 同一次發現：德川的技能雷霆刃（`ability_a01_thunder_blade`）綁的是 `Mx_Sword_Slash`，11-20 的錄影（`target/fxgen/rd_b118/tokugawa_ieyasu`）在按下後約 14.6～15.3 秒刀身穿過軀幹；之後到約 16.9 秒還有一段刀朝後的姿勢，那支錄影沒有開動畫追蹤，判斷不了是技能收尾還是待機（疑似）。逐格 `target/flowhmr/land/katana-share/cmp/德川_雷霆刃_Mx_Sword_Slash_逐格_t14.3-17.0.jpg`。巡檢決定換片，候選依序是 `Fh_TokugawaIeyasu_CastT`、`Mx_Axe_Smash`；兩個都不合格就維持現狀、記為已知限制。
+- **已處理（11-24）**：雷霆刃改綁 `{'Fh_TokugawaIeyasu_CastT',false,nil,nil,0.3,0.6}`，也就是他平常施法同一段的推掌（主 repo fc60aae4、omfue 42c989d2）。這次的順序是先放回才驗證，巡檢指出順序相反；之後一律照「影子檔 → 驗證 → 玉子確認 → 放回」。開 OM_ANIM_TRACE 的實機錄影在 `target/flowhmr/land/katana-share/tok_after/tokugawa_ieyasu/`，逐格圖是 `cmp/德川_雷霆刃_CastT_改後逐格_t14.2-15.3.jpg`：
+  - trace 顯示播的是 CastT 0.3～0.6，停 0.3 秒後接普攻；刀一直在右胯前，沒有穿身。
+  - 推掌在切到 CastT 後約 0.25～0.3 秒推到底。
+  - 玉子四點確認通過；HBFF 的 HeroBodyFacesFront、NativeHeroEquipment 都是 Success（快照 `target/ue-run/c3bdeb918d864e2b`）。
+  - 舊錄影 15.3～16.9 秒那段是雷霆刃之後接的普攻（Attack3T → AttackT2 → Attack2T2），不是技能收尾。
+  - 已知差距（A，請巡檢決定，A 建議維持現狀）：打在目標身上的落雷和傷害數字是伺服器同一刻送出的，會比推掌推到底早約 0.25 秒；舊片差 0.54 秒，所以這次已經改善。
+  - 玉子另記一筆：從待機進到 CastT 中段只有 0.1 秒融合，動作偏快，但被雷霆刃的煙霧和閃電蓋住，看不出來。
 
 ## Move 片改綁前先量步幅（巡檢 2026-11-20）
 
