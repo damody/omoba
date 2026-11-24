@@ -773,6 +773,38 @@ def _dummy_zone():
     return _AXE_ZONE[0]
 
 
+def pistol_barrel(pts, H):
+    # A pistol's paint is one wide blob, barrel and grip together (濃姬 2026-11-24: 0.34-0.48 as wide as long, past the
+    # 0.25 a haft or blade passes): its line is the barrel, the longest straight run through it, not the blob's main axis
+    # (the grip pulls that toward the handle). The points along that run, or None.
+    c = pts.mean(0)
+    q = pts - c
+    band = max(3.0, 0.012 * H)
+    best = None
+    for th in range(0, 180, 2):
+        u = np.array([math.cos(math.radians(th)), math.sin(math.radians(th))])
+        n_ = np.array([-u[1], u[0]])
+        al, pe = q @ u, q @ n_
+        rows = np.round(pe / band).astype(int)
+        for r_ in np.unique(rows):
+            a_ = np.sort(al[rows == r_])
+            if len(a_) < 10:
+                continue
+            gaps = np.nonzero(np.diff(a_) > 4.0)[0]
+            starts = np.concatenate([[0], gaps + 1])
+            ends = np.concatenate([gaps, [len(a_) - 1]])
+            k_ = int(np.argmax(a_[ends] - a_[starts]))
+            run = float(a_[ends[k_]] - a_[starts[k_]])
+            if best is None or run > best[0]:
+                best = (run, u, n_, r_ * band, a_[starts[k_]], a_[ends[k_]])
+    if best is None or best[0] < 0.04 * H:
+        return None
+    run, u, n_, off, lo, hi = best
+    al, pe = q @ u, q @ n_
+    sel = (np.abs(pe - off) <= 1.5 * band) & (al >= lo - 2) & (al <= hi + 2)
+    return pts[sel] if int(sel.sum()) >= 20 else None
+
+
 def prop_line(f, grip=None):
     # An axe hero: only the dummy's resident wood is taken away, not an axe held still in the person's box (弓 2026-11-20,
     # 村上 Idle: its slanted haft stood 0.39 of the picture tall and was masked as a post, 9 frames without a line).
@@ -816,6 +848,18 @@ def prop_line(f, grip=None):
         length = float(proj.max() - proj.min())
         width = float(2.0 * s_[1] / math.sqrt(len(pts))) * 2.0 if len(pts) > 1 else 0.0
         # A bow is an arc and its grip holds a fist and the arrow's head: far wider than a straight haft.
+        if (PISTOL_CHECK and src_ == 'whole' and length >= 0.04 * H and 0.25 * length < width <= 0.6 * length
+                and float(np.median(sat[ys, xs])) >= 90):
+            bp_ = pistol_barrel(pts, H)
+            if bp_ is not None:
+                pts = bp_
+                c = pts.mean(0)
+                u, s_, vt = np.linalg.svd(pts - c, full_matrices=False)
+                axis = vt[0]
+                proj = (pts - c) @ axis
+                length = float(proj.max() - proj.min())
+                width = float(2.0 * s_[1] / math.sqrt(len(pts))) * 2.0 if len(pts) > 1 else 0.0
+                ys, xs = pts[:, 1].astype(int), pts[:, 0].astype(int)
         if length < 0.04 * H or width > (0.6 if KIND == 'bow' else 0.25) * length or float(np.median(sat[ys, xs])) < 90:
             # A tanto's two painted bands side by side make it 0.28-0.4 as wide as long (服部 HitJ5 70-91, hanging by the
             # thigh): kept aside, taken only where no piece passes as above, for the clips listed (SHORT_WIDE_CLIPS).
@@ -848,6 +892,9 @@ def prop_line(f, grip=None):
         bw_ = max(wh_, key=lambda p: p['len']) if wh_ else None
         use_whole = (KIND != 'bow' and bw_ is not None and bt_ is not None and bw_['bent'] * bw_['len'] >= 0.6 * k
                      and bw_['len'] >= 2.0 * bt_['len'] and abs(float(np.dot(bw_['axis'], bt_['axis']))) < math.cos(math.radians(12)))
+        # A pistol: the thin opening leaves slivers of it at most, so its whole painted blob (cut to the barrel above)
+        # counts as soon as it is the longer (濃姬 2026-11-24).
+        use_whole = use_whole or bool(PISTOL_CHECK and bw_ is not None and (bt_ is None or bw_['len'] >= bt_['len']))
         pieces = th_ + (wh_ if use_whole else [])
     if not pieces and wide_short:
         pieces = [p for p in wide_short if p['src'] == 'thin'] or wide_short
@@ -1042,6 +1089,8 @@ if track_path and os.path.isfile(track_path):
     GRIP_ROWS = t_.get('rows') if t_.get('schema') == 'omoba.flowhmr-prop-track.v2' else None
 else:
     GRIP_ROWS = None
+# A pistol's clip (濃姬's flintlocks, 伊達's gun set; not 雜賀's matchlock, GUN): its paint read as a barrel (pistol_barrel).
+PISTOL_CHECK = bool(track_path and os.path.isfile(track_path) and t_.get('kind') == 'gun' and not GUN)
 
 
 def src_wrists_px(k):
