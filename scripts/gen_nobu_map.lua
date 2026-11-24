@@ -1,7 +1,7 @@
 -- Original map data (history_nobu nobu.vmap) for the game-mode and UE lines: read-only, from the
 -- original checkout's Hammer map; no asset is copied and nothing of the original is executed.
 --
---   tools\lua\lua.exe scripts\gen_nobu_map.lua [--source C:\nobu\history_nobu] [--out DIR] [--heightmap DIR]
+--   tools\lua\lua.exe scripts\gen_nobu_map.lua [--source <history_nobu>] [--out DIR] [--heightmap DIR]
 --
 -- Writes DIR (default docs/character_pipeline/maps): nobu.lua (machine-readable, every entry with its
 -- source `<vmap>#<nodeID>`) and nobu.md (summary). --heightmap also writes UE landscape drafts
@@ -368,7 +368,7 @@ function M.write_heightmap(d, dir)
 end
 
 function M.main(argv)
-  local opts = { source = "C:/nobu/history_nobu", out = b.root .. "/docs/character_pipeline/maps" }
+  local opts = { out = b.root .. "/docs/character_pipeline/maps" }
   local i = 1
   while i <= #argv do
     local a = argv[i]
@@ -376,6 +376,8 @@ function M.main(argv)
     else error("unknown argument " .. a) end
     i = i + 1
   end
+  opts.source = opts.source or b.lib("platform").require_local_path("history_nobu_root", "OMOBA_HISTORY_NOBU_ROOT",
+    "The history_nobu checkout (--source)")
   local data = M.build((opts.source:gsub("\\", "/")))
   b.lib("path").mkdir_p(opts.out)
   local f = assert(io.open(opts.out .. "/nobu.lua", "wb")); f:write(M.render_lua(data)); f:close()

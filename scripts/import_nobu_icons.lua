@@ -182,7 +182,7 @@ function M.check(root)
 end
 
 function M.main(args)
-  local root, source_root, site_pics, check, ui = b.root, "C:/nobu/history_nobu", nil, false, nil
+  local root, source_root, site_pics, check, ui = b.root, nil, nil, false, nil
   local i = 1
   while i <= #args do
     local a = args[i]
@@ -196,7 +196,8 @@ function M.main(args)
   end
   if check then print(string.format("nobu icons: %d originals match the index", M.check(root))); return 0 end
   site_pics = (site_pics or (root .. "/" .. M.SITE_PICS)):gsub("\\", "/")
-  source_root = source_root:gsub("\\", "/")
+  source_root = (source_root or b.lib("platform").require_local_path("history_nobu_root", "OMOBA_HISTORY_NOBU_ROOT",
+    "The history_nobu checkout (--source)")):gsub("\\", "/")
   local supplement = require("site.source_supplement").open(source_root)
   assert(supplement.available, "original sources not found at " .. source_root)
   GEN_SOURCE_CATALOG_AS_MODULE = true

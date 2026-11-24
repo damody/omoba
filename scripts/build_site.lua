@@ -17,7 +17,7 @@
 --                  scripts/site/census_adapter.lua (tests, single documents).
 --   --out          output directory (default target/site); zh-TW/ and en/ are rebuilt.
 --   --previous     catalog JSON of the previous version; the patch notes compare against it.
---   --source-root  the pinned original (default C:/nobu/history_nobu) for icons and shop
+--   --source-root  the pinned original (default: history_nobu_root in omoba.local.toml) for icons and shop
 --                  categories; missing icons become a placeholder.
 -- The build writes catalog.json next to the pages and fails when any page check fails
 -- (scripts/site/check.lua).
@@ -196,7 +196,7 @@ function M.build(opts)
       '<body><a href="zh-TW/index.html">繁體中文</a> · <a href="en/index.html">English</a></body></html>\n' }), true, true)
     json.write(out .. '/catalog.json', catalog, true)
     if opts.icons ~= false then
-      local root = (opts.source_root or require('site.source_supplement').DEFAULT_ROOT):gsub('\\', '/')
+      local root = (opts.source_root or require('site.source_supplement').DEFAULT_ROOT or ''):gsub('\\', '/')
       local copied, seen = 0, {}
       local host = b.lib('host')
       -- img/ue holds only this build's HUD icons (an id whose art changed or left must not linger)

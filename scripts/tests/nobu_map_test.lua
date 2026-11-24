@@ -91,7 +91,7 @@ test('nobu_neutral_templates_cover_every_camp_unit', function()
 end)
 
 -- the original map, when the checkout is there
-local source = 'C:/nobu/history_nobu'
+local source = b.lib('platform').local_path('history_nobu_root', 'OMOBA_HISTORY_NOBU_ROOT') or ''
 local f = io.open(source .. '/content/dota_addons/nobu/maps/nobu.vmap', 'rb')
 if f then
   f:close()

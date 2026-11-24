@@ -6,7 +6,8 @@
 -- Every lookup returns nil when the original is missing and the page shows a placeholder.
 local M = {}
 
-M.DEFAULT_ROOT = "C:/nobu/history_nobu"
+-- The local history_nobu checkout: OMOBA_HISTORY_NOBU_ROOT or history_nobu_root in omoba.local.toml (nil when unset).
+M.DEFAULT_ROOT = require('_bootstrap').lib('platform').local_path('history_nobu_root', 'OMOBA_HISTORY_NOBU_ROOT')
 local GAME = "game/dota_addons/nobu"
 local CONTENT = "content/dota_addons/nobu"
 
@@ -58,7 +59,7 @@ local function exists(p) local f = io.open(p, "rb"); if f then f:close(); return
 
 function M.open(source_root)
   local lfs = require("lfs")
-  source_root = (source_root or M.DEFAULT_ROOT):gsub("\\", "/")
+  source_root = (source_root or M.DEFAULT_ROOT or ""):gsub("\\", "/")
   local S = { root = source_root, available = lfs.attributes(source_root .. "/" .. GAME, "mode") == "directory" }
   local textures, overrides, shop = {}, {}, {}
   local shop_order = {}
