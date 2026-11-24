@@ -419,6 +419,7 @@ FBX 匯出不是決定性的：同一份動作、同樣參數 bake 兩次，檔�
   - **land 只拿 build 鎖，不拿 live_match**（巡檢 2026-11-24，land_blend 在道三 HBFF 持鎖時寫進 live）：
     - 程式依據：scripts/land_to_live.lua 只呼叫 build_lock.acquire。
     - 已經啟動的局（HBFF、spotlight、split）不受影響：ue_run_snapshot 把 Binaries 複製一份，跑著的局只載入自己那份；land 改的是 live 原始碼，UBT 也是在 shadow 專案裡跑。
+    - 排隊中的局也一樣：split 在拿 live_match 之前就做好 source snapshot 和建置，之後排隊等鎖。等鎖期間 land 的改動不會生效，串跑的多局都沿用各自建置當下的 snapshot（巡檢 2026-11-24，A 服部 ib5：22:09 建置、22:13 land 攻擊計時、22:21 才開錄，錄到的是舊計時）。要驗 land 的改動，就要用 land 之後才建置的局，錄影前先確認 run-bin 的 omobab.exe 比 land commit 晚。
     - 會受影響的是 land 之後才開始的 build-only：先後順序由 build 鎖決定，有沒有包含 land 的改動要寫在 meta.txt（omfue HEAD；工作區有未 commit 的 live 改動時要另外註明）。
     - 所以 land 不必等錄影或 HBFF，也不要為了這個再包一層 live_match。
   - **綁定 land 之前，先用私人 HBFF 跑過一次**（巡檢 2026-11-24，道三 AttackD）：或至少量那支片 contact 格的出拳／出手朝向（--face-strike）。綁定 land 之後，整組 HBFF 都會檢查這位英雄，有一支沒過就擋住所有組的 gitlink。道三 AttackD 在 land 後才量到 contact 偏 −20°，用 --face-turn +20 重 bake 修正（omfue 7b491bf3），期間其他組的 HBFF 都被擋。
