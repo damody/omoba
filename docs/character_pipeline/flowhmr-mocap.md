@@ -319,9 +319,27 @@ tools\lua\lua.exe scripts\flowhmr_clip.lua add-to-game --hero honda_tadakatsu --
   - 起因：本多、真田的主 Idle bake 時轉了 −73.6°、−82.3°（`--face-turn`），變體（Idle6H、Idle10H2、Idle6Y、Idle10Y）沒有轉。實機互切時，0.3 秒內身體轉 70～80° 變成正面（長槍組發現，玉子看抽格確認）。4 支已移到 `target/flowhmr/未過驗收/`，退綁定後重 bake。
   - 規則：變體 bake 時，`--face-turn` 用和主 idle 相同的值；主 idle 沒轉，變體也不轉。頭尾融入主 idle 的起始姿勢（`--start-pose <主 idle>.npz@N`）不會自動帶上轉向，要另外給。
   - 交付前比對 baked json：主 idle 和變體的 `face_turn.turned_deg` 要相同，錄互切時身體朝向不能跳。
-  - B 用 baked json 掃描（11-24）：除了本多、真田，佐佐木（主 Idle 23.3°，變體沒有）、村上（主 Idle 22.5°，變體 50°）也不一致，由佐佐木組處理。德川、山縣的 facing 差 18～21°，但 face_turn 都沒有，由伊達組錄互切確認。
+  - 掃描（11-24）：face_turn 不一致的還有佐佐木（主 Idle 23.3°，變體沒有）、村上（主 Idle 22.5°，變體 50°）。巡檢改走修主 idle 朝向（佐佐木三個 idle 都用 −17.7°，村上主 idle 改 52.6°），變體不退。德川、山縣由伊達組錄互切確認。
+  - 朝向要以 HBFF 的 rows.csv（`OM_BODY_FACING_OUT`，hip、shoulder）為準，那是遊戲實際播出的朝向。baked json 的 `facing_deg` 是 SMPL 骨盆朝向，定義不同，不能拿來比。
+  - 根因：`scripts/flowhmr_hero_set.lua` 約第 620～640 行，非長柄英雄的 idle、hit、death 會自動加「攻擊、爆擊 face_strike 的平均轉角」。這個值只在第一次算，之後換攻擊片不會重算，idle_2、idle_3 也沒套。已列 B-todo。
+  - HBFF 檢查：idle、idle_2、idle_3 兩兩朝向差 >10° 判不過。idle 對出招起手的差先只印出、不判，已交付片中位數 29°、90% 65°。
 - **idle_3 不是自己循環**：idle_3 只播一次，頭尾各 30 格融入主 idle（例如島津融入 IdleS2@45）。提示詞仍要求最後回到首格，讓融入時的落差小一點。
 - **首例**：島津 Idle6S2。run 是 `rec_switch/run-20261124-121126`，混合 0.400 秒，錄到三輪。玉子判兩拳一直在柄上、只沿握把滑動，通過，交付。
+
+### 6.2 證明 baked FBX 沒變：比動畫曲線，不比 md5（巡檢 2026-11-24）
+
+FBX 匯出不是決定性的：同一份動作、同樣參數 bake 兩次，檔案大小相同（濃姬 AttackN 都是 573004 位元組），但約有 1.26 萬位元組不同，差在匯出時寫入的時間戳、ID 這類欄位。所以 md5 不能用來判斷 baked 有沒有變。以後所有「逐位元組不變」的回歸，遇到 fbx 都改用動畫曲線比對：
+
+```bat
+"<Blender 4.5>" -b --factory-startup --python scripts\flowhmr_fbx_anim_cmp.py -- BASE.fbx OTHER.fbx [OTHER2.fbx ...] [--tol 1e-6]
+```
+
+- Blender 路徑用 `omoba.local.toml` 的 `blender`（或 `OMOBA_BLENDER`）。
+- 工具做的事：把每個檔匯入空場景，逐條比對每條 fcurve 每個關鍵格的時間和數值。
+- 輸出：每個檔一行 `CMP … curves … missing … key_count_mismatch … keys … max_abs_diff … SAME|DIFF`。全部 SAME 才 exit 0。
+- 兩份檔各只有一個動作時，不比動作名稱。動作是照檔名命名的，同一片放在不同資料夾也能比。
+- baked json 另外比：除了 `source`、`out` 兩個路徑欄位，其他欄位都要相同。
+- 首例：濃姬 AttackN 共用 baked 被試跑暫時覆蓋，之後蓋回。火槍組私人重 bake 兩次，659 條曲線、24383 個關鍵格，最大差 0，證明共用檔就是原參數版本。工具改自火槍組的 `rebake_check/cmp_anim.py`。
 
 ## 7. 已知限制
 
