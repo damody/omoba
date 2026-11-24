@@ -315,6 +315,10 @@ tools\lua\lua.exe scripts\flowhmr_clip.lua add-to-game --hero honda_tadakatsu --
   5. 從錄影抽格（或做 contact sheet）給玉子看互切前後的手和武器。
      - 換算錄影格號：（switch 那行的時間 − `OM_SPOTLIGHT recording` 那行的時間）× 30。
      - 再用 `spotlight-frames-p1/frames.jsonl` 的 `t` 對準。
+- **錄影判定要排除死亡段的 trace**（巡檢 2026-11-24，A 查佐佐木 spotlight）：
+  - 技能展示腳本最後的死亡段，自動駕駛會每隔幾個 tick 對英雄下一次 MoveTo，讓他走到 DEATH_AT。英雄在路上自動出普攻，windup 才 2～3 個 tick 就被下一個 MoveTo 取消（例：inst 4294967355，tick 9451 開始 windup，9453 MoveTo，9455 已是 action=None）。
+  - 結果是約每 15 格 idle→attack→idle 一次，攻擊片只播到約 0.09 秒，actor_yaw 在移動方向和目標方向之間來回切，trace 第一格的 clip_hips 會跳成 96、−61、−129 這類值（佐佐木 run 的 frame 6926 以後）。
+  - 這是展示腳本造成的，不是片子的問題，正常對戰不會這樣連發；移動指令取消前搖也是遊戲的正常行為。判定 idle→attack 轉身、朝向跳動時，只看死亡段之前的出招（同一局 frame 4184、5450、5609 等沒有 MoveTo 插入，都正常）。
 - **idle_2、idle_3 的 bake 要繼承主 idle 的 face_turn**（巡檢 2026-11-24）：
   - 起因：本多、真田的主 Idle bake 時轉了 −73.6°、−82.3°（`--face-turn`），變體（Idle6H、Idle10H2、Idle6Y、Idle10Y）沒有轉。實機互切時，0.3 秒內身體轉 70～80° 變成正面（長槍組發現，玉子看抽格確認）。4 支已移到 `target/flowhmr/未過驗收/`，退綁定後重 bake。
   - 規則：變體 bake 時，`--face-turn` 用和主 idle 相同的值；主 idle 沒轉，變體也不轉。頭尾融入主 idle 的起始姿勢（`--start-pose <主 idle>.npz@N`）不會自動帶上轉向，要另外給。
