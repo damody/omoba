@@ -294,11 +294,24 @@ tools\lua\lua.exe scripts\flowhmr_clip.lua add-to-game --hero honda_tadakatsu --
 
 - **為什麼要錄**：前端站著不動 6 秒才播 idle_2，10 秒才播 idle_3（`OmAnimatedUnitActor.cpp` UpdateNativeIdleFidget）。播完回 idle。idle 和 idle_2／idle_3 之間的切換混合 0.4 秒（omfue 752712ca，原本 0.1 秒）。其他切換：攻擊接攻擊 0.2 秒，其餘 0.1 秒。一般的 spotlight 腳本會一直放招，站不到 6 秒，所以要另外寫腳本。
 - **錄法**（島津 Idle6S2 首例，佐佐木 session；範本在 `target/flowhmr/land/jmgrok/shimazu/rec_switch/`）：
-  1. 寫一份私人 spotlight 腳本（`spotlight-script.json`）。`slots` 放兩段 `kind="passive"`、`holds_still=true`，`timing.passive=30`，英雄原地站 30 秒以上，互切至少看得到兩輪。`id` 借該英雄任意兩個技能 id，不會真的施放。
-  2. 用 `run_moba_split_local.lua --recipe scripts/lua_data/moba_hero_spotlight.lua --hero 1=<hero> --autopilot spotlight --spotlight-script <腳本> --resolution 1920x1080 --max-seconds 300 --wait-live-lock 3600 --output <run 目錄>` 錄，並設 `OM_ANIM_TRACE=1`。
-  3. 鎖的順序照錄影規則：split 自己拿 `live_match`；`owner.json` 指向本 run 之後才建 `target/flowhmr/BUILD_PAUSE`；log 出現 `OM_SPOTLIGHT stopped` 就刪掉 BUILD_PAUSE。範本的 `rec.sh` 已經照這個順序寫好。
+  1. 寫一份私人 spotlight 腳本（`spotlight-script.json`）：
+     - `hero` 填英雄 id。
+     - `slots` 放兩格 `kind="passive"`、`holds_still=true`。`slot` 填該英雄的技能格號，兩格要不同：第一格建議用英雄自己的被動，第二格隨便借一個技能格號，不會真的施放。
+     - `timing.passive=30`，上限就是 30，兩格合計 60 秒。島津站著時約每 24.5 秒走一輪 idle→idle_2→idle→idle_3→idle，60 秒內至少有兩次完整的 idle_2 進出。
+  2. 錄影指令：
+     - `run_moba_split_local.lua --recipe scripts/lua_data/moba_hero_spotlight.lua --hero 1=<hero> --autopilot spotlight --spotlight-script <腳本> --resolution 1920x1080 --max-seconds 300 --port <不和 57061～57070 重疊，例如 57230> --output <run 目錄> --ue-root <UE 根目錄> --wait-live-lock 3600`。
+     - 設環境變數 `OM_ANIM_TRACE=1`，trace 會印 switch、blend_from、pose。
+     - `--max-seconds` 不能太短：載入畫面約 40 秒，加上預載。用 120 時，錄影還沒開始時間就到了。
+  3. 鎖的順序照錄影規則：
+     - split 自己拿 `live_match`。
+     - 開局後輪詢 `target/locks/live_match/owner.json`，確定是這個 run 之後才建 `target/flowhmr/BUILD_PAUSE`。
+     - ue-p1.log 出現 `OM_SPOTLIGHT stopped` 就刪掉 BUILD_PAUSE；`live_match` 讓程式結束時自己放。
+     - 範本的 `rec.sh` 已經照這個順序寫好。
   4. 用 trace 確認混合時間：ue-p1.log 裡 `OM_ANIM_TRACE switch <英雄> idle -> idle_2` 的下一行 `blend_from` 要是 `seconds=0.400`。
   5. 從錄影抽格（或做 contact sheet）給玉子看互切前後的手和武器。
+     - 換算錄影格號：（switch 那行的時間 − `OM_SPOTLIGHT recording` 那行的時間）× 30。
+     - 再用 `spotlight-frames-p1/frames.jsonl` 的 `t` 對準。
+- **idle_3 不是自己循環**：idle_3 只播一次，頭尾各 30 格融入主 idle（例如島津融入 IdleS2@45）。提示詞仍要求最後回到首格，讓融入時的落差小一點。
 - **首例**：島津 Idle6S2。run 是 `rec_switch/run-20261124-121126`，混合 0.400 秒，錄到三輪。玉子判兩拳一直在柄上、只沿握把滑動，通過，交付。
 
 ## 7. 已知限制
