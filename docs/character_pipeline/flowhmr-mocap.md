@@ -367,6 +367,14 @@ FBX 匯出不是決定性的：同一份動作、同樣參數 bake 兩次，檔�
 - 試跑照常輸出到 `land/` 下自己的私人資料夾，不碰共用檔（見 6.2 節）。
 - 只有巡檢派的正式重新烘焙可以直接寫共用位置（後面的 retarget、diag、檢查、並排影片都寫死讀共用的 baked／retargeted）。寫之前備份 baked、rigs/clips、retargeted、diag、prop 這幾類；新舊比完之前不放進遊戲；新版比較差就從備份還原，baked 用 `flowhmr_fbx_anim_cmp.py` 確認 SAME、baked json 除 `source`、`out` 外完全相同，再回報。首例：雜賀 Cast 拿掉 face_strike 重新烘焙（B 2026-11-24）。
 
+### 6.4 攻擊、暴擊的朝向格是 contact，不是 retime impact（巡檢 2026-11-24）
+
+- 有 retime 的攻擊、暴擊，`--face-frame` 刻意設在 retime impact＋0.2 秒（`flowhmr_hero_set.lua` 的 contact，對應遊戲的 MeleeHitAfterWindupSeconds）。遊戲在這一格判定命中，HBFF（OmBodyFacingTests）也在這一格檢查朝向。所以 face-frame 比 retime impact 晚 6 格（30 fps）是正常的，不是錯。技能（ability）用 retime impact 本身。長柄英雄不移 face-frame（pole_turn 之後另外量 contact 的槍尖）。
+- `--face-ramp`（漸進轉角）在 face-frame 前 3 格轉完。遊戲命中那一格一定已經轉完，但 retime impact 那格（揮擊最快）可能還差幾度。
+- **近戰以 contact 為準**：12 支開了 `--face-ramp` 的片，impact 格還差 0.6～18.6°；其中唯一在遊戲裡的阿市 CriticalQ2R 差 11.8°。玉子看並排：第 21～27 格是雙手高舉的蓄力頂點，還沒往前出手；往前推出是第 29～33 格，那時已轉完、方向對著前方，看不出打偏。結案，不排修。
+- 例外：某支片的 impact 格正好是手或刀伸到最前面、而且 impact 格殘差超過 15°，再個別把轉完的時間點改到 impact 前。
+- 槍、弓在 retime impact 就放手（開槍、放箭），轉完的時間點以 impact 為準（雜賀 Attack3：開槍在 retime-key 第 61 格，face-frame 第 67 格）。
+
 ## 7. 已知限制
 
 - 上游只在 Linux 驗證過。Windows 上目前只確認能安裝和匯入，完整推論還沒跑。
