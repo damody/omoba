@@ -290,6 +290,7 @@ M.FACE_RAMP_START={
   Fh_SanadaYukimura_Attack3={start=-82.4},
   Fh_SasakiKojiro_DreamMist={start=-17.4},
   Fh_TokugawaIeyasu_CastT={start=46.4},
+  Fh_YamagataMasakage_CriticalT2={start=-0.7},
 }
 M.CAM_LEVEL={Fh_DateMasamune_IdleK2=true,Fh_DateMasamune_Idle6K=true,Fh_KojimaSadaoki_Idle10K2=true,Fh_KojimaSadaoki_IdleK=true,Fh_MurakamiYoshikiyo_Idle10K=true}
 -- 每隻手一把武器（openspec per-hand-weapon-mocap，巡檢 2026-11-24 濃姬雙槍、伊達刀槍）：列在這裡的片，另一隻手的武器
