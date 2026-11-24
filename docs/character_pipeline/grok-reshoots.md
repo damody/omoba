@@ -746,6 +746,8 @@ AttackM2 試動補（不用 Grok）：face-weapon 因原片兩手相距 101 cm �
 | 12 | 11-24 22:48 | Fh_Inahime_CritTurnB（第 2 次，最後一次；keyframe 0.33 扭身、0.67 正面拉滿、1.0 放箭後） | 3 | 不合格：0.33～0.58 秒扭身，0.83～1.5 秒擺出「放箭後」姿勢但手上沒箭、沒放過箭，1.58～2.08 秒才拉弦，約 2.1 秒放箭；可見段 1.28～2.1 秒，扭身看不到。costUsdTicks 243011600（三張 keyframe 約 2.2 倍）。列待重拍，片子留著（巡檢可能用第 1 次的片救） |
 | 13 | 11-24 22:49 | Fh_Inahime_CritKyudoB（第 2 次，最後一次；keyframe 0.33 高舉、0.67 拉滿、1.0 放箭後） | 3 | 不合格：0.25～0.6 秒高舉，0.75～1.25 秒先擺出空手的「放箭後」姿勢，1.25～1.8 秒才搭箭拉滿，約 1.85 秒放箭；可見段 1.03～1.85 秒，高舉看不到。costUsdTicks 138332400。列待重拍，片子留著 |
 
+稻姬暴擊結果（巡檢 11-24）：改 critical_start 救片不行，前端把 [start, impact] 縮進伺服器前搖播（OmAnimatedUnitActor.cpp:1047），start 改 0 等於再加速 1.64 倍，超過上限。KyudoB、TurnB 列待重拍；四支片 mv -n 到 `target/flowhmr/未過驗收/`（第 1 次「放箭太晚，特徵段落在可見前搖外」，第 2 次「放箭後 keyframe 被當姿勢擺，放箭延到 1.85／2.1 秒」）。稻姬暴擊目前可用只有 DownB（第 2 次），追蹤卡在黃箭色相落進 green（交 B 查）。
+
 免費候選（不用 Grok）：稻姬 Fh_Inahime_CriticalB（IdleB 第 1 次射箭）：IdleB 的箭和弓同色，追蹤把箭當弓線，8～13/17，放棄。Fh_Inahime_Critical2B（CastB 原片第 88～108 格，巡檢判例 6.4 55999a69）：in-plane 14/14 PASS，但起手是結印後兩臂前伸、不是 idle，待巡檢判。
 
 reference_to_video 試拍結論（巡檢 2026-11-24）：時間軸會照提示詞做（DownB 1.45 秒放箭、2.2 秒回站姿，最後一格釘回參考圖有效）；session token 費用和 image_to_video 幾乎相同（102319600 對 104930800 ticks），影片工具本身的費用 usage 看不到。畫面比例要和參考圖一致：16:9 輸出 4:3 參考圖會放大人物、切掉弓梢；grok_video 606c51df 起預設讀第一格的比例。使用者確認帳單前，只用在已核准的名額：DownB、TurnB，以及待重拍的 SkyT、LowT、PowerT。
