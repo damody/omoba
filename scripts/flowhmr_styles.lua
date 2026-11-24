@@ -226,7 +226,8 @@ M.START_BLEND={sasaki_kojiro={attack=false,critical_3=false,swallow_nest=false},
   -- 2026-11-21 村上 HitJ5（斧組即夢 v3）：照小島 HitJ5 不融入 Idle（bake 不加 --start-pose）。
   kojima_sadaoki={ability_b27_mighty_strike=false,hit=false},murakami_yoshikiyo={attack=false,ability_b29_quake_axe=false,hit=false},
   saika_magoichi={attack=false,attack_2=false,attack_3=false,critical=false,critical_2=false,ability_b01_saika_corps=false},
-  sanada_yukimura={attack_3=false,critical_3=false},tamako={attack=false}}
+  -- 2026-11-24 真田 Attack3 正式重 bake 補 --start-pose idle@130 --start-blend 8（玉子放行）：attack_3 不再列 false。
+  sanada_yukimura={critical_3=false},tamako={attack=false}}
 -- Clips whose prop track fits the camera with physical bounds (flowhmr_prop_track.py --constrained-camera: 0.45-1.15 of the
 -- person's height above the floor). By clip, never for one already accepted (巡檢 2026-11-18: refitted so, 11 of 23 accepted
 -- clips' weapons moved past 3 degrees and 3 turned end over end). 本多 Attack3's unbounded camera stood 0.62 m under the
@@ -292,6 +293,8 @@ M.FACE_RAMP_START={
   Fh_SaitoDosan_CriticalD={start=-3,['end']='impact'},
   Fh_SanadaYukimura_Attack2={start=-82.4},
   Fh_SanadaYukimura_Attack3={start=-82.4},
+  -- 2026-11-24 長槍組 c3long（玉子選定）：--face-ramp-end-back 0。
+  Fh_SanadaYukimura_Critical2Y={start=-82.2,['end']='contact',end_back=0},
   Fh_SasakiKojiro_DreamMist={start=-17.4},
   Fh_TokugawaIeyasu_CastT={start=46.4},
   Fh_YamagataMasakage_CriticalT2={start=-0.7},
@@ -307,10 +310,12 @@ M.CAM_CONSTRAINED={Fh_ShimazuYoshihiro_Idle10S2=true,Fh_ShimazuYoshihiro_Idle6S2
 -- before the arm was all the way out (巡檢 sent it back). 0-52 ends on the open hand held out.
 -- 2026-11-21 村上 CastJ5R（斧組重拍，修法 A）：自動裁切只留 42～64，推掌在 60～80 會被切掉；取 45～95。
 M.SLOT_WINDOW={saika_magoichi={critical={first=50,last=150},critical_2={first=22,last=82},critical_3={first=33,last=93}},sasaki_kojiro={cast={first=0,last=52}},
-  murakami_yoshikiyo={cast={first=45,last=95}}}
+  -- 2026-11-24 真田 Critical2Y（長槍組 c3long）：從站姿切 46～138，自動裁切會把 46～64 的蓄力切掉（NO_TRIM 同）。
+  murakami_yoshikiyo={cast={first=45,last=95}},sanada_yukimura={critical_2={first=46,last=138}}}
 -- No trim in the slot's window (flowhmr_hero_set.lua bake_args): the three shots of 雜賀 R barely move.
 -- 2026-11-21 雜賀 attack_2 即夢重拍：自動裁切會裁掉開槍格。
-M.NO_TRIM={saika_magoichi={stage_volley=true,attack_2=true,critical_2=true,critical_3=true},sasaki_kojiro={cast=true},murakami_yoshikiyo={cast=true}}
+M.NO_TRIM={saika_magoichi={stage_volley=true,attack_2=true,critical_2=true,critical_3=true},sasaki_kojiro={cast=true},murakami_yoshikiyo={cast=true},
+  sanada_yukimura={critical_2=true}}
 -- The capture frame (30 fps) where the person lets go of the weapon, by clip (flowhmr_clip.lua retarget weapon_drop_keys):
 -- from there the hero's arms follow the person's instead of the grip. 雜賀 Death (r1 重拍): the left hand lets go at 21 (LEFT_RELEASE),
 -- the right one holds the gun till it falls at 27 (火槍 session 2026-11-18: the kneel kept both hands on it).
@@ -392,7 +397,8 @@ M.STRIKE_FRAME={
     stage_volley=97.5},
   tamako={attack=81},
   -- 2026-11-18 真田 Attack3 換手重拍（長槍 session）：槍頭劈到木人樁頂是 30fps 第 91 格；手速選到收槍的 132.5，只留了 112-155。
-  sanada_yukimura={attack_3=91},
+  -- 2026-11-24 真田 Critical2Y（長槍組 c3long）：砸地是第 80 格；手速選到收槍的 95.5。
+  sanada_yukimura={attack_3=91,critical_2=80},
 }
 -- A bow capture that only draws (2026-11-16 巡檢：玉子原片拉滿弓後一直停著，使用者要的是「射弓箭」): after the full draw
 -- at this capture frame scripts/flowhmr_synth_release.py appends a release (string hand snaps open and back, the bow dips)
