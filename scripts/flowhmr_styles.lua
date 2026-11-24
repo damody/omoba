@@ -252,6 +252,10 @@ M.SIZE_RECORD_ONLY={Fh_MaedaKeiji_AttackHB=true,Fh_HondaTadakatsu_Idle10H2=true,
 -- the bow hand parts the limbs, the tracker kept the upper one only and read half the chord as 56 degrees of lean toward
 -- the camera, so the game laid the bow flat during cast. Listed by clip only; the delivered bow clips track as before.
 M.BOW_IN_PLANE={Fh_Inahime_CastB=true}
+-- The two-handed weapon eased in from the idle's line over the bake's start blend (flowhmr_ue_retarget.py hero_aim start_aim;
+-- katana-mocap 2026-11-24, 村上 CastJ5R 版本三，巡檢、玉子選定): key 2's axe sat 60 degrees off the idle's, 5.7 with it.
+-- Needs a bake with --start-pose and --start-blend; the idle's line comes from the shared retargeted idle. Listed by clip only.
+M.START_AIM_BLEND={Fh_MurakamiYoshikiyo_CastJ5R=true}
 M.CAM_LEVEL={Fh_DateMasamune_IdleK2=true,Fh_DateMasamune_Idle6K=true,Fh_KojimaSadaoki_Idle10K2=true,Fh_KojimaSadaoki_IdleK=true,Fh_MurakamiYoshikiyo_Idle10K=true}
 -- 每隻手一把武器（openspec per-hand-weapon-mocap，巡檢 2026-11-24 濃姬雙槍、伊達刀槍）：列在這裡的片，另一隻手的武器
 -- （英雄武器 both_hands 的鏡像，或 offhand=true 的 set 武器）另外追蹤（顏色 key <片名>#l／#r）、重定向（weapon_aim_2）、

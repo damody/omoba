@@ -100,6 +100,9 @@ parser.add_argument('--face-ramp-from', type=float, default=0.0,
                     help='with --face-ramp-start: the clip second the game starts the slot at (critical_start, cast_start; '
                          'OmAnimatedUnitActor SetPosition(StartSeconds)). The hips are DEGREES there and the turn runs from '
                          'that frame; the frames before it, which the game never plays, keep that facing (B 2026-11-24)')
+parser.add_argument('--face-ramp-end-back', type=int, default=3,
+                    help='with --face-ramp-start: how many frames before the end frame (--face-ramp-end) the turn is full; '
+                         '0 runs it on to that frame (katana-mocap 2026-11-24, 村上 CastJ5R 版本三，巡檢核准). Default 3.')
 parser.add_argument('--face-ramp-end', choices=('contact', 'impact'), default='contact',
                     help='with --face-ramp-start: where the turn is full, 3 frames before the --face-frame (contact: the '
                          "game's hit, impact + 0.2 s for attacks and criticals; melee) or before the retime's impact when that "
@@ -714,7 +717,8 @@ if args.face_ramp_start is not None and args.face_frame is not None:
     hit_k = face_at
     if retime_report and args.face_ramp_end == 'impact':
         hit_k = min(hit_k, int(round(retime_report['impact_s'] * FPS)) - first)
-    end_k = max(0, hit_k - 3)
+    assert args.face_ramp_end_back >= 0, '--face-ramp-end-back takes 0 or more frames'
+    end_k = max(0, hit_k - args.face_ramp_end_back)
     RAMP = {'from': k0, 'to': end_k} if end_k > k0 else None
     peak = 1.5 * abs(delta_deg) * FPS / (end_k - k0) if end_k > k0 else None
     if not RAMP:
@@ -723,6 +727,8 @@ if args.face_ramp_start is not None and args.face_frame is not None:
         bake_pass(None)
     ramp_report = {'turned_deg': round(delta_deg, 1), 'from_frame': k0, 'to_frame': end_k, 'start_hips_deg': args.face_ramp_start, 'from_s': args.face_ramp_from, 'hit_frame': hit_k, 'end': args.face_ramp_end, 'share': args.face_ramp_share,
                    'seconds': round((end_k - k0) / FPS, 3), 'peak_deg_per_s': round(peak, 1) if peak else None}
+    if args.face_ramp_end_back != 3:
+        ramp_report['end_back'] = args.face_ramp_end_back
     print(f'OM_FLOWHMR face ramp start: hips {args.face_ramp_start:+.0f} deg at frame {k0}, {delta_deg:+.0f} deg '
           f'over frames {k0}-{end_k} (peak {peak if peak else 0:.0f} deg/s)')
 elif args.face_ramp > 0 and args.face_frame is not None and abs(facing - facing_hips) > 1e-6:

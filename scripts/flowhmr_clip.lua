@@ -299,7 +299,7 @@ function steps.bake(name)
   local bake_dir=trial_dir(trial_env('OM_TRIAL_BAKED'),p.join(WORK,'baked'),'bake')
   local out=p.join(bake_dir,name..'.fbx');p.mkdir_p(p.parent(out))
   local args={'--library',LIBRARY,'--motion',motion,'--out',out,'--report',p.join(bake_dir,name..'.json')}
-  for _,key in ipairs({'--face','--face-frame','--root-motion','--first','--last','--ratio','--loop-min','--loop-max','--blend','--hold','--trim-level','--hand','--speed','--settle','--smooth','--start-pose','--start-blend','--retime','--retime-windup','--retime-key','--face-turn','--face-strike','--face-ramp','--face-ramp-start','--face-ramp-share','--face-ramp-end','--face-ramp-from'})do
+  for _,key in ipairs({'--face','--face-frame','--root-motion','--first','--last','--ratio','--loop-min','--loop-max','--blend','--hold','--trim-level','--hand','--speed','--settle','--smooth','--start-pose','--start-blend','--retime','--retime-windup','--retime-key','--face-turn','--face-strike','--face-ramp','--face-ramp-start','--face-ramp-share','--face-ramp-end','--face-ramp-from','--face-ramp-end-back'})do
     if options[key]then args[#args+1]=key;args[#args+1]=options[key]end
   end
   for _,flag in ipairs({'--loop','--trim','--ground','--face-weapon'})do if options[flag]then args[#args+1]=flag end end
@@ -715,6 +715,24 @@ function steps.retarget(name)
   if plan.weapon and(styles_.REACH_ON or{})[name]then plan.two_hand_reach_match=true end
   -- Clips whose weapon axis is smoothed more than once (styles.SMOOTH_PASSES; flowhmr_ue_retarget.py smooth_dirs).
   if plan.weapon and(styles_.SMOOTH_PASSES or{})[name]then plan.smooth_passes=styles_.SMOOTH_PASSES[name]end
+  -- The weapon eased in from the idle's over the bake's start blend (styles.START_AIM_BLEND; flowhmr_ue_retarget.py
+  -- hero_aim; katana-mocap 2026-11-24, 村上 CastJ5R 版本三，巡檢核准): the idle's two-handed line at the start pose, from
+  -- the game's idle (shared baked/retargeted, not a trial's), and the blend's length from this clip's bake report.
+  if plan.weapon and(styles_.START_AIM_BLEND or{})[name]then
+    local st=report.start
+    assert(type(st)=='table'and st~=j.null and st.pose and st.frames,name..': START_AIM_BLEND needs a bake with --start-pose and --start-blend')
+    local npz,at=tostring(st.pose):match('^(.-)@(%d+)$')
+    assert(npz,name..': START_AIM_BLEND: the start pose '..tostring(st.pose)..' is not <npz>@<frame>')
+    local idle=assert(npz:match("([^/\\]+)%.npz$"),name..': START_AIM_BLEND: no clip name in '..npz)
+    local idle_report=j.read(p.join(WORK,'baked',idle..'.json'))
+    assert((idle_report.speed==nil or idle_report.speed==j.null)and(idle_report.retime==nil or idle_report.retime==j.null),name..': START_AIM_BLEND: '..idle..' is retimed, its keys are not capture frames')
+    local idle_rt=j.read(p.join(WORK,'retargeted',idle..'-'..hero..'.json'))
+    local lines=assert(idle_rt.two_hand_lines_final or idle_rt.two_hand_lines,name..': START_AIM_BLEND: '..idle..' has no two-handed line')
+    local key=math.tointeger(tonumber(at))-idle_report.first
+    local line=assert(lines[key+1],name..': START_AIM_BLEND: '..idle..' has no key '..key)
+    plan.start_aim={line=line,frames=st.frames}
+    print(('flowhmr retarget: start aim from %s key %d (%.5f,%.5f,%.5f) over %d frames'):format(idle,key,line[1],line[2],line[3],st.frames))
+  end
   -- One-handed weapon_aim's wrist share by clip (styles.AIM_ARM: 'split50'; flowhmr_ue_retarget.py aim_arm), else 'elbow'.
   if plan.weapon and(styles_.AIM_ARM or{})[name]then plan.aim_arm=styles_.AIM_ARM[name]end
   -- Clips whose left wrist takes the person's reach and left elbow the person's side (styles.LEFT_WRIST_FIT).

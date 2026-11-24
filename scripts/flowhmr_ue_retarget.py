@@ -717,6 +717,14 @@ def hero_aim(anim, aim):
     # 長槍 session 2026-11-17 (本多 Attack2: the line swung 155 degrees while the person never turned): the hero's own
     # shoulder line and hip line per key, as yaw degrees in component space, to tell a turning hero from a twisting one.
     dbg = result['hero_aim_yaw_deg'] = {'shoulders': [], 'hips': []}
+    # The weapon eased in from the idle's over the bake's start blend (styles.START_AIM_BLEND, flowhmr_clip.lua start_aim;
+    # katana-mocap 2026-11-24, 村上 CastJ5R 版本三，巡檢核准): the idle's line at the start pose (component space) is put on
+    # key 0's torso, then carried on each key's torso, so it turns with the start; slerped to the measured axis by
+    # 1-smoothstep(i/n), the curve of the body's start blend. Off for any clip not listed.
+    sa = plan.get('start_aim') or None
+    sa_line = v_norm(tuple(float(v) for v in sa['line'])) if sa else None
+    sa_n = int(sa['frames']) if sa else 0
+    sa_loc = None
     for i in range(keys):
         pose = unreal.AnimPoseExtensions.get_anim_pose_at_time(anim, length * i / max(1, keys - 1), unreal.AnimPoseEvaluationOptions())
         get = lambda b: tup_v(unreal.AnimPoseExtensions.get_bone_pose(pose, b, unreal.AnimPoseSpaces.WORLD).translation)
@@ -742,6 +750,12 @@ def hero_aim(anim, aim):
                 zl = (0.0, 0.0, 1.0)
                 fl = v_cross(rl, zl)
                 want = v_norm(v_add(v_add(v_mul(rl, hd[j][0]), v_mul(zl, hd[j][1])), v_mul(fl, hd[j][2])))
+        if sa_line and i < sa_n:
+            if sa_loc is None:
+                sa_loc = (v_dot(sa_line, right), v_dot(sa_line, up), v_dot(sa_line, fwd))
+            li = v_norm(v_add(v_add(v_mul(right, sa_loc[0]), v_mul(up, sa_loc[1])), v_mul(fwd, sa_loc[2])))
+            tt = i / sa_n
+            want = v_slerp(li, want, tt * tt * (3 - 2 * tt))
         out.append(want)
     # 使用者 2026-11-18「武器的動補要平滑一點」: smoothed in time like weapon_aim's axis (at most SMOOTH_CAP_DEG off).
     sm = smooth_dirs_passes(out, bool(plan.get('loop')), plan.get('smooth_passes'))
