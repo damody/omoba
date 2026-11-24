@@ -282,6 +282,25 @@ tools\lua\lua.exe scripts\flowhmr_clip.lua add-to-game --hero honda_tadakatsu --
 3. 依 `docs/plans/2026-10-24-omfue-month-mvp/unreal-art-guide.md` 把 clip 綁到英雄的動畫槽，再用 Editor 預覽確認。
 4. 如果動作要用在技能上，還要決定接觸幀（mixamo_clips 的第 6 欄），並視需要限制身體轉角。FlowHMR 這邊用 bake 報告 `qc` 的 `suggest_impact_s`／`suggest_contact_s`（第 9 節）當起點，並用 `--face-frame` 讓接觸幀的骨盆與胸口對齊正面（`OmBodyFacingTests` 容許各 16°）。
 
+### 6.1 idle_2／idle_3 交付前要錄遊戲內互切（巡檢 2026-11-24）
+
+每位英雄交付 idle_2、idle_3 前，都要錄一段遊戲內 idle↔idle_2／idle_3 的互切影片，由玉子目視確認。看三件事：
+
+- 切換時兩手和武器沒有跳位。
+- 握柄的手只沿握把滑動，不穿過武器。
+- 頭尾接回 idle 時沒有明顯急動。
+
+錄影結果和 run 目錄寫進 grok-reshoots.md 該英雄的那一列。
+
+- **為什麼要錄**：前端站著不動 6 秒才播 idle_2，10 秒才播 idle_3（`OmAnimatedUnitActor.cpp` UpdateNativeIdleFidget）。播完回 idle。idle 和 idle_2／idle_3 之間的切換混合 0.4 秒（omfue 752712ca，原本 0.1 秒）。其他切換：攻擊接攻擊 0.2 秒，其餘 0.1 秒。一般的 spotlight 腳本會一直放招，站不到 6 秒，所以要另外寫腳本。
+- **錄法**（島津 Idle6S2 首例，佐佐木 session；範本在 `target/flowhmr/land/jmgrok/shimazu/rec_switch/`）：
+  1. 寫一份私人 spotlight 腳本（`spotlight-script.json`）。`slots` 放兩段 `kind="passive"`、`holds_still=true`，`timing.passive=30`，英雄原地站 30 秒以上，互切至少看得到兩輪。`id` 借該英雄任意兩個技能 id，不會真的施放。
+  2. 用 `run_moba_split_local.lua --recipe scripts/lua_data/moba_hero_spotlight.lua --hero 1=<hero> --autopilot spotlight --spotlight-script <腳本> --resolution 1920x1080 --max-seconds 300 --wait-live-lock 3600 --output <run 目錄>` 錄，並設 `OM_ANIM_TRACE=1`。
+  3. 鎖的順序照錄影規則：split 自己拿 `live_match`；`owner.json` 指向本 run 之後才建 `target/flowhmr/BUILD_PAUSE`；log 出現 `OM_SPOTLIGHT stopped` 就刪掉 BUILD_PAUSE。範本的 `rec.sh` 已經照這個順序寫好。
+  4. 用 trace 確認混合時間：ue-p1.log 裡 `OM_ANIM_TRACE switch <英雄> idle -> idle_2` 的下一行 `blend_from` 要是 `seconds=0.400`。
+  5. 從錄影抽格（或做 contact sheet）給玉子看互切前後的手和武器。
+- **首例**：島津 Idle6S2。run 是 `rec_switch/run-20261124-121126`，混合 0.400 秒，錄到三輪。玉子判兩拳一直在柄上、只沿握把滑動，通過，交付。
+
 ## 7. 已知限制
 
 - 上游只在 Linux 驗證過。Windows 上目前只確認能安裝和匯入，完整推論還沒跑。
