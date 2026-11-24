@@ -661,6 +661,16 @@ AttackM2 試動補（不用 Grok）：face-weapon 因原片兩手相距 101 cm �
 |---|---|---|---|---|
 | 1 | 11-24 08:14 | Fh_OkumaTomohide_IdleO（idle） | 6 | 全程正側面；相機 CONSTRAIN 加 CAM_CONSTRAINED（ca567964）；武器 40/40、最大 2.0°，身體不合格 40 格（左前臂）；開左腕貼合後左肘對上，但左上臂、前臂畫面方向固定偏約 23°，仍 34 格不合格；玉子不放行，可能是狼皮斗篷遮住左臂 |
 
+### 本多忠勝 idle_2、idle_3（巡檢 11-24：長槍組做本多發呆 idle，6 秒與 10 秒可循環，符合沉穩豪邁的個性；每槽最多 2 次，先試 1 支；Grok 每支送前等 B ok）
+
+參考圖用本多已交付 Fh_HondaTadakatsu_Idle 原片第一格（灰衣男子、綠桿洋紅槍尖、3/4 側面跨步架式），頭尾融回 idle（start-pose Idle.npz@122，遊戲 idle 迴圈 122–186 的首格）。提示詞與參考圖在 `target/flowhmr/land/jmgrok/honda/`。
+
+| # | 時間 | 片名 | 秒 | 結果 |
+|---|---|---|---|---|
+| 1 | 11-24 09:55 | Fh_HondaTadakatsu_Idle6H（idle_2：挺胸深呼吸、轉頭望遠方、吐氣、轉脖子，最後回到首格） | 6 | 雙腳全程原地、握距和槍穩、挺胸；中段臉短暫轉向鏡頭。動補：抖動第 52 格 4.19° 超過上限，加 SMOOTH_PASSES=3（本多 Idle 前例，B 4a87fdd3，玉子放行）後 live 41/41、身體 0 格、最大差 2.3°、抖動最大 1.9°；lhcmp 181/181（0.011 cm／0.073°）；omfue ca74ccf8、綁定 0f7294cb（玉子 land）、codegen 46f8795c；HBFF 兩項 Success（快照 77f9f94453176661）。AttackClipVariants 補跑 Success；gitlink 由佐佐木 484c7f59 與兒島 Idle10K2 一起 bump。**交付**（玉子放行，本多忠勝_Idle6H.mp4） |
+| 2 | 11-24 10:13 | Fh_HondaTadakatsu_Idle10H（idle_3：深呼吸、抬槍看槍尖、望遠方移重心、吐氣，最後回到首格可循環） | 10 | 約 7～8 秒收腳站直、轉成正對鏡頭，最後才回架式。動補：方向 81/81，但身體第 117～138 格（抬槍看槍尖）、第 228～237 格（站直轉正）不符，不能用；idle_3 剩 1 次 |
+| 3 | 11-24 11:02 | Fh_HondaTadakatsu_Idle10H2（idle_3 第 2 次：拿掉抬槍和移重心，只留呼吸、望遠方、放鬆肩膀，槍全程固定，寫死不站直、不收腳、不轉正） | 10 | 全程弓步、3/4 側面、槍平舉。動補（私人顏色先漏、追蹤只找到 6 格，補色重跑）：81/81、身體 0 格，只差抖動 3.29°；加 SMOOTH_PASSES=3（B 0c86ca35，玉子放行）後 live 81/81、最大差 2.6°、抖動最大 1.92°；lhcmp 301/301（0.005 cm／0.044°）；omfue e016c536、綁定 36770a6f（玉子 land）、codegen 3cf25fb0；HBFF 三項 Success（快照 faa95ab27265405e）；gitlink d39386c8。**交付** |
+
 ### 伊達政宗平時刀模式 10 槽（巡檢 11-24：右手刀、左手燧發槍垂下；每槽最多 2 次，B 排名額，一次一支）
 
 改圖都從 `target/flowhmr/land/date-dual/date_dual_ref3.png` 改，槍要和 R 模式是同一把。私人輸出在 `target/flowhmr/land/date-sword/`。
