@@ -698,6 +698,37 @@ def _thickness(m, p, u, reach):
     return tot
 
 
+# A pistol (濃姬's flintlock, 0.32 of the person; 巡檢 2026-11-24): a gun shorter than 雜賀's matchlock (0.44 and over).
+PISTOL = args.kind == 'gun' and bool(args.length_frac) and args.length_frac < 0.44
+PISTOL_POINTED = float(os.environ.get('OM_PISTOL_POINTED', '0.6')) * args.length_frac if PISTOL else None
+GLOVE_USED = []
+# Set below: the pistol shows near its whole length across the clip (the median run 0.7 of its length or more).
+PISTOL_FULL = [False]
+PISTOL_SEEN = [None]
+PISTOL_GLOVE = PISTOL and os.environ.get('OM_PISTOL_GLOVE', '1') == '1'
+
+
+def glove_centre(f, i, hand, height, side):
+    # The glove re-shoots' fist (red right, blue left; flowhmr_styles.lua GLOVES) nearest FlowHMR's wrist on the picture:
+    # FlowHMR's wrist lands up to 0.2 of the person off it (濃姬 AttackN 18). None without a glove-sized blob.
+    hsv_ = cv2.cvtColor(f, cv2.COLOR_BGR2HSV)
+    hh_, ss_, vv_ = hsv_[..., 0].astype(np.int16), hsv_[..., 1], hsv_[..., 2]
+    if side == 'r':
+        m_ = ((hh_ <= 8) | (hh_ >= 172)) & (ss_ >= 150) & (vv_ >= 70)
+    else:
+        m_ = (hh_ >= 100) & (hh_ <= 128) & (ss_ >= 130) & (vv_ >= 50)
+    n_, lab_, st_, cen_ = cv2.connectedComponentsWithStats(m_.astype(np.uint8), 8)
+    need_ = 0.0015 * height * height
+    best_ = None
+    for k_ in range(1, n_):
+        if st_[k_, cv2.CC_STAT_AREA] < need_:
+            continue
+        d_ = float(np.linalg.norm(cen_[k_] - hand))
+        if d_ <= 0.35 * height and (best_ is None or d_ < best_[0]):
+            best_ = (d_, cen_[k_])
+    return None if best_ is None else np.asarray(best_[1], float)
+
+
 def gun_obs(f, i, hands, dummy):
     H_, W_ = f.shape[:2]
     x0, y0, x1, y1 = boxes[i]
@@ -834,7 +865,7 @@ def gun_obs(f, i, hands, dummy):
     # Aimed at the camera (雜賀 SaikaCorps 66-130): the gun shrinks to its muzzle and the run found is a forearm, as
     # thick at both ends and half the gun's length. Its line on the picture means nothing; the lean search takes the gun
     # as pointing along the view (in front of the body), and no picture angle is written.
-    pointed = span < 0.32 * height and max(w_hi, w_lo) < 1.35 * max(1.0, min(w_hi, w_lo))
+    pointed = span < (PISTOL_POINTED if PISTOL_FULL[0] else 0.32) * height and max(w_hi, w_lo) < 1.35 * max(1.0, min(w_hi, w_lo))
     ext = (hi - t_g, t_g - lo)
     if pointed:
         ext = (0.08 * span, 0.08 * span)
@@ -1080,6 +1111,25 @@ def track_line():
             seen_ += 1
             hits_ += int(red_n >= need_ and blue_n >= need_)
         GLOVED = seen_ > 0 and hits_ >= 0.5 * seen_
+    # A pistol held side-on (濃姬 AttackN, 巡檢 2026-11-24): its whole length on the picture, about 0.26 of the person, is
+    # under the matchlock's "aimed at the camera" bound (0.32), so every frame read as aimed and its depth was guessed
+    # toward the camera (50-75 degrees off). Where the clip shows the pistol near its whole length (the median run 0.7
+    # of its length or more), the bound goes with its length and the grip is the glove's fist; a pistol mostly seen
+    # shorter (伊達's gun set, 0.19) tracks exactly as before.
+    if PISTOL:
+        cap = cv2.VideoCapture(os.path.join(OUT, args.name + '_30fps.mp4'))
+        rel_ = []
+        for i in range(N):
+            ok, f = cap.read()
+            if not ok:
+                break
+            if i % 5:
+                continue
+            o_ = gun_obs(f, i, project(CAM, J[i, [GRIP_J, FREE_J]]), GUN_DUMMY)
+            if o_ is not None:
+                rel_.append(o_['span_px'] / max(1.0, float(boxes[i, 3] - boxes[i, 1])))
+        PISTOL_SEEN[0] = float(np.median(rel_)) if rel_ else None
+        PISTOL_FULL[0] = PISTOL_SEEN[0] is not None and PISTOL_SEEN[0] >= 0.7 * args.length_frac
     cap = cv2.VideoCapture(os.path.join(OUT, args.name + '_30fps.mp4'))
     frames_px = []
     obs = []
@@ -1091,6 +1141,11 @@ def track_line():
         hands = project(CAM, J[i, [GRIP_J, FREE_J]])
         height = boxes[i, 3] - boxes[i, 1]
         if args.kind == 'gun':
+            if PISTOL_GLOVE and PISTOL_FULL[0]:
+                g_ = glove_centre(f, i, hands[0], float(height), args.grip_hand)
+                if g_ is not None:
+                    hands = np.array([g_, hands[1]])
+                    GLOVE_USED.append(i)
             # A matchlock (火槍 session 2026-11-17): the whole gun, stock and barrel, as the longest straight wood run.
             obs.append(gun_obs(f, i, hands, GUN_DUMMY))
             if obs[-1] is not None:
@@ -2275,6 +2330,8 @@ json.dump({'schema': 'omoba.flowhmr-prop-track.v2', 'name': args.name, 'kind': a
            'axis': 'torso = the prop axis toward its tip (a bow: toward the upper tip) in the captured torso frame (right, up, forward); '
                    'world = FlowHMR world; face_torso = a bow\'s string side, a blade\'s edge side; heading, face_heading = a blade\'s axis and edge in the level heading frame (right, up, forward); how =measured|median|slerp|held',
            'rows': rows}, open(args.out, 'w', encoding='utf-8'))
+if PISTOL_FULL[0]:
+    print(f'OM_PROP {args.name}: warning: pistol seen side-on (median run {PISTOL_SEEN[0]:.3f} of the person), glove grip in {len(GLOVE_USED)}/{N} frames, aimed-at-camera bound {PISTOL_POINTED:.3f} of the person')
 print(f'OM_PROP {args.name}: {args.kind} in {found}/{N} frames, slerp {bridged}, held {filled}, camera rms {CAM_RMS:.1f}px, length {tip_m:.2f} m')
 
 
