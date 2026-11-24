@@ -16,7 +16,7 @@
 --   tools\lua\lua.exe scripts\flowhmr_clip.lua render --name Fh_Slash [--hero honda_tadakatsu] [--wait-live-lock S]
 --   tools\lua\lua.exe scripts\flowhmr_clip.lua weapon-run --name Fh_DateMasamune_Run --hero date_masamune --from Fh_DateMasamune_Move [--hold-frame N]
 --   tools\lua\lua.exe scripts\flowhmr_clip.lua add-to-game --hero honda_tadakatsu --clips Fh_Slash[,Fh_B] [--two-hand]   (omfue AddedClipsV1)
---   common: [--ue-root D:\UE5.8_Omoba]
+--   common: [--ue-root DIR] (default: OMOBA_UE_ROOT or ue_root in omoba.local.toml)
 --
 -- Paths: target/flowhmr/{videos,motions,baked,rigs,retargeted,stills}/; the Unreal steps run UnrealEditor-Cmd in the scratch
 -- project target/flowhmr/ue-verify/proj (never omfue; Python scripting is enabled there only). Unreal starts only with at
@@ -31,7 +31,9 @@ local WORK=p.join(b.root,'target/flowhmr')
 local PYTHON=p.join(WORK,'venv/Scripts/python.exe')
 local LIBRARY=p.join(b.root,'omfue/SourceArt/Characters/QuaterniusV1/animation_library.fbx')
 local HEROES=p.join(b.root,'omfue/SourceArt/Characters/TripoV1')
-local BLENDERS={p.join(b.root,'target/tools/blender/blender-4.5.9-windows-x64/blender.exe'),'C:/Program Files/Blender Foundation/Blender 4.5/blender.exe'}
+-- Blender 4.5: OMOBA_BLENDER or blender in omoba.local.toml, else the portable copy under target/tools/blender.
+local BLENDERS={};BLENDERS[#BLENDERS+1]=b.lib('platform').local_path('blender','OMOBA_BLENDER')
+BLENDERS[#BLENDERS+1]=p.join(b.root,'target/tools/blender/blender-4.5.9-windows-x64/blender.exe')
 local UE_PROJECT_DIR=p.join(WORK,'ue-verify')
 local MIN_FREE_GB=50
 local SMPLH_MODEL=p.join(FLOWHMR,'assets/body_models/smplh/neutral/model.npz')
@@ -64,7 +66,7 @@ end
 local function blender()
   local chosen=options['--blender'];if chosen then assert(p.is_file(chosen),'missing '..chosen);return chosen end
   for _,candidate in ipairs(BLENDERS)do if p.is_file(candidate)then return candidate end end
-  error('Blender 4.5 not found; pass --blender <blender.exe>')
+  error('Blender 4.5 not found; pass --blender <blender.exe>, set OMOBA_BLENDER or blender in omoba.local.toml')
 end
 local function run_blender(script_name,args,label)
   local full={'-b','--python-exit-code','1','-P',p.join(b.root,'scripts',script_name),'--'};for _,v in ipairs(args)do full[#full+1]=v end
@@ -96,7 +98,7 @@ local function wait_build_pause()
 end
 local function editor()
   wait_build_pause()
-  local engine=p.absolute(options['--ue-root']or'D:/UE5.8_Omoba',b.root)
+  local engine=p.absolute(b.lib('platform').ue_root(options['--ue-root']),b.root)
   local exe=p.join(engine,'Engine/Binaries/Win64/UnrealEditor-Cmd.exe');assert(p.is_file(exe),'missing '..exe)
   local gb=free_gb();assert(gb>=MIN_FREE_GB,('only %.1f GB physical memory free; Unreal needs %d GB'):format(gb,MIN_FREE_GB))
   print(('flowhmr: %.0f GB free, Unreal %s'):format(gb,engine))

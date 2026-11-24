@@ -135,7 +135,7 @@ def _log_error(kind, value, tb):
 __import__('sys').excepthook = _log_error
 END_ON = a.end_on
 
-FONT = 'C:/Windows/Fonts/msjh.ttc'
+FONT = os.path.join(os.environ.get('WINDIR') or os.environ.get('SystemRoot', ''), 'Fonts', 'msjh.ttc')
 KIND = a.kind if a.kind != 'auto' else ('bow' if a.hero in ('tamako', 'inahime') else 'line')
 
 
