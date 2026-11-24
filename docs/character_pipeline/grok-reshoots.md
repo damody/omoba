@@ -619,3 +619,33 @@ walk 用大谷那套「跑步機大步跑」提示詞；伊達技能槽改原地
 AttackM2 試動補（不用 Grok）：face-weapon 因原片兩手相距 101 cm 不作用；改 `--face-strike r` 加 face-ramp 0.3 秒（轉 +72°）後，檢查器 13/13、身體不符 2 格不連續；用綠色槍桿重跑檢查，人工確認 0 格。但並排影片前 0.3 秒（第 0～9 格）遊戲裡人朝向鏡頭、槍朝鏡頭方向伸出，只看得到約三分之一長；原片同一段是正側面、槍水平朝右。檢查器只比畫面上的 2D 角度，所以判通過。照 §7a 不放行，attack 記已知限制。暴擊是否停拍，交巡檢決定。
 
 結果（巡檢 11-24）：attack 記已知限制，維持 Mx_Spear_Thrust（AttackM2 動補產物與並排影片移到 `target/flowhmr/land/spear-maeda/_失敗/`）。critical 三支停拍、沒用 Grok，維持 Mx_Sweep。長槍刺擊類 Grok 片 14 支全部轉正面，寫進 weapon-in-mocap.md 已知限制。省下的 6 次轉給慶次的 idle、cast；慶次 attack、critical 也先不用 Grok。本節共用了 2 次 Grok。
+
+### 前田慶次動作組（巡檢 11-24：利家暴擊停拍省下的 6 次轉給慶次 idle、cast；慶次 attack、critical 先不用 Grok；每支送前等 B ok）
+
+參考圖用慶次本人模型、weapon_tonbokiri（length 1.09、grip −0.09），照本多上色（綠桿、槍頭下半黃上半紫、尖端洋紅），中等握距（`target/flowhmr/land/spear-recheck/reshoot/pose_spear_keiji.py`，參數見 `jmgrok/keiji/Fh_MaedaKeiji_IdleM_ref.cmd.txt`；左手需伸 0.243／臂長 0.279）。提示詞照利家 IdleM 過關寫法。
+
+| # | 時間 | 片名 | 秒 | 結果 |
+|---|---|---|---|---|
+| 1 | 11-24 08:18 | Fh_MaedaKeiji_IdleM（idle：持槍戰鬥架式） | 6 | 外觀、蜻蛉切色帶、握距照參考圖，全程正側面；但腳沒固定，中段小碎步換腳。動補結果待補 |
+| 2 | 11-24 08:20 | Fh_MaedaKeiji_Idle6M（idle_2：抬頭大笑、聳肩深呼吸；提示詞加「最重要：雙腳全程站在原地」） | 6 | 腳固定住、全程正側面；但槍頭畫成和槍桿差不多長的巨大刀刃，尖端沒有洋紅。動補結果待補 |
+
+### 島津義弘動作組（雙手戰斧，巡檢 11-24：佐佐木組接手斧組，每槽最多 2 次、每批先試 1 支，Grok 由 B 協調）
+
+參考圖用島津自己的 FBX，照遊戲握法擺（`target/flowhmr/land/jmgrok/shimazu/pose_shimazu.py`，由德川 pose 改寫；指令在 ref.cmd.txt）：右拳在 grip −0.15（roll 0）握上段、左拳在下段，斧柄直立身前、斧刃朝前，右腕彎 65°。斧用動補長度（原 weapon_war_axe × 0.56，約身高 0.56 倍），不用遊戲畫出來 1.25 的那支，因為檢查器比動補長度。上色照村上：柄綠、刃黃、背紫、尖洋紅。第二段用 --hand both、retarget 不加 --one-hand。私人資料夾 `target/flowhmr/land/jmgrok/shimazu/`、`runs/Fh_ShimazuYoshihiro_*`。
+
+| # | 時間 | 片名 | 秒 | 結果 |
+|---|---|---|---|---|
+| 1 | 11-24 06:37 | Fh_ShimazuYoshihiro_IdleS（idle） | 6 | 相機 CONSTRAIN（目視平拍，加 CAM_CONSTRAINED 1dfaf2d0）；武器 40/40，但後半人物轉向鏡頭，身體不合格 37 格（左前臂），迴圈接縫 3.2°；不過 |
+| 2 | 11-24 06:51 | Fh_ShimazuYoshihiro_IdleS2（idle 重拍：加重全程正側面、左前臂固定） | 6 | 全程正側面；相機 CONSTRAIN 加 CAM_CONSTRAINED（7d39a6bd）；武器 40/40、最大 2.6°，身體不合格 39 格（左肘多彎 24°）；開左腕貼合（LEFT_WRIST_FIT 392c9b0e，巡檢同意）後 40/40、身體全合格，玉子同意，過 |
+| 3 | 11-24 07:49 | Fh_ShimazuYoshihiro_CastS（cast：雙手推斧指向前方） | 6 | 推出時身體轉 3/4、雙腳跨開、斧打橫，追蹤翻 180°；17/37、失敗 20 格、最大 87.4°；不過 |
+| 4 | 11-24 08:04 | Fh_ShimazuYoshihiro_CastS2（cast 重拍：直立高舉再放回） | 6 | 右手放開斧柄、空手舉到頭上，人物轉向鏡頭；目視不過，未跑第二段。cast 兩次用完記已知限制，維持 Mx_Axe2_Slash |
+
+結果：idle 交付 IdleS2（綁定 6f426341，玉子 land；omfue fff76d82；add-to-game 要加 --two-hand，兩拳緊貼時 OmTwoHandGrip 原本報「hands never separate」，B 改成改用 retarget 給的柄線（omfue 61920f7a），engine.log 有 OM_TWO_HAND …using the given lines；lhcmp 120/120，最大 0.007 cm／0.027°；HBFF 快照 target/ue-run/a164d8ebe927d1e1 三項 Success）。SIZE_RECORD_ONLY（996cb0b4）：斧只有頭上色，檢查器量不到斧長，目視原片 0.56、遊戲 0.58。cast 記已知限制。attack、critical 巡檢 11-24 指示先試 attack 1 支（照利家 AttackM2 寫法）。
+
+### 大熊朝秀動作組（雙手戰斧，巡檢 11-24：等島津空檔先做 idle、cast）
+
+參考圖照島津擺法（`target/flowhmr/land/jmgrok/okuma/pose_okuma.py`，斧長 0.52，右腕彎 67.5°）。第一版右手被黑色護手蓋住，B 建議改首幀；改在 Blender 把手腕 12 cm 內權重在前臂的護手面塗成手套色（cuff），沒用 Grok、不計槽次數。
+
+| # | 時間 | 片名 | 秒 | 結果 |
+|---|---|---|---|---|
+| 1 | 11-24 08:14 | Fh_OkumaTomohide_IdleO（idle） | 6 | 全程正側面；相機 CONSTRAIN 加 CAM_CONSTRAINED（ca567964）；武器 40/40、最大 2.0°，身體不合格 40 格（左前臂）；開左腕貼合後左肘對上，但左上臂、前臂畫面方向固定偏約 23°，仍 34 格不合格；玉子不放行，可能是狼皮斗篷遮住左臂 |
