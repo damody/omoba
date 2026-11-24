@@ -1,7 +1,7 @@
 -- Building blocks for the generated Niagara systems (DreamFX text, omfue/DFX/Omoba/VFX/Gen).
 --
 -- Units: every size, offset and speed here is in "hero centimetres": a hero stands 180, as in the ALICE effect library the
--- layering rules come from (D:/ALICE_Old/.agents/skills/alice-vfx). The system scales itself by its User.Scale (default
+-- layering rules come from (<ALICE_Old>/.agents/skills/alice-vfx, the local ALICE_Old clone). The system scales itself by its User.Scale (default
 -- M.HERO_SCALE, 78 for the game's 14000 cm hero): positions, radii, speeds, gravity, sprite sizes and camera offsets are
 -- all multiplied by it, so the component's own scale stays 1. A component scale is not relied on: a script cue attached
 -- to its target (OmUnitActor CatalogCue) played at scale 1 in the game although its row said EffectScale=78.
