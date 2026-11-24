@@ -714,6 +714,8 @@ PISTOL_SHOWN = float(os.environ.get('OM_PISTOL_SHOWN', '0.5')) * args.length_fra
 PISTOL_HANG_SHARE = 0.5
 PISTOL_HANG = [False]
 PISTOL_SEEN = [None]
+PISTOL_LEN_MIN = 0.35
+PISTOL_LEN = [None]
 PISTOL_UNAIMED = [0]
 PISTOL_GLOVE = PISTOL and os.environ.get('OM_PISTOL_GLOVE', '1') == '1'
 
@@ -1457,6 +1459,19 @@ def track_line():
     # A short blade's floor from its own length (against a 1.7 m person), not a katana's prior.
     prior_m = 1.7 * args.length_frac if SHORT else TIP_PRIOR + BUTT_PRIOR
     tip_m = args.tip_m or max(0.6 * prior_m, 0.8 * float(np.median(seen)) if seen else prior_m)
+    # Only a hanging pistol (PISTOL_HANG, 巡檢 2026-11-24): on 伊達's side-on R set the clip's own length moved GunIdleG2F's
+    # frame 108 to 10.4 degrees (delivered 37/37 before), and on 濃姬 the short length read the short frames as aimed at the
+    # camera (IdleN2 jerk 15 -> 33 degrees); those keep the blade prior.
+    if PISTOL and not args.tip_m and PISTOL_HANG[0]:
+        # A pistol's own length (巡檢 2026-11-24, katana2h): not a katana's prior (0.6 m floor, its length_frac 0.32 just over
+        # SHORT_FRAC). 伊達's gun set shows it side-on at 0.26-0.31 m; against 0.6 m every frame read 50-60 degrees off the
+        # picture, and IdleK2's hanging pistol (0.22 m) leaned toward the camera. The clip's own longest showing (90th
+        # percentile) is the pistol across the picture; one never shown near its length (under PISTOL_LEN_MIN of the
+        # set length) takes the set length (1.7 m x length_frac).
+        set_m = 1.7 * args.length_frac
+        own_m = float(np.percentile(seen, 90)) if seen else 0.0
+        tip_m = own_m if own_m >= PISTOL_LEN_MIN * set_m else set_m
+        PISTOL_LEN[0] = (own_m, set_m, tip_m)
     if AXE_HEAD and seen and not args.tip_m:
         # The glove-to-seam run is half the axe, far under the haft prior: the clip's own showings set it.
         tip_m = 0.8 * float(np.median(seen))
@@ -2348,6 +2363,8 @@ json.dump({'schema': 'omoba.flowhmr-prop-track.v2', 'name': args.name, 'kind': a
            'rows': rows}, open(args.out, 'w', encoding='utf-8'))
 if PISTOL_HANG[0]:
     print(f'OM_PROP {args.name}: warning: pistol hanging, {PISTOL_UNAIMED[0]}/{N} frames show {PISTOL_SHOWN:.3f}-0.32 of the person, read as leaning, not aimed at the camera')
+if PISTOL_LEN[0]:
+    print(f'OM_PROP {args.name}: warning: pistol length {PISTOL_LEN[0][2]:.3f} m (own longest showing {PISTOL_LEN[0][0]:.3f} m, set length {PISTOL_LEN[0][1]:.3f} m), not the 0.6 m blade floor')
 if PISTOL_FULL[0]:
     print(f'OM_PROP {args.name}: warning: pistol seen side-on (median run {PISTOL_SEEN[0]:.3f} of the person), glove grip in {len(GLOVE_USED)}/{N} frames, aimed-at-camera bound {PISTOL_POINTED:.3f} of the person')
 print(f'OM_PROP {args.name}: {args.kind} in {found}/{N} frames, slerp {bridged}, held {filled}, camera rms {CAM_RMS:.1f}px, length {tip_m:.2f} m')
