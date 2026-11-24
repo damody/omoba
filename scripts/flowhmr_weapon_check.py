@@ -925,6 +925,27 @@ def prop_line(f, grip=None):
                 gap = float(np.min(np.linalg.norm(q[:, None, :] - have[None, :, :], axis=2)))
                 if gap < 0.1 * H:
                     keep.append(left.pop(i)); grown = True
+        # A painted bow (稻姬 CastB, B 2026-11-24, 巡檢 (a)): its wider limb goes with the thick opening above, the thin pieces
+        # held the other limb only and the chord read half the bow (CastB 0-60: 74.9 against 96 tip to tip, its size 0.49
+        # against 1.47). The paint and the painted tips, whole, are grown onto the limbs the same way, a hand's width apart.
+        if SHAFT:
+            whole_ = cv2.morphologyEx(m, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3)))
+            nb_, bl_, bs_, _ = cv2.connectedComponentsWithStats(whole_, 8)
+            left = []
+            for i in range(1, nb_):
+                if bs_[i, cv2.CC_STAT_AREA] < 40:
+                    continue
+                ys_, xs_ = np.nonzero(bl_ == i)
+                left.append({'pts': np.stack([xs_, ys_], 1).astype(np.float64)})
+            grown = True
+            while grown and left:
+                grown = False
+                have = np.concatenate([p['pts'][::4] for p in keep])
+                for i in range(len(left) - 1, -1, -1):
+                    q = left[i]['pts'][::4]
+                    gap = float(np.min(np.linalg.norm(q[:, None, :] - have[None, :, :], axis=2)))
+                    if gap < 0.1 * H:
+                        keep.append(left.pop(i)); grown = True
     else:
         best = pieces[0]
         # Pieces of the same prop on the other side of a fist: on its line and about parallel.
