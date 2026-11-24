@@ -57,7 +57,7 @@
 | `scripts/flowhmr_clip.lua:19,34,99` | `D:/UE5.8_Omoba`、`C:/Program Files/Blender Foundation/Blender 4.5/blender.exe` | 引擎／外部工具 | `platform.ue_root(--ue-root)`；Blender 改讀 `blender`／`OMOBA_BLENDER`，再找 repo 內可攜版 | 見第 5 節 |
 | `scripts/flowhmr_side_by_side.py:20,151,159-160` | `ROOT='D:/omoba'`、`--ue-root D:/UE5.8_Omoba`、`C:/Windows/Fonts/msjh.ttc` | 專案內／引擎／系統字型 | `ROOT` 由 `__file__` 推算；不再傳 `--ue-root`（flowhmr_clip 自己讀設定）；字型用 `%WINDIR%\Fonts` | 見第 5 節 |
 | `scripts/flowhmr_diag_video.py:35`、`scripts/flowhmr_weapon_check.py:138` | `C:/Windows/Fonts/msjh.ttc` | 系統字型 | `%WINDIR%\Fonts\msjh.ttc` | 見第 5 節 |
-| `scripts/fx_gen/lib.lua:4`（註解） | `D:/ALICE_Old/.agents/skills/alice-vfx` | 外部專案 | `<ALICE_Old>/...` | 見第 5 節 |
+| `scripts/fx_gen/lib.lua:4`（註解） | `D:/ALICE_Old/.agents/skills/alice-vfx` | 外部專案 | `<ALICE_Old>/...` | 0d68bafa（A 同意；fx_gen_test 通過） |
 
 ## 3. 文件與紀錄（機械替換）
 
@@ -102,7 +102,6 @@
 ## 5. 等待協調中的項目
 
 - `scripts/flowhmr_clip.lua`、`flowhmr_side_by_side.py`、`flowhmr_diag_video.py`、`flowhmr_weapon_check.py`：改法已備妥。依「批次跑著時不改原始碼」的規則，要等長槍、雙手武士刀、火槍各動補組確認沒有批次在跑才套用。
-- `scripts/fx_gen/lib.lua:4` 註解：fx_gen 原始碼一變就會觸發特效重建，等 A 確認。
 
 ## 6. 驗證
 
