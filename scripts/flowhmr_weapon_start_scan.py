@@ -15,6 +15,9 @@
 # Rows over --limit (default 30 degrees) at the idle's end are listed, worst first, then attack into attack (the previous
 # attack's last played key against the next attack's start key), then the ones not measured and why.
 # A retarget json newer than the hero's clip in omfue may hold a newer aim than the game plays; such rows are marked.
+# Last, the ability slots (ability_*, 巡檢 2026-11-24, 本多 Rouse: the spear stood up for a frame and fell back, 190 degrees
+# read at the hips): the same idle-end angle at the slot's start, listed apart so the rows above stay as they were. An
+# ability with a cast time plays the cast slot first, so its start may follow the cast, not the idle.
 #
 #   target/flowhmr/venv/Scripts/python.exe -I scripts/flowhmr_weapon_start_scan.py [--limit 30] [--hero NAME] [--out FILE]
 import argparse
@@ -29,6 +32,7 @@ CPP = os.path.join(ROOT, 'omfue', 'Plugins', 'OmRuntime', 'Source', 'OmGenerated
 ADDED = os.path.join(ROOT, 'omfue', 'Content', 'Omoba', 'Characters', 'AddedClipsV1')
 FPS = 30
 SLOT = re.compile(r'^(cast|attack(_\d+)?|critical(_\d+)?)$')
+ABILITY = re.compile(r'^ability_')
 
 ap = argparse.ArgumentParser()
 ap.add_argument('--limit', type=float, default=30.0)
@@ -70,6 +74,7 @@ def newer_than_game(path, hero, clip):
 
 
 over, under, skipped, chain = [], [], [], []
+ab_rows, ab_skipped = [], []
 for hero in sorted(slots):
     if a.hero and hero != a.hero:
         continue
@@ -81,6 +86,21 @@ for hero in sorted(slots):
     if idle_lines is None:
         continue  # not a two-handed hero's idle: nothing to compare
     for slot, (clip, start) in sorted(bound.items()):
+        if ABILITY.match(slot):
+            if not clip.startswith('Fh_'):
+                ab_skipped.append(f'{hero:20s} {slot:32s} {clip:36s} library clip (no retarget aim)')
+                continue
+            lines, why, path = lines_of(clip, hero)
+            if lines is None:
+                ab_skipped.append(f'{hero:20s} {slot:32s} {clip:36s} {why}')
+                continue
+            k = min(len(lines) - 1, max(0, int(round(start * FPS))))
+            end = angle(idle_lines[-1], lines[k])
+            best = min(angle(d, lines[k]) for d in idle_lines)
+            note = ' [retarget json newer than the game clip]' if (newer_than_game(path, hero, clip) or newer_than_game(idle_path, hero, idle_clip)) else ''
+            ab_rows.append((end, f'{hero:20s} {slot:32s} {clip:36s} start {start:.2f} s (key {k:3d}) | idle end {end:5.1f} deg '
+                                 f'(line only {min(end, 180.0 - end):5.1f}), nearest idle key {best:5.1f} deg{note}'))
+            continue
         if not SLOT.match(slot):
             continue
         if not clip.startswith('Fh_'):
@@ -134,6 +154,10 @@ out.append(f'attack into attack (the previous attack\'s last played key -> the n
 out += [('* ' if d > a.limit else '  ') + r for d, r in sorted(chain, reverse=True)]
 out.append('not measured:')
 out += ['  ' + s for s in skipped]
+out.append(f'ability slots from the idle (list only; an ability with a cast time may start after the cast slot instead), over {a.limit:g} deg marked *:')
+out += [('* ' if d > a.limit else '  ') + r for d, r in sorted(ab_rows, reverse=True)]
+out.append('ability slots not measured:')
+out += ['  ' + s for s in ab_skipped]
 text_out = '\n'.join(out) + '\n'
 if a.out:
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
