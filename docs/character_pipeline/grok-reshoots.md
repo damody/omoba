@@ -566,6 +566,14 @@ walk 用大谷那套「跑步機大步跑」提示詞；伊達技能槽改原地
 | 7 | 11-24 18:30 | Fh_TokugawaIeyasu_CriticalT4（同名額第 2 次：Critical2T 提示詞只改動作兩段，腰側往正前方平刺、刀尖停在腰高；B 逐字 diff ok，送前、送後比對一致；首格 Critical2T_ref.png） | 6 | 刀不過頭、全程正側面、雙腳大致並站；但 0.3～0.9 秒鏡頭推近，蓄力（0.5～1.1 秒）和推鏡重疊；1.2～1.3 秒刺出後停在前方約 3 秒，4.5 秒才收刀；刺出時前臂和刀身成一直線（CriticalT 手腕彎過頭的同一種握角）。B 選先私人救片一輪（剪掉 1.3～4.3 秒、--first 27、CAM_CONSTRAINED、C）：武器 11/21、失敗 [6, 9]、身體不合格 9 格、手腕 90°（上限 70°）、命中格偏 −37.1°，不過；照巡檢預定改拍第 3 次橫斬 |
 | 8 | 11-24 19:12 | Fh_TokugawaIeyasu_CriticalT5（第 3 次，最後一次：Critical2T 提示詞只改動作兩段，照山縣 CriticalT2 橫斬寫法；B 逐字 diff ok，送前、送後比對一致；首格 Critical2T_ref.png） | 6 | 鏡頭固定、刀不過頭；但 0.5～1.5 秒蓄力時身體轉成 3/4 背對鏡頭（看得到背後家紋）、刀斜橫在身前；1.6～1.8 秒橫斬後雙腳跨開成大馬步，停在前方約 1.1 秒；斬出時前臂和刀身又成一直線（CriticalT／T4 的握角）。目視不過 |
 
+結果（巡檢預定，B 11-24 19:2x 確認）：critical 槽停下，暫時維持 Mx_Sword_Outward，Grok 名額收回、不再加額度。已知限制記在 weapon-in-mocap.md「德川家康 critical 槽」。
+
+**待重拍候選：德川 critical**（三次失敗原因，之後若要重拍先解決握角）
+- T3（往下刺）：Grok 先舉刀過頭、轉身、跨弓步。往下的招式都會先舉刀（同 Critical3T／3T2）。
+- T4（腰高平刺）：推鏡、刺出後停住約 3 秒；救片後手腕 90°、命中偏 −37°。
+- T5（橫斬）：蓄力轉成 3/4 背對、斬出後大馬步。
+- 共同問題：刺出或斬出時「前臂和刀身成一直線」的握角。遊戲握法刀和前臂一定有夾角（CriticalT2 參考圖量到 59°），照原片對齊會讓手腕彎過 70° 上限。重拍時參考圖和提示詞要讓刀和前臂保持夾角，或改成不需要伸直手臂的招式。
+
 結果：critical_2 交付 Critical2T（綁定 5b85c221：extra critical_2 impact 0.9、contact 1.1；styles STRIKE_TURN_TRIM tokugawa_ieyasu={critical_2=-5} 由 B 在 99bd56ec 提交，巡檢同意；omfue 32b0461b；lhcmp 61/61，最大 0.007 cm／0.028°；HBFF 快照 target/ue-run/d49f87ee32f70312 三項 Success，critical_2 取樣 84 筆；影片 target/驗收影片/武器動補/德川家康_Critical2T.mp4）。critical_3 兩次用完記已知限制。critical 兩次用完記已知限制，維持 Mx_Sword_Outward（見下）。
 
 德川 CriticalT2 的處理（玉子 11-24「裁片、修鏡頭救不了就記已知限制」）：
