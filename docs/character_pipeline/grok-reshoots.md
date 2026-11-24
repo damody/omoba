@@ -641,8 +641,10 @@ AttackM2 試動補（不用 Grok）：face-weapon 因原片兩手相距 101 cm �
 | 2 | 11-24 06:51 | Fh_ShimazuYoshihiro_IdleS2（idle 重拍：加重全程正側面、左前臂固定） | 6 | 全程正側面；相機 CONSTRAIN 加 CAM_CONSTRAINED（7d39a6bd）；武器 40/40、最大 2.6°，身體不合格 39 格（左肘多彎 24°）；開左腕貼合（LEFT_WRIST_FIT 392c9b0e，巡檢同意）後 40/40、身體全合格，玉子同意，過 |
 | 3 | 11-24 07:49 | Fh_ShimazuYoshihiro_CastS（cast：雙手推斧指向前方） | 6 | 推出時身體轉 3/4、雙腳跨開、斧打橫，追蹤翻 180°；17/37、失敗 20 格、最大 87.4°；不過 |
 | 4 | 11-24 08:04 | Fh_ShimazuYoshihiro_CastS2（cast 重拍：直立高舉再放回） | 6 | 右手放開斧柄、空手舉到頭上，人物轉向鏡頭；目視不過，未跑第二段。cast 兩次用完記已知限制，維持 Mx_Axe2_Slash |
+| 5 | 11-24 09:25 | Fh_ShimazuYoshihiro_AttackS（attack：照利家 AttackM2，原地往前下斜劈） | 6 | 斧往身體後下方劈、斧柄朝畫面左方，人物轉 3/4、跨步，劈完停約 1.5 秒；動作方向錯，目視不過，未跑第二段 |
+| 6 | 11-24 09:31 | Fh_ShimazuYoshihiro_AttackS2（attack 重拍：加重斧全程在身前、劈到身前一臂遠） | 6 | 方向對了（頭頂往正前方劈到腰高水平，出手約第 94 格），但跨弓步、上身轉 3/4、停約 1.5 秒；相機 OK；RK=94：11/13、失敗 [12]、身體不合格 10 格（face-strike 轉 +87°）；加 --face-ramp 0.4、左腕貼合都一樣；attack 兩次用完記已知限制，維持 Mx_Axe2_Swing，出招類停拍等利家 AttackM2 |
 
-結果：idle 交付 IdleS2（綁定 6f426341，玉子 land；omfue fff76d82；add-to-game 要加 --two-hand，兩拳緊貼時 OmTwoHandGrip 原本報「hands never separate」，B 改成改用 retarget 給的柄線（omfue 61920f7a），engine.log 有 OM_TWO_HAND …using the given lines；lhcmp 120/120，最大 0.007 cm／0.027°；HBFF 快照 target/ue-run/a164d8ebe927d1e1 三項 Success）。SIZE_RECORD_ONLY（996cb0b4）：斧只有頭上色，檢查器量不到斧長，目視原片 0.56、遊戲 0.58。cast 記已知限制。attack、critical 巡檢 11-24 指示先試 attack 1 支（照利家 AttackM2 寫法）。
+結果：idle 交付 IdleS2（綁定 6f426341，玉子 land；omfue fff76d82；add-to-game 要加 --two-hand，兩拳緊貼時 OmTwoHandGrip 原本報「hands never separate」，B 改成改用 retarget 給的柄線（omfue 61920f7a），engine.log 有 OM_TWO_HAND …using the given lines；lhcmp 120/120，最大 0.007 cm／0.027°；HBFF 快照 target/ue-run/a164d8ebe927d1e1 三項 Success）。SIZE_RECORD_ONLY（996cb0b4）：斧只有頭上色，檢查器量不到斧長，目視原片 0.56、遊戲 0.58。cast、attack 記已知限制（attack 上表 5～6）；critical 未拍，出招類停拍等利家 AttackM2。
 
 ### 大熊朝秀動作組（雙手戰斧，巡檢 11-24：等島津空檔先做 idle、cast）
 
