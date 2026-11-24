@@ -936,6 +936,10 @@ function steps.add_to_game()
     deliver={};local listed={};for _,clip in ipairs(names)do listed[clip]=true end
     for clip in options['--deliver']:gmatch('[^,]+')do assert(listed[clip],'--deliver '..clip..' is not in --clips');deliver[#deliver+1]=clip end
   end
+  -- With --deliver, a clip not delivered is only a placeholder in the rebuilt folder: it goes back to git below, so it is
+  -- imported without grip data (two_hand / weapon_aim) and its retarget json is not read (katana2h 2026-11-24: 淺井's game
+  -- clips were imported from an older bake, their json no longer fits today's shared bake, 73 lines for 67 keys; 巡檢核准).
+  local delivering={};for _,clip in ipairs(deliver or{})do delivering[clip]=true end
   local omfue_repo=p.join(b.root,'omfue')
   local scope_paths=scope_lib.scope(hero,names)
   local dirty_before=not plan_only and scope_lib.dirty(omfue_repo,scope_paths)or{}
@@ -950,11 +954,13 @@ function steps.add_to_game()
     assert(clip:match('^Fh_[A-Za-z0-9_]+$'),'clip names start with Fh_: '..clip)
     local fbx=p.join(WORK,'baked',clip..'.fbx');assert(p.is_file(fbx),'missing '..fbx..' (run bake)')  -- the shared bake only
     wanted[clip]=true;added[#added+1]={name=clip,fbx=fbx}
+    local placeholder=deliver~=nil and not delivering[clip]
+    if placeholder then print('flowhmr add-to-game: '..clip..' not delivered: placeholder without grip data, put back after')end
     -- --two-hand: the commandlet puts the left hand on the weapon's shaft (OmTwoHandGrip, needs the omfue build that has
     -- it; docs/character_pipeline/flowhmr-mocap.md 9.8). Off by default: clips go in exactly as before.
     -- A clip with a weapon in each hand (styles.OFFHAND) is never gripped two-handed: the other hand holds its own.
     local offhand_clip=(require('flowhmr_styles').OFFHAND or{})[clip]
-    if options['--two-hand']and not one_hand[clip]and not offhand_clip then
+    if options['--two-hand']and not one_hand[clip]and not offhand_clip and not placeholder then
       local w=assert(weapon_spec(hero,set_of[clip]),hero..' has no weapon on hand_r to hold in both hands')
       assert(w.two_hand,hero..'\'s weapon is not two-handed (flowhmr_styles.lua)')
       added[#added].two_hand={translation_cm=w.translation_cm,rotation_deg=w.rotation_deg,scale=w.scale,grip=w.grip,center_z=w.center_z,
@@ -1014,7 +1020,7 @@ function steps.add_to_game()
     end
     -- A one-handed weapon (any hand, a bow): the axis measured on the video per key, as the reviewed retarget wrote it
     -- (flowhmr_ue_retarget.py weapon_aim); omfue OmWeaponAim turns the game clip's weapon hand the same way (2026-11-17).
-    if not added[#added].two_hand and not options['--no-weapon-aim']then
+    if not added[#added].two_hand and not options['--no-weapon-aim']and not placeholder then
       local rt=p.join(retarget_dir(),clip..'-'..hero..'.json')
       -- A clip retargeted two-handed carries no weapon_aim: added one-handed it kept FlowHMR's own wrist (火槍 session
       -- 2026-11-18: 雜賀 Move's gun 30-40 degrees low in the game, its retarget run without --one-hand).
@@ -1119,6 +1125,19 @@ function steps.add_to_game()
     for _,path in ipairs(left)do print('flowhmr add-to-game: WARNING left as is omfue/'..path)end
     print(('flowhmr add-to-game: put back %d, left %d; commit these %d now, by explicit path:'):format(#restored,#left,#kept))
     for _,path in ipairs(kept)do print('  omfue/'..path)end
+    -- After the put-back, only the delivered clips and their library files may differ from HEAD in the hero's folder and
+    -- the --clips' library files; a placeholder imported without grip data must be back as it was (巡檢 2026-11-24). The
+    -- hero's folder holds one uasset per clip (the grip rides in the clip, b56966ce changed only the clip and its library
+    -- file). What was already changed before this run (another group's import) is left out and listed.
+    local wanted_paths=scope_lib.deliver_paths(hero,deliver)
+    local stray={}
+    for path in pairs(scope_lib.dirty(omfue_repo,scope_paths))do
+      if not wanted_paths[path]and not dirty_before[path]then stray[#stray+1]=path end
+    end
+    table.sort(stray)
+    for path in pairs(dirty_before)do if not wanted_paths[path]then print('flowhmr add-to-game: changed before this run, not checked omfue/'..path)end end
+    for _,path in ipairs(stray)do print('flowhmr add-to-game: NOT DELIVERED BUT CHANGED omfue/'..path)end
+    assert(#stray==0,('add-to-game: %d file(s) not delivered still differ from HEAD after the put-back; do not commit (see above)'):format(#stray))
   else
     local changed={};for path in pairs(dirty_after)do if not dirty_before[path]then changed[#changed+1]=path end end;table.sort(changed)
     print(('flowhmr add-to-game: no --deliver, nothing put back; %d file(s) changed by this run:'):format(#changed))

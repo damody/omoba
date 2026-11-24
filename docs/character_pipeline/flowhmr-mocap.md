@@ -452,6 +452,11 @@ FBX 匯出不是決定性的：同一份動作、同樣參數 bake 兩次，檔�
   - **播段檢查**（巡檢 2026-11-24）：`run_hbff.lua` 跑完後接 `scripts/hbff_slot_windows.py`，寫 `slot_windows.txt`，只列不判：A. 播段超過片尾（例：村上、兒島 CastJ5R cast_start 5.18／4.18 超過 1.7／1.6 秒的片）；B. cast／技能播段內雙腕平均速度低於全體中位數三分之一（例：佐佐木 Cast 0.10～0.45 秒是融入段加起手前的靜止段，遊戲看起來像愣住 0.3 秒）。站樁類技能（借 idle、站姿引導）會被列出，屬正常。
   - 空手施法（cast 槽、空手技能）套 C 一律不加 face_strike（巡檢 2026-11-24，延伸 65708965「空手施法不准用 face_strike」）：佐佐木 cast 曾因 face_strike 對著刀轉了 54°。持武器、終點要對準武器指向的施法（弓等）可以照武器指向加 face_strike，但要並排確認（例：稻姬 CastB `--face-strike l`，放箭時弓臂對正前方，額外 −11°）。原本沒有 `--face-frame` 的施法片（例：村上 CastJ5R），face-frame 設在原片推掌（出手）那一格，終點朝向＝該格髖部對正前方；施法沒有 impact＋0.2 的 contact 規則，ramp 在 face-frame 前 3 格轉完。並排看推掌是否正對目標（地上紅箭頭），不正就改量出手格的實際朝向。
   - 正負號驗證：同一支片 DEG＝2.4 第 0 格 +2.4、DEG＝182.4 第 0 格 −177.6，只有前者對上 idle。
+  - **add-to-game `--deliver` 的未交付片是佔位片**（巡檢 2026-11-24，katana2h 淺井 Critical3）：
+    - commandlet 會整個重建英雄資料夾，所以 `--clips` 要列出該英雄全部的片。未列在 `--deliver` 的片，匯入時不帶握把資料（two_hand、weapon_aim），也不讀它的 retarget json；跑完照舊用 git 放回。起因：淺井的遊戲片是用舊 bake 匯入的，它們的 json 已經對不上今天的共用 bake（73 行對 67 個 key），整批匯入會失敗。
+    - 握把資料只套在各片自己的 AnimSequence 上（OmCharacterRetargetCommandlet RetargetAddedClips，只存輸出的片）。英雄資料夾裡只有逐片的 uasset，沒有英雄層級的資產會因為佔位片而改變。
+    - 跑完自動檢查：放回之後，英雄資料夾和 `--clips` 的 library 檔中，不屬於 `--deliver`、開跑前也沒有改動的檔案，只要和 HEAD 不同就報錯（exit 1），這時不要 commit。
+    - 回歸：只出計畫的模式下，不帶 `--deliver` 和全部 `--deliver` 的計畫和舊版逐項相同。實跑雜賀 20 支全部 `--deliver`（20:57）：39 個 uasset 都重新匯入重新存檔，所以 bytes 不同；但 lhcmp 對 HEAD 逐 key 比 7 根骨頭，全部 0 cm、0°。所以驗收寫成「全部 `--deliver` 實跑，lhcmp 對 HEAD 為 0」，不用逐 byte（只要重新匯入就不可能逐 byte 相同）。部分交付的第一次實測是淺井 Critical3。
 
 ## 7. 已知限制
 
