@@ -36,6 +36,9 @@ for _, need in ipairs({ 'hero', 'slot', 'clip', 'time', 'hip', 'shoulder' }) do
 end
 
 local idle_slots = { idle = true, idle_2 = true, idle_3 = true }
+-- 已知例外（巡檢 2026-11-24）：這幾槽還綁著動畫庫片，等補拍自己的動補；綁回 Fh_ 片後就照常比。
+local known = { sengoku_hidehisa = { idle_2 = true, idle_3 = true }, shimazu_yoshihiro = { idle_3 = true } }
+local function library_clip(clip) return clip:find('animation_library', 1, true) or clip:find('_Mx_', 1, true) end
 local attack_slots = { attack = true, attack_2 = true, attack_3 = true, critical = true, critical_2 = true, critical_3 = true }
 local idle, first = {}, {}
 for line in f:lines() do
@@ -81,7 +84,10 @@ for _, hero in ipairs(heroes) do
       if x and y and x.clip ~= y.clip then
         local dh, ds = wrap(y.hip - x.hip), wrap(y.sh - x.sh)
         local d = math.max(math.abs(dh), math.abs(ds))
-        if d > limit then
+        local excused = (known[hero] or {})[order[b]] and library_clip(y.clip)
+        if d > limit and excused then
+          print(('known exception (library clip): %s %s(%s) vs %s(%s): max %.1f'):format(hero, order[a], x.clip, order[b], y.clip, d))
+        elseif d > limit then
           bad[#bad + 1] = ('%s %s(%s) vs %s(%s): hip %+.1f shoulder %+.1f (max %.1f > %.1f)'):format(
             hero, order[a], x.clip, order[b], y.clip, dh, ds, d, limit)
         end
