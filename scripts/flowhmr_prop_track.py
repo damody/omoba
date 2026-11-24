@@ -44,6 +44,10 @@ parser.add_argument('--constrained-camera', action='store_true',
 parser.add_argument('--level-camera', action='store_true',
                     help="hold the fitted camera's pitch within 2 degrees of level (flowhmr_styles.lua CAM_LEVEL: a Grok clip is "
                          "shot level at waist height)")
+parser.add_argument('--bow-in-plane', action='store_true',
+                    help="a bow held undrawn in the picture's plane (flowhmr_styles.lua BOW_IN_PLANE, by clip; 稻姬 CastB 2026-11-24): "
+                         "both limbs beyond the bow hand are taken, an undrawn bow leans little toward the camera, and a frame "
+                         "that found one limb only is bridged from its neighbours")
 args = parser.parse_args()
 COLORS_KEY = args.colors_key or args.name
 
@@ -1876,6 +1880,7 @@ def track_bow():
         mk = np.zeros(t.shape, np.uint8)
         n_, lab, stats, _ = cv2.connectedComponentsWithStats(cv2.dilate(t, np.ones((5, 5), np.uint8)), 8)
         bestk, beste = None, 0.0
+        cands = []
         for k in range(1, n_):
             if stats[k, 4] < 120:
                 continue
@@ -1889,10 +1894,25 @@ def track_bow():
             c = q.mean(0)
             _, _, vt = np.linalg.svd(q - c, full_matrices=False)
             ext = float(np.ptp((q - c) @ vt[0]))
-            if ext >= 0.15 * height and len(xx) / ext <= 12 and ext > beste:
-                bestk, beste = q, ext
+            if ext >= 0.15 * height and len(xx) / ext <= 12:
+                cands.append((q, c, vt[0]))
+                if ext > beste:
+                    bestk, beste = q, ext
         if bestk is None:
             return None
+        if args.bow_in_plane:
+            # The bow hand covers the grip and parts the limbs into two pieces: the other limb, beyond the hand along the
+            # longest piece's line, belongs to the bow too (稻姬 CastB: the upper limb alone gave half the chord).
+            bc, bu = next((c, v) for q, c, v in cands if q is bestk)
+            gh = min(hands, key=lambda h: np.linalg.norm(bc - h))
+            side_b = float(np.dot(bc - gh, bu))
+            for q, c, v in cands:
+                if q is bestk or abs(float(np.dot(v, bu))) < math.cos(math.radians(35)):
+                    continue
+                off = c - gh
+                if float(np.dot(off, bu)) * side_b >= 0 or abs(float(np.dot(off, np.array([-bu[1], bu[0]])))) > 0.12 * height:
+                    continue
+                bestk = np.concatenate([bestk, q])
         return bestk, None, None, height
 
     def chord(pts):
@@ -2022,6 +2042,14 @@ def track_bow():
             o['how2d'] = 'line'
     print(f'OM_PROP bow: both tips seen in {len(turns)} frames, circle-to-chord turn {math.degrees(turn):+.1f} deg')
     seen = [o['ext'] * o['z'] / fx_ for o in obs if o and o.get('how2d') != 'circle']
+    if args.bow_in_plane:
+        # Undrawn frames whose chord shows much shorter than the others found one limb only: their line is off the
+        # chord, so they are bridged from their neighbours (conf below 0.5).
+        full = [o['ext'] * o['z'] / fx_ for o in obs if o and not o['drawn']]
+        full = float(np.median(full)) if full else 0.0
+        for o in obs:
+            if o and not o['drawn'] and o['ext'] * o['z'] / fx_ < 0.75 * full:
+                o['short'] = True
     length = args.tip_m or (float(np.percentile(seen, 90)) if seen else 0.9)
     r_cam, _ = camera(CAM)
     # Per frame: the lean phi in [-90, 90] degrees within the picture plane's line (d = cos a + sin b), as costs on a grid.
@@ -2044,6 +2072,8 @@ def track_bow():
         c_len = min(1.0, o['ext'] * o['z'] / (fx_ * length))
         # A tip outside the picture: its length on the picture says nothing of the lean.
         cost = (0.0 if o.get('how2d') == 'circle' else 1.0) * (np.cos(grid) - c_len) ** 2
+        if args.bow_in_plane and not o['drawn']:
+            cost = cost + 4.0 * np.sin(grid) ** 2
         if o['drawn']:
             arrow = r_cam @ (J[i, GRIP_J] - J[i, FREE_J])
             arrow /= np.linalg.norm(arrow)
@@ -2076,6 +2106,8 @@ def track_bow():
         d = r_cam.T @ d_cam
         T = torso(J[i])
         conf = min(1.0, o['n'] / 400.0) * (1.0 if o['resid'] < 5 else 0.6) * (1.0 if o['drawn'] else 0.7)
+        if o.get('short'):
+            conf *= 0.5
         row = {'world': [round(float(x), 4) for x in d], 'torso': [round(float(x), 4) for x in T @ d], 'conf': round(float(conf), 3),
                'img_deg': round(math.degrees(math.atan2(-o['u'][1], o['u'][0])), 2), 'img_how': o['how2d']}
         if o['drawn']:
@@ -2357,6 +2389,7 @@ if args.kind == 'gun':
 json.dump({'schema': 'omoba.flowhmr-prop-track.v2', 'name': args.name, 'kind': args.kind, 'frames': N,
            'grip_hand': args.grip_hand, 'camera': [round(float(c), 4) for c in CAM], 'camera_box_rms_px': round(CAM_RMS, 1),
            'camera_constrained': bool(args.constrained_camera), 'camera_level': bool(args.level_camera),
+           **({'bow_in_plane': True} if args.bow_in_plane else {}),
            'tip_m': round(tip_m, 3), 'found': found, 'filled': filled, 'bridged': bridged,
            'axis': 'torso = the prop axis toward its tip (a bow: toward the upper tip) in the captured torso frame (right, up, forward); '
                    'world = FlowHMR world; face_torso = a bow\'s string side, a blade\'s edge side; heading, face_heading = a blade\'s axis and edge in the level heading frame (right, up, forward); how =measured|median|slerp|held',

@@ -248,6 +248,10 @@ M.SIZE_RECORD_ONLY={Fh_MaedaKeiji_AttackHB=true,Fh_HondaTadakatsu_Idle10H2=true,
 -- The prop track's camera pitch held within 2 degrees of level (flowhmr_prop_track.py --level-camera; B 2026-11-23, 巡檢核准):
 -- Grok clips are shot level at waist height, yet the boxes fitted 兒島 IdleK 17 degrees off and its axe leaned 17 degrees
 -- toward the camera in the game. Listed by clip only: 服部 Idle10S4 tracked that way went over the weapon jitter limit.
+-- A bow held undrawn in the picture's plane (flowhmr_prop_track.py --bow-in-plane; 稻姬 CastB 2026-11-24, B／巡檢核准):
+-- the bow hand parts the limbs, the tracker kept the upper one only and read half the chord as 56 degrees of lean toward
+-- the camera, so the game laid the bow flat during cast. Listed by clip only; the delivered bow clips track as before.
+M.BOW_IN_PLANE={Fh_Inahime_CastB=true}
 M.CAM_LEVEL={Fh_DateMasamune_IdleK2=true,Fh_DateMasamune_Idle6K=true,Fh_KojimaSadaoki_Idle10K2=true,Fh_KojimaSadaoki_IdleK=true,Fh_MurakamiYoshikiyo_Idle10K=true}
 -- 每隻手一把武器（openspec per-hand-weapon-mocap，巡檢 2026-11-24 濃姬雙槍、伊達刀槍）：列在這裡的片，另一隻手的武器
 -- （英雄武器 both_hands 的鏡像，或 offhand=true 的 set 武器）另外追蹤（顏色 key <片名>#l／#r）、重定向（weapon_aim_2）、
