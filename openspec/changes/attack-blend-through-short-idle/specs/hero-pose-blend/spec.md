@@ -20,6 +20,10 @@ idle 變體互切、新槽不是攻擊的切換（idle、move、cast、受擊）
 - **WHEN** `idle` 切到 `idle_2` 或 `idle_3`，或反過來
 - **THEN** 秒數仍為 `IdleVariantBlendSeconds`（0.4）
 
+#### Scenario: 跑了一段時間、轉向中切攻擊
+- **WHEN** 攻擊收尾融完後切到 `move`，跑超過 1 秒，轉向觸發 turn ease，在 turn ease 進行中切到攻擊槽
+- **THEN** `OM_ANIM_TRACE pose_source` 為 `pose_source=move`，秒數為 `PoseBlendSeconds`（0.1）
+
 #### Scenario: 攻擊融入中切到移動或施法
 - **WHEN** 攻擊→idle 的融入尚未完成時切到 `move` 或 `cast`
 - **THEN** 秒數仍為 `PoseBlendSeconds`（0.1）

@@ -31,6 +31,6 @@
 
 ## Impact
 
-- omfue：`Plugins/OmRuntime/Source/OmRuntime/Private/OmAnimatedUnitActor.cpp`（換槽判斷）、`Public/OmFistGrip.h` 與 `Private/OmFistGrip.cpp`（`UOmHeroMeshComponent` 新增查詢融入是否進行中、進行到哪裡的 accessor）。屬 omfue C++ live 輸入，照規則以影子檔交玉子 `land_to_live`，之後 build-only＋HBFF。
+- omfue：`Plugins/OmRuntime/Source/OmRuntime/Private/OmAnimatedUnitActor.cpp`（換槽判斷）、`Public/OmFistGrip.h` 與 `Private/OmFistGrip.cpp`（`UOmHeroMeshComponent` 新增「換槽融入是否還在進行」的查詢，不算奔跑中的轉身緩和）。屬 omfue C++ live 輸入，照規則以影子檔交玉子 `land_to_live`，之後 build-only＋HBFF。
 - 不動 bridge、codegen、`scripts/lua_data`、伺服器。
 - 驗收：重錄服部連攻（含 `AttackJ8G → idle(<0.1 s) → Attack2S`），並回歸 idle↔idle、攻擊→攻擊、idle→攻擊、移動→攻擊各一段。

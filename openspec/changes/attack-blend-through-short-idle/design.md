@@ -18,6 +18,8 @@
 
 例子：`attack(AttackJ8G) → idle`（0.1 秒融入，第 1 個 frame 就被打斷）→ `attack_2`。切到 `attack_2` 時融入仍在進行，`PoseSourceSlot = attack`，所以判為攻擊→攻擊，用 0.2 秒；再由 Windup 游標的 `LimitPoseBlend` 套上限（Attack2S 片長 1.2 秒、rate 1.521 → 0.25×1.2/1.521 ≈ 0.197 秒）。
 
+「融入還沒完成」只算**換槽**起的融入（`BeginPoseBlend`），不算奔跑中的轉身緩和（turn ease，`FinalizeBoneTransform` 也會設 `BlendStart`）。否則攻擊收尾融完後切到 move、跑了幾秒、轉向時切攻擊，會拿到幾秒前的 attack 當來源，誤給 0.2 秒（巡檢審影子時指出）。做法：`UOmHeroMeshComponent` 加 `bSwitchBlend`，`BeginPoseBlend` 設為 true、turn ease 起融入時設為 false；`IsPoseBlending()` 等於 `BlendStart >= 0 && bSwitchBlend`。
+
 優點：不依賴具體時間門檻；只要姿勢還沒離開攻擊，就算攻擊；idle 已經融完（alpha 到 1）就回到原本的 idle→攻擊 0.1 秒。
 
 ### 方案 B：idle 播放不到 `PoseBlendSeconds` 就被攻擊打斷
