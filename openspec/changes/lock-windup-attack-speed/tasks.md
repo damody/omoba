@@ -1,0 +1,16 @@
+- [ ] 1. 巡檢審 proposal／design（後搖依比例縮放、就緒夾住、超出量上限）；未核准前不改程式（不 apply）
+- [ ] 2. 影子檔 `omoba-core/src/runtime/native/tick/attack_phase.rs`：
+  - `advance_attack_phase`：進入時已經 ≥ interval 就夾成 interval，回傳 Ready
+  - `start_attack_windup`：超出量上限 `windup − 1 raw`
+  - 單元測試：夾住、上限、極短前搖、15／120 Hz 順序
+- [ ] 3. 影子檔 `tick/hero_tick.rs`：後搖重建 timing 前，若 (windup, backswing) 改變，依比例換算 `asd_count`（i128）；`keeping_critical` 照舊
+- [ ] 4. 確認 `hero_command_tick.rs:240`、`tower_tick.rs` 的呼叫不依賴超出量（各跑既有測試）
+- [ ] 5. headless 測試（omoba-core，沿用 `combat_acquisition.rs` 測試的 `set_range_raw`／`ready` fixture 與 game_processor 的取消路徑）：
+  - 取消後第一下有傷害：有攻速加成時前搖中取消，重新攻擊 → 出手一次、目標扣血、windup asd 為負
+  - 待機中加攻速 → 第一下有傷害
+  - 前搖中加攻速 → 出手 tick 和沒加時相同
+  - 後搖中加攻速 → 換算那一 tick 進度連續、就緒 tick 符合比例公式，下一下前搖 = 0.35 × 新間隔
+  - 後搖中改攻速時 critical 保留；`a_windup_crit_packet_shows_on_the_attacks_timing` 照舊通過
+- [ ] 6. 交玉子 `land_to_live`（cargo check 通過才寫入）→ `cargo test -p omoba-core`、build-only＋HBFF
+- [ ] 7. 實機：A 錄阿市、雜賀「待機後第一下」與「戰鬥中吃攻速 buff」各一段，`OM_ATTACK_TRACE`＋`OM_ANIM_TRACE`：第一下有 impact、沒有 Windup progress=1.000、後搖進度沒有跳
+- [ ] 8. 過渡修正 `show-missed-impact-as-idle` 保留為防呆；寫進 B-first-attack-freeze.md 結案
