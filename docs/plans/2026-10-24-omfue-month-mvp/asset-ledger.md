@@ -101,7 +101,7 @@
 
 7 位是先連續送出生成、再逐一綁骨，所以點數是交錯扣的，中間的剩餘點數不逐列記。7 位合計 315 點（7410 → 7095），與「7 × 45」相符。
 
-參考圖目前放在 session scratchpad（`C:\Users\User\AppData\Local\Temp\claude\D--omoba\0d0543d3-d3f5-47ba-ad1a-fbfdc56e2338\scratchpad\tripo\grok\`），每位英雄採用的版本：saika a1；omatsu 正側 a1／背 a2；oichi 正背 a2／側 a1；inahime、tamako 全 a1；asai 正 a1／側背 a2；murakami 正背 a2／側 a1；date 正側 a2／背 a1。已複製進 `omfue/SourceArt/Characters/TripoV1/<hero_id>/reference/<hero_id>_<view>.png`，旁邊的 `.prompt.txt` 是最終版 prompt（a1 圖用的版本少了「背景滿版」與側面手臂兩句）。
+參考圖目前放在 session scratchpad（`%USERPROFILE%\AppData\Local\Temp\claude\D--omoba\0d0543d3-d3f5-47ba-ad1a-fbfdc56e2338\scratchpad\tripo\grok\`），每位英雄採用的版本：saika a1；omatsu 正側 a1／背 a2；oichi 正背 a2／側 a1；inahime、tamako 全 a1；asai 正 a1／側背 a2；murakami 正背 a2／側 a1；date 正側 a2／背 a1。已複製進 `omfue/SourceArt/Characters/TripoV1/<hero_id>/reference/<hero_id>_<view>.png`，旁邊的 `.prompt.txt` 是最終版 prompt（a1 圖用的版本少了「背景滿版」與側面手臂兩句）。
 
 ### saika_magoichi 試點結果（2026-10-27）
 
@@ -304,5 +304,5 @@
 - Tripo 生成物的授權（免費方案是否可商用）。網站上沒有看到相關條款，仍待確認。
 - Tripo 的「模型私密性」維持網站預設「仅分享」，18 個模型都在帳號的資產列表裡。要不要改成私密，屬於帳號設定，由使用者決定。
 - 帳號點數在階段之間共少了 3495 點，原因不明。最後一次在資產列表看到不是這項工作做的家具模型，表示有其他人或其他工作在用同一個帳號，需要使用者確認。
-- 原始下載（`C:\Users\User\Downloads\<id>.zip`，18 個）沒有刪除。收件用的解壓副本在本 session 的 scratchpad `tripo-dl/<hero>/`，保留期限不保證；已收件的 FBX 和 manifest（含下載檔的 sha256）在 `TripoV1/<hero>/`。
+- 原始下載（`%USERPROFILE%\Downloads\<id>.zip`，18 個）沒有刪除。收件用的解壓副本在本 session 的 scratchpad `tripo-dl/<hero>/`，保留期限不保證；已收件的 FBX 和 manifest（含下載檔的 sha256）在 `TripoV1/<hero>/`。
 - 8 張 Grok 側面參考圖都沒有用在 Tripo 生成：多視角只上傳正＋背，因為 Grok 側面圖的手臂和武器位置常和正背不一致。

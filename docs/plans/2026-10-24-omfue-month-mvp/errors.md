@@ -5,7 +5,7 @@
 ## E679 `run_moba_role_ue --autopilot` 在新機器上等不到 client runtime ready（2026-11-09，特效生成線）
 
 - **現象**：`run_moba_role_ue.lua --no-build --hero 1=sanada_yukimura --autopilot lane_v0 --finish-timeout-seconds 600 --output target/fxgen/match1` 失敗，`moba_role_launch.lua:965` → `process.lua:162: runtime-p1 ready timeout`。`runtime-p1.stderr.log` 顯示 runtime 已印出 content hash、`client-runtime starting player_id=1`，也已 `Connected to KCP server at 127.0.0.1:57061`；`runtime-p1.stdout.log` 是空的；server 一直在跑、在產生傷害事件。launcher 依規則只停掉自己啟動的程序，沒有重試。
-- **環境**：新 clone 的機器（`D:\omoba`），`UE_5_8_ROOT=D:/UE5.8_Omoba`（引擎副本，見 [vfx-generator-pipeline.md](../../character_pipeline/vfx-generator-pipeline.md)），建置全部成功；同一份建置用 `record_hero_spotlight.lua`（split 拓撲）和 `run_moba_split_local.lua --autopilot lane_v0 --max-seconds 540` 都正常。
+- **環境**：新 clone 的機器（`<repo>`），`UE_5_8_ROOT=<OMOBA_UE_ROOT>`（引擎副本，見 [vfx-generator-pipeline.md](../../character_pipeline/vfx-generator-pipeline.md)），建置全部成功；同一份建置用 `record_hero_spotlight.lua`（split 拓撲）和 `run_moba_split_local.lua --autopilot lane_v0 --max-seconds 540` 都正常。
 - **根因**：未查明。已知 runtime 連上 server 但沒有送出 launcher 等的 ready 訊號；可能和這台機器第一次跑 host 拓撲（非 split）時的 presentation 連線或 renderer 啟動順序有關（推測，未驗證）。
 - **暫時作法**：要跑有 autopilot 的 Bot 對局，改用 `run_moba_split_local.lua --no-build --hero 1=HERO --autopilot lane_v0 --max-seconds 540 --output DIR`。證據保留在 `target/fxgen/match1/`（errors.md、launch-plan.json、runtime／server log）。
 - **以後如何避免**：在新機器上第一次用某個 launcher 前，先跑一次最小的 `--prepare-only`／短時間 run 確認拓撲可用；ready timeout 先看 runtime 的 stdout 是否有 ready 行，不要直接重試。
@@ -1321,12 +1321,12 @@ defect 行也帶上同樣的原因。依調度指示，這三種從此是報告�
 - **檔案**：`scripts/ability_kit/src/host_ext.rs`
 
 ## E559 headless 的 in-process observer replica 從共用 scripts/*.dll 載入，鎖住其他 session 要 stage 的 DLL（2026-11-01，E187）
-- 現象：工作線 C 的 rerun4 有 25 位英雄 stage-dll 失敗（Permission denied）。被鎖的是共用的 `scripts\base_content.dll` 和 `scripts\hero_*.dll`，持有者是 verify_m6_batch 的 moba-headless（PID 45832，m6new14）。這個程序的模組清單裡全都是 `D:\omoba\scripts\*.dll`，雖然它的 `--scripts-dir` 指向的是批次自己的 `bin/`。
+- 現象：工作線 C 的 rerun4 有 25 位英雄 stage-dll 失敗（Permission denied）。被鎖的是共用的 `scripts\base_content.dll` 和 `scripts\hero_*.dll`，持有者是 verify_m6_batch 的 moba-headless（PID 45832，m6new14）。這個程序的模組清單裡全都是 `<repo>\scripts\*.dll`，雖然它的 `--scripts-dir` 指向的是批次自己的 `bin/`。
 - 原因：authority 從 `--scripts-dir` 載入，沒有問題。但 E545 的 in-process observer 經 `FilteredReplica::from_start` 建立 team replica，replica 讀的是 `OMB_SCRIPTS_DIR`，沒設定時退回 `./scripts`；批次的 cwd 是 repo 根目錄，所以載入並鎖住共用的那份（E124 以來 server 和 runtime 都避開了這個問題）。
 - 修正（共用層）：moba_headless 啟動時把 `OMB_SCRIPTS_DIR` 設成自己 `--scripts-dir` 的絕對路徑。replica 和 authority 載入同一份，也就是這一局自己的副本；所有 headless 呼叫端（verify_m6_batch、效能量測）都一起生效。工作線 C 的 E558 讓 stage-dll 跳過被鎖的檔案，這是另一側的防護。
 - 避免：在同一個 process 內新建 world 或 replica 時，載入路徑要和 authority 一致。依賴 `OMB_SCRIPTS_DIR` 的預設值 `./scripts` 就等於使用共用 staging，會跟其他 session 互鎖。
 ## E558 共用 scripts/*.dll 被其他程序鎖住時，split 建置的 stage-dll 整個失敗（2026-11-01，工作線 C）
-- 現象：工作線 C 的 rerun4 spotlight 佇列從 kato_kiyomasa 起，25 位英雄和 2 個道具全部建置失敗：`dev_run_freshness.lua:7 ... D:\omoba\scripts\base_content.dll: Permission denied`，失敗點在 split 的 stage-dll 與 build_ue_moba 的「stage current base_content.dll」。
+- 現象：工作線 C 的 rerun4 spotlight 佇列從 kato_kiyomasa 起，25 位英雄和 2 個道具全部建置失敗：`dev_run_freshness.lua:7 ... <repo>\scripts\base_content.dll: Permission denied`，失敗點在 split 的 stage-dll 與 build_ue_moba 的「stage current base_content.dll」。
 - 原因：遊戲模式 session 的 moba-headless（PID 45832，`target/e187/m6new14`，04:32 起執行，比賽上限 1200 秒）載入了共用的 `scripts/*.dll`（base_content 和 hero_*），檔案被鎖住。E124 之後每次 launch 都用自己的副本，split 也不讀共用副本，但建置流程仍會寫入共用的 `scripts/*.dll`，寫入失敗就讓整次建置中止。
 - 修正（共用層，`scripts/dev_run_freshness.lua` stage）：複製因 `Permission denied` 失敗時，印出 `skipped: <file> is in use by another process; launches use their own copy (E124)` 並繼續；其他錯誤照舊失敗。實測：PID 45832 持有 43 個 DLL 時，stage-dll 跳過那 43 個、其餘照常 stage，最後以 0 結束。`dev_run_freshness_target_test` 有檢查這段。
 - 沒有處理：別人的 moba-headless 沒有停（不是本工作線的程序，D20）。共用 `scripts/*.dll` 這段期間會停在舊版，只有舊的 `run_ue.lua` 會讀它。
@@ -7046,7 +7046,7 @@ defect 行也帶上同樣的原因。依調度指示，這三種從此是報告�
 
 - **現象一**：`live-build2-null-1` 第 11 批 `Om.Runtime.OriginalAudioOutput` 在 `verify_original_audio_output.lua:48` 失敗，錯誤為 `unexpected recording path or duplicate`。
 - **根因一**：
-  - E128 把音訊驗收改成從執行副本啟動 UE。UE 在 `output.json` 回報的錄音檔路徑是透過副本的 junction：`D:/omoba/target/ue-run/0d7646eb996e1827/omfue/Saved/Automation/OriginalAudio/.../routed-mix.wav`。
+  - E128 把音訊驗收改成從執行副本啟動 UE。UE 在 `output.json` 回報的錄音檔路徑是透過副本的 junction：`<repo>/target/ue-run/0d7646eb996e1827/omfue/Saved/Automation/OriginalAudio/.../routed-mix.wav`。
   - 驗收拿這個字串和 live 路徑 `omfue/Saved/...` 做字串比對；兩者指向同一個檔案，字串卻不同。
 - **修正一**：
   - 新增 `ue_run_snapshot.live_path(root, file)`。副本中經 junction 連到 live 的項目都維持原本的相對位置，所以把 `target/ue-run/<key>/` 去掉，就是 live 的真實路徑。
@@ -8339,7 +8339,7 @@ defect 行也帶上同樣的原因。依調度指示，這三種從此是報告�
 - **根因**：package 才是英雄 handler 的來源，但共用 struct 加欄位時，只修了已安裝的副本。
 - **處理**：4 個 package 檔從 live 同步（diff 確認只差 `forced:None`），tamako No1 補上這個欄位。著陸改成「把 anchored spec 重播到從 live 新取的 shadow7」，再和舊 shadow 比對：凡是不同之處，都必須是 live 自己的新修改。
 - **避免**：替 host struct 加欄位時，同一次修改要 grep `docs/character_pipeline/packages/*/rust`，並更新所有 struct literal。著陸前一律從 live 取新 shadow 重播並測試，不拿舊 shadow 的測試結果當作 live 的結果。
-- **差點犯的錯**：重播腳本把 spec 的路徑換算成相對路徑時，先比對 live 根目錄 `D:/omoba/`。但 shadow 本身也在 `D:/omoba/target/...` 底下，所以 shadow6 的檔案被算成 `target/session-h02/shadow6/...`；如果直接 `--apply`，就會寫進舊 shadow，而不是 live。dry run 的輸出列出這些路徑，才發現。修正：一律先比對最長、最具體的前綴；著陸前一定先 dry run，確認每個輸出路徑都是 repo 內的相對路徑。
+- **差點犯的錯**：重播腳本把 spec 的路徑換算成相對路徑時，先比對 live 根目錄 `<repo>/`。但 shadow 本身也在 `<repo>/target/...` 底下，所以 shadow6 的檔案被算成 `target/session-h02/shadow6/...`；如果直接 `--apply`，就會寫進舊 shadow，而不是 live。dry run 的輸出列出這些路徑，才發現。修正：一律先比對最長、最具體的前綴；著陸前一定先 dry run，確認每個輸出路徑都是 repo 內的相對路徑。
 - **02:43 的著陸**：dry run 與 `--apply` 寫在同一個指令裡（`&&`），dry run 列出 3 個新的 DIFFERS 檔案，指令仍然直接著陸。事後確認這 3 個檔案都只是 live 自己的新修改（E070 不可達點、lane 邊診斷、召喚物姿勢 fact），與這批修改不重疊。以後 dry run 與 apply 分成兩個指令，先看完 DIFFERS 清單再 apply。
 
 ## E068 伺服器 tick 超出 60 Hz 預算，但正式路徑沒有分段計時；效能量測與建置同時進行而被污染（2026-10-26，J5）

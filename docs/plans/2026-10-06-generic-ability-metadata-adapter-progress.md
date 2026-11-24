@@ -22,7 +22,7 @@
 - `cargo test --manifest-path omfue/codegen/Cargo.toml metadata -- --nocapture`：首輪13/14，fixture修正後14/14。
 - 正式 content-root 生成17檔／17 Lua inputs；`--check` 同樣17檔通過。
 - OmGameEditor 限定 OmRuntime／OmGenerated／OmEditor、保留 NoEngineChanges：9 actions，Result Succeeded，exit 0。
-- 建置日誌：`D:/code/omoba/omfue/Saved/Logs/generic-ability-metadata-adapter.log`。
+- 建置日誌：`<repo>/omfue/Saved/Logs/generic-ability-metadata-adapter.log`。
 - identity `ff3ef5e2957aa89f`、data `2df5b6b1e02d95d7`、presentation content_hash `3634f807282b0515` 保持；生成程式改變不等於 Lua 內容改變，最後仍需一致重建／部署，不繞過版本 gate。
 - 既有 Rust dead-code 與 BpGeneratorUltimate dependency 警告仍存在，不宣稱零警告。
 

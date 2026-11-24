@@ -19,11 +19,11 @@ Server-Paced Lockstep 要求 host 與 client 跑相同 deterministic sim。base_
 
 | Crate | 路徑 | 角色 |
 |---|---|---|
-| `omoba-sim` | `D:\omoba\omoba-sim\` | Phase 0 ship 的確定性基礎；Phase 1a 加 abi-stable feature |
-| `omoba-template-ids` | `D:\omoba\omoba-template-ids\` | build.rs 從 `omb/Story/templates.json` 生成 `TowerStats` const |
-| `omb-script-abi` | `D:\omoba\scripts\script-abi\` | abi_stable 唯一共用 crate，定義 `Vec2f`、`DamageInfo`、`TowerMetadata`、`ProjectileSpec`、`UnitScript`、`AbilityScript`、`GameWorld` |
-| `base_content` | `D:\omoba\scripts\base_content\` | cdylib，4 tower + 9 hero + 1 summon |
-| `omobab` (omb) | `D:\omoba\omb\` | host，`omb/src/scripting/world_adapter.rs` 實作 GameWorld |
+| `omoba-sim` | `<repo>\omoba-sim\` | Phase 0 ship 的確定性基礎；Phase 1a 加 abi-stable feature |
+| `omoba-template-ids` | `<repo>\omoba-template-ids\` | build.rs 從 `omb/Story/templates.json` 生成 `TowerStats` const |
+| `omb-script-abi` | `<repo>\scripts\script-abi\` | abi_stable 唯一共用 crate，定義 `Vec2f`、`DamageInfo`、`TowerMetadata`、`ProjectileSpec`、`UnitScript`、`AbilityScript`、`GameWorld` |
+| `base_content` | `<repo>\scripts\base_content\` | cdylib，4 tower + 9 hero + 1 summon |
+| `omobab` (omb) | `<repo>\omb\` | host，`omb/src/scripting/world_adapter.rs` 實作 GameWorld |
 
 ### 既有 f32 surface（Phase 0 explore 已盤點）
 - `script-abi/src/types.rs`：`Vec2f` (2 f32)、`DamageInfo.amount` (1)、`TowerMetadata` (10 f32)、`ProjectileSpec` (8 f32) = **21 f32 in types**
@@ -62,10 +62,10 @@ fn get_hp(&self, e: EntityHandle) -> Fixed32 {
 ### Task 1a.1：omoba-sim 加 abi-stable feature
 
 **Files:**
-- Modify: `D:\omoba\omoba-sim\Cargo.toml`
-- Modify: `D:\omoba\omoba-sim\src\fixed.rs`
-- Modify: `D:\omoba\omoba-sim\src\vec2.rs`
-- Modify: `D:\omoba\omoba-sim\src\trig.rs`（Angle）
+- Modify: `<repo>\omoba-sim\Cargo.toml`
+- Modify: `<repo>\omoba-sim\src\fixed.rs`
+- Modify: `<repo>\omoba-sim\src\vec2.rs`
+- Modify: `<repo>\omoba-sim\src\trig.rs`（Angle）
 
 **Step 1: Cargo.toml 加 optional dep + feature**
 
@@ -117,14 +117,14 @@ pub struct Angle(i32);
 **Step 3: Verify Phase 0 tests 仍綠（feature off）**
 
 ```
-cd /d/omoba && cargo test -p omoba-sim --manifest-path /d/omoba/omoba-sim/Cargo.toml
+cd <repo> && cargo test -p omoba-sim --manifest-path <repo>/omoba-sim/Cargo.toml
 ```
 Expected: 39 PASS（含 5 pin hashes）。
 
 **Step 4: Verify abi-stable feature 開啟也綠**
 
 ```
-cargo test -p omoba-sim --manifest-path /d/omoba/omoba-sim/Cargo.toml --features abi-stable
+cargo test -p omoba-sim --manifest-path <repo>/omoba-sim/Cargo.toml --features abi-stable
 ```
 Expected: 39 PASS（5 pin hashes 不變）。
 
@@ -149,9 +149,9 @@ Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
 ### Task 1a.2：omoba-template-ids 改用 Fixed32
 
 **Files:**
-- Modify: `D:\omoba\omoba-template-ids\Cargo.toml`
-- Modify: `D:\omoba\omoba-template-ids\src\lib.rs`
-- Modify: `D:\omoba\omoba-template-ids\build.rs`
+- Modify: `<repo>\omoba-template-ids\Cargo.toml`
+- Modify: `<repo>\omoba-template-ids\src\lib.rs`
+- Modify: `<repo>\omoba-template-ids\build.rs`
 
 **Step 1: Cargo.toml 加 omoba-sim dep（with abi-stable feature）**
 
@@ -163,7 +163,7 @@ omoba-sim = { path = "../omoba-sim", features = ["abi-stable"] }
 
 **Step 2: lib.rs `TowerStats` struct 切 Fixed32**
 
-讀 `D:\omoba\omoba-template-ids\src\lib.rs` 找 `TowerStats` 定義。把所有 `f32` 欄位改 `Fixed32`：
+讀 `<repo>\omoba-template-ids\src\lib.rs` 找 `TowerStats` 定義。把所有 `f32` 欄位改 `Fixed32`：
 ```rust
 use omoba_sim::Fixed32;
 
@@ -211,14 +211,14 @@ fn fixed32_literal(v: f32) -> String {
 **Step 4: Build chain verify**
 
 ```
-cargo build --manifest-path /d/omoba/omb/Cargo.toml
-cargo build --manifest-path /d/omoba/scripts/Cargo.toml
+cargo build --manifest-path <repo>/omb/Cargo.toml
+cargo build --manifest-path <repo>/scripts/Cargo.toml
 ```
 **Expected: 預期會 FAIL** — script-abi/types.rs 還是 f32，base_content 用 `STATS.atk` 是 Fixed32 但 `set_tower_atk(e, v: f32)` 期待 f32。**這是預期 — Task 1a.3/1a.4 才會修好**。
 
 實際做法：先讓 `omoba-template-ids` 自己 `cargo build -p omoba-template-ids` 通過（沒下游依賴的話）：
 ```
-cd /d/omoba && cargo build --manifest-path /d/omoba/omoba-template-ids/Cargo.toml
+cd <repo> && cargo build --manifest-path <repo>/omoba-template-ids/Cargo.toml
 ```
 Expected: PASS（self-contained）。
 
@@ -244,12 +244,12 @@ Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
 ### Task 1a.3：script-abi types.rs 切 Fixed32 / Vec2 + 連動 base_content 用 site
 
 **Files:**
-- Modify: `D:\omoba\scripts\script-abi\Cargo.toml`
-- Modify: `D:\omoba\scripts\script-abi\src\types.rs`
-- Modify: `D:\omoba\scripts\base_content\Cargo.toml` (加 omoba-sim dep)
-- Modify: `D:\omoba\scripts\base_content\src\towers\*.rs`（4 個檔）— 只改 type usage（不改 trait sig）
-- Modify: `D:\omoba\omb\Cargo.toml`（加 omoba-sim dep）
-- Modify: `D:\omoba\omb\src\scripting\world_adapter.rs`（types.rs 相關 site：邊界轉 f32 ↔ Fixed32 / Vec2）
+- Modify: `<repo>\scripts\script-abi\Cargo.toml`
+- Modify: `<repo>\scripts\script-abi\src\types.rs`
+- Modify: `<repo>\scripts\base_content\Cargo.toml` (加 omoba-sim dep)
+- Modify: `<repo>\scripts\base_content\src\towers\*.rs`（4 個檔）— 只改 type usage（不改 trait sig）
+- Modify: `<repo>\omb\Cargo.toml`（加 omoba-sim dep）
+- Modify: `<repo>\omb\src\scripting\world_adapter.rs`（types.rs 相關 site：邊界轉 f32 ↔ Fixed32 / Vec2）
 
 **Step 1: Cargo.toml deps**
 
@@ -373,11 +373,11 @@ fn make_damage_info(host_amount: f32, ...) -> DamageInfo {
 **Step 6: Build verify**
 
 ```
-cd /d/omoba && cargo build --manifest-path /d/omoba/scripts/script-abi/Cargo.toml
+cd <repo> && cargo build --manifest-path <repo>/scripts/script-abi/Cargo.toml
 ```
 Expected: PASS。
 
-`cargo build --manifest-path /d/omoba/scripts/Cargo.toml` 預期會 FAIL（base_content 的 trait sigs 沒切）— 這是預期狀態。
+`cargo build --manifest-path <repo>/scripts/Cargo.toml` 預期會 FAIL（base_content 的 trait sigs 沒切）— 這是預期狀態。
 
 **Step 7: Commit**
 
@@ -401,16 +401,16 @@ Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
 ### Task 1a.4：script-abi traits + base_content + WorldAdapter 全切（最大 task）
 
 **Files:**
-- Modify: `D:\omoba\scripts\script-abi\src\script.rs`（UnitScript trait）
-- Modify: `D:\omoba\scripts\script-abi\src\world.rs`（GameWorld trait）
-- Modify: `D:\omoba\scripts\script-abi\src\ability.rs`（AbilityScript trait）
-- Modify: `D:\omoba\scripts\base_content\src\towers\{dart,bomb,tack,ice}.rs`（4 個）
-- Modify: `D:\omoba\scripts\base_content\src\heroes\B01_saika_magoichi\*.rs`（4 個）
-- Modify: `D:\omoba\scripts\base_content\src\heroes\B02_date_masamune\*.rs`（4 個）
-- Modify: `D:\omoba\scripts\base_content\src\summons\saika_gunner.rs`
-- Modify: `D:\omoba\scripts\base_content\src\ability_builder.rs`
-- Modify: `D:\omoba\omb\src\scripting\world_adapter.rs`（46 個 GameWorld method）
-- Modify: `D:\omoba\omb\src\scripting\dispatch.rs`（`dt: f32` 參數變 `dt: Fixed32`，呼叫端傳 `Fixed32::from_raw((dt_f32 * 1024.0) as i32)`）
+- Modify: `<repo>\scripts\script-abi\src\script.rs`（UnitScript trait）
+- Modify: `<repo>\scripts\script-abi\src\world.rs`（GameWorld trait）
+- Modify: `<repo>\scripts\script-abi\src\ability.rs`（AbilityScript trait）
+- Modify: `<repo>\scripts\base_content\src\towers\{dart,bomb,tack,ice}.rs`（4 個）
+- Modify: `<repo>\scripts\base_content\src\heroes\B01_saika_magoichi\*.rs`（4 個）
+- Modify: `<repo>\scripts\base_content\src\heroes\B02_date_masamune\*.rs`（4 個）
+- Modify: `<repo>\scripts\base_content\src\summons\saika_gunner.rs`
+- Modify: `<repo>\scripts\base_content\src\ability_builder.rs`
+- Modify: `<repo>\omb\src\scripting\world_adapter.rs`（46 個 GameWorld method）
+- Modify: `<repo>\omb\src\scripting\dispatch.rs`（`dt: f32` 參數變 `dt: Fixed32`，呼叫端傳 `Fixed32::from_raw((dt_f32 * 1024.0) as i32)`）
 
 這個 task 是 Phase 1a 主體。沒法再拆 — script-abi trait 一改，base_content 13 個 impl 必須同步改才能 build；同時 omb 也要改才能呼叫 trait。
 
@@ -519,18 +519,18 @@ fn set_tower_atk(&mut self, e: EntityHandle, v: Fixed32) {
 **Step 6: Build verify**
 
 ```
-cd /d/omoba
-cargo build --manifest-path /d/omoba/omoba-sim/Cargo.toml --features abi-stable
-cargo build --manifest-path /d/omoba/omoba-template-ids/Cargo.toml
-cargo build --manifest-path /d/omoba/scripts/Cargo.toml
-cargo build --manifest-path /d/omoba/omb/Cargo.toml
+cd <repo>
+cargo build --manifest-path <repo>/omoba-sim/Cargo.toml --features abi-stable
+cargo build --manifest-path <repo>/omoba-template-ids/Cargo.toml
+cargo build --manifest-path <repo>/scripts/Cargo.toml
+cargo build --manifest-path <repo>/omb/Cargo.toml
 ```
 **Expected: ALL PASS**。整個 chain 編得起來。
 
 **Step 7: 跑 omoba-sim test 確認 atan2 pin 鎖死 + 既有 5 pin 仍綠**
 
 ```
-cargo test -p omoba-sim --manifest-path /d/omoba/omoba-sim/Cargo.toml
+cargo test -p omoba-sim --manifest-path <repo>/omoba-sim/Cargo.toml
 ```
 Expected: 39 + 1 atan2 pin = 40 PASS（第一次跑 atan2_pin_hash 會 FAIL，capture + lock 同 Phase 0 流程）。
 
@@ -561,7 +561,7 @@ Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
 **Step 1: 跑 run.bat**
 
 ```
-cd /d/omoba && cmd //c run.bat
+cd <repo> && cmd //c run.bat
 ```
 Backend 啟動、frontend 啟動、無 crash。讓它跑 30 秒觀察。Ctrl-C 停。
 
@@ -580,23 +580,23 @@ Backend 啟動、frontend 啟動、無 crash。讓它跑 30 秒觀察。Ctrl-C �
 **Step 4: 跑全部測試**
 
 ```
-cargo test -p omoba-sim --manifest-path /d/omoba/omoba-sim/Cargo.toml
-cargo test --manifest-path /d/omoba/omb/Cargo.toml -p omobab
-cargo test --manifest-path /d/omoba/scripts/Cargo.toml -p base_content
+cargo test -p omoba-sim --manifest-path <repo>/omoba-sim/Cargo.toml
+cargo test --manifest-path <repo>/omb/Cargo.toml -p omobab
+cargo test --manifest-path <repo>/scripts/Cargo.toml -p base_content
 ```
 Expected: 全綠（omb / base_content 既有測試應該還能跑）。
 
 **Step 5: 跑 gen-docs**
 
 ```
-cd /d/omoba/omb && cargo run -p omobab --bin gen-docs --features gen-docs --release
+cd <repo>/omb && cargo run -p omobab --bin gen-docs --features gen-docs --release
 ```
 Expected: PASS，輸出 `target/docs/index.html`。打開應顯示 Fixed32 type 在 Stat Keys / Tower Stats sections。
 
 **Step 6: Phase 1a close commit**
 
 ```
-git -C /d/omoba commit --allow-empty -m "$(cat <<'EOF'
+git -C <repo> commit --allow-empty -m "$(cat <<'EOF'
 chore(abi): Phase 1a (ABI boundary migration) complete
 
 ABI 邊界 + base_content 內部運算切 Fixed32 / Vec2 / Angle。omb

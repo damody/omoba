@@ -27,6 +27,6 @@
 
 ## 證據與範圍
 
-原始錯誤、root cause與防止重犯方法見errors MD。Rust V1成功退休後，保留兩個C++修正前來源，依程式檢查補上HUD快取清理與同角色重現斷言；沒有捏造尚未執行的native失敗。Rust來源未變更，首次UE建置／World67驗證最終C++。所有final/history owner與watcher核對creation token退休，170秒health timer停止reap；來源exact set/SHA/bytes/mtime與封存bytes/SHA獨立驗證成功。[證據索引](D:/omoba/docs/acceptance/2026-10-23-ground-zone-status/index.json)；[錯誤紀錄](D:/omoba/docs/plans/2026-10-23-ground-zone-status-errors.md)。
+原始錯誤、root cause與防止重犯方法見errors MD。Rust V1成功退休後，保留兩個C++修正前來源，依程式檢查補上HUD快取清理與同角色重現斷言；沒有捏造尚未執行的native失敗。Rust來源未變更，首次UE建置／World67驗證最終C++。所有final/history owner與watcher核對creation token退休，170秒health timer停止reap；來源exact set/SHA/bytes/mtime與封存bytes/SHA獨立驗證成功。[證據索引](<repo>/docs/acceptance/2026-10-23-ground-zone-status/index.json)；[錯誤紀錄](<repo>/docs/plans/2026-10-23-ground-zone-status-errors.md)。
 
 11外部父項、MVP33/44及完整combat replica保持pending。無真網路對局／quota reset／commit/push／omfx維護。原無人值守期限2026-10-25 00:33:38 Taipei不變。

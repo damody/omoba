@@ -1,5 +1,5 @@
 warning: function `validate_layer_catalog` is never used
-   --> D:\code\omoba\omoba-template-ids\src\td_rounds.rs:256:8
+   --> <repo>\omoba-template-ids\src\td_rounds.rs:256:8
     |
 256 | pub fn validate_layer_catalog() -> Result<(), String> {
     |        ^^^^^^^^^^^^^^^^^^^^^^
@@ -7,13 +7,13 @@ warning: function `validate_layer_catalog` is never used
     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
 
 warning: constant `REGROW` is never used
-  --> D:\code\omoba\omoba-template-ids\src\td_rounds.rs:22:15
+  --> <repo>\omoba-template-ids\src\td_rounds.rs:22:15
    |
 22 |     pub const REGROW: u32 = 1 << 1;
    |               ^^^^^^
 
 warning: constant `FORTIFIED` is never used
-  --> D:\code\omoba\omoba-template-ids\src\td_rounds.rs:23:15
+  --> <repo>\omoba-template-ids\src\td_rounds.rs:23:15
    |
 23 |     pub const FORTIFIED: u32 = 1 << 2;
    |               ^^^^^^^^^

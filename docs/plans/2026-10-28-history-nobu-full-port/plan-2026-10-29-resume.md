@@ -10,7 +10,7 @@
 | commit | `omb` `c84fdfe`、`omfue` `ea4e11b` 已 push，主 repo 與遠端一致 |
 | live | `check_live_consistent --ubt` 通過（codegen、cargo、server、bridge、UBT） |
 | 清理 | 30 個可刪目錄已刪，釋出 178G；證據目錄（`live-*`、`accept-*`、log）保留 |
-| 決定 | `D:\tmp_fix.lua` 保留；產生的 Rust 不進版控 |
+| 決定 | `<temp>/tmp_fix.lua` 保留；產生的 Rust 不進版控 |
 
 ## 1. 「做完」的定義
 

@@ -2,7 +2,7 @@
 
 status: implemented
 
-覆蓋率：已對照原作（damody/history_nobu@f966720，2021-06-01；`D:\omoba\target\source\history_nobu`）。
+覆蓋率：已對照原作（damody/history_nobu@f966720，2021-06-01；`<repo>\target\source\history_nobu`）。
 
 | 欄 | 技能 | 來源 | 狀態 | 實作 |
 |---|---|---|---|---|
@@ -44,7 +44,7 @@ status: implemented
 ## 已執行的檢查
 
 - `tools\lua\lua.exe scripts\hero_author.lua validate docs\character_pipeline\packages\honda_tadakatsu`：OK（kit_status supported）。
-- 私人樹 `D:\omoba\target\hero-a07-b06\shadow3`：`heroes::A07_honda_tadakatsu` 22 項通過（21 個單元測試加 soak）；parity soak `honda_tadakatsu_kit_keeps_team_replicas_identical`（release，7200 tick）0 mismatch，毫髮無傷、赤雷擊減速、大招、奮起、暴擊、自身解減速都有實際發生。
+- 私人樹 `<repo>\target\hero-a07-b06\shadow3`：`heroes::A07_honda_tadakatsu` 22 項通過（21 個單元測試加 soak）；parity soak `honda_tadakatsu_kit_keeps_team_replicas_identical`（release，7200 tick）0 mismatch，毫髮無傷、赤雷擊減速、大招、奮起、暴擊、自身解減速都有實際發生。
 - `Om.Runtime.NativeHeroPoseSanity` Success（`.ai-collab/ue-tests/hero-a07-b06-pose-1`）。模型是暫用版，之後由 tripo-heroes 改成空手本體＋獨立武器。
 - 實機（quick 地圖，≤ 10 分鐘）：`target/hero-a07-b06/match-2` 和 `match-5v5`（預設 10 位不重複陣容）的 check_hero_live_acceptance 中，5 個技能都 PASS。run gate 有 1～2 次 observer mismatch，都是淺井或阿市少了冷卻（E095 類），放回 A07 之前就有，見 E163。
 - spotlight：`target/hero-a07-b06/spotlight/honda_tadakatsu/honda_tadakatsu_spotlight.mp4`（10 張 keyframe，skipped 0）。

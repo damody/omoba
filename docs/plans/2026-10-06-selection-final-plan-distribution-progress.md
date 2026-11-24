@@ -21,7 +21,7 @@ cargo build --manifest-path omb/Cargo.toml -p omobab --bin moba-config --feature
 遠端仍使用run_moba_selection_join.lua與自己的私人invite。成功時OUTPUT/match-plan.json就是主機房間發布並驗證的正式配方，不再額外傳配方；使用既有明確步驟進入遊戲：
 
 ```text
-D:\code\omoba\tools\lua\lua.exe scripts\run_moba_role_ue.lua --connect <主機IPv4> --recipe <遠端選角OUTPUT>/match-plan.json --local-player <自己ID> --output <新的遊戲輸出目錄>
+<repo>\tools\lua\lua.exe scripts\run_moba_role_ue.lua --connect <主機IPv4> --recipe <遠端選角OUTPUT>/match-plan.json --local-player <自己ID> --output <新的遊戲輸出目錄>
 ```
 
 舊主機若不分發plan，入口明確拒絕並要求重建，不從seats補造配方或自動切profile；仍不宣稱遠端自動遊戲啟動／服務發現。

@@ -1,6 +1,6 @@
 # ERPS 操作手冊
 
-ERPS 是獨立 process；matching authority 不嵌入 `omb`。Rust toolchain 固定為根目錄 `rust-toolchain.toml` 的 1.95.0，ECS 使用 `D:/code/omoba/specs`。
+ERPS 是獨立 process；matching authority 不嵌入 `omb`。Rust toolchain 固定為根目錄 `rust-toolchain.toml` 的 1.95.0，ECS 使用 `<repo>/specs`。
 
 ## Server
 
@@ -17,9 +17,9 @@ cargo run --manifest-path erps/Cargo.toml -p erps --bin erps-server -- erps/conf
 
 ```powershell
 $env:ERPS_LISTEN = "0.0.0.0:50051"
-$env:ERPS_AUTH_TOKEN_MAP = Get-Content -Raw -LiteralPath "D:\secure\erps\player-tokens.json"
-$env:ERPS_SERVER_AUTH_TOKEN_MAP = Get-Content -Raw -LiteralPath "D:\secure\erps\server-tokens.json"
-cargo run --manifest-path erps/Cargo.toml -p erps --bin erps-server --release -- D:\secure\erps\production.toml
+$env:ERPS_AUTH_TOKEN_MAP = Get-Content -Raw -LiteralPath "<secrets>/erps\player-tokens.json"
+$env:ERPS_SERVER_AUTH_TOKEN_MAP = Get-Content -Raw -LiteralPath "<secrets>/erps\server-tokens.json"
+cargo run --manifest-path erps/Cargo.toml -p erps --bin erps-server --release -- <secrets>/erps\production.toml
 ```
 
 兩個環境變數的值都是 JSON object 內容（不是檔案路徑），key 為不可猜 bearer token，value 分別為 canonical player/server UUID，例如 `{ "replace-with-random-token": "00000000-0000-0000-0000-000000000001" }`。上面的 PowerShell 命令從受 ACL 保護的檔案讀入內容。範例 token 不能用於正式環境；token map、private key 與實際憑證不得放入 repository。正式設定範本預先提供 small／standard／high-capacity 三種 trusted ceiling，可依部署硬體調低或建立新的受信 class。

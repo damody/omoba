@@ -20,7 +20,7 @@
 在主repo工作目錄使用固定Lua：
 
 ```text
-D:\code\omoba\tools\lua\lua.exe scripts\run_moba_role_ue.lua --server-only --server-bind <主機實際IPv4> --profile release
+<repo>\tools\lua\lua.exe scripts\run_moba_role_ue.lua --server-only --server-bind <主機實際IPv4> --profile release
 ```
 
 預設仍綁loopback，區網需明確填入主機實際unicast IPv4。輸出目錄中的 `match-plan.json` 是供遠端入口使用的final recipe；遠端使用既有 `--connect <主機IPv4> --recipe <該JSON> --local-player <已宣告真人ID>`。未修改防火牆或安裝設定。

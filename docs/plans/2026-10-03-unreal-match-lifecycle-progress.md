@@ -26,7 +26,7 @@
 
 ## 重跑入口與限制
 
-以 PowerShell 只設定入口 env（工作流仍由固定 Lua 執行）：`OMOBA_RELEASE=0`、`OMOBA_SKIP_BUILD=1`、`OMOBA_SKIP_UE_BUILD=1`、`OMOBA_UE_SMOKE_SECONDS=240`、`OMOBA_UE_ABILITY_SMOKE=1`、`OMOBA_UE_MATCH_SMOKE=1`；執行 `tools/lua/lua.exe scripts/run_2player_ue.lua --single-lane`。skip build 僅適用已完成全量建置且 stage hash 相同；改源碼後先 `scripts/build_ue_moba.lua --full --ue-root D:/UE5.8`，server／runtime 亦需新建置。一般啟動不設定 smoke env。
+以 PowerShell 只設定入口 env（工作流仍由固定 Lua 執行）：`OMOBA_RELEASE=0`、`OMOBA_SKIP_BUILD=1`、`OMOBA_SKIP_UE_BUILD=1`、`OMOBA_UE_SMOKE_SECONDS=240`、`OMOBA_UE_ABILITY_SMOKE=1`、`OMOBA_UE_MATCH_SMOKE=1`；執行 `tools/lua/lua.exe scripts/run_2player_ue.lua --single-lane`。skip build 僅適用已完成全量建置且 stage hash 相同；改源碼後先 `scripts/build_ue_moba.lua --full --ue-root <UE_ROOT>`，server／runtime 亦需新建置。一般啟動不設定 smoke env。
 
 - Headless Push／Guard 是 fixture Bot，不是五位置正式視野 Bot；Unreal opt-in API smoke 不是物理 QWER 按鍵測試。
 - 選角、商店、金錢／裝備、三路／野區、正式 Bot／三英雄／100 場、兩台 LAN／完整 UI 尚未完成；OpenSpec 維持 17/30，不以此里程碑勾選整項。

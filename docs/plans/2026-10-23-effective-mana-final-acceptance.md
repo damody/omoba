@@ -27,4 +27,4 @@ V1 E0605誤將template AbilityId wrapper直接cast成i64，程序退休後保留
 
 正式inputs exactset/SHA/bytes/mtime一致；final18 sources、兩個Rust history scope及pre-native-v2 scope／原native失敗證據封存。所有readers/watchers與health退休reap後，獨立核對archive bytes/SHA與原始來源。11外部/MVP33/44、完整combat replica／持續引導等仍pending。無真networkgames／quota reset／commit/push／omfx維護；原無人值守期限2026-10-25 00:33:38 Taipei不變。
 
-[證據](D:/omoba/docs/acceptance/2026-10-23-effective-mana/index.json)；[錯誤](D:/omoba/docs/plans/2026-10-23-effective-mana-errors.md)。
+[證據](<repo>/docs/acceptance/2026-10-23-effective-mana/index.json)；[錯誤](<repo>/docs/plans/2026-10-23-effective-mana-errors.md)。

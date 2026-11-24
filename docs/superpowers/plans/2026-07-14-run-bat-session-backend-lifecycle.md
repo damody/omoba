@@ -121,7 +121,7 @@ exit /b 1
 Run:
 
 ```powershell
-$p = 'D:\code\omoba\run.bat'
+$p = '<repo>\run.bat'
 $c = (Get-Content -Raw $p) -replace "(?<!`r)`n", "`r`n"
 [System.IO.File]::WriteAllText($p, $c, (New-Object System.Text.UTF8Encoding $false))
 ```

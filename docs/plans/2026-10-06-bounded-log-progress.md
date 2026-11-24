@@ -11,7 +11,7 @@
 
 ## 局部結果
 
-固定 `D:/code/omoba/tools/lua/lua.exe` 執行以下受影響測試：
+固定 `<repo>/tools/lua/lua.exe` 執行以下受影響測試：
 
 | 腳本 | 實際結果 |
 | --- | --- |

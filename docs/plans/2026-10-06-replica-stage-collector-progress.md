@@ -11,7 +11,7 @@ primary 新增 `scripts/moba_replica_stage_report.lua` 與固定 Lua CLI `script
 CLI：
 
 ```
-D:/code/omoba/tools/lua/lua.exe scripts/collect_replica_stage.lua RUNTIME_LOG PLAYER_ID TEAM_ID
+<repo>/tools/lua/lua.exe scripts/collect_replica_stage.lua RUNTIME_LOG PLAYER_ID TEAM_ID
 ```
 
 stdout JSON 是 completed_windows_only_not_performance_acceptance，不含 pass/fail 效能准入結論。最後不足 60 samples 的窗口不會出現在來源日誌，報告明示此限制。每個 process lifetime／單調 timeline 分開收集；來源 v1 沒有 epoch，倒退時拒絕而不猜 rebase。此入口不啟動遊戲、不改原始日誌、不寫驗收結果。

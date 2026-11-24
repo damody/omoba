@@ -8,7 +8,7 @@
 
 ## 可重現指令
 
-在 `D:\code\omoba` 執行；Editor 開啟、MCP 可用且 PIE 停止：
+在 `<repo>` 執行；Editor 開啟、MCP 可用且 PIE 停止：
 
 ```text
 tools\lua\lua.exe scripts\tests\ue_asset_recipe_test.lua

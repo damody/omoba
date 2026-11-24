@@ -55,6 +55,6 @@ phase trace metadata SHALL 只存在 wire-edge structures、omfx pending input b
 - **AND** 允許的匹配只在 lockstep wire-edge、transport、input buffer metadata、omfx pending input book 或 tests
 
 #### Scenario: determinism tests remain stable
-- **WHEN** 執行 `cargo test --manifest-path D:/omoba/omoba-sim/Cargo.toml --no-default-features`
+- **WHEN** 執行 `cargo test --manifest-path <repo>/omoba-sim/Cargo.toml --no-default-features`
 - **THEN** determinism tests 通過
 - **AND** phase trace metadata 不影響任何 pin hash

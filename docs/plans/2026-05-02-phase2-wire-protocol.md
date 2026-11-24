@@ -95,11 +95,11 @@ Phase 1c.3 已加 `MasterSeed(u64)` resource (默認 `0xDEAD_BEEF_CAFE_BABE`)。
 ### Task 2.1: Proto schema 擴充
 
 **Files**:
-- Modify: `D:\omoba\proto\game.proto`
+- Modify: `<repo>\proto\game.proto`
 - 新增 messages: `Vec2I`, `FixedI`, `PlayerInput` (oneof + variants), `InputSubmit`, `TickBatch`, `ServerEvent` (oneof, e.g., PlayerJoin / PlayerLeave / WaveStart / etc.), `StateHash`, `JoinRequest` (with role enum), `GameStart`, `SnapshotReq`, `SnapshotResp`, `SimSnapshot`
 - 不動既有 messages（GameEvent / PlayerCommand / Subscribe / 等保留）
 
-**Verify**: `cargo build --manifest-path /d/omoba/omb/Cargo.toml` 重編 prost — proto files compile clean，新 types 出現在 `OUT_DIR/game.rs`。`cargo build --manifest-path /d/omoba/omoba-core/Cargo.toml` 同樣（client side prost）。
+**Verify**: `cargo build --manifest-path <repo>/omb/Cargo.toml` 重編 prost — proto files compile clean，新 types 出現在 `OUT_DIR/game.rs`。`cargo build --manifest-path <repo>/omoba-core/Cargo.toml` 同樣（client side prost）。
 
 **Commit**: parent repo commit `feat(proto): Phase 2 lockstep messages — InputSubmit / TickBatch / StateHash / GameStart / Snapshot*`
 
@@ -241,11 +241,11 @@ impl LockstepClient {
 **Manual verify**:
 ```
 # Terminal 1
-cargo run --manifest-path /d/omoba/omb/Cargo.toml -p omobab
+cargo run --manifest-path <repo>/omb/Cargo.toml -p omobab
 
 # Terminal 2-3
-cargo run --manifest-path /d/omoba/omfx/Cargo.toml -p executor
-cargo run --manifest-path /d/omoba/omfx/Cargo.toml -p executor
+cargo run --manifest-path <repo>/omfx/Cargo.toml -p executor
+cargo run --manifest-path <repo>/omfx/Cargo.toml -p executor
 
 # Both omfx should log lockstep tick batches every ~16.66ms
 # omb log should show "tick T broadcast: N inputs from M players"

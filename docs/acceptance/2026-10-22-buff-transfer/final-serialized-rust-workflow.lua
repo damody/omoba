@@ -1,6 +1,6 @@
 package.path='scripts/?.lua;'..package.path
 local b=require('_bootstrap');local p,j,r=b.lib('path'),b.lib('json'),b.lib('process')
-r.supervise_workflow('D:/omoba/omfue/Saved/BuildTemp/buff-transfer-rust-v2.lua',arg)
+r.supervise_workflow('<repo>/omfue/Saved/BuildTemp/buff-transfer-rust-v2.lua',arg)
 -- Derive every predecessor from this cohort's own filename. A failed receipt may be retried only after both processes retire.
 local t=b.lib('time')
 local prefix,version=arg[0]:gsub('\\','/'):match('^(.-)rust%-v(%d+)%.lua$')
@@ -11,7 +11,7 @@ for prior=1,tonumber(version)-1 do
  local receipt=j.read(file)
  assert(receipt.retired and not r.owned_alive(receipt.owner) and not r.owned_alive(receipt.monitor),'prior cohort still owns its target')
 end
-local directory='D:/omoba/omfue/Saved/Automation/BuffTransferRustV2'
+local directory='<repo>/omfue/Saved/Automation/BuffTransferRustV2'
 assert(not p.exists(directory));p.mkdir_p(directory)
 local cases={
  {'template',{'test','--manifest-path','omoba-template-ids/Cargo.toml','--features','runtime-lua-content','--lib'}},
@@ -27,7 +27,7 @@ local cases={
 local result={success=true,cases={}}
 for _,case in ipairs(cases)do
  print('START '..case[1]);io.stdout:flush()
- local value=r.run_owned_to_files('C:/Users/User/.cargo/bin/cargo.exe',case[2],{cwd='D:/omoba',
+ local value=r.run_owned_to_files('%USERPROFILE%/.cargo/bin/cargo.exe',case[2],{cwd='<repo>',
   stdout=directory..'/'..case[1]..'.stdout.log',stderr=directory..'/'..case[1]..'.stderr.log',ready_file=directory..'/'..case[1]..'.ready.json'})
  result.cases[#result.cases+1]={name=case[1],exit_code=value.exit_code,retired=value.retired}
  result.success=result.success and value.exit_code==0;j.write(directory..'/progress.json',result,true)

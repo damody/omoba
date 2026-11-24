@@ -20,7 +20,7 @@
 - 新Om.Generated.CompiledCatalogContract案例涵蓋合法、空catalog、零／錯generation、舊ABI、錯size、null table、缺hash、超長／越界ref、非hex、內容／surface錯配與恢復。僅編譯，未執行Editor斷言。
 - scripts/ue_native_visual_smoke.lua加入此案例，fixed Lua loadfile語法確認成功；沒有執行整套runner或覆寫完整驗收證據。
 - strict OpenSpec與主repo／omfue whitespace檢查通過。
-- 日誌：`D:/code/omoba/omfue/Saved/Logs/compiled-catalog-contract.log`。
+- 日誌：`<repo>/omfue/Saved/Logs/compiled-catalog-contract.log`。
 
 ## 剩餘與版本
 

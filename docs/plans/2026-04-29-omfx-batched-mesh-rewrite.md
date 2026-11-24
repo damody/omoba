@@ -6,14 +6,14 @@
 
 **Architecture:** New module `omfx/game/src/batched_sprite.rs` exposing `BatchedSpriteMesh` — one Fyrox 3D `Mesh` node per visual class, pre-allocated `4096 * 4` vertex capacity, free-list slot allocator, CPU-mirror buffer written per-frame inside the existing entity-interp loop, single `vertex_buffer.modify()` flush at loop end (avoids `&mut scene.graph` borrow conflict). Per-vertex color (`u8 × 4`, normalized) consumed by Fyrox's built-in `Material::standard_2d()` shader at `layout(location=2)` — no custom shader needed. Phase 1 batches body sprite (verifies API + visuals); Phase 2 batches HP bars; Phase 3 batches facing arrows and consolidates everything into one Mesh = 1 draw call total.
 
-**Tech Stack:** Rust 1.91.0 (locked in `D:/omoba/rust-toolchain.toml`); Fyrox 1.0.1 (glow OpenGL backend); `bytemuck` for `Pod`/`Zeroable` derives on the vertex struct; existing crates `nalgebra`, `serde`, `crossbeam-channel`. **No new dependencies.**
+**Tech Stack:** Rust 1.91.0 (locked in `<repo>/rust-toolchain.toml`); Fyrox 1.0.1 (glow OpenGL backend); `bytemuck` for `Pod`/`Zeroable` derives on the vertex struct; existing crates `nalgebra`, `serde`, `crossbeam-channel`. **No new dependencies.**
 
 **Build commands (Windows cmd):**
-- Compile: `cargo build --manifest-path D:/omoba/omfx/Cargo.toml --release`
-- Test: `cargo test --manifest-path D:/omoba/omfx/Cargo.toml -p omfx`
-- Stress benchmark: `D:/omoba/run_stress.bat`
+- Compile: `cargo build --manifest-path <repo>/omfx/Cargo.toml --release`
+- Test: `cargo test --manifest-path <repo>/omfx/Cargo.toml -p omfx`
+- Stress benchmark: `<repo>/run_stress.bat`
 
-**Submodule:** omfx is a git submodule at `D:/omoba/omfx`. **All commits in this plan go inside the submodule** (`cd D:/omoba/omfx && git commit ...`). Parent-repo pointer bump is a separate manual step at end of each Phase.
+**Submodule:** omfx is a git submodule at `<repo>/omfx`. **All commits in this plan go inside the submodule** (`cd <repo>/omfx && git commit ...`). Parent-repo pointer bump is a separate manual step at end of each Phase.
 
 **Phase 0 baseline (already measured):**
 - `update()` plugin: 0.72ms ✅
@@ -35,12 +35,12 @@
 ### Task 1.1: Create batched_sprite module skeleton
 
 **Files:**
-- Create: `D:/omoba/omfx/game/src/batched_sprite.rs`
-- Modify: `D:/omoba/omfx/game/src/lib.rs:36` (add `mod batched_sprite;` near other mod declarations)
+- Create: `<repo>/omfx/game/src/batched_sprite.rs`
+- Modify: `<repo>/omfx/game/src/lib.rs:36` (add `mod batched_sprite;` near other mod declarations)
 
 **Step 1: Write the file with skeleton + types only**
 
-Create `D:/omoba/omfx/game/src/batched_sprite.rs`:
+Create `<repo>/omfx/game/src/batched_sprite.rs`:
 
 ```rust
 //! Batched sprite renderer — collapses N per-entity Rectangle nodes into one
@@ -120,7 +120,7 @@ impl BatchedSpriteMesh {
 }
 ```
 
-In `D:/omoba/omfx/game/src/lib.rs`, after line 36 (after `use std::collections::...` block), add:
+In `<repo>/omfx/game/src/lib.rs`, after line 36 (after `use std::collections::...` block), add:
 
 ```rust
 mod batched_sprite;
@@ -128,13 +128,13 @@ mod batched_sprite;
 
 **Step 2: Run build to verify compile**
 
-Run: `cargo build --manifest-path D:/omoba/omfx/Cargo.toml`
+Run: `cargo build --manifest-path <repo>/omfx/Cargo.toml`
 Expected: PASS. No warnings about unused module (we'll use it next task).
 
 **Step 3: Commit**
 
 ```bash
-cd D:/omoba/omfx && git add game/src/batched_sprite.rs game/src/lib.rs && git commit -m "feat(batched_sprite): skeleton module with BatchedVertex / QuadParams / BatchedSpriteMesh stub"
+cd <repo>/omfx && git add game/src/batched_sprite.rs game/src/lib.rs && git commit -m "feat(batched_sprite): skeleton module with BatchedVertex / QuadParams / BatchedSpriteMesh stub"
 ```
 
 ---
@@ -142,11 +142,11 @@ cd D:/omoba/omfx && git add game/src/batched_sprite.rs game/src/lib.rs && git co
 ### Task 1.2: Slot allocator with TDD tests
 
 **Files:**
-- Modify: `D:/omoba/omfx/game/src/batched_sprite.rs` (add `alloc` / `free` / `is_active` methods + `#[cfg(test)] mod tests`)
+- Modify: `<repo>/omfx/game/src/batched_sprite.rs` (add `alloc` / `free` / `is_active` methods + `#[cfg(test)] mod tests`)
 
 **Step 1: Write the failing test**
 
-Append to `D:/omoba/omfx/game/src/batched_sprite.rs`:
+Append to `<repo>/omfx/game/src/batched_sprite.rs`:
 
 ```rust
 #[cfg(test)]
@@ -206,7 +206,7 @@ mod tests {
 
 **Step 2: Run test to verify it fails**
 
-Run: `cargo test --manifest-path D:/omoba/omfx/Cargo.toml -p omfx batched_sprite::tests`
+Run: `cargo test --manifest-path <repo>/omfx/Cargo.toml -p omfx batched_sprite::tests`
 Expected: FAIL with `no method named alloc found for struct BatchedSpriteMesh` (and same for `free` / `is_active`).
 
 **Step 3: Implement alloc / free / is_active**
@@ -245,13 +245,13 @@ In `batched_sprite.rs`, inside `impl BatchedSpriteMesh`, add (place these method
 
 **Step 4: Run tests to verify they pass**
 
-Run: `cargo test --manifest-path D:/omoba/omfx/Cargo.toml -p omfx batched_sprite::tests`
+Run: `cargo test --manifest-path <repo>/omfx/Cargo.toml -p omfx batched_sprite::tests`
 Expected: PASS, 3 / 3.
 
 **Step 5: Commit**
 
 ```bash
-cd D:/omoba/omfx && git add game/src/batched_sprite.rs && git commit -m "feat(batched_sprite): slot allocator (alloc / free / live_count) + unit tests"
+cd <repo>/omfx && git add game/src/batched_sprite.rs && git commit -m "feat(batched_sprite): slot allocator (alloc / free / live_count) + unit tests"
 ```
 
 ---
@@ -259,7 +259,7 @@ cd D:/omoba/omfx && git add game/src/batched_sprite.rs && git commit -m "feat(ba
 ### Task 1.3: write_quad with TDD on corner math
 
 **Files:**
-- Modify: `D:/omoba/omfx/game/src/batched_sprite.rs` (add `write_quad` + tests)
+- Modify: `<repo>/omfx/game/src/batched_sprite.rs` (add `write_quad` + tests)
 
 **Step 1: Write the failing test**
 
@@ -337,7 +337,7 @@ Append to `mod tests`:
 
 **Step 2: Run test to verify it fails**
 
-Run: `cargo test --manifest-path D:/omoba/omfx/Cargo.toml -p omfx batched_sprite::tests`
+Run: `cargo test --manifest-path <repo>/omfx/Cargo.toml -p omfx batched_sprite::tests`
 Expected: FAIL with `no method named write_quad` and `no method named hide_slot`.
 
 **Step 3: Implement write_quad + hide_slot**
@@ -396,13 +396,13 @@ Inside `impl BatchedSpriteMesh`, add:
 
 **Step 4: Run tests**
 
-Run: `cargo test --manifest-path D:/omoba/omfx/Cargo.toml -p omfx batched_sprite::tests`
+Run: `cargo test --manifest-path <repo>/omfx/Cargo.toml -p omfx batched_sprite::tests`
 Expected: PASS, 6 / 6.
 
 **Step 5: Commit**
 
 ```bash
-cd D:/omoba/omfx && git add game/src/batched_sprite.rs && git commit -m "feat(batched_sprite): write_quad + hide_slot with rotation math + unit tests"
+cd <repo>/omfx && git add game/src/batched_sprite.rs && git commit -m "feat(batched_sprite): write_quad + hide_slot with rotation math + unit tests"
 ```
 
 ---
@@ -410,7 +410,7 @@ cd D:/omoba/omfx && git add game/src/batched_sprite.rs && git commit -m "feat(ba
 ### Task 1.4: Fyrox MeshBuilder + VertexBuffer construction
 
 **Files:**
-- Modify: `D:/omoba/omfx/game/src/batched_sprite.rs` (real `new()` impl)
+- Modify: `<repo>/omfx/game/src/batched_sprite.rs` (real `new()` impl)
 
 **Step 1: Replace stub `new()` with real impl**
 
@@ -509,13 +509,13 @@ impl BatchedSpriteMesh {
 }
 ```
 
-**IMPORTANT — verify imports:** Some of the `fyrox::scene::mesh::*` paths may differ in 1.0.1; if compile fails, grep `C:/Users/damod/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/fyrox-impl-1.0.1/src/scene/mesh/` for the canonical re-exports. Drop the placeholder `AnimatedVertex` import (it's unused — left only as a hint that vertex types live in that module).
+**IMPORTANT — verify imports:** Some of the `fyrox::scene::mesh::*` paths may differ in 1.0.1; if compile fails, grep `%USERPROFILE%/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/fyrox-impl-1.0.1/src/scene/mesh/` for the canonical re-exports. Drop the placeholder `AnimatedVertex` import (it's unused — left only as a hint that vertex types live in that module).
 
-Also: confirm `bytemuck` is a transitive dep. Check `D:/omoba/omfx/game/Cargo.toml`; if missing, add `bytemuck = "1"` to `[dependencies]`.
+Also: confirm `bytemuck` is a transitive dep. Check `<repo>/omfx/game/Cargo.toml`; if missing, add `bytemuck = "1"` to `[dependencies]`.
 
 **Step 2: Run build to verify compile**
 
-Run: `cargo build --manifest-path D:/omoba/omfx/Cargo.toml`
+Run: `cargo build --manifest-path <repo>/omfx/Cargo.toml`
 Expected: clean compile. If errors, the most likely culprits are:
 - Missing `bytemuck` dep → add to Cargo.toml
 - `MaterialResource::new_ok` API renamed in 1.0.1 → check `fyrox-material-1.0.1/src/lib.rs`
@@ -526,13 +526,13 @@ Expected: clean compile. If errors, the most likely culprits are:
 
 The tests use a hand-rolled `empty_mesh()` constructor that bypasses `new()`, so they don't actually touch Fyrox APIs. Should still pass.
 
-Run: `cargo test --manifest-path D:/omoba/omfx/Cargo.toml -p omfx batched_sprite::tests`
+Run: `cargo test --manifest-path <repo>/omfx/Cargo.toml -p omfx batched_sprite::tests`
 Expected: PASS, 6 / 6.
 
 **Step 4: Commit**
 
 ```bash
-cd D:/omoba/omfx && git add game/src/batched_sprite.rs game/Cargo.toml && git commit -m "feat(batched_sprite): MeshBuilder construction with custom vertex layout (position + tex_coord + color)"
+cd <repo>/omfx && git add game/src/batched_sprite.rs game/Cargo.toml && git commit -m "feat(batched_sprite): MeshBuilder construction with custom vertex layout (position + tex_coord + color)"
 ```
 
 ---
@@ -540,7 +540,7 @@ cd D:/omoba/omfx && git add game/src/batched_sprite.rs game/Cargo.toml && git co
 ### Task 1.5: flush() implementation
 
 **Files:**
-- Modify: `D:/omoba/omfx/game/src/batched_sprite.rs` (add `flush` method)
+- Modify: `<repo>/omfx/game/src/batched_sprite.rs` (add `flush` method)
 
 **Step 1: Add flush method**
 
@@ -575,7 +575,7 @@ Inside `impl BatchedSpriteMesh`, append:
 
 **Step 2: Run build**
 
-Run: `cargo build --manifest-path D:/omoba/omfx/Cargo.toml`
+Run: `cargo build --manifest-path <repo>/omfx/Cargo.toml`
 Expected: clean compile.
 
 If `as_any_mut().downcast_mut::<Mesh>()` doesn't work, alternative pattern (Fyrox-specific):
@@ -588,7 +588,7 @@ If `vb.raw_data_mut()` doesn't exist, try `vb.cast_data_mut::<BatchedVertex>()` 
 **Step 3: Commit**
 
 ```bash
-cd D:/omoba/omfx && git add game/src/batched_sprite.rs && git commit -m "feat(batched_sprite): flush() — single per-frame vertex_buffer.modify() upload"
+cd <repo>/omfx && git add game/src/batched_sprite.rs && git commit -m "feat(batched_sprite): flush() — single per-frame vertex_buffer.modify() upload"
 ```
 
 ---
@@ -596,7 +596,7 @@ cd D:/omoba/omfx && git add game/src/batched_sprite.rs && git commit -m "feat(ba
 ### Task 1.6: Add USE_BATCHED_BODY const + Game field
 
 **Files:**
-- Modify: `D:/omoba/omfx/game/src/lib.rs` — Game struct (~line 626), constants block (~line 76)
+- Modify: `<repo>/omfx/game/src/lib.rs` — Game struct (~line 626), constants block (~line 76)
 
 **Step 1: Add const flag**
 
@@ -610,7 +610,7 @@ const USE_BATCHED_BODY: bool = true;
 
 **Step 2: Add field to Game struct**
 
-In `D:/omoba/omfx/game/src/lib.rs`, find the `Game` struct definition (line 626 area). Add after the existing `network` / `event_buffer` field block:
+In `<repo>/omfx/game/src/lib.rs`, find the `Game` struct definition (line 626 area). Add after the existing `network` / `event_buffer` field block:
 
 ```rust
     /// Phase 1 batched-mesh body sprite renderer (1 draw call for N entities).
@@ -625,13 +625,13 @@ In `D:/omoba/omfx/game/src/lib.rs`, find the `Game` struct definition (line 626 
 
 **Step 3: Run build**
 
-Run: `cargo build --manifest-path D:/omoba/omfx/Cargo.toml`
+Run: `cargo build --manifest-path <repo>/omfx/Cargo.toml`
 Expected: clean compile (field is unused yet — `#![allow(warnings)]` covers).
 
 **Step 4: Commit**
 
 ```bash
-cd D:/omoba/omfx && git add game/src/lib.rs && git commit -m "feat(omfx): Game.body_batch field + USE_BATCHED_BODY toggle"
+cd <repo>/omfx && git add game/src/lib.rs && git commit -m "feat(omfx): Game.body_batch field + USE_BATCHED_BODY toggle"
 ```
 
 ---
@@ -639,7 +639,7 @@ cd D:/omoba/omfx && git add game/src/lib.rs && git commit -m "feat(omfx): Game.b
 ### Task 1.7: Lazy init body_batch in update()
 
 **Files:**
-- Modify: `D:/omoba/omfx/game/src/lib.rs` — `update()` near `clear_lines()` (~line 1361)
+- Modify: `<repo>/omfx/game/src/lib.rs` — `update()` near `clear_lines()` (~line 1361)
 
 **Step 1: Add init block**
 
@@ -660,12 +660,12 @@ If `context.resource_manager` is wrong path, check `fyrox-impl-1.0.1/src/plugin/
 
 **Step 2: Run build**
 
-Run: `cargo build --manifest-path D:/omoba/omfx/Cargo.toml --release`
+Run: `cargo build --manifest-path <repo>/omfx/Cargo.toml --release`
 Expected: clean compile. The `body_batch` field is now initialized on first frame but not yet used.
 
 **Step 3: Smoke test — start game and verify mesh node is created**
 
-Run: `D:/omoba/run.bat` (regular map, NOT stress).
+Run: `<repo>/run.bat` (regular map, NOT stress).
 
 Expected: game starts normally, no crashes, normal map renders correctly. (No visual change — body_batch is created but no quads written yet.)
 
@@ -674,7 +674,7 @@ Press Esc / close window after ~5 seconds.
 **Step 4: Commit**
 
 ```bash
-cd D:/omoba/omfx && git add game/src/lib.rs && git commit -m "feat(omfx): lazy-init body_batch on first update()"
+cd <repo>/omfx && git add game/src/lib.rs && git commit -m "feat(omfx): lazy-init body_batch on first update()"
 ```
 
 ---
@@ -682,7 +682,7 @@ cd D:/omoba/omfx && git add game/src/lib.rs && git commit -m "feat(omfx): lazy-i
 ### Task 1.8: NetworkEntity gains body_slot field
 
 **Files:**
-- Modify: `D:/omoba/omfx/game/src/lib.rs` — `NetworkEntity` struct (~line 3653)
+- Modify: `<repo>/omfx/game/src/lib.rs` — `NetworkEntity` struct (~line 3653)
 
 **Step 1: Add field**
 
@@ -700,19 +700,19 @@ Find the `NetworkEntities::insert(id, NetworkEntity { ... });` call inside `spaw
 
 Search for any OTHER `NetworkEntity { ... }` struct-literal construction in the file. Likely only one (in `spawn_entity`), but verify with:
 
-Run: `grep -n "NetworkEntity {" D:/omoba/omfx/game/src/lib.rs`
+Run: `grep -n "NetworkEntity {" <repo>/omfx/game/src/lib.rs`
 
 Update each such literal to include `body_slot: None,`.
 
 **Step 3: Run build**
 
-Run: `cargo build --manifest-path D:/omoba/omfx/Cargo.toml`
+Run: `cargo build --manifest-path <repo>/omfx/Cargo.toml`
 Expected: clean compile.
 
 **Step 4: Commit**
 
 ```bash
-cd D:/omoba/omfx && git add game/src/lib.rs && git commit -m "feat(omfx): NetworkEntity gains body_slot field"
+cd <repo>/omfx && git add game/src/lib.rs && git commit -m "feat(omfx): NetworkEntity gains body_slot field"
 ```
 
 ---
@@ -720,7 +720,7 @@ cd D:/omoba/omfx && git add game/src/lib.rs && git commit -m "feat(omfx): Networ
 ### Task 1.9: spawn_entity allocates slot + writes initial quad
 
 **Files:**
-- Modify: `D:/omoba/omfx/game/src/lib.rs` — `spawn_entity` body sprite section (~line 3525-3543)
+- Modify: `<repo>/omfx/game/src/lib.rs` — `spawn_entity` body sprite section (~line 3525-3543)
 
 **Step 1: Conditionally hide old node + alloc + write**
 
@@ -780,12 +780,12 @@ Then in the `NetworkEntity { ... }` literal below (around line 3653), set:
 
 **Step 2: Run build**
 
-Run: `cargo build --manifest-path D:/omoba/omfx/Cargo.toml`
+Run: `cargo build --manifest-path <repo>/omfx/Cargo.toml`
 Expected: clean compile.
 
 **Step 3: Smoke test**
 
-Run: `D:/omoba/run.bat` for 10 seconds.
+Run: `<repo>/run.bat` for 10 seconds.
 
 Expected: game runs, entities spawn. The new batched body sprites should render at the same positions as the old (now-hidden) Rectangles. Visually identical to before.
 
@@ -797,7 +797,7 @@ Don't worry about per-frame movement yet (Task 1.10).
 **Step 4: Commit**
 
 ```bash
-cd D:/omoba/omfx && git add game/src/lib.rs && git commit -m "feat(omfx): spawn_entity registers body in batch + hides legacy Rectangle"
+cd <repo>/omfx && git add game/src/lib.rs && git commit -m "feat(omfx): spawn_entity registers body in batch + hides legacy Rectangle"
 ```
 
 ---
@@ -805,7 +805,7 @@ cd D:/omoba/omfx && git add game/src/lib.rs && git commit -m "feat(omfx): spawn_
 ### Task 1.10: Per-frame interp loop writes batch + flushes
 
 **Files:**
-- Modify: `D:/omoba/omfx/game/src/lib.rs` — entity interp loop (~line 1645-1694), end of interp phase (~line 1647)
+- Modify: `<repo>/omfx/game/src/lib.rs` — entity interp loop (~line 1645-1694), end of interp phase (~line 1647)
 
 **Step 1: Update interp loop body**
 
@@ -854,17 +854,17 @@ After the entire entity interp loop ends (after the `}` that closes the `for ent
 
 **Step 3: Run build + smoke test**
 
-Run: `cargo build --manifest-path D:/omoba/omfx/Cargo.toml --release`
+Run: `cargo build --manifest-path <repo>/omfx/Cargo.toml --release`
 Expected: clean compile.
 
-Run: `D:/omoba/run.bat` for 30 seconds. Move hero around, watch creeps move.
+Run: `<repo>/run.bat` for 30 seconds. Move hero around, watch creeps move.
 
 Expected: entities visibly move on screen. Body sprite color/size matches previous build. **If there's flicker / lag / corruption, set `USE_BATCHED_BODY=false` and rebuild — that's the rollback.**
 
 **Step 4: Commit**
 
 ```bash
-cd D:/omoba/omfx && git add game/src/lib.rs && git commit -m "feat(omfx): entity interp writes body_batch + flush per frame"
+cd <repo>/omfx && git add game/src/lib.rs && git commit -m "feat(omfx): entity interp writes body_batch + flush per frame"
 ```
 
 ---
@@ -872,7 +872,7 @@ cd D:/omoba/omfx && git add game/src/lib.rs && git commit -m "feat(omfx): entity
 ### Task 1.11: entity_remove frees slot
 
 **Files:**
-- Modify: `D:/omoba/omfx/game/src/lib.rs` — `entity_remove` (~line 3866-3872)
+- Modify: `<repo>/omfx/game/src/lib.rs` — `entity_remove` (~line 3866-3872)
 
 **Step 1: Add free + hide_slot before legacy removal**
 
@@ -896,16 +896,16 @@ Before the `scene.graph.remove_node(entity.node);` line, insert:
 
 **Step 2: Run build + smoke test**
 
-Run: `cargo build --manifest-path D:/omoba/omfx/Cargo.toml`
+Run: `cargo build --manifest-path <repo>/omfx/Cargo.toml`
 
-Run: `D:/omoba/run.bat` for 60 seconds. Let creeps die / despawn.
+Run: `<repo>/run.bat` for 60 seconds. Let creeps die / despawn.
 
 Expected: dead creeps disappear from the scene cleanly (no leftover ghosts at origin). The hidden slot should not be visible anywhere.
 
 **Step 3: Commit**
 
 ```bash
-cd D:/omoba/omfx && git add game/src/lib.rs && git commit -m "feat(omfx): entity_remove releases body_batch slot"
+cd <repo>/omfx && git add game/src/lib.rs && git commit -m "feat(omfx): entity_remove releases body_batch slot"
 ```
 
 ---
@@ -916,15 +916,15 @@ cd D:/omoba/omfx && git add game/src/lib.rs && git commit -m "feat(omfx): entity
 
 **Step 1: Build release**
 
-Run: `cargo build --manifest-path D:/omoba/omfx/Cargo.toml --release`
+Run: `cargo build --manifest-path <repo>/omfx/Cargo.toml --release`
 
 **Step 2: Run stress 60s**
 
-Run: `D:/omoba/run_stress.bat`. Wait until `omfx_app.log` shows ~30+ `omfx_frame` entries (~60 seconds of runtime), then exit.
+Run: `<repo>/run_stress.bat`. Wait until `omfx_app.log` shows ~30+ `omfx_frame` entries (~60 seconds of runtime), then exit.
 
 **Step 3: Inspect log**
 
-Run: `grep "omfx_render" D:/omoba/omfx_app.log | tail -10`
+Run: `grep "omfx_render" <repo>/omfx_app.log | tail -10`
 
 Expected output line shape (key field is `draw_calls`):
 
@@ -942,7 +942,7 @@ If values don't move at all → batched mesh isn't actually rendering OR legacy 
 **Step 4: Optional commit if you want to record the metrics**
 
 ```bash
-cd D:/omoba/omfx && git commit --allow-empty -m "chore(perf): record Phase 1 stress benchmark (draw_calls 5247 → ~42XX)"
+cd <repo>/omfx && git commit --allow-empty -m "chore(perf): record Phase 1 stress benchmark (draw_calls 5247 → ~42XX)"
 ```
 
 ---
@@ -953,16 +953,16 @@ cd D:/omoba/omfx && git commit --allow-empty -m "chore(perf): record Phase 1 str
 
 **Step 1: Toggle off**
 
-Edit `D:/omoba/omfx/game/src/lib.rs`, change `const USE_BATCHED_BODY: bool = true;` to `false`.
+Edit `<repo>/omfx/game/src/lib.rs`, change `const USE_BATCHED_BODY: bool = true;` to `false`.
 
 **Step 2: Build + stress**
 
-Run: `cargo build --manifest-path D:/omoba/omfx/Cargo.toml --release`
-Run: `D:/omoba/run_stress.bat` for 60s.
+Run: `cargo build --manifest-path <repo>/omfx/Cargo.toml --release`
+Run: `<repo>/run_stress.bat` for 60s.
 
 **Step 3: Verify Phase 0 numbers return**
 
-Run: `grep "omfx_render" D:/omoba/omfx_app.log | tail -5`
+Run: `grep "omfx_render" <repo>/omfx_app.log | tail -5`
 
 Expected: `draw_calls=52XX`, `pure_render_ms=17`, `fps=50`. Same as Phase 0 baseline.
 
@@ -970,7 +970,7 @@ Expected: `draw_calls=52XX`, `pure_render_ms=17`, `fps=50`. Same as Phase 0 base
 
 Edit lib.rs, change `false` back to `true`. Rebuild.
 
-Run: `cargo build --manifest-path D:/omoba/omfx/Cargo.toml --release`
+Run: `cargo build --manifest-path <repo>/omfx/Cargo.toml --release`
 
 (No commit — file is back to its committed state.)
 
@@ -1031,31 +1031,31 @@ Plus correctness:
 
 ```cmd
 :: Build
-cargo build --manifest-path D:/omoba/omfx/Cargo.toml --release
+cargo build --manifest-path <repo>/omfx/Cargo.toml --release
 
 :: Run stress (terminate via window close after 60+ seconds)
-D:/omoba/run_stress.bat
+<repo>/run_stress.bat
 ```
 
 ```bash
 # Inspect log
-grep "omfx_render\|omfx_frame" D:/omoba/omfx_app.log | tail -20
+grep "omfx_render\|omfx_frame" <repo>/omfx_app.log | tail -20
 ```
 
 ### Submodule pointer bump (after each Phase ships)
 
-Phase commits stay inside `D:/omoba/omfx`. After Phase 1 / Phase 2 / Phase 3 is verified, bump the parent:
+Phase commits stay inside `<repo>/omfx`. After Phase 1 / Phase 2 / Phase 3 is verified, bump the parent:
 
 ```bash
-cd D:/omoba && git add omfx && git commit -m "chore: bump omfx for batched-mesh sprite Phase N"
+cd <repo> && git add omfx && git commit -m "chore: bump omfx for batched-mesh sprite Phase N"
 ```
 
 ---
 
 ## Critical Files
 
-- `D:/omoba/omfx/game/src/batched_sprite.rs` (**new file** — module entry, ~250 LOC)
-- `D:/omoba/omfx/game/src/lib.rs` — modifications:
+- `<repo>/omfx/game/src/batched_sprite.rs` (**new file** — module entry, ~250 LOC)
+- `<repo>/omfx/game/src/lib.rs` — modifications:
   - `:36` — `mod batched_sprite;` declaration
   - `:73` area — `USE_BATCHED_BODY` const
   - `:626` area — `Game.body_batch: Option<BatchedSpriteMesh>` field
@@ -1068,8 +1068,8 @@ cd D:/omoba && git add omfx && git commit -m "chore: bump omfx for batched-mesh 
 
 ### Read-only references (Fyrox internals)
 
-- `C:/Users/damod/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/fyrox-impl-1.0.1/src/scene/mesh/buffer.rs` — VertexBuffer / TriangleBuffer / VertexAttributeDescriptor
-- `C:/Users/damod/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/fyrox-impl-1.0.1/src/scene/mesh/surface.rs:228, 262` — SurfaceData::new
-- `C:/Users/damod/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/fyrox-impl-1.0.1/src/scene/mesh/mod.rs:285-316, 427-441` — MeshBuilder + Mesh::surfaces_mut
-- `C:/Users/damod/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/fyrox-material-1.0.1/src/lib.rs:721` — `Material::standard_2d()`
-- `C:/Users/damod/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/fyrox-material-1.0.1/src/shader/standard/standard2d.shader:71-86` — vertex layout: position(loc=0) + tex_coord(loc=1) + color(loc=2)
+- `%USERPROFILE%/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/fyrox-impl-1.0.1/src/scene/mesh/buffer.rs` — VertexBuffer / TriangleBuffer / VertexAttributeDescriptor
+- `%USERPROFILE%/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/fyrox-impl-1.0.1/src/scene/mesh/surface.rs:228, 262` — SurfaceData::new
+- `%USERPROFILE%/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/fyrox-impl-1.0.1/src/scene/mesh/mod.rs:285-316, 427-441` — MeshBuilder + Mesh::surfaces_mut
+- `%USERPROFILE%/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/fyrox-material-1.0.1/src/lib.rs:721` — `Material::standard_2d()`
+- `%USERPROFILE%/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/fyrox-material-1.0.1/src/shader/standard/standard2d.shader:71-86` — vertex layout: position(loc=0) + tex_coord(loc=1) + color(loc=2)

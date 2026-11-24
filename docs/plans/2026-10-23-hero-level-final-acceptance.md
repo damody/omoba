@@ -18,6 +18,6 @@ UE5.8正式build與stage/import雜湊一致；World70全執行，0 Failed/NotRun
 
 ## 證據與限制
 
-UE V1編譯成功退休後，程式檢查發現signed identity入口需要拒絕負世代／越界ID。保留5個原來源與SHA manifest後硬化並增加native斷言；UE V2及首次World70驗證最終範圍，沒有捏造未執行的紅測試。Source V1實際指紋檢查成功，但runner遺漏包裝器要求的exit=0標記，監控receipt判失敗；保留原始runner/receipt/logs與成功proof，再以source V2新output與正確標記完整檢查。初次sealer缺scripts Lua搜尋路徑，保留原script後修正；已有封存bytes完全相同才重用，未覆寫任何接受index。所有reader/watchers與單一170秒health timer退休reap，來源exactset/SHA/bytes/mtime與封存bytes/SHA獨立驗證通過。[證據索引](D:/omoba/docs/acceptance/2026-10-23-hero-level/index.json)；[錯誤紀錄](D:/omoba/docs/plans/2026-10-23-hero-level-errors.md)。
+UE V1編譯成功退休後，程式檢查發現signed identity入口需要拒絕負世代／越界ID。保留5個原來源與SHA manifest後硬化並增加native斷言；UE V2及首次World70驗證最終範圍，沒有捏造未執行的紅測試。Source V1實際指紋檢查成功，但runner遺漏包裝器要求的exit=0標記，監控receipt判失敗；保留原始runner/receipt/logs與成功proof，再以source V2新output與正確標記完整檢查。初次sealer缺scripts Lua搜尋路徑，保留原script後修正；已有封存bytes完全相同才重用，未覆寫任何接受index。所有reader/watchers與單一170秒health timer退休reap，來源exactset/SHA/bytes/mtime與封存bytes/SHA獨立驗證通過。[證據索引](<repo>/docs/acceptance/2026-10-23-hero-level/index.json)；[錯誤紀錄](<repo>/docs/plans/2026-10-23-hero-level-errors.md)。
 
 升等提示是收到狀態後的觀察性呈現，不保證網路未收到的每個中間升等事件。11外部父項、MVP33/44、完整combat replica與持續引導仍pending。無真網路對局／quota reset／commit/push／omfx維護。原無人值守期限2026-10-25 00:33:38 Taipei不變。

@@ -3,7 +3,7 @@
 普通本機建置可使用：
 
 ```bat
-tools\lua\lua.exe scripts\build_ue_moba.lua --ue-root D:/UE5.8 --build-executor local --disable-action-cache --max-parallel-actions 1 --prefetch-shared-pch
+tools\lua\lua.exe scripts\build_ue_moba.lua --ue-root <UE_ROOT> --build-executor local --disable-action-cache --max-parallel-actions 1 --prefetch-shared-pch
 ```
 
 適用於大型既有共享 PCH 位於慢速儲存、compiler 正在等待 mapped input I/O 的情況。選項預設關閉；新 clone 沒有 response/PCH 時正常繼續原建置，不下載或生成 PCH。

@@ -1,5 +1,5 @@
 -- 技能行為普查：A13 服部半藏（current 版；_old 不納入）
--- 原作根目錄：C:\nobu\history_nobu\game\dota_addons\nobu\scripts\ （commit f966720）
+-- 原作根目錄：<history_nobu>\game\dota_addons\nobu\scripts\ （commit f966720）
 -- 下文 path 皆相對於該 scripts\ 目錄。
 -- 技能欄（A13_2.txt:15-21）：A13W, A13E, A13R, magical_resistance（全英雄共用，不在本檔）, A13D, A13T, A13_precache（純預載）。
 -- A13W2 為 A13W 施放後 6 秒暫時替換進來的技能，一併列出。

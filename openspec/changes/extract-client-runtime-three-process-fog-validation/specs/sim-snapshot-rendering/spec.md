@@ -19,7 +19,7 @@ Secure fog模式中，只有`omoba-client-runtime`可從filtered Specs world擷�
 - **AND** extraction不建立、刪除或修改gameplay component
 
 #### Scenario: omoba-sim determinism tests維持通過
-- **WHEN** 執行`cargo test --manifest-path D:/code/omoba/omoba-sim/Cargo.toml --no-default-features`
+- **WHEN** 執行`cargo test --manifest-path <repo>/omoba-sim/Cargo.toml --no-default-features`
 - **THEN** determinism suite與pin-hash tests通過
 
 #### Scenario: EntityRemoved在同tick boundary刪除

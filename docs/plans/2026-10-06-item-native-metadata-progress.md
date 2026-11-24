@@ -14,7 +14,7 @@
 - `cargo test --manifest-path omfue/codegen/Cargo.toml item_metadata -- --nocapture`：2/2 通過。五種效果共享驗證、量化／未知欄位與非法冷卻拒絕；真正 Lua fixture 生成 C++，manifest 追蹤新檔且 check 通過。
 - `cargo test --manifest-path omoba-template-ids/Cargo.toml --features runtime-lua-content --lib moba_item -- --nocapture`：2/2 通過，確認作者模型移動後原契約仍成立；此 feature 僅作者測試，不加入正式遊戲。
 - 正式 Lua 內容生成17檔／17輸入，`--check` 通過；既有四個被動商品與平衡未變。identity=`ff3ef5e2957aa89f`、data=`26f34a124129cc46` 保持；presentation hash 因納入物品 metadata 變為 `e8bdc0929625fdd2`。
-- 相關 Unreal 模組指令：`Build.bat OmGameEditor Win64 Development -Project=D:\code\omoba\omfue\om.uproject -Module=OmRuntime+OmGenerated+OmEditor -WaitMutex -NoHotReloadFromIDE -NoEngineChanges`。首次 unity 撞名失敗，修正後7 actions／11.23秒，Result: Succeeded。
+- 相關 Unreal 模組指令：`Build.bat OmGameEditor Win64 Development -Project=<repo>\omfue\om.uproject -Module=OmRuntime+OmGenerated+OmEditor -WaitMutex -NoHotReloadFromIDE -NoEngineChanges`。首次 unity 撞名失敗，修正後7 actions／11.23秒，Result: Succeeded。
 - 日誌：`omfue/Saved/Logs/native-item-metadata-modules-20261006.log`。NativeShopInput 增加 readiness／主被動／remaining-total／NaN／owner 不可用斷言，只編譯未執行 Editor automation；未驗證真實畫面或 PIE。
 
 ## 問題與修正

@@ -1,5 +1,5 @@
 -- 試點道具普查 A（v0 census/items/pilot.lua 第 1～13 件）— package schema v3。
--- 來源：C:\nobu\history_nobu（commit f966720），路徑相對於 game/dota_addons/nobu/scripts/。
+-- 來源：<history_nobu>（commit f966720），路徑相對於 game/dota_addons/nobu/scripts/。
 -- 價格一律用「零件＋合成費」（零件遞迴展開到可直購的道具，即 Dota 實際售價）；與 KV ItemCost 不同時寫 kv + source_differs。
 -- 原作 HERO | BASIC 一律寫成 types = { "hero", "creep", "neutral", "summon" }（與 C01 一致）。
 -- 原作道具零件 item_samurai's_badge 含撇號，v3 id 寫成 item_samurais_badge。

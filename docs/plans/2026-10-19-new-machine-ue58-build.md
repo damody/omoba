@@ -27,7 +27,7 @@
 正式入口：
 
 ```bat
-tools\lua\lua.exe scripts\build_ue_moba.lua --ue-root D:/UE5.8 --build-executor local --disable-action-cache --max-parallel-actions 20 --prefetch-shared-pch --bootstrap-engine --compiler-version Latest
+tools\lua\lua.exe scripts\build_ue_moba.lua --ue-root <UE_ROOT> --build-executor local --disable-action-cache --max-parallel-actions 20 --prefetch-shared-pch --bootstrap-engine --compiler-version Latest
 ```
 
 本輪輸出：初次`omfue/Saved/BuildTemp/new-machine-bootstrap-v7.log`，續編`new-machine-bootstrap-v8.log`。ShaderCompileWorker已真實Succeeded，114.12秒；OmGameEditor／Engine首次完整圖為4451 actions，尚未宣稱完整build或staged接受。checkpoint僅由成功流程退休，不手刪。

@@ -49,7 +49,7 @@ ue = {
 ## 可重現指令
 
 ```text
-tools\lua\lua.exe scripts\build_ue_moba.lua --full --ue-root D:\UE5.8
+tools\lua\lua.exe scripts\build_ue_moba.lua --full --ue-root <UE_ROOT>
 tools\lua\lua.exe scripts\ue_native_visual_smoke.lua
 tools\lua\lua.exe scripts\ue_pie_smoke.lua
 tools\lua\lua.exe scripts\tests\ue_asset_recipe_editor_test.lua

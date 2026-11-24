@@ -18,4 +18,4 @@ Codegen從驗證過的封閉AbilityEffect與每級extras生成摘要，不解析
 
 目前class surface signature `7c09b85b21eea4de`，catalog data hash `3fee5f69283e3b48`；本批沒有改動玩法內容。原始截圖為1500×1311像素，欄寬300是Slate/HUD layout單位，不宣稱完成實體OS DPI矩陣。
 
-![實際原生技能基礎效果提示](D:/omoba/docs/acceptance/2026-10-25-rank-effects/native/capture/rank-effects.png)
+![實際原生技能基礎效果提示](<repo>/docs/acceptance/2026-10-25-rank-effects/native/capture/rank-effects.png)

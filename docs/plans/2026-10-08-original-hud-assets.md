@@ -13,22 +13,22 @@ Built-in image_gen; model ID was not exposed. Original fantasy artwork, no franc
 
 ## Generation sources and prompt summaries
 
-- training-vanguard-v1.png: C:\Users\User\.codex\generated_images\01a11288-76ef-7302-a8dc-c1a689c648c5\exec-a721ef19-53ce-48d8-9433-ed08d2891948.png
+- training-vanguard-v1.png: %USERPROFILE%\.codex\generated_images\01a11288-76ef-7302-a8dc-c1a689c648c5\exec-a721ef19-53ce-48d8-9433-ed08d2891948.png
 Original stone frontline warrior, cropped dark hair, slate armor and amber seams; large readable face, dark navy background, no text/logo/frame.
 
-- training-ranger-v1.png: C:\Users\User\.codex\generated_images\01a11288-76ef-7302-a8dc-c1a689c648c5\exec-f6a409d3-470f-46cb-a0e8-28ff735afd9c.png
+- training-ranger-v1.png: %USERPROFILE%\.codex\generated_images\01a11288-76ef-7302-a8dc-c1a689c648c5\exec-f6a409d3-470f-46cb-a0e8-28ff735afd9c.png
 Original woodland archer, adult woman, auburn hair, teal scarf and forest green leather armor; large readable face, dark navy background, no text/logo/frame.
 
-- saika-magoichi-v1.png: C:\Users\User\.codex\generated_images\01a11288-76ef-7302-a8dc-c1a689c648c5\exec-9f195578-061e-4805-a525-82fcc915602d.png
+- saika-magoichi-v1.png: %USERPROFILE%\.codex\generated_images\01a11288-76ef-7302-a8dc-c1a689c648c5\exec-9f195578-061e-4805-a525-82fcc915602d.png
 Original game interpretation of Japanese matchlock gunslinger, mature face and short beard, worn headband, lacquered armor, red scarf; large readable face, dark navy background, no existing franchise costume, no text/logo/frame.
 
-- date-masamune-v1.png: C:\Users\User\.codex\generated_images\01a11288-76ef-7302-a8dc-c1a689c648c5\exec-993d1d63-817e-422b-a995-4d6d8a236fad.png
+- date-masamune-v1.png: %USERPROFILE%\.codex\generated_images\01a11288-76ef-7302-a8dc-c1a689c648c5\exec-993d1d63-817e-422b-a995-4d6d8a236fad.png
 Original one-eyed warrior in indigo and bronze armor, readable face on navy background, no franchise costume, text or frame.
 
-- training-luminary-v1.png: C:\Users\User\.codex\generated_images\01a11288-76ef-7302-a8dc-c1a689c648c5\exec-bc786519-045e-45eb-8692-aa6400d08446.png
+- training-luminary-v1.png: %USERPROFILE%\.codex\generated_images\01a11288-76ef-7302-a8dc-c1a689c648c5\exec-bc786519-045e-45eb-8692-aa6400d08446.png
 Original elder woman with silver hair, warm brown skin, ivory azure gold clothing and sun brooch, readable face on navy background.
 
-- training-item-atlas-v1.png: C:\Users\User\.codex\generated_images\01a11288-76ef-7302-a8dc-c1a689c648c5\exec-e5b13c10-cba5-451a-b865-584eb0347171.png
+- training-item-atlas-v1.png: %USERPROFILE%\.codex\generated_images\01a11288-76ef-7302-a8dc-c1a689c648c5\exec-e5b13c10-cba5-451a-b865-584eb0347171.png
 Original four by four tactical fantasy icon grid; eight actual vanguard/ranger skills, five self-item effects, three future tiles explicitly unbound. No text, gap, frame or logo.
 
 The runtime manifest has 29 stable-ID entries: five portraits, twelve first-atlas abilities, four matching apprentice aliases and eight second-atlas training abilities. Unknown identities clear stale artwork. Ward/blink/heal artwork does not create gameplay actions; D/F, ward and targeted item authority remain separately required.

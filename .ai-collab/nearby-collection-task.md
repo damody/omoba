@@ -1,6 +1,6 @@
 # Bounded Grok implementation, iteration 11
 
-Root D:/code/omoba master ca34c786a523967d4eb0251b7480c4d3824b0ac2. Preserve all current dirty changes. Read root AGENTS.md, omoba-core/src/runtime/native/tick/nearby_tick.rs and relevant local collision-index APIs/tests only. Do not read huge historical plans/transcripts. If read_file stalls, use a bounded terminal source read instead of retrying the failing reader.
+Root <repo> master ca34c786a523967d4eb0251b7480c4d3824b0ac2. Preserve all current dirty changes. Read root AGENTS.md, omoba-core/src/runtime/native/tick/nearby_tick.rs and relevant local collision-index APIs/tests only. Do not read huge historical plans/transcripts. If read_file stalls, use a bounded terminal source read instead of retrying the failing reader.
 
 Implement a general allocation fix ONLY in nearby_tick.rs and docs/plans/2026-10-06-nearby-collection-progress.md. Four par_join pipelines currently map every row into (vec![ent], vec![*pos]), then append those two allocated one-element vectors to per-worker accumulators. Replace row allocation with direct (Entity, Pos) values pushed into per-worker vectors. Share a small helper if it materially avoids duplicate mistakes, not an unrelated redesign. Keep existing Rayon parallel execution, profiling spans, Unit+Creep multiset (including entities in both categories), entity/position pairing, sorting by (entity.id, generation), index rebuild and tower-dirty behavior EXACTLY unchanged. Do not deduplicate or change f32 conversion/collision/gameplay order.
 

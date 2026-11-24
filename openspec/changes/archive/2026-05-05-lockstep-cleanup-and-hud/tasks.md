@@ -61,10 +61,10 @@
 
 ## 3. Final — 全 phase verify gates
 
-- [x] 3.1 omb lib tests：`cargo test --manifest-path D:/omoba/omb/Cargo.toml -p omobab --lib` → 155 全綠（codebase 自原 plan 寫成後增加 10 個 test，本 change 中於 1.6 commit 後驗證為 155）
-- [x] 3.2 omoba-sim determinism tests：`cargo test --manifest-path D:/omoba/omoba-sim/Cargo.toml --no-default-features` → 69 全綠（含 8 個 pin hash — omoba-sim 不依賴 omobab outcome.rs，加 variant 不影響 pin）
-- [x] 3.3 omfx lib tests：`cargo test --manifest-path D:/omoba/omfx/Cargo.toml -p omfx --lib` 全綠
-- [ ] 3.4 TD_1 60s smoke：PowerShell 確保 `STORY = "TD_1"` → `cd /d D:/omoba && run_smoke_long.bat`；verify `omfx_app.log` `grep -c "no TickBatch in 1.0s"` 為 0；視覺：放塔 / 升塔 / 賣塔 / 撿物 / Q 升 全 work；HUD：粗 path / lives / round / hero stats / inventory / ability bar 全顯示；TD_1 整局走完到 game end
+- [x] 3.1 omb lib tests：`cargo test --manifest-path <repo>/omb/Cargo.toml -p omobab --lib` → 155 全綠（codebase 自原 plan 寫成後增加 10 個 test，本 change 中於 1.6 commit 後驗證為 155）
+- [x] 3.2 omoba-sim determinism tests：`cargo test --manifest-path <repo>/omoba-sim/Cargo.toml --no-default-features` → 69 全綠（含 8 個 pin hash — omoba-sim 不依賴 omobab outcome.rs，加 variant 不影響 pin）
+- [x] 3.3 omfx lib tests：`cargo test --manifest-path <repo>/omfx/Cargo.toml -p omfx --lib` 全綠
+- [ ] 3.4 TD_1 60s smoke：PowerShell 確保 `STORY = "TD_1"` → `cd /d <repo> && run_smoke_long.bat`；verify `omfx_app.log` `grep -c "no TickBatch in 1.0s"` 為 0；視覺：放塔 / 升塔 / 賣塔 / 撿物 / Q 升 全 work；HUD：粗 path / lives / round / hero stats / inventory / ability bar 全顯示；TD_1 整局走完到 game end
 - [ ] 3.5 TD_STRESS 60s smoke：PowerShell 換 `STORY = "TD_STRESS"` → `run_smoke_long.bat`；verify `omb_app.log` `grep -c "Removed disconnected KCP session"` 為 0；`grep "kcp-p7 .* bytes_per_sec" omb_app.log` 持續 < 5000；無 freeze / panic
 - [ ] 3.6 復原 TD_1：PowerShell 換回 `STORY = "TD_1"`；no commit
 - [x] 3.7 graphify update：`graphify update .` 把 Phase 1 的全部變動同步進 graph；commit `chore: graphify update post lockstep cleanup`

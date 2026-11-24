@@ -9,12 +9,12 @@
 **Tech Stack:** Rust 1.91.0; Fyrox 1.0.1 (glow OpenGL backend); existing crates (`nalgebra`, `crossbeam-channel`, `serde_json`); **no new dependencies** (we drop `bytemuck` once batched_sprite.rs is removed).
 
 **Build commands:**
-- Compile: `cargo build --manifest-path D:/omoba/omfx/Cargo.toml --release`
-- Smoke (regular map): `D:/omoba/run.bat`
-- Stress benchmark: `D:/omoba/run_stress.bat`
-- Inspect log: `grep "omfx_render\|omfx_frame" D:/omoba/omfx_app.log | tail -10`
+- Compile: `cargo build --manifest-path <repo>/omfx/Cargo.toml --release`
+- Smoke (regular map): `<repo>/run.bat`
+- Stress benchmark: `<repo>/run_stress.bat`
+- Inspect log: `grep "omfx_render\|omfx_frame" <repo>/omfx_app.log | tail -10`
 
-**Submodule:** omfx is git submodule at `D:/omoba/omfx`. **All commits go inside the submodule** (`cd D:/omoba/omfx && git commit ...`). Parent-repo pointer bump after each Phase ships.
+**Submodule:** omfx is git submodule at `<repo>/omfx`. **All commits go inside the submodule** (`cd <repo>/omfx && git commit ...`). Parent-repo pointer bump after each Phase ships.
 
 **Phase 0 baseline (recorded):**
 - `update()`: 0.72ms ✅
@@ -23,7 +23,7 @@
 - `triangles`: 24184
 - `fps`: 50
 
-**Reference:** Design doc at `D:/omoba/docs/plans/2026-04-30-omfx-3d-migration-design.md`.
+**Reference:** Design doc at `<repo>/docs/plans/2026-04-30-omfx-3d-migration-design.md`.
 
 ---
 
@@ -37,7 +37,7 @@
 
 **Step 1: List the commits to revert**
 
-Run from `D:/omoba/omfx`:
+Run from `<repo>/omfx`:
 ```bash
 git log --oneline 1192336..HEAD
 ```
@@ -66,14 +66,14 @@ The squash will revert: `fa0e93b..7ed97ee` (inclusive both ends).
 ### Task 1.2: Squash revert all 14 commits
 
 **Files:**
-- Delete: `D:/omoba/omfx/game/src/batched_sprite.rs`
-- Modify: `D:/omoba/omfx/game/src/lib.rs` (revert all changes since fa0e93b)
-- Modify: `D:/omoba/omfx/game/Cargo.toml` (drop `bytemuck` dep added in Task 1.4 of previous plan)
+- Delete: `<repo>/omfx/game/src/batched_sprite.rs`
+- Modify: `<repo>/omfx/game/src/lib.rs` (revert all changes since fa0e93b)
+- Modify: `<repo>/omfx/game/Cargo.toml` (drop `bytemuck` dep added in Task 1.4 of previous plan)
 
 **Step 1: Use git revert with --no-commit to stage all 14 reverts**
 
 ```bash
-cd D:/omoba/omfx
+cd <repo>/omfx
 git revert --no-commit fa0e93b^..7ed97ee
 ```
 
@@ -81,7 +81,7 @@ This reverts each commit individually but defers the commit. Conflicts may surfa
 
 If conflicts are gnarly, alternative approach:
 ```bash
-cd D:/omoba/omfx
+cd <repo>/omfx
 git reset --hard 1192336
 ```
 **WARNING**: `git reset --hard` discards working tree. Only do this if `git status` is clean. This is safer than revert if there are no other commits AFTER the batched-mesh ones (verify with `git log --oneline 1192336..HEAD` matches exactly the 14 commits).
@@ -91,7 +91,7 @@ git reset --hard 1192336
 ```bash
 git status
 ls game/src/batched_sprite.rs  # should not exist
-grep -n "USE_BATCHED_BODY\|body_batch\|body_slot\|batched_sprite" D:/omoba/omfx/game/src/lib.rs
+grep -n "USE_BATCHED_BODY\|body_batch\|body_slot\|batched_sprite" <repo>/omfx/game/src/lib.rs
 ```
 
 Expected:
@@ -102,7 +102,7 @@ Expected:
 **Step 3: Build clean**
 
 ```bash
-cargo build --manifest-path D:/omoba/omfx/Cargo.toml --release 2>&1 | tail -5
+cargo build --manifest-path <repo>/omfx/Cargo.toml --release 2>&1 | tail -5
 ```
 
 Expected: clean build.
@@ -110,7 +110,7 @@ Expected: clean build.
 **Step 4: Single squash commit**
 
 ```bash
-cd D:/omoba/omfx && git add -A && git commit -m "revert: 14 batched-mesh attempts (incompatible with Fyrox 2D pipeline)
+cd <repo>/omfx && git add -A && git commit -m "revert: 14 batched-mesh attempts (incompatible with Fyrox 2D pipeline)
 
 These 14 commits attempted to batch sprite rendering via 3D Mesh + custom
 vertex layout, but Fyrox 1.0.1's standard_2d shader is registered for
@@ -139,7 +139,7 @@ Expected: top commit is the new squash revert; below it `1192336` (or whatever w
 
 ### Task 2.1: Update Z constants to 3D depth range
 
-**Files:** Modify `D:/omoba/omfx/game/src/lib.rs:59-67`
+**Files:** Modify `<repo>/omfx/game/src/lib.rs:59-67`
 
 **Step 1: Edit the constants block**
 
@@ -179,7 +179,7 @@ const Z_BULLET: f32 = 4.5;
 **Step 2: Build**
 
 ```bash
-cargo build --manifest-path D:/omoba/omfx/Cargo.toml --release 2>&1 | tail -5
+cargo build --manifest-path <repo>/omfx/Cargo.toml --release 2>&1 | tail -5
 ```
 
 Expected: clean compile (only constant values changed). Any visual ordering issues will surface in stress test at end of Phase 2.
@@ -187,7 +187,7 @@ Expected: clean compile (only constant values changed). Any visual ordering issu
 **Step 3: Commit**
 
 ```bash
-cd D:/omoba/omfx && git add game/src/lib.rs && git commit -m "feat(omfx): Z constants → 3D depth range (0.5–4.5, larger Z = on top)"
+cd <repo>/omfx && git add game/src/lib.rs && git commit -m "feat(omfx): Z constants → 3D depth range (0.5–4.5, larger Z = on top)"
 ```
 
 ---
@@ -195,12 +195,12 @@ cd D:/omoba/omfx && git add game/src/lib.rs && git commit -m "feat(omfx): Z cons
 ### Task 2.2: Create sprite_resources.rs module skeleton
 
 **Files:**
-- Create: `D:/omoba/omfx/game/src/sprite_resources.rs`
-- Modify: `D:/omoba/omfx/game/src/lib.rs:36` (add `mod sprite_resources;`)
+- Create: `<repo>/omfx/game/src/sprite_resources.rs`
+- Modify: `<repo>/omfx/game/src/lib.rs:36` (add `mod sprite_resources;`)
 
 **Step 1: Create the new file with skeleton**
 
-`D:/omoba/omfx/game/src/sprite_resources.rs`:
+`<repo>/omfx/game/src/sprite_resources.rs`:
 
 ```rust
 //! Shared GPU resources for 3D sprite rendering.
@@ -276,7 +276,7 @@ fn make_color_material(color: Color) -> MaterialResource {
 ```
 
 **IMPORTANT — API uncertainty**: The exact paths for `MaterialProperty::Color`, `Material::standard`, and `Material::bind` may differ in Fyrox 1.0.1. Verify against:
-- `C:/Users/damod/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/fyrox-material-1.0.1/src/lib.rs` — `Material::standard()` location, `bind` method
+- `%USERPROFILE%/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/fyrox-material-1.0.1/src/lib.rs` — `Material::standard()` location, `bind` method
 - Same crate for `MaterialProperty::Color` enum variant
 
 If `Material::bind` returns Result, use `.expect("...")`. If method is `set_property` instead of `bind`, switch.
@@ -291,7 +291,7 @@ mod sprite_resources;
 **Step 3: Build**
 
 ```bash
-cargo build --manifest-path D:/omoba/omfx/Cargo.toml 2>&1 | tail -10
+cargo build --manifest-path <repo>/omfx/Cargo.toml 2>&1 | tail -10
 ```
 
 Expected: clean compile (module is unused — `#![allow(warnings)]` covers).
@@ -301,14 +301,14 @@ If errors: fix the API references per Step 1's note.
 **Step 4: Commit**
 
 ```bash
-cd D:/omoba/omfx && git add game/src/sprite_resources.rs game/src/lib.rs && git commit -m "feat(sprite_resources): shared quad + 9 colored materials for 3D sprite batching"
+cd <repo>/omfx && git add game/src/sprite_resources.rs game/src/lib.rs && git commit -m "feat(sprite_resources): shared quad + 9 colored materials for 3D sprite batching"
 ```
 
 ---
 
 ### Task 2.3: Add Game.sprite_resources field + lazy init
 
-**Files:** Modify `D:/omoba/omfx/game/src/lib.rs` — Game struct (~line 626) + update() (~line 1361)
+**Files:** Modify `<repo>/omfx/game/src/lib.rs` — Game struct (~line 626) + update() (~line 1361)
 
 **Step 1: Add field to Game struct**
 
@@ -337,7 +337,7 @@ In `update()` after `scene.drawing_context.clear_lines()` (around line 1361):
 **Step 3: Build**
 
 ```bash
-cargo build --manifest-path D:/omoba/omfx/Cargo.toml 2>&1 | tail -5
+cargo build --manifest-path <repo>/omfx/Cargo.toml 2>&1 | tail -5
 ```
 
 Expected: clean. `SharedSpriteResources` may need `#[derive(Debug)]` for Game's Debug derive — add if compile errors.
@@ -345,19 +345,19 @@ Expected: clean. `SharedSpriteResources` may need `#[derive(Debug)]` for Game's 
 **Step 4: Commit**
 
 ```bash
-cd D:/omoba/omfx && git add game/src/lib.rs && git commit -m "feat(omfx): Game.sprite_resources field + lazy init"
+cd <repo>/omfx && git add game/src/lib.rs && git commit -m "feat(omfx): Game.sprite_resources field + lazy init"
 ```
 
 ---
 
 ### Task 2.4: Replace 2D camera with 3D ortho camera
 
-**Files:** Modify `D:/omoba/omfx/game/src/lib.rs:1059-1075` (CameraBuilder), also `:2083-2090` (TD camera setup if separate)
+**Files:** Modify `<repo>/omfx/game/src/lib.rs:1059-1075` (CameraBuilder), also `:2083-2090` (TD camera setup if separate)
 
 **Step 1: Find both camera setup sites**
 
 ```bash
-grep -n "CameraBuilder\|set_projection.*Orthographic" D:/omoba/omfx/game/src/lib.rs
+grep -n "CameraBuilder\|set_projection.*Orthographic" <repo>/omfx/game/src/lib.rs
 ```
 
 There are likely 2 sites — one in `init_scene` (line ~1059), one in TD-mode runtime (line ~2083). Both need the same treatment.
@@ -401,10 +401,10 @@ The cmd_tx ViewportUpdate computes `half_width / half_height` for backend. Verif
 **Step 5: Build + smoke test**
 
 ```bash
-cargo build --manifest-path D:/omoba/omfx/Cargo.toml --release 2>&1 | tail -5
+cargo build --manifest-path <repo>/omfx/Cargo.toml --release 2>&1 | tail -5
 ```
 
-Run: `D:/omoba/run.bat` for 10 seconds.
+Run: `<repo>/run.bat` for 10 seconds.
 
 Expected outcome:
 - Game starts, scene renders
@@ -416,7 +416,7 @@ If sprites are missing entirely → next task (mouse picking) won't matter; firs
 **Step 6: Commit**
 
 ```bash
-cd D:/omoba/omfx && git add game/src/lib.rs && git commit -m "feat(omfx): 3D ortho camera at (0,0,100) looking down -Z"
+cd <repo>/omfx && git add game/src/lib.rs && git commit -m "feat(omfx): 3D ortho camera at (0,0,100) looking down -Z"
 ```
 
 ---
@@ -428,19 +428,19 @@ cd D:/omoba/omfx && git add game/src/lib.rs && git commit -m "feat(omfx): 3D ort
 **Step 1: Build release**
 
 ```bash
-cargo build --manifest-path D:/omoba/omfx/Cargo.toml --release
+cargo build --manifest-path <repo>/omfx/Cargo.toml --release
 ```
 
 **Step 2: Stress test 60s**
 
 ```bash
-D:/omoba/run_stress.bat
+<repo>/run_stress.bat
 ```
 
 **Step 3: Inspect log**
 
 ```bash
-grep "omfx_render" D:/omoba/omfx_app.log | tail -5
+grep "omfx_render" <repo>/omfx_app.log | tail -5
 ```
 
 Expected: `draw_calls ≈ 5247` (no change — still RectangleBuilder), `pure_render_ms ≈ 17`, `fps ≈ 50`.
@@ -453,11 +453,11 @@ Expected: `draw_calls ≈ 5247` (no change — still RectangleBuilder), `pure_re
 
 ### Task 3.1: Add helper function build_sprite_mesh
 
-**Files:** Modify `D:/omoba/omfx/game/src/sprite_resources.rs`
+**Files:** Modify `<repo>/omfx/game/src/sprite_resources.rs`
 
 **Step 1: Add helper to SharedSpriteResources impl**
 
-In `D:/omoba/omfx/game/src/sprite_resources.rs`, add to `impl SharedSpriteResources`:
+In `<repo>/omfx/game/src/sprite_resources.rs`, add to `impl SharedSpriteResources`:
 
 ```rust
     /// Build a 3D Mesh node referencing the shared quad + given material.
@@ -483,7 +483,7 @@ In `D:/omoba/omfx/game/src/sprite_resources.rs`, add to `impl SharedSpriteResour
 **Step 2: Build**
 
 ```bash
-cargo build --manifest-path D:/omoba/omfx/Cargo.toml 2>&1 | tail -5
+cargo build --manifest-path <repo>/omfx/Cargo.toml 2>&1 | tail -5
 ```
 
 Expected: clean.
@@ -491,14 +491,14 @@ Expected: clean.
 **Step 3: Commit**
 
 ```bash
-cd D:/omoba/omfx && git add game/src/sprite_resources.rs && git commit -m "feat(sprite_resources): build_mesh helper for spawn sites"
+cd <repo>/omfx && git add game/src/sprite_resources.rs && git commit -m "feat(sprite_resources): build_mesh helper for spawn sites"
 ```
 
 ---
 
 ### Task 3.2: Migrate spawn_entity body to 3D Mesh
 
-**Files:** Modify `D:/omoba/omfx/game/src/lib.rs:3525-3543` (body Rectangle build)
+**Files:** Modify `<repo>/omfx/game/src/lib.rs:3525-3543` (body Rectangle build)
 
 **Step 1: Replace body sprite construction**
 
@@ -544,14 +544,14 @@ Key differences vs old code:
 **Step 2: Build**
 
 ```bash
-cargo build --manifest-path D:/omoba/omfx/Cargo.toml --release 2>&1 | tail -10
+cargo build --manifest-path <repo>/omfx/Cargo.toml --release 2>&1 | tail -10
 ```
 
 Expected: clean compile.
 
 **Step 3: Smoke test**
 
-Run: `D:/omoba/run.bat` for 15 seconds.
+Run: `<repo>/run.bat` for 15 seconds.
 
 Expected: entity bodies visible at correct positions / colors. **If invisible**: likely `Material::standard()` requires diffuse texture binding. Check Fyrox source `fyrox-material-1.0.1/src/shader/standard/standard.shader` for required uniforms; may need to bind a fallback white texture in `make_color_material`.
 
@@ -560,7 +560,7 @@ If visible but wrong color → diffuse_color binding may use different name (try
 **Step 4: Commit**
 
 ```bash
-cd D:/omoba/omfx && git add game/src/lib.rs && git commit -m "feat(omfx): entity body sprite → 3D Mesh + shared (quad, material)"
+cd <repo>/omfx && git add game/src/lib.rs && git commit -m "feat(omfx): entity body sprite → 3D Mesh + shared (quad, material)"
 ```
 
 ---
@@ -572,14 +572,14 @@ cd D:/omoba/omfx && git add game/src/lib.rs && git commit -m "feat(omfx): entity
 **Step 1: Build + stress**
 
 ```bash
-cargo build --manifest-path D:/omoba/omfx/Cargo.toml --release
-D:/omoba/run_stress.bat
+cargo build --manifest-path <repo>/omfx/Cargo.toml --release
+<repo>/run_stress.bat
 ```
 
 **Step 2: Inspect log**
 
 ```bash
-grep "omfx_render" D:/omoba/omfx_app.log | tail -5
+grep "omfx_render" <repo>/omfx_app.log | tail -5
 ```
 
 Expected: `draw_calls ~ 5247 - 1000 + 5 = ~4252` (entity body now ~5 draw calls instead of 1000+).
@@ -604,7 +604,7 @@ If not shared → `self.quad.clone()` may not preserve Arc identity. Check `Surf
 
 ### Task 4.1: Migrate HP bar bg + fg in spawn_entity
 
-**Files:** Modify `D:/omoba/omfx/game/src/lib.rs:3546-3575` (HP bar Rectangles)
+**Files:** Modify `<repo>/omfx/game/src/lib.rs:3546-3575` (HP bar Rectangles)
 
 **Step 1: Replace HP bar construction**
 
@@ -650,8 +650,8 @@ let (hp_bar_bg, hp_bar_fg) = if health.is_some() {
 **Step 2: Build + smoke**
 
 ```bash
-cargo build --manifest-path D:/omoba/omfx/Cargo.toml --release
-D:/omoba/run.bat  # 10 seconds
+cargo build --manifest-path <repo>/omfx/Cargo.toml --release
+<repo>/run.bat  # 10 seconds
 ```
 
 Expected: HP bars visible above entities (black bg + green fg overlapping). If fg covers bg entirely (no black border), the depth difference (0.001) may not be enough → bump to 0.01.
@@ -659,19 +659,19 @@ Expected: HP bars visible above entities (black bg + green fg overlapping). If f
 **Step 3: Commit**
 
 ```bash
-cd D:/omoba/omfx && git add game/src/lib.rs && git commit -m "feat(omfx): HP bar bg + fg → 3D Mesh + shared materials"
+cd <repo>/omfx && git add game/src/lib.rs && git commit -m "feat(omfx): HP bar bg + fg → 3D Mesh + shared materials"
 ```
 
 ---
 
 ### Task 4.2: Verify per-frame interp HP scale animation
 
-**Files:** Modify `D:/omoba/omfx/game/src/lib.rs:1652-1673` (HP bar update in interp loop)
+**Files:** Modify `<repo>/omfx/game/src/lib.rs:1652-1673` (HP bar update in interp loop)
 
 **Step 1: Find existing HP bar update in interp loop**
 
 ```bash
-grep -n "hp_bar_fg\|hp_ratio\|set_scale" D:/omoba/omfx/game/src/lib.rs | head -20
+grep -n "hp_bar_fg\|hp_ratio\|set_scale" <repo>/omfx/game/src/lib.rs | head -20
 ```
 
 The current code likely sets fg's scale based on hp_ratio. With 3D Mesh + standard material, `set_scale(width, height, 1.0)` should work the same as Rectangle.
@@ -702,9 +702,9 @@ scene.graph[fg].local_transform_mut()
 **Step 3: Build + smoke + commit**
 
 ```bash
-cargo build --manifest-path D:/omoba/omfx/Cargo.toml --release
-D:/omoba/run.bat  # 10 seconds, take damage on hero to see HP shrink
-cd D:/omoba/omfx && git add game/src/lib.rs && git commit -m "fix(omfx): HP bar fg scale Z=1.0 + left-anchored width animation"
+cargo build --manifest-path <repo>/omfx/Cargo.toml --release
+<repo>/run.bat  # 10 seconds, take damage on hero to see HP shrink
+cd <repo>/omfx && git add game/src/lib.rs && git commit -m "fix(omfx): HP bar fg scale Z=1.0 + left-anchored width animation"
 ```
 
 ---
@@ -714,9 +714,9 @@ cd D:/omoba/omfx && git add game/src/lib.rs && git commit -m "fix(omfx): HP bar 
 **Files:** None — verification.
 
 ```bash
-cargo build --manifest-path D:/omoba/omfx/Cargo.toml --release
-D:/omoba/run_stress.bat
-grep "omfx_render" D:/omoba/omfx_app.log | tail -5
+cargo build --manifest-path <repo>/omfx/Cargo.toml --release
+<repo>/run_stress.bat
+grep "omfx_render" <repo>/omfx_app.log | tail -5
 ```
 
 Expected: `draw_calls ~ 4252 - 2000 + 2 = ~2254`. FPS ~70-90.
@@ -727,12 +727,12 @@ Expected: `draw_calls ~ 4252 - 2000 + 2 = ~2254`. FPS ~70-90.
 
 ### Task 5.1: Migrate build_facing_arrow
 
-**Files:** Modify `D:/omoba/omfx/game/src/lib.rs` — `build_facing_arrow` fn (~line 4255)
+**Files:** Modify `<repo>/omfx/game/src/lib.rs` — `build_facing_arrow` fn (~line 4255)
 
 **Step 1: Find existing build_facing_arrow**
 
 ```bash
-grep -n "fn build_facing_arrow" D:/omoba/omfx/game/src/lib.rs
+grep -n "fn build_facing_arrow" <repo>/omfx/game/src/lib.rs
 ```
 
 Read the function — it likely builds a small Rectangle with rotation.
@@ -774,7 +774,7 @@ fn build_facing_arrow(
 Find all calls to `build_facing_arrow` and update signature (now takes `&SharedSpriteResources`):
 
 ```bash
-grep -n "build_facing_arrow(" D:/omoba/omfx/game/src/lib.rs
+grep -n "build_facing_arrow(" <repo>/omfx/game/src/lib.rs
 ```
 
 In spawn_entity:
@@ -790,7 +790,7 @@ let facing_arrow = if health.is_some() {
 **Step 4: Update per-frame facing arrow rotation in interp loop**
 
 ```bash
-grep -n "facing_arrow\|set_rotation" D:/omoba/omfx/game/src/lib.rs | head -10
+grep -n "facing_arrow\|set_rotation" <repo>/omfx/game/src/lib.rs | head -10
 ```
 
 Find the interp loop's facing arrow update. Replace transform updates with:
@@ -814,9 +814,9 @@ if let Some(arrow) = entity.facing_arrow {
 **Step 5: Build + smoke + commit**
 
 ```bash
-cargo build --manifest-path D:/omoba/omfx/Cargo.toml --release
-D:/omoba/run.bat  # 10 seconds, watch facing arrows rotate as hero turns
-cd D:/omoba/omfx && git add game/src/lib.rs && git commit -m "feat(omfx): facing arrow → 3D Mesh + shared material with z-axis rotation"
+cargo build --manifest-path <repo>/omfx/Cargo.toml --release
+<repo>/run.bat  # 10 seconds, watch facing arrows rotate as hero turns
+cd <repo>/omfx && git add game/src/lib.rs && git commit -m "feat(omfx): facing arrow → 3D Mesh + shared material with z-axis rotation"
 ```
 
 ---
@@ -824,9 +824,9 @@ cd D:/omoba/omfx && git add game/src/lib.rs && git commit -m "feat(omfx): facing
 ### Task 5.2: Phase 5 stress benchmark
 
 ```bash
-cargo build --manifest-path D:/omoba/omfx/Cargo.toml --release
-D:/omoba/run_stress.bat
-grep "omfx_render" D:/omoba/omfx_app.log | tail -5
+cargo build --manifest-path <repo>/omfx/Cargo.toml --release
+<repo>/run_stress.bat
+grep "omfx_render" <repo>/omfx_app.log | tail -5
 ```
 
 Expected: `draw_calls ~ 2254 - 1000 + 1 = ~1255`. FPS ~80-110.
@@ -837,12 +837,12 @@ Expected: `draw_calls ~ 2254 - 1000 + 1 = ~1255`. FPS ~80-110.
 
 ### Task 6.1: Replace mouse_world_pos calculation
 
-**Files:** Modify `D:/omoba/omfx/game/src/lib.rs:2890+` (search for `mouse_world_pos`)
+**Files:** Modify `<repo>/omfx/game/src/lib.rs:2890+` (search for `mouse_world_pos`)
 
 **Step 1: Find mouse_world_pos calculation**
 
 ```bash
-grep -n "mouse_world_pos\|cursor.*world\|screen_to_world" D:/omoba/omfx/game/src/lib.rs | head -10
+grep -n "mouse_world_pos\|cursor.*world\|screen_to_world" <repo>/omfx/game/src/lib.rs | head -10
 ```
 
 The current code computes `mouse_world_pos` from cursor position via direct ortho math. This needs to become a 3D `Camera::make_picking_ray` cast.
@@ -870,8 +870,8 @@ self.mouse_world_pos = Vector2::new(-world_x, world_y);  // -x flip preserved
 **Step 3: Build + smoke**
 
 ```bash
-cargo build --manifest-path D:/omoba/omfx/Cargo.toml --release
-D:/omoba/run.bat
+cargo build --manifest-path <repo>/omfx/Cargo.toml --release
+<repo>/run.bat
 ```
 
 Test in TD mode:
@@ -885,7 +885,7 @@ If cursor offset / wrong direction → adjust Y-flip / `-x` flip.
 **Step 4: Commit**
 
 ```bash
-cd D:/omoba/omfx && git add game/src/lib.rs && git commit -m "feat(omfx): mouse picking via Camera::make_picking_ray + z=0 plane intersection"
+cd <repo>/omfx && git add game/src/lib.rs && git commit -m "feat(omfx): mouse picking via Camera::make_picking_ray + z=0 plane intersection"
 ```
 
 ---
@@ -894,7 +894,7 @@ cd D:/omoba/omfx && git add game/src/lib.rs && git commit -m "feat(omfx): mouse 
 
 ### Task 7.1: Rewrite build_circle_outline
 
-**Files:** Modify `D:/omoba/omfx/game/src/lib.rs:4098-4130` (`build_circle_outline`)
+**Files:** Modify `<repo>/omfx/game/src/lib.rs:4098-4130` (`build_circle_outline`)
 
 **Step 1: Replace fn body**
 
@@ -935,7 +935,7 @@ fn build_circle_outline(
 
 Callers store `Vec<Handle<Node>>` and use `scene.graph.remove_node(h)` to clean up. With drawing_context (immediate-mode), there's no cleanup needed. Callers may still drop the empty Vec safely.
 
-`grep -n "build_circle_outline\|drain.*remove_node" D:/omoba/omfx/game/src/lib.rs` — find callers.
+`grep -n "build_circle_outline\|drain.*remove_node" <repo>/omfx/game/src/lib.rs` — find callers.
 
 For per-frame rebuilders (preview, selection, explosion already done): the existing `for h in vec.drain(..) { scene.graph.remove_node(h); }` becomes a no-op (Vec is empty) — leave it for now, will clean up in Phase 8.
 
@@ -944,8 +944,8 @@ For init-once (BlockedRegion / TD path): these need to be **moved into per-frame
 **Step 3: Build + smoke**
 
 ```bash
-cargo build --manifest-path D:/omoba/omfx/Cargo.toml --release
-D:/omoba/run.bat  # 10 seconds, click tower to see selection ring (now thin lines)
+cargo build --manifest-path <repo>/omfx/Cargo.toml --release
+<repo>/run.bat  # 10 seconds, click tower to see selection ring (now thin lines)
 ```
 
 Expected: tower selection circle visible as thin outline.
@@ -953,7 +953,7 @@ Expected: tower selection circle visible as thin outline.
 **Step 4: Commit**
 
 ```bash
-cd D:/omoba/omfx && git add game/src/lib.rs && git commit -m "perf(omfx): build_circle_outline → SceneDrawingContext lines"
+cd <repo>/omfx && git add game/src/lib.rs && git commit -m "perf(omfx): build_circle_outline → SceneDrawingContext lines"
 ```
 
 ---
@@ -962,12 +962,12 @@ cd D:/omoba/omfx && git add game/src/lib.rs && git commit -m "perf(omfx): build_
 
 Same pattern as Task 7.1 — replace `RectangleBuilder` line segments with `drawing_context.add_line` calls.
 
-**Files:** Modify `D:/omoba/omfx/game/src/lib.rs` — both helpers (search for fn definitions)
+**Files:** Modify `<repo>/omfx/game/src/lib.rs` — both helpers (search for fn definitions)
 
 **Step 1: Locate**
 
 ```bash
-grep -n "fn build_polygon_outline\|fn build_path_segment" D:/omoba/omfx/game/src/lib.rs
+grep -n "fn build_polygon_outline\|fn build_path_segment" <repo>/omfx/game/src/lib.rs
 ```
 
 **Step 2: Replace each** with drawing_context.add_line analog.
@@ -975,14 +975,14 @@ grep -n "fn build_polygon_outline\|fn build_path_segment" D:/omoba/omfx/game/src
 **Step 3: Build + commit**
 
 ```bash
-cd D:/omoba/omfx && git add game/src/lib.rs && git commit -m "perf(omfx): build_polygon_outline + build_path_segment → SceneDrawingContext lines"
+cd <repo>/omfx && git add game/src/lib.rs && git commit -m "perf(omfx): build_polygon_outline + build_path_segment → SceneDrawingContext lines"
 ```
 
 ---
 
 ### Task 7.3: Move BlockedRegion + TD path to per-frame redraw
 
-**Files:** Modify `D:/omoba/omfx/game/src/lib.rs` — region/path init sites + update() loop
+**Files:** Modify `<repo>/omfx/game/src/lib.rs` — region/path init sites + update() loop
 
 **Step 1: Cache region/path data on Game struct**
 
@@ -1010,9 +1010,9 @@ for path in &self.cached_td_paths {
 **Step 4: Build + smoke + commit**
 
 ```bash
-cargo build --manifest-path D:/omoba/omfx/Cargo.toml --release
-D:/omoba/run.bat  # check region outlines + path lines visible
-cd D:/omoba/omfx && git add game/src/lib.rs && git commit -m "perf(omfx): BlockedRegion + TD path debug → per-frame drawing_context lines"
+cargo build --manifest-path <repo>/omfx/Cargo.toml --release
+<repo>/run.bat  # check region outlines + path lines visible
+cd <repo>/omfx && git add game/src/lib.rs && git commit -m "perf(omfx): BlockedRegion + TD path debug → per-frame drawing_context lines"
 ```
 
 ---
@@ -1020,9 +1020,9 @@ cd D:/omoba/omfx && git add game/src/lib.rs && git commit -m "perf(omfx): Blocke
 ### Task 7.4: Phase 7 stress benchmark
 
 ```bash
-cargo build --manifest-path D:/omoba/omfx/Cargo.toml --release
-D:/omoba/run_stress.bat
-grep "omfx_render" D:/omoba/omfx_app.log | tail -5
+cargo build --manifest-path <repo>/omfx/Cargo.toml --release
+<repo>/run_stress.bat
+grep "omfx_render" <repo>/omfx_app.log | tail -5
 ```
 
 Expected: `draw_calls ≤ 30`. FPS ~100+.
@@ -1033,12 +1033,12 @@ Expected: `draw_calls ≤ 30`. FPS ~100+.
 
 ### Task 8.1: Remove dim2 import + unused helpers
 
-**Files:** Modify `D:/omoba/omfx/game/src/lib.rs:29` (use statement) + various dead code
+**Files:** Modify `<repo>/omfx/game/src/lib.rs:29` (use statement) + various dead code
 
 **Step 1: Remove `use fyrox::scene::dim2::rectangle::RectangleBuilder`**
 
 ```bash
-grep -n "RectangleBuilder\|dim2::rectangle" D:/omoba/omfx/game/src/lib.rs
+grep -n "RectangleBuilder\|dim2::rectangle" <repo>/omfx/game/src/lib.rs
 ```
 
 If grep returns only the `use` line and zero call sites → safe to remove the import.
@@ -1066,8 +1066,8 @@ Remove `td_preview_nodes`, `td_selected_range_nodes`, `region_line_nodes`, `regi
 **Step 3: Build + commit**
 
 ```bash
-cargo build --manifest-path D:/omoba/omfx/Cargo.toml --release
-cd D:/omoba/omfx && git add game/src/lib.rs && git commit -m "refactor(omfx): drop dim2::rectangle import + handle Vec fields no longer needed"
+cargo build --manifest-path <repo>/omfx/Cargo.toml --release
+cd <repo>/omfx && git add game/src/lib.rs && git commit -m "refactor(omfx): drop dim2::rectangle import + handle Vec fields no longer needed"
 ```
 
 ---
@@ -1077,9 +1077,9 @@ cd D:/omoba/omfx && git add game/src/lib.rs && git commit -m "refactor(omfx): dr
 **Files:** None — verification.
 
 ```bash
-cargo build --manifest-path D:/omoba/omfx/Cargo.toml --release
-D:/omoba/run_stress.bat
-grep "omfx_render\|omfx_frame" D:/omoba/omfx_app.log | tail -10
+cargo build --manifest-path <repo>/omfx/Cargo.toml --release
+<repo>/run_stress.bat
+grep "omfx_render\|omfx_frame" <repo>/omfx_app.log | tail -10
 ```
 
 **Acceptance criteria:**
@@ -1093,7 +1093,7 @@ grep "omfx_render\|omfx_frame" D:/omoba/omfx_app.log | tail -10
 
 **Optional commit recording metrics**:
 ```bash
-cd D:/omoba/omfx && git commit --allow-empty -m "chore(perf): final 3D migration benchmarks (draw_calls X / fps Y)"
+cd <repo>/omfx && git commit --allow-empty -m "chore(perf): final 3D migration benchmarks (draw_calls X / fps Y)"
 ```
 
 ---
@@ -1116,19 +1116,19 @@ Plus zero usage of `fyrox::scene::dim2` in omfx codebase.
 After full sequence ships and benchmarks pass:
 
 ```bash
-cd D:/omoba && git add omfx && git commit -m "chore: bump omfx for full 3D migration (1000-entity stress: 5247 → 30 draw calls, 50 → 100+ fps)"
+cd <repo> && git add omfx && git commit -m "chore: bump omfx for full 3D migration (1000-entity stress: 5247 → 30 draw calls, 50 → 100+ fps)"
 ```
 
 ---
 
 ## Critical Files
 
-- **Modified throughout:** `D:/omoba/omfx/game/src/lib.rs`
-- **New file:** `D:/omoba/omfx/game/src/sprite_resources.rs`
-- **Reference (read-only):** `D:/omoba/docs/plans/2026-04-30-omfx-3d-migration-design.md`
+- **Modified throughout:** `<repo>/omfx/game/src/lib.rs`
+- **New file:** `<repo>/omfx/game/src/sprite_resources.rs`
+- **Reference (read-only):** `<repo>/docs/plans/2026-04-30-omfx-3d-migration-design.md`
 - **Fyrox internals (read-only):**
-  - `C:/Users/damod/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/fyrox-impl-1.0.1/src/renderer/bundle.rs:1238-1254` (auto-instancing)
-  - `C:/Users/damod/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/fyrox-impl-1.0.1/src/scene/mesh/surface.rs` (SurfaceData::make_quad, SurfaceResource)
-  - `C:/Users/damod/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/fyrox-impl-1.0.1/src/scene/mesh/mod.rs` (MeshBuilder)
-  - `C:/Users/damod/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/fyrox-material-1.0.1/src/lib.rs` (Material::standard, MaterialResource)
-  - `C:/Users/damod/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/fyrox-impl-1.0.1/src/scene/debug.rs` (SceneDrawingContext, add_line)
+  - `%USERPROFILE%/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/fyrox-impl-1.0.1/src/renderer/bundle.rs:1238-1254` (auto-instancing)
+  - `%USERPROFILE%/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/fyrox-impl-1.0.1/src/scene/mesh/surface.rs` (SurfaceData::make_quad, SurfaceResource)
+  - `%USERPROFILE%/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/fyrox-impl-1.0.1/src/scene/mesh/mod.rs` (MeshBuilder)
+  - `%USERPROFILE%/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/fyrox-material-1.0.1/src/lib.rs` (Material::standard, MaterialResource)
+  - `%USERPROFILE%/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/fyrox-impl-1.0.1/src/scene/debug.rs` (SceneDrawingContext, add_line)

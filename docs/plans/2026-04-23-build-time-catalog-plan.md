@@ -541,7 +541,7 @@ println!("dll: {} units, {} abilities, first tower id={:?}",
     d.units.iter().find(|u| matches!(u.kind, model::UnitKind::Tower)).map(|u| &u.id));
 ```
 
-Run: `cd /d D:\omoba && cargo build --release -p base_content` （先確保 DLL 存在；專案可能已有 run.bat 流程）然後：
+Run: `cd /d <repo> && cargo build --release -p base_content` （先確保 DLL 存在；專案可能已有 run.bat 流程）然後：
 `cargo run -p omobab --bin gen-docs --features gen-docs`
 Expected: 印出 units 數量 > 0、abilities 數量 > 0、至少一個 tower id。
 
@@ -1894,7 +1894,7 @@ git commit -m "feat(gen-docs): wire CLI + end-to-end pipeline"
 **Files:**
 - Create: `omb/tests/gen_docs_smoke.rs`
 - Modify: `omb/Cargo.toml`（`chrono` 已經有，不用動）
-- Modify: `D:/omoba/CLAUDE.md`（加一行說明用法）
+- Modify: `<repo>/CLAUDE.md`（加一行說明用法）
 
 **Step 1 — 寫 integration smoke test**
 
@@ -1941,7 +1941,7 @@ Expected: PASS
 
 **Step 3 — 更新 `CLAUDE.md`**
 
-在 `D:/omoba/CLAUDE.md` 加一節（append 最後）：
+在 `<repo>/CLAUDE.md` 加一節（append 最後）：
 
 ```markdown
 ## Unit & Script API catalog (gen-docs)

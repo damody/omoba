@@ -18,4 +18,4 @@ Catalog data hash `af094e8b04f748b0`，identity `b01c80b5babb0fa3`，class surfa
 
 未新增真網路對局／quota reset／commit／push／omfx工作或終止無關程序；MVP33/44與11外部項仍待。
 
-![實際魔力削減提示](D:/omoba/docs/acceptance/2026-10-25-mana-drain/native/capture/rank-effects.png)
+![實際魔力削減提示](<repo>/docs/acceptance/2026-10-25-mana-drain/native/capture/rank-effects.png)

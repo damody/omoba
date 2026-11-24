@@ -1,6 +1,6 @@
 # Bounded native widget lifetime implementation
 
-Workspace D:/code/omoba; user explicitly requests Grok Build subagent. HEAD02757d51f201a03bcea46e1ca1d622594db28dde. Primary owns outcome/build/docs. Existing controller EndPlay/header/test changes MUST preserve. OmRuntime is only active frontend (no omfx). Lua author/build tools only, native Rust/C++ gameplay.
+Workspace <repo>; user explicitly requests Grok Build subagent. HEAD02757d51f201a03bcea46e1ca1d622594db28dde. Primary owns outcome/build/docs. Existing controller EndPlay/header/test changes MUST preserve. OmRuntime is only active frontend (no omfx). Lua author/build tools only, native Rust/C++ gameplay.
 
 Read AGENTS.md then only bounded relevant sections of these files. Allowed writes:
 - omfue/Plugins/OmRuntime/Source/OmRuntime/Public/OmCommandBarWidget.h

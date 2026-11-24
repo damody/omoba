@@ -17,19 +17,19 @@
 主機的配方需宣告所有真人席位。以主repo為工作目錄：
 
 ```text
-D:\code\omoba\tools\lua\lua.exe scripts\run_moba_role_ue.lua --interactive-selection --recipe <配方JSON> --selection-bind <主機IPv4> --server-bind <主機IPv4> --local-player 1 --output <新的主機輸出目錄>
+<repo>\tools\lua\lua.exe scripts\run_moba_role_ue.lua --interactive-selection --recipe <配方JSON> --selection-bind <主機IPv4> --server-bind <主機IPv4> --local-player 1 --output <新的主機輸出目錄>
 ```
 
 服務ready後入口列出`<主機輸出目錄>-selection/host`。只將`player-6.json`交給玩家6，不能分享整個folder或其他玩家檔案。遠端已建置相同profile的moba-config／Unreal後：
 
 ```text
-D:\code\omoba\tools\lua\lua.exe scripts\run_moba_selection_join.lua --invite <玩家6邀請JSON> --player 6 --output <新的遠端選角輸出目錄>
+<repo>\tools\lua\lua.exe scripts\run_moba_selection_join.lua --invite <玩家6邀請JSON> --player 6 --output <新的遠端選角輸出目錄>
 ```
 
 所有真人完成選角、Rust finalized artifact及本機terminal receipt核對後，主機沿原workflow自動開始正式60Hz對局。把主機正式`match-plan.json`交給遠端；遠端再使用既有入口：
 
 ```text
-D:\code\omoba\tools\lua\lua.exe scripts\run_moba_role_ue.lua --connect <主機IPv4> --recipe <主機match-plan.json> --local-player 6 --output <新的遠端對局輸出目錄>
+<repo>\tools\lua\lua.exe scripts\run_moba_role_ue.lua --connect <主機IPv4> --recipe <主機match-plan.json> --local-player 6 --output <新的遠端對局輸出目錄>
 ```
 
 目前遠端選角到gameplay是兩個明確步驟，不宣稱全自動遠端交接或discovery lobby。取消／逾時不自動lock、不停止remote host；host仍需全部人类鎖定，不把metadata预檢當真人同意。選角與遊戲需要各自TCP／KCP可達，沒有修改防火牆。邀請是bearer credential，既有Rust TCP未加TLS；僅作受信任LAN工作流，不宣稱Internet安全服務。

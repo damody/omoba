@@ -582,7 +582,7 @@ Copy ABI data immediately into owned UE `USTRUCT` arrays/strings. `ApplyState` r
 
 Run: `cmd /c run_ue.bat --build`
 
-Run: `"D:\UE_5.7\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "D:\code\omoba\omfue\om.uproject" -ExecCmds="Automation RunTests Om.Frontend.MenuFlow;Quit" -unattended -NullRHI -log`
+Run: `"<UE_ROOT>\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "<repo>\omfue\om.uproject" -ExecCmds="Automation RunTests Om.Frontend.MenuFlow;Quit" -unattended -NullRHI -log`
 
 Expected: test PASS and no missing frontend asset diagnostics.
 
@@ -630,7 +630,7 @@ All UI changes dispatch `FrontendAction`; bridge persists the shared file. Resta
 
 - [ ] **Step 5: Run automation and commit**
 
-Run: `"D:\UE_5.7\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "D:\code\omoba\omfue\om.uproject" -ExecCmds="Automation RunTests Om.Frontend.DeviceAdapter;Quit" -unattended -NullRHI -log`
+Run: `"<UE_ROOT>\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "<repo>\omfue\om.uproject" -ExecCmds="Automation RunTests Om.Frontend.DeviceAdapter;Quit" -unattended -NullRHI -log`
 
 Expected: PASS.
 

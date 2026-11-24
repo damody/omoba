@@ -1,6 +1,6 @@
 # UE5.8 新機建置與本輪功能驗收
 
-2026-10-19：使用 `D:/UE5.8`（實際5.8.4），正式 bootstrap、普通 NoEngineChanges 建置與最後 stage SHA 檢查成功。VS2022 17.14.37806.7／MSVC19.44.35229／SDK10.0.22621.0／Rust1.95.0／cbindgen0.29.4。過程每3分鐘以具程序身分的監控記錄檢查，長步驟另核對CPU、影格與事件進度。
+2026-10-19：使用 `<UE_ROOT>`（實際5.8.4），正式 bootstrap、普通 NoEngineChanges 建置與最後 stage SHA 檢查成功。VS2022 17.14.37806.7／MSVC19.44.35229／SDK10.0.22621.0／Rust1.95.0／cbindgen0.29.4。過程每3分鐘以具程序身分的監控記錄檢查，長步驟另核對CPU、影格與事件進度。
 
 本輪完成公開HP增減數字：共用世界級64文字slot、每owner最多4個、lazy配置與回收；首幀／scope／世代／揭露／重生／MaxHP變更只種baseline，負HP限於實際生命損失，pause凍結、fog立即退休。使用Engine UnlitText，明確正負號，沒有逐entity新增空文字元件或推測未揭露的施法者／傷害來源。另修正公開攻擊資格持續同步、商店文字縮放的row cache、選角正常TCP收尾與新機建置／驗收前置。
 

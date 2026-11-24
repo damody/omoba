@@ -13,13 +13,13 @@
 | `cargo check --manifest-path omfue/codegen/Cargo.toml` | 通過 |
 | `cargo check --manifest-path scripts/Cargo.toml -p base_content` | 通過；`omoba-template-ids` 有既有 dead-code 警告 |
 | `cargo check --manifest-path omfue/bridge/Cargo.toml` | 通過；先前 moved-value 錯誤已不再出現 |
-| 在 `omfue` 執行 `cargo run --manifest-path restart/Cargo.toml -- status --ue-root D:\UE5.8 --output json` | 通過；當時沒有已開啟的相符 Editor |
-| 在 `omfue` 執行 `cargo run --manifest-path restart/Cargo.toml -- build --ue-root D:\UE5.8 --output json` | 通過，回報 `unreal_build: ok` |
+| 在 `omfue` 執行 `cargo run --manifest-path restart/Cargo.toml -- status --ue-root <UE_ROOT> --output json` | 通過；當時沒有已開啟的相符 Editor |
+| 在 `omfue` 執行 `cargo run --manifest-path restart/Cargo.toml -- build --ue-root <UE_ROOT> --output json` | 通過，回報 `unreal_build: ok` |
 | `cargo test --manifest-path omfue/codegen/Cargo.toml` | 19 項測試通過，含 `--check`、跨 Rust／UE 身分雜湊、通用英雄 metadata 測試 |
 | `cargo run --manifest-path omfue/codegen/Cargo.toml -- --content-root scripts/lua_data --out omfue/Plugins/OmRuntime/Source/OmGenerated --check` | 通過；10 個生成檔、13 個 Lua 輸入一致，content hash `ba93ee7c4884c40c` |
-| `tools\lua\lua.exe scripts\build_ue_moba.lua --build-only --ue-root D:\UE5.8` | 通過；依序建 DLL、stage、codegen、bridge 與 OmGame |
-| `tools\lua\lua.exe scripts\build_ue_moba.lua --full --ue-root D:\UE5.8` | 完整流程通過；Editor 啟動，MCP HTTP 在 port 30000 回報 ready |
-| Editor 已開啟時執行 `scripts\build_ue_moba.lua --build-only --ue-root D:\UE5.8` | 預期失敗：`build_bridge.bat` 回傳 4，建置入口立即停止且未進入 OmGame 編譯；Editor 保持開啟 |
+| `tools\lua\lua.exe scripts\build_ue_moba.lua --build-only --ue-root <UE_ROOT>` | 通過；依序建 DLL、stage、codegen、bridge 與 OmGame |
+| `tools\lua\lua.exe scripts\build_ue_moba.lua --full --ue-root <UE_ROOT>` | 完整流程通過；Editor 啟動，MCP HTTP 在 port 30000 回報 ready |
+| Editor 已開啟時執行 `scripts\build_ue_moba.lua --build-only --ue-root <UE_ROOT>` | 預期失敗：`build_bridge.bat` 回傳 4，建置入口立即停止且未進入 OmGame 編譯；Editor 保持開啟 |
 | BpGeneratorUltimate MCP `play_test.get_pie_status` | PIE 啟動前回報 `pie_running:false`；啟動後回報 `UEDPIE_0_Main`、Standalone、1 個 world 與玩家 `BP_RtsCameraPawn_C`；測後已停止 PIE |
 
 ## 本次決定
@@ -45,4 +45,4 @@
 19. 新英雄初次生成時仍帶不存在的 Blueprint 路徑，會讓 Editor 測試把 native fallback 誤判為資產缺失。加入顯式 `ue.native_only`，使新英雄及四個技能的 Blueprint 路徑為空，渲染器走已存在的 generated native class fallback；舊英雄仍驗證原 Blueprint。`omfue/codegen` 21 項、template-id 英雄測試 8 項通過，11 個生成檔 `--check` 通過，`--build-only` 依序完成 DLL、bridge、OmGame 編譯。這次生成內容 hash 為 `b2053976b557c57a`；尚未經 PIE 驗證美術 fallback。
 20. 後端回歸執行 `cargo test --manifest-path omb/Cargo.toml -p omobab` 通過：單元測試 135 項通過、1 項忽略；`combat_damage_integration` 3 項與 `delete_entity_outcome_only` 1 項通過。幾個需外部程序或較長時間的既有 integration test 被標記 ignored，本次沒有把它們視為已驗證。這證明新英雄資料沒有破壞既有後端測試，但仍不足以宣稱四技能已走完整對局施放路徑。
 21. 新增 `base_content` 的權威 ECS headless 整合測試：用正式 `StateInitializer` 建立世界、由生成的 manifest 載入 12 個技能，四次 `ScriptEvent::SkillCast` 經 `run_script_dispatch` 與 `process_outcomes`，驗證兩招傷害、兩招治療的最終血量；清除既有冷卻後再對同隊目標施放，驗證不產生傷害或冷卻。測試 fixture 初次缺少 `TowerTemplateRegistry`，依既有後端戰鬥測試補上預設 registry 後通過。`base_content` 完整 49 項、`omfue/codegen` 21 項測試通過。2.3b 完成；此測試不涵蓋網路輸入、施法距離或完整生命週期，保留在 4.x／5.x。
-22. IPC 第一段：`RendererReady` 加入 player/team ID，renderer IPC 版本升為 3；client runtime 在送出任何投影前要求並核對握手。錯隊連線無法取得預先排隊的 snapshot；測試亦涵蓋錯玩家。loopback 自報身分只防止意外接錯端點，不是本機程序認證。`omoba-client-runtime` 24+1 項測試通過，`omfue/bridge` 24 項單元與 2 項單機 smoke 通過；bridge 測試原有兩處 `publish_snapshot` 舊呼叫缺少 `PresentationExtras`，已補預設值，正式路徑未變。`scripts/build_ue_moba.lua --build-only --ue-root D:\UE5.8` 亦完成 DLL、codegen、bridge 與 OmGame 建置。4.1 尚未完成 MOBA 專用輸入與跨隊視野驗收，維持未勾選。
+22. IPC 第一段：`RendererReady` 加入 player/team ID，renderer IPC 版本升為 3；client runtime 在送出任何投影前要求並核對握手。錯隊連線無法取得預先排隊的 snapshot；測試亦涵蓋錯玩家。loopback 自報身分只防止意外接錯端點，不是本機程序認證。`omoba-client-runtime` 24+1 項測試通過，`omfue/bridge` 24 項單元與 2 項單機 smoke 通過；bridge 測試原有兩處 `publish_snapshot` 舊呼叫缺少 `PresentationExtras`，已補預設值，正式路徑未變。`scripts/build_ue_moba.lua --build-only --ue-root <UE_ROOT>` 亦完成 DLL、codegen、bridge 與 OmGame 建置。4.1 尚未完成 MOBA 專用輸入與跨隊視野驗收，維持未勾選。

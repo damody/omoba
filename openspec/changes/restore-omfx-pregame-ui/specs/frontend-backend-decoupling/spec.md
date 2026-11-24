@@ -5,7 +5,7 @@
 `omfx` executable SHALL NOT discover `omb/` repo source directories, import `omobab::*`, or call `cargo run` / `cargo build` from the frontend process to build or run backend code. Native game sessions that need a same-machine backend SHALL use the existing controlled session launcher to start an already-built backend executable, and SHALL manage that process with one game session as the lifecycle boundary. Restoring pregame UI SHALL NOT reintroduce menu-time backend autostart or older launcher-owned assumptions that conflict with the current session-scoped backend flow. Directly running `executor.exe` SHALL first show pregame UI and SHALL not exit merely because no backend is currently running.
 
 #### Scenario: omfx does not depend on backend crate or cargo
-- **WHEN** searching `D:/omoba/omfx/game/Cargo.toml` and `D:/omoba/omfx/game/src/**/*.rs`
+- **WHEN** searching `<repo>/omfx/game/Cargo.toml` and `<repo>/omfx/game/src/**/*.rs`
 - **THEN** no `omobab =` dependency declaration exists
 - **AND** no `omobab::` source reference exists
 - **AND** no backend startup path invokes `cargo run` or `cargo build` from `omfx`

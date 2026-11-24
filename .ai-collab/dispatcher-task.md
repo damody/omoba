@@ -1,6 +1,6 @@
 # 唯一任務：thread pool reconfigure 必須退役舊 cached dispatcher
 
-Grok新fresh上下文，bounded小修。cwd D:/code/omoba，root HEAD c5211e8311cdca867841fcc1494899634b9d17b1/master，全部dirty保留。讀AGENTS.md及omoba-core/src/runtime/native/system_dispatcher.rs；不用全庫探索，不讀其他.ai-collab歷史packet。
+Grok新fresh上下文，bounded小修。cwd <repo>，root HEAD c5211e8311cdca867841fcc1494899634b9d17b1/master，全部dirty保留。讀AGENTS.md及omoba-core/src/runtime/native/system_dispatcher.rs；不用全庫探索，不讀其他.ai-collab歷史packet。
 
 具體已證明問題：run_systems快取Dispatcher且綁定建立時Arc pool；reconfigure_thread_pool只換self.thread_pool，沒有清cached dispatcher。新pool建立成功後須清self.dispatcher=None；build失敗原狀保持。不改system依賴/執行順序/世界/hash/ABI/OM_PERF/workerbudget/priority。這是API正確性，不宣稱修掉實測351/475ms。
 

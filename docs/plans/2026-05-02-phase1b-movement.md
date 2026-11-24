@@ -176,7 +176,7 @@ fn vec2_normalize_pin_hash() {
 
 **SystemData 受影響的所有 site**（grep `Pos.0` `Vel.0` 等內部 field 用法）：使用 `Component newtype.0` 自動是新 type — 等下 Task 1b.3-1b.4 同 systems 一起切。本 task 只 fix component 定義 + 受影響的最直接 ctor / Default impl / serialize derives（特別注意：specs 的 Component 還是要保持 derive）。
 
-**Verify**: `cargo check --manifest-path /d/omoba/omb/Cargo.toml 2>&1 | tail -10` — 預期 FAIL with cascade errors in tick systems / world_adapter。捕捉錯誤數。
+**Verify**: `cargo check --manifest-path <repo>/omb/Cargo.toml 2>&1 | tail -10` — 預期 FAIL with cascade errors in tick systems / world_adapter。捕捉錯誤數。
 
 **Commit**:
 ```
@@ -210,7 +210,7 @@ cargo check 失敗 (cascade)，Tasks 1b.3 / 1b.4 / 1b.5 修正。
 
 Searcher 邊界（hero_move_tick 用 `searcher.creep.search_xy(...)`）：`search_xy` 簽名仍是 `f32` (because Searcher internal 仍 Vec2<f32>)。在 caller 邊界做 `pos.0.x.to_f32_for_render()` lossy conversion，標 `// TODO Phase 1e: Searcher 切 Fixed32 後刪`。
 
-**Verify**: `cargo check --manifest-path /d/omoba/omb/Cargo.toml 2>&1 | tail -20` — hero_move_tick 應 clean，creep_tick / projectile_tick 仍 fail（Task 1b.4）。
+**Verify**: `cargo check --manifest-path <repo>/omb/Cargo.toml 2>&1 | tail -20` — hero_move_tick 應 clean，creep_tick / projectile_tick 仍 fail（Task 1b.4）。
 
 **Commit**: refactor(omb): hero_move_tick + advance_with_collision Fixed32 / Vec2
 
@@ -246,7 +246,7 @@ pub fn angle_rotate_toward(current: Angle, target: Angle, max_step_ticks: i32) -
 
 **facing.rs**: `rotate_toward(current_rad: f32, target_rad: f32, max_delta: f32) -> f32` 重寫為 `rotate_toward(current: Angle, target: Angle, max_step: Fixed32) -> Angle`，把 max_step Fixed32 (rad/tick equivalent) 映射到 ticks 數：`max_step_ticks = (max_step.raw() as i64 * TAU_TICKS as i64 / (TWO_PI_FIXED.raw() as i64)) as i32`。或更直接：TurnSpeed 在 Task 1b.2 已 Fixed32（rad/tick），這邊直接用 omoba_sim helper。
 
-**Verify**: `cargo check --manifest-path /d/omoba/omb/Cargo.toml` — 應 clean except WorldAdapter 還剩幾 site（Task 1b.5）。
+**Verify**: `cargo check --manifest-path <repo>/omb/Cargo.toml` — 應 clean except WorldAdapter 還剩幾 site（Task 1b.5）。
 
 **Commit**: refactor(omb): creep_tick + projectile_tick Fixed32 + Angle rotate_toward
 
@@ -267,7 +267,7 @@ pub fn angle_rotate_toward(current: Angle, target: Angle, max_step_ticks: i32) -
 - `query_enemies_in_range` / `query_nearest_enemy`: Searcher 邊界仍 lossy（保留 `// TODO Phase 1e: Searcher Fixed32`）
 - `spawn_projectile_ex`: `spec.from` 直接 Vec2 給 omb internal Projectile（Projectile 內部 fields 仍 f32 — Phase 1d 才切，但 from 位置可以 cascade，因為 Pos 已 Vec2）— 實際更精確：保留 `// TODO Phase 1d: Projectile.tpos / msd / time_left Fixed32`
 
-**搜剩餘 cascade**: `cargo build --manifest-path /d/omoba/omb/Cargo.toml 2>&1 | grep error` — fix until clean。常見 site：
+**搜剩餘 cascade**: `cargo build --manifest-path <repo>/omb/Cargo.toml 2>&1 | grep error` — fix until clean。常見 site：
 - `state/initialization.rs` Vf32::new spots
 - `comp/creep.rs` 內部運算
 - `tick/tower_tick.rs` 等其他 tick 讀 Pos
@@ -277,7 +277,7 @@ pub fn angle_rotate_toward(current: Angle, target: Angle, max_step_ticks: i32) -
 **Verify**:
 1. `cargo build` 整 chain clean
 2. `cargo test -p omoba-sim` 52 PASS（含新 vec2_normalize + angle_rotate_toward pin hashes）
-3. `cargo test --manifest-path /d/omoba/omb/Cargo.toml -p omobab` PASS
+3. `cargo test --manifest-path <repo>/omb/Cargo.toml -p omobab` PASS
 4. `cargo run -p omobab --bin gen-docs --features gen-docs --release` 渲染 catalog
 5. 數一下剩餘 `// TODO Phase 1[bcd]` markers — 預期從 30+ 降到 ~15 (剩下的是 Hp / Damage / Buff / Searcher / Projectile 等待 1c/d/e)
 

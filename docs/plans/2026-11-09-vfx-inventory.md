@@ -909,7 +909,7 @@ catalog 共 1095 cue（`docs/character_pipeline/presentation/cue-catalog.md`）�
 - 依巡檢決定，只改 cue 錨點：`docs/character_pipeline/packages/takenaka_shigeharu/v3.lua` 的 `a04e_ice_path` 改成 `at = "caster", to = "point"`，用 land_to_live 放回 live（codegen、cargo 通過；lua_data 裡沒有這個 cue，英雄 Rust 在 build 時由 package 生成；UE 的 cue 目錄不記錄錨點，不必重編）。技能判定、範圍不變。
 - 冰道特效 `NS_gen_a04e_ice_path` 改回沿 +X 一條線，長度等於施法距離 730；cue 有 `to` 之後 runtime 會把 +X 轉向目標點。
 - 實機錄了 6 次才對（b48d～b48i），卡住的原因：
-  - 在實機裡，手寫的粒子位置（spawn 或 update 階段的 `Position Particles.Position = hlsl { ... }`、Box 形狀、`Emitter.Age` 推算）都沒有離開他腳下，預覽（D:\UE5.8_VFX）卻正常。原因沒查到；`Particles.MaterialRandom` 在實機看起來也是 0。
+  - 在實機裡，手寫的粒子位置（spawn 或 update 階段的 `Position Particles.Position = hlsl { ... }`、Box 形狀、`Emitter.Age` 推算）都沒有離開他腳下，預覽（<VFX_UE_ROOT>）卻正常。原因沒查到；`Particles.MaterialRandom` 在實機看起來也是 0。
   - 有效的做法：粒子從腳下以固定速度沿 +X 射出，用線性阻力讓它停在第 k 個位置（位移 = 速度 ÷ 阻力，`DRAG = 12`）。速度在實機是正常的。
 - 待查：其他用手寫 hlsl 位置的特效在實機可能也一樣擠在原點，例如雜賀 `b01t_three_ranks` 的繞身火繩、真田、阿松落下的冰晶、`effects.lua`／`effects_roster.lua` 的繞圈特效。之後要逐一看實機，必要時改成速度做法。
 - 角色面向的統一修正（omfue C++：沒有 `to` 的 cue 改用角色實際面向）先不做，只記在這裡。

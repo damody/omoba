@@ -41,8 +41,8 @@
 
 - [x] 6.1 執行 grep guard：`omfx/game/Cargo.toml` 不含 `omobab =`，且 `omfx/game/src/**/*.rs` 不含 `omobab::`、`spawn_backend`、`target/debug/omobab.exe`。
 - [x] 6.2 執行 grep guard：repo 內沒有新增 `omoba-runtime` crate 或 `omoba-runtime` dependency。
-- [x] 6.3 執行 `cargo test --manifest-path D:/omoba/omb/Cargo.toml -p omobab --lib`。
-- [x] 6.4 執行 `cargo test --manifest-path D:/omoba/omoba-sim/Cargo.toml --no-default-features`。
-- [x] 6.5 執行 `cargo build --manifest-path D:/omoba/omfx/Cargo.toml -p executor`，確認 native frontend 不需編譯 `D:/omoba/omb` crate。
+- [x] 6.3 執行 `cargo test --manifest-path <repo>/omb/Cargo.toml -p omobab --lib`。
+- [x] 6.4 執行 `cargo test --manifest-path <repo>/omoba-sim/Cargo.toml --no-default-features`。
+- [x] 6.5 執行 `cargo build --manifest-path <repo>/omfx/Cargo.toml -p executor`，確認 native frontend 不需編譯 `<repo>/omb` crate。
 - [x] 6.6 執行 smoke launcher 驗證 launcher-owned backend lifecycle 與 snapshot-driven TD UI 行為。
 - [x] 6.7 修改 code 後執行 `graphify update .` 更新 knowledge graph。

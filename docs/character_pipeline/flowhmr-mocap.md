@@ -74,7 +74,7 @@ tools\lua\lua.exe scripts\flowhmr_clip.lua doctor
 
 1. **SMPL-H 人體模型（必要）**：到 <https://mano.is.tue.mpg.de/> 註冊並接受授權，下載 AMASS 用的 SMPL-H neutral（`smplh_amass_neutral`），放到 `third_party/flowhmr/assets/body_models/smplh/neutral/model.npz`。
 
-   **暫代方案（2026-11-09 已啟用）**：使用者已從官方 SMPL-X 網站取得 `D:\omoba\ref\SMPLX_{NEUTRAL,MALE,FEMALE}.npz`。執行 `tools\lua\lua.exe scripts\flowhmr_clip.lua smplx-substitute`，會從 `ref/SMPLX_NEUTRAL.npz` 組出 52 關節、SMPL-H 形狀的替代檔，寫到同一個路徑，旁邊附 `model.provenance.json`（`ref/` 只讀，不搬也不刪）。做法（`scripts/flowhmr_smplx_to_smplh.py`）：
+   **暫代方案（2026-11-09 已啟用）**：使用者已從官方 SMPL-X 網站取得 `<repo>\ref\SMPLX_{NEUTRAL,MALE,FEMALE}.npz`。執行 `tools\lua\lua.exe scripts\flowhmr_clip.lua smplx-substitute`，會從 `ref/SMPLX_NEUTRAL.npz` 組出 52 關節、SMPL-H 形狀的替代檔，寫到同一個路徑，旁邊附 `model.provenance.json`（`ref/` 只讀，不搬也不刪）。做法（`scripts/flowhmr_smplx_to_smplh.py`）：
    - SMPL-X 的 0～21 身體關節與 SMPL-H 相同；捨棄 22～24 的下巴與眼睛（蒙皮權重併入頭部）；25～54 的雙手手指順序與 SMPL-H 相同，直接沿用。
    - 姿勢修正（posedirs）只保留對應的關節。
    - 限制：SMPL-X 的體型空間和 SMPL-H 不同，FlowHMR 預測的 16 個 betas 無法套用，所以體型方向歸零，一律使用 SMPL-X 平均骨架。關節旋轉（轉到遊戲骨架的就是這部分）不受影響；骨架比例和骨盆路徑是近似值。
@@ -177,7 +177,7 @@ tools\lua\lua.exe scripts\flowhmr_clip.lua bake --name Fh_Sword_Slash
 ### 4.4 UE 匯入檢查
 
 ```bash
-tools\lua\lua.exe scripts\flowhmr_clip.lua verify-ue --clips Fh_Sword_Slash --ue-root D:\UE5.8_Omoba
+tools\lua\lua.exe scripts\flowhmr_clip.lua verify-ue --clips Fh_Sword_Slash --ue-root <OMOBA_UE_ROOT>
 ```
 
 這個指令在 `target/flowhmr/ue-verify/proj` 建立暫存的 content-only 專案，只在這個專案裡啟用 PythonScriptPlugin，不會改到 omfue 的插件設定。它用 NullRHI 執行 UnrealEditor-Cmd，先匯入動畫庫 mesh，再把 clip 匯入到它的骨架上。接著比對幀數，以及 pelvis、Head、雙手、左腳在探測幀的位置，與 Blender 寫出的數值相差超過 0.5 cm 就失敗。啟動前會確認可用實體記憶體至少有 50 GB。UE 回報的 frames 是幀間隔數，等於 key 數減 1。
@@ -278,7 +278,7 @@ tools\lua\lua.exe scripts\flowhmr_clip.lua add-to-game --hero honda_tadakatsu --
 **注意**：commandlet 每次執行時，會先刪除該英雄 `AddedClipsV1/<hero>/` 裡既有的所有 clip，再重建這次 plan 列出的 clip。如果只把 FlowHMR 的 clip 傳進去，該英雄原有的 Mixamo clip 會被刪掉。已經有 Mixamo clip 的英雄要走下面的接法：
 
 1. 在 `scripts/mixamo_clips.lua` 的 `CLIPS` 加入一種來源，例如 `Fh_Sword_Slash={baked='target/flowhmr/baked/Fh_Sword_Slash.fbx'}`。這種 clip 不重新 bake，直接加入 `added`，讓 FlowHMR 和 Mixamo 的 clip 一起進同一次 commandlet。
-2. 用 `mixamo_clips.lua --ue-root D:\UE5.8_Omoba --heroes <hero> --reuse-baked`，把該英雄所有 clip 一起列出。
+2. 用 `mixamo_clips.lua --ue-root <OMOBA_UE_ROOT> --heroes <hero> --reuse-baked`，把該英雄所有 clip 一起列出。
 3. 依 `docs/plans/2026-10-24-omfue-month-mvp/unreal-art-guide.md` 把 clip 綁到英雄的動畫槽，再用 Editor 預覽確認。
 4. 如果動作要用在技能上，還要決定接觸幀（mixamo_clips 的第 6 欄），並視需要限制身體轉角。FlowHMR 這邊用 bake 報告 `qc` 的 `suggest_impact_s`／`suggest_contact_s`（第 9 節）當起點，並用 `--face-frame` 讓接觸幀的骨盆與胸口對齊正面（`OmBodyFacingTests` 容許各 16°）。
 
@@ -445,7 +445,7 @@ dry-run 產生 `docs/character_pipeline/flowhmr-prompts.md`：一張總表（性
 
 **驗證**（NullRHI 無頭，影子專案的執行檔加 live Content 唯讀，不存任何資產）：
 
-- 影子專案用 `D:\UE5.8_Omoba` 的 UBT 編譯通過。
+- 影子專案用 `<OMOBA_UE_ROOT>` 的 UBT 編譯通過。
 - `Om.Editor.TwoHandGrip` 通過：57 幀，左手掌到槍桿的最大距離 7.25 → 2.29 cm；4 幀搆不到（Q 版手臂約 24 cm），殘留的距離來自這幾幀。
 - `Om.Runtime.HeroBodyFacesFront`：影子和 live 都有同樣 60 個錯誤，全是濃姬的 `ability_a26_old_four_shot`／`ability_a26_old_shamisen_fire`（旋轉動作沒有列入豁免）。**這是原本就有的問題，和這次改動無關，沒有修**。目前檢查的 10 位英雄裡沒有長槍類加 `_Fh_` 的片段，所以新的判定分支只經過編譯，還沒有實際資料跑過；Honda 不在清單裡。
 - 還沒驗證：commandlet 端到端（實際匯入加重定向加雙手修正後存檔）。要寫入 `AddedClipsV1`，等風格確認、送進遊戲時一起做。
@@ -534,7 +534,7 @@ Honda 6 支影片重拍，全部通過檢查。
 綁定方式不用改 Lua 的結構：`moba_tripo_hero_visuals.lua` 的 `extra` 本來就接受任意槽名，例如 `extra={attack_2={'Fh_HondaTadakatsu_Attack2',false,0.38,0.58},critical_3={...}}`。片段要先用 `flowhmr_clip.lua add-to-game` 匯入 `AddedClipsV1`，等使用者確認風格後再做。
 
 驗證（NullRHI 無頭，影子專案的執行檔加 live Content 唯讀）：
-- 影子專案先同步到最新的 live（`--sync --discard-edits`），重新套回 9.8 的雙手握持 patch（仍可直接套用）和這次的改動，用 `D:\UE5.8_Omoba` 的 UBT 編譯通過。
+- 影子專案先同步到最新的 live（`--sync --discard-edits`），重新套回 9.8 的雙手握持 patch（仍可直接套用）和這次的改動，用 `<OMOBA_UE_ROOT>` 的 UBT 編譯通過。
 - 這些測試通過：`Om.Runtime.AttackClipVariants`、`Om.Runtime.NativeHeroAnimationLifecycle`、`Om.Generated.GenericAnimationOverlay`（既有的選槽與回退規則）、`Om.Generated.ForcedMotionPresentation`、`Om.Editor.TwoHandGrip`。
 - `Om.Runtime.HeroBodyFacesFront`：同樣是原本就有的 60 個濃姬錯誤，和 live 相同。
 
@@ -593,7 +593,7 @@ Honda 6 支影片重拍，全部通過檢查。
 
 ### 9.17 本多送進遊戲（2026-11-11 使用者：「送進遊戲」）
 
-1. **C++**：9.8 雙手握持與 9.13 多片段輪流兩個 patch，用 land_to_live 送進 live。檢查項目是 codegen 和 UBT，引擎只用 `D:\UE5.8_Omoba`。
+1. **C++**：9.8 雙手握持與 9.13 多片段輪流兩個 patch，用 land_to_live 送進 live。檢查項目是 codegen 和 UBT，引擎只用 `<OMOBA_UE_ROOT>`。
 2. **遊戲端的雙手握持改用 demo 的槍桿方向**：
    - 第一次匯入時，C++ 的 OmTwoHandGrip 只能從英雄自己的手推算槍的方向。它沒有影片裡人物手腕的資料，所以兩手分得太開的幀一律指向正前方，攻擊 3、爆擊 3 等片段也有 20 幾幀槍頭翻轉，和 demo 不一致。
    - 修正方式：

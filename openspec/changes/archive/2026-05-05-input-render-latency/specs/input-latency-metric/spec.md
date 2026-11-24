@@ -18,7 +18,7 @@
 
 #### Scenario: input_id 不影響 sim determinism
 
-- **WHEN** 跑 `cargo test --manifest-path D:/omoba/omoba-sim/Cargo.toml --no-default-features`
+- **WHEN** 跑 `cargo test --manifest-path <repo>/omoba-sim/Cargo.toml --no-default-features`
 - **THEN** 69 個 test 全綠（含 8 個 pin hash）
 - **AND** 加 / 移除 `input_id` 欄位 OR 改變編號規則對 pin hash 結果**完全不影響**（因 omoba-sim 不依賴 omobab wire schema）
 
@@ -106,12 +106,12 @@
 
 #### Scenario: omoba-sim pin hash 不變
 
-- **WHEN** 加完本 change 後跑 `cargo test --manifest-path D:/omoba/omoba-sim/Cargo.toml --no-default-features`
+- **WHEN** 加完本 change 後跑 `cargo test --manifest-path <repo>/omoba-sim/Cargo.toml --no-default-features`
 - **THEN** 69 個 test 全綠（含 `fixed64_arithmetic_pin_hash` / `trig_lut_pin_hash` / `rng_sequence_pin_hash` 等 8 個 pin）
 
 #### Scenario: omb lib tests 不破
 
-- **WHEN** 跑 `cargo test --manifest-path D:/omoba/omb/Cargo.toml -p omobab --lib`
+- **WHEN** 跑 `cargo test --manifest-path <repo>/omb/Cargo.toml -p omobab --lib`
 - **THEN** 145 個 lib test 全綠
 
 #### Scenario: grep guard — input_id 不在 sim 路徑

@@ -156,7 +156,7 @@ selective **16→17**，presentation **13→14**，HUD schema **4→5**，CABI �
 
 ## 5. 命令與結果
 
-（CARGO_TARGET_DIR=`D:\omoba\target\session-g1`）
+（CARGO_TARGET_DIR=`<repo>\target\session-g1`）
 
 | 命令 | 結果 |
 |---|---|

@@ -7,13 +7,13 @@
 | 項目 | 值 |
 |---|---|
 | 倉庫 | https://github.com/damody/history_nobu |
-| 本地 clone | `D:\omoba\target\source\history_nobu`（不在 repo 追蹤路徑） |
+| 本地 clone | `<repo>\target\source\history_nobu`（不在 repo 追蹤路徑） |
 | HEAD | `f966720b0956d002099d72aabec7ddc94b16d4bf`，2021-06-01 23:33:31 +0800，訊息「jump money * 3」 |
 | 第一個 commit | `946f59cc`，2019-12-21「add game」 |
 | commit 數 | 1851，只有 master 一個分支 |
 | 作者 | Victor 1198、circus0983 262、damody 232、ts0963187279 111、Sxty1 48 |
 | 活躍期 | 2020-02～04（開發高峰）、2020-11～2021-01（第二波平衡與新英雄）、2021-03（道具與 aram），之後零星更新 |
-| 對照用的 nobugg_official | `D:\omoba\target\nobugg_src`，`ca6ee8602473f6015a397cc121dac6baeb70b2e5` |
+| 對照用的 nobugg_official | `<repo>\target\nobugg_src`，`ca6ee8602473f6015a397cc121dac6baeb70b2e5` |
 
 分析時寫的輔助腳本放在 scratchpad，沒有放進 repo：一個 KV 讀取器，以及單位、英雄、道具三種比對腳本。
 
@@ -404,11 +404,11 @@ game/dota_addons/nobu/         # 執行期資料
 
 - 寫一個唯讀的 DMX（binary 9）實體萃取器，取出塔、兵營、出兵點、野怪營地的座標，作為重製地圖的參考。風險高，可以延後。
 
-## 6.5 與使用者 clone（`C:\nobu\history_nobu`）的比對
+## 6.5 與使用者 clone（`<history_nobu>`）的比對
 
 使用者那份只讀，沒有修改，也沒有執行裡面的任何東西。比對時那份 clone 已經完成：檔案數連續 3 次檢查不變，也沒有 `index.lock`。
 
-| 項目 | 本地 clone（`D:\omoba\target\source\history_nobu`） | 使用者 clone（`C:\nobu\history_nobu`） |
+| 項目 | 本地 clone（`<repo>\target\source\history_nobu`） | 使用者 clone（`<history_nobu>`） |
 |---|---|---|
 | remote | github.com/damody/history_nobu | 同左 |
 | HEAD | `f966720b…`，2021-06-01 | 相同 |

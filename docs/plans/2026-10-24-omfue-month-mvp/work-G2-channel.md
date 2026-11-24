@@ -74,7 +74,7 @@ abilities[#abilities+1]={id='lumen_tremor', ability_type='active', target_type='
 
 ## 測試
 
-所有命令都設 `CARGO_TARGET_DIR=D:\omoba\target\session-ward`；結果以最後一次全量執行為準。
+所有命令都設 `CARGO_TARGET_DIR=<repo>\target\session-ward`；結果以最後一次全量執行為準。
 
 | 命令 | exit | 結果 |
 |---|---|---|

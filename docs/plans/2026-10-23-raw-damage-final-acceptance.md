@@ -28,6 +28,6 @@ FocusedV1 core938通過9失敗：五個新fixture少TowerTemplateRegistry，四�
 
 來源讀取前先發現實際路徑；PowerShell的rg path不放wildcard。原始量只做負值／總量可表示性檢查，不加任意一百萬上限；已減傷與未減傷不能依predeclared猜測。沿用既有正護甲、正魔抗75% cap及量子順序，本批不宣稱完整LoL平衡／負護甲放大或任意post-mitigation頻率不變性。
 
-6final與4history worker／watcher核對creation token退休，全階段170秒health timer停止並reap。來源exact set／SHA／bytes／mtime及封存證據獨立檢查通過。詳見[index](D:/omoba/docs/acceptance/2026-10-23-raw-damage/index.json)與[錯誤紀錄](D:/omoba/docs/plans/2026-10-23-raw-damage-errors.md)。
+6final與4history worker／watcher核對creation token退休，全階段170秒health timer停止並reap。來源exact set／SHA／bytes／mtime及封存證據獨立檢查通過。詳見[index](<repo>/docs/acceptance/2026-10-23-raw-damage/index.json)與[錯誤紀錄](<repo>/docs/plans/2026-10-23-raw-damage-errors.md)。
 
 仍待具體channels／zones、更多內容與完整combat replica；11外部父項、MVP33/44保持pending。未新增真網路對局／quota reset／commit/push／omfx維護。原無人值守期限2026-10-25 00:33:38 Taipei不變。

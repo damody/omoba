@@ -1,5 +1,5 @@
 -- C06 石川五右衛門：技能行為普查（current 版，不含 _old／_20）
--- 原作：C:\nobu\history_nobu（commit f966720）
+-- 原作：<history_nobu>（commit f966720）
 -- 路徑縮寫：KV = game/dota_addons/nobu/scripts/npc/C_Neutral/C06.txt
 --           LUA = game/dota_addons/nobu/scripts/vscripts/heroes/C_Neutral/C06.lua
 --           ITEMS = game/dota_addons/nobu/scripts/npc/npc_items_custom_load.txt

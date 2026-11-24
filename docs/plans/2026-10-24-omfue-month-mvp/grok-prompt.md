@@ -4,7 +4,7 @@
 
 ---
 
-請在 `D:\omoba` 執行「omfue 描述驅動英雄製作與可玩 MOBA MVP」一個月計畫。
+請在 `<repo>` 執行「omfue 描述驅動英雄製作與可玩 MOBA MVP」一個月計畫。
 
 先閱讀：
 
@@ -79,7 +79,7 @@
 ## 後續續跑訊息
 
 ```text
-繼續執行 D:\omoba\docs\plans\2026-10-24-omfue-month-mvp 的計畫。
+繼續執行 <repo>\docs\plans\2026-10-24-omfue-month-mvp 的計畫。
 先讀 AGENTS.md、execution-status.md 與最後一批驗收。
 從最早未完成且相依滿足的任務繼續實作，重點仍是 omfue 可玩與描述生成英雄。
 不要重做已接受內容，不碰 omfx，不把文件／測試數當產品進度。
@@ -94,7 +94,7 @@
 run_ue.bat --moba --help
 tools\lua\lua.exe scripts\run_moba_role_ue.lua --help
 tools\lua\lua.exe scripts\run_moba_pie_ue.lua --help
-tools\lua\lua.exe scripts\build_ue_moba.lua --ue-root D:/UE5.8 --build-only
+tools\lua\lua.exe scripts\build_ue_moba.lua --ue-root <UE_ROOT> --build-only
 tools\lua\lua.exe scripts\test_compiled_content_contract.lua
 tools\lua\lua.exe scripts\test_lua_tooling.lua
 cargo test --manifest-path scripts\Cargo.toml -p omb-script-abi

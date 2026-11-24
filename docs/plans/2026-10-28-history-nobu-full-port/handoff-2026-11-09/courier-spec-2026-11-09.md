@@ -2,7 +2,7 @@
 
 來源細節與每一項的 path:line 在同目錄的 `courier-source-notes.md`。下文的 `UNITS` 是原作
 `scripts/npc/npc_units_custom_load.txt`，`VS` 是 `scripts/vscripts/`。原作是 history_nobu，commit
-f966720，路徑 C:/nobu/history_nobu。
+f966720，路徑 <history_nobu>。
 
 ## 0. 範圍與開關
 

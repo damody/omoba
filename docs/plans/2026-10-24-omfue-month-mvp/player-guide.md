@@ -4,7 +4,7 @@
 
 ## 1. 啟動
 
-前置條件：Windows、Unreal Engine 5.8（找不到時依序試 `UE_5_8_ROOT`、`UE_ROOT`、`D:/UE5.8`）、已完成建置。
+前置條件：Windows、Unreal Engine 5.8（找不到時依序試 `UE_5_8_ROOT`、`UE_ROOT`、`<UE_ROOT>`）、已完成建置。
 
 | 情境 | 指令 |
 |---|---|

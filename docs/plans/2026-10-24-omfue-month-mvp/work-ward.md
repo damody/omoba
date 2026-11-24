@@ -70,7 +70,7 @@ server 封裝 envelope 的 tick 與 bytes 不是同一個狀態：
 
 ## 測試
 
-所有命令皆設 `CARGO_TARGET_DIR=D:\omoba\target\session-ward`。
+所有命令皆設 `CARGO_TARGET_DIR=<repo>\target\session-ward`。
 
 | 命令 | exit | 結果 |
 |---|---|---|

@@ -40,7 +40,7 @@
 
 - `target/ue-shadow-c-eop`：EntityOrPoint 和巨龍驗證用的影子。最後一次在 06:3x 做了 `--sync --build`。沒有 Content。
 - 實機跑的方式：
-  - 設 `OM_UE_RUN_BINARIES=D:/omoba/target/ue-shadow-c-eop`。
+  - 設 `OM_UE_RUN_BINARIES=<repo>/target/ue-shadow-c-eop`。
   - base_content 用影子自己 stage 的 `Plugins/OmRuntime/Binaries/Win64/base_content.dll`。
   - 每次跑之前都要重新 stage，因為 content hash 會變。
 - 驅動腳本在 session scratchpad：`uetest/combat_aim_shadow.lua`、`dragon/{ally,ground}/`。

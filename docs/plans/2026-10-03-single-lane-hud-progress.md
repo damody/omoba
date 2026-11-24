@@ -23,7 +23,7 @@
 
 - core lib 299 passed、server lib 138 passed／1 ignored、base_content 62 passed、script ABI 13 passed、client lib 41 passed、bridge lib 41 passed；Fyrox `cargo check --tests` 通過。
 - 新測試：敵方／隊友排序不能污染 owner HUD、死亡倒數／terminal persistent 狀態、malformed 與非 MOBA 不造假、baseline 保留 HUD、frame slot/control 清理、live ownership／epoch 及 duplicate slots fail closed。
-- 固定 Lua `build_ue_moba.lua --full --ue-root D:/UE5.8` exit 0，OmGameEditor 編譯成功；11 generated files／13 Lua inputs，content hash `de9c7fcfc98d6479`。
+- 固定 Lua `build_ue_moba.lua --full --ue-root <UE_ROOT>` exit 0，OmGameEditor 編譯成功；11 generated files／13 Lua inputs，content hash `de9c7fcfc98d6479`。
 - staged bridge SHA-256 `b1aa4ec42a118b04855542e7a026997e6e09741b4bd6e238197f830d3e9d94d8`。只重啟本專案 Editor，旧 PID 20264 已退出，新 Editor PID 40256、MCP HTTP 30000 ready。
 - 同一 Editor 兩輪各 7/7 passed，零 failed/skipped/not_run。RememberedGhost fixture 仍有既有 world-context warning，不能稱全程零警告。
 - `ue_pie_smoke.lua` success，模型／fallback／截圖／停止 PIE 流程通過；這是 Editor smoke，不是完整單路 HUD 對局。

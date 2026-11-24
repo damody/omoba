@@ -390,7 +390,7 @@ UpgradeAssistant於08:48:47起數分鐘沒有主log更新；檢查程序CPU／I/
 
 ## E1308：提升後的 VS Installer 不接受手組安裝路徑（2026-10-19）
 
-使用者重新授權安裝後，run_elevated 已啟動 Installer，但 modify 回傳1，log 明示找不到 installPath=C:/Program Files/Microsoft Visual Studio/2022/Community 的已裝產品。改由 vswhere -all -products * -format json 取得唯一 instance67e6b32f，原樣使用其 installationPath（保留回傳的反斜線）重試，不重寫機器上的 VS instance metadata。第二次請求已顯示原生 Windows UAC；截至本次檢查仍是 consent.exe，尚無新 Installer log／14.44目錄，不能宣稱已安裝或重跑 UE。使用者須在 Windows UAC 桌面允許，聊天授權不替代該 OS 操作。
+使用者重新授權安裝後，run_elevated 已啟動 Installer，但 modify 回傳1，log 明示找不到 installPath=<VS2022_ROOT> 的已裝產品。改由 vswhere -all -products * -format json 取得唯一 instance67e6b32f，原樣使用其 installationPath（保留回傳的反斜線）重試，不重寫機器上的 VS instance metadata。第二次請求已顯示原生 Windows UAC；截至本次檢查仍是 consent.exe，尚無新 Installer log／14.44目錄，不能宣稱已安裝或重跑 UE。使用者須在 Windows UAC 桌面允許，聊天授權不替代該 OS 操作。
 
 ## E1307：Lua host ShellExecuteExW 尚需 Registry feature（2026-10-18）
 
@@ -420,7 +420,7 @@ UpgradeAssistant於08:48:47起數分鐘沒有主log更新；檢查程序CPU／I/
 
 ## E1302：新機 Engine 尚未初始化（2026-10-18）
 
-使用 D:/UE5.8 的 ordinary Lua 建置在 admission 拒絕：缺少 UnrealEditor.exe。Rust 1.95.0 與 Lua host 已正常建置；依正式入口加 --bootstrap-engine 接續，不修改 Engine manifest、不刪除 bootstrap checkpoint，也不把交接驗收當成本機成功。
+使用 <UE_ROOT> 的 ordinary Lua 建置在 admission 拒絕：缺少 UnrealEditor.exe。Rust 1.95.0 與 Lua host 已正常建置；依正式入口加 --bootstrap-engine 接續，不修改 Engine manifest、不刪除 bootstrap checkpoint，也不把交接驗收當成本機成功。
 
 ## E1301：盤點時使用未確認的檔案路徑（2026-10-18）
 
@@ -1102,7 +1102,7 @@ E1138初稿以「只保留四個root bat」規則推斷run_2player_ue.bat已移�
 
 ## E1138：啟動說明仍有舊 clone 絕對路徑與 legacy root 入口（2026-10-18）
 
-補root MOBA入口後交叉核對README，發現仍聲稱bat把Lua寫死在D:/code/omoba，實際四個指定bat均已用%~dp0；表格也仍列legacy run_2player_ue.bat，與現在由固定Lua直接提供其他工具的政策不一致。改成已實際讀取的clone-relative說明、現存scripts/run_2player_ue.lua入口與正式MOBA範例；不新增root bat或刪改既有legacy wrapper。真root help兩路與非法參數六項程序檢查已成功，沒有為了文件校驗啟動對局。
+補root MOBA入口後交叉核對README，發現仍聲稱bat把Lua寫死在<repo>，實際四個指定bat均已用%~dp0；表格也仍列legacy run_2player_ue.bat，與現在由固定Lua直接提供其他工具的政策不一致。改成已實際讀取的clone-relative說明、現存scripts/run_2player_ue.lua入口與正式MOBA範例；不新增root bat或刪改既有legacy wrapper。真root help兩路與非法參數六項程序檢查已成功，沒有為了文件校驗啟動對局。
 
 ## E1137：關係原圖仍是藍血條、模型未等插值，色盲快照誤換 governor（2026-10-18）
 
@@ -1126,7 +1126,7 @@ world-relation-build-v1 ordinary116.14秒成功，71來源核對一致；native-
 
 ## E1132：新增測試觀測曾假定 SProgressBar 有顏色 getter，建置前查 SDK 移除（2026-10-18）
 
-世界關係血條實作審查時，D:/UE5.8 實際 SProgressBar.h 只有 SetFillColorAndOpacity，沒有先前寫入的 GetFillColorAndOpacity。尚未啟動建置即移除該不存在的呼叫，不捏造編譯失敗。原生測試觀測真 Slate 關係文字／可見性、公開分類與更新次數，色盤契約檢查各色盲模式不隨血量混成敵我，實際顏色另由整合世界原圖審查。之後先核對當前 SDK 再加 renderer getter。
+世界關係血條實作審查時，<UE_ROOT> 實際 SProgressBar.h 只有 SetFillColorAndOpacity，沒有先前寫入的 GetFillColorAndOpacity。尚未啟動建置即移除該不存在的呼叫，不捏造編譯失敗。原生測試觀測真 Slate 關係文字／可見性、公開分類與更新次數，色盤契約檢查各色盲模式不隨血量混成敵我，實際顏色另由整合世界原圖審查。之後先核對當前 SDK 再加 renderer getter。
 
 ## E1131：結果實際點擊未送達 callback，來源資格與清理路徑已分離診斷（2026-10-18）
 
@@ -3204,7 +3204,7 @@ fresh header-v2真正cbindgen／stage byte identity已通過ABI22。`verify-summ
 
 ## E637：新增uint64欄位使用BlueprintVisible反射（2026-10-10）
 
-E636 source交付run-mv1r4xea-en0tz7真正terminal18m56s／51calls／$1.45106288；獨立798來源fingerprint shop-undo-identity-source-v2已真正完成。Primary來源檢查新GameplayInput.UndoSequence與UI SettledTick／Sequence／ViewEpoch／UndoSequence／PresentationViewEpoch共六個uint64標記BlueprintReadWrite／ReadOnly。已直接核對D:/UE5.8/Engine/Source/Programs/Shared/EpicGames.UHT/Types/Properties/UhtUInt64Property.cs與UhtNumericProperty.cs不設定IsMemberSupportedByBlueprint，而UhtScriptStruct.cs1152–1154對BlueprintVisible的不支援型別LogError；Int64Property則明確設定該capability。這是本機引擎來源確認，尚未執行UHT或宣稱編譯失敗。
+E636 source交付run-mv1r4xea-en0tz7真正terminal18m56s／51calls／$1.45106288；獨立798來源fingerprint shop-undo-identity-source-v2已真正完成。Primary來源檢查新GameplayInput.UndoSequence與UI SettledTick／Sequence／ViewEpoch／UndoSequence／PresentationViewEpoch共六個uint64標記BlueprintReadWrite／ReadOnly。已直接核對<UE_ROOT>/Engine/Source/Programs/Shared/EpicGames.UHT/Types/Properties/UhtUInt64Property.cs與UhtNumericProperty.cs不設定IsMemberSupportedByBlueprint，而UhtScriptStruct.cs1152–1154對BlueprintVisible的不支援型別LogError；Int64Property則明確設定該capability。這是本機引擎來源確認，尚未執行UHT或宣稱編譯失敗。
 
 Primary窄修正只把這六個欄位改為UPROPERTY()，維持完整uint64權威序號／epoch／tick、UHT反射與原生C++資料傳遞，不做可能溢位的signed截斷或轉float。既有HUD minimap uint64欄位也用此反射形式。待真正生成／普通UE build驗證；尚未接受。下一個錯誤編號E638。
 
@@ -3876,7 +3876,7 @@ Primary 審查來源後跑新的 ordinary nocache `hud-readable-build-v10`；只
 
 - 最新正常NoEngineChanges gate成功135.48秒，五個晚修改native來源正式編譯且UECPTools／UECPMCPBridge DLL完整連結；SHA stage一致。全新native-v3 report succeeded12／failed0／notRun0／warnings0，log十二項Success（含ToolsListUnion／runtime gate diagnostic／planner），不是把舊十項套到新程式。
 - 自有Editor8988／token134358151719249468實際health與owned tools/list PASS，capture有1064排序去重工具與完整native provider。Primary核對時又猜play_in_editor／stop_play而失敗；真名稱是preflight.required_tools的begin_play_in_editor／stop_play_in_editor。finally已退役原owner，之後只核對原live capture並保留first-validation FAIL，不重開Editor取grace、不把offline解析當新runtime dispatch成功。源碼已明確名字時不可手寫猜測清單。
-- 一次UBT進度查詢讀了LocalAppData舊Log.txt，实际属于Creative3D旧建置；没有继续读取／操作该项目。正式当前stdout明确给出D:/UE5.8/Engine/Programs/UnrealBuildTool/Log.txt，已依真实路径保存本轮135.48秒报告。不能仅凭常见日志路径或cl.exe存在推定当前项目进度。
+- 一次UBT進度查詢讀了LocalAppData舊Log.txt，实际属于Creative3D旧建置；没有继续读取／操作该项目。正式当前stdout明确给出<UE_ROOT>/Engine/Programs/UnrealBuildTool/Log.txt，已依真实路径保存本轮135.48秒报告。不能仅凭常见日志路径或cl.exe存在推定当前项目进度。
 
 - Bootstrap Grok1897秒／USD1.38409444完成；原103 checks含16個source文字比對，不能當實際API／runner驗收。Primary刪除這些實作鏡像測試，加入15個真callback/response拒絕情境，102項PASS；既有compile50項也PASS。新helper原unwrap只回第一段JSON，可能遮蔽後面的負wrapper，已改全content負值優先、isError／malformed envelope拒絕；idle同時支援explicit native success／legacy ok，矛盾或unknown拒絕。正式NoEngineChanges重連結已開始，尚無live資產成功聲稱。
 - Grok follower30分鐘timeout只結束watcher，worker仍running，不可當取消／完成。重新runs --follow --stream接同job即可；primary誤將--stream與--json同時指定遭CLI拒絕，已更正互斥flags，沒有啟動第二writer。worker後續真正completed1897秒，以completed metrics記成本。
@@ -3915,7 +3915,7 @@ Primary 審查來源後跑新的 ordinary nocache `hud-readable-build-v10`；只
 - 完整 UBT 約918/4046 揭露 Shell Architect 的 C2664/C2440：single-key JSON object 的 shared key 直接用於 FString set／copy-init。交 Grok run-mux8u842-5g9wef／thread6cc81001-13ef-4697-822a-1fb123c5bf70 限定此檔同類遷移；KnownToolNames allowlist、object requirement、hidden filter 與合成 tool wrapper 不得放寬。十九個已改檔 syntax PASS 不等於其餘未檢查來源相容；目前累計16個舊編譯錯誤，需正式 retry。
 - 等待建置時讀 OpenSpec tasks 的前140行，因歷史長行造成8774-token output截斷，這是 primary 可避免的過量讀取；不能聲稱已讀完整。四個未完成 checkbox 的 rg 行號輸出完整；之後短行段仍達4642 tokens再截斷，證明限制行數不等於限制字數。後續只取需求 checkbox；必須讀歷史時，除定位與行數限制外也限制每行字數，不再完整印出長歷史行。
 - 六檔實際 UBT 錯誤修復完成：Grok 750秒／USD0.95166204，六檔 +43/-18，完整 diff 經 primary 審查；shared-key 使用長度保留轉換，WidgetTree 先快照 keys 再修改且使用 TryGetField，StringTable 保留原 DevNotes，enum 五參數依 SDK 舊 overload 的 int64／None／add-MAX Yes 契約。六檔各自實際 UBT-rsp MSVC /Zs 皆exit0，合計十九個直接變更的 native translation units 前置驗證通過。正式 UBT 已失敗的舊單元仍需完整 build 後重試；目前 full link／九項 native automation 仍 pending，不將 /Zs 當成執行驗收。
-- Primary 又猜了 json-key-scan-v2/ProjectScanTools.rsp 與 omfue/AGENTS.md，兩者不存在；實際 rg --files 確认 rsp 在 v1、AGENTS 僅 root。不能將前一輪「已記錄」當成已避免；後續必須在同一次使用前先確認路徑。同步根 AGENTS／Lua migration manifest 的舊 D:\code 絕對路徑為 clone-relative 固定 runtime，版本與禁止 fallback 規則保持。
+- Primary 又猜了 json-key-scan-v2/ProjectScanTools.rsp 與 omfue/AGENTS.md，兩者不存在；實際 rg --files 確认 rsp 在 v1、AGENTS 僅 root。不能將前一輪「已記錄」當成已避免；後續必須在同一次使用前先確認路徑。同步根 AGENTS／Lua migration manifest 的舊 clone 外的絕對路徑 絕對路徑為 clone-relative 固定 runtime，版本與禁止 fallback 規則保持。
 - 完整 UBT 在約500/4046 時揭露另外六檔十四個實際錯誤：DataTableTools 的硬編碼 FString JSON map、Niagara／PCG 的 shared-key、WidgetTree 的 key snapshot／lookup、StringTable editor-only 三參數 API、UserDefinedEnum 五參數 override。交 Grok run-mux7r9nz-oic4d1／thread0fbb3ad4-28c1-426b-b91a-a44f742af8e5 限定六檔通用修復，原引擎建置持續保留成果，之後需正式重試失敗單元。Primary 初始 task 將 StringTable 舊 overload 誤稱 legacy define；立即按實際 SDK 更正為 WITH_EDITORONLY_DATA 分支，要求保留既有 DevNotes，不臆測 enum underlying／MAX defaults。
 - 三個工具同類修復完成：Grok 344秒／USD0.41818912，三檔 +25/-19（JSON key 轉換保留完整長度、搜尋／reserved filtering／slot normalization／connection 原case與pin split）。Primary 審查完整實際 diff，ProjectScanTools、WidgetTools、BlueprintGraphTools 重新實際 /Zs 皆exit0；連同 ImportTools 與先前九個變更來源，共十三個直接語意變更的 native translation units 前置 syntax 通過。完整 UBT link 與九項 automation 仍未執行。
 - 同類交叉檢查：先區分普通 FString map 與 FJsonObject key，未盲目替換所有 .Key。三個實際 JSON 工具來源 ProjectScanTools／WidgetTools／BlueprintGraphTools 的 /Zs 皆重現 shared-key 型別錯誤，交 Grok run-mux6wbhg-5ci3sq／thread4d3cb255-aac1-4b21-add4-7b86c789d6ef 做同類遷移；普通 Sections map 保留。既有 animation import 修補來源 ImportTools 實際 syntax exit0。先前九個 syntax PASS 為已檢查的九個變更來源，不含當時未檢查的 ImportTools，亦非全外掛已編譯。
@@ -3939,9 +3939,9 @@ Primary 審查來源後跑新的 ordinary nocache `hud-readable-build-v10`；只
 
 ## E349：新機接續先核對實際路徑與建置產物（2026-10-07）
 
-- 目前 clone 是 `D:\omoba`，不是原機 `D:\code\omoba`。`scripts/_bootstrap.lua`、`tools/lua/lib/path.lua` 與 `platform.lua` 寫死原機路徑，會阻擋 bundled lfs 與子程序啟動。通用修正交給 Grok Build，必須由目前來源位置推導固定 Lua runtime；不搬倉庫、不用 junction、不加其他語言 fallback。
+- 目前 clone 是 `<repo>`，不是原機 `<repo>`。`scripts/_bootstrap.lua`、`tools/lua/lib/path.lua` 與 `platform.lua` 寫死原機路徑，會阻擋 bundled lfs 與子程序啟動。通用修正交給 Grok Build，必須由目前來源位置推導固定 Lua runtime；不搬倉庫、不用 junction、不加其他語言 fallback。
 - 首次 fetch 的遞迴子模組歷史 ref 缺失，不等於正式 gitlink 缺失；主庫 fast-forward 後依新 `.gitmodules` sync/update，全部正式子模組取得成功。原兩筆數值修改先保存，使用者明確要求放棄後 restore 並移除該次 stash，未刪除既有 `graphify-out/`。
-- 使用者指定引擎 `D:\UE5.8` 正確，但來源 checkout 的 `Engine/Binaries/Win64/UnrealEditor.exe` 尚不存在（只見四個 DLL）。不能把引擎目錄存在當成可啟動 Editor；已使用引擎正式 Build.bat 建置 UnrealEditor，不偽造 BuildId、不移植舊 binaries。
+- 使用者指定引擎 `<UE_ROOT>` 正確，但來源 checkout 的 `Engine/Binaries/Win64/UnrealEditor.exe` 尚不存在（只見四個 DLL）。不能把引擎目錄存在當成可啟動 Editor；已使用引擎正式 Build.bat 建置 UnrealEditor，不偽造 BuildId、不移植舊 binaries。
 - 操作錯誤：讀取前猜測 `omfue/restart/src/build.rs`，實際建置邏輯在 `lib.rs`；再次提醒先 `rg --files`。數次一次輸出過長造成截斷，後續以行段和數量摘要檢查，不宣稱已審閱截斷內容。
 - 恢復沿用原批次 8/10、OpenSpec 27/31；未開新場次、未宣稱真人 R 已修復、LAN／固定十二效能驗收仍未通過。後续將實際建置與回歸結果補在此節。
 - Grok 首個 write worker `run-mux177lo-cc6trw` 讀取約 361 秒沒有補丁，primary 經 bridge 取消，terminal cancelled、原 agent/bridge PID 32560/25524 已不存在；成本未知。改完整來源片段的 no-tool 提案 `run-mux1gm3i-dcbx43`／thread `26a5090c-c966-4198-b987-fab4e08c8215`，407 秒完成、USD 0.07486052、API duration 未提供。提案字串出現非預期斷行，primary 審查後整理程式並整合，不直接把輸出当可編譯補丁；Grok 沒有執行測試。
@@ -4021,7 +4021,7 @@ Primary 審查來源後跑新的 ordinary nocache `hud-readable-build-v10`；只
 ## E343：共用引擎的外部建置可使已建好的專案失去相容（2026-10-06）
 
 - `final-renderer-budget-baseline-20261006-v1 --reuse-built` 在遊戲 spawn 前被正式 binary gate 拒絕；engine ID 為 `99e98d23-40b5-4b0a-b234-587b1458be0a`，project／BpGeneratorUltimate／OmRuntime 仍為 `cfa68684-c474-4502-9a0a-18f8585e7a6a`。該次未啟動場次，不能算成第三場或核心提示成功證據；前兩場實際遊戲的失敗與結果均保留。
-- 唯讀查詢發現另一專案 `C:/portable/OpenKoikatsu/OpenKoikatsu.uproject` 的 UBT 正使用 UE5.8。保留其程序、不殺未知建置、不手改 BuildId、不移除 `-NoEngineChanges`。只執行既有固定 Lua build-only，以正式 UBT 鎖與專案建置同步自身模組；不對共用引擎做修復。
+- 唯讀查詢發現另一專案 `<OpenKoikatsu>/OpenKoikatsu.uproject` 的 UBT 正使用 UE5.8。保留其程序、不殺未知建置、不手改 BuildId、不移除 `-NoEngineChanges`。只執行既有固定 Lua build-only，以正式 UBT 鎖與專案建置同步自身模組；不對共用引擎做修復。
 - staged-only 原契約只驗證 DLL SHA，不代表 Editor binary 相容。最終工具應在正式 frontend build／verify 之後加既有只讀 binary readiness；不能在 build 之前阻止合法修復，也不能取消真正 spawn 前的再次檢查。Grok 有界提案待 primary 審查，尚未宣稱已修復環境或效能。
 - 本次再次猜 `moba_selection_flow.lua` 不存在；仍使用已存在的檔案清單找入口，不新造同名工作流。大型 engine manifest 不應整份輸出，解析後只列 BuildId／mtime；避免截斷掩蓋診斷。
 
@@ -4126,18 +4126,18 @@ Primary 審查來源後跑新的 ordinary nocache `hud-readable-build-v10`；只
 
 - Controller EndPlay 阻擋 controller input，不能取代商店／小地圖自己入口的 lifetime gate。retained widget／Slate callback 可能持有舊baseline但查到仍存活的shared runtime；加入widget-local terminal退役，不以全域Stop修此缺口。
 - 退役 gate 必須早於 bridge query／NotifyOwnedGameplayUnavailable：舊widget不能因late callback清掉新HUD。NativeDestruct和controller顯式退役共用入口，late setter／Slate rebuild不可復活instance輸入；新HUD用新widget。
-- 技能目錄初次猜在專案 `.agents/skills/grok-build` 而不存在；依技能 catalog 改讀 `C:/Users/Damody/.agents/skills/grok-build/SKILL.md`。不把技能缺檔當Grok CLI故障。
+- 技能目錄初次猜在專案 `.agents/skills/grok-build` 而不存在；依技能 catalog 改讀 `%USERPROFILE%/.agents/skills/grok-build/SKILL.md`。不把技能缺檔當Grok CLI故障。
 - 搜尋初次猜 `OmWorldBridge.h` 不存在，改 `rg --files ... -g '*WorldBridge*'` 找 `OmWorldBridgeActor.h`／Subsystem 真實檔案。大型設計／task歷史輸出被截斷時，改讀所需實際區段，不把截斷當完整讀取。
 - Grok本次3m35s只回啟動文字、無code delta；取消後follower terminal／三PIDnull／原agent與bridge不存在確認才primary接手，不將stop128單獨當退出證據。成本與停滯根因未知。
 - 第一版late-setter gate用值型temporary會額外複製整份minimap／economy陣列；review改空baseline＋const reference選擇，保留既有單次cache copy，避免防護增加每frame配置。
-- 局部Editor已ready但native runner的out-dir用了path.join(root, absolute)，組成D:/code/omoba/D:而未執行斷言；原Editor32884原lifetime已退出。正式入口改path.absolute並對正規化後default路徑檢查，支援相對／絕對輸出，不為fixture退回只支援相對路徑。嘗試讀預期editor.log不存在並非Editor未启动證據，真正ready與original退休由owned token／MCP核對。
+- 局部Editor已ready但native runner的out-dir用了path.join(root, absolute)，組成<repo>/D:而未執行斷言；原Editor32884原lifetime已退出。正式入口改path.absolute並對正規化後default路徑檢查，支援相對／絕對輸出，不為fixture退回只支援相對路徑。嘗試讀預期editor.log不存在並非Editor未启动證據，真正ready與original退休由owned token／MCP核對。
 - 第二次Editor78528在新fixture TakeWidget時crash，MCP回Recv failure不可當暫時網路問題重試。CrashContext BBD5FA0B... 經已安装llvm-symbolizer／真正PDB對到FOmWidgetInputLifetimeTest:2287與UUserWidget::OnWidgetRebuilt／WidgetTree::ForEachWidget；NewObject後漏Initialize。沿既有fixture先Initialize再TakeWidget，修測試不改正式UMG或放寬退役gate。兩測試started不等於passed；該原Editor已退出。取證啟動用abslog而非把log旗標當絕對檔名。
 - 最後原Editor78512單輪兩native實際2/2 passed、零error／skipped／not_run，沒有真對局／完整PIE。cleanup在退出期間exact identity query access denied，不能宣稱其精確Windows根因或直接當dead。保持第一report失敗與原錯誤，再獨立成功original-token liveness回false／OS原PID不存在，另存retirement-confirmation成功。不是重跑或改寫舊失敗report，不能為這次錯誤放寬正式process inspector。
 
 ## E329：Controller 退役必須清自有 UI，不能停止整個對局（2026-10-06）
 
 - AOmPlayerController 沒有 EndPlay override，只在 bridge rebind 時解除 listener。Controller 退役必須阻擋 late input／HUD重建、解除自己 listener、明確 StopSelection 並移除自己的 widget；不使用 RemoveAllWidgets，不停其他玩家、全域runtime或後端。
-- 初次 restart status 從 monorepo cwd 執行，工具找 D:/code/omoba/om.uproject 而失敗；改用明確 omfue cwd 後 success／matching_editors=0。所有此工具呼叫須綁定實際專案，不把找錯路徑當引擎問題。
+- 初次 restart status 從 monorepo cwd 執行，工具找 <repo>/om.uproject 而失敗；改用明確 omfue cwd 後 success／matching_editors=0。所有此工具呼叫須綁定實際專案，不把找錯路徑當引擎問題。
 - 又一次 PowerShell literal `tools/lua/lib/*.lua` 造成 rg 路徑錯誤，改 rg 對真實目錄加 `-g '*.lua'`。不得用 Bash-style filename expansion；本次不新增 fallback。
 - HEAD 已由使用者 damody 改為02757d51、正式上一批修改已提交；只保留和接續，不 reset／覆寫使用者commit。既有omfue未追蹤assets／slnx不屬此次清理範圍。
 - Grok run-muwg4oay-dtia3c 3m59s 無 code delta，primary 取消後確認 follower cancelled／三tracked PID null／原agent和bridge不存在才接手。stop128不能當唯一退出證據；成本與確切停滯原因未知，不擅改全域MCP或認證設定。Primary限定三Unreal檔實作，11-action NoEngineChanges compile 成功（13.88s）。
@@ -4287,7 +4287,7 @@ Primary 審查來源後跑新的 ordinary nocache `hud-readable-build-v10`；只
 
 - 第一次project-bound native全套在OwnedInputUnavailableHud崩潰：UWidgetTree::ForEachWidget讀0x38，callstack精確指OmEditorAutomationTests.cpp:293；不是MCP網路失效。FinalNative-20261006-project-bound失敗report及UECC-Windows-E12ECCD5428DB46A8996FCA597DA27A4崩潰保留。
 - 同檔另有Buff HUD fixture缺相同初始化。兩者加Initialize成功斷言再TakeWidget，遵循同檔原NativeMatchResult/Scoreboard做法；不改production UMG、不改共享engine、不略過測試。修復後編譯/必要確認結果待更新。
-- 修復後-NoEngineChanges project build4 actions成功。手動om_restart start首次誤用repo根cwd，預設解析到不存在的D:/code/omoba/om.uproject，exit1未啟動任何Editor；改明確workdir omfue，之後保持既有Lua入口/精確cwd，不猜restart預設project。
+- 修復後-NoEngineChanges project build4 actions成功。手動om_restart start首次誤用repo根cwd，預設解析到不存在的<repo>/om.uproject，exit1未啟動任何Editor；改明確workdir omfue，之後保持既有Lua入口/精確cwd，不猜restart預設project。
 - 重新啟動後尚未註冊就立即跑scoped測試，正確fail closed found0，沒有回退其他Editor；完整流程加入--wait-ready有界30秒等project-bound endpoint，不拿start返回當MCP完成。第一次stop仍running時提前build被工具正確拒絕exit4；等stop完成並確認PID退出才重建，嚴格串行。
 - 動態HUD delegate在EditorPreview未初始化actor world時會被AActor::ProcessEvent拒執行，首個scoped斷言abilities=0不是production漏通知；兩HUD測試使用FEditorScriptExecutionGuard RAII。CompiledContentReloadPolicy把GameInstance subsystem建在transient package，改明確UGameInstance Outer。所有修正只在fixture，不變正式HUD/安全gate。找generated/header須rg --files --no-ignore，不猜Public路徑。
 - endpoint lifetime僅要求registry寫入不早於owner程序出生；移除180秒上限，避免合法延遲載入插件被誤拒。舊101秒fixture與上限修正歷史保留，但現版本以晚PID出生拒絕重用、早出生可合法註冊；不是逾時放寬身份檢查。
@@ -4305,7 +4305,7 @@ Primary 審查來源後跑新的 ordinary nocache `hud-readable-build-v10`；只
 
 - 問題：`objective_slots_progressed` 用 `entity_id != 0` 認定存活，但 specs Entity 的 ID 0 合法；缺席槽由 collect 編成 dead tuple `(0,0,0)`。成功報告把 `Finished.winner`（`Option<u8>` side 索引）直接寫進 `winner_team`。正式對局 `config.teams` 是 `[1, 2]`，seed1 自然終局卻報 winner team 0。`diagnostic_tests` 用固定 PID／temp 目錄，測試開頭 `remove_dir_all` 可能刪掉先前檔案。
 - 決定：存在改看 generation 非零，不把 ID 0 放寬成缺席。`winner_side` 保留內部 side；`winner_team` 依 `moba_match.rs` game.end 對 `config.teams` 索引，draw 為 null，非法 side fail closed、不寫成功或失敗報告。Lua verify 拒絕 team 0，以及不在 role plan 的 `winner_team`；合法兩隊與真正 draw（`winner_team` 與 `winner_side` 都缺席，含 JSON null）允許。測試目錄改為唯一 `create_dir`，只刪本次已創建的具名檔，再 `remove_dir` 空目錄，不做遞迴刪除。不改 world 勝負，不改、不刪、不覆蓋 `omb/target/moba-headless-budget-seed1/result.json`（該檔仍是 winner_team 0）。
-- 驗證：`cargo test --manifest-path omb/Cargo.toml -p omobab --bin moba-headless --features compiled-content-only -- diagnostic_tests` 7 passed、0 failed，測試 0.02 秒，編譯 5.05 秒。`D:\code\omoba\tools\lua\lua.exe scripts\tests\moba_headless_batch_test.lua` 10 passed，沒有啟動對局。`cargo build --manifest-path omb/Cargo.toml -p omobab --bin moba-headless --features compiled-content-only --release` exit 0，11.01 秒，`rustc 1.95.0`，沒有另建 DLL。沒有重跑 seed1、100 場或 UE。HEAD 未移動。完整 5.5 不勾。
+- 驗證：`cargo test --manifest-path omb/Cargo.toml -p omobab --bin moba-headless --features compiled-content-only -- diagnostic_tests` 7 passed、0 failed，測試 0.02 秒，編譯 5.05 秒。`<repo>\tools\lua\lua.exe scripts\tests\moba_headless_batch_test.lua` 10 passed，沒有啟動對局。`cargo build --manifest-path omb/Cargo.toml -p omobab --bin moba-headless --features compiled-content-only --release` exit 0，11.01 秒，`rustc 1.95.0`，沒有另建 DLL。沒有重跑 seed1、100 場或 UE。HEAD 未移動。完整 5.5 不勾。
 
 ## E307：600秒逾時不是死局，執行預算與目標無進展必須分開（2026-10-06）
 
@@ -5251,7 +5251,7 @@ Primary 審查來源後跑新的 ordinary nocache `hud-readable-build-v10`；只
 - 決定：抽出純函式 settle_damage_packet 與 UnitStats.incoming_damage_packet，一般 HP 與 TD 分層共用。保持 fixed-point 先合計再乘與原本負倍率歸零，不在這次重構改護甲、暴擊、命中或傷害規則。
 - 視野邊界：Bot 現有已披露 property 沒有 DamageTakenBonus；缺值不代表零。不讀敵方私有 BuffStore，也不把新 wire 欄位只塞 baseline 而漏掉後續更新。Carry 精準尾刀策略尚未接入。
 - 操作失誤：再次猜 native/visibility.rs、native/mod.rs、native/ability_runtime.rs；實際 visibility.rs 在 runtime，ability_runtime 是目錄。應先 rg --files，再讀已確認路徑；SilentlyContinue 不得掩蓋不存在的路徑。
-- 環境失敗：首次新功能測試 LNK1108，C 槽 Free=0，link.exe 無法寫 AppData/Local/Temp/lnk*.tmp；Cargo cache 也報 disk full。不是 Rust 編譯錯誤。僅當次命令把 TEMP/TMP 指向已存在 D:/code/omoba/scripts/target/debug，finally 還原，未刪檔、未改系統設定、未新增工作流 fallback。
+- 環境失敗：首次新功能測試 LNK1108，C 槽 Free=0，link.exe 無法寫 AppData/Local/Temp/lnk*.tmp；Cargo cache 也報 disk full。不是 Rust 編譯錯誤。僅當次命令把 TEMP/TMP 指向已存在 <repo>/scripts/target/debug，finally 還原，未刪檔、未改系統設定、未新增工作流 fallback。
 - 修正後確認：base_content 指定新測試 1 passed（正式 60Hz generated lumen_bolt，倍率 1.5／0.5／負倍率歸零）；core 指定新測試 1 passed（含合計後 rounding）。沒有完整驗收、DLL stage 或 UE 確認。E177 保持。
 
 
@@ -5666,7 +5666,7 @@ Primary 審查來源後跑新的 ordinary nocache `hud-readable-build-v10`；只
 ## E141：共用引擎 DLL 被其他專案 commandlet 鎖住（2026-10-04）
 
 - ABI11 build-only 中 OmEditor／OmGenerated／OmRuntime compile/link 成功；完整 target 的 NetCore.dll link 失敗 UBA9001／LNK1104，build_ue_moba 依規則非零退出。不能把局部模組成功当完整建置。
-- 讀取 actual UnrealEditor-Cmd.exe PID68548 command line：C:/portable/OpenKoikatsu/Saved/Tests/PaintSpray396/FrameFollowProject/OpenKoikatsu.uproject，執行 ok.PaintGalleryAudit。不是 omfue，不在停止範圍；保留其程序，不把停所有 Unreal 當一般修正。
+- 讀取 actual UnrealEditor-Cmd.exe PID68548 command line：<OpenKoikatsu>/Saved/Tests/PaintSpray396/FrameFollowProject/OpenKoikatsu.uproject，執行 ok.PaintGalleryAudit。不是 omfue，不在停止範圍；保留其程序，不把停所有 Unreal 當一般修正。
 - 決定：記錄外部 shared engine lock，停止重複整體 UBT；本專案 bridge 以既有 build_bridge.bat 收尾並驗 built/staged SHA，完整 Unreal build 等外部檔案鎖解除後才重跑。未新增 PS／Python fallback、修改引擎 link 設定或隱藏失敗。
 - tool 結果含重複長 build logs 再次截斷；關鍵失敗來自可見明確 link 訊息，另以 actual process command line 檢查原因，不推測程序歸屬。
 
@@ -5787,7 +5787,7 @@ Primary 審查來源後跑新的 ordinary nocache `hud-readable-build-v10`；只
 - 初次正式雙隊地形 fixture 未發生繞路但已抵達目標；原因是 MOBA 英雄出生不是 (0,0)，牆被放在出生點後方。改從實際出生位置設置公開牆與目標，不 teleport 英雄、不修改 gameplay 繞過。必須同時驗證實際 detour、抵達、每 tick 雙隊 hash 與零 repair。
 - 本輪讀取過大造成工具輸出截斷；改分段讀完 OpenSpec context。再次誤用 Windows 字面 fixed*／runtime/*.rs 與推測 team_projection_runtime.rs 路徑；改用已確認目錄配合 rg -g '*.rs'，禁止把 glob 拼入 Windows path 或猜檔名。
 - 最後驗證：sim69＋8、core338、base106（185.07秒）、server156＋1ignore、runtime61＋8ignore＋3integration、bridge53＋1ignore＋2integration／1ignore全部通過；三seed地形3600雙隊steps每tickhash一致／無repair／實際detour抵達。build-only OmGameEditor Result:Succeeded、獨立stage79533…與script三份c6c6…一致。codegen11files／16inputs與OpenSpec strict／diff check通過；沒啟動Editor或宣稱UE地圖／60FPS完成，5.4仍不勾選。不沿用 E127 的 DLL／stage SHA。
-- codegen --check 預設 content-root 是 scripts/lua_data、out 是 Plugins/OmRuntime/Source/OmGenerated，兩者不在同一個 cwd。先後只換 cwd 皆失敗；讀 main.rs CLI 後明確傳兩個絕對路徑：`cargo run --manifest-path omfue/codegen/Cargo.toml -- --content-root D:/code/omoba/scripts/lua_data --out D:/code/omoba/omfue/Plugins/OmRuntime/Source/OmGenerated --check`。不改生成檔、不把參數／cwd 錯誤判成 stale codegen，之後優先使用既有 Lua 建置入口。
+- codegen --check 預設 content-root 是 scripts/lua_data、out 是 Plugins/OmRuntime/Source/OmGenerated，兩者不在同一個 cwd。先後只換 cwd 皆失敗；讀 main.rs CLI 後明確傳兩個絕對路徑：`cargo run --manifest-path omfue/codegen/Cargo.toml -- --content-root <repo>/scripts/lua_data --out <repo>/omfue/Plugins/OmRuntime/Source/OmGenerated --check`。不改生成檔、不把參數／cwd 錯誤判成 stale codegen，之後優先使用既有 Lua 建置入口。
 
 ## E127：Lua 野區營地與 60Hz 正式傷害整合（2026-10-04）
 
@@ -5806,7 +5806,7 @@ Primary 審查來源後跑新的 ordinary nocache `hud-readable-build-v10`；只
 - 誤把 `omb/scripts/base_content.dll` 當 debug stage 目標；實際 Lua freshness 工具 stage 到根 `scripts/base_content.dll`，與 debug build／Unreal stage 三份皆 `26c588…54d8` 一致。legacy omb/scripts 檔未覆蓋，release headless 明確 `--scripts-dir scripts/target/release`，不拿錯 DLL 的 SHA 當 stale runtime。
 - 三路完整測試加入營地後 seed42／539365380勝利tick改為7930／7776；記錄最後程式結果，不沿用上一版7870／7767。完整 base105 全過、野區三seed18000雙隊steps與三路41400雙隊steps零repair，並不等於LAN／UE野區畫面／60FPS驗收。
 - 最後 review 發現 ScriptDirectDamage 沒沿 filtered authority-combat settlement 保護，可能在客戶端重扣 HP／回位免傷分歧。補與 regular Damage 相同的 DisclosedAuthorityCombatTargets gate、針對性 core 回歸；重跑受影響 suites 與最後 stage。此前222306…是修正前階段值，最終SHA與數字以野區進度檔最後更新為準。
-- UE5.8 engine共用UBT Log.txt 顯示Failed但實際target是 `C:/portable/OpenKoikatsu/OpenKoikatsu.uproject`，已被其他工作覆蓋。不得把別的專案log當OmGame失敗；本輪restart明確檢查UBT exitstatus後exit0，不修改／終止外部專案。最後stage7d934…、script ae61…三份相符；補強後base105／core335／server156／runtime61／bridge53全部通過。
+- UE5.8 engine共用UBT Log.txt 顯示Failed但實際target是 `<OpenKoikatsu>/OpenKoikatsu.uproject`，已被其他工作覆蓋。不得把別的專案log當OmGame失敗；本輪restart明確檢查UBT exitstatus後exit0，不修改／終止外部專案。最後stage7d934…、script ae61…三份相符；補強後base105／core335／server156／runtime61／bridge53全部通過。
 
 ## E126：Lua 三路地圖與固定點數導航（2026-10-04）
 
@@ -6813,7 +6813,7 @@ E038–E041 最終驗證：runtime 33 lib + 2 binary、bridge 36 unit + 2 TD int
 
 ## E037：最終重建再次碰到外部程序鎖住共享 Renderer DLL
 
-- 現象：full build 80262 的 Rust bridge／DLL stage 成功，但共享引擎有其他變更，UBT 重建 Renderer；UnrealEditor-Renderer.dll 連結被 `D:\UE5.8\CrowdRuntimeStable\Engine\Binaries\Win64\UnrealEditor-Cmd.exe` 鎖住，UBA 等待 20 秒後重試仍 LNK1104，exit 1。
+- 現象：full build 80262 的 Rust bridge／DLL stage 成功，但共享引擎有其他變更，UBT 重建 Renderer；UnrealEditor-Renderer.dll 連結被 `<UE_ROOT>\CrowdRuntimeStable\Engine\Binaries\Win64\UnrealEditor-Cmd.exe` 鎖住，UBA 等待 20 秒後重試仍 LNK1104，exit 1。
 - 決定：遵守 E007，僅唯讀核對程序，不能停止其他專案、覆蓋引擎或用舊成功輸出當本次成功。保存 stage 成功與 full build 失敗的區別，完成不依賴 Editor 的 Rust／Lua 驗證；外部鎖解除後才復驗最終 UE build。
 
 - 最終復驗：外部 PID 20476 自行結束；full build 3355 exit 0、Editor 52212/MCP ready。run 1791014362 的加強 live smoke exit 0，兩隊 UE 日誌及 replica 都位移。session 90909 的同一 Editor 兩輪各 7/7，PIE native/memory rendered=true、memory counts=[1,0]、PIE 已停止。bridge 36 unit + 2 TD integration（1 外部 KCP ignored）、runtime 31 lib + 2 binary、Lua module與 6 parser cases、codegen --check 均通過；4.2 封關，整體 15/30，未宣稱整個框架完成。
@@ -7040,7 +7040,7 @@ E353 continuation: formalbuild UBA stuck~15min on PlayTestTools.cpp,compilerCPU3
 - 原 executor Grok run-muxtd4mj-d7wwd3 因使用者優先事項取消；未產生該功能修改。Primary接手 bounded --build-executor default|local，官方-NoUBA，保留-NoEngineChanges；help通過、非法值與verify/local組合均在stage前拒絕。
 - 獨立source複核：啟動ticker註冊、關閉移除、callback、header member均已刪除，正常面板/menu/service initialization保留；手動歡迎函式無startup caller。正式建置中。
 - 防重犯：UE5.8 ExecutorFactory 永遠保留UBA排程名稱；-NoUBA只將bAllowDetour=false，不能只看「Using UBA」就認定失效或再次取消。實際SUECPMainWidget.cpp.obj在16:06:10更新，下一個Architect translation unit繼續，證明有進展。
-- 正式驗證完成：build_ue_moba.lua --build-only --build-executor local --ue-root D:/UE5.8 實際exit0，C++ Result:Succeeded／315.40秒，bridge/content stage SHA一致。UECPShell.dll於16:08:45更新，新Editor實際載入該DLL。
+- 正式驗證完成：build_ue_moba.lua --build-only --build-executor local --ue-root <UE_ROOT> 實際exit0，C++ Result:Succeeded／315.40秒，bridge/content stage SHA一致。UECPShell.dll於16:08:45更新，新Editor實際載入該DLL。
 - 新owned Editor fixture實際ping／PIE status／begin PIE成功，選角UI ready、source=pie_widget的1280x723 PNG落地並獨立檢視可見選角UI；stop PIE observed=true、cleanup_verified=true、report success=true、simulations_executed=0。證據target/role-ue-runs/machine-startup-news-capture-v1/report.json與selection.png。啟動ticker／callback全源碼引用掃描不存在；不以「沒有新聞log」單獨作為證明。
 - 此為啟動新聞及當前PIE截圖功能驗證，不能外推到完整same-PIE自然結算／真雙機LAN／全十二效能已通過。
 
@@ -7688,7 +7688,7 @@ Primary 自主取消 Grok repair run-muz4bm6p-zimh5p，bridge/follower 均確認
 
 ### E473 — 新 Lua 音源入口缺少相對 bootstrap search path
 
-Primary 實際執行 tools/lua/lua.exe scripts/author_moba_audio.lua exit1，require(_bootstrap) 在初始化前找不到模組，沒有產生音源。已採與 build_ue_moba／ue_apply_asset_recipe 相同的 debug.getinfo source directory 加 package.path，不硬編 D:/omoba 或依賴呼叫者 CWD；fresh 執行再驗真 PCM 檔案。錯誤與產品音效播放無關，尚未宣稱 Unreal audio 成功。
+Primary 實際執行 tools/lua/lua.exe scripts/author_moba_audio.lua exit1，require(_bootstrap) 在初始化前找不到模組，沒有產生音源。已採與 build_ue_moba／ue_apply_asset_recipe 相同的 debug.getinfo source directory 加 package.path，不硬編 <repo> 或依賴呼叫者 CWD；fresh 執行再驗真 PCM 檔案。錯誤與產品音效播放無關，尚未宣稱 Unreal audio 成功。
 
 E472 接續：fresh 精確血量 run-muz4vz3d-omzope 於7m1s由 Primary 取消；follower true terminal、tracked74584／64448不存在，六條已列來源時間仍早於啟動、無報告／未修復宣告，成本未知。正常 bridge --help 已確認支援 --effort low；下一次用相同 grok-4.7-build-fast 與同一小 packet 明確設定 low，避免再依賴未明示 effort。這是排程策略修正，沒有足夠證據指認模型／網路故障；未執行 games。
 ### E474 — 精確血量驗證：新測試 trait import 與舊16-byte property fixture
@@ -8085,7 +8085,7 @@ E521 source修復（尚未重跑 build、native、viewport，不能寫成通過�
 
 原因：`SOmMinimap::SetState` 在 `!InState.bAvailable` 或 `LocalPlayer != InLocalPlayer` 時只呼叫 `EndInspect`。`EndInspect` 在 `bInspectActive` 為 false 時直接返回；否則把旗標清掉並通知 `OnCameraInspectEnded`。它不放開 Slate capture。`UOmCommandBarWidget::RetireMinimapPointerIfStale` 在 `!Minimap->IsInspecting()` 時直接返回，所以 inspect 被清掉之後，tick 接不住留下的 capture。
 
-`SOmMinimap::RetirePointerCapture` 當時呼叫 `FSlateApplication::Get().ReleaseMouseCapture()`。`D:/UE5.8/Engine/Source/Runtime/Slate/Private/Framework/Application/SlateApplication.cpp` 2838–2860：`ReleaseMouseCapture` 轉呼叫無參數 `ReleaseAllPointerCapture()`，`ForEachUser` 對每個使用者 `ReleaseAllCapture()`。公開的 `ReleaseAllPointerCapture(int32 UserIndex)` 仍是該使用者的 `ReleaseAllCapture()`，會清掉該使用者其他 pointer。公開且只放一個 pointer 的 API 是 `FSlateApplication::GetUser(int32)` 加上 `FSlateUser::DoesWidgetHaveCapture` 與 `FSlateUser::ReleaseCapture(uint32)`。`SWidget::HasMouseCaptureByUser(int32, TOptional<int32>)` 是公開查詢。`GetOrCreateUser(int32)` 在 `SlateApplication.h` 1180 之後是 protected。測試能用的公開註冊是 `FindOrCreateVirtualUser(int32)`。`FSlateVirtualUserHandle` 解構時只對自己的 index 呼叫 `UnregisterUser`。`SetPointerCaptor` 在寫入新 capture 之前會先 `ReleaseCapture` 同一個 pointer，並在移除 map 之後才呼叫 `OnMouseCaptureLost`。
+`SOmMinimap::RetirePointerCapture` 當時呼叫 `FSlateApplication::Get().ReleaseMouseCapture()`。`<UE_ROOT>/Engine/Source/Runtime/Slate/Private/Framework/Application/SlateApplication.cpp` 2838–2860：`ReleaseMouseCapture` 轉呼叫無參數 `ReleaseAllPointerCapture()`，`ForEachUser` 對每個使用者 `ReleaseAllCapture()`。公開的 `ReleaseAllPointerCapture(int32 UserIndex)` 仍是該使用者的 `ReleaseAllCapture()`，會清掉該使用者其他 pointer。公開且只放一個 pointer 的 API 是 `FSlateApplication::GetUser(int32)` 加上 `FSlateUser::DoesWidgetHaveCapture` 與 `FSlateUser::ReleaseCapture(uint32)`。`SWidget::HasMouseCaptureByUser(int32, TOptional<int32>)` 是公開查詢。`GetOrCreateUser(int32)` 在 `SlateApplication.h` 1180 之後是 protected。測試能用的公開註冊是 `FindOrCreateVirtualUser(int32)`。`FSlateVirtualUserHandle` 解構時只對自己的 index 呼叫 `UnregisterUser`。`SetPointerCaptor` 在寫入新 capture 之前會先 `ReleaseCapture` 同一個 pointer，並在移除 map 之後才呼叫 `OnMouseCaptureLost`。
 
 E522 source修復（尚未編譯或執行，不能寫成通過）：真正 `CaptureMouse` 的手勢記下 `Event.GetUserIndex()` 與 `Event.GetPointerIndex()`。同一個 user／pointer 已經由本 widget 持有時不再次要求 capture，避免 Slate 先放開再抓住時把記錄清掉。放開回覆、相符的 `OnMouseCaptureLost`，以及退休之前先清這筆記錄。退休只在 `GetUser` 有效且 `DoesWidgetHaveCapture(this, pointer)` 時呼叫 `ReleaseCapture`。`SetState` 的原條件改走這個退休，不另做逾時輪詢。`EndInspect` 在 release 回呼裡仍只通知一次。不推斷 user 0，不寫 private capture 旗標，不掃 controller 或 world。`FReply::Handled().ReleaseMouseCapture()` 留在左鍵放開，而且只在 `HasMouseCaptureByUser` 對該事件為真時送出。
 
@@ -8099,7 +8099,7 @@ minimap-preferences-build-v2 ordinary、nocache，exit 1。日誌在 `.ai-collab
 
 `UBT-Log.txt` 實際錯誤只有四筆，都在這個檔：506 欄 109 C2678，506 欄 7 C2661 `FAutomationTestBase::TestTrue`；507 欄 116 C2678，507 欄 7 同樣的 C2661。C2661 是 C2678 讓條件式沒有 bool 之後的連鎖。
 
-原因：`FWidgetPath::GetLastWidget()` 在 `D:/UE5.8/Engine/Source/Runtime/SlateCore/Public/Layout/WidgetPath.h` 170 回傳 `TSharedRef<SWidget>`。`TSharedRef::Get()` 回傳 `SWidget&`，`Minimap.Get()` 回傳 `SOmMinimap*`。`RightHit.GetLastWidget().Get() == Minimap.Get()` 與下一行的 `RightDragHit` 是參考對指標，沒有可用的 `operator==`。`IsValid`、葉節點型別 `SOmMinimap`、以及同一實例的要求都還在。
+原因：`FWidgetPath::GetLastWidget()` 在 `<UE_ROOT>/Engine/Source/Runtime/SlateCore/Public/Layout/WidgetPath.h` 170 回傳 `TSharedRef<SWidget>`。`TSharedRef::Get()` 回傳 `SWidget&`，`Minimap.Get()` 回傳 `SOmMinimap*`。`RightHit.GetLastWidget().Get() == Minimap.Get()` 與下一行的 `RightDragHit` 是參考對指標，沒有可用的 `operator==`。`IsValid`、葉節點型別 `SOmMinimap`、以及同一實例的要求都還在。
 
 E523 source修復（尚未重跑 build、native、viewport，不能寫成通過）：兩處改成 `&RightHit.GetLastWidget().Get() == Minimap.Get()` 與 `&RightDragHit.GetLastWidget().Get() == Minimap.Get()`。`Get()` 的位址是那個 `SWidget` 物件，和 `SOmMinimap*` 可以比。`IsValid()` 仍在 `GetLastWidget()` 之前，短路由過時才呼叫。沒有拿掉斷言，沒有改版面或 capture。63／121／58／36 與時間預算不變。
 

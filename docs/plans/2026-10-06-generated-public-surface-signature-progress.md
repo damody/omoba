@@ -17,7 +17,7 @@
 - bridge新局部1/1：compiled report初始化後，舊name-list-only signature被拒絕；hash／surface／active generation保持，codegen_required及RequiresCodegen明確設定。
 - 正式生成／--check各17檔通過。
 - Unreal限定OmRuntime／OmGenerated／OmEditor、NoEngineChanges：等待既有build自然結束後3actions，Result Succeeded、exit0。
-- 日誌：`D:/code/omoba/omfue/Saved/Logs/generated-public-surface-signature.log`。
+- 日誌：`<repo>/omfue/Saved/Logs/generated-public-surface-signature.log`。
 - strict OpenSpec與兩repo whitespace檢查通過。既有Rust及插件警告保留。
 
 ## 版本與剩餘

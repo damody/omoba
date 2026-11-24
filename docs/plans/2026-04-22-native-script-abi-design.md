@@ -24,7 +24,7 @@
 | 熱重載 | **H1：不支援**，啟動載入、結束卸載 | 避免 use-after-unload 地雷；release 用簡單穩定 |
 | DLL 分組 | **D3：一 DLL = 任意單位集合**（mod 友好） | `base_content.dll` + 未來 `expansion_*.dll` + mod DLL |
 | 執行模型 | **E1：腳本只在序列 dispatch 階段執行** | 獨佔 `&mut World`，無鎖無並發風險 |
-| 腳本位置 | **W1：獨立 workspace**（`D:/omoba/scripts/`） | mod 作者可獨立複製開工 |
+| 腳本位置 | **W1：獨立 workspace**（`<repo>/scripts/`） | mod 作者可獨立複製開工 |
 | Panic 策略 | **P1：log + skip** | 開發時修、release 容錯 |
 | Config 綁定 | unit 定義新增 `script = "<id>"` 欄位（可選） | 增量遷移、與現有單位相容 |
 | PoC 起點 | **arrow_tower**（單一 `on_attack_hit`） | 最小驗證面 |
@@ -72,7 +72,7 @@ DeathEvent { victim, killer }
 ### omb workspace 新增
 
 ```
-D:/omoba/omb/
+<repo>/omb/
 ├── script-abi/                   NEW — 純 ABI 契約 crate（host + DLL 都依賴）
 │   ├── Cargo.toml                   crate-type = ["rlib"]
 │   └── src/
@@ -100,7 +100,7 @@ D:/omoba/omb/
 ### scripts/ 獨立 workspace（W1）
 
 ```
-D:/omoba/scripts/
+<repo>/scripts/
 ├── Cargo.toml                    workspace root
 ├── rust-toolchain.toml           鎖定 rustc（與 omb 同版）
 ├── base_content/
@@ -345,8 +345,8 @@ script = "hero_lancer"    # 可選；對應腳本 manifest 裡的 unit_id
 
 abi_stable 要求 host 與所有 DLL **相同 rustc 版本**。
 
-- `D:/omoba/rust-toolchain.toml`（新）
-- `D:/omoba/scripts/rust-toolchain.toml`（新）
+- `<repo>/rust-toolchain.toml`（新）
+- `<repo>/scripts/rust-toolchain.toml`（新）
 - 兩份內容相同，例如：
 
 ```toml
@@ -375,7 +375,7 @@ profile = "minimal"
 2. **建 `omb/script-host` crate**：loader + registry + WorldAdapter 骨架（先只實作 3~5 個 GameWorld method 夠 PoC 用）
 3. **加 `ScriptEvent` / `EventQueue` / `ScriptDispatchSystem`**：在 ecs_setup 裡註冊為最後一個系統
 4. **加 `ScriptUnitTag` component**，spawn 流程從 config 讀 `script` 欄掛 tag
-5. **建 `D:/omoba/scripts/` workspace + `base_content` crate**
+5. **建 `<repo>/scripts/` workspace + `base_content` crate**
 6. **PoC-1：`arrow_tower`**
    - 單一 `on_attack_hit` 邏輯（例：10% 機率造成額外 50 傷害）
    - 現有 `arrow_tower` config 加 `script = "tower_arrow"`

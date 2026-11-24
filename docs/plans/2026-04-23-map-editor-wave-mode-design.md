@@ -240,7 +240,7 @@ pub fn draw(ui: &mut UI, rect: Rect, app: &mut AppState) {
 ## 驗證
 
 1. **編譯**：`cargo build` 於 `map_editor/`
-2. **載地圖**：`cargo run -- D:/omoba/omb/Story/TD_1`
+2. **載地圖**：`cargo run -- <repo>/omb/Story/TD_1`
 3. **切換**：toolbar 點 `Waves` → 整個中央切到三欄編輯
 4. **編輯**：左欄選 W01 → 中央顯示 8 個 spawn 圓 → 點某個 → 右側 Inspector 出 Time/Creep 表單 → 改數值看 timeline 同步更新
 5. **拖曳**：拖第 5 個 spawn → Time 即時變化 → 鬆開 → Ctrl+Z 還原

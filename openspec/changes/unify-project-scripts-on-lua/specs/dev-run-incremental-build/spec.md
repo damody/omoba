@@ -2,7 +2,7 @@
 
 ### Requirement: `run*.bat` skips fresh build steps
 
-四個根目錄 `.bat` SHALL 只呼叫固定 `D:\code\omoba\tools\lua\lua.exe` 與對應 Lua launcher、轉送全部參數並回傳 exit code。Lua launcher SHALL 在對應 output artifact 存在，且沒有 configured relevant input 比該 artifact 更新時，skip script DLL、backend 與 frontend Cargo build steps。Debug launcher SHALL 使用 debug artifacts；高負載 launcher SHALL 使用 release artifacts。
+四個根目錄 `.bat` SHALL 只呼叫固定 `<repo>\tools\lua\lua.exe` 與對應 Lua launcher、轉送全部參數並回傳 exit code。Lua launcher SHALL 在對應 output artifact 存在，且沒有 configured relevant input 比該 artifact 更新時，skip script DLL、backend 與 frontend Cargo build steps。Debug launcher SHALL 使用 debug artifacts；高負載 launcher SHALL 使用 release artifacts。
 
 Skipped frontend build SHALL 仍會從 repo root launch 已 build 的 `omfx/target/<profile>/executor.exe`。
 

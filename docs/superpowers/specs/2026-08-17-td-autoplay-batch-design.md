@@ -28,6 +28,6 @@
 ## 驗證
 
 - 檢查檔案為 CRLF。
-- 從 repository 根目錄以 `D:\code\omoba\tools\lua\lua.exe scripts\test_td_1_to_100.lua` 執行。
+- 從 repository 根目錄以 `<repo>\tools\lua\lua.exe scripts\test_td_1_to_100.lua` 執行。
 - 確認完整 1–100 關測試通過且批次檔回傳 exit code 0。
 - 確認沒有將 DLL、`target/`、log 或 failure report 加入版本控制。

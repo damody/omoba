@@ -22,7 +22,7 @@
 - 既有正式area→frame精確world-unit投影測試：1/1，確認半徑200／時間1與caster-only／area flags。
 - cbindgen成功生成header；既有非pub常數略過警告保持。
 - OmGameEditor限定OmRuntime／OmGenerated／OmEditor、保留NoEngineChanges：10actions、Result Succeeded、exit0。
-- 日誌：`D:/code/omoba/omfue/Saved/Logs/generic-ability-projection-abi.log`。
+- 日誌：`<repo>/omfue/Saved/Logs/generic-ability-projection-abi.log`。
 - strict OpenSpec與兩個repo whitespace檢查通過。
 
 ## 版本與剩餘

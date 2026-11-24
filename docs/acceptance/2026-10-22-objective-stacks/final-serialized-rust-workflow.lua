@@ -1,15 +1,15 @@
 package.path='scripts/?.lua;'..package.path
 local b=require('_bootstrap');local p,j,r=b.lib('path'),b.lib('json'),b.lib('process')
-r.supervise_workflow('D:/omoba/omfue/Saved/BuildTemp/objective-stacks-rust-v3.lua',arg)
+r.supervise_workflow('<repo>/omfue/Saved/BuildTemp/objective-stacks-rust-v3.lua',arg)
 -- Windows holds a running test EXE open: never rebuild the same target while an earlier cohort owns it.
 local t=b.lib('time')
 for _,version in ipairs({'v1','v2'})do
- local receipt='D:/omoba/omfue/Saved/BuildTemp/objective-stacks-rust-'..version..'.receipt.json'
+ local receipt='<repo>/omfue/Saved/BuildTemp/objective-stacks-rust-'..version..'.receipt.json'
  while not p.exists(receipt)do t.sleep_ms(1000)end
  local old=j.read(receipt)
  assert(old.retired and not r.owned_alive(old.owner) and not r.owned_alive(old.monitor),'predecessor not retired: '..version)
 end
-local directory='D:/omoba/omfue/Saved/Automation/ObjectiveStacksRustV3'
+local directory='<repo>/omfue/Saved/Automation/ObjectiveStacksRustV3'
 assert(not p.exists(directory));p.mkdir_p(directory)
 local cases={
  {'template',{'test','--manifest-path','omoba-template-ids/Cargo.toml','--features','runtime-lua-content','--lib'}},
@@ -25,7 +25,7 @@ local cases={
 local result={success=true,cases={}}
 for _,case in ipairs(cases)do
  print('START '..case[1]);io.stdout:flush()
- local value=r.run_owned_to_files('C:/Users/User/.cargo/bin/cargo.exe',case[2],{cwd='D:/omoba',
+ local value=r.run_owned_to_files('%USERPROFILE%/.cargo/bin/cargo.exe',case[2],{cwd='<repo>',
   stdout=directory..'/'..case[1]..'.stdout.log',stderr=directory..'/'..case[1]..'.stderr.log',ready_file=directory..'/'..case[1]..'.ready.json'})
  result.cases[#result.cases+1]={name=case[1],exit_code=value.exit_code,retired=value.retired}
  result.success=result.success and value.exit_code==0;j.write(directory..'/progress.json',result,true)

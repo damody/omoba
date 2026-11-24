@@ -42,7 +42,7 @@
 ## 執行入口
 
 ```text
-tools/lua/lua.exe scripts/run_moba_headless.lua --profile 60 --map three_lane_training --defender withdraw --seed 42 --report D:/code/omoba/omb/target/moba-headless/three-lane-60hz-seed42.json
+tools/lua/lua.exe scripts/run_moba_headless.lua --profile 60 --map three_lane_training --defender withdraw --seed 42 --report <repo>/omb/target/moba-headless/three-lane-60hz-seed42.json
 ```
 
 正式 server 設定 `MATCH_GAMEPLAY_MODE = "three_lane"`；保留已驗證的 `"single_lane"`／Story 預設，不自動改使用者 game.toml。headless 預設改為60Hz，仍接受15／120，但本輪不推120Hz效能。

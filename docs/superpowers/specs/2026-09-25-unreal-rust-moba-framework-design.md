@@ -4,7 +4,7 @@
 
 ## 目標與完成定義
 
-以 `D:\code\omoba\omfue` 為主要前端，做出可完整遊玩的原創三路 MOBA，並留下可重複擴充的遊戲框架。日常新增英雄、技能、物品、地圖規則時，只編寫 Lua 資料與 Rust 行為；Unreal 端只匯入或替換美術、音效與動畫。生成器負責必要的 Unreal C++ 類別、註冊、資料與資產配置。`omfue/Plugins/BpGeneratorUltimate` 是開發時和 Unreal Editor 溝通的 MCP 通道：用於資產操作、必要的 Blueprint/UMG 生成與編譯，以及 PIE 檢查。遊戲成品不依賴 MCP 執行。
+以 `<repo>\omfue` 為主要前端，做出可完整遊玩的原創三路 MOBA，並留下可重複擴充的遊戲框架。日常新增英雄、技能、物品、地圖規則時，只編寫 Lua 資料與 Rust 行為；Unreal 端只匯入或替換美術、音效與動畫。生成器負責必要的 Unreal C++ 類別、註冊、資料與資產配置。`omfue/Plugins/BpGeneratorUltimate` 是開發時和 Unreal Editor 溝通的 MCP 通道：用於資產操作、必要的 Blueprint/UMG 生成與編譯，以及 PIE 檢查。遊戲成品不依賴 MCP 執行。
 
 第一個完成版本是單機一名玩家加九名 Bot 的三路對局，具有英雄選擇、移動、普攻、四技能、購物與裝備、死亡重生、兵線、野怪、防禦塔、基地、戰爭迷霧、勝負結算。先用三種完整英雄原型驗證生成與表現框架；同一套後端再支援區網多人。角色名稱、美術與平衡數值須為原創。
 

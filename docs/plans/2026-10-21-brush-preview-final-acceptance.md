@@ -1,6 +1,6 @@
 # 草叢隱蔽與技能落點範圍：驗收
 
-日期：2026-10-21。工作目錄 D:/omoba，Unreal D:/UE5.8。未新增權威／網路對局，未重設既有對局配額；所有實作驗證使用 Rust World 模擬及本機 synthetic renderer／IPC。未提交或推送。
+日期：2026-10-21。工作目錄 <repo>，Unreal <UE_ROOT>。未新增權威／網路對局，未重設既有對局配額；所有實作驗證使用 Rust World 模擬及本機 synthetic renderer／IPC。未提交或推送。
 
 ## 實作
 
@@ -32,8 +32,8 @@ local-v1 在膠囊修正後主動退休，部分證據保留，退出1不列為�
 在 clone 根目錄執行；重跑接受流程需另取新的 run-id，保留既有證據。
 
 ```bat
-tools\lua\lua.exe scripts/build_ue_moba.lua --ue-root D:/UE5.8 --build-executor local --disable-action-cache --prefetch-shared-pch --max-parallel-actions 20 --compiler-version Latest
-tools\lua\lua.exe scripts/ue_local_acceptance.lua --ue-root D:/UE5.8 --run-id brush-preview-20261021-v2 --owned-execution phased --record-video
+tools\lua\lua.exe scripts/build_ue_moba.lua --ue-root <UE_ROOT> --build-executor local --disable-action-cache --prefetch-shared-pch --max-parallel-actions 20 --compiler-version Latest
+tools\lua\lua.exe scripts/ue_local_acceptance.lua --ue-root <UE_ROOT> --run-id brush-preview-20261021-v2 --owned-execution phased --record-video
 ```
 
 ## 接受界線

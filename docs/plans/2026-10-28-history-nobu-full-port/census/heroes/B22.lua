@@ -1,5 +1,5 @@
 -- B22 太原雪齋：技能行為普查（current 版，不含 _old／_20）
--- 原作：C:\nobu\history_nobu（commit f966720）
+-- 原作：<history_nobu>（commit f966720）
 -- 路徑縮寫：KV = game/dota_addons/nobu/scripts/npc/B_Unified/B22.txt
 --           LUA = game/dota_addons/nobu/scripts/vscripts/heroes/B_Unified/B22.lua
 --           DUMMY = game/dota_addons/nobu/scripts/vscripts/library/common/dummy.lua

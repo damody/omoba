@@ -24,7 +24,7 @@
 只檢查配置，不跑對局：
 
 ```text
-D:\code\omoba\tools\lua\lua.exe scripts\run_moba_headless.lua --role-plan-lua scripts\lua_data\moba_role_match.lua --plan-only true --report omb\target\moba-headless\role-plan-check.json
+<repo>\tools\lua\lua.exe scripts\run_moba_headless.lua --role-plan-lua scripts\lua_data\moba_role_match.lua --plan-only true --report omb\target\moba-headless\role-plan-check.json
 ```
 
 最後整合階段才使用同一入口移除 --plan-only true，建置 DLL 並跑完整角色 Bot 對局；本批沒有執行該長測。

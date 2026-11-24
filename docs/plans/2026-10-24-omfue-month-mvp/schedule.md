@@ -51,7 +51,7 @@
 
 | ID | 工作 | 前置 | 人工 | 完成條件 |
 |---|---|---|---|---|
-| A1 | 建立 `execution-status.md` 與 `acceptance-index.md`。記錄各 repo HEAD、dirty 檔案、工具版本、UE engine（根目錄 README：`D:\UE5.8`）與正式入口（README §0.1）。Rust／UE 建置基準沿用 `2026-10-25-minion-cadence` 並標「沿用」，只在 dirty diff 影響到時重跑相關部分。核對原 11 項缺口與 `handoff.md`、進行中的 OpenSpec changes，避免覆蓋他人工作。 | — | — | 已知道哪個入口能達到哪層驗收；之後不會把 synthetic 當真局。 |
+| A1 | 建立 `execution-status.md` 與 `acceptance-index.md`。記錄各 repo HEAD、dirty 檔案、工具版本、UE engine（根目錄 README：`<UE_ROOT>`）與正式入口（README §0.1）。Rust／UE 建置基準沿用 `2026-10-25-minion-cadence` 並標「沿用」，只在 dirty diff 影響到時重跑相關部分。核對原 11 項缺口與 `handoff.md`、進行中的 OpenSpec changes，避免覆蓋他人工作。 | — | — | 已知道哪個入口能達到哪層驗收；之後不會把 synthetic 當真局。 |
 | A2 | 修正同機多個 `--connect` 的 presentation port 衝突。已確認：`moba_role_launch.lua` 第 349–352 行用 `options.port+ordinal`，每次呼叫 ordinal 都從 1 開始。改為用 player ID 推導 port，或加明確的 port 基底參數；權威 port 不變。同時處理 `moba_host_budget` 的 CPU 預算重複計算，可加「同機總程序數」參數。 | — | — | 兩次模式 C 在同一台機器上不衝突、預算不超額。 |
 | A3 | 單機 B＋C＋C 跑通到雙方進場。量測 2 UE＋3 Rust 程序的記憶體與 CPU，必要時加 1 個 Editor。依此固定硬體／解析度／畫質基準與效能門檻（README §8）。 | A2 | — | 有可重複的啟動命令與資源基準；owned cleanup 乾淨。 |
 | A4 | 找出程式與工具中寫死的局數上限，改成可設定，並記錄改了哪裡。 | A1 | — | L3／L4 不再被舊 `10/10` 預算擋住。 |

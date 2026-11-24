@@ -2,7 +2,7 @@
 
 ## 目標
 
-將 repository 內受版控的批次、PowerShell、Python 與 shell 腳本統一移植為 Lua 5.4，固定使用 `D:\code\omoba\tools\lua\lua.exe`。保留專案規定的四個根目錄 `.bat` 作為可雙擊的薄入口，但所有建置、程序、網路、測試與證據邏輯都由 Lua 執行。
+將 repository 內受版控的批次、PowerShell、Python 與 shell 腳本統一移植為 Lua 5.4，固定使用 `<repo>\tools\lua\lua.exe`。保留專案規定的四個根目錄 `.bat` 作為可雙擊的薄入口，但所有建置、程序、網路、測試與證據邏輯都由 Lua 執行。
 
 ## 範圍
 
@@ -18,7 +18,7 @@
 
 ### Lua runtime 與入口
 
-所有 launcher 明確呼叫 `D:\code\omoba\tools\lua\lua.exe`，不得依賴 PATH 裡的其他 Lua。四個根目錄 `.bat` 只負責定位 repository、轉送原始參數、呼叫相應 Lua 主程式並回傳 exit code；不得保留業務流程分支。
+所有 launcher 明確呼叫 `<repo>\tools\lua\lua.exe`，不得依賴 PATH 裡的其他 Lua。四個根目錄 `.bat` 只負責定位 repository、轉送原始參數、呼叫相應 Lua 主程式並回傳 exit code；不得保留業務流程分支。
 
 主要 Lua 程式放在 `scripts/` 或原工具所在目錄，檔名沿用原用途。例如 `scripts/run_client_delay_scenario.lua` 取代同名 PowerShell 腳本。工具專屬腳本保留在 `docs/character_pipeline/tools/`、`docs/tools/` 與 `tools/selective_lockstep/`，避免把互不相關的責任集中到單一檔案。
 
@@ -84,6 +84,6 @@ Lua 5.4 標準庫不直接提供 process、UDP 或 SHA-256。Windows 平台採�
 ## 完成條件
 
 - 四個根目錄薄 `.bat` 之外，現行專案工作流不再依賴 PowerShell、Python、shell 或額外批次腳本。
-- 所有 Lua 腳本固定由 `D:\code\omoba\tools\lua\lua.exe` 執行。
+- 所有 Lua 腳本固定由 `<repo>\tools\lua\lua.exe` 執行。
 - 原 CLI、環境變數、產物與 exit code 相容，文件可由一般開發者直接照做。
 - 完整測試全部通過；任何平台限制均以明確錯誤呈現，不得靜默降級。

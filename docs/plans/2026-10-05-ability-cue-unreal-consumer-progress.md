@@ -20,8 +20,8 @@
 
 ## Unreal 建置與證據邊界
 
-- 根目錄誤執行 restart build，尋找不存在的 `D:\code\omoba\om.uproject`，exit2，未進編譯。正確 cwd 為 `D:\code\omoba\omfue`。
-- 正式 `restart build --ue-root D:\UE5.8` 保留 `-NoEngineChanges`，於 `ability-cast-build-1791185853.log` 回報 FailedDueToEngineChange／exit4，要求重建 NetCore 及 engine manifests。沒有移除保護、修改或還原使用者 engine sources；Net/Core 指定 source status 無 dirty 輸出，不能憑此推斷所有引擎檔都乾淨。
+- 根目錄誤執行 restart build，尋找不存在的 `<repo>\om.uproject`，exit2，未進編譯。正確 cwd 為 `<repo>\omfue`。
+- 正式 `restart build --ue-root <UE_ROOT>` 保留 `-NoEngineChanges`，於 `ability-cast-build-1791185853.log` 回報 FailedDueToEngineChange／exit4，要求重建 NetCore 及 engine manifests。沒有移除保護、修改或還原使用者 engine sources；Net/Core 指定 source status 無 dirty 輸出，不能憑此推斷所有引擎檔都乾淨。
 - 從本機 UnrealBuildTool 的 `Configuration/Descriptors/TargetDescriptor.cs` 確認 `-Module=` 支援 module list。限定 OmRuntime＋OmGenerated＋OmEditor、仍保留 NoEngineChanges，14 actions 成功：`omfue/Saved/Logs/ability-cast-modules-1791186038.log`。
 - 此為本批專案模組編譯，不是完整 OmGameEditor build，沒有偽稱 full build 阻擋已消失。
 - 首次 NullRHI feature report `AbilityCast-1791186102`：AbilityCastCue、AbilityCueStyle 均 Success／exit0，但前者 1 warning（preview world 無 context 的 actor destroy）。補上真實 world context 與 scope cleanup，不隱藏 warning；最後局部模組3 actions編譯成功，log `ability-cast-modules-1791186227.log`。

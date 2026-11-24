@@ -49,7 +49,7 @@
 smoke 環境：`OMOBA_RELEASE=0`、`OMOBA_UE_SMOKE_SECONDS=120`；只有確認 UE build 成功且沒有 C++ 變更時才設 `OMOBA_SKIP_UE_BUILD=1`。
 保存真實 evidence 的加強復驗：`tools/lua/lua.exe scripts/tests/ue_two_team_observation_test.lua target/interactive-runs/interactive-ue-1791013831`。
 
-外部鎖定核對：PID 20476 屬於 `C:/portable/OpenKoikatsu/OpenKoikatsu.uproject` 的 CrowdRuntimeStable benchmark，不是 omoba child process，未停止／修改。其自行結束後已完成 full build → 新 launcher 移動 smoke → Editor repeat → PIE regression。
+外部鎖定核對：PID 20476 屬於 `<OpenKoikatsu>/OpenKoikatsu.uproject` 的 CrowdRuntimeStable benchmark，不是 omoba child process，未停止／修改。其自行結束後已完成 full build → 新 launcher 移動 smoke → Editor repeat → PIE regression。
 
 ## 下一階段
 

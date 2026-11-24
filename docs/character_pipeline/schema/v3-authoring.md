@@ -4,7 +4,7 @@
 
 ## 0. 你的任務長什麼樣
 
-輸入：原作 nobu 的一位英雄或一組道具（`C:\nobu\history_nobu`，commit `f966720`，路徑相對於 `game/dota_addons/nobu/scripts/`），可能還有 v0 普查（`docs/plans/2026-10-28-history-nobu-full-port/census/`）或既有的 v2 package。
+輸入：原作 nobu 的一位英雄或一組道具（`<history_nobu>`，commit `f966720`，路徑相對於 `game/dota_addons/nobu/scripts/`），可能還有 v0 普查（`docs/plans/2026-10-28-history-nobu-full-port/census/`）或既有的 v2 package。
 
 輸出：一個 Lua 檔，`schema_version = 3`，通過：
 

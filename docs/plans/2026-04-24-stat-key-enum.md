@@ -22,17 +22,17 @@
 **為什麼先做**：之後每個 task 都會碰 `script-abi` 的程式碼，先把位置定案才不會改兩次。
 
 **Files:**
-- Move: `D:\omoba\omb\script-abi\*` → `D:\omoba\scripts\script-abi\*`
-- Modify: `D:\omoba\omb\Cargo.toml:25-29, 57`
-- Modify: `D:\omoba\scripts\Cargo.toml:3-5`
-- Modify: `D:\omoba\scripts\base_content\Cargo.toml:17`
-- Modify: `D:\omoba\scripts\script-abi\Cargo.toml`（新位置，補 license）
-- Modify: `D:\omoba\CLAUDE.md`（更新架構描述的路徑）
+- Move: `<repo>\omb\script-abi\*` → `<repo>\scripts\script-abi\*`
+- Modify: `<repo>\omb\Cargo.toml:25-29, 57`
+- Modify: `<repo>\scripts\Cargo.toml:3-5`
+- Modify: `<repo>\scripts\base_content\Cargo.toml:17`
+- Modify: `<repo>\scripts\script-abi\Cargo.toml`（新位置，補 license）
+- Modify: `<repo>\CLAUDE.md`（更新架構描述的路徑）
 
 **Step 1: 在 omb submodule 內移除 script-abi（保留本地暫存）**
 
 ```bash
-cd D:/omoba/omb
+cd <repo>/omb
 # 先用 git mv 到 repo 外會失敗（跨 repo），用 git rm 搭配複製：
 cp -r script-abi /tmp/script-abi-backup
 git rm -r script-abi
@@ -43,14 +43,14 @@ Expected: 工作目錄無 `omb/script-abi/`；索引有 deletion 待 commit。
 **Step 2: 複製到 scripts/script-abi**
 
 ```bash
-mkdir -p D:/omoba/scripts/script-abi
-cp -r /tmp/script-abi-backup/* D:/omoba/scripts/script-abi/
-ls D:/omoba/scripts/script-abi/src/   # 應看到 ability.rs, lib.rs, manifest.rs, script.rs, stat_keys.rs, types.rs, world.rs
+mkdir -p <repo>/scripts/script-abi
+cp -r /tmp/script-abi-backup/* <repo>/scripts/script-abi/
+ls <repo>/scripts/script-abi/src/   # 應看到 ability.rs, lib.rs, manifest.rs, script.rs, stat_keys.rs, types.rs, world.rs
 ```
 
 **Step 3: 改 `scripts/Cargo.toml` 把 `script-abi` 加入 members**
 
-Edit `D:\omoba\scripts\Cargo.toml:3-5`：
+Edit `<repo>\scripts\Cargo.toml:3-5`：
 ```toml
 members = [
     "script-abi",
@@ -69,7 +69,7 @@ omb-script-abi = { path = "../script-abi" }
 
 **Step 5: 改 `omb/Cargo.toml` 移除 script-abi member + 修依賴**
 
-Edit `D:\omoba\omb\Cargo.toml:25-29`：
+Edit `<repo>\omb\Cargo.toml:25-29`：
 ```toml
 [workspace]
 members = [
@@ -98,15 +98,15 @@ publish = false   # 本階段先不推 crates.io；mod 作者走 path/git 依賴
 **Step 7: 三個 workspace 單獨 cargo check 驗證**
 
 ```bash
-cd D:/omoba/scripts && cargo check -p omb-script-abi
-cd D:/omoba/scripts && cargo check -p base_content
-cd D:/omoba/omb && cargo check -p omobab
+cd <repo>/scripts && cargo check -p omb-script-abi
+cd <repo>/scripts && cargo check -p base_content
+cd <repo>/omb && cargo check -p omobab
 ```
 Expected: 三個都編得過。若 `omobab` 說 `omb-script-abi` 找不到，回頭檢查 `omb/Cargo.toml` 的 path 是否是 `../scripts/script-abi`（注意 `omb/` 是 submodule，它的 Cargo.toml 改動要在 submodule 內 commit）。
 
 **Step 8: 更新 CLAUDE.md 的路徑描述**
 
-Edit `D:\omoba\CLAUDE.md` 把 `omb/script-abi` 的字串全部改為 `scripts/script-abi`：
+Edit `<repo>\CLAUDE.md` 把 `omb/script-abi` 的字串全部改為 `scripts/script-abi`：
 - 目錄架構段 `omoba-core/` 附近有 `omb/script-abi`
 - 「Traits / 生命週期」段落的 script-abi 描述
 - 補一行：「omb 單獨 clone 需搭配 scripts workspace（path 依賴 `../scripts/script-abi`）」放在「## 目錄架構」末尾
@@ -115,7 +115,7 @@ Edit `D:\omoba\CLAUDE.md` 把 `omb/script-abi` 的字串全部改為 `scripts/sc
 
 `omb` submodule 先 commit：
 ```bash
-cd D:/omoba/omb
+cd <repo>/omb
 git add -A
 git commit -m "$(cat <<'EOF'
 refactor: move script-abi out to external scripts workspace
@@ -130,7 +130,7 @@ EOF
 
 monorepo 根目錄 commit：
 ```bash
-cd D:/omoba
+cd <repo>
 git add omb scripts CLAUDE.md
 git commit -m "$(cat <<'EOF'
 refactor(script-abi): relocate to scripts/script-abi
@@ -149,8 +149,8 @@ EOF
 ## Task 2: 建立 StatKey enum 骨架（TDD - 3 個 variant 驗證模式）
 
 **Files:**
-- Modify: `D:\omoba\scripts\script-abi\src\stat_keys.rs`（加 enum 定義到檔案最前面，暫不動既有 const）
-- Test: `D:\omoba\scripts\script-abi\src\stat_keys.rs`（檔尾加 `#[cfg(test)] mod tests`）
+- Modify: `<repo>\scripts\script-abi\src\stat_keys.rs`（加 enum 定義到檔案最前面，暫不動既有 const）
+- Test: `<repo>\scripts\script-abi\src\stat_keys.rs`（檔尾加 `#[cfg(test)] mod tests`）
 
 **Step 1: 先寫 failing test — 3 個代表性 variant 的 as_str round-trip**
 
@@ -178,7 +178,7 @@ mod tests {
 **Step 2: 跑測試驗證失敗**
 
 ```bash
-cd D:/omoba/scripts && cargo test -p omb-script-abi --lib stat_keys
+cd <repo>/scripts && cargo test -p omb-script-abi --lib stat_keys
 ```
 Expected: FAIL，`cannot find type StatKey in this scope`。
 
@@ -226,14 +226,14 @@ impl StatKey {
 **Step 4: 跑測試驗證通過**
 
 ```bash
-cd D:/omoba/scripts && cargo test -p omb-script-abi --lib stat_keys
+cd <repo>/scripts && cargo test -p omb-script-abi --lib stat_keys
 ```
 Expected: 兩個 test PASS。
 
 **Step 5: Commit**
 
 ```bash
-cd D:/omoba/scripts
+cd <repo>/scripts
 git add script-abi/src/stat_keys.rs
 git commit -m "$(cat <<'EOF'
 feat(stat-key): add StatKey enum skeleton with 3 smoke variants
@@ -250,7 +250,7 @@ EOF
 ## Task 3: StatSection enum + `section()` method
 
 **Files:**
-- Modify: `D:\omoba\scripts\script-abi\src\stat_keys.rs`
+- Modify: `<repo>\scripts\script-abi\src\stat_keys.rs`
 
 **Step 1: 寫失敗 test**
 
@@ -316,7 +316,7 @@ Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>"
 ## Task 4: Aggregation enum + `aggregation()` method
 
 **Files:**
-- Modify: `D:\omoba\scripts\script-abi\src\stat_keys.rs`
+- Modify: `<repo>\scripts\script-abi\src\stat_keys.rs`
 
 **Step 1: 寫失敗 test（4 種聚合方式各一個代表）**
 
@@ -382,7 +382,7 @@ Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>"
 這是整個 plan 最機械式的一步，但因為 match exhaustiveness compile-time check，錯一個就編不過，安全。
 
 **Files:**
-- Modify: `D:\omoba\scripts\script-abi\src\stat_keys.rs`（整個重寫）
+- Modify: `<repo>\scripts\script-abi\src\stat_keys.rs`（整個重寫）
 
 **Step 1: 寫 ALL round-trip test（強迫 variant 數量一致）**
 
@@ -438,7 +438,7 @@ cargo test -p omb-script-abi --lib stat_keys
 
 執行：
 ```bash
-cd D:/omoba/scripts/script-abi
+cd <repo>/scripts/script-abi
 python3 gen_stat_keys.py > src/stat_keys.rs.new
 mv src/stat_keys.rs.new src/stat_keys.rs
 ```
@@ -453,14 +453,14 @@ Expected: `all_variants_roundtrip` PASS（含 `ALL.len() == 165`）；前面 3 �
 **Step 5: 把 gen_stat_keys.py 放到 docs/tools/ 給後人維護參考**
 
 ```bash
-mkdir -p D:/omoba/docs/tools
-cp gen_stat_keys.py D:/omoba/docs/tools/gen_stat_keys.py
+mkdir -p <repo>/docs/tools
+cp gen_stat_keys.py <repo>/docs/tools/gen_stat_keys.py
 ```
 
 **Step 6: Commit**
 
 ```bash
-cd D:/omoba
+cd <repo>
 git add scripts/script-abi/src/stat_keys.rs docs/tools/gen_stat_keys.py
 git commit -m "$(cat <<'EOF'
 feat(stat-key): complete 165-variant StatKey enum
@@ -481,7 +481,7 @@ EOF
 ## Task 6: `is_building_excluded()` 取代舊 `BUILDING_EXCLUDED_KEYS` 陣列
 
 **Files:**
-- Modify: `D:\omoba\scripts\script-abi\src\stat_keys.rs`
+- Modify: `<repo>\scripts\script-abi\src\stat_keys.rs`
 
 **Step 1: 寫 failing test**
 
@@ -536,7 +536,7 @@ Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>"
 ## Task 7: 修改 `GameWorld` trait 簽名改收 `StatKey`
 
 **Files:**
-- Modify: `D:\omoba\scripts\script-abi\src\world.rs:137, 141, 224`
+- Modify: `<repo>\scripts\script-abi\src\world.rs:137, 141, 224`
 
 **Step 1: 改三個 method signature**
 
@@ -556,7 +556,7 @@ fn get_stat_bonus(&self, e: EntityHandle, key: StatKey) -> f32;
 **Step 2: 驗證 script-abi 獨立 compile**
 
 ```bash
-cd D:/omoba/scripts && cargo check -p omb-script-abi
+cd <repo>/scripts && cargo check -p omb-script-abi
 ```
 Expected: PASS（script-abi 自己沒有 GameWorld impl，只有 trait 定義）。
 
@@ -565,7 +565,7 @@ Expected: PASS（script-abi 自己沒有 GameWorld impl，只有 trait 定義）
 **Step 4: Commit**
 
 ```bash
-cd D:/omoba
+cd <repo>
 git add scripts/script-abi/src/world.rs
 git commit -m "feat(script-abi): GameWorld stat methods take StatKey instead of RStr
 
@@ -579,7 +579,7 @@ Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>"
 ## Task 8: host BuffStore 改收 `StatKey`
 
 **Files:**
-- Modify: `D:\omoba\omb\src\ability_runtime\buff_store.rs`（`sum_add`, `product_mult` sig）
+- Modify: `<repo>\omb\src\ability_runtime\buff_store.rs`（`sum_add`, `product_mult` sig）
 
 **Step 1: 改兩個 method 的 parameter 型別**
 
@@ -608,7 +608,7 @@ impl BuffStore {
 故意的 — Task 9 批次修。先確認 `buff_store.rs` 自己的測試（若有）還過。
 
 ```bash
-cd D:/omoba/omb && cargo check -p omobab 2>&1 | head -30
+cd <repo>/omb && cargo check -p omobab 2>&1 | head -30
 ```
 Expected: 錯誤出現在 unit_stats.rs 大量行，不在 buff_store.rs。
 
@@ -626,14 +626,14 @@ Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>"
 ## Task 9: 批次遷移 host UnitStats 與其他 sk:: 呼叫點
 
 **Files:**
-- Modify: `D:\omoba\omb\src\ability_runtime\unit_stats.rs`（~100 個呼叫）
+- Modify: `<repo>\omb\src\ability_runtime\unit_stats.rs`（~100 個呼叫）
 - Modify: 所有 `Grep "sk::" omb/src/` 命中的檔案
 - Modify: 所有 `Grep "stat_keys::" omb/src/` 命中的檔案
 
 **Step 1: 找出所有呼叫點**
 
 ```bash
-cd D:/omoba/omb
+cd <repo>/omb
 # 用 Grep tool 不是 bash grep，但 plan 裡示意：
 grep -rn "sk::" src/ | tee /tmp/sk-callers.txt
 grep -rn "stat_keys::" src/ | tee -a /tmp/sk-callers.txt
@@ -655,7 +655,7 @@ Step 3: 補 `BUILDING_EXCLUDED_KEYS` 參照：
 **Step 4: cargo check**
 
 ```bash
-cd D:/omoba/omb && cargo check -p omobab
+cd <repo>/omb && cargo check -p omobab
 ```
 Expected: 如果還剩錯誤大多是 `GameWorld` impl 自身（Task 10 處理）。UnitStats / buff_store 的呼叫全部乾淨。
 
@@ -684,7 +684,7 @@ EOF
 **Step 1: 找到 impl**
 
 ```bash
-cd D:/omoba/omb
+cd <repo>/omb
 grep -rn "impl.*GameWorld" src/
 ```
 
@@ -710,7 +710,7 @@ fn get_stat_bonus(&self, e: EntityHandle, key: StatKey) -> f32 {
 **Step 3: cargo check 綠**
 
 ```bash
-cd D:/omoba/omb && cargo check -p omobab
+cd <repo>/omb && cargo check -p omobab
 ```
 Expected: PASS（host side 完全乾淨）。
 
@@ -735,9 +735,9 @@ Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>"
 ## Task 11: gen-docs 改為解析 enum 而非 const
 
 **Files:**
-- Modify: `D:\omoba\omb\src\bin\gen_docs_lib\api_scan.rs:156-202`（`scan_stat_keys`）
-- Modify: `D:\omoba\omb\src\bin\gen_docs_lib\model.rs:99-115`（`StatKey` 結構加 `aggregation` 欄）
-- Modify: `D:\omoba\omb\src\bin\gen_docs_lib\render.rs:279-307`（表格加一欄）
+- Modify: `<repo>\omb\src\bin\gen_docs_lib\api_scan.rs:156-202`（`scan_stat_keys`）
+- Modify: `<repo>\omb\src\bin\gen_docs_lib\model.rs:99-115`（`StatKey` 結構加 `aggregation` 欄）
+- Modify: `<repo>\omb\src\bin\gen_docs_lib\render.rs:279-307`（表格加一欄）
 
 **Step 1: `api_scan.rs` — 改用 runtime call**
 
@@ -791,9 +791,9 @@ tbody {
 **Step 4: 跑 gen-docs 產出 HTML**
 
 ```bash
-cd D:/omoba/omb
+cd <repo>/omb
 cargo run -p omobab --bin gen-docs --features gen-docs --release
-# 開 D:/omoba/omb/target/docs/index.html 肉眼檢查 165 個 stat key 的 aggregation 欄
+# 開 <repo>/omb/target/docs/index.html 肉眼檢查 165 個 stat key 的 aggregation 欄
 ```
 
 **Step 5: Commit**
@@ -810,9 +810,9 @@ Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>"
 ## Task 12: 遷移 scripts/base_content towers
 
 **Files:**
-- Modify: `D:\omoba\scripts\base_content\src\towers\dart.rs:158,171`
-- Modify: `D:\omoba\scripts\base_content\src\towers\ice.rs:83,90,93`
-- Modify: `D:\omoba\scripts\base_content\src\towers\bomb.rs:80`
+- Modify: `<repo>\scripts\base_content\src\towers\dart.rs:158,171`
+- Modify: `<repo>\scripts\base_content\src\towers\ice.rs:83,90,93`
+- Modify: `<repo>\scripts\base_content\src\towers\bomb.rs:80`
 
 **Step 1: 改 dart.rs**
 
@@ -842,14 +842,14 @@ w.get_stat_bonus(e, StatKey::SplashBonus)
 **Step 4: cargo build base_content**
 
 ```bash
-cd D:/omoba/scripts && cargo build -p base_content
+cd <repo>/scripts && cargo build -p base_content
 ```
 Expected: PASS。
 
 **Step 5: Commit**
 
 ```bash
-cd D:/omoba
+cd <repo>
 git add scripts/base_content/src/towers/
 git commit -m "refactor(towers): use StatKey enum for get_stat_bonus calls
 
@@ -864,7 +864,7 @@ Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>"
 ## Task 13: 遷移 scripts/base_content heroes
 
 **Files:**
-- Modify: `D:\omoba\scripts\base_content\src\heroes\B02_date_masamune\No4_matchlock_gun.rs:57-58, 101-102`
+- Modify: `<repo>\scripts\base_content\src\heroes\B02_date_masamune\No4_matchlock_gun.rs:57-58, 101-102`
 - Modify: 其他 `Grep "sk::" scripts/base_content/src/heroes/` 命中的檔案（No1_sniper_mode 等）
 - Modify: 同理 `Grep "modifiers.insert" scripts/base_content/src/` 的檔案
 
@@ -885,14 +885,14 @@ modifiers.insert(StatKey::AttackStunDuration.as_str().into(), serde_json::json!(
 **Step 3: cargo build**
 
 ```bash
-cd D:/omoba/scripts && cargo build -p base_content
+cd <repo>/scripts && cargo build -p base_content
 ```
 Expected: PASS。
 
 **Step 4: Commit**
 
 ```bash
-cd D:/omoba
+cd <repo>
 git add scripts/base_content/src/heroes/
 git commit -m "$(cat <<'EOF'
 refactor(heroes): use StatKey enum in modifier payload keys
@@ -912,24 +912,24 @@ EOF
 **Step 1: 清乾淨後重 build 兩個 workspace**
 
 ```bash
-cd D:/omoba/scripts && cargo build -p base_content --release
+cd <repo>/scripts && cargo build -p base_content --release
 cp target/release/base_content.dll ../omb/scripts/base_content.dll
 
-cd D:/omoba/omb && cargo build -p omobab --release
+cd <repo>/omb && cargo build -p omobab --release
 ```
 Expected: 兩個都 PASS，`omb/scripts/base_content.dll` 更新時間是剛剛。
 
 **Step 2: gen-docs smoke test**
 
 ```bash
-cd D:/omoba/omb
+cd <repo>/omb
 cargo test -p omobab --features gen-docs -- --ignored
 # 若 CLAUDE.md 記的指令有效
 ```
 
 **Step 3: 開 HTML 肉眼檢查**
 
-開 `D:/omoba/omb/target/docs/index.html`：
+開 `<repo>/omb/target/docs/index.html`：
 - Stat Keys section 有 165 項（Section 1 + 2 + 3 總和）
 - 每項 aggregation 欄有值
 - 7 個新 variant（CritChance 等）在 Section 1
@@ -937,7 +937,7 @@ cargo test -p omobab --features gen-docs -- --ignored
 **Step 4: run.bat 啟動 MVP_1**
 
 ```bash
-cd D:/omoba
+cd <repo>
 ./run.bat
 # 前端起來後選 date_masamune，放 No4 火繩銃
 ```
@@ -957,7 +957,7 @@ cd D:/omoba
 **Step 6: 最終 Commit（submodule bump）**
 
 ```bash
-cd D:/omoba
+cd <repo>
 git add omb scripts
 git commit -m "$(cat <<'EOF'
 feat(stat-key): full enum migration end-to-end

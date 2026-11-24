@@ -77,7 +77,7 @@ owned process／資源清理結果：未啟動任何 process；cargo 只寫 targ
 
 ## 測試
 
-所有命令都設 `CARGO_TARGET_DIR=D:\omoba\target\session-ward`。
+所有命令都設 `CARGO_TARGET_DIR=<repo>\target\session-ward`。
 
 | 命令 | exit | 結果 |
 |---|---|---|

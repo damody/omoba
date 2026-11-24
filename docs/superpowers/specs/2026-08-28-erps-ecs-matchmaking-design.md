@@ -2,7 +2,7 @@
 
 ## 1. 目標
 
-在 `D:\code\omoba` 建立新版 Elo Ranking Pairing System（ERPS）。ERPS 是獨立 process，使用 monorepo 內的 `specs` fork 建立資料導向、可平行化的配對核心，並透過 gRPC 服務 client 與 `omb` game server。
+在 `<repo>` 建立新版 Elo Ranking Pairing System（ERPS）。ERPS 是獨立 process，使用 monorepo 內的 `specs` fork 建立資料導向、可平行化的配對核心，並透過 gRPC 服務 client 與 `omb` game server。
 
 第一版必須支援：
 

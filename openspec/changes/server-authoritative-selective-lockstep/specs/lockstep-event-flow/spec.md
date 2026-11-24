@@ -27,7 +27,7 @@ forbidden emit list 包含：
 
 #### Scenario: omb lib tests 通過
 
-- **WHEN** Phase 6 執行 `cargo test --manifest-path D:/code/omoba/omb/Cargo.toml -p omobab --lib`
+- **WHEN** Phase 6 執行 `cargo test --manifest-path <repo>/omb/Cargo.toml -p omobab --lib`
 - **THEN** omb library test suite 通過
 
 ## ADDED Requirements

@@ -8,7 +8,7 @@
 
 **Tech Stack:** Rust 1.91.0 / specs 0.20 ECS / tokio / tokio_kcp 0.9 / prost + tonic-build / lz4_flex / Fyrox (omfx) / abi_stable (script ABI 不變動)。
 
-**Upstream design:** `C:\Users\damod\.claude\plans\omb-omfx-valiant-treasure.md`（approved plan）。
+**Upstream design:** `%USERPROFILE%\.claude\plans\omb-omfx-valiant-treasure.md`（approved plan）。
 
 ---
 
@@ -465,7 +465,7 @@ Expected: PASS，bytes/sec 顯示 <60% baseline。
 **Step 3: 合回 master**
 
 ```bash
-cd D:/omoba
+cd <repo>
 git merge --no-ff kcp-opt/p1
 git worktree remove ../omoba-kcp-p1
 ```
@@ -960,7 +960,7 @@ git commit -m "feat(client): consume GameEvent oneof directly; drop payload_byte
 **Step 3: `omb` / `omoba-core` / `omfx` submodule 各自 commit 完 bump 主 repo 指標 in a single master commit**
 
 ```bash
-cd D:/omoba
+cd <repo>
 git add omb omoba-core omfx proto
 git commit -m "chore: bump omb+omfx+omoba-core for prost binary GameEvent cutover"
 ```
@@ -1460,7 +1460,7 @@ git commit -m "feat(kcp): sequence-gap detection + StateReq full resync"
 **Step 2: 所有 submodule bump，final commit 主 repo**
 
 ```bash
-cd D:/omoba
+cd <repo>
 git add omb omfx omoba-core proto docs/plans/
 git commit -m "chore: kcp multiplayer traffic optimization P1-P6 complete (-85~88% bytes)"
 ```

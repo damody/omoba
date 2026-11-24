@@ -1352,7 +1352,7 @@
 					"event":
 					{
 						"type": "Error",
-						"message": "LogOutputDevice: Ensure condition failed: false  [File:D:\\UE5.8\\Engine\\Source\\Runtime\\CoreUObject\\Private\\UObject\\UObjectGlobals.cpp] [Line: 3295] ",
+						"message": "LogOutputDevice: Ensure condition failed: false  [File:<UE_ROOT>\\Engine\\Source\\Runtime\\CoreUObject\\Private\\UObject\\UObjectGlobals.cpp] [Line: 3295] ",
 						"context": "log",
 						"artifact": "00000000000000000000000000000000"
 					},
@@ -1388,7 +1388,7 @@
 					"event":
 					{
 						"type": "Error",
-						"message": "LogOutputDevice: [Callstack] 0x00007ff83fdfefd5 UnrealEditor-CoreUObject.dll!`StaticAllocateObjectErrorTests'::`27'::<lambda_1>::operator()() [D:\\UE5.8\\Engine\\Source\\Runtime\\CoreUObject\\Private\\UObject\\UObjectGlobals.cpp:3295]",
+						"message": "LogOutputDevice: [Callstack] 0x00007ff83fdfefd5 UnrealEditor-CoreUObject.dll!`StaticAllocateObjectErrorTests'::`27'::<lambda_1>::operator()() [<UE_ROOT>\\Engine\\Source\\Runtime\\CoreUObject\\Private\\UObject\\UObjectGlobals.cpp:3295]",
 						"context": "log",
 						"artifact": "00000000000000000000000000000000"
 					},
@@ -1400,7 +1400,7 @@
 					"event":
 					{
 						"type": "Error",
-						"message": "LogOutputDevice: [Callstack] 0x00007ff83fc00ee1 UnrealEditor-CoreUObject.dll!StaticAllocateObjectErrorTests() [D:\\UE5.8\\Engine\\Source\\Runtime\\CoreUObject\\Private\\UObject\\UObjectGlobals.cpp:3295]",
+						"message": "LogOutputDevice: [Callstack] 0x00007ff83fc00ee1 UnrealEditor-CoreUObject.dll!StaticAllocateObjectErrorTests() [<UE_ROOT>\\Engine\\Source\\Runtime\\CoreUObject\\Private\\UObject\\UObjectGlobals.cpp:3295]",
 						"context": "log",
 						"artifact": "00000000000000000000000000000000"
 					},
@@ -1412,7 +1412,7 @@
 					"event":
 					{
 						"type": "Error",
-						"message": "LogOutputDevice: [Callstack] 0x00007ff83fbff4f6 UnrealEditor-CoreUObject.dll!StaticAllocateObject() [D:\\UE5.8\\Engine\\Source\\Runtime\\CoreUObject\\Private\\UObject\\UObjectGlobals.cpp:3469]",
+						"message": "LogOutputDevice: [Callstack] 0x00007ff83fbff4f6 UnrealEditor-CoreUObject.dll!StaticAllocateObject() [<UE_ROOT>\\Engine\\Source\\Runtime\\CoreUObject\\Private\\UObject\\UObjectGlobals.cpp:3469]",
 						"context": "log",
 						"artifact": "00000000000000000000000000000000"
 					},
@@ -1424,7 +1424,7 @@
 					"event":
 					{
 						"type": "Error",
-						"message": "LogOutputDevice: [Callstack] 0x00007ff83fc01ad3 UnrealEditor-CoreUObject.dll!StaticConstructObject_Internal() [D:\\UE5.8\\Engine\\Source\\Runtime\\CoreUObject\\Private\\UObject\\UObjectGlobals.cpp:4845]",
+						"message": "LogOutputDevice: [Callstack] 0x00007ff83fc01ad3 UnrealEditor-CoreUObject.dll!StaticConstructObject_Internal() [<UE_ROOT>\\Engine\\Source\\Runtime\\CoreUObject\\Private\\UObject\\UObjectGlobals.cpp:4845]",
 						"context": "log",
 						"artifact": "00000000000000000000000000000000"
 					},
@@ -1436,7 +1436,7 @@
 					"event":
 					{
 						"type": "Error",
-						"message": "LogOutputDevice: [Callstack] 0x000000015e7ffa23 UnrealEditor-OmEditor.dll!FOmNativeCombatVisualTest::RunTest() [D:\\omoba\\omfue\\Plugins\\OmRuntime\\Source\\OmEditor\\Private\\OmNativeCombatVisualTests.cpp:144]",
+						"message": "LogOutputDevice: [Callstack] 0x000000015e7ffa23 UnrealEditor-OmEditor.dll!FOmNativeCombatVisualTest::RunTest() [<repo>\\omfue\\Plugins\\OmRuntime\\Source\\OmEditor\\Private\\OmNativeCombatVisualTests.cpp:144]",
 						"context": "log",
 						"artifact": "00000000000000000000000000000000"
 					},
@@ -1448,7 +1448,7 @@
 					"event":
 					{
 						"type": "Error",
-						"message": "LogOutputDevice: [Callstack] 0x00007ff835c02be6 UnrealEditor-Core.dll!FAutomationTestFramework::InternalStartTest() [D:\\UE5.8\\Engine\\Source\\Runtime\\Core\\Private\\Misc\\AutomationTest.cpp:1316]",
+						"message": "LogOutputDevice: [Callstack] 0x00007ff835c02be6 UnrealEditor-Core.dll!FAutomationTestFramework::InternalStartTest() [<UE_ROOT>\\Engine\\Source\\Runtime\\Core\\Private\\Misc\\AutomationTest.cpp:1316]",
 						"context": "log",
 						"artifact": "00000000000000000000000000000000"
 					},
@@ -1460,7 +1460,7 @@
 					"event":
 					{
 						"type": "Error",
-						"message": "LogOutputDevice: [Callstack] 0x00007ff835c21ed0 UnrealEditor-Core.dll!FAutomationTestFramework::StartTestByName() [D:\\UE5.8\\Engine\\Source\\Runtime\\Core\\Private\\Misc\\AutomationTest.cpp:654]",
+						"message": "LogOutputDevice: [Callstack] 0x00007ff835c21ed0 UnrealEditor-Core.dll!FAutomationTestFramework::StartTestByName() [<UE_ROOT>\\Engine\\Source\\Runtime\\Core\\Private\\Misc\\AutomationTest.cpp:654]",
 						"context": "log",
 						"artifact": "00000000000000000000000000000000"
 					},
@@ -1472,7 +1472,7 @@
 					"event":
 					{
 						"type": "Error",
-						"message": "LogOutputDevice: [Callstack] 0x00007fffc60cf75f UnrealEditor-AutomationWorker.dll!FAutomationWorkerModule::HandleRunTestsMessage() [D:\\UE5.8\\Engine\\Source\\Runtime\\AutomationWorker\\Private\\AutomationWorkerModule.cpp:699]",
+						"message": "LogOutputDevice: [Callstack] 0x00007fffc60cf75f UnrealEditor-AutomationWorker.dll!FAutomationWorkerModule::HandleRunTestsMessage() [<UE_ROOT>\\Engine\\Source\\Runtime\\AutomationWorker\\Private\\AutomationWorkerModule.cpp:699]",
 						"context": "log",
 						"artifact": "00000000000000000000000000000000"
 					},
@@ -1484,7 +1484,7 @@
 					"event":
 					{
 						"type": "Error",
-						"message": "LogOutputDevice: [Callstack] 0x00007fffc60ce6ed UnrealEditor-AutomationWorker.dll!TRawMessageHandler<FAutomationWorkerRunTests,FAutomationWorkerModule>::HandleMessage() [D:\\UE5.8\\Engine\\Source\\Runtime\\MessagingCommon\\Public\\MessageHandlers.h:103]",
+						"message": "LogOutputDevice: [Callstack] 0x00007fffc60ce6ed UnrealEditor-AutomationWorker.dll!TRawMessageHandler<FAutomationWorkerRunTests,FAutomationWorkerModule>::HandleMessage() [<UE_ROOT>\\Engine\\Source\\Runtime\\MessagingCommon\\Public\\MessageHandlers.h:103]",
 						"context": "log",
 						"artifact": "00000000000000000000000000000000"
 					},
@@ -1496,7 +1496,7 @@
 					"event":
 					{
 						"type": "Error",
-						"message": "LogOutputDevice: [Callstack] 0x00007fffc60d2c0a UnrealEditor-AutomationWorker.dll!FMessageEndpoint::ProcessInbox() [D:\\UE5.8\\Engine\\Source\\Runtime\\MessagingCommon\\Public\\MessageEndpoint.h:449]",
+						"message": "LogOutputDevice: [Callstack] 0x00007fffc60d2c0a UnrealEditor-AutomationWorker.dll!FMessageEndpoint::ProcessInbox() [<UE_ROOT>\\Engine\\Source\\Runtime\\MessagingCommon\\Public\\MessageEndpoint.h:449]",
 						"context": "log",
 						"artifact": "00000000000000000000000000000000"
 					},
@@ -1508,7 +1508,7 @@
 					"event":
 					{
 						"type": "Error",
-						"message": "LogOutputDevice: [Callstack] 0x00007fffc60c19ce UnrealEditor-AutomationWorker.dll!FAutomationWorkerModule::Tick() [D:\\UE5.8\\Engine\\Source\\Runtime\\AutomationWorker\\Private\\AutomationWorkerModule.cpp:100]",
+						"message": "LogOutputDevice: [Callstack] 0x00007fffc60c19ce UnrealEditor-AutomationWorker.dll!FAutomationWorkerModule::Tick() [<UE_ROOT>\\Engine\\Source\\Runtime\\AutomationWorker\\Private\\AutomationWorkerModule.cpp:100]",
 						"context": "log",
 						"artifact": "00000000000000000000000000000000"
 					},
@@ -1520,7 +1520,7 @@
 					"event":
 					{
 						"type": "Error",
-						"message": "LogOutputDevice: [Callstack] 0x00007ff6fe5c32dd UnrealEditor-Cmd.exe!FEngineLoop::Tick() [D:\\UE5.8\\Engine\\Source\\Runtime\\Launch\\Private\\LaunchEngineLoop.cpp:6043]",
+						"message": "LogOutputDevice: [Callstack] 0x00007ff6fe5c32dd UnrealEditor-Cmd.exe!FEngineLoop::Tick() [<UE_ROOT>\\Engine\\Source\\Runtime\\Launch\\Private\\LaunchEngineLoop.cpp:6043]",
 						"context": "log",
 						"artifact": "00000000000000000000000000000000"
 					},
@@ -1532,7 +1532,7 @@
 					"event":
 					{
 						"type": "Error",
-						"message": "LogOutputDevice: [Callstack] 0x00007ff6fe5ac4ac UnrealEditor-Cmd.exe!GuardedMain() [D:\\UE5.8\\Engine\\Source\\Runtime\\Launch\\Private\\Launch.cpp:190]",
+						"message": "LogOutputDevice: [Callstack] 0x00007ff6fe5ac4ac UnrealEditor-Cmd.exe!GuardedMain() [<UE_ROOT>\\Engine\\Source\\Runtime\\Launch\\Private\\Launch.cpp:190]",
 						"context": "log",
 						"artifact": "00000000000000000000000000000000"
 					},
@@ -1544,7 +1544,7 @@
 					"event":
 					{
 						"type": "Error",
-						"message": "LogOutputDevice: [Callstack] 0x00007ff6fe5ac5ba UnrealEditor-Cmd.exe!GuardedMainWrapper() [D:\\UE5.8\\Engine\\Source\\Runtime\\Launch\\Private\\Windows\\LaunchWindows.cpp:123]",
+						"message": "LogOutputDevice: [Callstack] 0x00007ff6fe5ac5ba UnrealEditor-Cmd.exe!GuardedMainWrapper() [<UE_ROOT>\\Engine\\Source\\Runtime\\Launch\\Private\\Windows\\LaunchWindows.cpp:123]",
 						"context": "log",
 						"artifact": "00000000000000000000000000000000"
 					},
@@ -1556,7 +1556,7 @@
 					"event":
 					{
 						"type": "Error",
-						"message": "LogOutputDevice: [Callstack] 0x00007ff6fe5b12d6 UnrealEditor-Cmd.exe!LaunchWindowsStartup() [D:\\UE5.8\\Engine\\Source\\Runtime\\Launch\\Private\\Windows\\LaunchWindows.cpp:277]",
+						"message": "LogOutputDevice: [Callstack] 0x00007ff6fe5b12d6 UnrealEditor-Cmd.exe!LaunchWindowsStartup() [<UE_ROOT>\\Engine\\Source\\Runtime\\Launch\\Private\\Windows\\LaunchWindows.cpp:277]",
 						"context": "log",
 						"artifact": "00000000000000000000000000000000"
 					},
@@ -1568,7 +1568,7 @@
 					"event":
 					{
 						"type": "Error",
-						"message": "LogOutputDevice: [Callstack] 0x00007ff6fe5c5cf4 UnrealEditor-Cmd.exe!WinMain() [D:\\UE5.8\\Engine\\Source\\Runtime\\Launch\\Private\\Windows\\LaunchWindows.cpp:338]",
+						"message": "LogOutputDevice: [Callstack] 0x00007ff6fe5c5cf4 UnrealEditor-Cmd.exe!WinMain() [<UE_ROOT>\\Engine\\Source\\Runtime\\Launch\\Private\\Windows\\LaunchWindows.cpp:338]",
 						"context": "log",
 						"artifact": "00000000000000000000000000000000"
 					},
@@ -1628,7 +1628,7 @@
 					"event":
 					{
 						"type": "Error",
-						"message": "EnsureFailed: Ensure condition failed: false  [File:D:\\UE5.8\\Engine\\Source\\Runtime\\CoreUObject\\Private\\UObject\\UObjectGlobals.cpp] [Line: 3295] \r\nClass which was marked abstract was trying to be loaded in Outer /Temp/Untitled_7.Untitled:PersistentLevel.OmHeroTrainingVanguard_0.  It will be nulled out on save. None Object\r\nStack: \r\n0x00007ff83fdfefd5 UnrealEditor-CoreUObject.dll!`StaticAllocateObjectErrorTests'::`27'::<lambda_1>::operator()() [D:\\UE5.8\\Engine\\Source\\Runtime\\CoreUObject\\Private\\UObject\\UObjectGlobals.cpp:3295]\r\n0x00007ff83fc00ee1 UnrealEditor-CoreUObject.dll!StaticAllocateObjectErrorTests() [D:\\UE5.8\\Engine\\Source\\Runtime\\CoreUObject\\Private\\UObject\\UObjectGlobals.cpp:3295]\r\n0x00007ff83fbff4f6 UnrealEditor-CoreUObject.dll!StaticAllocateObject() [D:\\UE5.8\\Engine\\Source\\Runtime\\CoreUObject\\Private\\UObject\\UObjectGlobals.cpp:3469]\r\n0x00007ff83fc01ad3 UnrealEditor-CoreUObject.dll!StaticConstructObject_Internal() [D:\\UE5.8\\Engine\\Source\\Runtime\\CoreUObject\\Private\\UObject\\UObjectGlobals.cpp:4845]\r\n0x000000015e7ffa23 UnrealEditor-OmEditor.dll!FOmNativeCombatVisualTest::RunTest() [D:\\omoba\\omfue\\Plugins\\OmRuntime\\Source\\OmEditor\\Private\\OmNativeCombatVisualTests.cpp:144]\r\n0x00007ff835c02be6 UnrealEditor-Core.dll!FAutomationTestFramework::InternalStartTest() [D:\\UE5.8\\Engine\\Source\\Runtime\\Core\\Private\\Misc\\AutomationTest.cpp:1316]\r\n0x00007ff835c21ed0 UnrealEditor-Core.dll!FAutomationTestFramework::StartTestByName() [D:\\UE5.8\\Engine\\Source\\Runtime\\Core\\Private\\Misc\\AutomationTest.cpp:654]\r\n0x00007fffc60cf75f UnrealEditor-AutomationWorker.dll!FAutomationWorkerModule::HandleRunTestsMessage() [D:\\UE5.8\\Engine\\Source\\Runtime\\AutomationWorker\\Private\\AutomationWorkerModule.cpp:699]\r\n0x00007fffc60ce6ed UnrealEditor-AutomationWorker.dll!TRawMessageHandler<FAutomationWorkerRunTests,FAutomationWorkerModule>::HandleMessage() [D:\\UE5.8\\Engine\\Source\\Runtime\\MessagingCommon\\Public\\MessageHandlers.h:103]\r\n0x00007fffc60d2c0a UnrealEditor-AutomationWorker.dll!FMessageEndpoint::ProcessInbox() [D:\\UE5.8\\Engine\\Source\\Runtime\\MessagingCommon\\Public\\MessageEndpoint.h:449]\r\n0x00007fffc60c19ce UnrealEditor-AutomationWorker.dll!FAutomationWorkerModule::Tick() [D:\\UE5.8\\Engine\\Source\\Runtime\\AutomationWorker\\Private\\AutomationWorkerModule.cpp:100]\r\n0x00007ff6fe5c32dd UnrealEditor-Cmd.exe!FEngineLoop::Tick() [D:\\UE5.8\\Engine\\Source\\Runtime\\Launch\\Private\\LaunchEngineLoop.cpp:6043]\r\n0x00007ff6fe5ac4ac UnrealEditor-Cmd.exe!GuardedMain() [D:\\UE5.8\\Engine\\Source\\Runtime\\Launch\\Private\\Launch.cpp:190]\r\n0x00007ff6fe5ac5ba UnrealEditor-Cmd.exe!GuardedMainWrapper() [D:\\UE5.8\\Engine\\Source\\Runtime\\Launch\\Private\\Windows\\LaunchWindows.cpp:123]\r\n0x00007ff6fe5b12d6 UnrealEditor-Cmd.exe!LaunchWindowsStartup() [D:\\UE5.8\\Engine\\Source\\Runtime\\Launch\\Private\\Windows\\LaunchWindows.cpp:277]\r\n0x00007ff6fe5c5cf4 UnrealEditor-Cmd.exe!WinMain() [D:\\UE5.8\\Engine\\Source\\Runtime\\Launch\\Private\\Windows\\LaunchWindows.cpp:338]\r\n0x00007ff6fe5c8422 UnrealEditor-Cmd.exe!__scrt_common_main_seh() [D:\\a\\_work\\1\\s\\src\\vctools\\crt\\vcstartup\\src\\startup\\exe_common.inl:288]\r\n0x00007ff98f5fdda7 KERNEL32.DLL!UnknownFunction []\r\n0x00007ff98f75ee4c ntdll.dll!UnknownFunction []\r\n",
+						"message": "EnsureFailed: Ensure condition failed: false  [File:<UE_ROOT>\\Engine\\Source\\Runtime\\CoreUObject\\Private\\UObject\\UObjectGlobals.cpp] [Line: 3295] \r\nClass which was marked abstract was trying to be loaded in Outer /Temp/Untitled_7.Untitled:PersistentLevel.OmHeroTrainingVanguard_0.  It will be nulled out on save. None Object\r\nStack: \r\n0x00007ff83fdfefd5 UnrealEditor-CoreUObject.dll!`StaticAllocateObjectErrorTests'::`27'::<lambda_1>::operator()() [<UE_ROOT>\\Engine\\Source\\Runtime\\CoreUObject\\Private\\UObject\\UObjectGlobals.cpp:3295]\r\n0x00007ff83fc00ee1 UnrealEditor-CoreUObject.dll!StaticAllocateObjectErrorTests() [<UE_ROOT>\\Engine\\Source\\Runtime\\CoreUObject\\Private\\UObject\\UObjectGlobals.cpp:3295]\r\n0x00007ff83fbff4f6 UnrealEditor-CoreUObject.dll!StaticAllocateObject() [<UE_ROOT>\\Engine\\Source\\Runtime\\CoreUObject\\Private\\UObject\\UObjectGlobals.cpp:3469]\r\n0x00007ff83fc01ad3 UnrealEditor-CoreUObject.dll!StaticConstructObject_Internal() [<UE_ROOT>\\Engine\\Source\\Runtime\\CoreUObject\\Private\\UObject\\UObjectGlobals.cpp:4845]\r\n0x000000015e7ffa23 UnrealEditor-OmEditor.dll!FOmNativeCombatVisualTest::RunTest() [<repo>\\omfue\\Plugins\\OmRuntime\\Source\\OmEditor\\Private\\OmNativeCombatVisualTests.cpp:144]\r\n0x00007ff835c02be6 UnrealEditor-Core.dll!FAutomationTestFramework::InternalStartTest() [<UE_ROOT>\\Engine\\Source\\Runtime\\Core\\Private\\Misc\\AutomationTest.cpp:1316]\r\n0x00007ff835c21ed0 UnrealEditor-Core.dll!FAutomationTestFramework::StartTestByName() [<UE_ROOT>\\Engine\\Source\\Runtime\\Core\\Private\\Misc\\AutomationTest.cpp:654]\r\n0x00007fffc60cf75f UnrealEditor-AutomationWorker.dll!FAutomationWorkerModule::HandleRunTestsMessage() [<UE_ROOT>\\Engine\\Source\\Runtime\\AutomationWorker\\Private\\AutomationWorkerModule.cpp:699]\r\n0x00007fffc60ce6ed UnrealEditor-AutomationWorker.dll!TRawMessageHandler<FAutomationWorkerRunTests,FAutomationWorkerModule>::HandleMessage() [<UE_ROOT>\\Engine\\Source\\Runtime\\MessagingCommon\\Public\\MessageHandlers.h:103]\r\n0x00007fffc60d2c0a UnrealEditor-AutomationWorker.dll!FMessageEndpoint::ProcessInbox() [<UE_ROOT>\\Engine\\Source\\Runtime\\MessagingCommon\\Public\\MessageEndpoint.h:449]\r\n0x00007fffc60c19ce UnrealEditor-AutomationWorker.dll!FAutomationWorkerModule::Tick() [<UE_ROOT>\\Engine\\Source\\Runtime\\AutomationWorker\\Private\\AutomationWorkerModule.cpp:100]\r\n0x00007ff6fe5c32dd UnrealEditor-Cmd.exe!FEngineLoop::Tick() [<UE_ROOT>\\Engine\\Source\\Runtime\\Launch\\Private\\LaunchEngineLoop.cpp:6043]\r\n0x00007ff6fe5ac4ac UnrealEditor-Cmd.exe!GuardedMain() [<UE_ROOT>\\Engine\\Source\\Runtime\\Launch\\Private\\Launch.cpp:190]\r\n0x00007ff6fe5ac5ba UnrealEditor-Cmd.exe!GuardedMainWrapper() [<UE_ROOT>\\Engine\\Source\\Runtime\\Launch\\Private\\Windows\\LaunchWindows.cpp:123]\r\n0x00007ff6fe5b12d6 UnrealEditor-Cmd.exe!LaunchWindowsStartup() [<UE_ROOT>\\Engine\\Source\\Runtime\\Launch\\Private\\Windows\\LaunchWindows.cpp:277]\r\n0x00007ff6fe5c5cf4 UnrealEditor-Cmd.exe!WinMain() [<UE_ROOT>\\Engine\\Source\\Runtime\\Launch\\Private\\Windows\\LaunchWindows.cpp:338]\r\n0x00007ff6fe5c8422 UnrealEditor-Cmd.exe!__scrt_common_main_seh() [D:\\a\\_work\\1\\s\\src\\vctools\\crt\\vcstartup\\src\\startup\\exe_common.inl:288]\r\n0x00007ff98f5fdda7 KERNEL32.DLL!UnknownFunction []\r\n0x00007ff98f75ee4c ntdll.dll!UnknownFunction []\r\n",
 						"context": "log",
 						"artifact": "00000000000000000000000000000000"
 					},

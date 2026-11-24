@@ -29,6 +29,6 @@ Unreal繼續消費權威effective total/remaining，新增同instance總時長�
 
 ## 證據與範圍
 
-原始錯誤／根因／預防見errors MD。完整Rust讀取程序退休後，封存兩份C++修正前來源，再補上基礎前搖說明與native斷言。UE／WorldV1測試成功，但實際PNG文字靠右裁切，繼而查出density清空cast row；這是視覺拒收，未改稱測試失敗。所有V1程序退休後保存6份pre-readout來源、原始visual JSON／logs／report／PNG，再補persistent row、fit與真正owned viewport測試。V2實際fit與71測試通過，但局部TakeScreenshot的安排座標未對應本fixture的paint座標，字形像素證據仍拒收；再次封存6份pre-capture來源與全部V2報告／PNG，V3只改native捕捉方式為完整viewport原像素＋paint矩形，不變更Runtime／Rust。V1/V2視覺JSON不覆寫，V3獨立輸出。最終UE／WorldV3集中接受，所有owned reader/watchers與170秒health timer退休reap，正式來源exactset/SHA/bytes/mtime與封存bytes/SHA獨立驗證。[證據索引](D:/omoba/docs/acceptance/2026-10-23-cast-time/index.json)；[錯誤紀錄](D:/omoba/docs/plans/2026-10-23-cast-time-errors.md)。
+原始錯誤／根因／預防見errors MD。完整Rust讀取程序退休後，封存兩份C++修正前來源，再補上基礎前搖說明與native斷言。UE／WorldV1測試成功，但實際PNG文字靠右裁切，繼而查出density清空cast row；這是視覺拒收，未改稱測試失敗。所有V1程序退休後保存6份pre-readout來源、原始visual JSON／logs／report／PNG，再補persistent row、fit與真正owned viewport測試。V2實際fit與71測試通過，但局部TakeScreenshot的安排座標未對應本fixture的paint座標，字形像素證據仍拒收；再次封存6份pre-capture來源與全部V2報告／PNG，V3只改native捕捉方式為完整viewport原像素＋paint矩形，不變更Runtime／Rust。V1/V2視覺JSON不覆寫，V3獨立輸出。最終UE／WorldV3集中接受，所有owned reader/watchers與170秒health timer退休reap，正式來源exactset/SHA/bytes/mtime與封存bytes/SHA獨立驗證。[證據索引](<repo>/docs/acceptance/2026-10-23-cast-time/index.json)；[錯誤紀錄](<repo>/docs/plans/2026-10-23-cast-time-errors.md)。
 
 11外部父項、MVP33/44、完整combat replica及持續引導仍pending。無真網路對局／quota reset／commit/push／omfx維護。原無人值守期限2026-10-25 00:33:38 Taipei不變。

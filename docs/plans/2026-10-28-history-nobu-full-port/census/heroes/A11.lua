@@ -1,5 +1,5 @@
 -- 技能行為普查：A11 齋藤道三（current 版；_old 不列入）
--- 來源：C:\nobu\history_nobu（commit f966720），路徑相對於 game/dota_addons/nobu/scripts/
+-- 來源：<history_nobu>（commit f966720），路徑相對於 game/dota_addons/nobu/scripts/
 -- 英雄技能欄（npc/A_Oda/A11_2.txt:12-18）：W=A11W、E=A11E、R=A11R、magical_resistance、A11_precache（純資產）、T=A11T
 -- 沒有天生技（heromap_autoskill A11 "16" = ""，addon_game_mode.lua:356）。magical_resistance 為全英雄共用，見 B11.lua 普查，此處不重複。
 -- 值以 KV＋腳本為準；說明文字（resource/addon_tchinese.txt 第 2585-2594 行）只作名稱參考。

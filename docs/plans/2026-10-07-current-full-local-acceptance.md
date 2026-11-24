@@ -1,6 +1,6 @@
 # 當前版本正式本機完整驗收
 
-Grok 4.7 Fast執行既有 `ue_local_acceptance.lua --ue-root D:/UE5.8 --run-id machine-current-final-v2`，新的證據目錄、Lua程序exit0。Job `run-muxvnpnl-j4gd2z`，thread `a00f2792-45bb-4591-969f-55d23e250828`，completed176s／13calls／USD0.26761128。沒有source修改、既有RustBP資產diff、commit或push；沒有新authority對局。
+Grok 4.7 Fast執行既有 `ue_local_acceptance.lua --ue-root <UE_ROOT> --run-id machine-current-final-v2`，新的證據目錄、Lua程序exit0。Job `run-muxvnpnl-j4gd2z`，thread `a00f2792-45bb-4591-969f-55d23e250828`，completed176s／13calls／USD0.26761128。沒有source修改、既有RustBP資產diff、commit或push；沒有新authority對局。
 
 Primary獨立重新讀取expected清單、原native JSON與Blueprint log，使用已通過26個negative/positive cases的contract auditor核對summary，不僅接受Grok或程序exit0的結論。
 

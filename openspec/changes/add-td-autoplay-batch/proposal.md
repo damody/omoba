@@ -4,7 +4,7 @@
 
 ## What Changes
 
-- 新增 `scripts/test_td_1_to_100.lua`，由任意工作目錄皆可透過固定 `D:\code\omoba\tools\lua\lua.exe` 啟動。
+- 新增 `scripts/test_td_1_to_100.lua`，由任意工作目錄皆可透過固定 `<repo>\tools\lua\lua.exe` 啟動。
 - 先建置 release `base_content` script DLL，成功後才執行既有單次 1–100 關整合測試。
 - 保留 Cargo 輸出並正確傳遞失敗 exit code，不以 `pause` 阻塞非互動環境。
 - 不新增 Batch、PowerShell、Python 或 shell fallback，並維持建置產物排除規則。

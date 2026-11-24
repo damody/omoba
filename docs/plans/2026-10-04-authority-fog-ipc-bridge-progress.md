@@ -29,7 +29,7 @@ runtime 投影也以正式 fog event 的存在鎖定 formal session，避免 boo
 
 `build_ue_moba.lua --build-only` 正常完成 base_content、codegen、bridge 與 ABI11 header／DLL staging。Unreal 的 OmEditor／OmGenerated／OmRuntime 三個模組編譯及 link 均通過；整體 target 失敗在 shared engine UnrealEditor-NetCore.dll 的 LNK1104／UBA9001。
 
-查核 PID68548 的 UnrealEditor-Cmd.exe command line，是 C:/portable/OpenKoikatsu 的 PaintSpray396 GalleryAuditR2，與 omfue 無關；不停止、刪檔或調整其專案。這是外部共同引擎檔案鎖，不能標為完整 Unreal build 成功；不重複等待／重建整個 target。後續使用既有 build_bridge.bat 收尾當前 bridge，另確認 built／staged SHA一致；不另加臨時 fallback 或改 engine link target。
+查核 PID68548 的 UnrealEditor-Cmd.exe command line，是 <OpenKoikatsu> 的 PaintSpray396 GalleryAuditR2，與 omfue 無關；不停止、刪檔或調整其專案。這是外部共同引擎檔案鎖，不能標為完整 Unreal build 成功；不重複等待／重建整個 target。後續使用既有 build_bridge.bat 收尾當前 bridge，另確認 built／staged SHA一致；不另加臨時 fallback 或改 engine link target。
 
 錯誤與操作診斷記於 E140／E141。OpenSpec 20/30 不變；三態 UE 繪製與完整 rebase 仍待實作。
 

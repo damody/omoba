@@ -2,7 +2,7 @@
 
 依使用者要求停止新增功能、整理截至2026-10-25 Asia/Taipei的 README。先完成已在執行的 minion-cadence 驗收及307檔獨立封存核對，再更新總覽；未新增真對局、重設quota、commit/push或維護omfx。
 
-README包含各系統實作、最新兵種節奏／公開射程／選取範圍與距離／NPC／支援策略增量、最新fresh九套Rust2163通過／0失敗／9既有ignored、四項native零測試warnings、UE5.8／backend／staging／離線plan、3496來源與307份證據、版本15/12/36、MVP33/44與11待驗父項、後續玩法與外部接受限制。修正舊D:\code路徑、過時協定版本與來源檔案、runtime-lua-content適用範圍，保留技術指南與歷史前端說明。
+README包含各系統實作、最新兵種節奏／公開射程／選取範圍與距離／NPC／支援策略增量、最新fresh九套Rust2163通過／0失敗／9既有ignored、四項native零測試warnings、UE5.8／backend／staging／離線plan、3496來源與307份證據、版本15/12/36、MVP33/44與11待驗父項、後續玩法與外部接受限制。修正舊clone 外的絕對路徑路徑、過時協定版本與來源檔案、runtime-lua-content適用範圍，保留技術指南與歷史前端說明。
 
 minion-cadence index SHA-256：6294d80f8e11295097933aa7c058e13b2a7bc8cb20bf4f1c1fcc11c84c25484d。各原始程序均已取得actual exit0並退休；第一次probe編譯失敗與來源副本保留於功能證據。
 

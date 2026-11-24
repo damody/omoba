@@ -11,7 +11,7 @@
 ## 當前功能確認
 
 - 固定 Lua readiness：10 個 endpoint/readiness、2 個 legacy owner、7 個 health decode 案例通過，共 19；共用 endpoint 的既有 12 案例仍通過。health 前後不只比 PID/port，也比 executable 與 process birth，拒絕同 PID 被重用；legacy owner 同樣核對 process lifetime。
-- restart Rust 單元測試 9/9 通過；實際從 omfue 工作目錄執行 `wait-mcp --project D:/code/omoba/omfue/om.uproject --mcp-timeout-seconds 1 --output json`，本專案無 live Editor 時回傳 `success=false`、結構化 `exit_code=6` 與 found 0／never fallback 診斷（程序非零 exit 1）。沒有啟動 Editor 或請求其他專案。
+- restart Rust 單元測試 9/9 通過；實際從 omfue 工作目錄執行 `wait-mcp --project <repo>/omfue/om.uproject --mcp-timeout-seconds 1 --output json`，本專案無 live Editor 時回傳 `success=false`、結構化 `exit_code=6` 與 found 0／never fallback 診斷（程序非零 exit 1）。沒有啟動 Editor 或請求其他專案。
 - `all_retained_cue_kinds_survive_real_tcp_reconnect_without_history_replay`：1 passed、0 failed；既有 `retained_cues_survive_watch_overwrite_and_ack_filter_already_prepared_frames`：1 passed、0 failed。Cargo 另顯示 binary filter 為 0 tests，不計成功案例。既有 td_rounds 三項 dead-code 警告仍存在。
 - 本輪未執行模擬場次、全套 Unreal 或完整遊戲驗收；未 commit/push、未修改 omfx 或共享引擎。
 

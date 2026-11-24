@@ -1,5 +1,5 @@
 -- 技能行為普查：A21 瑞龍院日秀（current 版；_old 不納入）
--- 原作根目錄：C:\nobu\history_nobu\game\dota_addons\nobu\scripts\ （commit f966720）
+-- 原作根目錄：<history_nobu>\game\dota_addons\nobu\scripts\ （commit f966720）
 -- 下文 path 皆相對於該 scripts\ 目錄。
 -- 技能欄（A21_2.txt:14-20）：A21W, A21E, A21R, magical_resistance（全英雄共用，不在本檔）, A21D, A21T, A21_precache（純預載）。
 -- 開場自動學習：heromap_autoskill A21 ["16"]="D" → A21D 出生即 1 級（vscripts/addon_game_mode.lua:366、vscripts/library/events/eventforpichero.lua:59-62）。

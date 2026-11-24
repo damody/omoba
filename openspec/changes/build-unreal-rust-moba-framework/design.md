@@ -236,7 +236,7 @@
 
 2026-10-05 Mana規則協商：JoinRequest14／15、TeamGameStart27／28追加獨立version1與full data hash；server MATCH_MANA_ENABLED預設false且限secure MOBA，一般與role-plan轉入mana_enabled。註冊前拒絕不支援／錯hash／非selective player，initial／rejoin bootstrap回覆實際啟用協商；legacy request保持zero。修正停用對局不發fact26。core1／server2／短60Hz base1成功；未做真實網路或UE驗收、不啟用實際launcher，20/30不變。詳見mana-agreement進度與E178。
 
-2026-10-05 通用Mana HUD：本人disclosed pool→schema2 Q10 raw→bridge範圍與身分檢查→C ABI12→共用UE payload／native MP文字與藍色法力條；legacy schema1只允許unsupported canonical zero。runtime新2與bridge3成功；UHT成功，但共享D:/UE5.8已有Skeletal引擎修改觸發NoEngineChanges，native C++未完成且不繞過版本／引擎閘門。一般規則協商與完整UI仍待，20/30不變。詳見mana-hud進度與E177。
+2026-10-05 通用Mana HUD：本人disclosed pool→schema2 Q10 raw→bridge範圍與身分檢查→C ABI12→共用UE payload／native MP文字與藍色法力條；legacy schema1只允許unsupported canonical zero。runtime新2與bridge3成功；UHT成功，但共享<UE_ROOT>已有Skeletal引擎修改觸發NoEngineChanges，native C++未完成且不繞過版本／引擎閘門。一般規則協商與完整UI仍待，20/30不變。詳見mana-hud進度與E177。
 
 2026-10-05 Mana生命週期：明確 `SingleLaneConfig::mana_enabled` 預設停用；正式上限使用 Lua base_mana＋每級成長，不沿用舊智力公式，開局檢查1–25級。出生／新身分復活滿池、升級只增容量，Lua mana_regen_per_second編譯常數與full data hash／compiled agreement／no hot reload接線；有效時間post-combat結算排除暖機／暫停／死亡／結束，沿CommittedMana安全投影。base3／core1／template規則測試與短60Hz雙隊24steps逐tickhash零repair；一般網路協商／Buff及script資源操作／Mana HUD仍待，不改20/30。詳見mana-lifecycle進度與E176。
 

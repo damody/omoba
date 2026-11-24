@@ -51,7 +51,7 @@ apply_patch編輯。禁止commit/push/rebase/reset/clean/restore/switchbranch/in
 
 # 第5批：通用執行預算與真正無進展診斷（新的限定任務）
 
-根目錄D:/code/omoba，讀AGENTS.md。本任務取代舊第4批。root HEAD c5211e8311cdca867841fcc1494899634b9d17b1，omb578f475f97520127d1cc7cc930e7d7786f1cea0f，omfue1e29a27c0f58ff798f82fa13f592a53a967f78ac。使用者要求通用解，自主修正計畫；主agent已停止舊job run-muw29l3a-g23f3i，tracked cancelled，未發現相關worker/test存活。既有dirty包括core bots.rs YieldBehind、base single_lane_match_tests.rs新fixture、omb moba_headless.rs診斷，全部保留，不修改Bot策略，不commit。
+根目錄<repo>，讀AGENTS.md。本任務取代舊第4批。root HEAD c5211e8311cdca867841fcc1494899634b9d17b1，omb578f475f97520127d1cc7cc930e7d7786f1cea0f，omfue1e29a27c0f58ff798f82fa13f592a53a967f78ac。使用者要求通用解，自主修正計畫；主agent已停止舊job run-muw29l3a-g23f3i，tracked cancelled，未發現相關worker/test存活。既有dirty包括core bots.rs YieldBehind、base single_lane_match_tests.rs新fixture、omb moba_headless.rs診斷，全部保留，不修改Bot策略，不commit。
 
 實際證據：omb/target/moba-headless-repair-seed1/attempt2.failure-samples.json、attempt3.failure-samples.json，顶層.samples，tick28800→32400仍退休塔，32400→36000基地HP下降；600秒逾時不等於已證明死局。不要重試退讓策略。主agent新決定：將操作預算明示，可診斷真正長時間目標無進展；不改遊戲規則或成功條件。
 

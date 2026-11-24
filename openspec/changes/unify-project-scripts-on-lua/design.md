@@ -1,6 +1,6 @@
 ## Context
 
-目前受版控工作流分散在 7 個 Batch、11 個 PowerShell、11 個 Python 與 1 個 shell 腳本。它們共同處理 Cargo freshness、artifact staging、跨程序啟停、UDP control、JSON evidence、角色工具與測試，但引用、錯誤語意及平台假設不一致。專案已提供 Lua 5.4.8：`D:\code\omoba\tools\lua\lua.exe`，且根目錄規範要求保留四個 `.bat` 入口。
+目前受版控工作流分散在 7 個 Batch、11 個 PowerShell、11 個 Python 與 1 個 shell 腳本。它們共同處理 Cargo freshness、artifact staging、跨程序啟停、UDP control、JSON evidence、角色工具與測試，但引用、錯誤語意及平台假設不一致。專案已提供 Lua 5.4.8：`<repo>\tools\lua\lua.exe`，且根目錄規範要求保留四個 `.bat` 入口。
 
 ## Goals / Non-Goals
 

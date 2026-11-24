@@ -1,5 +1,5 @@
 -- 技能行為普查：B11 菊姬（current 版；_old 不列入）
--- 來源：C:\nobu\history_nobu（commit f966720），路徑相對於 game/dota_addons/nobu/scripts/
+-- 來源：<history_nobu>（commit f966720），路徑相對於 game/dota_addons/nobu/scripts/
 -- 英雄技能欄（npc/B_Unified/B11_2.txt:13-21）：W=B11W、E=B11E、R=B11R、magical_resistance、F=B11F、T=B11T、D=B11D、B11_precache（純資產）
 -- 出生時自動學習：magical_resistance 與 B11D（library/events/eventforpichero.lua:53-61；heromap_autoskill B11 "16" = "D"，addon_game_mode.lua:393）
 -- 值以 KV＋腳本為準；說明文字（resource/addon_tchinese.txt 第 2535-2546 行）只作名稱參考。

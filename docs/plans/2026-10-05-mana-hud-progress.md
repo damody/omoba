@@ -22,7 +22,7 @@
 
 `tools/lua/lua.exe scripts/build_ue_moba.lua --build-only` 被共享引擎基線擋住。UBT 報 `FailedDueToEngineChange`：Engine unity makefile 已變更，要求覆寫 Engine DLL／lib 與各 plugin modules 等既有引擎產物。
 
-只讀 Git 確認 `D:/UE5.8/Engine/Source/Runtime/Engine` 有既有修改：`Private/Components/SkeletalMeshComponent.cpp`、`Private/SkeletalRender.cpp`、`Private/SkeletalRenderGPUSkin.cpp`。本批沒有修改／還原它們，也沒有移除 `-NoEngineChanges` 安全閘門。需先取得可用的引擎建置基線，才可完整編譯／載入 ABI 12 的 native module；不能把 UHT 或 Rust 成功算成 C++ 成功。
+只讀 Git 確認 `<UE_ROOT>/Engine/Source/Runtime/Engine` 有既有修改：`Private/Components/SkeletalMeshComponent.cpp`、`Private/SkeletalRender.cpp`、`Private/SkeletalRenderGPUSkin.cpp`。本批沒有修改／還原它們，也沒有移除 `-NoEngineChanges` 安全閘門。需先取得可用的引擎建置基線，才可完整編譯／載入 ABI 12 的 native module；不能把 UHT 或 Rust 成功算成 C++ 成功。
 
 建置前 Editor 71024 執行中；MCP 確認 dirty content／map packages 均空。restart stop 等待逾時後回報 `force_terminated=true`，不是正常退出。本批會恢復 Editor 開啟狀態，但舊 native module 與新 bridge 的 ABI 不符時必須保持拒絕啟動 runtime，不繞過檢查。所有操作錯誤另見 E177。
 

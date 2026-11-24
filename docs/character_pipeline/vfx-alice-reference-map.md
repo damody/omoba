@@ -1,6 +1,6 @@
 # ALICE_Old 特效盤點與 omoba 參考對照（2026-11-13）
 
-使用者指出，前幾輪的形狀修正（第 135～166 批）沒有參考 ALICE_Old 的特效，也沒有用 Dream 整理出來的 VFX 技能（`D:\ALICE_Old\.agents\skills\alice-vfx\SKILL.md`）。omoba 的生成特效目前全靠 `scripts/fx_gen/kit.lua` 自寫的形狀，加上 17 種 `gen_*` sprite 材質。這份文件盤點 ALICE_Old 全部特效，並替 omoba 每種形狀指定要抄的參考系統與材質。
+使用者指出，前幾輪的形狀修正（第 135～166 批）沒有參考 ALICE_Old 的特效，也沒有用 Dream 整理出來的 VFX 技能（`<ALICE_Old>\.agents\skills\alice-vfx\SKILL.md`）。omoba 的生成特效目前全靠 `scripts/fx_gen/kit.lua` 自寫的形狀，加上 17 種 `gen_*` sprite 材質。這份文件盤點 ALICE_Old 全部特效，並替 omoba 每種形狀指定要抄的參考系統與材質。
 
 盤點方式依子對話 C（alice-vfx 技能文件整理）的建議：不重建圖鑑，直接用現成資料。
 

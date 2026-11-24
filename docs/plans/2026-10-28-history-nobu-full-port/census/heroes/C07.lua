@@ -1,5 +1,5 @@
 -- 技能行為普查：C07 立花道雪（current 版，heromap_version["16"] = "WERDT"）
--- 原作：C:\nobu\history_nobu @ f966720；以下 path 皆相對於 game/dota_addons/nobu/scripts/
+-- 原作：<history_nobu> @ f966720；以下 path 皆相對於 game/dota_addons/nobu/scripts/
 -- 詞彙：docs/plans/2026-10-28-history-nobu-full-port/behavior-model-v0.md
 -- 槽位對照：原作 W/E/R/T → v0 Q/W/E/R；D → D；C07T2 是 T 期間才有等級的子技能，放在技能列第 4 格（Ability4），此處記為 F。
 -- 英雄共通：Ability7 magical_resistance（全英雄共用的魔抗池，非本英雄技能）、Ability8 C07_precache（只預載資源），不列入。

@@ -2,10 +2,10 @@
 
 ## 環境與可重跑指令
 
-- Unreal：`D:\UE5.8`，目標 `OmGameEditor Win64 Development`。
+- Unreal：`<UE_ROOT>`，目標 `OmGameEditor Win64 Development`。
 - 插件：BpGeneratorUltimate 預編譯版 2.0.6，descriptor 指定 UE 5.8.0。
 - 固定工具：Rust 1.95.0、`tools/lua/lua.exe`。
-- 完整建置與啟動：`tools/lua/lua.exe scripts/build_ue_moba.lua --full --ue-root D:\UE5.8`，成功。
+- 完整建置與啟動：`tools/lua/lua.exe scripts/build_ue_moba.lua --full --ue-root <UE_ROOT>`，成功。
 - MCP 工具探索：`tools/lua/lua.exe scripts/ue_mcp.lua --list`。
 - 最小驗收：`tools/lua/lua.exe scripts/ue_pie_smoke.lua`，成功。
 

@@ -14,7 +14,7 @@
 
 最新當前功能接受：`.ai-collab/playable-mvp-portrait-accepted-v1/summary.json`。RTS相機明確固定垂直戰鬥尺度，避免繼承MaintainX時極窄視窗看穿地平線；三種玩家axis／四比例／兩有效縮放共24組與兩map十二當次原圖已驗。普通建置13.38秒、153來源一致；fresh195 native全成功（12 warning保留）、full458操作／222 wire／157 stage／13筆游標觀察、69 Blueprint零compiler／load診斷且SHA／mtime不變、三PCM與全部清理成功。詳見`2026-10-18-camera-portrait-projection.md`；任務核對見`2026-10-18-mvp-functional-task-audit.md`，目前24／44，完整世界／語音與跨環境等20項仍待辦。無子代理、新權威對局或ACK。以下較早接受與進度保留歷史。
 
-Codex自行實作，不再使用Grok或其他子代理。Unreal位於`D:/UE5.8`，正式前端僅omfue；保留既有工作樹，不重設10/10權威對局額度。下列2026-10-12文字為歷史，不代表當前仍未接完。
+Codex自行實作，不再使用Grok或其他子代理。Unreal位於`<UE_ROOT>`，正式前端僅omfue；保留既有工作樹，不重設10/10權威對局額度。下列2026-10-12文字為歷史，不代表當前仍未接完。
 
 最新當前功能完整本機接受：`.ai-collab/playable-mvp-camera-coverage-accepted-v1/summary.json`。普通NoEngineChanges／local／NoUBA／nocache建置15.68秒；fresh195 native全成功（12 warning保留）、三份實際PCM、full458操作／222 wire／157 stage及13筆實際游標觀察、69 Blueprint零compiler error／warning／load failure。153來源前後一致，69資產SHA／mtime不變，editor／publisher／profile／listener均清理。兩張正式compiled地圖十二張角落／普通戰鬥／出生renderer原圖已逐張檢視；不是新權威對局或ACK。
 
@@ -229,7 +229,7 @@ Owned ECS pool 四個功能測試PASS。正式 release server／moba-config、cl
 
 最新正式 NoEngineChanges 建置12.71秒與兩個 stage SHA PASS。兩項當前功能回歸2/2、zero errors/warnings：舊位置／縮放、跨 package import 同一物件、linker/native flags、SCS區分／visibility、frame→tick插值均通過。先前 export 改名造成外部 import 失敗與 guard 導致資料落到舊 component 的真失敗證據仍保留。
 
-最後完整本機入口 `ue_local_acceptance.lua --ue-root D:/UE5.8 --run-id machine-native-final-v1` 實際 exit0／summary success=true：71 exact native names 全部Success（64無warning＋7有warning、13warnings、failed0／notRun0），69 exact既有Blueprint資產 compiler errors0／warnings0／failed loads0，兩個commandlet exit0。證據在 `omfue/Saved/Automation/LocalAcceptance/machine-native-final-v1`；報告 auditor26案例PASS，不以空測試或程序exit0冒稱PASS。
+最後完整本機入口 `ue_local_acceptance.lua --ue-root <UE_ROOT> --run-id machine-native-final-v1` 實際 exit0／summary success=true：71 exact native names 全部Success（64無warning＋7有warning、13warnings、failed0／notRun0），69 exact既有Blueprint資產 compiler errors0／warnings0／failed loads0，兩個commandlet exit0。證據在 `omfue/Saved/Automation/LocalAcceptance/machine-native-final-v1`；報告 auditor26案例PASS，不以空測試或程序exit0冒稱PASS。
 
 当前序列化功能接受，整體計畫仍27/31：vendor authenticated telemetry／protected live、原真人R capture replay、full same-PIE、固定十二效能與真雙機LAN仍欠成功證據。新對局0、原batch8/10，沒有reset／commit／push。Fast工作與取消成本記於review/state；錯誤及防重犯见E352與 `2026-10-07-native-acceptance-progress.md`。下方較早結果為歷史。
 
@@ -261,8 +261,8 @@ Grok工作已完成並獨立審查，最新 Blueprint bootstrap job1897秒／USD
 
 使用者已明確恢復工作：拉最新版、放棄本地舊修改，使用 Grok Build 接續，問題由 primary 自行決定、要求通用解並記錄錯誤。以下原機「暫停／只整理」是歷史 checkpoint，不是本輪停止開發的指示。
 
-- 實際工作目錄 `D:\omoba`；主庫 `master=c7c653b3` 已 fast-forward，所有正式子模組（含 Unreal 與 BpGeneratorUltimate）依 gitlink 完整同步。使用者要求放棄的兩筆模板數值修改與本次保存 stash 已移除；既有未追蹤 `graphify-out/` 保留。
-- 引擎按使用者指定使用 `D:\UE5.8`，來源版本 5.8.4；初始沒有可用 Editor 二進位。已改官方 `OmGameEditor` 專案 target 首次建置；初次正式 Lua graph 為4046 actions，固定最多2個並行 compiler，後續快取保留與 graph 重載進度見上方。原獨立 Editor all-modules 建置已停止並保留 objects，不移植舊產物或修改 manifest。
+- 實際工作目錄 `<repo>`；主庫 `master=c7c653b3` 已 fast-forward，所有正式子模組（含 Unreal 與 BpGeneratorUltimate）依 gitlink 完整同步。使用者要求放棄的兩筆模板數值修改與本次保存 stash 已移除；既有未追蹤 `graphify-out/` 保留。
+- 引擎按使用者指定使用 `<UE_ROOT>`，來源版本 5.8.4；初始沒有可用 Editor 二進位。已改官方 `OmGameEditor` 專案 target 首次建置；初次正式 Lua graph 為4046 actions，固定最多2個並行 compiler，後續快取保留與 graph 重載進度見上方。原獨立 Editor all-modules 建置已停止並保留 objects，不移植舊產物或修改 manifest。
 - Rust 1.95.0 已安裝；Lua host、restart、debug／release script DLL、release backend/config、release client runtime、debug bridge/codegen 已實際建置成功。bridge 與 script DLL 所有正式 debug copies SHA-256 一致；這只證明 stage，一律不冒稱 UE／對局通過。
 - 固定 Lua runtime、bootstrap、repo root 與四個 launcher 已移除舊機絕對路徑；搬移至含空白 clone 的五種真子程序測試、Lua module、launcher smoke／PID 與四技能 headless 回歸通過。四技能測試仍未重現原真人 R RErr。
 - source engine 初始化入口已加入 `--bootstrap-engine [--max-parallel-actions 1..64]`；缺 source／Build.bat 或 installed engine 時先拒絕，verify-only 保持唯讀。已有 Editor 時仍走原 `NoEngineChanges` 路徑。source Editor 所需 ShaderCompileWorker 也列入正式初始化步驟；CLI／admission 與唯讀 stage gate 測試通過，完整 UE build及正常stage已完成。
@@ -279,28 +279,28 @@ Grok工作已完成並獨立審查，最新 Blueprint bootstrap job1897秒／USD
 
 ## 新電腦取得原始碼
 
-clone 路徑可自行選擇（本機 `D:\omoba`）；固定 Lua 工具鏈與 bootstrap 由實際來源位置解析，不依賴原機 `D:\code\omoba`。先安裝Git與Rust工具鏈、Unreal及所需Visual Studio C++／Windows SDK；Rust版本固定1.95.0，host與script DLL必須一致。Lua固定工具鏈已入Git，不另加PowerShell／Python fallback。Grok帳號／CLI與登入由新機器自行設定，不透過Git複製憑證。
+clone 路徑可自行選擇（本機 `<repo>`）；固定 Lua 工具鏈與 bootstrap 由實際來源位置解析，不依賴原機 `<repo>`。先安裝Git與Rust工具鏈、Unreal及所需Visual Studio C++／Windows SDK；Rust版本固定1.95.0，host與script DLL必須一致。Lua固定工具鏈已入Git，不另加PowerShell／Python fallback。Grok帳號／CLI與登入由新機器自行設定，不透過Git複製憑證。
 
 ```bat
-git clone --recurse-submodules https://github.com/damody/omoba.git D:\omoba
-cd /d D:\omoba
+git clone --recurse-submodules https://github.com/damody/omoba.git <repo>
+cd /d <repo>
 git submodule status
 rustup show active-toolchain
 ```
 
 若是既有clone：先確認沒有未保存變更，再git pull --ff-only，接著git submodule sync --recursive與git submodule update --init --recursive。不要用reset --hard。omfx只是歷史submodule，不編譯／不維護。omfue是唯一正式前端，BpGeneratorUltimate在其Plugins內。
 
-不要搬舊機器Binaries、Intermediate、Saved、target、DLL或Unreal BuildId；新機器完整重建。Unreal本機EngineAssociation GUID可能不同，使用明確--ue-root指向實際引擎（原機D:\UE5.8），不要手改manifest偽造相容。
+不要搬舊機器Binaries、Intermediate、Saved、target、DLL或Unreal BuildId；新機器完整重建。Unreal本機EngineAssociation GUID可能不同，使用明確--ue-root指向實際引擎（原機<UE_ROOT>），不要手改manifest偽造相容。
 
 ```bat
-tools\lua\lua.exe scripts\build_ue_moba.lua --build-only --ue-root D:\UE5.8
+tools\lua\lua.exe scripts\build_ue_moba.lua --build-only --ue-root <UE_ROOT>
 tools\lua\lua.exe scripts\run_moba_pie_ue.lua --help
 ```
 
 首次 source engine 尚無 `UnrealEditor.exe` 時，明確使用下列初始化入口；之後仍用上面的正常建置入口。初始化不開對局，也不放寬一般建置的 `NoEngineChanges` gate。
 
 ```bat
-tools\lua\lua.exe scripts\build_ue_moba.lua --build-only --ue-root D:\UE5.8 --bootstrap-engine --max-parallel-actions 2
+tools\lua\lua.exe scripts\build_ue_moba.lua --build-only --ue-root <UE_ROOT> --bootstrap-engine --max-parallel-actions 2
 ```
 
 build入口建置restart、編譯並部署script DLL／bridge與OmGame；不是正式release後端/runtime的完整建置證明。恢復對局前依正式launcher／stage契約補齊其release產物；--no-build只允許已有一致產物，不能在乾淨clone直接當作初始化。首次重建／MCP連線應先做，最後才進入新場次。

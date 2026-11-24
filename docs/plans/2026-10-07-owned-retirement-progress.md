@@ -34,7 +34,7 @@ Successful queries still take the zero-duration path only. `inspect_owned`, `sto
 `cargo build --manifest-path tools/lua-host/Cargo.toml`
 
 - `Finished dev profile [unoptimized + debuginfo] target(s) in 7.74s`
-- `D:\omoba\tools\lua-host\target\debug\omoba-lua-host.exe`, length 2241024, last write 2026/10/7 16:45:29
+- `<repo>\tools\lua-host\target\debug\omoba-lua-host.exe`, length 2241024, last write 2026/10/7 16:45:29
 
 ## Left for primary review
 
@@ -44,4 +44,4 @@ No selection-fixture rerun, no Unreal Editor or game build, and no commit. The 1
 
 Grok 4.7 Fast job `run-muxuxdyh-15vd2j`, thread `421a994b-811d-4517-8762-1d3c20736b90`, completed 352s / 12 calls / USD0.44945552. Primary inspected the source diff and independently ran the native regression: 9 passed, 0 failed, 1.03s; delayed signal 252ms, live query failure 1006ms, successful identity 0ms. `process_owned_wait_test.lua` passed 10/10; `process_identity_live_test.lua --run-owned-fixture` passed exact-token rejection and owned-child cleanup. Diff whitespace check passed. Real Unreal selection-only v2 is being checked separately; these tests alone do not accept the full selection fixture.
 
-Final actual acceptance: `ue_selection_startup_validation.lua --output target/role-ue-runs/machine-selection-startup-budget-v2 --ue-root D:/UE5.8 --graphics d3d12 --profile release --editor-ready-timeout-seconds 3600 --selection-timeout-seconds 3600` exited 0. Report success=true, cleanup_verified=true, elapsed150453ms, three native selection callbacks, original renderer retired. Zero authority matches. Source contract and actual current feature accepted; no claim that the 1000ms wait was exercised in this successful run, nor that full natural match/LAN/performance passed.
+Final actual acceptance: `ue_selection_startup_validation.lua --output target/role-ue-runs/machine-selection-startup-budget-v2 --ue-root <UE_ROOT> --graphics d3d12 --profile release --editor-ready-timeout-seconds 3600 --selection-timeout-seconds 3600` exited 0. Report success=true, cleanup_verified=true, elapsed150453ms, three native selection callbacks, original renderer retired. Zero authority matches. Source contract and actual current feature accepted; no claim that the 1000ms wait was exercised in this successful run, nor that full natural match/LAN/performance passed.

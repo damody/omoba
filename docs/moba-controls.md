@@ -14,7 +14,7 @@
 
 ## 啟動與離場
 
-從 clone 根目錄執行 `run_ue.bat --moba`，會沿正式 MOBA 流程建置、檢查內容並開啟選角；預設是一位真人與伺服器 Bot。引擎位於 `D:/UE5.8` 時會自動找到，也可執行 `run_ue.bat --moba --interactive-selection --ue-root D:/UE5.8` 明確指定。已完成建置時可加 `--no-build`，缺少或過期產物會明確失敗，不切換其他 profile。進階配方、多位真人與 LAN 用法見 `run_ue.bat --moba --help`。
+從 clone 根目錄執行 `run_ue.bat --moba`，會沿正式 MOBA 流程建置、檢查內容並開啟選角；預設是一位真人與伺服器 Bot。引擎位於 `<UE_ROOT>` 時會自動找到，也可執行 `run_ue.bat --moba --interactive-selection --ue-root <UE_ROOT>` 明確指定。已完成建置時可加 `--no-build`，缺少或過期產物會明確失敗，不切換其他 profile。進階配方、多位真人與 LAN 用法見 `run_ue.bat --moba --help`。
 
 `run_ue.bat --help` 不啟動引擎或對局。無參數的 `run_ue.bat` 仍是既有 TD；也可用 `--td` 明確選 TD。
 

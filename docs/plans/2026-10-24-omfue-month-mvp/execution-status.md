@@ -3326,7 +3326,7 @@ P1 #8～#10 ✓（session-ward，2026-10-27）：
     - p1-asai-murakami-2：PASS；b08_endless_fang 是 16 級大招，10 分鐘內到不了，判 NOT_REACHABLE。
     - p1-oichi-omatsu-2：oichi 五招與 omatsu rapid_cooling 都 PASS，mismatch 0。唯一失敗是 omatsu 的 a34_frost_bolt：autopilot 整局只嘗試施放一次，與能力本身無關。重跑 p1-oichi-omatsu-3：比賽自然結束，PASS 9/9（含 frost_bolt），mismatch 0。
   - capability-registry 的 ally_area_query 備註已更新（法力回復已支援）。
-技能特效 doing（session-ward，使用者原話：「參考 D:\omoba\ref\vfx_mcp 來製作角色的技能特效」）：
+技能特效 doing（session-ward，使用者原話：「參考 <repo>\ref\vfx_mcp 來製作角色的技能特效」）：
   資產端 BLOCKED（E101）：
     - omfue 的 UECP 外掛沒有啟用授權，每次開 editor 只能寫入 6 次，需要使用者啟用。
     - ref/vfx_mcp/Tools/uecp.py 已補上 2.x 相容層：port 9877、扁平工具、create_asset／ParticleMaterial、唯讀 handshake。
@@ -3353,7 +3353,7 @@ rejoin（J1 延伸）✓ split44-rejoin（build-38，含 E077，wan-80-20-loss1 
 接續時的狀態：
 - 商店改版（LoL 參考圖：建議／全部道具／道具組合分頁、分類圖示、初始／基礎／史詩／傳說分組、合成樹、佇列、出售與復原）：子 agent 在 23:30 中途被停止，OmCommandBarWidget.cpp 等檔案可能停在改到一半的狀態。接續前先跑 build_ue_moba --build-only；不能編譯就檢查 git diff 並收尾。log 在 target/mvp-a3/shop-v3-*。
 - 載入畫面（10 張英雄卡、直式立繪、玩家名、召喚師技能、進度、版本）：子 agent 也在中途被停止，log 在 target/mvp-a3/loading-*。直式立繪的生成進度未知。
-- 技能特效：VFX runtime 已編譯（nullrhi 全量 Om. 302/302）；8 位英雄的 VFXSpecs 草稿（63 份）與 9 張 Grok 原圖已完成。特效資產等使用者啟用 UECP 授權（BpGeneratorUltimate_1.7.3 的 BuildId 與 D:/UE5.8 不同，需要重新編譯或換回 2.0.6）。RHI 有 10 項失敗，因為使用者的編輯器蓋住了測試視窗，需要重跑。
+- 技能特效：VFX runtime 已編譯（nullrhi 全量 Om. 302/302）；8 位英雄的 VFXSpecs 草稿（63 份）與 9 張 Grok 原圖已完成。特效資產等使用者啟用 UECP 授權（BpGeneratorUltimate_1.7.3 的 BuildId 與 <UE_ROOT> 不同，需要重新編譯或換回 2.0.6）。RHI 有 10 項失敗，因為使用者的編輯器蓋住了測試視窗，需要重跑。
 - spotlight 錄影：OmSpotlight 已編譯，測試通過；saika 樣板還沒錄（等編輯器關閉後先 build 再 --no-build 錄）。ffmpeg 在 target/tools/ffmpeg。
 - 建置規則：一律用 build_ue_moba（有 E106 的 repo 建置鎖）；外掛依 .uplugin 尋找（E104）。
 - 停電前 crontab 的 5／10 分鐘例行檢查已取消；接續時再重建。
@@ -3548,7 +3548,7 @@ match_status（MCP）實機可用：主堡血量、每位英雄的 KDA、血量�
 ## 2026-10-25（A5 accepted：第一次 Windows 打包）
 
 ```text
-命令：tools\lua\lua.exe scripts\package_ue_moba.lua --ue-root D:/UE5.8 --output target/ue-package/a5-first → exit 0
+命令：tools\lua\lua.exe scripts\package_ue_moba.lua --ue-root <UE_ROOT> --output target/ue-package/a5-first → exit 0
 結果：BuildCookRun Development／Win64，cook 時 0 error、4 warning；archive 3.3 GB、50 個檔案。
   必要角色都在：Windows/OmGame.exe、om/Plugins/OmRuntime/Binaries/Win64/om_bridge.dll、base_content.dll、
   om/Content/Paks/om-Windows.pak。target/ue-package/a5-first/package-report.json 記錄了每個檔案的 SHA-256。
@@ -3638,7 +3638,7 @@ split7（2 個 autopilot＋8 Bot）在 58 分鐘時由主 session 停止，沒�
     同機 B＋C＋C 兩邊不可能同時通過。stale copy 仍會拒絕。測試加在 scripts/test_moba_server_build.lua（5 groups passed）。
 命令：
   - cargo build omobab／moba-config／client-runtime（release、compiled-content-only）→ 0
-  - tools\lua\lua.exe scripts\build_ue_moba.lua --ue-root D:/UE5.8 --build-only → 0
+  - tools\lua\lua.exe scripts\build_ue_moba.lua --ue-root <UE_ROOT> --build-only → 0
     （base_content d4ce83d1…、om_bridge 2329e489…）
   - scripts/tests/role_config_command_integration_test.lua → 0（3 groups）
   - cargo test omoba-core --lib production_guards → 0（13 passed；驗證 remove-omfx-include-str session 的改動）
@@ -3673,7 +3673,7 @@ repo HEAD／本次修改：
   - tools\lua\lua.exe scripts\tests\moba_role_launch_host_split_test.lua → 0
   - tools\lua\lua.exe scripts\tests\moba_host_budget_test.lua → 0（968 allocations）
   - tools\lua\lua.exe scripts\tests\moba_headless_batch_test.lua → 0（11 tests）
-  - 工具：rustc 1.95.0、cargo 1.95.0、UE 在 D:\UE5.8
+  - 工具：rustc 1.95.0、cargo 1.95.0、UE 在 <UE_ROOT>
 L1／L2／L3／L4 證據（fresh／沿用／未執行）：
   - L1 fresh：上列 Lua 測試。
   - L1 沿用：Rust／UE 建置基準沿用 2026-10-25-minion-cadence（2,163 passed／0 failed／9 ignored）。

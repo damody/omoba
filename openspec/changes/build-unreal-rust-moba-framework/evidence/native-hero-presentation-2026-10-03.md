@@ -10,7 +10,7 @@ Lua render／ue.native_visual → Rust codegen → generated native C++ construc
 
 | 指令 | 結果 |
 | --- | --- |
-| `tools\lua\lua.exe scripts\build_ue_moba.lua --full --ue-root D:\UE5.8` | exit 0，DLL staging、OmGameEditor 編譯與 MCP ready；本次 Editor PID 57700 |
+| `tools\lua\lua.exe scripts\build_ue_moba.lua --full --ue-root <UE_ROOT>` | exit 0，DLL staging、OmGameEditor 編譯與 MCP ready；本次 Editor PID 57700 |
 | `cargo test --manifest-path omfue/codegen/Cargo.toml` | 22/22，完整 object path、clip、非法引用、原生軸向與 Lua override |
 | `tools\lua\lua.exe scripts\ue_native_visual_smoke.lua` | 同一 Editor 連續兩輪，每輪 4/4 passed、零 error，非 skipped／not-run |
 | `tools\lua\lua.exe scripts\ue_pie_smoke.lua` | 9 步序列、兩個屬性斷言 PASS，native_mesh_rendered=true，截圖後自行停止 PIE |

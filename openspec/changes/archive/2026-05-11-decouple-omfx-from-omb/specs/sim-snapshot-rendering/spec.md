@@ -15,7 +15,7 @@ snapshot entity data SHALL 包含 optional hero extension data、optional tower 
 
 #### Scenario: omoba-sim determinism tests 通過
 
-- **WHEN** 執行 `cargo test --manifest-path D:/omoba/omoba-sim/Cargo.toml --no-default-features`
+- **WHEN** 執行 `cargo test --manifest-path <repo>/omoba-sim/Cargo.toml --no-default-features`
 - **THEN** omoba-sim determinism test suite 通過，包含 pin-hash tests
 
 #### Scenario: `Outcome::EntityRemoved` 在同 tick boundary delete

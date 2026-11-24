@@ -10,7 +10,7 @@
 
 ## 當前確認
 
-從 omfue 工作目錄執行 restart status 回 success、matching_editors=0、UE root D:/UE5.8。Grok 委派 3m59s 未產生差異，primary 取消；follower cancelled、三個 tracked PID 為 null 且原 agent／bridge 不存在後，primary 才接手三個 Unreal 檔案。stop 的 exit128（bridge 已不存在）不是唯一退出證據。成本／API時間／停滯根因未知，不算 Grok 成功交付。
+從 omfue 工作目錄執行 restart status 回 success、matching_editors=0、UE root <UE_ROOT>。Grok 委派 3m59s 未產生差異，primary 取消；follower cancelled、三個 tracked PID 為 null 且原 agent／bridge 不存在後，primary 才接手三個 Unreal 檔案。stop 的 exit128（bridge 已不存在）不是唯一退出證據。成本／API時間／停滯根因未知，不算 Grok 成功交付。
 
 Primary 實作 EndPlay 自有 listener／selection service／三個 widget 清理、ending input guard、Tick／CreateOmHud／rebind 防重建；另一 controller 和共享 runtime 不受影響。新原生 `Om.Runtime.ControllerOwnedHudLifetime` 斷言亦加入既有固定 Lua scoped／full runner 清單，不另建驗收入口。
 

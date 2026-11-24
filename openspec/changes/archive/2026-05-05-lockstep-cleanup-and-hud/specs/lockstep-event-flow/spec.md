@@ -39,7 +39,7 @@ omb 端 ECS tick / handler 系統 SHALL 不得對下列 `TypedOutbound` variant 
 
 #### Scenario: omb lib tests 全綠
 
-- **WHEN** 跑 `cargo test --manifest-path D:/omoba/omb/Cargo.toml -p omobab --lib`
+- **WHEN** 跑 `cargo test --manifest-path <repo>/omb/Cargo.toml -p omobab --lib`
 - **THEN** 145 個 lib test 全綠
 
 ### Requirement: 保留的 HUD broadcast 白名單
@@ -89,7 +89,7 @@ omb 端 SHALL 保留下列 broadcast emit，因為它們屬於玩家操作的 ac
 
 #### Scenario: process_outcomes 是唯一 delete sink
 
-- **WHEN** 跑 `cargo test --manifest-path D:/omoba/omb/Cargo.toml -p omobab --test delete_entity_outcome_only`
+- **WHEN** 跑 `cargo test --manifest-path <repo>/omb/Cargo.toml -p omobab --test delete_entity_outcome_only`
 - **THEN** test 通過 — `omb/src/` 內所有 `.rs` 檔（除 `comp/game_processor.rs` 的 process_outcomes 之外）grep 不到 `entities().delete(` 或 `.delete_entity(` 呼叫
 
 ### Requirement: 爆炸 VFX 走 `Outcome::Explosion` + drainable resource（現況確認）

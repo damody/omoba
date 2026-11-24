@@ -22,7 +22,7 @@ gate 與原 11 主項的變化：G3：H02 可以建置；實機驗收後才計�
 失敗、原因、尚未修的風險：見「風險」
 下一個工作 ID：H03（阿松）package 已寫完；三招被 G-1／G-4 擋住，見 H03 章節
 人工／硬體需求與是否已取得：無
-owned process／資源清理結果：只跑 cargo（CARGO_TARGET_DIR=D:\omoba\target\session-h02\cargo、cargo-real）；沒有啟動 UE、server 或對局
+owned process／資源清理結果：只跑 cargo（CARGO_TARGET_DIR=<repo>\target\session-h02\cargo、cargo-real）；沒有啟動 UE、server 或對局
 ```
 
 ### H02 檔案

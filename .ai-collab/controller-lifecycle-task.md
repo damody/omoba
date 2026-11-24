@@ -1,6 +1,6 @@
 # Implement native Unreal Controller teardown
 
-Use Grok Build as bounded implementation worker. Repo D:/code/omoba. Preserve existing dirty files. Read AGENTS.md using bounded terminal reads; do not use MCP/read_file tools or initialize unrelated Editor tools. No credentials, install, publishing, commit/push/reset/rebase/clean/restore, branch switch, deletion, game launches or system/security operations. Report blockers to primary, not user. Formal frontend only omfue; Lua is build/workflow, never gameplay runtime VM. Primary owns docs, integration/review/build. You may edit ONLY:
+Use Grok Build as bounded implementation worker. Repo <repo>. Preserve existing dirty files. Read AGENTS.md using bounded terminal reads; do not use MCP/read_file tools or initialize unrelated Editor tools. No credentials, install, publishing, commit/push/reset/rebase/clean/restore, branch switch, deletion, game launches or system/security operations. Report blockers to primary, not user. Formal frontend only omfue; Lua is build/workflow, never gameplay runtime VM. Primary owns docs, integration/review/build. You may edit ONLY:
 - omfue/Plugins/OmRuntime/Source/OmRuntime/Public/OmPlayerController.h
 - omfue/Plugins/OmRuntime/Source/OmRuntime/Private/OmPlayerController.cpp
 - omfue/Plugins/OmRuntime/Source/OmEditor/Private/OmEditorAutomationTests.cpp (one scoped native test)

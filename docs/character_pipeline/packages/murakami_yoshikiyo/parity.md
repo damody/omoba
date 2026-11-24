@@ -1,6 +1,6 @@
 # 村上義清（B29，current）原作對照與移植結果
 
-原作：`D:\omoba\target\source\history_nobu`（`damody/history_nobu@f966720`）。以下 `S/` 代表 `game/dota_addons/nobu/scripts/`。
+原作：`<repo>\target\source\history_nobu`（`damody/history_nobu@f966720`）。以下 `S/` 代表 `game/dota_addons/nobu/scripts/`。
 
 | 類別 | 檔案:行 | 內容 |
 |---|---|---|

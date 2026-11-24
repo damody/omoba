@@ -30,7 +30,7 @@ pub struct SimWorldSnapshot {
 
 #### Scenario: omoba-sim determinism tests 全綠
 
-- **WHEN** 跑 `cargo test --manifest-path D:/omoba/omoba-sim/Cargo.toml --no-default-features`
+- **WHEN** 跑 `cargo test --manifest-path <repo>/omoba-sim/Cargo.toml --no-default-features`
 - **THEN** 69 個 test 全綠（含 8 個 determinism pin hash）
 - **AND** 加 `Outcome::EntityRemoved` variant **不**影響 8 個 pin（pin 對象是 Fixed64 / trig / RNG / bincode wire byte-level，與 omobab Outcome enum 無關 — omoba-sim 不依賴 omobab）
 

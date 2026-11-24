@@ -6,7 +6,7 @@
 
 #### Scenario: omfx does not depend on backend crate or cargo
 
-- **WHEN** 搜尋 `D:/omoba/omfx/game/Cargo.toml` 與 `D:/omoba/omfx/game/src/**/*.rs`
+- **WHEN** 搜尋 `<repo>/omfx/game/Cargo.toml` 與 `<repo>/omfx/game/src/**/*.rs`
 - **THEN** 找不到 `omobab =` dependency declaration
 - **AND** 找不到 `omobab::` source reference
 - **AND** 找不到用來從 `omfx` 啟動 `cargo run` 或 `cargo build` 的 backend startup path

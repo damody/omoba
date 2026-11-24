@@ -26,9 +26,9 @@
 所有入口使用固定 Lua，不新增根目錄 bat 或 PowerShell fallback：
 
 ```text
-D:\code\omoba\tools\lua\lua.exe scripts\run_moba_runtime_smoke.lua
-D:\code\omoba\tools\lua\lua.exe scripts\run_moba_headless.lua --profile 120
-D:\code\omoba\tools\lua\lua.exe scripts\run_2player_ue.lua --single-lane
+<repo>\tools\lua\lua.exe scripts\run_moba_runtime_smoke.lua
+<repo>\tools\lua\lua.exe scripts\run_moba_headless.lua --profile 120
+<repo>\tools\lua\lua.exe scripts\run_2player_ue.lua --single-lane
 ```
 
 最後一個入口已接入本次獨立 server 配置；沒有 --single-lane 時維持原 FOG／Story 流程。它不是已通過完整 Unreal 對局的宣告。
@@ -38,7 +38,7 @@ OpenSpec 維持 17/30；4.1／4.4 仍需四技能／死亡重生／終局在正�
 ## 最新重建／重播
 
 - 固定 Lua `run_moba_headless.lua --profile 120` 在最終碼 exit 0；實際 release script DLL，seed 1，15324 ticks／16 波／909 combat facts，四槽施放 [13,13,2,8]，死亡 [7,3]、重生 [7,2]，side 0（wire team 1）勝，game.end 一次，15324 ticks 全部 replay 一致。
-- 固定 Lua `build_ue_moba.lua --full --ue-root D:/UE5.8` exit 0：生成 11 檔／13 Lua inputs、content hash de9c7fcfc98d6479，OmGameEditor 編譯成功。bridge staged SHA-256 `d5a78c82185905b61c692b7a4945c2152c30073818583a7df989cd9ca6733e38` 一致。
+- 固定 Lua `build_ue_moba.lua --full --ue-root <UE_ROOT>` exit 0：生成 11 檔／13 Lua inputs、content hash de9c7fcfc98d6479，OmGameEditor 編譯成功。bridge staged SHA-256 `d5a78c82185905b61c692b7a4945c2152c30073818583a7df989cd9ca6733e38` 一致。
 - 專案 restart 只關閉符合 omfue/om.uproject 的舊 Editor PID 68560；正常關閉逾時後工具完成該 PID tree 的 force close，不終止其他專案 Editor。新 Editor PID 20264；BpGeneratorUltimate HTTP MCP 30000 ready。
 - 同一 Editor 兩輪原生／Blueprint 相容性測試各 7/7 passed；PIE native／remembered ghost／截圖／停止清理 smoke success=true。報告位於 `omfue/Saved/McpAutomation/NativeVisual/report.json` 和 `omfue/Saved/McpAutomation/pie-smoke-report.json`。
 - 正式单路五程序入口：`interactive-ue-1791026989/unreal-ipc-smoke-report.json` success=true、gameplay_mode=single_lane。雙 UE 各觀察 15 個 presentation frames、own-only 起始視野與實際 rendered movement；consumed snapshot sequence 1105／1545，雙隊 safe tick 5321。UE 自行發出移動，不由 test runtime 代送。

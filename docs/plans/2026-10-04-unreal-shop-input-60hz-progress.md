@@ -35,8 +35,8 @@
 既有保存證據可重新核對（不啟動遊戲、不提交交易）：
 
 ```bat
-D:\code\omoba\tools\lua\lua.exe scripts\verify_ue_shop_run.lua interactive-ue-1791053894
-D:\code\omoba\tools\lua\lua.exe scripts\tests\ue_shop_observation_test.lua
+<repo>\tools\lua\lua.exe scripts\verify_ue_shop_run.lua interactive-ue-1791053894
+<repo>\tools\lua\lua.exe scripts\tests\ue_shop_observation_test.lua
 ```
 
 60Hz 正式輸入／權威交易／Unreal 呈現串接已通過；這不是硬即時每tick deadline／長時間效能基線的證明。debug backlog 根因、物理滑鼠點擊、完整選角／小地圖／計分板 UI、跨 runtime pending 持久化仍未封關。120Hz 依使用者要求延後，OpenSpec 整體保持17/30，不勾選完整4.1／6.2。

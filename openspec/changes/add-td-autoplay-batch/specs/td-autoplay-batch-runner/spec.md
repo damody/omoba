@@ -30,7 +30,7 @@ Lua 入口 SHALL 將 autoplay 測試的 exit code 傳回呼叫端，且 MUST NOT
 - **THEN** Lua 入口保留 Cargo 錯誤輸出與既有 failure report，並回傳相同的非零 exit code
 
 ### Requirement: Lua 入口符合 repository runtime 與產物規範
-Lua 入口 MUST 由 `D:\code\omoba\tools\lua\lua.exe` 執行，不得使用其他 script runtime fallback，且 SHALL 僅在已忽略的建置或測試目錄產生 DLL、`target/`、log 或 failure report。
+Lua 入口 MUST 由 `<repo>\tools\lua\lua.exe` 執行，不得使用其他 script runtime fallback，且 SHALL 僅在已忽略的建置或測試目錄產生 DLL、`target/`、log 或 failure report。
 
 #### Scenario: 檢查版本控制內容
 - **WHEN** Lua 入口執行完成並檢查 Git 狀態

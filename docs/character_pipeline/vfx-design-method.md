@@ -189,7 +189,7 @@
 
 1. **三方並排比對。**
    - 舊版、新版、ALICE 參考並排，只看彩色畫面。舊版取這批之前最後一次的錄影。
-   - ALICE 參考用型錄 `D:\ALICE_Old\Saved\VFXCatalog\strips*` 的三格時間序列，挑亮部像素最多的那一版。早期 `shots2` 的單張大多是黑的。
+   - ALICE 參考用型錄 `<ALICE_Old>\Saved\VFXCatalog\strips*` 的三格時間序列，挑亮部像素最多的那一版。早期 `shots2` 的單張大多是黑的。
    - 每個 cue 要選一個「在型錄裡看得清楚」的參考，先排成一張圖用眼睛挑。
 2. **放大截圖。** 1080p 原尺寸裁切命中瞬間的區域，看得出方塊或糊邊就不通過。
 3. **示範影片：一招一段（2026-11-14 使用者要求「一招只錄一個影片」）。**
@@ -368,7 +368,7 @@
 | 母材質 | `omfue/DShader/Omoba/VFX/Fx/M_OmFxSprite.dss`（不是 live 輸入，走 `dream_assets ensure`） |
 | 圖片匯入 | `scripts/fx_family.lua` 的 IMAGES、`omfue/SourceArt/CueReferences/` |
 | 示範影片與比對圖 | `docs/acceptance/2026-11-13-vfx-redesign/<角色>/` |
-| ALICE 參考 | `D:\ALICE_Old\DFX\Decompiled\Game\**.dfs`、`docs/character_pipeline/vfx-alice-reference-map.md`、`D:\ALICE_Old\.agents\skills\alice-vfx\SKILL.md` 的「通則」 |
+| ALICE 參考 | `<ALICE_Old>\DFX\Decompiled\Game\**.dfs`、`docs/character_pipeline/vfx-alice-reference-map.md`、`<ALICE_Old>\.agents\skills\alice-vfx\SKILL.md` 的「通則」 |
 
 ## 9. 修訂紀錄
 

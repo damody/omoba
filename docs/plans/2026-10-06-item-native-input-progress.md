@@ -13,7 +13,7 @@
 - OmPlayerController 六個唯一一般數字鍵 binding，通用 UseOwnedItemSlot；WorldBridge SubmitOwnedItemUse／OwnedItemState；純 BuildItemUseInput 可局部檢查准入，不將玩家1作 fallback。
 - 新 NativeItemInput 斷言涵蓋玩家42與商店外合法使用、owner錯配、空／超界槽位、非法冷卻且舊ready仍true、不可用英雄、被動／未知 catalog、錯誤slot身分與不完整 baseline。NativeAbilityUpgradeBinding 擴充六鍵唯一、HUD攔截及缺 runtime 拒絕。
 - 上述 C++ 斷言只編譯未執行 Editor automation／真實按鍵／PIE，不冒稱端到端操作驗收。
-- 相關模組 `Build.bat OmGameEditor Win64 Development -Project=D:\code\omoba\omfue\om.uproject -Module=OmRuntime+OmGenerated+OmEditor -WaitMutex -NoHotReloadFromIDE -NoEngineChanges`：14 actions／12.86秒成功；檢查發現預設 PlayerId 問題修正後3 actions／6.75秒成功。
+- 相關模組 `Build.bat OmGameEditor Win64 Development -Project=<repo>\omfue\om.uproject -Module=OmRuntime+OmGenerated+OmEditor -WaitMutex -NoHotReloadFromIDE -NoEngineChanges`：14 actions／12.86秒成功；檢查發現預設 PlayerId 問題修正後3 actions／6.75秒成功。
 - 日誌 `omfue/Saved/Logs/native-item-key-modules-20261006.log`。沒有本輪編譯或測試執行失敗；外部 Build.bat 鎖等待後自然解除，不終止未知建置。
 
 ## 問題與邊界

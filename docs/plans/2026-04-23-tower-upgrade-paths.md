@@ -11,7 +11,7 @@
 
 **Tech Stack:** Rust (specs ECS, abi_stable FFI, KCP transport), eui (immediate-mode GUI, 由 omfx 使用), serde_json, BuffStore payload aggregation。
 
-**Design doc:** `C:\Users\damod\.claude\plans\3-ui-4-humming-meteor.md`（含 48 個升級完整表）。
+**Design doc:** `%USERPROFILE%\.claude\plans\3-ui-4-humming-meteor.md`（含 48 個升級完整表）。
 
 ---
 
@@ -20,8 +20,8 @@
 ### Task 1: 新增 `tower_meta.rs` schema 型別
 
 **Files:**
-- Create: `D:/omoba/omoba-core/src/tower_meta.rs`
-- Modify: `D:/omoba/omoba-core/src/lib.rs`（export）
+- Create: `<repo>/omoba-core/src/tower_meta.rs`
+- Modify: `<repo>/omoba-core/src/lib.rs`（export）
 
 **Step 1: 建檔**
 
@@ -113,14 +113,14 @@ mod tests {
 **Step 4: 跑測試**
 
 ```bash
-cd D:/omoba/omoba-core && cargo test tower_meta
+cd <repo>/omoba-core && cargo test tower_meta
 ```
 預期：2 passed。
 
 **Step 5: commit**
 
 ```bash
-cd D:/omoba && git add omoba-core/src/tower_meta.rs omoba-core/src/lib.rs
+cd <repo> && git add omoba-core/src/tower_meta.rs omoba-core/src/lib.rs
 git commit -m "feat(omoba-core): tower_meta schema (TowerUpgradeDef/UpgradeEffect/StatOp)"
 ```
 
@@ -129,7 +129,7 @@ git commit -m "feat(omoba-core): tower_meta schema (TowerUpgradeDef/UpgradeEffec
 ### Task 2: 擴 `Tower` component
 
 **Files:**
-- Modify: `D:/omoba/omb/src/comp/tower.rs:7-21`
+- Modify: `<repo>/omb/src/comp/tower.rs:7-21`
 
 **Step 1: 修改 struct 與 new()**
 
@@ -164,7 +164,7 @@ impl Tower {
 **Step 2: 建置驗證**
 
 ```bash
-cd D:/omoba/omb && cargo check
+cd <repo>/omb && cargo check
 ```
 預期：無新增 error。`#[serde(default)]` 讓舊存檔仍相容。
 
@@ -182,8 +182,8 @@ git commit -m "feat(omb): Tower 擴 upgrade_levels/upgrade_flags/ultimate_cooldo
 ### Task 3: 2.5 規則驗證函式（純函式，可單元測試）
 
 **Files:**
-- Create: `D:/omoba/omb/src/comp/tower_upgrade_rules.rs`
-- Modify: `D:/omoba/omb/src/comp/mod.rs`（加 `pub mod tower_upgrade_rules;`）
+- Create: `<repo>/omb/src/comp/tower_upgrade_rules.rs`
+- Modify: `<repo>/omb/src/comp/mod.rs`（加 `pub mod tower_upgrade_rules;`）
 
 **Step 1: 寫純函式**
 
@@ -278,7 +278,7 @@ mod tests {
 **Step 3: 跑測試**
 
 ```bash
-cd D:/omoba/omb && cargo test tower_upgrade_rules
+cd <repo>/omb && cargo test tower_upgrade_rules
 ```
 預期：7 passed。
 
@@ -294,8 +294,8 @@ git commit -m "feat(omb): 2.5 rule validator + unit tests"
 ### Task 4: `TowerUpgradeRegistry` ECS resource + Dart 12 個升級
 
 **Files:**
-- Create: `D:/omoba/omb/src/comp/tower_upgrade_registry.rs`
-- Modify: `D:/omoba/omb/src/comp/mod.rs`
+- Create: `<repo>/omb/src/comp/tower_upgrade_registry.rs`
+- Modify: `<repo>/omb/src/comp/mod.rs`
 
 **Step 1: 建檔（只含 Dart 12 個先驗證結構）**
 
@@ -478,7 +478,7 @@ mod tests {
 **Step 4: 跑測試**
 
 ```bash
-cd D:/omoba/omb && cargo test tower_upgrade_registry::tests
+cd <repo>/omb && cargo test tower_upgrade_registry::tests
 ```
 預期：dart_has_12_upgrades passed。
 
@@ -494,11 +494,11 @@ git commit -m "feat(omb): TowerUpgradeRegistry + Dart 12 個升級"
 ### Task 5: 補齊 Bomb / Tack / Ice 36 個升級
 
 **Files:**
-- Modify: `D:/omoba/omb/src/comp/tower_upgrade_registry.rs`
+- Modify: `<repo>/omb/src/comp/tower_upgrade_registry.rs`
 
 **Step 1: 把 `register_bomb / register_tack / register_ice` 完整填好**
 
-內容對照設計文件 `C:\Users\damod\.claude\plans\3-ui-4-humming-meteor.md` 的「48 個升級內容」章節。所有 `StatMod` `key` 命名慣例：
+內容對照設計文件 `%USERPROFILE%\.claude\plans\3-ui-4-humming-meteor.md` 的「48 個升級內容」章節。所有 `StatMod` `key` 命名慣例：
 - `_bonus` 後綴 → `StatOp::Add`（加法）
 - `_multiplier` 後綴 → `StatOp::Mul`（乘法）
 
@@ -543,7 +543,7 @@ fn costs_match_formula() {
 **Step 3: 跑測試**
 
 ```bash
-cd D:/omoba/omb && cargo test tower_upgrade_registry::tests
+cd <repo>/omb && cargo test tower_upgrade_registry::tests
 ```
 預期：3 passed（加總 48 個 def 齊全）。
 
@@ -559,7 +559,7 @@ git commit -m "feat(omb): 補齊 Bomb/Tack/Ice 36 個升級定義（共 48）"
 ### Task 6: 在 state/core.rs 註冊 TowerUpgradeRegistry 為 resource
 
 **Files:**
-- Modify: `D:/omoba/omb/src/state/core.rs`（找 `populate_ability_registry` 或 TowerTemplateRegistry 初始化處附近）
+- Modify: `<repo>/omb/src/state/core.rs`（找 `populate_ability_registry` 或 TowerTemplateRegistry 初始化處附近）
 
 **Step 1: 加 insert**
 
@@ -571,7 +571,7 @@ world.insert(crate::comp::tower_upgrade_registry::TowerUpgradeRegistry::new());
 **Step 2: 建置**
 
 ```bash
-cd D:/omoba/omb && cargo check
+cd <repo>/omb && cargo check
 ```
 預期：無 error。
 
@@ -589,8 +589,8 @@ git commit -m "feat(omb): 註冊 TowerUpgradeRegistry 為 ECS resource"
 ### Task 7: GameWorld trait 擴 3 個 method
 
 **Files:**
-- Modify: `D:/omoba/omb/script-abi/src/world.rs`（sabi_trait）
-- Modify: `D:/omoba/omb/src/scripting/world_adapter.rs`（實作）
+- Modify: `<repo>/omb/script-abi/src/world.rs`（sabi_trait）
+- Modify: `<repo>/omb/src/scripting/world_adapter.rs`（實作）
 
 **Step 1: script-abi/world.rs 加 trait method**
 
@@ -634,16 +634,16 @@ fn apply_tower_permanent_buff(&self, e: EntityHandle, buff_id: RStr<'_>, modifie
 **Step 3: 建置 (stable ABI 雙端都要 rebuild)**
 
 ```bash
-cd D:/omoba && cargo build -p omb-script-abi
-cd D:/omoba/omb && cargo check
-cd D:/omoba/scripts && cargo check
+cd <repo> && cargo build -p omb-script-abi
+cd <repo>/omb && cargo check
+cd <repo>/scripts && cargo check
 ```
 預期：無 error。
 
 **Step 4: commit**
 
 ```bash
-cd D:/omoba && git add omb/script-abi/src/world.rs omb/src/scripting/world_adapter.rs
+cd <repo> && git add omb/script-abi/src/world.rs omb/src/scripting/world_adapter.rs
 git commit -m "feat(script-abi): get_tower_upgrade/has_tower_flag/apply_tower_permanent_buff"
 ```
 
@@ -654,7 +654,7 @@ git commit -m "feat(script-abi): get_tower_upgrade/has_tower_flag/apply_tower_pe
 ### Task 8: 後端 upgrade_tower() 主流程
 
 **Files:**
-- Modify: `D:/omoba/omb/src/state/resource_management.rs:406-409`（stub 位置）
+- Modify: `<repo>/omb/src/state/resource_management.rs:406-409`（stub 位置）
 
 **Step 1: 完整實作**
 
@@ -807,7 +807,7 @@ fn upgrade_tower(&self, world: &mut World, pd: &InboundMsg) -> Result<(), Error>
 **Step 2: 建置**
 
 ```bash
-cd D:/omoba/omb && cargo check
+cd <repo>/omb && cargo check
 ```
 
 **Step 3: commit**
@@ -822,7 +822,7 @@ git commit -m "feat(omb): upgrade_tower 實作（2.5 規則 + BuffStore effects 
 ### Task 9: sell_tower 退還升級費
 
 **Files:**
-- Modify: `D:/omoba/omb/src/state/resource_management.rs::sell_tower`（約 line 411）
+- Modify: `<repo>/omb/src/state/resource_management.rs::sell_tower`（約 line 411）
 
 **Step 1: 在 refund 計算處加升級退款**
 
@@ -855,7 +855,7 @@ let refund = {
 **Step 2: 建置**
 
 ```bash
-cd D:/omoba/omb && cargo check
+cd <repo>/omb && cargo check
 ```
 
 **Step 3: commit**
@@ -872,7 +872,7 @@ git commit -m "feat(omb): sell_tower 退還 75% 升級費"
 ### Task 10: Dart script 讀 flag 分支
 
 **Files:**
-- Modify: `D:/omoba/scripts/base_content/src/towers/dart.rs`
+- Modify: `<repo>/scripts/base_content/src/towers/dart.rs`
 
 **Step 1: 改 `on_tick` 讀 fan_club/triple_shot/spike_o_pult；改 `on_attack_hit` 讀 crit_chance/always_crit/mega_crit**
 
@@ -1023,7 +1023,7 @@ impl UnitScript for DartTower {
 若 `get_stat_bonus` / `get_final_attack_range` / `deal_damage_splash` 不存在於 `GameWorld` trait，需補；否則用現有 `get_tower_range + BuffStore.sum_add` 替代。查：
 
 ```bash
-cd D:/omoba && grep -n "fn get_stat_bonus\|fn get_final_attack_range\|fn deal_damage_splash" omb/script-abi/src/world.rs
+cd <repo> && grep -n "fn get_stat_bonus\|fn get_final_attack_range\|fn deal_damage_splash" omb/script-abi/src/world.rs
 ```
 
 若缺，在本 task 一併補進 `world.rs` + `world_adapter.rs`（各 3 行轉發到 BuffStore.sum_add / 半徑搜尋）。
@@ -1031,7 +1031,7 @@ cd D:/omoba && grep -n "fn get_stat_bonus\|fn get_final_attack_range\|fn deal_da
 **Step 3: 建置**
 
 ```bash
-cd D:/omoba/scripts && cargo build -p base_content --release
+cd <repo>/scripts && cargo build -p base_content --release
 ```
 
 **Step 4: 打包 DLL**
@@ -1041,7 +1041,7 @@ base_content.dll 自動 stage 到 `omb/scripts/base_content.dll`（參考 CLAUDE
 **Step 5: commit**
 
 ```bash
-cd D:/omoba && git add omb/script-abi/src/world.rs omb/src/scripting/world_adapter.rs scripts/base_content/src/towers/dart.rs
+cd <repo> && git add omb/script-abi/src/world.rs omb/src/scripting/world_adapter.rs scripts/base_content/src/towers/dart.rs
 git commit -m "feat(base_content): Dart 3 路線 12 flag 完整實作"
 ```
 
@@ -1050,7 +1050,7 @@ git commit -m "feat(base_content): Dart 3 路線 12 flag 完整實作"
 ### Task 11: Bomb script 讀 flag 分支
 
 **Files:**
-- Modify: `D:/omoba/scripts/base_content/src/towers/bomb.rs`
+- Modify: `<repo>/scripts/base_content/src/towers/bomb.rs`
 
 實作重點：
 - `missile`: 彈速 +50%（runtime 讀 flag 決定）
@@ -1072,7 +1072,7 @@ git commit -m "feat(base_content): Bomb 3 路線 12 flag 完整實作"
 ### Task 12: Tack script 讀 flag 分支
 
 **Files:**
-- Modify: `D:/omoba/scripts/base_content/src/towers/tack.rs`
+- Modify: `<repo>/scripts/base_content/src/towers/tack.rs`
 
 實作重點：
 - `needles_N`: `NEEDLE_COUNT` 從 const 改 runtime：
@@ -1093,7 +1093,7 @@ git commit -m "feat(base_content): Bomb 3 路線 12 flag 完整實作"
 ### Task 13: Ice script 讀 flag 分支
 
 **Files:**
-- Modify: `D:/omoba/scripts/base_content/src/towers/ice.rs`
+- Modify: `<repo>/scripts/base_content/src/towers/ice.rs`
 
 實作重點：
 - `slow_factor_override` stat 由 Permafrost L1 寫入 → script 讀 `get_stat_bonus("slow_factor_override")`，若 >0 則替換 `SLOW_FACTOR`
@@ -1113,7 +1113,7 @@ git commit -m "feat(base_content): Bomb 3 路線 12 flag 完整實作"
 ### Task 14: handle_damage 聚合 damage_taken_bonus
 
 **Files:**
-- Modify: `D:/omoba/omb/src/comp/game_processor.rs`（找 `handle_damage` 或 `process_damage`）
+- Modify: `<repo>/omb/src/comp/game_processor.rs`（找 `handle_damage` 或 `process_damage`）
 
 **Step 1:** 在最終傷害計算前加 BuffStore query：
 ```rust
@@ -1131,8 +1131,8 @@ let final_damage = final_damage * (1.0 + damage_taken_bonus);
 ### Task 15: DoT tick 系統（burn / ring_of_fire 用）
 
 **Files:**
-- Create: `D:/omoba/omb/src/tick/dot_tick.rs` 或擴 `buff_tick.rs`
-- Modify: `D:/omoba/omb/src/tick/mod.rs`
+- Create: `<repo>/omb/src/tick/dot_tick.rs` 或擴 `buff_tick.rs`
+- Modify: `<repo>/omb/src/tick/mod.rs`
 
 **Step 1:** 新增 system：每 1s 對所有掛了 `dot_damage > 0` payload 的 entity 扣 HP。
 ```rust
@@ -1151,8 +1151,8 @@ pub fn dot_tick(world: &mut World) {
 ### Task 16: omfx 接 tower/upgrade 廣播 + selected_tower_entity 狀態
 
 **Files:**
-- Modify: `D:/omoba/omfx/game/src/lib.rs`（找 tower handler 區塊）
-- Modify: `D:/omoba/omfx/game/src/state/` 下的 TowerView struct（可能叫 `td_towers` 之類）
+- Modify: `<repo>/omfx/game/src/lib.rs`（找 tower handler 區塊）
+- Modify: `<repo>/omfx/game/src/state/` 下的 TowerView struct（可能叫 `td_towers` 之類）
 
 **Step 1:** TowerView 加 `upgrade_levels: [u8; 3]`、`upgrade_flags: Vec<String>`、`current_stats: TowerStats`。
 
@@ -1169,9 +1169,9 @@ pub fn dot_tick(world: &mut World) {
 ### Task 17: eui 右側塔升級面板
 
 **Files:**
-- Create: `D:/omoba/omfx/game/src/ui/tower_panel.rs`
-- Modify: `D:/omoba/omfx/game/src/ui/mod.rs`
-- Modify: `D:/omoba/omfx/game/src/lib.rs`（render loop 加 panel.draw）
+- Create: `<repo>/omfx/game/src/ui/tower_panel.rs`
+- Modify: `<repo>/omfx/game/src/ui/mod.rs`
+- Modify: `<repo>/omfx/game/src/lib.rs`（render loop 加 panel.draw）
 
 **Step 1:** 面板結構（偽碼，實際用 eui API）：
 ```rust
@@ -1221,7 +1221,7 @@ fn send_upgrade(&self, tower_id: u32, path: u8) {
 
 **Step 1: 啟動**
 ```bash
-cd D:/omoba && ./run.bat
+cd <repo> && ./run.bat
 ```
 
 **Step 2: 依序驗收**（照設計文件 E2E 流程）：

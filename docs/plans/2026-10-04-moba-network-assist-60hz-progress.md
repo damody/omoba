@@ -36,7 +36,7 @@ OMOBA_ROSTER_SMOKE=1
 OMOBA_COMBAT_SMOKE=1
 tools/lua/lua.exe scripts/run_moba_runtime_smoke.lua
 
-OMOBA_SCORE_CAPTURE_ROOT=D:/code/omoba/target/interactive-runs/moba-runtime-1791078192
+OMOBA_SCORE_CAPTURE_ROOT=<repo>/target/interactive-runs/moba-runtime-1791078192
 cargo test --manifest-path omoba-client-runtime/Cargo.toml real_three_player_owner_score_capture -- --ignored --nocapture
 ```
 

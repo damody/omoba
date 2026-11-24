@@ -6,11 +6,11 @@
 
 **Architecture:** Three layers. (1) Slow buffs become single instance per creep with refresh-duration / replace-if-stronger semantics, driven by payload's `slow_factor` field (BuffStore stays semantics-agnostic). (2) BuffStore gains an `entities_by_key: HashMap<String, HashMap<Entity, u32>>` reverse index with refcount, maintained in add/remove/tick/remove_all_for. (3) Consumers (regen_tick, buff_tick) replace full-table joins with index queries; regen_tick gets a 0.25s `dt_acc` throttle and rayon `par_iter` over candidates.
 
-**Tech Stack:** Rust 1.91.0 (locked in `rust-toolchain.toml`); specs 0.20 fork at `D:\omoba\specs\`; abi_stable for cdylib boundary (this plan does NOT touch ABI); rayon for parallelism; crossbeam-channel; serde_json.
+**Tech Stack:** Rust 1.91.0 (locked in `rust-toolchain.toml`); specs 0.20 fork at `<repo>\specs\`; abi_stable for cdylib boundary (this plan does NOT touch ABI); rayon for parallelism; crossbeam-channel; serde_json.
 
 **Build commands (Windows cmd):**
-- Compile: `cargo build --manifest-path D:/omoba/omb/Cargo.toml -p omobab`
-- Test: `cargo test --manifest-path D:/omoba/omb/Cargo.toml -p omobab`
+- Compile: `cargo build --manifest-path <repo>/omb/Cargo.toml -p omobab`
+- Test: `cargo test --manifest-path <repo>/omb/Cargo.toml -p omobab`
 - Stress benchmark: `run_stress.bat` (release + stress map + log to console)
 
 **Phase A (already done) — do not redo:**
@@ -51,7 +51,7 @@ pub struct BuffStore {
 
 **Step 2: Compile**
 
-Run: `cargo build --manifest-path D:/omoba/omb/Cargo.toml -p omobab`
+Run: `cargo build --manifest-path <repo>/omb/Cargo.toml -p omobab`
 Expected: Success (no usage of new field yet, so no errors).
 
 **Step 3: Commit**
@@ -96,7 +96,7 @@ mod tests {
 
 **Step 2: Run test to verify it fails**
 
-Run: `cargo test --manifest-path D:/omoba/omb/Cargo.toml -p omobab buff_store::tests::entities_with_key_returns_entity_after_add`
+Run: `cargo test --manifest-path <repo>/omb/Cargo.toml -p omobab buff_store::tests::entities_with_key_returns_entity_after_add`
 Expected: FAIL — `no method named entities_with_key found for struct BuffStore` (API doesn't exist yet).
 
 **Step 3: Add the API method (returns empty placeholder)**
@@ -117,7 +117,7 @@ Insert into `impl BuffStore` block, after `iter_for`:
 
 **Step 4: Run test — still expected to fail (returns empty)**
 
-Run: `cargo test --manifest-path D:/omoba/omb/Cargo.toml -p omobab buff_store::tests::entities_with_key_returns_entity_after_add`
+Run: `cargo test --manifest-path <repo>/omb/Cargo.toml -p omobab buff_store::tests::entities_with_key_returns_entity_after_add`
 Expected: FAIL — `assertion failed: left: [], right: [e]`. (API exists but index isn't maintained yet.)
 
 **Step 5: Commit (failing test as scaffold for next task)**
@@ -214,7 +214,7 @@ Replace existing `add()` body:
 
 **Step 3: Run Task 1.2 test — should pass**
 
-Run: `cargo test --manifest-path D:/omoba/omb/Cargo.toml -p omobab buff_store::tests::entities_with_key_returns_entity_after_add`
+Run: `cargo test --manifest-path <repo>/omb/Cargo.toml -p omobab buff_store::tests::entities_with_key_returns_entity_after_add`
 Expected: PASS.
 
 **Step 4: Commit**
@@ -249,7 +249,7 @@ Append to `mod tests`:
 
 **Step 2: Run — should FAIL** (remove doesn't update index)
 
-Run: `cargo test --manifest-path D:/omoba/omb/Cargo.toml -p omobab buff_store::tests::remove_clears_index`
+Run: `cargo test --manifest-path <repo>/omb/Cargo.toml -p omobab buff_store::tests::remove_clears_index`
 Expected: FAIL — assertion failure (index still contains entity).
 
 **Step 3: Update `remove()`**
@@ -269,7 +269,7 @@ Replace existing `remove()`:
 
 **Step 4: Run test — should PASS**
 
-Run: `cargo test --manifest-path D:/omoba/omb/Cargo.toml -p omobab buff_store::tests::remove_clears_index`
+Run: `cargo test --manifest-path <repo>/omb/Cargo.toml -p omobab buff_store::tests::remove_clears_index`
 Expected: PASS.
 
 **Step 5: Commit**
@@ -305,7 +305,7 @@ Append to `mod tests`:
 
 **Step 2: Run — FAIL**
 
-Run: `cargo test --manifest-path D:/omoba/omb/Cargo.toml -p omobab buff_store::tests::tick_expired_clears_index`
+Run: `cargo test --manifest-path <repo>/omb/Cargo.toml -p omobab buff_store::tests::tick_expired_clears_index`
 Expected: FAIL.
 
 **Step 3: Update `tick()`**
@@ -338,7 +338,7 @@ Replace existing `tick()` with:
 
 **Step 4: Run all buff_store tests**
 
-Run: `cargo test --manifest-path D:/omoba/omb/Cargo.toml -p omobab buff_store::tests`
+Run: `cargo test --manifest-path <repo>/omb/Cargo.toml -p omobab buff_store::tests`
 Expected: All PASS (3 tests so far).
 
 **Step 5: Commit**
@@ -374,7 +374,7 @@ git commit -m "feat(buff_store): maintain entities_by_key on tick() expire"
 
 **Step 2: Run — FAIL**
 
-Run: `cargo test --manifest-path D:/omoba/omb/Cargo.toml -p omobab buff_store::tests::remove_all_for_clears_index`
+Run: `cargo test --manifest-path <repo>/omb/Cargo.toml -p omobab buff_store::tests::remove_all_for_clears_index`
 Expected: FAIL.
 
 **Step 3: Update `remove_all_for()`**
@@ -399,7 +399,7 @@ Expected: FAIL.
 
 **Step 4: Run test — PASS**
 
-Run: `cargo test --manifest-path D:/omoba/omb/Cargo.toml -p omobab buff_store::tests`
+Run: `cargo test --manifest-path <repo>/omb/Cargo.toml -p omobab buff_store::tests`
 Expected: All PASS (4 tests).
 
 **Step 5: Commit**
@@ -442,7 +442,7 @@ git commit -m "feat(buff_store): maintain entities_by_key on remove_all_for()"
 
 **Step 2: Run — should PASS** (refcount logic from Task 1.3 should handle this)
 
-Run: `cargo test --manifest-path D:/omoba/omb/Cargo.toml -p omobab buff_store::tests::refcount_multiple_buffs_same_key`
+Run: `cargo test --manifest-path <repo>/omb/Cargo.toml -p omobab buff_store::tests::refcount_multiple_buffs_same_key`
 Expected: PASS. If FAIL, debug index_inc/dec.
 
 **Step 3: Commit**
@@ -492,7 +492,7 @@ git commit -m "test(buff_store): verify refcount across multiple buffs sharing a
 
 **Step 2: Run — FAIL**
 
-Run: `cargo test --manifest-path D:/omoba/omb/Cargo.toml -p omobab buff_store::tests::slow_dedup`
+Run: `cargo test --manifest-path <repo>/omb/Cargo.toml -p omobab buff_store::tests::slow_dedup`
 Expected: BOTH tests FAIL — `add()` currently always overwrites payload.
 
 **Step 3: Commit failing tests**
@@ -552,12 +552,12 @@ Replace the `Some(e) =>` branch in `add()`:
 
 **Step 2: Run slow dedup tests — should PASS**
 
-Run: `cargo test --manifest-path D:/omoba/omb/Cargo.toml -p omobab buff_store::tests::slow_dedup`
+Run: `cargo test --manifest-path <repo>/omb/Cargo.toml -p omobab buff_store::tests::slow_dedup`
 Expected: BOTH PASS.
 
 **Step 3: Run all tests in buff_store + workspace**
 
-Run: `cargo test --manifest-path D:/omoba/omb/Cargo.toml -p omobab`
+Run: `cargo test --manifest-path <repo>/omb/Cargo.toml -p omobab`
 Expected: all PASS (no regressions).
 
 **Step 4: Commit**
@@ -576,7 +576,7 @@ git commit -m "feat(buff_store): replace payload only if new slow_factor is stro
 
 **Step 1: Grep for hard-coded slow ID patterns**
 
-Run from `D:/omoba/`:
+Run from `<repo>/`:
 ```bash
 grep -rn "slow_" --include="*.rs" --include="*.ts" --include="*.json" -l 2>&1 | head -30
 ```
@@ -591,7 +591,7 @@ Expected: only the production site at `omb/src/tick/projectile_tick.rs:227` (cur
 **Step 2: Verify no front-end / mcp / script writes match `slow_*` prefix**
 
 ```bash
-grep -rn '"slow_"' D:/omoba/omfx/src D:/omoba/omb-mcp/src D:/omoba/scripts/base_content/src --include="*.rs" 2>&1
+grep -rn '"slow_"' <repo>/omfx/src <repo>/omb-mcp/src <repo>/scripts/base_content/src --include="*.rs" 2>&1
 ```
 Expected: empty.
 
@@ -608,7 +608,7 @@ Expected: empty.
 
 **Step 1: Read current block to confirm structure**
 
-Run: `Read tool on D:/omoba/omb/src/tick/projectile_tick.rs` lines 215-235. Confirm code matches:
+Run: `Read tool on <repo>/omb/src/tick/projectile_tick.rs` lines 215-235. Confirm code matches:
 
 ```rust
 if proj.slow_factor > 0.0 && proj.slow_factor < 1.0 && proj.slow_duration > 0.0 {
@@ -645,12 +645,12 @@ if proj.slow_factor > 0.0 && proj.slow_factor < 1.0 && proj.slow_duration > 0.0 
 
 **Step 3: Compile**
 
-Run: `cargo build --manifest-path D:/omoba/omb/Cargo.toml -p omobab`
+Run: `cargo build --manifest-path <repo>/omb/Cargo.toml -p omobab`
 Expected: clean build.
 
 **Step 4: Run tests**
 
-Run: `cargo test --manifest-path D:/omoba/omb/Cargo.toml -p omobab`
+Run: `cargo test --manifest-path <repo>/omb/Cargo.toml -p omobab`
 Expected: all PASS.
 
 **Step 5: Commit**
@@ -669,7 +669,7 @@ git commit -m "feat(projectile): unify slow buff_id, embed slow_factor in payloa
 
 **Step 1: Build release**
 
-Run: `cargo build --manifest-path D:/omoba/omb/Cargo.toml -p omobab --release`
+Run: `cargo build --manifest-path <repo>/omb/Cargo.toml -p omobab --release`
 
 **Step 2: Add temporary log line for BuffStore size**
 
@@ -747,7 +747,7 @@ let dot_targets: Vec<(specs::Entity, f32)> = data
 
 **Step 2: Compile + test**
 
-Run: `cargo build --manifest-path D:/omoba/omb/Cargo.toml -p omobab && cargo test --manifest-path D:/omoba/omb/Cargo.toml -p omobab`
+Run: `cargo build --manifest-path <repo>/omb/Cargo.toml -p omobab && cargo test --manifest-path <repo>/omb/Cargo.toml -p omobab`
 Expected: clean, all tests pass.
 
 **Step 3: Commit**
@@ -799,12 +799,12 @@ fn run(job: &mut Job<Self>, mut data: Self::SystemData) {
 
 **Step 3: Compile**
 
-Run: `cargo build --manifest-path D:/omoba/omb/Cargo.toml -p omobab`
+Run: `cargo build --manifest-path <repo>/omb/Cargo.toml -p omobab`
 Expected: clean.
 
 **Step 4: Run tests + smoke regen via stress**
 
-Run: `cargo test --manifest-path D:/omoba/omb/Cargo.toml -p omobab`
+Run: `cargo test --manifest-path <repo>/omb/Cargo.toml -p omobab`
 Expected: pass. (No unit test for throttle — gameplay verification in Task 2.5.)
 
 **Step 5: Commit**
@@ -892,12 +892,12 @@ fn run(job: &mut Job<Self>, mut data: Self::SystemData) {
 
 **Step 2: Compile**
 
-Run: `cargo build --manifest-path D:/omoba/omb/Cargo.toml -p omobab`
+Run: `cargo build --manifest-path <repo>/omb/Cargo.toml -p omobab`
 Expected: clean (may need `use crate::ability_runtime::UnitStats;` already present).
 
 **Step 3: Test + smoke**
 
-Run: `cargo test --manifest-path D:/omoba/omb/Cargo.toml -p omobab`
+Run: `cargo test --manifest-path <repo>/omb/Cargo.toml -p omobab`
 Expected: pass.
 
 **Step 4: Commit**
@@ -965,7 +965,7 @@ let hp_updates: Vec<(specs::Entity, f32, f32)> = if candidates_vec.len() >= PAR_
 
 **Step 3: Compile**
 
-Run: `cargo build --manifest-path D:/omoba/omb/Cargo.toml -p omobab`
+Run: `cargo build --manifest-path <repo>/omb/Cargo.toml -p omobab`
 Expected: clean. If borrow errors with `data` capture inside `compute`, refactor to take needed refs explicitly:
 
 ```rust
@@ -981,7 +981,7 @@ let compute = move |&e: &specs::Entity| -> Option<(specs::Entity, f32, f32)> { .
 
 **Step 4: Run tests + cargo test**
 
-Run: `cargo test --manifest-path D:/omoba/omb/Cargo.toml -p omobab`
+Run: `cargo test --manifest-path <repo>/omb/Cargo.toml -p omobab`
 Expected: pass.
 
 **Step 5: Commit**
@@ -1001,7 +1001,7 @@ git commit -m "perf(regen_tick): parallelize candidate calculation with rayon pa
 **Step 1: Build release + run stress**
 
 ```bash
-cargo build --manifest-path D:/omoba/omb/Cargo.toml -p omobab --release
+cargo build --manifest-path <repo>/omb/Cargo.toml -p omobab --release
 run_stress.bat
 ```
 

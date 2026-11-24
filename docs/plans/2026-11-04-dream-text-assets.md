@@ -10,7 +10,7 @@
 | DreamShader | `d804ba9be0` | MIT | 移除預覽 WebSocket 與 WebSocketNetworking 相依 |
 
 - **網路：** DreamShader 原本的 socket 只綁 127.0.0.1:17864，已移除，因為引擎沒有建置那個外掛，建置它會改動引擎。兩個外掛沒有其他監聽或對外連線；啟動外部程序只用於使用者開 VS Code。
-- **引擎限制：** D:/UE5.8 沒有匯出 Custom HLSL 寫入 API，所以 `.dfm` 自訂模組無法生成，只會解析與檢查。也沒有快速批次 API，全量建置較慢。這批資產用不到 `.dfm`。
+- **引擎限制：** <UE_ROOT> 沒有匯出 Custom HLSL 寫入 API，所以 `.dfm` 自訂模組無法生成，只會解析與檢查。也沒有快速批次 API，全量建置較慢。這批資產用不到 `.dfm`。
 
 ## 打包
 
@@ -227,7 +227,7 @@ omfue e22daa97 停止追蹤 250 個 `.uasset`（`scripts/dream_untrack.lua` 列�
 
 clone 後 OmGenerated 和 `om_bridge.h` 共 24 個檔案顯示已修改：23 個只差行尾，`om_codegen_manifest.json` 的 137 行是絕對路徑。
 
-待處理（不擋主線）：引擎路徑寫死 `D:/UE5.8`；`om_codegen_manifest.json` 含絕對路徑；文字檔 checkout 後是 CRLF；`hud-assets-v1.json` 重建時順序會變；孤兒圖片繼續留著。
+待處理（不擋主線）：引擎路徑寫死 `<UE_ROOT>`；`om_codegen_manifest.json` 含絕對路徑；文字檔 checkout 後是 CRLF；`hud-assets-v1.json` 重建時順序會變；孤兒圖片繼續留著。
 
 ## Tripo 材質
 
@@ -326,7 +326,7 @@ clone 後 OmGenerated 和 `om_bridge.h` 共 24 個檔案顯示已修改：23 個
 
 **HUD 清單不需要改。** 看了 `sync_ue_hud_manifest_labels` 與 `ue_hud_portrait_coverage`：寫入內容只經 `ipairs`，JSON 鍵已排序，沒有變更時不寫入。上一次全量 clone 的 Content 也是 0 筆已修改。先前「順序會變」的記錄沒有重現。
 
-**引擎路徑。** `platform.ue_root(given)`：`--ue-root`、`UE_5_8_ROOT`、`UE_ROOT`、`UE_5_7_ROOT`，預設 `D:/UE5.8`。工具都改用它，`moba_role_launch`、`run_2player_ue`、`run_ue` 原本就先讀環境變數再搜尋常見路徑，維持不動。實測 `UE_5_8_ROOT` 會改變 `dream_switch` 的編輯器路徑；沒有在另一個引擎路徑上實跑建置。
+**引擎路徑。** `platform.ue_root(given)`：`--ue-root`、`UE_5_8_ROOT`、`UE_ROOT`、`UE_5_7_ROOT`，預設 `<UE_ROOT>`。工具都改用它，`moba_role_launch`、`run_2player_ue`、`run_ue` 原本就先讀環境變數再搜尋常見路徑，維持不動。實測 `UE_5_8_ROOT` 會改變 `dream_switch` 的編輯器路徑；沒有在另一個引擎路徑上實跑建置。
 
 ## 全量 clone 複驗（clone5）
 

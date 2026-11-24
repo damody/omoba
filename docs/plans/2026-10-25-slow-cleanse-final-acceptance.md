@@ -18,6 +18,6 @@ Catalog data hash `40339cea465f0fa5`，identity `b01c80b5babb0fa3`，class surfa
 
 未新增真網路對局／quota reset／commit／push／omfx維護或終止無關程序；MVP33/44與11外部項維持。
 
-![召喚師實際提示](D:/omoba/docs/acceptance/2026-10-25-slow-cleanse/native/capture/summoner/cleanse-tooltip.png)
+![召喚師實際提示](<repo>/docs/acceptance/2026-10-25-slow-cleanse/native/capture/summoner/cleanse-tooltip.png)
 
-![道具實際提示](D:/omoba/docs/acceptance/2026-10-25-slow-cleanse/native/capture/item/self-cleanse-item.png)
+![道具實際提示](<repo>/docs/acceptance/2026-10-25-slow-cleanse/native/capture/item/self-cleanse-item.png)

@@ -18,7 +18,7 @@
 ## 驗證
 
 - `cargo test --manifest-path omb/Cargo.toml -p omobab --bin moba-headless --features compiled-content-only -- diagnostic_tests`：6 passed，0 failed。
-- `D:\code\omoba\tools\lua\lua.exe scripts\tests\moba_headless_batch_test.lua`：9 passed，沒有啟動對局。
+- `<repo>\tools\lua\lua.exe scripts\tests\moba_headless_batch_test.lua`：9 passed，沒有啟動對局。
 - `cargo build --manifest-path omb/Cargo.toml -p omobab --bin moba-headless --features compiled-content-only --release`：exit 0，43.84 秒。只改 headless；`rustc 1.95.0`，沿用既有 `scripts/target/release/base_content.dll`（2026-10-06 10:13，640512 bytes），沒有另建 DLL。
 - 一場真實 seed1，exit 0，wall 136.10 秒：
 

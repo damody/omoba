@@ -22,7 +22,7 @@ the new active-ability state.
 ## TDD Evidence
 
 All commands ran from
-`D:\code\omoba\.worktrees\three-tower-active-abilities`.
+`<repo>\.worktrees\three-tower-active-abilities`.
 
 ### Scheduler/state API RED
 

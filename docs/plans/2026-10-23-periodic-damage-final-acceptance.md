@@ -34,4 +34,4 @@ V1 base302通過／2舊fixture失敗，各差170 raw HP，正是10 DPS在17/1024
 
 165份證據／29PNG、3425輸入一致、health 13 samples／max171秒。3425正式輸入exact set/SHA/size/mtime接受；165份封存bytes/SHA及原始檔、29圖片雜湊均獨立通過。6 final workers＋2 historical workers的owner／watcher creation token均核對退休。兩個health timer均退休；v1前綴錯誤樣本保留但不作本批進度證據，v2為有效170秒全階段timer。所有exec sessions 93562/84139/70199/39005/1439/11848/2172/40325/48576/46339/37849已reap。最終CIM無本批Lua/Cargo/rustc/cl/link/UE程序。
 
-[證據索引](D:/omoba/docs/acceptance/2026-10-23-periodic-damage/index.json)；[錯誤／根因／預防](D:/omoba/docs/plans/2026-10-23-periodic-damage-errors.md)。沒有新增真網路對局、quota reset、commit/push或omfx維護；原48h deadline2026-10-25 00:33:38 Taipei不變。
+[證據索引](<repo>/docs/acceptance/2026-10-23-periodic-damage/index.json)；[錯誤／根因／預防](<repo>/docs/plans/2026-10-23-periodic-damage-errors.md)。沒有新增真網路對局、quota reset、commit/push或omfx維護；原48h deadline2026-10-25 00:33:38 Taipei不變。

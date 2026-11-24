@@ -76,8 +76,8 @@ Phase 3 內 omfx 仍保留 NetworkBridge GameEvent 並行（safety net）。Rend
 - Modify: `omfx/game/src/lib.rs` — `mod sim_runner;` declaration
 
 **Verify**: 
-- `cargo check --manifest-path /d/omoba/omfx/Cargo.toml` clean
-- `cargo build --manifest-path /d/omoba/omfx/Cargo.toml` clean (可能很久, ~3-5 min first compile of omb deps)
+- `cargo check --manifest-path <repo>/omfx/Cargo.toml` clean
+- `cargo build --manifest-path <repo>/omfx/Cargo.toml` clean (可能很久, ~3-5 min first compile of omb deps)
 
 **Commit**: omfx submodule + parent bump
 

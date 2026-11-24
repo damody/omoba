@@ -32,4 +32,4 @@ RustV1 ABI/content/templates/codegen成功，core因新測試缺specs::Builder�
 
 本批是施法者生命綁定區域，死亡即取消；未提供獨立施法者存活的區域、持續引導、任意多邊形或歷史子tick移動重建。公開提示沿用現有圓形cue，尚無專用地面美術。11外部父項、MVP33/44及完整combat replica保持pending。
 
-所有final與history worker／watcher核對creation token退休，單一170秒health timer停止reap。最終來源exact set／SHA／bytes／mtime與封存內容獨立驗證成功。[證據索引](D:/omoba/docs/acceptance/2026-10-23-ground-zones/index.json)；[錯誤／根因／預防](D:/omoba/docs/plans/2026-10-23-ground-zones-errors.md)。無真網路對局／quota reset／commit/push／omfx維護；原無人值守期限2026-10-25 00:33:38 Taipei不變。
+所有final與history worker／watcher核對creation token退休，單一170秒health timer停止reap。最終來源exact set／SHA／bytes／mtime與封存內容獨立驗證成功。[證據索引](<repo>/docs/acceptance/2026-10-23-ground-zones/index.json)；[錯誤／根因／預防](<repo>/docs/plans/2026-10-23-ground-zones-errors.md)。無真網路對局／quota reset／commit/push／omfx維護；原無人值守期限2026-10-25 00:33:38 Taipei不變。

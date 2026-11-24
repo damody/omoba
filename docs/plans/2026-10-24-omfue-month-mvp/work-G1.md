@@ -135,7 +135,7 @@ owned process／資源清理結果：只跑 cargo（CARGO_TARGET_DIR=target\sess
 
 ## 6. 命令與結果
 
-（CARGO_TARGET_DIR=`D:\omoba\target\session-g1`）
+（CARGO_TARGET_DIR=`<repo>\target\session-g1`）
 
 | 命令 | 結果 |
 |---|---|

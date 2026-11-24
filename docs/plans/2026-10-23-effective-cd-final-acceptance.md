@@ -23,4 +23,4 @@ backend／UE5.8／stage DLL與import library SHA成功；World71全執行、0fai
 
 正式inputs exactset/SHA/bytes/mtime一致，原始logs／ready／owner/watch receipts與正式4sources封存，全部readers/watchers及health退休reap後獨立核對archive bytes/SHA及原始來源。V1在bridge編譯client時E0433：誤用僅dev-dependency可見的omoba_sim；core967/base321已成功但bridge/client未完成。所有V1程序退休後保存4精確來源與原始logs/ready/false receipt，再改用既有正式依賴omoba_template_ids的Fixed64 reexport，完整V2重驗；不新增依賴，不抹除失敗。11外部/MVP33/44、完整combat replica、持續引導及有效Mana cost前端提示仍待完成；不將本批視為整個遊戲達LOL完整度。無真networkgames／quota reset／commit/push／omfx維護。原無人值守期限2026-10-25 00:33:38 Taipei不變。
 
-[證據](D:/omoba/docs/acceptance/2026-10-23-effective-cd/index.json)；[錯誤](D:/omoba/docs/plans/2026-10-23-effective-cd-errors.md)。
+[證據](<repo>/docs/acceptance/2026-10-23-effective-cd/index.json)；[錯誤](<repo>/docs/plans/2026-10-23-effective-cd-errors.md)。

@@ -1,5 +1,5 @@
 -- 技能行為普查：C01 明智光秀（current 版，heromap_version["16"] = "WERT"，current 版沒有 D）
--- 原作：C:\nobu\history_nobu @ f966720；以下 path 皆相對於 game/dota_addons/nobu/scripts/
+-- 原作：<history_nobu> @ f966720；以下 path 皆相對於 game/dota_addons/nobu/scripts/
 -- 詞彙：docs/plans/2026-10-28-history-nobu-full-port/behavior-model-v0.md
 -- 槽位對照：原作 W/E/R/T（HotKeyOverride）→ v0 Q/W/E/R。
 -- 英雄共通：Ability4 magical_resistance（nobu 魔抗池：每 0.2 秒把 base MR 設為 caster.magical_resistance，預設 30、上限 70，

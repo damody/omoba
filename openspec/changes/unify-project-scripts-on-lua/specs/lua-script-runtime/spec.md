@@ -2,7 +2,7 @@
 
 ### Requirement: 所有現行腳本使用固定 Lua runtime
 
-系統 SHALL 以 `D:\code\omoba\tools\lua\lua.exe` 執行所有 repository 自有的現行工作流腳本。除了四個根目錄薄 `.bat`，受版控的現行腳本 SHALL 使用 `.lua`，且 SHALL 不以 PowerShell、Python 或 shell 作為 fallback script runtime。
+系統 SHALL 以 `<repo>\tools\lua\lua.exe` 執行所有 repository 自有的現行工作流腳本。除了四個根目錄薄 `.bat`，受版控的現行腳本 SHALL 使用 `.lua`，且 SHALL 不以 PowerShell、Python 或 shell 作為 fallback script runtime。
 
 #### Scenario: 掃描現行腳本
 - **WHEN** 最終驗證掃描受版控工作流檔案

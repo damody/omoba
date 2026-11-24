@@ -27,6 +27,6 @@ Generated native catalog現在攜帶作者說明、放置距離、視野與生�
 
 ## 證據與範圍
 
-失敗版本原始logs、每次Rust修正前9個來源、UE修正前14個來源與SHA manifest全部保留；最終完整Rust revision重新驗收。所有owned reader/watchers與單一170秒health timer退休reap，來源exact set/SHA/bytes/mtime與封存bytes/SHA獨立驗證成功。[證據索引](D:/omoba/docs/acceptance/2026-10-23-detection-trinket/index.json)；[錯誤紀錄](D:/omoba/docs/plans/2026-10-23-detection-trinket-errors.md)。
+失敗版本原始logs、每次Rust修正前9個來源、UE修正前14個來源與SHA manifest全部保留；最終完整Rust revision重新驗收。所有owned reader/watchers與單一170秒health timer退休reap，來源exact set/SHA/bytes/mtime與封存bytes/SHA獨立驗證成功。[證據索引](<repo>/docs/acceptance/2026-10-23-detection-trinket/index.json)；[錯誤紀錄](<repo>/docs/plans/2026-10-23-detection-trinket-errors.md)。
 
 11外部父項、MVP33/44、完整combat replica與持續引導保持pending。無真網路對局／quota reset／commit/push／omfx維護。原無人值守期限2026-10-25 00:33:38 Taipei不變。

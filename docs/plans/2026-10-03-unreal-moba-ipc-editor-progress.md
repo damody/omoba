@@ -33,11 +33,11 @@
 
 ### 最後重建的共用引擎阻塞
 
-本輪前段完整建置與 PIE 已通過；後段為 staging 最終 bridge 再跑完整建置時，共用引擎的 `UnrealEditor-NetCore.dll`／`UnrealEditor-Engine.dll` 被另一個 `C:\portable\OpenKoikatsu\OpenKoikatsu.uproject` 的 `UnrealEditor-Cmd.exe` 鎖住。UBA 重試後 linker 回報 `LNK1104`；再次啟動本專案 Editor 回報 `0xc0000135`。這次建置因此不能記為通過。另一個專案的程序未停止，未還原或覆寫其引擎來源變更；待共用引擎可重新連結後，需要重跑完整建置及 PIE。最新 Rust 測試仍通過，bridge 可獨立編譯及 staging，不代表 Editor 此刻可用。
+本輪前段完整建置與 PIE 已通過；後段為 staging 最終 bridge 再跑完整建置時，共用引擎的 `UnrealEditor-NetCore.dll`／`UnrealEditor-Engine.dll` 被另一個 `<OpenKoikatsu>\OpenKoikatsu.uproject` 的 `UnrealEditor-Cmd.exe` 鎖住。UBA 重試後 linker 回報 `LNK1104`；再次啟動本專案 Editor 回報 `0xc0000135`。這次建置因此不能記為通過。另一個專案的程序未停止，未還原或覆寫其引擎來源變更；待共用引擎可重新連結後，需要重跑完整建置及 PIE。最新 Rust 測試仍通過，bridge 可獨立編譯及 staging，不代表 Editor 此刻可用。
 
 ### 剩餘工作
 
-上述共用引擎阻塞已在本輪排除：另一個專案的命令列程序自行結束後，再跑 `scripts/build_ue_moba.lua --full --ue-root D:\UE5.8`，缺少的 DLL 重新連結成功，完整建置、Editor 啟動與 MCP 健康檢查皆通過。沒有停止另一個專案。最終 bridge 與 plugin staging 的 SHA-256 相同：`6ba6d45bec59feadfc65c730b64ff3405dea898f20784bc125c131cb5d53369e`。最後 Editor PID 為 22516。
+上述共用引擎阻塞已在本輪排除：另一個專案的命令列程序自行結束後，再跑 `scripts/build_ue_moba.lua --full --ue-root <UE_ROOT>`，缺少的 DLL 重新連結成功，完整建置、Editor 啟動與 MCP 健康檢查皆通過。沒有停止另一個專案。最終 bridge 與 plugin staging 的 SHA-256 相同：`6ba6d45bec59feadfc65c730b64ff3405dea898f20784bc125c131cb5d53369e`。最後 Editor PID 為 22516。
 
 解除上述僅含測試動畫的還原提示後，最終 `ue_pie_smoke.lua` 再次完整通過；Editor 保持開啟、PIE 已停止，報告 `success:true`。後續新增的動畫驗證入口也已對 move 動畫實測通過。
 

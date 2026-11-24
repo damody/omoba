@@ -76,19 +76,19 @@ Phase 4: B-rest（regions / inventory / abilities / explosions / tower upgrade l
 
 **Step 3: Verify build**
 ```
-cargo check --manifest-path D:/omoba/omb/Cargo.toml -p omobab
+cargo check --manifest-path <repo>/omb/Cargo.toml -p omobab
 ```
 Expected: clean，可能有 `unused import` warning → 一併清掉
 
 **Step 4: Run lib tests**
 ```
-cargo test --manifest-path D:/omoba/omb/Cargo.toml -p omobab --lib
+cargo test --manifest-path <repo>/omb/Cargo.toml -p omobab --lib
 ```
 Expected: 145 全綠
 
 **Step 5: Commit**
 ```
-git -C D:/omoba/omb commit -am "phase1: drop creep_tick legacy facing/stall emit"
+git -C <repo>/omb commit -am "phase1: drop creep_tick legacy facing/stall emit"
 ```
 
 ---
@@ -102,7 +102,7 @@ git -C D:/omoba/omb commit -am "phase1: drop creep_tick legacy facing/stall emit
 
 **Verify:**
 ```
-cargo test --manifest-path D:/omoba/omb/Cargo.toml -p omobab --lib
+cargo test --manifest-path <repo>/omb/Cargo.toml -p omobab --lib
 ```
 145 全綠。
 
@@ -119,7 +119,7 @@ cargo test --manifest-path D:/omoba/omb/Cargo.toml -p omobab --lib
 
 **Verify:**
 ```
-cargo test --manifest-path D:/omoba/omb/Cargo.toml -p omobab --lib
+cargo test --manifest-path <repo>/omb/Cargo.toml -p omobab --lib
 ```
 
 **Commit:** `phase1: drop buff/regen legacy hp/slow emit`
@@ -146,7 +146,7 @@ cargo test --manifest-path D:/omoba/omb/Cargo.toml -p omobab --lib
 
 **Verify:**
 - Build clean
-- `cargo test --manifest-path D:/omoba/omb/Cargo.toml -p omobab --lib` → 145 全綠
+- `cargo test --manifest-path <repo>/omb/Cargo.toml -p omobab --lib` → 145 全綠
 - 砍完後 `cargo build` 應有些 unused fn warning（`make_projectile_create` / `make_hp_update_at` 等若 0 callers）— Task 1.8 統一清
 
 **Commit:** `phase1: drop game_processor projectile/creep/tower/hero legacy emit (9 sites)`
@@ -163,7 +163,7 @@ cargo test --manifest-path D:/omoba/omb/Cargo.toml -p omobab --lib
 
 **Verify:**
 ```
-cargo test --manifest-path D:/omoba/omb/Cargo.toml -p omobab --lib
+cargo test --manifest-path <repo>/omb/Cargo.toml -p omobab --lib
 ```
 
 **Commit:** `phase1: drop world_adapter unit.C + projectile script emit`
@@ -233,8 +233,8 @@ for &eid in &snapshot.removed_entity_ids {
 
 **Step 5: Verify**
 ```
-cargo test --manifest-path D:/omoba/omb/Cargo.toml -p omobab --lib
-cargo build --manifest-path D:/omoba/omfx/Cargo.toml -p omfx
+cargo test --manifest-path <repo>/omb/Cargo.toml -p omobab --lib
+cargo build --manifest-path <repo>/omfx/Cargo.toml -p omfx
 ```
 - omb 145 全綠
 - omfx clean
@@ -247,19 +247,19 @@ cargo build --manifest-path D:/omoba/omfx/Cargo.toml -p omfx
 ### Task 1.7: Smoke — TD_STRESS 60s 驗證 freeze 解了
 
 **Files (no edits):**
-- Run: `D:/omoba/run_smoke_long.bat`（已存在，TD_STRESS 60 秒 sim）
+- Run: `<repo>/run_smoke_long.bat`（已存在，TD_STRESS 60 秒 sim）
 
 **Step 1: 確保 game.toml STORY = TD_STRESS**
 
 PowerShell（避免 sed 寫不過 CRLF）：
 ```powershell
-$p = 'D:/omoba/omb/game.toml'
+$p = '<repo>/omb/game.toml'
 (Get-Content -Raw $p) -replace 'STORY\s*=\s*"TD_1"', 'STORY = "TD_STRESS"' | Set-Content -Encoding utf8 $p
 ```
 
 **Step 2: Run smoke**
 ```
-cd /d D:/omoba && run_smoke_long.bat
+cd /d <repo> && run_smoke_long.bat
 ```
 Expected: 60 秒內無 panic 結束，產 `omb_app.log` 跟 `omfx_app.log`
 
@@ -270,7 +270,7 @@ Expected: 60 秒內無 panic 結束，產 `omb_app.log` 跟 `omfx_app.log`
 
 **Step 4 (recover):** 復原 STORY
 ```powershell
-$p = 'D:/omoba/omb/game.toml'
+$p = '<repo>/omb/game.toml'
 (Get-Content -Raw $p) -replace 'STORY\s*=\s*"TD_STRESS"', 'STORY = "TD_1"' | Set-Content -Encoding utf8 $p
 ```
 
@@ -284,7 +284,7 @@ $p = 'D:/omoba/omb/game.toml'
 - Modify: `omb/src/comp/game_processor.rs` 上方 builder fn 區
 - Modify: `omb/src/scripting/world_adapter.rs` builder fn 區
 
-**Step 1:** `cargo build --manifest-path D:/omoba/omb/Cargo.toml` 看 unused fn warning
+**Step 1:** `cargo build --manifest-path <repo>/omb/Cargo.toml` 看 unused fn warning
 
 **Step 2:** 對每個 warning：grep callers，若真 0 callers → 砍 fn。預期砍掉：
 - `make_entity_facing`
@@ -362,8 +362,8 @@ Some(PlayerInputEnum::TowerPlace(t)) => {
 
 **Step 3: Verify**
 ```
-cargo test --manifest-path D:/omoba/omb/Cargo.toml -p omobab --lib
-cargo build --manifest-path D:/omoba/omfx/Cargo.toml -p omfx
+cargo test --manifest-path <repo>/omb/Cargo.toml -p omobab --lib
+cargo build --manifest-path <repo>/omfx/Cargo.toml -p omfx
 ```
 
 手動 smoke (`run.bat`, TD_1):
@@ -530,7 +530,7 @@ const PATH_COLOR: (u8, u8, u8, u8) = (170, 140, 90, 255);          // 奶油色
 註解掉或刪除 corner 處 `build_circle(...)` block — 粗線本身會把 corner 蓋住。
 
 **Step 4: Verify**
-- `cargo build --manifest-path D:/omoba/omfx/Cargo.toml -p omfx`
+- `cargo build --manifest-path <repo>/omfx/Cargo.toml -p omfx`
 - `run.bat` (TD_1) — path 應為粗奶油色 zigzag（diff with image 6 reference）
 
 **Commit:** `phase3a: thick zigzag path render style`
@@ -586,7 +586,7 @@ drop(snap);
 ```
 
 **Step 4: Verify**
-- omoba-sim 全綠：`cargo test --manifest-path D:/omoba/omoba-sim/Cargo.toml --no-default-features` → 69 全綠（不該動 sim crate）
+- omoba-sim 全綠：`cargo test --manifest-path <repo>/omoba-sim/Cargo.toml --no-default-features` → 69 全綠（不該動 sim crate）
 - omb 全綠
 - `run.bat` (TD_1)：左上 HUD lives / round 隨遊戲進行更新
 
@@ -969,28 +969,28 @@ for i in 0..4 {
 
 **Step 1: omb lib tests**
 ```
-cargo test --manifest-path D:/omoba/omb/Cargo.toml -p omobab --lib
+cargo test --manifest-path <repo>/omb/Cargo.toml -p omobab --lib
 ```
 Expected: 145 全綠
 
 **Step 2: omoba-sim determinism tests**
 ```
-cargo test --manifest-path D:/omoba/omoba-sim/Cargo.toml --no-default-features
+cargo test --manifest-path <repo>/omoba-sim/Cargo.toml --no-default-features
 ```
 Expected: 69 全綠（含 8 determinism pin hashes — 若 Phase 4b Outcome 影響 hash 重 baseline，commit 訊息註明）
 
 **Step 3: omfx tests**
 ```
-cargo test --manifest-path D:/omoba/omfx/Cargo.toml -p omfx --lib
+cargo test --manifest-path <repo>/omfx/Cargo.toml -p omfx --lib
 ```
 
 **Step 4: TD_1 60s smoke**
 ```powershell
-$p = 'D:/omoba/omb/game.toml'
+$p = '<repo>/omb/game.toml'
 (Get-Content -Raw $p) -replace 'STORY\s*=\s*"TD_STRESS"', 'STORY = "TD_1"' | Set-Content -Encoding utf8 $p
 ```
 ```
-cd /d D:/omoba && run_smoke_long.bat
+cd /d <repo> && run_smoke_long.bat
 ```
 - omfx_app.log: `grep -c "no TickBatch in 1.0s"` → 0
 - 視覺：放塔 / 升塔 / 賣塔 / 撿物品 / Q 升級 全 work
@@ -999,10 +999,10 @@ cd /d D:/omoba && run_smoke_long.bat
 
 **Step 5: TD_STRESS 60s smoke**
 ```powershell
-(Get-Content -Raw 'D:/omoba/omb/game.toml') -replace 'STORY\s*=\s*"TD_1"', 'STORY = "TD_STRESS"' | Set-Content -Encoding utf8 'D:/omoba/omb/game.toml'
+(Get-Content -Raw '<repo>/omb/game.toml') -replace 'STORY\s*=\s*"TD_1"', 'STORY = "TD_STRESS"' | Set-Content -Encoding utf8 '<repo>/omb/game.toml'
 ```
 ```
-cd /d D:/omoba && run_smoke_long.bat
+cd /d <repo> && run_smoke_long.bat
 ```
 - omb_app.log: `grep -c "Removed disconnected KCP session"` → 0
 - omb_app.log: `grep "kcp-p7 .* bytes_per_sec"` → 持續 < 5000
@@ -1010,7 +1010,7 @@ cd /d D:/omoba && run_smoke_long.bat
 
 **Step 6: 復原 TD_1**
 ```powershell
-(Get-Content -Raw 'D:/omoba/omb/game.toml') -replace 'STORY\s*=\s*"TD_STRESS"', 'STORY = "TD_1"' | Set-Content -Encoding utf8 'D:/omoba/omb/game.toml'
+(Get-Content -Raw '<repo>/omb/game.toml') -replace 'STORY\s*=\s*"TD_STRESS"', 'STORY = "TD_1"' | Set-Content -Encoding utf8 '<repo>/omb/game.toml'
 ```
 
 **No commit** — 純 gate。全綠後 close plan。

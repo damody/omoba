@@ -23,6 +23,6 @@
 
 正式backend、UE5.8、stage DLL與import library SHA驗證成功；既有World71全執行、0Failed/NotRun，保留既有warning案例與4個RuntimePresentationReset警告。34PNG與上一批比較：28完全相同可繼承已審閱像素，6實際逐張檢視；完整viewport／paintcrop／座標證據保留。這是既有呈現回歸驗收，沒有新增冷卻modifier專用UI，也不宣稱切換OS DPI。已知first-kill HUD右下裁切、部分map hero/focus名牌重疊仍未修復。
 
-正式來源exactset／SHA／bytes／mtime一致，原始stdout/stderr／ready／owner/watch receipts與退休紀錄封存，獨立核對封存bytes/SHA與原始來源。原native runner成功輸出於CooldownWorldV3，但監督器錯找CooldownWorldV1，故原false receipt、runner與raw logs保留；沒有將這個驗收腳本錯誤改稱玩法失敗。新增獨立owned確認步驟核對實際report的70success+1warningcase／0failed/notrun與原始零stderr成功輸出，未重跑native cohort。final6 workers包含該確認程序，另封存1份歷史失敗監督收據。全部owned worker/watchers及170秒health timer已退休reap。證據：[index](D:/omoba/docs/acceptance/2026-10-23-cooldown/index.json)；錯誤：[errors](D:/omoba/docs/plans/2026-10-23-cooldown-errors.md)。
+正式來源exactset／SHA／bytes／mtime一致，原始stdout/stderr／ready／owner/watch receipts與退休紀錄封存，獨立核對封存bytes/SHA與原始來源。原native runner成功輸出於CooldownWorldV3，但監督器錯找CooldownWorldV1，故原false receipt、runner與raw logs保留；沒有將這個驗收腳本錯誤改稱玩法失敗。新增獨立owned確認步驟核對實際report的70success+1warningcase／0failed/notrun與原始零stderr成功輸出，未重跑native cohort。final6 workers包含該確認程序，另封存1份歷史失敗監督收據。全部owned worker/watchers及170秒health timer已退休reap。證據：[index](<repo>/docs/acceptance/2026-10-23-cooldown/index.json)；錯誤：[errors](<repo>/docs/plans/2026-10-23-cooldown-errors.md)。
 
 11外部父項、MVP33/44、完整combat replica、持續引導與其他玩法／美術缺口仍pending；本批不宣稱整個遊戲等同LOL。無networkgames／quota reset／commit/push／omfx維護。無人值守期限仍為2026-10-25 00:33:38 Taipei。

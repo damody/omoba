@@ -1,6 +1,6 @@
 # omoba
 
-目前進度更新至 **2026-10-26（Asia/Taipei）**。本機專案為 `D:\omoba`，Unreal 為 `D:\UE5.8`。換機／接續開發請先讀 [handoff.md](handoff.md)；完整功能盤點見 [整體完整度盤點](docs/plans/2026-10-21-whole-game-completeness-audit.md)，各批驗收與錯誤紀錄位於 [docs/plans](docs/plans/) 和 [docs/acceptance](docs/acceptance/)。[2026-10-18 可攜交接](docs/acceptance/2026-10-18-handoff/README.md)保留為歷史基準，最新狀態以本頁及各批報告為準。
+目前進度更新至 **2026-10-26（Asia/Taipei）**。本機專案為 `<repo>`，Unreal 為 `<UE_ROOT>`。換機／接續開發請先讀 [handoff.md](handoff.md)；完整功能盤點見 [整體完整度盤點](docs/plans/2026-10-21-whole-game-completeness-audit.md)，各批驗收與錯誤紀錄位於 [docs/plans](docs/plans/) 和 [docs/acceptance](docs/acceptance/)。[2026-10-18 可攜交接](docs/acceptance/2026-10-18-handoff/README.md)保留為歷史基準，最新狀態以本頁及各批報告為準。
 
 ## 目前實作與驗收進度
 
@@ -122,7 +122,7 @@
 run_ue.bat
 run_ue.bat --no-build
 run_ue.bat --moba --help
-run_ue.bat --moba --interactive-selection --no-build --ue-root D:/UE5.8
+run_ue.bat --moba --interactive-selection --no-build --ue-root <UE_ROOT>
 tools\lua\lua.exe scripts\run_moba_role_ue.lua --help
 tools\lua\lua.exe scripts\run_moba_headless.lua
 tools\lua\lua.exe scripts\run_moba_role_ue.lua --hero 1=training_ranger
@@ -277,7 +277,7 @@ Server 只把該隊看得到的 fact 放進 team stream。Fog grid、商店回�
 
 ### Unreal (`omfue`)
 
-這是目前要維護的前端。`run_ue.bat` 與 `run_moba_role_ue.lua` 找 `UE_5_8_ROOT`、`UE_ROOT`、`UE_5_7_ROOT`，否則依序試 `D:/UE5.8`、`D:/UE_5.8`、`C:/Program Files/Epic Games/UE_5.8`，再試 5.7 的同樣三個位置。預設地圖是 `/Game/Map/Main`，RHI 預設 D3D11。
+這是目前要維護的前端。`run_ue.bat` 與所有 Lua 工具都用同一個規則找引擎：`--ue-root`，否則環境變數 `OMOBA_UE_ROOT`，否則 repo 根目錄 `omoba.local.toml` 的 `ue_root`（不進版控；複製 `omoba.local.example.toml` 後填這台機器的路徑）。都沒有就直接報錯，不會自動找別的引擎；設定檔 `[foreign_ue_roots]` 列出的其他專案引擎一律拒絕。Blender（`blender`／`OMOBA_BLENDER`）與原作 history_nobu（`history_nobu_root`／`OMOBA_HISTORY_NOBU_ROOT`）也寫在同一個檔案。預設地圖是 `/Game/Map/Main`，RHI 預設 D3D11。
 
 | 路徑 | 職責 |
 |---|---|
@@ -399,7 +399,7 @@ MOBA 不是另一個 ECS。`SingleLaneConfig` 為 `None` 時維持 TD / 舊行�
 cargo build --manifest-path scripts\Cargo.toml -p base_content --features compiled-content-only
 cargo build --manifest-path omb\Cargo.toml -p omobab --features compiled-content-only
 cargo build --manifest-path omoba-client-runtime\Cargo.toml --features compiled-content-only
-tools\lua\lua.exe scripts\build_ue_moba.lua --ue-root D:/UE5.8_Omoba --build-only
+tools\lua\lua.exe scripts\build_ue_moba.lua --ue-root <OMOBA_UE_ROOT> --build-only
 tools\lua\lua.exe scripts\test_compiled_content_contract.lua
 ```
 

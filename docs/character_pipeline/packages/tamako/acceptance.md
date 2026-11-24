@@ -20,10 +20,10 @@ tools\lua\lua.exe scripts\hero_author.lua build docs\character_pipeline\packages
 ## L1 指令（作者私人樹）
 
 ```bat
-tools\lua\lua.exe scripts\hero_author.lua shadow docs\character_pipeline\packages\tamako --tree D:\omoba\target\blind-c15\tree --slice c15_scatter_shot,c15_precise_light
-set CARGO_TARGET_DIR=D:\omoba\target\blind-c15\cargo
-cargo test --manifest-path D:\omoba\target\blind-c15\tree\scripts\Cargo.toml -p base_content --lib -- heroes::C15_tamako
-cargo test --release --manifest-path D:\omoba\target\blind-c15\tree\scripts\Cargo.toml -p base_content --lib -- tamako_kit_keeps
+tools\lua\lua.exe scripts\hero_author.lua shadow docs\character_pipeline\packages\tamako --tree <repo>\target\blind-c15\tree --slice c15_scatter_shot,c15_precise_light
+set CARGO_TARGET_DIR=<repo>\target\blind-c15\cargo
+cargo test --manifest-path <repo>\target\blind-c15\tree\scripts\Cargo.toml -p base_content --lib -- heroes::C15_tamako
+cargo test --release --manifest-path <repo>\target\blind-c15\tree\scripts\Cargo.toml -p base_content --lib -- tamako_kit_keeps
 ```
 
 parity soak 寫在 shadow 樹的 `scripts/base_content/src/single_lane_match_tests.rs`，位置是 `mod live_soak_replica_parity`。package 沒有放這個檔案的位置，整合時要由整合者照著陸流程合併：

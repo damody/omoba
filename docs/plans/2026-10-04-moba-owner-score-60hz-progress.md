@@ -21,7 +21,7 @@
 ## 重現
 
 ```text
-OMOBA_SCORE_CAPTURE_ROOT=D:/code/omoba/target/interactive-runs/moba-runtime-1791077095
+OMOBA_SCORE_CAPTURE_ROOT=<repo>/target/interactive-runs/moba-runtime-1791077095
 cargo test --manifest-path omoba-client-runtime/Cargo.toml real_three_player_owner_score_capture -- --ignored --nocapture
 tools/lua/lua.exe scripts/build_ue_moba.lua --verify-staged-only
 ```

@@ -3,7 +3,7 @@
 建立日期：2026-10-28。負責：工作線 B（規則層與執行器）。
 
 - 路徑若沒有特別寫明，都在 `omoba-core/src/runtime/native/` 底下。
-- 原作路徑 `V` 指 `C:\nobu\history_nobu\game\dota_addons\nobu\scripts\vscripts\`。
+- 原作路徑 `V` 指 `<history_nobu>\game\dota_addons\nobu\scripts\vscripts\`。
 
 ## 1. 現有傷害流程
 

@@ -1,6 +1,6 @@
 # 基地攻防、超級兵與地圖間距驗收
 
-狀態：本輪 `complete-moba-base-structure-progression` **6/6完成**。UE D:/UE5.8，固定Rust1.95.0／Lua5.4，不新增權威連線對局。完整MVP仍33/44，外部缺證11項不因本輪而勾完。
+狀態：本輪 `complete-moba-base-structure-progression` **6/6完成**。UE <UE_ROOT>，固定Rust1.95.0／Lua5.4，不新增權威連線對局。完整MVP仍33/44，外部缺證11項不因本輪而勾完。
 
 ## 本輪功能
 

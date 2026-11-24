@@ -36,8 +36,8 @@
 完整指令：
 
 ```text
-D:\code\omoba\tools\lua\lua.exe scripts/run_moba_headless.lua
-D:\code\omoba\tools\lua\lua.exe scripts/run_moba_headless.lua --profile 120 --report D:/code/omoba/omb/target/moba-headless/report-120hz.json
+<repo>\tools\lua\lua.exe scripts/run_moba_headless.lua
+<repo>\tools\lua\lua.exe scripts/run_moba_headless.lua --profile 120 --report <repo>/omb/target/moba-headless/report-120hz.json
 cargo test --manifest-path scripts/Cargo.toml -p base_content --lib --quiet -- --test-threads=1
 cargo test --manifest-path omoba-core/Cargo.toml --lib --quiet
 cargo test --manifest-path omb/Cargo.toml -p omobab --lib --quiet

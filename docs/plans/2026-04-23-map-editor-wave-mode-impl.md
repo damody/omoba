@@ -12,11 +12,11 @@
 
 **測試策略：**
 - 純資料 mutation 函式（add_wave / duplicate_wave / drag_time math） → 寫單元測試（仿 `schema.rs::tests`）
-- UI 渲染 / 事件 → 手動驗證（`cargo run -- D:/omoba/omb/Story/TD_1`），每 task 含驗證清單
+- UI 渲染 / 事件 → 手動驗證（`cargo run -- <repo>/omb/Story/TD_1`），每 task 含驗證清單
 
 **前置作業（執行此 plan 前）：**
 - 在 worktree 中執行（`git worktree add ../omoba-wave-editor`）；本機已在 master，subagent-driven 模式可直接 in-place 但建議先 stash 子模組變更
-- 確認 `cd D:/omoba/map_editor && cargo build` 目前通過
+- 確認 `cd <repo>/map_editor && cargo build` 目前通過
 
 ---
 
@@ -25,8 +25,8 @@
 ### Task 1: 擴充 `Selection` enum 與 `ViewMode`
 
 **Files:**
-- Modify: `D:/omoba/map_editor/src/app.rs:30` (ViewMode enum)
-- Modify: `D:/omoba/map_editor/src/app.rs:7` (Selection enum)
+- Modify: `<repo>/map_editor/src/app.rs:30` (ViewMode enum)
+- Modify: `<repo>/map_editor/src/app.rs:7` (Selection enum)
 
 **Step 1: 在 `ViewMode` 加 `Waves` 變體**
 
@@ -57,14 +57,14 @@ pub enum ViewMode {
 **Step 3: 編譯**
 
 ```bash
-cd D:/omoba/map_editor && cargo build 2>&1 | tail -20
+cd <repo>/map_editor && cargo build 2>&1 | tail -20
 ```
 Expected: 編譯通過（可能有 unused warning，OK）
 
 **Step 4: Commit**
 
 ```bash
-cd D:/omoba/map_editor && git add src/app.rs && git commit -m "feat(map_editor): add ViewMode::Waves and Wave* Selection variants"
+cd <repo>/map_editor && git add src/app.rs && git commit -m "feat(map_editor): add ViewMode::Waves and Wave* Selection variants"
 ```
 
 ---
@@ -72,7 +72,7 @@ cd D:/omoba/map_editor && git add src/app.rs && git commit -m "feat(map_editor):
 ### Task 2: 新增 `WaveEditState` 結構並掛入 `AppState`
 
 **Files:**
-- Modify: `D:/omoba/map_editor/src/app.rs`
+- Modify: `<repo>/map_editor/src/app.rs`
 
 **Step 1: 在 `app.rs` 末尾加 `WaveEditState` 與相關型別**
 
@@ -143,7 +143,7 @@ pub struct WaveEditState {
 **Step 4: 編譯確認**
 
 ```bash
-cd D:/omoba/map_editor && cargo build 2>&1 | tail -10
+cd <repo>/map_editor && cargo build 2>&1 | tail -10
 ```
 Expected: 通過
 
@@ -158,7 +158,7 @@ git add src/app.rs && git commit -m "feat(map_editor): add WaveEditState for wav
 ### Task 3: 加 Waves 切換按鈕到 toolbar
 
 **Files:**
-- Modify: `D:/omoba/map_editor/src/panels/toolbar.rs:155`
+- Modify: `<repo>/map_editor/src/panels/toolbar.rs:155`
 
 **Step 1: 在 Entities 按鈕後加 Waves 按鈕**
 
@@ -182,13 +182,13 @@ git add src/app.rs && git commit -m "feat(map_editor): add WaveEditState for wav
 **Step 2: 編譯**
 
 ```bash
-cd D:/omoba/map_editor && cargo build 2>&1 | tail -5
+cd <repo>/map_editor && cargo build 2>&1 | tail -5
 ```
 
 **Step 3: 手動驗證**
 
 ```bash
-cd D:/omoba/map_editor && cargo run -- D:/omoba/omb/Story/TD_1
+cd <repo>/map_editor && cargo run -- <repo>/omb/Story/TD_1
 ```
 驗證：toolbar 看到第三顆 `Waves` 按鈕，點擊後變 Primary 高亮（畫面內容暫不變，正常）
 
@@ -203,7 +203,7 @@ git add src/panels/toolbar.rs && git commit -m "feat(map_editor): add Waves togg
 ### Task 4: 在 `style.rs` 加 Wave 模式專用尺寸常數
 
 **Files:**
-- Modify: `D:/omoba/map_editor/src/style.rs`
+- Modify: `<repo>/map_editor/src/style.rs`
 
 **Step 1: 在 `style.rs` 末尾加常數**
 
@@ -227,7 +227,7 @@ pub const WAVE_PX_PER_SEC_MAX: f32 = 500.0;
 **Step 2: 編譯**
 
 ```bash
-cd D:/omoba/map_editor && cargo build 2>&1 | tail -5
+cd <repo>/map_editor && cargo build 2>&1 | tail -5
 ```
 
 **Step 3: Commit**
@@ -241,11 +241,11 @@ git add src/style.rs && git commit -m "feat(map_editor): add Wave mode style con
 ### Task 5: 新增 4 個 wave panel 檔案（空骨架）並改 `panels/mod.rs`
 
 **Files:**
-- Create: `D:/omoba/map_editor/src/panels/wave_list.rs`
-- Create: `D:/omoba/map_editor/src/panels/wave_timeline.rs`
-- Create: `D:/omoba/map_editor/src/panels/wave_inspector.rs`
-- Modify: `D:/omoba/map_editor/src/panels/mod.rs`
-- Modify: `D:/omoba/map_editor/src/panels/waves.rs` (整個改寫)
+- Create: `<repo>/map_editor/src/panels/wave_list.rs`
+- Create: `<repo>/map_editor/src/panels/wave_timeline.rs`
+- Create: `<repo>/map_editor/src/panels/wave_inspector.rs`
+- Modify: `<repo>/map_editor/src/panels/mod.rs`
+- Modify: `<repo>/map_editor/src/panels/waves.rs` (整個改寫)
 
 **Step 1: 改 `panels/mod.rs`**
 
@@ -365,7 +365,7 @@ pub fn draw(ui: &mut UI, rect: Rect, app: &mut AppState) {
 **Step 6: 編譯**
 
 ```bash
-cd D:/omoba/map_editor && cargo build 2>&1 | tail -10
+cd <repo>/map_editor && cargo build 2>&1 | tail -10
 ```
 
 **Step 7: Commit**
@@ -379,7 +379,7 @@ git add src/panels/ && git commit -m "feat(map_editor): scaffold wave_list/wave_
 ### Task 6: `main.rs` 加 Waves 模式 layout 分支
 
 **Files:**
-- Modify: `D:/omoba/map_editor/src/main.rs:120-167`
+- Modify: `<repo>/map_editor/src/main.rs:120-167`
 
 **Step 1: 在現有 layout 區塊外包一層 `match state.view_mode`**
 
@@ -412,7 +412,7 @@ git add src/panels/ && git commit -m "feat(map_editor): scaffold wave_list/wave_
 **Step 2: 編譯 + 手動驗證**
 
 ```bash
-cd D:/omoba/map_editor && cargo run -- D:/omoba/omb/Story/TD_1
+cd <repo>/map_editor && cargo run -- <repo>/omb/Story/TD_1
 ```
 驗證清單：
 - 點 `Map` 按鈕 → 看到原本的編輯器（templates/canvas/inspector/底部 waves）
@@ -432,7 +432,7 @@ git add src/main.rs && git commit -m "feat(map_editor): branch layout for ViewMo
 ### Task 7: Wave List — 列出所有 wave、可選中、選中切 `Selection::Wave`
 
 **Files:**
-- Modify: `D:/omoba/map_editor/src/panels/wave_list.rs`
+- Modify: `<repo>/map_editor/src/panels/wave_list.rs`
 
 **Step 1: 改寫 `wave_list.rs`**
 
@@ -479,7 +479,7 @@ pub fn draw(ui: &mut UI, rect: Rect, app: &mut AppState) {
 **Step 2: 編譯 + 手動驗證**
 
 ```bash
-cd D:/omoba/map_editor && cargo run -- D:/omoba/omb/Story/TD_1
+cd <repo>/map_editor && cargo run -- <repo>/omb/Story/TD_1
 ```
 驗證：切到 Waves 模式 → 左欄看到 W01~W05 共 5 顆按鈕 → 點 W02 → 變 Primary 高亮
 
@@ -494,7 +494,7 @@ git add src/panels/wave_list.rs && git commit -m "feat(map_editor): wave_list sh
 ### Task 8: Timeline — 顯示時間刻度 + lane 背景（無 spawn dot）
 
 **Files:**
-- Modify: `D:/omoba/map_editor/src/panels/wave_timeline.rs`
+- Modify: `<repo>/map_editor/src/panels/wave_timeline.rs`
 
 **Step 1: 改寫 `wave_timeline.rs` 為基本繪製**
 
@@ -590,7 +590,7 @@ pub fn draw(ui: &mut UI, rect: Rect, app: &mut AppState) {
 **Step 2: 編譯 + 手動驗證**
 
 ```bash
-cd D:/omoba/map_editor && cargo run -- D:/omoba/omb/Story/TD_1
+cd <repo>/map_editor && cargo run -- <repo>/omb/Story/TD_1
 ```
 驗證：Waves 模式選 W01 → 中央顯示「W01  StartTime=0.0s」標題、時間刻度 0s 1s 2s ...、一條 lane 顯示 `td_main` 字樣
 
@@ -605,7 +605,7 @@ git add src/panels/wave_timeline.rs src/app.rs && git commit -m "feat(map_editor
 ### Task 9: Timeline — 加 spawn dot 繪製（圓 + 字母 + 顏色）
 
 **Files:**
-- Modify: `D:/omoba/map_editor/src/panels/wave_timeline.rs`
+- Modify: `<repo>/map_editor/src/panels/wave_timeline.rs`
 
 **Step 1: 在 `wave_timeline.rs` 加 helper 函式（檔案頂部 use 之後）**
 
@@ -688,7 +688,7 @@ fn creep_letter(name: &str) -> String {
 **Step 3: 編譯 + 手動驗證**
 
 ```bash
-cd D:/omoba/map_editor && cargo run -- D:/omoba/omb/Story/TD_1
+cd <repo>/map_editor && cargo run -- <repo>/omb/Story/TD_1
 ```
 驗證：選 W01 → lane 上看到 8 個綠色圓點，內含 "T"（td_basic 第一個英文字 "t" 大寫）。選 W02 → 看到綠（B/T 雜在 td_basic）+ 紅或其他色（td_tough）
 
@@ -705,7 +705,7 @@ git add src/panels/wave_timeline.rs && git commit -m "feat(map_editor): render s
 ### Task 10: Wave Inspector — `Selection::Wave` 分支表單
 
 **Files:**
-- Modify: `D:/omoba/map_editor/src/panels/wave_inspector.rs`
+- Modify: `<repo>/map_editor/src/panels/wave_inspector.rs`
 
 **Step 1: 改寫 `wave_inspector.rs`**
 
@@ -816,7 +816,7 @@ fn draw_spawn(ui: &mut UI, app: &mut AppState, w: usize, d: usize, s: usize) {
 **Step 2: 編譯 + 手動驗證**
 
 ```bash
-cd D:/omoba/map_editor && cargo run -- D:/omoba/omb/Story/TD_1
+cd <repo>/map_editor && cargo run -- <repo>/omb/Story/TD_1
 ```
 驗證：點 W01 → 右側顯示 Name "W01" + StartTime "0.00"。改 Name 為 "W01_test" → 左欄列表跟著變。Ctrl+Z 還原。
 
@@ -833,7 +833,7 @@ git add src/panels/wave_inspector.rs && git commit -m "feat(map_editor): wave_in
 ### Task 11: Timeline — 點擊 spawn dot 與 lane 空白進行選中
 
 **Files:**
-- Modify: `D:/omoba/map_editor/src/panels/wave_timeline.rs`
+- Modify: `<repo>/map_editor/src/panels/wave_timeline.rs`
 
 **Step 1: 在 spawn dot 繪製迴圈內加 click hit-test**
 
@@ -886,7 +886,7 @@ if mouse_clicked {
 如果 `input_snapshot()` 不存在，先 grep：
 
 ```bash
-grep -rn "fn input\b\|input_snapshot\|mouse_pressed" D:/omoba/eui/src/ | head -20
+grep -rn "fn input\b\|input_snapshot\|mouse_pressed" <repo>/eui/src/ | head -20
 ```
 
 依實際 API 調整（可能是 `ui.ctx().input()` 回傳 borrow）。
@@ -894,7 +894,7 @@ grep -rn "fn input\b\|input_snapshot\|mouse_pressed" D:/omoba/eui/src/ | head -2
 **Step 3: 編譯 + 手動驗證**
 
 ```bash
-cd D:/omoba/map_editor && cargo run -- D:/omoba/omb/Story/TD_1
+cd <repo>/map_editor && cargo run -- <repo>/omb/Story/TD_1
 ```
 驗證：
 - 點 spawn dot → 該 dot 出現黃色描邊，右側 Inspector 顯示 Time/Creep
@@ -911,12 +911,12 @@ git add src/panels/wave_timeline.rs && git commit -m "feat(map_editor): click se
 ### Task 12: Timeline — 拖曳 spawn 改 Time（含 batch_after for Shift）
 
 **Files:**
-- Modify: `D:/omoba/map_editor/src/panels/wave_timeline.rs`
-- Create: `D:/omoba/map_editor/tests/wave_drag.rs` (單元測試)
+- Modify: `<repo>/map_editor/src/panels/wave_timeline.rs`
+- Create: `<repo>/map_editor/tests/wave_drag.rs` (單元測試)
 
 **Step 1: 寫單元測試 — drag math**
 
-建立 `D:/omoba/map_editor/tests/wave_drag.rs`：
+建立 `<repo>/map_editor/tests/wave_drag.rs`：
 
 ```rust
 use map_editor::schema::*;
@@ -970,17 +970,17 @@ fn drag_clamps_negative_time_to_zero() {
 }
 ```
 
-注意：需要在 `D:/omoba/map_editor/Cargo.toml` 確認 `[[bin]]`/`[lib]` 支援 — 若沒 lib，要把 schema 暴露為 `pub mod`。先檢查：
+注意：需要在 `<repo>/map_editor/Cargo.toml` 確認 `[[bin]]`/`[lib]` 支援 — 若沒 lib，要把 schema 暴露為 `pub mod`。先檢查：
 
 ```bash
-cat D:/omoba/map_editor/Cargo.toml
+cat <repo>/map_editor/Cargo.toml
 ```
 
 若只有 `[[bin]]`，要新增 `[lib] name = "map_editor" path = "src/lib.rs"` 並建立 `src/lib.rs` `pub mod schema; ...`。或改用 `#[path = "../src/schema.rs"] mod schema;` 避開 lib 設置。**簡化做法：把測試寫在 `src/wave_ops.rs` 用 `#[cfg(test)] mod tests`**，下述步驟改為此。
 
 **Step 1 (修正): 改在 `src/wave_ops.rs` 寫測試**
 
-建立 `D:/omoba/map_editor/src/wave_ops.rs`：
+建立 `<repo>/map_editor/src/wave_ops.rs`：
 
 ```rust
 //! Pure data mutation helpers for wave editing (testable without UI).
@@ -1054,14 +1054,14 @@ mod tests {
 **Step 2: 在 `main.rs` 加 `mod wave_ops;`**
 
 ```bash
-sed -i '/mod undo;/a mod wave_ops;' D:/omoba/map_editor/src/main.rs
+sed -i '/mod undo;/a mod wave_ops;' <repo>/map_editor/src/main.rs
 ```
 或手動編輯。
 
 **Step 3: 跑測試（應通過）**
 
 ```bash
-cd D:/omoba/map_editor && cargo test wave_ops 2>&1 | tail -20
+cd <repo>/map_editor && cargo test wave_ops 2>&1 | tail -20
 ```
 Expected: 3 passed
 
@@ -1151,7 +1151,7 @@ if drag.batch_after {
 **Step 5: 編譯 + 手動驗證**
 
 ```bash
-cd D:/omoba/map_editor && cargo build && cargo run -- D:/omoba/omb/Story/TD_1
+cd <repo>/map_editor && cargo build && cargo run -- <repo>/omb/Story/TD_1
 ```
 驗證：
 - 拖曳 W01 第 5 個 dot → 跟著滑鼠移動
@@ -1171,7 +1171,7 @@ git add src/wave_ops.rs src/app.rs src/main.rs src/panels/wave_timeline.rs && \
 ### Task 13: Timeline — 右鍵選單（lane 空白插入 / spawn 操作）
 
 **Files:**
-- Modify: `D:/omoba/map_editor/src/panels/wave_timeline.rs`
+- Modify: `<repo>/map_editor/src/panels/wave_timeline.rs`
 
 **Step 1: 在 hit-test 區段加右鍵偵測**
 
@@ -1282,7 +1282,7 @@ if let Some(menu) = app.wave_edit.context_menu.clone() {
 **Step 3: 編譯 + 手動驗證**
 
 ```bash
-cd D:/omoba/map_editor && cargo run -- D:/omoba/omb/Story/TD_1
+cd <repo>/map_editor && cargo run -- <repo>/omb/Story/TD_1
 ```
 驗證：
 - 右鍵 lane 空白 → 浮現選單列出 td_basic / td_tough → 點 td_basic → 新 spawn dot 出現
@@ -1300,7 +1300,7 @@ git add src/panels/wave_timeline.rs && git commit -m "feat(map_editor): right-cl
 ### Task 14: Timeline — Fixed zoom + Ctrl+滾輪縮放 + 水平 scroll
 
 **Files:**
-- Modify: `D:/omoba/map_editor/src/panels/wave_timeline.rs`
+- Modify: `<repo>/map_editor/src/panels/wave_timeline.rs`
 
 **Step 1: 在標題列右側加 [Fit] [Fixed] 按鈕**
 
@@ -1359,7 +1359,7 @@ if input.shift_held && input.scroll_y.abs() > 0.0 && r.contains(mx, my) {
 **Step 4: 編譯 + 手動驗證**
 
 ```bash
-cd D:/omoba/map_editor && cargo run -- D:/omoba/omb/Story/TD_1
+cd <repo>/map_editor && cargo run -- <repo>/omb/Story/TD_1
 ```
 驗證：
 - 點 Fixed → spawn 變密／變稀（依預設 50px/s 與該 wave 長度而定）
@@ -1379,8 +1379,8 @@ git add src/panels/wave_timeline.rs && git commit -m "feat(map_editor): Fit/Fixe
 ### Task 15: Wave List 加 Add / Duplicate / Delete 按鈕
 
 **Files:**
-- Modify: `D:/omoba/map_editor/src/panels/wave_list.rs`
-- Modify: `D:/omoba/map_editor/src/wave_ops.rs` (加 helper + 測試)
+- Modify: `<repo>/map_editor/src/panels/wave_list.rs`
+- Modify: `<repo>/map_editor/src/wave_ops.rs` (加 helper + 測試)
 
 **Step 1: 在 `wave_ops.rs` 加 helper 與測試**
 
@@ -1472,7 +1472,7 @@ mod tests_wave_crud {
 **Step 2: 跑測試**
 
 ```bash
-cd D:/omoba/map_editor && cargo test wave_ops 2>&1 | tail -20
+cd <repo>/map_editor && cargo test wave_ops 2>&1 | tail -20
 ```
 Expected: 6 passed
 
@@ -1525,7 +1525,7 @@ Expected: 6 passed
 **Step 4: 編譯 + 手動驗證**
 
 ```bash
-cd D:/omoba/map_editor && cargo run -- D:/omoba/omb/Story/TD_1
+cd <repo>/map_editor && cargo run -- <repo>/omb/Story/TD_1
 ```
 驗證：
 - 點 + Add Wave → 列表多出 W06，自動選中
@@ -1544,7 +1544,7 @@ git add src/wave_ops.rs src/panels/wave_list.rs && \
 ### Task 16: Wave Inspector — Add/Delete Detail 與 Add/Delete Spawn 按鈕
 
 **Files:**
-- Modify: `D:/omoba/map_editor/src/panels/wave_inspector.rs`
+- Modify: `<repo>/map_editor/src/panels/wave_inspector.rs`
 
 **Step 1: 於 `draw_wave` 末尾加 `+ Detail` 按鈕**
 
@@ -1601,7 +1601,7 @@ git add src/wave_ops.rs src/panels/wave_list.rs && \
 **Step 4: 編譯 + 手動驗證**
 
 ```bash
-cd D:/omoba/map_editor && cargo run -- D:/omoba/omb/Story/TD_1
+cd <repo>/map_editor && cargo run -- <repo>/omb/Story/TD_1
 ```
 驗證：
 - 選 W01 → 右側 + Detail → lane 多出第 2 條
@@ -1620,7 +1620,7 @@ git add src/panels/wave_inspector.rs && \
 ### Task 17: 邊界處理 — 空狀態提示與 path/creep 名校驗紅字
 
 **Files:**
-- Modify: `D:/omoba/map_editor/src/panels/wave_timeline.rs`
+- Modify: `<repo>/map_editor/src/panels/wave_timeline.rs`
 
 **Step 1: lane header 顯示「(not found)」紅字**
 
@@ -1671,7 +1671,7 @@ git add src/panels/wave_inspector.rs && \
 **Step 5: 編譯 + 手動驗證**
 
 ```bash
-cd D:/omoba/map_editor && cargo run -- D:/omoba/omb/Story/TD_1
+cd <repo>/map_editor && cargo run -- <repo>/omb/Story/TD_1
 ```
 驗證：
 - 選 W01，把右側 Detail Path 改成 `xxx` → lane header 變紅「xxx (not found)」
@@ -1689,19 +1689,19 @@ git add src/panels/wave_timeline.rs && \
 ### Task 18: 最終驗證 + 文件更新
 
 **Files:**
-- Modify: `D:/omoba/CLAUDE.md` (若需新增說明)
+- Modify: `<repo>/CLAUDE.md` (若需新增說明)
 
 **Step 1: 跑全測試**
 
 ```bash
-cd D:/omoba/map_editor && cargo test 2>&1 | tail -30
+cd <repo>/map_editor && cargo test 2>&1 | tail -30
 ```
 Expected: 全綠
 
 **Step 2: End-to-end 手動驗證 checklist**
 
 ```bash
-cd D:/omoba/map_editor && cargo run -- D:/omoba/omb/Story/TD_1
+cd <repo>/map_editor && cargo run -- <repo>/omb/Story/TD_1
 ```
 
 逐項驗：
@@ -1722,12 +1722,12 @@ cd D:/omoba/map_editor && cargo run -- D:/omoba/omb/Story/TD_1
 - [ ] + Detail / Delete Detail → lane 數量變化
 - [ ] 改 Path 為不存在 → 紅字
 - [ ] 改 Creep 為不存在 → 圓變灰 + ?
-- [ ] Save → 開 `D:/omoba/omb/Story/TD_1/map.json` 確認 JSON 變更正確
+- [ ] Save → 開 `<repo>/omb/Story/TD_1/map.json` 確認 JSON 變更正確
 - [ ] 切回 Map 模式 → 原本編輯器正常運作（regression check）
 
 **Step 3: 更新 CLAUDE.md（可選）**
 
-若項目目錄有需要記錄的 instruction，在 `D:/omoba/CLAUDE.md` 加：
+若項目目錄有需要記錄的 instruction，在 `<repo>/CLAUDE.md` 加：
 
 ```markdown
 ## map_editor
@@ -1739,7 +1739,7 @@ cd D:/omoba/map_editor && cargo run -- D:/omoba/omb/Story/TD_1
 **Step 4: 最終 commit + 推到 remote（若有）**
 
 ```bash
-cd D:/omoba && git status
+cd <repo> && git status
 # 確認 map_editor 子模組（若是）或路徑變更，做最後一個整合 commit
 git add -A
 git commit -m "feat(map_editor): wave editor mode complete (P1-P5)"
@@ -1749,7 +1749,7 @@ git commit -m "feat(map_editor): wave editor mode complete (P1-P5)"
 
 ## 執行注意事項
 
-1. **eui API 假設**：plan 內多處假設 `input.mouse_pressed_left` / `input.scroll_y` / `input.shift_held` 等欄位名稱。實際執行時若 eui 不同，要 grep `D:/omoba/eui/src/` 找正確命名並調整。
+1. **eui API 假設**：plan 內多處假設 `input.mouse_pressed_left` / `input.scroll_y` / `input.shift_held` 等欄位名稱。實際執行時若 eui 不同，要 grep `<repo>/eui/src/` 找正確命名並調整。
 2. **`paint_filled_rect` with corner radius 模擬圓**：若視覺不夠圓滑，後續可在 eui 加 `paint_filled_circle`。
 3. **`begin_edit` 的時機**：每次 mutate 之前呼叫，並在 frame 結束時 `state.undo.end_group()`（已在 main.rs 處理）。
 4. **canvas 模式 regression**：每個 task 後快速切回 Map 模式按一下，確認原功能不壞。

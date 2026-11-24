@@ -15,7 +15,7 @@
 | [value-single-source.md](value-single-source.md) | 數值單一來源：玩法、遊戲內說明、網站共用一份數值 |
 | [behavior-model-v0.md](behavior-model-v0.md)、[census/](census/) | 試點普查的草案與結果 |
 
-原作：`C:\nobu\history_nobu`（Dota 2 addon，commit `f966720`）。舊官網：[damody/nobugg_official](https://github.com/damody/nobugg_official)，本機副本在 `target/nobugg_src`。遊戲常數見 [history-nobu-analysis.md](../2026-10-24-omfue-month-mvp/source-index/history-nobu-analysis.md)。
+原作：`<history_nobu>`（Dota 2 addon，commit `f966720`）。舊官網：[damody/nobugg_official](https://github.com/damody/nobugg_official)，本機副本在 `target/nobugg_src`。遊戲常數見 [history-nobu-analysis.md](../2026-10-24-omfue-month-mvp/source-index/history-nobu-analysis.md)。
 
 ---
 

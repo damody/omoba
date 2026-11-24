@@ -6,5 +6,5 @@
 
 ## 2. 驗證
 
-- [x] 2.1 以 `D:\code\omoba\tools\lua\lua.exe scripts\test_td_1_to_100.lua` 完成第 1 至 100 關測試
+- [x] 2.1 以 `<repo>\tools\lua\lua.exe scripts\test_td_1_to_100.lua` 完成第 1 至 100 關測試
 - [x] 2.2 確認 Git 狀態未包含 DLL、`target/`、log 或 failure report 等暫存產物

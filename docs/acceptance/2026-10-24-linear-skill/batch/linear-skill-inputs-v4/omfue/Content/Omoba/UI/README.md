@@ -12,7 +12,7 @@ The manifest now contains portraits for all seven authoring hero IDs. Build and 
 
 `omoba-hud-icons-v1.png`: 1254 × 1254 pixels, opaque PNG, 4 × 4 normalized UV tiles. SHA-256: `7fd6180e7591ee6f8ec9c9eab46e2c815ec443325a1dadcdc809b236ff1a796a`.
 
-Created on 2026-10-07 with the built-in imagegen tool for this project. The tool did not expose a model identifier. Original fantasy artwork; no Riot asset or screenshot was used. Source output: `C:/Users/User/.codex/generated_images/01a11288-76ef-7302-a8dc-c1a689c648c5/exec-5be7f7e4-67ba-4840-9514-472396a07237.png`. The project PNG is a byte-identical copy, not a dependency on that user directory.
+Created on 2026-10-07 with the built-in imagegen tool for this project. The tool did not expose a model identifier. Original fantasy artwork; no Riot asset or screenshot was used. Source output: `%USERPROFILE%/.codex/generated_images/01a11288-76ef-7302-a8dc-c1a689c648c5/exec-5be7f7e4-67ba-4840-9514-472396a07237.png`. The project PNG is a byte-identical copy, not a dependency on that user directory.
 
 Tile order: sniper_mode, saika_reinforcements, rain_iron_cannon, three_stage_technique; flame_blade, fire_dash, flame_assault, matchlock_gun; lumen_bolt, lumen_touch, lumen_lance, lumen_mend; move, attack, recall, ward. Apprentice abilities reuse their matching lumen tile. Unknown abilities retain readable text without borrowing unrelated artwork. Consumers use normalized quarter UVs with a 2% tile inset; integer pixel divisibility is not required. Raw PNG is staged as UFS via project packaging settings.
 

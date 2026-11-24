@@ -73,7 +73,7 @@ include!(concat!(env!("OUT_DIR"), "/template_ids_gen.rs"));
 
 **Step 4: 加入 workspace**
 
-修改 `D:/omoba/Cargo.toml`（repo root workspace），`members` 陣列加 `"omoba-template-ids"`。
+修改 `<repo>/Cargo.toml`（repo root workspace），`members` 陣列加 `"omoba-template-ids"`。
 
 **Step 5: Verify**
 
@@ -377,7 +377,7 @@ fn emit_projectile_kinds(out: &mut String, entries: &[ProjKind]) {
 
 **Step 3: 跑 `cargo build -p omoba-template-ids` 驗證**
 
-Run: `cd D:/omoba && cargo build -p omoba-template-ids`
+Run: `cd <repo> && cargo build -p omoba-template-ids`
 Expected: PASS, `target/debug/build/omoba-template-ids-*/out/template_ids_gen.rs` 內容非空
 
 **Step 4: Commit**
@@ -480,7 +480,7 @@ pub use omoba_template_ids::{
 
 **Step 3: Verify scripts workspace builds**
 
-Run: `cd D:/omoba/scripts && cargo check -p omb-script-abi`
+Run: `cd <repo>/scripts && cargo check -p omb-script-abi`
 Expected: PASS
 
 **Step 4: Commit**
@@ -536,7 +536,7 @@ omoba-template-ids = { path = "../omoba-template-ids" }
 
 **Step 2: Verify**
 
-Run: `cd D:/omoba/omb && cargo check -p omobab`
+Run: `cd <repo>/omb && cargo check -p omobab`
 Expected: PASS
 
 **Step 3: Commit**
@@ -595,7 +595,7 @@ pub use omoba_template_ids::{
 
 **Step 2: Verify**
 
-Run: `cd D:/omoba/scripts && cargo check -p omb-script-abi`
+Run: `cd <repo>/scripts && cargo check -p omb-script-abi`
 Expected: PASS
 
 **Step 3: Commit**
@@ -635,10 +635,10 @@ fn unit_id(&self) -> UnitTemplateId;
 
 **Step 3: Verify（會有一堆 compile error — scripts/base_content 暫時壞，正常）**
 
-Run: `cd D:/omoba/scripts && cargo check -p omb-script-abi`
+Run: `cd <repo>/scripts && cargo check -p omb-script-abi`
 Expected: PASS（script-abi 本身）
 
-Run: `cd D:/omoba/scripts && cargo check -p base_content`
+Run: `cd <repo>/scripts && cargo check -p base_content`
 Expected: FAIL（base_content 所有 `impl UnitScript` 的 `unit_id` 還回 RStr）— 記下 error 數量
 
 **Step 4: Commit**
@@ -668,7 +668,7 @@ fn ability_id(&self) -> crate::AbilityId;
 
 **Step 2: Verify**
 
-Run: `cd D:/omoba/scripts && cargo check -p omb-script-abi`
+Run: `cd <repo>/scripts && cargo check -p omb-script-abi`
 Expected: PASS（script-abi 本身）
 
 **Step 3: Commit**
@@ -713,7 +713,7 @@ pub struct ProjectileSpec {
 
 **Step 3: Verify**
 
-Run: `cd D:/omoba/scripts && cargo check -p omb-script-abi`
+Run: `cd <repo>/scripts && cargo check -p omb-script-abi`
 Expected: PASS
 
 **Step 4: Commit**
@@ -769,7 +769,7 @@ w.add_buff(target, TPL_BUFF_SLOW, 2.0);
 
 **Step 2: Verify**
 
-Run: `cd D:/omoba/scripts && cargo check -p base_content`
+Run: `cd <repo>/scripts && cargo check -p base_content`
 Expected: tower-related errors 降至 0（heroes / summons / abilities 仍有 error）
 
 **Step 3: Commit**
@@ -791,7 +791,7 @@ git commit -m "refactor(base_content): towers use template id consts instead of 
 
 **Step 2: Verify**
 
-Run: `cd D:/omoba/scripts && cargo check -p base_content`
+Run: `cd <repo>/scripts && cargo check -p base_content`
 Expected: hero-related errors 降至 0
 
 **Step 3: Commit**
@@ -814,7 +814,7 @@ git commit -m "refactor(base_content): heroes + abilities use template id consts
 
 **Step 2: Verify whole scripts workspace**
 
-Run: `cd D:/omoba/scripts && cargo build --release`
+Run: `cd <repo>/scripts && cargo build --release`
 Expected: PASS; `scripts/target/release/base_content.dll` 產生
 
 Copy to host：
@@ -840,7 +840,7 @@ git commit -m "refactor(base_content): summons use template id consts; all scrip
 
 **Step 1: grep + 修**
 
-Run: `cd D:/omoba/omb && cargo check -p omobab 2>&1 | head -60`
+Run: `cd <repo>/omb && cargo check -p omobab 2>&1 | head -60`
 Expected: 一批 signature mismatch（`unit_id_of` 回 `RStr` 但 scripts 新 signature 有 UnitTemplateId；`add_buff` 接 RStr 但 host 給 `&str` 等）
 
 需要改 host 端：
@@ -857,7 +857,7 @@ host 原本用 `RStr` 做 HashMap key 註冊 script instance。改成：
 
 **Step 3: Verify**
 
-Run: `cd D:/omoba/omb && cargo check -p omobab`
+Run: `cd <repo>/omb && cargo check -p omobab`
 Expected: PASS
 
 **Step 4: Commit**
@@ -927,7 +927,7 @@ Find existing loader in `omb/src/...`（可能 `configs.rs` / `story.rs` / `star
 
 **Step 5: Verify**
 
-Run: `cd D:/omoba/omb && cargo build -p omobab`
+Run: `cd <repo>/omb && cargo build -p omobab`
 Expected: PASS（可能有 runtime 風險但 compile 過）
 
 **Step 6: Commit**
@@ -998,7 +998,7 @@ message BuffSnapshot {
 
 **Step 2: Verify proto 語法**
 
-Run: `cd D:/omoba/omb && cargo check --features kcp -p omobab`
+Run: `cd <repo>/omb && cargo check --features kcp -p omobab`
 Expected: FAIL — `TowerCreate.kind` field 被 omb 引用處會炸
 
 **Step 3: Commit (schema only)**
@@ -1039,7 +1039,7 @@ TowerCreate {
 
 **Step 2: Verify**
 
-Run: `cd D:/omoba/omb && cargo check --features kcp -p omobab`
+Run: `cd <repo>/omb && cargo check --features kcp -p omobab`
 Expected: PASS
 
 **Step 3: Commit**
@@ -1102,10 +1102,10 @@ Run: `grep -r "omoba_core::template_ids\|crate::template_ids" --include="*.rs"`
 Run: `cargo check --workspace`
 Expected: PASS
 
-Run: `cd D:/omoba/omb && cargo check -p omobab`
+Run: `cd <repo>/omb && cargo check -p omobab`
 Expected: PASS
 
-Run: `cd D:/omoba/scripts && cargo check --workspace`
+Run: `cd <repo>/scripts && cargo check --workspace`
 Expected: PASS
 
 **Step 5: Commit**
@@ -1124,7 +1124,7 @@ git commit -m "refactor: remove legacy omoba-core/template_ids.rs; all consumers
 
 **Step 1: Full build（debug）**
 
-Run: `D:/omoba/run.bat`
+Run: `<repo>/run.bat`
 Expected: scripts + omb + omfx 全部 compile；omfx 視窗出現
 
 **Step 2: 跑 TD_1 一波**
@@ -1149,7 +1149,7 @@ git commit --allow-empty -m "smoke: TD_1 full gameplay loop ok with template id 
 
 **Step 1: 跑 stress**
 
-Run: `D:/omoba/run_stress.bat`
+Run: `<repo>/run_stress.bat`
 
 **Step 2: 觀察**
 

@@ -376,7 +376,7 @@ Rust1565通過／10既有ignored，Lua140＋69及跨map catalog專項；三種�
 
 ## 2026-10-19 新機完整本機驗收
 
-使用`D:/UE5.8`（實際5.8.4）完成正式bootstrap／普通NoEngineChanges／最後stage SHA；實作公開生命增減文字池、持續公開攻擊資格同步與相關通用修正。完整198 native成功（12既有warning保留）、69 Blueprint零compiler／load診斷、458 viewport／222 wire／157 control／13游標、五實際PCM、3900影格／11 AVI及全部清理成功。Rust／ABI／TD1–100波／各consumer與五checks均成功，既有ignored與重複harness明示保留；3325份最後來源／資產SHA及mtime核對通過。
+使用`<UE_ROOT>`（實際5.8.4）完成正式bootstrap／普通NoEngineChanges／最後stage SHA；實作公開生命增減文字池、持續公開攻擊資格同步與相關通用修正。完整198 native成功（12既有warning保留）、69 Blueprint零compiler／load診斷、458 viewport／222 wire／157 control／13游標、五實際PCM、3900影格／11 AVI及全部清理成功。Rust／ABI／TD1–100波／各consumer與五checks均成功，既有ignored與重複harness明示保留；3325份最後來源／資產SHA及mtime核對通過。
 
 詳`docs/plans/2026-10-19-ue58-final-acceptance.md`，可攜摘要與原圖在`docs/acceptance/2026-10-19-new-machine/index.json`。影片仍為synthetic filtered-feed黑底世界fixture，非權威ACK／LAN／整場世界美術接受；沒有新權威對局、沒有重設10/10。4.3生命數字子範圍完成，整體仍27/44與17項待辦。
 
@@ -410,7 +410,7 @@ git submodule status --recursive
 ## 工具鏈與建置
 
 - Windows；Rust固定 **1.95.0**。host與`base_content.dll`必須同rustc，不能只升級其中一邊。
-- 本機引擎是 **UE5.8.4**，位於`D:\UE5.8`，沒有隨Git上傳Engine或其build cache。新電腦需自行準備相容引擎。
+- 本機引擎是 **UE5.8.4**，位於`<UE_ROOT>`，沒有隨Git上傳Engine或其build cache。新電腦需自行準備相容引擎。
 - 新機成功的C++工具鏈：VS2022 Community17.14.37806.7、MSVC compiler19.44.35229（目錄14.44.35207）、Windows SDK10.0.22621.0。依實際可用工具鏈診斷，不修改Engine manifest／BuildId冒充相容。
 - Lua固定用clone內`tools\lua\lua.exe`；不要新增PowerShell／Python／shell fallback。根目錄只維持既有四個薄bat。
 - Unreal專案是`omfue\om.uproject`。DLL／EXE、Binaries、Intermediate、Saved、DDC、target與個人設定不搬移，應在新電腦重建。
@@ -420,8 +420,8 @@ git submodule status --recursive
 ```bat
 rustup toolchain install 1.95.0
 cargo install cbindgen --version 0.29.4 --locked
-tools\lua\lua.exe scripts\build_ue_moba.lua --ue-root D:/UE5.8 --build-executor local --disable-action-cache --max-parallel-actions 1 --prefetch-shared-pch
-tools\lua\lua.exe scripts\build_ue_moba.lua --ue-root D:/UE5.8 --verify-staged-only
+tools\lua\lua.exe scripts\build_ue_moba.lua --ue-root <UE_ROOT> --build-executor local --disable-action-cache --max-parallel-actions 1 --prefetch-shared-pch
+tools\lua\lua.exe scripts\build_ue_moba.lua --ue-root <UE_ROOT> --verify-staged-only
 ```
 
 第一次遇到正式EngineChange時，走同一Lua入口加`--refresh-engine`，完成後再跑一次不含refresh的普通建置。若存在`omfue/Saved/BuildTemp/source-engine-bootstrap.json`，必須完成正式bootstrap流程，**不手刪marker、不改Engine／UBT／共享PCH**。原機限制並行1是驗過的保守基準；快電腦可在確認RAM／磁碟餘裕後使用工具支援的`--max-parallel-actions 1..64`，不可因此放寬驗收門檻。
@@ -436,7 +436,7 @@ tools\lua\lua.exe scripts\build_ue_moba.lua --ue-root D:/UE5.8 --verify-staged-o
 tools\lua\lua.exe scripts\moba_renderer_fixture.lua build
 cargo build --manifest-path omb/Cargo.toml -p omobab --bin moba-config
 cargo build --manifest-path scripts/Cargo.toml -p base_content --release
-tools\lua\lua.exe scripts\ue_local_acceptance.lua --ue-root D:/UE5.8 --run-id 新的唯一ID --native-rhi d3d12 --record-video
+tools\lua\lua.exe scripts\ue_local_acceptance.lua --ue-root <UE_ROOT> --run-id 新的唯一ID --native-rhi d3d12 --record-video
 cargo test --manifest-path omb/Cargo.toml -p omobab
 cargo test --manifest-path scripts/Cargo.toml -p omb-script-abi
 cargo test --manifest-path scripts/Cargo.toml -p base_content
@@ -467,7 +467,7 @@ Lua完整本機驗收不新增權威對局，但需要先有正式建置與本�
 - build、Rust、native或asset consumer尚活著時，不改production／test來源。工具回傳session代表還在跑，等真正退出並核對來源後才修正。
 - 改submodule時先在最內層commit／push，再讓上層更新gitlink；不可只推父repo而漏推子commit。
 - 素材／授權與SHA守衛保留原始byte；已補`.gitattributes`避免資產與匯入producer的checkout行尾轉換。原始授權空白不隨意美化；既有UE兩處程式尾端空格、Rust三檔EOF空行及tasks.md尾空格也不為交接重寫已驗收來源，沒有宣稱全量diff-check零診斷。
-- `.ai-collab`調查／草稿、log／trace／錄影／cache與`graphify-out`不搬移；已追蹤的歷史AI協作紀錄保留，可攜接受證據以`docs/acceptance/2026-10-18-handoff/`為準。內含原始報告的`D:\omoba`等路徑只代表舊機來源，不是新機執行指令。
+- `.ai-collab`調查／草稿、log／trace／錄影／cache與`graphify-out`不搬移；已追蹤的歷史AI協作紀錄保留，可攜接受證據以`docs/acceptance/2026-10-18-handoff/`為準。內含原始報告的`<repo>`等路徑只代表舊機來源，不是新機執行指令。
 - 沒有提交Engine、私有登入設定、API key、建置產物或個人對局profile；不需要Git LFS才能取得本批素材，新增單檔小於GitHub的100MiB限制。
 
 

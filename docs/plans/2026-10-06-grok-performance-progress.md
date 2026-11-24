@@ -54,13 +54,13 @@ OM_PERF_ENABLE {"v":1,"component":"server","metric":"tick_compute","scope":"stat
 純解析模組是 `scripts/moba_performance_report.lua`。CLI 只轉呼叫它：
 
 ```bat
-D:\code\omoba\tools\lua\lua.exe scripts\collect_moba_performance.lua --server SERVER_STDERR.log --runtime RUNTIME_STDERR.log --unreal UE.log --out SUMMARY.json
+<repo>\tools\lua\lua.exe scripts\collect_moba_performance.lua --server SERVER_STDERR.log --runtime RUNTIME_STDERR.log --unreal UE.log --out SUMMARY.json
 ```
 
 有外部基線時才加 `--baseline`。本批不附基線檔，也不把任何數字寫死：
 
 ```bat
-D:\code\omoba\tools\lua\lua.exe scripts\collect_moba_performance.lua --server SERVER_STDERR.log --runtime RUNTIME_STDERR.log --unreal UE.log --baseline BASELINE.json --out SUMMARY.json
+<repo>\tools\lua\lua.exe scripts\collect_moba_performance.lua --server SERVER_STDERR.log --runtime RUNTIME_STDERR.log --unreal UE.log --baseline BASELINE.json --out SUMMARY.json
 ```
 
 `BASELINE.json` 必須由之後的正式對局量測產生。形狀如下，`limit` 要換成那個外部整數；`statistic` 只能是 `mean` 或 `max`，`p95` 會變成 error。`wire_bytes` 必須帶 `direction`，否則 send 與 receive 無法分辨。

@@ -6,7 +6,7 @@
 
 #### Scenario: omb and omfx depend on omoba-core runtime
 
-- **WHEN** 檢查 `D:/code/omoba/omb/Cargo.toml` 與 `D:/code/omoba/omfx/game/Cargo.toml`
+- **WHEN** 檢查 `<repo>/omb/Cargo.toml` 與 `<repo>/omfx/game/Cargo.toml`
 - **THEN** 兩者都依賴含 mandatory `runtime` module 的 `omoba-core`
 - **AND** dependency direction 是 `omb -> omoba-core` 與 `omfx -> omoba-core`
 - **AND** 不存在 `omfx -> omb` dependency edge

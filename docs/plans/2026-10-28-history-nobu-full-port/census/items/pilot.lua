@@ -1,5 +1,5 @@
 -- 道具行為試點普查（25 件）
--- 來源：C:\nobu\history_nobu（commit f966720），路徑相對於 game/dota_addons/nobu/scripts/
+-- 來源：<history_nobu>（commit f966720），路徑相對於 game/dota_addons/nobu/scripts/
 -- 數值以 KV（npc/npc_items_custom_load.txt）與腳本為準；說明文字只作名稱與「原意」參考
 -- （摘自 docs/plans/2026-10-24-omfue-month-mvp/source-index/item-compare.md，該表由 resource/addon_tchinese.txt 產生）。
 -- cost 一律用「零件＋合成費」（Dota 實際售價）；KV ItemCost 與之不同時記在 quirks。

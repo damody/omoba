@@ -15,7 +15,7 @@
 ```text
 tools/lua/lua.exe scripts/run_moba_role_ue.lua --prepare-only
 tools/lua/lua.exe scripts/run_moba_role_ue.lua
-tools/lua/lua.exe scripts/run_moba_role_ue.lua --recipe scripts/lua_data/moba_single_player.lua --profile debug --ue-root D:/UE5.8
+tools/lua/lua.exe scripts/run_moba_role_ue.lua --recipe scripts/lua_data/moba_single_player.lua --profile debug --ue-root <UE_ROOT>
 tools/lua/lua.exe scripts/test_moba_role_launch.lua
 ```
 

@@ -54,8 +54,8 @@ A 線列為只差上架的另外 10 件，原作沒有 KV，依 D13 不上架：
 **測試結果：** courier 4、summon 126、snapshot 18、filtered_specs 41、visibility 26 全部通過。
 
 **檔案位置：**
-- 影子：D:\omoba\target\snapshots\ecourier3\tree。
-- land 用的新檔與 base：C:\Users\User\AppData\Local\Temp\claude\D--omoba\99dbfc1f-e68f-4215-a95f-2a039b8382af\scratchpad\e_courier3\new 與 \base；base 是當時的 live，HEAD ef0b7593。
+- 影子：<repo>\target\snapshots\ecourier3\tree。
+- land 用的新檔與 base：%USERPROFILE%\AppData\Local\Temp\claude\D--omoba\99dbfc1f-e68f-4215-a95f-2a039b8382af\scratchpad\e_courier3\new 與 \base；base 是當時的 live，HEAD ef0b7593。
 
 **影響：** 沒有這個修補，UE 對不上信使的外觀，信使也不能接受指揮，B 的 §3 會被卡住。復工時重新做 3-way land 即可（命令與 commit 訊息在 scratchpad e_courier3\msg.txt）。B 已同意這幾行由 E 修。
 

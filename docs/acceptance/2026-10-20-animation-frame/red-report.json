@@ -64,7 +64,7 @@
 					"event":
 					{
 						"type": "Info",
-						"message": "LogSkeletalMesh: [AssetLog] D:\\omoba\\omfue\\Content\\OmGenerated\\Heroes\\saika_magoichi\\RecipeV1\\Mesh\\saika_magoichi.uasset: Fix LOD 0 Section 2 Material index from 2 to 0. The fallback value is 0. The value is not pointing on a valid Material slot index.",
+						"message": "LogSkeletalMesh: [AssetLog] <repo>\\omfue\\Content\\OmGenerated\\Heroes\\saika_magoichi\\RecipeV1\\Mesh\\saika_magoichi.uasset: Fix LOD 0 Section 2 Material index from 2 to 0. The fallback value is 0. The value is not pointing on a valid Material slot index.",
 						"context": "log",
 						"artifact": "00000000000000000000000000000000"
 					},
@@ -80,7 +80,7 @@
 						"context": "",
 						"artifact": "00000000000000000000000000000000"
 					},
-					"filename": "D:\\omoba\\omfue\\Plugins\\OmRuntime\\Source\\OmEditor\\Private\\OmAnimationSnapshotOrderingTests.cpp",
+					"filename": "<repo>\\omfue\\Plugins\\OmRuntime\\Source\\OmEditor\\Private\\OmAnimationSnapshotOrderingTests.cpp",
 					"lineNumber": 54,
 					"timestamp": "2026.10.20-12.47.37"
 				}

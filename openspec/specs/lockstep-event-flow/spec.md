@@ -31,7 +31,7 @@ forbidden emit list 包含：
 
 #### Scenario: omb lib tests 通過
 
-- **WHEN** 執行 `cargo test --manifest-path D:/omoba/omb/Cargo.toml -p omobab --lib`
+- **WHEN** 執行 `cargo test --manifest-path <repo>/omb/Cargo.toml -p omobab --lib`
 - **THEN** omb library test suite 通過
 
 ### Requirement: retained HUD broadcasts 進入 allowlist
@@ -84,7 +84,7 @@ Explosion VFX SHALL NOT broadcast，且 SHALL 使用 `Outcome::Explosion` 進入
 
 #### Scenario: process_outcomes 是唯一 delete sink
 
-- **WHEN** 執行 `cargo test --manifest-path D:/omoba/omb/Cargo.toml -p omobab --test delete_entity_outcome_only`
+- **WHEN** 執行 `cargo test --manifest-path <repo>/omb/Cargo.toml -p omobab --test delete_entity_outcome_only`
 - **THEN** grep guard 通過，且沒有在 allowed outcome-processing sink 之外找到 `entities().delete(` 或 `.delete_entity(` calls
 
 ### Requirement: explosion VFX 使用 `Outcome::Explosion` 與 drainable queue

@@ -61,7 +61,7 @@ Template 字串 id（`"tower_tack"`, `"sniper_mode"`, `"訓練法師"`, `"saika_
 
 ### 新 crate：`omoba-template-ids`
 
-位置：`D:/omoba/omoba-template-ids/`（repo root workspace + scripts workspace 都 path dep）
+位置：`<repo>/omoba-template-ids/`（repo root workspace + scripts workspace 都 path dep）
 
 依賴：只有 `serde` + `serde_json`（build-time），執行期零依賴。**不**引 abi_stable / specs / tonic。
 

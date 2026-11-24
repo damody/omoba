@@ -476,7 +476,7 @@
 - omfue f0d37638：雜賀 20 支。
   - 雙手片 19 支帶 exact_lines。
   - Move 帶 weapon_aim。
-- 指令：`add-to-game --hero saika_magoichi --clips <20 支> --two-hand --one-hand-clips Fh_SaikaMagoichi_Move`，並設 `OM_UE_RUN_BINARIES=D:/omoba/target/land/shadow`。
+- 指令：`add-to-game --hero saika_magoichi --clips <20 支> --two-hand --one-hand-clips Fh_SaikaMagoichi_Move`，並設 `OM_UE_RUN_BINARIES=<repo>/target/land/shadow`。
 
 #### 待使用者決定：重拍清單
 重拍原本要使用者本人在火槍 session 直接同意；使用者 2026-11-18 改成協調者（巡檢 top 或武器動補 session）說 ok 就可以。提示詞照 `flowhmr-mocap.md` 4.1 節寫：3/4 側面、槍身鮮藍單色、握點、木人樁移到側邊。全文在側邊筆記 `gun-reshoot-candidates.md`。

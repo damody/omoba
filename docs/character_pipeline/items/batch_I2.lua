@@ -5,7 +5,7 @@
 -- coverage 在 M5 切換前維持 rust_handler，玩法仍由 templates/source_items.lua 經 templates/moba_items.lua 編成 Rust 道具資料。
 -- 其餘道具是 census-v3 普查結果，只進目錄（catalog-only）。
 -- 每個上架數值的 v2_key 是道具列裡的欄位路徑，scripts/gen_item_v3.lua 檢查數字相同。
--- 來源：C:\nobu\history_nobu（commit f966720），路徑相對於 game/dota_addons/nobu/scripts/。
+-- 來源：<history_nobu>（commit f966720），路徑相對於 game/dota_addons/nobu/scripts/。
 -- 慣例（沿用 pilot_a／pilot_b／I0／I1）：
 --   * 價格一律用「零件＋合成費」（零件遞迴展開到可直購的道具，即 Dota 實際售價）；與 KV ItemCost 不同時寫 kv + source_differs。
 --   * 原作 HERO | BASIC 一律寫成 types = { "hero", "creep", "neutral", "summon" }。

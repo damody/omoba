@@ -1,6 +1,6 @@
 # history_nobu 信使（馬）原作規格
 
-來源：`C:/nobu/history_nobu`，commit `f966720`。以下路徑皆相對於 `game/dota_addons/nobu/`，行號以該 commit 為準。
+來源：`<history_nobu>`，commit `f966720`。以下路徑皆相對於 `game/dota_addons/nobu/`，行號以該 commit 為準。
 
 簡稱：
 - `UNITS` = `scripts/npc/npc_units_custom_load.txt`（由 `scripts/npc/npc_units_custom.txt:4` `#base` 載入）

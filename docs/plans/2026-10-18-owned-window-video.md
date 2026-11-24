@@ -28,8 +28,8 @@
 八個未修改JPEG body在`.ai-collab/owned-video-final-v1-video-originals/`；`review.json`記錄直接看過的八張與限制，沒有宣稱逐張目視4811張。Ground／ArmedAWorld／Accessibility保留當時大tooltip；Minimap／Display可見英雄與slot／小地圖變更；ShopTxn可見正式recipe／購買widget但receipt來自fixture；Selection保留400×300原始像素。黑底世界不是完整地圖驗收，不以換背景／裁切修圖掩蓋。
 
 ```bat
-tools\lua\lua.exe scripts\moba_owned_viewport_ipc.lua --ue-root D:\UE5.8 --run-id 新的唯一ID --record-video
-tools\lua\lua.exe scripts\ue_local_acceptance.lua --ue-root D:\UE5.8 --run-id 新的唯一ID --native-rhi d3d12 --record-video
+tools\lua\lua.exe scripts\moba_owned_viewport_ipc.lua --ue-root <UE_ROOT> --run-id 新的唯一ID --record-video
+tools\lua\lua.exe scripts\ue_local_acceptance.lua --ue-root <UE_ROOT> --run-id 新的唯一ID --native-rhi d3d12 --record-video
 ```
 
 下一範圍仍依父計畫補正式世界／多人combat／fog／HUD／shop的固定視點與事件錄影；本輪沒有重設10/10，也未勾完6.6或其他父項。

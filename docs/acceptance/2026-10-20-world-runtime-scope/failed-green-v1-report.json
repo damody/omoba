@@ -3367,7 +3367,7 @@
 						"context": "",
 						"artifact": "00000000000000000000000000000000"
 					},
-					"filename": "D:\\UE5.8\\Engine\\Source\\Runtime\\Core\\Public\\Misc\\AutomationTest.h",
+					"filename": "<UE_ROOT>\\Engine\\Source\\Runtime\\Core\\Public\\Misc\\AutomationTest.h",
 					"lineNumber": 2190,
 					"timestamp": "2026.10.19-20.12.15"
 				},
@@ -3379,7 +3379,7 @@
 						"context": "",
 						"artifact": "00000000000000000000000000000000"
 					},
-					"filename": "D:\\UE5.8\\Engine\\Source\\Runtime\\Core\\Public\\Misc\\AutomationTest.h",
+					"filename": "<UE_ROOT>\\Engine\\Source\\Runtime\\Core\\Public\\Misc\\AutomationTest.h",
 					"lineNumber": 2190,
 					"timestamp": "2026.10.19-20.12.15"
 				},
@@ -3391,7 +3391,7 @@
 						"context": "",
 						"artifact": "00000000000000000000000000000000"
 					},
-					"filename": "D:\\omoba\\omfue\\Plugins\\OmRuntime\\Source\\OmEditor\\Private\\OmShopUndoUiTests.cpp",
+					"filename": "<repo>\\omfue\\Plugins\\OmRuntime\\Source\\OmEditor\\Private\\OmShopUndoUiTests.cpp",
 					"lineNumber": 1094,
 					"timestamp": "2026.10.19-20.12.15"
 				}

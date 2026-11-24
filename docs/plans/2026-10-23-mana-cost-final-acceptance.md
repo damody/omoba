@@ -21,4 +21,4 @@ backend／UE5.8／stage DLL與import library SHA成功。既有71native測試全
 
 全部正式inputs exactset/SHA/bytes/mtime一致，所有reader/watchers與health已退休reap，封存證據數量如上，獨立核對archive bytes/SHA及原始來源。V1新增bot測試漏ManaPool顯式匯入，E0433編譯失敗；程序退休後保留4份精確來源與manifest、原始logs/ready/false receipt，再修正fixture並完整V2驗收。沒有把V1編譯失敗抹除或當作已執行測試。所有失敗原始輸入／logs與修正預防見errors MD。無真networkgames／quota reset／commit/push／omfx維護。原無人值守期限2026-10-25 00:33:38 Taipei不變。
 
-[證據](D:/omoba/docs/acceptance/2026-10-23-mana-cost/index.json)；[錯誤](D:/omoba/docs/plans/2026-10-23-mana-cost-errors.md)。
+[證據](<repo>/docs/acceptance/2026-10-23-mana-cost/index.json)；[錯誤](<repo>/docs/plans/2026-10-23-mana-cost-errors.md)。

@@ -2,7 +2,7 @@
 
 You are Grok Build, a coding subagent. Output implementation code as one unified apply_patch patch in your final response. DO NOT CALL ANY TOOLS: all required context is below; no reads, shell, MCP, discovery, network, credentials or user questions. Primary applies your patch and runs tests. Do not claim tests passed. Do not include reasoning/transcripts. This task is intentionally tool-free after previous tool stalls. Do not modify/commit/push/install/delete anything.
 
-Repo D:/code/omoba. Formal frontend only omfue, gameplay native Rust/C++ with no runtime Lua; this Lua module is launch/workflow orchestration only. Lua5.4 fixed tools/lua/lua.exe. No Python/PowerShell/shell fallback. Existing dirty work preserved; primary owns launchers/tests/docs. No simulated matches. Generate ONLY new file `scripts/moba_bounded_log.lua`. No dependencies except Lua stdlib. Existing producer logs are LF/CRLF, preserve CR in callback line if present.
+Repo <repo>. Formal frontend only omfue, gameplay native Rust/C++ with no runtime Lua; this Lua module is launch/workflow orchestration only. Lua5.4 fixed tools/lua/lua.exe. No Python/PowerShell/shell fallback. Existing dirty work preserved; primary owns launchers/tests/docs. No simulated matches. Generate ONLY new file `scripts/moba_bounded_log.lua`. No dependencies except Lua stdlib. Existing producer logs are LF/CRLF, preserve CR in callback line if present.
 
 Outcome/API:
 `local L=require('moba_bounded_log'); local reader=L.reader(); local caught_up=reader:poll(log_path,final,on_line)`

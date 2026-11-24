@@ -19,7 +19,7 @@
 
 ## Decisions
 
-1. Lua 入口放在 `scripts/test_td_1_to_100.lua`，由 `D:\code\omoba\tools\lua\lua.exe` 執行；不新增根目錄 Batch 入口。
+1. Lua 入口放在 `scripts/test_td_1_to_100.lua`，由 `<repo>\tools\lua\lua.exe` 執行；不新增根目錄 Batch 入口。
 2. 使用共用 Lua bootstrap 依腳本位置取得 repository 根目錄，不依賴呼叫端目前目錄，也不修改呼叫端工作目錄。
 3. 先執行 `cargo build --manifest-path scripts\Cargo.toml -p base_content --release`，再執行指定 integration test。這比假設既有 DLL 新鮮可靠，且避免執行會跑兩次的 example。
 4. 每個失敗點保留外部命令 exit code，並由 Lua 入口以相同狀態結束。不加入互動等待，讓腳本適用於終端與 CI。

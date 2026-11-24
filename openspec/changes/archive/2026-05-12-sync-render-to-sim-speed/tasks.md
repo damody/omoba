@@ -16,6 +16,6 @@
 
 ## 4. Verification
 
-- [x] 4.1 執行 `cargo build --manifest-path D:/omoba/omfx/Cargo.toml -p executor` 確認 frontend build 通過。
+- [x] 4.1 執行 `cargo build --manifest-path <repo>/omfx/Cargo.toml -p executor` 確認 frontend build 通過。
 - [x] 4.2 執行或觀察一般 dev run，確認 `omfx_render` log 顯示 render FPS 約等於 shared sim cadence。
 - [x] 4.3 檢查 render pacing path 沒有新增獨立 `60`、`120`、`16_667`、`8_333` cadence magic number。

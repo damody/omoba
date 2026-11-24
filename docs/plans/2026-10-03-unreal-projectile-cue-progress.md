@@ -23,7 +23,7 @@
 
 `scripts/ue_native_visual_smoke.lua` 每輪由 4 項增為 6 項，且維持同一 Editor 連跑兩輪：native hero、animation、Saika compatibility、Blueprint surface、cue history、synthetic dispatch。
 
-- `tools\lua\lua.exe scripts\build_ue_moba.lua --full --ue-root D:\UE5.8`：session 22346 exit 0，OmGameEditor 編譯、Rust bridge staging 與 MCP ready 通過，Editor PID 72232。
+- `tools\lua\lua.exe scripts\build_ue_moba.lua --full --ue-root <UE_ROOT>`：session 22346 exit 0，OmGameEditor 編譯、Rust bridge staging 與 MCP ready 通過，Editor PID 72232。
 - `tools\lua\lua.exe scripts\ue_native_visual_smoke.lua`：同一 Editor 兩輪各 6/6 passed，failed／skipped／not_run 皆 0。
 - `tools\lua\lua.exe scripts\ue_pie_smoke.lua`：native 模型實際 render 與 fallback smoke 通過，自行啟動的 PIE 已停止。
 - `git -C omfue diff --check` 與 Lua syntax check 通過；既有換行與建置 dependency 警告不宣稱已消除。

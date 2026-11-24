@@ -162,7 +162,7 @@ This preserves all existing `run.bat` behavior, forwards arguments such as `--tr
 Run:
 
 ```powershell
-$p = 'D:\code\omoba\run_10000.bat'; $c = (Get-Content -Raw $p) -replace "(?<!`r)`n","`r`n"; [System.IO.File]::WriteAllText($p, $c, (New-Object System.Text.UTF8Encoding $false))
+$p = '<repo>\run_10000.bat'; $c = (Get-Content -Raw $p) -replace "(?<!`r)`n","`r`n"; [System.IO.File]::WriteAllText($p, $c, (New-Object System.Text.UTF8Encoding $false))
 ```
 
 Expected: the file remains textually identical, with CRLF on every line and no BOM.

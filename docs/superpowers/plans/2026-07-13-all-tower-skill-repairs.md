@@ -11,7 +11,7 @@
 ## Global Constraints
 
 - Ignore `omfue` completely.
-- Work only in `D:/code/omoba/.worktrees/three-tower-active-abilities` on `codex/three-tower-active-abilities`.
+- Work only in `<repo>/.worktrees/three-tower-active-abilities` on `codex/three-tower-active-abilities`.
 - Use TDD: add and observe a failing regression test before each production fix.
 - Keep three paths × four levels and the primary-4/secondary-2 rule.
 - Preserve deterministic Fixed64 simulation and bounded per-hit work.

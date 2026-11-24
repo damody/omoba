@@ -357,9 +357,9 @@ validate 依序檢查：
 ### 7.2 shadow：在私人樹測試
 
 ```bat
-tools\lua\lua.exe scripts\hero_author.lua shadow docs\character_pipeline\packages\<hero_id> --tree D:\omoba\target\<你的名字>\shadow
-set CARGO_TARGET_DIR=D:\omoba\target\<你的名字>\cargo
-cargo test --manifest-path D:\omoba\target\<你的名字>\shadow\scripts\Cargo.toml -p base_content --lib -- heroes::<RustModule>
+tools\lua\lua.exe scripts\hero_author.lua shadow docs\character_pipeline\packages\<hero_id> --tree <repo>\target\<你的名字>\shadow
+set CARGO_TARGET_DIR=<repo>\target\<你的名字>\cargo
+cargo test --manifest-path <repo>\target\<你的名字>\shadow\scripts\Cargo.toml -p base_content --lib -- heroes::<RustModule>
 ```
 
 - shadow 會把需要的 crate 複製到私人樹，並在那裡執行真正的內容生成與 `gen_hero_registry`。UE 建置與 staging 會跳過，不會碰到共用 checkout 或已 stage 的 DLL。

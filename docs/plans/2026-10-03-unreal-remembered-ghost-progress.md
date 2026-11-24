@@ -22,7 +22,7 @@
 
 ```text
 cargo test --manifest-path omfue/bridge/Cargo.toml
-tools\lua\lua.exe scripts\build_ue_moba.lua --full --ue-root D:\UE5.8
+tools\lua\lua.exe scripts\build_ue_moba.lua --full --ue-root <UE_ROOT>
 tools\lua\lua.exe scripts\ue_native_visual_smoke.lua
 tools\lua\lua.exe scripts\ue_pie_smoke.lua
 git -C omfue diff --check

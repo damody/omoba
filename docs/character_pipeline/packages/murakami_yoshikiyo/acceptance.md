@@ -15,7 +15,7 @@ kit_status `needs_framework`：E 士氣提升阻塞於友軍範圍查詢（見 a
 ## 已執行的檢查
 
 - `tools\lua\lua.exe scripts\hero_author.lua validate docs\character_pipeline\packages\murakami_yoshikiyo`：OK（kit_status needs_framework）。
-- 私人樹 `D:\omoba\target\blind-b29\tree`，`CARGO_TARGET_DIR=D:\omoba\target\blind-b29\cargo`：
+- 私人樹 `<repo>\target\blind-b29\tree`，`CARGO_TARGET_DIR=<repo>\target\blind-b29\cargo`：
   - `cargo test ... -p base_content --lib -- heroes::B29_murakami_yoshikiyo`：17 passed。
   - parity soak `murakami_yoshikiyo_kit_keeps_team_replicas_identical`（release，7200 tick，兩隊 replica 逐 tick 比對）：ok，細節見本檔末尾。
 

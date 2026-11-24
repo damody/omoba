@@ -15,7 +15,7 @@
 
 ## 當前功能確認
 
-`Build.bat OmGameEditor Win64 Development -Project=D:\code\omoba\omfue\om.uproject -Module=OmRuntime+OmGenerated+OmEditor -WaitMutex -NoHotReloadFromIDE -NoEngineChanges`
+`Build.bat OmGameEditor Win64 Development -Project=<repo>\omfue\om.uproject -Module=OmRuntime+OmGenerated+OmEditor -WaitMutex -NoHotReloadFromIDE -NoEngineChanges`
 
 - 13 actions，Result: Succeeded，9.56秒。
 - 日誌：`omfue/Saved/Logs/native-attack-move-key-modules-20261005.log`。

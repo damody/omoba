@@ -119,7 +119,7 @@ self.mouse_world_pos = Vector2::new(-world_x, world_y);  // -x flip 慣例
 ## Verification
 
 每 Phase：
-- `cargo build --manifest-path D:/omoba/omfx/Cargo.toml --release` clean
+- `cargo build --manifest-path <repo>/omfx/Cargo.toml --release` clean
 - `run.bat` 30s 視覺 smoke（hero 移動、creep、projectile、explosion）
 - `run_stress.bat` 60s 看 `omfx_render draw_calls`、`fps`
 
@@ -131,14 +131,14 @@ self.mouse_world_pos = Vector2::new(-world_x, world_y);  // -x flip 慣例
 
 ## Critical Files
 
-- `D:/omoba/omfx/game/src/lib.rs`（主修改）
+- `<repo>/omfx/game/src/lib.rs`（主修改）
   - `:59-67` Z 常數
   - `:626` Game struct 加 `sprite_resources` field
   - `:1059, 2083` CameraBuilder 設置
   - `:2890+` mouse_world_pos 計算
   - `:3525-3690` spawn_entity 全部 RectangleBuilder
   - `:4042-4130` build_line_segment / build_circle_outline / build_polygon_outline 內部改 SceneDrawingContext
-- `D:/omoba/omfx/game/src/sprite_resources.rs`（**新檔**） — SharedSpriteResources
+- `<repo>/omfx/game/src/sprite_resources.rs`（**新檔**） — SharedSpriteResources
 
 ## Risks
 

@@ -2,7 +2,7 @@
 
 status: implemented
 
-覆蓋率：已對照原作（damody/history_nobu@f966720，2021-06-01；`D:\omoba\target\source\history_nobu`）。
+覆蓋率：已對照原作（damody/history_nobu@f966720，2021-06-01；`<repo>\target\source\history_nobu`）。
 
 | 欄 | 技能 | 來源 | 狀態 | 實作 |
 |---|---|---|---|---|
@@ -36,7 +36,7 @@ status: implemented
 ## 已執行的檢查
 
 - `tools\lua\lua.exe scripts\hero_author.lua validate docs\character_pipeline\packages\sanada_yukimura`：OK（kit_status supported）。
-- 私人樹 `D:\omoba\target\hero-a07-b06\shadow3`：`heroes::B06_sanada_yukimura` 14 項通過，含 parity soak `sanada_yukimura_kit_keeps_team_replicas_identical`（release，7200 tick，兩隊 replica 逐 tick 比對）0 mismatch；真田勇士、炎突暈眩、心眼術（由敵方 lumen_bolt 觸發）、大招與全軍光環都有實際發生。soak 一開始抓到友軍小兵的回血 buff 讓 replica 不一致，修正見 errors.md E163（regen_tick）。
+- 私人樹 `<repo>\target\hero-a07-b06\shadow3`：`heroes::B06_sanada_yukimura` 14 項通過，含 parity soak `sanada_yukimura_kit_keeps_team_replicas_identical`（release，7200 tick，兩隊 replica 逐 tick 比對）0 mismatch；真田勇士、炎突暈眩、心眼術（由敵方 lumen_bolt 觸發）、大招與全軍光環都有實際發生。soak 一開始抓到友軍小兵的回血 buff 讓 replica 不一致，修正見 errors.md E163（regen_tick）。
 - `Om.Runtime.NativeHeroPoseSanity` Success。模型是暫用版，之後由 tripo-heroes 改成空手本體＋獨立武器。
 - 實機：`target/hero-a07-b06/match-2`（玩家 6）的 check_hero_live_acceptance 中，4 個技能都 PASS。
 - spotlight：`target/hero-a07-b06/spotlight2/sanada_yukimura/sanada_yukimura_spotlight.mp4`（8 張 keyframe，skipped 0）。替身距離從 280 改成 240 之後，W（施法距離 250）也錄到了。

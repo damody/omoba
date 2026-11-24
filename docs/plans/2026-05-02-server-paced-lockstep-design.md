@@ -105,7 +105,7 @@ pub mod snapshot;
 
 **Step 3：把 `omoba-sim` 加入 workspace**
 
-讀取 `D:\omoba\Cargo.toml`，找 `[workspace] members = [...]` 區塊，加入 `"omoba-sim"`。
+讀取 `<repo>\Cargo.toml`，找 `[workspace] members = [...]` 區塊，加入 `"omoba-sim"`。
 
 **Step 4：執行 `cargo check -p omoba-sim`**
 
@@ -416,7 +416,7 @@ Expected: PASS
 **Step 5：在 Linux Docker 內跑同樣測試確認跨 OS 一致**
 
 ```bash
-docker run --rm -v "/d/omoba:/work" -w /work rust:1.91 cargo test -p omoba-sim --test determinism
+docker run --rm -v "<repo>:/work" -w /work rust:1.91 cargo test -p omoba-sim --test determinism
 ```
 
 Expected: PASS（hash 與 Windows 上算出的相同）
@@ -837,7 +837,7 @@ Expected: 所有 test PASS（fixed/trig/rng/state_hash/snapshot + 3 個 pin hash
 **Step 2：在 Linux Docker 跑同 hash**
 
 ```bash
-docker run --rm -v "/d/omoba:/work" -w /work rust:1.91 cargo test -p omoba-sim
+docker run --rm -v "<repo>:/work" -w /work rust:1.91 cargo test -p omoba-sim
 ```
 
 Expected: 所有 test PASS（特別是 3 個 pin hash 與 Windows 一致）。

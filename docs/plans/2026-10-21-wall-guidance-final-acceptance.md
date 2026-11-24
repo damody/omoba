@@ -1,6 +1,6 @@
 # 牆體視野與技能目標提示：最終驗收
 
-日期2026-10-21，D:/omoba，UE D:/UE5.8（5.8.4），Rust1.95.0。未新增權威／網路對局，未重設配額；本輪使用記憶體World模擬及synthetic renderer／IPC。未commit／push。
+日期2026-10-21，<repo>，UE <UE_ROOT>（5.8.4），Rust1.95.0。未新增權威／網路對局，未重設配額；本輪使用記憶體World模擬及synthetic renderer／IPC。未commit／push。
 
 ## 本輪實作
 

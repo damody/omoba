@@ -18,4 +18,4 @@ Catalog data hash `74b316918934d3f9`，identity `b01c80b5babb0fa3`，class surfa
 
 未新增真網路對局／reset quota／commit／push／維護omfx／終止無關程序；MVP33/44與11外部驗收維持。
 
-![實際原生護盾提示](D:/omoba/docs/acceptance/2026-10-25-ally-shield/native/capture/rank-effects.png)
+![實際原生護盾提示](<repo>/docs/acceptance/2026-10-25-ally-shield/native/capture/rank-effects.png)

@@ -21,19 +21,19 @@
 **Step 1: 檢查 git 狀態**
 
 ```bash
-cd /d/omoba && git status
-cd /d/omoba/omb && git status
-cd /d/omoba/omfx && git status
+cd <repo> && git status
+cd <repo>/omb && git status
+cd <repo>/omfx && git status
 ```
 Expected: working tree clean (除了 `m omb` submodule pointer)。
 
 **Step 2: 編譯 + 測試現狀作 baseline**
 
 ```bash
-cargo build --release --manifest-path /d/omoba/scripts/Cargo.toml -p base_content
-cp /d/omoba/scripts/target/release/base_content.dll /d/omoba/omb/scripts/base_content.dll
-cargo build --release --manifest-path /d/omoba/omb/Cargo.toml -p omobab
-cargo test --release --manifest-path /d/omoba/omb/Cargo.toml -p omobab --lib
+cargo build --release --manifest-path <repo>/scripts/Cargo.toml -p base_content
+cp <repo>/scripts/target/release/base_content.dll <repo>/omb/scripts/base_content.dll
+cargo build --release --manifest-path <repo>/omb/Cargo.toml -p omobab
+cargo test --release --manifest-path <repo>/omb/Cargo.toml -p omobab --lib
 ```
 Expected: 編譯 clean、`test result: ok. 129 passed; 0 failed`。
 
@@ -44,7 +44,7 @@ Expected: 編譯 clean、`test result: ok. 129 passed; 0 failed`。
 ### Task A1: 加 abilities 欄位到 templates.json heroes[]
 
 **Files:**
-- Modify: `D:/omoba/omb/Story/templates.json`
+- Modify: `<repo>/omb/Story/templates.json`
 
 **Step 1: 編輯 heroes[]**
 
@@ -70,14 +70,14 @@ Expected: 編譯 clean、`test result: ok. 129 passed; 0 failed`。
 **Step 2: JSON 驗證**
 
 ```bash
-py -3 -c "import json; json.load(open('D:/omoba/omb/Story/templates.json'))"
+py -3 -c "import json; json.load(open('<repo>/omb/Story/templates.json'))"
 ```
 Expected: 無 output（JSON valid）。
 
 ### Task A2: 擴 HeroEntry deserialize 加 abilities
 
 **Files:**
-- Modify: `D:/omoba/omoba-template-ids/build.rs:31-37` (HeroEntry struct)
+- Modify: `<repo>/omoba-template-ids/build.rs:31-37` (HeroEntry struct)
 
 **Step 1: 修改 HeroEntry**
 
@@ -97,14 +97,14 @@ struct HeroEntry {
 **Step 2: 確認 build.rs 編譯**
 
 ```bash
-cargo build --manifest-path /d/omoba/omoba-template-ids/Cargo.toml
+cargo build --manifest-path <repo>/omoba-template-ids/Cargo.toml
 ```
 Expected: `Finished` clean。
 
 ### Task A3: build.rs 加 ability id 查找表 + emit hero abilities
 
 **Files:**
-- Modify: `D:/omoba/omoba-template-ids/build.rs` (function `emit_hero_namespace`)
+- Modify: `<repo>/omoba-template-ids/build.rs` (function `emit_hero_namespace`)
 
 **Step 1: 在 main() emit_tower_namespace 之前 build ability_id_map**
 
@@ -165,25 +165,25 @@ fn emit_hero_abilities(
 **Step 3: 編譯確認**
 
 ```bash
-cargo build --manifest-path /d/omoba/omoba-template-ids/Cargo.toml
+cargo build --manifest-path <repo>/omoba-template-ids/Cargo.toml
 ```
 Expected: clean。
 
 **Step 4: 確認生成內容正確**
 
 ```bash
-grep -A8 "HERO_SAIKA_MAGOICHI_ABILITIES" /d/omoba/omoba-template-ids/target/debug/build/omoba-template-ids-*/out/template_ids_gen.rs | head -10
+grep -A8 "HERO_SAIKA_MAGOICHI_ABILITIES" <repo>/omoba-template-ids/target/debug/build/omoba-template-ids-*/out/template_ids_gen.rs | head -10
 ```
 Expected: 看到 4 個 AbilityId 對應 sniper_mode / saika_reinforcements / rain_iron_cannon / three_stage_technique 的 raw u16。
 
 ### Task A4: 加 unit test 驗證 hero_abilities 正確性
 
 **Files:**
-- Modify: `D:/omoba/omoba-template-ids/tests/` (建檔)
+- Modify: `<repo>/omoba-template-ids/tests/` (建檔)
 
 **Step 1: 寫測試**
 
-新增 `D:/omoba/omoba-template-ids/tests/hero_abilities.rs`：
+新增 `<repo>/omoba-template-ids/tests/hero_abilities.rs`：
 
 ```rust
 use omoba_template_ids::*;
@@ -218,14 +218,14 @@ fn unknown_hero_has_no_abilities() {
 **Step 2: 執行**
 
 ```bash
-cargo test --manifest-path /d/omoba/omoba-template-ids/Cargo.toml
+cargo test --manifest-path <repo>/omoba-template-ids/Cargo.toml
 ```
 Expected: 3 tests pass。
 
 ### Task A5: 改 omoba-core entities.rs init_hero_abilities
 
 **Files:**
-- Modify: `D:/omoba/omoba-core/src/state/entities.rs:101-116`
+- Modify: `<repo>/omoba-core/src/state/entities.rs:101-116`
 
 **Step 1: 替換 match 表**
 
@@ -249,14 +249,14 @@ fn init_hero_abilities(hero_type: &str) -> Vec<AbilityState> {
 **Step 2: 編譯確認**
 
 ```bash
-cargo build --release --manifest-path /d/omoba/omoba-core/Cargo.toml --lib
+cargo build --release --manifest-path <repo>/omoba-core/Cargo.toml --lib
 ```
 Expected: clean。
 
 ### Task A6: 改 omoba-core simulator.rs get_hero_abilities
 
 **Files:**
-- Modify: `D:/omoba/omoba-core/src/input/simulator.rs:140-157`
+- Modify: `<repo>/omoba-core/src/input/simulator.rs:140-157`
 
 **Step 1: 替換 match 表**
 
@@ -274,7 +274,7 @@ pub fn get_hero_abilities(&self) -> Vec<String> {
 **Step 2: 編譯確認**
 
 ```bash
-cargo build --release --manifest-path /d/omoba/omoba-core/Cargo.toml --lib
+cargo build --release --manifest-path <repo>/omoba-core/Cargo.toml --lib
 ```
 Expected: clean。
 
@@ -283,23 +283,23 @@ Expected: clean。
 **Step 1: 全 workspace build**
 
 ```bash
-cargo build --release --manifest-path /d/omoba/scripts/Cargo.toml -p base_content
-cp /d/omoba/scripts/target/release/base_content.dll /d/omoba/omb/scripts/base_content.dll
-cargo build --release --manifest-path /d/omoba/omb/Cargo.toml -p omobab
+cargo build --release --manifest-path <repo>/scripts/Cargo.toml -p base_content
+cp <repo>/scripts/target/release/base_content.dll <repo>/omb/scripts/base_content.dll
+cargo build --release --manifest-path <repo>/omb/Cargo.toml -p omobab
 ```
 Expected: clean。
 
 **Step 2: Run host tests**
 
 ```bash
-cargo test --release --manifest-path /d/omoba/omb/Cargo.toml -p omobab --lib
+cargo test --release --manifest-path <repo>/omb/Cargo.toml -p omobab --lib
 ```
 Expected: 全綠。
 
 **Step 3: Smoke test — 跑 run.bat 並按 W**
 
 ```bash
-cd /d/omoba && cmd /c run.bat
+cd <repo> && cmd /c run.bat
 ```
 等出現 hero，按 `W` 鍵（sniper_mode）；應看到 buff 效果與 log "[sniper_mode] toggled ON"。
 按 `:q` 退出 omb stdin。
@@ -309,7 +309,7 @@ cd /d/omoba && cmd /c run.bat
 **Step 1: Stage + commit omoba-template-ids**
 
 ```bash
-cd /d/omoba/omoba-template-ids
+cd <repo>/omoba-template-ids
 git add -A
 git commit -m "templates: hero_abilities() lookup from templates.json heroes[].abilities"
 ```
@@ -317,7 +317,7 @@ git commit -m "templates: hero_abilities() lookup from templates.json heroes[].a
 **Step 2: Stage + commit omoba-core**
 
 ```bash
-cd /d/omoba/omoba-core
+cd <repo>/omoba-core
 git add src/state/entities.rs src/input/simulator.rs
 git commit -m "templates: init_hero_abilities / get_hero_abilities 走 hero_abilities() lookup，消除 match 表"
 ```
@@ -325,7 +325,7 @@ git commit -m "templates: init_hero_abilities / get_hero_abilities 走 hero_abil
 **Step 3: Stage + commit omb's templates.json**
 
 ```bash
-cd /d/omoba/omb
+cd <repo>/omb
 git add Story/templates.json
 git commit -m "templates: heroes[] 加 abilities 欄位（單一來源）"
 ```
@@ -333,7 +333,7 @@ git commit -m "templates: heroes[] 加 abilities 欄位（單一來源）"
 **Step 4: Bump main repo submodules**
 
 ```bash
-cd /d/omoba
+cd <repo>
 git add omb omoba-core omoba-template-ids 2>/dev/null
 git commit -m "chore: bump submodules for Phase A — hero abilities lookup"
 ```
@@ -345,7 +345,7 @@ git commit -m "chore: bump submodules for Phase A — hero abilities lookup"
 ### Task B1: 加 LevelGrowth + HeroStats + CreepStats + SummonStats struct
 
 **Files:**
-- Modify: `D:/omoba/omoba-template-ids/src/lib.rs`
+- Modify: `<repo>/omoba-template-ids/src/lib.rs`
 
 **Step 1: 在 TowerStats 之後加新 struct**
 
@@ -402,14 +402,14 @@ pub struct SummonStats {
 **Step 2: 確認 lib.rs 編譯**
 
 ```bash
-cargo build --manifest-path /d/omoba/omoba-template-ids/Cargo.toml
+cargo build --manifest-path <repo>/omoba-template-ids/Cargo.toml
 ```
 Expected: clean。
 
 ### Task B2: 擴 HeroEntry / 新增 CreepEntry / SummonEntry deserialize
 
 **Files:**
-- Modify: `D:/omoba/omoba-template-ids/build.rs`
+- Modify: `<repo>/omoba-template-ids/build.rs`
 
 **Step 1: 擴 HeroEntry 加 stat 欄位**
 
@@ -500,14 +500,14 @@ struct Manifest {
 **Step 5: 編譯確認（templates.json 還沒填數值，會用 default 0/空字串，但結構應該過 build）**
 
 ```bash
-cargo build --manifest-path /d/omoba/omoba-template-ids/Cargo.toml
+cargo build --manifest-path <repo>/omoba-template-ids/Cargo.toml
 ```
 Expected: clean，跑老的 emit_namespace（給 creeps/summons）沒拿新欄位的時候還是會 emit ID const。
 
 ### Task B3: build.rs 加 emit_hero_stats / emit_creep_stats / emit_summon_stats
 
 **Files:**
-- Modify: `D:/omoba/omoba-template-ids/build.rs`
+- Modify: `<repo>/omoba-template-ids/build.rs`
 
 **Step 1: 加 enum 字串對應 helper**
 
@@ -685,18 +685,18 @@ emit_summon_stats(&mut out, &m.summons);
 **Step 6: 編譯確認**
 
 ```bash
-cargo build --manifest-path /d/omoba/omoba-template-ids/Cargo.toml
+cargo build --manifest-path <repo>/omoba-template-ids/Cargo.toml
 ```
 Expected: clean。templates.json 還沒填值，所以 stats 全 0。
 
 ### Task B4: 把 hero / creep / summon 完整 stats 填到 templates.json
 
 **Files:**
-- Modify: `D:/omoba/omb/Story/templates.json`
+- Modify: `<repo>/omb/Story/templates.json`
 
 **Step 1: 抓 TD_1/entity.json hero 數值貼到 templates.json**
 
-讀 `D:/omoba/omb/Story/TD_1/entity.json` heroes[0]，把 strength / agility / intelligence / primary_attribute / attack_range / base_damage / base_armor / base_hp / base_mana / move_speed / turn_speed / level_growth 跟 background 全部複製到 `D:/omoba/omb/Story/templates.json` heroes[0]：
+讀 `<repo>/omb/Story/TD_1/entity.json` heroes[0]，把 strength / agility / intelligence / primary_attribute / attack_range / base_damage / base_armor / base_hp / base_mana / move_speed / turn_speed / level_growth 跟 background 全部複製到 `<repo>/omb/Story/templates.json` heroes[0]：
 
 ```json
 {
@@ -740,22 +740,22 @@ Expected: clean。templates.json 還沒填值，所以 stats 全 0。
 **Step 4: JSON 驗證**
 
 ```bash
-py -3 -c "import json; m = json.load(open('D:/omoba/omb/Story/templates.json')); print(m['heroes'][0])"
+py -3 -c "import json; m = json.load(open('<repo>/omb/Story/templates.json')); print(m['heroes'][0])"
 ```
 Expected: 印出完整 stat 欄位（不是空值）。
 
 **Step 5: 編譯 + 驗 codegen**
 
 ```bash
-cargo build --manifest-path /d/omoba/omoba-template-ids/Cargo.toml
-grep -A20 "HERO_SAIKA_MAGOICHI_STATS" /d/omoba/omoba-template-ids/target/debug/build/omoba-template-ids-*/out/template_ids_gen.rs | head -25
+cargo build --manifest-path <repo>/omoba-template-ids/Cargo.toml
+grep -A20 "HERO_SAIKA_MAGOICHI_STATS" <repo>/omoba-template-ids/target/debug/build/omoba-template-ids-*/out/template_ids_gen.rs | head -25
 ```
 Expected: 看到 strength=18, agility=28 等實際值。
 
 ### Task B5: 加 stats lookup unit test
 
 **Files:**
-- Modify: `D:/omoba/omoba-template-ids/tests/hero_abilities.rs` (rename → `stats_lookup.rs`)
+- Modify: `<repo>/omoba-template-ids/tests/hero_abilities.rs` (rename → `stats_lookup.rs`)
 
 **Step 1: 補測試**
 
@@ -784,14 +784,14 @@ fn saika_gunner_summon_stats_match_json() {
 **Step 2: 跑測試**
 
 ```bash
-cargo test --manifest-path /d/omoba/omoba-template-ids/Cargo.toml
+cargo test --manifest-path <repo>/omoba-template-ids/Cargo.toml
 ```
 Expected: 全綠。
 
 ### Task B6: 改 omb host Hero::from_campaign_data 讀 hero_stats const
 
 **Files:**
-- Modify: `D:/omoba/omb/src/comp/hero.rs:83-121`
+- Modify: `<repo>/omb/src/comp/hero.rs:83-121`
 
 **Step 1: 改 from_campaign_data**
 
@@ -825,15 +825,15 @@ pub fn from_campaign_data(hero_data: &HeroJD) -> Option<Self> {
 **Step 2: 編譯確認**
 
 ```bash
-cp /d/omoba/scripts/target/release/base_content.dll /d/omoba/omb/scripts/base_content.dll
-cargo build --release --manifest-path /d/omoba/omb/Cargo.toml -p omobab
+cp <repo>/scripts/target/release/base_content.dll <repo>/omb/scripts/base_content.dll
+cargo build --release --manifest-path <repo>/omb/Cargo.toml -p omobab
 ```
 Expected: clean。
 
 ### Task B7: 改 omb host Enemy::from_campaign_data 讀 creep_stats const
 
 **Files:**
-- Modify: `D:/omoba/omb/src/comp/enemy.rs:97-144`
+- Modify: `<repo>/omb/src/comp/enemy.rs:97-144`
 
 **Step 1: 改 from_campaign_data**（同 hero pattern）
 
@@ -842,14 +842,14 @@ Expected: clean。
 **Step 2: 編譯確認**
 
 ```bash
-cargo build --release --manifest-path /d/omoba/omb/Cargo.toml -p omobab
+cargo build --release --manifest-path <repo>/omb/Cargo.toml -p omobab
 ```
 Expected: clean。
 
 ### Task B8: 改 omb host summon spawn 讀 summon_stats const
 
 **Files:**
-- 找：`grep -rn "spawn_summoned_unit\|SaikaGunner\|saika_gunner" D:/omoba/omb/src/`
+- 找：`grep -rn "spawn_summoned_unit\|SaikaGunner\|saika_gunner" <repo>/omb/src/`
 - Modify 找到的位置
 
 **Step 1: 把 hardcode summon stat 改 lookup**
@@ -859,16 +859,16 @@ Expected: clean。
 **Step 2: 編譯確認**
 
 ```bash
-cargo build --release --manifest-path /d/omoba/omb/Cargo.toml -p omobab
+cargo build --release --manifest-path <repo>/omb/Cargo.toml -p omobab
 ```
 Expected: clean。
 
 ### Task B9: entity.json 各類別 slim 成 [{id}]
 
 **Files:**
-- Modify: `D:/omoba/omb/Story/TD_1/entity.json`
-- Modify: `D:/omoba/omb/Story/MVP_1/entity.json` (若存在)
-- Modify: `D:/omoba/omb/Story/B01_1/entity.json` (若存在)
+- Modify: `<repo>/omb/Story/TD_1/entity.json`
+- Modify: `<repo>/omb/Story/MVP_1/entity.json` (若存在)
+- Modify: `<repo>/omb/Story/B01_1/entity.json` (若存在)
 
 **Step 1: 把每個 hero/creep/enemy/summon 條目縮成 `{"id": "..."}`**
 
@@ -891,12 +891,12 @@ Expected: clean。
 
 **Step 2: 對 import_campaign.rs HeroJD/EnemyJD/CreepJD/SummonJD 瘦身**
 
-找 `D:/omoba/omb/src/ue4/import_campaign.rs`，把 4 個 JD struct 拿掉所有 stat 欄位，只剩 `id: String`（其他欄位 `#[serde(default)]` 接受未來 campaign override）。
+找 `<repo>/omb/src/ue4/import_campaign.rs`，把 4 個 JD struct 拿掉所有 stat 欄位，只剩 `id: String`（其他欄位 `#[serde(default)]` 接受未來 campaign override）。
 
 **Step 3: 編譯確認**
 
 ```bash
-cargo build --release --manifest-path /d/omoba/omb/Cargo.toml -p omobab
+cargo build --release --manifest-path <repo>/omb/Cargo.toml -p omobab
 ```
 Expected: clean。
 
@@ -905,16 +905,16 @@ Expected: clean。
 **Step 1: 全 build**
 
 ```bash
-cargo build --release --manifest-path /d/omoba/scripts/Cargo.toml -p base_content
-cp /d/omoba/scripts/target/release/base_content.dll /d/omoba/omb/scripts/base_content.dll
-cargo build --release --manifest-path /d/omoba/omb/Cargo.toml -p omobab
+cargo build --release --manifest-path <repo>/scripts/Cargo.toml -p base_content
+cp <repo>/scripts/target/release/base_content.dll <repo>/omb/scripts/base_content.dll
+cargo build --release --manifest-path <repo>/omb/Cargo.toml -p omobab
 ```
 Expected: clean。
 
 **Step 2: Run tests**
 
 ```bash
-cargo test --release --manifest-path /d/omoba/omb/Cargo.toml -p omobab --lib
+cargo test --release --manifest-path <repo>/omb/Cargo.toml -p omobab --lib
 ```
 Expected: 全綠。
 
@@ -929,10 +929,10 @@ Expected: 全綠。
 ### Task B11: Commit Phase B
 
 ```bash
-cd /d/omoba/omoba-template-ids && git add -A && git commit -m "templates: HeroStats / CreepStats / SummonStats const + lookup fns"
-cd /d/omoba/omb && git add -A && git commit -m "templates: hero/creep/summon stats 從 templates.json const lookup 取，entity.json slim 成 [{id}]"
-cd /d/omoba/omoba-core && git add -A && git commit -m "templates: bump for Phase B" 2>/dev/null
-cd /d/omoba && git add omb omoba-core omoba-template-ids 2>/dev/null
+cd <repo>/omoba-template-ids && git add -A && git commit -m "templates: HeroStats / CreepStats / SummonStats const + lookup fns"
+cd <repo>/omb && git add -A && git commit -m "templates: hero/creep/summon stats 從 templates.json const lookup 取，entity.json slim 成 [{id}]"
+cd <repo>/omoba-core && git add -A && git commit -m "templates: bump for Phase B" 2>/dev/null
+cd <repo> && git add omb omoba-core omoba-template-ids 2>/dev/null
 git commit -m "chore: bump submodules for Phase B — hero/creep/summon stats unification"
 ```
 
@@ -945,7 +945,7 @@ git commit -m "chore: bump submodules for Phase B — hero/creep/summon stats un
 ### Task E1: scripts/base_content/src/lib.rs 字串 → typed const
 
 **Files:**
-- Modify: `D:/omoba/scripts/base_content/src/lib.rs:33,37,41,45,52`
+- Modify: `<repo>/scripts/base_content/src/lib.rs:33,37,41,45,52`
 
 **Step 1: 加 import**
 
@@ -958,14 +958,14 @@ use omb_script_abi::prelude::{TOWER_DART, TOWER_BOMB, TOWER_TACK, TOWER_ICE, SUM
 **Step 3: 編譯確認**
 
 ```bash
-cargo build --release --manifest-path /d/omoba/scripts/Cargo.toml -p base_content
+cargo build --release --manifest-path <repo>/scripts/Cargo.toml -p base_content
 ```
 Expected: clean。
 
 ### Task E2: saika_reinforcements.rs 字串 → typed const
 
 **Files:**
-- Modify: `D:/omoba/scripts/base_content/src/heroes/B01_saika_magoichi/No2_saika_reinforcements.rs:88,153`
+- Modify: `<repo>/scripts/base_content/src/heroes/B01_saika_magoichi/No2_saika_reinforcements.rs:88,153`
 
 **Step 1: 加 import**
 
@@ -978,13 +978,13 @@ use omb_script_abi::prelude::SUMMON_SAIKA_GUNNER;
 **Step 3: 編譯確認**
 
 ```bash
-cargo build --release --manifest-path /d/omoba/scripts/Cargo.toml -p base_content
+cargo build --release --manifest-path <repo>/scripts/Cargo.toml -p base_content
 ```
 
 ### Task E3: omoba-core/src/config.rs default
 
 **Files:**
-- Modify: `D:/omoba/omoba-core/src/config.rs:59`
+- Modify: `<repo>/omoba-core/src/config.rs:59`
 
 **Step 1: 加 import + 用 const**
 
@@ -997,13 +997,13 @@ hero_type: HERO_SAIKA_MAGOICHI.as_str().to_string(),
 **Step 2: 編譯確認**
 
 ```bash
-cargo build --release --manifest-path /d/omoba/omoba-core/Cargo.toml --lib
+cargo build --release --manifest-path <repo>/omoba-core/Cargo.toml --lib
 ```
 
 ### Task E4: omoba-core/src/tower_meta.rs test data
 
 **Files:**
-- Modify: `D:/omoba/omoba-core/src/tower_meta.rs:61`
+- Modify: `<repo>/omoba-core/src/tower_meta.rs:61`
 
 **Step 1: 改測試**
 
@@ -1016,13 +1016,13 @@ tower_kind: TOWER_DART.as_str().into(),
 **Step 2: 編譯確認**
 
 ```bash
-cargo test --release --manifest-path /d/omoba/omoba-core/Cargo.toml --lib
+cargo test --release --manifest-path <repo>/omoba-core/Cargo.toml --lib
 ```
 
 ### Task E5: omb/src/comp/mqtt_handler.rs mock JSON
 
 **Files:**
-- Modify: `D:/omoba/omb/src/comp/mqtt_handler.rs:71-126`
+- Modify: `<repo>/omb/src/comp/mqtt_handler.rs:71-126`
 
 **Step 1: 加 import + 動態構造 abilities**
 
@@ -1043,14 +1043,14 @@ use omoba_template_ids::{HERO_SAIKA_MAGOICHI, hero_abilities};
 **Step 2: 編譯確認**
 
 ```bash
-cp /d/omoba/scripts/target/release/base_content.dll /d/omoba/omb/scripts/base_content.dll
-cargo build --release --manifest-path /d/omoba/omb/Cargo.toml -p omobab
+cp <repo>/scripts/target/release/base_content.dll <repo>/omb/scripts/base_content.dll
+cargo build --release --manifest-path <repo>/omb/Cargo.toml -p omobab
 ```
 
 ### Task E6: tower_upgrade_registry.rs 字串 → typed const
 
 **Files:**
-- Modify: `D:/omoba/omb/src/comp/tower_upgrade_registry.rs`
+- Modify: `<repo>/omb/src/comp/tower_upgrade_registry.rs`
 
 **Step 1: 加 top-level import**
 
@@ -1077,7 +1077,7 @@ let bases = [
 **Step 5: 編譯 + 跑測試**
 
 ```bash
-cargo test --release --manifest-path /d/omoba/omb/Cargo.toml -p omobab tower_upgrade_registry
+cargo test --release --manifest-path <repo>/omb/Cargo.toml -p omobab tower_upgrade_registry
 ```
 Expected: 全綠。
 
@@ -1086,31 +1086,31 @@ Expected: 全綠。
 **Step 1: 全 workspace build**
 
 ```bash
-cargo build --release --manifest-path /d/omoba/scripts/Cargo.toml -p base_content
-cp /d/omoba/scripts/target/release/base_content.dll /d/omoba/omb/scripts/base_content.dll
-cargo build --release --manifest-path /d/omoba/omb/Cargo.toml -p omobab
+cargo build --release --manifest-path <repo>/scripts/Cargo.toml -p base_content
+cp <repo>/scripts/target/release/base_content.dll <repo>/omb/scripts/base_content.dll
+cargo build --release --manifest-path <repo>/omb/Cargo.toml -p omobab
 ```
 Expected: clean。
 
 **Step 2: grep 殘留**
 
 ```bash
-grep -rn '"tower_dart"\|"tower_bomb"\|"tower_tack"\|"tower_ice"' /d/omoba/omb/src /d/omoba/scripts/base_content/src /d/omoba/omoba-core/src /d/omoba/omfx/game/src 2>/dev/null | grep -v "templates.json\|build.rs\|tower_upgrade_registry.*//"
+grep -rn '"tower_dart"\|"tower_bomb"\|"tower_tack"\|"tower_ice"' <repo>/omb/src <repo>/scripts/base_content/src <repo>/omoba-core/src <repo>/omfx/game/src 2>/dev/null | grep -v "templates.json\|build.rs\|tower_upgrade_registry.*//"
 ```
 Expected: 空 output（所有合理用途已換成 typed const）。
 
 ```bash
-grep -rn '"saika_magoichi"\|"date_masamune"\|"sniper_mode"\|"saika_reinforcements"\|"rain_iron_cannon"\|"three_stage_technique"\|"saika_gunner"' /d/omoba/omb/src /d/omoba/scripts/base_content/src /d/omoba/omoba-core/src 2>/dev/null
+grep -rn '"saika_magoichi"\|"date_masamune"\|"sniper_mode"\|"saika_reinforcements"\|"rain_iron_cannon"\|"three_stage_technique"\|"saika_gunner"' <repo>/omb/src <repo>/scripts/base_content/src <repo>/omoba-core/src 2>/dev/null
 ```
 Expected: 空 output。
 
 ### Task E8: Commit Phase E
 
 ```bash
-cd /d/omoba/scripts && git add -A && git commit -m "templates: base_content tower/summon unit_id 走 TOWER_*/SUMMON_* typed const"
-cd /d/omoba/omb && git add -A && git commit -m "templates: tower_upgrade_registry / mqtt_handler / 各處字串 literal 走 typed const"
-cd /d/omoba/omoba-core && git add -A && git commit -m "templates: config default + tower_meta test 走 typed const"
-cd /d/omoba && git add omb omoba-core 2>/dev/null
+cd <repo>/scripts && git add -A && git commit -m "templates: base_content tower/summon unit_id 走 TOWER_*/SUMMON_* typed const"
+cd <repo>/omb && git add -A && git commit -m "templates: tower_upgrade_registry / mqtt_handler / 各處字串 literal 走 typed const"
+cd <repo>/omoba-core && git add -A && git commit -m "templates: config default + tower_meta test 走 typed const"
+cd <repo> && git add omb omoba-core 2>/dev/null
 git commit -m "chore: bump submodules for Phase E — string literal 清掃"
 ```
 
@@ -1123,7 +1123,7 @@ git commit -m "chore: bump submodules for Phase E — string literal 清掃"
 ### Task C1: 在 omoba-template-ids/src/lib.rs 加 AbilityConst struct
 
 **Files:**
-- Modify: `D:/omoba/omoba-template-ids/src/lib.rs`
+- Modify: `<repo>/omoba-template-ids/src/lib.rs`
 
 **Step 1: 加 enum mirror + const struct**
 
@@ -1160,13 +1160,13 @@ pub struct AbilityConst {
 **Step 2: 編譯確認**
 
 ```bash
-cargo build --manifest-path /d/omoba/omoba-template-ids/Cargo.toml
+cargo build --manifest-path <repo>/omoba-template-ids/Cargo.toml
 ```
 
 ### Task C2: 改 build.rs 擴 abilities entry + emit AbilityConst
 
 **Files:**
-- Modify: `D:/omoba/omoba-template-ids/build.rs`
+- Modify: `<repo>/omoba-template-ids/build.rs`
 
 **Step 1: 把 `abilities: Vec<Entry>` 改成 `abilities: Vec<AbilityEntry>`**
 
@@ -1302,14 +1302,14 @@ emit_ability_const(&mut out, &m.abilities);
 **Step 5: 編譯確認**
 
 ```bash
-cargo build --manifest-path /d/omoba/omoba-template-ids/Cargo.toml
+cargo build --manifest-path <repo>/omoba-template-ids/Cargo.toml
 ```
 Expected: clean，gen file 應該已經能 emit `ABILITY_*_CONST`（雖然 abilities 還沒填 stats，但會用 default 0）。
 
 ### Task C3: 把所有 ability stats 填到 templates.json
 
 **Files:**
-- Modify: `D:/omoba/omb/Story/templates.json`
+- Modify: `<repo>/omb/Story/templates.json`
 
 **Step 1: 抓 base_content/src/heroes/*/No*.rs 的 hardcode 值填 abilities[]**
 
@@ -1360,16 +1360,16 @@ Expected: clean，gen file 應該已經能 emit `ABILITY_*_CONST`（雖然 abili
 **Step 2: JSON 驗證 + codegen 確認**
 
 ```bash
-py -3 -c "import json; m = json.load(open('D:/omoba/omb/Story/templates.json')); print(m['abilities'][0])"
-cargo build --manifest-path /d/omoba/omoba-template-ids/Cargo.toml
-grep -B1 -A12 "ABILITY_SNIPER_MODE_CONST" /d/omoba/omoba-template-ids/target/debug/build/omoba-template-ids-*/out/template_ids_gen.rs | head -20
+py -3 -c "import json; m = json.load(open('<repo>/omb/Story/templates.json')); print(m['abilities'][0])"
+cargo build --manifest-path <repo>/omoba-template-ids/Cargo.toml
+grep -B1 -A12 "ABILITY_SNIPER_MODE_CONST" <repo>/omoba-template-ids/target/debug/build/omoba-template-ids-*/out/template_ids_gen.rs | head -20
 ```
 Expected: 看到實際數值。
 
 ### Task C4: 在 script-abi 加 build_ability_def_from_const helper
 
 **Files:**
-- Modify: `D:/omoba/scripts/script-abi/src/lib.rs`
+- Modify: `<repo>/scripts/script-abi/src/lib.rs`
 
 **Step 1: 加 helper 函式**
 
@@ -1430,14 +1430,14 @@ pub fn build_ability_def_from_const(
 **Step 2: 編譯確認**
 
 ```bash
-cargo build --release --manifest-path /d/omoba/scripts/Cargo.toml -p base_content
+cargo build --release --manifest-path <repo>/scripts/Cargo.toml -p base_content
 ```
 Expected: clean。
 
 ### Task C5: 改 No1_sniper_mode.rs 使用 helper
 
 **Files:**
-- Modify: `D:/omoba/scripts/base_content/src/heroes/B01_saika_magoichi/No1_sniper_mode.rs`
+- Modify: `<repo>/scripts/base_content/src/heroes/B01_saika_magoichi/No1_sniper_mode.rs`
 
 **Step 1: 把 sniper_mode_ffi() / sniper_mode_def() 縮成 helper 呼叫**
 
@@ -1458,20 +1458,20 @@ pub fn sniper_mode_ffi() -> AbilityDefFFI {
 **Step 2: 編譯確認**
 
 ```bash
-cargo build --release --manifest-path /d/omoba/scripts/Cargo.toml -p base_content
+cargo build --release --manifest-path <repo>/scripts/Cargo.toml -p base_content
 ```
 Expected: clean。
 
 ### Task C6: 改其餘 7 個 ability scripts 同樣處理
 
 **Files:**
-- Modify: `D:/omoba/scripts/base_content/src/heroes/B01_saika_magoichi/No2_saika_reinforcements.rs`
-- Modify: `D:/omoba/scripts/base_content/src/heroes/B01_saika_magoichi/No3_rain_iron_cannon.rs`
-- Modify: `D:/omoba/scripts/base_content/src/heroes/B01_saika_magoichi/No4_three_stage_technique.rs`
-- Modify: `D:/omoba/scripts/base_content/src/heroes/B02_date_masamune/No1_flame_blade.rs`
-- Modify: `D:/omoba/scripts/base_content/src/heroes/B02_date_masamune/No2_fire_dash.rs`
-- Modify: `D:/omoba/scripts/base_content/src/heroes/B02_date_masamune/No3_flame_assault.rs`
-- Modify: `D:/omoba/scripts/base_content/src/heroes/B02_date_masamune/No4_matchlock_gun.rs`
+- Modify: `<repo>/scripts/base_content/src/heroes/B01_saika_magoichi/No2_saika_reinforcements.rs`
+- Modify: `<repo>/scripts/base_content/src/heroes/B01_saika_magoichi/No3_rain_iron_cannon.rs`
+- Modify: `<repo>/scripts/base_content/src/heroes/B01_saika_magoichi/No4_three_stage_technique.rs`
+- Modify: `<repo>/scripts/base_content/src/heroes/B02_date_masamune/No1_flame_blade.rs`
+- Modify: `<repo>/scripts/base_content/src/heroes/B02_date_masamune/No2_fire_dash.rs`
+- Modify: `<repo>/scripts/base_content/src/heroes/B02_date_masamune/No3_flame_assault.rs`
+- Modify: `<repo>/scripts/base_content/src/heroes/B02_date_masamune/No4_matchlock_gun.rs`
 
 **Step 1: 每個都換成 helper 呼叫**（同 C5 pattern）
 
@@ -1489,7 +1489,7 @@ fn get_extra(c: &AbilityConst, key: &str, lvl: u8) -> f32 {
 **Step 2: 編譯**
 
 ```bash
-cargo build --release --manifest-path /d/omoba/scripts/Cargo.toml -p base_content
+cargo build --release --manifest-path <repo>/scripts/Cargo.toml -p base_content
 ```
 Expected: clean。
 
@@ -1498,15 +1498,15 @@ Expected: clean。
 **Step 1: 全 build**
 
 ```bash
-cargo build --release --manifest-path /d/omoba/scripts/Cargo.toml -p base_content
-cp /d/omoba/scripts/target/release/base_content.dll /d/omoba/omb/scripts/base_content.dll
-cargo build --release --manifest-path /d/omoba/omb/Cargo.toml -p omobab
+cargo build --release --manifest-path <repo>/scripts/Cargo.toml -p base_content
+cp <repo>/scripts/target/release/base_content.dll <repo>/omb/scripts/base_content.dll
+cargo build --release --manifest-path <repo>/omb/Cargo.toml -p omobab
 ```
 
 **Step 2: Smoke test**
 
 ```bash
-cd /d/omoba && cmd /c run.bat
+cd <repo> && cmd /c run.bat
 ```
 
 按 W → sniper_mode 應正常 toggle，buff 數值（range/damage/movespeed）跟之前 hardcode 版本相同。
@@ -1516,10 +1516,10 @@ cd /d/omoba && cmd /c run.bat
 ### Task C8: Commit Phase C
 
 ```bash
-cd /d/omoba/omoba-template-ids && git add -A && git commit -m "templates: AbilityConst const + ability_const() lookup"
-cd /d/omoba/scripts && git add -A && git commit -m "templates: ability scripts *_def() 走 build_ability_def_from_const helper"
-cd /d/omoba/omb && git add Story/templates.json && git commit -m "templates: abilities[] 加 cooldown/mana/cast_time/range/extras 全數值"
-cd /d/omoba && git add omb omoba-template-ids scripts 2>/dev/null
+cd <repo>/omoba-template-ids && git add -A && git commit -m "templates: AbilityConst const + ability_const() lookup"
+cd <repo>/scripts && git add -A && git commit -m "templates: ability scripts *_def() 走 build_ability_def_from_const helper"
+cd <repo>/omb && git add Story/templates.json && git commit -m "templates: abilities[] 加 cooldown/mana/cast_time/range/extras 全數值"
+cd <repo> && git add omb omoba-template-ids scripts 2>/dev/null
 git commit -m "chore: bump submodules for Phase C — ability data unification"
 ```
 
@@ -1532,7 +1532,7 @@ git commit -m "chore: bump submodules for Phase C — ability data unification"
 ### Task D1: omoba-template-ids 加 UpgradeDefConst struct
 
 **Files:**
-- Modify: `D:/omoba/omoba-template-ids/src/lib.rs`
+- Modify: `<repo>/omoba-template-ids/src/lib.rs`
 
 **Step 1: 加 enum mirror + const struct**
 
@@ -1563,13 +1563,13 @@ pub struct UpgradeDefConst {
 **Step 2: 編譯確認**
 
 ```bash
-cargo build --manifest-path /d/omoba/omoba-template-ids/Cargo.toml
+cargo build --manifest-path <repo>/omoba-template-ids/Cargo.toml
 ```
 
 ### Task D2: 擴 TowerEntry 加 upgrades + emit TOWER_*_UPGRADES
 
 **Files:**
-- Modify: `D:/omoba/omoba-template-ids/build.rs`
+- Modify: `<repo>/omoba-template-ids/build.rs`
 
 **Step 1: TowerEntry 加 upgrades**
 
@@ -1682,14 +1682,14 @@ fn emit_tower_upgrades(out: &mut String, entries: &[TowerEntry]) {
 **Step 4: 編譯確認**
 
 ```bash
-cargo build --manifest-path /d/omoba/omoba-template-ids/Cargo.toml
+cargo build --manifest-path <repo>/omoba-template-ids/Cargo.toml
 ```
 Expected: clean（templates.json 還沒填 upgrades，tower_upgrades 都回 `&[]`）。
 
 ### Task D3: 把 tower_upgrade_registry.rs 48 個 UpgradeDef 抓到 templates.json
 
 **Files:**
-- Modify: `D:/omoba/omb/Story/templates.json` towers[]
+- Modify: `<repo>/omb/Story/templates.json` towers[]
 
 **Step 1: 對每個 tower 的 register 函式逐 path 逐 level 抓**
 
@@ -1743,22 +1743,22 @@ Expected: clean（templates.json 還沒填 upgrades，tower_upgrades 都回 `&[]
 **Step 2: 驗證**
 
 ```bash
-py -3 -c "import json; m = json.load(open('D:/omoba/omb/Story/templates.json')); print(len(m['towers'][0]['upgrades']['0']))"
+py -3 -c "import json; m = json.load(open('<repo>/omb/Story/templates.json')); print(len(m['towers'][0]['upgrades']['0']))"
 ```
 Expected: 4（每個 path 4 levels）。
 
 **Step 3: 編譯確認 codegen**
 
 ```bash
-cargo build --manifest-path /d/omoba/omoba-template-ids/Cargo.toml
-grep "TOWER_DART_UPGRADES" /d/omoba/omoba-template-ids/target/debug/build/omoba-template-ids-*/out/template_ids_gen.rs | head -2
+cargo build --manifest-path <repo>/omoba-template-ids/Cargo.toml
+grep "TOWER_DART_UPGRADES" <repo>/omoba-template-ids/target/debug/build/omoba-template-ids-*/out/template_ids_gen.rs | head -2
 ```
 Expected: 看到 `TOWER_DART_UPGRADES` const。
 
 ### Task D4: 改 omb tower_upgrade_registry.rs 走 const lookup
 
 **Files:**
-- Modify: `D:/omoba/omb/src/comp/tower_upgrade_registry.rs`
+- Modify: `<repo>/omb/src/comp/tower_upgrade_registry.rs`
 
 **Step 1: 把 register_dart / register_bomb / register_tack / register_ice 4 個函式刪掉，改成 loop**
 
@@ -1860,14 +1860,14 @@ mod tests {
 **Step 2: 編譯**
 
 ```bash
-cp /d/omoba/scripts/target/release/base_content.dll /d/omoba/omb/scripts/base_content.dll
-cargo build --release --manifest-path /d/omoba/omb/Cargo.toml -p omobab
+cp <repo>/scripts/target/release/base_content.dll <repo>/omb/scripts/base_content.dll
+cargo build --release --manifest-path <repo>/omb/Cargo.toml -p omobab
 ```
 
 **Step 3: Run tests**
 
 ```bash
-cargo test --release --manifest-path /d/omoba/omb/Cargo.toml -p omobab tower_upgrade_registry
+cargo test --release --manifest-path <repo>/omb/Cargo.toml -p omobab tower_upgrade_registry
 ```
 Expected: `costs_match_formula` + `all_four_towers_have_12_upgrades_each` 全綠（12 個 upgrades 全部能查到 + cost 跟 formula 對得起來）。
 
@@ -1876,17 +1876,17 @@ Expected: `costs_match_formula` + `all_four_towers_have_12_upgrades_each` 全綠
 **Step 1: 全 build + 全 test**
 
 ```bash
-cargo build --release --manifest-path /d/omoba/scripts/Cargo.toml -p base_content
-cp /d/omoba/scripts/target/release/base_content.dll /d/omoba/omb/scripts/base_content.dll
-cargo build --release --manifest-path /d/omoba/omb/Cargo.toml -p omobab
-cargo test --release --manifest-path /d/omoba/omb/Cargo.toml -p omobab --lib
+cargo build --release --manifest-path <repo>/scripts/Cargo.toml -p base_content
+cp <repo>/scripts/target/release/base_content.dll <repo>/omb/scripts/base_content.dll
+cargo build --release --manifest-path <repo>/omb/Cargo.toml -p omobab
+cargo test --release --manifest-path <repo>/omb/Cargo.toml -p omobab --lib
 ```
 Expected: clean + 全綠。
 
 **Step 2: Smoke test — run.bat 點塔升級**
 
 ```bash
-cd /d/omoba && cmd /c run.bat
+cd <repo> && cmd /c run.bat
 ```
 
 放一個 dart tower → 點選 → 看升級 UI 顯示「Long Range Darts」「Enhanced Eyesight」等正確 name + description + cost。實際升級後塔 stat 變化跟之前一樣（射程 +50 等）。
@@ -1894,9 +1894,9 @@ cd /d/omoba && cmd /c run.bat
 ### Task D6: Commit Phase D
 
 ```bash
-cd /d/omoba/omoba-template-ids && git add -A && git commit -m "templates: TOWER_*_UPGRADES const + tower_upgrades() lookup"
-cd /d/omoba/omb && git add -A && git commit -m "templates: tower_upgrade_registry 522 → ~80 行（loop iterate const fill）"
-cd /d/omoba && git add omb omoba-template-ids 2>/dev/null
+cd <repo>/omoba-template-ids && git add -A && git commit -m "templates: TOWER_*_UPGRADES const + tower_upgrades() lookup"
+cd <repo>/omb && git add -A && git commit -m "templates: tower_upgrade_registry 522 → ~80 行（loop iterate const fill）"
+cd <repo> && git add omb omoba-template-ids 2>/dev/null
 git commit -m "chore: bump submodules for Phase D — tower upgrade tree unification"
 ```
 
@@ -1909,47 +1909,47 @@ git commit -m "chore: bump submodules for Phase D — tower upgrade tree unifica
 **Step 1: 全 workspace build**
 
 ```bash
-cargo build --release --manifest-path /d/omoba/scripts/Cargo.toml -p base_content
-cp /d/omoba/scripts/target/release/base_content.dll /d/omoba/omb/scripts/base_content.dll
-cargo build --release --manifest-path /d/omoba/omb/Cargo.toml -p omobab
-cargo build --release --manifest-path /d/omoba/omoba-core/Cargo.toml --lib
+cargo build --release --manifest-path <repo>/scripts/Cargo.toml -p base_content
+cp <repo>/scripts/target/release/base_content.dll <repo>/omb/scripts/base_content.dll
+cargo build --release --manifest-path <repo>/omb/Cargo.toml -p omobab
+cargo build --release --manifest-path <repo>/omoba-core/Cargo.toml --lib
 ```
 Expected: 全 clean。
 
 **Step 2: All tests**
 
 ```bash
-cargo test --release --manifest-path /d/omoba/omb/Cargo.toml -p omobab --lib
-cargo test --release --manifest-path /d/omoba/omoba-template-ids/Cargo.toml
-cargo test --release --manifest-path /d/omoba/omoba-core/Cargo.toml --lib
+cargo test --release --manifest-path <repo>/omb/Cargo.toml -p omobab --lib
+cargo test --release --manifest-path <repo>/omoba-template-ids/Cargo.toml
+cargo test --release --manifest-path <repo>/omoba-core/Cargo.toml --lib
 ```
 Expected: 全綠。
 
 **Step 3: gen-docs HTML 完整**
 
 ```bash
-cd /d/omoba && cmd /c gen_docs.bat
+cd <repo> && cmd /c gen_docs.bat
 ```
 打開 `omb/target/docs/index.html` 確認 4 塔 / 2 hero / 8 abilities 全部資料齊全。
 
 **Step 4: run_stress.bat 驗證**
 
 ```bash
-cd /d/omoba && cmd /c run_stress.bat
+cd <repo> && cmd /c run_stress.bat
 ```
 1000 creep 場景跑得起來，FPS ≥ 60。
 
 **Step 5: grep 殘留**
 
 ```bash
-grep -rn '"saika_magoichi"\|"date_masamune"\|"tower_dart"\|"tower_bomb"\|"tower_tack"\|"tower_ice"\|"sniper_mode"\|"saika_reinforcements"\|"rain_iron_cannon"\|"three_stage_technique"\|"flame_blade"\|"fire_dash"\|"flame_assault"\|"matchlock_gun"\|"saika_gunner"' /d/omoba/omb/src /d/omoba/omoba-core/src /d/omoba/omfx/game/src /d/omoba/scripts/base_content/src 2>/dev/null
+grep -rn '"saika_magoichi"\|"date_masamune"\|"tower_dart"\|"tower_bomb"\|"tower_tack"\|"tower_ice"\|"sniper_mode"\|"saika_reinforcements"\|"rain_iron_cannon"\|"three_stage_technique"\|"flame_blade"\|"fire_dash"\|"flame_assault"\|"matchlock_gun"\|"saika_gunner"' <repo>/omb/src <repo>/omoba-core/src <repo>/omfx/game/src <repo>/scripts/base_content/src 2>/dev/null
 ```
 Expected: 空 output。所有合理 reference 都走 typed const。
 
 ### Task F2: 寫 acceptance commit
 
 ```bash
-cd /d/omoba
+cd <repo>
 git log --oneline -10
 git tag templates-unification-complete
 ```

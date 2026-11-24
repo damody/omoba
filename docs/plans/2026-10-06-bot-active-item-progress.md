@@ -22,7 +22,7 @@
 ```text
 cargo test --manifest-path omoba-core/Cargo.toml --no-default-features --features kcp,compiled-content-only role_bot_active_items -- --nocapture
 cargo test --manifest-path scripts/Cargo.toml -p base_content --no-default-features --features compiled-content-only role_bot_active_items -- --nocapture
-D:\code\omoba\tools\lua\lua.exe scripts/test_moba_role_launch.lua
+<repo>\tools\lua\lua.exe scripts/test_moba_role_launch.lua
 ```
 
 ## 問題紀錄 E267

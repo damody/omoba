@@ -7,7 +7,7 @@
 
 規則層的判斷：`require_source_alive = false` 而且沒有 `no_amplify` 的傷害才帶 SPELL。
 
-原作位置：`C:/nobu/history_nobu/game/dota_addons/nobu/scripts/`（commit f966720）。11 個子 agent 分批對過，主 session 彙整。
+原作位置：`<history_nobu>/game/dota_addons/nobu/scripts/`（commit f966720）。11 個子 agent 分批對過，主 session 彙整。
 
 ## 1. 數量
 

@@ -10,7 +10,7 @@ world actor透過EnsureRuntimeScopeBinding訂閱／解除Runtime scope reset，�
 
 新增正式foundation phase，沿原full流程至shop-recipe-buy結束；既有tail從ward-ready-status接續。新ue_owned_phase_coverage逐段重新驗原生報告、逐筆wire／control history、Unreal index及清理證據，核對七個binary SHA一致、內容／ABI一致、run id不同，再確認原有順序聯集無遺漏／重複／增項。游標13筆另核對案例、觀察、座標及原生同一移動閾值。
 
-入口為`tools\lua\lua.exe scripts\ue_local_acceptance.lua --ue-root D:/UE5.8 --run-id UNIQUE --owned-execution phased --record-video`；預設single保留。每段仍860秒操作／900秒publisher、90 proof frames與8fps，不降低案例或幀標準；不同session的狀態不宣稱連續，不能代替單session效能或LAN證據。
+入口為`tools\lua\lua.exe scripts\ue_local_acceptance.lua --ue-root <UE_ROOT> --run-id UNIQUE --owned-execution phased --record-video`；預設single保留。每段仍860秒操作／900秒publisher、90 proof frames與8fps，不降低案例或幀標準；不同session的狀態不宣稱連續，不能代替單session效能或LAN證據。
 
 ## 當前驗收
 

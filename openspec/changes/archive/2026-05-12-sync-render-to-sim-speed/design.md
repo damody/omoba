@@ -55,4 +55,4 @@
 2. 從 `omoba_core::lockstep_timing` 推導 render target interval。
 3. 將 `Plugin::update` 拆出「必跑的 input/network/snapshot forwarding」與「可限速的 render-facing update」。
 4. 更新 `omfx_render` diagnostics，記錄 target fps 與 pacing skip/cap 行為。
-5. 驗證 `cargo build --manifest-path D:/omoba/omfx/Cargo.toml -p executor`，必要時執行一般 dev run 觀察 `omfx_render` log。
+5. 驗證 `cargo build --manifest-path <repo>/omfx/Cargo.toml -p executor`，必要時執行一般 dev run 觀察 `omfx_render` log。

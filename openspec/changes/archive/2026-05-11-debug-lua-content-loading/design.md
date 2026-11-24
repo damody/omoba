@@ -32,7 +32,7 @@ Alternatives considered：在 `omb` 另寫一套 Lua parser 較快，但容易�
 
 ### Decision: Runtime Lua mode 由 feature/env 明確啟用，debug launchers 預設使用
 
-新增 runtime Lua content feature 與 env switch，例如 Cargo feature `runtime-lua-content` 搭配 `OMB_LUA_CONTENT=1`，並讓 debug launchers 預設用該 feature build 且設定 content root（例如 `OMB_LUA_CONTENT_ROOT=D:/omoba/scripts/lua_data`）。Release build 可用相同 feature/env 明確 opt-in；沒有 feature 或 env 時，`omb` 與 `omfx` 繼續使用 generated Rust data。
+新增 runtime Lua content feature 與 env switch，例如 Cargo feature `runtime-lua-content` 搭配 `OMB_LUA_CONTENT=1`，並讓 debug launchers 預設用該 feature build 且設定 content root（例如 `OMB_LUA_CONTENT_ROOT=<repo>/scripts/lua_data`）。Release build 可用相同 feature/env 明確 opt-in；沒有 feature 或 env 時，`omb` 與 `omfx` 繼續使用 generated Rust data。
 
 Alternatives considered：只用 `cfg(debug_assertions)` 最簡單，但 release build 無法用 optimized binary 測 Lua content；自動偵測 debug profile 會讓 IDE、測試或手動執行有隱性行為；直接永遠讀 Lua 會違反 release/stress contract。明確 feature/env 較容易測試，也能確保 `run_stress.bat` 不啟用。
 
