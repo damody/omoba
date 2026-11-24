@@ -647,6 +647,8 @@ function steps.retarget(name)
   if plan.weapon and(styles_.AIM_ARM or{})[name]then plan.aim_arm=styles_.AIM_ARM[name]end
   -- Clips whose left wrist takes the person's reach and left elbow the person's side (styles.LEFT_WRIST_FIT).
   if plan.weapon and(styles_.LEFT_WRIST_FIT or{})[name]then plan.two_hand_wrist_reach=true;plan.two_hand_src_pole=true end
+  -- Clips whose left fist stays below the right one, toward the butt (styles.LEFT_BELOW; flowhmr_ue_retarget.py left_below).
+  if plan.weapon and(styles_.LEFT_BELOW or{})[name]then plan.two_hand_left_below=true end
   -- The hero's own retarget chains (its manifest's retarget, FK only): the game's OmCharacterRetarget builds the target rig
   -- from them where they exist (character_retarget.lua target_chains), so the demo does too (巡檢 2026-11-19: 佐佐木 Hit's
   -- elbows 1.3-6.6 degrees off the game with the demo's auto chains + FBIK).

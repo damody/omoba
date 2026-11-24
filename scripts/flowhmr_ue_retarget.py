@@ -1367,6 +1367,14 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
     src_reach = source_left_reach(source, len(frames), length) if reach_match else None
     if reach_match:
         result['two_hand_reach_match'] = True
+    # The left fist below the right one, toward the butt, every key (巡檢 2026-11-24, 島津 Idle6S2: the video's blue
+    # glove under the red one on a slanted haft; FlowHMR's left palm sat a few cm from the right grip, so the fist went
+    # above it for keys 0-29 and 90-180 and below for 30-80, the left forearm 46-53 degrees off in 19 keys). Only the
+    # clips listed (flowhmr_styles.lua LEFT_BELOW -> plan two_hand_left_below), each checked by eye on the video; a haft
+    # held near upright cannot take it (島津 Idle6S: the short arm reached below the right fist in 26 of 181 keys).
+    # OM_TWOHAND_LEFT_BELOW=1 for any (A/B runs).
+    left_below = bool(plan.get('two_hand_left_below')) or os.environ.get('OM_TWOHAND_LEFT_BELOW') == '1'
+    below_flipped = 0
     for k, row in enumerate(frames):
         a, b = shaft_point(row, x_right), shaft_point(row, x_right - 1.0)
         unit = max(v_len(v_sub(b, a)), 1e-6)
@@ -1380,6 +1388,15 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
         t = keep_off(v_dot(v_sub(palm, a), axis) / unit)
         if src_spacing and src_used[k]:
             t = keep_off(math.copysign(src_lines[k][1] / max(src_arm, 1e-6) * arm / unit, t))
+        if left_below:
+            # Under the right fist: of the two shaft points as far from it, the lower one (world up is +Z; + t runs
+            # toward the butt on a haft held head up).
+            up_ = v_dot(axis, (0.0, 0.0, 1.0))
+            want_t = -abs(t) if up_ > 0 else abs(t)
+            below_sign = 1.0 if want_t >= 0 else -1.0
+            if want_t != t:
+                below_flipped += 1
+            t = keep_off(want_t)
         if v_len(v_sub(v_add(a, v_mul(axis, t * unit)), row['upperarm_l']['p'])) > arm * 0.95:
             tc = v_dot(v_sub(row['upperarm_l']['p'], a), axis) / unit
             # Out of reach: the reachable point of the shaft nearest the wanted one, not the point nearest the
@@ -1403,6 +1420,9 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
                 t = keep_off(min((tc - half, tc + half), key=lambda x: abs(x - t)))
             else:
                 t = keep_off(tc)
+        if left_below and t * below_sign < 0:
+            # The reach above may cross to the upper side: the fist stays under, as near as it may sit.
+            t = below_sign * near
         if close:
             t = near
         params.append(t)
@@ -1618,6 +1638,9 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
     # as this pass chose them (LeftT, BarSign, bLinesFinal): every clip, not only with the person's spacing (長槍 session
     # 2026-11-18: 7 of 真田's 11 clips off the demo at the ends, FirstWarrior's left fist half a turn round).
     result['two_hand_left_t'] = [round(t, 5) for t in smooth]
+    if left_below:
+        result['two_hand_left_below_flipped'] = below_flipped
+        print(f'flowhmr retarget: warning: left fist kept below the right one (LEFT_BELOW), {below_flipped} keys moved')
     result['two_hand_bar_sign'] = bar_vote
     if len(final_lines) == len(frames):
         result['two_hand_lines_final'] = [[round(c, 5) for c in d] for d in final_lines]
