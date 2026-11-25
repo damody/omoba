@@ -811,5 +811,6 @@ reference_to_video 試拍結論（巡檢 2026-11-24）：時間軸會照提示�
 | 1 | 11-24 23:37 | Fh_HondaTadakatsu_Critical3G（第 1 次：右側外掄圓蓄勢後前刺；reference，keyframe 1.0 前刺） | 3 | 不能用：Grok 沒把槍放到身體外側，3 秒片多出的時間自己加了轉槍 |
 | 2 | 11-25 18:10 | Fh_HondaTadakatsu_Critical3G2（第 2 次 v3：同上，改 0.67 秒姿勢圖；md5 23a56745） | 3 | 不能用：第 14～20 格槍尖在身前往前下斜舉；1.0 秒只平舉、手臂沒伸直；第 30～54 格立槍擋身前、斜穿過身體、身體轉向鏡頭。和第 1 次同樣是槍不在外側、多出時間自加轉槍 |
 | 3 | 11-25 18:28 | Fh_HondaTadakatsu_Critical3G3（第 3 次 v4：2 秒、扭腰後拉蓄力正前刺、不轉槍；keyframe 0.67 後拉、1.0 前刺；巡檢「這是核准的 1 次」，B 逐字比對 170e829d） | 2 | 動作照設計做、方向對，追蹤 17/21；但玉子判辨識度不過（看起來是腰高平刺，和 critical 幾乎一樣），未用，影片移到 target/flowhmr/未過驗收/本多_Fh_HondaTadakatsu_Critical3G3_辨識度不過_20261125.mp4 |
+| 4 | 11-25 19:17 | Fh_HondaTadakatsu_Critical3G4（第 4 次、最後一次 v5：低掃後上挑，巡檢核准改招；reference 2 秒，keyframe 0.67 槍頭貼地雙手握桿、1.0 上挑；提示詞 09700962、kf0.67 1438873a（重畫成雙手握桿）、kf1.0 cba9d0f6、ref 2240e5e4，B 比對 ok，送前送後 md5 一致，instruction 2 張 keyframe；grok dir target/grok-video/20261125-191707_62b0/） | 2 | 目視合設計：0.5～0.75 秒槍頭壓到前下方、1.0～1.25 秒往前上方挑起、1.5 秒起收回；一次出手、沒過頭、雙腳不動。追蹤待跑。這次不過就記已知限制，不再花額度 |
 
-第 4 次（最後一次）改成「低掃後上挑」（v5，md5 09700962，honda_c3/reshoot/Fh_HondaTadakatsu_Critical3G_v5_design.md）：失敗原因和前兩次不同，符合巡檢「原因不同可再用 1 次」；招式改變待巡檢核准，0.67 秒關鍵格待重畫（紅手套要握在槍桿上），送出後補列。
+第 4 次改成「低掃後上挑」（設計 honda_c3/reshoot/Fh_HondaTadakatsu_Critical3G_v5_design.md）：G3 的失敗原因（辨識度）和前兩次不同，符合巡檢「原因不同可再用 1 次」；巡檢 11-25 核准改招。
