@@ -62,8 +62,8 @@ return function(ctx)
     -- (attack_2/attack_3, critical_2/critical_3); each set is retimed to one length with its strike at the same moment:
     -- attacks 1.23 s striking at 0.45 s, criticals 2.03 s striking at 0.9 s. Approved by the user 2026-11-11.
     honda_tadakatsu={idle='Fh_HondaTadakatsu_Idle',idle_2='Fh_HondaTadakatsu_Idle6H',idle_3='Fh_HondaTadakatsu_Idle10H2',
-      move='Jog_Fwd_Loop',hit='Fh_HondaTadakatsu_Hit',cast='Fh_HondaTadakatsu_Strongest',
-      attack='Fh_HondaTadakatsu_Attack',critical='Fh_HondaTadakatsu_Critical',impact=0.45,contact=0.65,critical_impact=0.9,critical_contact=1.15,critical_start=0.35,critical_end=1.75,cast_start=0.1,cast_end=0.53,
+      move='Jog_Fwd_Loop',hit='Fh_HondaTadakatsu_Hit',cast='Fh_HondaTadakatsu_Cast',
+      attack='Fh_HondaTadakatsu_Attack',critical='Fh_HondaTadakatsu_Critical',impact=0.45,contact=0.65,critical_impact=0.9,critical_contact=1.15,critical_start=0.35,critical_end=1.75,cast_start=0.1,cast_end=0.7,
       extra={attack_2={'Fh_HondaTadakatsu_Attack2',false,0.45,0.65},attack_3={'Fh_HondaTadakatsu_Attack3',false,0.45,0.65},
         critical_2={'Fh_HondaTadakatsu_Critical2R',false,0.9,1.15,0.35,1.75},critical_3={'Fh_HondaTadakatsu_Critical3',false,0.9,1.15,0.35,1.75},
         death={'Fh_HondaTadakatsu_Death',false},['ability_a07_unscathed']={'Fh_HondaTadakatsu_Unscathed',false},
