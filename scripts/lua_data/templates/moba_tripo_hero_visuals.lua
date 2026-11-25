@@ -203,9 +203,9 @@ return function(ctx)
   -- (whole length / head height, the median of their clips' weapon checks; B-weapon-size-7.md), along the axis only:
   -- 本多 1.54, 真田 1.49, 雜賀 0.46 head heights; 玉子's 0.67 is the motion's length, so she has no entry.
   -- The katanas' source length is the painted blade only (the black hilt is not in the mask): their hilt stays the
-  -- motion's and the blade alone is scaled to the source's (伊達 k 0.981, 佐佐木 1.33; make_blade7.py, 巡檢 2026-11-25). 淺井 waits for its own check (巡檢 2026-11-25).
+  -- motion's and the blade alone is scaled to the source's (伊達 k 0.981, 佐佐木 1.33, 淺井 1.33; make_blade7.py, 巡檢 2026-11-25; 淺井 checked on its Attack).
   local drawn_length={inahime=1.13,saika_magoichi=0.40,honda_tadakatsu=1.19,maeda_keiji=2.2,sanada_yukimura=1.28,
-    maeda_toshiie=1.7,asai_nagamasa=0.95,date_masamune=0.45,sasaki_kojiro=0.50,tokugawa_ieyasu=0.95,yamagata_masakage=0.95,
+    maeda_toshiie=1.7,asai_nagamasa=0.51,date_masamune=0.45,sasaki_kojiro=0.50,tokugawa_ieyasu=0.95,yamagata_masakage=0.95,
     uesugi_kenshin=0.95,murakami_yoshikiyo=1.1,okuma_tomohide=1.1,kojima_sadaoki=1.1,shimazu_yoshihiro=1.25}
   -- An axe keeps its head (巡檢 2026-11-23): its head is in the section, and only its X lengthened would flatten it into a
   -- halberd. Its drawn mesh is weapon_axe_<hero> (target/flowhmr/land/axe-mesh/make_axe.py: the haft's plain part
