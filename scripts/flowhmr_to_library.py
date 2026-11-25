@@ -107,6 +107,9 @@ parser.add_argument('--face-ramp-end', choices=('contact', 'impact'), default='c
                     help='with --face-ramp-start: where the turn is full, 3 frames before the --face-frame (contact: the '
                          "game's hit, impact + 0.2 s for attacks and criticals; melee) or before the retime's impact when that "
                          'comes first (impact: a gun or a bow lets go at the impact; 巡檢 2026-11-24).')
+parser.add_argument('--spine-upright', action='store_true',
+                    help="turn the library spine, neck and head about the hips' left-right axis so SMPL's rest stands as upright "
+                         "on the library as it does on SMPL (B 2026-11-25 hunch: A_TPose leans pelvis->Head +4.8 deg, SMPL rest -1.4)")
 args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:])
 ARM_ABDUCT = None
 if args.arm_abduct:
@@ -503,6 +506,30 @@ library_front = UP.cross(Vector((across_t.x, across_t.y, 0))).normalized()
 # SMPL's T-pose faces -Y once in Blender axes; turn the whole motion so it faces the library's front.
 smpl_front = blender_point((0, 0, 1))
 rest_turn = Quaternion(UP, heading(library_front) - heading(smpl_front))
+# 駝背 (使用者 2026-11-25「大谷吉繼為什麼都駝背了？頭抬起來」, B): SMPL's zero pose maps onto the library's A_TPose, whose
+# spine leans pelvis->Head +4.8 degrees forward where SMPL's rest leans -1.4; every clip carried the 6.2 degrees onto the
+# upright heroes (the retarget copies the library's directions). The upper body's rest turned back by that much, about the
+# hips' left-right axis, so an upright person stands upright on the library. The pelvis keeps its own (the legs hang off it).
+SMPL_REST_LEAN_DEG = -1.4   # SMPL-H neutral rest, pelvis (0) -> head (15), forward positive
+SPINE_UPRIGHT = ('spine_01', 'spine_02', 'spine_03', 'neck_01', 'Head')
+spine_upright_report = None
+if args.spine_upright:
+    _ph = lambda n: (to_world @ library.pose.bones[n].matrix).translation
+    _v = _ph('Head') - _ph('pelvis')
+    _lean = degrees(atan2(_v.dot(library_front), _v.z))
+    _axis = across_t.normalized()
+    _turn = None
+    for _sgn in (1.0, -1.0):
+        _q = Quaternion(_axis, radians(_sgn * (_lean - SMPL_REST_LEAN_DEG)))
+        _w = _q @ _v
+        if abs(degrees(atan2(_w.dot(library_front), _w.z)) - SMPL_REST_LEAN_DEG) < 0.5:
+            _turn = _q
+            break
+    assert _turn is not None, 'spine upright: no turn brings the A_TPose lean to SMPL rest'
+    for _b in SPINE_UPRIGHT:
+        library_t[_b] = _turn @ library_t[_b]
+    spine_upright_report = {'library_lean_deg': round(_lean, 2), 'smpl_rest_lean_deg': SMPL_REST_LEAN_DEG, 'turn_deg': round(_lean - SMPL_REST_LEAN_DEG, 2)}
+    print(f'OM_FLOWHMR spine upright: A_TPose pelvis->Head {_lean:+.1f} deg, turned {_lean - SMPL_REST_LEAN_DEG:.1f} deg back')
 ratio = args.ratio if args.ratio > 0 else pelvis_t.z / subject_height
 
 
@@ -848,6 +875,6 @@ if args.report:
                    'first': first, 'last': last, 'source_frames': total, 'ratio': ratio, 'subject_pelvis_m': subject_height,
                    'facing_deg': degrees(facing), 'root_motion': args.root_motion, 'hands': hand_joints,
                    'probe_frame': mid, 'probe_world_cm': probe, 'loop': loop_report, 'trim': trim_report, 'speed': speed_report, 'retime': retime_report,
-                   'smooth': smooth_report, 'start': start_report, 'settle': settle_report, 'ground': ground_report, 'face_weapon': weapon_report, 'face_turn': turn_report, 'face_ramp': ramp_report, 'face_strike': strike_report,
+                   'smooth': smooth_report, 'start': start_report, 'settle': settle_report, 'ground': ground_report, 'face_weapon': weapon_report, 'face_turn': turn_report, 'face_ramp': ramp_report, 'face_strike': strike_report, **({'spine_upright': spine_upright_report} if spine_upright_report else {}),
                    'qc': qc}, f, indent=1)
 print('OM_FLOWHMR wrote', args.out)

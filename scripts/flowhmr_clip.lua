@@ -337,6 +337,11 @@ function steps.bake(name)
   -- The spine leaned further back by clip (styles.SPINE_LEAN; flowhmr_to_library.py --spine-lean), off for any clip not listed.
   local lean_=(require('flowhmr_styles').SPINE_LEAN or{})[name]
   if lean_ then args[#args+1]='--spine-lean';args[#args+1]=table.concat(lean_,',')end
+  -- The upper body's rest turned back to SMPL's (styles.SPINE_UPRIGHT clip prefixes; flowhmr_to_library.py --spine-upright,
+  -- 駝背 B 2026-11-25): only the heroes listed, so a rebake of anyone else's clip stays as delivered.
+  for _,pre in ipairs(require('flowhmr_styles').SPINE_UPRIGHT or{})do
+    if name:sub(1,#pre)==pre then args[#args+1]='--spine-upright';break end
+  end
   -- Each arm turned out at the shoulder by clip (styles.ARM_ABDUCT {left,right}; flowhmr_to_library.py --arm-abduct), off for any clip not listed.
   local abd_=(require('flowhmr_styles').ARM_ABDUCT or{})[name]
   if abd_ then args[#args+1]='--arm-abduct';args[#args+1]=table.concat(abd_,',')end
