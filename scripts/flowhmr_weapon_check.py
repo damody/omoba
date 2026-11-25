@@ -343,7 +343,10 @@ if os.path.isfile(_cj):
         _COLORS = {}
 # --prop-color first, else the clip's json entry, else wood. The tip colour only from the json.
 SHAFT = _ranges(a.prop_color) if a.prop_color is not None else _ranges(_COLORS.get('shaft'))
-TIP = _ranges(_COLORS.get('tip'))
+# The checker's own tip colour when it needs a stricter one than the track's (tip_check; 玉子 CritPowerT 2026-11-25: the
+# track's tip 140-175 S120 V60 found the draw well with --bow-tip-paint, but here it took her purple stockings, grown
+# onto the bow, and the size read 1.06 against 0.667; the bright tips alone, S150 V150, gave 0.66). Else the tip.
+TIP = _ranges(_COLORS.get('tip_check') or _COLORS.get('tip'))
 
 
 def range_mask(f, ranges):
