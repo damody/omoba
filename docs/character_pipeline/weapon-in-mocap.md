@@ -824,6 +824,14 @@ v15 是 b2582a21 追蹤加 74c85b6b retarget，B 用 6419cd1a 判定。下面三
   - 匯入陷阱：用 git checkout 還原 library 檔會更新檔案時間，比 bake 的 fbx 新，匯入工具就沿用舊的 library 匯入（第一次 lhcmp 因此差 127°）。重匯前要用明確路徑刪掉該片的 library uasset。
   - 只有 FlyingSwallow 開 split50；預設維持全部在手肘折，已交付的佐佐木 Attack3、Critical3、Hit 等片不受影響。
   - 影片 `target/驗收影片/武器動補/佐佐木小次郎_FlyingSwallow.mp4`；顏色條目 `Fh_SasakiKojiro_FlyingSwallow` 一起 commit。
+- **動作組補齊（使用者 2026-11-25「只做 7 位英雄的完整動作組」，巡檢核准；私人試跑在 `target/flowhmr/land/jmgrok/sasaki_set/`）**：
+  - 主 idle 改成 4 秒循環：同片名 `Fh_SasakiKojiro_Idle` 重 bake，取現行原片第 107～227 格（120 格）。參數 `--first 15 --last -15 --loop --loop-min 120 --loop-max 121 --blend 12 --face-turn -17.7`，和 hero_set 預設一致（B 查過）。Grok 新拍的 Idle4N 把刀舉到水平，沒有採用。
+  - idle_2／idle_3（Idle6M／Idle10M，hero_set 的 SLOTS 不含這兩槽，參數只記在這裡）：`--first 0 --last 180`（Idle10M 為 `--last 300`）`--start-pose Fh_SasakiKojiro_Idle.npz@107 --start-blend 30 --settle 30 --smooth 1.0 --face-turn -17.7`。融入格由 @202 改成 @107，跟著新 idle 的循環起點。
+  - 攻暴的 `--start-pose` 由 hero_set 從 idle bake 報告的 loop 起點自動帶（@107），所以正式流程要先 bake idle，再 bake 攻暴。
+  - 改綁兩支：attack_2→`Fh_SasakiKojiro_Attack2N2`（Grok reference 2 秒，上撩後停住、慢放回；自動 retime key 8.5 已過，13/13），critical_2→`Fh_SasakiKojiro_Critical2N`（跨步斜劈，19/21）。
+    - Critical2N 的自動 retime key 抓到舉刀（第 12.5 格），真正的劈砍刀速峰值在第 22～23 格，所以要手動指定 `--retime-key 22.5`，登記在 `STRIKE_FRAME sasaki_kojiro.critical_2`。這個值和綁定要在同一批 land，否則會套到舊片。
+  - 記已知限制：critical 維持舊片 `Fh_SasakiKojiro_Critical`。三版都卡在舉刀段身體不符：舊片 18/21、CriticalN、CriticalN2（key 22.5／26 都試過）。walk 維持 Jog_Fwd_Loop：Grok 三次都不過，即夢 WalkJ 等使用者登入後由巡檢送。
+  - 佐佐木 Grok 10 次全部用完：walk 參考圖 1、Idle4N、WalkN、WalkN2、WalkN3、Attack2N、Critical2N、CriticalN、CriticalN2、Attack2N2。
 
 
 ### 淺井長政、伊達政宗（2026-11-18，雙手武士刀，katana2h session）
