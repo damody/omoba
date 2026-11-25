@@ -1185,6 +1185,29 @@ def glove_hold(img, line, sdir, bh, blade):
         # 塗色的槍、長柄（線取自整塊塗色區時）：握在尾端的手套蓋住塗色，畫面上的線停在手套邊上（雜賀 Critical3J2 54～60，紅手套握槍托）；兩端各延長一個拳頭寬（0.06 框高）再量。
         u_ = (e1 - e0) / max(float(np.linalg.norm(e1 - e0)), 1e-9)
         e0, e1 = e0 - 0.06 * bh * u_, e1 + 0.06 * bh * u_
+    elif KIND == 'bow':
+        # 弓的握把在弓身弧頂，不在弦上（巡檢 2026-11-25 甲案；玉子 SkyT、Attack2T、Idle6T）：弦（梢到梢的線）的中段是拉弦手的位置，
+        # 下弓臂末端也在弦線上，貼著弦的紅手套被判成握弓。改看弓身塗色在弦中段（0.3～0.7）離弦最遠的那一點（弧頂），
+        # 以它為中心、沿弦方向各 0.15 弦長的一段；沒有塗色時才退回弦的中段。
+        c_ = e1 - e0
+        cc_ = max(float(c_ @ c_), 1e-9)
+        apex_ = None
+        if SHAFT:
+            # 零星的塗色雜點不算（玉子 SkyT 第 42 格：臉旁 3 個綠點被當成弧頂）：和找弓線一樣先 3×3 開運算，只留 40 像素以上的塊。
+            bm_ = cv2.morphologyEx(range_mask(img, SHAFT).astype(np.uint8), cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3)))
+            bn_, bl_, bs_, _ = cv2.connectedComponentsWithStats(bm_, 8)
+            big_ = [i_ for i_ in range(1, bn_) if bs_[i_, cv2.CC_STAT_AREA] >= 40]
+            bys_, bxs_ = np.nonzero(np.isin(bl_, big_)) if big_ else (np.zeros(0, int), np.zeros(0, int))
+            if len(bxs_):
+                bp_ = np.stack([bxs_, bys_], 1).astype(np.float64)
+                bt_ = (bp_ - e0) @ c_ / cc_
+                mid_ = (bt_ >= 0.3) & (bt_ <= 0.7)
+                if mid_.sum() >= 20:
+                    bd_ = np.abs((bp_[mid_] - e0) @ np.array([-c_[1], c_[0]])) / math.sqrt(cc_)
+                    apex_ = bp_[mid_][int(np.argmax(bd_))]
+        if apex_ is None:
+            apex_ = e0 + 0.5 * c_
+        e0, e1 = apex_ - 0.15 * c_, apex_ + 0.15 * c_
     u = e1 - e0
     uu = max(float(u @ u), 1e-9)
     out, wrap = {}, {}
