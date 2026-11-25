@@ -11,6 +11,12 @@
   - 結果（11-25，WalkN3，md5 31eda513）：還是走路，每格都有一隻腳著地；中段藍手套靠到刀柄上。不過，佐佐木 walk 記已知限制，move 留 Jog_Fwd_Loop（名額 8/10）。寫「慢跑、雙腳同時離地」也沒用，下一步評估即夢。
 - 玉子 WalkT 送出前照這個寫法改；雜賀 WalkS 等步幅量完，不夠的話也照這個寫法重拍。
 - 參考：跑步機大步跑（阿市、大谷、仙石，見下方 11-23 紀錄）步速夠，但身體檢查卡在手臂。
+- 伊達 GunRunG5R（11-25，reference 4 秒、跑步機原地跑，提示詞寫「輕快小跑、每秒約 2.5 步、步幅約一般慢跑的八成五」；巡檢：已經拍到的照跑試跑，不過也不重拍）：不過。
+  - 步幅：兩腳前後最大距離 0.47 個腿長，Jog_Fwd_Loop 是 1.42，只有 33%；骨盆上下起伏 0.072 對 Jog 0.295。看起來是小碎步原地踏。
+  - 騰空：qc highest_lowest_foot_cm 3.14 cm，沒有明顯騰空（用腳踝高度判騰空對 Jog 不準，以這個數字為準）。
+  - 循環：3～118 格、3.83 秒，接縫 1.1°，很好，但比規格 120 格短 5 格。
+  - 量法：katana2h 的 crit_v3/stride_probe.py（Blender 4.5），輸出在 crit_v3/runs/Fh_DateMasamune_GunRunG5RF/。
+- 給即夢的結論：寫「步幅八成五」，Grok 出來只有 Jog 的三分之一。提示詞要直接要求大步幅、明顯雙腳騰空、骨盆有起伏；驗收照上面三項（步幅對 Jog ≥85%、騰空、120 格循環）量。
 
 ## 2026-11-22 即夢 vs Grok 對照（使用者指示，協調者交辦，上限 8 次、每題最多重試 1 次）
 
@@ -788,3 +794,11 @@ reference_to_video 試拍結論（巡檢 2026-11-24）：時間軸會照提示�
 | 6 | 11-24 22:11 | Fh_TokugawaIeyasu_Critical3T4（critical_3 第 2 次，最後一次：兩刀同向、中間收刀；md5 32ea0320） | 6 | 兩刀都是明顯出手（違反暴擊單刀規則），1.7～2 秒刀拉到肩後上方；逐格 17/21、命中格方向偏 −36°。不過，德川 critical_3 兩次用完列待重拍 |
 | 7 | 11-24 23:35 | Fh_TokugawaIeyasu_CriticalT7（critical 第 2 次，最後一次：T6 加「全程正側面、不露背、並站、刀往正前方」一句；reference_to_video 3 秒，首尾格都是 Critical2T_ref.png；B 逐字比對 ok，md5 6928b6b2 送前送後一致，summary 一致） | 3 | 全程正側面、沒轉身、並站（reference 首尾格有效），但前 0.8 秒幾乎不動（沒有蓄力），1.0 秒平斬後 1.2～1.5 秒把刀舉過頭再放下。目視不過；德川 critical 兩次用完列待重拍，維持 Mx_Sword_Outward |
 | 8 | 11-25 18:08 | Fh_DateMasamune_AttackK2（伊達 attack 探路，巡檢 11-25 核准 1 次：k9 AttackK 去掉往肩後拉刀和踏步；reference_to_video 3 秒，首尾格 date_sword_ref_k.png；B 逐字比對 ok，md5 825938a7 送前送後一致，summary 一致） | 3 | 全程側面、腳不動、沒轉正面（沒碰到探路停止條件）；但 0.4～0.6 秒刀先往身後拉到胸口高度才往前上方斬。RK 25：逐格 9/13、失敗 9／12／15 格、身體 9～18 格不符、最大 24.8°。不過 |
+| 9 | 11-25 18:19 | Fh_DateMasamune_CriticalK2（伊達 critical 第 2 次，最後一次：刀全程肩線以下、不往身後拉、腰側蓄力後橫斬；reference 3 秒，首尾格 date_sword_ref_k.png；B 逐字比對 ok，md5 8766650b 送前送後一致，summary 一致） | 3 | 全程側面、並站；0.8～1.0 秒刀從腰側往前斬出後往上挑，1.3～1.6 秒刀尖高過頭再收回。自動出手格 22.5（抓到壓刀）：逐格 20/21、身體 39～60 格不符；目視 RK 36：逐格 19/21（0 格失敗、27～36 存疑）、身體 21／27～39／60 格不符、最大 28.5°。不符多是右手肘：原片伸直約 160～175°，遊戲彎到 100～120°。不過，待巡檢定 |
+| 10 | 11-25 18:20 | Fh_DateMasamune_GunCritical3G5R（伊達雙持 gun_critical_3 reference 第 1 次：刀柄托槍腕、重射一槍；reference 3 秒，首尾格 date_dual_ref3.png；B 逐字比對 ok，md5 ae3234f0 送前送後一致，summary 一致） | 3 | 槍一直平舉、沒有開槍和後座力，改成右手把刀舉到頭上再往前橫斬一刀。目視不過，未處理（已翻成 *F 備查） |
+| 11 | 11-25 18:26 | Fh_DateMasamune_AttackK3_kf0.33（AttackK3 0.33 秒關鍵格，image edit：只改右手和刀，收到右腰前、刀身水平；B 逐字比對 ok，md5 d912234b 送前送後一致，summary 一致） | — | 和首格並排目視：人物、服裝、相機、位置一致，刀水平在右腰前。可用 |
+| 12 | 11-25 18:26 | Fh_DateMasamune_GunRunG5R（伊達雙持 gun_move reference 第 1 次：原地輕快小跑 4 秒循環；reference 4 秒，首尾格 date_dual_ref3.png；B 逐字比對 ok，md5 45654f1c 送前送後一致，summary 一致） | 4 | 全程正側面、原地跑、槍平舉、刀垂在身側。翻成 *F 私人試跑（巡檢定照 gun_walk 跑、不重拍）：步幅 0.47 腿長＝Jog_Fwd_Loop（1.42）的 33%，兩腳同時離地最多 3 cm（沒騰空），loop 115 格接縫 1.1°；逐格 5/39 過、34 格存疑。不過，move／gun_walk 維持 Jog |
+| 13 | 11-25 18:27 | Fh_DateMasamune_AttackK3（伊達 attack 第 2 次，最後一次：腰前直刺；reference 3 秒，首尾格 date_sword_ref_k.png，0.33 秒關鍵格 #11，instruction 確認 timestamp_s 0.33；B 逐字比對 ok，md5 e29ace19 送前送後一致，summary 一致） | 3 | 全程幾乎不動，右手只往前推幾公分，看不出刺擊。目視不過；attack 兩次用完，列已知限制 |
+| 14 | 11-25 18:36 | Fh_DateMasamune_GunCritical3G6R_kf1.0（GunCritical3 第 2 次的 1.0 秒關鍵格，image edit 從 date_dual_ref3.png 改：後座力最高點、刀朝下；巡檢核准 1 次；B 逐字比對 ok，md5 56bd468c 送前送後一致，summary 一致） | — | 槍口上跳、上身後仰對，但右手的刀整把消失、人物往右移約 1/4 畫面。不能用 |
+| 15 | 11-25 18:37 | Fh_DateMasamune_GunCritical3G6R_kf1.0b（同上重改，巡檢選 (a) 再 1 次：加「右手紅手套一定握著整把銀灰色日本刀，刀不能消失；人物位置大小同原圖」；md5 3f223c31 送前送後一致，summary 一致） | — | 和 ref3 並排：刀整把在、人物位置大小一致，槍口上揚。可用 |
+| 16 | 11-25 18:38 | Fh_DateMasamune_GunCritical3G6R（伊達雙持 gun_critical_3 reference 第 2 次，最後一次：動作段開頭「左手的燧發槍平舉開火，刀不舉起」，0.9 秒開槍、1.0 秒後座力最高點；reference 3 秒，首尾 ref3、1.0 秒關鍵格 #15，instruction 確認 timestamp_s 1.0；B 逐字比對 ok，md5 f084c808 送前送後一致，summary 一致） | 3 | 刀全程垂在身側刀尖朝下，槍約 0.8～1.2 秒上跳一次後回平，只開一槍。目視過，翻 *F 私人試跑中 |
