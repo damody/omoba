@@ -794,6 +794,8 @@ function steps.retarget(name)
     plan.start_aim={line=line,frames=frames_,idle_yaw=yaw,from=from_~=0 and from_ or nil,curve=curve_}
     print(('flowhmr retarget: start aim from %s key %d (%.5f,%.5f,%.5f), shoulders %.1f deg, keys %d-%d%s'):format(idle,key,line[1],line[2],line[3],yaw,from_,from_+frames_,curve_ and(' '..curve_)or''))
   end
+  -- A pole's head held flat by clip (styles.FLAT_HEAD: true for the whole clip or {first,last} keys; flowhmr_ue_retarget.py, B 2026-11-25).
+  if plan.weapon and(styles_.FLAT_HEAD or{})[name]then plan.flat_head=styles_.FLAT_HEAD[name]end
   -- One-handed weapon_aim's wrist share by clip (styles.AIM_ARM: 'split50'; flowhmr_ue_retarget.py aim_arm), else 'elbow'.
   if plan.weapon and(styles_.AIM_ARM or{})[name]then plan.aim_arm=styles_.AIM_ARM[name]end
   -- Clips whose left wrist takes the person's reach and left elbow the person's side (styles.LEFT_WRIST_FIT).

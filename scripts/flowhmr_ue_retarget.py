@@ -1272,6 +1272,32 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
             tip = v_sub(shaft_point(row, x_right + 1.0), shaft_point(row, x_right))
             q_ = q_mul(q_between(tip, lines[k]), row['hand_r']['q'])
             sides.append(q_rot(q_, q_rot(grip_q, side_l)))
+        # The head held (styles.FLAT_HEAD; 長槍 2026-11-25, 玉子: 真田 FirstWarrior's level sweep spun the head 250-280 degrees
+        # over keys 6-11, FlowHMR's wrist unreliable in the sweep): the side (the head's arms, mesh +Z) kept at the turn about
+        # the shaft from straight down that the first key has (the idle's, which the start pose eases from), so the head
+        # neither spins nor jumps off the idle at the start.
+        fh_ = plan.get('flat_head')
+        if fh_:
+            k0_, k1_ = (0, len(sides) - 1) if fh_ is True else (int(fh_[0]), min(len(sides) - 1, int(fh_[1])))
+            def _down(k):
+                l_ = v_norm(lines[k])
+                d_ = v_sub((0.0, 0.0, -1.0), v_mul(l_, -l_[2]))
+                return (l_, v_norm(d_)) if v_len(d_) > 1e-3 else (l_, None)
+            th_ = None
+            for k in range(k0_, k1_ + 1):
+                l_, d_ = _down(k)
+                if sides[k] is not None and d_ is not None:
+                    th_ = math.atan2(v_dot(v_cross(d_, sides[k]), l_), v_dot(d_, sides[k]))
+                    break
+            held_ = 0
+            if th_ is not None:
+                for k in range(k0_, k1_ + 1):
+                    l_, d_ = _down(k)
+                    if sides[k] is None or d_ is None:
+                        continue
+                    sides[k] = v_norm(v_add(v_mul(d_, math.cos(th_)), v_mul(v_cross(l_, d_), math.sin(th_))))
+                    held_ += 1
+            result['two_hand_flat_head'] = {'keys': [k0_, k1_], 'held': held_, 'turn_from_down_deg': None if th_ is None else round(math.degrees(th_), 1)}
         if sum(1 for s_ in sides if s_) >= 5:
             faces, edge = smooth_faces(sides, lines, looped), side_l
             result['two_hand_roll_smoothed'] = True
