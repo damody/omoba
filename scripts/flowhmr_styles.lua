@@ -273,7 +273,7 @@ M.BOW_TIP_PAINT={Fh_Inahime_CritDownB=true}
 -- 'linear'|'ease_out'}; the idle's line is held before `from`. Two level lines more than 120 degrees apart sweep level round
 -- the front instead of the least turn (flowhmr_ue_retarget.py start_aim_sweep; 長槍組 真田 FirstWarrior, 巡檢核准).
 -- 村上 CastJ5R（巡檢 2026-11-24）：實機 0.114 秒起播，融入改從第 3 格起、6 格（0.2 秒）；佐佐木組另試四版後再定。
-M.START_AIM_BLEND={Fh_MurakamiYoshikiyo_CastJ5R={from=3,frames=6},Fh_HondaTadakatsu_Rouse=true}
+M.START_AIM_BLEND={Fh_MurakamiYoshikiyo_CastJ5R={from=3,frames=6},Fh_HondaTadakatsu_Rouse=true,Fh_SanadaYukimura_FirstWarrior=true}
 -- C's start by clip (flowhmr_clip.lua bake --face-ramp-start and its --face-ramp-*; 巡檢 2026-11-24): what each formal bake
 -- was run with by hand, so a hero_set run bakes it the same way. start = the idle's hips (DEG); end 'impact' for a gun or
 -- a bow (default contact); end_back (default 3); share (default 1); from (default: the game's StartSeconds, OmContentClasses).
