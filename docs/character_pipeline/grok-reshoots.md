@@ -802,3 +802,13 @@ reference_to_video 試拍結論（巡檢 2026-11-24）：時間軸會照提示�
 | 14 | 11-25 18:36 | Fh_DateMasamune_GunCritical3G6R_kf1.0（GunCritical3 第 2 次的 1.0 秒關鍵格，image edit 從 date_dual_ref3.png 改：後座力最高點、刀朝下；巡檢核准 1 次；B 逐字比對 ok，md5 56bd468c 送前送後一致，summary 一致） | — | 槍口上跳、上身後仰對，但右手的刀整把消失、人物往右移約 1/4 畫面。不能用 |
 | 15 | 11-25 18:37 | Fh_DateMasamune_GunCritical3G6R_kf1.0b（同上重改，巡檢選 (a) 再 1 次：加「右手紅手套一定握著整把銀灰色日本刀，刀不能消失；人物位置大小同原圖」；md5 3f223c31 送前送後一致，summary 一致） | — | 和 ref3 並排：刀整把在、人物位置大小一致，槍口上揚。可用 |
 | 16 | 11-25 18:38 | Fh_DateMasamune_GunCritical3G6R（伊達雙持 gun_critical_3 reference 第 2 次，最後一次：動作段開頭「左手的燧發槍平舉開火，刀不舉起」，0.9 秒開槍、1.0 秒後座力最高點；reference 3 秒，首尾 ref3、1.0 秒關鍵格 #15，instruction 確認 timestamp_s 1.0；B 逐字比對 ok，md5 f084c808 送前送後一致，summary 一致） | 3 | 刀全程垂在身側刀尖朝下，槍約 0.8～1.2 秒上跳一次後回平，只開一槍。目視過，翻 *F 私人試跑中 |
+
+### 本多 critical_3 重拍（巡檢 11-24 核准：本多 critical_3 重拍上限 4 次 Grok；長槍組，B 逐字比對）
+
+| # | 時間 | 片名 | 秒 | 結果 |
+|---|---|---|---|---|
+| 1 | 11-24 23:37 | Fh_HondaTadakatsu_Critical3G（第 1 次：右側外掄圓蓄勢後前刺；reference，keyframe 1.0 前刺） | 3 | 不能用：Grok 沒把槍放到身體外側，3 秒片多出的時間自己加了轉槍 |
+| 2 | 11-25 18:10 | Fh_HondaTadakatsu_Critical3G2（第 2 次 v3：同上，改 0.67 秒姿勢圖；md5 23a56745） | 3 | 不能用：第 14～20 格槍尖在身前往前下斜舉；1.0 秒只平舉、手臂沒伸直；第 30～54 格立槍擋身前、斜穿過身體、身體轉向鏡頭。和第 1 次同樣是槍不在外側、多出時間自加轉槍 |
+| 3 | 11-25 18:28 | Fh_HondaTadakatsu_Critical3G3（第 3 次 v4：2 秒、扭腰後拉蓄力正前刺、不轉槍；keyframe 0.67 後拉、1.0 前刺；巡檢「這是核准的 1 次」，B 逐字比對 170e829d） | 2 | 動作照設計做、方向對，追蹤 17/21；但玉子判辨識度不過（看起來是腰高平刺，和 critical 幾乎一樣），未用，影片移到 target/flowhmr/未過驗收/本多_Fh_HondaTadakatsu_Critical3G3_辨識度不過_20261125.mp4 |
+
+第 4 次（最後一次）改成「低掃後上挑」（v5，md5 09700962，honda_c3/reshoot/Fh_HondaTadakatsu_Critical3G_v5_design.md）：失敗原因和前兩次不同，符合巡檢「原因不同可再用 1 次」；招式改變待巡檢核准，0.67 秒關鍵格待重畫（紅手套要握在槍桿上），送出後補列。
