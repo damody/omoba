@@ -314,7 +314,7 @@ function steps.bake(name)
   -- hero_set run (which passes none of them) bakes the clip the same way. Each one given on the command line wins over its own.
   local ramp_=(require('flowhmr_styles').FACE_RAMP_START or{})[name]
   if ramp_ then
-    for _,pair in ipairs({{'--face-ramp-start','start'},{'--face-ramp-end','end'},{'--face-ramp-share','share'},{'--face-ramp-end-back','end_back'},{'--face-ramp-from','from'}})do
+    for _,pair in ipairs({{'--face-ramp-start','start'},{'--face-ramp-end','end'},{'--face-ramp-share','share'},{'--face-ramp-end-back','end_back'},{'--face-ramp-from','from'},{'--face-turn','turn'}})do
       local key,field=pair[1],pair[2]
       if options[key]==nil and ramp_[field]~=nil then
         options[key]=tostring(ramp_[field]);print(('flowhmr bake: %s %s (styles.FACE_RAMP_START)'):format(key,options[key]))

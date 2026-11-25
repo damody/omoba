@@ -279,6 +279,7 @@ M.START_AIM_BLEND={Fh_MurakamiYoshikiyo_CastJ5R={from=3,frames=6},Fh_HondaTadaka
 -- C's start by clip (flowhmr_clip.lua bake --face-ramp-start and its --face-ramp-*; 巡檢 2026-11-24): what each formal bake
 -- was run with by hand, so a hero_set run bakes it the same way. start = the idle's hips (DEG); end 'impact' for a gun or
 -- a bow (default contact); end_back (default 3); share (default 1); from (default: the game's StartSeconds, OmContentClasses).
+-- turn: --face-turn degrees for a clip whose pole turn the bake's own measure would not make (B 2026-11-25).
 -- Taken from the shared baked json face_ramp of 11-24 (and 長槍組's 真田 Attack3 rs82, 玉子放行). A command-line flag wins.
 M.FACE_RAMP_START={
   Fh_AsaiNagamasa_Critical3={start=17.3},
@@ -301,7 +302,8 @@ M.FACE_RAMP_START={
   Fh_SanadaYukimura_Attack2={start=-82.4},
   Fh_SanadaYukimura_Attack3={start=-82.4},
   -- 2026-11-24 長槍組 c3long（玉子選定）：--face-ramp-end-back 0。
-  Fh_SanadaYukimura_Critical2Y={start=-82.2,['end']='contact',end_back=0},
+  -- turn: --face-turn（長槍組 2026-11-25，玉子 ok）：face_weapon 判雙手相距 98 cm 不轉，HBFF 接觸槍向 83° 不過；加 -83 後接觸髖部 +4.9→-78.1、武器 21/21。
+  Fh_SanadaYukimura_Critical2Y={start=-82.2,['end']='contact',end_back=0,turn=-83},
   Fh_SasakiKojiro_DreamMist={start=-17.4},
   Fh_TokugawaIeyasu_CastT={start=46.4},
   Fh_YamagataMasakage_Critical3T3={start=-0.7},
