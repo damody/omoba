@@ -128,8 +128,9 @@ end
 -- Loops search their window inside [first, last] (last < 0 counts back from the clip end). Actions trim the still
 -- lead-in and tail, then face the contact frame (OmBodyFacingTests: hips and chest within 16 degrees at the hit).
 local SLOTS={
-  {slot='idle',seconds=10,loop={min=60,max=180,blend=12},first=15,last=-15},
-  {slot='move',seconds=6,loop={min=24,max=60,blend=4},first=30,last=-15,face='clip'},
+  -- 使用者 2026-11-25 動作組規格：idle 與 walk 都是 4 秒循環（30 fps 120 格）；巡檢 walk 定義為穩健快步／小跑，步幅約 Jog 的 85%。
+  {slot='idle',seconds=10,loop={min=120,max=120,blend=12},first=15,last=-15},
+  {slot='move',seconds=6,loop={min=120,max=120,blend=4},first=30,last=-15,face='clip'},
   {slot='attack',seconds=6,trim=true,contact=true,variant=1},
   {slot='attack_2',seconds=6,trim=true,contact=true,variant=2},
   {slot='attack_3',seconds=6,trim=true,contact=true,variant=3},
