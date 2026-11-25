@@ -84,7 +84,7 @@ ap.add_argument('--one-shot', action='store_true',
                 help='the clip plays once (idle_2/idle_3), so the last-to-first seam is reported but not judged')
 ap.add_argument('--end-on', type=float, default=20.0, help='a prop this close to the line of sight (degrees) in both game and source is compared in 3D')
 ap.add_argument('--view-spread', type=int, default=20, help='degrees round the hero the view may be off; the check holds over all of it')
-ap.add_argument('--align', action='store_true', help='pick the view from diag-yaw silhouettes (writes <diag>/<clip>-<hero>-yaw/align.json)')
+ap.add_argument('--align', action='store_true', help='pick the view from diag-yaw silhouettes (writes <diag>/<clip>-<hero>-yaw/align.json; under OM_TRIAL_DIR its diag/)')
 ap.add_argument('--prop-track', default='auto', help='a weapon-mocap prop track (omoba.flowhmr-prop-track.v2) whose img_deg stands in where '
                 'the picture finds only part of the prop; auto = target/flowhmr/prop/<name>.json when it has img_deg, none = never')
 ap.add_argument('--offhand', choices=('l', 'r'), default=None,
@@ -252,6 +252,10 @@ def font(size):
 # face_ramp is what the game body was turned by. Read from the shared baked/ instead, a C trial's ramp went undone and
 # 山縣 CriticalT2 C 6, 9 read as the body off. Unset, the shared baked/ as before.
 BAKED_DIR = os.environ.get('OM_TRIAL_BAKED') or os.path.join(WORK, 'baked')
+# A private trial's renders (OM_TRIAL_DIR/diag, where flowhmr_clip.lua diag and diag-yaw put them under OM_TRIAL_DIR; 火槍組
+# 2026-11-25, 巡檢: --align wrote the shared <clip>-<hero>-yaw/align.json and the default frames read the shared, older
+# render): --align, its view and the default --frames-dir go there. Unset, the shared diag/ as before.
+DIAG_ROOT = os.path.join(os.environ['OM_TRIAL_DIR'], 'diag') if os.environ.get('OM_TRIAL_DIR') else os.path.join(WORK, 'diag')
 baked = json.load(open(os.path.join(BAKED_DIR, a.name + '.json'), encoding='utf-8'))
 speed = baked.get('speed') or {}
 fps = float(baked.get('fps') or 30)
@@ -499,7 +503,7 @@ def normalised(m, size=256):
 
 
 if a.align:
-    ydir = os.path.join(WORK, 'diag', f'{a.name}-{a.hero}-yaw')
+    ydir = os.path.join(DIAG_ROOT, f'{a.name}-{a.hero}-yaw')
     yr = json.load(open(os.path.join(ydir, 'render.json'), encoding='utf-8'))
     frames_ = sorted({int(n[len(a.hero) + 1:].split('_')[0]) for n in os.listdir(ydir) if n.startswith(a.hero + '_') and n.endswith('_lit.png')})
     scores = {}
@@ -533,7 +537,7 @@ if a.align:
     print(f'weapon check align {a.name}: best yaw {best} deg (IoU {scores[best]:.3f}); next {rank[1:4]}')
     raise SystemExit(0)
 
-frames_dir = a.frames_dir or os.path.join(WORK, 'diag', f'{a.name}-{a.hero}')
+frames_dir = a.frames_dir or os.path.join(DIAG_ROOT, f'{a.name}-{a.hero}')
 render = json.load(open(os.path.join(frames_dir, 'render.json'), encoding='utf-8'))
 # 兩手掌心在手骨座標裡的位置（flowhmr_ue_retarget.py fist_frame，diag 2026-11-19 起才有）：雙手段量遊戲左掌是否在刀柄上。
 FISTS = render.get('fist_frames') or {}
@@ -597,7 +601,7 @@ if FACE_RAMP:
     for _k, _rec in armed.items():
         _unramp(int(_k), _rec)
 cam = render['diag_frames']['cameras']['armed']
-_align = os.path.join(WORK, 'diag', f'{a.name}-{a.hero}-yaw', 'align.json')
+_align = os.path.join(DIAG_ROOT, f'{a.name}-{a.hero}-yaw', 'align.json')
 VIEW = json.load(open(_align, encoding='utf-8')) if os.path.isfile(_align) else None
 
 
