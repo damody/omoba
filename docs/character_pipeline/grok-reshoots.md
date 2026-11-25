@@ -814,3 +814,14 @@ reference_to_video 試拍結論（巡檢 2026-11-24）：時間軸會照提示�
 | 4 | 11-25 19:17 | Fh_HondaTadakatsu_Critical3G4（第 4 次、最後一次 v5：低掃後上挑，巡檢核准改招；reference 2 秒，keyframe 0.67 槍頭貼地雙手握桿、1.0 上挑；提示詞 09700962、kf0.67 1438873a（重畫成雙手握桿）、kf1.0 cba9d0f6、ref 2240e5e4，B 比對 ok，送前送後 md5 一致，instruction 2 張 keyframe；grok dir target/grok-video/20261125-191707_62b0/） | 2 | 目視合設計：0.5～0.75 秒槍頭壓到前下方、1.0～1.25 秒往前上方挑起、1.5 秒起收回；一次出手、沒過頭、雙腳不動。追蹤待跑。這次不過就記已知限制，不再花額度 |
 
 第 4 次改成「低掃後上挑」（設計 honda_c3/reshoot/Fh_HondaTadakatsu_Critical3G_v5_design.md）：G3 的失敗原因（辨識度）和前兩次不同，符合巡檢「原因不同可再用 1 次」；巡檢 11-25 核准改招。
+
+
+### 佐佐木 critical、attack_2、critical_2 補拍（巡檢 11-25：CriticalN、Attack2N 各再 1 次，佐佐木名額用完；B 逐字比對）
+
+| # | 時間 | 片名 | 秒 | 結果 |
+|---|---|---|---|---|
+| 1 | 11-25 19:39 | Fh_SasakiKojiro_CriticalN2（critical 最後一次：上段垂直劈改「右肩上段劈」，舉刀到右肩上方、不過頭；reference，首末幀 idle_ref.png；提示詞 f72ede36，從 CriticalN 31ea22be 改 4 處，B 逐字比對） | 2 | 已生成，待追蹤 |
+
+- CriticalN 不過的原因：舉刀過頭那段（第 15～24 格）身體不符，retime key 31.5 和刀速峰值（32～35 格）一致，所以重拍。這次不過就維持舊片、記已知限制。
+- Attack2N、Critical2N 先不重拍：retime 的自動 key 照手速猜出手格，抓到了舉刀（Attack2N 4.5、Critical2N 12.5），實際刀速峰值在第 8 格、第 22～23 格；前搖被放慢、真正的劈砍被擠到收招段，看起來像劈完回甩。佐佐木組改用 --retime-key 8.5、22.5 私人重 bake，過了就不花名額（Attack2N 的 1 次保留）。
+- Critical2N 那 2 步超過 25° 的豁免（巡檢先核准後撤回）：查出來是劈完回甩，不是出手最快處，不適用 Attack2 第 86～89 格的前例。
