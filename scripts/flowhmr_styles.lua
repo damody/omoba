@@ -401,6 +401,10 @@ M.RAISE_OFF={Fh_SaikaMagoichi_SniperMode=true,Fh_HondaTadakatsu_Attack3=true}
 -- 本多 Attack3's overhead stab holds the fists about a shoulder apart; with RAISE_OFF the body-bad frames 4 -> 3, the
 -- left elbow at 9 / 12 bent 75 against the video's 56-64).
 M.SRC_SPACING_ON={Fh_HondaTadakatsu_Attack3=true}
+-- A katana held with the hands together (close_hands): the left fist this many arms from the right one, by clip
+-- (flowhmr_ue_retarget.py close_t; the default 0.3). 巡檢 2026-11-25 (2): 淺井 idle 類 0.16（IdleG 左肘 89→110°、不符 40→12 格，
+-- 原片 142°）；CastG 維持 0.3（0.16 身體過 4→2）；攻暴等 G 系列重做逐支比 0.16／0.3。兩拳不能重疊，交付前玉子看並排。
+M.CLOSE_ARMS={Fh_AsaiNagamasa_IdleG=0.16,Fh_AsaiNagamasa_Idle6G=0.16,Fh_AsaiNagamasa_Idle10G=0.16}
 M.TWOHAND_SRC={saika_magoichi={spacing=true,pole=true},asai_nagamasa={shoulder=true},date_masamune={shoulder=true},
   honda_tadakatsu={reach=true,right_reach=true},
   -- 伊達's gun set (retarget --weapon-set gun) takes 雜賀's matchlock grip, not his own katana's shoulder share (katana2h

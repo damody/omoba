@@ -1449,6 +1449,11 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
     # First choice: where the left palm already is, projected on the shaft. When that is out of the arm's reach (chibi
     # heroes have arms of about 24 cm), the reachable shaft point nearest it, on either side of the right fist.
     near = 0.3 * arm / scale
+    # Hands together on a katana's hilt (close_hands): the left fist this many arms from the right one, by hero
+    # (flowhmr_styles.lua CLOSE_ARMS by clip -> plan two_hand_close_arms; 淺井 IdleG 2026-11-25: the 0.3-arm default held the
+    # hands 0.43 of the torso apart against the video's 0.23, the left elbow 89 against 142). OM_TWOHAND_CLOSE_ARMS for trials.
+    close_arms_ = float(plan.get('two_hand_close_arms') or os.environ.get('OM_TWOHAND_CLOSE_ARMS') or 0.0)
+    close_t = close_arms_ * arm / scale if close_arms_ > 0 else near
     right_gap = 0.0
     params = []
     # Behind OM_TWOHAND_SRC_SPACING until checked (火槍 session 2026-11-18: with the reach fix 雜賀 AimIdle / Attack held the
@@ -1469,6 +1474,8 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
     src_reach = source_left_reach(source, len(frames), length) if reach_match else None
     if reach_match:
         result['two_hand_reach_match'] = True
+    if close_arms_ > 0:
+        result['two_hand_close_arms'] = close_arms_
     # The left fist below the right one, toward the butt, every key (巡檢 2026-11-24, 島津 Idle6S2: the video's blue
     # glove under the red one on a slanted haft; FlowHMR's left palm sat a few cm from the right grip, so the fist went
     # above it for keys 0-29 and 90-180 and below for 30-80, the left forearm 46-53 degrees off in 19 keys). Only the
@@ -1526,7 +1533,7 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
             # The reach above may cross to the upper side: the fist stays under, as near as it may sit.
             t = below_sign * near
         if close:
-            t = near
+            t = close_t
         params.append(t)
     smooth = []
     for k in range(len(params)):
