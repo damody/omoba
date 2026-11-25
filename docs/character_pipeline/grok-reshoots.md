@@ -825,3 +825,32 @@ reference_to_video 試拍結論（巡檢 2026-11-24）：時間軸會照提示�
 - CriticalN 不過的原因：舉刀過頭那段（第 15～24 格）身體不符，retime key 31.5 和刀速峰值（32～35 格）一致，所以重拍。這次不過就維持舊片、記已知限制。
 - Attack2N、Critical2N 先不重拍：retime 的自動 key 照手速猜出手格，抓到了舉刀（Attack2N 4.5、Critical2N 12.5），實際刀速峰值在第 8 格、第 22～23 格；前搖被放慢、真正的劈砍被擠到收招段，看起來像劈完回甩。佐佐木組改用 --retime-key 8.5、22.5 私人重 bake，過了就不花名額（Attack2N 的 1 次保留）。
 - Critical2N 那 2 步超過 25° 的豁免（巡檢先核准後撤回）：查出來是劈完回甩，不是出手最快處，不適用 Attack2 第 86～89 格的前例。
+
+## 2026-11-24 大谷、仙石暴擊（巡檢：英雄暴擊不共用；火槍組；每支最多 2 次、不用即夢；送前 B 逐字 diff）
+
+提示詞底稿是已交付普攻（仙石 AttackQ、大谷 AttackQb），只換動作段；首幀 cp -p 各自普攻參考圖。片、提示詞、_as_sent 在 `target/flowhmr/land/gun-dev/crit_unarmed/`。image_to_video 6 秒。
+
+| # | 時間 | 片名 | 秒數 | 結果 |
+|---|---|---|---|---|
+| 1 | 21:49 | Fh_SengokuHidehisa_CriticalQ（蓄力重拳） | 6 | 18/21；蓄力時身體背向鏡頭停約 2.5 秒，約 3 秒才出拳；收招第 27、30 格（0.9～1.0 秒，在播放範圍內）不符，不過 |
+| 2 | 21:50 | Fh_SengokuHidehisa_Critical2Q（左右連拳） | 6 | 21/21，但連打 4 拳以上；出手格 110 時左拳 85～90 落在可見前搖內（兩次出手），只留右拳就和普攻右直拳同招，不過（巡檢 6675cc90） |
+| 3 | 21:51 | Fh_SengokuHidehisa_Critical3Q（抓住再重擊） | 6 | 20/21；抓衣領在第 8～22 格，可見前搖只到約第 70 格，特徵動作看不到（7c1cd4a0），不過 |
+| 4 | 21:52 | Fh_OtaniYoshitsugu_CriticalQ（結印後劍指刺出） | 6 | 21/21；結印在可見範圍內；但推出的是張開手掌不是劍指 |
+| 5 | 21:53 | Fh_OtaniYoshitsugu_Critical2Q（左右交替推掌） | 6 | 18/21；左推 55～80、右推 110，相隔 53 格超過可見前搖，只看得到左手收回，和普攻難分，不過 |
+| 6 | 21:54 | Fh_OtaniYoshitsugu_Critical3Q（蓄力重推掌） | 6 | 蓄力時手到頭頂高、身體轉成 3/4；處理到 diag 時使用者「先全部停下」，未判 |
+
+結論：使用者 11-25 改成只做 7 位英雄的完整動作組，大谷、仙石全部停（暴擊重拍、重跑都不做），已交付的維持原狀。
+
+## 2026-11-25 雜賀 walk／idle_2／idle_3（巡檢核准 6 次，每槽最多 2 次；reference_to_video；送前 B 逐字 diff）
+
+提示詞、片、_as_sent、md5 前後紀錄在 `target/flowhmr/land/gun-dev/saika_full/`。idle 首尾幀都是 idle23/saika_ref_edit1.png（idle_ref.png，逐位元相同）；walk 只帶首幀。
+
+| # | 時間 | 片名 | 首幀 | 秒數 | 結果 |
+|---|---|---|---|---|---|
+| 1 | 18:08 | ref_side_edit1.png（首幀改圖，不計槽次數；雜賀第 2 次改圖） | 舊 Move 第 0 格 | — | 可用：槍綠身洋紅口、紅右藍左手套、灰鞋，姿勢相機不變；機關是藍色（追蹤時留意左手） |
+| 2 | 18:12 | Fh_SaikaMagoichi_Idle6S3（idle_2 第 1 次） | idle_ref.png | 6 | 24/41：掂槍時原片兩手距離 0.41、遊戲固定握距 0.20～0.29，身體 35 格不符，不過 |
+| 3 | 18:14 | Fh_SaikaMagoichi_Idle10S3（idle_3 第 1 次） | idle_ref.png | 10 | 先 48/81（prop_colors 漏列，追蹤沒抓到槍）；補列 57e9a9f4 後 81/81、身體 0，抖動 5.38°；SMOOTH_PASSES=5（69c32263）後 PASS。玉子放行，omfue 3113eb97，交付 idle_3 |
+| 4 | 18:17 | Fh_SaikaMagoichi_WalkS（walk 第 1 次，寫「快步小跑」） | ref_side_edit1.png | 6 | 出來是快走、不騰空；步幅 75.2 cm/s，雜賀 Jog 132.8（57%，要 85%）；接縫 2.53°；不過。巡檢：walk 不再送 Grok，等即夢，move 維持 Jog |
+| 5 | 18:58 | Fh_SaikaMagoichi_Idle6S4（idle_2 第 2 次，最後一次；兩手和槍不動、只動頭視線重心） | idle_ref.png | 6 | 武器 41/41，但轉頭時上身跟著轉約 60°、左手跟槍外張，身體 10 格不符，抖動 4.6°；巡檢記已知限制（兩手固定握距），idle_2 維持綁 idle |
+
+結論：idle_3 交付；idle_2 已知限制；walk 等即夢（walk 寫法改用 3658342b 的「慢跑」）。
