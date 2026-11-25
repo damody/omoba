@@ -847,5 +847,9 @@
  "Fh_Inahime_CritTurnB": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
  "Fh_DateMasamune_AttackK2": {"shaft": [6, 22, 165, 255, 90, 255], "tip": [85, 98, 80, 255, 195, 255]},
  "Fh_DateMasamune_AttackK2#l": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
- "Fh_Tamako_CritLowT": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]}
+ "Fh_Tamako_CritLowT": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_Tamako_CritSkyT": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_Tamako_Idle6T": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_Tamako_CastT": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_Tamako_Idle10T": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]}
 }
