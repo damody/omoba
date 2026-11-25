@@ -183,11 +183,13 @@ M.RETIME={attack='1.2:0.45',critical='2.0:0.9'}
 -- 2026-11-21 雜賀 critical_2 即夢重拍（火槍 session）：原片第 22～82 格本來就是 2.0 秒、0.9 秒開槍，不變速（false）。
 -- 2026-11-21 雜賀 critical_3 即夢重拍（Critical3J2，火槍 session）：同 critical_2，原片第 33～93 格照原速，對第 66 格；
 -- 舊片的 STRIKE_TURN_TRIM critical_3=84 已拿掉（新片手動 bake 沒有 --face-turn）。
-M.RETIME_SLOT={saika_magoichi={stage_volley='0.85:0.43',critical_2=false,critical_3=false}}
+M.RETIME_SLOT={saika_magoichi={stage_volley='0.85:0.43',critical_2=false,critical_3=false},
+  -- 本多 cast 改綁 Fh_HondaTadakatsu_Cast 2 秒版（長槍組 2026-11-25，玉子放行）：出手在 30fps 第 33 格。
+  honda_tadakatsu={cast='2.0:0.6'}}
 -- A slot's --face-frame by hand (capture frames; flowhmr_hero_set.lua), where the contact it finds is off the accepted take's.
 -- 2026-11-21 雜賀 critical_2 即夢重拍：驗收那版對第 55 格（自動找的是 56）。
 -- 2026-11-24 真田 Critical2Y（長槍組 c3long）：--face-frame 80，和 STRIKE_FRAME 的砸地格相同（長槍走 FACE_POLE，自動值取手速 contact）。
-M.FACE_FRAME_SLOT={saika_magoichi={critical_2=55,critical_3=66},sanada_yukimura={critical_2=80}}
+M.FACE_FRAME_SLOT={saika_magoichi={critical_2=55,critical_3=66},sanada_yukimura={critical_2=80},honda_tadakatsu={cast=33}}
 -- 2026-11-21 雜賀 attack_2 即夢重拍：蓄力要包含舉槍，3.2。
 M.RETIME_WINDUP={sasaki_kojiro={attack_2=2.0},saika_magoichi={stage_volley=4.17,attack_2=3.2}}
 -- The slot's --start-blend (flowhmr_to_library.py, default 8 output frames; the game blends 0.1 s from the idle itself,
@@ -315,7 +317,7 @@ M.CAM_CONSTRAINED={Fh_ShimazuYoshihiro_Idle10S2=true,Fh_ShimazuYoshihiro_Idle6S2
 -- 佐佐木 cast r1 (綠刀重拍 2026-11-18): the free hand is out by capture frame 36 and held till about 108; the trim cut it at 41,
 -- before the arm was all the way out (巡檢 sent it back). 0-52 ends on the open hand held out.
 -- 2026-11-21 村上 CastJ5R（斧組重拍，修法 A）：自動裁切只留 42～64，推掌在 60～80 會被切掉；取 45～95。
-M.SLOT_WINDOW={saika_magoichi={critical={first=50,last=150},critical_2={first=22,last=82},critical_3={first=33,last=93}},sasaki_kojiro={cast={first=0,last=52}},
+M.SLOT_WINDOW={saika_magoichi={critical={first=50,last=150},critical_2={first=22,last=82},critical_3={first=33,last=93}},sasaki_kojiro={cast={first=0,last=52}},honda_tadakatsu={cast={first=0,last=120}},
   -- 2026-11-24 真田 Critical2Y（長槍組 c3long）：從站姿切 46～138，自動裁切會把 46～64 的蓄力切掉（NO_TRIM 同）。
   murakami_yoshikiyo={cast={first=45,last=95}},sanada_yukimura={critical_2={first=46,last=138}}}
 -- No trim in the slot's window (flowhmr_hero_set.lua bake_args): the three shots of 雜賀 R barely move.
@@ -411,6 +413,8 @@ M.STRIKE_FRAME={
   -- 2026-11-18 真田 Attack3 換手重拍（長槍 session）：槍頭劈到木人樁頂是 30fps 第 91 格；手速選到收槍的 132.5，只留了 112-155。
   -- 2026-11-24 真田 Critical2Y（長槍組 c3long）：砸地是第 80 格；手速選到收槍的 95.5。
   sanada_yukimura={attack_3=91,critical_2=80},
+  -- 2026-11-25 本多 Cast 2 秒版（長槍組）：前刺出手在 30fps 第 33 格。
+  honda_tadakatsu={cast=33},
 }
 -- A bow capture that only draws (2026-11-16 巡檢：玉子原片拉滿弓後一直停著，使用者要的是「射弓箭」): after the full draw
 -- at this capture frame scripts/flowhmr_synth_release.py appends a release (string hand snaps open and back, the bow dips)
