@@ -276,7 +276,9 @@ M.BOW_TIP_PAINT={Fh_Inahime_CritDownB=true,
   Fh_Tamako_CritPowerT=true,Fh_Tamako_CritLowT=true,Fh_Tamako_CritSkyT=true,Fh_Tamako_Idle6T=true,Fh_Tamako_CastT=true,
   Fh_Tamako_Idle10T=true,Fh_Tamako_Attack2T=true,Fh_Tamako_Attack3T=true,
   -- 2026-11-27 SkyT 重拍 r3q（3/4 右前方，拉弦手不再被 FlowHMR 解到腰側）。
-  Fh_Tamako_CritSkyT2=true}
+  Fh_Tamako_CritSkyT2=true,
+  -- 2026-11-27 主 Idle 4 秒版改從 Idle6T 原片取 120 格（同側身持弓站姿，肩對齊 idle_2；色表 6b8f09fd）。
+  Fh_Tamako_Idle4T=true}
 -- The two-handed weapon eased in from the idle's line over the bake's start blend (flowhmr_ue_retarget.py hero_aim start_aim;
 -- katana-mocap 2026-11-24, 村上 CastJ5R 版本三，巡檢、玉子選定): key 2's axe sat 60 degrees off the idle's, 5.7 with it.
 -- Needs a bake with --start-pose and --start-blend; the idle's line comes from the shared retargeted idle. Listed by clip only.
