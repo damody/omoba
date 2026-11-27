@@ -444,6 +444,14 @@
     - picture disagreed 0 格，兩支都 clip PASS。
   - 已重新匯入（omfue 2625e0c4）。並排影片在 pass_view 的格加了橘框標記。
 
+#### 玉子朝向重 bake（乙案，巡檢 2026-11-27）
+- 起因：HBFF hbff_tamako_1127-1941 只卡朝向。主 Idle 髖 −58°，是 hero_set 自動加的「出招 face_strike 平均」−55.4（`logs/Fh_Tamako_Idle.log` 第 136 行，算過一次後沒重算）；Idle6T、新的暴擊和施法、move 都在 0° 附近；舊 Attack 起手 −57、Attack2T −22。
+- 不採甲（新片整支加 −55）：face-strike 已經把出手轉到正前方，整支再轉會讓出手方向一起偏。
+- `--start-pose` 改不了朝向：to_library 會先把 idle 姿勢轉到片子起點的朝向才融接。要讓起手髖對齊 idle、出手仍朝前，用 face-ramp（`--face-ramp-start <idle 髖> --face-ramp-from 0`）。
+- 主 Idle：照 baked json 鎖原片 107～166（60 格）、不帶 face-turn 重 bake，20/20。4 秒版（106～227，120 格）原片 218～224 段追蹤抖（軸二次差 15.1、接縫 9.3°），「idle 4 秒」記已知限制。idle_3 暫用同一支。
+- 舊 Attack：hero_set 原命令（`logs/Fh_Tamako_Attack.log` 第 379 行）加 `--face-ramp-start 0 --face-ramp-from 0`：ramp −52.5°、0～16 格、峰值 148°/s，武器 13/13、最大 7.2°。遊戲弓角從第 3 格起整段約陡 4°（diag 視角跟著起手朝向變，原片角度與追蹤兩版相同），第 9～36 格共 10 格判「視角下通過」，玉子看並排同形、B 核准人工確認。放箭合成已在 npz 裡（om_release at 80、mirror），手動 bake 不用補跑。
+- Attack2T：原參數加同樣的 ramp，−21.8°、峰值 89°/s，13/13 PASS。
+
 ### 雜賀孫市（2026-11-17，火槍）
 **結果：15 支過關、5 支待重拍。**過關要同時符合兩項：逐格檢查 clip_pass，以及肉眼看動作像那一招。待重拍的是 Critical3、SaikaCorps、Critical、Critical2、Attack2，原因見文末重拍清單。
 
