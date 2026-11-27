@@ -986,9 +986,11 @@ SPAN_PX = float(np.median(boxes[:, 3] - boxes[:, 1]))
 # {clip: {frame: [dx, dy]}}, the tip's direction on the picture at that frame). The pass over the frames carries it on: a
 # spear does not change ends between frames.
 _hints_file = os.path.join(ROOT, 'scripts', 'flowhmr_prop_hints.json')
-TIP_HINTS = {int(k): np.asarray(v, float) for k, v in
-             (json.load(open(_hints_file, encoding='utf-8')).get(COLORS_KEY, {}) if os.path.isfile(_hints_file) else {}).items()
-             if not k.startswith('_')}
+_hints_clip = (json.load(open(_hints_file, encoding='utf-8')).get(COLORS_KEY, {}) if os.path.isfile(_hints_file) else {})
+TIP_HINTS = {int(k): np.asarray(v, float) for k, v in _hints_clip.items() if not k.startswith('_')}
+# A clip's hints marked "_over_tip_colour": true outweigh the tip's own colour (katana2h 2026-11-27: 淺井 CriticalG 69, the tip
+# out of the picture, its colour read the blade pointing down; hint and colour both 50, the colour won). Others as before.
+HINT_COST = 100.0 if _hints_clip.get('_over_tip_colour') else 50.0
 
 
 def spear_static_thin(still):
@@ -1613,7 +1615,7 @@ def track_line():
                     if abs(np.dot(lh, (-o['u'][1], o['u'][0]))) < 30 and abs(gap) < 150:
                         cost += 1.0 * min(1.0, max(0.0, gap) / 25.0)
                 if i in TIP_HINTS and float(np.dot(o['u'] * side, TIP_HINTS[i])) < 0:
-                    cost += 50.0
+                    cost += HINT_COST
                 if tip_decided(o) and (tip_decided(o) > 0) != (side == 1):
                     # The tip's own colour at the other end (flowhmr_prop_colors.json).
                     cost += 50.0
