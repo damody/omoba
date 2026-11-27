@@ -436,7 +436,7 @@ M.CLOSE_ARMS={Fh_AsaiNagamasa_IdleG=0.16,Fh_AsaiNagamasa_Idle6G=0.16,Fh_AsaiNaga
 -- katana2h 2026-11-27：淺井 Attack2G／Attack3G／Critical2G 刃面滾轉二次差 37／33／30（上限 20）來自 edge reach 的 5 格平均；
 -- {5,2}（三角形）壓到 9.0／8.3／11.8，武器逐格不變、wrist over 0（{9,1} 19.8 且 Attack3G 多一格失敗）。
 -- 另外三支 {5,2}：AttackG 20.26→15.32、CriticalG 14.59→7.01、Critical3G 18.21→8.29，武器逐格格數不變、最大差增 ≤1.6°，六支一致。
-M.EDGE_REACH_SMOOTH={Fh_AsaiNagamasa_Attack2G={5,2},Fh_AsaiNagamasa_Attack3G={5,2},Fh_AsaiNagamasa_Critical2G={5,2},
+M.EDGE_REACH_SMOOTH={Fh_AsaiNagamasa_Attack2G={5,2},Fh_AsaiNagamasa_CastG={5,2},Fh_AsaiNagamasa_Attack3G={5,2},Fh_AsaiNagamasa_Critical2G={5,2},
   Fh_AsaiNagamasa_AttackG={5,2},Fh_AsaiNagamasa_CriticalG={5,2},Fh_AsaiNagamasa_Critical3G={5,2}}
 -- The edge-reach turn's exact half-turn steps unwrapped the negative way, by clip (flowhmr_ue_retarget.py; default positive).
 -- katana2h 2026-11-27：淺井 Attack2G 第 17→18 格 −35→+145 往正向展開，疊上刃面本身的轉向，雙手被抬到頭高（0.371，原片 0.093）；
