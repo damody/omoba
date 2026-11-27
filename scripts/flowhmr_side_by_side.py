@@ -148,6 +148,32 @@ else:
         # The drawn mesh is the set's weapon or its per-hero kept-hilt copy (weapon_katana_<hero>[:<set>]).
         got = ((json.load(open(rj, encoding='utf-8')).get('weapon_drawn') or {}).get('mesh')) or ''
         stale = bool(got) and not got.startswith(want_mesh)
+    # 巡檢 2026-11-27（雜賀組：AimAttack 重出的 mp4 和 11-23 那支逐位元相同）: a cached render also stands only for the drawn
+    # length and the drawn mesh file it was made with (ca341a07 changed 雜賀 0.40, 本多 1.19, 真田 1.28, 伊達 0.45, 佐佐木 0.50;
+    # a katana's length is in its rebuilt weapon_katana_<hero> mesh). Both go into <frames>/drawn.json after a render; a
+    # cache without it renders once more.
+    def _drawn_sig(mesh_):
+        def _table(name_):
+            m_ = _re.search(r'local ' + name_ + r'=\{([^}]*)\}', _vis)
+            return dict(_re.findall(r"\[?'?([a-z_]+(?::[a-z_]+)?)'?\]?=([0-9.]+|true)", m_.group(1))) if m_ else {}
+        key_ = a.hero + (':' + wset if wset else '')
+        row_ = _wrow
+        if wset:
+            _sm2 = _re.search(wset + r'=\{', _wrow)
+            row_ = _wrow[_sm2.start():] if _sm2 else _wrow
+        da_ = _re.match(r"[^{}]*?drawn_as='([a-z_:]+)'", row_[row_.find('{') + 1:] if '{' in row_ else '')
+        if da_:
+            key_ = da_.group(1)
+        fbx_ = os.path.join(ROOT, 'omfue', 'SourceArt', 'Structures', 'TripoStaticV1', mesh_, mesh_ + '.fbx') if mesh_ else None
+        return {'mesh': mesh_, 'drawn_length': _table('drawn_length').get(key_),
+                'fbx_mtime': round(os.path.getmtime(fbx_), 1) if fbx_ and os.path.isfile(fbx_) else None}
+    dj = os.path.join(frames_dir, 'drawn.json')
+    if not stale and want_mesh:
+        _got = ((json.load(open(rj, encoding='utf-8')).get('weapon_drawn') or {}).get('mesh')) or None
+        _have = json.load(open(dj, encoding='utf-8')) if os.path.isfile(dj) else None
+        stale = _have != _drawn_sig(_got)
+        if stale:
+            print(f'side_by_side: drawn cache {a.name}-{a.hero} made with {_have}, now {_drawn_sig(_got)}', flush=True)
     if stale:
         print(f'side_by_side: drawn diag {a.name}-{a.hero}' + (f' weapon set {wset}' if wset else ''), flush=True)
         subprocess.run([os.path.join(ROOT, 'tools', 'lua', 'lua.exe'), 'scripts/flowhmr_clip.lua', 'diag', '--name', a.name,
@@ -155,6 +181,9 @@ else:
                        + (['--weapon-set', wset] if wset else [])
                        + ['--out', os.path.join(drawn_root, f'{a.name}-{a.hero}.mp4'),
                           '--wait-live-lock', '3600'], cwd=ROOT, check=True)
+        if want_mesh:
+            _got = ((json.load(open(rj, encoding='utf-8')).get('weapon_drawn') or {}).get('mesh')) or None
+            json.dump(_drawn_sig(_got), open(dj, 'w', encoding='utf-8'), ensure_ascii=False)
 n = baked['frames']
 checks = {}
 if a.check and os.path.isfile(a.check):
