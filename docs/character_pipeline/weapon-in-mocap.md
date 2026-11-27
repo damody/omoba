@@ -1097,8 +1097,9 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
     - CriticalG 第 11 格 2.06 cm。
     - Critical2G 第 35 格 0.78 cm。
   - AttackG 第 12 格手隨起轉偏高（0.344 對原片 0.252），刀方向和原片只差 0.6°，記在交付紀錄。
-  - Attack3G 起轉約 98°/s，待 A 實機看切進。
-- **交付（11-28）**：玉子目視放行（Attack3G 第 0～19 格逐格看過，35°／0.53 秒轉身連續、沒有跳格；Critical2G 抽格和原片一致）。影片 `target/驗收影片/武器動補/淺井長政_{IdleG,AttackG,Attack2G,Attack3G,CriticalG,Critical2G,Critical3G}.mp4`（IdleG：逐格 40/40、lhcmp 120/120、A 實機待機局接縫不跳）。綁定 28b338b9（玉子 land），omfue b4543714（七支）、85fea590（OmGenerated）、2c4accbd（攻暴 face-ramp 重 bake），gitlink 1f4278f5 → e19d5992。交付備註：左前臂解錯（整支）；AttackG 滾轉 23.2°、第 12 格手偏高；CriticalG 第 24 格、Critical2G 第 21 格身體不符；lhcmp 例外格見上。idle_2、idle_3 暫時都綁 IdleG，Idle6G／Idle10G 待重 bake。A 普攻局錄好後玉子再看實機。
+  - Attack3G 起轉約 98°/s：A 實機（omfue 2c4accbd）從 attack_2、從跑步接 attack_3，35° 轉身都逐格連續、不抖不跳；AttackG 第 12 格實機兩手都在刀柄上、看不出偏高。不加 FACE_RAMP share，維持現狀（逐格表 target/fxgen/ij_sheets/asai_atk3G_start_*.jpg）。
+- **交付（11-28）**：玉子目視放行（Attack3G 第 0～19 格逐格看過，35°／0.53 秒轉身連續、沒有跳格；Critical2G 抽格和原片一致）。影片 `target/驗收影片/武器動補/淺井長政_{IdleG,AttackG,Attack2G,Attack3G,CriticalG,Critical2G,Critical3G}.mp4`（IdleG：逐格 40/40、lhcmp 120/120、A 實機待機局接縫不跳）。綁定 28b338b9（玉子 land），omfue b4543714（七支）、85fea590（OmGenerated）、2c4accbd（攻暴 face-ramp 重 bake），gitlink 1f4278f5 → e19d5992。交付備註：左前臂解錯（整支）；AttackG 滾轉 23.2°、第 12 格手偏高；CriticalG 第 24 格、Critical2G 第 21 格身體不符；lhcmp 例外格見上。idle_2、idle_3 暫時都綁 IdleG，Idle6G／Idle10G 待重 bake。
+- **實機放行（11-28，玉子；A 普攻局 主 e3efffc2／omfue 2c4accbd，`target/fxgen/ij_sheets/asai_atk*.jpg`）**：attack_2→attack_3、跑步→attack_3 起手 35° 轉身連續，豎刀變刺（274→275）是最大一格但方向連續；attack_3→critical 順；格距 32～34 ms。AttackG 第 12 格實機兩手都在刀柄上，看不出偏高（試跑的「偏高」是正側面量的手高）。attack／attack_3 片尾停在刺出姿勢約 0.45 秒，看起來像定格收招，不擋放行；以後要修就片尾加收刀，不裁短。淺井 G 攻暴結案。
 
 ### 雜賀孫市：左手照原片、指定放手格、Death 重拍，已進遊戲（2026-11-18 晚）
 - **左手握法**（巡檢 a2507a4d／omfue d45a4cb9）：
