@@ -1728,3 +1728,7 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
 
 - 實機（A，主 f96672dd）：四次 ability 出到普攻／暴擊（玉子亂射→critical_2、爆裂箭→attack_3，真田勇士→attack、連牙炎突→critical_3）blend 都是 0.200，約 4～6 格逐格轉回，不再一格回側身；進技能約 5～6 格轉到拉滿；真田起手不拖。玉子 11-28 實機放行。
 - 判讀實機跳格前先看 frames.jsonl 格距和 OM_PERF_SPIKE（佐佐木 attack_3 回 idle 的 35→36 一格換完，是融入中段碰上 48.6 ms 卡頓）。
+- 判讀轉身看 OM_ANIM_TRACE 的 turn 行和 face 行，不看 clip_hips（B 11-28，淺井 idle→cast，巡檢核可記入）：
+  - turn 行是元件朝向一格內轉超過 20°（comp = actor − 90），代表 actor 自己轉身，例如施法目標在身後。face 行的 shown 以 FaceTurnDegreesPerSecond 1080°/s（60fps 每格 18°）追向 actor 朝向，lag 是還差多少。大角度轉身時身體會有一瞬間正對鏡頭，巡檢 11-28 判定是遊戲機制、可接受，1080°/s 不動。
+  - clip_hips 和 shown_hips 在 lag 不為 0 的格子不能用：讀到的骨架混進了上一格的 lag，約等於 lag(n−1) 加上片子自己的髖角。淺井 cast 那局 clip_hips 從 1.0 跳到 157.9，扣掉上一格 lag 後只是平順地從 +1 融入到 −20。要看片子本身的髖，用 game dump 或 HBFF rows。
+  - 片子真正的起手問題要用 HBFF rows 的起播格髖、肩對 idle 判斷：淺井舊 Cast 起播 0.18 秒那格差 27.5°，用 FACE_RAMP_START {start=-0.5, from=0} 修（styles a3ec2879）。
