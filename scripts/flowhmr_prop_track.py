@@ -32,6 +32,9 @@ parser.add_argument('--kind', choices=('blade', 'haft', 'spear', 'gun', 'bow'), 
 parser.add_argument('--grip-hand', choices=('r', 'l'), default='r',
                     help="the captured person's hand on the prop (the video's own side: a mirrored clip's bow hand is the other one)")
 parser.add_argument('--tip-m', type=float, default=None, help='prop length from the right hand to the tip, meters')
+parser.add_argument('--pistol-shown', type=float, default=None,
+                    help="a hanging pistol's share of its length that counts as shown, not aimed (default OM_PISTOL_SHOWN or 0.5); "
+                         'by clip from flowhmr_styles.lua PISTOL_SHOWN (伊達 Idle10K 2026-11-28: its 0.155-0.173 sat on the 0.160 bar)')
 parser.add_argument('--length-frac', type=float, default=None,
                     help="the weapon's set length against the hero's height (moba_tripo_hero_visuals.lua length); below "
                          "SHORT_FRAC the line lengths it must show scale with it")
@@ -724,7 +727,7 @@ PISTOL_FULL = [False]
 # degrees back, 16 toward the camera). Where most of the clip shows it like that (PISTOL_HANG_SHARE of the frames looked
 # at before the track), a frame showing PISTOL_SHOWN of its length or more is not aimed. Clips mostly seen otherwise
 # (伊達's gun set: at most 15 % of frames, maybe aimed for real) track exactly as before.
-PISTOL_SHOWN = float(os.environ.get('OM_PISTOL_SHOWN', '0.5')) * args.length_frac if PISTOL else None
+PISTOL_SHOWN = (args.pistol_shown if args.pistol_shown is not None else float(os.environ.get('OM_PISTOL_SHOWN', '0.5'))) * args.length_frac if PISTOL else None
 PISTOL_HANG_SHARE = 0.5
 PISTOL_HANG = [False]
 PISTOL_SEEN = [None]
@@ -2509,6 +2512,7 @@ if args.kind == 'gun':
 json.dump({'schema': 'omoba.flowhmr-prop-track.v2', 'name': args.name, 'kind': args.kind, 'frames': N,
            'grip_hand': args.grip_hand, 'camera': [round(float(c), 4) for c in CAM], 'camera_box_rms_px': round(CAM_RMS, 1),
            'camera_constrained': bool(args.constrained_camera), 'camera_level': bool(args.level_camera),
+           **({'pistol_shown': args.pistol_shown} if args.pistol_shown is not None else {}),
            **({'bow_in_plane': True} if args.bow_in_plane else {}),
            **({'bow_paint_chord': True} if args.bow_paint_chord else {}),
            **({'bow_tip_paint': True} if args.bow_tip_paint else {}),

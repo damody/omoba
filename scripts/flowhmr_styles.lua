@@ -409,6 +409,9 @@ M.LEFT_BELOW={Fh_ShimazuYoshihiro_Idle10S2=true,Fh_ShimazuYoshihiro_Idle6S2=true
 -- 往後轉回 6.2°（flowhmr_to_library.py --spine-upright）。只限使用者 11-25 指定的 7 位；其他英雄的片不重 bake、不變。
 -- 試跑：佐佐木 Idle 遊戲骨盆→頭 43.0→37.6°、本多 Idle 34.9→29.6°；伊達 IdleK2 單用這項比原本手調的 SPINE_LEAN 多前傾 1.0～1.6°，
 -- 所以伊達 IdleK2／Idle6K 的 SPINE_LEAN 拿掉，不疊加。
+-- 垂著的手槍「看得到」的門檻，逐片（flowhmr_prop_track.py --pistol-shown，預設 0.5×槍長比例；巡檢 2026-11-28）。伊達 Idle10K 左手燧發槍
+-- 量到 0.155～0.173，剛好卡在 0.160，只有 47.5% 的格過門檻、PISTOL_HANG 沒開，每格偏 9°；0.48 時 70% 觸發，#l 中位數 8.9→3.2°。
+M.PISTOL_SHOWN={Fh_DateMasamune_Idle10K=0.48}
 M.SPINE_UPRIGHT={'Fh_Tamako_','Fh_DateMasamune_','Fh_AsaiNagamasa_','Fh_SasakiKojiro_','Fh_HondaTadakatsu_','Fh_SanadaYukimura_','Fh_SaikaMagoichi_'}
 -- The spine leaned further back at the bake, by clip: degrees for spine_01, spine_02, spine_03 (neck and head with it),
 -- each the total from the pelvis (flowhmr_to_library.py --spine-lean). The library stands about 10 degrees forward of
