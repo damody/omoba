@@ -17,7 +17,7 @@ return function(ctx)
     -- 棍術架式。沒開 R 時改用淺井已驗收的木刀片段（retarget 到他身上，同 R 借雜賀持槍片）：Q 用 FlashCut 兩步衝刺，
     -- W 用 FangSlash 揮刀放斬擊（前搖 0～0.25 秒在施法時間播，0.25 起接放招）。
     date_masamune={idle='Fh_DateMasamune_IdleK2',idle_2='Fh_DateMasamune_Idle6K',idle_3='Fh_DateMasamune_IdleK2',move='Jog_Fwd_Loop',hit='Fh_AsaiNagamasa_Hit',cast='Fh_AsaiNagamasa_FangSlash',
-      attack='Fh_AsaiNagamasa_Attack',critical='Fh_AsaiNagamasa_Critical',impact=0.45,contact=0.65,critical_impact=0.9,critical_contact=1.1,critical_start=0.35,critical_end=1.75,cast_start=0,cast_end=0.25,
+      attack='Fh_AsaiNagamasa_Attack',critical='Fh_DateMasamune_CriticalKW',impact=0.45,contact=0.65,critical_impact=0.9,critical_contact=1.1,critical_start=0.35,critical_end=1.75,cast_start=0,cast_end=0.25,
       extra={attack_2={'Fh_DateMasamune_Attack2KW2',false,0.45,0.65},attack_3={'Fh_DateMasamune_Attack3KW2',false,0.45,0.65},critical_2={'Fh_DateMasamune_Critical2KW',false,0.9,1.1,0.35,1.75},critical_3={'Fh_AsaiNagamasa_Critical3',false,0.9,1.1,0.35,1.75},death={'Fh_AsaiNagamasa_Death',false},['ability_b04_flame_trail_dash']={'Fh_AsaiNagamasa_FlashCut',false},['ability_b04_fire_blast']={'Fh_AsaiNagamasa_FangSlash',false,nil,nil,0.25},['ability_b04_tanegashima']={'Fh_SaikaMagoichi_Idle',false,nil,nil,0,0.6},
         -- 種子島's own clip raises the weapon overhead: with the matchlock on, the first shot (often right after the cast) left an
         -- upright barrel (特效驗收 r12). Saika's gun stance holds it level from the cast on (2026-11-15).
