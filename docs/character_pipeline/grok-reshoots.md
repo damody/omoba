@@ -884,4 +884,4 @@ reference_to_video 試拍結論（巡檢 2026-11-24）：時間軸會照提示�
 
 | 次 | 時間 | 片名 | 秒 | 結果 |
 |---|---|---|---|---|
-| 1 | 11-27 | Fh_HondaTadakatsu_Attack2G（舉槍過頭後前刺） | 2 | **採用（片長 0.7 秒）**：槍不翻了。收槍時多一次舉槍，用片長 0.7 秒避開（取擷取格 9～38）。武器 8/8，最大差 3.1°；身體第 6、9 格記已知限制。玉子放行；omfue 537b32f1（lhcmp 0.006 cm／0.025°）；START_BLEND 拿掉 honda attack_2=false，正式 bake 從 idle@122 融入 8 格。起手修正：face-ramp −73.8→出手方向（起手髖差 0.0°），omfue 8ea3e547，HBFF hbff_1127d 通過，gitlink 2222557e。條件：A 實機看收招跳不跳、連段停不停頓，看得出問題就走第 2 次（提示詞 honda_a2/grok/Fh_HondaTadakatsu_Attack2G2_prompt.txt 305634a5，送前 B 比對） |
+| 1 | 11-27 | Fh_HondaTadakatsu_Attack2G（舉槍過頭後前刺） | 2 | **採用（片長 0.7 秒）**：槍不翻了。收槍時多一次舉槍，用片長 0.7 秒避開（取擷取格 9～38）。武器 8/8，最大差 3.1°；身體第 6、9 格記已知限制。玉子放行；omfue 537b32f1（lhcmp 0.006 cm／0.025°）；START_BLEND 拿掉 honda attack_2=false，正式 bake 從 idle@122 融入 8 格。起手修正：face-ramp −73.8→出手方向（起手髖差 0.0°），omfue 8ea3e547，HBFF hbff_1127d 通過，gitlink 2222557e。條件：A 實機看收招跳不跳、連段停不停頓，看得出問題就走第 2 次（提示詞 honda_a2/grok/Fh_HondaTadakatsu_Attack2G2_prompt.txt 305634a5，送前 B 比對）。實機 attack_2 連段兩次（A 錄影；連段在 idle 站約 0.47 秒屬正常攻速，回 idle 不跳，起手略快、不擋），玉子 11-27 實機放行；第 2 次不送（提示詞 0a9632e0 留檔未用） |
