@@ -425,6 +425,10 @@ M.CLOSE_ARMS={Fh_AsaiNagamasa_IdleG=0.16,Fh_AsaiNagamasa_Idle6G=0.16,Fh_AsaiNaga
 -- 另外三支 {5,2}：AttackG 20.26→15.32、CriticalG 14.59→7.01、Critical3G 18.21→8.29，武器逐格格數不變、最大差增 ≤1.6°，六支一致。
 M.EDGE_REACH_SMOOTH={Fh_AsaiNagamasa_Attack2G={5,2},Fh_AsaiNagamasa_Attack3G={5,2},Fh_AsaiNagamasa_Critical2G={5,2},
   Fh_AsaiNagamasa_AttackG={5,2},Fh_AsaiNagamasa_CriticalG={5,2},Fh_AsaiNagamasa_Critical3G={5,2}}
+-- The edge-reach turn's exact half-turn steps unwrapped the negative way, by clip (flowhmr_ue_retarget.py; default positive).
+-- katana2h 2026-11-27：淺井 Attack2G 第 17→18 格 −35→+145 往正向展開，疊上刃面本身的轉向，雙手被抬到頭高（0.371，原片 0.093）；
+-- 負向 0.097，武器 9/13、無失敗格、左手不離柄。
+M.EDGE_REACH_UNWRAP_NEG={Fh_AsaiNagamasa_Attack2G=true}
 -- A still hold cut from the middle of the capture by clip ('A:B' capture seconds; flowhmr_to_library.py --cut, flowhmr_clip.lua
 -- passes it on when the command line has none). 玉子 2026-11-27：拉滿弓後的長停格；Attack2T a2_cut4 13/13 PASS（first 7、last 75、
 -- --retime 1.2:0.45 --retime-key 55 --face-strike l --face-frame 55），Attack3T a3_cut3_conf 13/13（--retime-key 55）。

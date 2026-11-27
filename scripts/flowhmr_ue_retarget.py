@@ -1404,7 +1404,12 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
                 a_ = j * 360.0 / steps_
                 a_ = a_ - 360.0 if a_ > 180.0 else a_
                 if phi:
-                    while a_ - phi[-1] > 180.0:
+                    # A turn of exactly half round from the last key goes the positive way unless the clip says the other
+                    # (styles.EDGE_REACH_UNWRAP_NEG -> plan two_hand_edge_reach_unwrap_neg; OM_EDGE_REACH_UNWRAP_NEG=1 for a
+                    # trial). katana2h 2026-11-27: 淺井 Attack2G key 17->18 -35 -> +145 went +180 on top of the measured edge's
+                    # own turn, the smoothed edge turned near 360 degrees mid-ramp and lifted both hands to the head (0.371
+                    # against the source's 0.093); the negative way 0.097, frame 18 no longer failing.
+                    while a_ - phi[-1] > (179.0 if (plan.get('two_hand_edge_reach_unwrap_neg') or os.environ.get('OM_EDGE_REACH_UNWRAP_NEG')) else 180.0):
                         a_ -= 360.0
                     while a_ - phi[-1] < -180.0:
                         a_ += 360.0
