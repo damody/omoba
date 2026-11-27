@@ -80,8 +80,13 @@ return function(ctx)
     -- 2026-11-16 巡檢「玉子普攻要射弓箭」: FlowHMR 拉弓放箭（Grok 左手拉弦已鏡像、放箭為合成），箭在 0.45 秒出手；暴擊仍是原本的投擲。
     -- batch8 嚴 3: 暴擊也拉弓（原本投擲）；W 爆裂箭與 Q 散射的施放改播拉弓片，從舉弓開始，弓不再橫在腰後。
     -- 待機改站姿片、跑步改弓手跑步片：弓直握在身側，不再橫在腰側（7.4.5，巡檢 2026-11-16）。
-    tamako={idle='Fh_Tamako_Idle',idle_2='Fh_Tamako_Idle',idle_3='Fh_Tamako_Idle',move='Fh_Bow_Run',attack='Fh_Tamako_Attack',critical='Fh_Tamako_Attack',impact=0.45,
-      extra={['ability_c15_burst_arrow']={'Fh_Tamako_Attack',false,nil,nil,0.2,1.2},['ability_c15_scatter_shot']={'Fh_Tamako_Attack',false,nil,nil,0.2,1.2}}},
+    -- 2026-11-27 玉子動作組（玉子）：idle_2 Idle6T；cast CastT 窗 1.3～1.75（巡檢 11-25 選 a，cast_time 0.3、比 1.5）；attack_2／attack_3 Attack2T／Attack3T（--cut，styles.CUT）；
+    -- critical PowerT（後仰射）、critical_2 SkyT2（仰角射天，3/4 右前方重拍）、critical_3 LowT（蹲低平射）；idle_3 Idle10T 擱置、attack 維持舊片、move 維持 Fh_Bow_Run（walk 等即夢）。
+    tamako={idle='Fh_Tamako_Idle',idle_2='Fh_Tamako_Idle6T',idle_3='Fh_Tamako_Idle',move='Fh_Bow_Run',cast='Fh_Tamako_CastT',
+      attack='Fh_Tamako_Attack',critical='Fh_Tamako_CritPowerT',impact=0.45,critical_impact=0.9,critical_contact=1.1,critical_start=0.35,critical_end=1.75,cast_start=1.3,cast_end=1.75,
+      extra={attack_2={'Fh_Tamako_Attack2T',false,0.45,0.65},attack_3={'Fh_Tamako_Attack3T',false,0.45,0.65},
+        critical_2={'Fh_Tamako_CritSkyT2',false,0.9,1.1,0.35,1.75},critical_3={'Fh_Tamako_CritLowT',false,0.9,1.1,0.35,1.75},
+        ['ability_c15_burst_arrow']={'Fh_Tamako_Attack',false,nil,nil,0.2,1.2},['ability_c15_scatter_shot']={'Fh_Tamako_Attack',false,nil,nil,0.2,1.2}}},
     -- A raised casting hand at rest leaves her cast/attack indistinguishable from idle (NativeHeroPoseSanity).
     omatsu={idle='Fh_Omatsu_IdleQ',idle_2='Fh_Omatsu_Idle6Q',idle_3='Fh_Omatsu_Idle10Q',move='Jog_Fwd_Loop',hit='Fh_Omatsu_Hit',cast='Fh_Omatsu_CastQ',
       attack='Fh_Omatsu_Attack',critical='Fh_Omatsu_Critical',impact=0.45,contact=0.65,critical_impact=0.9,critical_contact=1.1,critical_start=0.35,critical_end=1.75,cast_start=0.3,cast_end=1.4,
