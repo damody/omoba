@@ -50,6 +50,10 @@ parser.add_argument('--bow-in-plane', action='store_true',
                          "that found one limb only is bridged from its neighbours")
 parser.add_argument('--bow-tip-paint', action='store_true',
                     help='bow: frames whose two painted tips both show take the chord from them (styles.BOW_TIP_PAINT)')
+parser.add_argument('--bow-face-bend', action='store_true',
+                    help="bow: the string side from the bow's bend on the picture wherever it shows, not from the string hand "
+                         "(styles.BOW_FACE_BEND, by clip; B 2026-11-27, 玉子 idle: the right hand hanging or raised at the waist "
+                         "is no drawing hand)")
 parser.add_argument('--bow-paint-chord', action='store_true',
                     help="a painted bow undrawn: its whole paint (and painted tips) grown onto the limbs found, a hand's width "
                          "apart, so a wide limb the thin pieces dropped counts too (flowhmr_styles.lua BOW_PAINT_CHORD, by clip; "
@@ -2043,10 +2047,30 @@ def track_bow():
         c = 0.5 * (p1 + p2)
         grip = c + u * np.dot(gh - c, u)
         drawn = float(np.linalg.norm(J[i, GRIP_J] - J[i, FREE_J])) > 0.35
+        # --bow-face-bend: the string side from the bend on the picture (B 2026-11-27, 玉子 Idle10T3: the hands apart made
+        # every idle frame "drawn", so the string took the hanging right hand's side, 45-77 deg off the picture's). The
+        # painted limbs between the tips (opened, specks under 40 px dropped): their middle sits off the tips' line on the
+        # bow's back, so the string lies the other way.
+        string2d = None
+        if args.bow_face_bend and shaft_ is not None:
+            sm_ = cv2.morphologyEx(shaft_.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+            nk_, lk_, sk_, _ = cv2.connectedComponentsWithStats(sm_, 8)
+            keep_ = np.isin(lk_, [k for k in range(1, nk_) if sk_[k, cv2.CC_STAT_AREA] >= 40])
+            ys_, xs_ = np.nonzero(keep_)
+            if len(xs_):
+                q_ = np.c_[xs_, ys_].astype(float) - p1
+                nrm_ = np.array([-u[1], u[0]])
+                t_ = (q_ @ u) / ext if np.dot(p2 - p1, u) > 0 else -(q_ @ u) / ext
+                o_ = q_ @ nrm_
+                band_ = (t_ > 0.3) & (t_ < 0.7) & (np.abs(o_) < 0.3 * ext)
+                if band_.sum() >= 20:
+                    off_ = float(np.median(o_[band_]))
+                    if abs(off_) > 0.015 * height:
+                        string2d = -nrm_ * math.copysign(1.0, off_)
         return {'u': u, 'tip_u': u, 'grip_px': grip, 'ext': ext, 'resid': 0.0, 'drawn': drawn, 'z': to_cam(CAM, J[i, GRIP_J])[2],
                 # n: both painted tips found is a full measurement (玉子 2026-11-25: n 0 gave the frame conf 0, and where the
                 # limbs measured other frames well (conf >= 0.5) every tip-paint frame was dropped and held: LowT 90/91 held).
-                'string2d': None, 'centre_px': c, 'n': 400, 'height': height}
+                'string2d': string2d, 'centre_px': c, 'n': 400, 'height': height}
 
     obs = [None] * N
     for i in range(min(N, len(frames))):
@@ -2206,7 +2230,7 @@ def track_bow():
             conf *= 0.5
         row = {'world': [round(float(x), 4) for x in d], 'torso': [round(float(x), 4) for x in T @ d], 'conf': round(float(conf), 3),
                'img_deg': round(math.degrees(math.atan2(-o['u'][1], o['u'][0])), 2), 'img_how': o['how2d']}
-        if o['drawn']:
+        if o['drawn'] and not (args.bow_face_bend and o.get('string2d') is not None):
             # The string side, for the bow's roll: from the grip toward the string hand, square to the axis.
             face = J[i, FREE_J] - J[i, GRIP_J]
             face = face - d * np.dot(face, d)
@@ -2488,6 +2512,7 @@ json.dump({'schema': 'omoba.flowhmr-prop-track.v2', 'name': args.name, 'kind': a
            **({'bow_in_plane': True} if args.bow_in_plane else {}),
            **({'bow_paint_chord': True} if args.bow_paint_chord else {}),
            **({'bow_tip_paint': True} if args.bow_tip_paint else {}),
+           **({'bow_face_bend': True} if args.bow_face_bend else {}),
            'tip_m': round(tip_m, 3), 'found': found, 'filled': filled, 'bridged': bridged,
            'axis': 'torso = the prop axis toward its tip (a bow: toward the upper tip) in the captured torso frame (right, up, forward); '
                    'world = FlowHMR world; face_torso = a bow\'s string side, a blade\'s edge side; heading, face_heading = a blade\'s axis and edge in the level heading frame (right, up, forward); how =measured|median|slerp|held',

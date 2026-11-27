@@ -562,12 +562,15 @@ local function prop_aim(name,report,weapon,suffix)
   local paint_chord=kind=='bow'and(require('flowhmr_styles').BOW_PAINT_CHORD or{})[name]==true
   -- A painted bow's chord from its two tips where both show for the clips listed (styles.BOW_TIP_PAINT, 稻姬 CritDownB 2026-11-24).
   local tip_paint=kind=='bow'and(require('flowhmr_styles').BOW_TIP_PAINT or{})[name]==true
+  -- A bow's string side from its bend on the picture for the clips listed (styles.BOW_FACE_BEND, 玉子 idle 2026-11-27).
+  local face_bend=kind=='bow'and(require('flowhmr_styles').BOW_FACE_BEND or{})[name]==true
   if fresh then
     local old=j.read(out)
     fresh=old.schema=='omoba.flowhmr-prop-track.v2'and old.kind==kind and old.grip_hand==hand and(old.camera_constrained==true)==constrained and(old.camera_level==true)==level
       and(old.bow_in_plane==true)==in_plane
       and(old.bow_paint_chord==true)==paint_chord
       and(old.bow_tip_paint==true)==tip_paint
+      and(old.bow_face_bend==true)==face_bend
   end
   if not fresh then
     local args_={'-I',script,'--name',name,'--kind',kind,'--grip-hand',hand,'--out',out,'--overlay',p.join(prop_dir,key..'.png')}
@@ -577,6 +580,7 @@ local function prop_aim(name,report,weapon,suffix)
     if in_plane then args_[#args_+1]='--bow-in-plane'end
     if paint_chord then args_[#args_+1]='--bow-paint-chord'end
     if tip_paint then args_[#args_+1]='--bow-tip-paint'end
+    if face_bend then args_[#args_+1]='--bow-face-bend'end
     -- The weapon's set length against the hero's height (visuals length): a short blade's line thresholds scale with it
     -- (flowhmr_prop_track.py SHORT_FRAC; 服部's tanto 0.21). Longer weapons track as before.
     if type(weapon.scale)=='number'then args_[#args_+1]='--length-frac';args_[#args_+1]=('%.4f'):format(weapon.scale)end
