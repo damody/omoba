@@ -16,6 +16,9 @@ return function(ctx)
     -- 2026-11-16 使用者「伊達的沒開大的模式，刀沒有拿好，動作也是錯的，不是拿刀的動作」：他自己的 Grok 片段拿的是直木棍、
     -- 棍術架式。沒開 R 時改用淺井已驗收的木刀片段（retarget 到他身上，同 R 借雜賀持槍片）：Q 用 FlashCut 兩步衝刺，
     -- W 用 FangSlash 揮刀放斬擊（前搖 0～0.25 秒在施法時間播，0.25 起接放招）。
+    -- 2026-11-28 現況（刀模式已改單手刀＋左手燧發槍，上面是 11-16 舊紀錄）：idle／idle_2／idle_3／attack_2／attack_3／critical／critical_2
+    -- 是伊達自己的 Grok 片（IdleK2、Idle6KW2、Idle10K、Attack2KW2、Attack3KW2、CriticalKW、Critical2KW）；attack、critical_3、cast（FangSlash）
+    -- 重拍都不過，維持借淺井（已知限制，巡檢 11-28）；Q（FlashCut）、W（FangSlash）、hit、death 也仍借淺井。
     date_masamune={idle='Fh_DateMasamune_IdleK2',idle_2='Fh_DateMasamune_Idle6KW2',idle_3='Fh_DateMasamune_Idle10K',move='Jog_Fwd_Loop',hit='Fh_AsaiNagamasa_Hit',cast='Fh_AsaiNagamasa_FangSlash',
       attack='Fh_AsaiNagamasa_Attack',critical='Fh_DateMasamune_CriticalKW',impact=0.45,contact=0.65,critical_impact=0.9,critical_contact=1.1,critical_start=0.35,critical_end=1.75,cast_start=0,cast_end=0.25,
       extra={attack_2={'Fh_DateMasamune_Attack2KW2',false,0.45,0.65},attack_3={'Fh_DateMasamune_Attack3KW2',false,0.45,0.65},critical_2={'Fh_DateMasamune_Critical2KW',false,0.9,1.1,0.35,1.75},critical_3={'Fh_AsaiNagamasa_Critical3',false,0.9,1.1,0.35,1.75},death={'Fh_AsaiNagamasa_Death',false},['ability_b04_flame_trail_dash']={'Fh_AsaiNagamasa_FlashCut',false},['ability_b04_fire_blast']={'Fh_AsaiNagamasa_FangSlash',false,nil,nil,0.25},['ability_b04_tanegashima']={'Fh_SaikaMagoichi_Idle',false,nil,nil,0,0.6},
@@ -23,10 +26,10 @@ return function(ctx)
         -- upright barrel (特效驗收 r12). Saika's gun stance holds it level from the cast on (2026-11-15).
         -- 種子島 (b04t_gun, 2026-11-13 巡檢): Saika's matchlock set and his gun (weapons gun_weapon) while it lasts.
         -- Not his second attack: on Date's arms its shot faces 69 degrees off the front (HeroBodyFacesFront).
-        -- 伊達自己的一手刀一手槍片（使用者 2026-11-23，Grok 原片水平翻轉 *F）：gun_idle／gun_attack_3／gun_critical／gun_critical_2。
-        -- gun_critical_3 是 GunCritical3G6RF（reference＋1.0 秒後座力關鍵格，CAM_LEVEL；玉子 2026-11-25 放行）；gun_attack 還沒過驗收，暫用雜賀的片；gun_move 原地小跑的遊戲步速只有 Jog 的 30%，暫用 Jog。
+        -- 伊達自己的一手刀一手槍片（使用者 2026-11-23，Grok 原片水平翻轉 *F）：gun_idle／gun_attack／gun_attack_2／gun_attack_3／gun_critical／gun_critical_2。
+        -- gun_critical_3 是 GunCritical3G6RF（reference＋1.0 秒後座力關鍵格，CAM_LEVEL；玉子 2026-11-25 放行）；gun_attack 是 GunAttackG3F（伊達自己的片，2026-11-23 起取代雜賀借用片）；gun_move 原地小跑的遊戲步速只有 Jog 的 30%，暫用 Jog。
         gun_idle={'Fh_DateMasamune_GunIdleG2F',true},gun_move={'Jog_Fwd_Loop',true},gun_attack={'Fh_DateMasamune_GunAttackG3F',false,0.45,0.65},gun_attack_2={'Fh_DateMasamune_GunAttack2G3F',false,0.45,0.65},gun_attack_3={'Fh_DateMasamune_GunAttack3GF',false,0.45,0.65},gun_critical={'Fh_DateMasamune_GunCriticalGF',false,0.9,1.1,0.35,1.75},gun_critical_2={'Fh_DateMasamune_GunCritical2GF',false,0.9,1.1,0.35,1.75},gun_critical_3={'Fh_DateMasamune_GunCritical3G6RF',false,0.9,1.1,0.35,1.75},
-        -- 種子島期間的 Q／W (2026-11-17 巡檢：變身大招期間技能換片): 暫用雜賀現有的持槍片頂替，等新片。
+        -- 種子島期間的 Q／W (2026-11-17 巡檢：變身大招期間技能換片): Q 暫用雜賀現有的持槍片頂替、等新片；W 已換成伊達自己的 GunFireBlastG5FT（裁片讓開槍對上 b04e_blast，玉子 2026-11-24）。
         ['gun_ability_b04_flame_trail_dash']={'Fh_SaikaMagoichi_Critical',false},['gun_ability_b04_fire_blast']={'Fh_DateMasamune_GunFireBlastG5FT',false}},state_slots={b04t_gun='gun_idle'}},
     -- 2026-11-15 特效驗收：attack_2、critical_2、critical_3 在開槍前後轉身、槍朝後方，不再輪流（伊達的持槍組同樣拿掉）；
     -- R 三段的舉槍吶喊槍朝後，改播持槍待機；狙擊模式的待機是跪姿瞄準循環（aim_idle），兩槍之間不再站起來。
