@@ -228,7 +228,7 @@ M.TWOHAND_SHOULDER_MODE={}
 M.AIM_ARM={Fh_SasakiKojiro_FlyingSwallow='split50',Fh_SasakiKojiro_FlyingSwallowJ3='split50'}
 M.START_BLEND={sasaki_kojiro={attack=false,critical_3=false,swallow_nest=false},
   -- 2026-11-19 巡檢: weapon_check blend_check (7993e2e1) read key 0 still the idle on these.
-  honda_tadakatsu={attack_2=false,attack_3=false,critical_3=false,ability_a07_red_thunder=false,ability_a07_unscathed=false},
+  honda_tadakatsu={attack_3=false,critical_3=false,ability_a07_red_thunder=false,ability_a07_unscathed=false},
   -- 2026-11-21 小島 HitJ5（即夢 v3 斧，斧組）：從 Idle 融入時片頭第 0、3 格人物還蹲著、斧差 27～34°，不融入 17/17。
   -- 2026-11-21 村上 HitJ5（斧組即夢 v3）：照小島 HitJ5 不融入 Idle（bake 不加 --start-pose）。
   kojima_sadaoki={ability_b27_mighty_strike=false,hit=false},murakami_yoshikiyo={attack=false,ability_b29_quake_axe=false,hit=false},
