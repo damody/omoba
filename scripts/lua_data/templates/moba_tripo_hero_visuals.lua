@@ -70,7 +70,7 @@ return function(ctx)
         ['ability_a07_red_thunder']={'Fh_HondaTadakatsu_RedThunder',false},['ability_a07_strongest']={'Fh_HondaTadakatsu_Strongest',false},
         ['ability_a07_rouse']={'Fh_HondaTadakatsu_Rouse',false}}},
     sanada_yukimura={idle='Fh_SanadaYukimura_Idle',idle_2='Fh_SanadaYukimura_Idle6Y',idle_3='Fh_SanadaYukimura_Idle10Y',move='Jog_Fwd_Loop',hit='Fh_SanadaYukimura_Hit',cast='Fh_SanadaYukimura_CastG',
-      attack='Fh_SanadaYukimura_Attack',critical='Fh_SanadaYukimura_Critical3',impact=0.45,contact=0.65,critical_impact=0.9,critical_contact=1.1,critical_start=0.35,critical_end=1.75,cast_start=0.2,cast_end=0.6,
+      attack='Fh_SanadaYukimura_Attack',critical='Fh_SanadaYukimura_Critical3',impact=0.45,contact=0.65,critical_impact=0.9,critical_contact=1.1,critical_start=0.35,critical_end=1.75,cast_start=0.23,cast_end=0.6,
       extra={attack_2={'Fh_SanadaYukimura_Attack2',false,0.45,0.65},attack_3={'Fh_SanadaYukimura_Attack3',false,0.45,0.65},critical_2={'Fh_SanadaYukimura_Critical2Y',false,0.9,1.1,0.35,1.75},critical_3={'Fh_SanadaYukimura_Critical3G2',false,0.9,1.1,0.35,1.75},death={'Fh_SanadaYukimura_Death',false},['ability_b06_brave_warriors']={'Fh_SanadaYukimura_BraveWarriors',false},['ability_b06_flame_fangs']={'Fh_SanadaYukimura_FlameFangs',false},['ability_b06_first_warrior']={'Fh_SanadaYukimura_FirstWarrior',false}}},
     -- 2026-11-16 巡檢 batch8「稻姬普攻仍是投擲、弓橫拿」: 套用玉子的拉弓放箭片（retarget 到稻姬），箭在 0.45 秒出手；
     -- 待機改播玉子的站姿片，弓直握在身側。開毒（Q）與融影（R）都是瞬發，播拉弓到滿弓為止（舉弓）。
