@@ -300,7 +300,10 @@ M.START_AIM_BLEND={Fh_MurakamiYoshikiyo_CastJ5R={from=3,frames=6},Fh_HondaTadaka
 -- turn: --face-turn degrees for a clip whose pole turn the bake's own measure would not make (B 2026-11-25).
 -- Taken from the shared baked json face_ramp of 11-24 (and 長槍組's 真田 Attack3 rs82, 玉子放行). A command-line flag wins.
 M.FACE_RAMP_START={
+  Fh_AsaiNagamasa_Critical2G={start=-0.5},
   Fh_AsaiNagamasa_Critical3={start=17.3},
+  Fh_AsaiNagamasa_Critical3G={start=-0.5},
+  Fh_AsaiNagamasa_CriticalG={start=-0.5},
   Fh_HattoriHanzo_Attack2S={start=0.1},
   Fh_HattoriHanzo_Attack3={start=0.1},
   Fh_HondaTadakatsu_Critical3={start=-73.3},
