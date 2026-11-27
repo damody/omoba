@@ -1078,14 +1078,26 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
 
 | 片 | retime | RK | face-ramp-start | 備註 |
 |---|---|---|---|---|
-| Fh_AsaiNagamasa_AttackG | 1.2:0.45 | 73 | — | 滾轉二次差 21.5°（略超 20，逐格看不出刃面抖動，玉子放行） |
-| Fh_AsaiNagamasa_Attack2G | 1.2:0.45 | 61 | — | EDGE_REACH_UNWRAP_NEG（02fe3685） |
-| Fh_AsaiNagamasa_Attack3G | 1.2:0.45 | 88 | — | — |
-| Fh_AsaiNagamasa_CriticalG | 2.0:0.9 | 93 | 17.3（暫用舊 Idle 髖角，HBFF 量到新 IdleG 後登記 FACE_RAMP_START 重 bake） | 第 24 格身體不符（快速下砍手慢約 1 格）；刀尖人標 753f4e22 |
-| Fh_AsaiNagamasa_Critical2G | 2.0:0.9 | 109 | 17.3（同上） | 第 21 格身體不符（同上） |
-| Fh_AsaiNagamasa_Critical3G | 2.0:0.9 | 77 | 17.3（同上） | — |
+| Fh_AsaiNagamasa_AttackG | 1.2:0.45 | 73 | −0.5 | 滾轉二次差 21.5°（略超 20，逐格看不出刃面抖動，玉子放行） |
+| Fh_AsaiNagamasa_Attack2G | 1.2:0.45 | 61 | −0.5 | EDGE_REACH_UNWRAP_NEG（02fe3685） |
+| Fh_AsaiNagamasa_Attack3G | 1.2:0.45 | 88 | −0.5 | — |
+| Fh_AsaiNagamasa_CriticalG | 2.0:0.9 | 93 | −0.5 | 第 24 格身體不符（快速下砍手慢約 1 格）；刀尖人標 753f4e22 |
+| Fh_AsaiNagamasa_Critical2G | 2.0:0.9 | 109 | −0.5 | 第 21 格身體不符（同上） |
+| Fh_AsaiNagamasa_Critical3G | 2.0:0.9 | 77 | −0.5 | — |
 
 - 六支共同：兩段 bake（第二段 --face-frame＝impact+0.2 對回原片格、--face-strike r），起手 IdleG.npz@43、--start-blend 8、--smooth 1.0；styles CLOSE_ARMS 0.16、EDGE_REACH_SMOOTH {5,2}；逐片例外「左前臂解錯（已知限制，巡檢 11-27）」。RK 寫在正式 bake 命令列（STRIKE_FRAME 管不到 G 片名）。
+- 起手轉身（11-27～28）：
+  - IdleG 進遊戲後 HBFF 量到髖角中位數 −0.5°（gitlink 1f4278f5，omfue 85fea590）。
+  - 原本暴擊暫用 17.3 起轉；攻擊三支沒有起手轉身，起手對 idle 差 25.3／22.6／34.8°，attack_3 超過 25° 門檻。
+  - 六支都登記 styles.FACE_RAMP_START −0.5：暴擊 e70dd842、攻擊 912d6b9b。
+  - 重 bake 結果：omfue 2c4accbd，gitlink e19d5992，HBFF 三項 Success，起手髖角對 idle 都 ≤1.9°。
+  - lhcmp 逐片例外，只有右臂繞肩腕軸的位置不同，手和刀 0 差。格號與手肘位置差：
+    - AttackG 第 4 格 2.03 cm。
+    - Attack2G 第 5／6／8 格 2.86／2.19／1.99 cm。
+    - CriticalG 第 11 格 2.06 cm。
+    - Critical2G 第 35 格 0.78 cm。
+  - AttackG 第 12 格手隨起轉偏高（0.344 對原片 0.252），刀方向和原片只差 0.6°，記在交付紀錄。
+  - Attack3G 起轉約 98°/s，待 A 實機看切進。
 
 ### 雜賀孫市：左手照原片、指定放手格、Death 重拍，已進遊戲（2026-11-18 晚）
 - **左手握法**（巡檢 a2507a4d／omfue d45a4cb9）：
