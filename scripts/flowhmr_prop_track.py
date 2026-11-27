@@ -2042,7 +2042,9 @@ def track_bow():
         grip = c + u * np.dot(gh - c, u)
         drawn = float(np.linalg.norm(J[i, GRIP_J] - J[i, FREE_J])) > 0.35
         return {'u': u, 'tip_u': u, 'grip_px': grip, 'ext': ext, 'resid': 0.0, 'drawn': drawn, 'z': to_cam(CAM, J[i, GRIP_J])[2],
-                'string2d': None, 'centre_px': c, 'n': 0, 'height': height}
+                # n: both painted tips found is a full measurement (玉子 2026-11-25: n 0 gave the frame conf 0, and where the
+                # limbs measured other frames well (conf >= 0.5) every tip-paint frame was dropped and held: LowT 90/91 held).
+                'string2d': None, 'centre_px': c, 'n': 400, 'height': height}
 
     obs = [None] * N
     for i in range(min(N, len(frames))):
