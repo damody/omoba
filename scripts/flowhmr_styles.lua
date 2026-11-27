@@ -273,7 +273,9 @@ M.BOW_PAINT_CHORD={Fh_Inahime_IdleB2=true}
 M.BOW_TIP_PAINT={Fh_Inahime_CritDownB=true,
   -- 玉子 8 支（B 2026-11-25；PowerT pw_r8 21/21、弓長 0.66 對 0.667；色表 63ebbe25 tip 舊值給追蹤、tip_check 給檢查）
   Fh_Tamako_CritPowerT=true,Fh_Tamako_CritLowT=true,Fh_Tamako_CritSkyT=true,Fh_Tamako_Idle6T=true,Fh_Tamako_CastT=true,
-  Fh_Tamako_Idle10T=true,Fh_Tamako_Attack2T=true,Fh_Tamako_Attack3T=true}
+  Fh_Tamako_Idle10T=true,Fh_Tamako_Attack2T=true,Fh_Tamako_Attack3T=true,
+  -- 2026-11-27 SkyT 重拍 r3q（3/4 右前方，拉弦手不再被 FlowHMR 解到腰側）。
+  Fh_Tamako_CritSkyT2=true}
 -- The two-handed weapon eased in from the idle's line over the bake's start blend (flowhmr_ue_retarget.py hero_aim start_aim;
 -- katana-mocap 2026-11-24, 村上 CastJ5R 版本三，巡檢、玉子選定): key 2's axe sat 60 degrees off the idle's, 5.7 with it.
 -- Needs a bake with --start-pose and --start-blend; the idle's line comes from the shared retargeted idle. Listed by clip only.
@@ -408,7 +410,14 @@ M.SRC_SPACING_ON={Fh_HondaTadakatsu_Attack3=true}
 -- A katana held with the hands together (close_hands): the left fist this many arms from the right one, by clip
 -- (flowhmr_ue_retarget.py close_t; the default 0.3). 巡檢 2026-11-25 (2): 淺井 idle 類 0.16（IdleG 左肘 89→110°、不符 40→12 格，
 -- 原片 142°）；CastG 維持 0.3（0.16 身體過 4→2）；攻暴等 G 系列重做逐支比 0.16／0.3。兩拳不能重疊，交付前玉子看並排。
-M.CLOSE_ARMS={Fh_AsaiNagamasa_IdleG=0.16,Fh_AsaiNagamasa_Idle6G=0.16,Fh_AsaiNagamasa_Idle10G=0.16}
+-- 2026-11-27 淺井 G 系列攻暴六支（katana2h 逐支比 0.16／0.3：兩手距六支都較近原片、左肘四支較近，武器逐格相同）：0.16。
+M.CLOSE_ARMS={Fh_AsaiNagamasa_IdleG=0.16,Fh_AsaiNagamasa_Idle6G=0.16,Fh_AsaiNagamasa_Idle10G=0.16,
+  Fh_AsaiNagamasa_AttackG=0.16,Fh_AsaiNagamasa_Attack2G=0.16,Fh_AsaiNagamasa_Attack3G=0.16,
+  Fh_AsaiNagamasa_CriticalG=0.16,Fh_AsaiNagamasa_Critical2G=0.16,Fh_AsaiNagamasa_Critical3G=0.16}
+-- A still hold cut from the middle of the capture by clip ('A:B' capture seconds; flowhmr_to_library.py --cut, flowhmr_clip.lua
+-- passes it on when the command line has none). 玉子 2026-11-27：拉滿弓後的長停格；Attack2T a2_cut4 13/13 PASS（first 7、last 75、
+-- --retime 1.2:0.45 --retime-key 55 --face-strike l --face-frame 55），Attack3T a3_cut3_conf 13/13（--retime-key 55）。
+M.CUT={Fh_Tamako_Attack2T='0.85:1.75',Fh_Tamako_Attack3T='0.93:1.75'}
 M.TWOHAND_SRC={saika_magoichi={spacing=true,pole=true},asai_nagamasa={shoulder=true},date_masamune={shoulder=true},
   honda_tadakatsu={reach=true,right_reach=true},
   -- 伊達's gun set (retarget --weapon-set gun) takes 雜賀's matchlock grip, not his own katana's shoulder share (katana2h
