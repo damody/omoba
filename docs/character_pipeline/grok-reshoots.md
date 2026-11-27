@@ -901,6 +901,6 @@ CriticalK、CriticalK2 用 HEAD 重跑仍是右前臂、右肘不符（原片肘
 
 | 槽 | 次 | 時間 | 片名 | 結果 |
 |---|---|---|---|---|
-| critical_2 | 1 | 11-28 00:47 | Fh_DateMasamune_Critical2KW（右肘彎起把刀抬到胸前、刀尖朝前上 → 肩肘下壓斜劈到腰前；提示詞 a351d60d；grok dir target/grok-video/20261128-004724_6e58） | 玉子放行（Critical2KW_b），排正式 bake、add-to-game、lhcmp，等 attack_2 一起綁定、HBFF |
+| critical_2 | 1 | 11-28 00:47 | Fh_DateMasamune_Critical2KW（右肘彎起把刀抬到胸前、刀尖朝前上 → 肩肘下壓斜劈到腰前；提示詞 a351d60d；grok dir target/grok-video/20261128-004724_6e58） | 玉子放行（Critical2KW_b，RK 50）。第一次 add-to-game 的 lhcmp 第 18 格 109°：刃面 roll 剛好 180.0°，C++ FindBetweenNormals 挑錯轉軸；挪 RK、smooth 1.2 都不行。改 OmWeaponAim 繞刀身軸轉（omfue 69ae4eb5，巡檢同意；land 後要 build-only 才進 OmEditor.dll）。重匯後 lhcmp 61 keys 0.016 cm／0.136° 全過，omfue d05331aa；IdleK2 回歸姿勢逐 key 0 差。綁定交玉子 land，等 HBFF |
 | attack_2 | 1 | 11-28 00:48 | Fh_DateMasamune_Attack2KW（肘後收 → 前推水平切出；提示詞 589e511b；grok dir target/grok-video/20261128-004835_1c05） | 不能用（玉子）：右臂打直、把刀慢慢往前上推，第 9～36 格刀幾乎停在同一斜角，沒有揮過的軌跡 |
 | attack_2 | 2（上限） | 11-28 01:18 | Fh_DateMasamune_Attack2KW2（畫面平面內由下往前上撩斬，右肘微彎，「不要停在半空中慢慢推」；提示詞 85d2b165，送前送後 md5 一致；grok dir target/grok-video/20261128-011814_2a16） | 生成。軌跡清楚、在畫面平面內、整把看得到；起點是身體前下方，不是右腰後側；撩起時右臂接近打直（折肘風險）。試跑出手格 RK 28、retime 1.6:0.45，結果待補 |
