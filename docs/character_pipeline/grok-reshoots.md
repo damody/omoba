@@ -786,6 +786,16 @@ reference_to_video 試拍結論（巡檢 2026-11-24）：時間軸會照提示�
 - 送出：reference_to_video 3 秒、4:3，首尾格 `kfL/ref_y30.png`（198642a6），keyframe 1.0＝`kfL/skyt_y30.png`（4fefb3f9，放箭瞬間）；EXIT 0，md5 送前送後一致，grok dir `target/grok-video/20261127-181259_2e56/`。
 - 結果：新片名 Fh_Tamako_CritSkyT2（不覆蓋舊 SkyT）。紅手拉到下巴、右肘抬到肩高，放箭後停在臉邊幾格再放下，弓沒橫放、腳沒動；角度比 3/4 更接近側面。npz 右腕 21～30 格在頭下 0～0.08 m、33～60 格停在 −0.17 m（離骨盆 0.36 m），沒有掉到腰。玉子試跑 sk2_r1（BOW_TIP_PAINT 自動帶，styles 274f33b4）21/21 clip PASS、最大 8.3°，弓長 0.687 對 0.667（5 格）；並排目視右手在胸到下巴之間。玉子放行，critical_2 改用 SkyT2，走正式流程。
 
+**真田 critical_3「下段挑槍」**（玉子 11-27 選首選；巡檢核准第 1 次，第 2 次預先核准＋一次 image edit；長槍組 `spear-maeda/sanada_c3/grok/`，B 逐字比對）：
+
+| # | 時間 | 片名 | 秒 | 結果 |
+|---|---|---|---|---|
+| 1 | 11-27 18:43 | Fh_SanadaYukimura_Critical3G（第 1 次；底稿 Critical2Y 只換動作段，md5 df3bdbde；reference 2 秒 16:9，首尾格 Critical2Y_ref e9b18560，無關鍵格） | 2 | 不合設計：沒有先往下壓槍的蓄力，0.75～1.0 秒槍幾乎立直、槍頭出畫面（舉槍不是挑）。追蹤試跑後和候選 CriticalY3、Critical3Y3 一起交玉子，三支都不用 |
+| 2 | 11-27 19:21 | Fh_SanadaYukimura_Critical3G2（第 2 次，最後一次；v2c md5 aa6832b1；keyframe 1.0＝image edit 挑到頂姿勢 e8a6fc79，槍約 13～14°） | 2 | 合設計：0.5～0.75 秒槍頭壓到樁腳前貼地蓄力，1.0 秒往前上挑約 15°、槍頭在頭高沒立起，1.5 秒起收回；腳不動、正側面、沒推近。追蹤中 |
+
+- 第 1 次挑過頭的原因之一是提示詞本身矛盾（B 在 ref 上實量）：「斜 35°」會讓槍頭升到畫面外，「挑到木人樁頂」比頭頂還高，都和「不超過頭頂」衝突。第 2 次改成「挑到木人樁橫木高（約和臉同高）、約 15～20°」，並加「角度不超過 45 度、雙手不舉過肩膀」。
+- 關鍵格放在出手那一刻（1.0 秒），不放在 0.67 秒的壓槍姿勢：照 KyudoB／TurnB 的經驗，最後一張關鍵格後 Grok 會停頓，壓槍那張會把出手拖晚。
+
 ### 暴擊不共用補拍：伊達、德川、山縣（巡檢 11-24 核准 7 支、每支最多 2 次，katana2h）
 
 提示詞從已過的片改動作段（山縣照 CriticalT2、德川照 Critical2T、伊達照 date-sword/k9/base_attack.txt），全文在 `target/flowhmr/land/katana-share/crit_v3/*_as_sent.txt`；每支 B 逐字比對 ok，送前 cmp、送後比對 summary.json 都一致。處理用私人試跑（OM_TRIAL_*，`crit_v3/runs/`），色表 b203a655。自動出手格抓錯（抓到起手抬刀）的片改用目視 --retime-key。
