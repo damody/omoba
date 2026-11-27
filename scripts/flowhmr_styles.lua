@@ -275,6 +275,9 @@ M.BOW_PAINT_CHORD={Fh_Inahime_IdleB2=true}
 -- 巡檢 ok, 玉子 checked the videos): in 玉子's idles the hands stand apart, so the string took the hanging right hand's
 -- side, 45-77 deg off the picture's (the bow edge-on where the video shows its bend). Listed by clip; drawing clips keep the hand.
 M.BOW_FACE_BEND={Fh_Tamako_Idle4T=true,Fh_Tamako_Idle6T=true,Fh_Tamako_Idle10T3=true}
+-- A loop's weapon roll closed at its seam on the hand (flowhmr_ue_retarget.py weapon_aim roll_seam_close; B 2026-11-27): the
+-- roll met on its carried reference opened again on the hand (玉子 Idle4T --bow-face-bend: 4.11 deg in one frame, limit 3).
+M.ROLL_SEAM_CLOSE={Fh_Tamako_Idle4T=true,Fh_Tamako_Idle6T=true,Fh_Tamako_Idle10T3=true}
 M.BOW_TIP_PAINT={Fh_Inahime_CritDownB=true,
   -- 玉子 8 支（B 2026-11-25；PowerT pw_r8 21/21、弓長 0.66 對 0.667；色表 63ebbe25 tip 舊值給追蹤、tip_check 給檢查）
   Fh_Tamako_CritPowerT=true,Fh_Tamako_CritLowT=true,Fh_Tamako_CritSkyT=true,Fh_Tamako_Idle6T=true,Fh_Tamako_CastT=true,

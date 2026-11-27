@@ -254,6 +254,7 @@ WRIST_SOFT = 0.0              # weapon_aim: the roll path's cost per share of th
 AIM_ELBOW_FRAC = 0.5          # weapon_aim: the share of the wrist's extra bend folded at the elbow (the rest at the shoulder)
 WRIST_SLACK = 2.0             # weapon_aim: the smoothed roll stands while the wrist moves at most this many limits
 SEAM_SPREAD_DEG = 10.0        # smooth_angles_deg: a loop's unmet ends spread over the last keys, at most this a key
+ROLL_SEAM_SPREAD_DEG = 0.5    # weapon_aim roll_seam_close: the hand-side roll seam spread over keys, this a key on average
 ROLL_GATE_DEG = 30.0          # weapon_aim: the measured roll is kept only this near the clip-wide path
 WRIST_MOVE_MAX = 0.15         # weapon_aim: the face's roll may move the wrist at most this share of the forearm's length
 
@@ -1905,6 +1906,7 @@ def weapon_aim(anim, spec, aim, key='weapon_aim'):
     # 佐佐木 SwallowNest), then smoothed like the axis where the wrist still allows it.
     roll = [0.0] * keys
     roll_face = [None] * keys
+    roll_seam_closed = None
     side_off = []
     if side_axis and any(r['face'] for r in rows):
         if spec.get('mesh') in EDGE_AXIS:
@@ -2030,6 +2032,18 @@ def weapon_aim(anim, spec, aim, key='weapon_aim'):
             roll = smooth_angles_deg(filled, loop_)
         # Back to the roll from the hand's axis-only turn.
         roll = [x - side_off[k] for k, x in enumerate(roll)]
+        # A loop's roll met at its seam on the carried reference, but that reference comes round the loop turned (its
+        # holonomy), so back on the hand the seam opened again (B 2026-11-27, 玉子 Idle4T with --bow-face-bend: 3.8 deg in
+        # one key, 4.11 on the check, every other key 0.1). By clip (styles.ROLL_SEAM_CLOSE): the gap left past the keys'
+        # own step spread over the last keys, at most ROLL_SEAM_SPREAD_DEG a key on average.
+        if loop_ and plan.get('roll_seam_close') and keys >= 8:
+            gap = (roll[0] - roll[-1] + 180.0) % 360.0 - 180.0 - 0.5 * ((roll[1] - roll[0]) + (roll[-1] - roll[-2]))
+            if abs(gap) > 0.2:
+                m = min(max(8, int(math.ceil(abs(gap) / ROLL_SEAM_SPREAD_DEG))), max(1, keys // 3))
+                for i in range(m):
+                    t = (i + 1) / float(m + 1)
+                    roll[keys - m + i] += gap * t * t * (3.0 - 2.0 * t)
+                roll_seam_closed = [round(gap, 2), m]
         roll_face = [None if x is None else x - side_off[k] for k, x in enumerate(roll_face)]
         for k, r in enumerate(rows):
             if roll_face[k] is not None:
@@ -2127,6 +2141,7 @@ def weapon_aim(anim, spec, aim, key='weapon_aim'):
                             # about it per key (degrees from the hand's axis-only turn; None where nothing was measured).
                             'smooth_dev_deg_max': round(max(smooth_dev), 2) if smooth_dev else 0.0,
                             'roll_deg': [round(x, 1) for x in roll],
+                            **({'roll_seam_closed': roll_seam_closed} if roll_seam_closed else {}),
                             'roll_measured_deg': [None if x is None else round(x, 1) for x in roll_face],
                             'roll_side_off_deg': [round(x, 1) for x in side_off] if side_off else None,
                             'hand_turn_deg_median': round(turns_sorted[len(turns) // 2], 1), 'hand_turn_deg_max': round(turns_sorted[-1], 1),

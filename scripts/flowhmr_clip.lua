@@ -764,6 +764,8 @@ function steps.retarget(name)
   if plan.weapon and(styles_.REACH_ON or{})[name]then plan.two_hand_reach_match=true end
   -- Clips whose weapon axis is smoothed more than once (styles.SMOOTH_PASSES; flowhmr_ue_retarget.py smooth_dirs).
   if plan.weapon and(styles_.SMOOTH_PASSES or{})[name]then plan.smooth_passes=styles_.SMOOTH_PASSES[name]end
+  -- A loop's weapon roll closed at its seam on the hand, by clip (styles.ROLL_SEAM_CLOSE; flowhmr_ue_retarget.py weapon_aim).
+  if plan.weapon and(styles_.ROLL_SEAM_CLOSE or{})[name]then plan.roll_seam_close=true end
   -- The weapon eased in from the idle's over the bake's start blend (styles.START_AIM_BLEND; flowhmr_ue_retarget.py
   -- hero_aim; katana-mocap 2026-11-24, 村上 CastJ5R 版本三，巡檢核准): the idle's two-handed line at the start pose, from
   -- the game's idle (shared baked/retargeted, not a trial's), and the blend's length from this clip's bake report.
