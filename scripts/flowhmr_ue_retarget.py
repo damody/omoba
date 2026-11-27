@@ -254,7 +254,7 @@ WRIST_SOFT = 0.0              # weapon_aim: the roll path's cost per share of th
 AIM_ELBOW_FRAC = 0.5          # weapon_aim: the share of the wrist's extra bend folded at the elbow (the rest at the shoulder)
 WRIST_SLACK = 2.0             # weapon_aim: the smoothed roll stands while the wrist moves at most this many limits
 SEAM_SPREAD_DEG = 10.0        # smooth_angles_deg: a loop's unmet ends spread over the last keys, at most this a key
-ROLL_SEAM_SPREAD_DEG = 0.5    # weapon_aim roll_seam_close: the hand-side roll seam spread over keys, this a key on average
+ROLL_SEAM_SPREAD_DEG = 0.5    # weapon_aim roll_seam_close: the weapon side's seam spread over keys, this a key on average
 ROLL_GATE_DEG = 30.0          # weapon_aim: the measured roll is kept only this near the clip-wide path
 WRIST_MOVE_MAX = 0.15         # weapon_aim: the face's roll may move the wrist at most this share of the forearm's length
 
@@ -2033,11 +2033,19 @@ def weapon_aim(anim, spec, aim, key='weapon_aim'):
         # Back to the roll from the hand's axis-only turn.
         roll = [x - side_off[k] for k, x in enumerate(roll)]
         # A loop's roll met at its seam on the carried reference, but that reference comes round the loop turned (its
-        # holonomy), so back on the hand the seam opened again (B 2026-11-27, 玉子 Idle4T with --bow-face-bend: 3.8 deg in
-        # one key, 4.11 on the check, every other key 0.1). By clip (styles.ROLL_SEAM_CLOSE): the gap left past the keys'
-        # own step spread over the last keys, at most ROLL_SEAM_SPREAD_DEG a key on average.
+        # holonomy), so the weapon's side opened again at the seam (B 2026-11-27, 玉子 Idle4T with --bow-face-bend: 3.8 deg
+        # in one key, 4.11 on the check, every other key 0.1). By clip (styles.ROLL_SEAM_CLOSE): the side's own turn about
+        # the axis across the seam, past the keys' own step on either side of it, spread over the last keys, at most
+        # ROLL_SEAM_SPREAD_DEG a key on average. Measured on the weapon as shown, not on the roll from the hand: a clip
+        # whose body does not loop (玉子 Idle6T, both ends pinned to one picture, no --loop blend) turns the hand at the
+        # seam, and a roll closed on the hand left the bow 5.55 deg there (B 2026-11-28).
         if loop_ and plan.get('roll_seam_close') and keys >= 8:
-            gap = (roll[0] - roll[-1] + 180.0) % 360.0 - 180.0 - 0.5 * ((roll[1] - roll[0]) + (roll[-1] - roll[-2]))
+            def side_turn(i, j):
+                a_ = v_norm(rows[j]['want'])
+                fi, fj = q_rot(rolled(i, roll[i]), side_w), q_rot(rolled(j, roll[j]), side_w)
+                fi, fj = v_sub(fi, v_mul(a_, v_dot(fi, a_))), v_sub(fj, v_mul(a_, v_dot(fj, a_)))
+                return math.degrees(math.atan2(v_dot(v_cross(fi, fj), a_), v_dot(fi, fj)))
+            gap = side_turn(keys - 1, 0) - 0.5 * (side_turn(0, 1) + side_turn(keys - 2, keys - 1))
             if abs(gap) > 0.2:
                 m = min(max(8, int(math.ceil(abs(gap) / ROLL_SEAM_SPREAD_DEG))), max(1, keys // 3))
                 for i in range(m):
