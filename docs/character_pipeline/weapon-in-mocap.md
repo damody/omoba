@@ -1068,7 +1068,7 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
 - 這些片都不在驗收資料夾。巡檢 2026-11-20 指示不為這件事重拍。
 
 #### 2026-11-27：淺井 G 系列（IdleG＋攻暴六支）的左前臂與刃面抖動（katana2h 試跑，B 判讀，巡檢裁定）
-- 參數：六支攻暴都 close_arms 0.16（styles.CLOSE_ARMS）、起手 IdleG@43 blend 8、face-frame impact+0.2、face-strike r；暴擊另帶 C，起點暫用 17.3，等 IdleG 進遊戲 HBFF 量到真值後正式重 bake。RK：AttackG 72（71 更差）、Attack2G 53（自動的 27.5 落在舉刀起點，retime 沒包到下砍），寫在正式 bake 命令列。STRIKE_FRAME 以英雄＋槽位設定、只有 hero_set 讀，管不到 G 片名，所以不登記。
+- 參數：六支攻暴都 close_arms 0.16（styles.CLOSE_ARMS）、起手 IdleG@43 blend 8、face-frame impact+0.2、face-strike r；暴擊另帶 C，起點暫用 17.3，等 IdleG 進遊戲 HBFF 量到真值後正式重 bake。RK 試跑時 AttackG 72、Attack2G 53（自動的 27.5 落在舉刀起點，retime 沒包到下砍），定案值見下方表格，寫在正式 bake 命令列。STRIKE_FRAME 以英雄＋槽位設定、只有 hero_set 讀，管不到 G 片名，所以不登記。
 - 左前臂、左肘全格不符，是左手解錯，不是視角：IdleG 用 diag-yaw 在 0／30／60／90／300／330° 重渲染，0° 最好（左前臂差中位數 0.651），轉哪邊都更差，每個角度 40 格都不符；剪影 IoU 只有 0.15～0.33。OM_TWOHAND_SRC_POLE 也沒改善。
 - 第二握點 IK 修不到：two_hand_fix 已把左掌釘在刀柄（palm_to_shaft_max_cm 0.0），只剩肘的 pole 可調；兩段 IK 的肘角只由肩到腕的距離決定（原片 142°、遊戲約 106° 表示遊戲雙手和刀柄離肩較近），pole 只繞肩—腕線轉。要修得推動整把刀和雙手（動到已過的武器逐格），或在 retarget 建原片相機投影用 2D 肘位，都不是小改。
 - 巡檢裁定：身體檢查不全域拿掉左前臂；淺井 G 六支逐片例外，標「左前臂解錯（已知限制，巡檢 11-27）」（並排 --note、交付紀錄附格號），玉子目視確認左手沒離柄、沒穿模才放行。
