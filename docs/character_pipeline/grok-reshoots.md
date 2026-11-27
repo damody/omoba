@@ -893,3 +893,13 @@ CastG 記已知限制（weapon-in-mocap 65a0680d：豎刀時刃面要轉 130°�
 | 次 | 時間 | 片名 | 秒 | 結果 |
 |---|---|---|---|---|
 | 1 | 11-28 01:16 | Fh_AsaiNagamasa_Cast2G（刀尖朝前凝神：刀身水平前指、刃朝下、不翻面；提示詞 62d7bf7d，第 1、3 段同 CastG，B 比對 ok；首格 asai-set/asai_ref.png，6 秒 480p；grok dir target/grok-video/20261128-011612_2d2c） | 6 | 生成。1.5～2.3 秒刀先斜上舉再放到水平前指，2.3～4.0 秒水平前指停住（刀側面整把看得到）；4.2 秒起兩手交叉、刀短暫指向鏡頭再豎起，提示詞的「往前一指」沒出現。試跑剪 --cut 3.2:6.0、出手格 69、retime 1.6:0.8、--settle 15、起手 IdleG@43，結果待補 |
+
+### 伊達 attack／critical 換自己的片（巡檢 11-28 預先核准：每槽最多 2 次；katana2h，B 逐字比對）
+
+CriticalK、CriticalK2 用 HEAD 重跑仍是右前臂、右肘不符（原片肘伸直 158～170°，遊戲 73～125°）。AIM_ARM split50 讓武器 20→14/21；visuals twist ±20／±40 只轉手掌、手臂不變。B 11-28 查 diag：右肘在武器對準之前就被折（基礎 retarget 在手大幅前伸時折肘）。所以新槽提示詞都要求右手腕鎖死、右手肘彎曲，避開手臂打直。reference_to_video 3 秒，首尾格 date_sword_ref_k.png；第 1、3～5 段和 CriticalK2_as_sent 逐字相同，只換第 2 段動作。
+
+| 槽 | 次 | 時間 | 片名 | 結果 |
+|---|---|---|---|---|
+| critical_2 | 1 | 11-28 00:47 | Fh_DateMasamune_Critical2KW（右肘彎起把刀抬到胸前、刀尖朝前上 → 肩肘下壓斜劈到腰前；提示詞 a351d60d；grok dir target/grok-video/20261128-004724_6e58） | 玉子放行（Critical2KW_b），排正式 bake、add-to-game、lhcmp，等 attack_2 一起綁定、HBFF |
+| attack_2 | 1 | 11-28 00:48 | Fh_DateMasamune_Attack2KW（肘後收 → 前推水平切出；提示詞 589e511b；grok dir target/grok-video/20261128-004835_1c05） | 不能用（玉子）：右臂打直、把刀慢慢往前上推，第 9～36 格刀幾乎停在同一斜角，沒有揮過的軌跡 |
+| attack_2 | 2（上限） | 11-28 01:18 | Fh_DateMasamune_Attack2KW2（畫面平面內由下往前上撩斬，右肘微彎，「不要停在半空中慢慢推」；提示詞 85d2b165，送前送後 md5 一致；grok dir target/grok-video/20261128-011814_2a16） | 生成。軌跡清楚、在畫面平面內、整把看得到；起點是身體前下方，不是右腰後側；撩起時右臂接近打直（折肘風險）。試跑出手格 RK 28、retime 1.6:0.45，結果待補 |
