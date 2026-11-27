@@ -827,6 +827,9 @@ v15 是 b2582a21 追蹤加 74c85b6b retarget，B 用 6419cd1a 判定。下面三
 - **動作組補齊（使用者 2026-11-25「只做 7 位英雄的完整動作組」，巡檢核准；私人試跑在 `target/flowhmr/land/jmgrok/sasaki_set/`）**：
   - 主 idle 改成 4 秒循環：同片名 `Fh_SasakiKojiro_Idle` 重 bake，取現行原片第 107～227 格（120 格）。參數 `--first 15 --last -15 --loop --loop-min 120 --loop-max 121 --blend 12 --face-turn -17.7`，和 hero_set 預設一致（B 查過）。Grok 新拍的 Idle4N 把刀舉到水平，沒有採用。
   - idle_2／idle_3（Idle6M／Idle10M，hero_set 的 SLOTS 不含這兩槽，參數只記在這裡）：`--first 0 --last 180`（Idle10M 為 `--last 300`）`--start-pose Fh_SasakiKojiro_Idle.npz@107 --start-blend 30 --settle 30 --smooth 1.0 --face-turn -17.7`。融入格由 @202 改成 @107，跟著新 idle 的循環起點。
+    - Idle10M 另外把 `--face-turn` 改成 −19.7（玉子 11-27 選 (a)）。原因是 HBFF 時 idle↔idle_3 肩差 10.1°，超過上限 10°（髖只差 0.6°）。改完整支只多轉 2°，逐格 81/81，HBFF 通過（`sasaki_set/hbff_idle10_1127-1853`）。Idle6M 的肩差 8.6°，維持 −17.7。
+  - 交付：omfue bf4813df（6 支）＋7b7b3483（Idle10M），gitlink 44c01634。HBFF 起手差：attack_2 +1.2、critical_2 0.0、critical_3 +0.3。
+  - Attack2N2 收尾時刀停在上撩後的高位，靠遊戲融入回 idle（玉子放行）。實機錄影時要看回 idle 那段有沒有甩刀。
   - 攻暴的 `--start-pose` 由 hero_set 從 idle bake 報告的 loop 起點自動帶（@107），所以正式流程要先 bake idle，再 bake 攻暴。
   - 改綁兩支：attack_2→`Fh_SasakiKojiro_Attack2N2`（Grok reference 2 秒，上撩後停住、慢放回；自動 retime key 8.5 已過，13/13），critical_2→`Fh_SasakiKojiro_Critical2N`（跨步斜劈，19/21）。
     - Critical2N 的自動 retime key 抓到舉刀（第 12.5 格），真正的劈砍刀速峰值在第 22～23 格，所以要手動指定 `--retime-key 22.5`，登記在 `STRIKE_FRAME sasaki_kojiro.critical_2`。這個值和綁定要在同一批 land，否則會套到舊片。
