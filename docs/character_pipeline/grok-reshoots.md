@@ -781,6 +781,11 @@ reference_to_video 試拍結論（巡檢 2026-11-24）：時間軸會照提示�
 - 驗收備註（巡檢 2026-11-24 改正，取代先前「弓長以設定為準、只取方向」）：照使用者 11-18 武器動補開工前第 1 條，原片和遊戲的武器大小差超過 10% 就要重拍，不能只取方向。PowerT 和 SkyT、LowT 一起列待重拍，用 reference_to_video，提示詞寫明短弓「上到頭頂、下到膝上」，每支最多 2 次、送出前逐字比對。玉子的 (a)（查 track_bow 放箭後的判讀）停掉。弓梢判讀的長度防呆（2516b390）照留；PowerT 不加進 BOW_TIP_PAINT。
 - 檢查器過去對弓類片的大小一直是 None vs None（沒量到），PowerT 第 2 次的逐格 21/21 不能當過關依據；補量測後回頭量已交付的玉子 Attack／Idle 和稻姬各片（巡檢 2026-11-24）。
 
+**玉子 CritSkyT 最後一次重拍 r3q**（巡檢核准的最後 1 次，2026-11-27；提示詞 `tamako_crit/Fh_Tamako_CritSkyT_r3q_prompt.txt` md5 47ffc971，底稿 ref3s b5cacb42，B 逐字比對兩輪 ok：第一輪發現「不橫放」連同「弓面朝鏡頭」一起被刪，補回後只差這一處）：
+- 為什麼重拍：上一版 FlowHMR 骨架從原片第 24 格起把拉弦的右手解到腰側（npz 右腕在頭下 0.34 m、離骨盆 0.25 m），遊戲照骨架插腰、整段沒拉弦。鏡像（甲案）在 Blender 試渲染時右手整隻被身體擋住，改成 3/4 右前方 30°（kf2 cam_yaw=30）。
+- 送出：reference_to_video 3 秒、4:3，首尾格 `kfL/ref_y30.png`（198642a6），keyframe 1.0＝`kfL/skyt_y30.png`（4fefb3f9，放箭瞬間）；EXIT 0，md5 送前送後一致，grok dir `target/grok-video/20261127-181259_2e56/`。
+- 結果：新片名 Fh_Tamako_CritSkyT2（不覆蓋舊 SkyT）。紅手拉到下巴、右肘抬到肩高，放箭後停在臉邊幾格再放下，弓沒橫放、腳沒動；角度比 3/4 更接近側面。npz 右腕 21～30 格在頭下 0～0.08 m、33～60 格停在 −0.17 m（離骨盆 0.36 m），沒有掉到腰。玉子試跑 sk2_r1（BOW_TIP_PAINT 自動帶，styles 274f33b4）21/21 clip PASS、最大 8.3°，弓長 0.687 對 0.667（5 格）；並排目視右手在胸到下巴之間。玉子放行，critical_2 改用 SkyT2，走正式流程。
+
 ### 暴擊不共用補拍：伊達、德川、山縣（巡檢 11-24 核准 7 支、每支最多 2 次，katana2h）
 
 提示詞從已過的片改動作段（山縣照 CriticalT2、德川照 Critical2T、伊達照 date-sword/k9/base_attack.txt），全文在 `target/flowhmr/land/katana-share/crit_v3/*_as_sent.txt`；每支 B 逐字比對 ok，送前 cmp、送後比對 summary.json 都一致。處理用私人試跑（OM_TRIAL_*，`crit_v3/runs/`），色表 b203a655。自動出手格抓錯（抓到起手抬刀）的片改用目視 --retime-key。
