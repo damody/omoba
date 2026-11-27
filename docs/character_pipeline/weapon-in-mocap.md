@@ -1712,3 +1712,18 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
 - **過關**：兩隻手的武器檢查都過、身體檢查過，才算交付。
 - **匯入**：add-to-game 寫 `weapon_aim_2`，omfue 匯入指令對副手再套一次 OmWeaponAim（land 後生效）。
 - **未驗證**：端到端要等濃姬第一支兩把不同色的原片。
+
+### 遊戲端換片融入時間（omfue OmAnimatedUnitActor.cpp，純表現、不動判定）
+常數在 OmFistGrip.h：PoseBlendSeconds 0.1（預設）、AttackBlendSeconds 0.2、IdleVariantBlendSeconds 0.4。巡檢 11-28：只動融入、不動判定、只改這個檔的調整，B 可自行判斷，做完回報。
+
+| 切換 | 融入 | 依據 |
+|---|---|---|
+| 攻擊／暴擊 → 攻擊／暴擊（含中間夾一兩格 idle） | 0.2 秒 | 8f133f0b（openspec attack-blend-through-short-idle） |
+| 攻擊／暴擊 → idle 變體 | 0.2 秒 | da158ba7（佐佐木 attack_3 回 idle，巡檢 11-27） |
+| idle ↔ idle_2／idle_3 | 0.4 秒 | 752712ca（巡檢 11-24） |
+| 任何 → ability_* | 0.2 秒 | 45f10dd3（玉子 CastT→技能兩格拉滿弓，巡檢 11-27） |
+| ability_* → idle 變體／攻擊／暴擊 | 0.2 秒 | 97737b45＋收窄 1bd57b2d（巡檢 11-28）；gitlink f96672dd |
+| 其他（idle→攻擊、→移動、→受擊、ability→移動／受擊） | 0.1 秒 | 預設 |
+
+- 實機（A，主 f96672dd）：四次 ability 出到普攻／暴擊（玉子亂射→critical_2、爆裂箭→attack_3，真田勇士→attack、連牙炎突→critical_3）blend 都是 0.200，約 4～6 格逐格轉回，不再一格回側身；進技能約 5～6 格轉到拉滿；真田起手不拖。玉子 11-28 實機放行。
+- 判讀實機跳格前先看 frames.jsonl 格距和 OM_PERF_SPIKE（佐佐木 attack_3 回 idle 的 35→36 一格換完，是融入中段碰上 48.6 ms 卡頓）。
