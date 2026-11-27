@@ -191,7 +191,11 @@ M.RETIME_SLOT={saika_magoichi={stage_volley='0.85:0.43',critical_2=false,critica
 -- 2026-11-24 真田 Critical2Y（長槍組 c3long）：--face-frame 80，和 STRIKE_FRAME 的砸地格相同（長槍走 FACE_POLE，自動值取手速 contact）。
 M.FACE_FRAME_SLOT={saika_magoichi={critical_2=55,critical_3=66},sanada_yukimura={critical_2=80},honda_tadakatsu={cast=33}}
 -- 2026-11-21 雜賀 attack_2 即夢重拍：蓄力要包含舉槍，3.2。
-M.RETIME_WINDUP={sasaki_kojiro={attack_2=2.0},saika_magoichi={stage_volley=4.17,attack_2=3.2}}
+-- 2026-11-25 佐佐木 attack_2 換 Attack2N2：舊片的 2.0 拿掉，新片照預設（私人試跑 13/13 用的就是預設）。
+-- 2026-11-25 真田 attack_3（Attack3）3.0：retime 原從原片第 70 格起（槍已過頭，起手一格跳上去）；3.0 從第 50 格起，舉槍攤成 3 格，
+-- 出手格不變（key 91 → 0.45 秒）。試跑 turnprio/runs/Fh_SanadaYukimura_Attack3/windup3 武器 13/13；第 6、9 格身體不符是雙手握桿
+-- 拉直手臂的已知限制，玉子人工放行。
+M.RETIME_WINDUP={saika_magoichi={stage_volley=4.17,attack_2=3.2},sanada_yukimura={attack_3=3.0}}
 -- The slot's --start-blend (flowhmr_to_library.py, default 8 output frames; the game blends 0.1 s from the idle itself,
 -- OmFistGrip.h PoseBlendSeconds). 佐佐木 Critical3 starts with the sword already raised behind the shoulder: the 3-frame
 -- ease from the idle held the arms 35/28/15 degrees low at frames 0/3/6, at 0 it is 30/14/3 (katana session 2026-11-18).
@@ -428,6 +432,8 @@ M.STRIKE_FRAME={
   sanada_yukimura={attack_3=91,critical_2=80},
   -- 2026-11-25 本多 Cast 2 秒版（長槍組）：前刺出手在 30fps 第 33 格。
   honda_tadakatsu={cast=33},
+  -- 2026-11-25 佐佐木 Critical2N（katana-mocap）：斜劈刀速峰在第 22～23 格；手速選到舉刀的 12.5。
+  sasaki_kojiro={critical_2=22.5},
 }
 -- A bow capture that only draws (2026-11-16 巡檢：玉子原片拉滿弓後一直停著，使用者要的是「射弓箭」): after the full draw
 -- at this capture frame scripts/flowhmr_synth_release.py appends a release (string hand snaps open and back, the bow dips)

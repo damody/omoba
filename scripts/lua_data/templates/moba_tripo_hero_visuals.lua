@@ -30,7 +30,7 @@ return function(ctx)
         ['gun_ability_b04_flame_trail_dash']={'Fh_SaikaMagoichi_Critical',false},['gun_ability_b04_fire_blast']={'Fh_DateMasamune_GunFireBlastG5FT',false}},state_slots={b04t_gun='gun_idle'}},
     -- 2026-11-15 特效驗收：attack_2、critical_2、critical_3 在開槍前後轉身、槍朝後方，不再輪流（伊達的持槍組同樣拿掉）；
     -- R 三段的舉槍吶喊槍朝後，改播持槍待機；狙擊模式的待機是跪姿瞄準循環（aim_idle），兩槍之間不再站起來。
-    saika_magoichi={idle='Fh_SaikaMagoichi_Idle',idle_2='Fh_SaikaMagoichi_Idle',idle_3='Fh_SaikaMagoichi_Idle',move='Jog_Fwd_Loop',hit='Fh_SaikaMagoichi_Hit',cast='Fh_SaikaMagoichi_Cast',
+    saika_magoichi={idle='Fh_SaikaMagoichi_Idle',idle_2='Fh_SaikaMagoichi_Idle',idle_3='Fh_SaikaMagoichi_Idle10S3',move='Jog_Fwd_Loop',hit='Fh_SaikaMagoichi_Hit',cast='Fh_SaikaMagoichi_Cast',
       attack='Fh_SaikaMagoichi_Attack',critical='Fh_SaikaMagoichi_Critical',impact=0.45,contact=0.65,critical_impact=0.9,critical_contact=1.1,critical_start=0.35,critical_end=1.75,cast_start=0.48,cast_end=0.78,
       -- attack_2: 即夢重拍 Attack2J 改正式片名（火槍 session 2026-11-21，巡檢核准），和 attack／attack_3 同時間點。
       extra={attack_2={'Fh_SaikaMagoichi_Attack2',false,0.45,0.65},attack_3={'Fh_SaikaMagoichi_Attack3',false,0.45,0.65},critical_2={'Fh_SaikaMagoichi_Critical2',false,0.9,1.1,0.35,1.75},critical_3={'Fh_SaikaMagoichi_Critical3',false,0.9,1.1,0.35,1.75},death={'Fh_SaikaMagoichi_Death',false,0.9},['ability_b01_sniper_mode']={'Fh_SaikaMagoichi_SniperMode',false},['ability_b01_saika_corps']={'Fh_SaikaMagoichi_SaikaCorps',false},['ability_b01_three_stage']={'Fh_SaikaMagoichi_StageVolley',false,nil,nil,0,0.85},sniper={'Pistol_Aim_Neutral',true},sniper_move={'Walk_Loop',true},
@@ -112,7 +112,7 @@ return function(ctx)
     -- 橫穿過腰，看起來像連鞘握著）。普攻三種橫斬、暴擊三種燕返、W 揮刀放飛燕、R 拔刀一閃後收刀；右手單手持刀。
     sasaki_kojiro={idle='Fh_SasakiKojiro_Idle',idle_2='Fh_SasakiKojiro_Idle6M',idle_3='Fh_SasakiKojiro_Idle10M',move='Jog_Fwd_Loop',hit='Fh_SasakiKojiro_Hit',cast='Fh_SasakiKojiro_Cast',
       attack='Fh_SasakiKojiro_AttackM',critical='Fh_SasakiKojiro_Critical',impact=0.45,contact=0.65,critical_impact=0.9,critical_contact=1.1,critical_start=0.35,critical_end=1.75,cast_start=0.45,cast_end=0.95,
-      extra={attack_2={'Fh_SasakiKojiro_Attack2',false,0.45,0.65},attack_3={'Fh_SasakiKojiro_Attack3',false,0.45,0.65},critical_2={'Fh_SasakiKojiro_Critical2',false,0.9,1.1,0.35,1.75},critical_3={'Fh_SasakiKojiro_Critical3',false,0.9,1.1,0.35,1.75},death={'Fh_SasakiKojiro_Death',false},
+      extra={attack_2={'Fh_SasakiKojiro_Attack2N2',false,0.45,0.65},attack_3={'Fh_SasakiKojiro_Attack3',false,0.45,0.65},critical_2={'Fh_SasakiKojiro_Critical2N',false,0.9,1.1,0.35,1.75},critical_3={'Fh_SasakiKojiro_Critical3',false,0.9,1.1,0.35,1.75},death={'Fh_SasakiKojiro_Death',false},
         ['ability_c22_dream_mist']={'Fh_SasakiKojiro_DreamMist',false},['ability_c22_flying_swallow']={'Fh_SasakiKojiro_FlyingSwallow',false},['ability_c22_ganryu']={'Fh_SasakiKojiro_Ganryu',false},['ability_c22_swallow_nest']={'Fh_SasakiKojiro_SwallowNest',false}}},
     otani_yoshitsugu={idle='Fh_OtaniYoshitsugu_IdleQA',idle_2='Fh_OtaniYoshitsugu_Idle6QA',idle_3='Fh_OtaniYoshitsugu_Idle10QA',cast='Mx_Throw_Short',cast_start=0.3,cast_end=0.6,attack='Fh_OtaniYoshitsugu_AttackQ2A',critical='Mx_Throw_Short',impact=0.6,
       extra={death={'Mx_Death_Back',false},['ability_a12_awe']={'Mx_Cast_Two',false},['ability_a12_insight_flash']={'Mx_Cast_Two',false},['ability_a12_mystic_arrow']={'Mx_Throw',false},['ability_a12_mystic_pierce']={'Mx_Battlecry',false},['ability_a12_mystic_possession']={'Mx_Channel',false}}},
