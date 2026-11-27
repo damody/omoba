@@ -1131,6 +1131,7 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
   - 結論：刃面切換後雙手解成抱團（edge reach +95 側），step／hold／平滑、close_arms 0.16 都試過，沒有乾淨解法。
 - **交付（11-28）**：玉子目視放行（Attack3G 第 0～19 格逐格看過，35°／0.53 秒轉身連續、沒有跳格；Critical2G 抽格和原片一致）。影片 `target/驗收影片/武器動補/淺井長政_{IdleG,AttackG,Attack2G,Attack3G,CriticalG,Critical2G,Critical3G}.mp4`（IdleG：逐格 40/40、lhcmp 120/120、A 實機待機局接縫不跳）。綁定 28b338b9（玉子 land），omfue b4543714（七支）、85fea590（OmGenerated）、2c4accbd（攻暴 face-ramp 重 bake），gitlink 1f4278f5 → e19d5992。交付備註：左前臂解錯（整支）；AttackG 滾轉 23.2°、第 12 格手偏高；CriticalG 第 24 格、Critical2G 第 21 格身體不符；lhcmp 例外格見上。idle_2、idle_3 暫時都綁 IdleG，Idle6G／Idle10G 待重 bake。
 - **實機放行（11-28，玉子；A 普攻局 主 e3efffc2／omfue 2c4accbd，`target/fxgen/ij_sheets/asai_atk*.jpg`）**：attack_2→attack_3、跑步→attack_3 起手 35° 轉身連續，豎刀變刺（274→275）是最大一格但方向連續；attack_3→critical 順；格距 32～34 ms。AttackG 第 12 格實機兩手都在刀柄上，看不出偏高（試跑的「偏高」是正側面量的手高）。attack／attack_3 片尾停在刺出姿勢約 0.45 秒，看起來像定格收招，不擋放行；以後要修就片尾加收刀，不裁短。淺井 G 攻暴結案。
+- **idle_2 Idle6G／idle_3 Idle10G 交付（11-28）**：6 秒／10 秒原片，bake `--first 0 --last 180|300 --start-pose IdleG.npz@43 --start-blend 30 --settle 30 --smooth 1.0`（頭尾 30 格融入 IdleG，逐格檢查 --skip-frames 頭尾 30 格、--one-shot）；逐格 41/41、81/81，lhcmp bad_keys 0（Idle10G 最大 4.5°）。omfue 43ef8672（4 個 uasset）、ab3e9e1b（OmGenerated），綁定 27c19426（玉子 land），HBFF hbff3 exit 0（三槽 idle 朝向 10° 內），gitlink 24e59a61。實機 idle 三槽互切（A if_idle 1128-011841，主 ef298645／omfue ab3e9e1b，格距 32～35 ms），玉子 11-28 放行：切換前後架式、腳位、刀斜角連續，刀尖隨變體慢慢抬高約 10°。影片 `target/驗收影片/武器動補/淺井長政_{Idle6G,Idle10G}.mp4`。
 
 ### 雜賀孫市：左手照原片、指定放手格、Death 重拍，已進遊戲（2026-11-18 晚）
 - **左手握法**（巡檢 a2507a4d／omfue d45a4cb9）：
