@@ -81,8 +81,8 @@ return function(ctx)
     -- batch8 嚴 3: 暴擊也拉弓（原本投擲）；W 爆裂箭與 Q 散射的施放改播拉弓片，從舉弓開始，弓不再橫在腰後。
     -- 待機改站姿片、跑步改弓手跑步片：弓直握在身側，不再橫在腰側（7.4.5，巡檢 2026-11-16）。
     -- 2026-11-27 玉子動作組（玉子）：idle_2 Idle6T；cast CastT 窗 1.3～1.75（巡檢 11-25 選 a，cast_time 0.3、比 1.5）；attack_2／attack_3 Attack2T／Attack3T（--cut，styles.CUT）；
-    -- critical PowerT（後仰射）、critical_2 SkyT2（仰角射天，3/4 右前方重拍）、critical_3 LowT（蹲低平射）；主 idle 改 Idle4T（4 秒，取自 Idle6T 原片，11-27 B 同意；與 idle_2 朝向對齊）；idle_3 暫綁 Idle4T——缺 10 秒 idle（Idle10T 未過）；attack 維持舊片、move 維持 Fh_Bow_Run（walk 等即夢）。
-    tamako={idle='Fh_Tamako_Idle4T',idle_2='Fh_Tamako_Idle6T',idle_3='Fh_Tamako_Idle4T',move='Fh_Bow_Run',cast='Fh_Tamako_CastT',
+    -- critical PowerT（後仰射）、critical_2 SkyT2（仰角射天，3/4 右前方重拍）、critical_3 LowT（蹲低平射）；主 idle 改 Idle4T（4 秒，取自 Idle6T 原片，11-27 B 同意；與 idle_2 朝向對齊）；idle_3 Idle10T3（10 秒，重拍 r3 全程側身不撥弦，11-27 B 核可）；attack 維持舊片、move 維持 Fh_Bow_Run（walk 等即夢）。
+    tamako={idle='Fh_Tamako_Idle4T',idle_2='Fh_Tamako_Idle6T',idle_3='Fh_Tamako_Idle10T3',move='Fh_Bow_Run',cast='Fh_Tamako_CastT',
       attack='Fh_Tamako_Attack',critical='Fh_Tamako_CritPowerT',impact=0.45,critical_impact=0.9,critical_contact=1.1,critical_start=0.35,critical_end=1.75,cast_start=1.3,cast_end=1.75,
       extra={attack_2={'Fh_Tamako_Attack2T',false,0.45,0.65},attack_3={'Fh_Tamako_Attack3T',false,0.45,0.65},
         critical_2={'Fh_Tamako_CritSkyT2',false,0.9,1.1,0.35,1.75},critical_3={'Fh_Tamako_CritLowT',false,0.9,1.1,0.35,1.75},
