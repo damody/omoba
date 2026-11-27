@@ -777,6 +777,7 @@
  "Fh_AsaiNagamasa_Critical3G": {"shaft": ["green", [25, 45, 18, 255, 215, 255]], "tip": [140, 169, 120, 255, 60, 255]},
  "Fh_AsaiNagamasa_CastG": {"shaft": ["green", [25, 45, 18, 255, 215, 255]], "tip": [140, 169, 120, 255, 60, 255]},
  "Fh_AsaiNagamasa_Cast2G": {"shaft": ["green", [25, 45, 18, 255, 215, 255]], "tip": [140, 169, 120, 255, 60, 255]},
+ "Fh_AsaiNagamasa_Cast3G": {"shaft": ["green", [25, 45, 18, 255, 215, 255]], "tip": [140, 169, 120, 255, 60, 255]},
  "Fh_AsaiNagamasa_IdleG": {"shaft": ["green", [25, 45, 18, 255, 215, 255]], "tip": [140, 169, 120, 255, 60, 255]},
  "Fh_AsaiNagamasa_Idle6G": {"shaft": ["green", [25, 45, 18, 255, 215, 255]], "tip": [140, 169, 120, 255, 60, 255]},
  "Fh_AsaiNagamasa_Idle10G": {"shaft": ["green", [25, 45, 18, 255, 215, 255]], "tip": [140, 169, 120, 255, 60, 255]},
