@@ -752,6 +752,8 @@ function steps.retarget(name)
   -- A katana's hands-together left fist this many arms from the right one, by clip (styles.CLOSE_ARMS; flowhmr_ue_retarget.py
   -- close_t, else 0.3; 巡檢 2026-11-25: 淺井 idle 0.16, CastG kept 0.3).
   if plan.weapon and(styles_.CLOSE_ARMS or{})[name]then plan.two_hand_close_arms=styles_.CLOSE_ARMS[name]end
+  -- The edge-reach turn's smoothing, by clip (styles.EDGE_REACH_SMOOTH {width, passes}; flowhmr_ue_retarget.py, default {5,1}).
+  if plan.weapon and(styles_.EDGE_REACH_SMOOTH or{})[name]then plan.two_hand_edge_reach_smooth=styles_.EDGE_REACH_SMOOTH[name]end
   -- Clips that take the left-fist reach though their hero does not (styles.REACH_ON).
   if plan.weapon and(styles_.REACH_ON or{})[name]then plan.two_hand_reach_match=true end
   -- Clips whose weapon axis is smoothed more than once (styles.SMOOTH_PASSES; flowhmr_ue_retarget.py smooth_dirs).

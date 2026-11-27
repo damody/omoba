@@ -1410,7 +1410,18 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
                         a_ += 360.0
                 phi.append(a_)
             if any(abs(a_) > 1e-6 for a_ in phi):
-                sm = [sum(phi[max(0, i - 2):i + 3]) / len(phi[max(0, i - 2):i + 3]) for i in range(len(phi))]
+                # The box's width and how many times it runs, by clip (styles.EDGE_REACH_SMOOTH -> plan two_hand_edge_reach_smooth
+                # [width, passes]; OM_EDGE_REACH_WIN / OM_EDGE_REACH_PASSES for a trial). katana2h 2026-11-27: 淺井 Attack2G／
+                # Attack3G／Critical2G turned the edge 141／232／110 degrees here and the 5-key box left a corner at each end of
+                # the ramp, roll jerk 37／33／30 against 20; 5 twice (a triangle) 9.0／8.3／11.8 with the frame check unchanged
+                # (9 once: 19.8 and one more frame failed). Defaults 5 and 1: as before.
+                _ers = plan.get('two_hand_edge_reach_smooth') or [os.environ.get('OM_EDGE_REACH_WIN') or 5, os.environ.get('OM_EDGE_REACH_PASSES') or 1]
+                _hw, _np = max(1, int(_ers[0]) // 2), max(1, int(_ers[1]))
+                sm = list(phi)
+                for _ in range(_np):
+                    sm = [sum(sm[max(0, i - _hw):i + _hw + 1]) / len(sm[max(0, i - _hw):i + _hw + 1]) for i in range(len(sm))]
+                if _hw != 2 or _np != 1:
+                    result['two_hand_edge_reach_smooth'] = [2 * _hw + 1, _np]
                 for k, a_ in zip(idx, sm):
                     if abs(a_) > 0.5:
                         w_ = layers[k][3]
