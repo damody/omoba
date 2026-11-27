@@ -1098,6 +1098,7 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
     - Critical2G 第 35 格 0.78 cm。
   - AttackG 第 12 格手隨起轉偏高（0.344 對原片 0.252），刀方向和原片只差 0.6°，記在交付紀錄。
   - Attack3G 起轉約 98°/s，待 A 實機看切進。
+- **交付（11-28）**：玉子目視放行（Attack3G 第 0～19 格逐格看過，35°／0.53 秒轉身連續、沒有跳格；Critical2G 抽格和原片一致）。影片 `target/驗收影片/武器動補/淺井長政_{IdleG,AttackG,Attack2G,Attack3G,CriticalG,Critical2G,Critical3G}.mp4`（IdleG：逐格 40/40、lhcmp 120/120、A 實機待機局接縫不跳）。綁定 28b338b9（玉子 land），omfue b4543714（七支）、85fea590（OmGenerated）、2c4accbd（攻暴 face-ramp 重 bake），gitlink 1f4278f5 → e19d5992。交付備註：左前臂解錯（整支）；AttackG 滾轉 23.2°、第 12 格手偏高；CriticalG 第 24 格、Critical2G 第 21 格身體不符；lhcmp 例外格見上。idle_2、idle_3 暫時都綁 IdleG，Idle6G／Idle10G 待重 bake。A 普攻局錄好後玉子再看實機。
 
 ### 雜賀孫市：左手照原片、指定放手格、Death 重拍，已進遊戲（2026-11-18 晚）
 - **左手握法**（巡檢 a2507a4d／omfue d45a4cb9）：
