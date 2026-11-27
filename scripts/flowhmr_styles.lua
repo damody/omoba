@@ -310,6 +310,8 @@ M.FACE_RAMP_START={
   Fh_AsaiNagamasa_Attack2G={start=-0.5},
   Fh_AsaiNagamasa_Attack3G={start=-0.5},
   Fh_AsaiNagamasa_AttackG={start=-0.5},
+  -- 舊 Cast（起手 IdleG@43）：原本整支髖停在出手朝向，0.18 秒起播格對 idle 差 27.5°；from 0 讓轉身攤在 0～0.47 秒，起播格約 +10°（from 0.18 要 142°/s）。B 11-28
+  Fh_AsaiNagamasa_Cast={start=-0.5,from=0},
   Fh_AsaiNagamasa_Critical2G={start=-0.5},
   Fh_AsaiNagamasa_Critical3={start=17.3},
   Fh_AsaiNagamasa_Critical3G={start=-0.5},
