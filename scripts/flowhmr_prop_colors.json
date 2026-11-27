@@ -866,5 +866,6 @@
  "Fh_Tamako_Attack2T": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255], "tip_check": [140, 170, 150, 255, 150, 255]},
  "Fh_Tamako_Attack3T": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255], "tip_check": [140, 170, 150, 255, 150, 255]},
  "Fh_Tamako_CritSkyT2": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255], "tip_check": [140, 170, 150, 255, 150, 255]},
- "Fh_Tamako_Idle4T": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255], "tip_check": [140, 170, 150, 255, 150, 255]}
+ "Fh_Tamako_Idle4T": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255], "tip_check": [140, 170, 150, 255, 150, 255]},
+ "Fh_Tamako_Idle10T3": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255], "tip_check": [140, 170, 150, 255, 150, 255]}
 }
