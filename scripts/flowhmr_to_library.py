@@ -107,6 +107,10 @@ parser.add_argument('--face-ramp-end', choices=('contact', 'impact'), default='c
                     help='with --face-ramp-start: where the turn is full, 3 frames before the --face-frame (contact: the '
                          "game's hit, impact + 0.2 s for attacks and criticals; melee) or before the retime's impact when that "
                          'comes first (impact: a gun or a bow lets go at the impact; 巡檢 2026-11-24).')
+parser.add_argument('--cut', default=None,
+                    help="A:B capture seconds dropped from the middle (a still hold the video adds, e.g. a bow held full before "
+                         "the release): only a nearly still span; the seam eased over 2 frames, the root carried on; frame numbers "
+                         "given (--first, --last, --face-frame, --retime-key) stay the capture's (B 2026-11-25, 巡檢核准)")
 parser.add_argument('--spine-upright', action='store_true',
                     help="turn the library spine, neck and head about the hips' left-right axis so SMPL's rest stands as upright "
                          "on the library as it does on SMPL (B 2026-11-25 hunch: A_TPose leans pelvis->Head +4.8 deg, SMPL rest -1.4)")
@@ -179,6 +183,51 @@ def load_motion(path):
 
 
 motion, source_name = load_motion(args.motion)
+# --cut (玉子 Attack2T / Attack3T r2, 巡檢 2026-11-25): Grok held the full draw 1.1-1.2 s before the release; the hold is
+# dropped so the strike can be retimed within 1.6x. Only a still span (CUT_STILL_*): every per-frame array loses it, the
+# root after it moves on from the cut's start, and the two frames after the seam ease in from the one before.
+CUT_STILL_MEAN_DEG = 4.0   # the body's mean joint turn from the span's first frame, at its most
+CUT_STILL_MAX_DEG = 15.0   # any one joint's
+cut_report = None
+if args.cut:
+    _a, _b = (float(x) for x in args.cut.split(':'))
+    ca, cb = int(round(_a * FPS)), int(round(_b * FPS))
+    _P = np.asarray(motion['poses'], np.float64)
+    n0 = len(_P)
+    assert 2 <= ca < cb <= n0 - 3, f'--cut {args.cut}: frames {ca}-{cb} not inside 2..{n0 - 3}'
+    _P3 = _P.reshape(n0, -1, 3)
+    _dev = np.linalg.norm(_P3[ca:cb + 1] - _P3[ca][None], axis=2)
+    _mean, _max = degrees(float(_dev.mean(axis=1).max())), degrees(float(_dev.max()))
+    assert _mean <= CUT_STILL_MEAN_DEG and _max <= CUT_STILL_MAX_DEG, (
+        f'--cut {args.cut}: the span moves (mean joint turn up to {_mean:.1f} deg, one joint {_max:.1f}; '
+        f'limits {CUT_STILL_MEAN_DEG}, {CUT_STILL_MAX_DEG}): only a still hold may be cut')
+    assert args.retime, '--cut needs --retime: the checks map clip frames to the capture through the retime source_frames'
+    _keep = np.r_[0:ca, cb:n0]
+    for _k, _v in list(motion.items()):
+        _arr = np.asarray(_v)
+        if _arr.ndim >= 1 and len(_arr) == n0:
+            _new = _arr[_keep].copy()
+            if _k in ('trans', 'pelvis_world', 'smooth_root_pos'):
+                _new[ca:] = _new[ca:] + (_arr[ca] - _arr[cb])
+            if _k in ('poses', 'Rh'):
+                for _j in (0, 1):
+                    _w = (_j + 1) / 3.0
+                    _new[ca + _j] = (1.0 - _w) * _new[ca - 1] + _w * _new[ca + _j]
+            motion[_k] = _new
+    _gone = cb - ca
+
+    def _remap(v, what):
+        if v is None or v < 0:
+            return v
+        assert not (ca < v < cb), f'--cut {args.cut}: {what} {v} falls in the cut'
+        return v - _gone if v >= cb else v
+    args.first = _remap(args.first, '--first')
+    args.last = _remap(args.last, '--last')
+    args.face_frame = _remap(args.face_frame, '--face-frame')
+    args.retime_key = _remap(args.retime_key, '--retime-key')
+    cut_report = {'seconds': [_a, _b], 'frames': [ca, cb], 'dropped': _gone,
+                  'still_mean_deg': round(_mean, 2), 'still_max_deg': round(_max, 2)}
+    print(f'OM_FLOWHMR cut capture frames {ca}-{cb} ({_gone} dropped; still: mean {_mean:.1f} deg, max {_max:.1f})')
 poses = np.asarray(motion['poses'], np.float64)
 if poses.ndim == 2:
     poses = poses.reshape(len(poses), -1, 3)
@@ -869,12 +918,29 @@ bpy.context.view_layer.objects.active = library
 bpy.ops.export_scene.fbx(filepath=args.out, use_selection=True, object_types={'ARMATURE'}, add_leaf_bones=False, bake_anim=True,
                          bake_anim_use_all_actions=False, bake_anim_use_nla_strips=False, bake_anim_force_startend_keying=True,
                          bake_anim_simplify_factor=0.0)
+# A cut's report in capture frames (玉子 Attack3T / Attack2T trial 2026-11-25: weapon_check and side_by_side read
+# speed.source_frames as capture frames, and after the seam they paired the game with the still-full draw 24-26 frames
+# early): every source frame number written goes back over the cut; frame numbers before it are as they were.
+_rep_first, _rep_last, _rep_speed, _rep_retime = first, last, speed_report, retime_report
+if cut_report:
+    _ca, _gone = cut_report['frames'][0], cut_report['dropped']
+
+    def _back(v):
+        return v + _gone if isinstance(v, (int, float)) and v >= _ca else v
+    _rep_first, _rep_last = _back(first), _back(last)
+    if speed_report:
+        _rep_speed = dict(speed_report, source_first=_back(speed_report.get('source_first')),
+                          source_frames=[round(_back(v), 3) for v in speed_report.get('source_frames') or []])
+    if retime_report:
+        _rep_retime = dict(retime_report, source=[_back(v) for v in retime_report['source']],
+                           source_key=_back(retime_report['source_key']))
+    cut_report['report_frames'] = 'capture'
 if args.report:
     with open(args.report, 'w', encoding='utf-8') as f:
         json.dump({'schema': 'omoba.flowhmr-bake.v1', 'source': source_name, 'out': args.out, 'frames': frames, 'fps': FPS,
-                   'first': first, 'last': last, 'source_frames': total, 'ratio': ratio, 'subject_pelvis_m': subject_height,
+                   'first': _rep_first, 'last': _rep_last, 'source_frames': total, 'ratio': ratio, 'subject_pelvis_m': subject_height,
                    'facing_deg': degrees(facing), 'root_motion': args.root_motion, 'hands': hand_joints,
-                   'probe_frame': mid, 'probe_world_cm': probe, 'loop': loop_report, 'trim': trim_report, 'speed': speed_report, 'retime': retime_report,
-                   'smooth': smooth_report, 'start': start_report, 'settle': settle_report, 'ground': ground_report, 'face_weapon': weapon_report, 'face_turn': turn_report, 'face_ramp': ramp_report, 'face_strike': strike_report, **({'spine_upright': spine_upright_report} if spine_upright_report else {}),
+                   'probe_frame': mid, 'probe_world_cm': probe, 'loop': loop_report, 'trim': trim_report, 'speed': _rep_speed, 'retime': _rep_retime,
+                   'smooth': smooth_report, 'start': start_report, 'settle': settle_report, 'ground': ground_report, 'face_weapon': weapon_report, 'face_turn': turn_report, 'face_ramp': ramp_report, **({'cut': cut_report} if cut_report else {}), 'face_strike': strike_report, **({'spine_upright': spine_upright_report} if spine_upright_report else {}),
                    'qc': qc}, f, indent=1)
 print('OM_FLOWHMR wrote', args.out)

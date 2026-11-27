@@ -321,7 +321,7 @@ function steps.bake(name)
       end
     end
   end
-  for _,key in ipairs({'--face','--face-frame','--root-motion','--first','--last','--ratio','--loop-min','--loop-max','--blend','--hold','--trim-level','--hand','--speed','--settle','--smooth','--start-pose','--start-blend','--retime','--retime-windup','--retime-key','--face-turn','--face-strike','--face-ramp','--face-ramp-start','--face-ramp-share','--face-ramp-end','--face-ramp-from','--face-ramp-end-back'})do
+  for _,key in ipairs({'--face','--face-frame','--root-motion','--first','--last','--ratio','--loop-min','--loop-max','--blend','--hold','--trim-level','--hand','--speed','--settle','--smooth','--start-pose','--start-blend','--retime','--retime-windup','--retime-key','--cut','--face-turn','--face-strike','--face-ramp','--face-ramp-start','--face-ramp-share','--face-ramp-end','--face-ramp-from','--face-ramp-end-back'})do
     if options[key]then args[#args+1]=key;args[#args+1]=options[key]end
   end
   for _,flag in ipairs({'--loop','--trim','--ground','--face-weapon'})do if options[flag]then args[#args+1]=flag end end
@@ -337,6 +337,9 @@ function steps.bake(name)
   -- The spine leaned further back by clip (styles.SPINE_LEAN; flowhmr_to_library.py --spine-lean), off for any clip not listed.
   local lean_=(require('flowhmr_styles').SPINE_LEAN or{})[name]
   if lean_ then args[#args+1]='--spine-lean';args[#args+1]=table.concat(lean_,',')end
+  -- A still hold dropped from the middle by clip (styles.CUT 'A:B' capture seconds; flowhmr_to_library.py --cut, B 2026-11-25).
+  local cut_=(require('flowhmr_styles').CUT or{})[name]
+  if cut_ and not options['--cut']then args[#args+1]='--cut';args[#args+1]=cut_;print('flowhmr bake: --cut '..cut_..' (styles.CUT)')end
   -- The upper body's rest turned back to SMPL's (styles.SPINE_UPRIGHT clip prefixes; flowhmr_to_library.py --spine-upright,
   -- 駝背 B 2026-11-25): only the heroes listed, so a rebake of anyone else's clip stays as delivered.
   for _,pre in ipairs(require('flowhmr_styles').SPINE_UPRIGHT or{})do
