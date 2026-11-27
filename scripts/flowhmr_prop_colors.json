@@ -751,6 +751,8 @@
  "Fh_DateMasamune_IdleK#l": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
  "Fh_DateMasamune_IdleK2": {"shaft": [6, 22, 165, 255, 90, 255], "tip": [85, 98, 80, 255, 195, 255]},
  "Fh_DateMasamune_IdleK2#l": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_DateMasamune_Critical3KW": {"shaft": [6, 22, 165, 255, 90, 255], "tip": [85, 98, 80, 255, 195, 255]},
+ "Fh_DateMasamune_Critical3KW#l": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
  "Fh_DateMasamune_Idle6K": {"shaft": [6, 22, 165, 255, 90, 255], "tip": [85, 98, 80, 255, 195, 255]},
  "Fh_DateMasamune_Idle6K#l": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
  "Fh_DateMasamune_GunAttackGF": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
