@@ -1074,6 +1074,18 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
 - 巡檢裁定：身體檢查不全域拿掉左前臂；淺井 G 六支逐片例外，標「左前臂解錯（已知限制，巡檢 11-27）」（並排 --note、交付紀錄附格號），玉子目視確認左手沒離柄、沒穿模才放行。
 - 刃面滾轉抖動（Attack2G 37.3、Attack3G 32.9、Critical2G 29.9，上限 20）來自 edge reach：它在 smooth_faces 之後才轉刃面（141／232／110°），只做一次 5 格平均。smooth_faces 多跑幾次、SMOOTH_PASSES 都幾乎沒用；關掉 edge reach 抖動消失但刃面大量失敗。53dafbcd 起 styles.EDGE_REACH_SMOOTH 依片名設 {寬度, 次數}，三支用 {5,2}：9.0／8.3／11.8，武器逐格不變、wrist over 0。
 - AttackG 第 0～9、15 格存疑是刀舉出畫面頂端、追蹤抓不到，katana2h 目視和原片一致，列人工確認格。
+- 六支定案（玉子 11-27 目視放行；RK 是 30 fps 擷取格號，並排左欄「原片第 N 格」是 24 fps 影片格號，擷取＝影片×1.25）：
+
+| 片 | retime | RK | face-ramp-start | 備註 |
+|---|---|---|---|---|
+| Fh_AsaiNagamasa_AttackG | 1.2:0.45 | 73 | — | 滾轉二次差 21.5°（略超 20，逐格看不出刃面抖動，玉子放行） |
+| Fh_AsaiNagamasa_Attack2G | 1.2:0.45 | 61 | — | EDGE_REACH_UNWRAP_NEG（02fe3685） |
+| Fh_AsaiNagamasa_Attack3G | 1.2:0.45 | 88 | — | — |
+| Fh_AsaiNagamasa_CriticalG | 2.0:0.9 | 93 | 17.3（暫用舊 Idle 髖角，HBFF 量到新 IdleG 後登記 FACE_RAMP_START 重 bake） | 第 24 格身體不符（快速下砍手慢約 1 格）；刀尖人標 753f4e22 |
+| Fh_AsaiNagamasa_Critical2G | 2.0:0.9 | 109 | 17.3（同上） | 第 21 格身體不符（同上） |
+| Fh_AsaiNagamasa_Critical3G | 2.0:0.9 | 77 | 17.3（同上） | — |
+
+- 六支共同：兩段 bake（第二段 --face-frame＝impact+0.2 對回原片格、--face-strike r），起手 IdleG.npz@43、--start-blend 8、--smooth 1.0；styles CLOSE_ARMS 0.16、EDGE_REACH_SMOOTH {5,2}；逐片例外「左前臂解錯（已知限制，巡檢 11-27）」。RK 寫在正式 bake 命令列（STRIKE_FRAME 管不到 G 片名）。
 
 ### 雜賀孫市：左手照原片、指定放手格、Death 重拍，已進遊戲（2026-11-18 晚）
 - **左手握法**（巡檢 a2507a4d／omfue d45a4cb9）：
