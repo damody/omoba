@@ -234,7 +234,8 @@ M.START_BLEND={sasaki_kojiro={attack=false,critical_3=false,swallow_nest=false},
   kojima_sadaoki={ability_b27_mighty_strike=false,hit=false},murakami_yoshikiyo={attack=false,ability_b29_quake_axe=false,hit=false},
   saika_magoichi={attack=false,attack_2=false,attack_3=false,critical=false,critical_2=false,ability_b01_saika_corps=false},
   -- 2026-11-24 真田 Attack3 正式重 bake 補 --start-pose idle@130 --start-blend 8（玉子放行）：attack_3 不再列 false。
-  sanada_yukimura={critical_3=false},tamako={attack=false}}
+  -- 2026-11-27 真田 critical_3 換 Critical3G2（長槍組正式 bake 有 --start-pose idle@130 --start-blend 8）：舊候選的 false 拿掉。
+  tamako={attack=false}}
 -- Clips whose prop track fits the camera with physical bounds (flowhmr_prop_track.py --constrained-camera: 0.45-1.15 of the
 -- person's height above the floor). By clip, never for one already accepted (巡檢 2026-11-18: refitted so, 11 of 23 accepted
 -- clips' weapons moved past 3 degrees and 3 turned end over end). 本多 Attack3's unbounded camera stood 0.62 m under the
