@@ -420,7 +420,9 @@ M.CLOSE_ARMS={Fh_AsaiNagamasa_IdleG=0.16,Fh_AsaiNagamasa_Idle6G=0.16,Fh_AsaiNaga
 -- The two-handed katana's edge-reach turn smoothed wider, by clip ({box width, passes}; flowhmr_ue_retarget.py, default {5,1}).
 -- katana2h 2026-11-27：淺井 Attack2G／Attack3G／Critical2G 刃面滾轉二次差 37／33／30（上限 20）來自 edge reach 的 5 格平均；
 -- {5,2}（三角形）壓到 9.0／8.3／11.8，武器逐格不變、wrist over 0（{9,1} 19.8 且 Attack3G 多一格失敗）。
-M.EDGE_REACH_SMOOTH={Fh_AsaiNagamasa_Attack2G={5,2},Fh_AsaiNagamasa_Attack3G={5,2},Fh_AsaiNagamasa_Critical2G={5,2}}
+-- 另外三支 {5,2}：AttackG 20.26→15.32、CriticalG 14.59→7.01、Critical3G 18.21→8.29，武器逐格格數不變、最大差增 ≤1.6°，六支一致。
+M.EDGE_REACH_SMOOTH={Fh_AsaiNagamasa_Attack2G={5,2},Fh_AsaiNagamasa_Attack3G={5,2},Fh_AsaiNagamasa_Critical2G={5,2},
+  Fh_AsaiNagamasa_AttackG={5,2},Fh_AsaiNagamasa_CriticalG={5,2},Fh_AsaiNagamasa_Critical3G={5,2}}
 -- A still hold cut from the middle of the capture by clip ('A:B' capture seconds; flowhmr_to_library.py --cut, flowhmr_clip.lua
 -- passes it on when the command line has none). 玉子 2026-11-27：拉滿弓後的長停格；Attack2T a2_cut4 13/13 PASS（first 7、last 75、
 -- --retime 1.2:0.45 --retime-key 55 --face-strike l --face-frame 55），Attack3T a3_cut3_conf 13/13（--retime-key 55）。
