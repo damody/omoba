@@ -212,6 +212,13 @@ def _clip_flag(table, name):
 # 武器長度只記錄（使用者 2026-11-22「改成只判角度」，Grok 生成的原片）：flowhmr_styles.lua M.SIZE_RECORD_ONLY 列出的片，
 # 武器大小照量、寫進 summary.size，但不影響過關，也不進英雄的 size_pool；握點與其他判定照舊。
 SIZE_RECORD_ONLY = _clip_flag('SIZE_RECORD_ONLY', a.name)
+# 副手沒指定種類（--offhand 沒帶 --weapon-type，巡檢 2026-11-28）：英雄的 size_pool 和 GROUP_RATIO 是主武器的（伊達的刀 0.47／0.53
+# 拿去量左手燧發槍，CriticalKW#l 判短 21～31%），這把武器沒有自己的長度基準。長度只記錄、不判，也不寫進英雄的 pool。
+OFFHAND_NO_TYPE = bool(a.offhand and not a.weapon_type)
+if OFFHAND_NO_TYPE:
+    SIZE_RECORD_ONLY = True
+    print(f'warning: {a.name}#{a.offhand}: --offhand without --weapon-type, the second weapon has no size standard of its own; '
+          'its length is recorded only and the size pool is left untouched', flush=True)
 
 
 # 原片武器離手不比對 (弓 session 2026-11-18, 雜賀 Death: the gun on the floor from capture frame 67, the hero's hands let go
@@ -2696,7 +2703,7 @@ except (OSError, ValueError):
     _pool = {}
 # A clip re-shot or re-checked without a measurable length drops its old entry (火槍 session 2026-11-18: 雜賀 Cast's old
 # mirrored take, its ends read backwards, stayed in the pool after the re-shoot).
-if size['source_ratio'] is not None or OUT_NAME in _pool:
+if not OFFHAND_NO_TYPE and (size['source_ratio'] is not None or OUT_NAME in _pool):
     if size['source_ratio'] is not None and not SIZE_RECORD_ONLY:
         _pool[OUT_NAME] = {'source_ratio': size['source_ratio'], 'frames': size['frames'], 'judged_alone': size['size_pass'] is not None,
                          'frame_ratios': [round(x / SRC_HEAD, 3) for x in _lens]}
@@ -2802,6 +2809,8 @@ if SIZE_RECORD_ONLY:
     reasons[:] = [x for x in reasons if not x.startswith('武器大小不符') and not x.startswith('武器大小量不到')]
     size['record_only'] = True
     size['record_only_note'] = '武器長度只記錄、不判（使用者 2026-11-22「改成只判角度」，Grok 原片）；握點照判'
+    if OFFHAND_NO_TYPE:
+        size['record_only_note'] = '副手沒指定 --weapon-type，沒有這把武器自己的長度基準：長度只記錄、不判，不寫 size_pool（巡檢 2026-11-28）；握點照判'
 summary['size'] = size
 
 

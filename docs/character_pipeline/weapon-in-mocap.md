@@ -1709,7 +1709,7 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
 - **開啟方式**：片名列進 `scripts/flowhmr_styles.lua` 的 `OFFHAND`。沒列的片完全照舊（回歸：檢查器 197 支、重定向＋診斷 6 支，新舊輸出一致，4b579f05）。
 - **副手武器從哪來**：英雄武器 `both_hands=true` → 主武器鏡像到另一隻手（濃姬）；`sets.<set>.offhand=true` → 那個 set 的武器（伊達左槍）。兩種都有或都沒有就報錯。主手一律單手（長槍、火槍那種雙手握主武器不能搭副手）。
 - **顏色**：`flowhmr_prop_colors.json` 主手照舊用 `<片名>`，副手用 `<片名>#l`（或 `#r`）。**兩把武器一定要不同顏色**，也要避開紅藍手套、黃紫法向色帶；同色會互相搶線。
-- **輸出**：副手追蹤 `prop/<片名>#l.json`；重定向結果 `weapon_aim_2`；診斷 `diag_armed_2`；檢查 `flowhmr_weapon_check.py --offhand l`（伊達左槍再加 `--weapon-type matchlock`，尺寸池另放 `<英雄>.<種類>.json`），輸出 `<片名>#l_檢核.*`。
+- **輸出**：副手追蹤 `prop/<片名>#l.json`；重定向結果 `weapon_aim_2`；診斷 `diag_armed_2`；檢查 `flowhmr_weapon_check.py --offhand l`（副手是另一種有自己長度基準的武器時才加 `--weapon-type <種類>`，尺寸池另放 `<英雄>.<種類>.json`。伊達左手燧發槍不是 matchlock（那是 R 期間的長火繩槍，比例 0.52），檢查器也沒有手槍的長度基準，所以不加；沒帶 `--weapon-type` 時檢查器長度只記錄、不判，也不寫英雄的尺寸池，印一行 warning（巡檢 11-28）。之前沒帶時會拿主武器的尺寸池和組別值當基準，伊達左槍被刀的 0.47／0.53 判短 21～31%，還會把 `#l` 寫進刀的池），輸出 `<片名>#l_檢核.*`。
 - **過關**：兩隻手的武器檢查都過、身體檢查過，才算交付。
 - **匯入**：add-to-game 寫 `weapon_aim_2`，omfue 匯入指令對副手再套一次 OmWeaponAim（land 後生效）。
 - **未驗證**：端到端要等濃姬第一支兩把不同色的原片。
