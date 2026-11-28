@@ -57,6 +57,8 @@ ap.add_argument('--blend-hand', type=float, default=0.24, help='inside the start
 ap.add_argument('--min-pass', type=float, default=10 / 13, help='share of checked frames that must pass for the clip to pass (玉子的標準 10/13)')
 ap.add_argument('--soft-max', type=float, default=1 / 3, help='largest share of pass_view + picture-disagreed frames for the clip to pass (巡檢 2026-11-17); '
                 'also of those and the unsure frames together (巡檢 2026-11-18)')
+ap.add_argument('--glove-mismatch-max', type=float, default=0.2, help='largest share of judged frames whose gloves sit on the wrong wrists '
+                '(glove_side_mismatch_frames) for the clip to pass (巡檢 2026-11-29, 伊達 GunRunKW 31/40)')
 ap.add_argument('--arm-raise', type=float, default=20.0, help='the weapon arm raised (shoulder to wrist against straight down, degrees), game against source: '
                 'off by more than this fails the frame (弓 session 2026-11-18: by the arm, not head heights, for chibi proportions)')
 ap.add_argument('--body-facing', type=float, default=0.08, help='body pose: shoulder or hip width over height, game against source (0.25 square on, 0.08 side-on)')
@@ -3061,6 +3063,13 @@ summary['glove_side_unmeasured_frames'] = [r['clip_frame'] for r in rows if r.ge
 if summary['glove_side_mismatch_frames']:
     _manual.append(f"手套和人體左右對不上（第 {'、'.join(str(x) for x in summary['glove_side_mismatch_frames'])} 格：紅手套不在原片右腕、"
                    "或藍手套不在左腕）：持武器手不能用手套判，逐格目視哪隻手握；原片左右手戴反就改提示詞重拍")
+# 手套和人體左右對不上的格太多就判不過（巡檢 2026-11-29）：伊達 GunRunKW 原片 31/40 格紅藍手套戴反、刀槍左右對調，
+# 但武器角度只差 1.8° 以內，逐格角度看不出來。超過 --glove-mismatch-max（預設 20%，分母同通過率）就列進 clip_reasons。
+summary['glove_side_mismatch_share'] = round(len(summary['glove_side_mismatch_frames']) / _judged, 3)
+summary['glove_side_mismatch_max'] = a.glove_mismatch_max
+if summary['glove_side_mismatch_share'] > a.glove_mismatch_max + 1e-9:
+    reasons.append(f"手套和人體左右對不上 {len(summary['glove_side_mismatch_frames'])}/{_judged} 格，超過 {a.glove_mismatch_max:.0%}"
+                   f"（第 {'、'.join(str(x) for x in summary['glove_side_mismatch_frames'])} 格）：原片紅藍手套戴反或刀槍左右對調，改提示詞重拍")
 summary['end_on_unverified_frames'] = [r['clip_frame'] for r in rows if r['status'] == 'end_on_unverified']
 summary['interp_check_frames'] = [r['clip_frame'] for r in rows if r['status'] == 'interp_check']
 summary['interp_frames'] = sum(1 for r in rows if r.get('source_interp'))
