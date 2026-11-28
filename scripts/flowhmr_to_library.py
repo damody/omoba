@@ -111,6 +111,10 @@ parser.add_argument('--cut', default=None,
                     help="A:B capture seconds dropped from the middle (a still hold the video adds, e.g. a bow held full before "
                          "the release): only a nearly still span; the seam eased over 2 frames, the root carried on; frame numbers "
                          "given (--first, --last, --face-frame, --retime-key) stay the capture's (B 2026-11-25, 巡檢核准)")
+parser.add_argument('--arm-pose-l', default=None,
+                    help="NPZ@FRAME[:FOLLOW]: the left arm (collar, shoulder, elbow, wrist and the hand's fingers) held at that capture's pose "
+                         "every frame, local to the chest so it rides the upper body (B 2026-11-28, 巡檢: 伊達 borrows 淺井's two-handed "
+                         "clips one-handed, the left hand keeping its flintlock hanging as in his own idle)")
 parser.add_argument('--spine-upright', action='store_true',
                     help="turn the library spine, neck and head about the hips' left-right axis so SMPL's rest stands as upright "
                          "on the library as it does on SMPL (B 2026-11-25 hunch: A_TPose leans pelvis->Head +4.8 deg, SMPL rest -1.4)")
@@ -426,6 +430,40 @@ if args.start_pose and not loop_report:
     poses[:, :BODY] = q_to_aa(quats)
     start_report = {'pose': args.start_pose, 'frames': n, 'start_to_idle_deg_before': round(before, 2)}
     print(f'OM_FLOWHMR start from {args.start_pose} over {n} frames (was {before:.1f} deg off)')
+arm_pose_report = None
+if args.arm_pose_l:
+    # The left arm off another capture (伊達 IdleK2's hanging pistol hand, 巡檢 2026-11-28): SMPL-H's left collar (13),
+    # shoulder (16), elbow (18), wrist (20) and the left hand's fingers (22-36) take the donor frame's local turns on every
+    # frame; parented to the spine, the arm follows the chest. The clip's own left arm (a second hand on the hilt) is gone.
+    # NPZ@FRAME[:FOLLOW]: FOLLOW (0..1, default 0) keeps that share of the clip's own collar and shoulder swing about their
+    # average on top of the held pose, so the arm sways with the strike instead of hanging dead (巡檢 2026-11-28).
+    path_, _, at_ = args.arm_pose_l.rpartition('@')
+    at_, _, follow_ = at_.partition(':')
+    follow_ = float(follow_) if follow_ else 0.0
+    assert 0.0 <= follow_ <= 1.0, '--arm-pose-l: FOLLOW is 0..1'
+    donor_ = np.asarray(np.load(path_)['poses'], np.float64).reshape(-1, poses.shape[1], 3)
+    assert donor_.shape[1] == poses.shape[1], '--arm-pose-l: the donor has another joint count'
+    d_ = aa_to_q(donor_[int(at_), :BODY])
+    arm_ = [13, 16, 18, 20]
+    moved_ = float(q_angle(quats[first:last + 1][:, arm_], np.broadcast_to(d_[arm_], quats[first:last + 1][:, arm_].shape)).mean())
+    sway_ = None
+    if follow_ > 0:
+        sway_ = {}
+        for jn_ in (13, 16):
+            own_ = quats[:, jn_].copy()
+            own_ *= np.where(np.sum(own_ * own_[first], axis=-1, keepdims=True) < 0, -1.0, 1.0)
+            mean_ = own_[first:last + 1].mean(axis=0); mean_ /= np.linalg.norm(mean_)
+            dev_ = q_mul(np.broadcast_to(q_conj(mean_), own_.shape), own_)
+            quats[:, jn_] = q_mul(np.broadcast_to(d_[jn_], own_.shape), q_pow(dev_, follow_))
+            sway_[jn_] = round(float(q_angle(quats[first:last + 1, jn_], np.broadcast_to(d_[jn_], (last + 1 - first, 4))).max()), 2)
+        quats[:, [18, 20]] = d_[[18, 20]]
+    else:
+        quats[:, arm_] = d_[arm_]
+    poses[:, :BODY] = q_to_aa(quats)
+    poses[:, 22:37] = donor_[int(at_), 22:37]
+    arm_pose_report = {'pose': args.arm_pose_l, 'joints': arm_, 'fingers': [22, 36], 'mean_turn_deg': round(moved_, 2),
+                       'follow': follow_, **({'sway_max_deg': sway_} if sway_ else {})}
+    print(f'OM_FLOWHMR left arm from {args.arm_pose_l} ({moved_:.1f} deg off the clip own arm on average)')
 smooth_report = None
 if args.smooth > 0:
     # Jitter is frame-to-frame back-and-forth; a small Gaussian (sigma ~1 frame) removes it and keeps a blow's timing.
@@ -941,6 +979,6 @@ if args.report:
                    'first': _rep_first, 'last': _rep_last, 'source_frames': total, 'ratio': ratio, 'subject_pelvis_m': subject_height,
                    'facing_deg': degrees(facing), 'root_motion': args.root_motion, 'hands': hand_joints,
                    'probe_frame': mid, 'probe_world_cm': probe, 'loop': loop_report, 'trim': trim_report, 'speed': _rep_speed, 'retime': _rep_retime,
-                   'smooth': smooth_report, 'start': start_report, 'settle': settle_report, 'ground': ground_report, 'face_weapon': weapon_report, 'face_turn': turn_report, 'face_ramp': ramp_report, **({'cut': cut_report} if cut_report else {}), 'face_strike': strike_report, **({'spine_upright': spine_upright_report} if spine_upright_report else {}),
+                   'smooth': smooth_report, 'start': start_report, 'settle': settle_report, 'ground': ground_report, 'face_weapon': weapon_report, 'face_turn': turn_report, 'face_ramp': ramp_report, **({'cut': cut_report} if cut_report else {}), 'face_strike': strike_report, **({'spine_upright': spine_upright_report} if spine_upright_report else {}), **({'arm_pose_l': arm_pose_report} if arm_pose_report else {}),
                    'qc': qc}, f, indent=1)
 print('OM_FLOWHMR wrote', args.out)

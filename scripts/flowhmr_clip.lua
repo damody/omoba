@@ -348,6 +348,17 @@ function steps.bake(name)
   -- Each arm turned out at the shoulder by clip (styles.ARM_ABDUCT {left,right}; flowhmr_to_library.py --arm-abduct), off for any clip not listed.
   local abd_=(require('flowhmr_styles').ARM_ABDUCT or{})[name]
   if abd_ then args[#args+1]='--arm-abduct';args[#args+1]=table.concat(abd_,',')end
+  -- The left arm held at another capture's frame by clip (styles.ARM_POSE_L '<clip>@<frame>'; flowhmr_to_library.py
+  -- --arm-pose-l, B 2026-11-28, 巡檢: 伊達 borrows 淺井's two-handed clips one-handed), off for any clip not listed.
+  local armpose_=(require('flowhmr_styles').ARM_POSE_L or{})[name]
+  if armpose_ then
+    -- '<clip>@<frame>[:<follow>]': follow 0..1 keeps that share of the clip's own collar and shoulder swing (巡檢 2026-11-28).
+    local from_,at_=tostring(armpose_):match('^([%w_]+)@(%d+[:%d%.]*)$')
+    assert(from_,name..': styles.ARM_POSE_L wants <clip>@<frame>[:<follow>], got '..tostring(armpose_))
+    local npz_=p.join(FLOWHMR,'output',from_,'flowhmr_latest.npz')
+    assert(p.is_file(npz_),name..': styles.ARM_POSE_L: no capture '..npz_)
+    args[#args+1]='--arm-pose-l';args[#args+1]=npz_..'@'..at_;print('flowhmr bake: --arm-pose-l '..armpose_..' (styles.ARM_POSE_L)')
+  end
   run_blender('flowhmr_to_library.py',args,'bake '..name)
   assert(p.is_file(out),'bake wrote nothing');print('flowhmr bake: wrote '..out)
   return out
@@ -524,6 +535,21 @@ local function prop_aim(name,report,weapon,suffix)
     for i=1,report.frames do torso[i]=aim.torso[k];conf[i]=1.0 end
     print(('flowhmr prop track: %s takes %s frame %s, %.2f %.2f %.2f (torso right, up, forward)'):format(name,from,src,aim.torso[k][1],aim.torso[k][2],aim.torso[k][3]))
     return {torso=torso,conf=conf,kind=aim.kind}
+  end
+  -- The second weapon held still in another capture's hand by clip (styles.OFFHAND_AIM_FROM '<clip>@<frame>', B 2026-11-28,
+  -- 巡檢): the clip's own video has that hand on the hilt, so the donor's measured direction at that frame, every key.
+  local held_=suffix and(require('flowhmr_styles').OFFHAND_AIM_FROM or{})[name]
+  if held_ then
+    local from,src=tostring(held_):match('^([%w_]+)@(%d+)$')
+    assert(from,name..': styles.OFFHAND_AIM_FROM wants <clip>@<frame>, got '..tostring(held_))
+    local donor=j.read(p.join(BAKED_DIR,from..'.json'))
+    local aim=prop_aim(from,donor,weapon,suffix)
+    assert(aim,name..': styles.OFFHAND_AIM_FROM: no '..suffix..' track for '..from)
+    local k=math.max(1,math.min(#aim.torso,math.floor(tonumber(src)-(donor.first or 0)+0.5)+1))
+    local torso,conf,face={},{},aim.face and aim.face[k]and{}or nil
+    for i=1,report.frames do torso[i]=aim.torso[k];conf[i]=1.0;if face then face[i]=aim.face[k]end end
+    print(('flowhmr prop track: %s%s takes %s frame %s, %.2f %.2f %.2f (torso right, up, forward)'):format(name,suffix,from,src,aim.torso[k][1],aim.torso[k][2],aim.torso[k][3]))
+    return {torso=torso,conf=conf,kind=aim.kind,face=face}
   end
   local styles=require('flowhmr_styles')
   local class=styles.MESH_CLASS[weapon.mesh]

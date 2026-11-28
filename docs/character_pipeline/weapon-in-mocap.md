@@ -1718,6 +1718,30 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
 - **匯入**：add-to-game 寫 `weapon_aim_2`，omfue 匯入指令對副手再套一次 OmWeaponAim（land 後生效）。
 - **未驗證**：端到端要等濃姬第一支兩把不同色的原片。
 
+### 雙手原片借給刀槍雙持：左臂換姿勢、副手方向取固定格（2026-11-28，巡檢核准，B 實作；例外）
+
+伊達借淺井的雙手刀片時（hit、death、fire_blast、flame_trail_dash），原片左手握在刀柄上，沒有槍可以追蹤。直接改單手刀 retarget 也不行：katana2h 試淺井 AttackG `--one-hand`，13 格只過 3 格，身體不符 7 格。所以加了兩個逐片名單，**沒列的片完全照舊**。
+
+- **`styles.ARM_POSE_L['<片>']='<供體片>@<擷取格>[:<隨動>]'`**（bake，`flowhmr_to_library.py --arm-pose-l`）
+  - 左鎖骨、左肩、左肘、左腕和左手指（SMPL-H 13／16／18／20、22～36）每格都換成供體那一格的局部旋轉。伊達用 IdleK2，左手垂著握槍。
+  - 左臂掛在脊椎上，所以會跟著胸口轉。
+  - 隨動（0～1，預設 0）：保留原片鎖骨和肩相對平均姿勢的擺動乘上這個比例，揮刀時肩不會僵住。巡檢要求左臂不能像貼上去的死姿勢；肘和腕維持供體姿勢。
+  - 淺井 Attack 試跑帶 0.3：左臂平均改了 42.3°，鎖骨最多擺 9.1°，肩最多擺 11.4°。
+- **`styles.OFFHAND_AIM_FROM['<片>']='<供體片>@<擷取格>'`**（`flowhmr_clip.lua` 的 prop_aim）
+  - 副手（`OFFHAND`）武器方向和面向取供體 `<供體片>#l` 追蹤在那一格的值，每格都一樣。和 `ARM_POSE_L` 用同一格。
+- **例外理由**：這違反「武器方向從原片追蹤」的原則，因為原片那隻手握的是刀，自己的 `#l` 追蹤只會跟著刀走。左手槍在這些片裡只是垂著，取伊達自己 idle 原片量到的方向，比取刀的方向接近真實。
+  - 只限原片沒有副手武器的借用片。
+  - attack、critical_3、cast 這三個顯眼的攻擊槽先用 Grok 拍伊達自己的片，左手直接拿槍；Grok 片沒過才改用這套。
+- **檢查**：
+  - 身體檢查的左臂本來就不會和原片相符，要逐格目視：左手垂著、不碰刀、不穿模，揮刀時不僵硬。
+  - 副手 `#l` 檢查對的是固定方向，只能看有沒有穿模。
+- **回歸**：
+  - 名單外 4 支（伊達 IdleK2、佐佐木 Cast、本多 Attack、玉子 Attack）用 live 和新版各 bake 一次，FBX 8118 個節點的數值全同，只有 Blender 每次重產的物件 id 不同；報告 json 除輸出路徑外相同。
+  - 最終版（含隨動）IdleK2 再比一次，結果相同。
+  - 正向測試：淺井 Attack 掛到伊達（私人 styles 列進 OFFHAND，`ARM_POSE_L` 帶 `IdleK2@12:0.3`，`OFFHAND_AIM_FROM` 帶 `IdleK2@12`）。retarget 通過，左手槍方向取 IdleK2 第 12 格（軀幹座標 0.09, -0.99, 0.06，朝下）。diag 正面視角左臂垂在髖側，和舉刀的右手分開、不碰刀。側面視角左臂被身體擋住。
+  - diag 不畫副手槍，槍的實際位置要看實機截圖。
+  - 腳本與輸出放在 `target/flowhmr/land/b-placeholder/armpose/`。
+
 ### 遊戲端換片融入時間（omfue OmAnimatedUnitActor.cpp，純表現、不動判定）
 常數在 OmFistGrip.h：PoseBlendSeconds 0.1（預設）、AttackBlendSeconds 0.2、IdleVariantBlendSeconds 0.4。巡檢 11-28：只動融入、不動判定、只改這個檔的調整，B 可自行判斷，做完回報。
 

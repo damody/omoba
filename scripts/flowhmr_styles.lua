@@ -412,6 +412,15 @@ M.LEFT_BELOW={Fh_ShimazuYoshihiro_Idle10S2=true,Fh_ShimazuYoshihiro_Idle6S2=true
 -- 垂著的手槍「看得到」的門檻，逐片（flowhmr_prop_track.py --pistol-shown，預設 0.5×槍長比例；巡檢 2026-11-28）。伊達 Idle10K 左手燧發槍
 -- 量到 0.155～0.173，剛好卡在 0.160，只有 47.5% 的格過門檻、PISTOL_HANG 沒開，每格偏 9°；0.48 時 70% 觸發，#l 中位數 8.9→3.2°。
 M.PISTOL_SHOWN={Fh_DateMasamune_Idle10K=0.48}
+-- The left arm (collar, shoulder, elbow, wrist, fingers) held at another capture's frame, by clip: '<clip>@<capture frame>[:<follow>]'
+-- (follow 0..1: that share of the clip's own collar and shoulder swing kept; flowhmr_clip.lua bake → flowhmr_to_library.py
+-- --arm-pose-l; B 2026-11-28, 巡檢: 伊達 borrowing 淺井's two-handed clips one-handed, the left hand keeping the pistol
+-- hanging as in his own idle). Off for any clip not listed (docs/character_pipeline/weapon-in-mocap.md, the exception).
+M.ARM_POSE_L={}
+-- The second weapon's direction (styles.OFFHAND) taken from another capture's '#<hand>' track at one frame, every key, by
+-- clip: '<clip>@<capture frame>' (flowhmr_clip.lua prop_aim; B 2026-11-28, 巡檢): the clip's own video has that hand on the
+-- hilt, so its own track would follow the katana. Pair with ARM_POSE_L at the same frame.
+M.OFFHAND_AIM_FROM={}
 M.SPINE_UPRIGHT={'Fh_Tamako_','Fh_DateMasamune_','Fh_AsaiNagamasa_','Fh_SasakiKojiro_','Fh_HondaTadakatsu_','Fh_SanadaYukimura_','Fh_SaikaMagoichi_'}
 -- The spine leaned further back at the bake, by clip: degrees for spine_01, spine_02, spine_03 (neck and head with it),
 -- each the total from the pelvis (flowhmr_to_library.py --spine-lean). The library stands about 10 degrees forward of
