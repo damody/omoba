@@ -580,6 +580,15 @@ local function prop_aim(name,report,weapon,suffix)
   fresh=fresh and(kind~='gun'or not p.is_file(motion)or p.attributes(out).modification>=p.attributes(motion).modification)
   -- The camera fitted with physical bounds for the clips listed (styles.CAM_CONSTRAINED, 巡檢 2026-11-18).
   local constrained=require('flowhmr_styles').CAM_CONSTRAINED[name]==true
+  -- The camera refitted constrained where the free fit is no place to hold it, for the clips whose names start with a prefix
+  -- listed (styles.CAM_AUTO_CONSTRAIN, B 2026-11-28, 巡檢: 伊達 only) and not in CAM_AUTO_SKIP; never with CAM_LEVEL or
+  -- CAM_CONSTRAINED (their own camera rules stand). flowhmr_prop_track.py --auto-constrain-camera.
+  local auto_cam=false
+  do local st_=require('flowhmr_styles')
+    if not constrained and not((st_.CAM_LEVEL or{})[name])and not((st_.CAM_AUTO_SKIP or{})[name])then
+      for _,pre in ipairs(st_.CAM_AUTO_CONSTRAIN or{})do if name:sub(1,#pre)==pre then auto_cam=true break end end
+    end
+  end
   -- Its pitch held level for the clips listed (styles.CAM_LEVEL, B 2026-11-23); off for every other clip.
   local level=(require('flowhmr_styles').CAM_LEVEL or{})[name]==true
   -- An undrawn bow kept near the picture's plane for the clips listed (styles.BOW_IN_PLANE, 稻姬 CastB 2026-11-24).
@@ -594,7 +603,8 @@ local function prop_aim(name,report,weapon,suffix)
   local pistol_shown=kind=='gun'and(require('flowhmr_styles').PISTOL_SHOWN or{})[name]or nil
   if fresh then
     local old=j.read(out)
-    fresh=old.schema=='omoba.flowhmr-prop-track.v2'and old.kind==kind and old.grip_hand==hand and(old.camera_constrained==true)==constrained and(old.camera_level==true)==level
+    fresh=old.schema=='omoba.flowhmr-prop-track.v2'and old.kind==kind and old.grip_hand==hand and(old.camera_constrained==true and not(type(old.camera_auto)=='table'and old.camera_auto.refit==true))==constrained
+      and(old.camera_level==true)==level and(type(old.camera_auto)=='table')==auto_cam
       and(old.bow_in_plane==true)==in_plane
       and(old.bow_paint_chord==true)==paint_chord
       and(old.bow_tip_paint==true)==tip_paint
@@ -605,6 +615,7 @@ local function prop_aim(name,report,weapon,suffix)
     local args_={'-I',script,'--name',name,'--kind',kind,'--grip-hand',hand,'--out',out,'--overlay',p.join(prop_dir,key..'.png')}
     if suffix then args_[#args_+1]='--colors-key';args_[#args_+1]=key end
     if constrained then args_[#args_+1]='--constrained-camera'end
+    if auto_cam then args_[#args_+1]='--auto-constrain-camera'end
     if level then args_[#args_+1]='--level-camera'end
     if in_plane then args_[#args_+1]='--bow-in-plane'end
     if paint_chord then args_[#args_+1]='--bow-paint-chord'end

@@ -44,6 +44,10 @@ parser.add_argument('--colors-key', default=None,
                          "openspec per-hand-weapon-mocap)")
 parser.add_argument('--constrained-camera', action='store_true',
                     help="hold the fitted camera 0.45-1.15 of the person's height above the floor (flowhmr_styles.lua CAM_CONSTRAINED)")
+parser.add_argument('--auto-constrain-camera', action='store_true',
+                    help="fit the camera free first; where that fit is no place a person could hold it (its height outside "
+                         "0.45-1.15 of the person's height above the floor, or its pitch beyond 25 degrees either way), fit it "
+                         "again as --constrained-camera (flowhmr_styles.lua CAM_AUTO_CONSTRAIN, by clip prefix; B 2026-11-28)")
 parser.add_argument('--level-camera', action='store_true',
                     help="hold the fitted camera's pitch within 2 degrees of level (flowhmr_styles.lua CAM_LEVEL: a Grok clip is "
                          "shot level at waist height)")
@@ -150,6 +154,25 @@ def fit_camera():
 
 
 CAM, CAM_RMS = fit_camera()
+# --auto-constrain-camera (flowhmr_styles.lua CAM_AUTO_CONSTRAIN, B 2026-11-28, 巡檢: 伊達 Attack2KW5 fitted 39.7 degrees up
+# from 1.18 m under the floor; the blade raised toward the lens took its depth from that camera and the game's sat 16-70
+# degrees off for 10 frames, every frame within 4.1 once constrained): the free fit stands where a person could hold the
+# camera (CAM_CONSTRAINED's 0.45-1.15 of the height above the floor) and pitches it no more than 25 degrees; otherwise the
+# constrained fit. A fit within both is kept as it was.
+CAM_AUTO = None
+if args.auto_constrain_camera and not args.constrained_camera:
+    _floor = float(np.percentile(np.minimum(J[:, 7, 1], J[:, 8, 1]), 5))
+    _stature = (float(np.percentile(J[:, 15, 1], 95)) - _floor) / 0.92
+    _h = (float(CAM[3]) - _floor) / _stature
+    _p = math.degrees(float(CAM[1]))
+    _bad = [w for w, b in (('height', not 0.45 <= _h <= 1.15), ('pitch', abs(_p) > 25.0)) if b]
+    CAM_AUTO = {'free_camera': [round(float(c), 4) for c in CAM], 'free_height_of_stature': round(_h, 3),
+                'free_pitch_deg': round(_p, 2), 'refit': bool(_bad), **({'why': _bad} if _bad else {})}
+    if _bad:
+        args.constrained_camera = True
+        CAM, CAM_RMS = fit_camera()
+    print(f'OM_PROP {args.name}: camera free fit {_h:.2f} of the height up, pitch {_p:+.1f} deg'
+          + (f' ({", ".join(_bad)} out of bounds): refitted constrained, pitch {math.degrees(float(CAM[1])):+.1f} deg' if _bad else ': kept'))
 
 
 # --- the prop's image line
@@ -2536,6 +2559,7 @@ if args.kind == 'gun':
 json.dump({'schema': 'omoba.flowhmr-prop-track.v2', 'name': args.name, 'kind': args.kind, 'frames': N,
            'grip_hand': args.grip_hand, 'camera': [round(float(c), 4) for c in CAM], 'camera_box_rms_px': round(CAM_RMS, 1),
            'camera_constrained': bool(args.constrained_camera), 'camera_level': bool(args.level_camera),
+           **({'camera_auto': CAM_AUTO} if CAM_AUTO is not None else {}),
            **({'pistol_shown': args.pistol_shown} if args.pistol_shown is not None else {}),
            **({'bow_in_plane': True} if args.bow_in_plane else {}),
            **({'bow_paint_chord': True} if args.bow_paint_chord else {}),

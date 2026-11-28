@@ -342,6 +342,11 @@ M.FACE_RAMP_START={
   Fh_YamagataMasakage_Critical3T3={start=-0.7},
   Fh_YamagataMasakage_CriticalT2={start=-0.7},
 }
+-- 擬合的相機不合理（高度不在身高 0.45～1.15 倍、或俯仰超過 ±25°）就改用限制高度重擬合，片名前綴（B 2026-11-28，巡檢：先只對伊達）。
+-- CAM_AUTO_SKIP：回歸變差、不套用的片。CAM_LEVEL／CAM_CONSTRAINED 上的片不受影響。
+M.CAM_AUTO_CONSTRAIN={'Fh_DateMasamune_'}
+-- 2026-11-29 回歸（主刀、#l、body，新舊同 bake）：變差超過 1° 或 #l 從過變不過的 4 支不套用。
+M.CAM_AUTO_SKIP={Fh_DateMasamune_AttackKW2=true,Fh_DateMasamune_CastKW3=true,Fh_DateMasamune_CriticalKW=true,Fh_DateMasamune_Idle10K=true}
 M.CAM_LEVEL={Fh_DateMasamune_IdleK2=true,Fh_DateMasamune_Idle6KW2=true,Fh_DateMasamune_Idle6K=true,Fh_KojimaSadaoki_Idle10K2=true,Fh_KojimaSadaoki_IdleK=true,Fh_MurakamiYoshikiyo_Idle10K=true}
 -- 每隻手一把武器（openspec per-hand-weapon-mocap，巡檢 2026-11-24 濃姬雙槍、伊達刀槍）：列在這裡的片，另一隻手的武器
 -- （英雄武器 both_hands 的鏡像，或 offhand=true 的 set 武器）另外追蹤（顏色 key <片名>#l／#r）、重定向（weapon_aim_2）、
