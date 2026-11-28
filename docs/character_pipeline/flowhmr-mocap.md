@@ -491,6 +491,11 @@ FBX 匯出不是決定性的：同一份動作、同樣參數 bake 兩次，檔�
     - 現在 `--deliver` 的片，retarget json 比 baked fbx 或 json 舊時直接報錯，訊息印出兩邊的路徑和時間。確定要交付這份 retarget 時，用 `--allow-stale-rt Fh_A[,Fh_B]` 逐片放行，放行會印進 log。
     - 只比 mtime，所以只檢查 `--deliver` 的片：cp -p 會保留舊時間，git checkout 會把時間改成現在，佔位片本來就不讀 json。只改 styles、baked 沒變時抓不到。輸入指紋版（retarget json 記下 baked sha 和該片的 styles 項）記在 B-todo，暫不做。
     - 11-24 掃描結果：445 份裡有 34 份比 baked 舊，清單在共用筆記 B-stale-retarget-scan.txt。借用 Fh_AsaiNagamasa_Idle 的英雄，如果要交付，要附新舊並排和 HBFF facing：共用 baked 是 11-18 重 bake 的，遊戲現行版是 11-16。
+  - **同一位英雄的新片要在同一次 `--deliver` 一起匯入，不要分批**（巡檢 2026-11-29，katana2h 伊達 DeathKW／RunKW）：
+    - 起因：DeathKW 先單獨匯入，還沒 commit，接著跑 RunKW 的 add-to-game。DeathKW 已在英雄資料夾裡，所以列進 `--clips`，但不在 `--deliver`，於是被當成佔位片重存，不帶 weapon_aim；log 印「not delivered: placeholder without grip data」。它是未追蹤檔，又在開跑前就有改動，被判定為「changed before this run: not ours」，沒有放回。lhcmp 量到 hand_r 差 15～52°、hand_l 差 20～34°，位置差只有 0.004 cm，所以只有手腕旋轉看得出來。
+    - 規則：同一位英雄有兩支以上還沒 commit 的新片時，一次 `--deliver A,B` 匯入；要分批就先 commit 前一支再跑下一支（已 commit 的片會被 git 放回）。
+    - 匯入後一律跑 lhcmp，並查 log 有沒有「not delivered: placeholder」指到自己還沒 commit 的新片。
+    - 處理：改成同一次 `--deliver Fh_DateMasamune_DeathKW,Fh_DateMasamune_RunKW` 重匯，lhcmp 兩支都過（≤0.004 cm、≤0.02°），omfue c50f6e4b。
 
 ## 7. 已知限制
 
