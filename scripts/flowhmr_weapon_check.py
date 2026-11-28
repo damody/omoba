@@ -212,6 +212,16 @@ def _clip_flag(table, name):
 # 武器長度只記錄（使用者 2026-11-22「改成只判角度」，Grok 生成的原片）：flowhmr_styles.lua M.SIZE_RECORD_ONLY 列出的片，
 # 武器大小照量、寫進 summary.size，但不影響過關，也不進英雄的 size_pool；握點與其他判定照舊。
 SIZE_RECORD_ONLY = _clip_flag('SIZE_RECORD_ONLY', a.name)
+# 左臂改姿勢的片（flowhmr_styles.lua M.ARM_POSE_L，B 2026-11-28 巡檢）：左臂（上臂、前臂、手肘）換成別支片的姿勢，本來就不跟原片，
+# 身體比對不判左臂、記在 body_arm_pose_skipped，報告標「左臂改姿勢、需目視」；原片雙手握柄，左手刻意離柄，「雙手段左手沒握柄」也不判。
+# 其他部位照原門檻。名單外的片照舊。
+def _clip_listed(table, name):
+    txt = '\n'.join(l_.split('--', 1)[0] for l_ in STYLES_TEXT.splitlines())
+    m = re.search(r'M\.' + re.escape(table) + r'\s*=\s*\{([^}]*)\}', txt)
+    return bool(m and re.search(r'(?<![A-Za-z0-9_])' + re.escape(name) + r'\s*=', m.group(1)))
+
+
+ARM_POSE_L = _clip_listed('ARM_POSE_L', a.name)
 # 副手沒指定種類（--offhand 沒帶 --weapon-type，巡檢 2026-11-28）：英雄的 size_pool 和 GROUP_RATIO 是主武器的（伊達的刀 0.47／0.53
 # 拿去量左手燧發槍，CriticalKW#l 判短 21～31%），這把武器沒有自己的長度基準。長度只記錄、不判，也不寫進英雄的 pool。
 OFFHAND_NO_TYPE = bool(a.offhand and not a.weapon_type)
@@ -2267,6 +2277,8 @@ for l_, i0_, i1_ in _hs_merged:
     if l_ == 'both':
         _both_.update(range(i0_, i1_ + 1))
 _lf_ = [i_ in _both_ and rows[i_]['left_hilt_off'] is not None and rows[i_]['left_hilt_off'] > a.left_hilt for i_ in range(len(rows))]
+if ARM_POSE_L:
+    _lf_ = [False] * len(rows)
 for i_, r_ in enumerate(rows):
     r_['left_off_hilt'] = bool(_lf_[i_] and any(0 <= j_ < len(rows) and _lf_[j_] for j_ in (i_ - 1, i_ + 1)))
     if r_['left_off_hilt']:
@@ -2568,6 +2580,9 @@ for r_ in rows:
         if _unm:
             r_['body_unmeasured'] = _unm
             r_['body_over'] = [nm_ for nm_ in r_['body_over'] if nm_ not in _unm]
+        if ARM_POSE_L:
+            r_['body_arm_pose_skipped'] = ['upperarm_l', 'forearm_l', 'elbow_l']
+            r_['body_over'] = [nm_ for nm_ in r_['body_over'] if nm_ not in r_['body_arm_pose_skipped']]
         r_['body_bad'] = bool(k_ >= BLEND_OUT and r_['body_over'])
 fails = [r for r in rows if r['status'] == 'fail']
 unsure = [r for r in rows if r['status'] in ('ambiguous', 'partial', 'view_sensitive', 'no_source_line', 'interp_check', 'end_on_unverified', 'blend_check', 'glove_check')]
@@ -2956,6 +2971,8 @@ summary['body_release_after'] = RELEASE_AFTER
 summary['body_full_px'] = {nm_: [round(_full[0, nm_], 1), round(_full[1, nm_], 1)] for nm_ in BODY_SEGS} if _pic else None
 summary['body_torso_px'] = [round(max(_torso.get(0) or [0.0]), 1), round(max(_torso.get(1) or [0.0]), 1)] if _pic else None
 summary['body_release_skipped_frames'] = [r['clip_frame'] for r in rows if r.get('body_release_skipped')]
+if ARM_POSE_L:
+    summary['body_arm_pose_skipped'] = ['upperarm_l', 'forearm_l', 'elbow_l']
 summary['body_limits'] = {'facing': a.body_facing, 'hands': a.body_hands, 'stride': a.body_stride, 'angle_deg': a.body_angle, 'angles_min': a.body_angles_min, 'limb_plane': a.body_plane, 'limb_picture': a.body_pic, 'elbow_picture_deg': a.body_elbow, 'judged_by': 'limb_picture+elbow_picture'}
 if _bb_run:
     reasons.append(f"身體姿勢不符：連續的檢查格 {_bb_run}（原片 2D 關節對遊戲畫面，四肢或肩、髖線的方向，或手肘彎曲角度超過門檻），武器對了動作不對")
@@ -2964,6 +2981,8 @@ if summary['body_release_skipped_frames']:
 # What the numbers did not judge and a human must look at frame by frame (巡檢 2026-11-18): the acceptance still asks for
 # them, so a clip that passes here is not done until they are seen.
 _manual = []
+if ARM_POSE_L:
+    _manual.append('左臂改姿勢、需目視（flowhmr_styles.lua ARM_POSE_L）：左上臂、前臂、手肘和「雙手段左手握柄」不比對原片；逐格確認左手垂著、不碰刀、不穿模，揮刀時不僵硬')
 if SKIP:
     summary['skipped_frames'] = sorted(k for k in keys if k in SKIP)
     _manual.append(f"第 {a.skip_frames} 格是融入英雄 idle 的混合段，不判（巡檢 2026-11-23）：目視確認開頭、結尾順接 idle")
