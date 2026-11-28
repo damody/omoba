@@ -496,6 +496,13 @@ FBX 匯出不是決定性的：同一份動作、同樣參數 bake 兩次，檔�
     - 規則：同一位英雄有兩支以上還沒 commit 的新片時，一次 `--deliver A,B` 匯入；要分批就先 commit 前一支再跑下一支（已 commit 的片會被 git 放回）。
     - 匯入後一律跑 lhcmp，並查 log 有沒有「not delivered: placeholder」指到自己還沒 commit 的新片。
     - 處理：改成同一次 `--deliver Fh_DateMasamune_DeathKW,Fh_DateMasamune_RunKW` 重匯，lhcmp 兩支都過（≤0.004 cm、≤0.02°），omfue c50f6e4b。
+  - **移動片的步速只算著地格**（巡檢 2026-11-29，katana2h 伊達 RunKW）：
+    - 遊戲依「move 片步速」決定播放倍率（OmAnimatedUnitActor UpdateNativeMoveRate：倍率＝地面速度÷步速，0.7～2.5）。舊算法把每格「較低那隻腳」都當成著地，累計它的水平後滑。
+    - 跑步片大部分時間兩腳都在空中（RunKW 4 秒循環裡約 90／120 格），騰空格的較低那隻腳往後擺得慢，步速被低估、倍率偏高。A jb15 用腳骨世界座標量到支撐腳每格往後滑約腳長 8%（判準 ≤5%）。
+    - 改法：只算較低那隻腳在「片內最低腳高＋3 cm」以內、且前後兩格同一隻腳的格。RunKW 離線（formal diag 骨架）：舊算法 163 cm/s，只算著地格 204～206 cm/s，倍率約 1.85 → 1.48。
+    - 範圍：只在逐英雄欄位 `move_stride_presample`（目前只有伊達）開時生效：片子第一次跑時從動畫資料取樣，取樣值決定倍率，邊播邊量的只印 log（`Om run rate … sampled …`）。其他英雄和小兵維持舊算法、跑滿一輪前 1 倍播放；要不要擴到全部列在伊達清單的待使用者決定。
+    - 量測用 OM_ANIM_TRACE 的 `move_feet` 行（兩腳骨世界座標、實際倍率）；遊戲骨架只有 foot（腳踝）骨，沒有 toe／ball，蹬地時腳踝會繞腳尖轉，所以滑步判定只看 Z 在最低點 +3 cm 以內的格。
+    - 選移動片時以遊戲算法量的步速為準（B 的 `stride_diag.py` 是舊算法），跑步機片的步速由履帶速度決定，提示詞要求「大步幅」不會改變它（伊達 RunKW2：步幅 1.18 腿長對 1.14，步速 164 對 163 cm/s）。
 
 ## 7. 已知限制
 
