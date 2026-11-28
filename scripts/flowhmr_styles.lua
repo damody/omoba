@@ -421,6 +421,11 @@ M.ARM_POSE_L={}
 -- clip: '<clip>@<capture frame>' (flowhmr_clip.lua prop_aim; B 2026-11-28, 巡檢): the clip's own video has that hand on the
 -- hilt, so its own track would follow the katana. Pair with ARM_POSE_L at the same frame.
 M.OFFHAND_AIM_FROM={}
+-- A katana's edge left to the hand by clip (flowhmr_clip.lua prop_aim; B 2026-11-28, 巡檢 only 伊達 for now): with no painted
+-- edge bands the tracker guesses the edge (pointing down, leaning with the sweep) and the aim turned the hand 68-75 degrees
+-- about the blade to it, every key's wrist at its 70-degree limit (使用者「手是歪的」). Listed clips keep FlowHMR's own turn
+-- of the hand about the blade, banded frames excepted (docs/character_pipeline/weapon-in-mocap.md).
+M.FACE_FROM_HAND={Fh_DateMasamune_IdleK2=true,Fh_DateMasamune_Idle6KW2=true,Fh_DateMasamune_Idle10K=true,Fh_DateMasamune_CriticalKW=true,Fh_DateMasamune_Critical2KW=true,Fh_DateMasamune_Attack2KW2=true,Fh_DateMasamune_Attack3KW2=true,Fh_DateMasamune_AttackKW2=true,Fh_DateMasamune_Critical3KW4=true,Fh_DateMasamune_CastKW3=true,Fh_DateMasamune_AttackKW3=true,Fh_DateMasamune_Critical3KW5=true}
 M.SPINE_UPRIGHT={'Fh_Tamako_','Fh_DateMasamune_','Fh_AsaiNagamasa_','Fh_SasakiKojiro_','Fh_HondaTadakatsu_','Fh_SanadaYukimura_','Fh_SaikaMagoichi_'}
 -- The spine leaned further back at the bake, by clip: degrees for spine_01, spine_02, spine_03 (neck and head with it),
 -- each the total from the pelvis (flowhmr_to_library.py --spine-lean). The library stands about 10 degrees forward of

@@ -1742,6 +1742,42 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
   - diag 不畫副手槍，槍的實際位置要看實機截圖。
   - 腳本與輸出放在 `target/flowhmr/land/b-placeholder/armpose/`。
 
+### 刃向沒畫就跟手：伊達手腕卡在 70°（2026-11-28，katana2h 量測、B 查因、巡檢決定只限伊達）
+
+使用者回報「手是歪的」。katana2h 量伊達自有片，發現手腕每一格都剛好卡在 70° 上限（`WRIST_BEND_MAX_DEG`）。
+
+- **量法**：retarget 的 `weapon_aim` 新增只寫報告的欄位，輸出不變：
+  - `wrist_need_deg`：每格在不設上限時手腕需要的彎曲和扭轉。
+  - `wrist_left_deg`：分攤之後手腕剩下的量。
+  - `wrist_need_local`：手相對前臂的旋轉。
+  - `hand_rest`、`grip_axis_hand`、`forearm_axis`：離線試算握法用。
+- **數字**：伊達自有 7 支（IdleK2、Idle6KW2、Idle10K、CriticalKW、Critical2KW、Attack2KW2、Attack3KW2）不設上限時，彎曲中位數 86～93°，99% 的格超過 70°。佐佐木 AttackM 也一樣，是 99°。
+- **根因**：伊達原片的刀沒畫刃的色帶，`flowhmr_prop_track.py` 的刃向是猜的：先假設朝下，再依揮動方向微調。retarget 和遊戲的 OmWeaponAim 照這個猜測把手繞刀轉了 68～75°（`roll_deg` 中位數），手腕就被扭到上限，多出的角度再推給肘和肩。
+- **不改握法**：只在拳頭裡轉刀（刀柄仍穿過拳眼）也能把 idle 降到約 19°，但那等於刃相對拳頭轉 80～90°，變成「手順了、刃朝側面」，所以不用這個做法。
+- **改法**：`flowhmr_styles.lua` 新增 `M.FACE_FROM_HAND`（`flowhmr_clip.lua` prop_aim 讀它）。
+  - 列入的刀片，沒有刃色帶的格不傳追蹤器猜的刃向，改傳 `face_from_hand`。
+  - `flowhmr_ue_retarget.py` weapon_aim 收到後，以手自己繞刀的刃向（FlowHMR 的手只轉刀軸後的刃側）為目標，再走原本的刃向路徑規劃和平滑。
+  - 不套「刀尖速度推刃向」的翻轉濾波（smooth_faces）。那道濾波把 CriticalKW 結尾手自己轉的 160° 當成翻轉擋住，手腕又折到 160°。
+  - 寫出的 face 讓遊戲的 OmWeaponAim 照著轉，不用改 C++、不用 land。
+  - 有色帶的格照舊。
+  - 第一版直接不傳刃向，手照 FlowHMR 原樣，但 CriticalKW 第 26 格刃面滾轉二次差 26.6°，超過上限 20°，所以改成現在這版。
+  - 名單只有伊達：自有 7 支，加上 AttackKW2、Critical3KW4、CastKW3、AttackKW3、Critical3KW5。之後用左臂工具做的衍生片也要列入。
+  - 佐佐木等其他刀英雄同樣中招，記成待辦，等使用者開放。
+- **結果**（diag 和逐格檢查，改前取 katana2h 正式版）：
+  - IdleK2：手腕需求中位數 86°→36°，最大 39°；檢查 38/38 通過。
+  - CriticalKW：檢查 17/21→19/21 通過。身體不符 8 格→0，失敗格 3→0，刃面滾轉二次差在上限內。
+    - 手腕需求中位數 93°→74°。第 25～45、50～60 格仍超過 70°，由肘和肩分攤。
+    - 近拍：改前第 26、50、56、60 格是折腕、手臂縮在胸前；改後手和前臂成一直線，刀身弧度凸側朝下（刃朝下）。
+    - 對照圖：`target/flowhmr/land/b-placeholder/facefree/ckw_v4_zoom.jpg`，上中下依序是改前、第一版、現行版。
+  - Attack2KW2：手腕需求中位數 90°→27°，第 2～10 格（舉刀段）仍超過 70°。檢查 14/15，原本就有的「視角段 15～24」問題不變。
+  - 其餘自有片（Idle6KW2、Idle10K、Critical2KW、Attack3KW2）在第一版量過，中位數降到 27～50°，正式重跑時再核。
+- **驗收**（巡檢 11-28）：
+  - 刃面滾轉跳動 ≤20°。
+  - 砍下去時刃大致朝前或朝下，不能刀背砍人。
+  - 手看起來是自然握刀。手順了但刃朝側面的，不算過。
+  - 攻擊片仍超過 70° 的格由肘和肩分攤，實機近拍要確認手看起來不折，列進清單逐格看。
+- **回歸**：名單外的佐佐木 AttackM 用新版 clip.lua 加新版 retarget，json 和改前除了 UE 資產路徑以外完全相同。報告欄位版的 retarget 也拿佐佐木 AttackM、伊達 CriticalKW 和 live 比過，除新欄位和資產路徑外相同。腳本與輸出在 `target/flowhmr/land/b-placeholder/{wristneed,facefree}/`。
+
 ### 遊戲端換片融入時間（omfue OmAnimatedUnitActor.cpp，純表現、不動判定）
 常數在 OmFistGrip.h：PoseBlendSeconds 0.1（預設）、AttackBlendSeconds 0.2、IdleVariantBlendSeconds 0.4。巡檢 11-28：只動融入、不動判定、只改這個檔的調整，B 可自行判斷，做完回報。
 

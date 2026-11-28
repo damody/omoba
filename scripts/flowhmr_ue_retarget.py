@@ -1857,10 +1857,14 @@ def weapon_aim(anim, spec, aim, key='weapon_aim'):
     # A bow's string side: measured on the mesh where it can be (mesh_string_side); otherwise the mesh's Z (its bend) one
     # way or the other, the way the clip's poses already lean.
     side_axis, side_from = None, None
+    face_from_hand = False
     if aim.get('kind') == 'blade':
         # A katana's edge (使用者 2026-11-17「記住武士刀是有正面反面的」): its mesh's edge side (EDGE_AXIS). A blade mesh
         # not in that table keeps its roll: a vote could put the back where the edge is for a whole clip.
-        side_axis = EDGE_AXIS.get(spec.get('mesh')) if any(r['face'] for r in rows) else None
+        # A clip whose edge is left to the hand (styles.FACE_FROM_HAND -> aim face_from_hand, B 2026-11-28, 巡檢; 伊達): the
+        # mesh's edge side all the same, its target the hand's own edge (below, after the axis-only turn).
+        face_from_hand = bool(aim.get('face_from_hand')) and spec.get('mesh') in EDGE_AXIS
+        side_axis = EDGE_AXIS.get(spec.get('mesh')) if (any(r['face'] for r in rows) or face_from_hand) else None
         side_from = 'mesh' if side_axis else None
         if not side_axis:
             for r in rows:
@@ -1874,6 +1878,7 @@ def weapon_aim(anim, spec, aim, key='weapon_aim'):
     pos, rot, scl, turns, lines = [], [], [], [], []
     fpos, frot, fscl, wrist, face_shift = [], [], [], [], {}
     twist_state = {}
+    need_rows_, need_local_rows_ = [], []
     # The upper arm keeps the elbow where it was (the game's OmWeaponAim the same).
     keep_arm = bool(share)
     # Before the share, the arm round the shoulder-wrist line (wrist_swivel; the game's OmWeaponAim bWristSwivel): by hero
@@ -1900,6 +1905,21 @@ def weapon_aim(anim, spec, aim, key='weapon_aim'):
         r['torso'] = [round(v_dot(w_, c), 5) for c in r['frame']]
     smooth_dev = [math.degrees(math.acos(max(-1.0, min(1.0, v_dot(v_norm(a_), r['want']))))) for a_, r in zip(raw_want, rows)]
     q_ax = [q_mul(q_between(v_mul(axis(r['q']), sign), r['want']), r['q']) for r in rows]
+    # The edge the hand already shows where the video's was not measured (face_from_hand): FlowHMR's own turn of the hand
+    # about the blade, made square to the axis; the smoothing and the wrist-aware path below then run on it as on a
+    # measured edge (伊達 CriticalKW without it: the hand's own roll shook 26.6 degrees a frame, key 26), and the game's
+    # OmWeaponAim follows the face written out. A key with a measured edge (painted bands) keeps it.
+    if face_from_hand and side_axis:
+        side_h_ = q_rot(grip_q, side_axis)
+        for k_, r_ in enumerate(rows):
+            if r_['face']:
+                continue
+            a_ = r_['want']
+            c_ = q_rot(q_ax[k_], side_h_)
+            c_ = v_sub(c_, v_mul(a_, v_dot(c_, a_)))
+            if v_len(c_) > 1e-6:
+                r_['face'] = v_norm(c_)
+                r_['face_torso'] = [round(v_dot(r_['face'], c), 5) for c in r_['frame']]
     # 2) The roll about the axis (a katana's edge, a bow's string side), from the hand's axis-only turn. Chosen for the
     # whole clip at once rather than key by key (佐佐木 Attack 2026-11-18: the edge jumped 45-127 degrees between keys):
     # near the measured side, little change from key to key, and never a roll the wrist cannot take (WRIST_MOVE_MAX,
@@ -1909,7 +1929,10 @@ def weapon_aim(anim, spec, aim, key='weapon_aim'):
     roll_seam_closed = None
     side_off = []
     if side_axis and any(r['face'] for r in rows):
-        if spec.get('mesh') in EDGE_AXIS:
+        # face_from_hand: the hand's own edge turns with the hand, not flipping like an edge read off the tip's speed; the
+        # filter below took 伊達 CriticalKW's 160-degree turn at the end (keys 44-60) for flips and held it back, the wrist
+        # bent 160 degrees to that. The path below still smooths it.
+        if spec.get('mesh') in EDGE_AXIS and not face_from_hand:
             # A katana's measured edge, filtered like two_hand_fix's (smooth_faces) before the roll is read off it: the
             # edge read off the tip's speed flips where a cut turns (katana 2026-11-18, 佐佐木 Critical3 126 degrees in
             # one key, Hit, SwallowNest).
@@ -2066,6 +2089,13 @@ def weapon_aim(anim, spec, aim, key='weapon_aim'):
             r['face_torso'] = [round(v_dot(f_, c), 5) for c in r['frame']]
     for key_, r in enumerate(rows):
         q = q_mul(q_axis(r['want'], math.radians(roll[key_])), q_ax[key_]) if roll[key_] else q_ax[key_]
+        # The wrist's bend and twist this key would take with no limit, on the clip's own forearm (report only, B 2026-11-28,
+        # katana2h: every key of 伊達's and 佐佐木's clips left at WRIST_BEND_MAX_DEG): with 'wrist_need_local' (the hand's
+        # turn in the forearm's frame) and 'hand_rest', a grip's tilt can be tried offline against the bend it would need.
+        need_local_ = q_mul(q_inv(r['pq']), q)
+        _, need_t_, _, need_s_ = twist_swing(q_mul(need_local_, q_inv(hand_rest)), v_norm(r['lp']))
+        need_rows_.append((round(math.degrees(need_s_), 1), round(math.degrees(need_t_), 1)))
+        need_local_rows_.append([round(c, 6) for c in need_local_])
         turns.append(math.degrees(2 * math.acos(min(1.0, abs(sum(a * b for a, b in zip(q, r['q'])))))))
         lines.append([round(c, 5) for c in r['want']])
         pq = r['pq']
@@ -2142,6 +2172,7 @@ def weapon_aim(anim, spec, aim, key='weapon_aim'):
             if v_len(cur) > 1e-4 and v_len(tgt) > 1e-4:
                 side_errs.append(round(math.degrees(math.acos(max(-1.0, min(1.0, v_dot(v_norm(cur), v_norm(tgt)))))), 2))
     result[key] = {'bone': bone, 'keys': keys, 'tip_sign': sign, 'tip_from': tip_from, 'side_axis': side_axis, 'side_from': side_from,
+                            **({'face_from_hand': True} if face_from_hand else {}),
                             'side_error_deg_max': max(side_errs) if side_errs else None,
                             # Keys whose face rolled off the measured one to keep the wrist in place, and by how much.
                             'face_shift_deg': face_shift,
@@ -2157,6 +2188,13 @@ def weapon_aim(anim, spec, aim, key='weapon_aim'):
                             'aim_arm': aim_arm if share else None,
                             'twist_unwrapped_keys': twist_state.get('unwrapped', 0), 'bend_flipped_keys': twist_state.get('bend_flipped', 0),
                             'wrist_left_deg_max': [max((w_[0] for w_ in wrist), default=0.0), max((abs(w_[1]) for w_ in wrist), default=0.0)],
+                            'wrist_left_deg': [list(w_) for w_ in wrist],
+                            'wrist_need_deg': [list(w_) for w_ in need_rows_],
+                            'wrist_need_deg_median': [sorted(w_[0] for w_ in need_rows_)[len(need_rows_) // 2],
+                                                      sorted(abs(w_[1]) for w_ in need_rows_)[len(need_rows_) // 2]] if need_rows_ else None,
+                            'wrist_need_local': need_local_rows_, 'hand_rest': [round(c, 6) for c in hand_rest],
+                            'grip_axis_hand': [round(c * sign, 6) for c in q_rot(grip_q, (1.0, 0.0, 0.0))],
+                            'forearm_axis': [round(c, 6) for c in v_norm(rows[0]['lp'])] if rows else None,
                             # Per key in the clip's torso frame: add-to-game hands these to omfue OmWeaponAim, which puts them
                             # on the game clip's own torso the same way.
                             'torso': [r['torso'] for r in rows], 'face': [r['face_torso'] for r in rows]}

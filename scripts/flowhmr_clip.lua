@@ -635,6 +635,8 @@ local function prop_aim(name,report,weapon,suffix)
     return {v[1]/len,v[2]/len,v[3]/len}
   end
   local torso,conf,face,how={},{},{},{}
+  local face_from_hand=kind=='blade'and not suffix and(require('flowhmr_styles').FACE_FROM_HAND or{})[name]==true
+  if face_from_hand then print('flowhmr prop track: '..name..' edge from the hand (styles.FACE_FROM_HAND), painted-band frames only')end
   -- A blade's axis and edge in the level heading frame too (flowhmr_prop_track.py heading; flowhmr_ue_retarget.py weapon_aim).
   local heading,face_heading,all_heading={},{},true
   for k=0,report.frames-1 do
@@ -652,7 +654,12 @@ local function prop_aim(name,report,weapon,suffix)
     conf[#conf+1]=(1-w)*a.conf+w*c.conf
     how[#how+1]=w<0.5 and a.how or c.how
     local fv=false
-    if type(a.face_torso)=='table'and type(c.face_torso)=='table'then
+    -- An edge the video never showed (no painted bands: flowhmr_prop_track.py starts it pointing down and leans it with the
+    -- sweep) left out for the clips listed (styles.FACE_FROM_HAND, B 2026-11-28, 巡檢: forcing that guess turned 伊達's hand
+    -- 68-75 degrees about the blade and every key's wrist sat at its 70-degree limit); the hand keeps FlowHMR's own turn
+    -- about the blade (the game's OmWeaponAim the same with no face). A banded frame's edge is kept.
+    if face_from_hand and not(a.face_how=='band'and c.face_how=='band')then
+    elseif type(a.face_torso)=='table'and type(c.face_torso)=='table'then
       local f={};for n=1,3 do f[n]=(1-w)*a.face_torso[n]+w*c.face_torso[n]end
       f=unit(f);if f and mirror then f={-f[1],f[2],f[3]}end
       fv=f or false
@@ -669,7 +676,7 @@ local function prop_aim(name,report,weapon,suffix)
   end
   local any_face=false;for _,f in ipairs(face)do if f then any_face=true end end
   print(('flowhmr prop track: %s %s (%s hand in the video%s), in %d/%d capture frames'):format(name,kind,hand,mirror and', mirrored'or'',track.found,track.frames))
-  return {torso=torso,conf=conf,kind=kind,how=how,face=any_face and face or nil,mirror=mirror or nil,
+  return {torso=torso,conf=conf,kind=kind,how=how,face=any_face and face or nil,mirror=mirror or nil,face_from_hand=face_from_hand or nil,
     heading=all_heading and #heading>0 and heading or nil,face_heading=all_heading and any_face and face_heading or nil}
 end
 
