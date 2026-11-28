@@ -30,7 +30,9 @@ return function(ctx)
         -- gun_critical_3 是 GunCritical3G6RF（reference＋1.0 秒後座力關鍵格，CAM_LEVEL；玉子 2026-11-25 放行）；gun_attack 是 GunAttackG3F（伊達自己的片，2026-11-23 起取代雜賀借用片）；gun_move 原地小跑的遊戲步速只有 Jog 的 30%，暫用 Jog。
         gun_idle={'Fh_DateMasamune_GunIdleG2F',true},gun_move={'Jog_Fwd_Loop',true},gun_attack={'Fh_DateMasamune_GunAttackG3F',false,0.45,0.65},gun_attack_2={'Fh_DateMasamune_GunAttack2G3F',false,0.45,0.65},gun_attack_3={'Fh_DateMasamune_GunAttack3GF',false,0.45,0.65},gun_critical={'Fh_DateMasamune_GunCriticalGF',false,0.9,1.1,0.35,1.75},gun_critical_2={'Fh_DateMasamune_GunCritical2GF',false,0.9,1.1,0.35,1.75},gun_critical_3={'Fh_DateMasamune_GunCritical3G6RF',false,0.9,1.1,0.35,1.75},
         -- 種子島期間的 Q／W (2026-11-17 巡檢：變身大招期間技能換片): Q 暫用雜賀現有的持槍片頂替、等新片；W 已換成伊達自己的 GunFireBlastG5FT（裁片讓開槍對上 b04e_blast，玉子 2026-11-24）。
-        ['gun_ability_b04_flame_trail_dash']={'Fh_SaikaMagoichi_Critical',false},['gun_ability_b04_fire_blast']={'Fh_DateMasamune_GunFireBlastG5FT',false}},state_slots={b04t_gun='gun_idle'}},
+        ['gun_ability_b04_flame_trail_dash']={'Fh_SaikaMagoichi_Critical',false},['gun_ability_b04_fire_blast']={'Fh_DateMasamune_GunFireBlastG5FT',false}},state_slots={b04t_gun='gun_idle'},
+      -- R 開始／結束進出持槍組（idle↔gun_idle、ability_b04_tanegashima→gun_idle）：槍從腰側到肩頭差很大，0.1 秒是一格甩上去（A ja4，巡檢 2026-11-29）；只拉長伊達的。
+      slot_set_blend_seconds=0.35},
     -- 2026-11-15 特效驗收：attack_2、critical_2、critical_3 在開槍前後轉身、槍朝後方，不再輪流（伊達的持槍組同樣拿掉）；
     -- R 三段的舉槍吶喊槍朝後，改播持槍待機；狙擊模式的待機是跪姿瞄準循環（aim_idle），兩槍之間不再站起來。
     saika_magoichi={idle='Fh_SaikaMagoichi_Idle',idle_2='Fh_SaikaMagoichi_Idle',idle_3='Fh_SaikaMagoichi_Idle10S3',move='Jog_Fwd_Loop',hit='Fh_SaikaMagoichi_Hit',cast='Fh_SaikaMagoichi_Cast',
@@ -391,6 +393,7 @@ return function(ctx)
     for slot,binding in pairs(definition.extra or{})do animations[slot]=binding end
     for slot,binding in pairs(animations)do profile.animation_assets[slot]={asset=clip(binding[1]),loop_animation=binding[2],impact_seconds=binding[3],contact_seconds=binding[4],start_seconds=binding[5],end_seconds=binding[6]}end
     for state,slot in pairs(definition.state_slots or{})do profile.state_slots[state]=slot end
+    profile.slot_set_blend_seconds=definition.slot_set_blend_seconds
     if recolored[hero_id]then
       local material=hero_id..'_mat_'..recolored[hero_id]
       profile.material_sections={['0']=root..'TripoVariantsV1/'..hero_id..'/'..material..'.'..material}
