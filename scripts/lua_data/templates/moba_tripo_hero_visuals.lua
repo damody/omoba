@@ -17,11 +17,11 @@ return function(ctx)
     -- 棍術架式。沒開 R 時改用淺井已驗收的木刀片段（retarget 到他身上，同 R 借雜賀持槍片）：Q 用 FlashCut 兩步衝刺，
     -- W 用 FangSlash 揮刀放斬擊（前搖 0～0.25 秒在施法時間播，0.25 起接放招）。
     -- 2026-11-28 現況（刀模式已改單手刀＋左手燧發槍，上面是 11-16 舊紀錄）：idle／idle_2／idle_3／attack_2／attack_3／critical／critical_2
-    -- 是伊達自己的 Grok 片（IdleK2、Idle6KW2、Idle10K、Attack2KW2、Attack3KW2、CriticalKW、Critical2KW）；attack、critical_3、cast（FangSlash）
-    -- 重拍都不過，維持借淺井（已知限制，巡檢 11-28）；Q（FlashCut）、W（FangSlash）、hit、death 也仍借淺井。
-    date_masamune={idle='Fh_DateMasamune_IdleK2',idle_2='Fh_DateMasamune_Idle6KW2',idle_3='Fh_DateMasamune_Idle10K',move='Jog_Fwd_Loop',hit='Fh_AsaiNagamasa_Hit',cast='Fh_AsaiNagamasa_FangSlash',
-      attack='Fh_AsaiNagamasa_Attack',critical='Fh_DateMasamune_CriticalKW',impact=0.45,contact=0.65,critical_impact=0.9,critical_contact=1.1,critical_start=0.35,critical_end=1.75,cast_start=0,cast_end=0.25,
-      extra={attack_2={'Fh_DateMasamune_Attack2KW2',false,0.45,0.65},attack_3={'Fh_DateMasamune_Attack3KW2',false,0.45,0.65},critical_2={'Fh_DateMasamune_Critical2KW',false,0.9,1.1,0.35,1.75},critical_3={'Fh_AsaiNagamasa_Critical3',false,0.9,1.1,0.35,1.75},death={'Fh_AsaiNagamasa_Death',false},['ability_b04_flame_trail_dash']={'Fh_AsaiNagamasa_FlashCut',false},['ability_b04_fire_blast']={'Fh_AsaiNagamasa_FangSlash',false,nil,nil,0.25},['ability_b04_tanegashima']={'Fh_SaikaMagoichi_Idle',false,nil,nil,0,0.6},
+    -- 是伊達自己的 Grok 片（IdleK2、Idle6KW2、Idle10K、Attack2KW2、Attack3KW2、CriticalKW、Critical2KW）；attack 換 AttackKW2、cast 和 W 換 CastKW3
+    -- （伊達自己的 Grok 片，W 從 0.25 秒接；巡檢 11-28）；critical_3、Q（FlashCut）、hit、death 暫時仍借淺井，改用左臂轉換版中。
+    date_masamune={idle='Fh_DateMasamune_IdleK2',idle_2='Fh_DateMasamune_Idle6KW2',idle_3='Fh_DateMasamune_Idle10K',move='Jog_Fwd_Loop',hit='Fh_AsaiNagamasa_Hit',cast='Fh_DateMasamune_CastKW3',
+      attack='Fh_DateMasamune_AttackKW2',critical='Fh_DateMasamune_CriticalKW',impact=0.45,contact=0.65,critical_impact=0.9,critical_contact=1.1,critical_start=0.35,critical_end=1.75,cast_start=0,cast_end=0.25,
+      extra={attack_2={'Fh_DateMasamune_Attack2KW2',false,0.45,0.65},attack_3={'Fh_DateMasamune_Attack3KW2',false,0.45,0.65},critical_2={'Fh_DateMasamune_Critical2KW',false,0.9,1.1,0.35,1.75},critical_3={'Fh_AsaiNagamasa_Critical3',false,0.9,1.1,0.35,1.75},death={'Fh_AsaiNagamasa_Death',false},['ability_b04_flame_trail_dash']={'Fh_AsaiNagamasa_FlashCut',false},['ability_b04_fire_blast']={'Fh_DateMasamune_CastKW3',false,nil,nil,0.25},['ability_b04_tanegashima']={'Fh_SaikaMagoichi_Idle',false,nil,nil,0,0.6},
         -- 種子島's own clip raises the weapon overhead: with the matchlock on, the first shot (often right after the cast) left an
         -- upright barrel (特效驗收 r12). Saika's gun stance holds it level from the cast on (2026-11-15).
         -- 種子島 (b04t_gun, 2026-11-13 巡檢): Saika's matchlock set and his gun (weapons gun_weapon) while it lasts.
