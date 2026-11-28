@@ -342,7 +342,7 @@ M.FACE_RAMP_START={
   Fh_YamagataMasakage_Critical3T3={start=-0.7},
   Fh_YamagataMasakage_CriticalT2={start=-0.7},
 }
-M.CAM_LEVEL={Fh_DateMasamune_IdleK2=true,Fh_DateMasamune_Idle6KW2=true,Fh_DateMasamune_GunCritical3G6RF=true,Fh_DateMasamune_Idle6K=true,Fh_KojimaSadaoki_Idle10K2=true,Fh_KojimaSadaoki_IdleK=true,Fh_MurakamiYoshikiyo_Idle10K=true}
+M.CAM_LEVEL={Fh_DateMasamune_IdleK2=true,Fh_DateMasamune_Idle6KW2=true,Fh_DateMasamune_Idle6K=true,Fh_KojimaSadaoki_Idle10K2=true,Fh_KojimaSadaoki_IdleK=true,Fh_MurakamiYoshikiyo_Idle10K=true}
 -- 每隻手一把武器（openspec per-hand-weapon-mocap，巡檢 2026-11-24 濃姬雙槍、伊達刀槍）：列在這裡的片，另一隻手的武器
 -- （英雄武器 both_hands 的鏡像，或 offhand=true 的 set 武器）另外追蹤（顏色 key <片名>#l／#r）、重定向（weapon_aim_2）、
 -- 診斷（diag_armed_2）與檢查（flowhmr_weapon_check.py --offhand）。沒列的片完全照舊。
