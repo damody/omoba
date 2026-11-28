@@ -1820,6 +1820,40 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
 - **AIM_UPRIGHT 對左手槍照樣生效**：`flowhmr_clip.lua` 的扶正補償只看 kind 是不是槍、片名前綴，不看是哪隻手。GunAttack3GF 試跑時 retarget 印出「aim turned -6.24」，作用在 #l 的槍上；#l 檢查 22/22 通過，最大 4.5°。右手刀 21/22 通過、1 格存疑、沒有不過，最大 4.3°，手腕沒有超限。
 - **回歸**：10 支沒有 `_marks` 的片（佐佐木 Idle、Attack3；伊達 GunAttack2G2F、2G3F、2GF、IdleK2、CriticalKW#l；稻姬 IdleB2；小島 Idle；淺井 AttackG），新舊追蹤器輸出的 json 和疊圖逐位元組相同。
 
+### 追蹤相機擬合不合理就限制高度：CAM_AUTO_CONSTRAIN（2026-11-29，巡檢同意，B 實作；先只對伊達）
+
+伊達 Attack2KW5 舉刀過頭那段，主刀偏 16～70°（原片 43～49 格）。逐項排除後確認是追蹤器擬合的相機錯了。
+
+- **已排除**：
+  - 追蹤的畫面線和原片只差 0～2°。
+  - retarget 後刀相對肩線只差 ≤5°，axis_error 0。
+  - 拿掉起手轉身（face ramp start）重 bake，結果完全一樣。
+- **原因**：只用人物外框擬合相機，會把相機高度和俯仰互相換掉。這支擬合到地板下 1.18 m、往上看 39.7°。刀在畫面平面內時看不出來；刀尖朝向鏡頭時，深度整個解錯。
+- **改法**：`flowhmr_prop_track.py --auto-constrain-camera`，`flowhmr_clip.lua` 對 `flowhmr_styles.lua` `CAM_AUTO_CONSTRAIN` 前綴的片帶上這個旗標，目前只有 `'Fh_DateMasamune_'`。
+  - **門檻**：先自由擬合。下面兩個條件任一成立，就改用 `--constrained-camera`（相機高度限制在地板上方 0.45～1.15 倍身高）重新擬合：
+    1. 相機高度不在地板上方 0.45～1.15 倍身高之間。地板取兩腳踝高度的第 5 百分位；身高取頭關節高度的第 95 百分位減地板，再除以 0.92。
+    2. 俯仰角超過 ±25°。
+  - 兩個條件都不成立就保留自由擬合，結果和以前一樣。追蹤 json 多一欄 `camera_auto`，記自由擬合的相機、高度比例、俯仰角和觸發原因。
+  - 列在 `CAM_LEVEL` 或 `CAM_CONSTRAINED` 的片不觸發，照它們自己的規則。`CAM_AUTO_SKIP` 放回歸變差、不套用的片。
+- **回歸**（同一份 bake 新舊各跑 retarget、diag、主刀和 #l 檢查、body_check；最大偏差，舊 → 新）：
+
+  | 片 | 主刀 | #l | 判定 |
+  |---|---|---|---|
+  | Attack2KW5 | 不過 69.8 → 過 4.1 | 不過 3.9 → 過 5.7 | 套用（#l 最大值多 1.8°，但從不過變過，巡檢已指定收為 attack_2） |
+  | Attack3KW2 | 不過 26.5 → 不過 12.8 | 過 4.3 → 過 4.4 | 套用 |
+  | Attack3KW5 | 過 10.2 → 過 4.4 | 過 7.5 → 過 5.4 | 套用（body 第 6 格的不一致也消失） |
+  | CriticalKW3 | 過 6.4 → 過 4.3 | 過 7.9 → 過 8.8 | 套用 |
+  | DashKW2 | 過 4.9 → 過 4.2 | 過 6.6 → 過 7.1 | 套用 |
+  | GunIdleG2F | 過 4.1 → 過 3.3 | 過 7.0 → 過 6.9 | 套用 |
+  | AttackKW2 | 過 7.6 → 過 11.1 | 過 8.5 → 過 10.3 | 不套用（變差） |
+  | CastKW3 | 過 6.7 → 過 7.3 | 過 3.7 → 不過 9.5 | 不套用（#l 從過變不過） |
+  | CriticalKW | 過 32.0 → 過 11.9 | 過 6.2 → 不過 8.9 | 不套用（#l 從過變不過） |
+  | Idle10K | 不過 5.5 → 不過 6.7 | 不過 8.3 → 不過 10.2 | 不套用（變差） |
+
+  - 不帶旗標時，10 支其他英雄和伊達舊片的追蹤 json 與疊圖，新舊逐位元相同。
+- **和 CAM_LEVEL、AIM_UPRIGHT 的關係**：自動限制不碰 `CAM_LEVEL` 的片。`AIM_UPRIGHT` 只作用在 `Fh_DateMasamune_Gun` 開頭的片，這次只有 GunIdleG2F 兩者都有，#l 7.0 → 6.9，沒有抵銷的問題。
+- **其他英雄**：暫停中，沒有開。要開時先照上面的方式列出觸發的片、做同樣的回歸。
+
 ### 遊戲端換片融入時間（omfue OmAnimatedUnitActor.cpp，純表現、不動判定）
 常數在 OmFistGrip.h：PoseBlendSeconds 0.1（預設）、AttackBlendSeconds 0.2、IdleVariantBlendSeconds 0.4。巡檢 11-28：只動融入、不動判定、只改這個檔的調整，B 可自行判斷，做完回報。
 
