@@ -237,6 +237,24 @@ if OFFHAND_NO_TYPE:
 DROP_AT = _weapon_drop(a.name)
 
 
+def _weapon_floor(name):
+    # The span (output seconds) the weapon is kept above the floor instead of following the video (flowhmr_styles.lua
+    # WEAPON_FLOOR, B 2026-11-29, 巡檢: 伊達 DeathKW lying, the video's hand on the floor): {from, to, blade cm}.
+    m = re.search(r'M\.WEAPON_FLOOR\s*=\s*\{(.*)\}\s*$', STYLES_TEXT, re.M)
+    v = m and re.search(r'(?<![A-Za-z0-9_])' + re.escape(name) + r'\s*=\s*\{([^}]*)\}', m.group(1))
+    if not v:
+        return None
+    f_ = dict((k_, float(x_)) for k_, x_ in re.findall(r'([a-z]+)\s*=\s*([0-9]+(?:\.[0-9]+)?)', v.group(1)))
+    side_ = re.search(r"side\s*=\s*'([lr])'", v.group(1))
+    return {'from': f_['from'], 'to': f_['to'], 'blade': f_.get('blade', 1.0), 'side': side_.group(1) if side_ else 'r'}
+
+
+# Not compared with the video over that span; both ends of the weapon checked above the floor there instead (half a cm of
+# slack under the asked height, the diag's own rounding), the body and the wrist judged as everywhere.
+FLOOR_BODY = _weapon_floor(a.name)
+FLOOR = None if a.offhand else FLOOR_BODY
+
+
 # Pole weapons held two hands apart (弓 session 2026-11-18, 本多 Attack2 / Cast): the front hand by the head is normal, so
 # the grip says nothing about which end is the tip; the track (and the picture-checked flip test) decides alone.
 if _hero_weapon(a.hero) is None:
@@ -2119,7 +2137,15 @@ for k in picks:
         # Nor its size: the weapon on the floor reads erratic lengths (弓 session 2026-11-18, 雜賀 Death r1: 0.31-0.76 on the
         # floor against 0.52-0.56 held), so these frames neither measure the length or grip nor go into the hero's pool.
         src_len_m = src_grip = game_grip = None
-    rows.append({'status_before_hand': status_before_hand,'clip_frame': k, 'source_frame': si, 'source_frame_exact': round(source_frame30(k) / fps * src_fps, 2), 'source_deg': None if sa is None else round(sa, 1),
+    floor_low = None
+    if FLOOR and not dropped and FLOOR['from'] <= k / fps <= FLOOR['to']:
+        status = status_before_hand = 'weapon_floor'
+        tip_reversed = hand_low = hand_wrong = tip_uncertain = disagrees = left_off_hilt = False
+        src_len_m = src_grip = game_grip = None
+        floor_low = round(min(armed[str(k)]['min_x'][2], armed[str(k)]['max_x'][2]), 2)
+        if floor_low < FLOOR['blade'] - 0.5:
+            status = 'fail'
+    rows.append({'status_before_hand': status_before_hand,'clip_frame': k, **({'weapon_floor_low_cm': floor_low} if FLOOR else {}), 'source_frame': si, 'source_frame_exact': round(source_frame30(k) / fps * src_fps, 2), 'source_deg': None if sa is None else round(sa, 1),
                  'source_deg_rounded_frame': None if sa_rounded is None else round(sa_rounded, 1),
                  'source_interp': None if interp is None else {'frames': [interp[1][0], interp[2][0]], 'deg': [round(interp[1][1], 1), round(interp[2][1], 1)],
                                                                'frac': round(interp[3], 2), 'gap_deg': round(interp_gap, 1),
@@ -2171,13 +2197,14 @@ for k in picks:
             ux, uy = math.cos(math.radians(sa)), -math.sin(math.radians(sa))
             cv2.line(right, (int(mx - ux * half), int(my - uy * half)), (int(mx + ux * half), int(my + uy * half)), (0, 220, 0), 2)
     tile = np.hstack([left, np.full((H, 6, 3), 40, np.uint8), right])
-    colour = {'pass': (60, 200, 60), 'fail': (60, 60, 255), 'ambiguous': (0, 200, 255), 'partial': (0, 200, 255), 'view_sensitive': (0, 200, 255), 'no_source_line': (160, 160, 160), 'recoil': (200, 160, 60), 'weapon_dropped': (160, 160, 160), 'pass_view': (140, 220, 140), 'end_on_pass': (140, 220, 140), 'interp_check': (0, 200, 255), 'end_on_unverified': (0, 200, 255), 'blend_check': (0, 200, 255), 'glove_check': (0, 200, 255)}[status]
+    colour = {'pass': (60, 200, 60), 'fail': (60, 60, 255), 'ambiguous': (0, 200, 255), 'partial': (0, 200, 255), 'view_sensitive': (0, 200, 255), 'no_source_line': (160, 160, 160), 'recoil': (200, 160, 60), 'weapon_dropped': (160, 160, 160), 'weapon_floor': (160, 160, 160), 'pass_view': (140, 220, 140), 'end_on_pass': (140, 220, 140), 'interp_check': (0, 200, 255), 'end_on_unverified': (0, 200, 255), 'blend_check': (0, 200, 255), 'glove_check': (0, 200, 255)}[status]
     tile = cv2.copyMakeBorder(tile, 6, 6, 6, 6, cv2.BORDER_CONSTANT, value=colour)
     pil = Image.fromarray(cv2.cvtColor(np.vstack([np.zeros((64, tile.shape[1], 3), np.uint8), tile]), cv2.COLOR_BGR2RGB))
     dr = ImageDraw.Draw(pil)
     verdict = {'pass': '通過', 'fail': f'超過 {a.limit:g}°', 'ambiguous': '原片偵測有歧義（另一條長木條）', 'partial': '原片只偵測到一部分（不採計）', 'view_sensitive': '視角敏感（不下結論）', 'no_source_line': '原片找不到木條',
                'recoil': f'刻意後座 {recoil}°（使用者要求，不算失敗）',
                'weapon_dropped': '原片武器離手不比對（身體照判）',
+               'weapon_floor': f'地面夾限段不比對原片：武器最低 {floor_low} cm（≥{FLOOR["blade"] if FLOOR else 0:g}）',
                'end_on_pass': (f'【注意】正對鏡頭，改比 3D（遊戲 {gview:.0f}°、原片 {sview:.0f}°）通過；刀尖 遊戲'
                                f'{"朝鏡頭" if g_toward == "toward" else "背向"}／原片{"朝鏡頭" if s_toward == "toward" else "背向"}') if end_on else '',
                'pass_view': f'【注意】視角下通過（FlowHMR 視角 ≤{a.limit:g}°，±{a.view_spread}° 內有超過）',
@@ -2583,6 +2610,11 @@ for r_ in rows:
         if ARM_POSE_L:
             r_['body_arm_pose_skipped'] = ['upperarm_l', 'forearm_l', 'elbow_l']
             r_['body_over'] = [nm_ for nm_ in r_['body_over'] if nm_ not in r_['body_arm_pose_skipped']]
+        # The weapon arm turned up off the floor by the bake over the WEAPON_FLOOR span (B 2026-11-29): its upper arm,
+        # forearm, elbow, hand height and the hands' spacing not compared with the video there (flowhmr_body_check.py too).
+        if FLOOR_BODY and FLOOR_BODY['from'] <= k_ / fps <= FLOOR_BODY['to']:
+            r_['body_floor_skipped'] = [x_.format(FLOOR_BODY['side']) for x_ in ('upperarm_{0}', 'forearm_{0}', 'elbow_{0}', 'hand_height_{0}', 'hands_apart')]
+            r_['body_over'] = [nm_ for nm_ in r_['body_over'] if nm_ not in r_['body_floor_skipped']]
         r_['body_bad'] = bool(k_ >= BLEND_OUT and r_['body_over'])
 fails = [r for r in rows if r['status'] == 'fail']
 unsure = [r for r in rows if r['status'] in ('ambiguous', 'partial', 'view_sensitive', 'no_source_line', 'interp_check', 'end_on_unverified', 'blend_check', 'glove_check')]
@@ -2593,7 +2625,10 @@ summary = {'clip': a.name, 'hero': a.hero, 'limit_deg': a.limit, 'checked': len(
            'passed_every_view': sum(1 for r in rows if r['status'] == 'pass'),
            'passed_at_view_frames': [r['clip_frame'] for r in rows if r['status'] == 'pass_view'],
            'failed_frames': [r['clip_frame'] for r in fails], 'recoil_frames': [r['clip_frame'] for r in rows if r['status'] == 'recoil'],
-           'weapon_dropped_frames': [r['clip_frame'] for r in rows if r['status'] == 'weapon_dropped'], 'weapon_drop_at': DROP_AT, 'unsure_frames': [r['clip_frame'] for r in unsure],
+           'weapon_dropped_frames': [r['clip_frame'] for r in rows if r['status'] == 'weapon_dropped'], 'weapon_drop_at': DROP_AT,
+           **({'weapon_floor': FLOOR, 'weapon_floor_frames': [r['clip_frame'] for r in rows if r.get('weapon_floor_low_cm') is not None],
+               'weapon_floor_low_cm': min((r['weapon_floor_low_cm'] for r in rows if r.get('weapon_floor_low_cm') is not None), default=None)} if FLOOR else {}),
+           'unsure_frames': [r['clip_frame'] for r in unsure],
            'wrist_over_frames': [r['clip_frame'] for r in rows if r['wrist_over']],
            'hand_height_frames': [r['clip_frame'] for r in rows if r['hand_height_bad']], 'hand_height_tol': a.hand_height, 'arm_raise_tol_deg': a.arm_raise, 'start_blend_frames': round(BLEND_OUT, 1),
            'hand_height_checked': sum(1 for r in rows if r['hand_height_off'] is not None),
@@ -2934,8 +2969,10 @@ if _why:
     reasons.append('武器抖動：' + '；'.join(_why))
 if summary['failed_frames']:
     reasons.append(f"失敗格 {summary['failed_frames']}")
+if FLOOR and summary.get('weapon_floor_low_cm') is not None and summary['weapon_floor_low_cm'] < FLOOR['blade'] - 0.5:
+    reasons.append(f"地面夾限段武器低於地面 +{FLOOR['blade']:g} cm（最低 {summary['weapon_floor_low_cm']} cm）")
 # Frames with the weapon out of the person's hands are not judged, so the shares count the others.
-_judged = max(1, len(rows) - len(summary['weapon_dropped_frames']))
+_judged = max(1, len(rows) - len(summary['weapon_dropped_frames']) - sum(1 for r in rows if r['status'] == 'weapon_floor'))
 if summary['passed'] < a.min_pass * _judged - 1e-9:
     reasons.append(f"通過 {summary['passed']}/{_judged} 未達 {a.min_pass:.0%}")
 if len(soft) > a.soft_max * _judged + 1e-9:
@@ -2992,6 +3029,8 @@ if _PAINTED_BLADE and not size.get('grip_note'):
     size['grip_note'] = '握點未量：彩色刀只有刀身上色，黑色刀柄不在遮罩內'
 if _PAINTED_BLADE:
     _manual.append('握點未量：逐格目視確認手握在刀柄上，不是刀身中段')
+if summary.get('weapon_floor_frames'):
+    _manual.append(f"地面夾限段（styles.WEAPON_FLOOR，第 {summary['weapon_floor_frames'][0]}～{summary['weapon_floor_frames'][-1]} 格）不比對原片：側面逐格目視刀平放在身旁、不入地，手腕不像骨折")
 if summary['weapon_dropped_frames']:
     _manual.append(f"原片武器離手（第 {summary['weapon_dropped_frames'][0]} 格起不比對）：逐格目視確認遊戲裡武器也放開或掉落，不是一直握著")
 # A line running out of the picture measured neither length nor grip (巡檢 2026-11-18): those frames are looked at.

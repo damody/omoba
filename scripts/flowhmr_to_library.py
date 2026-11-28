@@ -13,7 +13,7 @@
 import argparse
 import json
 import sys
-from math import atan2, degrees, radians, sin, pi
+from math import atan2, degrees, radians, sin, pi, sqrt
 
 import bpy
 import numpy as np
@@ -76,6 +76,11 @@ parser.add_argument('--spine-lean', default=None,
                          'hips\' left-right axis, each the total from the pelvis (flowhmr_styles SPINE_LEAN, by clip). The '
                          'library stands about 10 degrees forward of SMPL (pelvis to neck; the upper back 12-14), so a person '
                          'thrown back lands upright (長槍 2026-11-19, 真田 Hit). Off by default.')
+parser.add_argument('--hand-floor', default=None,
+                    help='SIDE:FROM:TO:CM: on the output frames from FROM to TO seconds, the SIDE (r or l) hand bone kept at least CM '
+                         'cm above the floor by turning the whole arm up at the shoulder (the elbow and the fingers keep their '
+                         'bend, the arm its length); a hand already higher is left alone (flowhmr_styles WEAPON_FLOOR, by clip; '
+                         'B 2026-11-29, 巡檢: 伊達 DeathKW lying with the sword hand pressed under the floor). Off by default.')
 parser.add_argument('--arm-abduct', default=None,
                     help='L,R degrees: each whole arm (upper arm, forearm, hand, fingers) turned out from the body about the '
                          'chest front-back axis, rigidly at the shoulder (flowhmr_styles ARM_ABDUCT, by clip). For a hero whose '
@@ -119,6 +124,11 @@ parser.add_argument('--spine-upright', action='store_true',
                     help="turn the library spine, neck and head about the hips' left-right axis so SMPL's rest stands as upright "
                          "on the library as it does on SMPL (B 2026-11-25 hunch: A_TPose leans pelvis->Head +4.8 deg, SMPL rest -1.4)")
 args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:])
+HAND_FLOOR = None
+if args.hand_floor:
+    _hf = args.hand_floor.split(':')
+    assert len(_hf) == 4 and _hf[0] in ('l', 'r'), '--hand-floor takes SIDE:FROM:TO:CM'
+    HAND_FLOOR = {'side': _hf[0], 'from': float(_hf[1]), 'to': float(_hf[2]), 'cm': float(_hf[3]), 'lifted': {}}
 ARM_ABDUCT = None
 if args.arm_abduct:
     _abd = [float(x) for x in args.arm_abduct.split(',')]
@@ -741,6 +751,26 @@ def bake_frame(frame, lift):
             at = Vector((pelvis_t.x + horizontal.x, pelvis_t.y + horizontal.y, height))
         pb.matrix = to_armature @ (Matrix.Translation(at) @ rotation.to_matrix().to_4x4())
         bpy.context.view_layer.update()
+    if HAND_FLOOR and HAND_FLOOR['from'] <= frames / FPS <= HAND_FLOOR['to']:
+        # The hand under the floor line (cm, library world, the floor at 0 as --ground keeps the feet): the whole arm turned
+        # up about the shoulder by the least angle that brings the hand there, its heading kept; the children follow.
+        side_ = HAND_FLOOR['side']
+        up_b, hand_b = library.pose.bones['upperarm_' + side_], library.pose.bones['hand_' + side_]
+        sh_ = (to_world @ up_b.matrix).translation.copy()
+        hp_ = (to_world @ hand_b.matrix).translation.copy()
+        need_ = HAND_FLOOR['cm'] / 100.0 - hp_.z
+        if need_ > 1e-5:
+            v_ = hp_ - sh_
+            reach_ = v_.length
+            flat_ = Vector((v_.x, v_.y, 0.0))
+            z_ = (hp_.z + need_ - sh_.z) / max(reach_, 1e-6)
+            if flat_.length > 1e-6 and -1.0 < z_ < 1.0:
+                new_ = flat_.normalized() * sqrt(1.0 - z_ * z_) + Vector((0.0, 0.0, z_))
+                turn_ = v_.normalized().rotation_difference(new_)
+                pivot_ = Matrix.Translation(sh_) @ turn_.to_matrix().to_4x4() @ Matrix.Translation(-sh_)
+                up_b.matrix = to_armature @ (pivot_ @ (to_world @ up_b.matrix))
+                bpy.context.view_layer.update()
+                HAND_FLOOR['lifted'][frames] = round(need_ * 100.0, 2)
     for pb in library.pose.bones:
         pb.keyframe_insert('rotation_quaternion', frame=frames)
         pb.keyframe_insert('location', frame=frames)
@@ -979,6 +1009,6 @@ if args.report:
                    'first': _rep_first, 'last': _rep_last, 'source_frames': total, 'ratio': ratio, 'subject_pelvis_m': subject_height,
                    'facing_deg': degrees(facing), 'root_motion': args.root_motion, 'hands': hand_joints,
                    'probe_frame': mid, 'probe_world_cm': probe, 'loop': loop_report, 'trim': trim_report, 'speed': _rep_speed, 'retime': _rep_retime,
-                   'smooth': smooth_report, 'start': start_report, 'settle': settle_report, 'ground': ground_report, 'face_weapon': weapon_report, 'face_turn': turn_report, 'face_ramp': ramp_report, **({'cut': cut_report} if cut_report else {}), 'face_strike': strike_report, **({'spine_upright': spine_upright_report} if spine_upright_report else {}), **({'arm_pose_l': arm_pose_report} if arm_pose_report else {}),
+                   'smooth': smooth_report, 'start': start_report, 'settle': settle_report, 'ground': ground_report, 'face_weapon': weapon_report, 'face_turn': turn_report, 'face_ramp': ramp_report, **({'cut': cut_report} if cut_report else {}), 'face_strike': strike_report, **({'spine_upright': spine_upright_report} if spine_upright_report else {}), **({'arm_pose_l': arm_pose_report} if arm_pose_report else {}), **({'hand_floor': {k_: v_ for k_, v_ in HAND_FLOOR.items() if k_ != 'lifted'} | {'frames_lifted': len(HAND_FLOOR['lifted']), 'max_lift_cm': max(HAND_FLOOR['lifted'].values(), default=0.0)}} if HAND_FLOOR else {}),
                    'qc': qc}, f, indent=1)
 print('OM_FLOWHMR wrote', args.out)

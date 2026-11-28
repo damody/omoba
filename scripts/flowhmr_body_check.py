@@ -216,6 +216,23 @@ def hand_metrics(q_):
             'hand_height_l': float(mid_[1] - q_['wr_l'][1]) / t_, 'hand_height_r': float(mid_[1] - q_['wr_r'][1]) / t_}
 
 
+# The weapon arm raised off the floor over a span (flowhmr_styles.lua WEAPON_FLOOR, B 2026-11-29, 巡檢: 伊達 DeathKW, the
+# bake turns that arm up at the shoulder where the video's hand lies on the floor): there its upper arm, forearm, elbow, hand
+# height and the hands' spacing are not compared with the video; the rest of the body is.
+def _weapon_floor(name):
+    p_ = os.environ.get('OM_FLOWHMR_STYLES') or os.path.join(ROOT, 'scripts', 'flowhmr_styles.lua')
+    txt_ = open(p_, encoding='utf-8').read()
+    m_ = re.search(r'M\.WEAPON_FLOOR\s*=\s*\{(.*)\}\s*$', txt_, re.M)
+    v_ = m_ and re.search(r'(?<![A-Za-z0-9_])' + re.escape(name) + r'\s*=\s*\{([^}]*)\}', m_.group(1))
+    if not v_:
+        return None
+    f_ = dict(re.findall(r'([a-z]+)\s*=\s*([0-9.]+)', v_.group(1)))
+    side_ = re.search(r"side\s*=\s*'([lr])'", v_.group(1))
+    return {'from': float(f_['from']), 'to': float(f_['to']), 'side': side_.group(1) if side_ else 'r'}
+
+
+FLOOR = _weapon_floor(a.name)
+FLOOR_SKIP = ['upperarm_{0}', 'forearm_{0}', 'elbow_{0}', 'hand_height_{0}', 'hands_apart']
 rows = []
 for k_ in picks:
     r_ = {'clip_frame': k_, 'source_frame30': round(source_frame30(k_), 2), 'body_pic': None, 'body_over': [], 'body_bad': False}
@@ -252,12 +269,17 @@ for k_ in picks:
             for s_ in ('l', 'r'):
                 if abs(hg_['hand_height_' + s_] - hs_['hand_height_' + s_]) > a.hand_height:
                     r_['body_over'].append('hand_height_' + s_)
+        if FLOOR and FLOOR['from'] <= k_ / fps <= FLOOR['to']:
+            r_['body_floor_skipped'] = [x_.format(FLOOR['side']) for x_ in FLOOR_SKIP]
+            r_['body_over'] = [nm_ for nm_ in r_['body_over'] if nm_ not in r_['body_floor_skipped']]
         r_['body_bad'] = bool(k_ >= BLEND_OUT and r_['body_over'])
     else:
         r_['body_unmeasured'] = True
     rows.append(r_)
 
 reasons, manual = [], []
+if FLOOR:
+    manual.append(f"地面夾限段（styles.WEAPON_FLOOR，{FLOOR['from']:g}～{FLOOR['to']:g} 秒）持武器手臂抬離地面，不比對原片的上臂、前臂、手肘、手高和雙手距離：側面逐格目視手和刀都在地面上、不像骨折")
 _bb_run = [r['clip_frame'] for i, r in enumerate(rows) if r['body_bad'] and any(0 <= j < len(rows) and rows[j]['body_bad'] for j in (i - 1, i + 1))]
 if _bb_run:
     reasons.append(f"身體姿勢不符：連續的檢查格 {_bb_run}（原片 2D 關節對遊戲畫面，四肢或肩、髖線的方向、手肘彎曲角度、雙手距離或手高超過門檻）")

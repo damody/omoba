@@ -1777,7 +1777,7 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
                           'palm_to_shaft_max_cm': round(max(gaps), 2)}
 
 
-def weapon_aim(anim, spec, aim, key='weapon_aim'):
+def weapon_aim(anim, spec, aim, key='weapon_aim', floor_specs=None):
     # The weapon's axis per key exactly as measured on the video (scripts/flowhmr_prop_track.py; 使用者 2026-11-17「想辦法把
     # 武器也加入動補」, docs/character_pipeline/weapon-in-mocap.md): the weapon hangs rigidly off its hand bone, so turning that
     # bone turns the weapon. Per key the hand turns by the shortest rotation taking the mounted weapon's length axis (mesh
@@ -1844,7 +1844,8 @@ def weapon_aim(anim, spec, aim, key='weapon_aim'):
                      'face_torso': ft if face else False, 'frame': (right, up, fwd),
                      'up_p': tup_v(w(upper).translation), 'cq': tup_q(w('clavicle' + side).rotation),
                      'ulp': tup_v(unreal.AnimPoseExtensions.get_bone_pose(pose, upper, unreal.AnimPoseSpaces.LOCAL).translation),
-                     'uls': tup_v(unreal.AnimPoseExtensions.get_bone_pose(pose, upper, unreal.AnimPoseSpaces.LOCAL).scale3d)})
+                     'uls': tup_v(unreal.AnimPoseExtensions.get_bone_pose(pose, upper, unreal.AnimPoseSpaces.LOCAL).scale3d),
+                     **({'hp': tup_v(w(bone).translation)} if floor_specs else {})})
     # Which end of the mesh is the measured tip (a bow: the upper one): one choice for the clip, the end that already
     # points that way more often (the mount's own design).
     axis = lambda q: q_rot(q, q_rot(grip_q, (1.0, 0.0, 0.0)))
@@ -1904,6 +1905,72 @@ def weapon_aim(anim, spec, aim, key='weapon_aim'):
         r['want'] = w_
         r['torso'] = [round(v_dot(w_, c), 5) for c in r['frame']]
     smooth_dev = [math.degrees(math.acos(max(-1.0, min(1.0, v_dot(v_norm(a_), r['want']))))) for a_, r in zip(raw_want, rows)]
+    # The weapon kept above the floor over a span (styles.WEAPON_FLOOR -> plan weapon_floor, B 2026-11-29, 巡檢: 伊達 DeathKW
+    # lying, the sword under the floor): on those keys both ends of the weapon (the motion's mesh and the drawn one, each
+    # from the grip along its length) at least CM above the floor (component z 0). The axis keeps its heading and only its
+    # rise changes, by the least that does it; the bake already lifted the hand (--hand-floor). Where the grip itself is too
+    # low for any direction the axis goes level. The torso coordinates the game reads follow.
+    floor_report = None
+    if floor_specs:
+        wf_ = plan['weapon_floor']
+        c_ = float(wf_.get('floor', 0.0)) + float(wf_['cm'])
+        ends_ = []
+        for fs_ in floor_specs:
+            # Each end as the diag records it (flowhmr_diag_capture.py armed): the mesh point (x, 0, center_z) through the
+            # grip's scale, turn and offset on the hand; with its reach along the weapon's axis.
+            box_ = weapon_mesh(fs_).get_bounding_box()
+            sc_ = fs_.get('scale_xyz') or (fs_['scale'],) * 3
+            pr_, py_, prl_ = fs_['rotation_deg']
+            gq_ = fs_.get('grip_q') or tup_q(unreal.Rotator(roll=prl_, pitch=pr_, yaw=py_).quaternion())
+            cz_ = float(fs_.get('center_z') or 0.0) * sc_[2]
+            for x_ in (box_.min.x, box_.max.x):
+                ends_.append((v_add(q_rot(gq_, (x_ * sc_[0], 0.0, cz_)), tuple(fs_['translation_cm'])),
+                              v_dot(q_rot(gq_, (x_ * sc_[0], 0.0, 0.0)), q_rot(grip_q, (1.0, 0.0, 0.0)))))
+        floor_report = {'from': wf_['from'], 'to': wf_['to'], 'cm': wf_['cm'], 'raised_deg': {}, 'short_cm': {}}
+
+        def bounds_(r_, want_):
+            # The hand as the aim turns it onto WANT_ (its axis-only turn); each end's height there, and the rise of the
+            # axis that keeps it at the floor line (its reach along the axis, linearised; solved again until it settles).
+            q_ = q_mul(q_between(v_mul(axis(r_['q']), sign), want_), r_['q'])
+            lo_, hi_, low_ = -1.0, 1.0, None
+            for off_, along_ in ends_:
+                z_ = v_add(r_['hp'], q_rot(q_, off_))[2]
+                coef_ = sign * along_
+                low_ = z_ if low_ is None else min(low_, z_)
+                if abs(coef_) < 1e-6:
+                    continue
+                b_ = want_[2] + (c_ - z_) / coef_
+                if coef_ > 0:
+                    lo_ = max(lo_, b_)
+                else:
+                    hi_ = min(hi_, b_)
+            return lo_, hi_, low_
+        for k_, r_ in enumerate(rows):
+            if not (wf_['from'] <= length * k_ / max(1, keys - 1) <= wf_['to']):
+                continue
+            was_ = r_['want']
+            new_ = was_
+            h_ = (was_[0], was_[1], 0.0)
+            if v_len(h_) < 1e-6:
+                h_ = (r_['frame'][2][0], r_['frame'][2][1], 0.0)
+            h_ = v_norm(h_)
+            short_ = None
+            # The grip moves as the hand turns: solved again on the turned hand until it settles.
+            for _ in range(4):
+                lo_, hi_, low_ = bounds_(r_, new_)
+                wz_ = new_[2]
+                if lo_ <= wz_ <= hi_:
+                    break
+                nz_ = max(-0.999, min(0.999, min(max(wz_, lo_), hi_) if lo_ <= hi_ else 0.0))
+                short_ = round(c_ - low_, 1) if lo_ > hi_ else None
+                new_ = v_norm(v_add(v_mul(h_, math.sqrt(1.0 - nz_ * nz_)), (0.0, 0.0, nz_)))
+            if new_ is was_:
+                continue
+            floor_report['raised_deg'][str(k_)] = round(math.degrees(math.acos(max(-1.0, min(1.0, v_dot(new_, was_))))), 1)
+            if short_ is not None:
+                floor_report['short_cm'][str(k_)] = short_
+            r_['want'] = new_
+            r_['torso'] = [round(v_dot(new_, c), 5) for c in r_['frame']]
     q_ax = [q_mul(q_between(v_mul(axis(r['q']), sign), r['want']), r['q']) for r in rows]
     # The edge the hand already shows where the video's was not measured (face_from_hand): FlowHMR's own turn of the hand
     # about the blade, made square to the axis; the smoothing and the wrist-aware path below then run on it as on a
@@ -2197,7 +2264,8 @@ def weapon_aim(anim, spec, aim, key='weapon_aim'):
                             'forearm_axis': [round(c, 6) for c in v_norm(rows[0]['lp'])] if rows else None,
                             # Per key in the clip's torso frame: add-to-game hands these to omfue OmWeaponAim, which puts them
                             # on the game clip's own torso the same way.
-                            'torso': [r['torso'] for r in rows], 'face': [r['face_torso'] for r in rows]}
+                            'torso': [r['torso'] for r in rows], 'face': [r['face_torso'] for r in rows],
+                            **({'weapon_floor': floor_report} if floor_report else {})}
 
 
 def retarget():
@@ -2287,7 +2355,13 @@ def retarget():
     if (plan.get('weapon') or {}).get('two_hand'):
         two_hand_fix(out, fist_spec(hero, plan['weapon']), clip, turn)
     elif plan.get('weapon') and plan.get('prop_aim') and plan.get('weapon_aim', True):
-        weapon_aim(out, fist_spec(hero, plan['weapon']), plan['prop_aim'])
+        wf_ = plan.get('weapon_floor')
+        floor_specs = None
+        if wf_:
+            floor_specs = [fist_spec(hero, plan['weapon'])]
+            if wf_.get('drawn'):
+                floor_specs.append(fist_spec(hero, dict(plan['weapon'], **wf_['drawn'])))
+        weapon_aim(out, fist_spec(hero, plan['weapon']), plan['prop_aim'], floor_specs=floor_specs)
     # The second weapon (flowhmr_clip.lua offhand_spec, styles.OFFHAND): its own hand turned to its own measured axis. The
     # two calls change different arms (each its hand, forearm and upper arm), so the order does not matter.
     if plan.get('weapon2') and plan.get('prop_aim2') and plan.get('weapon_aim', True):

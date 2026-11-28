@@ -444,6 +444,13 @@ M.SPINE_LEAN={Fh_Omatsu_IdleQ={0,9,9,15,22},Fh_Omatsu_Idle6Q={0,8,8,17,24},Fh_Om
 -- 上臂外展補償（B 2026-11-24，巡檢指示）：{左,右} 度，整隻手臂在肩膀處繞胸口前後軸往外轉（flowhmr_to_library.py --arm-abduct）。
 -- 仙石的手在遊戲裡比原片靠身體：軀幹座標量上臂外展，遊戲比原片少 9～12°（IdleQ），逐片照量到的差補；沒列的片不補。
 M.ARM_ABDUCT={Fh_DateMasamune_Critical3A={14,0},Fh_SengokuHidehisa_IdleQA={11,11},Fh_SengokuHidehisa_Attack2QA={9,0},Fh_SengokuHidehisa_Attack3QA={6,5},Fh_SengokuHidehisa_Idle6QA={4,2},Fh_SengokuHidehisa_Idle10QA={5,6},Fh_SengokuHidehisa_Idle6Q2A={4,3},Fh_SengokuHidehisa_Idle10Q2A={9,6},Fh_OtaniYoshitsugu_IdleQA={3,4},Fh_OtaniYoshitsugu_Idle6QA={5,5},Fh_OtaniYoshitsugu_Idle10QA={3,4},Fh_OtaniYoshitsugu_AttackQ2A={7,3}}
+-- The weapon kept above the floor over a span of the output clip, by clip: {from=seconds,to=seconds,hand=cm,blade=cm[,side='r']}
+-- (B 2026-11-29, 巡檢: 伊達 DeathKW lying with the sword hand and the blade under the floor). hand: the weapon hand bone at
+-- least that many library cm above the floor, the whole arm turned up at the shoulder (flowhmr_to_library.py --hand-floor);
+-- blade: both ends of the weapon at least that many game cm above it, its direction raised (flowhmr_ue_retarget.py
+-- weapon_aim weapon_floor). flowhmr_weapon_check.py does not compare the weapon with the video over the span and checks the
+-- floor instead. Off for any clip not listed (docs/character_pipeline/weapon-in-mocap.md).
+M.WEAPON_FLOOR={Fh_DateMasamune_DeathKW={from=1.9,to=3.8,hand=18,blade=1}}
 -- Clips the head-relative lift of the raised right hand (flowhmr_ue_retarget.py raise_right_hand) overshoots: 雜賀 SniperMode
 -- holds the gun overhead one-handed and the lift put the upper arm 22-24 degrees above the video's (143 vs 120, body 8 frames
 -- off); without it 11/12 frames pass and the body is off at 1 (協調者 A/B 2026-11-19, land/sniperab).
