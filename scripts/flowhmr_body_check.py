@@ -227,7 +227,7 @@ def _weapon_floor(name):
     if not v_:
         return None
     f_ = dict(re.findall(r'([a-z]+)\s*=\s*([0-9.]+)', v_.group(1)))
-    side_ = re.search(r"side\s*=\s*'([lr])'", v_.group(1))
+    side_ = re.search(r"side\s*=\s*'(l|r|both)'", v_.group(1))
     return {'from': float(f_['from']), 'to': float(f_['to']), 'side': side_.group(1) if side_ else 'r'}
 
 
@@ -270,7 +270,7 @@ for k_ in picks:
                 if abs(hg_['hand_height_' + s_] - hs_['hand_height_' + s_]) > a.hand_height:
                     r_['body_over'].append('hand_height_' + s_)
         if FLOOR and FLOOR['from'] <= k_ / fps <= FLOOR['to']:
-            r_['body_floor_skipped'] = [x_.format(FLOOR['side']) for x_ in FLOOR_SKIP]
+            r_['body_floor_skipped'] = sorted({x_.format(s_) for s_ in (('l', 'r') if FLOOR['side'] == 'both' else (FLOOR['side'],)) for x_ in FLOOR_SKIP})
             r_['body_over'] = [nm_ for nm_ in r_['body_over'] if nm_ not in r_['body_floor_skipped']]
         r_['body_bad'] = bool(k_ >= BLEND_OUT and r_['body_over'])
     else:

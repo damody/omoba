@@ -349,7 +349,8 @@ function steps.bake(name)
   local abd_=(require('flowhmr_styles').ARM_ABDUCT or{})[name]
   if abd_ then args[#args+1]='--arm-abduct';args[#args+1]=table.concat(abd_,',')end
   -- The weapon hand kept above the floor over a span (styles.WEAPON_FLOOR {from,to,hand,blade[,side]}; flowhmr_to_library.py
-  -- --hand-floor, B 2026-11-29, 巡檢), off for any clip not listed: HAND library cm, the arm turned up at the shoulder.
+  -- --hand-floor, B 2026-11-29, 巡檢), off for any clip not listed: HAND library cm, the arm turned up at the shoulder;
+  -- side 'r', 'l' or 'both' (both hands, a second weapon in the other: 伊達 DeathKW's pistol, 巡檢 2026-11-29).
   local floor_=(require('flowhmr_styles').WEAPON_FLOOR or{})[name]
   if floor_ and floor_.hand then
     args[#args+1]='--hand-floor';args[#args+1]=('%s:%s:%s:%s'):format(floor_.side or'r',floor_.from,floor_.to,floor_.hand)
@@ -776,7 +777,7 @@ function steps.retarget(name)
   -- The weapon kept above the floor over a span (styles.WEAPON_FLOOR, B 2026-11-29, 巡檢: 伊達 DeathKW lying with the
   -- sword under the floor): weapon_aim raises the blade's direction so both ends stay BLADE cm above it.
   local floor_=(require('flowhmr_styles').WEAPON_FLOOR or{})[name]
-  if floor_ then plan.weapon_floor={from=floor_.from,to=floor_.to,cm=floor_.blade or 1,drawn=drawn_spec(hero)}end
+  if floor_ then plan.weapon_floor={from=floor_.from,to=floor_.to,cm=floor_.blade or 1,side=floor_.side or'r',drawn=drawn_spec(hero)}end
   -- The prop's measured axis: the two-handed fix blends it in; a one-handed weapon (any hand, a bow) takes it exactly per
   -- key (flowhmr_ue_retarget.py weapon_aim, 使用者 2026-11-17「想辦法把武器也加入動補」). --no-weapon-aim keeps the old hold.
   if plan.weapon then plan.prop_aim=prop_aim(name,report,plan.weapon)end
@@ -789,6 +790,8 @@ function steps.retarget(name)
     if not plan.prop_aim then plan.prop_aim=prop_aim(name,report,plan.weapon)end
     plan.weapon2=offhand_spec(hero)
     plan.prop_aim2=prop_aim(name,report,plan.weapon2,'#'..plan.weapon2.bone:sub(-1))
+    -- The second weapon kept above the floor too (styles.WEAPON_FLOOR side 'both' or its hand): drawn at its set's size.
+    if plan.weapon_floor then plan.weapon_floor.drawn2=plan.weapon2.set and drawn_spec(hero,plan.weapon2.set)or nil end
     assert(plan.prop_aim and plan.prop_aim2,name..': OFFHAND needs both hands tracked')
   end
   if options['--no-weapon-aim']then plan.weapon_aim=false end

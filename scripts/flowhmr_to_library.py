@@ -77,7 +77,7 @@ parser.add_argument('--spine-lean', default=None,
                          'library stands about 10 degrees forward of SMPL (pelvis to neck; the upper back 12-14), so a person '
                          'thrown back lands upright (長槍 2026-11-19, 真田 Hit). Off by default.')
 parser.add_argument('--hand-floor', default=None,
-                    help='SIDE:FROM:TO:CM: on the output frames from FROM to TO seconds, the SIDE (r or l) hand bone kept at least CM '
+                    help='SIDE:FROM:TO:CM: on the output frames from FROM to TO seconds, the SIDE (r, l or both) hand bone kept at least CM '
                          'cm above the floor by turning the whole arm up at the shoulder (the elbow and the fingers keep their '
                          'bend, the arm its length); a hand already higher is left alone (flowhmr_styles WEAPON_FLOOR, by clip; '
                          'B 2026-11-29, 巡檢: 伊達 DeathKW lying with the sword hand pressed under the floor). Off by default.')
@@ -127,7 +127,7 @@ args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:])
 HAND_FLOOR = None
 if args.hand_floor:
     _hf = args.hand_floor.split(':')
-    assert len(_hf) == 4 and _hf[0] in ('l', 'r'), '--hand-floor takes SIDE:FROM:TO:CM'
+    assert len(_hf) == 4 and _hf[0] in ('l', 'r', 'both'), '--hand-floor takes SIDE:FROM:TO:CM'
     HAND_FLOOR = {'side': _hf[0], 'from': float(_hf[1]), 'to': float(_hf[2]), 'cm': float(_hf[3]), 'lifted': {}}
 ARM_ABDUCT = None
 if args.arm_abduct:
@@ -754,23 +754,23 @@ def bake_frame(frame, lift):
     if HAND_FLOOR and HAND_FLOOR['from'] <= frames / FPS <= HAND_FLOOR['to']:
         # The hand under the floor line (cm, library world, the floor at 0 as --ground keeps the feet): the whole arm turned
         # up about the shoulder by the least angle that brings the hand there, its heading kept; the children follow.
-        side_ = HAND_FLOOR['side']
-        up_b, hand_b = library.pose.bones['upperarm_' + side_], library.pose.bones['hand_' + side_]
-        sh_ = (to_world @ up_b.matrix).translation.copy()
-        hp_ = (to_world @ hand_b.matrix).translation.copy()
-        need_ = HAND_FLOOR['cm'] / 100.0 - hp_.z
-        if need_ > 1e-5:
-            v_ = hp_ - sh_
-            reach_ = v_.length
-            flat_ = Vector((v_.x, v_.y, 0.0))
-            z_ = (hp_.z + need_ - sh_.z) / max(reach_, 1e-6)
-            if flat_.length > 1e-6 and -1.0 < z_ < 1.0:
-                new_ = flat_.normalized() * sqrt(1.0 - z_ * z_) + Vector((0.0, 0.0, z_))
-                turn_ = v_.normalized().rotation_difference(new_)
-                pivot_ = Matrix.Translation(sh_) @ turn_.to_matrix().to_4x4() @ Matrix.Translation(-sh_)
-                up_b.matrix = to_armature @ (pivot_ @ (to_world @ up_b.matrix))
-                bpy.context.view_layer.update()
-                HAND_FLOOR['lifted'][frames] = round(need_ * 100.0, 2)
+        for side_ in (('l', 'r') if HAND_FLOOR['side'] == 'both' else (HAND_FLOOR['side'],)):
+            up_b, hand_b = library.pose.bones['upperarm_' + side_], library.pose.bones['hand_' + side_]
+            sh_ = (to_world @ up_b.matrix).translation.copy()
+            hp_ = (to_world @ hand_b.matrix).translation.copy()
+            need_ = HAND_FLOOR['cm'] / 100.0 - hp_.z
+            if need_ > 1e-5:
+                v_ = hp_ - sh_
+                reach_ = v_.length
+                flat_ = Vector((v_.x, v_.y, 0.0))
+                z_ = (hp_.z + need_ - sh_.z) / max(reach_, 1e-6)
+                if flat_.length > 1e-6 and -1.0 < z_ < 1.0:
+                    new_ = flat_.normalized() * sqrt(1.0 - z_ * z_) + Vector((0.0, 0.0, z_))
+                    turn_ = v_.normalized().rotation_difference(new_)
+                    pivot_ = Matrix.Translation(sh_) @ turn_.to_matrix().to_4x4() @ Matrix.Translation(-sh_)
+                    up_b.matrix = to_armature @ (pivot_ @ (to_world @ up_b.matrix))
+                    bpy.context.view_layer.update()
+                    HAND_FLOOR['lifted'][f'{frames}{side_}'] = round(need_ * 100.0, 2)
     for pb in library.pose.bones:
         pb.keyframe_insert('rotation_quaternion', frame=frames)
         pb.keyframe_insert('location', frame=frames)

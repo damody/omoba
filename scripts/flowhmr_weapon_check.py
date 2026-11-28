@@ -245,14 +245,14 @@ def _weapon_floor(name):
     if not v:
         return None
     f_ = dict((k_, float(x_)) for k_, x_ in re.findall(r'([a-z]+)\s*=\s*([0-9]+(?:\.[0-9]+)?)', v.group(1)))
-    side_ = re.search(r"side\s*=\s*'([lr])'", v.group(1))
+    side_ = re.search(r"side\s*=\s*'(l|r|both)'", v.group(1))
     return {'from': f_['from'], 'to': f_['to'], 'blade': f_.get('blade', 1.0), 'side': side_.group(1) if side_ else 'r'}
 
 
 # Not compared with the video over that span; both ends of the weapon checked above the floor there instead (half a cm of
 # slack under the asked height, the diag's own rounding), the body and the wrist judged as everywhere.
 FLOOR_BODY = _weapon_floor(a.name)
-FLOOR = None if a.offhand else FLOOR_BODY
+FLOOR = None    # set once the diag is read: the span applies to this weapon when its hand is the span's side (or 'both')
 
 
 # Pole weapons held two hands apart (弓 session 2026-11-18, 本多 Attack2 / Cast): the front hand by the head is normal, so
@@ -586,6 +586,10 @@ def _qrot(q, v):
     t = 2.0 * np.cross(q[:3], v)
     return v + q[3] * t + np.cross(q[:3], t)
 armed = render.get('diag_armed_2' if a.offhand else 'diag_armed') or {}
+if FLOOR_BODY and armed:
+    # The record's weapon hand comes first in its bones (flowhmr_diag_capture.py armed).
+    _floor_hand = next(iter(next(iter(armed.values())).get('bones') or {'hand_r': 0}))[-1]
+    FLOOR = FLOOR_BODY if FLOOR_BODY['side'] in ('both', _floor_hand) else None
 assert armed, ('render.json has no diag_armed_2: the clip was rendered without a second weapon (flowhmr_styles.lua OFFHAND)'
                if a.offhand else 'render.json has no diag_armed: run `flowhmr_clip.lua diag` again (recorded since 2026-11-17)')
 # 漸進轉正（bake --face-ramp，報告 face_ramp；巡檢 2026-11-24 比照身體檢查器）：漸進期間遊戲身體和武器都比最終轉正少轉
@@ -1570,11 +1574,15 @@ except (OSError, KeyError, ValueError):
 # root, flowhmr_clip.lua --retarget-dir) before the shared one. Read only from the shared one, every trial's game head
 # height was None and the size went unjudged as "None vs None" (巡檢 2026-11-24, 玉子 CritPowerT: its bow 43% long).
 HERO_HEAD_FROM = None
+FLOOR_LOW = None    # the weapon's lowest end per key over the WEAPON_FLOOR span as the game draws it (the retarget's)
 for _rd in ([os.path.join(os.environ['OM_TRIAL_DIR'], 'retargeted')] if os.environ.get('OM_TRIAL_DIR') else []) + [
         os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(frames_dir))), 'retargeted'), os.path.join(WORK, 'retargeted')]:
     try:
-        HERO_HEAD = float(json.load(open(os.path.join(_rd, f'{a.name}-{a.hero}.json'), encoding='utf-8'))['hero_ref_head_cm'])
+        _rj = json.load(open(os.path.join(_rd, f'{a.name}-{a.hero}.json'), encoding='utf-8'))
+        HERO_HEAD = float(_rj['hero_ref_head_cm'])
         HERO_HEAD_FROM = os.path.abspath(_rd)
+        if FLOOR:
+            FLOOR_LOW = ((_rj.get('weapon_aim_2' if a.offhand else 'weapon_aim') or {}).get('weapon_floor') or {}).get('low_cm')
         break
     except (OSError, KeyError, ValueError, TypeError):
         HERO_HEAD = None
@@ -2142,7 +2150,9 @@ for k in picks:
         status = status_before_hand = 'weapon_floor'
         tip_reversed = hand_low = hand_wrong = tip_uncertain = disagrees = left_off_hilt = False
         src_len_m = src_grip = game_grip = None
-        floor_low = round(min(armed[str(k)]['min_x'][2], armed[str(k)]['max_x'][2]), 2)
+        # As the game draws it (the retarget's low_cm), else the diag's ends (the motion's size).
+        floor_low = (FLOOR_LOW or {}).get(str(k))
+        floor_low = round(min(armed[str(k)]['min_x'][2], armed[str(k)]['max_x'][2]), 2) if floor_low is None else floor_low
         if floor_low < FLOOR['blade'] - 0.5:
             status = 'fail'
     rows.append({'status_before_hand': status_before_hand,'clip_frame': k, **({'weapon_floor_low_cm': floor_low} if FLOOR else {}), 'source_frame': si, 'source_frame_exact': round(source_frame30(k) / fps * src_fps, 2), 'source_deg': None if sa is None else round(sa, 1),
@@ -2613,7 +2623,8 @@ for r_ in rows:
         # The weapon arm turned up off the floor by the bake over the WEAPON_FLOOR span (B 2026-11-29): its upper arm,
         # forearm, elbow, hand height and the hands' spacing not compared with the video there (flowhmr_body_check.py too).
         if FLOOR_BODY and FLOOR_BODY['from'] <= k_ / fps <= FLOOR_BODY['to']:
-            r_['body_floor_skipped'] = [x_.format(FLOOR_BODY['side']) for x_ in ('upperarm_{0}', 'forearm_{0}', 'elbow_{0}', 'hand_height_{0}', 'hands_apart')]
+            r_['body_floor_skipped'] = sorted({x_.format(s_) for s_ in (('l', 'r') if FLOOR_BODY['side'] == 'both' else (FLOOR_BODY['side'],))
+                                               for x_ in ('upperarm_{0}', 'forearm_{0}', 'elbow_{0}', 'hand_height_{0}', 'hands_apart')})
             r_['body_over'] = [nm_ for nm_ in r_['body_over'] if nm_ not in r_['body_floor_skipped']]
         r_['body_bad'] = bool(k_ >= BLEND_OUT and r_['body_over'])
 fails = [r for r in rows if r['status'] == 'fail']

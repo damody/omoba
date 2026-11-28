@@ -450,7 +450,7 @@ M.ARM_ABDUCT={Fh_DateMasamune_Critical3A={14,0},Fh_SengokuHidehisa_IdleQA={11,11
 -- blade: both ends of the weapon at least that many game cm above it, its direction raised (flowhmr_ue_retarget.py
 -- weapon_aim weapon_floor). flowhmr_weapon_check.py does not compare the weapon with the video over the span and checks the
 -- floor instead. Off for any clip not listed (docs/character_pipeline/weapon-in-mocap.md).
-M.WEAPON_FLOOR={Fh_DateMasamune_DeathKW={from=1.9,to=3.8,hand=18,blade=1}}
+M.WEAPON_FLOOR={Fh_DateMasamune_DeathKW={from=1.9,to=3.8,hand=18,blade=1,side='both'}}
 -- Clips the head-relative lift of the raised right hand (flowhmr_ue_retarget.py raise_right_hand) overshoots: 雜賀 SniperMode
 -- holds the gun overhead one-handed and the lift put the upper arm 22-24 degrees above the video's (143 vs 120, body 8 frames
 -- off); without it 11/12 frames pass and the body is off at 1 (協調者 A/B 2026-11-19, land/sniperab).

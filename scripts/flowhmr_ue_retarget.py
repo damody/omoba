@@ -1777,6 +1777,18 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
                           'palm_to_shaft_max_cm': round(max(gaps), 2)}
 
 
+def floor_specs_for(hero, weapon_key, drawn_key):
+    # The weapon kept above the floor (plan weapon_floor, styles.WEAPON_FLOOR, B 2026-11-29): this one when its hand is
+    # the span's side ('r', 'l' or 'both'), as the game draws it (the motion's own size where nothing else is drawn);
+    # None otherwise. Not the motion's size as well: 伊達's pistol is drawn half as long, and the motion's one, under the
+    # floor before the span, jumped 55 degrees at its first key (巡檢 2026-11-29: the game's 0.16 mesh).
+    wf_ = plan.get('weapon_floor')
+    spec_ = plan.get(weapon_key)
+    if not wf_ or not spec_ or wf_.get('side', 'r') not in ('both', spec_['bone'][-1]):
+        return None
+    return [fist_spec(hero, dict(spec_, **wf_[drawn_key]) if wf_.get(drawn_key) else spec_)]
+
+
 def weapon_aim(anim, spec, aim, key='weapon_aim', floor_specs=None):
     # The weapon's axis per key exactly as measured on the video (scripts/flowhmr_prop_track.py; 使用者 2026-11-17「想辦法把
     # 武器也加入動補」, docs/character_pipeline/weapon-in-mocap.md): the weapon hangs rigidly off its hand bone, so turning that
@@ -1926,7 +1938,7 @@ def weapon_aim(anim, spec, aim, key='weapon_aim', floor_specs=None):
             for x_ in (box_.min.x, box_.max.x):
                 ends_.append((v_add(q_rot(gq_, (x_ * sc_[0], 0.0, cz_)), tuple(fs_['translation_cm'])),
                               v_dot(q_rot(gq_, (x_ * sc_[0], 0.0, 0.0)), q_rot(grip_q, (1.0, 0.0, 0.0)))))
-        floor_report = {'from': wf_['from'], 'to': wf_['to'], 'cm': wf_['cm'], 'raised_deg': {}, 'short_cm': {}}
+        floor_report = {'from': wf_['from'], 'to': wf_['to'], 'cm': wf_['cm'], 'raised_deg': {}, 'short_cm': {}, 'low_cm': {}}
 
         def bounds_(r_, want_):
             # The hand as the aim turns it onto WANT_ (its axis-only turn); each end's height there, and the rise of the
@@ -1964,6 +1976,9 @@ def weapon_aim(anim, spec, aim, key='weapon_aim', floor_specs=None):
                 nz_ = max(-0.999, min(0.999, min(max(wz_, lo_), hi_) if lo_ <= hi_ else 0.0))
                 short_ = round(c_ - low_, 1) if lo_ > hi_ else None
                 new_ = v_norm(v_add(v_mul(h_, math.sqrt(1.0 - nz_ * nz_)), (0.0, 0.0, nz_)))
+            # The weapon's lowest end on the floor's key as written (flowhmr_weapon_check.py reads it: the diag hangs the
+            # motion's size, not the drawn one).
+            floor_report['low_cm'][str(k_)] = round(bounds_(r_, new_)[2] - float(wf_.get('floor', 0.0)), 2)
             if new_ is was_:
                 continue
             floor_report['raised_deg'][str(k_)] = round(math.degrees(math.acos(max(-1.0, min(1.0, v_dot(new_, was_))))), 1)
@@ -2355,18 +2370,13 @@ def retarget():
     if (plan.get('weapon') or {}).get('two_hand'):
         two_hand_fix(out, fist_spec(hero, plan['weapon']), clip, turn)
     elif plan.get('weapon') and plan.get('prop_aim') and plan.get('weapon_aim', True):
-        wf_ = plan.get('weapon_floor')
-        floor_specs = None
-        if wf_:
-            floor_specs = [fist_spec(hero, plan['weapon'])]
-            if wf_.get('drawn'):
-                floor_specs.append(fist_spec(hero, dict(plan['weapon'], **wf_['drawn'])))
-        weapon_aim(out, fist_spec(hero, plan['weapon']), plan['prop_aim'], floor_specs=floor_specs)
+        weapon_aim(out, fist_spec(hero, plan['weapon']), plan['prop_aim'], floor_specs=floor_specs_for(hero, 'weapon', 'drawn'))
     # The second weapon (flowhmr_clip.lua offhand_spec, styles.OFFHAND): its own hand turned to its own measured axis. The
     # two calls change different arms (each its hand, forearm and upper arm), so the order does not matter.
     if plan.get('weapon2') and plan.get('prop_aim2') and plan.get('weapon_aim', True):
         assert not (plan.get('weapon') or {}).get('two_hand'), 'a second weapon with a two-handed main weapon'
-        weapon_aim(out, fist_spec(hero, plan['weapon2']), plan['prop_aim2'], key='weapon_aim_2')
+        weapon_aim(out, fist_spec(hero, plan['weapon2']), plan['prop_aim2'], key='weapon_aim_2',
+                   floor_specs=floor_specs_for(hero, 'weapon2', 'drawn2'))
     result['source_clip'] = clip.get_path_name()
     result['hero_mesh'] = hero.get_path_name()
     result['library_mesh'] = library.get_path_name()
