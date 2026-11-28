@@ -18,10 +18,10 @@ return function(ctx)
     -- W 用 FangSlash 揮刀放斬擊（前搖 0～0.25 秒在施法時間播，0.25 起接放招）。
     -- 2026-11-28 現況（刀模式已改單手刀＋左手燧發槍，上面是 11-16 舊紀錄）：idle／idle_2／idle_3／attack_2／attack_3／critical／critical_2
     -- 是伊達自己的 Grok 片（IdleK2、Idle6KW2、Idle10K、Attack2KW2、Attack3KW2、CriticalKW、Critical2KW）；attack 換 AttackKW2、cast 和 W 換 CastKW3
-    -- （伊達自己的 Grok 片，W 從 0.25 秒接；巡檢 11-28）；critical_3、Q（FlashCut）、hit、death 暫時仍借淺井，改用左臂轉換版中。
+    -- （伊達自己的 Grok 片，W 從 0.25 秒接；巡檢 11-28）；Q 換 DashKW2（伊達自己的 Grok 衝刺斬；巡檢 11-28）；critical_3、hit、death 暫時仍借淺井，改用左臂轉換版中。
     date_masamune={idle='Fh_DateMasamune_IdleK2',idle_2='Fh_DateMasamune_Idle6KW2',idle_3='Fh_DateMasamune_Idle10K',move='Jog_Fwd_Loop',hit='Fh_AsaiNagamasa_Hit',cast='Fh_DateMasamune_CastKW3',
       attack='Fh_DateMasamune_AttackKW2',critical='Fh_DateMasamune_CriticalKW',impact=0.45,contact=0.65,critical_impact=0.9,critical_contact=1.1,critical_start=0.35,critical_end=1.75,cast_start=0,cast_end=0.25,
-      extra={attack_2={'Fh_DateMasamune_Attack2KW2',false,0.45,0.65},attack_3={'Fh_DateMasamune_Attack3KW2',false,0.45,0.65},critical_2={'Fh_DateMasamune_Critical2KW',false,0.9,1.1,0.35,1.75},critical_3={'Fh_AsaiNagamasa_Critical3',false,0.9,1.1,0.35,1.75},death={'Fh_AsaiNagamasa_Death',false},['ability_b04_flame_trail_dash']={'Fh_AsaiNagamasa_FlashCut',false},['ability_b04_fire_blast']={'Fh_DateMasamune_CastKW3',false,nil,nil,0.25},['ability_b04_tanegashima']={'Fh_SaikaMagoichi_Idle',false,nil,nil,0,0.6},
+      extra={attack_2={'Fh_DateMasamune_Attack2KW2',false,0.45,0.65},attack_3={'Fh_DateMasamune_Attack3KW2',false,0.45,0.65},critical_2={'Fh_DateMasamune_Critical2KW',false,0.9,1.1,0.35,1.75},critical_3={'Fh_AsaiNagamasa_Critical3',false,0.9,1.1,0.35,1.75},death={'Fh_AsaiNagamasa_Death',false},['ability_b04_flame_trail_dash']={'Fh_DateMasamune_DashKW2',false},['ability_b04_fire_blast']={'Fh_DateMasamune_CastKW3',false,nil,nil,0.25},['ability_b04_tanegashima']={'Fh_SaikaMagoichi_Idle',false,nil,nil,0,0.6},
         -- 種子島's own clip raises the weapon overhead: with the matchlock on, the first shot (often right after the cast) left an
         -- upright barrel (特效驗收 r12). Saika's gun stance holds it level from the cast on (2026-11-15).
         -- 種子島 (b04t_gun, 2026-11-13 巡檢): Saika's matchlock set and his gun (weapons gun_weapon) while it lasts.
@@ -210,10 +210,12 @@ return function(ctx)
   -- 使用者 2026-11-25（巡檢轉達）「武器大小要對齊原片」: the seven heroes in scope are drawn at their source videos' length
   -- (whole length / head height, the median of their clips' weapon checks; B-weapon-size-7.md), along the axis only:
   -- 本多 1.54, 真田 1.49, 雜賀 0.46 head heights; 玉子's 0.67 is the motion's length, so she has no entry.
+  -- 伊達's left-hand flintlock (the gun set, worn all the time): 0.185 head heights in its source clips against the motion's
+  -- 0.367, so 0.16 against length 0.32 (katana2h 17 clips' #l checks, 巡檢 2026-11-28; the section stays the motion's).
   -- The katanas' source length is the painted blade only (the black hilt is not in the mask): their hilt stays the
   -- motion's and the blade alone is scaled to the source's (伊達 k 0.981, 佐佐木 1.33, 淺井 1.33; make_blade7.py, 巡檢 2026-11-25; 淺井 checked on its Attack).
   local drawn_length={inahime=1.13,saika_magoichi=0.40,honda_tadakatsu=1.19,maeda_keiji=2.2,sanada_yukimura=1.28,
-    maeda_toshiie=1.7,asai_nagamasa=0.51,date_masamune=0.45,sasaki_kojiro=0.50,tokugawa_ieyasu=0.95,yamagata_masakage=0.95,
+    maeda_toshiie=1.7,asai_nagamasa=0.51,date_masamune=0.45,['date_masamune:gun']=0.16,sasaki_kojiro=0.50,tokugawa_ieyasu=0.95,yamagata_masakage=0.95,
     uesugi_kenshin=0.95,murakami_yoshikiyo=1.1,okuma_tomohide=1.1,kojima_sadaoki=1.1,shimazu_yoshihiro=1.25}
   -- An axe keeps its head (巡檢 2026-11-23): its head is in the section, and only its X lengthened would flatten it into a
   -- halberd. Its drawn mesh is weapon_axe_<hero> (target/flowhmr/land/axe-mesh/make_axe.py: the haft's plain part
