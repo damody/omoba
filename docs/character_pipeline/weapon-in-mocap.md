@@ -1801,6 +1801,21 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
 - **回歸**：名單外的雜賀 Attack（槍）新版和 live 的 retarget json，除 UE 資產路徑外相同。
 - **其他英雄**：雜賀、濃姬等其他用槍的英雄同樣有扶正，記成待辦，等使用者開放。
 
+### 槍組的右手刀：沒上色的刀用手標刀尖（2026-11-28，巡檢選 (1)，B 實作）
+
+伊達槍組（R 種子島期間）的原片是右手垂著握刀、左手拿綠槍。原本整支片只追蹤槍，右手刀沒有動補，遊戲裡刀的方向是固定握法。刀身是沒上色的銀色，追蹤器找不到（GunIdleG2F 0/181 格）。
+
+- **手標刀尖**：`flowhmr_prop_hints.json` 的片名底下新增 `_marks`，格式是 `{原片格號: [握點x, 握點y, 刀尖x, 刀尖y]}`（原片像素）。
+  - 提案工具 `target/flowhmr/land/b-placeholder/rgun/propose_marks.py`：握點取紅手套的中心；刀尖取從手套往下延伸的最長直邊（Canny 邊緣＋Hough 直線，角度限先驗 50°±15°；GunCritical2GF 跪姿那段改用先驗 30°）。和前後 9 格中位數差超過 8° 的格丟掉。每 10 格出一張附格線的疊圖，用眼睛確認；寫進 hints 的是逐格提案（每片 91～181 格）。只標每 10 格時，檢查器只判有量到的格，GunAttack3GF 只有 2/22 能判（其餘存疑），所以改成逐格。
+  - 追蹤器（`flowhmr_prop_track.py`）：片有 `_marks` 時，刀只用標過的格，長度取最長的那一格，其餘格由前後格內插。每個標記同時當作刀尖方向提示。沒有 `_marks` 的片走原本的流程。
+- **名單**：GunIdleG2F、GunAttackG3F、GunAttack2G3F、GunAttack3GF、GunCriticalGF、GunCritical2GF、GunCritical3G6RF、GunFireBlastG5FT 共 8 支。
+  - 列進 `OFFHAND`：主武器是右手刀，第二把是左手槍（weapon_aim_2）。add-to-game 不帶 `--set-clips gun`。
+  - 列進 `FACE_FROM_HAND`：刀刃沒上色，刃向跟手。
+  - `SIZE_RECORD_ONLY` 原本就有這 8 支。標記的長度只到看得到的刀身，只記錄、不判長度。
+  - `flowhmr_prop_colors.json` 的槍色從 `<片名>` 搬到 `<片名>#l`。主刀不放顏色，免得把綠槍當成刀。
+- **AIM_UPRIGHT 對左手槍照樣生效**：`flowhmr_clip.lua` 的扶正補償只看 kind 是不是槍、片名前綴，不看是哪隻手。GunAttack3GF 試跑時 retarget 印出「aim turned -6.24」，作用在 #l 的槍上；#l 檢查 22/22 通過，最大 4.5°。右手刀 21/22 通過、1 格存疑、沒有不過，最大 4.3°，手腕沒有超限。
+- **回歸**：10 支沒有 `_marks` 的片（佐佐木 Idle、Attack3；伊達 GunAttack2G2F、2G3F、2GF、IdleK2、CriticalKW#l；稻姬 IdleB2；小島 Idle；淺井 AttackG），新舊追蹤器輸出的 json 和疊圖逐位元組相同。
+
 ### 遊戲端換片融入時間（omfue OmAnimatedUnitActor.cpp，純表現、不動判定）
 常數在 OmFistGrip.h：PoseBlendSeconds 0.1（預設）、AttackBlendSeconds 0.2、IdleVariantBlendSeconds 0.4。巡檢 11-28：只動融入、不動判定、只改這個檔的調整，B 可自行判斷，做完回報。
 

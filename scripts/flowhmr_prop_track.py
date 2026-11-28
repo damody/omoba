@@ -992,12 +992,24 @@ SPAN_PX = float(np.median(boxes[:, 3] - boxes[:, 1]))
 # Which end is the tip, read off the video by a person where the picture alone cannot tell (scripts/flowhmr_prop_hints.json:
 # {clip: {frame: [dx, dy]}}, the tip's direction on the picture at that frame). The pass over the frames carries it on: a
 # spear does not change ends between frames.
-_hints_file = os.path.join(ROOT, 'scripts', 'flowhmr_prop_hints.json')
+# OM_PROP_HINTS: a private trial's copy of the hints (B 2026-11-28, marks tried before they go in the shared file).
+_hints_file = os.environ.get('OM_PROP_HINTS') or os.path.join(ROOT, 'scripts', 'flowhmr_prop_hints.json')
 _hints_clip = (json.load(open(_hints_file, encoding='utf-8')).get(COLORS_KEY, {}) if os.path.isfile(_hints_file) else {})
 TIP_HINTS = {int(k): np.asarray(v, float) for k, v in _hints_clip.items() if not k.startswith('_')}
 # A clip's hints marked "_over_tip_colour": true outweigh the tip's own colour (katana2h 2026-11-27: 淺井 CriticalG 69, the tip
 # out of the picture, its colour read the blade pointing down; hint and colour both 50, the colour won). Others as before.
 HINT_COST = 100.0 if _hints_clip.get('_over_tip_colour') else 50.0
+# A blade the picture cannot pick out, marked by a person (B 2026-11-28, 巡檢: 伊達's gun clips hold an unpainted silver katana
+# against a grey shirt and backdrop, 0/181 frames found): flowhmr_prop_hints.json {clip: {"_marks": {frame: [grip_x, grip_y,
+# tip_x, tip_y]}}}, the fist's centre and the blade's tip on the picture. A clip with marks is measured on those frames only
+# (the line from the fist to the tip, its tip end fixed), the frames between turned along the great circle as any gap.
+TIP_MARKS = {int(k): np.asarray(v, float) for k, v in (_hints_clip.get('_marks') or {}).items()}
+for _k, _m in TIP_MARKS.items():
+    assert _m.shape == (4,), f'_marks {_k}: write [grip_x, grip_y, tip_x, tip_y]'
+    TIP_HINTS[_k] = _m[2:] - _m[:2]
+# Each mark's length on the picture is how much of the blade the marker saw, not its lean: the run is taken as the clip's longest
+# mark (the blade side-on, in the picture's plane), as an unpainted blade hanging by the leg is in these clips.
+MARK_LEN = max((float(np.linalg.norm(_m[2:] - _m[:2])) for _m in TIP_MARKS.values()), default=0.0)
 
 
 def spear_static_thin(still):
@@ -1187,6 +1199,18 @@ def track_line():
             obs.append(gun_obs(f, i, hands, GUN_DUMMY))
             if obs[-1] is not None:
                 obs[-1]['tipc'] = tip_counts(f, obs[-1], float(boxes[i, 3] - boxes[i, 1]))
+            continue
+        if TIP_MARKS:
+            if i not in TIP_MARKS:
+                obs.append(None)
+                continue
+            g_, tp_ = TIP_MARKS[i][:2], TIP_MARKS[i][2:]
+            L_ = float(np.linalg.norm(tp_ - g_))
+            u_ = (tp_ - g_) / max(L_, 1e-6)
+            obs.append({'box_h': float(height), 'on_line': True, 'head': project(CAM, J[i, 15]), 'loose': False, 'u': u_, 'grip_px': g_,
+                        'ext': (MARK_LEN, 0.0), 'z': to_cam(CAM, J[i, GRIP_J])[2], 'hands': hands, 'span': MARK_LEN, 'on_dummy': 0.0, 'far_hand': False,
+                        'edge': False, 'miss_px': float(np.linalg.norm(hands[0] - g_)), 'height': float(height), 'hilt_grip': False,
+                        'blur': False, 'ext_full': (MARK_LEN, 0.0), 'cut': (False, False), 'marked': True})
             continue
         t = thin_wood(f)
         # Not for a painted short blade: only the blade carries the paint, and an idle tanto held still reads as static
