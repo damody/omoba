@@ -426,6 +426,10 @@ M.OFFHAND_AIM_FROM={Fh_DateMasamune_Critical3A='Fh_DateMasamune_IdleK2@12',Fh_Da
 -- about the blade to it, every key's wrist at its 70-degree limit (使用者「手是歪的」). Listed clips keep FlowHMR's own turn
 -- of the hand about the blade, banded frames excepted (docs/character_pipeline/weapon-in-mocap.md).
 M.FACE_FROM_HAND={Fh_DateMasamune_Critical3A=true,Fh_DateMasamune_HitA=true,Fh_DateMasamune_DeathA=true,Fh_DateMasamune_FlashCutA=true,Fh_DateMasamune_IdleK2=true,Fh_DateMasamune_Idle6KW2=true,Fh_DateMasamune_Idle10K=true,Fh_DateMasamune_CriticalKW=true,Fh_DateMasamune_Critical2KW=true,Fh_DateMasamune_Attack2KW2=true,Fh_DateMasamune_Attack3KW2=true,Fh_DateMasamune_AttackKW2=true,Fh_DateMasamune_Critical3KW4=true,Fh_DateMasamune_CastKW3=true,Fh_DateMasamune_AttackKW3=true,Fh_DateMasamune_Critical3KW5=true}
+-- A gun's aim kept off the bake's straightened spine, by clip prefix (flowhmr_clip.lua prop_aim; B 2026-11-28, 巡檢: 伊達's
+-- gun set): the aim is in the torso frame and --spine-upright turned the torso 6.24 back, so the gun went 7.5 degrees off the
+-- video every frame (GunAttack3GF); turned back by the bake's own turn it came to 1.1 median, the torso still upright.
+M.AIM_UPRIGHT={'Fh_DateMasamune_Gun'}
 M.SPINE_UPRIGHT={'Fh_Tamako_','Fh_DateMasamune_','Fh_AsaiNagamasa_','Fh_SasakiKojiro_','Fh_HondaTadakatsu_','Fh_SanadaYukimura_','Fh_SaikaMagoichi_'}
 -- The spine leaned further back at the bake, by clip: degrees for spine_01, spine_02, spine_03 (neck and head with it),
 -- each the total from the pelvis (flowhmr_to_library.py --spine-lean). The library stands about 10 degrees forward of

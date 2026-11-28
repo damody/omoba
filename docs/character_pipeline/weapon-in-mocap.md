@@ -1778,6 +1778,29 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
   - 攻擊片仍超過 70° 的格由肘和肩分攤，實機近拍要確認手看起來不折，列進清單逐格看。
 - **回歸**：名單外的佐佐木 AttackM 用新版 clip.lua 加新版 retarget，json 和改前除了 UE 資產路徑以外完全相同。報告欄位版的 retarget 也拿佐佐木 AttackM、伊達 CriticalKW 和 live 比過，除新欄位和資產路徑外相同。腳本與輸出在 `target/flowhmr/land/b-placeholder/{wristneed,facefree}/`。
 
+### 槍跟著扶正的上身偏 8°：伊達槍組 AIM_UPRIGHT（2026-11-28，katana2h 發現、B 查因、巡檢核准）
+
+伊達槍組裁到 2 秒內重 bake 後，槍誤差每格多約 8°。GunAttack3GF：中位數 2.5°→10.6°，最大 5.3°→12.5°。GunAttackG3F、GunAttack2G3F、GunCriticalGF 也一樣。
+
+- **不是 retime 造成的**：對照組「不 retime、重 bake」也是 10.0°；「retime、不扶正」是 3.0°。
+  - 舊的對照 c0 是直接拿 11-25 之前的共用 bake。重 bake 自動套上駝背修正（`SPINE_UPRIGHT` 前綴有 `Fh_DateMasamune_`，cb47da37），上身往後扶正 6.24°。
+- **原因**：
+  - 刀和長槍在 retarget 時先放到水平朝向座標，所以上身前傾不影響（佐佐木 Move 11-17）。
+  - 槍的目標存在軀幹座標，上身一扶正，槍就跟著轉。
+  - 試過把槍也改成水平朝向座標，結果更差（中位數 15.7°），不採用。
+- **改法**：`flowhmr_styles.lua` 新增 `M.AIM_UPRIGHT`（前綴名單，目前只有 `'Fh_DateMasamune_Gun'`）。
+  - 列入的槍片，bake 報告有 `spine_upright` 時，`flowhmr_clip.lua` prop_aim 會把槍的軀幹座標目標繞軀幹右軸、以扶正角的反方向轉回去。上身照樣扶正，槍維持扶正前的世界方向。
+  - 遊戲讀的是 retarget 寫出的軀幹座標，所以不用改 C++。
+- **方向實測**（GunAttack3GF，有扶正、不 retime）：
+  - 不補償：10.0°（最大 12.4°）。
+  - 同向轉：18.9°（最大 20.4°）。
+  - 反向轉：1.1°（最大 4.1°），22/22 通過。
+- **前傾對照**（檢查器量畫面前傾的中位數，原片 → 遊戲）：
+  - 不扶正：1.8 → 7.6，駝。
+  - 扶正：1.8 → 3.2，補償前後都一樣，不駝。
+- **回歸**：名單外的雜賀 Attack（槍）新版和 live 的 retarget json，除 UE 資產路徑外相同。
+- **其他英雄**：雜賀、濃姬等其他用槍的英雄同樣有扶正，記成待辦，等使用者開放。
+
 ### 遊戲端換片融入時間（omfue OmAnimatedUnitActor.cpp，純表現、不動判定）
 常數在 OmFistGrip.h：PoseBlendSeconds 0.1（預設）、AttackBlendSeconds 0.2、IdleVariantBlendSeconds 0.4。巡檢 11-28：只動融入、不動判定、只改這個檔的調整，B 可自行判斷，做完回報。
 

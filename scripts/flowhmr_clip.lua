@@ -635,6 +635,18 @@ local function prop_aim(name,report,weapon,suffix)
     return {v[1]/len,v[2]/len,v[3]/len}
   end
   local torso,conf,face,how={},{},{},{}
+  local upright_turn=nil
+  if kind=='gun'and type(report.spine_upright)=='table'and tonumber(report.spine_upright.turn_deg)then
+    for _,pre in ipairs(require('flowhmr_styles').AIM_UPRIGHT or{})do
+      if name:sub(1,#pre)==pre then
+        -- Against the turn's sign (B 2026-11-28, GunAttack3GF: -6.24 brought the gun to 1.1 deg median / 4.1 max, the same
+        -- sign as the bake's turn took it to 18.9).
+        upright_turn=math.rad(-tonumber(report.spine_upright.turn_deg))
+        print(('flowhmr prop track: %s aim turned %.2f deg about the torso right (styles.AIM_UPRIGHT, undoing the bake spine upright)'):format(name,math.deg(upright_turn)))
+        break
+      end
+    end
+  end
   local face_from_hand=kind=='blade'and not suffix and(require('flowhmr_styles').FACE_FROM_HAND or{})[name]==true
   if face_from_hand then print('flowhmr prop track: '..name..' edge from the hand (styles.FACE_FROM_HAND), painted-band frames only')end
   -- A blade's axis and edge in the level heading frame too (flowhmr_prop_track.py heading; flowhmr_ue_retarget.py weapon_aim).
@@ -650,6 +662,13 @@ local function prop_aim(name,report,weapon,suffix)
     for n=1,3 do v[n]=(1-w)*a.torso[n]+w*c.torso[n]end
     v=unit(v)or a.torso
     if mirror then v={-v[1],v[2],v[3]}end
+    -- The bake's straightened spine undone on the gun's aim for the clips listed (styles.AIM_UPRIGHT prefixes, B 2026-11-28,
+    -- 巡檢: 伊達's gun set, GunAttack3GF 7.5 degrees off every frame once --spine-upright turned the upper body 6.24 back): the
+    -- target turned about the torso's right by the bake's turn, so the gun keeps the world line it had before.
+    if upright_turn then
+      local c_,s_=math.cos(upright_turn),math.sin(upright_turn)
+      v={v[1],c_*v[2]+s_*v[3],-s_*v[2]+c_*v[3]}
+    end
     torso[#torso+1]=v
     conf[#conf+1]=(1-w)*a.conf+w*c.conf
     how[#how+1]=w<0.5 and a.how or c.how
