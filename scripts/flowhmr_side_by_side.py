@@ -132,6 +132,11 @@ else:
         return None
 
     wset = None if a.weapon_set == 'none' else (a.weapon_set or clip_set(a.hero, a.name))
+    # 巡檢 2026-11-29（katana2h：伊達 GunIdleG2F 重算後右手的刀不見了）: an offhand set (伊達's gun, offhand=true) is held
+    # beside the main weapon, not instead of it; its clips are retargeted with both (styles.OFFHAND), and the diag without
+    # --weapon-set hangs the katana and the drawn gun (flowhmr_clip.lua weapon_drawn2). Only an explicit --weapon-set keeps it.
+    if wset and not a.weapon_set and _re.search(_re.escape(wset) + r"=\{[^{}]*offhand=true", _row(a.hero, 'mesh=')):
+        wset = None
     _wrow = _row(a.hero, 'mesh=')
     want_mesh = _mesh(_wrow)
     if wset:
