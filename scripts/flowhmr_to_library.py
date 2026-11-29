@@ -141,8 +141,12 @@ args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:])
 HAND_FLOOR = None
 if args.hand_floor:
     _hf = args.hand_floor.split(':')
-    assert len(_hf) == 4 and _hf[0] in ('l', 'r', 'both'), '--hand-floor takes SIDE:FROM:TO:CM'
-    HAND_FLOOR = {'side': _hf[0], 'from': float(_hf[1]), 'to': float(_hf[2]), 'cm': float(_hf[3]), 'lifted': {}}
+    assert len(_hf) in (4, 5) and _hf[0] in ('l', 'r', 'both') and (len(_hf) == 4 or _hf[4] in ('arm', 'elbow')), \
+        '--hand-floor takes SIDE:FROM:TO:CM[:arm|elbow]'
+    # elbow (B 2026-11-29, 巡檢: 伊達 DeathKW's forearm turned 49 degrees off the video's by the whole-arm turn): only the
+    # upper arm turns, the elbow rising by what the hand needs, and the forearm keeps its world turn, carried up with it.
+    HAND_FLOOR = {'side': _hf[0], 'from': float(_hf[1]), 'to': float(_hf[2]), 'cm': float(_hf[3]), 'lift': _hf[4] if len(_hf) == 5 else 'arm',
+                  'lifted': {}, 'elbow_fallback': 0}
 ARM_ABDUCT = None
 if args.arm_abduct:
     _abd = [float(x) for x in args.arm_abduct.split(',')]
@@ -773,6 +777,25 @@ def bake_frame(frame, lift):
             sh_ = (to_world @ up_b.matrix).translation.copy()
             hp_ = (to_world @ hand_b.matrix).translation.copy()
             need_ = HAND_FLOOR['cm'] / 100.0 - hp_.z
+            if need_ > 1e-5 and HAND_FLOOR['lift'] == 'elbow':
+                lo_b = library.pose.bones['lowerarm_' + side_]
+                el_ = (to_world @ lo_b.matrix).translation.copy()
+                lo_w_ = (to_world @ lo_b.matrix).copy()
+                ve_ = el_ - sh_
+                fe_ = Vector((ve_.x, ve_.y, 0.0))
+                ze_ = (el_.z + need_ - sh_.z) / max(ve_.length, 1e-6)
+                if fe_.length > 1e-6 and -1.0 < ze_ < 1.0:
+                    ne_ = fe_.normalized() * sqrt(1.0 - ze_ * ze_) + Vector((0.0, 0.0, ze_))
+                    te_ = ve_.normalized().rotation_difference(ne_)
+                    pe_ = Matrix.Translation(sh_) @ te_.to_matrix().to_4x4() @ Matrix.Translation(-sh_)
+                    up_b.matrix = to_armature @ (pe_ @ (to_world @ up_b.matrix))
+                    bpy.context.view_layer.update()
+                    d_ = (to_world @ lo_b.matrix).translation - el_
+                    lo_b.matrix = to_armature @ (Matrix.Translation(d_) @ lo_w_)
+                    bpy.context.view_layer.update()
+                    HAND_FLOOR['lifted'][f'{frames}{side_}'] = round(need_ * 100.0, 2)
+                    continue
+                HAND_FLOOR['elbow_fallback'] += 1
             if need_ > 1e-5:
                 v_ = hp_ - sh_
                 reach_ = v_.length

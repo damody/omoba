@@ -374,6 +374,8 @@ function steps.bake(name)
   local floor_=(require('flowhmr_styles').WEAPON_FLOOR or{})[name]
   if floor_ and floor_.hand then
     args[#args+1]='--hand-floor';args[#args+1]=('%s:%s:%s:%s'):format(floor_.side or'r',floor_.from,floor_.to,floor_.hand)
+    -- lift='elbow': only the upper arm turns, the forearm carried up keeping its turn (B 2026-11-29, 巡檢: 伊達 DeathKW).
+    if floor_.lift=='elbow'then args[#args]=args[#args]..':elbow'end
     print('flowhmr bake: --hand-floor '..args[#args]..' (styles.WEAPON_FLOOR)')
   end
   -- The left arm held at another capture's frame by clip (styles.ARM_POSE_L '<clip>@<frame>'; flowhmr_to_library.py

@@ -1786,6 +1786,13 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
   - 檢查器：主刀、#l、身體檢查輸出（含逐格圖）和 size pool 逐位元相同。
 - 腳本與輸出放在 `target/flowhmr/land/b-placeholder/wfloor/`：`run1.sh`、`run2.sh`、`reg.sh`、`regc.sh`。`f1`～`f5` 是五次試跑，第一次回歸移到 `old_reg/`；`f5/drawn/` 是用遊戲尺寸武器拍的 diag。
 
+- **只抬手肘：`lift='elbow'`**（2026-11-29，巡檢交辦，B 實作；DeathKW）：
+  - 起因：前臂 3D 掃描發現，DeathKW 倒地段（第 59～100 格）右前臂和原片最多差 49°。原因是 `--hand-floor` 在肩膀把整條手臂硬轉上去，前臂跟著斜。katana2h 看 jb16 實機：手被身體擋住，看不出來，所以維持交付。
+  - 先試把手抬高度降低（私人 styles，試跑十八）：hand 8 cm 刀尖入地 −3.61 cm，10 cm 入地 −2.59 cm，都不行。18 cm（現行）+1.04 cm。
+  - 改法（`flowhmr_to_library.py --hand-floor SIDE:FROM:TO:CM:elbow`；styles `WEAPON_FLOOR` 加 `lift='elbow'`；`flowhmr_clip.lua` 轉傳）：手低於地面線時，只在肩膀轉上臂，把手肘抬高到手需要的量；前臂和手維持原本的世界方向，跟著平移，手就抬高同樣的量，前臂方向留在原片的。抬不到（手肘已在可轉範圍外）就退回原本整條手臂轉，報告記 `elbow_fallback` 次數。沒寫 lift 的片照舊（整條手臂轉）。
+  - 結果（試跑二十一，hand 18＋elbow）：右前臂和原片差最大 49° → 12.3°（≤15°）；刀最低 +1.04 cm 不入地；主刀、#l、body 都過；73 格全部用抬手肘，沒有退回。
+  - 回歸：沒寫 lift 的 DeathKW（現行 styles）和名單外的 Critical3A，新舊 to_library＋clip.lua 各 bake 一次，FBX 逐 key 相同（max_abs_diff 0）。DeathKW 的 baked json 只多報告欄位 `lift`、`elbow_fallback`。腳本 `grun2/gp2/reg_e.sh`。
+
 ### 依片名加開槍後座：`RECOIL_CLIP`（2026-11-29，巡檢核准，B 實作；伊達 GunDashKW）
 - **2026-11-29 更新**：GunDashKW 改 `{67,deg=16}`。capture 67 開槍，峰值 69，對齊實機火花（片段約 0.5 s）；搭配 katana2h formal bake `--settle 12`，以及收腳踏步 `SETTLE_STEP` 抬腳 24（腳離地 13～19 cm，原本滑步）。
 - **3D 後座**（2026-11-29，巡檢核准；`flowhmr_clip.lua` prop_aim、`flowhmr_ue_retarget.py` weapon_aim）：
