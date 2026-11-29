@@ -41,9 +41,13 @@ return function(ctx)
       -- 停步：伺服器轉 idle 時模型還落後 actor（跑步平滑穩態約 2300 cm），先用跑步動作踏過去（倍率照模型實際速度、不設下限），
       -- 落後 <150 cm 或 0.4 秒才切 idle；有任何動作插入照常立刻切（巡檢 2026-11-29 選 (5)，A jb73）。
       move_stop_catch_up=true,
-      -- 停步融入 0.15 秒：模型追趕改用跑步踏過去之後，剩下的是跑步和 idle 兩個姿勢的腳位差（約 0.37 個腳長），融入拉長只讓每格變小
-      -- （0.2 秒那次越拉越遠是因為追趕也在融入裡，已撤回；巡檢 2026-11-29）。
-      move_stop_blend_seconds=0.15},
+      -- 跑步倍率跟模型位移：模型最近 3 格位移÷時間÷步速，起跑、穩定跑、停步追趕同一套；下限 0、上限 2.5，倍率 >0.3 時每格最多 ±15%。
+      -- 取代 actor 的 0.5 秒地面速度：起跑時模型還在加速、倍率卻已跟上 actor，第一步著地腳滑約 13%（巡檢 2026-11-29，A jb85）。
+      move_rate_from_mesh=true,
+      -- 停步融入 0.3 秒：模型追趕改用跑步踏過去之後，剩下的是跑步和 idle 兩個姿勢的腳位差（約 0.37 個腳長），融入拉長只讓每格變小
+      -- （0.2 秒那次越拉越遠是因為追趕也在融入裡，已撤回；巡檢 2026-11-29）。0.15 秒時 A jb83～86 融入段著地腳每格峰值最大 14.6%，
+      -- 照比例拉到 0.3 秒（上限），估計約 7.3%（巡檢 2026-11-29）。
+      move_stop_blend_seconds=0.3},
     -- 2026-11-15 特效驗收：attack_2、critical_2、critical_3 在開槍前後轉身、槍朝後方，不再輪流（伊達的持槍組同樣拿掉）；
     -- R 三段的舉槍吶喊槍朝後，改播持槍待機；狙擊模式的待機是跪姿瞄準循環（aim_idle），兩槍之間不再站起來。
     saika_magoichi={idle='Fh_SaikaMagoichi_Idle',idle_2='Fh_SaikaMagoichi_Idle',idle_3='Fh_SaikaMagoichi_Idle10S3',move='Jog_Fwd_Loop',hit='Fh_SaikaMagoichi_Hit',cast='Fh_SaikaMagoichi_Cast',
@@ -409,6 +413,7 @@ return function(ctx)
     profile.forced_motion_mesh_follow=definition.forced_motion_mesh_follow
     profile.move_stop_blend_seconds=definition.move_stop_blend_seconds
     profile.move_stop_catch_up=definition.move_stop_catch_up
+    profile.move_rate_from_mesh=definition.move_rate_from_mesh
     if recolored[hero_id]then
       local material=hero_id..'_mat_'..recolored[hero_id]
       profile.material_sections={['0']=root..'TripoVariantsV1/'..hero_id..'/'..material..'.'..material}
