@@ -333,7 +333,7 @@ function steps.bake(name)
       end
     end
   end
-  for _,key in ipairs({'--face','--face-frame','--root-motion','--first','--last','--ratio','--loop-min','--loop-max','--blend','--hold','--trim-level','--hand','--speed','--settle','--smooth','--start-pose','--start-blend','--retime','--retime-windup','--retime-key','--cut','--face-turn','--face-strike','--face-ramp','--face-ramp-start','--face-ramp-share','--face-ramp-end','--face-ramp-from','--face-ramp-end-back'})do
+  for _,key in ipairs({'--face','--face-frame','--root-motion','--first','--last','--ratio','--loop-min','--loop-max','--loop-shift','--blend','--hold','--trim-level','--hand','--speed','--settle','--smooth','--start-pose','--start-blend','--retime','--retime-windup','--retime-key','--cut','--face-turn','--face-strike','--face-ramp','--face-ramp-start','--face-ramp-share','--face-ramp-end','--face-ramp-from','--face-ramp-end-back'})do
     if options[key]then args[#args+1]=key;args[#args+1]=options[key]end
   end
   for _,flag in ipairs({'--loop','--trim','--ground','--face-weapon'})do if options[flag]then args[#args+1]=flag end end
@@ -362,6 +362,10 @@ function steps.bake(name)
   if abd_ then args[#args+1]='--arm-abduct';args[#args+1]=table.concat(abd_,',')end
   -- A treadmill run's planted foot moved back at one speed by clip (styles.TREADMILL_LOCK, true or CM above the lowest foot,
   -- default 4; flowhmr_to_library.py --treadmill-lock, B 2026-11-29, 巡檢), off for any clip not listed.
+  -- The loop's seam moved off a foot's touchdown by clip (styles.LOOP_SHIFT, capture frames; flowhmr_to_library.py
+  -- --loop-shift, B 2026-11-29, 巡檢: 伊達 RunKW), off for any clip not listed.
+  local ls_=(require('flowhmr_styles').LOOP_SHIFT or{})[name]
+  if ls_ and not options['--loop-shift']then args[#args+1]='--loop-shift';args[#args+1]=tostring(ls_);print('flowhmr bake: --loop-shift '..args[#args]..' (styles.LOOP_SHIFT)')end
   local tl_=(require('flowhmr_styles').TREADMILL_LOCK or{})[name]
   if tl_ then args[#args+1]='--treadmill-lock';args[#args+1]=tostring(type(tl_)=='number'and tl_ or 4);print('flowhmr bake: --treadmill-lock '..args[#args]..' (styles.TREADMILL_LOCK)')end
   -- The --settle tail as two steps by clip (styles.SETTLE_STEP, true or the lift in library cm, default 12;

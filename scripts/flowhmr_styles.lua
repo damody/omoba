@@ -469,6 +469,9 @@ M.ARM_ABDUCT={Fh_DateMasamune_Critical3A={14,0},Fh_DateMasamune_GunRunKW2={0,8},
 -- 履帶支撐腳鎖定（B 2026-11-29，巡檢）：履帶上跑的片，著地格的腳以遊戲取樣步速等速往後（flowhmr_to_library.py
 -- --treadmill-lock）。值 true＝4 cm，或給數字（cm）；伊達兩支 10（英雄腳高約 library 的一半，A jb22／jb23）。名單外的片 bake 不變。
 M.TREADMILL_LOCK={Fh_DateMasamune_GunRunKW2=10,Fh_DateMasamune_RunKW=10}
+-- 迴圈切點偏移，依片名，原片格數（正＝往後）：照原規則選出迴圈後兩端一起移，長度不變，把接縫移離腳著地的格（flowhmr_to_library.py
+-- --loop-shift；B 2026-11-29，巡檢：伊達 RunKW 接縫落在右腳著地，遊戲接縫後第一格滑 23.5%）。名單外的片 bake 不變。
+M.LOOP_SHIFT={Fh_DateMasamune_RunKW=8}
 -- 副手槍朝鏡頭內外改跟遊戲前臂，依「片名#手」（flowhmr_prop_track.py --emit-view，flowhmr_ue_retarget.py weapon_aim；
 -- B 2026-11-29，巡檢：伊達 AttackKW2 遊戲前臂比 FlowHMR 前臂多朝鏡頭約 20°，槍照 GUN_FOLLOW_ARM 跟 FlowHMR 前臂，深度差 -11.7）。
 -- 畫面平面內的方向不動。名單外的片追蹤和 retarget 不變。

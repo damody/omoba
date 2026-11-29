@@ -36,6 +36,11 @@ parser.add_argument('--loop', action='store_true',
                     help='cut a seamless loop: the window in [first,last] whose ends match best, the seam blended away')
 parser.add_argument('--loop-min', type=int, default=30, help='shortest loop in frames')
 parser.add_argument('--loop-max', type=int, default=150, help='longest loop in frames')
+parser.add_argument('--loop-shift', type=int, default=0,
+                    help='FRAMES: the chosen loop [a, b) moved by this many capture frames, both ends (its length, so the step '
+                         'rate and stride, unchanged), the seam then blended there: a seam that fell on a foot touching down moved '
+                         'to where neither foot lands (flowhmr_styles LOOP_SHIFT, by clip; B 2026-11-29, 巡檢: 伊達 RunKW\'s right foot '
+                         'still swinging 15 cm a frame into the seam, the game\'s first frame after it slid 23.5%%). Off by default.')
 parser.add_argument('--blend', type=int, default=8, help='frames before the seam that ease into the loop start')
 parser.add_argument('--trim', action='store_true',
                     help='one action: crop the still lead-in and tail to the moving part, keeping --hold frames each side')
@@ -358,6 +363,12 @@ if args.loop:
             best = (float(cost[k]), a_, int(ends[k]), float(pose[k]), float(height[k]))
     assert best, f'no loop of {span_min}-{span_max} frames in {first}-{last}'
     _, a_, b_, seam_raw, height_raw = best
+    shift_ = int(args.loop_shift or 0)
+    if shift_:
+        assert first + 1 <= a_ + shift_ and b_ + shift_ <= last, f'--loop-shift {shift_}: the loop {a_}-{b_} moved out of {first}-{last}'
+        a_, b_ = a_ + shift_, b_ + shift_
+        seam_raw = float(q_angle(quats[a_], quats[b_]).mean())
+        height_raw = float(abs(pelvis_path[a_][1] - pelvis_path[b_][1]) * 100)
     n = max(1, min(args.blend, (b_ - a_) // 3))
     delta = q_mul(q_conj(quats[b_]), quats[a_])     # quats[b] * delta = quats[a]
     pelvis_path = np.array(pelvis_path, np.float64)
@@ -369,7 +380,7 @@ if args.loop:
     poses[:, :BODY] = q_to_aa(quats)
     first, last = a_, b_ - 1
     loop_report = {'start': a_, 'end': b_, 'frames': b_ - a_, 'seam_raw_deg': round(seam_raw, 2),
-                   'seam_height_raw_cm': round(height_raw, 2), 'blend_frames': n}
+                   'seam_height_raw_cm': round(height_raw, 2), 'blend_frames': n, **({'shift': shift_} if shift_ else {})}
     print(f'OM_FLOWHMR loop {a_}-{b_} ({b_ - a_} frames) seam {seam_raw:.1f} deg raw, blended over {n}')
 if args.trim:
     # Per-frame motion: mean joint turn between neighbours, smoothed; the action is where it passes --trim-level of its peak.
