@@ -553,6 +553,15 @@ FBX 匯出不是決定性的：同一份動作、同樣參數 bake 兩次，檔�
     - 做法：`moba_tripo_hero_visuals.lua` 伊達 `move_stop_blend_seconds=0.2` → codegen `NativeMoveStopBlendSeconds`（AOmAnimatedUnitActor，預設 −1）。move 或 *_move 切到 idle 變體或 *_idle 時，融入取 max(原值, 0.2)，trace 印 `move_stop_blend`。起跑、攻擊收尾回 idle 等其他切換不變，其他英雄不變。
     - 限制：總滑移約 0.4 個腳長不變，只是放慢到每格 ≤8.3%。徹底修要執行期兩骨 IK，另案（清單已知限制）。
     - 驗收：A 重錄停步兩次，著地腳每格 ≤8.3%，起跑不受影響。
+    - **0.2 秒已撤回**（巡檢 2026-11-29，A jb73；msr）：實測更糟，著地腳連續 8 格 >8.3%（12.8、11.7、11.1…%）。jb66 的 0.1 秒總滑約 0.5 個腳長，jb73 的 0.2 秒約 1.2 個。
+      - 原因：融入來源本來就是凍結快照（OmFistGrip.cpp `BlendFrom`），所以「跑步片在融入中繼續播」的推論不對。主因是模型平滑落後：跑步時模型每格只追 actor 的 20%（dt × 12），穩定落後約 2300 cm（0.76 個腳長）。actor 停下後模型往前追，整個身體連著地腳一起滑。jb73 停下那格 trail_cm 2296，之後每格 ×0.8：1837、1469、1175…；著地腳每格移 386、352、329… cm。兩次總滑量不同，是因為 stop=1 只印 0.3 秒，量到的時間窗不一樣。
+      - 拆解（jb73，著地腳停下後總共約 3240 cm）：(甲) 模型追趕約 2140 cm；(乙) 跑步和 idle 兩個姿勢的腳位差約 1100 cm（約 0.37 個腳長），由總位移減追趕推算。
+  - **伊達停步用跑步踏完追趕：逐英雄欄位 `move_stop_catch_up`＋停步融入 0.15 秒**（巡檢 2026-11-29 選 (5)，B；mc）：
+    - 做法：伺服器轉 idle（沒有任何動作）而且剛從 move／*_move 下來時，若模型落後 ≥150 cm（0.05 個腳長），就繼續播 move，倍率改照模型實際移動速度 ÷ 取樣步速，不設下限。保留下限 0.7 時，模型慢下來後著地腳會往後滑，第 10 格約 8.8%。落後 <150 cm 或過了 0.4 秒（保護，避免卡在跑步），才照原流程切 idle。(甲) 改用跑步踏過去，滑移和平常跑步相同。
+    - 停步融入改 0.15 秒（`move_stop_blend_seconds=0.15`）：剩下的是 (乙)，拉長融入只會讓每格變小，總量固定。估計 0.1 秒時 smoothstep 最陡那格約 9%，0.15 秒約 6%。
+    - 玩法時序不變：追趕期間有攻擊、施法、受擊、準備、引導、回城或死亡，都照原流程立刻切換，不延遲出手。一般跑步的倍率下限 0.7 不變。
+    - C++：`AOmAnimatedUnitActor::ApplyNativeSnapshot` 結尾判斷是否開始追趕；`UpdateNativeMoveRate` 每格判斷結束（trace `move_catch_up begin／end=near|guard|snapshot`），追趕期間 move_feet 加 `catch=1`。`AOmUnitActor` 新增唯讀的 `VisualTrailCm2D`／`VisualShownWorldLocation`。
+    - 驗收（A）：停步三次（不同步伐相位），著地腳每格 ≤8.3%；「停下立刻普攻」一次，出手時間和以前相同。
   - **履帶支撐腳鎖定：`TREADMILL_LOCK`**（巡檢 2026-11-29，B；伊達 GunRunKW2、RunKW）：
     - 起因：A jb18 錄 GunRunKW2，支撐腳滑移中位數 2.5%、最大 21%，48 格裡有 8 格超過 5%，都在右腳落地那一段。
       - 原片問題：FlowHMR 估出來的腳落地時還在往前擺。baked 每一步著地後，腳相對身體的速度從約 70 cm/s 爬到 650 cm/s，不是等速；FlowHMR 世界座標裡的支撐腳也前後晃 ±3 m/s，`foot_contacts` 全部是 0。
