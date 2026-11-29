@@ -1782,6 +1782,15 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
 - GunDashKW：`{78,deg=16}`，capture 第 78 格（2.6 秒，有槍火），在重切版約 0.8 秒。私人試疊：疊在 10 格上，峰值手移動 11.5 cm。
 - 回歸：名單外的 Critical3A、RunKW2，新舊 clip.lua 各 bake 一次，FBX 逐 key 相同（max_abs_diff 0），baked json 相同。腳本放在 `target/flowhmr/land/b-placeholder/grun2/rc/`。
 
+### 刃面滾轉的參考沿軸搬運：`ROLL_TRANSPORT`（2026-11-29，巡檢核准，B 實作；伊達 GunDashKW）
+- 起因：GunDashKW 把衝刺壓成 3.5 倍速（--retime 1.2:0.4）。主刀和 #l 的角度都過，只卡在「刃面滾轉二次差 103（第 2 格，上限 20）」，畫面上刃面一格轉 87°。改片頭起點的參數（t5、t6）解不了。
+- 原本想做 `ROLL_SMOOTH_PASSES`，讓滾轉多平滑幾次。試跑 1 次、3 次、6 次，二次差是 103、103、107，沒有用。
+- 根因：retarget 的滾轉是相對一條「沿軸帶著走的參考」計算的，每一格把上一格的參考投影到新的軸上。軸一格只擺幾度時，投影和平行搬運幾乎相同；衝刺壓縮後軸一格擺幾十度，投影會把參考跟著擺轉過去。檢查器（roll_jitter）用最小旋轉搬運量刃面，所以 retarget 以為很平滑的刃面（−58、−64、−82、−95、−104…），畫面上其實一格轉了 87°。
+- 改法：名單內的片，參考改成用上一格軸到這一格軸的最小旋轉帶過去，再投影；名單外照舊。retarget 結果 json 記 `roll_transport: ['weapon_aim']`。
+- 名單：`flowhmr_styles.lua` 的 `M.ROLL_TRANSPORT`，目前只有 `Fh_DateMasamune_GunDashKW`。
+- 結果（t4 時序，私人 retarget）：滾轉二次差最大 103 → 9.5，roll_step_max 87.5 → 12.6；主刀 13/13（最大 2.0°）、#l 13/13（最大 6.6°）、body 13/13，整支判過；右腕最大 70° → 56.5°。
+- 回歸：名單外的 Critical3A、GunRunKW2（含 #l、FACE_FROM_HAND），共用版和新版各 retarget 一次，結果 json 除了每次 UE 暫存資產路徑以外完全相同。腳本放在 `target/flowhmr/land/b-placeholder/grun2/rs/`。
+
 ### 刃向沒畫就跟手：伊達手腕卡在 70°（2026-11-28，katana2h 量測、B 查因、巡檢決定只限伊達）
 
 使用者回報「手是歪的」。katana2h 量伊達自有片，發現手腕每一格都剛好卡在 70° 上限（`WRIST_BEND_MAX_DEG`）。

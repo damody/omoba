@@ -2039,16 +2039,27 @@ def weapon_aim(anim, spec, aim, key='weapon_aim', floor_specs=None):
         # was a jumping edge (katana 2026-11-18, 佐佐木 Hit, SwallowNest, Critical3: 60-130 degree steps). side_off[k] is the
         # axis-only turn's side on that reference; roll = angle - side_off.
         side_off, ref = [], None
+        # The reference carried to each key's axis by the least rotation from the last key's (parallel transport, as
+        # flowhmr_weapon_check.py roll_jitter reads the game's edge) for the clips listed (styles.ROLL_TRANSPORT -> plan
+        # roll_transport; B 2026-11-29, 巡檢: 伊達 GunDashKW's dash squeezed 3.5x swings the axis tens of degrees a key,
+        # and projecting the reference onto the new axis turned it with the swing: a smooth roll on it was an edge that
+        # spun 87 degrees in a key on screen, roll jerk 103 against 20; carried, 9.5). Off by default (projection, as before).
+        _transport, _prev_a = bool(plan.get('roll_transport')), None
         for k, r in enumerate(rows):
             a_ = v_norm(r['want'])
             cur = q_rot(q_ax[k], side_w)
             if ref is None:
                 ref = v_sub(cur, v_mul(a_, v_dot(cur, a_)))
+            elif _transport and _prev_a is not None:
+                ref = q_rot(q_between(_prev_a, a_), ref)
+            _prev_a = a_
             ref = v_sub(ref, v_mul(a_, v_dot(ref, a_)))
             ref = v_norm(ref) if v_len(ref) > 1e-6 else v_norm(v_cross(a_, (0.0, 0.0, 1.0)))
             cur = v_sub(cur, v_mul(a_, v_dot(cur, a_)))
             side_off.append(math.degrees(math.atan2(v_dot(v_cross(ref, cur), a_), v_dot(ref, cur))) if v_len(cur) > 1e-6 else (side_off[-1] if side_off else 0.0))
         roll_face = [None if x is None else x + side_off[k] for k, x in enumerate(roll_face)]
+        if _transport:
+            result.setdefault('roll_transport', []).append(key)
         if share:
             def moved(k, deg):
                 r = rows[k]

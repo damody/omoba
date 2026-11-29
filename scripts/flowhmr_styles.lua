@@ -400,6 +400,10 @@ M.REACH_ON={Fh_MaedaToshiie_IdleM=true,Fh_MaedaToshiie_Idle6M=true,Fh_MaedaToshi
 -- 本多 Idle swayed back and forth 9 frames (14%, limit 10%) -> 1; 真田 Move jerk 3.31 -> 1.89 and 18% -> 7%; 真田 Idle's
 -- loop seam 3.68 -> 2.84 degrees (median step 0.08). Weapon per frame unchanged on all three.
 M.SMOOTH_PASSES={Fh_ShimazuYoshihiro_Idle10S2=3,Fh_HondaTadakatsu_Idle10H2=3,Fh_HondaTadakatsu_Idle6H=3,Fh_MaedaToshiie_IdleM=3,Fh_HondaTadakatsu_Idle=3,Fh_SanadaYukimura_Move=3,Fh_SanadaYukimura_Idle=3,Fh_HattoriHanzo_IdleJ5=2,Fh_SaikaMagoichi_Idle10S3=5}
+-- 刃面滾轉的參考沿武器軸以最小旋轉搬運（平行搬運，和檢查器 roll_jitter 同一種量法），依片名（flowhmr_ue_retarget.py
+-- weapon_aim；B 2026-11-29，巡檢：伊達 GunDashKW 衝刺壓成 3.5 倍速，軸一格擺幾十度，投影搬運讓畫面上刃面一格轉 87°，
+-- 滾轉二次差 103；改搬運後 9.5）。名單外的片 retarget 不變。
+M.ROLL_TRANSPORT={Fh_DateMasamune_GunDashKW=true}
 -- Clips whose left fist is placed on the shaft so the left wrist stands the person's distance from the shoulder (the
 -- palm's offset as the fist turns; flowhmr_ue_retarget.py two_hand_wrist_reach) and whose left elbow bends the person's
 -- way (TWOHAND_SRC pole). 長槍 2026-11-20 (land/spear-near): 本多 Critical's chibi left arm locked straight reaching for

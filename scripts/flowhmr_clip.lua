@@ -861,6 +861,9 @@ function steps.retarget(name)
   if plan.weapon and(styles_.REACH_ON or{})[name]then plan.two_hand_reach_match=true end
   -- Clips whose weapon axis is smoothed more than once (styles.SMOOTH_PASSES; flowhmr_ue_retarget.py smooth_dirs).
   if plan.weapon and(styles_.SMOOTH_PASSES or{})[name]then plan.smooth_passes=styles_.SMOOTH_PASSES[name]end
+  -- Clips whose edge roll reference is carried along the weapon axis by the least rotation (styles.ROLL_TRANSPORT;
+  -- flowhmr_ue_retarget.py weapon_aim, B 2026-11-29, 巡檢): off for any clip not listed.
+  if plan.weapon and(styles_.ROLL_TRANSPORT or{})[name]then plan.roll_transport=true end
   -- A loop's weapon roll closed at its seam on the hand, by clip (styles.ROLL_SEAM_CLOSE; flowhmr_ue_retarget.py weapon_aim).
   if plan.weapon and(styles_.ROLL_SEAM_CLOSE or{})[name]then plan.roll_seam_close=true end
   -- The weapon eased in from the idle's over the bake's start blend (styles.START_AIM_BLEND; flowhmr_ue_retarget.py
