@@ -338,6 +338,9 @@ function steps.bake(name)
   -- still pass 120/121); off for any clip not listed.
   -- The chosen loop resampled to a frame count by clip (styles.LOOP_FRAMES; flowhmr_to_library.py --loop-frames, B 2026-11-29,
   -- 巡檢: 伊達 RunKW's 127-frame loop to the 4 s move spec), off for any clip not listed.
+  -- The settle step also holds the feet's turn by clip (styles.SETTLE_STEP_TURN; flowhmr_to_library.py --settle-step-turn,
+  -- B 2026-11-29, 巡檢: 伊達 GunDashKW's support foot swivelled in place), off for any clip not listed.
+  if (require('flowhmr_styles').SETTLE_STEP_TURN or{})[name]and not options['--settle-step-turn']then options['--settle-step-turn']=true;print('flowhmr bake: --settle-step-turn (styles.SETTLE_STEP_TURN)')end
   local lf_=(require('flowhmr_styles').LOOP_FRAMES or{})[name]
   if lf_ and options['--loop'] and not options['--loop-frames']then options['--loop-frames']=tostring(lf_);print('flowhmr bake: --loop-frames '..options['--loop-frames']..' (styles.LOOP_FRAMES)')end
   local lr_=(require('flowhmr_styles').LOOP_RANGE or{})[name]
@@ -348,7 +351,7 @@ function steps.bake(name)
   for _,key in ipairs({'--face','--face-frame','--root-motion','--first','--last','--ratio','--loop-min','--loop-max','--loop-shift','--loop-frames','--blend','--hold','--trim-level','--hand','--speed','--settle','--smooth','--start-pose','--start-blend','--retime','--retime-windup','--retime-key','--cut','--face-turn','--face-strike','--face-ramp','--face-ramp-start','--face-ramp-share','--face-ramp-end','--face-ramp-from','--face-ramp-end-back'})do
     if options[key]then args[#args+1]=key;args[#args+1]=options[key]end
   end
-  for _,flag in ipairs({'--loop','--trim','--ground','--face-weapon'})do if options[flag]then args[#args+1]=flag end end
+  for _,flag in ipairs({'--loop','--trim','--ground','--face-weapon','--settle-step-turn'})do if options[flag]then args[#args+1]=flag end end
   -- C's turn lines up with the idle where the game starts the slot (OmAnimatedUnitActor SetPosition(StartSeconds)):
   -- with --face-ramp-start and no --face-ramp-from, the second comes from the game's own bindings (B 2026-11-24, 巡檢).
   if options['--face-ramp-start']and not options['--face-ramp-from']then

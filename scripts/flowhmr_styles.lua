@@ -487,6 +487,9 @@ M.GUN_DEPTH_GAME_ARM={['Fh_DateMasamune_AttackKW2#l']=true}
 -- 收腳段（bake --settle）改成兩步踏步，依片名，值是抬腳高度（library cm，true＝12）（flowhmr_to_library.py --settle-step；
 -- B 2026-11-29，巡檢選 (b)：伊達 GunDashKW 從弓步收回時兩腳貼地滑 19～23 cm）。名單外的片 bake 不變。
 M.SETTLE_STEP={Fh_DateMasamune_GunDashKW=24}
+-- 收腳踏步時連腳掌轉向一起鎖，依片名（flowhmr_to_library.py --settle-step-turn）：支撐腳轉向不變、踏步腳在空中轉到落點，膝蓋和腳尖
+-- 夾角 ≤20°，扭轉由大腿在髖關節吸收（B 2026-11-29，巡檢：伊達 GunDashKW 支撐腳原地扭轉約 33°，A jb55）。名單外的片 bake 不變。
+M.SETTLE_STEP_TURN={Fh_DateMasamune_GunDashKW=true}
 -- The weapon kept above the floor over a span of the output clip, by clip: {from=seconds,to=seconds,hand=cm,blade=cm[,side='r']}
 -- (B 2026-11-29, 巡檢: 伊達 DeathKW lying with the sword hand and the blade under the floor). hand: the weapon hand bone at
 -- least that many library cm above the floor, the whole arm turned up at the shoulder (flowhmr_to_library.py --hand-floor);

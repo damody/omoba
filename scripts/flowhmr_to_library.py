@@ -97,6 +97,12 @@ parser.add_argument('--treadmill-lock', type=float, default=None,
                          '(OmAnimatedUnitActor::SampleNativeStrideSpeed: the lower foot within 3 cm of the lowest, its mean '
                          'speed); 2 frames each side ease in and out (flowhmr_styles TREADMILL_LOCK, by clip; B 2026-11-29, 巡檢: '
                          '伊達 GunRunKW2 FlowHMR landed each foot still swinging, the planted foot ran 70 to 650 cm/s). Off by default.')
+parser.add_argument('--settle-step-turn', action='store_true',
+                    help='with --settle-step: the feet\'s turn held too (a support foot keeps the turn it had, a stepping foot turns to '
+                         'its landing turn in the air), the knee kept within --settle-knee-toe of the toe by turning the thigh at the hip '
+                         '(flowhmr_styles SETTLE_STEP_TURN; B 2026-11-29, 巡檢: 伊達 GunDashKW\'s support foot swivelled 33 deg in place)')
+parser.add_argument('--settle-knee-toe', type=float, default=20.0,
+                    help='with --settle-step-turn: the most degrees the knee may point away from the toe (about the hip-ankle line)')
 parser.add_argument('--settle-step', type=float, default=None,
                     help='CM: the --settle tail as two steps instead of a slide (flowhmr_styles SETTLE_STEP, by clip; B 2026-11-29, '
                          '巡檢 (b): 伊達 GunDashKW settled from a lunge with both feet gliding back 19-23 cm along the floor). '
@@ -1131,6 +1137,20 @@ if args.settle_step is not None:
     halves_ = {order_[0]: span_[:m_ // 2], order_[1]: span_[m_ // 2:]}
     lift_ = float(args.settle_step)
     goal_ = {}
+    # --settle-step-turn: each foot's world turn at the frame before the settle and at the clip's end (the landing), and where
+    # its ball sits in the foot's own frame (the toe's direction), read before the span is changed.
+    turn_lock_ = bool(args.settle_step_turn)
+    rot_goal_, toe_off_, knee_toe_ = {}, {}, []
+    if turn_lock_:
+        Ra_, Re_ = {}, {}
+        for k__, store_ in ((at_, Ra_), (end_, Re_)):
+            bpy.context.scene.frame_set(k__)
+            bpy.context.view_layer.update()
+            for s_ in ('l', 'r'):
+                M__ = to_world @ library.pose.bones['foot_' + s_].matrix
+                store_[s_] = M__.to_quaternion()
+                if k__ == at_:
+                    toe_off_[s_] = M__.to_3x3().inverted() @ ((to_world @ library.pose.bones['ball_' + s_].matrix).translation - M__.translation)
     for s_ in ('l', 'r'):
         steps_ = halves_[s_] if slide_[s_] >= 2.0 else []
         for k_ in span_:
@@ -1144,6 +1164,13 @@ if args.settle_step is not None:
             else:
                 p_ = Pa_[s_].copy()
             goal_[(s_, k_)] = p_
+            if turn_lock_:
+                if steps_ and k_ in steps_:
+                    rot_goal_[(s_, k_)] = Ra_[s_].slerp(Re_[s_], w_)
+                elif steps_ and k_ > steps_[-1]:
+                    rot_goal_[(s_, k_)] = Re_[s_].copy()
+                else:
+                    rot_goal_[(s_, k_)] = Ra_[s_].copy()
     clamped_, knee_, err_ = 0, [], 0.0
     for k_ in span_:
         bpy.context.scene.frame_set(k_)
@@ -1155,7 +1182,7 @@ if args.settle_step is not None:
             Mf = (to_world @ fo_.matrix).copy()
             Ap = Mf.translation.copy()
             T_ = Vector(tuple(float(x_) / 100.0 for x_ in goal_[(s_, k_)]))
-            if (T_ - Ap).length < 1e-7:
+            if (T_ - Ap).length < 1e-7 and not turn_lock_:
                 continue
             L1, L2 = (Kp - Hp).length, (Ap - Kp).length
             d_ = (T_ - Hp).length
@@ -1169,9 +1196,29 @@ if args.settle_step is not None:
             if sd_.length < 1e-8:
                 sd_ = ((Kp - Hp).cross(Ap - Hp)).cross(ud_)
             sd_.normalize()
+            if turn_lock_:
+                # The knee follows the toe: the toe's direction square to the hip-ankle line; a knee more than
+                # --settle-knee-toe off it turns about that line to the limit (the thigh takes the twist at the hip).
+                toe_ = rot_goal_[(s_, k_)].to_matrix() @ toe_off_[s_]
+                toe_ = toe_ - ud_ * toe_.dot(ud_)
+                if toe_.length > 1e-8:
+                    toe_.normalize()
+                    off_ = degrees(sd_.angle(toe_))
+                    if off_ > args.settle_knee_toe:
+                        sgn_ = 1.0 if sd_.cross(toe_).dot(ud_) >= 0 else -1.0
+                        sd_ = Quaternion(ud_, sgn_ * radians(off_ - args.settle_knee_toe)) @ sd_
+                        sd_.normalize()
             cos_a = max(-1.0, min(1.0, (L1 * L1 + d_ * d_ - L2 * L2) / (2 * L1 * d_)))
             Kn = Hp + L1 * (ud_ * cos_a + sd_ * sqrt(max(0.0, 1.0 - cos_a * cos_a)))
-            r1_ = (Kp - Hp).rotation_difference(Kn - Hp)
+            if turn_lock_:
+                # The thigh turned whole (its roll too) so the knee lands on Kn: about the hip-ankle line first, then the
+                # least turn for what is left; the twist sits at the hip.
+                kv_ = (Kp - Hp) - ud_ * (Kp - Hp).dot(ud_)
+                kt_ = (Kn - Hp) - ud_ * (Kn - Hp).dot(ud_)
+                tw_ = kv_.rotation_difference(kt_) if kv_.length > 1e-8 and kt_.length > 1e-8 else Quaternion()
+                r1_ = ((tw_ @ (Kp - Hp)).rotation_difference(Kn - Hp)) @ tw_
+            else:
+                r1_ = (Kp - Hp).rotation_difference(Kn - Hp)
             th_.matrix = to_armature @ (Matrix.Translation(Hp) @ r1_.to_matrix().to_4x4() @ Matrix.Translation(-Hp) @ (to_world @ th_.matrix))
             bpy.context.view_layer.update()
             K2 = (to_world @ ca_.matrix).translation.copy()
@@ -1179,11 +1226,19 @@ if args.settle_step is not None:
             r2_ = (A2 - K2).rotation_difference(T_ - K2)
             ca_.matrix = to_armature @ (Matrix.Translation(K2) @ r2_.to_matrix().to_4x4() @ Matrix.Translation(-K2) @ (to_world @ ca_.matrix))
             bpy.context.view_layer.update()
-            fo_.matrix = to_armature @ (Matrix.Translation((to_world @ fo_.matrix).translation) @ Mf.to_3x3().to_4x4())
+            Rf_ = rot_goal_[(s_, k_)].to_matrix().to_4x4() if turn_lock_ else Mf.to_3x3().to_4x4()
+            fo_.matrix = to_armature @ (Matrix.Translation((to_world @ fo_.matrix).translation) @ Rf_)
             bpy.context.view_layer.update()
             K3 = (to_world @ ca_.matrix).translation
             A3 = (to_world @ fo_.matrix).translation
             knee_.append(degrees((Hp - K3).angle(A3 - K3)))
+            if turn_lock_:
+                ud3_ = (A3 - Hp).normalized()
+                kn3_ = (K3 - Hp) - ud3_ * (K3 - Hp).dot(ud3_)
+                to3_ = rot_goal_[(s_, k_)].to_matrix() @ toe_off_[s_]
+                to3_ = to3_ - ud3_ * to3_.dot(ud3_)
+                if kn3_.length > 1e-8 and to3_.length > 1e-8:
+                    knee_toe_.append(degrees(kn3_.angle(to3_)))
             err_ = max(err_, (A3 - Vector(tuple(float(x_) / 100.0 for x_ in goal_[(s_, k_)]))).length * 100.0)
             for b_ in (th_, ca_, fo_):
                 b_.keyframe_insert('rotation_quaternion', frame=k_)
@@ -1195,7 +1250,9 @@ if args.settle_step is not None:
     settle_step_report = {'lift_cm': lift_, 'from_frame': span_[0], 'to_frame': span_[-1], 'order': order_,
                           'steps': {s_: [halves_[s_][0], halves_[s_][-1]] if slide_[s_] >= 2.0 else None for s_ in ('l', 'r')},
                           'slide_before_cm': {s_: round(v_, 1) for s_, v_ in slide_.items()}, 'clamped': clamped_,
-                          'miss_cm_max': round(err_, 2), 'knee_deg': [round(min(knee_), 1), round(max(knee_), 1)] if knee_ else None}
+                          'miss_cm_max': round(err_, 2), 'knee_deg': [round(min(knee_), 1), round(max(knee_), 1)] if knee_ else None,
+                          **({'turn_lock': True, 'knee_toe_max_deg': round(max(knee_toe_), 1) if knee_toe_ else None,
+                              'knee_toe_limit_deg': args.settle_knee_toe} if turn_lock_ else {})}
     print('OM_FLOWHMR settle step ' + json.dumps(settle_step_report))
 print(f'OM_FLOWHMR baked {frames} frames (hands {"on" if hand_joints else "off"})')
 
