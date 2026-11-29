@@ -1791,6 +1791,30 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
 - 結果（t4 時序，私人 retarget）：滾轉二次差最大 103 → 9.5，roll_step_max 87.5 → 12.6；主刀 13/13（最大 2.0°）、#l 13/13（最大 6.6°）、body 13/13，整支判過；右腕最大 70° → 56.5°。
 - 回歸：名單外的 Critical3A、GunRunKW2（含 #l、FACE_FROM_HAND），共用版和新版各 retarget 一次，結果 json 除了每次 UE 暫存資產路徑以外完全相同。腳本放在 `target/flowhmr/land/b-placeholder/grun2/rs/`。
 
+### 單手槍朝鏡頭內外跟著前臂：`GUN_FOLLOW_ARM`，檢查器加 3D 深度差（2026-11-29，A jb24 俯視發現，B 查因，巡檢核准）
+- 起因：A 的 jb24 俯視錄影裡，伊達 GunDashKW 的槍管和伸直的手臂幾乎垂直。檢查器只比畫面平面內的角度，#l 13/13 全過，看不到這個錯。
+- 掃描：拿各片最新 formal diag 的 `diag_armed_2`（就是遊戲 OmWeaponAim 的結果），量槍軸和握槍前臂各自朝診斷相機內外的角度，兩者相減就是「深度差」。這個分量原片側拍看不到，之前完全沒驗。腳本：`target/flowhmr/land/b-placeholder/grun2/gun_dir_scan.py`，結果在共用筆記 `B-gun-3d-scan-2026-11-29.txt`。
+  - 嚴重：GunIdleG2F −65（最大 −73）、GunCritical2GF −63（−72）、GunDashKW −47（−76）。前臂朝鏡頭 25～40°，槍反而朝鏡頭外 22～25°。
+  - 中度：GunAttack2G3F 最大 49、GunFireBlastG5FT 37、GunRunKW2 28、GunAttack3GF 23。槍比前臂多往鏡頭傾。
+  - 輕微：GunCritical3G6RF 13.6、GunCriticalGF 11.9、GunAttackG3F 10.0。
+  - 刀模式垂槍片：15～36（Critical3A 最大）。槍口朝下，所以俯視影響小。
+- 根因：副手手槍在原片上只露出設定長度的約 1/4。prop track 用「變短」推算朝鏡頭內外的傾斜，但這個推算分不出朝鏡頭還是朝外，所以有的片選反、有的傾過頭。試過把槍壓回畫面平面（`GUN_IN_PLANE`，私人試跑），不夠用：前臂本身朝鏡頭 25～40°，壓平後槍和手臂仍然差那麼多。
+- 改法：`flowhmr_prop_track.py --gun-follow-arm`。每格取 FlowHMR 握槍前臂（肘到腕）在相機座標中朝視線的分量 `arm_s`，傾斜格點多加一項成本 `4·(sin φ − arm_s)²`。拳握手槍的槍管順著前臂，畫面平面內的方向仍然照原片的線。結果 json 記 `gun_follow_arm: true`。
+- 名單：`flowhmr_styles.lua` 的 `M.GUN_FOLLOW_ARM`，依「片名#手」或「片名」，由 `flowhmr_clip.lua` prop_aim 帶參數，名單有沒有列也列入追蹤快取的判斷。第一批：GunDashKW#l、GunIdleG2F#l、GunCritical2GF#l。巡檢定案最後要涵蓋伊達全部 23 支持槍片，包含刀模式垂槍片，分批驗證後加入。
+- AIM_UPRIGHT 改成逐片清單：槍順著前臂朝前之後，繞軀幹右軸固定轉 −6.24° 會全部變成槍口往下。GunIdleG2F 的 #l 因此從 1° 變成差 11～16°；關掉後 36/36 通過，最大 8.7°。GunCritical2GF 關掉後 21/21，最大 7.3°。GunAttack3GF 關掉反而變差，遊戲槍比原片高 6～8°。所以 `M.AIM_UPRIGHT` 從前綴 `'Fh_DateMasamune_Gun'` 改成明確片名清單（`{<片名>=true}`）：原本前綴涵蓋的 Gun 片全部列出，只拿掉 GunIdleG2F、GunCritical2GF。新的 Gun 片要自己決定是否列入。
+- 第一批結果（私人試跑，深度差最大值）：GunDashKW 76 → 7.4（#l 13/13，AIM_UPRIGHT 開）；GunIdleG2F 73 → 8.1（#l 36/36）；GunCritical2GF 72 → 12.6，超過的格都在開頭融入段（#l 21/21）。
+- 檢查器（`flowhmr_weapon_check.py`）：
+  - 單手持槍才量：手槍片（`PISTOL_CHECK`），或第二把武器追蹤成槍（伊達的 #l）。雜賀的雙手火繩槍不量。
+  - 每個比對格算槍和握槍前臂對診斷相機視線的仰角差（`summary.gun_3d`），超過 `--gun-depth`（預設 10°）就不過。
+  - 開頭融入段（`BLEND_OUT` 內）只記錄、不判定，和手臂高度的規則相同。GunAttack2G3F 第 0～3 格量到 −44°，是遊戲前臂從待機漸入、槍照這支片的追蹤擺造成的，不是槍向錯。條件（巡檢）：A 錄實機時要看起手那 0.1 秒，槍不能明顯甩一下；有甩就要回頭處理。
+  - 俯視（水平面）槍對前臂的偏擺只記錄、不判定（`top_off_max_deg`）。預期槍向是「畫面平面內照原片、深度跟前臂」，遊戲槍向和它的差拆開來，就是 #l 的畫面平面角加上深度差。俯視偏擺再判一次是重複，還會把原片本來就有的手腕彎曲算成錯（巡檢 11-29 定）。
+  - 判準：#l 畫面平面 ≤10° 加上深度差 ≤10°，兩項都要過。
+- 回歸：
+  - 檢查器：新舊兩版跑同一份 diag。主刀和名單外的片摘要完全相同，每格資料也相同。手槍片只多 `gun_3d`，判定改變和掃描數字一致。
+  - 追蹤：名單外的片新舊各 retarget 一次（重新追蹤），prop／retarget 輸出逐位元相同。
+  - 腳本放在 `target/flowhmr/land/b-placeholder/grun2/gp2/`。
+- 前臂在俯視下本身偏離骨盆正前方 30～45°，這是 FlowHMR 身體估計的結果，不屬於槍向。先記下，修完槍再決定要不要處理。
+
 ### 刃向沒畫就跟手：伊達手腕卡在 70°（2026-11-28，katana2h 量測、B 查因、巡檢決定只限伊達）
 
 使用者回報「手是歪的」。katana2h 量伊達自有片，發現手腕每一格都剛好卡在 70° 上限（`WRIST_BEND_MAX_DEG`）。
@@ -1837,7 +1861,7 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
   - 刀和長槍在 retarget 時先放到水平朝向座標，所以上身前傾不影響（佐佐木 Move 11-17）。
   - 槍的目標存在軀幹座標，上身一扶正，槍就跟著轉。
   - 試過把槍也改成水平朝向座標，結果更差（中位數 15.7°），不採用。
-- **改法**：`flowhmr_styles.lua` 新增 `M.AIM_UPRIGHT`（前綴名單，目前只有 `'Fh_DateMasamune_Gun'`）。
+- **改法**：`flowhmr_styles.lua` 新增 `M.AIM_UPRIGHT`（前綴名單，目前只有 `'Fh_DateMasamune_Gun'`）。2026-11-29 起改成明確片名清單，GunIdleG2F、GunCritical2GF 不列，原因見下方 `GUN_FOLLOW_ARM` 一節。
   - 列入的槍片，bake 報告有 `spine_upright` 時，`flowhmr_clip.lua` prop_aim 會把槍的軀幹座標目標繞軀幹右軸、以扶正角的反方向轉回去。上身照樣扶正，槍維持扶正前的世界方向。
   - 遊戲讀的是 retarget 寫出的軀幹座標，所以不用改 C++。
 - **方向實測**（GunAttack3GF，有扶正、不 retime）：

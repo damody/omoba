@@ -55,6 +55,12 @@ parser.add_argument('--bow-in-plane', action='store_true',
                     help="a bow held undrawn in the picture's plane (flowhmr_styles.lua BOW_IN_PLANE, by clip; 稻姬 CastB 2026-11-24): "
                          "both limbs beyond the bow hand are taken, an undrawn bow leans little toward the camera, and a frame "
                          "that found one limb only is bridged from its neighbours")
+parser.add_argument('--gun-follow-arm', action='store_true',
+                    help="the gun leans toward or away from the camera as the gripping forearm does (flowhmr_styles.lua "
+                         "GUN_FOLLOW_ARM, by clip#hand; B 2026-11-29, 巡檢: 伊達's pistols show a quarter of their set length, "
+                         "and the lean read from that shortness took either side of the picture: GunIdleG2F, GunCritical2GF and "
+                         "GunDashKW leaned 22-25 degrees away from the camera on a forearm reaching 25-40 toward it, the barrel "
+                         "square to the arm seen from above in the game)")
 parser.add_argument('--bow-tip-paint', action='store_true',
                     help='bow: frames whose two painted tips both show take the chord from them (styles.BOW_TIP_PAINT)')
 parser.add_argument('--bow-face-bend', action='store_true',
@@ -1578,6 +1584,13 @@ def track_line():
             continue
         a, b = plane_basis(o, i)
         T = torso(J[i])
+        arm_s = None
+        if args.gun_follow_arm and args.kind == 'gun':
+            # How far the gripping forearm runs along the view ray (away from the camera): a fist's barrel runs down it,
+            # and the picture shows only the part across (GUN_FOLLOW_ARM).
+            fa_ = r_cam @ (J[i, GRIP_J] - J[i, GRIP_ELBOW])
+            if float(np.linalg.norm(fa_)) > 1e-6:
+                arm_s = float(np.dot(fa_, b)) / float(np.linalg.norm(fa_))
         rows, costs, t2 = [], [], []
         # Both fists on a spear (the free hand on its line on the picture, the wrists apart): the spear runs along the
         # captured wrists, so it leans toward or away from the camera as their line does (長槍 session 2026-11-18: 本多
@@ -1616,6 +1629,9 @@ def track_line():
                 d_cam = side * cp * a + math.sin(phi) * b
                 d = r_cam.T @ d_cam                       # camera -> FlowHMR world
                 cost = (4.0 * (c - cp) ** 2 if cp < c else 0.8 * (cp - c) ** 2) + 0.3 * math.sin(phi) ** 2
+                if arm_s is not None:
+                    # Toward or away from the camera as the forearm is, not as the shortness alone would take it.
+                    cost += 4.0 * (math.sin(phi) - arm_s) ** 2
                 # The longer visible side is the tip, unless the prop is foreshortened (then the hidden side may be).
                 short = (e_tip + e_butt) * o['z'] / fx < 0.3 * tip_m
                 # Fists held below the neck, the blade foreshortened: a middle guard (chudan), the tip at the opponent, so
@@ -2562,6 +2578,7 @@ json.dump({'schema': 'omoba.flowhmr-prop-track.v2', 'name': args.name, 'kind': a
            **({'camera_auto': CAM_AUTO} if CAM_AUTO is not None else {}),
            **({'pistol_shown': args.pistol_shown} if args.pistol_shown is not None else {}),
            **({'bow_in_plane': True} if args.bow_in_plane else {}),
+           **({'gun_follow_arm': True} if args.gun_follow_arm and args.kind == 'gun' else {}),
            **({'bow_paint_chord': True} if args.bow_paint_chord else {}),
            **({'bow_tip_paint': True} if args.bow_tip_paint else {}),
            **({'bow_face_bend': True} if args.bow_face_bend else {}),

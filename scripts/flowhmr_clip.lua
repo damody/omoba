@@ -617,6 +617,9 @@ local function prop_aim(name,report,weapon,suffix)
   local level=(require('flowhmr_styles').CAM_LEVEL or{})[name]==true
   -- An undrawn bow kept near the picture's plane for the clips listed (styles.BOW_IN_PLANE, 稻姬 CastB 2026-11-24).
   local in_plane=kind=='bow'and(require('flowhmr_styles').BOW_IN_PLANE or{})[name]==true
+  -- A gun leaning toward or away from the camera as the gripping forearm does for the tracks listed (styles.GUN_FOLLOW_ARM,
+  -- by <clip>#<hand> or <clip>; B 2026-11-29, 巡檢: 伊達's pistols square to the arm seen from above in the game).
+  local gun_arm=kind=='gun'and(require('flowhmr_styles').GUN_FOLLOW_ARM or{})[key]==true
   -- A painted bow's chord from its whole paint for the clips listed (styles.BOW_PAINT_CHORD, 稻姬 IdleB2 2026-11-24).
   local paint_chord=kind=='bow'and(require('flowhmr_styles').BOW_PAINT_CHORD or{})[name]==true
   -- A painted bow's chord from its two tips where both show for the clips listed (styles.BOW_TIP_PAINT, 稻姬 CritDownB 2026-11-24).
@@ -630,6 +633,7 @@ local function prop_aim(name,report,weapon,suffix)
     fresh=old.schema=='omoba.flowhmr-prop-track.v2'and old.kind==kind and old.grip_hand==hand and(old.camera_constrained==true and not(type(old.camera_auto)=='table'and old.camera_auto.refit==true))==constrained
       and(old.camera_level==true)==level and(type(old.camera_auto)=='table')==auto_cam
       and(old.bow_in_plane==true)==in_plane
+      and(old.gun_follow_arm==true)==gun_arm
       and(old.bow_paint_chord==true)==paint_chord
       and(old.bow_tip_paint==true)==tip_paint
       and(old.bow_face_bend==true)==face_bend
@@ -642,6 +646,7 @@ local function prop_aim(name,report,weapon,suffix)
     if auto_cam then args_[#args_+1]='--auto-constrain-camera'end
     if level then args_[#args_+1]='--level-camera'end
     if in_plane then args_[#args_+1]='--bow-in-plane'end
+    if gun_arm then args_[#args_+1]='--gun-follow-arm'end
     if paint_chord then args_[#args_+1]='--bow-paint-chord'end
     if tip_paint then args_[#args_+1]='--bow-tip-paint'end
     if face_bend then args_[#args_+1]='--bow-face-bend'end
@@ -672,14 +677,14 @@ local function prop_aim(name,report,weapon,suffix)
   local torso,conf,face,how={},{},{},{}
   local upright_turn=nil
   if kind=='gun'and type(report.spine_upright)=='table'and tonumber(report.spine_upright.turn_deg)then
-    for _,pre in ipairs(require('flowhmr_styles').AIM_UPRIGHT or{})do
-      if name:sub(1,#pre)==pre then
-        -- Against the turn's sign (B 2026-11-28, GunAttack3GF: -6.24 brought the gun to 1.1 deg median / 4.1 max, the same
-        -- sign as the bake's turn took it to 18.9).
-        upright_turn=math.rad(-tonumber(report.spine_upright.turn_deg))
-        print(('flowhmr prop track: %s aim turned %.2f deg about the torso right (styles.AIM_UPRIGHT, undoing the bake spine upright)'):format(name,math.deg(upright_turn)))
-        break
-      end
+    -- By clip name (B 2026-11-29, 巡檢: it was the prefix 'Fh_DateMasamune_Gun'; once the pistol's lean followed the forearm
+    -- (GUN_FOLLOW_ARM) the barrel ran forward along the torso, where the turn about its right is a full 6.24 degrees down:
+    -- GunIdleG2F's #l went 1 -> 11-16 degrees off the video, off it 8.7 max, GunAttack3GF still wants it).
+    if(require('flowhmr_styles').AIM_UPRIGHT or{})[name]==true then
+      -- Against the turn's sign (B 2026-11-28, GunAttack3GF: -6.24 brought the gun to 1.1 deg median / 4.1 max, the same
+      -- sign as the bake's turn took it to 18.9).
+      upright_turn=math.rad(-tonumber(report.spine_upright.turn_deg))
+      print(('flowhmr prop track: %s aim turned %.2f deg about the torso right (styles.AIM_UPRIGHT, undoing the bake spine upright)'):format(name,math.deg(upright_turn)))
     end
   end
   local face_from_hand=kind=='blade'and not suffix and(require('flowhmr_styles').FACE_FROM_HAND or{})[name]==true

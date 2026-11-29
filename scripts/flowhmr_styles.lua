@@ -264,6 +264,10 @@ M.SIZE_RECORD_ONLY={Fh_DateMasamune_RunKW2=true,Fh_DateMasamune_HitKW=true,Fh_Da
 -- the bow hand parts the limbs, the tracker kept the upper one only and read half the chord as 56 degrees of lean toward
 -- the camera, so the game laid the bow flat during cast. Listed by clip only; the delivered bow clips track as before.
 M.BOW_IN_PLANE={Fh_Inahime_CastB=true}
+-- 持槍片的槍朝鏡頭內外的傾斜跟著握槍前臂（flowhmr_prop_track.py --gun-follow-arm），依「片名#手」（B 2026-11-29，巡檢：
+-- 伊達的手槍在畫面上只露出約四分之一，用變短推算的傾斜分不出朝鏡頭或朝外；GunIdleG2F／GunCritical2GF／GunDashKW
+-- 前臂朝鏡頭 25～40°、槍反而朝外 22～25°，遊戲俯視槍管和手臂垂直）。
+M.GUN_FOLLOW_ARM={['Fh_DateMasamune_GunDashKW#l']=true,['Fh_DateMasamune_GunIdleG2F#l']=true,['Fh_DateMasamune_GunCritical2GF#l']=true}
 -- A painted bow's chord from its whole paint (flowhmr_prop_track.py --bow-paint-chord; 稻姬 IdleB2 2026-11-24, B／巡檢核准):
 -- the wide green upper limb went with the thick parts, the lower limb alone read 115 deg against the bow's 95 tip to tip,
 -- and the game leaned the bow 15-20 deg. Listed by clip only, apart from BOW_IN_PLANE (CastB's track stays as verified).
@@ -438,7 +442,9 @@ M.FACE_FROM_HAND={Fh_DateMasamune_RunKW2=true,Fh_DateMasamune_HitKW=true,Fh_Date
 -- A gun's aim kept off the bake's straightened spine, by clip prefix (flowhmr_clip.lua prop_aim; B 2026-11-28, 巡檢: 伊達's
 -- gun set): the aim is in the torso frame and --spine-upright turned the torso 6.24 back, so the gun went 7.5 degrees off the
 -- video every frame (GunAttack3GF); turned back by the bake's own turn it came to 1.1 median, the torso still upright.
-M.AIM_UPRIGHT={'Fh_DateMasamune_Gun'}
+-- 2026-11-29 起是明確片名清單（B，巡檢：逐片設定）：原本的前綴 'Fh_DateMasamune_Gun' 展開成當時全部的 Gun 片，
+-- 拿掉槍向跟前臂（GUN_FOLLOW_ARM）後關掉反而較準的片（GunIdleG2F #l 畫面角 11～16° → 最大 8.7°）。
+M.AIM_UPRIGHT={Fh_DateMasamune_GunAttack2G2F=true,Fh_DateMasamune_GunAttack2G3F=true,Fh_DateMasamune_GunAttack2GF=true,Fh_DateMasamune_GunAttack3GF=true,Fh_DateMasamune_GunAttackG2F=true,Fh_DateMasamune_GunAttackG3F=true,Fh_DateMasamune_GunAttackGF=true,Fh_DateMasamune_GunCritical3G2F=true,Fh_DateMasamune_GunCritical3G3F=true,Fh_DateMasamune_GunCritical3G6RF=true,Fh_DateMasamune_GunCritical3GF=true,Fh_DateMasamune_GunCriticalGF=true,Fh_DateMasamune_GunDashG4F=true,Fh_DateMasamune_GunDashG6F=true,Fh_DateMasamune_GunDashG7F=true,Fh_DateMasamune_GunDashKW=true,Fh_DateMasamune_GunFireBlastG4F=true,Fh_DateMasamune_GunFireBlastG5F=true,Fh_DateMasamune_GunFireBlastG5FT=true,Fh_DateMasamune_GunFireBlastG5bF=true,Fh_DateMasamune_GunIdleG=true,Fh_DateMasamune_GunIdleG2=true,Fh_DateMasamune_GunRunG3F=true,Fh_DateMasamune_GunRunG4F=true,Fh_DateMasamune_GunRunG5RF=true,Fh_DateMasamune_GunRunKW=true,Fh_DateMasamune_GunRunKW2=true,Fh_DateMasamune_GunTanegashimaG4F=true,Fh_DateMasamune_GunTanegashimaG5F=true,Fh_DateMasamune_GunTanegashimaG5bF=true,Fh_DateMasamune_GunTanegashimaG6F=true,Fh_DateMasamune_GunTanegashimaG7F=true,Fh_DateMasamune_GunWalkGF=true}
 M.SPINE_UPRIGHT={'Fh_Tamako_','Fh_DateMasamune_','Fh_AsaiNagamasa_','Fh_SasakiKojiro_','Fh_HondaTadakatsu_','Fh_SanadaYukimura_','Fh_SaikaMagoichi_'}
 -- The spine leaned further back at the bake, by clip: degrees for spine_01, spine_02, spine_03 (neck and head with it),
 -- each the total from the pelvis (flowhmr_to_library.py --spine-lean). The library stands about 10 degrees forward of

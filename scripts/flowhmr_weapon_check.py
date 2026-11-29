@@ -59,6 +59,10 @@ ap.add_argument('--soft-max', type=float, default=1 / 3, help='largest share of 
                 'also of those and the unsure frames together (巡檢 2026-11-18)')
 ap.add_argument('--glove-mismatch-max', type=float, default=0.2, help='largest share of judged frames whose gloves sit on the wrong wrists '
                 '(glove_side_mismatch_frames) for the clip to pass (巡檢 2026-11-29, 伊達 GunRunKW 31/40)')
+ap.add_argument('--gun-depth', type=float, default=10.0, help="a gun in one hand (PISTOL_CHECK, or a second weapon tracked as a gun): the barrel's lean toward or "
+                'away from the camera against the gripping forearm\'s, in 3D (the part the picture cannot show), over this on '
+                'any checked frame fails (巡檢 2026-11-29, A jb24: 伊達 GunDashKW passed on the picture with the barrel square to '
+                'the arm seen from above)')
 ap.add_argument('--arm-raise', type=float, default=20.0, help='the weapon arm raised (shoulder to wrist against straight down, degrees), game against source: '
                 'off by more than this fails the frame (弓 session 2026-11-18: by the arm, not head heights, for chibi proportions)')
 ap.add_argument('--body-facing', type=float, default=0.08, help='body pose: shoulder or hip width over height, game against source (0.25 square on, 0.08 side-on)')
@@ -2980,6 +2984,54 @@ jit['smooth_pass'] = (not _why) if _g else None
 summary['jitter'] = jit
 if _why:
     reasons.append('武器抖動：' + '；'.join(_why))
+# 手槍的 3D 朝向（巡檢 2026-11-29, A jb24 俯視：伊達 GunDashKW 的槍管和伸直的手臂幾乎垂直，畫面平面上的比對全過）。原片是側拍，
+# 槍朝鏡頭內外的分量畫面看不到，追蹤只能從槍在畫面上變短去猜，分不出朝鏡頭或朝外。拳握手槍的槍管順著前臂，所以拿遊戲裡握槍
+# 前臂朝鏡頭內外的角度當預期：每個比對格量槍軸與前臂各自對診斷相機視線的仰角（asin），相減超過 --gun-depth 就不過。俯視
+# （水平面）槍對前臂的偏擺只記不判：預期槍向是「畫面平面內照原片、深度跟前臂」，遊戲對它的差拆開就是 #l 的畫面平面角
+# 加上這裡的深度差，俯視偏擺再判一次是重複，還會把原片本來就有的手腕彎曲算成錯（巡檢 2026-11-29 定）。前臂或槍的水平分量
+# 不到 0.25（垂槍）時不量。只有單手持槍經過這段：手槍片（PISTOL_CHECK），或第二把武器的追蹤是槍（伊達的 #l，
+# --weapon-type matchlock 讓 GUN 成立、PISTOL_CHECK 不成立）；雜賀雙手火繩槍不經過。
+GUN_ONE_HAND = PISTOL_CHECK or bool(a.offhand and GRIP_ROWS is not None and t_.get('kind') == 'gun')
+if GUN_ONE_HAND:
+    _view = -np.asarray(cam['x'], np.float64)
+    _view /= np.linalg.norm(_view)
+    _g3 = []
+    for r_ in rows:
+        rec_ = armed.get(str(r_['clip_frame']))
+        if r_['status'] == 'weapon_dropped' or not rec_ or rec_.get('min_x') is None or rec_.get('max_x') is None:
+            continue
+        bn_ = rec_.get('bones') or {}
+        hb_ = next(iter(bn_), None)
+        if not hb_ or ('lowerarm_' + hb_[-1]) not in bn_:
+            continue
+        g_ = np.subtract(rec_['max_x'], rec_['min_x']).astype(np.float64)
+        f_ = np.subtract(bn_[hb_]['p'], bn_['lowerarm_' + hb_[-1]]['p']).astype(np.float64)
+        if np.linalg.norm(g_) < 1e-6 or np.linalg.norm(f_) < 1e-6:
+            continue
+        g_ /= np.linalg.norm(g_)
+        f_ /= np.linalg.norm(f_)
+        gd_ = math.degrees(math.asin(max(-1.0, min(1.0, float(g_ @ _view)))))
+        fd_ = math.degrees(math.asin(max(-1.0, min(1.0, float(f_ @ _view)))))
+        top_ = None
+        if np.linalg.norm(g_[:2]) >= 0.25 and np.linalg.norm(f_[:2]) >= 0.25:
+            top_ = round(abs(math.degrees(math.atan2(g_[0] * f_[1] - g_[1] * f_[0], float(g_[:2] @ f_[:2])))), 1)
+        _g3.append({'clip_frame': r_['clip_frame'], 'gun_depth_deg': round(gd_, 1), 'arm_depth_deg': round(fd_, 1),
+                    'depth_off_deg': round(gd_ - fd_, 1), 'top_off_deg': top_, 'start_blend': bool(r_['clip_frame'] < BLEND_OUT)})
+    # 開頭融入段只記不判，和手臂高度的規則一樣（B 2026-11-29, 伊達 GunAttack2G3F 0-3：遊戲前臂從待機漸入、一格轉 10° 以上，
+    # 槍照這支片的追蹤，量到 -44° 是融入不是槍向）。
+    _j3 = [x_ for x_ in _g3 if not x_['start_blend']]
+    _over3 = [x_['clip_frame'] for x_ in _j3 if abs(x_['depth_off_deg']) > a.gun_depth]
+    _mx3 = max(_j3, key=lambda x_: abs(x_['depth_off_deg']), default=None)
+    _tops = [x_['top_off_deg'] for x_ in _j3 if x_['top_off_deg'] is not None]
+    summary['gun_3d'] = {'limit_deg': a.gun_depth, 'frames': _g3, 'over_frames': _over3,
+                         'depth_off_max_deg': None if _mx3 is None else _mx3['depth_off_deg'],
+                         'depth_off_max_frame': None if _mx3 is None else _mx3['clip_frame'],
+                         'top_off_max_deg': max(_tops) if _tops else None}
+    if _over3:
+        reasons.append(f"槍朝鏡頭內外和握槍前臂差超過 {a.gun_depth:g}°（3D，畫面看不到的分量）：第 {_over3} 格，深度差最大{_mx3['depth_off_deg']:+.1f}°（第 "
+                       f"{_mx3['clip_frame']} 格）" + (f"，俯視槍對前臂最大 {max(_tops):.1f}°" if _tops else ''))
+    elif not _j3:
+        reasons.append('手槍片量不到 3D 朝向（diag 沒有槍兩端或握槍前臂），不能當作通過')
 if summary['failed_frames']:
     reasons.append(f"失敗格 {summary['failed_frames']}")
 if FLOOR and summary.get('weapon_floor_low_cm') is not None and summary['weapon_floor_low_cm'] < FLOOR['blade'] - 0.5:
