@@ -41,6 +41,9 @@ ap.add_argument('--body-pic', type=float, default=0.45, help='a limb or the shou
 ap.add_argument('--body-elbow', type=float, default=32.0, help='an elbow angle on the picture where the arm lies across it, degrees (as flowhmr_weapon_check.py)')
 ap.add_argument('--hands-apart', type=float, default=0.35, help='the hands apart over the torso length on the picture, game against source '
                 '(B 2026-11-23: over the delivered clips past the start blend, two checked frames in a row reach 0.26 at most)')
+ap.add_argument('--bake-limb-deg', type=float, default=10.0, help='ARM_POSE_L clips: the game\'s left upper arm and forearm against '
+                'the bake\'s own (baked json arm_pose_l.left_arm, flowhmr_to_library.py), degrees in the torso\'s frame (巡檢 2026-11-29 (c); '
+                'Critical3A measured 2-4)')
 ap.add_argument('--donor-limb-deg', type=float, default=26.0, help='ARM_POSE_L clips: the left upper arm and forearm against the '
                 'designed target (donor frame + the clip\'s own shoulder sway + ARM_ABDUCT) in the torso\'s frame, degrees (26 = the '
                 'picture limit 0.45 as a turn of a unit vector; 巡檢 2026-11-29)')
@@ -324,6 +327,22 @@ if ARM_DONOR is not None:
     ARM_DONOR['abduct_m'] = _ab
 
 
+# 遊戲對 bake（巡檢 2026-11-29 (c) 改）：bake 報告 arm_pose_l.left_arm 是 flowhmr_to_library.py 對 bake 出來的 library 骨架量的，
+# 和遊戲 diag 是兩份資料，不是自己比自己。沒有這份（舊 bake）或格數和 bake 不同時，不退回別的比法，判無法量、片子不過。
+ARM_BAKE = None
+if ARM_DONOR is not None:
+    _la = (baked.get('arm_pose_l') or {}).get('left_arm')
+    if _la and len(_la.get('upper') or []) == int(baked.get('frames') or -1):
+        ARM_BAKE = {k_: np.asarray(v_, np.float64) if k_ in ('upper', 'fore') else v_ for k_, v_ in _la.items()}
+
+
+def _arm_bake(k_):
+    if ARM_BAKE is None or not 0 <= k_ < len(ARM_BAKE['upper']):
+        return None
+    return {'upperarm_l': _nz(ARM_BAKE['upper'][k_]), 'forearm_l': _nz(ARM_BAKE['fore'][k_]), 'elbow_l': float(ARM_BAKE['elbow_deg'][k_]),
+            'hand_height_l': float(ARM_BAKE['hand_height'][k_])}
+
+
 def _arm_target(k_):
     D_ = ARM_DONOR
     s_ = int(np.clip(round(source_frame30(k_)), 0, len(D_['own_ua']) - 1))
@@ -391,16 +410,17 @@ for k_ in picks:
         if ARM_DONOR is not None:
             r_['arm_pose_skipped'] = [nm_ for nm_ in r_['body_over'] if nm_ in ARM_SKIP]
             r_['body_over'] = [nm_ for nm_ in r_['body_over'] if nm_ not in ARM_SKIP]
-            ag_, at_ = _arm_game(k_), _arm_target(k_)
-            if ag_ is not None:
+            ag_, at_ = _arm_game(k_), _arm_bake(k_)
+            if ag_ is not None and at_ is not None:
                 dv_ = {nm_: round(math.degrees(math.acos(max(-1.0, min(1.0, float(ag_[nm_] @ at_[nm_]))))), 1) for nm_ in ('upperarm_l', 'forearm_l')}
                 dv_['elbow_l'] = round(abs(ag_['elbow_l'] - at_['elbow_l']), 1)
                 dv_['hand_height_l'] = round(abs(ag_['hand_height_l'] - at_['hand_height_l']), 3)
                 r_['arm_pose_target_off'] = dv_
-                lim_ = {'upperarm_l': a.donor_limb_deg, 'forearm_l': a.donor_limb_deg, 'elbow_l': a.body_elbow, 'hand_height_l': a.hand_height}
-                r_['body_over'] += [nm_ + '_target' for nm_, d_ in dv_.items() if d_ > lim_[nm_]]
+                lim_ = {'upperarm_l': a.bake_limb_deg, 'forearm_l': a.bake_limb_deg, 'elbow_l': a.body_elbow, 'hand_height_l': a.hand_height}
+                r_['body_over'] += [nm_ + '_bake' for nm_, d_ in dv_.items() if d_ > lim_[nm_]]
             else:
                 r_['arm_pose_target_off'] = None
+                r_['arm_pose_unmeasured'] = True
         r_['body_bad'] = bool(k_ >= BODY_BLEND_OUT and (SETTLE_FROM is None or k_ < SETTLE_FROM) and r_['body_over'])
         if SETTLE_FROM is not None and k_ >= SETTLE_FROM:
             r_['settle'] = True
@@ -411,7 +431,12 @@ for k_ in picks:
 reasons, manual = [], []
 if ARM_DONOR is not None:
     manual.append(f"左臂改姿勢（styles.ARM_POSE_L，donor {ARM_DONOR['donor']} 第 {ARM_DONOR['frame']} 格，跟本片肩擺 {ARM_DONOR['follow']:g}，"
-                  f"外展 {ARM_DONOR['abduct_deg']:g}°）：左上臂、左前臂、左肘、左手高和目標姿勢比 3D，雙手距離只記錄；逐格目視左手垂著、不碰刀、不穿模")
+                  f"外展 {ARM_DONOR['abduct_deg']:g}°）：左上臂、左前臂、左肘、左手高和 bake 自己的左臂比 3D，雙手距離只記錄；逐格目視左手垂著、不碰刀、不穿模")
+    _apu = [r['clip_frame'] for r in rows if r.get('arm_pose_unmeasured')]
+    if ARM_BAKE is None:
+        reasons.append('左臂改姿勢：bake 報告沒有 arm_pose_l.left_arm（舊 bake）或格數和 bake 不同，左臂無法和 bake 比，要用現行 flowhmr_to_library.py 重 bake')
+    elif _apu:
+        reasons.append(f'左臂改姿勢：檢查格 {_apu} 遊戲或 bake 缺左臂骨頭，無法比')
 if FLOOR:
     manual.append(f"地面夾限段（styles.WEAPON_FLOOR，{FLOOR['from']:g}～{FLOOR['to']:g} 秒）持武器手臂抬離地面，不比對原片的上臂、前臂、手肘、手高和雙手距離：側面逐格目視手和刀都在地面上、不像骨折")
 _bb_run = [r['clip_frame'] for i, r in enumerate(rows) if r['body_bad'] and any(0 <= j < len(rows) and rows[j]['body_bad'] for j in (i - 1, i + 1))]
@@ -589,7 +614,7 @@ summary = {'clip': a.name, 'hero': a.hero, 'body_only': True, 'checked': len(row
            'start_blend_frames': round(BLEND_OUT, 1),
            **({'start_blend_body_frames': round(BODY_BLEND_OUT, 1)} if BODY_BLEND_OUT != BLEND_OUT else {}),
            **({'arm_pose_target': {'donor': ARM_DONOR['donor'], 'frame': ARM_DONOR['frame'], 'follow': ARM_DONOR['follow'],
-                                   'abduct_deg': ARM_DONOR['abduct_deg'], 'limb_limit_deg': a.donor_limb_deg, 'elbow_limit_deg': a.body_elbow,
+                                   'abduct_deg': ARM_DONOR['abduct_deg'], 'reference': 'bake' if ARM_BAKE is not None else 'missing', 'limb_limit_deg': a.bake_limb_deg, 'elbow_limit_deg': a.body_elbow,
                                    'hand_height_limit': a.hand_height}} if ARM_DONOR is not None else {}),
            **({'settle': {'from_clip_frame': SETTLE_FROM, 'to_clip_frame': max(keys), 'bake_frames': _se.get('frames'), 'feet': settle_feet}} if SETTLE_FROM is not None else {}),
            'jitter': jit, 'length': length, 'contact_facing': _cf,

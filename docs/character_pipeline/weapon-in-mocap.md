@@ -1764,6 +1764,34 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
     - Critical3A：實際融入 9.2 片段格。主刀第 6 格（刀角 1.7°，原本因右前臂和手高判不過）改判過，主刀 clip 過；body 的 body_bad 只剩第 12 格（單格，左上臂 26.8°），不連續，body 過。#l 原本就過。
     - 回歸：Critical3A 以外，GunAttack2G3F、GunAttackG3F、GunDashKW、AttackKW2、RunKW、DeathKW 的主刀與 body 新舊判定和每格全相同。腳本 `grun2/gp2/reg_ii/`。
   - 回歸：名單外 GunAttack2G3F（#l、body）、GunDashKW（#l、body）、RunKW body、Idle10K #l、AttackKW2（主刀、body）、DeathKW body，新舊檢查器各跑一次，判定與每格全相同。retarget／clip.lua 只在名單和 `OFFHAND_AIM_FROM` 的 #l 才動。腳本 `grun2/gp2/reg_abc/`。
+  - **(c) 改成遊戲對 bake，另加 bake 端健全檢查**（巡檢 2026-11-29）：
+    - 為什麼改：遊戲左上臂和設計目標一直差約 22°，但遊戲和 bake 只差 2～4°。差距在 bake 這一步：SMPL 算出來的目標和 library 骨架有固定偏差（IdleK2 自己的臂就差 13.5°），所以拿遊戲比 SMPL 目標，量到的是 bake 和 SMPL 的差，不是遊戲的錯。分成兩段各自判：
+    - **遊戲對 bake**（`flowhmr_body_check.py`）：`flowhmr_to_library.py` 對 ARM_POSE_L 的片，在 baked json 的 `arm_pose_l.left_arm` 寫每格 bake 自己的左上臂、左前臂方向（軀幹座標：右 = upperarm_l→upperarm_r，上 = pelvis→neck_01，前 = 上 × 右）、左肘角、左手高。body 的左臂改和這份比：上臂、前臂方向 ≤ `--bake-limb-deg`（預設 10°），左肘 ≤ `--body-elbow`，左手高 ≤ `--hand-height`。超過記成 `upperarm_l_bake` 等。摘要 `arm_pose_target.reference` 是 `bake`。
+      - 不會變成自己比自己：bake 那份是 to_library 對 bake 出來的 library 骨架量的，遊戲那份是 diag 在 UE 量的，兩份資料來源不同。報告沒有 `left_arm`（舊 bake），或格數和 bake 不同時，不退回別的比法：判無法量，片子不過（`reference: missing`，原因寫「要用現行 flowhmr_to_library.py 重 bake」）。
+      - 只在名單上的片才寫 `left_arm`：bake FBX 逐 key 不變，json 只多這一欄。
+    - **bake 端健全檢查**（新腳本 `scripts/flowhmr_arm_pose_bake_check.py`，用 Blender 背景跑：`blender -b --factory-startup --python scripts/flowhmr_arm_pose_bake_check.py -- --name <clip>`）：抓「bake 的左臂換錯」。
+      - 讀本片的 bake FBX，和 donor 片自己 bake 的 FBX（共用 baked）。donor 的原片格用 donor baked json 的 `speed.source_frames` 換成最近的 bake 格，差超過 1 格就判無法量（exit 2）。
+      - 目標 = donor bake 的左臂 × 本片肩擺（左上臂相對整段平均的擺動乘 follow 次方，和 `--arm-pose-l` 同一套設計）× 外展 ARM_ABDUCT。用 `--no-sway` 可以不乘肩擺。
+      - 門檻（巡檢定）：每格 ≤ `--limit-deg` 20°，上臂、前臂全片中位數 ≤ `--median-deg` 12°。中位數那條是為了不讓整段偏移被寬鬆的每格門檻放過。結果寫 `<out>/<clip>_arm_pose_bake.json`；exit 0 過、1 不過、2 無法量。名單外的片直接跳過。
+      - 第 8～16 格為什麼比較大：查過是設計好的肩擺，不是換錯手臂。借臂含鎖骨（SMPL 13、16、18、20），整條跟本片 0.3 的肩擺；Critical3A 下蹲時本片左臂擺到 39°，×0.3 約 10～12°（bake 報告 sway_max 10.1°）。改成胸口座標（spine_03→neck_01）比，峰值一樣是 22°。所以基準要把肩擺算進去。
+      - 門檻依據：Critical3A，styles 的 donor 故意換錯來測（上臂、前臂；中位數／每格最大）。
+        | donor | 不含肩擺 | 含肩擺（現行） | 判定 |
+        |---|---|---|---|
+        | IdleK2@12（正確） | 7.4／24.2° | 上臂 10.7、前臂 11.3／17.3° | 過 |
+        | RunKW@60（跑步擺臂） | 18.9／24.3° | 21.4、21.8／22.4° | 兩條都不過 |
+        | GunIdleG2F@60（持槍左臂） | 64／83° | 61、69／91° | 兩條都不過 |
+        | Attack2KW5@60 | 7.2／24.1° | 10.5、14.0／17.2° | 中位數不過 |
+        - 只看每格最大值分不出換錯（正確 24.2°，錯成 RunKW 24.3°），要靠中位數。
+        - Attack2KW5 那格左手本來就垂著，錯了姿勢也剛好一樣，畫面上看不出來，不算漏（巡檢）。
+    - 結果（試跑 25b：s26 to_library 重 bake，參數同 formal_c3b → retarget → diag）：
+      - bake 端：每格最大 17.3°，中位數 10.7／11.3°，過。和共用 formal_c3b 的 bake 量到的值相同。
+      - 遊戲對 bake：上臂 2.3～3.6°、前臂 2.8～4.8°、左肘 ≤0.6°、左手高 ≤0.14，body 21/21，clip 過。原本第 12 格的 body_bad（對設計目標 26.8°）消失。
+      - #l 21/21（借槍對前臂和 donor 差 0.0°），主刀 clip 過（第 0、3、6 格在融入段，要目視）。
+      - 舊 bake（t20_sb14，沒有 `left_arm`）跑新 body：判無法量，clip 不過。
+    - 回歸：
+      - bake：Critical3A（名單上）新舊 to_library 的 FBX 逐 key 相同，json 只多 `arm_pose_l.left_arm`（61 格）；名單外的 Idle10K、DeathKW 的 FBX 和 json 都相同（`grun2/gp2/reg_c2.sh`）。
+      - body：名單外的 AttackKW2、CriticalKW3、DashKW2、Attack2KW5、RunKW，新舊檢查器判定和每格全相同（`grun2/gp2/reg_bc.sh`）。
+    - formal 要用現行 to_library 重 bake ARM_POSE_L 的片，才會有 `left_arm`；沿用舊 bake 會判無法量。
 
 ### 倒地片武器不入地：`WEAPON_FLOOR`（2026-11-29，A 實機發現，B 實作，巡檢核准；逐片名單）
 

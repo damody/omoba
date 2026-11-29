@@ -1189,6 +1189,26 @@ if args.settle_step is not None:
     print('OM_FLOWHMR settle step ' + json.dumps(settle_step_report))
 print(f'OM_FLOWHMR baked {frames} frames (hands {"on" if hand_joints else "off"})')
 
+# ARM_POSE_L clips: the baked left arm frame by frame, for flowhmr_body_check.py to hold the game's arm against (巡檢 2026-11-29
+# (c): the game against the bake, not against a target worked out again from SMPL). The torso's frame: right = upperarm_l to
+# upperarm_r, up = pelvis to neck_01 square to it, front = up x right (Blender is right-handed; the game's frame in UE, which is
+# left-handed, is right x up). Hand height: hand_l above the thighs' middle along up, over the thighs' middle to neck_01.
+if arm_pose_report is not None:
+    _la = {'upper': [], 'fore': [], 'elbow_deg': [], 'hand_height': []}
+    for k_ in range(frames):
+        bpy.context.scene.frame_set(k_)
+        bpy.context.view_layer.update()
+        P_ = {b_: to_world @ library.pose.bones[b_].matrix.translation for b_ in ('upperarm_l', 'upperarm_r', 'lowerarm_l', 'hand_l', 'neck_01', 'pelvis', 'thigh_l', 'thigh_r')}
+        r_ = (P_['upperarm_r'] - P_['upperarm_l']).normalized()
+        u_ = P_['neck_01'] - P_['pelvis']; u_ = (u_ - r_ * u_.dot(r_)).normalized(); f_ = u_.cross(r_)
+        on_ = lambda v_: [round(v_.dot(x_), 5) for x_ in (r_, u_, f_)]
+        ua_, fa_ = (P_['lowerarm_l'] - P_['upperarm_l']).normalized(), (P_['hand_l'] - P_['lowerarm_l']).normalized()
+        hm_ = (P_['thigh_l'] + P_['thigh_r']) / 2
+        _la['upper'].append(on_(ua_)); _la['fore'].append(on_(fa_))
+        _la['elbow_deg'].append(round(degrees((-ua_).angle(fa_)), 2))
+        _la['hand_height'].append(round((P_['hand_l'] - hm_).dot(u_) / (P_['neck_01'] - hm_).length, 4))
+    arm_pose_report['left_arm'] = _la
+
 # Spot values the UE-side check compares against: world positions (cm, library world axes) at the middle frame.
 probe = {}
 mid = frames // 2
