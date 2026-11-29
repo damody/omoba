@@ -34,7 +34,10 @@ return function(ctx)
       -- R 開始／結束進出持槍組（idle↔gun_idle、ability_b04_tanegashima→gun_idle）：槍從腰側到肩頭差很大，0.1 秒是一格甩上去（A ja4，巡檢 2026-11-29）；只拉長伊達的。
       slot_set_blend_seconds=0.35,
       -- move 片第一次跑時就從片子取樣步速，重生後第一步就用對的倍率；RunKW 一輪 3.97 秒，原本前 4 秒都以 1 倍播、會滑步（巡檢 2026-11-29）；只開伊達的。
-      move_stride_presample=true},
+      move_stride_presample=true,
+      -- 強制位移（forced_motion：衝刺、擊退）期間模型直接跟著角色，不再慢慢追：GunDashKW 衝刺時模型落後到 135 遊戲單位，
+      -- 停下後 0.4～0.7 秒才追回，弓步看起來往前滑（A jb50／jb51，巡檢 2026-11-29）；只開伊達的。
+      forced_motion_mesh_follow=true},
     -- 2026-11-15 特效驗收：attack_2、critical_2、critical_3 在開槍前後轉身、槍朝後方，不再輪流（伊達的持槍組同樣拿掉）；
     -- R 三段的舉槍吶喊槍朝後，改播持槍待機；狙擊模式的待機是跪姿瞄準循環（aim_idle），兩槍之間不再站起來。
     saika_magoichi={idle='Fh_SaikaMagoichi_Idle',idle_2='Fh_SaikaMagoichi_Idle',idle_3='Fh_SaikaMagoichi_Idle10S3',move='Jog_Fwd_Loop',hit='Fh_SaikaMagoichi_Hit',cast='Fh_SaikaMagoichi_Cast',
@@ -397,6 +400,7 @@ return function(ctx)
     for state,slot in pairs(definition.state_slots or{})do profile.state_slots[state]=slot end
     profile.slot_set_blend_seconds=definition.slot_set_blend_seconds
     profile.move_stride_presample=definition.move_stride_presample
+    profile.forced_motion_mesh_follow=definition.forced_motion_mesh_follow
     if recolored[hero_id]then
       local material=hero_id..'_mat_'..recolored[hero_id]
       profile.material_sections={['0']=root..'TripoVariantsV1/'..hero_id..'/'..material..'.'..material}
