@@ -348,6 +348,10 @@ function steps.bake(name)
   -- Each arm turned out at the shoulder by clip (styles.ARM_ABDUCT {left,right}; flowhmr_to_library.py --arm-abduct), off for any clip not listed.
   local abd_=(require('flowhmr_styles').ARM_ABDUCT or{})[name]
   if abd_ then args[#args+1]='--arm-abduct';args[#args+1]=table.concat(abd_,',')end
+  -- A treadmill run's planted foot moved back at one speed by clip (styles.TREADMILL_LOCK, true or CM above the lowest foot,
+  -- default 4; flowhmr_to_library.py --treadmill-lock, B 2026-11-29, 巡檢), off for any clip not listed.
+  local tl_=(require('flowhmr_styles').TREADMILL_LOCK or{})[name]
+  if tl_ then args[#args+1]='--treadmill-lock';args[#args+1]=tostring(type(tl_)=='number'and tl_ or 4);print('flowhmr bake: --treadmill-lock '..args[#args]..' (styles.TREADMILL_LOCK)')end
   -- The weapon hand kept above the floor over a span (styles.WEAPON_FLOOR {from,to,hand,blade[,side]}; flowhmr_to_library.py
   -- --hand-floor, B 2026-11-29, 巡檢), off for any clip not listed: HAND library cm, the arm turned up at the shoulder;
   -- side 'r', 'l' or 'both' (both hands, a second weapon in the other: 伊達 DeathKW's pistol, 巡檢 2026-11-29).

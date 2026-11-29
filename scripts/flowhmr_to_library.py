@@ -81,6 +81,13 @@ parser.add_argument('--hand-floor', default=None,
                          'cm above the floor by turning the whole arm up at the shoulder (the elbow and the fingers keep their '
                          'bend, the arm its length); a hand already higher is left alone (flowhmr_styles WEAPON_FLOOR, by clip; '
                          'B 2026-11-29, 巡檢: 伊達 DeathKW lying with the sword hand pressed under the floor). Off by default.')
+parser.add_argument('--treadmill-lock', type=float, default=None,
+                    help='CM: a treadmill run (--root-motion inplace) with its planted foot moving at one speed: on the frames '
+                         'where a foot is the lower one and within CM of the lowest foot, the leg is bent (two-bone IK at the hip '
+                         'and knee, the foot keeping its own turn and height) so the foot slides back at the speed the game samples '
+                         '(OmAnimatedUnitActor::SampleNativeStrideSpeed: the lower foot within 3 cm of the lowest, its mean '
+                         'speed); 2 frames each side ease in and out (flowhmr_styles TREADMILL_LOCK, by clip; B 2026-11-29, 巡檢: '
+                         '伊達 GunRunKW2 FlowHMR landed each foot still swinging, the planted foot ran 70 to 650 cm/s). Off by default.')
 parser.add_argument('--arm-abduct', default=None,
                     help='L,R degrees: each whole arm (upper arm, forearm, hand, fingers) turned out from the body about the '
                          'chest front-back axis, rigidly at the shoulder (flowhmr_styles ARM_ABDUCT, by clip). For a hero whose '
@@ -901,6 +908,144 @@ if args.ground:
         bake_pass(lift)
         ground_report = {'max_lift_cm': round(float(need.max()), 2), 'frames_lifted': int((need > 0.5).sum())}
         print(f'OM_FLOWHMR ground: lifted up to {need.max():.1f} cm on {(need > 0.5).sum()} frames')
+treadmill_report = None
+if args.treadmill_lock is not None:
+    # 履帶支撐腳鎖定（B 2026-11-29，巡檢選 a）：FlowHMR 估的腳落地時還在往前擺，著地格相對身體的速度從 70 跳到 650 cm/s，
+    # 遊戲用著地格的平均速度換播放倍率，速度不一的格就滑。每段「較低那隻腳、離最低腳 CM 內」改成以遊戲取樣的速度等速
+    # 往後，高度和腳掌轉向不變；大腿、小腿用兩骨 IK 跟上，膝蓋留在原來那一側，前後各 2 格漸入漸出。
+    H_ = float(args.treadmill_lock)
+    pos_ = np.array(track)
+    side_ix = {'l': TRACKED.index('foot_l'), 'r': TRACKED.index('foot_r')}
+    feet_ = {s_: pos_[:, i_].copy() for s_, i_ in side_ix.items()}
+    n_ = len(pos_)
+    low_ = float(min(feet_['l'][:, 2].min(), feet_['r'][:, 2].min()))
+    lower_ = np.where(feet_['l'][:, 2] <= feet_['r'][:, 2], 'l', 'r')
+    cyc_ = loop_report is not None
+
+    def _sampled(ft_):
+        # The game's rule: steps where the lower foot stays the same one and both ends within 3 cm of the lowest foot.
+        dist__, time__, dir__, steps__ = 0.0, 0.0, np.zeros(2), []
+        for k_ in range(1, n_):
+            s_ = lower_[k_]
+            if s_ != lower_[k_ - 1] or ft_[s_][k_, 2] > low_ + 3.0 or ft_[s_][k_ - 1, 2] > low_ + 3.0:
+                continue
+            d_ = ft_[s_][k_, :2] - ft_[s_][k_ - 1, :2]
+            dist__ += float(np.linalg.norm(d_)); time__ += 1.0 / FPS; dir__ += d_; steps__.append((k_, d_))
+        return dist__, time__, dir__, steps__
+    dist0, time0, dir0, steps0 = _sampled(feet_)
+    assert time0 > 0 and np.linalg.norm(dir0) > 1e-6, '--treadmill-lock: no grounded steps (a treadmill run with --root-motion inplace?)'
+    v_ = dist0 / time0
+    u_ = dir0 / np.linalg.norm(dir0)
+    # The foot's length: ankle to the toe tip (the ball bone's tail), at rest.
+    foot_len = {s_: (library.data.bones['ball_' + s_].tail_local - library.data.bones['foot_' + s_].head_local).length
+                * to_world.to_scale()[0] * 100.0 for s_ in ('l', 'r')}
+    BLEND_ = 2
+    want = {}
+    for s_ in ('l', 'r'):
+        mask_ = (lower_ == s_) & (feet_[s_][:, 2] <= low_ + H_)
+        runs_ = []
+        if cyc_ and mask_.all():
+            runs_ = [list(range(n_))]
+        else:
+            k0_ = int(np.argmin(mask_)) if cyc_ else -1
+            cur_ = []
+            for j_ in (range(1, n_ + 1) if cyc_ else range(0, n_)):
+                k_ = (k0_ + j_) % n_ if cyc_ else j_
+                if mask_[k_]:
+                    cur_.append(k_)
+                elif cur_:
+                    runs_.append(cur_)
+                    cur_ = []
+            if cur_:
+                runs_.append(cur_)
+        for run_ in runs_:
+            m_ = len(run_)
+            c_ = feet_[s_][run_, :2].mean(axis=0)
+            for j_ in range(-BLEND_, m_ + BLEND_):
+                if 0 <= j_ < m_:
+                    k_, w_ = run_[j_], 1.0
+                else:
+                    off_ = -j_ if j_ < 0 else j_ - m_ + 1
+                    k_ = run_[0] - off_ if j_ < 0 else run_[-1] + off_
+                    if cyc_:
+                        k_ %= n_
+                    elif not 0 <= k_ < n_:
+                        continue
+                    w_ = (BLEND_ + 1 - off_) / (BLEND_ + 1.0)
+                if (s_, k_) in want and want[(s_, k_)][1] >= w_:
+                    continue
+                # Before and after the run the foot eases toward the run's first / last point, not along the line past it
+                # (RunKW 118-119: the line carried on past the landing put the swinging foot 25 cm ahead).
+                jc_ = min(max(j_, 0), m_ - 1)
+                want[(s_, k_)] = (c_ + u_ * v_ * (jc_ - (m_ - 1) / 2.0) / FPS, w_)
+    clamped_, shift_max, knee_ = 0, 0.0, []
+    for k_ in range(n_):
+        todo_ = [(s_, want[(s_, k_)]) for s_ in ('l', 'r') if (s_, k_) in want]
+        if not todo_:
+            continue
+        bpy.context.scene.frame_set(k_)
+        bpy.context.view_layer.update()
+        for s_, (t_xy, w_) in todo_:
+            th_, ca_, fo_ = (library.pose.bones[b_ + s_] for b_ in ('thigh_', 'calf_', 'foot_'))
+            Hp = (to_world @ th_.matrix).translation.copy()
+            Kp = (to_world @ ca_.matrix).translation.copy()
+            Mf = (to_world @ fo_.matrix).copy()
+            Ap = Mf.translation.copy()
+            T_ = Vector(((Ap.x * 100.0 + w_ * (t_xy[0] - Ap.x * 100.0)) / 100.0,
+                         (Ap.y * 100.0 + w_ * (t_xy[1] - Ap.y * 100.0)) / 100.0, Ap.z))
+            shift_max = max(shift_max, (T_ - Ap).length * 100.0)
+            if (T_ - Ap).length < 1e-7:
+                continue
+            L1, L2 = (Kp - Hp).length, (Ap - Kp).length
+            d_ = (T_ - Hp).length
+            if d_ > 0.995 * (L1 + L2):
+                T_ = Hp + (T_ - Hp) * (0.995 * (L1 + L2) / d_)
+                d_ = (T_ - Hp).length
+                clamped_ += 1
+            d_ = max(d_, abs(L1 - L2) + 1e-6)
+            ud_ = (T_ - Hp) / d_
+            sd_ = (Kp - Hp) - ud_ * (Kp - Hp).dot(ud_)
+            if sd_.length < 1e-8:
+                sd_ = ((Kp - Hp).cross(Ap - Hp)).cross(ud_)
+            sd_.normalize()
+            cos_a = max(-1.0, min(1.0, (L1 * L1 + d_ * d_ - L2 * L2) / (2 * L1 * d_)))
+            Kn = Hp + L1 * (ud_ * cos_a + sd_ * sqrt(max(0.0, 1.0 - cos_a * cos_a)))
+            r1_ = (Kp - Hp).rotation_difference(Kn - Hp)
+            th_.matrix = to_armature @ (Matrix.Translation(Hp) @ r1_.to_matrix().to_4x4() @ Matrix.Translation(-Hp) @ (to_world @ th_.matrix))
+            bpy.context.view_layer.update()
+            K2 = (to_world @ ca_.matrix).translation.copy()
+            A2 = (to_world @ fo_.matrix).translation.copy()
+            r2_ = (A2 - K2).rotation_difference(T_ - K2)
+            ca_.matrix = to_armature @ (Matrix.Translation(K2) @ r2_.to_matrix().to_4x4() @ Matrix.Translation(-K2) @ (to_world @ ca_.matrix))
+            bpy.context.view_layer.update()
+            fo_.matrix = to_armature @ (Matrix.Translation((to_world @ fo_.matrix).translation) @ Mf.to_3x3().to_4x4())
+            bpy.context.view_layer.update()
+            K3 = (to_world @ ca_.matrix).translation
+            A3 = (to_world @ fo_.matrix).translation
+            knee_.append(degrees((Hp - K3).angle(A3 - K3)))
+            for b_ in (th_, ca_, fo_):
+                b_.keyframe_insert('rotation_quaternion', frame=k_)
+                b_.keyframe_insert('location', frame=k_)
+    # The tracked points again, for the report and quality().
+    for k_ in range(n_):
+        bpy.context.scene.frame_set(k_)
+        bpy.context.view_layer.update()
+        track[k_] = [list((to_world @ library.pose.bones[name].matrix).translation * 100) for name in TRACKED]
+    pos1_ = np.array(track)
+    feet1_ = {s_: pos1_[:, i_].copy() for s_, i_ in side_ix.items()}
+    dist1, time1, dir1, steps1 = _sampled(feet1_)
+
+    def _slip(steps__):
+        return [float(np.linalg.norm(d_ - u_ * v_ / FPS)) / foot_len[lower_[k_]] * 100.0 for k_, d_ in steps__]
+    sb_, sa_ = _slip(steps0), _slip(steps1)
+    treadmill_report = {'cm': H_, 'speed_cm_s': round(v_, 1), 'speed_after_cm_s': round(dist1 / time1, 1) if time1 else None,
+                        'dir': [round(float(x), 4) for x in u_], 'foot_len_cm': {s_: round(x_, 1) for s_, x_ in foot_len.items()},
+                        'frames_moved': len(want), 'max_shift_cm': round(shift_max, 2), 'clamped': clamped_,
+                        'knee_deg': [round(min(knee_), 1), round(max(knee_), 1)] if knee_ else None,
+                        'grounded_steps': [len(steps0), len(steps1)],
+                        'slip_pct_max': [round(max(sb_), 2) if sb_ else None, round(max(sa_), 2) if sa_ else None],
+                        'slip_pct_median': [round(float(np.median(sb_)), 2) if sb_ else None, round(float(np.median(sa_)), 2) if sa_ else None]}
+    print('OM_FLOWHMR treadmill lock ' + json.dumps(treadmill_report))
 print(f'OM_FLOWHMR baked {frames} frames (hands {"on" if hand_joints else "off"})')
 
 # Spot values the UE-side check compares against: world positions (cm, library world axes) at the middle frame.
@@ -1009,6 +1154,6 @@ if args.report:
                    'first': _rep_first, 'last': _rep_last, 'source_frames': total, 'ratio': ratio, 'subject_pelvis_m': subject_height,
                    'facing_deg': degrees(facing), 'root_motion': args.root_motion, 'hands': hand_joints,
                    'probe_frame': mid, 'probe_world_cm': probe, 'loop': loop_report, 'trim': trim_report, 'speed': _rep_speed, 'retime': _rep_retime,
-                   'smooth': smooth_report, 'start': start_report, 'settle': settle_report, 'ground': ground_report, 'face_weapon': weapon_report, 'face_turn': turn_report, 'face_ramp': ramp_report, **({'cut': cut_report} if cut_report else {}), 'face_strike': strike_report, **({'spine_upright': spine_upright_report} if spine_upright_report else {}), **({'arm_pose_l': arm_pose_report} if arm_pose_report else {}), **({'hand_floor': {k_: v_ for k_, v_ in HAND_FLOOR.items() if k_ != 'lifted'} | {'frames_lifted': len(HAND_FLOOR['lifted']), 'max_lift_cm': max(HAND_FLOOR['lifted'].values(), default=0.0)}} if HAND_FLOOR else {}),
+                   'smooth': smooth_report, 'start': start_report, 'settle': settle_report, 'ground': ground_report, 'face_weapon': weapon_report, 'face_turn': turn_report, 'face_ramp': ramp_report, **({'cut': cut_report} if cut_report else {}), 'face_strike': strike_report, **({'spine_upright': spine_upright_report} if spine_upright_report else {}), **({'arm_pose_l': arm_pose_report} if arm_pose_report else {}), **({'treadmill_lock': treadmill_report} if treadmill_report else {}), **({'hand_floor': {k_: v_ for k_, v_ in HAND_FLOOR.items() if k_ != 'lifted'} | {'frames_lifted': len(HAND_FLOOR['lifted']), 'max_lift_cm': max(HAND_FLOOR['lifted'].values(), default=0.0)}} if HAND_FLOOR else {}),
                    'qc': qc}, f, indent=1)
 print('OM_FLOWHMR wrote', args.out)
