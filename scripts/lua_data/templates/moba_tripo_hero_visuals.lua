@@ -261,8 +261,9 @@ return function(ctx)
   -- The grip moved in the ideal hand frame (cm, added to the attachment's translation) where the calibrated section left the
   -- fist open (weapon-in-mocap.md 2.6: the weapon is not thickened past its cap, the grip goes to the hand). 伊達's flintlock
   -- at 0.17 spans -0.8..2.5 across the palm where the 0.32 one spanned -1.8..4.6, a centimetre short of the thumb and the
-  -- fingertips (A jb97 / jb103); 1 cm palmward (x -1.0) closes it, the gun's direction unchanged (巡檢 2026-11-29).
-  local drawn_grip_offset={['date_masamune:gun']={-1.0,0,0}}
+  -- fingertips (A jb97 / jb103); palmward closes it, the gun's direction unchanged (巡檢 2026-11-29). 1 cm still left the thumb
+  -- side 2-3 px open in the game (A jb108-110), so 1.5 cm, the cap the inspector set.
+  local drawn_grip_offset={['date_masamune:gun']={-1.5,0,0}}
   -- The weapon as drawn: the mesh asset, its scale, and the drawn copy of the row for grip_transform (length_x: the drawn
   -- length along the weapon's X; length stays the motion's, the section's).
   local function drawn(key,w)
