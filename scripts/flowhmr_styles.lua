@@ -471,7 +471,12 @@ M.ARM_ABDUCT={Fh_DateMasamune_Critical3A={14,0},Fh_DateMasamune_GunRunKW2={0,8},
 M.TREADMILL_LOCK={Fh_DateMasamune_GunRunKW2=10,Fh_DateMasamune_RunKW=10}
 -- 迴圈切點偏移，依片名，原片格數（正＝往後）：照原規則選出迴圈後兩端一起移，長度不變，把接縫移離腳著地的格（flowhmr_to_library.py
 -- --loop-shift；B 2026-11-29，巡檢：伊達 RunKW 接縫落在右腳著地，遊戲接縫後第一格滑 23.5%）。名單外的片 bake 不變。
-M.LOOP_SHIFT={Fh_DateMasamune_RunKW=8}
+-- 伊達 RunKW 11-29 改用 LOOP_RANGE（127 格整數步伐週期，接縫本來就沒有著地格），不再偏移。
+M.LOOP_SHIFT={}
+-- 迴圈長度範圍，依片名 {最短, 最長}（原片格），取代 --loop-min／--loop-max（命令列給了也取代）：迴圈要是整數個步伐週期，
+-- 接縫才不跳腳（B 2026-11-29，巡檢：伊達 RunKW 120 格只有 6.8 步，片尾 3.87～3.92 秒和接縫跳腳，A jb52～54；118～132 選到 24～151
+-- 的 127 格，7 步，原始接縫差 2.2°）。名單外的片 bake 不變。
+M.LOOP_RANGE={Fh_DateMasamune_RunKW={118,132}}
 -- 副手槍朝鏡頭內外改跟遊戲前臂，依「片名#手」（flowhmr_prop_track.py --emit-view，flowhmr_ue_retarget.py weapon_aim；
 -- B 2026-11-29，巡檢：伊達 AttackKW2 遊戲前臂比 FlowHMR 前臂多朝鏡頭約 20°，槍照 GUN_FOLLOW_ARM 跟 FlowHMR 前臂，深度差 -11.7）。
 -- 畫面平面內的方向不動。名單外的片追蹤和 retarget 不變。

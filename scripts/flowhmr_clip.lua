@@ -333,6 +333,14 @@ function steps.bake(name)
       end
     end
   end
+  -- The loop's length by clip (styles.LOOP_RANGE {min,max}, capture frames; B 2026-11-29, 巡檢: 伊達 RunKW's 120 frames were
+  -- 6.8 steps, so the seam jumped a foot, A jb52-54): it replaces --loop-min/--loop-max, given or not (the formal scripts
+  -- still pass 120/121); off for any clip not listed.
+  local lr_=(require('flowhmr_styles').LOOP_RANGE or{})[name]
+  if lr_ and options['--loop']then
+    options['--loop-min'],options['--loop-max']=tostring(lr_[1]),tostring(lr_[2])
+    print(('flowhmr bake: --loop-min %s --loop-max %s (styles.LOOP_RANGE)'):format(options['--loop-min'],options['--loop-max']))
+  end
   for _,key in ipairs({'--face','--face-frame','--root-motion','--first','--last','--ratio','--loop-min','--loop-max','--loop-shift','--blend','--hold','--trim-level','--hand','--speed','--settle','--smooth','--start-pose','--start-blend','--retime','--retime-windup','--retime-key','--cut','--face-turn','--face-strike','--face-ramp','--face-ramp-start','--face-ramp-share','--face-ramp-end','--face-ramp-from','--face-ramp-end-back'})do
     if options[key]then args[#args+1]=key;args[#args+1]=options[key]end
   end
