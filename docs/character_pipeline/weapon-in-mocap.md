@@ -1771,6 +1771,17 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
   - 檢查器：主刀、#l、身體檢查輸出（含逐格圖）和 size pool 逐位元相同。
 - 腳本與輸出放在 `target/flowhmr/land/b-placeholder/wfloor/`：`run1.sh`、`run2.sh`、`reg.sh`、`regc.sh`。`f1`～`f5` 是五次試跑，第一次回歸移到 `old_reg/`；`f5/drawn/` 是用遊戲尺寸武器拍的 diag。
 
+### 依片名加開槍後座：`RECOIL_CLIP`（2026-11-29，巡檢核准，B 實作；伊達 GunDashKW）
+- 起因：GunDashKW 的開槍後座太小，被巡檢列為已知限制；巡檢同意改成抄雜賀 attack_3 的 16°。
+- 舊的 `styles.RECOIL` 依「英雄、槽」查表，只有 `flowhmr_hero_set.lua` 會讀。直接跑 `flowhmr_clip.lua` 的片（katana2h 的流程）查不到，所以另開依片名的名單。
+- 格式：`M.RECOIL_CLIP={<片名>={capture 格號...,deg=度數}}`，格號是 30 fps npz 的 capture 格，在 --first／retime 之前；retime 之後仍然對得上，因為後座是疊在 motion 上。
+- 做法：`flowhmr_clip.lua bake` 在呼叫 Blender 前，對 motion（或 `--npz` 指定的檔）跑 `flowhmr_synth_recoil.py`：上身往後挫，槍口上揚。這個步驟可以重複跑，結果相同；第一次跑時原檔留成 `<片名>.raw.npz`。
+  - motion 比追蹤檔新，prop track 就會重追，把同樣的後座疊到槍的 heading，並標 `recoil_deg`。
+  - 檢查器把那幾格判為 `recoil`（刻意後座，不算失敗），所以 #l 不用另外扣段。
+  - 主刀的追蹤不是 gun 類，不會標 `recoil_deg`。上身後挫時刀也跟著動，開槍那幾格的主刀要看逐格結果。
+- GunDashKW：`{78,deg=16}`，capture 第 78 格（2.6 秒，有槍火），在重切版約 0.8 秒。私人試疊：疊在 10 格上，峰值手移動 11.5 cm。
+- 回歸：名單外的 Critical3A、RunKW2，新舊 clip.lua 各 bake 一次，FBX 逐 key 相同（max_abs_diff 0），baked json 相同。腳本放在 `target/flowhmr/land/b-placeholder/grun2/rc/`。
+
 ### 刃向沒畫就跟手：伊達手腕卡在 70°（2026-11-28，katana2h 量測、B 查因、巡檢決定只限伊達）
 
 使用者回報「手是歪的」。katana2h 量伊達自有片，發現手腕每一格都剛好卡在 70° 上限（`WRIST_BEND_MAX_DEG`）。

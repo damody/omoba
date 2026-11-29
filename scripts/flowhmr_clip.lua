@@ -307,6 +307,18 @@ end
 function steps.bake(name)
   local motion=options['--synthetic']and'synthetic'or p.absolute(options['--npz']or p.join(WORK,'motions',name..'.npz'),b.root)
   assert(motion=='synthetic'or p.is_file(motion),'missing motion '..tostring(motion)..' (run infer, or pass --npz)')
+  -- A gun shot's recoil laid on the capture by clip (styles.RECOIL_CLIP {capture frames..., deg=}; flowhmr_synth_recoil.py,
+  -- idempotent, the capture kept as <name>.raw.npz; B 2026-11-29, 巡檢: 伊達 GunDashKW), off for any clip not listed. The
+  -- prop track lays the same kick on a gun's heading and marks the frames for the frame check (status recoil). The
+  -- hero_set's slot table styles.RECOIL does the same for its own runs.
+  local rc_=(require('flowhmr_styles').RECOIL_CLIP or{})[name]
+  if rc_ and motion~='synthetic'then
+    local cmd_={'-I',p.join(b.root,'scripts/flowhmr_synth_recoil.py'),'--npz',motion,'--deg',tostring(rc_.deg or 12)}
+    for _,at in ipairs(rc_)do cmd_[#cmd_+1]='--at';cmd_[#cmd_+1]=tostring(at)end
+    local res_=r.run(PYTHON,cmd_,{cwd=b.root,check=false})
+    assert(res_.exit_code==0,name..': styles.RECOIL_CLIP: flowhmr_synth_recoil.py failed: '..tostring(res_.stdout)..tostring(res_.stderr))
+    print('flowhmr bake: '..(tostring(res_.stdout):match('OM_RECOIL[^\r\n]*')or'recoil laid')..' (styles.RECOIL_CLIP)')
+  end
   local bake_dir=trial_dir(trial_env('OM_TRIAL_BAKED'),p.join(WORK,'baked'),'bake')
   local out=p.join(bake_dir,name..'.fbx');p.mkdir_p(p.parent(out))
   local args={'--library',LIBRARY,'--motion',motion,'--out',out,'--report',p.join(bake_dir,name..'.json')}
