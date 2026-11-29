@@ -488,6 +488,8 @@ local function drawn_spec(hero,set)
   local lengths=text:match('local drawn_length=(%b{})');local kept=text:match('local katana_hilt_kept=(%b{})')
   -- axe_head_kept: an axe drawn as its own weapon_axe_<hero> (the haft lengthened, the head kept), as a katana.
   local axes=text:match('local axe_head_kept=(%b{})');axes=axes and assert(load('return '..axes,'axes','t',{}))()or{}
+  -- drawn_section: the drawn Y, Z where calibrated against the source (moba_tripo_hero_visuals.lua, 使用者 2026-11-29).
+  local sections=text:match('local drawn_section=(%b{})');sections=sections and assert(load('return '..sections,'sections','t',{}))()or{}
   if not lengths then return nil end
   lengths=assert(load('return '..lengths,'drawn','t',{}))();kept=kept and assert(load('return '..kept,'kept','t',{}))()or{}
   local row
@@ -498,15 +500,19 @@ local function drawn_spec(hero,set)
   if set then w=assert((w.sets or{})[set],hero..' has no weapon set '..set);key=hero..':'..set end
   -- drawn_as: another hero's drawn mesh, shared as is, as moba_tripo_hero_visuals.lua drawn() (巡檢 2026-11-24: the katana
   -- heroes without a mesh of their own borrow weapon_katana_tokugawa_ieyasu; the acceptance video draws what the game does).
+  local sec=sections[key]
   if w.drawn_as then key=w.drawn_as end
   local mesh,s=w.mesh,w.length
   if kept[key]and w.mesh=='weapon_katana'then mesh='weapon_katana_'..key
   elseif axes[key]and w.mesh=='weapon_war_axe'then mesh='weapon_axe_'..key
-  elseif lengths[key]then s=lengths[key]else return nil end
+  elseif lengths[key]then s=lengths[key]elseif not sec then return nil end
   local fbx=p.join(b.root,'omfue/SourceArt/Structures/TripoStaticV1',mesh,mesh..'.fbx');assert(p.is_file(fbx),'missing drawn weapon '..fbx)
-  -- Lengthened along X only; the section stays the motion's (moba_tripo_hero_visuals.lua scale_of).
-  local t,rot=placed(w,w.length,s)
-  return {mesh=mesh,fbx=fbx,scale=s,scale_xyz=s~=w.length and {s,w.length,w.length}or nil,translation_cm=t,rotation_deg=rot,grip=w.grip,center_z=w.center_z,
+  -- Lengthened along X; the section stays the motion's unless drawn_section calibrates it (moba_tripo_hero_visuals.lua
+  -- scale_of, grip_transform: center_z goes with the drawn Z).
+  local sy,sz=sec and sec.y or w.length,sec and sec.z or w.length
+  local t,rot=placed(w,sz,s)
+  local xyz=(s~=w.length or sy~=w.length or sz~=w.length)and {s,sy,sz}or nil
+  return {mesh=mesh,fbx=fbx,scale=s,scale_xyz=xyz,translation_cm=t,rotation_deg=rot,grip=w.grip,center_z=w.center_z,
     material_like=mesh~=w.mesh and w.mesh or nil}
 end
 
