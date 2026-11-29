@@ -579,6 +579,11 @@ FBX 匯出不是決定性的：同一份動作、同樣參數 bake 兩次，檔�
         - bake 結果（私人試跑 `run28.sh`，參數照 formal_tl2）：履帶步速 406.2 → 430.2 cm/s（正好 ×1.058），`clamped` 6 格。接縫左腳著地 7.2%（和 127 格版相同），接縫腳的二次差 3.4／7.5 cm（全片 p95 13.6）。其他著地格最大 28.3%、中位數 8.5%（127 格版是 27.1／7.8；每格位移變大，比例差不多）。
         - 檢查：主刀 40/40（最大 3.4°，接縫軸向跳動 0.01°，平常 1.01°）。#l 40/40（最大 6.4°）。body 照 4.0 秒判，clip 過：body_bad 只有第 27 格（左大腿 0.45，剛好在門檻上），前臂接縫跳動左 0.23°、右 1.98°，迴圈接縫位移 19.2 cm。formal 不加 `--seconds`。
         - 回歸：名單外 GunRunKW2、Idle10K、Critical3A 新舊 clip.lua＋to_library＋styles 各 bake 一次，FBX 逐 key 相同，json 相同（`reg_lf2.sh`）。
+        - 伊達 IdleK2 加入名單 = 120（巡檢 2026-11-29 總體檢：使用者規格 idle 4 秒，原本 114 格 3.80 秒）：
+          - 原 formal 參數（katana2h 從 bake log 找回）：`--root-motion inplace --hand r --ground --first 10 --last 140 --loop --loop-min 110 --loop-max 125 --blend 6 --smooth 1.0`。迴圈一樣選到 12–126，接縫 2.2°，重新取樣 ×0.95（慢 5%）。
+          - 試跑（`run34.sh`）：主刀 40/40（2.3°），#l 40/40（7.0°），body 40/40 照 4.0 秒判過。接縫和原本相同：主刀 1.27°、#l 1.01°、前臂 0.21／0.76°。
+          - 接縫 <1 cm 的頓點照巡檢決定不處理。
+    - **RunKW 的 #l 也做接縫平滑**（巡檢 2026-11-29 總體檢）：#l 接縫軸向一步 4.73°，平常約 1.93°，超過平常＋3°。styles `SEAM_SMOOTH` 加 `['Fh_DateMasamune_RunKW#l']=8`，只重 retarget。試跑（`run32.sh`，formal_rk3 的 bake）：#l 接縫 4.73 → 0.0°，roll 3.03°（平常 1.26°），主刀 40/40、#l 40/40、body 照舊（第 27 格單格）。
       - 回歸：RunKW 用舊 formal 命令列（120／121），靠 styles 得到的結果和命令列 118／132 逐 key 相同。名單外 GunRunKW2、Idle10K、Critical3A 新舊 bake 逐 key 相同，json 也相同（`reg_lr.sh`）。
       - 伊達其他迴圈片掃描（共用 bake，接縫前後各骨頭二次差對全片，`fa/loop_scan.py`）：
         - GunRunKW2：79 格約 5 個週期（週期 15.4～15.7 格），接縫腳二次差 7 cm，低於全片 p95 17.6，不跳。

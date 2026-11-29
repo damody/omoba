@@ -406,7 +406,8 @@ M.REACH_ON={Fh_MaedaToshiie_IdleM=true,Fh_MaedaToshiie_Idle6M=true,Fh_MaedaToshi
 M.SMOOTH_PASSES={Fh_DateMasamune_Idle10K=3,Fh_ShimazuYoshihiro_Idle10S2=3,Fh_HondaTadakatsu_Idle10H2=3,Fh_HondaTadakatsu_Idle6H=3,Fh_MaedaToshiie_IdleM=3,Fh_HondaTadakatsu_Idle=3,Fh_SanadaYukimura_Move=3,Fh_SanadaYukimura_Idle=3,Fh_HattoriHanzo_IdleJ5=2,Fh_SaikaMagoichi_Idle10S3=5}
 -- 迴圈接縫平滑，依「片名」（主武器）或「片名#手」（副手），值是接縫兩側各幾格（true＝8）（flowhmr_ue_retarget.py weapon_aim seam_smooth；
 -- B 2026-11-29，巡檢：伊達 RunKW 主刀接縫一格轉 6.37°（平常 1.11°），Idle10K 5.35°（平常 0.13°））。名單外的片 retarget 不變。
-M.SEAM_SMOOTH={Fh_DateMasamune_RunKW=8,Fh_DateMasamune_Idle10K=8}
+-- 伊達 RunKW#l：迴圈接縫 4.73°，平常約 1°，超過平常＋3°（巡檢 2026-11-29 總體檢）。
+M.SEAM_SMOOTH={Fh_DateMasamune_RunKW=8,Fh_DateMasamune_Idle10K=8,['Fh_DateMasamune_RunKW#l']=8}
 -- 刃面滾轉的參考沿武器軸以最小旋轉搬運（平行搬運，和檢查器 roll_jitter 同一種量法），依片名（flowhmr_ue_retarget.py
 -- weapon_aim；B 2026-11-29，巡檢：伊達 GunDashKW 衝刺壓成 3.5 倍速，軸一格擺幾十度，投影搬運讓畫面上刃面一格轉 87°，
 -- 滾轉二次差 103；改搬運後 9.5）。名單外的片 retarget 不變。
@@ -479,7 +480,8 @@ M.LOOP_SHIFT={}
 M.LOOP_RANGE={Fh_DateMasamune_RunKW={118,132}}
 -- 迴圈整段重新取樣成幾格，依片名（flowhmr_to_library.py --loop-frames）：步伐週期和接縫相位不變，只是播快或播慢，讓長度對上英雄規格
 -- （B 2026-11-29，巡檢：使用者定 move 4 秒，伊達 RunKW 127 格 → 120 格，快 5.8%，遊戲取樣步速跟著更新）。名單外的片 bake 不變。
-M.LOOP_FRAMES={Fh_DateMasamune_RunKW=120}
+-- 伊達 IdleK2：114 格（3.80 秒）→ 120 格（4.0 秒，慢 5%；巡檢 2026-11-29 總體檢）。
+M.LOOP_FRAMES={Fh_DateMasamune_RunKW=120,Fh_DateMasamune_IdleK2=120}
 -- 副手槍朝鏡頭內外改跟遊戲前臂，依「片名#手」（flowhmr_prop_track.py --emit-view，flowhmr_ue_retarget.py weapon_aim；
 -- B 2026-11-29，巡檢：伊達 AttackKW2 遊戲前臂比 FlowHMR 前臂多朝鏡頭約 20°，槍照 GUN_FOLLOW_ARM 跟 FlowHMR 前臂，深度差 -11.7）。
 -- 畫面平面內的方向不動。名單外的片追蹤和 retarget 不變。
