@@ -577,7 +577,21 @@ local function prop_aim(name,report,weapon,suffix)
     local torso,conf,face={},{},aim.face and aim.face[k]and{}or nil
     for i=1,report.frames do torso[i]=aim.torso[k];conf[i]=1.0;if face then face[i]=aim.face[k]end end
     print(('flowhmr prop track: %s%s takes %s frame %s, %.2f %.2f %.2f (torso right, up, forward)'):format(name,suffix,from,src,aim.torso[k][1],aim.torso[k][2],aim.torso[k][3]))
-    return {torso=torso,conf=conf,kind=aim.kind,face=face}
+    -- Held to its forearm for the clips listed (styles.OFFHAND_AIM_FOLLOW_ARM; B 2026-11-29, 巡檢: 伊達 Critical3A's pistol
+    -- kept in the torso's frame turned 7 to 32 degrees off the forearm against IdleK2's 19 while ARM_POSE_L let the arm
+    -- follow the clip's shoulder): the donor's captured forearm at that frame goes with it, and retarget weapon_aim keeps
+    -- the weapon's turn from it on the game's forearm every key. Off for any clip not listed.
+    local ff_=nil
+    if(require('flowhmr_styles').OFFHAND_AIM_FOLLOW_ARM or{})[name]==true then
+      local npz_=p.join(WORK,'motions',from..'.npz')
+      assert(p.is_file(npz_),name..': styles.OFFHAND_AIM_FOLLOW_ARM: no capture '..npz_)
+      local res_=r.run(PYTHON,{'-I',p.join(dir,'flowhmr_forearm_at.py'),'--npz',npz_,'--frame',tostring(src),'--hand',suffix:sub(-1)},{cwd=b.root,check=false})
+      local x_,y_,z_=tostring(res_.stdout):match('OM_FOREARM (%S+) (%S+) (%S+)')
+      assert(res_.exit_code==0 and x_,name..': styles.OFFHAND_AIM_FOLLOW_ARM: flowhmr_forearm_at.py failed: '..tostring(res_.stdout)..tostring(res_.stderr))
+      ff_={tonumber(x_),tonumber(y_),tonumber(z_)}
+      print(('flowhmr prop track: %s%s held to the forearm, %s frame %s forearm %.2f %.2f %.2f (styles.OFFHAND_AIM_FOLLOW_ARM)'):format(name,suffix,from,src,ff_[1],ff_[2],ff_[3]))
+    end
+    return {torso=torso,conf=conf,kind=aim.kind,face=face,follow_forearm=ff_}
   end
   local styles=require('flowhmr_styles')
   local class=styles.MESH_CLASS[weapon.mesh]

@@ -442,6 +442,10 @@ M.ARM_POSE_L={Fh_DateMasamune_Critical3A='Fh_DateMasamune_IdleK2@12:0.3',Fh_Date
 -- clip: '<clip>@<capture frame>' (flowhmr_clip.lua prop_aim; B 2026-11-28, 巡檢): the clip's own video has that hand on the
 -- hilt, so its own track would follow the katana. Pair with ARM_POSE_L at the same frame.
 M.OFFHAND_AIM_FROM={Fh_DateMasamune_Critical3A='Fh_DateMasamune_IdleK2@12',Fh_DateMasamune_HitA='Fh_DateMasamune_IdleK2@12',Fh_DateMasamune_DeathA='Fh_DateMasamune_IdleK2@12',Fh_DateMasamune_FlashCutA='Fh_DateMasamune_IdleK2@12'}
+-- 借來的副手武器跟前臂，依片名：OFFHAND_AIM_FROM 的槍每格維持 donor 那格「槍對前臂」的關係（flowhmr_clip.lua prop_aim 帶 donor
+-- 前臂，flowhmr_forearm_at.py；flowhmr_ue_retarget.py weapon_aim；B 2026-11-29，巡檢：伊達 Critical3A 的槍固定在軀幹座標，起手段
+-- 對前臂 7～32°，donor IdleK2 是 19°）。名單外的片不變。
+M.OFFHAND_AIM_FOLLOW_ARM={Fh_DateMasamune_Critical3A=true}
 -- A katana's edge left to the hand by clip (flowhmr_clip.lua prop_aim; B 2026-11-28, 巡檢 only 伊達 for now): with no painted
 -- edge bands the tracker guesses the edge (pointing down, leaning with the sweep) and the aim turned the hand 68-75 degrees
 -- about the blade to it, every key's wrist at its 70-degree limit (使用者「手是歪的」). Listed clips keep FlowHMR's own turn

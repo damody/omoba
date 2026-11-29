@@ -1750,6 +1750,18 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
   - diag 不畫副手槍，槍的實際位置要看實機截圖。
   - 腳本與輸出放在 `target/flowhmr/land/b-placeholder/armpose/`。
 
+- **借槍跟前臂、檢查器改判 3D、左臂和目標姿勢比**（2026-11-29，巡檢核准 (a)(b)(c)，B 實作；伊達 Critical3A）：
+  - 起因（試跑 17b，formal_c3b 的 bake）：#l 0/21，原片左手沒有槍，沒有畫面線可比。body 2/21，不符的全是左臂項，因為左臂換成 IdleK2 垂手，原片是雙手握刀。借來的槍固定在 donor 的軀幹座標，左臂又跟本片 30% 的肩擺，起手段槍對前臂 7 → 32 → 17°。
+  - (b) 借槍跟前臂：`flowhmr_styles.lua` 的 `M.OFFHAND_AIM_FOLLOW_ARM`（片名，目前只有 Critical3A）。`flowhmr_clip.lua` prop_aim 用新腳本 `scripts/flowhmr_forearm_at.py` 取 donor 那格的 FlowHMR 前臂（軀幹座標，和 prop track 同一個 torso()）。retarget weapon_aim（weapon_aim_2）每格把 donor 槍向用「donor 前臂 → 遊戲前臂」的最小旋轉帶過來，槍對前臂維持 donor 的關係；結果 json 記 `offhand_aim_follow_arm`。名單外的片不變。
+  - (a) 檢查器（`flowhmr_weapon_check.py --offhand`）：`OFFHAND_AIM_FROM` 的片，畫面角不判。每格比槍對遊戲前臂的 3D 夾角和 donor 那格（FlowHMR：donor 追蹤槍向對 donor 前臂），差 ≤ `--borrow-hold`（預設 10°）判 `borrow_pass`（算通過），超過判不過。相鄰格夾角變化照 `--blend-turn` 判。手臂高度、持武器手、左手離柄不判，因為手臂也是 donor 的。摘要記 `borrowed_offhand`。
+  - (c) body（`flowhmr_body_check.py`）：`ARM_POSE_L` 的片，左上臂、左前臂、左肘、左手高不比原片，改和「設計好的目標姿勢」比 3D（軀幹座標）。目標照 bake 的做法算：donor 那格的左臂，乘上本片左上臂相對整段平均方向擺動的 follow 次方，再繞「下 × 外」軸外展 `ARM_ABDUCT` 度。門檻：上臂、前臂方向 `--donor-limb-deg`（預設 26°，等於畫面門檻 0.45 換成單位向量的轉角）、左肘 `--body-elbow`、左手高 `--hand-height`。雙手距離和目標比不了，只記錄（巡檢定：刻意的設定不算錯，融入或 IK 拉走的才抓）。
+  - 結果（試跑 20，s16 retarget，start-blend 7／14 兩版相同，見下）：
+    - #l 21/21：槍對前臂和 donor 差全為 0.0°，跳動 0.0°（改 (b) 前是第 6～15 格 10.5～20° 不過）。
+    - 主刀 18/21，fail [6]（刀角 1.7°，判不過是右前臂、右手高的身體不符），和原本相同。
+    - body：body_bad [6, 9, 12]。第 6 格是右前臂、右手高（融入段）。第 9、12 格左上臂和目標差 26.9／26.8°，超過 26°。左前臂、左肘、左手高都在門檻內。融入後左上臂和目標一直差約 22°（第 15～60 格 22～25°），改 (b) 前後相同，所以不是借槍拉的。外展方向試過反向（33°）和 0°（25°）都更差，現行方向對。原因還沒查出來（可能是本片肩擺的近似，或 retarget 對上臂的改變），待查。
+  - (d) 起手融入改 `--start-blend 7`：沒有作用。這支 retime 有切掉起手前段（source 36 > trimmed 21），`flowhmr_to_library.py` 改用「起手的 1/3、至少 4 格」乘上 windup_rate 定融入長度（max(4, 0.9×30/3)×1.519 ≈ 14 原片格 ≈ 9.2 片段格），--start-blend 被蓋掉。檢查器的融入豁免上限是 5 片段格（BLEND_OUT），所以第 6 格還在融入卻被判。待巡檢決定。
+  - 回歸：名單外 GunAttack2G3F（#l、body）、GunDashKW（#l、body）、RunKW body、Idle10K #l、AttackKW2（主刀、body）、DeathKW body，新舊檢查器各跑一次，判定與每格全相同。retarget／clip.lua 只在名單和 `OFFHAND_AIM_FROM` 的 #l 才動。腳本 `grun2/gp2/reg_abc/`。
+
 ### 倒地片武器不入地：`WEAPON_FLOOR`（2026-11-29，A 實機發現，B 實作，巡檢核准；逐片名單）
 
 伊達 DeathKW 從側面看（A jb13），2.06～3.39 秒刀整把沉在地面下。原片的人趴倒時手壓在地上，retarget 到 Q 版英雄後手骨本身就低於地面（最低 -0.7 cm），刀最低 -6.4 cm。刀柄握在手裡，只轉刀的方向救不回來，所以要先抬手、再夾刀。

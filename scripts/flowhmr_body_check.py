@@ -41,6 +41,9 @@ ap.add_argument('--body-pic', type=float, default=0.45, help='a limb or the shou
 ap.add_argument('--body-elbow', type=float, default=32.0, help='an elbow angle on the picture where the arm lies across it, degrees (as flowhmr_weapon_check.py)')
 ap.add_argument('--hands-apart', type=float, default=0.35, help='the hands apart over the torso length on the picture, game against source '
                 '(B 2026-11-23: over the delivered clips past the start blend, two checked frames in a row reach 0.26 at most)')
+ap.add_argument('--donor-limb-deg', type=float, default=26.0, help='ARM_POSE_L clips: the left upper arm and forearm against the '
+                'designed target (donor frame + the clip\'s own shoulder sway + ARM_ABDUCT) in the torso\'s frame, degrees (26 = the '
+                'picture limit 0.45 as a turn of a unit vector; 巡檢 2026-11-29)')
 ap.add_argument('--hand-height', type=float, default=0.35, help='each wrist over the hips middle, over the torso length on the picture, game against source '
                 '(B 2026-11-23: the delivered clips reach 0.30 at most, two frames in a row)')
 ap.add_argument('--settle-float', type=float, default=3.0, help='the bake --settle span: the lower ankle more than this many cm '
@@ -247,6 +250,98 @@ def _weapon_floor(name):
 
 
 FLOOR = _weapon_floor(a.name)
+# 左臂改姿勢（flowhmr_styles.lua ARM_POSE_L，巡檢 2026-11-29 (c)）：左臂換成 donor 那格的姿勢，原片是雙手握刀，比原片沒有意義。
+# 改和設計好的目標比 3D（軀幹座標：右、上、前）。目標照 flowhmr_to_library.py --arm-pose-l／--arm-abduct 的做法：donor 那格的
+# 左臂，乘上本片左上臂（相對自己整段平均方向）的擺動的 follow 次方，再繞「下 × 外」軸外展 ARM_ABDUCT 度；刻意的設定不算錯，
+# 融入或 IK 拉走的才抓得到。雙手距離只記錄。
+ARM_SKIP = ['upperarm_l', 'forearm_l', 'elbow_l', 'hand_height_l', 'hands_apart']
+
+
+def _styles_text():
+    p_ = os.environ.get('OM_FLOWHMR_STYLES') or os.path.join(ROOT, 'scripts', 'flowhmr_styles.lua')
+    return '\n'.join(l_.split('--', 1)[0] for l_ in open(p_, encoding='utf-8').read().splitlines())
+
+
+def _nz(v):
+    return v / np.linalg.norm(v)
+
+
+def _smpl_torso(j_):
+    r_ = _nz(j_[17] - j_[16])
+    u_ = j_[12] - j_[0]; u_ = _nz(u_ - r_ * float(u_ @ r_))
+    return np.stack([r_, u_, -np.cross(r_, u_)])
+
+
+def _rot(axis_, deg_):
+    # Rodrigues: a turn of deg_ about axis_ (unit), as a matrix.
+    x_, y_, z_ = _nz(np.asarray(axis_, np.float64)); t_ = math.radians(deg_); c_, s_ = math.cos(t_), math.sin(t_)
+    K_ = np.array([[0, -z_, y_], [z_, 0, -x_], [-y_, x_, 0]])
+    return np.eye(3) + s_ * K_ + (1 - c_) * (K_ @ K_)
+
+
+def _turn_between(a_, b_, share_):
+    # share_ of the least turn taking unit a_ onto unit b_, as a matrix.
+    ax_ = np.cross(a_, b_)
+    if np.linalg.norm(ax_) < 1e-9:
+        return np.eye(3)
+    return _rot(ax_, share_ * math.degrees(math.acos(max(-1.0, min(1.0, float(a_ @ b_))))))
+
+
+def _arm_donor(name):
+    txt_ = _styles_text()
+    m_ = re.search(r'M\.ARM_POSE_L\s*=\s*\{([^}]*)\}', txt_)
+    v_ = m_ and re.search(r'(?<![A-Za-z0-9_])' + re.escape(name) + r"\s*=\s*'([A-Za-z0-9_]+)@(\d+)(?::([0-9.]+))?'", m_.group(1))
+    if not v_:
+        return None
+    ab_ = re.search(r'M\.ARM_ABDUCT\s*=\s*\{(.*)\}\s*$', txt_, re.M)
+    ab_ = ab_ and re.search(r'(?<![A-Za-z0-9_])' + re.escape(name) + r'\s*=\s*\{\s*([-0-9.]+)\s*,', ab_.group(1))
+    J_ = np.asarray(np.load(os.path.join(WORK, 'motions', v_.group(1) + '.npz'))['local_joints_positions'], np.float64)
+    j_ = J_[min(int(v_.group(2)), len(J_) - 1)]
+    T_ = _smpl_torso(j_)
+    own_ = np.asarray(np.load(os.path.join(WORK, 'motions', name + '.npz'))['local_joints_positions'], np.float64)
+    oua_ = np.stack([_nz(_smpl_torso(x_) @ (x_[18] - x_[16])) for x_ in own_])
+    return {'donor': v_.group(1), 'frame': int(v_.group(2)), 'follow': float(v_.group(3) or 0.0), 'abduct_deg': float(ab_.group(1)) if ab_ else 0.0,
+            'ua': _nz(T_ @ (j_[18] - j_[16])), 'fa': _nz(T_ @ (j_[20] - j_[18])), 'arm': T_ @ (j_[20] - j_[16]),
+            'torso_len': float(np.linalg.norm(j_[12] - (j_[1] + j_[2]) / 2)), 'own_ua': oua_, 'own_J': own_}
+
+
+ARM_DONOR = _arm_donor(a.name)
+if ARM_DONOR is not None:
+    # The clip's own upper arm about its average over the frames the clip plays (the bake's sway reference).
+    _src_all = [source_frame30(k_) for k_ in keys]
+    _lo, _hi = int(math.floor(min(_src_all))), int(math.ceil(max(_src_all)))
+    ARM_DONOR['own_mean'] = _nz(ARM_DONOR['own_ua'][max(0, _lo):_hi + 1].mean(axis=0))
+    # ARM_ABDUCT: a positive turn carries the hanging left arm out to its side (-right), about down x outward.
+    _ab = _rot(np.cross([0.0, -1.0, 0.0], [-1.0, 0.0, 0.0]), ARM_DONOR['abduct_deg'])
+    if (_ab @ np.array([0.0, -1.0, 0.0]))[0] > 0:
+        _ab = _ab.T
+    ARM_DONOR['abduct_m'] = _ab
+
+
+def _arm_target(k_):
+    D_ = ARM_DONOR
+    s_ = int(np.clip(round(source_frame30(k_)), 0, len(D_['own_ua']) - 1))
+    R_ = D_['abduct_m'] @ _turn_between(D_['own_mean'], D_['own_ua'][s_], D_['follow'])
+    j_ = D_['own_J'][s_]; T_ = _smpl_torso(j_); tl_ = float(np.linalg.norm(j_[12] - (j_[1] + j_[2]) / 2))
+    sh_ = T_ @ (j_[16] - (j_[1] + j_[2]) / 2) / tl_
+    ua_, fa_ = R_ @ D_['ua'], R_ @ D_['fa']
+    return {'upperarm_l': ua_, 'forearm_l': fa_, 'elbow_l': math.degrees(math.acos(max(-1.0, min(1.0, float(-ua_ @ fa_))))),
+            'hand_height_l': float(sh_[1] + (R_ @ D_['arm'])[1] / D_['torso_len'])}
+
+
+def _arm_game(k_):
+    bn_ = (armed.get(str(k_)) or {}).get('bones') or {}
+    need_ = ('upperarm_l', 'upperarm_r', 'lowerarm_l', 'hand_l', 'neck_01', 'pelvis', 'thigh_l', 'thigh_r')
+    if not all(b_ in bn_ for b_ in need_):
+        return None
+    P_ = lambda b_: np.asarray(bn_[b_]['p'], np.float64)
+    r_ = _nz(P_('upperarm_r') - P_('upperarm_l'))
+    u_ = P_('neck_01') - P_('pelvis'); u_ = _nz(u_ - r_ * float(u_ @ r_))
+    T_ = np.stack([r_, u_, np.cross(r_, u_)])  # UE is left-handed: right x up is the front
+    hm_ = (P_('thigh_l') + P_('thigh_r')) / 2; tl_ = float(np.linalg.norm(P_('neck_01') - hm_))
+    ua_, fa_ = _nz(T_ @ (P_('lowerarm_l') - P_('upperarm_l'))), _nz(T_ @ (P_('hand_l') - P_('lowerarm_l')))
+    return {'upperarm_l': ua_, 'forearm_l': fa_, 'elbow_l': math.degrees(math.acos(max(-1.0, min(1.0, float(-ua_ @ fa_))))),
+            'hand_height_l': float(T_[1] @ (P_('hand_l') - hm_)) / tl_}
 FLOOR_SKIP = ['upperarm_{0}', 'forearm_{0}', 'elbow_{0}', 'hand_height_{0}', 'hands_apart']
 rows = []
 for k_ in picks:
@@ -287,6 +382,19 @@ for k_ in picks:
         if FLOOR and FLOOR['from'] <= k_ / fps <= FLOOR['to']:
             r_['body_floor_skipped'] = sorted({x_.format(s_) for s_ in (('l', 'r') if FLOOR['side'] == 'both' else (FLOOR['side'],)) for x_ in FLOOR_SKIP})
             r_['body_over'] = [nm_ for nm_ in r_['body_over'] if nm_ not in r_['body_floor_skipped']]
+        if ARM_DONOR is not None:
+            r_['arm_pose_skipped'] = [nm_ for nm_ in r_['body_over'] if nm_ in ARM_SKIP]
+            r_['body_over'] = [nm_ for nm_ in r_['body_over'] if nm_ not in ARM_SKIP]
+            ag_, at_ = _arm_game(k_), _arm_target(k_)
+            if ag_ is not None:
+                dv_ = {nm_: round(math.degrees(math.acos(max(-1.0, min(1.0, float(ag_[nm_] @ at_[nm_]))))), 1) for nm_ in ('upperarm_l', 'forearm_l')}
+                dv_['elbow_l'] = round(abs(ag_['elbow_l'] - at_['elbow_l']), 1)
+                dv_['hand_height_l'] = round(abs(ag_['hand_height_l'] - at_['hand_height_l']), 3)
+                r_['arm_pose_target_off'] = dv_
+                lim_ = {'upperarm_l': a.donor_limb_deg, 'forearm_l': a.donor_limb_deg, 'elbow_l': a.body_elbow, 'hand_height_l': a.hand_height}
+                r_['body_over'] += [nm_ + '_target' for nm_, d_ in dv_.items() if d_ > lim_[nm_]]
+            else:
+                r_['arm_pose_target_off'] = None
         r_['body_bad'] = bool(k_ >= BLEND_OUT and (SETTLE_FROM is None or k_ < SETTLE_FROM) and r_['body_over'])
         if SETTLE_FROM is not None and k_ >= SETTLE_FROM:
             r_['settle'] = True
@@ -295,6 +403,9 @@ for k_ in picks:
     rows.append(r_)
 
 reasons, manual = [], []
+if ARM_DONOR is not None:
+    manual.append(f"左臂改姿勢（styles.ARM_POSE_L，donor {ARM_DONOR['donor']} 第 {ARM_DONOR['frame']} 格，跟本片肩擺 {ARM_DONOR['follow']:g}，"
+                  f"外展 {ARM_DONOR['abduct_deg']:g}°）：左上臂、左前臂、左肘、左手高和目標姿勢比 3D，雙手距離只記錄；逐格目視左手垂著、不碰刀、不穿模")
 if FLOOR:
     manual.append(f"地面夾限段（styles.WEAPON_FLOOR，{FLOOR['from']:g}～{FLOOR['to']:g} 秒）持武器手臂抬離地面，不比對原片的上臂、前臂、手肘、手高和雙手距離：側面逐格目視手和刀都在地面上、不像骨折")
 _bb_run = [r['clip_frame'] for i, r in enumerate(rows) if r['body_bad'] and any(0 <= j < len(rows) and rows[j]['body_bad'] for j in (i - 1, i + 1))]
@@ -470,6 +581,9 @@ summary = {'clip': a.name, 'hero': a.hero, 'body_only': True, 'checked': len(row
            'failed_frames': [], 'unsure_frames': [], 'unverified_frames': _unm,
            'body_bad_frames': _bad, 'body_bad_run_frames': _bb_run, 'body_checked': sum(1 for r in rows if r['body_pic'] is not None),
            'start_blend_frames': round(BLEND_OUT, 1),
+           **({'arm_pose_target': {'donor': ARM_DONOR['donor'], 'frame': ARM_DONOR['frame'], 'follow': ARM_DONOR['follow'],
+                                   'abduct_deg': ARM_DONOR['abduct_deg'], 'limb_limit_deg': a.donor_limb_deg, 'elbow_limit_deg': a.body_elbow,
+                                   'hand_height_limit': a.hand_height}} if ARM_DONOR is not None else {}),
            **({'settle': {'from_clip_frame': SETTLE_FROM, 'to_clip_frame': max(keys), 'bake_frames': _se.get('frames'), 'feet': settle_feet}} if SETTLE_FROM is not None else {}),
            'jitter': jit, 'length': length, 'contact_facing': _cf,
            'body_full_px': {nm_: [round(_full[0, nm_], 1), round(_full[1, nm_], 1)] for nm_ in BODY_SEGS} if _pic else None,

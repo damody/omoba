@@ -66,6 +66,9 @@ ap.add_argument('--gun-depth', type=float, default=10.0, help="a gun in one hand
                 'away from the camera against the gripping forearm\'s, in 3D (the part the picture cannot show), over this on '
                 'any checked frame fails (巡檢 2026-11-29, A jb24: 伊達 GunDashKW passed on the picture with the barrel square to '
                 'the arm seen from above)')
+ap.add_argument('--borrow-hold', type=float, default=10.0, help='a second weapon borrowed from another capture (styles '
+                'OFFHAND_AIM_FROM): its 3D angle to the game forearm may differ from the donor frame\'s by this much (巡檢 2026-11-29, '
+                '伊達 Critical3A: the video\'s hand holds no gun, so the picture is not judged)')
 ap.add_argument('--settle-hold', type=float, default=10.0, help='a gun in one hand, inside the bake settle: its 3D angle to the '
                 'game forearm may differ from the key before the settle by this much; such a frame off the video is settle_check, '
                 'not counted unverified (巡檢 2026-11-29, 伊達 GunDashKW: the settle draws the arm back to the idle, OFFHAND_SETTLE_FOLLOW '
@@ -1197,6 +1200,26 @@ _GUN_BLEND_SPARED = []
 # 收腳段單手持槍（巡檢 2026-11-29）：收腳段把手臂拉回待機，槍照 OFFHAND_SETTLE_FOLLOW 跟遊戲前臂，不可能和原片一樣；改判槍對遊戲前臂的
 # 3D 夾角和收腳段前一格差多少。
 _GUN_SETTLE_HELD = []
+# 借來的副手武器（styles.OFFHAND_AIM_FROM '<donor>@<capture frame>'，巡檢 2026-11-29 (a)）：原片那隻手握刀或空手，沒有可比的線。
+# 改比 3D：donor 那格 FlowHMR 的「追蹤槍向對前臂」夾角（prop track 的軀幹座標槍向＋donor capture 的前臂），對遊戲每格槍對前臂。
+BORROW = None
+if a.offhand:
+    _bt_txt = '\n'.join(l_.split('--', 1)[0] for l_ in STYLES_TEXT.splitlines())
+    _bm = re.search(r'M\.OFFHAND_AIM_FROM\s*=\s*\{([^}]*)\}', _bt_txt)
+    _bv = _bm and re.search(r'(?<![A-Za-z0-9_])' + re.escape(a.name) + r"\s*=\s*'([A-Za-z0-9_]+)@(\d+)'", _bm.group(1))
+    if _bv:
+        _bd, _bf = _bv.group(1), int(_bv.group(2))
+        _bp = json.load(open(os.path.join(os.environ.get('OM_TRIAL_PROP') or os.path.join(WORK, 'prop'), f'{_bd}#{a.offhand}.json'), encoding='utf-8'))
+        _bJ = np.asarray(np.load(os.path.join(WORK, 'motions', _bd + '.npz'))['local_joints_positions'], np.float64)
+        _bj = _bJ[min(_bf, len(_bJ) - 1)]
+        _br = _bj[17] - _bj[16]; _br = _br / np.linalg.norm(_br)
+        _bu = _bj[12] - _bj[0]; _bu = _bu - _br * float(_bu @ _br); _bu = _bu / np.linalg.norm(_bu)
+        _bT = np.stack([_br, _bu, -np.cross(_br, _bu)])
+        _bw, _be = (20, 18) if a.offhand == 'l' else (21, 19)
+        _bfa = _bT @ (_bj[_bw] - _bj[_be]); _bfa = _bfa / np.linalg.norm(_bfa)
+        _bg = np.asarray(_bp['rows'][_bf]['torso'], np.float64); _bg = _bg / np.linalg.norm(_bg)
+        BORROW = {'donor': _bd, 'frame': _bf, 'donor_deg': round(math.degrees(math.acos(max(-1.0, min(1.0, float(_bg @ _bfa))))), 2),
+                  'hold_limit_deg': a.borrow_hold, 'frames': []}
 
 
 def gun_to_forearm_deg(k_):
@@ -2207,6 +2230,15 @@ for k in picks:
             status = 'settle_check'
             _GUN_BLEND_SPARED.append(k)
             _GUN_SETTLE_HELD.append({'clip_frame': k, 'hold_off_deg': round(settle_hold_, 1)})
+    # A borrowed second weapon: judged in 3D against the donor frame, not on the picture (巡檢 2026-11-29 (a)).
+    if BORROW is not None:
+        # The arm is the donor's too (ARM_POSE_L): its raise and hold against the video are not this weapon's to judge.
+        hand_low = hand_wrong = left_off_hilt = False
+        _bd_ = gun_to_forearm_deg(k)
+        if _bd_ is not None:
+            _bo_ = abs(_bd_ - BORROW['donor_deg'])
+            BORROW['frames'].append({'clip_frame': k, 'to_forearm_deg': round(_bd_, 1), 'off_deg': round(_bo_, 1)})
+            status = 'borrow_pass' if _bo_ <= a.borrow_hold else 'fail'
     if hand_low:
         status = 'fail'
     status_before_hand = status
@@ -2214,7 +2246,7 @@ for k in picks:
         status = 'fail'
     # 手套和人體左右對不上：不准判通過，列不確定（弓 session 2026-11-20，巡檢同意）。
     glove_bad = bool(glove is not None and (glove.get('body_side_ok') is False or glove.get('unsure')))
-    if glove_bad and status in ('pass', 'pass_view', 'view_sensitive', 'end_on_pass', 'recoil', 'blend_check', 'interp_check', 'settle_check'):
+    if glove_bad and status in ('pass', 'pass_view', 'view_sensitive', 'end_on_pass', 'recoil', 'blend_check', 'interp_check', 'settle_check', 'borrow_pass'):
         status = 'glove_check'
     dropped = bool(DROP_AT is not None and source_frame30(k) >= DROP_AT)
     if dropped:
@@ -2285,7 +2317,7 @@ for k in picks:
             ux, uy = math.cos(math.radians(sa)), -math.sin(math.radians(sa))
             cv2.line(right, (int(mx - ux * half), int(my - uy * half)), (int(mx + ux * half), int(my + uy * half)), (0, 220, 0), 2)
     tile = np.hstack([left, np.full((H, 6, 3), 40, np.uint8), right])
-    colour = {'pass': (60, 200, 60), 'fail': (60, 60, 255), 'ambiguous': (0, 200, 255), 'partial': (0, 200, 255), 'view_sensitive': (0, 200, 255), 'no_source_line': (160, 160, 160), 'recoil': (200, 160, 60), 'weapon_dropped': (160, 160, 160), 'weapon_floor': (160, 160, 160), 'pass_view': (140, 220, 140), 'end_on_pass': (140, 220, 140), 'interp_check': (0, 200, 255), 'end_on_unverified': (0, 200, 255), 'blend_check': (0, 200, 255), 'settle_check': (0, 200, 255), 'glove_check': (0, 200, 255)}[status]
+    colour = {'pass': (60, 200, 60), 'fail': (60, 60, 255), 'ambiguous': (0, 200, 255), 'partial': (0, 200, 255), 'view_sensitive': (0, 200, 255), 'no_source_line': (160, 160, 160), 'recoil': (200, 160, 60), 'weapon_dropped': (160, 160, 160), 'weapon_floor': (160, 160, 160), 'pass_view': (140, 220, 140), 'end_on_pass': (140, 220, 140), 'interp_check': (0, 200, 255), 'end_on_unverified': (0, 200, 255), 'blend_check': (0, 200, 255), 'settle_check': (0, 200, 255), 'borrow_pass': (60, 200, 60), 'glove_check': (0, 200, 255)}[status]
     tile = cv2.copyMakeBorder(tile, 6, 6, 6, 6, cv2.BORDER_CONSTANT, value=colour)
     pil = Image.fromarray(cv2.cvtColor(np.vstack([np.zeros((64, tile.shape[1], 3), np.uint8), tile]), cv2.COLOR_BGR2RGB))
     dr = ImageDraw.Draw(pil)
@@ -2299,6 +2331,7 @@ for k in picks:
                'glove_check': ('【不確定】兩隻手套都看不到，持武器手要目視' if (glove or {}).get('unsure')
                                else '【不確定】手套和人體左右對不上（紅手套不在原片右腕或藍手套不在左腕），持武器手要目視'),
                'blend_check': (f'【需目視】片頭融入段姿勢差很多（抬手差 {arm_off if arm_off is not None else 0:.0f}°、手高差 {hh_off if hh_off is not None else 0:+.2f}）' if blend_eye else ''),
+               'borrow_pass': (f"【借槍】槍對遊戲前臂 {BORROW['frames'][-1]['to_forearm_deg']:.1f}°，donor {BORROW['donor_deg']:.1f}°（≤{a.borrow_hold:g}°）" if BORROW and BORROW['frames'] else '【借槍】'),
                'settle_check': f'【收腳段】槍對遊戲前臂和收腳前差 {settle_hold_ if settle_hold_ is not None else 0:.1f}°（≤{a.settle_hold:g}°），不算未確認',
                'end_on_unverified': (f'【未確認】追蹤說正對鏡頭（遊戲 {gview:.0f}°、原片 {sview:.0f}°），但原片找不到畫面線、追蹤握點也不在線上，不改比 3D'
                                      if end_on else ''),
@@ -2710,7 +2743,7 @@ fails = [r for r in rows if r['status'] == 'fail']
 unsure = [r for r in rows if r['status'] in ('ambiguous', 'partial', 'view_sensitive', 'no_source_line', 'interp_check', 'end_on_unverified', 'blend_check', 'glove_check', 'settle_check')]
 summary = {'clip': a.name, 'hero': a.hero, 'limit_deg': a.limit, 'checked': len(rows),
            **({'face_ramp_unturned': FACE_RAMP} if FACE_RAMP else {}),
-           'passed': sum(1 for r in rows if r['status'] in ('pass', 'pass_view', 'end_on_pass')),
+           'passed': sum(1 for r in rows if r['status'] in ('pass', 'pass_view', 'end_on_pass', 'borrow_pass')),
            'end_on_frames': [r['clip_frame'] for r in rows if r['status'] == 'end_on_pass'],
            'passed_every_view': sum(1 for r in rows if r['status'] == 'pass'),
            'passed_at_view_frames': [r['clip_frame'] for r in rows if r['status'] == 'pass_view'],
@@ -3206,6 +3239,23 @@ if GUN_ONE_HAND:
                        f"{_mx3['clip_frame']} 格）" + (f"，俯視槍對前臂最大 {max(_tops):.1f}°" if _tops else ''))
     elif not _j3:
         reasons.append('手槍片量不到 3D 朝向（diag 沒有槍兩端或握槍前臂），不能當作通過')
+# 借槍的跳動：相鄰兩格槍對前臂夾角的變化照 --blend-turn 判（巡檢 2026-11-29 (a)）。
+if BORROW is not None:
+    _bfr = sorted(BORROW['frames'], key=lambda x_: x_['clip_frame'])
+    _bks = sorted(int(x_) for x_ in armed)
+    _bturn = []
+    for k0_, k1_ in zip(_bks, _bks[1:]):
+        d0_, d1_ = gun_to_forearm_deg(k0_), gun_to_forearm_deg(k1_)
+        if d0_ is not None and d1_ is not None:
+            _bturn.append({'clip_frame': k1_, 'to_forearm_change_deg': round(abs(d1_ - d0_), 1)})
+    BORROW['turn'] = {'limit_deg': a.blend_turn, 'max_deg': max((x_['to_forearm_change_deg'] for x_ in _bturn), default=0.0),
+                      'over_frames': [x_['clip_frame'] for x_ in _bturn if x_['to_forearm_change_deg'] > a.blend_turn]}
+    BORROW['frames'] = _bfr
+    summary['borrowed_offhand'] = BORROW
+    if BORROW['turn']['over_frames']:
+        reasons.append(f"借槍槍向跳動超過 {a.blend_turn:g}°：第 {BORROW['turn']['over_frames']} 格")
+    if not BORROW['frames']:
+        reasons.append('借槍量不到 3D 夾角（diag 沒有槍兩端或握槍前臂），不能當作通過')
 if summary['failed_frames']:
     reasons.append(f"失敗格 {summary['failed_frames']}")
 if FLOOR and summary.get('weapon_floor_low_cm') is not None and summary['weapon_floor_low_cm'] < FLOOR['blade'] - 0.5:

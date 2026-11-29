@@ -1917,6 +1917,25 @@ def weapon_aim(anim, spec, aim, key='weapon_aim', floor_specs=None):
         r['want'] = w_
         r['torso'] = [round(v_dot(w_, c), 5) for c in r['frame']]
     smooth_dev = [math.degrees(math.acos(max(-1.0, min(1.0, v_dot(v_norm(a_), r['want']))))) for a_, r in zip(raw_want, rows)]
+    # A borrowed second weapon held to its forearm (styles.OFFHAND_AIM_FOLLOW_ARM -> the aim's follow_forearm, the donor's
+    # captured forearm in the torso's frame at the frame OFFHAND_AIM_FROM takes; B 2026-11-29, 巡檢: 伊達 Critical3A's pistol
+    # kept in the torso's frame turned 7 to 32 degrees off the forearm against IdleK2's 19): per key the donor's weapon
+    # direction carried by the least rotation from the donor's forearm to this key's game forearm, so the turn between
+    # weapon and forearm stays the donor's. The torso coordinates the game reads follow. Off by default.
+    if key == 'weapon_aim_2' and aim.get('follow_forearm'):
+        dff_ = aim['follow_forearm']
+        turn_ = []
+        for i_, r_ in enumerate(rows):
+            rt_, ut_, ft_ = r_['frame']
+            dg_ = aim['torso'][min(len(aim['torso']) - 1, int(round(i_ * (len(aim['torso']) - 1) / max(1, len(rows) - 1))))]
+            gw_ = v_norm(v_add(v_add(v_mul(rt_, dg_[0]), v_mul(ut_, dg_[1])), v_mul(ft_, dg_[2])))
+            fw_ = v_norm(v_add(v_add(v_mul(rt_, dff_[0]), v_mul(ut_, dff_[1])), v_mul(ft_, dff_[2])))
+            fa_ = v_norm(q_rot(r_['pq'], v_norm(r_['lp'])))
+            w_ = v_norm(q_rot(q_between(fw_, fa_), gw_))
+            turn_.append(math.degrees(math.acos(max(-1.0, min(1.0, v_dot(r_['want'], w_))))))
+            r_['want'] = w_
+            r_['torso'] = [round(v_dot(w_, c_), 5) for c_ in r_['frame']]
+        result.setdefault('offhand_aim_follow_arm', {})[key] = {'keys': len(rows), 'turn_max_deg': round(max(turn_), 2) if turn_ else 0.0}
     # The second weapon held to its forearm over the bake's start blend and end settle (styles.OFFHAND_START_FOLLOW /
     # OFFHAND_SETTLE_FOLLOW -> plan offhand_start_follow / offhand_settle_follow, the spans in clip keys; B 2026-11-29,
     # 巡檢, A jb28: 伊達 GunAttack2G3F's body eased in from the idle's arm held out while the pistol already took the clip's
