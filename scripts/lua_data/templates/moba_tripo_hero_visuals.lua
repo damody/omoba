@@ -50,7 +50,10 @@ return function(ctx)
       -- 停步融入 0.25 秒：模型追趕改用跑步踏過去之後，剩下的是跑步和 idle 兩個姿勢的腳位差（約 0.37 個腳長），融入拉長只讓每格變小
       -- （0.2 秒那次越拉越遠是因為追趕也在融入裡，已撤回；巡檢 2026-11-29）。0.15 秒時 A jb85 停步（轉 IdleK2）融入段著地腳每格峰值
       -- 12.4%，照比例拉到 0.25 秒，估計約 7.4%（巡檢 2026-11-29）。
-      move_stop_blend_seconds=0.25},
+      move_stop_blend_seconds=0.25,
+      -- 起跑融入 0.05 秒（比較一次，巡檢 2026-11-29）：idle→move 0.1 秒融入裡凍結的 idle 姿勢跟著模型往前移，A jb93／94 起跑第 2、3 格
+      -- 著地腳 10.7～11.2%（倍率怎麼調都只到約 9%）。第 2、3 格 ≤8.3% 且起跑頭 0.2 秒逐格看不出跳才採用，否則拿掉這行回到 0.1 秒。
+      move_start_blend_seconds=0.05},
     -- 2026-11-15 特效驗收：attack_2、critical_2、critical_3 在開槍前後轉身、槍朝後方，不再輪流（伊達的持槍組同樣拿掉）；
     -- R 三段的舉槍吶喊槍朝後，改播持槍待機；狙擊模式的待機是跪姿瞄準循環（aim_idle），兩槍之間不再站起來。
     saika_magoichi={idle='Fh_SaikaMagoichi_Idle',idle_2='Fh_SaikaMagoichi_Idle',idle_3='Fh_SaikaMagoichi_Idle10S3',move='Jog_Fwd_Loop',hit='Fh_SaikaMagoichi_Hit',cast='Fh_SaikaMagoichi_Cast',
@@ -428,6 +431,7 @@ return function(ctx)
     profile.move_stride_presample=definition.move_stride_presample
     profile.forced_motion_mesh_follow=definition.forced_motion_mesh_follow
     profile.move_stop_blend_seconds=definition.move_stop_blend_seconds
+    profile.move_start_blend_seconds=definition.move_start_blend_seconds
     profile.move_stop_catch_up=definition.move_stop_catch_up
     profile.move_rate_from_mesh=definition.move_rate_from_mesh
     profile.engine_loop=definition.engine_loop
