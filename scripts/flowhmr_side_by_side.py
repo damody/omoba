@@ -165,8 +165,28 @@ else:
         if da_:
             key_ = da_.group(1)
         fbx_ = os.path.join(ROOT, 'omfue', 'SourceArt', 'Structures', 'TripoStaticV1', mesh_, mesh_ + '.fbx') if mesh_ else None
-        return {'mesh': mesh_, 'drawn_length': _table('drawn_length').get(key_),
+        sig_ = {'mesh': mesh_, 'drawn_length': _table('drawn_length').get(key_),
                 'fbx_mtime': round(os.path.getmtime(fbx_), 1) if fbx_ and os.path.isfile(fbx_) else None}
+        # 巡檢 2026-11-29（§2.6 伊達武器校正，katana2h 重產的並排和舊版逐像素相同）: the render also hangs the hero's other
+        # drawn weapons (伊達's offhand gun, its drawn_length hero:set) and the calibrated sections (drawn_section). Only a
+        # hero that has any of them gets these keys, so every other hero's cache stays valid.
+        sets_ = {k: v for k, v in _table('drawn_length').items() if k.startswith(a.hero + ':')}
+        sec_ = {}
+        ms_ = _re.search(r'local drawn_section=\{', _vis)
+        if ms_:
+            i_, depth = ms_.end() - 1, 0
+            for j_ in range(i_, len(_vis)):
+                depth += {'{': 1, '}': -1}.get(_vis[j_], 0)
+                if depth == 0:
+                    break
+            for k_, body_ in _re.findall(r"\[?'?([a-z_]+(?::[a-z_]+)?)'?\]?=\{([^{}]*)\}", _vis[i_ + 1:j_]):
+                if k_ == a.hero or k_.startswith(a.hero + ':'):
+                    sec_[k_] = dict(_re.findall(r'([a-z]+)=([0-9.]+)', body_))
+        if sets_:
+            sig_['drawn_length_sets'] = sets_
+        if sec_:
+            sig_['drawn_section'] = sec_
+        return sig_
     dj = os.path.join(frames_dir, 'drawn.json')
     if not stale and want_mesh:
         _got = ((json.load(open(rj, encoding='utf-8')).get('weapon_drawn') or {}).get('mesh')) or None
