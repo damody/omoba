@@ -562,6 +562,17 @@ FBX 匯出不是決定性的：同一份動作、同樣參數 bake 兩次，檔�
     - 玩法時序不變：追趕期間有攻擊、施法、受擊、準備、引導、回城或死亡，都照原流程立刻切換，不延遲出手。一般跑步的倍率下限 0.7 不變。
     - C++：`AOmAnimatedUnitActor::ApplyNativeSnapshot` 結尾判斷是否開始追趕；`UpdateNativeMoveRate` 每格判斷結束（trace `move_catch_up begin／end=near|guard|snapshot`），追趕期間 move_feet 加 `catch=1`。`AOmUnitActor` 新增唯讀的 `VisualTrailCm2D`／`VisualShownWorldLocation`。
     - 驗收（A）：停步三次（不同步伐相位），著地腳每格 ≤8.3%；「停下立刻普攻」一次，出手時間和以前相同。
+    - 實機 A jb78（mc，omfue 15831af3）：不過。追趕開始那格剛好右腳離地、左腳還沒落下，模型指數減速（每格 ×0.8），倍率依速度從 1.2 掉到 0.09，跑步片幾乎停在空中，身體懸空往前滑約 2140 cm，9 格沒有著地腳，落地格 16.5／24.6%。
+    - **(5b) 等速追趕**（巡檢 2026-11-29 同意，B；mc5b）：追趕期間模型不再指數追，改以等速走到 actor。`AOmUnitActor::VisualConstantFollowSpeed()` 預設 0；伊達追趕期間回傳 `NativeCatchUpFollowSpeed`。倍率照模型實際位移計算：穩態就是跑步倍率，最後一格只走剩下的距離，倍率也等比例縮小。到點（<150 cm）就切 idle，融入 0.15 秒。0.4 秒上限和其他動作插入的規則照舊。
+      - 取捨（巡檢同意）：等速用 `NativeGroundSpeed`，也就是追趕開始那格、驅動跑步倍率的 0.5 秒時間窗地面速度，不用停下前那一格的模型速度。跑步時 clip 倍率 × 步速 = NativeGroundSpeed，用同一個速度，模型和腳步才會一致；單格模型速度會受伺服器 tick 掉格影響（31%／149%）。
+      - 估計：jb78 跑步段實測著地腳中位數 1.55%、p90 3.83%（超過 8.3% 的只有起跑頭兩格，和下一節修的接縫格）。追趕約 5 格（約 0.085 秒），等同平常跑步。之後的 (乙) 用 0.15 秒融入，估計約 6%。用 trace 重建腳軌跡做的模擬，交叉驗證誤差 p90 達 703 cm，不可靠，沒有採用。
+      - 驗收（A）：停步三次＋RunKW 長跑兩個以上接縫。
+  - **迴圈片繞回補時間（全英雄共用）**（巡檢 2026-11-29 同意全英雄共用，B；A jb78；lw）：
+    - 現象：伊達 RunKW（LOOP_CLOSE 後 4.000 秒）第一個接縫片內 3.993 → 4.000 → 0.022，著地腳 12.93%；第二個 3.981 → 4.000 → …，2.13%。
+    - 原因：clip 用 `PlayAnimation(..., false)` 播（不循環），UE 播到片尾會夾在片尾。`AOmAnimatedUnitActor::Tick` 再用 Fmod(Position − Start, 長度) 繞回，但 Position 已被夾在片尾，算出 0，那一格超出片尾的時間（最多一格）就丟了；actor 照走，著地腳就滑。LOOP_CLOSE 之前（3.967 秒）也一樣。
+    - 做法：記下上一格的位置（`NativeLoopLastPosition`，換片時重設），繞回時用 max(Position, 上一格＋dt × 倍率) 取餘數。非迴圈片（攻擊、施法、死亡）走原分支，不碰。
+    - 影響範圍：所有英雄的 loop 片（idle、run 等），每圈補回最多一格。
+    - 驗收：HBFF；A 錄伊達 RunKW 長跑兩個以上接縫都 ≤8.3%，另挑一位其他英雄的 run 片錄一段，確認沒有變快或跳。
   - **履帶支撐腳鎖定：`TREADMILL_LOCK`**（巡檢 2026-11-29，B；伊達 GunRunKW2、RunKW）：
     - 起因：A jb18 錄 GunRunKW2，支撐腳滑移中位數 2.5%、最大 21%，48 格裡有 8 格超過 5%，都在右腳落地那一段。
       - 原片問題：FlowHMR 估出來的腳落地時還在往前擺。baked 每一步著地後，腳相對身體的速度從約 70 cm/s 爬到 650 cm/s，不是等速；FlowHMR 世界座標裡的支撐腳也前後晃 ±3 m/s，`foot_contacts` 全部是 0。
