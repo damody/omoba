@@ -258,6 +258,11 @@ return function(ctx)
   -- A jb97 GunIdleG2F: about a grip's width between the fist and the stock at 0.14). The motion's
   -- length, the grip along the axis and the retarget stay as they were.
   local drawn_section={date_masamune={y=0.414,z=0.386},['date_masamune:gun']={y=0.17,z=0.17}}
+  -- The grip moved in the ideal hand frame (cm, added to the attachment's translation) where the calibrated section left the
+  -- fist open (weapon-in-mocap.md 2.6: the weapon is not thickened past its cap, the grip goes to the hand). 伊達's flintlock
+  -- at 0.17 spans -0.8..2.5 across the palm where the 0.32 one spanned -1.8..4.6, a centimetre short of the thumb and the
+  -- fingertips (A jb97 / jb103); 1 cm palmward (x -1.0) closes it, the gun's direction unchanged (巡檢 2026-11-29).
+  local drawn_grip_offset={['date_masamune:gun']={-1.0,0,0}}
   -- The weapon as drawn: the mesh asset, its scale, and the drawn copy of the row for grip_transform (length_x: the drawn
   -- length along the weapon's X; length stays the motion's, the section's).
   local function drawn(key,w)
@@ -265,6 +270,7 @@ return function(ctx)
     local mesh=w.mesh
     -- drawn_section: the hero's own calibration (not a drawn_as donor's).
     if drawn_section[key]then shown.section_y=drawn_section[key].y;shown.section_z=drawn_section[key].z end
+    shown.grip_offset=drawn_grip_offset[key]
     -- drawn_as: another hero's drawn mesh, shared as is (its row's length and grip, so the same mesh fits the fist).
     if w.drawn_as then key=w.drawn_as end
     if katana_hilt_kept[key]and w.mesh=='weapon_katana'then mesh='weapon_katana_'..key
@@ -305,6 +311,13 @@ return function(ctx)
     end
     if w.hand=='hand_r' then return {palm[1]+r*s*w.center_z,palm[2],palm[3]-sx*gx},{90,0,w.roll or 0}end
     return {palm[1]-r*s*w.center_z,palm[2],palm[3]+sx*gx},{-90,0,w.roll or 0}
+  end
+  -- grip_transform with the hero's drawn_grip_offset added.
+  local function grip_placed(w)
+    local t,r=grip_transform(w)
+    local o=w.grip_offset
+    if o then t={t[1]+o[1],t[2]+o[2],t[3]+o[3]}end
+    return t,r
   end
 
   -- First-version bodies: shared library clips only, melee or ranged by the hero's attack range.
@@ -450,7 +463,7 @@ return function(ctx)
     local weapon=weapons[hero_id]
     if weapon then
       local mesh,shown,own_mesh=drawn(hero_id,weapon)
-      local translation,rotation=grip_transform(shown)
+      local translation,rotation=grip_placed(shown)
       profile.attachments[1]=scale_of(shown,{id='weapon',bone=weapon.hand,mesh_asset=mesh,
         translation_cm=translation,rotation_deg=rotation,normalize_reference_bone_scale=true})
       -- A lengthened katana or axe is drawn in the original weapon's own material (its import has the slot, not the texture).
@@ -472,7 +485,7 @@ return function(ctx)
         if w.offhand then assert(w.hand~=weapon.hand,hero_id..' '..set..': an offhand weapon is in the other hand')
         else assert(w.hand==weapon.hand,hero_id..' '..set..': a set weapon stays in the same hand')end
         local mesh,shown=drawn(hero_id..':'..set,w)
-        local translation,rotation=grip_transform(shown)
+        local translation,rotation=grip_placed(shown)
         profile.attachments[#profile.attachments+1]=scale_of(shown,{id=w.offhand and 'weapon_l' or set..'_weapon',bone=w.hand,
           mesh_asset=mesh,
           translation_cm=translation,rotation_deg=rotation,normalize_reference_bone_scale=true})
