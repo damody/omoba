@@ -44,6 +44,9 @@ return function(ctx)
       -- 跑步倍率跟模型位移：模型最近 3 格位移÷時間÷步速，起跑、穩定跑、停步追趕同一套；下限 0、上限 2.5，倍率 >0.3 時每格最多 ±15%。
       -- 取代 actor 的 0.5 秒地面速度：起跑時模型還在加速、倍率卻已跟上 actor，第一步著地腳滑約 13%（巡檢 2026-11-29，A jb85）。
       move_rate_from_mesh=true,
+      -- 整段循環的 loop 片用引擎循環播放：片尾那一格同一格就繞回，不再夾在片尾只走半格（巡檢 2026-11-29，A jb88：RunKW 接縫
+      -- 3.990 → 4.000 → 0.033，著地腳 10.5%／11.94%）；只開伊達，全英雄待使用者決定。
+      engine_loop=true,
       -- 停步融入 0.25 秒：模型追趕改用跑步踏過去之後，剩下的是跑步和 idle 兩個姿勢的腳位差（約 0.37 個腳長），融入拉長只讓每格變小
       -- （0.2 秒那次越拉越遠是因為追趕也在融入裡，已撤回；巡檢 2026-11-29）。0.15 秒時 A jb85 停步（轉 IdleK2）融入段著地腳每格峰值
       -- 12.4%，照比例拉到 0.25 秒，估計約 7.4%（巡檢 2026-11-29）。
@@ -427,6 +430,7 @@ return function(ctx)
     profile.move_stop_blend_seconds=definition.move_stop_blend_seconds
     profile.move_stop_catch_up=definition.move_stop_catch_up
     profile.move_rate_from_mesh=definition.move_rate_from_mesh
+    profile.engine_loop=definition.engine_loop
     if recolored[hero_id]then
       local material=hero_id..'_mat_'..recolored[hero_id]
       profile.material_sections={['0']=root..'TripoVariantsV1/'..hero_id..'/'..material..'.'..material}
