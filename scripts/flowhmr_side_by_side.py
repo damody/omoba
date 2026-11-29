@@ -176,21 +176,30 @@ else:
         # drawn weapons (伊達's offhand gun, its drawn_length hero:set) and the calibrated sections (drawn_section). Only a
         # hero that has any of them gets these keys, so every other hero's cache stays valid.
         sets_ = {k: v for k, v in _table('drawn_length').items() if k.startswith(a.hero + ':')}
-        sec_ = {}
-        ms_ = _re.search(r'local drawn_section=\{', _vis)
-        if ms_:
-            i_, depth = ms_.end() - 1, 0
-            for j_ in range(i_, len(_vis)):
-                depth += {'{': 1, '}': -1}.get(_vis[j_], 0)
-                if depth == 0:
-                    break
-            for k_, body_ in _re.findall(r"\[?'?([a-z_]+(?::[a-z_]+)?)'?\]?=\{([^{}]*)\}", _vis[i_ + 1:j_]):
-                if k_ == a.hero or k_.startswith(a.hero + ':'):
-                    sec_[k_] = dict(_re.findall(r'([a-z]+)=([0-9.]+)', body_))
+        def _nested(name_):
+            # A table of per-key tables (drawn_section's {y=,z=}, drawn_grip_offset's {x,y,z}): this hero's rows, as text.
+            out_ = {}
+            ms_ = _re.search(r'local ' + name_ + r'=\{', _vis)
+            if ms_:
+                i_, depth = ms_.end() - 1, 0
+                for j_ in range(i_, len(_vis)):
+                    depth += {'{': 1, '}': -1}.get(_vis[j_], 0)
+                    if depth == 0:
+                        break
+                for k_, body_ in _re.findall(r"\[?'?([a-z_]+(?::[a-z_]+)?)'?\]?=\{([^{}]*)\}", _vis[i_ + 1:j_]):
+                    if k_ == a.hero or k_.startswith(a.hero + ':'):
+                        out_[k_] = body_.replace(' ', '')
+            return out_
+        sec_ = {k_: dict(_re.findall(r'([a-z]+)=([0-9.]+)', b_)) for k_, b_ in _nested('drawn_section').items()}
+        # drawn_grip_offset (§2.6 握法修正, 伊達's gun 1 cm palmward): a grip moved alone re-renders too (katana2h 2026-11-29:
+        # GunIdleG2F came out pixel for pixel as before).
+        off_ = _nested('drawn_grip_offset')
         if sets_:
             sig_['drawn_length_sets'] = sets_
         if sec_:
             sig_['drawn_section'] = sec_
+        if off_:
+            sig_['drawn_grip_offset'] = off_
         return sig_
     dj = os.path.join(frames_dir, 'drawn.json')
     if not stale and want_mesh:
