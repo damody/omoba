@@ -50,6 +50,9 @@ ap.add_argument('--reversal', type=float, default=0.15, help='other clips: share
 ap.add_argument('--kind', choices=('auto', 'line', 'bow'), default='auto', help='bow: a curved bow split by the hand, the arrow left out')
 ap.add_argument('--gross', type=float, default=30.0, help='a difference over this from FlowHMR view fails, never undecided (巡檢 2026-11-17)')
 ap.add_argument('--tip-short', type=float, default=0.25, help='a picture line shorter than this share of the clip whole line (90th percentile, times sin of the view) is a piece of the weapon: the painted tip does not pick its tip end')
+ap.add_argument('--arm-match', type=float, default=3.0, help='#l: a frame matching only from some view is left out of --view-run '
+                'when gun_3d measured it, its depth is within --gun-depth and its gun-to-forearm elevation is within this many '
+                'degrees of the video\'s in 3D (FlowHMR forearm and tracked direction; 巡檢 2026-11-29, 伊達 GunAttack2G3F)')
 ap.add_argument('--view-run', type=int, default=3, help='this many checked frames in a row matching only from some view (pass_view, view_sensitive), two of them over --limit from FlowHMR view, fail the clip (巡檢 2026-11-19)')
 ap.add_argument('--interp-gap', type=float, default=30.0, help='two source frames a retimed frame falls between this far apart: looked at, not passed (巡檢 2026-11-19)')
 ap.add_argument('--blend-arm', type=float, default=40.0, help='inside the start blend: an arm raise off by more is looked at (巡檢 2026-11-19)')
@@ -3073,6 +3076,7 @@ if _why:
 # 不到 0.25（垂槍）時不量。只有單手持槍經過這段：手槍片（PISTOL_CHECK），或第二把武器的追蹤是槍（伊達的 #l，
 # --weapon-type matchlock 讓 GUN 成立、PISTOL_CHECK 不成立）；雜賀雙手火繩槍不經過。
 GUN_ONE_HAND = PISTOL_CHECK or bool(a.offhand and GRIP_ROWS is not None and t_.get('kind') == 'gun')
+_VIEW_RUN_SPARED = []
 if GUN_ONE_HAND:
     _view = -np.asarray(cam['x'], np.float64)
     _view /= np.linalg.norm(_view)
@@ -3112,10 +3116,47 @@ if GUN_ONE_HAND:
         if _vp:
             soft = [f_ for f_ in soft if f_ not in set(_vp)]
         _g3_view_pass = _vp
+        # 槍對前臂的 3D 仰角差，遊戲對原片（gf3d 同一算法）：--view-run 的排除條件之一（巡檢 2026-11-29 (1)）。
+        _gfa = {}
+        _mot = os.path.join(WORK, 'motions', a.name + '.npz')
+        if GRIP_ROWS is not None and os.path.isfile(_mot):
+            _J = np.asarray(np.load(_mot)['local_joints_positions'], np.float64)
+            _mir = t_.get('grip_hand') != a.offhand
+            _el = lambda v_: math.degrees(math.asin(max(-1.0, min(1.0, float(v_[1])))))
+            for r_ in rows:
+                k_ = r_['clip_frame']; rr_ = armed.get(str(k_)) or {}; bn_ = rr_.get('bones') or {}
+                i_ = int(np.clip(round(source_frame30(k_)), 0, len(_J) - 1))
+                gr_ = GRIP_ROWS[i_] if i_ < len(GRIP_ROWS) else None
+                if (not gr_ or not gr_.get('torso') or rr_.get('min_x') is None
+                        or not all(b_ in bn_ for b_ in ('upperarm_l', 'upperarm_r', 'neck_01', 'pelvis', 'hand_' + a.offhand, 'lowerarm_' + a.offhand))):
+                    continue
+                j_ = _J[i_]
+                rs_ = j_[17] - j_[16]; rs_ = rs_ / np.linalg.norm(rs_)
+                us_ = j_[12] - j_[0]; us_ = us_ - rs_ * float(us_ @ rs_); us_ = us_ / np.linalg.norm(us_)
+                Ts_ = np.stack([rs_, us_, -np.cross(rs_, us_)])
+                ws_, es_ = (21, 19) if (a.offhand == 'r') != _mir else (20, 18)
+                fs_ = Ts_ @ (j_[ws_] - j_[es_]); fs_ = fs_ / np.linalg.norm(fs_)
+                if _mir:
+                    fs_ = fs_ * np.array([-1.0, 1.0, 1.0])
+                gs_ = np.asarray(gr_['torso'], np.float64); gs_ = gs_ / np.linalg.norm(gs_)
+                P_ = lambda b_: np.asarray(bn_[b_]['p'], np.float64)
+                rg_ = P_('upperarm_r') - P_('upperarm_l'); rg_ = rg_ / np.linalg.norm(rg_)
+                ug_ = P_('neck_01') - P_('pelvis'); ug_ = ug_ - rg_ * float(ug_ @ rg_); ug_ = ug_ / np.linalg.norm(ug_)
+                Tg_ = np.stack([rg_, ug_, np.cross(rg_, ug_)])
+                gg_ = Tg_ @ np.subtract(rr_['max_x'], rr_['min_x']); gg_ = gg_ / np.linalg.norm(gg_)
+                fg_ = Tg_ @ (P_('hand_' + a.offhand) - P_('lowerarm_' + a.offhand)); fg_ = fg_ / np.linalg.norm(fg_)
+                _gfa[k_] = round((_el(gg_) - _el(fg_)) - (_el(gs_) - _el(fs_)), 1)
+        # The three conditions (巡檢 2026-11-29 (1)): gun_3d measured, depth within --gun-depth, the 3D gun-to-forearm
+        # elevation within --arm-match of the video's; the picture at FlowHMR's view is what --view-run itself weighs.
+        _VIEW_RUN_SPARED.extend(r_['clip_frame'] for r_ in rows if r_['status'] in ('pass_view', 'view_sensitive')
+                                and r_['clip_frame'] in _d3 and abs(_d3[r_['clip_frame']]['depth_off_deg']) <= a.gun_depth
+                                and r_['clip_frame'] in _gfa and abs(_gfa[r_['clip_frame']]) <= a.arm_match)
+        _g3_arm = _gfa
     _mx3 = max(_j3, key=lambda x_: abs(x_['depth_off_deg']), default=None)
     _tops = [x_['top_off_deg'] for x_ in _j3 if x_['top_off_deg'] is not None]
     summary['gun_3d'] = {'limit_deg': a.gun_depth, 'frames': _g3, 'over_frames': _over3,
-                         **({'view_pass_frames': _g3_view_pass} if a.offhand else {}),
+                         **({'view_pass_frames': _g3_view_pass, 'arm_elev_off_deg': _g3_arm, 'arm_match_deg': a.arm_match,
+                             'view_run_spared_frames': list(_VIEW_RUN_SPARED)} if a.offhand else {}),
                          'depth_off_max_deg': None if _mx3 is None else _mx3['depth_off_deg'],
                          'depth_off_max_frame': None if _mx3 is None else _mx3['clip_frame'],
                          'top_off_max_deg': max(_tops) if _tops else None}
@@ -3202,6 +3243,10 @@ _bb = [r['clip_frame'] for r in rows if r.get('body_bad')]
 # within the limit at FlowHMR's view (真田 Death, a blade near the lens) are left to the share.
 _vr, _cur = [], []
 for r in rows + [None]:
+    # A #l frame with 3D proof (gun_3d depth within --gun-depth, gun-to-forearm within --arm-match of the video) is left
+    # out of the run (巡檢 2026-11-29 (1)).
+    if r is not None and r['clip_frame'] in _VIEW_RUN_SPARED:
+        continue
     if r is not None and r['status'] in ('pass_view', 'view_sensitive'):
         _cur.append(r)
         continue

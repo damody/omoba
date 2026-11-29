@@ -2032,7 +2032,10 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
   - 其他仍列在 AIM_UPRIGHT 的伊達片，用 gf3d.py 逐支量；差 >5° 的照同一規則處理。
 - **再拿掉三支**（2026-11-29，巡檢交辦，試跑十九）：其餘有 formal diag 和 #l 追蹤的 6 支先用 gf3d 量，差超過 5° 的有 4 支，都是負的（槍被壓低）：GunAttack2G3F −6.8、GunAttackG3F −7.2、GunCritical3G6RF −7.4、GunCriticalGF −6.5。GunDashKW −3.4、GunRunKW2 −2.2 不動。
   - 拿掉後（私人 styles，共用 baked／prop 複本）：GunAttackG3F 中位 −0.9（43 格中 41 格 ±3° 內，第 0、42 格 +4.8／−5.3）、GunCritical3G6RF −1.1（61 格中 60 格，第 18 格 −4.6）、GunCriticalGF −0.2（61 格中 55 格，超過的是起手融入段第 0～5 格，+3.1～+6.0）。三支主刀、#l、body 都過，3D 深度差沒有超標。
-  - GunAttack2G3F 不收：拿掉後 3D 差中位 −0.5，但 #l 判不過。第 15～36 格連續只在 FlowHMR 視角下對上，其中第 24、27 格 FlowHMR 視角差 10.3／10.2°，觸發「連續視角下才對上」規則（--view-run）。維持在 AIM_UPRIGHT，單獨回報巡檢。
+  - GunAttack2G3F（後來也拿掉，巡檢選 (1)）：拿掉後 3D 差中位 −6.8 → −0.5，但 #l 第 15～36 格連續只在 FlowHMR 視角下對上，第 24、27 格 FlowHMR 視角差 10.3／10.2°，觸發 --view-run。
+    - 規則（檢查器 `--arm-match`，預設 3°）：#l 的 pass_view／view_sensitive 格，三項都成立就不算進 --view-run 的連續段：gun_3d 實際量到、深度差 ≤ `--gun-depth`、槍對前臂的 3D 仰角差（gf3d 同一算法，軀幹座標「槍仰角 − 前臂仰角」，遊戲對原片）≤ `--arm-match`。和「有 3D 佐證的視角格不算軟格」是同一條規則。摘要記 `gun_3d.arm_elev_off_deg`、`view_run_spared_frames`。
+    - 結果：GunAttack2G3F #l 第 15、18、24、27、30、33、36 格排除，第 21 格 3.1° 留著，--view-run 不再觸發，整支過；未確認格 [24, 27] 在比例內。
+    - 回歸：GunAttack2G3F（主刀、#l）、GunAttackG3F、GunCritical3G6RF、GunCriticalGF、GunAttack3GF（拿掉前後）、GunDashKW、AttackKW2、RunKW、Idle10K 的 #l 新舊各跑一次。只有 GunAttack2G3F #l 改判，其他片判定和每格都相同，只多三個摘要欄位。腳本 `grun2/gp2/reg_v/`。
   - 其餘 25 支量不到（沒有 formal diag 或 #l 追蹤），之後有 formal diag 時再量。
 - **CAM_LEVEL 和 AIM_UPRIGHT 不要盲目並列**（2026-11-28，GunCritical3G6RF #l，巡檢定規則）：
   - `CAM_LEVEL` 把追蹤器的相機俯仰固定在 ±2°，只適合影片相機真的水平的片。相機實際往下看時，槍的 3D 方向會多出等量的俯仰偏差。
