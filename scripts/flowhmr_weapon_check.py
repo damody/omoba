@@ -340,6 +340,12 @@ if _se.get('frames'):
 # At most five frames: an old bake that eased over most of a slowed wind-up (佐佐木 Critical3, 22.7 frames) is the very
 # fault this check is for.
 BLEND_OUT = min(5.0, float(_st.get('frames') or 0) / float(_rt.get('windup_rate') or (step if step else 1.0) or 1.0))
+# 起手前段被 retime 切掉的片（retime.source[0] > trimmed[0]，巡檢 2026-11-29 (ii)，伊達 Critical3A）：bake 自己定融入長度
+# （起手 1/3、至少 4 格 × windup_rate），--start-blend 管不到。身體和手高的豁免照實際融入的片段格數，不受上面 5 格上限；
+# 武器照判。其他片和 BLEND_OUT 相同。
+_rt_src, _rt_trim = (_rt.get('source') or [None])[0], (_rt.get('trimmed') or [None])[0]
+BODY_BLEND_OUT = (float(_st.get('frames') or 0) / float(_rt.get('windup_rate') or 1.0)
+                  if (_rt_src is not None and _rt_trim is not None and _rt_src > _rt_trim and _st.get('frames')) else BLEND_OUT)
 
 # FlowHMR's own 30 fps copy of the video when there is one: its frames are the bake's source frames, so a fast swing is
 # measured on the very frame the motion came from (火槍 session 2026-11-17: 雜賀 Attack2 frame 33 read the Grok 24 fps frame
@@ -2060,7 +2066,7 @@ for k in picks:
             arm_src = math.degrees(math.acos(max(-1.0, min(1.0, float(-_vs[1] / np.linalg.norm(_vs))))))
             arm_game = math.degrees(math.acos(max(-1.0, min(1.0, float(-_vg[2] / np.linalg.norm(_vg))))))
             arm_off = arm_game - arm_src
-    hand_low = bool(arm_off is not None and abs(arm_off) > a.arm_raise and k >= BLEND_OUT)
+    hand_low = bool(arm_off is not None and abs(arm_off) > a.arm_raise and k >= BODY_BLEND_OUT)
     # 持武器手一致 (使用者 2026-11-18「雜賀跟本多的cast武器綁錯誤的手上」, 巡檢): the hands on the weapon, source against
     # game. Source: the wrist FlowHMR projects (the prop track's fitted camera) nearest the picture's whole line, when the
     # other is clearly off it; game: the hand bone the weapon hangs on. A source held by one hand
@@ -2738,7 +2744,7 @@ for r_ in rows:
             r_['body_floor_skipped'] = sorted({x_.format(s_) for s_ in (('l', 'r') if FLOOR_BODY['side'] == 'both' else (FLOOR_BODY['side'],))
                                                for x_ in ('upperarm_{0}', 'forearm_{0}', 'elbow_{0}', 'hand_height_{0}', 'hands_apart')})
             r_['body_over'] = [nm_ for nm_ in r_['body_over'] if nm_ not in r_['body_floor_skipped']]
-        r_['body_bad'] = bool(k_ >= BLEND_OUT and (SETTLE_FROM is None or k_ < SETTLE_FROM) and r_['body_over'])
+        r_['body_bad'] = bool(k_ >= BODY_BLEND_OUT and (SETTLE_FROM is None or k_ < SETTLE_FROM) and r_['body_over'])
 fails = [r for r in rows if r['status'] == 'fail']
 unsure = [r for r in rows if r['status'] in ('ambiguous', 'partial', 'view_sensitive', 'no_source_line', 'interp_check', 'end_on_unverified', 'blend_check', 'glove_check', 'settle_check')]
 summary = {'clip': a.name, 'hero': a.hero, 'limit_deg': a.limit, 'checked': len(rows),
@@ -2753,7 +2759,7 @@ summary = {'clip': a.name, 'hero': a.hero, 'limit_deg': a.limit, 'checked': len(
                'weapon_floor_low_cm': min((r['weapon_floor_low_cm'] for r in rows if r.get('weapon_floor_low_cm') is not None), default=None)} if FLOOR else {}),
            'unsure_frames': [r['clip_frame'] for r in unsure],
            'wrist_over_frames': [r['clip_frame'] for r in rows if r['wrist_over']],
-           'hand_height_frames': [r['clip_frame'] for r in rows if r['hand_height_bad']], 'hand_height_tol': a.hand_height, 'arm_raise_tol_deg': a.arm_raise, 'start_blend_frames': round(BLEND_OUT, 1), **({'settle_from_clip_frame': SETTLE_FROM} if SETTLE_FROM is not None else {}),
+           'hand_height_frames': [r['clip_frame'] for r in rows if r['hand_height_bad']], 'hand_height_tol': a.hand_height, 'arm_raise_tol_deg': a.arm_raise, 'start_blend_frames': round(BLEND_OUT, 1), **({'start_blend_body_frames': round(BODY_BLEND_OUT, 1)} if BODY_BLEND_OUT != BLEND_OUT else {}), **({'settle_from_clip_frame': SETTLE_FROM} if SETTLE_FROM is not None else {}),
            'hand_height_checked': sum(1 for r in rows if r['hand_height_off'] is not None),
            'wrong_hand_frames': [r['clip_frame'] for r in rows if r['holding_hand_wrong']],
            'wrong_hand_alone_frames': [r['clip_frame'] for r in rows if r.get('holding_hand_alone')],

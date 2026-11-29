@@ -1760,6 +1760,9 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
     - 主刀 18/21，fail [6]（刀角 1.7°，判不過是右前臂、右手高的身體不符），和原本相同。
     - body：body_bad [6, 9, 12]。第 6 格是右前臂、右手高（融入段）。第 9、12 格左上臂和目標差 26.9／26.8°，超過 26°。左前臂、左肘、左手高都在門檻內。融入後左上臂和目標一直差約 22°（第 15～60 格 22～25°），改 (b) 前後相同，所以不是借槍拉的。外展方向試過反向（33°）和 0°（25°）都更差，現行方向對。原因還沒查出來（可能是本片肩擺的近似，或 retarget 對上臂的改變），待查。
   - (d) 起手融入改 `--start-blend 7`：沒有作用。這支 retime 有切掉起手前段（source 36 > trimmed 21），`flowhmr_to_library.py` 改用「起手的 1/3、至少 4 格」乘上 windup_rate 定融入長度（max(4, 0.9×30/3)×1.519 ≈ 14 原片格 ≈ 9.2 片段格），--start-blend 被蓋掉。檢查器的融入豁免上限是 5 片段格（BLEND_OUT），所以第 6 格還在融入卻被判。待巡檢決定。
+  - (d) 巡檢選 (ii)：retime 切掉起手前段的片（`retime.source[0] > retime.trimmed[0]`），身體和手高的融入豁免改用 bake 報告的實際融入片段格數（`start.frames ÷ windup_rate`），不受 5 格上限（`BODY_BLEND_OUT`，兩支檢查器都改）；武器照判，跳動照 `--blend-turn`；其他片和原本相同。摘要記 `start_blend_body_frames`。
+    - Critical3A：實際融入 9.2 片段格。主刀第 6 格（刀角 1.7°，原本因右前臂和手高判不過）改判過，主刀 clip 過；body 的 body_bad 只剩第 12 格（單格，左上臂 26.8°），不連續，body 過。#l 原本就過。
+    - 回歸：Critical3A 以外，GunAttack2G3F、GunAttackG3F、GunDashKW、AttackKW2、RunKW、DeathKW 的主刀與 body 新舊判定和每格全相同。腳本 `grun2/gp2/reg_ii/`。
   - 回歸：名單外 GunAttack2G3F（#l、body）、GunDashKW（#l、body）、RunKW body、Idle10K #l、AttackKW2（主刀、body）、DeathKW body，新舊檢查器各跑一次，判定與每格全相同。retarget／clip.lua 只在名單和 `OFFHAND_AIM_FROM` 的 #l 才動。腳本 `grun2/gp2/reg_abc/`。
 
 ### 倒地片武器不入地：`WEAPON_FLOOR`（2026-11-29，A 實機發現，B 實作，巡檢核准；逐片名單）

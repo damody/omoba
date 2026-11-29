@@ -72,6 +72,12 @@ mirror = os.path.isfile(synth) and json.load(open(synth, encoding='utf-8')).get(
 _st = baked.get('start') or {}
 _rt = baked.get('retime') or {}
 BLEND_OUT = min(5.0, float(_st.get('frames') or 0) / float(_rt.get('windup_rate') or (step if step else 1.0) or 1.0))
+# 起手前段被 retime 切掉的片（retime.source[0] > trimmed[0]，巡檢 2026-11-29 (ii)，伊達 Critical3A）：bake 自己定融入長度
+# （起手 1/3、至少 4 格 × windup_rate），--start-blend 管不到。身體和手高的豁免照實際融入的片段格數，不受上面 5 格上限；
+# 武器照判。其他片和 BLEND_OUT 相同。
+_rt_src, _rt_trim = (_rt.get('source') or [None])[0], (_rt.get('trimmed') or [None])[0]
+BODY_BLEND_OUT = (float(_st.get('frames') or 0) / float(_rt.get('windup_rate') or 1.0)
+                  if (_rt_src is not None and _rt_trim is not None and _rt_src > _rt_trim and _st.get('frames')) else BLEND_OUT)
 # 片尾收腳段（bake --settle，巡檢 2026-11-29 同意，katana2h：伊達 GunDashKW 原片停在弓步，收腳是補出來的）：bake 在 retime
 # 之前對原片最後 settle.frames 格做，所以片段格是「對應原片格落在最後 settle.frames 格內」的那些（speed.source_frames 換算）。
 # 這段身體比對只記錄、不判，只算這段，不往前延伸；另外判腳（下方 settle_feet）。
@@ -395,7 +401,7 @@ for k_ in picks:
                 r_['body_over'] += [nm_ + '_target' for nm_, d_ in dv_.items() if d_ > lim_[nm_]]
             else:
                 r_['arm_pose_target_off'] = None
-        r_['body_bad'] = bool(k_ >= BLEND_OUT and (SETTLE_FROM is None or k_ < SETTLE_FROM) and r_['body_over'])
+        r_['body_bad'] = bool(k_ >= BODY_BLEND_OUT and (SETTLE_FROM is None or k_ < SETTLE_FROM) and r_['body_over'])
         if SETTLE_FROM is not None and k_ >= SETTLE_FROM:
             r_['settle'] = True
     else:
@@ -581,6 +587,7 @@ summary = {'clip': a.name, 'hero': a.hero, 'body_only': True, 'checked': len(row
            'failed_frames': [], 'unsure_frames': [], 'unverified_frames': _unm,
            'body_bad_frames': _bad, 'body_bad_run_frames': _bb_run, 'body_checked': sum(1 for r in rows if r['body_pic'] is not None),
            'start_blend_frames': round(BLEND_OUT, 1),
+           **({'start_blend_body_frames': round(BODY_BLEND_OUT, 1)} if BODY_BLEND_OUT != BLEND_OUT else {}),
            **({'arm_pose_target': {'donor': ARM_DONOR['donor'], 'frame': ARM_DONOR['frame'], 'follow': ARM_DONOR['follow'],
                                    'abduct_deg': ARM_DONOR['abduct_deg'], 'limb_limit_deg': a.donor_limb_deg, 'elbow_limit_deg': a.body_elbow,
                                    'hand_height_limit': a.hand_height}} if ARM_DONOR is not None else {}),
