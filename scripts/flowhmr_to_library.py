@@ -88,6 +88,13 @@ parser.add_argument('--treadmill-lock', type=float, default=None,
                          '(OmAnimatedUnitActor::SampleNativeStrideSpeed: the lower foot within 3 cm of the lowest, its mean '
                          'speed); 2 frames each side ease in and out (flowhmr_styles TREADMILL_LOCK, by clip; B 2026-11-29, 巡檢: '
                          '伊達 GunRunKW2 FlowHMR landed each foot still swinging, the planted foot ran 70 to 650 cm/s). Off by default.')
+parser.add_argument('--settle-step', type=float, default=None,
+                    help='CM: the --settle tail as two steps instead of a slide (flowhmr_styles SETTLE_STEP, by clip; B 2026-11-29, '
+                         '巡檢 (b): 伊達 GunDashKW settled from a lunge with both feet gliding back 19-23 cm along the floor). '
+                         'The foot that slides the more steps first, lifted CM at its middle (library cm), the other planted '
+                         'where it stood; then the other steps the same way and the first stays where it landed. A foot that '
+                         'slides under 2 cm stays planted. Two-bone IK at the hip and knee, the foot keeping its own turn. Off by '
+                         'default.')
 parser.add_argument('--arm-abduct', default=None,
                     help='L,R degrees: each whole arm (upper arm, forearm, hand, fingers) turned out from the body about the '
                          'chest front-back axis, rigidly at the shoulder (flowhmr_styles ARM_ABDUCT, by clip). For a hero whose '
@@ -1055,6 +1062,97 @@ if args.treadmill_lock is not None:
                         'slip_pct_max': [round(max(sb_), 2) if sb_ else None, round(max(sa_), 2) if sa_ else None],
                         'slip_pct_median': [round(float(np.median(sb_)), 2) if sb_ else None, round(float(np.median(sa_)), 2) if sa_ else None]}
     print('OM_FLOWHMR treadmill lock ' + json.dumps(treadmill_report))
+settle_step_report = None
+if args.settle_step is not None:
+    # 收腳踏步（B 2026-11-29，巡檢選 (b)：滑步就是使用者在意的腳不對）：--settle 把整個姿勢往起始姿勢轉過去，腳貼地滑回。
+    # 收腳段（bake 在 retime 前對原片最後 settle.frames 格做，這裡換成片段格）改成兩步：滑得多的腳先抬起踏到收腳後的位置，
+    # 另一隻鎖在原地當支撐；接著另一隻踏，先踏的那隻鎖在落點。抬腳高度在步子中間最高（正弦），水平位置照 smoothstep。
+    assert settle_report, '--settle-step needs --settle'
+    n_ = len(track)
+    ns_ = float(settle_report['frames'])
+    if speed_report:
+        sf_ = speed_report['source_frames']
+        span_ = [k_ for k_ in range(n_) if sf_[k_] > sf_[-1] - ns_]
+    else:
+        span_ = [k_ for k_ in range(n_) if k_ > n_ - 1 - ns_]
+    assert len(span_) >= 4 and span_[0] >= 1, '--settle-step: the settle span is under 4 clip frames'
+    pos_ = np.array(track)
+    side_ix = {'l': TRACKED.index('foot_l'), 'r': TRACKED.index('foot_r')}
+    at_, end_ = span_[0] - 1, n_ - 1
+    Pa_ = {s_: pos_[at_, i_].copy() for s_, i_ in side_ix.items()}
+    Pe_ = {s_: pos_[end_, i_].copy() for s_, i_ in side_ix.items()}
+    slide_ = {s_: float(np.linalg.norm(Pe_[s_][:2] - Pa_[s_][:2])) for s_ in ('l', 'r')}
+    order_ = sorted(('l', 'r'), key=lambda s_: -slide_[s_])
+    m_ = len(span_)
+    halves_ = {order_[0]: span_[:m_ // 2], order_[1]: span_[m_ // 2:]}
+    lift_ = float(args.settle_step)
+    goal_ = {}
+    for s_ in ('l', 'r'):
+        steps_ = halves_[s_] if slide_[s_] >= 2.0 else []
+        for k_ in span_:
+            if steps_ and k_ in steps_:
+                t_ = (steps_.index(k_) + 1) / len(steps_)
+                w_ = t_ * t_ * (3 - 2 * t_)
+                p_ = Pa_[s_] + (Pe_[s_] - Pa_[s_]) * w_
+                p_[2] = Pa_[s_][2] + (Pe_[s_][2] - Pa_[s_][2]) * t_ + lift_ * sin(pi * t_)
+            elif steps_ and k_ > steps_[-1]:
+                p_ = Pe_[s_].copy()
+            else:
+                p_ = Pa_[s_].copy()
+            goal_[(s_, k_)] = p_
+    clamped_, knee_, err_ = 0, [], 0.0
+    for k_ in span_:
+        bpy.context.scene.frame_set(k_)
+        bpy.context.view_layer.update()
+        for s_ in ('l', 'r'):
+            th_, ca_, fo_ = (library.pose.bones[b_ + s_] for b_ in ('thigh_', 'calf_', 'foot_'))
+            Hp = (to_world @ th_.matrix).translation.copy()
+            Kp = (to_world @ ca_.matrix).translation.copy()
+            Mf = (to_world @ fo_.matrix).copy()
+            Ap = Mf.translation.copy()
+            T_ = Vector(tuple(float(x_) / 100.0 for x_ in goal_[(s_, k_)]))
+            if (T_ - Ap).length < 1e-7:
+                continue
+            L1, L2 = (Kp - Hp).length, (Ap - Kp).length
+            d_ = (T_ - Hp).length
+            if d_ > 0.995 * (L1 + L2):
+                T_ = Hp + (T_ - Hp) * (0.995 * (L1 + L2) / d_)
+                d_ = (T_ - Hp).length
+                clamped_ += 1
+            d_ = max(d_, abs(L1 - L2) + 1e-6)
+            ud_ = (T_ - Hp) / d_
+            sd_ = (Kp - Hp) - ud_ * (Kp - Hp).dot(ud_)
+            if sd_.length < 1e-8:
+                sd_ = ((Kp - Hp).cross(Ap - Hp)).cross(ud_)
+            sd_.normalize()
+            cos_a = max(-1.0, min(1.0, (L1 * L1 + d_ * d_ - L2 * L2) / (2 * L1 * d_)))
+            Kn = Hp + L1 * (ud_ * cos_a + sd_ * sqrt(max(0.0, 1.0 - cos_a * cos_a)))
+            r1_ = (Kp - Hp).rotation_difference(Kn - Hp)
+            th_.matrix = to_armature @ (Matrix.Translation(Hp) @ r1_.to_matrix().to_4x4() @ Matrix.Translation(-Hp) @ (to_world @ th_.matrix))
+            bpy.context.view_layer.update()
+            K2 = (to_world @ ca_.matrix).translation.copy()
+            A2 = (to_world @ fo_.matrix).translation.copy()
+            r2_ = (A2 - K2).rotation_difference(T_ - K2)
+            ca_.matrix = to_armature @ (Matrix.Translation(K2) @ r2_.to_matrix().to_4x4() @ Matrix.Translation(-K2) @ (to_world @ ca_.matrix))
+            bpy.context.view_layer.update()
+            fo_.matrix = to_armature @ (Matrix.Translation((to_world @ fo_.matrix).translation) @ Mf.to_3x3().to_4x4())
+            bpy.context.view_layer.update()
+            K3 = (to_world @ ca_.matrix).translation
+            A3 = (to_world @ fo_.matrix).translation
+            knee_.append(degrees((Hp - K3).angle(A3 - K3)))
+            err_ = max(err_, (A3 - Vector(tuple(float(x_) / 100.0 for x_ in goal_[(s_, k_)]))).length * 100.0)
+            for b_ in (th_, ca_, fo_):
+                b_.keyframe_insert('rotation_quaternion', frame=k_)
+                b_.keyframe_insert('location', frame=k_)
+    for k_ in range(n_):
+        bpy.context.scene.frame_set(k_)
+        bpy.context.view_layer.update()
+        track[k_] = [list((to_world @ library.pose.bones[name].matrix).translation * 100) for name in TRACKED]
+    settle_step_report = {'lift_cm': lift_, 'from_frame': span_[0], 'to_frame': span_[-1], 'order': order_,
+                          'steps': {s_: [halves_[s_][0], halves_[s_][-1]] if slide_[s_] >= 2.0 else None for s_ in ('l', 'r')},
+                          'slide_before_cm': {s_: round(v_, 1) for s_, v_ in slide_.items()}, 'clamped': clamped_,
+                          'miss_cm_max': round(err_, 2), 'knee_deg': [round(min(knee_), 1), round(max(knee_), 1)] if knee_ else None}
+    print('OM_FLOWHMR settle step ' + json.dumps(settle_step_report))
 print(f'OM_FLOWHMR baked {frames} frames (hands {"on" if hand_joints else "off"})')
 
 # Spot values the UE-side check compares against: world positions (cm, library world axes) at the middle frame.
@@ -1163,6 +1261,6 @@ if args.report:
                    'first': _rep_first, 'last': _rep_last, 'source_frames': total, 'ratio': ratio, 'subject_pelvis_m': subject_height,
                    'facing_deg': degrees(facing), 'root_motion': args.root_motion, 'hands': hand_joints,
                    'probe_frame': mid, 'probe_world_cm': probe, 'loop': loop_report, 'trim': trim_report, 'speed': _rep_speed, 'retime': _rep_retime,
-                   'smooth': smooth_report, 'start': start_report, 'settle': settle_report, 'ground': ground_report, 'face_weapon': weapon_report, 'face_turn': turn_report, 'face_ramp': ramp_report, **({'cut': cut_report} if cut_report else {}), 'face_strike': strike_report, **({'spine_upright': spine_upright_report} if spine_upright_report else {}), **({'arm_pose_l': arm_pose_report} if arm_pose_report else {}), **({'treadmill_lock': treadmill_report} if treadmill_report else {}), **({'hand_floor': {k_: v_ for k_, v_ in HAND_FLOOR.items() if k_ != 'lifted'} | {'frames_lifted': len(HAND_FLOOR['lifted']), 'max_lift_cm': max(HAND_FLOOR['lifted'].values(), default=0.0)}} if HAND_FLOOR else {}),
+                   'smooth': smooth_report, 'start': start_report, 'settle': settle_report, 'ground': ground_report, 'face_weapon': weapon_report, 'face_turn': turn_report, 'face_ramp': ramp_report, **({'cut': cut_report} if cut_report else {}), 'face_strike': strike_report, **({'spine_upright': spine_upright_report} if spine_upright_report else {}), **({'arm_pose_l': arm_pose_report} if arm_pose_report else {}), **({'treadmill_lock': treadmill_report} if treadmill_report else {}), **({'settle_step': settle_step_report} if settle_step_report else {}), **({'hand_floor': {k_: v_ for k_, v_ in HAND_FLOOR.items() if k_ != 'lifted'} | {'frames_lifted': len(HAND_FLOOR['lifted']), 'max_lift_cm': max(HAND_FLOOR['lifted'].values(), default=0.0)}} if HAND_FLOOR else {}),
                    'qc': qc}, f, indent=1)
 print('OM_FLOWHMR wrote', args.out)

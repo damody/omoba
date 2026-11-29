@@ -408,6 +408,11 @@ M.SMOOTH_PASSES={Fh_ShimazuYoshihiro_Idle10S2=3,Fh_HondaTadakatsu_Idle10H2=3,Fh_
 -- weapon_aim；B 2026-11-29，巡檢：伊達 GunDashKW 衝刺壓成 3.5 倍速，軸一格擺幾十度，投影搬運讓畫面上刃面一格轉 87°，
 -- 滾轉二次差 103；改搬運後 9.5）。名單外的片 retarget 不變。
 M.ROLL_TRANSPORT={Fh_DateMasamune_GunDashKW=true}
+-- bake 起手融入段、片尾收腳段內，副手武器跟著前臂：維持段外第一格的槍對前臂關係，依片名（flowhmr_ue_retarget.py weapon_aim；
+-- B 2026-11-29，巡檢，A jb28：伊達 GunAttack2G3F 身體從待機平舉漸入，槍已經照本片第 0 格朝下，和前臂差 59～71° 再翻成水平；
+-- GunDashKW 收腳時手臂收回待機、槍還照原片，深度差 14.8°）。段的格數由 bake 報告的原片格換算成片段格。名單外的片 retarget 不變。
+M.OFFHAND_START_FOLLOW={Fh_DateMasamune_GunAttack2G3F=true}
+M.OFFHAND_SETTLE_FOLLOW={Fh_DateMasamune_GunDashKW=true}
 -- Clips whose left fist is placed on the shaft so the left wrist stands the person's distance from the shoulder (the
 -- palm's offset as the fist turns; flowhmr_ue_retarget.py two_hand_wrist_reach) and whose left elbow bends the person's
 -- way (TWOHAND_SRC pole). 長槍 2026-11-20 (land/spear-near): 本多 Critical's chibi left arm locked straight reaching for
@@ -457,6 +462,9 @@ M.ARM_ABDUCT={Fh_DateMasamune_Critical3A={14,0},Fh_DateMasamune_GunRunKW2={0,8},
 -- 履帶支撐腳鎖定（B 2026-11-29，巡檢）：履帶上跑的片，著地格的腳以遊戲取樣步速等速往後（flowhmr_to_library.py
 -- --treadmill-lock）。值 true＝4 cm，或給數字（cm）；伊達兩支 10（英雄腳高約 library 的一半，A jb22／jb23）。名單外的片 bake 不變。
 M.TREADMILL_LOCK={Fh_DateMasamune_GunRunKW2=10,Fh_DateMasamune_RunKW=10}
+-- 收腳段（bake --settle）改成兩步踏步，依片名，值是抬腳高度（library cm，true＝12）（flowhmr_to_library.py --settle-step；
+-- B 2026-11-29，巡檢選 (b)：伊達 GunDashKW 從弓步收回時兩腳貼地滑 19～23 cm）。名單外的片 bake 不變。
+M.SETTLE_STEP={Fh_DateMasamune_GunDashKW=12}
 -- The weapon kept above the floor over a span of the output clip, by clip: {from=seconds,to=seconds,hand=cm,blade=cm[,side='r']}
 -- (B 2026-11-29, 巡檢: 伊達 DeathKW lying with the sword hand and the blade under the floor). hand: the weapon hand bone at
 -- least that many library cm above the floor, the whole arm turned up at the shoulder (flowhmr_to_library.py --hand-floor);

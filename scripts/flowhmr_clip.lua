@@ -364,6 +364,10 @@ function steps.bake(name)
   -- default 4; flowhmr_to_library.py --treadmill-lock, B 2026-11-29, 巡檢), off for any clip not listed.
   local tl_=(require('flowhmr_styles').TREADMILL_LOCK or{})[name]
   if tl_ then args[#args+1]='--treadmill-lock';args[#args+1]=tostring(type(tl_)=='number'and tl_ or 4);print('flowhmr bake: --treadmill-lock '..args[#args]..' (styles.TREADMILL_LOCK)')end
+  -- The --settle tail as two steps by clip (styles.SETTLE_STEP, true or the lift in library cm, default 12;
+  -- flowhmr_to_library.py --settle-step, B 2026-11-29, 巡檢 (b)), off for any clip not listed.
+  local ss_=(require('flowhmr_styles').SETTLE_STEP or{})[name]
+  if ss_ then args[#args+1]='--settle-step';args[#args+1]=tostring(type(ss_)=='number'and ss_ or 12);print('flowhmr bake: --settle-step '..args[#args]..' (styles.SETTLE_STEP)')end
   -- The weapon hand kept above the floor over a span (styles.WEAPON_FLOOR {from,to,hand,blade[,side]}; flowhmr_to_library.py
   -- --hand-floor, B 2026-11-29, 巡檢), off for any clip not listed: HAND library cm, the arm turned up at the shoulder;
   -- side 'r', 'l' or 'both' (both hands, a second weapon in the other: 伊達 DeathKW's pistol, 巡檢 2026-11-29).
@@ -869,6 +873,34 @@ function steps.retarget(name)
   -- Clips whose edge roll reference is carried along the weapon axis by the least rotation (styles.ROLL_TRANSPORT;
   -- flowhmr_ue_retarget.py weapon_aim, B 2026-11-29, 巡檢): off for any clip not listed.
   if plan.weapon and(styles_.ROLL_TRANSPORT or{})[name]then plan.roll_transport=true end
+  -- The second weapon held to its forearm over the bake's start blend / end settle (styles.OFFHAND_START_FOLLOW /
+  -- OFFHAND_SETTLE_FOLLOW; flowhmr_ue_retarget.py weapon_aim, B 2026-11-29, 巡檢, A jb28: 伊達 GunAttack2G3F's pistol
+  -- flipped from upright to level as the start blend ended; GunDashKW's settle). The bake blends on capture frames before
+  -- the retime, so each span is counted in clip keys through the bake's speed.source_frames: the start keys whose capture
+  -- frame is inside the first start.frames, the end keys inside the last settle.frames. Off for any clip not listed.
+  if plan.weapon2 and((styles_.OFFHAND_START_FOLLOW or{})[name]or(styles_.OFFHAND_SETTLE_FOLLOW or{})[name])then
+    local sp_=report.speed
+    local srcf_={}
+    if type(sp_)=='table'and sp_~=j.null and type(sp_.source_frames)=='table'then
+      for _,v_ in ipairs(sp_.source_frames)do srcf_[#srcf_+1]=tonumber(v_)end
+    else
+      for k_=0,report.frames-1 do srcf_[#srcf_+1]=report.first+k_ end
+    end
+    if(styles_.OFFHAND_START_FOLLOW or{})[name]then
+      local st_=report.start
+      assert(type(st_)=='table'and st_~=j.null and tonumber(st_.frames),name..': OFFHAND_START_FOLLOW needs a bake with --start-pose and --start-blend')
+      local n_=0
+      for _,v_ in ipairs(srcf_)do if v_<srcf_[1]+tonumber(st_.frames)then n_=n_+1 end end
+      plan.offhand_start_follow=n_
+    end
+    if(styles_.OFFHAND_SETTLE_FOLLOW or{})[name]then
+      local se_=report.settle
+      assert(type(se_)=='table'and se_~=j.null and tonumber(se_.frames),name..': OFFHAND_SETTLE_FOLLOW needs a bake with --settle')
+      local n_=0
+      for _,v_ in ipairs(srcf_)do if v_>srcf_[#srcf_]-tonumber(se_.frames)then n_=n_+1 end end
+      plan.offhand_settle_follow=n_
+    end
+  end
   -- A loop's weapon roll closed at its seam on the hand, by clip (styles.ROLL_SEAM_CLOSE; flowhmr_ue_retarget.py weapon_aim).
   if plan.weapon and(styles_.ROLL_SEAM_CLOSE or{})[name]then plan.roll_seam_close=true end
   -- The weapon eased in from the idle's over the bake's start blend (styles.START_AIM_BLEND; flowhmr_ue_retarget.py

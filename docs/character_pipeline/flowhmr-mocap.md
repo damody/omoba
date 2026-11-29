@@ -533,6 +533,39 @@ FBX 匯出不是決定性的：同一份動作、同樣參數 bake 兩次，檔�
       - GunRunKW2（含外展 8°）：著地格滑移最大 17.2% → 0%，取樣步速 583.6 → 583.7 cm/s，腳最大位移 14.0 cm，`clamped` 0，膝角 121～154°。主刀 27/27（最大 2.2°），#l 27/27（最大 5.0°）；body 判通過，但第 66、75 格小腿和原片差得多。
       - RunKW：著地格滑移最大 16.5% → 0%，取樣步速 402.4 cm/s 不變，腳最大位移 16.5 cm，`clamped` 0，膝角 94～152°。主刀 40/40，#l 40/40。
       - RunKW body 判不過，原因和鎖定無關：右前臂在循環接縫第 119 格有一個二次差尖峰（2.91°）。鎖定只動腿；這個尖峰 formal 本來就有（3.03°），當時 119 格剛好被判成擺臂反轉格才算過。巡檢 2026-11-29 認定為既有問題、放行：既有、接縫、2.91°，低於迴圈接縫 3° 的上限。交付清單和 formal 紀錄都要註明這一點。
+  - **起手融入段與片尾收腳段：檢查器只判朝向和腳，收腳改成踏步：`SETTLE_STEP`**（巡檢 2026-11-29，B；伊達 GunAttack2G3F、GunDashKW）：
+    - 格數換算：bake 的 `--start-blend`（`start.frames`）和 `--settle`（`settle.frames`）都在 retime 之前，對原片格做。片段格要用 baked json 的 `speed.source_frames` 換算：
+      - 起手：對應原片格落在最初 start.frames 格內的那些片段格。
+      - 收腳：落在最後 settle.frames 格內的那些片段格。
+      - 例：GunDashKW 1.0 秒版 `--settle 12` 是第 19～30 格；GunAttack2G3F 的 `--start-blend 7` 只有第 0～4 格。
+    - 起手融入段（`weapon_check` 的 BLEND_OUT）：
+      - 位置照舊只記錄、不判定。
+      - 朝向的跳動要判：單手持槍時，槍對握槍前臂的夾角每格變化要 ≤ `--blend-turn` 15°。
+      - 融入段畫面角不過的格改成需目視（`blend_check`），不計入未確認格比例。
+      - 副手槍可依片名在融入段跟著前臂（`OFFHAND_START_FOLLOW`，見 weapon-in-mocap.md）。
+    - 片尾收腳段：
+      - 身體比對只記錄、不判定。`flowhmr_body_check.py` 和 `flowhmr_weapon_check.py` 的 `body_bad` 都排除這段，範圍寫在摘要（`settle.from_clip_frame`／`settle_from_clip_frame`），不往前延伸。武器（主刀、#l 的角度和深度差）照判。
+      - 腳另外判（`flowhmr_body_check.py`，摘要 `settle.feet`）：
+        - 每格較低那隻腳踝的高度，和片子其他格著地時的中位數比較。高出 `--settle-float` 3 cm 是浮空，低 3 cm 是穿地。
+        - 較低、而且在最低腳 3 cm 以內的腳算著地。一段連續著地期間的水平漂移超過腿長 `--settle-slip` 10% 就不過。
+      - 副手槍可依片名在收腳段跟著前臂（`OFFHAND_SETTLE_FOLLOW`）。
+    - 起因：katana2h 的 GunDashKW t8（`--settle 12`）。原片停在弓步，收腳是補出來的，所以身體第 24～30 格比不上原片。
+      - 用新檢查器量：舊的 `--settle` 是把整個姿勢往起始姿勢轉過去，兩腳貼地滑回，左腳滑 23 cm（腿長 42%）、右腳滑 19 cm。
+      - 巡檢選 (b) 收腳踏步，滑步就是使用者在意的腳不對。
+    - 做法：bake 加 `--settle-step CM`（`flowhmr_to_library.py`，在 retime 之後、對片段格做），`flowhmr_clip.lua` 依名單帶入。
+      - 收腳段分成前後兩半，一次只抬一隻腳。
+      - 收腳前後滑得多的那隻腳先踏：從收腳段前一格的位置，踏到片尾（收腳後）的位置。水平照 smoothstep，高度在步子中間加 CM（正弦，library cm）。這時另一隻腳鎖在原地當支撐。
+      - 後半段換另一隻踏，先踏的那隻鎖在落點。滑移小於 2 cm 的腳不踏，整段鎖住。
+      - 大腿、小腿用兩骨 IK，腳掌轉向不變，和 `TREADMILL_LOCK` 相同。腿伸不到時把目標拉回到腿長 99.5%，報告記 `clamped` 和最大落差 `miss_cm_max`。
+      - baked json 的 `settle_step` 記錄：抬腳高度、範圍、順序、每隻腳的踏步格、踏步前的滑移、clamped、膝角。
+    - 名單：`flowhmr_styles.lua` 的 `M.SETTLE_STEP`，值為抬腳高度（library cm），true 等於 12。目前只有伊達 GunDashKW（12）。名單外的片 bake 不變。
+    - 結果（GunDashKW 1.0 秒版，`--start-pose GunIdleG2F@43 --start-blend 6`，私人試跑）：
+      - `--settle 12`：左腳第 19～24 格踏，右腳第 25～30 格踏。英雄腳踝最高抬到約 12.5 cm（平常 6 cm）；clamped 5 格，最大落差 6.2 cm。
+      - 判定：腳沒有浮空、沒有穿地，著地腳滑移右 3.2%、左 2.0%。主刀 11/11、#l 過（深度差 5.1）、body 過。
+      - `--settle 16`：從第 15 格開始收，每步 8 格，滑移 2.0% / 4.3%，也全過。
+    - 回歸：
+      - 名單外的 Critical3A、Idle10K（已用 `--settle 30`）新舊各 bake 一次，比對逐位元結果。
+      - 舊的 `--settle` 片（伊達 Idle10K、Idle6KW2；雜賀 Idle10S3、Idle6S3、Idle6S4）新舊檢查器判定都不變，收腳段腳滑移 0.3～4.9%。Idle6S3 只是身體不符的格少掉收腳段那幾格，仍然判不過。
 
 ## 7. 已知限制
 

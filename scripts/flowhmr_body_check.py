@@ -43,6 +43,10 @@ ap.add_argument('--hands-apart', type=float, default=0.35, help='the hands apart
                 '(B 2026-11-23: over the delivered clips past the start blend, two checked frames in a row reach 0.26 at most)')
 ap.add_argument('--hand-height', type=float, default=0.35, help='each wrist over the hips middle, over the torso length on the picture, game against source '
                 '(B 2026-11-23: the delivered clips reach 0.30 at most, two frames in a row)')
+ap.add_argument('--settle-float', type=float, default=3.0, help='the bake --settle span: the lower ankle more than this many cm '
+                'over its height on the rest of the clip is a foot off the floor, under it by as much a foot through it')
+ap.add_argument('--settle-slip', type=float, default=0.10, help='the bake --settle span: a planted foot (the lower, within 3 cm) '
+                'drifting more than this share of the leg length over its stance fails')
 ap.add_argument('--jerk-still', type=float, default=3.0, help='Idle / Move clips: the largest second difference of a forearm direction, degrees')
 ap.add_argument('--reversal-still', type=float, default=0.10, help='Idle / Move clips: share of frames whose forearm turn reverses the one before')
 ap.add_argument('--reversal', type=float, default=0.15, help='other clips: the same share')
@@ -65,6 +69,17 @@ mirror = os.path.isfile(synth) and json.load(open(synth, encoding='utf-8')).get(
 _st = baked.get('start') or {}
 _rt = baked.get('retime') or {}
 BLEND_OUT = min(5.0, float(_st.get('frames') or 0) / float(_rt.get('windup_rate') or (step if step else 1.0) or 1.0))
+# 片尾收腳段（bake --settle，巡檢 2026-11-29 同意，katana2h：伊達 GunDashKW 原片停在弓步，收腳是補出來的）：bake 在 retime
+# 之前對原片最後 settle.frames 格做，所以片段格是「對應原片格落在最後 settle.frames 格內」的那些（speed.source_frames 換算）。
+# 這段身體比對只記錄、不判，只算這段，不往前延伸；另外判腳（下方 settle_feet）。
+_se = baked.get('settle') or {}
+_sf_all = speed.get('source_frames') if isinstance(speed.get('source_frames'), list) else None
+SETTLE_FROM = None
+if _se.get('frames'):
+    _n_all = len(_sf_all) if _sf_all else int(baked.get('frames') or 0)
+    _src_of = (lambda k_: float(_sf_all[k_])) if _sf_all else (lambda k_: float(baked.get('first') or 0) + k_)
+    _ins = [k_ for k_ in range(_n_all) if _src_of(k_) > _src_of(_n_all - 1) - float(_se['frames'])]
+    SETTLE_FROM = min(_ins) if _ins else None
 _flow30 = os.path.join(ROOT, 'third_party', 'flowhmr', 'output', a.name, a.name + '_30fps.mp4')
 SOURCE_VIDEO = _flow30 if os.path.isfile(_flow30) else os.path.join(WORK, 'videos', a.name + '.mp4')
 _c = cv2.VideoCapture(SOURCE_VIDEO)
@@ -272,7 +287,9 @@ for k_ in picks:
         if FLOOR and FLOOR['from'] <= k_ / fps <= FLOOR['to']:
             r_['body_floor_skipped'] = sorted({x_.format(s_) for s_ in (('l', 'r') if FLOOR['side'] == 'both' else (FLOOR['side'],)) for x_ in FLOOR_SKIP})
             r_['body_over'] = [nm_ for nm_ in r_['body_over'] if nm_ not in r_['body_floor_skipped']]
-        r_['body_bad'] = bool(k_ >= BLEND_OUT and r_['body_over'])
+        r_['body_bad'] = bool(k_ >= BLEND_OUT and (SETTLE_FROM is None or k_ < SETTLE_FROM) and r_['body_over'])
+        if SETTLE_FROM is not None and k_ >= SETTLE_FROM:
+            r_['settle'] = True
     else:
         r_['body_unmeasured'] = True
     rows.append(r_)
@@ -283,6 +300,52 @@ if FLOOR:
 _bb_run = [r['clip_frame'] for i, r in enumerate(rows) if r['body_bad'] and any(0 <= j < len(rows) and rows[j]['body_bad'] for j in (i - 1, i + 1))]
 if _bb_run:
     reasons.append(f"身體姿勢不符：連續的檢查格 {_bb_run}（原片 2D 關節對遊戲畫面，四肢或肩、髖線的方向、手肘彎曲角度、雙手距離或手高超過門檻）")
+# 收腳段的腳（巡檢 2026-11-29）：每一格取較低那隻腳踝的高度，對照片子其他格著地時的中位數；高出 --settle-float cm 是浮空、
+# 低於同樣的量是穿地。較低且在最低腳 3 cm 內的腳算著地，一段連續著地期間的水平漂移除以腿長，超過 --settle-slip 不過。
+settle_feet = None
+if SETTLE_FROM is not None:
+    _fz = {}
+    for k_ in keys:
+        bn_ = (armed.get(str(k_)) or {}).get('bones') or {}
+        if all(x_ in bn_ for x_ in ('foot_l', 'foot_r', 'thigh_l', 'calf_l')):
+            _fz[k_] = bn_
+    _low = {k_: min(b_['foot_l']['p'][2], b_['foot_r']['p'][2]) for k_, b_ in _fz.items()}
+    _rest = [v_ for k_, v_ in _low.items() if k_ < SETTLE_FROM]
+    _leg = [float(np.linalg.norm(np.subtract(b_['thigh_l']['p'], b_['calf_l']['p'])) + np.linalg.norm(np.subtract(b_['calf_l']['p'], b_['foot_l']['p']))) for b_ in _fz.values()]
+    if _rest and _leg:
+        _ref, _legm = float(np.median(_rest)), float(np.median(_leg))
+        _sk = [k_ for k_ in sorted(_fz) if k_ >= SETTLE_FROM]
+        _float = [k_ for k_ in _sk if _low[k_] > _ref + a.settle_float]
+        _sink = [k_ for k_ in _sk if _low[k_] < _ref - a.settle_float]
+        _slip, _run, _prev = {}, {}, None
+        for k_ in _sk:
+            b_ = _fz[k_]
+            for s_ in ('l', 'r'):
+                o_ = 'r' if s_ == 'l' else 'l'
+                z_, zo_ = b_['foot_' + s_]['p'][2], b_['foot_' + o_]['p'][2]
+                if z_ <= zo_ and z_ <= _low[k_] + 3.0:
+                    if s_ not in _run:
+                        _run[s_] = (k_, b_['foot_' + s_]['p'])
+                    k0_, p0_ = _run[s_]
+                    d_ = float(np.hypot(b_['foot_' + s_]['p'][0] - p0_[0], b_['foot_' + s_]['p'][1] - p0_[1])) / _legm
+                    if d_ > _slip.get(s_, (0.0, None))[0]:
+                        _slip[s_] = (d_, k_)
+                else:
+                    _run.pop(s_, None)
+        settle_feet = {'ref_ankle_cm': round(_ref, 1), 'leg_cm': round(_legm, 1),
+                       'low_ankle_cm': {str(k_): round(_low[k_], 1) for k_ in _sk},
+                       'float_frames': _float, 'sink_frames': _sink,
+                       'slip_share': {s_: [round(v_[0], 3), v_[1]] for s_, v_ in _slip.items()}}
+        if _float:
+            reasons.append(f"收腳段腳浮空：第 {_float} 格較低的腳踝高出其他格著地時 {a.settle_float:g} cm 以上")
+        if _sink:
+            reasons.append(f"收腳段腳穿地：第 {_sink} 格較低的腳踝低於其他格著地時 {a.settle_float:g} cm 以上")
+        _sl = [f"{'左' if s_ == 'l' else '右'}腳 {v_[0]:.0%}（第 {v_[1]} 格）" for s_, v_ in _slip.items() if v_[0] > a.settle_slip]
+        if _sl:
+            reasons.append(f"收腳段著地腳滑移超過腿長 {a.settle_slip:.0%}：" + '、'.join(_sl))
+    else:
+        reasons.append('收腳段量不到腳（diag 沒有 foot／thigh／calf 骨頭），不能當作通過')
+    manual.append(f"片尾收腳段（bake --settle，第 {SETTLE_FROM} 格起）身體只記錄、不比原片：並排影片目視收腳自然、不滑步")
 _unm = [r['clip_frame'] for r in rows if r.get('body_unmeasured')]
 if len(_unm) > len(rows) / 3:
     reasons.append(f"身體量不到的格太多：{len(_unm)}/{len(rows)}（{_unm}），原片關節或遊戲骨頭缺")
@@ -406,7 +469,9 @@ summary = {'clip': a.name, 'hero': a.hero, 'body_only': True, 'checked': len(row
            'passed': sum(1 for r in rows if not r['body_bad'] and not r.get('body_unmeasured')),
            'failed_frames': [], 'unsure_frames': [], 'unverified_frames': _unm,
            'body_bad_frames': _bad, 'body_bad_run_frames': _bb_run, 'body_checked': sum(1 for r in rows if r['body_pic'] is not None),
-           'start_blend_frames': round(BLEND_OUT, 1), 'jitter': jit, 'length': length, 'contact_facing': _cf,
+           'start_blend_frames': round(BLEND_OUT, 1),
+           **({'settle': {'from_clip_frame': SETTLE_FROM, 'to_clip_frame': max(keys), 'bake_frames': _se.get('frames'), 'feet': settle_feet}} if SETTLE_FROM is not None else {}),
+           'jitter': jit, 'length': length, 'contact_facing': _cf,
            'body_full_px': {nm_: [round(_full[0, nm_], 1), round(_full[1, nm_], 1)] for nm_ in BODY_SEGS} if _pic else None,
            'body_limits': {'limb_picture': a.body_pic, 'elbow_picture_deg': a.body_elbow, 'hands_apart': a.hands_apart, 'hand_height': a.hand_height,
                            'judged_by': 'limb_picture+elbow_picture+hands'},

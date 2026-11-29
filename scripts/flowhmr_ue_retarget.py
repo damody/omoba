@@ -1917,6 +1917,29 @@ def weapon_aim(anim, spec, aim, key='weapon_aim', floor_specs=None):
         r['want'] = w_
         r['torso'] = [round(v_dot(w_, c), 5) for c in r['frame']]
     smooth_dev = [math.degrees(math.acos(max(-1.0, min(1.0, v_dot(v_norm(a_), r['want']))))) for a_, r in zip(raw_want, rows)]
+    # The second weapon held to its forearm over the bake's start blend and end settle (styles.OFFHAND_START_FOLLOW /
+    # OFFHAND_SETTLE_FOLLOW -> plan offhand_start_follow / offhand_settle_follow, the spans in clip keys; B 2026-11-29,
+    # 巡檢, A jb28: 伊達 GunAttack2G3F's body eased in from the idle's arm held out while the pistol already took the clip's
+    # own first pose, the muzzle down, 59-71 degrees off the forearm and then flipped level; GunDashKW's settle drew the
+    # arm back to the idle with the pistol still on the video's, 14.8 degrees off): inside a span the axis keeps the turn
+    # from the forearm it has on the first key outside it, carried by the least rotation from that key's forearm to this
+    # key's. The torso coordinates the game reads follow. Off by default.
+    if key == 'weapon_aim_2' and (plan.get('offhand_start_follow') or plan.get('offhand_settle_follow')):
+        fa_ = [v_norm(q_rot(r['pq'], v_norm(r['lp']))) for r in rows]
+        nr_ = len(rows)
+        osf_ = int(plan.get('offhand_start_follow') or 0)
+        oss_ = int(plan.get('offhand_settle_follow') or 0)
+        spans_ = []
+        if 0 < osf_ < nr_:
+            spans_.append((range(osf_), osf_))
+        if 0 < oss_ < nr_ - osf_:
+            spans_.append((range(nr_ - oss_, nr_), nr_ - oss_ - 1))
+        for span_, at_ in spans_:
+            for i_ in span_:
+                w_ = v_norm(q_rot(q_between(fa_[at_], fa_[i_]), rows[at_]['want']))
+                rows[i_]['want'] = w_
+                rows[i_]['torso'] = [round(v_dot(w_, c_), 5) for c_ in rows[i_]['frame']]
+        result.setdefault('offhand_follow', {})[key] = {'start_keys': osf_, 'settle_keys': oss_}
     # The weapon kept above the floor over a span (styles.WEAPON_FLOOR -> plan weapon_floor, B 2026-11-29, 巡檢: 伊達 DeathKW
     # lying, the sword under the floor): on those keys both ends of the weapon (the motion's mesh and the drawn one, each
     # from the grip along its length) at least CM above the floor (component z 0). The axis keeps its heading and only its

@@ -63,6 +63,10 @@ ap.add_argument('--gun-depth', type=float, default=10.0, help="a gun in one hand
                 'away from the camera against the gripping forearm\'s, in 3D (the part the picture cannot show), over this on '
                 'any checked frame fails (巡檢 2026-11-29, A jb24: 伊達 GunDashKW passed on the picture with the barrel square to '
                 'the arm seen from above)')
+ap.add_argument('--blend-turn', type=float, default=15.0, help="a gun in one hand, inside the start blend: the change of the "
+                'barrel\'s angle to the gripping forearm from one key to the next, over this on any key fails (its own turn is kept) '
+                '(巡檢 2026-11-29, A jb28: 伊達 GunAttack2G3F flipped 70-90 degrees in its first 0.1 s; the blend is spared only '
+                'its positions)')
 ap.add_argument('--arm-raise', type=float, default=20.0, help='the weapon arm raised (shoulder to wrist against straight down, degrees), game against source: '
                 'off by more than this fails the frame (弓 session 2026-11-18: by the arm, not head heights, for chibi proportions)')
 ap.add_argument('--body-facing', type=float, default=0.08, help='body pose: shoulder or hip width over height, game against source (0.25 square on, 0.08 side-on)')
@@ -313,6 +317,16 @@ RELEASE_AFTER = float(_ra) if isinstance(_ra, (int, float)) else None
 # purpose, so the hand height is not judged there (B 2026-11-18).
 _st = baked.get('start') or {}
 _rt = baked.get('retime') or {}
+# 片尾收腳段（bake --settle，巡檢 2026-11-29 同意，katana2h）：bake 在 retime 之前對原片最後 settle.frames 格做，片段格用
+# speed.source_frames 換算；這段身體比對只記錄、不判（腳在 flowhmr_body_check.py 判），武器照判。
+_se = baked.get('settle') or {}
+_sf_all = (baked.get('speed') or {}).get('source_frames') if isinstance((baked.get('speed') or {}).get('source_frames'), list) else None
+SETTLE_FROM = None
+if _se.get('frames'):
+    _n_all = len(_sf_all) if _sf_all else int(baked.get('frames') or 0)
+    _src_of = (lambda k_: float(_sf_all[k_])) if _sf_all else (lambda k_: float(baked.get('first') or 0) + k_)
+    _ins = [k_ for k_ in range(_n_all) if _src_of(k_) > _src_of(_n_all - 1) - float(_se['frames'])]
+    SETTLE_FROM = min(_ins) if _ins else None
 # At most five frames: an old bake that eased over most of a slowed wind-up (佐佐木 Critical3, 22.7 frames) is the very
 # fault this check is for.
 BLEND_OUT = min(5.0, float(_st.get('frames') or 0) / float(_rt.get('windup_rate') or (step if step else 1.0) or 1.0))
@@ -1170,6 +1184,9 @@ else:
     GRIP_ROWS = None
 # A pistol's clip (濃姬's flintlocks, 伊達's gun set; not 雜賀's matchlock, GUN): its paint read as a barrel (pistol_barrel).
 PISTOL_CHECK = bool(track_path and os.path.isfile(track_path) and t_.get('kind') == 'gun' and not GUN)
+# A one-handed gun's start-blend keys spared from the video's angle (below, B 2026-11-29): looked at, judged by --blend-turn,
+# and not counted in the unverified share.
+_GUN_BLEND_SPARED = []
 
 
 def src_wrists_px(k):
@@ -2135,6 +2152,13 @@ for k in picks:
                      and ((hh_off is not None and abs(hh_off) > a.blend_hand) or (arm_off is not None and abs(arm_off) > a.blend_arm)))
     if blend_eye and status in ('pass', 'pass_view', 'view_sensitive', 'end_on_pass'):
         status = 'blend_check'
+    # A gun in one hand inside the start blend: the body still comes from the idle's start pose there, so the gun cannot
+    # lie as the video's (OFFHAND_START_FOLLOW holds it to the eased forearm by design); off the video it is looked at,
+    # not failed, and its jumps are judged by --blend-turn (B 2026-11-29, 巡檢, 伊達 GunAttack2G3F 0 and 3).
+    elif (k < BLEND_OUT and status == 'fail'
+          and (PISTOL_CHECK or bool(a.offhand and GRIP_ROWS is not None and t_.get('kind') == 'gun'))):
+        status = 'blend_check'
+        _GUN_BLEND_SPARED.append(k)
     if hand_low:
         status = 'fail'
     status_before_hand = status
@@ -2632,7 +2656,7 @@ for r_ in rows:
             r_['body_floor_skipped'] = sorted({x_.format(s_) for s_ in (('l', 'r') if FLOOR_BODY['side'] == 'both' else (FLOOR_BODY['side'],))
                                                for x_ in ('upperarm_{0}', 'forearm_{0}', 'elbow_{0}', 'hand_height_{0}', 'hands_apart')})
             r_['body_over'] = [nm_ for nm_ in r_['body_over'] if nm_ not in r_['body_floor_skipped']]
-        r_['body_bad'] = bool(k_ >= BLEND_OUT and r_['body_over'])
+        r_['body_bad'] = bool(k_ >= BLEND_OUT and (SETTLE_FROM is None or k_ < SETTLE_FROM) and r_['body_over'])
 fails = [r for r in rows if r['status'] == 'fail']
 unsure = [r for r in rows if r['status'] in ('ambiguous', 'partial', 'view_sensitive', 'no_source_line', 'interp_check', 'end_on_unverified', 'blend_check', 'glove_check')]
 summary = {'clip': a.name, 'hero': a.hero, 'limit_deg': a.limit, 'checked': len(rows),
@@ -2647,7 +2671,7 @@ summary = {'clip': a.name, 'hero': a.hero, 'limit_deg': a.limit, 'checked': len(
                'weapon_floor_low_cm': min((r['weapon_floor_low_cm'] for r in rows if r.get('weapon_floor_low_cm') is not None), default=None)} if FLOOR else {}),
            'unsure_frames': [r['clip_frame'] for r in unsure],
            'wrist_over_frames': [r['clip_frame'] for r in rows if r['wrist_over']],
-           'hand_height_frames': [r['clip_frame'] for r in rows if r['hand_height_bad']], 'hand_height_tol': a.hand_height, 'arm_raise_tol_deg': a.arm_raise, 'start_blend_frames': round(BLEND_OUT, 1),
+           'hand_height_frames': [r['clip_frame'] for r in rows if r['hand_height_bad']], 'hand_height_tol': a.hand_height, 'arm_raise_tol_deg': a.arm_raise, 'start_blend_frames': round(BLEND_OUT, 1), **({'settle_from_clip_frame': SETTLE_FROM} if SETTLE_FROM is not None else {}),
            'hand_height_checked': sum(1 for r in rows if r['hand_height_off'] is not None),
            'wrong_hand_frames': [r['clip_frame'] for r in rows if r['holding_hand_wrong']],
            'wrong_hand_alone_frames': [r['clip_frame'] for r in rows if r.get('holding_hand_alone')],
@@ -3035,6 +3059,34 @@ if GUN_ONE_HAND:
                          'depth_off_max_deg': None if _mx3 is None else _mx3['depth_off_deg'],
                          'depth_off_max_frame': None if _mx3 is None else _mx3['clip_frame'],
                          'top_off_max_deg': max(_tops) if _tops else None}
+    # 開頭融入段的朝向跳動（巡檢 2026-11-29, A jb28：伊達 GunAttack2G3F 起手 0.1 秒槍翻 70～90°）：融入段只記錄的豁免只適用
+    # 位置。融入段每一格（到融入結束後一格）量槍對握槍前臂的夾角變多少，超過 --blend-turn 就不過；槍軸本身每格轉多少只記錄（整隻手臂從待機擺進來，槍跟著轉是正常的）。
+    _bt = []
+    for k_ in range(1, int(math.ceil(BLEND_OUT)) + 2):
+        r0_, r1_ = armed.get(str(k_ - 1)), armed.get(str(k_))
+        if not r0_ or not r1_ or r0_.get('min_x') is None or r1_.get('min_x') is None:
+            continue
+        gf_ = []
+        for rr_ in (r0_, r1_):
+            bn_ = rr_.get('bones') or {}
+            hb_ = next(iter(bn_), None)
+            g_ = np.subtract(rr_['max_x'], rr_['min_x']).astype(np.float64)
+            f_ = np.subtract(bn_[hb_]['p'], bn_['lowerarm_' + hb_[-1]]['p']).astype(np.float64) if hb_ and ('lowerarm_' + hb_[-1]) in bn_ else None
+            gf_.append((g_ / np.linalg.norm(g_), None if f_ is None else f_ / np.linalg.norm(f_)))
+        turn_ = math.degrees(math.acos(max(-1.0, min(1.0, float(gf_[0][0] @ gf_[1][0])))))
+        rel_ = None
+        if gf_[0][1] is not None and gf_[1][1] is not None:
+            d0_ = math.degrees(math.acos(max(-1.0, min(1.0, float(gf_[0][0] @ gf_[0][1])))))
+            d1_ = math.degrees(math.acos(max(-1.0, min(1.0, float(gf_[1][0] @ gf_[1][1])))))
+            rel_ = round(abs(d1_ - d0_), 1)
+        _bt.append({'clip_frame': k_, 'turn_deg': round(turn_, 1), 'to_forearm_change_deg': rel_})
+    # Judged on the angle to the forearm: the whole arm swinging in from the idle turns the barrel with it (GunAttack2G3F
+    # held to the forearm: 23 degrees a key, the angle to it 0), a flip turns it against the arm (71 -> 34 in two keys).
+    _bt_over = [x_['clip_frame'] for x_ in _bt if x_['to_forearm_change_deg'] is not None and x_['to_forearm_change_deg'] > a.blend_turn]
+    summary['gun_3d']['start_blend_turn'] = {'limit_deg': a.blend_turn, 'frames': _bt, 'over_frames': _bt_over}
+    if _bt_over:
+        reasons.append(f"開頭融入段槍向跳動超過 {a.blend_turn:g}°：第 {_bt_over} 格（槍軸每格最大 {max(x_['turn_deg'] for x_ in _bt):.1f}°，"
+                       f"槍對前臂夾角每格最大變化 {max((x_['to_forearm_change_deg'] or 0.0) for x_ in _bt):.1f}°）")
     if _over3:
         reasons.append(f"槍朝鏡頭內外和握槍前臂差超過 {a.gun_depth:g}°（3D，畫面看不到的分量）：第 {_over3} 格，深度差最大{_mx3['depth_off_deg']:+.1f}°（第 "
                        f"{_mx3['clip_frame']} 格）" + (f"，俯視槍對前臂最大 {max(_tops):.1f}°" if _tops else ''))
@@ -3052,7 +3104,7 @@ if len(soft) > a.soft_max * _judged + 1e-9:
     reasons.append(f"視角下通過＋畫面不一致 {len(soft)} 格，超過 {a.soft_max:.0%}（{soft}），要人工看並排影片或修追蹤")
 # Soft passes and unsure frames are both frames nothing confirmed (巡檢 2026-11-18, 伊達 Attack3: three soft and three
 # unsure, 7/13 clean): together they too stay within --soft-max.
-_unver = sorted(set(soft) | set(summary['unsure_frames']))
+_unver = sorted((set(soft) | set(summary['unsure_frames'])) - set(_GUN_BLEND_SPARED))
 summary['unverified_frames'] = _unver
 if len(soft) <= a.soft_max * _judged + 1e-9 and len(_unver) > a.soft_max * _judged + 1e-9:
     reasons.append(f"未確認格（軟格＋待確認）{len(_unver)} 格，超過 {a.soft_max:.0%}（{_unver}），要人工看並排影片或修追蹤")
