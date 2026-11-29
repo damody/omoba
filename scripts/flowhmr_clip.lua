@@ -336,12 +336,16 @@ function steps.bake(name)
   -- The loop's length by clip (styles.LOOP_RANGE {min,max}, capture frames; B 2026-11-29, 巡檢: 伊達 RunKW's 120 frames were
   -- 6.8 steps, so the seam jumped a foot, A jb52-54): it replaces --loop-min/--loop-max, given or not (the formal scripts
   -- still pass 120/121); off for any clip not listed.
+  -- The chosen loop resampled to a frame count by clip (styles.LOOP_FRAMES; flowhmr_to_library.py --loop-frames, B 2026-11-29,
+  -- 巡檢: 伊達 RunKW's 127-frame loop to the 4 s move spec), off for any clip not listed.
+  local lf_=(require('flowhmr_styles').LOOP_FRAMES or{})[name]
+  if lf_ and options['--loop'] and not options['--loop-frames']then options['--loop-frames']=tostring(lf_);print('flowhmr bake: --loop-frames '..options['--loop-frames']..' (styles.LOOP_FRAMES)')end
   local lr_=(require('flowhmr_styles').LOOP_RANGE or{})[name]
   if lr_ and options['--loop']then
     options['--loop-min'],options['--loop-max']=tostring(lr_[1]),tostring(lr_[2])
     print(('flowhmr bake: --loop-min %s --loop-max %s (styles.LOOP_RANGE)'):format(options['--loop-min'],options['--loop-max']))
   end
-  for _,key in ipairs({'--face','--face-frame','--root-motion','--first','--last','--ratio','--loop-min','--loop-max','--loop-shift','--blend','--hold','--trim-level','--hand','--speed','--settle','--smooth','--start-pose','--start-blend','--retime','--retime-windup','--retime-key','--cut','--face-turn','--face-strike','--face-ramp','--face-ramp-start','--face-ramp-share','--face-ramp-end','--face-ramp-from','--face-ramp-end-back'})do
+  for _,key in ipairs({'--face','--face-frame','--root-motion','--first','--last','--ratio','--loop-min','--loop-max','--loop-shift','--loop-frames','--blend','--hold','--trim-level','--hand','--speed','--settle','--smooth','--start-pose','--start-blend','--retime','--retime-windup','--retime-key','--cut','--face-turn','--face-strike','--face-ramp','--face-ramp-start','--face-ramp-share','--face-ramp-end','--face-ramp-from','--face-ramp-end-back'})do
     if options[key]then args[#args+1]=key;args[#args+1]=options[key]end
   end
   for _,flag in ipairs({'--loop','--trim','--ground','--face-weapon'})do if options[flag]then args[#args+1]=flag end end

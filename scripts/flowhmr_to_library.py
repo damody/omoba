@@ -74,6 +74,10 @@ parser.add_argument('--retime', default=None,
                     help='SECONDS:IMPACT, a trimmed action is warped to last SECONDS with its strike at IMPACT seconds')
 parser.add_argument('--retime-windup', type=float, default=1.5,
                     help='--retime takes up to this many seconds of source per second of wind-up (the rest is cut); never before the trimmed start')
+parser.add_argument('--loop-frames', type=int, default=0,
+                    help='N: the chosen loop resampled to exactly N frames (the speed set to its frames / N, the --speed resample, '
+                         'seamless): its steps and the seam\'s phase kept, only played faster or slower (flowhmr_styles LOOP_FRAMES, '
+                         'by clip; B 2026-11-29, 巡檢: 伊達 RunKW\'s 127-frame, 7-step loop to the 4 s move spec). Off by default.')
 parser.add_argument('--speed', type=float, default=1.0,
                     help='play the cut faster (>1) or slower: resampled after --loop/--trim, a loop stays seamless')
 parser.add_argument('--spine-lean', default=None,
@@ -549,6 +553,12 @@ if args.settle > 0 and not loop_report:
     settle_report = {'frames': n, 'end_to_start_deg_before': round(before, 2)}
     print(f'OM_FLOWHMR settle last {n} frames (end was {before:.1f} deg from the start pose)')
 speed_report = None
+if args.loop_frames:
+    assert loop_report, '--loop-frames needs --loop'
+    assert not retime_report and abs(args.speed - 1.0) <= 1e-3, '--loop-frames sets the speed itself: no --speed or --retime with it'
+    args.speed = loop_report['frames'] / float(args.loop_frames)
+    loop_report['resampled_frames'] = int(args.loop_frames)
+    print(f'OM_FLOWHMR loop resampled {loop_report["frames"]} -> {args.loop_frames} frames (speed x{args.speed:.4f})')
 if retime_report or abs(args.speed - 1.0) > 1e-3:
     # Resample [first, last] (a loop: [first, last + 1), its wrap) at speed x: slerp every joint, lerp the pelvis path.
     assert 0.25 <= args.speed <= 4.0, '--speed between 0.25 and 4'

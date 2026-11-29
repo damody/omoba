@@ -477,6 +477,9 @@ M.LOOP_SHIFT={}
 -- 接縫才不跳腳（B 2026-11-29，巡檢：伊達 RunKW 120 格只有 6.8 步，片尾 3.87～3.92 秒和接縫跳腳，A jb52～54；118～132 選到 24～151
 -- 的 127 格，7 步，原始接縫差 2.2°）。名單外的片 bake 不變。
 M.LOOP_RANGE={Fh_DateMasamune_RunKW={118,132}}
+-- 迴圈整段重新取樣成幾格，依片名（flowhmr_to_library.py --loop-frames）：步伐週期和接縫相位不變，只是播快或播慢，讓長度對上英雄規格
+-- （B 2026-11-29，巡檢：使用者定 move 4 秒，伊達 RunKW 127 格 → 120 格，快 5.8%，遊戲取樣步速跟著更新）。名單外的片 bake 不變。
+M.LOOP_FRAMES={Fh_DateMasamune_RunKW=120}
 -- 副手槍朝鏡頭內外改跟遊戲前臂，依「片名#手」（flowhmr_prop_track.py --emit-view，flowhmr_ue_retarget.py weapon_aim；
 -- B 2026-11-29，巡檢：伊達 AttackKW2 遊戲前臂比 FlowHMR 前臂多朝鏡頭約 20°，槍照 GUN_FOLLOW_ARM 跟 FlowHMR 前臂，深度差 -11.7）。
 -- 畫面平面內的方向不動。名單外的片追蹤和 retarget 不變。
