@@ -482,6 +482,10 @@ M.LOOP_RANGE={Fh_DateMasamune_RunKW={118,132}}
 -- （B 2026-11-29，巡檢：使用者定 move 4 秒，伊達 RunKW 127 格 → 120 格，快 5.8%，遊戲取樣步速跟著更新）。名單外的片 bake 不變。
 -- 伊達 IdleK2：114 格（3.80 秒）→ 120 格（4.0 秒，慢 5%；巡檢 2026-11-29 總體檢）。
 M.LOOP_FRAMES={Fh_DateMasamune_RunKW=120,Fh_DateMasamune_IdleK2=120}
+-- 迴圈片匯入遊戲時補一格等於第一格的收尾格（add-to-game → omfue OmCharacterRetarget loop_close），依片名：bake 是開口迴圈，
+-- UE 片長算成（格數−1）/30，每圈最後一格直接跳回第一格、少一格時間（B 2026-11-29，巡檢：伊達 RunKW jb65 接縫那格腳位移
+-- 2.5 倍）。bake、retarget、檢查都不變，只有遊戲裡的片多一格。名單外的片不變；其他英雄待使用者決定。
+M.LOOP_CLOSE={Fh_DateMasamune_RunKW=true,Fh_DateMasamune_GunRunKW2=true,Fh_DateMasamune_IdleK2=true,Fh_DateMasamune_GunIdleG2F=true}
 -- 副手槍朝鏡頭內外改跟遊戲前臂，依「片名#手」（flowhmr_prop_track.py --emit-view，flowhmr_ue_retarget.py weapon_aim；
 -- B 2026-11-29，巡檢：伊達 AttackKW2 遊戲前臂比 FlowHMR 前臂多朝鏡頭約 20°，槍照 GUN_FOLLOW_ARM 跟 FlowHMR 前臂，深度差 -11.7）。
 -- 畫面平面內的方向不動。名單外的片追蹤和 retarget 不變。

@@ -1377,6 +1377,11 @@ function steps.add_to_game()
         print(('flowhmr add-to-game: %s second weapon aim on %s, %d keys'):format(clip,w2.bone,#aim2.torso))
       end
     end
+    -- A loop baked open gets a closing key equal to its first in the game clip (styles.LOOP_CLOSE; omfue OmCharacterRetarget
+    -- loop_close, B 2026-11-29, 巡檢: UE played 伊達 RunKW (keys-1)/30 s and jumped the last key to the first, A jb65).
+    if (require('flowhmr_styles').LOOP_CLOSE or{})[clip]then
+      added[#added].loop_close=true;print(('flowhmr add-to-game: %s loop closed (styles.LOOP_CLOSE)'):format(clip))
+    end
     -- The commandlet reuses an existing library import of the same name: drop it unless it is the very import of this
     -- bake (its record in library_src, flowhmr_import_scope.lua; a file time is no proof, a git checkout renews it).
     local imported=p.join(b.root,'omfue/Content/Omoba/Characters/AddedClipsV1/library',clip..'.uasset')

@@ -525,6 +525,22 @@ FBX 匯出不是決定性的：同一份動作、同樣參數 bake 兩次，檔�
     - 副作用（巡檢提醒）：起跑和停下的那 0.5 秒，時間窗平均會落後真實速度，可能起步滑或停步滑。必要時起步／停步改用較短的時間窗，或直接取伺服器速度。
     - 驗收（A 重錄 RunKW）：接縫、第 68 格（bake 該格支撐腳鎖定 0%，diag 每格等速，jb59 是遊戲端單一格的異常），再加「靜止 → 起跑」和「跑 → 停」各兩次，看腳滑。
     - 另案（待使用者決定）：所有英雄的地面速度都是每格算，同樣會跟著伺服器 tick 跳。
+  - **迴圈片匯入遊戲時補收尾格：`LOOP_CLOSE`**（巡檢 2026-11-29 選 (b)，B；伊達 RunKW，A jb65）：
+    - 現象：jb65 長跑接縫那一格（片內 3.967 → 0.022 秒）兩腳每格位移是整段中位數的 2.5 倍，片中最大的擺腿格約 2.2 倍。
+    - 原因：bake 的迴圈是開口輸出（120 格，最後一格不重複第一格；bake 最後一格到第一格 14.4 cm，和片中中位數 13.2 cm 相當）。UE 把片長算成（格數−1）/30 = 3.967 秒，播到最後一格直接跳回第一格，每圈少一格時間，那一格的動作擠在同一個遊戲格裡。所有英雄的 loop 片都一樣（idle 動作小看不出來）。
+    - 做法：不在 bake 補（下游約 20 處的迴圈平滑、接縫修正、two_hand 視窗、檢查器接縫、prop_aim、demo 都會把重複格算成一步或繞錯接縫），改在 add-to-game 的最後一步補：
+      - `flowhmr_styles.lua` 的 `M.LOOP_CLOSE`（片名 = true），`flowhmr_clip.lua add-to-game` 在計畫的 added_clips 那列寫 `loop_close=true`。
+      - omfue `OmCharacterRetargetCommandlet`（1521595a）的 `CloseAddedLoop`：重定向、OmTwoHandGrip、OmWeaponAim、RestoreReferenceScale 都做完之後，每根骨頭補一格等於第 0 格的收尾格，片長變 格數/30（RunKW 4.000 秒）；log 印 `OM_LOOP_CLOSE`。片子有 float curve 就報錯。
+      - bake、retarget、所有檢查看到的仍是開口迴圈，不會把重複格算成一步。遊戲的 stride 預取樣在 [0, 片長] 等距取樣、不繞回，補格後最後一段就是真正的接縫步，不會多一段零位移。
+    - 名單：伊達 RunKW、GunRunKW2、IdleK2、GunIdleG2F（只要重新 add-to-game，不重 bake）。其他英雄的 loop 片待使用者決定。
+    - lhcmp：改用 `cmp_r_lc.py`（katana2h 放在 date_k/lhcmp_kw/）：遊戲多一格時比到 retarget 的最後一格，另外驗遊戲最後一格＝第 0 格（相對 pelvis 旋轉 ≤0.05°、位置 ≤0.05 cm）。格數相同時和舊版輸出逐字相同（katana2h 用六支驗過）。
+    - 回歸：add-to-game `--plan-only` 新舊計畫，名單外的片逐欄位相同，只有名單上的片多 `loop_close`。名單外的片不經過 CloseAddedLoop，匯入結果不變。
+    - 驗收：log 有 `OM_LOOP_CLOSE`；UE 片長 4.000 秒；A 的 trace 片內時間播到約 3.99 秒才繞回，接縫那格腳位移回到正常範圍；stride 預取樣值和新片相符（RunKW 不因此變快或變慢）；lhcmp 有 loop_close 而且 pass。
+  - **伊達跑停融入 0.2 秒：逐英雄欄位 `move_stop_blend_seconds`**（巡檢 2026-11-29 選 (a)，B；A jb66／67）：
+    - 現象：停步融入 0.1 秒時，後腳在空中收回（過），著地腳每格滑 10.8／8.3／8.3／8.1／6.4% 腳長，第一格超過 8.3%，總共約 0.42 個腳長。原因是跑步最後一格和 idle 的腳位置不同，PoseBlend 把差距整段平移過去。
+    - 做法：`moba_tripo_hero_visuals.lua` 伊達 `move_stop_blend_seconds=0.2` → codegen `NativeMoveStopBlendSeconds`（AOmAnimatedUnitActor，預設 −1）。move 或 *_move 切到 idle 變體或 *_idle 時，融入取 max(原值, 0.2)，trace 印 `move_stop_blend`。起跑、攻擊收尾回 idle 等其他切換不變，其他英雄不變。
+    - 限制：總滑移約 0.4 個腳長不變，只是放慢到每格 ≤8.3%。徹底修要執行期兩骨 IK，另案（清單已知限制）。
+    - 驗收：A 重錄停步兩次，著地腳每格 ≤8.3%，起跑不受影響。
   - **履帶支撐腳鎖定：`TREADMILL_LOCK`**（巡檢 2026-11-29，B；伊達 GunRunKW2、RunKW）：
     - 起因：A jb18 錄 GunRunKW2，支撐腳滑移中位數 2.5%、最大 21%，48 格裡有 8 格超過 5%，都在右腳落地那一段。
       - 原片問題：FlowHMR 估出來的腳落地時還在往前擺。baked 每一步著地後，腳相對身體的速度從約 70 cm/s 爬到 650 cm/s，不是等速；FlowHMR 世界座標裡的支撐腳也前後晃 ±3 m/s，`foot_contacts` 全部是 0。
