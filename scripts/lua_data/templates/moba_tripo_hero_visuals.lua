@@ -252,9 +252,10 @@ return function(ctx)
   -- weapon-in-mocap.md 2.6). Measured on side-on, upright source frames against the body's height (head top to soles; the
   -- game's body is 100 units), widths by area over length: 伊達's blade 0.0158 and hilt 0.0188 wide in the source against
   -- 0.0177 / 0.0241 drawn, so Z x0.84 and Y x0.90 (the hilt round); the flintlock's barrel 0.022 and height 0.106 against
-  -- 0.051 / 0.217, so 0.14 (巡檢 2026-11-29: at most 0.17 if the left fist shows a gap on the thinner grip). The motion's
+  -- 0.051 / 0.217, so 0.14, raised to 0.17 (巡檢 2026-11-29: at most 0.17 if the left fist shows a gap on the thinner grip;
+  -- A jb97 GunIdleG2F: about a grip's width between the fist and the stock at 0.14). The motion's
   -- length, the grip along the axis and the retarget stay as they were.
-  local drawn_section={date_masamune={y=0.414,z=0.386},['date_masamune:gun']={y=0.14,z=0.14}}
+  local drawn_section={date_masamune={y=0.414,z=0.386},['date_masamune:gun']={y=0.17,z=0.17}}
   -- The weapon as drawn: the mesh asset, its scale, and the drawn copy of the row for grip_transform (length_x: the drawn
   -- length along the weapon's X; length stays the motion's, the section's).
   local function drawn(key,w)
