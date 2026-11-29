@@ -83,7 +83,7 @@ parser.add_argument('--hand-floor', default=None,
                          'B 2026-11-29, 巡檢: 伊達 DeathKW lying with the sword hand pressed under the floor). Off by default.')
 parser.add_argument('--treadmill-lock', type=float, default=None,
                     help='CM: a treadmill run (--root-motion inplace) with its planted foot moving at one speed: on the frames '
-                         'where a foot is the lower one and within CM of the lowest foot, the leg is bent (two-bone IK at the hip '
+                         'from where a foot is the lower one and within CM of the lowest foot until it stops being the lower one, the leg is bent (two-bone IK at the hip '
                          'and knee, the foot keeping its own turn and height) so the foot slides back at the speed the game samples '
                          '(OmAnimatedUnitActor::SampleNativeStrideSpeed: the lower foot within 3 cm of the lowest, its mean '
                          'speed); 2 frames each side ease in and out (flowhmr_styles TREADMILL_LOCK, by clip; B 2026-11-29, 巡檢: '
@@ -943,6 +943,15 @@ if args.treadmill_lock is not None:
     want = {}
     for s_ in ('l', 'r'):
         mask_ = (lower_ == s_) & (feet_[s_][:, 2] <= low_ + H_)
+        # Once in, held until the foot stops being the lower one (巡檢 2026-11-29, A jb22/jb23: the hero's ankle stays within
+        # the game's 3 cm through the push-off while the library's rises 12-15 cm, so the eased frames after a height window
+        # were counted by the game's sampler at 50-140 cm/s and the sampled speed fell 199 -> 167, the foot slid more). The
+        # eased frames then fall where the other foot is the lower one, which the sampler never counts.
+        for _p in range(2):
+            for k_ in (range(n_) if not cyc_ else range(2 * n_)):
+                k1_, k0_ = k_ % n_, (k_ - 1) % n_
+                if (k_ >= 1 or cyc_) and not mask_[k1_] and mask_[k0_] and lower_[k1_] == s_:
+                    mask_[k1_] = True
         runs_ = []
         if cyc_ and mask_.all():
             runs_ = [list(range(n_))]

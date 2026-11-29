@@ -449,8 +449,8 @@ M.SPINE_LEAN={Fh_Omatsu_IdleQ={0,9,9,15,22},Fh_Omatsu_Idle6Q={0,8,8,17,24},Fh_Om
 -- 仙石的手在遊戲裡比原片靠身體：軀幹座標量上臂外展，遊戲比原片少 9～12°（IdleQ），逐片照量到的差補；沒列的片不補。
 M.ARM_ABDUCT={Fh_DateMasamune_Critical3A={14,0},Fh_DateMasamune_GunRunKW2={0,8},Fh_SengokuHidehisa_IdleQA={11,11},Fh_SengokuHidehisa_Attack2QA={9,0},Fh_SengokuHidehisa_Attack3QA={6,5},Fh_SengokuHidehisa_Idle6QA={4,2},Fh_SengokuHidehisa_Idle10QA={5,6},Fh_SengokuHidehisa_Idle6Q2A={4,3},Fh_SengokuHidehisa_Idle10Q2A={9,6},Fh_OtaniYoshitsugu_IdleQA={3,4},Fh_OtaniYoshitsugu_Idle6QA={5,5},Fh_OtaniYoshitsugu_Idle10QA={3,4},Fh_OtaniYoshitsugu_AttackQ2A={7,3}}
 -- 履帶支撐腳鎖定（B 2026-11-29，巡檢）：履帶上跑的片，著地格的腳以遊戲取樣步速等速往後（flowhmr_to_library.py
--- --treadmill-lock）。值 true＝離最低腳 4 cm 內算著地，或給數字（cm）。名單外的片 bake 不變。
-M.TREADMILL_LOCK={Fh_DateMasamune_GunRunKW2=true,Fh_DateMasamune_RunKW=true}
+-- --treadmill-lock）。值 true＝4 cm，或給數字（cm）；伊達兩支 10（英雄腳高約 library 的一半，A jb22／jb23）。名單外的片 bake 不變。
+M.TREADMILL_LOCK={Fh_DateMasamune_GunRunKW2=10,Fh_DateMasamune_RunKW=10}
 -- The weapon kept above the floor over a span of the output clip, by clip: {from=seconds,to=seconds,hand=cm,blade=cm[,side='r']}
 -- (B 2026-11-29, 巡檢: 伊達 DeathKW lying with the sword hand and the blade under the floor). hand: the weapon hand bone at
 -- least that many library cm above the floor, the whole arm turned up at the shoulder (flowhmr_to_library.py --hand-floor);

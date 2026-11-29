@@ -514,7 +514,19 @@ FBX 匯出不是決定性的：同一份動作、同樣參數 bake 兩次，檔�
       - 段落前後各 2 格漸入漸出，往那段的頭尾點靠過去，不沿直線外插。第一版外插過頭，RunKW 第 118～119 格的擺動腳被推到前方 25 cm。
       - 大腿、小腿用兩骨 IK 跟上，膝蓋留在原來那一側。腿伸不到時把目標拉回到腿長 99.5%，報告記 `clamped`。
       - baked json 的 `treadmill_lock` 記錄：v、移動格數、最大位移、`clamped`、膝角範圍，以及鎖定前後的著地格滑移（腳長 % 的最大值和中位數）。
-    - 名單：`flowhmr_styles.lua` 的 `M.TREADMILL_LOCK`，值為 true（4 cm）或數字（cm）。目前只有伊達 GunRunKW2、RunKW。
+    - 名單：`flowhmr_styles.lua` 的 `M.TREADMILL_LOCK`，值為 true（4 cm）或數字（cm）。目前只有伊達 GunRunKW2、RunKW，都設 10。
+    - **第一版上 live 反而更滑（A jb22／jb23，巡檢 2026-11-29）**：
+      - 現象：RunKW 著地滑移中位數 3.1% → 5.7%，GunRunKW2 2.7% → 7.1%。遊戲取樣步速 199 → 167、289 → 223，倍率被拉高。
+      - 查法：寫了離線版的遊戲取樣器（`target/flowhmr/land/b-placeholder/grun2/gs/sampler.py`），規則和遊戲相同：60 Hz、較低那隻腳、片內最低腳 +3 cm、前後同一隻腳。用 UE dump 匯入資產的英雄 foot_l／foot_r 去跑（`dump_feet.py`、`run_dump.lua`），結果 166.6、223.2，和遊戲的值一致。
+      - 原因：英雄腳踝高度大約只有 library 的 0.53～0.55 倍，蹬地時差更多。英雄還在 3 cm 內時，library 的腳踝已經升到 12～15 cm。所以 library 4 cm 的鎖定區之外，那幾格漸入漸出格（50～140 cm/s）在英雄身上被遊戲算成著地格，平均就被拉低。
+      - 改法：進入鎖定的高度改成 10 cm。鎖住之後一直鎖到那隻腳不再是較低腳為止，蹬地格也等速往後；漸入漸出因此落在另一隻腳較低的格，遊戲不會算到。
+      - 驗證：用離線取樣器量 retarget 出來的英雄資產。
+        - GunRunKW2：取樣 304.5 cm/s，等於鎖定速度。著地樣本滑移最大 0.45 cm、中位數 0.17 cm（英雄腳長約 13 cm，最大約 3.4%），54 個樣本都不超標。
+        - RunKW：取樣 210.1 cm/s，滑移最大 0.20 cm、中位數 0.07 cm，100 個樣本都不超標。
+        - 舊的 live 版本同樣這樣量：GunRunKW2 52 個樣本全部超過 0.6 cm，RunKW 99 個裡有 86 個。
+      - 代價：腿伸不到、被拉回的格增加為 GunRunKW2 15 格、RunKW 11 格，膝角最大 168.5°（拉回到腿長 99.5%，沒有打直）。
+      - 主刀、#l、body 照舊：GunRunKW2 全過。RunKW 只卡第 119 格既有的接縫尖峰，巡檢已放行。
+      - 名單外回歸：Critical3A、RunKW2 的 bake 逐 key 相同。
     - 範圍：名單外的片完全不走這段程式。回歸用 Critical3A、Idle10K，以及名單外的循環跑步片 RunKW2，新舊版各 bake 一次，FBX 逐 key 比對完全相同（`flowhmr_fbx_anim_cmp.py --tol 0`，max_abs_diff 0），baked json 也相同。
     - 判準：離線算著地格的滑移 ≤ 腳長 5%（以遊戲取樣規則、30 fps 計），主刀、#l、body 照舊。
     - 結果（私人試跑，參數照 formal）：
