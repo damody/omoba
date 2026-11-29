@@ -37,7 +37,10 @@ return function(ctx)
       move_stride_presample=true,
       -- 強制位移（forced_motion：衝刺、擊退）期間模型直接跟著角色，不再慢慢追：GunDashKW 衝刺時模型落後到 135 遊戲單位，
       -- 停下後 0.4～0.7 秒才追回，弓步看起來往前滑（A jb50／jb51，巡檢 2026-11-29）；只開伊達的。
-      forced_motion_mesh_follow=true},
+      forced_motion_mesh_follow=true,
+      -- 跑步停下（move→idle）融入 0.2 秒：0.1 秒時著地腳每格滑 10.8／8.3／8.3／8.1／6.4% 腳長，第一格超過 8.3%（A jb66／67，
+      -- 巡檢 2026-11-29）；總共約 0.4 個腳長不變，只是放慢。起跑和其他進 idle 不變；只開伊達的。
+      move_stop_blend_seconds=0.2},
     -- 2026-11-15 特效驗收：attack_2、critical_2、critical_3 在開槍前後轉身、槍朝後方，不再輪流（伊達的持槍組同樣拿掉）；
     -- R 三段的舉槍吶喊槍朝後，改播持槍待機；狙擊模式的待機是跪姿瞄準循環（aim_idle），兩槍之間不再站起來。
     saika_magoichi={idle='Fh_SaikaMagoichi_Idle',idle_2='Fh_SaikaMagoichi_Idle',idle_3='Fh_SaikaMagoichi_Idle10S3',move='Jog_Fwd_Loop',hit='Fh_SaikaMagoichi_Hit',cast='Fh_SaikaMagoichi_Cast',
@@ -401,6 +404,7 @@ return function(ctx)
     profile.slot_set_blend_seconds=definition.slot_set_blend_seconds
     profile.move_stride_presample=definition.move_stride_presample
     profile.forced_motion_mesh_follow=definition.forced_motion_mesh_follow
+    profile.move_stop_blend_seconds=definition.move_stop_blend_seconds
     if recolored[hero_id]then
       local material=hero_id..'_mat_'..recolored[hero_id]
       profile.material_sections={['0']=root..'TripoVariantsV1/'..hero_id..'/'..material..'.'..material}
