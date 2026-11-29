@@ -407,6 +407,8 @@
   - 伊達：A jb97（截面 0.14）槍待機左拳與槍柄之間約一個槍柄粗的縫；握拳是固定角度（手指 75／95／55°），不跟武器粗細收緊。先看 0.17（jb100～102），仍有縫就做握法修正，排在起跑融入、轉角之後，判讀分開。
   - 結果（巡檢 2026-11-30 收案）：0.17 縫 3～4 px（jb103）→ 握點往掌心 1 cm（`drawn_grip_offset`，jb110）2～3 px → 1.5 cm 上限（jb117）1～2 px，約槍柄粗三成，拇指側指尖方向仍有細楔形縫，記已知限制（圖 `target/fxgen/ij_sheets/date_grip15_idle_lefthand_3way_x6.jpg`）。槍方向不變、右手刀不受影響（jb118）。不改握拳 C++。
   - 工具：`target/flowhmr/land/b-placeholder/wcal/grip/fist_gap_blender.py` 照 OmFistGrip 離線重建握法，從槍上方（視角 0°）看和實機一致，可先用它挑平移量再上實機。
+  - 左拳收緊（巡檢 2026-11-30 放行並判通過）：細縫的原因是 OmFistGrip 的拇指彎曲讓拇指往上翹離槍托，加大彎曲反而更遠。伊達欄位 `fist_l_finger_curl_scale=1.2`、`fist_l_thumb_press_deg=12`（四指 1.2 倍、thumb_01 往握心壓 12°，只動 hand_l，預設關；C++ `UOmHeroMeshComponent::SetLeftFist`；主 repo b2983601、omfue 37160107／ddf0277f、gitlink 108e00fd）。離線 `wcal/grip/fist_tight_blender.py`：拇指到槍托 0.36 → 0.21 cm，15° 起拇指尖穿出。
+  - 實機（A jb126～128）：槍待機、槍普攻拇指貼柄，縫從 2～3 px（6 倍）到約 0；槍爆擊、槍跑步沒有縫也沒有看得出的穿模；刀和槍方向不變。原本「1.5 cm 仍有細縫」的已知限制解除。FlowhmrVerify 的並排算圖不模擬握拳，不受影響（katana2h 逐像素比對）。
 
 ### 2.7 新演算法試驗：武器 6D 追蹤＋固定握法（使用者 2026-11-30）
 
