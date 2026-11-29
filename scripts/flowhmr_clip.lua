@@ -577,6 +577,56 @@ local function offhand_spec(hero)
     set=set,class=class}
 end
 
+-- The weapon's whole pose fitted with its mesh (scripts/flowhmr_weapon6d.py, styles.WEAPON6D; weapon-in-mocap.md 2.7, 巡檢
+-- 2026-11-30: 伊達 only) on top of the line track `base` (its camera): the fitted track, or nil where the clip's prefix is
+-- not listed, the kind is not a blade or a gun, the key has no painted colours, the motion is mirrored, or OM_WEAPON6D=0.
+-- Kept next to the line track as <key>.6d.json, fitted again when the base track, the script, the colours, the mesh or
+-- the settings change.
+local function weapon6d(name,key,kind,hand,base,prop_dir,mirror)
+  if os.getenv('OM_WEAPON6D')=='0'or mirror or(kind~='blade'and kind~='gun')then return nil end
+  local styles=require('flowhmr_styles')
+  local cfg
+  for pre,c in pairs(styles.WEAPON6D or{})do if name:sub(1,#pre)==pre then cfg=c end end
+  if not(cfg and cfg[kind])then return nil end
+  local colors_file=p.join(b.root,'scripts/flowhmr_prop_colors.json')
+  if not j.read(colors_file)[key]then
+    print('flowhmr weapon6d: '..key..' has no painted colours, keeps the line track')
+    return nil
+  end
+  local w=cfg[kind]
+  local fbx=p.join(b.root,'omfue/SourceArt/Structures/TripoStaticV1',w.mesh,w.mesh..'.fbx')
+  assert(p.is_file(fbx),'flowhmr weapon6d: missing weapon '..fbx)
+  local mesh_dir=p.join(prop_dir,'weapon6d_mesh');p.mkdir_p(mesh_dir)
+  local npz=p.join(mesh_dir,w.mesh..'.npz')
+  local mscript=p.join(b.root,'scripts/flowhmr_weapon6d_mesh.py')
+  if not(p.is_file(npz)and p.attributes(npz).modification>=p.attributes(fbx).modification
+    and p.attributes(npz).modification>=p.attributes(mscript).modification)then
+    run_blender('flowhmr_weapon6d_mesh.py',{fbx,npz},'weapon6d mesh '..w.mesh)
+  end
+  local script=p.join(b.root,'scripts/flowhmr_weapon6d.py')
+  local sig=table.concat({w.mesh,w.scale,w.grip,w.attach,tostring(cfg.rest_height),table.concat(w.args,' ')},'|')
+  local out=p.join(prop_dir,key..'.6d.json')
+  local fresh=p.is_file(out)
+  for _,f in ipairs({base,script,colors_file,npz})do fresh=fresh and p.attributes(out).modification>=p.attributes(f).modification end
+  if fresh then
+    local old=j.read(out)
+    fresh=old.method=='weapon6d'and type(old.weapon6d)=='table'and old.weapon6d.sig==sig and old.grip_hand==hand
+  end
+  if not fresh then
+    local args_={'-I',script,'--name',name,'--key',key,'--kind',kind,'--grip-hand',hand,'--base',base,'--mesh',npz,
+      '--scale',w.scale,'--grip',' '..w.grip,'--attach',' '..w.attach,'--rest-height',tostring(cfg.rest_height),'--sig',sig,
+      '--out',out,'--overlay',p.join(prop_dir,key..'.6d.png')}
+    for _,v in ipairs(w.args)do args_[#args_+1]=v end
+    local result=r.run(PYTHON,args_,{cwd=b.root,check=false})
+    for line in(result.stdout or''):gmatch('[^\n]+')do if line:find('OM_W6D '..key..':',1,true)then print(line)end end
+    assert(result.exit_code==0 and p.is_file(out),'flowhmr weapon6d: '..key..' failed: '..tostring(result.stdout):sub(-800)..tostring(result.stderr):sub(-1200))
+  end
+  local track=j.read(out)
+  print(('flowhmr weapon6d: %s %s fitted with its mesh (styles.WEAPON6D), iou median %s, tip error %% median %s'):format(key,kind,
+    tostring(track.weapon6d.summary.iou_median),tostring(track.weapon6d.summary.tip_err_pct_median)))
+  return track
+end
+
 -- The held prop's direction measured on the video (scripts/flowhmr_prop_track.py; 使用者 2026-11-15「武器還是歪的」),
 -- per frame of the baked clip: the bake's source frame of each clip frame (report.speed.source_frames, else first + k).
 -- nil when the capture has no FlowHMR camera output or the tracker finds nothing.
@@ -722,6 +772,8 @@ local function prop_aim(name,report,weapon,suffix)
     end
   end
   local track=j.read(out)
+  local six=weapon6d(name,key,kind,hand,out,prop_dir,mirror)
+  if six then track=six end
   if not(type(track.found)=='number'and track.found>0)then
     if(require('flowhmr_styles').NO_PROP_TRACK or{})[name]then print('flowhmr prop track: no line in '..name);return nil end
     error('flowhmr prop track: no line in '..name..' (list it in flowhmr_styles.lua NO_PROP_TRACK, or pass --no-prop-track, to go on without it)')
@@ -738,14 +790,14 @@ local function prop_aim(name,report,weapon,suffix)
     -- By clip name (B 2026-11-29, 巡檢: it was the prefix 'Fh_DateMasamune_Gun'; once the pistol's lean followed the forearm
     -- (GUN_FOLLOW_ARM) the barrel ran forward along the torso, where the turn about its right is a full 6.24 degrees down:
     -- GunIdleG2F's #l went 1 -> 11-16 degrees off the video, off it 8.7 max, GunAttack3GF still wants it).
-    if(require('flowhmr_styles').AIM_UPRIGHT or{})[name]==true then
+    if not six and(require('flowhmr_styles').AIM_UPRIGHT or{})[name]==true then
       -- Against the turn's sign (B 2026-11-28, GunAttack3GF: -6.24 brought the gun to 1.1 deg median / 4.1 max, the same
       -- sign as the bake's turn took it to 18.9).
       upright_turn=math.rad(-tonumber(report.spine_upright.turn_deg))
       print(('flowhmr prop track: %s aim turned %.2f deg about the torso right (styles.AIM_UPRIGHT, undoing the bake spine upright)'):format(name,math.deg(upright_turn)))
     end
   end
-  local face_from_hand=kind=='blade'and not suffix and(require('flowhmr_styles').FACE_FROM_HAND or{})[name]==true
+  local face_from_hand=not six and kind=='blade'and not suffix and(require('flowhmr_styles').FACE_FROM_HAND or{})[name]==true
   if face_from_hand then print('flowhmr prop track: '..name..' edge from the hand (styles.FACE_FROM_HAND), painted-band frames only')end
   -- A blade's axis and edge in the level heading frame too (flowhmr_prop_track.py heading; flowhmr_ue_retarget.py weapon_aim).
   local heading,face_heading,all_heading={},{},true
@@ -792,7 +844,7 @@ local function prop_aim(name,report,weapon,suffix)
     end
     heading[#heading+1]=lerp('heading');face_heading[#face_heading+1]=lerp('face_heading')
     if not heading[#heading]then all_heading=false end
-    if view_arm then
+    if view_arm and not six then
       -- The view ray turned with the aim (mirror, AIM_UPRIGHT) so the two stay in the same frame.
       local vv=lerp('view_torso')
       if vv and upright_turn then
@@ -812,7 +864,8 @@ local function prop_aim(name,report,weapon,suffix)
   print(('flowhmr prop track: %s %s (%s hand in the video%s), in %d/%d capture frames'):format(name,kind,hand,mirror and', mirrored'or'',track.found,track.frames))
   return {torso=torso,conf=conf,kind=kind,how=how,face=any_face and face or nil,mirror=mirror or nil,face_from_hand=face_from_hand or nil,
     heading=all_heading and #heading>0 and heading or nil,face_heading=all_heading and any_face and face_heading or nil,
-    view=view_arm and all_view and #view>0 and view or nil,recoil=recoil_3d and any_recoil and recoil or nil}
+    view=view_arm and not six and all_view and #view>0 and view or nil,recoil=recoil_3d and any_recoil and recoil or nil,
+    side_axis=six and six.side_axis or nil,method=six and'weapon6d'or nil}
 end
 
 -- A weapon hero's run (巡檢 2026-11-17): the library run with the weapon arm held from the hero's own walk (Fh_*_Move), the

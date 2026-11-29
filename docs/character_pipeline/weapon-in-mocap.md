@@ -441,6 +441,39 @@
   - 第二段「固定握法＋手臂深度重算」：再做一輪離線試驗，先只做 GunIdleG2F 和 AttackKW2，結果出來再決定。
   - 使用者回來可以推翻；推翻時退回舊法，交付區的舊片都還在。
 
+- **第一段實作**（B 2026-11-30，巡檢交辦）：
+  - `scripts/flowhmr_weapon6d.py`：由試驗的 track6d.py 整理。
+    - 相機沿用 `flowhmr_prop_track.py` 擬合的那台，線段追蹤照跑、當相機來源。
+    - 刀尖約束和「前後深度鏡像」候選預設都開。
+    - 刃面上下：整片選一次，取手腕折角較小的一邊（照遊戲的 attachment）。
+    - 輸出是同格式的 `<key>.6d.json`，放在線段追蹤旁邊：
+      - 每格的軸、刃面（world／torso／heading）照舊；
+      - 另存完整旋轉 `r6d`、握點 `t6d`、`iou`、`tip_err_pct`；
+      - `method: weapon6d`、`side_axis`。
+  - 網格：`scripts/flowhmr_weapon6d_mesh.py` 用 Blender 把武器 FBX 匯出成 npz，快取在 prop 資料夾的 `weapon6d_mesh/`。
+  - 名單：`flowhmr_styles.lua` 的 `WEAPON6D`，依片名前綴，目前只有 `Fh_DateMasamune_`。
+    - 刀、槍各一組：網格、原片尺寸（槍的截面用原片量的 0.14）、握點、attachment、權重。
+    - 有上色（`flowhmr_prop_colors.json` 有該 key）才走新法，沒上色的照舊用線段，例如槍組片的右手刀。
+  - `flowhmr_clip.lua` 的 `prop_aim`：走新法時，以下逐片特例保留在名單上但不生效：
+    - `FACE_FROM_HAND`、`AIM_UPRIGHT`、`GUN_DEPTH_GAME_ARM` 的視線；
+    - `GUN_FOLLOW_ARM` 只影響線段追蹤，新法不用它的結果。
+    - `RECOIL_CLIP` 的開槍後座是設計（使用者要的明確擊發），照舊。
+    - `OFFHAND_AIM_FROM` 借別片固定格也照舊，借來的是別片的 6D 結果。
+  - `flowhmr_ue_retarget.py` 的 `weapon_aim`：
+    - 槍的側面直接用追蹤給的 `side_axis`，不再從網格形狀推或投票；
+    - 刀的刃面已經是擬合結果，不再做刃向濾波；
+    - 輸出記 `track_method`。
+  - `OM_WEAPON6D=0`：整條流程退回線段追蹤。給新舊比較用，使用者推翻時也用這個。
+  - 檢查器 `flowhmr_weapon_check.py`：
+    - prop track 預設改讀 `<key>.6d.json`，沒有才讀線段。
+    - 加兩欄 `contour_iou`、`contour_tip_err_pct`，摘要是 `contour_fit`，只列不判：
+      - 取遊戲渲染裡武器的網格軸（render.json 的 axes），在英雄自己的座標裡讀出（刀用水平朝向座標、其他用軀幹座標，和重定向放的方式一樣）；
+      - 放到 FlowHMR 身體同一格、6D 擬合的握點上，用原片自己擬合的相機投影到 30 fps 原片；
+      - 和原片上色輪廓算 IoU，再量刀尖誤差（佔武器在畫面上的長度 %）；
+      - 刀尖色只取碰到刀身塗色的部分（伊達槍的刀尖色範圍也會抓到紅手套）。
+    - 檢查器原本的角度比的是遊戲渲染相機，它和原片相機不同；這兩欄用的是原片相機。需要 6D 參考追蹤（`<key>.6d.json`）。
+    - 起手融入和收招段，副手槍刻意跟著前臂，所以這兩欄在那幾格新舊都低，是設計，不是追蹤問題。
+
 ## 3. 輸出格式
 - `target/flowhmr/prop/<clip>.json`，schema `omoba.flowhmr-prop-track.v2`。每格 `rows[i]` 有以下欄位：
   - `torso`：軸，擷取者軀幹的 right/up/forward 座標。

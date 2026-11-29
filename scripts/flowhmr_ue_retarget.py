@@ -1882,6 +1882,11 @@ def weapon_aim(anim, spec, aim, key='weapon_aim', floor_specs=None):
         if not side_axis:
             for r in rows:
                 r['face'], r['face_torso'] = None, False
+    elif any(r['face'] for r in rows) and aim.get('method') == 'weapon6d' and aim.get('side_axis'):
+        # The whole pose fitted with the mesh (flowhmr_weapon6d.py, styles.WEAPON6D; weapon-in-mocap.md 2.7, 巡檢
+        # 2026-11-30): the face is the fitted mesh's own side, so that side, not one read off the mesh's shape or voted.
+        side_axis = tuple(float(c) for c in aim['side_axis'])
+        side_from = 'weapon6d'
     elif any(r['face'] for r in rows):
         side_axis = mesh_string_side(spec)
         side_from = 'mesh'
@@ -2122,7 +2127,8 @@ def weapon_aim(anim, spec, aim, key='weapon_aim', floor_specs=None):
         # face_from_hand: the hand's own edge turns with the hand, not flipping like an edge read off the tip's speed; the
         # filter below took 伊達 CriticalKW's 160-degree turn at the end (keys 44-60) for flips and held it back, the wrist
         # bent 160 degrees to that. The path below still smooths it.
-        if spec.get('mesh') in EDGE_AXIS and not face_from_hand:
+        # The mesh fit's edge (weapon6d) is the fitted pose's own, smoothed in the fit and never flipping: not filtered again.
+        if spec.get('mesh') in EDGE_AXIS and not face_from_hand and aim.get('method') != 'weapon6d':
             # A katana's measured edge, filtered like two_hand_fix's (smooth_faces) before the roll is read off it: the
             # edge read off the tip's speed flips where a cut turns (katana 2026-11-18, 佐佐木 Critical3 126 degrees in
             # one key, Hit, SwallowNest).
@@ -2373,6 +2379,7 @@ def weapon_aim(anim, spec, aim, key='weapon_aim', floor_specs=None):
             if v_len(cur) > 1e-4 and v_len(tgt) > 1e-4:
                 side_errs.append(round(math.degrees(math.acos(max(-1.0, min(1.0, v_dot(v_norm(cur), v_norm(tgt)))))), 2))
     result[key] = {'bone': bone, 'keys': keys, 'tip_sign': sign, 'tip_from': tip_from, 'side_axis': side_axis, 'side_from': side_from,
+                   'track_method': aim.get('method') or 'line',
                             **({'face_from_hand': True} if face_from_hand else {}),
                             'side_error_deg_max': max(side_errs) if side_errs else None,
                             # Keys whose face rolled off the measured one to keep the wrist in place, and by how much.

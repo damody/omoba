@@ -1188,7 +1188,10 @@ H = 420
 track = None
 TRACK_CAM = None
 GRIP_ROWS = None
-track_path = (os.path.join(WORK, 'prop', OUT_NAME + '.json') if a.prop_track == 'auto' else a.prop_track) if a.prop_track != 'none' else None
+# auto: the mesh fit (flowhmr_weapon6d.py, <key>.6d.json, styles.WEAPON6D; 巡檢 2026-11-30) where the pipeline wrote one,
+# else the line track.
+_auto6 = os.path.join(WORK, 'prop', OUT_NAME + '.6d.json')
+track_path = ((_auto6 if os.path.isfile(_auto6) else os.path.join(WORK, 'prop', OUT_NAME + '.json')) if a.prop_track == 'auto' else a.prop_track) if a.prop_track != 'none' else None
 if track_path and os.path.isfile(track_path):
     t_ = json.load(open(track_path, encoding='utf-8'))
     # A bow's chord, or (once weapon-mocap writes img_deg for them, 2026-11-17) a blade's, spear's or axe's line.
@@ -2747,6 +2750,124 @@ for r_ in rows:
         r_['body_bad'] = bool(k_ >= BODY_BLEND_OUT and (SETTLE_FROM is None or k_ < SETTLE_FROM) and r_['body_over'])
 fails = [r for r in rows if r['status'] == 'fail']
 unsure = [r for r in rows if r['status'] in ('ambiguous', 'partial', 'view_sensitive', 'no_source_line', 'interp_check', 'end_on_unverified', 'blend_check', 'glove_check', 'settle_check')]
+def contour_fit(k):
+    # 和原片輪廓的貼合度（巡檢 2026-11-30，weapon-in-mocap.md 2.7）: the game weapon's turn as the render has it (its mesh
+    # axes), read in the hero's own frame (a blade: the heading frame, right made level and up; else the torso frame, as
+    # flowhmr_ue_retarget.py weapon_aim places it), put on FlowHMR's body at that capture frame, drawn with the mesh fit's
+    # mesh at the fit's grip point (flowhmr_weapon6d.py) and projected with the video's own fitted camera: the silhouette
+    # against the painted prop on the 30 fps picture. The two renders' cameras differ, this one does not. Needs a mesh-fit
+    # reference track (<key>.6d.json); listed, not judged. Returns (IoU, tip error as % of the weapon's picture length).
+    if C6 is None or mirror:
+        return None
+    rec = armed.get(str(k)) or {}
+    ax = rec.get('axes')
+    bn = rec.get('bones') or {}
+    if not ax or not all(b_ in bn for b_ in ('upperarm_r', 'upperarm_l', 'neck_01', 'pelvis')):
+        return None
+    ti = round(source_frame30(k))
+    rows6 = C6['rows']
+    if ti >= len(rows6) or ti >= len(FJ) or not rows6[ti].get('t6d'):
+        return None
+    P_ = lambda b_: np.asarray(bn[b_]['p'], np.float64)
+    J_ = FJ[ti]
+    if C6['kind'] == 'blade':
+        rg = P_('upperarm_r') - P_('upperarm_l')
+        rg = np.array([rg[0], rg[1], 0.0]) / max(1e-9, float(np.hypot(rg[0], rg[1])))
+        ug = np.array([0.0, 0.0, 1.0])
+        rf = J_[17] - J_[16]
+        rf = np.array([rf[0], 0.0, rf[2]]) / max(1e-9, float(np.hypot(rf[0], rf[2])))
+        uf = np.array([0.0, 1.0, 0.0])
+    else:
+        rg = P_('upperarm_r') - P_('upperarm_l')
+        rg /= np.linalg.norm(rg)
+        ug = P_('neck_01') - P_('pelvis')
+        ug -= rg * (ug @ rg)
+        ug /= np.linalg.norm(ug)
+        rf = J_[17] - J_[16]
+        rf = rf / np.linalg.norm(rf)
+        uf = J_[12] - J_[0]
+        uf = uf - rf * (uf @ rf)
+        uf /= np.linalg.norm(uf)
+    fg = np.cross(rg, ug)            # UE is left-handed: right x up is the front
+    ff = -np.cross(rf, uf)           # FlowHMR (SMPL) is right-handed
+    to_f = lambda v: float(v @ rg) * rf + float(v @ ug) * uf + float(v @ fg) * ff
+    X = to_f(np.asarray(ax['x'], np.float64))
+    Z = to_f(np.asarray(ax['z'], np.float64))
+    X /= np.linalg.norm(X)
+    Z -= X * (Z @ X)
+    Z /= np.linalg.norm(Z)
+    R = np.stack([X, np.cross(Z, X), Z], 1)
+    t = np.asarray(rows6[ti]['t6d'], np.float64)
+    cap = cv2.VideoCapture(_flow30)
+    cap.set(cv2.CAP_PROP_POS_FRAMES, ti)
+    ok, img = cap.read()
+    cap.release()
+    if not ok:
+        return None
+    yaw, pitch, cx, cy, cz = C6['camera']
+    c_, s_, cp_, sp_ = math.cos(yaw), math.sin(yaw), math.cos(pitch), math.sin(pitch)
+    CR = (np.array([[1, 0, 0], [0, cp_, -sp_], [0, sp_, cp_]]) @ np.array([[-1, 0, 0], [0, -1, 0], [0, 0, 1]], float)
+          @ np.array([[c_, 0, s_], [0, 1, 0], [-s_, 0, c_]]))
+    CC = np.array([cx, cy, cz])
+
+    def proj(Xw):
+        x_ = (np.asarray(Xw) - CC) @ CR.T
+        return x_[..., :2] / x_[..., 2:3] * np.array([FK[0, 0], FK[1, 1]]) + np.array([FK[0, 2], FK[1, 2]])
+    uv = proj(C6['tri'].reshape(-1, 3) @ R.T + t).reshape(-1, 3, 2)
+    sil = np.zeros(img.shape[:2], np.uint8)
+    cv2.fillPoly(sil, [np.round(q * 8).astype(np.int32) for q in uv], 1, shift=3)
+    # The tip colour only where it touches the shaft's paint (伊達's pistol tip range takes the red glove too).
+    shaft_ = (range_mask(img, SHAFT) > 0).astype(np.uint8)
+    near_ = cv2.dilate(shaft_, np.ones((15, 15), np.uint8)) > 0
+    tipm_ = ((range_mask(img, TIP) > 0) & near_) if TIP else np.zeros(img.shape[:2], bool)
+    pm = (shaft_.astype(bool) | tipm_).astype(np.uint8)
+    g_ = proj(t[None])[0]
+    reach = 0.45 * C6['stat'] * FK[0, 0] / max(1e-3, float(((t - CC) @ CR.T)[2]))
+    yy, xx = np.mgrid[0:img.shape[0], 0:img.shape[1]]
+    win = np.hypot(xx - g_[0], yy - g_[1]) < reach
+    ker = np.ones((5, 5), np.uint8)
+    sb, pb = cv2.dilate(sil, ker) > 0, (cv2.dilate(pm, ker) > 0) & win
+    uni = int((sb | pb).sum())
+    iou = round(float((sb & pb).sum() / uni), 3) if uni else None
+    tip = None
+    if TIP:
+        tm = tipm_ & win
+        if tm.sum() >= 15:
+            ty, tx = np.nonzero(tm)
+            j_ = np.argmax(np.hypot(tx - g_[0], ty - g_[1]))
+            a0, a1 = proj(np.stack([t, R @ C6['tip'] + t]))
+            tip = round(100.0 * float(np.hypot(a1[0] - tx[j_], a1[1] - ty[j_])) / max(1.0, float(np.linalg.norm(a1 - a0))), 2)
+    if CONTOUR_DEBUG is not None and k in CONTOUR_DEBUG:
+        dbg = img.copy()
+        dbg[pb] = (0, 200, 0)
+        dbg[sb] = (0, 0, 255)
+        dbg[sb & pb] = (0, 255, 255)
+        cv2.imwrite(os.path.join(a.out, f'contour_{k:03d}.png'), dbg)
+    return iou, tip
+
+
+C6 = None
+try:
+    _t6 = json.load(open(track_path, encoding='utf-8')) if track_path and os.path.isfile(track_path) else None
+    if _t6 and _t6.get('method') == 'weapon6d' and FJ is not None and FK is not None:
+        _w6 = _t6['weapon6d']
+        _m6 = np.load(os.path.join(os.path.dirname(track_path), 'weapon6d_mesh', _w6['mesh']))
+        _V6 = _m6['v'].astype(np.float64)
+        _Vm6 = (_V6 - np.array(_w6['grip'])) * np.array(_w6['scale']) * _w6['unit_m']
+        C6 = {'rows': _t6['rows'], 'kind': _t6['kind'], 'camera': _t6['camera'], 'tri': _Vm6[_m6['f']],
+              'tip': _Vm6[np.argmax(_V6[:, 0])], 'stat': _w6['unit_m'] * 100.0}
+except Exception as e_:
+    print(f'contour fit: no mesh fit reference ({e_})')
+
+
+CONTOUR_DEBUG = None if not os.environ.get('OM_CONTOUR_DEBUG') else {int(x) for x in os.environ['OM_CONTOUR_DEBUG'].split(',')}
+for r_ in rows:
+    try:
+        _cf_ = contour_fit(r_['clip_frame'])
+    except Exception as e_:
+        _cf_ = None
+        print(f"contour fit frame {r_['clip_frame']}: {e_}")
+    r_['contour_iou'], r_['contour_tip_err_pct'] = _cf_ if _cf_ else (None, None)
 summary = {'clip': a.name, 'hero': a.hero, 'limit_deg': a.limit, 'checked': len(rows),
            **({'face_ramp_unturned': FACE_RAMP} if FACE_RAMP else {}),
            'passed': sum(1 for r in rows if r['status'] in ('pass', 'pass_view', 'end_on_pass', 'borrow_pass')),
@@ -2777,6 +2898,13 @@ summary = {'clip': a.name, 'hero': a.hero, 'limit_deg': a.limit, 'checked': len(
            'max_diff_deg': max((r['diff_deg'] for r in rows if r['diff_deg'] is not None), default=None), 'mirror_source': mirror}
 # The clip's verdict (玉子的標準 and 巡檢 2026-11-17): no failed frame, enough passes, and the soft passes (pass_view, or a
 # source taken from the track because the picture disagreed) at most --soft-max of the frames, or a human looks first.
+_cf = [r_['contour_iou'] for r_ in rows if r_.get('contour_iou') is not None]
+_ct = [r_['contour_tip_err_pct'] for r_ in rows if r_.get('contour_tip_err_pct') is not None]
+summary['contour_fit'] = {'median': round(float(np.median(_cf)), 3), 'p10': round(float(np.percentile(_cf, 10)), 3), 'frames': len(_cf),
+                          'tip_err_pct_median': round(float(np.median(_ct)), 2) if _ct else None,
+                          'tip_err_pct_max': round(float(np.max(_ct)), 2) if _ct else None,
+                          'about': 'the game weapon turned as rendered, on the FlowHMR body at the mesh fit grip, through the video camera: '
+                                   'IoU with the painted prop; tip error % of its picture length (listed, not judged)'} if _cf else None
 summary['hand_segments'] = hand_segments
 summary['left_off_hilt_frames'] = [r_['clip_frame'] for r_ in rows if r_['left_off_hilt']]
 summary['left_hilt_off_max'] = max((r_['left_hilt_off'] for r_ in rows if r_['left_hilt_off'] is not None), default=None)

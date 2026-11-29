@@ -953,4 +953,18 @@ M.HEROES={
 M.DEFAULT_GENDER='male'
 M.NOT_HEROES={minion_archer=true,minion_ashigaru=true,minion_siege=true,jungle_kappa=true,jungle_oni=true,jungle_tengu=true}
 
+-- The held weapon's whole pose fitted to the video with its own mesh (scripts/flowhmr_weapon6d.py, weapon-in-mocap.md 2.7;
+-- 巡檢 2026-11-30 代使用者決定: 伊達 only, every other hero keeps flowhmr_prop_track.py's line). By clip-name prefix; a
+-- track (<clip> or <clip>#<hand>) goes through it where flowhmr_prop_colors.json paints that key, else keeps the line.
+-- Per kind (flowhmr_clip.lua prop_aim): mesh = the drawn mesh under omfue/SourceArt/Structures/TripoStaticV1; scale = the
+-- size the video shows (the gun's section 0.14 measured on the video, not the game's 0.17); grip in mesh units; attach =
+-- the game's attachment rotation (P,Y,R) for the edge choice; args = the trial's standard weights (2026-11-30), the tip
+-- constraint and the depth-mirrored candidate on for both. Under it the per-clip line fixes (FACE_FROM_HAND, AIM_UPRIGHT,
+-- GUN_FOLLOW_ARM, GUN_DEPTH_GAME_ARM) stay listed and take no effect. OM_WEAPON6D=0 runs the line for a comparison.
+M.WEAPON6D={Fh_DateMasamune_={rest_height=0.7965,
+  blade={mesh='weapon_katana_date_masamune',scale='0.46,0.414,0.386',grip='-27,0,6',attach='90,0,180',
+    args={'--fit-xmin=-20','--grip-w','0.03','--glove','170,8','--tip-w','1'}},
+  gun={mesh='weapon_flintlock',scale='0.234,0.14,0.14',grip='-32,0,20',attach='0,-90,180',
+    args={'--cover-far','0.3','--grip-w','2','--tip-w','1'}}}}
+
 return M
