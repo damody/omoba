@@ -541,7 +541,7 @@ M.RECOIL={saika_magoichi={attack={99,deg=26},attack_3={61,deg=16},aim_attack={66
   stage_volley={52,74,97,deg=16}}}
 -- 同樣的後座，依片名（flowhmr_clip.lua bake 直接疊在 motion 上；B 2026-11-29，巡檢：伊達 GunDashKW 開槍後座小，抄雜賀
 -- attack_3 的 16°）。格號是 capture（30 fps npz）的格，retime／first 之前。
-M.RECOIL_CLIP={Fh_DateMasamune_GunDashKW={78,deg=16}}
+M.RECOIL_CLIP={Fh_DateMasamune_GunDashKW={74,deg=16}}
 
 -- A status's own attacks (a slot set: the overlay plays <set>_idle, <set>_attack, <set>_critical, AOmAnimatedUnitActor
 -- SelectNativeAnimationSlot). base names the slot whose prompt, timing and facing they follow; motion replaces its blow.
