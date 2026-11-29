@@ -267,7 +267,7 @@ M.BOW_IN_PLANE={Fh_Inahime_CastB=true}
 -- 持槍片的槍朝鏡頭內外的傾斜跟著握槍前臂（flowhmr_prop_track.py --gun-follow-arm），依「片名#手」（B 2026-11-29，巡檢：
 -- 伊達的手槍在畫面上只露出約四分之一，用變短推算的傾斜分不出朝鏡頭或朝外；GunIdleG2F／GunCritical2GF／GunDashKW
 -- 前臂朝鏡頭 25～40°、槍反而朝外 22～25°，遊戲俯視槍管和手臂垂直）。
-M.GUN_FOLLOW_ARM={['Fh_DateMasamune_GunDashKW#l']=true,['Fh_DateMasamune_GunIdleG2F#l']=true,['Fh_DateMasamune_GunCritical2GF#l']=true,['Fh_DateMasamune_GunAttack2G3F#l']=true,['Fh_DateMasamune_GunAttack3GF#l']=true,['Fh_DateMasamune_GunFireBlastG5FT#l']=true}
+M.GUN_FOLLOW_ARM={['Fh_DateMasamune_GunDashKW#l']=true,['Fh_DateMasamune_GunIdleG2F#l']=true,['Fh_DateMasamune_GunCritical2GF#l']=true,['Fh_DateMasamune_GunAttack2G3F#l']=true,['Fh_DateMasamune_GunAttack3GF#l']=true,['Fh_DateMasamune_GunFireBlastG5FT#l']=true,['Fh_DateMasamune_GunRunKW2#l']=true}
 -- A painted bow's chord from its whole paint (flowhmr_prop_track.py --bow-paint-chord; 稻姬 IdleB2 2026-11-24, B／巡檢核准):
 -- the wide green upper limb went with the thick parts, the lower limb alone read 115 deg against the bow's 95 tip to tip,
 -- and the game leaned the bow 15-20 deg. Listed by clip only, apart from BOW_IN_PLANE (CastB's track stays as verified).

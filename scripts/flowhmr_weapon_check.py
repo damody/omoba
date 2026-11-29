@@ -2734,6 +2734,14 @@ if _grip_inside and _PAINTED_BLADE:
     size['source_grip_share'] = round(float(np.median(_sg)), 3)
     size['game_grip_share'] = round(float(np.median(_gg)), 3)
     size['grip_note'] = '握點未量：彩色刀只有刀身上色，黑色刀柄不在遮罩內，原片握點量的是刀身段（數值只供參考）'
+# A gun in one hand (a pistol's clip, or a second weapon tracked as a gun): kept, not judged (巡檢 2026-11-29, 伊達 GunRunKW2
+# #l: the source's share jumped between 0.19-0.36 and 0.87-0.89 frame to frame, the short barrel's muzzle and butt read the
+# wrong way round; the old leaning track left no frame to measure). A's live side view checks the fist on the grip.
+elif _grip_inside and (PISTOL_CHECK or bool(a.offhand and GRIP_ROWS is not None and t_.get('kind') == 'gun')):
+    size['source_grip_share'] = round(float(np.median(_sg)), 3)
+    size['game_grip_share'] = round(float(np.median(_gg)), 3)
+    size['grip_off'] = round(size['game_grip_share'] - size['source_grip_share'], 3)
+    size['grip_note'] = '單手持槍握點只記不判：原片端握點在槍口、槍尾兩頭跳（短槍管判反），實機側視看拳頭是否握在槍柄上'
 elif _grip_inside:
     size['source_grip_share'] = round(float(np.median(_sg)), 3)
     size['game_grip_share'] = round(float(np.median(_gg)), 3)
