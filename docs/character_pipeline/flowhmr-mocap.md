@@ -503,6 +503,12 @@ FBX 匯出不是決定性的：同一份動作、同樣參數 bake 兩次，檔�
     - 範圍：只在逐英雄欄位 `move_stride_presample`（目前只有伊達）開時生效：片子第一次跑時從動畫資料取樣，取樣值決定倍率，邊播邊量的只印 log（`Om run rate … sampled …`）。其他英雄和小兵維持舊算法、跑滿一輪前 1 倍播放；要不要擴到全部列在伊達清單的待使用者決定。
     - 量測用 OM_ANIM_TRACE 的 `move_feet` 行（兩腳骨世界座標、實際倍率）；遊戲骨架只有 foot（腳踝）骨，沒有 toe／ball，蹬地時腳踝會繞腳尖轉，所以滑步判定只看 Z 在最低點 +3 cm 以內的格。
     - 選移動片時以遊戲算法量的步速為準（B 的 `stride_diag.py` 是舊算法），跑步機片的步速由履帶速度決定，提示詞要求「大步幅」不會改變它（伊達 RunKW2：步幅 1.18 腿長對 1.14，步速 164 對 163 cm/s）。
+  - **復活時還原死亡藏起的武器（全英雄共用）**（巡檢 2026-11-29 交辦並同意全英雄共用，B；A jb71；omfue cc25906c）：
+    - 現象：伊達死亡片在 impact（3.7 秒）把刀和槍藏起來，復活後一直空手。
+    - 原因：復活走 OnFrameState 的新 PresentationEpoch → `ResetNativeLifecycle`，它清掉 bNativeDead／bNativeHealthSeeded，卻沒還原 `SetNativeWeaponHidden` 藏起的武器，也沒停掉還在等 impact 的藏武器計時；之後 health 分支因 bWasSeeded=false，不走「死→活」那段還原（jb71 的 trace 裡復活是「None -> idle」，沒有 respawn 片）。
+    - 做法：`ResetNativeLifecycle` 結尾，武器藏著或藏武器計時還在跑時，`SetNativeWeaponHidden(false, 0)`。只做還原，其他行為不變。
+    - 影響範圍：所有掛 weapon／weapon_l 附件的英雄（約 20 位，不含 Old／V20 類別：淺井、伊達、服部、本多、稻姬、兒島、前田慶次、前田利家、村上、濃姬、奧間、雜賀、真田、佐佐木、島津、玉子、德川、上杉、山縣）。沒死過的英雄不受影響。
+    - 驗收（A）：伊達一次、另一位英雄一次「死亡→復活→看武器」：死亡片 impact 後武器藏起（照舊），復活後立刻出現。
   - **強制位移期間模型直接跟著角色：逐英雄欄位 `forced_motion_mesh_follow`**（巡檢 2026-11-29 核准，B；伊達 GunDashKW）：
     - 起因：GunDashKW 的弓步在衝刺結束後 0.40～0.70 秒往前滑約 100 px（A jb44）。
     - 查法：用 OM_ANIM_TRACE 的 `move` 行（OmUnitActor::TickVisualInterpolation，只加 trace，omfue b0e708e9）逐格記角色位置、權威位置、模型位置和模型落後量（trail_cm，UE cm；1 遊戲單位 = 100 cm）。
