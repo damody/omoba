@@ -267,7 +267,7 @@ M.BOW_IN_PLANE={Fh_Inahime_CastB=true}
 -- 持槍片的槍朝鏡頭內外的傾斜跟著握槍前臂（flowhmr_prop_track.py --gun-follow-arm），依「片名#手」（B 2026-11-29，巡檢：
 -- 伊達的手槍在畫面上只露出約四分之一，用變短推算的傾斜分不出朝鏡頭或朝外；GunIdleG2F／GunCritical2GF／GunDashKW
 -- 前臂朝鏡頭 25～40°、槍反而朝外 22～25°，遊戲俯視槍管和手臂垂直）。
-M.GUN_FOLLOW_ARM={['Fh_DateMasamune_GunDashKW#l']=true,['Fh_DateMasamune_GunIdleG2F#l']=true,['Fh_DateMasamune_GunCritical2GF#l']=true,['Fh_DateMasamune_GunAttack2G3F#l']=true,['Fh_DateMasamune_GunAttack3GF#l']=true,['Fh_DateMasamune_GunFireBlastG5FT#l']=true,['Fh_DateMasamune_GunRunKW2#l']=true,['Fh_DateMasamune_GunAttackG3F#l']=true,['Fh_DateMasamune_GunCriticalGF#l']=true,['Fh_DateMasamune_GunCritical3G6RF#l']=true}
+M.GUN_FOLLOW_ARM={['Fh_DateMasamune_GunDashKW#l']=true,['Fh_DateMasamune_GunIdleG2F#l']=true,['Fh_DateMasamune_GunCritical2GF#l']=true,['Fh_DateMasamune_GunAttack2G3F#l']=true,['Fh_DateMasamune_GunAttack3GF#l']=true,['Fh_DateMasamune_GunFireBlastG5FT#l']=true,['Fh_DateMasamune_GunRunKW2#l']=true,['Fh_DateMasamune_GunAttackG3F#l']=true,['Fh_DateMasamune_GunCriticalGF#l']=true,['Fh_DateMasamune_GunCritical3G6RF#l']=true,['Fh_DateMasamune_IdleK2#l']=true,['Fh_DateMasamune_Idle10K#l']=true,['Fh_DateMasamune_Idle6KW2#l']=true,['Fh_DateMasamune_CastKW3#l']=true,['Fh_DateMasamune_Attack2KW5#l']=true,['Fh_DateMasamune_Attack3KW5#l']=true,['Fh_DateMasamune_Critical2KW#l']=true,['Fh_DateMasamune_CriticalKW3#l']=true,['Fh_DateMasamune_DashKW2#l']=true,['Fh_DateMasamune_DeathKW#l']=true,['Fh_DateMasamune_RunKW#l']=true}
 -- A painted bow's chord from its whole paint (flowhmr_prop_track.py --bow-paint-chord; 稻姬 IdleB2 2026-11-24, B／巡檢核准):
 -- the wide green upper limb went with the thick parts, the lower limb alone read 115 deg against the bow's 95 tip to tip,
 -- and the game leaned the bow 15-20 deg. Listed by clip only, apart from BOW_IN_PLANE (CastB's track stays as verified).
@@ -403,7 +403,7 @@ M.REACH_ON={Fh_MaedaToshiie_IdleM=true,Fh_MaedaToshiie_Idle6M=true,Fh_MaedaToshi
 -- SMOOTH_CAP_DEG off the measurement): the count of passes, 1 for any clip not listed. 長槍 2026-11-20 (land/spear-near):
 -- 本多 Idle swayed back and forth 9 frames (14%, limit 10%) -> 1; 真田 Move jerk 3.31 -> 1.89 and 18% -> 7%; 真田 Idle's
 -- loop seam 3.68 -> 2.84 degrees (median step 0.08). Weapon per frame unchanged on all three.
-M.SMOOTH_PASSES={Fh_ShimazuYoshihiro_Idle10S2=3,Fh_HondaTadakatsu_Idle10H2=3,Fh_HondaTadakatsu_Idle6H=3,Fh_MaedaToshiie_IdleM=3,Fh_HondaTadakatsu_Idle=3,Fh_SanadaYukimura_Move=3,Fh_SanadaYukimura_Idle=3,Fh_HattoriHanzo_IdleJ5=2,Fh_SaikaMagoichi_Idle10S3=5}
+M.SMOOTH_PASSES={Fh_DateMasamune_Idle10K=3,Fh_ShimazuYoshihiro_Idle10S2=3,Fh_HondaTadakatsu_Idle10H2=3,Fh_HondaTadakatsu_Idle6H=3,Fh_MaedaToshiie_IdleM=3,Fh_HondaTadakatsu_Idle=3,Fh_SanadaYukimura_Move=3,Fh_SanadaYukimura_Idle=3,Fh_HattoriHanzo_IdleJ5=2,Fh_SaikaMagoichi_Idle10S3=5}
 -- 刃面滾轉的參考沿武器軸以最小旋轉搬運（平行搬運，和檢查器 roll_jitter 同一種量法），依片名（flowhmr_ue_retarget.py
 -- weapon_aim；B 2026-11-29，巡檢：伊達 GunDashKW 衝刺壓成 3.5 倍速，軸一格擺幾十度，投影搬運讓畫面上刃面一格轉 87°，
 -- 滾轉二次差 103；改搬運後 9.5）。名單外的片 retarget 不變。

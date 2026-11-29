@@ -1779,7 +1779,14 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
   - motion 比追蹤檔新，prop track 就會重追，把同樣的後座疊到槍的 heading，並標 `recoil_deg`。
   - 檢查器把那幾格判為 `recoil`（刻意後座，不算失敗），所以 #l 不用另外扣段。
   - 主刀的追蹤不是 gun 類，不會標 `recoil_deg`。上身後挫時刀也跟著動，開槍那幾格的主刀要看逐格結果。
-- GunDashKW：`{78,deg=16}`，capture 第 78 格（2.6 秒，有槍火），在重切版約 0.8 秒。私人試疊：疊在 10 格上，峰值手移動 11.5 cm。
+- GunDashKW：`{74,deg=16}`。原本是 capture 第 78 格（2.6 秒，有槍火），在重切版約 0.8 秒；a02f7b79 依 katana2h 轉達移到第 74 格，對上遊戲 0.66 秒的開火火花。私人試疊：疊在 10 格上，峰值手移動 11.5 cm。
+- **刻意後座格不算進分母**（2026-11-29，巡檢核准，附三個防護；`flowhmr_weapon_check.py`）：
+  - 起因：katana2h formal_g3 的 GunDashKW #l，後座窗落在片尾，第 24、27、30 格判 `recoil`，通過只剩 8/11（77%），整支不過。
+  - 防護 1：只有 bake 套用的後座窗內的格才會是 `recoil`，也就是追蹤檔有 `recoil_deg` 的格。窗外不會出現這個狀態。
+  - 防護 2：窗內和原片的偏差上限是窗內最大後座角加 `--limit`（`RECOIL_PEAK + 10°`），超過照判不過。
+  - 防護 3：分母扣掉 `recoil` 格之後，可判的格至少要剩原本的 2/3，不到就整支不過。
+  - 摘要記 `recoil_excluded`（格數、扣前／扣後、峰值角）。GunDashKW：3 格，11 → 8，峰值 16°，#l 不過 → 過，窗內最大偏差 19.6° < 26°。
+  - 回歸：同一份 diag 新舊檢查器各跑一次，共 17 份結果。每格資料全部相同；`recoil_excluded` 只出現在 GunDashKW。沒有 RECOIL 的片判定不因這項改變。腳本 `target/flowhmr/land/b-placeholder/grun2/gp2/wc/reg_rv2.sh`，比對 `wc/rv2_cmp.txt`。
 - 回歸：名單外的 Critical3A、RunKW2，新舊 clip.lua 各 bake 一次，FBX 逐 key 相同（max_abs_diff 0），baked json 相同。腳本放在 `target/flowhmr/land/b-placeholder/grun2/rc/`。
 
 ### 刃面滾轉的參考沿軸搬運：`ROLL_TRANSPORT`（2026-11-29，巡檢核准，B 實作；伊達 GunDashKW）
@@ -1825,6 +1832,30 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
   - 條件（巡檢）：A 錄實機時，側視裁切要看拳頭確實握在槍柄上，沒有空隙也沒有穿模；看到問題就回頭修。
   - 已知限制：原片端的槍口判斷先不修（巡檢 (b)）。
   - 遊戲端 −0.03 的意義：檢查器量的是手骨原點（手腕）投影到槍軸上的位置。手槍的握把在槍尾下方，手腕本來就落在槍尾稍後，所以 −0.03 不代表手握到槍外面。原片量的是拳頭中心，兩邊的基準點不同。數據看不出 grip 是否偏移，交給 A 的實機側視判斷（巡檢 (c)）；看得出問題才修 grip，只動軸向位置、不改截面。
+- 第三批（輕微）：GunAttackG3F、GunCriticalGF、GunCritical3G6RF 加入名單（bef8a7d8），AIM_UPRIGHT 維持開。
+- **#l「只在某個視角下才對上」的格，有 3D 佐證就不算軟格**（2026-11-29，巡檢選 (a)；`flowhmr_weapon_check.py`）：
+  - 起因：刀模式垂槍片加入 GUN_FOLLOW_ARM 後，九支 KW 片的 #l 角度和深度差都過，只卡在 `pass_view` 軟格超過 1/3。
+  - 背景：`pass_view` 原本是沒有 3D 量測時，代替深度判斷的規則。
+  - 新規則：#l 的 `pass_view` 格同時符合下面三項時不算軟格，記在 `gun_3d.view_pass_frames`：
+    - `gun_3d` 有量到；
+    - 深度差 ≤ `--gun-depth`；
+    - FlowHMR 視角下的角度差 ≤ `--limit`。
+  - 主武器、沒有 `gun_3d` 的片照舊。
+  - 回歸（同上 17 份）：
+    - 主刀片（GunDashKW、GunAttack3GF、IdleK2）摘要完全相同。
+    - 所有片每格資料相同。
+    - #l 只有 `soft_frames`、`unverified_frames`、`gun_3d` 改變。
+- 刀模式垂槍片（2026-11-29，t6 私人試跑，加入 GUN_FOLLOW_ARM，AIM_UPRIGHT 不適用）：
+  - 加入名單的 11 支：IdleK2、Idle10K、Idle6KW2、CastKW3、Attack2KW5、Attack3KW5、Critical2KW、CriticalKW3、DashKW2、DeathKW、RunKW。
+    - 新檢查器下 #l 全過。
+    - 主刀判定不變。
+    - 身體檢查的長度不符（IdleK2、Attack2KW5、Attack3KW5）和 RunKW 右前臂抖動，都是原本就有，和槍向無關。
+  - Idle10K：#l 抖動 4.21°（第 187 格，上限 3°），來源是追蹤在第 190 格附近一格的尖峰。
+    - 修法：`SMOOTH_PASSES` 加 `Fh_DateMasamune_Idle10K=3`。
+    - 試跑十一的結果：抖動 2.88°；主刀 101/101、#l 101/101、身體 101/101，深度差最大 6.2°。
+  - 還沒加入：
+    - AttackKW2：第 6、9 格深度差 −11.7°。遊戲前臂朝鏡頭比 FlowHMR 前臂多約 20°，槍跟的是 FlowHMR 前臂。查因中。
+    - Critical3A：等 katana2h 的 formal。
 - 前臂在俯視下本身偏離骨盆正前方 30～45°，這是 FlowHMR 身體估計的結果，不屬於槍向。先記下，修完槍再決定要不要處理。
 - **驗收說明：背後俯角會放大手腕下壓**（2026-11-29，A jb29、巡檢接受）。
   - A 的背面鏡頭固定俯角 −38°，畫面上看到槍管比前臂偏 20～40°。

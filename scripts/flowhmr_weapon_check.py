@@ -1466,6 +1466,10 @@ def game_view_deg(rec, c=None):
     return math.degrees(math.acos(min(1.0, abs(sum(ax[i] * ray[i] for i in range(3))) / (na * nr))))
 
 
+# The largest kick laid on the track (its RECOIL_CLIP deg at the peak; 0 without one).
+RECOIL_PEAK = max((float(r_.get('recoil_deg') or 0.0) for r_ in (track or []) if isinstance(r_, dict)), default=0.0)
+
+
 def recoil_deg(k):
     # A shot's kick laid on the capture on purpose (styles.RECOIL, 使用者「明確擊發、有後座力」): the track marks those frames.
     ti = round(source_frame30(k))
@@ -1884,7 +1888,9 @@ for k in picks:
     tip_reversed = bool(tip_diff is not None and tip_diff > 90.0 and not tip_uncertain)
     if tip_reversed:
         status = 'fail'
-    if recoil and status in ('fail', 'view_sensitive') and not tip_reversed:
+    # 刻意後座（巡檢 2026-11-29 防護）：只在 bake 套用的後座窗內（追蹤有 recoil_deg 的格），而且離原片不超過窗內最大後座
+    # 角加 10°；超過的照判不過。
+    if recoil and status in ('fail', 'view_sensitive') and not tip_reversed and (d is None or d <= RECOIL_PEAK + a.limit):
         status = 'recoil'
     # 視角下通過 (2026-11-17, katana2h 淺井: a blade pointed near the camera swings 1-57 degrees on screen over +-20): the view
     # FlowHMR saw is the best guess of the video's, so a frame within the limit from it passes, counted apart from the
@@ -3053,9 +3059,20 @@ if GUN_ONE_HAND:
     # 槍照這支片的追蹤，量到 -44° 是融入不是槍向）。
     _j3 = [x_ for x_ in _g3 if not x_['start_blend']]
     _over3 = [x_['clip_frame'] for x_ in _j3 if abs(x_['depth_off_deg']) > a.gun_depth]
+    # 「只在某個視角下才對上」原本是沒有 3D 量測時代替深度判斷的規則（巡檢 2026-11-29 選 (a)）：#l 的這種格，gun_3d 有量到、
+    # 深度差 ≤ --gun-depth、FlowHMR 視角 ≤ --limit，三項都成立就不算軟格。主武器和沒有 gun_3d 的照舊。
+    if a.offhand:
+        _d3 = {x_['clip_frame']: x_ for x_ in _g3}
+        _vp = [r_['clip_frame'] for r_ in rows if r_['status'] == 'pass_view' and r_['clip_frame'] in _d3
+               and abs(_d3[r_['clip_frame']]['depth_off_deg']) <= a.gun_depth
+               and r_.get('diff_deg') is not None and r_['diff_deg'] <= a.limit]
+        if _vp:
+            soft = [f_ for f_ in soft if f_ not in set(_vp)]
+        _g3_view_pass = _vp
     _mx3 = max(_j3, key=lambda x_: abs(x_['depth_off_deg']), default=None)
     _tops = [x_['top_off_deg'] for x_ in _j3 if x_['top_off_deg'] is not None]
     summary['gun_3d'] = {'limit_deg': a.gun_depth, 'frames': _g3, 'over_frames': _over3,
+                         **({'view_pass_frames': _g3_view_pass} if a.offhand else {}),
                          'depth_off_max_deg': None if _mx3 is None else _mx3['depth_off_deg'],
                          'depth_off_max_frame': None if _mx3 is None else _mx3['clip_frame'],
                          'top_off_max_deg': max(_tops) if _tops else None}
@@ -3098,6 +3115,15 @@ if FLOOR and summary.get('weapon_floor_low_cm') is not None and summary['weapon_
     reasons.append(f"地面夾限段武器低於地面 +{FLOOR['blade']:g} cm（最低 {summary['weapon_floor_low_cm']} cm）")
 # Frames with the weapon out of the person's hands are not judged, so the shares count the others.
 _judged = max(1, len(rows) - len(summary['weapon_dropped_frames']) - sum(1 for r in rows if r['status'] == 'weapon_floor'))
+# 刻意後座格也不算進分母（巡檢 2026-11-29，伊達 GunDashKW：後座窗落在片尾，3 格 recoil 讓 #l 只剩 8/11）。扣完可判的格
+# 至少要剩原本的 2/3，不到就整支不過。窗外的 recoil 不存在（status 只在窗內給），窗內偏差超過後座角＋10° 已在上面判不過。
+_rec_n = sum(1 for r in rows if r['status'] == 'recoil')
+if _rec_n:
+    _judged0 = _judged
+    _judged = max(1, _judged - _rec_n)
+    summary['recoil_excluded'] = {'frames': _rec_n, 'judged_before': _judged0, 'judged_after': _judged, 'peak_deg': round(RECOIL_PEAK, 2)}
+    if _judged < (2.0 / 3.0) * _judged0 - 1e-9:
+        reasons.append(f"刻意後座格 {_rec_n} 格扣掉後，可判的格只剩 {_judged}/{_judged0}，不到 2/3")
 if summary['passed'] < a.min_pass * _judged - 1e-9:
     reasons.append(f"通過 {summary['passed']}/{_judged} 未達 {a.min_pass:.0%}")
 if len(soft) > a.soft_max * _judged + 1e-9:
