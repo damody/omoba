@@ -508,6 +508,10 @@ FBX 匯出不是決定性的：同一份動作、同樣參數 bake 兩次，檔�
     - 查法：用 OM_ANIM_TRACE 的 `move` 行（OmUnitActor::TickVisualInterpolation，只加 trace，omfue b0e708e9）逐格記角色位置、權威位置、模型位置和模型落後量（trail_cm，UE cm；1 遊戲單位 = 100 cm）。
     - 原因（A jb50 往左 260、jb51 往左 150）：遊戲的模型（視覺代理）每格往角色位置追 alpha = dt × 12（60 fps 約 0.2）。衝刺每格走 50 單位，模型追不上，落後 94～135 單位。角色停下後模型指數追回：0.40 秒時剩約 2 單位、0.50 秒時約 0.5 單位，收到 5 cm 以內要約 0.58 秒，就是那段滑腳。
     - 做法：`moba_tripo_hero_visuals.lua` 的英雄設定 `forced_motion_mesh_follow=true` → codegen 產生 `bNativeForcedMotionMeshFollow = true`（AOmUnitActor）。forced_motion 狀態期間（ForcedArcKey 非 0；伺服器送來的 forced_motion 和衝刺位移在同一格開始），OnFrameState 和 TickVisualInterpolation 每格把模型直接放在 rest 點（含擊退弧高），不平滑。
+    - 第二版「高速平滑」（巡檢 2026-11-29 選 (a)，B；omfue f62dce45，主 repo 9d7b684c，HBFF hbff_fm2 exit 0）：
+      - 起因：A jb56 伊達被擊退時，硬貼看得到伺服器 tick 的頓點（每 0.5 秒停一格、下一格補兩格），起點也一格跳 696 cm。
+      - 做法：拿掉 OnFrameState 的硬貼。TickVisualInterpolation 在 forced_motion 期間和結束後 `ForcedMotionFollowTailSeconds`（0.2 秒）內，每 1/60 秒往 rest 點追 70%（alpha = 1 − 0.3^(dt × 60)），頓點和起點的落後攤到 2～3 格；之後回到平常的平滑（dt × 12）。結束時間記在 `ForcedMotionFollowUntil`（世界時間）。
+      - 驗收（A 重錄）：近距衝刺 0.40～0.70 秒弓步腳滑移 ≤ 8.3%、模型追上角色 ≤ 3 格；擊退沒有 0.5 秒頓點、起點不跳。
     - 範圍：預設 false，只開伊達。其他英雄、小兵的平滑不動。伊達被擊退時，模型也直接跟著角色（巡檢：可以接受，模型更接近真實位置）。
     - 驗收（A 照 jb50 設定重錄，三點都過 GunDashKW 才放回交付區）：
       1. 0.40～0.70 秒弓步著地腳滑移 ≤ 8.3%。
