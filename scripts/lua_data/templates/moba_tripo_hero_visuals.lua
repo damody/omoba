@@ -44,10 +44,10 @@ return function(ctx)
       -- 跑步倍率跟模型位移：模型最近 3 格位移÷時間÷步速，起跑、穩定跑、停步追趕同一套；下限 0、上限 2.5，倍率 >0.3 時每格最多 ±15%。
       -- 取代 actor 的 0.5 秒地面速度：起跑時模型還在加速、倍率卻已跟上 actor，第一步著地腳滑約 13%（巡檢 2026-11-29，A jb85）。
       move_rate_from_mesh=true,
-      -- 停步融入 0.3 秒：模型追趕改用跑步踏過去之後，剩下的是跑步和 idle 兩個姿勢的腳位差（約 0.37 個腳長），融入拉長只讓每格變小
-      -- （0.2 秒那次越拉越遠是因為追趕也在融入裡，已撤回；巡檢 2026-11-29）。0.15 秒時 A jb83～86 融入段著地腳每格峰值最大 14.6%，
-      -- 照比例拉到 0.3 秒（上限），估計約 7.3%（巡檢 2026-11-29）。
-      move_stop_blend_seconds=0.3},
+      -- 停步融入 0.25 秒：模型追趕改用跑步踏過去之後，剩下的是跑步和 idle 兩個姿勢的腳位差（約 0.37 個腳長），融入拉長只讓每格變小
+      -- （0.2 秒那次越拉越遠是因為追趕也在融入裡，已撤回；巡檢 2026-11-29）。0.15 秒時 A jb85 停步（轉 IdleK2）融入段著地腳每格峰值
+      -- 12.4%，照比例拉到 0.25 秒，估計約 7.4%（巡檢 2026-11-29）。
+      move_stop_blend_seconds=0.25},
     -- 2026-11-15 特效驗收：attack_2、critical_2、critical_3 在開槍前後轉身、槍朝後方，不再輪流（伊達的持槍組同樣拿掉）；
     -- R 三段的舉槍吶喊槍朝後，改播持槍待機；狙擊模式的待機是跪姿瞄準循環（aim_idle），兩槍之間不再站起來。
     saika_magoichi={idle='Fh_SaikaMagoichi_Idle',idle_2='Fh_SaikaMagoichi_Idle',idle_3='Fh_SaikaMagoichi_Idle10S3',move='Jog_Fwd_Loop',hit='Fh_SaikaMagoichi_Hit',cast='Fh_SaikaMagoichi_Cast',
@@ -227,12 +227,13 @@ return function(ctx)
   -- 使用者 2026-11-25（巡檢轉達）「武器大小要對齊原片」: the seven heroes in scope are drawn at their source videos' length
   -- (whole length / head height, the median of their clips' weapon checks; B-weapon-size-7.md), along the axis only:
   -- 本多 1.54, 真田 1.49, 雜賀 0.46 head heights; 玉子's 0.67 is the motion's length, so she has no entry.
-  -- 伊達's left-hand flintlock (the gun set, worn all the time): 0.185 head heights in its source clips against the motion's
-  -- 0.367, so 0.16 against length 0.32 (katana2h 17 clips' #l checks, 巡檢 2026-11-28; the section stays the motion's).
+  -- 伊達's left-hand flintlock (the gun set, worn all the time): 0.234 body heights butt to muzzle in its source clips
+  -- (GunIdleG2F side-on frames; 巡檢 2026-11-29 §2.6 calibration, B-date-weapon-calibration.md). It was 0.16 (katana2h's #l
+  -- checks, 0.185 head heights, measure the tracked barrel line only, without the butt that hangs back from it).
   -- The katanas' source length is the painted blade only (the black hilt is not in the mask): their hilt stays the
   -- motion's and the blade alone is scaled to the source's (伊達 k 0.981, 佐佐木 1.33, 淺井 1.33; make_blade7.py, 巡檢 2026-11-25; 淺井 checked on its Attack).
   local drawn_length={inahime=1.13,saika_magoichi=0.40,honda_tadakatsu=1.19,maeda_keiji=2.2,sanada_yukimura=1.28,
-    maeda_toshiie=1.7,asai_nagamasa=0.51,date_masamune=0.45,['date_masamune:gun']=0.16,sasaki_kojiro=0.50,tokugawa_ieyasu=0.95,yamagata_masakage=0.95,
+    maeda_toshiie=1.7,asai_nagamasa=0.51,date_masamune=0.45,['date_masamune:gun']=0.234,sasaki_kojiro=0.50,tokugawa_ieyasu=0.95,yamagata_masakage=0.95,
     uesugi_kenshin=0.95,murakami_yoshikiyo=1.1,okuma_tomohide=1.1,kojima_sadaoki=1.1,shimazu_yoshihiro=1.25}
   -- An axe keeps its head (巡檢 2026-11-23): its head is in the section, and only its X lengthened would flatten it into a
   -- halberd. Its drawn mesh is weapon_axe_<hero> (target/flowhmr/land/axe-mesh/make_axe.py: the haft's plain part
@@ -240,11 +241,21 @@ return function(ctx)
   -- as the katanas; changing an axe's number needs that mesh rebuilt.
   local axe_head_kept={murakami_yoshikiyo=true,okuma_tomohide=true,kojima_sadaoki=true,shimazu_yoshihiro=true}
   local katana_hilt_kept={asai_nagamasa=true,date_masamune=true,sasaki_kojiro=true,tokugawa_ieyasu=true,yamagata_masakage=true,uesugi_kenshin=true}
+  -- The drawn section (the mesh's Y and Z scale) where it is calibrated against the source, per hero (a set is hero:set);
+  -- a hero not listed keeps the motion's length as its section, as before (使用者 2026-11-29「武器的長寬高要先校正才對」,
+  -- weapon-in-mocap.md 2.6). Measured on side-on, upright source frames against the body's height (head top to soles; the
+  -- game's body is 100 units), widths by area over length: 伊達's blade 0.0158 and hilt 0.0188 wide in the source against
+  -- 0.0177 / 0.0241 drawn, so Z x0.84 and Y x0.90 (the hilt round); the flintlock's barrel 0.022 and height 0.106 against
+  -- 0.051 / 0.217, so 0.14 (巡檢 2026-11-29: at most 0.17 if the left fist shows a gap on the thinner grip). The motion's
+  -- length, the grip along the axis and the retarget stay as they were.
+  local drawn_section={date_masamune={y=0.414,z=0.386},['date_masamune:gun']={y=0.14,z=0.14}}
   -- The weapon as drawn: the mesh asset, its scale, and the drawn copy of the row for grip_transform (length_x: the drawn
   -- length along the weapon's X; length stays the motion's, the section's).
   local function drawn(key,w)
     local shown=setmetatable({},{__index=w})
     local mesh=w.mesh
+    -- drawn_section: the hero's own calibration (not a drawn_as donor's).
+    if drawn_section[key]then shown.section_y=drawn_section[key].y;shown.section_z=drawn_section[key].z end
     -- drawn_as: another hero's drawn mesh, shared as is (its row's length and grip, so the same mesh fits the fist).
     if w.drawn_as then key=w.drawn_as end
     if katana_hilt_kept[key]and w.mesh=='weapon_katana'then mesh='weapon_katana_'..key
@@ -252,9 +263,10 @@ return function(ctx)
     elseif drawn_length[key]then shown.length_x=drawn_length[key]end
     return '/Game/Omoba/Structures/TripoStaticV1/'..mesh..'/'..mesh..'.'..mesh,shown,mesh~=w.mesh
   end
-  -- The attachment's scale: one number, or per mesh axis where the drawn length differs from the section.
+  -- The attachment's scale: one number, or per mesh axis where the drawn length or section (drawn_section) differs.
   local function scale_of(shown,t)
-    if shown.length_x and shown.length_x~=shown.length then t.scale_xyz={shown.length_x,shown.length,shown.length}
+    local sx,sy,sz=shown.length_x or shown.length,shown.section_y or shown.length,shown.section_z or shown.length
+    if sx~=shown.length or sy~=shown.length or sz~=shown.length then t.scale_xyz={sx,sy,sz}
     else t.scale=shown.length end
     return t
   end
@@ -262,9 +274,10 @@ return function(ctx)
   -- or -Z (hand_l). The weapon's X axis runs through the fist (pitch +-90) and its grip point sits in the palm.
   local palm={0,-7,0}
   local function grip_transform(w)
-    -- sx along the weapon's X (the grip's offset), s across it (center_z).
-    local s,gx=w.length,w.grip*100
-    local sx=w.length_x or s
+    -- sx along the weapon's X (the grip's offset), s across it (center_z, along the mesh's Z: the drawn Z section where
+    -- drawn_section sets one, so the grip point's centre stays in the palm).
+    local s,gx=w.section_z or w.length,w.grip*100
+    local sx=w.length_x or w.length
     -- Along the fingers (-Y): yaw -90 maps the weapon's X onto -Y; the grip point lands in the palm.
     -- hand_l: its bar axis is the right's reversed, so the weapon turns over about its length (濃姬's weapon_l).
     if w.along=='fingers'then
