@@ -10,7 +10,8 @@
 # 判定（照有武器片的身體規則）：融入段以後，連續兩個檢查格身體不符，整支不過；不另訂通過比例。
 # 抖動：遊戲兩條前臂方向的二次差與來回擺動，門檻和武器軸向一樣（Idle／Move 片 3°、10%；其他片只判來回擺動 15%）。
 # 接縫：Idle／Move 片（--one-shot 除外）最後一格回第一格，前臂一格轉角比平常多出 3° 以上不過。
-# 秒數：照片名判（Idle6→6 秒、Idle10→10 秒、其他 Idle／Walk／Run→4 秒、Attack→1.2 秒、Critical→約 2.03 秒），差 5% 以上不過；
+# 秒數：照片名判（Idle6→6 秒、Idle10→10 秒、其他 Idle／Walk／Run→4 秒），差 5% 以上不過；Attack／Critical／Cast（含 Gun 前綴）是
+#       使用者規格「≤2 秒」，只設上限，超過 2 秒 5% 以上不過（巡檢 2026-11-29，取代舊的 Attack 1.2 秒、Critical 2.03 秒）；
 #       其他片名或 --seconds 0 只記錄。
 #
 #   python -I scripts/flowhmr_body_check.py --name Fh_KashinKoji_Idle6X --hero kashin_koji --out <dir>
@@ -588,10 +589,14 @@ if a.seconds is not None:
 else:
     _short = re.sub(r'^Fh_[A-Za-z0-9]+?_', '', a.name)
     _want = (6.0 if re.match(r'Idle6', _short) else 10.0 if re.match(r'Idle10', _short) else 4.0 if re.match(r'(Idle|Walk|Run|Move)', _short)
-             else 1.2 if re.match(r'Attack', _short) else 2.03 if re.match(r'Critical', _short) else None)
-length = {'seconds': round(float(_sec), 3), 'expected': _want}
+             else None)
+# Attack／Critical／Cast：使用者規格 ≤2 秒（巡檢 2026-11-29），只設上限。
+_most = (2.0 if a.seconds is None and re.match(r'(Gun)?(Attack|Critical|Cast)', re.sub(r'^Fh_[A-Za-z0-9]+?_', '', a.name)) else None)
+length = {'seconds': round(float(_sec), 3), 'expected': _want, **({'at_most': _most} if _most else {})}
 if _want and abs(_sec - _want) > 0.05 * _want:
     reasons.append(f"秒數 {_sec:.2f} s，規格 {_want:g} s（差超過 5%）")
+if _most and _sec > _most * 1.05:
+    reasons.append(f"秒數 {_sec:.2f} s，規格 ≤{_most:g} s（超過 5%）")
 
 if SKIP:
     manual.append(f"第 {a.skip_frames} 格是融入英雄 idle 的混合段，不判（巡檢 2026-11-23）：目視確認開頭、結尾順接 idle")

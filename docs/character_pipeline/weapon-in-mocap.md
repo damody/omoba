@@ -2159,3 +2159,17 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
   - turn 行是元件朝向一格內轉超過 20°（comp = actor − 90），代表 actor 自己轉身，例如施法目標在身後。face 行的 shown 以 FaceTurnDegreesPerSecond 1080°/s（60fps 每格 18°）追向 actor 朝向，lag 是還差多少。大角度轉身時身體會有一瞬間正對鏡頭，巡檢 11-28 判定是遊戲機制、可接受，1080°/s 不動。
   - clip_hips 和 shown_hips 在 lag 不為 0 的格子不能用：讀到的骨架混進了上一格的 lag，約等於 lag(n−1) 加上片子自己的髖角。淺井 cast 那局 clip_hips 從 1.0 跳到 157.9，扣掉上一格 lag 後只是平順地從 +1 融入到 −20。要看片子本身的髖，用 game dump 或 HBFF rows。
   - 片子真正的起手問題要用 HBFF rows 的起播格髖、肩對 idle 判斷：淺井舊 Cast 起播 0.18 秒那格差 27.5°，用 FACE_RAMP_START {start=-0.5, from=0} 修（styles a3ec2879）。
+
+## 伊達 GunCritical2GF 命中格轉正（巡檢 2026-11-29 選 (a)，B）
+
+- 起因：總體檢 body 判命中格（gun_critical_2 contact 1.1 秒）出手方向偏 18.4°，HBFF 上限 16°。
+- 查法：retime 關鍵格沒問題，impact 0.9 秒（第 27 格）對到原片第 17.5 格，這格出手方向 13.4°。偏差來自出手後身體繼續轉：肩線從 −18.8° 轉到 −10.2°，出手方向跟著 13.4 → 18.4（命中格）→ 20.7°。原本的 bake 沒有任何轉向設定。
+- 做法：比照 Critical3A，整支照命中格轉正，起手用 face-ramp 接 GunIdleG2F。不改程式，只改 bake 參數。原 formal 參數從共用 bake 還原，重 bake 和共用 FBX 逐 key 相同：
+  - 原參數：`--root-motion inplace --hand r --trim --ground --retime 2.0:0.9 --retime-key 17.5 --start-pose GunIdleG2F.npz@42 --smooth 1.0`
+  - 新增：`--face-frame 24 --face-strike l --face-ramp-start -0.5 --face-ramp-end contact --face-ramp-from 0.35`
+  - bake log：face strike 整支轉 −18°；起手 ramp 在第 10～30 格轉 19°，峰值 42°/s，每格約 1.4°。
+- 結果（私人試跑 `grun2/gp2/run33.sh`，bake → retarget → diag → HEAD 檢查器）：
+  - 出手方向：第 0 格 6.0°、出手格（27）−4.4°、命中格（33）−0.6°、片尾（60）4.0°。巡檢門檻：命中格 ≤5°，出手格和片尾 ≤10°，全過。起手融入段髖部每格轉向都在 2° 以內（門檻 4°）。
+  - 主刀 21/21（最大 4.5°）。#l 21/21（最大 7.4°，原本 7.3°）。gf3d 副手槍對前臂 vs 原片：中位 +2.5°、最大 4.7°（原本 4.6°）。body 21/21，clip 過。
+  - 左手槍和前臂的關係沒有變差。
+- 驗收：A 用 −135 側視加正面各錄一次。
