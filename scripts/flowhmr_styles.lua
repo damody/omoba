@@ -404,6 +404,9 @@ M.REACH_ON={Fh_MaedaToshiie_IdleM=true,Fh_MaedaToshiie_Idle6M=true,Fh_MaedaToshi
 -- 本多 Idle swayed back and forth 9 frames (14%, limit 10%) -> 1; 真田 Move jerk 3.31 -> 1.89 and 18% -> 7%; 真田 Idle's
 -- loop seam 3.68 -> 2.84 degrees (median step 0.08). Weapon per frame unchanged on all three.
 M.SMOOTH_PASSES={Fh_DateMasamune_Idle10K=3,Fh_ShimazuYoshihiro_Idle10S2=3,Fh_HondaTadakatsu_Idle10H2=3,Fh_HondaTadakatsu_Idle6H=3,Fh_MaedaToshiie_IdleM=3,Fh_HondaTadakatsu_Idle=3,Fh_SanadaYukimura_Move=3,Fh_SanadaYukimura_Idle=3,Fh_HattoriHanzo_IdleJ5=2,Fh_SaikaMagoichi_Idle10S3=5}
+-- 迴圈接縫平滑，依「片名」（主武器）或「片名#手」（副手），值是接縫兩側各幾格（true＝8）（flowhmr_ue_retarget.py weapon_aim seam_smooth；
+-- B 2026-11-29，巡檢：伊達 RunKW 主刀接縫一格轉 6.37°（平常 1.11°），Idle10K 5.35°（平常 0.13°））。名單外的片 retarget 不變。
+M.SEAM_SMOOTH={Fh_DateMasamune_RunKW=8,Fh_DateMasamune_Idle10K=8}
 -- 刃面滾轉的參考沿武器軸以最小旋轉搬運（平行搬運，和檢查器 roll_jitter 同一種量法），依片名（flowhmr_ue_retarget.py
 -- weapon_aim；B 2026-11-29，巡檢：伊達 GunDashKW 衝刺壓成 3.5 倍速，軸一格擺幾十度，投影搬運讓畫面上刃面一格轉 87°，
 -- 滾轉二次差 103；改搬運後 9.5）。名單外的片 retarget 不變。
@@ -468,7 +471,7 @@ M.TREADMILL_LOCK={Fh_DateMasamune_GunRunKW2=10,Fh_DateMasamune_RunKW=10}
 M.GUN_DEPTH_GAME_ARM={['Fh_DateMasamune_AttackKW2#l']=true}
 -- 收腳段（bake --settle）改成兩步踏步，依片名，值是抬腳高度（library cm，true＝12）（flowhmr_to_library.py --settle-step；
 -- B 2026-11-29，巡檢選 (b)：伊達 GunDashKW 從弓步收回時兩腳貼地滑 19～23 cm）。名單外的片 bake 不變。
-M.SETTLE_STEP={Fh_DateMasamune_GunDashKW=12}
+M.SETTLE_STEP={Fh_DateMasamune_GunDashKW=24}
 -- The weapon kept above the floor over a span of the output clip, by clip: {from=seconds,to=seconds,hand=cm,blade=cm[,side='r']}
 -- (B 2026-11-29, 巡檢: 伊達 DeathKW lying with the sword hand and the blade under the floor). hand: the weapon hand bone at
 -- least that many library cm above the floor, the whole arm turned up at the shoulder (flowhmr_to_library.py --hand-floor);
@@ -553,7 +556,7 @@ M.RECOIL={saika_magoichi={attack={99,deg=26},attack_3={61,deg=16},aim_attack={66
   stage_volley={52,74,97,deg=16}}}
 -- 同樣的後座，依片名（flowhmr_clip.lua bake 直接疊在 motion 上；B 2026-11-29，巡檢：伊達 GunDashKW 開槍後座小，抄雜賀
 -- attack_3 的 16°）。格號是 capture（30 fps npz）的格，retime／first 之前。
-M.RECOIL_CLIP={Fh_DateMasamune_GunDashKW={74,deg=16}}
+M.RECOIL_CLIP={Fh_DateMasamune_GunDashKW={67,deg=16}}
 
 -- A status's own attacks (a slot set: the overlay plays <set>_idle, <set>_attack, <set>_critical, AOmAnimatedUnitActor
 -- SelectNativeAnimationSlot). base names the slot whose prompt, timing and facing they follow; motion replaces its blow.

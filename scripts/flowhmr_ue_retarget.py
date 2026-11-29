@@ -1945,6 +1945,48 @@ def weapon_aim(anim, spec, aim, key='weapon_aim', floor_specs=None):
     # from the grip along its length) at least CM above the floor (component z 0). The axis keeps its heading and only its
     # rise changes, by the least that does it; the bake already lifted the hand (--hand-floor). Where the grip itself is too
     # low for any direction the axis goes level. The torso coordinates the game reads follow.
+    # The loop seam spread (styles.SEAM_SMOOTH -> plan seam_smooth {weapon_aim=N, weapon_aim_2=N}; B 2026-11-29, 巡檢: 伊達 RunKW's
+    # blade turned 6.37 degrees from the last key to the first against 1.11 a key, Idle10K 5.35 against 0.13): the turn G from
+    # the last key's axis to the first's is split in half, the last N keys turned toward the first by up to half of it and the
+    # first N back toward the last by up to the other half, both eased in (smoothstep), so the two ends meet. The torso
+    # coordinates the game reads follow. Off by default.
+    sk_ = int(((plan.get('seam_smooth') or {}).get(key)) or 0)
+    if sk_ > 0 and len(rows) > 2 * sk_ + 2:
+        nr_ = len(rows)
+        a_, b_ = rows[-1]['want'], rows[0]['want']
+        gap_ = math.degrees(math.acos(max(-1.0, min(1.0, v_dot(v_norm(a_), v_norm(b_))))))
+        ax_ = v_cross(a_, b_)
+        if gap_ > 1e-3 and v_len(ax_) > 1e-9:
+            ss_ = lambda x_: x_ * x_ * (3.0 - 2.0 * x_)
+            for i_ in list(range(nr_ - sk_, nr_)) + list(range(sk_)):
+                w_ = 0.5 * ss_((i_ - (nr_ - 1 - sk_)) / sk_) if i_ >= nr_ - sk_ else -0.5 * ss_((sk_ - i_) / sk_)
+                v_ = v_norm(q_rot(q_axis(ax_, math.radians(gap_ * w_)), rows[i_]['want']))
+                rows[i_]['want'] = v_
+                rows[i_]['torso'] = [round(v_dot(v_, c_), 5) for c_ in rows[i_]['frame']]
+        after_ = math.degrees(math.acos(max(-1.0, min(1.0, v_dot(v_norm(rows[-1]['want']), v_norm(rows[0]['want']))))))
+        result.setdefault('seam_smooth', {})[key] = {'keys': sk_, 'gap_deg': round(gap_, 2), 'after_deg': round(after_, 2)}
+    # A gun's shot kick in 3D (styles.RECOIL_CLIP -> the aim's recoil, degrees per row from flowhmr_prop_track.py recoil_deg;
+    # B 2026-11-29, 巡檢: 伊達 GunDashKW's 16-degree kick laid on the picture's heading came out 2.5 degrees in 3D): per key
+    # the axis turned about the torso's right by that many degrees, the way that lifts the muzzle. The hand bone follows the
+    # barrel below, so the fist stays on the grip. The torso coordinates the game reads follow. Off for any clip not listed.
+    if aim.get('recoil'):
+        rc_ = aim['recoil']
+        nrc_ = len(rc_)
+        peak_ = []
+        for i_, r_ in enumerate(rows):
+            d_ = float(rc_[min(nrc_ - 1, int(round(i_ * (nrc_ - 1) / max(1, len(rows) - 1))))])
+            if abs(d_) < 1e-6:
+                continue
+            rt_, ut_, ft_ = r_['frame']
+            w0_ = r_['want']
+            # The sign that raises the muzzle: a small test turn about the right axis must add to the up component.
+            sg_ = 1.0 if v_dot(q_rot(q_axis(rt_, math.radians(1.0)), w0_), ut_) >= v_dot(w0_, ut_) else -1.0
+            w_ = v_norm(q_rot(q_axis(rt_, sg_ * math.radians(d_)), w0_))
+            r_['want'] = w_
+            r_['torso'] = [round(v_dot(w_, c_), 5) for c_ in r_['frame']]
+            peak_.append((round(math.degrees(math.acos(max(-1.0, min(1.0, v_dot(w0_, w_))))), 2), i_))
+        result.setdefault('recoil_3d', {})[key] = {'keys': len(peak_), 'max_turn_deg': max(peak_)[0] if peak_ else 0.0,
+                                                   'max_key': max(peak_)[1] if peak_ else None}
     # The second weapon toward or away from the camera as the game's forearm (styles.GUN_DEPTH_GAME_ARM -> the aim's view,
     # flowhmr_prop_track.py --emit-view; B 2026-11-29, 巡檢: 伊達 AttackKW2's game forearm reached 20 degrees further toward
     # the camera than FlowHMR's, which GUN_FOLLOW_ARM leaned the gun by, 11.7 degrees off): per key the axis keeps its

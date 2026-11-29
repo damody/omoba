@@ -628,6 +628,9 @@ local function prop_aim(name,report,weapon,suffix)
   -- 伊達 AttackKW2's forearm in the game reached 20 degrees further toward the camera than FlowHMR's): the retarget leans
   -- the gun as the game's forearm does (flowhmr_ue_retarget.py weapon_aim gun_depth_game_arm).
   local view_arm=kind=='gun'and(require('flowhmr_styles').GUN_DEPTH_GAME_ARM or{})[key]==true
+  -- A gun's shot kick per row handed on for the clips listed (styles.RECOIL_CLIP; B 2026-11-29, 巡檢: 伊達 GunDashKW's
+  -- 16-degree kick on the picture's heading came out 2.5 degrees in 3D): retarget weapon_aim turns the barrel by it.
+  local recoil_3d=kind=='gun'and(require('flowhmr_styles').RECOIL_CLIP or{})[name]~=nil
   -- A painted bow's chord from its whole paint for the clips listed (styles.BOW_PAINT_CHORD, 稻姬 IdleB2 2026-11-24).
   local paint_chord=kind=='bow'and(require('flowhmr_styles').BOW_PAINT_CHORD or{})[name]==true
   -- A painted bow's chord from its two tips where both show for the clips listed (styles.BOW_TIP_PAINT, 稻姬 CritDownB 2026-11-24).
@@ -702,6 +705,7 @@ local function prop_aim(name,report,weapon,suffix)
   -- A blade's axis and edge in the level heading frame too (flowhmr_prop_track.py heading; flowhmr_ue_retarget.py weapon_aim).
   local heading,face_heading,all_heading={},{},true
   local view,all_view={},true
+  local recoil,any_recoil={},false
   for k=0,report.frames-1 do
     local src=speed and speed.source_frames[k+1]or(report.first+k)
     local i0=math.max(0,math.min(track.frames-1,math.floor(src)))
@@ -753,12 +757,17 @@ local function prop_aim(name,report,weapon,suffix)
       view[#view+1]=vv
       if not vv then all_view=false end
     end
+    if recoil_3d then
+      local r_=(1-w)*(tonumber(a.recoil_deg)or 0)+w*(tonumber(c.recoil_deg)or 0)
+      recoil[#recoil+1]=r_
+      if math.abs(r_)>1e-6 then any_recoil=true end
+    end
   end
   local any_face=false;for _,f in ipairs(face)do if f then any_face=true end end
   print(('flowhmr prop track: %s %s (%s hand in the video%s), in %d/%d capture frames'):format(name,kind,hand,mirror and', mirrored'or'',track.found,track.frames))
   return {torso=torso,conf=conf,kind=kind,how=how,face=any_face and face or nil,mirror=mirror or nil,face_from_hand=face_from_hand or nil,
     heading=all_heading and #heading>0 and heading or nil,face_heading=all_heading and any_face and face_heading or nil,
-    view=view_arm and all_view and #view>0 and view or nil}
+    view=view_arm and all_view and #view>0 and view or nil,recoil=recoil_3d and any_recoil and recoil or nil}
 end
 
 -- A weapon hero's run (巡檢 2026-11-17): the library run with the weapon arm held from the hero's own walk (Fh_*_Move), the
@@ -888,6 +897,16 @@ function steps.retarget(name)
   if plan.weapon and(styles_.REACH_ON or{})[name]then plan.two_hand_reach_match=true end
   -- Clips whose weapon axis is smoothed more than once (styles.SMOOTH_PASSES; flowhmr_ue_retarget.py smooth_dirs).
   if plan.weapon and(styles_.SMOOTH_PASSES or{})[name]then plan.smooth_passes=styles_.SMOOTH_PASSES[name]end
+  -- The loop seam spread over the keys each side of it (styles.SEAM_SMOOTH, by <clip> for the main weapon and <clip>#<hand> for
+  -- the second, true or the keys each side, default 8; flowhmr_ue_retarget.py weapon_aim seam_smooth; B 2026-11-29, 巡檢:
+  -- 伊達 RunKW's blade turned 6.37 degrees at the seam against 1.11 a frame, Idle10K 5.35 against 0.13). Off for any clip not listed.
+  do local ss_=styles_.SEAM_SMOOTH or{}
+    local k2_=plan.weapon2 and(name..'#'..plan.weapon2.bone:sub(-1))or nil
+    local n_=function(v_)return type(v_)=='number'and v_ or 8 end
+    if(plan.weapon and ss_[name])or(k2_ and ss_[k2_])then
+      plan.seam_smooth={weapon_aim=plan.weapon and ss_[name]and n_(ss_[name])or nil,weapon_aim_2=k2_ and ss_[k2_]and n_(ss_[k2_])or nil}
+    end
+  end
   -- Clips whose edge roll reference is carried along the weapon axis by the least rotation (styles.ROLL_TRANSPORT;
   -- flowhmr_ue_retarget.py weapon_aim, B 2026-11-29, 巡檢): off for any clip not listed.
   if plan.weapon and(styles_.ROLL_TRANSPORT or{})[name]then plan.roll_transport=true end

@@ -1772,6 +1772,14 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
 - 腳本與輸出放在 `target/flowhmr/land/b-placeholder/wfloor/`：`run1.sh`、`run2.sh`、`reg.sh`、`regc.sh`。`f1`～`f5` 是五次試跑，第一次回歸移到 `old_reg/`；`f5/drawn/` 是用遊戲尺寸武器拍的 diag。
 
 ### 依片名加開槍後座：`RECOIL_CLIP`（2026-11-29，巡檢核准，B 實作；伊達 GunDashKW）
+- **2026-11-29 更新**：GunDashKW 改 `{67,deg=16}`。capture 67 開槍，峰值 69，對齊實機火花（片段約 0.5 s）；搭配 katana2h formal bake `--settle 12`，以及收腳踏步 `SETTLE_STEP` 抬腳 24（腳離地 13～19 cm，原本滑步）。
+- **3D 後座**（2026-11-29，巡檢核准；`flowhmr_clip.lua` prop_aim、`flowhmr_ue_retarget.py` weapon_aim）：
+  - 起因：後座原本只疊在追蹤的畫面 heading 上，換到 3D 只剩 2.5°，實機畫面 1～2°，看不出來。
+  - 做法：名單內（`RECOIL_CLIP`）的 gun 類 prop track，把每列 `recoil_deg` 內插到 aim 的 `recoil`。retarget 每格把槍軸繞軀幹右軸轉這麼多度，方向取讓槍口往上的那一邊。手骨照槍軸轉，所以手腕跟著槍一起翻，拳頭留在槍柄上；glove mismatch 照判（≤0.2）。軀幹座標跟著改，結果 json 記 `recoil_3d`（`keys`、`max_turn_deg`、`max_key`）。名單外的片 aim 沒有 `recoil`，retarget 不變（雜賀走 hero_set 的 `RECOIL`，也不受影響）。
+  - deg 維持 16。
+  - 結果（試跑 15，私人 retarget＋diag）：key 15 轉 15.3°，槍仰角 4.4 → 19.4°。實機 spotlight 角度（左側、俯角 −38）畫面上 13.2°，側視 17.2°，達到 ≥10° 的目標。回落段（第 19～24 格）−1～−3°。主刀 11/11，body 過；#l recoil 格 15、21、24（分母 11 → 8），收腳段 27、30 `settle_check`，整支過。
+  - 實機驗收：A 用 −135 站法側視錄 GunDashKW，看後座 ≥10°、拳頭和槍一起轉。
+  - 回歸：見 `SEAM_SMOOTH` 一節的合併回歸（名單外 4 支 retarget 相同，含雜賀有 recoil 的 Attack3）。
 - 起因：GunDashKW 的開槍後座太小，被巡檢列為已知限制；巡檢同意改成抄雜賀 attack_3 的 16°。
 - 舊的 `styles.RECOIL` 依「英雄、槽」查表，只有 `flowhmr_hero_set.lua` 會讀。直接跑 `flowhmr_clip.lua` 的片（katana2h 的流程）查不到，所以另開依片名的名單。
 - 格式：`M.RECOIL_CLIP={<片名>={capture 格號...,deg=度數}}`，格號是 30 fps npz 的 capture 格，在 --first／retime 之前；retime 之後仍然對得上，因為後座是疊在 motion 上。
@@ -1888,7 +1896,7 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
   - 原因：槍比前臂低 10～16°，這是原片本來就有的手腕下壓，畫面平面已經對過原片。在槍朝鏡頭遠方指的斜俯視角下，這個仰角差會被放大成畫面上的偏擺。
   - 圖：`target/fxgen/ij_sheets/date_B_gun_top_offline.jpg`，腳本 `grun2/gp2/top_sheet.py`。
   - 實機驗收槍向以側視和正上方為準，背後斜俯視只看有沒有明顯翻轉或甩動。
-  - **jb33 背後俯角下左手槍上翹：查因中，未結案**（2026-11-29，A jb33 GunAttack3GF、GunCritical2GF，katana2h 轉，巡檢）：
+  - **jb33 背後俯角下左手槍上翹：已結案，實機 3D 和 diag 相同，不改 C++**（2026-11-29，A jb33 GunAttack3GF、GunCritical2GF，katana2h 轉，巡檢；jb38 trace 結案）：
     - 現象：jb33 第 298～301、594～596 格，左手槍看起來豎起來，和手臂差約 40°。
     - 查過的項目：
       - 實機資產和 diag 相同（lhcmp 最大 0.013°）。
@@ -1898,13 +1906,20 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
       - 相機 yaw 掃一整圈，diag 畫面上槍對前臂 ≤13°。
     - 實機相機換到 diag 世界：遊戲 RTS 相機 yaw 0、演員 yaw −90；diag 角色朝 +X，所以實機相機是 diag 世界 yaw 90、俯角 −38（從角色左側往下看）。第一版對照圖用 yaw 120 是估錯的，已重畫。
     - 同角度比對：離線的槍朝左上 25～30°、順著前臂 8～10°；jb33 實機約朝左上 55～60°、前臂接近水平，仍差約 30°。diag 沒有重現遊戲畫面，「俯角錯覺」不成立（巡檢）。
-    - 下一步（提案，等巡檢）：OmFistGrip.cpp 在 OM_ANIM_TRACE 開啟時，印 lowerarm_l、hand_l 的元件旋轉和 weapon_l 的世界旋轉，再錄一段逐格和 diag 比。
-    - 判讀提醒：槍向要拿槍和前臂比，不是和上臂或整條手臂的線比；有疑問時，把 diag 投影到實機相機的角度比對。
+    - trace（巡檢核准只加 trace）：OmFistGrip.cpp 在 OM_ANIM_TRACE 開啟、換片後 1.2 秒內，印伊達 lowerarm_l、hand_l 處理前後的元件旋轉和 weapon_l 的世界旋轉與 X 軸（log 找「OM_ANIM_TRACE hand_l」；omfue 3a6d1617，主 repo 78d8a028，玉子 land、build-only、HBFF hbff_fgtrace_1129-1153 exit 0）。關閉時不做任何事，保留。
+    - jb38 結果（A，jb33 站法，GunAttack3GF 起手 9 次、GunCritical2GF 3 次；解析 `grun2/gp2/trace/tr38.py` → `tr38.json`）：
+      - GunAttack3GF 融入結束後（片段 0.2 s 起）：實機槍對前臂 11.1～11.4°、槍仰角 −2.2～−2.6°、前臂仰角 8.6～8.9°；offline diag（formal_g1b）第 6～10 格 11.1～11.5°、−2.2～−2.6°、8.6～8.9°。水平方向槍和前臂差 0.6～1.7°，兩邊也相同。
+      - FistGrip 處理前後左前臂、左手完全相同（0.0°）。
+      - 起手 0～0.2 s 是前一招的手腕在融入：槍對前臂 20°（接 GunRunKW2）或 12.7°（接 GunAttack2G3F）收斂到 11°。
+      - GunCritical2GF：槍對前臂 11～16°，槍仰角 +4 → −3°，沒有上翹。A jb37 側視（actor_yaw −135）目視也順著前臂、接近水平。
+      - 結論（巡檢）：實機和 diag 在 3D 對得上；先前「同角度投影仍差 30°」是投影工具的相機設定和遊戲不一致，不是槍翹。
+    - **規則（巡檢 2026-11-29）**：之後拿 diag 和實機比槍向，以 trace 的 3D 數字為準（槍對前臂夾角、仰角、水平方向），投影圖只當參考。要畫實機視角的投影時，spotlight 相機參數（位置、yaw、pitch、FOV）要從 trace／錄影紀錄讀，不要用估的。
+    - 判讀提醒：槍向要拿槍和前臂比，不是和上臂或整條手臂的線比；有疑問時看 trace 的 3D 數字（見上面的規則），投影比對只當參考。
     - 正左側 −10° 離線側視（相機在演員正左側，正交投影）：
       - GunAttack3GF 起手第 0～12 格，槍對前臂 13.7～14.9°；原片同一格 6～10°。
       - GunCritical2GF 起手第 0～12 格，槍對前臂 16.2～17.8°；原片同一格 15.5～16.4°。
       - jb33 同一刻的離線：實機相機角度 8.5～10°，側視 14～15°。
-      - 離線側視兩支都是槍比前臂低（手腕往下壓）。GunCritical2GF 和原片差 1～2°；GunAttack3GF 比原片多壓約 5°，之後再處理（巡檢）。這些都是 diag 的結果，實機要等上面的 trace。
+      - 離線側視兩支都是槍比前臂低（手腕往下壓）。GunCritical2GF 和原片差 1～2°；GunAttack3GF 比原片多壓約 5°，之後再處理（巡檢）。jb38 trace 證實實機和 diag 相同，所以這 5° 也在實機。
     - 圖：
       - `target/fxgen/ij_sheets/date_B_GunAttack3GF_side10_vs_video.jpg`、`date_B_GunCritical2GF_side10_vs_video.jpg`（原片 vs 側視）
       - `date_B_gun_jb33_vs_side10.jpg`（jb33／實機相機角度投影／側視三欄）
@@ -1925,9 +1940,29 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
   - 檢查器（單手持槍）：
     - `--blend-turn`（預設 15°）：融入段到融入結束後一格，槍對握槍前臂的夾角每格變化超過這個值就不過。槍軸本身每格轉多少只記錄在 `gun_3d.start_blend_turn`。融入段「只記錄」的豁免從此只適用位置，不適用朝向的跳動（巡檢）。舊的 GunAttack2G3F 第 3、4 格是 25°，判不過。
     - 融入段的身體還是待機姿勢，槍不可能和原片一樣。所以單手持槍在融入段的畫面角不過時，改成 `blend_check`（需目視），不計入未確認格比例，跳動交給 `--blend-turn` 判。
+    - **收腳段 `settle_check`**（2026-11-29，巡檢核准；GunDashKW #l）：bake `--settle` 收腳段把手臂拉回待機，槍照 `OFFHAND_SETTLE_FOLLOW` 跟遊戲前臂，不可能和原片一樣。
+      - 規則：單手持槍在收腳段（`settle_from_clip_frame` 起）畫面角不過的格，量槍對遊戲前臂的 3D 夾角，和收腳段前一格比，差 ≤ `--settle-hold`（預設 10°）就判 `settle_check`，不計入未確認比例；超過照判不過。不只靠目視。
+      - 跳動：收腳段前一格到片尾，槍對前臂夾角每格變化照 `--blend-turn` 判，超過就整支不過。記在 `gun_3d.settle_turn`（`frames`、`over_frames`、`held`）。
+      - 通過率（巡檢選 (1)）：`settle_check` 的格在通過率裡算通過，因為它已用 3D 量過；摘要另列 `settle_check_frames`，不混進 `passed`。防護：只限 bake settle 範圍內的格；前臂夾角差或跳動任一不過，就照判不過，也不算通過。
+      - 收腳段起點照該片自己的 bake 報告（試跑時帶 `OM_TRIAL_BAKED`）；讀到別版 bake 的 settle 格數，起點會錯。
+      - 結果（試跑 15，settle 12，收腳段第 19 格起、錨第 18 格）：GunDashKW #l 第 27、30 格（畫面差 20°、15°）前臂夾角差 0.0° → `settle_check`；`settle_turn` 每格最大 1.2°。
+      - 結果：試跑 15（3D 後座後 recoil 3 格，分母 11 → 8）#l 6＋收腳段 2 / 8，整支過。
+      - 回歸（合併版 s12 檢查器，含 `LOOP_CLIP`）：GunDashKW（試跑 13a、15）、AttackKW2、Idle10K、RunKW（主刀和 #l）新舊各跑一次。只有 GunDashKW #l 第 27、30 格改判，從 fail 變成 `settle_check`、整支改判過；其他片判定和每格狀態都相同，只多 `settle_check_frames`（空）、`jitter.loop_clip`、有 settle 的片多 `settle_turn`。腳本 `grun2/gp2/reg_sc/`、`reg_s12c/`。
   - 回歸：
     - retarget：名單外的 GunAttack3GF、IdleK2 新舊各跑一次，prop 逐位元相同，retarget json 只差 UE 暫存資產路徑。
     - 檢查器：GunCritical2GF、GunAttack3GF（主刀和 #l）、GunFireBlastG5FT 每格 rows 相同，判定不變；只多 `start_blend_turn`。
+
+### 迴圈接縫平滑：`SEAM_SMOOTH`，檢查器的接縫判定加到跑步／走路片（2026-11-29，巡檢交辦、katana2h 轉，B 實作；伊達 RunKW、Idle10K）
+- 起因：katana2h 掃伊達循環片的接縫，RunKW 主刀最後一格到第一格轉 6.37°（平常每格 1.11°），Idle10K 5.35°（平常 0.13°）。檢查器原本只對 Idle／Move 判接縫，RunKW 從來沒判過。
+- 做法（`flowhmr_ue_retarget.py` weapon_aim，`seam_smooth`）：最後一格到第一格的轉動 G 分成兩半，最後 N 格往第一格轉、前 N 格往最後一格轉，各最多半個 G，用 smoothstep 漸入，兩端在中間相遇。軀幹座標跟著改。結果 json 記 `seam_smooth`（`keys`、`gap_deg`、`after_deg`）。
+- 名單：`flowhmr_styles.lua` 的 `M.SEAM_SMOOTH`，鍵是「片名」（主武器）或「片名#手」（副手），值是接縫兩側各幾格（`true`＝8）。名單外的片 retarget 不變。目前 RunKW、Idle10K 主刀各 8 格。
+- 檢查器：新增 `LOOP_CLIP`＝Idle／Move 或片名含 Run／Walk。接縫判定（軸向、滾轉：接縫一格超過平常中位數＋`--jerk-still`／`--roll-jerk-still`）改用 `LOOP_CLIP`；跑步片其餘的平滑判定仍用移動片的門檻。`jitter.loop_clip` 記錄。
+- 結果（試跑 14，私人 retarget＋diag）：
+  - RunKW 主刀接縫 6.37° → 0.02°（中位數 1.07°），40/40；#l 接縫 1.47°（中位數 1.80°），40/40。
+  - Idle10K 主刀接縫 5.35° → 0.02°（中位數 0.13°），101/101；#l 0.98°（中位數 0.41°，未列名單，差 0.57° 在門檻內），101/101；body 過。
+  - RunKW body 判不過：右前臂第 119 格（接縫格）步伐尖峰 2.72°（中位數 0.86° 的 3 倍以上）。katana2h 現行 formal_tl2 同一格同一數值，是 bake 身體本來就有的，和這項無關（formal_run 舊版過）。另外處理。
+- 回歸（和 3D 後座、styles 同一批，合併版 s12）：名單外的伊達 GunAttack3GF、Attack2KW5、GunRunKW2（含 #l、FACE_FROM_HAND），以及雜賀 Attack3（有 `recoil_deg`，走 hero_set 的 `RECOIL`）。共用版和合併版各 retarget 一次，prop 逐位元相同，retarget json 只差每次的 UE 暫存資產路徑。腳本 `grun2/gp2/reg_s12.sh`、`r12cmp.py`，結果 `reg_s12.out`。
+- 檢查器的 `LOOP_CLIP`：跑步／走路片之後要過接縫判定。已交付的跑步／走路片重跑檢查器時，接縫若超標會新判不過，這是刻意的（巡檢）；目前手上只有 RunKW 的 formal，加平滑後過。
 
 ### 刃向沒畫就跟手：伊達手腕卡在 70°（2026-11-28，katana2h 量測、B 查因、巡檢決定只限伊達）
 

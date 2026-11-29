@@ -63,6 +63,10 @@ ap.add_argument('--gun-depth', type=float, default=10.0, help="a gun in one hand
                 'away from the camera against the gripping forearm\'s, in 3D (the part the picture cannot show), over this on '
                 'any checked frame fails (巡檢 2026-11-29, A jb24: 伊達 GunDashKW passed on the picture with the barrel square to '
                 'the arm seen from above)')
+ap.add_argument('--settle-hold', type=float, default=10.0, help='a gun in one hand, inside the bake settle: its 3D angle to the '
+                'game forearm may differ from the key before the settle by this much; such a frame off the video is settle_check, '
+                'not counted unverified (巡檢 2026-11-29, 伊達 GunDashKW: the settle draws the arm back to the idle, OFFHAND_SETTLE_FOLLOW '
+                'holds the gun to the forearm)')
 ap.add_argument('--blend-turn', type=float, default=15.0, help="a gun in one hand, inside the start blend: the change of the "
                 'barrel\'s angle to the gripping forearm from one key to the next, over this on any key fails (its own turn is kept) '
                 '(巡檢 2026-11-29, A jb28: 伊達 GunAttack2G3F flipped 70-90 degrees in its first 0.1 s; the blend is spared only '
@@ -1187,6 +1191,31 @@ PISTOL_CHECK = bool(track_path and os.path.isfile(track_path) and t_.get('kind')
 # A one-handed gun's start-blend keys spared from the video's angle (below, B 2026-11-29): looked at, judged by --blend-turn,
 # and not counted in the unverified share.
 _GUN_BLEND_SPARED = []
+# 收腳段單手持槍（巡檢 2026-11-29）：收腳段把手臂拉回待機，槍照 OFFHAND_SETTLE_FOLLOW 跟遊戲前臂，不可能和原片一樣；改判槍對遊戲前臂的
+# 3D 夾角和收腳段前一格差多少。
+_GUN_SETTLE_HELD = []
+
+
+def gun_to_forearm_deg(k_):
+    rr_ = armed.get(str(k_))
+    if not rr_ or rr_.get('min_x') is None or rr_.get('max_x') is None:
+        return None
+    bn_ = rr_.get('bones') or {}
+    hb_ = next(iter(bn_), None)
+    if not hb_ or ('lowerarm_' + hb_[-1]) not in bn_:
+        return None
+    g_ = np.subtract(rr_['max_x'], rr_['min_x']).astype(np.float64)
+    f_ = np.subtract(bn_[hb_]['p'], bn_['lowerarm_' + hb_[-1]]['p']).astype(np.float64)
+    if np.linalg.norm(g_) < 1e-6 or np.linalg.norm(f_) < 1e-6:
+        return None
+    return math.degrees(math.acos(max(-1.0, min(1.0, float(g_ @ f_) / float(np.linalg.norm(g_) * np.linalg.norm(f_))))))
+
+
+def settle_hold_off(k_):
+    if SETTLE_FROM is None or SETTLE_FROM < 1:
+        return None
+    d0_, d1_ = gun_to_forearm_deg(SETTLE_FROM - 1), gun_to_forearm_deg(k_)
+    return None if d0_ is None or d1_ is None else abs(d1_ - d0_)
 
 
 def src_wrists_px(k):
@@ -2165,6 +2194,16 @@ for k in picks:
           and (PISTOL_CHECK or bool(a.offhand and GRIP_ROWS is not None and t_.get('kind') == 'gun'))):
         status = 'blend_check'
         _GUN_BLEND_SPARED.append(k)
+    # A gun in one hand inside the bake settle, off the video: held to the game forearm as it was on the key before the settle
+    # (within --settle-hold) it is settle_check, not counted unverified; otherwise it stays failed (巡檢 2026-11-29).
+    settle_hold_ = None
+    if (SETTLE_FROM is not None and k >= SETTLE_FROM and status == 'fail'
+            and (PISTOL_CHECK or bool(a.offhand and GRIP_ROWS is not None and t_.get('kind') == 'gun'))):
+        settle_hold_ = settle_hold_off(k)
+        if settle_hold_ is not None and settle_hold_ <= a.settle_hold:
+            status = 'settle_check'
+            _GUN_BLEND_SPARED.append(k)
+            _GUN_SETTLE_HELD.append({'clip_frame': k, 'hold_off_deg': round(settle_hold_, 1)})
     if hand_low:
         status = 'fail'
     status_before_hand = status
@@ -2172,7 +2211,7 @@ for k in picks:
         status = 'fail'
     # 手套和人體左右對不上：不准判通過，列不確定（弓 session 2026-11-20，巡檢同意）。
     glove_bad = bool(glove is not None and (glove.get('body_side_ok') is False or glove.get('unsure')))
-    if glove_bad and status in ('pass', 'pass_view', 'view_sensitive', 'end_on_pass', 'recoil', 'blend_check', 'interp_check'):
+    if glove_bad and status in ('pass', 'pass_view', 'view_sensitive', 'end_on_pass', 'recoil', 'blend_check', 'interp_check', 'settle_check'):
         status = 'glove_check'
     dropped = bool(DROP_AT is not None and source_frame30(k) >= DROP_AT)
     if dropped:
@@ -2243,7 +2282,7 @@ for k in picks:
             ux, uy = math.cos(math.radians(sa)), -math.sin(math.radians(sa))
             cv2.line(right, (int(mx - ux * half), int(my - uy * half)), (int(mx + ux * half), int(my + uy * half)), (0, 220, 0), 2)
     tile = np.hstack([left, np.full((H, 6, 3), 40, np.uint8), right])
-    colour = {'pass': (60, 200, 60), 'fail': (60, 60, 255), 'ambiguous': (0, 200, 255), 'partial': (0, 200, 255), 'view_sensitive': (0, 200, 255), 'no_source_line': (160, 160, 160), 'recoil': (200, 160, 60), 'weapon_dropped': (160, 160, 160), 'weapon_floor': (160, 160, 160), 'pass_view': (140, 220, 140), 'end_on_pass': (140, 220, 140), 'interp_check': (0, 200, 255), 'end_on_unverified': (0, 200, 255), 'blend_check': (0, 200, 255), 'glove_check': (0, 200, 255)}[status]
+    colour = {'pass': (60, 200, 60), 'fail': (60, 60, 255), 'ambiguous': (0, 200, 255), 'partial': (0, 200, 255), 'view_sensitive': (0, 200, 255), 'no_source_line': (160, 160, 160), 'recoil': (200, 160, 60), 'weapon_dropped': (160, 160, 160), 'weapon_floor': (160, 160, 160), 'pass_view': (140, 220, 140), 'end_on_pass': (140, 220, 140), 'interp_check': (0, 200, 255), 'end_on_unverified': (0, 200, 255), 'blend_check': (0, 200, 255), 'settle_check': (0, 200, 255), 'glove_check': (0, 200, 255)}[status]
     tile = cv2.copyMakeBorder(tile, 6, 6, 6, 6, cv2.BORDER_CONSTANT, value=colour)
     pil = Image.fromarray(cv2.cvtColor(np.vstack([np.zeros((64, tile.shape[1], 3), np.uint8), tile]), cv2.COLOR_BGR2RGB))
     dr = ImageDraw.Draw(pil)
@@ -2257,6 +2296,7 @@ for k in picks:
                'glove_check': ('【不確定】兩隻手套都看不到，持武器手要目視' if (glove or {}).get('unsure')
                                else '【不確定】手套和人體左右對不上（紅手套不在原片右腕或藍手套不在左腕），持武器手要目視'),
                'blend_check': (f'【需目視】片頭融入段姿勢差很多（抬手差 {arm_off if arm_off is not None else 0:.0f}°、手高差 {hh_off if hh_off is not None else 0:+.2f}）' if blend_eye else ''),
+               'settle_check': f'【收腳段】槍對遊戲前臂和收腳前差 {settle_hold_ if settle_hold_ is not None else 0:.1f}°（≤{a.settle_hold:g}°），不算未確認',
                'end_on_unverified': (f'【未確認】追蹤說正對鏡頭（遊戲 {gview:.0f}°、原片 {sview:.0f}°），但原片找不到畫面線、追蹤握點也不在線上，不改比 3D'
                                      if end_on else ''),
                'interp_check': (f'【需目視】原片落在第 {interp[1][0]}～{interp[2][0]} 格之間，兩格角度差 {interp_gap:.0f}°（>{a.interp_gap:g}°），不自動判過'
@@ -2664,7 +2704,7 @@ for r_ in rows:
             r_['body_over'] = [nm_ for nm_ in r_['body_over'] if nm_ not in r_['body_floor_skipped']]
         r_['body_bad'] = bool(k_ >= BLEND_OUT and (SETTLE_FROM is None or k_ < SETTLE_FROM) and r_['body_over'])
 fails = [r for r in rows if r['status'] == 'fail']
-unsure = [r for r in rows if r['status'] in ('ambiguous', 'partial', 'view_sensitive', 'no_source_line', 'interp_check', 'end_on_unverified', 'blend_check', 'glove_check')]
+unsure = [r for r in rows if r['status'] in ('ambiguous', 'partial', 'view_sensitive', 'no_source_line', 'interp_check', 'end_on_unverified', 'blend_check', 'glove_check', 'settle_check')]
 summary = {'clip': a.name, 'hero': a.hero, 'limit_deg': a.limit, 'checked': len(rows),
            **({'face_ramp_unturned': FACE_RAMP} if FACE_RAMP else {}),
            'passed': sum(1 for r in rows if r['status'] in ('pass', 'pass_view', 'end_on_pass')),
@@ -2979,11 +3019,14 @@ def roll_jitter(recs):
 
 
 STILL = bool(re.search(r'(Idle|Move)', a.name))
+# Clips that loop for ever: Idle / Move, and a run or a walk too (巡檢 2026-11-29, katana2h: 伊達 RunKW's seam was never
+# judged). Only the seam is held to the loop rule; the rest of a run's smoothness keeps the moving clips' limits.
+LOOP_CLIP = STILL or bool(re.search(r'(Run|Walk)', a.name))
 # The weapon's own smoothness up to where the person lets go of it (a dropped weapon's frames are not judged).
 _ks = sorted(int(x) for x in armed if (DROP_AT is None or source_frame30(int(x)) < DROP_AT) and int(x) not in SKIP)
 _recs = [armed[str(x)] for x in _ks]
 step_min, cos_max = (0.5, 0.0) if STILL else (2.0, -0.5)
-jit = {'still_clip': STILL, 'game': axis_jitter([np.subtract(r_['max_x'], r_['min_x']) for r_ in _recs], step_min, cos_max), 'source': None}
+jit = {'still_clip': STILL, 'loop_clip': LOOP_CLIP, 'game': axis_jitter([np.subtract(r_['max_x'], r_['min_x']) for r_ in _recs], step_min, cos_max), 'source': None}
 if jit['game'] and all(r_.get('axes') for r_ in _recs):
     jit['game'].update(roll_jitter(_recs) or {})
 # The loop seam, last frame back to the first (弓 session 2026-11-18, 6b4110f6: a looped clip no longer spreads a seam
@@ -3014,9 +3057,9 @@ if _g:
     if 'roll_jerk_max' in _g and _g['roll_jerk_max'] > (a.roll_jerk_still if STILL else a.roll_jerk):
         _why.append(f"刃面滾轉二次差最大 {_g['roll_jerk_max']}°（第 {_g['roll_jerk_max_frame']} 格，上限 {(a.roll_jerk_still if STILL else a.roll_jerk):g}°）")
     _sm = _g.get('seam') or {}
-    if STILL and not a.one_shot and _sm and _sm['axis_step'] - _sm['axis_step_median'] > a.jerk_still:
+    if LOOP_CLIP and not a.one_shot and _sm and _sm['axis_step'] - _sm['axis_step_median'] > a.jerk_still:
         _why.append(f"迴圈接縫刀軸一格轉 {_sm['axis_step']}°（平常 {_sm['axis_step_median']}°，多出上限 {a.jerk_still:g}°）")
-    if STILL and not a.one_shot and _sm.get('roll_step') is not None and _sm['roll_step'] - (_sm.get('roll_step_median') or 0.0) > a.roll_jerk_still:
+    if LOOP_CLIP and not a.one_shot and _sm.get('roll_step') is not None and _sm['roll_step'] - (_sm.get('roll_step_median') or 0.0) > a.roll_jerk_still:
         _why.append(f"迴圈接縫刃面一格轉 {_sm['roll_step']}°（平常 {_sm['roll_step_median']}°，多出上限 {a.roll_jerk_still:g}°）")
 jit['smooth_pass'] = (not _why) if _g else None
 summary['jitter'] = jit
@@ -3101,6 +3144,19 @@ if GUN_ONE_HAND:
     # held to the forearm: 23 degrees a key, the angle to it 0), a flip turns it against the arm (71 -> 34 in two keys).
     _bt_over = [x_['clip_frame'] for x_ in _bt if x_['to_forearm_change_deg'] is not None and x_['to_forearm_change_deg'] > a.blend_turn]
     summary['gun_3d']['start_blend_turn'] = {'limit_deg': a.blend_turn, 'frames': _bt, 'over_frames': _bt_over}
+    # 收腳段同樣判槍對前臂夾角每格的變化（巡檢 2026-11-29），從收腳段前一格到片尾。
+    if SETTLE_FROM is not None and SETTLE_FROM >= 1:
+        _stn = []
+        _ks_all = sorted(int(x_) for x_ in armed)
+        for k_ in [x_ for x_ in _ks_all if x_ >= SETTLE_FROM]:
+            d0_, d1_ = gun_to_forearm_deg(k_ - 1), gun_to_forearm_deg(k_)
+            if d0_ is not None and d1_ is not None:
+                _stn.append({'clip_frame': k_, 'to_forearm_change_deg': round(abs(d1_ - d0_), 1)})
+        _st_over = [x_['clip_frame'] for x_ in _stn if x_['to_forearm_change_deg'] > a.blend_turn]
+        summary['gun_3d']['settle_turn'] = {'limit_deg': a.blend_turn, 'from_clip_frame': SETTLE_FROM, 'frames': _stn, 'over_frames': _st_over,
+                                            'held': _GUN_SETTLE_HELD, 'hold_limit_deg': a.settle_hold}
+        if _st_over:
+            reasons.append(f"收腳段槍向跳動超過 {a.blend_turn:g}°：第 {_st_over} 格")
     if _bt_over:
         reasons.append(f"開頭融入段槍向跳動超過 {a.blend_turn:g}°：第 {_bt_over} 格（槍軸每格最大 {max(x_['turn_deg'] for x_ in _bt):.1f}°，"
                        f"槍對前臂夾角每格最大變化 {max((x_['to_forearm_change_deg'] or 0.0) for x_ in _bt):.1f}°）")
@@ -3124,8 +3180,12 @@ if _rec_n:
     summary['recoil_excluded'] = {'frames': _rec_n, 'judged_before': _judged0, 'judged_after': _judged, 'peak_deg': round(RECOIL_PEAK, 2)}
     if _judged < (2.0 / 3.0) * _judged0 - 1e-9:
         reasons.append(f"刻意後座格 {_rec_n} 格扣掉後，可判的格只剩 {_judged}/{_judged0}，不到 2/3")
-if summary['passed'] < a.min_pass * _judged - 1e-9:
-    reasons.append(f"通過 {summary['passed']}/{_judged} 未達 {a.min_pass:.0%}")
+# 收腳段 settle_check 的格在通過率裡算通過（巡檢 2026-11-29 選 (1)：已用 3D 量過，前臂夾角差 ≤ --settle-hold、跳動照 --blend-turn
+# 判）；只限 bake settle 範圍內的格，兩項任一不過就照判不過。摘要另列 settle_check_frames，不混進 passed。
+summary['settle_check_frames'] = [x_['clip_frame'] for x_ in _GUN_SETTLE_HELD]
+_settle_ok = 0 if any('收腳段槍向跳動' in r_ for r_ in reasons) else len(_GUN_SETTLE_HELD)
+if summary['passed'] + _settle_ok < a.min_pass * _judged - 1e-9:
+    reasons.append(f"通過 {summary['passed']}" + (f"＋收腳段 {_settle_ok}" if _settle_ok else '') + f"/{_judged} 未達 {a.min_pass:.0%}")
 if len(soft) > a.soft_max * _judged + 1e-9:
     reasons.append(f"視角下通過＋畫面不一致 {len(soft)} 格，超過 {a.soft_max:.0%}（{soft}），要人工看並排影片或修追蹤")
 # Soft passes and unsure frames are both frames nothing confirmed (巡檢 2026-11-18, 伊達 Attack3: three soft and three
