@@ -2030,6 +2030,10 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
   - 代價：檢查器畫面角（FlowHMR 相機）和原片的差從約 1° 變成 6～7°（最大 8.8，上限 10）。15 格裡 12 格只在 FlowHMR 視角下對上（pass_view）。有 3D 佐證，不算軟格。
   - 理由（巡檢）：槍和手臂的 3D 關係玩家從任何角度都看得到；畫面角只是 FlowHMR 相機的投影，仍在 10° 內。不另開比例欄位。
   - 其他仍列在 AIM_UPRIGHT 的伊達片，用 gf3d.py 逐支量；差 >5° 的照同一規則處理。
+- **再拿掉三支**（2026-11-29，巡檢交辦，試跑十九）：其餘有 formal diag 和 #l 追蹤的 6 支先用 gf3d 量，差超過 5° 的有 4 支，都是負的（槍被壓低）：GunAttack2G3F −6.8、GunAttackG3F −7.2、GunCritical3G6RF −7.4、GunCriticalGF −6.5。GunDashKW −3.4、GunRunKW2 −2.2 不動。
+  - 拿掉後（私人 styles，共用 baked／prop 複本）：GunAttackG3F 中位 −0.9（43 格中 41 格 ±3° 內，第 0、42 格 +4.8／−5.3）、GunCritical3G6RF −1.1（61 格中 60 格，第 18 格 −4.6）、GunCriticalGF −0.2（61 格中 55 格，超過的是起手融入段第 0～5 格，+3.1～+6.0）。三支主刀、#l、body 都過，3D 深度差沒有超標。
+  - GunAttack2G3F 不收：拿掉後 3D 差中位 −0.5，但 #l 判不過。第 15～36 格連續只在 FlowHMR 視角下對上，其中第 24、27 格 FlowHMR 視角差 10.3／10.2°，觸發「連續視角下才對上」規則（--view-run）。維持在 AIM_UPRIGHT，單獨回報巡檢。
+  - 其餘 25 支量不到（沒有 formal diag 或 #l 追蹤），之後有 formal diag 時再量。
 - **CAM_LEVEL 和 AIM_UPRIGHT 不要盲目並列**（2026-11-28，GunCritical3G6RF #l，巡檢定規則）：
   - `CAM_LEVEL` 把追蹤器的相機俯仰固定在 ±2°，只適合影片相機真的水平的片。相機實際往下看時，槍的 3D 方向會多出等量的俯仰偏差。
   - GunCritical3G6RF 在 11-25 為了深度問題列進 `CAM_LEVEL`，擬合的 pitch 是 12.9°，同組其他槍片是 14～18°。當時扶正造成的 +8° 剛好抵掉大半（-5.5°、21/21 通過）；AIM_UPRIGHT 扣掉 +8° 後，#l 變成 -15°（4/14）。從 `CAM_LEVEL` 拿掉後，主刀 14/14、#l 14/14（最大 6.2°），深度問題沒有再出現（049862e4）。
