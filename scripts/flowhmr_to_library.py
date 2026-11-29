@@ -13,7 +13,7 @@
 import argparse
 import json
 import sys
-from math import atan2, degrees, radians, sin, pi, sqrt
+from math import asin, atan2, degrees, radians, sin, pi, sqrt
 
 import bpy
 import numpy as np
@@ -1166,7 +1166,12 @@ if args.settle_step is not None:
             goal_[(s_, k_)] = p_
             if turn_lock_:
                 if steps_ and k_ in steps_:
-                    rot_goal_[(s_, k_)] = Ra_[s_].slerp(Re_[s_], w_)
+                    # Lift first, turn in the air, land turned (巡檢 2026-11-29, A jb60): the turn only while the foot is up at
+                    # least max(5 cm, half the lift), smoothstep over that part of the step.
+                    thr_ = min(0.999, max(5.0, 0.5 * lift_) / lift_) if lift_ > 0 else 0.0
+                    a0_ = asin(thr_) / pi; a1_ = 1.0 - a0_
+                    u_ = min(1.0, max(0.0, (t_ - a0_) / max(1e-6, a1_ - a0_)))
+                    rot_goal_[(s_, k_)] = Ra_[s_].slerp(Re_[s_], u_ * u_ * (3 - 2 * u_))
                 elif steps_ and k_ > steps_[-1]:
                     rot_goal_[(s_, k_)] = Re_[s_].copy()
                 else:
@@ -1252,7 +1257,9 @@ if args.settle_step is not None:
                           'slide_before_cm': {s_: round(v_, 1) for s_, v_ in slide_.items()}, 'clamped': clamped_,
                           'miss_cm_max': round(err_, 2), 'knee_deg': [round(min(knee_), 1), round(max(knee_), 1)] if knee_ else None,
                           **({'turn_lock': True, 'knee_toe_max_deg': round(max(knee_toe_), 1) if knee_toe_ else None,
-                              'knee_toe_limit_deg': args.settle_knee_toe} if turn_lock_ else {})}
+                              'knee_toe_limit_deg': args.settle_knee_toe,
+                              'feet_apart_min_cm': round(min(float(np.linalg.norm(np.array(track[k_][side_ix['l']][:2]) - np.array(track[k_][side_ix['r']][:2]))) for k_ in span_), 1)}
+                           if turn_lock_ else {})}
     print('OM_FLOWHMR settle step ' + json.dumps(settle_step_report))
 print(f'OM_FLOWHMR baked {frames} frames (hands {"on" if hand_joints else "off"})')
 
