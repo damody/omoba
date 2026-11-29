@@ -503,6 +503,16 @@ FBX 匯出不是決定性的：同一份動作、同樣參數 bake 兩次，檔�
     - 範圍：只在逐英雄欄位 `move_stride_presample`（目前只有伊達）開時生效：片子第一次跑時從動畫資料取樣，取樣值決定倍率，邊播邊量的只印 log（`Om run rate … sampled …`）。其他英雄和小兵維持舊算法、跑滿一輪前 1 倍播放；要不要擴到全部列在伊達清單的待使用者決定。
     - 量測用 OM_ANIM_TRACE 的 `move_feet` 行（兩腳骨世界座標、實際倍率）；遊戲骨架只有 foot（腳踝）骨，沒有 toe／ball，蹬地時腳踝會繞腳尖轉，所以滑步判定只看 Z 在最低點 +3 cm 以內的格。
     - 選移動片時以遊戲算法量的步速為準（B 的 `stride_diag.py` 是舊算法），跑步機片的步速由履帶速度決定，提示詞要求「大步幅」不會改變它（伊達 RunKW2：步幅 1.18 腿長對 1.14，步速 164 對 163 cm/s）。
+  - **強制位移期間模型直接跟著角色：逐英雄欄位 `forced_motion_mesh_follow`**（巡檢 2026-11-29 核准，B；伊達 GunDashKW）：
+    - 起因：GunDashKW 的弓步在衝刺結束後 0.40～0.70 秒往前滑約 100 px（A jb44）。
+    - 查法：用 OM_ANIM_TRACE 的 `move` 行（OmUnitActor::TickVisualInterpolation，只加 trace，omfue b0e708e9）逐格記角色位置、權威位置、模型位置和模型落後量（trail_cm，UE cm；1 遊戲單位 = 100 cm）。
+    - 原因（A jb50 往左 260、jb51 往左 150）：遊戲的模型（視覺代理）每格往角色位置追 alpha = dt × 12（60 fps 約 0.2）。衝刺每格走 50 單位，模型追不上，落後 94～135 單位。角色停下後模型指數追回：0.40 秒時剩約 2 單位、0.50 秒時約 0.5 單位，收到 5 cm 以內要約 0.58 秒，就是那段滑腳。
+    - 做法：`moba_tripo_hero_visuals.lua` 的英雄設定 `forced_motion_mesh_follow=true` → codegen 產生 `bNativeForcedMotionMeshFollow = true`（AOmUnitActor）。forced_motion 狀態期間（ForcedArcKey 非 0；伺服器送來的 forced_motion 和衝刺位移在同一格開始），OnFrameState 和 TickVisualInterpolation 每格把模型直接放在 rest 點（含擊退弧高），不平滑。
+    - 範圍：預設 false，只開伊達。其他英雄、小兵的平滑不動。伊達被擊退時，模型也直接跟著角色（巡檢：可以接受，模型更接近真實位置）。
+    - 驗收（A 照 jb50 設定重錄，三點都過 GunDashKW 才放回交付區）：
+      1. 0.40～0.70 秒弓步著地腳滑移 ≤ 8.3%。
+      2. forced_motion 結束、切回平滑的那一格，模型不能跳。
+      3. 衝刺中途模型不能逐格抖（沒有平滑之後，網路校正會直接看到）。另外找一段伊達被擊退的畫面一起看。
   - **履帶支撐腳鎖定：`TREADMILL_LOCK`**（巡檢 2026-11-29，B；伊達 GunRunKW2、RunKW）：
     - 起因：A jb18 錄 GunRunKW2，支撐腳滑移中位數 2.5%、最大 21%，48 格裡有 8 格超過 5%，都在右腳落地那一段。
       - 原片問題：FlowHMR 估出來的腳落地時還在往前擺。baked 每一步著地後，腳相對身體的速度從約 70 cm/s 爬到 650 cm/s，不是等速；FlowHMR 世界座標裡的支撐腳也前後晃 ±3 m/s，`foot_contacts` 全部是 0。
