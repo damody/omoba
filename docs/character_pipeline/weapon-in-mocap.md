@@ -1853,9 +1853,34 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
   - Idle10K：#l 抖動 4.21°（第 187 格，上限 3°），來源是追蹤在第 190 格附近一格的尖峰。
     - 修法：`SMOOTH_PASSES` 加 `Fh_DateMasamune_Idle10K=3`。
     - 試跑十一的結果：抖動 2.88°；主刀 101/101、#l 101/101、身體 101/101，深度差最大 6.2°。
-  - 還沒加入：
-    - AttackKW2：第 6、9 格深度差 −11.7°。遊戲前臂朝鏡頭比 FlowHMR 前臂多約 20°，槍跟的是 FlowHMR 前臂。查因中。
-    - Critical3A：等 katana2h 的 formal。
+  - AttackKW2：第 6、9 格深度差 −11.7°，改用下一項 `GUN_DEPTH_GAME_ARM` 修好後加入 GUN_FOLLOW_ARM。
+  - 還沒加入：Critical3A，等 katana2h 的 formal。
+- **副手槍的深度改跟遊戲前臂：`GUN_DEPTH_GAME_ARM`**（2026-11-29，巡檢核准，B 實作；伊達 AttackKW2）。
+  - 起因：AttackKW2 的 #l 第 6、9 格深度差 −11.7°。GUN_FOLLOW_ARM 讓槍跟 FlowHMR 的前臂朝鏡頭內外，但遊戲裡 retarget 完的前臂朝鏡頭的分量和它差約 20°，槍就落在前臂後面。
+  - 改法：
+    - `flowhmr_prop_track.py --emit-view`：每格多記 `view_torso`，是穿過 FlowHMR 握槍手腕的視線（遠離相機的方向）在擷取軀幹座標中的方向。
+    - `flowhmr_clip.lua` 用同樣的內插、鏡像和 AIM_UPRIGHT 轉角，把它換成片段每格的 `view`，放進副手的 aim。
+    - `flowhmr_ue_retarget.py` weapon_aim（只對 `weapon_aim_2`）：每格把槍軸拆成垂直視線的部分和沿視線的部分。垂直的部分方向不動，也就是畫面平面內的方向照原片；沿視線的分量改成遊戲前臂（OmWeaponAim 前的 lowerarm→hand）沿視線的分量。遊戲讀的軀幹座標跟著改。
+    - 結果 json 記 `gun_depth_game_arm`（處理的格數、槍軸最大轉角）。
+  - 名單：`flowhmr_styles.lua` 的 `M.GUN_DEPTH_GAME_ARM`，依「片名#手」，名單有沒有列也列入追蹤快取的判斷。目前只有 `Fh_DateMasamune_AttackKW2#l`。名單外的片追蹤和 retarget 都不變。
+  - 結果（試跑十二，私人輸出 `grun2/gp2/t12_AttackKW2/`）：
+    - 槍軸最大轉 8.6°。
+    - #l 判過：深度差最大 −11.7 → −3.4（第 9 格），沒有超過的格。第 0 格是起手融入段，畫面角 13.4° 判 view_sensitive。
+    - 主刀 14/15；身體 15/15。身體長度 1.43 s 對 1.2 s 不符是原本就有的。
+  - 回歸：名單外的 GunAttack3GF#l、Attack2KW5#l（都在 GUN_FOLLOW_ARM），共用腳本和新版各重新追蹤、retarget 一次，prop 逐位元相同，retarget 結果除了 UE 暫存資產路徑以外相同。腳本 `grun2/gp2/reg_vd.sh`。
+- **遊戲前臂和 FlowHMR 前臂的 3D 夾角**（2026-11-29，巡檢交辦，只記錄）：
+  - 量法：在軀幹座標（右、上、前）量兩支前臂的 3D 夾角。片段格依 bake 的 `speed.source_frames` 對到原片格；原片握槍手是右手時左右對調。腳本 `grun2/gp2/fa/forearm_scan2.py`，結果 `fa/forearm_scan2.txt`。
+  - 左前臂（持槍）：22 支的中位數 1～6°。超過 15° 的格都在起手融入段或收腳段，那兩段的身體本來就不是原片：
+    - GunAttack2G3F 第 0～3 格：68／58／41／20°。
+    - GunDashKW 第 0 格 18°，收腳段第 22～30 格 17～28°。
+    - CriticalKW3 第 0 格 16°。
+  - 右前臂（持刀）：
+    - 起手融入段超過 15°：AttackKW2、CriticalKW3、Attack2KW5、Attack3KW5、CastKW3、Critical2KW，最大 86°。
+    - 融入段以外：
+      - DeathKW 第 59～100 格最大 49°，是倒地段。原因是 WEAPON_FLOOR 和 bake 的 hand-floor 把手抬高。
+      - Critical2KW 第 17 格 21°。
+  - AttackKW2 的左前臂在軀幹座標只差 ≤9.6°。所以「朝鏡頭多 20°」主要來自軀幹本身的朝向，不是手肘以下的姿勢；GUN_DEPTH_GAME_ARM 直接拿遊戲前臂當基準，不受影響。
+  - Critical3A 是借用淺井的片，沒有列入。
 - 前臂在俯視下本身偏離骨盆正前方 30～45°，這是 FlowHMR 身體估計的結果，不屬於槍向。先記下，修完槍再決定要不要處理。
 - **驗收說明：背後俯角會放大手腕下壓**（2026-11-29，A jb29、巡檢接受）。
   - A 的背面鏡頭固定俯角 −38°，畫面上看到槍管比前臂偏 20～40°。
@@ -1863,6 +1888,28 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
   - 原因：槍比前臂低 10～16°，這是原片本來就有的手腕下壓，畫面平面已經對過原片。在槍朝鏡頭遠方指的斜俯視角下，這個仰角差會被放大成畫面上的偏擺。
   - 圖：`target/fxgen/ij_sheets/date_B_gun_top_offline.jpg`，腳本 `grun2/gp2/top_sheet.py`。
   - 實機驗收槍向以側視和正上方為準，背後斜俯視只看有沒有明顯翻轉或甩動。
+  - **jb33 背後俯角下左手槍上翹：查因中，未結案**（2026-11-29，A jb33 GunAttack3GF、GunCritical2GF，katana2h 轉，巡檢）：
+    - 現象：jb33 第 298～301、594～596 格，左手槍看起來豎起來，和手臂差約 40°。
+    - 查過的項目：
+      - 實機資產和 diag 相同（lhcmp 最大 0.013°）。
+      - 掛點相同：遊戲的 authored transform × FOmFistFrame::Correction 和 diag 的 turn × authored 算法相同；手槍沒有 LOD 複本。
+      - 遊戲端沒有後座、轉槍或瞄準目標的程式（OmWeaponAim 只在 OmEditor 匯入時烘進手骨）。
+      - 照 trace 的片段時間和融入 alpha 逐骨重現融入，槍管從左下單調轉到水平，沒有往上超過再回來；槍對前臂全程 11～15°。
+      - 相機 yaw 掃一整圈，diag 畫面上槍對前臂 ≤13°。
+    - 實機相機換到 diag 世界：遊戲 RTS 相機 yaw 0、演員 yaw −90；diag 角色朝 +X，所以實機相機是 diag 世界 yaw 90、俯角 −38（從角色左側往下看）。第一版對照圖用 yaw 120 是估錯的，已重畫。
+    - 同角度比對：離線的槍朝左上 25～30°、順著前臂 8～10°；jb33 實機約朝左上 55～60°、前臂接近水平，仍差約 30°。diag 沒有重現遊戲畫面，「俯角錯覺」不成立（巡檢）。
+    - 下一步（提案，等巡檢）：OmFistGrip.cpp 在 OM_ANIM_TRACE 開啟時，印 lowerarm_l、hand_l 的元件旋轉和 weapon_l 的世界旋轉，再錄一段逐格和 diag 比。
+    - 判讀提醒：槍向要拿槍和前臂比，不是和上臂或整條手臂的線比；有疑問時，把 diag 投影到實機相機的角度比對。
+    - 正左側 −10° 離線側視（相機在演員正左側，正交投影）：
+      - GunAttack3GF 起手第 0～12 格，槍對前臂 13.7～14.9°；原片同一格 6～10°。
+      - GunCritical2GF 起手第 0～12 格，槍對前臂 16.2～17.8°；原片同一格 15.5～16.4°。
+      - jb33 同一刻的離線：實機相機角度 8.5～10°，側視 14～15°。
+      - 離線側視兩支都是槍比前臂低（手腕往下壓）。GunCritical2GF 和原片差 1～2°；GunAttack3GF 比原片多壓約 5°，之後再處理（巡檢）。這些都是 diag 的結果，實機要等上面的 trace。
+    - 圖：
+      - `target/fxgen/ij_sheets/date_B_GunAttack3GF_side10_vs_video.jpg`、`date_B_GunCritical2GF_side10_vs_video.jpg`（原片 vs 側視）
+      - `date_B_gun_jb33_vs_side10.jpg`（jb33／實機相機角度投影／側視三欄）
+      - `date_B_gunatk3_jb33_vs_diag.jpg` 是第一版（相機 yaw 估錯），只留作紀錄。
+      - 腳本 `grun2/gp2/ga3/`（blend2.py、chain.py、grip.py、side3.py）
 - **起手融入段副手槍跟著前臂：`OFFHAND_START_FOLLOW`，檢查器判融入段的槍向跳動**（2026-11-29，A jb28 發現、B 查因、巡檢核准）。
   - 起因：GunAttack2G3F 起手 0.1 秒槍翻 70～90°（jb28 側視 836～839 格）。
     - bake 開頭的融入段，身體從起始姿勢（GunIdleG2F 第 42 格，手臂平舉）漸入；#l 槍卻從第 0 格起就照本片追蹤。原片開頭手垂下、槍口朝下，所以第 0～2 格槍對前臂 71/69/59°，第 3～4 格才降到 34/18。

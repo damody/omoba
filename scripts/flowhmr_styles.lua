@@ -267,7 +267,7 @@ M.BOW_IN_PLANE={Fh_Inahime_CastB=true}
 -- 持槍片的槍朝鏡頭內外的傾斜跟著握槍前臂（flowhmr_prop_track.py --gun-follow-arm），依「片名#手」（B 2026-11-29，巡檢：
 -- 伊達的手槍在畫面上只露出約四分之一，用變短推算的傾斜分不出朝鏡頭或朝外；GunIdleG2F／GunCritical2GF／GunDashKW
 -- 前臂朝鏡頭 25～40°、槍反而朝外 22～25°，遊戲俯視槍管和手臂垂直）。
-M.GUN_FOLLOW_ARM={['Fh_DateMasamune_GunDashKW#l']=true,['Fh_DateMasamune_GunIdleG2F#l']=true,['Fh_DateMasamune_GunCritical2GF#l']=true,['Fh_DateMasamune_GunAttack2G3F#l']=true,['Fh_DateMasamune_GunAttack3GF#l']=true,['Fh_DateMasamune_GunFireBlastG5FT#l']=true,['Fh_DateMasamune_GunRunKW2#l']=true,['Fh_DateMasamune_GunAttackG3F#l']=true,['Fh_DateMasamune_GunCriticalGF#l']=true,['Fh_DateMasamune_GunCritical3G6RF#l']=true,['Fh_DateMasamune_IdleK2#l']=true,['Fh_DateMasamune_Idle10K#l']=true,['Fh_DateMasamune_Idle6KW2#l']=true,['Fh_DateMasamune_CastKW3#l']=true,['Fh_DateMasamune_Attack2KW5#l']=true,['Fh_DateMasamune_Attack3KW5#l']=true,['Fh_DateMasamune_Critical2KW#l']=true,['Fh_DateMasamune_CriticalKW3#l']=true,['Fh_DateMasamune_DashKW2#l']=true,['Fh_DateMasamune_DeathKW#l']=true,['Fh_DateMasamune_RunKW#l']=true}
+M.GUN_FOLLOW_ARM={['Fh_DateMasamune_GunDashKW#l']=true,['Fh_DateMasamune_GunIdleG2F#l']=true,['Fh_DateMasamune_GunCritical2GF#l']=true,['Fh_DateMasamune_GunAttack2G3F#l']=true,['Fh_DateMasamune_GunAttack3GF#l']=true,['Fh_DateMasamune_GunFireBlastG5FT#l']=true,['Fh_DateMasamune_GunRunKW2#l']=true,['Fh_DateMasamune_GunAttackG3F#l']=true,['Fh_DateMasamune_GunCriticalGF#l']=true,['Fh_DateMasamune_GunCritical3G6RF#l']=true,['Fh_DateMasamune_IdleK2#l']=true,['Fh_DateMasamune_Idle10K#l']=true,['Fh_DateMasamune_Idle6KW2#l']=true,['Fh_DateMasamune_CastKW3#l']=true,['Fh_DateMasamune_Attack2KW5#l']=true,['Fh_DateMasamune_Attack3KW5#l']=true,['Fh_DateMasamune_Critical2KW#l']=true,['Fh_DateMasamune_CriticalKW3#l']=true,['Fh_DateMasamune_DashKW2#l']=true,['Fh_DateMasamune_DeathKW#l']=true,['Fh_DateMasamune_RunKW#l']=true,['Fh_DateMasamune_AttackKW2#l']=true}
 -- A painted bow's chord from its whole paint (flowhmr_prop_track.py --bow-paint-chord; 稻姬 IdleB2 2026-11-24, B／巡檢核准):
 -- the wide green upper limb went with the thick parts, the lower limb alone read 115 deg against the bow's 95 tip to tip,
 -- and the game leaned the bow 15-20 deg. Listed by clip only, apart from BOW_IN_PLANE (CastB's track stays as verified).
@@ -462,6 +462,10 @@ M.ARM_ABDUCT={Fh_DateMasamune_Critical3A={14,0},Fh_DateMasamune_GunRunKW2={0,8},
 -- 履帶支撐腳鎖定（B 2026-11-29，巡檢）：履帶上跑的片，著地格的腳以遊戲取樣步速等速往後（flowhmr_to_library.py
 -- --treadmill-lock）。值 true＝4 cm，或給數字（cm）；伊達兩支 10（英雄腳高約 library 的一半，A jb22／jb23）。名單外的片 bake 不變。
 M.TREADMILL_LOCK={Fh_DateMasamune_GunRunKW2=10,Fh_DateMasamune_RunKW=10}
+-- 副手槍朝鏡頭內外改跟遊戲前臂，依「片名#手」（flowhmr_prop_track.py --emit-view，flowhmr_ue_retarget.py weapon_aim；
+-- B 2026-11-29，巡檢：伊達 AttackKW2 遊戲前臂比 FlowHMR 前臂多朝鏡頭約 20°，槍照 GUN_FOLLOW_ARM 跟 FlowHMR 前臂，深度差 -11.7）。
+-- 畫面平面內的方向不動。名單外的片追蹤和 retarget 不變。
+M.GUN_DEPTH_GAME_ARM={['Fh_DateMasamune_AttackKW2#l']=true}
 -- 收腳段（bake --settle）改成兩步踏步，依片名，值是抬腳高度（library cm，true＝12）（flowhmr_to_library.py --settle-step；
 -- B 2026-11-29，巡檢選 (b)：伊達 GunDashKW 從弓步收回時兩腳貼地滑 19～23 cm）。名單外的片 bake 不變。
 M.SETTLE_STEP={Fh_DateMasamune_GunDashKW=12}

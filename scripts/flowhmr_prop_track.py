@@ -55,6 +55,11 @@ parser.add_argument('--bow-in-plane', action='store_true',
                     help="a bow held undrawn in the picture's plane (flowhmr_styles.lua BOW_IN_PLANE, by clip; 稻姬 CastB 2026-11-24): "
                          "both limbs beyond the bow hand are taken, an undrawn bow leans little toward the camera, and a frame "
                          "that found one limb only is bridged from its neighbours")
+parser.add_argument('--emit-view', action='store_true',
+                    help="each row also gets view_torso: the view ray through FlowHMR's gripping wrist (away from the camera) "
+                         "in the captured torso frame (flowhmr_styles.lua GUN_DEPTH_GAME_ARM, by clip#hand; B 2026-11-29, 巡檢: "
+                         "flowhmr_ue_retarget.py weapon_aim leans the gun toward or away from the camera as the game's forearm "
+                         "does, its direction across the picture kept). Off by default.")
 parser.add_argument('--gun-follow-arm', action='store_true',
                     help="the gun leans toward or away from the camera as the gripping forearm does (flowhmr_styles.lua "
                          "GUN_FOLLOW_ARM, by clip#hand; B 2026-11-29, 巡檢: 伊達's pistols show a quarter of their set length, "
@@ -2572,6 +2577,14 @@ if args.kind == 'gun':
             rows[i]['heading'] = [round(float(c), 4) for c in r_ / np.linalg.norm(r_)]
             rows[i]['recoil_deg'] = round(_deg * amt, 2)
         print(f'OM_PROP {args.name}: recoil {_deg:g} deg at {_shots}')
+if args.emit_view:
+    # The view ray through the gripping wrist, camera -> FlowHMR world -> captured torso, on every row (GUN_DEPTH_GAME_ARM).
+    _rc, _ = camera(CAM)
+    for i in range(N):
+        if rows[i]:
+            _p = to_cam(CAM, J[i, GRIP_J])
+            _v = torso(J[i]) @ (_rc.T @ (_p / np.linalg.norm(_p)))
+            rows[i]['view_torso'] = [round(float(x), 4) for x in _v]
 json.dump({'schema': 'omoba.flowhmr-prop-track.v2', 'name': args.name, 'kind': args.kind, 'frames': N,
            'grip_hand': args.grip_hand, 'camera': [round(float(c), 4) for c in CAM], 'camera_box_rms_px': round(CAM_RMS, 1),
            'camera_constrained': bool(args.constrained_camera), 'camera_level': bool(args.level_camera),
@@ -2579,6 +2592,7 @@ json.dump({'schema': 'omoba.flowhmr-prop-track.v2', 'name': args.name, 'kind': a
            **({'pistol_shown': args.pistol_shown} if args.pistol_shown is not None else {}),
            **({'bow_in_plane': True} if args.bow_in_plane else {}),
            **({'gun_follow_arm': True} if args.gun_follow_arm and args.kind == 'gun' else {}),
+           **({'emit_view': True} if args.emit_view else {}),
            **({'bow_paint_chord': True} if args.bow_paint_chord else {}),
            **({'bow_tip_paint': True} if args.bow_tip_paint else {}),
            **({'bow_face_bend': True} if args.bow_face_bend else {}),

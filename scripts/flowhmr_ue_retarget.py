@@ -1945,6 +1945,30 @@ def weapon_aim(anim, spec, aim, key='weapon_aim', floor_specs=None):
     # from the grip along its length) at least CM above the floor (component z 0). The axis keeps its heading and only its
     # rise changes, by the least that does it; the bake already lifted the hand (--hand-floor). Where the grip itself is too
     # low for any direction the axis goes level. The torso coordinates the game reads follow.
+    # The second weapon toward or away from the camera as the game's forearm (styles.GUN_DEPTH_GAME_ARM -> the aim's view,
+    # flowhmr_prop_track.py --emit-view; B 2026-11-29, 巡檢: 伊達 AttackKW2's game forearm reached 20 degrees further toward
+    # the camera than FlowHMR's, which GUN_FOLLOW_ARM leaned the gun by, 11.7 degrees off): per key the axis keeps its
+    # direction across the picture (square to the view ray through the wrist) and takes the forearm's component along that
+    # ray. The torso coordinates the game reads follow. Off by default.
+    if key == 'weapon_aim_2' and aim.get('view'):
+        vw_ = aim['view']
+        nv_ = len(vw_)
+        turn_ = []
+        for i_, r_ in enumerate(rows):
+            vt_ = vw_[min(nv_ - 1, int(round(i_ * (nv_ - 1) / max(1, len(rows) - 1))))]
+            rt_, ut_, ft_ = r_['frame']
+            v_ = v_norm(v_add(v_add(v_mul(rt_, vt_[0]), v_mul(ut_, vt_[1])), v_mul(ft_, vt_[2])))
+            fa_ = v_norm(q_rot(r_['pq'], v_norm(r_['lp'])))
+            w0_ = r_['want']
+            p_ = v_sub(w0_, v_mul(v_, v_dot(w0_, v_)))
+            if v_len(p_) < 1e-6:
+                continue
+            s_ = max(-1.0, min(1.0, v_dot(fa_, v_)))
+            w_ = v_norm(v_add(v_mul(v_norm(p_), math.sqrt(max(0.0, 1.0 - s_ * s_))), v_mul(v_, s_)))
+            turn_.append(math.degrees(math.acos(max(-1.0, min(1.0, v_dot(w0_, w_))))))
+            r_['want'] = w_
+            r_['torso'] = [round(v_dot(w_, c_), 5) for c_ in r_['frame']]
+        result.setdefault('gun_depth_game_arm', {})[key] = {'keys': len(turn_), 'turn_max_deg': round(max(turn_), 2) if turn_ else 0.0}
     floor_report = None
     if floor_specs:
         wf_ = plan['weapon_floor']

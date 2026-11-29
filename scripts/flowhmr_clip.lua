@@ -624,6 +624,10 @@ local function prop_aim(name,report,weapon,suffix)
   -- A gun leaning toward or away from the camera as the gripping forearm does for the tracks listed (styles.GUN_FOLLOW_ARM,
   -- by <clip>#<hand> or <clip>; B 2026-11-29, 巡檢: 伊達's pistols square to the arm seen from above in the game).
   local gun_arm=kind=='gun'and(require('flowhmr_styles').GUN_FOLLOW_ARM or{})[key]==true
+  -- The view ray per row for the tracks listed (styles.GUN_DEPTH_GAME_ARM, by <clip>#<hand> or <clip>; B 2026-11-29, 巡檢:
+  -- 伊達 AttackKW2's forearm in the game reached 20 degrees further toward the camera than FlowHMR's): the retarget leans
+  -- the gun as the game's forearm does (flowhmr_ue_retarget.py weapon_aim gun_depth_game_arm).
+  local view_arm=kind=='gun'and(require('flowhmr_styles').GUN_DEPTH_GAME_ARM or{})[key]==true
   -- A painted bow's chord from its whole paint for the clips listed (styles.BOW_PAINT_CHORD, 稻姬 IdleB2 2026-11-24).
   local paint_chord=kind=='bow'and(require('flowhmr_styles').BOW_PAINT_CHORD or{})[name]==true
   -- A painted bow's chord from its two tips where both show for the clips listed (styles.BOW_TIP_PAINT, 稻姬 CritDownB 2026-11-24).
@@ -638,6 +642,7 @@ local function prop_aim(name,report,weapon,suffix)
       and(old.camera_level==true)==level and(type(old.camera_auto)=='table')==auto_cam
       and(old.bow_in_plane==true)==in_plane
       and(old.gun_follow_arm==true)==gun_arm
+      and(old.emit_view==true)==view_arm
       and(old.bow_paint_chord==true)==paint_chord
       and(old.bow_tip_paint==true)==tip_paint
       and(old.bow_face_bend==true)==face_bend
@@ -651,6 +656,7 @@ local function prop_aim(name,report,weapon,suffix)
     if level then args_[#args_+1]='--level-camera'end
     if in_plane then args_[#args_+1]='--bow-in-plane'end
     if gun_arm then args_[#args_+1]='--gun-follow-arm'end
+    if view_arm then args_[#args_+1]='--emit-view'end
     if paint_chord then args_[#args_+1]='--bow-paint-chord'end
     if tip_paint then args_[#args_+1]='--bow-tip-paint'end
     if face_bend then args_[#args_+1]='--bow-face-bend'end
@@ -695,6 +701,7 @@ local function prop_aim(name,report,weapon,suffix)
   if face_from_hand then print('flowhmr prop track: '..name..' edge from the hand (styles.FACE_FROM_HAND), painted-band frames only')end
   -- A blade's axis and edge in the level heading frame too (flowhmr_prop_track.py heading; flowhmr_ue_retarget.py weapon_aim).
   local heading,face_heading,all_heading={},{},true
+  local view,all_view={},true
   for k=0,report.frames-1 do
     local src=speed and speed.source_frames[k+1]or(report.first+k)
     local i0=math.max(0,math.min(track.frames-1,math.floor(src)))
@@ -736,11 +743,22 @@ local function prop_aim(name,report,weapon,suffix)
     end
     heading[#heading+1]=lerp('heading');face_heading[#face_heading+1]=lerp('face_heading')
     if not heading[#heading]then all_heading=false end
+    if view_arm then
+      -- The view ray turned with the aim (mirror, AIM_UPRIGHT) so the two stay in the same frame.
+      local vv=lerp('view_torso')
+      if vv and upright_turn then
+        local c_,s_=math.cos(upright_turn),math.sin(upright_turn)
+        vv={vv[1],c_*vv[2]+s_*vv[3],-s_*vv[2]+c_*vv[3]}
+      end
+      view[#view+1]=vv
+      if not vv then all_view=false end
+    end
   end
   local any_face=false;for _,f in ipairs(face)do if f then any_face=true end end
   print(('flowhmr prop track: %s %s (%s hand in the video%s), in %d/%d capture frames'):format(name,kind,hand,mirror and', mirrored'or'',track.found,track.frames))
   return {torso=torso,conf=conf,kind=kind,how=how,face=any_face and face or nil,mirror=mirror or nil,face_from_hand=face_from_hand or nil,
-    heading=all_heading and #heading>0 and heading or nil,face_heading=all_heading and any_face and face_heading or nil}
+    heading=all_heading and #heading>0 and heading or nil,face_heading=all_heading and any_face and face_heading or nil,
+    view=view_arm and all_view and #view>0 and view or nil}
 end
 
 -- A weapon hero's run (巡檢 2026-11-17): the library run with the weapon arm held from the hero's own walk (Fh_*_Move), the
