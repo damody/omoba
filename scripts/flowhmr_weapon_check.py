@@ -1224,6 +1224,11 @@ PISTOL_CHECK = bool(track_path and os.path.isfile(track_path) and t_.get('kind')
 # A one-handed gun's start-blend keys spared from the video's angle (below, B 2026-11-29): looked at, judged by --blend-turn,
 # and not counted in the unverified share.
 _GUN_BLEND_SPARED = []
+# A main blade the game turns by the mesh fit (the retarget json's track_method weapon6d; B 2026-11-30, 巡檢, weapon-in-mocap.md
+# 2.7 第十二段): its start-blend keys off the video are blend_check like a gun's (the body is still the idle's there), and a
+# key off the video on the diag camera is judged again through the video's own camera (VIDEO_CAM below).
+GAME6D = (not a.offhand) and _game_track_method() == 'weapon6d'
+VIDEO_CAM_DEG = {}
 # 收腳段單手持槍（巡檢 2026-11-29）：收腳段把手臂拉回待機，槍照 OFFHAND_SETTLE_FOLLOW 跟遊戲前臂，不可能和原片一樣；改判槍對遊戲前臂的
 # 3D 夾角和收腳段前一格差多少。
 _GUN_SETTLE_HELD = []
@@ -2244,7 +2249,7 @@ for k in picks:
     # lie as the video's (OFFHAND_START_FOLLOW holds it to the eased forearm by design); off the video it is looked at,
     # not failed, and its jumps are judged by --blend-turn (B 2026-11-29, 巡檢, 伊達 GunAttack2G3F 0 and 3).
     elif (k < BLEND_OUT and status == 'fail'
-          and (PISTOL_CHECK or bool(a.offhand and GRIP_ROWS is not None and t_.get('kind') == 'gun'))):
+          and (PISTOL_CHECK or bool(a.offhand and GRIP_ROWS is not None and t_.get('kind') == 'gun') or GAME6D)):
         status = 'blend_check'
         _GUN_BLEND_SPARED.append(k)
     # A gun in one hand inside the bake settle, off the video: held to the game forearm as it was on the key before the settle
@@ -2848,6 +2853,10 @@ def contour_fit(k):
     tipm_ = ((range_mask(img, TIP) > 0) & near_) if TIP else np.zeros(img.shape[:2], bool)
     pm = (shaft_.astype(bool) | tipm_).astype(np.uint8)
     g_ = proj(t[None])[0]
+    # The game blade's tip direction through the video's camera (img_deg's sense: counter-clockwise from picture right).
+    _a0, _a1 = proj(np.stack([t, R @ C6['tip'] + t]))
+    if float(np.linalg.norm(_a1 - _a0)) > 1e-3:
+        VIDEO_CAM_DEG[k] = math.degrees(math.atan2(-(_a1[1] - _a0[1]), _a1[0] - _a0[0]))
     reach = 0.45 * C6['stat'] * FK[0, 0] / max(1e-3, float(((t - CC) @ CR.T)[2]))
     yy, xx = np.mgrid[0:img.shape[0], 0:img.shape[1]]
     win = np.hypot(xx - g_[0], yy - g_[1]) < reach
@@ -2896,9 +2905,31 @@ for r_ in rows:
         _cf_ = None
         print(f"contour fit frame {r_['clip_frame']}: {e_}")
     r_['contour_iou'], r_['contour_tip_err_pct'] = _cf_ if _cf_ else (None, None)
+# Depth by the video's camera (B 2026-11-30, 巡檢, weapon-in-mocap.md 2.7 第十二段: 伊達 Critical3A 18 and 21, the line
+# and the fit agreed on the picture, the line's guessed depth put the diag camera's angle 16-41 degrees off): a mesh-fit
+# blade's frame off the video on the diag camera passes when the game blade through the video's camera lies within --limit
+# of the line track's direction on the video. Listed as video_cam_pass_frames.
+VIDEO_CAM_PASS = []
+if GAME6D and VIDEO_CAM_DEG:
+    try:
+        _vl_ = json.load(open(os.path.join(os.path.dirname(track_path), OUT_NAME + '.json'), encoding='utf-8'))['rows']
+        for r_ in rows:
+            k_ = r_['clip_frame']
+            ti_ = round(source_frame30(k_))
+            if r_['status'] != 'fail' or k_ not in VIDEO_CAM_DEG or ti_ >= len(_vl_) or _vl_[ti_].get('img_deg') is None:
+                continue
+            d_ = abs((VIDEO_CAM_DEG[k_] - _vl_[ti_]['img_deg'] + 180.0) % 360.0 - 180.0)
+            r_['video_cam_diff_deg'] = round(d_, 1)
+            if d_ <= a.limit:
+                r_['status'] = 'pass_video_cam'
+                VIDEO_CAM_PASS.append(k_)
+    except Exception as e_:
+        print(f'video camera re-check: skipped ({e_})')
+    fails = [r for r in rows if r['status'] == 'fail']
 summary = {'clip': a.name, 'hero': a.hero, 'limit_deg': a.limit, 'checked': len(rows),
            **({'face_ramp_unturned': FACE_RAMP} if FACE_RAMP else {}),
-           'passed': sum(1 for r in rows if r['status'] in ('pass', 'pass_view', 'end_on_pass', 'borrow_pass')),
+           'passed': sum(1 for r in rows if r['status'] in ('pass', 'pass_view', 'end_on_pass', 'borrow_pass', 'pass_video_cam')),
+           'video_cam_pass_frames': VIDEO_CAM_PASS,
            'end_on_frames': [r['clip_frame'] for r in rows if r['status'] == 'end_on_pass'],
            'passed_every_view': sum(1 for r in rows if r['status'] == 'pass'),
            'passed_at_view_frames': [r['clip_frame'] for r in rows if r['status'] == 'pass_view'],
