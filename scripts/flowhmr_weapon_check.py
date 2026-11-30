@@ -2786,6 +2786,14 @@ def contour_fit(k):
     rows6 = C6['rows']
     if ti >= len(rows6) or ti >= len(FJ) or not rows6[ti].get('t6d'):
         return None
+    # The mesh fit lost the prop (weapon-in-mocap.md 2.7 第十段, 伊達 Attack3KW5 #l from capture 25: the gun swung across the
+    # thigh, the fit went 1.6 m toward the lens and carried that on for 50 frames, IoU 0.04): its grip far from the holding
+    # wrist and its own silhouette not on the paint. No reference there; the frame is listed, not scored.
+    _w6 = FJ[ti][20 if C6.get('grip_hand') == 'l' else 21]
+    if (np.linalg.norm(np.asarray(rows6[ti]['t6d'], np.float64) - _w6) > CONTOUR_LOST_M
+            and (rows6[ti].get('iou') or 0.0) < CONTOUR_LOST_IOU):
+        CONTOUR_LOST.append(k)
+        return None
     P_ = lambda b_: np.asarray(bn[b_]['p'], np.float64)
     J_ = FJ[ti]
     if C6['kind'] == 'blade':
@@ -2865,6 +2873,7 @@ def contour_fit(k):
 
 
 C6 = None
+CONTOUR_LOST, CONTOUR_LOST_M, CONTOUR_LOST_IOU = [], 0.5, 0.15
 try:
     _p6 = track_path if (a.prop_track != 'auto' or _use6) else (_auto6 if os.path.isfile(_auto6) else None)
     _t6 = json.load(open(_p6, encoding='utf-8')) if _p6 and os.path.isfile(_p6) else None
@@ -2873,7 +2882,7 @@ try:
         _m6 = np.load(os.path.join(os.path.dirname(_p6), 'weapon6d_mesh', _w6['mesh']))
         _V6 = _m6['v'].astype(np.float64)
         _Vm6 = (_V6 - np.array(_w6['grip'])) * np.array(_w6['scale']) * _w6['unit_m']
-        C6 = {'rows': _t6['rows'], 'kind': _t6['kind'], 'camera': _t6['camera'], 'tri': _Vm6[_m6['f']],
+        C6 = {'rows': _t6['rows'], 'kind': _t6['kind'], 'camera': _t6['camera'], 'tri': _Vm6[_m6['f']], 'grip_hand': _t6.get('grip_hand'),
               'tip': _Vm6[np.argmax(_V6[:, 0])], 'stat': _w6['unit_m'] * 100.0}
 except Exception as e_:
     print(f'contour fit: no mesh fit reference ({e_})')
@@ -2922,6 +2931,7 @@ _ct = [r_['contour_tip_err_pct'] for r_ in rows if r_.get('contour_tip_err_pct')
 summary['contour_fit'] = {'median': round(float(np.median(_cf)), 3), 'p10': round(float(np.percentile(_cf, 10)), 3), 'frames': len(_cf),
                           'tip_err_pct_median': round(float(np.median(_ct)), 2) if _ct else None,
                           'tip_err_pct_max': round(float(np.max(_ct)), 2) if _ct else None,
+                          'fit_lost_frames': CONTOUR_LOST,
                           'about': 'the game weapon turned as rendered, on the FlowHMR body at the mesh fit grip, through the video camera: '
                                    'IoU with the painted prop; tip error % of its picture length (listed, not judged)'} if _cf else None
 summary['hand_segments'] = hand_segments
