@@ -341,6 +341,10 @@ function steps.bake(name)
   -- The settle step also holds the feet's turn by clip (styles.SETTLE_STEP_TURN; flowhmr_to_library.py --settle-step-turn,
   -- B 2026-11-29, 巡檢: 伊達 GunDashKW's support foot swivelled in place), off for any clip not listed.
   if (require('flowhmr_styles').SETTLE_STEP_TURN or{})[name]and not options['--settle-step-turn']then options['--settle-step-turn']=true;print('flowhmr bake: --settle-step-turn (styles.SETTLE_STEP_TURN)')end
+  -- The start blend's frames by clip (styles.START_BLEND_FRAMES; flowhmr_to_library.py --start-blend-frames, B 2026-11-30,
+  -- 巡檢, weapon-in-mocap.md 2.7 第八段: 伊達 Critical3A), only with a --start-pose; off for any clip not listed.
+  local sbf_=(require('flowhmr_styles').START_BLEND_FRAMES or{})[name]
+  if sbf_ and options['--start-pose']and not options['--start-blend-frames']then options['--start-blend-frames']=tostring(sbf_);print('flowhmr bake: --start-blend-frames '..options['--start-blend-frames']..' (styles.START_BLEND_FRAMES)')end
   local lf_=(require('flowhmr_styles').LOOP_FRAMES or{})[name]
   if lf_ and options['--loop'] and not options['--loop-frames']then options['--loop-frames']=tostring(lf_);print('flowhmr bake: --loop-frames '..options['--loop-frames']..' (styles.LOOP_FRAMES)')end
   local lr_=(require('flowhmr_styles').LOOP_RANGE or{})[name]
@@ -348,7 +352,7 @@ function steps.bake(name)
     options['--loop-min'],options['--loop-max']=tostring(lr_[1]),tostring(lr_[2])
     print(('flowhmr bake: --loop-min %s --loop-max %s (styles.LOOP_RANGE)'):format(options['--loop-min'],options['--loop-max']))
   end
-  for _,key in ipairs({'--face','--face-frame','--root-motion','--first','--last','--ratio','--loop-min','--loop-max','--loop-shift','--loop-frames','--blend','--hold','--trim-level','--hand','--speed','--settle','--smooth','--start-pose','--start-blend','--retime','--retime-windup','--retime-key','--cut','--face-turn','--face-strike','--face-ramp','--face-ramp-start','--face-ramp-share','--face-ramp-end','--face-ramp-from','--face-ramp-end-back'})do
+  for _,key in ipairs({'--face','--face-frame','--root-motion','--first','--last','--ratio','--loop-min','--loop-max','--loop-shift','--loop-frames','--blend','--hold','--trim-level','--hand','--speed','--settle','--smooth','--start-pose','--start-blend','--start-blend-frames','--retime','--retime-windup','--retime-key','--cut','--face-turn','--face-strike','--face-ramp','--face-ramp-start','--face-ramp-share','--face-ramp-end','--face-ramp-from','--face-ramp-end-back'})do
     if options[key]then args[#args+1]=key;args[#args+1]=options[key]end
   end
   for _,flag in ipairs({'--loop','--trim','--ground','--face-weapon','--settle-step-turn'})do if options[flag]then args[#args+1]=flag end end

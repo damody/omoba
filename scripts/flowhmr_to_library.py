@@ -66,6 +66,10 @@ parser.add_argument('--start-pose', default=None,
                     help='NPZ@FRAME: ease the first --start-blend frames from that capture frame body pose (an action '
                          'that starts from the hero combat idle; the root keeps the heading of this clip)')
 parser.add_argument('--start-blend', type=int, default=8)
+# The start blend's frames as given, past the retime's own count (styles.START_BLEND_FRAMES via flowhmr_clip.lua; B 2026-11-30,
+# 巡檢, weapon-in-mocap.md 2.7 第八段: 伊達 Critical3A's 14 capture frames kept the sword at the chest where the video
+# already holds it overhead, 7 came within the rule). Capture frames, as the start report's 'frames'.
+parser.add_argument('--start-blend-frames', type=int, default=None)
 parser.add_argument('--ground', action='store_true',
                     help='lift the pelvis on frames where a foot would go under the floor (bake twice: measure, then lift)')
 parser.add_argument('--retime-key', type=float, default=None,
@@ -470,6 +474,8 @@ if args.start_pose and not loop_report:
         # the first keys move fastest (佐佐木 Attack2 22-24 cm a key against the cut's 15, katana session bakereg).
         rate_ = retime_report['windup_rate']
         n = max(1, int(round(max(4.0, retime_report['impact_s'] * FPS / 3.0) * rate_)))
+    if args.start_blend_frames:
+        n = max(1, int(args.start_blend_frames))
     before = float(q_angle(quats[first, 1:], target[1:]).mean())
     for k in range(first, first + n):
         t = (k - first) / n

@@ -226,6 +226,10 @@ M.WRIST_SWIVEL={}
 M.NO_PROP_TRACK={}
 M.TWOHAND_SHOULDER_MODE={}
 M.AIM_ARM={Fh_SasakiKojiro_FlyingSwallow='split50',Fh_SasakiKojiro_FlyingSwallowJ3='split50'}
+-- The start blend's capture frames by clip, past the retime's own count (flowhmr_to_library.py --start-blend-frames; B
+-- 2026-11-30, 巡檢, weapon-in-mocap.md 2.7 第八段: 伊達 Critical3A 14 -> 7, the sword overhead by key 4 as in the video).
+-- Only with a --start-pose; a clip not listed keeps its own count.
+M.START_BLEND_FRAMES={Fh_DateMasamune_Critical3A=7}
 M.START_BLEND={sasaki_kojiro={attack=false,critical_3=false,swallow_nest=false},
   -- 2026-11-19 巡檢: weapon_check blend_check (7993e2e1) read key 0 still the idle on these.
   honda_tadakatsu={attack_3=false,ability_a07_red_thunder=false,ability_a07_unscathed=false},
