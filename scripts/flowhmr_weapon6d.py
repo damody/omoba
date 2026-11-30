@@ -382,10 +382,56 @@ b1 = float(np.median([bend(f_['R'] @ FLIP, k) for k, f_ in enumerate(fit)]))
 # Only a blade: a gun's stock and lock show which way up it is, the picture already chose (B 11-30 formal: the three
 # guns the arm turned over fell to contour 0.06 against the old 0.33-0.40).
 roll_flip = a.kind == 'blade' and b1 < b0
-if roll_flip:
-    for f_ in fit:
-        f_['R'] = f_['R'] @ FLIP
-print(f'OM_W6D {a.key}: edge from the arm, wrist bend median {b0:.1f} / turned {b1:.1f} deg, {"turned" if roll_flip else "kept"}')
+# A blade painted with two edge bands (flowhmr_prop_colors.json edge_bands, the first band the edge's; B 2026-11-30, 巡檢,
+# weapon-in-mocap.md 2.7: the arm chose the edge wrong for a whole clip, 伊達 IdleKY 0/151, Critical3KY 0/72, the game grip
+# lacking a ~100 degree turn): the edge is the paint's wherever the video shows it. Per frame the fitted edge's side across
+# the blade on the picture against the side the edge band lies on; a frame that disagrees turns half round the grip-to-tip
+# line. A frame where the bands cannot tell (either under 30 px, the two not apart, or the edge nearly toward the lens)
+# takes the nearest frame that can (the earlier on a tie), never the arm, so the edge does not flip midway. Unpainted
+# blades keep the arm's choice.
+EDGE_BANDS = colors.get('edge_bands') if a.kind == 'blade' else None
+edge_from, band_counts = 'arm', None
+if EDGE_BANDS and len(EDGE_BANDS) == 2:
+    def band_side(R, t, f):
+        g, tp, ed = project(np.stack([t, R @ TIP_V + t, R @ SIDE * 0.05 + t]))
+        u = tp - g
+        ln = float(np.linalg.norm(u))
+        if ln < 10:
+            return 0
+        u /= ln
+        nrm = np.array([-u[1], u[0]])
+        d_ = ed - g
+        dn = float(d_ @ nrm) / max(1e-6, float(np.linalg.norm(d_)))
+        if abs(dn) < 0.25:
+            return 0
+        hsv = cv2.cvtColor(f, cv2.COLOR_BGR2HSV)
+        o = []
+        for r_ in EDGE_BANDS:
+            ys, xs = np.nonzero(hsv_mask(hsv, rngs(r_)))
+            pp = np.stack([xs, ys], 1).astype(float) - g
+            al, of = pp @ u, pp @ nrm
+            o.append(of[(al >= 0.05 * ln) & (al <= 1.15 * ln) & (np.abs(of) <= 0.08 * H_)])
+        if len(o[0]) < 30 or len(o[1]) < 30 or abs(float(np.median(o[0])) - float(np.median(o[1]))) < 1.0:
+            return 0
+        return 1 if (np.median(o[0]) - np.median(o[1])) * dn > 0 else -1
+    vote = [band_side(f_['R'], f_['t'], frames[k]) for k, f_ in enumerate(fit)]
+    known = [k for k, v_ in enumerate(vote) if v_]
+    if known:
+        edge_from = 'bands'
+        turn = [vote[min(known, key=lambda j: (abs(j - k), j))] < 0 for k in range(len(fit))]
+        for f_, t_ in zip(fit, turn):
+            if t_:
+                f_['R'] = f_['R'] @ FLIP
+        band_counts = {'kept': sum(1 for v_ in vote if v_ > 0), 'turned': sum(1 for v_ in vote if v_ < 0),
+                       'filled': len(fit) - len(known), 'frames_turned': sum(turn)}
+        roll_flip = 2 * sum(turn) > len(fit)
+        print(f'OM_W6D {a.key}: edge from the painted bands, frames kept {band_counts["kept"]} / turned {band_counts["turned"]}'
+              f' / filled from the nearest {band_counts["filled"]} (arm: wrist bend {b0:.1f} / turned {b1:.1f} deg)')
+if edge_from == 'arm':
+    if roll_flip:
+        for f_ in fit:
+            f_['R'] = f_['R'] @ FLIP
+    print(f'OM_W6D {a.key}: edge from the arm, wrist bend median {b0:.1f} / turned {b1:.1f} deg, {"turned" if roll_flip else "kept"}')
 
 rows = []
 old = base['rows']
@@ -438,7 +484,8 @@ summary = {'iou_median': round(float(np.median(ious)), 3), 'iou_p10': round(floa
            'tip_err_pct_median': round(float(np.median(tips)), 2) if tips else None,
            'tip_err_pct_p90': round(float(np.percentile(tips, 90)), 2) if tips else None,
            'tip_err_pct_max': round(float(np.max(tips)), 2) if tips else None, 'tip_frames': len(tips),
-           'wrist_bend_median_deg': round(min(b0, b1), 1), 'edge_turned': bool(roll_flip)}
+           'wrist_bend_median_deg': round(min(b0, b1), 1), 'edge_turned': bool(roll_flip), 'edge_from': edge_from,
+           **({'edge_bands': band_counts} if band_counts else {})}
 out = {k_: v_ for k_, v_ in base.items() if k_ != 'rows'}
 out.update({'method': 'weapon6d', 'frames': N, 'found': N, 'side_axis': [float(c) for c in SIDE],
             'weapon6d': {'mesh': os.path.basename(a.mesh), 'scale': [float(c) for c in S3], 'grip': [float(c) for c in GRIP],
