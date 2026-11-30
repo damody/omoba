@@ -634,6 +634,25 @@ FBX 匯出不是決定性的：同一份動作、同樣參數 bake 兩次，檔�
       - `AOmAnimatedUnitActor` 在 idle 類 → move 時開啟。
       - trace 加 `start_foot_lock begin／release=lift|time|reach`。
       - 驗收（A）：起跑 3 次，第 2～8 格著地腳 ≤5%；擺動段 3 倍慢放看不出甩腳；穩定跑 ≤2% 不受影響。
+  - **起步鎖腳 `move_start_foot_lock`**（巡檢 2026-11-30 代決定寫；B）：
+    - 性質：只動畫面，不動移動速度、碰撞和判定，不算玩法數值。
+    - 範圍：伊達專用欄位，預設關閉。其他英雄完全不走新程式路徑：沒開時 C++ 不讀腳、不做 IK。
+    - 做法（`UOmHeroMeshComponent::FinalizeBoneTransform`，放在融入和朝向 lag 之後、握拳之前）：
+      1. 開啟：`AOmAnimatedUnitActor` 在 idle 類（idle、idle_2、idle_3、slot set 的 *_idle）切到 move 類時開啟。不在這時鎖，等起步第 2 格。
+      2. 選腳：起步第 2 格取片子 component 座標裡較低的那隻腳（foot_l／foot_r），記下這格那隻腳在世界的位置和高度，作為鎖點。第 1 格是切換格，不鎖。
+      3. 鎖住：之後每格把那隻腳的世界位置換回鎖點，再換回 component 座標，用兩骨 IK 搆過去（大腿 thigh、小腿 calf，膝蓋留在片子原本那一側的平面上）。腳掌的轉向照片子。髖部（pelvis）和其他骨不改。
+      4. 放開：下列任一條件成立就放開。
+         - 片子裡那隻腳比鎖住時高 5 cm 以上，也就是抬腳了。
+         - 鎖住滿 0.3 秒。
+         - 從大腿根到鎖點的距離超過大腿加小腿骨長的 98%（不准把膝蓋拉直到反折）。
+         - 被打斷：離開 move 類，或有受擊、技能、攻擊、死亡、強制位移（forced_motion），立刻放開、不收回。
+      5. 收回：正常放開後，把「鎖點對片子腳位」的偏移在 8 格內線性收回到 0，這時那隻腳已在擺動期。被打斷時不收回，直接照片子。
+      6. trace：`start_foot_lock begin side= frame=`、`start_foot_lock release=lift|time|reach|interrupt frame= offset_cm=`；鎖住期間每格印 `start_foot_lock hold off_cm= reach=`。
+    - 驗收門檻（巡檢 2026-11-30）：
+      - A 用 jb93～98 同劇本錄 ≥6 次起步：起步第 2～5 格著地腳滑 ≤5%，穩定跑仍 ≤2%。
+      - 3 倍裁切目視：擺動腳沒有明顯甩動，膝蓋沒有彈一下。
+      - 不達標就維持預設關閉（伊達也關），記錄原因收掉，不硬上。
+    - 流程：README §4 編過對應 target → 玉子 land → build-only → HBFF → gitlink → katana2h、A 實機驗證。
   - **履帶支撐腳鎖定：`TREADMILL_LOCK`**（巡檢 2026-11-29，B；伊達 GunRunKW2、RunKW）：
     - 起因：A jb18 錄 GunRunKW2，支撐腳滑移中位數 2.5%、最大 21%，48 格裡有 8 格超過 5%，都在右腳落地那一段。
       - 原片問題：FlowHMR 估出來的腳落地時還在往前擺。baked 每一步著地後，腳相對身體的速度從約 70 cm/s 爬到 650 cm/s，不是等速；FlowHMR 世界座標裡的支撐腳也前後晃 ±3 m/s，`foot_contacts` 全部是 0。
