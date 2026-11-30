@@ -199,6 +199,10 @@ return function(ctx)
     saika_magoichi={mesh='weapon_matchlock',hand='hand_r',length=0.44,grip=-0.09,center_z=13.3,along='fingers'},
     -- sets: a slot set's own weapon (attachment <set>_weapon), worn by the held one while the set plays.
     date_masamune={mesh='weapon_katana',hand='hand_r',length=0.46,grip=-0.27,center_z=6.0,roll=180,
+      -- grip_turn (B 2026-11-30, 巡檢, weapon-in-mocap.md 2.7 第十二段): the katana turned in the fist about the palm by the
+      -- mean hand-in-forearm turn of the mesh-fitted clips (99.5 degrees; the game's grip held the blade that far off how
+      -- the video's hand holds it): rotation replaces grip_transform's, axes (rows) turn its translation about the palm.
+      grip_turn={rotation={49.3822,-65.4865,21.5532},axes={{0.04133,-0.961942,0.270109},{0.79478,-0.132176,-0.59233},{0.605489,0.239158,0.759069}}},
       -- 使用者 2026-11-23「要一手拿槍一手拿刀，平時用刀砍人，開大時用槍攻擊人」: the gun (a one-handed flintlock, the
       -- grip of 濃姬's) is held in the left hand all the time (weapon_l); 種子島's gun clips fire it.
       sets={gun={mesh='weapon_flintlock',hand='hand_l',length=0.32,grip=-0.32,center_z=20,along='fingers',offhand=true}}},
@@ -326,6 +330,13 @@ return function(ctx)
   -- grip_transform with the hero's drawn_grip_offset added.
   local function grip_placed(w)
     local t,r=grip_transform(w)
+    -- grip_turn: the weapon turned about the palm (伊達's katana, 2.7 第十二段); scripts/flowhmr_clip.lua placed() the same.
+    local g=w.grip_turn
+    if g then
+      local d,m={t[1]-palm[1],t[2]-palm[2],t[3]-palm[3]},g.axes
+      t={palm[1]+m[1][1]*d[1]+m[1][2]*d[2]+m[1][3]*d[3],palm[2]+m[2][1]*d[1]+m[2][2]*d[2]+m[2][3]*d[3],palm[3]+m[3][1]*d[1]+m[3][2]*d[2]+m[3][3]*d[3]}
+      r={g.rotation[1],g.rotation[2],g.rotation[3]}
+    end
     local o=w.grip_offset
     if o then t={t[1]+o[1],t[2]+o[2],t[3]+o[3]}end
     return t,r
