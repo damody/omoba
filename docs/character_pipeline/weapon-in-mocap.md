@@ -473,6 +473,20 @@
       - 刀尖色只取碰到刀身塗色的部分（伊達槍的刀尖色範圍也會抓到紅手套）。
     - 檢查器原本的角度比的是遊戲渲染相機，它和原片相機不同；這兩欄用的是原片相機。需要 6D 參考追蹤（`<key>.6d.json`）。
     - 起手融入和收招段，副手槍刻意跟著前臂，所以這兩欄在那幾格新舊都低，是設計，不是追蹤問題。
+- **第一段 formal 結果**（B 2026-11-30，伊達交付的 23 支，離線、私人資料夾 `target/flowhmr/land/b-placeholder/w6d/`，表在 `agg.json`）：
+  - 跑的過程修了兩處 `flowhmr_weapon6d.py`：
+    - 刃面翻面改繞握點到刀尖的連線。原本繞網格 x，伊達刀尖偏 x 3°，一翻刀尖就偏 6°，翻面的片刀尖誤差 8～9%。
+    - 只有刀照手腕折角翻面。槍的槍托、機關看得出上下，畫面已經選好；原本被翻的 3 支槍輪廓貼合掉到 0.06（舊法 0.33～0.40），改後 0.38～0.52。
+  - 新法較好（追蹤本身贏，輪廓貼合不比舊法低 0.02 以上，渲染相機檢查器通過格數不少於舊法 1 格以上），21 項：
+    - 主刀：Attack2KW5、AttackKW2、CastKW3、Critical3A、CriticalKW3、GunDashKW、GunRunKW2。
+    - 左手槍：Attack2KW5、Attack3KW5、CastKW3、DeathKW、GunAttack3GF、GunAttackG3F、GunCritical3G6RF、GunCriticalGF、GunIdleG2F、GunRunKW2、Idle10K、Idle6KW2、IdleK2、RunKW。
+  - 追蹤較好、但輪廓或渲染檢查器變差，要目視才決定，5 項：
+    - 主刀 Idle10K（檢查器 91/101 對 101/101）、RunKW（31/40 對 40/40）。
+    - 左手槍 DashKW2、GunAttack2G3F、GunFireBlastG5FT。
+  - 維持舊片，10 項：
+    - 主刀 IdleK2、Idle6KW2、Attack3KW5、DashKW2、DeathKW：畫面上的刀彎方向和手臂矛盾。照畫面放，手腕要折 100～117°；照手臂翻面，刀彎落在另一側，刀身 IoU 只剩 0.03。留給第二段（固定握法＋手臂深度）解。
+    - 左手槍 AttackKW2、Critical2KW、CriticalKW3、GunCritical2GF、GunDashKW：新法沒有比較好。
+  - 主手沒有上色的 9 支（槍組片的右手刀、Critical2KW）新法不套用，照舊。
 
 ## 3. 輸出格式
 - `target/flowhmr/prop/<clip>.json`，schema `omoba.flowhmr-prop-track.v2`。每格 `rows[i]` 有以下欄位：

@@ -13,7 +13,7 @@
 # The first frame searches 4000 rotations (two turns about the axis). Every later frame also tries the axis mirrored in
 # depth (one picture shows both) and the previous pose turned end for end where the tip shows, choosing on the picture
 # and on how far the axis turned (--turn-w). A blade's edge up or edge down look alike: one choice for the clip, the one
-# the arm holds with the smaller wrist bend (the game's attachment, --attach).
+# the arm holds with the smaller wrist bend (the game's attachment, --attach); a gun keeps the picture's.
 #
 # Output: the omoba.flowhmr-prop-track.v2 json of the base track with its rows' axis rebuilt from the fit (world, torso,
 # heading, img_deg; face_torso / face_heading = the mesh side --side-axis turned with it; how / face_how = '6d') and the
@@ -363,8 +363,11 @@ def torso(j):
 
 
 # The edge up or down (the turn of the mesh half round its length): one choice for the clip, the one the gripping arm
-# holds with the smaller wrist bend (FlowHMR forearm against the fingers the game's attachment gives that pose).
-FLIP = np.diag([1.0, -1.0, -1.0])
+# holds with the smaller wrist bend (FlowHMR forearm against the fingers the game's attachment gives that pose). The half
+# turn is about the grip-to-tip line, so the tip stays on the painted tip: about the mesh x the katana's tip (3 deg off
+# it) swung 6 deg off the picture (B 11-30 formal: the turned clips 8-9 % tip error, 10 deg far-end angle).
+_c = TIP_V / np.linalg.norm(TIP_V)
+FLIP = 2.0 * np.outer(_c, _c) - np.eye(3)
 
 
 def bend(R, k):
@@ -376,7 +379,9 @@ def bend(R, k):
 
 b0 = float(np.median([bend(f_['R'], k) for k, f_ in enumerate(fit)]))
 b1 = float(np.median([bend(f_['R'] @ FLIP, k) for k, f_ in enumerate(fit)]))
-roll_flip = b1 < b0
+# Only a blade: a gun's stock and lock show which way up it is, the picture already chose (B 11-30 formal: the three
+# guns the arm turned over fell to contour 0.06 against the old 0.33-0.40).
+roll_flip = a.kind == 'blade' and b1 < b0
 if roll_flip:
     for f_ in fit:
         f_['R'] = f_['R'] @ FLIP
