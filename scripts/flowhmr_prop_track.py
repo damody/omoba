@@ -1521,7 +1521,9 @@ def track_line():
             obs[-1]['band'] = band_obs(f, h, u, pl_, height) if pl_ >= mi_ else band_obs(f, h, -u, mi_, height)
         obs[-1]['tipc'] = tip_counts(f, obs[-1], height)
 
-    if args.kind == 'gun':
+    # Not for a painted gun (flowhmr_prop_colors.json shaft; B 2026-11-30, 巡檢, weapon-in-mocap.md 2.7 第十二段): its paint
+    # is brighter than skin by design (伊達 DashKY's green pistol, every frame 0.21 and held upside down); the colour finds it.
+    if args.kind == 'gun' and not PROP_COLORS:
         # Against the clip's own gun length: a run far shorter than it and not clearly darker than skin is a forearm in
         # shadow (雜賀 Critical3 from frame 114, V 160 against skin 190, half the gun's length; the gun has left the hands).
         full = [o['span_px'] for o in obs if o and o['run_v'] < 0.75 * o['skin_v'] and not o.get('pointed')]

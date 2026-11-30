@@ -2269,7 +2269,9 @@ def weapon_aim(anim, spec, aim, key='weapon_aim', floor_specs=None):
         # ROLL_SEAM_SPREAD_DEG a key on average. Measured on the weapon as shown, not on the roll from the hand: a clip
         # whose body does not loop (玉子 Idle6T, both ends pinned to one picture, no --loop blend) turns the hand at the
         # seam, and a roll closed on the hand left the bow 5.55 deg there (B 2026-11-28).
-        if loop_ and plan.get('roll_seam_close') and keys >= 8:
+        # 'pinned' (styles.ROLL_SEAM_CLOSE, B 2026-11-30, 巡檢: 伊達 Idle6KY, its body pinned to IdleK2's pose at both ends by
+        # --start-blend / --settle, no --loop): closed the same though the bake is no loop; true keeps it to loops.
+        if (loop_ or plan.get('roll_seam_close') == 'pinned') and plan.get('roll_seam_close') and keys >= 8:
             def side_turn(i, j):
                 a_ = v_norm(rows[j]['want'])
                 fi, fj = q_rot(rolled(i, roll[i]), side_w), q_rot(rolled(j, roll[j]), side_w)
@@ -2294,8 +2296,51 @@ def weapon_aim(anim, spec, aim, key='weapon_aim', floor_specs=None):
             f_ = v_norm(v_sub(f_, v_mul(a_, v_dot(f_, a_))))
             r['face'] = f_
             r['face_torso'] = [round(v_dot(f_, c), 5) for c in r['frame']]
+    hand_q = [q_mul(q_axis(r['want'], math.radians(roll[k_])), q_ax[k_]) if roll[k_] else q_ax[k_] for k_, r in enumerate(rows)]
+    # The wrist's bend past a soft limit given back to the arm, for a mesh-fitted weapon (plan weapon6d_release [knee, cap]
+    # degrees, flowhmr_clip.lua from styles.WEAPON6D release; B 2026-11-30, 巡檢, weapon-in-mocap.md 2.7 第十二段): the hand's
+    # swing off its rest on the clip's forearm eased from the knee toward the cap (b' = cap - (cap - knee) exp(-(b - knee) /
+    # (cap - knee))). The amount taken back is the most of the five keys around, smoothed (Gaussian, 1.5 keys) and never less
+    # than the bend past the cap; the hand turns back toward its rest by it and the weapon goes with the hand (its axis, edge,
+    # torso line). Keys under the knee keep the fit. The fit put 伊達's hand 86-118 degrees off; with the grip turned
+    # (moba_tripo_hero_visuals.lua grip_turn) and this the wrist asks a median 13 and none over 70.
+    rel_ = plan.get('weapon6d_release') if aim.get('method') == 'weapon6d' else None
+    if rel_ and share:
+        knee_, cap_ = float(rel_[0]), float(rel_[1])
+        bend_, sw_ = [], []
+        for k_, r in enumerate(rows):
+            d_ = q_mul(q_mul(q_inv(r['pq']), hand_q[k_]), q_inv(hand_rest))
+            tw_, _, sax_, sang_ = twist_swing(d_, v_norm(r['lp']))
+            bend_.append(math.degrees(sang_)); sw_.append((tw_, sax_, sang_))
+        soft_ = [b_ if b_ <= knee_ else cap_ - (cap_ - knee_) * math.exp(-(b_ - knee_) / (cap_ - knee_)) for b_ in bend_]
+        dl_ = [b_ - s_ for b_, s_ in zip(bend_, soft_)]
+        nk_ = len(dl_)
+        idx_ = (lambda i: i % nk_) if loop_ else (lambda i: min(nk_ - 1, max(0, i)))
+        mx_ = [max(dl_[idx_(i + j)] for j in range(-2, 3)) for i in range(nk_)]
+        ker_ = [math.exp(-0.5 * (j / 1.5) ** 2) for j in range(-4, 5)]
+        sm_ = [sum(w_ * mx_[idx_(i + j - 4)] for j, w_ in enumerate(ker_)) / sum(ker_) for i in range(nk_)]
+        dl2_ = [min(b_, max(a_, b_ - cap_)) for a_, b_ in zip(sm_, bend_)]
+        turned_ = []
+        for k_, r in enumerate(rows):
+            tw_, sax_, sang_ = sw_[k_]
+            if dl2_[k_] <= 1e-3 or sang_ < 1e-6:
+                turned_.append(0.0); continue
+            ns_ = max(0.0, sang_ - math.radians(dl2_[k_]))
+            q2_ = q_mul(q_mul(r['pq'], q_mul(tw_, q_axis(sax_, ns_))), hand_rest)
+            turned_.append(round(math.degrees(2 * math.acos(min(1.0, abs(sum(a * b for a, b in zip(q2_, hand_q[k_])))))), 2))
+            hand_q[k_] = q2_
+            w_ = v_norm(v_mul(axis(q2_), sign))
+            r['want'] = w_
+            r['torso'] = [round(v_dot(w_, c), 5) for c in r['frame']]
+            if side_axis and r.get('face') is not None:
+                f_ = q_rot(q2_, q_rot(grip_q, side_axis))
+                f_ = v_norm(v_sub(f_, v_mul(w_, v_dot(f_, w_))))
+                r['face'] = f_
+                r['face_torso'] = [round(v_dot(f_, c), 5) for c in r['frame']]
+        result.setdefault('weapon6d_release', {})[key] = {'knee_cap': [knee_, cap_], 'bend_before_deg': [round(x, 1) for x in bend_],
+                                                          'release_deg': [round(x, 2) for x in dl2_], 'hand_turn_deg': turned_}
     for key_, r in enumerate(rows):
-        q = q_mul(q_axis(r['want'], math.radians(roll[key_])), q_ax[key_]) if roll[key_] else q_ax[key_]
+        q = hand_q[key_]
         # The wrist's bend and twist this key would take with no limit, on the clip's own forearm (report only, B 2026-11-28,
         # katana2h: every key of 伊達's and 佐佐木's clips left at WRIST_BEND_MAX_DEG): with 'wrist_need_local' (the hand's
         # turn in the forearm's frame) and 'hand_rest', a grip's tilt can be tried offline against the bend it would need.

@@ -33,7 +33,8 @@ import cv2
 import numpy as np
 import torch
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# OM_PROP_ROOT: a trial copy outside scripts/ (flowhmr_clip.lua OM_TRIAL_WEAPON6D) finds the repo as flowhmr_prop_track.py does.
+ROOT = os.environ.get('OM_PROP_ROOT') or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ap = argparse.ArgumentParser()
 ap.add_argument('--name', required=True)
 ap.add_argument('--key', required=True, help='the track and colour key: <clip> or <clip>#<hand>')
@@ -56,13 +57,17 @@ ap.add_argument('--no-depth-flip', action='store_true', help='trial only: no dep
 ap.add_argument('--out', required=True)
 ap.add_argument('--overlay', default=None)
 ap.add_argument('--sig', default='', help='the settings flowhmr_clip.lua fitted with (its freshness check)')
+ap.add_argument('--camera', default=None,
+               help='the camera fitted to the gloves and the feet, five numbers as the line track writes them, in place of the '
+                    "line track's (styles.WEAPON6D camera; B 2026-11-30, weapon-in-mocap.md 2.7 第十二段: the line track's own camera "
+                    'is fitted to FlowHMR, not to where the hands and the feet are on the picture)')
 a = ap.parse_args()
 dev = 'cuda' if torch.cuda.is_available() else 'cpu'
 OUT = os.path.join(ROOT, 'third_party', 'flowhmr', 'output', a.name)
 K = np.load(os.path.join(OUT, a.name + '_static_camera.npz'))['K'][0].astype(np.float64)
 J = np.load(os.path.join(OUT, 'flowhmr_latest.npz'))['local_joints_positions'].astype(np.float64)
 base = json.load(open(a.base, encoding='utf-8'))
-cam_p = base['camera']
+cam_p = [float(c) for c in a.camera.split(',')] if a.camera else base['camera']
 colors = json.load(open(os.path.join(ROOT, 'scripts', 'flowhmr_prop_colors.json'), encoding='utf-8'))
 assert a.key in colors, f'{a.key}: no painted colours in flowhmr_prop_colors.json (the 6D fit needs the paint)'
 colors = colors[a.key]
@@ -487,11 +492,14 @@ summary = {'iou_median': round(float(np.median(ious)), 3), 'iou_p10': round(floa
            'wrist_bend_median_deg': round(min(b0, b1), 1), 'edge_turned': bool(roll_flip), 'edge_from': edge_from,
            **({'edge_bands': band_counts} if band_counts else {})}
 out = {k_: v_ for k_, v_ in base.items() if k_ != 'rows'}
+if a.camera:
+    # The fit's own camera is the track's: flowhmr_weapon_check.py's contour fit projects with it.
+    out['camera_line'], out['camera'] = base['camera'], cam_p
 out.update({'method': 'weapon6d', 'frames': N, 'found': N, 'side_axis': [float(c) for c in SIDE],
             'weapon6d': {'mesh': os.path.basename(a.mesh), 'scale': [float(c) for c in S3], 'grip': [float(c) for c in GRIP],
                          'attach': a.attach, 'rest_height': a.rest_height, 'unit_m': round(UNIT, 5), 'length_m': round(LEN_M, 4),
                          'glove': a.glove, 'fit_xmin': a.fit_xmin, 'cover_far': a.cover_far, 'grip_w': a.grip_w,
-                         'tip_w': a.tip_w, 'turn_w': a.turn_w, 'depth_flip': not a.no_depth_flip, 'base': os.path.basename(a.base), 'sig': a.sig,
+                         'tip_w': a.tip_w, 'turn_w': a.turn_w, 'depth_flip': not a.no_depth_flip, 'base': os.path.basename(a.base), 'sig': a.sig, 'camera': cam_p, 'camera_from': 'styles' if a.camera else 'line',
                          'summary': summary},
             'axis': base.get('axis', '') + '; method weapon6d: rows from the mesh fit (r6d = mesh scaled axes in FlowHMR world, row-major)',
             'rows': rows})

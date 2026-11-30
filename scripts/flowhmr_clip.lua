@@ -42,7 +42,7 @@ local UE_PROJECT_DIR=p.join(WORK,'ue-verify')
 -- none set. A step that would still write a shared folder under a trial stops (trial_dir), and the steps that write
 -- the game or the shared sources (video, infer, add-to-game) refuse to run under any of them (refuse_in_trial).
 local TRIAL_VARS={'OM_TRIAL_BAKED','OM_TRIAL_PROP','OM_TRIAL_PROP_DIR','OM_PROP_DIR','OM_TRIAL_DIR','OM_TRIAL_RETARGET',
-  'OM_TRIAL_TO_LIBRARY','OM_TRIAL_PROP_SCRIPT','OM_TRIAL_START_AIM'}
+  'OM_TRIAL_TO_LIBRARY','OM_TRIAL_PROP_SCRIPT','OM_TRIAL_START_AIM','OM_TRIAL_VISUALS','OM_TRIAL_WEAPON6D'}
 local function trial_env(v)local x=os.getenv(v);return x~=''and x or nil end
 local function trial_vars()local set={};for _,v in ipairs(TRIAL_VARS)do if trial_env(v)then set[#set+1]=v end end;return set end
 local function refuse_in_trial(what)
@@ -57,6 +57,9 @@ local function trial_dir(private,shared,what)
   return shared
 end
 local TRIAL_PROP=trial_env('OM_TRIAL_PROP')or trial_env('OM_TRIAL_PROP_DIR')or trial_env('OM_PROP_DIR')
+-- A trial's own hero visuals (OM_TRIAL_VISUALS, a moba_tripo_hero_visuals.lua: its weapon rows and grips) and 6D fitter
+-- (OM_TRIAL_WEAPON6D) in place of the shared ones (B 2026-11-30, 2.7 第十二段: a grip change tried before it lands).
+local VISUALS_FILE=trial_env('OM_TRIAL_VISUALS')and p.absolute(trial_env('OM_TRIAL_VISUALS'),b.root)or p.join(b.root,'scripts/lua_data/templates/moba_tripo_hero_visuals.lua')
 -- Read from: the trial's bake and track when set, else the shared ones.
 local BAKED_DIR=trial_env('OM_TRIAL_BAKED')and p.absolute(trial_env('OM_TRIAL_BAKED'),b.root)or p.join(WORK,'baked')
 local PROP_DIR=TRIAL_PROP and p.absolute(TRIAL_PROP,b.root)or p.join(WORK,'prop')
@@ -469,7 +472,20 @@ end
 -- frame, the grip point (grip, 0, center_z) in it; the translation and rotation the attachment takes.
 -- sx: the drawn length along the weapon's X (the grip's offset); s: the section's (center_z), the motion's length
 -- (使用者 2026-11-23「武器長度夠了，但太粗了」).
+local placed0
+-- grip_turn (moba_tripo_hero_visuals.lua grip_placed, B 2026-11-30, weapon-in-mocap.md 2.7 第十二段: 伊達's katana): the
+-- weapon turned about the palm (0,-7,0), its rotation replaced, the same as the game draws it.
 local function placed(w,s,sx)
+  local t,rot=placed0(w,s,sx)
+  local g=w.grip_turn
+  if g then
+    local d,m={t[1],t[2]+7,t[3]},g.axes
+    t={m[1][1]*d[1]+m[1][2]*d[2]+m[1][3]*d[3],-7+m[2][1]*d[1]+m[2][2]*d[2]+m[2][3]*d[3],m[3][1]*d[1]+m[3][2]*d[2]+m[3][3]*d[3]}
+    rot={g.rotation[1],g.rotation[2],g.rotation[3]}
+  end
+  return t,rot
+end
+placed0=function(w,s,sx)
   local gx=w.grip*100
   sx=sx or s
   -- hand_l: turned over about its length, as the game's grip_transform (伊達政宗's left-hand gun, 使用者 2026-11-23).
@@ -488,7 +504,7 @@ end
 -- 的武器被縮的太短小了 要修正」): only the demo's renders (the acceptance videos) hang it; the retarget, the diag and the
 -- weapon check keep weapon_spec's (the motion's) length. nil where the game draws the motion's weapon.
 local function drawn_spec(hero,set)
-  local text=p.read(p.join(b.root,'scripts/lua_data/templates/moba_tripo_hero_visuals.lua'))
+  local text=p.read(VISUALS_FILE)
   local lengths=text:match('local drawn_length=(%b{})');local kept=text:match('local katana_hilt_kept=(%b{})')
   -- axe_head_kept: an axe drawn as its own weapon_axe_<hero> (the haft lengthened, the head kept), as a katana.
   local axes=text:match('local axe_head_kept=(%b{})');axes=axes and assert(load('return '..axes,'axes','t',{}))()or{}
@@ -526,7 +542,7 @@ end
 
 local function weapon_spec(hero,set)
   if options['--no-weapon']then return nil end
-  local text=p.read(p.join(b.root,'scripts/lua_data/templates/moba_tripo_hero_visuals.lua'))
+  local text=p.read(VISUALS_FILE)
   local row
   for body in text:gmatch('\n%s*'..hero..'=(%b{})')do if body:match('^{mesh=')then row=body break end end
   if not row then return nil end
@@ -557,7 +573,7 @@ end
 -- hand (the game's weapon_l, moba_tripo_hero_visuals.lua), a set with offhand=true is that set's weapon (伊達's gun).
 -- Exactly one of the two, or an error. Returns the spec as weapon_spec does, held one-handed, plus set and class.
 local function offhand_spec(hero)
-  local text=p.read(p.join(b.root,'scripts/lua_data/templates/moba_tripo_hero_visuals.lua'))
+  local text=p.read(VISUALS_FILE)
   local row
   for body in text:gmatch('\n%s*'..hero..'=(%b{})')do if body:match('^{mesh=')then row=body break end end
   assert(row,hero..' has no weapon')
@@ -612,11 +628,21 @@ local function weapon6d(name,key,kind,hand,base,prop_dir,mirror)
     and p.attributes(npz).modification>=p.attributes(mscript).modification)then
     run_blender('flowhmr_weapon6d_mesh.py',{fbx,npz},'weapon6d mesh '..w.mesh)
   end
-  local script=p.join(b.root,'scripts/flowhmr_weapon6d.py')
+  local script=trial_env('OM_TRIAL_WEAPON6D')and p.absolute(trial_env('OM_TRIAL_WEAPON6D'),b.root)or p.join(b.root,'scripts/flowhmr_weapon6d.py')
+  -- The camera fitted to the gloves and the feet for the clips listed (styles.WEAPON6D camera, by clip; B 2026-11-30, 巡檢,
+  -- weapon-in-mocap.md 2.7 第十二段): the fit sees the video through it, the line track keeps its own.
+  local cam_=cfg.camera and cfg.camera[name]
+  cam_=cam_ and table.concat(cam_,',')or nil
+  -- The line track by its content, not its time (B 2026-11-30: another session's edit to flowhmr_prop_hints.json tracked the
+  -- line again to the same rows, and the fit made for it was fitted again): a checksum of the base file in the settings.
+  local base_text=p.read(base)
+  local ck_=0
+  for i_=1,#base_text do ck_=(ck_*31+base_text:byte(i_))%2147483647 end
   local sig=table.concat({w.mesh,w.scale,w.grip,w.attach,tostring(cfg.rest_height),table.concat(w.args,' ')},'|')
+    ..(cam_ and('|camera '..cam_)or'')..'|base '..#base_text..':'..ck_
   local out=p.join(prop_dir,key..'.6d.json')
   local fresh=p.is_file(out)
-  for _,f in ipairs({base,script,colors_file,npz})do fresh=fresh and p.attributes(out).modification>=p.attributes(f).modification end
+  for _,f in ipairs({script,colors_file,npz})do fresh=fresh and p.attributes(out).modification>=p.attributes(f).modification end
   if fresh then
     local old=j.read(out)
     fresh=old.method=='weapon6d'and type(old.weapon6d)=='table'and old.weapon6d.sig==sig and old.grip_hand==hand
@@ -625,6 +651,7 @@ local function weapon6d(name,key,kind,hand,base,prop_dir,mirror)
     local args_={'-I',script,'--name',name,'--key',key,'--kind',kind,'--grip-hand',hand,'--base',base,'--mesh',npz,
       '--scale',w.scale,'--grip',' '..w.grip,'--attach',' '..w.attach,'--rest-height',tostring(cfg.rest_height),'--sig',sig,
       '--out',out,'--overlay',p.join(prop_dir,key..'.6d.png')}
+    if cam_ then args_[#args_+1]='--camera='..cam_ end   -- one token: the value starts with '-'
     for _,v in ipairs(w.args)do args_[#args_+1]=v end
     local result=r.run(PYTHON,args_,{cwd=b.root,check=false})
     for line in(result.stdout or''):gmatch('[^\n]+')do if line:find('OM_W6D '..key..':',1,true)then print(line)end end
@@ -637,7 +664,9 @@ local function weapon6d(name,key,kind,hand,base,prop_dir,mirror)
   -- game's wrist needed 86-118 degrees, the forearm pushed 16-48 degrees off the clip's and the pistol 31-37 off its
   -- forearm, against 0 and 5-14 with the line): the fit stays as <key>.6d.json for flowhmr_weapon_check.py's contour
   -- fit, and the line drives the weapon. OM_WEAPON6D_DRIVE=1 drives with it for a trial.
-  if not(cfg.drive or os.getenv('OM_WEAPON6D_DRIVE')=='1')then
+  -- drive_kinds: the kinds the fit turns (styles.WEAPON6D drive_kinds; B 2026-11-30, 巡檢, 2.7 第十二段: the blade; the
+  -- pistols keep the line, their fit stays for the checker). All kinds where not given.
+  if not((cfg.drive or os.getenv('OM_WEAPON6D_DRIVE')=='1')and(not cfg.drive_kinds or cfg.drive_kinds[kind]))then
     print('flowhmr weapon6d: '..key..' check only (styles.WEAPON6D drive off), the line track drives the weapon')
     return nil
   end
@@ -647,6 +676,60 @@ end
 -- The held prop's direction measured on the video (scripts/flowhmr_prop_track.py; 使用者 2026-11-15「武器還是歪的」),
 -- per frame of the baked clip: the bake's source frame of each clip frame (report.speed.source_frames, else first + k).
 -- nil when the capture has no FlowHMR camera output or the tracker finds nothing.
+-- The fit with the line track's direction on the clip frames listed (styles.WEAPON6D_LINE_SPANS[key] = {spans={{a,b},...},
+-- sigma=n}: clip frames from 0, both ends in; sigma the seam's Gaussian in clip frames): a weight per clip frame, 0 on the
+-- spans and 1 elsewhere, smoothed, then carried to the capture's rows through the bake's source frames (before the first
+-- and after the last the end weights). Where the weight is under 1 the axis, the edge, the heading and the world line are
+-- the normalized blend; under 0.5 the row counts as the line's (how, the picture angle). The fit's own pose (r6d, t6d) stays
+-- for the checker's contour. katana2h's eye on 伊達 AttackKW2 0-7: the fit hid the blade behind the head.
+local function weapon6d_line_spans(six,line,report,ls,key)
+  local sp=report.speed
+  local sf={}
+  if type(sp)=='table'and sp~=j.null and type(sp.source_frames)=='table'then for _,v in ipairs(sp.source_frames)do sf[#sf+1]=tonumber(v)end
+  else for k=0,report.frames-1 do sf[#sf+1]=report.first+k end end
+  local K=#sf
+  local wk={}
+  for k=1,K do wk[k]=1.0 end
+  for _,ab in ipairs(ls.spans)do for k=ab[1],ab[2]do if k+1>=1 and k+1<=K then wk[k+1]=0.0 end end end
+  local sig=tonumber(ls.sigma)or 0
+  if sig>0 then
+    local r=math.ceil(3*sig);local g,gs={},0
+    for i=-r,r do g[i]=math.exp(-0.5*(i/sig)^2);gs=gs+g[i]end
+    local sm={}
+    for k=1,K do local a=0;for i=-r,r do a=a+g[i]*wk[math.max(1,math.min(K,k+i))]end;sm[k]=a/gs end
+    wk=sm
+  end
+  local function at(x)
+    if x<=sf[1]then return wk[1]end
+    if x>=sf[K]then return wk[K]end
+    for k=1,K-1 do if x<=sf[k+1]then local t=(x-sf[k])/(sf[k+1]-sf[k]);return wk[k]+(wk[k+1]-wk[k])*t end end
+    return wk[K]
+  end
+  local fields={'torso','face_torso','heading','face_heading','world'}
+  local n=0
+  for i,row in ipairs(six.rows)do
+    local w=at(i-1)
+    local lr=line.rows[i]
+    if w<0.999 and type(lr)=='table'then
+      n=n+1
+      for _,f in ipairs(fields)do
+        local u,v=row[f],lr[f]
+        if type(u)=='table'and type(v)=='table'then
+          local x={w*u[1]+(1-w)*v[1],w*u[2]+(1-w)*v[2],w*u[3]+(1-w)*v[3]}
+          local L=math.sqrt(x[1]^2+x[2]^2+x[3]^2)
+          if L>1e-6 then row[f]={x[1]/L,x[2]/L,x[3]/L}end
+        elseif w<0.5 and v~=nil then row[f]=v end
+      end
+      row.how=w>=0.5 and'6d'or'line';row.mix_w6d=w
+      if w<0.5 and lr.img_deg~=nil then row.img_deg=lr.img_deg end
+    end
+  end
+  six.line_spans=ls
+  print(('flowhmr weapon6d: %s takes the line track on clip frames %s, %d capture rows blended (styles.WEAPON6D_LINE_SPANS)'):format(
+    key,j.encode(ls.spans),n))
+  return six
+end
+
 local function prop_aim(name,report,weapon,suffix)
   if options['--no-prop-track']then return nil end
   -- A synthetic weapon run (weapon-run below): no video of its own; the walk's measured direction at the held frame, every key.
@@ -796,7 +879,13 @@ local function prop_aim(name,report,weapon,suffix)
   end
   local track=j.read(out)
   local six=weapon6d(name,key,kind,hand,out,prop_dir,mirror)
-  if six then track=six end
+  if six then
+    -- The line track kept where the fit is wrong to the eye (styles.WEAPON6D_LINE_SPANS, by key; B 2026-11-30, katana2h,
+    -- 巡檢, weapon-in-mocap.md 2.7 第十二段): those clip frames take the line, the seams smoothed.
+    local ls_=(require('flowhmr_styles').WEAPON6D_LINE_SPANS or{})[key]
+    six=ls_ and weapon6d_line_spans(six,track,report,ls_,key)or six
+    track=six
+  end
   if not(type(track.found)=='number'and track.found>0)then
     if(require('flowhmr_styles').NO_PROP_TRACK or{})[name]then print('flowhmr prop track: no line in '..name);return nil end
     error('flowhmr prop track: no line in '..name..' (list it in flowhmr_styles.lua NO_PROP_TRACK, or pass --no-prop-track, to go on without it)')
@@ -1064,7 +1153,7 @@ function steps.retarget(name)
     end
   end
   -- A loop's weapon roll closed at its seam on the hand, by clip (styles.ROLL_SEAM_CLOSE; flowhmr_ue_retarget.py weapon_aim).
-  if plan.weapon and(styles_.ROLL_SEAM_CLOSE or{})[name]then plan.roll_seam_close=true end
+  if plan.weapon and(styles_.ROLL_SEAM_CLOSE or{})[name]then plan.roll_seam_close=styles_.ROLL_SEAM_CLOSE[name]=='pinned'and'pinned'or true end
   -- The weapon eased in from the idle's over the bake's start blend (styles.START_AIM_BLEND; flowhmr_ue_retarget.py
   -- hero_aim; katana-mocap 2026-11-24, 村上 CastJ5R 版本三，巡檢核准): the idle's two-handed line at the start pose, from
   -- the game's idle (shared baked/retargeted, not a trial's), and the blend's length from this clip's bake report.
@@ -1113,6 +1202,14 @@ function steps.retarget(name)
   if plan.weapon and(styles_.FLAT_HEAD or{})[name]then plan.flat_head=styles_.FLAT_HEAD[name]end
   -- One-handed weapon_aim's wrist share by clip (styles.AIM_ARM: 'split50'; flowhmr_ue_retarget.py aim_arm), else 'elbow'.
   if plan.weapon and(styles_.AIM_ARM or{})[name]then plan.aim_arm=styles_.AIM_ARM[name]end
+  -- The wrist's bend past a soft limit given back to the arm for a mesh-fitted weapon (styles.WEAPON6D release {knee, cap},
+  -- by clip prefix; B 2026-11-30, 巡檢, weapon-in-mocap.md 2.7 第十二段): flowhmr_ue_retarget.py weapon6d_release, only
+  -- where the track it gets is the fit (weapon_aim method weapon6d).
+  if plan.weapon then
+    for pre,c in pairs(styles_.WEAPON6D or{})do
+      if name:sub(1,#pre)==pre and type(c.release)=='table'and(c.drive or os.getenv('OM_WEAPON6D_DRIVE')=='1')then plan.weapon6d_release=c.release end
+    end
+  end
   -- Clips whose left wrist takes the person's reach and left elbow the person's side (styles.LEFT_WRIST_FIT).
   if plan.weapon and(styles_.LEFT_WRIST_FIT or{})[name]then plan.two_hand_wrist_reach=true;plan.two_hand_src_pole=true end
   -- Clips whose left fist stays below the right one, toward the butt (styles.LEFT_BELOW; flowhmr_ue_retarget.py left_below).

@@ -659,6 +659,17 @@
   - 規則：色表有登記上色（`shaft`）的槍，不套這條亮度規則；沒上色的木槍照舊。上色的槍由顏色本身找到，亮度不能拿來分槍和手臂。
   - 不用 `OFFHAND_AIM_FROM` 借別片的槍（巡檢：那樣槍不是照這支原片）。
   - 回歸：已交付的上色槍片（伊達主手與副手、濃姬、雜賀），用私人副本逐片確認這條規則有沒有觸發；有觸發的片，修正版的 prop 輸出要逐格相同。有任何一支變了就停，改成只對新 KY 片生效（styles 名單）。
+- **第十二段放進正式管線**（B 2026-11-30，巡檢同意範圍；katana2h 目視挑片）：
+  - 遊戲握法：`moba_tripo_hero_visuals.lua` 伊達主刀加 `grip_turn`（`rotation` 取代 grip_transform 的轉向，`axes` 三列把位移繞掌心 (0,-7,0) 轉過去；數值是 `p13/grip_rot.json`，平均握法偏移 99.5°）。`grip_placed` 和 `flowhmr_clip.lua` 的 `placed()` 都照它放刀。只有伊達主刀，副手槍不變。改的是伊達所有主刀片共用的握法，所以伊達全部主刀片（含退回線追蹤、keep_line 的片）都要用新握法重跑 retarget；名單外逐位元相同只適用其他英雄和伊達的 #l。
+  - styles `WEAPON6D`：`drive=true`、`drive_kinds={blade=true}`（槍維持線追蹤，6D 只給檢查器）、`release={60,70}`、`camera`（逐片新相機，手套＋腳，`p4/cam_root.py` 的 C_oracle_gloves_feet）、blade `attach` 改成新握法的轉向。新相機擬合失敗的 GunDashKW（IoU 0.02）列 keep_line，退回線追蹤；AttackKW2 也列 keep_line（見下）。
+  - `flowhmr_weapon6d.py --camera`：6D 用給定的相機看原片，線追蹤保留自己的相機；輸出記 `camera_line` 和 `camera`。
+  - 超限放鬆（`flowhmr_ue_retarget.py` plan `weapon6d_release`，只在主武器軌是 weapon6d 時）：手在前臂上離 rest 的彎曲超過 60° 起軟上限、70° 封頂；收回量取前後 5 格最大、高斯平滑（σ 1.5 key），至少收到 70° 以內；手往 rest 轉回，刀跟著手。結果 json 記 `weapon6d_release`。
+  - `WEAPON6D_LINE_SPANS`（key → 片段格範圍、接縫 σ）：這幾格改走線追蹤，權重高斯平滑後經 bake 的原片格對應換到擷取格；6D 的 r6d／t6d 保留給檢查器輪廓。目前只有 Critical3KY 第 17～28 格（katana2h 從三版挑 B：新做法刀立起、第 21～22 格一格轉約 90°）。
+  - 6D 新鮮度改看線追蹤內容：sig 加上線追蹤檔的長度和 checksum，不再比修改時間。起因：別的 session 改了 `flowhmr_prop_hints.json`，私人線追蹤被重追成一樣的內容，6D 卻跟著重擬，Critical3KY 混合三版第一次作廢。
+  - `ROLL_SEAM_CLOSE` 加 `'pinned'`：頭尾都由 `--start-blend`／`--settle` 定在同一姿勢、沒有 `--loop` 的片也照迴圈收刃面接縫（Idle6KY：SEAM_SMOOTH 只平滑刀軸，接縫 2.58° → 0°，刃面仍 3.56°）。`true` 照舊只對迴圈片。
+  - 試驗開關：`OM_TRIAL_VISUALS`、`OM_TRIAL_WEAPON6D` 讓私人試驗用自己的 visuals 和 6D 腳本。
+  - KY 新片（IdleKY、Critical3KY、Idle6KY、Attack3KY、DashKY、DeathKY）的逐片設定寫進各清單本體（SIZE_RECORD_ONLY、OFFHAND、GUN_FOLLOW_ARM、CAM_LEVEL 等）。檢查器用正規式讀清單字面，私人試驗用迴圈加的讀不到，槍大小因此判不過。
+  - AttackKW2 整支退回線追蹤（照樣用新握法）：第 0 格前臂現行 68.6°（手肘 116°），6D 做法 127°（手肘 168°）。隔離試驗：有沒有握法偏移都是 127°，關掉放鬆是 96°；現行做法用今天的管線是 68.6°，和交付版相同，所以是 6D 這條路在起手融入的第一格把手腕需求推過 70°、多的給了手肘。巡檢規則：明顯比現行大就不能放。線追蹤＋新握法：第 0 格 62.5°、第 3 格 17.3°（現行 45.3°），角度 15/15，手腕需求中位 37° → 4.4°，不比現行差。katana2h 目視通過的第 0～7 格線追蹤混合版（trial7）也就不需要了。A 實機要錄起手那一下、3 倍裁切看手臂。
 
 ## 3. 輸出格式
 - `target/flowhmr/prop/<clip>.json`，schema `omoba.flowhmr-prop-track.v2`。每格 `rows[i]` 有以下欄位：
