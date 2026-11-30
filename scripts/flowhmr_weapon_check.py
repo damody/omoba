@@ -1190,8 +1190,26 @@ TRACK_CAM = None
 GRIP_ROWS = None
 # auto: the mesh fit (flowhmr_weapon6d.py, <key>.6d.json, styles.WEAPON6D; 巡檢 2026-11-30) where the pipeline wrote one,
 # else the line track.
+# Only where the game's weapon took it (the retarget's json, the same places as the head height below, says track_method
+# weapon6d): styles.WEAPON6D check-only (巡檢 2026-11-30, weapon-in-mocap.md 2.7 第五段) still fits <key>.6d.json, but the
+# game follows the line, so the line stays the reference and the mesh fit only feeds the contour fit (C6 below).
 _auto6 = os.path.join(WORK, 'prop', OUT_NAME + '.6d.json')
-track_path = ((_auto6 if os.path.isfile(_auto6) else os.path.join(WORK, 'prop', OUT_NAME + '.json')) if a.prop_track == 'auto' else a.prop_track) if a.prop_track != 'none' else None
+
+
+def _game_track_method():
+    for _rd in ([os.path.join(os.environ['OM_TRIAL_DIR'], 'retargeted')] if os.environ.get('OM_TRIAL_DIR') else []) + [
+            os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(a.frames_dir or os.path.join(DIAG_ROOT, f'{a.name}-{a.hero}')))), 'retargeted'),
+            os.path.join(WORK, 'retargeted')]:
+        try:
+            _rj = json.load(open(os.path.join(_rd, f'{a.name}-{a.hero}.json'), encoding='utf-8'))
+        except (OSError, ValueError):
+            continue
+        return ((_rj.get('weapon_aim_2' if a.offhand else 'weapon_aim') or {}).get('track_method')) or 'line'
+    return None
+
+
+_use6 = os.path.isfile(_auto6) and _game_track_method() in ('weapon6d', None)
+track_path = ((_auto6 if _use6 else os.path.join(WORK, 'prop', OUT_NAME + '.json')) if a.prop_track == 'auto' else a.prop_track) if a.prop_track != 'none' else None
 if track_path and os.path.isfile(track_path):
     t_ = json.load(open(track_path, encoding='utf-8'))
     # A bow's chord, or (once weapon-mocap writes img_deg for them, 2026-11-17) a blade's, spear's or axe's line.
@@ -2848,10 +2866,11 @@ def contour_fit(k):
 
 C6 = None
 try:
-    _t6 = json.load(open(track_path, encoding='utf-8')) if track_path and os.path.isfile(track_path) else None
+    _p6 = track_path if (a.prop_track != 'auto' or _use6) else (_auto6 if os.path.isfile(_auto6) else None)
+    _t6 = json.load(open(_p6, encoding='utf-8')) if _p6 and os.path.isfile(_p6) else None
     if _t6 and _t6.get('method') == 'weapon6d' and FJ is not None and FK is not None:
         _w6 = _t6['weapon6d']
-        _m6 = np.load(os.path.join(os.path.dirname(track_path), 'weapon6d_mesh', _w6['mesh']))
+        _m6 = np.load(os.path.join(os.path.dirname(_p6), 'weapon6d_mesh', _w6['mesh']))
         _V6 = _m6['v'].astype(np.float64)
         _Vm6 = (_V6 - np.array(_w6['grip'])) * np.array(_w6['scale']) * _w6['unit_m']
         C6 = {'rows': _t6['rows'], 'kind': _t6['kind'], 'camera': _t6['camera'], 'tri': _Vm6[_m6['f']],

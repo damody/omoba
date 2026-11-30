@@ -964,7 +964,10 @@ M.NOT_HEROES={minion_archer=true,minion_ashigaru=true,minion_siege=true,jungle_k
 -- keep_line: keys (one weapon of one clip) that keep the line track although listed (B 2026-11-30 formal, 巡檢 and
 -- katana2h: per clip and per weapon the better side; the mesh fit was worse or not better, or the blade's bend on the
 -- picture and the arm disagree, weapon-in-mocap.md 2.7). New clips not listed take the mesh fit.
-M.WEAPON6D={Fh_DateMasamune_={rest_height=0.7965,
+-- drive: the fit turns the game's weapon (off by default; 巡檢 2026-11-30, weapon-in-mocap.md 2.7 第五段: even with the
+-- camera fitted to the gloves the arm and the pistol came out worse than the line, the gap is the game's grip). Off,
+-- the fit is written for the checker's contour fit only and the line drives; keep_line stays for a later drive.
+M.WEAPON6D={Fh_DateMasamune_={rest_height=0.7965,drive=false,
   keep_line={['Fh_DateMasamune_IdleK2']=true,['Fh_DateMasamune_Idle6KW2']=true,['Fh_DateMasamune_Attack3KW5']=true,
     ['Fh_DateMasamune_DashKW2']=true,['Fh_DateMasamune_DeathKW']=true,
     ['Fh_DateMasamune_AttackKW2#l']=true,['Fh_DateMasamune_Critical2KW#l']=true,['Fh_DateMasamune_CriticalKW3#l']=true,

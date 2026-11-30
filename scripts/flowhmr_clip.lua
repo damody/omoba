@@ -579,7 +579,8 @@ end
 
 -- The weapon's whole pose fitted with its mesh (scripts/flowhmr_weapon6d.py, styles.WEAPON6D; weapon-in-mocap.md 2.7, 巡檢
 -- 2026-11-30: 伊達 only) on top of the line track `base` (its camera): the fitted track, or nil where the clip's prefix is
--- not listed, the kind is not a blade or a gun, the key has no painted colours, the motion is mirrored, or OM_WEAPON6D=0.
+-- not listed, the kind is not a blade or a gun, the key has no painted colours, the motion is mirrored, or OM_WEAPON6D=0;
+-- also nil after the fit unless styles.WEAPON6D drive (check only, the default since 2026-11-30).
 -- Kept next to the line track as <key>.6d.json, fitted again when the base track, the script, the colours, the mesh or
 -- the settings change.
 local function weapon6d(name,key,kind,hand,base,prop_dir,mirror)
@@ -628,6 +629,14 @@ local function weapon6d(name,key,kind,hand,base,prop_dir,mirror)
   local track=j.read(out)
   print(('flowhmr weapon6d: %s %s fitted with its mesh (styles.WEAPON6D), iou median %s, tip error %% median %s'):format(key,kind,
     tostring(track.weapon6d.summary.iou_median),tostring(track.weapon6d.summary.tip_err_pct_median)))
+  -- Check only unless styles.WEAPON6D drive (巡檢 2026-11-30, weapon-in-mocap.md 2.7 第五段: with the fitted turn the
+  -- game's wrist needed 86-118 degrees, the forearm pushed 16-48 degrees off the clip's and the pistol 31-37 off its
+  -- forearm, against 0 and 5-14 with the line): the fit stays as <key>.6d.json for flowhmr_weapon_check.py's contour
+  -- fit, and the line drives the weapon. OM_WEAPON6D_DRIVE=1 drives with it for a trial.
+  if not(cfg.drive or os.getenv('OM_WEAPON6D_DRIVE')=='1')then
+    print('flowhmr weapon6d: '..key..' check only (styles.WEAPON6D drive off), the line track drives the weapon')
+    return nil
+  end
   return track
 end
 
