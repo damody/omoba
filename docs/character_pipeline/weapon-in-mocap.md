@@ -543,6 +543,13 @@
   - 判定：兩個設定跳幅都在 1.5 倍內，但第 3～8 格都沒到 ≤ 10°：融入結束後仍有 14～16°，是 retarget 本身加 ARM_ABDUCT 14° 的殘差，縮短融入改不掉。依巡檢規則不算可用，未接進流程、未交 katana2h；影片中 6／7 格第 4 格已和原片一樣舉刀過頭，是否放寬目標交巡檢決定。
   - **規則（巡檢 11-30 代決定，放寬後）**：起手融入縮短的片，融入段第 5 格以後右前臂殘差不超過「融入結束後的殘差＋5°」，跳幅不超過現行的 1.5 倍。融入結束後的殘差來自 retarget 和刻意設計的 ARM_ABDUCT，不算融入的問題。
   - 採用 7 格：第 5～8 格 19／16／16／14°，融入結束後殘差 14°，上限 19°，通過；跳幅 1.43 倍。只對 Critical3A（styles.START_BLEND_FRAMES，伊達專用，未列的片照舊算）。A 實機要看從待機切進 Critical3A 時有沒有跳一下，看得出卡頓就退回 14 格並在清單註明。
+  - 已接上並交 katana2h（e6907da1）：共用 bake、retarget 重跑，和試驗 n7 相同；舊版備份 `w6d/p8/backup_shared_20261130_153302/`。
+- **第九段：新相機用在舊法線追蹤**（B 2026-11-30，巡檢指派）：
+  - 作法：舊法線追蹤的 3D 深度也取決於原片相機。用第 4 項的新相機（手套中心對手腕、腳踝對人框下緣，`w6d/p4/cam_<片>.json`）取代 `flowhmr_prop_track.py` 只用人框擬合的相機，6D 不驅動，其他設定照現行。
+  - 私人試驗：prop_track 私人副本（OM_TRIAL_PROP_SCRIPT）讀 OM_TRIAL_CAMERA_JSON 換相機 → retarget → diag → weapon_check（主刀、#l）、body_check，全部私人資料夾；現行交付版用同一組指令重跑檢查當對照。
+  - 片：C 類 5 支主刀（IdleK2、Idle6KW2、Attack3KW5、DashKW2、DeathKW）、Attack3KW5 #l、GunAttack2G3F。
+  - 並列：weapon_check 角度 ≤ 10° 的格數比例、body 是否過格、遊戲手腕需求、原片輪廓 IoU；出「原影片｜現行｜新相機舊法」三格比對。
+  - 規則：武器變好、手臂不變差才交 katana2h 走四步，只換有改善的片。
 
 ## 3. 輸出格式
 - `target/flowhmr/prop/<clip>.json`，schema `omoba.flowhmr-prop-track.v2`。每格 `rows[i]` 有以下欄位：
