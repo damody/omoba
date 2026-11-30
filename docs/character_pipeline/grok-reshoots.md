@@ -925,3 +925,8 @@ CriticalK、CriticalK2 用 HEAD 重跑仍是右前臂、右肘不符（原片肘
 | 參考圖 | 改圖 1 | 11-30 19:07 | date-sword/date_sword_ref_y.png（--edit-image date_sword_ref_k.png；提示詞 grok_date_refY_edit.txt md5 83ce225d，送前送後一致；圖 md5 e965f87c） | 可用：刀黃下紫上、分界清楚、加寬，刀尖青；槍綠身下緣黑、洋紅槍口。人物、握法、手腕和 ref_k 相同。槍沒有照提示詞往前離開大腿（仍垂直貼腿），不為此重試 |
 | idle | 1 | 11-30 19:07 | Fh_DateMasamune_IdleKY（取代 IdleK2；reference_to_video 5 秒 720p，首尾幀 date_sword_ref_y.png；提示詞 grok_date_IdleKY.txt md5 970bd8bc，送前送後一致；片 md5 f94ef7f3） | 目視可用：正側面站定不轉身，黃刃口全程朝下、色帶清楚，左手握槍不動（槍仍貼腿）。待 B 跑 FlowHMR＋6D 判刃面 |
 | critical_3 | 1 | 11-30 19:09 | Fh_DateMasamune_Critical3KY（取代 Critical3A；reference_to_video 3 秒 720p，只放首幀 date_sword_ref_y.png；提示詞 grok_date_Critical3KY.txt md5 8892ab69，送前送後一致；片 md5 658c91d5） | 目視可用：右手單手舉刀過頭 → 踏步劈到身前水平 → 停住，左手全程握槍、不碰刀柄；約 0.5 秒有一格刀朝鏡頭變細。待 B 跑 FlowHMR＋6D 判刃面 |
+
+第一輪結果（B 11-30，私人試跑 `target/flowhmr/land/b-placeholder/ky/`，共用 baked／retargeted 未寫；上色登記 867a4a7c）：兩支都還沒過關，未接 formal。
+- 刃面：現行 6D 用「手腕彎得少的一邊」選刃口上下，兩支整片選反（IdleKY 0/151、Critical3KY 0/72）。改成有色帶就用色帶決定（私人副本）後，IdleKY 151/151、Critical3KY 判得出的 72/72 全對，佔 91 格的 79%（19 格快速揮刀或刀朝鏡頭判不出）。要改共用 flowhmr_weapon6d.py，待巡檢同意。
+- 輪廓 IoU：IdleKY 0.271（現行 IdleK2 0.23，只多 0.04）；Critical3KY 0.121（現行 Critical3A 0.54，變差）。角度對（主刀 19/21 在 10° 內），差在深度；手腕需求中位 81°、52 key 超過 70°，等第十二段握法偏移試驗再跑。
+- Critical3KY 左手全程握槍、不握刀柄（過）；body 5 格不符（9、12、15、21、60）待看。槍：IdleKY 貼腿 6D 擬合失敗（IoU 0.04），Critical3KY 0.51；#l clip_pass 不過只因長度比例（未列 SIZE_RECORD_ONLY）。
