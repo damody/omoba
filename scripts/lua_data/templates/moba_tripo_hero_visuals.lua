@@ -50,6 +50,10 @@ return function(ctx)
       -- 路徑轉角不混站姿：伺服器在轉角停一個 tick、下一格 walk 回來並轉身時，0.05 秒內不做 turn ease（一格轉 >20° 混站姿），
       -- 跑步著地腳不再滑 13～27%；停下射擊（前面沒有停一 tick）照舊混站姿（巡檢 2026-11-29，A jb93～96）。
       corner_turn_no_ease=true,
+      -- 起步鎖腳（巡檢 2026-11-30，A jb93～106）：idle 起跑時跑步片著地的那隻腳固定在原地，用大腿、小腿兩骨 IK 搆過去，
+      -- 抬腳（腿長 6%）、0.3 秒或腿伸到 98% 就放開，偏移在擺動 8 格內收回；換別的片或強制位移立刻放開。起步第 2～5 格
+      -- 著地腳原本每格滑 7～18%（轉身加模型平移）。只開伊達；A 驗收不過就改回關閉（docs flowhmr-mocap.md 起步鎖腳）。
+      move_start_foot_lock=true,
       -- 左拳握燧發槍收緊（巡檢 2026-11-30）：握點 1.5 cm 後拇指側仍有 1～2 px 細縫（A jb117），拇指照通用彎曲會往上翹離槍托。
       -- 四指彎曲 1.2 倍、拇指往握心壓 12°（離線 wcal/grip/fist_tight_blender.py：拇指到槍托 0.36 → 0.21 cm，15° 起拇指尖穿出）。
       fist_l_finger_curl_scale=1.2,fist_l_thumb_press_deg=12,
@@ -456,6 +460,7 @@ return function(ctx)
     profile.move_rate_from_mesh=definition.move_rate_from_mesh
     profile.engine_loop=definition.engine_loop
     profile.corner_turn_no_ease=definition.corner_turn_no_ease
+    profile.move_start_foot_lock=definition.move_start_foot_lock
     profile.fist_l_finger_curl_scale=definition.fist_l_finger_curl_scale
     profile.fist_l_thumb_press_deg=definition.fist_l_thumb_press_deg
     if recolored[hero_id]then
