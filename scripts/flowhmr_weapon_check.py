@@ -2934,6 +2934,40 @@ summary['contour_fit'] = {'median': round(float(np.median(_cf)), 3), 'p10': roun
                           'fit_lost_frames': CONTOUR_LOST,
                           'about': 'the game weapon turned as rendered, on the FlowHMR body at the mesh fit grip, through the video camera: '
                                    'IoU with the painted prop; tip error % of its picture length (listed, not judged)'} if _cf else None
+# The line track and the mesh fit disagreeing where the video does not show the tip (B 2026-11-30, 巡檢, weapon-in-mocap.md
+# 2.7 第十二段: 伊達 Critical3KY 21, the line read level to the left through the fast swing while the video and the fit
+# had the blade up overhead): their directions on the picture more than LINE6D_DEG apart on a frame whose tip paint was
+# not found (the line row's tip_how empty). Listed for a look on the side-by-side, not judged.
+LINE6D_DEG = 20.0
+try:
+    _tp_ = track_path if track_path and os.path.isfile(track_path) else None
+    _ld_ = os.path.dirname(_tp_) if _tp_ else os.path.join(WORK, 'prop')
+    _lp_ = _tp_ if _tp_ and not _tp_.endswith('.6d.json') else os.path.join(_ld_, OUT_NAME + '.json')
+    _sp_ = _tp_ if _tp_ and _tp_.endswith('.6d.json') else os.path.join(_ld_, OUT_NAME + '.6d.json')
+    if not os.path.isfile(_sp_) and os.path.isfile(_auto6):
+        _sp_ = _auto6
+    _lr_ = json.load(open(_lp_, encoding='utf-8'))['rows'] if os.path.isfile(_lp_) else None
+    _sr_ = json.load(open(_sp_, encoding='utf-8')) if os.path.isfile(_sp_) else None
+    _sr_ = _sr_['rows'] if _sr_ and _sr_.get('method') == 'weapon6d' else None
+    L6 = None
+    if _lr_ and _sr_:
+        L6 = {'limit_deg': LINE6D_DEG, 'frames': [],
+              'about': 'line track vs mesh fit on the picture, more than limit_deg apart where the tip paint was not found; listed, not judged'}
+        for r_ in rows:
+            ti_ = round(source_frame30(r_['clip_frame']))
+            if ti_ >= min(len(_lr_), len(_sr_)):
+                continue
+            la_, sa_ = _lr_[ti_].get('img_deg'), _sr_[ti_].get('img_deg')
+            if la_ is None or sa_ is None:
+                continue
+            d_ = abs((la_ - sa_ + 180.0) % 360.0 - 180.0)
+            r_['line_6d_diff_deg'] = round(d_, 1)
+            if d_ > LINE6D_DEG and not _lr_[ti_].get('tip_how'):
+                L6['frames'].append({'clip_frame': r_['clip_frame'], 'source_frame': ti_, 'line_deg': round(la_, 1),
+                                     'six_deg': round(sa_, 1), 'diff_deg': round(d_, 1)})
+    summary['line_6d_disagree'] = L6
+except Exception as e_:
+    print(f'line vs mesh fit: not compared ({e_})')
 summary['hand_segments'] = hand_segments
 summary['left_off_hilt_frames'] = [r_['clip_frame'] for r_ in rows if r_['left_off_hilt']]
 summary['left_hilt_off_max'] = max((r_['left_hilt_off'] for r_ in rows if r_['left_hilt_off'] is not None), default=None)
