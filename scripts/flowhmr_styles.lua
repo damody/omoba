@@ -961,7 +961,15 @@ M.NOT_HEROES={minion_archer=true,minion_ashigaru=true,minion_siege=true,jungle_k
 -- the game's attachment rotation (P,Y,R) for the edge choice; args = the trial's standard weights (2026-11-30), the tip
 -- constraint and the depth-mirrored candidate on for both. Under it the per-clip line fixes (FACE_FROM_HAND, AIM_UPRIGHT,
 -- GUN_FOLLOW_ARM, GUN_DEPTH_GAME_ARM) stay listed and take no effect. OM_WEAPON6D=0 runs the line for a comparison.
+-- keep_line: keys (one weapon of one clip) that keep the line track although listed (B 2026-11-30 formal, 巡檢 and
+-- katana2h: per clip and per weapon the better side; the mesh fit was worse or not better, or the blade's bend on the
+-- picture and the arm disagree, weapon-in-mocap.md 2.7). New clips not listed take the mesh fit.
 M.WEAPON6D={Fh_DateMasamune_={rest_height=0.7965,
+  keep_line={['Fh_DateMasamune_IdleK2']=true,['Fh_DateMasamune_Idle6KW2']=true,['Fh_DateMasamune_Attack3KW5']=true,
+    ['Fh_DateMasamune_DashKW2']=true,['Fh_DateMasamune_DeathKW']=true,
+    ['Fh_DateMasamune_AttackKW2#l']=true,['Fh_DateMasamune_Critical2KW#l']=true,['Fh_DateMasamune_CriticalKW3#l']=true,
+    ['Fh_DateMasamune_GunCritical2GF#l']=true,['Fh_DateMasamune_GunDashKW#l']=true,['Fh_DateMasamune_DashKW2#l']=true,
+    ['Fh_DateMasamune_GunFireBlastG5FT#l']=true},
   blade={mesh='weapon_katana_date_masamune',scale='0.46,0.414,0.386',grip='-27,0,6',attach='90,0,180',
     args={'--fit-xmin=-20','--grip-w','0.03','--glove','170,8','--tip-w','1'}},
   gun={mesh='weapon_flintlock',scale='0.234,0.14,0.14',grip='-32,0,20',attach='0,-90,180',

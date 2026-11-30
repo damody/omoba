@@ -588,6 +588,10 @@ local function weapon6d(name,key,kind,hand,base,prop_dir,mirror)
   local cfg
   for pre,c in pairs(styles.WEAPON6D or{})do if name:sub(1,#pre)==pre then cfg=c end end
   if not(cfg and cfg[kind])then return nil end
+  if cfg.keep_line and cfg.keep_line[key]then
+    print('flowhmr weapon6d: '..key..' keeps the line track (styles.WEAPON6D keep_line)')
+    return nil
+  end
   local colors_file=p.join(b.root,'scripts/flowhmr_prop_colors.json')
   if not j.read(colors_file)[key]then
     print('flowhmr weapon6d: '..key..' has no painted colours, keeps the line track')
