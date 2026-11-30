@@ -271,7 +271,11 @@ return function(ctx)
   -- 0.051 / 0.217, so 0.14, raised to 0.17 (巡檢 2026-11-29: at most 0.17 if the left fist shows a gap on the thinner grip;
   -- A jb97 GunIdleG2F: about a grip's width between the fist and the stock at 0.14). The motion's
   -- length, the grip along the axis and the retarget stay as they were.
-  local drawn_section={date_masamune={y=0.414,z=0.386},['date_masamune:gun']={y=0.17,z=0.17}}
+  -- 伊達's flintlock section down to 0.15 (巡檢 2026-12-01 relaying the user「原片的槍很小，遊戲裡的槍很大」): at 0.17 the barrel is
+  -- 0.027 body heights against the source's 0.022 (+23%, IdleKY frames 5/30/60/90/120 0.0212-0.0221, GunIdleG2F 0.0203-0.0236),
+  -- the height 0.114 against 0.106 (+8%); at 0.15 0.024 (+9%) and 0.102 (-4%), the length 0.234 unchanged (katana2h,
+  -- target/flowhmr/land/katana-share/date_k/gunsize). Shrink only; the left fist's tightening (fist_l_*) keeps the grip closed.
+  local drawn_section={date_masamune={y=0.414,z=0.386},['date_masamune:gun']={y=0.15,z=0.15}}
   -- The grip moved in the ideal hand frame (cm, added to the attachment's translation) where the calibrated section left the
   -- fist open (weapon-in-mocap.md 2.6: the weapon is not thickened past its cap, the grip goes to the hand). 伊達's flintlock
   -- at 0.17 spans -0.8..2.5 across the palm where the 0.32 one spanned -1.8..4.6, a centimetre short of the thumb and the
