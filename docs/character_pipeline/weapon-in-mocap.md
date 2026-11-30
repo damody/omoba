@@ -689,7 +689,7 @@
     | Critical3KY | 20/21、19°／80°；揮刀段第 10～16 格手臂縮回、刀轉向鏡頭被擋 | 17/21、18°／104° |
 
   - 巡檢決定（2026-12-01）：A 版進正式管線（styles `WRIST_LIMIT={Fh_DateMasamune_={bend=25,twist=20}}`、`WRIST_SWIVEL` 加伊達、`WEAPON6D` 拿掉 `release`；retarget json 記 `wrist_bend_max_deg`／`wrist_twist_max_deg`，clip.lua 傳給 add-to-game，omfue `OmWeaponAim` 照片讀取，沒有就照舊 70／90）。Critical3KY 另外試「上限 40°」和「整支線追蹤」，哪個過用哪個，都不過就維持現行交付的 Critical3A。
-  - 檢查器 `--step-max`（預設 30°）：遊戲武器相鄰 key 的轉動（軸加刃面）超過就不過，列在 `summary.game_step`。抓得到 GunAttack3GF 前版新做法副手槍的轉圈（最大 149°）。已知會讓快速揮刀判不過：已交付的 Attack3KW2 57°、Critical2KW 42°、CriticalKW 36°、AttackKW2 31°（舊 retarget 量的）。
+  - 檢查器 `--step-max`（預設 30°）：遊戲武器相鄰 key 的轉動（軸加刃面）超過就不過，列在 `summary.game_step`。抓得到 GunAttack3GF 前版新做法副手槍的轉圈（最大 149°）。已知會讓快速揮刀判不過：已交付的 Attack3KW2 57°、Critical2KW 42°、CriticalKW 36°、AttackKW2 31°（舊 retarget 量的）。巡檢 12-01 定：刀只判刃面翻轉（繞刀軸的 roll 相鄰 key >30°），槍判全部轉動 >30°；快速揮刀時刀軸一格轉很多不算錯，這條只抓轉圈和翻面。改後 Critical3A roll 16.5°、AttackKW2 15.1° 通過，槍轉圈（GunAttack3GF 前版 135°）照抓，Critical3KY 揮刀段 roll 仍 56°（刃面真的翻面）。
 
 ## 3. 輸出格式
 - `target/flowhmr/prop/<clip>.json`，schema `omoba.flowhmr-prop-track.v2`。每格 `rows[i]` 有以下欄位：

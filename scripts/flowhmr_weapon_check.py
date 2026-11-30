@@ -3615,7 +3615,8 @@ if _cf and _cf.get('yaw_deg') is not None and not _cf.get('pass'):
         reasons.append(_msg + '：bake 要加 --face-frame／--face-strike（或 --face-turn）轉正')
 # 武器相鄰格轉動（使用者 2026-12-01「新做法的槍還會莫名轉圈，我們沒檢查到」，巡檢）：遊戲武器每個 key 的姿勢（retarget json 的
 # 軸加刃面／弦側，都用擷取者軀幹座標的 torso 和 face；face 先對軸正交化）相鄰兩 key 轉動超過 --step-max（預設 30°）就不過，列在
-# summary.game_step。沒有 face 的 key 只算軸。
+# summary.game_step。沒有 face 的 key 只算軸。刀只判刃面翻轉（繞刀軸的 roll：把前一 key 的刃面以最小轉動帶到這一 key 的軸，再量和這一
+# key 刃面的夾角），槍和其他武器判全部轉動（巡檢 2026-12-01：快速揮刀時刀軸本來就會一格轉很多，要抓的是轉圈和翻面）。
 def _game_aim_row():
     for _rd in ([os.path.join(os.environ['OM_TRIAL_DIR'], 'retargeted')] if os.environ.get('OM_TRIAL_DIR') else []) + [
             os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(a.frames_dir or os.path.join(DIAG_ROOT, f'{a.name}-{a.hero}')))), 'retargeted'),
@@ -3629,6 +3630,7 @@ def _game_aim_row():
 
 
 _ga = _game_aim_row()
+_STEP_ROLL_ONLY = ((a.weapon_type if a.offhand and a.weapon_type else CLIP_WEAPON) in ('katana', 'nodachi', 'tanto'))
 if _ga and _ga.get('torso') and len(_ga['torso']) > 1:
     _L = np.asarray(_ga['torso'], np.float64)
     _F = _ga.get('face') or [None] * len(_L)
@@ -3643,14 +3645,23 @@ if _ga and _ga.get('torso') and len(_ga['torso']) > 1:
             _R0 = np.stack([_a0, _g0, np.cross(_a0, _g0)])
             _R1 = np.stack([_a1, _g1, np.cross(_a1, _g1)])
             _c = (np.trace(_R1 @ _R0.T) - 1.0) / 2.0
+            if _STEP_ROLL_ONLY:
+                _ax = np.cross(_a0, _a1)
+                _s, _cc = np.linalg.norm(_ax), float(np.dot(_a0, _a1))
+                _t = _g0 if _s < 1e-9 else (_g0 * _cc + np.cross(_ax / _s, _g0) * _s + (_ax / _s) * np.dot(_ax / _s, _g0) * (1.0 - _cc))
+                _t = _t - _a1 * np.dot(_t, _a1)
+                _c = float(np.dot(_t / np.linalg.norm(_t), _g1))
+        elif _STEP_ROLL_ONLY:
+            _c = 1.0
         else:
             _c = float(np.dot(_a0, _a1))
         _steps.append(round(float(np.degrees(np.arccos(np.clip(_c, -1.0, 1.0)))), 1))
     _over = [_k for _k, _v in enumerate(_steps, start=1) if _v > a.step_max]
     summary['game_step'] = {'max_deg': max(_steps), 'limit_deg': a.step_max, 'over_keys': _over,
-                            'about': 'the game weapon turned from the key before (axis and face), degrees; over the limit fails'}
+                            'roll_only': _STEP_ROLL_ONLY,
+                            'about': ('the blade face turned about the blade axis from the key before' if _STEP_ROLL_ONLY else 'the game weapon turned from the key before (axis and face)') + ', degrees; over the limit fails'}
     if _over:
-        reasons.append(f"武器相鄰格轉動超過 {a.step_max:g}°：key {_over}（最大 {max(_steps)}°），遊戲武器一格轉太多或轉圈")
+        reasons.append(f"武器相鄰格轉動超過 {a.step_max:g}°：key {_over}（最大 {max(_steps)}°），遊戲武器一格轉太多或轉圈" if not _STEP_ROLL_ONLY else f"刀刃面相鄰格繞刀軸翻轉超過 {a.step_max:g}°：key {_over}（最大 {max(_steps)}°），刃面翻面")
 summary['manual_checks'] = _manual
 summary.update({'prop_colors': {'shaft': SHAFT, 'tip': TIP, 'from': 'arg' if a.prop_color is not None else ('json' if _COLORS else 'wood')}, 'soft_frames': soft, 'clip_pass': not reasons, 'clip_reasons': reasons, 'source_video': SOURCE_VIDEO})
 json.dump({'summary': summary, 'rows': rows}, open(os.path.join(a.out, f'{OUT_NAME}_檢核.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
