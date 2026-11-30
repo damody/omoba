@@ -45,7 +45,17 @@ ap.add_argument('--motion-weapon', action='store_true')
 # (flowhmr_clip.lua --weapon-set; add-to-game --set-clips). Default: worked out from moba_tripo_hero_visuals.lua (clip_set
 # below); 'none' forces the hero's own weapon.
 ap.add_argument('--weapon-set', default=None)
+# 使用者 2026-11-30（巡檢轉達）「原影片｜舊版｜新版 6D」同時比對: --compare DIR=LABEL, once per game panel, each a diag
+# folder (its <hero>_<k>_armed_lit.png, all rendered with the same diag camera), shown left to right after the source with
+# their labels; the crop is worked out on the first one and used for all, so the panels line up. --still K|auto also
+# writes that frame as a still beside the video (auto: the frame whose weapon end is highest in the first panel's render,
+# the top of the swing).
+ap.add_argument('--compare', action='append', default=None)
+ap.add_argument('--still', default=None)
 a = ap.parse_args()
+COMPARE = [tuple(c_.split('=', 1)) if '=' in c_ else (c_, os.path.basename(os.path.normpath(c_))) for c_ in (a.compare or [])]
+if COMPARE:
+    a.frames_dir = COMPARE[0][0]
 # 使用者 2026-11-17「輸出的影片要在同一個資料夾」: every side-by-side in one flat folder, <英雄中文名>_<片名>.mp4.
 CN = {'tamako': '玉子', 'sasaki_kojiro': '佐佐木小次郎', 'date_masamune': '伊達政宗', 'asai_nagamasa': '淺井長政',
       'honda_tadakatsu': '本多忠勝', 'sanada_yukimura': '真田幸村', 'saika_magoichi': '雜賀孫市',
@@ -369,6 +379,24 @@ def flash_px(img):
     return int(((hsv[..., 2] >= 235) & (hsv[..., 1] >= 60) & (hsv[..., 0] >= 8) & (hsv[..., 0] <= 40)).sum())
 
 
+STILL_K = None
+if a.still == 'auto':
+    # the weapon's end farther from the grip hand, highest on the first panel's render (z up), over the clip
+    def _tip_z(k_):
+        rec_ = armed.get(str(k_)) or {}
+        if 'min_x' not in rec_ or 'max_x' not in rec_:
+            return None
+        hb_ = ((rec_.get('bones') or {}).get('hand_r') or {}).get('p')
+        e0_, e1_ = rec_['min_x'], rec_['max_x']
+        if hb_ is not None:
+            d0_ = sum((e0_[i] - hb_[i]) ** 2 for i in range(3)); d1_ = sum((e1_[i] - hb_[i]) ** 2 for i in range(3))
+            e1_ = e1_ if d1_ >= d0_ else e0_
+        return e1_[2]
+    _tz = [(_tip_z(k_), k_) for k_ in range(n)]
+    _tz = [t_ for t_ in _tz if t_[0] is not None]
+    STILL_K = max(_tz)[1] if _tz else n // 2
+elif a.still is not None:
+    STILL_K = int(a.still)
 for k in range(n):
     si = min(len(source) - 1, round(src_at(k)))
     if a.flash and n > 1:
@@ -384,6 +412,15 @@ for k in range(n):
     g_full = cv2.imread(os.path.join(frames_dir, f'{a.hero}_{k:03d}_armed_lit.png'))
     g = crop_game(g_full, k)
     right = cv2.resize(g, (int(g.shape[1] * H / g.shape[0]), H))
+    if COMPARE:
+        # one panel per compared render, the same crop, a gap between them
+        panels = []
+        for dir_, _lab in COMPARE:
+            gi = cv2.imread(os.path.join(dir_, f'{a.hero}_{k:03d}_armed_lit.png'))
+            gi = crop_game(gi, k) if gi is not None else np.zeros_like(g)
+            panels.append(cv2.resize(gi, (right.shape[1], H)))
+            panels.append(np.full((H, 8, 3), 20, np.uint8))
+        right = np.hstack(panels[:-1])
     if a.butt_inset:
         right = right.copy()
         bt = butt_px(k)
@@ -409,7 +446,14 @@ for k in range(n):
     if a.butt_inset:
         _side = int(0.42 * H)
         d.text((left.shape[1] + right.shape[1] - _side - 6, TOP + H - _side - 36), '柄尾特寫（洋紅圈）', font=small, fill=(255, 120, 255))
-    d.text((10, 6), f'{a.title or a.name}　片段第 {k} 格（{k / 30:.2f} 秒，原片第 {si} 格）　左：原片{"（鏡像）" if mirror else ""}｜右：遊戲（掛武器）', font=font, fill=(255, 255, 255))
+    if COMPARE:
+        d.text((10, 6), f'{a.title or a.name}　片段第 {k} 格（{k / 30:.2f} 秒，原片第 {si} 格）', font=font, fill=(255, 255, 255))
+        _pw = (right.shape[1] - 8 * (len(COMPARE) - 1)) // len(COMPARE)
+        d.text((10, TOP - 40), '原影片' + ('（鏡像）' if mirror else ''), font=font, fill=(255, 255, 120))
+        for i_, (_dir, lab_) in enumerate(COMPARE):
+            d.text((left.shape[1] + i_ * (_pw + 8) + 10, TOP - 40), lab_, font=font, fill=(255, 255, 120))
+    else:
+        d.text((10, 6), f'{a.title or a.name}　片段第 {k} 格（{k / 30:.2f} 秒，原片第 {si} 格）　左：原片{"（鏡像）" if mirror else ""}｜右：遊戲（掛武器）', font=font, fill=(255, 255, 255))
     near = min(checks, key=lambda c: abs(c - k)) if checks else None
     if near is not None and abs(near - k) <= 2:
         r = checks[near]
@@ -445,6 +489,8 @@ for k in range(n):
             d.rectangle([n_ * 10, TOP + n_ * 10, canvas.width - 1 - n_ * 10, H + TOP - 1 - n_ * 10], outline=col_, width=8)
             d.text((canvas.width - 760, 40 + 25 * n_), text_, font=small, fill=col_)
     canvas.save(os.path.join(tmp, f'{k:04d}.png'))
+    if a.still is not None and k == STILL_K:
+        canvas.save(os.path.splitext(a.out)[0] + f'_第{k}格.jpg', quality=92)
 ff = __import__('imageio_ffmpeg').get_ffmpeg_exe()
 subprocess.run([ff, '-y', '-loglevel', 'error', '-framerate', '15', '-i', os.path.join(tmp, '%04d.png'), '-vf', 'pad=ceil(iw/2)*2:ceil(ih/2)*2',
                 '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', a.out], check=True)
