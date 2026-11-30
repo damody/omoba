@@ -915,3 +915,13 @@ CriticalK、CriticalK2 用 HEAD 重跑仍是右前臂、右肘不符（原片肘
 | cast | 1＋關鍵格改圖 1 | 11-28 04:27／04:28 | Fh_DateMasamune_CastKW（巡檢 11-28 准 cast 2 次、關鍵格／image edit 各 1；玉子選方案 A 刀槍雙架：0～0.4 秒右拳胸口高把刀豎在身前、刀尖過頭頂，左手槍平舉肩高朝前 → 停到 1.0 秒 → 收回；提示詞 6cfaaaf7，B 比對 ok；0.4 秒關鍵格 CastKW_kf0.4.png（image edit 提示詞 f7a78ad2，md5 261ec272，刀紅手槍藍手、刀尖離畫面頂約 30 px、胸口轉約 3/4，B 同意）；首尾格 orange；送前送後 md5 一致、summary SAME、keyframe at 0.4；grok dir target/grok-video/20261128-042845_f13a） | 不能用：架式和握法對（刀紅手、槍藍手，沒換手），但 0.4～1.75 秒槍口上方半空多一隻漂浮的紅手套（握拳、沒有手臂）；0.25 秒刀彎成弓形和舉起的槍交叉。沒跑 pipeline |
 | cast | 2（最後一次） | 11-28 04:31 | Fh_DateMasamune_CastKW2（同 CastKW，改「先豎刀、緊接著舉槍」，第 3 行開頭加正面手套句「右手戴紅手套握刀柄；左手戴藍手套握槍；兩手都連在他自己的手臂上，畫面中其他地方沒有任何手套」；關鍵格沿用 261ec272；提示詞 ecaae2fb，B 比對 ok；送前送後 md5 一致、summary SAME、keyframe at 0.4；grok dir target/grok-video/20261128-043127_048d） | 不能用（B 查證）：手和武器都對、沒有多出手套，0.4 秒到位後停到 1.6 秒，但刀往後倒約 45°。架式胸口轉約 3/4 朝鏡頭、兩臂在身前交叉，FlowHMR 身體第 6～39 格不符（第 24 格左肘 84° 對 122°、右肘 140° 對 104°），刀向差 20～25°（原片 59°、遊戲 82°）；glove_check 全片不確定是 SAM-3D-Body 手腕在交叉姿勢下估錯（比手套高 100～130 px）加整片多數決造成的誤判。沒有逐片修正開關。兩次用完，伊達 cast 維持借淺井 FangSlash，記已知限制 |
 | idle_2 | 重拍 1 | 11-28 05:41 | Fh_DateMasamune_Idle6KW（巡檢 11-28：Idle6K 第 47 格扛刀上肩跳 21.7°、修不了，idle_2 重拍 2 次＋關鍵格 1；慢而小的發呆：上身正側面不轉、手腕鎖死、抬下巴斜瞄 → 刀尖小幅上抬一拳再放回 → 回架式；提示詞 36977f20，第 1、3、4 行同 Idle10K，B 比對 ok；首格 orange、6 秒 480p、不給末格、不放關鍵格；送前送後 md5 一致、summary SAME；grok dir target/grok-video/20261128-054121_f5dd） | 不能用：3～4.75 秒刀舉到豎直、再扛到右肩頭後，正是提示詞禁止的「扛上肩、舉過胸口」，動作大；其餘上身正側面、刀槍沒換手。沒跑 pipeline |
+
+### 伊達刃面色帶重拍第一批（使用者 11-30「有需要就用 grok 生影片」，巡檢代決定分批；katana2h，B 逐字比對）
+
+病根：伊達 KW 系列原片刀身整支橘色、只有刀尖青色，沒有照 11-21 的規則標刃面，6D 擬合翻面（C 類 5 支片偏 77～84°）；左手槍垂直貼腿被擋。第一批 1 次改圖＋2 支影片，各最多重試 1 次；過關（FlowHMR＋6D 刃面不翻面 ≥85% 格、輪廓 IoU 比現行多 0.1 以上、Critical3A 左拳不握刀柄）才送第二批 6 支（Idle6KW2、Attack3KW5、DashKW2、DeathKW、CriticalKW3、Critical2KW）。配色（B 建議，兩把不共色）：刀黃刃口／紫刀背／青刀尖，槍螢光綠身／下緣黑／洋紅槍口。提示詞在共用筆記 grok_date_*.txt。
+
+| 槽 | 次 | 時間 | 片名 | 結果 |
+|---|---|---|---|---|
+| 參考圖 | 改圖 1 | 11-30 19:07 | date-sword/date_sword_ref_y.png（--edit-image date_sword_ref_k.png；提示詞 grok_date_refY_edit.txt md5 83ce225d，送前送後一致；圖 md5 e965f87c） | 可用：刀黃下紫上、分界清楚、加寬，刀尖青；槍綠身下緣黑、洋紅槍口。人物、握法、手腕和 ref_k 相同。槍沒有照提示詞往前離開大腿（仍垂直貼腿），不為此重試 |
+| idle | 1 | 11-30 19:07 | Fh_DateMasamune_IdleKY（取代 IdleK2；reference_to_video 5 秒 720p，首尾幀 date_sword_ref_y.png；提示詞 grok_date_IdleKY.txt md5 970bd8bc，送前送後一致；片 md5 f94ef7f3） | 目視可用：正側面站定不轉身，黃刃口全程朝下、色帶清楚，左手握槍不動（槍仍貼腿）。待 B 跑 FlowHMR＋6D 判刃面 |
+| critical_3 | 1 | 11-30 19:09 | Fh_DateMasamune_Critical3KY（取代 Critical3A；reference_to_video 3 秒 720p，只放首幀 date_sword_ref_y.png；提示詞 grok_date_Critical3KY.txt md5 8892ab69，送前送後一致；片 md5 658c91d5） | 目視可用：右手單手舉刀過頭 → 踏步劈到身前水平 → 停住，左手全程握槍、不碰刀柄；約 0.5 秒有一格刀朝鏡頭變細。待 B 跑 FlowHMR＋6D 判刃面 |
