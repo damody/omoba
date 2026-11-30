@@ -1202,6 +1202,12 @@ function steps.retarget(name)
   if plan.weapon and(styles_.FLAT_HEAD or{})[name]then plan.flat_head=styles_.FLAT_HEAD[name]end
   -- One-handed weapon_aim's wrist share by clip (styles.AIM_ARM: 'split50'; flowhmr_ue_retarget.py aim_arm), else 'elbow'.
   if plan.weapon and(styles_.AIM_ARM or{})[name]then plan.aim_arm=styles_.AIM_ARM[name]end
+  -- The wrist's limits by clip prefix (styles.WRIST_LIMIT {bend=, twist=} degrees; B 2026-12-01, 巡檢, weapon-in-mocap.md 2.7:
+  -- 使用者「手腕看起來像折斷」): flowhmr_ue_retarget.py and omfue OmWeaponAim keep the wrist within them, the forearm and the
+  -- arm take the rest. The defaults (70 / 90) for every clip not listed.
+  if plan.weapon then
+    for pre,c in pairs(styles_.WRIST_LIMIT or{})do if name:sub(1,#pre)==pre then plan.wrist_limit={c.bend,c.twist}end end
+  end
   -- The wrist's bend past a soft limit given back to the arm for a mesh-fitted weapon (styles.WEAPON6D release {knee, cap},
   -- by clip prefix; B 2026-11-30, 巡檢, weapon-in-mocap.md 2.7 第十二段): flowhmr_ue_retarget.py weapon6d_release, only
   -- where the track it gets is the fit (weapon_aim method weapon6d).
@@ -1548,7 +1554,9 @@ function steps.add_to_game()
           -- The arm round the shoulder-wrist line first (OmWeaponAim bWristSwivel), as the demo did.
           wrist_swivel=aim.wrist_swivel or nil,
           -- The wrist's extra bend half at the elbow, half at the shoulder (OmWeaponAim bWristSplit), as the retarget did.
-          wrist_split=aim.aim_arm=='split50'or nil}
+          wrist_split=aim.aim_arm=='split50'or nil,
+          -- The clip's own wrist limits (styles.WRIST_LIMIT, B 2026-12-01), as the retarget used them.
+          wrist_bend_max_deg=aim.wrist_bend_max_deg,wrist_twist_max_deg=aim.wrist_twist_max_deg}
         print(('flowhmr add-to-game: %s weapon aim on %s, %d keys'):format(clip,w.bone,#aim.torso))
       end
       -- The second weapon's (styles.OFFHAND; flowhmr_ue_retarget.py weapon_aim_2): omfue's commandlet turns that hand too.
@@ -1560,7 +1568,8 @@ function steps.add_to_game()
         added[#added].weapon_aim_2={bone=w2.bone,translation_cm=w2.translation_cm,rotation_deg=w2.rotation_deg,scale=w2.scale,
           torso=aim2.torso,face=aim2.face,side_axis=aim2.side_from=='mesh'and aim2.side_axis or nil,
           tip_sign=aim2.tip_from=='mesh'and aim2.tip_sign or nil,wrist_swivel=aim2.wrist_swivel or nil,
-          wrist_split=aim2.aim_arm=='split50'or nil}
+          wrist_split=aim2.aim_arm=='split50'or nil,
+          wrist_bend_max_deg=aim2.wrist_bend_max_deg,wrist_twist_max_deg=aim2.wrist_twist_max_deg}
         print(('flowhmr add-to-game: %s second weapon aim on %s, %d keys'):format(clip,w2.bone,#aim2.torso))
       end
     end

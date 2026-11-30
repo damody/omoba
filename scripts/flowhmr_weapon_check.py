@@ -42,6 +42,7 @@ ap.add_argument('--wrist-bend', type=float, default=70.0, help='largest natural 
 ap.add_argument('--wrist-twist', type=float, default=90.0, help='largest natural wrist twist about the forearm, degrees')
 ap.add_argument('--size-tol', type=float, default=0.10, help='weapon length over head height, game against source: off by more than this share fails (2026-11-18)')
 ap.add_argument('--grip-tol', type=float, default=0.10, help='the grip along the weapon (share of its length from the butt), game against source: off by more than this fails')
+ap.add_argument('--step-max', type=float, default=30.0, help='the game weapon turned between two keys past this fails (degrees, axis and face; 使用者 2026-12-01)')
 ap.add_argument('--jerk-still', type=float, default=3.0, help='Idle / Move clips: the largest second difference of the weapon axis between frames, degrees')
 ap.add_argument('--roll-jerk-still', type=float, default=3.0, help='Idle / Move clips: the largest second difference of the blade roll, degrees')
 ap.add_argument('--roll-jerk', type=float, default=20.0, help='other clips: the largest second difference of the blade roll, degrees')
@@ -3612,6 +3613,40 @@ if _cf and _cf.get('yaw_deg') is not None and not _cf.get('pass'):
         _manual.append(_msg + '：HBFF 列為已知偏離（KnownOff），只報警告；逐格目視')
     else:
         reasons.append(_msg + '：bake 要加 --face-frame／--face-strike（或 --face-turn）轉正')
+# 武器相鄰格轉動（使用者 2026-12-01「新做法的槍還會莫名轉圈，我們沒檢查到」，巡檢）：遊戲武器每個 key 的姿勢（retarget json 的
+# 軸 lines 加刃面／弦側 face）相鄰兩 key 轉動超過 --step-max（預設 30°）就不過，列在 summary.game_step。沒有 face 的 key 只算軸。
+def _game_aim_row():
+    for _rd in ([os.path.join(os.environ['OM_TRIAL_DIR'], 'retargeted')] if os.environ.get('OM_TRIAL_DIR') else []) + [
+            os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(a.frames_dir or os.path.join(DIAG_ROOT, f'{a.name}-{a.hero}')))), 'retargeted'),
+            os.path.join(WORK, 'retargeted')]:
+        try:
+            _rj = json.load(open(os.path.join(_rd, f'{a.name}-{a.hero}.json'), encoding='utf-8'))
+        except (OSError, ValueError):
+            continue
+        return _rj.get('weapon_aim_2' if a.offhand else 'weapon_aim')
+    return None
+
+
+_ga = _game_aim_row()
+if _ga and _ga.get('lines') and len(_ga['lines']) > 1:
+    _L = np.asarray(_ga['lines'], np.float64)
+    _F = _ga.get('face') or [None] * len(_L)
+    _steps = []
+    for _k in range(1, len(_L)):
+        _a0, _a1 = _L[_k - 1] / np.linalg.norm(_L[_k - 1]), _L[_k] / np.linalg.norm(_L[_k])
+        _f0, _f1 = _F[_k - 1], _F[_k]
+        if _f0 and _f1:
+            _R0 = np.stack([_a0, np.asarray(_f0, np.float64), np.cross(_a0, _f0)])
+            _R1 = np.stack([_a1, np.asarray(_f1, np.float64), np.cross(_a1, _f1)])
+            _c = (np.trace(_R1 @ _R0.T) - 1.0) / 2.0
+        else:
+            _c = float(np.dot(_a0, _a1))
+        _steps.append(round(float(np.degrees(np.arccos(np.clip(_c, -1.0, 1.0)))), 1))
+    _over = [_k for _k, _v in enumerate(_steps, start=1) if _v > a.step_max]
+    summary['game_step'] = {'max_deg': max(_steps), 'limit_deg': a.step_max, 'over_keys': _over,
+                            'about': 'the game weapon turned from the key before (axis and face), degrees; over the limit fails'}
+    if _over:
+        reasons.append(f"武器相鄰格轉動超過 {a.step_max:g}°：key {_over}（最大 {max(_steps)}°），遊戲武器一格轉太多或轉圈")
 summary['manual_checks'] = _manual
 summary.update({'prop_colors': {'shaft': SHAFT, 'tip': TIP, 'from': 'arg' if a.prop_color is not None else ('json' if _COLORS else 'wood')}, 'soft_frames': soft, 'clip_pass': not reasons, 'clip_reasons': reasons, 'source_video': SOURCE_VIDEO})
 json.dump({'summary': summary, 'rows': rows}, open(os.path.join(a.out, f'{OUT_NAME}_檢核.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)

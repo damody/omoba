@@ -209,7 +209,12 @@ M.RETIME_WINDUP={saika_magoichi={stage_volley=4.17,attack_2=3.2},sanada_yukimura
 -- Attack2 with it within 2 degrees of the video every key).
 -- 2026-11-19 katana: off again. 佐佐木 SwallowNest's body went bad over keys 6-18 instead of 9-15 and the delivered Hit
 -- failed (30, 33, 54-60): the elbow carried round the shoulder-wrist line moved the upper arm off the video's in the picture.
-M.WRIST_SWIVEL={}
+-- 伊達 (B 2026-12-01, 巡檢, weapon-in-mocap.md 2.7 手腕不折): with WRIST_LIMIT the arm goes round the shoulder-wrist line first.
+M.WRIST_SWIVEL={date_masamune=true}
+-- The wrist's limits by clip prefix (flowhmr_ue_retarget.py plan wrist_limit, omfue OmWeaponAim the same from the retarget json;
+-- B 2026-12-01, 使用者「手腕看起來像折斷，要像影片：手腕是直的，用握手的角度握刀」, 巡檢): bend (flexion and deviation) and
+-- twist in degrees; the forearm turns about itself for the twist past it, the arm takes the bend past it. Others 70 / 90.
+M.WRIST_LIMIT={Fh_DateMasamune_={bend=25,twist=20}}
 -- One-handed weapon_aim, by clip name: the wrist's bend past its limit 'split50' (half folded at the elbow, half swung with
 -- the whole arm about the shoulder; flowhmr_ue_retarget.py AIM_ELBOW_FRAC, omfue OmWeaponAim bWristSplit) instead of the
 -- default, all at the elbow. 佐佐木 FlyingSwallow (B 2026-11-21): all at the elbow folded the right elbow from the video's
@@ -975,12 +980,12 @@ M.NOT_HEROES={minion_archer=true,minion_ashigaru=true,minion_siege=true,jungle_k
 -- picture and the arm disagree, weapon-in-mocap.md 2.7). New clips not listed take the mesh fit.
 -- drive: the fit turns the game's weapon (巡檢 2026-11-30, weapon-in-mocap.md 2.7 第十二段: on with the game's grip turned,
 -- moba_tripo_hero_visuals.lua grip_turn; 第五段 had it off, the gap was the grip). drive_kinds: the kinds it turns (the blade;
--- the pistols keep the line, their fit stays for the checker). release {knee, cap}: the wrist's bend past the knee given
--- back to the arm, capped (flowhmr_ue_retarget.py weapon6d_release). camera: by clip, the camera fitted to the gloves and
+-- the pistols keep the line, their fit stays for the checker). release {knee, cap} (off since 2026-12-01: WRIST_LIMIT
+-- keeps the wrist straight and the blade's direction; release turned the blade): flowhmr_ue_retarget.py weapon6d_release. camera: by clip, the camera fitted to the gloves and
 -- the feet (target/flowhmr/land/b-placeholder/w6d/p4 cam_root.py) the fit sees the video through; the line keeps its own.
 -- A clip whose fit with it failed (GunDashKW: IoU 0.02) keeps the line, as does AttackKW2 (its first key's forearm 127 degrees
 -- off with the fit against 69 on the line; the line with the grip turned 62, 巡檢's rule: not worse than the delivered).
-M.WEAPON6D={Fh_DateMasamune_={rest_height=0.7965,drive=true,drive_kinds={blade=true},release={60,70},
+M.WEAPON6D={Fh_DateMasamune_={rest_height=0.7965,drive=true,drive_kinds={blade=true},
   keep_line={['Fh_DateMasamune_IdleK2']=true,['Fh_DateMasamune_Idle6KW2']=true,['Fh_DateMasamune_Attack3KW5']=true,
     ['Fh_DateMasamune_DashKW2']=true,['Fh_DateMasamune_DeathKW']=true,['Fh_DateMasamune_GunDashKW']=true,['Fh_DateMasamune_AttackKW2']=true,
     ['Fh_DateMasamune_AttackKW2#l']=true,['Fh_DateMasamune_Critical2KW#l']=true,['Fh_DateMasamune_CriticalKW3#l']=true,

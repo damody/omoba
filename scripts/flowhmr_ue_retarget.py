@@ -1917,6 +1917,13 @@ def weapon_aim(anim, spec, aim, key='weapon_aim', floor_specs=None):
     # 使用者 2026-11-18「武器的動補要平滑一點 現在一直在抖很怪」. 1) The axis: smoothed in time (smooth_dirs), at most
     # SMOOTH_CAP_DEG off the measurement; the torso coordinates the game reads follow it.
     loop_ = bool(plan.get('loop'))
+    # The wrist's limits by clip (plan wrist_limit {bend, twist} degrees, flowhmr_clip.lua from styles.WRIST_LIMIT; B 2026-12-01,
+    # 使用者「手腕看起來像折斷」: 伊達's wrist kept straight, the forearm turning about itself and the arm taking the rest).
+    # The defaults (70 / 90) for every clip not listed; written into the result for omfue OmWeaponAim to use the same.
+    global WRIST_BEND_MAX_DEG, WRIST_TWIST_MAX_DEG
+    wl_ = plan.get('wrist_limit')
+    if wl_:
+        WRIST_BEND_MAX_DEG, WRIST_TWIST_MAX_DEG = float(wl_[0]), float(wl_[1])
     raw_want = [r['want'] for r in rows]
     for r, w_ in zip(rows, smooth_dirs_passes(raw_want, loop_, plan.get('smooth_passes'))):
         r['want'] = w_
@@ -2425,6 +2432,7 @@ def weapon_aim(anim, spec, aim, key='weapon_aim', floor_specs=None):
                 side_errs.append(round(math.degrees(math.acos(max(-1.0, min(1.0, v_dot(v_norm(cur), v_norm(tgt)))))), 2))
     result[key] = {'bone': bone, 'keys': keys, 'tip_sign': sign, 'tip_from': tip_from, 'side_axis': side_axis, 'side_from': side_from,
                    'track_method': aim.get('method') or 'line',
+                   **({'wrist_bend_max_deg': WRIST_BEND_MAX_DEG, 'wrist_twist_max_deg': WRIST_TWIST_MAX_DEG} if wl_ else {}),
                             **({'face_from_hand': True} if face_from_hand else {}),
                             'side_error_deg_max': max(side_errs) if side_errs else None,
                             # Keys whose face rolled off the measured one to keep the wrist in place, and by how much.
