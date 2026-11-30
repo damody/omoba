@@ -420,7 +420,12 @@ M.ROLL_TRANSPORT={Fh_DateMasamune_GunDashKW=true}
 -- B 2026-11-29，巡檢，A jb28：伊達 GunAttack2G3F 身體從待機平舉漸入，槍已經照本片第 0 格朝下，和前臂差 59～71° 再翻成水平；
 -- GunDashKW 收腳時手臂收回待機、槍還照原片，深度差 14.8°）。段的格數由 bake 報告的原片格換算成片段格。名單外的片 retarget 不變。
 M.OFFHAND_START_FOLLOW={Fh_DateMasamune_GunAttack2G3F=true}
-M.OFFHAND_SETTLE_FOLLOW={Fh_DateMasamune_GunDashKW=true}
+-- A number: that many last keys, with no --settle in the bake (B 2026-11-30, 巡檢, weapon-in-mocap.md 2.7 第九段).
+M.OFFHAND_SETTLE_FOLLOW={Fh_DateMasamune_GunDashKW=true,Fh_DateMasamune_GunAttack2G3F=3}
+-- The camera as given by clip, yaw,pitch,x,y,z (flowhmr_prop_track.py --camera; B 2026-11-30, 巡檢, weapon-in-mocap.md 2.7
+-- 第四、九段): fitted offline to the gloves' centres and the ankles (w6d/p4/cam_<clip>.json gloves+feet); the box fit pulls
+-- the head joint up to the top of the hair. 伊達 GunAttack2G3F only: its pistol 0.24 -> 0.43 on the picture.
+M.CAM_FIXED={Fh_DateMasamune_GunAttack2G3F={-0.0102,0.0351,-0.1524,0.9505,-3.9092}}
 -- Clips whose left fist is placed on the shaft so the left wrist stands the person's distance from the shoulder (the
 -- palm's offset as the fist turns; flowhmr_ue_retarget.py two_hand_wrist_reach) and whose left elbow bends the person's
 -- way (TWOHAND_SRC pole). 長槍 2026-11-20 (land/spear-near): 本多 Critical's chibi left arm locked straight reaching for

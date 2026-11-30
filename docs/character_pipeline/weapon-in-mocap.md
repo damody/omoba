@@ -556,6 +556,8 @@
     - 深度（輪廓貼合度，兩邊用同一份 6D 參考：主刀用第五段新相機 6D，#l 用共用 6D）：主刀 IdleK2 0.21→0.17、Idle6KW2 0.19→0.14、Attack3KW5 0.13→0.05、DashKW2 0.17→0.10 變差，DeathKW 0.04→0.08；#l 4 支差 ±0.03。
     - GunAttack2G3F #l 是唯一明顯變好的：輪廓 0.24→0.43、刀尖誤差 30→15%，中段第 6～36 格角度差從 8～10°（多為視角下通過）降到 2～5°；但最後一格（42）新出現 12.9° 不過，整支 clip_pass 由過變不過（現行 13/15 過、新 12/15）。
   - 結論：主刀換新相機深度反而變差，不換；GunAttack2G3F #l 武器變好、手臂不變，但收尾第 42 格新增一格不過，依規則還不能交付，需先處理收尾（例如 OFFHAND_SETTLE_FOLLOW）再判，交巡檢決定。其餘不換。
+  - GunAttack2G3F #l 收尾（巡檢 11-30 代決定）：新相機＋最後 N 格槍跟前臂（OFFHAND_SETTLE_FOLLOW，這支 bake 沒有 settle，改成可直接給格數）。N=3：第 42 格 12.9° → 9.0°，clip_pass 13/15 過（N=5：8.6°，同樣 13/15）；中段第 9～36 格 2.3～4.8° 不變；手臂多偏 0.1°、手肘 0°、body 不過格 0；輪廓 0.43、槍口誤差 14.5%。採 N=3。
+  - 接上（伊達這支專用，其他片照舊）：styles.CAM_FIXED（flowhmr_prop_track.py --camera，相機照給的值，取代人框擬合）＝第 4 項手套＋腳相機；styles.OFFHAND_SETTLE_FOLLOW GunAttack2G3F=3。用共用腳本在私人資料夾重跑，prop 兩把 rows、retarget lines、手腕殘留和試驗逐項相同。三格比對 `新相機舊法比對/伊達政宗_GunAttack2G3F_新相機收尾比對.mp4`。
 
 ## 3. 輸出格式
 - `target/flowhmr/prop/<clip>.json`，schema `omoba.flowhmr-prop-track.v2`。每格 `rows[i]` 有以下欄位：

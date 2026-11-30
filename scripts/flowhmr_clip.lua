@@ -731,6 +731,10 @@ local function prop_aim(name,report,weapon,suffix)
   end
   -- Its pitch held level for the clips listed (styles.CAM_LEVEL, B 2026-11-23); off for every other clip.
   local level=(require('flowhmr_styles').CAM_LEVEL or{})[name]==true
+  -- The camera as given for the clips listed (styles.CAM_FIXED, B 2026-11-30, 巡檢, weapon-in-mocap.md 2.7 第九段: 伊達
+  -- GunAttack2G3F, fitted offline to the gloves and the ankles); off for every other clip.
+  local cam_fixed=(require('flowhmr_styles').CAM_FIXED or{})[name]
+  cam_fixed=cam_fixed and table.concat(cam_fixed,',')or nil
   -- An undrawn bow kept near the picture's plane for the clips listed (styles.BOW_IN_PLANE, 稻姬 CastB 2026-11-24).
   local in_plane=kind=='bow'and(require('flowhmr_styles').BOW_IN_PLANE or{})[name]==true
   -- A gun leaning toward or away from the camera as the gripping forearm does for the tracks listed (styles.GUN_FOLLOW_ARM,
@@ -762,6 +766,7 @@ local function prop_aim(name,report,weapon,suffix)
       and(old.bow_tip_paint==true)==tip_paint
       and(old.bow_face_bend==true)==face_bend
       and old.pistol_shown==pistol_shown
+      and(old.camera_fixed or nil)==cam_fixed
   end
   if not fresh then
     local args_={'-I',script,'--name',name,'--kind',kind,'--grip-hand',hand,'--out',out,'--overlay',p.join(prop_dir,key..'.png')}
@@ -769,6 +774,7 @@ local function prop_aim(name,report,weapon,suffix)
     if constrained then args_[#args_+1]='--constrained-camera'end
     if auto_cam then args_[#args_+1]='--auto-constrain-camera'end
     if level then args_[#args_+1]='--level-camera'end
+    if cam_fixed then args_[#args_+1]='--camera='..cam_fixed end   -- one token: a value starting with '-' reads as an option
     if in_plane then args_[#args_+1]='--bow-in-plane'end
     if gun_arm then args_[#args_+1]='--gun-follow-arm'end
     if view_arm then args_[#args_+1]='--emit-view'end
@@ -1045,7 +1051,11 @@ function steps.retarget(name)
       for _,v_ in ipairs(srcf_)do if v_<srcf_[1]+tonumber(st_.frames)then n_=n_+1 end end
       plan.offhand_start_follow=n_
     end
-    if(styles_.OFFHAND_SETTLE_FOLLOW or{})[name]then
+    -- A number: that many last keys, the bake's own end with no settle (B 2026-11-30, 巡檢, weapon-in-mocap.md 2.7 第九段:
+    -- 伊達 GunAttack2G3F's last key 12.9 degrees off with the gloves' camera; a settle would also move the body).
+    if type((styles_.OFFHAND_SETTLE_FOLLOW or{})[name])=='number'then
+      plan.offhand_settle_follow=math.floor((styles_.OFFHAND_SETTLE_FOLLOW or{})[name])
+    elseif(styles_.OFFHAND_SETTLE_FOLLOW or{})[name]then
       local se_=report.settle
       assert(type(se_)=='table'and se_~=j.null and tonumber(se_.frames),name..': OFFHAND_SETTLE_FOLLOW needs a bake with --settle')
       local n_=0

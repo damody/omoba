@@ -51,6 +51,10 @@ parser.add_argument('--auto-constrain-camera', action='store_true',
 parser.add_argument('--level-camera', action='store_true',
                     help="hold the fitted camera's pitch within 2 degrees of level (flowhmr_styles.lua CAM_LEVEL: a Grok clip is "
                          "shot level at waist height)")
+parser.add_argument('--camera', default=None,
+                    help="the camera as given, yaw,pitch,x,y,z (radians, metres), in place of the box fit (flowhmr_styles.lua "
+                         "CAM_FIXED, by clip; B 2026-11-30, weapon-in-mocap.md 2.7 第四、九段: fitted offline to the gloves and the "
+                         "ankles, the box fit pulls the head joint up to the top of the hair)")
 parser.add_argument('--bow-in-plane', action='store_true',
                     help="a bow held undrawn in the picture's plane (flowhmr_styles.lua BOW_IN_PLANE, by clip; 稻姬 CastB 2026-11-24): "
                          "both limbs beyond the bow hand are taken, an undrawn bow leans little toward the camera, and a frame "
@@ -184,6 +188,11 @@ if args.auto_constrain_camera and not args.constrained_camera:
         CAM, CAM_RMS = fit_camera()
     print(f'OM_PROP {args.name}: camera free fit {_h:.2f} of the height up, pitch {_p:+.1f} deg'
           + (f' ({", ".join(_bad)} out of bounds): refitted constrained, pitch {math.degrees(float(CAM[1])):+.1f} deg' if _bad else ': kept'))
+if args.camera:
+    _cf = [float(v) for v in args.camera.split(',')]
+    assert len(_cf) == 5, '--camera takes yaw,pitch,x,y,z'
+    print(f'OM_PROP {args.name}: camera as given {_cf} in place of the box fit {[round(float(c), 4) for c in CAM]}')
+    CAM = np.array(_cf, float)
 
 
 # --- the prop's image line
@@ -2587,7 +2596,7 @@ if args.emit_view:
             rows[i]['view_torso'] = [round(float(x), 4) for x in _v]
 json.dump({'schema': 'omoba.flowhmr-prop-track.v2', 'name': args.name, 'kind': args.kind, 'frames': N,
            'grip_hand': args.grip_hand, 'camera': [round(float(c), 4) for c in CAM], 'camera_box_rms_px': round(CAM_RMS, 1),
-           'camera_constrained': bool(args.constrained_camera), 'camera_level': bool(args.level_camera),
+           'camera_constrained': bool(args.constrained_camera), 'camera_level': bool(args.level_camera), 'camera_fixed': args.camera or None,
            **({'camera_auto': CAM_AUTO} if CAM_AUTO is not None else {}),
            **({'pistol_shown': args.pistol_shown} if args.pistol_shown is not None else {}),
            **({'bow_in_plane': True} if args.bow_in_plane else {}),
