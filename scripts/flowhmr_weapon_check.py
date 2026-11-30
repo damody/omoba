@@ -3614,7 +3614,8 @@ if _cf and _cf.get('yaw_deg') is not None and not _cf.get('pass'):
     else:
         reasons.append(_msg + '：bake 要加 --face-frame／--face-strike（或 --face-turn）轉正')
 # 武器相鄰格轉動（使用者 2026-12-01「新做法的槍還會莫名轉圈，我們沒檢查到」，巡檢）：遊戲武器每個 key 的姿勢（retarget json 的
-# 軸 lines 加刃面／弦側 face）相鄰兩 key 轉動超過 --step-max（預設 30°）就不過，列在 summary.game_step。沒有 face 的 key 只算軸。
+# 軸加刃面／弦側，都用擷取者軀幹座標的 torso 和 face；face 先對軸正交化）相鄰兩 key 轉動超過 --step-max（預設 30°）就不過，列在
+# summary.game_step。沒有 face 的 key 只算軸。
 def _game_aim_row():
     for _rd in ([os.path.join(os.environ['OM_TRIAL_DIR'], 'retargeted')] if os.environ.get('OM_TRIAL_DIR') else []) + [
             os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(a.frames_dir or os.path.join(DIAG_ROOT, f'{a.name}-{a.hero}')))), 'retargeted'),
@@ -3628,16 +3629,19 @@ def _game_aim_row():
 
 
 _ga = _game_aim_row()
-if _ga and _ga.get('lines') and len(_ga['lines']) > 1:
-    _L = np.asarray(_ga['lines'], np.float64)
+if _ga and _ga.get('torso') and len(_ga['torso']) > 1:
+    _L = np.asarray(_ga['torso'], np.float64)
     _F = _ga.get('face') or [None] * len(_L)
     _steps = []
     for _k in range(1, len(_L)):
         _a0, _a1 = _L[_k - 1] / np.linalg.norm(_L[_k - 1]), _L[_k] / np.linalg.norm(_L[_k])
         _f0, _f1 = _F[_k - 1], _F[_k]
         if _f0 and _f1:
-            _R0 = np.stack([_a0, np.asarray(_f0, np.float64), np.cross(_a0, _f0)])
-            _R1 = np.stack([_a1, np.asarray(_f1, np.float64), np.cross(_a1, _f1)])
+            _g0 = np.asarray(_f0, np.float64) - _a0 * np.dot(_f0, _a0)
+            _g1 = np.asarray(_f1, np.float64) - _a1 * np.dot(_f1, _a1)
+            _g0, _g1 = _g0 / np.linalg.norm(_g0), _g1 / np.linalg.norm(_g1)
+            _R0 = np.stack([_a0, _g0, np.cross(_a0, _g0)])
+            _R1 = np.stack([_a1, _g1, np.cross(_a1, _g1)])
             _c = (np.trace(_R1 @ _R0.T) - 1.0) / 2.0
         else:
             _c = float(np.dot(_a0, _a1))
