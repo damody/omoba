@@ -503,7 +503,7 @@ end
 -- The weapon as the game draws it (moba_tripo_hero_visuals.lua drawn_length / katana_hilt_kept, 使用者 2026-11-19「3d人物模型
 -- 的武器被縮的太短小了 要修正」): only the demo's renders (the acceptance videos) hang it; the retarget, the diag and the
 -- weapon check keep weapon_spec's (the motion's) length. nil where the game draws the motion's weapon.
-local function drawn_spec(hero,set)
+local function drawn_spec(hero,set,clip)
   local text=p.read(VISUALS_FILE)
   local lengths=text:match('local drawn_length=(%b{})');local kept=text:match('local katana_hilt_kept=(%b{})')
   -- axe_head_kept: an axe drawn as its own weapon_axe_<hero> (the haft lengthened, the head kept), as a katana.
@@ -519,6 +519,11 @@ local function drawn_spec(hero,set)
   for body in text:gmatch('\n%s*'..hero..'=(%b{})')do if body:match('^{mesh=')then row=body break end end
   if not row then return nil end
   local w=assert(load('return '..row,'weapon','t',{}))()
+  -- grip_clips (B 2026-12-01, 巡檢, weapon-in-mocap.md 第十三段補充): a clip listed holds the weapon with that grip_turn
+  -- (伊達's KY clips, the handshake grip), as the game's held weapon does while it plays.
+  if clip and not(set or options['--weapon-set'])then
+    for _,g in ipairs(w.grip_clips or{})do for _,c in ipairs(g.clips or{})do if c==clip then w.grip_turn=g.grip_turn end end end
+  end
   set=set or options['--weapon-set'];local key=hero
   if set then w=assert((w.sets or{})[set],hero..' has no weapon set '..set);key=hero..':'..set end
   -- drawn_as: another hero's drawn mesh, shared as is, as moba_tripo_hero_visuals.lua drawn() (巡檢 2026-11-24: the katana
@@ -540,13 +545,18 @@ local function drawn_spec(hero,set)
     material_like=mesh~=w.mesh and w.mesh or nil}
 end
 
-local function weapon_spec(hero,set)
+local function weapon_spec(hero,set,clip)
   if options['--no-weapon']then return nil end
   local text=p.read(VISUALS_FILE)
   local row
   for body in text:gmatch('\n%s*'..hero..'=(%b{})')do if body:match('^{mesh=')then row=body break end end
   if not row then return nil end
   local w=assert(load('return '..row,'weapon','t',{}))()
+  -- grip_clips (B 2026-12-01, 巡檢, weapon-in-mocap.md 第十三段補充): a clip listed holds the weapon with that grip_turn
+  -- (伊達's KY clips, the handshake grip), as the game's held weapon does while it plays.
+  if clip and not(set or options['--weapon-set'])then
+    for _,g in ipairs(w.grip_clips or{})do for _,c in ipairs(g.clips or{})do if c==clip then w.grip_turn=g.grip_turn end end end
+  end
   set=set or options['--weapon-set']
   if set then w=assert((w.sets or{})[set],hero..' has no weapon set '..set)end
   local fbx=p.join(b.root,'omfue/SourceArt/Structures/TripoStaticV1',w.mesh,w.mesh..'.fbx')
@@ -619,6 +629,17 @@ local function weapon6d(name,key,kind,hand,base,prop_dir,mirror)
     return nil
   end
   local w=cfg[kind]
+  -- A clip held with another grip (visuals grip_clips, B 2026-12-01, weapon-in-mocap.md 第十三段補充): the fit's attach is
+  -- that grip's rotation, as the game draws it; every other clip keeps styles' attach (and its fit).
+  local attach=w.attach
+  if kind=='blade'and not key:find('#',1,true)then
+    local ws_=weapon_spec(hero_option(),nil,name)
+    local w0_=weapon_spec(hero_option())
+    if ws_ and w0_ and table.concat(ws_.rotation_deg,',')~=table.concat(w0_.rotation_deg,',')then
+      attach=table.concat(ws_.rotation_deg,',')
+      print('flowhmr weapon6d: '..key..' attach '..attach..' (visuals grip_clips)')
+    end
+  end
   local fbx=p.join(b.root,'omfue/SourceArt/Structures/TripoStaticV1',w.mesh,w.mesh..'.fbx')
   assert(p.is_file(fbx),'flowhmr weapon6d: missing weapon '..fbx)
   local mesh_dir=p.join(prop_dir,'weapon6d_mesh');p.mkdir_p(mesh_dir)
@@ -638,7 +659,7 @@ local function weapon6d(name,key,kind,hand,base,prop_dir,mirror)
   local base_text=p.read(base)
   local ck_=0
   for i_=1,#base_text do ck_=(ck_*31+base_text:byte(i_))%2147483647 end
-  local sig=table.concat({w.mesh,w.scale,w.grip,w.attach,tostring(cfg.rest_height),table.concat(w.args,' ')},'|')
+  local sig=table.concat({w.mesh,w.scale,w.grip,attach,tostring(cfg.rest_height),table.concat(w.args,' ')},'|')
     ..(cam_ and('|camera '..cam_)or'')..'|base '..#base_text..':'..ck_
   local out=p.join(prop_dir,key..'.6d.json')
   local fresh=p.is_file(out)
@@ -649,7 +670,7 @@ local function weapon6d(name,key,kind,hand,base,prop_dir,mirror)
   end
   if not fresh then
     local args_={'-I',script,'--name',name,'--key',key,'--kind',kind,'--grip-hand',hand,'--base',base,'--mesh',npz,
-      '--scale',w.scale,'--grip',' '..w.grip,'--attach',' '..w.attach,'--rest-height',tostring(cfg.rest_height),'--sig',sig,
+      '--scale',w.scale,'--grip',' '..w.grip,'--attach',' '..attach,'--rest-height',tostring(cfg.rest_height),'--sig',sig,
       '--out',out,'--overlay',p.join(prop_dir,key..'.6d.png')}
     if cam_ then args_[#args_+1]='--camera='..cam_ end   -- one token: the value starts with '-'
     for _,v in ipairs(w.args)do args_[#args_+1]=v end
@@ -1036,13 +1057,13 @@ function steps.retarget(name)
     hero_fbx=hero_fbx_option(hero,rigs),
     -- A private trial (OM_TRIAL_BAKED set) normalizes into its own folder, never the shared rigs/clips (巡檢 2026-11-24).
     clip_fbx=normalized(baked,p.join(trial_env('OM_TRIAL_BAKED')and p.join(BAKED_DIR,'rigs_clips')or p.join(rigs,'clips'),
-      name..'.fbx'),'clip'),weapon=weapon_spec(hero),
+      name..'.fbx'),'clip'),weapon=weapon_spec(hero,nil,name),
     -- A loop's last frame runs into its first: the two-handed fix smooths across that seam.
     loop=report.loop and true or nil}
   -- The weapon kept above the floor over a span (styles.WEAPON_FLOOR, B 2026-11-29, 巡檢: 伊達 DeathKW lying with the
   -- sword under the floor): weapon_aim raises the blade's direction so both ends stay BLADE cm above it.
   local floor_=(require('flowhmr_styles').WEAPON_FLOOR or{})[name]
-  if floor_ then plan.weapon_floor={from=floor_.from,to=floor_.to,cm=floor_.blade or 1,side=floor_.side or'r',drawn=drawn_spec(hero)}end
+  if floor_ then plan.weapon_floor={from=floor_.from,to=floor_.to,cm=floor_.blade or 1,side=floor_.side or'r',drawn=drawn_spec(hero,nil,name)}end
   -- The prop's measured axis: the two-handed fix blends it in; a one-handed weapon (any hand, a bow) takes it exactly per
   -- key (flowhmr_ue_retarget.py weapon_aim, 使用者 2026-11-17「想辦法把武器也加入動補」). --no-weapon-aim keeps the old hold.
   if plan.weapon then plan.prop_aim=prop_aim(name,report,plan.weapon)end
@@ -1311,10 +1332,10 @@ function steps.render(name,movie,diag)
   local s=stamp();local plan_file=p.join(UE_PROJECT_DIR,'render-'..s..'.json')
   local plan={mode='render',movie=movie or nil,diag=diag,diag_yaw=tonumber(options['--diag-yaw']or''),library_head_cm=done.library_ref_head_cm,hero_head_cm=done.hero_ref_head_cm,hero=hero,frames=frames,hero_mesh=done.hero_mesh,library_mesh=done.library_mesh,source_clip=done.source_clip,
     retargeted_clip=done.retargeted_clip,out_dir=out_dir,result=p.join(out_dir,'render.json'),
-    hero_facing_deg=done.facing.hero_deg,library_facing_deg=done.facing.library_deg,weapon=weapon_spec(hero),
+    hero_facing_deg=done.facing.hero_deg,library_facing_deg=done.facing.library_deg,weapon=weapon_spec(hero,nil,name),
     -- The demo (acceptance video) hangs the weapon as the game draws it; the diag keeps the motion's (the weapon check).
     -- --drawn-weapon gives a diag the drawn weapon too (side_by_side.py's acceptance video), into its own --diag-root.
-    weapon_drawn=((movie and not options['--motion-weapon'])or(diag=='clip'and options['--drawn-weapon']))and weapon_spec(hero)and drawn_spec(hero)or nil,
+    weapon_drawn=((movie and not options['--motion-weapon'])or(diag=='clip'and options['--drawn-weapon']))and weapon_spec(hero,nil,name)and drawn_spec(hero,nil,name)or nil,
     -- The demo shows the hero the way the video saw the person (the bake's turn undone, the camera straight in front);
     -- --game-view keeps the game's facing and the three-quarter camera.
     video_view=movie and not options['--game-view'] or nil,
@@ -1484,7 +1505,7 @@ function steps.add_to_game()
     -- A clip with a weapon in each hand (styles.OFFHAND) is never gripped two-handed: the other hand holds its own.
     local offhand_clip=(require('flowhmr_styles').OFFHAND or{})[clip]
     if options['--two-hand']and not one_hand[clip]and not offhand_clip and not placeholder then
-      local w=assert(weapon_spec(hero,set_of[clip]),hero..' has no weapon on hand_r to hold in both hands')
+      local w=assert(weapon_spec(hero,set_of[clip],clip),hero..' has no weapon on hand_r to hold in both hands')
       assert(w.two_hand,hero..'\'s weapon is not two-handed (flowhmr_styles.lua)')
       added[#added].two_hand={translation_cm=w.translation_cm,rotation_deg=w.rotation_deg,scale=w.scale,grip=w.grip,center_z=w.center_z,
         butt_side=w.two_hand_mode=='close' or nil}
@@ -1550,7 +1571,7 @@ function steps.add_to_game()
       assert(not(p.is_file(rt)and j.read(rt).two_hand),clip..' was retargeted two-handed but is added one-handed: retarget it again with --one-hand')
       local aim=p.is_file(rt)and j.read(rt).weapon_aim
       if type(aim)=='table'and type(aim.torso)=='table'and #aim.torso>1 then
-        local w=assert(weapon_spec(hero,set_of[clip]),hero..' has no weapon')
+        local w=assert(weapon_spec(hero,set_of[clip],clip),hero..' has no weapon')
         assert(w.bone==aim.bone,clip..': weapon_aim was written for '..tostring(aim.bone)..', the weapon is on '..w.bone)
         added[#added].weapon_aim={bone=w.bone,translation_cm=w.translation_cm,rotation_deg=w.rotation_deg,scale=w.scale,
           torso=aim.torso,face=aim.face,
