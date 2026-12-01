@@ -208,7 +208,7 @@ return function(ctx)
       -- Critical3KY2, Attack3KY and IdleKY (wrist bend 42 -> 17 degrees). scripts/flowhmr_clip.lua retargets those clips with
       -- it; the game eases the held weapon to it over the clip switch (AOmAnimatedUnitActor NativeWeaponGrips).
       grip_clips={{grip_turn={rotation={29.1429,-89.7526,30.8733},axes={{0.511332,-0.859375,0.003771},{0.420197,0.246186,-0.8734},{0.74965,0.448181,0.486989}}},
-        clips={'Fh_DateMasamune_CriticalKY','Fh_DateMasamune_Critical3KY2','Fh_DateMasamune_AttackKY','Fh_DateMasamune_Attack3KY','Fh_DateMasamune_IdleKY','Fh_DateMasamune_Idle6KY','Fh_DateMasamune_DashKY','Fh_DateMasamune_DeathKY','Fh_DateMasamune_Critical3KY'}}},
+        clips={'Fh_DateMasamune_CriticalKY','Fh_DateMasamune_Critical3KY2','Fh_DateMasamune_AttackKY','Fh_DateMasamune_Attack3KY','Fh_DateMasamune_IdleKY','Fh_DateMasamune_Idle6KY','Fh_DateMasamune_DashKY','Fh_DateMasamune_DeathKY','Fh_DateMasamune_Critical3KY','Fh_DateMasamune_AttackKY14','Fh_DateMasamune_CriticalKY14'}}},
       -- 使用者 2026-11-23「要一手拿槍一手拿刀，平時用刀砍人，開大時用槍攻擊人」: the gun (a one-handed flintlock, the
       -- grip of 濃姬's) is held in the left hand all the time (weapon_l); 種子島's gun clips fire it.
       sets={gun={mesh='weapon_flintlock',hand='hand_l',length=0.32,grip=-0.32,center_z=20,along='fingers',offhand=true}}},
