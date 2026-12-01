@@ -2352,6 +2352,82 @@ def weapon_aim(anim, spec, aim, key='weapon_aim', floor_specs=None):
                 r['face_torso'] = [round(v_dot(f_, c), 5) for c in r['frame']]
         result.setdefault('weapon6d_release', {})[key] = {'knee_cap': [knee_, cap_], 'bend_before_deg': [round(x, 1) for x in bend_],
                                                           'release_deg': [round(x, 2) for x in dl2_], 'hand_turn_deg': turned_}
+    # Arm first (B 2026-12-02, 巡檢, weapon-in-mocap.md 第十四段補充; plan arm_priority from flowhmr_styles.lua ARM_PRIORITY by
+    # clip, 伊達 only, off for any clip not listed): on keys whose wrist would bend more than KNEE past WRIST_BEND_MAX_DEG
+    # (伊達 CriticalKY14's raised blade: 70-78 degrees, the elbow folded from the video's 145 to 75), the hand turns back to
+    # the limit on the clip's own forearm and the weapon goes with it (its axis, face, torso line): the arm stays as the
+    # video has it, the blade off the video there (the checker records those keys, arm_priority). WIN keys either side of
+    # the contact (CONTACT seconds) keep the blade first; RAMP keys ease between; the hand's turn on its forearm is smoothed
+    # (Gaussian 1.5 keys) through the arm-first keys so its face does not hop. omfue OmWeaponAim needs nothing: it reads
+    # the axis and the face per key and the wrist is within its limit there. Env OM_ARM_PRIORITY (contact seconds) /
+    # _WIN / _RAMP / _KNEE override for a trial.
+    apc_ = dict(plan.get('arm_priority') or {})
+    if os.environ.get('OM_ARM_PRIORITY'):
+        apc_['contact'] = float(os.environ['OM_ARM_PRIORITY'])
+    for k_, e_ in (('win', 'OM_ARM_PRIORITY_WIN'), ('ramp', 'OM_ARM_PRIORITY_RAMP'), ('knee', 'OM_ARM_PRIORITY_KNEE')):
+        if os.environ.get(e_):
+            apc_[k_] = float(os.environ[e_])
+    if apc_.get('contact') is not None and share and key == 'weapon_aim':
+        lim_ = WRIST_BEND_MAX_DEG
+        win_, ramp_ = int(apc_.get('win', 3)), int(apc_.get('ramp', 5))
+        ck_ = float(apc_['contact']) * (keys - 1) / max(1e-6, length)
+        bend_, sw_ = [], []
+        for k_, r in enumerate(rows):
+            d_ = q_mul(q_mul(q_inv(r['pq']), hand_q[k_]), q_inv(hand_rest))
+            tw_, _, sax_, sang_ = twist_swing(d_, v_norm(r['lp']))
+            bend_.append(math.degrees(sang_)); sw_.append((tw_, sax_, sang_))
+        nk_ = len(bend_)
+        dl_ = [max(0.0, b_ - lim_) for b_ in bend_]
+        knee_ = float(apc_.get('knee', 10))
+        core_ = [k for k in range(nk_) if dl_[k] > knee_]
+        def reg_(k):
+            if not core_: return 0.0
+            d = min(abs(k - c) for c in core_)
+            if d == 0: return 1.0
+            if d >= ramp_: return 0.0
+            x = 1.0 - d / ramp_; return x * x * (3 - 2 * x)
+        def wt_(k):
+            d = abs(k - ck_) - win_
+            if d <= 0: return 0.0
+            if d >= ramp_: return 1.0
+            x = d / ramp_; return x * x * (3 - 2 * x)
+        wk_ = [min(wt_(k), reg_(k)) for k in range(nk_)]
+        dl2_ = [wk_[k] * dl_[k] for k in range(nk_)]
+        turned_ = []
+        for k_, r in enumerate(rows):
+            tw_, sax_, sang_ = sw_[k_]
+            if dl2_[k_] <= 1e-3 or sang_ < 1e-6:
+                turned_.append(0.0); continue
+            ns_ = max(0.0, sang_ - math.radians(dl2_[k_]))
+            q2_ = q_mul(q_mul(r['pq'], q_mul(tw_, q_axis(sax_, ns_))), hand_rest)
+            turned_.append(round(math.degrees(2 * math.acos(min(1.0, abs(sum(a * b for a, b in zip(q2_, hand_q[k_])))))), 2))
+            hand_q[k_] = q2_
+        # The hand's turn on its forearm smoothed through the arm-first keys (weight wk_), so its face does not hop.
+        loc_ = [q_mul(q_inv(r['pq']), hand_q[k_]) for k_, r in enumerate(rows)]
+        for k_ in range(1, nk_):
+            if sum(a * b_ for a, b_ in zip(loc_[k_], loc_[k_ - 1])) < 0: loc_[k_] = tuple(-x for x in loc_[k_])
+        kg_ = [math.exp(-0.5 * (j / 1.5) ** 2) for j in range(-4, 5)]
+        for k_, r in enumerate(rows):
+            if wk_[k_] <= 1e-3: continue
+            acc_, ws_ = [0.0] * 4, 0.0
+            for j, g_ in enumerate(kg_):
+                i_ = min(nk_ - 1, max(0, k_ + j - 4)); acc_ = [a + g_ * x for a, x in zip(acc_, loc_[i_])]; ws_ += g_
+            n_ = math.sqrt(sum(x * x for x in acc_)); sq_ = tuple(x / n_ for x in acc_)
+            m_ = q_slerp(loc_[k_], sq_, wk_[k_])
+            q2_ = q_mul(r['pq'], m_)
+            hand_q[k_] = q2_
+            w_ = v_norm(v_mul(axis(q2_), sign))
+            r['want'] = w_
+            r['torso'] = [round(v_dot(w_, c), 5) for c in r['frame']]
+            if side_axis and r.get('face') is not None:
+                f_ = q_rot(q2_, q_rot(grip_q, side_axis))
+                f_ = v_norm(v_sub(f_, v_mul(w_, v_dot(f_, w_))))
+                r['face'] = f_
+                r['face_torso'] = [round(v_dot(f_, c), 5) for c in r['frame']]
+        result.setdefault('arm_priority', {})[key] = {'contact_key': round(ck_, 2), 'win': win_, 'ramp': ramp_, 'limit_deg': lim_,
+            'bend_before_deg': [round(x, 1) for x in bend_], 'weight': [round(x, 3) for x in wk_],
+            'release_deg': [round(x, 2) for x in dl2_], 'hand_turn_deg': turned_,
+            'keys': [k for k in range(nk_) if wk_[k] > 0.0], 'core': core_, 'knee_deg': knee_}
     for key_, r in enumerate(rows):
         q = hand_q[key_]
         # The wrist's bend and twist this key would take with no limit, on the clip's own forearm (report only, B 2026-11-28,

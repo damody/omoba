@@ -59,6 +59,7 @@ ap.add_argument('--interp-gap', type=float, default=30.0, help='two source frame
 ap.add_argument('--blend-arm', type=float, default=40.0, help='inside the start blend: an arm raise off by more is looked at (巡檢 2026-11-19)')
 ap.add_argument('--blend-hand', type=float, default=0.24, help='inside the start blend: a hand height off by more (head heights) is looked at (巡檢 2026-11-19)')
 ap.add_argument('--min-pass', type=float, default=10 / 13, help='share of checked frames that must pass for the clip to pass (玉子的標準 10/13)')
+ap.add_argument('--arm-priority-max', type=float, default=0.6, help='largest share of arm-first frames (retarget arm_priority, styles.ARM_PRIORITY; 巡檢 2026-12-02 第十四段補充)')
 ap.add_argument('--soft-max', type=float, default=1 / 3, help='largest share of pass_view + picture-disagreed frames for the clip to pass (巡檢 2026-11-17); '
                 'also of those and the unsure frames together (巡檢 2026-11-18)')
 ap.add_argument('--glove-mismatch-max', type=float, default=0.2, help='largest share of judged frames whose gloves sit on the wrong wrists '
@@ -2927,6 +2928,31 @@ if GAME6D and VIDEO_CAM_DEG:
     except Exception as e_:
         print(f'video camera re-check: skipped ({e_})')
     fails = [r for r in rows if r['status'] == 'fail']
+# 手臂優先（巡檢 2026-12-02，weapon-in-mocap.md 第十四段補充；flowhmr_styles.lua ARM_PRIORITY → retarget 的 arm_priority）：手腕超限、
+# 手臂照原片、刀跟手的格，主刀角度差只記錄（status arm_priority，原狀態記在 arm_priority_status），不算進分母、不算軟格；
+# 這類格（retarget 標的 key，含過關的）不能超過全片 --arm-priority-max（60%）。副手、沒開的片不變。
+ARM_PRIO = None
+if not a.offhand:
+    for _rd in ([os.path.join(os.environ['OM_TRIAL_DIR'], 'retargeted')] if os.environ.get('OM_TRIAL_DIR') else []) + [
+            os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(frames_dir))), 'retargeted'), os.path.join(WORK, 'retargeted')]:
+        try:
+            _apj = json.load(open(os.path.join(_rd, f'{a.name}-{a.hero}.json'), encoding='utf-8'))
+        except (OSError, ValueError):
+            continue
+        _ap = (_apj.get('arm_priority') or {}).get('weapon_aim')
+        if _ap and _ap.get('keys'):
+            ARM_PRIO = {'keys': set(int(k_) for k_ in _ap['keys']), 'contact_key': _ap.get('contact_key'), 'from': os.path.abspath(_rd)}
+        break
+if ARM_PRIO:
+    _ok_st = ('pass', 'pass_view', 'end_on_pass', 'borrow_pass', 'pass_video_cam')
+    for r_ in rows:
+        if r_['clip_frame'] in ARM_PRIO['keys']:
+            r_['arm_priority'] = True
+            if r_['status'] not in _ok_st and r_['status'] not in ('weapon_dropped', 'weapon_floor', 'recoil'):
+                r_['arm_priority_status'] = r_['status']
+                r_['status'] = 'arm_priority'
+    fails = [r for r in rows if r['status'] == 'fail']
+    unsure = [r for r in unsure if r['status'] != 'arm_priority']
 summary = {'clip': a.name, 'hero': a.hero, 'limit_deg': a.limit, 'checked': len(rows),
            **({'face_ramp_unturned': FACE_RAMP} if FACE_RAMP else {}),
            'passed': sum(1 for r in rows if r['status'] in ('pass', 'pass_view', 'end_on_pass', 'borrow_pass', 'pass_video_cam')),
@@ -3007,6 +3033,15 @@ summary['hand_segment_mismatch'] = hand_mismatch
 soft = sorted(set(summary['passed_at_view_frames']) | set(summary['picture_disagreed_frames']) | set(summary['end_on_frames'])
               | set(summary['tip_uncertain_frames']))
 reasons = []
+if ARM_PRIO:
+    _apf = [r_['clip_frame'] for r_ in rows if r_.get('arm_priority')]
+    soft = [k_ for k_ in soft if k_ not in set(_apf)]
+    summary['arm_priority'] = {'frames': _apf, 'share': round(len(_apf) / max(1, len(rows)), 3), 'max_share': a.arm_priority_max,
+                               'recorded_frames': {str(r_['clip_frame']): {'status': r_['arm_priority_status'], 'diff_deg': r_.get('diff_deg')}
+                                                   for r_ in rows if r_['status'] == 'arm_priority'},
+                               'contact_key': ARM_PRIO['contact_key'], 'from': ARM_PRIO['from']}
+    if len(_apf) > a.arm_priority_max * len(rows) + 1e-9:
+        reasons.append(f"手臂優先格 {len(_apf)}/{len(rows)} 超過 {a.arm_priority_max:.0%}（第 {_apf} 格）")
 # A diag older than the clip's synth (mirror on or off, B 2026-11-18: 雜賀/本多 Cast turned mirrored at 10:49 against a
 # 02:34 render) checks the new source against the old game: every side and hand reads wrong. Re-render first.
 # Likewise a bake newer than the diag (雜賀 Attack3 re-shot and baked 10:53 against a 02:31 render).
@@ -3498,6 +3533,8 @@ if FLOOR and summary.get('weapon_floor_low_cm') is not None and summary['weapon_
     reasons.append(f"地面夾限段武器低於地面 +{FLOOR['blade']:g} cm（最低 {summary['weapon_floor_low_cm']} cm）")
 # Frames with the weapon out of the person's hands are not judged, so the shares count the others.
 _judged = max(1, len(rows) - len(summary['weapon_dropped_frames']) - sum(1 for r in rows if r['status'] == 'weapon_floor'))
+# 手臂優先只記錄的格（arm_priority）在通過率裡不算失敗；分母照全片，軟格、未確認格的比例也照全片算（巡檢 2026-12-02）。
+_ap_rec = sum(1 for r in rows if r['status'] == 'arm_priority')
 # 刻意後座格也不算進分母（巡檢 2026-11-29，伊達 GunDashKW：後座窗落在片尾，3 格 recoil 讓 #l 只剩 8/11）。扣完可判的格
 # 至少要剩原本的 2/3，不到就整支不過。窗外的 recoil 不存在（status 只在窗內給），窗內偏差超過後座角＋10° 已在上面判不過。
 _rec_n = sum(1 for r in rows if r['status'] == 'recoil')
@@ -3511,7 +3548,7 @@ if _rec_n:
 # 判）；只限 bake settle 範圍內的格，兩項任一不過就照判不過。摘要另列 settle_check_frames，不混進 passed。
 summary['settle_check_frames'] = [x_['clip_frame'] for x_ in _GUN_SETTLE_HELD]
 _settle_ok = 0 if any('收腳段槍向跳動' in r_ for r_ in reasons) else len(_GUN_SETTLE_HELD)
-if summary['passed'] + _settle_ok < a.min_pass * _judged - 1e-9:
+if summary['passed'] + _settle_ok + _ap_rec < a.min_pass * _judged - 1e-9:
     reasons.append(f"通過 {summary['passed']}" + (f"＋收腳段 {_settle_ok}" if _settle_ok else '') + f"/{_judged} 未達 {a.min_pass:.0%}")
 if len(soft) > a.soft_max * _judged + 1e-9:
     reasons.append(f"視角下通過＋畫面不一致 {len(soft)} 格，超過 {a.soft_max:.0%}（{soft}），要人工看並排影片或修追蹤")

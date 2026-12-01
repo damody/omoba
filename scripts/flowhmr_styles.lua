@@ -230,6 +230,10 @@ M.WRIST_LIMIT={Fh_DateMasamune_={bend=25,twist=20}}
 -- otherwise; 協調者 2026-11-21). By clip name.
 M.NO_PROP_TRACK={}
 M.TWOHAND_SHOULDER_MODE={}
+-- 手臂優先（B 2026-12-02，巡檢，weapon-in-mocap.md 第十四段補充）：手腕需求超過上限 knee（預設 10°）以上的 key，手轉回上限、
+-- 刀跟手，手臂照原片；命中前後 win（3）key 仍以刀為準，ramp（5）key 過渡。contact＝命中秒數（綁定的 contact）。檢查器把這些格
+-- 的武器角度只記錄（arm_priority），佔比上限 60%。伊達專用，名單外的片不變（flowhmr_ue_retarget.py weapon_aim arm_priority）。
+M.ARM_PRIORITY={Fh_DateMasamune_CriticalKY14={contact=1.1}}
 M.AIM_ARM={Fh_SasakiKojiro_FlyingSwallow='split50',Fh_SasakiKojiro_FlyingSwallowJ3='split50'}
 -- The start blend's capture frames by clip, past the retime's own count (flowhmr_to_library.py --start-blend-frames; B
 -- 2026-11-30, 巡檢, weapon-in-mocap.md 2.7 第八段: 伊達 Critical3A 14 -> 7, the sword overhead by key 4 as in the video).

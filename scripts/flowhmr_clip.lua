@@ -1226,6 +1226,9 @@ function steps.retarget(name)
   if plan.weapon and(styles_.FLAT_HEAD or{})[name]then plan.flat_head=styles_.FLAT_HEAD[name]end
   -- One-handed weapon_aim's wrist share by clip (styles.AIM_ARM: 'split50'; flowhmr_ue_retarget.py aim_arm), else 'elbow'.
   if plan.weapon and(styles_.AIM_ARM or{})[name]then plan.aim_arm=styles_.AIM_ARM[name]end
+  -- Arm first past the wrist's limit, by clip (styles.ARM_PRIORITY {contact=seconds,...}; B 2026-12-02, 巡檢, weapon-in-mocap.md
+  -- 第十四段補充): flowhmr_ue_retarget.py weapon_aim arm_priority. Off for any clip not listed.
+  if plan.weapon and(styles_.ARM_PRIORITY or{})[name]then plan.arm_priority=styles_.ARM_PRIORITY[name]end
   -- The wrist's limits by clip prefix (styles.WRIST_LIMIT {bend=, twist=} degrees; B 2026-12-01, 巡檢, weapon-in-mocap.md 2.7:
   -- 使用者「手腕看起來像折斷」): flowhmr_ue_retarget.py and omfue OmWeaponAim keep the wrist within them, the forearm and the
   -- arm take the rest. The defaults (70 / 90) for every clip not listed.
