@@ -1004,6 +1004,8 @@ M.WEAPON6D={Fh_DateMasamune_={rest_height=0.7965,drive=true,drive_kinds={blade=t
     Fh_DateMasamune_Idle6KY={0.0353,0.1134,0.1808,1.2569,-3.78},
     Fh_DateMasamune_Attack3KY={-0.0818,0.1174,-0.2349,1.2646,-3.6149},
     Fh_DateMasamune_AttackKY={-0.0029,0.1217,0.0189,1.2706,-3.589},
+    Fh_DateMasamune_CriticalKY={0.0156,0.1309,0.1026,1.3207,-3.6364},
+    Fh_DateMasamune_Critical3KY2={-0.0568,0.1323,-0.1284,1.3256,-3.5461},
     Fh_DateMasamune_DashKY={0.0727,0.0943,0.3304,1.1907,-3.6375},
     Fh_DateMasamune_DeathKY={0.0281,0.052,0.3277,1.0615,-3.8488}},
   blade={mesh='weapon_katana_date_masamune',scale='0.46,0.414,0.386',grip='-27,0,6',attach='49.3822,-65.4865,21.5532',
