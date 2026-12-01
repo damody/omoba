@@ -862,6 +862,8 @@ local function prop_aim(name,report,weapon,suffix)
   local face_bend=kind=='bow'and(require('flowhmr_styles').BOW_FACE_BEND or{})[name]==true
   -- A hanging pistol's 'shown' bar by clip (styles.PISTOL_SHOWN, 伊達 Idle10K 2026-11-28, 巡檢): nil for every other clip.
   local pistol_shown=kind=='gun'and(require('flowhmr_styles').PISTOL_SHOWN or{})[name]or nil
+  -- The wrong-line threshold by track (styles.SPIKE_DEG, <clip>#<hand> or <clip>; B 2026-12-02, 巡檢): nil keeps 50 degrees.
+  local spike=(require('flowhmr_styles').SPIKE_DEG or{})[key]
   if fresh then
     local old=j.read(out)
     fresh=old.schema=='omoba.flowhmr-prop-track.v2'and old.kind==kind and old.grip_hand==hand and(old.camera_constrained==true and not(type(old.camera_auto)=='table'and old.camera_auto.refit==true))==constrained
@@ -874,6 +876,7 @@ local function prop_aim(name,report,weapon,suffix)
       and(old.bow_face_bend==true)==face_bend
       and old.pistol_shown==pistol_shown
       and(old.camera_fixed or nil)==cam_fixed
+      and old.spike_deg==spike
   end
   if not fresh then
     local args_={'-I',script,'--name',name,'--kind',kind,'--grip-hand',hand,'--out',out,'--overlay',p.join(prop_dir,key..'.png')}
@@ -889,6 +892,7 @@ local function prop_aim(name,report,weapon,suffix)
     if tip_paint then args_[#args_+1]='--bow-tip-paint'end
     if face_bend then args_[#args_+1]='--bow-face-bend'end
     if pistol_shown then args_[#args_+1]='--pistol-shown';args_[#args_+1]=tostring(pistol_shown)end
+    if spike then args_[#args_+1]='--spike-deg';args_[#args_+1]=tostring(spike)end
     -- The weapon's set length against the hero's height (visuals length): a short blade's line thresholds scale with it
     -- (flowhmr_prop_track.py SHORT_FRAC; 服部's tanto 0.21). Longer weapons track as before.
     if type(weapon.scale)=='number'then args_[#args_+1]='--length-frac';args_[#args_+1]=('%.4f'):format(weapon.scale)end

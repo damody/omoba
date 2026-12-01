@@ -27,6 +27,9 @@ ROOT = os.environ.get('OM_PROP_ROOT') or os.path.dirname(os.path.dirname(os.path
 parser = argparse.ArgumentParser()
 parser.add_argument('--name', required=True)
 parser.add_argument('--out', required=True)
+parser.add_argument('--spike-deg', type=float, default=50.0,
+                    help='a frame this far (degrees) from the median of its neighbours is a wrong line and takes the median (default 50; '
+                         'by track in flowhmr_styles.lua SPIKE_DEG, B 2026-12-02, 巡檢: 伊達 AttackKY14#l two 2-frame lines 47 degrees off)')
 parser.add_argument('--kind', choices=('blade', 'haft', 'spear', 'gun', 'bow'), default='blade',
                     help='blade: gripped near one end (katana); haft: the thick head is the tip (axe); spear: the pointed head that widens then tapers is the tip (great spear, cross spear); gun: the thick stock is the butt, the muzzle the tip; bow: the chord between the tips')
 parser.add_argument('--grip-hand', choices=('r', 'l'), default='r',
@@ -2366,7 +2369,7 @@ for i in (good if args.kind != 'spear' else []):
     nb = [np.array(rows[k]['torso']) for k in range(i - 3, i + 4) if 0 <= k < N and k != i and rows[k] and rows[k]['conf'] >= 0.5]
     if len(nb) >= 3:
         med = _unit(np.median(np.stack(nb), axis=0))
-        far = float(np.dot(med, rows[i]['torso'])) < math.cos(math.radians(50))
+        far = float(np.dot(med, rows[i]['torso'])) < math.cos(math.radians(args.spike_deg))
         if far and args.kind == 'blade':
             # A cut swings the blade half a turn in a few frames (佐佐木 Attack 2026-11-17: from pointing back over the
             # shoulder to thrusting at the dummy in 4 frames, and the median turned the thrust round): only a spike, a
@@ -2598,7 +2601,7 @@ if args.emit_view:
             rows[i]['view_torso'] = [round(float(x), 4) for x in _v]
 json.dump({'schema': 'omoba.flowhmr-prop-track.v2', 'name': args.name, 'kind': args.kind, 'frames': N,
            'grip_hand': args.grip_hand, 'camera': [round(float(c), 4) for c in CAM], 'camera_box_rms_px': round(CAM_RMS, 1),
-           'camera_constrained': bool(args.constrained_camera), 'camera_level': bool(args.level_camera), 'camera_fixed': args.camera or None,
+           'spike_deg': args.spike_deg if args.spike_deg != 50.0 else None, 'camera_constrained': bool(args.constrained_camera), 'camera_level': bool(args.level_camera), 'camera_fixed': args.camera or None,
            **({'camera_auto': CAM_AUTO} if CAM_AUTO is not None else {}),
            **({'pistol_shown': args.pistol_shown} if args.pistol_shown is not None else {}),
            **({'bow_in_plane': True} if args.bow_in_plane else {}),

@@ -237,6 +237,9 @@ M.ARM_PRIORITY={Fh_DateMasamune_CriticalKY14={contact=1.1},Fh_DateMasamune_Attac
 -- 刃面錨點內插（B 2026-12-02，巡檢，第十四段補充）：遊戲 key a、b 兩格（色帶清楚）保留刃面，中間沿刀軸平行移動、繞刀軸均勻轉到 b；
 -- 刀軸不動。伊達 AttackKY14 第 12～16 格擬合的刃面一格跳 38～58°。名單外的片不變（flowhmr_ue_retarget.py roll_anchor）。
 M.ROLL_ANCHOR={Fh_DateMasamune_AttackKY14={11,17}}
+-- 線追蹤離群門檻，依軌（B 2026-12-02，巡檢）：某格方向離前後 3 格中位數超過這個角度就換成中位數；沒列的照 50°。
+-- 伊達 AttackKY14#l 原片第 21～22、36～37 格各連 2 格偏 47°（50° 濾不到），槍一格轉 45.5°。
+M.SPIKE_DEG={['Fh_DateMasamune_AttackKY14#l']=35}
 M.AIM_ARM={Fh_SasakiKojiro_FlyingSwallow='split50',Fh_SasakiKojiro_FlyingSwallowJ3='split50'}
 -- The start blend's capture frames by clip, past the retime's own count (flowhmr_to_library.py --start-blend-frames; B
 -- 2026-11-30, 巡檢, weapon-in-mocap.md 2.7 第八段: 伊達 Critical3A 14 -> 7, the sword overhead by key 4 as in the video).
