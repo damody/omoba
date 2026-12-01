@@ -506,7 +506,7 @@ M.LOOP_CLOSE={Fh_DateMasamune_IdleKY=true,Fh_DateMasamune_RunKW=true,Fh_DateMasa
 M.GUN_DEPTH_GAME_ARM={['Fh_DateMasamune_AttackKW2#l']=true}
 -- 副手槍深度由手掌決定，依片名（B 2026-12-01，巡檢，weapon-in-mocap.md 第十三段第 3 項）：#l 只有畫面內方向跟線追蹤，朝鏡頭內外
 -- 照遊戲手骨×握法（flowhmr_ue_retarget.py gun_depth_palm）；檢查器 #l 深度差只記錄、判畫面內角度。名單外的片不變。
-M.GUN_DEPTH_PALM={Fh_DateMasamune_IdleKY=true,Fh_DateMasamune_RunKW=true,Fh_DateMasamune_Critical2KW=true}
+M.GUN_DEPTH_PALM={Fh_DateMasamune_IdleKY=true,Fh_DateMasamune_RunKW=true}
 -- 收腳段（bake --settle）改成兩步踏步，依片名，值是抬腳高度（library cm，true＝12）（flowhmr_to_library.py --settle-step；
 -- B 2026-11-29，巡檢選 (b)：伊達 GunDashKW 從弓步收回時兩腳貼地滑 19～23 cm）。名單外的片 bake 不變。
 -- 伊達 GunDashKW 24 → 40（巡檢 2026-11-29：A jb60 前腳抬 12 cm 從俯角看不出來，像貼地滑）。
