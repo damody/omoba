@@ -203,6 +203,12 @@ return function(ctx)
       -- mean hand-in-forearm turn of the mesh-fitted clips (99.5 degrees; the game's grip held the blade that far off how
       -- the video's hand holds it): rotation replaces grip_transform's, axes (rows) turn its translation about the palm.
       grip_turn={rotation={49.3822,-65.4865,21.5532},axes={{0.04133,-0.961942,0.270109},{0.79478,-0.132176,-0.59233},{0.605489,0.239158,0.759069}}},
+      -- grip_clips (B 2026-12-01, 巡檢, weapon-in-mocap.md 第十三段補充): the clips shot with the handshake grip (KY: the blade
+      -- about 31 degrees off the forearm, the grip above 56) hold the katana that way, the grip_turn fitted to CriticalKY,
+      -- Critical3KY2, Attack3KY and IdleKY (wrist bend 42 -> 17 degrees). scripts/flowhmr_clip.lua retargets those clips with
+      -- it; the game eases the held weapon to it over the clip switch (AOmAnimatedUnitActor NativeWeaponGrips).
+      grip_clips={{grip_turn={rotation={29.1429,-89.7526,30.8733},axes={{0.511332,-0.859375,0.003771},{0.420197,0.246186,-0.8734},{0.74965,0.448181,0.486989}}},
+        clips={'Fh_DateMasamune_CriticalKY','Fh_DateMasamune_Critical3KY2','Fh_DateMasamune_AttackKY','Fh_DateMasamune_Attack3KY','Fh_DateMasamune_IdleKY','Fh_DateMasamune_Idle6KY','Fh_DateMasamune_DashKY','Fh_DateMasamune_DeathKY','Fh_DateMasamune_Critical3KY'}}},
       -- 使用者 2026-11-23「要一手拿槍一手拿刀，平時用刀砍人，開大時用槍攻擊人」: the gun (a one-handed flintlock, the
       -- grip of 濃姬's) is held in the left hand all the time (weapon_l); 種子島's gun clips fire it.
       sets={gun={mesh='weapon_flintlock',hand='hand_l',length=0.32,grip=-0.32,center_z=20,along='fingers',offhand=true}}},
@@ -528,6 +534,17 @@ return function(ctx)
       local translation=grip_transform(weapon)
       profile.attachments[2]={id='weapon_l',bone='hand_l',mesh_asset=profile.attachments[1].mesh_asset,scale=weapon.length,
         translation_cm={translation[1],translation[2],-translation[3]},rotation_deg={0,-90,180},normalize_reference_bone_scale=true}
+    end
+    -- A weapon's other grips by clip (grip_clips, 伊達's KY clips): not drawn on their own; the held weapon wears one while its
+    -- clips play, eased over the clip switch (FOmNativeMeshAttachmentBinding Clips, AOmAnimatedUnitActor NativeWeaponGrips).
+    if weapon and weapon.grip_clips then
+      local mesh,shown=drawn(hero_id,weapon)
+      for i,g in ipairs(weapon.grip_clips)do
+        local alt=setmetatable({grip_turn=g.grip_turn},{__index=shown})
+        local translation,rotation=grip_placed(alt)
+        profile.attachments[#profile.attachments+1]=scale_of(alt,{id='weapon_grip_'..i,bone=weapon.hand,mesh_asset=mesh,
+          translation_cm=translation,rotation_deg=rotation,normalize_reference_bone_scale=true,clips=g.clips})
+      end
     end
     -- The hero's authored size survives; the generated mesh is normalized to it at runtime.
     if previous and previous.height_world_units then profile.height_world_units=previous.height_world_units end
