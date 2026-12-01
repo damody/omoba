@@ -2024,6 +2024,9 @@ def weapon_aim(anim, spec, aim, key='weapon_aim', floor_specs=None):
     # direction across the picture (square to the view ray through the wrist) and takes the forearm's component along that
     # ray. The torso coordinates the game reads follow. Off by default.
     if key == 'weapon_aim_2' and aim.get('view'):
+        # The depth from the palm (the hand bone and the grip) in place of the forearm (styles.GUN_DEPTH_PALM -> plan
+        # gun_depth_palm; B 2026-12-01, 巡檢, weapon-in-mocap.md 第十三段第 3 項: 伊達 IdleKY's gun 17.5 degrees off).
+        palm_ = bool(plan.get('gun_depth_palm'))
         vw_ = aim['view']
         nv_ = len(vw_)
         turn_ = []
@@ -2032,6 +2035,8 @@ def weapon_aim(anim, spec, aim, key='weapon_aim', floor_specs=None):
             rt_, ut_, ft_ = r_['frame']
             v_ = v_norm(v_add(v_add(v_mul(rt_, vt_[0]), v_mul(ut_, vt_[1])), v_mul(ft_, vt_[2])))
             fa_ = v_norm(q_rot(r_['pq'], v_norm(r_['lp'])))
+            if palm_:
+                fa_ = v_norm(v_mul(axis(r_['q']), sign))
             w0_ = r_['want']
             p_ = v_sub(w0_, v_mul(v_, v_dot(w0_, v_)))
             if v_len(p_) < 1e-6:
@@ -2041,7 +2046,8 @@ def weapon_aim(anim, spec, aim, key='weapon_aim', floor_specs=None):
             turn_.append(math.degrees(math.acos(max(-1.0, min(1.0, v_dot(w0_, w_))))))
             r_['want'] = w_
             r_['torso'] = [round(v_dot(w_, c_), 5) for c_ in r_['frame']]
-        result.setdefault('gun_depth_game_arm', {})[key] = {'keys': len(turn_), 'turn_max_deg': round(max(turn_), 2) if turn_ else 0.0}
+        result.setdefault('gun_depth_game_arm', {})[key] = {'keys': len(turn_), 'turn_max_deg': round(max(turn_), 2) if turn_ else 0.0,
+                                                            'from': 'palm' if palm_ else 'forearm'}
     floor_report = None
     if floor_specs:
         wf_ = plan['weapon_floor']

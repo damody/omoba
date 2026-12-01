@@ -827,6 +827,9 @@ local function prop_aim(name,report,weapon,suffix)
   -- 伊達 AttackKW2's forearm in the game reached 20 degrees further toward the camera than FlowHMR's): the retarget leans
   -- the gun as the game's forearm does (flowhmr_ue_retarget.py weapon_aim gun_depth_game_arm).
   local view_arm=kind=='gun'and(require('flowhmr_styles').GUN_DEPTH_GAME_ARM or{})[key]==true
+  -- The second gun's depth from the palm for the clips listed (styles.GUN_DEPTH_PALM, by clip; B 2026-12-01, 巡檢,
+  -- weapon-in-mocap.md 第十三段第 3 項) needs the same view rays.
+  if kind=='gun'and suffix and(require('flowhmr_styles').GUN_DEPTH_PALM or{})[name]==true then view_arm=true end
   -- A gun's shot kick per row handed on for the clips listed (styles.RECOIL_CLIP; B 2026-11-29, 巡檢: 伊達 GunDashKW's
   -- 16-degree kick on the picture's heading came out 2.5 degrees in 3D): retarget weapon_aim turns the barrel by it.
   local recoil_3d=kind=='gun'and(require('flowhmr_styles').RECOIL_CLIP or{})[name]~=nil
@@ -1208,6 +1211,10 @@ function steps.retarget(name)
   if plan.weapon then
     for pre,c in pairs(styles_.WRIST_LIMIT or{})do if name:sub(1,#pre)==pre then plan.wrist_limit={c.bend,c.twist}end end
   end
+  -- The second gun's lean toward or away from the camera from the game's palm (the hand bone and the grip) in place of
+  -- the forearm, for the clips listed (styles.GUN_DEPTH_PALM; B 2026-12-01, 巡檢, weapon-in-mocap.md 第十三段第 3 項): only
+  -- its direction across the picture follows the line track. Off for any clip not listed.
+  if(styles_.GUN_DEPTH_PALM or{})[name]==true then plan.gun_depth_palm=true end
   -- The wrist's bend past a soft limit given back to the arm for a mesh-fitted weapon (styles.WEAPON6D release {knee, cap},
   -- by clip prefix; B 2026-11-30, 巡檢, weapon-in-mocap.md 2.7 第十二段): flowhmr_ue_retarget.py weapon6d_release, only
   -- where the track it gets is the fit (weapon_aim method weapon6d).

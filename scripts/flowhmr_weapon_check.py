@@ -3368,12 +3368,19 @@ if GUN_ONE_HAND:
     # 槍照這支片的追蹤，量到 -44° 是融入不是槍向）。
     _j3 = [x_ for x_ in _g3 if not x_['start_blend']]
     _over3 = [x_['clip_frame'] for x_ in _j3 if abs(x_['depth_off_deg']) > a.gun_depth]
+    # 第十三段第 3 項（巡檢 2026-12-01）：flowhmr_styles.lua M.GUN_DEPTH_PALM 列出的片，#l 的槍深度由手掌決定，深度差只記錄不判
+    # （summary.gun_depth_record_only），判畫面內角度（FlowHMR 視角 ≤ --limit）；「只在某個視角下才對上」的格也不再要求深度。
+    GUN_DEPTH_PALM = bool(a.offhand) and _clip_flag('GUN_DEPTH_PALM', a.name)
+    if GUN_DEPTH_PALM:
+        summary['gun_depth_record_only'] = {'over_frames': _over3, 'limit_deg': a.gun_depth,
+                                            'max_deg': max((abs(x_['depth_off_deg']) for x_ in _j3), default=None)}
+        _over3 = []
     # 「只在某個視角下才對上」原本是沒有 3D 量測時代替深度判斷的規則（巡檢 2026-11-29 選 (a)）：#l 的這種格，gun_3d 有量到、
     # 深度差 ≤ --gun-depth、FlowHMR 視角 ≤ --limit，三項都成立就不算軟格。主武器和沒有 gun_3d 的照舊。
     if a.offhand:
         _d3 = {x_['clip_frame']: x_ for x_ in _g3}
         _vp = [r_['clip_frame'] for r_ in rows if r_['status'] == 'pass_view' and r_['clip_frame'] in _d3
-               and abs(_d3[r_['clip_frame']]['depth_off_deg']) <= a.gun_depth
+               and (GUN_DEPTH_PALM or abs(_d3[r_['clip_frame']]['depth_off_deg']) <= a.gun_depth)
                and r_.get('diff_deg') is not None and r_['diff_deg'] <= a.limit]
         if _vp:
             soft = [f_ for f_ in soft if f_ not in set(_vp)]
