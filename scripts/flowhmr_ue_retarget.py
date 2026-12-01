@@ -2428,6 +2428,36 @@ def weapon_aim(anim, spec, aim, key='weapon_aim', floor_specs=None):
             'bend_before_deg': [round(x, 1) for x in bend_], 'weight': [round(x, 3) for x in wk_],
             'release_deg': [round(x, 2) for x in dl2_], 'hand_turn_deg': turned_,
             'keys': [k for k in range(nk_) if wk_[k] > 0.0], 'core': core_, 'knee_deg': knee_}
+    # The blade's face through given keys from two anchors (plan roll_anchor [a, b], flowhmr_clip.lua from styles.ROLL_ANCHOR
+    # by clip; B 2026-12-02, 巡檢, weapon-in-mocap.md 第十四段補充: 伊達 AttackKY14 keys 12-16, the fit's face hopping 38-58
+    # degrees a key where the painted bands blur in the swing): keys a and b, whose bands are clear, keep theirs; between them
+    # the face is a's carried along the blade (least turn key to key) and turned about it evenly to b's. The axis stays; the
+    # hand turns about the blade only. Env OM_ROLL_ANCHOR=a,b for a trial. Off for any clip not listed.
+    ra_ = os.environ.get('OM_ROLL_ANCHOR') or (','.join(str(int(x)) for x in plan['roll_anchor']) if plan.get('roll_anchor') else None)
+    if ra_ and key == 'weapon_aim' and side_axis:
+        ka_, kb_ = (int(x) for x in ra_.split(','))
+        sw_l = q_rot(grip_q, side_axis)
+        def face_of(k):
+            w = rows[k]['want']; f = q_rot(hand_q[k], sw_l)
+            return v_norm(v_sub(f, v_mul(w, v_dot(f, w))))
+        refs_ = {ka_: face_of(ka_)}
+        for k in range(ka_ + 1, kb_ + 1):
+            t_ = q_between(rows[k - 1]['want'], rows[k]['want'])
+            w = rows[k]['want']; f = q_rot(t_, refs_[k - 1])
+            refs_[k] = v_norm(v_sub(f, v_mul(w, v_dot(f, w))))
+        def ang(u, v, w):
+            return math.atan2(v_dot(v_cross(u, v), w), v_dot(u, v))
+        th_b = ang(refs_[kb_], face_of(kb_), rows[kb_]['want'])
+        done_ = []
+        for k in range(ka_ + 1, kb_):
+            w = rows[k]['want']
+            tgt = q_rot(q_axis(w, th_b * (k - ka_) / (kb_ - ka_)), refs_[k])
+            phi = ang(face_of(k), tgt, w)
+            hand_q[k] = q_mul(q_axis(w, phi), hand_q[k])
+            rows[k]['face'] = face_of(k)
+            rows[k]['face_torso'] = [round(v_dot(rows[k]['face'], c), 5) for c in rows[k]['frame']]
+            done_.append(round(math.degrees(phi), 1))
+        result.setdefault('roll_anchor', {})[key] = {'keys': [ka_, kb_], 'end_turn_deg': round(math.degrees(th_b), 1), 'turned_deg': done_}
     for key_, r in enumerate(rows):
         q = hand_q[key_]
         # The wrist's bend and twist this key would take with no limit, on the clip's own forearm (report only, B 2026-11-28,
