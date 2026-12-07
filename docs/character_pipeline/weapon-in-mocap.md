@@ -2784,3 +2784,23 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
 - 用高度限制代替「不歸位」：提示詞寫明刀全程不高過頭頂、不舉到頭上，刀只在假人的肩到腰之間左右來回橫切斜切（左上到右下、馬上右下回到左上，或左右來回），像鋸子一樣一來一回。Grok 聽不懂「不要歸位」，但「刀不高過頭」是看得見的條件。
 - 假人不再碎掉重生：改成發光的全息訓練假人，刀每次直接穿過去，假人被切到時閃一下、冒火花，但一直站在原地。這樣沒有「等重生」的空檔，刀也沒有東西可以卡。使用者要的是刀砍到底、一直砍；「砍斷後重生」是為了有東西可砍，換成穿透的全息假人達到同一個目的。
 - 仍要避免揮棒：正面朝假人、不側身把刀拉到身後；來回的幅度要大、整個人跟著甩，不是手腕轉。
+
+### 第十五段補充十八：參考片 = 角色動畫作品集的攻擊動作（使用者 2026-12-08）
+
+使用者給了兩支參考：`youtube.com/watch?v=7h5KLWbfOTc`（Park Sang-woo Animation Reel 2024）、`youtube.com/watch?v=FT2r3WZKLsA`（Choi Jung-woo Animation Reel 2025），說「我要的是這種 Character animation demo reel 的攻擊動作」「想一下怎麼用提示詞生出這種攻擊動畫」。巡檢看過兩支，共同點：
+
+- 畫面：風格化 3D 遊戲角色，乾淨的灰色無縫攝影棚背景，地上只有軟陰影。**沒有敵人、沒有假人、沒有目標物**，對空出招。
+- 鏡頭：固定不動、不剪接、全身入鏡，四周留很多空間，角色會在畫面裡衝、跳、轉。
+- 動作：手 K 的動畫節奏，不是真人動作。每招有明顯的預備姿勢 → 極快出招 → 過頭再定住的強姿勢；一套 3～5 招、每招都不一樣（突進斜斬、轉身橫斬、跳起下劈…），最後一招最大，收回待機。整個人跟著位移，披風頭髮跟著甩。
+- 特效：風格化刀光拖尾、落地的地裂或塵圈，量不多。
+
+這取代補充八～十七的「要有被砍的目標」和「來回砍同一位置」；遊戲風（補充十五）保留。提示詞寫法：
+
+1. 用業界詞把風格叫出來：`3D game character animation showreel`、`hand-keyed attack animation`、`action RPG skill animation`、`stylized 3D render`、`plain gray seamless studio backdrop, soft floor shadow`、`locked-off wide camera, full body, no cuts`。
+2. 節奏用動畫術語：`strong anticipation pose, snappy fast strike, overshoot and settle into a held pose, exaggerated poses, cloth and hair follow-through`。
+3. 寫清楚沒有的東西要用看得見的講法：`alone on an empty stage, attacks the air`。不寫 enemy、dummy、target。
+4. 起始圖：伊達本人、待機架式、灰色無縫背景、全身、人高約佔畫面一半（留位移空間，又夠動補追）。Grok 讀不了自己的起始圖就存檔當首格。
+5. 避開：realistic、cinematic、samurai、kendo、slow motion、motion capture。
+6. 每輪 2 支：一支只給風格和「一套三連斬加終結技」讓生成器自由編；一支把招式逐拍列出來。看哪種比較接近參考片再往那邊收。
+
+動補注意：跳起、轉身的招比站定砍難追；這一關只看動作，過了再評估哪幾招進動補。
