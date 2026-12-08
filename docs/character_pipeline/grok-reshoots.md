@@ -1244,3 +1244,18 @@ CriticalK、CriticalK2 用 HEAD 重跑仍是右前臂、右肘不符（原片肘
 | 逐拍 | 2 | 12-08 00:35 | 第 3 拍改「a short hop…his head stays inside the frame」、第二套改「After only half a second of idle he repeats all five beats bigger and heavier…ending with an even bigger ground smash」，加左手不碰刀柄（md5 d3237418；片 md5 b496d11a；20261208-003521_d2ad） | **挑這次（逐拍）**：突進斜斬 0.5～1.5、轉身一圈橫斬 1.75～2.75、再橫斬 3.0～3.75、上撩跳起 4.0～4.75（頭在畫面內）、落地劈地 5.25～5.5 地裂冒塵、定住到 6.25；6.5～8.25 秒站著待機約 1.75 秒（比要求的半秒長）；第二套只做到 8.5～10 秒（斜斬、轉身橫掃、劈地冒塵），沒做完整五拍。全程單手、左手空著。鏡頭沒動、沒冒出別的人或物、全身都在畫面內 |
 
 4 次用完（另起始圖 1 張）。原速整段和接觸表（0.25 秒一格）在私人資料夾 `combat15/reel18/`：`作品集攻擊_自由編_第1次_*`、`作品集攻擊_逐拍_第2次_*`。沒切片、沒跑動補、交付區沒動，等巡檢看過再決定。
+
+### 作品集風不停頓、無刀光、不轉向（weapon-in-mocap 第十五段補充十九、二十；巡檢 12-08 派工，起始圖沿用 reel18，原每支最多 2 次，補充二十後放寬為每支最多 3 次、總上限 6 次；B）
+
+起始圖沿用 `combat15/reel18/start_try1.png`（md5 d404b1d8，沒有新生成）。私人包裝 `combat15/reel19/gvC.lua`、`gvD.lua`：reel18 的限制再加「clean animation playblast, character only, no visual effects」。提示詞拿掉 returns to idle、held pose、second combo、slash trails、地裂、塵圈，改成「One continuous nonstop chain of attacks from the first frame to the last…the end of each strike is the windup of the next, he never stands upright and the sword never hangs at his side」。第 1、2 次在補充二十（不轉向）之前送出；第 3 次加上不轉向。起始圖裡人朝畫面左邊站，寫「screen right」會逼他一開始就轉身，所以第 3 次寫成一直朝畫面左邊（screen left）。六次送出前後提示詞 md5 一致，summary.json 的 prompt 都相同。
+
+| 槽 | 次 | 時間 | 提示詞 | 結果 |
+|---|---|---|---|---|
+| 自由編 | 1 | 12-08 11:01 | 作品集風句子＋不停頓連續攻擊、無特效（md5 89fa15a3；片 md5 7265c2d4；20261208-110133_474b） | 不用：節奏慢、招少；停頓 0～1.25 秒起手慢、2.75～4.0 秒突刺定住、5.0～5.75 秒雙手舉刀過頭定住、6.5～7.5 秒低姿勢定住。沒有刀光 |
+| 逐拍 | 1 | 12-08 11:01 | 8 拍（弓步橫斬、轉身斬、上撩小跳、落地劈到地面上方、低姿勢反手撩、突進斜斬、轉身橫斬、最大斜劈）＋不停頓、無特效（md5 cd3f354a；片 md5 78bf90a7；20261208-110134_9eb2） | 不用：1.5 秒轉身背對（補充二十不合格）；5.25～7.0 秒低姿勢幾乎不動；9.5～10 秒停住；1.5～1.75、3.25～3.5 秒有細白刀光；8.25～9.0 秒像雙手握 |
+| 自由編 | 2 | 12-08 11:03 | 加「Fast pace: a new strike about every half second, about twenty strikes in ten seconds, and no pose is held for more than a few frames」「Both hands never grip the sword together, not even overhead」、anticipation 改 brief、加 no motion blur streaks（md5 cfb5e6b9；片 md5 49ab9608；20261208-110312_7afd） | 不用：4.75～6.5 秒轉成正對鏡頭、刀直立在胸前不動約 1.75 秒；0.75～1.25 秒停住 |
+| 逐拍 | 2 | 12-08 11:03 | 同上快節奏（改成「the eight beats fill the whole ten seconds evenly」）、第 5 拍加「instantly…without any pause」、兩手不同握（md5 881001cc；片 md5 0a0fdf54；20261208-110313_b71e） | 不用：1.25～1.5 秒轉身背對；5.25～6.75 秒蹲著不動；9.0～10 秒停住 |
+| 自由編 | 3 | 12-08 11:04 | 第 2 次＋「He always faces screen left, chest and face toward screen left the whole time, never turns his back, no spins; every strike is aimed at the same point in front of him. He may step forward or back but his body never rotates.」（md5 95a5ab49；片 md5 df9ddefa；20261208-110419_888c） | **挑這次（自由編）**：10 秒一直在出招，斜劈、突刺、撩、橫斬連著接，沒看到停超過 0.5 秒（最長約 5.0～5.5 秒突刺伸到底）。一直朝畫面左邊打，沒有轉身、沒有背對；2.25～2.75、4.5～4.75 秒胸口轉向鏡頭一些。2.4～2.8 秒雙手舉刀過頭，其他時間單手。沒有刀光或其他特效。鏡頭沒動、全身在畫面內 |
+| 逐拍 | 3 | 12-08 11:04 | 第 2 次＋同上不轉向句，轉身招全換成同方向：弓步斜劈、反手斜撩、橫斬、上撩小跳、落地劈到地面上方、低姿勢反手撩、突進斜斬、最大斜劈（md5 b06800a8；片 md5 620a0506；20261208-110425_ead2） | **挑這次（逐拍）**，但不合格：3.0～3.75 秒突刺定住約 0.75 秒、5.5～7.25 秒蹲低刀垂地面約 1.75 秒、9.0～10 秒最後姿勢定住 1 秒；7.6～8.0 秒身體轉成正對鏡頭（沒背對），7.6～8.5 秒雙手舉刀過頭。小跳 4.5～5.0 秒頭在畫面內。沒有刀光或其他特效。鏡頭沒動、全身在畫面內 |
+
+6 次用完（沒有新起始圖）。原速整段和接觸表（0.25 秒一格）在私人資料夾 `combat15/reel19/`：`不停頓無刀光_自由編_第3次_*`、`不停頓無刀光_逐拍_第3次_*`。沒切片、沒跑動補、交付區沒動，等巡檢看過再決定。
