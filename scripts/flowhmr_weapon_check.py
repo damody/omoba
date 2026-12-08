@@ -1653,7 +1653,14 @@ def track_flipped_rows():
     return {i for i, v in parity.items() if v == bad}
 
 
-TRACK_FLIPPED = track_flipped_rows() if KIND != 'bow' else set()
+# A hand-marked blade (flowhmr_prop_hints.json <clip>._marks, B 2026-12-09, 巡檢 mocap20: 伊達 Reel19C3's silver katana):
+# each marked frame's tip end was set by eye, so there is no tracker flip to find, and a fast swing across unmarked frames
+# is a real turn (the flip rule read 100 rows of it as flipped and called them tip reversed). Clips without _marks as before.
+_HINTS_MARKS = (json.load(open(os.path.join(ROOT, 'scripts', 'flowhmr_prop_hints.json'), encoding='utf-8')).get(a.name) or {})
+HAND_MARKED = isinstance(_HINTS_MARKS, dict) and bool(_HINTS_MARKS.get('_marks'))
+TRACK_FLIPPED = set() if HAND_MARKED else (track_flipped_rows() if KIND != 'bow' else set())
+if HAND_MARKED:
+    print('hand-marked blade (_marks): no tracker flip inferred')
 if TRACK_FLIPPED:
     print(f'track flips end for end on {len(TRACK_FLIPPED)} rows (picture keeps a full line): {min(TRACK_FLIPPED)}-{max(TRACK_FLIPPED)}')
 

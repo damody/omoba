@@ -2415,6 +2415,10 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
   - `flowhmr_prop_colors.json` 的槍色從 `<片名>` 搬到 `<片名>#l`。主刀不放顏色，免得把綠槍當成刀。
 - **AIM_UPRIGHT 對左手槍照樣生效**：`flowhmr_clip.lua` 的扶正補償只看 kind 是不是槍、片名前綴，不看是哪隻手。GunAttack3GF 試跑時 retarget 印出「aim turned -6.24」，作用在 #l 的槍上；#l 檢查 22/22 通過，最大 4.5°。右手刀 21/22 通過、1 格存疑、沒有不過，最大 4.3°，手腕沒有超限。
 - **回歸**：10 支沒有 `_marks` 的片（佐佐木 Idle、Attack3；伊達 GunAttack2G2F、2G3F、2GF、IdleK2、CriticalKW#l；稻姬 IdleB2；小島 Idle；淺井 AttackG），新舊追蹤器輸出的 json 和疊圖逐位元組相同。
+- **手標的片不推翻面**（B 2026-12-09，巡檢同意；`flowhmr_weapon_check.py` `HAND_MARKED`）：
+  - 起因：伊達作品集風 Reel19C3 是銀刀配淺灰底，追蹤器看不到刀，所以 301 格裡手標了 211 格。檢查器的「追蹤假翻面」規則原本是為長槍寫的：相鄰兩個量測格的刀尖方向差超過 120°，就判成追蹤器翻面。這支是快速揮刀，刀出畫面那段又有 18 格沒標，正常的轉動被當成翻面，100 列被判成刀尖相反，只過 23/51 格。
+  - 改法：片子在 `flowhmr_prop_hints.json` 有 `_marks` 時，不做翻面推斷。理由是手標每格的刀尖端都由人看過。沒有 `_marks` 的片照舊。改完 Reel19C3 有手標的 47 格都過，最大 9.2°。
+  - 回歸：8 支有 `_marks` 的伊達槍組片（GunIdleG2F、GunAttackG3F、GunAttack2G3F、GunAttack3GF、GunCriticalGF、GunCritical2GF、GunCritical3G6RF、GunFireBlastG5FT），加上長槍本多 Attack2G，新舊檢查器的檢核 json 逐項相同。槍組片原本就沒有翻面格。
 
 ### 追蹤相機擬合不合理就限制高度：CAM_AUTO_CONSTRAIN（2026-11-29，巡檢同意，B 實作；先只對伊達）
 
