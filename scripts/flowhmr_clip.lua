@@ -1233,6 +1233,9 @@ function steps.retarget(name)
   -- Arm first past the wrist's limit, by clip (styles.ARM_PRIORITY {contact=seconds,...}; B 2026-12-02, 巡檢, weapon-in-mocap.md
   -- 第十四段補充): flowhmr_ue_retarget.py weapon_aim arm_priority. Off for any clip not listed.
   if plan.weapon and(styles_.ARM_PRIORITY or{})[name]then plan.arm_priority=styles_.ARM_PRIORITY[name]end
+  -- The blade turned in the fist, the arm as the clip has it, by clip (styles.GRIP_AIM; B 2026-12-10, 巡檢, weapon-in-mocap.md
+  -- 第十五段補充二十一): flowhmr_ue_retarget.py weapon_aim grip_aim, the diag turns the weapon per frame (grip_track).
+  if plan.weapon and(styles_.GRIP_AIM or{})[name]then plan.grip_aim=true end
   -- The blade's face between two anchor keys, by clip (styles.ROLL_ANCHOR {a,b}; B 2026-12-02, 巡檢): flowhmr_ue_retarget.py roll_anchor.
   if plan.weapon and(styles_.ROLL_ANCHOR or{})[name]then plan.roll_anchor=styles_.ROLL_ANCHOR[name]end
   -- The wrist's limits by clip prefix (styles.WRIST_LIMIT {bend=, twist=} degrees; B 2026-12-01, 巡檢, weapon-in-mocap.md 2.7:
@@ -1350,7 +1353,9 @@ function steps.render(name,movie,diag)
     video_view=movie and not options['--game-view'] or nil,
     bake_facing_deg=j.read(p.join(BAKED_DIR,name..'.json')).facing_deg,
     -- The weapon hidden from the key it leaves the hands (styles.WEAPON_DROP), as the game hides it.
-    weapon_hide_from=done.weapon_drop_key}
+    weapon_hide_from=done.weapon_drop_key,
+    -- The blade turned in the fist per key (weapon_aim grip_aim), as the retarget left it.
+    grip_track=done.grip_track}
   -- The video's own camera pitch (flowhmr_prop_track.py camera fit, [yaw, pitch, ...] radians): the render looks down or up
   -- as the video does, so the weapon's angle on the picture compares like for like (B 2026-11-18: 本多 Attack3's video looks
   -- down 21 degrees, the render 6, and a near-upright spear read 10 degrees flatter in the game; 巡檢 chose this over

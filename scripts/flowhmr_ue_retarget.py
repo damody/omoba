@@ -546,6 +546,7 @@ def fist_spec(hero, spec):
     authored = tup_q(unreal.Rotator(roll=roll, pitch=pitch, yaw=yaw).quaternion())
     out['grip_q'] = q_mul(turn, authored)
     out['translation_cm'] = list(v_add(q_rot(turn, v_sub(tuple(spec['translation_cm']), PALM)), frame['centre']))
+    out['fist'] = frame
     for hand, key in (('hand_r', 'palm_r'), ('hand_l', 'palm_l')):
         f = fist_frame(hero, hand)
         if f:
@@ -2458,6 +2459,151 @@ def weapon_aim(anim, spec, aim, key='weapon_aim', floor_specs=None):
             rows[k]['face_torso'] = [round(v_dot(rows[k]['face'], c), 5) for c in rows[k]['frame']]
             done_.append(round(math.degrees(phi), 1))
         result.setdefault('roll_anchor', {})[key] = {'keys': [ka_, kb_], 'end_turn_deg': round(math.degrees(th_b), 1), 'turned_deg': done_}
+    # The blade turned in the fist (B 2026-12-10, 巡檢, weapon-in-mocap.md 第十五段補充二十一: 使用者「武器還行，就是手歪了」):
+    # the hand, forearm and arm stay as the clip has them, and the blade's whole turn off the video is taken by the grip,
+    # turned about the fist's centre (fist_frame, where the haft runs through the closed fist) by the shortest rotation
+    # taking the hand's own blade axis onto the wanted one (no roll about the haft: the edge keeps following the hand,
+    # styles.FACE_FROM_HAND). Per key in the hand bone's frame: the diag (render) and, later, the game put the weapon there.
+    # By clip (styles.GRIP_AIM -> plan grip_aim); env OM_GRIP_AIM=1 for a private trial. Off for any clip not listed.
+    grip_aim = bool(plan.get('grip_aim')) or os.environ.get('OM_GRIP_AIM') == '1'
+    grip_rows = None
+    if grip_aim:
+        pivot = spec.get('palm' + side) or (0.0, 0.0, 0.0)
+        ff_ = spec.get('fist')
+        haft0 = v_mul(q_rot(grip_q, (1.0, 0.0, 0.0)), sign)
+        normal_ = v_cross(ff_['fingers'], ff_['bar']) if ff_ else None
+        grip_rows = {'pivot': [round(c, 4) for c in pivot], 'q': [], 'deg': [], 'in_palm_deg': [], 'out_palm_deg': [],
+                     'haft_hand': [round(c, 6) for c in haft0], 'palm_normal': [round(c, 6) for c in normal_] if normal_ else None}
+        # First the forearm's own roll (pronation / supination: the forearm keeps its direction and the hand its place,
+        # both turned about the elbow-to-wrist line) takes the blade's heading round that line; the fist then takes only
+        # what is left, the blade's angle to the forearm. A fist turned the whole way (up to 122 degrees on Reel19C3S1)
+        # would put the haft through the fingers. OM_GRIP_ROLL=0: the fist takes it all (report only).
+        roll_on = os.environ.get('OM_GRIP_ROLL') != '0'
+        # Chosen over the clip at once (Viterbi over the roll, every 3 degrees): per key the fist's turn left (degrees),
+        # heavily past its limits (in the palm 65, out of it 20), and the forearm's pronation past what an arm does: the
+        # thumb's turn about the forearm from its neutral (thumb toward the shoulder side of the bent elbow) within 90, up
+        # to 150 with the elbow straight (the upper arm's own turn adds then); between keys the roll's change, past 30 a key
+        # heavily. The roll is on the circle, so it never winds up.
+        IN_LIM_, OUT_LIM_, PRO_BENT_, PRO_STRAIGHT_ = 65.0, 20.0, 90.0, 150.0
+        def grip_eval(r, ph):
+            fa_ = v_norm(q_rot(r['pq'], r['lp']))
+            qh_ = q_mul(q_axis(fa_, ph), r['q'])
+            src_ = v_mul(axis(qh_), sign)
+            dh_ = q_mul(q_mul(q_inv(qh_), q_between(src_, r['want'])), qh_)
+            tot_ = math.degrees(2 * math.acos(min(1.0, abs(dh_[3]))))
+            inp_, outp_, pro_, lim_ = 0.0, 0.0, 0.0, PRO_STRAIGHT_
+            if normal_:
+                h1_ = q_rot(dh_, haft0)
+                pa_ = lambda h: math.degrees(math.asin(max(-1.0, min(1.0, v_dot(h, normal_)))))
+                outp_ = pa_(h1_) - pa_(haft0)
+                i0_ = v_norm(v_sub(haft0, v_mul(normal_, v_dot(haft0, normal_))))
+                i1_ = v_sub(h1_, v_mul(normal_, v_dot(h1_, normal_)))
+                i1_ = v_norm(i1_) if v_len(i1_) > 1e-6 else i0_
+                inp_ = math.degrees(math.atan2(v_dot(v_cross(i0_, i1_), normal_), v_dot(i0_, i1_)))
+                up_ = v_norm(v_sub(r['pp'], r['up_p']))
+                bend_ = math.degrees(math.acos(max(-1.0, min(1.0, v_dot(up_, fa_)))))
+                ref_ = v_sub(v_mul(up_, -1.0), v_mul(fa_, v_dot(v_mul(up_, -1.0), fa_)))
+                th_ = q_rot(qh_, ff_['bar'])
+                th_ = v_sub(th_, v_mul(fa_, v_dot(th_, fa_)))
+                if v_len(ref_) > 0.05 and v_len(th_) > 0.05:
+                    ref_, th_ = v_norm(ref_), v_norm(th_)
+                    pro_ = math.degrees(math.atan2(v_dot(v_cross(ref_, th_), fa_), v_dot(ref_, th_)))
+                lim_ = PRO_STRAIGHT_ + (PRO_BENT_ - PRO_STRAIGHT_) * min(1.0, max(0.0, (bend_ - 10.0) / 30.0))
+            return tot_, inp_, outp_, pro_, lim_, dh_, qh_
+        STEP_ = 3
+        # The roll is a straight angle, not a turn on the circle (a forearm cannot wind past its stop): the pronation is
+        # the clip's own (unwrapped along the keys) plus the roll, both about the forearm.
+        base_ = [grip_eval(r, 0.0) for r in rows]
+        pro0_ = [base_[0][3]]
+        for b_ in base_[1:]:
+            d_ = (b_[3] - pro0_[-1] + 180.0) % 360.0 - 180.0
+            pro0_.append(pro0_[-1] + d_)
+        cands_ = [math.radians(c) for c in range(-270, 271, STEP_)] if (roll_on and normal_) else [0.0]
+        # Where the forearm's turn is centred is not known (the thumb's neutral above is a guess on a chibi rig); its span
+        # is: about 180 degrees all told. So the pronation stays within the limit of one centre for the whole clip, the
+        # centre the one that leaves the fist least to do (every 15 degrees).
+        evals_ = [[grip_eval(rows[k], c)[:5] for c in cands_] for k in range(len(rows))]
+        def solve(centre):
+            def cost(k, j):
+                tot_, inp_, outp_, _, lim_ = evals_[k][j]
+                pro_ = pro0_[k] + math.degrees(cands_[j]) - centre
+                return (tot_ + 20.0 * max(0.0, abs(inp_) - IN_LIM_) + 20.0 * max(0.0, abs(outp_) - OUT_LIM_)
+                        + 20.0 * max(0.0, abs(pro_) - lim_))
+            def trans(i, j):
+                d_ = abs(i - j) * STEP_
+                return 0.3 * d_ + 20.0 * max(0.0, d_ - 30.0)
+            acc_ = [cost(0, j) for j in range(len(cands_))]
+            back_ = []
+            for k in range(1, len(rows)):
+                bk_, nxt_ = [], []
+                for j in range(len(cands_)):
+                    # Only rolls within 45 degrees of the last key's are worth trying (the rest cost far more).
+                    lo_ = max(0, j - 15); hi_ = min(len(cands_), j + 16)
+                    i_best = min(range(lo_, hi_), key=lambda i: acc_[i] + trans(i, j))
+                    bk_.append(i_best)
+                    nxt_.append(acc_[i_best] + trans(i_best, j) + cost(k, j))
+                back_.append(bk_)
+                acc_ = nxt_
+            j = min(range(len(cands_)), key=lambda i: acc_[i])
+            total_ = acc_[j]
+            path = [j]
+            for bk_ in reversed(back_):
+                j = bk_[j]
+                path.append(j)
+            path.reverse()
+            return total_, path
+        best_ = None
+        for centre_ in (range(-90, 91, 15) if len(cands_) > 1 else (0,)):
+            t_, pth_ = solve(float(centre_))
+            if best_ is None or t_ < best_[0]:
+                best_ = (t_, pth_, float(centre_))
+        _, path_, pro_centre_ = best_
+        grip_rows['pronation_centre_deg'] = pro_centre_
+        phis_ = [cands_[i_] for i_ in path_]
+        if roll_on and len(phis_) > 4:
+            # Smoothed over 5 keys (the 3-degree steps and the source forearm's own jitter), so the roll does not shake.
+            phis_ = [sum(phis_[max(0, i - 2):i + 3]) / len(phis_[max(0, i - 2):i + 3]) for i in range(len(phis_))]
+        grip_rows['pronation_deg'] = [round(pro0_[k_] + math.degrees(phis_[k_]) - pro_centre_, 2) for k_ in range(len(rows))]
+        grip_rows['pronation_limit_deg'] = [round(grip_eval(r, phis_[k_])[4], 1) for k_, r in enumerate(rows)]
+        grip_rows['forearm_roll_deg'] = [round(math.degrees(x), 2) for x in phis_]
+        # The forearm's twist at the elbow against its reference pose (report only): before and after the roll.
+        lrest_ = bone_rest_local(anim, parent)
+        def elbow_twist(uq_, pq_):
+            loc_ = q_mul(q_inv(uq_), pq_)
+            return round(math.degrees(twist_swing(q_mul(loc_, q_inv(lrest_)), v_norm(q_rot(loc_, v_norm(rows[0]['lp']))))[1]), 2)
+        grip_rows['elbow_twist_src_deg'] = [elbow_twist(r['uq'], r['pq']) for r in rows]
+        for k_, r in enumerate(rows):
+            fa_ = v_norm(q_rot(r['pq'], r['lp']))
+            rr_ = q_axis(fa_, phis_[k_])
+            r['pq_grip'] = q_mul(rr_, r['pq'])
+            grip_rows.setdefault('elbow_twist_deg', []).append(elbow_twist(r['uq'], r['pq_grip']))
+            r['q_grip'] = q_mul(rr_, r['q'])
+            src_ = v_mul(axis(r['q_grip']), sign)
+            dw_ = q_between(src_, r['want'])
+            dh_ = q_mul(q_mul(q_inv(r['q_grip']), dw_), r['q_grip'])
+            if dh_[3] < 0:
+                dh_ = tuple(-c for c in dh_)
+            grip_rows['q'].append([round(c, 6) for c in dh_])
+            # The forearm's axis in the hand's frame (elbow to wrist): the turn's share about it is the forearm's own roll.
+            grip_rows.setdefault('forearm_hand', []).append([round(c, 6) for c in q_rot(q_inv(r['q_grip']), q_rot(r['pq_grip'], v_norm(r['lp'])))])
+            grip_rows.setdefault('want_hand', []).append([round(c, 6) for c in q_rot(q_inv(r['q_grip']), r['want'])])
+            grip_rows['deg'].append(round(math.degrees(2 * math.acos(min(1.0, abs(dh_[3])))), 2))
+            if normal_:
+                # The haft's turn split on the fist: about the palm's normal (rocking in the palm, thumb side to little
+                # finger side) and out of the palm's plane (toward the fingers or the heel of the hand).
+                h1_ = q_rot(dh_, haft0)
+                def palm_ang(h):
+                    return math.degrees(math.asin(max(-1.0, min(1.0, v_dot(h, normal_)))))
+                inp0 = v_norm(v_sub(haft0, v_mul(normal_, v_dot(haft0, normal_))))
+                inp1 = v_sub(h1_, v_mul(normal_, v_dot(h1_, normal_)))
+                inp1 = v_norm(inp1) if v_len(inp1) > 1e-6 else inp0
+                grip_rows['in_palm_deg'].append(round(math.degrees(math.atan2(v_dot(v_cross(inp0, inp1), normal_), v_dot(inp0, inp1))), 2))
+                grip_rows['out_palm_deg'].append(round(palm_ang(h1_) - palm_ang(haft0), 2))
+            hand_q[k_] = r['q_grip']
+        st_ = [0.0] + [round(math.degrees(2 * math.acos(min(1.0, abs(sum(a * b for a, b in zip(grip_rows['q'][i], grip_rows['q'][i - 1])))))), 2)
+                       for i in range(1, len(grip_rows['q']))]
+        grip_rows['step_deg'] = st_
+        result.setdefault('grip_track', {})[key] = grip_rows
     for key_, r in enumerate(rows):
         q = hand_q[key_]
         # The wrist's bend and twist this key would take with no limit, on the clip's own forearm (report only, B 2026-11-28,
@@ -2472,7 +2618,7 @@ def weapon_aim(anim, spec, aim, key='weapon_aim', floor_specs=None):
         pq = r['pq']
         uq = r['uq']
         pp = r['pp']
-        if swivel:
+        if swivel and not grip_aim:
             sw = wrist_swivel(q, pq, r['up_p'], v_add(pp, q_rot(pq, r['lp'])), r['lp'], hand_rest)
             pq, uq = q_mul(sw, pq), q_mul(sw, uq)
             pp = v_add(r['up_p'], q_rot(sw, v_sub(pp, r['up_p'])))
@@ -2483,7 +2629,10 @@ def weapon_aim(anim, spec, aim, key='weapon_aim', floor_specs=None):
         # Critical3 / Hit 6-16 cm and 21-60 degrees from what was accepted, so the old share (all at the elbow, the upper arm
         # turned to keep the wrist in place) stays the default; flowhmr_styles.lua AIM_ARM -> plan aim_arm 'split50' turns
         # it on, as omfue OmWeaponAim bWristSplit (weapon_aim wrist_split). OM_AIM_ARM=elbow / split50 sets it for any clip.
-        if share and aim_arm == 'split50':
+        if grip_aim:
+            pq = r['pq_grip']
+            wrist.append((0.0, 0.0))
+        elif share and aim_arm == 'split50':
             uq, pq, _, _, bend, twist = wrist_share_shoulder(q, uq, pq, r['up_p'], r['plp'], r['lp'], hand_rest, state=twist_state,
                                                             swivel=False, elbow_frac=AIM_ELBOW_FRAC)
             wrist.append((round(bend, 1), round(twist, 1)))
@@ -2506,16 +2655,16 @@ def weapon_aim(anim, spec, aim, key='weapon_aim', floor_specs=None):
                 urot.append(unreal.Quat(*q_mul(q_inv(r['cq']), uq)))
                 uscl.append(unreal.Vector(*r['uls']))
         fpos.append(unreal.Vector(*r['plp']))
-        frot.append(unreal.Quat(*(q_mul(q_inv(uq), pq) if share else r['plq'])))
+        frot.append(unreal.Quat(*(q_mul(q_inv(uq), pq) if (share or grip_aim) else r['plq'])))
         fscl.append(unreal.Vector(*r['pls']))
         local = q_mul(q_inv(pq), q)
         pos.append(unreal.Vector(*r['lp']))
         rot.append(unreal.Quat(*local))
         scl.append(unreal.Vector(*r['ls']))
     ctrl.open_bracket(unreal.Text('FlowHMR weapon aim'), False)
-    if keep_arm:
+    if keep_arm and not grip_aim:
         assert ctrl.set_bone_track_keys(upper, upos, urot, uscl, False), 'could not write the track of ' + upper
-    if share:
+    if share or grip_aim:
         assert ctrl.set_bone_track_keys(parent, fpos, frot, fscl, False), 'could not write the track of ' + parent
     assert ctrl.set_bone_track_keys(bone, pos, rot, scl, False), 'could not write the track of ' + bone
     ctrl.close_bracket(False)
@@ -2526,6 +2675,8 @@ def weapon_aim(anim, spec, aim, key='weapon_aim', floor_specs=None):
         pose = unreal.AnimPoseExtensions.get_anim_pose_at_time(anim, length * i / max(1, keys - 1), unreal.AnimPoseEvaluationOptions())
         q = tup_q(unreal.AnimPoseExtensions.get_bone_pose(pose, bone, unreal.AnimPoseSpaces.WORLD).rotation)
         d = v_mul(axis(q), sign)
+        if grip_rows:
+            d = v_mul(q_rot(q, q_rot(tuple(grip_rows['q'][i]), q_rot(grip_q, (1.0, 0.0, 0.0)))), sign)
         errs.append(round(math.degrees(math.acos(max(-1.0, min(1.0, v_dot(d, rows[i]['want']))))), 2))
     turns_sorted = sorted(turns)
     # Kept on the hand per key: the string side's turn from the wanted one (0 where the pass took, for keys with a side).
@@ -2766,7 +2917,31 @@ def attach_weapon(actor, spec, tag='flowhmr_weapon'):
     sxyz = spec.get('scale_xyz') or (spec['scale'],) * 3
     weapon.set_actor_relative_transform(unreal.Transform(unreal.Vector(*spec['translation_cm']), rotator,
                                                          unreal.Vector(*sxyz)), False, False)
+    # The grip as hung, for the blade turned in the fist per frame (grip_track, weapon_aim grip_aim).
+    GRIP_BASE[tag] = (tuple(spec['translation_cm']), tup_q(rotator.quaternion()), tuple(sxyz))
     return weapon
+
+
+GRIP_BASE = {}
+
+
+def apply_grip(world, frame):
+    # The retarget's grip track (weapon_aim grip_aim, weapon-in-mocap.md 第十五段補充二十一): the weapon turned about the
+    # fist's centre by that key's turn, in the hand bone's frame, on top of the grip it was hung with.
+    tracks = plan.get('grip_track') or {}
+    for key_, tag_ in (('weapon_aim', 'flowhmr_weapon'), ('weapon_aim_2', 'flowhmr_weapon_2')):
+        g = tracks.get(key_)
+        if not g or tag_ not in GRIP_BASE:
+            continue
+        k = max(0, min(int(frame), len(g['q']) - 1))
+        d = tuple(g['q'][k])
+        piv = tuple(g['pivot'])
+        t0, q0, s0 = GRIP_BASE[tag_]
+        t1 = v_add(piv, q_rot(d, v_sub(t0, piv)))
+        q1 = q_mul(d, q0)
+        for a_ in unreal.GameplayStatics.get_all_actors_with_tag(world, tag_):
+            a_.set_actor_relative_transform(unreal.Transform(unreal.Vector(*t1), unreal.Quat(*q1).rotator(), unreal.Vector(*s0)),
+                                            False, False)
 
 
 def attach_drawn(actor, hero):
@@ -3047,6 +3222,7 @@ def render():
                 if diag:
                     for comp, anim in state['posed']:
                         apply_pose(comp, anim, job[1])
+                    apply_grip(state['game'], job[1])
                     # The weapon out of the hands (styles.WEAPON_DROP): hidden from that key, as the game hides it.
                     hide_from = plan.get('weapon_hide_from')
                     if hide_from is not None:
@@ -3056,6 +3232,7 @@ def render():
                     state['wait'] = 4
                     return
                 apply_pose(state['hero'], out_anim, job[1])
+                apply_grip(state['game'], job[1])
                 if state['library']:
                     apply_pose(state['library'], src_anim, job[1])
                 state['wait'] = 4 if movie else 10
