@@ -234,6 +234,10 @@ M.TWOHAND_SHOULDER_MODE={}
 -- 刀跟手，手臂照原片；命中前後 win（3）key 仍以刀為準，ramp（5）key 過渡。contact＝命中秒數（綁定的 contact）。檢查器把這些格
 -- 的武器角度只記錄（arm_priority），佔比上限 60%。伊達專用，名單外的片不變（flowhmr_ue_retarget.py weapon_aim arm_priority）。
 M.ARM_PRIORITY={Fh_DateMasamune_CriticalKY14={contact=1.1},Fh_DateMasamune_AttackKY14={contact=0.65}}
+-- The blade turned in the fist, the arm as the clip has it (B 2026-12-10, 巡檢, weapon-in-mocap.md 第十五段補充二十一之二;
+-- flowhmr_ue_retarget.py weapon_aim grip_aim): windows = the fast flips (keys of the clip, widened 2 either side in the
+-- retarget), where the roll and the fist are not chased key by key. true for none.
+M.GRIP_AIM={Fh_DateMasamune_Reel19C3S1={windows={{24,28}}},Fh_DateMasamune_Reel19C3S3={windows={{66,71}}}}
 -- 刃面錨點內插（B 2026-12-02，巡檢，第十四段補充）：遊戲 key a、b 兩格（色帶清楚）保留刃面，中間沿刀軸平行移動、繞刀軸均勻轉到 b；
 -- 刀軸不動。伊達 AttackKY14 第 12～16 格擬合的刃面一格跳 38～58°。名單外的片不變（flowhmr_ue_retarget.py roll_anchor）。
 M.ROLL_ANCHOR={Fh_DateMasamune_AttackKY14={11,17}}

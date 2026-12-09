@@ -2510,6 +2510,19 @@ def weapon_aim(anim, spec, aim, key='weapon_aim', floor_specs=None):
                     pro_ = math.degrees(math.atan2(v_dot(v_cross(ref_, th_), fa_), v_dot(ref_, th_)))
                 lim_ = PRO_STRAIGHT_ + (PRO_BENT_ - PRO_STRAIGHT_) * min(1.0, max(0.0, (bend_ - 10.0) / 30.0))
             return tot_, inp_, outp_, pro_, lim_, dh_, qh_
+        # Fast-flip windows (巡檢 2026-12-10, weapon-in-mocap.md 補充二十一之二): keys where the blade sweeps past the forearm's
+        # axis and its heading round it is ill-defined (one blade direction off a hair reads as a 260-degree turn). There
+        # the roll and the fist are not chased key by key: both run from the window's first key to its last by the short
+        # way, eased, the blade's direction left where that puts it (25 degrees allowed in the window, 10 outside). Each
+        # window widened by GRIP_WINDOW_PAD keys either side. plan grip_windows [[first, last], ...] (styles.GRIP_AIM
+        # {windows=...}); env OM_GRIP_WINDOWS "24-28,66-71" for a trial.
+        GRIP_WINDOW_PAD = 2
+        wins_ = [tuple(w_) for w_ in (plan.get('grip_windows') or [])]
+        if os.environ.get('OM_GRIP_WINDOWS'):
+            wins_ = [tuple(int(x) for x in w_.split('-')) for w_ in os.environ['OM_GRIP_WINDOWS'].split(',') if w_]
+        wins_ = [(max(0, a - GRIP_WINDOW_PAD), min(len(rows) - 1, b + GRIP_WINDOW_PAD)) for a, b in wins_]
+        in_win = lambda k: any(a < k < b for a, b in wins_)
+        grip_rows['windows'] = [list(w_) for w_ in wins_]
         STEP_ = 3
         # The roll is a straight angle, not a turn on the circle (a forearm cannot wind past its stop): the pronation is
         # the clip's own (unwrapped along the keys) plus the roll, both about the forearm.
@@ -2527,6 +2540,9 @@ def weapon_aim(anim, spec, aim, key='weapon_aim', floor_specs=None):
             def cost(k, j):
                 tot_, inp_, outp_, _, lim_ = evals_[k][j]
                 pro_ = pro0_[k] + math.degrees(cands_[j]) - centre
+                if in_win(k):
+                    # In a window: what the fist cannot take within its limits (and the wrist its 25) is the blade's error.
+                    return 2.0 * max(0.0, tot_ - IN_LIM_ - 10.0) + 20.0 * max(0.0, abs(pro_) - lim_)
                 return (tot_ + 20.0 * max(0.0, abs(inp_) - IN_LIM_) + 20.0 * max(0.0, abs(outp_) - OUT_LIM_)
                         + 20.0 * max(0.0, abs(pro_) - lim_))
             def trans(i, j):
@@ -2563,6 +2579,7 @@ def weapon_aim(anim, spec, aim, key='weapon_aim', floor_specs=None):
         if roll_on and len(phis_) > 4:
             # Smoothed over 5 keys (the 3-degree steps and the source forearm's own jitter), so the roll does not shake.
             phis_ = [sum(phis_[max(0, i - 2):i + 3]) / len(phis_[max(0, i - 2):i + 3]) for i in range(len(phis_))]
+        ease = lambda t: t * t * (3.0 - 2.0 * t)
         grip_rows['pronation_deg'] = [round(pro0_[k_] + math.degrees(phis_[k_]) - pro_centre_, 2) for k_ in range(len(rows))]
         grip_rows['pronation_limit_deg'] = [round(grip_eval(r, phis_[k_])[4], 1) for k_, r in enumerate(rows)]
         grip_rows['forearm_roll_deg'] = [round(math.degrees(x), 2) for x in phis_]
@@ -2572,6 +2589,9 @@ def weapon_aim(anim, spec, aim, key='weapon_aim', floor_specs=None):
             loc_ = q_mul(q_inv(uq_), pq_)
             return round(math.degrees(twist_swing(q_mul(loc_, q_inv(lrest_)), v_norm(q_rot(loc_, v_norm(rows[0]['lp']))))[1]), 2)
         grip_rows['elbow_twist_src_deg'] = [elbow_twist(r['uq'], r['pq']) for r in rows]
+        def palm_ang(h):
+            return math.degrees(math.asin(max(-1.0, min(1.0, v_dot(h, normal_)))))
+        dhs_ = []
         for k_, r in enumerate(rows):
             fa_ = v_norm(q_rot(r['pq'], r['lp']))
             rr_ = q_axis(fa_, phis_[k_])
@@ -2583,23 +2603,89 @@ def weapon_aim(anim, spec, aim, key='weapon_aim', floor_specs=None):
             dh_ = q_mul(q_mul(q_inv(r['q_grip']), dw_), r['q_grip'])
             if dh_[3] < 0:
                 dh_ = tuple(-c for c in dh_)
+            dhs_.append(dh_)
+        # In a window (step 2 of 補充二十一之二; the fist eased from one end to the other left the blade 89 degrees off):
+        # the fist's turn held within its limits (in the palm IN_LIM_, out of it the wrist's below), then no key's turn
+        # more than GRIP_STEP_ from the last (forward, then back), the rest left to the wrist.
+        GRIP_STEP_ = 13.0
+        def clamp_in(dh):
+            if not normal_:
+                return dh
+            h1 = q_rot(dh, haft0)
+            i0 = v_norm(v_sub(haft0, v_mul(normal_, v_dot(haft0, normal_))))
+            i1 = v_sub(h1, v_mul(normal_, v_dot(h1, normal_)))
+            if v_len(i1) < 1e-6:
+                return dh
+            a = math.degrees(math.atan2(v_dot(v_cross(i0, v_norm(i1)), normal_), v_dot(i0, v_norm(i1))))
+            if abs(a) <= IN_LIM_:
+                return dh
+            h1c = q_rot(q_axis(normal_, math.radians((IN_LIM_ if a > 0 else -IN_LIM_) - a)), h1)
+            return q_mul(q_between(h1, h1c), dh)
+        for a_, b_ in wins_:
+            for k_ in range(a_ + 1, b_):
+                dhs_[k_] = clamp_in(dhs_[k_])
+        def qang(a, b):
+            return math.degrees(2 * math.acos(min(1.0, abs(sum(x * y for x, y in zip(a, b))))))
+        def toward(a, b, lim):
+            d_ = qang(a, b)
+            return b if d_ <= lim else q_slerp(a, b, lim / d_)
+        # The window's two end keys keep their own turn (the blade on the video there); only the keys between move.
+        # Forward and back a few times: one back pass alone can undo the forward one at the window's start.
+        for a_, b_ in wins_:
+            for _ in range(4):
+                for k_ in range(a_ + 1, b_):
+                    dhs_[k_] = toward(dhs_[k_ - 1], dhs_[k_], GRIP_STEP_)
+                for k_ in range(b_ - 1, a_, -1):
+                    dhs_[k_] = toward(dhs_[k_ + 1], dhs_[k_], GRIP_STEP_)
+        for k_, r in enumerate(rows):
+            dh_ = dhs_[k_]
+            wh_ = (0.0, 0.0, 0.0, 1.0)
+            if normal_:
+                # The haft out of the palm's plane past OUT_LIM_: the excess is the wrist's (a bend of the hand), not the fist's.
+                h1_ = q_rot(dh_, haft0)
+                ex_ = palm_ang(h1_) - palm_ang(haft0)
+                if abs(ex_) > OUT_LIM_:
+                    ax_ = v_cross(h1_, normal_)
+                    if v_len(ax_) > 1e-6:
+                        cut_ = math.radians(abs(ex_) - OUT_LIM_) * (1.0 if ex_ > 0 else -1.0)
+                        h1c_ = q_rot(q_axis(ax_, cut_), h1_)
+                        if abs(palm_ang(h1c_) - palm_ang(haft0)) > abs(ex_):
+                            h1c_ = q_rot(q_axis(ax_, -cut_), h1_)
+                        wh_ = q_between(h1c_, h1_)
+                        dh_ = q_mul(q_inv(wh_), dh_)
+            qh_ = q_mul(r['q_grip'], wh_)
+            if in_win(k_):
+                # The blade still off in a window: the wrist bends it the rest of the way, up to 25 degrees all told.
+                bl0_ = v_mul(q_rot(qh_, q_rot(dh_, q_rot(grip_q, (1.0, 0.0, 0.0)))), sign)
+                off_ = math.degrees(math.acos(max(-1.0, min(1.0, v_dot(bl0_, r['want'])))))
+                used_ = math.degrees(2 * math.acos(min(1.0, abs(wh_[3]))))
+                give_ = min(off_, max(0.0, 25.0 - used_))
+                if give_ > 0.01 and off_ > 1e-3:
+                    full_ = q_between(bl0_, r['want'])
+                    part_ = q_slerp((0.0, 0.0, 0.0, 1.0), full_, give_ / off_)
+                    qh_ = q_mul(part_, qh_)
+                    wh_ = q_mul(q_inv(r['q_grip']), qh_)
+            grip_rows.setdefault('wrist_deg', []).append(round(math.degrees(2 * math.acos(min(1.0, abs(wh_[3])))), 2))
+            if dh_[3] < 0:
+                dh_ = tuple(-c for c in dh_)
             grip_rows['q'].append([round(c, 6) for c in dh_])
+            bl_ = v_mul(q_rot(qh_, q_rot(dh_, q_rot(grip_q, (1.0, 0.0, 0.0)))), sign)
+            grip_rows.setdefault('blade_err_deg', []).append(round(math.degrees(math.acos(max(-1.0, min(1.0, v_dot(bl_, r['want']))))), 2))
+            grip_rows.setdefault('in_window', []).append(bool(in_win(k_)))
             # The forearm's axis in the hand's frame (elbow to wrist): the turn's share about it is the forearm's own roll.
-            grip_rows.setdefault('forearm_hand', []).append([round(c, 6) for c in q_rot(q_inv(r['q_grip']), q_rot(r['pq_grip'], v_norm(r['lp'])))])
-            grip_rows.setdefault('want_hand', []).append([round(c, 6) for c in q_rot(q_inv(r['q_grip']), r['want'])])
+            grip_rows.setdefault('forearm_hand', []).append([round(c, 6) for c in q_rot(q_inv(qh_), q_rot(r['pq_grip'], v_norm(r['lp'])))])
+            grip_rows.setdefault('want_hand', []).append([round(c, 6) for c in q_rot(q_inv(qh_), r['want'])])
             grip_rows['deg'].append(round(math.degrees(2 * math.acos(min(1.0, abs(dh_[3])))), 2))
             if normal_:
                 # The haft's turn split on the fist: about the palm's normal (rocking in the palm, thumb side to little
                 # finger side) and out of the palm's plane (toward the fingers or the heel of the hand).
                 h1_ = q_rot(dh_, haft0)
-                def palm_ang(h):
-                    return math.degrees(math.asin(max(-1.0, min(1.0, v_dot(h, normal_)))))
                 inp0 = v_norm(v_sub(haft0, v_mul(normal_, v_dot(haft0, normal_))))
                 inp1 = v_sub(h1_, v_mul(normal_, v_dot(h1_, normal_)))
                 inp1 = v_norm(inp1) if v_len(inp1) > 1e-6 else inp0
                 grip_rows['in_palm_deg'].append(round(math.degrees(math.atan2(v_dot(v_cross(inp0, inp1), normal_), v_dot(inp0, inp1))), 2))
                 grip_rows['out_palm_deg'].append(round(palm_ang(h1_) - palm_ang(haft0), 2))
-            hand_q[k_] = r['q_grip']
+            hand_q[k_] = qh_
         st_ = [0.0] + [round(math.degrees(2 * math.acos(min(1.0, abs(sum(a * b for a, b in zip(grip_rows['q'][i], grip_rows['q'][i - 1])))))), 2)
                        for i in range(1, len(grip_rows['q']))]
         grip_rows['step_deg'] = st_
