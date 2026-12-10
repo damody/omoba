@@ -2988,3 +2988,26 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
 - 動作關卡：攻擊類已由使用者看過風格定案；其餘動作由巡檢看分格圖把關（風格對、方向不轉、刀在畫面內、沒換手、沒特效），過了就直接動補進遊戲，不逐支等使用者。
 - 驗收照舊：刀方向每 0.2 秒 ≤10°（快翻刀視窗 25°）、手臂檢查 0 處不及格、握把轉角不超限；循環動作另加頭尾接縫不跳。每個槽換之前備份舊動畫。
 - 生成上限：每個槽最多 3 次，整輪一般型態合計不超過 30 次，超過先回報。
+
+#### 補充二十三之一：一般型態全動作進遊戲（B 2026-12-11）
+
+- 槽清單（`moba_tripo_hero_visuals.lua` date_masamune；變身型態另列，這輪不動）：
+  - 一般型態：idle、idle_2、idle_3、move、hit、cast（`ability_b04_fire_blast` 同片）、attack、attack_2、attack_3、critical、critical_2、critical_3、death、`ability_b04_flame_trail_dash`、`ability_b04_tanegashima`（借雜賀 Idle，是換成槍組的入口，歸變身型態）。沒有 walk 槽：遊戲的 walk 用 move 代。
+  - 變身型態（`b04t_gun`）：gun_idle、gun_move、gun_attack／_2／_3、gun_critical／_2／_3、`gun_ability_b04_flame_trail_dash`、`gun_ability_b04_fire_blast`。
+- 攻擊 3＋爆擊 3 補齊（快斬／自由不重生；巡檢 12-11 同意 critical_3 用重斬）：
+  - attack_3 ＝ 快斬 0.0～1.7 秒（`Reel22KuaiS5`），命中 1.08、接觸 1.45。HBFF 接觸格出手線差 23°，加 `--face-turn -23` 重 bake 後過。
+  - critical_2 ＝ 自由 5.8～7.4 秒（`Reel22FreeS5`），命中 1.08、接觸 1.55，播 0～1.6。
+  - critical_3 ＝ 重斬第 1 次 3.6～5.6 秒（`Reel22ZhongS1`，大上段劈下），命中 1.15、接觸 1.52，播 0～2.0。
+  - 沒用的試切：快斬 8.1～9.5／8.6～10.0（握把相鄰格 22°／視窗內 25.8°），自由 2.0～4.07（只有一記慢劈）、0.9～2.5（視窗內 46.9°）。
+- 非攻擊槽（13 次生成，紀錄在 grok-reshoots.md）：
+  - idle ＝ 待機第 2 次的 4 秒迴圈（`R23Idle4`，原片 177～298 格；`LOOP_RANGE {110,130}`，不給範圍會挑 1 秒迴圈拉長 4 倍）。
+  - idle_2 ＝ 6 秒（`R23Idle6`，30～210 格），idle_3 ＝ 10 秒（`R23Idle10`，整支）。兩支頭尾各 30 格融入主 idle 的第 177 格姿勢（`--start-pose …R23Idle4.npz@177 --start-blend 30 --settle 30`），比照 Idle6KW2／Idle10K。
+  - move ＝ 跑第 1 次的 4 秒迴圈（`R23Run1`，34～166 格重取樣成 120 格）。原片 121～123 格右膝跳 50°，`--smooth 1.5` 後關節抖動 p95 6.9°、最大 17.2°（RunKW 8.0／14.8）；`--smooth 2.0` 反而多出 2 格腿部不符，不用。66、67 格標記落在刀鞘，刪掉內插。
+  - hit ＝ 受擊第 3 次 0.8～3.0 秒加速 1.8 倍（`R23Hit3`，1.27 秒）。`--settle 8` 會把最後幾格手拉回 idle 姿勢，抬手角差 20°，拿掉後過。
+  - death ＝ 死亡第 2 次（`R23Death2`，`--trim --hold 24`，3.2 秒），地面夾限 `WEAPON_FLOOR` 2.1～3.2 秒比照 DeathKW。
+  - cast ＝ 施法第 3 次（`R23Cast3`，`--trim --retime 1.4:0.3 --retime-key 102`，放出在 0.3 秒，比照 CastKW3；cast_start 0、cast_end 0.25 不變）。加 `--start-pose` 的話第 0 格握把 81.5°（idle 刀尖朝下，接舉過頭的刀），拿掉後過。
+  - flame_trail_dash ＝ 突進第 2 次（`R23Dash2`，`--retime 1.1:0.2 --retime-key 101 --retime-windup 1.0`，比照 DashKW2 只留出手前 0.2 秒）。保留整段衝刺的版本在原片 93 格（刀甩到背後）右前臂差 45.7°，刃面抖動 27.5，不用。
+- 迴圈片和握把曲線：add-to-game 的 `loop_close` 原本遇到浮點曲線就拒絕，主 idle、跑都是握把片，第一次匯入失敗（不寫入）。`OmCharacterRetargetCommandlet.cpp` `CloseAddedLoop` 改成：曲線只有 `OmGripQX..QW` 四條時也補一格等於第 0 格的轉角，和最後一格不同半球就取負號；其他曲線照舊拒絕。land 後 build-only，匯入的 `OM_LOOP_CLOSE` 兩支都是 120 → 121 格、4.000 秒；GripTrack 讀回的收尾格和第 0 格差 0.000°。
+- 檢查器「視角下通過＋畫面不一致」：idle 三支、cast 3 格，是檢查器自己的畫面偵測把線畫到腿或刀鞘上（左圖綠線位置不對），追蹤標記和遊戲角度差 ≤2.2°。照規則人工看並排：遊戲刀向和原片一致，判過。
+- 驗證：HBFF 全過（HeroBodyFacesFront、idle 三槽朝向 10° 內）；GripTrack 讀遊戲資產，11 支刀方向和離線差 ≤0.37°。實機錄影兩局（`target/fxgen/b23_date_normal`、`b23_date_crit`）：一般型態每個槽都播到、刀在手上。並排影片：攻擊三支放 `驗收影片\伊達政宗\2_連砍進遊戲_20261210\`，其餘放 `3_全動作作品集風_20261210\`。
+- 已知：遊戲鏡頭在待機時從背後拍，和原片側面不同角度；跑步在對局裡每段約 1 秒，看不到整個 4 秒迴圈；跑步 1 格、死亡 1 格腿部畫面長度略超門檻（手臂 0 格）。
