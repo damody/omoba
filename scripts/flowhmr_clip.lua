@@ -1602,6 +1602,16 @@ function steps.add_to_game()
           wrist_split=aim.aim_arm=='split50'or nil,
           -- The clip's own wrist limits (styles.WRIST_LIMIT, B 2026-12-01), as the retarget used them.
           wrist_bend_max_deg=aim.wrist_bend_max_deg,wrist_twist_max_deg=aim.wrist_twist_max_deg}
+        -- The blade turned in the fist (styles.GRIP_AIM, flowhmr_ue_retarget.py grip_track; B 2026-12-10, weapon-in-mocap.md
+        -- 第十五段補充二十一): the commandlet rolls the forearm and gives the hand its share as the retarget did, and writes
+        -- the weapon's turn per key into the clip (curves OmGripQX..QW), which the game puts on the held weapon.
+        local gt=(j.read(rt).grip_track or{}).weapon_aim
+        if gt then
+          assert(#gt.q==#aim.torso and #gt.forearm_roll_deg==#aim.torso and type(gt.wrist_q)=='table'and #gt.wrist_q==#aim.torso,
+            clip..': grip_track keys do not match weapon_aim (retarget it again)')
+          added[#added].weapon_aim.grip={roll_deg=gt.forearm_roll_deg,wrist_q=gt.wrist_q,q=gt.q}
+          print(('flowhmr add-to-game: %s grip track (blade turned in the fist), %d keys'):format(clip,#gt.q))
+        end
         print(('flowhmr add-to-game: %s weapon aim on %s, %d keys'):format(clip,w.bone,#aim.torso))
       end
       -- The second weapon's (styles.OFFHAND; flowhmr_ue_retarget.py weapon_aim_2): omfue's commandlet turns that hand too.

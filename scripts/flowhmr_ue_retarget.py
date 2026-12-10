@@ -2666,6 +2666,8 @@ def weapon_aim(anim, spec, aim, key='weapon_aim', floor_specs=None):
                     qh_ = q_mul(part_, qh_)
                     wh_ = q_mul(q_inv(r['q_grip']), qh_)
             grip_rows.setdefault('wrist_deg', []).append(round(math.degrees(2 * math.acos(min(1.0, abs(wh_[3])))), 2))
+            # The hand's share in its own frame (on top of the clip's hand): add-to-game's OmWeaponAim GripWrist.
+            grip_rows.setdefault('wrist_q', []).append([round(c, 7) for c in wh_])
             if dh_[3] < 0:
                 dh_ = tuple(-c for c in dh_)
             grip_rows['q'].append([round(c, 6) for c in dh_])
