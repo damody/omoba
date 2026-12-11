@@ -3011,3 +3011,28 @@ Idle 手臂縮在胸前的原因：FlowHMR 與 bake 都正常（右肘 144°，�
 - 檢查器「視角下通過＋畫面不一致」：idle 三支、cast 3 格，是檢查器自己的畫面偵測把線畫到腿或刀鞘上（左圖綠線位置不對），追蹤標記和遊戲角度差 ≤2.2°。照規則人工看並排：遊戲刀向和原片一致，判過。
 - 驗證：HBFF 全過（HeroBodyFacesFront、idle 三槽朝向 10° 內）；GripTrack 讀遊戲資產，11 支刀方向和離線差 ≤0.37°。實機錄影兩局（`target/fxgen/b23_date_normal`、`b23_date_crit`）：一般型態每個槽都播到、刀在手上。並排影片：攻擊三支放 `驗收影片\伊達政宗\2_連砍進遊戲_20261210\`，其餘放 `3_全動作作品集風_20261210\`。
 - 已知：遊戲鏡頭在待機時從背後拍，和原片側面不同角度；跑步在對局裡每段約 1 秒，看不到整個 4 秒迴圈；跑步 1 格、死亡 1 格腿部畫面長度略超門檻（手臂 0 格）。
+
+#### 補充二十三之二：變身型態（刀＋手槍）作品集風進遊戲（巡檢 2026-12-11 派工，B）
+
+- 拍法：reel22 起始圖改成右手藍黑刀、左手綠色短燧發槍（槍口洋紅），畫面只有一把刀（起始圖試 4 次，`combat15/reel24/start_try4.png`）。攻擊、爆擊各拍一支 10 秒連段再切。Grok 用 18／20 次，紀錄在 grok-reshoots.md。
+- 槽與片（`moba_tripo_hero_visuals.lua` date_masamune 變身型態）：
+  - gun_idle ＝ `R24GunIdleF`（4 秒迴圈，`LOOP_RANGE {110,130}`）；gun_move ＝ `R24GunRunF`（`--first 22`，4 秒迴圈）。
+  - gun_attack ＝ `R24GunAtkAF`（攻擊第 1 次 20～68 格刀斬，命中 0.5、接觸 0.6）；gun_attack_2 ＝ `R24GunAtkD`（第 4 次 96～134 格舉刀斜劈，0.73／0.83）；gun_attack_3 ＝ `R24GunAtkC`（第 3 次 135～186 格大上段，1.2／1.3）。
+  - Q（`gun_ability_b04_flame_trail_dash`）＝ `R24GunDashF`（`--retime 1.1:0.2 --retime-key 105 --retime-windup 1.0`）；W（`gun_ability_b04_fire_blast`）＝ `R24GunCast`（`--retime 1.4:0.4 --retime-key 126`；原本 0.3 秒時槍一格轉 34.8°，放慢到 0.4 秒後 32.8°，見下）。
+  - gun_critical／_2／_3 留舊（GunCriticalGF、GunCritical2GF、GunCritical3G6RF）。爆擊只有「前衝戳槍接砸地」湊得出乾淨段（`R24GunCritCF`，逐格全過），但它是左手槍托砸地，接觸時右手刀在身後，HBFF「出手朝前」量到 −159°（HBFF 以持刀的右手當出手手）；轉成刀朝前的話砸地會朝後，所以不換。資產沒匯入 omfue，移到 `reel24/unbound-CritCF/`。
+- 左右手互換：側拍時 FlowHMR 常把遠側那隻手舉起來，刀和槍的手在 3D 裡對調。逐支用肩膀到手腕的相對位置（上、前）判斷，對調的片把影片水平翻轉（片名加 F，比照 GunIdleG2F）。翻轉：IdleF、RunF、DashF、AtkAF、CritCF；不翻：Cast、AtkD、AtkC。標記用翻轉後的座標（x → 1280 − x）。
+- 調整（全部在 `flowhmr_styles.lua`／`flowhmr_prop_hints.json`，備份在 `reel24/*.bak-*`）：
+  - 快翻刀視窗（`GRIP_AIM.windows`，`windows.py` 從不開視窗的結果找）：AtkAF {5,18}、AtkC {12,16},{35,40}、CritCF {2,4}、DashF {4,20}、Cast {11,17},{27,30}（Cast 依 0.4 秒蓄力平移）。
+  - `ROLL_TRANSPORT`：DashF（刃面滾轉二次差 195.9 → 15.8）、AtkAF。`ROLL_ANCHOR` AtkAF {5,11}：刃面翻轉 35.7° → 29.7°（上限 30）。
+  - 手槍 `GUN_DEPTH_PALM`（8 支）：比照第十三段第 3 項，槍深度由手掌決定。RunF #l 原本俯視槍對前臂 132°，改後過。
+  - #l 槍口提示：AtkAF 原片 0～23 格槍口顏色抓不到，追蹤把槍讀反（−160° 對 +20°），遊戲槍一格轉 94°。加 `"Fh_DateMasamune_R24GunAtkAF#l"` 每格 `[1,-0.2]`（槍口朝畫面右）後不再轉圈。
+  - #l `SPIKE_DEG` IdleF 25：原片 46、47 格槍線讀成 −17°（前後 16°）。`SEAM_SMOOTH` IdleF#l 8、RunF#l 12。
+  - DashF 原片 117 格刀尖標記落在刀柄附近（標成往下），改成 115、118 格之間內插的位置。
+- 逐格檢查（主刀＋#l，`reel24/mocap/fin/`）：
+  - 主刀全部在 10° 內（快翻刀視窗 25°）：IdleF 20/20、RunF 20/20、AtkAF 9/9、AtkD 7/7、AtkC 9/9、DashF 5/6（第 6 格在視窗內 23.9°）、Cast 8/8。「視角下通過＋畫面不一致」是檢查器的畫面線畫到地板影子、腿或手槍上，人工看並排：遊戲刀向和原片一致，判過。
+  - #l：AtkD、AtkC、DashF 判過；AtkAF 18～36 格槍收在腰側、原片找不到槍線（人工看過，遊戲槍也在腰側）；Cast 第 12 格槍一格轉 32.8°（上限 30），是原片本身 2 格轉 67° 的快速舉槍，不是轉圈。
+  - 仍未過、要在實機看：IdleF #l 迴圈接縫刃面一格轉 20.8°、RunF #l 6.9°（平常 2.8°）。`ROLL_SEAM_CLOSE` 只作用在主武器，對 #l 沒效果。主刀的接縫匯入後 GripTrack 量到 0.000°。
+  - RunF 身體：10 格腿部畫面長度超門檻（褲裙蓋住膝蓋，原片 2D 腿的關節不準），手臂 0 格。
+- 驗證：land 兩次（第二次把 gun_critical_3 退回舊片）後 build-only。HBFF `reel24/hbff24b` 全過（四項 Success、idle 三槽 10° 內）；第一次 `hbff24` 就是 CritCF −159° 那一項不過。GripTrack 讀遊戲資產，7 支刀方向和離線差 ≤0.28°；快翻刀視窗內和離線一樣偏（DashF 最大 106°，0.2 秒檢查格在 25° 內）。
+- 實機錄影：`target/fxgen/b24_date_gun`（變身＋Q＋W）、`b24_date_gun_atk`（變身＋普攻與爆擊）。變身型態每個新槽都播到，刀在右手、槍在左手。錄影腳本兩個坑：(1) 變身只維持約 28 秒，`passive` 待機段等了 92 秒，Q／W 都落在變身結束後（`b24_date_gun/try1`）；拿掉待機段。(2) death 段沒有 `keeps_buffs` 會先重置英雄，變身被清掉（`b24_date_gun_atk/try1`）；加上後普攻、爆擊都是變身型態的片。並排影片放 `驗收影片\伊達政宗\4_變身型態作品集風_20261211\`（7 支，`SBS_CROP=600,180,1320,705`）。
+- 已知、要巡檢決定：變身型態的普攻每 0.36～0.45 秒就換下一招（一般型態最長播到 1.45 秒），新普攻的命中點（0.5／0.73／1.2 秒）都還沒播到就被切掉，畫面上只看得到起手。舊槍組普攻命中 0.45 秒，一樣會被切。這是遊戲的攻擊節奏，不是動作本身；要看到整招，得改綁定的起播點（跳過起手）或讓遊戲依攻速調播放速度。
