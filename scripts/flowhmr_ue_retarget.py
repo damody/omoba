@@ -2692,6 +2692,55 @@ def weapon_aim(anim, spec, aim, key='weapon_aim', floor_specs=None):
                        for i in range(1, len(grip_rows['q']))]
         grip_rows['step_deg'] = st_
         result.setdefault('grip_track', {})[key] = grip_rows
+    # A loop's hand closed at its seam for the weapons listed (plan hand_seam_close [weapon_aim / weapon_aim_2], flowhmr_clip.lua
+    # from styles.HAND_SEAM_CLOSE by <clip> or <clip>#<hand>; B 2026-12-11, 巡檢: 伊達 R24GunIdleF's pistol, which has no roll of
+    # its own (the hand's least turn onto the axis), turned 20.8 degrees at the seam, the wrist's need 12.5 at the first key
+    # and 33.4 at the last; ROLL_SEAM_CLOSE works on a measured face only; run right before the keys are written, after
+    # every later turn of the hand). The hand's whole turn from the last key to the
+    # first, past the clip's median step, spread over the last keys (smoothstep, at most ROLL_SEAM_SPREAD_DEG a key on
+    # average, at most a third of the clip); the weapon's axis follows the hand. Off for any clip not listed.
+    if key in (plan.get("hand_seam_close") or []) and len(rows) >= 8:
+        nk_ = len(rows)
+        def qd_(a, b):
+            return math.degrees(2 * math.acos(min(1.0, abs(sum(x * y for x, y in zip(a, b))))))
+        med_ = sorted(qd_(hand_q[i], hand_q[i - 1]) for i in range(1, nk_))[(nk_ - 1) // 2]
+        d_ = q_mul(hand_q[0], q_inv(hand_q[nk_ - 1]))
+        if d_[3] < 0: d_ = tuple(-x for x in d_)
+        gap_ = qd_(hand_q[0], hand_q[nk_ - 1])
+        if gap_ > med_ + 0.2:
+            m_ = min(max(8, int(math.ceil(gap_ / ROLL_SEAM_SPREAD_DEG))), max(1, nk_ // 3))
+            # Leave the median step across the seam: blend toward d_ by the share past it.
+            share_ = (gap_ - med_) / gap_
+            for i in range(m_):
+                t_ = (i + 1) / float(m_ + 1)
+                w_ = share_ * t_ * t_ * (3.0 - 2.0 * t_) * (m_ + 1) / m_ if i == m_ - 1 else share_ * t_ * t_ * (3.0 - 2.0 * t_)
+                k_ = nk_ - m_ + i
+                hand_q[k_] = q_mul(q_slerp((0.0, 0.0, 0.0, 1.0), d_, min(1.0, w_)), hand_q[k_])
+                r = rows[k_]
+                w2_ = v_norm(v_mul(axis(hand_q[k_]), sign))
+                r['want'] = w2_
+                r['torso'] = [round(v_dot(w2_, c), 5) for c in r['frame']]
+            result.setdefault('hand_seam_closed', {})[key] = {'gap_deg': round(gap_, 2), 'median_deg': round(med_, 2), 'keys': m_,
+                                                               'after_deg': round(qd_(hand_q[0], hand_q[nk_ - 1]), 2)}
+        # The forearm's twist under the hand closed the same way (R24GunIdleF: the hand met at the seam, 0.31 against a 0.52
+        # median, but the wrist's need about the forearm was 12.5 at the first key and 33.4 at the last, and with the wrist kept
+        # straight that twist is the forearm's, which the pistol follows): the body forearm turned about its own axis over the
+        # last keys so the need's twist meets at the seam. The wrist stays where it was (the turn is about the forearm's axis).
+        def nt_(k):
+            return twist_swing(q_mul(q_mul(q_inv(rows[k]['pq']), hand_q[k]), q_inv(hand_rest)), v_norm(rows[k]['lp']))[1]
+        ts_ = [nt_(k) for k in range(nk_)] if hand_rest is not None else [0.0] * nk_
+        stp_ = sorted(abs((ts_[i] - ts_[i - 1] + math.pi) % (2 * math.pi) - math.pi) for i in range(1, nk_))[(nk_ - 1) // 2]
+        dt_ = (ts_[0] - ts_[-1] + math.pi) % (2 * math.pi) - math.pi
+        if abs(dt_) > stp_ + math.radians(0.2):
+            ex_ = dt_ - math.copysign(stp_, dt_)
+            m2_ = min(max(8, int(math.ceil(math.degrees(abs(ex_)) / ROLL_SEAM_SPREAD_DEG))), max(1, nk_ // 3))
+            for i in range(m2_):
+                t_ = (i + 1) / float(m2_)
+                s_ = t_ * t_ * (3.0 - 2.0 * t_)
+                k_ = nk_ - m2_ + i
+                rows[k_]['pq'] = q_mul(rows[k_]['pq'], q_axis(v_norm(rows[k_]['lp']), -ex_ * s_))
+            result.setdefault('forearm_seam_closed', {})[key] = {'gap_deg': round(math.degrees(dt_), 2), 'median_deg': round(math.degrees(stp_), 2),
+                                                                  'keys': m2_, 'after_deg': round(math.degrees((nt_(0) - nt_(nk_ - 1) + math.pi) % (2 * math.pi) - math.pi), 2)}
     for key_, r in enumerate(rows):
         q = hand_q[key_]
         # The wrist's bend and twist this key would take with no limit, on the clip's own forearm (report only, B 2026-11-28,

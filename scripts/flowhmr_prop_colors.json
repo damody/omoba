@@ -749,6 +749,8 @@
  "Fh_DateMasamune_GunIdleG2": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
  "Fh_DateMasamune_GunIdleG2F#l": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
  "Fh_DateMasamune_R24GunIdleF#l": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_DateMasamune_R24GunCritS1#l": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_DateMasamune_R24GunCritS2#l": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
  "Fh_DateMasamune_R24GunAtkD#l": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
  "Fh_DateMasamune_R24GunRunF#l": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
  "Fh_DateMasamune_R24GunAtkAF#l": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},

@@ -1145,6 +1145,15 @@ function steps.retarget(name)
       plan.seam_smooth={weapon_aim=plan.weapon and ss_[name]and n_(ss_[name])or nil,weapon_aim_2=k2_ and ss_[k2_]and n_(ss_[k2_])or nil}
     end
   end
+  -- A loop's hand closed at its seam (styles.HAND_SEAM_CLOSE, by <clip> for the main weapon and <clip>#<hand> for the second;
+  -- flowhmr_ue_retarget.py weapon_aim hand_seam_close; B 2026-12-11, 巡檢: 伊達 R24GunIdleF's pistol 20.8 degrees at the seam).
+  do local hs_=styles_.HAND_SEAM_CLOSE or{}
+    local k2_=plan.weapon2 and(name..'#'..plan.weapon2.bone:sub(-1))or nil
+    local l_={}
+    if plan.weapon and hs_[name]then l_[#l_+1]='weapon_aim'end
+    if k2_ and hs_[k2_]then l_[#l_+1]='weapon_aim_2'end
+    if #l_>0 then plan.hand_seam_close=l_ end
+  end
   -- Clips whose edge roll reference is carried along the weapon axis by the least rotation (styles.ROLL_TRANSPORT;
   -- flowhmr_ue_retarget.py weapon_aim, B 2026-11-29, 巡檢): off for any clip not listed.
   if plan.weapon and(styles_.ROLL_TRANSPORT or{})[name]then plan.roll_transport=true end
