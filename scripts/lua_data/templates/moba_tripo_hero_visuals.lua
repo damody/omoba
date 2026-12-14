@@ -156,10 +156,12 @@ return function(ctx)
       extra={['ability_b26_blood_fury']={'Mx_Axe2_Battlecry',false},['ability_b26_charging_wave']={'Mx_Axe2_Channel',false},['ability_b26_release_wave']={'Mx_Axe2_Swing',false},['ability_b26_unstoppable']={'Mx_Axe2_Charge',false}}},
     -- 2026-11-16 方向卡（A 轉巡檢「連鞘握刀」，使用者同意 Grok 重拍）：FlowHMR 動作組取代 Mixamo 通用片（Q 的雙手施法片讓刀
     -- 橫穿過腰，看起來像連鞘握著）。普攻三種橫斬、暴擊三種燕返、W 揮刀放飛燕、R 拔刀一閃後收刀；右手單手持刀。
-    sasaki_kojiro={idle='Fh_SasakiKojiro_Idle',idle_2='Fh_SasakiKojiro_Idle6M',idle_3='Fh_SasakiKojiro_Idle10M',move='Jog_Fwd_Loop',hit='Fh_SasakiKojiro_Hit',cast='Fh_SasakiKojiro_Cast',
-      attack='Fh_SasakiKojiro_AttackM',critical='Fh_SasakiKojiro_Critical',impact=0.45,contact=0.65,critical_impact=0.9,critical_contact=1.1,critical_start=0.35,critical_end=1.75,cast_start=0.45,cast_end=0.95,
-      extra={attack_2={'Fh_SasakiKojiro_Attack2N2',false,0.45,0.65},attack_3={'Fh_SasakiKojiro_Attack3',false,0.45,0.65},critical_2={'Fh_SasakiKojiro_Critical2N',false,0.9,1.1,0.35,1.75},critical_3={'Fh_SasakiKojiro_Critical3',false,0.9,1.1,0.35,1.75},death={'Fh_SasakiKojiro_Death',false},
-        ['ability_c22_dream_mist']={'Fh_SasakiKojiro_DreamMist',false},['ability_c22_flying_swallow']={'Fh_SasakiKojiro_FlyingSwallow',false},['ability_c22_ganryu']={'Fh_SasakiKojiro_Ganryu',false},['ability_c22_swallow_nest']={'Fh_SasakiKojiro_SwallowNest',false}}},
+    -- 佐佐木雙手長刀作品集風（使用者 2026-12-14「佐佐木小次郎 改成雙手長刀」；B reel26，weapon-in-mocap 補充二十四）：全部槽換成雙手長刀原片，
+    -- 舊單手片（Idle、AttackM、Critical 等）不再綁定；move 原本借 Jog_Fwd_Loop，改用自己的 R26Run4。
+    sasaki_kojiro={idle='Fh_SasakiKojiro_R26Idle4',idle_2='Fh_SasakiKojiro_R26Idle6',idle_3='Fh_SasakiKojiro_R26Idle10',move='Fh_SasakiKojiro_R26Run4',hit='Fh_SasakiKojiro_R26Hit',cast='Fh_SasakiKojiro_R26Cast',
+      attack='Fh_SasakiKojiro_R26AtkS1',critical='Fh_SasakiKojiro_R26CritS1',impact=0.95,contact=1.05,critical_impact=1.6,critical_contact=1.717,critical_start=0,critical_end=1.933,cast_start=0,cast_end=0.3,
+      extra={attack_2={'Fh_SasakiKojiro_R26AtkS2',false,0.78,0.85},attack_3={'Fh_SasakiKojiro_R26AtkS3',false,0.35,0.417},critical_2={'Fh_SasakiKojiro_R26CritS2',false,0.75,0.817,0,1.033},critical_3={'Fh_SasakiKojiro_R26CritS3',false,1.05,1.117,0,1.533},death={'Fh_SasakiKojiro_R26Death',false},
+        ['ability_c22_dream_mist']={'Fh_SasakiKojiro_R26Mist',false},['ability_c22_flying_swallow']={'Fh_SasakiKojiro_R26Swallow',false},['ability_c22_ganryu']={'Fh_SasakiKojiro_R26Ganryu',false},['ability_c22_swallow_nest']={'Fh_SasakiKojiro_R26Nest2',false}}},
     otani_yoshitsugu={idle='Fh_OtaniYoshitsugu_IdleQA',idle_2='Fh_OtaniYoshitsugu_Idle6QA',idle_3='Fh_OtaniYoshitsugu_Idle10QA',cast='Mx_Throw_Short',cast_start=0.3,cast_end=0.6,attack='Fh_OtaniYoshitsugu_AttackQ2A',critical='Mx_Throw_Short',impact=0.6,
       extra={death={'Mx_Death_Back',false},['ability_a12_awe']={'Mx_Cast_Two',false},['ability_a12_insight_flash']={'Mx_Cast_Two',false},['ability_a12_mystic_arrow']={'Mx_Throw',false},['ability_a12_mystic_pierce']={'Mx_Battlecry',false},['ability_a12_mystic_possession']={'Mx_Channel',false}}},
     maeda_toshiie={idle='Fh_MaedaToshiie_IdleM',idle_2='Fh_MaedaToshiie_Idle6M',idle_3='Fh_MaedaToshiie_Idle10M',cast='Mx_Throw_Short',cast_start=0.3,cast_end=0.6,attack='Fh_MaedaToshiie_AttackYB',critical='Mx_Sweep',impact=0.6,contact=0.74,critical_impact=0.35,critical_contact=0.58,
@@ -262,7 +264,7 @@ return function(ctx)
   -- (GunIdleG2F side-on frames; 巡檢 2026-11-29 §2.6 calibration, B-date-weapon-calibration.md). It was 0.16 (katana2h's #l
   -- checks, 0.185 head heights, measure the tracked barrel line only, without the butt that hangs back from it).
   -- The katanas' source length is the painted blade only (the black hilt is not in the mask): their hilt stays the
-  -- motion's and the blade alone is scaled to the source's (伊達 k 0.981, 佐佐木 1.33, 淺井 1.33; make_blade7.py, 巡檢 2026-11-25; 淺井 checked on its Attack).
+  -- motion's and the blade alone is scaled to the source's (伊達 k 0.981, 佐佐木 1.33 → 2.6 on 2026-12-14 for the two-handed long sword (使用者「佐佐木小次郎 改成雙手長刀」, the whole sword about 0.8 of the body; combat15/reel26/sword), 淺井 1.33; make_blade7.py, 巡檢 2026-11-25; 淺井 checked on its Attack).
   local drawn_length={inahime=1.13,saika_magoichi=0.40,honda_tadakatsu=1.19,maeda_keiji=2.2,sanada_yukimura=1.28,
     maeda_toshiie=1.7,asai_nagamasa=0.51,date_masamune=0.45,['date_masamune:gun']=0.211,sasaki_kojiro=0.50,tokugawa_ieyasu=0.95,yamagata_masakage=0.95,
     uesugi_kenshin=0.95,murakami_yoshikiyo=1.1,okuma_tomohide=1.1,kojima_sadaoki=1.1,shimazu_yoshihiro=1.25}
