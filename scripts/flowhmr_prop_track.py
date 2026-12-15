@@ -1056,6 +1056,13 @@ for _k, _m in TIP_MARKS.items():
 # Each mark's length on the picture is how much of the blade the marker saw, not its lean: the run is taken as the clip's longest
 # mark (the blade side-on, in the picture's plane), as an unpainted blade hanging by the leg is in these clips.
 MARK_LEN = max((float(np.linalg.norm(_m[2:] - _m[:2])) for _m in TIP_MARKS.values()), default=0.0)
+# A marked blade that does point at or away from the camera (B 2026-12-16, 佐佐木 AtkU2/AtkU3: a level cut passes through the
+# view axis, its sliver on the picture read as a blade standing straight up): {clip: {"_lean": {frame: degrees}}}, degrees
+# out of the picture's plane, + away from the camera, - toward it. Only for the clips that write it; off for every other.
+MARK_LEAN = {int(k): math.radians(float(v)) for k, v in (_hints_clip.get('_lean') or {}).items()}
+assert all(k in TIP_MARKS for k in MARK_LEAN), '_lean: frames without a _marks entry'
+if MARK_LEAN:
+    print(f'flowhmr prop track: WARNING {args.name} {len(MARK_LEAN)} frames lean as marked by a person (_lean)')
 
 
 def spear_static_thin(still):
@@ -1639,6 +1646,8 @@ def track_line():
                 c = max(c, 0.75)
             if rel_full:
                 c = min(1.0, max(e_tip + e_butt, o['span']) / max(1.0, o['box_h']) / rel_full)
+            if i in MARK_LEAN:
+                c = max(0.01, math.cos(MARK_LEAN[i]))
             # The lean toward or away from the camera on a grid (2026-11-17): the length on the picture is only soft
             # evidence. A prop can show shorter than it leans (a hand or a leg hides part of it: 伊達 Move read 50
             # degrees toward the camera while the video held it level), never longer; and a small pull toward the picture
@@ -1648,6 +1657,8 @@ def track_line():
                 d_cam = side * cp * a + math.sin(phi) * b
                 d = r_cam.T @ d_cam                       # camera -> FlowHMR world
                 cost = (4.0 * (c - cp) ** 2 if cp < c else 0.8 * (cp - c) ** 2) + 0.3 * math.sin(phi) ** 2
+                if i in MARK_LEAN:
+                    cost += 40.0 * (phi - MARK_LEAN[i]) ** 2
                 if arm_s is not None:
                     # Toward or away from the camera as the forearm is, not as the shortness alone would take it.
                     cost += 4.0 * (math.sin(phi) - arm_s) ** 2

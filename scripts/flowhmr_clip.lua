@@ -1127,6 +1127,8 @@ function steps.retarget(name)
   -- A katana's hands-together left fist this many arms from the right one, by clip (styles.CLOSE_ARMS; flowhmr_ue_retarget.py
   -- close_t, else 0.3; 巡檢 2026-11-25: 淺井 idle 0.16, CastG kept 0.3).
   if plan.weapon and(styles_.CLOSE_ARMS or{})[name]then plan.two_hand_close_arms=styles_.CLOSE_ARMS[name]end
+  -- The left fist pinned right behind the right one, by clip (styles.LEFT_PIN; B 2026-12-16, 佐佐木的雙手長刀); off for any clip not listed.
+  if plan.weapon and(styles_.LEFT_PIN or{})[name]then plan.two_hand_left_pin=true end
   -- The edge-reach turn's smoothing, by clip (styles.EDGE_REACH_SMOOTH {width, passes}; flowhmr_ue_retarget.py, default {5,1}).
   if plan.weapon and(styles_.EDGE_REACH_SMOOTH or{})[name]then plan.two_hand_edge_reach_smooth=styles_.EDGE_REACH_SMOOTH[name]end
   -- A half-turn tie in the edge-reach turn unwrapped the negative way, by clip (styles.EDGE_REACH_UNWRAP_NEG).

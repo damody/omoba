@@ -1210,6 +1210,9 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
             x = min(max((off - 0.5) / 0.3, 0.0), 1.0)
             raw.append(1.0 - x * x * (3 - 2 * x))
         weights = [sum(win(raw, k, 4)) / len(win(raw, k, 4)) for k in range(len(raw))]
+        if plan.get('two_hand_left_pin'):
+            # Both fists on the hilt all the way on the video (LEFT_PIN below): no release read off the wrists.
+            weights = [1.0] * len(frames)
         aim_weights = [1.0] * len(frames)
         result['two_hand_weights'] = [round(w, 4) for w in weights]
         # The right hand keeps the measured axis everywhere (OmTwoHandGrip takes the left's weights for it otherwise).
@@ -1502,6 +1505,13 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
     # OM_TWOHAND_LEFT_BELOW=1 for any (A/B runs).
     left_below = bool(plan.get('two_hand_left_below')) or os.environ.get('OM_TWOHAND_LEFT_BELOW') == '1'
     below_flipped = 0
+    # The left fist held at one place, right behind the right one toward the butt, every key (B 2026-12-16, 佐佐木's nodachi
+    # attacks: the haft rule let the fist slide 60 units off the pommel and past the right fist onto the blade). Only the
+    # clips listed (flowhmr_styles.lua LEFT_PIN -> plan two_hand_left_pin); off for every other.
+    left_pin = bool(plan.get('two_hand_left_pin'))
+    if left_pin:
+        result['two_hand_left_pin'] = round(close_t, 3)
+        print(f'flowhmr retarget: warning: left fist pinned {close_t:.1f} behind the right one (LEFT_PIN)')
     for k, row in enumerate(frames):
         a, b = shaft_point(row, x_right), shaft_point(row, x_right - 1.0)
         unit = max(v_len(v_sub(b, a)), 1e-6)
@@ -1550,7 +1560,7 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
         if left_below and t * below_sign < 0:
             # The reach above may cross to the upper side: the fist stays under, as near as it may sit.
             t = below_sign * near
-        if close:
+        if close or left_pin:
             t = close_t
         params.append(t)
     smooth = []
