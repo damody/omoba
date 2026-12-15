@@ -1129,6 +1129,10 @@ function steps.retarget(name)
   if plan.weapon and(styles_.CLOSE_ARMS or{})[name]then plan.two_hand_close_arms=styles_.CLOSE_ARMS[name]end
   -- The left fist pinned right behind the right one, by clip (styles.LEFT_PIN; B 2026-12-16, 佐佐木的雙手長刀); off for any clip not listed.
   if plan.weapon and(styles_.LEFT_PIN or{})[name]then plan.two_hand_left_pin=true end
+  -- The left hand never lets go of the shaft, its place along it read as before (styles.LEFT_HOLD; B 2026-12-16, 本多長槍); off for any clip not listed.
+  if plan.weapon and(styles_.LEFT_HOLD or{})[name]then plan.two_hand_left_hold=true end
+  -- The weapon's tip kept above the ground, cm (styles.TWO_HAND_TIP_FLOOR; B 2026-12-16, 本多長槍); off for any clip not listed.
+  if plan.weapon and(styles_.TWO_HAND_TIP_FLOOR or{})[name]then plan.two_hand_tip_floor=styles_.TWO_HAND_TIP_FLOOR[name]end
   -- The edge-reach turn's smoothing, by clip (styles.EDGE_REACH_SMOOTH {width, passes}; flowhmr_ue_retarget.py, default {5,1}).
   if plan.weapon and(styles_.EDGE_REACH_SMOOTH or{})[name]then plan.two_hand_edge_reach_smooth=styles_.EDGE_REACH_SMOOTH[name]end
   -- A half-turn tie in the edge-reach turn unwrapped the negative way, by clip (styles.EDGE_REACH_UNWRAP_NEG).
@@ -1214,10 +1218,17 @@ function steps.retarget(name)
     assert(npz,name..': START_AIM_BLEND: the start pose '..tostring(st.pose)..' is not <npz>@<frame>')
     local idle=assert(npz:match("([^/\\]+)%.npz$"),name..': START_AIM_BLEND: no clip name in '..npz)
     local idle_report=j.read(p.join(WORK,'baked',idle..'.json'))
-    assert((idle_report.speed==nil or idle_report.speed==j.null)and(idle_report.retime==nil or idle_report.retime==j.null),name..': START_AIM_BLEND: '..idle..' is retimed, its keys are not capture frames')
+    -- An idle loop resampled to the hero's length (--loop-frames) lists its source frames over the loop: the nearest key is
+    -- taken (B 2026-12-16, 本多／佐佐木 Idle4); a clip whose idle is neither sped nor resampled reads its key as before.
+    local sped=type(idle_report.speed)=='table'and idle_report.speed.source_frames or nil
+    assert((sped or idle_report.speed==nil or idle_report.speed==j.null)and(idle_report.retime==nil or idle_report.retime==j.null),name..': START_AIM_BLEND: '..idle..' is retimed, its keys are not capture frames')
     local idle_rt=j.read(p.join(WORK,'retargeted',idle..'-'..hero..'.json'))
     local lines=assert(idle_rt.two_hand_lines_final or idle_rt.two_hand_lines,name..': START_AIM_BLEND: '..idle..' has no two-handed line')
     local key=math.tointeger(tonumber(at))-idle_report.first
+    if sped then
+      local best=math.huge
+      for i_,f_ in ipairs(sped)do local gap=math.abs(tonumber(f_)-tonumber(at));if gap<best then best=gap;key=i_-1 end end
+    end
     local line=assert(lines[key+1],name..': START_AIM_BLEND: '..idle..' has no key '..key)
     -- The idle's shoulder line heading at that key (hero_aim_yaw_deg, component space): the retarget turns the idle's line
     -- by this clip's own heading at key 0 less it, so two clips baked to different fronts still meet (長槍組 2026-11-24,

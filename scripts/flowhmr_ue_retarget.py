@@ -1210,8 +1210,9 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
             x = min(max((off - 0.5) / 0.3, 0.0), 1.0)
             raw.append(1.0 - x * x * (3 - 2 * x))
         weights = [sum(win(raw, k, 4)) / len(win(raw, k, 4)) for k in range(len(raw))]
-        if plan.get('two_hand_left_pin'):
-            # Both fists on the hilt all the way on the video (LEFT_PIN below): no release read off the wrists.
+        if plan.get('two_hand_left_pin') or plan.get('two_hand_left_hold'):
+            # Both fists on the weapon all the way on the video (LEFT_PIN below; styles.LEFT_HOLD, where the left slides
+            # along the shaft as the video's does): no release read off the wrists.
             weights = [1.0] * len(frames)
         aim_weights = [1.0] * len(frames)
         result['two_hand_weights'] = [round(w, 4) for w in weights]
@@ -1264,6 +1265,29 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
     if shoulder and shoulder_mode == 'ns50':
         result['two_hand_shoulder_mode'] = 'ns50'
     wrist_left = []
+    # The weapon's tip kept this many cm above the ground (component z 0), by clip (flowhmr_styles.lua TWO_HAND_TIP_FLOOR ->
+    # plan two_hand_tip_floor; B 2026-12-16, 本多 R27 CritA: a deep crouch put the spearhead 12 cm under the floor at the hit).
+    # The line's rise alone changes, its heading stays; off for any clip not listed.
+    if plan.get('two_hand_tip_floor') and fallback and lines:
+        floor_cm, x_tip = float(plan['two_hand_tip_floor']), weapon_mesh(spec).get_bounding_box().max.x
+        lines, raised = list(lines), {}
+        for k, row in enumerate(frames):
+            if aim_weights[k] <= 1e-3:
+                continue
+            axis0 = v_sub(shaft_point(row, x_right + 1.0), shaft_point(row, x_right))
+            off = v_sub(shaft_point(row, x_tip), row['hand_r']['p'])
+            want = was = v_norm(lines[k])
+            for _ in range(8):
+                low = row['hand_r']['p'][2] + q_rot(q_between(axis0, want), off)[2]
+                if low >= floor_cm - 0.05:
+                    break
+                z_ = min(0.9, want[2] + (floor_cm - low) / max(1.0, (x_tip - x_right) * scale))
+                flat = v_norm((want[0], want[1], 0.0))
+                want = (flat[0] * math.sqrt(1.0 - z_ * z_), flat[1] * math.sqrt(1.0 - z_ * z_), z_)
+            if want is not was:
+                lines[k] = want
+                raised[k] = round(math.degrees(math.acos(max(-1.0, min(1.0, v_dot(was, want))))), 1)
+        result['two_hand_tip_floor'] = {'cm': floor_cm, 'raised_deg': raised}
     # A spear has no measured face: its head's flat side turns with FlowHMR's wrist, which shakes (長槍 session 2026-11-18:
     # 本多 Cast 239, 真田 FirstWarrior 128 degrees of roll jerk). The side the hand would give it, filtered like a
     # katana's edge (smooth_faces), then held to.

@@ -102,14 +102,16 @@ return function(ctx)
     -- the spear held in both hands (OmTwoHandGrip) except on the walk. Three attacks and three criticals take turns
     -- (attack_2/attack_3, critical_2/critical_3); each set is retimed to one length with its strike at the same moment:
     -- attacks 1.23 s striking at 0.45 s, criticals 2.03 s striking at 0.9 s. Approved by the user 2026-11-11.
-    honda_tadakatsu={idle='Fh_HondaTadakatsu_Idle',idle_2='Fh_HondaTadakatsu_Idle6H',idle_3='Fh_HondaTadakatsu_Idle10H2',
-      move='Jog_Fwd_Loop',hit='Fh_HondaTadakatsu_Hit',cast='Fh_HondaTadakatsu_Cast',
-      attack='Fh_HondaTadakatsu_Attack',critical='Fh_HondaTadakatsu_Critical',impact=0.45,contact=0.65,critical_impact=0.9,critical_contact=1.15,critical_start=0.35,critical_end=1.75,cast_start=0.1,cast_end=0.7,
-      extra={attack_2={'Fh_HondaTadakatsu_Attack2G',false,0.45,0.65},attack_3={'Fh_HondaTadakatsu_Attack3',false,0.45,0.65},
-        critical_2={'Fh_HondaTadakatsu_Critical2R',false,0.9,1.15,0.35,1.75},critical_3={'Fh_HondaTadakatsu_Critical3G4',false,0.9,1.15,0.35,1.75},
-        death={'Fh_HondaTadakatsu_Death',false},['ability_a07_unscathed']={'Fh_HondaTadakatsu_Unscathed',false},
-        ['ability_a07_red_thunder']={'Fh_HondaTadakatsu_RedThunder',false},['ability_a07_strongest']={'Fh_HondaTadakatsu_Strongest',false},
-        ['ability_a07_rouse']={'Fh_HondaTadakatsu_Rouse',false}}},
+    -- 本多忠勝雙手長槍作品集風（B 12-16 reel27，巡檢派工；弓步突刺／斜劈／平掃，爆擊 過頂跨步重劈／躍起過頂劈／大橫掃）。命中格照佐佐木那包
+    -- 的規則：impact＝槍砍到目標那格−0.133 秒（實錄火花在出手後約 0.13 秒），contact＝impact＋0.2 秒，end＝砍到那格＋0.1 秒後接待機。
+    honda_tadakatsu={idle='Fh_HondaTadakatsu_R27Idle4',idle_2='Fh_HondaTadakatsu_R27Idle6',idle_3='Fh_HondaTadakatsu_R27Idle10',
+      move='Fh_HondaTadakatsu_R27Run4',hit='Fh_HondaTadakatsu_R27Hit',cast='Fh_HondaTadakatsu_R27CastA',
+      attack='Fh_HondaTadakatsu_R27AtkA',critical='Fh_HondaTadakatsu_R27CritA',impact=0.433,contact=0.633,attack_start=0.033,attack_end=0.667,critical_impact=0.6,critical_contact=0.8,critical_start=0,critical_end=0.833,cast_start=0,cast_end=0.7,
+      extra={attack_2={'Fh_HondaTadakatsu_R27AtkB',false,0.4,0.6,0,0.633},attack_3={'Fh_HondaTadakatsu_R27AtkC',false,0.433,0.633,0.033,0.667},
+        critical_2={'Fh_HondaTadakatsu_R27CritB',false,0.6,0.8,0,0.833},critical_3={'Fh_HondaTadakatsu_R27CritC',false,0.5,0.7,0,0.733},
+        death={'Fh_HondaTadakatsu_R27Death2',false,1.8},['ability_a07_unscathed']={'Fh_HondaTadakatsu_R27UnscA',false},
+        ['ability_a07_red_thunder']={'Fh_HondaTadakatsu_R27RedA',false},['ability_a07_strongest']={'Fh_HondaTadakatsu_R27StrongA',false},
+        ['ability_a07_rouse']={'Fh_HondaTadakatsu_R27RouseA',false}}},
     sanada_yukimura={idle='Fh_SanadaYukimura_Idle',idle_2='Fh_SanadaYukimura_Idle6Y',idle_3='Fh_SanadaYukimura_Idle10Y',move='Jog_Fwd_Loop',hit='Fh_SanadaYukimura_Hit',cast='Fh_SanadaYukimura_CastG',
       attack='Fh_SanadaYukimura_Attack',critical='Fh_SanadaYukimura_Critical3',impact=0.45,contact=0.65,critical_impact=0.9,critical_contact=1.1,critical_start=0.35,critical_end=1.75,cast_start=0.23,cast_end=0.6,
       extra={attack_2={'Fh_SanadaYukimura_Attack2',false,0.45,0.65},attack_3={'Fh_SanadaYukimura_Attack3',false,0.45,0.65},critical_2={'Fh_SanadaYukimura_Critical2Y',false,0.9,1.1,0.35,1.75},critical_3={'Fh_SanadaYukimura_Critical3G2',false,0.9,1.1,0.35,1.75},death={'Fh_SanadaYukimura_Death',false},['ability_b06_brave_warriors']={'Fh_SanadaYukimura_BraveWarriors',false},['ability_b06_flame_fangs']={'Fh_SanadaYukimura_FlameFangs',false},['ability_b06_first_warrior']={'Fh_SanadaYukimura_FirstWarrior',false}}},
