@@ -158,9 +158,10 @@ return function(ctx)
     -- 橫穿過腰，看起來像連鞘握著）。普攻三種橫斬、暴擊三種燕返、W 揮刀放飛燕、R 拔刀一閃後收刀；右手單手持刀。
     -- 佐佐木雙手長刀作品集風（使用者 2026-12-14「佐佐木小次郎 改成雙手長刀」；B reel26，weapon-in-mocap 補充二十四）：全部槽換成雙手長刀原片，
     -- 舊單手片（Idle、AttackM、Critical 等）不再綁定；move 原本借 Jog_Fwd_Loop，改用自己的 R26Run4。
+    -- 起播點（B 12-15，巡檢「連續攻擊 10 下實錄」）：前搖 0.333 秒內播到命中，起點 0 時普攻 1／2 以 2.2～2.6 倍、爆擊 1／2／3 以 2.1～4.5 倍快轉；起點設在命中前 0.30 秒（攻擊 3 命中 0.35 不動）。
     sasaki_kojiro={idle='Fh_SasakiKojiro_R26Idle4',idle_2='Fh_SasakiKojiro_R26Idle6',idle_3='Fh_SasakiKojiro_R26Idle10',move='Fh_SasakiKojiro_R26Run4',hit='Fh_SasakiKojiro_R26Hit',cast='Fh_SasakiKojiro_R26Cast',
-      attack='Fh_SasakiKojiro_R26AtkS1',critical='Fh_SasakiKojiro_R26CritS1',impact=0.95,contact=1.05,critical_impact=1.6,critical_contact=1.717,critical_start=0,critical_end=1.933,cast_start=0,cast_end=0.3,
-      extra={attack_2={'Fh_SasakiKojiro_R26AtkS2',false,0.78,0.85},attack_3={'Fh_SasakiKojiro_R26AtkS3',false,0.35,0.417},critical_2={'Fh_SasakiKojiro_R26CritS2',false,0.75,0.817,0,1.033},critical_3={'Fh_SasakiKojiro_R26CritS3',false,1.05,1.117,0,1.533},death={'Fh_SasakiKojiro_R26Death',false},
+      attack='Fh_SasakiKojiro_R26AtkS1',critical='Fh_SasakiKojiro_R26CritS1',impact=0.95,contact=1.05,attack_start=0.65,critical_impact=1.6,critical_contact=1.717,critical_start=1.3,critical_end=1.933,cast_start=0,cast_end=0.3,
+      extra={attack_2={'Fh_SasakiKojiro_R26AtkS2',false,0.78,0.85,0.48},attack_3={'Fh_SasakiKojiro_R26AtkS3',false,0.35,0.417},critical_2={'Fh_SasakiKojiro_R26CritS2',false,0.75,0.817,0.45,1.033},critical_3={'Fh_SasakiKojiro_R26CritS3',false,1.05,1.117,0.75,1.533},death={'Fh_SasakiKojiro_R26Death',false},
         ['ability_c22_dream_mist']={'Fh_SasakiKojiro_R26Mist',false},['ability_c22_flying_swallow']={'Fh_SasakiKojiro_R26Swallow',false},['ability_c22_ganryu']={'Fh_SasakiKojiro_R26Ganryu',false},['ability_c22_swallow_nest']={'Fh_SasakiKojiro_R26Nest2',false}}},
     otani_yoshitsugu={idle='Fh_OtaniYoshitsugu_IdleQA',idle_2='Fh_OtaniYoshitsugu_Idle6QA',idle_3='Fh_OtaniYoshitsugu_Idle10QA',cast='Mx_Throw_Short',cast_start=0.3,cast_end=0.6,attack='Fh_OtaniYoshitsugu_AttackQ2A',critical='Mx_Throw_Short',impact=0.6,
       extra={death={'Mx_Death_Back',false},['ability_a12_awe']={'Mx_Cast_Two',false},['ability_a12_insight_flash']={'Mx_Cast_Two',false},['ability_a12_mystic_arrow']={'Mx_Throw',false},['ability_a12_mystic_pierce']={'Mx_Battlecry',false},['ability_a12_mystic_possession']={'Mx_Channel',false}}},
