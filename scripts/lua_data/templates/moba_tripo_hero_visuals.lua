@@ -71,15 +71,18 @@ return function(ctx)
       move_stop_blend_seconds=0.25},
     -- 2026-11-15 特效驗收：attack_2、critical_2、critical_3 在開槍前後轉身、槍朝後方，不再輪流（伊達的持槍組同樣拿掉）；
     -- R 三段的舉槍吶喊槍朝後，改播持槍待機；狙擊模式的待機是跪姿瞄準循環（aim_idle），兩槍之間不再站起來。
-    saika_magoichi={idle='Fh_SaikaMagoichi_Idle',idle_2='Fh_SaikaMagoichi_Idle',idle_3='Fh_SaikaMagoichi_Idle10S3',move='Jog_Fwd_Loop',hit='Fh_SaikaMagoichi_Hit',cast='Fh_SaikaMagoichi_Cast',
-      attack='Fh_SaikaMagoichi_Attack',critical='Fh_SaikaMagoichi_Critical',impact=0.45,contact=0.65,critical_impact=0.9,critical_contact=1.1,critical_start=0.35,critical_end=1.75,cast_start=0.48,cast_end=0.78,
-      -- attack_2: 即夢重拍 Attack2J 改正式片名（火槍 session 2026-11-21，巡檢核准），和 attack／attack_3 同時間點。
-      extra={attack_2={'Fh_SaikaMagoichi_Attack2',false,0.45,0.65},attack_3={'Fh_SaikaMagoichi_Attack3',false,0.45,0.65},critical_2={'Fh_SaikaMagoichi_Critical2',false,0.9,1.1,0.35,1.75},critical_3={'Fh_SaikaMagoichi_Critical3',false,0.9,1.1,0.35,1.75},death={'Fh_SaikaMagoichi_Death',false,0.9},['ability_b01_sniper_mode']={'Fh_SaikaMagoichi_SniperMode',false},['ability_b01_saika_corps']={'Fh_SaikaMagoichi_SaikaCorps',false},['ability_b01_three_stage']={'Fh_SaikaMagoichi_StageVolley',false,nil,nil,0,0.85},sniper={'Pistol_Aim_Neutral',true},sniper_move={'Walk_Loop',true},
-        -- 狙擊模式 (b01w_sniper, 2026-11-13 巡檢): kneeling long shots; his idle and run stay.
-        aim_idle={'Fh_SaikaMagoichi_AimIdle',true},aim_attack={'Fh_SaikaMagoichi_AimAttack',false,0.45,0.65},aim_critical={'Fh_SaikaMagoichi_AimCritical',false,0.9,1.1,0.35,1.75},
-        -- R 三段 (b01t_stage, 2026-11-16 巡檢 r9：射擊落在槍直立朝天時): the rifle stays level the whole status; the cast's
-        -- volley kicks under each of its three flares (0.07 / 0.25 / 0.43 s), an attack fires level at 0.45 s; a critical takes its attack.
-        stage_idle={'Fh_SaikaMagoichi_StageIdle',true},stage_attack={'Fh_SaikaMagoichi_StageAttack',false,0.45,0.65}},
+    -- 雜賀孫市火槍作品集風（B 12-16 reel28，巡檢派工；普攻 站射／跨步射／蹲射，爆擊 深弓步震退／後跳劈腿／躍起空中射，狙擊 跪射，三段 站姿瞄準）。
+    -- 遠程出手規則：impact＝槍口水平指向目標、下一格開始後座的那格（實錄子彈在切換後 0.30～0.34 秒出現＝前搖結束），contact＝impact＋0.2 秒
+    -- 讓後座以 1 倍速播，end 留到後座演完（impact＋約 0.55 秒）。
+    saika_magoichi={idle='Fh_SaikaMagoichi_R28Idle4',idle_2='Fh_SaikaMagoichi_R28Idle6',idle_3='Fh_SaikaMagoichi_R28Idle10',move='Fh_SaikaMagoichi_R28Run4',hit='Fh_SaikaMagoichi_R28Hit',cast='Fh_SaikaMagoichi_R28CastA',
+      attack='Fh_SaikaMagoichi_R28AtkA',critical='Fh_SaikaMagoichi_R28CritA',impact=0.4,contact=0.6,attack_start=0,attack_end=0.95,critical_impact=0.5,critical_contact=0.7,critical_start=0,critical_end=1.05,cast_start=0,cast_end=0.5,
+      extra={attack_2={'Fh_SaikaMagoichi_R28AtkB',false,0.367,0.567,0,0.933},attack_3={'Fh_SaikaMagoichi_R28AtkC',false,0.367,0.567,0,0.933},
+        critical_2={'Fh_SaikaMagoichi_R28CritB',false,0.4,0.6,0,1.0},critical_3={'Fh_SaikaMagoichi_R28CritC',false,0.35,0.55,0,0.967},
+        death={'Fh_SaikaMagoichi_R28Death',false,4.5},['ability_b01_sniper_mode']={'Fh_SaikaMagoichi_R28SnipA',false},['ability_b01_saika_corps']={'Fh_SaikaMagoichi_R28CorpsA',false},
+        ['ability_b01_three_stage']={'Fh_SaikaMagoichi_R28Volley',false,nil,nil,0,0.9},sniper={'Pistol_Aim_Neutral',true},sniper_move={'Walk_Loop',true},
+        aim_idle={'Fh_SaikaMagoichi_R28AimIdle',true},aim_attack={'Fh_SaikaMagoichi_R28AimAtk',false,0.333,0.533,0,0.9},aim_critical={'Fh_SaikaMagoichi_R28AimCrit',false,0.367,0.567,0,0.933},
+        -- 三段期間槍一直平舉；施法的三發後座對特效的 0.07／0.25／0.43 秒；爆擊沿用這組的普攻。
+        stage_idle={'Fh_SaikaMagoichi_R28StIdle',true},stage_attack={'Fh_SaikaMagoichi_R28StAtk',false,0.333,0.533,0,0.9}},
       state_slots={sniper_mode='sniper',sniper_walk='sniper_move',b01w_sniper='aim_idle',b01t_stage='stage_idle'}},
     kashin_koji={idle='Fh_KashinKoji_IdleG',idle_2='Fh_KashinKoji_Idle6G',idle_3='Fh_KashinKoji_Idle10G',move='Jog_Fwd_Loop',hit='Fh_KashinKoji_Hit',cast='Fh_KashinKoji_CastG',
       attack='Fh_KashinKoji_AttackG',critical='Fh_KashinKoji_CriticalG',impact=0.45,contact=0.65,critical_impact=0.9,critical_contact=1.1,critical_start=0.35,critical_end=1.75,cast_start=0,cast_end=0.58,

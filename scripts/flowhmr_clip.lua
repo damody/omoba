@@ -1131,6 +1131,8 @@ function steps.retarget(name)
   if plan.weapon and(styles_.LEFT_PIN or{})[name]then plan.two_hand_left_pin=true end
   -- The left hand never lets go of the shaft, its place along it read as before (styles.LEFT_HOLD; B 2026-12-16, 本多長槍); off for any clip not listed.
   if plan.weapon and(styles_.LEFT_HOLD or{})[name]then plan.two_hand_left_hold=true end
+  -- The left hand kept on one stretch of the shaft in front of the right one, {nearest,farthest} (styles.LEFT_RANGE; B 2026-12-16, 雜賀火槍); off for any clip not listed.
+  if plan.weapon and(styles_.LEFT_RANGE or{})[name]then plan.two_hand_left_range=styles_.LEFT_RANGE[name]end
   -- The weapon's tip kept above the ground, cm (styles.TWO_HAND_TIP_FLOOR; B 2026-12-16, 本多長槍); off for any clip not listed.
   if plan.weapon and(styles_.TWO_HAND_TIP_FLOOR or{})[name]then plan.two_hand_tip_floor=styles_.TWO_HAND_TIP_FLOOR[name]end
   -- The edge-reach turn's smoothing, by clip (styles.EDGE_REACH_SMOOTH {width, passes}; flowhmr_ue_retarget.py, default {5,1}).

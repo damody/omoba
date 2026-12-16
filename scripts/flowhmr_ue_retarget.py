@@ -1591,6 +1591,14 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
     for k in range(len(params)):
         window = win(params, k, 6)
         smooth.append(sum(window) / len(window))
+    # The left fist kept on one stretch of the shaft in front of the right one, by clip (flowhmr_styles.lua LEFT_RANGE ->
+    # plan two_hand_left_range [nearest, farthest]): the video's arm puts it wherever it reaches, on a short gun out over the
+    # muzzle or back past the trigger hand (雜賀 R28, B 2026-12-16).
+    left_range = plan.get('two_hand_left_range')
+    if left_range:
+        hold_range = lambda t_: -min(max(-t_, float(left_range[0])), float(left_range[1]))
+        result['two_hand_left_range_moved'] = sum(1 for t_ in smooth if abs(hold_range(t_) - t_) > 1e-6)
+        smooth = [hold_range(t_) for t_ in smooth]
     misses = 0
     out = {b: ([], [], []) for b in ('upperarm_l', 'lowerarm_l', 'hand_l', 'hand_r') + (('lowerarm_r',) if share or raise_cm else ()) +
            (('upperarm_r',) if raise_cm or shoulder else ())}
@@ -1662,6 +1670,8 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
             fixed.append(nt)
         smooth = [sum(win(fixed, k, 2)) / len(win(fixed, k, 2)) for k in range(len(fixed))]
         result['two_hand_wrist_reach_moved'] = sum(1 for a_, b_ in zip(fixed, params) if abs(a_ - b_) > 1e-6)
+        if left_range:
+            smooth = [hold_range(t_) for t_ in smooth]
     left_world = []
     for k, (row, t) in enumerate(zip(frames, smooth)):
         target = shaft_point(row, x_right - t)
