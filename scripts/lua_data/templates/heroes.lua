@@ -358,7 +358,7 @@ return function(ctx)
     if base then hero.title=hero.title or base.title;hero.background=hero.background or base.background end
   end
   for _,hero in ipairs(heroes)do
-    local profile=tripo_visuals.profile(hero.variant_of or hero.id,hero.ue and hero.ue.native_visual)
+    local profile=tripo_visuals.profile(hero.variant_of or hero.id,hero.ue and hero.ue.native_visual,hero.variant_of~=nil)
     local base=profile and hero.variant_of and by_id[hero.variant_of]
     for i,ability in ipairs(base and hero.abilities or{})do
       local clip=base.abilities[i] and profile.animation_assets['ability_'..base.abilities[i]]

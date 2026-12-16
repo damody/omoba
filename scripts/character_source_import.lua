@@ -12,6 +12,9 @@ M.sets={
  -- existing one without it, so a new hero needs no extra step and an old one is pointed at OmCueVfx -tripo-specular.
  tripo_v1={source_dir='omfue/SourceArt/Characters/TripoV1',destination='/Game/Omoba/Characters/TripoV1',
   registry='omfue/Content/Omoba/Characters/TripoV1/source-registry.json',materials=true,tripo_schema='omoba.tripo-character-source.v1'},
+ -- Generated mounts on our own rig, with their clips in the one FBX (使用者 2026-12-17 騎馬伊達).
+ mounts_v1={source_dir='omfue/SourceArt/Characters/MountsV1',destination='/Game/Omoba/Characters/MountsV1',
+  registry='omfue/Content/Omoba/Characters/MountsV1/source-registry.json',materials=true,tripo_schema='omoba.mount-source.v1',animated=true},
  -- Generated unrigged world models (towers, keeps): one StaticMesh per directory, no skeleton.
  tripo_static_v1={source_dir='omfue/SourceArt/Structures/TripoStaticV1',destination='/Game/Omoba/Structures/TripoStaticV1',
   registry='omfue/Content/Omoba/Structures/TripoStaticV1/source-registry.json',materials=true,tripo_schema='omoba.tripo-static-source.v1',static=true},
@@ -45,7 +48,7 @@ local function validate_tripo(root,set,project_dir,set_id)
   local file=p.join(base,id,'manifest.json');local raw=assert(p.read(file,true));assert(#raw<=128*1024,'bounded tripo manifest required')
   local m=j.decode(raw);assert(m.schema==set.tripo_schema and m.id==id,'tripo manifest identity differs')
   assert(m.source==set.source_dir..'/'..id..'/'..id..'.fbx','tripo FBX escaped its hero directory')
-  assert(sha(m.sha256)and(set.static and m.bones==0 or not set.static and integer(m.bones,1,256))and m.animations==0,'tripo rig facts required')
+  assert(sha(m.sha256)and(set.static and m.bones==0 or not set.static and integer(m.bones,1,256))and(set.animated and integer(m.animations,1,128)or not set.animated and m.animations==0),'tripo rig facts required')
   assert(m.import_scale==nil or(type(m.import_scale)=='number'and m.import_scale>=0.001 and m.import_scale<=1000),'invalid import_scale')
   local v=m.provenance;assert(type(v)=='table'and v.service=='tripo3d.ai'and type(v.task_id)=='string'and v.task_id~=''
    and type(v.model_version)=='string'and type(v.options)=='table'and integer(v.credits_spent,0,100000),'tripo provenance required')
@@ -62,7 +65,7 @@ local function validate_tripo(root,set,project_dir,set_id)
   end
   local expected=p.join(root,m.source);fbx_bytes(expected);assert(h.sha256(expected)==m.sha256,'FBX SHA256 differs')
   local source=project_dir and p.join(project_dir,set.source_dir:sub(#'omfue/'+1),id,id..'.fbx')or p.absolute(expected,root)
-  assets[#assets+1]={id=id,source=source,sha256=m.sha256,bones=m.bones,animations=0,import_scale=m.import_scale,provenance=v,retarget=m.retarget}
+  assets[#assets+1]={id=id,source=source,sha256=m.sha256,bones=m.bones,animations=m.animations,import_scale=m.import_scale,provenance=v,retarget=m.retarget}
   manifests[id]=h.sha256(file)
  end
  return {schema=M.schema,coordinate_policy=M.coordinate_policy,source_set=set_id,assets=assets,manifests=manifests}

@@ -109,9 +109,16 @@ return function(ctx)
     -- 的規則：impact＝槍砍到目標那格−0.133 秒（實錄火花在出手後約 0.13 秒），contact＝impact＋0.2 秒，end＝砍到那格＋0.1 秒後接待機。
     honda_tadakatsu={idle='Fh_HondaTadakatsu_R27Idle4',idle_2='Fh_HondaTadakatsu_R27Idle6',idle_3='Fh_HondaTadakatsu_R27Idle10',
       move='Fh_HondaTadakatsu_R27Run4',hit='Fh_HondaTadakatsu_R27Hit',cast='Fh_HondaTadakatsu_R27CastA',
-      attack='Fh_HondaTadakatsu_R27AtkAL',critical='Fh_HondaTadakatsu_R27CritAL',impact=0.433,contact=0.633,attack_start=0.033,attack_end=0.933,critical_impact=0.6,critical_contact=0.8,critical_start=0,critical_end=1.067,cast_start=0,cast_end=0.7,
-      extra={attack_2={'Fh_HondaTadakatsu_R27AtkBL',false,0.4,0.6,0,0.867},attack_3={'Fh_HondaTadakatsu_R27AtkCL',false,0.433,0.633,0.033,0.9},
-        critical_2={'Fh_HondaTadakatsu_R27CritBL',false,0.6,0.8,0,1.067},critical_3={'Fh_HondaTadakatsu_R27CritCL',false,0.5,0.7,0,0.967},
+      attack='Fh_HondaTadakatsu_R27AtkAL',critical='Fh_HondaTadakatsu_R27CritAL',impact=0.433,contact=0.633,attack_start=0,attack_end=1.067,critical_impact=0.6,critical_contact=0.8,critical_start=0,critical_end=1.233,cast_start=0,cast_end=0.7,
+      -- 踏步（巡檢 12-17）：原地打，前踏由遊戲依目標距離算，落地的腳固定在地上（UOmHeroMeshComponent::SetLunge 的 19 個鍵）。
+      attack_lunge={132,85,9,-1.2,-17.4,0.4,17.2,-26.6,-10.8,22.4,11.1,0.03,0.28,0.23,0.5,0.823,1.023,0.663,0.853},
+      critical_lunge={127,85,9,-1.2,-17.4,0.4,17.2,-29.6,-7.2,17.3,4,0.06,0.37,0.32,0.66,0.99,1.19,0.83,1.02},
+      extra={
+        attack_2={'Fh_HondaTadakatsu_R27AtkBL',false,0.4,0.6,0,1,lunge={98,85,9,-1.2,-17.4,0.4,17.2,18,-7,-23.5,14.3,0.22,0.47,0.02,0.27,0.63,0.82,0.79,0.99}},
+        attack_3={'Fh_HondaTadakatsu_R27AtkCL',false,0.433,0.633,0,1.067,lunge={127,85,9,-1.2,-17.4,0.4,17.2,-22.2,-13.9,11.1,9.8,0.03,0.28,0.23,0.5,0.823,1.023,0.663,0.853}},
+        
+        critical_2={'Fh_HondaTadakatsu_R27CritBL',false,0.6,0.8,0,1.233,lunge={109,85,9,-1.2,-17.4,0.4,17.2,-20.4,-5,16.1,3,0.17,0.51,0.21,0.56,0.99,1.19,0.83,1.02}},
+        critical_3={'Fh_HondaTadakatsu_R27CritCL',false,0.5,0.7,0,1.133,lunge={120,85,9,-1.2,-17.4,0.4,17.2,25.9,-6.3,-28.7,3,0.26,0.6,0.04,0.31,0.73,0.92,0.89,1.09}},
         death={'Fh_HondaTadakatsu_R27Death2',false,1.8},['ability_a07_unscathed']={'Fh_HondaTadakatsu_R27UnscA',false},
         ['ability_a07_red_thunder']={'Fh_HondaTadakatsu_R27RedA',false},['ability_a07_strongest']={'Fh_HondaTadakatsu_R27StrongA',false},
         ['ability_a07_rouse']={'Fh_HondaTadakatsu_R27RouseA',false}}},
@@ -224,7 +231,9 @@ return function(ctx)
         clips={'Fh_DateMasamune_CriticalKY','Fh_DateMasamune_Critical3KY2','Fh_DateMasamune_AttackKY','Fh_DateMasamune_Attack3KY','Fh_DateMasamune_IdleKY','Fh_DateMasamune_Idle6KY','Fh_DateMasamune_DashKY','Fh_DateMasamune_DeathKY','Fh_DateMasamune_Critical3KY','Fh_DateMasamune_AttackKY14','Fh_DateMasamune_CriticalKY14'}}},
       -- 使用者 2026-11-23「要一手拿槍一手拿刀，平時用刀砍人，開大時用槍攻擊人」: the gun (a one-handed flintlock, the
       -- grip of 濃姬's) is held in the left hand all the time (weapon_l); 種子島's gun clips fire it.
-      sets={gun={mesh='weapon_flintlock',hand='hand_l',length=0.32,grip=-0.32,center_z=20,along='fingers',offhand=true}}},
+      sets={gun={mesh='weapon_flintlock',hand='hand_l',length=0.32,grip=-0.32,center_z=20,along='fingers',offhand=true},
+        -- 騎馬時開大：背上的長火槍，跟雜賀同一支模型與握法，沿槍身再長一點。
+        mgun={mesh='weapon_matchlock',hand='hand_r',length=0.44,grip=-0.09,center_z=13.3,along='fingers',mounted='gun'}}},
     asai_nagamasa={mesh='weapon_katana',hand='hand_r',length=0.42,grip=-0.27,center_z=6.0,roll=180},
     murakami_yoshikiyo={mesh='weapon_war_axe',hand='hand_r',length=0.47,grip=-0.2,center_z=20.4,material={slot='tripo_mat_a262ff90',variant='bright'}},
     honda_tadakatsu={mesh='weapon_tonbokiri',hand='hand_r',length=1.09,grip=-0.09,center_z=3.3,material={slot='tripo_mat_c3c8b4ec',variant='bright'}},
@@ -274,7 +283,7 @@ return function(ctx)
   -- The katanas' source length is the painted blade only (the black hilt is not in the mask): their hilt stays the
   -- motion's and the blade alone is scaled to the source's (伊達 k 0.981, 佐佐木 1.33 → 2.6 on 2026-12-14 for the two-handed long sword (使用者「佐佐木小次郎 改成雙手長刀」, the whole sword about 0.8 of the body; combat15/reel26/sword), 淺井 1.33; make_blade7.py, 巡檢 2026-11-25; 淺井 checked on its Attack).
   local drawn_length={inahime=1.13,saika_magoichi=0.40,honda_tadakatsu=1.19,maeda_keiji=2.2,sanada_yukimura=1.28,
-    maeda_toshiie=1.7,asai_nagamasa=0.51,date_masamune=0.45,['date_masamune:gun']=0.211,sasaki_kojiro=0.50,tokugawa_ieyasu=0.95,yamagata_masakage=0.95,
+    maeda_toshiie=1.7,asai_nagamasa=0.51,date_masamune=0.45,['date_masamune:gun']=0.211,['date_masamune:mgun']=0.55,sasaki_kojiro=0.50,tokugawa_ieyasu=0.95,yamagata_masakage=0.95,
     uesugi_kenshin=0.95,murakami_yoshikiyo=1.1,okuma_tomohide=1.1,kojima_sadaoki=1.1,shimazu_yoshihiro=1.25}
   -- An axe keeps its head (巡檢 2026-11-23): its head is in the section, and only its X lengthened would flatten it into a
   -- halberd. Its drawn mesh is weapon_axe_<hero> (target/flowhmr/land/axe-mesh/make_axe.py: the haft's plain part
@@ -476,9 +485,49 @@ return function(ctx)
   -- by each unit's disclosed relation to the local player.
   -- Enabled together with the codegen/runtime support for animated relation materials.
   local team_colored={minion_ashigaru=true,minion_archer=true,minion_siege=true}
+  -- 騎馬（使用者 2026-12-17：「伊達平時騎馬，並單手拿武士刀砍人，背後背著長火槍，開大時 武士刀插到腰間，直接從背後拿出長火槍開始開槍，
+  -- 像騎馬火槍兵的感覺」；人、馬、武器分開）。刪掉這一筆就回到步行的伊達，步行的片、綁定、武器列都沒動。變體英雄（date_masamune_old）不騎馬。
+  -- 騎手的片自帶馬鞍高度與起伏（bake --seat-height），馬的片跟騎手的片同長、同步播放（AOmAnimatedUnitActor NativeMount*）。
+  -- 雛形（第 8 節 8.5 第 1 步）：待機、跑、一招斬擊、一發射擊、開大與到期的換武器；Q／W／E、爆擊先共用這一招，死亡暫用步行的倒地（馬隱藏）。
+  local R='Fh_DateRider_'
+  local mounted={date_masamune={
+    definition={idle=R..'Idle',idle_2=R..'Idle',idle_3=R..'Idle',move=R..'Run',hit=R..'Idle',cast=R..'SlashA',cast_start=0,cast_end=0.5,
+      attack=R..'SlashA',critical=R..'SlashA',impact=0.233,contact=0.433,attack_start=0,attack_end=1.133,critical_start=0,critical_end=1.133,
+      extra={hit={R..'Idle',false,nil,nil,0,0.3},recall={R..'Idle',true},respawn={R..'Idle',false,nil,nil,0,0.5},emote={R..'Idle',true},
+        death={'Fh_DateMasamune_R23Death2',false,3.2},
+        -- 收刀入鞘 → 摸背拿槍甩到瞄準；到期反過來。weapon_look＝這支片手上的武器，weapon_from／weapon_to＝在手上的時段。
+        ability_b04_tanegashima={R..'Stow',false,weapon_look='weapon',weapon_to=0.433,next_slot='gun_draw'},
+        gun_draw={R..'Draw',false,weapon_look='gun_weapon',weapon_from=0.167},
+        weapon_exit={R..'Back',false,weapon_look='gun_weapon',weapon_to=0.433,next_slot='unsheathe'},
+        unsheathe={R..'Unsheathe',false,weapon_look='weapon',weapon_from=0.033},
+        gun_idle={R..'GunIdle',true},gun_move={R..'GunRun',true},gun_attack={R..'GunShot',false,0.333,0.533,0,0.867}},
+      ability=R..'SlashA',gun_ability=R..'GunShot',state_slots={b04t_gun='gun_idle'},
+      slot_set_blend_seconds=0.12,move_stride_presample=true,forced_motion_mesh_follow=true,move_stop_catch_up=true,move_rate_from_mesh=true,
+      engine_loop=true,corner_turn_no_ease=true},
+    mount={asset='date_masamune_horse',height_ratio=0.82,forward_ratio=0.02,lift_ratio=0.19,yaw_deg=-90,stride_ratio=2.13,
+      clips={idle='horse_idle',idle_2='horse_idle',idle_3='horse_idle',move='horse_run',hit='horse_idle',cast='horse_attack',attack='horse_attack',critical='horse_attack',
+        recall='horse_idle',respawn='horse_idle',emote='horse_idle',ability_b04_tanegashima='horse_idle',gun_draw='horse_idle',weapon_exit='horse_idle',unsheathe='horse_idle',
+        gun_idle='horse_idle',gun_move='horse_run',gun_attack='horse_shoot'},ability='horse_attack',gun_ability='horse_shoot'},
+    gear={
+      {id='back_gun',bone='spine_03',mesh='weapon_matchlock',translation_cm={-15.054,1.949,4.995},rotation_deg={-25.046,90.782,-178.381},scale_xyz={0.55,0.44,0.44},stowed_of='gun_weapon'},
+      {id='saya',bone='pelvis',mesh='weapon_saya_date_masamune',translation_cm={-2.746,1.072,-11.51},rotation_deg={-8.068,146.858,86.886},scale_xyz={0.46,0.46,0.46}},
+      {id='sheathed_katana',bone='pelvis',mesh='weapon_katana_date_masamune',translation_cm={-2.991,0.703,-11.486},rotation_deg={-8.068,146.858,86.886},scale_xyz={0.46,0.414,0.386},stowed_of='weapon',material_slots={tripo_mat_6a530d5a='/Game/Omoba/Structures/TripoStaticV1/weapon_katana/tripo_mat_6a530d5a.tripo_mat_6a530d5a'}},
+    }}}
   local M={}
-  function M.profile(hero_id,previous)
+  function M.profile(hero_id,previous,variant)
     local definition=definitions[hero_id]
+    local ride=not variant and mounted[hero_id]
+    if ride and definition then
+      -- 沒有騎乘片的技能先用那一招斬擊／射擊。
+      local d=ride.definition
+      for slot in pairs(definition.extra or{})do
+        if not d.extra[slot]then
+          if slot:match('^ability_')then d.extra[slot]={d.ability,false};ride.mount.clips[slot]=ride.mount.ability
+          elseif slot:match('^gun_ability_')then d.extra[slot]={d.gun_ability,false};ride.mount.clips[slot]=ride.mount.gun_ability end
+        end
+      end
+      definition=d
+    end
     if not(definition and imported[hero_id])then return nil end
     local function clip(name)
       -- Further motions (scripts/mixamo_clips.lua Mx_, scripts/flowhmr_clip.lua Fh_) live beside the library's.
@@ -489,11 +538,13 @@ return function(ctx)
     local profile={mesh_asset=root..'TripoV1/'..hero_id..'/'..hero_id..'.'..hero_id,scale=1.0,material_slots={},animation_assets={},
       attachments={},state_slots={idle_2='idle_2',idle_3='idle_3'}}
     local animations={idle={definition.idle,true},idle_2={definition.idle_2 or'Idle_Loop',true},idle_3={definition.idle_3 or'Idle_Talking_Loop',true},
-      move={definition.move or'Jog_Fwd_Loop',true},attack={definition.attack,false,definition.impact,definition.contact,definition.attack_start,definition.attack_end},critical={definition.critical,false,definition.critical_impact or definition.impact,definition.critical_contact,definition.critical_start,definition.critical_end},
+      move={definition.move or'Jog_Fwd_Loop',true},attack={definition.attack,false,definition.impact,definition.contact,definition.attack_start,definition.attack_end,lunge=definition.attack_lunge},
+      critical={definition.critical,false,definition.critical_impact or definition.impact,definition.critical_contact,definition.critical_start,definition.critical_end,lunge=definition.critical_lunge},
       cast={definition.cast or'Spell_Simple_Shoot',false,nil,nil,definition.cast_start,definition.cast_end},hit={definition.hit or'Hit_Chest',false},death={'Death01',false},
       recall={'Spell_Simple_Idle_Loop',true},respawn={'Spell_Simple_Exit',false},emote={'Dance_Loop',true}}
     for slot,binding in pairs(definition.extra or{})do animations[slot]=binding end
-    for slot,binding in pairs(animations)do profile.animation_assets[slot]={asset=clip(binding[1]),loop_animation=binding[2],impact_seconds=binding[3],contact_seconds=binding[4],start_seconds=binding[5],end_seconds=binding[6]}end
+    for slot,binding in pairs(animations)do profile.animation_assets[slot]={asset=clip(binding[1]),loop_animation=binding[2],impact_seconds=binding[3],contact_seconds=binding[4],start_seconds=binding[5],end_seconds=binding[6],
+      weapon_look=binding.weapon_look,weapon_from_seconds=binding.weapon_from,weapon_to_seconds=binding.weapon_to,next_slot=binding.next_slot,lunge=binding.lunge}end
     for state,slot in pairs(definition.state_slots or{})do profile.state_slots[state]=slot end
     profile.slot_set_blend_seconds=definition.slot_set_blend_seconds
     profile.move_stride_presample=definition.move_stride_presample
@@ -535,15 +586,18 @@ return function(ctx)
     -- the other hand all the time (weapon_l), and the set's shots leave from it (AOmAnimatedUnitActor held weapon).
     if weapon and weapon.sets then
       local names={};for set in pairs(weapon.sets)do names[#names+1]=set end;table.sort(names)
-      for _,set in ipairs(names)do
-        local w=weapon.sets[set]
+      for _,key in ipairs(names)do local w=weapon.sets[key]
+        -- mounted='gun': the row a mounted hero holds for that set, in place of the hero's own.
+        local set=w.mounted or key
+        if(w.mounted~=nil)==(ride and true or false)then
         if w.offhand then assert(w.hand~=weapon.hand,hero_id..' '..set..': an offhand weapon is in the other hand')
         else assert(w.hand==weapon.hand,hero_id..' '..set..': a set weapon stays in the same hand')end
-        local mesh,shown=drawn(hero_id..':'..set,w)
+        local mesh,shown=drawn(hero_id..':'..key,w)
         local translation,rotation=grip_placed(shown)
         profile.attachments[#profile.attachments+1]=scale_of(shown,{id=w.offhand and 'weapon_l' or set..'_weapon',bone=w.hand,
           mesh_asset=mesh,
           translation_cm=translation,rotation_deg=rotation,normalize_reference_bone_scale=true})
+        end
       end
     end
     -- The left hand's bar axis is the right's reversed: the same gun upright turns over about its length.
@@ -554,13 +608,24 @@ return function(ctx)
     end
     -- A weapon's other grips by clip (grip_clips, 伊達's KY clips): not drawn on their own; the held weapon wears one while its
     -- clips play, eased over the clip switch (FOmNativeMeshAttachmentBinding Clips, AOmAnimatedUnitActor NativeWeaponGrips).
-    if weapon and weapon.grip_clips then
+    if weapon and weapon.grip_clips and not ride then
       local mesh,shown=drawn(hero_id,weapon)
       for i,g in ipairs(weapon.grip_clips)do
         local alt=setmetatable({grip_turn=g.grip_turn},{__index=shown})
         local translation,rotation=grip_placed(alt)
         profile.attachments[#profile.attachments+1]=scale_of(alt,{id='weapon_grip_'..i,bone=weapon.hand,mesh_asset=mesh,
           translation_cm=translation,rotation_deg=rotation,normalize_reference_bone_scale=true,clips=g.clips})
+      end
+    end
+    if ride then
+      local m=ride.mount;local dir=root..'MountsV1/'..m.asset..'/'
+      local clips={};for slot,name in pairs(m.clips)do if profile.animation_assets[slot]then local object=m.asset..'_Anim_'..name;clips[slot]=dir..object..'.'..object end end
+      profile.weapon_by_clip=true
+      profile.mount={mesh_asset=dir..m.asset..'.'..m.asset,animation_assets=clips,height_ratio=m.height_ratio,forward_ratio=m.forward_ratio,
+        lift_ratio=m.lift_ratio,yaw_deg=m.yaw_deg,stride_ratio=m.stride_ratio}
+      for _,g in ipairs(ride.gear)do
+        profile.attachments[#profile.attachments+1]={id=g.id,bone=g.bone,mesh_asset='/Game/Omoba/Structures/TripoStaticV1/'..g.mesh..'/'..g.mesh..'.'..g.mesh,
+          translation_cm=g.translation_cm,rotation_deg=g.rotation_deg,scale_xyz=g.scale_xyz,normalize_reference_bone_scale=true,stowed_of=g.stowed_of,material_slots=g.material_slots}
       end
     end
     -- The hero's authored size survives; the generated mesh is normalized to it at runtime.
