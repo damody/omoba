@@ -508,6 +508,8 @@ local function drawn_spec(hero,set,clip)
   local lengths=text:match('local drawn_length=(%b{})');local kept=text:match('local katana_hilt_kept=(%b{})')
   -- axe_head_kept: an axe drawn as its own weapon_axe_<hero> (the haft lengthened, the head kept), as a katana.
   local axes=text:match('local axe_head_kept=(%b{})');axes=axes and assert(load('return '..axes,'axes','t',{}))()or{}
+  -- pole_shaft_long: a pole drawn as its own weapon_tonbokiri_<hero> (the shaft lengthened, the head kept; 使用者 2026-12-17).
+  local poles=text:match('local pole_shaft_long=(%b{})');poles=poles and assert(load('return '..poles,'poles','t',{}))()or{}
   -- drawn_section: the drawn Y, Z where calibrated against the source (moba_tripo_hero_visuals.lua, 使用者 2026-11-29).
   local sections=text:match('local drawn_section=(%b{})');sections=sections and assert(load('return '..sections,'sections','t',{}))()or{}
   -- drawn_grip_offset: the grip moved in the ideal hand frame where the calibrated section left the fist open (cm, added to
@@ -534,6 +536,7 @@ local function drawn_spec(hero,set,clip)
   if kept[key]and w.mesh=='weapon_katana'then mesh='weapon_katana_'..key
   elseif axes[key]and w.mesh=='weapon_war_axe'then mesh='weapon_axe_'..key
   elseif lengths[key]then s=lengths[key]elseif not sec then return nil end
+  if poles[key]and w.mesh=='weapon_tonbokiri'then mesh='weapon_tonbokiri_'..key end
   local fbx=p.join(b.root,'omfue/SourceArt/Structures/TripoStaticV1',mesh,mesh..'.fbx');assert(p.is_file(fbx),'missing drawn weapon '..fbx)
   -- Lengthened along X; the section stays the motion's unless drawn_section calibrates it (moba_tripo_hero_visuals.lua
   -- scale_of, grip_transform: center_z goes with the drawn Z).
