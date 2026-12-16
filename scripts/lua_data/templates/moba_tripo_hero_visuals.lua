@@ -128,11 +128,13 @@ return function(ctx)
     -- 待機改站姿片、跑步改弓手跑步片：弓直握在身側，不再橫在腰側（7.4.5，巡檢 2026-11-16）。
     -- 2026-11-27 玉子動作組（玉子）：idle_2 Idle6T；cast CastT 窗 1.3～1.75（巡檢 11-25 選 a，cast_time 0.3、比 1.5）；attack_2／attack_3 Attack2T／Attack3T（--cut，styles.CUT）；
     -- critical PowerT（後仰射）、critical_2 SkyT2（仰角射天，3/4 右前方重拍）、critical_3 LowT（蹲低平射）；主 idle 改 Idle4T（4 秒，取自 Idle6T 原片，11-27 B 同意；與 idle_2 朝向對齊）；idle_3 Idle10T3（10 秒，重拍 r3 全程側身不撥弦，11-27 B 核可）；attack 維持舊片、move 維持 Fh_Bow_Run（walk 等即夢）。
-    tamako={idle='Fh_Tamako_Idle4T',idle_2='Fh_Tamako_Idle6T',idle_3='Fh_Tamako_Idle10T3',move='Fh_Bow_Run',cast='Fh_Tamako_CastT',
-      attack='Fh_Tamako_Attack',critical='Fh_Tamako_CritPowerT',impact=0.45,critical_impact=0.9,critical_contact=1.1,critical_start=0.35,critical_end=1.75,cast_start=1.3,cast_end=1.75,
-      extra={attack_2={'Fh_Tamako_Attack2T',false,0.45,0.65},attack_3={'Fh_Tamako_Attack3T',false,0.45,0.65},
-        critical_2={'Fh_Tamako_CritSkyT2',false,0.9,1.1,0.35,1.75},critical_3={'Fh_Tamako_CritLowT',false,0.9,1.1,0.35,1.75},
-        ['ability_c15_burst_arrow']={'Fh_Tamako_Attack',false,nil,nil,0.2,1.2},['ability_c15_scatter_shot']={'Fh_Tamako_Attack',false,nil,nil,0.2,1.2}}},
+    -- 玉子短弓作品集風（B 12-16 reel29，巡檢派工；普攻 立射／跨步射／蹲射，爆擊 大弓步滿拉／躍起空中射／深劈腿滿拉）。遠程規則同雜賀：impact＝放箭前最後一格滿弓，contact＝impact＋0.2 秒。
+    -- 施法片是快速拉滿弓（cast_time 0.2～0.3 秒），技能片從滿弓放箭開始：亂射 仰角射、爆裂箭 重射張臂、百箭齊發 三連速射。
+    tamako={idle='Fh_Tamako_R29Idle4',idle_2='Fh_Tamako_R29Idle6',idle_3='Fh_Tamako_R29Idle10',move='Fh_Tamako_R29Run4',hit='Fh_Tamako_R29Hit',cast='Fh_Tamako_R29CastA',
+      attack='Fh_Tamako_R29AtkA',critical='Fh_Tamako_R29CritA',impact=0.367,contact=0.567,attack_start=0,attack_end=0.9,critical_impact=0.5,critical_contact=0.7,critical_start=0,critical_end=1.05,cast_start=0.067,cast_end=0.367,
+      extra={attack_2={'Fh_Tamako_R29AtkB',false,0.333,0.533,0,0.7},attack_3={'Fh_Tamako_R29AtkC',false,0.333,0.533,0,0.867},
+        critical_2={'Fh_Tamako_R29CritB',false,0.5,0.7,0,1.033},critical_3={'Fh_Tamako_R29CritC',false,0.467,0.667,0,0.933},death={'Fh_Tamako_R29DeathA',false,4.5},
+        ['ability_c15_scatter_shot']={'Fh_Tamako_R29ScatA',false},['ability_c15_burst_arrow']={'Fh_Tamako_R29BurstA',false},['ability_c15_hundred_arrows']={'Fh_Tamako_R29HundA',false}}},
     -- A raised casting hand at rest leaves her cast/attack indistinguishable from idle (NativeHeroPoseSanity).
     omatsu={idle='Fh_Omatsu_IdleQ',idle_2='Fh_Omatsu_Idle6Q',idle_3='Fh_Omatsu_Idle10Q',move='Jog_Fwd_Loop',hit='Fh_Omatsu_Hit',cast='Fh_Omatsu_CastQ',
       attack='Fh_Omatsu_Attack',critical='Fh_Omatsu_Critical',impact=0.45,contact=0.65,critical_impact=0.9,critical_contact=1.1,critical_start=0.35,critical_end=1.75,cast_start=0.3,cast_end=1.4,

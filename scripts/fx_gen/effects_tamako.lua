@@ -67,7 +67,9 @@ return function(E)
     return L.system({
       name = "NS_gen_c15_shot",
       comment = "C15 attack (redesign 2026-11-15): gold-white arrow head 36 cm, amethyst tail 14 cm wide from her hand over the attack's flight; a glint at the bow.",
-      props = { "Color Tint = (1.0, 0.8, 0.45, 1.0)", F.TRACER_PROPS[1], F.TRACER_PROPS[2] },
+      -- B 2026-12-16: MuzzleAt names where the bow is drawn (50 / 120); the front end moves the shot so that point sits
+      -- on the hand holding her bow (a crouched or lunging shot flew off the upper tip). No bow in hand: as drawn.
+      props = { "Color Tint = (1.0, 0.8, 0.45, 1.0)", F.TRACER_PROPS[1], F.TRACER_PROPS[2], "Position MuzzleAt = (50.0, 0.0, 120.0)" },
       dur = 1.0,
       bounds = "box(-400000.0, -400000.0, -20000.0, 400000.0, 400000.0, 40000.0)",
       emitters = {
@@ -102,7 +104,9 @@ return function(E)
     return L.system({
       name = "NS_gen_c15w_volley",
       comment = "C15 Q arrow tail (2026-11-15, r2): gold-white head 40 cm, gold tail 14 cm wide, from her bow to the target at 1500 a second.",
-      props = { "Color Tint = (1.0, 0.8, 0.45, 1.0)", F.TRACER_PROPS[1], F.TRACER_PROPS[2] },
+      -- B 2026-12-16: MuzzleAt names where the bow is drawn (50 / 120); the front end moves the shot so that point sits
+      -- on the hand holding her bow (a crouched or lunging shot flew off the upper tip). No bow in hand: as drawn.
+      props = { "Color Tint = (1.0, 0.8, 0.45, 1.0)", F.TRACER_PROPS[1], F.TRACER_PROPS[2], "Position MuzzleAt = (50.0, 0.0, 120.0)" },
       dur = 1.0,
       bounds = "box(-400000.0, -400000.0, -20000.0, 400000.0, 400000.0, 40000.0)",
       emitters = {

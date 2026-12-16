@@ -58,6 +58,10 @@ parser.add_argument('--camera', default=None,
                     help="the camera as given, yaw,pitch,x,y,z (radians, metres), in place of the box fit (flowhmr_styles.lua "
                          "CAM_FIXED, by clip; B 2026-11-30, weapon-in-mocap.md 2.7 第四、九段: fitted offline to the gloves and the "
                          "ankles, the box fit pulls the head joint up to the top of the hair)")
+parser.add_argument('--bow-in-plane-all', action='store_true',
+                    help="a bow filmed side-on the whole clip, drawn frames too (flowhmr_styles.lua BOW_IN_PLANE_ALL, by clip; 玉子 R29 "
+                         "2026-12-16): the drawn limbs' shorter chord read as 20-45 degrees of lean toward the camera; the painted tips "
+                         'are also taken at any length, the filmed bow being longer than the game one')
 parser.add_argument('--bow-in-plane', action='store_true',
                     help="a bow held undrawn in the picture's plane (flowhmr_styles.lua BOW_IN_PLANE, by clip; 稻姬 CastB 2026-11-24): "
                          "both limbs beyond the bow hand are taken, an undrawn bow leans little toward the camera, and a frame "
@@ -2135,7 +2139,7 @@ def track_bow():
         ext, p1, p2 = best
         # The bow's set length (--length-frac, the visuals length against the height): a pair more than 25% off it is
         # not this bow's tips (巡檢 2026-11-24); the frame goes back to the limbs.
-        if args.length_frac and abs(ext / (args.length_frac * height) - 1.0) > 0.25:
+        if args.length_frac and not args.bow_in_plane_all and abs(ext / (args.length_frac * height) - 1.0) > 0.25:
             return None
         u = (p2 - p1) / ext
         if u[1] > 0:
@@ -2290,6 +2294,8 @@ def track_bow():
         cost = (0.0 if o.get('how2d') == 'circle' else 1.0) * (np.cos(grid) - c_len) ** 2
         if args.bow_in_plane and not o['drawn']:
             cost = cost + 4.0 * np.sin(grid) ** 2
+        if args.bow_in_plane_all:
+            cost = 0.05 * cost + 12.0 * np.sin(grid) ** 2
         if o['drawn']:
             arrow = r_cam @ (J[i, GRIP_J] - J[i, FREE_J])
             arrow /= np.linalg.norm(arrow)
@@ -2616,6 +2622,7 @@ json.dump({'schema': 'omoba.flowhmr-prop-track.v2', 'name': args.name, 'kind': a
            **({'camera_auto': CAM_AUTO} if CAM_AUTO is not None else {}),
            **({'pistol_shown': args.pistol_shown} if args.pistol_shown is not None else {}),
            **({'bow_in_plane': True} if args.bow_in_plane else {}),
+           **({'bow_in_plane_all': True} if args.bow_in_plane_all else {}),
            **({'gun_follow_arm': True} if args.gun_follow_arm and args.kind == 'gun' else {}),
            **({'emit_view': True} if args.emit_view else {}),
            **({'bow_paint_chord': True} if args.bow_paint_chord else {}),

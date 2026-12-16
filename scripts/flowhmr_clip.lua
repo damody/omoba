@@ -841,6 +841,8 @@ local function prop_aim(name,report,weapon,suffix)
   cam_fixed=cam_fixed and table.concat(cam_fixed,',')or nil
   -- An undrawn bow kept near the picture's plane for the clips listed (styles.BOW_IN_PLANE, 稻姬 CastB 2026-11-24).
   local in_plane=kind=='bow'and(require('flowhmr_styles').BOW_IN_PLANE or{})[name]==true
+  -- A bow filmed side-on the whole clip, drawn frames too (styles.BOW_IN_PLANE_ALL, 玉子 R29, B 2026-12-16).
+  local in_plane_all=kind=='bow'and(require('flowhmr_styles').BOW_IN_PLANE_ALL or{})[name]==true
   -- A gun leaning toward or away from the camera as the gripping forearm does for the tracks listed (styles.GUN_FOLLOW_ARM,
   -- by <clip>#<hand> or <clip>; B 2026-11-29, 巡檢: 伊達's pistols square to the arm seen from above in the game).
   local gun_arm=kind=='gun'and(require('flowhmr_styles').GUN_FOLLOW_ARM or{})[key]==true
@@ -869,6 +871,7 @@ local function prop_aim(name,report,weapon,suffix)
     fresh=old.schema=='omoba.flowhmr-prop-track.v2'and old.kind==kind and old.grip_hand==hand and(old.camera_constrained==true and not(type(old.camera_auto)=='table'and old.camera_auto.refit==true))==constrained
       and(old.camera_level==true)==level and(type(old.camera_auto)=='table')==auto_cam
       and(old.bow_in_plane==true)==in_plane
+      and(old.bow_in_plane_all==true)==in_plane_all
       and(old.gun_follow_arm==true)==gun_arm
       and(old.emit_view==true)==view_arm
       and(old.bow_paint_chord==true)==paint_chord
@@ -886,6 +889,7 @@ local function prop_aim(name,report,weapon,suffix)
     if level then args_[#args_+1]='--level-camera'end
     if cam_fixed then args_[#args_+1]='--camera='..cam_fixed end   -- one token: a value starting with '-' reads as an option
     if in_plane then args_[#args_+1]='--bow-in-plane'end
+    if in_plane_all then args_[#args_+1]='--bow-in-plane-all'end
     if gun_arm then args_[#args_+1]='--gun-follow-arm'end
     if view_arm then args_[#args_+1]='--emit-view'end
     if paint_chord then args_[#args_+1]='--bow-paint-chord'end

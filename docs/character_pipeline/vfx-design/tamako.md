@@ -334,3 +334,7 @@ B 換了弓動作（c4dfba44／0701a2fd）。新動作的 R 鬆弦比舊的晚�
 - R 放出的紫光柔光 160 → 100 cm、光源半徑 400 → 200 cm，都移到弓前 45～50 cm 並放低。r9 錄影 `target/fxgen/rd_tamako/r9/tamako/run-20261118-003236`：鬆弦 547、閃光 549、紫光 550～552 在弓和手附近，頭髮不再染紫（`docs/acceptance/2026-11-13-vfx-redesign/tamako/tamako_r8_vs_r9.jpg`）。巡檢決定不另外送驗。
 - 這段錄影的 UE log 換算比畫面晚約 110 格（log 658、畫面 547），格號以畫面為準（方法論 7.6 第 8 條：找格號要兩邊核對）。
 - BUILD_PAUSE 正式錄影，沒有超過 70 ms 的格（r8 在 R 之後有 65～83 ms）。
+
+## 2026-12-16 普攻與亂射的箭從握弓的手飛出（B，配合短弓作品集風動作）
+
+`c15_shot`、`c15w_volley` 宣告 `MuzzleAt = (50, 0, 120)`，前端把這一點移到握弓的手。外觀、顏色、速度沒改。錄影 `target/fxgen/b29_tamako_combo/run_c0`、`run_c100`、`b29_tamako_after/run2`。
