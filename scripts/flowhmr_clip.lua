@@ -355,7 +355,7 @@ function steps.bake(name)
     options['--loop-min'],options['--loop-max']=tostring(lr_[1]),tostring(lr_[2])
     print(('flowhmr bake: --loop-min %s --loop-max %s (styles.LOOP_RANGE)'):format(options['--loop-min'],options['--loop-max']))
   end
-  for _,key in ipairs({'--face','--face-frame','--root-motion','--first','--last','--ratio','--loop-min','--loop-max','--loop-shift','--loop-frames','--blend','--hold','--trim-level','--hand','--speed','--settle','--smooth','--start-pose','--start-blend','--start-blend-frames','--retime','--retime-windup','--retime-key','--cut','--face-turn','--face-strike','--face-ramp','--face-ramp-start','--face-ramp-share','--face-ramp-end','--face-ramp-from','--face-ramp-end-back'})do
+  for _,key in ipairs({'--face','--face-frame','--root-motion','--first','--last','--ratio','--loop-min','--loop-max','--loop-shift','--loop-frames','--blend','--hold','--trim-level','--hand','--speed','--settle','--smooth','--start-pose','--start-blend','--start-blend-frames','--retime','--retime-windup','--retime-key','--cut','--face-turn','--face-strike','--face-ramp','--face-ramp-start','--face-ramp-share','--face-ramp-end','--face-ramp-from','--face-ramp-end-back','--seat-height'})do
     if options[key]then args[#args+1]=key;args[#args+1]=options[key]end
   end
   for _,flag in ipairs({'--loop','--trim','--ground','--face-weapon','--settle-step-turn'})do if options[flag]then args[#args+1]=flag end end

@@ -17,7 +17,7 @@ return function(ctx)
       -- hero UnitScript: on_attack_hit applies the 戰國最強 cleave while the ultimate is active.
       unit_script = true,
     },
-    attack = { kind = "melee", range = 150, attack_point = 0.3, base_attack_time = 1.8 },
+    attack = { kind = "melee", range = 192, attack_point = 0.3, base_attack_time = 1.8 },
     base_stats = {
       -- assumption base_stats_from_source: the roster supplies the real values (E157).
       base_hp = 550, base_mana = 100, base_damage = 119, base_armor = 5.0, move_speed = 350, turn_speed = 540,

@@ -70,6 +70,9 @@ parser.add_argument('--start-blend', type=int, default=8)
 # 巡檢, weapon-in-mocap.md 2.7 第八段: 伊達 Critical3A's 14 capture frames kept the sword at the chest where the video
 # already holds it overhead, 7 came within the rule). Capture frames, as the start report's 'frames'.
 parser.add_argument('--start-blend-frames', type=int, default=None)
+parser.add_argument('--seat-height', type=float, default=None,
+                    help='METRES (subject): the first frame\'s pelvis this high above the ground instead of on its own feet: a rider '
+                         'on a mount, the rest of the path (the saddle\'s bob) kept relative to it (使用者 2026-12-17 騎馬伊達)')
 parser.add_argument('--ground', action='store_true',
                     help='lift the pelvis on frames where a foot would go under the floor (bake twice: measure, then lift)')
 parser.add_argument('--retime-key', type=float, default=None,
@@ -316,6 +319,9 @@ if joints is not None and np.asarray(joints).shape[1] >= 12:
     shin = np.median(np.linalg.norm(joints[:, [4, 5]] - joints[:, [7, 8]], axis=-1))
     subject_height = float(thigh + shin + HIP_DROP_AND_ANKLE)
 
+
+if args.seat_height is not None:
+    floor = float(pelvis_path[args.first][1]) - args.seat_height
 
 # ---- loop and trim (numpy, on the SMPL local rotations) -------------------------------------------------------------
 def aa_to_q(aa):

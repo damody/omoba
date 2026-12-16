@@ -39,7 +39,7 @@ return function(ctx)
       { id = "variant_current_only", kind = "adaptation",
         text = "只用 current 版（A07W／E／R／T 與 A07D／A07D2）。_old 與 _20 變體（含 A07F_20 暴雷擊）不屬於 current 單位技能欄，不混用。" },
       { id = "base_stats_from_source", kind = "adaptation",
-        text = "基礎數值（三圍、生命、魔力、護甲、攻擊 119、攻擊間隔 1.8、射程 128、移速 350）由名冊依 A07_2.txt 產生（E157），package 不另寫。" },
+        text = "基礎數值（三圍、生命、魔力、護甲、攻擊 119、攻擊間隔 1.8、射程 128、移速 350）由名冊依 A07_2.txt 產生（E157），package 不另寫。使用者 2026-12-17：攻擊距離再遠 50%，射程改 192（hero_source_stats.lua 的設計覆寫；只有本尊，honda_tadakatsu_old／_v20 維持 128）。" },
       { id = "unscathed_history", kind = "kv_text_conflict",
         text = "A07W 依 history_nobu：持續 1.25/2.25/3.25/4.25 秒、法力 100/110/120/130（nobugg 為 1/2/3/4、100～160）。modifier_A07W:OnTakeDamage（A07_Honda_Tadakatsu.lua:27）每次受到敵方傷害都把生命設回受傷前；非物理傷害另回復 original_damage 的 30%。所以：持續期間所有傷害無效，魔法與純粹傷害的 30% 化為生命。描述說「吸收轉化為生命」沒寫比例，以程式的 0.3 為準。原作的 original_damage 是減免前的值，本遊戲在結算點只有減免後的值；英雄魔抗為 0（屬性不給魔抗），純粹傷害不減免，所以兩者相同，只有帶魔抗加成時會略少。hp_threshold、redirect、神杖數值沒有程式使用，不做。" },
       { id = "red_thunder_unused_stun", kind = "kv_text_conflict",

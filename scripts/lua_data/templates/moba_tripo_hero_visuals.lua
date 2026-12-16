@@ -109,9 +109,9 @@ return function(ctx)
     -- 的規則：impact＝槍砍到目標那格−0.133 秒（實錄火花在出手後約 0.13 秒），contact＝impact＋0.2 秒，end＝砍到那格＋0.1 秒後接待機。
     honda_tadakatsu={idle='Fh_HondaTadakatsu_R27Idle4',idle_2='Fh_HondaTadakatsu_R27Idle6',idle_3='Fh_HondaTadakatsu_R27Idle10',
       move='Fh_HondaTadakatsu_R27Run4',hit='Fh_HondaTadakatsu_R27Hit',cast='Fh_HondaTadakatsu_R27CastA',
-      attack='Fh_HondaTadakatsu_R27AtkA',critical='Fh_HondaTadakatsu_R27CritA',impact=0.433,contact=0.633,attack_start=0.033,attack_end=0.667,critical_impact=0.6,critical_contact=0.8,critical_start=0,critical_end=0.833,cast_start=0,cast_end=0.7,
-      extra={attack_2={'Fh_HondaTadakatsu_R27AtkB',false,0.4,0.6,0,0.633},attack_3={'Fh_HondaTadakatsu_R27AtkC',false,0.433,0.633,0.033,0.667},
-        critical_2={'Fh_HondaTadakatsu_R27CritB',false,0.6,0.8,0,0.833},critical_3={'Fh_HondaTadakatsu_R27CritC',false,0.5,0.7,0,0.733},
+      attack='Fh_HondaTadakatsu_R27AtkAL',critical='Fh_HondaTadakatsu_R27CritAL',impact=0.433,contact=0.633,attack_start=0.033,attack_end=0.933,critical_impact=0.6,critical_contact=0.8,critical_start=0,critical_end=1.067,cast_start=0,cast_end=0.7,
+      extra={attack_2={'Fh_HondaTadakatsu_R27AtkBL',false,0.4,0.6,0,0.867},attack_3={'Fh_HondaTadakatsu_R27AtkCL',false,0.433,0.633,0.033,0.9},
+        critical_2={'Fh_HondaTadakatsu_R27CritBL',false,0.6,0.8,0,1.067},critical_3={'Fh_HondaTadakatsu_R27CritCL',false,0.5,0.7,0,0.967},
         death={'Fh_HondaTadakatsu_R27Death2',false,1.8},['ability_a07_unscathed']={'Fh_HondaTadakatsu_R27UnscA',false},
         ['ability_a07_red_thunder']={'Fh_HondaTadakatsu_R27RedA',false},['ability_a07_strongest']={'Fh_HondaTadakatsu_R27StrongA',false},
         ['ability_a07_rouse']={'Fh_HondaTadakatsu_R27RouseA',false}}},
@@ -280,6 +280,9 @@ return function(ctx)
   -- halberd. Its drawn mesh is weapon_axe_<hero> (target/flowhmr/land/axe-mesh/make_axe.py: the haft's plain part
   -- lengthened, the head 1.6 times the motion's, the grip wrap and the butt as they were), drawn at the motion's length
   -- as the katanas; changing an axe's number needs that mesh rebuilt.
+  -- A pole drawn as its own weapon_tonbokiri_<hero>: the plain shaft ahead of the front hand lengthened, the grip, the butt, the
+  -- head and the section kept (使用者 2026-12-17「本多忠勝的武器要再長一點點」：全長 x1.2).
+  local pole_shaft_long={honda_tadakatsu=true}
   local axe_head_kept={murakami_yoshikiyo=true,okuma_tomohide=true,kojima_sadaoki=true,shimazu_yoshihiro=true}
   local katana_hilt_kept={asai_nagamasa=true,date_masamune=true,sasaki_kojiro=true,tokugawa_ieyasu=true,yamagata_masakage=true,uesugi_kenshin=true}
   -- The drawn section (the mesh's Y and Z scale) where it is calibrated against the source, per hero (a set is hero:set);
@@ -317,6 +320,7 @@ return function(ctx)
     if katana_hilt_kept[key]and w.mesh=='weapon_katana'then mesh='weapon_katana_'..key
     elseif axe_head_kept[key]and w.mesh=='weapon_war_axe'then mesh='weapon_axe_'..key
     elseif drawn_length[key]then shown.length_x=drawn_length[key]end
+    if pole_shaft_long[key]and w.mesh=='weapon_tonbokiri'then mesh='weapon_tonbokiri_'..key end
     return '/Game/Omoba/Structures/TripoStaticV1/'..mesh..'/'..mesh..'.'..mesh,shown,mesh~=w.mesh
   end
   -- The attachment's scale: one number, or per mesh axis where the drawn length or section (drawn_section) differs.
@@ -519,7 +523,7 @@ return function(ctx)
         translation_cm=translation,rotation_deg=rotation,normalize_reference_bone_scale=true})
       -- A lengthened katana or axe is drawn in the original weapon's own material (its import has the slot, not the texture).
       if own_mesh then
-        local slot=({weapon_katana='tripo_mat_6a530d5a',weapon_war_axe='tripo_mat_a262ff90'})[weapon.mesh]
+        local slot=({weapon_katana='tripo_mat_6a530d5a',weapon_war_axe='tripo_mat_a262ff90',weapon_tonbokiri='tripo_mat_c3c8b4ec'})[weapon.mesh]
         profile.attachments[1].material_slots={[slot]='/Game/Omoba/Structures/TripoStaticV1/'..weapon.mesh..'/'..slot..'.'..slot}
       end
       if weapon.material then

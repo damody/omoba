@@ -15,6 +15,9 @@
 -- Like every template it returns a table (content_builder, E159): `.apply(heroes, roster)`.
 return function(ctx)
   local M = {}
+  -- Our own design over the source's numbers, per hero id. 使用者 2026-12-17: 本多忠勝's spear drawn longer and his normal
+  -- attack 50% farther (128 -> 192); honda_tadakatsu_old and _v20 share his source unit (A07) and keep its 128.
+  local design = { honda_tadakatsu = { attack_range = 192 } }
   function M.apply(heroes, roster)
     local by_id = {}
     for _, entry in ipairs(roster.heroes or {}) do by_id[entry.id] = entry end
@@ -39,7 +42,7 @@ return function(ctx)
         hero.base_mana = whole(s.mana, "mana", hero)
         hero.base_armor = s.armor
         hero.base_damage = (whole(s.attack_damage_min, "attack damage min", hero) + whole(s.attack_damage_max, "attack damage max", hero)) // 2
-        hero.attack_range = s.attack_range
+        hero.attack_range = design[hero.id] and design[hero.id].attack_range or s.attack_range
         hero.move_speed = s.movement_speed
         hero.base_attack_time = s.attack_rate
         hero.health_regen = s.health_regen
