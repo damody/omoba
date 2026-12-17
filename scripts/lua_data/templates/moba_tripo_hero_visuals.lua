@@ -123,17 +123,17 @@ return function(ctx)
         ['ability_a07_red_thunder']={'Fh_HondaTadakatsu_R27RedA',false},['ability_a07_strongest']={'Fh_HondaTadakatsu_R27StrongA',false},
         ['ability_a07_rouse']={'Fh_HondaTadakatsu_R27RouseA',false}}},
     -- 2026-12-18 作品集風第二批第 1 位（B；使用者「OK了 就用這個工作流繼續吧」）：十文字槍輕快型，和本多的沉重大踏步分開。
-    -- 普攻：連環前刺、迴身掃、挑起後下壓刺；爆擊：躍起下刺、頭頂迴旋後大掃、前衝重刺（原片的後段橫掃往身後，不用）。
+    -- 普攻：連環前刺、迴身掃、挑起後下壓刺；爆擊：躍起下刺、頭頂迴旋後大掃、轉身躍步過頂掄圓重劈（12-18 巡檢退回前衝重刺：動作太小）。
     -- 踏步同本多（巡檢 12-17）：原地打，前踏由遊戲依目標距離算；射程 150 不改。
     sanada_yukimura={idle='Fh_SanadaYukimura_R30Idle4',idle_2='Fh_SanadaYukimura_R30Idle6',idle_3='Fh_SanadaYukimura_R30Idle10',move='Fh_SanadaYukimura_R30Run4',hit='Fh_SanadaYukimura_R30Hit',cast='Fh_SanadaYukimura_R30CastA',
       attack='Fh_SanadaYukimura_R30AtkA',critical='Fh_SanadaYukimura_R30CritA',impact=0.367,contact=0.567,attack_start=0,attack_end=1,critical_impact=0.433,critical_contact=0.633,critical_start=0,critical_end=1.067,cast_start=0,cast_end=0.933,
       attack_lunge={103,40,9,-19.586,-7.336,19.684,6.247,-22.851,-2.217,19.22,-0.535,0.03,0.25,0.2,0.43,0.757,0.957,0.597,0.787},
       critical_lunge={84,75,9,-19.586,-7.336,19.684,6.247,-24.516,-2.809,18.926,0.816,0.06,0.33,0.28,0.5,0.824,1.024,0.664,0.854},
       extra={
-        attack_2={'Fh_SanadaYukimura_R30AtkB',false,0.3,0.5,0,0.933,lunge={53,80,9,-19.586,-7.336,19.684,6.247,-34.02,2.74,21.257,-1.438,0.03,0.23,0.18,0.36,0.69,0.89,0.53,0.72}},
-        attack_3={'Fh_SanadaYukimura_R30AtkC',false,0.5,0.7,0,1.133,lunge={54,80,9,-19.586,-7.336,19.684,6.247,12.904,-15.451,-22.569,17.268,0.28,0.56,0.05,0.33,0.73,0.92,0.89,1.09}},
+        attack_2={'Fh_SanadaYukimura_R30AtkB',false,0.3,0.5,0,0.933,lunge={54,80,9,-19.586,-7.336,19.684,6.247,-34.011,2.725,21.272,-1.452,0.03,0.23,0.18,0.36,0.69,0.89,0.53,0.72}},
+        attack_3={'Fh_SanadaYukimura_R30AtkC',false,0.5,0.7,0,1.133,lunge={55,75,9,-19.586,-7.336,19.684,6.247,12.901,-15.454,-22.568,17.266,0.28,0.56,0.05,0.33,0.73,0.92,0.89,1.09}},
         critical_2={'Fh_SanadaYukimura_R30CritB',false,0.567,0.767,0,1.2,lunge={102,40,9,-19.586,-7.336,19.684,6.247,-34.177,1.767,22.26,-0.553,0.17,0.43,0.38,0.63,0.957,1.157,0.797,0.987}},
-        critical_3={'Fh_SanadaYukimura_R30CritC',false,0.533,0.733,0,1.167,lunge={104,40,9,-19.586,-7.336,19.684,6.247,-35.376,0.77,21.046,-1.023,0.04,0.33,0.28,0.6,0.924,1.124,0.764,0.954}},
+        critical_3={'Fh_SanadaYukimura_R30CritC',false,0.6,0.8,0,1.233,lunge={60,75,9,-19.586,-7.336,19.684,6.247,-33.192,1.145,24.526,-1.722,0.35,0.53,0.48,0.66,0.99,1.19,0.83,1.02}},
         death={'Fh_SanadaYukimura_R30Death',false,2.2},['ability_b06_brave_warriors']={'Fh_SanadaYukimura_R30RallyA',false},
         ['ability_b06_flame_fangs']={'Fh_SanadaYukimura_R30FangsA',false},['ability_b06_first_warrior']={'Fh_SanadaYukimura_R30WarriorA',false}}},
     -- 2026-11-16 巡檢 batch8「稻姬普攻仍是投擲、弓橫拿」: 套用玉子的拉弓放箭片（retarget 到稻姬），箭在 0.45 秒出手；

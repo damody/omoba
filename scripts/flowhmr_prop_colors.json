@@ -1091,5 +1091,12 @@
  "Fh_SanadaYukimura_R30CastA": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
  "Fh_SanadaYukimura_R30FangsA": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
  "Fh_SanadaYukimura_R30WarriorA": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
- "Fh_SanadaYukimura_R30RallyA": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]}
+ "Fh_SanadaYukimura_R30RallyA": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_SanadaYukimura_R30Crit4": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_AsaiNagamasa_R31Atk": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_AsaiNagamasa_R31Crit1": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_AsaiNagamasa_R31Crit2": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_AsaiNagamasa_R31Crit3": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_AsaiNagamasa_R31Idle": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_AsaiNagamasa_R31Run": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]}
 }
