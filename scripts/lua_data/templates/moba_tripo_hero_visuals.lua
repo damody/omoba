@@ -488,30 +488,42 @@ return function(ctx)
   -- 騎馬（使用者 2026-12-17：「伊達平時騎馬，並單手拿武士刀砍人，背後背著長火槍，開大時 武士刀插到腰間，直接從背後拿出長火槍開始開槍，
   -- 像騎馬火槍兵的感覺」；人、馬、武器分開）。刪掉這一筆就回到步行的伊達，步行的片、綁定、武器列都沒動。變體英雄（date_masamune_old）不騎馬。
   -- 騎手的片自帶馬鞍高度與起伏（bake --seat-height），馬的片跟騎手的片同長、同步播放（AOmAnimatedUnitActor NativeMount*）。
-  -- 雛形（第 8 節 8.5 第 1 步）：待機、跑、一招斬擊、一發射擊、開大與到期的換武器；Q／W／E、爆擊先共用這一招，死亡暫用步行的倒地（馬隱藏）。
+  -- 兩種型態各一整套片：平時（單手刀）與 gun_ 開頭的開大（長火槍），換武器的四支夾在中間（showreel-workflow 第 8 節）。
   local R='Fh_DateRider_'
   local mounted={date_masamune={
-    definition={idle=R..'Idle',idle_2=R..'Idle',idle_3=R..'Idle',move=R..'Run',hit=R..'Idle',cast=R..'SlashA',cast_start=0,cast_end=0.5,
-      attack=R..'SlashA',critical=R..'SlashA',impact=0.233,contact=0.433,attack_start=0,attack_end=1.133,critical_start=0,critical_end=1.133,
-      extra={hit={R..'Idle',false,nil,nil,0,0.3},recall={R..'Idle',true},respawn={R..'Idle',false,nil,nil,0,0.5},emote={R..'Idle',true},
-        death={'Fh_DateMasamune_R23Death2',false,3.2},
+    -- lunge 的 24 個數字＝馬與騎手一起往前躍的距離縮放（OmFistGrip.h RideLungeKeyCount）：原地刀尖伸多遠、最多往前、最多往後、抬蹄，
+    -- 馬身往前／往後的時間窗，再來是左前、右前、左後、右後蹄各自的兩段時間窗。
+    definition={idle=R..'Idle',idle_2=R..'Idle2',idle_3=R..'Idle3',move=R..'Run',hit=R..'Hit',cast=R..'CastS',cast_start=0,cast_end=0.867,
+      attack=R..'AtkA',critical=R..'CritA',impact=0.267,contact=0.433,attack_start=0,attack_end=0.867,critical_impact=0.367,critical_contact=0.567,critical_start=0,critical_end=1.067,
+      attack_lunge={86,60,32,8,0.07,0.4,0.5,0.82,0.07,0.3,0.48,0.66,0.03,0.27,0.62,0.84,0.2,0.43,0.62,0.84,0.17,0.4,0.48,0.66},critical_lunge={78,60,32,8,0.33,0.52,0.66,0.93,0.3,0.53,0.64,0.81,0.3,0.53,0.77,0.95,0.4,0.57,0.77,0.95,0.38,0.56,0.64,0.81},
+      extra={hit={R..'Hit',false,nil,nil,0,0.4},recall={R..'Idle',true},respawn={R..'Idle',false,nil,nil,0,0.5},emote={R..'Idle3',true},
+        attack_2={R..'AtkB',false,0.267,0.433,0,0.867,lunge={78,60,32,8,0.07,0.4,0.5,0.82,0.07,0.3,0.48,0.66,0.03,0.27,0.62,0.84,0.2,0.43,0.62,0.84,0.17,0.4,0.48,0.66}},attack_3={R..'AtkC',false,0.267,0.433,0,0.867,lunge={80,60,32,8,0.07,0.4,0.5,0.82,0.07,0.3,0.48,0.66,0.03,0.27,0.62,0.84,0.2,0.43,0.62,0.84,0.17,0.4,0.48,0.66}},
+        critical_2={R..'CritB',false,0.4,0.6,0,1.067,lunge={90,60,32,8,0.27,0.53,0.69,0.96,0.27,0.5,0.67,0.84,0.23,0.47,0.8,0.98,0.37,0.57,0.8,0.98,0.33,0.53,0.67,0.84}},critical_3={R..'CritC',false,0.4,0.567,0,1.067,lunge={80,60,32,8,0.3,0.55,0.69,0.96,0.27,0.5,0.67,0.84,0.25,0.48,0.8,0.98,0.33,0.57,0.8,0.98,0.3,0.55,0.67,0.84}},
+        death={R..'Death',false,2.3},ability_b04_flame_trail_dash={R..'Dash',false},ability_b04_fire_blast={R..'CastL',false,0.367},
         -- 收刀入鞘 → 摸背拿槍甩到瞄準；到期反過來。weapon_look＝這支片手上的武器，weapon_from／weapon_to＝在手上的時段。
         ability_b04_tanegashima={R..'Stow',false,weapon_look='weapon',weapon_to=0.433,next_slot='gun_draw'},
         gun_draw={R..'Draw',false,weapon_look='gun_weapon',weapon_from=0.167},
         weapon_exit={R..'Back',false,weapon_look='gun_weapon',weapon_to=0.433,next_slot='unsheathe'},
         unsheathe={R..'Unsheathe',false,weapon_look='weapon',weapon_from=0.033},
-        gun_idle={R..'GunIdle',true},gun_move={R..'GunRun',true},gun_attack={R..'GunShot',false,0.333,0.533,0,0.867}},
-      ability=R..'SlashA',gun_ability=R..'GunShot',state_slots={b04t_gun='gun_idle'},
+        gun_idle={R..'GunIdle',true},gun_move={R..'GunRun',true},gun_attack={R..'GunShot',false,0.333,0.533,0,0.867},
+        gun_attack_2={R..'GunShot2',false,0.333,0.533,0,0.867},gun_attack_3={R..'GunShot3',false,0.333,0.533,0,0.867},
+        gun_critical={R..'GunCritA',false,0.4,0.6,0,1.067},gun_critical_2={R..'GunCritB',false,0.4,0.6,0,1.067},gun_critical_3={R..'GunCritC',false,0.4,0.6,0,1.067},
+        gun_hit={R..'GunHit',false,nil,nil,0,0.4},gun_death={R..'GunDeath',false,2.3,weapon_look='gun_weapon'},
+        gun_ability_b04_flame_trail_dash={R..'GunDash',false},gun_ability_b04_fire_blast={R..'GunCast',false,0.367}},
+      ability=R..'CastS',gun_ability=R..'GunShot',state_slots={b04t_gun='gun_idle'},
       slot_set_blend_seconds=0.12,move_stride_presample=true,forced_motion_mesh_follow=true,move_stop_catch_up=true,move_rate_from_mesh=true,
       engine_loop=true,corner_turn_no_ease=true},
     mount={asset='date_masamune_horse',height_ratio=0.82,forward_ratio=0.02,lift_ratio=0.19,yaw_deg=-90,stride_ratio=2.13,
-      clips={idle='horse_idle',idle_2='horse_idle',idle_3='horse_idle',move='horse_run',hit='horse_idle',cast='horse_attack',attack='horse_attack',critical='horse_attack',
-        recall='horse_idle',respawn='horse_idle',emote='horse_idle',ability_b04_tanegashima='horse_idle',gun_draw='horse_idle',weapon_exit='horse_idle',unsheathe='horse_idle',
-        gun_idle='horse_idle',gun_move='horse_run',gun_attack='horse_shoot'},ability='horse_attack',gun_ability='horse_shoot'},
+      clips={idle='horse_idle',idle_2='horse_idle2',idle_3='horse_idle3',move='horse_run',hit='horse_hit',cast='horse_cast',attack='horse_attack',attack_2='horse_attack',attack_3='horse_attack',
+        critical='horse_rear',critical_2='horse_reach',critical_3='horse_charge',death='horse_death',ability_b04_flame_trail_dash='horse_dash',ability_b04_fire_blast='horse_cast',
+        recall='horse_idle',respawn='horse_idle',emote='horse_idle3',ability_b04_tanegashima='horse_idle',gun_draw='horse_idle',weapon_exit='horse_idle',unsheathe='horse_idle',
+        gun_idle='horse_idle',gun_move='horse_run',gun_attack='horse_shoot',gun_attack_2='horse_shoot',gun_attack_3='horse_shoot',gun_critical='horse_shoot2',gun_critical_2='horse_shoot2',gun_critical_3='horse_shoot2',
+        gun_hit='horse_hit',gun_death='horse_death',gun_ability_b04_flame_trail_dash='horse_dash',gun_ability_b04_fire_blast='horse_cast'},ability='horse_cast',gun_ability='horse_shoot'},
+    weapon_mesh='weapon_katana_date_rider', -- 巡檢 12-17：騎馬時刀全長 x1.2（只拉長刀身）；步行版的刀不變
     gear={
       {id='back_gun',bone='spine_03',mesh='weapon_matchlock',translation_cm={-15.054,1.949,4.995},rotation_deg={-25.046,90.782,-178.381},scale_xyz={0.55,0.44,0.44},stowed_of='gun_weapon'},
       {id='saya',bone='pelvis',mesh='weapon_saya_date_masamune',translation_cm={-2.746,1.072,-11.51},rotation_deg={-8.068,146.858,86.886},scale_xyz={0.46,0.46,0.46}},
-      {id='sheathed_katana',bone='pelvis',mesh='weapon_katana_date_masamune',translation_cm={-2.991,0.703,-11.486},rotation_deg={-8.068,146.858,86.886},scale_xyz={0.46,0.414,0.386},stowed_of='weapon',material_slots={tripo_mat_6a530d5a='/Game/Omoba/Structures/TripoStaticV1/weapon_katana/tripo_mat_6a530d5a.tripo_mat_6a530d5a'}},
+      {id='sheathed_katana',bone='pelvis',mesh='weapon_katana_date_rider',translation_cm={-2.991,0.703,-11.486},rotation_deg={-8.068,146.858,86.886},scale_xyz={0.46,0.414,0.386},stowed_of='weapon',material_slots={tripo_mat_6a530d5a='/Game/Omoba/Structures/TripoStaticV1/weapon_katana/tripo_mat_6a530d5a.tripo_mat_6a530d5a'}},
     }}}
   local M={}
   function M.profile(hero_id,previous,variant)
@@ -572,6 +584,7 @@ return function(ctx)
       local translation,rotation=grip_placed(shown)
       profile.attachments[1]=scale_of(shown,{id='weapon',bone=weapon.hand,mesh_asset=mesh,
         translation_cm=translation,rotation_deg=rotation,normalize_reference_bone_scale=true})
+      if ride and ride.weapon_mesh then local m=ride.weapon_mesh;profile.attachments[1].mesh_asset='/Game/Omoba/Structures/TripoStaticV1/'..m..'/'..m..'.'..m end
       -- A lengthened katana or axe is drawn in the original weapon's own material (its import has the slot, not the texture).
       if own_mesh then
         local slot=({weapon_katana='tripo_mat_6a530d5a',weapon_war_axe='tripo_mat_a262ff90',weapon_tonbokiri='tripo_mat_c3c8b4ec'})[weapon.mesh]
