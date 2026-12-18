@@ -3263,6 +3263,10 @@ def render():
             armed = posed_actor(unreal.Vector(1500, 0, 0), hero_yaw, hero, out_anim, 'flowhmr_armed')
             attach_drawn(armed, hero)
             result['diag_rest'] = diag_capture().rest(hero.skeleton, (plan.get('weapon') or {}).get('bone', 'hand_r'), ref_global)  # flowhmr_diag_capture.py
+            # Both wrists' reference (B 2026-12-18, 巡檢 showreel-workflow 10.1: two-handed weapons and two pistols report both).
+            for side_ in ('hand_r', 'hand_l'):
+                if side_ not in result['diag_rest']:
+                    result['diag_rest'].update(diag_capture().rest(hero.skeleton, side_, ref_global))
             posed = [('flowhmr_library', src_anim), ('flowhmr_hero', out_anim), ('flowhmr_armed', out_anim)]
             cameras = (front_cam('lib', -1500, lib_size, lib_size), front_cam('bare', 0, size, size), front_cam('armed', 1500, size, size))
         else:

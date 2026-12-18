@@ -1266,6 +1266,14 @@ function steps.retarget(name)
   if plan.weapon and(styles_.ARM_PRIORITY or{})[name]then plan.arm_priority=styles_.ARM_PRIORITY[name]end
   -- The blade turned in the fist, the arm as the clip has it, by clip (styles.GRIP_AIM; B 2026-12-10, 巡檢, weapon-in-mocap.md
   -- 第十五段補充二十一): flowhmr_ue_retarget.py weapon_aim grip_aim, the diag turns the weapon per frame (grip_track).
+  -- New heroes' profile (styles.NEW_HERO_PROFILE; B 2026-12-18, 巡檢 showreel-workflow 10.1「手不要勉強武器去旋轉」): clips whose
+  -- name starts with a listed prefix turn the weapon in the palm (grip_aim) and keep the wrist within its bend / twist, unless
+  -- styles.GRIP_AIM / WRIST_LIMIT name them; the delivered heroes keep the shared defaults.
+  local prof_=styles_.NEW_HERO_PROFILE
+  if plan.weapon and prof_ then for _,pre in ipairs(prof_.prefixes or{})do if name:sub(1,#pre)==pre then
+    if prof_.grip_aim and(styles_.GRIP_AIM or{})[name]==nil then plan.grip_aim=true end
+    plan.wrist_limit={prof_.wrist.bend,prof_.wrist.twist}
+  end end end
   if plan.weapon and(styles_.GRIP_AIM or{})[name]then
     plan.grip_aim=true
     local g=styles_.GRIP_AIM[name];if type(g)=='table'and g.windows then plan.grip_windows=g.windows end

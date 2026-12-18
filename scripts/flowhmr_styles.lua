@@ -215,6 +215,8 @@ M.WRIST_SWIVEL={date_masamune=true}
 -- B 2026-12-01, 使用者「手腕看起來像折斷，要像影片：手腕是直的，用握手的角度握刀」, 巡檢): bend (flexion and deviation) and
 -- twist in degrees; the forearm turns about itself for the twist past it, the arm takes the bend past it. Others 70 / 90.
 M.WRIST_LIMIT={Fh_DateMasamune_={bend=25,twist=20}}
+-- 新英雄設定檔（巡檢 12-18，showreel-workflow 10.1）：片名開頭符合的片，武器對準優先在掌內轉、手腕上限彎 60°、扭 80°；已收工的英雄不列。
+M.NEW_HERO_PROFILE={grip_aim=true,wrist={bend=60,twist=80},prefixes={'Fh_Nohime_R33','Fh_MaedaToshiie_R34'}}
 -- One-handed weapon_aim, by clip name: the wrist's bend past its limit 'split50' (half folded at the elbow, half swung with
 -- the whole arm about the shoulder; flowhmr_ue_retarget.py AIM_ELBOW_FRAC, omfue OmWeaponAim bWristSplit) instead of the
 -- default, all at the elbow. 佐佐木 FlyingSwallow (B 2026-11-21): all at the elbow folded the right elbow from the video's
