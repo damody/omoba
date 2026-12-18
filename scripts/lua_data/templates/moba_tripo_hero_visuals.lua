@@ -214,8 +214,13 @@ return function(ctx)
       extra={['ability_c03_iron_hammer']={'Mx_Axe2_Slash',false},['ability_c03_iron_shirt']={'Mx_Axe2_Battlecry',false},['ability_c03_quake_axe']={'Mx_Axe2_Swing',false}}},
     maeda_keiji={idle='Idle_Loop',cast='Mx_Throw_Short',cast_start=0.3,cast_end=0.6,attack='Fh_MaedaKeiji_AttackHB',critical='Mx_Sweep',impact=0.6,contact=0.74,critical_impact=0.35,critical_contact=0.58,
       extra={death={'Mx_Death_Back',false},['ability_c05_flash_thunder']={'Mx_Channel',false},['ability_c05_matsukaze']={'Mx_Battlecry',false},['ability_c05_thunder_dance']={'Mx_Spear_Upward',false}}},
-    nohime={idle='Mx_Pistols_Idle',idle_2='Mx_Pistols_Idle',idle_3='Mx_Pistols_Idle',move='Mx_Pistols_Jog',hit='Mx_Pistols_Hit',cast='Mx_Pistol_Fire_R',cast_start=0.2,attack='Mx_Pistol_Fire_R',critical='Mx_Pistol_Fire_R',impact=0.2,
-      extra={death={'Mx_Death_Back',false},attack_left={'Mx_Pistol_Fire_L',false,0.2},critical_left={'Mx_Pistol_Fire_L',false,0.2},['ability_a26_powder_kick']={'Mx_Spin_Kick',false},['ability_a26_scorching_bomb']={'Mx_Throw',false},['ability_a26_volley']={'Mx_Pistols_Volley',false}}},
+    -- 濃姬雙短銃作品集風（B 12-18 reel33，巡檢派工；普攻 右手射／左手射／右射左戒備，爆擊 轉身甩槍射／滑步雙槍齊射（左槍出彈）／躍起向下射）。開槍格＝槍口剛對準目標那格，後座為合成（styles.RECOIL_CLIP）；
+    -- 哪隻手開槍寫在 DefaultGame.ini [OmMuzzleHand]（左：普攻 2、爆擊 2），子彈從那把槍飛出。施法 雙槍交叉面前；亂射 張臂旋轉；火藥踢 高踢；焦熱彈 前傾拋擲。
+    nohime={idle='Fh_Nohime_R33Idle4',idle_2='Fh_Nohime_R33Idle6',idle_3='Fh_Nohime_R33Idle10',move='Fh_Nohime_R33Run4',hit='Fh_Nohime_R33Hit',cast='Fh_Nohime_R33CastA',
+      attack='Fh_Nohime_R33AtkA',critical='Fh_Nohime_R33CritA',impact=0.4,contact=0.6,attack_start=0,attack_end=0.967,critical_impact=0.467,critical_contact=0.667,critical_start=0,critical_end=1.0,cast_start=0,cast_end=0.3,
+      extra={attack_2={'Fh_Nohime_R33AtkB',false,0.4,0.6,0,0.833},attack_3={'Fh_Nohime_R33AtkC',false,0.433,0.633,0,0.967},
+        critical_2={'Fh_Nohime_R33CritB',false,0.533,0.733,0,1.233},critical_3={'Fh_Nohime_R33CritC',false,0.533,0.733,0,1.167},death={'Fh_Nohime_R33DeathA',false,4.5},
+        ['ability_a26_powder_kick']={'Fh_Nohime_R33KickA',false},['ability_a26_scorching_bomb']={'Fh_Nohime_R33BombA',false},['ability_a26_volley']={'Fh_Nohime_R33VolleyA',false}}},
     -- Lane minions (templates/world_units.lua): weapons hang on their backs like the heroes'.
     minion_ashigaru={idle='Idle_Loop',attack='Sword_Attack',critical='Sword_Attack',impact=0.5},
     minion_archer={idle='Idle_Loop',attack='Mx_Throw_Short',critical='Mx_Throw_Short',impact=0.6},
