@@ -208,8 +208,8 @@ return function(ctx)
     -- 前田利家十文字槍作品集風（B 12-18 reel34，巡檢派工；方向：重、大幅、加賀之槍）。普攻 高舉砸地／大橫掃／弓步直刺，爆擊 頭頂一輪後斜砸／躍起落地下刺／轉身一圈接直刺。
     -- 遊戲在攻擊開始約 0.5 秒命中，六招的命中格（contact）都放在 0.5 秒；新英雄設定檔（槍在掌內轉、手腕 60／80）。
     maeda_toshiie={idle='Fh_MaedaToshiie_R34Idle4',idle_2='Fh_MaedaToshiie_R34Idle6',idle_3='Fh_MaedaToshiie_R34Idle10',move='Fh_MaedaToshiie_R34Run4',hit='Fh_MaedaToshiie_R34Hit',cast='Fh_MaedaToshiie_R34CastA',
-      attack='Fh_MaedaToshiie_R34SmashA',critical='Fh_MaedaToshiie_R34CritA',impact=0.3,contact=0.5,attack_start=0,attack_end=0.9,critical_impact=0.3,critical_contact=0.5,critical_start=0,critical_end=1.033,cast_start=0,cast_end=0.8,
-      extra={attack_2={'Fh_MaedaToshiie_R34SweepA',false,0.3,0.5,0,0.967},attack_3={'Fh_MaedaToshiie_R34ThrustA',false,0.3,0.5,0,0.867},
+      attack='Fh_MaedaToshiie_R34SmashA',critical='Fh_MaedaToshiie_R34CritA',impact=0.3,contact=0.5,attack_start=0,attack_end=0.9,critical_impact=0.3,critical_contact=0.5,critical_start=0,critical_end=1.1,cast_start=0,cast_end=0.8,
+      extra={attack_2={'Fh_MaedaToshiie_R34SweepA',false,0.3,0.5,0,1.033},attack_3={'Fh_MaedaToshiie_R34ThrustA',false,0.3,0.5,0,0.867},
         critical_2={'Fh_MaedaToshiie_R34CritB',false,0.3,0.5,0,0.933},critical_3={'Fh_MaedaToshiie_R34CritC',false,0.3,0.5,0,0.933},death={'Fh_MaedaToshiie_R34Death',false,4.5},
         ['ability_a14_impact_spear']={'Fh_MaedaToshiie_R34ImpactA',false},['ability_a14_divine_strike']={'Fh_MaedaToshiie_R34DivineA',false},['ability_a14_spear_fury']={'Fh_MaedaToshiie_R34FuryA',false}}},
     kojima_sadaoki={idle='Fh_KojimaSadaoki_IdleK',idle_2='Fh_KojimaSadaoki_Idle6K',idle_3='Fh_KojimaSadaoki_Idle10K2',move='Jog_Fwd_Loop',hit='Fh_KojimaSadaoki_HitJ5',cast='Fh_KojimaSadaoki_CastJ5R',
