@@ -205,8 +205,13 @@ return function(ctx)
         ['ability_c22_dream_mist']={'Fh_SasakiKojiro_R26Mist',false},['ability_c22_flying_swallow']={'Fh_SasakiKojiro_R26Swallow',false},['ability_c22_ganryu']={'Fh_SasakiKojiro_R26Ganryu',false},['ability_c22_swallow_nest']={'Fh_SasakiKojiro_R26Nest2',false}}},
     otani_yoshitsugu={idle='Fh_OtaniYoshitsugu_IdleQA',idle_2='Fh_OtaniYoshitsugu_Idle6QA',idle_3='Fh_OtaniYoshitsugu_Idle10QA',cast='Mx_Throw_Short',cast_start=0.3,cast_end=0.6,attack='Fh_OtaniYoshitsugu_AttackQ2A',critical='Mx_Throw_Short',impact=0.6,
       extra={death={'Mx_Death_Back',false},['ability_a12_awe']={'Mx_Cast_Two',false},['ability_a12_insight_flash']={'Mx_Cast_Two',false},['ability_a12_mystic_arrow']={'Mx_Throw',false},['ability_a12_mystic_pierce']={'Mx_Battlecry',false},['ability_a12_mystic_possession']={'Mx_Channel',false}}},
-    maeda_toshiie={idle='Fh_MaedaToshiie_IdleM',idle_2='Fh_MaedaToshiie_Idle6M',idle_3='Fh_MaedaToshiie_Idle10M',cast='Mx_Throw_Short',cast_start=0.3,cast_end=0.6,attack='Fh_MaedaToshiie_AttackYB',critical='Mx_Sweep',impact=0.6,contact=0.74,critical_impact=0.35,critical_contact=0.58,
-      extra={['ability_a14_divine_strike']={'Mx_Spear_Upward',false},['ability_a14_impact_spear']={'Mx_Sweep',false},['ability_a14_spear_fury']={'Mx_Battlecry',false}}},
+    -- 前田利家十文字槍作品集風（B 12-18 reel34，巡檢派工；方向：重、大幅、加賀之槍）。普攻 高舉砸地／大橫掃／弓步直刺，爆擊 頭頂一輪後斜砸／躍起落地下刺／轉身一圈接直刺。
+    -- 遊戲在攻擊開始約 0.5 秒命中，六招的命中格（contact）都放在 0.5 秒；新英雄設定檔（槍在掌內轉、手腕 60／80）。
+    maeda_toshiie={idle='Fh_MaedaToshiie_R34Idle4',idle_2='Fh_MaedaToshiie_R34Idle6',idle_3='Fh_MaedaToshiie_R34Idle10',move='Fh_MaedaToshiie_R34Run4',hit='Fh_MaedaToshiie_R34Hit',cast='Fh_MaedaToshiie_R34CastA',
+      attack='Fh_MaedaToshiie_R34SmashA',critical='Fh_MaedaToshiie_R34CritA',impact=0.3,contact=0.5,attack_start=0,attack_end=0.9,critical_impact=0.3,critical_contact=0.5,critical_start=0,critical_end=1.033,cast_start=0,cast_end=0.8,
+      extra={attack_2={'Fh_MaedaToshiie_R34SweepA',false,0.3,0.5,0,0.967},attack_3={'Fh_MaedaToshiie_R34ThrustA',false,0.3,0.5,0,0.867},
+        critical_2={'Fh_MaedaToshiie_R34CritB',false,0.3,0.5,0,0.933},critical_3={'Fh_MaedaToshiie_R34CritC',false,0.3,0.5,0,0.933},death={'Fh_MaedaToshiie_R34Death',false,4.5},
+        ['ability_a14_impact_spear']={'Fh_MaedaToshiie_R34ImpactA',false},['ability_a14_divine_strike']={'Fh_MaedaToshiie_R34DivineA',false},['ability_a14_spear_fury']={'Fh_MaedaToshiie_R34FuryA',false}}},
     kojima_sadaoki={idle='Fh_KojimaSadaoki_IdleK',idle_2='Fh_KojimaSadaoki_Idle6K',idle_3='Fh_KojimaSadaoki_Idle10K2',move='Jog_Fwd_Loop',hit='Fh_KojimaSadaoki_HitJ5',cast='Fh_KojimaSadaoki_CastJ5R',
       attack='Fh_KojimaSadaoki_Attack',critical='Fh_KojimaSadaoki_Critical',impact=0.45,contact=0.65,critical_impact=0.9,critical_contact=1.1,critical_start=0.35,critical_end=1.75,cast_start=0,cast_end=0.5,
       extra={attack_2={'Fh_KojimaSadaoki_Attack2',false,0.45,0.65},attack_3={'Fh_KojimaSadaoki_Attack3',false,0.45,0.65},critical_2={'Fh_KojimaSadaoki_Critical2',false,0.9,1.1,0.35,1.75},critical_3={'Fh_KojimaSadaoki_Critical3',false,0.9,1.1,0.35,1.75},death={'Fh_KojimaSadaoki_Death',false},['ability_b27_horsemanship']={'Fh_KojimaSadaoki_Horsemanship',false},['ability_b27_mighty_strike']={'Fh_KojimaSadaoki_MightyStrike',false},['ability_b27_fearless_charge']={'Fh_KojimaSadaoki_FearlessCharge',false},['ability_b27_rending_blade']={'Fh_KojimaSadaoki_RendingBlade',false}}},
@@ -282,7 +287,7 @@ return function(ctx)
     uesugi_kenshin={mesh='weapon_katana',hand='hand_r',length=0.47,grip=-0.27,center_z=6.0,roll=180},
     -- Held in both hands (Mx_Axe2_*): the right fist is up the haft, the head on its thumb side, with room for the left below it.
     okuma_tomohide={mesh='weapon_war_axe',hand='hand_r',length=0.52,grip=-0.15,center_z=20.4},
-    maeda_toshiie={mesh='weapon_jumonji',hand='hand_r',length=1.22,grip=-0.35,center_z=10.3},
+    maeda_toshiie={mesh='weapon_jumonji',hand='hand_r',length=1.22,grip=-0.05,center_z=10.3}, -- B 12-18：原片由真田起始圖改出，同一支十文字槍同握點，照真田
     maeda_keiji={mesh='weapon_tonbokiri',hand='hand_r',length=1.09,grip=-0.09,center_z=3.3},
     kojima_sadaoki={mesh='weapon_war_axe',hand='hand_r',length=0.54,grip=-0.2,center_z=20.4},
     shimazu_yoshihiro={mesh='weapon_war_axe',hand='hand_r',length=0.56,grip=-0.15,center_z=20.4},
