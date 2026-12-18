@@ -1687,7 +1687,7 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
     lw_lim_ = plan.get('two_hand_wrist_limit')
     lw_roll = lw_twist = lw_hit_k = None
     lw_fix, lw_off, lw_state = [], [], {}
-    LW_OFF_CM_, LW_HIT_OFF_CM_ = 8.0, 1.5
+    LW_OFF_CM_, LW_HIT_OFF_CM_ = 8.0, 4.0  # 巡檢 12-19：命中前後 3 格手腕不超限優先，副手可離桿到 4 cm
     if lw_lim_:
         rest_l_ = bone_rest_local(anim, 'hand_l')
         lim_b_, lim_t_ = float(lw_lim_[0]), float(lw_lim_[1])

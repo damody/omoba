@@ -209,8 +209,9 @@ return function(ctx)
     -- 遊戲在攻擊開始約 0.5 秒命中，六招的命中格（contact）都放在 0.5 秒；新英雄設定檔（槍在掌內轉、手腕 60／80）。
     maeda_toshiie={idle='Fh_MaedaToshiie_R34Idle4',idle_2='Fh_MaedaToshiie_R34Idle6',idle_3='Fh_MaedaToshiie_R34Idle10',move='Fh_MaedaToshiie_R34Run4',hit='Fh_MaedaToshiie_R34Hit',cast='Fh_MaedaToshiie_R34CastA',
       attack='Fh_MaedaToshiie_R34SmashA',critical='Fh_MaedaToshiie_R34CritA',impact=0.3,contact=0.5,attack_start=0,attack_end=0.9,critical_impact=0.3,critical_contact=0.5,critical_start=0,critical_end=1.1,cast_start=0,cast_end=0.8,
-      extra={attack_2={'Fh_MaedaToshiie_R34SweepA',false,0.3,0.5,0,1.033},attack_3={'Fh_MaedaToshiie_R34ThrustA',false,0.3,0.5,0,0.867},
-        critical_2={'Fh_MaedaToshiie_R34CritB',false,0.3,0.5,0,0.933},critical_3={'Fh_MaedaToshiie_R34CritC',false,0.3,0.5,0,0.933},death={'Fh_MaedaToshiie_R34Death',false,4.5},
+      attack_lunge={62,50,9,-23.16,-8.764,22.072,5.36,-19.643,-7.475,21.556,1.677,0.05,0.28,0.23,0.42,0.757,0.957,0.597,0.787},
+      extra={attack_2={'Fh_MaedaToshiie_R34SweepA',false,0.3,0.5,0,1.0},attack_3={'Fh_MaedaToshiie_R34ThrustA',false,0.3,0.5,0,0.867},
+        critical_2={'Fh_MaedaToshiie_R34CritB',false,0.3,0.5,0,0.933,lunge={21,90,9,-23.16,-8.764,22.072,5.36,-27.46,-2.991,19.443,-2.567,0.05,0.28,0.23,0.42,0.757,0.957,0.597,0.787}},critical_3={'Fh_MaedaToshiie_R34CritC',false,0.3,0.5,0,0.933},death={'Fh_MaedaToshiie_R34Death',false,4.5},
         ['ability_a14_impact_spear']={'Fh_MaedaToshiie_R34ImpactA',false},['ability_a14_divine_strike']={'Fh_MaedaToshiie_R34DivineA',false},['ability_a14_spear_fury']={'Fh_MaedaToshiie_R34FuryA',false}}},
     kojima_sadaoki={idle='Fh_KojimaSadaoki_IdleK',idle_2='Fh_KojimaSadaoki_Idle6K',idle_3='Fh_KojimaSadaoki_Idle10K2',move='Jog_Fwd_Loop',hit='Fh_KojimaSadaoki_HitJ5',cast='Fh_KojimaSadaoki_CastJ5R',
       attack='Fh_KojimaSadaoki_Attack',critical='Fh_KojimaSadaoki_Critical',impact=0.45,contact=0.65,critical_impact=0.9,critical_contact=1.1,critical_start=0.35,critical_end=1.75,cast_start=0,cast_end=0.5,
