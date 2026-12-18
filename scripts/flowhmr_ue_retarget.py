@@ -941,6 +941,12 @@ def right_reach(frames, source, keys, length):
 
 def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
     looped = bool(plan.get('loop'))
+    # New heroes' wrist limits for the right fist too (plan two_hand_wrist_limit; B 2026-12-18, 巡檢 10.1), the same
+    # wrist_share / wrist_share_shoulder as before with the tighter limits; written into the result for OmTwoHandGrip.
+    global WRIST_BEND_MAX_DEG, WRIST_TWIST_MAX_DEG
+    if plan.get('two_hand_wrist_limit'):
+        WRIST_BEND_MAX_DEG, WRIST_TWIST_MAX_DEG = (float(v) for v in plan['two_hand_wrist_limit'])
+        result['two_hand_wrist_limit'] = [WRIST_BEND_MAX_DEG, WRIST_TWIST_MAX_DEG]
 
     def win(seq, k, r):
         # The frames within r of k; a loop wraps around its seam (its last frame runs into its first), so the fix does not
@@ -1672,6 +1678,136 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
         result['two_hand_wrist_reach_moved'] = sum(1 for a_, b_ in zip(fixed, params) if abs(a_ - b_) > 1e-6)
         if left_range:
             smooth = [hold_range(t_) for t_ in smooth]
+    # New heroes' left wrist (styles.NEW_HERO_PROFILE -> plan two_hand_wrist_limit {bend, twist}; B 2026-12-18, 巡檢
+    # showreel-workflow 10.1「手不要勉強武器去旋轉」): the fist still lies along the shaft, and per key the elbow's side (a turn
+    # of the pole about the shoulder-wrist line, up to 90 degrees) and the fist's place along the shaft (up to 15 cm either
+    # way) are chosen so the wrist's bend and twist against its rest pose stay within the limits, the least change first.
+    # Both go to the game as LeftT / LeftPoles (OmTwoHandGrip), so the game's left arm is this one. Keys still past the
+    # limits are reported (two_hand_left_wrist_over), not forced. Clips not listed keep the old fist exactly.
+    lw_lim_ = plan.get('two_hand_wrist_limit')
+    lw_roll = lw_twist = lw_hit_k = None
+    lw_fix, lw_off, lw_state = [], [], {}
+    LW_OFF_CM_, LW_HIT_OFF_CM_ = 8.0, 1.5
+    if lw_lim_:
+        rest_l_ = bone_rest_local(anim, 'hand_l')
+        lim_b_, lim_t_ = float(lw_lim_[0]), float(lw_lim_[1])
+        LW_PRONATE_ = 90.0
+        def lw_ik_(row, t, phi, base_pole, psi=0.0):
+            target = shaft_point(row, x_right - t)
+            shaft = shaft_dir(row, t)
+            q_hand = row['hand_l']['q']
+            q_hand_new = q_mul(q_axis(shaft, math.radians(psi)), q_mul(q_between(q_rot(q_hand, bar_l), v_mul(shaft, bar_sign)), q_hand))
+            wrist = v_sub(target, q_rot(q_hand_new, palm_l))
+            s_, e_, w_ = row['upperarm_l']['p'], row['lowerarm_l']['p'], row['hand_l']['p']
+            l1, l2 = v_len(v_sub(e_, s_)), v_len(v_sub(w_, e_))
+            to = v_sub(wrist, s_)
+            d = min(max(v_len(to), abs(l1 - l2) * 1.001 + 1e-3), (l1 + l2) * 0.999)
+            dirn = v_norm(to)
+            bend = v_sub(v_sub(e_, s_), v_mul(dirn, v_dot(v_sub(e_, s_), dirn)))
+            if base_pole is not None:
+                pole = v_sub(base_pole, v_mul(dirn, v_dot(base_pole, dirn)))
+                if v_len(pole) > 1e-3 * max(src_arm, 1.0):
+                    bend = pole
+            bend = v_norm(bend) if v_len(bend) > 1e-3 else (0.0, 0.0, -1.0)
+            bend = q_rot(q_axis(dirn, math.radians(phi)), bend)
+            along = (l1 * l1 - l2 * l2 + d * d) / (2 * d)
+            up = math.sqrt(max(0.0, l1 * l1 - along * along))
+            elbow = v_add(s_, v_add(v_mul(dirn, along), v_mul(bend, up)))
+            reach = v_add(s_, v_mul(dirn, d))
+            r_up = q_between(v_sub(e_, s_), v_sub(elbow, s_))
+            moved_wrist = v_add(elbow, q_rot(r_up, v_sub(w_, e_)))
+            r_low = q_between(v_sub(moved_wrist, elbow), v_sub(reach, elbow))
+            q_low = q_mul(r_low, q_mul(r_up, row['lowerarm_l']['q']))
+            delta = q_mul(q_mul(q_inv(q_low), q_hand_new), q_inv(rest_l_))
+            _, t_ang, _, s_ang = twist_swing(delta, v_norm(row['hand_l']['lp']))
+            # The twist past the limit goes to the forearm turning about itself (as wrist_share), at most LW_PRONATE_.
+            t_deg = math.degrees(t_ang)
+            extra = math.copysign(min(max(0.0, abs(t_deg) - lim_t_), LW_PRONATE_), t_deg)
+            lw_ik_.extra = extra
+            return math.degrees(s_ang), abs(t_deg) - abs(extra), bend
+        step_ = 2.5 / max(scale, 1e-6)
+        dts_ = [0.0] + [sg * step_ * i for i in range(1, 7) for sg in (1.0, -1.0)]
+        phis_ = [0.0, 15.0, -15.0, 30.0, -30.0, 45.0, -45.0, 60.0, -60.0, 90.0, -90.0]
+        # 3) the fist's roll about the shaft (the knuckles facing another way round the pole, the arm turning with it): the
+        # captured roll often leaves the wrist folded back (前田 120-180 degrees) where a person's forearm would turn.
+        psis_ = [float(a) for a in range(-180, 180, 15)]
+        def ang_(a):
+            return abs((a + 180.0) % 360.0 - 180.0)
+        # 4) the fist the other way along the shaft (an underhand grip against an overhand one): the clip takes the one that
+        # leaves fewer degrees past the limits; the game's OmTwoHandGrip gets it through two_hand_bar_sign.
+        def lw_search_(bs):
+            nonlocal bar_sign
+            bar_sign = bs
+            before_, after_, poles_, dt_, psi_, phi_prev, psi_prev, ex_prev = [], [], [], [], [], 0.0, None, 0.0
+            for k, (row, t) in enumerate(zip(frames, smooth)):
+                base_ = src_poles[k] if (src_pole and src_poles and k < len(src_poles)) else None
+                b0, t0, _ = lw_ik_(row, t, 0.0, base_)
+                before_.append((b0, t0))
+                best = None
+                for ps in psis_:
+                    b_, tw_, _ = lw_ik_(row, t, 0.0, base_, ps)
+                    over = max(0.0, b_ - lim_b_) + max(0.0, tw_ - lim_t_)
+                    cost = over * 10.0 + ang_(ps) * 0.02 + (ang_(ps - psi_prev) * 0.3 if psi_prev is not None else 0.0) + abs(lw_ik_.extra - ex_prev) * 0.3
+                    if best is None or cost < best[0]:
+                        best = (cost, ps)
+                ps_k = best[1]
+                best = None
+                for dt in dts_:
+                    for ph in phis_:
+                        for ps in (ps_k - 7.5, ps_k, ps_k + 7.5):
+                            b_, tw_, _ = lw_ik_(row, t + dt, ph, base_, ps)
+                            over = max(0.0, b_ - lim_b_) + max(0.0, tw_ - lim_t_)
+                            cost = over * 10.0 + abs(dt) * scale * 0.2 + abs(ph) * 0.05 + abs(ph - phi_prev) * 0.05 + abs(lw_ik_.extra - ex_prev) * 0.3
+                            if best is None or cost < best[0]:
+                                best = (cost, dt, ph, ps, lw_ik_.extra)
+                dt_.append(best[1]); poles_.append(best[2]); psi_.append(best[3]); phi_prev, psi_prev, ex_prev = best[2], best[3], best[4]
+            return before_, after_, poles_, dt_, psi_
+        bs0_ = bar_sign
+        runs_ = {}
+        for bs in (bs0_, -bs0_):
+            r_ = lw_search_(bs)
+            runs_[bs] = (sum(max(0.0, b_ - lim_b_) + max(0.0, tw_ - lim_t_) for b_, tw_, _x in
+                             (lw_ik_(row, t + r_[3][k], r_[2][k], src_poles[k] if (src_pole and src_poles and k < len(src_poles)) else None, r_[4][k])
+                              for k, (row, t) in enumerate(zip(frames, smooth)))), r_)
+        bs_ = min(runs_, key=lambda b: runs_[b][0] - (1e-6 if b == bs0_ else 0.0))
+        bar_sign = bs_
+        before_, after_, poles_, dt_, psi_ = runs_[bs_][1]
+        before_ = runs_[bs0_][1][0]
+        after_ = []
+        if bs_ != bs0_:
+            bar_vote = -bar_vote
+        result['two_hand_left_bar_flipped'] = bs_ != bs0_
+        # Smoothed over +-2 keys so the elbow and the fist do not tick between choices.
+        def sm_(seq):
+            return [sum(win(seq, k, 2)) / len(win(seq, k, 2)) for k in range(len(seq))]
+        # The roll unwrapped key to key before smoothing, so +175 next to -175 averages to 180, not 0.
+        for k in range(1, len(psi_)):
+            psi_[k] = psi_[k - 1] + ((psi_[k] - psi_[k - 1] + 180.0) % 360.0 - 180.0)
+        dt_s, ph_s, ps_s = sm_(dt_), sm_(poles_), sm_(psi_)
+        lw_roll = ps_s
+        new_poles, lw_tw_raw = [], []
+        for k, (row, t) in enumerate(zip(frames, smooth)):
+            base_ = src_poles[k] if (src_pole and src_poles and k < len(src_poles)) else None
+            b_, tw_, bend_ = lw_ik_(row, t + dt_s[k], ph_s[k], base_, ps_s[k])
+            lw_tw_raw.append(lw_ik_.extra)
+            after_.append((b_, tw_)); new_poles.append(bend_)
+        smooth = [t + d for t, d in zip(smooth, dt_s)]
+        src_pole, src_poles = True, new_poles
+        # 5) what is still past the limits goes to the forearm (wrist_share: the twist to the forearm turning about itself,
+        # the bend to it swinging at the elbow), which takes the palm off the shaft: at most LW_OFF_CM_, and within 3 keys of
+        # the strike (plan two_hand_hit_s) at most LW_HIT_OFF_CM_, the rest left on the wrist and reported.
+        lw_twist = True
+        lw_hit_k = int(round(float(plan['two_hand_hit_s']) * (keys - 1) / max(length, 1e-6))) if plan.get('two_hand_hit_s') is not None else None
+        over_ = [k for k, (b_, tw_) in enumerate(after_) if b_ > lim_b_ + 0.5 or tw_ > lim_t_ + 0.5]
+        result['two_hand_left_wrist_fit'] = {
+            'limit_deg': [lim_b_, lim_t_],
+            'before_max_deg': [round(max(b for b, _ in before_), 1), round(max(t_ for _, t_ in before_), 1)],
+            'after_max_deg': [round(max(b for b, _ in after_), 1), round(max(t_ for _, t_ in after_), 1)],
+            'slide_cm_max': round(max(abs(d) for d in dt_s) * scale, 1), 'pole_turn_deg_max': round(max(abs(p) for p in ph_s), 1),
+            'roll_deg_max': round(max(ang_(p) for p in ps_s), 1),
+            'over_keys': over_, 'per_key_deg': [[round(b, 1), round(t_, 1)] for b, t_ in after_]}
+        print(f"flowhmr retarget: left wrist fit {result['two_hand_left_wrist_fit']['before_max_deg']} -> "
+              f"{result['two_hand_left_wrist_fit']['after_max_deg']}, {len(over_)} keys still over")
     left_world = []
     for k, (row, t) in enumerate(zip(frames, smooth)):
         target = shaft_point(row, x_right - t)
@@ -1680,6 +1816,8 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
         bar = q_rot(q_hand, bar_l)
         want = v_mul(shaft, bar_sign)
         q_hand_new = q_mul(q_between(bar, want), q_hand)
+        if lw_roll:
+            q_hand_new = q_mul(q_axis(shaft, math.radians(lw_roll[k])), q_hand_new)
         wrist = v_sub(target, q_rot(q_hand_new, palm_l))
         s_, e_, w_ = row['upperarm_l']['p'], row['lowerarm_l']['p'], row['hand_l']['p']
         l1, l2 = v_len(v_sub(e_, s_)), v_len(v_sub(w_, e_))
@@ -1704,6 +1842,21 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
         moved_wrist = v_add(elbow, q_rot(r_up, v_sub(w_, e_)))
         r_low = q_between(v_sub(moved_wrist, elbow), v_sub(reach, elbow))
         q_low = q_mul(r_low, q_mul(r_up, row['lowerarm_l']['q']))
+        if lw_twist:
+            q_ik_ = q_low
+            # The twist first and in full (the forearm turning about itself keeps the palm where it is), then the bend.
+            bend_lim_ = WRIST_BEND_MAX_DEG
+            WRIST_BEND_MAX_DEG = 179.0
+            q_low, _, _, _ = wrist_share(q_hand_new, q_low, elbow, row['hand_l']['lp'], rest_l_, state=lw_state)
+            WRIST_BEND_MAX_DEG = bend_lim_
+            q_sh_, wp_, b_, t_ = wrist_share(q_hand_new, q_low, elbow, row['hand_l']['lp'], rest_l_, state=None)
+            off_ = v_len(v_sub(wp_, v_add(elbow, q_rot(q_low, row['hand_l']['lp']))))
+            cap_ = LW_HIT_OFF_CM_ if (lw_hit_k is not None and abs(k - lw_hit_k) <= 3) else LW_OFF_CM_
+            if off_ > cap_:
+                q_sh_ = q_slerp(q_low, q_sh_, cap_ / off_)
+            q_low = q_sh_
+            lw_fix.append(q_mul(q_low, q_inv(q_ik_)))
+            lw_off.append(min(off_, cap_))
         left_world.append(q_hand_new)
         writes = (('upperarm_l', q_up, row['clavicle_l']['q']), ('lowerarm_l', q_low, q_up),
                   ('hand_l', q_hand_new, q_low), ('hand_r', row['hand_r']['q'], row['lowerarm_r']['q']))
@@ -1809,6 +1962,10 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
     # as this pass chose them (LeftT, BarSign, bLinesFinal): every clip, not only with the person's spacing (長槍 session
     # 2026-11-18: 7 of 真田's 11 clips off the demo at the ends, FirstWarrior's left fist half a turn round).
     result['two_hand_left_t'] = [round(t, 5) for t in smooth]
+    if lw_roll:
+        result['two_hand_left_roll_deg'] = [round(a, 3) for a in lw_roll]
+        result['two_hand_left_forearm_fix'] = [[round(c, 6) for c in q_] for q_ in lw_fix]
+        result['two_hand_left_off_shaft_cm'] = {'max': round(max(lw_off, default=0.0), 2), 'per_key': [round(o, 2) for o in lw_off], 'hit_key': lw_hit_k}
     if left_below:
         result['two_hand_left_below_flipped'] = below_flipped
         print(f'flowhmr retarget: warning: left fist kept below the right one (LEFT_BELOW), {below_flipped} keys moved')

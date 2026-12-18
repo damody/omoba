@@ -1273,6 +1273,8 @@ function steps.retarget(name)
   if plan.weapon and prof_ then for _,pre in ipairs(prof_.prefixes or{})do if name:sub(1,#pre)==pre then
     if prof_.grip_aim and(styles_.GRIP_AIM or{})[name]==nil then plan.grip_aim=true end
     plan.wrist_limit={prof_.wrist.bend,prof_.wrist.twist}
+    -- Two-handed weapons as well: both fists within the same limits (flowhmr_ue_retarget.py two_hand_fix, OmTwoHandGrip).
+    plan.two_hand_wrist_limit={prof_.wrist.bend,prof_.wrist.twist}
   end end end
   if plan.weapon and(styles_.GRIP_AIM or{})[name]then
     plan.grip_aim=true
@@ -1307,6 +1309,8 @@ function steps.retarget(name)
   -- elbows 1.3-6.6 degrees off the game with the demo's auto chains + FBIK).
   local manifest_=p.join(HEROES,hero,'manifest.json')
   if p.is_file(manifest_)then local rt_=j.read(manifest_).retarget;if type(rt_)=='table'and rt_.chains then plan.target_chains=rt_ end end
+  -- --hit-s SECONDS: the strike's contact; new heroes' left fist stays on the shaft within 3 keys of it (two_hand_fix).
+  if options['--hit-s']then plan.two_hand_hit_s=assert(tonumber(options['--hit-s']),'--hit-s takes seconds')end
   -- --two-hand-turn 0|90|180|270: pin the source's quarter turn instead of the per-clip vote (flowhmr_ue_retarget.py).
   if options['--two-hand-turn']then
     local turn=assert(tonumber(options['--two-hand-turn']),'--two-hand-turn takes degrees')
@@ -1617,6 +1621,13 @@ function steps.add_to_game()
       local left_t,left_pole=j.read(rt).two_hand_left_t,j.read(rt).two_hand_left_pole
       if type(left_t)=='table'and #left_t==#lines then added[#added].two_hand.left_t=left_t end
       if type(left_pole)=='table'and #left_pole==#lines then added[#added].two_hand.left_pole=left_pole end
+      -- New heroes' wrist limits (flowhmr_ue_retarget.py two_hand_wrist_limit): OmTwoHandGrip WristBendMaxDeg / WristTwistMaxDeg.
+      local twl=j.read(rt).two_hand_wrist_limit
+      local lroll=j.read(rt).two_hand_left_roll_deg
+      if type(lroll)=='table'and #lroll==#lines then added[#added].two_hand.left_roll_deg=lroll end
+      local lft=j.read(rt).two_hand_left_forearm_fix
+      if type(lft)=='table'and #lft==#lines then added[#added].two_hand.left_forearm_fix=lft end
+      if type(twl)=='table'then added[#added].two_hand.wrist_bend_max_deg,added[#added].two_hand.wrist_twist_max_deg=twl[1],twl[2]end
     end
     -- A one-handed weapon (any hand, a bow): the axis measured on the video per key, as the reviewed retarget wrote it
     -- (flowhmr_ue_retarget.py weapon_aim); omfue OmWeaponAim turns the game clip's weapon hand the same way (2026-11-17).
