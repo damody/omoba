@@ -217,6 +217,8 @@ M.WRIST_SWIVEL={date_masamune=true}
 M.WRIST_LIMIT={Fh_DateMasamune_={bend=25,twist=20}}
 -- 新英雄設定檔（巡檢 12-18，showreel-workflow 10.1）：片名開頭符合的片，武器對準優先在掌內轉、手腕上限彎 60°、扭 80°；已收工的英雄不列。
 M.NEW_HERO_PROFILE={grip_aim=true,wrist={bend=60,twist=80},prefixes={'Fh_Nohime_R33','Fh_MaedaToshiie_R34','Fh_ShimazuYoshihiro_R35','Fh_MurakamiYoshikiyo_R35','Fh_OkumaTomohide_R35','Fh_KojimaSadaoki_R35'}}
+-- 命中格前後槍桿往下壓的角度（度，正值往下；B 12-19 巡檢：前田普攻2、爆擊1 槍頭在命中格高出目標約 20°）。需要 --hit-s。
+M.TWOHAND_HIT_PITCH={Fh_MaedaToshiie_R34SweepA=18,Fh_MaedaToshiie_R34CritA=30,Fh_MaedaToshiie_R34CritC=12}
 -- One-handed weapon_aim, by clip name: the wrist's bend past its limit 'split50' (half folded at the elbow, half swung with
 -- the whole arm about the shoulder; flowhmr_ue_retarget.py AIM_ELBOW_FRAC, omfue OmWeaponAim bWristSplit) instead of the
 -- default, all at the elbow. 佐佐木 FlyingSwallow (B 2026-11-21): all at the elbow folded the right elbow from the video's

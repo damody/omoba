@@ -257,6 +257,13 @@ _colors = ((json.load(open(_colors_file, encoding='utf-8')) or {}).get(COLORS_KE
 SHAFT_COLOR = color_ranges(_colors.get('shaft'))
 TIP_COLOR_RANGES = color_ranges(_colors.get('tip')) if SHAFT_COLOR else None
 PROP_COLORS = bool(SHAFT_COLOR)
+# The tip's colour only tells which end is the tip, the axis fitted on the shaft alone ({"tip_axis": false}; B 2026-12-19, 巡檢:
+# the axes' magenta head, wider than the haft, pulled the fitted line off it; the haft alone left the head's end unknown).
+TIP_IN_AXIS = _colors.get('tip_axis', True) is not False
+# The axis from the haft's paint to the head's ({"axis": "centroids"}; B 2026-12-19, 巡檢 戰斧): a short haft is mostly in the
+# fist, and a line fitted on what shows ran along the head's long side or the forearm (小島 AtkA2 / Crit22 2-14); the
+# two painted blobs' centres hold the haft's direction within a few degrees.
+AXIS_CENTROIDS = _colors.get('axis') == 'centroids'
 # A blade painted in two bands along its width (B 2026-11-21, 使用者「一定可以畫標記」): {"edge_bands": [band A, band B]} in
 # flowhmr_prop_colors.json. Which band is the edge's comes from the clip's own cut (the edge leads: Jimeng painted 1 of 2
 # test clips the other way round from its prompt); the bands give the edge's side on the picture and, by their width, how far
@@ -352,7 +359,7 @@ def band_obs(f, h, u, plus, height):
 
 def color_mask(f):
     m = range_mask(f, SHAFT_COLOR)
-    return cv2.bitwise_or(m, range_mask(f, TIP_COLOR_RANGES)) if TIP_COLOR_RANGES else m
+    return cv2.bitwise_or(m, range_mask(f, TIP_COLOR_RANGES)) if (TIP_COLOR_RANGES and TIP_IN_AXIS) else m
 
 
 def wood_mask(f):
@@ -1374,6 +1381,28 @@ def track_line():
             obs.append(None)
             continue
         centre, u, sel = hit
+        if AXIS_CENTROIDS and TIP_COLOR_RANGES:
+            def big_blob(m_, skip_red=False):
+                n_, lab_, st_, cen_ = cv2.connectedComponentsWithStats(m_, 8)
+                hue_ = cv2.cvtColor(f, cv2.COLOR_BGR2HSV)[..., 0] if skip_red else None
+                best_ = None
+                for k_ in range(1, n_):
+                    a_ = st_[k_, cv2.CC_STAT_AREA]
+                    if a_ < 40 or np.linalg.norm(np.asarray(cen_[k_]) - hands[0]) > 0.6 * height:
+                        continue
+                    if skip_red:
+                        hk_ = float(np.median(hue_[lab_ == k_]))
+                        if hk_ >= 170 or hk_ <= 10:
+                            continue
+                    if best_ is None or a_ > best_[0]:
+                        best_ = (a_, np.asarray(cen_[k_], float), lab_ == k_)
+                return best_
+            gb_, tb_ = big_blob(range_mask(f, SHAFT_COLOR)), big_blob(range_mask(f, TIP_COLOR_RANGES), True)
+            if gb_ is not None and tb_ is not None and np.linalg.norm(tb_[1] - gb_[1]) > 0.04 * height:
+                u_c = (tb_[1] - gb_[1]) / np.linalg.norm(tb_[1] - gb_[1])
+                ys_, xs_ = np.nonzero(gb_[2] | tb_[2])
+                sel = np.stack([xs_, ys_], 1).astype(float)
+                centre, u = gb_[1], u_c
         # The grip point on the picture: the fist's break in the line nearest FlowHMR's right hand, else that hand's foot.
         g = grip_on_line(sel, centre, u, fat_wood(f), hands[0], DUMMY_POST)
         on_line = g is not None

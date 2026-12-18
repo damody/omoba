@@ -1311,6 +1311,9 @@ function steps.retarget(name)
   if p.is_file(manifest_)then local rt_=j.read(manifest_).retarget;if type(rt_)=='table'and rt_.chains then plan.target_chains=rt_ end end
   -- --hit-s SECONDS: the strike's contact; new heroes' left fist stays on the shaft within 3 keys of it (two_hand_fix).
   if options['--hit-s']then plan.two_hand_hit_s=assert(tonumber(options['--hit-s']),'--hit-s takes seconds')end
+  -- The shaft lowered (degrees, + down) around the strike, by clip (styles.TWOHAND_HIT_PITCH; B 2026-12-19, 巡檢: 前田 普攻2／爆擊1
+  -- 的槍頭在命中格高出目標約 20°): flowhmr_ue_retarget.py two_hand_fix, needs --hit-s.
+  if(styles_.TWOHAND_HIT_PITCH or{})[name]then plan.two_hand_hit_pitch=styles_.TWOHAND_HIT_PITCH[name]end
   -- --two-hand-turn 0|90|180|270: pin the source's quarter turn instead of the per-clip vote (flowhmr_ue_retarget.py).
   if options['--two-hand-turn']then
     local turn=assert(tonumber(options['--two-hand-turn']),'--two-hand-turn takes degrees')

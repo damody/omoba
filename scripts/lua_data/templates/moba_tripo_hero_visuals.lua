@@ -209,8 +209,8 @@ return function(ctx)
     -- 遊戲在攻擊開始約 0.5 秒命中，六招的命中格（contact）都放在 0.5 秒；新英雄設定檔（槍在掌內轉、手腕 60／80）。
     maeda_toshiie={idle='Fh_MaedaToshiie_R34Idle4',idle_2='Fh_MaedaToshiie_R34Idle6',idle_3='Fh_MaedaToshiie_R34Idle10',move='Fh_MaedaToshiie_R34Run4',hit='Fh_MaedaToshiie_R34Hit',cast='Fh_MaedaToshiie_R34CastA',
       attack='Fh_MaedaToshiie_R34SmashA',critical='Fh_MaedaToshiie_R34CritA',impact=0.3,contact=0.5,attack_start=0,attack_end=0.9,critical_impact=0.3,critical_contact=0.5,critical_start=0,critical_end=1.1,cast_start=0,cast_end=0.8,
-      attack_lunge={62,50,9,-23.16,-8.764,22.072,5.36,-19.643,-7.475,21.556,1.677,0.05,0.28,0.23,0.42,0.757,0.957,0.597,0.787},
-      extra={attack_2={'Fh_MaedaToshiie_R34SweepA',false,0.3,0.5,0,1.0},attack_3={'Fh_MaedaToshiie_R34ThrustA',false,0.3,0.5,0,0.867},
+      attack_lunge={62,50,9,-23.16,-8.764,22.072,5.36,-19.643,-7.475,21.556,1.677,0.05,0.28,0.23,0.42,0.757,0.957,0.597,0.787},critical_lunge={89,50,9,-23.16,-8.764,22.072,5.36,-28.863,-2.443,16.854,-3.311,0.05,0.28,0.23,0.42,0.757,0.957,0.597,0.787},
+      extra={attack_2={'Fh_MaedaToshiie_R34SweepA',false,0.3,0.5,0,1.0,lunge={57,80,9,-23.16,-8.764,22.072,5.36,-21.861,-7.473,24.449,5.257,0.05,0.28,0.23,0.42,0.757,0.957,0.597,0.787}},attack_3={'Fh_MaedaToshiie_R34ThrustA',false,0.3,0.5,0,0.867},
         critical_2={'Fh_MaedaToshiie_R34CritB',false,0.3,0.5,0,0.933,lunge={21,90,9,-23.16,-8.764,22.072,5.36,-27.46,-2.991,19.443,-2.567,0.05,0.28,0.23,0.42,0.757,0.957,0.597,0.787}},critical_3={'Fh_MaedaToshiie_R34CritC',false,0.3,0.5,0,0.933},death={'Fh_MaedaToshiie_R34Death',false,4.5},
         ['ability_a14_impact_spear']={'Fh_MaedaToshiie_R34ImpactA',false},['ability_a14_divine_strike']={'Fh_MaedaToshiie_R34DivineA',false},['ability_a14_spear_fury']={'Fh_MaedaToshiie_R34FuryA',false}}},
     kojima_sadaoki={idle='Fh_KojimaSadaoki_R35Idle4',idle_2='Fh_KojimaSadaoki_R35Idle6',idle_3='Fh_KojimaSadaoki_R35Idle10',move='Fh_KojimaSadaoki_R35Run4',hit='Fh_KojimaSadaoki_HitJ5',cast='Fh_KojimaSadaoki_CastJ5R',
@@ -272,7 +272,7 @@ return function(ctx)
         -- 騎馬時開大：背上的長火槍，跟雜賀同一支模型與握法，沿槍身再長一點。
         mgun={mesh='weapon_matchlock',hand='hand_r',length=0.44,grip=-0.09,center_z=13.3,along='fingers',mounted='gun'}}},
     asai_nagamasa={mesh='weapon_katana',hand='hand_r',length=0.42,grip=-0.27,center_z=6.0,roll=180},
-    murakami_yoshikiyo={mesh='weapon_war_axe',hand='hand_r',length=0.47,grip=-0.2,center_z=20.4,material={slot='tripo_mat_a262ff90',variant='bright'}},
+    murakami_yoshikiyo={mesh='weapon_war_axe',hand='hand_r',length=0.68,grip=-0.2,center_z=20.4,material={slot='tripo_mat_a262ff90',variant='bright'}},
     honda_tadakatsu={mesh='weapon_tonbokiri',hand='hand_r',length=1.09,grip=-0.09,center_z=3.3,material={slot='tripo_mat_c3c8b4ec',variant='bright'}},
     -- grip -0.35 -> -0.05 (B 2026-12-17, 2nd batch): the source holds it mid-shaft (front hand about 54% from the butt); -0.35 put both hands on the butt cap.
     sanada_yukimura={mesh='weapon_jumonji',hand='hand_r',length=1.22,grip=-0.05,center_z=10.3},
@@ -287,11 +287,11 @@ return function(ctx)
     -- 使用者 2026-11-15「上杉謙信沒拿刀」: the first-version body swings Mx_Sword_* empty-handed without it.
     uesugi_kenshin={mesh='weapon_katana',hand='hand_r',length=0.47,grip=-0.27,center_z=6.0,roll=180},
     -- Held in both hands (Mx_Axe2_*): the right fist is up the haft, the head on its thumb side, with room for the left below it.
-    okuma_tomohide={mesh='weapon_war_axe',hand='hand_r',length=0.52,grip=-0.15,center_z=20.4},
+    okuma_tomohide={mesh='weapon_war_axe',hand='hand_r',length=0.47,grip=-0.15,center_z=20.4},
     maeda_toshiie={mesh='weapon_jumonji',hand='hand_r',length=1.22,grip=-0.05,center_z=10.3}, -- B 12-18：原片由真田起始圖改出，同一支十文字槍同握點，照真田
     maeda_keiji={mesh='weapon_tonbokiri',hand='hand_r',length=1.09,grip=-0.09,center_z=3.3},
-    kojima_sadaoki={mesh='weapon_war_axe',hand='hand_r',length=0.54,grip=-0.2,center_z=20.4},
-    shimazu_yoshihiro={mesh='weapon_war_axe',hand='hand_r',length=0.56,grip=-0.15,center_z=20.4},
+    kojima_sadaoki={mesh='weapon_war_axe',hand='hand_r',length=0.5,grip=-0.2,center_z=20.4},
+    shimazu_yoshihiro={mesh='weapon_war_axe',hand='hand_r',length=0.39,grip=-0.15,center_z=20.4},
     -- A tanto (協調者 2026-11-21: the Jimeng takes drew it 61-70 cm, so set from the weapon itself): weapon_tanto_thin,
     -- the Tripo tanto with its blade thinned to a katana's wedge, the edge on -Z as weapon_katana's. The mesh is 98 units
     -- long (hilt -49..-12, guard -12..-10, blade -10..49). A real tanto is about 35 cm on a 170 cm person (0.23 of the head
@@ -347,7 +347,9 @@ return function(ctx)
   -- 0.211 (巡檢 2026-12-01: the gun out of the fist looked big; its side-on area out of the fist 0.00674 body heights^2 at
   -- 0.234/0.17 against the source's 0.00464 (IdleKY frames 5-120), 0.00584 at 0.234/0.15, 0.00524 (+13%) at 0.211/0.15, the
   -- length 10% under the source's as allowed; the grip slid 3 cm along the barrel put the fingers through the trigger guard).
-  local drawn_section={date_masamune={y=0.414,z=0.386},['date_masamune:gun']={y=0.15,z=0.15}}
+  local drawn_section={date_masamune={y=0.414,z=0.386},['date_masamune:gun']={y=0.15,z=0.15},
+    -- 戰斧斧長照啟動圖目測改（巡檢 12-19：島津 0.39、村上 0.68、大熊 0.47、小島 0.50），截面留在原長，不跟著變粗。
+    murakami_yoshikiyo={y=0.47,z=0.47},okuma_tomohide={y=0.52,z=0.52},kojima_sadaoki={y=0.54,z=0.54},shimazu_yoshihiro={y=0.56,z=0.56}}
   -- The grip moved in the ideal hand frame (cm, added to the attachment's translation) where the calibrated section left the
   -- fist open (weapon-in-mocap.md 2.6: the weapon is not thickened past its cap, the grip goes to the hand). 伊達's flintlock
   -- at 0.17 spans -0.8..2.5 across the palm where the 0.32 one spanned -1.8..4.6, a centimetre short of the thumb and the

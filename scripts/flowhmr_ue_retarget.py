@@ -1468,12 +1468,23 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
                         faces[k] = q_rot(q_axis(w_, math.radians(a_)), faces[k])
                         edge_moved[0] += 1
                         edge_moved[1] = max(edge_moved[1], abs(a_))
+    hit_pitch_ = float(plan.get('two_hand_hit_pitch') or 0.0) if plan.get('two_hand_hit_s') is not None else 0.0
+    hit_pk_ = int(round(float(plan['two_hand_hit_s']) * (keys - 1) / max(length, 1e-6))) if hit_pitch_ else 0
+    if hit_pitch_:
+        result['two_hand_hit_pitch'] = {'deg': hit_pitch_, 'key': hit_pk_}
     if fallback:
         for k, row in enumerate(frames):
             if aim_weights[k] <= 1e-3:
                 continue
             window = win(lines, k, 0 if exact else 4)
             want = v_norm((sum(d[0] for d in window), sum(d[1] for d in window), sum(d[2] for d in window)))
+            if hit_pitch_ and abs(k - hit_pk_) <= 4:
+                # Lowered around the strike (plan two_hand_hit_pitch, + down), full within 1 key, eased out over 4.
+                w_ = 1.0 if abs(k - hit_pk_) <= 1 else 0.5 * (1.0 + math.cos(math.pi * (abs(k - hit_pk_) - 1) / 3.0))
+                hz_ = v_norm((want[0], want[1], 0.0)) if math.hypot(want[0], want[1]) > 1e-4 else None
+                if hz_:
+                    el_ = math.asin(max(-1.0, min(1.0, want[2]))) - math.radians(hit_pitch_ * w_)
+                    want = v_norm(v_add(v_mul(hz_, math.cos(el_)), (0.0, 0.0, math.sin(el_))))
             final_lines[k] = want
             tip = v_sub(shaft_point(row, x_right + 1.0), shaft_point(row, x_right))     # the shaft toward the tip
             row['hand_r']['q'] = q_mul(q_between(tip, want), row['hand_r']['q'])
@@ -1724,6 +1735,10 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
             t_deg = math.degrees(t_ang)
             extra = math.copysign(min(max(0.0, abs(t_deg) - lim_t_), LW_PRONATE_), t_deg)
             lw_ik_.extra = extra
+            # The forearm against the shaft (巡檢 2026-12-19, showreel-workflow 10.1: the off hand's standard): near square in a
+            # natural grip.
+            fa_ = v_norm(v_sub(reach, elbow))
+            lw_ik_.fa = math.degrees(math.acos(max(-1.0, min(1.0, abs(v_dot(fa_, shaft)))))) if True else 90.0
             return math.degrees(s_ang), abs(t_deg) - abs(extra), bend
         step_ = 2.5 / max(scale, 1e-6)
         dts_ = [0.0] + [sg * step_ * i for i in range(1, 7) for sg in (1.0, -1.0)]
@@ -1735,6 +1750,18 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
             return abs((a + 180.0) % 360.0 - 180.0)
         # 4) the fist the other way along the shaft (an underhand grip against an overhand one): the clip takes the one that
         # leaves fewer degrees past the limits; the game's OmTwoHandGrip gets it through two_hand_bar_sign.
+        # The off hand's standard (巡檢 2026-12-19): the forearm 35-145 degrees off the shaft over the clip, 45-135 within 3 keys
+        # of the strike; the fist's roll no more than 35 degrees a key. The old 60 / 80 against the rest pose stays a soft term
+        # (a fist across a pole is 63-71 degrees off that pose standing still: 本多, 真田). Off by default (巡檢 12-19 kept 前田 on the old cost); OM_OFFHAND_ANGLE=1 for a trial.
+        offhand_ = os.environ.get('OM_OFFHAND_ANGLE') == '1'
+        hit_k_ = int(round(float(plan['two_hand_hit_s']) * (keys - 1) / max(length, 1e-6))) if plan.get('two_hand_hit_s') is not None else None
+        def over_(k, b_, tw_):
+            w_ = max(0.0, b_ - lim_b_) + max(0.0, tw_ - lim_t_)
+            if not offhand_:
+                return w_
+            band_ = 45.0 if (hit_k_ is not None and abs(k - hit_k_) <= 3) else 55.0
+            # lw_ik_.fa is the acute angle (0-90): 90 is square, the band's edge 90 - band_.
+            return 3.0 * max(0.0, (90.0 - band_) - lw_ik_.fa + 2.0) + 0.1 * w_
         def lw_search_(bs):
             nonlocal bar_sign
             bar_sign = bs
@@ -1746,8 +1773,10 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
                 best = None
                 for ps in psis_:
                     b_, tw_, _ = lw_ik_(row, t, 0.0, base_, ps)
-                    over = max(0.0, b_ - lim_b_) + max(0.0, tw_ - lim_t_)
+                    over = over_(k, b_, tw_)
                     cost = over * 10.0 + ang_(ps) * 0.02 + (ang_(ps - psi_prev) * 0.3 if psi_prev is not None else 0.0) + abs(lw_ik_.extra - ex_prev) * 0.3
+                    if offhand_ and psi_prev is not None:
+                        cost += 5.0 * max(0.0, ang_(ps - psi_prev) - 25.0)
                     if best is None or cost < best[0]:
                         best = (cost, ps)
                 ps_k = best[1]
@@ -1756,7 +1785,7 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
                     for ph in phis_:
                         for ps in (ps_k - 7.5, ps_k, ps_k + 7.5):
                             b_, tw_, _ = lw_ik_(row, t + dt, ph, base_, ps)
-                            over = max(0.0, b_ - lim_b_) + max(0.0, tw_ - lim_t_)
+                            over = over_(k, b_, tw_)
                             cost = over * 10.0 + abs(dt) * scale * 0.2 + abs(ph) * 0.05 + abs(ph - phi_prev) * 0.05 + abs(lw_ik_.extra - ex_prev) * 0.3
                             if best is None or cost < best[0]:
                                 best = (cost, dt, ph, ps, lw_ik_.extra)
@@ -1766,9 +1795,11 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
         runs_ = {}
         for bs in (bs0_, -bs0_):
             r_ = lw_search_(bs)
-            runs_[bs] = (sum(max(0.0, b_ - lim_b_) + max(0.0, tw_ - lim_t_) for b_, tw_, _x in
-                             (lw_ik_(row, t + r_[3][k], r_[2][k], src_poles[k] if (src_pole and src_poles and k < len(src_poles)) else None, r_[4][k])
-                              for k, (row, t) in enumerate(zip(frames, smooth)))), r_)
+            tot_ = 0.0
+            for k, (row, t) in enumerate(zip(frames, smooth)):
+                b_, tw_, _x = lw_ik_(row, t + r_[3][k], r_[2][k], src_poles[k] if (src_pole and src_poles and k < len(src_poles)) else None, r_[4][k])
+                tot_ += over_(k, b_, tw_)
+            runs_[bs] = (tot_, r_)
         bs_ = min(runs_, key=lambda b: runs_[b][0] - (1e-6 if b == bs0_ else 0.0))
         bar_sign = bs_
         before_, after_, poles_, dt_, psi_ = runs_[bs_][1]
