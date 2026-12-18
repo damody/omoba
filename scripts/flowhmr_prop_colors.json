@@ -1125,5 +1125,7 @@
  "Fh_AsaiNagamasa_R31FangS": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
  "Fh_AsaiNagamasa_R31FlashS": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
  "Fh_AsaiNagamasa_R31SkyS": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
- "Fh_AsaiNagamasa_R31EndlessS": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]}
+ "Fh_AsaiNagamasa_R31EndlessS": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_AsaiNagamasa_R31Atk3": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_AsaiNagamasa_R31Crit3c": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]}
 }

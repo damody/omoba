@@ -98,14 +98,14 @@ return function(ctx)
     -- 2026-12-18 作品集風第二批第 2 位（B；巡檢「照第 9 節」）：雙手武士刀，端正中段構。普攻：踏步正劈、袈裟、平突；
     -- 爆擊：大上段一刀、踏步大袈裟、沉身大橫斬。前踏同本多：原地打，遊戲依目標距離補前踏。
     asai_nagamasa={idle='Fh_AsaiNagamasa_R31Idle4',idle_2='Fh_AsaiNagamasa_R31Idle6',idle_3='Fh_AsaiNagamasa_R31Idle10',move='Fh_AsaiNagamasa_R31Run4',hit='Fh_AsaiNagamasa_R31Hit',cast='Fh_AsaiNagamasa_R31CastA',
-      attack='Fh_AsaiNagamasa_R31AtkA',critical='Fh_AsaiNagamasa_R31CritA',impact=0.333,contact=0.533,attack_start=0,attack_end=1.067,critical_impact=0.834,critical_contact=1.034,critical_start=0,critical_end=1.567,cast_start=0,cast_end=1.5,
-      attack_lunge={41,90,9,-18.644,-5.493,16.214,6.013,-27.589,-5.001,15.109,4.731,0.07,0.35,0.03,0.28,0.79,0.99,0.63,0.82},
+      attack='Fh_AsaiNagamasa_R31AtkA',critical='Fh_AsaiNagamasa_R31CritA',impact=0.333,contact=0.533,attack_start=0,attack_end=1.133,critical_impact=0.834,critical_contact=1.034,critical_start=0,critical_end=1.567,cast_start=0,cast_end=1.5,
+      attack_lunge={55,75,9,-18.644,-5.493,16.214,6.013,-6.696,-15.694,13.414,17.638,0.03,0.28,0.1,0.38,0.79,0.99,0.63,0.82},
       critical_lunge={69,65,9,-18.644,-5.493,16.214,6.013,-33.592,3.289,33.938,-1.961,0.35,0.65,0.6,0.9,1.224,1.424,1.064,1.254},
       extra={
-        attack_2={'Fh_AsaiNagamasa_R31AtkB',false,0.333,0.533,0,1.033,lunge={55,75,9,-18.644,-5.493,16.214,6.013,-23.484,-3.761,21.212,10.868,0.03,0.28,0.23,0.48,0.79,0.99,0.63,0.82}},
+        attack_2={'Fh_AsaiNagamasa_R31AtkB',false,0.267,0.467,0,1.2,lunge={55,75,9,-18.644,-5.493,16.214,6.013,-7.234,-15.419,14.063,16.096,0.03,0.25,0.08,0.33,0.724,0.924,0.564,0.754}},
         attack_3={'Fh_AsaiNagamasa_R31AtkC',false,0.267,0.467,0,1.067,lunge={67,65,9,-18.644,-5.493,16.214,6.013,-28.63,-0.85,14.386,5.204,0.03,0.23,0.18,0.36,0.657,0.857,0.497,0.687}},
         critical_2={'Fh_AsaiNagamasa_R31CritB',false,0.5,0.7,0,1.6,lunge={75,55,9,-18.644,-5.493,16.214,6.013,-34.513,-2.916,32.998,2.512,0.1,0.36,0.31,0.58,0.89,1.09,0.73,0.92}},
-        critical_3={'Fh_AsaiNagamasa_R31CritC',false,0.434,0.634,0,1.533,lunge={74,60,9,-18.644,-5.493,16.214,6.013,-32.579,-1.367,31.358,-1.033,0.1,0.33,0.28,0.52,0.824,1.024,0.664,0.854}},
+        critical_3={'Fh_AsaiNagamasa_R31CritC',false,0.5,0.7,0,1.633,lunge={51,80,9,-18.644,-5.493,16.214,6.013,-32.296,2.017,32.401,-2.834,0.1,0.41,0.2,0.5,0.957,1.157,0.797,0.987}},
         death={'Fh_AsaiNagamasa_R31Death',false,3.0},['ability_b08_fang_slash']={'Fh_AsaiNagamasa_R31FangA',false},['ability_b08_flash_cut']={'Fh_AsaiNagamasa_R31FlashA',false},
         ['ability_b08_sky_fang']={'Fh_AsaiNagamasa_R31SkyA',false},['ability_b08_endless_fang']={'Fh_AsaiNagamasa_R31EndlessA',false}}},
     murakami_yoshikiyo={idle='Fh_MurakamiYoshikiyo_Idle',idle_2='Fh_MurakamiYoshikiyo_Idle6K',idle_3='Fh_MurakamiYoshikiyo_Idle10K',move='Jog_Fwd_Loop',hit='Fh_MurakamiYoshikiyo_HitJ5',cast='Fh_MurakamiYoshikiyo_CastJ5R',
