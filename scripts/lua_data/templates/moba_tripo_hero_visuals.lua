@@ -149,8 +149,13 @@ return function(ctx)
     -- 2026-11-16 巡檢 batch8「稻姬普攻仍是投擲、弓橫拿」: 套用玉子的拉弓放箭片（retarget 到稻姬），箭在 0.45 秒出手；
     -- 待機改播玉子的站姿片，弓直握在身側。開毒（Q）與融影（R）都是瞬發，播拉弓到滿弓為止（舉弓）。
     -- 跑步：通用跑步片配上站姿片的持弓左臂（scripts/flowhmr_synth_bow_run.py），弓直握在身側（巡檢 2026-11-16）。
-    inahime={idle='Fh_Tamako_Idle',idle_2='Fh_Tamako_Idle',idle_3='Fh_Tamako_Idle',move='Fh_Bow_Run',cast='Fh_Inahime_CastB',cast_start=0.2,cast_end=1.5,attack='Fh_Tamako_Attack',critical='Fh_Tamako_Attack',impact=0.45,
-      extra={['ability_a02_venom_arrow']={'Fh_Tamako_Attack',false,nil,nil,0.0,0.45},['ability_a02_shadow_meld']={'Fh_Tamako_Attack',false,nil,nil,0.0,0.45}}},
+    -- 稻姬長弓作品集風（B 12-18 reel32，巡檢派工；普攻 立射／跨步射／沉身射，爆擊 轉身射／躍射／大拉滿後仰）。遠程規則同玉子：impact＝放箭前最後一格滿弓，contact＝impact＋0.2 秒。
+    -- 施法片是快速拉滿弓；蠍毒箭 吹指抹弦後滿弓、風之祈 合掌後張臂、融影術 單膝沉身後低身潛行。遊風行身是被動，沒有動作。
+    inahime={idle='Fh_Inahime_R32Idle4',idle_2='Fh_Inahime_R32Idle6',idle_3='Fh_Inahime_R32Idle10',move='Fh_Inahime_R32Run4',hit='Fh_Inahime_R32Hit',cast='Fh_Inahime_R32CastA',
+      attack='Fh_Inahime_R32AtkA',critical='Fh_Inahime_R32CritA',impact=0.367,contact=0.567,attack_start=0,attack_end=0.833,critical_impact=0.533,critical_contact=0.733,critical_start=0,critical_end=1.033,cast_start=0.067,cast_end=0.333,
+      extra={attack_2={'Fh_Inahime_R32AtkB',false,0.4,0.6,0,0.967},attack_3={'Fh_Inahime_R32AtkC',false,0.367,0.567,0,0.9},
+        critical_2={'Fh_Inahime_R32CritB',false,0.533,0.733,0,1.233},critical_3={'Fh_Inahime_R32CritC',false,0.533,0.733,0,1.067},death={'Fh_Inahime_R32DeathA',false,4.5},
+        ['ability_a02_venom_arrow']={'Fh_Inahime_R32VenomA',false},['ability_a02_wind_prayer']={'Fh_Inahime_R32PrayA',false},['ability_a02_shadow_meld']={'Fh_Inahime_R32MeldA',false}}},
     -- 2026-11-16 巡檢「玉子普攻要射弓箭」: FlowHMR 拉弓放箭（Grok 左手拉弦已鏡像、放箭為合成），箭在 0.45 秒出手；暴擊仍是原本的投擲。
     -- batch8 嚴 3: 暴擊也拉弓（原本投擲）；W 爆裂箭與 Q 散射的施放改播拉弓片，從舉弓開始，弓不再橫在腰後。
     -- 待機改站姿片、跑步改弓手跑步片：弓直握在身側，不再橫在腰側（7.4.5，巡檢 2026-11-16）。

@@ -92,7 +92,9 @@ return function(E)
       F.shape({ name = "NE_Bow", comment = "Small glow 40 cm at the bow, 0.08 s.", material = "gen_shape_glow", x = 50, z = 120, camera = 30, life = 0.08, from = 40, to = 30, color = rgb(head_col, F.FADE, 0.8) }),
     }
     for _, e in ipairs(extra or {}) do emitters[#emitters + 1] = e end
-    return L.system({ name = name, comment = comment, props = { "Color Tint = (0.6, 1.0, 0.8, 1.0)", F.TRACER_PROPS[1], F.TRACER_PROPS[2] }, dur = 1.0,
+    -- B 2026-12-18: MuzzleAt names where the bow is drawn (50 / 120); the front end moves the shot so that point sits
+    -- on the hand holding her bow (same as Tamako's c15_shot). No bow in hand: as drawn.
+    return L.system({ name = name, comment = comment, props = { "Color Tint = (0.6, 1.0, 0.8, 1.0)", F.TRACER_PROPS[1], F.TRACER_PROPS[2], "Position MuzzleAt = (50.0, 0.0, 120.0)" }, dur = 1.0,
       bounds = "box(-400000.0, -400000.0, -20000.0, 400000.0, 400000.0, 40000.0)", emitters = emitters })
   end
 
