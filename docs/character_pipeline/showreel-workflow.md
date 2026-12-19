@@ -8,6 +8,8 @@
 
 1. **列槽**：從遊戲資料列出這位英雄用到的全部動作槽（一般型態、變身／換武器型態分開）。沒有的槽不做（例：伊達沒有走路槽，走路用 move）。
 2. **起始圖**：一張，角色面向畫面左，武器已在手上、已出鞘。武器用影像偵測看得到的深色或高對比色；副手武器用另一個顏色。
+   - 追蹤色通則（巡檢 12-19）：所有持械英雄，不論衣甲顏色，原片武器一律「螢光綠身＋洋紅尖端」（起因：德川藍黑刀身配深藏青甲，追蹤把衣擺當成刀，第一輪 17 支原片作廢）。
+   - 每位先拍待機 1 支，逐格檢查過了（追蹤抓得到武器）再拍其餘。
 3. **生成原片**（Grok，`scripts/grok_video.lua`，每次記進 [grok-reshoots.md](grok-reshoots.md)）：提示詞照第 2 節。
 4. **看分格圖把關**（第 3 節）。不過就重生，不拿有問題的片去動補。
 5. **切段**：攻擊、爆擊從一支 10 秒連續動作切成 1.5–2.5 秒一招。
@@ -24,6 +26,7 @@
 - **畫面**：`stylized 3D render`、`plain gray seamless studio backdrop`、`locked-off wide side camera, full body and the whole weapon always inside the frame, no cuts`、`clean animation playblast, character only, no visual effects`。角色單獨對空氣出招。
 - **節奏**：`strong anticipation, snappy fast strikes, exaggerated poses`，一串不停的連續動作。不要寫 idle／held pose／second combo 這類會造成停頓的字。
 - **方向**：全程朝畫面左，不轉身、不旋轉斬。
+- **方向表開拍前自檢**（巡檢 12-19，德川爆擊2 逆袈裟上撩被退）：沒有往上砍的招（使用者：爆擊往上砍是錯的）；爆擊三招彼此明顯不同、都是大動作；同一位英雄所有片握法一致（例：全程右手單手）。
 - **好動補的條件**（用看得見的講法寫）：
   - 人高約佔畫面四成、頭頂留空，武器不出畫面。
   - 主手全程握武器不換手；畫面裡的武器數量講死（一把刀、一把槍），沒有第二把。
