@@ -1346,5 +1346,6 @@
  "Fh_TokugawaIeyasu_R36Crit3": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
  "Fh_TokugawaIeyasu_R36Crit32": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
  "Fh_OkumaTomohide_R35AtkAr": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255], "axis": "centroids"},
- "Fh_OkumaTomohide_R35AtkBr": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255], "axis": "centroids"}
+ "Fh_OkumaTomohide_R35AtkBr": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255], "axis": "centroids"},
+ "Fh_TokugawaIeyasu_R36AtkAr": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]}
 }
