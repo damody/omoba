@@ -185,8 +185,21 @@ return function(ctx)
     tokugawa_ieyasu={idle='Fh_TokugawaIeyasu_R36Idle4',idle_2='Fh_TokugawaIeyasu_R36Idle6',idle_3='Fh_TokugawaIeyasu_R36Idle10',move='Fh_TokugawaIeyasu_R36Run4',hit='Fh_TokugawaIeyasu_R36Hit',cast='Fh_TokugawaIeyasu_R36CastA',cast_start=0,cast_end=0.8,
       attack='Fh_TokugawaIeyasu_R36AtkA2',critical='Fh_TokugawaIeyasu_R36Crit12',impact=0.267,contact=0.467,attack_start=0,attack_end=0.8,critical_impact=0.267,critical_contact=0.467,critical_start=0,critical_end=0.8,
       extra={attack_2={'Fh_TokugawaIeyasu_R36AtkB2',false,0.267,0.467,0,0.8},attack_3={'Fh_TokugawaIeyasu_R36AtkC2',false,0.267,0.467,0,0.8},critical_2={'Fh_TokugawaIeyasu_R36Crit22',false,0.267,0.467,0,0.8},critical_3={'Fh_TokugawaIeyasu_R36Crit32',false,0.267,0.467,0,0.8},death={'Fh_TokugawaIeyasu_R36Death',false,4.5},['ability_a01_heaven_net']={'Fh_TokugawaIeyasu_R36NetA',false},['ability_a01_mikawa_valor']={'Fh_TokugawaIeyasu_R36ValorA',false},['ability_a01_thunder_blade']={'Fh_TokugawaIeyasu_R36ThunderA',false},['ability_a01_tosho_gongen']={'Fh_TokugawaIeyasu_R36GongenA',false}}},
-    yamagata_masakage={idle='Fh_YamagataMasakage_IdleT',idle_2='Fh_YamagataMasakage_Idle6T',idle_3='Fh_YamagataMasakage_Idle10T',cast='Fh_YamagataMasakage_CastT',cast_start=0.3,cast_end=0.6,attack='Mx_Sword_Inward',critical='Fh_YamagataMasakage_CriticalT2',impact=0.3,contact=0.59,critical_impact=0.9,critical_contact=1.1,
-      extra={attack_2={'Fh_YamagataMasakage_Attack2T2',false,0.45,0.6},['ability_b20_red_charge']={'Mx_Battlecry',false},['ability_b20_rock_rush']={'Mx_Throw',false},['ability_b20_ruin_wave']={'Mx_Axe_Smash',false}}},
+    yamagata_masakage={idle='Fh_YamagataMasakage_R37Idle4',idle_2='Fh_YamagataMasakage_R37Idle6',idle_3='Fh_YamagataMasakage_R37Idle10',move='Fh_YamagataMasakage_R37Run4',hit='Fh_YamagataMasakage_R37Hit',cast='Fh_YamagataMasakage_R37CastA',cast_start=0,cast_end=0.8,
+      attack='Fh_YamagataMasakage_R37AtkA2',critical='Fh_YamagataMasakage_R37Crit12',impact=0.267,contact=0.467,attack_start=0,attack_end=0.8,critical_impact=0.267,critical_contact=0.467,critical_start=0,critical_end=0.8,
+      extra={attack_2={'Fh_YamagataMasakage_R37AtkB2',false,0.267,0.467,0,0.8},attack_3={'Fh_YamagataMasakage_R37AtkC2',false,0.267,0.467,0,0.8},critical_2={'Fh_YamagataMasakage_R37Crit22',false,0.267,0.467,0,0.8},critical_3={'Fh_YamagataMasakage_R37Crit32',false,0.267,0.467,0,0.8},death={'Fh_YamagataMasakage_R37Death',false,4.5},['ability_b20_rock_rush']={'Fh_YamagataMasakage_R37RockA',false},['ability_b20_ruin_wave']={'Fh_YamagataMasakage_R37WaveA',false},['ability_b20_red_charge']={'Fh_YamagataMasakage_R37ChargeA',false}}},
+    uesugi_kenshin={idle='Fh_UesugiKenshin_R37Idle4',idle_2='Fh_UesugiKenshin_R37Idle6',idle_3='Fh_UesugiKenshin_R37Idle10',move='Fh_UesugiKenshin_R37Run4',hit='Fh_UesugiKenshin_R37Hit',cast='Fh_UesugiKenshin_R37CastA',cast_start=0,cast_end=0.8,
+      attack='Fh_UesugiKenshin_R37AtkA2',critical='Fh_UesugiKenshin_R37Crit12',impact=0.267,contact=0.467,attack_start=0,attack_end=0.8,critical_impact=0.267,critical_contact=0.467,critical_start=0,critical_end=0.8,
+      extra={attack_2={'Fh_UesugiKenshin_R37AtkB2',false,0.267,0.467,0,0.8},attack_3={'Fh_UesugiKenshin_R37AtkC2',false,0.267,0.467,0,0.8},critical_2={'Fh_UesugiKenshin_R37Crit22',false,0.267,0.467,0,0.8},critical_3={'Fh_UesugiKenshin_R37Crit32',false,0.267,0.467,0,0.8},death={'Fh_UesugiKenshin_R37Death',false,4.5},['ability_b32_divine_slash']={'Fh_UesugiKenshin_R37SlashA',false},['ability_b32_divine_flash']={'Fh_UesugiKenshin_R37FlashA',false},['ability_b32_war_god']={'Fh_UesugiKenshin_R37WargodA',false},['ability_b32_bishamonten']={'Fh_UesugiKenshin_R37BishamonA',false}}},
+    oda_nobunaga={idle='Fh_OdaNobunaga_R37Idle4',idle_2='Fh_OdaNobunaga_R37Idle6',idle_3='Fh_OdaNobunaga_R37Idle10',move='Fh_OdaNobunaga_R37Run4',hit='Fh_OdaNobunaga_R37Hit',cast='Fh_OdaNobunaga_R37CastA',cast_start=0,cast_end=0.8,
+      attack='Fh_OdaNobunaga_R37AtkA2',critical='Fh_OdaNobunaga_R37Crit12',impact=0.267,contact=0.467,attack_start=0,attack_end=0.8,critical_impact=0.267,critical_contact=0.467,critical_start=0,critical_end=0.8,
+      extra={attack_2={'Fh_OdaNobunaga_R37AtkB2',false,0.267,0.467,0,0.8},attack_3={'Fh_OdaNobunaga_R37AtkC2',false,0.267,0.467,0,0.8},critical_2={'Fh_OdaNobunaga_R37Crit22',false,0.267,0.467,0,0.8},critical_3={'Fh_OdaNobunaga_R37Crit32',false,0.267,0.467,0,0.8},death={'Fh_OdaNobunaga_R37Death',false,4.5},['ability_a25_lightning_lure']={'Fh_OdaNobunaga_R37LureA',false},['ability_a25_calamity_thorns']={'Fh_OdaNobunaga_R37ThornsA',false},['ability_a25_crimson_barrier']={'Fh_OdaNobunaga_R37BarrierA',false}}},
+    shima_sakon={idle='Fh_ShimaSakon_R37Idle4',idle_2='Fh_ShimaSakon_R37Idle6',idle_3='Fh_ShimaSakon_R37Idle10',move='Fh_ShimaSakon_R37Run4',hit='Fh_ShimaSakon_R37Hit',cast='Fh_ShimaSakon_R37CastA',cast_start=0,cast_end=0.8,
+      attack='Fh_ShimaSakon_R37AtkA2',critical='Fh_ShimaSakon_R37Crit12',impact=0.267,contact=0.467,attack_start=0,attack_end=0.8,critical_impact=0.267,critical_contact=0.467,critical_start=0,critical_end=0.8,
+      extra={attack_2={'Fh_ShimaSakon_R37AtkB2',false,0.267,0.467,0,0.8},attack_3={'Fh_ShimaSakon_R37AtkC2',false,0.267,0.467,0,0.8},critical_2={'Fh_ShimaSakon_R37Crit22',false,0.267,0.467,0,0.8},critical_3={'Fh_ShimaSakon_R37Crit32',false,0.267,0.467,0,0.8},death={'Fh_ShimaSakon_R37Death',false,4.5},['ability_a35_flame_raid']={'Fh_ShimaSakon_R37RaidA',false},['ability_a35_sealing_blaze']={'Fh_ShimaSakon_R37SealA',false},['ability_a35_scorching_fire']={'Fh_ShimaSakon_R37ScorchA',false}}},
+    tachibana_ginchiyo={idle='Fh_TachibanaGinchiyo_R37Idle4',idle_2='Fh_TachibanaGinchiyo_R37Idle6',idle_3='Fh_TachibanaGinchiyo_R37Idle10',move='Fh_TachibanaGinchiyo_R37Run4',hit='Fh_TachibanaGinchiyo_R37Hit',cast='Fh_TachibanaGinchiyo_R37CastA',cast_start=0,cast_end=0.8,
+      attack='Fh_TachibanaGinchiyo_R37AtkA2',critical='Fh_TachibanaGinchiyo_R37Crit12',impact=0.267,contact=0.467,attack_start=0,attack_end=0.8,critical_impact=0.267,critical_contact=0.467,critical_start=0,critical_end=0.8,
+      extra={attack_2={'Fh_TachibanaGinchiyo_R37AtkB2',false,0.267,0.467,0,0.8},attack_3={'Fh_TachibanaGinchiyo_R37AtkC2',false,0.267,0.467,0,0.8},critical_2={'Fh_TachibanaGinchiyo_R37Crit22',false,0.267,0.467,0,0.8},critical_3={'Fh_TachibanaGinchiyo_R37Crit32',false,0.267,0.467,0,0.8},death={'Fh_TachibanaGinchiyo_R37Death',false,4.5},['ability_c09_white_heat']={'Fh_TachibanaGinchiyo_R37HeatA',false},['ability_c09_ice_soul_dance']={'Fh_TachibanaGinchiyo_R37DanceA',false},['ability_c09_armor_break']={'Fh_TachibanaGinchiyo_R37ArmorA',false}}},
     okuma_tomohide={idle='Fh_OkumaTomohide_R35Idle4',idle_2='Fh_OkumaTomohide_R35Idle6',idle_3='Fh_OkumaTomohide_R35Idle10',move='Fh_OkumaTomohide_R35Run4',hit='Mx_Axe2_Hit',cast='Mx_Axe2_Slash',cast_start=0.1,cast_end=0.6,attack='Fh_OkumaTomohide_R35AtkA2',critical='Fh_OkumaTomohide_R35Crit12',impact=0.3,contact=0.5,attack_start=0,attack_end=0.8,critical_impact=0.3,critical_contact=0.5,critical_start=0,critical_end=0.8,
       extra={attack_2={'Fh_OkumaTomohide_R35AtkB2',false,0.3,0.5,0,0.8},attack_3={'Fh_OkumaTomohide_R35AtkC2',false,0.3,0.5,0,0.8},critical_2={'Fh_OkumaTomohide_R35Crit22',false,0.3,0.5,0,0.8},critical_3={'Fh_OkumaTomohide_R35Crit32',false,0.3,0.5,0,0.8},['ability_b26_blood_fury']={'Mx_Axe2_Battlecry',false},['ability_b26_charging_wave']={'Mx_Axe2_Channel',false},['ability_b26_release_wave']={'Mx_Axe2_Swing',false},['ability_b26_unstoppable']={'Mx_Axe2_Charge',false}}},
     -- 2026-11-16 方向卡（A 轉巡檢「連鞘握刀」，使用者同意 Grok 重拍）：FlowHMR 動作組取代 Mixamo 通用片（Q 的雙手施法片讓刀
@@ -277,9 +290,12 @@ return function(ctx)
     -- The eleventh-of-November heroes share the existing weapon models.
     sasaki_kojiro={mesh='weapon_katana',hand='hand_r',length=0.41,grip=-0.27,center_z=6.0,roll=180},
     tokugawa_ieyasu={mesh='weapon_katana',hand='hand_r',length=0.51,grip=-0.27,center_z=6.0,roll=180},
-    yamagata_masakage={mesh='weapon_katana',hand='hand_r',length=0.45,grip=-0.27,center_z=6.0,roll=180},
+    oda_nobunaga={mesh='weapon_katana',hand='hand_r',length=0.52,grip=-0.27,center_z=6.0,roll=180},
+    shima_sakon={mesh='weapon_katana',hand='hand_r',length=0.53,grip=-0.27,center_z=6.0,roll=180},
+    tachibana_ginchiyo={mesh='weapon_katana',hand='hand_r',length=0.51,grip=-0.27,center_z=6.0,roll=180},
+    yamagata_masakage={mesh='weapon_katana',hand='hand_r',length=0.51,grip=-0.27,center_z=6.0,roll=180},
     -- 使用者 2026-11-15「上杉謙信沒拿刀」: the first-version body swings Mx_Sword_* empty-handed without it.
-    uesugi_kenshin={mesh='weapon_katana',hand='hand_r',length=0.47,grip=-0.27,center_z=6.0,roll=180},
+    uesugi_kenshin={mesh='weapon_katana',hand='hand_r',length=0.52,grip=-0.27,center_z=6.0,roll=180},
     -- Held in both hands (Mx_Axe2_*): the right fist is up the haft, the head on its thumb side, with room for the left below it.
     okuma_tomohide={mesh='weapon_war_axe',hand='hand_r',length=0.47,grip=-0.15,center_z=20.4},
     maeda_toshiie={mesh='weapon_jumonji',hand='hand_r',length=1.22,grip=-0.05,center_z=10.3}, -- B 12-18：原片由真田起始圖改出，同一支十文字槍同握點，照真田
@@ -315,8 +331,7 @@ return function(ctx)
   -- The katanas' source length is the painted blade only (the black hilt is not in the mask): their hilt stays the
   -- motion's and the blade alone is scaled to the source's (伊達 k 0.981, 佐佐木 1.33 → 2.6 on 2026-12-14 for the two-handed long sword (使用者「佐佐木小次郎 改成雙手長刀」, the whole sword about 0.8 of the body; combat15/reel26/sword), 淺井 1.33; make_blade7.py, 巡檢 2026-11-25; 淺井 checked on its Attack).
   local drawn_length={inahime=1.13,saika_magoichi=0.40,honda_tadakatsu=1.19,maeda_keiji=2.2,sanada_yukimura=1.28,
-    maeda_toshiie=1.7,asai_nagamasa=0.51,date_masamune=0.45,['date_masamune:gun']=0.211,['date_masamune:mgun']=0.55,sasaki_kojiro=0.50,yamagata_masakage=0.95,
-    uesugi_kenshin=0.95}
+    maeda_toshiie=1.7,asai_nagamasa=0.51,date_masamune=0.45,['date_masamune:gun']=0.211,['date_masamune:mgun']=0.55,sasaki_kojiro=0.50}
   -- An axe keeps its head (巡檢 2026-11-23): its head is in the section, and only its X lengthened would flatten it into a
   -- halberd. Its drawn mesh is weapon_axe_<hero> (target/flowhmr/land/axe-mesh/make_axe.py: the haft's plain part
   -- lengthened, the head 1.6 times the motion's, the grip wrap and the butt as they were), drawn at the motion's length
@@ -329,7 +344,7 @@ return function(ctx)
   local axe_head_kept={}
   -- 德川作品集風（12-19）：刀不再用加長刀身的 weapon_katana_tokugawa_ieyasu（畫出 0.95），改原形刀、畫出長度＝動補長度；動補長度 0.41→0.51，
   -- 讓遊戲刀身對上原片量到的 0.53（檢查器 Idle4／Run4：原片 0.529、遊戲 0.425～0.433），同戰斧四位（使用者 11-25「畫出長度對齊原片」）。
-  local katana_hilt_kept={asai_nagamasa=true,date_masamune=true,sasaki_kojiro=true,yamagata_masakage=true,uesugi_kenshin=true}
+  local katana_hilt_kept={asai_nagamasa=true,date_masamune=true,sasaki_kojiro=true}
   -- The drawn section (the mesh's Y and Z scale) where it is calibrated against the source, per hero (a set is hero:set);
   -- a hero not listed keeps the motion's length as its section, as before (使用者 2026-11-29「武器的長寬高要先校正才對」,
   -- weapon-in-mocap.md 2.6). Measured on side-on, upright source frames against the body's height (head top to soles; the
