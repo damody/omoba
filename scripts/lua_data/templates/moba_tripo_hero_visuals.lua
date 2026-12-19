@@ -293,6 +293,11 @@ return function(ctx)
     oda_nobunaga={mesh='weapon_katana',hand='hand_r',length=0.52,grip=-0.27,center_z=6.0,roll=180},
     shima_sakon={mesh='weapon_katana',hand='hand_r',length=0.53,grip=-0.27,center_z=6.0,roll=180},
     tachibana_ginchiyo={mesh='weapon_katana',hand='hand_r',length=0.51,grip=-0.27,center_z=6.0,roll=180},
+    akechi_mitsuhide={mesh='weapon_katana',hand='hand_r',length=0.52,grip=-0.27,center_z=6.0,roll=180},
+    kamiizumi_nobutsuna={mesh='weapon_katana',hand='hand_r',length=0.52,grip=-0.27,center_z=6.0,roll=180},
+    yagyu_muneyoshi={mesh='weapon_katana',hand='hand_r',length=0.52,grip=-0.27,center_z=6.0,roll=180},
+    katakura_kagetsuna={mesh='weapon_katana',hand='hand_r',length=0.52,grip=-0.27,center_z=6.0,roll=180},
+    tachibana_dosetsu={mesh='weapon_katana',hand='hand_r',length=0.52,grip=-0.27,center_z=6.0,roll=180},
     yamagata_masakage={mesh='weapon_katana',hand='hand_r',length=0.51,grip=-0.27,center_z=6.0,roll=180},
     -- 使用者 2026-11-15「上杉謙信沒拿刀」: the first-version body swings Mx_Sword_* empty-handed without it.
     uesugi_kenshin={mesh='weapon_katana',hand='hand_r',length=0.52,grip=-0.27,center_z=6.0,roll=180},
