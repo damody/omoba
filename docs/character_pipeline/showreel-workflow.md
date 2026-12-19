@@ -298,6 +298,74 @@
 4. `_old`、`_v20` 這類舊版英雄不做，除非它和本尊共用同一列外觀設定而自動跟著變。
 5. 缺的武器模型用 Tripo 做，一個類別一個模型，每個 ≤60 點，全部合計 ≤600 點；人、武器分開生成。超過先報巡檢。
 
+#### 10.2.1 剩下英雄的分組（B 12-20 用原畫核對，巡檢定：分組一律以原畫／遊戲模型手上的武器為準）
+
+已做完或進行中的不列（武士刀第一～三批、第 9 節已收工）。遠程（普攻射程 > 200）的攻擊照「出手格」驗：武器指向目標放出去的那一格。之後照這張表排批。
+
+| 英雄 | 武器（原畫） | 近戰／遠程（普攻射程） | 組 | 備註 |
+|---|---|---|---|---|
+| 蜂須賀政勝（hachisuka_masakatsu） | 武士刀 | 近戰 128 | katana |  |
+| 平手政秀（hirate_masahide） | 武士刀 | 遠程 600 | katana |  |
+| 今川義元（imagawa_yoshimoto） | 武士刀 | 遠程 700 | katana |  |
+| 小早川隆景（kobayakawa_takakage） | 武士刀 | 近戰 128 | katana |  |
+| 香宗我部親泰（kosokabe_chikayasu） | 武士刀 | 近戰 128 | katana |  |
+| 九鬼嘉隆（kuki_yoshitaka） | 武士刀 | 近戰 128 | katana |  |
+| 前野長康（maeno_nagayasu） | 武士刀 | 遠程 528 | katana |  |
+| 三好長慶（miyoshi_nagayoshi） | 武士刀 | 近戰 128 | katana |  |
+| 仙石秀久（sengoku_hidehisa） | 武士刀 | 近戰 128 | katana | 有舊動補列（IdleQA），非作品集風 |
+| 鳥居元忠（torii_mototada） | 武士刀 | 遠程 550 | katana | 原表長槍，原畫拿刀 |
+| 最上義姬（mogami_yoshihime） | 武士刀 | 遠程 700 | katana | 原表薙刀，原畫是出鞘彎刀 |
+| 龍造寺隆信（ryuzoji_takanobu） | 野太刀 | 近戰 128 | nodachi | 原表武士刀；原畫刀身寬厚、比武士刀大一截 |
+| 柿崎景家（kakizaki_kageie） | 野太刀 | 近戰 128 | nodachi |  |
+| 立花宗茂（tachibana_muneshige） | 長槍 | 近戰 128 | great_spear | 原表武士刀，原畫拿長槍 |
+| 馬場信房（baba_nobufusa） | 長槍 | 近戰 128 | great_spear |  |
+| 井伊直政（ii_naomasa） | 長槍 | 近戰 128 | great_spear |  |
+| 酒井忠次（sakai_tadatsugu） | 長槍 | 近戰 128 | great_spear |  |
+| 武田勝賴（takeda_katsuyori） | 長槍 | 近戰 128 | great_spear |  |
+| 佐佐成政（sassa_narimasa） | 長槍 | 遠程 700 | great_spear | 原表武士刀，原畫拿長槍 |
+| 長宗我部元親（chosokabe_motochika） | 長槍 | 近戰 128 | great_spear | 原表空手，原畫拿長槍 |
+| 加藤清正（kato_kiyomasa） | 十文字槍 | 近戰 128 | cross_spear |  |
+| 佐久間盛政（sakuma_morimasa） | 薙刀 | 近戰 128 | naginata | 原表野太刀，原畫是長柄刀 |
+| 風魔小太郎（fuma_kotaro） | 短刀 | 遠程 645 | tanto |  |
+| 加藤段藏（kato_danzo） | 短刀 | 近戰 128 | tanto |  |
+| 霧隱才藏（kirigakure_saizo） | 短刀 | 近戰 128 | tanto |  |
+| 百地三太夫（momochi_sandayu） | 短刀 | 近戰 128 | tanto |  |
+| 寧寧（nene） | 短刀 | 遠程 490 | tanto | 苦無 |
+| 羽柴秀吉（hashiba_hideyoshi） | 扇 | 遠程 600 | fan | 原表武士刀，原畫拿軍扇 |
+| 茶茶（chacha） | 扇 | 近戰 128 | fan |  |
+| 本多正信（honda_masanobu） | 扇 | 遠程 700 | fan |  |
+| 石田三成（ishida_mitsunari） | 扇 | 遠程 600 | fan |  |
+| 阿國（izumo_no_okuni） | 扇 | 遠程 600 | fan |  |
+| 真田昌幸（sanada_masayuki） | 扇 | 遠程 600 | fan |  |
+| 武田信玄（takeda_shingen） | 扇 | 近戰 128 | fan |  |
+| 竹中重治（takenaka_shigeharu） | 扇 | 遠程 600 | fan |  |
+| 宇喜多秀家（ukita_hideie） | 扇 | 遠程 600 | fan |  |
+| 望月千代女（mochizuki_chiyome） | 扇 | 近戰 128 | fan | 原表短刀，原畫拿扇 |
+| 山本勘助（yamamoto_kansuke） | 扇 | 近戰 128 | fan | 原表杖，原畫拿扇 |
+| 菊姬（kikuhime） | 扇 | 近戰 128 | fan | 原表薙刀，原畫拿扇 |
+| 本願寺顯如（honganji_kennyo） | 杖 | 遠程 600 | staff |  |
+| 太原雪齋（taigen_sessai） | 杖 | 遠程 600 | staff |  |
+| 齋藤道三（saito_dosan） | 杖 | 遠程 600 | staff | 有舊動補列（IdleD），原畫拿蛇杖 |
+| 稻葉一鐵（inaba_ittetsu） | 棍（金碎棒） | 遠程 625 | club | 原表武士刀，原畫拿狼牙棒 |
+| 秋山信友（akiyama_nobutomo） | 棍（金碎棒） | 近戰 128 | club | 原表十文字槍，原畫拿狼牙棒 |
+| 柴田勝家（shibata_katsuie） | 戰斧 | 近戰 128 | war_axe | 原表空手，原畫拿戰斧 |
+| 齋藤朝信（saito_tomonobu） | 弓 | 近戰 188 | bow | 原表武士刀，原畫拉弓 |
+| 松姬（matsuhime） | 弓 | 遠程 700 | bow | 原表薙刀，原畫拿弓 |
+| 瀧川一益（takigawa_kazumasu） | 火槍 | 遠程 350 | matchlock | 原表短刀，原畫拿火繩槍＋炸彈 |
+| 石川數正（ishikawa_kazumasa） | 施法者（只做身體） | 遠程 600 | caster | 原表武士刀，原畫拿書信 |
+| 丹羽長秀（niwa_nagahide） | 施法者（只做身體） | 遠程 700 | caster | 原表武士刀，原畫空手指揮 |
+| 足利義昭（ashikaga_yoshiaki） | 施法者（只做身體） | 遠程 600 | caster |  |
+| 伊勢姬（ise_hime） | 施法者（只做身體） | 遠程 600 | caster |  |
+| 黑田孝高（kuroda_yoshitaka） | 施法者（只做身體） | 遠程 600 | caster | 炸彈＋卷軸 |
+| 松永久秀（matsunaga_hisahide） | 施法者（只做身體） | 遠程 600 | caster | 茶釜 |
+| 毛利元就（mori_motonari） | 施法者（只做身體） | 遠程 600 | caster | 三支箭 |
+| 宇佐美定滿（usami_sadamitsu） | 施法者（只做身體） | 遠程 600 | caster | 卷軸 |
+| 湖衣姬（koihime） | 施法者（只做身體） | 遠程 500 | caster |  |
+| 瑞龍院日秀（zuiryuin_nisshu） | 施法者（只做身體） | 遠程 600 | caster |  |
+| 齋藤義龍（saito_yoshitatsu） | 施法者（只做身體） | 近戰 128 | caster | 原表空手；刀未出鞘，手上是黑龍 |
+| 大友宗麟（otomo_sorin） | 其他 | 遠程 600 | other | 原表杖，原畫是大砲 |
+| 石川五右衛門（ishikawa_goemon） | 其他 | 近戰 128 | other | 原表棍，原畫拿煙管 |
+
 ### 10.3 每位英雄的交付與回報
 
 照第 9 節。回報縮成一張表：招式、命中格是否碰到、幅度、滑動、手腕最大彎折／扭轉、生成次數、沒做好的地方。巡檢看定格圖與分格圖，通過才做下一位。
