@@ -1819,6 +1819,7 @@
  "Fh_MiyamotoMusashi_R39AtkCJ2": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
  "Fh_TachibanaDosetsu_R38AtkBJ": {"shaft": "green", "tip": [140, 163, 120, 255, 60, 255]},
  "Fh_TachibanaDosetsu_R38AtkBJ2": {"shaft": "green", "tip": [140, 163, 120, 255, 60, 255]},
+ "Fh_TachibanaDosetsu_R38AtkAJ": {"shaft": "green", "tip": [140, 163, 120, 255, 60, 255]},
  "Fh_MoriRanmaru_R39AtkCJ": {"shaft": "green", "tip": [143, 175, 120, 255, 60, 255]},
  "Fh_MoriRanmaru_R39AtkCJ2": {"shaft": "green", "tip": [143, 175, 120, 255, 60, 255]}
 }
