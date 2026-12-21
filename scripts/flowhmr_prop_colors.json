@@ -1819,9 +1819,21 @@
  "Fh_MiyamotoMusashi_R39AtkCJ2": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
  "Fh_MiyamotoMusashi_R39Crit2J": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
  "Fh_MiyamotoMusashi_R39Crit2J2": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_MiyamotoMusashi_R39Crit1T": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_MiyamotoMusashi_R39Crit1T2": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_MiyamotoMusashi_R39AtkAD": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_MiyamotoMusashi_R39AtkAD2": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
  "Fh_TachibanaDosetsu_R38AtkBJ": {"shaft": "green", "tip": [140, 163, 120, 255, 60, 255]},
  "Fh_TachibanaDosetsu_R38AtkBJ2": {"shaft": "green", "tip": [140, 163, 120, 255, 60, 255]},
  "Fh_TachibanaDosetsu_R38AtkAJ": {"shaft": "green", "tip": [140, 163, 120, 255, 60, 255]},
+ "Fh_TachibanaDosetsu_R38AtkCT": {"shaft": "green", "tip": [140, 163, 120, 255, 60, 255]},
+ "Fh_TachibanaDosetsu_R38Crit3T": {"shaft": "green", "tip": [140, 163, 120, 255, 60, 255]},
  "Fh_MoriRanmaru_R39AtkCJ": {"shaft": "green", "tip": [143, 175, 120, 255, 60, 255]},
- "Fh_MoriRanmaru_R39AtkCJ2": {"shaft": "green", "tip": [143, 175, 120, 255, 60, 255]}
+ "Fh_MoriRanmaru_R39AtkCJ2": {"shaft": "green", "tip": [143, 175, 120, 255, 60, 255]},
+ "Fh_MoriRanmaru_R39Crit1H": {"shaft": "green", "tip": [143, 175, 120, 255, 60, 255]},
+ "Fh_MoriRanmaru_R39Crit1H2": {"shaft": "green", "tip": [143, 175, 120, 255, 60, 255]},
+ "Fh_MoriRanmaru_R39Crit2T": {"shaft": "green", "tip": [143, 175, 120, 255, 60, 255]},
+ "Fh_MoriRanmaru_R39AtkBD": {"shaft": "green", "tip": [143, 175, 120, 255, 60, 255]},
+ "Fh_MoriRanmaru_R39AtkBD2": {"shaft": "green", "tip": [143, 175, 120, 255, 60, 255]},
+ "Fh_MoriRanmaru_R39Crit2T2": {"shaft": "green", "tip": [143, 175, 120, 255, 60, 255]}
 }
