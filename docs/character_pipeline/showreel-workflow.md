@@ -407,6 +407,7 @@ Grok Build 額度用完，禁用。原片改在即夢（jimeng.jianying.com，�
 
 12-21 15:43 D 槽滿（剩 1.9 MB），三位英雄的實機錄影全部在建置時寫檔失敗（`No space left on device`）。每局錄影約 1 GB，大頭是 `p1/spotlight-frames-p1/frame_*.jpg`（約 570 張）和 `artifacts/` 的執行副本。
 
-1. **每局錄完、該局的命中定格（`stills_flash*.py`）、英雄定格（`stills_hero.py`）、5 秒分格（`strip5.py`）和要交付的影片（`sbs_live_axe.py`、`combo_live.py`）都出好後，就刪該局的 `frame_*.jpg`。** 只刪 jpg：`frames.jsonl`、mp4、定格圖、log 都留。送驗中的那一輪等巡檢放行後再刪。
+1. **每局錄完、該局的命中定格（`stills_flash*.py`）、英雄定格（`stills_hero.py`）、5 秒分格（`strip5.py`）和要交付的影片（`sbs_live_axe.py`、`combo_live.py`）都出好後，就刪該局的 `frame_*.jpg` 和 `p1/artifacts`、`server/artifacts`（啟動時複製的執行副本，一局約 700 MB）。** 逐格圖只刪 jpg：`frames.jsonl`、mp4、定格圖、log 都留。送驗中的那一輪等巡檢放行後再刪。
 2. 開錄前先看 D 槽剩餘空間，低於 5 GB 不開錄，先回報。平時維持 100 GB 以上可用。
 3. 清理只動自己產生的東西（`target/fxgen/b*`、`target/flowhmr/land`、`diag`、`diag_drawn`、`ue-verify`）；原片、烘好的動作、手標、追蹤色、驗收影片資料夾一律不刪。拿不準的列清單給巡檢。
+4. 12-21 清理紀錄：錄影逐格 jpg 約 30 GB、`flowhmr\land\b-placeholder` 除錯圖約 81 GB、`target\fxgen\b*` 已錄完 980 份 artifacts 約 336 GB；D 槽由 1.9 MB 回到 458 GB。`katana-share`、`flowhmr\diag` 可能有別的 session 的檔，空間低於 60 GB 再議。
