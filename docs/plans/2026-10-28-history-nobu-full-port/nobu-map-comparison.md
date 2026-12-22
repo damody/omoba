@@ -43,7 +43,7 @@
 
 1. **原作資料**：`docs/character_pipeline/maps/nobu.lua` 由工具產生，不手改。
 2. **轉換**（已完成，見 §5.0）：`scripts/gen_nobu_map_content.lua` 產生 `scripts/lua_data/templates/nobu_map.lua`。它負責：
-   - 座標乘上 `world_units_per_source_unit`；
+   - 座標乘上 `world_units_per_source_unit`，並對調 x、y（見 §4「畫面方向」）；
    - 依隊伍與路線整理，單位保留原作名稱（`MapUnitName`）；對應到遊戲單位模板屬於 §5.4；
    - 把 gridnav 不可通行格合併成矩形；
    - 為每筆資料保留出處。
@@ -87,8 +87,15 @@
   - 站位（野怪、建築、出生點）留 64 單位、兵線留 36 單位淨空；六條路線、24 個營地、王、界內商店與建築都要走得到，走不到就產生失敗。
   - 一張地圖的矩形上限是 1024（`lua_content.rs` 的 `MAX_TERRAIN_RECTS` 與 bridge 的 `OM_MAX_TERRAIN_RECTS`）。
   - 命令走到高台上而坡道離得遠時，英雄會走到最近的崖腳停下，不會自己繞遠路。這是既有的有限範圍尋路規則，和點牆後的地點一樣。
+    - 限制在 `hero_command_tick.rs` 的 `PATH_GRID_MARGIN = 8`：只在起點與終點的外框再往外 8 格（每格 64，共 512 單位）內找路。`TRAVEL_GRID_MARGIN = 32` 只給電腦玩家判斷去不去得了；`MAX_PATH_GRID_SPAN = 96` 限制起終點距離，不是這次的原因。
+    - 在每段走得到的懸崖兩側各 200 單位互點（242 組），能自己繞上去的比例：8 格 48%、16 格 60%、32 格 68%、96 格 81%、全圖 280 格 100%。測試點 (6900,−5300)→(7520,−5200)（原作座標）需要 14 格。
+    - 每格時間（同種子 300 秒 headless）：8→32 格，`nobu` 平均 6.39→7.58 毫秒，標準地圖 5.80→6.44 毫秒且對局結果相同。依搜尋面積估計，16 格約多 0.25 毫秒、48 格約多 2.7 毫秒。目前沒有改。
 - **已知問題（不在地形範圍）**：單位走路時，腳下圈會超前身體，幀率越低越明顯。圈跟著權威位置，身體用平滑追趕（`OmUnitActor.cpp`）；沒有地形時也一樣。
-- **畫面是原作的鏡像**：後端座標照原作（右手系），UE 是左手系，前端把 x、y 原樣搬過去，鏡頭 yaw 0 又是上＝+x、右＝+y，所以畫面等於原作對調 x、y。轉鏡頭修不掉鏡像。只改 nobu 的做法是在兩個產生器（`gen_nobu_map_content.lua`、`gen_nobu_terrain.lua`）輸出時對調 x、y。
+- **畫面方向（2026-12-23 改好）**：原作是右手座標、UE 是左手，鏡頭又是上＝+x、右＝+y，座標原樣搬過去會變成鏡像。現在兩個產生器（`gen_nobu_map_content.lua`、`gen_nobu_terrain.lua`）輸出時對調 x、y，所以 `nobu_map.lua` 的點是 {原作 y, 原作 x}，畫面方向與原作一致。`docs/character_pipeline/maps/nobu.lua` 與本文件列的座標仍是原作座標。其他地圖與引擎不變。
+- **已知問題（既有的測試失敗，與地圖無關）**：
+  - `omb`：`role_server_real_tick_merges_nine_bots_projects_and_rejects_external_bot_control` 與 `selection_network_authenticated_final_recipe_is_shared_without_new_handoff` 失敗，因為測試陣容同隊有兩個 `murakami_yoshikiyo`。
+  - `omoba-core`：phase3、phase4、phase6 與 `vision_occlusion_performance` 範例編譯不過，缺 `ignores_terrain`、`script_module_swaps` 欄位；測試要加 `--lib`。
+  - `omfue/bridge`：`td1_single_player_move_input_advances_hero_over_multiple_frames` 在快照目錄失敗，因為那裡的 `base_content.dll` 是別份內容建的，內容雜湊不符。
 - **網格索引方向**：從資料推定為「x 先、逐列」。依據是這個順序下沒有任何遊戲實體落在不可通行格，對調時有 5 個。
 - **基地單位 com_soldiercamp**：每方 12 個的作用，要查原作單位 KV 與腳本。
 - **商店**：3 處在 world_bounds 外的商店是否實際可用。

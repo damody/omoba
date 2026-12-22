@@ -82,9 +82,18 @@ test('nobu_map_template_validates', function()
     end
   end
   assert(table.concat(C.validate(ramps, src), '\n'):find('camp_07 [%w_]+: not reachable on foot'), 'a walled in camp is reported')
+  -- the template is the original map with x and y swapped, nothing else
+  local turned = C.orient(map)
+  assert(turned.teams.goodguys.fort.position[1] == map.teams.goodguys.fort.position[2] and
+    turned.terrain[1].min[1] == map.terrain[1].min[2] and turned.trees[9][2] == map.trees[9][1] and
+    turned.trees[9][3] == map.trees[9][3] and #turned.cliffs == #map.cliffs, 'swapped')
+  assert(C.render(C.orient(turned)) == C.render(map), 'swapping twice is the original')
+  -- on screen (up +x, right +y) the goodguys base is at the bottom right, as in the original
+  local base = turned.teams.goodguys.fort.position
+  assert(base[1] < 0 and base[2] > 0, 'goodguys base bottom right')
   -- the committed template is current
   local f = assert(io.open(b.root .. '/' .. C.OUT, 'rb')); local cur = f:read('a'); f:close()
-  assert(cur == C.render(map), C.OUT .. ' is stale; run scripts/gen_nobu_map_content.lua')
+  assert(cur:gsub('\r\n', '\n') == C.render(C.orient(map)), C.OUT .. ' is stale; run scripts/gen_nobu_map_content.lua')
 end)
 
 -- E187 §5.4: every unit the camps place has a neutral template, and every template is placed.
