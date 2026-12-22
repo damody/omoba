@@ -66,7 +66,7 @@ fn reveal_keeps_range_los_stealth_denials_and_other_brush_occupants_private() {
     assert!(!visible(&world,attacker,2));
     assert!(!super::super::game_processor::item_entity_visible_to_team(&world,attacker,2));
     world.write_storage::<StealthProfile>().remove(attacker);
-    const WALLS:[omoba_template_ids::MobaTerrainConst;1]=[omoba_template_ids::MobaTerrainConst {id:"wall",min:(4,-3),max:(6,3)}];
+    const WALLS:[omoba_template_ids::MobaTerrainConst;1]=[omoba_template_ids::MobaTerrainConst {id:"wall",min:(4,-3),max:(6,3),passes_vision:false}];
     world.insert(crate::runtime::moba_map_layout::compiled_vision_occluders(&omoba_template_ids::MobaMapConst {
         terrain:&WALLS,..omoba_template_ids::MOBA_MAPS[0]}));
     assert!(!visible(&world,attacker,2));

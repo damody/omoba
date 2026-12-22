@@ -506,7 +506,7 @@ mod tests {
     fn camp_and_members_cannot_attack_through_walls_and_chase_until_line_clears() {
         use crate::runtime::moba_map_layout::{compiled_blocked_regions,compiled_vision_occluders};
         use omoba_template_ids::{MobaMapConst,MobaTerrainConst};
-        const WALL:[MobaTerrainConst;1]=[MobaTerrainConst {id:"camp_wall",min:(35,-50),max:(45,50)}];
+        const WALL:[MobaTerrainConst;1]=[MobaTerrainConst {id:"camp_wall",min:(35,-50),max:(45,50),passes_vision:false}];
         let map=MobaMapConst {terrain:&WALL,..omoba_template_ids::MOBA_MAPS[0]};
         let p=|x,y|Vec2::new(Fixed64::from_i32(x),Fixed64::from_i32(y));
         for with_members in [false,true] {

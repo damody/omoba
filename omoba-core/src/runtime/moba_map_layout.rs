@@ -58,13 +58,14 @@ pub fn compiled_blocked_regions(map: &MobaMapConst) -> crate::runtime::BlockedRe
 /// Region and occluder name of the map's tree `index` (E187 §5.5).
 pub fn tree_region_name(index: usize) -> String { format!("tree_{index:04}") }
 
-/// Same authored wall bounds as collision and presentation. IDs are local to
+/// Same authored wall bounds as collision and presentation, without the rectangles that pass vision. IDs are local to
 /// this immutable map and assigned by name, independent of authoring order.
 pub fn compiled_vision_occluders(map: &MobaMapConst) -> crate::runtime::VisionOccluderSet {
     use crate::runtime::{VisionAabb, VisionOccluder, VisionOccluderSet, VisionTerrainPolygon, VisionTreeCircle};
     use omoba_sim::{Fixed64, Vec2};
     let point=|(x,y)| Vec2::new(Fixed64::from_i32(x),Fixed64::from_i32(y));
-    let mut walls:Vec<_>=map.terrain.iter().collect();
+    // Cliff edges (passes_vision) are collision only.
+    let mut walls:Vec<_>=map.terrain.iter().filter(|wall|!wall.passes_vision).collect();
     walls.sort_by_key(|wall|wall.id);
     // Trees block vision as VisionTree circles (E187 §5.5), ordered first by the set's stable key
     // (trees before terrain) and numbered by their authored order.
@@ -180,7 +181,7 @@ mod tests {
         // The check is real: a wall on a route point is caught.
         let map=&omoba_template_ids::MOBA_MAPS[0];
         let (x,y)=map.lanes[0].waypoints[1];
-        const WALL:[omoba_template_ids::MobaTerrainConst;1]=[omoba_template_ids::MobaTerrainConst {id:"probe",min:(0,0),max:(0,0)}];
+        const WALL:[omoba_template_ids::MobaTerrainConst;1]=[omoba_template_ids::MobaTerrainConst {id:"probe",min:(0,0),max:(0,0),passes_vision:false}];
         let mut walled=WALL;walled[0].min=(x-50,y-50);walled[0].max=(x+50,y+50);
         let leaked:&'static [omoba_template_ids::MobaTerrainConst]=Box::leak(Box::new(walled));
         let regions=compiled_blocked_regions(&MobaMapConst {terrain:leaked,..*map});
@@ -191,8 +192,8 @@ mod tests {
         use crate::runtime::{LosResult,VisionOccluder};
         use omoba_sim::{Fixed64,Vec2};
         use omoba_template_ids::MobaTerrainConst;
-        const WALLS:[MobaTerrainConst;2]=[MobaTerrainConst {id:"east",min:(20,-10),max:(30,10)},
-            MobaTerrainConst {id:"west",min:(-30,-10),max:(-20,10)}];
+        const WALLS:[MobaTerrainConst;2]=[MobaTerrainConst {id:"east",min:(20,-10),max:(30,10),passes_vision:false},
+            MobaTerrainConst {id:"west",min:(-30,-10),max:(-20,10),passes_vision:false}];
         let map=MobaMapConst {id:"custom_geometry",terrain:&WALLS,..omoba_template_ids::MOBA_MAPS[0]};
         let set=compiled_vision_occluders(&map);
         const REVERSED:[MobaTerrainConst;2]=[WALLS[1],WALLS[0]];
@@ -224,7 +225,7 @@ mod tests {
             assert_eq!(*world.read_resource::<VisionOccluderSet>(),compiled_vision_occluders(map));
             let view=crate::runtime::build_wave_b_read_view(&world,1);
             // E187 §5.5: one VisionTree per tree beside the terrain walls.
-            assert_eq!(view.vision_occluders.len(),map.terrain.len()+map.trees().trees.len());
+            assert_eq!(view.vision_occluders.len(),map.terrain.iter().filter(|r|!r.passes_vision).count()+map.trees().trees.len());
         }
         let map=&omoba_template_ids::MOBA_MAPS[0];
         let mut legacy=StateInitializer::setup_campaign_ecs_world(&pool);
@@ -255,13 +256,11 @@ mod tests {
                 MobaTerrainConst {
                     id: "negative",
                     min: (-90, -60),
-                    max: (-30, -10),
-                },
+                    max: (-30, -10),passes_vision:false },
                 MobaTerrainConst {
                     id: "positive",
                     min: (70, 80),
-                    max: (100, 120),
-                },
+                    max: (100, 120),passes_vision:false },
             ],
         };
         let regions = compiled_blocked_regions(&map);

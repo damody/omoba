@@ -290,12 +290,12 @@ fn emit_moba_maps(out: &mut String, maps: &[MobaMapEntry]) {
         }
         out.push_str("], terrain: &[\n");
         for terrain in &map.terrain {
-            out.push_str(&format!("MobaTerrainConst {{ id: {:?}, min: ({},{}), max: ({},{}) }},\n",
-                terrain.id,terrain.min[0],terrain.min[1],terrain.max[0],terrain.max[1]));
+            out.push_str(&format!("MobaTerrainConst {{ id: {:?}, min: ({},{}), max: ({},{}), passes_vision: {} }},\n",
+                terrain.id,terrain.min[0],terrain.min[1],terrain.max[0],terrain.max[1],terrain.passes_vision));
         }
         out.push_str("], brushes: &[\n");
         for brush in &map.brushes {
-            out.push_str(&format!("MobaTerrainConst {{ id: {:?}, min: ({},{}), max: ({},{}) }},\n",
+            out.push_str(&format!("MobaTerrainConst {{ id: {:?}, min: ({},{}), max: ({},{}), passes_vision: false }},\n",
                 brush.id,brush.min[0],brush.min[1],brush.max[0],brush.max[1]));
         }
         out.push_str("], presentation_surfaces: &[\n");

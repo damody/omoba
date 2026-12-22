@@ -403,12 +403,18 @@ pub(crate) struct MobaMapSurfaceEntry {
     pub(crate) points: Vec<[i32; 2]>,
 }
 
+/// Terrain rectangles one map may have.
+pub(crate) const MAX_TERRAIN_RECTS: usize = 1024;
+
 #[derive(Debug, Deserialize, Serialize, Clone)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct MobaTerrainEntry {
     pub(crate) id: String,
     pub(crate) min: [i32; 2],
     pub(crate) max: [i32; 2],
+    /// Blocks movement but not vision (nobu's cliff edges); absent: blocks both.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) passes_vision: bool,
 }
 
 #[derive(Debug, Deserialize, Serialize, Clone)]
@@ -1208,14 +1214,15 @@ pub(crate) fn validate_moba_maps(maps: &[MobaMapEntry]) -> Result<(), String> {
         let mut brush_ids = BTreeSet::new();
         if map.brushes.len() > 32 { return Err("MOBA map exceeds 32 brushes".into()); }
         for brush in &map.brushes {
-            if !valid_id(&brush.id) || !brush_ids.insert(&brush.id)
+            if !valid_id(&brush.id) || !brush_ids.insert(&brush.id) || brush.passes_vision
                 || (0..2).any(|axis| brush.min[axis] < bounds[axis] || brush.max[axis] > bounds[axis+2]
                     || brush.min[axis] >= brush.max[axis]) {
                 return Err(format!("invalid MOBA brush '{}' in '{}'",brush.id,map.id));
             }
         }
-        // 512: the original nobu gridnav merges into 305 rectangles (E187 §5.6, nobu_map.lua terrain).
-        if map.terrain.len() > 512 { return Err(format!("MOBA map '{}' exceeds 512 terrain rectangles",map.id)); }
+        // 1024: nobu has 305 gridnav rectangles (E187 §5.6) and 622 cliff rectangles. The bridge's
+        // OM_MAX_TERRAIN_RECTS carries the same number.
+        if map.terrain.len() > MAX_TERRAIN_RECTS { return Err(format!("MOBA map '{}' exceeds {MAX_TERRAIN_RECTS} terrain rectangles",map.id)); }
         let clearance = map.lane_clearance.unwrap_or(100);
         if !(20..=100).contains(&clearance) { return Err(format!("invalid lane clearance in '{}'",map.id)); }
         use omoba_sim::{Fixed64,Vec2};
@@ -1244,7 +1251,7 @@ pub(crate) fn validate_moba_maps(maps: &[MobaMapEntry]) -> Result<(), String> {
         let tree_squares = map.trees.iter().enumerate().map(|(index, tree)| {
             let [x, y] = tree.position;
             MobaTerrainEntry { id: format!("tree {index}"), min: [x - map.tree_radius, y - map.tree_radius],
-                max: [x + map.tree_radius, y + map.tree_radius] }
+                max: [x + map.tree_radius, y + map.tree_radius], passes_vision: false }
         });
         for terrain in map.terrain.iter().cloned().chain(tree_squares) {
             let polygon=[p(terrain.min),p([terrain.max[0],terrain.min[1]]),p(terrain.max),p([terrain.min[0],terrain.max[1]])];
@@ -2815,7 +2822,7 @@ mod tests {
                 9=>bad[0].terrain=vec![bad[0].terrain[0].clone();33],
                 10=>{
                     for lane in &mut bad[0].lanes { lane.waypoints=vec![[0,0],[2400,0]]; }
-                    bad[0].terrain=vec![MobaTerrainEntry { id:"spawn_wall".into(),min:[350,-10],max:[370,10] }];
+                    bad[0].terrain=vec![MobaTerrainEntry { id:"spawn_wall".into(),min:[350,-10],max:[370,10],passes_vision:false }];
                 },
                 _=>unreachable!(),
             }
@@ -2825,7 +2832,7 @@ mod tests {
         let mut changed=maps.clone();changed[0].terrain[0].max[0]+=1;
         assert!(validate_moba_maps(&changed).is_ok());
         let mut detour=maps[0].clone();let [x,y]=detour.jungle_camps[0].position;
-        detour.terrain=vec![MobaTerrainEntry {id:"camp_detour".into(),min:[x+100,y],max:[x+110,y+10]}];
+        detour.terrain=vec![MobaTerrainEntry {id:"camp_detour".into(),min:[x+100,y],max:[x+110,y+10],passes_vision:false}];
         assert!(validate_moba_maps(&[detour]).is_ok(),"public obstacle inside leash is supported by real NPC pathing");
         assert_ne!(before,canonical_template_hash(&serde_json::to_value(changed).unwrap()).unwrap());
         let raw=serde_json::to_value(&maps[0].terrain[0]).unwrap();
@@ -3934,9 +3941,15 @@ end
             // The home shop is the fountain.
             assert!(nobu.shops.iter().any(|s|s.kind==MobaShopKindEntry::Home && s.team==Some(team) && s.position==xy(&t["fountain"]["position"])));
         }
-        let terrain:Vec<_>=source["terrain"].as_array().unwrap().iter().map(|r|(xy(&r["min"]),xy(&r["max"]))).collect();
-        assert_eq!(nobu.terrain.iter().map(|r|(r.min,r.max)).collect::<Vec<_>>(),terrain);
-        assert_eq!(terrain.len(),305);
+        // The gridnav walls first, unchanged; then the cliffs, which block movement only.
+        let rects=|key:&str|source[key].as_array().unwrap().iter().map(|r|(xy(&r["min"]),xy(&r["max"]))).collect::<Vec<_>>();
+        let (terrain,cliffs)=(rects("terrain"),rects("cliffs"));
+        let (walls,edges)=nobu.terrain.split_at(terrain.len());
+        assert_eq!(walls.iter().map(|r|(r.min,r.max)).collect::<Vec<_>>(),terrain);
+        assert_eq!(edges.iter().map(|r|(r.min,r.max)).collect::<Vec<_>>(),cliffs);
+        assert!(walls.iter().all(|r|!r.passes_vision) && edges.iter().all(|r|r.passes_vision));
+        assert_eq!(terrain.len(),305);assert!(cliffs.len()>300);
+        assert!(maps.iter().filter(|m|m.id!="nobu").all(|m|m.terrain.iter().all(|r|!r.passes_vision)));
         let bounds=|key:&str|MobaBoundsEntry {min:xy(&source[key]["min"]),max:xy(&source[key]["max"])};
         assert_eq!((nobu.bounds,nobu.world_bounds,nobu.minimap_bounds),(Some(bounds("bounds")),Some(bounds("world_bounds")),Some(bounds("minimap_bounds"))));
         // Shops inside the bounds only (3 of the 6 ent_dota_shop lie outside), plus the two fountains.
@@ -4116,14 +4129,14 @@ end
                 // Reinforcement and base guard bounds; terrain capacity and lane clearance.
                 26=>bad.minion_wave[0].first_barracks_percent=0,
                 27=>bad.base_structures.as_mut().unwrap().general_guard_radius=5001,
-                28=>{let r=bad.terrain[0].clone();bad.terrain=(0..513).map(|i|MobaTerrainEntry {id:format!("wall_{i}"),..r.clone()}).collect();},
+                28=>{let r=bad.terrain[0].clone();bad.terrain=(0..=MAX_TERRAIN_RECTS).map(|i|MobaTerrainEntry {id:format!("wall_{i}"),..r.clone()}).collect();},
                 _=>bad.lane_clearance=Some(10),
             }
             assert!(validate_moba_maps(&[bad]).is_err(),"case {case}");
         }
         // A wall across a lane point is still caught at the map's clearance.
         let mut walled=nobu.clone();let [x,y]=walled.lanes[1].waypoints[1];
-        walled.terrain.push(MobaTerrainEntry {id:"probe".into(),min:[x-10,y-10],max:[x+10,y+10]});
+        walled.terrain.push(MobaTerrainEntry {id:"probe".into(),min:[x-10,y-10],max:[x+10,y+10],passes_vision:false});
         assert!(validate_moba_maps(&[walled]).unwrap_err().contains("blocks"));
         // Unknown fields and values are rejected.
         assert!(serde_json::from_value::<MobaTowerEntry>(serde_json::json!({"team":"goodguys","lane":"top","tier":1,"position":[0,0],"unit":"x"})).is_err());

@@ -812,7 +812,7 @@ mod tests {
     #[test]
     fn compiled_wall_disclosure_blocks_then_reveals_from_another_friendly_source() {
         use omoba_template_ids::{MobaMapConst,MobaTerrainConst};
-        const WALLS:[MobaTerrainConst;1]=[MobaTerrainConst {id:"custom_wall",min:(4,-3),max:(6,3)}];
+        const WALLS:[MobaTerrainConst;1]=[MobaTerrainConst {id:"custom_wall",min:(4,-3),max:(6,3),passes_vision:false}];
         let map=MobaMapConst {terrain:&WALLS,..omoba_template_ids::MOBA_MAPS[0]};
         let occluders=crate::runtime::moba_map_layout::compiled_vision_occluders(&map);
         let target=entity(ReplicationScopeKind::Vision,Some(2),10);

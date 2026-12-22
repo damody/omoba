@@ -99,11 +99,11 @@ fn nobu_lays_out_every_structure_route_spawn_and_extent_from_the_template() {
         let hero = state.heroes.iter().find(|slot| slot.side == side).unwrap().entity.unwrap();
         assert_eq!(pos(&world, hero), point(map.hero_spawns.iter().find(|p| usize::from(p.team) == side).unwrap().position));
     }
-    // §5.6 / §5.5: the 305 gridnav rectangles and the 1,564 tree squares are the collision; the
+    // §5.6 / §5.5: the 305 gridnav rectangles, the 622 cliff rectangles (movement only) and the 1,564 tree squares are the collision; the
     // rectangles and one VisionTree per tree are the vision occluders.
     let trees = map.trees();
     assert_eq!((trees.trees.len(), trees.radius), (1564, 64));
-    assert_eq!(world.read_resource::<BlockedRegions>().0.len(), 305 + 1564);
+    assert_eq!(world.read_resource::<BlockedRegions>().0.len(), 305 + 622 + 1564);
     assert_eq!(world.read_resource::<crate::runtime::VisionOccluderSet>().0.len(), 305 + 1564);
     // §5.4: the 24 camps stand from the start (the bosses wait for their first appearance).
     let state = world.read_resource::<MobaMatch>();
@@ -289,7 +289,7 @@ fn shops_sell_within_the_purchase_radius_of_a_home_or_side_shop_the_side_may_use
 #[test]
 fn nobu_minions_follow_their_own_route_and_report_the_tick_cost() {
     // §5.1 acceptance: every minion stays on its own side's route while walking it. §5.6: the
-    // tick cost with the 305 terrain rectangles is printed (the release headless batch measures it).
+    // tick cost with the terrain rectangles is printed (the release headless batch measures it).
     let pool = StateInitializer::create_thread_pool();
     let mut world = StateInitializer::setup_campaign_ecs_world(&pool);
     world.insert(crate::runtime::TowerTemplateRegistry::default());
@@ -358,6 +358,8 @@ fn nobu_trees_block_movement_and_vision_where_they_stand() {
     let world = fixture();
     let trees = nobu().trees();
     let regions = world.read_resource::<BlockedRegions>().clone();
+    // The trees follow the walls and cliffs; what they close is counted against the walls.
+    let rects = nobu().terrain.len();
     let terrain_only = BlockedRegions(regions.0[..305].to_vec());
     let occluders = world.read_resource::<crate::runtime::VisionOccluderSet>().clone();
     let walls = crate::runtime::VisionOccluderSet(occluders.0.iter().filter(|o| matches!(o, crate::runtime::VisionOccluder::Terrain(_))).cloned().collect());
@@ -369,7 +371,7 @@ fn nobu_trees_block_movement_and_vision_where_they_stand() {
     for (index, tree) in trees.trees.iter().enumerate() {
         let c = point(tree.position);
         // The compiled square and circle.
-        let region = &regions.0[305 + index];
+        let region = &regions.0[rects + index];
         assert_eq!(region.name, crate::runtime::moba_map_layout::tree_region_name(index));
         assert_eq!((region.points[0].x as i32, region.points[0].y as i32, region.points[2].x as i32, region.points[2].y as i32),
             (tree.position.0 - 64, tree.position.1 - 64, tree.position.0 + 64, tree.position.1 + 64));
@@ -393,6 +395,36 @@ fn nobu_trees_block_movement_and_vision_where_they_stand() {
         && trees.trees.iter().filter(|o| (point(o.position) - c).length_squared() < Fixed64::from_i32(400 * 400)).count() == 1).expect("a lone tree");
     assert_eq!(view.vision_occluders.line_of_sight(lone - v(300, 0), lone + v(300, 0)), crate::runtime::LosResult::Blocked);
     assert_eq!(view.vision_occluders.line_of_sight(lone + v(-300, 70), lone + v(300, 70)), crate::runtime::LosResult::Clear);
+}
+
+/// The cliff edges close the ground and nothing else: a body cannot cross one, a sight line can, and
+/// the 305 gridnav walls keep blocking both exactly as they did before the cliffs.
+#[test]
+fn nobu_cliffs_block_movement_and_pass_vision() {
+    let world = fixture();
+    let (walls, cliffs) = nobu().terrain.split_at(305);
+    assert!(walls.iter().all(|r| !r.passes_vision) && !cliffs.is_empty() && cliffs.iter().all(|r| r.passes_vision));
+    let regions = world.read_resource::<BlockedRegions>().clone();
+    let occluders = crate::runtime::VisionOccluderSet::clone(&world.read_resource());
+    // The occluders are those of the map without its cliffs.
+    let before = omoba_template_ids::MobaMapConst { terrain: walls, ..*nobu() };
+    assert_eq!(occluders, crate::runtime::moba_map_layout::compiled_vision_occluders(&before));
+    let sight = occluders.committed();
+    let v = |x: i32, y: i32| Vec2::new(Fixed64::from_i32(x), Fixed64::from_i32(y));
+    let mut seen_across = 0;
+    for (index, cliff) in cliffs.iter().enumerate() {
+        assert_eq!(regions.0[305 + index].name, cliff.id);
+        let c = v((cliff.min.0 + cliff.max.0) / 2, (cliff.min.1 + cliff.max.1) / 2);
+        assert!(crate::tick::hero_move_tick::path_hits_regions(c, c, Fixed64::ZERO, &regions), "{}", cliff.id);
+        let (w, h) = ((cliff.max.0 - cliff.min.0) / 2 + 40, (cliff.max.1 - cliff.min.1) / 2 + 40);
+        let (a, b) = if w < h { (c - v(w, 0), c + v(w, 0)) } else { (c - v(0, h), c + v(0, h)) };
+        assert!(crate::tick::hero_move_tick::path_hits_regions(a, b, Fixed64::from_i32(20), &regions));
+        if sight.line_of_sight(a, b) == crate::runtime::LosResult::Clear {
+            seen_across += 1;
+        }
+    }
+    eprintln!("sight crosses {seen_across} of {} cliffs", cliffs.len());
+    assert!(seen_across * 2 > cliffs.len(), "sight crosses {seen_across} of {} cliffs", cliffs.len());
 }
 
 /// E187 §5.5: with the trees most long lines across nobu are closed. Bot travel admits a
@@ -429,7 +461,7 @@ fn bot_travel_reaches_every_own_camp_and_home_across_the_nobu_forest() {
 
 #[test]
 fn bucketed_terrain_index_answers_exactly_like_a_full_scan_on_the_nobu_gridnav() {
-    // E187 §5.6: the 305 rectangles go through a bucketed broad phase; every answer must equal the
+    // E187 §5.6: the terrain rectangles go through a bucketed broad phase; every answer must equal the
     // exact swept-circle test over every polygon (segments short and long, radii 0..beyond bounds).
     use crate::tick::hero_command_tick::TerrainIndex;
     let regions = crate::runtime::moba_map_layout::compiled_blocked_regions(nobu());

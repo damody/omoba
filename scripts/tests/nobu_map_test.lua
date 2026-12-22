@@ -70,6 +70,18 @@ test('nobu_map_template_validates', function()
   local missing = C.build(src)
   missing.teams.badguys.lanes.mid = nil
   assert(table.concat(C.validate(missing, src), '\n'):find('no mid lane', 1, true), 'a missing lane is reported')
+  -- the cliffs: apart from the walls, and a ramp walled off is reported
+  assert(#map.terrain == 305 and #map.cliffs > 300 and #map.terrain + #map.cliffs <= 1024, 'walls and cliffs')
+  local ramps = C.build(src)
+  for _, camp in ipairs(ramps.neutral_camps) do
+    if camp.id == 'camp_07' then
+      local x, y = camp.center[1], camp.center[2]
+      for _, r in ipairs({ { -600, -600, 600, -500 }, { -600, 500, 600, 600 }, { -600, -600, -500, 600 }, { 500, -600, 600, 600 } }) do
+        ramps.cliffs[#ramps.cliffs + 1] = { min = { x + r[1], y + r[2] }, max = { x + r[3], y + r[4] } }
+      end
+    end
+  end
+  assert(table.concat(C.validate(ramps, src), '\n'):find('camp_07 [%w_]+: not reachable on foot'), 'a walled in camp is reported')
   -- the committed template is current
   local f = assert(io.open(b.root .. '/' .. C.OUT, 'rb')); local cur = f:read('a'); f:close()
   assert(cur == C.render(map), C.OUT .. ' is stale; run scripts/gen_nobu_map_content.lua')

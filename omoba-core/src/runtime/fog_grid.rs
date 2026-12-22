@@ -524,7 +524,7 @@ mod tests {
             blocked.entities=vec![entity].into();
             assert_eq!(AuthorityFogGrid::new(1,1,geometry()).unwrap().sample(&blocked).unwrap().cells[1],0,"case {case}");
         }
-        const WALLS:[omoba_template_ids::MobaTerrainConst;1]=[omoba_template_ids::MobaTerrainConst {id:"wall",min:(-11,-10),max:(-9,0)}];
+        const WALLS:[omoba_template_ids::MobaTerrainConst;1]=[omoba_template_ids::MobaTerrainConst {id:"wall",min:(-11,-10),max:(-9,0),passes_vision:false}];
         read.vision_occluders=crate::runtime::moba_map_layout::compiled_vision_occluders(&omoba_template_ids::MobaMapConst {terrain:&WALLS,..omoba_template_ids::MOBA_MAPS[0]}).0.into();
         assert_eq!(AuthorityFogGrid::new(1,1,geometry()).unwrap().sample(&read).unwrap().cells[1],0);
         read.vision_occluders=vec![].into();
@@ -537,7 +537,7 @@ mod tests {
     #[test]
     fn compiled_wall_fog_respects_geometry_and_friendly_vision_on_the_other_side() {
         use omoba_template_ids::{MobaMapConst,MobaTerrainConst};
-        const WALLS:[MobaTerrainConst;1]=[MobaTerrainConst {id:"custom_wall",min:(-11,-10),max:(-9,0)}];
+        const WALLS:[MobaTerrainConst;1]=[MobaTerrainConst {id:"custom_wall",min:(-11,-10),max:(-9,0),passes_vision:false}];
         let map=MobaMapConst {terrain:&WALLS,..omoba_template_ids::MOBA_MAPS[0]};
         let mut read=view(1,1);let mut source=read.vision_sources[0];
         source.radius=Fixed64::from_i32(100);read.vision_sources=vec![source].into();

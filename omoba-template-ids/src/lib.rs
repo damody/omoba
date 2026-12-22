@@ -369,6 +369,9 @@ pub struct MobaTerrainConst {
     pub id: &'static str,
     pub min: (i32, i32),
     pub max: (i32, i32),
+    /// Blocks movement only: a cliff edge, which high and low ground see across. A wall (false)
+    /// also blocks vision. Always false for brushes.
+    pub passes_vision: bool,
 }
 
 #[derive(Clone, Copy, Debug)]
