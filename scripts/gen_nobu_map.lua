@@ -208,10 +208,11 @@ function M.build(source_root)
       index_order = "row-major, x fastest: index = j * width + i (i along +x, j along +y), from the grid origin",
       index_order_evidence = "gameplay entities on blocked gridnav cells: 0 of 242 in this order, 5 of 242 with x and y swapped",
       vertex_levels = {}, water = {}, trees = {}, plants = {}, gridnav = { cell = r(step), width = W * M.SUB, height = H * M.SUB, blocked = {} },
-      level_height_note = "verticesHeight is an integer cliff level per vertex (0..5, one vertex -1); every structure stands on level 0 (z about 128-150). The height of one level is not stored in the map; the Dota tile editor convention is 128 units per level (assumed, not verified).",
+      level_height_note = "verticesHeight is an integer cliff level per vertex (0..5, one vertex -1). One level is 128 units: the hand-placed units stand at z about 128 on level 0, 256 on level 1 and 386-392 on level 2. A cell whose four vertices are water is one level lower (its units stand at z 17-24).",
       tree_types = {}, plant_types = {} }
     for i, v in ipairs(L.verticesHeight) do tg.vertex_levels[i] = v end
     for i, v in ipairs(L.verticesWater) do if v then tg.water[#tg.water + 1] = i - 1 end end
+    tg.path_edges = M.path_edges(L.edgesPath, W, H)
     local infos = L.tileSetMapInfo or {}
     for idx, t in ipairs(L.objectsTreeType) do
       local set = (L.objectsTileSet[idx] or 0) + 1
@@ -230,6 +231,23 @@ function M.build(source_root)
     for idx, f in ipairs(L.gridnavFlags) do if f ~= 0 then tg.gridnav.blocked[#tg.gridnav.blocked + 1] = idx - 1 end end
     out.tile_grid = tg
   end
+  return out
+end
+
+-- Road edges of the tile grid. The source array walks the vertices row by row and lists, for each,
+-- its edge to +y and then its edge to +x (edges past the border are absent). In this order the marked
+-- edges close into the painted roads the lanes follow, and a level change on a marked edge is a ramp;
+-- in the other orders they form no closed tiles. y[k] is the edge (i, j)-(i, j + 1) with
+-- k = j * (width + 1) + i, x[k] the edge (i, j)-(i + 1, j) with k = j * width + i.
+function M.path_edges(flags, width, height)
+  local out, n = { x = {}, y = {} }, 0
+  for j = 0, height do
+    for i = 0, width do
+      if j < height then n = n + 1; if flags[n] then out.y[#out.y + 1] = j * (width + 1) + i end end
+      if i < width then n = n + 1; if flags[n] then out.x[#out.x + 1] = j * width + i end end
+    end
+  end
+  assert(n == #flags, "edgesPath does not match the tile grid")
   return out
 end
 
@@ -315,13 +333,14 @@ function M.render_md(d)
     w(("| 地形網格 | %d×%d tile | 原點 (%d, %d)，tile 邊長 %d；頂點高度等級 %d 個；水面頂點 %d 個 |"):format(g.width, g.height, g.origin[1], g.origin[2], g.tile, #g.vertex_levels, #g.water))
     w(("| 樹木 | %d | 物件格點（每 %d 單位）上的樹種 |"):format(#g.trees, g.gridnav.cell))
     w(("| 植物 | %d | 稀疏／中等／茂密，屬於呈現，不是遊戲的草叢 |"):format(#g.plants))
+    w(("| 道路邊 | %d | edgesPath；高低交界上有標記的是坡道 |"):format(#g.path_edges.x + #g.path_edges.y))
     w(("| gridnav 不可通行格 | %d | %d×%d 格，每格 %d 單位 |"):format(#g.gridnav.blocked, g.gridnav.width, g.gridnav.height, g.gridnav.cell))
   end
   w("")
   w("## 無法確定或沒有的資料")
   w("")
   w("- **草叢**：地圖裡沒有草叢實體或觸發區。原作的草叢視野若由腳本或其他資料定義，不在 vmap 裡；植物格點是裝飾。")
-  w("- **高度**：只有每個頂點的整數等級（0～5）。每一級代表多少世界單位，檔案裡沒有記錄；Dota 地形編輯器的慣例是每級 128（推定，未驗證）。")
+  w("- **高度**：只有每個頂點的整數等級（0～5）。檔案沒有直接寫每一級多高，但手擺的單位可以證實是 128：0 級的單位 z 約 128、1 級約 256、2 級 386～392；四角都是水面的格子再低一級（z 17～24）。")
   w("- **網格方向**：以「x 先、逐列」排列，這是從資料推定的。依據：這個順序下，242 個遊戲實體沒有一個落在不可通行格上；x、y 對調時有 5 個。")
   w("- **泉水**：用的是 Dota 內建 prefab，addon 沒有它的內容，只知道擺放位置。")
   w("- **野怪的生成規則**：vmap 只有擺放的單位；重生與成長在原作腳本裡，不在地圖。")
