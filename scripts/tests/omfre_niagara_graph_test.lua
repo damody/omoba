@@ -39,4 +39,34 @@ check(out.text,'return int(1 - 2.5);')
 assert(out.single and out.output=='NiagaraInt32')
 files['/d'].versions[1].nodes[2].pins[2]=pin('Unrelated',true,'NiagaraBool')
 check(convert(files,'/d').text,'return int(2.5);')
+
+-- 外層選 true 一定經過「甲」，選 false 要內層也選中才經過：甲不能提到開關外面。每條路都經過的「前」只執行一次。
+local function switch(name,yes,no,to) return {class='NiagaraNodeStaticSwitch',title=name,properties={InputParameterName=name,SwitchTypeData='(SwitchType=Bool,Enum=None,SwitchConstant="")'},
+  pins={pin('map if True',true,MAP,{links={{yes,1}}}),pin('map if False',true,MAP,{links={{no,1}}}),pin('map',false,MAP,{links={{to,0}}})}} end
+local function set(from,pin_from,name,value,to) return {class='NiagaraNodeParameterMapSet',properties={},pins={pin('Source',true,MAP,{links={{from,pin_from}}}),pin('Dest',false,MAP,{links=to}),pin(name,true,'NiagaraFloat',{value=value})}} end
+files={['/s']=script('Module',{
+  {class='NiagaraNodeOutput',pins={pin('OutputMap',true,MAP,{links={{4,2}}})}},
+  {class='NiagaraNodeInput',properties={Input='(Name="InputMap")',Usage='Parameter'},pins={pin('Input',false,MAP)}},
+  set(1,0,'Particles.Before',1.5,{{3,0},{5,1}}),
+  set(2,1,'Particles.A',2.5,{{4,0},{5,0}}),
+  switch('Outer',3,5,0),
+  switch('Inner',3,2,4),
+},{{name='Outer',type='NiagaraBool',switch_default=1},{name='Inner',type='NiagaraBool',switch_default=1}})}
+files['/s'].versions[1].nodes[5].pins[2].links={{5,2}}
+check(convert(files,'/s').text,[[
+Particles.Before = 1.5;
+if (Outer)
+{
+    Particles.A = 2.5;
+}
+else if (!Outer)
+{
+    if (Inner)
+    {
+        Particles.A = 2.5;
+    }
+    else if (!Inner)
+    {
+    }
+}]])
 print('omfre_niagara_graph_test ok')

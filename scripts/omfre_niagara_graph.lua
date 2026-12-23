@@ -206,25 +206,38 @@ function converter(load,path,version,json,want,statements)
       return text
     end
 
-    -- 沿參數圖往上游走到的節點。
-    local function upstream(scope,pin,seen)
-      if pin.type~='NiagaraParameterMap' or not pin.links then return seen end
+    -- 沿參數圖往上游，不管開關怎麼選都一定會經過的節點；離這個接腳近的在前。
+    -- 隔著另一個開關的，只有它的每個選項都經過才算：否則提到外面就變成無條件執行。
+    local SWITCH={NiagaraNodeIf=true,NiagaraNodeSelect=true,NiagaraNodeStaticSwitch=true,NiagaraNodeUsageSelector=true}
+    local function must_pass(scope,pin)
+      -- has 用節點編號查、list 依順序；兩者都是整數，不能放在同一張表。
+      if pin.type~='NiagaraParameterMap' or not pin.links then return {has={},list={}} end
       local index=pin.links[1][1]+1
-      if not seen[index] then
-        seen[index]=true;seen[#seen+1]=index
-        for _,p in ipairs(scope.nodes[index].pins) do if p['in'] then upstream(scope,p,seen) end end
+      scope.must=scope.must or {}
+      local known=scope.must[index]
+      if known then return known end
+      local node=scope.nodes[index]
+      local out,ups={has={[index]=true},list={index}},{}
+      for _,p in ipairs(node.pins) do if p['in'] and p.type=='NiagaraParameterMap' then ups[#ups+1]=must_pass(scope,p) end end
+      for n,up in ipairs(ups) do
+        if not SWITCH[node.class] or n==1 then
+          for _,at in ipairs(up.list) do
+            local every=true
+            if SWITCH[node.class] then for _,other in ipairs(ups) do every=every and other.has[at] end end
+            if every and not out.has[at] then out.has[at]=true;out.list[#out.list+1]=at end
+          end
+        end
       end
-      return seen
+      scope.must[index]=out
+      return out
     end
     local function branch(scope,selector,kind,list)
       if single then error({fallback='branch'}) end
-      -- 每個分支都會經過的上游先執行一次，不在各分支裡重做。
-      local common=upstream(scope,list[1].pin,{})
-      local others={}
-      for i=2,#list do others[i]=upstream(scope,list[i].pin,{}) end
+      -- 每個分支都必經的上游先執行一次，不在各分支裡重做。
+      local common=must_pass(scope,list[1].pin).list
       for n=#common,1,-1 do
         local index,shared=common[n],true
-        for i=2,#list do shared=shared and others[i][index] end
+        for i=2,#list do shared=shared and must_pass(scope,list[i].pin).has[index] end
         if shared and not scope.memo[index] then
           for i,p in ipairs(scope.nodes[index].pins) do if not p['in'] and p.type=='NiagaraParameterMap' then compile_out(scope,index,i) break end end
         end
