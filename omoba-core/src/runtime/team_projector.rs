@@ -1,8 +1,10 @@
 //! Safe per-team projection from committed facts/state into protocol-v2 frames.
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use prost::Message;
+use rayon::prelude::*;
 use sha2::{Digest, Sha256};
 
 use crate::game_proto::{
@@ -537,12 +539,11 @@ pub fn run_team_projection_after_wave_b(
     world: &mut World,
     server_tick: u64,
 ) -> Result<(), ProjectionError> {
-    let visibility = world
-        .read_resource::<crate::runtime::TeamVisibilityRuntime>()
-        .clone();
-    let committed = world
-        .read_resource::<crate::runtime::CommittedProjectionBatch>()
-        .clone();
+    let world: &World = world;
+    let visibility = world.read_resource::<crate::runtime::TeamVisibilityRuntime>();
+    let visibility: &crate::runtime::TeamVisibilityRuntime = &visibility;
+    let committed = world.read_resource::<crate::runtime::CommittedProjectionBatch>();
+    let committed: &crate::runtime::CommittedProjectionBatch = &committed;
     if !committed.barrier_reached {
         return Ok(());
     }
@@ -586,22 +587,34 @@ pub fn run_team_projection_after_wave_b(
         Write<crate::runtime::AuthorityRepairCoordinator>,
     )>::fetch(world);
     runtime.apply_recovery_actions(&mut coordinator);
-    let graph = runtime.dependency_graph.clone();
+    let runtime: &mut TeamProjectionRuntime = &mut runtime;
     let mut frames = BTreeMap::new();
     let pending_rebases = std::mem::take(&mut runtime.pending_filtered_rebases);
     let pending_inputs = std::mem::take(&mut runtime.pending_accepted_inputs);
     let mut rebases = BTreeMap::new();
-    for (team, state) in &visibility.teams {
+    for team in visibility.teams.keys() {
+        runtime
+            .projectors
+            .entry(*team)
+            .or_insert_with(|| TeamViewProjector::new(*team, TeamProjectorConfig::default()));
+    }
+    let graph = &runtime.dependency_graph;
+    let jobs: Vec<_> = runtime
+        .projectors
+        .iter_mut()
+        .filter_map(|(team, projector)| visibility.teams.get(team).map(|state| (team, state, projector)))
+        .collect();
+    // A team's frame reads committed state and writes only its own projector: one job per team,
+    // settled below in team order.
+    let project = |(team, state, projector): (&u32, &crate::runtime::TeamVisibilityState, &mut TeamViewProjector)|
+        -> Result<_, ProjectionError> {
         let team_started = std::time::Instant::now();
+        let mut rebase = None;
         let transitions = visibility
             .last_transitions
             .get(team)
             .cloned()
             .unwrap_or_default();
-        let projector = runtime
-            .projectors
-            .entry(*team)
-            .or_insert_with(|| TeamViewProjector::new(*team, TeamProjectorConfig::default()));
         let combat_projection = combat_projections.get(team).cloned().map(|mut projection| {
             projection.view_epoch = projector.view_epoch;
             projection
@@ -657,7 +670,7 @@ pub fn run_team_projection_after_wave_b(
                     .as_ref()
                     .map_or(0, |revision| revision.value),
             ));
-            rebases.insert(*team, bundle);
+            rebase = Some(bundle);
         }
         projector.prepare_authoritative_mode(authoritative_game_mode);
         projector.pending_script_swaps = script_swaps.clone();
@@ -667,7 +680,7 @@ pub fn run_team_projection_after_wave_b(
             &state.index.current,
             transitions,
             &committed.facts,
-            &graph,
+            graph,
             pending_inputs
                 .iter()
                 .filter(|input| input.team_id == *team)
@@ -683,8 +696,21 @@ pub fn run_team_projection_after_wave_b(
                 || projector.expected_component_digests(),
             );
         }
-        frames.insert(*team, frame);
-        runtime.last_projection_ns.insert(*team, team_started.elapsed().as_nanos());
+        Ok((*team, frame, rebase, team_started.elapsed().as_nanos()))
+    };
+    let run = || jobs.into_par_iter().map(project).collect();
+    // On the match's own workers, like the visibility step before it.
+    let projected: Vec<Result<_, ProjectionError>> = match world.try_fetch::<crate::runtime::OwnedEcsPool>() {
+        Some(pool) => pool.0.install(run),
+        None => run(),
+    };
+    for row in projected {
+        let (team, frame, rebase, elapsed_ns) = row?;
+        frames.insert(team, frame);
+        if let Some(bundle) = rebase {
+            rebases.insert(team, bundle);
+        }
+        runtime.last_projection_ns.insert(team, elapsed_ns);
     }
     runtime.latest_frames = frames;
     for (team_id, bundle) in &rebases {
@@ -859,12 +885,12 @@ impl TeamViewProjector {
             if let Some((epoch, kind, components)) =
                 self.hash_entities.get_mut(&mapping.replica_id.get())
             {
-                let (next_components, facts) = team_safe_components_with_facts(baseline, self.team_id);
+                let (next_components, facts) = team_safe_slices_with_facts(baseline, self.team_id);
                 if let Some(facts) = facts {
                     let own = next_components.get(&crate::runtime::DEMO_RENDER_COMPONENT_SCHEMA_ID)
                         .and_then(|bytes| crate::runtime::decode_demo_render_state(bytes))
                         .is_some_and(|state| state.team_id == self.team_id);
-                    raw_facts.push((mapping.replica_id.get(), own, facts));
+                    raw_facts.push((mapping.replica_id.get(), own, facts.into_owned()));
                 }
                 // This is the server-side expected view used by checkpoint
                 // validation, not a per-tick state replication path. Visible
@@ -872,7 +898,15 @@ impl TeamViewProjector {
                 // explicit recovery decision may enqueue ComponentRepair.
                 *epoch = mapping.disclosure_epoch;
                 *kind = 0;
-                *components = next_components;
+                // Written over in place: most components keep their bytes from tick to tick.
+                components.retain(|schema, _| next_components.contains_key(schema));
+                for (schema, bytes) in next_components {
+                    let stored = components.entry(schema).or_default();
+                    if stored.as_slice() != &*bytes {
+                        stored.clear();
+                        stored.extend_from_slice(&bytes);
+                    }
+                }
                 if let Some(property) =
                     components.get(&crate::runtime::DISCLOSED_PROPERTY_COMPONENT_SCHEMA_ID)
                 {
@@ -1457,20 +1491,19 @@ impl TeamViewProjector {
         }) {
             return Err(ProjectionError::MissingProjectionPolicy(id));
         }
-        let mut ordered: Vec<_> = facts
+        let ordered: Vec<_> = facts
             .iter()
             .filter(|fact| audience_allows(&fact.audience, self.team_id))
             .collect();
-        // Cached: the subject comes from encoding the fact, once per fact instead of per comparison.
-        ordered.sort_by_cached_key(|fact| {
-            (
-                fact.key.fact_kind,
-                fact_subject_replica(fact, &self.identity),
-                fact.key.local_ordinal,
-            )
-        });
+        // The subject comes from encoding the fact: encoded once, for the order and the event.
+        let mut ordered: Vec<_> = ordered.into_iter().map(|fact| {
+            let encoded = fact_entities_and_payload(&fact.fact, self.identity.team_id());
+            let subject = encoded.0.and_then(|id| replica_proto(&self.identity, id)).map_or(0, |id| id.value);
+            ((fact.key.fact_kind, subject, fact.key.local_ordinal), fact, encoded)
+        }).collect();
+        ordered.sort_by_key(|row| row.0);
         let mut cues_seen: Vec<(u64, crate::runtime::presentation_cue::CueEnd)> = Vec::new();
-        for fact in ordered {
+        for (_, fact, encoded) in ordered {
             // Control rows exist only for this team's own heroes.
             if matches!(fact.fact, ObservableFact::OwnerControl { .. } | ObservableFact::EnemySight { .. })
                 && !matches!(fact.audience, FactAudience::Team(value) if value == self.team_id) {
@@ -1512,8 +1545,9 @@ impl TeamViewProjector {
                     continue;
                 }
             }
-            project_fact(
+            project_encoded_fact(
                 fact,
+                encoded,
                 visible,
                 &self.identity,
                 &mut public_events,
@@ -1763,6 +1797,7 @@ fn advance_flight_cues(
     }
 }
 
+#[cfg(test)]
 fn project_fact(
     ordered: &OrderedFact,
     visible: &BTreeSet<u64>,
@@ -1770,7 +1805,19 @@ fn project_fact(
     public: &mut Vec<TeamPublicEvent>,
     external: &mut Vec<SanitizedExternalEffect>,
 ) {
-    let (source, target, payload) = fact_entities_and_payload(&ordered.fact, identity.team_id());
+    project_encoded_fact(ordered, fact_entities_and_payload(&ordered.fact, identity.team_id()), visible, identity, public, external);
+}
+
+/// `encoded` is `fact_entities_and_payload` of the fact for this team.
+fn project_encoded_fact(
+    ordered: &OrderedFact,
+    encoded: (Option<u64>, Option<u64>, Vec<u8>),
+    visible: &BTreeSet<u64>,
+    identity: &TeamIdentityState,
+    public: &mut Vec<TeamPublicEvent>,
+    external: &mut Vec<SanitizedExternalEffect>,
+) {
+    let (source, target, payload) = encoded;
     let source_visible = source.is_some_and(|id| visible.contains(&id));
     let target_visible = target.is_some_and(|id| visible.contains(&id));
     // Source-less impact is not a global event. Remembered/forgotten targets
@@ -1857,7 +1904,7 @@ fn project_fact(
 }
 
 fn fact_entities_and_payload(fact: &ObservableFact, viewer_team: u32) -> (Option<u64>, Option<u64>, Vec<u8>) {
-    let mut payload = Vec::new();
+    let mut payload = Vec::with_capacity(40);
     match fact {
         ObservableFact::ProjectileImpact { target } => (None, Some(*target), b"HIT1".to_vec()),
         ObservableFact::AttackAvoided { target } => (None, Some(*target), b"AVD1".to_vec()),
@@ -2068,13 +2115,6 @@ fn fact_entities_and_payload(fact: &ObservableFact, viewer_team: u32) -> (Option
     }
 }
 
-fn fact_subject_replica(fact: &OrderedFact, identity: &TeamIdentityState) -> u64 {
-    fact_entities_and_payload(&fact.fact, identity.team_id())
-        .0
-        .and_then(|id| replica_proto(identity, id))
-        .map_or(0, |id| id.value)
-}
-
 fn replica_proto(identity: &TeamIdentityState, canonical: u64) -> Option<ProtoReplicaEntityId> {
     identity
         .replica_for(unpack_canonical(canonical))
@@ -2151,7 +2191,13 @@ fn team_safe_components(bytes: &[u8], team: u32) -> BTreeMap<u32, Vec<u8>> {
 /// The team-safe components plus the raw runtime facts, which never reach a replica baseline
 /// (the projector re-sends them per team, runtime_fact_state).
 fn team_safe_components_with_facts(bytes: &[u8], team: u32) -> (BTreeMap<u32, Vec<u8>>, Option<Vec<u8>>) {
-    let mut components = decode_safe_components_for_hash(bytes);
+    let (components, facts) = team_safe_slices_with_facts(bytes, team);
+    (components.into_iter().map(|(schema, bytes)| (schema, bytes.into_owned())).collect(), facts.map(Cow::into_owned))
+}
+
+/// [`team_safe_components_with_facts`] borrowing the baseline's own bytes.
+fn team_safe_slices_with_facts(bytes: &[u8], team: u32) -> (BTreeMap<u32, Cow<'_, [u8]>>, Option<Cow<'_, [u8]>>) {
+    let mut components = decode_safe_slices_for_hash(bytes);
     let facts = components.remove(&crate::runtime::runtime_fact_state::SCHEMA_ID);
     let owns=components.get(&crate::runtime::DEMO_RENDER_COMPONENT_SCHEMA_ID)
         .and_then(|bytes|crate::runtime::decode_demo_render_state(bytes))
@@ -2161,7 +2207,7 @@ fn team_safe_components_with_facts(bytes: &[u8], team: u32) -> (BTreeMap<u32, Ve
         components.remove(&crate::runtime::native::owner_script_rows::SCHEMA_ID);
         let schema = crate::runtime::buff_visual_state::SCHEMA_ID;
         match components.get(&schema).map(|bytes| crate::runtime::buff_visual_state::public_snapshot(bytes)) {
-            Some(Some(public)) => { components.insert(schema, public); }
+            Some(Some(public)) => { components.insert(schema, Cow::Owned(public)); }
             Some(None) => { components.remove(&schema); }
             None => {}
         }
@@ -2188,6 +2234,10 @@ fn team_safe_components_with_facts(bytes: &[u8], team: u32) -> (BTreeMap<u32, Ve
 }
 
 fn decode_safe_components_for_hash(bytes: &[u8]) -> BTreeMap<u32, Vec<u8>> {
+    decode_safe_slices_for_hash(bytes).into_iter().map(|(schema, bytes)| (schema, bytes.into_owned())).collect()
+}
+
+fn decode_safe_slices_for_hash(bytes: &[u8]) -> BTreeMap<u32, Cow<'_, [u8]>> {
     let mut result = BTreeMap::new();
     let Some(count) = bytes
         .get(..4)
@@ -2211,7 +2261,7 @@ fn decode_safe_components_for_hash(bytes: &[u8]) -> BTreeMap<u32, Vec<u8>> {
             return BTreeMap::new();
         };
         cursor += len;
-        result.insert(schema, value.to_vec());
+        result.insert(schema, Cow::Borrowed(value));
     }
     if cursor == bytes.len() {
         result
@@ -2255,6 +2305,9 @@ fn pad_frame(
             padding_len: 0,
         });
     }
+    // What the padding field alone adds to the encoding: a frame's fields encode independently, so
+    // the search needs no encoding of the whole frame per probe.
+    let mut padding_only = TeamTickFrame::default();
     for bucket in buckets
         .iter()
         .copied()
@@ -2264,9 +2317,12 @@ fn pad_frame(
         let mut high = bucket - canonical_bytes.len();
         while low <= high {
             let padding_len = low + (high - low) / 2;
-            frame.padding.resize(padding_len, 0);
-            let wire_bytes = frame.encode_to_vec();
-            if wire_bytes.len() == bucket {
+            padding_only.padding.resize(padding_len, 0);
+            let wire_len = canonical_bytes.len() + padding_only.encoded_len();
+            if wire_len == bucket {
+                frame.padding = padding_only.padding;
+                let wire_bytes = frame.encode_to_vec();
+                debug_assert_eq!(wire_bytes.len(), bucket);
                 return Ok(PaddedTeamFrame {
                     frame,
                     canonical_bytes,
@@ -2274,7 +2330,7 @@ fn pad_frame(
                     padding_len,
                 });
             }
-            if wire_bytes.len() < bucket {
+            if wire_len < bucket {
                 low = padding_len.saturating_add(1);
             } else if padding_len == 0 {
                 break;

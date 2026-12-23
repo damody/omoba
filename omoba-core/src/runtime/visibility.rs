@@ -323,7 +323,7 @@ pub fn decode_demo_render_state(bytes: &[u8]) -> Option<DemoRenderState> {
 }
 
 pub(crate) fn encode_disclosed_baseline(components: &[(u32, Vec<u8>)]) -> Vec<u8> {
-    let mut bytes = Vec::new();
+    let mut bytes = Vec::with_capacity(4 + components.iter().map(|(_, value)| 8 + value.len()).sum::<usize>());
     bytes.extend_from_slice(&(components.len() as u32).to_be_bytes());
     for (schema_id, value) in components {
         bytes.extend_from_slice(&schema_id.to_be_bytes());
@@ -1360,9 +1360,12 @@ pub fn build_wave_b_read_view(world: &World, tick: u64) -> WaveBReadView {
     let ability_projectiles = world.try_fetch::<crate::runtime::native::ability_projectile::AbilityProjectiles>();
     let enemy_sight = world.try_fetch::<EnemySight>();
 
-    let mut committed_entities: Vec<_> = (&entities, &positions)
-        .join()
-        .map(|(entity, position)| {
+    // Each row reads only committed state of its own unit, so the rows are built in parallel.
+    let rows: Vec<(specs::Entity, &Pos)> = (&entities, &positions).join().collect();
+    let mut committed_entities: Vec<_> = rows
+        .par_iter()
+        .with_min_len(16)
+        .map(|&(entity, position)| {
             let canonical_id = ((entity.gen().id() as u32 as u64) << 32) | u64::from(entity.id());
             // Ability projectiles carry their launch team; flight state stays private.
             let flight = ability_projectiles.as_ref().and_then(|rows| rows.0.get(&entity));
@@ -1679,6 +1682,9 @@ pub fn run_committed_visibility_wave_b(world: &mut World, tick: u64, delay: u64)
         .iter()
         .map(|entity| (entity.canonical_id, entity.owner_team))
         .collect();
+    // Last tick's buffers are written over: a match keeps mostly the same units.
+    let mut renders = std::mem::take(&mut runtime.latest_demo_render_by_canonical);
+    let mut baselines = std::mem::take(&mut runtime.latest_disclosed_baseline_by_canonical);
     runtime.latest_demo_render_by_canonical = view
         .entities
         .iter()
@@ -1686,17 +1692,21 @@ pub fn run_committed_visibility_wave_b(world: &mut World, tick: u64, delay: u64)
             (entity.disclosed_baseline.len() >= 12).then(|| {
                 let len = u32::from_be_bytes(entity.disclosed_baseline[8..12].try_into().unwrap())
                     as usize;
-                (
-                    entity.canonical_id,
-                    entity.disclosed_baseline[12..12 + len].to_vec(),
-                )
+                let mut bytes = renders.remove(&entity.canonical_id).unwrap_or_default();
+                bytes.clear();
+                bytes.extend_from_slice(&entity.disclosed_baseline[12..12 + len]);
+                (entity.canonical_id, bytes)
             })
         })
         .collect();
     runtime.latest_disclosed_baseline_by_canonical = view
         .entities
         .iter()
-        .map(|entity| (entity.canonical_id, entity.disclosed_baseline.clone()))
+        .map(|entity| {
+            let mut bytes = baselines.remove(&entity.canonical_id).unwrap_or_default();
+            bytes.clone_from(&entity.disclosed_baseline);
+            (entity.canonical_id, bytes)
+        })
         .collect();
     // This game mode is intentionally fixed to the two opposing LoL-style
     // teams. Neutral faction 0 never receives a disclosure stream.
