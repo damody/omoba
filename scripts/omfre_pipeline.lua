@@ -28,7 +28,7 @@ local ROOT=c.root
 local EXPORT=ROOT..'/omfre/target/export'
 
 local STAGES={export=true,pack=true,check=true,run=true}
-local stages,platforms,options,passed,run_args={},{},{},{},nil
+local stages,platforms,options,passed,limits,run_args={},{},{},{},'',nil
 do
   local i=1
   local function value(name) i=i+1;return (assert(arg[i],name..' 缺少值')) end
@@ -39,7 +39,9 @@ do
     elseif v=='windows' or v=='android' then platforms[#platforms+1]=v
     elseif v=='--build' or v=='--force' or v=='--dry-run' or v=='--adopt' then options[v:sub(3)]=true
     elseif v=='--out' or v=='--exe' then options[v:sub(3)]=p.absolute(value(v)):gsub('\\','/')
-    elseif v=='--max' or v=='--threads' then passed[#passed+1]=v;passed[#passed+1]=value(v)
+    elseif v=='--max' or v=='--threads' then
+      local n=value(v);passed[#passed+1]=v;passed[#passed+1]=n
+      if v=='--max' then limits=limits..' '..n end -- 執行緒數不影響輸出
     elseif v=='--' then run_args=table.move(arg,i+1,#arg,1,{});break
     else error('不認得的參數：'..v,0) end
     i=i+1
@@ -171,7 +173,7 @@ local function export()
 end
 
 local function pack(name)
-  local state={['參數']=table.concat(passed,' ')}
+  local state={['貼圖上限']=limits}
   -- om-pack 直接讀的來源；.uasset 只經由匯出結果進來。
   local function plain(file) return not file:find('%.uasset$') and not file:find('%.umap$') end
   for _,dir in ipairs{'omfue/Content/Omoba','omfue/DFX','omfue/DShader','omfue/SourceArt','omfre/target/export','omfre/crates/om-assets/profiles','omfre/target/tools/noto-cjk'} do tree(state,ROOT..'/'..dir,plain) end
@@ -192,9 +194,13 @@ local function check(name)
 end
 
 local function run(name)
-  if name~='windows' then
-    if #platforms==1 or not options.all then say('執行 '..name..'：還沒有 APK，不能執行（規格見 omfre/docs/spec/package-format.md 第 7 節）') end
-    return options.all or #platforms>1
+  if name=='android' then
+    -- 沒有手機可執行：做到建出 APK 並檢查內容。
+    if not p.read(ROOT..'/omfre/crates/om-game/Cargo.toml',true):find('"cdylib"',1,true) then
+      say('執行 android：om-game 還沒有 Android 入口，不建 APK；要驗證打包流程用 scripts/omfre_apk.lua demo')
+      return options.all or #platforms>1
+    end
+    return lua('omfre_apk.lua',{'game','--package',package_file(name)})
   end
   local exe=options.exe or RELEASE..'om-client'..EXE
   if not p.is_file(exe) then
