@@ -6,7 +6,8 @@
 --
 --   tools\lua\lua.exe scripts\omfre_export_alice.lua blueprints       Component 渲染器生成的專案藍圖做什麼
 --   tools\lua\lua.exe scripts\omfre_export_alice.lua assets [--again]   W5 線要的貼圖、網格、曲線
---   tools\lua\lua.exe scripts\omfre_export_alice.lua effects [--retry（失敗的重跑）] [--sound] [--only 字串] [--limit N]   1,512 個特效的統計、軌跡、照片
+--   tools\lua\lua.exe scripts\omfre_export_alice.lua effects [--retry（失敗的重跑）] [--list 檔（只重做列出的，每行「名稱<TAB>取景寬度」，寬度可省）] [--width 公分（指定取景寬度）] [--sound] [--only 字串] [--limit N]   1,512 個特效的統計、軌跡、照片
+--   tools\lua\lua.exe scripts\omfre_export_alice.lua defaults             材質函式輸入的運算式預設值
 --
 -- ALICE 專案只讀：Content 用目錄連結掛進 omfre/target/alice-export/shell，外掛不存檔。不開對局，所以不拿 live_match。
 -- 輸出在 omfre/target/baseline/alice/modules/（ALICE 與 Epic 的內容，不進版控）。
@@ -82,6 +83,13 @@ local function build()
     c.write(shell..'/Config/'..file,text)
   end)
   if not lfs.attributes(shell..'/Content') then b.lib('host').call('junction_create',{link=p.join(shell,'Content'),target=p.join(LITE,'Content')}) end
+  -- 有些材質函式只在 ALICE 舊專案裡：另一個空殼，內容連到那邊，其餘相同。
+  local other=WORK..'/shell-old'
+  c.write(other..'/GraphHost.uproject',c.read(shell..'/GraphHost.uproject'))
+  walk(shell..'/Config',function(file) c.write(other..'/Config/'..file,c.read(shell..'/Config/'..file)) end)
+  for name,target in pairs{Content=c.path('../ALICE_Old/Content'),Plugins=p.join(shell,'Plugins')} do
+    if not lfs.attributes(other..'/'..name) then b.lib('host').call('junction_create',{link=p.join(other,name),target=p.absolute(target)}) end
+  end
   print('外掛與空殼專案：'..shell)
 end
 
@@ -132,7 +140,8 @@ local function editors(jobs)
   for _,job in ipairs(jobs) do
     local name=job[1]
     local log=WORK..'/graph-'..name..'.log'
-    local arguments={WORK..'/shell/GraphHost.uproject','-run=OmFreGraph',
+    local shell=WORK..'/'..(job.shell or 'shell')
+    local arguments={shell..'/GraphHost.uproject','-run=OmFreGraph',
       '-List='..WORK..'/list-'..name..'.txt','-Out='..(job[3] or WORK..'/graph-'..name),'-unattended','-nop4','-nosplash','-nopause','-abslog='..log}
     -- 要音效裝置的特效用引擎的離線音效，不碰喇叭。
     for _,v in ipairs(job.sound and {'-AllowCommandletAudio','-DeterministicAudio'} or {'-NoSound'}) do arguments[#arguments+1]=v end
@@ -140,7 +149,7 @@ local function editors(jobs)
     for _,v in ipairs(job.gpu and {'-AllowCommandletRendering','-d3d12','-NoTextureStreaming'} or {'-nullrhi'}) do arguments[#arguments+1]=v end
     for _,v in ipairs(type(job[2])=='table' and job[2] or {job[2] or '-Graphs'}) do arguments[#arguments+1]=v end
     local _,editor=process.spawn_owned(UE..'/Engine/Binaries/Win64/UnrealEditor-Cmd.exe',arguments,
-      {cwd=WORK..'/shell',stdout=log..'.stdout',stderr=log..'.stderr'})
+      {cwd=shell,stdout=log..'.stdout',stderr=log..'.stderr'})
     if lock then lock:attach(editor,'unreal-export') end
     running[#running+1]={name,editor,log,job.timeout}
   end
@@ -158,7 +167,7 @@ local function graphs() lists();return editors{{'custom'},{'engine'}} end
 -- W5 線要的資產：omoba_art/baseline/alice/assets/export-request.tsv 裡的貼圖、網格、曲線、材質參數集、向量場。
 -- 格式見 omfre/docs/spec/corpus-package.md 第 2 節。已在 manifest.json 裡、檔案也在的跳過；加 --again 全部重做。
 local EXPORT=c.path('omoba_art/alice/export')
-local KINDS={Texture2D='texture',VolumeTexture='texture',StaticMesh='model',SkeletalMesh='model',CurveLinearColor='data',CurveFloat='data',CurveVector='data',CurveLinearColorAtlas='data',
+local KINDS={Texture2D='texture',VolumeTexture='texture',TextureCube='texture',StaticMesh='model',SkeletalMesh='model',CurveLinearColor='data',CurveFloat='data',CurveVector='data',CurveLinearColorAtlas='data',
   MaterialParameterCollection='data',VectorFieldStatic='data',['?']='data',
   Material='material',MaterialFunction='material',MaterialInstanceConstant='material',MaterialInterface='material'}
 local FOLDER={texture={'tex','.png'},model={'model','.fbx'},data={'data','.json'},material={'shader','.dss'}}
@@ -286,15 +295,130 @@ local function assets()
   return bad
 end
 
+-- 材質函式的輸入沒接時用什麼：圖裡的預覽接腳可以接節點（例如時間），反編譯只寫成數字並警告 DSH9071。
+-- 這裡把那些節點單獨反編譯成運算式，寫回函式本體的宣告；其餘文字不動。做不到的列在 defaults-left.tsv。
+local function escape(text) return (text:gsub('%%','%%%%')) end
+local function defaults()
+  local source,order={},{}
+  for _,base in ipairs{c.path('omoba_art/frozen/alice-12a5f648/DShader'),EXPORT..'/shader'} do
+    walk(base,function(file)
+      if not file:find('%.dss$') then return end
+      local text=c.read(base..'/'..file)
+      local asset=text:match('Decompiled by DreamShader from (%S+)')
+      if asset and text:find('DSH9071',1,true) then
+        if not source[asset] then order[#order+1]=asset end
+        source[asset]=text
+      end
+    end)
+  end
+  table.sort(order)
+  local here,there={},{}
+  for _,asset in ipairs(order) do
+    local path=asset:match('^/Game/([^%.]+)')
+    table.insert((not path or lfs.attributes(LITE..'/Content/'..path..'.uasset')) and here or there,asset)
+  end
+  local jobs={}
+  for name,list in pairs{previews=here,['previews-old']=there} do
+    c.write(WORK..'/list-'..name..'.txt',table.concat(list,'\n')..'\n')
+    os.remove(WORK..'/list-'..name..'.txt.jsonl')
+    jobs[#jobs+1]={name,'-Previews',shell=name=='previews-old' and 'shell-old' or nil}
+  end
+  local bad=editors(jobs)
+  local left,asked,changed={},{},{}
+  local uses={}
+  local results={}
+  for _,name in ipairs{'previews','previews-old'} do
+    for line in c.read(WORK..'/list-'..name..'.txt.jsonl'):gmatch('[^\n]+') do local row=json.decode(line);row.from=name;results[#results+1]=row end
+  end
+  for _,row in ipairs(results) do
+    asked[row.asset]=true
+    local why=row.reason
+    local value
+    if not row.used then why='這個輸入必須接，預覽值不當預設'
+    elseif not why then
+      local text=c.read(WORK..'/graph-'..row.from..'/'..row.file):gsub('\r','')
+      local head,body=text:match('^(.-)\nexport [^\n]*%(([^\n]*)%)\n{\n')
+      local statements=text:match('\nexport [^\n]*\n{\n(.-)\n}')
+      value=statements and statements:match('^%s*return ([^;]*);%s*$')
+      if head:find('\nextern ',1,true) then why='用到別的材質函式'
+      elseif body~='' then why='用到別的輸入'
+      elseif not value then why='不只一條運算式'
+      else
+        value=value:gsub('^UE%.StaticBool%(Value = (%a+)%)$','%1')
+        -- 預設值會搬到呼叫端解讀，那裡沒有這個參數：先寫它的值。實例改了這個參數時會不同，所以另外列出來。
+        for name,number in head:gmatch('\nuniform [%w_]+ ([%w_]+) = ([^;]+);') do
+          local count
+          value,count=value:gsub('%f[%w_]'..name..'%f[^%w_]',escape(number))
+          if count>0 then left[#left+1]={row.asset,row.input,'預設是材質參數 '..name..'，已寫成 '..number} end
+        end
+        if head:find('\nuniform ',1,true) and value:find('uniform',1,true) then why='參數寫不成值' end
+      end
+    end
+    if why then left[#left+1]={row.asset,row.input,why}
+    else
+      local text=source[row.asset]
+      local name=row.input:gsub('[^%w_]','_')
+      local short=row.asset:match('([^%.]+)$')
+      -- 宣告那一行：export 型別 名稱(參數…)
+      local from,to=text:find('\nexport [%w_]+ '..short..'%b()')
+      local head=from and text:sub(from,to)
+      local at,stop=nil,nil
+      if head then at,stop=head:find('[%(, ][%w_]+ '..name..' = ') end
+      -- 原本沒寫預設的：補一個。
+      if head and not at then
+        local e=select(2,head:find('[%(, ]%w+ '..name..'%f[,%)]'))
+        if e then head=head:sub(1,e)..' = '..head:sub(e+1);at,stop=e,e+3 end
+      end
+      if not at then left[#left+1]={row.asset,row.input,head and '宣告裡沒有這個輸入的預設' or '找不到宣告'}
+      else
+        -- 舊的預設值到同一層的逗號或結尾為止。
+        local depth,i=0,stop+1
+        while true do
+          local ch=head:sub(i,i)
+          if ch=='(' then depth=depth+1 elseif ch==')' then if depth==0 then break end;depth=depth-1 elseif ch==',' and depth==0 then break end
+          i=i+1
+        end
+        head=head:sub(1,stop)..value..head:sub(i)
+        source[row.asset]=text:sub(1,from-1)..head..text:sub(to+1)
+        changed[row.asset]=(changed[row.asset] or 0)+1
+      end
+    end
+  end
+  for _,asset in ipairs(order) do if not asked[asset] then left[#left+1]={asset,'','找不到資產或沒有接預覽'} end end
+  local manifest=json.decode(c.read(EXPORT..'/manifest.json'))
+  local entries={}
+  for _,e in ipairs(manifest.entries) do entries[e.asset]=e end
+  local files,rows,n={},{},0
+  for _,asset in ipairs(keys(changed)) do
+    local file='shader/'..asset:match('^[^%.]+'):gsub('^/Game/',''):gsub('^/','')..'.dss'
+    c.write(EXPORT..'/'..file,source[asset])
+    entries[asset]={kind='material',asset=asset,file=file}
+    files[#files+1]='omoba_art/alice/export/'..file;rows[#rows+1]=asset;n=n+changed[asset]
+  end
+  local sums=hashes(files)
+  for i,asset in ipairs(rows) do entries[asset].sha256=assert(sums[files[i]]) end
+  manifest.entries={}
+  for _,k in ipairs(keys(entries)) do manifest.entries[#manifest.entries+1]=entries[k] end
+  c.write(EXPORT..'/manifest.json',encode(manifest,'',2)..'\n')
+  local lines={}
+  for _,row in ipairs(left) do lines[#lines+1]=table.concat(row,'\t') end
+  table.sort(lines)
+  c.write(EXPORT..'/defaults-left.tsv',table.concat(lines,'\n')..'\n')
+  print(('函式 %d 支，改好 %d 支、%d 個輸入；defaults-left.tsv %d 列'):format(#order,#rows,n,#lines))
+  return bad
+end
+
 -- 每個特效在 UE 裡實際的樣子：統計、軌跡、照片。引擎要有顯示卡才肯啟動特效，所以每批拿一次機器鎖。
 -- 做法與 omoba 919 個的基準相同（omfre/docs/spec/ue-dump-requirements.md 第 3、4 節），差別見 ALICE-export.md。
 -- 可以隨時中斷再接著跑：有輸出的跳過，跑到一半崩潰的那個記在 failed.tsv。
 local BASELINE=c.path('omfre/target/baseline/alice/effects')
 local PARALLEL,EACH=6,30
 local function effects()
-  local only,limit,sound,retry=nil,math.huge,false,false
+  local only,limit,sound,retry,again_list,width=nil,math.huge,false,false,nil,nil
   for i=2,#arg do
-    if arg[i]=='--only' then only=arg[i+1] elseif arg[i]=='--limit' then limit=assert(tonumber(arg[i+1])) elseif arg[i]=='--sound' then sound=true elseif arg[i]=='--retry' then retry=true end
+    if arg[i]=='--only' then only=arg[i+1] elseif arg[i]=='--limit' then limit=assert(tonumber(arg[i+1])) elseif arg[i]=='--sound' then sound=true elseif arg[i]=='--retry' then retry=true
+    elseif arg[i]=='--list' then again_list={};for line in c.read(arg[i+1]):gmatch('[^\r\n]+') do local name,wide=line:match('^([^\t]+)\t?(.*)$');again_list[name]=wide~='' and tonumber(wide) or true end
+    elseif arg[i]=='--width' then width=assert(tonumber(arg[i+1])) end
   end
   local function exists(name) return lfs.attributes(BASELINE..'/images/'..name..'.json') end
   local ledger=BASELINE..'/failed.tsv'
@@ -314,16 +438,17 @@ local function effects()
   ::round::
   local todo={}
   for _,row in ipairs(all) do
-    if #todo<limit and not exists(row[1]) and not failed[row[1]] and (not only or row[1]:find(only,1,true)) then todo[#todo+1]=row end
+    if #todo<limit and (again_list and again_list[row[1]] or not again_list and not exists(row[1])) and not failed[row[1]] and (not only or row[1]:find(only,1,true)) then todo[#todo+1]=row end
   end
   print(('語料 %d 個，要跑 %d 個'):format(#all,#todo))
+  local redo=again_list;again_list=redo and {} or nil
   local size=PARALLEL*EACH
   for from=1,#todo,size do
     local jobs={}
     for n=1,PARALLEL do
       local rows={}
       for i=from+n-1,math.min(from+size-1,#todo),PARALLEL do
-        rows[#rows+1]='/Game/'..todo[i][1]..'.'..todo[i][1]:match('[^/]+$')..'\t'..todo[i][2]
+        rows[#rows+1]='/Game/'..todo[i][1]..'.'..todo[i][1]:match('[^/]+$')..'\t'..todo[i][2]..(type((redo or {})[todo[i][1]])=='number' and '\t\t'..redo[todo[i][1]] or width and '\t\t'..width or '')
       end
       if #rows>0 then
         local name='effects'..n
@@ -509,5 +634,5 @@ local function modules()
 end
 
 local commands={build=build,graphs=graphs,modules=modules,blueprints=blueprints,assets=assets,
-  effects=effects}
-os.exit((assert(commands[arg[1]],'用法見檔頭：build、graphs、modules、blueprints、assets、effects')() or 0)==0 and 0 or 1)
+  effects=effects,defaults=defaults}
+os.exit((assert(commands[arg[1]],'用法見檔頭：build、graphs、modules、blueprints、assets、effects、defaults')() or 0)==0 and 0 or 1)

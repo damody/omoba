@@ -327,7 +327,24 @@ function converter(load,path,version,json,want,statements)
             if ty=='di' then scope.locals[p.name]={t=v.t,ty=ty};goto continue end
             local before=scope.locals[p.name]
             local var=local_variable(scope,p.name,ty)
-            if depth>0 and not before then table.insert(lines,1,('%s %s = %s;'):format(ty,var.t,literal({type=p.type},json,scope.enums) or ty..'()'));var.many=true;before=var end
+            if depth>0 and not before then
+              -- 沒有寫入的那些分支讀到的是原值：模組自己的輸入，或宣告的預設值；都沒有才是 0。
+              local first
+              if space=='Module' then
+                local ok,x=pcall(scope.inputs,p.name:sub(8),p,function() error('沒有預設') end)
+                if ok and x and x.t:find('^[%w_%.%-]+$') and x.t~=var.t then first=x.t end
+              end
+              for _,other in ipairs(first and {} or scope.nodes) do
+                if other.class=='NiagaraNodeParameterMapGet' then
+                  for _,q in ipairs(other.pins) do
+                    local d=not q['in'] and q.name==p.name and default_pin(other,q)
+                    if d and not d.links and not first then first=literal(d,json,scope.enums) end
+                  end
+                end
+              end
+              if not first then need('分支裡才設定的 '..p.name..'（其他分支當成 0）') end
+              table.insert(lines,1,('%s %s = %s;'):format(ty,var.t,first or literal({type=p.type},json,scope.enums) or ty..'()'));var.many=true;before=var
+            end
             if before then var.many=true;emit(('%s = %s;'):format(var.t,v.t)) else
               -- 之後還會再寫的話，讀的人要先存起來；先掃一次有沒有第二個寫入點。
               local n=0
