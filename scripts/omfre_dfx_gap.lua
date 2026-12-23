@@ -20,9 +20,8 @@ end
 for name,value in pairs(opts) do opts[name]=path.absolute(value,b.root) end
 local MARK='<!-- 以下由 scripts/omfre_dfx_gap.lua 產生，不要手改 -->'
 
-local run=process.run(opts['fx-gap'],{opts.dfx,path.join(b.root,'omoba_art/baseline/ue/module-interface/modules-all.json'),opts.out},{cwd=b.root})
+local run=process.run(opts['fx-gap'],{opts.dfx,opts.out},{cwd=b.root})
 local headline=assert(run.stdout:match('([^\n]*停在的階段[^\n]*)'))
-local interface_missing=select(2,run.stdout:gsub('介面載不進來',''))
 
 local function rows(name)
   local list={}
@@ -37,8 +36,8 @@ end
 
 -- 內建實作的清單直接讀執行期的比對式：`("/Niagara/…", "1.0" | "1.1", …) =>`。
 local supported,found={},0
-local pending
-for line in path.read(path.join(b.root,'omfre/crates/dfx-runtime/src/modules.rs')):gmatch('[^\r\n]+') do
+local function runtime(name) return path.read(path.join(b.root,'omfre/crates/dfx-runtime/src/'..name)) end
+for line in runtime('modules.rs'):gmatch('[^\r\n]+') do
   if line:match('^%s*%("/Niagara/') then
     local paths,versions={},{}
     for text in line:match('^(.-)=>'):gmatch('"([^"]+)"') do
@@ -47,16 +46,36 @@ for line in path.read(path.join(b.root,'omfre/crates/dfx-runtime/src/modules.rs'
     for _,p in ipairs(paths) do for _,v in ipairs(versions) do supported[p..'@'..v]=true;found=found+1 end end
   end
 end
-assert(found>=25,'讀不出執行期的內建模組，modules.rs 的寫法變了')
+for line in runtime('engine.rs'):gmatch('[^\r\n]+') do
+  if line:match('^%s*%("%u%w*/') then
+    local names,versions={},{}
+    for text in line:match('^(.-)=>'):gmatch('"([^"]+)"') do
+      if text:find('/',1,true) then names[#names+1]=text else versions[#versions+1]=text end
+    end
+    for _,p in ipairs(names) do for _,v in ipairs(versions) do supported['/Niagara/Modules/'..p..'@'..v]=true;found=found+1 end end
+  end
+end
+-- 動態輸入：算式表的項目都是 1.0 版；其餘是同樣的比對式，路徑省略開頭。
+for line in runtime('dynamic.rs'):gmatch('[^\r\n]+') do
+  local names,versions={},{}
+  if line:match('^%s*%(?"%u%w*/') then
+    for text in (line:match('^(.-)=>') or line:match('^%s*%(?"[^"]+"')):gmatch('"([^"]+)"') do
+      if text:find('/',1,true) then names[#names+1]=text else versions[#versions+1]=text end
+    end
+    if #versions==0 then versions[1]='1.0' end
+    for _,p in ipairs(names) do for _,v in ipairs(versions) do supported['/Niagara/DynamicInputs/'..p..'@'..v]=true;found=found+1 end end
+  end
+end
+assert(found>=120,'讀不出執行期的內建模組，modules.rs 的寫法變了')
 local RENDERERS={SpriteRenderer=true,LightRenderer=true,MeshRenderer=true,RibbonRenderer=true}
 local INTERFACES={Curve=true,Vector2DCurve=true,VectorCurve=true,Vector4Curve=true,ColorCurve=true,SkeletalMesh=true}
 
 -- use[種類][名稱]={n=次數,systems=特效數}；blockers[特效][名稱]=擋住它的原因
-local use,blockers,systems,running={},{},0,0
+local use,blockers,systems,running={},{},0,{}
 local function block(file,why) blockers[file]=blockers[file] or {};blockers[file][why]=true end
 for _,row in ipairs(rows('needs.tsv')) do
   local file,kind,key,n=row[1],row[2],row[3],tonumber(row[4])
-  if kind=='stage' then systems=systems+1;blockers[file]=blockers[file] or {};if key=='ok' then running=running+1 end end
+  if kind=='stage' then systems=systems+1;blockers[file]=blockers[file] or {};if key=='ok' then running[#running+1]=file end end
   use[kind]=use[kind] or {}
   local item=use[kind][key] or {n=0,systems=0}
   use[kind][key]=item
@@ -114,8 +133,7 @@ for _,kind in ipairs{{'custom module','專案自訂模組'},{'custom dynamic inp
   local all,uses=sum(use[kind[1]],function() return true end)
   add(('| %s | %d | 0 | %d | %d | 0%% |'):format(kind[2],all,all,uses))
 end
-add(('\n特效 %d 個，發射器 %d 個。拿掉專案模組、用全引擎介面表檢查後：%s。'):format(systems,use.total.emitters.n,headline))
-add(('全引擎介面表另有 %d 個項目因為型別還沒做而載不進來。'):format(interface_missing))
+add(('\n特效 %d 個，發射器 %d 個。拿掉專案模組、用內建介面表檢查後：%s。'):format(systems,use.total.emitters.n,headline))
 
 -- 照使用的特效數，一次做一個，看各做多少能解鎖幾個特效。
 local gate={}
@@ -135,7 +153,11 @@ local function runnable(done,with_project,with_usage)
   return n
 end
 add('\n## 做完哪些能跑幾個\n\n| 做完 | 能執行的特效 |\n|---|---:|')
-add(('| 現在（專案模組除外，實際編譯通過） | %d |'):format(running))
+-- 拿掉專案模組後能跑的，內容不一定完整；沒有用到專案模組的才算真的能播。
+local complete=0
+for _,file in ipairs(running) do if not blockers[file]['專案模組'] then complete=complete+1 end end
+add(('| **現在：內容完整，編譯並跑完 3 秒** | %d |'):format(complete))
+add(('| 現在：先拿掉專案模組（內容可能不完整），編譯並跑完 3 秒 | %d |'):format(#running))
 add(('| 引擎模組、動態輸入、渲染器與所有用法，專案模組還沒有 | %d |'):format(runnable(true,false,true)))
 add(('| 再加專案模組 | %d |'):format(runnable(true,true,true)))
 local order={}
