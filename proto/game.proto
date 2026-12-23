@@ -772,6 +772,12 @@ message JoinRequest {
   // script_modules_hash). A player must match the authority's set; empty only when the
   // authority loaded no DLL either.
   string script_modules_hash = 23;
+  // Platform-independent script identity (omoba-core scripting::handshake). The authority
+  // compares these instead of script_modules_hash when it runs the content-version handshake:
+  // module ids in load order, the content catalog data hash and SCRIPT_BEHAVIOR_VERSION.
+  repeated string script_module_ids = 24;
+  string script_content_hash = 25;
+  uint32 script_behavior_version = 26;
 }
 
 // Tag 0x14 (S→C): response to JoinRequest. Includes master_seed and an
@@ -905,6 +911,9 @@ message TeamGameStart {
   // Unicast secret for this player's next rejoin (rotated on every join).
   // Never logged, never part of any hash.
   bytes resume_token = 38;
+  // How the authority compared scripts at this join: 0 = file hash, 1 = content version
+  // (scripting::handshake::ScriptHandshake::wire).
+  uint32 script_handshake = 39;
 }
 
 message RevealEntity {

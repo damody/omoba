@@ -1,6 +1,7 @@
 use omoba_core::{
     game_proto::TeamGameStart,
     kcp::client::{KcpClient, LockstepInbound},
+    scripting::loader::ScriptSource,
 };
 use tokio::sync::mpsc;
 
@@ -13,17 +14,19 @@ pub struct SelectiveSession {
 }
 
 impl SelectiveSession {
-    pub async fn connect(config: &ClientRuntimeConfig) -> Result<Self, ClientRuntimeError> {
-        Self::connect_resuming(config, Vec::new()).await
+    /// SCRIPTS is what the client declares: the set its replica will load.
+    pub async fn connect(config: &ClientRuntimeConfig, scripts: &ScriptSource) -> Result<Self, ClientRuntimeError> {
+        Self::connect_resuming(config, scripts, Vec::new()).await
     }
 
     /// Join, or rejoin the same match with the resume token of the previous
     /// TeamGameStart (`start.resume_token`). Empty on a first join.
-    pub async fn connect_resuming(config: &ClientRuntimeConfig, resume_token: Vec<u8>) -> Result<Self, ClientRuntimeError> {
+    pub async fn connect_resuming(config: &ClientRuntimeConfig, scripts: &ScriptSource, resume_token: Vec<u8>) -> Result<Self, ClientRuntimeError> {
         let mut client =
             KcpClient::connect(&config.server_addr.to_string(), config.player_name.clone())
                 .await
                 .map_err(|error| ClientRuntimeError::Session(error.to_string()))?;
+        client.set_scripts(scripts.clone());
         let start = client
             .join_selective_lockstep_resuming(config.player_name.clone(), config.player_id, resume_token)
             .await

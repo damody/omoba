@@ -3,7 +3,7 @@ use omoba_core::{
     game_proto::{FilteredTeamSnapshot, TeamGameStart, TeamViewRebase, TeamViewRebaseChunk},
     runtime::{
         secure_replica_component_allowlist, secure_replica_resource_allowlist,
-        FilteredRenderSnapshot, FrameApplyResult, IncompleteSnapshotStaging,
+        FilteredRenderSnapshot, FrameApplyResult, IncompleteSnapshotStaging, ReplicaEnvironment,
         SelectiveReplicaRuntime, SpecsDisclosedWorldStepper,
     },
 };
@@ -195,8 +195,14 @@ pub(crate) fn commit_stage_profile(
 }
 
 impl ReplicaHost {
+    /// [`Self::bootstrap_with`] and the process environment (`OMB_SCRIPTS_DIR`, …).
     pub fn bootstrap(start: &TeamGameStart) -> Result<Self, ClientRuntimeError> {
-        Self::open(start, true)
+        Self::open(start, None, true)
+    }
+
+    /// Scripts and worker count from ENVIRONMENT; a script set that does not load is an error.
+    pub fn bootstrap_with(start: &TeamGameStart, environment: &ReplicaEnvironment) -> Result<Self, ClientRuntimeError> {
+        Self::open(start, Some(environment), true)
     }
 
     /// Same production open as [`Self::bootstrap`]. Tests skip only the script
@@ -204,10 +210,10 @@ impl ReplicaHost {
     /// `base_content.dll`.
     #[cfg(test)]
     pub(crate) fn bootstrap_disclosed(start: &TeamGameStart) -> Result<Self, ClientRuntimeError> {
-        Self::open(start, false)
+        Self::open(start, None, false)
     }
 
-    fn open(start: &TeamGameStart, require_scripts: bool) -> Result<Self, ClientRuntimeError> {
+    fn open(start: &TeamGameStart, environment: Option<&ReplicaEnvironment>, require_scripts: bool) -> Result<Self, ClientRuntimeError> {
         omoba_core::runtime::moba_map_layout::validate_metadata(&start.public_metadata)
             .map_err(|error| ClientRuntimeError::Replica(error.into()))?;
         let fog = omoba_core::runtime::fog_grid::FogGridRetention::bootstrap(start)
@@ -220,7 +226,12 @@ impl ReplicaHost {
             resources.clone(),
         )
         .map_err(|error| ClientRuntimeError::Replica(format!("bootstrap: {error:?}")))?;
-        let mut stepper = SpecsDisclosedWorldStepper::from_start(start, components, resources);
+        let environment = match environment {
+            Some(environment) => environment.clone(),
+            None => ReplicaEnvironment::from_env().map_err(ClientRuntimeError::Config)?,
+        };
+        let mut stepper = SpecsDisclosedWorldStepper::open(start, components, resources, &environment)
+            .map_err(|error| ClientRuntimeError::Replica(format!("scripts: {error}")))?;
         if require_scripts && stepper.script_registry.is_empty() {
             return Err(ClientRuntimeError::Replica(
                 "no gameplay scripts loaded; set OMB_SCRIPTS_DIR to the directory containing base_content".into(),

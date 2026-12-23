@@ -1094,6 +1094,7 @@ impl TeamViewProjector {
             combat_preferences: self.combat_preferences.clone(),
             // Per-player rejoin secret; stamped by the transport on each unicast join.
             resume_token: Vec::new(),
+            script_handshake: 0,
         }
     }
 

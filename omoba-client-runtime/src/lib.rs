@@ -1,6 +1,8 @@
 pub mod catchup;
 pub mod checkpoint_writer;
 pub mod config;
+pub mod divergence;
+pub mod envelope_recording;
 mod cue_retention;
 pub mod evidence;
 pub mod input_bridge;
@@ -12,6 +14,7 @@ pub mod scoreboard;
 pub mod presentation_bridge;
 pub mod renderer_fixture;
 pub mod replica_host;
+pub mod runtime;
 pub mod session;
 pub mod shutdown;
 pub mod shop_presentation;

@@ -128,6 +128,8 @@ pub struct KcpClient {
     /// Reader and ping tasks. Aborted on drop so a lost session's KCP stream
     /// (held by these tasks' halves) closes instead of retransmitting forever.
     tasks: Vec<tokio::task::AbortHandle>,
+    /// The scripts this client declares when it joins; the environment's unless set.
+    scripts: crate::scripting::loader::ScriptSource,
 }
 
 impl Drop for KcpClient {
@@ -442,7 +444,13 @@ impl KcpClient {
             latest_team_server_tick,
             latest_rtt_us,
             tasks: vec![reader_task.abort_handle(), ping_task.abort_handle()],
+            scripts: crate::scripting::loader::ScriptSource::from_env(),
         })
+    }
+
+    /// Declares SCRIPTS instead of the environment's when joining. Call before joining.
+    pub fn set_scripts(&mut self, scripts: crate::scripting::loader::ScriptSource) {
+        self.scripts = scripts;
     }
 
     /// 定期發送帶有單調時間戳記的 TAG_PING_REQ。
@@ -1013,7 +1021,7 @@ impl KcpClient {
         } else {
             JoinRole::RolePlayer
         };
-        let req = JoinRequest {
+        let mut req = JoinRequest {
             player_name: player_name.clone(),
             role: role as i32,
             player_id,
@@ -1035,9 +1043,9 @@ impl KcpClient {
             summoner_rules_hash: String::new(),
             ward_protocol_version: 0,
             ward_rules_hash: String::new(),
-            resume_token: Vec::new(),
-            script_modules_hash: crate::scripting::loader::declared_script_modules_hash(),
+            ..Default::default()
         };
+        crate::scripting::loader::declared_scripts(&self.scripts).stamp(&mut req);
         {
             let mut w = self.writer.lock().await;
             write_framed_msg(&mut *w, TAG_JOIN_REQUEST, &req).await?;
@@ -1095,7 +1103,7 @@ impl KcpClient {
         if player_id == 0 {
             anyhow::bail!("player join requires non-zero player_id");
         }
-        let mut req = selective_lockstep_join_request(player_name, player_id);
+        let mut req = selective_lockstep_join_request(player_name, player_id, &self.scripts);
         req.resume_token = resume_token;
         {
             let mut writer = self.writer.lock().await;
@@ -1150,6 +1158,9 @@ impl KcpClient {
                     self.last_player_id = Some(msg.player_id);
                     self.last_step_fps = Some(msg.tick_rate_hz);
                     return Ok(msg);
+                }
+                Some(LockstepInbound::MatchTerminated { reason_class, .. }) => {
+                    anyhow::bail!("server refused the join: {reason_class}")
                 }
                 Some(_) => continue,
                 None => anyhow::bail!("lockstep stream closed before TeamGameStart"),
@@ -1942,8 +1953,12 @@ fn translate_typed_payload(
 }
 
 /// Maintained player join. Requests shop undo protocol 2. The legacy observer join stays at version 0.
-pub fn selective_lockstep_join_request(player_name: String, player_id: u32) -> JoinRequest {
-    JoinRequest {
+pub fn selective_lockstep_join_request(
+    player_name: String,
+    player_id: u32,
+    scripts: &crate::scripting::loader::ScriptSource,
+) -> JoinRequest {
+    let mut request = JoinRequest {
         player_name,
         role: JoinRole::RolePlayer as i32,
         player_id,
@@ -1965,9 +1980,10 @@ pub fn selective_lockstep_join_request(player_name: String, player_id: u32) -> J
         summoner_rules_hash: omoba_template_ids::CONTENT_CATALOG_DATA_HASH.to_owned(),
         ward_protocol_version: crate::runtime::ward_transport::WARD_PROTOCOL_VERSION,
         ward_rules_hash: omoba_template_ids::CONTENT_CATALOG_DATA_HASH.to_owned(),
-        resume_token: Vec::new(),
-        script_modules_hash: crate::scripting::loader::declared_script_modules_hash(),
-    }
+        ..Default::default()
+    };
+    crate::scripting::loader::declared_scripts(scripts).stamp(&mut request);
+    request
 }
 
 #[cfg(test)]
@@ -1980,7 +1996,7 @@ mod seq_gap_tests {
             echoed_shop_protocol_version, shop_capability_from_echo, SHOP_PROTOCOL_VERSION,
             SHOP_UNDO_PROTOCOL_VERSION,
         };
-        let request = super::selective_lockstep_join_request("keeper".into(), 7);
+        let request = super::selective_lockstep_join_request("keeper".into(), 7, &crate::scripting::loader::ScriptSource::from_env());
         assert_eq!(request.player_id, 7);
         assert_eq!(request.role, super::JoinRole::RolePlayer as i32);
         assert_eq!(request.shop_catalog_hash, omoba_template_ids::MOBA_ITEM_CATALOG_HASH);
@@ -1998,7 +2014,7 @@ mod seq_gap_tests {
         assert_eq!(shop_capability_from_echo(0, ""), Ok((false, false)));
         assert!(shop_capability_from_echo(3, hash).is_err());
         assert!(shop_capability_from_echo(request.shop_protocol_version, "old").is_err());
-        assert_eq!(super::selective_lockstep_join_request("other".into(), 8).shop_protocol_version, request.shop_protocol_version);
+        assert_eq!(super::selective_lockstep_join_request("other".into(), 8, &crate::scripting::loader::ScriptSource::from_env()).shop_protocol_version, request.shop_protocol_version);
         assert_eq!(request.ward_protocol_version, crate::runtime::ward_transport::WARD_PROTOCOL_VERSION);
         assert_eq!(request.ward_rules_hash, omoba_template_ids::CONTENT_CATALOG_DATA_HASH);
         assert_eq!(crate::runtime::ward_transport::negotiate_ward_protocol(0, ""), Ok(false));

@@ -310,20 +310,31 @@ fn ensure_btd_creep_emitters(ecs: &mut World) {
 impl StateInitializer {
     /// 創建執行緒池
     pub fn create_thread_pool() -> Arc<ThreadPool> {
+        let workers = Self::ecs_workers_from_env().expect("invalid ECS worker budget");
+        Self::create_thread_pool_with(workers).expect("Failed to create thread pool")
+    }
+
+    /// `OM_ECS_WORKER_THREADS`, or every logical CPU.
+    pub fn ecs_workers_from_env() -> Result<usize, String> {
         let requested = std::env::var("OM_ECS_WORKER_THREADS");
-        let workers = ecs_worker_count(num_cpus::get(), match &requested {
+        ecs_worker_count(num_cpus::get(), match &requested {
             Ok(value) => Some(value.as_str()),
             Err(std::env::VarError::NotPresent) => None,
-            Err(std::env::VarError::NotUnicode(_)) => panic!("OM_ECS_WORKER_THREADS must be Unicode decimal"),
-        }).expect("invalid ECS worker budget");
+            Err(std::env::VarError::NotUnicode(_)) => return Err("OM_ECS_WORKER_THREADS must be Unicode decimal".into()),
+        })
+        .map_err(str::to_owned)
+    }
+
+    /// 指定執行緒數的執行緒池（呼叫端已決定數量，例如手機避開小核）。
+    pub fn create_thread_pool_with(workers: usize) -> Result<Arc<ThreadPool>, String> {
+        let workers = workers.max(1);
         log::info!("OM_ECS_WORKERS threads={workers} logical_cpus={}", num_cpus::get());
-        Arc::new(
-            ThreadPoolBuilder::new()
-                .num_threads(workers)
-                .thread_name(move |i| format!("rayon-{}", i))
-                .build()
-                .expect("Failed to create thread pool"),
-        )
+        ThreadPoolBuilder::new()
+            .num_threads(workers)
+            .thread_name(move |i| format!("rayon-{}", i))
+            .build()
+            .map(Arc::new)
+            .map_err(|error| format!("ECS thread pool: {error}"))
     }
 
     /// 設置標準 ECS 世界

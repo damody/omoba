@@ -27,7 +27,7 @@ use tokio::{
     task::JoinHandle,
 };
 
-use crate::{config::ClientRuntimeConfig, ClientRuntimeError};
+use crate::{config::ClientRuntimeConfig, envelope_recording::EnvelopeRecorder, ClientRuntimeError};
 use omoba_core::comp::perf_window::PresentationIpcMeter;
 
 pub use omoba_core::renderer_protocol::{
@@ -109,6 +109,14 @@ pub struct PresentationHub {
 
 impl PresentationHub {
     pub async fn bind(config: &ClientRuntimeConfig) -> Result<Self, ClientRuntimeError> {
+        Self::bind_recording(config, None).await
+    }
+
+    /// Also records every envelope written to a renderer.
+    pub async fn bind_recording(
+        config: &ClientRuntimeConfig,
+        recorder: Option<Arc<EnvelopeRecorder>>,
+    ) -> Result<Self, ClientRuntimeError> {
         let listener = TcpListener::bind(config.presentation_bind)
             .await
             .map_err(|error| ClientRuntimeError::Ipc(error.to_string()))?;
@@ -142,6 +150,7 @@ impl PresentationHub {
             ready.clone(),
             Arc::clone(&sessions),
             stop_rx,
+            recorder,
         ));
         Ok(Self {
             player_id: config.player_id,
@@ -783,6 +792,7 @@ async fn serve_connections(
     ready: SharedReady,
     sessions: Arc<SessionSupervisor>,
     mut stop_rx: watch::Receiver<bool>,
+    recorder: Option<Arc<EnvelopeRecorder>>,
 ) {
     loop {
         tokio::select! {
@@ -810,6 +820,7 @@ async fn serve_connections(
                 let retained_ready = ready.clone();
                 let active_renderer_connection = Arc::clone(&sessions.active_renderer_connection);
                 let stop = stop_rx.clone();
+                let recorder = recorder.clone();
                 let task = tokio::spawn(async move {
                     tokio::select! {
                         biased;
@@ -826,6 +837,7 @@ async fn serve_connections(
                             Some(retained),
                             Some(retained_ready),
                             Some(active_renderer_connection),
+                            recorder,
                         ) => {
                             if let Err(error) = result {
                                 log::warn!("renderer IPC disconnected: {error}");
@@ -876,7 +888,7 @@ async fn serve_renderer(
     disconnected_at_ms: Arc<AtomicU64>,
 ) -> Result<(), ClientRuntimeError> {
     serve_renderer_retained(stream, player_id, team_id, latest_rx, critical_rx, input_tx,
-        connected, disconnected_at_ms, None, None, None).await
+        connected, disconnected_at_ms, None, None, None, None).await
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -888,6 +900,7 @@ async fn serve_renderer_retained(
     disconnected_at_ms: Arc<AtomicU64>, damage: Option<SharedCues>,
     ready_metadata: Option<SharedReady>,
     active_renderer_connection: Option<Arc<AtomicU64>>,
+    recorder: Option<Arc<EnvelopeRecorder>>,
 ) -> Result<(), ClientRuntimeError> {
     let connection = RENDERER_CONNECTION.fetch_add(1, Ordering::Relaxed);
     let (mut reader, mut writer) = stream.into_split();
@@ -920,7 +933,7 @@ async fn serve_renderer_retained(
     // Send it only after the renderer's player/team handshake is validated.
     let retained_ready = ready_metadata.and_then(|ready| ready.lock().expect("ready retention poisoned").clone());
     if !matches!(initial.as_ref().and_then(|frame| frame.payload.as_ref()), Some(renderer_ipc_envelope::Payload::RuntimeReady(_))) {
-        if let Some(ready) = retained_ready { write_measured(&mut writer, &ready, meter.as_ref()).await?; }
+        if let Some(ready) = retained_ready { write_measured(&mut writer, &ready, meter.as_ref(), recorder.as_ref()).await?; }
     }
     let last_sent_snapshot = AtomicU64::new(0);
     let last_consumed_snapshot = AtomicU64::new(0);
@@ -928,7 +941,7 @@ async fn serve_renderer_retained(
     let mut has_baseline = false;
     let mut baseline_tick = 0;
     if let Some(latest) = initial {
-        write_measured(&mut writer, &renderer_baseline(&latest), meter.as_ref()).await?;
+        write_measured(&mut writer, &renderer_baseline(&latest), meter.as_ref(), recorder.as_ref()).await?;
         if matches!(
             latest.payload,
             Some(renderer_ipc_envelope::Payload::Snapshot(_))
@@ -1006,10 +1019,10 @@ async fn serve_renderer_retained(
                 let Some(critical) = critical else { return Ok(()); };
                 if state_is_covered(&critical, covered_snapshot) { continue; }
                 if !has_baseline {
-                    write_measured(&mut writer, &renderer_baseline(&critical), send_meter.as_ref()).await?;
+                    write_measured(&mut writer, &renderer_baseline(&critical), send_meter.as_ref(), recorder.as_ref()).await?;
                 } else {
                     let outgoing = renderer_retained_frame(&critical, baseline_tick, damage.as_ref());
-                    write_measured(&mut writer, &outgoing, send_meter.as_ref()).await?;
+                    write_measured(&mut writer, &outgoing, send_meter.as_ref(), recorder.as_ref()).await?;
                     record_damage_sent(damage.as_ref(), connection, &outgoing);
                 }
                 if !has_baseline {
@@ -1030,10 +1043,10 @@ async fn serve_renderer_retained(
                 if let Some(latest) = latest {
                     if state_is_covered(&latest, covered_snapshot) { continue; }
                     if !has_baseline {
-                        write_measured(&mut writer, &renderer_baseline(&latest), send_meter.as_ref()).await?;
+                        write_measured(&mut writer, &renderer_baseline(&latest), send_meter.as_ref(), recorder.as_ref()).await?;
                     } else {
                         let outgoing = renderer_retained_frame(&latest, baseline_tick, damage.as_ref());
-                        write_measured(&mut writer, &outgoing, send_meter.as_ref()).await?;
+                        write_measured(&mut writer, &outgoing, send_meter.as_ref(), recorder.as_ref()).await?;
                         record_damage_sent(damage.as_ref(), connection, &outgoing);
                     }
                     if !has_baseline {
@@ -1179,8 +1192,12 @@ async fn write_measured(
     writer: &mut (impl AsyncWriteExt + Unpin),
     envelope: &RendererIpcEnvelope,
     meter: &Mutex<PresentationIpcMeter>,
+    recorder: Option<&Arc<EnvelopeRecorder>>,
 ) -> Result<(), ClientRuntimeError> {
     let wire_bytes = write_envelope(writer, envelope).await?;
+    if let Some(recorder) = recorder {
+        recorder.record(envelope);
+    }
     if let Some(line) = meter.lock().await.observe_send(wire_bytes) {
         log::info!("{line}");
     }
@@ -2606,7 +2623,7 @@ mod tests {
             let server = tokio::spawn(async move {
                 let (stream, _) = listener.accept().await.unwrap();
                 serve_renderer_retained(stream, 7, 1, latest_rx, Arc::new(Mutex::new(critical_rx)),
-                    input_tx, Arc::new(AtomicBool::new(false)), Arc::new(AtomicU64::new(0)), Some(shared), None, None).await
+                    input_tx, Arc::new(AtomicBool::new(false)), Arc::new(AtomicU64::new(0)), Some(shared), None, None, None).await
             });
             let mut client = TcpStream::connect(address).await.unwrap();
             write_envelope(&mut client, &envelope(0, renderer_ipc_envelope::Payload::RendererReady(
@@ -2679,7 +2696,7 @@ mod tests {
                 for session in 0..2 {
                     let (stream, _) = listener.accept().await.unwrap();
                     serve_renderer_retained(stream, 7, 1, latest_rx.clone(), critical.clone(),
-                        input_tx.clone(), shutdown.clone(), consumed.clone(), Some(shared.clone()), None, None)
+                        input_tx.clone(), shutdown.clone(), consumed.clone(), Some(shared.clone()), None, None, None)
                         .await.unwrap_or_else(|e| panic!("renderer session {session}: {e}"));
                     closed_tx.send(session).await.unwrap();
                 }

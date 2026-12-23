@@ -1121,6 +1121,15 @@ pub struct JoinRequest {
     /// authority loaded no DLL either.
     #[prost(string, tag = "23")]
     pub script_modules_hash: ::prost::alloc::string::String,
+    /// Platform-independent script identity (omoba-core scripting::handshake). The authority
+    /// compares these instead of script_modules_hash when it runs the content-version handshake:
+    /// module ids in load order, the content catalog data hash and SCRIPT_BEHAVIOR_VERSION.
+    #[prost(string, repeated, tag = "24")]
+    pub script_module_ids: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(string, tag = "25")]
+    pub script_content_hash: ::prost::alloc::string::String,
+    #[prost(uint32, tag = "26")]
+    pub script_behavior_version: u32,
 }
 /// Tag 0x14 (S→C): response to JoinRequest. Includes master_seed and an
 /// initial SimSnapshot to bootstrap the client.
@@ -1343,6 +1352,10 @@ pub struct TeamGameStart {
     /// Never logged, never part of any hash.
     #[prost(bytes = "vec", tag = "38")]
     pub resume_token: ::prost::alloc::vec::Vec<u8>,
+    /// How the authority compared scripts at this join: 0 = file hash, 1 = content version
+    /// (scripting::handshake::ScriptHandshake::wire).
+    #[prost(uint32, tag = "39")]
+    pub script_handshake: u32,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct RevealEntity {

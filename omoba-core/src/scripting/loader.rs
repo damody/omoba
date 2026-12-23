@@ -8,7 +8,8 @@
 //!   檔案，並核對每個檔案的 SHA-256；沒有時照舊掃描目錄（依檔名排序）。
 //! - 每個 DLL 的內容標記（`content_marker`）必須等於 host 自己的 catalog，否則拒絕。
 //! - 載入的整組模組記成 `script_modules()`／`script_modules_hash()`，握手與重播檔用它比對。
-//! 驗證失敗時 panic：用錯的 DLL 開局比不開局更糟（fail closed）。
+//! - 模組也可以靜態連進執行檔（`ScriptSource::Linked`，Android）：不開檔案，沒有檔案雜湊。
+//! 驗證失敗就不開局（fail closed）：`try_load_*` 回傳錯誤，`load_scripts_dir` panic。
 
 use abi_stable::library::lib_header_from_path;
 use omb_script_abi::manifest::Manifest_Ref;
@@ -16,11 +17,12 @@ use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 use std::sync::RwLock;
 
+use super::handshake::ScriptDeclaration;
 use crate::runtime::scripting::registry::ScriptRegistry;
 
 #[cfg(target_os = "windows")]
 const DLL_EXT: &str = "dll";
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "android"))]
 const DLL_EXT: &str = "so";
 #[cfg(target_os = "macos")]
 const DLL_EXT: &str = "dylib";
@@ -28,10 +30,37 @@ const DLL_EXT: &str = "dylib";
 /// The manifest a launch writes beside the DLLs it staged.
 pub const SCRIPTS_MANIFEST: &str = "scripts-manifest.json";
 
-/// One loaded script DLL.
+/// The directory of script DLLs when nothing else is said.
+pub const SCRIPTS_DIR_ENV: &str = "OMB_SCRIPTS_DIR";
+
+/// Where a process takes its script modules from.
+#[derive(Clone, Debug)]
+pub enum ScriptSource {
+    /// One DLL per module in this directory.
+    Directory(PathBuf),
+    /// Modules linked into this binary, in registration order.
+    Linked(fn() -> Vec<Manifest_Ref>),
+}
+
+impl ScriptSource {
+    /// `OMB_SCRIPTS_DIR`, or `./scripts`.
+    pub fn from_env() -> Self {
+        Self::Directory(std::env::var(SCRIPTS_DIR_ENV).unwrap_or_else(|_| "./scripts".into()).into())
+    }
+
+    pub fn load(&self) -> Result<ScriptRegistry, String> {
+        match self {
+            Self::Directory(dir) => try_load_scripts_dir(dir),
+            Self::Linked(manifests) => load_linked(manifests()),
+        }
+    }
+}
+
+/// One loaded script module.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ScriptModule {
     pub module: String,
+    /// Empty, like `sha256`, for a module linked into this binary.
     pub file: PathBuf,
     pub sha256: String,
 }
@@ -49,19 +78,37 @@ pub fn script_modules_hash() -> String {
     modules_hash(&script_modules())
 }
 
-/// The set hash a joining client declares: the loaded set, or, before the replica has loaded
-/// its scripts (it loads them on GameStart, after the join), the set `OMB_SCRIPTS_DIR` would
-/// load. A directory that cannot be read declares an empty set (the authority then refuses).
-pub fn declared_script_modules_hash() -> String {
+fn declaration_of(modules: &[ScriptModule]) -> ScriptDeclaration {
+    ScriptDeclaration::new(modules_hash(modules), modules.iter().map(|module| module.module.clone()).collect())
+}
+
+/// What this process loaded, as the authority compares a joining client against it.
+pub fn loaded_script_declaration() -> ScriptDeclaration {
+    declaration_of(&script_modules())
+}
+
+/// What a joining client declares: the loaded set, or, before the replica has loaded its scripts
+/// (it loads them on GameStart, after the join), the set SOURCE would load. A directory that
+/// cannot be read declares an empty set (the authority then refuses).
+pub fn declared_scripts(source: &ScriptSource) -> ScriptDeclaration {
     let loaded = script_modules();
     if !loaded.is_empty() {
-        return modules_hash(&loaded);
+        return declaration_of(&loaded);
     }
-    let dir = std::env::var("OMB_SCRIPTS_DIR").unwrap_or_else(|_| "./scripts".into());
-    let Ok(planned) = planned_modules(Path::new(&dir)) else { return String::new() };
+    match source {
+        ScriptSource::Directory(dir) => declaration_of(&planned_script_modules(dir)),
+        ScriptSource::Linked(manifests) => ScriptDeclaration::new(
+            String::new(),
+            manifests().iter().map(|manifest| (manifest.module_id())().as_str().to_owned()).collect(),
+        ),
+    }
+}
+
+fn planned_script_modules(dir: &Path) -> Vec<ScriptModule> {
+    let Ok(planned) = planned_modules(dir) else { return Vec::new() };
     let mut modules = Vec::new();
     for (expected, path) in planned {
-        let Ok(sha256) = file_sha256(&path) else { return String::new() };
+        let Ok(sha256) = file_sha256(&path) else { return Vec::new() };
         let module = match expected {
             Some((module, _)) => module,
             None => match load_module(&path) {
@@ -71,11 +118,12 @@ pub fn declared_script_modules_hash() -> String {
         };
         modules.push(ScriptModule { module, file: path, sha256 });
     }
-    modules_hash(&modules)
+    modules
 }
 
+/// Empty for an empty set and for modules linked into the binary: they have no file to hash.
 pub fn modules_hash(modules: &[ScriptModule]) -> String {
-    if modules.is_empty() {
+    if modules.is_empty() || modules.iter().any(|module| module.sha256.is_empty()) {
         return String::new();
     }
     let mut hasher = Sha256::new();
@@ -104,8 +152,38 @@ pub fn file_sha256(path: &Path) -> Result<String, String> {
     Ok(hex(&Sha256::digest(&bytes)))
 }
 
-/// 載入 `dir` 下的腳本 DLL（見模組說明）。目錄不存在時回傳空的註冊表。
+/// [`try_load_scripts_dir`]，驗證失敗時 panic（伺服器與工具：開不了局就停）。
 pub fn load_scripts_dir(dir: &Path) -> ScriptRegistry {
+    try_load_scripts_dir(dir).unwrap_or_else(|error| panic!("[scripting] {error}"))
+}
+
+fn record_loaded(loaded: Vec<ScriptModule>) {
+    if let Ok(mut current) = LOADED.write() {
+        *current = loaded;
+    }
+}
+
+/// Registers modules linked into this binary, in the given order, with the same checks as the
+/// DLL path: this host's content, no module twice.
+pub fn load_linked(manifests: Vec<Manifest_Ref>) -> Result<ScriptRegistry, String> {
+    let mut reg = ScriptRegistry::new();
+    let mut loaded: Vec<ScriptModule> = Vec::new();
+    for manifest in manifests {
+        let module = (manifest.module_id())().as_str().to_owned();
+        check_content(&manifest, &module).map_err(|error| error.to_string())?;
+        if loaded.iter().any(|entry| entry.module == module) {
+            return Err(format!("linked module `{module}` registered twice"));
+        }
+        reg.insert_manifest(manifest);
+        loaded.push(ScriptModule { module, file: PathBuf::new(), sha256: String::new() });
+    }
+    log::info!("[scripting] registry ready — {} linked modules, {} unit scripts", loaded.len(), reg.len());
+    record_loaded(loaded);
+    Ok(reg)
+}
+
+/// 載入 `dir` 下的腳本 DLL（見模組說明）。目錄不存在時回傳空的註冊表。
+pub fn try_load_scripts_dir(dir: &Path) -> Result<ScriptRegistry, String> {
     let mut reg = ScriptRegistry::new();
 
     if !dir.is_dir() {
@@ -113,22 +191,19 @@ pub fn load_scripts_dir(dir: &Path) -> ScriptRegistry {
             "[scripting] scripts directory {:?} does not exist — running with zero scripts",
             dir
         );
-        return reg;
+        return Ok(reg);
     }
 
-    let planned = match planned_modules(dir) {
-        Ok(planned) => planned,
-        Err(error) => panic!("[scripting] {error}"),
-    };
+    let planned = planned_modules(dir)?;
     let mut loaded = Vec::new();
     for (expected, path) in planned {
-        let sha256 = file_sha256(&path).unwrap_or_else(|error| panic!("[scripting] {error}"));
+        let sha256 = file_sha256(&path)?;
         if let Some((_, expected_sha)) = &expected {
             if !expected_sha.eq_ignore_ascii_case(&sha256) {
-                panic!(
-                    "[scripting] {} does not match {SCRIPTS_MANIFEST}: sha256 {sha256}, expected {expected_sha}",
+                return Err(format!(
+                    "{} does not match {SCRIPTS_MANIFEST}: sha256 {sha256}, expected {expected_sha}",
                     path.display()
-                );
+                ));
             }
         }
         let manifest = match load_module(&path) {
@@ -139,16 +214,16 @@ pub fn load_scripts_dir(dir: &Path) -> ScriptRegistry {
                 log::error!("[scripting] skipped {error}");
                 continue;
             }
-            Err(LoadError::NotScript(error) | LoadError::Content(error)) => panic!("[scripting] {error}"),
+            Err(LoadError::NotScript(error) | LoadError::Content(error)) => return Err(error),
         };
         let module: String = (manifest.module_id())().as_str().to_owned();
         if let Some((expected_module, _)) = &expected {
             if *expected_module != module {
-                panic!("[scripting] {} is module `{module}`, {SCRIPTS_MANIFEST} says `{expected_module}`", path.display());
+                return Err(format!("{} is module `{module}`, {SCRIPTS_MANIFEST} says `{expected_module}`", path.display()));
             }
         }
         if loaded.iter().any(|entry: &ScriptModule| entry.module == module) {
-            panic!("[scripting] module `{module}` loaded twice ({})", path.display());
+            return Err(format!("module `{module}` loaded twice ({})", path.display()));
         }
         log::info!("[scripting] loaded {module} from {:?} sha256={sha256}", path.file_name().unwrap_or_default());
         reg.insert_manifest(manifest);
@@ -161,10 +236,8 @@ pub fn load_scripts_dir(dir: &Path) -> ScriptRegistry {
         reg.len(),
         reg.keys().collect::<Vec<_>>()
     );
-    if let Ok(mut current) = LOADED.write() {
-        *current = loaded;
-    }
-    reg
+    record_loaded(loaded);
+    Ok(reg)
 }
 
 /// The DLLs to load: from `scripts-manifest.json` (with their expected module and SHA-256), or
@@ -241,16 +314,19 @@ pub fn load_hot_module(path: &Path) -> Result<Manifest_Ref, LoadError> {
 /// Loads one script DLL as its own root module and checks it carries this host's content.
 pub fn load_module(path: &Path) -> Result<Manifest_Ref, LoadError> {
     let manifest = open_module(path)?;
+    check_content(&manifest, &path.display().to_string())?;
+    Ok(manifest)
+}
+
+fn check_content(manifest: &Manifest_Ref, name: &str) -> Result<(), LoadError> {
     let marker = (manifest.content_marker())();
     if marker.as_str() != omoba_template_ids::CONTENT_CATALOG_MARKER {
         return Err(LoadError::Content(format!(
-            "{} was built for other content ({}); this host has {}. Rebuild the script DLLs.",
-            path.display(),
-            marker,
+            "{name} was built for other content ({marker}); this host has {}. Rebuild the script DLLs.",
             omoba_template_ids::CONTENT_CATALOG_MARKER
         )));
     }
-    Ok(manifest)
+    Ok(())
 }
 
 /// M3' ② the script DLLs the authority swapped before stepping the current tick; the team

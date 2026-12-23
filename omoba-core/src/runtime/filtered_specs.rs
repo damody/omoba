@@ -309,6 +309,24 @@ fn install_disclosed_content(world: &mut World, registry: &ScriptRegistry) {
     crate::runtime::populate_ability_registry(world, registry);
 }
 
+/// What a replica needs from its process: where its scripts come from and how many ECS workers
+/// it may use. A standalone runtime reads the environment; an embedding app passes values.
+#[derive(Clone, Debug)]
+pub struct ReplicaEnvironment {
+    pub scripts: crate::scripting::loader::ScriptSource,
+    pub ecs_workers: usize,
+}
+
+impl ReplicaEnvironment {
+    /// `OMB_SCRIPTS_DIR` and `OM_ECS_WORKER_THREADS`.
+    pub fn from_env() -> Result<Self, String> {
+        Ok(Self {
+            scripts: crate::scripting::loader::ScriptSource::from_env(),
+            ecs_workers: crate::runtime::StateInitializer::ecs_workers_from_env()?,
+        })
+    }
+}
+
 pub struct SpecsDisclosedWorldStepper {
     pub filtered: FilteredReplicaWorld,
     pub global_seed: u64,
@@ -346,19 +364,29 @@ impl SpecsDisclosedWorldStepper {
             false
         }
     }
+    /// [`Self::open`] with the process environment; panics on a bad one (authority, tests).
     pub fn from_start(
         start: &TeamGameStart,
         component_allowlist: BTreeSet<u32>,
         resource_allowlist: BTreeSet<u32>,
     ) -> Self {
-        let thread_pool = crate::runtime::StateInitializer::create_thread_pool();
-        let scripts_dir = std::env::var("OMB_SCRIPTS_DIR").unwrap_or_else(|_| "./scripts".into());
-        let script_registry =
-            crate::scripting::loader::load_scripts_dir(std::path::Path::new(&scripts_dir));
+        ReplicaEnvironment::from_env()
+            .and_then(|environment| Self::open(start, component_allowlist, resource_allowlist, &environment))
+            .unwrap_or_else(|error| panic!("{error}"))
+    }
+
+    pub fn open(
+        start: &TeamGameStart,
+        component_allowlist: BTreeSet<u32>,
+        resource_allowlist: BTreeSet<u32>,
+        environment: &ReplicaEnvironment,
+    ) -> Result<Self, String> {
+        let thread_pool = crate::runtime::StateInitializer::create_thread_pool_with(environment.ecs_workers)?;
+        let script_registry = environment.scripts.load()?;
         let mut filtered =
             FilteredReplicaWorldBuilder::new(component_allowlist, resource_allowlist).empty_with_pool(start, &thread_pool);
         install_disclosed_content(&mut filtered.world, &script_registry);
-        Self {
+        Ok(Self {
             filtered,
             global_seed: start.global_seed,
             replica_tick: start.replica_start_tick,
@@ -366,7 +394,7 @@ impl SpecsDisclosedWorldStepper {
             last_script_phase_ns: 0,
             dispatcher: crate::runtime::SystemDispatcher::new(thread_pool),
             tick_rate_hz: start.tick_rate_hz.max(1),
-        }
+        })
     }
 
     pub fn bootstrap_membership(
