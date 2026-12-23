@@ -23,11 +23,27 @@ local function sum(intents,pattern,field)
   return n
 end
 
+-- 前端被中途收掉（例如到了時間上限）就不會寫 coverage；改從逐筆紀錄數同樣的欄位。
+function M.coverage_from_trace(trace)
+  local intents={}
+  for line in trace:gmatch('[^\r\n]+') do
+    local event,intent=line:match('"event":"([%w_]+)"'),line:match('"autopilot_intent":"([%w_]+)"')
+    local field=event=='submit' and 'attempts' or event=='not_submitted' and 'attempts' or event=='local_action' and 'local_dispatched'
+      or event=='authority' and (line:find('"ack_result":"accepted"',1,true) and 'ack_accepted' or 'ack_rejected')
+    if intent and field then
+      local row=intents[intent] or {}
+      intents[intent]=row
+      row[field]=(row[field] or 0)+1
+    end
+  end
+  return {intents=intents}
+end
+
 -- 每位真人玩家的操作與結束狀態。trace 是 autopilot 紀錄全文，coverage 是解碼後的統計，log 是前端 log。
 function M.player(coverage,trace,log,has_result_shot)
   local rows={}
   local function row(name,status,detail) rows[#rows+1]={name=name,status=status,detail=detail} end
-  local intents=coverage and coverage.intents or {}
+  local intents=(coverage or M.coverage_from_trace(trace)).intents
   for _,action in ipairs(M.ACTIONS) do
     local tried,accepted,rejected=sum(intents,action[2],'attempts'),sum(intents,action[2],'ack_accepted'),sum(intents,action[2],'ack_rejected')
     row(action[1],accepted>0 and 'PASS' or (tried>0 or action[3]) and 'FAIL' or 'NOT_TRIED',

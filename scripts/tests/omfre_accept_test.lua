@@ -18,5 +18,10 @@ got=status(accept.player({intents=intents},'','',false))
 for _,name in ipairs({'回城','商店復原','打到結束','結算畫面','載入完成'}) do assert(got[name]=='FAIL',name) end
 assert(got['移動']=='PASS')
 assert(status(accept.player(nil,'','',false))['移動']=='FAIL')
+-- 沒有 coverage（中途被收掉）就從逐筆紀錄數，不能把做過的操作當成沒做。
+got=status(accept.player(nil,'{"event":"submit","autopilot_intent":"recall"}\n{"event":"authority","autopilot_intent":"recall","ack_result":"accepted"}\n'
+  ..'{"event":"submit","autopilot_intent":"attack_unit"}\n{"event":"authority","autopilot_intent":"attack_unit","ack_result":"rejected"}\n'
+  ..'{"event":"local_action","autopilot_intent":"scoreboard"}\n','',false))
+assert(got['回城']=='PASS' and got['攻擊']=='FAIL' and got['計分板']=='PASS' and got['打到結束']=='FAIL')
 assert(accept.audit('不存在.exe','x')=='FAIL')
 print('omfre_accept_test ok')
