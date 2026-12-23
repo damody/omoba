@@ -82,6 +82,7 @@ Monorepo 目錄：
 - `scripts/script-abi` 是 host + cdylib 的共用邊界，不要在此引入 `specs`、`serde_json` 等 runtime-heavy dependency。
 - transport feature 互斥：`mqtt` / `grpc` / `kcp`，default 是 `kcp`。
 - `omb/game.toml` 的 `STORY` 切換 generated story id。
+- 加入握手預設是「內容版本」（omfre 計畫方案丙，2026-12-23）：只比對 script 模組名清單、內容目錄身分與 `omoba-core/src/scripting/handshake.rs` 的 `SCRIPT_BEHAVIOR_VERSION`。修改會影響模擬結果的 script 行為（`scripts/base_content`、`scripts/heroes`、`scripts/items`、`scripts/ability_kit`、`omoba-core/src/runtime`、`omoba-sim`、`specs`）時，要把 `SCRIPT_BEHAVIOR_VERSION` 加一；忘記加會讓新舊用戶端連得上、打到一半才不同步。用 `tools\lua\lua.exe scripts\check_script_version.lua` 檢查。只改數值不用加，內容目錄身分已經涵蓋。要用回檔案雜湊比對設 `OMB_SCRIPT_HANDSHAKE=file-hash`。
 - `hero.stats` 約每 0.3 秒由後端廣播一次，payload 會聚合 BuffStore 的 additive/multiplicative modifier。
 - 新增 per-entity 每 frame UI/scene 操作時，要注意 stress 場景熱路徑，避免破壞既有節流。
 - 每個 launch 自帶 base_content（E124）：`moba_role_launch` 從 `scripts/target/{debug,release}` 取最新建置複製到 `<run>/artifacts/scripts/`，server、client runtime、game.toml 與 UE 執行副本（`ue_run_snapshot`）都指向這份；launch preflight 不再檢查共用的 `scripts/base_content.dll`。其他 session 重建 base_content 不會擋下已開始或之後的 run。
