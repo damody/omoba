@@ -1,21 +1,22 @@
 -- omfre 資產打包入口：只負責定位並呼叫 om-pack，打包邏輯都在 omfre/crates/om-assets。
 --
---   tools\lua\lua.exe scripts\omfre_pack.lua [windows|android|all] [--build] [--check] [--out DIR] [om-pack build 的其他參數]
+--   tools\lua\lua.exe scripts\omfre_pack.lua [windows|android|all] [--build] [--check] [--no-pack] [--out DIR] [om-pack build 的其他參數]
 --
 -- 例：scripts\omfre_pack.lua android --max all=512 --check
 -- 有 omfre/target/export/manifest.json 就依它打包（--manifest FILE 換一份，--no-manifest 不用）。
--- 輸出 omfre/target/packages/omfre-<平台>.omp 與 .report.json。--build 先編譯 om-pack；--check 打包後驗證雜湊並全部載入一次。
+-- 輸出 omfre/target/packages/omfre-<平台>.omp 與 .report.json。--build 先編譯 om-pack；--check 打包後驗證雜湊、全部載入一次，
+-- 並核對內容目錄（om-content）與資料檔引用的資產都在套件裡，缺的逐一列出、exit 1。--no-pack 不打包，只做 --build／--check。
 -- om-pack 取自 CARGO_TARGET_DIR（預設 omfre/target）的 release。字型的取得方式見 om-assets/README.md。
 local source=debug.getinfo(1,'S').source:sub(2)
 package.path=assert(source:match('^(.*)[/\\]'))..'/?.lua;'..package.path
 local b=require('_bootstrap')
 local p,process,platform=b.lib('path'),b.lib('process'),b.lib('platform')
-local USAGE='Usage: tools/lua/lua.exe scripts/omfre_pack.lua [windows|android|all] [--build] [--check] [--out DIR] [--manifest FILE|--no-manifest] [om-pack build options]'
+local USAGE='Usage: tools/lua/lua.exe scripts/omfre_pack.lua [windows|android|all] [--build] [--check] [--no-pack] [--out DIR] [--manifest FILE|--no-manifest] [om-pack build options]'
 
 local function main(argv)
   local omfre=p.join(b.root,'omfre')
   local out=p.join(omfre,'target','packages')
-  local platforms,build,check,extra,threads,manifest={'windows','android'},false,false,{},false,nil
+  local platforms,build,check,pack,extra,threads,manifest={'windows','android'},false,false,true,{},false,nil
   local i=1
   while i<=#argv do
     local v=argv[i]
@@ -23,9 +24,10 @@ local function main(argv)
     elseif v=='all' then platforms={'windows','android'}
     elseif v=='--build' then build=true
     elseif v=='--check' then check=true
+    elseif v=='--no-pack' then pack=false
     elseif v=='--help' or v=='-h' then print(USAGE);return 0
     elseif v=='--no-manifest' then manifest=false
-    elseif v=='--out' then i=i+1;out=p.absolute(assert(argv[i],'--out needs a directory'))
+    elseif v=='--out' then i=i+1;out=p.absolute((assert(argv[i],'--out needs a directory')))
     elseif v:sub(1,2)=='--' then
       extra[#extra+1]=v;i=i+1;extra[#extra+1]=assert(argv[i],v..' needs a value')
       if v=='--threads' then threads=true elseif v=='--manifest' then manifest=true end
@@ -42,15 +44,16 @@ local function main(argv)
     return r.exit_code
   end
   if build then
-    local code=run('build om-pack','cargo',{'build','--release','-p','om-assets','--features','materials','--target-dir',target})
+    local code=run('build om-pack','cargo',{'build','--release','-p','om-assets','--features','materials,content','--target-dir',target})
     if code~=0 then return code end
   end
   assert(p.is_file(exe),'om-pack not found: '..exe..' (add --build)')
+  if not pack and not check then return 0 end
   local fonts=p.join(omfre,'target','tools','noto-cjk')
-  assert(p.is_file(p.join(fonts,'regular.otf')),'fonts not found: '..fonts..' (see omfre/crates/om-assets/README.md)')
+  assert(not pack or p.is_file(p.join(fonts,'regular.otf')),'fonts not found: '..fonts..' (see omfre/crates/om-assets/README.md)')
   p.mkdir_p(out)
   -- 有匯出清單就用它；每英雄動畫、單位與場景資料、材質都由清單帶入。
-  if manifest==nil then
+  if pack and manifest==nil then
     local file=p.join(omfre,'target','export','manifest.json')
     if p.is_file(file) then extra[#extra+1]='--manifest';extra[#extra+1]=file
     else print('[omfre-pack] 沒有匯出清單，只打包 omfue 的來源資料夾（清單由 scripts/omfre_export.lua 產生）') end
@@ -62,8 +65,9 @@ local function main(argv)
     -- 貼圖壓縮很吃 CPU，預設留一半以上給其他工作。
     if not threads then args[#args+1]='--threads';args[#args+1]='8' end
     for _,v in ipairs(extra) do args[#args+1]=v end
-    local code=run('build '..name,exe,args)
+    local code=pack and run('build '..name,exe,args) or 0
     if code==0 and check then code=run('check '..name,exe,{'check',file}) end
+    if code==0 and check then code=run('references '..name,exe,{'refs',file,'--root',b.root}) end
     if code~=0 then failed=code end
   end
   return failed
