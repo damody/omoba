@@ -23,7 +23,10 @@
 -- the Lua-side content loader (scripts/lua_content_check.lua: content_builder, which the Lua
 -- build steps such as sync_ue_hud_manifest_labels use) over the same lua_data (E159);
 -- cargo check of base_content (and of the bridge when it or the client runtime changed);
--- UBT of the shadow when omfue sources, lua_data or codegen changed. Only when all pass, and
+-- UBT of the shadow when omfue sources, lua_data or codegen changed; cargo check of omfre (its last
+-- commit, never the files other sessions are editing) when something it is built from changed. omfre
+-- not compiling is reported and does not refuse a landing: the landing of a shared API change has to
+-- come before omfre's own commit for it. check_live_consistent fails on it. Only when all pass, and
 -- no live file changed meanwhile, are the merged files written into live, together.
 -- check_live_consistent.lua runs the same checks with no changes.
 local source=debug.getinfo(1,'S').source:sub(2)
@@ -57,7 +60,8 @@ local function deps_of(deps)
     lock=deps.lock or require('build_lock'),shadow=deps.shadow or require('stage_ue_shadow'),
     retention=deps.retention or require('cargo_target_retention'),
     remove_tree=deps.remove_tree or function(dir) require('ue_run_snapshot').remove_tree(dir) end,
-    ue_root=deps.ue_root,cargo_jobs=deps.cargo_jobs}
+    ue_root=deps.ue_root,cargo_jobs=deps.cargo_jobs,
+    mirror_omfre=deps.mirror_omfre or function(tree) return require('omfre_run_client').mirror_source(tree,b.lib('process')) end}
   return d
 end
 
@@ -114,6 +118,11 @@ function M.needs(relatives)
       or lower:match('^omoba%-sim/') or lower:match('^omoba%-template%-ids/') or lower:match('^scripts/script%-abi/') then
       need.cargo=true;need.server=true
     end
+    -- omfre: its own crates, the shared crates and generated content, and the omfue tables it embeds.
+    if lower:match('^omfre/') or lua_data or codegen or lower:match('^omoba%-[%w-]+/') or lower:match('^specs/')
+      or lower:match('^omfue/bridge/') or lower=='omfue/config/defaultgame.ini' or lower:match('^omfue/content/omoba/ui/[^/]+%.json$') then
+      need.omfre=true
+    end
   end
   return need
 end
@@ -122,7 +131,7 @@ local function checks_from(text,relatives)
   if text=='auto' then return M.needs(relatives) end
   local need={}
   for name in text:gmatch('[^,]+') do
-    assert(name=='codegen' or name=='cargo' or name=='ubt' or name=='bridge' or name=='server','unknown check: '..name)
+    assert(name=='codegen' or name=='cargo' or name=='ubt' or name=='bridge' or name=='server' or name=='omfre','unknown check: '..name)
     need[name]=true
   end
   if need.bridge or need.server then need.cargo=true end
@@ -326,6 +335,10 @@ function M.check(plan,need,d)
     if d.path.is_directory(from) then d.shadow.mirror(from,d.path.join(tree,entry),{root=d.root},M.SKIP)
     elseif d.path.is_file(from) then write(d,d.path.join(tree,entry),d.path.read(from,true)) end
   end
+  local omfre=need.omfre and d.path.is_directory(d.path.join(d.root,'omfre','crates'))
+  -- Before the changes are applied: it also writes the omfue tables omfre embeds.
+  local mirrored,mirror_err=true,nil
+  if omfre then mirrored,mirror_err=pcall(function() d.log('[land] omfre commit '..d.mirror_omfre(tree):sub(1,7)) end) end
   local shadow=d.path.join(work,'shadow')
   if need.ubt then d.shadow.sync(shadow,{root=d.root,log=d.log},{discard_edits=true}) end
   for _,row in ipairs(plan) do
@@ -367,6 +380,18 @@ function M.check(plan,need,d)
         d.path.join(tree,'omfue','bridge')},{env=env})
     end
   end
+  if omfre then
+    local ok,err=mirrored,mirror_err
+    if ok then
+      ok,err=pcall(run,d,'cargo check omfre','cargo',{'check','--manifest-path',d.path.join(tree,'omfre','Cargo.toml'),
+        '--workspace'},{env=env})
+    end
+    if not ok then
+      if #plan==0 then error(err,0) end
+      d.omfre_error=tostring(err)
+      d.log('[land] WARNING: omfre does not compile with this batch (not blocking it): '..d.omfre_error)
+    end
+  end
   if need.ubt then
     d.shadow.build(shadow,d.path.absolute(ue_root,d.root),{root=d.root,log=d.log,process=d.process})
   end
@@ -388,11 +413,11 @@ function M.run(options,deps)
   for _,row in ipairs(plan) do relatives[#relatives+1]=row.relative end
   local need=checks_from(options.checks or 'auto',relatives)
   local names={}
-  for _,name in ipairs({'codegen','cargo','server','bridge','ubt'}) do if need[name] then names[#names+1]=name end end
+  for _,name in ipairs({'codegen','cargo','server','bridge','omfre','ubt'}) do if need[name] then names[#names+1]=name end end
   d.log(('[land] %d file(s); checks: %s'):format(#plan,table.concat(names,', ')))
   local ok,err=pcall(M.check,plan,need,d)
   local report={schema='omoba.land-to-live.v1',files=relatives,checks=names,passed=ok,error=not ok and tostring(err) or nil,
-    landed=false,dry_run=options.dry_run==true,stale_generated=d.stale_generated}
+    landed=false,dry_run=options.dry_run==true,stale_generated=d.stale_generated,omfre_error=d.omfre_error}
   if ok and not options.dry_run and #plan>0 then
     -- Nothing is written when any live file changed while the checks ran.
     for _,row in ipairs(plan) do
@@ -465,7 +490,7 @@ function M.retain(d)
 end
 
 function M.usage()
-  return 'Usage: tools/lua/lua.exe scripts/land_to_live.lua --change SRC=LIVE[@BASE] ... (SRC - removes LIVE; needs BASE) [--manifest FILE.json] [--checks auto|codegen,cargo,server,bridge,ubt] [--dry-run] [--ue-root PATH]'
+  return 'Usage: tools/lua/lua.exe scripts/land_to_live.lua --change SRC=LIVE[@BASE] ... (SRC - removes LIVE; needs BASE) [--manifest FILE.json] [--checks auto|codegen,cargo,server,bridge,omfre,ubt] [--dry-run] [--ue-root PATH]'
 end
 
 function M.main(argv,deps)
