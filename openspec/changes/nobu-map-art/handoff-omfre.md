@@ -24,7 +24,7 @@
 
 ## 移植時要注意
 
-- 小物的 JSON 還沒做，因為 omfre 目前的讀取遇到未知種類會失敗。需要時告訴地圖這條線，或在生成器加一個輸出格式。
+- 小物的 JSON：`tools\lua\lua.exe scripts\gen_nobu_scenery.lua --format props-json`，預設寫到 `omfre/crates/om-content/data/nobu-props.json`，支援 `--check`。內容和 `OmNobuProps.inl` 相同，與 `nobu-scenery.json` 分開。
 - 小物大小的意義分兩種：石柱、香蒲、火盆、武器架是高度，其他是最寬的一邊。
 - 橋、船、烏龜在有水的地方浮在水面，水面比第 0 階低 98 單位。
 - 戰爭迷霧用伺服器的視野格，前端不自行推算。

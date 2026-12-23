@@ -59,4 +59,18 @@ test('every_kind_of_single_object_is_placed', function()
   for _, kind in pairs(scenery.PROPS) do assert(seen[kind[1]], kind[1] .. ' missing') end
   assert(n > 80)
 end)
+test('props_json_holds_the_same_objects_as_the_unreal_file', function()
+  local f = assert(io.open(os.getenv('OM_NOBU_PROPS_INL') or scenery.PROPS_OUT, 'rb')); local text = f:read('a'); f:close()
+  local items = {}
+  for kind, x, y, yaw, size in text:gmatch('{EProp::(%a+),(%-?%d+),(%-?%d+),(%d+),(%d+)}') do
+    items[#items + 1] = { kind, tonumber(x), tonumber(y), tonumber(yaw), tonumber(size) }
+  end
+  local data = require('_bootstrap').lib('json').decode(scenery.render_json(items, 'props-json'))
+  assert(data.map == 'nobu' and data.format_version == 1 and data.generated_by == 'scripts/gen_nobu_scenery.lua --format props-json')
+  assert(#items > 80 and #data.items == #items)
+  for n, i in ipairs(items) do
+    local d = data.items[n]
+    assert(d.kind == i[1] and d.x == i[2] and d.y == i[3] and d.yaw_deg == i[4] and d.size == i[5], 'item ' .. n)
+  end
+end)
 print(count .. ' passed')
