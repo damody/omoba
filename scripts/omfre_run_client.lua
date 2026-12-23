@@ -35,8 +35,12 @@ function M.mirror_source(snapshot,process)
     local text,to=path.read(path.join(b.root,file),true),path.join(snapshot,file)
     if not path.is_file(to) or path.read(to,true)~=text then path.write(to,text,true,true) end
   end
+  path.write(snapshot..'.omfre-commit',commit..'\n',true)
   return commit
 end
+
+-- 快照裡的 omfre 是哪個提交。
+function M.mirrored_commit(snapshot) return path.read(snapshot..'.omfre-commit'):match('%x+') end
 
 -- 從參數表取走 omfre 自己的參數，回傳其餘參數、執行檔的絕對路徑、是不是預設執行檔、建置目錄、多傳給 om-client 的參數。
 -- `--client-exe 檔案`；`--packaged-game 資料夾` 用發佈包裡的執行檔與資產；`--offscreen` 不開視窗；`--client-arg -om-…` 原樣傳給 om-client，可重複。

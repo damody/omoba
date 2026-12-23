@@ -100,10 +100,12 @@ function M.run(options)
   end
   local folder=path.mkdir_p(path.join(root,'Windows'))
 
+  local snapshot
   if not options.no_build then
     -- 剛從快照建好的；之後 live 又有人改，不算過期。
     local split=require('run_moba_split_local')
-    artifacts.sources_as_of=json.read(split.build_record_path(split.snapshot_root(b.root))).as_of
+    snapshot=split.snapshot_root(b.root)
+    artifacts.sources_as_of=json.read(split.build_record_path(snapshot)).as_of
   end
   local modules=require('script_dlls').modules()
   local built=artifacts.stage_base_content(b.root,root,nil,'release')
@@ -121,7 +123,7 @@ function M.run(options)
   local bytes=0
   for _,file in ipairs(files) do bytes=bytes+file.size end
   -- 現有產物不知道是從哪個提交建的，就不寫。
-  local head=not options.no_build and process.run('git',{'-C',path.join(b.root,'omfre'),'rev-parse','HEAD'},{cwd=b.root}).stdout:match('%x+') or nil
+  local head=snapshot and client.mirrored_commit(snapshot) or nil
   path.write(path.join(root,'package-report.json'),json.encode({schema='omfre.release.v1',platform='windows',content_hash=content,
     script_modules_hash=built.set_hash,assets_content_id=json.read((assets:gsub('%.omp$','.report.json'))).content_id,
     omfre_head=head,built=not options.no_build,bytes=bytes,files=files,missing=missing}),true)
