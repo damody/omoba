@@ -33,7 +33,8 @@ function M.commandlet(options)
   local args={snapshot.uproject}
   for _,v in ipairs(options.args) do args[#args+1]=v end
   for _,v in ipairs(M.FLAGS) do args[#args+1]=v end
-  if options.rhi then args[#args+1]='-AllowCommandletRendering';args[#args+1]='-d3d12'
+  -- 離屏擷取不會通知貼圖串流，貼圖會停在低解析度；照片一律用完整貼圖。
+  if options.rhi then args[#args+1]='-AllowCommandletRendering';args[#args+1]='-d3d12';args[#args+1]='-NoTextureStreaming'
   else args[#args+1]='-nullrhi' end
   args[#args+1]='-abslog='..options.log
   p.mkdir_p(p.parent(options.log))
