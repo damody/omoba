@@ -127,6 +127,33 @@ function M.arguments(ue)
   return out
 end
 
+-- 選角：流程與回覆檢查都是 moba_role_launch 的，只把它啟動的 UE 換成 om-client。執行檔同樣先複製再跑。
+-- 沒有視窗時沒有人能點，一定要指定自動點選的英雄。
+function M.interactive_select(launch,options,exe,extra,process,time,deps)
+  extra=extra or {}
+  for _,value in ipairs(extra) do
+    assert(value~='-om-offscreen' or options.selection_smoke_hero,'離屏選角要用 --selection-smoke-hero 指定英雄')
+  end
+  local artifacts=deps and deps.artifacts or require('run_artifacts')
+  local name,packaged=assert(exe:match('([^/\\]+)$')),M.is_packaged(exe)
+  local staged=packaged and exe or artifacts.stage_binaries(b.root,{{name=name,source=exe}}).files[name]
+  local snapshot,spawn=package.loaded['ue_run_snapshot'],process.spawn_owned
+  -- 不準備 UE 的執行副本；這兩個值只用來組出會被 M.arguments 丟掉的參數與工作目錄。
+  package.loaded['ue_run_snapshot']={prepare=function() return {uproject='om.uproject',project_dir=b.root} end}
+  process.spawn_owned=function(program,args,opts)
+    if program==staged then
+      args=M.arguments(args)
+      if not packaged then args[#args+1]='-om-root='..path.join(b.root,'omfre') end
+      table.move(extra,1,#extra,#args+1,args)
+      opts.cwd=b.root
+    end
+    return spawn(program,args,opts)
+  end
+  local ok,err=pcall(launch.interactive_select,options,staged,process,time)
+  package.loaded['ue_run_snapshot'],process.spawn_owned=snapshot,spawn
+  if not ok then error(err,0) end
+end
+
 -- 把準備好的計畫改成啟動 om-client，並重寫 launch-plan.json。
 -- 執行檔先複製再跑（E125），原始碼比它新或內容雜湊與後端不同就拒絕（E190、E125）。
 function M.apply(plan,exe,extra,deps)

@@ -38,4 +38,24 @@ do
   local spec=plan.clients[1].unreal
   assert(spec.exe==packaged and table.concat(spec.args,' ')=='-om-player=1')
 end
+-- 選角：只換掉前端那個程序，做完或失敗都要還原。
+do
+  local spawned
+  local process={spawn_owned=function(program,args,opts) spawned={program,table.concat(args,' '),opts.cwd} end}
+  local spawn=process.spawn_owned
+  local options={selection_smoke_hero='x'}
+  local artifacts={stage_binaries=function(_,files) return {files={[files[1].name]='copy.exe'}} end}
+  local function select(body,extra) return pcall(client.interactive_select,{interactive_select=body},options,'D:/x/om.exe',extra,process,nil,{artifacts=artifacts}) end
+  assert(select(function(_,editor,p)
+    local snapshot=require('ue_run_snapshot').prepare()
+    p.spawn_owned('server.exe',{'-game'},{cwd='keep'})
+    assert(spawned[2]=='-game' and spawned[3]=='keep','選角服務要原樣啟動')
+    p.spawn_owned(editor,{snapshot.uproject,'-game','-om-hero-selection','-ResX=1280','-ResY=720'},{cwd='ue'})
+  end,{'-om-offscreen'}))
+  assert(spawned[1]=='copy.exe' and spawned[2]:match('^%-om%-window=1280x720 %-om%-hero%-selection %-om%-root=.* %-om%-offscreen$'),spawned[2])
+  assert(process.spawn_owned==spawn and package.loaded['ue_run_snapshot']==nil)
+  assert(not select(function() error('取消') end) and process.spawn_owned==spawn)
+  options.selection_smoke_hero=nil
+  assert(not select(function() end,{'-om-offscreen'}),'離屏沒有人能點')
+end
 print('omfre_run_client_test ok')

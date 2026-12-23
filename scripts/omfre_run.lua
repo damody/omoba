@@ -13,6 +13,7 @@ if arg[1]=='--help' then
   print('  --client-exe 預設 omfre/target/release/om-client.exe；也可用環境變數 OMFRE_CLIENT_EXE、OMFRE_TARGET_DIR。')
   print('  --packaged-game 資料夾：用 omfre_release.lua 打出的發佈包當前端。')
   print('  --offscreen 不開視窗；--client-arg -om-… 原樣傳給 om-client，可重複。')
+  print('  --interactive-selection 先在 om-client 裡選英雄再開打；加 --selection-smoke-hero 英雄 會自動點選。')
   print('  --prepare-only 只產生設定與 launch-plan.json；--no-build 不建置，直接用現有的執行檔。')
   print('  專用後端請用 run_moba_role_ue.lua --server-only；後端與每位玩家分開啟動請用 omfre_run_split.lua。')
   return
@@ -30,7 +31,6 @@ for i=1,#args do
 end
 local options=launch.options(args)
 assert(not options.server_only,'專用後端沒有畫面，請用 run_moba_role_ue.lua --server-only')
-assert(not options.interactive_selection,'om-client 還沒有選角畫面，請用 --hero 指定英雄')
 assert(not options.managed_rounds and not options.managed_session_bootstrap,'連續多局還沒有 omfre 版')
 if not options.prepare_only then process.supervise_workflow(source,arg) end
 
@@ -44,6 +44,7 @@ if not options.output then
 end
 local output=path.absolute(options.output,b.root)
 assert(not path.exists(output),'輸出目錄已存在：'..output)
+assert(not options.interactive_selection or not path.exists(output..'-selection'),'選角輸出目錄已存在：'..output..'-selection')
 
 local function build()
   -- 後端與前端在同一次建置鎖裡編，兩邊的內容才會一致（E301）。
@@ -61,6 +62,7 @@ end
 local ok,err=xpcall(function()
   if not options.no_build and not options.prepare_only then build() end
   assert(path.is_file(exe),'找不到 om-client 執行檔：'..exe..'（用 --client-exe 指定）')
+  if options.interactive_selection then client.interactive_select(launch,options,exe,extra,process,time) end
   options.packaged_game=exe
   launch.packaged_game=function(value) return value end -- 原本只認 UE 打包出來的 OmGame.exe
   local plan=client.apply(launch.prepare(options,process),exe,extra)
