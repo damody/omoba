@@ -231,6 +231,8 @@ local function assets()
       if data.type=='CurveLinearColorAtlas' then for _,curve in ipairs(data.curves) do if curve~='' then wanted[#wanted+1]={'CurveLinearColor',curve} end end end
     end
   end
+  -- 舊的貼圖項目沒有縮圖與取樣設定：重出一次。
+  for _,k in ipairs(keys(entries)) do if entries[k].kind=='texture' and not entries[k].mip_gen then wanted[#wanted+1]={'Texture2D',k};entries[k].file='' end end
   local listed={}
   for _,row in ipairs(wanted) do
     local class,object=row[1],row[2]
@@ -238,7 +240,7 @@ local function assets()
       listed[object]=true
       local kind=KINDS[class]
       if not kind then missing[object]=missing[object] or {asset=object,reason='沒有匯出：類別 '..class}
-      elseif again or not entries[object] or not lfs.attributes(EXPORT..'/'..entries[object].file) then
+      elseif again or not entries[object] or entries[object].file=='' or not lfs.attributes(EXPORT..'/'..entries[object].file) then
         local folder=FOLDER[kind]
         local path=object:match('^[^%.]+'):gsub('^/Game/',''):gsub('^/','')
         -- 網格不分給多個編輯器：匯出器先寫進同一個暫存檔。
