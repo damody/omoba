@@ -25,7 +25,6 @@ use omoba_core::{
     },
     kcp::client::LockstepInbound,
     runtime::ReplicaEnvironment,
-    scripting::handshake::ScriptHandshake,
 };
 use prost::Message;
 use std::{collections::BTreeMap, sync::Arc};
@@ -100,7 +99,7 @@ pub async fn run(
     let mut session = SelectiveSession::connect(&config, &options.replica.scripts).await?;
     let mut ctx = RuntimeContext {
         config, replica: options.replica, recorder, presentation: None, evidence: None, presentation_sequence: 1,
-        resume_token: Vec::new(), shutdown, shutdown_rx, rejoins: 0,
+        resume_token: Vec::new(), shutdown, shutdown_rx, rejoins: 0, divergence: DivergenceGuard::new(session.start.tick_rate_hz),
     };
     // One match: a lost link reconnects to the same match (rejoin) instead of exiting.
     loop {
@@ -129,9 +128,12 @@ async fn stop_on_repeated_divergence(
     }
     let reason = crate::divergence::REASON_CLASS;
     log::error!(
-        "client-runtime stopping: this client computes other results than the server even after {} rebases \
-         (replica_tick={replica_tick}); both sides declare script version {}, so one of them was built from other script code",
+        "client-runtime stopping: this client computes other results than the server after {} rebases for that \
+         (limits: {} within {} s, {} in one match; replica_tick={replica_tick}); both sides declare script version {}, so one of them was built from other script code",
+        divergence.total(),
         crate::divergence::MAX_REBASES,
+        crate::divergence::WINDOW_SECONDS,
+        crate::divergence::MAX_TOTAL_REBASES,
         omoba_core::scripting::handshake::SCRIPT_BEHAVIOR_VERSION,
     );
     *presentation_sequence = presentation_sequence.saturating_add(1);
@@ -154,6 +156,8 @@ struct RuntimeContext {
     shutdown: ShutdownToken,
     shutdown_rx: tokio::sync::watch::Receiver<Option<ShutdownReason>>,
     rejoins: u32,
+    /// Counts over the whole match: a rejoin must not reset it.
+    divergence: DivergenceGuard,
 }
 
 /// How one server session ended.
@@ -228,7 +232,7 @@ async fn reconnect(ctx: &mut RuntimeContext) -> anyhow::Result<Option<SelectiveS
 /// run until the session stops or its link is lost.
 async fn run_session(ctx: &mut RuntimeContext, mut session: SelectiveSession) -> anyhow::Result<SessionEnd> {
     let RuntimeContext { config, replica: environment, recorder, presentation: hub, evidence: evidence_slot, presentation_sequence: sequence_slot,
-        resume_token, shutdown, shutdown_rx, .. } = ctx;
+        resume_token, shutdown, shutdown_rx, divergence, .. } = ctx;
     let config: &ClientRuntimeConfig = config;
     let shutdown: &ShutdownToken = shutdown;
     // The newest secret replaces the last one; it is never logged.
@@ -238,8 +242,8 @@ async fn run_session(ctx: &mut RuntimeContext, mut session: SelectiveSession) ->
     let (checkpoint_queue, checkpoint_writer) =
         spawn_checkpoint_writer(session.client.replica_checkpoint_reporter());
     let mut checkpoint_failure = checkpoint_writer.subscribe_failure();
-    let mut divergence = DivergenceGuard::new(
-        ScriptHandshake::is_content_version_wire(session.start.script_handshake), session.start.tick_rate_hz);
+    // A rejoin replaces the replica by the authority's state, like a rebase.
+    divergence.rebased(session.start.replica_start_tick);
     let bootstrap_hash = replica.current_team_hash();
     checkpoint_queue
         .enqueue(omoba_core::game_proto::ClientReplicaCheckpointReport {
@@ -457,7 +461,7 @@ async fn run_session(ctx: &mut RuntimeContext, mut session: SelectiveSession) ->
                     &mut replay_requested_from,
                     &mut replay_request_id,
                     &mut rebase_probe_sent,
-                    &mut divergence,
+                    divergence,
                     &shutdown,
                 ).await?;
             },
@@ -558,7 +562,7 @@ async fn run_session(ctx: &mut RuntimeContext, mut session: SelectiveSession) ->
                         &mut replay_requested_from,
                         &mut replay_request_id,
                         &mut rebase_probe_sent,
-                        &mut divergence,
+                        divergence,
                         &shutdown,
                     ).await?;
                 }
