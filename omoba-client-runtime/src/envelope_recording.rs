@@ -11,12 +11,13 @@
 //! ```
 //!
 //! 程序被中止時最後一則可能不完整；讀取端遇到不完整的尾端就當作檔案結束。
+//! 路徑裡的 `{player}` 會換成玩家編號：同機多個用戶端共用一個環境變數時各錄各的。
 //! 渲染端重新連線時會再收到一份 `RuntimeReady` 與目前狀態，也照錄。
 
 use std::{
     fs::File,
     io::{BufReader, BufWriter, Read, Write},
-    path::Path,
+    path::{Path, PathBuf},
     sync::Mutex,
     time::{Duration, Instant},
 };
@@ -36,6 +37,11 @@ pub struct EnvelopeRecorder {
 struct Sink {
     file: BufWriter<File>,
     flushed: Instant,
+}
+
+/// `{player}` → PLAYER_ID.
+pub fn recording_path(path: &Path, player_id: u32) -> PathBuf {
+    PathBuf::from(path.to_string_lossy().replace("{player}", &player_id.to_string()))
 }
 
 impl EnvelopeRecorder {
@@ -114,6 +120,12 @@ fn read_full(reader: &mut impl Read, buffer: &mut [u8]) -> std::io::Result<bool>
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_player_of_one_machine_gets_its_own_file() {
+        assert_eq!(recording_path(Path::new("a/duo-p{player}.omenv"), 2), Path::new("a/duo-p2.omenv"));
+        assert_eq!(recording_path(Path::new("a/solo.omenv"), 2), Path::new("a/solo.omenv"));
+    }
 
     #[test]
     fn recording_round_trips_and_tolerates_a_cut_tail() {

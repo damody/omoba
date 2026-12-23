@@ -1,8 +1,8 @@
 //! 加入對局時比對雙方 script 的規則（omfre 計畫第 9.1 節第一步「方案丙」）。
 //!
-//! - `FileHash`（預設）：整組 script DLL 的檔案 SHA-256 必須相同。只有同平台、動態載入、
+//! - `FileHash`（開發用選項）：整組 script DLL 的檔案 SHA-256 必須相同。只有同平台、動態載入、
 //!   同一次建置的二進位才會相等；重播檔與開發用熱替換也用這個雜湊。
-//! - `ContentVersion`：比對模組名清單（含順序）、內容目錄身分、[`SCRIPT_BEHAVIOR_VERSION`]。
+//! - `ContentVersion`（預設）：比對模組名清單（含順序）、內容目錄身分、[`SCRIPT_BEHAVIOR_VERSION`]。
 //!   與平台、編譯器輸出無關，靜態連結的用戶端（Android）也能加入。程式是否真的相同由對局中的
 //!   逐 tick 檢查點發現（client runtime 的 `divergence`）。
 //!
@@ -20,8 +20,8 @@ pub const SCRIPT_HANDSHAKE_ENV: &str = "OMB_SCRIPT_HANDSHAKE";
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum ScriptHandshake {
-    #[default]
     FileHash,
+    #[default]
     ContentVersion,
 }
 
@@ -156,9 +156,9 @@ mod tests {
     }
 
     #[test]
-    fn mode_defaults_to_the_file_hash_and_refuses_unknown_values() {
-        assert_eq!(ScriptHandshake::parse(None), Ok(ScriptHandshake::FileHash));
-        assert_eq!(ScriptHandshake::parse(Some(" ")), Ok(ScriptHandshake::FileHash));
+    fn mode_defaults_to_the_content_version_and_refuses_unknown_values() {
+        assert_eq!(ScriptHandshake::parse(None), Ok(ScriptHandshake::ContentVersion));
+        assert_eq!(ScriptHandshake::parse(Some(" ")), Ok(ScriptHandshake::ContentVersion));
         assert_eq!(ScriptHandshake::parse(Some("file-hash")), Ok(ScriptHandshake::FileHash));
         assert_eq!(ScriptHandshake::parse(Some("content-version")), Ok(ScriptHandshake::ContentVersion));
         assert!(ScriptHandshake::parse(Some("off")).is_err());

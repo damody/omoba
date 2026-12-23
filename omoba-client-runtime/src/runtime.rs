@@ -34,7 +34,7 @@ fn input_lookahead_ticks() -> u64 {
     u64::from(omoba_core::lockstep_timing::LOCKSTEP_INPUT_LOOKAHEAD_TICKS)
 }
 
-/// 環境變數：把送給渲染端的訊息錄到這個檔案（`envelope_recording`）。未設定就不錄。
+/// 環境變數：把送給渲染端的訊息錄到這個檔案（`envelope_recording`；`{player}` 換成玩家編號）。未設定就不錄。
 pub const RECORD_ENVELOPES_ENV: &str = "OMOBA_RECORD_ENVELOPES";
 
 /// Process-level inputs of [`run`] that are not part of one player's configuration.
@@ -77,7 +77,8 @@ pub async fn run(
     );
     let recorder = match &options.record_envelopes {
         Some(path) => {
-            let recorder = EnvelopeRecorder::create(path)
+            let path = crate::envelope_recording::recording_path(path, config.player_id);
+            let recorder = EnvelopeRecorder::create(&path)
                 .map_err(|error| anyhow::anyhow!("record envelopes to {}: {error}", path.display()))?;
             log::info!("recording renderer envelopes to {}", path.display());
             Some(Arc::new(recorder))
