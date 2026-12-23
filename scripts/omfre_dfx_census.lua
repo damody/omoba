@@ -209,9 +209,13 @@ local function parse(src)
     local parts = {}
     if accept("/") then parts[1] = "/" feature("name: absolute path") end
     parts[#parts + 1] = expect("id").v
-    while (T.k == "." or T.k == "/") and peek().k == "id" do
+    -- 絕對路徑的資料夾名稱可以用數字開頭（/Boss/001/…、/001_Alice/…），詞法會切成數字和名稱兩塊。
+    local absolute = parts[1] == "/"
+    while (T.k == "." or T.k == "/") and (peek().k == "id" or absolute and T.k == "/" and peek().k == "num") do
       parts[#parts + 1] = nxt().v
+      local digits = T.k == "num" and T
       parts[#parts + 1] = nxt().v
+      if digits and T.k == "id" and T.p == digits.p + #digits.v then parts[#parts + 1] = nxt().v end
     end
     return table.concat(parts)
   end
