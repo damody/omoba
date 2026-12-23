@@ -45,6 +45,32 @@ for _,m in ipairs(all.modules) do
   if not by_path[m.path] or m.name==m.path:match('([^/]+)$') then by_path[m.path]=m end
 end
 
+-- 第一份傾印沒有的（向量場、停用的舊模組），從 ALICE 專案匯出的引擎介面表補。
+local more=json.read(file('omoba_art/baseline/alice/modules/modules-engine.json'))
+for _,m in ipairs(more.modules) do
+  if not by_path[m.path] and m.kind~='function' then
+    for _,v in ipairs(m.versions) do
+      for _,i in ipairs(v.inputs) do
+        if i.default and i.default.kind=='dataInterface' then i.default={kind='expression'} end
+        if i.default and i.default.kind=='enum' and not i.enum then i.default={kind='none'} end
+      end
+    end
+    by_path[m.path]=m
+  end
+end
+-- 外掛的音效模組匯不出來；只播聲音，不影響粒子。輸入照語料裡出現過的列。
+local function input(name,type,static,enum)
+  return {name=name,type=type,enum=enum,staticSwitch=static or false,default={kind='none'}}
+end
+for name,inputs in pairs{
+  PlayPersistentFMODEvent={input('New FMOD Event Player','DI<AudioPlayer>'),input('Filter Audio Playback By Distance','bool',true)},
+  PlayFMODEvent={input('Play Audio Mode','enum',false,'PlayAudioMode'),input('FMOD Event Player','DI<AudioPlayer>'),input('Play Audio Trigger','bool'),
+    input('Audio Playback Enabled','bool')},
+} do
+  local at='/FMODStudioNiagara/'..name
+  by_path[at]={path=at,kind='module',exposedVersion='1.0',versions={{version='1.0',inputs=inputs}}}
+end
+
 local wanted,missing={},{}
 for line in path.read(file('omoba_art/baseline/alice/wanted-engine.tsv')):gmatch('[^\r\n]+') do
   local name=line:match('^[^\t]+\t([^\t@]+)')
@@ -53,6 +79,11 @@ for line in path.read(file('omoba_art/baseline/alice/wanted-engine.tsv')):gmatch
     if not m then for p,candidate in pairs(by_path) do if p:sub(-#name-1)=='/'..name then m=candidate end end end
     if m and not frozen[m.path] then wanted[m.path]=m elseif not m then missing[#missing+1]=name end
   end
+end
+
+-- 名單漏掉、語料有寫的（多半在停用的列）。
+for _,name in ipairs{'Spawn/Location/ConeLocation','Emitter/EmitterLifeCycle','Update/Camera/MaintainInCameraParticleScale','Spawn/Velocity/StaticMeshVelocity'} do
+  wanted['/Niagara/Modules/'..name]=assert(by_path['/Niagara/Modules/'..name],name)
 end
 
 local function default_of(row)
