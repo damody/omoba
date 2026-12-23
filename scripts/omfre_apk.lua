@@ -2,7 +2,7 @@
 --
 --   tools\lua\lua.exe scripts\omfre_apk.lua [game|demo] [選項]
 --
---   game  正式用戶端：om-game 的 cdylib（預設）
+--   game  正式用戶端：omfre/android/app（om-game、client runtime、全部 script 模組；預設）
 --   demo  om-vk 的最小 Vulkan 程式，只用來驗證打包流程
 --
 --   --package FILE    資產套件（預設 omfre/target/packages/omfre-android.omp）
@@ -27,10 +27,11 @@ local OMFRE=ROOT..'/omfre'
 local WORK=OMFRE..'/target/android'
 local API,ABI,TRIPLE,PAGE=28,'arm64-v8a','aarch64-linux-android',16384
 local ASSET='assets/omfre-android.omp'
+local MARKER='OM_CONTENT_CATALOG_DATA_HASH='
 local LIB='lib/'..ABI..'/libomfre.so'
 local TARGETS={
-  game={manifest='om-game',cargo={'-p','om-game','--lib'},file='libom_game.so'},
-  demo={manifest='om-vk',cargo={'-p','om-vk','--example','om_vk_android'},file='examples/libom_vk_android.so'},
+  game={name='omfre-android',cargo={'--manifest-path','android/app/Cargo.toml','--lib'},file='libomfre.so'},
+  demo={name='om-vk',cargo={'-p','om-vk','--example','om_vk_android'},file='examples/libom_vk_android.so'},
 }
 
 local options={target='game',code='1',version='0.1.0',assets=true}
@@ -89,10 +90,6 @@ end
 -- ---- 建置 ------------------------------------------------------------------------------------------------------------
 
 local function build_library(t,target)
-  local cargo=p.read(OMFRE..'/crates/'..target.manifest..'/Cargo.toml',true)
-  if not cargo:find('"cdylib"',1,true) then
-    error(target.manifest..' 還沒有 cdylib（要在 Cargo.toml 加 [lib] crate-type 含 "cdylib"，並用 om_platform::android_main! 提供入口）；先用 demo 驗證打包',0)
-  end
   local dir=(os.getenv('CARGO_TARGET_DIR') or OMFRE..'/target'):gsub('\\','/')
   local flag='--target='..TRIPLE..API
   local env={CARGO_TARGET_DIR=dir,
@@ -100,10 +97,12 @@ local function build_library(t,target)
     -- 16 KB 分頁的裝置要求區段以 16 KB 對齊。
     CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS=('-Clink-arg=%s -Clink-arg=-Wl,-z,max-page-size=%d'):format(flag,PAGE),
     CC_aarch64_linux_android=t.clang,CXX_aarch64_linux_android=t.clangxx,AR_aarch64_linux_android=t.ar,
-    CFLAGS_aarch64_linux_android=flag,CXXFLAGS_aarch64_linux_android=flag}
+    CFLAGS_aarch64_linux_android=flag,CXXFLAGS_aarch64_linux_android=flag,
+    -- 除錯版才會先找外部資料夾的套件；和 manifest 的 --debug-mode 一起決定。
+    OMFRE_ANDROID_DEBUGGABLE='1'}
   local args={'build','--release','--target',TRIPLE}
   for _,v in ipairs(target.cargo) do args[#args+1]=v end
-  run('編譯 '..target.manifest,'cargo',args,{cwd=OMFRE,env=env})
+  run('編譯 '..target.name,'cargo',args,{cwd=OMFRE,env=env})
   local file=dir..'/'..TRIPLE..'/release/'..target.file
   assert(p.is_file(file),'沒有產生 '..file)
   return file
@@ -200,6 +199,7 @@ local function check(t,apk)
     local so=WORK..'/check.so'
     local i,o=assert(io.open(apk,'rb')),assert(io.open(so,'wb'));i:seek('set',lib.start);o:write(i:read(lib.size));i:close();o:close()
     local head=run('讀函式庫',t.readelf,{'-l','-d','--dyn-syms','-W',so})
+    local marked;if options.target=='game' and not options.check then marked=p.read(so,true):find(MARKER,1,true)~=nil end
     os.remove(so)
     expect(head:find('ANativeActivity_onCreate',1,true),'函式庫有 ANativeActivity_onCreate 入口')
     local aligned,segments=true,0
@@ -208,6 +208,7 @@ local function check(t,apk)
     local system,other={['libc.so']=1,['libm.so']=1,['libdl.so']=1,['liblog.so']=1,['libandroid.so']=1,['libvulkan.so']=1,['libaaudio.so']=1,['libOpenSLES.so']=1,['libnativewindow.so']=1},{}
     for name in head:gmatch('Shared library: %[([^%]]+)%]') do if not system[name] then other[#other+1]=name end end
     expect(#other==0,'只相依系統函式庫'..(#other>0 and '，多了 '..table.concat(other,'、') or ''))
+    if marked~=nil then expect(marked,'函式庫有內容雜湊標記') end
     say(('函式庫 %.1f MB'):format(lib.size/1e6))
   end
   if asset or options.assets then

@@ -5,8 +5,10 @@
 --   export  scripts/omfre_export.lua 的 facts、assets、manifest、check（要開 UE 編輯器，會排 live_match 鎖）
 --   pack    scripts/omfre_pack.lua，每個平台一個套件
 --   check   套件雜湊、全部載入一次、內容目錄引用的資產都在套件裡
---   run     用套件啟動執行檔（Windows）
---   all     依序全部（預設）；兩平台都做（預設），執行只做 Windows
+--   run     windows：編譯 om-game（產出 om-client），離屏重播一段錄檔並出圖，確認套件真的畫得出一局；
+--           不需要伺服器，不拿機器鎖。`--live` 改成跑一場實機局（omfre_run.lua，會排 live_match 鎖）
+--           android：建出 APK 並檢查內容（omfre_apk.lua）；沒有手機可執行
+--   all     依序全部（預設）；兩平台都做（預設）
 --
 -- 選項：
 --   --build           先編譯 om-pack
@@ -14,16 +16,19 @@
 --   --dry-run         只印出要跑什麼與原因
 --   --adopt           把現有的匯出結果當成最新，不重跑匯出（手動跑過 omfre_export.lua 之後用）
 --   --out DIR         套件資料夾（預設 omfre/target/packages）
---   --exe FILE        run 要啟動的程式（預設 <CARGO_TARGET_DIR 或 omfre/target>/release/om-client）
+--   --exe FILE        不編譯，用指定的 om-client
+--   --replay FILE     重播的錄檔（預設 OMFRE_REPLAY 或 omfre/target/W0/rec/solo-summon.omrec）
+--   --shots A,B       出圖的 tick（預設 2000,4000）；圖放在 omfre/target/pipeline/shots
+--   --live            執行段跑實機局；`--` 之後是 omfre_run.lua 的參數
 --   --max、--threads  轉給 omfre_pack.lua
--- `--` 之後的參數原樣交給執行檔，`{package}` 換成套件路徑；沒給就是 `--package <套件>`。
+-- `--` 之後的參數原樣交給執行檔（或 `--live` 的 omfre_run.lua）。
 --
 -- 增量：每段記下輸入檔的大小與修改時間（omfre/target/pipeline/），全部相同就跳過。成功才記。
 local source=debug.getinfo(1,'S').source:sub(2)
 package.path=assert(source:match('^(.*)[/\\]'))..'/?.lua;'..package.path
 local c=require('omfre_export_common')
 local lfs=require('lfs')
-local p,platform=c.bootstrap.lib('path'),c.bootstrap.lib('platform')
+local p,platform,process=c.bootstrap.lib('path'),c.bootstrap.lib('platform'),c.bootstrap.lib('process')
 local ROOT=c.root
 local EXPORT=ROOT..'/omfre/target/export'
 
@@ -37,8 +42,9 @@ do
     if STAGES[v] then stages[v]=true
     elseif v=='all' then for name in pairs(STAGES) do stages[name]=true end;options.all=true
     elseif v=='windows' or v=='android' then platforms[#platforms+1]=v
-    elseif v=='--build' or v=='--force' or v=='--dry-run' or v=='--adopt' then options[v:sub(3)]=true
-    elseif v=='--out' or v=='--exe' then options[v:sub(3)]=p.absolute(value(v)):gsub('\\','/')
+    elseif v=='--build' or v=='--force' or v=='--dry-run' or v=='--adopt' or v=='--live' then options[v:sub(3)]=true
+    elseif v=='--shots' then options.shots=value(v)
+    elseif v=='--out' or v=='--exe' or v=='--replay' then options[v:sub(3)]=p.absolute(value(v)):gsub('\\','/')
     elseif v=='--max' or v=='--threads' then
       local n=value(v);passed[#passed+1]=v;passed[#passed+1]=n
       if v=='--max' then limits=limits..' '..n end -- 執行緒數不影響輸出
@@ -176,7 +182,7 @@ local function pack(name)
   local state={['貼圖上限']=limits}
   -- om-pack 直接讀的來源；.uasset 只經由匯出結果進來。
   local function plain(file) return not file:find('%.uasset$') and not file:find('%.umap$') end
-  for _,dir in ipairs{'omfue/Content/Omoba','omfue/DFX','omfue/DShader','omfue/SourceArt','omfre/target/export','omfre/crates/om-assets/profiles','omfre/target/tools/noto-cjk'} do tree(state,ROOT..'/'..dir,plain) end
+  for _,dir in ipairs{'omfue/Content/Omoba','omfue/DFX','omfue/DShader','omfue/SourceArt','omfre/target/export','omfre/crates/om-assets/profiles','omfre/target/tools/noto-cjk','omfre/crates/om-world/materials'} do tree(state,ROOT..'/'..dir,plain) end
   add(state,RELEASE..'om-pack'..EXE)
   add(state,ROOT..'/scripts/omfre_pack.lua')
   return stage('pack-'..name..'-'..(OUT:gsub('[^%w]+','_')),'打包 '..name,state,package_file(name),function()
@@ -194,24 +200,44 @@ local function check(name)
 end
 
 local function run(name)
-  if name=='android' then
-    -- 沒有手機可執行：做到建出 APK 並檢查內容。
-    if not p.read(ROOT..'/omfre/crates/om-game/Cargo.toml',true):find('"cdylib"',1,true) then
-      say('執行 android：om-game 還沒有 Android 入口，不建 APK；要驗證打包流程用 scripts/omfre_apk.lua demo')
-      return options.all or #platforms>1
-    end
-    return lua('omfre_apk.lua',{'game','--package',package_file(name)})
-  end
-  local exe=options.exe or RELEASE..'om-client'..EXE
-  if not p.is_file(exe) then
-    say('執行：找不到 '..exe..(options.exe and '' or '，用戶端執行檔還沒做好；可以用 --exe 指定別的程式'))
-    -- 全流程時只是還沒有這一段；明確要求執行就算失敗。
-    return options.all and not options.exe
-  end
+  -- 沒有手機可執行：做到建出 APK 並檢查內容。
+  if name=='android' then return lua('omfre_apk.lua',{'game','--package',package_file(name)}) end
+  if OUT~=ROOT..'/omfre/target/packages' then say('執行 windows：om-client 固定讀 omfre/target/packages，不能配 --out');return false end
   assert(p.is_file(package_file(name)) or options['dry-run'],'沒有套件：'..package_file(name))
-  local args={}
-  for i,v in ipairs(run_args or {'--package','{package}'}) do args[i]=v:gsub('{package}',function() return package_file(name) end) end
-  return call(exe,args)
+  local exe=options.exe or RELEASE..'om-client'..EXE
+  if not options.exe then
+    say('編譯 om-game')
+    if not options['dry-run'] then
+      local r=process.run('cargo',{'build','--release','--manifest-path',ROOT..'/omfre/Cargo.toml','-p','om-game'},{check=false})
+      if r.exit_code~=0 then say('編譯失敗\n'..r.stderr);return false end
+    end
+  end
+  if options.live then
+    local args={'--client-exe',exe}
+    return lua('omfre_run.lua',table.move(run_args or {},1,#(run_args or {}),#args+1,args))
+  end
+  local recording=options.replay or os.getenv('OMFRE_REPLAY') or ROOT..'/omfre/target/W0/rec/solo-summon.omrec'
+  if not p.is_file(recording) then
+    say('執行 windows：沒有錄檔 '..recording..'；用 --replay 指定，或用 --live 跑實機局（錄法見 omfre/crates/om-presentation/README.md）')
+    return false
+  end
+  local folder=ROOT..'/omfre/target/pipeline/shots'
+  p.mkdir_p(folder)
+  local shots,files=options.shots or '2000,4000',{}
+  for tick in shots:gmatch('%d+') do files[#files+1]=folder..'/tick-'..tick..'.png';if not options['dry-run'] then os.remove(files[#files]) end end
+  local log=folder..'/om-client.log'
+  local args={'-om-replay='..recording,'-om-replay-shots='..shots,'-om-replay-center','-om-shot-dir='..folder,'-om-log='..log}
+  if not call(exe,table.move(run_args or {},1,#(run_args or {}),#args+1,args)) then return false end
+  if options['dry-run'] then return true end
+  for _,file in ipairs(files) do if not p.is_file(file) then say('沒有產生 '..file);return false end end
+  -- 找不到資產時執行檔會用替代品繼續跑，只留警告；這裡把它們列出來。
+  local warned={}
+  for line in p.read(log):gmatch('[^\n]+') do
+    local text=line:match('LogOmfre: Warning: (.*)') or line:match('LogOmfre: Error: (.*)')
+    if text and not warned[text] then warned[text]=true;say('執行時的警告：'..text) end
+  end
+  say(('執行 windows：畫出 %d 張，在 %s'):format(#files,folder))
+  return true
 end
 
 local function main()
