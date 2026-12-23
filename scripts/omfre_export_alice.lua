@@ -6,6 +6,7 @@
 --
 --   tools\lua\lua.exe scripts\omfre_export_alice.lua blueprints       Component 渲染器生成的專案藍圖做什麼
 --   tools\lua\lua.exe scripts\omfre_export_alice.lua assets [--again]   W5 線要的貼圖、網格、曲線
+--   tools\lua\lua.exe scripts\omfre_export_alice.lua effects [--only 字串] [--limit N]   1,512 個特效的統計、軌跡、照片
 --
 -- ALICE 專案只讀：Content 用目錄連結掛進 omfre/target/alice-export/shell，外掛不存檔。不開對局，所以不拿 live_match。
 -- 輸出在 omfre/target/baseline/alice/modules/（ALICE 與 Epic 的內容，不進版控）。
@@ -37,12 +38,16 @@ local function copy(from,to) p.mkdir_p(p.parent(to));local f=assert(io.open(to,'
 local function keys(t) local out={};for k in pairs(t) do out[#out+1]=k end;table.sort(out);return out end
 
 local PROJECT=[[{ "FileVersion": 3, "EngineAssociation": "", "Category": "", "Description": "", "DisableEnginePluginsByDefault": true,
-  "Plugins": [ { "Name": "Niagara", "Enabled": true }, { "Name": "ChaosNiagara", "Enabled": true }, { "Name": "GameplayCameras", "Enabled": true }, { "Name": "EngineCameras", "Enabled": true }, { "Name": "OmFreGraph", "Enabled": true } ] }
+  "Plugins": [ { "Name": "Niagara", "Enabled": true }, { "Name": "ChaosNiagara", "Enabled": true }, { "Name": "GameplayCameras", "Enabled": true }, { "Name": "EngineCameras", "Enabled": true }, { "Name": "OmFreGraph", "Enabled": true }%s ] }
 ]]
 
 local function build()
   local host,shell=WORK..'/build',WORK..'/shell'
-  c.write(host..'/GraphHost.uproject',PROJECT);c.write(shell..'/GraphHost.uproject',PROJECT)
+  c.write(host..'/GraphHost.uproject',PROJECT:format(''))
+  c.write(shell..'/GraphHost.uproject',PROJECT:format(', { "Name": "DreamShader", "Enabled": true }, { "Name": "SideFX_Labs", "Enabled": true }'))
+  -- 外掛裡刪掉的檔不留在建置複本。
+  local source=host..'/Plugins/OmFreGraph/Source/OmFreGraph'
+  if lfs.attributes(source) then for name in lfs.dir(source) do if name:find('%.') and #name>2 and not lfs.attributes(PLUGIN..'/Source/OmFreGraph/'..name) then os.remove(source..'/'..name) end end end
   walk(PLUGIN,function(file) c.write(host..'/Plugins/OmFreGraph/'..file,c.read(PLUGIN..'/'..file)) end)
   local done=process.run(p.join(UE,'Engine/Build/BatchFiles/Build.bat'),{'UnrealEditor','Win64','Development','-Project='..host..'/GraphHost.uproject',
     '-Module=OmFreGraph','-NoEngineChanges','-WaitMutex','-NoHotReload','-MaxParallelActions=4'},{cwd=host,check=false})
@@ -55,7 +60,27 @@ local function build()
   -- 只編一個模組時 UBT 不寫這份清單；編輯器要靠它確認 DLL 和引擎是同一次建置。
   local id=assert(c.read(UE..'/Engine/Binaries/Win64/UnrealEditor.modules'):match('"BuildId": "([^"]+)"'))
   c.write(shell..binaries..'UnrealEditor.modules',('{"BuildId": "%s", "Modules": {"OmFreGraph": "UnrealEditor-OmFreGraph.dll"}}\n'):format(id))
-  walk(LITE..'/Config',function(file) c.write(shell..'/Config/'..file,c.read(LITE..'/Config/'..file)) end)
+  -- 材質文字用 omfue 現行版的 DreamShader（和引擎同一次建置）。空殼裡沒有 DShader 資料夾，它不會產生任何資產。
+  for _,part in ipairs{'Binaries/Win64','Config','Content','Resources','Shaders'} do
+    local from,to=c.path('omfue/Plugins/DreamShader/'..part),shell..'/Plugins/DreamShader/'..part..'/'
+    walk(from,function(file) if not file:find('%.pdb$') then copy(from..'/'..file,to..file) end end)
+  end
+  copy(c.path('omfue/Plugins/DreamShader/DreamShader.uplugin'),shell..'/Plugins/DreamShader/DreamShader.uplugin')
+  copy(LITE..'/Plugins/SideFX_Labs/SideFX_Labs.uplugin',shell..'/Plugins/SideFX_Labs/SideFX_Labs.uplugin')
+  local labs=p.join(shell,'Plugins/SideFX_Labs/Content')
+  if not lfs.attributes(labs) then b.lib('host').call('junction_create',{link=labs,target=p.join(LITE,'Plugins/SideFX_Labs/Content')}) end
+  -- 曝光照 omfue：固定，不隨畫面自動調整，照片才能和 omoba 的基準、omfre 的畫面比。
+  walk(LITE..'/Config',function(file)
+    local text=c.read(LITE..'/Config/'..file)
+    if file=='DefaultEngine.ini' then
+      local count
+      text,count=text:gsub('%[/Script/Engine%.RendererSettings%]\r?\n','%0r.DefaultFeature.AutoExposure=False\nr.DefaultFeature.AutoExposure.Method=0\nr.DefaultFeature.AutoExposure.Bias=1.0\n'
+        ..'r.DefaultFeature.AutoExposure.ExtendDefaultLuminanceRange=True\nr.DefaultFeature.LocalExposure.HighlightContrastScale=0.8\nr.DefaultFeature.LocalExposure.ShadowContrastScale=0.8\n'
+        ..'r.DefaultFeature.MotionBlur=False\nr.DefaultFeature.LensFlare=False\nr.DefaultFeature.LightUnits=1\n',1)
+      assert(count==1,'找不到渲染設定')
+    end
+    c.write(shell..'/Config/'..file,text)
+  end)
   if not lfs.attributes(shell..'/Content') then b.lib('host').call('junction_create',{link=p.join(shell,'Content'),target=p.join(LITE,'Content')}) end
   print('外掛與空殼專案：'..shell)
 end
@@ -107,15 +132,19 @@ local function editors(jobs)
   for _,job in ipairs(jobs) do
     local name=job[1]
     local log=WORK..'/graph-'..name..'.log'
-    local _,editor=process.spawn_owned(UE..'/Engine/Binaries/Win64/UnrealEditor-Cmd.exe',{WORK..'/shell/GraphHost.uproject','-run=OmFreGraph',
-      '-List='..WORK..'/list-'..name..'.txt','-Out='..(job[3] or WORK..'/graph-'..name),job[2] or '-Graphs','-unattended','-nop4','-nosplash','-nopause','-NoSound',job.gpu and '-AllowCommandletRendering' or '-nullrhi','-abslog='..log},
+    local arguments={WORK..'/shell/GraphHost.uproject','-run=OmFreGraph',
+      '-List='..WORK..'/list-'..name..'.txt','-Out='..(job[3] or WORK..'/graph-'..name),'-unattended','-nop4','-nosplash','-nopause','-NoSound','-abslog='..log}
+    -- 離屏擷取不會通知貼圖串流，貼圖會停在低解析度。
+    for _,v in ipairs(job.gpu and {'-AllowCommandletRendering','-d3d12','-NoTextureStreaming'} or {'-nullrhi'}) do arguments[#arguments+1]=v end
+    for _,v in ipairs(type(job[2])=='table' and job[2] or {job[2] or '-Graphs'}) do arguments[#arguments+1]=v end
+    local _,editor=process.spawn_owned(UE..'/Engine/Binaries/Win64/UnrealEditor-Cmd.exe',arguments,
       {cwd=WORK..'/shell',stdout=log..'.stdout',stderr=log..'.stderr'})
     if lock then lock:attach(editor,'unreal-export') end
-    running[#running+1]={name,editor,log}
+    running[#running+1]={name,editor,log,job.timeout}
   end
   local bad=0
   for _,row in ipairs(running) do
-    if not process.wait_owned(row[2],600000) then process.stop_owned(row[2]) end
+    if not process.wait_owned(row[2],(row[4] or 600)*1000) then process.stop_owned(row[2]) end
     local line=(c.read(row[3]):match('OM_FRE_GRAPH done[^\r\n]*')) or '沒有跑完，見 '..row[3]
     print(row[1]..'：'..line)
     if not line:find('failed 0',1,true) then bad=1 end
@@ -128,17 +157,19 @@ local function graphs() lists();return editors{{'custom'},{'engine'}} end
 -- 格式見 omfre/docs/spec/corpus-package.md 第 2 節。已在 manifest.json 裡、檔案也在的跳過；加 --again 全部重做。
 local EXPORT=c.path('omoba_art/alice/export')
 local KINDS={Texture2D='texture',StaticMesh='model',SkeletalMesh='model',CurveLinearColor='data',CurveFloat='data',CurveVector='data',CurveLinearColorAtlas='data',
-  MaterialParameterCollection='data',VectorFieldStatic='data',['?']='data'}
-local FOLDER={texture={'tex','.png'},model={'model','.fbx'},data={'data','.json'}}
--- 編輯器 1：靜態網格與資料；2、3：貼圖；4：骨架網格（引擎的匯出程式一定要有顯示卡）。
+  MaterialParameterCollection='data',VectorFieldStatic='data',['?']='data',
+  Material='material',MaterialFunction='material',MaterialInstanceConstant='material',MaterialInterface='material'}
+local FOLDER={texture={'tex','.png'},model={'model','.fbx'},data={'data','.json'},material={'shader','.dss'}}
+-- 編輯器 1：靜態網格與資料；2、3：貼圖與材質；4：骨架網格（引擎的匯出程式一定要有顯示卡）。
 local SKELETAL=4
 
-local function hashes(files)
+local function hash_once(files)
   local running={}
   for n=1,8 do
     local mine={};for i=n,#files,8 do mine[#mine+1]=files[i] end
     if #mine>0 then
       local list=WORK..'/hash-'..n
+      os.remove(list..'.out')
       c.write(list,table.concat(mine,'\n')..'\n')
       local _,handle=process.spawn_owned(platform.lua_executable,{c.root..'/scripts/omfre_export.lua','hash',list,list..'.out'},{cwd=c.root,stdout=list..'.log',stderr=list..'.err'})
       running[#running+1]={handle,list}
@@ -147,9 +178,21 @@ local function hashes(files)
   local out={}
   for _,row in ipairs(running) do
     assert(process.wait_owned(row[1],600000),'雜湊逾時')
-    for line in c.read(row[2]..'.out'):gmatch('[^\n]+') do local file,sum=line:match('^(.*)\t(%x+)$');out[file]=sum end
+    for line in (lfs.attributes(row[2]..'.out') and c.read(row[2]..'.out') or ''):gmatch('[^\n]+') do local file,sum=line:match('^(.*)\t(%x+)$');out[file]=sum end
   end
   return out
+end
+
+-- 同時開的工作偶爾會搶到同一個暫存資料夾而失敗，缺的再算。
+local function hashes(files)
+  local sums={}
+  for _=1,4 do
+    local left={}
+    for _,file in ipairs(files) do if not sums[file] then left[#left+1]=file end end
+    if #left==0 then break end
+    for file,sum in pairs(hash_once(left)) do sums[file]=sum end
+  end
+  return sums
 end
 
 local function assets()
@@ -174,9 +217,9 @@ local function assets()
         local folder=FOLDER[kind]
         local path=object:match('^[^%.]+'):gsub('^/Game/',''):gsub('^/','')
         -- 網格不分給多個編輯器：匯出器先寫進同一個暫存檔。
-        local slot=class=='SkeletalMesh' and SKELETAL or kind=='texture' and n%2+2 or 1
+        local slot=class=='SkeletalMesh' and SKELETAL or (kind=='texture' or kind=='material') and n%2+2 or 1
         n=n+1
-        table.insert(jobs[slot],table.concat({kind,object,folder[1]..'/'..path..folder[2]},'\t'))
+        table.insert(jobs[slot],table.concat({kind,object,folder[1]..'/'..path..(class=='MaterialInstanceConstant' and '.dsi' or folder[2])},'\t'))
       else skipped=skipped+1 end
     end
   end
@@ -224,6 +267,75 @@ local function assets()
   print(('manifest：%d 個檔、沒有匯出 %d 個'):format(#out.entries,#out.missing))
   for _,k in ipairs(keys(reasons)) do print(('  %d  %s'):format(reasons[k],k)) end
   return bad
+end
+
+-- 每個特效在 UE 裡實際的樣子：統計、軌跡、照片。引擎要有顯示卡才肯啟動特效，所以每批拿一次機器鎖。
+-- 做法與 omoba 919 個的基準相同（omfre/docs/spec/ue-dump-requirements.md 第 3、4 節），差別見 ALICE-export.md。
+-- 可以隨時中斷再接著跑：有輸出的跳過，跑到一半崩潰的那個記在 failed.tsv。
+local BASELINE=c.path('omfre/target/baseline/alice/effects')
+local PARALLEL,EACH=6,30
+local function effects()
+  local only,limit=nil,math.huge
+  for i=2,#arg do
+    if arg[i]=='--only' then only=arg[i+1] elseif arg[i]=='--limit' then limit=assert(tonumber(arg[i+1])) end
+  end
+  local function exists(name) return lfs.attributes(BASELINE..'/images/'..name..'.json') end
+  local ledger=BASELINE..'/failed.tsv'
+  local again={} -- 偶爾第一次啟動不了：再試一次才算失敗
+  local failed={}
+  if lfs.attributes(ledger) then for line in c.read(ledger):gmatch('[^\n]+') do local name,why=line:match('^(.-)\t(.*)$');failed[name]=why end end
+  local all={}
+  walk(CORPUS,function(file)
+    if not file:find('%.dfs$') then return end
+    local text=c.read(CORPUS..'/'..file)
+    local name=assert(text:match('\nSystem%(Name%s*=%s*"([^"]+)"') or text:match('^System%(Name%s*=%s*"([^"]+)"'),'沒有 System：'..file)
+    all[#all+1]={name,(text:find('Engine%.Owner%.Velocity') or text:find('Engine%.Owner%.Position') or text:find('SpawnPerUnit@',1,true)) and 'AC' or 'A'}
+  end)
+  table.sort(all,function(a,b) return a[1]<b[1] end)
+  ::round::
+  local todo={}
+  for _,row in ipairs(all) do
+    if #todo<limit and not exists(row[1]) and not failed[row[1]] and (not only or row[1]:find(only,1,true)) then todo[#todo+1]=row end
+  end
+  print(('語料 %d 個，要跑 %d 個'):format(#all,#todo))
+  local size=PARALLEL*EACH
+  for from=1,#todo,size do
+    local jobs={}
+    for n=1,PARALLEL do
+      local rows={}
+      for i=from+n-1,math.min(from+size-1,#todo),PARALLEL do
+        rows[#rows+1]='/Game/'..todo[i][1]..'.'..todo[i][1]:match('[^/]+$')..'\t'..todo[i][2]
+      end
+      if #rows>0 then
+        local name='effects'..n
+        c.write(WORK..'/list-'..name..'.txt',table.concat(rows,'\n')..'\n')
+        jobs[#jobs+1]={name,{'-Stats','-Pictures'},BASELINE,gpu=true,timeout=1700}
+      end
+    end
+    editors(jobs)
+    for _,job in ipairs(jobs) do
+      local log=c.read(WORK..'/graph-'..job[1]..'.log')
+      local ended=log:find('OM_FRE_GRAPH done',1,true)
+      local last
+      for path in log:gmatch('OM_FRE_EXPORT begin (%S+)') do last=path:match('^/Game/(.-)%.') end
+      for why,row in log:gmatch('Error: OM_FRE_EXPORT ([%a ]-) (/Game/[^%s]+)') do
+        local name=row:match('^/Game/(.-)%.')
+        if (why=='no instance' or why=='not ready') and not again[name] then again[name]=1 else failed[name]=why end
+      end
+      if not ended and last and not exists(last) then
+        if not again[last] then again[last]=1 else failed[last]='編輯器中斷：'..(log:match('Assertion failed: ([^\r\n]*)') or log:match('Fatal error: ([^\r\n]*)') or log:match('Unhandled Exception: ([^\r\n]*)') or '沒有錯誤訊息'):sub(1,160) end
+      end
+    end
+    local lines={};for _,k in ipairs(keys(failed)) do lines[#lines+1]=k..'\t'..failed[k] end
+    c.write(ledger,table.concat(lines,'\n')..(#lines>0 and '\n' or ''))
+    print(('  %d / %d'):format(math.min(from+size-1,#todo),#todo))
+  end
+  -- 崩潰的編輯器後面沒輪到的，和要再試的，接著跑。
+  if limit==math.huge and #todo>0 then goto round end
+  local have,bad=0,0
+  for _,row in ipairs(all) do if exists(row[1]) then have=have+1 elseif failed[row[1]] then bad=bad+1 end end
+  print(('有輸出 %d、失敗 %d、還沒跑 %d'):format(have,bad,#all-have-bad))
+  return have==#all and 0 or 1
 end
 
 -- 語料裡 Component 渲染器生成的專案藍圖：元件、和預設不同的屬性、時間軸曲線、事件圖。
@@ -377,5 +489,6 @@ local function modules()
   return 0
 end
 
-local commands={build=build,graphs=graphs,modules=modules,blueprints=blueprints,assets=assets}
-os.exit((assert(commands[arg[1]],'用法見檔頭：build、graphs、modules、blueprints、assets')() or 0)==0 and 0 or 1)
+local commands={build=build,graphs=graphs,modules=modules,blueprints=blueprints,assets=assets,
+  effects=effects}
+os.exit((assert(commands[arg[1]],'用法見檔頭：build、graphs、modules、blueprints、assets、effects')() or 0)==0 and 0 or 1)
