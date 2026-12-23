@@ -22,14 +22,14 @@ local function wait_for_pause(limit)
   end
 end
 
--- 跑一次 commandlet。options: label、args、log、wait（等鎖秒數）、timeout（執行上限秒數，預設 600）、rhi（true 才開 GPU）、env、binaries（影子專案目錄）。
+-- 跑一次 commandlet。options: project（{uproject,project_dir}，不用 omfue 執行副本時）、label、args、log、wait（等鎖秒數）、timeout（執行上限秒數，預設 600）、rhi（true 才開 GPU）、env、binaries（影子專案目錄）。
 -- 回傳 exit code；呼叫端自行檢查輸出檔。
 function M.commandlet(options)
   local wait=options.wait or 7200
   wait_for_pause(wait)
   local lock <close> = require('machine_lock').acquire(b.root,'live_match',
     {run=p.join(b.root,M.OUT),label='omfre W1 '..options.label,wait_seconds=wait,grace_seconds=options.grace or 1800})
-  local snapshot=require('ue_run_snapshot').prepare(b.root,nil,{binaries=options.binaries})
+  local snapshot=options.project or require('ue_run_snapshot').prepare(b.root,nil,{binaries=options.binaries})
   local args={snapshot.uproject}
   for _,v in ipairs(options.args) do args[#args+1]=v end
   for _,v in ipairs(M.FLAGS) do args[#args+1]=v end
