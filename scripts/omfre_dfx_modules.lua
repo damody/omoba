@@ -3,7 +3,7 @@
 --   tools\lua\lua.exe scripts\omfre_dfx_modules.lua
 --
 -- 來源是 UE 傾印的 omoba_art/baseline/ue/module-interface/modules-all.json，名單是 omoba_art/baseline/alice/wanted-engine.tsv。
--- 只留輸入的名稱、型別、預設、顯示條件（型別檢查要用的），輸出 omfre/crates/dfx-lang/schema/modules-extra.json。
+-- 只留輸入的名稱、型別、預設、顯示條件（型別檢查要用的）與粒子屬性的預設值，輸出 omfre/crates/dfx-lang/schema/modules-extra.json。
 -- omoba 用到的那 25 個在 omfre/docs/spec/frozen/modules.json，不重複。
 local source=debug.getinfo(1,'S').source:sub(2)
 package.path=assert(source:match('^(.*)[/\\]'))..'/?.lua;'..package.path
@@ -137,6 +137,24 @@ lines[#lines+1]=table.concat(list,',\n')
 lines[#lines+1]='],\n"modules": ['
 list={}
 for _,m in ipairs(modules) do list[#list+1]=json.encode(m) end
+lines[#lines+1]=table.concat(list,',\n')
+-- 粒子屬性的預設值：同一個屬性以發射器裡第一個用到的模組為準。omoba 用到的那 25 個也要。
+lines[#lines+1]='],\n"attributes": ['
+list={}
+for _,m in ipairs(more.modules) do
+  if wanted[m.path] or frozen[m.path] then
+    for _,v in ipairs(m.versions) do
+      local values={}
+      for _,x in ipairs(v.variables~=json.null and v.variables or {}) do
+        if x.name:match('^Particles%.') and not x.name:match('%.Module%.') and x.default.kind=='literal' then
+          values[#values+1]={name=x.name,default=x.default}
+        end
+      end
+      if #values>0 then list[#list+1]=json.encode({path=m.path,version=v.version,variables=values}) end
+    end
+  end
+end
+table.sort(list)
 lines[#lines+1]=table.concat(list,',\n')
 lines[#lines+1]=']\n}\n'
 local target=file('omfre/crates/dfx-lang/schema/modules-extra.json')
