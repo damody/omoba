@@ -8,6 +8,7 @@
 --   tools\lua\lua.exe scripts\omfre_export_alice.lua assets [--again]   W5 線要的貼圖、網格、曲線
 --   tools\lua\lua.exe scripts\omfre_export_alice.lua effects [--retry（失敗的重跑）] [--list 檔（只重做列出的，每行「名稱<TAB>取景寬度」，寬度可省）] [--width 公分（指定取景寬度）] [--sound] [--only 字串] [--limit N]   1,512 個特效的統計、軌跡、照片
 --   tools\lua\lua.exe scripts\omfre_export_alice.lua defaults             材質函式輸入的運算式預設值
+--   tools\lua\lua.exe scripts\omfre_export_alice.lua sockets              靜態網格的插槽
 --
 -- ALICE 專案只讀：Content 用目錄連結掛進 omfre/target/alice-export/shell，外掛不存檔。不開對局，所以不拿 live_match。
 -- 輸出在 omfre/target/baseline/alice/modules/（ALICE 與 Epic 的內容，不進版控）。
@@ -452,6 +453,30 @@ local function defaults()
   return bad
 end
 
+-- 靜態網格的插槽（掛點），寫進 manifest 既有的網格項目；FBX 不重匯。
+local function sockets()
+  local manifest=json.decode(c.read(EXPORT..'/manifest.json'))
+  local entries,rows={},{}
+  for _,e in ipairs(manifest.entries) do
+    if e.kind=='model' then entries[e.asset]=e;rows[#rows+1]='sockets\t'..e.asset..'\t-' end
+  end
+  c.write(WORK..'/list-sockets.txt',table.concat(rows,'\n')..'\n')
+  os.remove(WORK..'/list-sockets.txt.jsonl')
+  local bad=editors{{'sockets','-Assets',WORK..'/sockets'}}
+  local seen,with,total=0,0,0
+  for line in c.read(WORK..'/list-sockets.txt.jsonl'):gmatch('[^\n]+') do
+    local row=json.decode(line)
+    assert(not row.reason,row.asked..'：'..tostring(row.reason))
+    entries[row.asked].sockets=row.sockets
+    seen=seen+1
+    if row.sockets then with=with+1;total=total+#row.sockets end
+  end
+  assert(seen==#rows,'沒有跑完，manifest 不動')
+  c.write(EXPORT..'/manifest.json',encode(manifest,'',2)..'\n')
+  print(('網格 %d 個，有插槽的 %d 個、共 %d 個插槽'):format(seen,with,total))
+  return bad
+end
+
 -- 每個特效在 UE 裡實際的樣子：統計、軌跡、照片。引擎要有顯示卡才肯啟動特效，所以每批拿一次機器鎖。
 -- 做法與 omoba 919 個的基準相同（omfre/docs/spec/ue-dump-requirements.md 第 3、4 節），差別見 ALICE-export.md。
 -- 可以隨時中斷再接著跑：有輸出的跳過，跑到一半崩潰的那個記在 failed.tsv。
@@ -678,5 +703,5 @@ local function modules()
 end
 
 local commands={build=build,graphs=graphs,modules=modules,blueprints=blueprints,assets=assets,
-  effects=effects,defaults=defaults}
-os.exit((assert(commands[arg[1]],'用法見檔頭：build、graphs、modules、blueprints、assets、effects、defaults')() or 0)==0 and 0 or 1)
+  effects=effects,defaults=defaults,sockets=sockets}
+os.exit((assert(commands[arg[1]],'用法見檔頭：build、graphs、modules、blueprints、assets、effects、defaults、sockets')() or 0)==0 and 0 or 1)
