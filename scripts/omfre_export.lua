@@ -130,13 +130,24 @@ local function closure(registry)
     if from[key]==nil then from[key]=by;queue[#queue+1]=key end
   end
   for line in lines(OUT..'/facts/refs.tsv') do local v=split(line);add(v[3],v[1]..'.'..v[2]) end
-  for key,row in pairs(registry) do if row.class=='NiagaraSystem' then add(key,'DFX') end end
+  -- 程式裡寫死的路徑：字串是某個資產，或寫成「套件.物件」的完整形式。資料夾與組字串用的片段不算。
+  for _,root in ipairs{'Source','Plugins/OmRuntime/Source/OmRuntime'} do
+    walk(c.root..'/omfue/'..root,function(relative)
+      if not relative:find('%.cpp$') and not relative:find('%.h$') then return end
+      local text=c.read(c.root..'/omfue/'..root..'/'..relative)
+      for object in text:gmatch('"(/Game/[%w_/%.]+)"') do
+        if registry[package_of(object)] or object:find('%.[%w_]+$') then add(object,root..'/'..relative) end
+      end
+    end)
+  end
+  -- 依名稱走，每次記下的引用者才相同。
+  for _,key in ipairs(sorted(registry)) do if registry[key].class=='NiagaraSystem' then add(key,'DFX') end end
   local at=1
   while queue[at] do
     local key=queue[at];at=at+1
     local row=registry[key]
-    -- 動畫的相依是壓縮設定與預覽網格，執行期用不到。
-    if row and row.class~='AnimSequence' then for _,d in ipairs(row.depends) do add(d,key) end end
+    -- 動畫的相依是壓縮設定與預覽網格，介面藍圖由 om-ui 重寫，執行期都用不到。
+    if row and row.class~='AnimSequence' and row.class~='WidgetBlueprint' then for _,d in ipairs(row.depends) do add(d,key) end end
   end
   return from
 end
