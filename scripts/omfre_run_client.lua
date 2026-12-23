@@ -13,14 +13,40 @@ local M={}
 -- 套件是 om-game，產出的執行檔叫 om-client。
 M.CARGO={'build','--release','--manifest-path',path.join(b.root,'omfre','Cargo.toml'),'-p','om-game'}
 
--- 從參數表取走 `--client-exe 檔案`，回傳其餘參數與絕對路徑。
+-- 把 omfre 已提交的版本放進原始碼快照的 omfre/，回傳 commit。別條線正在改的檔案不會混進來，建好的執行檔也不會馬上過期。
+-- 用快照旁邊自己的 git index，不碰 omfre 共用的那份；只改寫有變的檔案，cargo 才能增量建置。
+function M.mirror_source(snapshot,process)
+  local repo,tree=path.join(b.root,'omfre'),path.mkdir_p(path.join(snapshot,'omfre'))
+  local env={GIT_INDEX_FILE=snapshot..'.omfre-index'}
+  local function git(...) return process.run('git',{'-C',repo,'--work-tree='..tree,...},{cwd=b.root,env=env}).stdout end
+  local commit=git('rev-parse','HEAD'):match('%x+')
+  git('read-tree','--reset','-u',commit)
+  -- 前端建置要讀的 omfue 設定不在 split 的快照範圍內。內容沒變就不改寫，免得每次重編。
+  local files={path.join('omfue','Config','DefaultGame.ini')}
+  local ui=path.join('omfue','Content','Omoba','UI')
+  for name in require('lfs').dir(path.join(b.root,ui)) do
+    if name:match('%.json$') then files[#files+1]=path.join(ui,name) end
+  end
+  for _,file in ipairs(files) do
+    local text,to=path.read(path.join(b.root,file),true),path.join(snapshot,file)
+    if not path.is_file(to) or path.read(to,true)~=text then path.write(to,text,true,true) end
+  end
+  return commit
+end
+
+-- 從參數表取走 omfre 自己的參數，回傳其餘參數、執行檔的絕對路徑、是不是預設執行檔、建置目錄、多傳給 om-client 的參數。
+-- `--client-exe 檔案`；`--offscreen` 不開視窗；`--client-arg -om-…` 原樣傳給 om-client，可重複。
 -- 沒給時用 OMFRE_CLIENT_EXE，再來是 omfre 的 release 建置（OMFRE_TARGET_DIR 可換建置目錄）。
 function M.take_client_exe(args,getenv)
   getenv=getenv or os.getenv
-  local rest,exe={},nil
+  local rest,extra,exe={},{},nil
   local i=1
   while i<=#args do
     if args[i]=='--client-exe' then i=i+1;exe=assert(args[i],'--client-exe 要給檔案路徑')
+    elseif args[i]=='--offscreen' then extra[#extra+1]='-om-offscreen'
+    elseif args[i]=='--client-arg' then
+      i=i+1
+      extra[#extra+1]=assert((args[i] or ''):match('^%-om%-.+'),'--client-arg 要給 -om- 開頭的參數')
     else rest[#rest+1]=args[i] end
     i=i+1
   end
@@ -28,7 +54,36 @@ function M.take_client_exe(args,getenv)
   if given=='' then given=nil end
   local target=getenv('OMFRE_TARGET_DIR')
   target=target and target~='' and path.absolute(target,b.root) or path.join(b.root,'omfre','target')
-  return rest,given and path.absolute(given,b.root) or path.join(target,'release','om-client.exe'),given==nil,target
+  return rest,given and path.absolute(given,b.root) or path.join(target,'release','om-client.exe'),given==nil,target,extra
+end
+
+-- 把 run_moba_split_local 的前端換成 om-client：玩家改由 omfre_run.lua 啟動；沒指定執行檔時，建置時一併從快照建 om-client。
+function M.use_in_split(split,exe,default_exe,target,extra)
+  local role_args=split.role_args
+  function split.role_args(opts,role,...)
+    local list=role_args(opts,role,...)
+    if role~='server' then
+      list[1]=path.join(b.root,'scripts','omfre_run.lua')
+      for i,value in ipairs(list) do if value=='--packaged-game' then list[i]='--client-exe' end end
+      for _,value in ipairs(extra) do table.insert(list,'--client-arg');table.insert(list,value) end
+    end
+    return list
+  end
+  if not default_exe then return end
+  local mirror=split.mirror_sources
+  function split.mirror_sources(root,snapshot)
+    local copied=mirror(root,snapshot)
+    print('[split-build] omfre '..M.mirror_source(snapshot,b.lib('process')):sub(1,7))
+    return copied
+  end
+  local build_commands=split.build_commands
+  function split.build_commands(opts,shadow,snapshot)
+    local list=build_commands(opts,shadow,snapshot)
+    if snapshot then
+      list[#list+1]={exe='cargo',args={'build','--release','--manifest-path',path.join(snapshot,'omfre','Cargo.toml'),'-p','om-game','--target-dir',target}}
+    end
+    return list
+  end
 end
 
 -- UE 專用、om-client 用不到的參數。
@@ -60,7 +115,7 @@ end
 
 -- 把準備好的計畫改成啟動 om-client，並重寫 launch-plan.json。
 -- 執行檔先複製再跑（E125），原始碼比它新或內容雜湊與後端不同就拒絕（E190、E125）。
-function M.apply(plan,exe,deps)
+function M.apply(plan,exe,extra,deps)
   local artifacts=deps and deps.artifacts or require('run_artifacts')
   local name=assert(exe:match('([^/\\]+)$'))
   local staged=artifacts.stage_binaries(b.root,{{name=name,source=exe}}).files[name]
@@ -71,6 +126,10 @@ function M.apply(plan,exe,deps)
   for _,client in ipairs(plan.clients) do
     local spec=client.unreal
     spec.args=M.arguments(spec.args)
+    -- 執行檔可能是從原始碼快照建的；資產套件與工具都在真正的 omfre 目錄。
+    table.insert(spec.args,'-om-root='..path.join(b.root,'omfre'))
+    spec.env.OM_UI_FONTS=path.join(b.root,'omfre','target','tools','noto-cjk')
+    table.move(extra or {},1,#(extra or {}),#spec.args+1,spec.args)
     spec.exe,spec.cwd=staged,b.root
     spec.env.UE_SKIP_UBT_SDK_SETUP=nil
   end

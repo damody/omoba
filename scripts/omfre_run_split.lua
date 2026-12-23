@@ -8,35 +8,17 @@ local split=require('run_moba_split_local')
 local client=require('omfre_run_client')
 
 if arg[1]=='--help' then
-  print('用法：tools/lua/lua.exe scripts/omfre_run_split.lua [--client-exe 檔案] [run_moba_split_local.lua 的參數]')
-  print('  --client-exe 預設 omfre/target/release/om-client.exe；也可用環境變數 OMFRE_CLIENT_EXE、OMFRE_TARGET_DIR。')
+  print('用法：tools/lua/lua.exe scripts/omfre_run_split.lua [--client-exe 檔案] [--offscreen] [run_moba_split_local.lua 的參數]')
+  print('  --client-exe 預設 omfre/target/release/om-client.exe；也可用環境變數 OMFRE_CLIENT_EXE、OMFRE_TARGET_DIR。沒指定時從 omfre 已提交的版本建置。')
+  print('  --offscreen 不開視窗；--client-arg -om-… 原樣傳給 om-client，可重複。')
   return
 end
 
-local args,exe,default_exe,target=client.take_client_exe(arg)
+local args,exe,default_exe,target,extra=client.take_client_exe(arg)
 local options=split.options(args)
 options.packaged_game=exe -- 讓 split 不去建置 UE 前端
 
-local role_args=split.role_args
-function split.role_args(opts,role,...)
-  local list=role_args(opts,role,...)
-  if role~='server' then
-    list[1]=path.join(b.root,'scripts','omfre_run.lua')
-    for i,value in ipairs(list) do if value=='--packaged-game' then list[i]='--client-exe' end end
-  end
-  return list
-end
-
-local build_commands=split.build_commands
-function split.build_commands(...)
-  local list=build_commands(...)
-  if default_exe then
-    local command={exe='cargo',locked=true,args={table.unpack(client.CARGO)}}
-    command.args[#command.args+1]='--target-dir';command.args[#command.args+1]=target
-    table.insert(list,1,command) -- 和原始碼快照在同一次建置鎖裡，內容才會和後端一致
-  end
-  return list
-end
+client.use_in_split(split,exe,default_exe,target,extra)
 
 process.supervise_workflow(source,arg)
 if options.build_only then

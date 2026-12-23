@@ -7,6 +7,10 @@ assert(table.concat(rest,' ')=='--port 1 --no-build' and exe:gsub('\\','/')=='D:
 rest,exe,default=client.take_client_exe({},function() end)
 assert(default and exe:gsub('\\','/'):match('omfre/target/release/om%-client%.exe$'))
 
+local extra=select(5,client.take_client_exe({'--offscreen','--client-arg','-om-x=1'},function() end))
+assert(table.concat(extra,' ')=='-om-offscreen -om-x=1')
+assert(not pcall(client.take_client_exe,{'--client-arg','x'},function() end))
+
 local out=table.concat(client.arguments({'D:/omoba/omfue/om.uproject','/Game/Map/Main','-game','-om-player=1','-d3d11',
   '-ResX=1280','-ResY=720','-abslog=D:/a b/ue-p1.log','-UserDir=D:/u','-ExecCmds=t.MaxFPS 60, r.SetRes 1280x720w',
   '-corelimit=8','-RenderOffScreen','-om-autopilot=lane'}),'\n')
@@ -15,7 +19,7 @@ assert(not pcall(client.arguments,{'-SomethingNew'}))
 
 -- 內容不同的執行檔不能啟動，連計畫檔都不能改。
 local checked
-local ok=pcall(client.apply,{content_hash='aa',clients={},output='不存在'},'D:/x/om.exe',{artifacts={
+local ok=pcall(client.apply,{content_hash='aa',clients={},output='不存在'},'D:/x/om.exe',{},{artifacts={
   stage_binaries=function(_,files) return {files={[files[1].name]='copy'}} end,
   content_hash=function() return 'bb' end,
   verify_content=function(roles,expected) checked=roles[1].file..expected;error('content') end}})

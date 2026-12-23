@@ -8,15 +8,16 @@ local launch=require('moba_role_launch')
 local client=require('omfre_run_client')
 
 if arg[1]=='--help' then
-  print('用法：tools/lua/lua.exe scripts/omfre_run.lua [--players 1|2] [--client-exe 檔案] [run_moba_role_ue.lua 的參數]')
+  print('用法：tools/lua/lua.exe scripts/omfre_run.lua [--players 1|2] [--client-exe 檔案] [--offscreen] [run_moba_role_ue.lua 的參數]')
   print('  --players 選預設陣容：1 為 moba_single_player.lua，2 為 moba_two_player.lua；和 --recipe 只能給一個。')
   print('  --client-exe 預設 omfre/target/release/om-client.exe；也可用環境變數 OMFRE_CLIENT_EXE、OMFRE_TARGET_DIR。')
+  print('  --offscreen 不開視窗；--client-arg -om-… 原樣傳給 om-client，可重複。')
   print('  --prepare-only 只產生設定與 launch-plan.json；--no-build 不建置，直接用現有的執行檔。')
   print('  專用後端請用 run_moba_role_ue.lua --server-only；後端與每位玩家分開啟動請用 omfre_run_split.lua。')
   return
 end
 
-local args,exe,default_exe,target=client.take_client_exe(arg)
+local args,exe,default_exe,target,extra=client.take_client_exe(arg)
 local recipes={['1']='scripts/lua_data/moba_single_player.lua',['2']='scripts/lua_data/moba_two_player.lua'}
 for i=1,#args do
   if args[i]=='--players' then
@@ -61,7 +62,7 @@ local ok,err=xpcall(function()
   assert(path.is_file(exe),'找不到 om-client 執行檔：'..exe..'（用 --client-exe 指定）')
   options.packaged_game=exe
   launch.packaged_game=function(value) return value end -- 原本只認 UE 打包出來的 OmGame.exe
-  local plan=client.apply(launch.prepare(options,process),exe)
+  local plan=client.apply(launch.prepare(options,process),exe,extra)
   print(('已準備 %s：本機 %d 人／全部 %d 人、機器人 %d 個，後端 %s：%s'):format(plan.mode,plan.local_human_count,
     plan.human_count,plan.bot_count,plan.server_address,plan.config))
   if options.prepare_only then return end
