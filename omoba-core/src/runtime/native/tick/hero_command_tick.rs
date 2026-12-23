@@ -36,7 +36,9 @@ type FxMap<K, V> = std::collections::HashMap<K, V, std::hash::BuildHasherDefault
 
 const PATH_GRID_WORLD_UNITS: i64 = 64;
 const PATH_GRID_RAW: i64 = PATH_GRID_WORLD_UNITS * SCALE;
-const PATH_GRID_MARGIN: i64 = 8;
+/// How far past the box around start and goal a search looks for a way round (1024 units): on nobu
+/// a ramp can lie well beside the cliff the click crosses.
+const PATH_GRID_MARGIN: i64 = 16;
 const MAX_PATH_GRID_SPAN: i64 = 96;
 /// Bot travel admission's second, wider search box (E187 §5.5: forest detours on nobu).
 const TRAVEL_GRID_MARGIN: i64 = 32;

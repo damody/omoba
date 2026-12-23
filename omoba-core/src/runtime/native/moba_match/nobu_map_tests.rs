@@ -459,6 +459,19 @@ fn bot_travel_reaches_every_own_camp_and_home_across_the_nobu_forest() {
     }
 }
 
+/// A click on the high ground across a cliff walks round by the ramp: this one lies 14 cells beside
+/// the straight line, outside the former 8-cell search margin.
+#[test]
+fn a_click_over_a_cliff_walks_round_by_a_ramp_14_cells_away() {
+    use crate::tick::hero_command_tick::static_step_toward;
+    let regions = crate::runtime::moba_map_layout::compiled_blocked_regions(nobu());
+    let radius = Fixed64::from_i32(30);
+    let (mut at, target) = (point((-5300, 6900)), point((-5200, 7520)));
+    assert!(crate::tick::hero_move_tick::path_hits_regions(at, target, radius, &regions));
+    for _ in 0..600 { at = static_step_toward(at, target, Fixed64::from_i32(20), radius, &regions); }
+    assert_eq!(at, target);
+}
+
 #[test]
 fn bucketed_terrain_index_answers_exactly_like_a_full_scan_on_the_nobu_gridnav() {
     // E187 §5.6: the terrain rectangles go through a bucketed broad phase; every answer must equal the
