@@ -26,6 +26,8 @@ local function deps_of(deps)
     sha256=deps.sha256 or b.lib('hash').sha256,
     json=deps.json or b.lib('json'),
     getenv=deps.getenv or os.getenv,
+    caller=deps.caller or function() return require('tools.lua.lib.host').call('caller_owned',{}) end,
+    owned_alive=deps.owned_alive or b.lib('process').owned_alive,
   }
 end
 
@@ -219,6 +221,11 @@ end
 -- <key> is derived from the sources' names, sizes and times, so a rebuild yields a new copy
 -- and runs already started keep theirs. Old copies are renamed aside before deletion:
 -- Windows refuses to rename a directory whose executable is running, so one in use is kept.
+-- A launch that waits for the live_match lock has staged its copy but runs nothing from it yet;
+-- six newer copies later it was pruned and the launch failed on "missing executable" when its
+-- turn came (omfre W7 duo2, 2026-12-24). So every launcher also leaves user-<pid>-<token>.json in
+-- the copy it was given, and a copy is kept while a launcher named there is alive. Nothing has to
+-- remove the file: a launcher that exited, crashed or was killed no longer counts.
 M.KEEP_BINARIES=6
 
 local function fnv(text,h)
@@ -249,6 +256,28 @@ local function remove_tree(d,dir)
   assert(d.lfs.rmdir(dir))
 end
 
+-- Whether a launcher that was given the copy in DIR still runs. A record that cannot be read or
+-- checked keeps the copy: a leftover costs disk space, a missing one costs a match.
+local function in_use(d,dir)
+  for name in d.lfs.dir(dir) do
+    if name:match('^user%-.+%.json$') then
+      local ok,alive=pcall(function() return d.owned_alive(d.json.decode(d.path.read(d.path.join(dir,name)))) end)
+      if not ok or alive then return true end
+    end
+  end
+  return false
+end
+
+-- Records this launcher as a user of the copy in DIR. False when the copy was pruned meanwhile.
+local function claim(d,dir)
+  local me=d.caller()
+  -- io.open, not path.write: that would recreate a pruned directory without its executables.
+  local file=io.open(d.path.join(dir,('user-%d-%s.json'):format(me.pid,tostring(me.creation_token))),'wb')
+  if not file then return false end
+  local written=file:write(d.json.encode(me))
+  return file:close() and written and d.path.is_file(d.path.join(dir,'ready.txt'))
+end
+
 local function prune_binaries(d,base,current)
   local ready={}
   for name in d.lfs.dir(base) do
@@ -264,9 +293,12 @@ local function prune_binaries(d,base,current)
   end
   table.sort(ready,function(a,b) return a.time>b.time end)
   for index,item in ipairs(ready) do
-    if item.stale or index>=M.KEEP_BINARIES then
+    if (item.stale or index>=M.KEEP_BINARIES) and not in_use(d,item.dir) then
       local target=item.dir:match('%.trash%-') and item.dir or item.dir..'.trash-'..os.time()
-      if target==item.dir or os.rename(item.dir,target) then pcall(remove_tree,d,target) end
+      if target==item.dir or os.rename(item.dir,target) then
+        -- A launcher may have claimed the copy between the check and the rename: give it back.
+        if not (target~=item.dir and in_use(d,target) and os.rename(target,item.dir)) then pcall(remove_tree,d,target) end
+      end
     end
   end
 end
@@ -289,7 +321,7 @@ function M.stage_binaries(root,files,deps)
     local result={dir=dir,key=key,files={}}
     for _,file in ipairs(files) do result.files[file.name]=d.path.join(dir,file.name) end
     local marker=d.path.join(dir,'ready.txt')
-    if d.path.is_file(marker) then
+    if d.path.is_file(marker) and claim(d,dir) then
       local now=os.time();d.lfs.touch(marker,now,now) -- most recently used is pruned last
       prune_binaries(d,base,key)
       return result
@@ -304,13 +336,13 @@ function M.stage_binaries(root,files,deps)
     end
     if M.binaries_key(files,d)==key then
       d.path.write(d.path.join(staging,'ready.txt'),key..'\n',true)
-      if os.rename(staging,dir) or d.path.is_file(marker) then
+      if (os.rename(staging,dir) or d.path.is_file(marker)) and claim(d,dir) then
         if d.path.is_directory(staging) then remove_tree(d,staging) end
         prune_binaries(d,base,key)
         return result
       end
     end
-    remove_tree(d,staging)
+    if d.path.is_directory(staging) then remove_tree(d,staging) end
   end
   error('executables kept changing while they were staged for this run; is a build running?',0)
 end

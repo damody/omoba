@@ -24,6 +24,13 @@ local function rejects(fn, pattern)
   check(not ok and tostring(err):find(pattern, 1, true), 'expected rejection with ' .. pattern .. ', got ' .. tostring(err))
 end
 local now = os.time()
+-- These checks are about how one DLL is copied, not about the full script DLL set.
+local stage_all = artifacts.stage_base_content
+function artifacts.stage_base_content(at, run, deps, ...)
+  deps = deps or {}
+  deps.modules = deps.modules or {{module = 'base_content', file = 'base_content.dll'}}
+  return stage_all(at, run, deps, ...)
+end
 
 rejects(function() artifacts.stage_base_content(root, path.join(root, 'runs/none')) end, 'no base_content build')
 check(artifacts.built_base_content(root) == nil, 'no build yet')
@@ -91,7 +98,7 @@ put('omfue/om.uproject', '{}')
 put('omfue/Binaries/Win64/UnrealEditor-OmGame.dll', 'game')
 put('omfue/Plugins/OmRuntime/OmRuntime.uplugin', '{}')
 put('omfue/Plugins/OmRuntime/Binaries/Win64/base_content.dll', 'plugin-stale')
-local quiet = {log = function() end}
+local quiet = {owned_alive = function() return false end, log = function() end}
 local plain = snapshot.prepare(root, quiet)
 check(path.read(path.join(plain.project_dir, snapshot.BASE_CONTENT), true) == 'plugin-stale', 'no overlay: plugin copy')
 local one = snapshot.prepare(root, quiet, {base_content = first.dll})
@@ -126,6 +133,57 @@ end
 local kept = 0
 for name in lfs.dir(path.join(root, 'target/run-bin')) do if name:match('^%x+$') then kept = kept + 1 end end
 check(kept <= artifacts.KEEP_BINARIES, 'old copies pruned, kept ' .. kept)
+
+-- A launcher waiting for the live_match lock runs nothing from its copy yet: it is kept while that
+-- launcher lives and pruned once it is gone.
+do
+  local alive, builds = {}, 100
+  local function launcher(pid)
+    return {log = function() end, owned_alive = function(record) return alive[record.pid] == true end,
+      caller = function() return {pid = pid, creation_token = tostring(pid), executable = 'C:/lua.exe'} end}
+  end
+  local function stage(pid)
+    alive[pid], builds = true, builds + 1
+    put('omb/target/release/omobab.exe', 'server-v' .. builds, now + builds)
+    return artifacts.stage_binaries(root, files, launcher(pid))
+  end
+  local function age(run) lfs.touch(path.join(run.dir, 'ready.txt'), now - 1000, now - 1000) end
+  local function others() for pid = 11, 11 + artifacts.KEEP_BINARIES do stage(pid); alive[pid] = nil end end
+  local queued = stage(1); age(queued)
+  others()
+  check(path.is_file(queued.files['omobab.exe']), 'the copy of a queued launcher is kept')
+  alive[1] = nil
+  others()
+  check(not path.exists(queued.dir), 'the copy of a launcher that is gone is pruned')
+
+  -- Two launchers share a build: the copy stays until both are gone.
+  local first = stage(2)
+  alive[3] = true
+  check(artifacts.stage_binaries(root, files, launcher(3)).dir == first.dir, 'one build, one copy')
+  age(first); alive[2] = nil
+  others()
+  check(path.is_file(first.files['omobab.exe']), 'kept for the second launcher')
+
+  -- Claimed between the check and the rename: the copy is put back.
+  alive[3] = nil
+  local calls, late = 0, launcher(4)
+  late.owned_alive = function(record)
+    if record.pid == 2 or record.pid == 3 then calls = calls + 1; return calls > 2 end
+    return alive[record.pid] == true
+  end
+  alive[4], builds = true, builds + 1
+  put('omb/target/release/omobab.exe', 'server-v' .. builds, now + builds)
+  age(first)
+  artifacts.stage_binaries(root, files, late)
+  check(calls > 2 and path.is_file(first.files['omobab.exe']), 'a copy claimed during the rename is given back')
+
+  -- A copy pruned as it is claimed is made again, not left as an empty directory.
+  local again = stage(5)
+  os.remove(path.join(again.dir, 'ready.txt')); os.remove(again.files['omobab.exe'])
+  for name in lfs.dir(again.dir) do if name ~= '.' and name ~= '..' then os.remove(path.join(again.dir, name)) end end
+  lfs.rmdir(again.dir)
+  check(path.is_file(artifacts.stage_binaries(root, files, launcher(5)).files['omobab.exe']), 'staged again')
+end
 
 -- The content marker is read from the binary; a mixed set is refused before anything starts.
 -- (Not bin2's copy: copies staged within one second tie on time, so pruning may remove it.)
