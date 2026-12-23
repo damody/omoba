@@ -7,7 +7,8 @@ package.path=assert(source:match('^(.*)[/\\]'))..'/?.lua;'..package.path
 local b=require('_bootstrap');local p,j,r=b.lib('path'),b.lib('json'),b.lib('process')
 local M={}
 -- The models the map draws as instances (OmWorldBridgeActor scene art).
-M.ids={'cliff_straight','cliff_corner','bamboo_tree','broadleaf_tree','fountain_honjin','shop_stall'}
+M.ids={'cliff_straight','cliff_corner','bamboo_tree','broadleaf_tree','fountain_honjin','shop_stall',
+ 'pine_tree','camp_fence','war_banner','grass_clump','cedar_tree','maple_tree'}
 
 function M.main(args)
  local engine,id,ids;local i=1

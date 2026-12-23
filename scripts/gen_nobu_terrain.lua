@@ -37,6 +37,12 @@ local function lanes(list)
   return table.concat(lines, "\n")
 end
 
+local function trees(list)
+  local out = {}
+  for n, t in ipairs(list) do out[n] = ("{%d,%d}"):format(t[2], t[1]) end
+  return rows(out, 12)
+end
+
 -- The tile grid with x and y swapped: vertex (i, j) becomes (j, i), an edge along x one along y.
 local function orient(g)
   local w, h = g.width, g.height
@@ -73,6 +79,8 @@ function M.render(map)
     "constexpr uint8 RoadY[] = {", rows(flags(g.path_edges.y, (w + 1) * h), w + 1), "};",
     "// The lanes the soldiers walk, as segments x0, y0, x1, y1.",
     "constexpr int32 Lanes[][4] = {", lanes(map.lanes), "};",
+    "// Where trees stand, for the dark ground under them.",
+    "constexpr int16 Trees[][2] = {", trees(map.tile_grid.trees), "};",
   }, "\n") .. "\n"
 end
 
