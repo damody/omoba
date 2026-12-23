@@ -1,0 +1,71 @@
+-- omfre 一局打完後的效能檢查，取代 verify_moba_local_baseline 的量測部分。
+-- 門檻與統計沿用固定基準（docs/plans/baselines/moba-60hz-local-two-player-v1.json）與 moba_performance_report。
+--
+--   tools\lua\lua.exe scripts\omfre_accept_perf.lua --run 執行目錄
+--
+-- 執行目錄是 omfre_run_split.lua 的輸出。只用前端的 4 項門檻判定通過與否；後端、client runtime 與封包大小
+-- 的門檻是照舊的「單線、兩位玩家」負載凍結的，omfre 沒有同樣的場次，只列出來參考。
+-- 結束碼：0 通過，1 有前端項目不通過或資料讀不出來。報告寫在執行目錄的 omfre-perf-p<編號>.json。
+local source=debug.getinfo(1,'S').source:sub(2)
+package.path=assert(source:match('^(.*)[/\\]'))..'/?.lua;'..package.path
+local b=require('_bootstrap')
+local path=b.lib('path')
+local M={BASELINE=path.join(b.root,'docs','plans','baselines','moba-60hz-local-two-player-v1.json')}
+
+-- 後端後來多了分段與逐系統的紀錄，moba_performance_report 不認得，會整份判錯；只留它要的整格計算時間。
+function M.server_log(text)
+  return (text:gsub('[^\n]*\n?',function(line)
+    if line:find('OM_PERF {',1,true) and not line:find('"metric":"tick_compute"',1,true) then return '' end
+  end))
+end
+
+-- 回傳 是否通過、每項 {player,required,passed,component,metric,statistic,actual,limit}、錯誤文字。
+function M.check(run,report)
+  report=report or require('moba_performance_report').main
+  local server=path.join(run,'omfre-perf-server.log')
+  path.write(server,M.server_log(path.read(path.join(run,'server','server.stdout.log'))),true)
+  local rows,errors,players={},{},0
+  for player=1,10 do
+    local dir=path.join(run,'p'..player)
+    local log=path.join(dir,'ue-p'..player..'.log')
+    if path.is_file(log) then
+      players=players+1
+      local out=path.join(run,'omfre-perf-p'..player..'.json')
+      os.remove(out)
+      local _,result=report({'--server',server,'--runtime',path.join(dir,'runtime-p'..player..'.stderr.log'),
+        '--unreal',log,'--baseline',M.BASELINE,'--out',out},{stdout=function() end})
+      result=result or {errors={'沒有產生報告'}}
+      for _,list in ipairs({result.errors or {},result.missing or {}}) do
+        for _,item in ipairs(list) do
+          item=type(item)=='table' and b.lib('json').encode(item) or item
+          -- 超過門檻也會列成錯誤；那個看下面的逐項結果。
+          if not item:find('^baseline comparison failed') then errors[#errors+1]=('p%d %s'):format(player,item) end
+        end
+      end
+      for _,item in ipairs(result.thresholds or {}) do
+        rows[#rows+1]={player=player,required=item.component=='unreal',passed=item.pass==true,
+          component=item.component,metric=item.metric,direction=item.direction,statistic=item.statistic,actual=item.actual,limit=item.limit}
+      end
+    end
+  end
+  if players==0 then errors[#errors+1]='執行目錄裡沒有前端的 log：'..run end
+  local passed,required=#errors==0,0
+  for _,row in ipairs(rows) do
+    if row.required then required=required+1;passed=passed and row.passed end
+  end
+  return passed and required==players*4,rows,errors
+end
+
+if arg and arg[0] and arg[0]:match('omfre_accept_perf%.lua$') then
+  assert(#arg==2 and arg[1]=='--run','用法：tools/lua/lua.exe scripts/omfre_accept_perf.lua --run 執行目錄')
+  local passed,rows,errors=M.check(path.absolute(arg[2],b.root))
+  for _,row in ipairs(rows) do
+    print(('%-6s p%d  %-16s %-20s %-8s %-4s 實際 %s／上限 %s'):format(row.required and (row.passed and 'PASS' or 'FAIL') or (row.passed and '參考' or '參考*'),
+      row.player,row.component,row.metric,row.direction or '',row.statistic,tostring(row.actual),tostring(row.limit)))
+  end
+  for _,text in ipairs(errors) do print('ERROR  '..text) end
+  print('（參考*：超過凍結基準的上限；不是同一種負載時屬正常，不列入判定）')
+  print('omfre 效能：'..(passed and '通過' or '不通過'))
+  os.exit(passed and 0 or 1)
+end
+return M
