@@ -6,7 +6,7 @@
 --
 --   tools\lua\lua.exe scripts\omfre_export_alice.lua blueprints       Component 渲染器生成的專案藍圖做什麼
 --   tools\lua\lua.exe scripts\omfre_export_alice.lua assets [--again]   W5 線要的貼圖、網格、曲線
---   tools\lua\lua.exe scripts\omfre_export_alice.lua effects [--only 字串] [--limit N]   1,512 個特效的統計、軌跡、照片
+--   tools\lua\lua.exe scripts\omfre_export_alice.lua effects [--retry（失敗的重跑）] [--sound] [--only 字串] [--limit N]   1,512 個特效的統計、軌跡、照片
 --
 -- ALICE 專案只讀：Content 用目錄連結掛進 omfre/target/alice-export/shell，外掛不存檔。不開對局，所以不拿 live_match。
 -- 輸出在 omfre/target/baseline/alice/modules/（ALICE 與 Epic 的內容，不進版控）。
@@ -44,7 +44,7 @@ local PROJECT=[[{ "FileVersion": 3, "EngineAssociation": "", "Category": "", "De
 local function build()
   local host,shell=WORK..'/build',WORK..'/shell'
   c.write(host..'/GraphHost.uproject',PROJECT:format(''))
-  c.write(shell..'/GraphHost.uproject',PROJECT:format(', { "Name": "DreamShader", "Enabled": true }, { "Name": "SideFX_Labs", "Enabled": true }'))
+  c.write(shell..'/GraphHost.uproject',PROJECT:format(', { "Name": "AnimationData", "Enabled": true }, { "Name": "ControlRig", "Enabled": true }, { "Name": "DreamShader", "Enabled": true }, { "Name": "SideFX_Labs", "Enabled": true }'))
   -- 外掛裡刪掉的檔不留在建置複本。
   local source=host..'/Plugins/OmFreGraph/Source/OmFreGraph'
   if lfs.attributes(source) then for name in lfs.dir(source) do if name:find('%.') and #name>2 and not lfs.attributes(PLUGIN..'/Source/OmFreGraph/'..name) then os.remove(source..'/'..name) end end end
@@ -133,7 +133,9 @@ local function editors(jobs)
     local name=job[1]
     local log=WORK..'/graph-'..name..'.log'
     local arguments={WORK..'/shell/GraphHost.uproject','-run=OmFreGraph',
-      '-List='..WORK..'/list-'..name..'.txt','-Out='..(job[3] or WORK..'/graph-'..name),'-unattended','-nop4','-nosplash','-nopause','-NoSound','-abslog='..log}
+      '-List='..WORK..'/list-'..name..'.txt','-Out='..(job[3] or WORK..'/graph-'..name),'-unattended','-nop4','-nosplash','-nopause','-abslog='..log}
+    -- 要音效裝置的特效用引擎的離線音效，不碰喇叭。
+    for _,v in ipairs(job.sound and {'-AllowCommandletAudio','-DeterministicAudio'} or {'-NoSound'}) do arguments[#arguments+1]=v end
     -- 離屏擷取不會通知貼圖串流，貼圖會停在低解析度。
     for _,v in ipairs(job.gpu and {'-AllowCommandletRendering','-d3d12','-NoTextureStreaming'} or {'-nullrhi'}) do arguments[#arguments+1]=v end
     for _,v in ipairs(type(job[2])=='table' and job[2] or {job[2] or '-Graphs'}) do arguments[#arguments+1]=v end
@@ -156,7 +158,7 @@ local function graphs() lists();return editors{{'custom'},{'engine'}} end
 -- W5 線要的資產：omoba_art/baseline/alice/assets/export-request.tsv 裡的貼圖、網格、曲線、材質參數集、向量場。
 -- 格式見 omfre/docs/spec/corpus-package.md 第 2 節。已在 manifest.json 裡、檔案也在的跳過；加 --again 全部重做。
 local EXPORT=c.path('omoba_art/alice/export')
-local KINDS={Texture2D='texture',StaticMesh='model',SkeletalMesh='model',CurveLinearColor='data',CurveFloat='data',CurveVector='data',CurveLinearColorAtlas='data',
+local KINDS={Texture2D='texture',VolumeTexture='texture',StaticMesh='model',SkeletalMesh='model',CurveLinearColor='data',CurveFloat='data',CurveVector='data',CurveLinearColorAtlas='data',
   MaterialParameterCollection='data',VectorFieldStatic='data',['?']='data',
   Material='material',MaterialFunction='material',MaterialInstanceConstant='material',MaterialInterface='material'}
 local FOLDER={texture={'tex','.png'},model={'model','.fbx'},data={'data','.json'},material={'shader','.dss'}}
@@ -207,10 +209,24 @@ local function assets()
   local jobs={}
   for n=1,SKELETAL do jobs[n]={} end
   local n,skipped=0,0
+  local wanted={}
   for line in c.read(c.path('omoba_art/baseline/alice/assets/export-request.tsv')):gmatch('[^\r\n]+') do
     local class,asset=line:match('^[^\t]*\t([^\t]*)\t%d+\t([^\t]+)')
-    if class then
-      local object=asset:find('%.[^/]*$') and asset or asset..'.'..asset:match('[^/]+$')
+    if class then wanted[#wanted+1]={class,asset:find('%.[^/]*$') and asset or asset..'.'..asset:match('[^/]+$')} end
+  end
+  -- 材質實例用「圖集的第幾條」選曲線，文字裡沒有曲線的名字：圖集裡的全部匯出。
+  for _,k in ipairs(keys(entries)) do
+    local e=entries[k]
+    if e.kind=='data' and lfs.attributes(EXPORT..'/'..e.file) then
+      local data=json.decode(c.read(EXPORT..'/'..e.file))
+      if data.type=='CurveLinearColorAtlas' then for _,curve in ipairs(data.curves) do if curve~='' then wanted[#wanted+1]={'CurveLinearColor',curve} end end end
+    end
+  end
+  local listed={}
+  for _,row in ipairs(wanted) do
+    local class,object=row[1],row[2]
+    if not listed[object] then
+      listed[object]=true
       local kind=KINDS[class]
       if not kind then missing[object]=missing[object] or {asset=object,reason='沒有匯出：類別 '..class}
       elseif again or not entries[object] or not lfs.attributes(EXPORT..'/'..entries[object].file) then
@@ -260,7 +276,8 @@ local function assets()
   for i,e in ipairs(fresh) do e.sha256=assert(sums[files[i]],'沒有雜湊：'..files[i]) end
   local out={schema='omfre.corpus-export.v1',entries={},missing={}}
   for _,k in ipairs(keys(entries)) do out.entries[#out.entries+1]=entries[k] end
-  for _,k in ipairs(keys(missing)) do out.missing[#out.missing+1]=missing[k] end
+  -- 清單不再要的（別條線自己做掉了）就不必再列原因。
+  for _,k in ipairs(keys(missing)) do if listed[k] then out.missing[#out.missing+1]=missing[k] end end
   c.write(manifest,encode(out,'',2)..'\n')
   local reasons={}
   for _,e in ipairs(out.missing) do reasons[e.reason]=(reasons[e.reason] or 0)+1 end
@@ -275,15 +292,17 @@ end
 local BASELINE=c.path('omfre/target/baseline/alice/effects')
 local PARALLEL,EACH=6,30
 local function effects()
-  local only,limit=nil,math.huge
+  local only,limit,sound,retry=nil,math.huge,false,false
   for i=2,#arg do
-    if arg[i]=='--only' then only=arg[i+1] elseif arg[i]=='--limit' then limit=assert(tonumber(arg[i+1])) end
+    if arg[i]=='--only' then only=arg[i+1] elseif arg[i]=='--limit' then limit=assert(tonumber(arg[i+1])) elseif arg[i]=='--sound' then sound=true elseif arg[i]=='--retry' then retry=true end
   end
   local function exists(name) return lfs.attributes(BASELINE..'/images/'..name..'.json') end
   local ledger=BASELINE..'/failed.tsv'
   local again={} -- 偶爾第一次啟動不了：再試一次才算失敗
   local failed={}
   if lfs.attributes(ledger) then for line in c.read(ledger):gmatch('[^\n]+') do local name,why=line:match('^(.-)\t(.*)$');failed[name]=why end end
+  if retry then for name,why in pairs(failed) do if why~='needs sound' then failed[name]=nil end end end
+  if sound then for name,why in pairs(failed) do if why=='needs sound' or why:find('ACCESS_VIOLATION',1,true) then failed[name]=nil end end end
   local all={}
   walk(CORPUS,function(file)
     if not file:find('%.dfs$') then return end
@@ -309,7 +328,7 @@ local function effects()
       if #rows>0 then
         local name='effects'..n
         c.write(WORK..'/list-'..name..'.txt',table.concat(rows,'\n')..'\n')
-        jobs[#jobs+1]={name,{'-Stats','-Pictures'},BASELINE,gpu=true,timeout=1700}
+        jobs[#jobs+1]={name,{'-Stats','-Pictures'},BASELINE,gpu=true,sound=sound,timeout=1700}
       end
     end
     editors(jobs)
