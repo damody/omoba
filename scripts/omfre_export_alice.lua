@@ -234,14 +234,16 @@ local function assets()
   -- 舊的貼圖項目沒有縮圖與取樣設定：重出一次。
   for _,k in ipairs(keys(entries)) do if entries[k].kind=='texture' and not entries[k].mip_gen then wanted[#wanted+1]={'Texture2D',k};entries[k].file='' end end
   local listed={}
-  -- 同名不同型別的參數（DSH9080）要改名才寫得出來：凍結語料裡的也重出一份。
+  -- 同名不同型別的參數（DSH9080）要改名才寫得出來；格圖節點接了別的座標會被反編譯當真：凍結語料裡的也重出一份。
+  local extra={}
   local function twice(base)
     walk(base,function(file)
       if not file:find('%.dss$') then return end
       local text=c.read(base..'/'..file)
-      local asset=text:find('DSH9080',1,true) and text:match('Decompiled by DreamShader from (%S+)')
+      local asset=(text:find('DSH9080',1,true) or text:find('.Sample(UE.ParticleMacroUV())',1,true)) and text:match('Decompiled by DreamShader from (%S+)')
       if asset and not (entries[asset] and entries[asset].straight) then
         wanted[#wanted+1]={'Material',asset,extra=true}
+        if not entries[asset] then extra[asset]=true end
         if entries[asset] then entries[asset].file='' end
       end
     end)
@@ -286,7 +288,9 @@ local function assets()
       for line in c.read(file):gmatch('[^\n]+') do
         local e=json.decode(line)
         local asked=e.asked;e.asked=nil
-        if e.file then
+        if e.file and extra[asked] and not e.renamed and not e.sub_images then
+          os.remove(EXPORT..'/'..e.file) -- 和凍結語料那份相同
+        elseif e.file then
           -- 轉址的資產照清單問的名字登記，讀取端才找得到。
           if e.asset~=asked then e.redirects_to=e.asset end
           e.asset=asked
@@ -431,7 +435,8 @@ local function defaults()
   for _,asset in ipairs(keys(changed)) do
     local file='shader/'..asset:match('^[^%.]+'):gsub('^/Game/',''):gsub('^/','')..'.dss'
     c.write(EXPORT..'/'..file,source[asset])
-    entries[asset]={kind='material',asset=asset,file=file}
+    entries[asset]=entries[asset] or {kind='material',asset=asset}
+    entries[asset].file=file
     files[#files+1]='omoba_art/alice/export/'..file;rows[#rows+1]=asset;n=n+changed[asset]
   end
   local sums=hashes(files)
