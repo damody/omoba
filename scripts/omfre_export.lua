@@ -1,0 +1,378 @@
+-- omfre 匯出入口：把 omfue 的內容寫成不綁 Unreal 的檔案，並產生匯出清單。格式見 omfre/docs/spec/export-manifest.md。
+--
+--   tools\lua\lua.exe scripts\omfre_export.lua facts      引用、資產登錄、單位定義、設定表、場景（要開編輯器）
+--   tools\lua\lua.exe scripts\omfre_export.lua assets [--only 字串] [--batch N] [--again]
+--                                                         只有 UE 才有的動畫、模型、貼圖；已有的跳過，--again 全部重做
+--   tools\lua\lua.exe scripts\omfre_export.lua manifest   產生 omfre/target/export/manifest.json
+--   tools\lua\lua.exe scripts\omfre_export.lua check      引用完整性、雜湊、格式中立性；有問題 exit 1
+--   tools\lua\lua.exe scripts\omfre_export.lua compare A B  兩個匯出目錄逐位元組比對
+--
+-- 共用選項：--out DIR（預設 omfre/target/export）、--binaries DIR（用既有影子專案的 DLL）。
+local source=debug.getinfo(1,'S').source:sub(2)
+package.path=assert(source:match('^(.*)[/\\]'))..'/?.lua;'..package.path
+local c=require('omfre_export_common')
+local lfs=require('lfs')
+local json,p,hash=c.bootstrap.lib('json'),c.bootstrap.lib('path'),c.bootstrap.lib('hash')
+
+local command=table.remove(arg,1)
+local options,rest={},{}
+do
+  local i=1
+  while i<=#arg do
+    local name=arg[i]:match('^%-%-(.+)$')
+    if name=='again' then options.again=true
+    elseif name then i=i+1;options[name]=assert(arg[i],'--'..name..' 缺少值')
+    else rest[#rest+1]=arg[i] end
+    i=i+1
+  end
+end
+local OUT=options.out and (p.absolute(options.out):gsub('\\','/')) or c.path(c.OUT)
+local SCENES={{'main','/Game/Map/Main'}}
+
+local function walk(dir,visit,prefix)
+  prefix=prefix or ''
+  local names={}
+  for name in lfs.dir(dir) do if name~='.' and name~='..' then names[#names+1]=name end end
+  table.sort(names)
+  for _,name in ipairs(names) do
+    local full=dir..'/'..name
+    if lfs.attributes(full,'mode')=='directory' then walk(full,visit,prefix..name..'/') else visit(prefix..name,full) end
+  end
+end
+local function lines(file) return c.read(file):gmatch('[^\r\n]+') end
+local function split(line) local out={};for v in (line..'\t'):gmatch('([^\t]*)\t') do out[#out+1]=v end;return out end
+local function package_of(object) return (object:gsub('%.[^/]*$','')) end
+local function sorted(map) local out={};for k in pairs(map) do out[#out+1]=k end;table.sort(out);return out end
+
+-- 一次算一批檔案的 SHA-256。每個雜湊要叫一次外部程式，所以分給 8 支 Lua 同時做。
+local WORKERS=8
+local function hash_worker(list,out)
+  local rows={}
+  for file in lines(list) do rows[#rows+1]=file..'\t'..hash.sha256(c.root..'/'..file) end
+  c.write(out,table.concat(rows,'\n')..'\n')
+  return 0
+end
+local function hashes(files)
+  local process,platform=c.bootstrap.lib('process'),c.bootstrap.lib('platform')
+  local workers,out={},{}
+  for n=1,WORKERS do
+    local mine={}
+    for i=n,#files,WORKERS do mine[#mine+1]=files[i] end
+    if #mine>0 then
+      local list=os.tmpname():gsub('\\','/')
+      c.write(list,table.concat(mine,'\n')..'\n')
+      local _,handle=process.spawn_owned(platform.lua_executable,{c.root..'/scripts/omfre_export.lua','hash',list,list..'.out'},{cwd=c.root,stdout=list..'.log',stderr=list..'.err'})
+      workers[#workers+1]={handle,list}
+    end
+  end
+  for _,w in ipairs(workers) do
+    assert(process.wait_owned(w[1],600000),'雜湊逾時')
+    for line in lines(w[2]..'.out') do local v=split(line);out[v[1]]=v[2] end
+    for _,suffix in ipairs{'','.out','.log','.err'} do os.remove(w[2]..suffix) end
+  end
+  for _,file in ipairs(files) do assert(out[file],'沒有算出雜湊：'..file) end
+  return out
+end
+
+local function run(label,mode,out,extra)
+  local args={'-run=OmFreExport','-Mode='..mode,'-Out='..out}
+  for _,v in ipairs(extra or {}) do args[#args+1]=v end
+  local log=c.path('omfre/target/export-log/'..label..'.log')
+  local code=c.commandlet{label=label,args=args,log=log,timeout=1500,binaries=options.binaries}
+  if code~=0 then
+    for line in lines(log) do if line:find('OM_FRE_EXPORT',1,true) and line:find('Error',1,true) then io.stderr:write(line,'\n') end end
+  end
+  return code
+end
+
+-- ---- 事實檔 ------------------------------------------------------------------------------------------------------
+
+local function facts()
+  local bad=0
+  for _,row in ipairs{{'refs','refs',OUT..'/facts/refs.tsv'},{'registry','registry',OUT..'/facts/registry.tsv'},{'units','units',OUT..'/data/units'}} do
+    if run(row[1],row[2],row[3])~=0 then bad=bad+1 end
+  end
+  for _,scene in ipairs(SCENES) do
+    if run('scene-'..scene[1],'scene',OUT..'/data/scenes/'..scene[1]..'.json',{'-Map='..scene[2]})~=0 then bad=bad+1 end
+  end
+  return bad
+end
+
+-- 套件路徑 → 登錄列。
+local function read_registry()
+  local rows={}
+  for line in lines(OUT..'/facts/registry.tsv') do
+    local v=split(line)
+    local depends={};for d in v[4]:gmatch('[^|]+') do depends[#depends+1]=d end
+    rows[package_of(v[1])]={object=v[1],class=v[2],source=v[3]:match('^([^|*]+)') or '',depends=depends}
+  end
+  return rows
+end
+
+-- 套件路徑 → 文字來源（.dfs、.dss、.dsi）。
+local function text_sources()
+  local out={}
+  for _,root in ipairs{'DFX','DShader'} do
+    walk(c.root..'/omfue/'..root,function(relative)
+      local stem,extension=relative:match('^(.*)%.(%w+)$')
+      if extension=='dfs' or extension=='dss' or extension=='dsi' then out['/Game/'..stem]='omfue/'..root..'/'..relative end
+    end)
+  end
+  return out
+end
+
+-- 從內容目錄（單位、cue 等類別預設值）與特效文字出發，沿相依找到執行期會用到的每個資產。
+local function closure(registry)
+  local from,queue={},{}
+  local function add(object,by)
+    local key=package_of(object)
+    if from[key]==nil then from[key]=by;queue[#queue+1]=key end
+  end
+  for line in lines(OUT..'/facts/refs.tsv') do local v=split(line);add(v[3],v[1]..'.'..v[2]) end
+  for key,row in pairs(registry) do if row.class=='NiagaraSystem' then add(key,'DFX') end end
+  local at=1
+  while queue[at] do
+    local key=queue[at];at=at+1
+    local row=registry[key]
+    -- 動畫的相依是壓縮設定與預覽網格，執行期用不到。
+    if row and row.class~='AnimSequence' then for _,d in ipairs(row.depends) do add(d,key) end end
+  end
+  return from
+end
+
+-- 這些類別只在編輯器或邏輯裡有意義，不是素材。
+local LOGIC={Blueprint=true,WidgetBlueprint=true,AnimBlueprint=true,IKRigDefinition=true,IKRetargeter=true,PhysicsAsset=true,World=true}
+
+local function clip_id(object)
+  local folder,name=object:match('/([^/]+)/([^/%.]+)%.[^/]*$')
+  if name:sub(1,#folder+1)==folder..'_' then name=name:sub(#folder+2) end
+  return 'anim/'..folder..'/'..name
+end
+
+-- 只有 UE 有的資產。回傳 { {kind, object, mesh, id, file}, … }，依 id 排序。
+local function engine_only(registry,from,texts,textures)
+  local mesh_of={}
+  for line in lines(OUT..'/facts/refs.tsv') do
+    local v=split(line)
+    if v[2]=='NativeMeshAsset' then mesh_of[v[1]]=v[3] elseif v[2]=='NativeMountAsset' then mesh_of[v[1]..'#mount']=v[3] end
+  end
+  local clips,out={},{}
+  for line in lines(OUT..'/facts/refs.tsv') do
+    local v=split(line)
+    local mount=v[2]:find('^NativeMountAnimations')
+    if mount or v[2]:find('^NativeAnimations') then
+      local mesh=mesh_of[v[1]..(mount and '#mount' or '')] or ''
+      -- 多個單位共用同一片時，用與動畫同資料夾名的模型，否則用排序第一個。
+      local old=clips[v[3]]
+      local folder=v[3]:match('/([^/]+)/[^/]+$')
+      local function better(a,b) local x,y=a:find('/'..folder..'/',1,true)~=nil,b:find('/'..folder..'/',1,true)~=nil;if x~=y then return x end;return a<b end
+      if mesh~='' and (not old or better(mesh,old)) then clips[v[3]]=mesh elseif not old then clips[v[3]]='' end
+    end
+  end
+  for object,mesh in pairs(clips) do out[#out+1]={'animation',object,mesh,clip_id(object),clip_id(object)..'.fbx'} end
+  for key in pairs(from) do
+    local row=registry[key]
+    if row and row.source=='' and not texts[key] and not textures[key] then
+      local name=key:match('[^/]+$')
+      if row.class=='StaticMesh' or row.class=='SkeletalMesh' then out[#out+1]={'model',row.object,'','model/ue_export/'..name,'model/'..name..'.fbx'}
+      elseif row.class=='Texture2D' then out[#out+1]={'texture',row.object,'','tex/ue_export/'..name,'tex/'..name..'.png'} end
+    end
+  end
+  table.sort(out,function(a,b) return a[4]<b[4] end)
+  local seen={}
+  for _,row in ipairs(out) do assert(not seen[row[4]],'兩個資產得到相同的名稱：'..row[4]);seen[row[4]]=true end
+  return out
+end
+
+local function effect_textures()
+  local out={}
+  for _,row in ipairs(require('fx_family').image_assets(c.root)) do
+    local source_file=row.source:gsub('\\','/'):gsub('^'..c.root:gsub('%p','%%%0')..'/','')
+    if not p.is_file(c.root..'/'..source_file) and p.is_file(c.root..'/omfue/'..source_file) then source_file='omfue/'..source_file end
+    out['/Game/'..row.asset:match('^Content/(.*)%.uasset$')]=source_file
+  end
+  return out
+end
+
+local function gather()
+  local g={registry=read_registry(),texts=text_sources(),textures=effect_textures()}
+  g.from=closure(g.registry)
+  g.engine_only=engine_only(g.registry,g.from,g.texts,g.textures)
+  return g
+end
+
+-- ---- 匯出 --------------------------------------------------------------------------------------------------------
+
+local function assets()
+  local g=gather()
+  local wanted={}
+  for _,row in ipairs(g.engine_only) do
+    local done=p.is_file(OUT..'/'..row[5]) and (row[1]~='animation' or p.is_file(OUT..'/'..row[5]:gsub('%.fbx$','.json')))
+    if (not options.only or row[4]:find(options.only,1,true)) and (options.again or not done) then wanted[#wanted+1]=row end
+  end
+  local size=tonumber(options.batch or 200)
+  local bad,batches=0,math.ceil(#wanted/size)
+  print(('[omfre-export] 要匯出 %d 個，分 %d 批'):format(#wanted,batches))
+  for n=1,batches do
+    local rows={}
+    for i=(n-1)*size+1,math.min(n*size,#wanted) do rows[#rows+1]=table.concat({wanted[i][1],wanted[i][2],wanted[i][3],wanted[i][5]},'\t') end
+    local list=c.path(('omfre/target/export-log/assets-%d.list'):format(n))
+    c.write(list,table.concat(rows,'\n')..'\n')
+    if run('assets-'..n,'assets',OUT,{'-List='..list})~=0 then bad=bad+1 end
+  end
+  return bad
+end
+
+-- ---- 清單 --------------------------------------------------------------------------------------------------------
+
+local function manifest()
+  local g=gather()
+  local entries,missing,absent,builtin,by_file={},{},{},{},{}
+  local function entry(kind,file)
+    local e=by_file[file]
+    if not e then
+      e={kind=kind,file=file,aliases={},bytes=lfs.attributes(c.root..'/'..file,'size')}
+      by_file[file]=e;entries[#entries+1]=e
+    end
+    return e
+  end
+  local function alias(e,object) e.aliases[#e.aliases+1]=object end
+  local base=OUT:sub(#c.root+2)
+  local exported={}
+  for _,row in ipairs(g.engine_only) do
+    exported[package_of(row[2])]=true
+    local file=base..'/'..row[5]
+    if p.is_file(c.root..'/'..file) then
+      local e=entry(row[1],file)
+      e.id=row[4];alias(e,row[2])
+      if row[1]=='animation' then
+        local side=file:gsub('%.fbx$','.json')
+        e.sidecar={file=side}
+        local mesh=g.registry[package_of(row[3])]
+        if mesh and mesh.source~='' then e.model='omfue/'..mesh.source end
+      end
+    else missing[#missing+1]={asset=row[2],reason='還沒匯出',referencedBy=g.from[package_of(row[2])]} end
+  end
+  local KINDS={StaticMesh='model',SkeletalMesh='model',Texture2D='texture',SoundWave='audio',AnimSequence='animation'}
+  for _,key in ipairs(sorted(g.from)) do
+    local row=g.registry[key]
+    if exported[key] then
+    elseif not row then
+      if key:find('^/Game/') then absent[#absent+1]={asset=key,referencedBy=g.from[key]}
+      elseif not key:find('^/Niagara/Enums/') and not key:find('^/Niagara/Modules/') and not key:find('^/Niagara/DynamicInputs/') and not key:find('^/Niagara/Functions/') then
+        builtin[#builtin+1]={asset=key,referencedBy=g.from[key]}
+      end
+    elseif LOGIC[row.class] then
+    elseif g.texts[key] then alias(entry(g.texts[key]:find('%.dfs$') and 'effect' or 'material',g.texts[key]),row.object)
+    elseif g.textures[key] then alias(entry('texture',g.textures[key]),row.object)
+    elseif row.class=='Skeleton' then
+      -- 骨架就在模型檔裡。
+      local by=g.registry[g.from[key]]
+      if by and by.source~='' then alias(entry('model','omfue/'..by.source),row.object)
+      else missing[#missing+1]={asset=row.object,reason='找不到帶這副骨架的模型',referencedBy=g.from[key]} end
+    elseif row.class=='Material' or row.class=='MaterialInstanceConstant' then
+      -- FBX 匯入時順帶建立的材質：內容就是模型檔裡同名的材質槽。
+      local by=g.registry[g.from[key]]
+      if by and KINDS[by.class]=='model' and by.source~='' then
+        local e=entry('model','omfue/'..by.source)
+        e.materials=e.materials or {};e.materials[row.object]=key:match('[^/]+$')
+      else missing[#missing+1]={asset=row.object,reason='材質沒有文字來源',referencedBy=g.from[key]} end
+    elseif KINDS[row.class] then
+      local file='omfue/'..row.source
+      local id,variant=file:match('/character%-recolor/([^/]+)/[^/]+_basecolor_([^/_]+)%.png$')
+      local base_model
+      for _,set in ipairs{'Characters/TripoV1','Structures/TripoStaticV1'} do
+        local f=id and ('omfue/SourceArt/%s/%s/%s.fbx'):format(set,id,id)
+        if f and p.is_file(c.root..'/'..f) then base_model=f end
+      end
+      local outer=file:match('^(.*)/[^/]+%.fbm/[^/]+$')
+      if p.is_file(c.root..'/'..file) then alias(entry(KINDS[row.class],file),row.object)
+      elseif base_model then
+        -- 隊伍換色：由模型資料夾 manifest.json 的規則算出來，沒有自己的來源檔。
+        local e=entry('model',base_model)
+        e.recolors=e.recolors or {};e.recolors[row.object]=variant
+      elseif outer and p.is_file(file:match('^(.*)%.fbm/')and c.root..'/'..file:match('^(.*)%.fbm/')..'.fbx' or '') then
+        -- 貼圖內嵌在 FBX 裡。
+        local e=entry('model',file:match('^(.*)%.fbm/')..'.fbx')
+        e.embedded=e.embedded or {};e.embedded[row.object]=file:match('[^/]+$')
+      else missing[#missing+1]={asset=row.object,reason='匯入來源不存在：'..file,referencedBy=g.from[key]} end
+    else missing[#missing+1]={asset=row.object,reason='沒有處理的類別 '..row.class,referencedBy=g.from[key]} end
+  end
+  for _,folder in ipairs{'data'} do
+    if p.is_directory(OUT..'/'..folder) then
+      walk(OUT..'/'..folder,function(relative) entry('data',base..'/'..folder..'/'..relative).id=folder..'/'..relative end)
+    end
+  end
+  local files={}
+  for _,e in ipairs(entries) do files[#files+1]=e.file;if e.sidecar then files[#files+1]=e.sidecar.file end end
+  local digest=hashes(files)
+  for _,e in ipairs(entries) do table.sort(e.aliases);e.sha256=digest[e.file];if e.sidecar then e.sidecar.sha256=digest[e.sidecar.file] end end
+  table.sort(entries,function(a,b) return a.file<b.file end)
+  local text={}
+  local function rows(list) local out={};for i,v in ipairs(list) do out[i]='    '..json.encode(v) end;return table.concat(out,',\n') end
+  text[#text+1]='{\n  "schema": "omfre.export-manifest.v1",\n  "root": "主 repo 根目錄",\n  "entries": [\n'..rows(entries)..'\n  ],\n'
+  text[#text+1]='  "builtin": [\n'..rows(builtin)..'\n  ],\n  "absent": [\n'..rows(absent)..'\n  ],\n  "missing": [\n'..rows(missing)..'\n  ]\n}\n'
+  c.write(OUT..'/manifest.json',table.concat(text))
+  local count={}
+  for _,e in ipairs(entries) do count[e.kind]=(count[e.kind] or 0)+1 end
+  for _,k in ipairs(sorted(count)) do print(k,count[k]) end
+  print('builtin',#builtin);print('absent',#absent);print('missing',#missing)
+  return 0
+end
+
+-- ---- 檢查 --------------------------------------------------------------------------------------------------------
+
+local function check()
+  local m=json.decode(c.read(OUT..'/manifest.json'))
+  local bad=0
+  local function fail(...) bad=bad+1;io.stderr:write('[omfre-export] 不合格：',table.concat({...},' '),'\n') end
+  local known,ids={},{}
+  local files={}
+  for _,e in ipairs(m.entries) do
+    for _,part in ipairs{e,e.sidecar or nil} do if p.is_file(c.root..'/'..part.file) then files[#files+1]=part.file else fail('檔案不見了',part.file) end end
+  end
+  local digest=hashes(files)
+  for _,e in ipairs(m.entries) do
+    if e.id then if ids[e.id] then fail('名稱重複',e.id) end;ids[e.id]=true end
+    for _,a in ipairs(e.aliases) do local k=package_of(a):lower();if known[k] then fail('別名重複',a) end;known[k]=true end
+    for a in pairs(e.materials or {}) do known[package_of(a):lower()]=true end
+    for a in pairs(e.embedded or {}) do known[package_of(a):lower()]=true end
+    for a in pairs(e.recolors or {}) do known[package_of(a):lower()]=true end
+    if digest[e.file]~=e.sha256 or e.sidecar and digest[e.sidecar.file]~=e.sidecar.sha256 then fail('內容和清單不同',e.file) end
+  end
+  for _,list in ipairs{m.builtin,m.absent} do for _,e in ipairs(list) do known[e.asset:lower()]=true end end
+  -- 引用完整性：每個從內容目錄直接引用的資產。
+  local missed=0
+  for line in lines(OUT..'/facts/refs.tsv') do
+    local v=split(line)
+    if not known[package_of(v[3]):lower()] then missed=missed+1;fail('清單裡沒有',v[3],'←',v[1]..'.'..v[2]) end
+  end
+  for _,e in ipairs(m.missing) do fail(e.reason,e.asset,'←',e.referencedBy) end
+  -- 格式中立：我們寫的資料檔不能有 UE 的序列化文字。
+  for _,e in ipairs(m.entries) do
+    if e.kind=='data' or e.sidecar then
+      local file=e.sidecar and e.sidecar.file or e.file
+      local text=c.read(c.root..'/'..file)
+      for _,mark in ipairs{'NSLOCTEXT','INVTEXT','/Script/','Class\'','"("'} do if text:find(mark,1,true) then fail('含 UE 專用文字 '..mark,file) end end
+    end
+  end
+  print(('[omfre-export] 檢查 %d 項，引用遺漏 %d，不合格 %d'):format(#m.entries,missed,bad))
+  return bad
+end
+
+local function compare(a,b)
+  local left,right,bad,count={},{},0,0
+  walk(a,function(name) left[name]=true end);walk(b,function(name) right[name]=true end)
+  for _,name in ipairs(sorted(left)) do
+    count=count+1
+    if not right[name] then bad=bad+1;print('只在 A',name)
+    elseif c.read(a..'/'..name)~=c.read(b..'/'..name) then bad=bad+1;print('不同',name) end
+  end
+  for _,name in ipairs(sorted(right)) do if not left[name] then bad=bad+1;print('只在 B',name) end end
+  print(('[omfre-export] 比對 %d 個檔案，%d 個不同'):format(count,bad))
+  return bad
+end
+
+local COMMANDS={hash=function() return hash_worker(rest[1],rest[2]) end,facts=facts,assets=assets,manifest=manifest,check=check,compare=function() return compare(assert(rest[1]),assert(rest[2])) end}
+local bad=assert(COMMANDS[command],'用法：omfre_export.lua facts|assets|manifest|check|compare')()
+if bad>0 then error(('omfre_export %s：%d 項失敗'):format(command,bad),0) end
