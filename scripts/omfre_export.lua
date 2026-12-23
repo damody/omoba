@@ -105,7 +105,11 @@ local function read_registry()
   for line in lines(OUT..'/facts/registry.tsv') do
     local v=split(line)
     local depends={};for d in v[4]:gmatch('[^|]+') do depends[#depends+1]=d end
-    rows[package_of(v[1])]={object=v[1],class=v[2],source=v[3]:match('^([^|*]+)') or '',depends=depends}
+    local from=v[3]:match('^([^|*]+)') or ''
+    -- 由程式複製的貼圖沿用原資產的相對路徑，但資料夾深度變了，前面會多出 ../；檔案仍在 SourceArt。
+    local real=from:match('^%.%./.-(SourceArt/.+)$')
+    if real and p.is_file(c.root..'/omfue/'..real) then from=real end
+    rows[package_of(v[1])]={object=v[1],class=v[2],source=from,depends=depends}
   end
   return rows
 end
@@ -142,6 +146,21 @@ local function closure(registry)
   end
   -- 依名稱走，每次記下的引用者才相同。
   for _,key in ipairs(sorted(registry)) do if registry[key].class=='NiagaraSystem' then add(key,'DFX') end end
+  -- 地圖景物的路徑是程式用代號組出來的，上面掃不到：小物的模型（OmMapScenery.cpp 的 PropModels），
+  -- 以及每個景物模型的共用材質 MI_、MI_map_（擺設）、MI_canopy_（樹）（AOmWorldBridgeActor::ResolveSceneArt）。
+  -- 同資料夾的 SM_ 是 UE 由來源模型加細節層級產生的副本，不匯出。
+  local scenery='omfue/Plugins/OmRuntime/Source/OmRuntime/Private/OmMapScenery.cpp'
+  local models=assert(c.read(c.root..'/'..scenery):match('PropModels%[%]%s*=%s*(%b{})'),'找不到 PropModels：'..scenery)
+  local props=0
+  for id in models:gmatch('TEXT%("([%w_]+)"%)') do props=props+1;add(('/Game/Omoba/Structures/TripoStaticV1/%s/%s'):format(id,id),scenery) end
+  assert(props>0,'PropModels 是空的：'..scenery)
+  for _,key in ipairs(sorted(from)) do
+    local id=key:match('^/Game/Omoba/Structures/TripoStaticV1/([^/]+)/[^/]+$')
+    for _,prefix in ipairs(id and {'MI_','MI_map_','MI_canopy_'} or {}) do
+      local shared='/Game/Omoba/Structures/TripoStaticShared/'..prefix..id
+      if registry[shared] then add(shared,key) end
+    end
+  end
   local at=1
   while queue[at] do
     local key=queue[at];at=at+1
