@@ -3,7 +3,7 @@
 -- E109, E139, the 2026-10-27 lua_data minion change). Live inputs change only through here:
 --
 --   tools\lua\lua.exe scripts\land_to_live.lua --change SRC=LIVE[@BASE] ... [--manifest FILE.json]
---       [--checks auto|codegen,cargo,ubt] [--dry-run]
+--       [--checks auto|codegen,cargo,ubt] [--no-omfre] [--dry-run]
 --
 --   SRC   the new file (a shadow project or workspace copy)
 --   LIVE  the live path it replaces (repo-relative or absolute; a new file is allowed)
@@ -90,6 +90,7 @@ function M.parse(argv)
       local live,base=rest:match('^(.-)@(.+)$');add(source_file,live or rest,base)
     elseif v=='--manifest' then i=i+1;options.manifest=assert(argv[i],'--manifest needs a file')
     elseif v=='--checks' then i=i+1;options.checks=assert(argv[i],'--checks needs a list')
+    elseif v=='--no-omfre' then options.no_omfre=true
     elseif v=='--dry-run' then options.dry_run=true
     elseif v=='--ue-root' then i=i+1;options.ue_root=assert(argv[i],'--ue-root needs a path')
     elseif v=='--help' or v=='-h' then options.help=true
@@ -382,11 +383,19 @@ function M.check(plan,need,d)
   end
   if omfre then
     local ok,err=mirrored,mirror_err
+    local started=os.time()
     if ok then
       ok,err=pcall(run,d,'cargo check omfre','cargo',{'check','--manifest-path',d.path.join(tree,'omfre','Cargo.toml'),
         '--workspace'},{env=env})
+      d.log(('[land] cargo check omfre took %d s'):format(os.time()-started))
     end
     if not ok then
+      -- Name the crates first; the compiler output follows.
+      local crates,seen={},{}
+      for name in tostring(err):gmatch('could not compile `([^`]+)`') do
+        if not seen[name] then seen[name]=true;crates[#crates+1]=name end
+      end
+      if #crates>0 then err='omfre crates that do not compile: '..table.concat(crates,', ')..'\n'..tostring(err) end
       if #plan==0 then error(err,0) end
       d.omfre_error=tostring(err)
       d.log('[land] WARNING: omfre does not compile with this batch (not blocking it): '..d.omfre_error)
@@ -412,6 +421,7 @@ function M.run(options,deps)
   local relatives={}
   for _,row in ipairs(plan) do relatives[#relatives+1]=row.relative end
   local need=checks_from(options.checks or 'auto',relatives)
+  if options.no_omfre then need.omfre=nil end
   local names={}
   for _,name in ipairs({'codegen','cargo','server','bridge','omfre','ubt'}) do if need[name] then names[#names+1]=name end end
   d.log(('[land] %d file(s); checks: %s'):format(#plan,table.concat(names,', ')))
@@ -490,7 +500,7 @@ function M.retain(d)
 end
 
 function M.usage()
-  return 'Usage: tools/lua/lua.exe scripts/land_to_live.lua --change SRC=LIVE[@BASE] ... (SRC - removes LIVE; needs BASE) [--manifest FILE.json] [--checks auto|codegen,cargo,server,bridge,omfre,ubt] [--dry-run] [--ue-root PATH]'
+  return 'Usage: tools/lua/lua.exe scripts/land_to_live.lua --change SRC=LIVE[@BASE] ... (SRC - removes LIVE; needs BASE) [--manifest FILE.json] [--checks auto|codegen,cargo,server,bridge,omfre,ubt] [--no-omfre] [--dry-run] [--ue-root PATH]'
 end
 
 function M.main(argv,deps)

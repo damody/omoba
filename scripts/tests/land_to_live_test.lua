@@ -239,6 +239,20 @@ reset(); fail[path.join('omfre', 'Cargo.toml')] = true; report = core_run(core)
 check(report.landed and report.omfre_error:find('boom', 1, true), 'omfre not compiling is reported, not blocking')
 report = core_run({}, 'omfre')
 check(not report.passed and report.error:find('cargo check omfre failed', 1, true), 'live check fails when omfre does not compile')
+-- The message names the crates; --no-omfre turns the check off in both tools.
+local text_run = process.run
+process.run = function(exe, args, options)
+  local result = text_run(exe, args, options)
+  if result.exit_code ~= 0 then result.stderr = 'error: could not compile `om-ui` (lib)\nerror: could not compile `om-ui` (test)' end
+  return result
+end
+report = core_run({}, 'omfre')
+check(report.error:find('omfre crates that do not compile: om-ui\n', 1, true), 'the failing crate is named once, first')
+process.run = text_run
+check(land.parse({'--no-omfre'}).no_omfre, '--no-omfre is parsed')
+report = land.run({changes = core, no_omfre = true}, {root = root, process = process, shadow = shadow, lock = lock, log = function() end})
+check(report.landed and not report.omfre_error, '--no-omfre skips the check')
+check(not table.concat(require('check_live_consistent').main({'--no-omfre'}, deps).checks, ','):find('omfre'), 'check_live_consistent --no-omfre')
 reset(); fail.mirror = true; report = core_run(core)
 check(report.landed and report.omfre_error:find('no git', 1, true), 'a failed omfre checkout does not block a landing')
 rm(root)

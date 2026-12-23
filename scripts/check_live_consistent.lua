@@ -1,9 +1,10 @@
 -- Is live consistent right now (E143)? Anyone can run it at any time:
 --
---   tools\lua\lua.exe scripts\check_live_consistent.lua [--ubt] [--ue-root PATH]
+--   tools\lua\lua.exe scripts\check_live_consistent.lua [--ubt] [--no-omfre] [--ue-root PATH]
 --
 -- om_codegen and the Lua content loaders (lua_content_check.lua) over live lua_data, and cargo check of
--- base_content, the authority, the bridge and omfre (its last commit), on a mirror of live (target/land/tree), so live's own outputs (OmGenerated, target/) are never written.
+-- base_content, the authority, the bridge and omfre (its last commit; --no-omfre skips it), on a
+-- mirror of live (target/land/tree), so live's own outputs (OmGenerated, target/) are never written.
 -- --ubt also compiles an Unreal shadow synced from live (target/land/shadow). The same checks
 -- guard land_to_live.lua; this is that landing with no changes. It also reports tracked text files
 -- whose working copy has other line endings than a git checkout writes (E171), in
@@ -14,16 +15,18 @@ local M={}
 
 function M.main(argv,deps)
   local checks,ue_root='codegen,cargo,server,bridge,omfre',nil
+  local no_omfre=false
   local i=1
   while i<=#argv do
     local v=argv[i]
     if v=='--ubt' then checks='codegen,cargo,server,bridge,omfre,ubt'
+    elseif v=='--no-omfre' then no_omfre=true
     elseif v=='--ue-root' then i=i+1;ue_root=assert(argv[i],'--ue-root needs a path')
-    elseif v=='--help' or v=='-h' then print('Usage: tools/lua/lua.exe scripts/check_live_consistent.lua [--ubt] [--ue-root PATH]');return
+    elseif v=='--help' or v=='-h' then print('Usage: tools/lua/lua.exe scripts/check_live_consistent.lua [--ubt] [--no-omfre] [--ue-root PATH]');return
     else error('unknown argument: '..v) end
     i=i+1
   end
-  local report=require('land_to_live').run({changes={},checks=checks,ue_root=ue_root,dry_run=true},deps)
+  local report=require('land_to_live').run({changes={},checks=checks,ue_root=ue_root,no_omfre=no_omfre,dry_run=true},deps)
   print(report.passed and ('live is consistent ('..table.concat(report.checks,', ')..')')
     or ('live is NOT consistent: '..tostring(report.error)))
   local land=require('land_to_live')
