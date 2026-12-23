@@ -10,7 +10,8 @@ local b=require('_bootstrap')
 local path,json=b.lib('path'),b.lib('json')
 local M={}
 
-M.CARGO={'build','--release','--manifest-path',path.join(b.root,'omfre','Cargo.toml'),'-p','om-client'}
+-- 套件是 om-game，產出的執行檔叫 om-client。
+M.CARGO={'build','--release','--manifest-path',path.join(b.root,'omfre','Cargo.toml'),'-p','om-game'}
 
 -- 從參數表取走 `--client-exe 檔案`，回傳其餘參數與絕對路徑。
 -- 沒給時用 OMFRE_CLIENT_EXE，再來是 omfre 的 release 建置（OMFRE_TARGET_DIR 可換建置目錄）。
