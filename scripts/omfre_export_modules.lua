@@ -2,7 +2,8 @@
 -- omfre/docs/spec/frozen/modules.json。格式見 omfre/docs/spec/ue-dump-requirements.md 第 1 節
 -- 與 omfre/docs/spec/modules/README.md。不需要編輯器。
 --
--- 用法：tools\lua\lua.exe scripts\omfre_export_modules.lua [原始傾印目錄] [輸出檔]
+-- 用法：tools\lua\lua.exe scripts\omfre_export_modules.lua [原始傾印目錄] [輸出檔] [all]
+-- all：引擎全部模組的查閱用清單。沒見過的型別照 UE 原名寫成 UE<…>，動態輸入以路徑判斷、output 不明時是 null。
 local source=debug.getinfo(1,'S').source:sub(2)
 package.path=assert(source:match('^(.*)[/\\]'))..'/?.lua;'..package.path
 local c=require('omfre_export_common')
@@ -18,7 +19,7 @@ local function type_name(row)
   if row.enum then return 'enum' end
   local di=row.type:match('^NiagaraDataInterface(.+)$')
   if di then return 'DI<'..di..'>' end
-  return assert(TYPES[row.type],'未知型別 '..row.type)
+  return TYPES[row.type] or assert(arg[3]=='all','未知型別 '..row.type) and 'UE<'..row.type..'>'
 end
 
 local function default_of(row)
@@ -73,7 +74,7 @@ local enum_paths={}
 local modules,enums,counts={},{},{modules=0,versions=0,inputs=0,visible=0}
 for _,name in ipairs(names) do
   local raw=json.decode(c.read(dir..'/'..name..'.json'))
-  local m={name=raw.name,path=raw.source,kind=DYNAMIC[name] and 'dynamicInput' or 'module',exposedVersion=raw.exposed_version,versions={}}
+  local m={name=raw.name,path=raw.source,kind=(DYNAMIC[name] or raw.source:find('^/Niagara/DynamicInputs/')) and 'dynamicInput' or 'module',exposedVersion=raw.exposed_version,versions={}}
   for _,v in ipairs(raw.versions) do
     local row={version=v.version,output=DYNAMIC[name] or json.null,stacks=v.usages,inputs={},variables={}}
     for i,r in ipairs(v.inputs) do
