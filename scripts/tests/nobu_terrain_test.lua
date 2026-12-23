@@ -30,6 +30,26 @@ test('generated_data_is_current', function()
   assert(text == terrain.render(map), terrain.OUT .. ' is stale: run scripts/gen_nobu_terrain.lua')
 end)
 
+test('json_holds_the_same_arrays_as_the_unreal_file', function()
+  local data = require('_bootstrap').lib('json').decode(terrain.render_json(map))
+  local inl = terrain.render(map)
+  local function numbers(name)
+    local out = {}
+    for n in inl:match(name .. '[%[%]%d]* = {(.-)};'):gmatch('%-?%d+') do out[#out + 1] = n end
+    return table.concat(out, ',')
+  end
+  local function flat(list)
+    local out = {}
+    for _, v in ipairs(list) do
+      if type(v) == 'table' then for _, x in ipairs(v) do out[#out + 1] = ('%d'):format(x) end else out[#out + 1] = ('%d'):format(v) end
+    end
+    return table.concat(out, ',')
+  end
+  for name, list in pairs({ Levels = data.levels, Water = data.water, RoadX = data.road_x, RoadY = data.road_y, Lanes = data.lanes, Trees = data.trees }) do
+    assert(#list > 0 and numbers(name) == flat(list), name .. ' differs')
+  end
+end)
+
 test('structures_and_bosses_stand_on_the_ground', function()
   local seen = 0
   for _, kind in ipairs({ 'towers', 'barracks', 'forts', 'bosses' }) do

@@ -5,7 +5,9 @@
 -- paths, both ways: cue -> original paths and original path -> cues. Editor overrides live in
 -- UOmCueSettings, not here.
 --
---   tools\lua\lua.exe scripts\gen_ue_cue_table.lua [--root DIR] [--out FILE] [--check]
+--   tools\lua\lua.exe scripts\gen_ue_cue_table.lua [--root DIR] [--format inl|json] [--out FILE] [--check]
+--
+-- --format json writes the same catalog for omfre (om-content) instead of the C++ table.
 --
 -- --check compares instead of writing and fails when FILE is stale (scripts/tests/ue_cue_table_test.lua).
 local source = debug.getinfo(1, "S").source:sub(2)
@@ -104,6 +106,28 @@ function M.render(catalog)
   return table.concat(out, "\r\n") .. "\r\n"
 end
 
+-- catalog table -> JSON for omfre; the same rows in the same order as the C++ table
+function M.render_json(catalog)
+  local cues, assets = {}, {}
+  for _, id in ipairs(sorted_keys(catalog.cues)) do
+    local cue = catalog.cues[id]
+    local kinds, paths = {}, {}
+    for i, k in ipairs(cue.kinds or { cue.kind }) do assert(KIND_INDEX[k], "cue " .. id .. " kinds " .. k); kinds[i] = k end
+    assert(KIND_INDEX[cue.kind], "cue " .. id .. " kind " .. tostring(cue.kind))
+    for i, a in ipairs(cue.assets or {}) do assert(catalog.assets[a.path], "cue " .. id .. " asset " .. a.path); paths[i] = a.path end
+    cues[#cues + 1] = { fields = { { "id", id }, { "kind", cue.kind }, { "kinds", kinds }, { "generic", cue.placeholder and true or false },
+      { "original_assets", paths } } }
+  end
+  for _, path in ipairs(sorted_keys(catalog.assets)) do
+    local a = catalog.assets[path]
+    assert(M.ASSET_KINDS[a.kind], "asset " .. path .. " kind " .. tostring(a.kind))
+    for _, id in ipairs(a.cues or {}) do assert(catalog.cues[id], "asset " .. path .. " cue " .. id) end
+    assets[#assets + 1] = { fields = { { "path", path }, { "kind", a.kind }, { "cues", a.cues or {} } } }
+  end
+  return require("presentation_json").render({ { "generated_by", "scripts/gen_ue_cue_table.lua --format json" }, { "format_version", 1 },
+    { "source", catalog.source.repository .. "@" .. catalog.source.commit }, { "cues", cues }, { "original_assets", assets } })
+end
+
 local function read(path)
   local f = io.open(path, "rb")
   if not f then return nil end
@@ -113,21 +137,26 @@ local function read(path)
 end
 
 function M.main(args)
-  local root, out, check = b.root, nil, false
+  local root, out, check, format = b.root, nil, false, "inl"
   local i = 1
   while i <= #args do
     local a = args[i]
     if a == "--root" then root = args[i + 1]; i = i + 1
     elseif a == "--out" then out = args[i + 1]; i = i + 1
     elseif a == "--check" then check = true
+    elseif a == "--format" then format = args[i + 1]; i = i + 1
     else error("unknown argument " .. a) end
     i = i + 1
   end
-  out = out or (root .. "/" .. M.OUT)
-  local text = M.render(dofile(root .. "/" .. M.CATALOG))
+  assert(format == "inl" or format == "json", "--format is inl or json")
+  local json = format == "json"
+  out = out or (root .. "/" .. (json and require("presentation_json").DIR .. "cues.json" or M.OUT))
+  local text = (json and M.render_json or M.render)(dofile(root .. "/" .. M.CATALOG))
   if check then
-    if read(out) ~= text then
-      io.stderr:write(out .. " is stale; run tools\\lua\\lua.exe scripts\\gen_ue_cue_table.lua\n")
+    local now = read(out)
+    if json and now then now = now:gsub("\r\n", "\n") end
+    if now ~= text then
+      io.stderr:write(out .. " is stale; run tools\\lua\\lua.exe scripts\\gen_ue_cue_table.lua" .. (json and " --format json" or "") .. "\n")
       return 1
     end
     print("cue table up to date: " .. out)

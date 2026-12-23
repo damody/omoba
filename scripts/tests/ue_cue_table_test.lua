@@ -38,6 +38,22 @@ ok(text:find('EOmCueAssetKind::Particle, 1, 2 },', 1, true), 'path row with two 
 ok(text:find('\t0, 1, 0,', 1, true), 'path cue indices in catalog order')
 ok(not pcall(gen.render, { source = { repository = 'r', commit = 'c' }, cues = { x = { kind = 'nope' } }, assets = {} }), 'unknown kind refused')
 
+-- the same catalog as JSON for omfre: same cues, kinds and mappings, and the file there is current
+local json = b.lib('json')
+local data = json.decode(gen.render_json({
+  source = { repository = 'history_nobu', commit = 'abc1234' },
+  cues = {
+    b_hit = { kind = 'impact', kinds = { 'impact', 'effect' }, assets = { { path = 'particles\\x\\hit.vpcf' } } },
+    c_generic = { kind = 'projectile', placeholder = 'generic' },
+  },
+  assets = { ['particles\\x\\hit.vpcf'] = { kind = 'particle', cues = { 'b_hit' } } },
+}))
+ok(data.source == 'history_nobu@abc1234' and #data.cues == 2, 'json header')
+ok(data.cues[1].id == 'b_hit' and data.cues[1].kinds[2] == 'effect' and not data.cues[1].generic, 'json cue')
+ok(data.cues[2].generic == true and #data.cues[2].original_assets == 0, 'json generic cue')
+ok(data.original_assets[1].path == 'particles\\x\\hit.vpcf' and data.original_assets[1].cues[1] == 'b_hit', 'json path row')
+ok(gen.main({ '--format', 'json', '--check' }) == 0, 'cues.json is stale: run tools\\lua\\lua.exe scripts\\gen_ue_cue_table.lua --format json')
+
 -- the live table is up to date with the live catalog
 ok(gen.main({ '--check' }) == 0, 'OmCueCatalogData.inl is stale: run tools\\lua\\lua.exe scripts\\gen_ue_cue_table.lua')
 print(string.format('ue_cue_table_test: %d checks passed', checks))

@@ -1,8 +1,9 @@
 -- The fences, war banners and grass of the original nobu map as data of the Unreal presentation:
 -- OmNobuScenery.inl, read by OmMapScenery.cpp. Decoration only; nothing here blocks or is sent anywhere.
 --
---   tools\lua\lua.exe scripts\gen_nobu_scenery.lua [--source <history_nobu>] [--out FILE] [--check]
+--   tools\lua\lua.exe scripts\gen_nobu_scenery.lua [--source <history_nobu>] [--format inl|json] [--out FILE] [--check]
 --
+-- --format json writes the same items for omfre (om-content) instead of the C++ array.
 -- x and y are swapped against the original, like nobu_map.lua (gen_nobu_map_content.lua, Orientation).
 -- Reads the placement (position, direction, kind) of the original map; no model or texture of it is used.
 local source_path = debug.getinfo(1, "S").source:sub(2)
@@ -97,21 +98,34 @@ function M.render(items)
   return table.concat(lines, "\n") .. "\n"
 end
 
+-- The same items as JSON for omfre: kind, x, y, yaw_deg, size as above.
+function M.render_json(items)
+  local rows = {}
+  for n, i in ipairs(items) do rows[n] = { fields = { { "kind", i[1] }, { "x", i[2] }, { "y", i[3] }, { "yaw_deg", i[4] }, { "size", i[5] } } } end
+  return require("presentation_json").render({ { "generated_by", "scripts/gen_nobu_scenery.lua --format json" }, { "format_version", 1 },
+    { "map", "nobu" }, { "items", rows } })
+end
+
 function M.main(argv)
-  local source, out, check = nil, b.root .. "/" .. M.OUT, false
+  local source, out, check, json = nil, nil, false, false
   local i = 1
   while i <= #argv do
     if argv[i] == "--out" then i = i + 1; out = assert(argv[i], "--out needs a file")
     elseif argv[i] == "--source" then i = i + 1; source = assert(argv[i], "--source needs a folder")
     elseif argv[i] == "--check" then check = true
+    elseif argv[i] == "--format" then
+      i = i + 1
+      assert(argv[i] == "inl" or argv[i] == "json", "--format is inl or json")
+      json = argv[i] == "json"
     else error("unknown argument " .. argv[i]) end
     i = i + 1
   end
+  out = out or b.root .. "/" .. (json and require("presentation_json").DIR .. "nobu-scenery.json" or M.OUT)
   source = source or b.lib("platform").require_local_path("history_nobu_root", "OMOBA_HISTORY_NOBU_ROOT",
     "The history_nobu checkout (--source)")
   local entities = require("nobu_map.world").entities(source .. "/content/dota_addons/nobu", "maps/nobu.vmap")
   local items, fences = M.items(entities, dofile(b.root .. "/docs/character_pipeline/maps/nobu.lua"))
-  local text, count = M.render(items), {}
+  local text, count = (json and M.render_json or M.render)(items), {}
   for _, item in ipairs(items) do count[item[1]] = (count[item[1]] or 0) + 1 end
   print(("fence %d (from %d) banner %d+%d grass %d"):format(count.Fence, fences, count.BannerA, count.BannerB, count.Grass))
   if check then
