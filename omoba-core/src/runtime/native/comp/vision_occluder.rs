@@ -360,10 +360,11 @@ struct OccluderBuckets {
 pub struct IndexedVisionOccluders {
     list: std::sync::Arc<[VisionOccluder]>,
     index: Option<std::sync::Arc<OccluderBuckets>>,
+    high_ground: HighGround,
 }
 
 impl PartialEq for IndexedVisionOccluders {
-    fn eq(&self, other: &Self) -> bool { self.list == other.list }
+    fn eq(&self, other: &Self) -> bool { self.list == other.list && self.high_ground == other.high_ground }
 }
 
 impl Eq for IndexedVisionOccluders {}
@@ -381,11 +382,44 @@ impl From<std::sync::Arc<[VisionOccluder]>> for IndexedVisionOccluders {
     fn from(list: std::sync::Arc<[VisionOccluder]>) -> Self { Self::new(list) }
 }
 
+/// The map's ground levels: a source sees no unit and no ground that lies on a higher level than its
+/// own. None (the default): flat ground, nothing is hidden.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct HighGround(pub Option<&'static omoba_template_ids::MobaGroundLevelsConst>);
+
+impl HighGround {
+    pub fn from_map(map: &omoba_template_ids::MobaMapConst) -> Self { Self(map.ground_levels()) }
+
+    /// Whether `target` lies higher than `source`. Sight that ignores high ground (flyers, reveal
+    /// zones) and a unit's own team are the caller's exceptions.
+    pub fn hides(&self, source: Vec2, target: Vec2) -> bool {
+        self.0.is_some_and(|ground| ground_level(ground, source) < ground_level(ground, target))
+    }
+}
+
+/// The level at `point`: the four corners of its tile interpolated and rounded, a half up, so the
+/// upper half of a ramp counts as the high ground it leads to. Beyond the grid the edge continues.
+pub fn ground_level(ground: &omoba_template_ids::MobaGroundLevelsConst, point: Vec2) -> i64 {
+    let tile = i64::from(ground.tile) * omoba_sim::fixed::SCALE;
+    let cell = |value: Fixed64, origin: i32, corners: usize| {
+        let offset = value.raw().saturating_sub(i64::from(origin) * omoba_sim::fixed::SCALE).clamp(0, (corners as i64 - 1) * tile);
+        let index = (offset / tile).min(corners as i64 - 2);
+        (index as usize, offset - index * tile)
+    };
+    let (column, u) = cell(point.x, ground.origin.0, ground.columns);
+    let (row, v) = cell(point.y, ground.origin.1, ground.rows());
+    let at = |dx: usize, dy: usize| i64::from(ground.levels[(row + dy) * ground.columns + column + dx]);
+    let (a, b, c, d) = (at(0, 0), at(1, 0), at(0, 1), at(1, 1));
+    if a == b && a == c && a == d { return a; }
+    let sum = (a * (tile - u) + b * u) * (tile - v) + (c * (tile - u) + d * u) * v;
+    (2 * sum + tile * tile) / (2 * tile * tile)
+}
+
 fn within_index(value: i64) -> bool { value.unsigned_abs() <= OCCLUDER_INDEX_BOUND_RAW as u64 }
 
 impl IndexedVisionOccluders {
     pub fn new(list: std::sync::Arc<[VisionOccluder]>) -> Self {
-        if list.len() <= OCCLUDER_SCAN_LIMIT { return Self { list, index: None }; }
+        if list.len() <= OCCLUDER_SCAN_LIMIT { return Self { list, index: None, high_ground: HighGround::default() }; }
         let mut index = OccluderBuckets::default();
         for (position, occluder) in list.iter().enumerate() {
             let aabb = occluder.aabb();
@@ -403,8 +437,10 @@ impl IndexedVisionOccluders {
                 }
             }
         }
-        Self { list, index: Some(std::sync::Arc::new(index)) }
+        Self { list, index: Some(std::sync::Arc::new(index)), high_ground: HighGround::default() }
     }
+
+    pub fn with_high_ground(self, high_ground: HighGround) -> Self { Self { high_ground, ..self } }
 
     pub fn line_of_sight(&self, source: Vec2, target: Vec2) -> LosResult {
         let Some(index) = self.index.as_deref() else { return line_of_sight(&self.list, source, target) };
@@ -451,6 +487,8 @@ impl IndexedVisionOccluders {
 /// one for [`IndexedVisionOccluders`] (E187 §5.5); both give the same answer.
 pub trait LineOfSight {
     fn line_of_sight(&self, source: Vec2, target: Vec2) -> LosResult;
+    /// [`HighGround::hides`] of the map; plain lists lie on flat ground.
+    fn high_ground_hides(&self, _source: Vec2, _target: Vec2) -> bool { false }
 }
 
 impl LineOfSight for [VisionOccluder] {
@@ -467,6 +505,7 @@ impl LineOfSight for Vec<VisionOccluder> {
 
 impl LineOfSight for IndexedVisionOccluders {
     fn line_of_sight(&self, source: Vec2, target: Vec2) -> LosResult { IndexedVisionOccluders::line_of_sight(self, source, target) }
+    fn high_ground_hides(&self, source: Vec2, target: Vec2) -> bool { self.high_ground.hides(source, target) }
 }
 
 impl VisionOccluderSet {

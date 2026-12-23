@@ -1,7 +1,7 @@
 //! Authority-only, bounded fog sampling from immutable Wave B geometry.
 //! Payloads contain team-local cell results, never sources or hidden entities.
 use super::{
-    native::comp::LosResult,
+    native::comp::{LineOfSight, LosResult},
     visibility::WaveBReadView,
 };
 use omoba_sim::{Fixed64, Vec2};
@@ -21,6 +21,7 @@ pub fn team_sees_point(view: &WaveBReadView, team: u32, point: Vec2) -> bool {
             let radius = source.radius.raw() as u128;
             dx.saturating_mul(dx).saturating_add(dy.saturating_mul(dy)) <= radius * radius
                 && crate::runtime::brush_vision::brush_allows_vision(&view.brush_regions, source.position, point)
+                && (source.sees_high_ground || !view.vision_occluders.high_ground_hides(source.position, point))
                 // E187 §5.5: the committed occluders' broad phase (same answer).
                 && view.vision_occluders.line_of_sight(source.position, point) == LosResult::Clear
         })
@@ -453,6 +454,7 @@ mod tests {
                 radius: Fixed64::from_i32(1),
                 detection_level: 0,
                 ignores_terrain: false,
+                sees_high_ground: false,
             }]
             .into(),
         }

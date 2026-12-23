@@ -426,10 +426,12 @@ end
 for index, region in ipairs(source.terrain) do
   nobu.terrain[index] = { id = ("gridnav_%03d"):format(index), min = xy(region.min), max = xy(region.max) }
 end
--- Cliff edges without a ramp: they block movement and pass vision (high and low ground see across).
+-- Cliff edges without a ramp: they block movement and pass vision (high ground sees down; ground_levels below keep low ground from seeing up).
 for index, region in ipairs(source.cliffs) do
   nobu.terrain[#nobu.terrain + 1] = { id = ("cliff_%03d"):format(index), min = xy(region.min), max = xy(region.max), passes_vision = true }
 end
+-- Ground levels: low ground does not see high ground. Maps without them are flat.
+nobu.ground_levels = { origin = xy(source.ground_levels.origin), tile = source.ground_levels.tile, rows = source.ground_levels.rows }
 -- The two bosses keep the standard map's original values (north = 受詛咒的武士亡靈, south = 強盜之王).
 local BOSS_CAMPS = { npc_dota_cursed_warrior_souls = "north_epic_guardian", npc_dota_the_king_of_robbers = "south_epic_guardian" }
 for _, boss_source in ipairs(source.bosses) do

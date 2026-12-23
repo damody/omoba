@@ -423,6 +423,8 @@ pub struct CommittedVisionSource {
     /// Sight over terrain (v3 `reveal.ignore_terrain`, 原作 flying vision): trees and cliffs do not
     /// block it; brush still does.
     pub ignores_terrain: bool,
+    /// Sees ground higher than its own (HighGround): flyers, reveal zones and provided vision.
+    pub sees_high_ground: bool,
 }
 
 /// Immutable, stable-sorted Wave B copy of the validated map occluder.
@@ -696,6 +698,8 @@ pub(crate) fn entity_visible_with_brush(
         delta.length_squared() <= source.radius * source.radius
             && (has_brush_reveal(entity,team)
                 || crate::runtime::brush_vision::brush_allows_vision(brushes, source.position, entity.position))
+            // Low ground does not see high ground; a team never loses its own units to it.
+            && (entity.team == team || source.sees_high_ground || !occluders.high_ground_hides(source.position, entity.position))
             && (source.ignores_terrain || occluders.line_of_sight(source.position, entity.position) == LosResult::Clear)
     })
 }
@@ -778,6 +782,7 @@ mod tests {
             radius: Fixed64::from_i32(radius),
             detection_level: 0,
             ignores_terrain: false,
+            sees_high_ground: false,
         }
     }
 
@@ -1593,15 +1598,18 @@ pub fn build_wave_b_read_view(world: &World, tick: u64) -> WaveBReadView {
     let night = crate::runtime::native::rules::world::is_night(world);
     let mut vision_sources: Vec<_> = (&entities, &positions, &vision)
         .join()
-        .map(|(entity, position, source)| CommittedVisionSource {
+        .map(|(entity, position, source)| {
+        // A flyer sees over terrain and trees (E397), and up to high ground.
+        let flying = buffs.as_deref().is_some_and(|buffs| crate::runtime::native::rules::world::flying_sight(buffs, entity));
+        CommittedVisionSource {
             canonical_id: ((entity.gen().id() as u32 as u64) << 32) | u64::from(entity.id()),
             team: source.team,
             position: position.0,
             radius: sight_radius(source.radius, buffs.as_deref(), entity, night),
             detection_level: source.detection_level,
-            // A flyer sees over terrain and trees (E397).
-            ignores_terrain: buffs.as_deref().is_some_and(|buffs| crate::runtime::native::rules::world::flying_sight(buffs, entity)),
-        })
+            ignores_terrain: flying,
+            sees_high_ground: flying,
+        }})
         .collect();
     // A unit that provides vision (E392) is a sight of itself for every other team: a point
     // source at its position that detects no stealth, so an invisible carrier stays hidden.
@@ -1612,7 +1620,7 @@ pub fn build_wave_b_read_view(world: &World, tick: u64) -> WaveBReadView {
             let canonical_id = ((holder.gen().id() as u32 as u64) << 32) | u64::from(holder.id());
             vision_sources.extend(crate::runtime::SUPPORTED_REPLICA_TEAMS.into_iter().filter(|viewer| *viewer != team)
                 .map(|viewer| CommittedVisionSource { canonical_id, team: viewer, position: position.0,
-                    radius: PROVIDED_VISION_RADIUS, detection_level: 0, ignores_terrain: true }));
+                    radius: PROVIDED_VISION_RADIUS, detection_level: 0, ignores_terrain: true, sees_high_ground: true }));
         }
     }
     // G-4 reveal zones: team sight; true sight detects every stealth level,
@@ -1621,11 +1629,13 @@ pub fn build_wave_b_read_view(world: &World, tick: u64) -> WaveBReadView {
         vision_sources.extend(zones.sources().map(|(canonical_id, zone)| CommittedVisionSource {
             canonical_id, team: zone.team, position: zone.center, radius: zone.radius, detection_level: zone.detection_level,
             ignores_terrain: zone.ignores_terrain,
+            sees_high_ground: true,
         }));
     }
     vision_sources.sort_by_key(|source| (source.team, source.canonical_id));
     // E187 §5.5: the indexed form, built once per distinct occluder set.
-    let vision_occluders = world.read_resource::<VisionOccluderSet>().committed();
+    let vision_occluders = world.read_resource::<VisionOccluderSet>().committed()
+        .with_high_ground(world.try_fetch::<crate::runtime::comp::vision_occluder::HighGround>().map_or_else(Default::default, |ground| *ground));
     WaveBReadView {
         tick,
         entities: committed_entities.into(),

@@ -1145,6 +1145,7 @@ mod tests {
                 radius: Fixed64::from_i32(30),
                 detection_level: 0,
                 ignores_terrain: false,
+                sees_high_ground: false,
             }]
             .into(),
             brush_regions: Vec::new().into(),

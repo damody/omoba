@@ -320,7 +320,7 @@ fn fog_projection_discloses_flight_only_through_owner_team_or_vision() {
     assert!(!row.disclosed_baseline.windows(8).any(|w| w == crate::runtime::canonical_entity_id(enemy).to_be_bytes()));
     let brushes = Default::default();
     let source = |team: u32, x: i32| crate::runtime::CommittedVisionSource { canonical_id: 99, team, position: at(x, 0),
-        radius: Fixed64::from_i32(300), detection_level: 0, ignores_terrain: false };
+        radius: Fixed64::from_i32(300), detection_level: 0, ignores_terrain: false, sees_high_ground: false };
     assert!(crate::runtime::visibility::entity_visible_with_brush(row, 1, &[], &[], &brushes), "owner team always sees it");
     assert!(!crate::runtime::visibility::entity_visible_with_brush(row, 2, &[source(2, 2000)], &[], &brushes), "fogged for enemy");
     assert!(crate::runtime::visibility::entity_visible_with_brush(row, 2, &[source(2, 100)], &[], &brushes), "enemy vision reveals it");

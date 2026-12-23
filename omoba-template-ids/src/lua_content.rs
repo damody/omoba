@@ -199,6 +199,20 @@ pub(crate) struct MobaMapEntry {
     pub(crate) trees: Vec<MobaTreeEntry>,
     #[serde(default, skip_serializing_if = "is_zero")]
     pub(crate) tree_radius: i32,
+    /// Ground levels (nobu_map.lua `ground_levels`): lower ground does not see higher ground.
+    /// Absent: flat, vision as on every map without them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) ground_levels: Option<MobaGroundLevelsEntry>,
+}
+
+/// Levels at the corners of a square tile grid. `rows[y]` holds one digit per corner along +x; the
+/// first digit of the first row stands at `origin`.
+#[derive(Debug, Deserialize, Serialize, Clone, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct MobaGroundLevelsEntry {
+    pub(crate) origin: [i32; 2],
+    pub(crate) tile: i32,
+    pub(crate) rows: Vec<String>,
 }
 
 /// A tree of the map (E187 §5.5): its point, the original tree model kind (presentation only) and
@@ -1006,6 +1020,15 @@ fn validate_moba_map_layout(map: &MobaMapEntry) -> Result<(), String> {
         || (!map.trees.is_empty() && !(1..=256).contains(&map.tree_radius))
         || map.trees.iter().any(|tree| !point_ok(tree.position) || !valid_id(&tree.kind) || tree.variant > 15) {
         return bad("trees");
+    }
+    // Ground levels: a full rectangle of digits, 2..=256 corners a side.
+    if let Some(ground) = &map.ground_levels {
+        let columns = ground.rows.first().map_or(0, String::len);
+        if !(2..=256).contains(&ground.rows.len()) || !(2..=256).contains(&columns) || !(1..=1024).contains(&ground.tile)
+            || ground.origin.iter().any(|v| !(-100_000..=100_000).contains(v))
+            || ground.rows.iter().any(|row| row.len() != columns || !row.bytes().all(|digit| digit.is_ascii_digit())) {
+            return bad("ground levels");
+        }
     }
     Ok(())
 }
@@ -4001,6 +4024,11 @@ end
             kind:t[2].as_str().unwrap().into(),variant:t[3].as_u64().unwrap() as u8}).collect();
         assert_eq!((trees.len(),nobu.tree_radius),(1564,64));
         assert_eq!(nobu.trees,trees);
+        // The ground levels are the template's.
+        let ground=nobu.ground_levels.as_ref().unwrap();
+        let mut want=source["ground_levels"].clone();want.as_object_mut().unwrap().remove("source");
+        assert_eq!(serde_json::to_value(ground).unwrap(),want);
+        assert_eq!((ground.rows.len(),ground.rows[0].len(),ground.tile),(71,71,256));
         // The standard map's original values; the intermediate soldier camp level is x1.3.
         assert_eq!(nobu.structure_stats,standard.structure_stats);
         assert_eq!((nobu.tower_hp,nobu.base_hp,nobu.first_wave_seconds,nobu.wave_interval_seconds,nobu.minion_time_growth,nobu.hero_xp_scale),
@@ -4016,7 +4044,7 @@ end
         // Every other map keeps its compiled JSON: none of the new fields is serialized.
         for map in maps.iter().filter(|m|m.id!="nobu") {
             let value=serde_json::to_value(map).unwrap();
-            for key in ["bounds","world_bounds","minimap_bounds","towers","barracks","general_towers","bases","fountains","hero_spawns","shops","shop_radius","lane_clearance","trees","tree_radius"] {
+            for key in ["bounds","world_bounds","minimap_bounds","towers","barracks","general_towers","bases","fountains","hero_spawns","shops","shop_radius","lane_clearance","trees","tree_radius","ground_levels"] {
                 assert!(value.get(key).is_none(),"{} {key}",map.id);
             }
             // E187 §5.4: no camp or member serializes the new camp fields.
@@ -4089,7 +4117,7 @@ end
         let (a,b)=(longer.lanes[0].waypoints[0],longer.lanes[0].waypoints[1]);
         longer.lanes[0].waypoints.insert(1,[(a[0]+b[0])/2,(a[1]+b[1])/2]);
         validate_moba_maps(&[longer]).unwrap();
-        for case in 0..30 {
+        for case in 0..33 {
             let mut bad=nobu.clone();
             match case {
                 // Lanes: a duplicate (team, lane), an id the other team lacks, a lane without a team.
@@ -4130,6 +4158,10 @@ end
                 26=>bad.minion_wave[0].first_barracks_percent=0,
                 27=>bad.base_structures.as_mut().unwrap().general_guard_radius=5001,
                 28=>{let r=bad.terrain[0].clone();bad.terrain=(0..=MAX_TERRAIN_RECTS).map(|i|MobaTerrainEntry {id:format!("wall_{i}"),..r.clone()}).collect();},
+                // Ground levels: a short row, a character that is no digit, no tile size.
+                29=>{bad.ground_levels.as_mut().unwrap().rows[3].pop();},
+                30=>bad.ground_levels.as_mut().unwrap().rows[3].replace_range(0..1,"x"),
+                31=>bad.ground_levels.as_mut().unwrap().tile=0,
                 _=>bad.lane_clearance=Some(10),
             }
             assert!(validate_moba_maps(&[bad]).is_err(),"case {case}");

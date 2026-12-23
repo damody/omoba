@@ -186,6 +186,8 @@ impl MobaMapConst {
     pub fn minion_time_growth(&self) -> MobaMinionTimeGrowthConst { moba_map_minion_time_growth(self.id) }
     /// Map trees (E187 §5.5; none by default).
     pub fn trees(&self) -> MobaTreesConst { moba_map_trees(self.id) }
+    /// Ground levels of the map; None: flat, no high-ground vision rule.
+    pub fn ground_levels(&self) -> Option<&'static MobaGroundLevelsConst> { moba_map_ground_levels(self.id) }
     /// Whether jungle bots farm their own side's camps (E187 §5.4: a camp declares its side).
     pub fn has_sided_camps(&self) -> bool { self.jungle_camps.iter().any(|camp| camp.side.is_some()) }
 }
@@ -553,6 +555,20 @@ pub struct MobaTreeConst {
 pub struct MobaTreesConst {
     pub radius: i32,
     pub trees: &'static [MobaTreeConst],
+}
+
+/// The ground levels at the corners of a square tile grid: `levels[row * columns + column]` is the
+/// level at `origin + (column, row) * tile`. Only their order matters (high ground hides from low).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MobaGroundLevelsConst {
+    pub origin: (i32, i32),
+    pub tile: i32,
+    pub columns: usize,
+    pub levels: &'static [u8],
+}
+
+impl MobaGroundLevelsConst {
+    pub fn rows(&self) -> usize { self.levels.len() / self.columns }
 }
 
 impl MobaTreesConst {

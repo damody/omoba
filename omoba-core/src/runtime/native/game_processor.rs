@@ -2449,21 +2449,22 @@ pub(crate) fn item_entity_visible_to_team(world: &World, target: Entity, viewer_
         // A carrier that provides vision is seen by the other teams (E392; same rule as Wave B).
         let provided = stealth == 0 && team != viewer_team
             && buffs.as_ref().is_some_and(|buffs| buffs.has(target, super::ability_runtime::PROVIDES_VISION));
-        drop(buffs);
         let sources = world.read_storage::<VisionSource>();
         let entities = world.entities();
-        let mut origins: Vec<omoba_sim::Vec2> = (&entities, &positions, &sources).join().filter_map(|(_, pos, source)| {
+        // Each origin with whether it sees up to high ground (flyers and reveal zones; same rule as Wave B).
+        let mut origins: Vec<(omoba_sim::Vec2, bool)> = (&entities, &positions, &sources).join().filter_map(|(entity, pos, source)| {
             if source.team != viewer_team || source.detection_level < stealth {
                 return None;
             }
             let delta = target_pos - pos.0;
-            (delta.length_squared() <= source.radius * source.radius).then_some(pos.0)
+            (delta.length_squared() <= source.radius * source.radius)
+                .then(|| (pos.0, buffs.as_ref().is_some_and(|buffs| super::rules::world::flying_sight(buffs, entity))))
         }).collect();
-        if provided { origins.push(target_pos); }
+        if provided { origins.push((target_pos, true)); }
         // True-sight zones detect every stealth level (same rule as Wave B).
         if let Some(zones) = world.try_fetch::<super::reveal_zone::RevealZones>() {
             origins.extend(zones.sources().filter(|(_, zone)| zone.team == viewer_team && zone.detection_level >= stealth
-                && (target_pos - zone.center).length_squared() <= zone.radius * zone.radius).map(|(_, zone)| zone.center));
+                && (target_pos - zone.center).length_squared() <= zone.radius * zone.radius).map(|(_, zone)| (zone.center, true)));
         }
         (target_pos, origins)
     };
@@ -2473,8 +2474,12 @@ pub(crate) fn item_entity_visible_to_team(world: &World, target: Entity, viewer_
         || world.try_fetch::<crate::runtime::MobaMatch>().is_some_and(|state|
             state.brush_reveal_teams(target).any(|team|team==viewer_team)
                 && world.read_storage::<CProperty>().get(target).is_some_and(|p|p.hp>Fixed64::ZERO));
-    origins.into_iter().any(|origin| {
+    // A team never loses its own units to high ground.
+    let high_ground = world.try_fetch::<crate::runtime::comp::vision_occluder::HighGround>()
+        .filter(|_| team != viewer_team).map_or_else(Default::default, |ground| *ground);
+    origins.into_iter().any(|(origin, sees_high_ground)| {
         (brush_revealed || brushes.as_ref().is_none_or(|regions| crate::runtime::brush_vision::brush_allows_vision(regions, origin, target_pos)))
+            && (sees_high_ground || !high_ground.hides(origin, target_pos))
             && crate::runtime::comp::vision_occluder::line_of_sight(&occluders, origin, target_pos)
             == crate::runtime::comp::vision_occluder::LosResult::Clear
     })

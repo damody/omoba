@@ -372,6 +372,15 @@ fn emit_moba_maps(out: &mut String, maps: &[MobaMapEntry]) {
         out.push_str("] },\n");
     }
     out.push_str("    _ => MobaTreesConst::NONE,\n} }\n");
+    // Ground levels (high-ground vision), by map id for the same reason.
+    out.push_str("pub fn moba_map_ground_levels(id: &str) -> Option<&'static MobaGroundLevelsConst> { match id {\n");
+    for map in maps {
+        let Some(ground) = &map.ground_levels else { continue };
+        let levels: Vec<String> = ground.rows.iter().flat_map(|row| row.bytes()).map(|digit| (digit - b'0').to_string()).collect();
+        out.push_str(&format!("    {:?} => Some(&MobaGroundLevelsConst {{ origin: ({},{}), tile: {}, columns: {}, levels: &[{}] }}),\n",
+            map.id, ground.origin[0], ground.origin[1], ground.tile, ground.rows[0].len(), levels.join(",")));
+    }
+    out.push_str("    _ => None,\n} }\n");
 }
 
 /// `V3_CATALOG_JSON`: the package schema v3 blocks of every live hero ability and shelf item,

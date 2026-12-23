@@ -1844,6 +1844,8 @@ pub fn setup_single_lane_match(world: &mut World, config: SingleLaneConfig) -> R
     };
     world.insert(state.config.map_id.as_deref().and_then(omoba_template_ids::moba_map_by_name)
         .map(crate::runtime::brush_vision::BrushVisionRegions::from_map).unwrap_or_default());
+    world.insert(state.config.map_id.as_deref().and_then(omoba_template_ids::moba_map_by_name)
+        .map(crate::runtime::comp::vision_occluder::HighGround::from_map).unwrap_or_default());
     // Pickup requests queue on the authority only (E243).
     world.insert(super::pickup::PendingPickups::default());
     if let Some(map) = state.config.map_id.as_deref().and_then(omoba_template_ids::moba_map_by_name) {

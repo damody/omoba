@@ -22,6 +22,9 @@
 -- heights. `cliffs` holds those cells as separate rectangles: they block movement and nothing else
 -- (moba_maps.lua marks them passes_vision). Lanes, camps, shops, bosses and structures must stay
 -- reachable with a body's clearance.
+--
+-- Ground levels: the tile grid's corner levels as they are, one digit per corner (level + 1; the
+-- lowest is -1), for the rule that low ground does not see high ground (HighGround in Rust).
 local source_path = debug.getinfo(1, "S").source:sub(2)
 local scripts_dir = assert(source_path:match("^(.*)[/\\]"))
 package.path = scripts_dir .. "/?.lua;" .. package.path
@@ -195,6 +198,21 @@ local function cover(g, cells, free)
   return out
 end
 
+-- The corner levels as rows of digits along +x.
+local function ground_levels(g)
+  local rows = {}
+  for j = 0, g.height do
+    local row = {}
+    for i = 0, g.width do
+      local digit = g.vertex_levels[j * (g.width + 1) + i + 1] + 1
+      assert(digit >= 0 and digit <= 9, "ground level outside one digit")
+      row[i + 1] = ("%d"):format(digit)
+    end
+    rows[j + 1] = table.concat(row)
+  end
+  return { origin = { g.origin[1], g.origin[2] }, tile = g.tile, rows = rows, source = g.source .. " vertex levels, plus one" }
+end
+
 -- Every position something stands on. A cliff cell keeps M.STAND_CLEARANCE away from it.
 local function standing_positions(src)
   local out = {}
@@ -354,6 +372,7 @@ function M.build(src)
   map.terrain = rectangles(g, g.gridnav.blocked)
   map.cliffs = cover(g, cliffs_of(src))
   map.cliffs_source = g.source .. " vertex levels and path edges (height steps that are not ramps)"
+  map.ground_levels = ground_levels(g)
   map.terrain_source = g.source .. " gridnav (" .. g.gridnav.width .. "x" .. g.gridnav.height .. ", cell " .. g.gridnav.cell .. ")"
   return map
 end
@@ -448,11 +467,20 @@ function M.validate(map, src)
 end
 
 -- The map with x and y of every point swapped: points are the tables that start with two numbers.
+-- The ground level rows are a grid and are transposed.
 function M.orient(value)
   if type(value) ~= "table" then return value end
   local out = {}
   for k, v in pairs(value) do out[k] = M.orient(v) end
   if type(value[1]) == "number" and type(value[2]) == "number" then out[1], out[2] = value[2], value[1] end
+  if value.tile and value.rows then
+    out.rows = {}
+    for i = 1, #value.rows[1] do
+      local row = {}
+      for j, line in ipairs(value.rows) do row[j] = line:sub(i, i) end
+      out.rows[i] = table.concat(row)
+    end
+  end
   return out
 end
 

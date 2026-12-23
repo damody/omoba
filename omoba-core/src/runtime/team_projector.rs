@@ -2852,7 +2852,7 @@ mod ability_cue_projection_tests {
         let view = |team: u32, x: i32| std::sync::Arc::new(WaveBReadView {
             tick: 17, entities: vec![].into(), brush_regions: Vec::new().into(), vision_occluders: vec![].into(),
             vision_sources: vec![CommittedVisionSource { canonical_id: 99, team, position: Vec2::new(Fixed64::from_i32(x), Fixed64::ZERO),
-                radius: Fixed64::from_i32(10), detection_level: 0, ignores_terrain: false }].into(),
+                radius: Fixed64::from_i32(10), detection_level: 0, ignores_terrain: false, sees_high_ground: false }].into(),
         });
         let mut projector = TeamViewProjector::new(1, TeamProjectorConfig::default());
         let cast_events = |step: &Step| step.public_events.iter()

@@ -427,6 +427,131 @@ fn nobu_cliffs_block_movement_and_pass_vision() {
     assert!(seen_across * 2 > cliffs.len(), "sight crosses {seen_across} of {} cliffs", cliffs.len());
 }
 
+/// What team 1 sees of `target`: the committed view, checked against the ECS read of the same rule.
+fn team_1_sees(world: &World, target: Entity) -> bool {
+    let view = crate::runtime::build_wave_b_read_view(world, 1);
+    let row = view.entities.iter().find(|row| row.canonical_id == crate::runtime::canonical_entity_id(target)).unwrap();
+    let seen = crate::runtime::visibility::entity_visible_with_brush(row, 1, &view.vision_sources, &view.vision_occluders, &view.brush_regions);
+    assert_eq!(seen, crate::runtime::native::game_processor::item_entity_visible_to_team(world, target, 1), "the ECS read agrees with the committed view");
+    seen
+}
+
+fn team_1_sees_ground(world: &World, point: Vec2) -> bool {
+    crate::runtime::fog_grid::team_sees_point(&crate::runtime::build_wave_b_read_view(world, 1), 1, point)
+}
+
+/// One watcher of team 1 with 1800 sight and one unit of team 2, the only sight in the match.
+fn watcher_and_target(world: &mut World) -> (Entity, Entity) {
+    world.write_storage::<crate::runtime::VisionSource>().clear();
+    let watcher = world.create_entity().with(Pos(Vec2::ZERO)).with(Faction::new(FactionType::Ally, 1))
+        .with(crate::runtime::VisionSource { team: 1, radius: Fixed64::from_i32(1800), detection_level: 0 }).build();
+    let target = world.create_entity().with(Pos(Vec2::ZERO)).with(Faction::new(FactionType::Enemy, 2)).build();
+    (watcher, target)
+}
+
+/// High-ground vision on a small ramp: low ground up to x 100, high ground from x 200, the ramp
+/// between them turning high at its middle.
+#[test]
+fn low_ground_does_not_see_high_ground() {
+    use crate::runtime::comp::vision_occluder::HighGround;
+    static RAMP: omoba_template_ids::MobaGroundLevelsConst = omoba_template_ids::MobaGroundLevelsConst {
+        origin: (0, 0), tile: 100, columns: 5, levels: &[1, 1, 2, 2, 2, 1, 1, 2, 2, 2] };
+    let mut world = fixture();
+    *world.write_resource::<crate::runtime::VisionOccluderSet>() = Default::default();
+    world.insert(HighGround(Some(&RAMP)));
+    let (watcher, target) = watcher_and_target(&mut world);
+    let at = |x: i32| Vec2::new(Fixed64::from_i32(x), Fixed64::from_i32(50));
+    let (low, high) = (at(20), at(350));
+    let place = |world: &mut World, unit: Entity, p: Vec2| world.write_storage::<Pos>().get_mut(unit).unwrap().0 = p;
+    let look = |world: &mut World, from: Vec2, to: Vec2| {
+        place(world, watcher, from);
+        place(world, target, to);
+        let seen = team_1_sees(world, target);
+        assert_eq!(seen, team_1_sees_ground(world, to), "the fog shows what the rule sees");
+        seen
+    };
+    assert!(!look(&mut world, low, high), "low does not see high");
+    assert!(look(&mut world, high, low), "high sees low");
+    assert!(look(&mut world, low, at(90)) && look(&mut world, high, at(250)), "the same level sees itself");
+    assert!(!look(&mut world, at(149), high), "the lower half of the ramp is low ground");
+    assert!(look(&mut world, at(150), high), "the upper half sees the high ground");
+    assert!(!look(&mut world, low, at(150)) && look(&mut world, low, at(149)), "a unit walking up is lost at the middle");
+    // Another unit of the team up there shares its sight.
+    let ally = world.create_entity().with(Pos(at(390))).with(Faction::new(FactionType::Ally, 1))
+        .with(crate::runtime::VisionSource { team: 1, radius: Fixed64::from_i32(100), detection_level: 0 }).build();
+    assert!(look(&mut world, low, high), "an ally on the high ground gives sight");
+    world.write_storage::<crate::runtime::VisionSource>().remove(ally);
+    assert!(!look(&mut world, low, high));
+    // The team keeps its own unit up there.
+    place(&mut world, ally, high);
+    assert!(team_1_sees(&world, ally), "own units are not hidden");
+    // A flyer sees up, and stops when it lands.
+    world.write_resource::<crate::runtime::BuffStore>().add(watcher, crate::runtime::native::rules::vocab::state::FLYING, Fixed64::from_i32(3), serde_json::json!({}));
+    assert!(look(&mut world, low, high), "a flyer sees up");
+    world.write_resource::<crate::runtime::BuffStore>().remove(watcher, crate::runtime::native::rules::vocab::state::FLYING);
+    assert!(!look(&mut world, low, high));
+    // A scouting zone opened from the low ground sees up.
+    assert!(crate::runtime::native::reveal_zone::open_following(&mut world, 1, watcher, Fixed64::from_i32(800), Fixed64::from_i32(3)));
+    assert!(look(&mut world, low, high), "a reveal zone sees up");
+    world.insert(crate::runtime::native::reveal_zone::RevealZones::default());
+    // Without levels the ground is flat.
+    assert!(!look(&mut world, low, high));
+    world.insert(HighGround::default());
+    assert!(look(&mut world, low, high), "a map without levels has no high ground");
+}
+
+/// The rule on the original levels: across every cliff with an open sight line the upper side is
+/// hidden from the lower one and not the other way round, the lanes stay on one level, and walking up
+/// the ramp of the click test opens the view. The other maps carry no levels.
+#[test]
+fn nobu_high_ground_hides_what_stands_on_it_until_the_ramp_is_climbed() {
+    use crate::runtime::comp::vision_occluder::{ground_level, HighGround};
+    let mut world = fixture();
+    let ground = nobu().ground_levels().expect("nobu has levels");
+    assert_eq!((ground.columns, ground.rows()), (71, 71));
+    assert_eq!(*world.read_resource::<HighGround>(), HighGround(Some(ground)));
+    for map in omoba_template_ids::MOBA_MAPS.iter().filter(|map| map.id != "nobu") { assert!(map.ground_levels().is_none(), "{}", map.id); }
+    let level = |p: Vec2| ground_level(ground, p);
+    for lane in nobu().lanes {
+        assert!(lane.waypoints.iter().all(|&p| level(point(p)) == level(point(lane.waypoints[0]))), "lane {} is on one level", lane.id);
+    }
+    let (watcher, target) = watcher_and_target(&mut world);
+    let sight = world.read_resource::<crate::runtime::VisionOccluderSet>().committed();
+    let place = |world: &World, unit: Entity, p: Vec2| world.write_storage::<Pos>().get_mut(unit).unwrap().0 = p;
+    let v = |x: i32, y: i32| Vec2::new(Fixed64::from_i32(x), Fixed64::from_i32(y));
+    let mut checked = 0;
+    for cliff in nobu().terrain.iter().filter(|r| r.passes_vision).step_by(12) {
+        let c = v((cliff.min.0 + cliff.max.0) / 2, (cliff.min.1 + cliff.max.1) / 2);
+        let (w, h) = ((cliff.max.0 - cliff.min.0) / 2 + 100, (cliff.max.1 - cliff.min.1) / 2 + 100);
+        for (a, b) in [(c - v(w, 0), c + v(w, 0)), (c - v(0, h), c + v(0, h))] {
+            if level(a) == level(b) || (a - b).length_squared() > Fixed64::from_i32(900 * 900) || sight.line_of_sight(a, b) != crate::runtime::LosResult::Clear
+                || sight.line_of_sight(b, a) != crate::runtime::LosResult::Clear { continue; }
+            let (low, high) = if level(a) < level(b) { (a, b) } else { (b, a) };
+            place(&world, watcher, low); place(&world, target, high);
+            assert!(!team_1_sees(&world, target), "{} from below", cliff.id);
+            place(&world, watcher, high); place(&world, target, low);
+            assert!(team_1_sees(&world, target), "{} from above", cliff.id);
+            checked += 1;
+        }
+    }
+    assert!(checked >= 20, "{checked} cliffs compared");
+    // Up the ramp.
+    let regions = crate::runtime::moba_map_layout::compiled_blocked_regions(nobu());
+    let (mut at, up) = (point((-5300, 6900)), point((-5200, 7520)));
+    place(&world, target, up);
+    place(&world, watcher, at);
+    assert!(level(at) < level(up) && !team_1_sees(&world, target));
+    let mut opened = None;
+    for step in 0..600 {
+        at = crate::tick::hero_command_tick::static_step_toward(at, up, Fixed64::from_i32(20), Fixed64::from_i32(30), &regions);
+        place(&world, watcher, at);
+        let seen = team_1_sees(&world, target);
+        assert!(!seen || level(at) >= level(up), "seen only from its own level");
+        if seen && opened.is_none() { opened = Some(step); }
+    }
+    assert!(opened.is_some() && at == up, "the ramp opens the view");
+}
+
 /// E187 §5.5: with the trees most long lines across nobu are closed. Bot travel admits a
 /// destination beyond the search span whose point is free, and a nearer one with a path in the
 /// widened search box (taken leg by leg); with a path in the movement box the answer is the old one.

@@ -87,6 +87,12 @@ test('nobu_map_template_validates', function()
   assert(turned.teams.goodguys.fort.position[1] == map.teams.goodguys.fort.position[2] and
     turned.terrain[1].min[1] == map.terrain[1].min[2] and turned.trees[9][2] == map.trees[9][1] and
     turned.trees[9][3] == map.trees[9][3] and #turned.cliffs == #map.cliffs, 'swapped')
+  -- the ground levels: every corner of the source, plus one, at its swapped place
+  local g, rows = src.tile_grid, turned.ground_levels.rows
+  assert(#rows == g.width + 1 and #rows[1] == g.height + 1 and turned.ground_levels.origin[1] == g.origin[2], 'ground level grid')
+  for j = 0, g.height do for i = 0, g.width do
+    assert(tonumber(rows[i + 1]:sub(j + 1, j + 1)) == g.vertex_levels[j * (g.width + 1) + i + 1] + 1, 'ground level')
+  end end
   assert(C.render(C.orient(turned)) == C.render(map), 'swapping twice is the original')
   -- on screen (up +x, right +y) the goodguys base is at the bottom right, as in the original
   local base = turned.teams.goodguys.fort.position
