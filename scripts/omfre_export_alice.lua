@@ -4,6 +4,8 @@
 --   tools\lua\lua.exe scripts\omfre_export_alice.lua graphs           兩份清單 → 原始圖（開兩個無畫面的編輯器，約半分鐘）
 --   tools\lua\lua.exe scripts\omfre_export_alice.lua modules          原始圖 → 介面表與 HLSL（不用編輯器）
 --
+--   tools\lua\lua.exe scripts\omfre_export_alice.lua blueprints       Component 渲染器生成的專案藍圖做什麼
+--
 -- ALICE 專案只讀：Content 用目錄連結掛進 omfre/target/alice-export/shell，外掛不存檔。不開對局，所以不拿 live_match。
 -- 輸出在 omfre/target/baseline/alice/modules/（ALICE 與 Epic 的內容，不進版控）。
 local source=debug.getinfo(1,'S').source:sub(2)
@@ -34,7 +36,7 @@ local function copy(from,to) p.mkdir_p(p.parent(to));local f=assert(io.open(to,'
 local function keys(t) local out={};for k in pairs(t) do out[#out+1]=k end;table.sort(out);return out end
 
 local PROJECT=[[{ "FileVersion": 3, "EngineAssociation": "", "Category": "", "Description": "", "DisableEnginePluginsByDefault": true,
-  "Plugins": [ { "Name": "Niagara", "Enabled": true }, { "Name": "ChaosNiagara", "Enabled": true }, { "Name": "OmFreGraph", "Enabled": true } ] }
+  "Plugins": [ { "Name": "Niagara", "Enabled": true }, { "Name": "ChaosNiagara", "Enabled": true }, { "Name": "GameplayCameras", "Enabled": true }, { "Name": "EngineCameras", "Enabled": true }, { "Name": "OmFreGraph", "Enabled": true } ] }
 ]]
 
 local function build()
@@ -93,13 +95,14 @@ local function lists()
   end
 end
 
-local function graphs()
-  lists()
+-- jobs：{名稱, 額外參數…}，同時跑。
+local function editors(jobs)
   local running={}
-  for _,name in ipairs{'custom','engine'} do
+  for _,job in ipairs(jobs) do
+    local name=job[1]
     local log=WORK..'/graph-'..name..'.log'
     local _,editor=process.spawn_owned(UE..'/Engine/Binaries/Win64/UnrealEditor-Cmd.exe',{WORK..'/shell/GraphHost.uproject','-run=OmFreGraph',
-      '-List='..WORK..'/list-'..name..'.txt','-Out='..WORK..'/graph-'..name,'-unattended','-nop4','-nosplash','-nopause','-NoSound','-nullrhi','-abslog='..log},
+      '-List='..WORK..'/list-'..name..'.txt','-Out='..WORK..'/graph-'..name,job[2] or '-Graphs','-unattended','-nop4','-nosplash','-nopause','-NoSound','-nullrhi','-abslog='..log},
       {cwd=WORK..'/shell',stdout=log..'.stdout',stderr=log..'.stderr'})
     running[#running+1]={name,editor,log}
   end
@@ -110,6 +113,23 @@ local function graphs()
     print(row[1]..'：'..line)
     if not line:find('failed 0',1,true) then bad=1 end
   end
+  return bad
+end
+local function graphs() lists();return editors{{'custom'},{'engine'}} end
+
+-- 語料裡 Component 渲染器生成的專案藍圖：元件、和預設不同的屬性、時間軸曲線、事件圖。
+local function blueprints()
+  local set={}
+  walk(CORPUS,function(file)
+    if file:match('%.dfs$') then
+      for line in c.read(CORPUS..'/'..file):gmatch('[^\r\n]+') do
+        if line:find('ComponentType',1,true) or line:find('TemplateComponent',1,true) then for path in line:gmatch('(/Game/[%w_/]+%.[%w_]+)_C%f[^%w_]') do set[path]=true end end
+      end
+    end
+  end)
+  c.write(WORK..'/list-blueprints.txt',table.concat(keys(set),'\n')..'\n')
+  local bad=editors{{'blueprints','-Blueprints'}}
+  walk(WORK..'/graph-blueprints',function(file) c.write(OUT..'/../blueprints/'..file,c.read(WORK..'/graph-blueprints/'..file)) end)
   return bad
 end
 
@@ -240,5 +260,5 @@ local function modules()
   return 0
 end
 
-local commands={build=build,graphs=graphs,modules=modules}
-os.exit((assert(commands[arg[1]],'用法見檔頭：build、graphs、modules')() or 0)==0 and 0 or 1)
+local commands={build=build,graphs=graphs,modules=modules,blueprints=blueprints}
+os.exit((assert(commands[arg[1]],'用法見檔頭：build、graphs、modules、blueprints')() or 0)==0 and 0 or 1)
