@@ -1,9 +1,10 @@
 -- 特效語料的缺口清單：一份語料用到的每種模組、動態輸入、資料介面、渲染器與屬性、事件，現在能不能執行，各用了多少。
 --
---   tools\lua\lua.exe scripts\omfre_dfx_gap.lua [--dfx DIR] [--doc FILE] [--out DIR] [--fx-gap EXE]
+--   tools\lua\lua.exe scripts\omfre_dfx_gap.lua [--dfx DIR] [--doc FILE] [--out DIR] [--fx-gap EXE] [--modules DIR]
 --
 -- 預設對 ALICE 語料，更新 omfre/docs/spec/alice-gap.md 裡「產生的表」以下的內容（手寫的說明不動），並把逐特效的
 -- 明細寫到 omfre/target/alice-gap/。專案自己的模組名稱只寫進明細，文件裡只有數量。
+-- `--modules` 是 UE 匯出的專案模組（只在本機，見 omfre/docs/spec/export-niagara-graph.md），和特效一起編譯執行。
 -- 先建置：cargo build --release -p dfx-runtime --example fx-gap
 local source=debug.getinfo(1,'S').source:sub(2)
 package.path=assert(source:match('^(.*)[/\\]'))..'/?.lua;'..package.path
@@ -11,6 +12,7 @@ local b=require('_bootstrap')
 local path,process=b.lib('path'),b.lib('process')
 
 local opts={dfx='omoba_art/frozen/alice-12a5f648/DFX',doc='omfre/docs/spec/alice-gap.md',out='omfre/target/alice-gap',
+  modules='omoba_art/baseline/alice/modules',
   ['fx-gap']=(os.getenv('OMFRE_TARGET_DIR') or 'omfre/target')..'/release/examples/fx-gap.exe'}
 for i=1,#arg,2 do
   local name=arg[i]:match('^%-%-(.+)$')
@@ -20,7 +22,7 @@ end
 for name,value in pairs(opts) do opts[name]=path.absolute(value,b.root) end
 local MARK='<!-- 以下由 scripts/omfre_dfx_gap.lua 產生，不要手改 -->'
 
-local run=process.run(opts['fx-gap'],{opts.dfx,opts.out},{cwd=b.root})
+local run=process.run(opts['fx-gap'],{opts.dfx,opts.out,opts.modules},{cwd=b.root})
 local headline=assert(run.stdout:match('([^\n]*停在的階段[^\n]*)'))
 
 local function rows(name)
@@ -67,7 +69,7 @@ for line in runtime('dynamic.rs'):gmatch('[^\r\n]+') do
   end
 end
 assert(found>=120,'讀不出執行期的內建模組，modules.rs 的寫法變了')
-local RENDERERS={SpriteRenderer=true,LightRenderer=true,MeshRenderer=true,RibbonRenderer=true}
+local RENDERERS={SpriteRenderer=true,LightRenderer=true,MeshRenderer=true,RibbonRenderer=true,DecalRenderer=true}
 local INTERFACES={Curve=true,Vector2DCurve=true,VectorCurve=true,Vector4Curve=true,ColorCurve=true,SkeletalMesh=true}
 
 -- use[種類][名稱]={n=次數,systems=特效數}；blockers[特效][名稱]=擋住它的原因
@@ -131,9 +133,9 @@ for _,kind in ipairs{{'module','引擎模組（含版本）'},{'dynamic input','
 end
 for _,kind in ipairs{{'custom module','專案自訂模組'},{'custom dynamic input','專案自訂動態輸入'}} do
   local all,uses=sum(use[kind[1]],function() return true end)
-  add(('| %s | %d | 0 | %d | %d | 0%% |'):format(kind[2],all,all,uses))
+  add(('| %s | %d | 直接執行 | 見下方診斷 | %d | — |'):format(kind[2],all,uses))
 end
-add(('\n特效 %d 個，發射器 %d 個。拿掉專案模組、用內建介面表檢查後：%s。'):format(systems,use.total.emitters.n,headline))
+add(('\n特效 %d 個，發射器 %d 個。實際編譯並執行的結果：%s。'):format(systems,use.total.emitters.n,headline))
 
 -- 照使用的特效數，一次做一個，看各做多少能解鎖幾個特效。
 local gate={}
@@ -153,13 +155,8 @@ local function runnable(done,with_project,with_usage)
   return n
 end
 add('\n## 做完哪些能跑幾個\n\n| 做完 | 能執行的特效 |\n|---|---:|')
--- 拿掉專案模組後能跑的，內容不一定完整；沒有用到專案模組的才算真的能播。
-local complete=0
-for _,file in ipairs(running) do if not blockers[file]['專案模組'] then complete=complete+1 end end
-add(('| **現在：內容完整，編譯並跑完 3 秒** | %d |'):format(complete))
-add(('| 現在：先拿掉專案模組（內容可能不完整），編譯並跑完 3 秒 | %d |'):format(#running))
-add(('| 引擎模組、動態輸入、渲染器與所有用法，專案模組還沒有 | %d |'):format(runnable(true,false,true)))
-add(('| 再加專案模組 | %d |'):format(runnable(true,true,true)))
+add(('| **現在：編譯並跑完 3 秒** | %d |'):format(#running))
+add(('| 引擎模組、動態輸入、渲染器與所有用法都做完 | %d |'):format(runnable(true,true,true)))
 local order={}
 for _,kind in ipairs{'module','dynamic input'} do
   for key,item in pairs(use[kind]) do if not supported[key] then order[#order+1]={why='缺模組 '..key,systems=item.systems} end end
