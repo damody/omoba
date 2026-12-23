@@ -97,7 +97,8 @@ local function literal(pin,json,enums)
   return nil
 end
 
-local function converter(load,path,version,json,want)
+local converter
+function converter(load,path,version,json,want,statements)
   local function run(single)
     local lines,indent,needs,names,counter={},'',{},{},0
     local declared,undo={},{}
@@ -713,7 +714,7 @@ local function converter(load,path,version,json,want)
     local root
     if want then
       root=open(path,version,function(name,pin) return {t=ident(name),ty=hlsl_type(pin.type),fixed=true} end)
-      return want(root,default_pin,compile_in,hlsl_type)
+      return want(root,default_pin,compile_in,lines)
     end
     local switches={}
     for _,v in ipairs(load(path).versions) do if v.version==(version or load(path).exposed) then for _,x in ipairs(v.variables) do switches[x.name]=x.switch_default end end end
@@ -744,7 +745,7 @@ local function converter(load,path,version,json,want)
     end
     return {text=table.concat(lines,'\n'),single=single,needs=needs,names=names,attributes=declared,output=result and result[2].type}
   end
-  if want then return run(true) end
+  if want then return run(not statements) end
   local file=load(path)
   if file.usage=='DynamicInput' then
     local ok,out=pcall(run,true)
@@ -759,7 +760,7 @@ function M.convert(load,path,version,json) return converter(load,path,version,js
 function M.defaults(load,path,version,json)
   return converter(load,path,version,json,function(root,default_pin,compile_in)
     local out={}
-    for _,node in ipairs(root.nodes) do
+    for node_index,node in ipairs(root.nodes) do
       if node.class=='NiagaraNodeParameterMapGet' then
         for _,p in ipairs(node.pins) do
           local d=not p['in'] and p.category~='Misc' and default_pin(node,p)
@@ -767,7 +768,16 @@ function M.defaults(load,path,version,json)
             local row={pin=d}
             if d.links then
               local ok,v=pcall(compile_in,root,d)
+              -- 一個運算式寫不完的，整段另外轉一次。
+              if not ok and type(v)=='table' then
+                local index,name=node_index,p.name
+                row.statements=converter(load,path,version,json,function(root2,default2,compile2,lines)
+                  local n=root2.nodes[index]
+                  for _,q in ipairs(n.pins) do if q.name==name and not q['in'] then local r=compile2(root2,default2(n,q));lines[#lines+1]='return '..r.t..';';return table.concat(lines,'\n') end end
+                end,true)
+              end
               row.hlsl=ok and v.t or false
+              row.why=not ok and (type(v)=='table' and v.fallback or tostring(v)) or nil
               row.link=ok and v.link or nil
               row.interface=ok and v.interface or nil
             end

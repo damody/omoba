@@ -5,6 +5,7 @@
 --   tools\lua\lua.exe scripts\omfre_export_alice.lua modules          原始圖 → 介面表與 HLSL（不用編輯器）
 --
 --   tools\lua\lua.exe scripts\omfre_export_alice.lua blueprints       Component 渲染器生成的專案藍圖做什麼
+--   tools\lua\lua.exe scripts\omfre_export_alice.lua assets [--again]   W5 線要的貼圖、網格、曲線
 --
 -- ALICE 專案只讀：Content 用目錄連結掛進 omfre/target/alice-export/shell，外掛不存檔。不開對局，所以不拿 live_match。
 -- 輸出在 omfre/target/baseline/alice/modules/（ALICE 與 Epic 的內容，不進版控）。
@@ -96,14 +97,20 @@ local function lists()
 end
 
 -- jobs：{名稱, 額外參數…}，同時跑。
+local encode
 local function editors(jobs)
   local running={}
+  local gpu=false
+  for _,job in ipairs(jobs) do gpu=gpu or job.gpu end
+  -- 要用顯示卡的排在別人的實機局與錄影後面。
+  local lock <close> = gpu and require('machine_lock').acquire(c.root,'live_match',{run=WORK,label='omfre W10 '..jobs[1][1],wait_seconds=14400}) or nil
   for _,job in ipairs(jobs) do
     local name=job[1]
     local log=WORK..'/graph-'..name..'.log'
     local _,editor=process.spawn_owned(UE..'/Engine/Binaries/Win64/UnrealEditor-Cmd.exe',{WORK..'/shell/GraphHost.uproject','-run=OmFreGraph',
-      '-List='..WORK..'/list-'..name..'.txt','-Out='..WORK..'/graph-'..name,job[2] or '-Graphs','-unattended','-nop4','-nosplash','-nopause','-NoSound','-nullrhi','-abslog='..log},
+      '-List='..WORK..'/list-'..name..'.txt','-Out='..(job[3] or WORK..'/graph-'..name),job[2] or '-Graphs','-unattended','-nop4','-nosplash','-nopause','-NoSound',job.gpu and '-AllowCommandletRendering' or '-nullrhi','-abslog='..log},
       {cwd=WORK..'/shell',stdout=log..'.stdout',stderr=log..'.stderr'})
+    if lock then lock:attach(editor,'unreal-export') end
     running[#running+1]={name,editor,log}
   end
   local bad=0
@@ -116,6 +123,108 @@ local function editors(jobs)
   return bad
 end
 local function graphs() lists();return editors{{'custom'},{'engine'}} end
+
+-- W5 線要的資產：omoba_art/baseline/alice/assets/export-request.tsv 裡的貼圖、網格、曲線、材質參數集、向量場。
+-- 格式見 omfre/docs/spec/corpus-package.md 第 2 節。已在 manifest.json 裡、檔案也在的跳過；加 --again 全部重做。
+local EXPORT=c.path('omoba_art/alice/export')
+local KINDS={Texture2D='texture',StaticMesh='model',SkeletalMesh='model',CurveLinearColor='data',CurveFloat='data',CurveVector='data',CurveLinearColorAtlas='data',
+  MaterialParameterCollection='data',VectorFieldStatic='data',['?']='data'}
+local FOLDER={texture={'tex','.png'},model={'model','.fbx'},data={'data','.json'}}
+-- 編輯器 1：靜態網格與資料；2、3：貼圖；4：骨架網格（引擎的匯出程式一定要有顯示卡）。
+local SKELETAL=4
+
+local function hashes(files)
+  local running={}
+  for n=1,8 do
+    local mine={};for i=n,#files,8 do mine[#mine+1]=files[i] end
+    if #mine>0 then
+      local list=WORK..'/hash-'..n
+      c.write(list,table.concat(mine,'\n')..'\n')
+      local _,handle=process.spawn_owned(platform.lua_executable,{c.root..'/scripts/omfre_export.lua','hash',list,list..'.out'},{cwd=c.root,stdout=list..'.log',stderr=list..'.err'})
+      running[#running+1]={handle,list}
+    end
+  end
+  local out={}
+  for _,row in ipairs(running) do
+    assert(process.wait_owned(row[1],600000),'雜湊逾時')
+    for line in c.read(row[2]..'.out'):gmatch('[^\n]+') do local file,sum=line:match('^(.*)\t(%x+)$');out[file]=sum end
+  end
+  return out
+end
+
+local function assets()
+  local again=arg[2]=='--again'
+  local manifest=EXPORT..'/manifest.json'
+  local entries,missing={},{}
+  if lfs.attributes(manifest) then
+    local old=json.decode(c.read(manifest))
+    for _,e in ipairs(old.entries) do entries[e.asset]=e end
+    for _,e in ipairs(old.missing) do missing[e.asset]=e end
+  end
+  local jobs={}
+  for n=1,SKELETAL do jobs[n]={} end
+  local n,skipped=0,0
+  for line in c.read(c.path('omoba_art/baseline/alice/assets/export-request.tsv')):gmatch('[^\r\n]+') do
+    local class,asset=line:match('^[^\t]*\t([^\t]*)\t%d+\t([^\t]+)')
+    if class then
+      local object=asset:find('%.[^/]*$') and asset or asset..'.'..asset:match('[^/]+$')
+      local kind=KINDS[class]
+      if not kind then missing[object]=missing[object] or {asset=object,reason='沒有匯出：類別 '..class}
+      elseif again or not entries[object] or not lfs.attributes(EXPORT..'/'..entries[object].file) then
+        local folder=FOLDER[kind]
+        local path=object:match('^[^%.]+'):gsub('^/Game/',''):gsub('^/','')
+        -- 網格不分給多個編輯器：匯出器先寫進同一個暫存檔。
+        local slot=class=='SkeletalMesh' and SKELETAL or kind=='texture' and n%2+2 or 1
+        n=n+1
+        table.insert(jobs[slot],table.concat({kind,object,folder[1]..'/'..path..folder[2]},'\t'))
+      else skipped=skipped+1 end
+    end
+  end
+  local run={}
+  for slot,rows in ipairs(jobs) do
+    if #rows>0 then
+      c.write(WORK..'/list-assets'..slot..'.txt',table.concat(rows,'\n')..'\n')
+      os.remove(WORK..'/list-assets'..slot..'.txt.jsonl')
+      run[#run+1]={'assets'..slot,'-Assets',EXPORT}
+    end
+  end
+  print(('要匯出 %d 個，已有 %d 個'):format(n,skipped))
+  local last=run[#run]
+  local skeletal=last and last[1]=='assets'..SKELETAL and table.remove(run) or nil
+  local bad=#run>0 and editors(run) or 0
+  if skeletal then
+    skeletal.gpu=true;run[#run+1]=skeletal
+    bad=math.max(bad,editors{skeletal})
+  end
+  local fresh={}
+  for _,job in ipairs(run) do
+    local file=WORK..'/list-'..job[1]..'.txt.jsonl'
+    if lfs.attributes(file) then
+      for line in c.read(file):gmatch('[^\n]+') do
+        local e=json.decode(line)
+        local asked=e.asked;e.asked=nil
+        if e.file then
+          -- 轉址的資產照清單問的名字登記，讀取端才找得到。
+          if e.asset~=asked then e.redirects_to=e.asset end
+          e.asset=asked
+          entries[asked]=e;missing[asked]=nil;fresh[#fresh+1]=e
+        else missing[asked]={asset=asked,reason=e.reason};entries[asked]=nil end
+      end
+    else bad=1 end
+  end
+  local files={};for i,e in ipairs(fresh) do files[i]='omoba_art/alice/export/'..e.file end
+  local sums=hashes(files)
+  for i,e in ipairs(fresh) do e.sha256=assert(sums[files[i]],'沒有雜湊：'..files[i]) end
+  local out={schema='omfre.corpus-export.v1',entries={},missing={}}
+  for _,k in ipairs(keys(entries)) do out.entries[#out.entries+1]=entries[k] end
+  for _,k in ipairs(keys(missing)) do out.missing[#out.missing+1]=missing[k] end
+  c.write(manifest,encode(out,'',2)..'\n')
+  local reasons={}
+  for _,e in ipairs(out.missing) do reasons[e.reason]=(reasons[e.reason] or 0)+1 end
+  print(('manifest：%d 個檔、沒有匯出 %d 個'):format(#out.entries,#out.missing))
+  for _,k in ipairs(keys(reasons)) do print(('  %d  %s'):format(reasons[k],k)) end
+  return bad
+end
 
 -- 語料裡 Component 渲染器生成的專案藍圖：元件、和預設不同的屬性、時間軸曲線、事件圖。
 local function blueprints()
@@ -148,6 +257,14 @@ local function type_name(ue,enums)
   return graph.dfx_types[ue] or (enums[ue] and 'enum') or ({NiagaraSpawnInfo=1,NiagaraRandInfo=1,MeshTriCoordinate=1})[ue] and ue or 'UE<'..ue..'>'
 end
 
+-- 矩陣與結構的數字攤平成一列，和 modules-all.json 相同。
+local function flat(value)
+  if type(value)~='table' or value==json.null then return value end
+  local out={}
+  local function add(v) if type(v)=='table' then for _,x in ipairs(v) do add(x) end else out[#out+1]=v end end
+  add(value);return out
+end
+
 local function interface(path,aliases,counts)
   local file=load(path)
   local enums,values={},{}
@@ -159,7 +276,7 @@ local function interface(path,aliases,counts)
   for _,v in ipairs(file.versions) do
     local row={version=v.version,output=json.null,stacks=v.stacks,inputs={},variables={}}
     if file.usage=='DynamicInput' then
-      for _,n in ipairs(v.nodes) do if n.class=='NiagaraNodeOutput' then for _,pin in ipairs(n.pins) do if pin.category~='Misc' and pin.type~='NiagaraParameterMap' then row.output=type_name(pin.type,enums) end end end end
+      for _,n in ipairs(v.nodes) do if n.class=='NiagaraNodeOutput' then for _,pin in ipairs(n.pins) do if pin.category~='Misc' and pin.type~='NiagaraParameterMap' then row.output=enums[pin.type] and 'enum:'..pin.type or type_name(pin.type,enums) end end end end
       assert(row.output~=json.null,path..' 沒有輸出型別')
       counts.outputs=counts.outputs+1
     end
@@ -178,9 +295,9 @@ local function interface(path,aliases,counts)
       for _,d in ipairs(defaults[x.name..'|'..x.type] or {}) do
         local one
         if d.hlsl~=nil then
-          if not d.hlsl then one={kind='none'} elseif d.link then one={kind='link',value=d.link} else one={kind='expression',value=d.hlsl} end
+          if d.statements then one={kind='statements',value=d.statements} elseif not d.hlsl then print('  算不出預設值：'..path..'.'..x.name..'：'..tostring(d.why));one={kind='none'} elseif d.link then one={kind='link',value=d.link} else one={kind='expression',value=d.hlsl} end
         elseif d.pin.value==nil or d.pin.value==json.null then one={kind='none'}
-        else one={kind=values[x.type] and 'enum' or 'literal',value=d.pin.value} end
+        else one={kind=values[x.type] and 'enum' or 'literal',value=flat(d.pin.value)} end
         local key=json.encode(one)
         if not seen[key] then seen[key]=true;found[#found+1]=one end
       end
@@ -205,7 +322,7 @@ local function interface(path,aliases,counts)
 end
 
 -- 一層一層縮排、鍵依字母排序；模組輸入每筆一行。
-local function encode(value,indent,depth)
+function encode(value,indent,depth)
   if type(value)~='table' or value==json.null or depth==0 then return json.encode(value) end
   local inner=indent..'  '
   if #value>0 or next(value)==nil then
@@ -253,12 +370,12 @@ local function modules()
       enum_rows[#enum_rows+1]={name=key,path=enums[key].path:match('^[^%.]+'),entries=entries}
     end
     c.write(OUT..'/modules-'..name..'.json',encode({schema=1,modules=list,enums=enum_rows},'',6)..'\n')
-    print(('%s：%d 支、別名 %d、動態輸入版本 %d（都有輸出型別）；預設值 literal %d、enum %d、link %d、expression %d、differsByUse %d、dataInterface %d、none %d；HLSL %d、失敗 %d'):format(
-      name,#list,alias_count,counts.outputs,counts.literal or 0,counts.enum or 0,counts.link or 0,counts.expression or 0,counts.differsByUse or 0,counts.dataInterface or 0,counts.none or 0,counts.hlsl or 0,#failed))
+    print(('%s：%d 支、別名 %d、動態輸入版本 %d（都有輸出型別）；預設值 literal %d、enum %d、link %d、expression %d、differsByUse %d、dataInterface %d、statements %d、none %d；HLSL %d、失敗 %d'):format(
+      name,#list,alias_count,counts.outputs,counts.literal or 0,counts.enum or 0,counts.link or 0,counts.expression or 0,counts.differsByUse or 0,counts.dataInterface or 0,counts.statements or 0,counts.none or 0,counts.hlsl or 0,#failed))
     for _,line in ipairs(failed) do print('  '..line) end
   end
   return 0
 end
 
-local commands={build=build,graphs=graphs,modules=modules,blueprints=blueprints}
-os.exit((assert(commands[arg[1]],'用法見檔頭：build、graphs、modules、blueprints')() or 0)==0 and 0 or 1)
+local commands={build=build,graphs=graphs,modules=modules,blueprints=blueprints,assets=assets}
+os.exit((assert(commands[arg[1]],'用法見檔頭：build、graphs、modules、blueprints、assets')() or 0)==0 and 0 or 1)
