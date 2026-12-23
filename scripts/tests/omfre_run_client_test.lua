@@ -1,0 +1,23 @@
+local dir=debug.getinfo(1,'S').source:sub(2):match('^(.*)[/\\]')
+package.path=dir..'/../?.lua;'..package.path
+local client=require('omfre_run_client')
+
+local rest,exe,default=client.take_client_exe({'--port','1','--client-exe','D:/x/om.exe','--no-build'},function() end)
+assert(table.concat(rest,' ')=='--port 1 --no-build' and exe:gsub('\\','/')=='D:/x/om.exe' and not default)
+rest,exe,default=client.take_client_exe({},function() end)
+assert(default and exe:gsub('\\','/'):match('omfre/target/release/om%-client%.exe$'))
+
+local out=table.concat(client.arguments({'D:/omoba/omfue/om.uproject','/Game/Map/Main','-game','-om-player=1','-d3d11',
+  '-ResX=1280','-ResY=720','-abslog=D:/a b/ue-p1.log','-UserDir=D:/u','-ExecCmds=t.MaxFPS 60, r.SetRes 1280x720w',
+  '-corelimit=8','-RenderOffScreen','-om-autopilot=lane'}),'\n')
+assert(out=='-om-window=1280x720\n-om-player=1\n-om-log=D:/a b/ue-p1.log\n-om-user-dir=D:/u\n-om-fps-cap=60\n-om-worker-hint=8\n-om-offscreen\n-om-autopilot=lane',out)
+assert(not pcall(client.arguments,{'-SomethingNew'}))
+
+-- 內容不同的執行檔不能啟動，連計畫檔都不能改。
+local checked
+local ok=pcall(client.apply,{content_hash='aa',clients={},output='不存在'},'D:/x/om.exe',{artifacts={
+  stage_binaries=function(_,files) return {files={[files[1].name]='copy'}} end,
+  content_hash=function() return 'bb' end,
+  verify_content=function(roles,expected) checked=roles[1].file..expected;error('content') end}})
+assert(not ok and checked=='copyaa')
+print('omfre_run_client_test ok')
