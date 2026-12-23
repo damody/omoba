@@ -6,7 +6,7 @@
 --   tools\lua\lua.exe scripts\omfre_export.lua manifest   產生 omfre/target/export/manifest.json
 --   tools\lua\lua.exe scripts\omfre_export.lua check      引用完整性、雜湊、格式中立性；有問題 exit 1
 --   tools\lua\lua.exe scripts\omfre_export.lua compare A B  兩個匯出目錄逐位元組比對
---   tools\lua\lua.exe scripts\omfre_export.lua stamp DIR 說明  UE 基準批次的 manifest.json（版本、commit、雜湊）
+--   tools\lua\lua.exe scripts\omfre_export.lua stamp DIR 說明 on|off|none [用途]  UE 基準批次的 manifest.json（版本、commit、貼圖串流、雜湊）
 --
 -- 共用選項：--out DIR（預設 omfre/target/export）、--binaries DIR（用既有影子專案的 DLL）。
 local source=debug.getinfo(1,'S').source:sub(2)
@@ -388,7 +388,8 @@ local function compare(a,b)
 end
 
 -- UE 基準的批次紀錄：引擎版本、omfue 狀態、指令、時間、每個檔的雜湊。寫成 <dir>/manifest.json。
-local function stamp(dir,command)
+local function stamp(dir,command,streaming,use)
+  assert(streaming=='on' or streaming=='off' or streaming=='none','貼圖串流要填 on、off 或 none（沒有畫面）')
   local files={}
   local from=assert(dir:match('^'..c.root:gsub('%p','%%%0')..'/(.+)$') or (not dir:find(':') and dir),'要在主 repo 裡面')
   walk(c.root..'/'..from,function(name) if name~='manifest.json' then files[#files+1]=from..'/'..name end end)
@@ -399,12 +400,12 @@ local function stamp(dir,command)
   local dirty=0;for _ in git('status --porcelain --untracked-files=no'):gmatch('[^\n]+') do dirty=dirty+1 end
   local rows={}
   for i,file in ipairs(files) do rows[i]='    '..json.encode{file=file:sub(#from+2),bytes=lfs.attributes(c.root..'/'..file,'size'),sha256=digest[file]} end
-  c.write(c.root..'/'..from..'/manifest.json',('{\n  "schema": "omfre.ue-dump.v1",\n  "engine": "%d.%d.%d-%d",\n  "omfueCommit": "%s",\n  "omfueModifiedFiles": %d,\n  "command": %s,\n  "time": "%s",\n  "files": [\n%s\n  ]\n}\n'):format(
-    version.MajorVersion,version.MinorVersion,version.PatchVersion,version.Changelist,git('rev-parse HEAD'):match('%x+'),dirty,json.encode(command),os.date('!%Y-%m-%dT%H:%M:%SZ'),table.concat(rows,',\n')))
+  c.write(c.root..'/'..from..'/manifest.json',('{\n  "schema": "omfre.ue-dump.v1",\n  "engine": "%d.%d.%d-%d",\n  "omfueCommit": "%s",\n  "omfueModifiedFiles": %d,\n  "command": %s,\n  "textureStreaming": "%s",\n  "use": %s,\n  "time": "%s",\n  "files": [\n%s\n  ]\n}\n'):format(
+    version.MajorVersion,version.MinorVersion,version.PatchVersion,version.Changelist,git('rev-parse HEAD'):match('%x+'),dirty,json.encode(command),streaming,json.encode(use or '基準'),os.date('!%Y-%m-%dT%H:%M:%SZ'),table.concat(rows,',\n')))
   print(('[omfre-export] %s/manifest.json：%d 個檔'):format(from,#files))
   return 0
 end
 
-local COMMANDS={stamp=function() return stamp(assert(rest[1],'缺少目錄'),assert(rest[2],'缺少指令說明')) end,hash=function() return hash_worker(rest[1],rest[2]) end,facts=facts,assets=assets,manifest=manifest,check=check,compare=function() return compare(assert(rest[1]),assert(rest[2])) end}
+local COMMANDS={stamp=function() return stamp(assert(rest[1],'缺少目錄'),assert(rest[2],'缺少指令說明'),rest[3],rest[4]) end,hash=function() return hash_worker(rest[1],rest[2]) end,facts=facts,assets=assets,manifest=manifest,check=check,compare=function() return compare(assert(rest[1]),assert(rest[2])) end}
 local bad=assert(COMMANDS[command],'用法：omfre_export.lua facts|assets|manifest|check|compare|stamp')()
 if bad>0 then error(('omfre_export %s：%d 項失敗'):format(command,bad),0) end
