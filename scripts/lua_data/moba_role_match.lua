@@ -66,7 +66,8 @@ local policies = {
   {ability='b01_three_stage',intent={kind='self_engage',threat_radius=900}},
   {ability='b04_tanegashima',intent={kind='self_engage',threat_radius=900}},
 }
-return {schema_version=1,map_id='three_lane_training',think_hz=5,players=players,
+-- The original nobu map is the one map the game is played on (user decision 2026-12-23).
+return {schema_version=1,map_id='nobu',think_hz=5,players=players,
   sustain={recall_below_hp_per_mille=350,leave_base_at_hp_per_mille=850,threat_radius=1000},
   -- Final inventories; the owner-only planner derives duplicate recipe materials.
   item_builds=item_builds,
