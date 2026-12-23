@@ -216,8 +216,8 @@ reset()
 report = pair_run(blocking('omoba-core/src/b.rs', 1))
 check(report.landed and get('omoba-core/src/a.rs') == 'a-new\n' and get('omoba-core/src/b.rs') == 'b-new\n',
   'a write blocked once is retried: ' .. tostring(report.error))
--- omfre: checked when what it is built from changed; not compiling is reported, and only a run
--- without changes (check_live_consistent) fails on it.
+-- omfre: checked when what it is built from changed; not compiling is reported, and only
+-- omfre_strict (check_live_consistent --omfre-strict) fails on it.
 for _, relative in ipairs({'omoba-core/src/lib.rs', 'omoba-client-runtime/src/lib.rs', 'scripts/lua_data/x.lua', 'omfue/codegen/src/lib.rs',
   'omfue/Config/DefaultGame.ini', 'omfue/Content/Omoba/UI/hud-assets-v1.json', 'omfre/crates/om-ui/src/lib.rs'}) do
   check(land.needs({relative}).omfre, relative .. ' needs the omfre check')
@@ -225,8 +225,8 @@ end
 for _, relative in ipairs({'omb/src/main.rs', 'omfue/Plugins/OmRuntime/Source/OmRuntime/A.cpp', 'docs/readme.md'}) do
   check(not land.needs({relative}).omfre, relative .. ' does not need the omfre check')
 end
-local function core_run(changes, checks)
-  return land.run({changes = changes, checks = checks}, {root = root, process = process, shadow = shadow, lock = lock, log = function() end,
+local function core_run(changes, checks, strict)
+  return land.run({changes = changes, checks = checks, omfre_strict = strict}, {root = root, process = process, shadow = shadow, lock = lock, log = function() end,
     mirror_omfre = function(tree) if fail.mirror then error('no git', 0) end; path.mkdir_p(path.join(tree, 'omfre')); return 'abcdef0123' end})
 end
 local core = {{source = put('work/core.rs', 'core-v2\n'), live = 'omoba-core/src/lib.rs'}}
@@ -238,7 +238,9 @@ check(report.landed and ran(path.join('tree', 'omfre', 'Cargo.toml')) and not re
 reset(); fail[path.join('omfre', 'Cargo.toml')] = true; report = core_run(core)
 check(report.landed and report.omfre_error:find('boom', 1, true), 'omfre not compiling is reported, not blocking')
 report = core_run({}, 'omfre')
-check(not report.passed and report.error:find('cargo check omfre failed', 1, true), 'live check fails when omfre does not compile')
+check(report.passed and report.omfre_error:find('cargo check omfre failed', 1, true), 'a live check only warns too')
+report = core_run({}, 'omfre', true)
+check(not report.passed and report.error:find('cargo check omfre failed', 1, true), 'strict fails when omfre does not compile')
 -- The message names the crates; --no-omfre turns the check off in both tools.
 local text_run = process.run
 process.run = function(exe, args, options)
@@ -247,11 +249,18 @@ process.run = function(exe, args, options)
   return result
 end
 report = core_run({}, 'omfre')
-check(report.error:find('omfre crates that do not compile: om-ui\n', 1, true), 'the failing crate is named once, first')
+check(report.omfre_error:find('omfre crates that do not compile: om-ui\n', 1, true), 'the failing crate is named once, first')
 process.run = text_run
 check(land.parse({'--no-omfre'}).no_omfre, '--no-omfre is parsed')
 report = land.run({changes = core, no_omfre = true}, {root = root, process = process, shadow = shadow, lock = lock, log = function() end})
 check(report.landed and not report.omfre_error, '--no-omfre skips the check')
+local strict_deps = setmetatable({mirror_omfre = function() return 'abcdef0123' end}, {__index = deps})
+check(require('check_live_consistent').main({}, strict_deps).omfre_error, 'check_live_consistent warns by default')
+local exit, exited = os.exit, nil
+os.exit = function(code) exited = code end
+require('check_live_consistent').main({'--omfre-strict'}, strict_deps)
+os.exit = exit
+check(exited == 1, 'check_live_consistent --omfre-strict fails')
 check(not table.concat(require('check_live_consistent').main({'--no-omfre'}, deps).checks, ','):find('omfre'), 'check_live_consistent --no-omfre')
 reset(); fail.mirror = true; report = core_run(core)
 check(report.landed and report.omfre_error:find('no git', 1, true), 'a failed omfre checkout does not block a landing')

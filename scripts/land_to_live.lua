@@ -26,7 +26,7 @@
 -- UBT of the shadow when omfue sources, lua_data or codegen changed; cargo check of omfre (its last
 -- commit, never the files other sessions are editing) when something it is built from changed. omfre
 -- not compiling is reported and does not refuse a landing: the landing of a shared API change has to
--- come before omfre's own commit for it. check_live_consistent fails on it. Only when all pass, and
+-- come before omfre's own commit for it. check_live_consistent --omfre-strict fails on it. Only when all pass, and
 -- no live file changed meanwhile, are the merged files written into live, together.
 -- check_live_consistent.lua runs the same checks with no changes.
 local source=debug.getinfo(1,'S').source:sub(2)
@@ -396,9 +396,9 @@ function M.check(plan,need,d)
         if not seen[name] then seen[name]=true;crates[#crates+1]=name end
       end
       if #crates>0 then err='omfre crates that do not compile: '..table.concat(crates,', ')..'\n'..tostring(err) end
-      if #plan==0 then error(err,0) end
+      if d.omfre_strict then error(err,0) end
       d.omfre_error=tostring(err)
-      d.log('[land] WARNING: omfre does not compile with this batch (not blocking it): '..d.omfre_error)
+      d.log('[land] WARNING: omfre does not compile (not blocking): '..d.omfre_error)
     end
   end
   if need.ubt then
@@ -409,6 +409,7 @@ end
 function M.run(options,deps)
   local d=deps_of(deps)
   if options.ue_root then d.ue_root=options.ue_root end
+  d.omfre_strict=options.omfre_strict
   local changes={}
   for _,change in ipairs(options.changes or {}) do changes[#changes+1]=change end
   if options.manifest then
