@@ -251,6 +251,8 @@ local function manifest()
         e.sidecar={file=side}
         local mesh=g.registry[package_of(row[3])]
         if mesh and mesh.source~='' then e.model='omfue/'..mesh.source end
+      elseif row[1]=='model' then
+        e.slots=json.decode(c.read(c.root..'/'..file:gsub('%.fbx$','.json'))).slots
       end
     else missing[#missing+1]={asset=row[2],reason='還沒匯出',referencedBy=g.from[package_of(row[2])]} end
   end
