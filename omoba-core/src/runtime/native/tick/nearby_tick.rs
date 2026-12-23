@@ -1,6 +1,7 @@
 use crate::comp::*;
+#[cfg(test)]
 use specs::prelude::ParallelIterator;
-use specs::{shred, Entities, Entity, ParJoin, Read, ReadStorage, SystemData, Write, WriteStorage};
+use specs::{shred, Entities, Entity, Join, Read, ReadStorage, SystemData, Write, WriteStorage};
 use std::time::Instant;
 
 #[derive(SystemData)]
@@ -25,6 +26,8 @@ pub struct Sys;
 
 /// Push each `(Entity, Pos)` into a per-worker vector, then concatenate.
 /// Rayon concatenation order is not sorted. No per-row `Vec` is allocated.
+/// The system itself joins on one thread: a match has a few hundred rows, less than waking workers costs.
+#[cfg(test)]
 fn collect_entity_pos_rows<I>(rows: I) -> Vec<(Entity, Pos)>
 where
     I: ParallelIterator<Item = (Entity, Pos)>,
@@ -63,26 +66,10 @@ impl<'a> System<'a> for Sys {
         {
             //unit update (包含所有單位：creeps, units)
             // 收集所有 Unit 實體
-            let unit_rows = collect_entity_pos_rows(
-                (&tr.entities, &tr.pos, &tr.units).par_join().map_init(
-                    || {
-                        prof_span!(guard, "unit nearby update rayon job");
-                        guard
-                    },
-                    |_guard, (ent, pos, _)| (ent, *pos),
-                ),
-            );
+            let unit_rows: Vec<(Entity, Pos)> = (&tr.entities, &tr.pos, &tr.units).join().map(|(ent, pos, _)| (ent, *pos)).collect();
 
             // 收集所有 Creep 實體（保持向後兼容）
-            let creep_rows = collect_entity_pos_rows(
-                (&tr.entities, &tr.pos, &tr.creeps).par_join().map_init(
-                    || {
-                        prof_span!(guard, "creep nearby update rayon job");
-                        guard
-                    },
-                    |_guard, (ent, pos, _)| (ent, *pos),
-                ),
-            );
+            let creep_rows: Vec<(Entity, Pos)> = (&tr.entities, &tr.pos, &tr.creeps).join().map(|(ent, pos, _)| (ent, *pos)).collect();
 
             // 合併所有實體到 creep 索引中（向後兼容）— 走 CollisionIndex::rebuild_from
             // 注意：搜尋器/空間索引在內部使用 f32 來實作 instant_distance lib 相容性。
@@ -101,15 +88,7 @@ impl<'a> System<'a> for Sys {
         }
         {
             // hero update — 每 tick 重建（英雄會移動）
-            let hero_rows = collect_entity_pos_rows(
-                (&tr.entities, &tr.pos, &tr.heroes).par_join().map_init(
-                    || {
-                        prof_span!(guard, "hero nearby update rayon job");
-                        guard
-                    },
-                    |_guard, (ent, pos, _)| (ent, *pos),
-                ),
-            );
+            let hero_rows: Vec<(Entity, Pos)> = (&tr.entities, &tr.pos, &tr.heroes).join().map(|(ent, pos, _)| (ent, *pos)).collect();
 
             // 注意：搜尋器/空間索引在內部使用 f32 來實作 instant_distance lib 相容性。
             // 根據權威 Pos 在每次更新時重建快取；下面按實體 ID 排序的條目
@@ -119,15 +98,7 @@ impl<'a> System<'a> for Sys {
             tw.searcher.hero.rebuild_from(hero_items);
         }
         if tw.searcher.tower.is_dirty() {
-            let tower_rows = collect_entity_pos_rows(
-                (&tr.entities, &tr.pos, &tw.towers).par_join().map_init(
-                    || {
-                        prof_span!(guard, "nearby update rayon job");
-                        guard
-                    },
-                    |_guard, (ent, pos, _)| (ent, *pos),
-                ),
-            );
+            let tower_rows: Vec<(Entity, Pos)> = (&tr.entities, &tr.pos, &tw.towers).join().map(|(ent, pos, _)| (ent, *pos)).collect();
             if tw.searcher.tower.is_dirty() {
                 let time1 = Instant::now();
                 // 注意：搜尋器/空間索引在內部使用 f32 來實作 instant_distance lib 相容性。
