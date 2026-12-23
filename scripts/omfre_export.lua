@@ -6,7 +6,7 @@
 --   tools\lua\lua.exe scripts\omfre_export.lua manifest   產生 omfre/target/export/manifest.json
 --   tools\lua\lua.exe scripts\omfre_export.lua check      引用完整性、雜湊、格式中立性；有問題 exit 1
 --   tools\lua\lua.exe scripts\omfre_export.lua compare A B  兩個匯出目錄逐位元組比對
---   tools\lua\lua.exe scripts\omfre_export.lua stamp DIR 說明 on|off|none [用途]  UE 基準批次的 manifest.json（版本、commit、貼圖串流、雜湊）
+--   tools\lua\lua.exe scripts\omfre_export.lua stamp DIR 說明 on|off|none [用途]（中文用 @UTF-8檔）  UE 基準批次的 manifest.json（版本、commit、貼圖串流、雜湊）
 --
 -- 共用選項：--out DIR（預設 omfre/target/export）、--binaries DIR（用既有影子專案的 DLL）。
 local source=debug.getinfo(1,'S').source:sub(2)
@@ -388,7 +388,14 @@ local function compare(a,b)
 end
 
 -- UE 基準的批次紀錄：引擎版本、omfue 狀態、指令、時間、每個檔的雜湊。寫成 <dir>/manifest.json。
+-- Windows 把命令列參數轉成系統編碼，中文說明請寫在 UTF-8 檔裡，用 @檔案 傳入。
+local function note(text)
+  if text and text:sub(1,1)=='@' then text=(c.read(text:sub(2)):gsub('%s+$','')) end
+  assert(not text or utf8.len(text),'說明不是 UTF-8：中文請寫進檔案，用 @檔案 傳入')
+  return text
+end
 local function stamp(dir,command,streaming,use)
+  command,use=note(command),note(use)
   assert(streaming=='on' or streaming=='off' or streaming=='none','貼圖串流要填 on、off 或 none（沒有畫面）')
   local files={}
   local from=assert(dir:match('^'..c.root:gsub('%p','%%%0')..'/(.+)$') or (not dir:find(':') and dir),'要在主 repo 裡面')
