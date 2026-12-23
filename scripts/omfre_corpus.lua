@@ -3,7 +3,7 @@
 --   tools\lua\lua.exe scripts\omfre_corpus.lua [windows|android|all] [--build] [--settings FILE.json]
 --
 -- 設定檔預設 omoba_art/alice/corpus.json（只放本機，不推上遠端），路徑相對 omoba_art：
---   { "set": 來源集, "corpus": 語料資料夾, "export": 匯出資料夾, "lists": 清單輸出資料夾, "content": [["/Game/", UE Content 資料夾], …] }
+--   { "set": 來源集, "corpus": 語料資料夾, "export": 匯出資料夾, "lists": 清單輸出資料夾, "modules": 自訂特效模組資料夾（可省略）, "content": [["/Game/", UE Content 資料夾], …] }
 -- content 只讀，用來查缺的資產在哪個 .uasset、是什麼類別；開頭 "@engine" 換成 UE 的 Engine 資料夾。
 -- 輸出 omfre/target/packages/<來源集>-<平台>.omp 與 .report.json；清單有 needs.tsv（全部引用）、
 -- export-request.tsv（要從 UE 匯出的）、materials.tsv（每支材質轉不出來的原因與節點）。格式見 omfre/docs/spec/corpus-package.md。
@@ -54,6 +54,7 @@ local function main(argv)
     local args={'corpus','--platform',name,'--root',b.root,'--out',file,'--corpus',at(s.corpus),'--set',s.set,'--cache',p.join(omfre,'target','pack-cache')}
     -- 還沒有匯出時照樣打包，缺的都列在清單。
     if s.export and p.is_file(p.join(at(s.export),'manifest.json')) then args[#args+1]='--export';args[#args+1]=at(s.export) end
+    if s.modules then args[#args+1]='--modules';args[#args+1]=at(s.modules) end
     for _,row in ipairs(s.content or {}) do
       local folder=row[2]:gsub('^@engine',function() return (platform.ue_root():gsub('\\','/'))..'/Engine' end)
       args[#args+1]='--content';args[#args+1]=row[1]..'='..at(folder)
