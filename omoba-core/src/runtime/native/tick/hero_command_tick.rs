@@ -622,6 +622,10 @@ impl TerrainIndex {
     /// The match's terrain index, built once per distinct terrain (E187 §5.6): callers that only
     /// hold `BlockedRegions` share it instead of rebuilding it on every query.
     pub(crate) fn cached(regions: &BlockedRegions) -> std::rc::Rc<TerrainIndex> {
+        if let Some(held) = HELD_TERRAIN.with(|held| held.borrow().iter().rev()
+            .find(|(address, _)| *address == std::ptr::from_ref(regions) as usize).map(|(_, index)| index.clone())) {
+            return held;
+        }
         type Shape = Vec<Vec<(u32, u32)>>;
         thread_local! {
             static CACHE: std::cell::RefCell<Option<(Shape, std::rc::Rc<TerrainIndex>)>> = const { std::cell::RefCell::new(None) };
@@ -639,6 +643,33 @@ impl TerrainIndex {
             index
         })
     }
+
+    /// Answers `cached` for these very `regions` without comparing every point again, until the
+    /// guard drops. The guard borrows `regions`, so they cannot change or move while it lives. A
+    /// system that asks for many paths in one tick holds it (nobu: 1,869 regions a comparison).
+    pub(crate) fn hold(regions: &BlockedRegions) -> HeldTerrain<'_> {
+        let index = Self::cached(regions);
+        HELD_TERRAIN.with(|held| held.borrow_mut().push((std::ptr::from_ref(regions) as usize, index)));
+        HeldTerrain { _regions: regions, _thread: std::marker::PhantomData }
+    }
+}
+
+thread_local! {
+    static HELD_TERRAIN: std::cell::RefCell<Vec<(usize, std::rc::Rc<TerrainIndex>)>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// See [`TerrainIndex::hold`].
+#[must_use]
+pub(crate) struct HeldTerrain<'a> { _regions: &'a BlockedRegions, _thread: std::marker::PhantomData<*const ()> }
+
+impl Drop for HeldTerrain<'_> {
+    fn drop(&mut self) {
+        let address = std::ptr::from_ref(self._regions) as usize;
+        HELD_TERRAIN.with(|held| {
+            let mut held = held.borrow_mut();
+            if let Some(at) = held.iter().rposition(|(row, _)| *row == address) { held.remove(at); }
+        });
+    }
 }
 
 /// Memo of the static grid tests (a cell centre blocked, or the edge between
@@ -651,16 +682,43 @@ pub struct NavMemo {
     cells: FxMap<(i64, GridKey), bool>,
     edges: FxMap<(i64, GridKey, GridKey), bool>,
     parent: Vec<u32>,
+    /// Finished searches: the first cell of the route, or `None` when there is none.
+    routes: FxMap<SearchKey, Option<GridKey>>,
+    /// Finished [`static_nearest_reachable`] searches: the reachable cell closest to the goal cell.
+    nearest: FxMap<SearchKey, GridKey>,
+}
+
+/// Everything a bounded search reads besides the public terrain. The exact start and target only
+/// enter it through the edges that touch them, so two searches with the same cells and the same
+/// blocked end edges walk the same cells in the same order and give the same answer. A unit that
+/// walks inside one cell therefore reuses its search instead of flooding the box every tick.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct SearchKey {
+    radius: i64,
+    margin: i64,
+    start: GridKey,
+    goal: GridKey,
+    /// Bit i: the edge from the exact start to its i-th neighbour is blocked (or that cell is).
+    start_edges: u8,
+    /// Bit i: the edge from the goal cell's i-th neighbour to the exact target is blocked.
+    goal_edges: u8,
 }
 
 impl NavMemo {
     const MAX_ENTRIES: usize = 2_000_000;
+    const MAX_SEARCHES: usize = 100_000;
 
     fn sync(&mut self, terrain: &TerrainIndex) {
         if self.fingerprint != Some(terrain.fingerprint) || self.cells.len() + self.edges.len() > Self::MAX_ENTRIES {
             self.cells.clear();
             self.edges.clear();
+            self.routes.clear();
+            self.nearest.clear();
             self.fingerprint = Some(terrain.fingerprint);
+        }
+        if self.routes.len() + self.nearest.len() > Self::MAX_SEARCHES {
+            self.routes.clear();
+            self.nearest.clear();
         }
     }
 
@@ -672,6 +730,28 @@ impl NavMemo {
     fn edge_blocked(&mut self, terrain: &TerrainIndex, radius: Fixed64, from: GridKey, to: GridKey) -> bool {
         *self.edges.entry((radius.raw(), from, to))
             .or_insert_with(|| terrain.hits(grid_pos(from), grid_pos(to), radius))
+    }
+
+    /// `target` is the exact target of the goal cell, or `None` when the goal cell is an ordinary cell.
+    fn search_key(&mut self, terrain: &TerrainIndex, radius: Fixed64, margin: i64, from: SimVec2, start: GridKey,
+        goal: GridKey, target: Option<SimVec2>) -> SearchKey {
+        let (mut start_edges, mut goal_edges) = (0u8, 0u8);
+        for (bit, next) in neighbors(start).into_iter().enumerate() {
+            let blocked = match target {
+                Some(target) if next == goal => terrain.hits(from, target, radius),
+                _ => self.cell_blocked(terrain, radius, next) || terrain.hits(from, grid_pos(next), radius),
+            };
+            start_edges |= u8::from(blocked) << bit;
+        }
+        if let Some(target) = target {
+            for (bit, last) in neighbors(goal).into_iter().enumerate() {
+                // The start's own edge to the goal is in `start_edges`; a blocked cell is never left.
+                let blocked = last != start
+                    && (self.cell_blocked(terrain, radius, last) || terrain.hits(grid_pos(last), target, radius));
+                goal_edges |= u8::from(blocked) << bit;
+            }
+        }
+        SearchKey { radius: radius.raw(), margin, start, goal, start_edges, goal_edges }
     }
 }
 
@@ -759,6 +839,12 @@ fn static_next_waypoint_within(
         return (!terrain.hits(from, target, radius)).then_some(target);
     }
 
+    // A same-cell search ends on an edge from any cell to the exact target: it is not keyed.
+    let key = (!same_cell).then(|| memo.search_key(terrain, radius, margin, from, start, goal, Some(target)));
+    if let Some(first) = key.and_then(|key| memo.routes.get(&key).copied()) {
+        return first.map(|cell| if cell == goal { target } else { grid_pos(cell) });
+    }
+
     let min_x = start.x.min(goal.x) - margin;
     let max_x = start.x.max(goal.x) + margin;
     let min_y = start.y.min(goal.y) - margin;
@@ -813,14 +899,14 @@ fn static_next_waypoint_within(
 
     // A closest reachable cell is not proof that the requested destination is
     // reachable. Never turn an exhausted bounded search into a partial route.
-    let mut result = None;
+    let mut first = None;
     if let Some(mut cur) = reached {
         loop {
             let prev_slot = parent[index(cur)];
             if prev_slot == unvisited { break; }
             let prev = key_of(prev_slot as usize);
             if prev == start {
-                result = Some(if cur == goal { target } else { grid_pos(cur) });
+                first = Some(cur);
                 break;
             }
             if prev == cur { break; }
@@ -828,7 +914,8 @@ fn static_next_waypoint_within(
         }
     }
     memo.parent = parent;
-    result
+    if let Some(key) = key { memo.routes.insert(key, first); }
+    first.map(|cell| if cell == goal { target } else { grid_pos(cell) })
 }
 
 /// MOBA move-order rule for a destination the hero cannot reach (inside a
@@ -858,6 +945,10 @@ pub(crate) fn static_nearest_reachable(
         let dy = goal.y - start.y;
         let scale = dx.abs().max(dy.abs());
         goal = GridKey { x: start.x + dx * span / scale, y: start.y + dy * span / scale };
+    }
+    let search = memo.search_key(terrain, radius, PATH_GRID_MARGIN, from, start, goal, None);
+    if let Some(best) = memo.nearest.get(&search) {
+        return (*best != start).then(|| grid_pos(*best));
     }
     let aim = grid_pos(goal);
     let min_x = start.x.min(goal.x) - PATH_GRID_MARGIN;
@@ -893,6 +984,7 @@ pub(crate) fn static_nearest_reachable(
         }
     }
     memo.parent = parent;
+    memo.nearest.insert(search, best.1);
     (best.1 != start).then(|| grid_pos(best.1))
 }
 
@@ -1098,6 +1190,45 @@ mod tests {
             assert_eq!(static_next_waypoint_with(from, target, radius, &TerrainIndex::new(&regions), &mut memo),
                 static_next_waypoint_reference(from, target, radius, &regions));
         }
+    }
+
+    /// Units walking and chasing in sub-cell steps, as in a match: a remembered search gives the
+    /// reference planner's waypoint, and the nearest reachable cell of a fresh search.
+    #[test]
+    fn remembered_searches_match_fresh_ones_along_walks() {
+        let mut seed: u64 = 0x0dd_ba11_5eed_0007;
+        let mut next = |bound: i64| {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            ((seed >> 33) as i64).rem_euclid(bound.max(1))
+        };
+        let (mut asked, mut searched) = (0usize, 0usize);
+        for map in omoba_template_ids::MOBA_MAPS {
+            let regions = crate::runtime::moba_map_layout::compiled_blocked_regions(map);
+            if regions.0.is_empty() { continue; }
+            let (lo_x, hi_x) = (map.terrain.iter().map(|r| r.min.0).min().unwrap(), map.terrain.iter().map(|r| r.max.0).max().unwrap());
+            let (lo_y, hi_y) = (map.terrain.iter().map(|r| r.min.1).min().unwrap(), map.terrain.iter().map(|r| r.max.1).max().unwrap());
+            let terrain = TerrainIndex::new(&regions);
+            let mut shared = NavMemo::default();
+            for walk in 0..24 {
+                let radius = [Fixed64::from_i32(20), Fixed64::from_i32(35), Fixed64::from_i32(64)][walk % 3];
+                let mut from = SimVec2::new(Fixed64::from_i32(lo_x + next(i64::from(hi_x - lo_x)) as i32), Fixed64::from_i32(lo_y + next(i64::from(hi_y - lo_y)) as i32));
+                let reach = if walk % 6 == 0 { 12_000 } else { 1500 };
+                let mut target = SimVec2::new(from.x + Fixed64::from_i32((next(2 * reach) - reach) as i32), from.y + Fixed64::from_i32((next(2 * reach) - reach) as i32));
+                for _ in 0..60 {
+                    let before = shared.routes.len() + shared.nearest.len();
+                    let answer = static_next_waypoint_with(from, target, radius, &terrain, &mut shared);
+                    assert_eq!(answer, static_next_waypoint_reference(from, target, radius, &regions), "map {} {from:?} -> {target:?}", map.id);
+                    let near = static_nearest_reachable(from, target, radius, &terrain, &mut shared);
+                    assert_eq!(near, static_nearest_reachable(from, target, radius, &terrain, &mut NavMemo::default()), "map {} {from:?} -> {target:?}", map.id);
+                    asked += 1;
+                    searched += usize::from(shared.routes.len() + shared.nearest.len() > before);
+                    // The hero steps toward its answer; every other target moves too (a chase).
+                    if let Some(step) = answer.or(near) { from = omoba_sim::navigation::step_toward(from, step, Fixed64::from_i32(6)); }
+                    if walk % 2 == 1 { target.x = target.x + Fixed64::from_i32(5); target.y = target.y - Fixed64::from_i32(2); }
+                }
+            }
+        }
+        assert!(asked > 1000 && searched * 3 < asked, "asked {asked}, searched {searched}");
     }
 
     /// Release-only timing comparison (ignored by default):

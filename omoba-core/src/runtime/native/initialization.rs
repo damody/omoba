@@ -986,6 +986,12 @@ impl StateInitializer {
     }
 
     fn initialize_resources(ecs: &mut World, thread_pool: &Arc<ThreadPool>) {
+        // Tables read out of the v3 catalog on first use. One parse is about 60 ms, four ticks of a
+        // match, so they are built with the world and never inside a tick.
+        let _ = crate::runtime::native::dispel::registry();
+        let _ = crate::runtime::native::rules::status::has_ability_flag("", "");
+        #[cfg(feature = "kcp")]
+        crate::runtime::native::moba_match::bots::warm_item_policies();
         use std::collections::BTreeMap;
         use std::time::Instant;
 

@@ -66,7 +66,13 @@ pub struct Registry { exact: HashMap<String, Rule>, patterns: Vec<(String, Rule)
     /// v3 status id -> the tags of the abilities and items declaring it (remove_status
     /// `exclude_source_tags`): each entry's own `tags`, `ultimate` for an ultimate ability, `item`
     /// for an item. Every status a catalog entry declares is listed (`source_is has_ability`).
-    source_tags_of: HashMap<String, Vec<String>> }
+    source_tags_of: HashMap<String, Vec<String>>,
+    /// Rows of `status_of` by asked BuffStore key: the registry never changes once built, and
+    /// `immune` asks for every status of a unit on every hostile application. Bounded in size.
+    status_rows: std::sync::RwLock<HashMap<String, std::sync::Arc<[u32]>>> }
+
+/// Remembered keys (per-source keys name their applier, so a match keeps meeting new ones).
+const MAX_STATUS_ROWS: usize = 20_000;
 
 /// A status that holds a shared host control (`stun`, `root`, `silence`: one BuffStore key for
 /// every status) also leaves a row `__ctl:<status id>` with payload `{"states": [...]}` for the
@@ -212,8 +218,17 @@ impl Registry {
     /// The v3 status ids whose runtime key is `key` (exactly or by pattern).
     fn status_ids(&self, key: &str) -> Vec<&str> {
         let base = omoba_template_ids::instance_base(key);
-        self.status_of.iter().filter(|(runtime, _)| runtime == base || (is_pattern(runtime) && runtime_id_matches(runtime, key)))
-            .map(|(_, id)| id.as_str()).collect()
+        let known = self.status_rows.read().unwrap_or_else(|e| e.into_inner()).get(base).cloned();
+        let rows = known.unwrap_or_else(|| {
+            let rows: std::sync::Arc<[u32]> = self.status_of.iter().enumerate()
+                .filter(|(_, (runtime, _))| runtime == base || (is_pattern(runtime) && runtime_id_matches(runtime, base)))
+                .map(|(row, _)| row as u32).collect();
+            let mut memo = self.status_rows.write().unwrap_or_else(|e| e.into_inner());
+            if memo.len() >= MAX_STATUS_ROWS { memo.clear(); }
+            memo.insert(base.to_owned(), rows.clone());
+            rows
+        });
+        rows.iter().map(|row| self.status_of[*row as usize].1.as_str()).collect()
     }
 
     /// The v3 status ids a BuffStore key (or a control-source row's status) belongs to.

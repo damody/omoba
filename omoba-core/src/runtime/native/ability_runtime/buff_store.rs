@@ -632,6 +632,8 @@ impl BuffStore {
     }
 
     fn sum_add_key(&self, entity: Entity, key: &str) -> Fixed64 {
+        // The reverse index lists every row carrying `key`: none means an empty sum.
+        if !self.entity_has_key(entity, key) { return Fixed64::ZERO; }
         let mut total = Fixed64::ZERO;
         let mut family_values: BTreeMap<&str, Fixed64> = BTreeMap::new();
         let mut ability_slows: BTreeMap<&str, i64> = BTreeMap::new();

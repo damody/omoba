@@ -65,6 +65,9 @@ enum ActiveItemPriority { Shield, Reduction, Escape, Recovery, ChannelRecovery, 
 /// effect to read its purpose from, so the bot uses it by this policy.
 struct ItemBotPolicy { intent: super::BotAbilityIntent, values: BTreeMap<String, omoba_sim::Fixed64> }
 
+/// Builds the item policies now (world setup), not in the first tick a bot thinks.
+pub(crate) fn warm_item_policies() { let _ = item_bot_policies(); }
+
 /// Catalog item id -> its active's bot policy; items whose policy is `none` or names a kind the
 /// runtime does not know are absent.
 fn item_bot_policies() -> &'static BTreeMap<String, ItemBotPolicy> {

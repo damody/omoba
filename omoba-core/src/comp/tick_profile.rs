@@ -31,6 +31,8 @@ pub struct TickProfile {
     /// Formal per-phase windows (`tick_phase`) and the system-time window base.
     formal_phases: TickPhaseWindows,
     system_base: BTreeMap<&'static str, (u64, u128)>,
+    /// What `reset_window` cleared from `system_stats`, so the formal window's totals never go back.
+    system_closed: BTreeMap<&'static str, (u64, u128)>,
     system_window_ticks: u64,
     system_window_started: Option<std::time::Instant>,
 }
@@ -124,9 +126,14 @@ impl TickProfile {
         let started = *self.system_window_started.get_or_insert(now);
         self.system_window_ticks += 1;
         if self.system_window_ticks >= perf_window::PERF_WINDOW_SAMPLES {
-            let current: BTreeMap<&'static str, (u64, u128)> = self.system_stats.lock()
-                .map(|stats| stats.iter().map(|(name, stat)| (*name, (stat.count, stat.ns))).collect())
-                .unwrap_or_default();
+            let mut current = self.system_closed.clone();
+            if let Ok(stats) = self.system_stats.lock() {
+                for (name, stat) in stats.iter() {
+                    let total = current.entry(*name).or_default();
+                    total.0 += stat.count;
+                    total.1 += stat.ns;
+                }
+            }
             lines.extend(perf_window::format_system_times(&self.system_base, &current, self.system_window_ticks,
                 now.saturating_duration_since(started).as_nanos(), SYSTEM_TIME_TOP));
             self.system_base = current;
@@ -290,6 +297,11 @@ impl TickProfile {
         self.script_outcome_count = 0;
         self.script_ready_count = 0;
         if let Ok(mut stats) = self.system_stats.lock() {
+            for (name, stat) in stats.iter() {
+                let total = self.system_closed.entry(*name).or_default();
+                total.0 += stat.count;
+                total.1 += stat.ns;
+            }
             stats.clear();
         }
     }
@@ -297,6 +309,21 @@ impl TickProfile {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn formal_system_windows_survive_the_debug_window_reset() {
+        let mut profile = super::TickProfile::default();
+        for window in 0..3 {
+            let mut lines = Vec::new();
+            for tick in 0..super::perf_window::PERF_WINDOW_SAMPLES {
+                // The two windows are out of step: warmup ticks only count for the debug one.
+                if tick == 7 { profile.reset_window(); }
+                profile.record_system("hero", 5);
+                lines.extend(profile.record_formal_tick_phases(&[]));
+            }
+            assert!(lines.iter().any(|line| line.contains("\"system\":\"hero\"") && line.contains("\"count\":60,\"sum\":300,")), "window {window}: {lines:?}");
+        }
+    }
+
     #[test]
     fn formal_tick_phases_emit_phase_windows_and_heaviest_systems_every_60_ticks() {
         let mut profile = TickProfile::default();

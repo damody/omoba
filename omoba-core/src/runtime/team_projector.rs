@@ -680,7 +680,7 @@ pub fn run_team_projection_after_wave_b(
             record_expected_component_evidence(
                 *team,
                 committed.tick,
-                &projector.expected_component_digests(),
+                || projector.expected_component_digests(),
             );
         }
         frames.insert(*team, frame);
@@ -703,7 +703,8 @@ pub fn run_team_projection_after_wave_b(
 fn record_expected_component_evidence(
     team_id: u32,
     replica_tick: u64,
-    rows: &[crate::runtime::DisclosedComponentDigest],
+    // Built only when the evidence is wanted: every disclosed byte as hex, milliseconds a team.
+    rows: impl FnOnce() -> Vec<crate::runtime::DisclosedComponentDigest>,
 ) {
     let Ok(root) = std::env::var("OMOBA_FOG_EVIDENCE_DIR") else {
         return;
@@ -715,7 +716,7 @@ fn record_expected_component_evidence(
         return;
     }
     let path = dir.join(format!("expected-components-{replica_tick}.json"));
-    if let Ok(bytes) = serde_json::to_vec_pretty(rows) {
+    if let Ok(bytes) = serde_json::to_vec_pretty(&rows()) {
         let _ = std::fs::write(path, bytes);
     }
 }
@@ -1198,14 +1199,16 @@ impl TeamViewProjector {
             return Err(ProjectionError::MalformedDisclosedState);
         }
         self.retained_owner_undo_material = undo_material.clone();
-        let hash = expected_team_hash(
+        let checkpoint_tick = replica_tick % self.config.hash_checkpoint_interval_ticks.max(1) == 0;
+        // Only a checkpoint frame carries it: it reads every component this team sees.
+        let hash = checkpoint_tick.then(|| expected_team_hash(
             self.team_id,
             replica_tick.saturating_add(1),
             &self.hash_entities,
             &undo_material,
             self.combat_preferences.as_ref(),
-        );
-        if replica_tick % self.config.hash_checkpoint_interval_ticks.max(1) == 0 {
+        ));
+        if checkpoint_tick {
             if self.expected_digests.len() >= EXPECTED_DIGEST_TICKS { self.expected_digests.pop_front(); }
             self.expected_digests.push_back((replica_tick, component_digest_rows(&self.hash_entities)));
             if self.expected_snapshots.len() >= EXPECTED_SNAPSHOT_TICKS { self.expected_snapshots.pop_front(); }
@@ -1214,15 +1217,13 @@ impl TeamViewProjector {
         let post_step = PostStep {
             component_repairs: self.pending_component_repairs.drain(..).collect(),
             entity_replaces: self.pending_entity_replaces.drain(..).collect(),
-            hash_checkpoint: (replica_tick % self.config.hash_checkpoint_interval_ticks.max(1)
-                == 0)
-                .then_some(TeamHashCheckpoint {
-                    replica_tick,
-                    canonical_team_hash: hash.to_vec(),
-                    authority_revision: Some(AuthorityRevision {
-                        value: self.authority_revision,
-                    }),
+            hash_checkpoint: hash.map(|hash| TeamHashCheckpoint {
+                replica_tick,
+                canonical_team_hash: hash.to_vec(),
+                authority_revision: Some(AuthorityRevision {
+                    value: self.authority_revision,
                 }),
+            }),
             rebase_notice: self.pending_rebase_notice.take(),
         };
         let frame = TeamTickFrame {
@@ -1459,7 +1460,8 @@ impl TeamViewProjector {
             .iter()
             .filter(|fact| audience_allows(&fact.audience, self.team_id))
             .collect();
-        ordered.sort_by_key(|fact| {
+        // Cached: the subject comes from encoding the fact, once per fact instead of per comparison.
+        ordered.sort_by_cached_key(|fact| {
             (
                 fact.key.fact_kind,
                 fact_subject_replica(fact, &self.identity),

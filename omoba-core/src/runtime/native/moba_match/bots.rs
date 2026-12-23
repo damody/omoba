@@ -19,6 +19,7 @@ pub use abilities::{BotAbilityIntent, BotAbilityPolicy, BotAbilityLearningStep};
 mod sustain;
 pub use sustain::{BotSustainPolicy,BotManaSustainPolicy};
 mod items;
+pub(crate) use items::warm_item_policies;
 pub use items::{BotItemBuild,BotShopReturnPolicy,BotActiveItemPolicy};
 
 /// Lane indices are supplied by the map/roster configuration, not hero IDs.
@@ -700,6 +701,7 @@ pub fn role_bot_inputs(world: &World, config: &RoleBotConfig) -> Result<Vec<(u32
     let commands = world.read_storage::<HeroCommandQueue>();
     let radii = world.read_storage::<CollisionRadius>();
     let regions = world.read_resource::<BlockedRegions>();
+    let _terrain = crate::tick::hero_command_tick::TerrainIndex::hold(&regions);
     let attacks = world.read_storage::<crate::runtime::TAttack>();
     let properties = world.read_storage::<CProperty>();
     let heroes = world.read_storage::<Hero>();

@@ -1803,32 +1803,25 @@ pub fn instance_number(key: &str) -> Option<u64> {
 /// matched; an independent instance `#<n>` counts as its runtime id).
 pub fn runtime_id_matches(runtime_id: &str, key: &str) -> bool {
     let key = instance_base(key);
-    #[derive(Clone, Copy)]
-    enum Part<'a> { Lit(&'a str), Caster, Rank }
     fn applier(text: &str) -> bool {
         text.split_once(':').is_some_and(|(id, gen)| id.parse::<u32>().is_ok() && gen.parse::<i32>().is_ok())
     }
-    fn matches(parts: &[Part], key: &str) -> bool {
-        match parts.split_first() {
-            None => key.is_empty(),
-            Some((Part::Lit(lit), rest)) => key.strip_prefix(lit).is_some_and(|key| matches(rest, key)),
-            Some((Part::Rank, rest)) => (1..=key.len()).take_while(|&n| key.as_bytes()[n - 1].is_ascii_digit())
-                .any(|n| matches(rest, &key[n..])),
-            Some((Part::Caster, rest)) => (3..=key.len()).filter(|&n| key.is_char_boundary(n))
-                .any(|n| applier(&key[..n]) && matches(rest, &key[n..])),
+    // Every status of every unit asks this each tick: no allocation, and a wrong literal prefix ends it.
+    fn matches(pattern: &str, key: &str) -> bool {
+        let Some(at) = pattern.find('{') else { return pattern == key };
+        let (lit, tail) = pattern.split_at(at);
+        if let Some(rest) = tail.strip_prefix("{caster}") {
+            key.strip_prefix(lit).is_some_and(|key| (3..=key.len()).filter(|&n| key.is_char_boundary(n))
+                .any(|n| applier(&key[..n]) && matches(rest, &key[n..])))
+        } else if let Some(rest) = tail.strip_prefix("{rank}") {
+            key.strip_prefix(lit).is_some_and(|key| (1..=key.len()).take_while(|&n| key.as_bytes()[n - 1].is_ascii_digit())
+                .any(|n| matches(rest, &key[n..])))
+        } else {
+            // Any other brace starts a literal that runs to the end.
+            pattern == key
         }
     }
-    let mut parts = Vec::new();
-    let mut rest = runtime_id;
-    while let Some(at) = rest.find('{') {
-        let (lit, tail) = rest.split_at(at);
-        let (part, len) = if tail.starts_with("{caster}") { (Part::Caster, 8) } else if tail.starts_with("{rank}") { (Part::Rank, 6) } else { break };
-        if !lit.is_empty() { parts.push(Part::Lit(lit)); }
-        parts.push(part);
-        rest = &tail[len..];
-    }
-    if !rest.is_empty() { parts.push(Part::Lit(rest)); }
-    matches(&parts, key)
+    matches(runtime_id, key)
 }
 
 pub fn active_tower_stats(id: TowerId) -> Option<&'static TowerStats> {

@@ -2851,6 +2851,7 @@ pub fn begin_moba_match_tick(world: &mut World) -> bool {
     let positions = world.read_storage::<Pos>();
     let properties = world.read_storage::<CProperty>();
     let regions = world.read_resource::<BlockedRegions>();
+    let terrain_hold = crate::tick::hero_command_tick::TerrainIndex::hold(&regions);
     let bodies = world.read_storage::<Unit>();
     // Attack reach is edge to edge (E555); a body without CollisionRadius is zero.
     let radii = world.has_value::<specs::storage::MaskedStorage<CollisionRadius>>().then(|| world.read_storage::<CollisionRadius>());
@@ -2994,6 +2995,7 @@ pub fn begin_moba_match_tick(world: &mut World) -> bool {
     }
     drop(properties);
     drop(positions);
+    drop(terrain_hold);
     drop(regions);
     drop(bodies);
     drop(radii);
