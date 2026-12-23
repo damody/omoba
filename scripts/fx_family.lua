@@ -3,6 +3,7 @@
 -- package values at run time (the cue's radius and duration); nothing here repeats them.
 --
 --   tools\lua\lua.exe scripts\fx_family.lua --apply               import new images, write the instances' text, rebuild what changed
+--   tools\lua\lua.exe scripts\fx_family.lua --apply --text-only   write the instances' text only, never start UE (scripts\omfre_fx.lua)
 --   tools\lua\lua.exe scripts\fx_family.lua --spec OUT.json       write the commandlet spec (images to import)
 --   tools\lua\lua.exe scripts\fx_family.lua --ini INI             merge the recipes into CueOverrides of INI
 --   tools\lua\lua.exe scripts\fx_family.lua --check               every recipe names known images and systems, the instances' text is current
@@ -553,10 +554,8 @@ function M.ensure_images(project, flags, ue_root)
   end
 end
 
--- Imports images, writes the text, rebuilds what is older than its text.
-function M.apply()
-  local dream = require("dream_assets")
-  M.import_images(path.join(b.root, "omfue"), dream.FLAGS)
+-- Writes the instance sources that differ from M.instances() and removes those it no longer has; returns how many.
+function M.write_instances()
   local dir = path.join(b.root, M.INSTANCES)
   local count = 0
   for name, text in pairs(M.stale_instances(dir)) do
@@ -565,6 +564,16 @@ function M.apply()
     count = count + 1
   end
   print(count .. " instance source(s) changed")
+  return count
+end
+
+-- Imports images, writes the text, rebuilds what is older than its text. text_only (--apply --text-only) writes the text
+-- and starts no Unreal process: omfre's packer reads the texts and the PNG sources themselves (scripts/omfre_fx.lua).
+function M.apply(text_only)
+  if text_only then M.write_instances(); return 0 end
+  local dream = require("dream_assets")
+  M.import_images(path.join(b.root, "omfue"), dream.FLAGS)
+  M.write_instances()
   return dream.main({ "ensure" })
 end
 
@@ -732,7 +741,9 @@ if (...) ~= "fx_family" and arg and arg[0] and arg[0]:match("fx_family%.lua$") t
       local file = assert(arg[i + 1], "--ini INI")
       path.write(file, (M.merge_ini(path.read(file, true))), true, true); i = i + 2
     elseif arg[i] == "--apply" then
-      os.exit(M.apply())
+      local text_only = arg[i + 1] == "--text-only"
+      assert(text_only or not arg[i + 1], "--apply takes only --text-only")
+      os.exit(M.apply(text_only))
     elseif arg[i] == "--check" then
       local problems = M.check()
       for _, p in ipairs(problems) do print(p) end
