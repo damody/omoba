@@ -234,10 +234,23 @@ local function assets()
   -- 舊的貼圖項目沒有縮圖與取樣設定：重出一次。
   for _,k in ipairs(keys(entries)) do if entries[k].kind=='texture' and not entries[k].mip_gen then wanted[#wanted+1]={'Texture2D',k};entries[k].file='' end end
   local listed={}
+  -- 同名不同型別的參數（DSH9080）要改名才寫得出來：凍結語料裡的也重出一份。
+  local function twice(base)
+    walk(base,function(file)
+      if not file:find('%.dss$') then return end
+      local text=c.read(base..'/'..file)
+      local asset=text:find('DSH9080',1,true) and text:match('Decompiled by DreamShader from (%S+)')
+      if asset and not (entries[asset] and entries[asset].straight) then
+        wanted[#wanted+1]={'Material',asset,extra=true}
+        if entries[asset] then entries[asset].file='' end
+      end
+    end)
+  end
+  twice(c.path('omoba_art/frozen/alice-12a5f648/DShader'));twice(EXPORT..'/shader')
   for _,row in ipairs(wanted) do
     local class,object=row[1],row[2]
-    if not listed[object] then
-      listed[object]=true
+    if listed[object]==nil then
+      listed[object]=not row.extra or entries[object]~=nil -- 額外重出的失敗了，還有凍結語料那份
       local kind=KINDS[class]
       if not kind then missing[object]=missing[object] or {asset=object,reason='沒有匯出：類別 '..class}
       elseif again or not entries[object] or entries[object].file=='' or not lfs.attributes(EXPORT..'/'..entries[object].file) then
@@ -277,6 +290,7 @@ local function assets()
           -- 轉址的資產照清單問的名字登記，讀取端才找得到。
           if e.asset~=asked then e.redirects_to=e.asset end
           e.asset=asked
+          if e.kind=='material' then e.straight=true end
           entries[asked]=e;missing[asked]=nil;fresh[#fresh+1]=e
         else missing[asked]={asset=asked,reason=e.reason};entries[asked]=nil end
       end
@@ -301,15 +315,26 @@ end
 -- 這裡把那些節點單獨反編譯成運算式，寫回函式本體的宣告；其餘文字不動。做不到的列在 defaults-left.tsv。
 local function escape(text) return (text:gsub('%%','%%%%')) end
 local function defaults()
-  local source,order={},{}
+  local source,order,seen={},{},{}
   for _,base in ipairs{c.path('omoba_art/frozen/alice-12a5f648/DShader'),EXPORT..'/shader'} do
     walk(base,function(file)
       if not file:find('%.dss$') then return end
       local text=c.read(base..'/'..file)
       local asset=text:match('Decompiled by DreamShader from (%S+)')
-      if asset and text:find('DSH9071',1,true) then
-        if not source[asset] then order[#order+1]=asset end
+      -- 材質也有 export，唯一的參數是 inout material m。
+      if asset and text:find('\nexport [%w_]+ '..asset:match('([^%.]+)$'):gsub('%p','%%%0')..'%(') and not text:find('\nexport void [%w_]+%(inout material m%)') then
+        if not seen[asset] then seen[asset]=true;order[#order+1]=asset end
         source[asset]=text
+      end
+      -- 只有宣告、沒有本體的函式（多半是引擎的）也要查。
+      local path
+      for line in text:gmatch('[^\r\n]+') do
+        path=line:match('^/// @asset (/%S+)') or path
+        if line:find('^extern ') and path then
+          local full=path:find('%.[^/]*$') and path or path..'.'..path:match('[^/]+$')
+          if not seen[full] then seen[full]=true;order[#order+1]=full end
+        end
+        if not line:find('^///') then path=nil end
       end
     end)
   end
@@ -326,8 +351,7 @@ local function defaults()
     jobs[#jobs+1]={name,'-Previews',shell=name=='previews-old' and 'shell-old' or nil}
   end
   local bad=editors(jobs)
-  local left,asked,changed={},{},{}
-  local uses={}
+  local left,asked,changed,table_of={},{},{},{}
   local results={}
   for _,name in ipairs{'previews','previews-old'} do
     for line in c.read(WORK..'/list-'..name..'.txt.jsonl'):gmatch('[^\n]+') do local row=json.decode(line);row.from=name;results[#results+1]=row end
@@ -336,7 +360,14 @@ local function defaults()
     asked[row.asset]=true
     local why=row.reason
     local value
+    local width=({FunctionInput_Scalar=1,FunctionInput_Vector2=2,FunctionInput_Vector3=3,FunctionInput_Vector4=4,FunctionInput_StaticBool=1,FunctionInput_Bool=1})[row.type]
     if not row.used then why='這個輸入必須接，預覽值不當預設'
+    elseif row.value then
+      if width then
+        local parts={}
+        for i=1,width do local text=('%.7g'):format(row.value[i]);parts[i]=text:find('[%.en]') and text or text..'.0' end
+        value=width==1 and parts[1] or 'float'..width..'('..table.concat(parts,', ')..')'
+      else why='沒有數字預設：'..row.type end
     elseif not why then
       local text=c.read(WORK..'/graph-'..row.from..'/'..row.file):gsub('\r','')
       local head,body=text:match('^(.-)\nexport [^\n]*%(([^\n]*)%)\n{\n')
@@ -346,7 +377,7 @@ local function defaults()
       elseif body~='' then why='用到別的輸入'
       elseif not value then why='不只一條運算式'
       else
-        value=value:gsub('^UE%.StaticBool%(Value = (%a+)%)$','%1')
+        value=value:gsub('^UE%.StaticBool%(Value = (%a+)%)$','%1'):gsub('^UE%.StaticBool%(%)$','false')
         -- 預設值會搬到呼叫端解讀，那裡沒有這個參數：先寫它的值。實例改了這個參數時會不同，所以另外列出來。
         for name,number in head:gmatch('\nuniform [%w_]+ ([%w_]+) = ([^;]+);') do
           local count
@@ -356,9 +387,13 @@ local function defaults()
         if head:find('\nuniform ',1,true) and value:find('uniform',1,true) then why='參數寫不成值' end
       end
     end
-    if why then left[#left+1]={row.asset,row.input,why}
+    table_of[row.asset]=table_of[row.asset] or {}
+    table_of[row.asset][row.input]={used=row.used,value=value,reason=why}
+    local text=source[row.asset]
+    if row.value and why or not text then
+      -- 必須接的輸入沒接在 UE 裡就是錯誤，太多了，只寫進 input-defaults.json。
+    elseif why then left[#left+1]={row.asset,row.input,why}
     else
-      local text=source[row.asset]
       local name=row.input:gsub('[^%w_]','_')
       local short=row.asset:match('([^%.]+)$')
       -- 宣告那一行：export 型別 名稱(參數…)
@@ -367,9 +402,10 @@ local function defaults()
       local at,stop=nil,nil
       if head then at,stop=head:find('[%(, ][%w_]+ '..name..' = ') end
       -- 原本沒寫預設的：補一個。
+      if row.value and at then goto done end -- 反編譯寫過的數字已經是對的
       if head and not at then
-        local e=select(2,head:find('[%(, ]%w+ '..name..'%f[,%)]'))
-        if e then head=head:sub(1,e)..' = '..head:sub(e+1);at,stop=e,e+3 end
+        local e=select(2,head:find('[%(, ][%w_]+ '..name..'%f[,%)]'))
+        if e and head:sub(1,e):match('(%w+) [%w_]+ [%w_]+$')~='out' then head=head:sub(1,e)..' = '..head:sub(e+1);at,stop=e,e+3 end
       end
       if not at then left[#left+1]={row.asset,row.input,head and '宣告裡沒有這個輸入的預設' or '找不到宣告'}
       else
@@ -382,11 +418,12 @@ local function defaults()
         end
         head=head:sub(1,stop)..value..head:sub(i)
         source[row.asset]=text:sub(1,from-1)..head..text:sub(to+1)
-        changed[row.asset]=(changed[row.asset] or 0)+1
+        if source[row.asset]~=text then changed[row.asset]=(changed[row.asset] or 0)+1 end
       end
     end
+    ::done::
   end
-  for _,asset in ipairs(order) do if not asked[asset] then left[#left+1]={asset,'','找不到資產或沒有接預覽'} end end
+  c.write(EXPORT..'/input-defaults.json',encode({schema='omfre.input-defaults.v1',functions=table_of},'',3)..'\n')
   local manifest=json.decode(c.read(EXPORT..'/manifest.json'))
   local entries={}
   for _,e in ipairs(manifest.entries) do entries[e.asset]=e end
