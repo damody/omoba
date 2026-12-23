@@ -227,6 +227,8 @@ local function run(name)
   for tick in shots:gmatch('%d+') do files[#files+1]=folder..'/tick-'..tick..'.png';if not options['dry-run'] then os.remove(files[#files]) end end
   local log=folder..'/om-client.log'
   local args={'-om-replay='..recording,'-om-replay-shots='..shots,'-om-replay-center','-om-shot-dir='..folder,'-om-log='..log}
+  -- 別處編的執行檔不知道套件在哪；發佈包用自己旁邊的那份。
+  if not require('omfre_run_client').is_packaged(exe) then args[#args+1]='-om-root='..ROOT..'/omfre' end
   if not call(exe,table.move(run_args or {},1,#(run_args or {}),#args+1,args)) then return false end
   if options['dry-run'] then return true end
   for _,file in ipairs(files) do if not p.is_file(file) then say('沒有產生 '..file);return false end end
