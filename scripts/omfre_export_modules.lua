@@ -26,13 +26,13 @@ local function default_of(row)
   local v=row.default
   if row.default_binding then return {kind='link',value=row.default_binding} end
   if v==json.null or v==nil then return {kind='none'} end
-  if row.enum then return {kind='enum',value=v} end
   if type(v)=='table' and v.expression then
     if v.expression:match('^%a%w*%.[%w%.]+$') then return {kind='link',value=v.expression} end
     return {kind='expression',value=v.expression}
   end
   -- 模組圖裡同一個輸入在不同分支有不同預設：全部列出，實際用哪個看靜態開關選到的分支。
   if type(v)=='table' and v.differs_by_use then return {kind='differsByUse',value=v.differs_by_use} end
+  if row.enum then return {kind='enum',value=v} end
   if row.type:match('^NiagaraDataInterface') then return {kind='none'} end
   return {kind='literal',value=v}
 end
@@ -75,8 +75,13 @@ local modules,enums,counts={},{},{modules=0,versions=0,inputs=0,visible=0}
 for _,name in ipairs(names) do
   local raw=json.decode(c.read(dir..'/'..name..'.json'))
   local m={name=raw.name,path=raw.source,kind=(DYNAMIC[name] or raw.source:find('^/Niagara/DynamicInputs/')) and 'dynamicInput' or 'module',exposedVersion=raw.exposed_version,versions={}}
+  -- 引擎改名後留下的轉址檔：內容和 path 那一個相同，alias 是舊路徑。
+  if raw.requested and raw.requested~=raw.source then m.alias=raw.requested end
   for _,v in ipairs(raw.versions) do
-    local row={version=v.version,output=DYNAMIC[name] or json.null,stacks=v.usages,inputs={},variables={}}
+    -- 動態輸入只有一個輸出；型別來自圖的輸出節點（舊的原始傾印沒有這一欄，用手寫的四個）。
+    local given=m.kind=='dynamicInput' and v.outputs and v.outputs[1]
+    assert(not (given and v.outputs[2]),name..' 有兩個輸出')
+    local row={version=v.version,output=given and type_name(given) or DYNAMIC[name] or json.null,stacks=v.usages,inputs={},variables={}}
     for i,r in ipairs(v.inputs) do
       row.inputs[i]=input(r);counts.inputs=counts.inputs+1
       if r.visible_condition then counts.visible=counts.visible+1 end
