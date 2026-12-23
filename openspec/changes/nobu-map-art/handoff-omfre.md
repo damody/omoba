@@ -1,0 +1,30 @@
+# 給 omfre 的交接：nobu 地形與美術
+
+基準是 omfue `08acb2b0`。以下是它之後的變更，全部已提交，沒有未提交的地圖修改。
+
+## 提交範圍
+
+- omfue：`80c23416`、`385c4cb8`、`1fab8581`、`3a0f7125`、`1048c919`、`2f4c0498`。中間夾有其他工作的提交，請挑這幾個看。
+- 主專案：`a8b69588`、`9b1ffb9e`、`94f3bca2`、`a61e26f3`、`1f47506a`，以及加入這份文件的提交。
+
+## 改動落點
+
+| 類別 | 檔案 | 內容 |
+|---|---|---|
+| Lua 資料與生成器 | `scripts/gen_nobu_scenery.lua` | 新增 `--format props`：95 件小物。`--format json` 的內容沒有變，仍只有柵欄、旗、草 |
+| C++ 擺放資料 | `OmRuntime/Private/OmNobuProps.inl` | 小物的種類、座標、朝向、大小 |
+| C++ 呈現邏輯 | `OmRuntime` 的 `OmMapScenery.h/.cpp` | 樹的外觀 `TreeLook`、讓開視線 `KeepInView`、小物的擺法 `PropModel` |
+| C++ 呈現邏輯 | `OmGenerated` 的 `OmWorldBridgeActor` | 樹種替換（松、杉、楓）、小物實例化、細節層級依放大倍數 |
+| C++ 呈現邏輯 | `OmRuntime` 的 `OmWorldPresentationActor` | 打光（關灰霧、雲、間接光、反射）、戰爭迷霧 |
+| 材質 | `DShader/Omoba/NobuTerrainV1/` | 地表、水面、戰爭迷霧 |
+| 材質 | `DShader/Omoba/Structures/TripoStaticShared/` | `M_TripoTree`（樹）、`M_MapScenery`（擺設）與各自的調色檔 `MI_canopy_*`、`MI_map_*` |
+| 模型與貼圖 | `SourceArt/Structures/TripoStaticV1/` | 松、杉、楓、17 種小物、軍旗改成雙面 |
+
+`OmTerrainField`（地形高度）在這段期間沒有改。
+
+## 移植時要注意
+
+- 小物的 JSON 還沒做，因為 omfre 目前的讀取遇到未知種類會失敗。需要時告訴地圖這條線，或在生成器加一個輸出格式。
+- 小物大小的意義分兩種：石柱、香蒲、火盆、武器架是高度，其他是最寬的一邊。
+- 橋、船、烏龜在有水的地方浮在水面，水面比第 0 階低 98 單位。
+- 戰爭迷霧用伺服器的視野格，前端不自行推算。

@@ -45,4 +45,18 @@ test('generated_file_holds_every_plant_and_both_sides_banners', function()
   end
   assert(seen.Grass == #map.tile_grid.plants and seen.BannerA == 95 and seen.BannerB == 95 and seen.Fence > 0)
 end)
+test('single_objects_swap_axes_face_the_camera_and_skip_the_spares_in_the_sky', function()
+  local tent = 'models/props_debris/creep_camp001c.vmdl'
+  local items = scenery.props({ { origin = { 100, -200, 0 }, yaw = 10, props = { model = tent } },
+    { origin = { 1, 2, 1250 }, yaw = 0, props = { model = tent } }, { origin = { 14700, 2, 0 }, yaw = 0, props = { model = tent } }, { origin = { 5, 6, 0 }, yaw = 0, props = { model = 'other' } } })
+  assert(#items == 1 and items[1][1] == 'Tent' and items[1][2] == -200 and items[1][3] == 100 and math.abs(items[1][4] - 180) <= 30)
+end)
+
+test('every_kind_of_single_object_is_placed', function()
+  local f = assert(io.open(os.getenv('OM_NOBU_PROPS_INL') or scenery.PROPS_OUT, 'rb')); local text = f:read('a'); f:close()
+  local seen, n = {}, 0
+  for kind in text:gmatch('{EProp::(%a+),') do seen[kind] = true; n = n + 1 end
+  for _, kind in pairs(scenery.PROPS) do assert(seen[kind[1]], kind[1] .. ' missing') end
+  assert(n > 80)
+end)
 print(count .. ' passed')

@@ -327,3 +327,25 @@
 | pine_tree 重生 | `d968c266-eb50-4b20-85b2-43ca98516bf3` | 829 | 130 |
 | cedar_tree（杉） | `325521c9-9030-44d1-8392-3132f40002f8` | 621 | 130 |
 | maple_tree（楓） | `69f17fbe-22ef-4fac-af40-2ead470bd24f` | 685 | 130 |
+
+第三階段（2026-12-24，整張地圖上限 3,000 點）：餘額 17,500 → 15,630，17 件各 110 點（智慧網格 100＋2K 貼圖 10），共 1,870 點，沒有重生。整張地圖累計 2,700 點。匯出 0 點，參考圖 0 點。
+
+| 模型 | 任務 |
+|---|---|
+| river_rock | `dc6b8f9f-4270-477e-a88c-c21517ee5bb3` |
+| stone_pillar | `911c6646-3ce8-4f9a-80b3-71f5f91a586b` |
+| cattail | `9aaf9a10-7fee-47ca-82a4-ae22258b9ceb` |
+| coin_pile | `aa157a8e-3c0f-4810-86cf-f91f6626e48c` |
+| bone_pile | `656109f1-3777-4f1b-a4b7-ac9c244be299` |
+| camp_fire | `768ad95f-cc87-4e95-96dc-5a01f14420f4` |
+| fire_basket | `0ae16e49-b7f0-4f36-98a0-d384e87ca612` |
+| sake_barrel | `b0777ad4-0fee-4642-a81c-e2909da86799` |
+| camp_tent | `a4052a61-0511-4e14-9ab9-607f590f95bc` |
+| weapon_rack | `ec09fbf0-66c1-47ba-9aea-d6a3a37e4f24` |
+| turtle | `2e558462-08b7-462b-8740-5b900a57b47a` |
+| treasure_chest | `f5fd8671-8389-4e3e-9fcc-8aab655a391f` |
+| wood_bridge | `de2f3f9f-5115-4194-90a3-5c2f17ed66c3` |
+| wood_boat | `d7c4e687-8103-416e-b7d2-4918f5236f24` |
+| giant_clam | `61c5bf5a-bed6-40ba-b537-a678725f72c4` |
+| war_ship | `258cc43d-5595-4c32-97c4-d87d34d7b6cf` |
+| shop_table | `15a52262-0ee9-4903-8797-821773f50010` |
