@@ -484,10 +484,14 @@ end
 local BASELINE=c.path('omfre/target/baseline/alice/effects')
 local PARALLEL,EACH=6,30
 local function effects()
+  local BASELINE,flags=BASELINE,{'-Stats','-Pictures'}
   local only,limit,sound,retry,again_list,width=nil,math.huge,false,false,nil,nil
   for i=2,#arg do
     if arg[i]=='--only' then only=arg[i+1] elseif arg[i]=='--limit' then limit=assert(tonumber(arg[i+1])) elseif arg[i]=='--sound' then sound=true elseif arg[i]=='--retry' then retry=true
     elseif arg[i]=='--list' then again_list={};for line in c.read(arg[i+1]):gmatch('[^\r\n]+') do local name,wide=line:match('^([^\t]+)\t?(.*)$');again_list[name]=wide~='' and tonumber(wide) or true end
+    -- 對照用，寫到旁邊的資料夾，不動基準：GPU 發射器照原樣跑；或讓 CPU 讀得到向量場。
+    elseif arg[i]=='--gpu' then BASELINE=BASELINE..'-gpu';flags={'-Pictures','-KeepGpu'}
+    elseif arg[i]=='--fields' then BASELINE=BASELINE..'-fields';flags[#flags+1]='-Fields'
     elseif arg[i]=='--width' then width=assert(tonumber(arg[i+1])) end
   end
   local function exists(name) return lfs.attributes(BASELINE..'/images/'..name..'.json') end
@@ -523,7 +527,7 @@ local function effects()
       if #rows>0 then
         local name='effects'..n
         c.write(WORK..'/list-'..name..'.txt',table.concat(rows,'\n')..'\n')
-        jobs[#jobs+1]={name,{'-Stats','-Pictures'},BASELINE,gpu=true,sound=sound,timeout=1700}
+        jobs[#jobs+1]={name,flags,BASELINE,gpu=true,sound=sound,timeout=1700}
       end
     end
     editors(jobs)
