@@ -28,3 +28,7 @@
 [submodule "third_party/flowhmr"]
 	path = third_party/flowhmr
 	url = https://github.com/flowhmr/flowhmr.git
+[submodule "omfre"]
+	path = omfre
+	url = https://github.com/damody/omfre.git
+	branch = master
