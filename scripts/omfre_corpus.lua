@@ -38,6 +38,8 @@ local function main(argv)
     print('[omfre-corpus] '..label);io.stdout:flush()
     local r=process.run(program,args,{cwd=omfre,check=false})
     io.stdout:write(r.stdout or '');io.stderr:write(r.stderr or '')
+    -- 舊的或沒開 feature 的 om-pack 不認得 corpus，只會印用法。
+    if args[1]=='corpus' and r.exit_code~=0 and (r.stdout or ''):find('^om%-pack build') then io.stderr:write('[omfre-corpus] '..program..' 太舊，沒有 corpus 功能；加 --build 重新編譯，或把 CARGO_TARGET_DIR 指到有新版的目錄'..'\n') end
     return r.exit_code
   end
   if build then
