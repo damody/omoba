@@ -11,7 +11,7 @@ if arg[1]=='--help' then
   print('用法：tools/lua/lua.exe scripts/omfre_run.lua [--players 1|2] [--client-exe 檔案] [--offscreen] [run_moba_role_ue.lua 的參數]')
   print('  --players 選預設陣容：1 為 moba_single_player.lua，2 為 moba_two_player.lua；和 --recipe 只能給一個。')
   print('  --client-exe 預設 omfre/target/release/om-client.exe；也可用環境變數 OMFRE_CLIENT_EXE、OMFRE_TARGET_DIR。')
-  print('  --packaged-game 資料夾：用 omfre_package.lua 打出的發佈包當前端。')
+  print('  --packaged-game 資料夾：用 omfre_release.lua 打出的發佈包當前端。')
   print('  --offscreen 不開視窗；--client-arg -om-… 原樣傳給 om-client，可重複。')
   print('  --prepare-only 只產生設定與 launch-plan.json；--no-build 不建置，直接用現有的執行檔。')
   print('  專用後端請用 run_moba_role_ue.lua --server-only；後端與每位玩家分開啟動請用 omfre_run_split.lua。')

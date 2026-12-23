@@ -11,7 +11,7 @@ local path,json=b.lib('path'),b.lib('json')
 local M={}
 
 -- 套件是 om-game，產出的執行檔叫 om-client。
--- 發佈包（omfre_package.lua）裡資產套件的檔名；om-client 旁邊有它就用它。
+-- 發佈包（omfre_release.lua）裡資產套件的檔名；om-client 旁邊有它就用它。
 M.PACKAGE='omfre-windows.omp'
 function M.is_packaged(exe) return path.is_file(path.join(path.parent(exe),M.PACKAGE)) end
 
@@ -52,7 +52,7 @@ function M.take_client_exe(args,getenv)
       local folder=path.absolute(assert(args[i],'--packaged-game 要給發佈包的資料夾'),b.root)
       if not path.is_file(path.join(folder,'om-client.exe')) then folder=path.join(folder,'Windows') end
       exe=path.join(folder,'om-client.exe')
-      assert(path.is_file(exe) and M.is_packaged(exe),'--packaged-game 要給 omfre_package.lua 打出的資料夾：'..args[i])
+      assert(path.is_file(exe) and M.is_packaged(exe),'--packaged-game 要給 omfre_release.lua 打出的資料夾：'..args[i])
     elseif args[i]=='--offscreen' then extra[#extra+1]='-om-offscreen'
     elseif args[i]=='--client-arg' then
       i=i+1

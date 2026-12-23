@@ -1,6 +1,6 @@
 local dir=debug.getinfo(1,'S').source:sub(2):match('^(.*)[/\\]')
 package.path=dir..'/../?.lua;'..package.path
-local package_=require('omfre_package')
+local package_=require('omfre_release')
 local b=require('_bootstrap')
 local path=b.lib('path')
 
@@ -18,4 +18,4 @@ assert(#files==3 and files[1].path=='om-client.exe' and files[1].size==13 and fi
 assert(table.concat(missing,',')=='omfre-windows.omp,scripts/scripts-manifest.json,scripts/hero_x.dll',table.concat(missing,','))
 for _,name in ipairs{'omfre-windows.omp','scripts/scripts-manifest.json','scripts/hero_x.dll'} do path.write(path.join(folder,name),'x') end
 assert(#select(2,package_.inspect(folder,modules,function() return 'a' end))==0)
-print('omfre_package_test ok')
+print('omfre_release_test ok')

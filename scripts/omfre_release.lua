@@ -1,7 +1,7 @@
 -- 打出 Windows 發佈包：用戶端、client runtime、script DLL、資產套件放進一個新資料夾，附每個檔案的大小與 SHA-256。
 -- 對應 omfue 的 package_ue_moba.lua；同樣每次用新資料夾，不刪舊的。
 --
---   tools\lua\lua.exe scripts\omfre_package.lua [--no-build] [--output 新資料夾]
+--   tools\lua\lua.exe scripts\omfre_release.lua [--no-build] [--output 新資料夾]
 --
 -- 預設先建置：Rust 執行檔走 omfre_run_split.lua --build-only（後端與前端出自同一份快照，omfre 用已提交的版本），
 -- 資產套件走 omfre_pipeline.lua pack check。--no-build 直接用現有的產物，原始碼比產物新就拒絕。
@@ -74,9 +74,9 @@ function M.run(options)
   local runtime=artifacts.rust_binary(b.root,'omoba-client-runtime','release',RUNTIME)
   local assets=path.join(b.root,'omfre','target','packages',PACKAGE)
   if not options.no_build then
-    print('[omfre-package] 建置執行檔（後端與前端同一份快照）')
+    print('[omfre-release] 建置執行檔（後端與前端同一份快照）')
     lua('omfre_run_split.lua','--build-only')
-    print('[omfre-package] 打包並檢查資產')
+    print('[omfre-release] 打包並檢查資產')
     lua('omfre_pipeline.lua','pack','check','windows','--build')
   end
   for _,item in ipairs{{'om-client',exe},{'client runtime',runtime}} do
@@ -91,7 +91,7 @@ function M.run(options)
     assert(not path.exists(root),'輸出資料夾已存在：'..root)
     path.mkdir_p(root)
   else
-    local parent=path.mkdir_p(path.join(b.root,'target','omfre-package'))
+    local parent=path.mkdir_p(path.join(b.root,'omfre','target','release-pkg'))
     for suffix=1,1000 do
       local candidate=path.join(parent,os.time()..'-'..suffix)
       if lfs.mkdir(candidate) then root=candidate;break end
@@ -122,17 +122,17 @@ function M.run(options)
   for _,file in ipairs(files) do bytes=bytes+file.size end
   -- 現有產物不知道是從哪個提交建的，就不寫。
   local head=not options.no_build and process.run('git',{'-C',path.join(b.root,'omfre'),'rev-parse','HEAD'},{cwd=b.root}).stdout:match('%x+') or nil
-  path.write(path.join(root,'package-report.json'),json.encode({schema='omfre.package.v1',platform='windows',content_hash=content,
+  path.write(path.join(root,'package-report.json'),json.encode({schema='omfre.release.v1',platform='windows',content_hash=content,
     script_modules_hash=built.set_hash,assets_content_id=json.read((assets:gsub('%.omp$','.report.json'))).content_id,
     omfre_head=head,built=not options.no_build,bytes=bytes,files=files,missing=missing}),true)
   assert(#missing==0,'發佈包缺檔：'..table.concat(missing,'、'))
-  print(('[omfre-package] 完成：%s，%d 個檔案，%.0f MB'):format(folder,#files,bytes/1e6))
-  print('[omfre-package] 套件含 Mixamo 動畫，散布授權還沒查清楚，不要對外發行')
+  print(('[omfre-release] 完成：%s，%d 個檔案，%.0f MB'):format(folder,#files,bytes/1e6))
+  print('[omfre-release] 套件含 Mixamo 動畫，散布授權還沒查清楚，不要對外發行')
   return folder
 end
 
-if arg and arg[0] and arg[0]:match('omfre_package%.lua$') then
-  if arg[1]=='--help' then print('用法：tools/lua/lua.exe scripts/omfre_package.lua [--no-build] [--output 新資料夾]') return end
+if arg and arg[0] and arg[0]:match('omfre_release%.lua$') then
+  if arg[1]=='--help' then print('用法：tools/lua/lua.exe scripts/omfre_release.lua [--no-build] [--output 新資料夾]') return end
   M.run(M.options(arg))
 end
 return M
