@@ -1,0 +1,138 @@
+-- 打出 Windows 發佈包：用戶端、client runtime、script DLL、資產套件放進一個新資料夾，附每個檔案的大小與 SHA-256。
+-- 對應 omfue 的 package_ue_moba.lua；同樣每次用新資料夾，不刪舊的。
+--
+--   tools\lua\lua.exe scripts\omfre_package.lua [--no-build] [--output 新資料夾]
+--
+-- 預設先建置：Rust 執行檔走 omfre_run_split.lua --build-only（後端與前端出自同一份快照，omfre 用已提交的版本），
+-- 資產套件走 omfre_pipeline.lua pack check。--no-build 直接用現有的產物，原始碼比產物新就拒絕。
+--
+-- 用打好的包當前端跑一局：scripts\omfre_run.lua --packaged-game <資料夾>
+local source=debug.getinfo(1,'S').source:sub(2)
+package.path=assert(source:match('^(.*)[/\\]'))..'/?.lua;'..package.path
+local b=require('_bootstrap')
+local path,process,json,hash=b.lib('path'),b.lib('process'),b.lib('json'),b.lib('hash')
+local lfs=require('lfs')
+local client=require('omfre_run_client')
+local M={}
+
+local CLIENT,RUNTIME,PACKAGE='om-client.exe','omoba-client-runtime.exe',client.PACKAGE
+
+function M.options(args)
+  local options={}
+  local i=1
+  while i<=#args do
+    if args[i]=='--no-build' then options.no_build=true
+    elseif args[i]=='--output' then i=i+1;options.output=assert(args[i],'--output 要給資料夾')
+    else error('不認得的參數：'..args[i],0) end
+    i=i+1
+  end
+  return options
+end
+
+-- 列出資料夾裡每個檔案的大小與雜湊，並回傳缺了哪些必要檔案。
+function M.inspect(folder,modules,sha256)
+  local files,seen={},{}
+  local function walk(dir,rel)
+    for name in lfs.dir(dir) do
+      if name~='.' and name~='..' then
+        local full,relative=dir..'/'..name,rel..name
+        if lfs.attributes(full,'mode')=='directory' then walk(full,relative..'/')
+        else
+          files[#files+1]={path=relative,size=lfs.attributes(full,'size'),sha256=(sha256 or hash.sha256)(full):lower()}
+          seen[relative:lower()]=true
+        end
+      end
+    end
+  end
+  walk(folder,'')
+  table.sort(files,function(x,y) return x.path<y.path end)
+  local missing={}
+  local function need(name) if not seen[name:lower()] then missing[#missing+1]=name end end
+  need(CLIENT);need(RUNTIME);need(PACKAGE);need('scripts/scripts-manifest.json')
+  for _,module in ipairs(modules) do need('scripts/'..module.file) end
+  return files,missing
+end
+
+local function copy(from,to)
+  local input,output=assert(io.open(from,'rb')),assert(io.open(to,'wb'))
+  while true do
+    local chunk=input:read(8*1024*1024)
+    if not chunk then break end
+    assert(output:write(chunk))
+  end
+  input:close();assert(output:close())
+end
+
+local function lua(name,...)
+  local result=process.run(b.lib('platform').lua_executable,{path.join(b.root,'scripts',name),...},{cwd=b.root,check=false})
+  if result.exit_code~=0 then error(('%s 失敗，exit %d\n%s%s'):format(name,result.exit_code,(result.stdout or ''):sub(-3000),(result.stderr or ''):sub(-3000)),0) end
+end
+
+function M.run(options)
+  local artifacts=require('run_artifacts')
+  local _,exe=client.take_client_exe({})
+  local runtime=artifacts.rust_binary(b.root,'omoba-client-runtime','release',RUNTIME)
+  local assets=path.join(b.root,'omfre','target','packages',PACKAGE)
+  if not options.no_build then
+    print('[omfre-package] 建置執行檔（後端與前端同一份快照）')
+    lua('omfre_run_split.lua','--build-only')
+    print('[omfre-package] 打包並檢查資產')
+    lua('omfre_pipeline.lua','pack','check','windows','--build')
+  end
+  for _,item in ipairs{{'om-client',exe},{'client runtime',runtime}} do
+    assert(path.is_file(item[2]),'找不到 '..item[1]..'：'..item[2])
+    if options.no_build then artifacts.verify_current_build(item[1],item[2]) end
+  end
+  assert(path.is_file(assets),'找不到資產套件：'..assets)
+
+  local root
+  if options.output then
+    root=path.absolute(options.output,b.root)
+    assert(not path.exists(root),'輸出資料夾已存在：'..root)
+    path.mkdir_p(root)
+  else
+    local parent=path.mkdir_p(path.join(b.root,'target','omfre-package'))
+    for suffix=1,1000 do
+      local candidate=path.join(parent,os.time()..'-'..suffix)
+      if lfs.mkdir(candidate) then root=candidate;break end
+    end
+    assert(root,'無法建立輸出資料夾')
+  end
+  local folder=path.mkdir_p(path.join(root,'Windows'))
+
+  if not options.no_build then
+    -- 剛從快照建好的；之後 live 又有人改，不算過期。
+    local split=require('run_moba_split_local')
+    artifacts.sources_as_of=json.read(split.build_record_path(split.snapshot_root(b.root))).as_of
+  end
+  local modules=require('script_dlls').modules()
+  local built=artifacts.stage_base_content(b.root,root,nil,'release')
+  assert(built.profile=='release','script DLL 不是 release 建置：'..built.source)
+  assert(os.rename(built.scripts_dir,path.join(folder,'scripts')))
+  copy(exe,path.join(folder,CLIENT));copy(runtime,path.join(folder,RUNTIME));copy(assets,path.join(folder,PACKAGE))
+
+  -- 三邊的內容不同就連不上，寧可現在失敗。
+  local content=assert(artifacts.content_hash(path.join(folder,CLIENT)),'om-client 沒有內容雜湊標記')
+  local roles={{role='client runtime',file=path.join(folder,RUNTIME)}}
+  for _,module in ipairs(modules) do roles[#roles+1]={role=module.module,file=path.join(folder,'scripts',module.file)} end
+  artifacts.verify_content(roles,content)
+
+  local files,missing=M.inspect(folder,modules)
+  local bytes=0
+  for _,file in ipairs(files) do bytes=bytes+file.size end
+  -- 現有產物不知道是從哪個提交建的，就不寫。
+  local head=not options.no_build and process.run('git',{'-C',path.join(b.root,'omfre'),'rev-parse','HEAD'},{cwd=b.root}).stdout:match('%x+') or nil
+  path.write(path.join(root,'package-report.json'),json.encode({schema='omfre.package.v1',platform='windows',content_hash=content,
+    script_modules_hash=built.set_hash,assets_content_id=json.read((assets:gsub('%.omp$','.report.json'))).content_id,
+    omfre_head=head,built=not options.no_build,bytes=bytes,files=files,missing=missing}),true)
+  assert(#missing==0,'發佈包缺檔：'..table.concat(missing,'、'))
+  print(('[omfre-package] 完成：%s，%d 個檔案，%.0f MB'):format(folder,#files,bytes/1e6))
+  print('[omfre-package] 套件含 Mixamo 動畫，散布授權還沒查清楚，不要對外發行')
+  return folder
+end
+
+if arg and arg[0] and arg[0]:match('omfre_package%.lua$') then
+  if arg[1]=='--help' then print('用法：tools/lua/lua.exe scripts/omfre_package.lua [--no-build] [--output 新資料夾]') return end
+  M.run(M.options(arg))
+end
+return M

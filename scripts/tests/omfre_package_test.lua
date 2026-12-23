@@ -1,0 +1,21 @@
+local dir=debug.getinfo(1,'S').source:sub(2):match('^(.*)[/\\]')
+package.path=dir..'/../?.lua;'..package.path
+local package_=require('omfre_package')
+local b=require('_bootstrap')
+local path=b.lib('path')
+
+assert(package_.options({'--no-build','--output','x'}).output=='x')
+assert(not pcall(package_.options,{'--config','Shipping'}))
+assert(not pcall(package_.options,{'--output'}))
+
+-- 列出每個檔案，缺的必要檔案逐一指名。
+local folder=path.join(b.root,'target','tests','omfre-package-'..os.time())
+path.mkdir_p(path.join(folder,'scripts'))
+for _,name in ipairs{'om-client.exe','omoba-client-runtime.exe','scripts/base_content.dll'} do path.write(path.join(folder,name),name) end
+local modules={{file='base_content.dll'},{file='hero_x.dll'}}
+local files,missing=package_.inspect(folder,modules,function() return 'AB' end)
+assert(#files==3 and files[1].path=='om-client.exe' and files[1].size==13 and files[1].sha256=='ab')
+assert(table.concat(missing,',')=='omfre-windows.omp,scripts/scripts-manifest.json,scripts/hero_x.dll',table.concat(missing,','))
+for _,name in ipairs{'omfre-windows.omp','scripts/scripts-manifest.json','scripts/hero_x.dll'} do path.write(path.join(folder,name),'x') end
+assert(#select(2,package_.inspect(folder,modules,function() return 'a' end))==0)
+print('omfre_package_test ok')

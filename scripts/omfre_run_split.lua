@@ -10,6 +10,7 @@ local client=require('omfre_run_client')
 if arg[1]=='--help' then
   print('用法：tools/lua/lua.exe scripts/omfre_run_split.lua [--client-exe 檔案] [--offscreen] [run_moba_split_local.lua 的參數]')
   print('  --client-exe 預設 omfre/target/release/om-client.exe；也可用環境變數 OMFRE_CLIENT_EXE、OMFRE_TARGET_DIR。沒指定時從 omfre 已提交的版本建置。')
+  print('  --packaged-game 資料夾：用 omfre_package.lua 打出的發佈包當前端。')
   print('  --offscreen 不開視窗；--client-arg -om-… 原樣傳給 om-client，可重複。')
   return
 end
@@ -26,7 +27,7 @@ if options.build_only then
   print(('已建置 commit %s，紀錄在 %s'):format(tostring(record.commit),split.build_record_path(record.snapshot)))
   return
 end
-if options.no_build or options.prebuilt then
+if (options.no_build or options.prebuilt) and not client.is_packaged(exe) then
   -- 排隊拿實機鎖之前先查，過期的執行檔不要等到輪到自己才失敗。
   assert(path.is_file(exe),'找不到 om-client 執行檔：'..exe)
   require('run_artifacts').verify_current_build('om-client',exe)

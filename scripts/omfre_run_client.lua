@@ -11,6 +11,10 @@ local path,json=b.lib('path'),b.lib('json')
 local M={}
 
 -- 套件是 om-game，產出的執行檔叫 om-client。
+-- 發佈包（omfre_package.lua）裡資產套件的檔名；om-client 旁邊有它就用它。
+M.PACKAGE='omfre-windows.omp'
+function M.is_packaged(exe) return path.is_file(path.join(path.parent(exe),M.PACKAGE)) end
+
 M.CARGO={'build','--release','--manifest-path',path.join(b.root,'omfre','Cargo.toml'),'-p','om-game'}
 
 -- 把 omfre 已提交的版本放進原始碼快照的 omfre/，回傳 commit。別條線正在改的檔案不會混進來，建好的執行檔也不會馬上過期。
@@ -35,7 +39,7 @@ function M.mirror_source(snapshot,process)
 end
 
 -- 從參數表取走 omfre 自己的參數，回傳其餘參數、執行檔的絕對路徑、是不是預設執行檔、建置目錄、多傳給 om-client 的參數。
--- `--client-exe 檔案`；`--offscreen` 不開視窗；`--client-arg -om-…` 原樣傳給 om-client，可重複。
+-- `--client-exe 檔案`；`--packaged-game 資料夾` 用發佈包裡的執行檔與資產；`--offscreen` 不開視窗；`--client-arg -om-…` 原樣傳給 om-client，可重複。
 -- 沒給時用 OMFRE_CLIENT_EXE，再來是 omfre 的 release 建置（OMFRE_TARGET_DIR 可換建置目錄）。
 function M.take_client_exe(args,getenv)
   getenv=getenv or os.getenv
@@ -43,6 +47,12 @@ function M.take_client_exe(args,getenv)
   local i=1
   while i<=#args do
     if args[i]=='--client-exe' then i=i+1;exe=assert(args[i],'--client-exe 要給檔案路徑')
+    elseif args[i]=='--packaged-game' then
+      i=i+1
+      local folder=path.absolute(assert(args[i],'--packaged-game 要給發佈包的資料夾'),b.root)
+      if not path.is_file(path.join(folder,'om-client.exe')) then folder=path.join(folder,'Windows') end
+      exe=path.join(folder,'om-client.exe')
+      assert(path.is_file(exe) and M.is_packaged(exe),'--packaged-game 要給 omfre_package.lua 打出的資料夾：'..args[i])
     elseif args[i]=='--offscreen' then extra[#extra+1]='-om-offscreen'
     elseif args[i]=='--client-arg' then
       i=i+1
@@ -118,7 +128,9 @@ end
 function M.apply(plan,exe,extra,deps)
   local artifacts=deps and deps.artifacts or require('run_artifacts')
   local name=assert(exe:match('([^/\\]+)$'))
-  local staged=artifacts.stage_binaries(b.root,{{name=name,source=exe}}).files[name]
+  -- 發佈包是固定的一份，直接在原地執行，也不和現在的原始碼比新舊；內容雜湊還是要相同。
+  local packaged=M.is_packaged(exe)
+  local staged=packaged and exe or artifacts.stage_binaries(b.root,{{name=name,source=exe}}).files[name]
   assert(artifacts.content_hash(staged),'om-client 沒有內容雜湊標記，無法確認和後端是同一份內容：'..exe)
   artifacts.verify_content({{role='om-client',file=staged}},plan.content_hash)
   plan.packaged_game=staged
@@ -127,8 +139,7 @@ function M.apply(plan,exe,extra,deps)
     local spec=client.unreal
     spec.args=M.arguments(spec.args)
     -- 執行檔可能是從原始碼快照建的；資產套件與工具都在真正的 omfre 目錄。
-    table.insert(spec.args,'-om-root='..path.join(b.root,'omfre'))
-    spec.env.OM_UI_FONTS=path.join(b.root,'omfre','target','tools','noto-cjk')
+    if not packaged then table.insert(spec.args,'-om-root='..path.join(b.root,'omfre')) end
     table.move(extra or {},1,#(extra or {}),#spec.args+1,spec.args)
     spec.exe,spec.cwd=staged,b.root
     spec.env.UE_SKIP_UBT_SDK_SETUP=nil

@@ -24,4 +24,18 @@ local ok=pcall(client.apply,{content_hash='aa',clients={},output='不存在'},'D
   content_hash=function() return 'bb' end,
   verify_content=function(roles,expected) checked=roles[1].file..expected;error('content') end}})
 assert(not ok and checked=='copyaa')
+-- 發佈包：在原地執行，不複製、不傳開發目錄。
+do
+  local path=require('_bootstrap').lib('path')
+  local folder=path.join(require('_bootstrap').root,'target','tests','omfre-packaged-'..os.time())
+  path.mkdir_p(path.join(folder,'Windows'))
+  assert(not pcall(client.take_client_exe,{'--packaged-game',folder},function() end))
+  path.write(path.join(folder,'Windows','om-client.exe'),'x');path.write(path.join(folder,'Windows',client.PACKAGE),'x')
+  local _,packaged,default=client.take_client_exe({'--packaged-game',folder},function() end)
+  assert(client.is_packaged(packaged) and not default)
+  local plan={content_hash='aa',output=folder,clients={{unreal={args={'-om-player=1'},env={}}}}}
+  client.apply(plan,packaged,{},{artifacts={stage_binaries=function() error('不該複製') end,content_hash=function() return 'aa' end,verify_content=function() end}})
+  local spec=plan.clients[1].unreal
+  assert(spec.exe==packaged and table.concat(spec.args,' ')=='-om-player=1')
+end
 print('omfre_run_client_test ok')
