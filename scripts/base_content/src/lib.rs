@@ -75,9 +75,9 @@ fn root_manifest() -> Manifest_Ref {
     .leak_into_prefix()
 }
 
+/// The same manifest for a binary that links this crate instead of loading the DLL.
 #[cfg(not(test))]
-#[allow(dead_code)]
-fn get_manifest() -> Manifest_Ref {
+pub fn get_manifest() -> Manifest_Ref {
     root_manifest()
 }
 
