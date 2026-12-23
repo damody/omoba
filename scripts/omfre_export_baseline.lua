@@ -2,6 +2,7 @@
 --   tools\lua\lua.exe scripts\omfre_export_baseline.lua [--out DIR] [--batch N] [--first-seed N] [--runs N] [--stats-only]
 --                                                       [--only 字串] [--limit 批數] [--binaries DIR]
 --   tools\lua\lua.exe scripts\omfre_export_baseline.lua --compare A B   兩批平均粒子數的差距，>= 5% 的列出來，有就 exit 1
+--   tools\lua\lua.exe scripts\omfre_export_baseline.lua --summary FILE [--out DIR]   每個發射器一列的摘要表
 -- 已有輸出的特效會跳過，所以可以隨時中斷再接著跑。每批各拿一次 live_match 鎖，讓實機局插得進來。
 local source=debug.getinfo(1,'S').source:sub(2)
 package.path=assert(source:match('^(.*)[/\\]'))..'/?.lua;'..package.path
@@ -43,6 +44,38 @@ if o.compare then
 end
 
 local out=(p.absolute(o.out or c.path('omfre/target/baseline/ue')):gsub('\\','/'))
+if o.summary then
+  -- 每欄都由統計檔算出：平均粒子數的峰值與它的時刻、16 次裡最少與最多、最後還有粒子的時刻、總粒子秒數。
+  local names,out_rows={},{'effect\tset\temitter\tend_seconds\tpeak\tpeak_seconds\tpeak_min\tpeak_max\tlast_seconds\tparticle_seconds\tforced_cpu'}
+  for file in lfs.dir(out..'/stats') do if file:find('%.json$') then names[#names+1]=file end end
+  table.sort(names)
+  for _,file in ipairs(names) do
+    local j=json.decode(c.read(out..'/stats/'..file))
+    for _,set in ipairs{'A','B','C'} do
+      local s=j.sets[set]
+      -- 16 次裡最晚的一次；有任何一次 5 秒內沒結束就是 -1。
+      local finish=0
+      for _,v in ipairs(s and s.endSeconds or {}) do if type(v)~='number' or v<0 or finish<0 then finish=-1 else finish=math.max(finish,v) end end
+      local emitters={}
+      for name in pairs(s and s.emitters or {}) do emitters[#emitters+1]=name end
+      table.sort(emitters)
+      for _,name in ipairs(emitters) do
+        local e=s.emitters[name]
+        local peak,at,low,high,last,area,before=0,0,0,0,0,0,0
+        for i,row in ipairs(e.count) do
+          local t=e.ticks[i]*j.deltaSeconds
+          if row[1]>peak then peak,at,low,high=row[1],t,row[2],row[3] end
+          if row[3]>0 then last=t end
+          area=area+row[1]*(t-before);before=t
+        end
+        out_rows[#out_rows+1]=('%s\t%s\t%s\t%.4g\t%.5g\t%.4g\t%.5g\t%.5g\t%.4g\t%.5g\t%d'):format(j.name,set,name,finish,peak,at,low,high,last,area,e.forcedCpu and 1 or 0)
+      end
+    end
+  end
+  c.write(c.path(o.summary),table.concat(out_rows,'\n')..'\n')
+  print(('%d 個特效、%d 列 → %s'):format(#names,#out_rows-1,o.summary))
+  return
+end
 local hdr={}
 for line in c.read(c.path('omfre/docs/baseline/fx-image-hdr.txt')):gmatch('[^\r\n]+') do if not line:find('^#') then hdr[line]=true end end
 local rows={}
