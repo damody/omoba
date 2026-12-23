@@ -256,6 +256,7 @@ local function assets()
       listed[object]=not row.extra or entries[object]~=nil -- 額外重出的失敗了，還有凍結語料那份
       local kind=KINDS[class]
       if not kind then missing[object]=missing[object] or {asset=object,reason='沒有匯出：類別 '..class}
+      elseif class=='SkeletalMesh' and missing[object] and not again then skipped=skipped+1 -- 要顯示卡、得排機器鎖：知道匯不出的不重試
       elseif again or not entries[object] or entries[object].file=='' or not lfs.attributes(EXPORT..'/'..entries[object].file) then
         local folder=FOLDER[kind]
         local path=object:match('^[^%.]+'):gsub('^/Game/',''):gsub('^/','')
