@@ -1171,6 +1171,8 @@ impl StateInitializer {
 
         // 初始化不可通行多邊形區域（由 init_creep_wave 載入 generated map data 時填入）
         ecs.insert(BlockedRegions::default());
+        // One planner memo for the match, wherever the movement system runs this tick.
+        ecs.insert(crate::tick::hero_command_tick::NavMemo::default());
         ecs.insert(VisionOccluderSet::default());
 
         // Phase 4.2: 爆炸 FX queue — process_outcomes 推入，sim_runner snapshot

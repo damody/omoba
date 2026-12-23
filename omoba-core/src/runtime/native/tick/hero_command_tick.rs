@@ -679,6 +679,9 @@ impl Drop for HeldTerrain<'_> {
 #[derive(Default)]
 pub struct NavMemo {
     fingerprint: Option<u64>,
+    /// The grids of the radii asked for so far, shared with every other memo of the same terrain.
+    grids: Vec<(i64, std::sync::Arc<NavGrid>)>,
+    /// Cells and edges outside the grids.
     cells: FxMap<(i64, GridKey), bool>,
     edges: FxMap<(i64, GridKey, GridKey), bool>,
     parent: Vec<u32>,
@@ -704,12 +707,58 @@ struct SearchKey {
     goal_edges: u8,
 }
 
+/// The static tests of one terrain and radius around the map's origin, one word per cell: bit 0
+/// the centre was tested, bit 1 it is blocked, bits 8 + i the edge to its i-th neighbour was
+/// tested, bits 16 + i that edge or the neighbour's centre is blocked. Every thread shares it: each bit has one possible
+/// value, so it does not matter which thread tests first.
+struct NavGrid(Vec<std::sync::atomic::AtomicU32>);
+
+impl NavGrid {
+    /// Cells from the origin to each side: +-16,384 world units.
+    const HALF: i64 = 256;
+    const SIDE: i64 = Self::HALF * 2;
+    /// Grids kept for the process (1 MiB each); the oldest goes first.
+    const KEPT: usize = 32;
+
+    fn shared(fingerprint: u64, radius: i64) -> std::sync::Arc<Self> {
+        static GRIDS: std::sync::Mutex<Vec<(u64, i64, std::sync::Arc<NavGrid>)>> = std::sync::Mutex::new(Vec::new());
+        let mut grids = GRIDS.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        if let Some((_, _, grid)) = grids.iter().find(|row| row.0 == fingerprint && row.1 == radius) { return grid.clone(); }
+        if grids.len() >= Self::KEPT { grids.remove(0); }
+        let grid = std::sync::Arc::new(Self((0..Self::SIDE * Self::SIDE).map(|_| Default::default()).collect()));
+        grids.push((fingerprint, radius, grid.clone()));
+        grid
+    }
+
+    fn word(&self, key: GridKey) -> Option<&std::sync::atomic::AtomicU32> {
+        let (x, y) = (key.x + Self::HALF, key.y + Self::HALF);
+        ((0..Self::SIDE).contains(&x) && (0..Self::SIDE).contains(&y)).then(|| &self.0[(y * Self::SIDE + x) as usize])
+    }
+
+    /// The sides of `key` known to be closed and those known to be open, one bit a side.
+    fn known_sides(&self, key: GridKey) -> (u32, u32) {
+        let bits = self.word(key).map_or(0, |word| word.load(std::sync::atomic::Ordering::Relaxed));
+        let (tested, blocked) = ((bits >> 8) & 0xff, (bits >> 16) & 0xff);
+        (tested & blocked, tested & !blocked)
+    }
+
+    fn answer(word: &std::sync::atomic::AtomicU32, tested: u32, blocked: u32, test: impl FnOnce() -> bool) -> bool {
+        use std::sync::atomic::Ordering::Relaxed;
+        let bits = word.load(Relaxed);
+        if bits & tested != 0 { return bits & blocked != 0; }
+        let hit = test();
+        word.fetch_or(tested | if hit { blocked } else { 0 }, Relaxed);
+        hit
+    }
+}
+
 impl NavMemo {
     const MAX_ENTRIES: usize = 2_000_000;
     const MAX_SEARCHES: usize = 100_000;
 
     fn sync(&mut self, terrain: &TerrainIndex) {
-        if self.fingerprint != Some(terrain.fingerprint) || self.cells.len() + self.edges.len() > Self::MAX_ENTRIES {
+        if self.fingerprint != Some(terrain.fingerprint) || self.grids.len() > NavGrid::KEPT || self.cells.len() + self.edges.len() > Self::MAX_ENTRIES {
+            self.grids.clear();
             self.cells.clear();
             self.edges.clear();
             self.routes.clear();
@@ -722,12 +771,34 @@ impl NavMemo {
         }
     }
 
+    fn grid(&mut self, terrain: &TerrainIndex, radius: Fixed64) -> &std::sync::Arc<NavGrid> {
+        let at = self.grids.iter().position(|(held, _)| *held == radius.raw()).unwrap_or_else(|| {
+            self.grids.push((radius.raw(), NavGrid::shared(terrain.fingerprint, radius.raw())));
+            self.grids.len() - 1
+        });
+        &self.grids[at].1
+    }
+
     fn cell_blocked(&mut self, terrain: &TerrainIndex, radius: Fixed64, key: GridKey) -> bool {
+        if let Some(word) = self.grid(terrain, radius).word(key) {
+            return NavGrid::answer(word, 1, 2, || terrain.hits(grid_pos(key), grid_pos(key), radius));
+        }
         *self.cells.entry((radius.raw(), key))
             .or_insert_with(|| terrain.hits(grid_pos(key), grid_pos(key), radius))
     }
 
-    fn edge_blocked(&mut self, terrain: &TerrainIndex, radius: Fixed64, from: GridKey, to: GridKey) -> bool {
+    /// Whether a unit in cell `from` cannot walk to `to`, which is `neighbors(from)[side]`: the
+    /// cell or the edge to it is blocked.
+    fn step_blocked(&mut self, terrain: &TerrainIndex, radius: Fixed64, from: GridKey, side: usize, to: GridKey) -> bool {
+        if self.cell_blocked(terrain, radius, to) {
+            if let Some(word) = self.grid(terrain, radius).word(from) {
+                NavGrid::answer(word, 1 << (8 + side), 1 << (16 + side), || true);
+            }
+            return true;
+        }
+        if let Some(word) = self.grid(terrain, radius).word(from) {
+            return NavGrid::answer(word, 1 << (8 + side), 1 << (16 + side), || terrain.hits(grid_pos(from), grid_pos(to), radius));
+        }
         *self.edges.entry((radius.raw(), from, to))
             .or_insert_with(|| terrain.hits(grid_pos(from), grid_pos(to), radius))
     }
@@ -862,6 +933,7 @@ fn static_next_waypoint_within(
     parent[index(start)] = index(start) as u32;
     open.push_back(start);
 
+    let grid = memo.grid(terrain, radius).clone();
     while let Some(cur) = open.pop_front() {
         if !same_cell && cur == goal {
             reached = Some(cur);
@@ -873,23 +945,23 @@ fn static_next_waypoint_within(
             reached = Some(cur);
             break;
         }
-        for next in neighbors(cur) {
+        // Edges touching the exact start or target position stay live.
+        let (closed, clear) = if cur == start { (0, 0) } else { grid.known_sides(cur) };
+        for (side, next) in neighbors(cur).into_iter().enumerate() {
+            if closed >> side & 1 != 0 && next != goal { continue; }
             if next.x < min_x || next.x > max_x || next.y < min_y || next.y > max_y {
                 continue;
             }
             if parent[index(next)] != unvisited {
                 continue;
             }
-            if next != goal && memo.cell_blocked(terrain, radius, next) {
-                continue;
-            }
-            // Edges touching the exact start or target position stay live.
             let blocked = if cur == start || next == goal {
+                if next != goal && memo.cell_blocked(terrain, radius, next) { continue; }
                 let edge_from = if cur == start { from } else { grid_pos(cur) };
                 let edge_to = if next == goal { target } else { grid_pos(next) };
                 terrain.hits(edge_from, edge_to, radius)
             } else {
-                memo.edge_blocked(terrain, radius, cur, next)
+                clear >> side & 1 == 0 && memo.step_blocked(terrain, radius, cur, side, next)
             };
             if blocked { continue; }
             parent[index(next)] = index(cur) as u32;
@@ -969,15 +1041,17 @@ pub(crate) fn static_nearest_reachable(
     let mut open = VecDeque::new();
     parent[index(start)] = index(start) as u32;
     open.push_back(start);
+    let grid = memo.grid(terrain, radius).clone();
     while let Some(cur) = open.pop_front() {
         let here = distance(cur);
         if here < best.0 { best = (here, cur); }
-        for next in neighbors(cur) {
+        let (closed, clear) = if cur == start { (0, 0) } else { grid.known_sides(cur) };
+        for (side, next) in neighbors(cur).into_iter().enumerate() {
+            if closed >> side & 1 != 0 { continue; }
             if next.x < min_x || next.x > max_x || next.y < min_y || next.y > max_y { continue; }
             if parent[index(next)] != unvisited { continue; }
-            if memo.cell_blocked(terrain, radius, next) { continue; }
-            let blocked = if cur == start { terrain.hits(from, grid_pos(next), radius) }
-                else { memo.edge_blocked(terrain, radius, cur, next) };
+            let blocked = if cur == start { memo.cell_blocked(terrain, radius, next) || terrain.hits(from, grid_pos(next), radius) }
+                else { clear >> side & 1 == 0 && memo.step_blocked(terrain, radius, cur, side, next) };
             if blocked { continue; }
             parent[index(next)] = index(cur) as u32;
             open.push_back(next);

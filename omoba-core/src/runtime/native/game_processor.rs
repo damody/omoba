@@ -241,8 +241,11 @@ pub(crate) fn resolve_move_destination(world: &World, hero: Entity, target: omob
         .unwrap_or_else(|| Fixed64::from_i32(20));
     let regions = world.read_resource::<crate::comp::BlockedRegions>();
     let terrain = crate::tick::hero_command_tick::TerrainIndex::cached(&regions);
-    let mut memo = crate::tick::hero_command_tick::NavMemo::default();
-    let resolved = crate::tick::hero_command_tick::static_nearest_reachable(from, target, radius, &terrain, &mut memo);
+    // The movement system's memo: the hero it moves next asks the same searches.
+    let mut kept = world.try_fetch_mut::<crate::tick::hero_command_tick::NavMemo>();
+    let mut fresh = crate::tick::hero_command_tick::NavMemo::default();
+    let memo = kept.as_deref_mut().unwrap_or(&mut fresh);
+    let resolved = crate::tick::hero_command_tick::static_nearest_reachable(from, target, radius, &terrain, memo);
     if let Some(point) = resolved.filter(|point| *point != target) {
         log::info!(
             "HeroCommand destination unreachable; heading for nearest reachable point hero={:?} target=({:.1},{:.1}) nearest=({:.1},{:.1})",
