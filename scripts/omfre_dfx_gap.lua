@@ -11,8 +11,8 @@ package.path=assert(source:match('^(.*)[/\\]'))..'/?.lua;'..package.path
 local b=require('_bootstrap')
 local path,process=b.lib('path'),b.lib('process')
 
-local opts={dfx='omoba_art/frozen/alice-12a5f648/DFX',doc='omfre/docs/spec/alice-gap.md',out='omfre/target/alice-gap',
-  modules='omoba_art/baseline/alice/modules',
+local opts={dfx='omoba_art/frozen/alice-source-5128ed6f/DFX',doc='omfre/docs/spec/alice-gap.md',out='omfre/target/alice-gap',
+  modules='omoba_art/frozen/alice-source-5128ed6f/modules',
   ['fx-gap']=(os.getenv('OMFRE_TARGET_DIR') or 'omfre/target')..'/release/examples/fx-gap.exe'}
 for i=1,#arg,2 do
   local name=arg[i]:match('^%-%-(.+)$')
@@ -36,46 +36,16 @@ local function rows(name)
   return list
 end
 
--- 內建實作的清單直接讀執行期的比對式：`("/Niagara/…", "1.0" | "1.1", …) =>`。
-local supported,found={},0
-local function runtime(name) return path.read(path.join(b.root,'omfre/crates/dfx-runtime/src/'..name)) end
-for line in runtime('modules.rs'):gmatch('[^\r\n]+') do
-  if line:match('^%s*%("/Niagara/') then
-    local paths,versions={},{}
-    for text in line:match('^(.-)=>'):gmatch('"([^"]+)"') do
-      if text:sub(1,1)=='/' then paths[#paths+1]=text else versions[#versions+1]=text end
-    end
-    for _,p in ipairs(paths) do for _,v in ipairs(versions) do supported[p..'@'..v]=true;found=found+1 end end
-  end
-end
-for line in runtime('engine.rs'):gmatch('[^\r\n]+') do
-  if line:match('^%s*%("%u%w*/') then
-    local names,versions={},{}
-    for text in line:match('^(.-)=>'):gmatch('"([^"]+)"') do
-      if text:find('/',1,true) then names[#names+1]=text else versions[#versions+1]=text end
-    end
-    for _,p in ipairs(names) do for _,v in ipairs(versions) do supported['/Niagara/Modules/'..p..'@'..v]=true;found=found+1 end end
-  end
-end
--- 動態輸入：算式表的項目都是 1.0 版；其餘是同樣的比對式，路徑省略開頭。
-for line in runtime('dynamic.rs'):gmatch('[^\r\n]+') do
-  local names,versions={},{}
-  if line:match('^%s*%(?"%u%w*/') then
-    for text in (line:match('^(.-)=>') or line:match('^%s*%(?"[^"]+"')):gmatch('"([^"]+)"') do
-      if text:find('/',1,true) then names[#names+1]=text else versions[#versions+1]=text end
-    end
-    if #versions==0 then versions[1]='1.0' end
-    for _,p in ipairs(names) do for _,v in ipairs(versions) do supported['/Niagara/DynamicInputs/'..p..'@'..v]=true;found=found+1 end end
-  end
-end
-assert(found>=120,'讀不出執行期的內建模組，modules.rs 的寫法變了')
-local RENDERERS={SpriteRenderer=true,LightRenderer=true,MeshRenderer=true,RibbonRenderer=true,DecalRenderer=true}
-local INTERFACES={Curve=true,Vector2DCurve=true,VectorCurve=true,Vector4Curve=true,ColorCurve=true,SkeletalMesh=true}
+-- 有特效用到它、而且那個特效跑得完，就算支援。
+local needs,passed,works=rows('needs.tsv'),{},{}
+for _,row in ipairs(needs) do if row[2]=='stage' and row[3]=='ok' then passed[row[1]]=true end end
+for _,row in ipairs(needs) do if passed[row[1]] then works[row[2]..'\t'..row[3]]=true end end
+local function supported(kind,key) return works[kind..'\t'..key] end
 
 -- use[種類][名稱]={n=次數,systems=特效數}；blockers[特效][名稱]=擋住它的原因
 local use,blockers,systems,running={},{},0,{}
 local function block(file,why) blockers[file]=blockers[file] or {};blockers[file][why]=true end
-for _,row in ipairs(rows('needs.tsv')) do
+for _,row in ipairs(needs) do
   local file,kind,key,n=row[1],row[2],row[3],tonumber(row[4])
   if kind=='stage' then systems=systems+1;blockers[file]=blockers[file] or {};if key=='ok' then running[#running+1]=file end end
   use[kind]=use[kind] or {}
@@ -83,8 +53,8 @@ for _,row in ipairs(rows('needs.tsv')) do
   use[kind][key]=item
   item.n=item.n+n;item.systems=item.systems+1
   if kind=='custom module' or kind=='custom dynamic input' then block(file,'專案模組')
-  elseif (kind=='module' or kind=='dynamic input') and not supported[key] then block(file,'缺模組 '..key)
-  elseif kind=='renderer' and not RENDERERS[key] then block(file,'渲染器 '..key)
+  elseif (kind=='module' or kind=='dynamic input') and not supported(kind,key) then block(file,'缺模組 '..key)
+  elseif kind=='renderer' and not supported(kind,key) then block(file,'渲染器 '..key)
   end
 end
 
@@ -128,7 +98,7 @@ add('## 規模\n')
 add('停用的發射器與停用的模組不算。\n\n| 項目 | 種類 | 已支援 | 要做 | 使用次數 | 其中已支援 |\n|---|---:|---:|---:|---:|---:|')
 for _,kind in ipairs{{'module','引擎模組（含版本）'},{'dynamic input','引擎動態輸入（含版本）'}} do
   local all,uses=sum(use[kind[1]],function() return true end)
-  local done,done_uses=sum(use[kind[1]],function(key) return supported[key] end)
+  local done,done_uses=sum(use[kind[1]],function(key) return supported(kind[1],key) end)
   add(('| %s | %d | %d | %d | %d | %.0f%% |'):format(kind[2],all,done,all-done,uses,100*done_uses/uses))
 end
 for _,kind in ipairs{{'custom module','專案自訂模組'},{'custom dynamic input','專案自訂動態輸入'}} do
@@ -159,7 +129,7 @@ add(('| **現在：編譯並跑完 3 秒** | %d |'):format(#running))
 add(('| 引擎模組、動態輸入、渲染器與所有用法都做完 | %d |'):format(runnable(true,true,true)))
 local order={}
 for _,kind in ipairs{'module','dynamic input'} do
-  for key,item in pairs(use[kind]) do if not supported[key] then order[#order+1]={why='缺模組 '..key,systems=item.systems} end end
+  for key,item in pairs(use[kind]) do if not supported(kind,key) then order[#order+1]={why='缺模組 '..key,systems=item.systems} end end
 end
 table.sort(order,function(x,y) if x.systems~=y.systems then return x.systems>y.systems end return x.why<y.why end)
 local done={}
@@ -177,21 +147,15 @@ local function listing(title,kind,mark)
     add(('| `%s` | %d | %d | %s |'):format((key:gsub('^/Niagara/',''):gsub('|','\\|')),item.n,item.systems,mark(key)))
   end
 end
-local function by(list) return function(key) return list[key] and '已支援' or '要做' end end
-listing('引擎模組','module',by(supported))
-listing('引擎動態輸入','dynamic input',by(supported))
-listing('資料介面（引擎模組與動態輸入的輸入裡有寫的）','data interface',by(INTERFACES))
-listing('渲染器','renderer',function(key) return RENDERERS[key] and (key=='RibbonRenderer' and '只有 `Shape = Plane`' or '已支援，屬性見下') or '要做' end)
-listing('事件','event',function() return '已支援 `LocationEvent`' end)
-for i=#lines,1,-1 do
-  if lines[i]:match('^\n## 事件') then break end
-  if not lines[i]:match('^| `LocationEvent') then lines[i]=lines[i]:gsub('已支援 `LocationEvent`','要做') else lines[i]=lines[i]:gsub('已支援 `LocationEvent`','已支援') end
-end
+local function by(kind) return function(key) return supported(kind,key) and '已支援' or '要做' end end
+add('\n「已支援」是有特效用到它、而且跑得完。播放聲音與把資料交給藍圖的模組不影響粒子，直接略過，也算在內。')
+listing('引擎模組','module',by('module'))
+listing('引擎動態輸入','dynamic input',by('dynamic input'))
+listing('資料介面（引擎模組與動態輸入的輸入裡有寫的）','data interface',by('data interface'))
+listing('渲染器','renderer',function(key) return key=='ComponentRenderer' and '略過，不畫' or supported('renderer',key) and '已支援' or '要做' end)
+listing('事件','event',by('event'))
 listing('其他構造','other',function(key) return key=='GPU 模擬' and '走 CPU 路徑' or key=='RequiresPersistentIDs' and '要確認' or '要做' end)
-listing('使用者參數型別','user parameter',function(key)
-  local t=key:match('^DI<(.+)>$') or key
-  return (({float=1,int=1,bool=1,Vector=1,Vector2=1,Vector4=1,Color=1,Position=1,Quat=1})[t] or INTERFACES[t]) and '已支援' or '要做'
-end)
+listing('使用者參數型別','user parameter',by('user parameter'))
 add('\n## 模組有做、但這種用法或寫法還不行\n\n| 診斷 | 內容 | 次數 | 特效 |\n|---|---|---:|---:|')
 for _,key in ipairs(sorted(usage)) do
   local code,text=key:match('^(.-)\t(.*)$')

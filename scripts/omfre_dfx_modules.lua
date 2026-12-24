@@ -46,7 +46,7 @@ for _,m in ipairs(all.modules) do
 end
 
 -- 第一份傾印沒有的（向量場、停用的舊模組），從 ALICE 專案匯出的引擎介面表補。
-local more=json.read(file('omoba_art/baseline/alice/modules/modules-engine.json'))
+local more=json.read(file('omoba_art/frozen/alice-source-5128ed6f/modules/modules-engine.json'))
 for _,m in ipairs(more.modules) do
   if not by_path[m.path] and m.kind~='function' then
     for _,v in ipairs(m.versions) do
@@ -81,9 +81,11 @@ for line in path.read(file('omoba_art/baseline/alice/wanted-engine.tsv')):gmatch
   end
 end
 
--- 名單漏掉、語料有寫的（多半在停用的列）。
-for _,name in ipairs{'Spawn/Location/ConeLocation','Emitter/EmitterLifeCycle','Update/Camera/MaintainInCameraParticleScale','Spawn/Velocity/StaticMeshVelocity'} do
-  wanted['/Niagara/Modules/'..name]=assert(by_path['/Niagara/Modules/'..name],name)
+-- 名單漏掉、語料有寫的（多半在停用的列），以及從原始資產重出的語料才用到的。
+for _,name in ipairs{'Modules/Spawn/Location/ConeLocation','Modules/Emitter/EmitterLifeCycle','Modules/Update/Camera/MaintainInCameraParticleScale',
+  'Modules/Spawn/Velocity/StaticMeshVelocity','Modules/Update/Position/InheritSourceMovement','DynamicInputs/Math/Max_Int','DynamicInputs/Math/Min_Int',
+  'DynamicInputs/Vectors/NegateVector','DynamicInputs/Rotation/MakeQuaternion','DynamicInputs/UniformRange/V2/RandomJitterVector'} do
+  wanted['/Niagara/'..name]=assert(by_path['/Niagara/'..name],name)
 end
 
 local function default_of(row)
