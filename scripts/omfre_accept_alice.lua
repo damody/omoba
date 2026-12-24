@@ -39,7 +39,7 @@ local function at(...) return path.join(b.root,...) end
 M.DEFAULTS={state=at('omfre','target','alice-accept'),approved=at('omfre','target','alice-accept','approved'),out=at('omfre','target','alice-accept','run'),
   corpus=at('omoba_art','frozen','alice-source-5128ed6f'),photos=at('omfre','target','baseline','alice','effects-source'),
   packages={at('omfre','target','packages','omfre-windows.omp'),at('omfre','target','packages','alice-windows.omp')},
-  report=at('omfre','target','packages','alice-windows.report.json'),
+  reports={at('omfre','target','packages','alice-windows.report.json'),at('omfre','target','packages','omfre-windows.report.json')},
   exe=path.join(os.getenv('OMFRE_TARGET_DIR') or at('omfre','target'),'release','om-fx.exe')}
 
 function M.short(effect) return effect:match('[^/]+$') end
@@ -219,7 +219,10 @@ function M.check(options)
   for _,row in ipairs(M.read_verdicts(path.join(options.state,'verdicts.tsv'))) do approved[row.effect]=row;add(row.effect) end
   if options.also then for _,effect in ipairs(M.read_names(path.read(options.also))) do add(effect) end end
   assert(#effects>0,'沒有要比的特效；第一次用請給 --also 名單檔')
-  local content=json.read(options.report).content_id:sub(1,12)
+  -- 兩個套件都要記：只換其中一個時，裁切會悄悄退回整個方片，不會報錯。
+  local ids={}
+  for i,file in ipairs(options.reports) do ids[i]=json.read(file).content_id:sub(1,12) end
+  local content=table.concat(ids,'+')
   local found={}
   if options.reuse then
     local last=json.read(path.join(options.out,'run.json'));content,options.jobs=last.package,last.jobs
