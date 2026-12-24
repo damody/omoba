@@ -7,6 +7,9 @@ use tokio::sync::mpsc;
 
 use crate::{config::ClientRuntimeConfig, ClientRuntimeError};
 
+/// How long a player with an admission ticket keeps trying to enter the match.
+const TICKET_ADMISSION_WINDOW: std::time::Duration = std::time::Duration::from_secs(60);
+
 pub struct SelectiveSession {
     pub client: KcpClient,
     pub inbound: mpsc::Receiver<LockstepInbound>,
@@ -16,7 +19,25 @@ pub struct SelectiveSession {
 impl SelectiveSession {
     /// SCRIPTS is what the client declares: the set its replica will load.
     pub async fn connect(config: &ClientRuntimeConfig, scripts: &ScriptSource) -> Result<Self, ClientRuntimeError> {
-        Self::connect_resuming(config, scripts, config.join_ticket.0.clone()).await
+        if config.join_ticket.0.is_empty() {
+            return Self::connect_resuming(config, scripts, Vec::new()).await;
+        }
+        // Matchmade: the ticket also lets a player back in after their game crashed. The server
+        // refuses it (without an answer) until it has given up on the dead session, 30 s at most.
+        let started = std::time::Instant::now();
+        loop {
+            let attempt = Self::connect_resuming(config, scripts, config.join_ticket.0.clone());
+            let error = match tokio::time::timeout(crate::rejoin::ATTEMPT_TIMEOUT, attempt).await {
+                Ok(Ok(session)) => return Ok(session),
+                Ok(Err(error)) => error,
+                Err(_) => ClientRuntimeError::Session("the server did not admit this player".into()),
+            };
+            if started.elapsed() >= TICKET_ADMISSION_WINDOW {
+                return Err(error);
+            }
+            log::warn!("client-runtime not admitted yet, trying again: {error}");
+            tokio::time::sleep(crate::rejoin::FIRST_DELAY).await;
+        }
     }
 
     /// Join, or rejoin the same match with the resume token of the previous
