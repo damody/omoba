@@ -171,6 +171,53 @@ local function translations()
   c.write(WORK..'/list-translations.txt',table.concat(rows,'\n')..'\n')
   return editors{{'translations','-Translations'}}
 end
+-- 基準拍的是反編譯後重建的複本，複本會掉設定：兩邊都給引擎翻成 HLSL，列出腳本不同的特效。
+-- 不用顯示卡。結果在 target/alice-export/mirrors.tsv：語料裡的名稱、不同的腳本。已翻過的跳過。
+-- 資料介面（曲線、讀別的發射器）不在 HLSL 裡，這裡看不出來。
+local function mirrors()
+  local out=WORK..'/graph-translations'
+  local names={}
+  walk(CORPUS,function(file)
+    if not file:find('%.dfs$') then return end
+    local text=c.read(CORPUS..'/'..file)
+    local name=text:match('\nSystem%(Name%s*=%s*"Decompiled/([^"]+)"') or text:match('^System%(Name%s*=%s*"Decompiled/([^"]+)"')
+    if name then names[#names+1]=name end
+  end)
+  table.sort(names)
+  local function done(name) return lfs.attributes(out..'/'..name..'/System_Spawn.hlsl') end
+  local todo={}
+  for _,name in ipairs(names) do for _,full in ipairs{'Decompiled/'..name,name} do if not done(full) then todo[#todo+1]=full end end end
+  print(('%d 個特效，要翻 %d 份'):format(#names,#todo))
+  for from=1,#todo,80 do
+    local jobs={}
+    for n=1,2 do
+      local rows={}
+      for i=from+n-1,math.min(from+79,#todo),2 do rows[#rows+1]='/Game/'..todo[i]..'.'..todo[i]:match('[^/]+$') end
+      if #rows>0 then
+        c.write(WORK..'/list-mirrors'..n..'.txt',table.concat(rows,'\n')..'\n')
+        jobs[#jobs+1]={'mirrors'..n,{'-Translations','-MemoryGB=24'},out,timeout=1700}
+      end
+    end
+    editors(jobs)
+    print(('  %d / %d'):format(math.min(from+79,#todo),#todo))
+  end
+  local lines,failed={},{}
+  for _,name in ipairs(names) do
+    if not (done(name) and done('Decompiled/'..name)) then failed[#failed+1]=name else
+      local seen,different={},{}
+      for _,base in ipairs{name,'Decompiled/'..name} do for file in lfs.dir(out..'/'..base) do if file:find('%.hlsl$') then seen[file]=true end end end
+      for _,file in ipairs(keys(seen)) do
+        local function text(base) local at=out..'/'..base..'/'..file;return lfs.attributes(at) and c.read(at):gsub('/%*%*.-%*/',''):gsub('Decompiled/',''):gsub('Decompiled_','') or '沒有' end
+        if text(name)~=text('Decompiled/'..name) then different[#different+1]=(file:gsub('%.hlsl$','')) end
+      end
+      if #different>0 then lines[#lines+1]='Decompiled/'..name..'\t'..table.concat(different,',') end
+    end
+  end
+  c.write(WORK..'/mirrors.tsv',table.concat(lines,'\n')..'\n')
+  c.write(WORK..'/mirrors-failed.txt',table.concat(failed,'\n')..'\n')
+  print(('腳本不同 %d、翻不出來 %d'):format(#lines,#failed))
+  return #failed>0 and 1 or 0
+end
 local function graphs() lists();return editors{{'custom'},{'engine'}} end
 
 -- W5 線要的資產：omoba_art/baseline/alice/assets/export-request.tsv 裡的貼圖、網格、曲線、材質參數集、向量場。
@@ -506,9 +553,10 @@ end
 -- 做法與 omoba 919 個的基準相同（omfre/docs/spec/ue-dump-requirements.md 第 3、4 節），差別見 ALICE-export.md。
 -- 可以隨時中斷再接著跑：有輸出的跳過，跑到一半崩潰的那個記在 failed.tsv。
 local BASELINE=c.path('omfre/target/baseline/alice/effects')
-local PARALLEL,EACH=6,30
+-- 同機還有別人在跑：最多兩個編輯器，一次 10 個特效就重開，每個最多 32 GB。
+local PARALLEL,EACH,MEMORY=2,10,32
 local function effects()
-  local BASELINE,flags=BASELINE,{'-Stats','-Pictures'}
+  local BASELINE,flags,original=BASELINE,{'-Stats','-Pictures'},false
   local only,limit,sound,retry,again_list,width=nil,math.huge,false,false,nil,nil
   for i=2,#arg do
     if arg[i]=='--only' then only=arg[i+1] elseif arg[i]=='--limit' then limit=assert(tonumber(arg[i+1])) elseif arg[i]=='--sound' then sound=true elseif arg[i]=='--retry' then retry=true
@@ -518,9 +566,13 @@ local function effects()
     elseif arg[i]=='--fields' then BASELINE=BASELINE..'-fields';flags[#flags+1]='-Fields'
     -- 基準的兩個錯都修掉（向量場讀到 0、屬性被引擎裁掉）；只需要跑改成 CPU 的特效。
     elseif arg[i]=='--fixed' then BASELINE=BASELINE..'-fixed';flags={'-Stats','-Pictures','-Fields','-Untrimmed'}
+    -- 正式基準：拍反編譯前的原始資產。重建的複本掉了設定（1,425 個裡 827 個數值不同），不能當基準。
+    -- 本來就不是複本的照拍；名單照舊寫語料裡的名稱。
+    elseif arg[i]=='--original' then original=true;BASELINE=BASELINE..'-source';flags[#flags+1]='-Original'
     elseif arg[i]=='--probe' then BASELINE=BASELINE..'-probe';flags={'-Stats','-Pictures','-Probe','-Untrimmed'} -- 統計裡放進粒子的全部屬性
     elseif arg[i]=='--width' then width=assert(tonumber(arg[i+1])) end
   end
+  flags[#flags+1]='-MemoryGB='..MEMORY
   local started=os.time()
   -- 指定名單時只有這次跑出來的才算：崩潰後沒輪到的才會接著跑。
   local function exists(name) local at=lfs.attributes(BASELINE..'/images/'..name..'.json','modification');return at and (not again_list or at>=started) end
@@ -537,6 +589,11 @@ local function effects()
     local name=assert(text:match('\nSystem%(Name%s*=%s*"([^"]+)"') or text:match('^System%(Name%s*=%s*"([^"]+)"'),'沒有 System：'..file)
     all[#all+1]={name,(text:find('Engine%.Owner%.Velocity') or text:find('Engine%.Owner%.Position') or text:find('SpawnPerUnit@',1,true)) and 'AC' or 'A'}
   end)
+  if original then
+    for _,row in ipairs(all) do row[1]=row[1]:gsub('^Decompiled/','') end
+    local names={};for name,wide in pairs(again_list or {}) do names[name:gsub('^Decompiled/','')]=wide end
+    again_list=again_list and names
+  end
   table.sort(all,function(a,b) return a[1]<b[1] end)
   ::round::
   local todo={}
@@ -736,5 +793,5 @@ local function modules()
 end
 
 local commands={build=build,graphs=graphs,modules=modules,blueprints=blueprints,assets=assets,
-  effects=effects,defaults=defaults,sockets=sockets,translations=translations}
-os.exit((assert(commands[arg[1]],'用法見檔頭：build、graphs、modules、blueprints、assets、effects、defaults、sockets、translations')() or 0)==0 and 0 or 1)
+  effects=effects,defaults=defaults,sockets=sockets,translations=translations,mirrors=mirrors}
+os.exit((assert(commands[arg[1]],'用法見檔頭：build、graphs、modules、blueprints、assets、effects、defaults、sockets、translations、mirrors')() or 0)==0 and 0 or 1)
