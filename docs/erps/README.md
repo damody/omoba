@@ -1,6 +1,34 @@
 # ERPS 操作手冊
 
-ERPS 是獨立 process；matching authority 不嵌入 `omb`。Rust toolchain 固定為根目錄 `rust-toolchain.toml` 的 1.95.0，ECS 使用 `<repo>/specs`。
+ERPS 是獨立 process；matching authority 不嵌入 `omb`。Rust toolchain 固定為根目錄 `rust-toolchain.toml` 的 1.100.1，ECS 使用 `<repo>/specs`。
+
+接進遊戲的完整流程、各線分工與待決事項：`docs/plans/2026-12-25-matchmaking/README.md`。
+
+## 2026-12-25 改版重點
+
+- **存檔**：`state_path` 指定一個檔案，評分、信用分、進行中的對局重啟後接回。沒設定就只在記憶體，啟動時會警告。備份就是複製這個檔。
+- **玩家身分**：`player_auth = "device"` 時，用戶端的隨機密碼直接換算成固定編號，只需要 `ERPS_SERVER_AUTH_TOKEN_MAP`；`"development"` 接受任何名字，只供本機。
+- **補機器人**：`[bot_fill]`，只用在 5v5。機器人等級 1～5，隊伍可用 `no_bots` 拒絕。
+- **5v5 評分**：`five_v_five_rating_basis`，預設 `team`（整隊平均互比，同隊變動相同）；`player` 是原本的算法。
+- **開局主機**：用 `erps-client` 的 `host` 模組（`Host::connect`／`publish`／`reject`／`report`）。每位玩家有自己的進場憑證，支援平手、作廢與中離名單。舊的 `LaunchResult`／`MatchResult` 訊息仍可用。
+- **配對核心**：`core/src/matching/engine.rs`。`dispatcher.rs` 不再用於正式流程，只留給測試比對。
+- **管理查詢**：沒有身分檢查，所以只回應本機來源。
+
+試跑（三個視窗，不需要額外設定）：
+
+```powershell
+cargo run --manifest-path erps/Cargo.toml -p erps --bin erps-server -- erps/config/development.toml
+```
+
+```powershell
+cargo run --manifest-path erps/Cargo.toml -p erps-client --example host -- http://127.0.0.1:50051 host-secret 2
+```
+
+```powershell
+cargo run --manifest-path erps/Cargo.toml -p erps-client --example player -- http://127.0.0.1:50051 my-device-secret
+```
+
+一位玩家約 30 秒後會配到 9 個機器人，5 秒後收到結果。
 
 ## Server
 
@@ -45,6 +73,14 @@ Matching 設定另包含 `deterministic_seed`、`party_size_rating_adjustment`�
 C 對應使用 `ERPS_EVENT_PROPOSAL_CANCELLED`、`erps_event_reason`、`erps_event_player_credit`、`erps_event_player_eligible`、`erps_event_credit_suspended_until_ms` 與 `erps_event_player_rating_for_mode`。STATE event 即使玩家尚未建立 Party也包含自己的 profile；`erps_event_queue_mode`、`erps_event_allowed_region_count`、`erps_event_allowed_region` 與 `erps_event_deadline_ms` 可在重連後還原等待中的配對畫面。
 
 公開檔為 `erps/client-ffi/include/erps_client.h`；Windows/Linux 的完整 build、link、runtime loader 與發行檔案命令在 `erps/client-ffi/README.md`。`erps_client_create_tls` 使用系統信任根，`erps_client_create_tls_with_ca` 額外接受 PEM 私有 CA；其餘 API 包含 shutdown、party create/invite/join/leave/kick/rename、enqueue/cancel、accept/reject、`get_state` reconciliation 與 event poll。以公開 `ERPS_EVENT_*` 常數判斷事件，不應硬編數字；proposal 倒數使用 `erps_event_deadline_ms`，party/state UI 可讀 name、leader、state 與各成員 ID/Elo/credit。match roster 以 `erps_event_team_count`、`erps_event_team_player_count`、`erps_event_team_player_id` 讀取。所有 handle 都是不透明指標；`ErpsEvent` 只能由 `erps_event_release` 釋放，字串與 roster pointers 只在 event 存活期間有效。第一個呼叫 `erps_client_poll` 的 thread 成為唯一 poll consumer，其他 thread 會收到 `ERPS_THREAD_MISUSE`；命令可由多執行緒呼叫並由 SDK 安全序列化。`ERPS_NO_EVENT` 不是錯誤；若 bounded local queue 滿載或 stream 中止，排空後 poll 會回報 `ERPS_RUNTIME_ERROR`，失敗細節可由 `erps_client_last_error` 讀取，client 應呼叫 `erps_client_get_state` 對帳。
+
+## 配對品質模擬與效能量測
+
+```powershell
+cargo run --manifest-path erps/Cargo.toml -p erps --bin erps-sim --release -- players bots ratings premades --workers 10
+```
+
+用正式的配對、補機器人與評分程式跑模擬玩家，同一個 `--seed` 結果相同。`erps-bench` 量單一請求與單輪配對：`burst5`、`burst1`、`loopback`、`rounds`（最壞情況）、`soak`（耐久與記憶體）。
 
 ## Load test
 
