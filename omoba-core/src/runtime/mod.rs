@@ -42,6 +42,7 @@ pub mod runtime_fact_state;
 pub mod attack_visual_state;
 pub mod channel_visual_state;
 #[cfg(not(target_arch = "wasm32"))]
+pub mod dev_map;
 pub mod moba_map_layout;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod secure_replica_contract;

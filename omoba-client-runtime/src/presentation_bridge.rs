@@ -1233,7 +1233,7 @@ pub fn ready_envelope_for_start(sequence: u64, config: &ClientRuntimeConfig,
     if let Some(map) = map {
         if let Some(renderer_ipc_envelope::Payload::RuntimeReady(metadata)) = &mut ready.payload {
             metadata.moba_map_id = map.id.into();
-            metadata.moba_map_catalog_hash = omoba_template_ids::MOBA_MAP_CATALOG_HASH.into();
+            metadata.moba_map_catalog_hash = omoba_template_ids::moba_map_catalog_hash().into();
         }
     }
     Ok(ready)

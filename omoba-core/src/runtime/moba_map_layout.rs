@@ -1,6 +1,6 @@
 //! Public compiled map identity; never contains live units, aggro, or timers.
 use crate::game_proto::DeterministicMetadata;
-use omoba_template_ids::{MobaMapConst, MOBA_MAP_CATALOG_HASH};
+use omoba_template_ids::{moba_map_catalog_hash, MobaMapConst};
 
 pub const NAMESPACE: &str = "map";
 pub const KEY: &str = "moba-layout";
@@ -10,7 +10,7 @@ pub fn encode(map: &MobaMapConst) -> DeterministicMetadata {
         namespace: NAMESPACE.into(),
         key: KEY.into(),
         schema_version: 1,
-        value: serde_json::to_vec(&(map.id, MOBA_MAP_CATALOG_HASH)).expect("map identity JSON"),
+        value: serde_json::to_vec(&(map.id, moba_map_catalog_hash())).expect("map identity JSON"),
     }
 }
 
@@ -125,7 +125,7 @@ pub fn resolve(id: &str, hash: &str) -> Result<Option<&'static MobaMapConst>, &'
     if id.is_empty() && hash.is_empty() {
         return Ok(None);
     }
-    if id.len() > 64 || hash != MOBA_MAP_CATALOG_HASH {
+    if id.len() > 64 || hash != moba_map_catalog_hash() {
         return Err("MOBA map catalog mismatch");
     }
     omoba_template_ids::moba_map_by_name(id)
@@ -322,8 +322,8 @@ mod tests {
         assert!(decode(&[]).unwrap().is_none());
         assert!(resolve("", "").unwrap().is_none());
         assert!(resolve(map.id, "wrong-hash").is_err());
-        assert!(resolve("unknown", MOBA_MAP_CATALOG_HASH).is_err());
-        assert!(resolve("", MOBA_MAP_CATALOG_HASH).is_err());
+        assert!(resolve("unknown", moba_map_catalog_hash()).is_err());
+        assert!(resolve("", moba_map_catalog_hash()).is_err());
         assert!(decode(&[m.clone(), m.clone()]).is_err());
         for value in [b"invalid".to_vec(), vec![0; 257], b"[\"\",\"\"]".to_vec()] {
             assert!(decode(&[DeterministicMetadata { value, ..m.clone() }]).is_err());

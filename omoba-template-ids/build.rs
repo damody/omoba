@@ -325,10 +325,10 @@ fn emit_moba_maps(out: &mut String, maps: &[MobaMapEntry]) {
             bounds(map.bounds), bounds(map.world_bounds), bounds(map.minimap_bounds), towers, barracks, points(&map.general_towers),
             points(&map.bases), points(&map.fountains), points(&map.hero_spawns), shops, map.shop_radius));
     }
-    out.push_str("];\npub fn moba_map_by_name(id: &str) -> Option<&'static MobaMapConst> { MOBA_MAPS.iter().find(|map| map.id == id) }\n");
+    out.push_str("];\nfn compiled_moba_map_by_name(id: &str) -> Option<&'static MobaMapConst> { MOBA_MAPS.iter().find(|map| map.id == id) }\n");
     // Map-authored hero XP multiplier as integer per-mille; maps without one (and maps built
     // outside the catalog) keep 1000.
-    out.push_str("pub fn moba_map_hero_xp_scale_permille(id: &str) -> u32 { match id {\n");
+    out.push_str("fn compiled_moba_map_hero_xp_scale_permille(id: &str) -> u32 { match id {\n");
     for map in maps {
         if let Some(scale) = map.hero_xp_scale {
             let permille = lua_content::hero_xp_scale_permille(scale).expect("validated hero_xp_scale");
@@ -342,19 +342,19 @@ fn emit_moba_maps(out: &mut String, maps: &[MobaMapEntry]) {
         s.tower_damage,s.tower_attack_range,s.tower_attack_interval_ms,s.tower_armor,s.nexus_tower_damage,s.nexus_tower_attack_range,s.nexus_tower_attack_interval_ms,s.nexus_tower_armor,s.inhibitor_armor,s.base_armor,
         s.tower_damage_growth,s.tower_damage_growth_first_seconds,s.tower_damage_growth_interval_seconds,
         s.nexus_tower_intensify_damage,s.nexus_tower_intensify_armor,s.tower_hp_regen,s.inhibitor_hp_regen,s.nexus_tower_hp_regen,s.base_hp_regen);
-    out.push_str("pub fn moba_map_structure_stats(id: &str) -> MobaStructureStatsConst { match id {\n");
+    out.push_str("fn compiled_moba_map_structure_stats(id: &str) -> MobaStructureStatsConst { match id {\n");
     for map in maps {
         if let Some(s) = map.structure_stats { out.push_str(&format!("    {:?} => {},\n", map.id, stats(s))); }
     }
     out.push_str(&format!("    _ => {},\n}} }}\n", stats(Default::default())));
-    out.push_str("pub fn moba_map_first_wave_seconds(id: &str) -> u32 { match id {\n");
+    out.push_str("fn compiled_moba_map_first_wave_seconds(id: &str) -> u32 { match id {\n");
     for map in maps {
         if let Some(seconds) = map.first_wave_seconds { out.push_str(&format!("    {:?} => {},\n", map.id, seconds)); }
     }
     out.push_str("    _ => 0,\n} }\n");
     let growth = |g: lua_content::MobaMinionTimeGrowthEntry| format!("MobaMinionTimeGrowthConst {{ interval_seconds:{}, hp_step_percent:{}, damage_step_percent:{}, max_hp_bonus_percent:{}, max_damage_bonus_percent:{}, armor_step:{} }}",
         g.interval_seconds,g.hp_step_percent,g.damage_step_percent,g.max_hp_bonus_percent,g.max_damage_bonus_percent,g.armor_step);
-    out.push_str("pub fn moba_map_minion_time_growth(id: &str) -> MobaMinionTimeGrowthConst { match id {\n");
+    out.push_str("fn compiled_moba_map_minion_time_growth(id: &str) -> MobaMinionTimeGrowthConst { match id {\n");
     for map in maps {
         if let Some(g) = map.minion_time_growth { out.push_str(&format!("    {:?} => {},\n", map.id, growth(g))); }
     }
@@ -362,7 +362,7 @@ fn emit_moba_maps(out: &mut String, maps: &[MobaMapEntry]) {
     // Trees (E187 §5.5): by map id like the other optional map rules, so MobaMapConst keeps its
     // shape for every existing literal; maps without trees (and maps built outside the catalog)
     // have none.
-    out.push_str("pub fn moba_map_trees(id: &str) -> MobaTreesConst { match id {\n");
+    out.push_str("fn compiled_moba_map_trees(id: &str) -> MobaTreesConst { match id {\n");
     for map in maps.iter().filter(|map| !map.trees.is_empty()) {
         out.push_str(&format!("    {:?} => MobaTreesConst {{ radius: {}, trees: &[\n", map.id, map.tree_radius));
         for tree in &map.trees {
@@ -373,7 +373,7 @@ fn emit_moba_maps(out: &mut String, maps: &[MobaMapEntry]) {
     }
     out.push_str("    _ => MobaTreesConst::NONE,\n} }\n");
     // Ground levels (high-ground vision), by map id for the same reason.
-    out.push_str("pub fn moba_map_ground_levels(id: &str) -> Option<&'static MobaGroundLevelsConst> { match id {\n");
+    out.push_str("fn compiled_moba_map_ground_levels(id: &str) -> Option<&'static MobaGroundLevelsConst> { match id {\n");
     for map in maps {
         let Some(ground) = &map.ground_levels else { continue };
         let levels: Vec<String> = ground.rows.iter().flat_map(|row| row.bytes()).map(|digit| (digit - b'0').to_string()).collect();

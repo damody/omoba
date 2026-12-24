@@ -128,6 +128,15 @@ pub fn reload_runtime_lua_content_dev(
         .reload_dev(expected_hash)
 }
 
+/// The validated maps of the Lua content at `root`, as the build embeds them: catalog JSON and hash.
+/// `scripts/map_reload.lua` writes them to the file a development match reads (`OMB_DEV_MAP`).
+pub fn export_moba_maps(root: &std::path::Path) -> Result<(String, String), String> {
+    let maps = load_content(root.to_path_buf())?.manifest.moba_maps;
+    let value = serde_json::to_value(&maps).map_err(|error| error.to_string())?;
+    let hash = omoba_content_model::canonical_template_hash(&value).map_err(|error| error.to_string())?;
+    Ok((serde_json::to_string(&maps).map_err(|error| error.to_string())?, hash))
+}
+
 pub fn validate_runtime_lua_content_dev() -> Result<Option<RuntimeContentInfo>, String> {
     CONTENT.get_or_init(RuntimeContentStore::new).validate_dev()
 }

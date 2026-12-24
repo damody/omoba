@@ -23,6 +23,10 @@ serde = { version = "1", features = ["derive"], optional = true }
 serde_json = { version = "1", optional = true }
 toml = { version = "0.8", optional = true }
 
+[[example]]
+name = "export_moba_maps"
+required-features = ["runtime-lua-content"]
+
 [features]
 default = []
 compiled-content-only = []

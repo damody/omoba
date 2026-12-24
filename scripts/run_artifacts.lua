@@ -91,6 +91,10 @@ end
 -- another session landed a change meanwhile (E202). A deleted source is always stale.
 -- M.sources_as_of is the same moment set in-process by a launcher that built the binaries itself
 -- (run_moba_role_ue, E287): sources changed after its build started do not refuse that build.
+-- OMB_DEV_MAP (scripts/map_reload.lua) replaces the compiled maps of a development match by a file, so a
+-- map source newer than the binary does not matter there. Every other source is still checked.
+M.MAP_SOURCES={['moba_maps.lua']=true,['nobu_map.lua']=true}
+function M.is_map_source(file) return M.MAP_SOURCES[file:gsub('\\','/'):match('scripts/lua_data/templates/([^/]+)$') or '']==true end
 function M.dep_info_sources(text)
   local body=text:match('^.-: (.-)\r?\n') or text:match('^.-: (.*)$') or ''
   local sources,current={},{}
@@ -114,12 +118,13 @@ function M.stale_sources(binary,deps)
   if not built or not d.path.is_file(dep_info) then return nil end
   local stale={}
   local as_of=math.tointeger(tonumber(d.getenv('OMOBA_SOURCES_AS_OF') or '')) or M.sources_as_of
+  local dev_map=(d.getenv('OMB_DEV_MAP') or '')~=''
   for _,source_file in ipairs(M.dep_info_sources(d.path.read(dep_info,true))) do
     local a=stat(d,source_file)
     -- A listed directory (a tracked content root) changes time whenever any file in it is
     -- written; the files rustc actually read are listed one by one.
     -- Relative entries (deps/*.d of a test binary) have no known base and are not checked.
-    if d.lfs.attributes(source_file,'mode')=='directory' or not source_file:match('^%a:[/\\]') and not source_file:match('^[/\\]') then
+    if d.lfs.attributes(source_file,'mode')=='directory' or dev_map and M.is_map_source(source_file) or not source_file:match('^%a:[/\\]') and not source_file:match('^[/\\]') then
     elseif not a then stale[#stale+1]={file=source_file,missing=true,modification=math.huge}
     elseif a.modification>built.modification and not (as_of and a.modification>as_of) then
       stale[#stale+1]={file=source_file,modification=a.modification}

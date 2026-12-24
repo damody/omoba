@@ -135,6 +135,64 @@ pub fn moba_team_point(points: &[MobaTeamPointConst], side: usize) -> Option<(i3
     points.iter().find(|point| usize::from(point.team) == side).map(|point| point.position)
 }
 
+/// A map read from a file by a development match (`omoba_core::runtime::dev_map`): the map and the
+/// rules the generated tables hold by map id.
+#[derive(Clone, Copy, Debug)]
+pub struct DevMapConst {
+    pub map: MobaMapConst,
+    pub hero_xp_scale_permille: u32,
+    pub structure_stats: MobaStructureStatsConst,
+    pub first_wave_seconds: u32,
+    pub minion_time_growth: MobaMinionTimeGrowthConst,
+    pub trees: MobaTreesConst,
+    pub ground_levels: Option<&'static MobaGroundLevelsConst>,
+}
+
+/// Replaces the compiled map catalog of this process; `hash` identifies it in place of
+/// `MOBA_MAP_CATALOG_HASH`, so processes with different maps refuse each other.
+#[derive(Clone, Copy, Debug)]
+pub struct DevMapsConst {
+    pub hash: &'static str,
+    pub maps: &'static [DevMapConst],
+}
+
+static DEV_MAPS: std::sync::OnceLock<DevMapsConst> = std::sync::OnceLock::new();
+
+/// Once per process, before the first map lookup.
+pub fn install_dev_maps(maps: DevMapsConst) -> Result<(), &'static str> {
+    DEV_MAPS.set(maps).map_err(|_| "development maps are already installed")
+}
+
+/// Identity of the maps this process plays: the compiled catalog unless development maps are installed.
+pub fn moba_map_catalog_hash() -> &'static str { DEV_MAPS.get().map_or(MOBA_MAP_CATALOG_HASH, |dev| dev.hash) }
+
+/// `Some(None)`: development maps are installed and hold no such map.
+fn dev_map(id: &str) -> Option<Option<&'static DevMapConst>> {
+    DEV_MAPS.get().map(|dev| dev.maps.iter().find(|row| row.map.id == id))
+}
+
+pub fn moba_map_by_name(id: &str) -> Option<&'static MobaMapConst> {
+    dev_map(id).map_or_else(|| compiled_moba_map_by_name(id), |row| row.map(|row| &row.map))
+}
+pub fn moba_map_hero_xp_scale_permille(id: &str) -> u32 {
+    dev_map(id).flatten().map_or_else(|| compiled_moba_map_hero_xp_scale_permille(id), |row| row.hero_xp_scale_permille)
+}
+pub fn moba_map_structure_stats(id: &str) -> MobaStructureStatsConst {
+    dev_map(id).flatten().map_or_else(|| compiled_moba_map_structure_stats(id), |row| row.structure_stats)
+}
+pub fn moba_map_first_wave_seconds(id: &str) -> u32 {
+    dev_map(id).flatten().map_or_else(|| compiled_moba_map_first_wave_seconds(id), |row| row.first_wave_seconds)
+}
+pub fn moba_map_minion_time_growth(id: &str) -> MobaMinionTimeGrowthConst {
+    dev_map(id).flatten().map_or_else(|| compiled_moba_map_minion_time_growth(id), |row| row.minion_time_growth)
+}
+pub fn moba_map_trees(id: &str) -> MobaTreesConst {
+    dev_map(id).flatten().map_or_else(|| compiled_moba_map_trees(id), |row| row.trees)
+}
+pub fn moba_map_ground_levels(id: &str) -> Option<&'static MobaGroundLevelsConst> {
+    dev_map(id).flatten().map_or_else(|| compiled_moba_map_ground_levels(id), |row| row.ground_levels)
+}
+
 impl MobaMapConst {
     /// Whether the lanes are per-team directed routes (E187 §5.1).
     pub fn has_team_lanes(&self) -> bool { self.lanes.iter().any(|lane| lane.team.is_some()) }
