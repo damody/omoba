@@ -5,6 +5,7 @@ local b=require('_bootstrap')
 local path=b.lib('path')
 
 assert(package_.options({'--no-build','--output','x'}).output=='x')
+assert(package_.options({'--no-pack'}).no_pack)
 assert(not pcall(package_.options,{'--config','Shipping'}))
 assert(not pcall(package_.options,{'--output'}))
 

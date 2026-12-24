@@ -8,6 +8,7 @@
 --   --package FILE    資產套件（預設 omfre/target/packages/omfre-android.omp）
 --   --no-assets       不放資產套件；除錯版改從 App 的外部資料夾讀（omfre/docs/spec/package-format.md 第 7.4 節）
 --   --out FILE        預設 omfre/target/packages/omfre-<game|demo>.apk
+--   --source DIR      從這份原始碼快照編（例如發佈包用的 split-src），預設是工作目錄
 --   --version-code N  預設 1
 --   --version NAME    預設 0.1.0
 --   --check FILE      只檢查既有的 APK
@@ -44,6 +45,7 @@ do
     elseif v=='--package' then options.package=p.absolute(value(v))
     elseif v=='--no-assets' then options.assets=false
     elseif v=='--out' then options.out=p.absolute(value(v))
+    elseif v=='--source' then options.source=p.absolute(value(v)):gsub('\\','/')
     elseif v=='--version-code' then options.code=value(v)
     elseif v=='--version' then options.version=value(v)
     elseif v=='--check' then options.check=p.absolute(value(v))
@@ -102,7 +104,7 @@ local function build_library(t,target)
     OMFRE_ANDROID_DEBUGGABLE='1'}
   local args={'build','--release','--target',TRIPLE}
   for _,v in ipairs(target.cargo) do args[#args+1]=v end
-  run('編譯 '..target.name,'cargo',args,{cwd=OMFRE,env=env})
+  run('編譯 '..target.name,'cargo',args,{cwd=options.source and options.source..'/omfre' or OMFRE,env=env})
   local file=dir..'/'..TRIPLE..'/release/'..target.file
   assert(p.is_file(file),'沒有產生 '..file)
   return file

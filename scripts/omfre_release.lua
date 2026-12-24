@@ -1,10 +1,12 @@
 -- 打出 Windows 發佈包：用戶端、client runtime、script DLL、資產套件放進一個新資料夾，附每個檔案的大小與 SHA-256。
 -- 對應 omfue 的 package_ue_moba.lua；同樣每次用新資料夾，不刪舊的。
 --
---   tools\lua\lua.exe scripts\omfre_release.lua [--no-build] [--output 新資料夾]
+--   tools\lua\lua.exe scripts\omfre_release.lua [--no-build|--no-pack] [--output 新資料夾]
 --
 -- 預設先建置：Rust 執行檔走 omfre_run_split.lua --build-only（後端與前端出自同一份快照，omfre 用已提交的版本），
 -- 資產套件走 omfre_pipeline.lua pack check。--no-build 直接用現有的產物，原始碼比產物新就拒絕。
+-- --no-pack 執行檔照樣重建，資產用現有的套件（著色器或匯出正有人在改、不想打進去時）。
+-- 設 OM_RUST_RUN_BINARIES 與 OMFRE_TARGET_DIR 就用自己的建置目錄，不碰別人正在用的快照與執行檔。
 --
 -- 用打好的包當前端跑一局：scripts\omfre_run.lua --packaged-game <資料夾>
 local source=debug.getinfo(1,'S').source:sub(2)
@@ -22,6 +24,7 @@ function M.options(args)
   local i=1
   while i<=#args do
     if args[i]=='--no-build' then options.no_build=true
+    elseif args[i]=='--no-pack' then options.no_pack=true
     elseif args[i]=='--output' then i=i+1;options.output=assert(args[i],'--output 要給資料夾')
     else error('不認得的參數：'..args[i],0) end
     i=i+1
@@ -76,8 +79,11 @@ function M.run(options)
   if not options.no_build then
     print('[omfre-release] 建置執行檔（後端與前端同一份快照）')
     lua('omfre_run_split.lua','--build-only')
-    print('[omfre-release] 打包並檢查資產')
-    lua('omfre_pipeline.lua','pack','check','windows','--build')
+    if options.no_pack then print('[omfre-release] 用現有的資產套件：'..assets)
+    else
+      print('[omfre-release] 打包並檢查資產')
+      lua('omfre_pipeline.lua','pack','check','windows','--build')
+    end
   end
   for _,item in ipairs{{'om-client',exe},{'client runtime',runtime}} do
     assert(path.is_file(item[2]),'找不到 '..item[1]..'：'..item[2])
@@ -134,7 +140,7 @@ function M.run(options)
 end
 
 if arg and arg[0] and arg[0]:match('omfre_release%.lua$') then
-  if arg[1]=='--help' then print('用法：tools/lua/lua.exe scripts/omfre_release.lua [--no-build] [--output 新資料夾]') return end
+  if arg[1]=='--help' then print('用法：tools/lua/lua.exe scripts/omfre_release.lua [--no-build|--no-pack] [--output 新資料夾]') return end
   M.run(M.options(arg))
 end
 return M
