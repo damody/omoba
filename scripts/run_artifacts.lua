@@ -146,6 +146,24 @@ function M.verify_current_build(role,binary,deps)
     'would test code that is not the current source.'):format(role,#stale,binary,table.concat(shown,'\n')),0)
 end
 
+-- The build a run stages: the PREFERRED profile when its whole DLL set is there and no older than its sources,
+-- else the newest of either, as before. The newest alone gave every release match the slower debug DLLs once
+-- anyone built debug (W17).
+function M.chosen_base_content(root,preferred,modules,deps)
+  local d=deps_of(deps)
+  local file=preferred and M.rust_binary(root,'scripts',preferred,'base_content.dll',d)
+  local a=file and stat(d,file)
+  if a then
+    local current=true
+    for index,module in ipairs(modules) do
+      local stale=M.stale_sources(index==1 and file or d.path.join(d.path.parent(file),module.file),d)
+      if not stale or #stale>0 then current=false;break end
+    end
+    if current then return {file=file,profile=preferred,size=a.size,modification=a.modification,checked=true} end
+  end
+  return M.built_base_content(root,d,preferred)
+end
+
 -- Copies the current build into RUN_DIR and returns {scripts_dir, dll, manifest, profile,
 -- source, sha256}. A build that relinks the DLL while it is copied is detected (size/time
 -- changed) and the copy retried; the digest is of the copy, so it is what this run loads.
@@ -166,7 +184,7 @@ function M.stage_base_content(root,run_dir,deps,preferred,from)
       assert(a,'missing base_content to share: '..from)
       built={file=from,profile='shared',size=a.size,modification=a.modification}
     else
-      built=M.built_base_content(root,d,preferred)
+      built=M.chosen_base_content(root,preferred,modules,d)
       assert(built,'no base_content build in scripts/target/{debug,release}; build it before launch')
     end
     -- M3': the whole DLL set comes from the directory of the chosen base_content build (or of
@@ -177,7 +195,7 @@ function M.stage_base_content(root,run_dir,deps,preferred,from)
       local file=index==1 and built.file or d.path.join(source_dir,module.file)
       local a=stat(d,file)
       assert(a,('missing %s beside %s; build the script DLL set (scripts/script_dlls.lua) before launch'):format(module.file,built.file))
-      if not from then M.verify_current_build(module.module,file,d) end
+      if not from and not built.checked then M.verify_current_build(module.module,file,d) end
       sources[index]={module=module,file=file,size=a.size,modification=a.modification}
     end
     for _,item in ipairs(sources) do copy(item.file,d.path.join(scripts_dir,item.module.file)) end

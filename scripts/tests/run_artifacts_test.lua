@@ -237,6 +237,28 @@ do
   os.remove(content_d)
 end
 
+-- A release match keeps the release DLLs when a debug build is newer, as long as they match their sources.
+do
+  local at = path.join(root, 'both')
+  local two = {modules = {{module = 'base_content', file = 'base_content.dll'}, {module = 'items', file = 'items.dll'}}}
+  local source = put('both/src/content.rs', 'c', now - 500)
+  for profile, age in pairs({release = 100, debug = 10}) do
+    for _, name in ipairs({'base_content', 'items'}) do
+      put(('both/scripts/target/%s/%s.dll'):format(profile, name), profile .. name, now - age)
+      put(('both/scripts/target/%s/%s.d'):format(profile, name), name .. '.dll: ' .. source .. '\n')
+    end
+  end
+  local n = 0
+  local function staged(preferred) n = n + 1; return artifacts.stage_base_content(at, path.join(root, 'runs/both' .. n), two, preferred).profile end
+  check(staged('release') == 'release' and staged('debug') == 'debug', 'the requested profile is staged')
+  check(staged(nil) == 'debug', 'no request: the newest')
+  lfs.touch(source, now - 50, now - 50)
+  check(staged('release') == 'debug', 'a stale release gives way to the current debug build')
+  lfs.touch(source, now - 500, now - 500)
+  os.remove(path.join(at, 'scripts/target/release/items.dll'))
+  check(staged('release') == 'debug', 'an incomplete release set is not chosen')
+end
+
 -- OM_RUST_RUN_BINARIES: one session-owned cargo target directory for every crate.
 check(artifacts.rust_binary(root, 'omb', 'release', 'omobab.exe') == path.join(root, 'omb', 'target', 'release', 'omobab.exe'),
   'default: the crate target directory')
