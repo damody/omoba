@@ -750,7 +750,8 @@ def hero_aim(anim, aim):
         # barrel 5-9 degrees above the video's): placed in the hero's level heading frame, as weapon_aim does for a blade.
         # A head-painted axe's haft the same (協調者 2026-11-21, 斧 Cast: 6 degrees straighter than the video's on the torso
         # frame): only where its track carries a heading (flowhmr_prop_track.py AXE_HEAD); the other axes as before.
-        hd = aim.get('heading') if aim.get('kind') in ('gun', 'spear') or (aim.get('kind') == 'haft' and aim.get('heading')) else None
+        # omfre (W15 2026-12-25): a two-handed blade the same; 柿崎's hunched torso put the whole sword 10-16 degrees low.
+        hd = aim.get('heading') if aim.get('kind') in ('gun', 'spear') or (aim.get('kind') == 'haft' and aim.get('heading')) or (aim.get('kind') == 'blade' and plan.get('blade_level')) else None
         if hd and hd[j]:
             rl = v_sub(right, v_mul((0.0, 0.0, 1.0), right[2]))
             if v_len(rl) > 1e-4:

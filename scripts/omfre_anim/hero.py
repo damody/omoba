@@ -300,11 +300,11 @@ class Hero:
                 self.bake(short, base + ['--face-turn', turn])
                 face = self.facing(short, round(hit / 30, 3))
                 yaw, way = face.get('yaw_deg'), face['blade_deg']
-                note = f'出手偏角 {yaw}、刀 {way}（φ {phi:.1f}）'
+                note = f'出手偏角 {yaw}（拳頭離肩 {face.get("reach_cm")} 公分）、刀 {way}（φ {phi:.1f}）'
                 if kind != 'strike' or yaw is None:  # 技能不一定用握刀手出招，照原片的方向就好
                     break
-                # 拳頭留在命中朝向的規則內（±16°，留 2° 餘裕），其餘盡量讓刀指向正前方。拳頭離肩膀水平不到 20 公分時方向沒有意義，規則本來就不判。
-                more = -way if self.hold in ('pole', 'gun') or (face.get('reach_cm') or 99) < 20 else min(max(-way, -14 - yaw), 14 - yaw)
+                # 雙手握的武器以武器的指向為準（拳頭常收在身側，照拳頭轉會把刀轉偏）。單手刀：拳頭留在命中朝向的規則內（±16°，留 2° 餘裕），其餘盡量讓刀指向正前方。拳頭離肩膀水平不到 20 公分時方向沒有意義，規則本來就不判。
+                more = -way if self.hold != 'one' or (face.get('reach_cm') or 99) < 20 else min(max(-way, -14 - yaw), 14 - yaw)
                 if abs(more) < 2:
                     break
                 phi += more

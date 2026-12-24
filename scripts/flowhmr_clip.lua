@@ -1101,6 +1101,8 @@ function steps.retarget(name)
     -- One-handed weapon eased from (and, with --settle, back to) the rest clip's own line with the body (scripts/omfre_anim/run.py).
     ease_rest=omfre_engine()and not options['--as-unreal']and options['--one-hand']and true or nil,
     -- The omfre engine writes the closing key itself (add-to-game's loop_close below).
+    -- A two-handed blade's angle to the ground kept, not the torso's (flowhmr_ue_retarget.py hero_aim).
+    blade_level=omfre_engine()and not options['--as-unreal']and not options['--one-hand']and true or nil,
     loop_close=omfre_engine()and((require('flowhmr_styles').LOOP_CLOSE or{})[name]or type(report.loop)=='table'and next(report.loop)~=nil and not options['--as-unreal'])and true or nil}
   -- The weapon kept above the floor over a span (styles.WEAPON_FLOOR, B 2026-11-29, 巡檢: 伊達 DeathKW lying with the
   -- sword under the floor): weapon_aim raises the blade's direction so both ends stay BLADE cm above it.
@@ -1260,7 +1262,8 @@ function steps.retarget(name)
     local npz,at=tostring(st.pose):match('^(.-)@(%d+)$')
     assert(npz,name..': START_AIM_BLEND: the start pose '..tostring(st.pose)..' is not <npz>@<frame>')
     local idle=assert(npz:match("([^/\\]+)%.npz$"),name..': START_AIM_BLEND: no clip name in '..npz)
-    local idle_report=j.read(p.join(WORK,'baked',idle..'.json'))
+    local own_=p.join(BAKED_DIR,idle..'.json')  -- a trial's own idle, else the shared one
+    local idle_report=j.read(p.is_file(own_)and own_ or p.join(WORK,'baked',idle..'.json'))
     -- An idle loop resampled to the hero's length (--loop-frames) lists its source frames over the loop: the nearest key is
     -- taken (B 2026-12-16, 本多／佐佐木 Idle4); a clip whose idle is neither sped nor resampled reads its key as before.
     local sped=type(idle_report.speed)=='table'and idle_report.speed.source_frames or nil

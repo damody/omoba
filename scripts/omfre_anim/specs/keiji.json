@@ -255,7 +255,8 @@
     ]
    ],
    "hit": 100,
-   "slot": "ability_c05_thunder_dance"
+   "slot": "ability_c05_thunder_dance",
+   "phi": -8
   },
   "FlashA": {
    "from": "FlashT1",
@@ -267,7 +268,8 @@
     ]
    ],
    "hit": 34,
-   "slot": "ability_c05_flash_thunder"
+   "slot": "ability_c05_flash_thunder",
+   "phi": -18.5
   }
  }
 }
