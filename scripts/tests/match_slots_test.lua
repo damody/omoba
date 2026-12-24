@@ -96,16 +96,41 @@ do
   used.udp[57061] = nil; used.tcp[57067] = true
   rejects(function() slots.acquire(root, {run = 'x', port = 57061, players = {1, 6}}, sdeps) end, '57067')
   used.tcp[57067] = nil
-  -- Many matches: a warning only; the limit refuses only when it is set.
-  local many, warned = {}, 0
-  for index = 1, slots.WARN do many[index] = slots.acquire(root, {run = 'D:/runs/many' .. index}, sdeps) end
+  -- At most LIMIT matches (4): the next one queues, first come first served; OMOBA_MATCH_LIMIT changes it, 0 lifts it.
+  local many = {}
+  for index = 1, slots.LIMIT - 1 do many[index] = slots.acquire(root, {run = 'D:/runs/many' .. index}, sdeps) end
   local blocks = {[b_.block] = true}
   for _, slot in ipairs(many) do check(not blocks[slot.block], 'no port block twice'); blocks[slot.block] = true end
-  for _, line in ipairs(logs) do if line:find('[match] 注意', 1, true) then warned = warned + 1 end end
-  check(warned == 1, 'past WARN matches a warning is printed, nobody is refused: ' .. warned)
-  senv = {OMOBA_MATCH_LIMIT = '2'}
-  rejects(function() slots.acquire(root, {run = 'x'}, sdeps) end, 'OMOBA_MATCH_LIMIT')
+  check(many[#many].share == slots.LIMIT, 'a match knows how many share the machine')
+  rejects(function() slots.acquire(root, {run = 'x', wait_seconds = 0}, sdeps) end, 'OMOBA_MATCH_LIMIT')
+  senv = {OMOBA_MATCH_LIMIT = '0'}
+  local extra = slots.acquire(root, {run = 'x', wait_seconds = 0}, sdeps)
+  extra:release()
   senv = {}
+  -- Waiting: an earlier live ticket goes first even when a place is free; it leaves, this one enters.
+  local queue = path.mkdir_p(path.join(base, '.queue'))
+  path.write(path.join(queue, '000000000001-000000000-000000000.json'), json.encode({label = 'earlier', holder = record(301)}), true)
+  alive[301] = true
+  local polls, freed_early = 0, false
+  local waiting = setmetatable({time = {monotonic_ms = sdeps.time.monotonic_ms, sleep_ms = function(ms)
+    ticks = ticks + ms
+    if ms ~= slots.POLL_MS then return end
+    polls = polls + 1
+    if polls == 1 then many[1]:release() end
+    if polls == 3 then freed_early = #slots.list(root, sdeps) == slots.LIMIT - 1; alive[301] = nil end
+  end}}, {__index = sdeps})
+  many[1] = slots.acquire(root, {run = 'D:/runs/queued', wait_seconds = 600}, waiting)
+  check(freed_early and polls == 3, 'the free place waited for the earlier ticket: ' .. polls)
+  local left = 0
+  for name in lfs.dir(queue) do if name:match('%.json$') then left = left + 1 end end
+  check(left == 0, 'no ticket is left behind')
+  -- A package run in place is found by its folder.
+  many[1]:release()
+  many[1] = slots.acquire(root, {run = 'D:/runs/pack', uses = {'D:\\packs\\Game\\Windows'}}, sdeps)
+  check(#slots.using(root, 'd:/packs/game', sdeps) == 1 and #slots.using(root, 'D:/packs/Game2', sdeps) == 0, 'who uses a package')
+  local budget = require('moba_host_budget')
+  local alone, shared = budget.local_budget(2, 1, 1), budget.local_budget(2, 1, 4)
+  check(shared.logical_cpus * 4 <= alone.logical_cpus + 3 and budget.local_budget(2, 1).logical_cpus > alone.logical_cpus, 'the core hint is shared')
   for _, slot in ipairs(many) do slot:release() end
   b_:release()
   check(#slots.list(root, sdeps) == 0, 'all registrations are gone')

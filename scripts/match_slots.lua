@@ -11,9 +11,10 @@
 --   +60 斷線模擬的控制；+61、+62 它往後端的兩個出口。
 -- 42000–48999 不在 Windows 的動態埠範圍（49152 起），也避開 57061、57261、57361、57461 與 63200 這些寫死的埠。
 --
--- 同時場數預設不限，超過 OMOBA_MATCH_WARN（預設 4）只印警告。設了 OMOBA_MATCH_LIMIT 才會擋：
--- 超過時等到有空位，最多等 --wait-live-lock 秒。
--- `tools\lua\lua.exe scripts\match_slots.lua` 列出現在有哪幾場。
+-- 同時最多 4 場（使用者 2026-12-24：全機 CPU 最多用八成）；環境變數 OMOBA_MATCH_LIMIT 可調，0 為不限。
+-- 滿了就先到先得排隊，沒給 --wait-live-lock 時最多等兩小時，給 0 則直接報錯。
+-- `tools\lua\lua.exe scripts\match_slots.lua` 列出現在有哪幾場；
+-- 加 `--uses 路徑` 查這個發佈包或執行檔現在有沒有局在用：有就列出來並以 1 結束，沒有以 0 結束。
 local source=debug.getinfo(1,'S').source:sub(2)
 package.path=assert(source:match('^(.*)[/\\]'))..'/?.lua;'..package.path
 local machine_lock=require('machine_lock')
@@ -22,7 +23,8 @@ local M={}
 M.FIRST_PORT,M.LAST_PORT,M.PORT_STEP=42000,48900,100
 M.MAX_PLAYER=19 -- 玩家編號再大就會碰到斷線模擬的埠
 M.TOKEN_ENV=machine_lock.TOKEN_ENV.match
-M.WARN=4
+M.LIMIT,M.WAIT_S=4,7200
+M.CPU_PERCENT=80 -- 所有場次合計的核心提示
 M.MUTEX_STALE_S,M.MUTEX_WAIT_MS,M.MUTEX_POLL_MS=30,60000,100
 M.POLL_MS=2000
 
@@ -59,8 +61,8 @@ local function limit_of(d,name,default)
   local raw=d.getenv(name)
   if raw==nil or raw=='' then return default end
   local value=raw:match('^%d+$') and math.tointeger(tonumber(raw))
-  assert(value and value>=1,name..' 要是 1 以上的整數')
-  return value
+  assert(value,name..' 要是 0 以上的整數（0 為不限）')
+  return value>0 and value or nil
 end
 
 -- 挑埠與清理一次只有一個人做；資料夾很快就放掉，當掉留下的 30 秒後失效。
@@ -112,24 +114,29 @@ function M.join(root,deps)
   local owner=machine_lock.read_owner(dir,d)
   if not owner or owner.token~=token then return nil end
   local slot=machine_lock.guard(d,'match',dir,token,true,tonumber(owner.acquired))
-  slot.port,slot.block=owner.port,tonumber(block)
+  slot.port,slot.block,slot.share=owner.port,tonumber(block),owner.share
   return slot
 end
 
 -- 登記一場並回傳會自動釋放的登記；slot.port 是後端的埠，slot.block 是整段的起點。
--- options：run、label、wait_seconds（只在設了上限時用）、port（使用者指定的後端埠；照用，被占就報錯）。
+-- options：run、label、uses（原地執行、跑的時候不能動的檔案）、wait_seconds（場數滿時最多等多久）、port（使用者指定的後端埠；照用，被占就報錯）。
 function M.acquire(root,options,deps)
   local d=machine_lock.deps(deps)
   options=options or {}
   local base=M.base(root,d)
-  local limit,warn=limit_of(d,'OMOBA_MATCH_LIMIT'),limit_of(d,'OMOBA_MATCH_WARN',M.WARN)
-  local wait_ms=(options.wait_seconds or 0)*1000
+  local limit=limit_of(d,'OMOBA_MATCH_LIMIT',M.LIMIT)
+  local wait_ms=(options.wait_seconds or M.WAIT_S)*1000
+  local ok,holder=pcall(d.caller)
+  holder=ok and type(holder)=='table' and holder or nil
+  local queue,ticket=d.path.join(base,'.queue'),nil
+  local _queued <close> = setmetatable({},{__close=function() if ticket then os.remove(ticket) end end})
   local started,announced=d.time.monotonic_ms(),false
   while true do
     do
       local _held <close> = mutex(d,base)
       local rows=live(d,base,true)
-      if not limit or #rows<limit then
+      local first=not limit or machine_lock.first_in_line(d,queue,ticket)
+      if first and (not limit or #rows<limit) then
         local used=used_ports(d)
         local reserved={}
         for _,row in ipairs(rows) do reserved[row.block]=true end
@@ -159,18 +166,13 @@ function M.acquire(root,options,deps)
             assert(d.lfs.mkdir(dir),'無法建立場次登記：'..dir)
             local token=('%d/%d-%d-%d'):format(block,d.now(),d.time.monotonic_ms(),math.random(0,999999999))
             local acquired=d.now()
-            local ok,holder=pcall(d.caller)
-            holder=ok and type(holder)=='table' and holder or nil
             d.path.write(d.path.join(dir,'owner.json'),d.json.encode({schema=machine_lock.SCHEMA,name='match',run=options.run,
-              label=options.label,acquired=acquired,token=token,port=port or block,
+              label=options.label,acquired=acquired,token=token,port=port or block,uses=options.uses,share=#rows+1,
               -- 知道啟動器是誰，就看它死活；它在啟動任何程序之前被殺，登記立刻失效，不用等寬限時間。
               holder=holder,grace_seconds=holder and 0 or nil}),true)
             machine_lock.history(d,base,{event='acquired',run=options.run,label=options.label,token=token,port=port or block})
-            if #rows+1>warn then
-              d.log(('[match] 注意：現在同時有 %d 場，超過 %d 場可能互相拖慢'):format(#rows+1,warn))
-            end
             local slot=machine_lock.guard(d,'match',dir,token,false,acquired)
-            slot.port,slot.block,slot.history_base=port or block,block,base
+            slot.port,slot.block,slot.history_base,slot.share=port or block,block,base,#rows+1
             -- 別場異常中止不必等到有人開新局才被發現。
             slot.after_release=function()
               local _swept <close> = mutex(d,base)
@@ -182,10 +184,15 @@ function M.acquire(root,options,deps)
         error(('%d–%d 沒有空的連接埠區段'):format(M.FIRST_PORT,M.LAST_PORT+M.PORT_STEP-1),0)
       end
       if d.time.monotonic_ms()-started>=wait_ms then
-        error(('同時場數已達上限 %d（OMOBA_MATCH_LIMIT）；可用 --wait-live-lock 秒數 等空位'):format(limit),0)
+        error(('同時場數已達上限 %d（OMOBA_MATCH_LIMIT），等了 %d 秒沒有空位；可用 --wait-live-lock 秒數 等久一點'):format(limit,wait_ms//1000),0)
+      end
+      if ticket and d.path.is_file(ticket) then d.lfs.touch(ticket)
+      else
+        ticket=d.path.join(d.path.mkdir_p(queue),('%012d-%09d-%09d.json'):format(os.time(),d.time.monotonic_ms()%1000000000,math.random(0,999999999)))
+        d.path.write(ticket,d.json.encode({label=options.label,run=options.run,at=d.now(),holder=holder}),true)
       end
     end
-    if not announced then d.log(('[match] 已達上限 %d 場，最多等 %d 秒'):format(limit,wait_ms//1000));announced=true end
+    if not announced then d.log(('[match] 已達上限 %d 場，排隊中，最多等 %d 秒'):format(limit,wait_ms//1000));announced=true end
     d.time.sleep_ms(M.POLL_MS)
   end
 end
@@ -193,6 +200,23 @@ end
 -- 啟動腳本用：上一層已經登記就加入，否則登記新的一場。
 function M.enter(root,options,deps)
   return M.join(root,deps) or M.acquire(root,options,deps)
+end
+
+-- 正在用 PATH（資料夾或檔案）的場次：登記時寫明的，加上已啟動的程序。
+function M.using(root,target,deps)
+  local d=machine_lock.deps(deps)
+  local function norm(value) return (d.path.absolute(value,root):gsub('\\','/'):gsub('/+$',''):lower()) end
+  target=norm(target)
+  local found={}
+  for _,row in ipairs(M.list(root,d)) do
+    local files={table.unpack(row.owner.uses or {})}
+    for _,record in ipairs(machine_lock.attached(row.dir,d)) do files[#files+1]=record.executable or record.path end
+    for _,file in ipairs(files) do
+      local name=norm(file)
+      if name==target or name:sub(1,#target+1)==target..'/' then found[#found+1]=row;break end
+    end
+  end
+  return found
 end
 
 -- 斷線模擬的埠，跟著這一場的區段走。
@@ -203,11 +227,14 @@ end
 
 if arg and arg[0] and arg[0]:match('match_slots%.lua$') then
   local b=require('_bootstrap')
-  local rows=M.list(b.root)
+  local uses=arg[1]=='--uses' and assert(arg[2],'--uses 要給路徑')
+  assert(uses or not arg[1],'用法：match_slots.lua [--uses 發佈包資料夾或執行檔]')
+  local rows=uses and M.using(b.root,uses) or M.list(b.root)
   for _,row in ipairs(rows) do
     print(('埠 %s  從 %s 開始  %s'):format(tostring(row.owner.port or row.block),
       row.owner.acquired and os.date('%H:%M:%S',row.owner.acquired) or '?',machine_lock.describe(row.dir,row.owner)))
   end
-  print(('共 %d 場 omfre 實機局'):format(#rows))
+  print((uses and '共 %d 場正在用它' or '共 %d 場 omfre 實機局'):format(#rows))
+  if uses and #rows>0 then os.exit(1,true) end
 end
 return M

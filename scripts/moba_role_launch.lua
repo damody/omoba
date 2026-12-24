@@ -557,7 +557,10 @@ function M.prepare(options,process)
   local host_renderers=options.host_renderers or own_renderers
   assert(host_simulations>=own_simulations and host_renderers>=own_renderers,
     'host process totals cannot be smaller than this invocation ('..own_simulations..' simulation, '..own_renderers..' renderer)')
-  local worker_budget=require('moba_host_budget').local_budget(host_simulations,host_renderers)
+  -- An omfre match (or its split child) shares the machine with the other matches running now.
+  local match=not options.cpu_share and require('match_slots').join(b.root)
+  local worker_budget=require('moba_host_budget').local_budget(host_simulations,host_renderers,
+    options.cpu_share or match and match.share or nil)
   local server_address=(options.connect or options.server_bind)..':'..options.port
   path.write(recipe_json,json.encode(value))
   local plan={schema_version=1,scope='prepared-not-launched',config=generated,output=output,

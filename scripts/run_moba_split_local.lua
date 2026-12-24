@@ -226,6 +226,7 @@ end
 -- snapshot lock per snapshot directory keeps two splits from rewriting it under each other.
 M.BUILD_WAIT_S=1800
 M.CARGO_JOB_COMMIT_BYTES=5*1024*1024*1024//2
+M.CARGO_JOBS=12 -- one session's share of the machine (user 2026-12-24: at most 80% of the CPU in total)
 M.SNAPSHOT='split-src'
 -- The snapshot directory: inside OM_RUST_RUN_BINARIES when the run has its own target, else target/.
 function M.snapshot_root(root,getenv)
@@ -253,7 +254,7 @@ function M.build_all(options,deps)
   local locks=deps.lock or require('build_lock')
   local run=deps.run or function(command,env) return process.run(command.exe,command.args,{cwd=b.root,check=false,env=env}) end
   local mirror=deps.mirror or M.mirror_sources
-  local jobs=deps.jobs or function() return require('memory_admission').parallel_jobs(M.CARGO_JOB_COMMIT_BYTES,24) end
+  local jobs=deps.jobs or function() return require('memory_admission').parallel_jobs(M.CARGO_JOB_COMMIT_BYTES,M.CARGO_JOBS) end
   local log=deps.log or print
   local clock=deps.clock or time.monotonic_ms
   local target_of=deps.target_of or function(crate) return require('run_artifacts').rust_target(b.root,crate) end

@@ -8,9 +8,6 @@ local launch=require('moba_role_launch')
 local client=require('omfre_run_client')
 local M={}
 
--- 設了同時場數上限時，沒指定 --wait-live-lock 的每一局最多等這麼久。
-M.WAIT_S=3600
-
 function M.options(args)
   local rest,exe,default_exe,_,extra=client.take_client_exe(args)
   client.default_frame_cap(rest)
@@ -47,10 +44,9 @@ function M.round(run,args,label,wrap)
     options.managed_catalog_scope=require('moba_managed_session').catalog_scope(
       json.decode(require('moba_config_command').run(options,{'--catalog-scope'},process).stdout))
   end
-  options.wait_live_lock=options.wait_live_lock or M.WAIT_S
   options.packaged_game=run.exe
   launch.packaged_game=function(value) return value end -- 原本只認 UE 打包出來的 OmGame.exe
-  local lock <close> = client.enter_match(options,path.absolute(options.output,b.root),label)
+  local lock <close> = client.enter_match(options,path.absolute(options.output,b.root),label,run.exe)
   local plan=client.apply(launch.prepare(options,process),run.exe,run.extra)
   print(('已準備：%d 位玩家、機器人 %d 個，後端 %s：%s'):format(plan.human_count,plan.bot_count,plan.server_address,plan.output))
   lock.acquired=os.time() -- 時間上限從準備好開始算

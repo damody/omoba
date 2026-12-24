@@ -19,8 +19,12 @@ function M.allocate(logical, simulations, renderers)
     scope='local-worker-hint-not-os-quota; excludes main/driver/library/renderer threads; unreal respects reported physical/logical core limits but drivers/minimum engine pools/main threads are not a cpu quota',
     env={OM_ECS_WORKER_THREADS=tostring(ecs),TOKIO_WORKER_THREADS=tostring(io)}}
 end
-function M.local_budget(simulations,renderers)
+-- SHARE (omfre matches, match_slots.lua): how many matches run now, this one included. All of them together
+-- stay within match_slots.CPU_PERCENT of the machine; without it the launch budgets for the whole machine.
+function M.local_budget(simulations,renderers,share)
   local capacity=require('tools.lua.lib.host').call('cpu_capacity',{})
-  return M.allocate(capacity.logical_cpus,simulations,renderers)
+  local logical=capacity.logical_cpus
+  if share then logical=math.max(1,logical*require('match_slots').CPU_PERCENT//(100*share)) end
+  return M.allocate(logical,simulations,renderers)
 end
 return M

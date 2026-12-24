@@ -121,6 +121,8 @@ local function attached(d, dir)
   return records
 end
 
+function M.attached(dir, deps) return attached(deps_of(deps), dir) end
+
 -- Whether the holder of DIR still runs; a record that no longer validates counts as gone.
 function M.holder_alive(dir, owner, deps)
   local d = deps_of(deps)
@@ -326,6 +328,8 @@ local function first_in_line(d, queue, own)
   end
   return #ahead == 0, ahead
 end
+
+M.first_in_line = first_in_line
 
 -- ACQUIRED is the holder's acquire time (os.time seconds, from owner.json for a joined guard):
 -- a launch measures its time limits from it (E322), so startup inside the lock counts.
