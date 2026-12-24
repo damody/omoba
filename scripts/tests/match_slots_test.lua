@@ -112,6 +112,9 @@ do
   path.write(path.join(queue, '000000000001-000000000-000000000.json'), json.encode({label = 'earlier', holder = record(301)}), true)
   alive[301] = true
   check(slots.free(root, sdeps) == 0, 'no room while every place is taken')
+  senv = many[1]:env()
+  check(slots.free(root, sdeps) == 1, 'the place the parent already took is free for its child')
+  senv = {}
   local polls, freed_early = 0, false
   local waiting = setmetatable({time = {monotonic_ms = sdeps.time.monotonic_ms, sleep_ms = function(ms)
     ticks = ticks + ms

@@ -105,6 +105,7 @@ function M.list(root,deps)
 end
 
 -- 現在再開一場不用排隊的空位數；不限場數時是很大的數。已經在排隊的人先算進去。
+-- 上一層已經登記好的場次不用再等，所以至少有一格。
 function M.free(root,deps)
   local d=machine_lock.deps(deps)
   local base=M.base(root,d)
@@ -113,7 +114,7 @@ function M.free(root,deps)
   local count=#live(d,base,false)
   local _,ahead=machine_lock.first_in_line(d,d.path.join(base,'.queue'),nil,function(other)
     return math.type(other.limit)=='integer' and count>=other.limit end)
-  return math.max(0,limit-count-#ahead)
+  return math.max(M.join(root,deps) and 1 or 0,limit-count-#ahead)
 end
 
 -- 由上一層啟動腳本登記過的場次；環境變數沒有或對不上就是 nil。
