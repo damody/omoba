@@ -7,6 +7,8 @@
 --   tools\lua\lua.exe scripts\omfre_editor.lua tools                工具清單
 --   tools\lua\lua.exe scripts\omfre_editor.lua stdio [--build]      用標準輸入輸出講 MCP；連到執行中的服務，沒有就啟動
 --   tools\lua\lua.exe scripts\omfre_editor.lua stop                 停掉服務
+--   tools\lua\lua.exe scripts\omfre_editor.lua record 英雄 [omfre_run_spotlight.lua 的參數]
+--                                              開一局英雄展示並錄下來（約三分鐘），給 game_shot 重播；存成 omfre/target/recordings/<英雄>.omenv
 --
 -- 預設唯讀；--allow-write 才能用會寫檔的工具。執行檔取自 CARGO_TARGET_DIR（預設 omfre/target）的 release，
 -- 複製到 omfre/target/run-bin/editor 再執行，所以服務開著也能重建。共用：--work DIR 換工作資料夾（登記檔、備份）。
@@ -23,7 +25,7 @@ M.WORK=p.join(omfre,'target','editor')
 function M.executable(build)
   local target=os.getenv('CARGO_TARGET_DIR') or p.join(omfre,'target')
   if build then
-    for _,what in ipairs{{'-p','om-editor'},{'-p','om-world','--example','shot'}} do
+    for _,what in ipairs{{'-p','om-editor'},{'-p','om-world','--example','shot'},{'-p','om-game'}} do
       local args={'build','--release','--offline','--target-dir',target}
       for _,a in ipairs(what) do args[#args+1]=a end
       -- 整台機器很多線同時建置，各自設上限。
@@ -34,12 +36,13 @@ function M.executable(build)
   end
   local exe=p.join(target,'release','omed.exe')
   assert(p.is_file(exe),'找不到 '..exe..'（加 --build）')
-  -- 畫單位的程式放在旁邊；沒建過就只有那兩個工具不能用。
+  -- 畫單位的程式與遊戲用戶端放在旁邊；沒建過就只有用到它們的工具不能用。
   local shot=p.join(target,'release','examples','shot.exe')
   local key=hash.sha256(exe):sub(1,16)
-  if p.is_file(shot) then key=key..'-'..hash.sha256(shot):sub(1,8) end
+  local client=p.join(target,'release','om-client.exe')
+  for _,file in ipairs{shot,client} do if p.is_file(file) then key=key..'-'..hash.sha256(file):sub(1,8) end end
   local dir=p.join(omfre,'target','run-bin','editor',key)
-  for name,from in pairs{['omed.exe']=exe,['shot.exe']=p.is_file(shot) and shot or nil} do
+  for name,from in pairs{['omed.exe']=exe,['shot.exe']=p.is_file(shot) and shot or nil,['om-client.exe']=p.is_file(client) and client or nil} do
     local copy=p.join(dir,name)
     if not p.is_file(copy) then p.write(copy,p.read(from,true),false,true) end
   end
@@ -124,6 +127,23 @@ function M.call(entry,tool,arguments,work,seconds)
   return reply.result.structuredContent,reply.result.isError,reply.result
 end
 
+-- 錄到一半失敗就不蓋掉原本那份。
+function M.record(hero,args)
+  assert(hero and hero:match('^[%w_]+$'),'record 要給英雄 id')
+  local dir=p.mkdir_p(p.join(omfre,'target','recordings'))
+  local file,part=p.join(dir,hero..'.omenv'),p.join(dir,('%s-%d.part'):format(hero,os.time()))
+  local list={p.join(b.root,'scripts','omfre_run_spotlight.lua'),'--hero',hero,'--output',p.join(omfre,'target','recordings','runs')}
+  for _,a in ipairs(args) do list[#list+1]=a end
+  local r=process.run(p.join(b.root,'tools','lua','lua.exe'),list,{cwd=b.root,env={OMOBA_RECORD_ENVELOPES=part},check=false})
+  if r.exit_code~=0 or not p.is_file(part) then
+    os.remove(part)
+    error('沒有錄成：'..(r.exit_code~=0 and tostring(r.stderr) or '對局有跑完，但沒有產生錄檔'),0)
+  end
+  os.remove(file)
+  assert(os.rename(part,file))
+  return file
+end
+
 if arg and arg[0] and arg[0]:match('omfre_editor%.lua$') then
   local ok,code=xpcall(function()
     local mode,rest,build,work=arg[1],{},false,nil
@@ -151,6 +171,8 @@ if arg and arg[0] and arg[0]:match('omfre_editor%.lua$') then
       for _,e in ipairs(M.list(work)) do print(json.encode({url=e.url,pid=e.pid,instance=e.file,allow_write=e.allow_write})) end
     elseif mode=='stop' then
       for _,e in ipairs(M.list(work)) do M.stop(e);print('已停 '..math.tointeger(e.pid)) end
+    elseif mode=='record' then
+      print(json.encode({recording=M.record(rest[1],{table.unpack(rest,2)})}))
     elseif mode=='tools' then
       for _,t in ipairs(M.request(M.find(work),'tools/list',nil,work).result.tools) do
         print(('%-16s %s%s'):format(t.name,({write_source='【會寫檔】',build='【會編譯】'})[t._meta['omed/effect']] or '',t.description))
@@ -159,7 +181,7 @@ if arg and arg[0] and arg[0]:match('omfre_editor%.lua$') then
       local body,failed=M.call(M.find(work),assert(rest[1],'要給工具名'),rest[2] and json.decode(rest[2]),work,900)
       print(json.encode(body))
       return failed and 1 or 0
-    else io.stderr:write('用法見檔頭：start | list | call | tools | stdio | stop\n');return 2 end
+    else io.stderr:write('用法見檔頭：start | list | call | tools | stdio | record | stop\n');return 2 end
     return 0
   end,debug.traceback)
   if not ok then io.stderr:write(tostring(code)..'\n');code=2 end
