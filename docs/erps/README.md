@@ -8,7 +8,7 @@ ERPS 是獨立 process；matching authority 不嵌入 `omb`。Rust toolchain 固
 
 - **存檔**：`state_path` 指定一個檔案，評分、信用分、進行中的對局重啟後接回。沒設定就只在記憶體，啟動時會警告。備份就是複製這個檔。
 - **玩家身分**：`player_auth = "device"` 時，用戶端的隨機密碼直接換算成固定編號，只需要 `ERPS_SERVER_AUTH_TOKEN_MAP`；`"development"` 接受任何名字，只供本機。
-- **補機器人**：`[bot_fill]`，只用在 5v5。等 60 秒補滿兩隊，評分變動打五折（`rating_percent`），只有一邊有真人時不算分。難度級數與分數由 `level_ratings` 決定，目前三級且未校準。隊伍可用 `no_bots` 拒絕。
+- **補機器人**：`[bot_fill]`，只用在 5v5。等 60 秒補滿兩隊，評分變動打五折（`rating_percent`），只有一邊有真人時不算分。`level_ratings` 是每級難度等於多少分；目前留空（只有一級、沒有實測），機器人算同場真人的平均。隊伍可用 `no_bots` 拒絕。
 - **5v5 評分**：`five_v_five_rating_basis`，預設 `team`（整隊平均互比，同隊變動相同）；`player` 是原本的算法。
 - **開局主機**：用 `erps-client` 的 `host` 模組（`Host::connect`／`publish`／`reject`／`report`）。每位玩家有自己的進場憑證，支援平手、作廢與中離名單。舊的 `LaunchResult`／`MatchResult` 訊息仍可用。
 - **配對核心**：`core/src/matching/engine.rs`。`dispatcher.rs` 不再用於正式流程，只留給測試比對。
@@ -77,7 +77,7 @@ C 對應使用 `ERPS_EVENT_PROPOSAL_CANCELLED`、`erps_event_reason`、`erps_eve
 ## 配對品質模擬與效能量測
 
 ```powershell
-cargo run --manifest-path erps/Cargo.toml -p erps --bin erps-sim --release -- players bots ratings premades --workers 10
+cargo run --manifest-path erps/Cargo.toml -p erps --bin erps-sim --release -- players bots strength ratings premades --workers 10
 ```
 
 用正式的配對、補機器人與評分程式跑模擬玩家，同一個 `--seed` 結果相同。`erps-bench` 量單一請求與單輪配對：`burst5`、`burst1`、`loopback`、`rounds`（最壞情況）、`soak`（耐久與記憶體）。
