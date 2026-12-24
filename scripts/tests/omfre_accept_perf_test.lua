@@ -26,6 +26,20 @@ assert(not perf.check(run,result(false,true)),'前端超過上限要判不通過
 assert(not perf.check(run,result(true,true,{'server: 讀不出來'})),'資料壞掉要判不通過')
 assert(not perf.check(run,function() return 1 end),'沒有報告要判不通過')
 
+-- 預設用 120 fps 的門檻，--fps 60 用凍結的舊基準；四項前端門檻是舊的一半，其餘相同。
+local used
+local function spy(args) for i=1,#args do if args[i]=='--baseline' then used=args[i+1] end end;return result(true,true)(args) end
+perf.check(run,spy);assert(used==perf.BASELINES['120'] and used:find('omfre%-120fps'))
+perf.check(run,spy,'60');assert(used==perf.BASELINES['60'] and used:find('moba%-60hz'))
+assert(not pcall(perf.check,run,spy,'90'))
+local json=b.lib('json')
+local new,old=json.decode(path.read(perf.BASELINES['120'])).comparisons,json.decode(path.read(perf.BASELINES['60'])).comparisons
+assert(#new==#old)
+for i,item in ipairs(new) do
+  assert(item.component==old[i].component and item.metric==old[i].metric and item.statistic==old[i].statistic and item.direction==old[i].direction)
+  assert(item.limit*(item.component=='unreal' and 2 or 1)==old[i].limit,item.metric)
+end
+
 local ue={'D:/x/scripts/run_moba_role_ue.lua','--recipe','r'}
 local out=m6.redirect(ue)
 assert(out[1]:match('omfre_run%.lua$') and out[2]=='--recipe' and out[4]=='--offscreen' and #ue==3)
