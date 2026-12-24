@@ -4,7 +4,7 @@ package.path=assert(source:match('^(.*)[/\\]'))..'/?.lua;'..package.path
 local b=require('_bootstrap')
 local path=b.lib('path')
 
-local STEPS={prep=true,bake=true,check=true,sheet=true,game=true,film=true,pack=true}
+local STEPS={prep=true,bake=true,check=true,sheet=true,game=true,film=true,pack=true,bind=true}
 if not STEPS[arg[1]] or not arg[2] then
   print([[用法：tools\lua\lua.exe scripts\omfre_anim.lua <步驟> <規格.json> [片 …]
   prep   原片 → 動補與 2D 關節（自己排 live_match 鎖，一次 5 支）
@@ -13,7 +13,8 @@ if not STEPS[arg[1]] or not arg[2] then
   sheet  六招並排圖，出手格放大
   game   匯出成 omfre 動作檔，用 omfre 載入播放：動作圖、全槽檢查、朝向表
   film   交付影片：原片與 omfre 畫面並排
-  pack   實機用的外加資產套件與動作槽綁定]])
+  pack   實機用的外加資產套件與動作槽綁定
+  bind   <規格> <沒有覆寫的 presentation.json>：寫進 om-content 的動作綁定覆寫檔]])
   os.exit(arg[1]=='--help' and 0 or 2)
 end
 local python=path.join(b.root,'target/flowhmr/venv/Scripts/python.exe')

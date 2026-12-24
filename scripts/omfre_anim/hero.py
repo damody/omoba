@@ -402,7 +402,7 @@ class Hero:
             info = load(side)
             entries.append({'aliases': [info['source']], 'bytes': os.path.getsize(fbx), 'file': rel(fbx), 'id': f'anim/{self.hero}/{info["name"]}', 'kind': 'animation',
                             'model': f'omfue/SourceArt/Characters/TripoV1/{self.hero}/{self.hero}.fbx', 'sha256': sha(fbx), 'sidecar': {'file': rel(side), 'sha256': sha(side)}})
-            slots[row['slot']] = {'asset': info['source'], 'start_seconds': 0.0, 'end_seconds': row.get('end_seconds'), 'impact_seconds': row.get('impact_seconds'),
+            slots[row['slot']] = {'asset': info['source'], 'start_seconds': 0.0, 'end_seconds': row.get('end_seconds') and min(row['end_seconds'], info['seconds']), 'impact_seconds': row.get('impact_seconds'),
                                   'contact_seconds': row.get('contact_seconds'), 'loop': row['loop'], 'lunge': None, 'next_slot': None,
                                   'weapon_look': None, 'weapon_from_seconds': None, 'weapon_to_seconds': None}
         manifest = os.path.join(out, 'manifest.json')
@@ -412,6 +412,47 @@ class Hero:
         package = os.path.join(out, self.hero + '.omp')
         print(self.must('pack', tool, 'build', '--platform', 'windows', '--root', ROOT, '--manifest', manifest, '--only', self.pre, '--out', package)[-600:])
         print(self.must('pack_check', tool, 'check', package)[-300:])
+
+    def bind(self, tables, target=None):
+        """把動作檔收進 `omfre/target/w15/export`，並寫進 om-content 的動作綁定覆寫檔（格式：omfre/docs/spec/animation-overrides.md）。
+
+        `target`：先寫到別的檔試。`tables`：沒有覆寫時的呈現對照表（om-content 建置輸出的 presentation.json），用來記下取代了哪個原綁定。
+        """
+        import datetime
+        import shutil
+        export = os.path.join(ROOT, 'omfre/target/w15/export')
+        target, manifest = target or os.path.join(ROOT, 'omfre/crates/om-content/data/animation-overrides.json'), os.path.join(export, 'manifest.json')
+        body = next(u['body']['animations'] for u in load(tables)['units'] if u['kind'] == 'Hero' and u['id'] == self.hero)
+        mine, slots = load(os.path.join(self.work, 'game/manifest.json')), load(os.path.join(self.work, 'game/bindings.json'))[self.hero]
+        book = load(target) if os.path.exists(target) else {'schema': 'omfre.animation-overrides.v1', 'clips': {}, 'overrides': []}
+        old = {row['slot']: row for row in book['overrides'] if row['hero'] == self.hero}
+        whole = load(manifest) if os.path.exists(manifest) else {**mine, 'entries': []}
+        whole['entries'] = [e for e in whole['entries'] if not e['id'].startswith(f'anim/{self.hero}/')]
+        for e in mine['entries']:
+            files = {}
+            for key, src in (('fbx', e['file']), ('json', e['sidecar']['file'])):
+                files[key] = f'omfre/target/w15/export/{e["id"]}.{key}'
+                os.makedirs(os.path.dirname(os.path.join(ROOT, files[key])), exist_ok=True)
+                shutil.copyfile(os.path.join(ROOT, src), os.path.join(ROOT, files[key]))
+            whole['entries'].append({**e, 'file': files['fbx'], 'sidecar': {**e['sidecar'], 'file': files['json']}})
+            book['clips'][e['aliases'][0]] = {'file': files['fbx'], 'sha256': e['sha256'], 'seconds': load(os.path.join(ROOT, files['json']))['seconds']}
+        rows = [row for row in book['overrides'] if row['hero'] != self.hero]
+        for slot, animation in slots.items():
+            was = body.get(slot, {}).get('asset')
+            if was == animation['asset']:
+                raise RuntimeError(f'{tables} 已經套過覆寫，要給沒有覆寫的那一份')
+            row = {'hero': self.hero, 'slot': slot, 'by': 'W15', 'date': str(datetime.date.today()),
+                   'replaces': was and {'asset': was, 'mixamo': '_Mx_' in was}, 'animation': animation}
+            if slot in old and old[slot]['animation'] == animation:
+                row['date'] = old[slot]['date']
+            rows.append(row)
+        used = {row['animation']['asset'] for row in rows}
+        book['clips'], book['overrides'] = {k: v for k, v in sorted(book['clips'].items()) if k in used}, rows
+        whole['entries'].sort(key=lambda e: e['id'])
+        for p, value in ((manifest, whole), (target, book)):
+            replace_text(p, json.dumps(value, ensure_ascii=False, indent=1) + '\n')
+        print(f'{self.hero}：{len(slots)} 個動作槽，其中 {sum(bool(r["replaces"] and r["replaces"]["mixamo"]) for r in rows if r["hero"] == self.hero)} 個原本是 Mixamo')
+
 
 def main():
     sys.stdout.reconfigure(encoding='utf-8')
@@ -431,8 +472,10 @@ def main():
         spec.film(only)
     elif step == 'pack':
         spec.pack()
+    elif step == 'bind':
+        spec.bind(*only)
     else:
-        sys.exit('prep、bake、sheet、game、film 或 pack')
+        sys.exit('prep、bake、check、sheet、game、film、pack 或 bind')
 
 
 if __name__ == '__main__':
