@@ -598,7 +598,7 @@ local function effects()
     -- 基準的兩個錯都修掉（向量場讀到 0、屬性被引擎裁掉）；只需要跑改成 CPU 的特效。
     elseif arg[i]=='--fixed' then BASELINE=BASELINE..'-fixed';flags={'-Stats','-Pictures','-Fields','-Untrimmed'}
     -- 正式基準：拍反編譯前的原始資產。重建的複本有些掉了設定，不能當基準。
-    -- 本來就不是複本的照拍；名單照舊寫語料裡的名稱。
+    -- 名單照舊寫語料裡的名稱。
     elseif arg[i]=='--original' then original=true;BASELINE=BASELINE..'-source';flags[#flags+1]='-Original'
     elseif arg[i]=='--probe' then BASELINE=BASELINE..'-probe';flags={'-Stats','-Pictures','-Probe','-Untrimmed'} -- 統計裡放進粒子的全部屬性
     elseif arg[i]=='--width' then width=assert(tonumber(arg[i+1])) end
@@ -621,7 +621,10 @@ local function effects()
     all[#all+1]={name,(text:find('Engine%.Owner%.Velocity') or text:find('Engine%.Owner%.Position') or text:find('SpawnPerUnit@',1,true)) and 'AC' or 'A'}
   end)
   if original then
-    for _,row in ipairs(all) do row[1]=row[1]:gsub('^Decompiled/','') end
+    -- 只有文字、沒有原始資產的示範不拍（使用者 2026-12-24 決定移出語料）。
+    local real={}
+    for _,row in ipairs(all) do local name,n=row[1]:gsub('^Decompiled/','');if n==1 then real[#real+1]={name,row[2]} end end
+    all=real
     local names={};for name,wide in pairs(again_list or {}) do names[name:gsub('^Decompiled/','')]=wide end
     again_list=again_list and names
   end
