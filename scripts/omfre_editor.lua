@@ -22,14 +22,25 @@ M.WORK=p.join(omfre,'target','editor')
 function M.executable(build)
   local target=os.getenv('CARGO_TARGET_DIR') or p.join(omfre,'target')
   if build then
-    local r=process.run('cargo',{'build','--release','--offline','-p','om-editor','--target-dir',target},{cwd=omfre,check=false})
-    assert(r.exit_code==0,'建置 om-editor 失敗：\n'..tostring(r.stderr))
+    for _,what in ipairs{{'-p','om-editor'},{'-p','om-world','--example','shot'}} do
+      local args={'build','--release','--offline','--target-dir',target}
+      for _,a in ipairs(what) do args[#args+1]=a end
+      local r=process.run('cargo',args,{cwd=omfre,check=false})
+      assert(r.exit_code==0,'建置 '..what[2]..' 失敗：\n'..tostring(r.stderr))
+    end
   end
   local exe=p.join(target,'release','omed.exe')
   assert(p.is_file(exe),'找不到 '..exe..'（加 --build）')
-  local copy=p.join(omfre,'target','run-bin','editor',hash.sha256(exe):sub(1,16),'omed.exe')
-  if not p.is_file(copy) then p.write(copy,p.read(exe,true),false,true) end
-  return copy
+  -- 畫單位的程式放在旁邊；沒建過就只有那兩個工具不能用。
+  local shot=p.join(target,'release','examples','shot.exe')
+  local key=hash.sha256(exe):sub(1,16)
+  if p.is_file(shot) then key=key..'-'..hash.sha256(shot):sub(1,8) end
+  local dir=p.join(omfre,'target','run-bin','editor',key)
+  for name,from in pairs{['omed.exe']=exe,['shot.exe']=p.is_file(shot) and shot or nil} do
+    local copy=p.join(dir,name)
+    if not p.is_file(copy) then p.write(copy,p.read(from,true),false,true) end
+  end
+  return p.join(dir,'omed.exe')
 end
 
 local function same_path(a,c) return p.absolute(a):lower()==p.absolute(c):lower() end

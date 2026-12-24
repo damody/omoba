@@ -78,6 +78,10 @@ local ok,why=xpcall(function()
   local compare=call('shot_compare',{system=SYSTEM,size=96,set={{path=SIZE,value=900}}})
   check('改大看得出來',compare.difference.beyond_noise==true and compare.difference.ratio>1)
 
+  local unit=call('unit_shot',{unit='date_masamune',slots={'idle','attack'},seconds={0.3},size=200})
+  check('單位的圖',p.is_file(unit.file) and #unit.columns==2 and unit.width==400)
+  check('量得到每個動作',#call('unit_check',{unit='date_masamune'}).slots>20)
+
   local set={{path=LIFE,value=1.5},{path=SIZE,value=300},{path=COUNT,value=4}}
   local preview=call('tuning_preview',{system=SYSTEM,set=set})
   check('預覽三項',#preview.changes==3 and preview.written==false)
