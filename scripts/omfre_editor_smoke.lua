@@ -78,6 +78,8 @@ local ok,why=xpcall(function()
   local compare=call('shot_compare',{system=SYSTEM,size=96,set={{path=SIZE,value=900}}})
   check('改大看得出來',compare.difference.beyond_noise==true and compare.difference.ratio>1)
 
+  check('規格和磁碟相同',call('spec_changes',{system=SYSTEM}).total==0)
+  check('列得出材質',#editor.call(entry,'param_list',{system=SYSTEM,groups={'material'}},sandbox).params>0)
   local exposure={{path='post.exposure',value=3}}
   check('打光的值',#call('look_get').params>20)
   local look=call('look_preview',{set=exposure})

@@ -5,7 +5,9 @@
 --   tools\lua\lua.exe scripts\fx_tuning.lua --nodes SYSTEM               可以調的路徑與值
 --   tools\lua\lua.exe scripts\fx_tuning.lua --render SYSTEM [--edit FILE]
 --                                                                        規格、套上現有調校的文字；有 --edit 時再加上改過之後的文字與新的調校檔
---   共用：--dir DIR 換掉調校檔的資料夾
+--   tools\lua\lua.exe scripts\fx_tuning.lua --stale [SYSTEM]             磁碟上的 .dfs、.dsi 和現在的規格加調校不同的：附規格給的新文字
+--   tools\lua\lua.exe scripts\fx_tuning.lua --in-use                     哪些建置或錄影正在用特效檔；沒有就是空的
+--   共用：--dfx DIR 換掉 .dfs 的根目錄（只給 --stale）；--dir DIR 換掉調校檔的資料夾
 --
 --   --edit 是 JSON：{"set": {路徑: 值}, "clear": [路徑], "replace": 調校檔路徑}，都可以省略。replace 先換成那份調校檔的內容
 --   （空字串是清光），再清 clear、再設 set。設成和規格相同的值等於清掉。
@@ -86,12 +88,73 @@ function M.list()
   return out
 end
 
+-- 每個不一樣的檔一列：kind（effect、material）、name、id、file、text（規格給的）、missing（磁碟上沒有）、
+-- error（規格或調校有錯，生成不出來）、unknown（磁碟上有、規格沒有）。
+function M.stale(dfx, only)
+  local path = b.lib("path")
+  local out, known = {}, {}
+  local function compare(kind, name, id, file, text)
+    local old = path.is_file(file) and path.read(file, true):gsub("\r\n", "\n") or nil
+    if old ~= text then out[#out + 1] = { kind = kind, name = name, id = id, file = file, text = text, missing = old == nil } end
+  end
+  for system, id in pairs(M.ids()) do
+    known[system] = true
+    if not only or only == system then
+      local ok, files = pcall(GEN.files, { id })
+      if ok then compare("effect", system, id, path.join(dfx, "Omoba/VFX/Gen/" .. system .. ".dfs"), files[GEN.DFX .. "/" .. system .. ".dfs"])
+      else out[#out + 1] = { kind = "effect", name = system, id = id, error = tostring(files) } end
+    end
+  end
+  if not only then
+    for name, row in pairs(require("fx_gen.instances")) do
+      compare("material", "MI_gen_" .. name, name, path.join(b.root, GEN.DSHADER .. "/MI_gen_" .. name .. ".dsi"), GEN.instance_text(name, row))
+    end
+    local dir = path.join(dfx, "Omoba/VFX/Gen")
+    if path.is_directory(dir) then
+      for file in require("lfs").dir(dir) do
+        local system = file:match("^(NS_gen_.+)%.dfs$")
+        if system and not known[system] then out[#out + 1] = { kind = "effect", name = system, file = path.join(dir, file), unknown = true } end
+      end
+    end
+  end
+  table.sort(out, function(a, c) return a.kind .. a.name < c.kind .. c.name end)
+  return out
+end
+
+-- 建置鎖（編特效資產、land_to_live、整套建置）與錄特效的鎖，持有的程序還在才算。
+function M.in_use()
+  local path, process = b.lib("path"), b.lib("process")
+  local out = {}
+  local dir = path.join(b.root, "target/locks/build_ue_moba")
+  local owner = path.join(dir, "owner.txt")
+  local ok, text = pcall(function() return path.is_file(owner) and path.read(owner) end)
+  if ok and text then
+    local lines = {}
+    for line in text:gsub("\r", ""):gmatch("([^\n]*)\n") do lines[#lines + 1] = line end
+    -- 沒寫程序編號的是舊格式，當成還在。
+    local pid = math.tointeger(tonumber(lines[5]))
+    if not pid or process.inspect(pid) then out[#out + 1] = { what = "建置鎖", detail = lines[1] } end
+  end
+  local lock = require("machine_lock")
+  local record = lock.dir(b.root, "fx_record")
+  if path.is_directory(record) then
+    local holder = lock.read_owner(record)
+    if lock.holder_alive(record, holder) then out[#out + 1] = { what = "錄特效", detail = holder and holder.label or "" } end
+  end
+  return out
+end
+
 if arg and arg[0] and arg[0]:match("fx_tuning%.lua$") then
   local mode, system, edit_file
+  local dfx = b.lib("path").join(b.root, "omfue/DFX")
   local i = 1
   while i <= #arg do
     local a = arg[i]
-    if a == "--list" or a == "--systems" then mode = a
+    if a == "--list" or a == "--systems" or a == "--in-use" then mode = a
+    elseif a == "--stale" then
+      mode = a
+      if arg[i + 1] and not arg[i + 1]:match("^%-%-") then i = i + 1; system = arg[i] end
+    elseif a == "--dfx" then i = i + 1; dfx = assert(arg[i], "--dfx 要給資料夾")
     elseif a == "--nodes" or a == "--render" then mode = a; i = i + 1; system = assert(arg[i], a .. " 要給系統名")
     elseif a == "--edit" then i = i + 1; edit_file = assert(arg[i], "--edit 要給檔案")
     elseif a == "--dir" then i = i + 1; TUNE.DIR = assert(arg[i], "--dir 要給資料夾")
@@ -103,6 +166,8 @@ if arg and arg[0] and arg[0]:match("fx_tuning%.lua$") then
     out = M.list()
     for _, row in ipairs(out) do bad = bad or #row.problems > 0 end
   elseif mode == "--systems" then out = json.object(M.ids())
+  elseif mode == "--stale" then out = M.stale(dfx, system)
+  elseif mode == "--in-use" then out = M.in_use()
   elseif mode == "--nodes" then out = M.nodes((M.spec(system)))
   elseif mode == "--render" then out = M.render(system, edit_file and json.read(edit_file))
   else io.stderr:write("用法見檔頭\n"); os.exit(2) end
