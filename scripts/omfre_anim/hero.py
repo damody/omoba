@@ -76,7 +76,7 @@ class Hero:
         log = os.path.join(self.work, 'log', tag + '.log')
         with open(log, 'w', encoding='utf-8') as f:
             r = subprocess.run([str(a) for a in args], cwd=cwd, stdout=f, stderr=subprocess.STDOUT,
-                               env={**os.environ, 'PYTHONIOENCODING': 'utf-8', 'OPENBLAS_NUM_THREADS': '1', 'OMP_NUM_THREADS': '4', 'MKL_NUM_THREADS': '4', **(env or {})})
+                               env={**os.environ, 'PYTHONIOENCODING': 'utf-8', 'OPENBLAS_NUM_THREADS': '1', 'OMP_NUM_THREADS': '4', 'MKL_NUM_THREADS': '4', 'OM_SOLE_REST': self.pre + 'Idle4', **(env or {})})
         text = open(log, encoding='utf-8', errors='replace').read()
         return r.returncode, text
 
@@ -252,8 +252,8 @@ class Hero:
                 note = f'出手偏角 {yaw}、刀 {way}（φ {phi:.1f}）'
                 if kind != 'strike' or yaw is None:  # 技能不一定用握刀手出招，照原片的方向就好
                     break
-                # 拳頭留在命中朝向的規則內（±16°，留 2° 餘裕），其餘盡量讓刀指向正前方。
-                more = min(max(-way, -14 - yaw), 14 - yaw)
+                # 拳頭留在命中朝向的規則內（±16°，留 2° 餘裕），其餘盡量讓刀指向正前方。拳頭離肩膀水平不到 20 公分時方向沒有意義，規則本來就不判。
+                more = -way if face.get('reach_cm', 99) < 20 else min(max(-way, -14 - yaw), 14 - yaw)
                 if abs(more) < 2:
                     break
                 phi += more
@@ -279,7 +279,7 @@ class Hero:
             except Exception as e:
                 print(f'{n} 沒完成：{e}', flush=True)
                 return n
-        with ThreadPoolExecutor(6) as ex:
+        with ThreadPoolExecutor(4) as ex:
             bad = [x for x in ex.map(safe, [n for n in names if n != 'Idle4']) if x]
         return bad
 
@@ -462,7 +462,7 @@ def main():
     elif step == 'bake':
         return 1 if spec.all(only) else 0
     elif step == 'check':
-        with ThreadPoolExecutor(6) as ex:
+        with ThreadPoolExecutor(4) as ex:
             list(ex.map(spec.check, [n for n in spec.s['clips'] if not only or n in only]))
     elif step == 'sheet':
         spec.sheet()

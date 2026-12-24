@@ -5,6 +5,7 @@
   <plan.result 去掉副檔名>.npz  每格每骨的局部變換 lq、lp、骨名 names、父索引 parent、格率 fps、握把曲線 grip（沒有就不寫）
 """
 import json
+import math
 import os
 import sys
 import traceback
@@ -15,6 +16,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import fbx_io  # noqa: E402
+import rig as R  # noqa: E402
 import unreal_shim  # noqa: E402
 from retarget import Retargeter, library_chains  # noqa: E402
 from rig import facing, load_clip, load_rig, split, to_local  # noqa: E402
@@ -108,6 +110,46 @@ def ease_rest(plan, aim):
             rows[count - 1 - i] = slerp(to, rows[count - 1 - i], smooth(i / settle['frames']))
     return {'rest': rest, 'key': key, 'start_frames': start['frames'], 'settle_frames': settle and settle['frames']}
 
+
+STANCE = .025  # 鞋底比待機時高出不到身高的這個比例，算站在地上
+
+
+def sole_ground(out, rig, plan):
+    """鞋底貼地：動補的骨盆高度換到英雄身上後，鞋底固定低約身高 4%。
+
+    著地的格讓鞋底剛好在地面；跳起的格只補待機時的量，不會被拉回地上。跑步整支墊同一個高度，不改原本的起伏。
+    整個人一起上下，姿勢與刀向不變。
+    """
+    from diag import Body
+    body = Body(plan['hero_fbx'], rig)
+    feet = [i for i, n in enumerate(rig.names) if n.lower().startswith(('foot_', 'ball_'))]
+    shoe = body.w[:, feet].sum(1) > .5
+    tall = np.ptp(body.v[:, 2])
+    gq, gp = R.to_global(rig.parent, out.lq, out.lp)
+    low = np.array([body.pose(q, p)[shoe][:, 2].min() for q, p in zip(gq, gp)])
+    ground = float(np.median(low))
+    if plan['clip'] != plan['sole_ground']:  # 計畫檔寫的是待機片的片名，它要先重定向
+        rest = os.path.join(os.path.dirname(plan['result']), f'{plan["sole_ground"]}-{plan["hero"]}.json')
+        ground = json.load(open(rest, encoding='utf-8'))['sole_ground']['ground']
+    loop = plan.get('loop_close') or plan.get('loop')
+    if loop and np.ptp(low) > STANCE * tall:
+        lift = np.full(len(low), -low.min())
+    else:
+        lift = np.where(low < ground + STANCE * tall, -low, -ground)
+        n, near = len(low), range(-3, 4)
+        at = (lambda k: k % n) if loop else (lambda k: min(max(k, 0), n - 1))
+        weight = np.array([math.exp(-(j / 1.5) ** 2 / 2) for j in near])
+        lift = np.array([weight @ [lift[at(k + j)] for j in near] for k in range(n)]) / weight.sum()
+        lift = np.maximum(lift, -low)
+    pelvis = next(i for i, name in enumerate(rig.names) if name.lower() == 'pelvis')
+    gp[:, pelvis, 2] += lift
+    up = rig.parent[pelvis]
+    out.lp[:, pelvis] = gp[:, pelvis] if up < 0 else R.qrot(R.qinv(gq[:, up]), gp[:, pelvis] - gp[:, up])
+    scale = 180 / tall
+    return {'ground': ground, 'lift_cm_at_180': [round(float(x) * scale, 1) for x in (lift.min(), np.median(lift), lift.max())],
+            'sole_cm_at_180': [round(float(x) * scale, 1) for x in ((low + lift).min(), np.median(low + lift), (low + lift).max())]}
+
+
 def main():
     unreal = unreal_shim.install()
     unreal.VertexID = _VertexID
@@ -143,6 +185,8 @@ def main():
             assert not weapon.get('two_hand'), 'a second weapon with a two-handed main weapon'
             al.weapon_aim(out, al.fist_spec(hero, plan['weapon2']), plan['prop_aim2'], key='weapon_aim_2',
                           floor_specs=al.floor_specs_for(hero, 'weapon2', 'drawn2'))
+        if plan.get('sole_ground'):
+            result['sole_ground'] = sole_ground(out, hero, plan)
         result['frames'], result['seconds'] = len(out.lq) - 1, out.get_play_length()
         result['source_probe'], result['hero_probe'] = al.heights(clip, plan['frames']), al.heights(out, plan['frames'])
         ref = lambda r, b: r.gp[next(i for i, n in enumerate(r.names) if n.lower() == b)]

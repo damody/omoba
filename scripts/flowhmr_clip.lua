@@ -1096,6 +1096,8 @@ function steps.retarget(name)
     -- A bake without --loop writes loop: null, which reads as true here: every delivered clip was smoothed across its seam.
     -- The omfre engine takes the bake's word; --as-unreal repeats the old way (scripts/omfre_anim/verify.py).
     loop=report.loop and(not omfre_engine()or options['--as-unreal']or type(report.loop)=='table'and next(report.loop)~=nil or report.loop==true)and true or nil,
+    -- Soles on the ground, by the named rest clip's own height (scripts/omfre_anim/run.py sole_ground).
+    sole_ground=omfre_engine()and not options['--as-unreal']and os.getenv('OM_SOLE_REST')or nil,
     -- One-handed weapon eased from (and, with --settle, back to) the rest clip's own line with the body (scripts/omfre_anim/run.py).
     ease_rest=omfre_engine()and not options['--as-unreal']and options['--one-hand']and true or nil,
     -- The omfre engine writes the closing key itself (add-to-game's loop_close below).
