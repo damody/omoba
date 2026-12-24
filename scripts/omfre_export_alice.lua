@@ -250,6 +250,16 @@ local function assets()
     end)
   end
   twice(c.path('omoba_art/frozen/alice-12a5f648/DShader'));twice(EXPORT..'/shader')
+  -- 後來才反編譯成功的材質，用到的貼圖不在 W5 線的清單裡。
+  for _,k in ipairs(keys(entries)) do
+    local e=entries[k]
+    if e.straight and e.file~='' and lfs.attributes(EXPORT..'/'..e.file) then
+      local text=c.read(EXPORT..'/'..e.file)
+      for _,pattern in ipairs{'@default (/Game/[%w_/%-]+)','Texture = "(/Game/[^"]+)"'} do
+        for path in text:gmatch(pattern) do wanted[#wanted+1]={'Texture2D',path:find('%.[^/]*$') and path or path..'.'..path:match('[^/]+$')} end
+      end
+    end
+  end
   for _,row in ipairs(wanted) do
     local class,object=row[1],row[2]
     if listed[object]==nil then
