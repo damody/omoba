@@ -7,13 +7,13 @@
 -- 資料夾先用別的名字寫完再改名，所以啟動的人不會看到寫到一半的版本。每場開局時由 omfre_run_client 記下當時的版本，
 -- 之後換新版不影響已經開的局，也不用等它們結束。
 -- omfre/target/packages/omfre-<平台>.omp 仍然指向現用版（硬連結），給工具與測試讀；不要直接覆寫它，要換就用 publish。
--- 舊版至少留 3 份、至少留 3 天。
+-- 只留 3 份，但 12 小時內的一律保留（一場局最多幾小時）。內容和現用版相同就不另存一份。
 local source=debug.getinfo(1,'S').source:sub(2)
 package.path=assert(source:match('^(.*)[/\\]'))..'/?.lua;'..package.path
 local b=require('_bootstrap')
 local path,json=b.lib('path'),b.lib('json')
 local lfs=require('lfs')
-local M={KEEP=3,KEEP_S=3*24*3600}
+local M={KEEP=3,KEEP_S=12*3600}
 
 function M.folder(root) return path.join(root or b.root,'omfre','target','packages') end
 local function base(root,platform) return path.join(M.folder(root),'versions',platform) end
@@ -49,9 +49,14 @@ local function copy(from,to)
   assert(lfs.attributes(from,'size')==lfs.attributes(to,'size'),'複製不完整：'..to)
 end
 
+-- 先改名，讓它不再算一個版本；有程式開著、刪不掉時印出來，下次換版再試。
 local function remove(dir)
-  for name in lfs.dir(dir) do if name~='.' and name~='..' then os.remove(path.join(dir,name)) end end
-  return lfs.rmdir(dir)
+  local gone=dir:find('.old-',1,true) and dir or path.join(path.parent(dir),'.old-'..dir:match('([^/\\]+)$'))
+  if gone==dir or os.rename(dir,gone) then
+    for name in lfs.dir(gone) do if name~='.' and name~='..' then os.remove(path.join(gone,name)) end end
+    if lfs.rmdir(gone) then return end
+  end
+  print('[omfre-packages] 舊版還有程式開著，先留著：'..dir)
 end
 
 -- 固定檔名改指到這一版。有程式不肯讓它改名時回傳原因，現用版不受影響。
@@ -81,6 +86,7 @@ function M.publish(root,folder,platform,now)
   end
   local dir=path.mkdir_p(base(root,platform))
   local latest=M.current(root,platform)
+  if latest and latest.id==id:sub(1,12) then return latest,point(root,platform,latest) end
   now=math.max(now or os.time(),latest and latest.at+1 or 0)
   local name=('%d-%s'):format(now,id:sub(1,12))
   local partial=path.join(dir,'.partial-'..name)
@@ -93,6 +99,7 @@ function M.publish(root,folder,platform,now)
   for index,old in ipairs(M.versions(root,platform)) do
     if index>M.KEEP and now-old.at>M.KEEP_S then remove(old.dir) end
   end
+  for name in lfs.dir(dir) do if name:match('^%.old%-') then remove(path.join(dir,name)) end end
   return version,why
 end
 

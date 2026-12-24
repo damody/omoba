@@ -30,9 +30,14 @@ end
 -- 缺東西的不能設成現用。
 assert(not pcall(packages.publish,root,made('bad',('d'):rep(64),'x',{'缺'}),'windows',3000))
 assert(packages.current(root,'windows').id==('c'):rep(12))
--- 清舊的：至少留 3 份、至少留 3 天。
-packages.publish(root,made('e',('e'):rep(64),'four'),'windows',2*day)
+-- 清舊的：只留 3 份，12 小時內的都留。
+do
+  local same=packages.publish(root,made('c2',('c'):rep(64),'three'),'windows',2500)
+  assert(same.at==2000 and path.read(fixed)=='three' and #packages.versions(root,'windows')==3)
+end
+packages.publish(root,made('e',('e'):rep(64),'four'),'windows',10*3600)
 assert(#packages.versions(root,'windows')==4)
 packages.publish(root,made('f',('f'):rep(64),'five'),'windows',4*day)
+assert(not path.exists(path.join(path.parent(first.dir),'.old-'..first.name)))
 assert(#packages.versions(root,'windows')==3 and not path.exists(first.file) and path.read(fixed)=='five')
 print('omfre_packages_test ok')

@@ -50,8 +50,9 @@ end
 -- 開局時記下當時的套件版本；舊執行檔不認得參數、或還沒有版本時照舊。
 do
   local packages={current=function() return {name='1-aa',file='D:/v/1-aa/omfre-windows.omp'} end}
-  local function args(knows,current) return client.asset_args('x.exe',{knows=function() return knows end,packages=current or packages}) end
+  local function args(knows,current,extra) return client.asset_args('x.exe',extra,{knows=function() return knows end,packages=current or packages}) end
   assert(args(true)[2]=='-om-assets-file=D:/v/1-aa/omfre-windows.omp')
+  assert(#args(true,nil,{'-om-assets-file=D:/mine.omp'})==1)
   assert(#args(false)==1 and #args(true,{current=function() end})==1)
 end
 -- 選角：只換掉前端那個程序，做完或失敗都要還原。

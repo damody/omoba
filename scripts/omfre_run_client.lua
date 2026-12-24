@@ -198,8 +198,10 @@ end
 
 -- 開發目錄的 om-client 要讀哪裡：omfre 目錄，加上現在這一版資產套件的固定路徑（omfre_packages.lua），
 -- 開局後別人換新版也不影響這一局。舊的執行檔不認得這個參數，就照舊讀 omfre/target/packages。
-function M.asset_args(exe,deps)
+-- 使用者自己用 --client-arg 指定了 -om-assets-file 時就不加（om-client 以先出現的為準）。
+function M.asset_args(exe,extra,deps)
   local out={'-om-root='..path.join(b.root,'omfre')}
+  for _,value in ipairs(extra or {}) do if value:match('^%-om%-assets%-file=') then return out end end
   local current=(deps and deps.packages or require('omfre_packages')).current(b.root,'windows')
   if current and (deps and deps.knows or M.knows)(exe,'assets-file') then out[2]='-om-assets-file='..current.file end
   return out,current
@@ -273,7 +275,7 @@ function M.interactive_select(launch,options,exe,extra,process,time,deps)
       local result
       for _,value in ipairs(args) do result=result or value:match('^%-om%-selection%-result=(.+)$') end
       args=M.arguments(args)
-      if not packaged then local assets=M.asset_args(staged,deps);table.move(assets,1,#assets,#args+1,args) end
+      if not packaged then local assets=M.asset_args(staged,extra,deps);table.move(assets,1,#assets,#args+1,args) end
       table.move(extra,1,#extra,#args+1,args)
       opts.cwd=b.root
       -- 多人共用的選角維持原樣：那裡每個座位的結果檔在自己的子資料夾。
@@ -308,7 +310,7 @@ function M.apply(plan,exe,extra,deps,hold)
   plan.packaged_game=staged
   plan.renderer='omfre'
   local assets,version={},nil
-  if not packaged then assets,version=M.asset_args(staged,deps) end
+  if not packaged then assets,version=M.asset_args(staged,extra,deps) end
   plan.assets_version=version and version.name or nil
   for _,client in ipairs(plan.clients) do
     local spec=client.unreal
