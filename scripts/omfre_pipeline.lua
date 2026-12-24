@@ -182,7 +182,7 @@ local function pack(name)
   local state={['貼圖上限']=limits}
   -- om-pack 直接讀的來源；.uasset 只經由匯出結果進來。
   local function plain(file) return not file:find('%.uasset$') and not file:find('%.umap$') end
-  for _,dir in ipairs{'omfue/Content/Omoba','omfue/DFX','omfue/DShader','omfue/SourceArt','omfre/target/export','omfre/target/w15/export','omfre/crates/om-assets/profiles','omfre/target/tools/noto-cjk','omfre/crates/om-world/materials','omfre/look'} do tree(state,ROOT..'/'..dir,plain) end
+  for _,dir in ipairs{'omfue/Content/Omoba','omfue/DFX','omfue/DShader','omfue/SourceArt','omfre/target/export','omfre/crates/om-assets/profiles','omfre/target/tools/noto-cjk','omfre/crates/om-world/materials','omfre/look'} do tree(state,ROOT..'/'..dir,plain) end
   add(state,RELEASE..'om-pack'..EXE)
   add(state,ROOT..'/scripts/omfre_pack.lua')
   return stage('pack-'..name..'-'..(OUT:gsub('[^%w]+','_')),'打包 '..name,state,package_file(name),function()
