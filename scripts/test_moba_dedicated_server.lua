@@ -54,7 +54,7 @@ test('owned authority stays alive until original exits, one child only',function
     inspect=function() return alive end,stop=function() error('normal retired authority must not be stopped') end,
     wait=function() return not alive end}
   local api,fixture=require('tests/selection_owned_fixture').wrap(old)
-  launch.launch(value,nil,api,{sleep_ms=function(ms) assert(ms==500);sleeps=sleeps+1;if sleeps==2 then alive=false end end})
+  launch.launch(value,nil,api,{monotonic_ms=function() return 0 end,sleep_ms=function(ms) assert(ms==500);sleeps=sleeps+1;if sleeps==2 then alive=false end end})
   assert(spawns==1 and sleeps==2 and #fixture.stopped==0 and #fixture.waited==1)
   assert(#json.read(path.join(value.output,'owned-processes.json'))==1)
   local result=json.read(path.join(value.output,'lifecycle.json'))
@@ -67,7 +67,7 @@ test('interruption cleans only original authority and retains error',function()
   local old={spawn=function() return 102 end,inspect=function() return alive end,
     stop=function(pid) assert(pid==102);alive=false end,wait=function() return not alive end}
   local api,fixture=require('tests/selection_owned_fixture').wrap(old)
-  rejects(function() launch.launch(value,nil,api,{sleep_ms=function() error('injected interruption') end}) end)
+  rejects(function() launch.launch(value,nil,api,{monotonic_ms=function() return 0 end,sleep_ms=function() error('injected interruption') end}) end)
   assert(#fixture.stopped==1 and fixture.stopped[1]==102 and #fixture.waited==1)
   local result=json.read(path.join(value.output,'lifecycle.json'))
   assert(not result.launch_succeeded and result.cleanup_succeeded)
@@ -80,7 +80,7 @@ test('reused PID is not stopped or treated as original authority',function()
     stop=function() error('must not stop replacement') end,wait=function() error('must not wait replacement') end}
   local api,fixture=require('tests/selection_owned_fixture').wrap(old)
   local sleeps=0
-  launch.launch(value,nil,api,{sleep_ms=function() sleeps=sleeps+1;fixture.reuse(103) end})
+  launch.launch(value,nil,api,{monotonic_ms=function() return 0 end,sleep_ms=function() sleeps=sleeps+1;fixture.reuse(103) end})
   assert(sleeps==1 and #fixture.stopped==0 and #fixture.waited==1)
 end)
 test('invalid direct plans rejected before spawn',function()

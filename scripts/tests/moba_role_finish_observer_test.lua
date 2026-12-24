@@ -55,7 +55,7 @@ test('bounded launcher observes result and cleans only owned PIDs',function()
     assert(out)
     local exe=b.lib('platform').lua_executable
     local spec={exe=exe,args={},cwd=b.root,env={}}
-    local plan={output=out,finish_timeout_seconds=4,server=spec,
+    local plan={mode='host',local_human_count=1,output=out,finish_timeout_seconds=4,server=spec,
       clients={{player_id=7,team_id=1,runtime=spec,unreal={args={}}}}}
     local now,next_pid,stopped=0,0,{}
     local fake={spawn=function(_,_,options)
