@@ -249,7 +249,13 @@ local function assets()
     walk(base,function(file)
       if not file:find('%.dss$') then return end
       local text=c.read(base..'/'..file)
-      local asset=(text:find('DSH9080',1,true) or text:find('.Sample(UE.ParticleMacroUV())',1,true)) and text:match('Decompiled by DreamShader from (%S+)')
+      local asset=text:match('Decompiled by DreamShader from (%S+)')
+      if asset and not text:find('DSH9080',1,true) then
+        -- 格圖參數節點被寫成一般取樣：文字裡看不出來，要看資產有沒有這種節點。
+        local cells=asset:find('^/Game/') and text:find('.Sample(',1,true) and not text:find('TextureSampleParameterSubUV',1,true)
+        local file=cells and LITE..'/Content/'..asset:match('^/Game/([^%.]+)')..'.uasset'
+        if not (file and lfs.attributes(file) and c.read(file):find('MaterialExpressionTextureSampleParameterSubUV',1,true)) then asset=nil end
+      end
       if asset and not (entries[asset] and entries[asset].straight) then
         wanted[#wanted+1]={'Material',asset,extra=true}
         if not entries[asset] then extra[asset]=true end
