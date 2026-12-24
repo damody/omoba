@@ -194,12 +194,39 @@ fn spawn_command(params: &Value, exclusive: bool) -> Result<Command, String> {
     Ok(command)
 }
 
+/// Gives `child` a handle to `parent`, which it holds until it ends: Windows does not hand out the
+/// ID of a process that anyone still holds. This helper ends right after a spawn, so its ID, the
+/// child's parent ID, would soon belong to an unrelated process. Git Bash's `kill` and `timeout`
+/// end a Windows process together with every process whose parent ID is that number, without
+/// comparing creation times (W17: a match's client runtime ended with 143 in the middle of a run).
+#[cfg(windows)]
+fn reserve_parent_id(
+    parent: windows_sys::Win32::Foundation::HANDLE,
+    child: windows_sys::Win32::Foundation::HANDLE,
+) -> Result<(), String> {
+    use windows_sys::Win32::{Foundation::DuplicateHandle,
+        System::Threading::{GetCurrentProcess, PROCESS_QUERY_LIMITED_INFORMATION}};
+    let mut held = std::ptr::null_mut();
+    if unsafe { DuplicateHandle(GetCurrentProcess(), parent, child, &mut held,
+        PROCESS_QUERY_LIMITED_INFORMATION, 0, 0) } == 0 {
+        return Err(format!("cannot reserve the parent process ID: {}", io::Error::last_os_error()));
+    }
+    Ok(())
+}
+
 fn spawn(params: &Value) -> Result<Value, String> {
     let owned = params.get("owned_identity").and_then(Value::as_bool).unwrap_or(false);
     #[cfg(not(windows))]
     if owned { return Err("owned process identity is supported only on Windows".into()); }
     let exe = required_str(params, "exe")?;
     let mut child = spawn_command(params, false)?.spawn().map_err(|e| format!("spawn {exe}: {e}"))?;
+    #[cfg(windows)]
+    {
+        use std::os::windows::io::AsRawHandle;
+        // Best effort: without it the child runs as it always did.
+        let this = unsafe { windows_sys::Win32::System::Threading::GetCurrentProcess() };
+        let _ = reserve_parent_id(this, child.as_raw_handle() as _);
+    }
     #[cfg(windows)]
     if owned {
         use std::os::windows::io::AsRawHandle;
@@ -983,6 +1010,33 @@ fn udp(params: &Value) -> Result<Value, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(windows)]
+    #[test]
+    fn a_running_child_keeps_the_id_of_its_ended_parent() {
+        use std::os::windows::{io::AsRawHandle, process::CommandExt};
+        use windows_sys::Win32::{Foundation::CloseHandle,
+            System::Threading::{OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION}};
+        let taken = |pid: u32| unsafe {
+            let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+            if !handle.is_null() { CloseHandle(handle); }
+            !handle.is_null()
+        };
+        let quiet = |exe: &str, args: &[&str]| Command::new(exe).args(args).creation_flags(0x08000000)
+            .stdin(Stdio::null()).stdout(Stdio::null()).spawn().unwrap();
+        let mut parent = quiet("cmd", &["/c", "exit"]);
+        let mut child = quiet("ping", &["-n", "60", "127.0.0.1"]);
+        reserve_parent_id(parent.as_raw_handle() as _, child.as_raw_handle() as _).unwrap();
+        parent.wait().unwrap();
+        let pid = parent.id();
+        drop(parent);
+        std::thread::sleep(std::time::Duration::from_secs(2));
+        assert!(taken(pid), "the ID was given back while the child runs");
+        child.kill().unwrap();
+        child.wait().unwrap();
+        // Another holder, such as a virus scanner, may keep it a little longer.
+        assert!((0..100).any(|_| { std::thread::sleep(std::time::Duration::from_millis(100)); !taken(pid) }));
+    }
     use std::net::UdpSocket;
 
     #[test]
