@@ -199,7 +199,8 @@
     ]
    ],
    "hit": 36,
-   "slot": "cast"
+   "slot": "cast",
+   "phi": -174.5
   },
   "FlyA": {
    "from": "FlyingT1",
@@ -212,7 +213,8 @@
    ],
    "hit": 120,
    "slot": "ability_a32_flying_slash",
-   "step": 3
+   "step": 3,
+   "phi": -152.8
   },
   "SoulA": {
    "from": "SoulT1",
@@ -228,7 +230,8 @@
     ]
    ],
    "hit": 84,
-   "slot": "ability_a32_soul_drain"
+   "slot": "ability_a32_soul_drain",
+   "phi": -178.4
   },
   "PhantomA": {
    "from": "PhantomT1",
@@ -240,7 +243,8 @@
     ]
    ],
    "hit": 20,
-   "slot": "ability_a32_phantom_blade"
+   "slot": "ability_a32_phantom_blade",
+   "phi": -176.2
   },
   "AsuraA": {
    "from": "AsuraT1",
@@ -252,7 +256,8 @@
     ]
    ],
    "hit": 100,
-   "slot": "ability_a32_asura_blade"
+   "slot": "ability_a32_asura_blade",
+   "phi": -174.7
   }
  },
  "visuals": "target/w15/reel3/visuals.lua",
