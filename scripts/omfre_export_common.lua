@@ -10,7 +10,13 @@ local p,r,time=b.lib('path'),b.lib('process'),b.lib('time')
 local M={root=(b.root:gsub('\\','/')),bootstrap=b}
 
 M.OUT='omfre/target/export'
-M.FLAGS={'-unattended','-nop4','-nosplash','-nopause','-NoSound','-NoLiveCoding','-stdout'}
+-- 引擎在 commandlet 裡預設用「邏輯核心數減 3」個著色器編譯程序（這台 128 核會開到 125 個）。保留的個數照核心數算，只留 count 個。
+function M.shader_workers(count)
+  local cores=assert(tonumber(os.getenv('NUMBER_OF_PROCESSORS')),'沒有 NUMBER_OF_PROCESSORS')
+  return '-ini:Engine:[DevOptions.Shaders]:NumUnusedShaderCompilingThreads='..math.max(cores-count,0)
+end
+
+M.FLAGS={M.shader_workers(16),'-unattended','-nop4','-nosplash','-nopause','-NoSound','-NoLiveCoding','-stdout'}
 
 local function wait_for_pause(limit)
   local file=p.join(b.root,'target/flowhmr/BUILD_PAUSE')

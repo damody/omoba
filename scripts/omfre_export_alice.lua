@@ -149,7 +149,8 @@ local function editors(jobs)
     local log=WORK..'/graph-'..name..'.log'
     local shell=WORK..'/'..(job.shell or 'shell')
     local arguments={shell..'/GraphHost.uproject','-run=OmFreGraph',
-      '-List='..WORK..'/list-'..name..'.txt','-Out='..(job[3] or WORK..'/graph-'..name),'-unattended','-nop4','-nosplash','-nopause','-abslog='..log}
+      '-List='..WORK..'/list-'..name..'.txt','-Out='..(job[3] or WORK..'/graph-'..name),'-unattended','-nop4','-nosplash','-nopause','-abslog='..log,
+      c.shader_workers(8)} -- 同時兩個編輯器，合計 16 個
     -- 要音效裝置的特效用引擎的離線音效，不碰喇叭。
     for _,v in ipairs(job.sound and {'-AllowCommandletAudio','-DeterministicAudio'} or {'-NoSound'}) do arguments[#arguments+1]=v end
     -- 離屏擷取不會通知貼圖串流，貼圖會停在低解析度。
