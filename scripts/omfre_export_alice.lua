@@ -239,35 +239,11 @@ local FOLDER={texture={'tex','.png'},model={'model','.fbx'},data={'data','.json'
 -- 編輯器 1：靜態網格與資料；2、3：貼圖與材質；4：骨架網格（引擎的匯出程式一定要有顯示卡）。
 local SKELETAL=4
 
-local function hash_once(files)
-  local running={}
-  for n=1,8 do
-    local mine={};for i=n,#files,8 do mine[#mine+1]=files[i] end
-    if #mine>0 then
-      local list=WORK..'/hash-'..n
-      os.remove(list..'.out')
-      c.write(list,table.concat(mine,'\n')..'\n')
-      local _,handle=process.spawn_owned(platform.lua_executable,{c.root..'/scripts/omfre_export.lua','hash',list,list..'.out'},{cwd=c.root,stdout=list..'.log',stderr=list..'.err'})
-      running[#running+1]={handle,list}
-    end
-  end
-  local out={}
-  for _,row in ipairs(running) do
-    assert(process.wait_owned(row[1],600000),'雜湊逾時')
-    for line in (lfs.attributes(row[2]..'.out') and c.read(row[2]..'.out') or ''):gmatch('[^\n]+') do local file,sum=line:match('^(.*)\t(%x+)$');out[file]=sum end
-  end
-  return out
-end
-
--- 同時開的工作偶爾會搶到同一個暫存資料夾而失敗，缺的再算。
+-- 一批檔案的 SHA-256（路徑相對主 repo）；任何一個檔讀不到就整批失敗。
 local function hashes(files)
-  local sums={}
-  for _=1,4 do
-    local left={}
-    for _,file in ipairs(files) do if not sums[file] then left[#left+1]=file end end
-    if #left==0 then break end
-    for file,sum in pairs(hash_once(left)) do sums[file]=sum end
-  end
+  local full,sums={},{}
+  for i,file in ipairs(files) do full[i]=c.root..'/'..file end
+  for i,sum in ipairs(b.lib('hash').sha256_many(full)) do sums[files[i]]=sum end
   return sums
 end
 

@@ -45,33 +45,11 @@ local function split(line) local out={};for v in (line..'\t'):gmatch('([^\t]*)\t
 local function package_of(object) return (object:gsub('%.[^/]*$','')) end
 local function sorted(map) local out={};for k in pairs(map) do out[#out+1]=k end;table.sort(out);return out end
 
--- 一次算一批檔案的 SHA-256。每個雜湊要叫一次外部程式，所以分給 8 支 Lua 同時做。
-local WORKERS=8
-local function hash_worker(list,out)
-  local rows={}
-  for file in lines(list) do rows[#rows+1]=file..'\t'..hash.sha256(c.root..'/'..file) end
-  c.write(out,table.concat(rows,'\n')..'\n')
-  return 0
-end
+-- 一批檔案的 SHA-256（路徑相對主 repo）；任何一個檔讀不到就整批失敗。
 local function hashes(files)
-  local process,platform=c.bootstrap.lib('process'),c.bootstrap.lib('platform')
-  local workers,out={},{}
-  for n=1,WORKERS do
-    local mine={}
-    for i=n,#files,WORKERS do mine[#mine+1]=files[i] end
-    if #mine>0 then
-      local list=c.path(('omfre/target/export-log/hash-%s-%d'):format(tostring(files):match('%x+$'),n))
-      c.write(list,table.concat(mine,'\n')..'\n')
-      local _,handle=process.spawn_owned(platform.lua_executable,{c.root..'/scripts/omfre_export.lua','hash',list,list..'.out'},{cwd=c.root,stdout=list..'.log',stderr=list..'.err'})
-      workers[#workers+1]={handle,list}
-    end
-  end
-  for _,w in ipairs(workers) do
-    assert(process.wait_owned(w[1],600000),'雜湊逾時')
-    for line in lines(w[2]..'.out') do local v=split(line);out[v[1]]=v[2] end
-    for _,suffix in ipairs{'','.out','.log','.err'} do os.remove(w[2]..suffix) end
-  end
-  for _,file in ipairs(files) do assert(out[file],'沒有算出雜湊：'..file) end
+  local full,out={},{}
+  for i,file in ipairs(files) do full[i]=c.root..'/'..file end
+  for i,digest in ipairs(hash.sha256_many(full)) do out[files[i]]=digest end
   return out
 end
 
@@ -454,6 +432,6 @@ local function stamp(dir,command,streaming,use)
   return 0
 end
 
-local COMMANDS={stamp=function() return stamp(assert(rest[1],'缺少目錄'),assert(rest[2],'缺少指令說明'),rest[3],rest[4]) end,hash=function() return hash_worker(rest[1],rest[2]) end,facts=facts,assets=assets,manifest=manifest,check=check,compare=function() return compare(assert(rest[1]),assert(rest[2])) end}
+local COMMANDS={stamp=function() return stamp(assert(rest[1],'缺少目錄'),assert(rest[2],'缺少指令說明'),rest[3],rest[4]) end,facts=facts,assets=assets,manifest=manifest,check=check,compare=function() return compare(assert(rest[1]),assert(rest[2])) end}
 local bad=assert(COMMANDS[command],'用法：omfre_export.lua facts|assets|manifest|check|compare|stamp')()
 if bad>0 then error(('omfre_export %s：%d 項失敗'):format(command,bad),0) end
