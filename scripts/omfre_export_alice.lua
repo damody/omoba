@@ -47,7 +47,9 @@ local PROJECT=[[{ "FileVersion": 3, "EngineAssociation": "", "Category": "", "De
 local function build()
   local host,shell=WORK..'/build',WORK..'/shell'
   c.write(host..'/GraphHost.uproject',PROJECT:format(''))
-  c.write(shell..'/GraphHost.uproject',PROJECT:format(', { "Name": "AnimationData", "Enabled": true }, { "Name": "ControlRig", "Enabled": true }, { "Name": "DreamShader", "Enabled": true }, { "Name": "SideFX_Labs", "Enabled": true }'))
+  -- 最後三個：M_DigitalTex、M_ChanceAltar 的預設貼圖，和 MaterialX 系列的材質節點類別（M_Mesh_Lightning 等 6 支）
+  -- 都在引擎外掛裡；沒開的話節點會無聲變成空的，材質編不過、退成預設材質。
+  c.write(shell..'/GraphHost.uproject',PROJECT:format(', { "Name": "AnimationData", "Enabled": true }, { "Name": "ControlRig", "Enabled": true }, { "Name": "DreamShader", "Enabled": true }, { "Name": "SideFX_Labs", "Enabled": true }, { "Name": "MeshModelingToolsetExp", "Enabled": true }, { "Name": "Landmass", "Enabled": true }, { "Name": "Interchange", "Enabled": true }'))
   -- 外掛裡刪掉的檔不留在建置複本。
   local source=host..'/Plugins/OmFreGraph/Source/OmFreGraph'
   if lfs.attributes(source) then for name in lfs.dir(source) do if name:find('%.') and #name>2 and not lfs.attributes(PLUGIN..'/Source/OmFreGraph/'..name) then os.remove(source..'/'..name) end end end
