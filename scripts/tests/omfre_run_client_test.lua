@@ -10,6 +10,15 @@ assert(default and exe:gsub('\\','/'):match('omfre/target/release/om%-client%.ex
 local extra=select(5,client.take_client_exe({'--offscreen','--client-arg','-om-x=1'},function() end))
 assert(table.concat(extra,' ')=='-om-offscreen -om-x=1')
 assert(not pcall(client.take_client_exe,{'--client-arg','x'},function() end))
+assert(not pcall(client.take_client_exe,{'--client-arg','-om-fps-cap=120'},function() end),'這樣給不會生效，要擋下')
+assert(table.concat(client.default_frame_cap({'--port','1'}),' ')=='--port 1 --frame-cap 120')
+assert(table.concat(client.default_frame_cap({'--frame-cap','60'}),' ')=='--frame-cap 60')
+-- 分離啟動要把上限傳給玩家那邊。
+do
+  local split=require('run_moba_split_local')
+  local options=split.options(client.default_frame_cap({}))
+  assert(tostring(options.frame_cap)=='120')
+end
 
 local out=table.concat(client.arguments({'D:/omoba/omfue/om.uproject','/Game/Map/Main','-game','-om-player=1','-d3d11',
   '-ResX=1280','-ResY=720','-abslog=D:/a b/ue-p1.log','-UserDir=D:/u','-ExecCmds=t.MaxFPS 60, r.SetRes 1280x720w',

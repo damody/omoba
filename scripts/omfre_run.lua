@@ -12,6 +12,7 @@ if arg[1]=='--help' then
   print('  --players 選預設陣容：1 為 moba_single_player.lua，2 為 moba_two_player.lua；和 --recipe 只能給一個。')
   print('  --client-exe 預設 omfre/target/release/om-client.exe；也可用環境變數 OMFRE_CLIENT_EXE、OMFRE_TARGET_DIR。')
   print('  --packaged-game 資料夾：用 omfre_release.lua 打出的發佈包當前端。')
+  print('  --frame-cap N 幀率上限，預設 120；開視窗時還要加 --client-arg -om-present=immediate 才會超過螢幕更新率。')
   print('  --offscreen 不開視窗；--client-arg -om-… 原樣傳給 om-client，可重複。')
   print('  --interactive-selection 先在 om-client 裡選英雄再開打；加 --selection-smoke-hero 英雄 會自動點選。')
   print('  --prepare-only 只產生設定與 launch-plan.json；--no-build 不建置，直接用現有的執行檔。')
@@ -20,6 +21,7 @@ if arg[1]=='--help' then
 end
 
 local args,exe,default_exe,target,extra=client.take_client_exe(arg)
+client.default_frame_cap(args)
 local recipes={['1']='scripts/lua_data/moba_single_player.lua',['2']='scripts/lua_data/moba_two_player.lua'}
 for i=1,#args do
   if args[i]=='--players' then

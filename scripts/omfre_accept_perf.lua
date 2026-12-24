@@ -4,7 +4,8 @@
 --
 --   tools\lua\lua.exe scripts\omfre_accept_perf.lua --run 執行目錄 [--fps 60]
 --
--- 跑局時要帶 --client-arg -om-present=immediate --client-arg -om-fps-cap=120，否則畫面停在 60 fps，一定不過。
+-- omfre_run、omfre_run_split 預設就是 120；其他入口要帶 --frame-cap 120，否則停在 60 fps，一定不過。開視窗時另外要
+-- --client-arg -om-present=immediate，不然最多到螢幕的更新率。
 -- --fps 60 用凍結的舊基準（moba-60hz-local-two-player-v1.json）重看改標準以前、以 60 fps 跑的局。
 -- 執行目錄是 omfre_run_split.lua 的輸出。只用前端的 4 項門檻判定通過與否；後端、client runtime 與封包大小
 -- 的門檻是照舊的「單線、兩位玩家」負載凍結的，omfre 沒有同樣的場次，只列出來參考。
@@ -74,7 +75,7 @@ if arg and arg[0] and arg[0]:match('omfre_accept_perf%.lua$') then
   print('（參考*：超過凍結基準的上限；不是同一種負載時屬正常，不列入判定）')
   for _,row in ipairs(rows) do
     if fps=='120' and row.metric=='game_frame_interval' and row.statistic=='mean' and (tonumber(row.actual) or 0)>=16000000 then
-      print(('p%d 平均只有約 60 fps：跑局時可能沒帶 -om-present=immediate 與 -om-fps-cap=120'):format(row.player))
+      print(('p%d 平均只有約 60 fps：跑局時可能沒帶 --frame-cap 120'):format(row.player))
     end
   end
   print('omfre 效能（'..fps..' fps 標準）：'..(passed and '通過' or '不通過'))

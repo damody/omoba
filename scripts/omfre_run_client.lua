@@ -61,6 +61,8 @@ function M.take_client_exe(args,getenv)
     elseif args[i]=='--client-arg' then
       i=i+1
       extra[#extra+1]=assert((args[i] or ''):match('^%-om%-.+'),'--client-arg 要給 -om- 開頭的參數')
+      -- om-client 重複的參數以先出現的為準，啟動腳本自己會先傳上限，這樣給不會生效。
+      assert(not extra[#extra]:match('^%-om%-fps%-cap='),'幀率上限請用 --frame-cap N')
     else rest[#rest+1]=args[i] end
     i=i+1
   end
@@ -69,6 +71,13 @@ function M.take_client_exe(args,getenv)
   local target=getenv('OMFRE_TARGET_DIR')
   target=target and target~='' and path.absolute(target,b.root) or path.join(b.root,'omfre','target')
   return rest,given and path.absolute(given,b.root) or path.join(target,'release','om-client.exe'),given==nil,target,extra
+end
+
+-- 沒指定 --frame-cap 時補上 120（驗收標準，使用者 2026-12-24 決定）；moba_role_launch 的預設 60 omfue 也在用，不改它。
+function M.default_frame_cap(args)
+  for _,value in ipairs(args) do if value=='--frame-cap' then return args end end
+  args[#args+1]='--frame-cap';args[#args+1]='120'
+  return args
 end
 
 -- 把 run_moba_split_local 的前端換成 om-client：玩家改由 omfre_run.lua 啟動；沒指定執行檔時，建置時一併從快照建 om-client。

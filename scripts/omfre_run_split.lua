@@ -11,11 +11,13 @@ if arg[1]=='--help' then
   print('用法：tools/lua/lua.exe scripts/omfre_run_split.lua [--client-exe 檔案] [--offscreen] [run_moba_split_local.lua 的參數]')
   print('  --client-exe 預設 omfre/target/release/om-client.exe；也可用環境變數 OMFRE_CLIENT_EXE、OMFRE_TARGET_DIR。沒指定時從 omfre 已提交的版本建置。')
   print('  --packaged-game 資料夾：用 omfre_release.lua 打出的發佈包當前端。')
+  print('  --frame-cap N 幀率上限，預設 120；開視窗時還要加 --client-arg -om-present=immediate 才會超過螢幕更新率。')
   print('  --offscreen 不開視窗；--client-arg -om-… 原樣傳給 om-client，可重複。')
   return
 end
 
 local args,exe,default_exe,target,extra=client.take_client_exe(arg)
+client.default_frame_cap(args)
 local options=split.options(args)
 options.packaged_game=exe -- 讓 split 不去建置 UE 前端
 
