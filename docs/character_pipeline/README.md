@@ -10,6 +10,7 @@
 | [weapon-in-mocap.md](weapon-in-mocap.md) | 武器方向納入動補：追蹤、抬 3D、寫進動畫、驗收紀錄 |
 | [weapon-groups.md](weapon-groups.md) | 97 位英雄的武器分組、各組缺口與推進順序 |
 | [showreel-workflow.md](showreel-workflow.md) | 作品集風動作工作流（2026-12-14 定案）：一位英雄從列槽、生成、動補到進遊戲的完整步驟與門檻 |
+| [motion-handoff/README.md](motion-handoff/README.md) | 動作製作方法交給新引擎 omfre（2026-12-24）：哪些步驟綁 Unreal、要補什麼、現行硬規則、剩下的英雄 |
 | [vfx-design-method.md](vfx-design-method.md) | 特效設計方法論：評分軸、推導、模板、材質、驗收（7.5、7.6） |
 | [vfx-generator-pipeline.md](vfx-generator-pipeline.md) | 特效生成管線與 `fx_pipeline.lua` 一條龍 |
 | [vfx-design/](vfx-design/) | 各英雄的特效設計文件（`<英雄>.md`） |

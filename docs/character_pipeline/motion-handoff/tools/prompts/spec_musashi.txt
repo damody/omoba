@@ -1,0 +1,13 @@
+atk AtkA AtkA2 35 75 101
+atk AtkB AtkB2 10 45 71
+atk AtkC AtkC2 15 47 73
+atk Crit1 Crit12 11 43 69
+atk Crit2 Crit22 25 60 86
+atk Crit3 Crit32 60 103 129
+hit 20 80
+death 30
+skill Cast 20 130 2
+skill Crescent 20 130 2
+skill Chain 20 130 2
+skill Twoheavens 20 130 2
+skill Soaring 20 150 3

@@ -1,0 +1,1 @@
+{"hero": "tokugawa_ieyasu", "hero_name": "德川家康", "schema": 1, "slots": [{"kind": "attack", "line": "對訓練假人連續普攻", "name": "普通攻擊", "stand_off": 206, "team": "enemy", "hold": 16}], "timing": {"caption_lead": 1.0, "hold": 4.5, "passive": 3}, "title": "德川家康連續攻擊實錄"}
