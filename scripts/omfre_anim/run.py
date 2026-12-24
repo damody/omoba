@@ -76,10 +76,10 @@ def main():
     unreal.VertexID = _VertexID
     al = algorithms()
     plan, result = al.plan, al.result
-    # 雙手握柄左拳有兩個等距位置時選哪邊：已交付的片照當時 Unreal 的選擇（data/two_hand_ties.json），新片取離前一格近的，不跳。
+    # 雙手握柄左拳有兩個等距位置時選哪邊：已交付的片照當時 Unreal 的選擇（data/two_hand_ties.json），新片每格都取離右拳近的。
     if 'two_hand_tie_sides' not in plan:
         with open(os.path.join(HERE, 'data', 'two_hand_ties.json'), encoding='utf-8') as f:
-            plan['two_hand_tie_sides'] = json.load(f).get(plan['clip'], 'near')
+            plan['two_hand_tie_sides'] = json.load(f).get(plan['clip'], 'inner')
     al.weapon_mesh = lambda spec: _MeshDesc(spec['fbx'])
     try:
         lib, hero = load_rig(plan['library_fbx']), load_rig(plan['hero_fbx'])

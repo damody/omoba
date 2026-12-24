@@ -1601,9 +1601,10 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
                 if abs(abs(roots[0] - t) - abs(roots[1] - t)) < 1e-6:
                     # An exact tie (the step above left t on tc, half way between the two): which side wins was the last bit of
                     # the sum, so it jumped from key to key. Plan two_hand_tie_sides: {key: side} takes a recorded choice,
-                    # 'near' the side nearest the key before; without it the old pick stands.
-                    if tie_sides == 'near':
-                        side = min((0, 1), key=lambda i: abs(roots[i] - params[-1])) if params else side
+                    # 'inner' (new clips) the side nearer the right fist on every key (following the key before let the fist
+                    # drift to the butt: 本多 Idle10 第 230 格); without it the old pick stands.
+                    if tie_sides == 'inner':
+                        side = min((0, 1), key=lambda i: abs(roots[i]))
                     elif tie_sides:
                         side = int(tie_sides.get(str(k), side))
                     ties[str(k)] = side

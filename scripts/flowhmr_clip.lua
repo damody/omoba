@@ -78,7 +78,7 @@ local REQUIRED={
 }
 
 local command=arg[1];local options={};local i=2
-local FLAGS={['--static-camera']=true,['--synthetic']=true,['--loop']=true,['--trim']=true,['--ground']=true,['--face-weapon']=true,['--no-weapon']=true,['--one-hand']=true,['--two-hand']=true,['--game-view']=true,['--no-prop-track']=true,['--no-weapon-aim']=true,['--motion-weapon']=true,['--drawn-weapon']=true,['--reuse-prop-track']=true}
+local FLAGS={['--static-camera']=true,['--synthetic']=true,['--loop']=true,['--trim']=true,['--ground']=true,['--face-weapon']=true,['--no-weapon']=true,['--one-hand']=true,['--two-hand']=true,['--game-view']=true,['--no-prop-track']=true,['--no-weapon-aim']=true,['--motion-weapon']=true,['--drawn-weapon']=true,['--reuse-prop-track']=true,['--as-unreal']=true}
 while i<=#arg do
   local key=arg[i];assert(key:match('^%-%-'),'unexpected argument '..key)
   if FLAGS[key] then options[key]=true;i=i+1 else options[key]=assert(arg[i+1],key..' needs a value');i=i+2 end
@@ -1080,7 +1080,9 @@ function steps.retarget(name)
     clip_fbx=omfre_engine()and baked or normalized(baked,p.join(trial_env('OM_TRIAL_BAKED')and p.join(BAKED_DIR,'rigs_clips')or p.join(rigs,'clips'),
       name..'.fbx'),'clip'),weapon=weapon_spec(hero,nil,name),
     -- A loop's last frame runs into its first: the two-handed fix smooths across that seam.
-    loop=report.loop and true or nil,
+    -- A bake without --loop writes loop: null, which reads as true here: every delivered clip was smoothed across its seam.
+    -- The omfre engine takes the bake's word; --as-unreal repeats the old way (scripts/omfre_anim/verify.py).
+    loop=report.loop and(not omfre_engine()or options['--as-unreal']or type(report.loop)=='table'and next(report.loop)~=nil or report.loop==true)and true or nil,
     -- The omfre engine writes the closing key itself (add-to-game's loop_close below).
     loop_close=omfre_engine()and(require('flowhmr_styles').LOOP_CLOSE or{})[name]and true or nil}
   -- The weapon kept above the floor over a span (styles.WEAPON_FLOOR, B 2026-11-29, 巡檢: 伊達 DeathKW lying with the
