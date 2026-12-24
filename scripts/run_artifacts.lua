@@ -411,4 +411,37 @@ function M.verify_content(roles,expected,log)
   return roles
 end
 
+-- The commit of the rustc that built BINARY: panic locations of the standard library carry its path,
+-- /rustc/<40 hex digits>/library/... nil when there is none.
+function M.compiler(file)
+  local input=io.open(file,'rb')
+  if not input then return nil end
+  local tail=''
+  while true do
+    local chunk=input:read(1024*1024)
+    if not chunk then input:close();return nil end
+    local text=tail..chunk
+    for hash in text:gmatch('[/\\]rustc[/\\](%x+)[/\\]') do
+      if #hash==40 then input:close();return hash end
+    end
+    tail=text:sub(-64)
+  end
+end
+
+-- Refuses a launch whose binaries come from different compilers. abi_stable needs one rustc for the host and the
+-- script DLLs, and a toolchain change alters neither the content hash nor any source file, so --no-build could still
+-- pair new script DLLs with an old bridge (W17, after 1.95.0 -> 1.100.1). A file without a trace is not judged.
+function M.verify_compiler(roles)
+  local first
+  for _,item in ipairs(roles) do
+    local hash=M.compiler(item.file)
+    first=first or hash and {hash=hash,item=item}
+    if hash and hash~=first.hash then
+      error(('launch binaries were built by different Rust compilers: %s=%s (%s), %s=%s (%s)\n'..
+        'Rebuild the older one with the toolchain of rust-toolchain.toml (drop --no-build).'):format(
+        first.item.role,first.hash:sub(1,9),first.item.file,item.role,hash:sub(1,9),item.file),0)
+    end
+  end
+end
+
 return M

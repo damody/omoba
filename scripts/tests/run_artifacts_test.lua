@@ -237,6 +237,17 @@ do
   os.remove(content_d)
 end
 
+-- Binaries of different compilers do not start together; one without a trace is not judged.
+do
+  local function by(name, digit, before)
+    return {role = name, file = put('compilers/' .. name, ('x'):rep(before or 0) .. '/rustc/' .. digit:rep(40) .. '/library/core', now)}
+  end
+  local plain = {role = 'plain', file = put('compilers/plain', 'no trace', now)}
+  check(artifacts.compiler(by('edge', 'a', 1024 * 1024 - 20).file) == ('a'):rep(40), 'the trace is found across a read boundary')
+  artifacts.verify_compiler({plain, by('server', 'a'), by('dll', 'a'), {role = 'missing', file = path.join(root, 'none')}})
+  rejects(function() artifacts.verify_compiler({by('server', 'a'), plain, by('bridge', 'b')}) end, 'different Rust compilers')
+end
+
 -- A release match keeps the release DLLs when a debug build is newer, as long as they match their sources.
 do
   local at = path.join(root, 'both')

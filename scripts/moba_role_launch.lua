@@ -765,6 +765,8 @@ function M.use_run_binaries(plan,deps)
   -- The renderer's bridge is checked at launch, against the snapshot it actually runs
   -- (M.verify_renderer_content); a prepared plan does not depend on the frontend build.
   artifacts.verify_content(checks,plan.content_hash,deps.log)
+  if plan.base_content then table.insert(checks,{role='script DLL',file=plan.base_content.dll}) end
+  require('run_artifacts').verify_compiler(checks)
   if plan.server then plan.server.exe=staged.files[roles[1].name] end
   for _,client in ipairs(plan.clients) do client.runtime.exe=staged.files[roles[#roles].name] end
   plan.run_binaries={dir=staged.dir,key=staged.key}
@@ -802,6 +804,10 @@ function M.verify_renderer_content(plan,deps)
     if bridge and not seen[bridge] and path.is_file(bridge) then seen[bridge]=true;checks[#checks+1]={role='renderer bridge',file=bridge} end
   end
   if #checks>0 then (deps.artifacts or require('run_artifacts')).verify_content(checks,plan.content_hash,deps.log) end
+  if #checks>0 and plan.base_content then
+    table.insert(checks,1,{role='script DLL',file=plan.base_content.dll})
+    require('run_artifacts').verify_compiler(checks)
+  end
 end
 
 -- Clients start only after the authority holds its port (E145). A second server on a port
