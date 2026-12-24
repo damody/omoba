@@ -4,6 +4,8 @@
 //!
 //! - A cast point and a channel end as a new order of the caster ends them
 //!   (`cast_windup::cancel_because`), so the views stop as they do then.
+//! - An item's cast point ends too, interruptible or not: the use is not spent. Its owner's own
+//!   ability cast goes on. Every shop item is in one module (`items`), so all of them end.
 //! - The steps a cast still has to run (`scheduled_effect`, `delayed_effect` rows of the module's
 //!   abilities) are dropped, on whichever unit holds them.
 //! - Mana and cooldowns stay as they are. So do statuses, projectiles, summons and movement under
@@ -16,19 +18,21 @@ use std::collections::BTreeSet;
 
 use specs::{Entity, World};
 
+use super::game_processor::item_script_id;
 use super::{ability_channel, cast_windup, delayed_effect, scheduled_effect, unit_var, BuffStore};
 
 pub(crate) const REASON: &str = "hot_swap";
 
-/// Ends the casts of `abilities`; returns how many cast points and channels, and how many steps.
-pub(crate) fn end_casts(world: &World, abilities: &[String]) -> (usize, usize) {
-    let ours = |id: &str| abilities.iter().any(|ability| ability == id);
-    let mut casters: BTreeSet<Entity> = ability_channel::casters_of(world, ours);
+/// Ends the casts of the abilities and item scripts `ours` accepts; returns how many cast points
+/// and channels, and how many steps.
+pub(crate) fn end_casts(world: &World, ours: impl Fn(&str) -> bool) -> (usize, usize) {
+    let mut casters: BTreeSet<Entity> = ability_channel::casters_of(world, &ours);
     if let Some(windups) = world.try_fetch::<cast_windup::AbilityWindups>() {
         casters.extend(windups.0.iter().filter(|(_, cast)| ours(&cast.skill_id)).map(|(caster, _)| *caster));
     }
     for caster in &casters { cast_windup::cancel_because(world, *caster, REASON); }
-    let Some(mut buffs) = world.try_fetch_mut::<BuffStore>() else { return (casters.len(), 0) };
+    let casts = casters.len() + cast_windup::cancel_items(world, |item| item_script_id(item).is_some_and(&ours), REASON);
+    let Some(mut buffs) = world.try_fetch_mut::<BuffStore>() else { return (casts, 0) };
     let holders: BTreeSet<Entity> = buffs.entities_with_key(scheduled_effect::KEY).chain(buffs.entities_with_key(delayed_effect::KEY)).collect();
     let mut steps = 0;
     for holder in holders {
@@ -39,7 +43,7 @@ pub(crate) fn end_casts(world: &World, abilities: &[String]) -> (usize, usize) {
         steps += ended.len();
         for id in &ended { buffs.remove(holder, id); }
     }
-    (casters.len(), steps)
+    (casts, steps)
 }
 
 /// Whether a scheduled row is the periodic clock of something its holder still has, as
@@ -112,11 +116,32 @@ mod tests {
         let (ours, other) = (hero(&mut world), hero(&mut world));
         windup(&world, ours, OURS);
         windup(&world, other, OTHER);
-        assert_eq!(end_casts(&world, &[OURS.into()]), (1, 0));
+        assert_eq!(end_casts(&world, |id| id == OURS), (1, 0));
         let windups = world.read_resource::<cast_windup::AbilityWindups>();
         assert!(!windups.0.contains_key(&ours) && windups.0.contains_key(&other));
         // The state the views read: 2 = ended without its effect, 1 = still going.
         assert_eq!((windups.1[&ours].state, windups.1[&other].state), (2, 1));
+    }
+
+    #[test]
+    fn an_item_cast_point_ends_with_its_module_and_leaves_its_owners_ability() {
+        // An item with a cast point the catalog runs by script.
+        let item = omoba_template_ids::MOBA_ITEM_CATALOG.iter()
+            .find(|item| item.cast.is_some() && item_script_id(item.id).is_some()).expect("a scripted item with a cast point");
+        let script = item_script_id(item.id).unwrap();
+        let mut world = world();
+        let owner = hero(&mut world);
+        world.insert(cast_windup::ItemWindups::default());
+        let wait = |interruptible| cast_windup::ItemWindup { owner_pid: 1, slot: 0, item_id: item.id.into(), target: SkillTarget::None,
+            origin: Vec2::ZERO, remaining: Fixed64::ONE, interruptible, last_tick: 0, anchored: false };
+        windup(&world, owner, OTHER);
+        for interruptible in [true, false] {
+            world.write_resource::<cast_windup::ItemWindups>().0.insert(owner, wait(interruptible));
+            assert_eq!(end_casts(&world, |id| id == OURS), (0, 0), "a hero's module leaves items alone");
+            assert_eq!(end_casts(&world, |id| id == script), (1, 0));
+            assert!(world.read_resource::<cast_windup::ItemWindups>().0.is_empty());
+        }
+        assert!(world.read_resource::<cast_windup::AbilityWindups>().0.contains_key(&owner));
     }
 
     #[test]
@@ -141,7 +166,7 @@ mod tests {
             (caster, step(&world, caster, OURS, 7, vec![])),
             (caster, step(&world, caster, OTHER, 8, vec![num(2), unit()])),
         ];
-        assert_eq!(end_casts(&world, &[OURS.into()]), (0, 5));
+        assert_eq!(end_casts(&world, |id| id == OURS), (0, 5));
         let buffs = world.read_resource::<BuffStore>();
         for (holder, id) in &ends { assert!(!buffs.has(*holder, id), "{id} ends"); }
         assert!(!buffs.has(caster, &delayed.buff_id()));

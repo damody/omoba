@@ -201,6 +201,20 @@ pub(crate) fn cancel_because(world:&World,entity:Entity,reason:&'static str) {
     }
 }
 
+/// Ends the item cast points whose item `wanted` accepts, interruptible or not; returns how many.
+pub(crate) fn cancel_items(world:&World,wanted:impl Fn(&str)->bool,reason:&'static str)->usize {
+    let Some(mut items)=world.try_fetch_mut::<ItemWindups>() else {return 0;};
+    let mut ended=Vec::new();
+    items.0.retain(|owner,cast| {
+        let ends=wanted(&cast.item_id);
+        if ends {ended.push((*owner,item_trace_id(&cast.item_id),reason));}
+        !ends
+    });
+    let count=ended.len();
+    super::cast_trace::interrupted(world,ended);
+    count
+}
+
 impl AbilityWindups {
     pub fn start(&mut self,caster:Entity,cast:Windup) {
         let instance=self.1.get(&caster).map_or(1,|view|view.instance.saturating_add(1));

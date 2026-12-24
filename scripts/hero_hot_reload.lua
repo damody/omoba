@@ -1,7 +1,7 @@
--- Dev hot reload of one hero DLL (M3' ②, docs/plans/2026-10-28-history-nobu-full-port/
+-- Dev hot reload of one hero DLL, or of the shop items' DLL (M3' ②, docs/plans/2026-10-28-history-nobu-full-port/
 -- m3-rust-codegen-design.md §4):
 --
---   tools\lua\lua.exe scripts\hero_hot_reload.lua --hero <hero id> --run <run dir>
+--   tools\lua\lua.exe scripts\hero_hot_reload.lua --hero <hero id> | --items --run <run dir>
 --       [--watch] [--no-build] [--timeout SECONDS] [--target-dir DIR]
 --
 --   1. cargo build -p <package> --profile dev-hot (only that DLL and what it depends on; the
@@ -21,6 +21,11 @@
 -- --watch keeps running: every save of the hero's Lua or Rust (M.watched_dirs) does the steps
 -- above again, until the match ends. A build error or a refusal is printed and watching goes on.
 --
+-- --items: every shop item is in one DLL (docs/character_pipeline/items), so all of them are
+-- replaced together and every item cast in progress ends. What an item did when it was equipped
+-- is not done again (M.ITEMS_NOTE), and what the shop catalog holds (price, cooldown, cost,
+-- target, plain stats) is compiled into the host: it does not change.
+--
 -- Only values and code may change: the catalog identity (hero and ability ids) must stay the
 -- host's, and the hero must register the same abilities. Matches started without
 -- OMB_SCRIPT_HOT_DIR (every formal match) never hot reload.
@@ -36,6 +41,7 @@ M.PROFILE='dev-hot'
 M.HOT_DIR='scripts-hot'
 -- Milliseconds between two looks at the watched files.
 M.WATCH_MS=500
+M.ITEMS_NOTE='注意：已裝備的道具不會重跑裝備效果，要看新的裝備效果請賣掉重買或重開一局。'
 
 function M.options(args)
   local options={build=true,timeout=60}
@@ -44,6 +50,7 @@ function M.options(args)
     local key=args[i]
     if key=='--watch' then options.watch=true
     elseif key=='--no-build' then options.build=false
+    elseif key=='--items' then options.items=true
     elseif key=='--hero' or key=='--run' or key=='--timeout' or key=='--target-dir' then
       i=i+1;options[key:sub(3):gsub('%-','_')]=assert(args[i],key..' requires a value')
     elseif key=='--help' or key=='-h' then options.help=true
@@ -51,11 +58,20 @@ function M.options(args)
     i=i+1
   end
   if options.help then return options end
-  assert(options.hero,'--hero is required')
+  assert((options.hero~=nil)~=(options.items==true),'one of --hero and --items is required')
   assert(options.run,'--run is required (the run directory of the match to reload)')
   options.timeout=assert(tonumber(options.timeout),'--timeout must be a number')
   assert(options.build or not options.watch,'--watch rebuilds on every save; it cannot be used with --no-build')
   return options
+end
+
+-- The script_dlls.lua row to reload: the items' DLL, or the hero_dlls.lua row of a hero.
+function M.target(options)
+  if not options.items then return M.row(options.hero) end
+  for _,module in ipairs(require('script_dlls').modules()) do
+    if module.module=='items' then return module end
+  end
+  error('the script DLL set has no items DLL',0)
 end
 
 -- The hero_dlls.lua row of HERO.
@@ -87,7 +103,7 @@ function M.run(options,deps)
   deps=deps or {}
   local run_process=deps.run or function(exe,args,opts) return process.run(exe,args,opts) end
   local log=deps.log or print
-  local module=M.row(options.hero)
+  local module=M.target(options)
   local run_dir=path.absolute(options.run,b.root)
   assert(path.is_file(path.join(run_dir,'artifacts','scripts','scripts-manifest.json')),
     'not a run directory with staged script DLLs: '..run_dir)
@@ -132,6 +148,7 @@ function M.run(options,deps)
       if result.ok then
         log(('[hero-hot-reload] %s generation %d active from tick %s (build %.1fs, copy %.1fs, apply %.1fs, total %.1fs)'):format(
           module.module,generation,tostring(result.tick),(timings.build or 0)/1000,timings.copy/1000,timings.apply/1000,timings.total/1000))
+        if options.items then log('[hero-hot-reload] '..M.ITEMS_NOTE) end
       else
         error('the authority refused the hot reload: '..tostring(result.error),0)
       end
@@ -142,8 +159,10 @@ function M.run(options,deps)
   error(('no answer from the authority within %ds; is it running with OMB_SCRIPT_HOT_DIR=%s?'):format(options.timeout,hot_dir),0)
 end
 
--- The hero's own sources: its v3 document (with the hand-written Rust beside it) and its crate.
+-- The hero's own sources: its v3 document (with the hand-written Rust beside it) and its crate;
+-- for the items, every item document and their crate.
 function M.watched_dirs(module,root)
+  if not module.hero then return {path.join(root,'docs','character_pipeline','items'),path.join(root,'scripts','items','src')} end
   return {path.join(root,'docs','character_pipeline','packages',module.hero),path.join(root,'scripts','heroes',module.hero,'src')}
 end
 
@@ -185,12 +204,12 @@ end
 function M.watch(options,deps)
   deps=deps or {}
   local log,sleep=deps.log or print,deps.sleep_ms or time.sleep_ms
-  local module=M.row(options.hero)
+  local module=M.target(options)
   local dirs=deps.dirs or M.watched_dirs(module,b.root)
   local ended=path.join(path.absolute(options.run,b.root),'lifecycle.json')
   local swapped=0
-  local current=assert(M.snapshot(dirs),'cannot read the sources of '..options.hero)
-  assert(next(current),'no sources to watch for '..options.hero)
+  local current=assert(M.snapshot(dirs),'cannot read the sources of '..module.module)
+  assert(next(current),'no sources to watch for '..module.module)
   log('[hero-hot-reload] watching '..table.concat(dirs,' and '))
   while not path.is_file(ended) do
     sleep(M.WATCH_MS)
@@ -220,7 +239,7 @@ end
 if not pcall(debug.getlocal,4,1) then
   local options=M.options(arg)
   if options.help then
-    print('usage: tools\\lua\\lua.exe scripts\\hero_hot_reload.lua --hero <hero id> --run <run dir> [--watch] [--no-build] [--timeout SECONDS] [--target-dir DIR]')
+    print('usage: tools\\lua\\lua.exe scripts\\hero_hot_reload.lua --hero <hero id> | --items --run <run dir> [--watch] [--no-build] [--timeout SECONDS] [--target-dir DIR]')
     return
   end
   local ok,error_message=pcall(options.watch and M.watch or M.run,options)

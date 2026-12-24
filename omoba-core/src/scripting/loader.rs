@@ -355,7 +355,10 @@ pub fn apply_hot_swap(
         return Err(format!("{} is module `{module}`, expected `{}`", path.display(), swap.module));
     }
     let registered = registry.replace_module(manifest)?;
-    let (casts, steps) = crate::runtime::native::module_swap::end_casts(world, &registered.abilities);
+    let (casts, steps) = crate::runtime::native::module_swap::end_casts(world, |id| {
+        // Through the registry: an item script also answers to its v3 id.
+        registry.get_ability(id).is_some_and(|(def, _)| registered.abilities.contains(&def.id))
+    });
     crate::runtime::populate_ability_registry(world, registry);
     record_module_swap(ScriptModule { module, file: path.to_path_buf(), sha256 });
     log::info!(

@@ -23,7 +23,7 @@ assert(reload.next_generation(hot,'hero_a02')==1)
 local options=reload.options({'--hero','inahime','--run',run,'--no-build','--target-dir',target,'--timeout','5'})
 local logs={}
 local function answer(ok,module,hero)
-  module,hero=module or 'hero_a02',hero or 'inahime'
+  if not module then module,hero='hero_a02','inahime' end
   return function()
     for name in require('lfs').dir(hot) do
       local stem,generation=name:match('^(request%-'..module..'%-(%d+))%.json$')
@@ -56,6 +56,16 @@ for _,name in ipairs{'hero_a02.1.dll','hero_a02.2.dll','hero_b29.1.dll'} do
   assert(path.is_file(path.join(hot,name)),'swapped DLLs stay for a replay: '..name)
 end
 
+-- --items: the shop items' DLL, with the reminder that equipped items keep what they did.
+path.write(path.join(target,reload.PROFILE,'items.dll'),'items dll',true,true)
+assert(not pcall(reload.options,{'--run',run}) and not pcall(reload.options,{'--hero','inahime','--items','--run',run}))
+local said={}
+local items=reload.run(reload.options({'--items','--run',run,'--no-build','--target-dir',target,'--timeout','5'}),
+  {sleep_ms=answer(true,'items',nil),log=function(line) said[#said+1]=line end})
+assert(items.ok and items.module=='items' and said[#said]:find(reload.ITEMS_NOTE,1,true))
+for _,line in ipairs(logs) do assert(not line:find(reload.ITEMS_NOTE,1,true),'a hero needs no such note') end
+for _,dir in ipairs(reload.watched_dirs(reload.target({items=true}),b.root)) do assert(path.is_directory(dir),dir) end
+
 -- --watch: one swap per save, a failed build does not stop it, the end of the match does.
 assert(not pcall(reload.options,{'--hero','inahime','--run',run,'--watch','--no-build'}))
 local sources=path.join(root,'sources')
@@ -83,4 +93,4 @@ local swaps=reload.watch(watched,{dirs={sources},log=function(line) logs[#logs+1
   end})
 assert(builds==3 and swaps==2,'three saves, one of them broken')
 assert(table.concat(logs,'\n'):find('broken',1,true),'a failed build is printed')
-print('hero_hot_reload: 5 groups passed (fake build output and authority answer)')
+print('hero_hot_reload: 6 groups passed (fake build output and authority answer)')
