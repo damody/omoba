@@ -7,6 +7,9 @@
 規格：{"hero", "prefix": "Fh_XxxYyy_R39", "work": 輸出資料夾, "takes": {短名: 原片 mp4}, "clips": {成片短名: {
   "from": 原片短名, "kind": "idle"|"run"|"strike"|"skill"|"hit"|"death", 另依種類：
   strike：src [起, 命中, 迄]（原片格號）；skill：src [起, 迄]、step；hit／death：first、last（動補格號）}}}
+選填：hold："one"（內定，單手刀）、"both"（雙手刀）、"pole"（雙手長柄）、"gun"（雙手火槍，命中改看開槍格）；
+      visuals：還沒進正式武器表的英雄，自己的一份 moba_tripo_hero_visuals.lua（烘焙與武器軌改放在 work 裡，不寫共用資料夾）；
+      tip：武器尖端的追蹤色；attachment：現在空手的英雄要拿的武器（om_content::Attachment），`bind` 會寫進覆寫檔。
 """
 import contextlib
 import json
@@ -27,6 +30,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 PY = os.path.join(ROOT, 'target', 'flowhmr', 'venv', 'Scripts', 'python.exe')
 LUA = os.path.join(ROOT, 'tools', 'lua', 'lua.exe')
 HIT = 14  # 成片的出手格（0.467 秒）
+FIRE = 12  # 火槍的開槍格（0.4 秒）：前搖結束就出子彈，後座接在後面
 COLORS = {'shaft': 'green', 'tip': [140, 175, 120, 255, 60, 255]}
 shared = threading.Lock()
 
@@ -69,14 +73,21 @@ class Hero:
     def __init__(self, spec):
         self.s = load(spec)
         self.hero, self.pre, self.work = self.s['hero'], self.s['prefix'], os.path.join(ROOT, self.s['work'])
-        for d in ('log', 'retargeted', 'diag', 'check', 'pool'):
+        self.once, self.tables = threading.Lock(), {}
+        self.hold = self.s.get('hold', 'one')
+        self.hit = FIRE if self.hold == 'gun' else HIT
+        self.baked, self.trial = os.path.join(ROOT, 'target/flowhmr/baked'), {}
+        if self.s.get('visuals'):
+            self.baked = os.path.join(self.work, 'baked')
+            self.trial = {'OM_TRIAL_VISUALS': os.path.join(ROOT, self.s['visuals']), 'OM_TRIAL_BAKED': self.baked, 'OM_TRIAL_PROP': os.path.join(self.work, 'prop')}
+        for d in ('log', 'retargeted', 'diag', 'check', 'pool', 'baked', 'prop'):
             os.makedirs(os.path.join(self.work, d), exist_ok=True)
 
     def run(self, tag, *args, env=None, cwd=ROOT):
         log = os.path.join(self.work, 'log', tag + '.log')
         with open(log, 'w', encoding='utf-8') as f:
             r = subprocess.run([str(a) for a in args], cwd=cwd, stdout=f, stderr=subprocess.STDOUT,
-                               env={**os.environ, 'PYTHONIOENCODING': 'utf-8', 'OPENBLAS_NUM_THREADS': '1', 'OMP_NUM_THREADS': '4', 'MKL_NUM_THREADS': '4', 'OM_SOLE_REST': self.pre + 'Idle4', **(env or {})})
+                               env={**os.environ, 'PYTHONIOENCODING': 'utf-8', 'OPENBLAS_NUM_THREADS': '1', 'OMP_NUM_THREADS': '4', 'MKL_NUM_THREADS': '4', 'OM_SOLE_REST': self.pre + 'Idle4', **({} if tag.endswith('_infer') else self.trial), **(env or {})})
         text = open(log, encoding='utf-8', errors='replace').read()
         return r.returncode, text
 
@@ -96,7 +107,8 @@ class Hero:
         with shared, file_lock(os.path.join(ROOT, 'target', 'w15', 'prop_colors.lock')):
             text = open(p, encoding='utf-8', newline='').read()
             have = json.loads(text)
-            add = ''.join(f',\n "{n}": {json.dumps(COLORS)}' for n in names if n not in have)
+            colors = {**COLORS, **({'tip': self.s['tip']} if 'tip' in self.s else {})}
+            add = ''.join(f',\n "{n}": {json.dumps(colors)}' for n in names if n not in have)
             if add:
                 at = text.rstrip().rindex('}')
                 text = text[:at].rstrip() + add + '\n}' + ('\n' if text.endswith('\n') else '')
@@ -117,11 +129,7 @@ class Hero:
             self.colors([name] + [self.pre + c for c, v in self.s['clips'].items() if v['from'] == short])
 
         def joints(short):
-            name = names[short]
-            if not os.path.isfile(os.path.join(ROOT, 'target/flowhmr/sam2d', name + '.json')):
-                v = cv2.VideoCapture(os.path.join(ROOT, 'target/flowhmr/videos', name + '.mp4'))
-                n = int(round(v.get(7) / v.get(5) * 30)) + 1
-                self.must(short + '_sam2d', PY, '-X', 'utf8', '-I', 'scripts/flowhmr_sam2d.py', '--name', name, '--frames', ','.join(map(str, range(n))))
+            self.joints(short, self.wanted(short))
             print(short, '動補與 2D 關節完成', flush=True)
 
         done = [s for s in names if os.path.isfile(os.path.join(ROOT, 'target/flowhmr/motions', names[s] + '.npz'))]
@@ -135,6 +143,51 @@ class Hero:
                 jobs += [ex.submit(joints, s) for s in part]
             for j in jobs:
                 j.result()
+
+    def wanted(self, short):
+        """成片會用到這支原片的哪些格（前後各多留 4 格，微調切點時不用重算）。"""
+        out = set()
+        for clip, c in self.s['clips'].items():
+            if c['from'] != short:
+                continue
+            table = self.table(clip)
+            if len(table) > 200:  # 整支都剪進來的，只算烘焙的那一段；循環片的長度由工具自己找，多留一段
+                at = lambda k, d: int(c['bake'][c['bake'].index(k) + 1]) if k in c['bake'] else d
+                table = range(at('--first', 0), at('--last', at('--first', 0) + 150) + 1)
+            out |= {f + d for f in table for d in range(-4, 5)}
+        return sorted(f for f in out if 0 <= f <= 300)
+
+    def joints(self, short, frames):
+        """原片這些格的 2D 關節；算過的留著，只補缺的。"""
+        name = self.pre + short
+        path = os.path.join(ROOT, 'target/flowhmr/sam2d', name + '.json')
+        have = load(path)['frames'] if os.path.isfile(path) else {}
+        frames = [f for f in frames if str(f) not in have]
+        if frames:
+            self.must(short + '_sam2d', PY, '-X', 'utf8', '-I', 'scripts/flowhmr_sam2d.py', '--name', name, '--frames', ','.join(map(str, frames)))
+
+    def table(self, short):
+        """成片每一格取原片（動補 30 fps）的哪一格。"""
+        with self.once:  # 幾支片同時做時會互相問到同一張表
+            if short not in self.tables:
+                self.tables[short] = self.cut(short)
+            return self.tables[short]
+
+    def cut(self, short):
+        c = self.s['clips'][short]
+        if 'table' in c:
+            return c['table']
+        if c['kind'] == 'strike' and self.hold == 'gun':
+            # 起手到開槍平均分到 FIRE 格，之後 1 倍速留住後座。
+            a, b, z = (x * 1.25 for x in c['src'])
+            table = [round(a + (b - a) * i / FIRE) for i in range(FIRE + 1)]
+            return table + list(range(table[-1] + 1, min(round(z), table[-1] + 21) + 1))
+        if c['kind'] == 'strike':
+            t = self.must(short + '_tab', PY, '-X', 'utf8', '-I', 'scripts/flowhmr_tab.py', '--src-frame', *c['src'], '--clip', self.pre + c['from'])
+            return [int(x) for x in t.strip().splitlines()[-1].split(',')]
+        if 'src' in c:  # 原片格的一段或幾段，中間靜止的剪掉
+            return [k for a, b in c['src'] for k in range(round(a * 1.25), round(b * 1.25), c.get('step', 2 if c['kind'] == 'skill' else 1))]
+        return list(range(0, 301))
 
     # ---- 剪格：影片、動作、相機、2D 關節、手標用同一張格表
     def compose(self, short, base, table):
@@ -188,11 +241,11 @@ class Hero:
     def bake(self, short, args):
         name = self.pre + short
         self.clip('bake', '--name', name, *args, tag=short + '_bake')
-        self.clip('retarget', '--name', name, '--hero', self.hero, '--one-hand', '--engine', 'omfre', '--retarget-dir', os.path.join(self.work, 'retargeted'),
+        self.clip('retarget', '--name', name, '--hero', self.hero, *(['--one-hand'] if self.hold == 'one' else []), '--engine', 'omfre', '--retarget-dir', os.path.join(self.work, 'retargeted'),
                   tag=short + '_retarget')
 
     def diag(self, short, *extra):
-        self.must(short + '_diag', PY, '-X', 'utf8', '-I', 'scripts/omfre_anim/diag.py', '--rt', os.path.join(self.work, 'retargeted'), '--out',
+        self.must(short + '_diag', PY, '-X', 'utf8', '-I', 'scripts/omfre_anim/diag.py', '--rt', os.path.join(self.work, 'retargeted'), '--baked', self.baked, '--out',
                   os.path.join(self.work, 'diag'), *extra, f'{self.pre}{short}-{self.hero}')
         return load(os.path.join(self.work, 'diag', f'{self.pre}{short}-{self.hero}', 'render.json'))
 
@@ -203,7 +256,8 @@ class Hero:
         name = self.pre + short
         with shared:
             m.contact_slot = lambda *_: ('attack', seconds)
-            armed, baked = self.diag(short, '--no-images')['diag_armed'], load(os.path.join(ROOT, 'target/flowhmr/baked', name + '.json'))
+            m.weapon_of = lambda *_: ('hand_r', self.hold in ('pole', 'gun'))  # 長柄與火槍看武器本身的指向
+            armed, baked = self.diag(short, '--no-images')['diag_armed'], load(os.path.join(self.baked, name + '.json'))
             got = m.contact_facing(ROOT, name, self.hero, armed, baked)
         key = armed[str(round(seconds * 30))]
         way = np.subtract(key['max_x'], key['min_x'])
@@ -213,36 +267,33 @@ class Hero:
     def one(self, short):
         c = self.s['clips'][short]
         # 起手姿勢＝待機循環的第一格；待機片其他時間的刀可能放得很低，接起來會跳。
-        rest = os.path.join(ROOT, 'target/flowhmr/baked', self.pre + 'Idle4.json')
+        rest = os.path.join(self.baked, self.pre + 'Idle4.json')
         rest = 0 if short == 'Idle4' else load(rest)['loop']['start']
         idle = os.path.join(ROOT, 'target/flowhmr/motions', self.pre + 'Idle4.npz').replace('\\', '/') + f'@{rest}'
         start = ['--start-pose', idle]
         note, kind = '', c['kind']
+        table = self.table(short)
+        if kind in ('strike', 'skill', 'death'):
+            self.joints(c['from'], [f for f in self.wanted(c['from']) if f in set(table)])
         if kind == 'idle' or kind == 'run':
-            self.compose(short, c['from'], list(range(0, 301)))
+            self.compose(short, c['from'], table)
             self.bake(short, c['bake'] + (start if c.get('start') else []))
         elif kind in ('hit', 'death'):
             if c['from'] != short:
-                self.compose(short, c['from'], list(range(0, 301)))
+                self.compose(short, c['from'], table)
             self.bake(short, c['bake'] + start)
         else:
             if kind == 'strike':
-                t = self.must(short + '_tab', PY, '-X', 'utf8', '-I', 'scripts/flowhmr_tab.py', '--src-frame', *c['src'], '--clip', self.pre + c['from'])
-                table = [int(x) for x in t.strip().splitlines()[-1].split(',')]
-                hit, back, blend = HIT, 5, 8
-            else:
-                # src 是原片格的一段或幾段（中間靜止的剪掉），hit 是出招那一格。
-                table = [k for a, b in c['src'] for k in range(round(a * 1.25), round(b * 1.25), c.get('step', 2))]
+                hit, back, blend = self.hit, 5, 6 if self.hold == 'gun' else 8
+            else:  # hit 是出招那一格（原片格號）
                 hit = min(range(len(table)), key=lambda i: abs(table[i] - c['hit'] * 1.25))
                 back, blend = 2, 4
-            if 'table' in c:
-                table = c['table']
             self.compose(short, c['from'], table)
             last = len(table) - 1
             base = ['--first', 0, '--last', last, '--face-frame', hit, '--root-motion', 'inplace', *start, '--start-blend-frames', c.get('blend', blend),
                     '--face-ramp-start', 0, '--face-ramp-from', 0, '--face-ramp-end-back', back, *c.get('bake', [])]
             self.clip('bake', '--name', self.pre + short, *base, tag=short + '_bake0')
-            own = load(os.path.join(ROOT, 'target/flowhmr/baked', self.pre + short + '.json'))['facing_deg']
+            own = load(os.path.join(self.baked, self.pre + short + '.json'))['facing_deg']
             phi = c.get('phi', 0.0)
             for _ in range(4):
                 turn = round((88 + phi - own + 180) % 360 - 180, 1)
@@ -253,7 +304,7 @@ class Hero:
                 if kind != 'strike' or yaw is None:  # 技能不一定用握刀手出招，照原片的方向就好
                     break
                 # 拳頭留在命中朝向的規則內（±16°，留 2° 餘裕），其餘盡量讓刀指向正前方。拳頭離肩膀水平不到 20 公分時方向沒有意義，規則本來就不判。
-                more = -way if face.get('reach_cm', 99) < 20 else min(max(-way, -14 - yaw), 14 - yaw)
+                more = -way if self.hold in ('pole', 'gun') or (face.get('reach_cm') or 99) < 20 else min(max(-way, -14 - yaw), 14 - yaw)
                 if abs(more) < 2:
                     break
                 phi += more
@@ -303,7 +354,7 @@ class Hero:
                 d = ImageDraw.Draw(pil)
                 d.text((6, 4), c.get('label', n), font=font, fill=(255, 0, 0))
                 for i, k in enumerate(keys):
-                    d.text((i * 300 + 230, 4), f'{k}' + ('★' if k == HIT else ''), font=font, fill=(255, 0, 0))
+                    d.text((i * 300 + 230, 4), f'{k}' + ('★' if k == self.hit else ''), font=font, fill=(255, 0, 0))
                 rows.append(np.array(pil))
             if rows:
                 out = os.path.join(self.work, tag + '.jpg')
@@ -323,7 +374,7 @@ class Hero:
             c = self.s['clips'][n]
             row = {'hero': self.hero, 'slot': c['slot'], 'file': f'anim/{self.hero}/{self.pre}{n}.fbx', 'loop': c['kind'] in ('idle', 'run')}
             if c['kind'] == 'strike':
-                row.update(impact_seconds=0.267, contact_seconds=0.467, end_seconds=0.8)
+                row.update(impact_seconds=0.4, contact_seconds=0.6, end_seconds=c.get('end', 0.95)) if self.hold == 'gun' else row.update(impact_seconds=0.267, contact_seconds=0.467, end_seconds=0.8)
             elif c['slot'] == 'cast':
                 row['end_seconds'] = 0.8
             rows.append(row)
@@ -346,7 +397,7 @@ class Hero:
             if only and n not in only:
                 continue
             name = self.pre + n
-            baked = load(os.path.join(ROOT, 'target/flowhmr/baked', name + '.json'))
+            baked = load(os.path.join(self.baked, name + '.json'))
             table = (baked.get('speed') or {}).get('source_frames')
             cap, src = cv2.VideoCapture(os.path.join(ROOT, 'third_party/flowhmr/output', name, name + '_30fps.mp4')), []
             while (got := cap.read())[0]:
@@ -371,7 +422,7 @@ class Hero:
                     page[60:600, 720 + 480 * i:1200 + 480 * i] = cv2.imread(os.path.join(shots[view], rel, f'{k:04}.png'))[:, -480:]
                 img = Image.fromarray(page[:, :, ::-1])
                 d, r = ImageDraw.Draw(img), checks.get(k)
-                hit = '　←命中格' if strike and k == HIT else ''
+                hit = '　←命中格' if strike and k == self.hit else ''
                 angle = f'　武器角度差 {r["diff_deg"]:.0f}°' if r and r.get('diff_deg') is not None else ''
                 d.text((12, 6), f'{n}（{c["slot"]}）第 {k} 格{hit}{angle}', font=font, fill=(255, 220, 120) if hit else (235, 235, 235))
                 for x, t in ((12, '原片（Grok，武器長度不判）'), (732, 'omfre 側面'), (1212, 'omfre 遊戲視角')):
@@ -422,7 +473,8 @@ class Hero:
         import shutil
         export = os.path.join(ROOT, 'omfre/target/w15/export')
         target, manifest = target or os.path.join(ROOT, 'omfre/crates/om-content/data/animation-overrides.json'), os.path.join(export, 'manifest.json')
-        body = next(u['body']['animations'] for u in load(tables)['units'] if u['kind'] == 'Hero' and u['id'] == self.hero)
+        body = next(u['body'] for u in load(tables)['units'] if u['kind'] == 'Hero' and u['id'] == self.hero)
+        body, worn = body['animations'], body['attachments']
         mine, slots = load(os.path.join(self.work, 'game/manifest.json')), load(os.path.join(self.work, 'game/bindings.json'))[self.hero]
         book = load(target) if os.path.exists(target) else {'schema': 'omfre.animation-overrides.v1', 'clips': {}, 'overrides': []}
         old = {row['slot']: row for row in book['overrides'] if row['hero'] == self.hero}
@@ -446,6 +498,10 @@ class Hero:
             if slot in old and old[slot]['animation'] == animation:
                 row['date'] = old[slot]['date']
             rows.append(row)
+        if self.s.get('attachment'):  # 現在空手的英雄：這套動作要拿的武器
+            held = next((x['mesh'] for x in worn if x['id'] == 'weapon'), None)
+            book['weapons'] = [w for w in book.get('weapons', []) if w['hero'] != self.hero] + [
+                {'hero': self.hero, 'by': 'W15', 'date': str(datetime.date.today()), 'replaces': held, 'attachment': self.s['attachment']}]
         used = {row['animation']['asset'] for row in rows}
         book['clips'], book['overrides'] = {k: v for k, v in sorted(book['clips'].items()) if k in used}, rows
         whole['entries'].sort(key=lambda e: e['id'])

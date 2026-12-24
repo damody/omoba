@@ -1172,7 +1172,10 @@ function steps.retarget(name)
   -- The left hand kept on one stretch of the shaft in front of the right one, {nearest,farthest} (styles.LEFT_RANGE; B 2026-12-16, 雜賀火槍); off for any clip not listed.
   if plan.weapon and(styles_.LEFT_RANGE or{})[name]then plan.two_hand_left_range=styles_.LEFT_RANGE[name]end
   -- The weapon's tip kept above the ground, cm (styles.TWO_HAND_TIP_FLOOR; B 2026-12-16, 本多長槍); off for any clip not listed.
-  if plan.weapon and(styles_.TWO_HAND_TIP_FLOOR or{})[name]then plan.two_hand_tip_floor=styles_.TWO_HAND_TIP_FLOOR[name]end
+  if plan.weapon and(styles_.TWO_HAND_TIP_FLOOR or{})[name]then
+    plan.two_hand_tip_floor=styles_.TWO_HAND_TIP_FLOOR[name]
+    if omfre_engine()and not options['--as-unreal']then plan.two_hand_tip_drawn=drawn_spec(hero,nil,name)or nil end
+  end
   -- The edge-reach turn's smoothing, by clip (styles.EDGE_REACH_SMOOTH {width, passes}; flowhmr_ue_retarget.py, default {5,1}).
   if plan.weapon and(styles_.EDGE_REACH_SMOOTH or{})[name]then plan.two_hand_edge_reach_smooth=styles_.EDGE_REACH_SMOOTH[name]end
   -- A half-turn tie in the edge-reach turn unwrapped the negative way, by clip (styles.EDGE_REACH_UNWRAP_NEG).
@@ -1262,7 +1265,7 @@ function steps.retarget(name)
     -- taken (B 2026-12-16, 本多／佐佐木 Idle4); a clip whose idle is neither sped nor resampled reads its key as before.
     local sped=type(idle_report.speed)=='table'and idle_report.speed.source_frames or nil
     assert((sped or idle_report.speed==nil or idle_report.speed==j.null)and(idle_report.retime==nil or idle_report.retime==j.null),name..': START_AIM_BLEND: '..idle..' is retimed, its keys are not capture frames')
-    local idle_rt=j.read(p.join(WORK,'retargeted',idle..'-'..hero..'.json'))
+    local idle_rt=j.read(p.join(options['--retarget-dir']or p.join(WORK,'retargeted'),idle..'-'..hero..'.json'))
     local lines=assert(idle_rt.two_hand_lines_final or idle_rt.two_hand_lines,name..': START_AIM_BLEND: '..idle..' has no two-handed line')
     local key=math.tointeger(tonumber(at))-idle_report.first
     if sped then

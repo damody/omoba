@@ -1276,6 +1276,10 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
     # The line's rise alone changes, its heading stays; off for any clip not listed.
     if plan.get('two_hand_tip_floor') and fallback and lines:
         floor_cm, x_tip = float(plan['two_hand_tip_floor']), weapon_mesh(spec).get_bounding_box().max.x
+        # omfre (W15 2026-12-24): the tip the game draws, where its weapon is longer than the motion's (前田慶次's spear is twice as long).
+        drawn = plan.get('two_hand_tip_drawn')
+        if drawn:
+            x_tip = x_right + (weapon_mesh(drawn).get_bounding_box().max.x - x_right) * drawn['scale'] / scale
         lines, raised = list(lines), {}
         for k, row in enumerate(frames):
             if aim_weights[k] <= 1e-3:
