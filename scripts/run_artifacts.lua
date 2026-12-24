@@ -238,7 +238,10 @@ function M.stage_base_content(root,run_dir,deps,preferred,from)
     for index,item in ipairs(sources) do
       files[index]={from=d.path.absolute(item.file),to=d.path.absolute(d.path.join(scripts_dir,item.module.file))}
     end
-    local copied=d.copy_hashed({files=files,marker=M.MARKER}).files
+    -- Equal content is one file on disk (target/script-store), linked into every run that uses it: a run used to
+    -- cost 350 MB. So never write into a staged DLL. The store drops what no run links to after 12 hours.
+    local store=d.path.absolute(d.path.join(root,'target','script-store'))
+    local copied=d.copy_hashed({files=files,marker=M.MARKER,store=store}).files
     local unchanged=true
     for _,item in ipairs(sources) do
       local after=stat(d,item.file)
