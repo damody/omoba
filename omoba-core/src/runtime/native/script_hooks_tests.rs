@@ -697,7 +697,7 @@ fn a_replica_follows_the_authoritys_order_filter_refusals() {
     // Told of the refusal: the cast is refused and the guard runs once on its holder.
     let (calls, heard) = (Arc::new(Mutex::new(Vec::new())), Arc::new(Mutex::new(Vec::new())));
     let (mut world, mut driver, hero, enemy, id) = order_filter_world(calls.clone(), heard.clone(), false, Extra::Plain, true);
-    world.insert(OrderFilterInjections { refused: vec![(hero, id.clone())], holders: vec![(enemy, Some(hero), id)] });
+    world.insert(OrderFilterInjections { refused: vec![(hero, id.clone())], holders: vec![(enemy, Some(hero), id)], ..Default::default() });
     cast_at(&mut world, &mut driver, enemy);
     for _ in 0..30 { driver.step(&mut world, []).unwrap(); }
     assert_eq!(*heard.lock().unwrap(), vec![(enemy.id(), hero.id())]);

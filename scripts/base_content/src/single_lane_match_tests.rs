@@ -14213,6 +14213,108 @@ pub(crate) mod live_soak_replica_parity {
         }
     }
 
+    /// An enemy's script may stop a hero's cast (片倉's 居合斬 orders its target to stop); the hero's
+    /// team sees no order, so the authority tells it the windup ended (order_filter `Verdict::Ended`).
+    /// Without that the replica released the cast and started its cooldown. The stop lands at
+    /// every point of the windup, its last tick and the tick it begins among them.
+    #[test]
+    fn a_windup_an_enemy_script_stops_ends_on_the_replica_too() {
+        let (mut stopped,mut released)=(0,0);
+        for offset in 0..32 {
+            let cooling=std::cell::Cell::new(false);
+            let mismatches=soak_match(SingleLaneConfig {wave_interval:Fixed64::from_i32(10000),mana_enabled:true,
+                heroes:["katakura_kagetsuna".into(),"asai_nagamasa".into()],..three_lane_config()},130,1,
+                &|authority|{
+                    let y=isolated_skill_origin_y();
+                    for (hero,x) in hero_pair(authority).into_iter().zip([0,300]) {
+                        place_hero(authority,hero,x,y);set_hold(authority,hero);disarm_attack(authority,hero);
+                        {let mut p=authority.write_storage::<CProperty>();let p=p.get_mut(hero).unwrap();p.mhp=Fixed64::from_i32(9000);p.hp=p.mhp;}
+                        let mut heroes=authority.write_storage::<Hero>();let h=heroes.get_mut(hero).unwrap();h.level=9;
+                        let first=h.abilities[0].clone();h.ability_levels.insert(first,3);
+                    }
+                },
+                &mut |authority,tick|{
+                    let [p1,p2]=hero_pair(authority);
+                    if tick==55 {for hero in [p1,p2] {authority.write_storage::<Hero>().get_mut(hero).unwrap().mana_pool=
+                        Some(omoba_core::runtime::ability_runtime::ManaPool::full(Fixed64::from_i32(2000)).unwrap());}}
+                    if authority.read_storage::<Hero>().get(p2).unwrap().is_on_cooldown("b08_fang_slash") {cooling.set(true);}
+                    let mut inputs=vec![];
+                    if tick==60 {inputs.push((1,cast(0,Some(p2))));}
+                    if tick==58+offset {let at=authority.read_storage::<Pos>().get(p1).unwrap().0;inputs.push((2,cast_at(0,at)));}
+                    inputs
+                });
+            assert!(mismatches.is_empty(),"offset {offset}: {:#?}",mismatches.first());
+            if cooling.get() {released+=1;} else {stopped+=1;}
+        }
+        assert!(stopped>3 && released>3,"both sides of the stop: {stopped} stopped, {released} released");
+    }
+
+    /// 半藏's shadows are copies of him: his life, attack and look. Their -1000% physical damage used to
+    /// void the whole copy, and the enemy saw one-life archers beside the real one.
+    #[test]
+    fn hanzos_shadows_copy_him_on_every_side() {
+        use omoba_core::runtime::native::illusion;
+        let seen=std::cell::Cell::new(0);
+        let mismatches=soak_match(SingleLaneConfig {wave_interval:Fixed64::from_i32(10000),mana_enabled:true,
+            heroes:["hattori_hanzo".into(),"omatsu".into()],..three_lane_config()},150,1,
+            &|authority|{
+                let y=isolated_skill_origin_y();
+                for (hero,x) in hero_pair(authority).into_iter().zip([0,500]) {
+                    place_hero(authority,hero,x,y);set_hold(authority,hero);disarm_attack(authority,hero);
+                    let mut heroes=authority.write_storage::<Hero>();let h=heroes.get_mut(hero).unwrap();h.level=9;
+                    if h.abilities.iter().any(|id|id=="a13_shadow_illusion") {h.ability_levels.insert("a13_shadow_illusion".into(),4);}
+                }
+            },
+            &mut |authority,tick|{
+                let [p1,_]=hero_pair(authority);
+                if tick==55 {authority.write_storage::<Hero>().get_mut(p1).unwrap().mana_pool=
+                    Some(omoba_core::runtime::ability_runtime::ManaPool::full(Fixed64::from_i32(2000)).unwrap());}
+                if tick==100 {
+                    let (tags,props,buffs)=(authority.read_storage::<ScriptUnitTag>(),authority.read_storage::<CProperty>(),authority.read_resource::<BuffStore>());
+                    let life=props.get(p1).unwrap().mhp;
+                    for (e,_,p) in (&authority.entities(),&tags,&props).join().filter(|(_,tag,_)|tag.unit_id==illusion::TEMPLATE) {
+                        assert_eq!((illusion::look(&buffs,e),p.mhp),(Some("hattori_hanzo"),life));seen.set(seen.get()+1);
+                    }
+                }
+                if tick!=60 {return vec![];}
+                let slot=authority.read_storage::<Hero>().get(p1).unwrap().abilities.iter().position(|id|id=="a13_shadow_illusion").unwrap();
+                vec![(1,cast(slot as u32,None))]
+            });
+        assert!(mismatches.is_empty(),"{:#?}",mismatches.first());
+        assert_eq!(seen.get(),4,"rank 4 makes four shadows");
+    }
+
+    /// 茶茶's 重創 puts a random ready ability of its target on cooldown: her team takes the authority's
+    /// pick, it does not add its own.
+    #[test]
+    fn a_random_cooldown_on_the_target_follows_the_authority() {
+        let picks=std::cell::RefCell::new(std::collections::BTreeSet::new());
+        for offset in 0..12 {
+            let mismatches=soak_match(SingleLaneConfig {wave_interval:Fixed64::from_i32(10000),mana_enabled:true,
+                heroes:["chacha".into(),"asai_nagamasa".into()],..three_lane_config()},110,1,
+                &|authority|{
+                    let y=isolated_skill_origin_y();
+                    for (hero,x) in hero_pair(authority).into_iter().zip([0,150]) {
+                        place_hero(authority,hero,x,y);set_hold(authority,hero);disarm_attack(authority,hero);
+                        {let mut p=authority.write_storage::<CProperty>();let p=p.get_mut(hero).unwrap();p.mhp=Fixed64::from_i32(9000);p.hp=p.mhp;}
+                        let mut heroes=authority.write_storage::<Hero>();let h=heroes.get_mut(hero).unwrap();h.level=9;
+                        for id in h.abilities.clone().into_iter().take(3) {h.ability_levels.insert(id,2);}
+                    }
+                },
+                &mut |authority,tick|{
+                    let [p1,p2]=hero_pair(authority);
+                    if tick==40 {authority.write_storage::<Hero>().get_mut(p1).unwrap().mana_pool=
+                        Some(omoba_core::runtime::ability_runtime::ManaPool::full(Fixed64::from_i32(2000)).unwrap());}
+                    picks.borrow_mut().extend(authority.read_storage::<Hero>().get(p2).unwrap().ability_cooldowns.keys().cloned());
+                    if tick!=50+offset {return vec![];}
+                    let slot=authority.read_storage::<Hero>().get(p1).unwrap().abilities.iter().position(|id|id=="c25_grievous_wound").unwrap();
+                    vec![(1,cast(slot as u32,Some(p2)))]
+                });
+            assert!(mismatches.is_empty(),"offset {offset}: {:#?}",mismatches.first());
+        }
+        assert!(picks.borrow().len()>1,"more than one ability was picked: {picks:?}");
+    }
+
     /// W10：魔力不足時使用有存量的道具。後端拒絕；副本不能自己扣掉一次存量。
     #[test]
     fn a_charged_item_refused_for_mana_spends_no_charge_on_the_replica() {

@@ -232,7 +232,7 @@ pub enum ObservableFact {
     },
     /// The order filters of `holder`'s statuses heard `caster`'s order to use `ability`
     /// (`item:<id>` for an item) on it this step, and whether they refused it.
-    OrderFiltered { caster: u64, holder: u64, ability: String, refused: bool },
+    OrderFiltered { caster: u64, holder: u64, ability: String, verdict: crate::runtime::native::order_filter::Verdict },
     Tower {
         source: u64,
         action_id: u64,

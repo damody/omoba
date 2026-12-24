@@ -4087,6 +4087,8 @@ impl ScriptedCooldowns {
 pub(crate) fn emit_failed_cast_cooldowns(world: &mut World) {
     if world.try_fetch::<crate::runtime::filtered_specs::DisclosedAuthorityCombatTargets>().is_some() { return; }
     let tick = world.try_fetch::<Tick>().map(|tick| tick.0).unwrap_or(0);
+    let ended = world.try_fetch::<super::cast_windup::AbilityWindups>().map(|windups| windups.ended(tick)).unwrap_or_default();
+    super::order_filter::publish_ended(world, &ended);
     let rows: Vec<(Entity, String)> = match world.try_fetch_mut::<super::cast_windup::AbilityWindups>() {
         Some(mut windups) => std::mem::take(&mut windups.2).into_iter()
             .filter(|(at, ..)| *at == tick).map(|(_, caster, ability)| (caster, ability)).collect(),

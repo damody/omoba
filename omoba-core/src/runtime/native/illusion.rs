@@ -42,7 +42,9 @@ pub const BAKED: [&str; 2] = [super::attributes::KEY, super::item::ITEM_PASSIVES
 pub struct Scale(pub [Fixed64; 3]);
 
 impl Scale {
-    fn row(self) -> Value { json!(self.0.map(|x| x.raw())) }
+    /// The payload form, each fraction at least -1: 半藏's shadows deal -1000% (原作 a value far past
+    /// "none"), which settles as no damage and must not void the whole copy.
+    fn row(self) -> Value { json!(self.0.map(|x| x.raw().max(-1024))) }
     fn of(value: Option<&Value>) -> Option<Scale> {
         let raw = value?.as_array().filter(|row| row.len() == 3)?;
         let mut out = [Fixed64::ZERO; 3];
@@ -128,7 +130,10 @@ pub fn apply(world: &mut World, illusion: Entity, payload: &Value) -> Option<Ent
 
 /// [`apply`] with the status catalog `registry` (tags, status ids, per-source keys).
 pub(crate) fn apply_with(registry: &super::dispel::Registry, world: &mut World, illusion: Entity, payload: &Value) -> Option<Entity> {
-    let (id, generation, copy) = parse(payload)?;
+    let Some((id, generation, copy)) = parse(payload) else {
+        log::warn!("illusion {illusion:?}: malformed copy payload, it keeps the template's body: {payload}");
+        return None;
+    };
     let of = { let entity = world.entities().entity(id);
         (entity.gen().id() as u32 == generation && world.entities().is_alive(entity)).then_some(entity)? };
     let hp = copy.hp;
@@ -444,6 +449,9 @@ mod tests {
         let mut taken = packet(hero, illusion);
         scale_damage(&world, &mut taken);
         assert_eq!((taken.physical, taken.magical, taken.pure), (s(300), s(100), s(50)));
+        // 半藏's shadows: -1000% is no damage, and the copy still settles.
+        let deep = Copy { outgoing: scale(-1000, -100, 0), ..Copy::default() };
+        assert_eq!(parse(&payload(1, 1, &deep)).expect("the copy settles").2.outgoing, scale(-100, -100, 0));
         let mut plain = packet(hero, hero);
         scale_damage(&world, &mut plain);
         assert_eq!((plain.physical, plain.magical, plain.pure), (s(100), s(100), s(100)));

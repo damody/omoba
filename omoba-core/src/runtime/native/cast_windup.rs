@@ -129,9 +129,12 @@ pub(crate) fn synchronize_preparation(world:&World) {
             }
         }
     }
-    let mut ended=Vec::new();
+    let mut ended=Vec::new();let tick=world.read_resource::<Tick>().0;
     for (entity,reason) in invalid {
-        if let Some(cast)=windups.0.remove(&entity) {ended.push((entity,cast.skill_id,reason));}
+        if let Some(cast)=windups.0.remove(&entity) {
+            windups.failed(tick,entity);
+            ended.push((entity,cast.skill_id,reason));
+        }
         windups.result(entity,false);
     }
     super::cast_trace::interrupted(world,ended);
@@ -233,6 +236,17 @@ impl AbilityWindups {
     pub fn failed_ability(&mut self,tick:u64,caster:Entity,ability:String) {
         self.2.retain(|(at,..)|*at==tick);
         if !self.2.iter().any(|(_,c,a)|*c==caster&&*a==ability) {self.2.push((tick,caster,ability));}
+    }
+    /// A team replica: the windups the authority ended this tick (order_filter `Verdict::Ended`).
+    pub fn end(&mut self,ended:&[(Entity,String)]) {
+        for (caster,ability) in ended {
+            if self.0.get(caster).is_some_and(|cast|cast.skill_id==*ability) {self.0.remove(caster);self.result(*caster,false);}
+        }
+    }
+    /// The windups that ended on `tick` without their release, unless the same cast began again since.
+    pub fn ended(&self,tick:u64)->Vec<(Entity,String)> {
+        self.2.iter().filter(|(at,caster,ability)|*at==tick && self.0.get(caster).is_none_or(|cast|cast.skill_id!=*ability))
+            .map(|(_,caster,ability)|(*caster,ability.clone())).collect()
     }
     pub fn result(&mut self,caster:Entity,success:bool) {
         if let Some(view)=self.1.get_mut(&caster) {view.state=if success {3}else{2};view.remaining=Fixed64::ZERO;}

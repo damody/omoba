@@ -226,9 +226,9 @@ pub struct ParallelWorldAdapter<'a> {
     /// A due scheduled step: statuses that expired in this tick still count as held.
     held_through_expiry: bool,
     /// The invocation runs an accepted input (a cast or item use and its phase start): a team
-    /// replica predicts its cooldown changes. Any other (passive triggers, schedules, delays) takes
-    /// them from the authority's CommittedCooldown only.
-    input_driven: bool,
+    /// replica predicts the cooldown changes of this unit, its user. Any other (passive triggers,
+    /// schedules, delays) and any other unit's takes them from the authority's CommittedCooldown only.
+    input_driven: Option<Entity>,
     /// An order filter (status event ORDER_FILTER): `Some(refused)` while one runs (ext CANCEL_ORDER).
     order_filter: Option<bool>,
     cast_succeeded: bool,
@@ -686,7 +686,7 @@ impl<'a> ParallelWorldAdapter<'a> {
             outcomes: Vec::new(),
             overlay_pos: HashMap::new(),
             held_through_expiry: false,
-            input_driven: false,
+            input_driven: None,
             order_filter: None,
             cast_succeeded: false,
             refund_cooldown: false,
@@ -726,16 +726,18 @@ impl<'a> ParallelWorldAdapter<'a> {
         // A team replica does not predict a cooldown change no accepted input caused: it may lack
         // the authority's state that decided it (a rebased replica relearns its passives without
         // their statuses or schedule phase, 小島貞興舊版 法術護盾). The settled remaining arrives as
-        // CommittedCooldown in the same frame.
-        if this.cache.filtered && !this.input_driven {
-            outcomes.retain(|outcome| !matches!(outcome, Outcome::AddBuff { buff_id, payload, .. }
-                if super::super::hero_command::cooldown_ability(buff_id, payload).is_some()));
+        // CommittedCooldown in the same frame. Nor another unit's cooldown (茶茶's 重創 puts a random
+        // ready ability of its target on cooldown): the replica may pick another one.
+        if this.cache.filtered {
+            let user = this.input_driven;
+            outcomes.retain(|outcome| !matches!(outcome, Outcome::AddBuff { target, buff_id, payload, .. }
+                if user != Some(*target) && super::super::hero_command::cooldown_ability(buff_id, payload).is_some()));
         }
         outcomes
     }
 
     /// See `input_driven`.
-    pub(crate) fn mark_input_driven(&mut self) { self.input_driven = true; }
+    pub(crate) fn mark_input_driven(&mut self, user: Entity) { self.input_driven = Some(user); }
     /// This invocation is an order filter; [`Self::order_refused`] tells whether it refused.
     pub(crate) fn mark_order_filter(&mut self) { self.order_filter = Some(false); }
     pub(crate) fn order_refused(&self) -> bool { self.order_filter == Some(true) }

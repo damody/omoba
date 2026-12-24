@@ -166,6 +166,10 @@ fn dispatch_scripts(
     };
 
     let mut windups=world.remove::<super::super::cast_windup::AbilityWindups>().unwrap_or_default();
+    // A team replica drops the windups the authority ended this tick: one under way before it could
+    // release, one begun this tick below (order_filter.rs).
+    let ended=world.try_fetch::<super::super::order_filter::OrderFilterInjections>().map(|rows|rows.ended.clone()).unwrap_or_default();
+    windups.end(&ended);
     let releases=windups.advance(world,dt);
     let mut item_windups=world.remove::<super::super::cast_windup::ItemWindups>().unwrap_or_default();
     let item_releases=item_windups.advance(world,dt);
@@ -451,7 +455,7 @@ fn dispatch_scripts(
                 invocation_entity,
                 event_ordinal as u64,
             );
-            if matches!(&ev, ScriptEvent::SkillCast { .. } | ScriptEvent::ItemCast { .. }) { adapter.mark_input_driven(); }
+            if matches!(&ev, ScriptEvent::SkillCast { .. } | ScriptEvent::ItemCast { .. }) { adapter.mark_input_driven(invocation_entity); }
             let visual_checkpoint = visual_events.len();
             adapter.begin_mana_transaction(&cast_heroes);
             if is_cast && enforce_learned_ranks { adapter.capture_formal_cast_areas(); }
@@ -655,6 +659,7 @@ fn dispatch_scripts(
         let tick = world.try_fetch::<crate::runtime::Tick>().map_or(0, |tick| tick.0);
         for (caster, ability, _) in &refused_releases { windups.failed_ability(tick, *caster, ability.clone()); }
     }
+    windups.end(&ended);
     // The tick's failed casts (.2) are read after this batch: they keep the resource too.
     if !windups.0.is_empty() || !windups.1.is_empty() || !windups.2.is_empty() {world.insert(windups);}
     if !item_windups.0.is_empty() {world.insert(item_windups);}
@@ -1014,7 +1019,7 @@ fn run_phase_start(cache: &ParallelAdapterCache<'_>, registry: &ScriptRegistry, 
         SkillTarget::None => Target::None,
     };
     let mut adapter = ParallelWorldAdapter::new_with_random_ordinal(cache, caster, ordinal);
-    adapter.mark_input_driven();
+    adapter.mark_input_driven(caster);
     let mut world_dyn = world_dyn_of(&mut adapter);
     let result = catch_unwind(AssertUnwindSafe(|| script.on_phase_start(handle, target, level, &mut world_dyn)));
     drop(world_dyn);
