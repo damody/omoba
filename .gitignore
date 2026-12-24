@@ -9,6 +9,7 @@ omfx_tmp/
 omoba-core/target/
 omoba-sim/target/
 omoba-client-runtime/target/
+omoba-match-agent/target/
 omoba-netem-proxy/target/
 tools/lua-host/target/
 eui/target/
