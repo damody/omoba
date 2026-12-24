@@ -31,3 +31,7 @@ windows-sys = { version = "0.61", features = [
   "Win32_System_IO",
   "Win32_System_Ioctl",
 ] }
+
+# The tools run this build; hashing hundreds of megabytes unoptimized took seconds per match.
+[profile.dev]
+opt-level = 2

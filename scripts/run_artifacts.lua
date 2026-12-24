@@ -25,6 +25,7 @@ local function deps_of(deps)
     lfs=deps.lfs or require('lfs'),
     sha256=deps.sha256 or b.lib('hash').sha256,
     json=deps.json or b.lib('json'),
+    copy_hashed=deps.copy_hashed or function(params) return require('tools.lua.lib.host').call('copy_hashed',params) end,
     getenv=deps.getenv or os.getenv,
     caller=deps.caller or function() return require('tools.lua.lib.host').call('caller_owned',{}) end,
     owned_alive=deps.owned_alive or b.lib('process').owned_alive,
@@ -97,6 +98,11 @@ M.MAP_SOURCES={['moba_maps.lua']=true,['nobu_map.lua']=true}
 function M.is_map_source(file) return M.MAP_SOURCES[file:gsub('\\','/'):match('scripts/lua_data/templates/([^/]+)$') or '']==true end
 function M.dep_info_sources(text)
   local body=text:match('^.-: (.-)\r?\n') or text:match('^.-: (.*)$') or ''
+  if not body:find('\\ ',1,true) then
+    local plain={}
+    for file in body:gmatch('[^ ]+') do plain[#plain+1]=file:gsub('^\\\\%?\\','') end
+    return plain
+  end
   local sources,current={},{}
   local i=1
   while i<=#body do
@@ -170,6 +176,14 @@ end
 -- anyone built debug (W17).
 function M.chosen_base_content(root,preferred,modules,deps)
   local d=deps_of(deps)
+  -- The DLLs of a set share almost all of their sources: ask for each file once.
+  local lfs,known=d.lfs,{}
+  d.lfs=setmetatable({attributes=function(file,key)
+    if known[file]==nil then known[file]=lfs.attributes(file) or false end
+    local a=known[file]
+    if key then return a and a[key] or nil end
+    return a or nil
+  end},{__index=lfs})
   local file=preferred and M.rust_binary(root,'scripts',preferred,'base_content.dll',d)
   local a=file and stat(d,file)
   if a then
@@ -180,6 +194,7 @@ function M.chosen_base_content(root,preferred,modules,deps)
     end
     if current then return {file=file,profile=preferred,size=a.size,modification=a.modification,checked=true} end
   end
+  d.lfs=lfs
   return M.built_base_content(root,d,preferred)
 end
 
@@ -217,7 +232,13 @@ function M.stage_base_content(root,run_dir,deps,preferred,from)
       if not from and not built.checked then M.verify_current_build(module.module,file,d) end
       sources[index]={module=module,file=file,size=a.size,modification=a.modification}
     end
-    for _,item in ipairs(sources) do copy(item.file,d.path.join(scripts_dir,item.module.file)) end
+    -- One call for the whole set (lua-host copy_hashed): a helper process per digest made this 15 seconds of the
+    -- wait between hero selection and the match.
+    local files={}
+    for index,item in ipairs(sources) do
+      files[index]={from=d.path.absolute(item.file),to=d.path.absolute(d.path.join(scripts_dir,item.module.file))}
+    end
+    local copied=d.copy_hashed({files=files,marker=M.MARKER}).files
     local unchanged=true
     for _,item in ipairs(sources) do
       local after=stat(d,item.file)
@@ -225,10 +246,10 @@ function M.stage_base_content(root,run_dir,deps,preferred,from)
     end
     if unchanged then
       local rows={}
-      for _,item in ipairs(sources) do
-        local copied=d.path.join(scripts_dir,item.module.file)
+      for index,item in ipairs(sources) do
         rows[#rows+1]={module=item.module.module,file=item.module.file,hero=item.module.hero,source=item.file,
-          size=item.size,sha256=d.sha256(copied):lower(),content_hash=M.content_hash(copied)}
+          size=item.size,sha256=copied[index].sha256,
+          content_hash=copied[index].marker~=d.json.null and copied[index].marker or nil}
         -- Every script DLL carries its content marker in its manifest (ability_kit::module); one
         -- without it is not a script DLL build of this source (the host would refuse it).
         if not rows[#rows].content_hash and not (deps and deps.modules) then
