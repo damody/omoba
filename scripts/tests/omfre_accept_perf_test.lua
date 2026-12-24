@@ -40,6 +40,20 @@ for i,item in ipairs(new) do
   assert(item.limit*(item.component=='unreal' and 2 or 1)==old[i].limit,item.metric)
 end
 
+-- 整局的 99% 與超標格數：同一局取最後一行累計，歸零後另算一段再相加。
+local function hist(samples,max,counts)
+  return ('[2026.12.24-05.26.15:770][1]x OM_PERF_HIST {"metric":"game_frame_interval","bucket_ns":250000,"samples":%d,"max":%d,"counts":"%s"}\n'):format(samples,max,counts)
+end
+local function window(time,max) return ('[2026.12.24-%s:770][1]x OM_PERF {"metric":"game_frame_interval","max":%d}\n'):format(time,max) end
+local text=hist(50,8300000,'33:50')..hist(197,17100000,'33:195,66:1,68:1')..window('05.26.17',17100000)..window('05.26.18',9000000)
+  ..'x OM_PERF_HIST {"metric":"presentation_work","samples":1}\n'..hist(3,30000000,'33:2,120:1')
+local stats=perf.frame_stats(text,'game_frame_interval',16666667)
+assert(stats.samples==200 and stats.max==30000000 and stats.p99==16750000)
+assert(stats.over==2 and stats.over_at_most==3,'16.5 到 16.75 毫秒那一桶分不出來')
+assert(#stats.windows==1 and stats.windows[1].time=='05.26.17')
+assert(#perf.reported('120')==2 and #perf.reported('60')==0)
+assert(perf.frame_stats('x','game_frame_interval',1)==nil)
+
 local ue={'D:/x/scripts/run_moba_role_ue.lua','--recipe','r'}
 local out=m6.redirect(ue)
 assert(out[1]:match('omfre_run%.lua$') and out[2]=='--recipe' and out[4]=='--offscreen' and #ue==3)

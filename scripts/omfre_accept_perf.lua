@@ -7,6 +7,7 @@
 -- omfre_run、omfre_run_split 預設就是 120；其他入口要帶 --frame-cap 120，否則停在 60 fps，一定不過。開視窗時另外要
 -- --client-arg -om-present=immediate，不然最多到螢幕的更新率。
 -- --fps 60 用凍結的舊基準（moba-60hz-local-two-player-v1.json）重看改標準以前、以 60 fps 跑的局。
+-- 另外列出整局的 99% 與超標格數（量測），目前不影響判定。
 -- 執行目錄是 omfre_run_split.lua 的輸出。只用前端的 4 項門檻判定通過與否；後端、client runtime 與封包大小
 -- 的門檻是照舊的「單線、兩位玩家」負載凍結的，omfre 沒有同樣的場次，只列出來參考。
 -- 結束碼：0 通過，1 有前端項目不通過或資料讀不出來。報告寫在執行目錄的 omfre-perf-p<編號>.json。
@@ -22,6 +23,52 @@ function M.server_log(text)
   return (text:gsub('[^\n]*\n?',function(line)
     if line:find('OM_PERF {',1,true) and not line:find('"metric":"tick_compute"',1,true) then return '' end
   end))
+end
+
+-- 使用者 2026-12-24 要改看 99% 並限制最慢的一格。判定規則確認前只列出來，不影響通過與否。
+-- 項目在基準 json 的 reported；兩格的時間是 120 fps 的 16.67 毫秒。
+function M.reported(fps) return b.lib('json').decode(path.read(M.BASELINES[fps])).reported or {} end
+
+-- 從前端 log 的累計分布（OM_PERF_HIST）算整局的 99% 與超標格數，不排除任何一格。
+-- 分桶寬 0.25 毫秒：p99 是桶的上緣；跨過 BUDGET 的那一桶分不出來，所以 over 是下限、over_at_most 是上限。
+-- windows 是最長那格超標的 60 格視窗，時間取自 log（UTC）。讀不到分布回傳 nil。
+function M.frame_stats(text,metric,budget)
+  local json=b.lib('json')
+  local segments,windows,last={},{},nil
+  local function field(line) return line:find('"metric":"'..metric..'"',1,true) and json.decode(line:match('{.*}')) end
+  for line in text:gmatch('[^\r\n]+') do
+    if line:find('OM_PERF_HIST {',1,true) then
+      local item=field(line)
+      if item then
+        -- 樣本變少表示換局歸零：前一段已經印完。
+        if not last or item.samples<last.samples then segments[#segments+1]=item else segments[#segments]=item end
+        last=item
+      end
+    elseif line:find('OM_PERF {',1,true) then
+      local item=field(line)
+      if item and item.max>budget then windows[#windows+1]={time=line:match('%-(%d%d%.%d%d%.%d%d)') or '?',max=item.max} end
+    end
+  end
+  if #segments==0 then return nil end
+  local counts,samples,max,width={},0,0,segments[1].bucket_ns
+  for _,item in ipairs(segments) do
+    max=math.max(max,item.max)
+    for bucket,count in item.counts:gmatch('(%d+):(%d+)') do
+      bucket,count=math.tointeger(bucket),math.tointeger(count)
+      counts[bucket]=(counts[bucket] or 0)+count;samples=samples+count
+    end
+  end
+  local order={}
+  for bucket in pairs(counts) do order[#order+1]=bucket end
+  table.sort(order)
+  local rank,seen,p99,over,at_most=math.ceil(samples*0.99),0,nil,0,0
+  for _,bucket in ipairs(order) do
+    seen=seen+counts[bucket]
+    if not p99 and seen>=rank then p99=math.min((bucket+1)*width,max) end
+    if bucket*width>=budget then over=over+counts[bucket] end
+    if (bucket+1)*width>budget then at_most=at_most+counts[bucket] end
+  end
+  return {metric=metric,budget=budget,samples=samples,p99=p99,max=max,over=over,over_at_most=at_most,windows=windows}
 end
 
 -- 回傳 是否通過、每項 {player,required,passed,component,metric,statistic,actual,limit}、錯誤文字。
@@ -71,7 +118,22 @@ if arg and arg[0] and arg[0]:match('omfre_accept_perf%.lua$') then
     print(('%-6s p%d  %-16s %-20s %-8s %-4s 實際 %s／上限 %s'):format(row.required and (row.passed and 'PASS' or 'FAIL') or (row.passed and '參考' or '參考*'),
       row.player,row.component,row.metric,row.direction or '',row.statistic,tostring(row.actual),tostring(row.limit)))
   end
+  for player=1,10 do
+    local log=path.join(path.absolute(arg[2],b.root),'p'..player,'ue-p'..player..'.log')
+    for _,item in ipairs(path.is_file(log) and M.reported(fps) or {}) do
+      local stats=M.frame_stats(path.read(log),item.metric,item.budget)
+      if stats then
+        local ms=function(ns) return ('%.2f'):format(ns/1e6) end
+        local times={}
+        for _,window in ipairs(stats.windows) do times[#times+1]=window.time..'='..ms(window.max) end
+        print(('量測   p%d  %-20s %d 格，99%% %s、最長 %s 毫秒，超過 %s 毫秒的 %s 格%s'):format(player,item.metric,stats.samples,
+          ms(stats.p99),ms(stats.max),ms(stats.budget),stats.over==stats.over_at_most and stats.over or stats.over..'～'..stats.over_at_most,
+          #times>0 and '：'..table.concat(times,'、') or ''))
+      else print(('量測   p%d  %-20s 沒有分布資料'):format(player,item.metric)) end
+    end
+  end
   for _,text in ipairs(errors) do print('ERROR  '..text) end
+  if #M.reported(fps)>0 then print('（量測：判定規則還沒定案，不列入判定；時間是 log 的 UTC 時間）') end
   print('（參考*：超過凍結基準的上限；不是同一種負載時屬正常，不列入判定）')
   for _,row in ipairs(rows) do
     if fps=='120' and row.metric=='game_frame_interval' and row.statistic=='mean' and (tonumber(row.actual) or 0)>=16000000 then

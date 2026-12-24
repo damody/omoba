@@ -26,6 +26,11 @@
     "unreal_work": "world-bridge presentation Tick body",
     "limits": "fixed development regression ceilings with jitter headroom; NOT a hard 8.33ms deadline guarantee. The user asked for 120 fps on 2026-12-24; the four unreal limits are half of the 60 Hz ones and are proposed by the team, not by the user. Other components keep the 60 Hz server workload limits"
   },
+  "reported_note": "The user asked on 2026-12-24 to judge the 99th percentile and to cap the slowest frame at two frame times. Printed by omfre_accept_perf.lua over the whole match, no frame excluded; not a pass/fail rule until the user confirms the reading. budget is integer ns",
+  "reported": [
+    {"metric":"game_frame_interval","budget":16666667},
+    {"metric":"presentation_work","budget":7500000}
+  ],
   "comparisons": [
     {"component":"server","metric":"tick_compute","statistic":"mean","op":"lte","limit":5000000,"unit":"ns"},
     {"component":"server","metric":"tick_compute","statistic":"max","op":"lte","limit":100000000,"unit":"ns"},
