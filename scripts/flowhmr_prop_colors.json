@@ -1849,5 +1849,6 @@
  "Fh_AkechiHidemitsu_R39AtkBH": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
  "Fh_AkechiHidemitsu_R39AtkCT": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
  "Fh_AkechiHidemitsu_R39Crit1D": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
- "Fh_AkechiHidemitsu_R39Crit3J": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]}
+ "Fh_AkechiHidemitsu_R39Crit3J": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_SakakibaraYasumasa_R39Crit2K": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]}
 }
