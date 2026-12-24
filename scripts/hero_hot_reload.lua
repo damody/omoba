@@ -1,8 +1,13 @@
 -- Dev hot reload of one hero DLL, or of the shop items' DLL (M3' ②, docs/plans/2026-10-28-history-nobu-full-port/
 -- m3-rust-codegen-design.md §4):
 --
---   tools\lua\lua.exe scripts\hero_hot_reload.lua --hero <hero id> | --items --run <run dir>
---       [--watch] [--no-build] [--timeout SECONDS] [--target-dir DIR]
+--   tools\lua\lua.exe scripts\hero_hot_reload.lua --hero <hero id> | --items [--run <run dir>]
+--       [--watch] [--no-build] [--timeout SECONDS] [--target-dir DIR] [--json]
+--   tools\lua\lua.exe scripts\hero_hot_reload.lua --status [--json]
+--
+-- Without --run it is the one omfre match being played with --script-hot-reload; --status lists them
+-- and what each has swapped. --json prints one document on stdout (progress goes to stderr), or
+-- {"error":{code,message,hint}} with exit 1.
 --
 --   1. cargo build -p <package> --profile dev-hot (only that DLL and what it depends on; the
 --      hero's build.rs generates its Rust from packages/<hero>/v3.lua as part of this)
@@ -37,6 +42,10 @@ local sha256=b.lib('hash').sha256
 local lfs=require('lfs')
 local M={}
 
+-- An error a program can tell apart; as text it is its message.
+local Problem={__tostring=function(self) return self.message end}
+local function fail(code,message,hint) error(setmetatable({code=code,message=message,hint=hint},Problem),0) end
+
 M.PROFILE='dev-hot'
 M.HOT_DIR='scripts-hot'
 -- Milliseconds between two looks at the watched files.
@@ -51,6 +60,8 @@ function M.options(args)
     if key=='--watch' then options.watch=true
     elseif key=='--no-build' then options.build=false
     elseif key=='--items' then options.items=true
+    elseif key=='--status' then options.status=true
+    elseif key=='--json' then options.json=true
     elseif key=='--hero' or key=='--run' or key=='--timeout' or key=='--target-dir' then
       i=i+1;options[key:sub(3):gsub('%-','_')]=assert(args[i],key..' requires a value')
     elseif key=='--help' or key=='-h' then options.help=true
@@ -58,8 +69,12 @@ function M.options(args)
     i=i+1
   end
   if options.help then return options end
+  if options.status then
+    assert(not (options.hero or options.items or options.run or options.watch),'--status takes no other option than --json')
+    return options
+  end
+  assert(not (options.json and options.watch),'--json and --watch cannot be used together')
   assert((options.hero~=nil)~=(options.items==true),'one of --hero and --items is required')
-  assert(options.run,'--run is required (the run directory of the match to reload)')
   options.timeout=assert(tonumber(options.timeout),'--timeout must be a number')
   assert(options.build or not options.watch,'--watch rebuilds on every save; it cannot be used with --no-build')
   return options
@@ -111,20 +126,71 @@ function M.build(module,target,run_process,log)
   return took
 end
 
+-- The omfre matches being played: {run,port,started,hot,swaps}. RUN is the authority's run directory
+-- (<run>/server when the seats were started apart) and HOT whether it takes swaps.
+function M.matches(deps)
+  local list={}
+  for _,row in ipairs((deps and deps.matches or function() return require('match_slots').list(b.root) end)()) do
+    local owner=row.owner
+    for _,dir in ipairs({owner.run,owner.run and path.join(owner.run,'server')}) do
+      local file=path.join(dir,'launch-plan.json')
+      local ok,plan=pcall(function() return path.is_file(file) and json.decode(path.read(file,true)) end)
+      if ok and plan and plan.server then
+        local hot=((plan.server.env or {}).OMB_SCRIPT_HOT_DIR or '')~='' and not path.is_file(path.join(dir,'lifecycle.json'))
+        list[#list+1]={run=dir,port=owner.port,started=owner.acquired,hot=hot,swaps=M.swaps(dir)}
+        break
+      end
+    end
+  end
+  return list
+end
+
+-- What was asked of the match in RUN_DIR so far, oldest first.
+function M.swaps(run_dir)
+  local hot_dir,list=path.join(run_dir,'artifacts',M.HOT_DIR),{}
+  if not path.is_directory(hot_dir) then return list end
+  for name in lfs.dir(hot_dir) do
+    local file=path.join(hot_dir,name)
+    local ok,result=pcall(function() return name:match('^request%-.*%.result%.json$') and json.decode(path.read(file,true)) end)
+    if ok and result then
+      list[#list+1]={module=result.module,generation=result.generation,ok=result.ok,tick=result.tick,error=result.error,at=lfs.attributes(file,'modification')}
+    end
+  end
+  table.sort(list,function(x,y) return x.at<y.at end)
+  return list
+end
+
+-- The run directory to reload when --run was not given.
+function M.only_match(deps)
+  local hot={}
+  for _,row in ipairs(M.matches(deps)) do if row.hot then hot[#hot+1]=row end end
+  if #hot==1 then return hot[1].run end
+  if #hot==0 then fail('no_match','no match with --script-hot-reload is being played','start one: tools\\lua\\lua.exe scripts\\omfre_run.lua --script-hot-reload') end
+  local runs={}
+  for _,row in ipairs(hot) do runs[#runs+1]=row.run end
+  fail('several_matches',#hot..' matches take hot reloads','name one as the run: '..table.concat(runs,' ; '))
+end
+
 function M.run(options,deps)
   deps=deps or {}
   local run_process=deps.run or function(exe,args,opts) return process.run(exe,args,opts) end
   local log=deps.log or print
-  local module=M.target(options)
-  local run_dir=path.absolute(options.run,b.root)
-  assert(path.is_file(path.join(run_dir,'artifacts','scripts','scripts-manifest.json')),
-    'not a run directory with staged script DLLs: '..run_dir)
+  local found,module=pcall(M.target,options)
+  if not found then fail('not_found',tostring(module),'heroes go by content id, e.g. murakami_yoshikiyo') end
+  local run_dir=path.absolute(options.run or M.only_match(deps),b.root)
+  if not path.is_file(path.join(run_dir,'artifacts','scripts','scripts-manifest.json')) then
+    fail('no_match','not a run directory with staged script DLLs: '..run_dir)
+  end
   local began=time.monotonic_ms()
   local timings={}
   local target=M.target_dir(options)
-  if options.build then timings.build=M.build(module,target,run_process,log) end
+  if options.build then
+    local ok,took=pcall(M.build,module,target,run_process,log)
+    if not ok then fail('build_failed',tostring(took)) end
+    timings.build=took
+  end
   local built=path.join(target,M.PROFILE,module.file)
-  assert(path.is_file(built),'missing build output: '..built)
+  if not path.is_file(built) then fail('not_built','missing build output: '..built,'drop --no-build') end
   local copying=time.monotonic_ms()
   local hot_dir=path.join(run_dir,'artifacts',M.HOT_DIR)
   path.mkdir_p(hot_dir)
@@ -147,20 +213,21 @@ function M.run(options,deps)
       local result=json.decode(path.read(result_file))
       local now=time.monotonic_ms()
       timings.apply,timings.total=now-requested,now-began
-      result.module,result.generation,result.timings_ms=module.module,generation,timings
+      result.module,result.generation,result.timings_ms,result.run=module.module,generation,timings,run_dir
       path.write(result_file,json.encode(result),true)
       if result.ok then
         log(('[hero-hot-reload] %s generation %d active from tick %s (build %.1fs, copy %.1fs, apply %.1fs, total %.1fs)'):format(
           module.module,generation,tostring(result.tick),(timings.build or 0)/1000,timings.copy/1000,timings.apply/1000,timings.total/1000))
         if options.items then log('[hero-hot-reload] '..M.ITEMS_NOTE) end
       else
-        error('the authority refused the hot reload: '..tostring(result.error),0)
+        fail('refused','the authority refused the hot reload: '..tostring(result.error))
       end
       return result
     end
     (deps.sleep_ms or time.sleep_ms)(200)
   end
-  error(('no answer from the authority within %ds; is it running with OMB_SCRIPT_HOT_DIR=%s?'):format(options.timeout,hot_dir),0)
+  fail('no_answer',('no answer from the authority within %ds; is it running with OMB_SCRIPT_HOT_DIR=%s?'):format(options.timeout,hot_dir),
+    'the match must have been started with --script-hot-reload and still be running')
 end
 
 -- The hero's own sources: its v3 document (with the hand-written Rust beside it) and its crate;
@@ -241,12 +308,33 @@ function M.watch(options,deps)
 end
 
 if not pcall(debug.getlocal,4,1) then
-  local options=M.options(arg)
-  if options.help then
-    print('usage: tools\\lua\\lua.exe scripts\\hero_hot_reload.lua --hero <hero id> | --items --run <run dir> [--watch] [--no-build] [--timeout SECONDS] [--target-dir DIR]')
-    return
+  local as_json=false
+  for _,value in ipairs(arg) do as_json=as_json or value=='--json' end
+  local ok,problem=pcall(function()
+    local parsed,options=pcall(M.options,arg)
+    if not parsed then fail('invalid_argument',tostring(options),'see --help') end
+    if options.help then
+      print('usage: tools\\lua\\lua.exe scripts\\hero_hot_reload.lua --hero <hero id> | --items [--run <run dir>] [--watch] [--no-build] [--timeout SECONDS] [--target-dir DIR] [--json]')
+      print('       tools\\lua\\lua.exe scripts\\hero_hot_reload.lua --status [--json]')
+    elseif options.status then
+      local rows=M.matches()
+      if as_json then print(json.encode({matches=rows}));return end
+      for _,row in ipairs(rows) do print(('port %s  %s  %d swaps  %s'):format(row.port,row.hot and 'hot reload' or 'fixed',#row.swaps,row.run)) end
+      print(#rows..' omfre matches')
+    elseif options.watch then
+      options.run=options.run or M.only_match()
+      M.watch(options)
+    else
+      local result=M.run(options,as_json and {log=function(text) io.stderr:write(text..'\n') end} or nil)
+      if options.items then result.note=M.ITEMS_NOTE end
+      if as_json then print(json.encode(result)) end
+    end
+  end)
+  if not ok then
+    local row=type(problem)=='table' and problem or {code='failed',message=tostring(problem)}
+    if as_json then print(json.encode({error={code=row.code,message=row.message,hint=row.hint}}))
+    else io.stderr:write(row.message..(row.hint and '\n'..row.hint or '')..'\n') end
+    os.exit(1)
   end
-  local ok,error_message=pcall(options.watch and M.watch or M.run,options)
-  if not ok then io.stderr:write(tostring(error_message)..'\n');os.exit(1) end
 end
 return M

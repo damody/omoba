@@ -93,4 +93,42 @@ local swaps=reload.watch(watched,{dirs={sources},log=function(line) logs[#logs+1
   end})
 assert(builds==3 and swaps==2,'three saves, one of them broken')
 assert(table.concat(logs,'\n'):find('broken',1,true),'a failed build is printed')
-print('hero_hot_reload: 6 groups passed (fake build output and authority answer)')
+
+-- Without --run: the one match started with --script-hot-reload. Seats started apart keep the
+-- authority's plan in <run>/server.
+local function match(name,hot,inside)
+  local dir=path.join(root,'matches',name)
+  local at=inside and path.join(dir,inside) or dir
+  path.mkdir_p(path.join(at,'artifacts','scripts'))
+  path.write(path.join(at,'artifacts','scripts','scripts-manifest.json'),'{}',true)
+  path.write(path.join(at,'launch-plan.json'),json.encode({server={env={OMB_SCRIPT_HOT_DIR=hot and 'x' or nil,A='1'}}}),true)
+  return {owner={run=dir,port=42000,acquired=1}},at
+end
+local fixed=match('fixed',false)
+local split,split_dir=match('split',true,'server')
+local playing={fixed}
+local deps={matches=function() return playing end,log=function() end}
+local auto=reload.options({'--hero','inahime','--no-build','--target-dir',target,'--timeout','5'})
+local function code_of(fn,...)
+  local ok,problem=pcall(fn,...)
+  assert(not ok and type(problem)=='table' and tostring(problem)==problem.message)
+  return problem.code
+end
+assert(code_of(reload.run,auto,deps)=='no_match')
+playing={fixed,split}
+hot=path.join(split_dir,'artifacts',reload.HOT_DIR)
+deps.sleep_ms=answer(true)
+assert(reload.run(auto,deps).run==split_dir)
+local rows=reload.matches(deps)
+assert(#rows==2 and not rows[1].hot and #rows[1].swaps==0 and rows[2].hot)
+assert(#rows[2].swaps==1 and rows[2].swaps[1].tick==90 and rows[2].swaps[1].module=='hero_a02')
+playing={split,(match('second',true))}
+assert(code_of(reload.run,auto,deps)=='several_matches')
+path.write(path.join(split_dir,'lifecycle.json'),'{}',true)
+assert(reload.only_match(deps):find('second',1,true),'a match that ended takes no more swaps')
+assert(code_of(reload.run,reload.options({'--hero','nobody'}),deps)=='not_found')
+assert(code_of(reload.run,reload.options({'--hero','inahime','--target-dir',target}),{matches=deps.matches,log=deps.log,
+  run=function() return {exit_code=101,stderr='broken'} end})=='build_failed')
+assert(not pcall(reload.options,{'--status','--items'}) and not pcall(reload.options,{'--items','--watch','--json'}))
+
+print('hero_hot_reload: 7 groups passed (fake build output and authority answer)')
