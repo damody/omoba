@@ -717,6 +717,7 @@ pub fn run_team_projection_after_wave_b(
     }
     runtime.latest_frames = frames;
     for (team_id, bundle) in &rebases {
+        coordinator.rebuild_sent(*team_id, bundle.manifest.resume_team_sequence);
         runtime.pending_rebase_outbound.insert(
             *team_id,
             PendingRebaseOutbound {

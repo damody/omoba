@@ -159,6 +159,51 @@ struct TeamRecoveryState {
     first_divergence: Option<FirstDivergenceRecord>,
     pending: VecDeque<RecoveryAction>,
     staging_active: bool,
+    desync: DesyncEpisode,
+}
+
+/// Which mismatch reports are one desync. A team has several replicas (the observer and every
+/// client), and each reports what it sees: until the rebuild takes effect they all speak of the same one.
+#[derive(Clone, Copy, Debug, Default)]
+struct DesyncEpisode {
+    /// Reported, and its rebuild not sent yet.
+    awaiting_rebuild: bool,
+    /// The first frame after the rebuild; what earlier frames show, the rebuild has already replaced.
+    rebuilt_from: u64,
+    /// The checkpoint that proved the rebuild good, and the count it cleared.
+    proven: Option<(u64, u32)>,
+}
+
+impl TeamRecoveryState {
+    /// Counts a desync once however many replicas report it.
+    fn desynced(&mut self, team_id: u32, frame_sequence: u64, reporter: &str) {
+        if self.desync.awaiting_rebuild || frame_sequence < self.desync.rebuilt_from {
+            return;
+        }
+        if let Some((checkpoint, cleared)) = self.desync.proven.take() {
+            // Another replica failed at the very checkpoint the observer passed: the rebuild did not work.
+            if frame_sequence <= checkpoint {
+                self.consecutive_failures = cleared;
+            }
+        }
+        self.desync.awaiting_rebuild = true;
+        self.consecutive_failures = self.consecutive_failures.saturating_add(1);
+        log::warn!("team desync team={team_id} sequence={frame_sequence} reporter={reporter} consecutive={}", self.consecutive_failures);
+    }
+
+    /// The observer agrees with the authority at this checkpoint.
+    fn in_sync(&mut self, team_id: u32, frame_sequence: u64) {
+        if self.desync.awaiting_rebuild
+            || frame_sequence < self.desync.rebuilt_from
+            || self.desync.rebuilt_from == 0
+            || self.desync.proven.is_some()
+        {
+            return;
+        }
+        self.desync.proven = Some((frame_sequence, self.consecutive_failures));
+        log::info!("team rebuild verified team={team_id} sequence={frame_sequence} cleared={}", self.consecutive_failures);
+        self.consecutive_failures = 0;
+    }
 }
 
 impl Default for TeamRecoveryState {
@@ -170,6 +215,7 @@ impl Default for TeamRecoveryState {
             first_divergence: None,
             pending: VecDeque::new(),
             staging_active: false,
+            desync: DesyncEpisode::default(),
         }
     }
 }
@@ -226,6 +272,20 @@ impl AuthorityRepairCoordinator {
         checkpoint.observer_frame_hash = Some(report.encoded_frame_hash);
         update_three_way_parity(checkpoint);
         self.pending_evidence.push(report.key);
+        if report.expected_hash == Some(report.observer_post_repair_hash) {
+            if let Some(state) = self.teams.get_mut(&report.key.team_id) {
+                state.in_sync(report.key.team_id, report.key.team_sequence);
+            }
+        }
+    }
+
+    /// The team's rebuild was built this tick; its replicas go on from `resume_sequence`.
+    pub fn rebuild_sent(&mut self, team_id: u32, resume_sequence: u64) {
+        if let Some(state) = self.teams.get_mut(&team_id) {
+            if std::mem::take(&mut state.desync.awaiting_rebuild) {
+                state.desync.rebuilt_from = resume_sequence;
+            }
+        }
     }
 
     pub fn report_client_checkpoint(&mut self, report: ClientCheckpointReport) {
@@ -351,7 +411,9 @@ impl AuthorityRepairCoordinator {
 
     pub fn report_observer_mismatch(&mut self, mismatch: ObserverMismatch) {
         let state = self.teams.entry(mismatch.team_id).or_default();
-        if state.staging_active && state.consecutive_failures >= self.max_retries.max(1) {
+        state.desynced(mismatch.team_id, mismatch.frame_sequence, "observer");
+        // `max_retries` rebuilds in a row did not bring the team back.
+        if state.staging_active && state.consecutive_failures > self.max_retries.max(1) {
             state
                 .pending
                 .push_back(RecoveryAction::SafeTerminate(SafeTerminationDiagnostic {
@@ -370,7 +432,6 @@ impl AuthorityRepairCoordinator {
             view_epoch: 1,
         });
         state.staging_active = true;
-        state.consecutive_failures = state.consecutive_failures.saturating_add(1);
         self.rebase_count = self.rebase_count.saturating_add(1);
         *self
             .filtered_rebase_count_by_team
@@ -380,13 +441,13 @@ impl AuthorityRepairCoordinator {
 
     pub fn report_client_mismatch(&mut self, mismatch: ClientHashMismatch) {
         let state = self.teams.entry(mismatch.team_id).or_default();
+        state.desynced(mismatch.team_id, mismatch.frame_sequence, "client");
         state.pending.push_back(RecoveryAction::FilteredRebase {
             team_id: mismatch.team_id,
             resume_sequence: mismatch.frame_sequence.saturating_add(1),
             view_epoch: 1,
         });
         state.staging_active = true;
-        state.consecutive_failures = state.consecutive_failures.saturating_add(1);
         self.rebase_count = self.rebase_count.saturating_add(1);
         *self
             .filtered_rebase_count_by_team
@@ -569,5 +630,213 @@ mod checkpoint_tests {
         coordinator.prune_three_way_checkpoints(recent.replica_tick);
         assert!(!coordinator.three_way_checkpoints.contains_key(&old));
         assert!(coordinator.three_way_checkpoints.contains_key(&recent));
+    }
+}
+
+#[cfg(test)]
+mod desync_count_tests {
+    use super::*;
+
+    const TEAM: u32 = 1;
+    const CHECKPOINT: u64 = 120;
+
+    #[derive(Clone, Copy, Debug, PartialEq)]
+    enum From {
+        Observer,
+        Client,
+    }
+
+    struct Team {
+        coordinator: AuthorityRepairCoordinator,
+        ended: Vec<String>,
+    }
+
+    impl Team {
+        fn new() -> Self {
+            Self { coordinator: AuthorityRepairCoordinator::configured(), ended: Vec::new() }
+        }
+
+        fn observer_mismatch_at(sequence: u64) -> ObserverMismatch {
+            ObserverMismatch {
+                team_id: TEAM,
+                frame_sequence: sequence,
+                replica_tick: sequence,
+                authority_revision: 0,
+                first_divergent_tick: sequence,
+                expected_hash: [1; 32],
+                observed_hash: [2; 32],
+                post_repair_hash: [2; 32],
+                observed_components: Vec::new(),
+                observed_bytes: Default::default(),
+            }
+        }
+
+        fn mismatch(&mut self, from: From, sequence: u64) {
+            match from {
+                From::Observer => self.coordinator.report_observer_mismatch(Self::observer_mismatch_at(sequence)),
+                From::Client => self.coordinator.report_client_mismatch(ClientHashMismatch {
+                    team_id: TEAM,
+                    frame_sequence: sequence,
+                    replica_tick: sequence,
+                    received_hash: [2; 32],
+                }),
+            }
+        }
+
+        fn observer_passes(&mut self, sequence: u64) {
+            self.coordinator.report_observer_checkpoint(ObserverCheckpointReport {
+                key: ReplicaCheckpointKey { team_id: TEAM, replica_tick: sequence, team_sequence: sequence, authority_revision: 0 },
+                expected_hash: Some([1; 32]),
+                observer_pre_repair_hash: [1; 32],
+                observer_post_repair_hash: [1; 32],
+                encoded_frame_hash: [0; 32],
+            });
+        }
+
+        /// The projection step of the tick whose frame is `sequence`: rebuilds when asked to.
+        fn project(&mut self, sequence: u64) -> bool {
+            let mut rebuild = false;
+            for action in self.coordinator.drain_actions(TEAM) {
+                match action {
+                    RecoveryAction::FilteredRebase { .. } => rebuild = true,
+                    RecoveryAction::SafeTerminate(diagnostic) => self.ended.push(diagnostic.reason_class),
+                    other => panic!("{other:?}"),
+                }
+            }
+            if rebuild {
+                self.coordinator.rebuild_sent(TEAM, sequence + 1);
+            }
+            rebuild
+        }
+
+        fn count(&self) -> u32 {
+            self.coordinator.teams[&TEAM].consecutive_failures
+        }
+    }
+
+    /// The observer and 0 to 5 clients of a team, the observer reporting first, in the middle and last.
+    fn report_orders() -> impl Iterator<Item = Vec<From>> {
+        (0..=5usize).flat_map(|clients| {
+            [0, clients / 2, clients].map(|at| {
+                let mut order = vec![From::Client; clients];
+                order.insert(at, From::Observer);
+                order
+            })
+        })
+    }
+
+    #[test]
+    fn a_rebuild_that_works_clears_the_count_whatever_the_team_size() {
+        for order in report_orders() {
+            // `spread`: the reports arrive on different ticks, some after the rebuild went out.
+            for spread in [0, 7] {
+                let mut team = Team::new();
+                for round in 1..=20 {
+                    let failed = round * 1_000;
+                    for (index, from) in order.iter().enumerate() {
+                        team.mismatch(*from, failed);
+                        assert_eq!(team.count(), 1, "{order:?} round {round}");
+                        assert!(team.project(failed + 3 + index as u64 * spread), "every report still rebuilds");
+                    }
+                    team.observer_passes(failed + CHECKPOINT);
+                    assert_eq!(team.count(), 0, "{order:?} round {round}");
+                }
+                assert!(team.ended.is_empty(), "{order:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn rebuilds_that_do_not_work_end_the_match_at_the_fourth_whatever_the_team_size() {
+        for order in report_orders() {
+            for spread in [0, 7] {
+                let mut team = Team::new();
+                for round in 1..=4 {
+                    let failed = round * CHECKPOINT;
+                    for (index, from) in order.iter().enumerate() {
+                        team.mismatch(*from, failed);
+                        team.project(failed + 3 + index as u64 * spread);
+                    }
+                    assert_eq!(team.count(), round as u32, "{order:?}");
+                    assert_eq!(team.ended.len(), usize::from(round == 4), "{order:?} round {round}");
+                }
+                assert_eq!(team.ended, ["observer-mismatch-after-rebase"]);
+            }
+        }
+    }
+
+    #[test]
+    fn checkpoints_the_rebuild_replaced_count_no_further() {
+        let mut team = Team::new();
+        // The observer runs behind: two checkpoints fail before the rebuild of the first is out,
+        // a third one is read after it.
+        team.mismatch(From::Observer, 120);
+        team.mismatch(From::Observer, 240);
+        team.project(400);
+        team.mismatch(From::Observer, 360);
+        assert_eq!(team.count(), 1);
+        // A pass from before the rebuild proves nothing about it.
+        team.observer_passes(400);
+        assert_eq!(team.count(), 1);
+        team.observer_passes(480);
+        assert_eq!(team.count(), 0);
+        // A slow client still reports the old one.
+        team.mismatch(From::Client, 240);
+        assert_eq!(team.count(), 0);
+    }
+
+    #[test]
+    fn a_client_that_stays_out_of_sync_keeps_the_count() {
+        let mut team = Team::new();
+        for round in 1..=3u64 {
+            let failed = round * CHECKPOINT;
+            // The observer passes the checkpoint before the client's report of it arrives.
+            team.observer_passes(failed);
+            team.mismatch(From::Client, failed);
+            team.project(failed + 5);
+            assert_eq!(team.count(), round as u32);
+        }
+        // A later desync is a new one: the passes in between cleared the count.
+        team.observer_passes(480);
+        team.observer_passes(600);
+        team.mismatch(From::Client, 600);
+        assert_eq!(team.count(), 1);
+        assert!(team.ended.is_empty());
+    }
+
+    /// The server's own projection step: the rebuild it builds is what the count waits for.
+    #[test]
+    fn the_projection_tells_the_count_where_the_rebuild_starts() {
+        use specs::WorldExt;
+        let mut world = specs::World::new();
+        let mut visibility = crate::runtime::TeamVisibilityRuntime::default();
+        visibility.ensure_team(TEAM);
+        world.insert(visibility);
+        world.insert(crate::runtime::native::comp::PendingItemUseQueue::default());
+        world.insert(crate::runtime::TeamProjectionRuntime::default());
+        world.insert(AuthorityRepairCoordinator::configured());
+        let step = |world: &mut specs::World, tick: u64| {
+            world.insert(crate::runtime::CommittedProjectionBatch { tick, barrier_reached: true, ..Default::default() });
+            crate::runtime::run_team_projection_after_wave_b(world, tick).unwrap();
+        };
+        step(&mut world, 1);
+        let failed = Team::observer_mismatch_at(1);
+        world.write_resource::<AuthorityRepairCoordinator>().report_observer_mismatch(failed);
+        step(&mut world, 2);
+        let resume = world.read_resource::<crate::runtime::TeamProjectionRuntime>().latest_rebases[&TEAM].manifest.resume_team_sequence;
+        let desync = world.read_resource::<AuthorityRepairCoordinator>().teams[&TEAM].desync;
+        assert!(resume > 1 && !desync.awaiting_rebuild);
+        assert_eq!(desync.rebuilt_from, resume);
+    }
+
+    #[test]
+    fn teams_are_counted_apart() {
+        let mut team = Team::new();
+        team.mismatch(From::Observer, 120);
+        team.coordinator.report_client_mismatch(ClientHashMismatch { team_id: 2, frame_sequence: 120, replica_tick: 120, received_hash: [2; 32] });
+        team.project(125);
+        team.observer_passes(240);
+        assert_eq!(team.count(), 0);
+        assert_eq!(team.coordinator.teams[&2].consecutive_failures, 1);
     }
 }
