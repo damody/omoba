@@ -61,7 +61,7 @@ sequenceDiagram
 | 找到對局 | `accept_match`／`reject_match` | `Proposal`，帶截止時間 |
 | 有人沒同意 | 不用做事 | `ProposalCancelled` 帶原因；同意的人自動回到隊伍前面 |
 | 進選角 | 用 `endpoint` 和 `connection_token` 開選角 | `Matched`，帶兩隊名單與機器人 |
-| 封鎖 | `set_blocked(玩家, true／false)`、`blocked_players` | 最多 3 人，只保證不同隊；對方不會知道 |
+| 封鎖 | `block_player(玩家, 說明)`、`unblock_player(玩家)`、`blocked_players`（回傳編號與說明；說明由畫面在封鎖當下給，例如「玉子，12-25 那場」，最多 60 字，只有自己看得到） | 最多 3 人，只保證不同隊；對方不會知道 |
 | 打完 | 顯示新評分 | `Party` 更新，再查 `get_state` |
 
 ### 註冊與登入（W9 的畫面）
@@ -74,7 +74,7 @@ sequenceDiagram
 | 忘記密碼 | `request_code(信箱, ResetPassword)` → `reset_password(信箱, 碼, 新密碼)` |
 | 設定頁 | `change_password`、`logout(憑證, 是否全部裝置)`、`delete_account(憑證, 密碼)` |
 
-- 成功會拿到 `Login { token, .. }`，把 `token` 放進 `ConnectOptions` 的 `auth_token` 再 `Client::connect`。存在 Windows 認證管理員，不要存密碼。
+- 成功會拿到 `Login { token, .. }`，把 `token` 放進 `ConnectOptions` 的 `auth_token` 再 `Client::connect`。Windows 存在認證管理員，Android 用 Keystore 的金鑰加密後存放（細節見安全設計），不要存密碼。
 - 失敗用 `Refusal::of(&error)` 取得原因來顯示文字；`TooManyAttempts` 帶還要等幾秒。
 - 索取驗證碼不會透露信箱有沒有帳號，畫面請寫「如果這個信箱可以使用，會收到驗證碼」。
 - 改密碼會換新的 `token`，舊連線會斷，要用新的重連。
@@ -104,7 +104,7 @@ erps 的隊伍從 0 算起，遊戲裡是 1 和 2；玩家編號 erps 用一長�
 | 狀況 | 結果 |
 |---|---|
 | 有人 15 秒內沒同意或拒絕 | 拒絕扣 2 信用分、逾時扣 5 分，他的隊伍要重新按配對；其他人保留原本等待時間 |
-| 沒有主機有空 | 先不湊人，照等；已經湊好的等 15 秒，仍沒有就回去排隊 |
+| 沒有主機有空 | 先不湊人，照等；已經湊好的等 45 秒，仍沒有就回去排隊 |
 | 主機說開不起來 | 換一台；同一台休息 10 秒起，成功一次就歸零 |
 | 玩家排隊中斷線 | 留 30 秒，期間不會被配進對局；逾時才離開隊伍 |
 | 玩家遊戲當掉 | 重開大廳，`get_state` 直接給回選角或對局的位址 |
