@@ -73,6 +73,30 @@ function M.take_client_exe(args,getenv)
   return rest,given and path.absolute(given,b.root) or path.join(target,'release','om-client.exe'),given==nil,target,extra
 end
 
+-- 原始參數裡屬於前端的那幾個（take_client_exe 會拿走的），照原樣回傳。
+function M.frontend_args(args)
+  local out,i={},1
+  while i<=#args do
+    if args[i]=='--offscreen' then out[#out+1]=args[i]
+    elseif args[i]=='--client-exe' or args[i]=='--packaged-game' or args[i]=='--client-arg' then
+      out[#out+1]=args[i];i=i+1;out[#out+1]=args[i]
+    end
+    i=i+1
+  end
+  return out
+end
+
+-- 腳本拿走前端參數後會再啟動自己：受監督的那一次、以及每位英雄各一次。那幾次要拿回原來的前端參數。
+function M.keep_frontend_args(process,script,original)
+  original={table.unpack(original)}
+  local supervise,run,frontend=process.supervise_workflow,process.run,M.frontend_args(original)
+  function process.supervise_workflow(file) return supervise(file,original) end
+  function process.run(exe,args,options)
+    if args and args[1]==script then args={table.unpack(args)};table.move(frontend,1,#frontend,#args+1,args) end
+    return run(exe,args,options)
+  end
+end
+
 -- 沒指定 --frame-cap 時補上 120（驗收標準，使用者 2026-12-24 決定）；moba_role_launch 的預設 60 omfue 也在用，不改它。
 function M.default_frame_cap(args)
   for _,value in ipairs(args) do if value=='--frame-cap' then return args end end

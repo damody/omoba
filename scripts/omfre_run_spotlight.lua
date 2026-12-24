@@ -9,18 +9,15 @@ local client=require('omfre_run_client')
 if arg[1]=='--help' then
   print('用法：tools/lua/lua.exe scripts/omfre_run_spotlight.lua --hero 英雄 [record_hero_spotlight.lua 的參數]')
   print('  輸出預設 omfre/target/spotlight/<英雄>/，不會蓋到 omfue 的影片。')
-  print('  執行檔用 --client-exe（一次一位英雄）或環境變數 OMFRE_CLIENT_EXE、OMFRE_TARGET_DIR；沒指定時從 omfre 已提交的版本建置。')
+  print('  執行檔用 --client-exe 或環境變數 OMFRE_CLIENT_EXE、OMFRE_TARGET_DIR；沒指定時從 omfre 已提交的版本建置。')
+  print('  --client-arg -om-… 原樣傳給 om-client，可重複。')
   return
 end
 
 local args,exe,default_exe,target,extra=client.take_client_exe(arg)
-local heroes,output,given=0,false,false
-for _,value in ipairs(args) do
-  heroes=heroes+((value=='--all' and 2) or (value=='--hero' and 1) or 0)
-  output=output or value=='--output'
-end
-for _,value in ipairs(arg) do given=given or value=='--client-exe' end
-assert(heroes<2 or not given,'多位英雄時每位各跑一個子程序，執行檔請改用環境變數 OMFRE_CLIENT_EXE')
+client.keep_frontend_args(b.lib('process'),source,arg)
+local output=false
+for _,value in ipairs(args) do output=output or value=='--output' end
 if not output then table.insert(args,'--output');table.insert(args,path.join(b.root,'omfre','target','spotlight')) end
 
 client.use_in_split(split,exe,default_exe,target,extra)
