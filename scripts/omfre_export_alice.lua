@@ -598,7 +598,7 @@ local BASELINE=c.path('omfre/target/baseline/alice/effects')
 -- 同機還有別人在跑：最多兩個編輯器，一次 10 個特效就重開，每個最多 32 GB。
 local PARALLEL,EACH,MEMORY=2,10,32
 local function effects()
-  local BASELINE,flags,original=BASELINE,{'-Stats','-Pictures'},false
+  local BASELINE,flags,original,PARALLEL=BASELINE,{'-Stats','-Pictures'},false,PARALLEL
   local only,limit,sound,retry,again_list,width=nil,math.huge,false,false,nil,nil
   for i=2,#arg do
     if arg[i]=='--only' then only=arg[i+1] elseif arg[i]=='--limit' then limit=assert(tonumber(arg[i+1])) elseif arg[i]=='--sound' then sound=true elseif arg[i]=='--retry' then retry=true
@@ -614,6 +614,7 @@ local function effects()
     elseif arg[i]=='--probe' then BASELINE=BASELINE..'-probe';flags={'-Stats','-Pictures','-Probe','-Untrimmed'} -- 統計裡放進粒子的全部屬性
     -- 預設值不生粒子的特效：指定 User 參數，例如 cpuspawn:100,gpuspawn:100。用的值寫在統計檔的 user。
     elseif arg[i]=='--floats' then flags[#flags+1]='-UserFloats='..arg[i+1]
+    elseif arg[i]=='--one' then PARALLEL=1 -- 同機還有別的編輯器：只開一個
     elseif arg[i]=='--width' then width=assert(tonumber(arg[i+1])) end
   end
   flags[#flags+1]='-MemoryGB='..MEMORY
