@@ -337,7 +337,8 @@ pub struct ScriptSwapsThisTick(pub Vec<crate::game_proto::ScriptModuleSwap>);
 
 /// Swaps one script DLL between two ticks (dev hot reload; authority and replicas alike): checks
 /// the file digest, loads it under its own name, replaces what that module registers and the
-/// ability metadata the world reads. All state stays in the host, so no state is lost.
+/// ability metadata the world reads, and ends that module's casts still going on (`module_swap`).
+/// All other state stays in the host, so nothing else is lost.
 pub fn apply_hot_swap(
     registry: &mut ScriptRegistry,
     world: &mut specs::World,
@@ -353,11 +354,12 @@ pub fn apply_hot_swap(
     if module != swap.module {
         return Err(format!("{} is module `{module}`, expected `{}`", path.display(), swap.module));
     }
-    registry.replace_module(manifest)?;
+    let registered = registry.replace_module(manifest)?;
+    let (casts, steps) = crate::runtime::native::module_swap::end_casts(world, &registered.abilities);
     crate::runtime::populate_ability_registry(world, registry);
     record_module_swap(ScriptModule { module, file: path.to_path_buf(), sha256 });
     log::info!(
-        "[scripting] hot swapped {} generation {} from {} (set {})",
+        "[scripting] hot swapped {} generation {} from {} (set {}); ended {casts} casts and {steps} pending steps",
         swap.module,
         swap.generation,
         path.display(),

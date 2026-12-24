@@ -178,7 +178,7 @@ pub(crate) fn interrupt_for_damage(world:&World,entity:Entity) {
 /// A new command (order, stop, channel, taunt) replaces the caster's windup.
 pub(crate) fn cancel(world:&World,entity:Entity) {cancel_because(world,entity,"command");}
 
-fn cancel_because(world:&World,entity:Entity,reason:&'static str) {
+pub(crate) fn cancel_because(world:&World,entity:Entity,reason:&'static str) {
     super::recovery_channel::cancel(world,entity);
     super::ability_channel::cancel(world,entity);
     if let (Some(registry),Some(mut queue))=(world.try_fetch::<super::ability_runtime::AbilityRegistry>(),world.try_fetch_mut::<super::scripting::ScriptEventQueue>()) {

@@ -70,6 +70,7 @@ pub(crate) mod cast_windup;
 pub(crate) mod cast_approach;
 pub(crate) mod tick_start_hp;
 pub(crate) mod recovery_channel;
+pub(crate) mod module_swap;
 pub mod owner_control;
 pub mod owner_script_rows;
 pub mod order_filter;

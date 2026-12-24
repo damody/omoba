@@ -157,6 +157,12 @@ pub(crate) fn any_active(world: &World) -> bool {
     world.try_fetch::<AbilityChannels>().is_some_and(|channels| !channels.0.is_empty())
 }
 
+/// The units channeling one of the abilities `wanted` accepts.
+pub(crate) fn casters_of(world: &World, wanted: impl Fn(&str) -> bool) -> std::collections::BTreeSet<Entity> {
+    world.try_fetch::<AbilityChannels>().map(|channels| channels.0.iter()
+        .filter(|(_, channel)| wanted(&channel.skill_id)).map(|(caster, _)| *caster).collect()).unwrap_or_default()
+}
+
 pub(crate) fn diagnostic(world: &World) -> Option<String> {
     world.try_fetch::<AbilityChannels>().filter(|channels| !channels.0.is_empty()).map(|channels| format!("{:?}", channels.0))
 }
