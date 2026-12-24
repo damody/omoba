@@ -19,6 +19,7 @@
 | 材質 | `DShader/Omoba/NobuTerrainV1/` | 地表、水面、戰爭迷霧 |
 | 材質 | `DShader/Omoba/Structures/TripoStaticShared/` | `M_TripoTree`（樹）、`M_MapScenery`（擺設）與各自的調色檔 `MI_canopy_*`、`MI_map_*` |
 | 建築外觀 | `OmWorldBridgeActor` 的 `StructureLooks`、`SyncMapLandmarks`，材質 `M_TeamStructure` 與 `MI_team_*` | 防禦塔、兵營、主堡、大將塔、泉水、商店換新模型；洋紅處換成隊伍色；開關 `om.StructureArt` |
+| 亮度分層 | `OmMapScenery` 的 `Backdrop`、`FogOfWarLight`；材質參數 `BackdropLight`、`BackdropSaturation`（地表、水、樹、擺設），迷霧材質 `Light` | 背景 0.8、彩度 0.9、迷霧 0.93；建築與單位不套用；亮度傳入材質前先做 2.2 次方 |
 | 模型與貼圖 | `SourceArt/Structures/TripoStaticV1/` | 松、杉、楓、17 種小物、軍旗改成雙面 |
 
 `OmTerrainField`（地形高度）在這段期間沒有改。
