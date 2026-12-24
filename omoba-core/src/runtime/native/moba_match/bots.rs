@@ -22,7 +22,7 @@ mod items;
 pub(crate) use items::warm_item_policies;
 pub use items::{BotItemBuild,BotShopReturnPolicy,BotActiveItemPolicy};
 mod ai;
-pub use ai::{BotAiConfig,BotAiPlan,BotAiVersion,BotDirector};
+pub use ai::{real_kill_line,BotAiConfig,BotAiPlan,BotAiVersion,BotDirector};
 
 /// Lane indices are supplied by the map/roster configuration, not hero IDs.
 #[derive(Clone, Copy, Debug)]
@@ -755,7 +755,7 @@ impl CastScene<'_> {
                 // relocation, distinct from ordinary command navigation.
                 let radius=self.radii.get(entity).map(|r|r.0).unwrap_or(Fixed64::from_i32(30));
                 !crate::runtime::native::tick::hero_move_tick::path_hits_regions(
-                    own.position,point,radius,self.regions)
+                    own.position,point,radius,&crate::runtime::native::unit_blockers::open_around(self.regions,own.position,radius))
             },|identity|disclosed_control_priority(self.visibility,team,identity),
             // The owner's own statuses only (a toggle's on-marker, E263; a v3 status by its
             // id, whatever row the catalog keeps it on, E472).

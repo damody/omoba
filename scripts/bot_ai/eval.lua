@@ -58,7 +58,7 @@ end
 
 -- 一局的報告加總成一種行為的指標。
 function M.summary(reports)
-  local s={n=#reports,inputs=0,minutes=0,input_ticks=0,shared=0,deaths=0,kills=0,tower=0,outnumbered=0,idle=0,last_hits={},
+  local s={n=#reports,inputs=0,minutes=0,input_ticks=0,shared=0,deaths=0,kills=0,tower=0,outnumbered=0,exposed=0,stories={},calls=0,answered=0,net={},taken={},chances=0,line_kills=0,line_seconds=0,idle=0,last_hits={},
     neutrals=0,apm={},retarget={},react={},vanish={},recalls=0,threatened=0,tower_hits=0,finished=0,game=0,fight=0,attackers=0,
     focused=0,bots_mean=0,bots_p99=0,bots_max=0,step=0,max_shared=0,hero_damage=0,role_minutes={}}
   for _,r in ipairs(reports) do
@@ -67,10 +67,19 @@ function M.summary(reports)
     s.fight=s.fight+r.fight.samples; s.attackers=s.attackers+r.fight.attackers; s.focused=s.focused+r.fight.focused
     s.bots_mean=s.bots_mean+r.bots_us.mean_per_tick/#reports; s.bots_p99=s.bots_p99+r.bots_us.p99/#reports
     s.bots_max=math.max(s.bots_max,r.bots_us.max); s.step=s.step+r.step_ms_mean/#reports
+    if r.exchanges then
+      for _,v in ipairs(r.exchanges.net) do s.net[#s.net+1]=v/10 end
+      for _,v in ipairs(r.exchanges.taken) do s.taken[#s.taken+1]=v/10 end
+      s.chances=s.chances+r.kill_lines.chances; s.line_kills=s.line_kills+r.kill_lines.kills
+      s.line_seconds=s.line_seconds+r.kill_lines.exposed_seconds
+    end
     for _,v in ipairs(r.vanish_steps) do s.vanish[#s.vanish+1]=v end
     for _,h in ipairs(r.heroes) do
       s.deaths=s.deaths+h.deaths; s.kills=s.kills+h.kills; s.tower=s.tower+h.tower_deaths
       s.outnumbered=s.outnumbered+h.outnumbered_deaths; s.idle=s.idle+h.idle_deaths
+      s.exposed=s.exposed+(h.outnumbered_seconds or 0)
+      s.calls=s.calls+(h.calls or 0); s.answered=s.answered+(h.answered or 0)
+      for story,n in pairs(h.outnumbered_stories or {}) do s.stories[story]=(s.stories[story] or 0)+n end
       s.last_hits[h.role]=(s.last_hits[h.role] or 0)+h.last_hits
       s.role_minutes[h.role]=(s.role_minutes[h.role] or 0)+r.game_seconds/60
       s.neutrals=s.neutrals+h.neutrals; s.apm[#s.apm+1]=h.apm; s.recalls=s.recalls+h.recalls
@@ -101,6 +110,9 @@ function M.rows(s)
     {'每 10 分鐘死亡（全場）',('%.1f'):format(per10(s.deaths))},
     {'每 10 分鐘塔下死亡',('%.2f'):format(per10(s.tower))},
     {'每 10 分鐘以少打多死亡',('%.2f'):format(per10(s.outnumbered))},
+    {'　其中：隊友先倒／沒看到人數／看到還留著／退了仍被追上',('%.2f／%.2f／%.2f／%.2f'):format(per10(s.stories.ally_fell or 0),
+      per10(s.stories.unseen or 0),per10(s.stories.stayed or 0),per10(s.stories.caught or 0))},
+    {'每 10 分鐘身邊人數劣勢的秒數（全場）',('%.0f'):format(per10(s.exposed))},
     {'每 10 分鐘站著不動被打死',('%.2f'):format(per10(s.idle))},
     {'每 10 分鐘被塔打中次數',('%.1f'):format(per10(s.tower_hits))},
     {'被打著回城的比例',('%.1f%%'):format(100*s.threatened/math.max(1,s.recalls))},
@@ -113,6 +125,11 @@ function M.rows(s)
     {'每 10 分鐘對英雄傷害（全場）',('%.0f'):format(per10(s.hero_damage))},
     {'敵人消失後 5 秒內後退距離（平均，樣本數）',('%.0f（%d）'):format(mean(s.vanish),#s.vanish)},
     {'團戰中打同一目標的比例（取樣數）',('%.1f%%（%d）'):format(100*s.focused/math.max(1,s.attackers),s.fight)},
+    {'隊友開戰後 8 秒內到場的比例（在 1300 到 3800 距離內的人次）',('%.1f%%（%d）'):format(100*s.answered/math.max(1,s.calls),s.calls)},
+    {'每 10 分鐘換血次數（全場）',('%.1f'):format(per10(#s.net))},
+    {'每次換血：先出手的人打掉對方／淨賺（占血量上限）',('%.1f%%／%+.1f%%'):format(mean(s.taken),mean(s.net))},
+    {'敵人進入斬殺線後 6 秒內死亡的比例（次數）',('%.1f%%（%d）'):format(100*s.line_kills/math.max(1,s.chances),s.chances)},
+    {'每 10 分鐘待在敵人斬殺線內的秒數（全場）',('%.0f'):format(per10(s.line_seconds))},
     {'機器人階段每 tick 平均／99%／最大（微秒）',('%.0f／%.0f／%.0f'):format(s.bots_mean,s.bots_p99,s.bots_max)},
     {'整個 tick 平均（毫秒，含視野，並行跑時偏高）',('%.2f'):format(s.step)},
   }) do rows[#rows+1]=row end

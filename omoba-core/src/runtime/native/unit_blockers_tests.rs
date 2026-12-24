@@ -71,6 +71,28 @@ fn the_authority_discloses_each_change_and_a_replica_walks_the_same_terrain() {
     replica.maintain();
 }
 
+/// Creeps and summons caught by a blocker walk out of it too, and only out of it.
+#[test]
+fn creeps_and_summons_walk_out_of_a_blocker_raised_on_them() {
+    let at = |x: i32, y: i32| Vec2::new(Fixed64::from_i32(x), Fixed64::from_i32(y));
+    let (radius, step) = (Fixed64::from_i32(20), Fixed64::from_i32(5));
+    let regions = compose(terrain(), &BTreeMap::from([(b(0, 0, 80), 1), (b(300, 0, 80), 1)]));
+    let target = at(600, 0);
+    let mut routed = (at(0, 0), 0);
+    let (mut stepped, mut summoned) = (at(0, 0), at(0, 0));
+    let mut nav = crate::runtime::comp::SummonNavigation::default();
+    let held = |p: Vec2| crate::tick::hero_move_tick::path_hits_regions(p, p, radius, &compose(terrain(), &BTreeMap::from([(b(300, 0, 80), 1)])));
+    for _ in 0..400 {
+        routed.0 = crate::tick::hero_command_tick::static_advance_route(&[target], &mut routed.1, routed.0, step, radius, &regions);
+        stepped = crate::tick::hero_command_tick::static_step_toward(stepped, target, step, radius, &regions);
+        summoned = super::super::summon_navigation::advance(&mut nav, summoned, target, step, Fixed64::from_raw(17), radius, &regions);
+        assert!(!held(routed.0) && !held(stepped) && !held(summoned), "the other blocker still stands");
+    }
+    for (who, at) in [("route", routed.0), ("step", stepped), ("summon", summoned)] {
+        assert!((at - target).length() < Fixed64::from_i32(5), "{who} stopped at {at:?}");
+    }
+}
+
 #[test]
 fn trees_are_read_without_the_blocker_squares() {
     let map = omoba_template_ids::moba_map_by_name("nobu").unwrap();

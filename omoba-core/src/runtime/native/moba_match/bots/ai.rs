@@ -10,11 +10,14 @@
 use super::*;
 use std::collections::BTreeMap;
 
+mod burst;
+mod skills;
 mod dice;
 mod lane;
 mod mind;
 mod outlet;
 mod tree;
+pub use skills::real_kill_line;
 use dice::Dice;
 use mind::Mind;
 use outlet::Outlet;
@@ -58,6 +61,33 @@ impl BotAiConfig {
 #[derive(Default)]
 pub struct BotDirector { brains: BTreeMap<u32,Brain>, views: [TeamView;2] }
 
+/// An enemy hero the way the team last saw him. All of it was on the screen then; that he has not
+/// died since is on the public scoreboard.
+#[derive(Clone, Copy)]
+struct Memory {
+    unit: SeenUnit,
+    at: u64,
+    /// How he was walking, per second.
+    step: Vec2,
+    /// His deaths on the scoreboard at that time.
+    deaths: u32,
+}
+
+impl BotDirector {
+    /// What a bot is doing (the name of its last action) and the odds it sees, per mille: for traces
+    /// and tools, never for the match.
+    pub fn doing(&self, player: u32) -> Option<(&'static str,i64)> {self.brains.get(&player).map(|brain|brain.doing)}
+}
+
+/// A fight between heroes that is on now, as the whole team sees it.
+#[derive(Clone, Copy)]
+struct Skirmish {
+    at: Vec2,
+    /// The enemy hero everyone there should be on, and when he was chosen.
+    focus: u64,
+    since: u64,
+}
+
 /// One team's perception, decoded at most once per refresh and shared by its bots.
 #[derive(Default)]
 struct TeamView {
@@ -69,7 +99,17 @@ struct TeamView {
     /// Every enemy structure that shoots, the ones that cannot be attacked yet included.
     danger: Vec<SeenUnit>,
     shelter: Vec<SeenUnit>,
+    /// Every enemy hero seen since he last died, by player.
+    known: BTreeMap<u32,Memory>,
+    /// When each hero in sight was last seen losing health, by canonical id.
+    wounded: BTreeMap<u64,u64>,
+    /// Fights going on, thought over about twice a second.
+    skirmishes: Vec<Skirmish>,
+    planned: u64,
 }
+
+#[derive(Clone, Copy)]
+struct Trade { foe: u64, since: u64, own_hp: i64, foe_hp: i64 }
 
 /// One bot's blackboard.
 struct Brain {
@@ -86,9 +126,25 @@ struct Brain {
     quarry: Option<(u64,u64)>,
     /// After a chase that led nowhere: no new one before this tick.
     chase_after: u64,
+    /// The hero (player) it last ordered an attack on in a fight, and when.
+    prey: Option<(u32,u64)>,
+    /// When each enemy hero (player) last hit it hard: his skills are likely spent.
+    spent: BTreeMap<u32,u64>,
+    /// The exchange it is in: with whom, since when, its health and his at the start.
+    trade: Option<Trade>,
+    /// When the last exchange ended.
+    traded: Option<u64>,
+    /// The hero it has decided to kill.
+    mark: Option<u64>,
     /// When it was last at the fountain or shop.
     home_at: u64,
     next_fidget: u64,
+    /// Its health when the channel it is in began, and whether it is breaking it off.
+    channel: Option<(i64,bool)>,
+    /// Where it has been standing (within a step) while ordered to walk, and since when.
+    still: Option<(Vec2,u64)>,
+    /// The action it took at its last think and the odds it saw, for traces.
+    doing: (&'static str,i64),
     /// Heroes near when it died, by player: how much stronger than their health it now takes them, per mille.
     fear: BTreeMap<u32,i64>,
     /// The heroes it last saw close.
@@ -98,7 +154,7 @@ struct Brain {
 impl Brain {
     fn new(seed: u64, player: u32) -> Self {
         Self {dice:Dice::new(seed,player),outlet:Outlet::default(),entity:None,next_think:0,health:Default::default(),
-            latched:BTreeMap::new(),retreat_to:None,quarry:None,chase_after:0,home_at:0,next_fidget:0,fear:BTreeMap::new(),facing:Vec::new()}
+            latched:BTreeMap::new(),retreat_to:None,quarry:None,chase_after:0,prey:None,spent:BTreeMap::new(),trade:None,traded:None,mark:None,home_at:0,next_fidget:0,channel:None,still:None,doing:("",0),fear:BTreeMap::new(),facing:Vec::new()}
     }
     /// It died: whoever stood there is to be respected (a grown fear fades by a third each time
     /// another hero kills it).
@@ -194,8 +250,12 @@ pub(super) fn inputs(world:&World,config:&RoleBotConfig,state:&MobaMatch,setting
         // The owner's own cast windup, channel, recall or stun: any order would only break it. A
         // decision already on its way keeps until the hands are free.
         let bound=windups.as_ref().is_some_and(|windups|windups.0.contains_key(&entity)) || state.is_recalling(entity)
-            || crate::runtime::native::recovery_channel::is_active_for_owner(world,entity,player)
-            || crate::runtime::native::ability_channel::is_active_for_owner(world,entity,player);
+            || crate::runtime::native::recovery_channel::is_active_for_owner(world,entity,player);
+        // Its own channel is worth some blows, not its life: a fifth of its health gone, it looks up.
+        let channeling=crate::runtime::native::ability_channel::is_active_for_owner(world,entity,player);
+        let channel=if channeling {*brain.channel.get_or_insert((health.hp.raw(),false))} else {brain.channel=None;(0,true)};
+        let shaken=channel.0-health.hp.raw()>=health.mhp.raw()/5;
+        let bound=bound || channeling && !shaken || !thinks && !channel.1;
         if bound {brain.outlet.wait(tick,settings);continue;}
         let has_control=buffs.has_cleanseable_controls(entity);
         let stunned=buffs.is_stunned(entity);
@@ -210,6 +270,11 @@ pub(super) fn inputs(world:&World,config:&RoleBotConfig,state:&MobaMatch,setting
                 radius:radii.get(entity).map_or_else(||CollisionRadius::default().0,|r|r.0),has_control,stunned,tick,regions:&regions},view,brain) {
                 Some(mind)=>mind,None=>continue,
             };
+            if channeling {
+                let breaks=mind.odds<800;
+                mind.brain.channel=Some((channel.0,breaks));
+                if !breaks {brain.outlet.wait(tick,settings);continue;}
+            }
             let wish=tree::decide(&mut mind);
             brain.outlet.propose(wish,tick,settings,&mut brain.dice,commands.get(entity),at.0);
         }
@@ -224,6 +289,34 @@ pub(super) fn inputs(world:&World,config:&RoleBotConfig,state:&MobaMatch,setting
     out.sort_by_key(|(player,_)|*player);
     Ok(out)
 }
+
+/// The fights the team sees: enemy heroes with ours within reach of them, somebody bleeding. Around
+/// each the one to bring down is the weakest our side stands closest to; the choice sticks for a while.
+fn skirmishes(seen:&[SeenUnit],wounded:&BTreeMap<u64,u64>,before:&[Skirmish],team:u32,tick:u64,settings:&BotAiConfig)->Vec<Skirmish> {
+    let near=Fixed64::from_i32(1000);
+    let heroes=|own:bool|seen.iter().filter(move|u|u.kind==1 && u.hp_raw>0 && u.team!=0 && (u.team==team)==own);
+    let mut left:Vec<&SeenUnit>=heroes(false).filter(|foe|heroes(true).any(|ally|(ally.position-foe.position).length()<=near
+        && (wounded.contains_key(&ally.canonical_id) || wounded.contains_key(&foe.canonical_id)))).collect();
+    left.sort_by_key(|foe|foe.canonical_id);
+    let mut out=Vec::new();
+    while let Some(first)=left.first().copied() {
+        let (here,rest):(Vec<_>,Vec<_>)=left.into_iter().partition(|foe|(foe.position-first.position).length()<=near);
+        left=rest;
+        let ours:Vec<_>=heroes(true).filter(|ally|here.iter().any(|foe|(ally.position-foe.position).length()<=near)).collect();
+        let score=|foe:&SeenUnit| {
+            let walk:i64=ours.iter().map(|ally|(ally.position-foe.position).length().raw()).sum::<i64>()/ours.len().max(1) as i64;
+            let kept=if before.iter().any(|old|old.focus==foe.canonical_id && tick<old.since+settings.ticks(3000)) {Fixed64::from_i32(350).raw()} else {0};
+            (foe.hp_raw/2+walk-kept,foe.canonical_id)
+        };
+        let focus=here.iter().min_by_key(|foe|score(foe)).expect("at least the first");
+        let since=before.iter().find(|old|old.focus==focus.canonical_id).map_or(tick,|old|old.since);
+        out.push(Skirmish {at:focus.position,focus:focus.canonical_id,since});
+    }
+    out
+}
+
+/// A player's deaths as the public scoreboard shows them.
+fn scored_deaths(state:&MobaMatch,player:u32)->u32 {state.heroes.iter().find(|slot|slot.player_id==player).map_or(0,|slot|slot.deaths)}
 
 impl TeamView {
     #[allow(clippy::too_many_arguments)]
@@ -252,6 +345,25 @@ impl TeamView {
         let bosses:Vec<&str>=if sided {state.jungle_camps.iter()
             .filter(|camp|camp.definition.has_tag(omoba_template_ids::MobaUnitTag::Boss)).map(|camp|camp.definition.unit).collect()} else {Vec::new()};
         self.bosses=disclosed_boss_ids(visibility,team,&bosses);
+        for unit in seen.iter().filter(|u|u.kind==1 && u.team!=team && u.team!=0 && u.owner_player_id!=0 && u.hp_raw>0) {
+            let step=self.known.get(&unit.owner_player_id).filter(|last|elapsed>0 && Some(last.at)==self.at && last.unit.canonical_id==unit.canonical_id)
+                .map(|last|(unit.position-last.unit.position)*(Fixed64::from_i32(settings.ticks_per_second as i32)/Fixed64::from_i32(elapsed as i32)))
+                // Faster than anyone walks: he jumped, and does not go on like that.
+                .filter(|step|step.length()<=Fixed64::from_i32(700)).unwrap_or(Vec2::ZERO);
+            let deaths=scored_deaths(state,unit.owner_player_id);
+            self.known.insert(unit.owner_player_id,Memory {unit:*unit,at:tick,step,deaths});
+        }
+        self.known.retain(|player,last|scored_deaths(state,*player)==last.deaths);
+        let hero_health:BTreeMap<u64,i64>=self.seen.iter().filter(|u|u.kind==1).map(|u|(u.canonical_id,u.hp_raw)).collect();
+        for unit in seen.iter().filter(|u|u.kind==1) {
+            // A scratch is no fight: a hundredth of its health.
+            if hero_health.get(&unit.canonical_id).is_some_and(|before|before-unit.hp_raw>=unit.max_hp_raw/100) {self.wounded.insert(unit.canonical_id,tick);}
+        }
+        self.wounded.retain(|_,at|tick<*at+settings.ticks(2000));
+        if tick>=self.planned {
+            self.planned=tick+settings.ticks(550);
+            self.skirmishes=skirmishes(&seen,&self.wounded,&self.skirmishes,team,tick,settings);
+        }
         self.seen=seen;
         self.at=Some(tick);
     }

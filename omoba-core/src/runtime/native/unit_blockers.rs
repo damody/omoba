@@ -14,9 +14,9 @@
 //! 3. Rebuilding the trees keeps the blocker squares ([`keep`]).
 //!
 //! The current set is always read back from the regions themselves ([`current`]); nothing else
-//! is stored. A unit standing where a blocker appears is not pushed out (原作 FindClearSpace): it
-//! walks again once the blocker is gone.
-use std::collections::BTreeMap;
+//! is stored. A unit standing where a blocker appears is not pushed out (原作 FindClearSpace): that
+//! blocker does not stop it until it has walked out ([`open_around`]).
+use std::{borrow::Cow, collections::BTreeMap};
 
 use omoba_sim::Fixed64;
 use specs::{Join, World, WorldExt};
@@ -79,6 +79,20 @@ pub fn current(regions: &BlockedRegions) -> Option<BTreeMap<Blocker, u32>> {
         *set.entry(blocker).or_insert(0) += 1;
     }
     Some(set)
+}
+
+/// What stops a body of `radius` walking from `at`: the regions without the blocker squares it is
+/// already in. Terrain and trees always stay. The squares follow them, so a map without blockers
+/// costs one look at the last region.
+pub fn open_around(regions: &BlockedRegions, at: omoba_sim::Vec2, radius: Fixed64) -> Cow<'_, BlockedRegions> {
+    let first = regions.0.iter().rposition(|region| !is_blocker_region(region)).map_or(0, |last| last + 1);
+    let holds = |region: &BlockedRegion| is_blocker_region(region) && Blocker::parse(&region.name).is_some_and(|b| {
+        let square = [(-b.r, -b.r), (b.r, -b.r), (b.r, b.r), (-b.r, b.r)]
+            .map(|(x, y)| omoba_sim::Vec2::new(Fixed64::from_i32(b.x + x), Fixed64::from_i32(b.y + y)));
+        omoba_sim::terrain::swept_circle_hits_polygon(at, at, radius, &square)
+    });
+    if !regions.0[first..].iter().any(holds) { return Cow::Borrowed(regions); }
+    Cow::Owned(BlockedRegions(regions.0.iter().filter(|region| !holds(region)).cloned().collect()))
 }
 
 /// `base` (terrain and trees, no blockers) followed by the blocker squares in canonical order.

@@ -117,6 +117,7 @@ pub fn advance_with_collision(
     regions: &BlockedRegions,
 ) -> (SimVec2, bool) {
     if step <= Fixed64::ZERO { return (pos, false); }
+    let regions = &*super::super::unit_blockers::open_around(regions, pos, radius);
     let diff = target - pos;
     let distance = diff.length();
     // 0.5 = 固定64::from_raw(512)
@@ -155,6 +156,7 @@ pub fn advance_with_collision(
 fn advance_direction_with_collision(pos: SimVec2, direction: SimVec2, step: Fixed64,
     radius: Fixed64, regions: &BlockedRegions) -> SimVec2 {
     if step<=Fixed64::ZERO {return pos;}
+    let regions=&*super::super::unit_blockers::open_around(regions,pos,radius);
     let mul=|axis:Fixed64|Fixed64::from_raw((i128::from(axis.raw())*i128::from(step.raw())/1024) as i64);
     let delta=SimVec2::new(mul(direction.x),mul(direction.y));
     let full=pos+delta;
@@ -500,6 +502,52 @@ mod tests {
                 assert!(queue.active.is_none() && queue.queued.is_empty());
                 assert!(world.read_storage::<MoveTarget>().get(hero).is_none());
             }
+        }
+    }
+
+    /// A blocker raised on top of a hero (the earth wall book) holds nobody: the hero walks out,
+    /// and the wall then stops it like any other terrain.
+    #[test]
+    fn a_hero_walks_out_of_a_wall_raised_on_it_and_not_back_through_it() {
+        use crate::runtime::native::unit_blockers::{compose, Blocker};
+        // The three sections of the earth wall book, over the permanent wall at x 300.
+        let wall=[-100,0,100].map(|y|(Blocker {x:0,y,r:80},1)).into_iter().collect();
+        for (x,y) in [(200,0),(-200,0),(0,400),(-150,-150),(900,40)] {
+            let (mut world,hero)=movement_world();
+            let radius=Fixed64::from_i32(30);
+            world.write_storage::<CollisionRadius>().insert(hero,CollisionRadius(radius)).unwrap();
+            let terrain=BlockedRegions(vec![BlockedRegion { name:"map-wall".into(),
+                points:vec![vek::Vec2::new(300.0,-30.0),vek::Vec2::new(310.0,-30.0),
+                    vek::Vec2::new(310.0,30.0),vek::Vec2::new(300.0,30.0)] }]);
+            *world.write_resource::<BlockedRegions>()=compose(terrain.clone(),&wall);
+            world.write_resource::<DeltaTime>().0=Fixed64::from_raw(1024/60);
+            let target=SimVec2::new(Fixed64::from_i32(x),Fixed64::from_i32(y));
+            let order=|world: &mut World,pos| {
+                world.write_resource::<PendingMoveQueue>().requests.push(PendingHeroCommand { admitted_correlation: 0,
+                    owner_pid:1,queued:false,kind:PendingHeroCommandKind::MoveTo {pos} });
+                crate::runtime::drain_pending_moves(world);
+            };
+            let walk=|world: &mut World,ticks,first: u64| {
+                let mut out=false;
+                for tick in first..first+ticks {
+                    let previous=world.read_storage::<Pos>().get(hero).unwrap().0;
+                    world.write_resource::<Tick>().0=tick as _;
+                    crate::comp::run_now::<crate::tick::hero_command_tick::Sys>(world);
+                    crate::comp::run_now::<Sys>(world);
+                    world.maintain();
+                    let pos=world.read_storage::<Pos>().get(hero).unwrap().0;
+                    let regions=world.read_resource::<BlockedRegions>();
+                    assert!(!path_hits_regions(previous,pos,radius,&terrain),"never through permanent terrain");
+                    if out { assert!(!path_hits_regions(previous,pos,radius,&regions),"the wall is solid again once left"); }
+                    out|=!path_hits_regions(pos,pos,radius,&regions);
+                }
+                world.read_storage::<Pos>().get(hero).unwrap().0
+            };
+            order(&mut world,target);
+            assert!((walk(&mut world,900,1)-target).length()<Fixed64::ONE,"reaches {x},{y}");
+            // The far side again: around the wall now.
+            order(&mut world,SimVec2::new(-target.x,-target.y));
+            assert!((walk(&mut world,1500,901)+target).length()<Fixed64::ONE,"walks around from {x},{y}");
         }
     }
 

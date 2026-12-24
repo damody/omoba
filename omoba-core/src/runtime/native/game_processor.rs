@@ -240,7 +240,7 @@ pub(crate) fn resolve_move_destination(world: &World, hero: Entity, target: omob
     let radius = world.read_storage::<CollisionRadius>().get(hero).map(|r| r.0)
         .unwrap_or_else(|| Fixed64::from_i32(20));
     let regions = world.read_resource::<crate::comp::BlockedRegions>();
-    let terrain = crate::tick::hero_command_tick::TerrainIndex::cached(&regions);
+    let terrain = crate::tick::hero_command_tick::TerrainIndex::cached(&super::unit_blockers::open_around(&regions, from, radius));
     // The movement system's memo: the hero it moves next asks the same searches.
     let mut kept = world.try_fetch_mut::<crate::tick::hero_command_tick::NavMemo>();
     let mut fresh = crate::tick::hero_command_tick::NavMemo::default();

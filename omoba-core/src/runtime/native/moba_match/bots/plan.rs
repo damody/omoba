@@ -61,12 +61,14 @@ pub enum HeroAdmission {
 impl RoleBotMatchPlan {
     /// One hero per team, as in a LoL normal game; the two teams may share heroes. Humans keep
     /// their pick; a bot whose hero a human (or a lower player ID bot) of its team already holds
-    /// gets the first playable hero, in catalog order, that its team does not use. Deterministic,
+    /// gets the first playable hero, in catalog order, that its team does not use (nor any other of
+    /// its bots was planned to: one pick moves one bot, not a chain of them). Deterministic,
     /// so every host that loads the same plan seats the same heroes. Human-human clashes stay for
     /// the compile check to reject.
     pub fn resolve_bot_hero_conflicts(&mut self) {
         let mut order: Vec<usize> = (0..self.players.len()).collect();
         order.sort_by_key(|&index| (self.players[index].bot, self.players[index].player_id));
+        let planned: BTreeSet<(u32, String)> = self.players.iter().map(|player| (player.team_id, player.hero.clone())).collect();
         let mut taken: BTreeSet<(u32, String)> = BTreeSet::new();
         for index in order {
             let team = self.players[index].team_id;
@@ -75,7 +77,10 @@ impl RoleBotMatchPlan {
                 continue;
             }
             if let Some(free) = omoba_template_ids::HERO_PLAYABLE_IDS.iter()
-                .map(|id| id.as_str()).find(|hero| !taken.contains(&(team, (*hero).to_owned()))) {
+                .map(|id| id.as_str()).find(|hero| {
+                    let seat = (team, (*hero).to_owned());
+                    !taken.contains(&seat) && !planned.contains(&seat)
+                }) {
                 self.players[index].hero = free.to_owned();
                 taken.insert((team, free.to_owned()));
             }
@@ -269,6 +274,24 @@ mod tests {
         // Cross-team repeats are allowed (the shipped mirror lineup).
         assert!(plan().players.iter().filter(|p|p.hero=="murakami_yoshikiyo").count() == 2);
         assert!(plan().compile(1,SimulationTickProfile::Production60Hz).is_ok());
+    }
+
+    /// The launcher refuses a roster in which a bot moved although no human took its hero, so one
+    /// pick may displace one bot, never a chain of them.
+    #[test]
+    fn a_human_pick_moves_only_the_bot_that_had_that_hero() {
+        for hero in omoba_template_ids::HERO_PLAYABLE_IDS {
+            let before = plan();
+            let mut after = before.clone();
+            let human = after.players.iter().position(|p| !p.bot).unwrap();
+            let team = after.players[human].team_id;
+            after.players[human].hero = hero.as_str().to_owned();
+            after.resolve_bot_hero_conflicts();
+            for (old, new) in before.players.iter().zip(&after.players).filter(|(old, _)| old.bot) {
+                let displaced = old.team_id == team && old.hero == hero.as_str();
+                assert_eq!(old.hero != new.hero, displaced, "human {} bot {}", hero.as_str(), old.player_id);
+            }
+        }
     }
 
     #[test]

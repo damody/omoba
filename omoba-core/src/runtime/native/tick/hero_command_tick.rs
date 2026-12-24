@@ -513,7 +513,10 @@ fn plan_next_waypoint(
     // A flyer goes straight over terrain and trees (E397).
     if omoba_core::runtime::native::rules::world::flying_for_pathing(data.buff_store, entity) { return Some(target); }
     let radius = data.radii.get(entity).map(|r| r.0).unwrap_or_else(|| Fixed64::from_i32(20));
-    static_next_waypoint_with(from, target, radius, data.terrain, &mut data.nav.borrow_mut())
+    match super::super::unit_blockers::open_around(data.regions, from, radius) {
+        std::borrow::Cow::Borrowed(_) => static_next_waypoint_with(from, target, radius, data.terrain, &mut data.nav.borrow_mut()),
+        std::borrow::Cow::Owned(open) => static_next_waypoint(from, target, radius, &open),
+    }
 }
 
 /// Public terrain, quantized once. `hits` returns exactly what
@@ -628,18 +631,19 @@ impl TerrainIndex {
         }
         type Shape = Vec<Vec<(u32, u32)>>;
         thread_local! {
-            static CACHE: std::cell::RefCell<Option<(Shape, std::rc::Rc<TerrainIndex>)>> = const { std::cell::RefCell::new(None) };
+            /// Oldest first; a few, because a unit inside a blocker asks about a terrain of its own.
+            static CACHE: std::cell::RefCell<Vec<(Shape, std::rc::Rc<TerrainIndex>)>> = const { std::cell::RefCell::new(Vec::new()) };
         }
         // Reused only for bit-identical points (the exact geometry the index was built from).
         let same = |shape: &Shape| shape.len() == regions.0.len() && shape.iter().zip(&regions.0).all(|(cached, region)|
             cached.len() == region.points.len() && cached.iter().zip(&region.points).all(|(c, p)| *c == (p.x.to_bits(), p.y.to_bits())));
         CACHE.with(|cache| {
-            if let Some((shape, index)) = cache.borrow().as_ref() {
-                if same(shape) { return index.clone(); }
-            }
+            if let Some((_, index)) = cache.borrow().iter().rev().find(|(shape, _)| same(shape)) { return index.clone(); }
             let shape = regions.0.iter().map(|region| region.points.iter().map(|p| (p.x.to_bits(), p.y.to_bits())).collect()).collect();
             let index = std::rc::Rc::new(TerrainIndex::new(regions));
-            *cache.borrow_mut() = Some((shape, index.clone()));
+            let mut cache = cache.borrow_mut();
+            if cache.len() >= 4 { cache.remove(0); }
+            cache.push((shape, index.clone()));
             index
         })
     }
@@ -834,6 +838,7 @@ pub(crate) fn static_next_waypoint(
     radius: Fixed64,
     regions: &BlockedRegions,
 ) -> Option<SimVec2> {
+    let regions = &*super::super::unit_blockers::open_around(regions, from, radius);
     // The shared index and memo (E187 §5.6): both only cache public terrain answers.
     thread_local! { static MEMO: std::cell::RefCell<NavMemo> = std::cell::RefCell::new(NavMemo::default()); }
     let terrain = TerrainIndex::cached(regions);
@@ -858,6 +863,7 @@ pub(crate) fn static_travel_reachable(
     radius: Fixed64,
     regions: &BlockedRegions,
 ) -> bool {
+    let regions = &*super::super::unit_blockers::open_around(regions, from, radius);
     if static_next_waypoint(from, target, radius, regions).is_some() { return true; }
     let (start, goal) = (grid_key(from), grid_key(target));
     let terrain = TerrainIndex::cached(regions);
@@ -1066,6 +1072,7 @@ pub(crate) fn static_nearest_reachable(
 pub(crate) fn static_step_toward(from: SimVec2, target: SimVec2, budget: Fixed64,
     radius: Fixed64, regions: &BlockedRegions) -> SimVec2 {
     if budget <= Fixed64::ZERO { return from; }
+    let regions = &*super::super::unit_blockers::open_around(regions, from, radius);
     let waypoint = if !path_hits_regions(from, target, radius, regions) { Some(target) }
         else { static_next_waypoint(from, target, radius, regions) };
     let Some(waypoint) = waypoint else { return from; };
@@ -1076,6 +1083,7 @@ pub(crate) fn static_step_toward(from: SimVec2, target: SimVec2, budget: Fixed64
 pub(crate) fn static_advance_route(route: &[SimVec2], cursor: &mut usize,
     from: SimVec2, budget: Fixed64, radius: Fixed64, regions: &BlockedRegions) -> SimVec2 {
     if budget <= Fixed64::ZERO { return from; }
+    let regions = &*super::super::unit_blockers::open_around(regions, from, radius);
     // A unit that left its route (a lane creep chasing past a corner) resumes ahead, never walks
     // back to a waypoint it has passed: it has passed one once it is beyond it along the leg that
     // led there and ahead of it along the next leg (E469). On the route this never cuts a corner.

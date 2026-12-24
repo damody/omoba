@@ -44,6 +44,7 @@ pub(crate) fn placement(requested:Vec2,anchor:Option<Vec2>,radius:Fixed64,
 pub(crate) fn advance(nav:&mut SummonNavigation,from:Vec2,target:Vec2,budget:Fixed64,
     dt:Fixed64,radius:Fixed64,regions:&BlockedRegions)->Vec2 {
     if budget<=Fixed64::ZERO {return from;}
+    let regions=&*super::unit_blockers::open_around(regions,from,radius);
     nav.replan_in=(nav.replan_in-dt).max(Fixed64::ZERO);
     if !path_hits_regions(from,target,radius,regions) {
         nav.destination=Some(target);nav.waypoint=Some(target);
