@@ -208,7 +208,7 @@ local function run(name)
   if not options.exe then
     say('編譯 om-game')
     if not options['dry-run'] then
-      local r=process.run('cargo',{'build','--release','--manifest-path',ROOT..'/omfre/Cargo.toml','-p','om-game'},{check=false})
+      local r=process.run('cargo',{'build','--release','-j','12','--manifest-path',ROOT..'/omfre/Cargo.toml','-p','om-game'},{check=false})
       if r.exit_code~=0 then say('編譯失敗\n'..r.stderr);return false end
     end
   end

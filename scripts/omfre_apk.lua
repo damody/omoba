@@ -107,7 +107,7 @@ local function build_library(t,target)
   -- 診斷資訊裡的版本；從快照建置時才確定是哪個提交。
   local commit=options.source and options.source..'.omfre-commit'
   if commit and p.is_file(commit) then env.OMFRE_COMMIT=p.read(commit):match('%x+'):sub(1,7) end
-  local args={'build','--release','--target',TRIPLE}
+  local args={'build','--release','-j','12','--target',TRIPLE}
   for _,v in ipairs(target.cargo) do args[#args+1]=v end
   run('編譯 '..target.name,'cargo',args,{cwd=options.source and options.source..'/omfre' or OMFRE,env=env})
   local file=dir..'/'..TRIPLE..'/release/'..target.file
