@@ -12,7 +12,7 @@ M.ids={'cliff_straight','cliff_corner','bamboo_tree','broadleaf_tree','fountain_
  'river_rock','stone_pillar','cattail','coin_pile','bone_pile','camp_fire','fire_basket','shop_table','sake_barrel',
  'camp_tent','weapon_rack','turtle','treasure_chest','wood_bridge','wood_boat','war_ship','giant_clam',
  -- Buildings of a team (AOmWorldBridgeActor, om.StructureArt).
- 'tower_sengoku','barracks_sengoku'}
+ 'tower_sengoku','barracks_sengoku','castle_sengoku','general_sengoku','spring_sengoku','shop_sengoku'}
 
 function M.main(args)
  local engine,id,ids;local i=1
