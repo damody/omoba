@@ -515,7 +515,9 @@ local function effects()
     elseif arg[i]=='--probe' then BASELINE=BASELINE..'-probe';flags={'-Stats','-Pictures','-Probe','-Untrimmed'} -- 統計裡放進粒子的全部屬性
     elseif arg[i]=='--width' then width=assert(tonumber(arg[i+1])) end
   end
-  local function exists(name) return lfs.attributes(BASELINE..'/images/'..name..'.json') end
+  local started=os.time()
+  -- 指定名單時只有這次跑出來的才算：崩潰後沒輪到的才會接著跑。
+  local function exists(name) local at=lfs.attributes(BASELINE..'/images/'..name..'.json','modification');return at and (not again_list or at>=started) end
   local ledger=BASELINE..'/failed.tsv'
   local again={} -- 偶爾第一次啟動不了：再試一次才算失敗
   local failed={}
@@ -533,17 +535,16 @@ local function effects()
   ::round::
   local todo={}
   for _,row in ipairs(all) do
-    if #todo<limit and (again_list and again_list[row[1]] or not again_list and not exists(row[1])) and not failed[row[1]] and (not only or row[1]:find(only,1,true)) then todo[#todo+1]=row end
+    if #todo<limit and (not again_list or again_list[row[1]]) and not exists(row[1]) and not failed[row[1]] and (not only or row[1]:find(only,1,true)) then todo[#todo+1]=row end
   end
   print(('語料 %d 個，要跑 %d 個'):format(#all,#todo))
-  local redo=again_list;again_list=redo and {} or nil
   local size=PARALLEL*EACH
   for from=1,#todo,size do
     local jobs={}
     for n=1,PARALLEL do
       local rows={}
       for i=from+n-1,math.min(from+size-1,#todo),PARALLEL do
-        rows[#rows+1]='/Game/'..todo[i][1]..'.'..todo[i][1]:match('[^/]+$')..'\t'..todo[i][2]..(type((redo or {})[todo[i][1]])=='number' and '\t\t'..redo[todo[i][1]] or width and '\t\t'..width or '')
+        rows[#rows+1]='/Game/'..todo[i][1]..'.'..todo[i][1]:match('[^/]+$')..'\t'..todo[i][2]..(type((again_list or {})[todo[i][1]])=='number' and '\t\t'..again_list[todo[i][1]] or width and '\t\t'..width or '')
       end
       if #rows>0 then
         local name='effects'..n
