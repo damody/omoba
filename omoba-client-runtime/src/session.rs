@@ -16,11 +16,12 @@ pub struct SelectiveSession {
 impl SelectiveSession {
     /// SCRIPTS is what the client declares: the set its replica will load.
     pub async fn connect(config: &ClientRuntimeConfig, scripts: &ScriptSource) -> Result<Self, ClientRuntimeError> {
-        Self::connect_resuming(config, scripts, Vec::new()).await
+        Self::connect_resuming(config, scripts, config.join_ticket.0.clone()).await
     }
 
     /// Join, or rejoin the same match with the resume token of the previous
-    /// TeamGameStart (`start.resume_token`). Empty on a first join.
+    /// TeamGameStart (`start.resume_token`). A first join presents the admission ticket
+    /// there, or nothing in a private match.
     pub async fn connect_resuming(config: &ClientRuntimeConfig, scripts: &ScriptSource, resume_token: Vec<u8>) -> Result<Self, ClientRuntimeError> {
         let mut client =
             KcpClient::connect(&config.server_addr.to_string(), config.player_name.clone())

@@ -88,6 +88,19 @@ impl SelectionRoom {
         self.with_state(|state| state.finalized_plan.take())
     }
 
+    /// Host-only: finalizes a room in which everybody has locked, so that no player has to
+    /// press a button (matchmade matches). False when it is not ready or already finalized.
+    pub fn finalize_ready(&self) -> Result<bool, String> {
+        self.with_state(|state| {
+            let snapshot = state.session.snapshot();
+            if !snapshot.ready || snapshot.finalized {
+                return Ok(false);
+            }
+            state.finalized_plan = Some(state.session.finalize(snapshot.revision)?);
+            Ok(true)
+        })?
+    }
+
     /// Read-only host view, independent of any connected player's request IDs.
     pub fn snapshot(&self) -> Result<HeroSelectionSnapshot, String> {
         self.with_session(|session| session.snapshot())

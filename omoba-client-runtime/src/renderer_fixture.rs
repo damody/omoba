@@ -2354,6 +2354,7 @@ fn fixture_config(evidence_dir: &Path, identity: &CompiledContentIdentity) -> Cl
         screenshot_tick: None,
         fault_tick: None,
         rebase_probe_tick: None,
+        join_ticket: Default::default(),
         shutdown_file: None,
     }
 }

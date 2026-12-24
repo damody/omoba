@@ -23,11 +23,43 @@ pub struct ClientRuntimeConfig {
     pub fault_tick: Option<u64>,
     pub rebase_probe_tick: Option<u64>,
     pub shutdown_file: Option<PathBuf>,
+    /// Admission ticket of a matchmade match (32 bytes); empty for a private match.
+    /// Comes from the environment, never from the visible command line.
+    pub join_ticket: JoinTicket,
+}
+
+/// The environment variable with the ticket as 64 hex digits.
+pub const JOIN_TICKET_ENV: &str = "OMB_JOIN_TICKET";
+
+/// Its text never appears in logs.
+#[derive(Clone, Default, Eq, PartialEq)]
+pub struct JoinTicket(pub Vec<u8>);
+
+impl std::fmt::Debug for JoinTicket {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(if self.0.is_empty() { "none" } else { "present" })
+    }
+}
+
+impl std::str::FromStr for JoinTicket {
+    type Err = ClientRuntimeError;
+    fn from_str(text: &str) -> Result<Self, ClientRuntimeError> {
+        let digit = |at: usize| text.get(at..at + 2).and_then(|pair| u8::from_str_radix(pair, 16).ok());
+        let bytes: Option<Vec<u8>> = (0..32).map(|at| digit(at * 2)).collect();
+        bytes
+            .filter(|_| text.len() == 64 && text.bytes().all(|b| b.is_ascii_hexdigit()))
+            .map(Self)
+            .ok_or_else(|| ClientRuntimeError::Config(format!("{JOIN_TICKET_ENV} must be 64 hex digits")))
+    }
 }
 
 impl ClientRuntimeConfig {
     pub fn from_env_args() -> Result<Self, ClientRuntimeError> {
-        Self::parse(std::env::args().skip(1))
+        let mut config = Self::parse(std::env::args().skip(1))?;
+        if let Some(ticket) = std::env::var(JOIN_TICKET_ENV).ok().filter(|text| !text.is_empty()) {
+            config.join_ticket = ticket.parse()?;
+        }
+        Ok(config)
     }
 
     pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Self, ClientRuntimeError> {
@@ -193,6 +225,7 @@ impl ClientRuntimeConfig {
             fault_tick,
             rebase_probe_tick,
             shutdown_file,
+            join_ticket: JoinTicket::default(),
         })
     }
 }
@@ -212,6 +245,18 @@ fn parse_addr(value: &str, flag: &str) -> Result<SocketAddr, ClientRuntimeError>
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn a_join_ticket_is_32_hex_bytes_and_never_printed() {
+        let text = "0aFf".repeat(16);
+        let ticket: JoinTicket = text.parse().unwrap();
+        assert_eq!((ticket.0.len(), ticket.0[0], ticket.0[1]), (32, 0x0a, 0xff));
+        assert_eq!(format!("{ticket:?} {:?}", JoinTicket::default()), "present none");
+        for bad in ["", "0a", &"zz".repeat(32), &"0a".repeat(33), &"+a".repeat(32), &"é".repeat(32)] {
+            let error = bad.parse::<JoinTicket>().unwrap_err().to_string();
+            assert!(bad.is_empty() || !error.contains(bad), "{error}");
+        }
+    }
+
     #[test]
     fn rejects_wrong_team_remote_ip_and_protocol_downgrade() {
         let base = |team: &str, bind: &str, protocol: &str| {
