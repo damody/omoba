@@ -2571,6 +2571,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "om-trace"
+version = "0.1.0"
+
+[[package]]
 name = "omb-script-abi"
 version = "0.1.0"
 dependencies = [
@@ -2587,6 +2591,7 @@ dependencies = [
  "env_logger",
  "hex",
  "log",
+ "om-trace",
  "omoba-core",
  "omoba-template-ids",
  "prost",

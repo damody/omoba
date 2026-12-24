@@ -325,6 +325,8 @@ impl ReplicaHost {
         authority_revision: u64,
         measure: bool,
     ) -> Result<Option<ReplicaApplyReport>, ClientRuntimeError> {
+        om_trace::scope!("tick 重算");
+        om_trace::counter!("這一 tick 的位元組", encoded.len());
         self.stage_profile = None;
         let outcome = if measure {
             self.runtime
@@ -401,6 +403,7 @@ impl ReplicaHost {
     }
 
     pub fn extract_presentation_source(&mut self) -> FilteredRenderSnapshot {
+        om_trace::scope!("取出呈現資料");
         let mut source = self.runtime.extract_filtered_render_snapshot();
         let epoch = self.runtime.view_epoch();
         if self.fog.latest().is_some_and(|grid| grid.view_epoch != epoch) { self.fog.clear(); }
@@ -511,6 +514,7 @@ impl ReplicaHost {
         &mut self,
         manifest: &TeamViewRebase,
     ) -> Result<(), ClientRuntimeError> {
+        om_trace::scope!("整份重建");
         if manifest.team_id != self.team_id {
             return Err(ClientRuntimeError::Replica("wrong team rebase".into()));
         }

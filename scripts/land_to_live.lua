@@ -35,7 +35,7 @@ local M={}
 
 -- Sources mirrored into the candidate tree for codegen and cargo (targets excluded).
 M.TREE={'rust-toolchain.toml','omoba-core','omoba-content-model','omoba-template-ids','omoba-sim',
-  'omoba-client-runtime','specs','proto','scripts','omfue/codegen','omfue/bridge','omb','log4rs','erps',
+  'omoba-client-runtime','om-trace','specs','proto','scripts','omfue/codegen','omfue/bridge','omb','log4rs','erps',
   -- build scripts run the repo's own Lua (scripts/base_content/build.rs); bridge tests read the
   -- staged C ABI header.
   'tools/lua','omfue/Plugins/OmRuntime/Source/ThirdParty/OmBridge',

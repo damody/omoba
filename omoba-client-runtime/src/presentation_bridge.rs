@@ -374,6 +374,7 @@ impl PresentationHub {
         snapshot: FilteredRenderSnapshot,
         runtime_rtt_us: u64,
     ) -> RendererIpcEnvelope {
+        om_trace::scope!("組給前端的封包");
         let mut hud = crate::moba_hud::project(&snapshot, self.player_id);
         if let Some(hud) = &mut hud {
             hud.recall_protocol_enabled = self.recall_protocol_enabled;
