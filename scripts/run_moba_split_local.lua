@@ -284,12 +284,19 @@ function M.build_all(options,deps)
   local as_of=os.time()
   -- Only the frontend (locked) commands are taken from this list; the rest are made after the snapshot.
   local commands=M.build_commands(options,os.getenv('OM_UE_RUN_BINARIES'))
+  -- One of the machine's big builds (build_slot.lua), always asked for after the build lock. Without a frontend to
+  -- build, only once the lock is released: nobody waits for the lock while this waits for its turn.
+  local slots=deps.slot or deps.lock and {acquire=function() end} or require('build_slot')
+  local frontend=false
+  for _,command in ipairs(commands) do frontend=frontend or command.locked end
+  local early <close> = frontend and slots.acquire(b.root,'run_moba_split_local 建置',wait) or nil
   for _,command in ipairs(commands) do if command.locked then step(command,build_lock:env()) end end
   local started=clock()
   local commit=(deps.commit or M.head_commit)(b.root)
   local copied=mirror(b.root,snapshot)
   log(('[split-build] source snapshot %s: %d file(s) in %d s; build lock released'):format(snapshot,copied,(clock()-started)//1000))
   if build_lock.release then build_lock:release() end
+  local slot <close> = not frontend and slots.acquire(b.root,'run_moba_split_local 建置',wait) or nil
   -- E522: the cargo commands are made from the snapshot just taken, so the hero packages they
   -- build are the snapshot's set; one made before the build lock was waited for missed a hero
   -- landed meanwhile, and stage-dll (the snapshot's set) found its DLL missing.

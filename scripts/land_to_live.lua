@@ -57,7 +57,7 @@ local function deps_of(deps)
   local d={root=deps.root or b.root,path=deps.path or b.lib('path'),lfs=deps.lfs or require('lfs'),
     process=deps.process or b.lib('process'),platform=deps.platform or b.lib('platform'),
     hash=deps.sha256 or b.lib('hash').sha256,json=deps.json or b.lib('json'),log=deps.log or print,
-    lock=deps.lock or require('build_lock'),shadow=deps.shadow or require('stage_ue_shadow'),
+    lock=deps.lock or require('build_lock'),slot=deps.slot or deps.lock and {acquire=function() end} or require('build_slot'),shadow=deps.shadow or require('stage_ue_shadow'),
     retention=deps.retention or require('cargo_target_retention'),
     remove_tree=deps.remove_tree or function(dir) require('ue_run_snapshot').remove_tree(dir) end,
     ue_root=deps.ue_root,cargo_jobs=deps.cargo_jobs,
@@ -320,6 +320,8 @@ end
 function M.check(plan,need,d)
   local work=d.path.join(d.root,'target','land')
   local tree=d.path.join(work,'tree')
+  -- One of the machine's big builds, asked for under the build lock (build_slot.lua).
+  local slot <close> = d.slot.acquire(d.root,'land_to_live 檢查',{log=d.log})
   -- Cargo jobs by the commit left (E443): a rustc or link.exe here commits about 1.3 GB, 2.5 with headroom.
   local jobs=d.cargo_jobs and d.cargo_jobs() or require('memory_admission').parallel_jobs(M.CARGO_JOB_COMMIT_BYTES,24)
   d.log(('[land] cargo runs %d parallel jobs'):format(jobs))

@@ -39,7 +39,7 @@ if not options.output then
 end
 local output=path.absolute(options.output,b.root)
 local owns_output=not path.exists(output)
-local build_lock -- held through the build phase (E301); released on success or failure
+local build_lock,build_slot -- held through the build phase (E301); released on success or failure
 local ok,err=xpcall(function()
 assert(owns_output,'output must be a new directory: '..output)
 if options.interactive_selection then
@@ -60,6 +60,8 @@ verify_server=function() require('moba_server_build').verify(options) end,
 resolve_editor=function() editor,ue_root=launch.editor(options) end,
 build_frontend=function()
   build_lock=require('build_lock').acquire(b.root,'run_moba_role_ue build phase')
+  -- One of the machine's big builds, asked for after the build lock; build_ue_moba joins both.
+  build_slot=require('build_slot').acquire(b.root,'run_moba_role_ue 建置')
   stage('--build-only')
 end,
 build_runtime=function()
@@ -82,6 +84,7 @@ build_runtime=function()
     local result=process.run('cargo',build,{cwd=b.root})
     print(result.stdout)
   end
+  if build_slot then build_slot.release();build_slot=nil end
   if build_lock then build_lock:release();build_lock=nil end
 end,
 verify_stage=function()
@@ -113,6 +116,7 @@ launch=function(plan)
 end,
 })
 end,debug.traceback)
+if build_slot then build_slot.release();build_slot=nil end
 if build_lock then build_lock:release();build_lock=nil end
 if not ok then
   -- Never write a failure record into a refused pre-existing output directory.

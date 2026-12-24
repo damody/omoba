@@ -76,6 +76,7 @@ if mode == 'build' then process.supervise_workflow(script, arg) end
 -- --verify-staged-only writes nothing and takes no lock (E346): a split client runs it inside
 -- the live match's time box, and waiting there on another session's build used up the box.
 local build_lock <close> = mode ~= 'verify' and require('build_lock').acquire(root, mode .. ' ' .. table.concat(arg, ' ')) or nil
+local build_slot <close> = build_lock and require('build_slot').acquire(root, 'build_ue_moba ' .. mode) or nil
 
 local VERIFY_ATTEMPTS, VERIFY_RETRY_MS = 3, 5000
 local function verify_stage_consistency()

@@ -6,8 +6,11 @@ local M = {}
 -- Every child gets rustup's bin on PATH (platform.path_with_cargo): the desktop app starts Lua without it, so
 -- cargo and cbindgen were not found by run_moba_split_local's frontend build, dream_assets and the rest (2026-11-10;
 -- land_to_live had its own fix). A caller that sets PATH itself keeps it.
+-- Set by a holder (build_slot.lua) for every child it starts; a caller's own value wins.
+M.inherited={}
 local function child_env(env)
   local out={}
+  for key,value in pairs(M.inherited) do out[key]=value end
   for key,value in pairs(env or {}) do out[key]=value end
   for key in pairs(out) do if type(key)=='string' and key:upper()=='PATH' then return out end end
   out.PATH=require("tools.lua.lib.platform").path_with_cargo()

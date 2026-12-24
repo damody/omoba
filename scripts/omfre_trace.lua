@@ -83,6 +83,7 @@ function M.run(backend,args)
   if not has(args,'--no-build') then
     print('編開了追蹤的執行檔到 '..M.TARGET..'（第一次要幾分鐘，之後只編有改的）')
     local held <close> = require('build_lock').acquire(b.root,'omfre_trace build phase')
+    local slot <close> = require('build_slot').acquire(b.root,'omfre_trace 建置')
     as_of=os.time()
     for _,command in ipairs(M.commands(backend)) do
       local result=process.run('cargo',command.args,{cwd=b.root,env=command.env,check=false})

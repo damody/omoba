@@ -57,6 +57,7 @@ assert(not options.interactive_selection or not path.exists(output..'-selection'
 local function build()
   -- 後端與前端在同一次建置鎖裡編，兩邊的內容才會一致（E301）。
   local held <close> = require('build_lock').acquire(b.root,'omfre_run build phase')
+  local slot <close> = require('build_slot').acquire(b.root,'omfre_run 建置')
   require('run_artifacts').sources_as_of=os.time()
   local function cargo(list,env) print(process.run('cargo',list,{cwd=b.root,env=env}).stdout) end
   require('moba_server_build').build(options,process)
