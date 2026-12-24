@@ -22,10 +22,10 @@ local graph=require('omfre_niagara_graph')
 
 local wanted
 local LITE=os.getenv('OMFRE_ALICE_PROJECT') or 'D:/ALICE_VFXLite'
-local WORK=c.path('omfre/target/alice-export')
-local OUT=c.path('omfre/target/baseline/alice/modules')
+local WORK=os.getenv('OMFRE_ALICE_WORK') or c.path('omfre/target/alice-export')
+local OUT=os.getenv('OMFRE_ALICE_MODULES') or c.path('omfre/target/baseline/alice/modules')
 local PLUGIN=c.path('omfre/tools/ue-fx-graph/OmFreGraph')
-local CORPUS=c.path('omoba_art/frozen/alice-12a5f648/DFX')
+local CORPUS=os.getenv('OMFRE_ALICE_CORPUS') or c.path('omoba_art/frozen/alice-12a5f648/DFX')
 local UE=(platform.ue_root():gsub('\\','/'))
 
 local function walk(dir,visit,relative)
