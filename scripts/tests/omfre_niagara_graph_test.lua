@@ -40,6 +40,20 @@ assert(out.single and out.output=='NiagaraInt32')
 files['/d'].versions[1].nodes[2].pins[2]=pin('Unrelated',true,'NiagaraBool')
 check(convert(files,'/d').text,'return int(2.5);')
 
+-- 沒接線的輸入：非必填的用子腳本自己的預設，必填的用呼叫端接腳上的值。
+local function given(name,exposure,default,to) return {class='NiagaraNodeInput',properties={Input='(Name="'..name..'")',Usage='Parameter',ExposureOptions=exposure},pins={default,pin('Input',false,'NiagaraFloat',{links={to}})}} end
+files={['/o']=script('DynamicInput',{
+  {class='NiagaraNodeOutput',pins={pin('Output',true,'NiagaraFloat',{links={{1,2}}})}},
+  {class='NiagaraNodeFunctionCall',title='G',calls='/g.g',calls_version='1.0',properties={},pins={pin('Delta Time',true,'NiagaraFloat',{value=0}),pin('Rate',true,'NiagaraFloat',{value=3.5}),pin('Y',false,'NiagaraFloat',{links={{0,0}}})}},
+}),['/g']=script('Function',{
+  {class='NiagaraNodeOutput',pins={pin('Y',true,'NiagaraFloat',{links={{1,2}}})}},
+  {class='NiagaraNodeOp',properties={OpName='Numeric::Mul'},pins={pin('A',true,'NiagaraNumeric',{links={{2,1}}}),pin('B',true,'NiagaraNumeric',{links={{3,1}}}),pin('Result',false,'NiagaraNumeric',{links={{0,0}}})}},
+  given('Rate','(bExposed=True,bRequired=True,bCanAutoBind=False,bHidden=False)',pin('Default',true,'NiagaraFloat',{value=9.5}),{1,0}),
+  given('Delta Time','(bExposed=True,bRequired=False,bCanAutoBind=True,bHidden=False)',pin('Default',true,'NiagaraFloat',{links={{4,0}}}),{1,1}),
+  {class='NiagaraNodeInput',properties={Input='(Name="Engine.DeltaTime")',Usage='SystemConstant'},pins={pin('Input',false,'NiagaraFloat',{links={{3,0}}})}},
+})}
+check(convert(files,'/o').text,'return 3.5 * Engine.DeltaTime;')
+
 -- 外層選 true 一定經過「甲」，選 false 要內層也選中才經過：甲不能提到開關外面。每條路都經過的「前」只執行一次。
 local function switch(name,yes,no,to) return {class='NiagaraNodeStaticSwitch',title=name,properties={InputParameterName=name,SwitchTypeData='(SwitchType=Bool,Enum=None,SwitchConstant="")'},
   pins={pin('map if True',true,MAP,{links={{yes,1}}}),pin('map if False',true,MAP,{links={{no,1}}}),pin('map',false,MAP,{links={{to,0}}})}} end

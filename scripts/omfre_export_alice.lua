@@ -9,6 +9,7 @@
 --   tools\lua\lua.exe scripts\omfre_export_alice.lua effects [--retry（失敗的重跑）] [--list 檔（只重做列出的，每行「名稱<TAB>取景寬度」，寬度可省）] [--width 公分（指定取景寬度）] [--sound] [--only 字串] [--limit N]   1,512 個特效的統計、軌跡、照片
 --   tools\lua\lua.exe scripts\omfre_export_alice.lua defaults             材質函式輸入的運算式預設值
 --   tools\lua\lua.exe scripts\omfre_export_alice.lua sockets              靜態網格的插槽
+--   tools\lua\lua.exe scripts\omfre_export_alice.lua translations 特效…     引擎翻出來的 HLSL，對照用
 --
 -- ALICE 專案只讀：Content 用目錄連結掛進 omfre/target/alice-export/shell，外掛不存檔。不開對局，所以不拿 live_match。
 -- 輸出在 omfre/target/baseline/alice/modules/（ALICE 與 Epic 的內容，不進版控）。
@@ -162,6 +163,13 @@ local function editors(jobs)
     if not line:find('failed 0',1,true) then bad=1 end
   end
   return bad
+end
+-- 引擎自己把特效的腳本翻成的 HLSL：匯出的算式有疑問時拿來對。參數是語料裡的特效名稱（System 的 Name）。
+local function translations()
+  local rows={}
+  for i=2,#arg do rows[#rows+1]='/Game/'..arg[i]..'.'..arg[i]:match('[^/]+$') end
+  c.write(WORK..'/list-translations.txt',table.concat(rows,'\n')..'\n')
+  return editors{{'translations','-Translations'}}
 end
 local function graphs() lists();return editors{{'custom'},{'engine'}} end
 
@@ -502,6 +510,9 @@ local function effects()
     -- 對照用，寫到旁邊的資料夾，不動基準：GPU 發射器照原樣跑；或讓 CPU 讀得到向量場。
     elseif arg[i]=='--gpu' then BASELINE=BASELINE..'-gpu';flags={'-Pictures','-KeepGpu'}
     elseif arg[i]=='--fields' then BASELINE=BASELINE..'-fields';flags[#flags+1]='-Fields'
+    -- 基準的兩個錯都修掉（向量場讀到 0、屬性被引擎裁掉）；只需要跑改成 CPU 的特效。
+    elseif arg[i]=='--fixed' then BASELINE=BASELINE..'-fixed';flags={'-Stats','-Pictures','-Fields','-Untrimmed'}
+    elseif arg[i]=='--probe' then BASELINE=BASELINE..'-probe';flags={'-Stats','-Pictures','-Probe','-Untrimmed'} -- 統計裡放進粒子的全部屬性
     elseif arg[i]=='--width' then width=assert(tonumber(arg[i+1])) end
   end
   local function exists(name) return lfs.attributes(BASELINE..'/images/'..name..'.json') end
@@ -718,5 +729,5 @@ local function modules()
 end
 
 local commands={build=build,graphs=graphs,modules=modules,blueprints=blueprints,assets=assets,
-  effects=effects,defaults=defaults,sockets=sockets}
-os.exit((assert(commands[arg[1]],'用法見檔頭：build、graphs、modules、blueprints、assets、effects、defaults、sockets')() or 0)==0 and 0 or 1)
+  effects=effects,defaults=defaults,sockets=sockets,translations=translations}
+os.exit((assert(commands[arg[1]],'用法見檔頭：build、graphs、modules、blueprints、assets、effects、defaults、sockets、translations')() or 0)==0 and 0 or 1)

@@ -645,11 +645,28 @@ function converter(load,path,version,json,want,statements)
       for name in (node.properties.PropagatedStaticSwitchParameters or ''):gmatch('SwitchParameter=%(Name="([^"]*)"') do propagated[name]=true end
       local given={}
       local callee
+      -- 沒接線又不是必填的輸入：引擎不看呼叫端接腳上的值，用子腳本自己的預設（例如 Delta Time 接著 Engine.DeltaTime）。
+      local function own_default(name)
+        if not pins[name] or pins[name].links then return nil end
+        for _,n in ipairs(callee.nodes) do
+          if n.class=='NiagaraNodeInput' and field(n.properties.Input,'Name')==name then
+            local options=n.properties.ExposureOptions or ''
+            if options:find('bExposed=True',1,true) and options:find('bRequired=False',1,true) then
+              for _,p in ipairs(n.pins) do if p['in'] then return p end end
+              error(node.calls..' 的輸入 '..name..' 沒有預設接腳')
+            end
+          end
+        end
+      end
       callee=open(node.calls:match('^[^%.:]+') and (node.calls:match('^([^:]+)%.[^%.]+$')),node.calls_version,function(name,pin,default)
         if given[name] then return given[name] end
         local v
         if pin.switch and propagated[name] then v=scope.inputs(name,{type=pin.type,switch=true,propagated=true}) end
+        local own=not v and own_default(name)
         if v then
+        elseif own then
+          v=compile_in(callee,own)
+          if not single and not atom(v.t) then v=keep(v) end
         elseif pins[name] then
           v=compile_in(scope,pins[name])
           local ty=hlsl_type(pins[name].type)
