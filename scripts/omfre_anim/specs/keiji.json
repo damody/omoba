@@ -1,0 +1,273 @@
+{
+ "hero": "maeda_keiji",
+ "prefix": "Fh_MaedaKeiji_R40",
+ "work": "target/w15/keiji",
+ "hold": "pole",
+ "takes": {
+  "IdleT1": "target/w15/reel3/keiji_idle_try1.mp4",
+  "AtkAT1": "target/w15/reel3/keiji_atkA_try1.mp4",
+  "AtkBT1": "target/w15/reel3/keiji_atkB_try1.mp4",
+  "AtkCT1": "target/w15/reel3/keiji_atkC_try1.mp4",
+  "Crit1T1": "target/w15/reel3/keiji_crit1_try1.mp4",
+  "Crit2T1": "target/w15/reel3/keiji_crit2_try1.mp4",
+  "RunT1": "target/w15/reel3/keiji_run_try1.mp4",
+  "HitT1": "target/w15/reel3/keiji_hit_try1.mp4",
+  "DeathT1": "target/w15/reel3/keiji_death_try1.mp4",
+  "CastT1": "target/w15/reel3/keiji_cast_try1.mp4",
+  "Crit3T1": "target/w15/reel3/keiji_crit3_try1.mp4",
+  "MatsukazeT1": "target/w15/reel3/keiji_matsukaze_try1.mp4",
+  "DanceT1": "target/w15/reel3/keiji_dance_try1.mp4",
+  "FlashT1": "target/w15/reel3/keiji_flash_try1.mp4"
+ },
+ "clips": {
+  "Idle4": {
+   "from": "IdleT1",
+   "kind": "idle",
+   "bake": [
+    "--first",
+    "75",
+    "--loop",
+    "--root-motion",
+    "inplace"
+   ],
+   "slot": "idle"
+  },
+  "Idle6": {
+   "from": "IdleT1",
+   "kind": "idle",
+   "start": 1,
+   "bake": [
+    "--first",
+    "121",
+    "--last",
+    "300",
+    "--root-motion",
+    "inplace",
+    "--start-blend",
+    "30",
+    "--settle",
+    "30"
+   ],
+   "slot": "idle_2"
+  },
+  "Idle10": {
+   "from": "IdleT1",
+   "kind": "idle",
+   "start": 1,
+   "bake": [
+    "--first",
+    "36",
+    "--last",
+    "300",
+    "--root-motion",
+    "inplace",
+    "--start-blend",
+    "30",
+    "--settle",
+    "30"
+   ],
+   "slot": "idle_3"
+  },
+  "Run4": {
+   "from": "RunT1",
+   "kind": "run",
+   "bake": [
+    "--first",
+    "100",
+    "--loop",
+    "--root-motion",
+    "inplace",
+    "--smooth",
+    "1.5"
+   ],
+   "slot": "move"
+  },
+  "AtkA": {
+   "from": "AtkBT1",
+   "kind": "strike",
+   "label": "普攻1 低身直刺",
+   "src": [
+    102,
+    115,
+    130
+   ],
+   "slot": "attack"
+  },
+  "AtkB": {
+   "from": "Crit1T1",
+   "kind": "strike",
+   "label": "普攻2 正劈",
+   "src": [
+    193,
+    209,
+    226
+   ],
+   "slot": "attack_2",
+   "table": [
+    241,
+    244,
+    247,
+    249,
+    251,
+    252,
+    253,
+    254,
+    255,
+    256,
+    257,
+    258,
+    259,
+    260,
+    261,
+    262,
+    263,
+    265,
+    267,
+    269,
+    271,
+    274,
+    276,
+    279,
+    282
+   ]
+  },
+  "AtkC": {
+   "from": "AtkCT1",
+   "kind": "strike",
+   "label": "普攻3 低掃",
+   "src": [
+    60,
+    75,
+    90
+   ],
+   "slot": "attack_3"
+  },
+  "Crit1": {
+   "from": "Crit1T1",
+   "kind": "strike",
+   "label": "爆擊1 過頂砸地",
+   "src": [
+    36,
+    57,
+    72
+   ],
+   "slot": "critical",
+   "blend": 6
+  },
+  "Crit2": {
+   "from": "Crit2T1",
+   "kind": "strike",
+   "label": "爆擊2 原地躍起劈",
+   "src": [
+    62,
+    97,
+    110
+   ],
+   "slot": "critical_2",
+   "blend": 6
+  },
+  "Crit3": {
+   "from": "Crit3T1",
+   "kind": "strike",
+   "label": "爆擊3 迴身橫掃",
+   "src": [
+    60,
+    81,
+    94
+   ],
+   "slot": "critical_3",
+   "blend": 6
+  },
+  "Hit": {
+   "from": "HitT1",
+   "kind": "hit",
+   "bake": [
+    "--first",
+    "44",
+    "--last",
+    "120",
+    "--speed",
+    "1.6",
+    "--root-motion",
+    "inplace"
+   ],
+   "slot": "hit"
+  },
+  "Death": {
+   "from": "DeathT1",
+   "kind": "death",
+   "src": [
+    [
+     36,
+     74
+    ],
+    [
+     168,
+     216
+    ]
+   ],
+   "bake": [
+    "--first",
+    "0",
+    "--trim",
+    "--hold",
+    "24",
+    "--root-motion",
+    "inplace"
+   ],
+   "slot": "death"
+  },
+  "CastA": {
+   "from": "CastT1",
+   "kind": "skill",
+   "src": [
+    [
+     30,
+     95
+    ]
+   ],
+   "hit": 84,
+   "slot": "cast"
+  },
+  "MatsuA": {
+   "from": "MatsukazeT1",
+   "kind": "skill",
+   "src": [
+    [
+     8,
+     95
+    ]
+   ],
+   "hit": 51,
+   "slot": "ability_c05_matsukaze"
+  },
+  "DanceA": {
+   "from": "DanceT1",
+   "kind": "skill",
+   "src": [
+    [
+     14,
+     40
+    ],
+    [
+     72,
+     125
+    ]
+   ],
+   "hit": 100,
+   "slot": "ability_c05_thunder_dance"
+  },
+  "FlashA": {
+   "from": "FlashT1",
+   "kind": "skill",
+   "src": [
+    [
+     4,
+     85
+    ]
+   ],
+   "hit": 34,
+   "slot": "ability_c05_flash_thunder"
+  }
+ }
+}

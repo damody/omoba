@@ -1,0 +1,291 @@
+{
+ "hero": "takigawa_kazumasu",
+ "prefix": "Fh_TakigawaKazumasu_R40",
+ "work": "target/w15/takigawa",
+ "hold": "gun",
+ "takes": {
+  "IdleT2": "target/w15/reel3/takigawa_idle_try2.mp4",
+  "AtkBT1": "target/w15/reel3/takigawa_atkB_try1.mp4",
+  "AtkCT1": "target/w15/reel3/takigawa_atkC_try1.mp4",
+  "Crit1T1": "target/w15/reel3/takigawa_crit1_try1.mp4",
+  "RunT1": "target/w15/reel3/takigawa_run_try1.mp4",
+  "HitT1": "target/w15/reel3/takigawa_hit_try1.mp4",
+  "DeathT1": "target/w15/reel3/takigawa_death_try1.mp4",
+  "CastT1": "target/w15/reel3/takigawa_cast_try1.mp4",
+  "AtkAT2": "target/w15/reel3/takigawa_atkA_try2.mp4",
+  "Crit2T2": "target/w15/reel3/takigawa_crit2_try2.mp4",
+  "Crit3T1": "target/w15/reel3/takigawa_crit3_try1.mp4",
+  "FlyingT1": "target/w15/reel3/takigawa_flying_try1.mp4",
+  "SoulT1": "target/w15/reel3/takigawa_soul_try1.mp4",
+  "PhantomT1": "target/w15/reel3/takigawa_phantom_try1.mp4",
+  "AsuraT1": "target/w15/reel3/takigawa_asura_try1.mp4"
+ },
+ "clips": {
+  "Idle4": {
+   "from": "IdleT2",
+   "kind": "idle",
+   "bake": [
+    "--first",
+    "75",
+    "--loop",
+    "--root-motion",
+    "inplace"
+   ],
+   "slot": "idle"
+  },
+  "Idle6": {
+   "from": "IdleT2",
+   "kind": "idle",
+   "start": 1,
+   "bake": [
+    "--first",
+    "121",
+    "--last",
+    "300",
+    "--root-motion",
+    "inplace",
+    "--start-blend",
+    "30",
+    "--settle",
+    "30"
+   ],
+   "slot": "idle_2"
+  },
+  "Idle10": {
+   "from": "IdleT2",
+   "kind": "idle",
+   "start": 1,
+   "bake": [
+    "--first",
+    "36",
+    "--last",
+    "300",
+    "--root-motion",
+    "inplace",
+    "--start-blend",
+    "30",
+    "--settle",
+    "30"
+   ],
+   "slot": "idle_3"
+  },
+  "Run4": {
+   "from": "RunT1",
+   "kind": "run",
+   "bake": [
+    "--first",
+    "100",
+    "--loop",
+    "--root-motion",
+    "inplace",
+    "--smooth",
+    "1.5"
+   ],
+   "slot": "move"
+  },
+  "AtkA": {
+   "from": "AtkBT1",
+   "kind": "strike",
+   "label": "普攻1 立射",
+   "src": [
+    56,
+    67,
+    78
+   ],
+   "slot": "attack"
+  },
+  "AtkB": {
+   "from": "AtkAT2",
+   "kind": "strike",
+   "label": "普攻2 胸前快射",
+   "src": [
+    95,
+    105,
+    120
+   ],
+   "slot": "attack_2"
+  },
+  "AtkC": {
+   "from": "AtkCT1",
+   "kind": "strike",
+   "label": "普攻3 低蹲射",
+   "src": [
+    20,
+    36,
+    54
+   ],
+   "slot": "attack_3"
+  },
+  "Crit1": {
+   "from": "Crit1T1",
+   "kind": "strike",
+   "label": "爆擊1 深弓步震退",
+   "src": [
+    62,
+    76,
+    98
+   ],
+   "slot": "critical"
+  },
+  "Crit2": {
+   "from": "Crit2T2",
+   "kind": "strike",
+   "label": "爆擊2 跪射後仰",
+   "src": [
+    58,
+    70,
+    98
+   ],
+   "slot": "critical_2"
+  },
+  "Crit3": {
+   "from": "Crit3T1",
+   "kind": "strike",
+   "label": "爆擊3 躍起空中射",
+   "src": [
+    99,
+    109,
+    130
+   ],
+   "slot": "critical_3",
+   "end": 1.1
+  },
+  "Hit": {
+   "from": "HitT1",
+   "kind": "hit",
+   "bake": [
+    "--first",
+    "44",
+    "--last",
+    "125",
+    "--speed",
+    "1.6",
+    "--root-motion",
+    "inplace"
+   ],
+   "slot": "hit"
+  },
+  "Death": {
+   "from": "DeathT1",
+   "kind": "death",
+   "src": [
+    [
+     22,
+     64
+    ],
+    [
+     172,
+     216
+    ]
+   ],
+   "bake": [
+    "--first",
+    "0",
+    "--trim",
+    "--hold",
+    "24",
+    "--root-motion",
+    "inplace"
+   ],
+   "slot": "death"
+  },
+  "CastA": {
+   "from": "CastT1",
+   "kind": "skill",
+   "src": [
+    [
+     12,
+     62
+    ]
+   ],
+   "hit": 36,
+   "slot": "cast"
+  },
+  "FlyA": {
+   "from": "FlyingT1",
+   "kind": "skill",
+   "src": [
+    [
+     54,
+     128
+    ]
+   ],
+   "hit": 120,
+   "slot": "ability_a32_flying_slash",
+   "step": 3
+  },
+  "SoulA": {
+   "from": "SoulT1",
+   "kind": "skill",
+   "src": [
+    [
+     6,
+     40
+    ],
+    [
+     64,
+     110
+    ]
+   ],
+   "hit": 84,
+   "slot": "ability_a32_soul_drain"
+  },
+  "PhantomA": {
+   "from": "PhantomT1",
+   "kind": "skill",
+   "src": [
+    [
+     4,
+     75
+    ]
+   ],
+   "hit": 20,
+   "slot": "ability_a32_phantom_blade"
+  },
+  "AsuraA": {
+   "from": "AsuraT1",
+   "kind": "skill",
+   "src": [
+    [
+     56,
+     125
+    ]
+   ],
+   "hit": 100,
+   "slot": "ability_a32_asura_blade"
+  }
+ },
+ "visuals": "target/w15/reel3/visuals.lua",
+ "tip": [
+  140,
+  160,
+  120,
+  255,
+  60,
+  255
+ ],
+ "attachment": {
+  "bone": "hand_r",
+  "clips": [],
+  "id": "weapon",
+  "material_slots": {},
+  "mesh": "/Game/Omoba/Structures/TripoStaticV1/weapon_matchlock/weapon_matchlock.weapon_matchlock",
+  "normalize_reference_bone_scale": true,
+  "rotation_deg": [
+   0.0,
+   -90.0,
+   0.0
+  ],
+  "scale": [
+   0.4,
+   0.44,
+   0.44
+  ],
+  "stowed_of": null,
+  "translation_cm": [
+   0.0,
+   -10.6,
+   -5.852
+  ]
+ }
+}

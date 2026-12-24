@@ -1,0 +1,314 @@
+{
+ "hero": "kakizaki_kageie",
+ "prefix": "Fh_KakizakiKageie_R40",
+ "work": "target/w15/kakizaki",
+ "hold": "both",
+ "takes": {
+  "IdleT1": "target/w15/reel3/kakizaki_idle_try1.mp4",
+  "AtkBT1": "target/w15/reel3/kakizaki_atkB_try1.mp4",
+  "AtkCT1": "target/w15/reel3/kakizaki_atkC_try1.mp4",
+  "Crit1T1": "target/w15/reel3/kakizaki_crit1_try1.mp4",
+  "RunT1": "target/w15/reel3/kakizaki_run_try1.mp4",
+  "HitT1": "target/w15/reel3/kakizaki_hit_try1.mp4",
+  "DeathT1": "target/w15/reel3/kakizaki_death_try1.mp4",
+  "CastT1": "target/w15/reel3/kakizaki_cast_try1.mp4",
+  "AtkAT2": "target/w15/reel3/kakizaki_atkA_try2.mp4",
+  "Crit2T1": "target/w15/reel3/kakizaki_crit2_try1.mp4",
+  "Crit3T1": "target/w15/reel3/kakizaki_crit3_try1.mp4",
+  "ShieldT1": "target/w15/reel3/kakizaki_shield_try1.mp4",
+  "SoulT1": "target/w15/reel3/kakizaki_soul_try1.mp4",
+  "FlashT1": "target/w15/reel3/kakizaki_flash_try1.mp4",
+  "PurgatoryT1": "target/w15/reel3/kakizaki_purgatory_try1.mp4"
+ },
+ "clips": {
+  "Idle4": {
+   "from": "IdleT1",
+   "kind": "idle",
+   "bake": [
+    "--first",
+    "75",
+    "--loop",
+    "--root-motion",
+    "inplace"
+   ],
+   "slot": "idle"
+  },
+  "Idle6": {
+   "from": "IdleT1",
+   "kind": "idle",
+   "start": 1,
+   "bake": [
+    "--first",
+    "121",
+    "--last",
+    "300",
+    "--root-motion",
+    "inplace",
+    "--start-blend",
+    "30",
+    "--settle",
+    "30"
+   ],
+   "slot": "idle_2"
+  },
+  "Idle10": {
+   "from": "IdleT1",
+   "kind": "idle",
+   "start": 1,
+   "bake": [
+    "--first",
+    "36",
+    "--last",
+    "300",
+    "--root-motion",
+    "inplace",
+    "--start-blend",
+    "30",
+    "--settle",
+    "30"
+   ],
+   "slot": "idle_3"
+  },
+  "Run4": {
+   "from": "RunT1",
+   "kind": "run",
+   "bake": [
+    "--first",
+    "100",
+    "--loop",
+    "--root-motion",
+    "inplace",
+    "--smooth",
+    "1.5"
+   ],
+   "slot": "move"
+  },
+  "AtkA": {
+   "from": "AtkAT2",
+   "kind": "strike",
+   "label": "普攻1 跪步袈裟",
+   "src": [
+    124,
+    138,
+    152
+   ],
+   "slot": "attack"
+  },
+  "AtkB": {
+   "from": "AtkBT1",
+   "kind": "strike",
+   "label": "普攻2 雙手突刺",
+   "src": [
+    156,
+    168,
+    183
+   ],
+   "slot": "attack_2"
+  },
+  "AtkC": {
+   "from": "AtkCT1",
+   "kind": "strike",
+   "label": "普攻3 正劈",
+   "src": [
+    40,
+    53,
+    68
+   ],
+   "slot": "attack_3"
+  },
+  "Crit1": {
+   "from": "Crit1T1",
+   "kind": "strike",
+   "label": "爆擊1 背刀過頂劈",
+   "src": [
+    42,
+    58,
+    73
+   ],
+   "slot": "critical",
+   "blend": 6
+  },
+  "Crit2": {
+   "from": "Crit2T1",
+   "kind": "strike",
+   "label": "爆擊2 原地躍起劈",
+   "src": [
+    60,
+    83,
+    97
+   ],
+   "slot": "critical_2",
+   "blend": 6
+  },
+  "Crit3": {
+   "from": "Crit3T1",
+   "kind": "strike",
+   "label": "爆擊3 大橫掃",
+   "src": [
+    58,
+    76,
+    84
+   ],
+   "slot": "critical_3",
+   "table": [
+    72,
+    76,
+    79,
+    82,
+    84,
+    86,
+    87,
+    88,
+    89,
+    90,
+    91,
+    92,
+    93,
+    94,
+    95,
+    96,
+    97,
+    98,
+    99,
+    100,
+    100,
+    101,
+    101,
+    101,
+    101
+   ],
+   "blend": 6
+  },
+  "Hit": {
+   "from": "HitT1",
+   "kind": "hit",
+   "bake": [
+    "--first",
+    "44",
+    "--last",
+    "125",
+    "--speed",
+    "1.6",
+    "--root-motion",
+    "inplace"
+   ],
+   "slot": "hit"
+  },
+  "Death": {
+   "from": "DeathT1",
+   "kind": "death",
+   "src": [
+    [
+     42,
+     92
+    ],
+    [
+     180,
+     240
+    ]
+   ],
+   "bake": [
+    "--first",
+    "0",
+    "--trim",
+    "--hold",
+    "24",
+    "--root-motion",
+    "inplace"
+   ],
+   "slot": "death"
+  },
+  "CastA": {
+   "from": "CastT1",
+   "kind": "skill",
+   "src": [
+    [
+     14,
+     80
+    ]
+   ],
+   "hit": 66,
+   "slot": "cast"
+  },
+  "ShieldA": {
+   "from": "ShieldT1",
+   "kind": "skill",
+   "src": [
+    [
+     8,
+     80
+    ]
+   ],
+   "hit": 51,
+   "slot": "ability_b30_reverse_shield"
+  },
+  "SoulA": {
+   "from": "SoulT1",
+   "kind": "skill",
+   "src": [
+    [
+     22,
+     85
+    ]
+   ],
+   "hit": 66,
+   "slot": "ability_b30_soul_breaker"
+  },
+  "FlashA": {
+   "from": "FlashT1",
+   "kind": "skill",
+   "src": [
+    [
+     62,
+     81
+    ]
+   ],
+   "hit": 79,
+   "slot": "ability_b30_flash_strike",
+   "step": 1
+  },
+  "PurgA": {
+   "from": "PurgatoryT1",
+   "kind": "skill",
+   "src": [
+    [
+     12,
+     40
+    ],
+    [
+     62,
+     110
+    ]
+   ],
+   "hit": 82,
+   "slot": "ability_b30_purgatory_slash"
+  }
+ },
+ "visuals": "target/w15/reel3/visuals.lua",
+ "attachment": {
+  "bone": "hand_r",
+  "clips": [],
+  "id": "weapon",
+  "material_slots": {
+   "tripo_mat_6a530d5a": "/Game/Omoba/Structures/TripoStaticV1/weapon_katana/tripo_mat_6a530d5a.tripo_mat_6a530d5a"
+  },
+  "mesh": "/Game/Omoba/Structures/TripoStaticV1/weapon_katana_sasaki_kojiro/weapon_katana_sasaki_kojiro.weapon_katana_sasaki_kojiro",
+  "normalize_reference_bone_scale": true,
+  "rotation_deg": [
+   90.0,
+   0.0,
+   180.0
+  ],
+  "scale": [
+   0.41,
+   0.41,
+   0.41
+  ],
+  "stowed_of": null,
+  "translation_cm": [
+   -2.46,
+   -7.0,
+   11.07
+  ]
+ }
+}
