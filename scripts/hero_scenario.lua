@@ -1,7 +1,7 @@
 -- 不開畫面看一位英雄的技能做了什麼：改完程式或數值，幾秒內拿到每次施放的傷害、命中數、冷卻、耗魔與狀態。
 --
 --   tools\lua\lua.exe scripts\hero_scenario.lua --hero <英雄> [--ability <技能 id>] [--rank N] [--compare]
---       [--no-build] [--gap 秒] [--seed N] [--out 目錄] [--target-dir 目錄]
+--       [--no-build] [--gap 秒] [--seed N] [--out 目錄] [--target-dir 目錄] [--json]
 --
 --   1. 只編這位英雄的 DLL（dev-hot，和 hero_hot_reload.lua 相同）
 --   2. 擺一個小舞台：25 級的英雄、旁邊一位敵人和一位友軍都站著不動，每隔 --gap 秒放一招
@@ -11,6 +11,9 @@
 -- --compare 另外用沒換 DLL 的版本跑一次，列出兩邊不同的地方。
 -- moba-headless 與整組 script DLL 用現成的 release 建置（OM_RUST_RUN_BINARIES 可指定），本工具不建置它們。
 -- 只看主動技能：被動要靠普攻或受傷觸發，選樹木的技能沒有目標可選，都會列在「沒有放」。道具還不支援。
+-- --json 給程式呼叫：標準輸出只有一份 JSON，是 summary.json 的內容加上 out；失敗時是
+-- {"error":{"code","message","hint"}}，結束碼 1。code 是 invalid_argument、not_found、not_castable、
+-- build_failed、not_built、run_failed 其中之一。
 -- 這是試調用的結果，不是驗收；交付前照舊跑正式建置與對局。
 local source=debug.getinfo(1,'S').source:sub(2)
 package.path=assert(source:match('^(.*)[/\\]'))..'/?.lua;'..package.path
@@ -34,6 +37,7 @@ function M.options(args)
     local key=args[i]
     if key=='--no-build' then options.build=false
     elseif key=='--compare' then options.compare=true
+    elseif key=='--json' then options.json=true
     elseif key=='--help' or key=='-h' then options.help=true
     elseif ({['--hero']=1,['--ability']=1,['--rank']=1,['--gap']=1,['--seed']=1,['--out']=1,['--target-dir']=1})[key] then
       i=i+1;options[key:sub(3):gsub('%-','_')]=assert(args[i],key..' 要給值')
@@ -106,6 +110,29 @@ function M.plan(hero,casts,gap)
       placements=M.PLACES,casts=schedule}},M.FIRST_SECONDS+#casts*gap
 end
 
+-- 失敗都帶固定的代號；已經有代號的照原樣往外傳。
+local function step(code,hint,fn,...)
+  local result=table.pack(pcall(fn,...))
+  if result[1] then return table.unpack(result,2,result.n) end
+  local problem=result[2]
+  if type(problem)=='table' and problem.code then error(problem,0) end
+  error({code=code,message=(tostring(problem):gsub('^%a?:?[^:\n]*%.lua:%d+: ','')),hint=hint},0)
+end
+function M.problem(value)
+  if type(value)=='table' and value.code then return value end
+  return {code='run_failed',message=tostring(value)}
+end
+
+-- 模擬程式比它的原始碼舊：結果可能不是現在的規則算的。
+function M.warnings(files,deps)
+  local list={}
+  for _,file in ipairs(files) do
+    local stale=(deps and deps.stale or require('run_artifacts').stale_sources)(file)
+    if stale and #stale>0 then list[#list+1]=('%s 比 %d 個原始碼檔舊，結果可能過時，請重新建置；例如 %s'):format(file,#stale,stale[1].file) end
+  end
+  return list
+end
+
 local function add(list,value,limit) if #list<(limit or 50) then list[#list+1]=value end end
 
 -- 事件整理成每一招一列。傷害靠產生碼附的技能標籤歸戶；狀態算到下一招為止。
@@ -171,13 +198,15 @@ function M.run(options,deps)
   local log=deps.log or print
   local run_process=deps.run or function(exe,args,opts) return process.run(exe,args,opts) end
   local began=time.monotonic_ms()
-  local module=reload.row(options.hero)
-  local casts,skipped=M.casts(M.document(options.hero),options)
+  local names='英雄用內容 id，例如 murakami_yoshikiyo'
+  local module=step('not_found',names,reload.row,options.hero)
+  local document=step('not_found',names,M.document,options.hero)
+  local casts,skipped=step('not_castable','只能放主動技能；不給 --ability 就全部放一輪',M.casts,document,options)
   local target=reload.target_dir(options)
   local timings={}
-  if options.build then timings.build=reload.build(module,target,run_process,log) end
+  if options.build then timings.build=step('build_failed','先修好編譯錯誤再試',reload.build,module,target,run_process,log) end
   local dll=path.join(target,reload.PROFILE,module.file)
-  assert(path.is_file(dll),'找不到建置結果：'..dll)
+  if not path.is_file(dll) then error({code='not_built',message='找不到建置結果：'..dll,hint='拿掉 --no-build'},0) end
   local out=path.absolute(options.out or path.join('target','hero-scenario',('%s-%d-%04d'):format(options.hero,os.time(),math.random(0,9999))),b.root)
   assert(not path.exists(out),'輸出目錄已存在：'..out)
   path.mkdir_p(out)
@@ -186,14 +215,22 @@ function M.run(options,deps)
   local artifacts=require('run_artifacts')
   local exe=path.join(artifacts.rust_target(b.root,'omb'),'release','moba-headless.exe')
   local scripts=path.join(artifacts.rust_target(b.root,'scripts'),'release')
-  assert(path.is_file(exe),'找不到 '..exe..'；先建置：cargo build --release --manifest-path omb/Cargo.toml -p omobab --features compiled-content-only --bin moba-headless')
+  if not path.is_file(exe) then
+    error({code='not_built',message='找不到 '..exe,hint='先建置：cargo build --release --manifest-path omb/Cargo.toml -p omobab --features compiled-content-only --bin moba-headless'},0)
+  end
+  local warnings=M.warnings({exe},deps)
+  for _,text in ipairs(warnings) do log('注意：'..text) end
   local function simulate(name,swap)
     local events=path.join(out,name)
     local args={'--scripts-dir',scripts,'--role-plan',path.join(out,'plan.json'),'--seed',tostring(options.seed),'--profile','60',
       '--observer','off','--report',path.join(out,name..'.failure.json'),'--scenario',events,'--scenario-seconds',tostring(seconds)}
     if swap then args[#args+1]='--hot-swap';args[#args+1]=('0=%s=%s'):format(module.module,dll) end
     local result=run_process(exe,args,{cwd=b.root,check=false,env={OMB_LUA_CONTENT='0',OMB_LUA_HOT_RELOAD='0'}})
-    assert(result.exit_code==0,'情境跑不起來：\n'..(result.stderr or '')..(result.stdout or ''))
+    if result.exit_code~=0 then
+      -- 真正的原因在最後幾行，前面是載入紀錄。
+      local text=(result.stderr or '')..(result.stdout or '')
+      error({code='run_failed',message='情境跑不起來：\n'..text:sub(-3000),hint='內容改過但模擬程式沒重建時也會這樣：先重建 moba-headless 與 script DLL'},0)
+    end
     return M.summarize(json.decode(path.read(events)),casts)
   end
   local started=time.monotonic_ms()
@@ -201,7 +238,7 @@ function M.run(options,deps)
   timings.run=time.monotonic_ms()-started
   for _,row in ipairs(rows) do log(M.text(row)) end
   for _,item in ipairs(skipped) do log(('沒有放 %s：%s'):format(item.ability,item.reason)) end
-  local summary={schema_version=1,hero=options.hero,module=module.module,seconds=seconds,casts=rows,skipped=skipped}
+  local summary={schema_version=1,hero=options.hero,module=module.module,seconds=seconds,casts=rows,skipped=skipped,warnings=warnings,out=out}
   if options.compare then
     summary.before=simulate('events-before.json',false)
     summary.differences=M.differences(summary.before,rows)
@@ -216,14 +253,23 @@ function M.run(options,deps)
 end
 
 if not pcall(debug.getlocal,4,1) then
+  local as_json=false
+  for _,value in ipairs(arg) do as_json=as_json or value=='--json' end
   local ok,problem=pcall(function()
-    local options=M.options(arg)
+    local options=step('invalid_argument','用法見 --help',M.options,arg)
     if options.help then
-      print('用法：tools\\lua\\lua.exe scripts\\hero_scenario.lua --hero <英雄> [--ability <技能 id>] [--rank N] [--compare] [--no-build] [--gap 秒] [--seed N] [--out 目錄] [--target-dir 目錄]')
+      print('用法：tools\\lua\\lua.exe scripts\\hero_scenario.lua --hero <英雄> [--ability <技能 id>] [--rank N] [--compare] [--no-build] [--gap 秒] [--seed N] [--out 目錄] [--target-dir 目錄] [--json]')
       return
     end
-    M.run(options)
+    -- 進度走標準錯誤，標準輸出只留 JSON。
+    local summary=M.run(options,as_json and {log=function(text) io.stderr:write(text..'\n') end} or nil)
+    if as_json then print(json.encode(summary)) end
   end)
-  if not ok then io.stderr:write(tostring(problem)..'\n');os.exit(1) end
+  if not ok then
+    problem=M.problem(problem)
+    if as_json then print(json.encode({error=problem}))
+    else io.stderr:write(problem.message..(problem.hint and '\n'..problem.hint or '')..'\n') end
+    os.exit(1)
+  end
 end
 return M

@@ -54,4 +54,15 @@ local result=scenario.run(scenario.options({'--hero','murakami_yoshikiyo','--com
 require('run_artifacts').rust_target=real
 assert(built==1 and swapped==1 and plain==1 and #result.differences==1 and result.timings_ms.total>=0)
 assert(json.decode(path.read(path.join(root,'out','summary.json'))).hero=='murakami_yoshikiyo')
-print('hero_scenario: 4 groups passed (fake build and simulation)')
+
+-- 失敗帶固定代號；模擬程式過期要提醒。
+local function code(args,deps)
+  local ok,problem=pcall(scenario.run,scenario.options(args),deps or {log=function() end})
+  assert(not ok);return scenario.problem(problem).code
+end
+assert(code({'--hero','nobody'})=='not_found')
+assert(code({'--hero','murakami_yoshikiyo','--ability','b29_morale_boost'})=='not_castable')
+assert(code({'--hero','murakami_yoshikiyo','--target-dir',path.join(root,'empty')},{log=function() end,run=function() return {exit_code=1} end})=='build_failed')
+assert(code({'--hero','murakami_yoshikiyo','--no-build','--target-dir',path.join(root,'empty')})=='not_built')
+assert(#scenario.warnings({'a','b'},{stale=function(file) return file=='a' and {{file='x.rs'}} or {} end})==1)
+print('hero_scenario: 5 groups passed (fake build and simulation)')
