@@ -195,6 +195,28 @@ test('original child cleanup is reverse order, waited, and failures propagated',
   end
   execute(false);execute(true)
 end)
+test('om-client starts with the server, Unreal only once its runtime is ready',function()
+  for renderer,expected in pairs({omfre='server,unreal-p1,runtime-p1',unreal='server,runtime-p1,unreal-p1'}) do
+    local copied=json.decode(json.encode(plan))
+    copied.content_hash=nil
+    copied.output=path.mkdir_p(path.join(root,'order-'..renderer))
+    copied.server.exe=b.lib('platform').lua_executable
+    copied.clients[1].runtime.exe=copied.server.exe
+    copied.renderer=renderer=='omfre' and 'omfre' or nil
+    copied.packaged_game=copied.server.exe
+    local pid=0
+    local fake=require('tests.selection_owned_fixture').wrap({spawn=function(_,_,options)
+      pid=pid+1
+      path.write(options.stdout,'client-runtime ready player_id=1 team_id=1 replica_tick=1',true)
+      return pid
+    end,inspect=function() return pid<3 end,poll_ready=function(_,_,predicate) assert(predicate()) end,
+      stop=function() end,wait=function() return true end})
+    pcall(launch.launch,copied,copied.server.exe,fake,{monotonic_ms=function() return 0 end,sleep_ms=function() error('done') end})
+    local order={}
+    for _,entry in ipairs(json.read(path.join(copied.output,'owned-processes.json'))) do order[#order+1]=entry.label end
+    assert(table.concat(order,',')==expected,renderer..': '..table.concat(order,','))
+  end
+end)
 test('reused server/runtime/renderer and partial startup retain exact ownership',function()
   for _,mode in ipairs({'server-reused','runtime-reused','renderer-reused','partial-spawn'}) do
     local copied=json.decode(json.encode(plan))

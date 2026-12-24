@@ -901,11 +901,24 @@ function M.launch(plan,editor,process,time,lock)
   local ok,err=xpcall(function()
     -- Before anything starts: the renderer snapshot and its bridge's content (E125, E145).
     if not dedicated then M.use_run_snapshot(plan);M.verify_renderer_content(plan) end
+    -- om-client keeps retrying its runtime and shows the loading screen meanwhile, so it loads the map and warms its
+    -- shaders while the server and runtime load their scripts (about 9 s saved). Unreal still waits for the runtime.
+    local early={}
+    local function start_early()
+      if dedicated or managed or plan.renderer~='omfre' then return end
+      for _,client in ipairs(plan.clients) do
+        client.unreal.exe=plan.packaged_game
+        early[client.player_id]=spawn('unreal-p'..client.player_id,client.unreal)
+      end
+    end
     local server,server_out,server_err
     if plan.server then
       server,server_out,server_err=spawn('server',plan.server)
       M.wait_server_bound(server,server_out,server_err,process,time)
+      start_early()
       if not dedicated then M.wait_server_ready(server,server_out,process,time) end
+    else
+      start_early()
     end
     if dedicated then
       print('Dedicated Rust authority started; no local renderer. This is not LAN/full-match acceptance.')
@@ -926,7 +939,9 @@ function M.launch(plan,editor,process,time,lock)
         return M.runtime_ready(text,client)
       end,'runtime-p'..client.player_id)
       client.unreal.exe=plan.packaged_game or editor
-      if managed then
+      if early[client.player_id] then
+        editors[#editors+1]=early[client.player_id]
+      elseif managed then
         local label='unreal-p'..client.player_id
         local spec={}
         for key,value in pairs(client.unreal) do spec[key]=value end
