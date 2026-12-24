@@ -96,7 +96,15 @@ pub async fn run(
             }
         });
     }
-    let mut session = SelectiveSession::connect(&config, &options.replica.scripts).await?;
+    // The first join has no time limit of its own: a host that never answers must not outlive a stop.
+    let mut join_stop = shutdown_rx.clone();
+    let mut session = tokio::select! {
+        joined = SelectiveSession::connect(&config, &options.replica.scripts) => joined?,
+        _ = join_stop.wait_for(Option::is_some) => {
+            log::info!("client-runtime stopping: asked to while joining");
+            return Ok(());
+        }
+    };
     let mut ctx = RuntimeContext {
         config, replica: options.replica, recorder, presentation: None, evidence: None, presentation_sequence: 1,
         resume_token: Vec::new(), shutdown, shutdown_rx, rejoins: 0, divergence: DivergenceGuard::new(session.start.tick_rate_hz),
@@ -351,6 +359,8 @@ async fn run_session(ctx: &mut RuntimeContext, mut session: SelectiveSession) ->
     );
     let mut shop_query_interval = tokio::time::interval(std::time::Duration::from_secs(1));
     let mut liveness_interval = tokio::time::interval(std::time::Duration::from_millis(250));
+    let mut loading = crate::presentation_bridge::LoadingReporter::default();
+    let (mut loading_shown, mut loading_renderer) = (Vec::new(), presentation.renderer_count());
     let mut link = LinkLiveness::new(std::time::Instant::now(), replica.next_replica_tick());
     let mut server_left = false;
     loop {
@@ -373,6 +383,20 @@ async fn run_session(ctx: &mut RuntimeContext, mut session: SelectiveSession) ->
                         break;
                     }
                     continue;
+                }
+                if std::mem::replace(&mut loading_renderer, presentation.renderer_count()) != loading_renderer {
+                    loading_shown = Vec::new();
+                }
+                if let Some(latest) = presentation.renderer_loading() {
+                    let seats = session.client.loading_roster().borrow().clone();
+                    if let Some(permille) = loading.due(Some(latest), !seats.is_empty(), std::time::Instant::now()) {
+                        session.client.send_loading_progress(permille).await?;
+                    }
+                    if seats != loading_shown {
+                        presentation_sequence = presentation_sequence.saturating_add(1);
+                        presentation.publish_critical(crate::presentation_bridge::loading_envelope(presentation_sequence, &seats)).await?;
+                        loading_shown = seats;
+                    }
                 }
                 match link.poll(std::time::Instant::now(), progress) {
                     Some(LinkTransition::Stalled { silent_for }) => {
@@ -2063,6 +2087,25 @@ fn secure_result_request_id(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn a_stop_ends_a_join_that_nobody_answers() {
+        let silent = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
+        let config = ClientRuntimeConfig::parse(
+            ["--player-id", "1", "--team", "1", "--server", &silent.local_addr().unwrap().to_string(), "--presentation-bind", "127.0.0.1:0"].map(str::to_owned),
+        )
+        .unwrap();
+        let options = RuntimeOptions { replica: ReplicaEnvironment { scripts: omoba_core::scripting::loader::ScriptSource::Linked(Vec::new), ecs_workers: 1 }, record_envelopes: None };
+        let (shutdown, shutdown_rx) = ShutdownToken::new();
+        let playing = run(config, options, shutdown.clone(), shutdown_rx);
+        let stop = async {
+            tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+            shutdown.cancel(ShutdownReason::Requested);
+            std::future::pending::<()>().await
+        };
+        let ended = async { tokio::select! { ended = playing => ended, _ = stop => unreachable!() } };
+        tokio::time::timeout(std::time::Duration::from_secs(5), ended).await.expect("stops").unwrap();
+    }
 
     #[test]
     fn catchup_skips_unpublishable_projection_but_never_applied_state() {

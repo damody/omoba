@@ -1197,6 +1197,8 @@ message RendererIpcEnvelope {
     // Team communication delivery. Not a snapshot field and not a gameplay ACK.
     // Absence leaves the existing frame, ward, and shop tails unchanged.
     CommunicationPresentation team_communication = 24;
+    RendererLoading renderer_loading = 25;
+    LoadingRoster loading_roster = 26;
   }
 }
 
@@ -1236,6 +1238,23 @@ message RuntimeReadyPresentation {
   uint32 tick_rate_hz = 6; // authoritative bootstrap rate, never presentation FPS
   string moba_map_id = 7; // public compiled layout, empty for legacy/TD
   string moba_map_catalog_hash = 8;
+  // The runtime accepts RendererLoading. An older runtime closes the link on it.
+  bool loading_progress = 9;
+}
+
+// How far this renderer has loaded, 0..=1000. Never a gameplay input.
+message RendererLoading {
+  uint32 permille = 1;
+}
+
+// Human players who reported their loading progress.
+message LoadingRoster {
+  repeated LoadingSeat seats = 1;
+}
+
+message LoadingSeat {
+  uint32 player_id = 1;
+  uint32 permille = 2;
 }
 
 message PresentationComponent {

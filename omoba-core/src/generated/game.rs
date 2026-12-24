@@ -1797,7 +1797,7 @@ pub struct RendererIpcEnvelope {
     pub sequence: u64,
     #[prost(
         oneof = "renderer_ipc_envelope::Payload",
-        tags = "10, 11, 12, 13, 14, 20, 21, 22, 23, 24"
+        tags = "10, 11, 12, 13, 14, 20, 21, 22, 23, 24, 25, 26"
     )]
     pub payload: ::core::option::Option<renderer_ipc_envelope::Payload>,
 }
@@ -1827,6 +1827,10 @@ pub mod renderer_ipc_envelope {
         /// Absence leaves the existing frame, ward, and shop tails unchanged.
         #[prost(message, tag = "24")]
         TeamCommunication(super::CommunicationPresentation),
+        #[prost(message, tag = "25")]
+        RendererLoading(super::RendererLoading),
+        #[prost(message, tag = "26")]
+        LoadingRoster(super::LoadingRoster),
     }
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -1894,6 +1898,28 @@ pub struct RuntimeReadyPresentation {
     pub moba_map_id: ::prost::alloc::string::String,
     #[prost(string, tag = "8")]
     pub moba_map_catalog_hash: ::prost::alloc::string::String,
+    /// The runtime accepts RendererLoading. An older runtime closes the link on it.
+    #[prost(bool, tag = "9")]
+    pub loading_progress: bool,
+}
+/// How far this renderer has loaded, 0..=1000. Never a gameplay input.
+#[derive(Clone, Copy, PartialEq, ::prost::Message)]
+pub struct RendererLoading {
+    #[prost(uint32, tag = "1")]
+    pub permille: u32,
+}
+/// Human players who reported their loading progress.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct LoadingRoster {
+    #[prost(message, repeated, tag = "1")]
+    pub seats: ::prost::alloc::vec::Vec<LoadingSeat>,
+}
+#[derive(Clone, Copy, PartialEq, ::prost::Message)]
+pub struct LoadingSeat {
+    #[prost(uint32, tag = "1")]
+    pub player_id: u32,
+    #[prost(uint32, tag = "2")]
+    pub permille: u32,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct PresentationComponent {

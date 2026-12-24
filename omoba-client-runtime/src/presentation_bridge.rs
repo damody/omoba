@@ -65,6 +65,54 @@ impl SessionSupervisor {
     }
 }
 
+/// Loading progress the renderer reported. Only the latest value matters, so nothing queues.
+#[derive(Default)]
+pub struct LoadingLink {
+    /// Permille plus one; zero until the renderer connected now reports something.
+    reported: std::sync::atomic::AtomicU32,
+    /// Counts accepted renderers: a new one has not seen the roster yet.
+    renderers: AtomicU64,
+}
+
+impl LoadingLink {
+    fn report(&self, permille: u32) {
+        self.reported.store(permille.min(u32::from(omoba_core::wire_tags::LOADING_DONE)) + 1, Ordering::Relaxed);
+    }
+    fn renderer_joined(&self) {
+        self.reported.store(0, Ordering::Relaxed);
+        self.renderers.fetch_add(1, Ordering::Relaxed);
+    }
+    fn latest(&self) -> Option<u16> {
+        self.reported.load(Ordering::Relaxed).checked_sub(1).and_then(|permille| u16::try_from(permille).ok())
+    }
+}
+
+/// Decides when this session tells the server about it. Polled four times a second.
+#[derive(Default)]
+pub struct LoadingReporter {
+    sent: Option<u16>,
+    first_sent: Option<std::time::Instant>,
+}
+
+impl LoadingReporter {
+    /// `answered`: the server has sent a roster. One that stays silent for two seconds does not
+    /// know the message, and only logs a warning for each.
+    pub fn due(&mut self, latest: Option<u16>, answered: bool, now: std::time::Instant) -> Option<u16> {
+        let latest = latest.filter(|latest| Some(*latest) > self.sent)?;
+        let first = *self.first_sent.get_or_insert(now);
+        if !answered && now.duration_since(first) > Duration::from_secs(2) {
+            return None;
+        }
+        self.sent = Some(latest);
+        Some(latest)
+    }
+}
+
+pub fn loading_envelope(sequence: u64, seats: &[omoba_core::wire_tags::LoadingSeat]) -> RendererIpcEnvelope {
+    let seats = seats.iter().map(|&(player_id, permille)| omoba_core::game_proto::LoadingSeat { player_id, permille: u32::from(permille) }).collect();
+    envelope(sequence, renderer_ipc_envelope::Payload::LoadingRoster(omoba_core::game_proto::LoadingRoster { seats }))
+}
+
 pub struct PresentationHub {
     player_id: u32,
     local_addr: SocketAddr,
@@ -106,6 +154,7 @@ pub struct PresentationHub {
     connected: Arc<AtomicBool>,
     disconnected_at_ms: Arc<AtomicU64>,
     bound_at_ms: u64,
+    loading: Arc<LoadingLink>,
 }
 
 impl PresentationHub {
@@ -132,6 +181,7 @@ impl PresentationHub {
         let disconnected_at_ms = Arc::new(AtomicU64::new(bound_at_ms));
         let damage = Arc::new(std::sync::Mutex::new(crate::cue_retention::CueRetention::default()));
         let ready = Arc::new(std::sync::Mutex::new(None));
+        let loading = Arc::new(LoadingLink::default());
         let (stop, stop_rx) = watch::channel(false);
         let sessions = Arc::new(SessionSupervisor {
             stop,
@@ -152,6 +202,7 @@ impl PresentationHub {
             Arc::clone(&sessions),
             stop_rx,
             recorder,
+            loading.clone(),
         ));
         Ok(Self {
             player_id: config.player_id,
@@ -194,6 +245,7 @@ impl PresentationHub {
             connected,
             disconnected_at_ms,
             bound_at_ms,
+            loading,
         })
     }
 
@@ -746,6 +798,14 @@ impl PresentationHub {
     pub async fn recv_input(&mut self) -> Option<RendererInput> {
         self.input_rx.recv().await
     }
+    /// A renderer that never reports does not know the loading messages: send it none.
+    pub fn renderer_loading(&self) -> Option<u16> {
+        self.loading.latest()
+    }
+    /// Changes when another renderer connects.
+    pub fn renderer_count(&self) -> u64 {
+        self.loading.renderers.load(Ordering::Relaxed)
+    }
     pub fn has_pending_input(&self) -> bool {
         !self.input_rx.is_empty()
     }
@@ -799,6 +859,7 @@ async fn serve_connections(
     sessions: Arc<SessionSupervisor>,
     mut stop_rx: watch::Receiver<bool>,
     recorder: Option<Arc<EnvelopeRecorder>>,
+    loading: Arc<LoadingLink>,
 ) {
     loop {
         tokio::select! {
@@ -827,6 +888,7 @@ async fn serve_connections(
                 let active_renderer_connection = Arc::clone(&sessions.active_renderer_connection);
                 let stop = stop_rx.clone();
                 let recorder = recorder.clone();
+                let loading = Arc::clone(&loading);
                 let task = tokio::spawn(async move {
                     tokio::select! {
                         biased;
@@ -844,6 +906,7 @@ async fn serve_connections(
                             Some(retained_ready),
                             Some(active_renderer_connection),
                             recorder,
+                            Some(loading),
                         ) => {
                             if let Err(error) = result {
                                 log::warn!("renderer IPC disconnected: {error}");
@@ -894,7 +957,7 @@ async fn serve_renderer(
     disconnected_at_ms: Arc<AtomicU64>,
 ) -> Result<(), ClientRuntimeError> {
     serve_renderer_retained(stream, player_id, team_id, latest_rx, critical_rx, input_tx,
-        connected, disconnected_at_ms, None, None, None, None).await
+        connected, disconnected_at_ms, None, None, None, None, None).await
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -907,6 +970,7 @@ async fn serve_renderer_retained(
     ready_metadata: Option<SharedReady>,
     active_renderer_connection: Option<Arc<AtomicU64>>,
     recorder: Option<Arc<EnvelopeRecorder>>,
+    loading: Option<Arc<LoadingLink>>,
 ) -> Result<(), ClientRuntimeError> {
     let connection = RENDERER_CONNECTION.fetch_add(1, Ordering::Relaxed);
     let (mut reader, mut writer) = stream.into_split();
@@ -929,6 +993,7 @@ async fn serve_renderer_retained(
         connection,
     };
     if let Some(active) = &active_renderer_connection { active.store(connection, Ordering::Release); }
+    if let Some(loading) = &loading { loading.renderer_joined(); }
     let meter = Arc::new(Mutex::new(PresentationIpcMeter::new(player_id, team_id, connection)));
     log::info!("{}", meter.lock().await.enable_line());
     if let Some(line) = meter.lock().await.observe_receive(handshake_wire) {
@@ -1007,6 +1072,9 @@ async fn serve_renderer_retained(
                     if let Some(line) = receive_meter.lock().await.observe_receive(wire_bytes) {
                         log::info!("{line}");
                     }
+                }
+                Some(renderer_ipc_envelope::Payload::RendererLoading(report)) => {
+                    if let Some(loading) = &loading { loading.report(report.permille); }
                 }
                 _ => {
                     return Err(ClientRuntimeError::Ipc(
@@ -1226,6 +1294,7 @@ pub fn ready_envelope(
             replica_tick,
             content_hash: config.content_hash.clone(),
             tick_rate_hz,
+            loading_progress: true,
             ..Default::default()
         }),
     )
@@ -1788,6 +1857,49 @@ pub fn cadence_period(hz: u32) -> Duration {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn loading_reports_go_up_and_stop_at_a_server_that_never_answers() {
+        let (mut reporter, start) = (LoadingReporter::default(), std::time::Instant::now());
+        let at = |ms| start + Duration::from_millis(ms);
+        assert_eq!(reporter.due(None, false, at(0)), None);
+        assert_eq!(reporter.due(Some(100), false, at(0)), Some(100));
+        assert_eq!(reporter.due(Some(100), false, at(250)), None, "nothing new");
+        assert_eq!(reporter.due(Some(50), false, at(250)), None, "never down");
+        assert_eq!(reporter.due(Some(300), false, at(500)), Some(300));
+        assert_eq!(reporter.due(Some(900), false, at(2_500)), None, "an older server");
+        assert_eq!(reporter.due(Some(900), true, at(2_500)), Some(900));
+    }
+
+    #[tokio::test]
+    async fn a_loading_report_reaches_the_hub_and_keeps_the_renderer_connected() {
+        use omoba_core::game_proto::{RendererLoading, RendererReady};
+        let config = ClientRuntimeConfig::parse([
+            "--player-id", "7", "--team-id", "2", "--server", "127.0.0.1:50061",
+            "--presentation-bind", "127.0.0.1:0", "--presentation-hz", "30",
+        ].into_iter().map(str::to_owned)).unwrap();
+        let hub = PresentationHub::bind(&config).await.unwrap();
+        let mut renderer = TcpStream::connect(hub.local_addr()).await.unwrap();
+        let ready = RendererReady { latest_snapshot_sequence: 0, player_id: 7, team_id: 2 };
+        write_envelope(&mut renderer, &envelope(0, renderer_ipc_envelope::Payload::RendererReady(ready))).await.unwrap();
+        assert_eq!(hub.renderer_loading(), None);
+        // Someone else at the port who fails the handshake changes nothing.
+        let mut stranger = TcpStream::connect(hub.local_addr()).await.unwrap();
+        let wrong = RendererReady { latest_snapshot_sequence: 0, player_id: 8, team_id: 2 };
+        write_envelope(&mut renderer, &envelope(0, renderer_ipc_envelope::Payload::RendererLoading(RendererLoading { permille: 5_000 }))).await.unwrap();
+        tokio::time::timeout(Duration::from_secs(5), async {
+            while hub.renderer_loading().is_none() { tokio::time::sleep(Duration::from_millis(5)).await; }
+        }).await.unwrap();
+        assert_eq!(hub.renderer_loading(), Some(1000));
+        hub.publish_critical(loading_envelope(9, &[(1, 400), (7, 1000)])).await.unwrap();
+        let reply = tokio::time::timeout(Duration::from_secs(5), read_envelope(&mut renderer)).await.unwrap().unwrap();
+        let Some(renderer_ipc_envelope::Payload::LoadingRoster(roster)) = reply.payload else { panic!("a roster") };
+        assert_eq!(roster.seats.iter().map(|seat| (seat.player_id, seat.permille)).collect::<Vec<_>>(), [(1, 400), (7, 1000)]);
+        write_envelope(&mut stranger, &envelope(0, renderer_ipc_envelope::Payload::RendererReady(wrong))).await.unwrap();
+        assert!(tokio::time::timeout(Duration::from_secs(5), read_envelope(&mut stranger)).await.unwrap().is_err());
+        assert_eq!((hub.renderer_loading(), hub.renderer_count()), (Some(1000), 1));
+        hub.shutdown();
+    }
+
     #[test]
     fn ready_roundtrip_preserves_authority_rate_not_presentation_cadence() {
         use prost::Message;
@@ -2629,7 +2741,7 @@ mod tests {
             let server = tokio::spawn(async move {
                 let (stream, _) = listener.accept().await.unwrap();
                 serve_renderer_retained(stream, 7, 1, latest_rx, Arc::new(Mutex::new(critical_rx)),
-                    input_tx, Arc::new(AtomicBool::new(false)), Arc::new(AtomicU64::new(0)), Some(shared), None, None, None).await
+                    input_tx, Arc::new(AtomicBool::new(false)), Arc::new(AtomicU64::new(0)), Some(shared), None, None, None, None).await
             });
             let mut client = TcpStream::connect(address).await.unwrap();
             write_envelope(&mut client, &envelope(0, renderer_ipc_envelope::Payload::RendererReady(
@@ -2702,7 +2814,7 @@ mod tests {
                 for session in 0..2 {
                     let (stream, _) = listener.accept().await.unwrap();
                     serve_renderer_retained(stream, 7, 1, latest_rx.clone(), critical.clone(),
-                        input_tx.clone(), shutdown.clone(), consumed.clone(), Some(shared.clone()), None, None, None)
+                        input_tx.clone(), shutdown.clone(), consumed.clone(), Some(shared.clone()), None, None, None, None)
                         .await.unwrap_or_else(|e| panic!("renderer session {session}: {e}"));
                     closed_tx.send(session).await.unwrap();
                 }

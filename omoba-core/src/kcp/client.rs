@@ -125,6 +125,7 @@ pub struct KcpClient {
     latest_team_server_tick: Arc<AtomicU64>,
     /// 最近一次 KCP ping/pong RTT。`u64::MAX` 表示尚未收到樣本。
     latest_rtt_us: Arc<AtomicU64>,
+    loading_roster: tokio::sync::watch::Receiver<Vec<crate::wire_tags::LoadingSeat>>,
     /// Reader and ping tasks. Aborted on drop so a lost session's KCP stream
     /// (held by these tasks' halves) closes instead of retransmitting forever.
     tasks: Vec<tokio::task::AbortHandle>,
@@ -418,6 +419,7 @@ impl KcpClient {
         let (lockstep_tx, lockstep_rx) = mpsc::channel(1024);
         let latest_team_server_tick = Arc::new(AtomicU64::new(0));
         let latest_rtt_us = Arc::new(AtomicU64::new(u64::MAX));
+        let (loading_tx, loading_roster) = tokio::sync::watch::channel(Vec::new());
         let reader_task = Self::spawn_reader(
             reader,
             event_tx,
@@ -427,6 +429,7 @@ impl KcpClient {
             epoch,
             Arc::clone(&latest_team_server_tick),
             Arc::clone(&latest_rtt_us),
+            loading_tx,
         );
 
         // 產生 ping 循環 — 每 1 秒發送一次 TAG_PING_REQ。讀者處理
@@ -443,6 +446,7 @@ impl KcpClient {
             last_step_fps: None,
             latest_team_server_tick,
             latest_rtt_us,
+            loading_roster,
             tasks: vec![reader_task.abort_handle(), ping_task.abort_handle()],
             scripts: crate::scripting::loader::ScriptSource::from_env(),
         })
@@ -487,6 +491,7 @@ impl KcpClient {
         epoch: std::time::Instant,
         latest_team_server_tick: Arc<AtomicU64>,
         latest_rtt_us: Arc<AtomicU64>,
+        loading_tx: tokio::sync::watch::Sender<Vec<crate::wire_tags::LoadingSeat>>,
     ) -> tokio::task::JoinHandle<()> {
         tokio::spawn(async move {
             // P3：本機快取位於讀取器任務中，因此不需要鎖定。
@@ -925,6 +930,12 @@ impl KcpClient {
                                     None => warn!("malformed match termination notice"),
                                 }
                             }
+                            crate::wire_tags::TAG_LOADING_ROSTER => {
+                                match crate::wire_tags::decode_loading_roster(&payload) {
+                                    Some(seats) => drop(loading_tx.send_replace(seats)),
+                                    None => warn!("malformed loading roster"),
+                                }
+                            }
                             _ => {
                                 warn!("Unknown tag from server: 0x{:02x}", tag);
                             }
@@ -1222,6 +1233,17 @@ impl KcpClient {
 
     pub fn latest_team_server_tick(&self) -> u64 {
         self.latest_team_server_tick.load(Ordering::Relaxed)
+    }
+
+    /// Latest loading progress of the human players; empty until the server sends one.
+    pub fn loading_roster(&self) -> &tokio::sync::watch::Receiver<Vec<crate::wire_tags::LoadingSeat>> {
+        &self.loading_roster
+    }
+
+    pub async fn send_loading_progress(&self, permille: u16) -> Result<()> {
+        let mut writer = self.writer.lock().await;
+        write_framed(&mut *writer, crate::wire_tags::TAG_LOADING_PROGRESS, &permille.to_be_bytes()).await?;
+        Ok(())
     }
 
     pub fn latest_rtt_us(&self) -> Option<u64> {

@@ -48,6 +48,32 @@ pub const TAG_COMMUNICATION_EVENT: u8 = 0x33; // S→C one authorized recipient
 pub const TAG_COMMUNICATION_REPLAY_QUERY: u8 = 0x34; // C→S one recovery read
 pub const TAG_COMMUNICATION_REPLAY: u8 = 0x35; // S→C retained authorized events
 pub const TAG_MATCH_TERMINATED: u8 = 0x36; // S→C terminal: authority ended the secure match
+// Loading progress of the human players. Not an input, not simulated, not recorded in a replay.
+// A peer that does not know these tags logs a warning and keeps the connection.
+pub const TAG_LOADING_PROGRESS: u8 = 0x37; // C→S [u16 BE permille]
+pub const TAG_LOADING_ROSTER: u8 = 0x38; // S→C repeated [u32 BE player_id][u16 BE permille]
+
+/// One player and how far they have loaded, 0..=1000.
+pub type LoadingSeat = (u32, u16);
+pub const LOADING_DONE: u16 = 1000;
+const LOADING_SEATS_MAX: usize = 32;
+
+/// Values above [`LOADING_DONE`] count as done.
+pub fn decode_loading_progress(bytes: &[u8]) -> Option<u16> {
+    Some(u16::from_be_bytes(bytes.try_into().ok()?).min(LOADING_DONE))
+}
+
+pub fn encode_loading_roster(seats: &[LoadingSeat]) -> Vec<u8> {
+    let seats = seats.iter().take(LOADING_SEATS_MAX);
+    seats.flat_map(|(player, permille)| player.to_be_bytes().into_iter().chain(permille.to_be_bytes())).collect()
+}
+
+pub fn decode_loading_roster(bytes: &[u8]) -> Option<Vec<LoadingSeat>> {
+    if bytes.len() % 6 != 0 || bytes.len() > LOADING_SEATS_MAX * 6 {
+        return None;
+    }
+    bytes.chunks_exact(6).map(|seat| Some((u32::from_be_bytes(seat[..4].try_into().ok()?), decode_loading_progress(&seat[4..])?))).collect()
+}
 
 /// `[u64 BE last_safe_sequence][u8 len][ascii reason_class]`, reason <= 64 bytes.
 pub fn encode_match_terminated(reason_class: &str, last_safe_sequence: u64) -> Vec<u8> {
@@ -87,5 +113,22 @@ mod match_terminated_tests {
         let mut control = bytes;
         control[9] = b'\n';
         assert_eq!(decode_match_terminated(&control), None);
+    }
+}
+
+#[cfg(test)]
+mod loading_tests {
+    use super::*;
+
+    #[test]
+    fn loading_messages_round_trip_and_reject_malformed_frames() {
+        assert_eq!(decode_loading_progress(&400u16.to_be_bytes()), Some(400));
+        assert_eq!(decode_loading_progress(&u16::MAX.to_be_bytes()), Some(LOADING_DONE));
+        assert_eq!(decode_loading_progress(&[1]), None);
+        let seats = vec![(1, 400), (6, 1000)];
+        let bytes = encode_loading_roster(&seats);
+        assert_eq!(decode_loading_roster(&bytes), Some(seats));
+        assert_eq!(decode_loading_roster(&bytes[..11]), None);
+        assert_eq!(decode_loading_roster(&[0; 33 * 6]), None);
     }
 }
