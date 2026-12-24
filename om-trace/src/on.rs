@@ -7,12 +7,14 @@ use crate::perfetto;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
-/// 啟動腳本會直接停掉後端，來不及收尾，所以定期把各執行緒的緩衝交出去寫檔。
-/// SDK 的檔案另有 256 KB 緩衝要滿了才寫，被停掉時會少掉那一段；正常結束則是完整的。
+/// 定期把各執行緒的緩衝交出去寫檔。perfetto 的 SDK 另有 256 KB 緩衝，滿了或收尾時才寫進檔案。
 const FLUSH_EVERY: Duration = Duration::from_millis(500);
+/// 啟動腳本是直接停掉程序的，停之前先在追蹤資料夾放這個檔；看到就收尾，檔案才完整。
+const STOP_FILE: &str = "stop";
+const STOP_POLL: Duration = Duration::from_millis(200);
 
 static ENABLED: AtomicBool = AtomicBool::new(false);
 
@@ -38,8 +40,20 @@ pub(crate) fn now() -> i64 {
 }
 
 /// 錄製中；丟掉時收尾。
+pub struct Session(Arc<Mutex<Backends>>);
+
+impl Drop for Session {
+    fn drop(&mut self) {
+        finish(&self.0);
+    }
+}
+
+fn finish(backends: &Mutex<Backends>) {
+    backends.lock().unwrap_or_else(|e| e.into_inner()).stop();
+}
+
 #[derive(Default)]
-pub struct Session {
+struct Backends {
     #[cfg(feature = "perfetto")]
     perfetto: Option<perfetto::Session>,
     #[cfg(feature = "insights")]
@@ -47,12 +61,13 @@ pub struct Session {
 }
 
 pub fn start_from_env(app: &str) -> Session {
-    let mut session = Session::default();
-    let Some(folder) = std::env::var_os("OM_TRACE_DIR").filter(|v| !v.is_empty()).map(PathBuf::from) else { return session };
+    let mut session = Backends::default();
+    let done = |session| Session(Arc::new(Mutex::new(session)));
+    let Some(folder) = std::env::var_os("OM_TRACE_DIR").filter(|v| !v.is_empty()).map(PathBuf::from) else { return done(session) };
     let tell = |error: String| eprintln!("om-trace：不能錄到 {}：{error}", folder.display());
     if let Err(error) = std::fs::create_dir_all(&folder) {
         tell(error.to_string());
-        return session;
+        return done(session);
     }
     let file = folder.join(format!("{app}-{}", std::process::id()));
     #[cfg(feature = "perfetto")]
@@ -63,11 +78,25 @@ pub fn start_from_env(app: &str) -> Session {
     {
         session.insights = insights::Session::start(app, &file, FLUSH_EVERY).map_err(tell).ok();
     }
-    ENABLED.store(session.recording(), Ordering::Release);
+    let recording = session.recording();
+    ENABLED.store(recording, Ordering::Release);
+    let session = done(session);
+    if recording {
+        let (backends, stop) = (session.0.clone(), folder.join(STOP_FILE));
+        let watch = move || {
+            while enabled() && !stop.exists() {
+                std::thread::sleep(STOP_POLL);
+            }
+            finish(&backends);
+        };
+        if let Err(error) = std::thread::Builder::new().name("om-trace-stop".into()).spawn(watch) {
+            eprintln!("om-trace：不能等停止錄製的檔：{error}");
+        }
+    }
     session
 }
 
-impl Session {
+impl Backends {
     fn recording(&self) -> bool {
         let mut any = false;
         #[cfg(feature = "perfetto")]
@@ -82,8 +111,8 @@ impl Session {
     }
 }
 
-impl Drop for Session {
-    fn drop(&mut self) {
+impl Backends {
+    fn stop(&mut self) {
         if !self.recording() {
             return;
         }

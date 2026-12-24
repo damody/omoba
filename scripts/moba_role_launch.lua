@@ -1003,6 +1003,20 @@ function M.launch(plan,editor,process,time,lock)
       time.sleep_ms(500)
     end
   end,debug.traceback)
+  -- 錄執行追蹤的局（omfre_run.lua --trace）：先請各程序把追蹤檔寫完，再停。
+  local trace=os.getenv('OM_TRACE_DIR')
+  if trace and trace~='' then
+    local asked,reason=pcall(function()
+      for _,entry in ipairs(owned) do
+        if process.owned_alive(entry) then
+          path.write(path.join(trace,'stop'),'',true)
+          time.sleep_ms(1500)
+          break
+        end
+      end
+    end)
+    if not asked then print('追蹤檔可能少了最後一段：'..tostring(reason)) end
+  end
   local failures={}
   for i=#owned,1,-1 do
     local entry=owned[i]

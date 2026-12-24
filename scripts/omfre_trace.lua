@@ -90,6 +90,7 @@ function M.run(backend,args)
     end
     args[#args+1]='--no-build'
   end
+  os.remove(path.join(folder,'stop')) -- 上一場留下的；留著的話一開場就停止錄製
   print('開打；追蹤檔寫到 '..folder)
   local list={path.join(b.root,'scripts','omfre_run.lua'),table.unpack(args)}
   local result=process.run(b.lib('platform').lua_executable,list,{cwd=b.root,env=M.environment(backend,folder,as_of),check=false})
