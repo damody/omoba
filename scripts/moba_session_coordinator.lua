@@ -35,6 +35,12 @@ function M.run(arguments,options,root,run_role)
  p.mkdir_p(p.parent(root));assert(require('lfs').mkdir(root),'cannot reserve session output')
  local ok,result=xpcall(function()
   local author=launch.load_recipe(options)
+  -- The recipe's match_seed is not in the author plan: later rounds get it as an argument.
+  if options.seed then
+   local given=false
+   for _,value in ipairs(arguments) do given=given or value=='--seed' end
+   if not given then arguments={table.unpack(arguments)};arguments[#arguments+1]='--seed';arguments[#arguments+1]=tostring(options.seed) end
+  end
   local players={}
   for _,player in ipairs(assert(author.players)) do
    if player.bot==false then players[#players+1]=player.player_id end

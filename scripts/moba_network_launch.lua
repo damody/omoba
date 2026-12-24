@@ -27,6 +27,7 @@ function M.validate(options)
   if options.connect then
     options.connect=M.ipv4(options.connect)
     assert(options.server_bind=='127.0.0.1','remote client cannot configure a server bind')
+    assert(not options.seed,'the seed belongs to the host; clients receive it when they join')
     assert(options.recipe and options.recipe:lower():match('%.json$'),
       'remote client requires the host final JSON recipe')
     assert(not options.interactive_selection and next(options.hero_selections)==nil,

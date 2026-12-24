@@ -15,6 +15,8 @@ if arg[1]=='--help' then
   print('  --frame-cap N 幀率上限，預設 120；開視窗時還要加 --client-arg -om-present=immediate 才會超過螢幕更新率。')
   print('  --offscreen 不開視窗；--client-arg -om-… 原樣傳給 om-client，可重複。')
   print('  --interactive-selection 先在 om-client 裡選英雄再開打；加 --selection-smoke-hero 英雄 會自動點選。')
+  print('  --seed 數字 指定這一局的亂數種子，也可以寫在配方的 match_seed；沒給時是固定的預設種子。')
+  print('  --keep-logs 除錯時保留後端的 requests.log：不設大小上限，也不會被定期清掉（預設 3 天後刪，見 scripts/server_logs.lua）。')
   print('  --prepare-only 只產生設定與 launch-plan.json；--no-build 不建置，直接用現有的執行檔。')
   print('  可以同時開多場；最多同時 4 場，滿了會排隊；沒給 --port 時每場自動選埠，埠寫在 launch-plan.json。現在有哪幾場：scripts/match_slots.lua。')
   print('  專用後端請用 run_moba_role_ue.lua --server-only；後端與每位玩家分開啟動請用 omfre_run_split.lua。')

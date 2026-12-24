@@ -13,6 +13,8 @@ if arg[1]=='--help' then
   print('  --packaged-game 資料夾：用 omfre_release.lua 打出的發佈包當前端。')
   print('  --frame-cap N 幀率上限，預設 120；開視窗時還要加 --client-arg -om-present=immediate 才會超過螢幕更新率。')
   print('  可以同時開多場；沒給 --port 時每場自動選埠。現在有哪幾場：scripts/match_slots.lua。')
+  print('  --seed 數字 指定這一局的亂數種子，也可以寫在配方的 match_seed；沒給時是固定的預設種子。')
+  print('  --keep-logs 除錯時保留後端的 requests.log（預設 3 天後刪，見 scripts/server_logs.lua）。')
   print('  --offscreen 不開視窗；--client-arg -om-… 原樣傳給 om-client，可重複。')
   return
 end

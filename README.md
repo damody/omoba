@@ -450,7 +450,7 @@ cargo test --manifest-path omb\Cargo.toml -p omobab --features gen-docs -- --ign
 |---|---|
 | `omfx_app.log` | omfx / sim_runner |
 | `omfx.log` | Fyrox / frontend |
-| `omb/log/requests.log` | omb request / event，可能很大 |
+| `omb/log/requests.log` | 直接跑 `omobab` 時的 request / event；單檔 64 MB、最多三個，3 天後自動清。由啟動腳本起的後端寫在該局輸出資料夾的 `requests.log`。除錯要保留：`OMOBA_KEEP_LOGS=1` |
 | `omoba-client-runtime/target/runtime-logs/` | client runtime 的 team stdout / stderr |
 | `openspec/changes/.../evidence/` | `run_2player` 這類驗證留下的 manifest 與 log |
 | `omfue/Saved/Logs/` | Unreal |

@@ -26,6 +26,7 @@ function M.options(args)
     elseif key=='--no-accepted-input-log' then options.no_accepted_inputs=true
     -- M3' ② dev hot reload (scripts/hero_hot_reload.lua --run <authority run dir>).
     elseif key=='--script-hot-reload' then options.script_hot_reload=true
+    elseif key=='--keep-logs' then options.keep_logs=true
     -- A measured match (E343): the performance lock is held only while this match holds the
     -- machine (after the build, inside --max-seconds), never while building or queueing.
     elseif key=='--performance-lock' then options.performance_lock=true
@@ -43,13 +44,14 @@ function M.options(args)
       options.netem_outages[#options.netem_outages+1]={team=tonumber(team),at_s=tonumber(at),duration_s=tonumber(duration)}
     elseif key=='--recipe' or key=='--ue-root' or key=='--autopilot' or key=='--output' or key=='--port'
       or key=='--netem' or key=='--netem-seed' or key=='--packaged-game' or key=='--max-seconds' or key=='--resolution'
-      or key=='--spotlight-script' or key=='--autopilot-shot-interval' or key=='--frame-cap' or key=='--wait-live-lock' then
+      or key=='--spotlight-script' or key=='--autopilot-shot-interval' or key=='--frame-cap' or key=='--wait-live-lock' or key=='--seed' then
       i=i+1;options[key:sub(3):gsub('%-','_')]=assert(args[i],key..' requires a value')
       if key=='--port' then options.port_given=true end
     else error('unknown argument: '..key) end
     i=i+1
   end
   assert((options.no_build and 1 or 0)+(options.build_only and 1 or 0)+(options.prebuilt and 1 or 0)<=1,'--no-build, --build-only and --prebuilt exclude each other')
+  if options.seed then require('moba_role_launch').match_seed(options.seed,'--seed') end
   if options.autopilot then assert(options.autopilot:match('^[%w_%-]+$'),'--autopilot requires a profile name') end
   assert(not options.spotlight_script or options.autopilot=='spotlight','--spotlight-script requires --autopilot spotlight')
   if options.netem then assert(options.netem:match('^[%w_%-]+$'),'--netem requires a proxy profile name') end
@@ -139,6 +141,8 @@ function M.role_args(options,role,plan_file,player_id,humans,output,team_id)
     for _,hero in ipairs(options.heroes or {}) do add('--hero',hero) end
     if not options.no_accepted_inputs then add('--accepted-inputs',path.join(output,'accepted-inputs.jsonl')) end
     if options.script_hot_reload then add('--script-hot-reload') end
+    if options.keep_logs then add('--keep-logs') end
+    if options.seed then add('--seed',options.seed) end
   else
     add('--connect','127.0.0.1','--recipe',plan_file,'--local-player',tostring(player_id),'--ue-root',options.ue_root)
     -- Same machine, same match: clients load the authority's own base_content copy (E124).
@@ -520,6 +524,8 @@ if arg and arg[0] and arg[0]:match('run_moba_split_local%.lua$') then
     print('Usage: tools/lua/lua.exe scripts/run_moba_split_local.lua [--recipe FILE] [--hero PLAYER_ID=HERO (repeatable)] [--autopilot PROFILE] [--netem PROFILE [--netem-seed N] [--netem-outage TEAM:AT_S:DURATION_S (repeatable)]] [--no-build | --build-only | --prebuilt] [--ue-root PATH] [--port 57061] [--output NEW_DIRECTORY] [--wait-live-lock SECONDS] [--performance-lock]')
     print('--netem routes each team client through omoba-netem-proxy (e.g. wan-80-20-loss1 = 80 ms +/-20 ms RTT, 1% loss); one human per team.')
     print('--netem-outage drops all traffic of one team both ways for DURATION_S seconds, AT_S seconds after every client is admitted (e.g. 1:120:10).')
+    print('--seed N (0 to 2^63-1) sets the seed of the match\'s random numbers; also match_seed in the recipe. Default: the server\'s fixed seed.')
+    print('--keep-logs keeps the authority request log of this run for debugging: no size limit, never cleaned up (scripts/server_logs.lua).')
     print('Runs the same-machine B+C+C topology: one --server-only authority and one --connect client per human seat, with shared host totals and staggered renderer start.')
     return
   end

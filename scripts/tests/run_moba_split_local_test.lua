@@ -225,6 +225,27 @@ do
   assert(text:find("if failure then error(child.label..' ended on a failure: '..failure,0) end",ended,true),'an ended role with a failure fails the run')
   os.remove(root..'/p1/errors.md');lfs.rmdir(root..'/p1');lfs.rmdir(root)
 end
+-- W17: the seed and --keep-logs reach the authority only; clients receive the seed when they join.
+do
+  local launch=require('moba_role_launch')
+  local o=split.options({'--seed','42','--keep-logs'})
+  local server=table.concat(split.role_args(o,'server',nil,nil,2,'S'),' ')
+  local client=table.concat(split.role_args(o,'client','D:/run/server/match-plan.json',1,2,'C',1),' ')
+  assert(server:find('--seed 42',1,true) and server:find('--keep-logs',1,true))
+  assert(not client:find('--seed',1,true) and not client:find('--keep-logs',1,true))
+  for _,bad in ipairs({'-1','x','1.5','9223372036854775808'}) do
+    assert(not pcall(split.options,{'--seed',bad}) and not pcall(launch.options,{'--seed',bad}),'refused seed '..bad)
+  end
+  assert(launch.options({'--seed','9223372036854775807'}).seed==math.maxinteger and launch.options({}).seed==nil)
+  -- A recipe's match_seed leaves the role plan; --seed wins over it.
+  local file=(os.getenv('TEMP'):gsub('\\','/'))..'/om_seed_'..os.time()..'.lua'
+  local f=assert(io.open(file,'wb'))
+  f:write("local plan=assert(loadfile('scripts/lua_data/moba_single_player.lua'))();plan.match_seed=9;return plan\n");f:close()
+  local from_recipe,given={recipe=file,hero_selections={}},{recipe=file,hero_selections={},seed=5}
+  assert(launch.load_recipe(from_recipe).match_seed==nil and from_recipe.seed==9)
+  launch.load_recipe(given);assert(given.seed==5)
+  os.remove(file)
+end
 print('split local topology: options, seats and per-role arguments passed')
 -- E583: a queue builds once. --build-only records the snapshot it built; a --prebuilt match
 -- launches that build and refuses a hero made playable after it.

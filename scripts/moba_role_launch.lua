@@ -7,6 +7,14 @@ local exporter = require('export_moba_role_plan')
 local network = require('moba_network_launch')
 local M = {}
 
+-- The seed of a match's random numbers (omb MATCH_SEED): --seed, or match_seed in the recipe; --seed wins.
+-- Without either the server keeps its fixed default. Up to 2^63-1, the largest TOML integer.
+function M.match_seed(value,label)
+  local seed=type(value)=='string' and value:match('^%d+$') and math.tointeger(tonumber(value)) or math.type(value)=='integer' and value
+  assert(seed and seed>=0,label..' must be a whole number from 0 to 9223372036854775807')
+  return seed
+end
+
 function M.options(args)
   local options={port=57061,profile='release',graphics='d3d11',story='FOG_2TEAM_DEMO',hero_selections={},local_players={}}
   local values={['--recipe']='recipe',['--config']='config',['--output']='output',
@@ -23,7 +31,7 @@ function M.options(args)
     ['--accepted-inputs']='accepted_inputs',['--autopilot-shot-interval']='autopilot_shot_interval',['--base-content']='base_content',['--spotlight-script']='spotlight_script',
     ['--autopilot-plan']='autopilot_plan',
     ['--round-time-box-seconds']='round_time_box_seconds',['--managed-rounds']='managed_rounds',['--managed-final-round-seconds']='managed_final_round_seconds',
-    ['--wait-live-lock']='wait_live_lock'}
+    ['--wait-live-lock']='wait_live_lock',['--seed']='seed'}
   local i=1
   while i<=#args do
     local key=args[i]
@@ -32,6 +40,8 @@ function M.options(args)
     elseif key=='--interactive-selection' then options.interactive_selection=true
     elseif key=='--no-build' then options.no_build=true
     elseif key=='--debug-query' then options.debug_query=true
+    -- Debugging: this run's requests.log has no size limit and is never cleaned up (server_logs.lua).
+    elseif key=='--keep-logs' then options.keep_logs=true
     -- M3' ② dev only: the authority takes hero_hot_reload.lua requests (never a formal match).
     elseif key=='--script-hot-reload' then options.script_hot_reload=true
     elseif key=='--local-player' then
@@ -57,6 +67,7 @@ function M.options(args)
   end
   options.port=assert(math.tointeger(tonumber(options.port)),'port must be an integer')
   assert(options.port>=1024 and options.port<=65525,'port must be 1024..65525')
+  if options.seed then options.seed=M.match_seed(options.seed,'--seed') end
   assert(options.profile=='release' or options.profile=='debug','profile must be release or debug')
   assert(options.graphics=='d3d11' or options.graphics=='d3d12','graphics must be d3d11 or d3d12')
   assert(not (options.prepare_only and options.interactive_selection),'interactive selection cannot be prepare-only')
@@ -274,6 +285,11 @@ function M.load_recipe(options)
     value=assert(loadfile(recipe))()
   end
   assert(type(value)=='table','recipe must return a table')
+  -- The seed belongs to the server's configuration, not to the role plan (which refuses unknown fields).
+  if value.match_seed~=nil then
+    options.seed=options.seed or M.match_seed(value.match_seed,'recipe match_seed')
+    value.match_seed=nil
+  end
   return M.select_heroes(value,options.hero_selections)
 end
 
@@ -529,6 +545,7 @@ function M.prepare(options,process)
     'SERVER_PORT='..json.encode(tostring(options.port)),
     'STORY='..json.encode(options.story),
     'SELECTIVE_LOCKSTEP_SHADOW=false','SELECTIVE_LOCKSTEP_DOGFOOD=false',
+    options.seed and 'MATCH_SEED='..options.seed or nil,
   },'\n')..'\n'
   local text=toml.update_sections(path.read(config),{
     {path={'server'},fields=fields},
@@ -544,6 +561,8 @@ function M.prepare(options,process)
   local checked=config_command.run(options,{'--config',generated},process)
   local report=json.decode(checked.stdout)
   assert(report.scope=='configuration-only' and report.tick_rate_hz==60,'unexpected preflight report')
+  -- A server built before MATCH_SEED ignores it without a word: the match would run on the default seed.
+  assert(not options.seed or report.match_seed==tostring(options.seed),'this server build does not know --seed; rebuild it')
   if options.managed_session_bootstrap then
     local scope=assert(options.managed_catalog_scope,'managed catalog must be checked before selection')
     for _,key in ipairs({'catalog_identity_hash','content_hash','map_catalog_hash'}) do
@@ -574,7 +593,7 @@ function M.prepare(options,process)
     profile=options.profile,graphics=options.graphics,shader_warmup=not options.packaged_game,
     packaged_game=options.packaged_game and M.packaged_game(options.packaged_game) or nil,content_mode='compiled-content-only',recipe_json=recipe_json,selection_report=selection_report,
     hero_catalog=hero_catalog,
-    story=report.story,map_id=report.map_id,tick_rate_hz=60,
+    story=report.story,map_id=report.map_id,tick_rate_hz=60,match_seed=options.seed,
     base_recovery_enabled=report.base_recovery_enabled,
     mana_enabled=report.mana_enabled,
     human_count=#report.humans,bot_count=#report.bot_player_ids,clients={},human_heroes={},
@@ -593,6 +612,9 @@ function M.prepare(options,process)
     OMB_REQUESTS_LOG=path.join(output,'requests.log')}
   -- Unfiltered authority queries for local debug tools (omb-mcp); off unless asked.
   if options.debug_query then env.OMB_DEBUG_QUERY='1' end
+  local server_logs=require('server_logs')
+  local keep_logs=options.keep_logs or server_logs.keep()
+  if keep_logs then env[server_logs.KEEP_ENV]='1' end
   if options.script_hot_reload then env.OMB_SCRIPT_HOT_DIR=path.join(output,'artifacts','scripts-hot') end
   -- Replayable record of every accepted input (E086): server/accepted-inputs.jsonl.
   if options.accepted_inputs then env.OMOBA_ACCEPTED_INPUTS=path.absolute(options.accepted_inputs,b.root) end
@@ -710,6 +732,12 @@ function M.prepare(options,process)
       presentation=address,runtime=runtime,unreal=ue}
   end
   M.use_run_binaries(plan)
+  -- The authority's request log is kept for a few days only (user 2026-12-24); old ones go as new ones come.
+  if plan.server and not keep_logs and not options.prepare_only then
+    server_logs.note(b.root,env.OMB_REQUESTS_LOG)
+    local cleaned,why=pcall(server_logs.clean,b.root)
+    if not cleaned then print('[server-logs] '..tostring(why)) end
+  end
   path.write(path.join(output,'launch-plan.json'),json.encode(plan))
   return plan
 end
