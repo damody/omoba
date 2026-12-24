@@ -17,8 +17,8 @@
   "Crit3T1": "target/w15/reel3/kakizaki_crit3_try1.mp4",
   "ShieldT1": "target/w15/reel3/kakizaki_shield_try1.mp4",
   "SoulT1": "target/w15/reel3/kakizaki_soul_try1.mp4",
-  "FlashT1": "target/w15/reel3/kakizaki_flash_try1.mp4",
-  "PurgatoryT1": "target/w15/reel3/kakizaki_purgatory_try1.mp4"
+  "PurgatoryT1": "target/w15/reel3/kakizaki_purgatory_try1.mp4",
+  "FlashT2": "target/w15/reel3/kakizaki_flash_try2.mp4"
  },
  "clips": {
   "Idle4": {
@@ -255,17 +255,16 @@
    "slot": "ability_b30_soul_breaker"
   },
   "FlashA": {
-   "from": "FlashT1",
+   "from": "FlashT2",
    "kind": "skill",
    "src": [
     [
-     62,
-     81
+     118,
+     162
     ]
    ],
-   "hit": 79,
-   "slot": "ability_b30_flash_strike",
-   "step": 1
+   "hit": 148,
+   "slot": "ability_b30_flash_strike"
   },
   "PurgA": {
    "from": "PurgatoryT1",
@@ -310,5 +309,6 @@
    -7.0,
    11.07
   ]
- }
+ },
+ "stance": 45
 }

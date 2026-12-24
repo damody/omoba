@@ -8,6 +8,7 @@
   "from": 原片短名, "kind": "idle"|"run"|"strike"|"skill"|"hit"|"death", 另依種類：
   strike：src [起, 命中, 迄]（原片格號）；skill：src [起, 迄]、step；hit／death：first、last（動補格號）}}}
 選填：hold："one"（內定，單手刀）、"both"（雙手刀）、"pole"（雙手長柄）、"gun"（雙手火槍，命中改看開槍格）；
+      stance：待機側身幾度（正值讓武器指向的偏角增加；看 `game` 前先量武器偏角）；
       visuals：還沒進正式武器表的英雄，自己的一份 moba_tripo_hero_visuals.lua（烘焙與武器軌改放在 work 裡，不寫共用資料夾）；
       tip：武器尖端的追蹤色；attachment：現在空手的英雄要拿的武器（om_content::Attachment），`bind` 會寫進覆寫檔。
 """
@@ -272,16 +273,19 @@ class Hero:
         idle = os.path.join(ROOT, 'target/flowhmr/motions', self.pre + 'Idle4.npz').replace('\\', '/') + f'@{rest}'
         start = ['--start-pose', idle]
         note, kind = '', c['kind']
+        # stance：側身站的英雄（長柄、雙手刀、火槍）整個人轉這麼多度，武器才大致朝前；攻擊從同一個朝向開始轉到目標。
+        stance = self.s.get('stance', 0)
+        side = ['--face-turn', stance] if stance else []
         table = self.table(short)
         if kind in ('strike', 'skill', 'death'):
             self.joints(c['from'], [f for f in self.wanted(c['from']) if f in set(table)])
         if kind == 'idle' or kind == 'run':
             self.compose(short, c['from'], table)
-            self.bake(short, c['bake'] + (start if c.get('start') else []))
+            self.bake(short, c['bake'] + (start if c.get('start') else []) + ([] if kind == 'run' else side))
         elif kind in ('hit', 'death'):
             if c['from'] != short:
                 self.compose(short, c['from'], table)
-            self.bake(short, c['bake'] + start)
+            self.bake(short, c['bake'] + start + side)
         else:
             if kind == 'strike':
                 hit, back, blend = self.hit, 5, 6 if self.hold == 'gun' else 8
@@ -291,7 +295,7 @@ class Hero:
             self.compose(short, c['from'], table)
             last = len(table) - 1
             base = ['--first', 0, '--last', last, '--face-frame', hit, '--root-motion', 'inplace', *start, '--start-blend-frames', c.get('blend', blend),
-                    '--face-ramp-start', 0, '--face-ramp-from', 0, '--face-ramp-end-back', back, *c.get('bake', [])]
+                    '--face-ramp-start', stance, '--face-ramp-from', 0, '--face-ramp-end-back', back, *c.get('bake', [])]
             self.clip('bake', '--name', self.pre + short, *base, tag=short + '_bake0')
             own = load(os.path.join(self.baked, self.pre + short + '.json'))['facing_deg']
             phi = c.get('phi', 0.0)

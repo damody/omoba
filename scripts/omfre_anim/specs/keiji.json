@@ -98,16 +98,16 @@
    "kind": "strike",
    "label": "普攻2 正劈",
    "src": [
-    193,
+    199,
     209,
     226
    ],
    "slot": "attack_2",
    "table": [
-    241,
-    244,
     247,
+    248,
     249,
+    250,
     251,
     252,
     253,
@@ -132,13 +132,13 @@
    ]
   },
   "AtkC": {
-   "from": "AtkCT1",
+   "from": "AtkAT1",
    "kind": "strike",
-   "label": "普攻3 低掃",
+   "label": "普攻3 高位直刺",
    "src": [
-    60,
-    75,
-    90
+    170,
+    181,
+    192
    ],
    "slot": "attack_3"
   },
@@ -271,5 +271,31 @@
    "slot": "ability_c05_flash_thunder",
    "phi": -18.5
   }
- }
+ },
+ "visuals": "target/w15/reel3/visuals.lua",
+ "attachment": {
+  "bone": "hand_r",
+  "clips": [],
+  "id": "weapon",
+  "material_slots": {},
+  "mesh": "/Game/Omoba/Structures/TripoStaticV1/weapon_tonbokiri/weapon_tonbokiri.weapon_tonbokiri",
+  "normalize_reference_bone_scale": true,
+  "rotation_deg": [
+   90.0,
+   0.0,
+   0.0
+  ],
+  "scale": [
+   2.2,
+   1.09,
+   1.09
+  ],
+  "stowed_of": null,
+  "translation_cm": [
+   3.597,
+   -7.0,
+   44.0
+  ]
+ },
+ "stance": 45
 }
