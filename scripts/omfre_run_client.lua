@@ -196,6 +196,15 @@ function M.knows(exe,name)
   return text:find(name,1,true)~=nil
 end
 
+-- 開發目錄的 om-client 要讀哪裡：omfre 目錄，加上現在這一版資產套件的固定路徑（omfre_packages.lua），
+-- 開局後別人換新版也不影響這一局。舊的執行檔不認得這個參數，就照舊讀 omfre/target/packages。
+function M.asset_args(exe,deps)
+  local out={'-om-root='..path.join(b.root,'omfre')}
+  local current=(deps and deps.packages or require('omfre_packages')).current(b.root,'windows')
+  if current and (deps and deps.knows or M.knows)(exe,'assets-file') then out[2]='-om-assets-file='..current.file end
+  return out,current
+end
+
 -- 選角定案後視窗先留著顯示載入畫面，等對局的視窗畫出載入畫面才關，中間不會沒有視窗（使用者試玩回饋，W7）。
 -- 選角程序用 `-om-selection-hold=<檔案>`，對局的 om-client 用 `-om-loading-shown=<同一個檔案>`。
 -- 回傳包好的 process 與 hold：結果檔寫完整時，對 moba_role_launch 來說選角程序就算結束了。
@@ -264,7 +273,7 @@ function M.interactive_select(launch,options,exe,extra,process,time,deps)
       local result
       for _,value in ipairs(args) do result=result or value:match('^%-om%-selection%-result=(.+)$') end
       args=M.arguments(args)
-      if not packaged then args[#args+1]='-om-root='..path.join(b.root,'omfre') end
+      if not packaged then local assets=M.asset_args(staged,deps);table.move(assets,1,#assets,#args+1,args) end
       table.move(extra,1,#extra,#args+1,args)
       opts.cwd=b.root
       -- 多人共用的選角維持原樣：那裡每個座位的結果檔在自己的子資料夾。
@@ -298,11 +307,14 @@ function M.apply(plan,exe,extra,deps,hold)
   artifacts.verify_content({{role='om-client',file=staged}},plan.content_hash)
   plan.packaged_game=staged
   plan.renderer='omfre'
+  local assets,version={},nil
+  if not packaged then assets,version=M.asset_args(staged,deps) end
+  plan.assets_version=version and version.name or nil
   for _,client in ipairs(plan.clients) do
     local spec=client.unreal
     spec.args=M.arguments(spec.args)
     -- 執行檔可能是從原始碼快照建的；資產套件與工具都在真正的 omfre 目錄。
-    if not packaged then table.insert(spec.args,'-om-root='..path.join(b.root,'omfre')) end
+    table.move(assets,1,#assets,#spec.args+1,spec.args)
     table.move(extra or {},1,#(extra or {}),#spec.args+1,spec.args)
     if hold then spec.args[#spec.args+1]='-om-loading-shown='..hold.file end
     spec.exe,spec.cwd=staged,b.root

@@ -5,7 +5,7 @@
 -- 例：scripts\omfre_pack.lua android --max all=512 --check
 -- 有 omfre/target/export/manifest.json 就依它打包（--manifest FILE 換一份，--no-manifest 不用）。
 -- 不經 Unreal 做出來的英雄動作（omfre/docs/status/W15.md）另有一份清單，加 --own-animations 才收；使用者驗收後再改成預設。
--- 輸出 omfre/target/packages/omfre-<平台>.omp 與 .report.json。--build 先編譯 om-pack；--check 打包後驗證雜湊、全部載入一次，
+-- 沒給 --out 時，打好並檢查通過才設成現用版（omfre_packages.lua），有局在跑也可以換。--build 先編譯 om-pack；--check 打包後驗證雜湊、全部載入一次，
 -- 並核對內容目錄（om-content）與資料檔引用的資產都在套件裡，缺的逐一列出、exit 1。--no-pack 不打包，只做 --build／--check。
 -- om-pack 取自 CARGO_TARGET_DIR（預設 omfre/target）的 release。字型的取得方式見 om-assets/README.md。
 local source=debug.getinfo(1,'S').source:sub(2)
@@ -53,6 +53,10 @@ local function main(argv)
   if not pack and not check then return 0 end
   local fonts=p.join(omfre,'target','tools','noto-cjk')
   assert(not pack or p.is_file(p.join(fonts,'regular.otf')),'fonts not found: '..fonts..' (see omfre/crates/om-assets/README.md)')
+  -- 要換的是現用版：先打到旁邊，全部檢查過才換。
+  local current=p.join(omfre,'target','packages')
+  local publish=pack and p.absolute(out)==p.absolute(current)
+  if publish then out,check=p.join(current,'building'),true end
   p.mkdir_p(out)
   -- 有匯出清單就用它；每英雄動畫、單位與場景資料、材質都由清單帶入。
   if pack and manifest==nil then
@@ -75,6 +79,10 @@ local function main(argv)
     local code=pack and run('build '..name,exe,args) or 0
     if code==0 and check then code=run('check '..name,exe,{'check',file}) end
     if code==0 and check then code=run('references '..name,exe,{'refs',file,'--root',b.root}) end
+    if code==0 and publish then
+      local version,why=require('omfre_packages').publish(b.root,out,name)
+      print(('[omfre-pack] %s 現用：%s%s'):format(name,version.id,why and '；固定檔名沒換成：'..why or ''))
+    end
     if code~=0 then failed=code end
   end
   return failed
