@@ -354,3 +354,20 @@ fn a_hero_one_round_from_death_leaves_before_it_comes() {
     let names=doing_of(&mut stage,120);
     assert!(names.iter().any(|name|matches!(*name,"retreat"|"cast_to_live"|"go_home"|"use_item")) && !names.iter().any(|name|name.starts_with("trade")),"{names:?}");
 }
+
+#[test]
+fn a_round_of_blows_ends_with_steps_back() {
+    let (mut stage,_)=face_off(21,1000,900);
+    let hero=stage.hero(1);
+    for _ in 0..240 {
+        stage.listen(1);
+        if stage.world.read_resource::<BotDirector>().doing(1).is_some_and(|doing|doing.0=="trade") {break;}
+    }
+    // What it had is spent.
+    {
+        let mut heroes=stage.world.write_storage::<Hero>();let hero=heroes.get_mut(hero).unwrap();
+        for id in hero.abilities.clone() {hero.ability_cooldowns.insert(id,Fixed64::from_i32(20));}
+    }
+    let names=doing_of(&mut stage,240);
+    assert_eq!(names[..2],["trade","back_off"],"{names:?}");
+}

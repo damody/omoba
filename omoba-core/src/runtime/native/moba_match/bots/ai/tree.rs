@@ -53,6 +53,7 @@ static CHORES:Node=Select(&[
     Do("cleanse",cleanse),
     When(|m|m.s.stunned,&Do("stunned",|_|Some(Wish::Stay))),
     Do("buy",buy),
+    Do("to_the_shop",to_the_shop),
     Do("rest_at_home",rest_at_home),
 ]);
 static SURVIVE:Node=Select(&[
@@ -74,14 +75,15 @@ static TRADE:Node=Select(&[
 ]);
 
 static LANER:Node=Select(&[
-    Do("",cleanse_and_chores),Do("",survive),Do("last_hit_now",last_hit_now),Do("",practice),
+    // A round over, it is out of there first: spells and creeps out of reach wait.
+    Do("",cleanse_and_chores),Do("",survive),When(just_traded,&Do("back_off",back_off)),Do("last_hit_now",last_hit_now),Do("",practice),
     When(worth_fighting,&Do("fight",fight)),Do("pursue",pursue),Do("",trades),Do("",go_and_help),
     When(|m|m.part.role==BotRole::Support,&Do("guard",guard)),
     Do("last_hit",last_hit),Do("poke",poke),Do("siege",siege),
     When(|m|m.part.role==BotRole::Support && carry(m).is_some(),&Do("escort",escort)),
     Do("push",push),Do("hold_the_line",hold_the_line),
 ]);
-static JUNGLER:Node=Select(&[Do("",cleanse_and_chores),Do("",survive),Do("",practice),When(worth_fighting,&Do("fight",fight)),Do("pursue",pursue),Do("",trades),Do("",go_and_help),Do("roam",roam)]);
+static JUNGLER:Node=Select(&[Do("",cleanse_and_chores),Do("",survive),When(just_traded,&Do("back_off",back_off)),Do("",practice),When(worth_fighting,&Do("fight",fight)),Do("pursue",pursue),Do("",trades),Do("",go_and_help),Do("roam",roam)]);
 
 // A static cannot hold another by value: these three name the shared parts.
 fn cleanse_and_chores(mind:&mut Mind)->Option<Wish> {walk(&CHORES,mind)}
@@ -111,9 +113,12 @@ fn purchase(mind:&Mind)->Option<String> {
 
 fn buy(mind:&mut Mind)->Option<Wish> {
     if gap(mind.own.position,mind.home)>crate::runtime::native::shop::shop_radius(mind.s.state) {return None;}
-    // Nobody walks out with a full purse: what is next on the list is too dear, so a part of
-    // something later on it.
-    let item_id=purchase(mind).or_else(|| {
+    Some(Mind::order(PlayerInputEnum::ItemBuy(crate::game_proto::ItemBuy {item_id:affordable(mind)?}),Key::Buy,150))
+}
+/// What it would buy now. Nobody walks out with a full purse: when what is next on the list is too
+/// dear, a part of something later on it.
+fn affordable(mind:&Mind)->Option<String> {
+    purchase(mind).or_else(|| {
         let role=mind.s.assignment.role;
         let build=mind.s.config.item_builds.iter().find(|build|build.role==role)?;
         (1..build.items.len()).find_map(|first| {
@@ -121,8 +126,16 @@ fn buy(mind:&mut Mind)->Option<Wish> {
             later.items.rotate_left(first);
             items::choose_purchase(role,&[later],mind.s.registry?,mind.s.inventory,mind.s.gold)
         })
-    })?;
-    Some(Mind::order(PlayerInputEnum::ItemBuy(crate::game_proto::ItemBuy {item_id}),Key::Buy,150))
+    })
+}
+/// Some seats of a base stand outside the shop's reach: a few steps to it before setting out.
+fn to_the_shop(mind:&mut Mind)->Option<Wish> {
+    let reach=crate::runtime::native::shop::shop_radius(mind.s.state);
+    let way=mind.own.position-mind.home;
+    if way.length()<=reach || way.length()>reach+f(600) || mind.s.gold.0<900 || !mind.foes.is_empty() || mind.immobilized {return None;}
+    affordable(mind)?;
+    let to=mind.home+way.normalized()*(reach-f(120)).max(f(0));
+    Some(mind.walk(to,80))
 }
 
 fn learn(mind:&mut Mind)->Option<Wish> {
@@ -175,7 +188,7 @@ fn cast(mind:&mut Mind)->Option<Wish> {
     // What hurts is kept for an exchange or a kill; on creeps only out of plenty, with nobody about.
     let spare=!mind.foe_within(1100) && mana>=if mind.part.role==BotRole::Jungle {350} else {500};
     // From where it stands anyway, a skill at a hero in reach costs nothing but mana.
-    let harass=mana>=450 && mind.odds>=700 && !mind.outmanned() && mind.foe_within(900) && !mind.guarded(mind.own.position);
+    let harass=!just_traded(mind) && mana>=450 && mind.odds>=700 && !mind.outmanned() && mind.foe_within(900) && !mind.guarded(mind.own.position);
     cast_where(mind,None,|policy| {
         if is_jump(policy) {return bold;}
         match super::skills::skills().get(&policy.ability) {
@@ -245,11 +258,11 @@ fn kill(mind:&mut Mind)->Option<Wish> {
 /// Someone to trade blows with: one it need not cross a wave or a tower to reach, when what it has
 /// up takes more of him than he of us.
 fn trade_target(mind:&Mind)->Option<(SeenUnit,i64)> {
-    if mind.outmanned() || mind.odds<600 || mind.hp_per_mille()<400 || mind.immobilized || mind.in_kill_line() {return None;}
+    if mind.outmanned() || mind.odds<600 || mind.hp_per_mille()<400 || mind.immobilized || since_trade(mind)<1400 {return None;}
     let reach=mind.range.max(f(500))+f(350);
     mind.foes.iter().filter(|foe|gap(foe.position,mind.own.position)<=reach).filter(|foe| {
         let stand=mind.stand_for(foe);
-        !mind.guarded(stand) && !mind.swarmed(stand) && mind.loose_creeps(stand)<if mind.ranged() {2600} else {2000}
+        !mind.too_risky(foe) && !mind.guarded(stand) && !mind.swarmed(stand) && mind.loose_creeps(stand)<if mind.ranged() {2600} else {2000}
     }).map(|foe|(*foe,mind.exchange(foe))).max_by_key(|(foe,worth)|(*worth,foe.canonical_id))
 }
 fn worth_trading(mind:&mut Mind)->bool {
@@ -267,7 +280,7 @@ fn still_trading(mind:&mut Mind)->bool {
         let up=mind.my_burst(&foe,500,false).ready>0;
         // One or two blows after the last skill; out at once when it goes badly.
         let time=if up {3200} else {900};
-        mind.s.tick<trade.since+mind.s.settings.ticks(time) && lost<=taken+120 && !mind.outmanned() && !mind.guarded(mind.stand_for(&foe)) && !mind.in_kill_line()
+        mind.s.tick<trade.since+mind.s.settings.ticks(time) && lost<=taken+120 && !mind.outmanned() && !mind.guarded(mind.stand_for(&foe)) && !mind.too_risky(&foe)
     });
     if !on {mind.brain.trade=None;mind.brain.traded=Some(mind.s.tick);}
     on
@@ -288,10 +301,16 @@ fn trade(mind:&mut Mind)->Option<Wish> {
 }
 /// The exchange is over and he is still close: out of his reach until something is up again.
 fn just_traded(mind:&Mind)->bool {
-    mind.brain.traded.is_some_and(|at|mind.s.tick<at+mind.s.settings.ticks(2600)) && mind.foe_within(750) && mind.nearest_foe().is_some_and(|foe|mind.exchange(foe)<950)
+    let since=since_trade(mind);
+    // Out first, whatever is up; then for as long as nothing worth a new round is.
+    since<2600 && mind.foe_within(950) && (since<1400 || mind.nearest_foe().is_some_and(|foe|mind.exchange(foe)<950))
+}
+/// Milliseconds since its last exchange ended.
+fn since_trade(mind:&Mind)->u64 {
+    mind.brain.traded.map_or(u64::MAX,|at|(mind.s.tick-at.min(mind.s.tick))*1000/u64::from(mind.s.settings.ticks_per_second))
 }
 fn back_off(mind:&mut Mind)->Option<Wish> {
-    if ripe(mind).is_some_and(|creep|mind.in_range(&creep)) {return None;}
+    if since_trade(mind)>=900 && ripe(mind).is_some_and(|creep|mind.in_range(&creep)) {return None;}
     step_back(mind)
 }
 

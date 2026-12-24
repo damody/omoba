@@ -55,6 +55,15 @@ impl Mind<'_> {
         let near=self.foes.iter().filter(|foe|gap(foe.position,self.own.position)<=f(1000));
         near.map(|foe|self.his_burst(foe,2600,true)).sum::<i64>()>=self.own.hp_raw/1024
     }
+    /// Could it die of a round with `foe`? He with everything; of the others about, what gets past
+    /// our own comrades, who keep them as busy as he keeps us.
+    pub(super) fn too_risky(&self,foe:&SeenUnit)->bool {
+        let near=|u:&&SeenUnit|gap(u.position,self.own.position)<=f(1000);
+        let others:Vec<_>=self.foes.iter().filter(|other|other.canonical_id!=foe.canonical_id).filter(near).collect();
+        let ours=self.seen.iter().filter(|u|u.kind==1 && u.team==self.team && u.hp_raw>0 && u.canonical_id!=self.own.canonical_id).filter(near).count();
+        let rest:i64=others.iter().map(|other|self.his_burst(other,2200,false)).sum();
+        self.his_burst(foe,2600,true)+rest/(1+ours as i64)>=self.own.hp_raw/1024
+    }
     /// Is an exchange of blows with `foe` worth it: what we take from him against what he takes
     /// from us, each as a share of the health that is left? Per mille; 1000 is even.
     pub(super) fn exchange(&self,foe:&SeenUnit)->i64 {
