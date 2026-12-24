@@ -274,6 +274,9 @@ fn shops_sell_within_the_purchase_radius_of_a_home_or_side_shop_the_side_may_use
     assert!(!at(&mut world, (fountain.0 - radius - 1, fountain.1)), "beyond it");
     assert!(!at(&mut world, fort), "the fort is not a shop on this map");
     assert!(!at(&mut world, enemy_fountain), "the enemy's home shop is theirs");
+    for spawn in map.hero_spawns.iter().filter(|spawn| spawn.team == 0) {
+        assert!(at(&mut world, spawn.position), "a hero buys where the match starts: {:?}", spawn.position);
+    }
     let open = map.shops.iter().find(|s| s.team.is_none() && s.kind == omoba_template_ids::MobaShopKind::Home).unwrap();
     assert!(at(&mut world, open.position), "a home shop without a team serves either side");
     // Secret shops sell only items marked secret; the catalog has none yet.

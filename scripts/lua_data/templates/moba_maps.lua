@@ -352,7 +352,8 @@ maps[#maps + 1] = quick
 --   * Trees: the 1,564 trees of the tile grid (§5.5, below).
 --   * Shops: the home shop at each fountain (Dota's home shop surrounds the fountain) plus the
 --     ent_dota_shop points inside the playable bounds; the three outside it are left out. The
---     purchase radius is Dota's default shop trigger reach, 720 (§5.9).
+--     purchase radius is 1040: Dota's default shop trigger reach, 720 (§5.9), left 9 of the 14 hero
+--     spawns (up to 988 from the fountain) unable to buy where the match starts.
 local source = ctx.include("templates/nobu_map.lua")
 local TEAMS = { "goodguys", "badguys" }
 local LANE_IDS = { top = "top", mid = "mid", bot = "bottom" }
@@ -379,7 +380,7 @@ local nobu = {
   -- goodguys passes 100 of a wall, so the hero-body clearance is 30 instead of the default 100.
   lane_clearance = 30,
   lanes = {}, towers = {}, barracks = {}, general_towers = {},
-  bases = {}, fountains = {}, hero_spawns = {}, shops = {}, shop_radius = 720,
+  bases = {}, fountains = {}, hero_spawns = {}, shops = {}, shop_radius = 1040,
   terrain = {}, jungle_camps = {}, trees = {},
 }
 nobu.base_structures = {}

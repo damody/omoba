@@ -3979,7 +3979,14 @@ end
         let inside:Vec<_>=source["shops"].as_array().unwrap().iter().filter(|s|s["outside_bounds"].as_bool()!=Some(true)).map(|s|xy(&s["position"])).collect();
         assert_eq!(inside.len(),3);
         assert_eq!(nobu.shops.iter().filter(|s|s.team.is_none()).map(|s|s.position).collect::<Vec<_>>(),inside);
-        assert_eq!(nobu.shop_radius,720);
+        assert_eq!(nobu.shop_radius,1040);
+        // Every authored hero spawn of every map can buy where it stands, with 50 to spare.
+        for map in maps.iter() {for spawn in &map.hero_spawns {
+            let near=map.shops.iter().filter(|s|matches!(s.kind,MobaShopKindEntry::Home) && s.team==Some(spawn.team))
+                .map(|s|(i64::from(s.position[0]-spawn.position[0]).pow(2)+i64::from(s.position[1]-spawn.position[1]).pow(2)) as f64)
+                .fold(f64::MAX,f64::min).sqrt();
+            assert!(near+50.0<=f64::from(map.shop_radius),"{}: spawn {:?} is {near} from its home shop",map.id,spawn.position);
+        }}
         // Bosses at their vmap positions with the standard map's values.
         for boss in source["bosses"].as_array().unwrap() {
             assert!(nobu.jungle_camps.iter().any(|c|c.position==xy(&boss["position"]) && c.tags==vec!["boss".to_string()]));
