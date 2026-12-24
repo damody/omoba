@@ -309,7 +309,8 @@ end
 
 -- Whether OWN (nil: a newcomer without a ticket) may try the lock: no live ticket queued before it. Dead tickets ahead
 -- are removed. Returns the decision and the labels of the live tickets ahead.
-local function first_in_line(d, queue, own)
+-- PASS (optional): PASS(ticket) is true for a waiter that could not go now anyway, so it holds nobody up.
+local function first_in_line(d, queue, own, pass)
   if not d.path.is_directory(queue) then return true, {} end
   local names = {}
   for name in d.lfs.dir(queue) do if name:match('%.json$') then names[#names + 1] = name end end
@@ -321,7 +322,7 @@ local function first_in_line(d, queue, own)
     local file = d.path.join(queue, name)
     if ticket_alive(d, file) then
       local ticket = read_json(d, file)
-      ahead[#ahead + 1] = ticket and (ticket.label or ticket.run) or name
+      if not (pass and ticket and pass(ticket)) then ahead[#ahead + 1] = ticket and (ticket.label or ticket.run) or name end
     else
       os.remove(file)
     end

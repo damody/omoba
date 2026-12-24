@@ -135,7 +135,9 @@ function M.acquire(root,options,deps)
     do
       local _held <close> = mutex(d,base)
       local rows=live(d,base,true)
-      local first=not limit or machine_lock.first_in_line(d,queue,ticket)
+      local first=not limit or machine_lock.first_in_line(d,queue,ticket,
+        -- 自己把上限設得比較低的人（想要安靜的機器）還輪不到時，不擋住後面的。
+        function(other) return math.type(other.limit)=='integer' and #rows>=other.limit end)
       if first and (not limit or #rows<limit) then
         local used=used_ports(d)
         local reserved={}
@@ -189,7 +191,7 @@ function M.acquire(root,options,deps)
       if ticket and d.path.is_file(ticket) then d.lfs.touch(ticket)
       else
         ticket=d.path.join(d.path.mkdir_p(queue),('%012d-%09d-%09d.json'):format(os.time(),d.time.monotonic_ms()%1000000000,math.random(0,999999999)))
-        d.path.write(ticket,d.json.encode({label=options.label,run=options.run,at=d.now(),holder=holder}),true)
+        d.path.write(ticket,d.json.encode({label=options.label,run=options.run,at=d.now(),holder=holder,limit=limit}),true)
       end
     end
     if not announced then d.log(('[match] 已達上限 %d 場，排隊中，最多等 %d 秒'):format(limit,wait_ms//1000));announced=true end

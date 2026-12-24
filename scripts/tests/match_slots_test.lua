@@ -124,6 +124,14 @@ do
   local left = 0
   for name in lfs.dir(queue) do if name:match('%.json$') then left = left + 1 end end
   check(left == 0, 'no ticket is left behind')
+  -- Somebody who wants a quieter machine than it is now waits without holding the others up.
+  many[1]:release()
+  alive[301] = true
+  local quiet = path.join(queue, '000000000001-000000000-000000000.json')
+  path.write(quiet, json.encode({label = 'quiet', holder = record(301), limit = 2}), true)
+  many[1] = slots.acquire(root, {run = 'D:/runs/passes', wait_seconds = 0}, sdeps)
+  check(path.is_file(quiet), 'the quiet one keeps its place')
+  alive[301] = nil; os.remove(quiet)
   -- A package run in place is found by its folder.
   many[1]:release()
   many[1] = slots.acquire(root, {run = 'D:/runs/pack', uses = {'D:\\packs\\Game\\Windows'}}, sdeps)
