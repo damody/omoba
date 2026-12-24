@@ -90,6 +90,71 @@ def read(path):
     return top
 
 
+def _prop_bytes(v):
+    if isinstance(v, np.ndarray):
+        kind = {'<f4': b'f', '<f8': b'd', '<i8': b'l', '<i4': b'i', '|i1': b'b'}[v.dtype.str]
+        raw = v.tobytes()
+        return kind + struct.pack('<III', len(v), 0, len(raw)) + raw
+    if isinstance(v, (bool, np.bool_)):
+        return b'C' + bytes([v])
+    if isinstance(v, bytes):
+        return b'R' + struct.pack('<I', len(v)) + v
+    if isinstance(v, str):
+        raw = v.encode('utf-8')
+        return b'S' + struct.pack('<I', len(raw)) + raw
+    if isinstance(v, float):
+        return b'D' + struct.pack('<d', v)
+    return b'I' + struct.pack('<i', v) if -2 ** 31 <= v < 2 ** 31 else b'L' + struct.pack('<q', v)
+
+
+# 物件編號與時間一律寫成 64 位元（讀取端照型別收）。
+_WIDE = {'Model', 'NodeAttribute', 'AnimationStack', 'AnimationLayer', 'AnimationCurveNode', 'AnimationCurve', 'Document', 'RootNode', 'C',
+         'LocalTime', 'ReferenceTime'}
+
+
+def write(path, top, version=7700):
+    out = bytearray(b'Kaydara FBX Binary  \x00\x1a\x00' + struct.pack('<I', version))
+    null = b'\0' * 25
+
+    def node(n):
+        at = len(out)
+        out.extend(null)
+        out.extend(n.name.encode())
+        start = len(out)
+        for i, v in enumerate(n.props):
+            whole = isinstance(v, int) and not isinstance(v, bool)
+            time = n.name == 'P' and i >= 4 and n.props[1] == 'KTime'
+            out.extend(b'L' + struct.pack('<q', v) if whole and (n.name in _WIDE or time) else _prop_bytes(v))
+        size = len(out) - start
+        if n.kids or not n.props:
+            for k in n.kids:
+                node(k)
+            out.extend(null)
+        name = n.name.encode()
+        out[at:at + 25] = struct.pack('<QQQB', len(out), len(n.props), size, len(name))
+    for k in top.kids:
+        node(k)
+    out.extend(null)
+    out.extend(bytes([0xfa, 0xbc, 0xab, 0x09, 0xd0, 0xc8, 0xd4, 0x66, 0xb1, 0x76, 0xfb, 0x83, 0x1c, 0xf7, 0x26, 0x7e]))
+    out.extend(b'\0' * (4 + (-(len(out) + 4) % 16)))
+    out.extend(struct.pack('<I', version) + b'\0' * 120 + bytes([0xf8, 0x5a, 0x8c, 0x6a, 0xde, 0xf5, 0xd9, 0x7e, 0xec, 0xe9, 0x0c, 0xe3, 0x75, 0x8f, 0x29, 0x0b]))
+    with open(path, 'wb') as f:
+        f.write(out)
+
+
+def mat_euler(m):
+    """euler_mat(order=0) 的反向：[格, 3, 3] → 每格 XYZ 角度（度），相鄰格取最近的那一組。"""
+    y = np.arcsin(np.clip(-m[:, 2, 0], -1, 1))
+    x = np.arctan2(m[:, 2, 1], m[:, 2, 2])
+    z = np.arctan2(m[:, 1, 0], m[:, 0, 0])
+    e = np.degrees(np.stack([x, y, z], -1))
+    for k in range(1, len(e)):
+        two = np.stack([e[k], [e[k, 0] + 180, 180 - e[k, 1], e[k, 2] + 180]])
+        two = two - 360 * np.round((two - e[k - 1]) / 360)
+        e[k] = two[np.abs(two - e[k - 1]).sum(1).argmin()]
+    return e
+
+
 def euler_mat(deg, order=0):
     """FBX 的旋轉順序 0＝XYZ（先 X 後 Z），回傳欄向量用的 3×3。支援一整串格。"""
     r = np.radians(np.asarray(deg, dtype=float))
@@ -117,7 +182,7 @@ class Scene:
     """骨頭階層。bones：[(名稱, 父索引)]，父在前；rest／bind 是 4×4 全域矩陣（檔案座標，未換手）。"""
 
     def __init__(self, path):
-        top = read(path)
+        top = self.top = read(path)
         self.settings = {k: (v[0] if len(v) == 1 else v) for k, v in _props70(top.get('GlobalSettings')).items()}
         objects = top.get('Objects')
         self.by_id = {n.props[0]: n for n in objects.kids if n.props}
