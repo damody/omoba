@@ -3,8 +3,10 @@
 -- every result measured the other's CPU contention, because "one live match at a time"
 -- relied on each session remembering to check tasklist.
 --
---   live_match   every launch that starts a match authority, a client runtime or Unreal
---                (run_moba_role_ue, run_moba_split_local); headless batches do not take it
+--   live_match   everything that opens Unreal or needs the GPU to itself: matches with the Unreal frontend
+--                (run_moba_role_ue, run_moba_split_local), editor exports and captures, FlowHMR inference and
+--                import. Matches with the omfre frontend do NOT take it: any number run side by side, each with
+--                its own registration (match_slots.lua, W17 2026-12-24), built on the functions of this file
 --   performance  one performance measurement at a time (verify_moba_local_baseline)
 --   fx_record    one effect recording at a time (fx_pipeline's record step, the recording and the clean-up after it;
 --                batch117: two recording queues ran side by side on 2026-11-20 and one queue's clean-up deleted the
@@ -32,7 +34,7 @@ M.PREPARE_GRACE_S = 300
 M.POLL_MS = 2000
 -- A release waits this long for its attached processes to end, then stops them and waits again.
 M.RELEASE_WAIT_MS, M.RELEASE_POLL_MS = 15000, 200
-M.TOKEN_ENV = {live_match = 'OMOBA_LIVE_MATCH_LOCK', performance = 'OMOBA_PERFORMANCE_LOCK', fx_record = 'OMOBA_FX_RECORD_LOCK'}
+M.TOKEN_ENV = {match = 'OMOBA_MATCH_SLOT', live_match = 'OMOBA_LIVE_MATCH_LOCK', performance = 'OMOBA_PERFORMANCE_LOCK', fx_record = 'OMOBA_FX_RECORD_LOCK'}
 M.SCHEMA = 'omoba-machine-lock/1'
 -- A take-over runs inside <lock>.reclaim; one left behind by a crashed waiter is cleared after this long.
 M.RECLAIM_STALE_S, M.RECLAIM_POLL_MS = 30, 200
@@ -76,10 +78,13 @@ local function deps_of(deps)
     log = log,
     getenv = deps.getenv or os.getenv,
     now = deps.now or os.time,
+    used_ports = deps.used_ports,
     -- The holder's own process (lua-host caller_owned, as build_lock): alive while it is, whatever its children do.
     caller = deps.caller or function() return require('tools.lua.lib.host').call('caller_owned', {}) end,
   }
 end
+
+M.deps = deps_of
 
 function M.dir(root, name, deps)
   local d = deps_of(deps)
@@ -96,6 +101,11 @@ local function read_json(d, file)
   if not read_ok then return nil end
   local ok, value = pcall(d.json.decode, text)
   return ok and type(value) == 'table' and value or nil
+end
+
+function M.read_owner(dir, deps)
+  local d = deps_of(deps)
+  return read_json(d, d.path.join(dir, 'owner.json'))
 end
 
 local function attached(d, dir)
@@ -154,6 +164,8 @@ local function history(d, dir, row)
   file:close()
 end
 
+M.history = history
+
 -- Why a stale holder counts as ended: its attached processes are gone, or none was attached.
 local function abnormal_end(d, dir, owner)
   local records = attached(d, dir)
@@ -171,6 +183,21 @@ local function remove_dir(d, dir)
     if name ~= '.' and name ~= '..' then os.remove(d.path.join(dir, name)) end
   end
   d.lfs.rmdir(dir)
+end
+
+-- Clears the registration in DIR, whose holder is gone, and records its abnormal end in BASE.history.jsonl and in
+-- the cut-short run's directory. The caller makes sure nobody else is clearing DIR. Returns the record.
+function M.end_abnormal(dir, owner, deps, base)
+  local d = deps_of(deps)
+  local row = abnormal_end(d, dir, owner)
+  d.log(('[%s] ABNORMAL END of the previous holder (%s): %s'):format(base and 'match' or dir:match('[^/\\]+$') .. '-lock',
+    row.reason, M.describe(dir, owner, d)))
+  remove_dir(d, dir)
+  history(d, base or dir, row)
+  if owner and type(owner.run) == 'string' and d.path.is_directory(owner.run) then
+    pcall(d.path.write, d.path.join(owner.run, 'machine-lock-abnormal.json'), d.json.encode(row), true)
+  end
+  return row
 end
 
 local Guard = {}
@@ -223,7 +250,8 @@ function Guard:release()
     local processes = {}
     for _, record in ipairs(attached(d, self.dir)) do processes[#processes + 1] = record end
     remove_dir(d, self.dir)
-    history(d, self.dir, {event = 'released', run = owner.run, label = owner.label, token = owner.token, processes = processes})
+    history(d, self.history_base or self.dir, {event = 'released', run = owner.run, label = owner.label, token = owner.token, processes = processes})
+    if self.after_release then self.after_release() end
   end
 end
 
@@ -304,6 +332,8 @@ end
 local function guard(d, name, dir, token, joined, acquired)
   return setmetatable({deps = d, name = name, dir = dir, token = token, joined = joined, acquired = acquired}, Guard)
 end
+
+M.guard = guard
 
 -- OPTIONS: run (the run directory), label, wait_seconds (0 refuses at once), wait_flag (named
 -- in the refusal), grace_seconds (how long a holder that never attaches a process, such as one
@@ -386,13 +416,7 @@ function M.acquire(root, name, options, deps)
         local again = read_json(d, d.path.join(dir, 'owner.json'))
         local same = (again and again.token) == (owner and owner.token)
         if same and d.path.is_directory(dir) and not M.holder_alive(dir, again, d) then
-          previous = abnormal_end(d, dir, owner)
-          d.log(('[%s-lock] ABNORMAL END of the previous holder (%s): %s; taking over'):format(name, previous.reason, M.describe(dir, owner, d)))
-          remove_dir(d, dir)
-          history(d, dir, previous)
-          if owner and type(owner.run) == 'string' and d.path.is_directory(owner.run) then
-            pcall(d.path.write, d.path.join(owner.run, 'machine-lock-abnormal.json'), d.json.encode(previous), true)
-          end
+          previous = M.end_abnormal(dir, owner, d)
         end
         d.lfs.rmdir(reclaim)
       else

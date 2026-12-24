@@ -8,7 +8,7 @@ local launch=require('moba_role_launch')
 local client=require('omfre_run_client')
 local M={}
 
--- 沒指定 --wait-live-lock 時每一局最多排這麼久；下一局要重新排隊，不能因為別人先排到就中斷。
+-- 設了同時場數上限時，沒指定 --wait-live-lock 的每一局最多等這麼久。
 M.WAIT_S=3600
 
 function M.options(args)
@@ -47,12 +47,13 @@ function M.round(run,args,label,wrap)
     options.managed_catalog_scope=require('moba_managed_session').catalog_scope(
       json.decode(require('moba_config_command').run(options,{'--catalog-scope'},process).stdout))
   end
+  options.wait_live_lock=options.wait_live_lock or M.WAIT_S
   options.packaged_game=run.exe
   launch.packaged_game=function(value) return value end -- 原本只認 UE 打包出來的 OmGame.exe
+  local lock <close> = client.enter_match(options,path.absolute(options.output,b.root),label)
   local plan=client.apply(launch.prepare(options,process),run.exe,run.extra)
   print(('已準備：%d 位玩家、機器人 %d 個，後端 %s：%s'):format(plan.human_count,plan.bot_count,plan.server_address,plan.output))
-  local lock <close> = require('machine_lock').acquire(b.root,'live_match',{run=plan.output,label=label,
-    wait_seconds=options.wait_live_lock or M.WAIT_S})
+  lock.acquired=os.time() -- 時間上限從準備好開始算
   if wrap then wrap(plan,lock) end
   -- 用戶端怎麼結束的寫進這一局的 client-exits.json；自己結束而且代碼不是 0 就算失敗。
   local watched,finish=require('omfre_exit_codes').watch(process,time,plan.output)
@@ -78,7 +79,7 @@ if arg and arg[0] and arg[0]:match('omfre_run_series%.lua$') then
     print('  沒給 --managed-rounds 時一直打下去，直到有人不按「再玩一局」。')
     print('  --managed-rounds 2..20：打 N 局；最後一局只打 S 秒，不再提供下一局。')
     print('  自動驗收：加 --autopilot lane_v0 --round-time-box-seconds 秒數（每局上限）；剛好 2 局時會跑 check_managed_rematch。')
-    print('  每局各自取得 live_match 鎖，局與局之間會重新排隊；--wait-live-lock 預設 '..M.WAIT_S..' 秒。')
+    print('  每局各自登記並自動選埠，可以和別的 omfre 局同時跑。')
     return
   end
   local coordinator=require('moba_session_coordinator')

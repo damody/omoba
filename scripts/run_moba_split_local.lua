@@ -45,6 +45,7 @@ function M.options(args)
       or key=='--netem' or key=='--netem-seed' or key=='--packaged-game' or key=='--max-seconds' or key=='--resolution'
       or key=='--spotlight-script' or key=='--autopilot-shot-interval' or key=='--frame-cap' or key=='--wait-live-lock' then
       i=i+1;options[key:sub(3):gsub('%-','_')]=assert(args[i],key..' requires a value')
+      if key=='--port' then options.port_given=true end
     else error('unknown argument: '..key) end
     i=i+1
   end
@@ -97,11 +98,17 @@ M.NETEM_TEAM_PORT={[1]=57261,[2]=57361}
 M.NETEM_CONTROL='127.0.0.1:63200'
 M.NETEM_UPSTREAM={[1]='127.0.0.1:63101',[2]='127.0.0.1:63102'}
 
+-- An omfre match runs its proxy on the ports of its own block (options.netem_ports, match_slots.netem_ports), so
+-- several may run at once; without one the constants above.
+local function netem_ports(options)
+  return options.netem_ports or {team=M.NETEM_TEAM_PORT,control=M.NETEM_CONTROL,upstream=M.NETEM_UPSTREAM}
+end
+
 function M.netem_args(options,authority_port,evidence)
-  local profile=options.netem
-  return {'--server','127.0.0.1:'..authority_port,'--control-bind',M.NETEM_CONTROL,
-    '--team1-client-bind','127.0.0.1:'..M.NETEM_TEAM_PORT[1],'--team2-client-bind','127.0.0.1:'..M.NETEM_TEAM_PORT[2],
-    '--team1-upstream-bind',M.NETEM_UPSTREAM[1],'--team2-upstream-bind',M.NETEM_UPSTREAM[2],
+  local profile,ports=options.netem,netem_ports(options)
+  return {'--server','127.0.0.1:'..authority_port,'--control-bind',ports.control,
+    '--team1-client-bind','127.0.0.1:'..ports.team[1],'--team2-client-bind','127.0.0.1:'..ports.team[2],
+    '--team1-upstream-bind',ports.upstream[1],'--team2-upstream-bind',ports.upstream[2],
     '--team1-profile',profile,'--team2-profile',profile,'--mode','ordered-delay',
     '--seed',tostring(options.netem_seed or 88442211),'--evidence-dir',evidence,
     table.unpack(M.outage_args(options))}
@@ -117,8 +124,8 @@ function M.outage_args(options)
 end
 
 -- Graceful stop so the proxy writes its route/outage summary and evidence.
-function M.stop_netem(record)
-  udp.send(M.NETEM_CONTROL,json.encode({version=1,action='shutdown'}))
+function M.stop_netem(record,options)
+  udp.send(netem_ports(options or {}).control,json.encode({version=1,action='shutdown'}))
   process.wait_owned(record,7000)
 end
 
@@ -140,7 +147,7 @@ function M.role_args(options,role,plan_file,player_id,humans,output,team_id)
   -- No role builds: this run built every binary once, under the lock (M.build_commands).
   add('--no-build')
   if role~='server' and options.netem then
-    add('--port',tostring(assert(M.NETEM_TEAM_PORT[team_id],'netem needs team 1 or 2')))
+    add('--port',tostring(assert(netem_ports(options).team[team_id],'netem needs team 1 or 2')))
   elseif options.port then add('--port',options.port) end
   add('--host-simulations',tostring(1+humans),'--host-renderers',tostring(humans),'--output',output)
   if role~='server' and options.autopilot then add('--autopilot',options.autopilot) end
@@ -388,10 +395,17 @@ function M.run(options)
   if record then path.write(path.join(root,'build.json'),json.encode(record),true) end
   -- One live match per machine (E197). Every child joins this lock through its token and
   -- attaches the processes it starts; the lock is released when this run returns or fails.
-  local acquired,lock=pcall(require('machine_lock').acquire,b.root,'live_match',{run=root,label='run_moba_split_local',
-    wait_seconds=options.wait_live_lock or 0})
+  -- The omfre split replaces M.enter_match: any number of its matches run at once, each on its own ports.
+  local acquired,lock
+  if M.enter_match then acquired,lock=pcall(M.enter_match,options,root)
+  else acquired,lock=pcall(require('machine_lock').acquire,b.root,'live_match',{run=root,label='run_moba_split_local',
+    wait_seconds=options.wait_live_lock or 0}) end
   if not acquired then lfs.rmdir(root);error(lock,0) end -- the refused run leaves no directory behind
   local held <close> = lock
+  if M.enter_match then
+    options.port=tostring(lock.port)
+    options.netem_ports=options.netem and require('match_slots').netem_ports(lock.block) or nil
+  end
   -- E343: taken after the live lock and released with it, so the measurement holds it only for
   -- this match; a short wait for another measurement to end counts toward the box.
   local measured <close> = options.performance_lock and M.acquire_performance(root,options) or nil
@@ -452,7 +466,7 @@ function M.run(options)
     print(('Split topology running: %d client(s) + dedicated authority; evidence under %s'):format(#humans,root))
     if options.netem then
       -- Outage windows count from here: every client is admitted and playing.
-      udp.send(M.NETEM_CONTROL,json.encode({version=1,action='anchor'}))
+      udp.send(netem_ports(options).control,json.encode({version=1,action='anchor'}))
       for _,o in ipairs(options.netem_outages) do
         print(('netem outage scheduled: team %d at +%d s for %d s'):format(o.team,o.at_s,o.duration_s))
       end
@@ -488,7 +502,7 @@ function M.run(options)
   end,debug.traceback)
   for index=#children,1,-1 do
     local child=children[index]
-    if child.label=='netem' and process.owned_alive(child) then M.stop_netem(child) end
+    if child.label=='netem' and process.owned_alive(child) then M.stop_netem(child,options) end
     -- Termination is immediate; the wait is bounded by what is left before the hard deadline.
     if process.owned_alive(child) then
       process.stop_owned(child)

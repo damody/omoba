@@ -12,6 +12,7 @@ if arg[1]=='--help' then
   print('  --client-exe 預設 omfre/target/release/om-client.exe；也可用環境變數 OMFRE_CLIENT_EXE、OMFRE_TARGET_DIR。沒指定時從 omfre 已提交的版本建置。')
   print('  --packaged-game 資料夾：用 omfre_release.lua 打出的發佈包當前端。')
   print('  --frame-cap N 幀率上限，預設 120；開視窗時還要加 --client-arg -om-present=immediate 才會超過螢幕更新率。')
+  print('  可以同時開多場；沒給 --port 時每場自動選埠。現在有哪幾場：scripts/match_slots.lua。')
   print('  --offscreen 不開視窗；--client-arg -om-… 原樣傳給 om-client，可重複。')
   return
 end
@@ -34,8 +35,8 @@ if (options.no_build or options.prebuilt) and not client.is_packaged(exe) then
   assert(path.is_file(exe),'找不到 om-client 執行檔：'..exe)
   require('run_artifacts').verify_current_build('om-client',exe)
 end
--- split.run 失敗時也要說清楚用戶端是怎麼結束的，所以先定好輸出資料夾。
-options.output=options.output or path.join('target','split-runs',os.time()..'-omfre')
+-- split.run 失敗時也要說清楚用戶端是怎麼結束的，所以先定好輸出資料夾。亂數讓同一秒啟動的兩場不會撞名。
+options.output=options.output or path.join('target','split-runs',('%d-%06d-omfre'):format(os.time(),math.random(0,999999)))
 local ok,result=pcall(split.run,options)
 local root=path.absolute(options.output,b.root)
 if path.is_directory(root) then

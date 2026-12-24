@@ -259,7 +259,7 @@ function M.options(args)
     elseif key=='--output' or key=='--ffmpeg' or key=='--ue-root' or key=='--run' or key=='--packaged-game' then
       i=i+1;options[key:sub(3):gsub('%-','_')]=assert(args[i],key..' requires a value')
     elseif key=='--port' then
-      i=i+1;options.port=assert(math.tointeger(tonumber(args[i] or '')),'--port must be an integer')
+      i=i+1;options.port=assert(math.tointeger(tonumber(args[i] or '')),'--port must be an integer');options.port_given=true
       assert(options.port>=1024 and options.port<=65525 and options.port~=57061,'--port must be 1024..65525 and not the shared 57061')
     elseif key=='--stage' then
       i=i+1;options.stage=assert(args[i],'--stage requires a stage name')
@@ -1089,6 +1089,13 @@ function M.run_port(options,index)
   return port
 end
 
+-- With the omfre frontend every match picks its own free ports (match_slots.lua) unless --port was given.
+function M.drop_port(args)
+  for index,value in ipairs(args) do
+    if value=='--port' then table.remove(args,index);table.remove(args,index);return end
+  end
+end
+
 function M.record(options,hero,index)
   local split=require('run_moba_split_local')
   local package=M.load_package(b.root,hero)
@@ -1106,6 +1113,7 @@ function M.record(options,hero,index)
   local run_root=path.join(out,'run-'..os.date('%Y%m%d-%H%M%S'))
   local args={'--recipe',M.stage_for(package),'--hero','1='..hero,'--autopilot','spotlight','--spotlight-script',script,
     '--resolution','1920x1080','--max-seconds',tostring(options.max_seconds),'--port',tostring(M.run_port(options,index or 1)),'--output',run_root,'--ue-root',options.ue_root}
+  if split.enter_match and not options.port_given then M.drop_port(args) end
   if options.no_build then args[#args+1]='--no-build' end
   if options.packaged_game then args[#args+1]='--packaged-game';args[#args+1]=options.packaged_game end
   -- A batch of heroes queues with whatever else holds the machine, not fails.
@@ -1119,6 +1127,7 @@ end
 function M.child_args(options,hero,index)
   local args={'--hero',hero,'--output',options.output,'--ffmpeg',options.ffmpeg,'--ue-root',options.ue_root,
     '--max-seconds',tostring(options.max_seconds),'--port',tostring(M.run_port(options,index))}
+  if require('run_moba_split_local').enter_match and not options.port_given then M.drop_port(args) end
   -- Only the first run builds; later heroes reuse the same artifacts.
   if options.no_build or index>1 then args[#args+1]='--no-build' end
   if options.stage then args[#args+1]='--stage';args[#args+1]=options.stage end

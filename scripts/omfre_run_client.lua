@@ -82,6 +82,9 @@ end
 
 -- 把 run_moba_split_local 的前端換成 om-client：玩家改由 omfre_run.lua 啟動；沒指定執行檔時，建置時一併從快照建 om-client。
 function M.use_in_split(split,exe,default_exe,target,extra)
+  split.enter_match=function(options,run)
+    return M.enter_match(options,run,'omfre_run_split')
+  end
   local role_args=split.role_args
   function split.role_args(opts,role,...)
     local list=role_args(opts,role,...)
@@ -107,6 +110,28 @@ function M.use_in_split(split,exe,default_exe,target,extra)
     end
     return list
   end
+end
+
+-- 登記這一局並定好連接埠（match_slots.lua）：可以同時開多場，不拿 live_match。要在 launch.prepare 之前呼叫。
+-- 沒給 --port 時用自動配到的埠。對外開放給別台電腦連的主機仍用預設埠，別人才知道要連哪裡；被占就報錯。
+function M.enter_match(options,run,label)
+  local slots=require('match_slots')
+  local joined=slots.join(b.root)
+  if joined then return joined end
+  local open=options.server_bind and options.server_bind~='127.0.0.1'
+  local fixed=(options.port_given or open) and not options.connect
+  local players={}
+  if fixed then
+    for _,player in ipairs(require('moba_role_launch').load_recipe({recipe=options.recipe,hero_selections={}}).players) do
+      if player.bot==false then players[#players+1]=player.player_id end
+    end
+  end
+  local slot=slots.acquire(b.root,{run=run,label=label,wait_seconds=options.wait_live_lock or 0,
+    port=fixed and math.tointeger(tonumber(options.port)) or nil,players=players})
+  print(('[match] 這一場用 %d 起的連接埠，後端 %s'):format(slot.block,options.connect or slot.port))
+  if options.connect then options.presentation_port=slot.block -- 埠是遠端主機的；本機的畫面通道用自己的區段
+  else options.port=slot.port end
+  return slot
 end
 
 -- UE 專用、om-client 用不到的參數。

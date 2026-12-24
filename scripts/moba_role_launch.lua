@@ -49,7 +49,9 @@ function M.options(args)
       assert(id and id>0 and id<=4294967295,'--hero requires a nonzero u32 PLAYER_ID=HERO')
       assert(not options.hero_selections[id],'duplicate hero selection for player '..id)
       options.hero_selections[id]=hero
-    elseif values[key] then i=i+1;options[values[key]]=assert(args[i],key..' requires a value')
+    elseif values[key] then
+      i=i+1;options[values[key]]=assert(args[i],key..' requires a value')
+      if key=='--port' then options.port_given=true end
     else error('unknown argument: '..key) end
     i=i+1
   end
@@ -82,7 +84,7 @@ function M.options(args)
     assert(not options.prepare_only, 'finish observation cannot be prepare-only')
     options.finish_timeout_seconds = seconds
   end
-  -- One live match per machine (E197): how long a launch waits for another one to end.
+  -- How long a launch waits for the machine (E197: Unreal matches run one at a time).
   options.wait_live_lock=require('machine_lock').wait_seconds(options.wait_live_lock)
   if options.round_time_box_seconds then
     -- Live-check time box: an unfinished round is INCONCLUSIVE and retires, never an unbounded wait.
@@ -583,7 +585,9 @@ function M.prepare(options,process)
   table.sort(plan.human_heroes,function(a,b) return a.player_id<b.player_id end)
   local env={OMB_GAME_TOML=generated,OMB_STORY=report.story,OMB_SCENE_PATH='',
     OMB_DLL_PATH=base_content.dll,OMB_SCRIPTS_DIR=scripts,
-    OMB_LUA_CONTENT='0',OMB_LUA_HOT_RELOAD='0',OMB_LUA_CONTENT_ROOT='',OMB_STORY_DATA_DIR='',RUST_LOG='info'}
+    OMB_LUA_CONTENT='0',OMB_LUA_HOT_RELOAD='0',OMB_LUA_CONTENT_ROOT='',OMB_STORY_DATA_DIR='',RUST_LOG='info',
+    -- Each authority writes its own log: several run at once (W17), and all have the working directory omb/.
+    OMB_REQUESTS_LOG=path.join(output,'requests.log')}
   -- Unfiltered authority queries for local debug tools (omb-mcp); off unless asked.
   if options.debug_query then env.OMB_DEBUG_QUERY='1' end
   if options.script_hot_reload then env.OMB_SCRIPT_HOT_DIR=path.join(output,'artifacts','scripts-hot') end
@@ -596,7 +600,7 @@ function M.prepare(options,process)
   for _,human in ipairs(local_humans) do
     local id,team=tostring(human.player_id),tostring(human.team_id)
     local name='player'..id
-    local address=M.presentation_address(options.port,human.player_id)
+    local address=M.presentation_address(options.presentation_port or options.port,human.player_id)
     local runtime_env={}
     for key,v in pairs(env) do runtime_env[key]=v end
     runtime_env.OMB_PLAYER_ID=id;runtime_env.OMB_TEAM_ID=team;runtime_env.OMB_PLAYER_NAME=name

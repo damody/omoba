@@ -82,8 +82,8 @@ end
 
 function M.child(file)
   local spec,session=json.read(file),require('moba_session_process')
-  -- 用父程序的鎖登記每一個前端，鎖才會等它們真的結束。
-  local lock <close> = require('machine_lock').acquire(b.root,'live_match',{run=spec.output,label='omfre_reconnect 前端'})
+  -- 用父程序的登記來登記每一個前端，鎖才會等它們真的結束。
+  local lock <close> = assert(require('match_slots').join(b.root),'找不到父程序登記的場次')
   local opens={}
   local function save() path.write(path.join(spec.output,'reconnect-opens.json'),json.encode(opens),true) end
   for index=1,M.OPENS do

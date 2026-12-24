@@ -4,7 +4,7 @@ package.path = script:match('^(.*)[/\\]') .. '/?.lua;' .. package.path
 local b = require('_bootstrap')
 local compiled = require('moba_compiled_content')
 local path, process, time, json = b.lib('path'), b.lib('process'), b.lib('time'), b.lib('json')
-local run_id = 'moba-runtime-' .. os.time()
+local run_id = ('moba-runtime-%d%06d'):format(os.time(), math.random(0, 999999))
 local shop_smoke = os.getenv('OMOBA_SHOP_TRANSACTION_SMOKE') == '1'
 local recall_smoke = os.getenv('OMOBA_RECALL_SMOKE') == '1'
 local roster_smoke = os.getenv('OMOBA_ROSTER_SMOKE') == '1'
@@ -31,7 +31,11 @@ assert(gameplay_mode ~= 'three_lane' or shop_fps == 60, 'three-lane fixture is v
 local evidence = path.join(b.root, 'target', 'interactive-runs', run_id)
 assert(not path.exists(evidence), 'evidence directory already exists')
 path.mkdir_p(path.join(evidence, 'logs'))
-local port = tonumber(os.getenv('OMOBA_TEST_PORT_BASE') or '58161')
+-- Its own registered port block (match_slots.lua), so it runs beside live matches; OMOBA_TEST_PORT_BASE picks a port.
+local chosen_port = os.getenv('OMOBA_TEST_PORT_BASE')
+local slot <close> = require('match_slots').acquire(b.root, {run = evidence, label = 'run_moba_runtime_smoke',
+  port = chosen_port and assert(math.tointeger(tonumber(chosen_port)), 'invalid test port')})
+local port = slot.port
 assert(port and port >= 1024 and port <= 65532, 'invalid test port')
 local config = path.read(path.join(b.root, 'omb', 'game.toml'))
 config = compiled.configuration(config, b.lib('toml'))

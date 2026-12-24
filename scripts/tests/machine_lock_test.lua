@@ -6,7 +6,8 @@ local path, json, time, lfs = b.lib('path'), b.lib('json'), b.lib('time'), requi
 local process, platform = b.lib('process'), b.lib('platform')
 local lock = require('machine_lock')
 
--- E197: one live match (and one performance measurement) per machine.
+-- E197: one holder of live_match (and one performance measurement) per machine. omfre matches register side by side
+-- instead (match_slots.lua, W17); their checks are in match_slots_test.lua.
 local root = path.join(b.root, 'target', 'machine-lock-test-' .. time.monotonic_ms() .. '-' .. math.random(0, 99999))
 path.mkdir_p(root)
 local checks = 0

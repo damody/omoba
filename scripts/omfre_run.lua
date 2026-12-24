@@ -16,6 +16,7 @@ if arg[1]=='--help' then
   print('  --offscreen 不開視窗；--client-arg -om-… 原樣傳給 om-client，可重複。')
   print('  --interactive-selection 先在 om-client 裡選英雄再開打；加 --selection-smoke-hero 英雄 會自動點選。')
   print('  --prepare-only 只產生設定與 launch-plan.json；--no-build 不建置，直接用現有的執行檔。')
+  print('  可以同時開多場；沒給 --port 時每場自動選埠，埠寫在 launch-plan.json。現在有哪幾場：scripts/match_slots.lua。')
   print('  專用後端請用 run_moba_role_ue.lua --server-only；後端與每位玩家分開啟動請用 omfre_run_split.lua。')
   return
 end
@@ -67,16 +68,16 @@ local ok,err=xpcall(function()
   if options.interactive_selection then client.interactive_select(launch,options,exe,extra,process,time) end
   options.packaged_game=exe
   launch.packaged_game=function(value) return value end -- 原本只認 UE 打包出來的 OmGame.exe
+  local slot <close> = not options.prepare_only and client.enter_match(options,output,'omfre_run') or nil
   local plan=client.apply(launch.prepare(options,process),exe,extra)
   print(('已準備 %s：本機 %d 人／全部 %d 人、機器人 %d 個，後端 %s：%s'):format(plan.mode,plan.local_human_count,
     plan.human_count,plan.bot_count,plan.server_address,plan.config))
   if options.prepare_only then return end
   assert(plan.human_count>0,'至少要有一位玩家')
-  local lock <close> = require('machine_lock').acquire(b.root,'live_match',{run=plan.output,
-    label='omfre_run '..plan.mode,wait_seconds=options.wait_live_lock or 0})
+  if not slot.joined then slot.acquired=os.time() end -- 時間上限從準備好開始算
   -- 用戶端怎麼結束的寫進 client-exits.json；自己結束而且代碼不是 0 就算失敗。
   local watched,finish=require('omfre_exit_codes').watch(process,time,plan.output)
-  local launched,launch_error=xpcall(launch.launch,debug.traceback,plan,nil,watched,time,lock)
+  local launched,launch_error=xpcall(launch.launch,debug.traceback,plan,nil,watched,time,slot)
   local problem=finish()
   if problem then error(problem..(launched and '' or '\n'..tostring(launch_error)),0) end
   assert(launched,launch_error)

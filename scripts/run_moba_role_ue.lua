@@ -103,8 +103,9 @@ prepare=function()
   return plan
 end,
 launch=function(plan)
-  -- One live match per machine (E197); a split child joins the lock its parent holds.
-  local lock <close> = require('machine_lock').acquire(b.root,'live_match',{run=plan.output,
+  -- One Unreal match per machine (E197); a split child joins the lock its parent holds. The authority of an omfre
+  -- split joins that match's own registration instead (match_slots.lua).
+  local lock <close> = require('match_slots').join(b.root) or require('machine_lock').acquire(b.root,'live_match',{run=plan.output,
     label='run_moba_role_ue '..plan.mode,wait_seconds=options.wait_live_lock or 0})
   launch.launch(plan,editor,process,time,lock)
 end,
