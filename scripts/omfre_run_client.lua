@@ -200,7 +200,10 @@ end
 -- 選角程序用 `-om-selection-hold=<檔案>`，對局的 om-client 用 `-om-loading-shown=<同一個檔案>`。
 -- 回傳包好的 process 與 hold：結果檔寫完整時，對 moba_role_launch 來說選角程序就算結束了。
 -- hold.finish() 收掉還留著的選角程序；對局不管怎麼結束都要呼叫。
-local function hold_window(process)
+-- 玩家在等待中關掉視窗：選角程式以非 0 結束，而且對局的載入畫面還沒出現。hold.guard 包過的 process 與 time 會在那之後
+-- 第一次使用時丟出錯誤，讓啟動流程照平常的失敗收掉已經開的程序；hold.cancelled 是真的。
+M.CANCELLED='玩家取消'
+local function hold_window(process,time,session)
   local hold,proxy={},setmetatable({},{__index=process})
   local function is_held(record) return hold.record and record.pid==hold.record.pid and record.creation_token==hold.record.creation_token end
   local function decided()
@@ -213,6 +216,24 @@ local function hold_window(process)
   end
   function proxy.owned_alive(record) return process.owned_alive(record) and not (is_held(record) and decided()) end
   function proxy.wait_owned(record,...) return is_held(record) and decided() or process.wait_owned(record,...) end
+  function hold.spawn(program,args,opts)
+    hold.entry=session.spawn('selection',{exe=program,args=args,cwd=opts.cwd,env=opts.env,stdout=opts.stdout,stderr=opts.stderr},
+      path.join(path.parent(hold.result),'process-selection'),process,time,function() end)
+    hold.record=hold.entry.child
+    return hold.record.pid,hold.record
+  end
+  function hold.check()
+    if hold.cancelled or not hold.entry or not path.is_file(hold.entry.exit_file) or path.exists(hold.file) then return end
+    local ok,result=pcall(json.read,hold.entry.exit_file)
+    if ok and result.exit_code~=0 then hold.cancelled=true;error(M.CANCELLED,0) end
+  end
+  function hold.guard(inner,clock)
+    local p,t=setmetatable({},{__index=inner}),setmetatable({},{__index=clock})
+    function p.owned_alive(record) hold.check();return inner.owned_alive(record) end
+    function p.spawn_owned(...) hold.check();return inner.spawn_owned(...) end
+    function t.sleep_ms(ms) hold.check();return clock.sleep_ms(ms) end
+    return p,t
+  end
   function hold.finish()
     local record=hold.record
     hold.record=nil
@@ -234,7 +255,7 @@ function M.interactive_select(launch,options,exe,extra,process,time,deps)
   local name,packaged=assert(exe:match('([^/\\]+)$')),M.is_packaged(exe)
   local staged=packaged and exe or artifacts.stage_binaries(b.root,{{name=name,source=exe}}).files[name]
   local snapshot=package.loaded['ue_run_snapshot']
-  local proxy,hold=hold_window(process)
+  local proxy,hold=hold_window(process,time,deps and deps.session or require('moba_session_process'))
   local can_hold=(deps and deps.knows or M.knows)(staged,'selection-hold') and (deps and deps.knows or M.knows)(staged,'loading-shown')
   -- 不準備 UE 的執行副本；這兩個值只用來組出會被 M.arguments 丟掉的參數與工作目錄。
   package.loaded['ue_run_snapshot']={prepare=function() return {uproject='om.uproject',project_dir=b.root} end}
@@ -251,9 +272,7 @@ function M.interactive_select(launch,options,exe,extra,process,time,deps)
         hold.result,hold.file=result,path.join(path.parent(result),'loading-shown')
         assert(not path.exists(hold.file),'選角資料夾不是新的：'..hold.file)
         args[#args+1]='-om-selection-hold='..hold.file
-        local pid,record=process.spawn_owned(program,args,opts)
-        hold.record=record
-        return pid,record
+        return hold.spawn(program,args,opts)
       end
     end
     return process.spawn_owned(program,args,opts)

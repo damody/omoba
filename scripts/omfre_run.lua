@@ -72,11 +72,13 @@ local hold -- 選角定案後還留著的視窗
 local ok,err=xpcall(function()
   if not options.no_build and not options.prepare_only then build() end
   assert(path.is_file(exe),'找不到 om-client 執行檔：'..exe..'（用 --client-exe 指定）')
+  local slot <close> = not options.prepare_only and client.enter_match(options,output,'omfre_run',exe) or nil
+  -- 先有場次才選角：滿了要排隊時，玩家不會選完才對著載入畫面等。
   if options.interactive_selection then hold=client.interactive_select(launch,options,exe,extra,process,time) end
   options.packaged_game=exe
   launch.packaged_game=function(value) return value end -- 原本只認 UE 打包出來的 OmGame.exe
-  local slot <close> = not options.prepare_only and client.enter_match(options,output,'omfre_run',exe) or nil
   local plan=client.apply(launch.prepare(options,process),exe,extra,nil,hold)
+  if hold then hold.check() end
   print(('已準備 %s：本機 %d 人／全部 %d 人、機器人 %d 個，後端 %s：%s'):format(plan.mode,plan.local_human_count,
     plan.human_count,plan.bot_count,plan.server_address,plan.config))
   if options.prepare_only then return end
@@ -84,7 +86,9 @@ local ok,err=xpcall(function()
   if not slot.joined then slot.acquired=os.time() end -- 時間上限從準備好開始算
   -- 用戶端怎麼結束的寫進 client-exits.json；自己結束而且代碼不是 0 就算失敗。
   local watched,finish=require('omfre_exit_codes').watch(process,time,plan.output)
-  local launched,launch_error=xpcall(launch.launch,debug.traceback,plan,nil,watched,time,slot)
+  local clock=time
+  if hold then watched,clock=hold.guard(watched,time) end
+  local launched,launch_error=xpcall(launch.launch,debug.traceback,plan,nil,watched,clock,slot)
   local problem=finish()
   if problem then error(problem..(launched and '' or '\n'..tostring(launch_error)),0) end
   assert(launched,launch_error)
@@ -92,6 +96,10 @@ end,debug.traceback)
 if hold then
   local stopped,why=pcall(hold.finish)
   if not stopped then ok,err=false,(ok and '' or tostring(err)..'\n')..tostring(why) end
+end
+if hold and hold.cancelled then
+  print('玩家在載入畫面關掉視窗，取消開局；已開的程序都收掉了。')
+  os.exit(2,true)
 end
 if not ok then
   path.append(path.join(output,'errors.md'),'\n# omfre 啟動失敗\n\n'..tostring(err)..'\n')

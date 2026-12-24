@@ -75,6 +75,10 @@ do
   local dir=path.mkdir_p(output..'-selection')
   local result=path.join(dir,'finalized-reply.json')
   local alive,stops,spawned
+  local exit_file=path.join(dir,'exit.json')
+  local session={spawn=function(label,spec,directory)
+    assert(label=='selection' and directory==path.join(dir,'process-selection'));alive,spawned=true,spec.args;os.remove(exit_file)
+    return {child={pid=7,creation_token='9'},exit_file=exit_file} end}
   local process={spawn_owned=function(_,args) alive,spawned=true,args;return 7,{pid=7,creation_token='9'} end,
     owned_alive=function() return alive end,stop_owned=function() stops=stops+1;alive=false end,wait_owned=function() return not alive end}
   local artifacts={stage_binaries=function(_,files) return {files={[files[1].name]='copy.exe'}} end,content_hash=function() return 'h' end,verify_content=function() end}
@@ -83,7 +87,7 @@ do
     return pcall(client.interactive_select,{interactive_select=function(_,exe,p)
       local _,record=p.spawn_owned(exe,{'-om-hero-selection','-om-selection-result='..(file or result)},{})
       body(p,record)
-    end},{output=output},'D:/x/om.exe',{},process,nil,{artifacts=artifacts,knows=function() return knows~=false end})
+    end},{output=output},'D:/x/om.exe',{},process,nil,{artifacts=artifacts,session=session,knows=function() return knows~=false end})
   end
   local function has(args,text) for _,value in ipairs(args) do if value:find(text,1,true)==1 then return value:sub(#text+1) end end end
   local ok,hold=select(function(p,record)
@@ -99,6 +103,18 @@ do
   hold.finish();assert(stops==1 and not alive);hold.finish();assert(stops==1,'只收一次')
   -- 定案後檢查沒過：那個還開著的視窗也要收掉。
   ok=select(function() error('內容不符') end);assert(not ok and stops==1 and not alive)
+  -- 等待中關掉視窗：非 0 離開而且對局的載入畫面還沒出現，就取消開局；只丟一次，之後的收尾不受影響。
+  ok,hold=select(function() end);assert(ok)
+  local slept=0
+  local p,t=hold.guard(process,{sleep_ms=function() slept=slept+1 end,monotonic_ms=function() return 5 end})
+  t.sleep_ms(1);assert(slept==1 and t.monotonic_ms()==5 and p.owned_alive({pid=1}))
+  path.write(exit_file,'{"exit_code":0}',true);t.sleep_ms(1);assert(slept==2 and not hold.cancelled,'正常結束照常開局')
+  path.write(exit_file,'{"exit_co',true);t.sleep_ms(1) -- 寫到一半
+  path.write(hold.file,'',true);path.write(exit_file,'{"exit_code":1}',true);t.sleep_ms(1);assert(not hold.cancelled,'已經換手')
+  os.remove(hold.file);alive=false
+  local fine,why=pcall(p.spawn_owned,'server',{},{});assert(not fine and why==client.CANCELLED and hold.cancelled)
+  assert(p.owned_alive({pid=1})==false and p.wait_owned({pid=1}));t.sleep_ms(1)
+  hold.finish();assert(stops==0)
   -- 玩家先關掉視窗，或執行檔不認得、或多人選角：照舊。
   ok,hold=select(function() alive=false end);assert(ok);hold.finish();assert(stops==0)
   ok,hold=select(function() end,false);assert(ok and hold==nil and not has(spawned,'-om-selection-hold='))
