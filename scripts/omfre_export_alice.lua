@@ -270,10 +270,13 @@ local function hashes(files)
   return sums
 end
 
+-- 材質裡 ColorRamp 節點自己的曲線：清單上的名字是「材質路徑:節點名」，其他資產就是原本的路徑。
+local function title(object) return (object:gsub('%.[^%.:/]+:',':'):gsub('%.ColorCurve$','')) end
 local function assets()
-  local again,request,also,materials,except=false,c.path('omoba_art/baseline/alice/assets/export-request.tsv'),{},false,nil
+  local again,request,also,materials,except,one=false,c.path('omoba_art/baseline/alice/assets/export-request.tsv'),{},false,nil,false
   for i=2,#arg do
     if arg[i]=='--again' then again=true elseif arg[i]=='--request' then request=arg[i+1] elseif arg[i]=='--materials' then materials=true
+    elseif arg[i]=='--one' then one=true -- 同機還有別的編輯器：只開一個
     elseif arg[i]=='--except' then except=arg[i+1] elseif arg[i]=='--also' then also[#also+1]={arg[i+1],arg[i+2]..'.'..arg[i+2]:match('[^/]+$')} end
   end
   local manifest=EXPORT..'/manifest.json'
@@ -344,6 +347,12 @@ local function assets()
       end
     end
   end
+  for _,base in ipairs{SHADERS,EXPORT..'/shader'} do
+    walk(base,function(file)
+      if not file:find('%.dss$') then return end
+      for curve in c.read(base..'/'..file):gmatch('UE%.ColorRamp%(.-ColorCurve = "([^"]+:[^"]+)"') do wanted[#wanted+1]={'CurveLinearColor',curve} end
+    end)
+  end
   for _,row in ipairs(wanted) do
     local class,object=row[1],row[2]
     if listed[object]==nil then
@@ -351,11 +360,12 @@ local function assets()
       local kind=KINDS[class]
       if not kind then missing[object]=missing[object] or {asset=object,reason='沒有匯出：類別 '..class}
       elseif class=='SkeletalMesh' and missing[object] and not again then skipped=skipped+1 -- 要顯示卡、得排機器鎖：知道匯不出的不重試
-      elseif again or not entries[object] or entries[object].file=='' or not lfs.attributes(EXPORT..'/'..entries[object].file) then
+      elseif again or not entries[title(object)] or entries[title(object)].file=='' or not lfs.attributes(EXPORT..'/'..entries[title(object)].file) then
         local folder=FOLDER[kind]
-        local path=object:match('^[^%.]+'):gsub('^/Game/',''):gsub('^/','')
+        -- 檔名不能有冒號。
+        local path=title(object):gsub(':','__'):match('^[^%.]+'):gsub('^/Game/',''):gsub('^/','')
         -- 網格不分給多個編輯器：匯出器先寫進同一個暫存檔。
-        local slot=class=='SkeletalMesh' and SKELETAL or (kind=='texture' or kind=='material') and n%2+2 or 1
+        local slot=class=='SkeletalMesh' and SKELETAL or not one and (kind=='texture' or kind=='material') and n%2+2 or 1
         n=n+1
         table.insert(jobs[slot],table.concat({kind,object,folder[1]..'/'..path..(class=='MaterialInstanceConstant' and '.dsi' or folder[2])},'\t'))
       else skipped=skipped+1 end
@@ -383,7 +393,8 @@ local function assets()
     if lfs.attributes(file) then
       for line in c.read(file):gmatch('[^\n]+') do
         local e=json.decode(line)
-        local asked=e.asked;e.asked=nil
+        local asked=title(e.asked);e.asked=nil
+        if asked:find(':',1,true) then e.asset=asked end
         if e.file and extra[asked] and not e.renamed and not e.sub_images then
           os.remove(EXPORT..'/'..e.file) -- 和凍結語料那份相同
         elseif e.file then
@@ -601,6 +612,8 @@ local function effects()
     -- 名單照舊寫語料裡的名稱。
     elseif arg[i]=='--original' then original=true;BASELINE=BASELINE..'-source';flags[#flags+1]='-Original'
     elseif arg[i]=='--probe' then BASELINE=BASELINE..'-probe';flags={'-Stats','-Pictures','-Probe','-Untrimmed'} -- 統計裡放進粒子的全部屬性
+    -- 預設值不生粒子的特效：指定 User 參數，例如 cpuspawn:100,gpuspawn:100。用的值寫在統計檔的 user。
+    elseif arg[i]=='--floats' then flags[#flags+1]='-UserFloats='..arg[i+1]
     elseif arg[i]=='--width' then width=assert(tonumber(arg[i+1])) end
   end
   flags[#flags+1]='-MemoryGB='..MEMORY
