@@ -399,6 +399,18 @@ local function check()
       for _,mark in ipairs{'NSLOCTEXT','INVTEXT','/Script/','Class\'','"("'} do if text:find(mark,1,true) then fail('含 UE 專用文字 '..mark,file) end end
     end
   end
+  -- 清單裡還沒提交到 omfue 的檔：可能是別的 session 改到一半（泉水曾因此混進新模型配舊貼圖）。只提醒，不算不合格。
+  local listed,effects,pending={},0,{}
+  for _,e in ipairs(m.entries) do listed[e.file]=true end
+  local handle=assert(io.popen('git -C "'..c.root..'/omfue" -c core.quotepath=off status --porcelain -uall'))
+  for line in handle:lines() do
+    local file='omfue/'..line:sub(4):gsub('\r$','')
+    if listed[file] then if file:find('^omfue/DFX/') or file:find('^omfue/DShader/Omoba/VFX/') or file:find('^omfue/SourceArt/CueReferences/') then effects=effects+1 else pending[#pending+1]=file end end
+  end
+  assert(handle:close(),'讀不到 omfue 的 git 狀態')
+  table.sort(pending)
+  if effects+#pending>0 then print(('[omfre-export] 提醒：還沒提交到 omfue 的有 特效 %d 項、其他 %d 項'):format(effects,#pending)) end
+  for _,file in ipairs(pending) do print('[omfre-export] 還沒提交：'..file) end
   print(('[omfre-export] 檢查 %d 項，引用遺漏 %d，不合格 %d'):format(#m.entries,missed,bad))
   return bad
 end
