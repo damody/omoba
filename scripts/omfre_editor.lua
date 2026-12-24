@@ -2,6 +2,7 @@
 --
 --   tools\lua\lua.exe scripts\omfre_editor.lua start [--build] [--allow-write] [omed 的其他參數]
 --                                              在背景啟動，印出網址與登記檔；已經有一個在跑就不重開
+--   tools\lua\lua.exe scripts\omfre_editor.lua ui [--build]        開畫面（omfre/editor-ui）；沒有服務在跑就先啟動一個能存檔的
 --   tools\lua\lua.exe scripts\omfre_editor.lua list                 執行中的服務
 --   tools\lua\lua.exe scripts\omfre_editor.lua call TOOL [JSON]     呼叫一個工具，印出結果；工具回報錯誤時結束碼 1
 --   tools\lua\lua.exe scripts\omfre_editor.lua tools                工具清單
@@ -127,6 +128,23 @@ function M.call(entry,tool,arguments,work,seconds)
   return reply.result.structuredContent,reply.result.isError,reply.result
 end
 
+-- 開畫面。它是獨立的 workspace，建置目錄另外放，不和引擎互相清掉快取。
+function M.ui(build,work)
+  local target=p.join(os.getenv('CARGO_TARGET_DIR') or p.join(omfre,'target'),'editor-ui')
+  if build then
+    local r=process.run('cargo',{'build','--release','--offline','--target-dir',target},{cwd=p.join(omfre,'editor-ui'),check=false})
+    assert(r.exit_code==0,'建置畫面失敗：\n'..tostring(r.stderr))
+  end
+  local exe=p.join(target,'release','omed-ui.exe')
+  assert(p.is_file(exe),'找不到 '..exe..'（加 --build，第一次約五分鐘）')
+  local copy=p.join(omfre,'target','run-bin','editor-ui',hash.sha256(exe):sub(1,16),'omed-ui.exe')
+  if not p.is_file(copy) then p.write(copy,p.read(exe,true),false,true) end
+  local entry=M.list(work)[1] or M.start(M.executable(build),{'--allow-write'},work)
+  local logs=p.mkdir_p(p.join(work or M.WORK,'logs'))
+  local pid=process.spawn(copy,{'--work',work or M.WORK},{cwd=b.root,stdout=p.join(logs,'ui.out'),stderr=p.join(logs,'ui.err')})
+  return {ui_pid=pid,url=entry.url,allow_write=entry.allow_write}
+end
+
 -- 錄到一半失敗就不蓋掉原本那份。
 function M.record(hero,args)
   assert(hero and hero:match('^[%w_]+$'),'record 要給英雄 id')
@@ -167,6 +185,7 @@ if arg and arg[0] and arg[0]:match('omfre_editor%.lua$') then
       for _,a in ipairs(rest) do command=command..' "'..a..'"' end
       local fine,_,exit=os.execute('"'..command..'"')
       return fine and 0 or exit
+    elseif mode=='ui' then print(json.encode(M.ui(build,work)))
     elseif mode=='list' then
       for _,e in ipairs(M.list(work)) do print(json.encode({url=e.url,pid=e.pid,instance=e.file,allow_write=e.allow_write})) end
     elseif mode=='stop' then
@@ -181,7 +200,7 @@ if arg and arg[0] and arg[0]:match('omfre_editor%.lua$') then
       local body,failed=M.call(M.find(work),assert(rest[1],'要給工具名'),rest[2] and json.decode(rest[2]),work,900)
       print(json.encode(body))
       return failed and 1 or 0
-    else io.stderr:write('用法見檔頭：start | list | call | tools | stdio | record | stop\n');return 2 end
+    else io.stderr:write('用法見檔頭：start | ui | list | call | tools | stdio | record | stop\n');return 2 end
     return 0
   end,debug.traceback)
   if not ok then io.stderr:write(tostring(code)..'\n');code=2 end
