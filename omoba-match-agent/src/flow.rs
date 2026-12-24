@@ -122,24 +122,38 @@ fn prune(runs: &Path) {
 }
 
 impl Flow {
-    pub fn start(settings: &Settings, launch: &Launch) -> Result<Self> {
+    /// 開一支待命的流程：每場都一樣的準備先做完，等 [`Self::begin`] 給內容。
+    pub fn standby(settings: &Settings) -> Result<Self> {
         prune(&settings.runs);
-        // 同一場可能再派一次給這台，所以名稱後面加時間。
-        let started = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_secs();
-        let safe: String = launch.match_id.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-').take(64).collect();
-        let folder = settings.runs.join(format!("match-{started}-{safe}"));
+        let started = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_millis();
+        let folder = settings.runs.join(format!("match-{started}"));
         std::fs::create_dir_all(&folder)?;
-        let request_file = folder.join("request.json");
-        std::fs::write(&request_file, request(launch).to_string())?;
         let output = folder.join("run");
         let mut command = Command::new(&settings.lua);
-        command.arg(&settings.script).arg("--match").arg(&request_file).arg("--output").arg(&output);
+        command.arg(&settings.script).arg("--match").arg(folder.join("request.json")).arg("--standby").arg(folder.join("free.txt")).arg("--output").arg(&output);
         command.args(["--bind", &settings.bind, "--parent", &std::process::id().to_string()]).args(&settings.extra);
         command.current_dir(&settings.root).stdin(Stdio::null());
         command.stdout(File::create(folder.join("stdout.log"))?).stderr(File::create(folder.join("stderr.log"))?);
         #[cfg(windows)]
         command.creation_flags(0x0800_0000); // 不開主控台視窗
         Ok(Self { child: command.spawn()?, events: Events::new(output.join("events.jsonl")), folder })
+    }
+
+    /// 開始這一場。改名是最後一步，流程不會讀到一半。
+    pub fn begin(&mut self, launch: &Launch) -> Result<()> {
+        let partial = self.folder.join("request.partial");
+        std::fs::write(&partial, request(launch).to_string())?;
+        std::fs::rename(partial, self.folder.join("request.json"))?;
+        Ok(())
+    }
+
+    /// 待命中看到的空位數；還沒看過、或正在寫，就是 None。
+    pub fn free(&self) -> Option<u32> {
+        std::fs::read_to_string(self.folder.join("free.txt")).ok()?.strip_suffix('\n')?.trim().parse().ok()
+    }
+
+    pub fn ended(&mut self) -> bool {
+        !matches!(self.child.try_wait(), Ok(None))
     }
 
     pub fn folder(&self) -> &Path {
@@ -150,7 +164,7 @@ impl Flow {
     pub async fn next(&mut self) -> Option<Event> {
         loop {
             // 先看它結束沒，再讀檔：結束前寫的一定讀得到。
-            let ended = !matches!(self.child.try_wait(), Ok(None));
+            let ended = self.ended();
             if let Some(event) = self.events.poll() {
                 return Some(event);
             }

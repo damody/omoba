@@ -10,8 +10,9 @@ use erps_client::ConnectOptions;
 use flow::{Event, Flow, Settings};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
-use tokio::sync::oneshot;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+use tokio::sync::{oneshot, Mutex};
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
 
@@ -96,6 +97,9 @@ async fn main() -> Result<()> {
     let (host, mut events) = Host::connect(host).await?;
     say(format_args!("已連上 {}，同時最多 {} 場，等配對", options.erps, options.matches));
 
+    let standby = Arc::new(Mutex::new(Standby::default()));
+    tokio::spawn(keep_ready(host.clone(), options.settings.clone(), standby.clone()));
+
     // 丟掉 sender 就是要那一場停下來。
     let mut running: HashMap<String, (oneshot::Sender<()>, tokio::task::JoinHandle<()>)> = HashMap::new();
     loop {
@@ -106,6 +110,10 @@ async fn main() -> Result<()> {
                 for (stop, task) in std::mem::take(&mut running).into_values() {
                     drop(stop);
                     let _ = tokio::time::timeout(Duration::from_secs(20), task).await;
+                }
+                let mut standby = standby.lock().await;
+                if let Some(mut flow) = standby.flow.take() {
+                    flow.stop().await;
                 }
                 return Ok(());
             }
@@ -121,10 +129,54 @@ async fn main() -> Result<()> {
                 running.retain(|_, (_, task)| !task.is_finished());
                 let (stop, stopped) = oneshot::channel();
                 let id = launch.match_id.clone();
-                let task = tokio::spawn(play(host.clone(), launch, options.settings.clone(), stopped));
+                let task = tokio::spawn(play(host.clone(), launch, options.settings.clone(), standby.clone(), stopped));
                 running.insert(id, (stop, task));
             }
         }
+    }
+}
+
+/// 待命的流程，以及它看到的空位數。
+#[derive(Default)]
+struct Standby {
+    flow: Option<Flow>,
+    free: u32,
+    taken: Option<Instant>,
+}
+
+/// 隨時備好一支流程，並讓 erps 知道這台現在還能再開幾場：沒有空位時玩家只會繼續排隊，不會白按同意。
+async fn keep_ready(host: Host, settings: Settings, standby: Arc<Mutex<Standby>>) {
+    // 剛開始的一場正需要處理器，晚一點再備下一支。
+    const AFTER_LAUNCH: Duration = Duration::from_secs(10);
+    let mut retry = Instant::now();
+    loop {
+        {
+            let mut standby = standby.lock().await;
+            if standby.flow.as_mut().is_some_and(Flow::ended) {
+                let folder = standby.flow.take().map(|flow| flow.folder().display().to_string()).unwrap_or_default();
+                say(format_args!("待命的流程自己結束了，30 秒後再試；見 {folder}"));
+                standby.free = 0;
+                retry = Instant::now() + Duration::from_secs(30);
+            }
+            let rested = standby.taken.is_none_or(|at| at.elapsed() >= AFTER_LAUNCH);
+            if standby.flow.is_none() && rested && Instant::now() >= retry {
+                match Flow::standby(&settings) {
+                    Ok(flow) => standby.flow = Some(flow),
+                    Err(error) => {
+                        say(format_args!("待命的流程開不起來：{error}"));
+                        retry = Instant::now() + Duration::from_secs(30);
+                    }
+                }
+            }
+            if let Some(free) = standby.flow.as_ref().and_then(Flow::free) {
+                if (free == 0) != (standby.free == 0) {
+                    say(if free == 0 { "這台的場次滿了，先不接新的對局" } else { "有空位，可以接對局" });
+                }
+                standby.free = free;
+            }
+            host.set_free(standby.free);
+        }
+        tokio::time::sleep(Duration::from_millis(500)).await;
     }
 }
 
@@ -137,11 +189,11 @@ enum End {
     Dropped(String),
 }
 
-async fn play(host: Host, launch: Launch, settings: Settings, stopped: oneshot::Receiver<()>) {
+async fn play(host: Host, launch: Launch, settings: Settings, standby: Arc<Mutex<Standby>>, stopped: oneshot::Receiver<()>) {
     let id = launch.match_id.clone();
     let people: Vec<_> = launch.teams.iter().map(|team| team.players.len()).collect();
     say(format_args!("{id}：開局，兩隊真人 {people:?}"));
-    let sent = match run(&host, &launch, &settings, stopped).await {
+    let sent = match run(&host, &launch, &settings, &standby, stopped).await {
         End::Reported(sent) => sent,
         End::Report(outcome, leavers, why) => {
             say(format_args!("{id}：{outcome:?}，離開的人 {}{why}", leavers.len()));
@@ -162,8 +214,17 @@ async fn play(host: Host, launch: Launch, settings: Settings, stopped: oneshot::
     }
 }
 
-async fn run(host: &Host, launch: &Launch, settings: &Settings, mut stopped: oneshot::Receiver<()>) -> End {
-    let mut flow = match Flow::start(settings, launch) {
+async fn run(host: &Host, launch: &Launch, settings: &Settings, standby: &Mutex<Standby>, mut stopped: oneshot::Receiver<()>) -> End {
+    let ready = {
+        let mut standby = standby.lock().await;
+        standby.taken = Some(Instant::now());
+        // 這一場馬上會用掉一個空位；下一支待命的流程再看實際的數字。
+        standby.free = standby.free.saturating_sub(1);
+        host.set_free(standby.free);
+        standby.flow.take()
+    };
+    let started = ready.map_or_else(|| Flow::standby(settings), Ok).and_then(|mut flow| flow.begin(launch).map(|()| flow));
+    let mut flow = match started {
         Ok(flow) => flow,
         Err(error) => return End::Reject(error.to_string()),
     };
