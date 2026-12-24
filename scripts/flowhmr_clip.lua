@@ -276,15 +276,28 @@ function steps.infer(name)
   local args={p.join(FLOWHMR,'run_v2m_demo_generation.py'),video,'--device','cuda:0','--overwrite'}
   if static then args[#args+1]='--static_camera' else args[#args+1]='--vggt_interval';args[#args+1]=options['--vggt-interval']or'10'end
   if options['--steps']then args[#args+1]='--steps';args[#args+1]=options['--steps']end
-  print('flowhmr infer: '..video)
+  -- --also Fh_A,Fh_B: these videos in the same run too (videos/<name>.mp4), the model loaded once under one lock (W15).
+  local jobs={{name=name,video=video}}
+  for also in(options['--also']or''):gmatch('[^,]+')do
+    assert(also:match('^[A-Za-z][A-Za-z0-9_]*$')and not options['--video'],'--also takes clip names, without --video: '..also)
+    local file=p.absolute(p.join(WORK,'videos',also..'.mp4'),b.root);assert(p.is_file(file),'missing video '..file)
+    jobs[#jobs+1]={name=also,video=file};table.insert(args,#jobs+1,file)
+  end
+  for _,job in ipairs(jobs)do print('flowhmr infer: '..job.video)end
   local log,seconds=run_locked(PYTHON,args,{cwd=FLOWHMR,env={PYTHONUTF8='1',PYTHONIOENCODING='utf-8'},wait=wait_lock_seconds(0)},'flowhmr_infer',run)
-  local stem=assert(video:match('([^/\\]+)%.[^.]+$'))
-  local npz=p.join(FLOWHMR,'output',stem,'flowhmr_latest.npz')
-  assert(log:find('ok=1 failed=0',1,true)and p.is_file(npz),'FlowHMR failed; see '..run..'\n'..log:sub(-1500))
-  local out=p.join(WORK,'motions',name..'.npz');p.mkdir_p(p.parent(out))
-  p.write(out,assert(p.read(npz,true)),true,true)
-  j.write(p.join(run,'summary.json'),{schema='omoba.flowhmr-infer.v1',name=name,video=video,static_camera=static,npz=out,seconds=seconds},false)
-  print('flowhmr infer: wrote '..out)
+  local results={}
+  assert(log:find(('ok=%d failed=0'):format(#jobs),1,true),'FlowHMR failed; see '..run..'\n'..log:sub(-1500))
+  for _,job in ipairs(jobs)do
+    local stem=assert(job.video:match('([^/\\]+)%.[^.]+$'))
+    local npz=p.join(FLOWHMR,'output',stem,'flowhmr_latest.npz')
+    assert(p.is_file(npz),'FlowHMR wrote no '..npz..'; see '..run)
+    local out=p.join(WORK,'motions',job.name..'.npz');p.mkdir_p(p.parent(out))
+    p.write(out,assert(p.read(npz,true)),true,true)
+    results[#results+1]={name=job.name,video=job.video,npz=out}
+    print('flowhmr infer: wrote '..out)
+  end
+  local out=results[1].npz
+  j.write(p.join(run,'summary.json'),{schema='omoba.flowhmr-infer.v1',name=name,video=video,static_camera=static,npz=out,seconds=seconds,clips=results},false)
   return out
 end
 
@@ -1083,8 +1096,10 @@ function steps.retarget(name)
     -- A bake without --loop writes loop: null, which reads as true here: every delivered clip was smoothed across its seam.
     -- The omfre engine takes the bake's word; --as-unreal repeats the old way (scripts/omfre_anim/verify.py).
     loop=report.loop and(not omfre_engine()or options['--as-unreal']or type(report.loop)=='table'and next(report.loop)~=nil or report.loop==true)and true or nil,
+    -- One-handed weapon eased from (and, with --settle, back to) the rest clip's own line with the body (scripts/omfre_anim/run.py).
+    ease_rest=omfre_engine()and not options['--as-unreal']and options['--one-hand']and true or nil,
     -- The omfre engine writes the closing key itself (add-to-game's loop_close below).
-    loop_close=omfre_engine()and(require('flowhmr_styles').LOOP_CLOSE or{})[name]and true or nil}
+    loop_close=omfre_engine()and((require('flowhmr_styles').LOOP_CLOSE or{})[name]or type(report.loop)=='table'and next(report.loop)~=nil and not options['--as-unreal'])and true or nil}
   -- The weapon kept above the floor over a span (styles.WEAPON_FLOOR, B 2026-11-29, 巡檢: 伊達 DeathKW lying with the
   -- sword under the floor): weapon_aim raises the blade's direction so both ends stay BLADE cm above it.
   local floor_=(require('flowhmr_styles').WEAPON_FLOOR or{})[name]

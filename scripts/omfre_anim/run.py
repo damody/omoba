@@ -71,6 +71,43 @@ def algorithms():
     return m
 
 
+def slerp(a, b, t):
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    angle = np.arccos(np.clip(a @ b / np.linalg.norm(a) / np.linalg.norm(b), -1, 1))
+    if angle < 1e-4 or angle > np.pi - 1e-3:
+        return (a if t < .5 else b).tolist()
+    return ((np.sin((1 - t) * angle) * a + np.sin(t * angle) * b) / np.sin(angle)).tolist()
+
+
+def ease_rest(plan, aim):
+    """身體從待機姿勢融入時，刀也從待機那一格的刀向轉過來；`--settle` 的結尾同樣轉回去。
+
+    只融身體的話，第 0 格是待機的手配上原片的刀向，刀會倒插或憑空轉向。
+    """
+    baked = json.load(open(os.path.splitext(plan['clip_fbx'])[0] + '.json', encoding='utf-8'))
+    start, settle = baked.get('start'), baked.get('settle')
+    if not start:
+        return None
+    pose, frame = start['pose'].rsplit('@', 1)
+    rest = os.path.splitext(os.path.basename(pose))[0]
+    if rest == plan['clip']:
+        return None
+    of = json.load(open(os.path.join(os.path.dirname(plan['result']), f'{rest}-{plan["hero"]}.plan.json'), encoding='utf-8'))
+    first = json.load(open(os.path.splitext(of['clip_fbx'])[0] + '.json', encoding='utf-8'))
+    key = int(frame) - (first.get('loop') or {}).get('start', first['first'])
+    count = len(aim['torso'])
+    smooth = lambda t: t * t * (3 - 2 * t)
+    for name in ('torso', 'heading', 'face', 'face_heading'):
+        rows = aim.get(name)
+        if not rows:
+            continue
+        to = of['prop_aim'][name][key]
+        for i in range(min(start['frames'], count)):
+            rows[i] = slerp(to, rows[i], smooth(i / start['frames']))
+        for i in range(min(settle['frames'], count) if settle else 0):
+            rows[count - 1 - i] = slerp(to, rows[count - 1 - i], smooth(i / settle['frames']))
+    return {'rest': rest, 'key': key, 'start_frames': start['frames'], 'settle_frames': settle and settle['frames']}
+
 def main():
     unreal = unreal_shim.install()
     unreal.VertexID = _VertexID
@@ -96,6 +133,8 @@ def main():
         result['source_rig_chains'] = result['target_rig_chains'] = len(rt.names)
         result['facing'] = {'library_deg': facing(lib), 'hero_deg': facing(hero), 'correction_deg': rt.turn}
         weapon, aim = plan.get('weapon') or {}, plan.get('prop_aim')
+        if aim and plan.get('ease_rest'):
+            result['ease_rest'] = ease_rest(plan, aim)
         if weapon.get('two_hand'):
             al.two_hand_fix(out, al.fist_spec(hero, weapon), clip, rt.turn)
         elif weapon and aim and plan.get('weapon_aim', True):

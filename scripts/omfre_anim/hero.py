@@ -8,11 +8,14 @@
   "from": 原片短名, "kind": "idle"|"run"|"strike"|"skill"|"hit"|"death", 另依種類：
   strike：src [起, 命中, 迄]（原片格號）；skill：src [起, 迄]、step；hit／death：first、last（動補格號）}}}
 """
+import contextlib
 import json
+import msvcrt
 import os
 import shutil
 import subprocess
 import sys
+import time
 import threading
 from concurrent.futures import ThreadPoolExecutor
 
@@ -31,18 +34,48 @@ def load(p):
     return json.load(open(p, encoding='utf-8'))
 
 
+def replace_text(path, text):
+    """一次換檔：直接覆寫時，別的程序會讀到寫到一半的空檔。"""
+    with open(path + '.w15.tmp', 'w', encoding='utf-8', newline='') as f:
+        f.write(text)
+    for wait in range(100):  # 別的程序正在讀時 Windows 不准換檔
+        try:
+            return os.replace(path + '.w15.tmp', path)
+        except PermissionError:
+            time.sleep(.1)
+    raise PermissionError(path)
+
+
+@contextlib.contextmanager
+def file_lock(path):
+    """兩位英雄同時跑時互斥；程序結束（含當機）作業系統會自己放掉。"""
+    with open(path, 'a+b') as f:
+        while True:
+            try:
+                f.seek(0)
+                msvcrt.locking(f.fileno(), msvcrt.LK_LOCK, 1)
+                break
+            except OSError:
+                continue
+        try:
+            yield
+        finally:
+            f.seek(0)
+            msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
+
+
 class Hero:
     def __init__(self, spec):
         self.s = load(spec)
         self.hero, self.pre, self.work = self.s['hero'], self.s['prefix'], os.path.join(ROOT, self.s['work'])
-        for d in ('log', 'rt', 'diag', 'check', 'pool'):
+        for d in ('log', 'retargeted', 'diag', 'check', 'pool'):
             os.makedirs(os.path.join(self.work, d), exist_ok=True)
 
-    def run(self, tag, *args, env=None):
+    def run(self, tag, *args, env=None, cwd=ROOT):
         log = os.path.join(self.work, 'log', tag + '.log')
         with open(log, 'w', encoding='utf-8') as f:
-            r = subprocess.run([str(a) for a in args], cwd=ROOT, stdout=f, stderr=subprocess.STDOUT,
-                               env={**os.environ, 'PYTHONIOENCODING': 'utf-8', 'OPENBLAS_NUM_THREADS': '1', **(env or {})})
+            r = subprocess.run([str(a) for a in args], cwd=cwd, stdout=f, stderr=subprocess.STDOUT,
+                               env={**os.environ, 'PYTHONIOENCODING': 'utf-8', 'OPENBLAS_NUM_THREADS': '1', 'OMP_NUM_THREADS': '4', 'MKL_NUM_THREADS': '4', **(env or {})})
         text = open(log, encoding='utf-8', errors='replace').read()
         return r.returncode, text
 
@@ -59,7 +92,7 @@ class Hero:
     def colors(self, names):
         """追蹤色要登記原片名和剪接後的片名（漏登時離線檢查照樣全過）。"""
         p = os.path.join(ROOT, 'scripts', 'flowhmr_prop_colors.json')
-        with shared:
+        with shared, file_lock(os.path.join(ROOT, 'target', 'w15', 'prop_colors.lock')):
             text = open(p, encoding='utf-8', newline='').read()
             have = json.loads(text)
             add = ''.join(f',\n "{n}": {json.dumps(COLORS)}' for n in names if n not in have)
@@ -67,25 +100,40 @@ class Hero:
                 at = text.rstrip().rindex('}')
                 text = text[:at].rstrip() + add + '\n}' + ('\n' if text.endswith('\n') else '')
                 json.loads(text)
-                open(p, 'w', encoding='utf-8', newline='').write(text)
+                replace_text(p, text)
 
     def prep(self, only):
+        """動補一次拿鎖做 5 支（模型只載入一次，別條線能在批次之間插進來）；2D 關節不用鎖，隨到隨做。"""
+        names = {}
         for short, mp4 in self.s['takes'].items():
-            name = self.pre + short
             src = os.path.join(ROOT, mp4)
             if only and short not in only or not os.path.isfile(src):
                 continue
+            names[short] = name = self.pre + short
             video = os.path.join(ROOT, 'target/flowhmr/videos', name + '.mp4')
             if not os.path.exists(video):
                 shutil.copyfile(src, video)
             self.colors([name] + [self.pre + c for c, v in self.s['clips'].items() if v['from'] == short])
-            if not os.path.isfile(os.path.join(ROOT, 'target/flowhmr/motions', name + '.npz')):
-                self.clip('infer', '--name', name, '--static-camera', '--wait-live-lock', 7200, tag=short + '_infer')
+
+        def joints(short):
+            name = names[short]
             if not os.path.isfile(os.path.join(ROOT, 'target/flowhmr/sam2d', name + '.json')):
-                v = cv2.VideoCapture(video)
+                v = cv2.VideoCapture(os.path.join(ROOT, 'target/flowhmr/videos', name + '.mp4'))
                 n = int(round(v.get(7) / v.get(5) * 30)) + 1
-                self.must(short + '_sam2d', PY, '-I', 'scripts/flowhmr_sam2d.py', '--name', name, '--frames', ','.join(map(str, range(n))))
+                self.must(short + '_sam2d', PY, '-X', 'utf8', '-I', 'scripts/flowhmr_sam2d.py', '--name', name, '--frames', ','.join(map(str, range(n))))
             print(short, '動補與 2D 關節完成', flush=True)
+
+        done = [s for s in names if os.path.isfile(os.path.join(ROOT, 'target/flowhmr/motions', names[s] + '.npz'))]
+        todo = [s for s in names if s not in done]
+        with ThreadPoolExecutor(2) as ex:
+            jobs = [ex.submit(joints, s) for s in done]
+            for i in range(0, len(todo), 5):
+                part = todo[i:i + 5]
+                also = ['--also', ','.join(names[s] for s in part[1:])] if part[1:] else []
+                self.clip('infer', '--name', names[part[0]], '--static-camera', '--wait-live-lock', 7200, *also, tag=part[0] + '_infer')
+                jobs += [ex.submit(joints, s) for s in part]
+            for j in jobs:
+                j.result()
 
     # ---- 剪格：影片、動作、相機、2D 關節、手標用同一張格表
     def compose(self, short, base, table):
@@ -122,27 +170,28 @@ class Hero:
                 npz(os.path.join(out, b, f), os.path.join(o, f.replace(b, s)))
         d = load(os.path.join(fh, 'sam2d', b + '.json'))
         d['frames'] = {str(i): d['frames'][str(f)] for i, f in enumerate(table) if str(f) in d['frames']}
-        d['video_mtime'] = os.path.getmtime(os.path.join(fh, 'videos', s + '.mp4'))
+        d['video_mtime'] = os.path.getmtime(v30)  # 檢查器對的是 output 這一份
         json.dump(d, open(os.path.join(fh, 'sam2d', s + '.json'), 'w'))
         p = os.path.join(ROOT, 'scripts', 'flowhmr_prop_hints.json')
-        with shared:
+        with shared, file_lock(os.path.join(ROOT, 'target', 'w15', 'prop_hints.lock')):
             raw = open(p, encoding='utf-8', newline='').read()
             hints = json.loads(raw)
-            marks = (hints.get(b) or {}).get('_marks') or {}
-            if marks:
-                hints[s] = {'_marks': {str(i): marks[str(f)] for i, f in enumerate(table) if str(f) in marks}}
-                open(p, 'w', encoding='utf-8', newline='').write(json.dumps(hints, ensure_ascii=False, indent=1) + ('\n' if raw.endswith('\n') else ''))
+            given = hints.get(b) or {}
+            if given:
+                pick = lambda d: {str(i): d[str(f)] for i, f in enumerate(table) if str(f) in d}
+                hints[s] = {**{k: pick(v) if k == '_marks' else v for k, v in given.items() if k.startswith('_')}, **pick(given)}
+                replace_text(p, json.dumps(hints, ensure_ascii=False, indent=1) + ('\n' if raw.endswith('\n') else ''))
         json.dump(table, open(os.path.join(self.work, 'log', short + '_frames.json'), 'w'))
 
     # ---- 烘焙 → 重定向 → 紀錄
     def bake(self, short, args):
         name = self.pre + short
         self.clip('bake', '--name', name, *args, tag=short + '_bake')
-        self.clip('retarget', '--name', name, '--hero', self.hero, '--one-hand', '--engine', 'omfre', '--retarget-dir', os.path.join(self.work, 'rt'),
+        self.clip('retarget', '--name', name, '--hero', self.hero, '--one-hand', '--engine', 'omfre', '--retarget-dir', os.path.join(self.work, 'retargeted'),
                   tag=short + '_retarget')
 
     def diag(self, short, *extra):
-        self.must(short + '_diag', PY, '-I', 'scripts/omfre_anim/diag.py', '--rt', os.path.join(self.work, 'rt'), '--out',
+        self.must(short + '_diag', PY, '-X', 'utf8', '-I', 'scripts/omfre_anim/diag.py', '--rt', os.path.join(self.work, 'retargeted'), '--out',
                   os.path.join(self.work, 'diag'), *extra, f'{self.pre}{short}-{self.hero}')
         return load(os.path.join(self.work, 'diag', f'{self.pre}{short}-{self.hero}', 'render.json'))
 
@@ -158,7 +207,10 @@ class Hero:
 
     def one(self, short):
         c = self.s['clips'][short]
-        idle = os.path.join(ROOT, 'target/flowhmr/motions', self.pre + 'Idle4.npz').replace('\\', '/') + '@150'
+        # 起手姿勢＝待機循環的第一格；待機片其他時間的刀可能放得很低，接起來會跳。
+        rest = os.path.join(ROOT, 'target/flowhmr/baked', self.pre + 'Idle4.json')
+        rest = 0 if short == 'Idle4' else load(rest)['loop']['start']
+        idle = os.path.join(ROOT, 'target/flowhmr/motions', self.pre + 'Idle4.npz').replace('\\', '/') + f'@{rest}'
         start = ['--start-pose', idle]
         note, kind = '', c['kind']
         if kind == 'idle' or kind == 'run':
@@ -170,13 +222,14 @@ class Hero:
             self.bake(short, c['bake'] + start)
         else:
             if kind == 'strike':
-                t = self.must(short + '_tab', PY, '-I', 'scripts/flowhmr_tab.py', '--src-frame', *c['src'], '--clip', self.pre + c['from'])
+                t = self.must(short + '_tab', PY, '-X', 'utf8', '-I', 'scripts/flowhmr_tab.py', '--src-frame', *c['src'], '--clip', self.pre + c['from'])
                 table = [int(x) for x in t.strip().splitlines()[-1].split(',')]
                 hit, back, blend = HIT, 5, 8
             else:
-                a, b = (int(round(x * 1.25)) for x in c['src'])
-                table = list(range(a, b, c.get('step', 2)))
-                hit, back, blend = len(table) // 2, 2, 4
+                # src 是原片格的一段或幾段（中間靜止的剪掉），hit 是出招那一格。
+                table = [k for a, b in c['src'] for k in range(round(a * 1.25), round(b * 1.25), c.get('step', 2))]
+                hit = min(range(len(table)), key=lambda i: abs(table[i] - c['hit'] * 1.25))
+                back, blend = 2, 4
             if 'table' in c:
                 table = c['table']
             self.compose(short, c['from'], table)
@@ -195,7 +248,11 @@ class Hero:
                     break
                 phi -= yaw
         self.diag(short)
-        rc, text = self.run(short + '_check', PY, '-I', 'scripts/flowhmr_weapon_check.py', '--name', self.pre + short, '--hero', self.hero, '--out',
+        self.check(short, note)
+
+    def check(self, short, note=''):
+        kind = self.s['clips'][short]['kind']
+        rc, text = self.run(short + '_check', PY, '-X', 'utf8', '-I', 'scripts/flowhmr_weapon_check.py', '--name', self.pre + short, '--hero', self.hero, '--out',
                             os.path.join(self.work, 'check', short), '--every', 2 if kind == 'strike' else 6, '--size-pool-dir', os.path.join(self.work, 'pool'),
                             '--frames-dir', os.path.join(self.work, 'diag', f'{self.pre}{short}-{self.hero}'))
         line = next((l for l in reversed(text.splitlines()) if l.startswith('weapon check')), text[-300:])
@@ -243,17 +300,129 @@ class Hero:
                 Image.fromarray(np.vstack(rows)).save(out, quality=88)
                 print(out)
 
+    # ---- 進 omfre：匯出、預覽檔、全槽檢查、朝向表、每支並排影片
+    def game(self, only):
+        """`shot` 是 om-world 的離線工具（omfre/target/w15/shot.exe，或 OMFRE_SHOT 指定）。"""
+        shot = os.environ.get('OMFRE_SHOT') or os.path.join(ROOT, 'omfre/target/w15/shot.exe')
+        names = [n for n in self.s['clips'] if not only or n in only]
+        out = os.path.join(self.work, 'game')
+        self.must('export', PY, '-X', 'utf8', '-I', 'scripts/omfre_anim/export.py', '--rt', os.path.join(self.work, 'retargeted'), '--out', os.path.join(out, 'anim'),
+                  *[f'{self.pre}{n}-{self.hero}' for n in names])
+        rows = []
+        for n in names:
+            c = self.s['clips'][n]
+            row = {'hero': self.hero, 'slot': c['slot'], 'file': f'anim/{self.hero}/{self.pre}{n}.fbx', 'loop': c['kind'] in ('idle', 'run')}
+            if c['kind'] == 'strike':
+                row.update(impact_seconds=0.267, contact_seconds=0.467, end_seconds=0.8)
+            elif c['slot'] == 'cast':
+                row['end_seconds'] = 0.8
+            rows.append(row)
+        preview = os.path.join(out, 'preview.json')
+        json.dump({'clips': rows}, open(preview, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+        root = os.path.join(ROOT, 'omfre')
+        for step, args in (('clip', ['--columns', 8, '--views', 'side,game']), ('check', ['--only', self.hero]), ('rows', ['--only', self.hero])):
+            rc, text = self.run('game_' + step, shot, step, os.path.join(out, step), '--clips', preview, *args, cwd=root)
+            print(step, rc, text[-900:].strip(), flush=True)
+
+    # ---- 交付影片：原片｜omfre 側面｜omfre 遊戲視角
+    def film(self, only):
+        from PIL import Image, ImageDraw, ImageFont
+        shot = os.environ.get('OMFRE_SHOT') or os.path.join(ROOT, 'omfre/target/w15/shot.exe')
+        out, font = os.path.join(self.work, 'film'), ImageFont.truetype(os.path.join(os.environ['WINDIR'], 'Fonts', 'msjh.ttc'), 22)
+        shots = {v: os.path.join(out, v) for v in ('side', 'game')}
+        for view, folder in shots.items():
+            self.must('film_' + view, shot, 'clip', folder, '--root', os.path.join(ROOT, 'omfre'), '--clips', os.path.join(self.work, 'game', 'preview.json'), '--frames', '--views', view)
+        for n, c in self.s['clips'].items():
+            if only and n not in only:
+                continue
+            name = self.pre + n
+            baked = load(os.path.join(ROOT, 'target/flowhmr/baked', name + '.json'))
+            table = (baked.get('speed') or {}).get('source_frames')
+            cap, src = cv2.VideoCapture(os.path.join(ROOT, 'third_party/flowhmr/output', name, name + '_30fps.mp4')), []
+            while (got := cap.read())[0]:
+                src.append(got[1])
+            checks = {r['clip_frame']: r for r in load(next(os.path.join(d, f) for d, _, fs in os.walk(os.path.join(self.work, 'check', n)) for f in fs if f.endswith('.json')))['rows']}
+            rel = f'{self.hero}_{c["slot"]}_{name}'
+            count = len(os.listdir(os.path.join(shots['side'], rel)))
+            loops = {'strike': 4, 'skill': 2, 'hit': 2, 'death': 1, 'run': 3, 'idle': 2 if n == 'Idle4' else 1}[c['kind']]
+            mp4 = os.path.join(out, f'{self.hero}_{n}.mp4')
+            p = subprocess.Popen([shutil.which('ffmpeg'), '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', '1680x620', '-r', '30', '-i', '-',
+                                  '-c:v', 'libx264', '-crf', '16', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', mp4], stdin=subprocess.PIPE)
+            strike, pages = c['kind'] == 'strike', []
+            for k in range(count):
+                f = int(round(table[min(k, len(table) - 1)])) if table else baked['first'] + k
+                a = src[min(f, len(src) - 1)]
+                scale = min(720 / a.shape[1], 540 / a.shape[0])
+                a = cv2.resize(a, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+                page = np.full((620, 1680, 3), 24, np.uint8)
+                y, x = 60 + (540 - a.shape[0]) // 2, (720 - a.shape[1]) // 2
+                page[y:y + a.shape[0], x:x + a.shape[1]] = a
+                for i, view in enumerate(('side', 'game')):
+                    page[60:600, 720 + 480 * i:1200 + 480 * i] = cv2.imread(os.path.join(shots[view], rel, f'{k:04}.png'))[:, -480:]
+                img = Image.fromarray(page[:, :, ::-1])
+                d, r = ImageDraw.Draw(img), checks.get(k)
+                hit = '　←命中格' if strike and k == HIT else ''
+                angle = f'　武器角度差 {r["diff_deg"]:.0f}°' if r and r.get('diff_deg') is not None else ''
+                d.text((12, 6), f'{n}（{c["slot"]}）第 {k} 格{hit}{angle}', font=font, fill=(255, 220, 120) if hit else (235, 235, 235))
+                for x, t in ((12, '原片（Grok，武器長度不判）'), (732, 'omfre 側面'), (1212, 'omfre 遊戲視角')):
+                    d.text((x, 32), t, font=font, fill=(170, 190, 210))
+                pages.append(np.asarray(img)[:, :, ::-1].tobytes())
+            for turn in range(loops):
+                for k, page in enumerate(pages):
+                    # 攻擊的最後一輪放慢到四分之一，才看得清楚每一格。
+                    for _ in range(4 if strike and turn == loops - 1 else 1):
+                        p.stdin.write(page)
+                for _ in range(0 if c['kind'] in ('idle', 'run') else 8):
+                    p.stdin.write(pages[-1])
+            p.stdin.close()
+            assert p.wait() == 0
+            print(mp4, flush=True)
+
+    # ---- 實機用：外加的資產套件與動作槽綁定
+    def pack(self):
+        """`game/<英雄>.omp`（om-client `-om-more-packages`）與 `game/bindings.json`（同呈現對照表的 animations）。"""
+        import hashlib
+        tool = os.environ.get('OMFRE_PACK') or os.path.join(ROOT, 'omfre/target/w5/release/om-pack.exe')
+        out, entries, slots = os.path.join(self.work, 'game'), [], {}
+        rel = lambda f: os.path.relpath(f, ROOT).replace('\\', '/')
+        sha = lambda f: hashlib.sha256(open(f, 'rb').read()).hexdigest()
+        for row in load(os.path.join(out, 'preview.json'))['clips']:
+            fbx = os.path.join(out, row['file'])
+            side = fbx[:-4] + '.json'
+            info = load(side)
+            entries.append({'aliases': [info['source']], 'bytes': os.path.getsize(fbx), 'file': rel(fbx), 'id': f'anim/{self.hero}/{info["name"]}', 'kind': 'animation',
+                            'model': f'omfue/SourceArt/Characters/TripoV1/{self.hero}/{self.hero}.fbx', 'sha256': sha(fbx), 'sidecar': {'file': rel(side), 'sha256': sha(side)}})
+            slots[row['slot']] = {'asset': info['source'], 'start_seconds': 0.0, 'end_seconds': row.get('end_seconds'), 'impact_seconds': row.get('impact_seconds'),
+                                  'contact_seconds': row.get('contact_seconds'), 'loop': row['loop'], 'lunge': None, 'next_slot': None,
+                                  'weapon_look': None, 'weapon_from_seconds': None, 'weapon_to_seconds': None}
+        manifest = os.path.join(out, 'manifest.json')
+        json.dump({'schema': 'omfre.export-manifest.v1', 'root': '主 repo 根目錄', 'entries': entries, 'builtin': [], 'absent': [], 'missing': []},
+                  open(manifest, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+        json.dump({self.hero: slots}, open(os.path.join(out, 'bindings.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+        package = os.path.join(out, self.hero + '.omp')
+        print(self.must('pack', tool, 'build', '--platform', 'windows', '--root', ROOT, '--manifest', manifest, '--only', self.pre, '--out', package)[-600:])
+        print(self.must('pack_check', tool, 'check', package)[-300:])
 
 def main():
+    sys.stdout.reconfigure(encoding='utf-8')
     step, spec, only = sys.argv[1], Hero(sys.argv[2]), sys.argv[3:]
     if step == 'prep':
         spec.prep(only)
     elif step == 'bake':
         return 1 if spec.all(only) else 0
+    elif step == 'check':
+        with ThreadPoolExecutor(6) as ex:
+            list(ex.map(spec.check, [n for n in spec.s['clips'] if not only or n in only]))
     elif step == 'sheet':
         spec.sheet()
+    elif step == 'game':
+        spec.game(only)
+    elif step == 'film':
+        spec.film(only)
+    elif step == 'pack':
+        spec.pack()
     else:
-        sys.exit('prep、bake 或 sheet')
+        sys.exit('prep、bake、sheet、game、film 或 pack')
 
 
 if __name__ == '__main__':
