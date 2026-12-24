@@ -1,4 +1,4 @@
-#![cfg(not(feature = "perfetto"))]
+#![cfg(not(any(feature = "perfetto", feature = "insights")))]
 //! 關閉時：參數不求值，型別不占空間。
 
 #[test]
@@ -8,6 +8,7 @@ fn arguments_are_never_evaluated() {
     let _session = om_trace::session!({ boom(); "app" });
     om_trace::function!();
     om_trace::scope!("範圍");
+    om_trace::frame!("畫面");
     om_trace::counter!("數值", boom());
     om_trace::counter!("變數", only_for_tracing);
     om_trace::instant!("時間點");

@@ -3,16 +3,20 @@ name = "om-trace"
 version = "0.1.0"
 edition = "2021"
 publish = false
-description = "編譯式的執行追蹤：開的時候寫出 perfetto 追蹤檔，關的時候巨集展開成空"
+description = "編譯式的執行追蹤：開的時候寫出 perfetto 或 Unreal Insights 追蹤檔，關的時候巨集展開成空"
 
 # 埋點的 crate 只相依 om-trace，不用自己宣告或轉傳開關。
 # 開關只在最上層的執行檔宣告（trace-perfetto = ["om-trace/perfetto"]）；cargo 會把同一次建置裡 om-trace 的開關合併，全部 crate 一起生效。
 [features]
 default = []
 perfetto = ["dep:rperfetto-sdk"]
+# rinsights-sdk 宣告最低 Rust 1.100.1，專案是 1.95：只有開這個開關的建置指令要加 --ignore-rust-version。
+# 換版本之前要用 1.95 重跑它的完整測試，見 omfre/docs/trace.md。
+insights = ["dep:ri-sdk"]
 
 [dependencies]
 rperfetto-sdk = { git = "https://github.com/damody/rperfetto-sdk", rev = "484cd4ea4068f146af05390cb19f7fc72973c997", optional = true }
+ri-sdk = { git = "https://github.com/damody/rinsights-sdk", rev = "86b4f5b4f8c0a543b8b938208c606d8e58127801", optional = true }
 
 [workspace]
 

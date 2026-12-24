@@ -14,7 +14,7 @@ fn a_recording_reads_back() {
     std::env::set_var("OM_TRACE_DIR", &folder);
     let session = om_trace::session!("測試");
     for units in 0..10 {
-        om_trace::scope!("畫面");
+        om_trace::frame!("畫面");
         { om_trace::scope!("更新"); }
         om_trace::counter!("單位數", units);
     }
@@ -26,7 +26,7 @@ fn a_recording_reads_back() {
     gpu.passes([("陰影", 100, 200), ("場景", 200, 900)].into_iter());
     std::thread::Builder::new().name("工人".into()).spawn(|| { om_trace::function!(); }).unwrap().join().unwrap();
 
-    let file = std::fs::read_dir(&folder).unwrap().next().unwrap().unwrap().path();
+    let file = std::fs::read_dir(&folder).unwrap().map(|e| e.unwrap().path()).find(|p| p.extension().is_some_and(|e| e == "pftrace")).unwrap();
     drop(session);
 
     let trace = Trace::decode(&*std::fs::read(&file).unwrap()).unwrap();

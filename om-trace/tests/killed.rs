@@ -15,7 +15,7 @@ fn a_file_cut_short_still_reads() {
         om_trace::scope!("範圍");
     }
     std::thread::sleep(std::time::Duration::from_millis(1500));
-    let file = std::fs::read_dir(&folder).unwrap().next().unwrap().unwrap().path();
+    let file = std::fs::read_dir(&folder).unwrap().map(|e| e.unwrap().path()).find(|p| p.extension().is_some_and(|e| e == "pftrace")).unwrap();
     let cut = std::fs::read(&file).unwrap();
     let seen = Trace::decode(&*cut).unwrap().packet.iter().filter_map(|p| p.track_event.as_ref()).filter(|e| e.r#type == Some(TYPE_SLICE_BEGIN)).count();
     drop(session);
