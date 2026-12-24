@@ -386,8 +386,10 @@ class Hero:
         json.dump({'clips': rows}, open(preview, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
         root = os.path.join(ROOT, 'omfre')
         for step, args in (('clip', ['--columns', 8, '--views', 'side,game']), ('check', ['--only', self.hero]), ('rows', ['--only', self.hero])):
-            rc, text = self.run('game_' + step, shot, step, os.path.join(out, step), '--clips', preview, *args, cwd=root)
+            rc, text = self.run('game_' + step, shot, step, os.path.join(out, step), '--package', os.path.join(root, 'target/packages/omfre-windows.omp'), '--clips', preview, *args, cwd=root)
             print(step, rc, text[-900:].strip(), flush=True)
+            if rc:
+                raise RuntimeError(f'{step} 失敗，資料夾裡的圖是舊的')
 
     # ---- 交付影片：原片｜omfre 側面｜omfre 遊戲視角
     def film(self, only):
@@ -396,7 +398,7 @@ class Hero:
         out, font = os.path.join(self.work, 'film'), ImageFont.truetype(os.path.join(os.environ['WINDIR'], 'Fonts', 'msjh.ttc'), 22)
         shots = {v: os.path.join(out, v) for v in ('side', 'game')}
         for view, folder in shots.items():
-            self.must('film_' + view, shot, 'clip', folder, '--root', os.path.join(ROOT, 'omfre'), '--clips', os.path.join(self.work, 'game', 'preview.json'), '--frames', '--views', view)
+            self.must('film_' + view, shot, 'clip', folder, '--root', os.path.join(ROOT, 'omfre'), '--package', os.path.join(ROOT, 'omfre/target/packages/omfre-windows.omp'), '--clips', os.path.join(self.work, 'game', 'preview.json'), '--frames', '--views', view)
         for n, c in self.s['clips'].items():
             if only and n not in only:
                 continue
