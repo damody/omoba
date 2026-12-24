@@ -53,7 +53,7 @@ test('native Rust preflight creates one host and a server-free remote plan',func
   assert(remote.mode=='remote-client' and remote.server==nil and #remote.clients==1)
   assert(remote.clients[1].player_id==6 and remote.clients[1].team_id==2)
   assert(remote.server_address=='192.0.2.10:57061' and remote.local_human_count==1)
-  assert(remote.clients[1].presentation=='127.0.0.1:57062')
+  assert(remote.clients[1].presentation=='127.0.0.1:57067') -- port + player ID (6)
   assert(contains(remote.clients[1].runtime.args,'192.0.2.10:57061'))
   assert(contains(remote.clients[1].unreal.args,'-om-presentation-only'))
   assert(json.read(path.join(remote.output,'launch-plan.json')).server==nil)
@@ -64,6 +64,8 @@ local function lifecycle(mode)
   local plan=json.decode(json.encode(remote))
   plan.output=path.mkdir_p(path.join(root,'lifecycle-'..mode))
   plan.clients[1].runtime.exe=platform.lua_executable
+  -- Lifecycle only: no renderer warmup and no renderer content check, as in test_moba_role_launch.lua.
+  plan.shader_warmup,plan.content_hash=false,nil
   local spawned,states,stopped,waited={},{},{},{}
   local fake={}
   fake.spawn=function(exe,args,options)
@@ -92,7 +94,7 @@ local function lifecycle(mode)
   end
   local owned_api,fixture=require('tests/selection_owned_fixture').wrap(fake)
   local ok,err=pcall(launch.launch,plan,platform.lua_executable,owned_api,
-    {sleep_ms=function() error('injected match interruption') end})
+    {monotonic_ms=function() return 0 end,sleep_ms=function() error('injected match interruption') end})
   assert(#spawned==(mode=='admission-failure' and 1 or 2),'remote launcher spawned a server')
   assert(ok==(mode=='success'),tostring(err))
   if mode=='admission-failure' then

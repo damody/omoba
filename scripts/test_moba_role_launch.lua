@@ -183,7 +183,8 @@ test('original child cleanup is reverse order, waited, and failures propagated',
       wait=function(pid) waited[#waited+1]=pid;return true end}
     local fixture
     fake,fixture=require('tests.selection_owned_fixture').wrap(fake)
-    local ok=pcall(launch.launch,copied,copied.server.exe,fake,{sleep_ms=function() error('unexpected wait') end})
+    local ok=pcall(launch.launch,copied,copied.server.exe,fake,
+      {monotonic_ms=function() return 0 end,sleep_ms=function() error('unexpected wait') end})
     assert(ok~=fail_stop)
     assert(table.concat(stopped,',')=='2,1') -- renderer 3 already exited, never stop its reused PID.
     assert(table.concat(fixture.waited,',')==(fail_stop and '3,1' or '3,2,1'))
@@ -219,7 +220,7 @@ test('reused server/runtime/renderer and partial startup retain exact ownership'
       end}
     local fake
     fake,fixture=require('tests.selection_owned_fixture').wrap(old)
-    local ok,err=pcall(launch.launch,copied,copied.server.exe,fake,{sleep_ms=function(ms)
+    local ok,err=pcall(launch.launch,copied,copied.server.exe,fake,{monotonic_ms=function() return 0 end,sleep_ms=function(ms)
       assert(mode=='renderer-reused' and ms==500)
       fixture.reuse(3)
     end})
