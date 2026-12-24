@@ -12,7 +12,7 @@ This file provides guidance to Codex when working with code in this repository.
 
 ## Toolchain
 
-- 固定使用 Rust `1.95.0`，以 `rust-toolchain.toml` 為準。
+- 固定使用 Rust `1.100.1`，以 `rust-toolchain.toml` 為準。
 - `abi_stable` 要求 host 與 script DLL 使用同一個 rustc，不要單獨升級某個 workspace 的 toolchain。
 
 ## 根目錄保留腳本

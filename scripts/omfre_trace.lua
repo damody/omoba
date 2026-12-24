@@ -9,10 +9,9 @@ local path,process=b.lib('path'),b.lib('process')
 local M={}
 
 -- 後端名稱對應的 cargo 開關與檔案怎麼開。
--- rinsights-sdk 宣告最低 Rust 1.100.1，專案是 1.95：只有它的建置指令帶忽略版本檢查的旗標。
 M.BACKENDS={
   perfetto={feature='trace-perfetto',suffix='.pftrace',open='在 https://ui.perfetto.dev 按 Open trace file（檔案只在瀏覽器裡解析，不會上傳）'},
-  insights={feature='trace-insights',suffix='.utrace',cargo={'--ignore-rust-version'},open='用 Unreal Insights 5.6 以上開：UE 安裝資料夾的 Engine/Binaries/Win64/UnrealInsights.exe -OpenTraceFile="檔案"'},
+  insights={feature='trace-insights',suffix='.utrace',open='用 Unreal Insights 5.6 以上開：UE 安裝資料夾的 Engine/Binaries/Win64/UnrealInsights.exe -OpenTraceFile="檔案"'},
 }
 M.TARGET=path.join(b.root,'target','trace')
 -- 兩種後端分開放：共用的話，換一種就要全部重新連結，也會拿到另一種的執行檔。
@@ -52,9 +51,6 @@ function M.commands(backend,jobs)
   list[#list+1]={args={'build','--release','--manifest-path',path.join(b.root,'omfre','Cargo.toml'),'-p','om-game','--features',feature},env=omfre}
   for _,command in ipairs(list) do
     table.insert(command.args,2,'--jobs');table.insert(command.args,3,tostring(jobs or 12))
-    if table.concat(command.args,' '):find(feature,1,true) then
-      for _,flag in ipairs(M.BACKENDS[backend].cargo or {}) do command.args[#command.args+1]=flag end
-    end
   end
   return list
 end

@@ -453,7 +453,7 @@ git submodule status --recursive
 
 ## 工具鏈與建置
 
-- Windows；Rust固定 **1.95.0**。host與`base_content.dll`必須同rustc，不能只升級其中一邊。
+- Windows；Rust固定 **1.100.1**。host與`base_content.dll`必須同rustc，不能只升級其中一邊。
 - 本機引擎是 **UE5.8.4**，位於`<UE_ROOT>`，沒有隨Git上傳Engine或其build cache。新電腦需自行準備相容引擎。
 - 新機成功的C++工具鏈：VS2022 Community17.14.37806.7、MSVC compiler19.44.35229（目錄14.44.35207）、Windows SDK10.0.22621.0。依實際可用工具鏈診斷，不修改Engine manifest／BuildId冒充相容。
 - Lua固定用clone內`tools\lua\lua.exe`；不要新增PowerShell／Python／shell fallback。根目錄只維持既有四個薄bat。
@@ -462,7 +462,7 @@ git submodule status --recursive
 在**實際clone根目錄**執行（引擎路徑依新機調整）：
 
 ```bat
-rustup toolchain install 1.95.0
+rustup toolchain install 1.100.1
 cargo install cbindgen --version 0.29.4 --locked
 tools\lua\lua.exe scripts\build_ue_moba.lua --ue-root <UE_ROOT> --build-executor local --disable-action-cache --max-parallel-actions 1 --prefetch-shared-pch
 tools\lua\lua.exe scripts\build_ue_moba.lua --ue-root <UE_ROOT> --verify-staged-only

@@ -217,7 +217,7 @@ fn hash_file(path: &Path) -> Result<String> {
     Ok(format!("{:x}", Sha256::digest(bytes)))
 }
 fn rust_version() -> String {
-    option_env!("RUSTC_VERSION").unwrap_or("rust-1.95.0").into()
+    option_env!("RUSTC_VERSION").unwrap_or("rust-1.100.1").into()
 }
 
 pub async fn record_switch(

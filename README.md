@@ -153,7 +153,7 @@ cargo test --manifest-path omoba-template-ids\Cargo.toml
 
 ## Toolchain
 
-- Rust 固定為 `rust-toolchain.toml` 的 `1.95.0`。`abi_stable` 要求 host 與 `scripts/base_content.dll` 使用同一個 rustc。
+- Rust 固定為 `rust-toolchain.toml` 的 `1.100.1`。`abi_stable` 要求 host 與 `scripts/base_content.dll` 使用同一個 rustc。
 - 工作流 Lua 固定為 `tools/lua/lua.exe`（Lua 5.4）。標準庫沒有的平台能力由 `tools/lua-host` 提供。不要為同一件事再加 PowerShell、Python 或 shell fallback。
 - 根目錄沒有單一 Cargo workspace。常見 manifest：
   - `scripts/Cargo.toml`：`omb-script-abi`、`base_content`

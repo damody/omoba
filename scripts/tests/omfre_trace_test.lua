@@ -17,8 +17,5 @@ end
 assert(#traced==3,'後端、client runtime、前端都要開：'..#traced)
 assert(traced[1]:find('omobab',1,true) and traced[2]:find('omoba-client-runtime',1,true) and traced[3]:find('om-game',1,true))
 assert(plain==2,'script DLL 與 moba-config 不用開：'..plain)
--- 忽略版本檢查只准出現在開 Insights 的建置。
-local function flags(name) local n=0;for _,command in ipairs(trace.commands(name)) do if table.concat(command.args,' '):find('--ignore-rust-version',1,true) then n=n+1 end end return n end
-assert(flags('perfetto')==0 and flags('insights')==3)
 assert(trace.environment('perfetto','x').OMFRE_TARGET_DIR~=trace.environment('insights','x').OMFRE_TARGET_DIR)
 print('omfre_trace_test 通過')

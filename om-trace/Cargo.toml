@@ -10,8 +10,7 @@ description = "編譯式的執行追蹤：開的時候寫出 perfetto 或 Unreal
 [features]
 default = []
 perfetto = ["dep:rperfetto-sdk"]
-# rinsights-sdk 宣告最低 Rust 1.100.1，專案是 1.95：只有開這個開關的建置指令要加 --ignore-rust-version。
-# 換版本之前要用 1.95 重跑它的完整測試，見 omfre/docs/trace.md。
+# rinsights-sdk 要 Rust 1.100.1 以上。換版本之前要重跑它的測試，見 omfre/docs/trace.md。
 insights = ["dep:ri-sdk"]
 
 [dependencies]
