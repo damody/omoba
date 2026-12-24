@@ -361,5 +361,5 @@
 
 | 模型 | 任務 | 三角面 |
 |---|---|---|
-| tower_sengoku（防禦塔） | `ede867f7-b302-4cd8-b7ac-2d8af94c7c74` | 5,133 |
-| barracks_sengoku（兵營） | `3ee3eb8a-66b6-4945-9bb5-ee11fbc7e928` | 5,539 |
+| tower_sengoku（防禦塔） | `ede867f7-b302-4cd8-b7ac-2d8af94c7c74` | 5,309（原生成 5,133） |
+| barracks_sengoku（兵營） | `3ee3eb8a-66b6-4945-9bb5-ee11fbc7e928` | 5,619（原生成 5,539） |
