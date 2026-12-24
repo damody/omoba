@@ -54,7 +54,7 @@ do
   local spawn=process.spawn_owned
   local options={selection_smoke_hero='x'}
   local artifacts={stage_binaries=function(_,files) return {files={[files[1].name]='copy.exe'}} end}
-  local function select(body,extra) return pcall(client.interactive_select,{interactive_select=body},options,'D:/x/om.exe',extra,process,nil,{artifacts=artifacts}) end
+  local function select(body,extra) return pcall(client.interactive_select,{interactive_select=body},options,'D:/x/om.exe',extra,process,nil,{artifacts=artifacts,knows=function() return false end}) end
   assert(select(function(_,editor,p)
     local snapshot=require('ue_run_snapshot').prepare()
     p.spawn_owned('server.exe',{'-game'},{cwd='keep'})
@@ -66,5 +66,44 @@ do
   assert(not select(function() error('取消') end) and process.spawn_owned==spawn)
   options.selection_smoke_hero=nil
   assert(not select(function() end,{'-om-offscreen'}),'離屏沒有人能點')
+end
+-- 選角視窗留到對局的載入畫面出現：結果檔寫完整才算選完，不管怎麼結束都收得掉。
+do
+  local b=require('_bootstrap')
+  local path=b.lib('path')
+  local output=path.join(b.root,'target','omfre-hold-test-'..os.time()..'-'..math.random(0,99999))
+  local dir=path.mkdir_p(output..'-selection')
+  local result=path.join(dir,'finalized-reply.json')
+  local alive,stops,spawned
+  local process={spawn_owned=function(_,args) alive,spawned=true,args;return 7,{pid=7,creation_token='9'} end,
+    owned_alive=function() return alive end,stop_owned=function() stops=stops+1;alive=false end,wait_owned=function() return not alive end}
+  local artifacts={stage_binaries=function(_,files) return {files={[files[1].name]='copy.exe'}} end,content_hash=function() return 'h' end,verify_content=function() end}
+  local function select(body,knows,file)
+    stops=0
+    return pcall(client.interactive_select,{interactive_select=function(_,exe,p)
+      local _,record=p.spawn_owned(exe,{'-om-hero-selection','-om-selection-result='..(file or result)},{})
+      body(p,record)
+    end},{output=output},'D:/x/om.exe',{},process,nil,{artifacts=artifacts,knows=function() return knows~=false end})
+  end
+  local function has(args,text) for _,value in ipairs(args) do if value:find(text,1,true)==1 then return value:sub(#text+1) end end end
+  local ok,hold=select(function(p,record)
+    assert(p.owned_alive(record),'還沒定案')
+    path.write(result,'{"selection":{"final',true);assert(p.owned_alive(record),'寫到一半不算')
+    path.write(result,'{"selection":{"finalized":false}}',true);assert(p.owned_alive(record),'沒定案不算')
+    path.write(result,'{"selection":{"finalized":true}}',true)
+    assert(not p.owned_alive(record) and p.wait_owned(record,1),'定案就往下走')
+  end)
+  assert(ok and alive and stops==0 and hold.file==has(spawned,'-om-selection-hold='),tostring(hold))
+  local plan=client.apply({output=dir,content_hash='h',clients={{unreal={args={},env={}}}}},'D:/x/om.exe',{},{artifacts=artifacts},hold)
+  assert(has(plan.clients[1].unreal.args,'-om-loading-shown=')==hold.file)
+  hold.finish();assert(stops==1 and not alive);hold.finish();assert(stops==1,'只收一次')
+  -- 定案後檢查沒過：那個還開著的視窗也要收掉。
+  ok=select(function() error('內容不符') end);assert(not ok and stops==1 and not alive)
+  -- 玩家先關掉視窗，或執行檔不認得、或多人選角：照舊。
+  ok,hold=select(function() alive=false end);assert(ok);hold.finish();assert(stops==0)
+  ok,hold=select(function() end,false);assert(ok and hold==nil and not has(spawned,'-om-selection-hold='))
+  ok,hold=select(function() end,true,path.join(dir,'player-1','finalized-reply.json'));assert(ok and hold==nil and not has(spawned,'-om-selection-hold='))
+  for name in require('lfs').dir(dir) do if name~='.' and name~='..' then os.remove(path.join(dir,name)) end end
+  require('lfs').rmdir(dir)
 end
 print('omfre_run_client_test ok')

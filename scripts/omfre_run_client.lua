@@ -188,6 +188,41 @@ function M.arguments(ue)
   return out
 end
 
+-- 執行檔認不認得某個參數：參數名會以字串留在執行檔裡。舊的發佈包沒有，就不要傳給它。
+function M.knows(exe,name)
+  local input=io.open(exe,'rb')
+  if not input then return false end
+  local text=input:read('a');input:close()
+  return text:find(name,1,true)~=nil
+end
+
+-- 選角定案後視窗先留著顯示載入畫面，等對局的視窗畫出載入畫面才關，中間不會沒有視窗（使用者試玩回饋，W7）。
+-- 選角程序用 `-om-selection-hold=<檔案>`，對局的 om-client 用 `-om-loading-shown=<同一個檔案>`。
+-- 回傳包好的 process 與 hold：結果檔寫完整時，對 moba_role_launch 來說選角程序就算結束了。
+-- hold.finish() 收掉還留著的選角程序；對局不管怎麼結束都要呼叫。
+local function hold_window(process)
+  local hold,proxy={},setmetatable({},{__index=process})
+  local function is_held(record) return hold.record and record.pid==hold.record.pid and record.creation_token==hold.record.creation_token end
+  local function decided()
+    if hold.decided then return true end
+    if not path.is_file(hold.result) then return false end
+    -- 可能正在寫：讀得懂而且已定案才算。
+    local ok,reply=pcall(json.read,hold.result)
+    hold.decided=ok and type(reply)=='table' and type(reply.selection)=='table' and reply.selection.finalized==true
+    return hold.decided
+  end
+  function proxy.owned_alive(record) return process.owned_alive(record) and not (is_held(record) and decided()) end
+  function proxy.wait_owned(record,...) return is_held(record) and decided() or process.wait_owned(record,...) end
+  function hold.finish()
+    local record=hold.record
+    hold.record=nil
+    if not record or not process.owned_alive(record) then return end
+    process.stop_owned(record)
+    assert(process.wait_owned(record,5000),'選角程序收不掉：'..record.pid)
+  end
+  return proxy,hold
+end
+
 -- 選角：流程與回覆檢查都是 moba_role_launch 的，只把它啟動的 UE 換成 om-client。執行檔同樣先複製再跑。
 -- 沒有視窗時沒有人能點，一定要指定自動點選的英雄。
 function M.interactive_select(launch,options,exe,extra,process,time,deps)
@@ -198,26 +233,43 @@ function M.interactive_select(launch,options,exe,extra,process,time,deps)
   local artifacts=deps and deps.artifacts or require('run_artifacts')
   local name,packaged=assert(exe:match('([^/\\]+)$')),M.is_packaged(exe)
   local staged=packaged and exe or artifacts.stage_binaries(b.root,{{name=name,source=exe}}).files[name]
-  local snapshot,spawn=package.loaded['ue_run_snapshot'],process.spawn_owned
+  local snapshot=package.loaded['ue_run_snapshot']
+  local proxy,hold=hold_window(process)
+  local can_hold=(deps and deps.knows or M.knows)(staged,'selection-hold') and (deps and deps.knows or M.knows)(staged,'loading-shown')
   -- 不準備 UE 的執行副本；這兩個值只用來組出會被 M.arguments 丟掉的參數與工作目錄。
   package.loaded['ue_run_snapshot']={prepare=function() return {uproject='om.uproject',project_dir=b.root} end}
-  process.spawn_owned=function(program,args,opts)
+  proxy.spawn_owned=function(program,args,opts)
     if program==staged then
+      local result
+      for _,value in ipairs(args) do result=result or value:match('^%-om%-selection%-result=(.+)$') end
       args=M.arguments(args)
       if not packaged then args[#args+1]='-om-root='..path.join(b.root,'omfre') end
       table.move(extra,1,#extra,#args+1,args)
       opts.cwd=b.root
+      -- 多人共用的選角維持原樣：那裡每個座位的結果檔在自己的子資料夾。
+      if can_hold and result and path.parent(result)==path.absolute(options.output,b.root)..'-selection' then
+        hold.result,hold.file=result,path.join(path.parent(result),'loading-shown')
+        assert(not path.exists(hold.file),'選角資料夾不是新的：'..hold.file)
+        args[#args+1]='-om-selection-hold='..hold.file
+        local pid,record=process.spawn_owned(program,args,opts)
+        hold.record=record
+        return pid,record
+      end
     end
-    return spawn(program,args,opts)
+    return process.spawn_owned(program,args,opts)
   end
-  local ok,err=pcall(launch.interactive_select,options,staged,process,time)
-  package.loaded['ue_run_snapshot'],process.spawn_owned=snapshot,spawn
-  if not ok then error(err,0) end
+  local ok,err=pcall(launch.interactive_select,options,staged,proxy,time)
+  package.loaded['ue_run_snapshot']=snapshot
+  if not ok then
+    local stopped,why=pcall(hold.finish)
+    error(tostring(err)..(stopped and '' or '\n'..tostring(why)),0)
+  end
+  return hold.record and hold or nil
 end
 
 -- 把準備好的計畫改成啟動 om-client，並重寫 launch-plan.json。
 -- 執行檔先複製再跑（E125），原始碼比它新或內容雜湊與後端不同就拒絕（E190、E125）。
-function M.apply(plan,exe,extra,deps)
+function M.apply(plan,exe,extra,deps,hold)
   local artifacts=deps and deps.artifacts or require('run_artifacts')
   local name=assert(exe:match('([^/\\]+)$'))
   -- 發佈包是固定的一份，直接在原地執行，也不和現在的原始碼比新舊；內容雜湊還是要相同。
@@ -233,6 +285,7 @@ function M.apply(plan,exe,extra,deps)
     -- 執行檔可能是從原始碼快照建的；資產套件與工具都在真正的 omfre 目錄。
     if not packaged then table.insert(spec.args,'-om-root='..path.join(b.root,'omfre')) end
     table.move(extra or {},1,#(extra or {}),#spec.args+1,spec.args)
+    if hold then spec.args[#spec.args+1]='-om-loading-shown='..hold.file end
     spec.exe,spec.cwd=staged,b.root
     spec.env.UE_SKIP_UBT_SDK_SETUP=nil
   end

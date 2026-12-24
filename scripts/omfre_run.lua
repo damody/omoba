@@ -67,14 +67,15 @@ local function build()
   if default_exe then cargo(client.CARGO,{CARGO_TARGET_DIR=target}) end
 end
 
+local hold -- 選角定案後還留著的視窗
 local ok,err=xpcall(function()
   if not options.no_build and not options.prepare_only then build() end
   assert(path.is_file(exe),'找不到 om-client 執行檔：'..exe..'（用 --client-exe 指定）')
-  if options.interactive_selection then client.interactive_select(launch,options,exe,extra,process,time) end
+  if options.interactive_selection then hold=client.interactive_select(launch,options,exe,extra,process,time) end
   options.packaged_game=exe
   launch.packaged_game=function(value) return value end -- 原本只認 UE 打包出來的 OmGame.exe
   local slot <close> = not options.prepare_only and client.enter_match(options,output,'omfre_run',exe) or nil
-  local plan=client.apply(launch.prepare(options,process),exe,extra)
+  local plan=client.apply(launch.prepare(options,process),exe,extra,nil,hold)
   print(('已準備 %s：本機 %d 人／全部 %d 人、機器人 %d 個，後端 %s：%s'):format(plan.mode,plan.local_human_count,
     plan.human_count,plan.bot_count,plan.server_address,plan.config))
   if options.prepare_only then return end
@@ -87,6 +88,10 @@ local ok,err=xpcall(function()
   if problem then error(problem..(launched and '' or '\n'..tostring(launch_error)),0) end
   assert(launched,launch_error)
 end,debug.traceback)
+if hold then
+  local stopped,why=pcall(hold.finish)
+  if not stopped then ok,err=false,(ok and '' or tostring(err)..'\n')..tostring(why) end
+end
 if not ok then
   path.append(path.join(output,'errors.md'),'\n# omfre 啟動失敗\n\n'..tostring(err)..'\n')
   error(err,0)
