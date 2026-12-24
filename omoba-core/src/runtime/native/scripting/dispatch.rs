@@ -260,7 +260,7 @@ fn dispatch_scripts(
         // Order filters (order_filter.rs): the orders the authority's filters heard, to publish
         // (refused or not); a team replica's refusals from the authority, and the hooks its own
         // holders run for them, first.
-        let mut filtered_orders: Vec<(Entity, Entity, String, bool)> = Vec::new();
+        let mut filtered_orders: Vec<(Entity, Option<Entity>, String, bool)> = Vec::new();
         let filter_injections = cache.filtered.then(|| world.try_fetch_mut::<super::super::order_filter::OrderFilterInjections>()
             .map(|mut rows| std::mem::take(&mut *rows))).flatten().unwrap_or_default();
         for (holder, caster, ability) in &filter_injections.holders {
@@ -355,7 +355,7 @@ fn dispatch_scripts(
                         filter_injections.refused.iter().any(|(who, what)| *who == caster && *what == ability)
                     } else {
                         let heard = run_order_filter(&cache, registry, Some(caster), victim, &ability, &mut event_outcomes);
-                        if let Some(refused) = heard { filtered_orders.push((caster, victim, ability.clone(), refused)); }
+                        if let Some(refused) = heard { filtered_orders.push((caster, Some(victim), ability.clone(), refused)); }
                         heard == Some(true)
                     };
                     if refused { reject_cast!(cast_outcomes,ev,releasing,code::CAST_REJECTED); }
@@ -402,8 +402,16 @@ fn dispatch_scripts(
                         // The target and range are judged once, when the windup begins: a released cast
                         // follows that judgment (a team replica's view of a moving target may differ
                         // from the authority's by then). A dead target already ended the windup.
+                        // Only the authority judges it, and tells the caster's team what it refused
+                        // (order_filter.rs): mid-tick a replica may hold its own hero a little off, and
+                        // at the edge of the range it would judge the other way.
                         if !releasing {
-                            if let Err(reason)=windup_target_allowed(&cache,def,level,target,origin) {reject_cast!(cast_outcomes,ev,releasing,reason);}
+                            if cache.filtered {
+                                if filter_injections.refused.iter().any(|(who,what)|who==caster && what==skill_id) {reject_cast!(cast_outcomes,ev,releasing,code::CAST_REJECTED);}
+                            } else if let Err(reason)=windup_target_allowed(&cache,def,level,target,origin) {
+                                filtered_orders.push((*caster,None,skill_id.clone(),true));
+                                reject_cast!(cast_outcomes,ev,releasing,reason);
+                            }
                         }
                         if !releasing {
                             let base=Fixed64::from_raw((f64::from(level.cast_time)*1024.0).round().max(1.0) as i64);

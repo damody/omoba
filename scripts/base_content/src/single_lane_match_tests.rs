@@ -14143,6 +14143,40 @@ pub(crate) mod live_soak_replica_parity {
         assert!(mismatches.is_empty(),"{:#?}",mismatches.first());
     }
 
+    /// A cast's range is judged once, by the authority: mid-tick a team replica may hold its hero a
+    /// little off (a unit it cannot see pushed it), so at the edge of the range the two would judge
+    /// differently (quick-3, tick 12120: b08_fang_slash refused there, thrown here). The hero moves
+    /// on the authority alone in the tick of the cast, across that edge both ways.
+    #[test]
+    fn a_cast_at_the_edge_of_its_range_follows_the_authority() {
+        for (step,refused) in [(-8,true),(8,false),(0,false)] {
+            let start=std::cell::Cell::new(omoba_sim::Vec2::new(Fixed64::ZERO,Fixed64::ZERO));
+            let cooling=std::cell::Cell::new(false);
+            let mismatches=soak_match(SingleLaneConfig {wave_interval:Fixed64::from_i32(10000),mana_enabled:true,heroes:["asai_nagamasa".into(),"omatsu".into()],..three_lane_config()},120,1,
+                &|authority|{
+                    let y=isolated_skill_origin_y();
+                    for (hero,x) in hero_pair(authority).into_iter().zip([0,500]) {
+                        place_hero(authority,hero,x,y);set_hold(authority,hero);disarm_attack(authority,hero);
+                        let mut heroes=authority.write_storage::<Hero>();let h=heroes.get_mut(hero).unwrap();h.level=9;
+                        let first=h.abilities[0].clone();h.ability_levels.insert(first,3);
+                    }
+                },
+                &mut |authority,tick|{
+                    let p1=hero_pair(authority)[0];
+                    if tick==55 {authority.write_storage::<Hero>().get_mut(p1).unwrap().mana_pool=Some(omoba_core::runtime::ability_runtime::ManaPool::full(Fixed64::from_i32(2000)).unwrap());}
+                    if tick>60 && authority.read_storage::<Hero>().get(p1).unwrap().is_on_cooldown("b08_fang_slash") {cooling.set(true);}
+                    if tick!=60 {return vec![];}
+                    let mut positions=authority.write_storage::<Pos>();let here=&mut positions.get_mut(p1).unwrap().0;start.set(*here);
+                    // Range 1100: the point is 4 past it from where the replica stands, or 4 inside.
+                    let reach=if refused {1096} else if step==0 {1090} else {1104};
+                    here.x+=Fixed64::from_i32(step);
+                    vec![(1,cast_at(0,omoba_sim::Vec2::new(start.get().x+Fixed64::from_i32(reach),start.get().y)))]
+                });
+            assert!(mismatches.is_empty(),"step {step}: {mismatches:?}");
+            assert_eq!(cooling.get(),!refused,"step {step}: the authority alone decides");
+        }
+    }
+
     /// W10：魔力不足時使用有存量的道具。後端拒絕；副本不能自己扣掉一次存量。
     #[test]
     fn a_charged_item_refused_for_mana_spends_no_charge_on_the_replica() {

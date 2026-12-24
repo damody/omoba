@@ -11,7 +11,10 @@
 //! whether or not the order went ahead. What the hooks do to the caster (its cooldown, its mana) reaches
 //! its team through the committed cooldown and mana facts, as any other authority-only change.
 //! A team that does not see the caster or the holder learns nothing of the order.
-use specs::{Entity, World};
+//!
+//! A cast the authority refused for its target or range as its windup began travels the same way,
+//! with no holder and to the caster's team alone: the enemy learns nothing of an order that failed.
+use specs::{Entity, World, WorldExt};
 
 const MAGIC: &[u8; 4] = b"ORF1";
 /// The longest ability id an order names (an ability or `item:<id>`).
@@ -47,19 +50,24 @@ pub struct OrderFilterInjections {
 }
 
 /// The orders the authority's filters heard this step, published once the dispatch settles:
-/// (caster, holder, ability, refused).
-pub(crate) fn publish(world: &World, heard: &[(Entity, Entity, String, bool)]) {
+/// (caster, holder, ability, refused). No holder: the authority's own refusal, for the caster's team.
+pub(crate) fn publish(world: &World, heard: &[(Entity, Option<Entity>, String, bool)]) {
     use crate::runtime::{FactAudience, FactKind, FactOrderingKey, FactPhase, ObservableFact, OrderedFact};
     if heard.is_empty() || world.try_fetch::<crate::runtime::MobaMatch>().is_none() { return; }
     let Some(facts) = world.try_fetch::<crate::runtime::ObservableFactBuffer>() else { return };
     let tick = world.try_fetch::<super::comp::Tick>().map_or(0, |tick| tick.0);
+    let factions = world.read_storage::<crate::runtime::Faction>();
     for (ordinal, (caster, holder, ability, refused)) in heard.iter().enumerate() {
+        let audience = match holder {
+            Some(_) => FactAudience::AllPlayers,
+            None => match factions.get(*caster) { Some(faction) => FactAudience::Team(faction.team_id as u32), None => continue },
+        };
         let caster = crate::runtime::canonical_entity_id(*caster);
         facts.emit(OrderedFact {
             key: FactOrderingKey { tick, phase: FactPhase::PostStep, canonical_source_order: caster,
                 local_ordinal: u32::try_from(ordinal).unwrap_or(u32::MAX), fact_kind: FactKind::OrderFiltered },
-            audience: FactAudience::AllPlayers,
-            fact: ObservableFact::OrderFiltered { caster, holder: crate::runtime::canonical_entity_id(*holder), ability: ability.clone(), refused: *refused },
+            audience,
+            fact: ObservableFact::OrderFiltered { caster, holder: holder.map_or(0, crate::runtime::canonical_entity_id), ability: ability.clone(), refused: *refused },
         }).expect("valid order filter fact");
     }
 }
