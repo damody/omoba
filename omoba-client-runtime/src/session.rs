@@ -10,6 +10,12 @@ use crate::{config::ClientRuntimeConfig, ClientRuntimeError};
 /// How long a player with an admission ticket keeps trying to enter the match.
 const TICKET_ADMISSION_WINDOW: std::time::Duration = std::time::Duration::from_secs(60);
 
+/// The server said that the two sides run different versions. Trying again here does not help; the
+/// lobby reads this from the error, tells the player, and decides whether to try once more.
+fn other_version(error: &ClientRuntimeError) -> bool {
+    error.to_string().contains("_MISMATCH")
+}
+
 pub struct SelectiveSession {
     pub client: KcpClient,
     pub inbound: mpsc::Receiver<LockstepInbound>,
@@ -23,7 +29,7 @@ impl SelectiveSession {
             return Self::connect_resuming(config, scripts, Vec::new()).await;
         }
         // Matchmade: the ticket also lets a player back in after their game crashed. The server
-        // refuses it (without an answer) until it has given up on the dead session, 30 s at most.
+        // refuses it (without an answer) while the old connection still speaks.
         let started = std::time::Instant::now();
         loop {
             let attempt = Self::connect_resuming(config, scripts, config.join_ticket.0.clone());
@@ -32,7 +38,7 @@ impl SelectiveSession {
                 Ok(Err(error)) => error,
                 Err(_) => ClientRuntimeError::Session("the server did not admit this player".into()),
             };
-            if started.elapsed() >= TICKET_ADMISSION_WINDOW {
+            if started.elapsed() >= TICKET_ADMISSION_WINDOW || other_version(&error) {
                 return Err(error);
             }
             log::warn!("client-runtime not admitted yet, trying again: {error}");
@@ -72,5 +78,17 @@ impl SelectiveSession {
             inbound,
             start,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_version_refusal_ends_the_admission_early() {
+        let refused = |why: &str| ClientRuntimeError::Session(why.into());
+        assert!(other_version(&refused("server refused the join: SCRIPT_VERSION_MISMATCH:client=9,server=8")));
+        assert!(!other_version(&refused("lockstep stream closed before TeamGameStart")));
     }
 }
