@@ -111,6 +111,7 @@ do
   local queue = path.mkdir_p(path.join(base, '.queue'))
   path.write(path.join(queue, '000000000001-000000000-000000000.json'), json.encode({label = 'earlier', holder = record(301)}), true)
   alive[301] = true
+  check(slots.free(root, sdeps) == 0, 'no room while every place is taken')
   local polls, freed_early = 0, false
   local waiting = setmetatable({time = {monotonic_ms = sdeps.time.monotonic_ms, sleep_ms = function(ms)
     ticks = ticks + ms
@@ -131,7 +132,12 @@ do
   path.write(quiet, json.encode({label = 'quiet', holder = record(301), limit = 2}), true)
   many[1] = slots.acquire(root, {run = 'D:/runs/passes', wait_seconds = 0}, sdeps)
   check(path.is_file(quiet), 'the quiet one keeps its place')
+  many[1]:release()
+  check(slots.free(root, sdeps) == 1, 'the quiet one does not count')
+  path.write(quiet, json.encode({label = 'waiting', holder = record(301)}), true)
+  check(slots.free(root, sdeps) == 0, 'somebody waiting takes the free place')
   alive[301] = nil; os.remove(quiet)
+  many[1] = slots.acquire(root, {run = 'D:/runs/passes', wait_seconds = 0}, sdeps)
   -- A package run in place is found by its folder.
   many[1]:release()
   many[1] = slots.acquire(root, {run = 'D:/runs/pack', uses = {'D:\\packs\\Game\\Windows'}}, sdeps)

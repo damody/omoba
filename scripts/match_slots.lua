@@ -104,6 +104,18 @@ function M.list(root,deps)
   return live(d,M.base(root,d),false)
 end
 
+-- 現在再開一場不用排隊的空位數；不限場數時是很大的數。已經在排隊的人先算進去。
+function M.free(root,deps)
+  local d=machine_lock.deps(deps)
+  local base=M.base(root,d)
+  local limit=limit_of(d,'OMOBA_MATCH_LIMIT',M.LIMIT)
+  if not limit then return 1000 end
+  local count=#live(d,base,false)
+  local _,ahead=machine_lock.first_in_line(d,d.path.join(base,'.queue'),nil,function(other)
+    return math.type(other.limit)=='integer' and count>=other.limit end)
+  return math.max(0,limit-count-#ahead)
+end
+
 -- 由上一層啟動腳本登記過的場次；環境變數沒有或對不上就是 nil。
 function M.join(root,deps)
   local d=machine_lock.deps(deps)

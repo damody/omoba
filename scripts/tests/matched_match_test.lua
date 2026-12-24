@@ -43,9 +43,9 @@ local function play(behave,setup)
   serial=serial+1
   local dir=path.join(root,'run'..serial)
   local request=path.join(root,'request'..serial..'.json')
-  path.write(request,json.encode(match(1,1)))
+  if not behave.standby then path.write(request,json.encode(match(1,1))) end
   local now,alive,stopped=0,{},{}
-  local time={monotonic_ms=function() return now end}
+  local time={monotonic_ms=function() return now end,wait_file=function(file) return behave.standby(file) end}
   local context={dir=dir,room=path.join(dir,'selection'),match=path.join(dir,'match'),alive=alive,stopped=stopped}
   time.sleep_ms=function(ms) now=now+ms;if behave.tick then behave.tick(context,now) end end
   local process={inspect=function() return {path='agent'} end,owned_alive=function(r) return alive[r.pid]==true end,
@@ -67,8 +67,8 @@ local function play(behave,setup)
     assert(options.server_only and options.port==42000)
     path.mkdir_p(context.match)
     return {server_address='127.0.0.1:42000',content_hash='c',server={env={}}} end)
-  local ok,why=pcall(mm.run,mm.options{'--match',request,'--output',dir,'--parent','5'},{process=process,time=time,
-    slots={enter=function() if behave.full then error('同時場數已達上限',0) end return slot end},
+  local ok,why=pcall(mm.run,mm.options{'--match',request,'--output',dir,'--parent','5',table.unpack(behave.standby and {'--standby',dir..'.free'} or {})},{process=process,time=time,
+    slots={free=function() return 3 end,enter=function() if behave.full then error('同時場數已達上限',0) end return slot end},
     artifacts={stage_binaries=function() return {files={['moba-config.exe']='x'}} end},
     launch=function(plan,_,_,clock) context.setup=json.read(plan.server.env.OMB_MATCH_HOST);return behave.server(context,clock) end})
   for _,s in ipairs(saved) do s[1][s[2]]=s[3] end
@@ -102,6 +102,14 @@ assert(events[3].outcome=='won' and events[3].team==0 and events[3].leavers[1]==
 -- 結果寫好後後端才壞掉，結果照樣算。
 events=play{host=open,tick=finalize,server=function(c,clock) serve(c,clock);path.write(path.join(c.match,'result.json'),json.encode(result{outcome='draw'}));error('當掉') end}
 assert(events[3].outcome=='draw')
+-- 先待命，內容出現才開始；待命時寫出空位數。
+local waited=0
+events=play{host=open,tick=finalize,standby=function(request)
+  waited=waited+1
+  if waited==3 then path.write(request,json.encode(match(1,1))) end
+  return waited==3 end,
+  server=function(c,clock) assert(path.read(c.dir..'.free')=='3\n');serve(c,clock);path.write(path.join(c.match,'result.json'),json.encode(result{outcome='draw'})) end}
+assert(waited==3 and #events==3 and events[3].outcome=='draw')
 -- 沒有結果：作廢，不怪任何人。
 events=play{host=open,tick=finalize,server=function(c,clock) serve(c,clock) end}
 assert(#events==3 and events[3].outcome=='no_contest' and #events[3].leavers==0)

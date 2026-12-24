@@ -1,7 +1,7 @@
 -- 配對系統的一場對局：開選角房間 → 用選角結果開後端 → 等結果。由對局代理（omoba-match-agent）每場開一支。
 --
 --   tools\lua\lua.exe scripts\matched_match.lua --match FILE.json --output 新資料夾 [--recipe 配方] [--bind 對外IP]
---       [--selection-seconds 90] [--profile release|debug] [--parent PID]
+--       [--selection-seconds 90] [--profile release|debug] [--parent PID] [--standby FILE]
 --
 -- FILE.json：{"schema_version":1,"match_id":"…","teams":[{"players":["代碼",…],"bots":[等級,…]},{…}],"tickets":{"代碼":"64 個十六進位字"}}
 --   隊伍 0、1 是遊戲的隊伍 1、2；每隊真人依序坐進配方裡那一隊的位子，其餘是機器人。機器人等級目前只記錄，遊戲只有一級。
@@ -12,16 +12,18 @@
 --   {"event":"finished","outcome":"won|draw|no_contest","team":0,"leavers":["代碼"],"reason":"…"}
 --   {"event":"rejected","reason":"…"}     選角房間還沒開成就失敗，可以換一台主機
 -- 最後一則一定是 finished 或 rejected；行程結束卻沒有這兩則，就是這支腳本自己壞了。finished 在結果一出來就寫，後端再過幾秒才關。
--- 建立 OUTPUT/cancel 就停掉這一場。--parent 給代理的行程編號，它不在了也會停。
+-- 建立 OUTPUT/cancel 就停掉這一場。每一步花多久印在標準輸出。
+-- --standby 給檔名時先待命：把每場都一樣的準備做完，等 --match 的檔案出現才開始，期間把目前的空位數寫進那個檔。
+-- --parent 給代理的行程編號，它不在了也會停。
 local source=debug.getinfo(1,'S').source:sub(2)
 package.path=assert(source:match('^(.*)[/\\]'))..'/?.lua;'..package.path
 local b=require('_bootstrap')
 local path,json=b.lib('path'),b.lib('json')
-local M={SELECTION_PORT=80,CANCELLED='配對系統取消了這一場'}
+local M={SELECTION_PORT=80,FREE_MS=3000,CANCELLED='配對系統取消了這一場'}
 
 function M.options(args)
   local options={recipe='scripts/lua_data/moba_role_match.lua',bind='127.0.0.1',selection_seconds=90,profile='release'}
-  local known={match=true,output=true,recipe=true,bind=true,selection_seconds=true,profile=true,parent=true}
+  local known={match=true,output=true,recipe=true,bind=true,selection_seconds=true,profile=true,parent=true,standby=true}
   local i=1
   while i<=#args do
     local key=args[i]:match('^%-%-([%l%-]+)$')
@@ -107,17 +109,40 @@ function M.run(options,deps)
     if host and process.owned_alive(host) then process.stop_owned(host) end
     host=nil
   end
+  local before=time.monotonic_ms()
+  local function step(name)
+    local at=time.monotonic_ms()
+    print(('%s %-6s %.1f 秒'):format(os.date('%H:%M:%S'),name,(at-before)/1000));io.stdout:flush()
+    before=at
+  end
   local ok,why=xpcall(function()
-    local match=json.read(path.absolute(options.match,b.root))
-    local seated,people=M.seat(launch.load_recipe({recipe=options.recipe,hero_selections={}}),match)
-    -- 場次滿了只等一下就說，讓配對系統找別台或稍後再試。上一層已經登記好一場（測試用）就直接用它的。
-    local slot <close> = slots.enter(b.root,{run=output,label='配對 '..match.match_id,wait_seconds=12})
     local config=require('moba_config_command')
     local settings={profile=options.profile,recipe=options.recipe}
+    local request=path.absolute(options.match,b.root)
+    local recipe=launch.load_recipe({recipe=options.recipe,hero_selections={}})
+    if options.standby then
+      -- 這裡做過的檢查與複製，開場時只要確認沒有變。
+      artifacts.stage_binaries(b.root,{{name='moba-config.exe',source=config.resolve(settings)}})
+      step('待命')
+      local file=path.absolute(options.standby,b.root)
+      repeat
+        check()
+        path.write(file,slots.free(b.root)..'\n',true)
+      until time.wait_file(request,M.FREE_MS)
+      before=time.monotonic_ms()
+    end
+    local match=json.read(request)
+    local seated,people=M.seat(recipe,match)
+    -- 場次滿了只等一下就說，讓配對系統找別台或稍後再試。上一層已經登記好一場（測試用）就直接用它的。
+    local slot <close> = slots.enter(b.root,{run=output,label='配對 '..match.match_id,wait_seconds=12})
+    -- 場次放掉之前會等自己的程序結束，所以選角主機要先停（後宣告的先關）。
+    local _host <close> = setmetatable({},{__close=function() pcall(stop_host) end})
+    step('場次')
     local candidate=path.join(output,'candidate.json')
     path.write(candidate,json.encode(seated))
     local locked=json.decode(config.run(settings,{'--lock-plan',candidate},process).stdout)
     assert(locked.scope=='host-prepared-selection','對局計畫檢查沒有過')
+    step('計畫')
     local exe=artifacts.stage_binaries(b.root,{{name='moba-config.exe',source=config.resolve(settings)}}).files['moba-config.exe']
 
     local room=path.join(output,'selection')
@@ -126,6 +151,7 @@ function M.run(options,deps)
       env={OMB_LUA_CONTENT='0',OMB_LUA_HOT_RELOAD='0',OMB_SELECTION_SECONDS=tostring(options.selection_seconds)},
       stdout=path.join(output,'selection.stdout.log'),stderr=path.join(output,'selection.stderr.log')})
     host=record;slot:attach(record,'selection-host')
+    step('主機')
     -- 等檔案出現；主機先結束就回傳 nil。
     local function wait_for(names,seconds)
       local deadline=time.monotonic_ms()+seconds*1000
@@ -145,6 +171,7 @@ function M.run(options,deps)
     local invitations={}
     for id,person in pairs(people) do invitations[person.id]=path.read(path.join(room,'player-'..id..'.json')) end
     say({event='selection',endpoint=address,players=invitations})
+    step('房間')
 
     -- 主機自己會在時限內定案，或列出誰沒鎖定；多給的時間只防它卡住。
     local name,final=wait_for({'finalized-plan.json','expired.json'},options.selection_seconds+30)
@@ -155,6 +182,7 @@ function M.run(options,deps)
       say({event='finished',outcome='no_contest',leavers=late,reason='選角時間到，有人沒有鎖定'})
       return
     end
+    step('選角')
     launch.assert_final_roster(locked.plan,final.plan)
     local chosen=path.join(output,'chosen-plan.json')
     path.write(chosen,json.encode(launch.omit_empty_summoner_loadouts(final.plan)))
@@ -164,6 +192,7 @@ function M.run(options,deps)
       '--port',tostring(slot.port),'--output',path.join(output,'match')})
     server.cpu_share=slot.share
     local plan=launch.prepare(server,process)
+    step('準備')
     check()
     local result=path.join(output,'match','result.json')
     local tickets,entries={},{}
@@ -184,6 +213,7 @@ function M.run(options,deps)
       if not announced and path.is_file(log) and path.read(log):find(launch.SERVER_READY_LINE,1,true) then
         announced=true;stop_host()
         say({event='match',endpoint=plan.server_address,players=entries})
+        step('後端')
       end
       return time.sleep_ms(ms)
     end},{__index=time})
@@ -194,7 +224,6 @@ function M.run(options,deps)
     assert(launched,failure)
     error('後端結束了，但沒有結果，見 match/server.stdout.log',0)
   end,function(message) return type(message)=='string' and message:find(M.CANCELLED,1,true) and M.CANCELLED or debug.traceback(message) end)
-  pcall(stop_host)
   if not ok then
     path.append(path.join(output,'errors.md'),'\n# 這一場沒有打完\n\n'..tostring(why)..'\n')
     if not closed then

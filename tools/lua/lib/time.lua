@@ -18,6 +18,11 @@ function M.sleep_ms(ms)
   require("tools.lua.lib.host").call("sleep", { milliseconds = math.floor(ms) })
 end
 
+-- Whether FILE is there within MS (at most a minute); one helper process however long it takes.
+function M.wait_file(file, ms)
+  return require("tools.lua.lib.host").call("wait_file", { path = file, timeout_ms = math.floor(ms) }).found
+end
+
 function M.poll(timeout_ms, interval_ms, predicate)
   local deadline = M.monotonic_ms() + timeout_ms
   repeat

@@ -1138,6 +1138,40 @@ second"""
         assert!(tcp_listener(&json!({"port":65536})).is_err());
     }
 }
+/// Returns as soon as the file is there, or after `timeout_ms`.
+fn wait_file(params: &Value) -> Result<Value, String> {
+    let file = Path::new(required_str(params, "path")?);
+    let timeout = params.get("timeout_ms").and_then(Value::as_u64).filter(|ms| *ms <= 60_000).ok_or("timeout_ms must be 0..60000")?;
+    let started = std::time::Instant::now();
+    loop {
+        if file.is_file() {
+            return Ok(json!({"found": true}));
+        }
+        if started.elapsed().as_millis() as u64 >= timeout {
+            return Ok(json!({"found": false}));
+        }
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+}
+
+#[cfg(test)]
+mod wait_file_tests {
+    use super::*;
+
+    #[test]
+    fn a_file_is_seen_when_it_appears_and_waiting_ends() {
+        let file = std::env::temp_dir().join(format!("lua-host-wait-{}", std::process::id()));
+        let ask = |ms: u64| wait_file(&json!({"path": file.to_str().unwrap(), "timeout_ms": ms})).unwrap()["found"] == true;
+        assert!(!ask(0) && !ask(50));
+        std::thread::scope(|scope| {
+            scope.spawn(|| { std::thread::sleep(std::time::Duration::from_millis(100)); std::fs::write(&file, "x").unwrap(); });
+            assert!(ask(10_000));
+        });
+        std::fs::remove_file(&file).unwrap();
+        assert!(wait_file(&json!({"path": "x", "timeout_ms": 60_001})).is_err());
+    }
+}
+
 fn sha256(params: &Value) -> Result<Value, String> {
     let file = required_str(params, "path")?;
     let mut input = fs::File::open(file).map_err(|e| e.to_string())?;
@@ -1416,6 +1450,7 @@ fn dispatch(request: &Request) -> Result<Value, String> {
         "udp_send" => udp(&request.params),
         "sha256" => sha256(&request.params),
         "sha256_many" => hash_many::run(&request.params),
+        "wait_file" => wait_file(&request.params),
         "copy_hashed" => copy_hashed::run(&request.params),
         "junction_create" => junction::create(&request.params),
         "junction_inspect" => junction::inspect(&request.params),
