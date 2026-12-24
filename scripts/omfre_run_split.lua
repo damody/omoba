@@ -32,4 +32,14 @@ if (options.no_build or options.prebuilt) and not client.is_packaged(exe) then
   assert(path.is_file(exe),'找不到 om-client 執行檔：'..exe)
   require('run_artifacts').verify_current_build('om-client',exe)
 end
-print('執行結果在 '..split.run(options))
+-- split.run 失敗時也要說清楚用戶端是怎麼結束的，所以先定好輸出資料夾。
+options.output=options.output or path.join('target','split-runs',os.time()..'-omfre')
+local ok,result=pcall(split.run,options)
+local root=path.absolute(options.output,b.root)
+if path.is_directory(root) then
+  local lines=require('omfre_exit_codes').report(root)
+  for _,line in ipairs(lines) do print('用戶端結束：'..line) end
+  if #lines==0 then print('用戶端結束：兩邊都還在跑時由腳本一起收掉，沒有結束代碼') end
+end
+if not ok then error(result,0) end
+print('執行結果在 '..result)

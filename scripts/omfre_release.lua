@@ -119,6 +119,13 @@ function M.run(options)
   assert(os.rename(built.scripts_dir,path.join(folder,'scripts')))
   copy(exe,path.join(folder,CLIENT));copy(runtime,path.join(folder,RUNTIME));copy(assets,path.join(folder,PACKAGE))
 
+  -- 當機紀錄只有「模組+位移」，要靠同一次建置的符號檔才查得到函式；放在包外面，不給玩家。
+  local symbols=path.mkdir_p(path.join(root,'symbols'))
+  for _,file in ipairs{exe,runtime} do
+    local pdb=path.join(path.parent(file),(file:match('([^/\\]+)%.exe$'):gsub('%-','_'))..'.pdb')
+    if path.is_file(pdb) then copy(pdb,path.join(symbols,pdb:match('[^/\\]+$'))) else print('[omfre-release] 沒有符號檔：'..pdb) end
+  end
+
   -- 三邊的內容不同就連不上，寧可現在失敗。
   local content=assert(artifacts.content_hash(path.join(folder,CLIENT)),'om-client 沒有內容雜湊標記')
   local roles={{role='client runtime',file=path.join(folder,RUNTIME)}}

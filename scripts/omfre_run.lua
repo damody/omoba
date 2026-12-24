@@ -72,7 +72,12 @@ local ok,err=xpcall(function()
   assert(plan.human_count>0,'至少要有一位玩家')
   local lock <close> = require('machine_lock').acquire(b.root,'live_match',{run=plan.output,
     label='omfre_run '..plan.mode,wait_seconds=options.wait_live_lock or 0})
-  launch.launch(plan,nil,process,time,lock)
+  -- 用戶端怎麼結束的寫進 client-exits.json；自己結束而且代碼不是 0 就算失敗。
+  local watched,finish=require('omfre_exit_codes').watch(process,time,plan.output)
+  local launched,launch_error=xpcall(launch.launch,debug.traceback,plan,nil,watched,time,lock)
+  local problem=finish()
+  if problem then error(problem..(launched and '' or '\n'..tostring(launch_error)),0) end
+  assert(launched,launch_error)
 end,debug.traceback)
 if not ok then
   path.append(path.join(output,'errors.md'),'\n# omfre 啟動失敗\n\n'..tostring(err)..'\n')
