@@ -120,6 +120,12 @@ local ok,why=xpcall(function()
   check('情境跑完或說明缺什麼',failed and scene.error.code=='not_built' or not failed and scene.casts[1].hits==1,json.encode(scene))
   print('  scenario_run     '..(failed and '還沒建好，照預期說明：'..scene.error.message or '命中 1 次'))
 
+  -- 別人的對局可能正開著：只用不存在的英雄與執行目錄，確定什麼都不會換到。
+  check('對局清單',type(call('reload_status').matches)=='table')
+  refused('hero_reload',{hero='nobody',no_build=true},'not_found')
+  refused('item_reload',{run=p.join(sandbox,'no-run'),no_build=true},'no_match')
+  called.hero_reload,called.item_reload=true,true
+
   for _,tool in ipairs(tools) do check('有呼叫 '..tool.name,called[tool.name]) end
   check('共用檔案沒有被動到',hash.sha256(shared_effect)==before[1] and p.is_file(shared_tuning)==before[2])
   print(('冒煙測試通過：%d 個工具都呼叫過，%d 項檢查'):format(#tools,passed))

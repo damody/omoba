@@ -224,6 +224,7 @@ function M.run(options,deps)
       end
       return result
     end
+    if path.is_file(path.join(run_dir,'lifecycle.json')) then fail('no_match','the match ended before the swap: '..run_dir) end
     (deps.sleep_ms or time.sleep_ms)(200)
   end
   fail('no_answer',('no answer from the authority within %ds; is it running with OMB_SCRIPT_HOT_DIR=%s?'):format(options.timeout,hot_dir),

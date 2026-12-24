@@ -127,6 +127,9 @@ assert(code_of(reload.run,auto,deps)=='several_matches')
 path.write(path.join(split_dir,'lifecycle.json'),'{}',true)
 assert(reload.only_match(deps):find('second',1,true),'a match that ended takes no more swaps')
 assert(code_of(reload.run,reload.options({'--hero','nobody'}),deps)=='not_found')
+-- Ended while the DLL was being built: said at once, not after the timeout.
+local late=reload.options({'--hero','inahime','--run',split_dir,'--no-build','--target-dir',target,'--timeout','5'})
+assert(code_of(reload.run,late,{log=deps.log,sleep_ms=function() error('waited') end})=='no_match')
 assert(code_of(reload.run,reload.options({'--hero','inahime','--target-dir',target}),{matches=deps.matches,log=deps.log,
   run=function() return {exit_code=101,stderr='broken'} end})=='build_failed')
 assert(not pcall(reload.options,{'--status','--items'}) and not pcall(reload.options,{'--items','--watch','--json'}))
