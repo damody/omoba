@@ -14143,6 +14143,34 @@ pub(crate) mod live_soak_replica_parity {
         assert!(mismatches.is_empty(),"{:#?}",mismatches.first());
     }
 
+    /// W10：魔力不足時使用有存量的道具。後端拒絕；副本不能自己扣掉一次存量。
+    #[test]
+    fn a_charged_item_refused_for_mana_spends_no_charge_on_the_replica() {
+        let charges=std::cell::Cell::new(None);
+        let mismatches=soak_match(SingleLaneConfig {wave_interval:Fixed64::from_i32(10000),mana_enabled:true,
+            heroes:["omatsu".into(),"training_luminary".into()],..three_lane_config()},200,1,
+            &|authority|{
+                let y=isolated_skill_origin_y();
+                for (hero,x) in hero_pair(authority).into_iter().zip([0,300]) {
+                    place_hero(authority,hero,x,y);set_hold(authority,hero);disarm_attack(authority,hero);
+                }
+                let [p1,_]=hero_pair(authority);
+                authority.write_storage::<Inventory>().get_mut(p1).unwrap().slots[0]=Some(ItemInstance {item_id:"earth_wall_book".into(),cooldown_remaining:0.});
+                authority.write_storage::<omoba_core::runtime::native::comp::ItemEffects>().get_mut(p1).unwrap().dirty=true;
+            },
+            &mut |authority,tick|{
+                let [p1,p2]=hero_pair(authority);
+                charges.set(authority.read_storage::<Hero>().get(p1).unwrap().ability_charges.get("item:earth_wall_book").map(|row|row.charges));
+                if tick!=90 {return vec![];}
+                authority.write_storage::<Hero>().get_mut(p1).unwrap().mana_pool=
+                    Some(omoba_core::runtime::ability_runtime::ManaPool::new(Fixed64::from_i32(5),Fixed64::from_i32(300)).unwrap());
+                let at=authority.read_storage::<Pos>().get(p2).unwrap().0;
+                vec![(1,item_use(0,Some(Vec2I {x:at.x.raw() as i32,y:at.y.raw() as i32}),None,Some(true)).1)]
+            });
+        assert!(mismatches.is_empty(),"{:#?}",mismatches.first());
+        assert_eq!(charges.get(),Some(2),"the authority refused the use");
+    }
+
     /// What a showcase stage does outside the normal rules reaches both team replicas: its casts
     /// (the cleared cooldowns among them), refills, patrols, a strike seat, the reset input.
     #[test]

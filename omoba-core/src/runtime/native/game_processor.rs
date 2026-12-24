@@ -2169,6 +2169,13 @@ fn queue_scripted_item_use(
 fn scripted_item_mana(world: &World, owner: Entity, item_id: &str) -> Option<Option<crate::runtime::ability_runtime::ManaPool>> {
     let cost = omoba_template_ids::MOBA_ITEM_CATALOG.iter().find(|item| item.id == item_id).map_or(Fixed64::ZERO, |item| item.mana_cost);
     let managed = world.try_fetch::<crate::runtime::MobaMatch>().is_some_and(|state| state.config.mana_enabled);
+    // A replica holds no MobaMatch; a hero with a mana pool plays a match that runs mana. It refuses
+    // what the authority refuses, and the authority's mana is what it then receives, so it pays nothing.
+    if cost > Fixed64::ZERO && !managed && world.try_fetch::<crate::runtime::filtered_specs::DisclosedAuthorityCombatTargets>().is_some() {
+        let heroes = world.read_storage::<Hero>();
+        let payable = heroes.get(owner).and_then(|hero| hero.mana_pool.as_ref()).is_none_or(|pool| pool.current() >= cost);
+        return payable.then_some(None);
+    }
     if cost <= Fixed64::ZERO || !managed { return Some(None); }
     let mut pool = world.read_storage::<Hero>().get(owner)?.mana_pool.clone()?;
     pool.spend(cost).ok()?;
