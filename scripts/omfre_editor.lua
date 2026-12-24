@@ -5,6 +5,7 @@
 --   tools\lua\lua.exe scripts\omfre_editor.lua list                 執行中的服務
 --   tools\lua\lua.exe scripts\omfre_editor.lua call TOOL [JSON]     呼叫一個工具，印出結果；工具回報錯誤時結束碼 1
 --   tools\lua\lua.exe scripts\omfre_editor.lua tools                工具清單
+--   tools\lua\lua.exe scripts\omfre_editor.lua stdio [--build]      用標準輸入輸出講 MCP；連到執行中的服務，沒有就啟動
 --   tools\lua\lua.exe scripts\omfre_editor.lua stop                 停掉服務
 --
 -- 預設唯讀；--allow-write 才能用會寫檔的工具。執行檔取自 CARGO_TARGET_DIR（預設 omfre/target）的 release，
@@ -138,6 +139,12 @@ if arg and arg[0] and arg[0]:match('omfre_editor%.lua$') then
       end
       local entry=running or M.start(M.executable(build),rest,work)
       print(json.encode({url=entry.url,pid=entry.pid,instance=entry.file,allow_write=entry.allow_write,already_running=running~=nil}))
+    elseif mode=='stdio' then
+      -- 子程序直接用這個程序的輸入輸出；外層那對引號是 cmd 要的。
+      local command='"'..M.executable(build)..'" --stdio --work "'..(work or M.WORK)..'"'
+      for _,a in ipairs(rest) do command=command..' "'..a..'"' end
+      local fine,_,exit=os.execute('"'..command..'"')
+      return fine and 0 or exit
     elseif mode=='list' then
       for _,e in ipairs(M.list(work)) do print(json.encode({url=e.url,pid=e.pid,instance=e.file,allow_write=e.allow_write})) end
     elseif mode=='stop' then
@@ -150,7 +157,7 @@ if arg and arg[0] and arg[0]:match('omfre_editor%.lua$') then
       local body,failed=M.call(M.find(work),assert(rest[1],'要給工具名'),rest[2] and json.decode(rest[2]),work,900)
       print(json.encode(body))
       return failed and 1 or 0
-    else io.stderr:write('用法見檔頭：start | list | call | tools | stop\n');return 2 end
+    else io.stderr:write('用法見檔頭：start | list | call | tools | stdio | stop\n');return 2 end
     return 0
   end,debug.traceback)
   if not ok then io.stderr:write(tostring(code)..'\n');code=2 end

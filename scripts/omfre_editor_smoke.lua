@@ -52,7 +52,7 @@ end
 
 local ok,why=xpcall(function()
   local exe=editor.executable(build)
-  entry=editor.start(exe,{'--allow-write','--dfx',p.join(sandbox,'DFX'),'--tuning',p.join(sandbox,'tuning')},sandbox)
+  entry=editor.start(exe,{'--allow-write','--dfx',p.join(sandbox,'DFX'),'--tuning',p.join(sandbox,'tuning'),'--look',p.join(sandbox,'look','main.json')},sandbox)
   print('服務在 '..entry.url)
   check('只綁本機',entry.url:match('^http://127%.0%.0%.1:%d+/mcp$'))
   local hello=editor.request(entry,'initialize',{protocolVersion='2025-06-18',capabilities=json.object({}),clientInfo={name='smoke',version='1'}},sandbox).result
@@ -78,6 +78,10 @@ local ok,why=xpcall(function()
   local compare=call('shot_compare',{system=SYSTEM,size=96,set={{path=SIZE,value=900}}})
   check('改大看得出來',compare.difference.beyond_noise==true and compare.difference.ratio>1)
 
+  local exposure={{path='post.exposure',value=3}}
+  check('打光的值',#call('look_get').params>20)
+  local look=call('look_preview',{set=exposure})
+  check('打光存了',call('look_save',{set=exposure,base=look.base}).written==true and p.is_file(p.join(sandbox,'look','main.json')))
   local session=call('session_open',{name='冒煙'}).session
   check('試調',#call('param_set',{session=session,system=SYSTEM,set={{path=SIZE,value=900},{path=LIFE,value=2}},reason='變大'}).changes==2)
   check('試調看得到',editor.call(entry,'param_get',{system=SYSTEM,paths={SIZE},session=session},sandbox).params[1].value==900)
@@ -86,6 +90,8 @@ local ok,why=xpcall(function()
   check('紀錄',#call('session_list',{session=session}).history==1)
   check('試調不寫檔',p.read(effect,true)==original and not p.is_file(tuning))
   call('session_close',{session=session})
+  local heard=call('events').events
+  check('事件',#heard>=4 and heard[#heard].tool=='session_close')
   local unit=call('unit_shot',{unit='date_masamune',slots={'idle','attack'},seconds={0.3},size=200})
   check('單位的圖',p.is_file(unit.file) and #unit.columns==2 and unit.width==400)
   check('量得到每個動作',#call('unit_check',{unit='date_masamune'}).slots>20)
