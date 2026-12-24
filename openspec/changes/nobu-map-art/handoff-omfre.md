@@ -18,6 +18,7 @@
 | C++ 呈現邏輯 | `OmRuntime` 的 `OmWorldPresentationActor` | 打光（關灰霧、雲、間接光、反射）、戰爭迷霧 |
 | 材質 | `DShader/Omoba/NobuTerrainV1/` | 地表、水面、戰爭迷霧 |
 | 材質 | `DShader/Omoba/Structures/TripoStaticShared/` | `M_TripoTree`（樹）、`M_MapScenery`（擺設）與各自的調色檔 `MI_canopy_*`、`MI_map_*` |
+| 建築外觀 | `OmWorldBridgeActor` 的 `OmDressStructure`、材質 `M_TeamStructure` 與 `MI_team_*` | 防禦塔、兵營換新模型；洋紅處換成隊伍色；開關 `om.StructureArt` |
 | 模型與貼圖 | `SourceArt/Structures/TripoStaticV1/` | 松、杉、楓、17 種小物、軍旗改成雙面 |
 
 `OmTerrainField`（地形高度）在這段期間沒有改。
