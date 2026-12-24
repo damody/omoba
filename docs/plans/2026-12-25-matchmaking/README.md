@@ -155,7 +155,8 @@ omoba-match-agent.exe --erps http://127.0.0.1:50051
 ```
 - 建置：`cargo build --release --manifest-path omoba-match-agent/Cargo.toml`。每場由 `scripts/matched_match.lua` 負責，紀錄在 `target/matched/`，保留最近 20 場。
 - 沒有大廳時的測試玩家：同一個專案的 `--example player -- <erps 位址> <密碼> <輸出資料夾>`，會把兩張憑證寫成檔案。
-- 選角憑證是選角邀請的原文；進場憑證是 `scope` 為 `match-entry` 的 JSON，`ticket` 用環境變數 `OMB_JOIN_TICKET` 交給 client runtime。同一張在整場都有效，遊戲當掉重開就靠它回去。
+- 選角憑證是選角邀請的原文；進場憑證是 `scope` 為 `match-entry` 的 JSON，`ticket` 用環境變數 `OMB_JOIN_TICKET` 交給 client runtime。同一張在整場都有效，遊戲當掉重開就靠它回去。舊連線靜默滿 3 秒就由新連線接手（實測重開後約 3 秒回場）；還在說話就拒絕，兩個遊戲不會互踢。
+- 代理隨時備好一支待命流程，並回報這台還能再開幾場；沒有空位時 erps 不湊人，玩家只會繼續排隊。每一步的時間印在該場的 `stdout.log`。
 - 場次滿了、房間開不成：回絕，erps 讓玩家重新排。有人沒鎖定英雄：作廢並附上名單。後端異常、沒有結果檔：作廢，不扣任何人。
 - 開局 60 秒內沒到齊：作廢，名單是沒到的人，對局一格都不推進。在場的人收到終止原因 `players-missing`。已實測：缺席者信用分 100 → 90，評分不動。
 - 結果一出來就回報，後端再過 5 秒關閉。
