@@ -26,6 +26,8 @@
     "unreal_work": "world-bridge presentation Tick body",
     "limits": "server, client and ipc: fixed development regression ceilings with jitter headroom from the 60 Hz baseline, listed for reference only. unreal: decided by the user on 2026-12-24, see frame_rules_note"
   },
+  "pass_rule_note": "Decided by the user on 2026-12-24 (later the same day): performance optimization is postponed to the end of the project, a match passes when every player averages at least 118 fps. Everything else is recorded only. frame_rules and the unreal mean limits apply with omfre_accept_perf.lua --strict",
+  "pass_rule": {"metric":"game_frame_interval","statistic":"mean","min_fps":118},
   "frame_rules_note": "Decided by the user on 2026-12-24, for every player: interval mean <= 9.25 ms, p99 <= 12.5 ms, no frame over 16.67 ms (two frames at 120 fps); work mean <= 1 ms, p99 <= 7.5 ms. They replace the earlier max limits on both metrics. Whole match, only the loading screen is left out. p99 and slowest are integer ns; p99 is read from 0.25 ms buckets, upper edge",
   "frame_rules": [
     {"metric":"game_frame_interval","statistic":"p99","limit":12500000},

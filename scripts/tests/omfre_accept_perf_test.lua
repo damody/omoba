@@ -25,17 +25,18 @@ local function result(frame_ok,ipc_ok,errors)
     return 1,{thresholds=list,errors=errors or {},missing={}}
   end
 end
-assert(not perf.check(run,result(true,true)),'沒有玩家 log 不能算通過')
+local function strict(report) return perf.check(run,report,'120',true) end
+assert(not strict(result(true,true)),'沒有玩家 log 不能算通過')
 for player=1,2 do path.write(path.join(run,'p'..player,'ue-p'..player..'.log'),log(),true) end
-local passed,rows,errors=perf.check(run,result(true,false,{'baseline comparison failed for presentation_ipc wire_bytes'}))
+local passed,rows,errors=strict(result(true,false,{'baseline comparison failed for presentation_ipc wire_bytes'}))
 assert(passed and #rows==12 and #errors==0,'別種負載的封包大小只供參考')
-assert(not perf.check(run,result(false,true)),'前端超過上限要判不通過')
-assert(not perf.check(run,result(true,true,{'server: 讀不出來'})),'資料壞掉要判不通過')
-assert(not perf.check(run,function() return 1 end),'沒有報告要判不通過')
+assert(not strict(result(false,true)),'前端超過上限要判不通過')
+assert(not strict(result(true,true,{'server: 讀不出來'})),'資料壞掉要判不通過')
+assert(not strict(function() return 1 end),'沒有報告要判不通過')
 
--- 使用者 2026-12-24 定案：99% 的間隔 12.5、前端工作 7.5 毫秒，超過兩格時間一格都不行；只要一位玩家不過就不過。
+-- --strict：99% 的間隔 12.5、前端工作 7.5 毫秒，超過兩格時間一格都不行；只要一位玩家不過就不過。
 local second=path.join(run,'p2','ue-p2.log')
-local function with(text,fps) path.write(second,text,true);return (perf.check(run,result(true,true),fps)) end
+local function with(text,fps) path.write(second,text,true);return (perf.check(run,result(true,true),fps,not fps)) end
 assert(with(log('33:197,49:3')),'99% 剛好 12.5 可以')
 assert(not with(log('33:197,50:3')),'99% 超過 12.5')
 assert(with(log(nil,'3:198,40:2')) and not with(log(nil,'3:197,40:3')),'前端工作只看 99%，不看最長')
@@ -43,6 +44,26 @@ assert(not with(log()..window('05.26.17',16666668)),'超過兩格時間，一格
 assert(with(log()..window('05.26.17',16666667)))
 assert(not with(hist(200,8300000,'33:200')),'缺一項分布不能算通過')
 assert(with('x','60'),'舊基準不看分布')
+path.write(second,log(),true)
+
+-- 預設只看平均每秒 118 格；其他項目照列，不影響結果。
+local function average(first,other,errors)
+  local actual,calls={first,other},0
+  return perf.check(run,function()
+    calls=calls+1
+    return 1,{thresholds={{component='unreal',metric='game_frame_interval',statistic='mean',actual=actual[calls],limit=9250000,pass=actual[calls]<=9250000},
+      {component='unreal',metric='presentation_work',statistic='mean',actual=9000000,limit=1000000,pass=false}},errors=errors or {},missing={}}
+  end)
+end
+assert(perf.pass_rule('120').limit==8474576 and perf.pass_rule('60')==nil)
+path.write(second,log('33:100,70:100','40:200')..window('05.26.17',30000000),true)
+local ok,listed=average(8333333,8474576)
+assert(ok and #listed==10,'卡格與前端工作時間只記錄')
+assert(listed[1].required and listed[1].limit==8474576 and not listed[2].required and not listed[#listed].required)
+assert(not average(8333333,8474577),'只要一位玩家平均不到 118 就不過')
+assert(not average(8333333,8333333,{'unreal: 讀不出來'}),'資料壞掉照樣不過')
+path.write(second,'x',true)
+assert(average(8333333,8333333),'沒有分布資料不影響平均')
 path.write(second,log(),true)
 
 -- 預設用 120 fps 的門檻，--fps 60 用凍結的舊基準。平均是舊的一半；前端的最長改由 frame_rules 判定；其餘相同。
@@ -68,6 +89,7 @@ local stats=perf.frame_stats(text,'game_frame_interval',16666667)
 assert(stats.samples==200 and stats.max==30000000 and stats.p99==16750000)
 assert(stats.over==2 and stats.over_at_most==3,'16.5 到 16.75 毫秒那一桶分不出來')
 assert(#stats.windows==1 and stats.windows[1].time=='05.26.17')
+assert(perf.frame_stats('x OM_PERF {"metric":"a","max":1,"sum":500000000}\n'..hist(1,1,'0:1','a'),'a',2).seconds==0.5)
 assert(#perf.frame_rules('120')==3 and #perf.frame_rules('60')==0)
 assert(perf.frame_stats('x','game_frame_interval',1)==nil)
 
