@@ -94,9 +94,21 @@ function M.next_generation(hot_dir,package_name)
   return generation+1
 end
 
-local function target_dir(options)
+function M.target_dir(options)
   if options.target_dir then return path.absolute(options.target_dir,b.root) end
   return require('run_artifacts').rust_target(b.root,'scripts')
+end
+
+-- Builds MODULE's DLL (dev-hot) into TARGET; returns the milliseconds. hero_scenario.lua uses it too.
+function M.build(module,target,run_process,log)
+  local started=time.monotonic_ms()
+  local args={'build','--manifest-path',path.join(b.root,'scripts','Cargo.toml'),'-p',module.module,
+    '--profile',M.PROFILE,'--features',module.module..'/compiled-content-only'}
+  local result=run_process('cargo',args,{cwd=b.root,check=false,env={CARGO_TARGET_DIR=target}})
+  assert(result.exit_code==0,'cargo build of '..module.module..' failed\n'..(result.stderr or ''))
+  local took=time.monotonic_ms()-started
+  log(('[hero-hot-reload] built %s (%s) in %.1fs'):format(module.module,M.PROFILE,took/1000))
+  return took
 end
 
 function M.run(options,deps)
@@ -109,16 +121,8 @@ function M.run(options,deps)
     'not a run directory with staged script DLLs: '..run_dir)
   local began=time.monotonic_ms()
   local timings={}
-  local target=target_dir(options)
-  if options.build then
-    local started=time.monotonic_ms()
-    local args={'build','--manifest-path',path.join(b.root,'scripts','Cargo.toml'),'-p',module.module,
-      '--profile',M.PROFILE,'--features',module.module..'/compiled-content-only'}
-    local result=run_process('cargo',args,{cwd=b.root,check=false,env={CARGO_TARGET_DIR=target}})
-    assert(result.exit_code==0,'cargo build of '..module.module..' failed\n'..(result.stderr or ''))
-    timings.build=time.monotonic_ms()-started
-    log(('[hero-hot-reload] built %s (%s) in %.1fs'):format(module.module,M.PROFILE,timings.build/1000))
-  end
+  local target=M.target_dir(options)
+  if options.build then timings.build=M.build(module,target,run_process,log) end
   local built=path.join(target,M.PROFILE,module.file)
   assert(path.is_file(built),'missing build output: '..built)
   local copying=time.monotonic_ms()
