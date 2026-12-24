@@ -71,6 +71,13 @@ local ok,why=xpcall(function()
   check('沒有調校過',size.tuned==false and size.value==size.spec_value)
   check('沒有調校檔',call('tuning_list').count==0)
 
+  check('量得到粒子',call('measure',{system=SYSTEM}).last_seen_seconds>1)
+  local shot=call('shot',{system=SYSTEM,size=96})
+  check('圖在工作資料夾',p.is_file(shot.file) and shot.file:gsub('\\','/'):find('/shots/',1,true))
+  check('畫得出東西',#shot.cells==6 and shot.cells[3].coverage_percent>0)
+  local compare=call('shot_compare',{system=SYSTEM,size=96,set={{path=SIZE,value=900}}})
+  check('改大看得出來',compare.difference.beyond_noise==true and compare.difference.ratio>1)
+
   local set={{path=LIFE,value=1.5},{path=SIZE,value=300},{path=COUNT,value=4}}
   local preview=call('tuning_preview',{system=SYSTEM,set=set})
   check('預覽三項',#preview.changes==3 and preview.written==false)
