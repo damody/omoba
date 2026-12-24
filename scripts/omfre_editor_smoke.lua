@@ -82,6 +82,8 @@ local ok,why=xpcall(function()
   check('列得出材質',#editor.call(entry,'param_list',{system=SYSTEM,groups={'material'}},sandbox).params>0)
   local exposure={{path='post.exposure',value=3}}
   check('打光的值',#call('look_get').params>20)
+  local lit=call('look_shot',{set=exposure,places={'250,-300'},size=240})
+  check('打光前後不同',p.is_file(lit.file) and lit.places[1].mean_difference>1 and not p.is_file(p.join(sandbox,'look','main.json')))
   local look=call('look_preview',{set=exposure})
   check('打光存了',call('look_save',{set=exposure,base=look.base}).written==true and p.is_file(p.join(sandbox,'look','main.json')))
   local session=call('session_open',{name='冒煙'}).session
