@@ -266,6 +266,17 @@ do
   lfs.touch(source, now - 50, now - 50)
   check(staged('release') == 'debug', 'a stale release gives way to the current debug build')
   lfs.touch(source, now - 500, now - 500)
+  -- What a power cut leaves: the right size and time, only zero bytes. Neither current nor stale, and never a
+  -- reason to run the other profile without a word.
+  for name, content in pairs({['items.d'] = ('\0'):rep(300), ['base_content.d'] = '', ['items.dll'] = ('\0'):rep(5000)}) do
+    local file = 'both/scripts/target/release/' .. name
+    local good, time = path.read(path.join(root, file), true), lfs.attributes(path.join(root, file), 'modification')
+    put(file, content, time)
+    rejects(function() staged('release') end, '建置產物損壞，請重建')
+    rejects(function() artifacts.verify_current_build('server', path.join(root, (file:gsub('%.d$', '.dll')))) end, 'damaged')
+    put(file, good, time)
+  end
+  check(staged('release') == 'release', 'whole again')
   os.remove(path.join(at, 'scripts/target/release/items.dll'))
   check(staged('release') == 'debug', 'an incomplete release set is not chosen')
 end

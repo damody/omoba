@@ -111,15 +111,34 @@ function M.dep_info_sources(text)
   for index,source_file in ipairs(sources) do sources[index]=source_file:gsub('^\\\\%?\\','') end
   return sources
 end
+-- A power cut leaves files of the right size and time holding only zero bytes (2026-12-24: 200 dep-infos of the
+-- shared release build). Such a dep-info lists no sources and read as "nothing is newer". cargo writes the
+-- dep-info again on any build, without compiling when the binary itself is good.
+function M.require_intact(binary,dep_info_text)
+  local what
+  local input=io.open(binary,'rb')
+  if input then
+    local head=input:read(64) or '';input:close()
+    if not head:find('[^%z]') then what=binary end
+  end
+  if not what and #M.dep_info_sources(dep_info_text:gsub('%z','')..'\n')==0 then what=binary:gsub('%.[^./\\]+$','')..'.d' end
+  if what then
+    error(('build output is damaged (建置產物損壞，請重建): %s\n%s\n'..
+      'Build it again: drop --no-build, or run cargo build with the same CARGO_TARGET_DIR; if that does not write it again, cargo clean -p its crate first.'):format(
+      binary,what),0)
+  end
+end
 function M.stale_sources(binary,deps)
   local d=deps_of(deps)
   local built=stat(d,binary)
   local dep_info=binary:gsub('%.[^./\\]+$','')..'.d'
   if not built or not d.path.is_file(dep_info) then return nil end
+  local text=d.path.read(dep_info,true)
+  M.require_intact(binary,text)
   local stale={}
   local as_of=math.tointeger(tonumber(d.getenv('OMOBA_SOURCES_AS_OF') or '')) or M.sources_as_of
   local dev_map=(d.getenv('OMB_DEV_MAP') or '')~=''
-  for _,source_file in ipairs(M.dep_info_sources(d.path.read(dep_info,true))) do
+  for _,source_file in ipairs(M.dep_info_sources(text)) do
     local a=stat(d,source_file)
     -- A listed directory (a tracked content root) changes time whenever any file in it is
     -- written; the files rustc actually read are listed one by one.
