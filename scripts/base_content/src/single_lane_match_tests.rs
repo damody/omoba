@@ -14122,6 +14122,27 @@ pub(crate) mod live_soak_replica_parity {
         assert!(mismatches.is_empty(),"{:#?}",mismatches);
     }
 
+    /// W10：5 級、有技能點時按大招升級（需要 6 級）。後端拒絕；副本不能留下被動。
+    #[test]
+    fn an_upgrade_refused_for_the_hero_level_leaves_no_passive_on_the_replica() {
+        let mismatches=soak_match(SingleLaneConfig {mana_enabled:false,heroes:["omatsu".into(),"training_luminary".into()],..three_lane_config()},400,1,
+            &|authority|{
+                let y=isolated_skill_origin_y();
+                for (hero,x) in hero_pair(authority).into_iter().zip([0,500]) {
+                    place_hero(authority,hero,x,y);set_hold(authority,hero);disarm_attack(authority,hero);
+                    {let mut p=authority.write_storage::<CProperty>();let p=p.get_mut(hero).unwrap();p.mhp=Fixed64::from_i32(9000);p.hp=p.mhp;}
+                    let mut heroes=authority.write_storage::<Hero>();let h=heroes.get_mut(hero).unwrap();h.level=5;h.skill_points=1;
+                    for (i,id) in h.abilities.clone().into_iter().enumerate() {h.ability_levels.insert(id,i32::from(i<3));}
+                }
+            },
+            &mut |authority,tick|{
+                let [_,p2]=hero_pair(authority);
+                let at=authority.read_storage::<Pos>().get(p2).unwrap().0;
+                match tick {60=>vec![(1,upgrade(3))],120=>vec![(1,cast_at(2,at))],200=>vec![(1,cast(1,Some(p2)))],_=>vec![]}
+            });
+        assert!(mismatches.is_empty(),"{:#?}",mismatches.first());
+    }
+
     /// What a showcase stage does outside the normal rules reaches both team replicas: its casts
     /// (the cleared cooldowns among them), refills, patrols, a strike seat, the reset input.
     #[test]

@@ -510,6 +510,9 @@ fn admit_ability_upgrade(
             "AbilityUpgrade: slot={} ability='{}' is learned automatically pid={}", slot, ability_id, owner_pid)));
     }
 
+    // A replica world holds no MobaMatch, so it must be told it plays a lane match: an upgrade the
+    // authority refuses for the hero's level would otherwise run on_learn on the replica alone.
+    let is_replica = world.try_fetch::<crate::runtime::filtered_specs::DisclosedAuthorityCombatTargets>().is_some();
     let new_level = {
         let mut heroes = world.write_storage::<Hero>();
         let hero = heroes.get_mut(hero_entity).ok_or_else(|| {
@@ -535,7 +538,7 @@ fn admit_ability_upgrade(
             )));
         }
         let next = current + 1;
-        if is_lane {
+        if is_lane || is_replica {
             let required = omoba_template_ids::ability_by_name(&ability_id)
                 .and_then(omoba_template_ids::active_ability_const)
                 .and_then(|definition| definition.levels.get(current as usize))
