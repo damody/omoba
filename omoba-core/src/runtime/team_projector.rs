@@ -195,6 +195,9 @@ pub struct TeamViewProjector {
     flight_cues: FlightCues,
     pending_rebase_chunks: VecDeque<Vec<u8>>,
     hash_entities: BTreeMap<u64, (u64, u32, BTreeMap<u32, Vec<u8>>)>,
+    /// Still disclosed this frame but deleted during the step (input grace, E175): no baseline
+    /// describes it, so its expected pose follows the movement facts the replica gets.
+    graced_deleted: BTreeSet<u64>,
     pending_component_repairs: VecDeque<ComponentRepair>,
     pending_entity_replaces: VecDeque<EntityReplace>,
     pending_rebase_notice: Option<TeamViewRebaseNotice>,
@@ -786,6 +789,7 @@ impl TeamViewProjector {
             flight_cues: FlightCues::new(),
             pending_rebase_chunks: VecDeque::new(),
             hash_entities: BTreeMap::new(),
+            graced_deleted: BTreeSet::new(),
             pending_component_repairs: VecDeque::new(),
             pending_entity_replaces: VecDeque::new(),
             pending_rebase_notice: None,
@@ -875,11 +879,13 @@ impl TeamViewProjector {
         baselines: &BTreeMap<u64, Vec<u8>>,
     ) {
         let mut raw_facts = Vec::new();
+        self.graced_deleted.clear();
         for canonical_id in visible {
             let Some(mapping) = self.identity.replica_for(unpack_canonical(*canonical_id)) else {
                 continue;
             };
             let Some(baseline) = baselines.get(canonical_id) else {
+                self.graced_deleted.insert(mapping.replica_id.get());
                 continue;
             };
             if let Some((epoch, kind, components)) =
@@ -927,6 +933,34 @@ impl TeamViewProjector {
             Some((replica_id, state.for_team(self.team_id, own, source_of)?.encode()?))
         }).collect();
         self.runtime_facts = team_facts;
+    }
+
+    /// The replica applies this step's pose facts to a deleted unit it still holds; so does the
+    /// expected view. A post-step Movement wins over the lane step's PreStepMovement.
+    fn follow_graced_movement(&mut self, events: &[TeamPublicEvent]) {
+        use crate::runtime::FactKind;
+        if self.graced_deleted.is_empty() { return; }
+        for kind in [FactKind::PreStepMovement as u32, FactKind::Movement as u32] {
+            for event in events.iter().filter(|event| event.event_kind == kind && event.sanitized_payload.len() >= 16) {
+                let id = event.subject.as_ref().map_or(0, |id| id.value);
+                if !self.graced_deleted.contains(&id) { continue; }
+                let Some((_, _, components)) = self.hash_entities.get_mut(&id) else { continue; };
+                let payload = &event.sanitized_payload;
+                if let Some(bytes) = components.get_mut(&crate::runtime::DEMO_RENDER_COMPONENT_SCHEMA_ID) {
+                    if let Some(mut render) = crate::runtime::decode_demo_render_state(bytes) {
+                        render.x_raw = i64::from_le_bytes(payload[0..8].try_into().unwrap());
+                        render.y_raw = i64::from_le_bytes(payload[8..16].try_into().unwrap());
+                        *bytes = crate::runtime::encode_demo_render_state(render);
+                    }
+                }
+                if payload.len() >= 20 {
+                    if let Some(bytes) = components.get_mut(&crate::runtime::DISCLOSED_FACING_COMPONENT_SCHEMA_ID) {
+                        let ticks = i32::from_le_bytes(payload[16..20].try_into().unwrap());
+                        *bytes = crate::runtime::visibility::canonical_disclosed_json(&crate::runtime::Facing(omoba_sim::Angle::from_ticks(ticks)));
+                    }
+                }
+            }
+        }
     }
 
     pub fn enqueue_visible_demo_repairs(
@@ -1619,6 +1653,7 @@ impl TeamViewProjector {
         // local_ordinal is only unique per producer. Assign a team-safe ordinal
         // after sorting sanitized facts, without exposing the hidden producer.
         assign_presentation_ordinals(&mut public_events, &mut external_effects);
+        self.follow_graced_movement(&public_events);
         for effect in &mut external_effects {
             let replica_id = effect.visible_target.as_ref().map_or(0, |id| id.value);
             if let Some(property) = self.latest_external_property_by_replica.get(&replica_id) {
@@ -2519,6 +2554,44 @@ mod ability_cue_projection_tests {
             assert_eq!(bytes,padded.wire_bytes);
             assert!(wire_len<=MAX_PADDED_TEAM_FRAME_BYTES+5);
             assert_eq!(TeamTickFrame::decode(bytes.as_slice()).unwrap(),padded.frame);
+        }
+    }
+
+    /// A unit ordered as a target and deleted in the same step stays disclosed one more frame (E175):
+    /// its expected pose follows the movement facts the replica gets, as a living unit's does.
+    #[test]
+    fn a_graced_deleted_target_is_expected_where_its_last_movement_put_it() {
+        use crate::runtime::visibility::canonical_disclosed_json;
+        use crate::runtime::{Facing, FactKind, FactOrderingKey, FactPhase};
+        let facing=|ticks|canonical_disclosed_json(&Facing(omoba_sim::Angle::from_ticks(ticks)));
+        let source=(1u64<<32)|7;
+        let base=|ticks|crate::runtime::encode_disclosed_baseline(&[
+            (crate::runtime::DEMO_RENDER_COMPONENT_SCHEMA_ID,crate::runtime::encode_demo_render_state(
+                crate::runtime::DemoRenderState {x_raw:0,y_raw:0,team_id:2,kind:1,owner_player_id:0})),
+            (crate::runtime::DISCLOSED_FACING_COMPONENT_SCHEMA_ID,facing(ticks))]);
+        for deleted in [false,true] {
+            let x=if deleted {250} else {0};
+            let mut projector=TeamViewProjector::new(1,TeamProjectorConfig::default());
+            let id=projector.identity.disclose(CanonicalEntityKey {id:7,generation:1}).unwrap();
+            projector.hash_entities.insert(id.replica_id.get(),(id.disclosure_epoch,0,BTreeMap::new()));
+            let visible=BTreeSet::from([source]);
+            projector.refresh_expected_visible_components(1,&visible,&BTreeMap::from([(source,base(1108))]));
+            // Tick 2: the creep turns to 1125; when deleted it has no baseline, but grace keeps it visible.
+            let now=if deleted {BTreeMap::new()} else {BTreeMap::from([(source,base(1125))])};
+            projector.refresh_expected_visible_components(2,&visible,&now);
+            let turn=OrderedFact {key:FactOrderingKey {tick:2,phase:FactPhase::PreStep,canonical_source_order:source,local_ordinal:0,fact_kind:FactKind::PreStepMovement},
+                audience:FactAudience::VisibilityPolicy(omb_script_abi::types::projection_policy_ids::MOVEMENT.to_owned()),
+                fact:ObservableFact::Movement {source,x_mm:x,y_mm:0,facing_ticks:Some(1125)}};
+            let step=projector.build_step(2,&visible,&[turn],vec![],&[],&[]).unwrap();
+            let sent=step.public_events.iter().filter(|e|e.event_kind==FactKind::PreStepMovement as u32)
+                .map(|e|i32::from_le_bytes(e.sanitized_payload[16..20].try_into().unwrap())).collect::<Vec<_>>();
+            let expected=projector.hash_entities[&id.replica_id.get()].2[&crate::runtime::DISCLOSED_FACING_COMPONENT_SCHEMA_ID].clone();
+            assert_eq!(sent,[1125],"deleted={deleted}");
+            assert_eq!(expected,facing(1125),"deleted={deleted}");
+            let sent_x=step.public_events.iter().find(|e|e.event_kind==FactKind::PreStepMovement as u32)
+                .map(|e|i64::from_le_bytes(e.sanitized_payload[0..8].try_into().unwrap())).unwrap();
+            let render=&projector.hash_entities[&id.replica_id.get()].2[&crate::runtime::DEMO_RENDER_COMPONENT_SCHEMA_ID];
+            assert_eq!(crate::runtime::decode_demo_render_state(render).unwrap().x_raw,sent_x,"deleted={deleted}");
         }
     }
 
