@@ -78,7 +78,7 @@ local REQUIRED={
 }
 
 local command=arg[1];local options={};local i=2
-local FLAGS={['--static-camera']=true,['--synthetic']=true,['--loop']=true,['--trim']=true,['--ground']=true,['--face-weapon']=true,['--no-weapon']=true,['--one-hand']=true,['--two-hand']=true,['--game-view']=true,['--no-prop-track']=true,['--no-weapon-aim']=true,['--motion-weapon']=true,['--drawn-weapon']=true}
+local FLAGS={['--static-camera']=true,['--synthetic']=true,['--loop']=true,['--trim']=true,['--ground']=true,['--face-weapon']=true,['--no-weapon']=true,['--one-hand']=true,['--two-hand']=true,['--game-view']=true,['--no-prop-track']=true,['--no-weapon-aim']=true,['--motion-weapon']=true,['--drawn-weapon']=true,['--reuse-prop-track']=true}
 while i<=#arg do
   local key=arg[i];assert(key:match('^%-%-'),'unexpected argument '..key)
   if FLAGS[key] then options[key]=true;i=i+1 else options[key]=assert(arg[i+1],key..' needs a value');i=i+2 end
@@ -869,7 +869,10 @@ local function prop_aim(name,report,weapon,suffix)
   local pistol_shown=kind=='gun'and(require('flowhmr_styles').PISTOL_SHOWN or{})[name]or nil
   -- The wrong-line threshold by track (styles.SPIKE_DEG, <clip>#<hand> or <clip>; B 2026-12-02, 巡檢): nil keeps 50 degrees.
   local spike=(require('flowhmr_styles').SPIKE_DEG or{})[key]
-  if fresh then
+  -- --reuse-prop-track (W15 2026-12-24): the track on disk as it is, though the shared hints / colours files are newer: a
+  -- check against delivered clips must read what they were made from, and never track over the shared file.
+  if options['--reuse-prop-track']then assert(p.is_file(out),'--reuse-prop-track: no track '..out);fresh=true
+  elseif fresh then
     local old=j.read(out)
     fresh=old.schema=='omoba.flowhmr-prop-track.v2'and old.kind==kind and old.grip_hand==hand and(old.camera_constrained==true and not(type(old.camera_auto)=='table'and old.camera_auto.refit==true))==constrained
       and(old.camera_level==true)==level and(type(old.camera_auto)=='table')==auto_cam
@@ -1041,8 +1044,15 @@ end
 
 -- --hero-fbx FILE: a trial body for the hero (B 2026-11-21 模型重做試做: the arms lengthened in Blender), normalized beside
 -- the hero's own copy under its own name; pair it with --retarget-dir so the shared results stay the hero's.
+-- --engine omfre (W15 2026-12-24, 使用者：以後不用 Unreal): retarget without Unreal, scripts/omfre_anim/run.py in place of
+-- UnrealEditor-Cmd; the same plan, the same weapon code (flowhmr_ue_retarget.py), the source FBX read as they are.
+local function omfre_engine()
+  local e=options['--engine']or'unreal';assert(e=='unreal'or e=='omfre','--engine takes unreal or omfre')
+  return e=='omfre'
+end
 local function hero_fbx_option(hero,rigs)
   local trial=options['--hero-fbx']
+  if omfre_engine()and not trial then return p.join(HEROES,hero,hero..'.fbx')end
   if not trial then return normalized(p.join(HEROES,hero,hero..'.fbx'),p.join(rigs,hero..'.fbx'),'mesh')end
   trial=p.absolute(trial,b.root);assert(p.is_file(trial),'missing --hero-fbx '..trial)
   assert(options['--retarget-dir'],'--hero-fbx needs its own --retarget-dir')
@@ -1064,13 +1074,15 @@ function steps.retarget(name)
   if #frames==0 then frames={0,report.probe_frame,report.frames-1}end
   local rigs=p.join(WORK,'rigs')
   local plan={mode='retarget',tag='r'..stamp(),hero=hero,frames=frames,clip=name,
-    library_fbx=normalized(LIBRARY,p.join(rigs,'animation_library.fbx'),'mesh'),
+    library_fbx=omfre_engine()and LIBRARY or normalized(LIBRARY,p.join(rigs,'animation_library.fbx'),'mesh'),
     hero_fbx=hero_fbx_option(hero,rigs),
     -- A private trial (OM_TRIAL_BAKED set) normalizes into its own folder, never the shared rigs/clips (巡檢 2026-11-24).
-    clip_fbx=normalized(baked,p.join(trial_env('OM_TRIAL_BAKED')and p.join(BAKED_DIR,'rigs_clips')or p.join(rigs,'clips'),
+    clip_fbx=omfre_engine()and baked or normalized(baked,p.join(trial_env('OM_TRIAL_BAKED')and p.join(BAKED_DIR,'rigs_clips')or p.join(rigs,'clips'),
       name..'.fbx'),'clip'),weapon=weapon_spec(hero,nil,name),
     -- A loop's last frame runs into its first: the two-handed fix smooths across that seam.
-    loop=report.loop and true or nil}
+    loop=report.loop and true or nil,
+    -- The omfre engine writes the closing key itself (add-to-game's loop_close below).
+    loop_close=omfre_engine()and(require('flowhmr_styles').LOOP_CLOSE or{})[name]and true or nil}
   -- The weapon kept above the floor over a span (styles.WEAPON_FLOOR, B 2026-11-29, 巡檢: 伊達 DeathKW lying with the
   -- sword under the floor): weapon_aim raises the blade's direction so both ends stay BLADE cm above it.
   local floor_=(require('flowhmr_styles').WEAPON_FLOOR or{})[name]
@@ -1320,19 +1332,25 @@ function steps.retarget(name)
     assert(turn==0 or turn==90 or turn==180 or turn==270,'--two-hand-turn: 0, 90, 180 or 270')
     plan.two_hand_turn_deg=turn
   end
-  local exe,file=editor(),project()
+  local exe,file
+  if not omfre_engine()then exe,file=editor(),project()end
   local out_dir=retarget_dir();p.mkdir_p(out_dir)
+  -- The omfre engine writes a private folder until its output is accepted: never over the shared Unreal retargets.
+  assert(not omfre_engine()or options['--retarget-dir'],'--engine omfre needs its own --retarget-dir')
   plan.result=p.join(out_dir,name..'-'..hero..'.json')
-  local plan_file=p.join(UE_PROJECT_DIR,'retarget-'..plan.tag..'.json');j.write(plan_file,plan,false)
+  local plan_file=omfre_engine()and p.join(out_dir,name..'-'..hero..'.plan.json')or p.join(UE_PROJECT_DIR,'retarget-'..plan.tag..'.json')
+  j.write(plan_file,plan,omfre_engine())
   if p.is_file(plan.result)then os.remove(plan.result)end
   -- OM_TRIAL_RETARGET: a trial copy of flowhmr_ue_retarget.py, as render takes it (B 2026-11-21: the two-handed reach trial).
   local rt_script=p.absolute(os.getenv('OM_TRIAL_RETARGET')or p.join(b.root,'scripts/flowhmr_ue_retarget.py'),b.root)
   assert(p.is_file(rt_script),'missing retarget script '..rt_script)
-  local result=r.run(exe,{file,'-run=pythonscript','-script='..rt_script,'-unattended','-nop4','-nosplash',
+  local result=omfre_engine()and r.run(PYTHON,{'-I',p.join(b.root,'scripts/omfre_anim/run.py')},
+    {cwd=b.root,check=false,env={OM_FLOWHMR_RETARGET_PLAN=plan_file}})
+  or r.run(exe,{file,'-run=pythonscript','-script='..rt_script,'-unattended','-nop4','-nosplash',
     '-nopause','-NullRHI','-NoSound','-NoLiveCoding','-abslog='..p.join(UE_PROJECT_DIR,'retarget-'..plan.tag..'.log')},
     {cwd=UE_PROJECT_DIR,check=false,env={OM_FLOWHMR_RETARGET_PLAN=plan_file}})
-  assert(p.is_file(plan.result),'no retarget result; see '..p.join(UE_PROJECT_DIR,'retarget-'..plan.tag..'.log'))
-  local value=j.read(plan.result);assert(result.exit_code==0 and value.success,'UE retarget failed: '..tostring(value.error))
+  assert(p.is_file(plan.result),'no retarget result ('..tostring(result.stderr)..'); see '..p.join(UE_PROJECT_DIR,'retarget-'..plan.tag..'.log'))
+  local value=j.read(plan.result);assert(result.exit_code==0 and value.success,'retarget failed: '..tostring(value.error))
   -- The hero must keep its own size (nothing collapsed or blown up) and follow the source: a hand above the head in the
   -- source is above the head on the hero, and the pelvis drops when the source's does.
   local failures={}
@@ -1421,7 +1439,7 @@ function steps.render(name,movie,diag)
     -- FlowHMR's world is y up and the optical axis' up part is -sin(pitch): UE's pitch (+ up) is -pitch (B 2026-11-18).
     if type(cam_)=='table'and type(cam_[2])=='number'then plan.camera_pitch_deg=-math.deg(cam_[2])end
   end
-  j.write(plan_file,plan,false)
+  j.write(plan_file,plan,omfre_engine())
   if p.is_file(plan.result)then os.remove(plan.result)end
   for name in require('lfs').dir(out_dir)do if name:match('%.png$')then os.remove(p.join(out_dir,name))end end
   -- The full editor, offscreen: a commandlet's world never ticks, so posed bones would never reach the renderer.

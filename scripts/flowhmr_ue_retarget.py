@@ -1518,6 +1518,7 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
     close_t = close_arms_ * arm / scale if close_arms_ > 0 else near
     right_gap = 0.0
     params = []
+    tie_sides, ties = plan.get('two_hand_tie_sides'), {}
     # Behind OM_TWOHAND_SRC_SPACING until checked (火槍 session 2026-11-18: with the reach fix 雜賀 AimIdle / Attack held the
     # hands 0.45-0.52 apart against the video's 0.32-0.34 and the left elbow hung): the left fist as far from the right
     # one as the person's hands, in arms, and the left elbow bent the person's way.
@@ -1595,7 +1596,18 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
             r2 = (min(src_reach[k], 0.97) * arm + 0.45 * v_len(palm_l)) ** 2
             if r2 > off2:
                 half = math.sqrt(r2 - off2) / unit
-                t = keep_off(min((tc - half, tc + half), key=lambda x: abs(x - t)))
+                roots = (tc - half, tc + half)
+                side = 0 if abs(roots[0] - t) <= abs(roots[1] - t) else 1
+                if abs(abs(roots[0] - t) - abs(roots[1] - t)) < 1e-6:
+                    # An exact tie (the step above left t on tc, half way between the two): which side wins was the last bit of
+                    # the sum, so it jumped from key to key. Plan two_hand_tie_sides: {key: side} takes a recorded choice,
+                    # 'near' the side nearest the key before; without it the old pick stands.
+                    if tie_sides == 'near':
+                        side = min((0, 1), key=lambda i: abs(roots[i] - params[-1])) if params else side
+                    elif tie_sides:
+                        side = int(tie_sides.get(str(k), side))
+                    ties[str(k)] = side
+                t = keep_off(roots[side])
             else:
                 t = keep_off(tc)
         if left_below and t * below_sign < 0:
@@ -1604,6 +1616,8 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
         if close or left_pin:
             t = close_t
         params.append(t)
+    if ties:
+        result['two_hand_tie_sides'] = ties
     smooth = []
     for k in range(len(params)):
         window = win(params, k, 6)
