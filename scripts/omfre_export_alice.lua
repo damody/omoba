@@ -568,7 +568,7 @@ local function effects()
     elseif arg[i]=='--fields' then BASELINE=BASELINE..'-fields';flags[#flags+1]='-Fields'
     -- 基準的兩個錯都修掉（向量場讀到 0、屬性被引擎裁掉）；只需要跑改成 CPU 的特效。
     elseif arg[i]=='--fixed' then BASELINE=BASELINE..'-fixed';flags={'-Stats','-Pictures','-Fields','-Untrimmed'}
-    -- 正式基準：拍反編譯前的原始資產。重建的複本掉了設定（1,425 個裡 827 個數值不同），不能當基準。
+    -- 正式基準：拍反編譯前的原始資產。重建的複本有些掉了設定，不能當基準。
     -- 本來就不是複本的照拍；名單照舊寫語料裡的名稱。
     elseif arg[i]=='--original' then original=true;BASELINE=BASELINE..'-source';flags[#flags+1]='-Original'
     elseif arg[i]=='--probe' then BASELINE=BASELINE..'-probe';flags={'-Stats','-Pictures','-Probe','-Untrimmed'} -- 統計裡放進粒子的全部屬性
