@@ -24,12 +24,13 @@
     "ipc": "successful messages' bytes including length prefix; not latency",
     "unreal_frame": "game-thread DeltaSeconds, not GPU/render-thread time",
     "unreal_work": "world-bridge presentation Tick body",
-    "limits": "fixed development regression ceilings with jitter headroom; NOT a hard 8.33ms deadline guarantee. The user asked for 120 fps on 2026-12-24; the four unreal limits are half of the 60 Hz ones and are proposed by the team, not by the user. Other components keep the 60 Hz server workload limits"
+    "limits": "server, client and ipc: fixed development regression ceilings with jitter headroom from the 60 Hz baseline, listed for reference only. unreal: decided by the user on 2026-12-24, see frame_rules_note"
   },
-  "reported_note": "The user asked on 2026-12-24 to judge the 99th percentile and to cap the slowest frame at two frame times. Printed by omfre_accept_perf.lua over the whole match, no frame excluded; not a pass/fail rule until the user confirms the reading. budget is integer ns",
-  "reported": [
-    {"metric":"game_frame_interval","budget":16666667},
-    {"metric":"presentation_work","budget":7500000}
+  "frame_rules_note": "Decided by the user on 2026-12-24, for every player: interval mean <= 9.25 ms, p99 <= 12.5 ms, no frame over 16.67 ms (two frames at 120 fps); work mean <= 1 ms, p99 <= 7.5 ms. They replace the earlier max limits on both metrics. Whole match, only the loading screen is left out. p99 and slowest are integer ns; p99 is read from 0.25 ms buckets, upper edge",
+  "frame_rules": [
+    {"metric":"game_frame_interval","statistic":"p99","limit":12500000},
+    {"metric":"game_frame_interval","statistic":"slowest","limit":16666667},
+    {"metric":"presentation_work","statistic":"p99","limit":7500000}
   ],
   "comparisons": [
     {"component":"server","metric":"tick_compute","statistic":"mean","op":"lte","limit":5000000,"unit":"ns"},
@@ -41,8 +42,6 @@
     {"component":"presentation_ipc","metric":"wire_bytes","direction":"receive","statistic":"mean","op":"lte","limit":64,"unit":"byte"},
     {"component":"presentation_ipc","metric":"wire_bytes","direction":"receive","statistic":"max","op":"lte","limit":512,"unit":"byte"},
     {"component":"unreal","metric":"game_frame_interval","statistic":"mean","op":"lte","limit":9250000,"unit":"ns"},
-    {"component":"unreal","metric":"game_frame_interval","statistic":"max","op":"lte","limit":40000000,"unit":"ns"},
-    {"component":"unreal","metric":"presentation_work","statistic":"mean","op":"lte","limit":1000000,"unit":"ns"},
-    {"component":"unreal","metric":"presentation_work","statistic":"max","op":"lte","limit":7500000,"unit":"ns"}
+    {"component":"unreal","metric":"presentation_work","statistic":"mean","op":"lte","limit":1000000,"unit":"ns"}
   ]
 }
