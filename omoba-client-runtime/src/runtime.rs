@@ -352,6 +352,7 @@ async fn run_session(ctx: &mut RuntimeContext, mut session: SelectiveSession) ->
     let mut shop_query_interval = tokio::time::interval(std::time::Duration::from_secs(1));
     let mut liveness_interval = tokio::time::interval(std::time::Duration::from_millis(250));
     let mut link = LinkLiveness::new(std::time::Instant::now(), replica.next_replica_tick());
+    let mut server_left = false;
     loop {
         tokio::select! {
             biased;
@@ -364,6 +365,15 @@ async fn run_session(ctx: &mut RuntimeContext, mut session: SelectiveSession) ->
                     presentation.publish_critical(critical_result(presentation_sequence, request_id, input_id, false, "INPUT_EXPIRED", latest_server_tick)).await?;
                 }
                 let progress = replica.next_replica_tick();
+                // A decided match has nothing to rejoin: its server closes soon after, and the
+                // player may stay on the result screen until they leave.
+                if presentation.match_over() {
+                    if presentation.renderer_left_for(5_000) {
+                        log::info!("client-runtime stopping: the match is over and the renderer left");
+                        break;
+                    }
+                    continue;
+                }
                 match link.poll(std::time::Instant::now(), progress) {
                     Some(LinkTransition::Stalled { silent_for }) => {
                         log::warn!("authority link stalled: no replica progress for {} ms at replica_tick={}", silent_for.as_millis(), progress);
@@ -465,7 +475,7 @@ async fn run_session(ctx: &mut RuntimeContext, mut session: SelectiveSession) ->
                     &shutdown,
                 ).await?;
             },
-            inbound = session.inbound.recv() => match inbound {
+            inbound = session.inbound.recv(), if !server_left => match inbound {
                 Some(LockstepInbound::CommunicationHelloResult { msg }) => {
                     dispatch_communication(&mut presentation, &session.client, &mut presentation_sequence, &LockstepInbound::CommunicationHelloResult { msg }).await?;
                 }
@@ -651,6 +661,7 @@ async fn run_session(ctx: &mut RuntimeContext, mut session: SelectiveSession) ->
                 // The server closed this session (it saw our link die first).
                 // After a stop or a match termination this is just the close.
                 None if shutdown_rx.borrow().is_some() => {}
+                None if presentation.match_over() => server_left = true,
                 None => {
                     log::error!("authority session closed by the server; rejoining");
                     if let Some(evidence) = &evidence { evidence.record_network_event("link-lost", replica.expected_team_sequence(), replica.next_replica_tick(), "RECONNECTING")?; }

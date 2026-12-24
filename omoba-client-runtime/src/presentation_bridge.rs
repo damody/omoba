@@ -84,6 +84,7 @@ pub struct PresentationHub {
     owner_economy_epoch: Option<u64>,
     recall_protocol_enabled: bool,
     summoner_protocol_enabled: bool,
+    match_over: bool,
     owner_ward_protocol: u32,
     owner_ward_epoch: u64,
     owner_ward_private: Vec<u8>,
@@ -171,6 +172,7 @@ impl PresentationHub {
             owner_economy_epoch: None,
             recall_protocol_enabled: false,
             summoner_protocol_enabled: false,
+            match_over: false,
             owner_ward_protocol: 0,
             owner_ward_epoch: 0,
             owner_ward_private: Vec::new(),
@@ -377,6 +379,7 @@ impl PresentationHub {
         om_trace::scope!("組給前端的封包");
         let mut hud = crate::moba_hud::project(&snapshot, self.player_id);
         if let Some(hud) = &mut hud {
+            self.match_over = hud.phase == 2;
             hud.recall_protocol_enabled = self.recall_protocol_enabled;
             crate::moba_hud::gate_summoner_capability(hud, &snapshot, self.summoner_protocol_enabled);
         }
@@ -463,6 +466,8 @@ impl PresentationHub {
         self.owner_undo.projection(epoch)
     }
     pub fn set_recall_protocol_enabled(&mut self, enabled: bool) { self.recall_protocol_enabled = enabled; }
+    /// The newest snapshot shows a decided match.
+    pub fn match_over(&self) -> bool { self.match_over }
     pub fn set_summoner_protocol_enabled(&mut self, enabled: bool) { self.summoner_protocol_enabled = enabled; }
     pub fn can_track_shop(&self) -> bool { self.shop_pending.can_track() }
     pub fn track_shop(&mut self, id: u32) { self.shop_pending.track(id, self.shop_clock.elapsed().as_millis() as u64); }
@@ -3051,6 +3056,16 @@ mod tests {
         assert_eq!(closed_hud.summoner_slot0.unwrap().catalog_id, 0);
         assert_eq!(closed_hud.summoner_slot1.unwrap().owner_player_id, 0);
         hub.set_summoner_protocol_enabled(true);
+        assert!(!hub.match_over(), "the match is still being played");
+        let mut decided = committed.clone();
+        let phase = omoba_core::runtime::SINGLE_LANE_PHASE_METRIC_ID.to_le_bytes();
+        for event in &mut decided.public_events {
+            if event.sanitized_payload.len() == 20 && event.sanitized_payload[4..12] == phase {
+                event.sanitized_payload[12..20].copy_from_slice(&2i64.to_le_bytes());
+            }
+        }
+        hub.snapshot_envelope(2, decided.replica_tick, 1, decided, 0);
+        assert!(hub.match_over(), "a decided match is not rejoined");
         let open = hub.snapshot_envelope(2, committed.replica_tick, 1, committed, 0);
         let encoded = open.encode_to_vec();
         let open = RendererIpcEnvelope::decode(encoded.as_slice()).unwrap();
