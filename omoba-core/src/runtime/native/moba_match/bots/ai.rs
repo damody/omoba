@@ -1,0 +1,261 @@
+//! The opt-in role-bot behaviour (docs/plans/2026-12-24-bot-ai): a behaviour tree per hero whose
+//! decisions leave through one human-like outlet. Like the original planner it only produces player
+//! inputs, on the authority, from its team's committed disclosure and its own hero; it never reads
+//! hidden state. What the original lacks is time: every bot thinks on its own phase, remembers what
+//! it was doing, and acts a reaction time after it decided.
+//!
+//! State lives in the [`BotDirector`] world resource, which no replica fills and no replay digest
+//! reads: a replay re-applies recorded inputs and never asks a bot. Randomness is a counter stream
+//! per bot keyed by the match seed ([`dice`]), so one seed gives one input sequence.
+use super::*;
+use std::collections::BTreeMap;
+
+mod dice;
+mod lane;
+mod mind;
+mod outlet;
+mod tree;
+use dice::Dice;
+use mind::Mind;
+use outlet::Outlet;
+
+/// The recipe's `bot_ai` table. Absent, the match keeps the original behaviour.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BotAiPlan {
+    pub version: BotAiVersion,
+    /// Commands a minute a bot can keep up; short bursts may exceed it.
+    #[serde(default = "BotAiPlan::default_apm")]
+    pub apm: u16,
+    /// Median reaction to something new, in milliseconds.
+    #[serde(default = "BotAiPlan::default_reaction_ms")]
+    pub reaction_ms: u16,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BotAiVersion { V2 }
+
+impl BotAiPlan {
+    fn default_apm() -> u16 {130}
+    fn default_reaction_ms() -> u16 {260}
+    pub fn validate(&self) -> Result<(), &'static str> {
+        if !(20..=600).contains(&self.apm) {return Err("bot_ai apm must be 20..600");}
+        if !(50..=2000).contains(&self.reaction_ms) {return Err("bot_ai reaction_ms must be 50..2000");}
+        Ok(())
+    }
+}
+
+/// [`BotAiPlan`] compiled for the match clock.
+#[derive(Clone, Debug, PartialEq)]
+pub struct BotAiConfig { pub plan: BotAiPlan, pub ticks_per_second: u32 }
+
+impl BotAiConfig {
+    fn ticks(&self, ms: u64) -> u64 {(ms*u64::from(self.ticks_per_second)).div_ceil(1000)}
+}
+
+/// Everything the bots remember between ticks.
+#[derive(Default)]
+pub struct BotDirector { brains: BTreeMap<u32,Brain>, views: [TeamView;2] }
+
+/// One team's perception, decoded at most once per refresh and shared by its bots.
+#[derive(Default)]
+struct TeamView {
+    at: Option<u64>,
+    seen: Vec<SeenUnit>,
+    bosses: Vec<u64>,
+    /// Health a disclosed unit loses per second (raw), from the last two refreshes.
+    losing: BTreeMap<u64,i64>,
+    /// Every enemy structure that shoots, the ones that cannot be attacked yet included.
+    danger: Vec<SeenUnit>,
+    shelter: Vec<SeenUnit>,
+}
+
+/// One bot's blackboard.
+struct Brain {
+    dice: Dice,
+    outlet: Outlet,
+    entity: Option<Entity>,
+    next_think: u64,
+    /// Own health at recent thinks, oldest first.
+    health: std::collections::VecDeque<(u64,i64)>,
+    /// Latched long actions, by tree node: when each began.
+    latched: BTreeMap<&'static str,u64>,
+    retreat_to: Option<Vec2>,
+    /// The hero it is fighting, and when it last had it in range (or began the chase).
+    quarry: Option<(u64,u64)>,
+    /// After a chase that led nowhere: no new one before this tick.
+    chase_after: u64,
+    /// When it was last at the fountain or shop.
+    home_at: u64,
+    next_fidget: u64,
+    /// Heroes near when it died, by player: how much stronger than their health it now takes them, per mille.
+    fear: BTreeMap<u32,i64>,
+    /// The heroes it last saw close.
+    facing: Vec<u32>,
+}
+
+impl Brain {
+    fn new(seed: u64, player: u32) -> Self {
+        Self {dice:Dice::new(seed,player),outlet:Outlet::default(),entity:None,next_think:0,health:Default::default(),
+            latched:BTreeMap::new(),retreat_to:None,quarry:None,chase_after:0,home_at:0,next_fidget:0,fear:BTreeMap::new(),facing:Vec::new()}
+    }
+    /// It died: whoever stood there is to be respected (a grown fear fades by a third each time
+    /// another hero kills it).
+    fn learn_from_death(&mut self) {
+        for fear in self.fear.values_mut() {*fear=*fear*2/3;}
+        for player in std::mem::take(&mut self.facing) {let fear=self.fear.entry(player).or_insert(0);*fear=(*fear+300).min(900);}
+    }
+    /// A new life, or a new script under the same hero: nothing it was in the middle of still holds.
+    /// The dice go on, so the sequence stays a function of the seed and the match.
+    fn forget(&mut self) {
+        let dice=self.dice.clone();
+        let next_think=self.next_think;
+        let fear=std::mem::take(&mut self.fear);
+        *self=Self {dice,next_think,fear,entity:self.entity,home_at:self.home_at,..Self::new(0,0)};
+    }
+}
+
+/// Whether the DLL `module` (`hero_a02`, `hero_b35_old`) carries the kit of a hero: ability ids start
+/// with the hero's source code. A module that is no hero's may concern everyone.
+fn swapped_kit(module:&str,abilities:&[String])->bool {
+    match module.strip_prefix("hero_") {
+        Some(code)=>{let code=code.split('_').next().unwrap_or(code);abilities.iter().any(|id|id.starts_with(code))},
+        None=>true,
+    }
+}
+
+pub(super) fn inputs(world:&World,config:&RoleBotConfig,state:&MobaMatch,settings:&BotAiConfig)
+    ->Result<Vec<(u32,PlayerInput)>,&'static str> {
+    let tick=world.read_resource::<Tick>().0;
+    if state.phase!=MobaMatchPhase::Playing || world.read_resource::<GamePause>().is_paused || config.assignments.is_empty() {return Ok(Vec::new());}
+    let mut director=world.try_fetch_mut::<BotDirector>().ok_or("bot_ai needs the BotDirector resource")?;
+    let BotDirector {brains,views}=&mut *director;
+    if let Some(swaps)=world.try_fetch::<crate::scripting::loader::ScriptSwapsThisTick>() {
+        for swap in &swaps.0 {
+            for assignment in &config.assignments {
+                let kit=state.heroes.iter().find(|slot|slot.player_id==assignment.player_id).map(|slot|&slot.hero.abilities);
+                if kit.is_none_or(|kit|swapped_kit(&swap.module,kit)) {
+                    if let Some(brain)=brains.get_mut(&assignment.player_id) {brain.forget();}
+                }
+            }
+        }
+    }
+    let interval=config.think_interval_ticks;
+    // Most ticks nobody thinks and nobody's hand moves: leave before touching any storage.
+    let busy=|brains:&BTreeMap<u32,Brain>,player:u32|brains.get(&player).is_none_or(|brain|tick>=brain.next_think || brain.outlet.due(tick));
+    if !config.assignments.iter().any(|assignment|busy(brains,assignment.player_id)) {return Ok(Vec::new());}
+    let Some(visibility)=world.try_fetch::<TeamVisibilityRuntime>() else {return Ok(Vec::new());};
+    let Some(view)=&visibility.latest_read_view else {return Ok(Vec::new());};
+    if view.tick>tick || tick-view.tick>1 {return Ok(Vec::new());}
+    let commands=world.read_storage::<HeroCommandQueue>();
+    let radii=world.read_storage::<CollisionRadius>();
+    let regions=world.read_resource::<BlockedRegions>();
+    let _terrain=crate::tick::hero_command_tick::TerrainIndex::hold(&regions);
+    let attacks=world.read_storage::<crate::runtime::TAttack>();
+    let properties=world.read_storage::<CProperty>();
+    let positions=world.read_storage::<Pos>();
+    let heroes=world.read_storage::<Hero>();
+    let inventories=world.read_storage::<Inventory>();
+    let gold=world.read_storage::<Gold>();
+    let registry=world.try_fetch::<ItemRegistry>();
+    let abilities=world.try_fetch::<crate::runtime::ability_runtime::AbilityRegistry>();
+    let Some(buffs)=world.try_fetch::<crate::runtime::ability_runtime::BuffStore>() else {return Ok(Vec::new());};
+    let windups=world.try_fetch::<crate::runtime::native::cast_windup::AbilityWindups>();
+    let failed=world.try_fetch::<crate::runtime::native::game_processor::FailedCasts>();
+    let retired=world.try_fetch::<crate::runtime::native::scripting::parallel_world_adapter::RetiredPositions>();
+    let failed_backoff=backoff_ticks(world.read_resource::<crate::runtime::DeltaTime>().0);
+    let scene=CastScene {config,visibility:&visibility,regions:&regions,radii:&radii,properties:&properties,abilities:abilities.as_deref(),
+        buffs:Some(&*buffs),failed:failed.as_deref(),retired:retired.as_deref(),tick,failed_backoff};
+    let mut out=Vec::new();
+    for (index,assignment) in config.assignments.iter().enumerate() {
+        let player=assignment.player_id;
+        let brain=brains.entry(player).or_insert_with(|| {
+            let mut brain=Brain::new(state.config.seed,player);
+            // Spread over the interval by seat, then a little by chance, so no two begin together.
+            brain.next_think=tick+(index as u64*interval)/config.assignments.len() as u64+brain.dice.below(interval.div_ceil(4));
+            brain
+        });
+        let slot=state.heroes.iter().find(|slot|slot.player_id==player).expect("validated roster");
+        if slot.entity!=brain.entity {
+            if brain.entity.is_some() && slot.entity.is_none() {brain.learn_from_death();}
+            brain.entity=slot.entity;
+            brain.forget();
+        }
+        let thinks=tick>=brain.next_think;
+        if thinks {
+            // Never the same rhythm twice: a fifth either way.
+            let spread=interval*2/5;
+            brain.next_think=tick+interval-spread/2+brain.dice.below(spread+1);
+        }
+        if !thinks && !brain.outlet.due(tick) {continue;}
+        let Some(entity)=slot.entity else {continue;};
+        let Some(health)=properties.get(entity).filter(|p|p.hp>Fixed64::ZERO) else {continue;};
+        // The owner's own cast windup, channel, recall or stun: any order would only break it. A
+        // decision already on its way keeps until the hands are free.
+        let bound=windups.as_ref().is_some_and(|windups|windups.0.contains_key(&entity)) || state.is_recalling(entity)
+            || crate::runtime::native::recovery_channel::is_active_for_owner(world,entity,player)
+            || crate::runtime::native::ability_channel::is_active_for_owner(world,entity,player);
+        if bound {brain.outlet.wait(tick,settings);continue;}
+        let has_control=buffs.has_cleanseable_controls(entity);
+        let stunned=buffs.is_stunned(entity);
+        if stunned && !has_control {brain.outlet.wait(tick,settings);continue;}
+        let (Some(hero),Some(at),Some(inventory),Some(balance),Some(attack))=
+            (heroes.get(entity),positions.get(entity),inventories.get(entity),gold.get(entity),attacks.get(entity)) else {continue;};
+        if thinks {
+            let view=&mut views[slot.side];
+            view.refresh(world,&visibility,state,slot.side,tick,(interval/2).max(1),settings);
+            let mut mind=match Mind::observe(mind::Senses {world,scene:&scene,config,state,settings,assignment,slot,entity,hero,health,at:at.0,
+                inventory,gold:balance,attack,registry:registry.as_deref(),buffs:&buffs,commands:commands.get(entity),
+                radius:radii.get(entity).map_or_else(||CollisionRadius::default().0,|r|r.0),has_control,stunned,tick,regions:&regions},view,brain) {
+                Some(mind)=>mind,None=>continue,
+            };
+            let wish=tree::decide(&mut mind);
+            brain.outlet.propose(wish,tick,settings,&mut brain.dice,commands.get(entity),at.0);
+        }
+        let team=state.config.teams[slot.side];
+        let admissible=|id:u32|{
+            let target=world.entities().entity(id);
+            world.entities().is_alive(target) && (properties.get(target).is_none_or(|p|p.hp>Fixed64::ZERO))
+                && visibility.teams.get(&team).is_some_and(|seen|seen.sighted.contains(&disclosed_identity(target)))
+        };
+        if let Some(action)=brain.outlet.release(tick,settings,&mut brain.dice,admissible) {out.push((player,action));}
+    }
+    out.sort_by_key(|(player,_)|*player);
+    Ok(out)
+}
+
+impl TeamView {
+    #[allow(clippy::too_many_arguments)]
+    fn refresh(&mut self,world:&World,visibility:&TeamVisibilityRuntime,state:&MobaMatch,side:usize,tick:u64,every:u64,settings:&BotAiConfig) {
+        if self.at.is_some_and(|at|tick<at+every) {return;}
+        let team=state.config.teams[side];
+        let threat=|id:u64|{
+            let entity=world.entities().entity(id as u32);
+            (disclosed_identity(entity)==id).then(||state.structure_threat(entity)).flatten()
+        };
+        let seen=disclosed_units(visibility,team,threat);
+        let elapsed=self.at.map_or(0,|at|tick-at) as i64;
+        if elapsed>0 {
+            let before:std::collections::HashMap<u64,i64>=self.seen.iter().filter(|u|u.kind==2).map(|u|(u.canonical_id,u.hp_raw)).collect();
+            self.losing=seen.iter().filter(|u|u.kind==2).filter_map(|unit| {
+                let lost=(before.get(&unit.canonical_id)?-unit.hp_raw).max(0)*i64::from(settings.ticks_per_second)/elapsed;
+                // Creeps strike about once a second: half of the old rate smooths the beats.
+                Some((unit.canonical_id,(self.losing.get(&unit.canonical_id).copied().unwrap_or(lost)+lost)/2))
+            }).collect();
+        }
+        let shooters=|own:bool|seen.iter().filter(move|u|matches!(u.kind,4..=6) && u.owner_player_id==0 && (u.team==team)==own && u.team!=0 && u.hp_raw>0)
+            .filter_map(|u|threat(u.canonical_id).filter(|range|*range>Fixed64::ZERO).map(|range|SeenUnit {threat:range,..*u})).collect::<Vec<_>>();
+        self.danger=shooters(false);
+        self.shelter=shooters(true);
+        let sided=state.jungle_camps.iter().any(|camp|camp.definition.side.is_some());
+        let bosses:Vec<&str>=if sided {state.jungle_camps.iter()
+            .filter(|camp|camp.definition.has_tag(omoba_template_ids::MobaUnitTag::Boss)).map(|camp|camp.definition.unit).collect()} else {Vec::new()};
+        self.bosses=disclosed_boss_ids(visibility,team,&bosses);
+        self.seen=seen;
+        self.at=Some(tick);
+    }
+}
+
+#[cfg(test)]
+mod tests;

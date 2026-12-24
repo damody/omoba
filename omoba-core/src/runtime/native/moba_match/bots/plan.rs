@@ -44,6 +44,9 @@ pub struct RoleBotMatchPlan {
     /// Spotlight recording stage. Held seats must be bots and get no role decisions.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub showcase: Option<ShowcaseConfig>,
+    /// The bots' behaviour-tree brain; omitted, the original planner plays (docs/plans/2026-12-24-bot-ai).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bot_ai: Option<BotAiPlan>,
 }
 
 /// Which heroes a plan may seat.
@@ -119,6 +122,13 @@ impl RoleBotMatchPlan {
         if self.think_hz == 0 || self.think_hz > fps {
             return Err("bot think_hz must be between 1 and simulation Hz".into());
         }
+        if let Some(ai)=&self.bot_ai {
+            ai.validate().map_err(str::to_owned)?;
+            // A held seat follows its recipe, which only the original planner reads.
+            if self.showcase.as_ref().is_some_and(|showcase|!showcase.hold_players.is_empty()) {
+                return Err("bot_ai cannot play a showcase with held seats".into());
+            }
+        }
         crate::runtime::native::summoner_world::validated_loadouts(
             self.players.iter().map(|player| player.player_id),
             &self.summoner_loadouts,
@@ -192,6 +202,7 @@ impl RoleBotMatchPlan {
             shop_range_rule:self.shop_range_rule,
             summoner_loadouts:self.summoner_loadouts.clone(),
             showcase:self.showcase.clone(),
+            bot_ai:self.bot_ai.clone().map(|plan|BotAiConfig {plan,ticks_per_second:fps}),
             // A formal match plays by the original game's rules (templates/game_rules.lua), whose
             // reward model replaces the training building bounty and plating above (E187).
             game_rules:omoba_template_ids::GAME_RULES,
@@ -235,7 +246,7 @@ mod tests {
                     hero:["murakami_yoshikiyo","date_masamune","saika_magoichi","oichi","asai_nagamasa"][index].into(),role,lane:lane.into(),bot:team != 1 || index != 0 });
             }
         }
-        RoleBotMatchPlan { schema_version:1,map_id:"three_lane_training".into(),think_hz:5,mana_enabled:false,shop_range_rule:false,players,ability_policies:Vec::new(),ability_learning:Vec::new(),sustain:None,item_builds:Vec::new(),summoner_loadouts:BTreeMap::new(),showcase:None }
+        RoleBotMatchPlan { schema_version:1,map_id:"three_lane_training".into(),think_hz:5,mana_enabled:false,shop_range_rule:false,players,ability_policies:Vec::new(),ability_learning:Vec::new(),sustain:None,item_builds:Vec::new(),summoner_loadouts:BTreeMap::new(),showcase:None,bot_ai:None }
     }
     #[test]
     fn one_hero_per_team_is_compiled_and_bot_clashes_resolve_deterministically() {

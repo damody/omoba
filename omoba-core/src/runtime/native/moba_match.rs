@@ -799,6 +799,9 @@ pub struct SingleLaneConfig {
     pub trinket_loadouts: BTreeMap<u32, Option<u16>>,
     /// Spotlight recording stage; `None` for every real match.
     pub showcase: Option<ShowcaseConfig>,
+    /// The role bots' behaviour-tree brain (docs/plans/2026-12-24-bot-ai); `None` keeps the original planner.
+    #[cfg(feature = "kcp")]
+    pub bot_ai: Option<bots::BotAiConfig>,
     /// The original game's rules (templates/game_rules.lua): starting gold and income schedule
     /// (instead of `passive_gold_per_second`), sale refund, experience table, respawn by level
     /// (instead of `respawn_delay`), hero magic resistance and move speed cap, idle acquisition
@@ -850,6 +853,8 @@ impl Default for SingleLaneConfig {
             summoner_loadouts: BTreeMap::new(),
             trinket_loadouts: BTreeMap::new(),
             showcase: None,
+            #[cfg(feature = "kcp")]
+            bot_ai: None,
             game_rules: None,
         }
     }
@@ -1955,6 +1960,8 @@ pub fn setup_single_lane_match(world: &mut World, config: SingleLaneConfig) -> R
         .filter(|(_, cast)| cast.when_near.is_none())
         .map(|(index, cast)| (index, Fixed64::from_i32(cast.first_seconds as i32))).collect()));
     world.insert(ShowcasePatrolLegs::default());
+    #[cfg(feature = "kcp")]
+    world.insert(bots::BotDirector::default());
     if let Some(showcase) = state.config.showcase.clone() {
         use crate::runtime::combat_controls::{AttackAcquisition, CombatPreferenceUpdate, OwnerCombatPreferences};
         for slot in state.heroes.iter_mut().filter(|slot| showcase.holds_fire(slot.player_id)) {

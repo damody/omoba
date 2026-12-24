@@ -292,7 +292,8 @@ mod tests {
                     lane: "mid".into(),
                     bot: true,
                 },
-            ], showcase: None
+            ], showcase: None,
+            bot_ai: None,
         }
     }
     fn request(revision: u64, action: HeroSelectionAction) -> HeroSelectionRequest {

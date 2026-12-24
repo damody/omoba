@@ -21,6 +21,8 @@ pub use sustain::{BotSustainPolicy,BotManaSustainPolicy};
 mod items;
 pub(crate) use items::warm_item_policies;
 pub use items::{BotItemBuild,BotShopReturnPolicy,BotActiveItemPolicy};
+mod ai;
+pub use ai::{BotAiConfig,BotAiPlan,BotAiVersion,BotDirector};
 
 /// Lane indices are supplied by the map/roster configuration, not hero IDs.
 #[derive(Clone, Copy, Debug)]
@@ -686,12 +688,107 @@ fn recovery_move(commands:Option<&HeroCommandQueue>,destination:Vec2) -> Option<
     Some(PlayerInputEnum::MoveTo(MoveTo {target:Some(Vec2I {x,y}),queued:false}))
 }
 
+/// What choosing a cast reads: the owner's own resources and the committed team disclosure. Both bot
+/// behaviours cast through it.
+struct CastScene<'a> {
+    config:&'a RoleBotConfig,
+    visibility:&'a TeamVisibilityRuntime,
+    regions:&'a BlockedRegions,
+    radii:&'a specs::ReadStorage<'a,CollisionRadius>,
+    properties:&'a specs::ReadStorage<'a,CProperty>,
+    abilities:Option<&'a crate::runtime::ability_runtime::AbilityRegistry>,
+    buffs:Option<&'a crate::runtime::ability_runtime::BuffStore>,
+    failed:Option<&'a crate::runtime::native::game_processor::FailedCasts>,
+    retired:Option<&'a crate::runtime::native::scripting::parallel_world_adapter::RetiredPositions>,
+    tick:u64,
+    failed_backoff:u64,
+}
+
+impl CastScene<'_> {
+    /// Of `policies`, those the owner may cast now.
+    fn policies<'p>(&self,policies:&'p [BotAbilityPolicy],entity:specs::Entity,player:u32,own:&SeenUnit,seen:&[SeenUnit])
+        -> std::borrow::Cow<'p,[BotAbilityPolicy]> {
+        let policies=castable_policies(policies,self.buffs,entity,|need|owns_disclosed_summon(self.visibility,seen,own,player,need));
+        without_failed(policies,self.failed,entity,self.tick,self.failed_backoff)
+    }
+
+    fn silenced(&self,entity:specs::Entity)->bool {self.buffs.is_some_and(|store|store.is_silenced(entity))}
+
+    fn cost(&self,entity:specs::Entity,id:&str,rank:u8)->Option<Fixed64> {
+        let definition=self.abilities?.get(id)?;
+        let multiplier=crate::runtime::ability_runtime::UnitStats::from_refs(
+            self.buffs?,false).checked_mana_cost_mult(entity)?;
+        crate::runtime::ability_runtime::checked_mana_cost(
+            definition.get_level_data(rank)?.mana_cost,multiplier).ok()
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn cast(&self,hero:&Hero,entity:specs::Entity,role:BotRole,team:u32,own:&SeenUnit,seen:&[SeenUnit],
+        policies:&[BotAbilityPolicy],focus:Option<u64>,defer_offense:bool,immobilized:bool)->Option<crate::game_proto::CastAbility> {
+        if self.silenced(entity) {return None;}
+        abilities::choose_cast_with_control_observation(hero,role,team,own.position,
+            self.properties.get(entity).expect("validated owner health"),seen,policies,focus,defer_offense,
+            immobilized,|id,rank| {
+                // Only this authorized owner's resources; targets still come
+                // exclusively from the committed team disclosure above.
+                let definition=self.abilities?.get(id)?;
+                if self.config.ability_policies.iter().any(|policy|policy.ability==id
+                    && matches!(policy.intent,BotAbilityIntent::SelfChannelRecovery {..})) {
+                    // Compiled policy admission is not permission to execute
+                    // arbitrary or stale live channel metadata.
+                    super::super::recovery_channel::ability_spec(definition,definition.get_level_data(rank)?)
+                        .ok().flatten()?;
+                }
+                self.cost(entity,id,rank)
+            },|id,bonus| {
+                let buffs=self.buffs?;
+                let key=omb_script_abi::buff_ids::generic_mana_buff_id(id,"mana_regen_constant",
+                    omb_script_abi::types::EntityHandle {id:entity.id(),gen:entity.gen().id() as u32});
+                // BuffStore aggregation includes entries until removal;
+                // even a pending zero-duration entry is not a NEW source.
+                if buffs.has(entity,&key) {return None;}
+                let stats=crate::runtime::ability_runtime::UnitStats::from_refs(buffs,false);
+                let base=Fixed64::from_i32(omoba_template_ids::MOBA_MANA_REGEN_PER_SECOND as i32);
+                Some((stats.checked_mana_regen(base,entity)?,stats.checked_mana_regen_with_flat_bonus(base,entity,bonus)?))
+            },|point| {
+                // Match the script adapter's default radius for voluntary
+                // relocation, distinct from ordinary command navigation.
+                let radius=self.radii.get(entity).map(|r|r.0).unwrap_or(Fixed64::from_i32(30));
+                !crate::runtime::native::tick::hero_move_tick::path_hits_regions(
+                    own.position,point,radius,self.regions)
+            },|identity|disclosed_control_priority(self.visibility,team,identity),
+            // The owner's own statuses only (a toggle's on-marker, E263; a v3 status by its
+            // id, whatever row the catalog keeps it on, E472).
+            &|status|self.buffs.is_some_and(|store|store.has(entity,status)
+                || store.iter_for(entity).any(|(key,entry)|entry.remaining>Fixed64::ZERO
+                    && crate::runtime::native::dispel::registry().statuses_of(key).contains(&status))),
+            &|identity|disclosed_target_states(self.visibility,team,identity),
+            // Public map state: the standing trees (tree_cut, E473).
+            &|from,reach|crate::runtime::native::tree_cut::standing_tree_near(self.regions,from,reach),
+            // A disclosed unit's status by its icon (another team's public ones only, E605).
+            &|identity,status|disclosed_status(self.visibility,team,identity,status),
+            // Corpses: the combat units of either team that died here in the last minute (E605).
+            &|center,radius|self.retired.map_or(0,|rows|rows.units_in_range(center,radius,
+                self.tick.saturating_sub(crate::runtime::native::scripting::parallel_world_adapter::RetiredPositions::KEEP_TICKS)).len()))
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn tree_approach(&self,hero:&Hero,entity:specs::Entity,team:u32,own:&SeenUnit,seen:&[SeenUnit],policies:&[BotAbilityPolicy],radius:Fixed64)
+        ->Option<Vec2> {
+        abilities::tree_approach(hero,team,own.position,seen,policies,|id,rank|self.cost(entity,id,rank),
+            &|from,reach|crate::runtime::native::tree_cut::standing_tree_near(self.regions,from,reach),
+            &|point|crate::runtime::native::tick::hero_command_tick::static_travel_reachable(own.position,point,radius,self.regions))
+    }
+}
+
 /// Returns normal gameplay inputs; caller must route them through the same
 /// authority input dispatcher as players. Never writes HP, position or orders.
 /// Missing/stale visibility fails closed. Existing Push/Guard fixtures unchanged.
 pub fn role_bot_inputs(world: &World, config: &RoleBotConfig) -> Result<Vec<(u32, PlayerInput)>, &'static str> {
     let state = world.try_fetch::<MobaMatch>().ok_or("missing match")?;
     config.validate(&state)?;
+    // The recipe's opt-in behaviour (docs/plans/2026-12-24-bot-ai); everything below is the original.
+    if let Some(settings) = &state.config.bot_ai { return ai::inputs(world, config, &state, settings); }
     let tick = world.read_resource::<Tick>().0;
     if state.phase != MobaMatchPhase::Playing || world.read_resource::<GamePause>().is_paused
         || config.assignments.is_empty() || tick % config.think_interval_ticks != 0 { return Ok(Vec::new()); }
@@ -714,6 +811,8 @@ pub fn role_bot_inputs(world: &World, config: &RoleBotConfig) -> Result<Vec<(u32
     let failed = world.try_fetch::<crate::runtime::native::game_processor::FailedCasts>();
     let retired = world.try_fetch::<crate::runtime::native::scripting::parallel_world_adapter::RetiredPositions>();
     let failed_backoff = backoff_ticks(world.read_resource::<crate::runtime::DeltaTime>().0);
+    let scene = CastScene {config,visibility:&visibility,regions:&regions,radii:&radii,properties:&properties,abilities:abilities.as_deref(),
+        buffs:buffs.as_deref(),failed:failed.as_deref(),retired:retired.as_deref(),tick,failed_backoff};
     // Decode a team perception once per think, not once per hero.
     let perceptions = state.config.teams.map(|team|disclosed_units(&visibility,team,|id|{
         let entity=world.entities().entity(id as u32);
@@ -952,58 +1051,8 @@ pub fn role_bot_inputs(world: &World, config: &RoleBotConfig) -> Result<Vec<(u32
                 continue;
             }
             // Silence blocks spells, not ordinary attacks or skill learning.
-            let policies=castable_policies(&config.ability_policies,buffs.as_deref(),entity,
-                |need|owns_disclosed_summon(&visibility,seen,own,slot.player_id,need));
-            let policies=without_failed(policies,failed.as_deref(),entity,tick,failed_backoff);
-            let cast = if buffs.as_ref().is_some_and(|store|store.is_silenced(entity)) {None} else {
-                abilities::choose_cast_with_control_observation(hero,assignment.role,team,own.position,
-                properties.get(entity).expect("validated owner health"),seen,&policies,focus,defer_offense || recovery_wait,
-                immobilized,|id,rank| {
-                    // Only this authorized owner's resources; targets still come
-                    // exclusively from the committed team disclosure above.
-                    let definition=abilities.as_ref()?.get(id)?;
-                    if config.ability_policies.iter().any(|policy|policy.ability==id
-                        && matches!(policy.intent,BotAbilityIntent::SelfChannelRecovery {..})) {
-                        // Compiled policy admission is not permission to execute
-                        // arbitrary or stale live channel metadata.
-                        super::super::recovery_channel::ability_spec(definition,definition.get_level_data(rank)?)
-                            .ok().flatten()?;
-                    }
-                    let multiplier=crate::runtime::ability_runtime::UnitStats::from_refs(
-                        buffs.as_ref()?,false).checked_mana_cost_mult(entity)?;
-                    crate::runtime::ability_runtime::checked_mana_cost(
-                        definition.get_level_data(rank)?.mana_cost,multiplier).ok()
-                },|id,bonus| {
-                    let buffs=buffs.as_ref()?;
-                    let key=omb_script_abi::buff_ids::generic_mana_buff_id(id,"mana_regen_constant",
-                        omb_script_abi::types::EntityHandle {id:entity.id(),gen:entity.gen().id() as u32});
-                    // BuffStore aggregation includes entries until removal;
-                    // even a pending zero-duration entry is not a NEW source.
-                    if buffs.has(entity,&key) {return None;}
-                    let stats=crate::runtime::ability_runtime::UnitStats::from_refs(buffs,false);
-                    let base=Fixed64::from_i32(omoba_template_ids::MOBA_MANA_REGEN_PER_SECOND as i32);
-                    Some((stats.checked_mana_regen(base,entity)?,stats.checked_mana_regen_with_flat_bonus(base,entity,bonus)?))
-                },|point| {
-                    // Match the script adapter's default radius for voluntary
-                    // relocation, distinct from ordinary command navigation.
-                    let radius=radii.get(entity).map(|r|r.0).unwrap_or(Fixed64::from_i32(30));
-                    !crate::runtime::native::tick::hero_move_tick::path_hits_regions(
-                        own.position,point,radius,&regions)
-                },|identity|disclosed_control_priority(&visibility,team,identity),
-                // The owner's own statuses only (a toggle's on-marker, E263; a v3 status by its
-                // id, whatever row the catalog keeps it on, E472).
-                &|status|buffs.as_ref().is_some_and(|store|store.has(entity,status)
-                    || store.iter_for(entity).any(|(key,entry)|entry.remaining>Fixed64::ZERO
-                        && crate::runtime::native::dispel::registry().statuses_of(key).contains(&status))),
-                &|identity|disclosed_target_states(&visibility,team,identity),
-                // Public map state: the standing trees (tree_cut, E473).
-                &|from,reach|crate::runtime::native::tree_cut::standing_tree_near(&regions,from,reach),
-                // A disclosed unit's status by its icon (another team's public ones only, E605).
-                &|identity,status|disclosed_status(&visibility,team,identity,status),
-                // Corpses: the combat units of either team that died here in the last minute (E605).
-                &|center,radius|retired.as_ref().map_or(0,|rows|rows.units_in_range(center,radius,
-                    tick.saturating_sub(crate::runtime::native::scripting::parallel_world_adapter::RetiredPositions::KEEP_TICKS)).len()))
-            };
+            let policies=scene.policies(&config.ability_policies,entity,slot.player_id,own,seen);
+            let cast=scene.cast(hero,entity,assignment.role,team,own,seen,&policies,focus,defer_offense || recovery_wait,immobilized);
             if let Some(cast) = cast {
                 if let Some(id)=cast.target_entity {
                     let target=world.entities().entity(id);
@@ -1014,14 +1063,7 @@ pub fn role_bot_inputs(world: &World, config: &RoleBotConfig) -> Result<Vec<(u32
             }
             // A ready tree-target ability with no tree in range walks to the nearest tree first.
             if !immobilized && !defer_offense && !recovery_wait && !buffs.as_ref().is_some_and(|store|store.is_silenced(entity)) {
-                let face=abilities::tree_approach(hero,team,own.position,seen,&policies,|id,rank| {
-                    let definition=abilities.as_ref()?.get(id)?;
-                    let multiplier=crate::runtime::ability_runtime::UnitStats::from_refs(
-                        buffs.as_ref()?,false).checked_mana_cost_mult(entity)?;
-                    crate::runtime::ability_runtime::checked_mana_cost(
-                        definition.get_level_data(rank)?.mana_cost,multiplier).ok()
-                },&|from,reach|crate::runtime::native::tree_cut::standing_tree_near(&regions,from,reach),
-                &|point|crate::runtime::native::tick::hero_command_tick::static_travel_reachable(own.position,point,radius,&regions));
+                let face=scene.tree_approach(hero,entity,team,own,seen,&policies,radius);
                 if let Some(face)=face {
                     if let Some(action)=recovery_move(commands.get(entity),face) {
                         inputs.push((slot.player_id,PlayerInput {action:Some(action)}));
