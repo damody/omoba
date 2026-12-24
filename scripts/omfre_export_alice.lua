@@ -24,8 +24,11 @@ local wanted
 local LITE=os.getenv('OMFRE_ALICE_PROJECT') or 'D:/ALICE_VFXLite'
 local WORK=os.getenv('OMFRE_ALICE_WORK') or c.path('omfre/target/alice-export')
 local OUT=os.getenv('OMFRE_ALICE_MODULES') or c.path('omfre/target/baseline/alice/modules')
+-- 語料旁邊的材質文字。
+local SHADERS
 local PLUGIN=c.path('omfre/tools/ue-fx-graph/OmFreGraph')
 local CORPUS=os.getenv('OMFRE_ALICE_CORPUS') or c.path('omoba_art/frozen/alice-12a5f648/DFX')
+SHADERS=CORPUS:gsub('DFX$','DShader')
 local UE=(platform.ue_root():gsub('\\','/'))
 
 local function walk(dir,visit,relative)
@@ -224,6 +227,9 @@ local function graphs() lists();return editors{{'custom'},{'engine'}} end
 
 -- W5 線要的資產：omoba_art/baseline/alice/assets/export-request.tsv 裡的貼圖、網格、曲線、材質參數集、向量場。
 -- 格式見 omfre/docs/spec/corpus-package.md 第 2 節。已在 manifest.json 裡、檔案也在的跳過；加 --again 全部重做。
+-- --request 檔：換一份清單。--also 類別 資產：清單以外的一個。
+-- --materials：清單檔以外，把已有的材質全部重出（換了匯出器時用）；這個專案（OMFRE_ALICE_PROJECT）沒有的不動。
+-- --except 專案：配合 --materials，那個專案裡有的也不動。
 local EXPORT=c.path('omoba_art/alice/export')
 local KINDS={Texture2D='texture',VolumeTexture='texture',TextureCube='texture',StaticMesh='model',SkeletalMesh='model',CurveLinearColor='data',CurveFloat='data',CurveVector='data',CurveLinearColorAtlas='data',
   MaterialParameterCollection='data',VectorFieldStatic='data',['?']='data',
@@ -265,7 +271,11 @@ local function hashes(files)
 end
 
 local function assets()
-  local again=arg[2]=='--again'
+  local again,request,also,materials,except=false,c.path('omoba_art/baseline/alice/assets/export-request.tsv'),{},false,nil
+  for i=2,#arg do
+    if arg[i]=='--again' then again=true elseif arg[i]=='--request' then request=arg[i+1] elseif arg[i]=='--materials' then materials=true
+    elseif arg[i]=='--except' then except=arg[i+1] elseif arg[i]=='--also' then also[#also+1]={arg[i+1],arg[i+2]..'.'..arg[i+2]:match('[^/]+$')} end
+  end
   local manifest=EXPORT..'/manifest.json'
   local entries,missing={},{}
   if lfs.attributes(manifest) then
@@ -277,7 +287,8 @@ local function assets()
   for n=1,SKELETAL do jobs[n]={} end
   local n,skipped=0,0
   local wanted={}
-  for line in c.read(c.path('omoba_art/baseline/alice/assets/export-request.tsv')):gmatch('[^\r\n]+') do
+  for _,row in ipairs(also) do wanted[#wanted+1]=row end
+  for line in c.read(request):gmatch('[^\r\n]+') do
     local class,asset=line:match('^[^\t]*\t([^\t]*)\t%d+\t([^\t]+)')
     if class then wanted[#wanted+1]={class,asset:find('%.[^/]*$') and asset or asset..'.'..asset:match('[^/]+$')} end
   end
@@ -291,6 +302,16 @@ local function assets()
   end
   -- 舊的貼圖項目沒有縮圖與取樣設定：重出一次。
   for _,k in ipairs(keys(entries)) do if entries[k].kind=='texture' and not entries[k].mip_gen then wanted[#wanted+1]={'Texture2D',k};entries[k].file='' end end
+  local function has(project,asset)
+    local inside=asset:match('^/Game/([^%.]+)')
+    return not inside or lfs.attributes(project..'/Content/'..inside..'.uasset')~=nil
+  end
+  for _,k in ipairs(materials and keys(entries) or {}) do
+    local e=entries[k]
+    if e.kind=='material' and has(LITE,e.redirects_to or k) and not (except and has(except,e.redirects_to or k)) then
+      wanted[#wanted+1]={e.file:find('%.dsi$') and 'MaterialInstanceConstant' or 'Material',k};e.file=''
+    end
+  end
   local listed={}
   -- 同名不同型別的參數（DSH9080）要改名才寫得出來；格圖節點接了別的座標會被反編譯當真：凍結語料裡的也重出一份。
   local extra={}
@@ -312,7 +333,7 @@ local function assets()
       end
     end)
   end
-  twice(c.path('omoba_art/frozen/alice-12a5f648/DShader'));twice(EXPORT..'/shader')
+  twice(SHADERS);twice(EXPORT..'/shader')
   -- 後來才反編譯成功的材質，用到的貼圖不在 W5 線的清單裡。
   for _,k in ipairs(keys(entries)) do
     local e=entries[k]
@@ -393,9 +414,13 @@ end
 -- 材質函式的輸入沒接時用什麼：圖裡的預覽接腳可以接節點（例如時間），反編譯只寫成數字並警告 DSH9071。
 -- 這裡把那些節點單獨反編譯成運算式，寫回函式本體的宣告；其餘文字不動。做不到的列在 defaults-left.tsv。
 local function escape(text) return (text:gsub('%%','%%%%')) end
+-- --in-place：直接改語料的材質文字（每一支都在原位），不寫 alice/export。
 local function defaults()
+  local in_place=arg[2]=='--in-place'
+  local EXPORT=in_place and SHADERS:gsub('/DShader$','') or EXPORT
+  local place={}
   local source,order,seen={},{},{}
-  for _,base in ipairs{c.path('omoba_art/frozen/alice-12a5f648/DShader'),EXPORT..'/shader'} do
+  for _,base in ipairs(in_place and {SHADERS} or {SHADERS,EXPORT..'/shader'}) do
     walk(base,function(file)
       if not file:find('%.dss$') then return end
       local text=c.read(base..'/'..file)
@@ -403,7 +428,7 @@ local function defaults()
       -- 材質也有 export，唯一的參數是 inout material m。
       if asset and text:find('\nexport [%w_]+ '..asset:match('([^%.]+)$'):gsub('%p','%%%0')..'%(') and not text:find('\nexport void [%w_]+%(inout material m%)') then
         if not seen[asset] then seen[asset]=true;order[#order+1]=asset end
-        source[asset]=text
+        source[asset]=text;place[asset]=file
       end
       -- 只有宣告、沒有本體的函式（多半是引擎的）也要查。
       local path
@@ -426,8 +451,8 @@ local function defaults()
   local jobs={}
   for name,list in pairs{previews=here,['previews-old']=there} do
     c.write(WORK..'/list-'..name..'.txt',table.concat(list,'\n')..'\n')
-    os.remove(WORK..'/list-'..name..'.txt.jsonl')
-    jobs[#jobs+1]={name,'-Previews',shell=name=='previews-old' and 'shell-old' or nil}
+    c.write(WORK..'/list-'..name..'.txt.jsonl','')
+    if #list>0 then jobs[#jobs+1]={name,'-Previews',shell=name=='previews-old' and 'shell-old' or nil} end
   end
   local bad=editors(jobs)
   local left,asked,changed,table_of={},{},{},{}
@@ -503,10 +528,12 @@ local function defaults()
     ::done::
   end
   c.write(EXPORT..'/input-defaults.json',encode({schema='omfre.input-defaults.v1',functions=table_of},'',3)..'\n')
+  local files,rows,n={},{},0
+  if in_place then for _,asset in ipairs(keys(changed)) do c.write(SHADERS..'/'..place[asset],source[asset]);rows[#rows+1]=asset;n=n+changed[asset] end;goto report end
+  do
   local manifest=json.decode(c.read(EXPORT..'/manifest.json'))
   local entries={}
   for _,e in ipairs(manifest.entries) do entries[e.asset]=e end
-  local files,rows,n={},{},0
   for _,asset in ipairs(keys(changed)) do
     local file='shader/'..asset:match('^[^%.]+'):gsub('^/Game/',''):gsub('^/','')..'.dss'
     c.write(EXPORT..'/'..file,source[asset])
@@ -519,6 +546,8 @@ local function defaults()
   manifest.entries={}
   for _,k in ipairs(keys(entries)) do manifest.entries[#manifest.entries+1]=entries[k] end
   c.write(EXPORT..'/manifest.json',encode(manifest,'',2)..'\n')
+  end
+  ::report::
   local lines={}
   for _,row in ipairs(left) do lines[#lines+1]=table.concat(row,'\t') end
   table.sort(lines)
