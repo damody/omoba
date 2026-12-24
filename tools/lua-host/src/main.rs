@@ -16,6 +16,7 @@ mod workflow_supervisor;
 mod owned_run;
 mod elevated_run;
 mod copy_hashed;
+mod hash_many;
 mod heavy;
 mod junction;
 mod png_recolor;
@@ -1414,6 +1415,7 @@ fn dispatch(request: &Request) -> Result<Value, String> {
         "close_window_owned" => close_window_owned(&request.params),
         "udp_send" => udp(&request.params),
         "sha256" => sha256(&request.params),
+        "sha256_many" => hash_many::run(&request.params),
         "copy_hashed" => copy_hashed::run(&request.params),
         "junction_create" => junction::create(&request.params),
         "junction_inspect" => junction::inspect(&request.params),

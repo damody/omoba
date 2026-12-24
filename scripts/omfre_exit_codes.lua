@@ -11,7 +11,8 @@ local session=require('moba_session_process')
 local M={}
 
 local KNOWN={[0xC0000005]='存取違規',[0xC0000409]='強制中止（abort 或堆疊檢查失敗）',[0xC0000374]='堆積損毀',[0xC00000FD]='堆疊用盡',
-  [0xC000013A]='主控台關閉',[0xC0000142]='DLL 初始化失敗',[101]='Rust panic'}
+  [0xC000013A]='主控台關閉',[0xC0000142]='DLL 初始化失敗',[101]='Rust panic',
+  [86]='顯示卡中斷後沒有恢復'} -- om-game 的 lost.rs
 
 -- 給人看的一句話。
 function M.describe(code)

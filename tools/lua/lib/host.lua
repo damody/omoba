@@ -80,14 +80,16 @@ function M.call(operation, params)
   -- directory atomically, not a check-then-write request filename.
   local prefix = path.join(os.getenv("TEMP") or os.getenv("TMP") or root,
     string.format("omoba-lua-host-%d-%06d", os.time(), math.random(0,999999)))
-  local reserved
+  -- Any refusal moves on to the next name: while another process is deleting the same name, Windows
+  -- answers "Permission denied" and the directory is gone by the time one looks.
+  local reserved, refusal
   for attempt = 1, 1000 do
     local candidate = prefix .. '-' .. attempt
     local made, err = lfs.mkdir(candidate)
     if made then reserved = candidate; break end
-    assert(path.exists(candidate), 'cannot reserve Lua host directory: ' .. tostring(err))
+    refusal = err
   end
-  assert(reserved, 'Lua host temporary directory reservation exhausted')
+  assert(reserved, 'cannot reserve Lua host directory: ' .. tostring(refusal))
   local temporary = path.join(reserved, 'request.json')
   local response_file = temporary .. ".response"
   path.write(temporary, json.encode({version=1,operation=operation,params=params or {}}), false)
