@@ -610,7 +610,7 @@ local function effects()
     elseif arg[i]=='--fixed' then BASELINE=BASELINE..'-fixed';flags={'-Stats','-Pictures','-Fields','-Untrimmed'}
     -- 正式基準：拍反編譯前的原始資產。重建的複本有些掉了設定，不能當基準。
     -- 名單照舊寫語料裡的名稱。
-    elseif arg[i]=='--original' then original=true;BASELINE=BASELINE..'-source';flags[#flags+1]='-Original'
+    elseif arg[i]=='--original' then original=true;BASELINE=BASELINE..'-source';flags[#flags+1]='-Original';flags[#flags+1]='-Fields' -- 發射器改在 CPU 跑，向量場不開 CPU 讀取就讀到 0
     elseif arg[i]=='--probe' then BASELINE=BASELINE..'-probe';flags={'-Stats','-Pictures','-Probe','-Untrimmed'} -- 統計裡放進粒子的全部屬性
     -- 預設值不生粒子的特效：指定 User 參數，例如 cpuspawn:100,gpuspawn:100。用的值寫在統計檔的 user。
     elseif arg[i]=='--floats' then flags[#flags+1]='-UserFloats='..arg[i+1]
