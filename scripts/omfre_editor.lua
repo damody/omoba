@@ -85,7 +85,8 @@ end
 
 -- 送一則訊息，回傳解開的回覆。
 local ordinal=0
-function M.request(entry,method,params,work)
+-- SECONDS 是最久等多久，預設 120；會編譯的工具要給長一點。
+function M.request(entry,method,params,work,seconds)
   ordinal=ordinal+1
   local dir=p.join(work or M.WORK,'tmp')
   p.mkdir_p(dir)
@@ -93,7 +94,7 @@ function M.request(entry,method,params,work)
   -- 權杖放檔案，不出現在命令列。
   p.write(stem..'.json',json.encode({jsonrpc='2.0',id=ordinal,method=method,params=json.object(params or {})}),true,true)
   p.write(stem..'.head','Authorization: Bearer '..entry.token..'\nContent-Type: application/json\nAccept: application/json, text/event-stream\n',true,true)
-  local r=process.run('curl.exe',{'--silent','--show-error','--fail-with-body','--noproxy','*','--max-time','120','--header','@'..stem..'.head',
+  local r=process.run('curl.exe',{'--silent','--show-error','--fail-with-body','--noproxy','*','--max-time',tostring(seconds or 120),'--header','@'..stem..'.head',
     '--data-binary','@'..stem..'.json',entry.url},{cwd=b.root,check=false})
   os.remove(stem..'.json');os.remove(stem..'.head')
   assert(r.exit_code==0,'連不上 '..entry.url..'：'..tostring(r.stderr)..tostring(r.stdout))
@@ -103,8 +104,8 @@ function M.request(entry,method,params,work)
 end
 
 -- 呼叫一個工具。回傳內容與是否為錯誤。
-function M.call(entry,tool,arguments,work)
-  local reply=M.request(entry,'tools/call',{name=tool,arguments=json.object(arguments or {})},work)
+function M.call(entry,tool,arguments,work,seconds)
+  local reply=M.request(entry,'tools/call',{name=tool,arguments=json.object(arguments or {})},work,seconds)
   assert(reply.result,reply.error and reply.error.message)
   return reply.result.structuredContent,reply.result.isError,reply.result
 end
@@ -132,10 +133,10 @@ if arg and arg[0] and arg[0]:match('omfre_editor%.lua$') then
       for _,e in ipairs(M.list(work)) do M.stop(e);print('已停 '..math.tointeger(e.pid)) end
     elseif mode=='tools' then
       for _,t in ipairs(M.request(M.find(work),'tools/list',nil,work).result.tools) do
-        print(('%-16s %s%s'):format(t.name,t.annotations.readOnlyHint and '' or '【會寫檔】',t.description))
+        print(('%-16s %s%s'):format(t.name,({write_source='【會寫檔】',build='【會編譯】'})[t._meta['omed/effect']] or '',t.description))
       end
     elseif mode=='call' then
-      local body,failed=M.call(M.find(work),assert(rest[1],'要給工具名'),rest[2] and json.decode(rest[2]),work)
+      local body,failed=M.call(M.find(work),assert(rest[1],'要給工具名'),rest[2] and json.decode(rest[2]),work,900)
       print(json.encode(body))
       return failed and 1 or 0
     else io.stderr:write('用法見檔頭：start | list | call | tools | stop\n');return 2 end

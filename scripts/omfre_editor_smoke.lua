@@ -88,6 +88,13 @@ local ok,why=xpcall(function()
   call('tuning_restore',{system=SYSTEM,backup=backup,base=back.base})
   check('還原後逐位元組相同',p.read(effect,true)==original and not p.is_file(tuning))
 
+  -- 情境要有建好的模擬程式才跑得起來；沒有也要講清楚缺什麼。這裡不編譯，冒煙才會快。
+  refused('scenario_run',{hero='nobody',no_build=true},'not_found')
+  local scene,failed=editor.call(entry,'scenario_run',{hero='murakami_yoshikiyo',ability='b29_ground_slam',no_build=true},sandbox)
+  called.scenario_run=true
+  check('情境跑完或說明缺什麼',failed and scene.error.code=='not_built' or not failed and scene.casts[1].hits==1,json.encode(scene))
+  print('  scenario_run     '..(failed and '還沒建好，照預期說明：'..scene.error.message or '命中 1 次'))
+
   for _,tool in ipairs(tools) do check('有呼叫 '..tool.name,called[tool.name]) end
   check('共用檔案沒有被動到',hash.sha256(shared_effect)==before[1] and p.is_file(shared_tuning)==before[2])
   print(('冒煙測試通過：%d 個工具都呼叫過，%d 項檢查'):format(#tools,passed))
