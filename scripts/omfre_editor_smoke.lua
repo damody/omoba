@@ -1,0 +1,101 @@
+-- 編輯服務 omed 的冒煙測試：真的啟動服務，每個工具各呼叫一次並檢查回應，最後停掉。
+--
+--   tools\lua\lua.exe scripts\omfre_editor_smoke.lua [--build] [--keep]
+--
+-- 會寫檔的工具只寫沙盒（omfre/target/editor-smoke 底下的副本），共用的特效與調校檔不會被動到，結束時核對一次。
+-- 全過結束碼 0；--keep 留下沙盒。
+local source=debug.getinfo(1,'S').source:sub(2)
+package.path=assert(source:match('^(.*)[/\\]'))..'/?.lua;'..package.path
+local b=require('_bootstrap')
+local editor=require('omfre_editor')
+local p,json,time,hash=b.lib('path'),b.lib('json'),b.lib('time'),b.lib('hash')
+
+local SYSTEM='NS_gen_a04e_ice_path'
+local LIFE='NE_Frost1/ParticleSpawn/V2/InitializeParticle.Lifetime'
+local SIZE='NE_Frost1/ParticleUpdate/Particles.SpriteSize#3'
+local COUNT='NE_Frost1/EmitterUpdate/SpawnBurst_Instantaneous.SpawnCount'
+
+local build,keep=false,false
+for _,a in ipairs(arg) do
+  if a=='--build' then build=true elseif a=='--keep' then keep=true else io.stderr:write('不認得的參數：'..a..'\n');os.exit(2) end
+end
+
+local sandbox=p.join(b.root,'omfre','target','editor-smoke',('%d-%06d'):format(os.time(),math.random(0,999999)))
+local shared_effect=p.join(b.root,'omfue/DFX/Omoba/VFX/Gen/'..SYSTEM..'.dfs')
+local shared_tuning=p.join(b.root,'scripts/fx_gen/tuning/'..SYSTEM..'.lua')
+local before={hash.sha256(shared_effect),p.is_file(shared_tuning)}
+local effect=p.join(sandbox,'DFX/Omoba/VFX/Gen/'..SYSTEM..'.dfs')
+local tuning=p.join(sandbox,'tuning/'..SYSTEM..'.lua')
+p.write(effect,p.read(shared_effect,true),false,true)
+local original=p.read(effect,true)
+
+local entry
+local passed,called=0,{}
+local function check(what,ok,detail)
+  if not ok then error('不通過：'..what..(detail and '：'..tostring(detail) or ''),0) end
+  passed=passed+1
+end
+local function call(tool,arguments)
+  local started=time.monotonic_ms()
+  local body,failed,whole=editor.call(entry,tool,arguments,sandbox)
+  called[tool]=true
+  check(tool..' 成功',not failed,json.encode(body))
+  check(tool..' 帶著版本',whole._meta['omed/version']~=nil)
+  print(('  %-16s %4d ms  %s'):format(tool,time.monotonic_ms()-started,json.encode(body):sub(1,150)))
+  return body
+end
+local function refused(tool,arguments,code)
+  local body,failed=editor.call(entry,tool,arguments,sandbox)
+  check(tool..' 拒絕（'..code..'）',failed and body.error.code==code,json.encode(body))
+  print(('  %-16s 照預期拒絕：%s'):format(tool,body.error.message))
+end
+
+local ok,why=xpcall(function()
+  local exe=editor.executable(build)
+  entry=editor.start(exe,{'--allow-write','--dfx',p.join(sandbox,'DFX'),'--tuning',p.join(sandbox,'tuning')},sandbox)
+  print('服務在 '..entry.url)
+  check('只綁本機',entry.url:match('^http://127%.0%.0%.1:%d+/mcp$'))
+  local hello=editor.request(entry,'initialize',{protocolVersion='2025-06-18',capabilities=json.object({}),clientInfo={name='smoke',version='1'}},sandbox).result
+  check('握手',hello.serverInfo.name=='omed' and hello.protocolVersion=='2025-06-18')
+  local tools=editor.request(entry,'tools/list',nil,sandbox).result.tools
+
+  local status=call('status')
+  check('可以寫',status.write.enabled==true)
+  local found=call('catalog_search',{text='date_masamune',kinds={'hero'}})
+  check('找得到英雄',found.results[1].id=='date_masamune')
+  local links=call('catalog_links',{kind='effect',id=SYSTEM})
+  check('特效有 cue 在用',#links.links.cues>0)
+  check('英雄有技能',#call('entity_get',{kind='hero',id='date_masamune'}).abilities>0)
+  check('壽命參數',call('param_list',{system=SYSTEM,groups={'life'},contains='NE_Frost1/'}).params[1].path==LIFE)
+  local size=call('param_get',{system=SYSTEM,paths={SIZE}}).params[1]
+  check('沒有調校過',size.tuned==false and size.value==size.spec_value)
+  check('沒有調校檔',call('tuning_list').count==0)
+
+  local set={{path=LIFE,value=1.5},{path=SIZE,value=300},{path=COUNT,value=4}}
+  local preview=call('tuning_preview',{system=SYSTEM,set=set})
+  check('預覽三項',#preview.changes==3 and preview.written==false)
+  check('預覽不寫檔',p.read(effect,true)==original and not p.is_file(tuning))
+  refused('tuning_save',{system=SYSTEM,set=set,base='0'},'conflict')
+  check('存了',call('tuning_save',{system=SYSTEM,set=set,base=preview.base,reason='冒煙測試'}).written==true)
+  check('檔案變了',p.read(effect,true)~=original and p.is_file(tuning))
+  size=editor.call(entry,'param_get',{system=SYSTEM,paths={SIZE}},sandbox).params[1]
+  check('讀回新值',size.tuned and size.value==300)
+  refused('tuning_preview',{system=SYSTEM,set={{path='NE_Frost1/ParticleUpdate/Particles.Color#2',value=9}}},'rejected')
+  local history=call('tuning_history',{system=SYSTEM})
+  check('有一份備份',history.count==1 and history.backups[1].reason=='冒煙測試')
+  local backup=history.backups[1].backup
+  local back=editor.call(entry,'tuning_preview',{system=SYSTEM,backup=backup},sandbox)
+  call('tuning_restore',{system=SYSTEM,backup=backup,base=back.base})
+  check('還原後逐位元組相同',p.read(effect,true)==original and not p.is_file(tuning))
+
+  for _,tool in ipairs(tools) do check('有呼叫 '..tool.name,called[tool.name]) end
+  check('共用檔案沒有被動到',hash.sha256(shared_effect)==before[1] and p.is_file(shared_tuning)==before[2])
+  print(('冒煙測試通過：%d 個工具都呼叫過，%d 項檢查'):format(#tools,passed))
+end,function(message) return type(message)=='string' and message:find('^不通過') and message or debug.traceback(message) end)
+if entry then editor.stop(entry) end
+if not keep and ok then
+  -- 只刪這次自己建立的沙盒。
+  require('ue_run_snapshot').remove_tree(sandbox)
+else print('沙盒：'..sandbox) end
+if not ok then io.stderr:write(tostring(why)..'\n') end
+os.exit(ok and 0 or 1)

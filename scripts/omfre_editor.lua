@@ -1,0 +1,147 @@
+-- 編輯服務 omed 的入口（omfre/crates/om-editor；工具說明在 omfre/docs/editor-tools.md）。
+--
+--   tools\lua\lua.exe scripts\omfre_editor.lua start [--build] [--allow-write] [omed 的其他參數]
+--                                              在背景啟動，印出網址與登記檔；已經有一個在跑就不重開
+--   tools\lua\lua.exe scripts\omfre_editor.lua list                 執行中的服務
+--   tools\lua\lua.exe scripts\omfre_editor.lua call TOOL [JSON]     呼叫一個工具，印出結果；工具回報錯誤時結束碼 1
+--   tools\lua\lua.exe scripts\omfre_editor.lua tools                工具清單
+--   tools\lua\lua.exe scripts\omfre_editor.lua stop                 停掉服務
+--
+-- 預設唯讀；--allow-write 才能用會寫檔的工具。執行檔取自 CARGO_TARGET_DIR（預設 omfre/target）的 release，
+-- 複製到 omfre/target/run-bin/editor 再執行，所以服務開著也能重建。共用：--work DIR 換工作資料夾（登記檔、備份）。
+local source=debug.getinfo(1,'S').source:sub(2)
+package.path=assert(source:match('^(.*)[/\\]'))..'/?.lua;'..package.path
+local b=require('_bootstrap')
+local p,process,json,time,hash=b.lib('path'),b.lib('process'),b.lib('json'),b.lib('time'),b.lib('hash')
+local M={}
+
+local omfre=p.join(b.root,'omfre')
+M.WORK=p.join(omfre,'target','editor')
+
+-- 要執行的那份副本。
+function M.executable(build)
+  local target=os.getenv('CARGO_TARGET_DIR') or p.join(omfre,'target')
+  if build then
+    local r=process.run('cargo',{'build','--release','--offline','-p','om-editor','--target-dir',target},{cwd=omfre,check=false})
+    assert(r.exit_code==0,'建置 om-editor 失敗：\n'..tostring(r.stderr))
+  end
+  local exe=p.join(target,'release','omed.exe')
+  assert(p.is_file(exe),'找不到 '..exe..'（加 --build）')
+  local copy=p.join(omfre,'target','run-bin','editor',hash.sha256(exe):sub(1,16),'omed.exe')
+  if not p.is_file(copy) then p.write(copy,p.read(exe,true),false,true) end
+  return copy
+end
+
+local function same_path(a,c) return p.absolute(a):lower()==p.absolute(c):lower() end
+
+-- 執行中的服務。程序已經不在的登記檔順手清掉。
+function M.list(work)
+  local dir,out=p.join(work or M.WORK,'instances'),{}
+  if not p.is_directory(dir) then return out end
+  for name in require('lfs').dir(dir) do
+    if name:match('^%d+%.json$') then
+      local file=p.join(dir,name)
+      local ok,entry=pcall(json.read,file)
+      if ok and entry.schema=='omoba.omed-instance.v1' then
+        local alive=process.inspect(math.tointeger(entry.pid))
+        if alive and same_path(alive.path,entry.exe) then entry.file=file;out[#out+1]=entry else os.remove(file) end
+      end
+    end
+  end
+  return out
+end
+
+-- 只能有一個：零個或多個都要人決定。
+function M.find(work)
+  local list=M.list(work)
+  assert(#list>0,'沒有執行中的服務；先跑 omfre_editor.lua start')
+  assert(#list==1,'有 '..#list..' 個服務在跑；先 stop')
+  return list[1]
+end
+
+function M.start(exe,args,work)
+  work=work or M.WORK
+  local logs=p.join(work,'logs')
+  p.mkdir_p(logs)
+  local stem=p.join(logs,('%d-%06d'):format(os.time(),math.random(0,999999)))
+  local full={'--work',work}
+  for _,a in ipairs(args or {}) do full[#full+1]=a end
+  local pid=process.spawn(exe,full,{cwd=b.root,stdout=stem..'.out',stderr=stem..'.err'})
+  local file=p.join(work,'instances',pid..'.json')
+  local ready=time.poll(20000,50,function()
+    if not process.inspect(pid) then return 'gone' end
+    local ok,entry=pcall(json.read,file)
+    return ok and entry or nil
+  end)
+  assert(ready and ready~='gone','omed 沒有啟動：'..(p.is_file(stem..'.err') and p.read(stem..'.err',true) or ''))
+  ready.file=file
+  return ready
+end
+
+function M.stop(entry)
+  process.stop(math.tointeger(entry.pid),entry.exe)
+  os.remove(entry.file)
+end
+
+-- 送一則訊息，回傳解開的回覆。
+local ordinal=0
+function M.request(entry,method,params,work)
+  ordinal=ordinal+1
+  local dir=p.join(work or M.WORK,'tmp')
+  p.mkdir_p(dir)
+  local stem=p.join(dir,('call-%d-%d-%06d'):format(entry.pid,ordinal,math.random(0,999999)))
+  -- 權杖放檔案，不出現在命令列。
+  p.write(stem..'.json',json.encode({jsonrpc='2.0',id=ordinal,method=method,params=json.object(params or {})}),true,true)
+  p.write(stem..'.head','Authorization: Bearer '..entry.token..'\nContent-Type: application/json\nAccept: application/json, text/event-stream\n',true,true)
+  local r=process.run('curl.exe',{'--silent','--show-error','--fail-with-body','--noproxy','*','--max-time','120','--header','@'..stem..'.head',
+    '--data-binary','@'..stem..'.json',entry.url},{cwd=b.root,check=false})
+  os.remove(stem..'.json');os.remove(stem..'.head')
+  assert(r.exit_code==0,'連不上 '..entry.url..'：'..tostring(r.stderr)..tostring(r.stdout))
+  local reply=json.decode(r.stdout)
+  assert(reply.id==ordinal,'回覆的編號不對')
+  return reply
+end
+
+-- 呼叫一個工具。回傳內容與是否為錯誤。
+function M.call(entry,tool,arguments,work)
+  local reply=M.request(entry,'tools/call',{name=tool,arguments=json.object(arguments or {})},work)
+  assert(reply.result,reply.error and reply.error.message)
+  return reply.result.structuredContent,reply.result.isError,reply.result
+end
+
+if arg and arg[0] and arg[0]:match('omfre_editor%.lua$') then
+  local ok,code=xpcall(function()
+    local mode,rest,build,work=arg[1],{},false,nil
+    local i=2
+    while i<=#arg do
+      if arg[i]=='--build' then build=true
+      elseif arg[i]=='--work' then i=i+1;work=p.absolute(assert(arg[i],'--work 要給資料夾'))
+      else rest[#rest+1]=arg[i] end
+      i=i+1
+    end
+    if mode=='start' then
+      local running=M.list(work)[1]
+      if running then
+        for _,a in ipairs(rest) do assert(a~='--allow-write' or running.allow_write,'已經有一個唯讀的服務在跑；先 stop 再用 --allow-write 啟動') end
+      end
+      local entry=running or M.start(M.executable(build),rest,work)
+      print(json.encode({url=entry.url,pid=entry.pid,instance=entry.file,allow_write=entry.allow_write,already_running=running~=nil}))
+    elseif mode=='list' then
+      for _,e in ipairs(M.list(work)) do print(json.encode({url=e.url,pid=e.pid,instance=e.file,allow_write=e.allow_write})) end
+    elseif mode=='stop' then
+      for _,e in ipairs(M.list(work)) do M.stop(e);print('已停 '..math.tointeger(e.pid)) end
+    elseif mode=='tools' then
+      for _,t in ipairs(M.request(M.find(work),'tools/list',nil,work).result.tools) do
+        print(('%-16s %s%s'):format(t.name,t.annotations.readOnlyHint and '' or '【會寫檔】',t.description))
+      end
+    elseif mode=='call' then
+      local body,failed=M.call(M.find(work),assert(rest[1],'要給工具名'),rest[2] and json.decode(rest[2]),work)
+      print(json.encode(body))
+      return failed and 1 or 0
+    else io.stderr:write('用法見檔頭：start | list | call | tools | stop\n');return 2 end
+    return 0
+  end,debug.traceback)
+  if not ok then io.stderr:write(tostring(code)..'\n');code=2 end
+  os.exit(code)
+end
+return M

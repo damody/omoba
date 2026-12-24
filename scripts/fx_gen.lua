@@ -5,6 +5,9 @@
 --   tools\lua\lua.exe scripts\fx_gen.lua --check            the text on disk is what the specs give
 --   tools\lua\lua.exe scripts\fx_gen.lua --list             ids, systems and the cues that play them
 --
+-- A system with scripts/fx_gen/tuning/<system>.lua gets those values last (fx_gen/tune.lua; the editor service writes them).
+-- A tuned path the specs no longer have fails the run and is named.
+--
 -- Building the assets is dream_assets.lua's (fx build -File=..., shader compile -Source=...; ensure builds anything stale).
 -- The cue rows are fx_family.lua --ini's, which reads scripts/fx_gen/registry.lua.
 local source = debug.getinfo(1, "S").source:sub(2)
@@ -16,6 +19,7 @@ local L = require("fx_gen.lib")
 local EFFECTS = require("fx_gen.effects")
 local INSTANCES = require("fx_gen.instances")
 local HDR = require("fx_gen.hdr_check")
+local TUNE = require("fx_gen.tune")
 local tints_cache
 local function hdr_tints()
   tints_cache = tints_cache or HDR.ini_tints(path.read(path.join(b.root, "omfue/Config/DefaultGame.ini"), true))
@@ -42,9 +46,12 @@ function M.instance_text(name, row)
   return table.concat(lines, "\n") .. "\n"
 end
 
--- file (repo-relative) -> text
-function M.files(ids)
-  local out = {}
+-- The colour tints the cues play a system with.
+function M.tints(system) return hdr_tints()[system] end
+
+-- file (repo-relative) -> text. `untuned`: what the specs give, without the tuning files.
+function M.files(ids, untuned)
+  local out, systems, problems = {}, {}, {}
   for _, name in ipairs(sorted(INSTANCES)) do out[M.DSHADER .. "/MI_gen_" .. name .. ".dsi"] = M.instance_text(name, INSTANCES[name]) end
   for _, id in ipairs(ids or sorted(EFFECTS)) do
     local text = assert(EFFECTS[id], "no effect " .. id)(L)
@@ -52,8 +59,16 @@ function M.files(ids)
     -- HDR (method 7.6 rule 8): the heroes in hdr_check.CAPPED have every colour over 1.8 scaled down whole.
     local hero = name:match("^NS_gen_([abc]%d%d)") or name:match("^NS_gen_cast_([abc]%d%d)")
     if (hero and HDR.CAPPED[hero]) or HDR.CAPPED_SYSTEMS[name] then text = HDR.cap(text, hdr_tints()[name]) end
+    if not untuned then text = TUNE.tuned(b.root, name, text, M.tints(name), problems) end
+    systems[name] = true
     out[M.DFX .. "/" .. name .. ".dfs"] = text
   end
+  if not ids and not untuned then
+    for _, name in ipairs(TUNE.systems(b.root)) do
+      if not systems[name] then problems[#problems + 1] = "調校 " .. name .. "：沒有這個生成的特效" end
+    end
+  end
+  if #problems > 0 then error(table.concat(problems, "\n"), 0) end
   return out
 end
 
