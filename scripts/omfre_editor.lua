@@ -9,7 +9,7 @@
 --   tools\lua\lua.exe scripts\omfre_editor.lua stdio [--build]      用標準輸入輸出講 MCP；連到執行中的服務，沒有就啟動
 --   tools\lua\lua.exe scripts\omfre_editor.lua stop                 停掉服務
 --   tools\lua\lua.exe scripts\omfre_editor.lua record 英雄 [omfre_run_spotlight.lua 的參數]
---                                              開一局英雄展示並錄下來（約三分鐘），給 game_shot 重播；存成 omfre/target/recordings/<英雄>.omenv
+--                                              開一局英雄展示並錄下來（約三分鐘），給 game_shot 重播；存成 omfre/target/recordings/<英雄>.omenv，其餘輸出刪掉
 --
 -- 預設唯讀；--allow-write 才能用會寫檔的工具。執行檔取自 CARGO_TARGET_DIR（預設 omfre/target）的 release，
 -- 複製到 omfre/target/run-bin/editor 再執行，所以服務開著也能重建。共用：--work DIR 換工作資料夾（登記檔、備份）。
@@ -145,12 +145,25 @@ function M.ui(build,work)
   return {ui_pid=pid,url=entry.url,allow_write=entry.allow_write}
 end
 
+-- 刪掉整個資料夾；連結不跟進去，留在原地。
+local function remove_tree(dir)
+  local lfs=require('lfs')
+  for name in lfs.dir(dir) do
+    if name~='.' and name~='..' then
+      local entry=p.join(dir,name)
+      if lfs.symlinkattributes(entry,'mode')=='directory' then remove_tree(entry) else os.remove(entry) end
+    end
+  end
+  lfs.rmdir(dir)
+end
+
 -- 錄到一半失敗就不蓋掉原本那份。
 function M.record(hero,args)
   assert(hero and hero:match('^[%w_]+$'),'record 要給英雄 id')
   local dir=p.mkdir_p(p.join(omfre,'target','recordings'))
   local file,part=p.join(dir,hero..'.omenv'),p.join(dir,('%s-%d.part'):format(hero,os.time()))
-  local list={p.join(b.root,'scripts','omfre_run_spotlight.lua'),'--hero',hero,'--output',p.join(omfre,'target','recordings','runs')}
+  local runs=p.join(dir,('run-%s-%d'):format(hero,os.time()))
+  local list={p.join(b.root,'scripts','omfre_run_spotlight.lua'),'--hero',hero,'--output',runs}
   for _,a in ipairs(args) do list[#list+1]=a end
   local r=process.run(p.join(b.root,'tools','lua','lua.exe'),list,{cwd=b.root,env={OMOBA_RECORD_ENVELOPES=part},check=false})
   if r.exit_code~=0 or not p.is_file(part) then
@@ -159,6 +172,8 @@ function M.record(hero,args)
   end
   os.remove(file)
   assert(os.rename(part,file))
+  -- 那一局的逐格圖約 1 GB，重播用不到；失敗時才留著查原因。
+  if p.is_directory(runs) then remove_tree(runs) end
   return file
 end
 
