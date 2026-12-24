@@ -55,6 +55,12 @@ local function average(first,other,errors)
       {component='unreal',metric='presentation_work',statistic='mean',actual=9000000,limit=1000000,pass=false}},errors=errors or {},missing={}}
   end)
 end
+-- omfre_run 的執行目錄沒有分 server、p1 子資料夾。
+local flat=run..'-flat'
+path.write(path.join(flat,'server.stdout.log'),tick,true)
+path.write(path.join(flat,'ue-p1.log'),log(),true)
+assert(select(1,perf.check(flat,result(true,true),'120',true)) and #select(2,perf.check(flat,result(true,true),'120',true))==6)
+assert(not (perf.check(flat,result(false,true),'120',true)))
 assert(perf.pass_rule('120').limit==8474576 and perf.pass_rule('60')==nil)
 path.write(second,log('33:100,70:100','40:200')..window('05.26.17',30000000),true)
 local ok,listed=average(8333333,8474576)

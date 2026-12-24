@@ -83,15 +83,21 @@ end
 
 -- 回傳 是否通過、每項 {player,required,passed,component,metric,statistic,actual,limit}、錯誤文字。
 -- STRICT 用五項嚴格規則；沒給就只看平均。--fps 60 的舊基準沒有平均規則，照舊看它的四項。
+-- 執行目錄裡某一方的資料夾：omfre_run_split 分成 server、p1…，omfre_run 全部放在同一層。
+function M.side(run,name)
+  local dir=path.join(run,name)
+  return path.is_directory(dir) and dir or run
+end
+
 function M.check(run,report,fps,strict)
   local limits=assert(M.BASELINES[fps or '120'],'--fps 只能是 120 或 60')
   report=report or require('moba_performance_report').main
   local pass_rule=not strict and M.pass_rule(fps or '120') or nil
   local server=path.join(run,'omfre-perf-server.log')
-  path.write(server,M.server_log(path.read(path.join(run,'server','server.stdout.log'))),true)
+  path.write(server,M.server_log(path.read(path.join(M.side(run,'server'),'server.stdout.log'))),true)
   local rows,errors,players={},{},0
   for player=1,10 do
-    local dir=path.join(run,'p'..player)
+    local dir=M.side(run,'p'..player)
     local log=path.join(dir,'ue-p'..player..'.log')
     if path.is_file(log) then
       players=players+1
@@ -120,7 +126,7 @@ function M.check(run,report,fps,strict)
   end
   local rules=M.frame_rules(fps or '120')
   for player=1,10 do
-    local log=path.join(run,'p'..player,'ue-p'..player..'.log')
+    local log=path.join(M.side(run,'p'..player),'ue-p'..player..'.log')
     if #rules>0 and path.is_file(log) then
       local text=path.read(log)
       for _,rule in ipairs(rules) do
