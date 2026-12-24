@@ -154,15 +154,16 @@ local function closure(registry)
   local props=0
   for id in models:gmatch('TEXT%("([%w_]+)"%)') do props=props+1;add(('/Game/Omoba/Structures/TripoStaticV1/%s/%s'):format(id,id),scenery) end
   assert(props>0,'PropModels 是空的：'..scenery)
-  -- 戰國風的塔與兵營：模型代號寫在 OmStructureModel，材質是 MI_team_<代號>_<隊伍>。
+  -- 戰國風的建築、泉水與商店：模型代號寫在 AOmWorldBridgeActor 裡（TEXT("<名稱>_sengoku")），材質是 MI_team_<代號>_<隊伍>。
   local bridge='omfue/Plugins/OmRuntime/Source/OmGenerated/Private/OmWorldBridgeActor.cpp'
-  local body=assert(c.read(c.root..'/'..bridge):match('OmStructureModel%b()%s*(%b{})'),'找不到 OmStructureModel：'..bridge)
-  local dressed=0
-  for id in body:gmatch('TEXT%("([%w_]+)"%)') do
-    dressed=dressed+1;add(('/Game/Omoba/Structures/TripoStaticV1/%s/%s'):format(id,id),bridge)
-    for _,team in ipairs{'ally','enemy','plain'} do add('/Game/Omoba/Structures/TripoStaticShared/MI_team_'..id..'_'..team,bridge) end
+  local dressed,ids=0,{}
+  for id in c.read(c.root..'/'..bridge):gmatch('TEXT%("([%l%d_]+_sengoku)"%)') do
+    if not ids[id] then
+      ids[id]=true;dressed=dressed+1;add(('/Game/Omoba/Structures/TripoStaticV1/%s/%s'):format(id,id),bridge)
+      for _,team in ipairs{'ally','enemy','plain'} do add('/Game/Omoba/Structures/TripoStaticShared/MI_team_'..id..'_'..team,bridge) end
+    end
   end
-  assert(dressed>0,'OmStructureModel 沒有模型代號：'..bridge)
+  assert(dressed>0,'找不到戰國風建築的模型代號：'..bridge)
   for _,key in ipairs(sorted(from)) do
     local id=key:match('^/Game/Omoba/Structures/TripoStaticV1/([^/]+)/[^/]+$')
     for _,prefix in ipairs(id and {'MI_','MI_map_','MI_canopy_'} or {}) do
