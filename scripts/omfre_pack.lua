@@ -4,6 +4,7 @@
 --
 -- 例：scripts\omfre_pack.lua android --max all=512 --check
 -- 有 omfre/target/export/manifest.json 就依它打包（--manifest FILE 換一份，--no-manifest 不用）。
+-- 不經 Unreal 做出來的動作（omfre/docs/status/W15.md）另有一份清單，有就一起打；兩份清單都不進版控，檔案不在時會印出來。
 -- 輸出 omfre/target/packages/omfre-<平台>.omp 與 .report.json。--build 先編譯 om-pack；--check 打包後驗證雜湊、全部載入一次，
 -- 並核對內容目錄（om-content）與資料檔引用的資產都在套件裡，缺的逐一列出、exit 1。--no-pack 不打包，只做 --build／--check。
 -- om-pack 取自 CARGO_TARGET_DIR（預設 omfre/target）的 release。字型的取得方式見 om-assets/README.md。
@@ -56,6 +57,9 @@ local function main(argv)
   if pack and manifest==nil then
     local file=p.join(omfre,'target','export','manifest.json')
     if p.is_file(file) then extra[#extra+1]='--manifest';extra[#extra+1]=file
+      local own=p.join(omfre,'target','w15','export','manifest.json')
+      if p.is_file(own) then extra[#extra+1]='--manifest';extra[#extra+1]=own
+      else print('[omfre-pack] 注意：沒有 '..own..'，套件裡不會有不經 Unreal 做的英雄動作') end
     else print('[omfre-pack] 沒有匯出清單，只打包 omfue 的來源資料夾（清單由 scripts/omfre_export.lua 產生）') end
   end
   local failed=0
