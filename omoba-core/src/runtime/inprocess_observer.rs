@@ -62,6 +62,12 @@ pub fn project_tick(world: &mut World, result: &SimulationTickResult) -> Result<
     run_team_projection_after_wave_b(world, result.tick).map_err(|error| format!("team projection: {error:?}"))
 }
 
+/// A match player's team: the first two by side, the others (a role match has ten) by their own row.
+fn team_of(config: &crate::runtime::SingleLaneConfig, player: u32) -> Option<u32> {
+    config.players.iter().position(|id| *id == player).map(|side| config.teams[side])
+        .or_else(|| config.additional_players.iter().find(|row| row.player_id == player).map(|row| row.team_id))
+}
+
 /// The authority's acceptance of this tick's inputs in the form the team frames carry (the
 /// server's `CanonicalAcceptedInput`, without its transport sealing): the player's hero acts, the
 /// action is sanitized and its target resolved like the server does; an input that does not
@@ -70,8 +76,7 @@ pub fn accepted_inputs(world: &World, tick: u64, inputs: &[(u32, PlayerInput)]) 
     use crate::game_proto::player_input::Action;
     let Some(state) = world.try_fetch::<crate::runtime::MobaMatch>() else { return Vec::new() };
     inputs.iter().enumerate().filter_map(|(ordinal, (player, input))| {
-        let side = state.config.players.iter().position(|id| id == player)?;
-        let team = state.config.teams[side];
+        let team = team_of(&state.config, *player)?;
         let mut sanitized = input.clone();
         let actor = if matches!(input.action, Some(Action::CombatPreferences(_)) | Some(Action::InputScheme(_))) { 0 } else {
             let entities = world.entities();
@@ -190,6 +195,15 @@ mod tests {
         assert_eq!(first_divergence(7, 2, &authority, &replica),
             ObserverDivergence { tick: 7, team: 2, entity: 3, schema: 0x464f471b, authority: true, replica: false,
                 authority_bytes: vec![1, 1], replica_bytes: Vec::new(), subject: "None".into() });
+    }
+
+    /// Every player's inputs reach its team's replica, not only the first two's.
+    #[test]
+    fn a_role_match_player_past_the_first_two_has_its_team() {
+        let mut config = crate::runtime::SingleLaneConfig { players: [1, 6], teams: [1, 2], ..Default::default() };
+        config.additional_players = [(2, 1), (7, 2)].map(|(player_id, team_id)|
+            crate::runtime::SingleLanePlayerConfig { player_id, team_id, hero: "omatsu".into() }).into();
+        assert_eq!([1, 6, 2, 7, 9].map(|player| team_of(&config, player)), [Some(1), Some(2), Some(1), Some(2), None]);
     }
 
     /// The observer's team bootstraps carry the authority's terrain like the server's do; a

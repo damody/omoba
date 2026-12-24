@@ -14177,6 +14177,42 @@ pub(crate) mod live_soak_replica_parity {
         }
     }
 
+    /// A refused item's charge stays: the authority refuses a use at the edge of its range while a replica,
+    /// holding the hero a step nearer, starts its cast point; the hero walks on and is in range when it
+    /// releases. The other way round, the authority's spent charge reaches the replica that refused.
+    #[test]
+    fn an_item_at_the_edge_of_its_range_spends_the_authoritys_charge() {
+        for (step,reach,left) in [(-8,796,2),(8,804,1)] {
+            let charges=std::cell::Cell::new(None);
+            let mismatches=soak_match(SingleLaneConfig {wave_interval:Fixed64::from_i32(10000),mana_enabled:true,
+                heroes:["omatsu".into(),"omatsu".into()],..three_lane_config()},150,1,
+                &|authority|{
+                    let y=isolated_skill_origin_y();
+                    for (hero,x) in hero_pair(authority).into_iter().zip([0,500]) {
+                        place_hero(authority,hero,x,y);set_hold(authority,hero);disarm_attack(authority,hero);
+                    }
+                    let [p1,_]=hero_pair(authority);
+                    authority.write_storage::<Inventory>().get_mut(p1).unwrap().slots[0]=Some(ItemInstance {item_id:"earth_wall_book".into(),cooldown_remaining:0.});
+                    authority.write_storage::<omoba_core::runtime::native::comp::ItemEffects>().get_mut(p1).unwrap().dirty=true;
+                },
+                &mut |authority,tick|{
+                    let [p1,_]=hero_pair(authority);
+                    charges.set(authority.read_storage::<Hero>().get(p1).unwrap().ability_charges.get("item:earth_wall_book").map(|row|row.charges));
+                    if tick==55 {authority.write_storage::<Hero>().get_mut(p1).unwrap().mana_pool=
+                        Some(omoba_core::runtime::ability_runtime::ManaPool::full(Fixed64::from_i32(2000)).unwrap());}
+                    let mut positions=authority.write_storage::<Pos>();let here=&mut positions.get_mut(p1).unwrap().0;
+                    let point=|x:i32|Vec2I {x:(here.x+Fixed64::from_i32(x)).raw() as i32,y:here.y.raw() as i32};
+                    if tick==61 {return vec![(1,PlayerInput {action:Some(PlayerInputEnum::MoveTo(omoba_core::game_proto::MoveTo {target:Some(point(300)),queued:false}))})];}
+                    if tick!=60 {return vec![];}
+                    // Range 800, from where the replica stands; the authority's hero is a step off.
+                    let point=point(reach);here.x+=Fixed64::from_i32(step);
+                    vec![(1,item_use(0,Some(point),None,Some(true)).1)]
+                });
+            assert!(mismatches.is_empty(),"step {step}: {:#?}",mismatches.first());
+            assert_eq!(charges.get(),Some(left),"step {step}: the authority alone decides");
+        }
+    }
+
     /// W10：魔力不足時使用有存量的道具。後端拒絕；副本不能自己扣掉一次存量。
     #[test]
     fn a_charged_item_refused_for_mana_spends_no_charge_on_the_replica() {

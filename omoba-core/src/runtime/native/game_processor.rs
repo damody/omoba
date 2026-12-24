@@ -2196,8 +2196,10 @@ fn commit_scripted_item_use(world: &mut World, owner: Entity, owner_pid: u32, sl
     let Some(cooldown) = world.read_resource::<ItemRegistry>().get(item_id).map(|cfg| cfg.cooldown) else { return false };
     if !item_charge_ready(world, owner, item_id) { return false; }
     let cooldown = if refund.cooldown { 0.0 } else { cooldown };
-    // a refunded cooldown gives the use back too
-    if !refund.cooldown && item_charges(item_id).is_some() {
+    // a refunded cooldown gives the use back too. The authority's charges are what a replica receives,
+    // so it spends none itself: it may release a use the authority refused at the edge of its range.
+    let replica = world.try_fetch::<crate::runtime::filtered_specs::DisclosedAuthorityCombatTargets>().is_some();
+    if !refund.cooldown && !replica && item_charges(item_id).is_some() {
         if let Some(hero) = world.write_storage::<Hero>().get_mut(owner) { hero.consume_charge(&item_charge_key(item_id)); }
     }
     if let Some(pool) = pool.filter(|_| !refund.mana) {
