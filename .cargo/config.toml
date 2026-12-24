@@ -1,0 +1,4 @@
+# 全機 CPU 最多用八成（使用者 2026-12-24）：沒指定工作數的 cargo 預設開滿 128 條執行緒，這裡限為 12。
+# 命令列的 -j 與環境變數 CARGO_BUILD_JOBS 仍然優先；經 Lua 工具開的 cargo 另外按同時建置數分攤（tools/lua-host/src/heavy.rs）。
+[build]
+jobs = 12

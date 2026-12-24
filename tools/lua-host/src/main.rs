@@ -15,6 +15,7 @@ const VERSION: u32 = 1;
 mod workflow_supervisor;
 mod owned_run;
 mod elevated_run;
+mod heavy;
 mod junction;
 mod png_recolor;
 mod png_square;
@@ -1395,10 +1396,10 @@ fn dispatch(request: &Request) -> Result<Value, String> {
         "workflow_supervise" => workflow_supervisor::supervise(&request.params),
         "workflow_member" => workflow_supervisor::member(&request.params),
         "caller_owned" => workflow_supervisor::caller(&request.params),
-        "run" => run_command(&request.params),
+        "run" => run_command(&heavy::prepare(&request.params)),
         "run_elevated" => elevated_run::run(&request.params),
-        "spawn" => spawn(&request.params),
-        "run_owned_to_files" => owned_run::run(&request.params),
+        "spawn" => spawn(&heavy::prepare(&request.params)),
+        "run_owned_to_files" => owned_run::run(&heavy::prepare(&request.params)),
         "inspect" => inspect(&request.params),
         "inspect_owned" => inspect_owned(&request.params),
         "tcp_listener" => tcp_listener(&request.params),
