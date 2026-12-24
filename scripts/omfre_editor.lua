@@ -26,6 +26,8 @@ function M.executable(build)
     for _,what in ipairs{{'-p','om-editor'},{'-p','om-world','--example','shot'}} do
       local args={'build','--release','--offline','--target-dir',target}
       for _,a in ipairs(what) do args[#args+1]=a end
+      -- 整台機器很多線同時建置，各自設上限。
+      if not os.getenv('CARGO_BUILD_JOBS') then args[#args+1]='-j';args[#args+1]='12' end
       local r=process.run('cargo',args,{cwd=omfre,check=false})
       assert(r.exit_code==0,'建置 '..what[2]..' 失敗：\n'..tostring(r.stderr))
     end
