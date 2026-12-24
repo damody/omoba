@@ -1,0 +1,257 @@
+{
+ "hero": "akechi_hidemitsu",
+ "prefix": "Fh_AkechiHidemitsu_R39",
+ "work": "target/w15/hidemitsu",
+ "takes": {
+  "Idle": "target/w15/reel/hidemitsu_idle_try1.mp4",
+  "Run": "target/w15/reel/hidemitsu_run_try1.mp4",
+  "AtkA": "target/w15/reel/hidemitsu_atkA_try1.mp4",
+  "Crit2": "target/w15/reel/hidemitsu_crit2_try1.mp4",
+  "Cast": "target/w15/reel/hidemitsu_cast_try1.mp4",
+  "Hit": "target/w15/reel/hidemitsu_hit_try1.mp4",
+  "Death": "target/w15/reel/hidemitsu_death_try1.mp4",
+  "Culling": "target/w15/reel/hidemitsu_culling_try1.mp4",
+  "Kyoka": "target/w15/reel/hidemitsu_kyoka_try1.mp4",
+  "Mirage": "target/w15/reel/hidemitsu_mirage_try1.mp4",
+  "Phantom": "target/w15/reel/hidemitsu_phantom_try1.mp4",
+  "AtkBH": "target/w15/reel/hidemitsu_atkB_try2.mp4",
+  "AtkCT": "target/w15/reel/hidemitsu_atkC_try2.mp4",
+  "Crit1D": "target/w15/reel/hidemitsu_crit1_try2.mp4",
+  "Crit3J": "target/w15/reel/hidemitsu_crit3_try2.mp4"
+ },
+ "clips": {
+  "Idle4": {
+   "from": "Idle",
+   "kind": "idle",
+   "bake": [
+    "--first",
+    "75",
+    "--loop",
+    "--root-motion",
+    "inplace"
+   ],
+   "slot": "idle"
+  },
+  "Idle6": {
+   "from": "Idle",
+   "kind": "idle",
+   "start": 1,
+   "bake": [
+    "--first",
+    "121",
+    "--last",
+    "300",
+    "--root-motion",
+    "inplace",
+    "--start-blend",
+    "30",
+    "--settle",
+    "30"
+   ],
+   "slot": "idle_2"
+  },
+  "Idle10": {
+   "from": "Idle",
+   "kind": "idle",
+   "start": 1,
+   "bake": [
+    "--first",
+    "36",
+    "--last",
+    "300",
+    "--root-motion",
+    "inplace",
+    "--start-blend",
+    "30",
+    "--settle",
+    "30"
+   ],
+   "slot": "idle_3"
+  },
+  "Run4": {
+   "from": "Run",
+   "kind": "run",
+   "bake": [
+    "--first",
+    "30",
+    "--loop",
+    "--root-motion",
+    "inplace",
+    "--smooth",
+    "1.5"
+   ],
+   "slot": "move"
+  },
+  "AtkA2": {
+   "from": "AtkA",
+   "kind": "strike",
+   "label": "普攻1",
+   "src": [
+    8,
+    25,
+    44
+   ],
+   "slot": "attack"
+  },
+  "AtkB2": {
+   "from": "AtkBH",
+   "kind": "strike",
+   "label": "普攻2",
+   "src": [
+    28,
+    45,
+    62
+   ],
+   "slot": "attack_2"
+  },
+  "AtkC2": {
+   "from": "AtkCT",
+   "kind": "strike",
+   "label": "普攻3",
+   "src": [
+    20,
+    36,
+    56
+   ],
+   "slot": "attack_3"
+  },
+  "Crit12": {
+   "from": "Crit1D",
+   "kind": "strike",
+   "label": "爆擊1",
+   "src": [
+    14,
+    34,
+    56
+   ],
+   "slot": "critical"
+  },
+  "Crit22": {
+   "from": "Crit2",
+   "kind": "strike",
+   "label": "爆擊2",
+   "src": [
+    22,
+    43,
+    62
+   ],
+   "slot": "critical_2"
+  },
+  "Crit32": {
+   "from": "Crit3J",
+   "kind": "strike",
+   "label": "爆擊3",
+   "src": [
+    8,
+    32,
+    56
+   ],
+   "slot": "critical_3"
+  },
+  "Hit": {
+   "from": "Hit",
+   "kind": "hit",
+   "bake": [
+    "--first",
+    "16",
+    "--last",
+    "94",
+    "--speed",
+    "1.6",
+    "--root-motion",
+    "inplace"
+   ],
+   "slot": "hit"
+  },
+  "Death": {
+   "from": "Death",
+   "kind": "death",
+   "bake": [
+    "--first",
+    "31",
+    "--trim",
+    "--hold",
+    "24",
+    "--root-motion",
+    "inplace"
+   ],
+   "slot": "death"
+  },
+  "CastA": {
+   "from": "Cast",
+   "kind": "skill",
+   "src": [
+    [
+     46,
+     84
+    ]
+   ],
+   "hit": 70,
+   "slot": "cast"
+  },
+  "CullingA": {
+   "from": "Culling",
+   "kind": "skill",
+   "src": [
+    [
+     10,
+     30
+    ],
+    [
+     45,
+     85
+    ]
+   ],
+   "hit": 60,
+   "slot": "ability_c02_culling_slash"
+  },
+  "KyokaA": {
+   "from": "Kyoka",
+   "kind": "skill",
+   "src": [
+    [
+     2,
+     45
+    ],
+    [
+     85,
+     120
+    ]
+   ],
+   "hit": 35,
+   "slot": "ability_c02_kyoka_suigetsu"
+  },
+  "MirageA": {
+   "from": "Mirage",
+   "kind": "skill",
+   "src": [
+    [
+     6,
+     45
+    ],
+    [
+     75,
+     110
+    ]
+   ],
+   "hit": 42,
+   "slot": "ability_c02_mirage_strike"
+  },
+  "PhantomA": {
+   "from": "Phantom",
+   "kind": "skill",
+   "src": [
+    [
+     12,
+     50
+    ],
+    [
+     58,
+     85
+    ]
+   ],
+   "hit": 42,
+   "slot": "ability_c02_phantom_move"
+  }
+ }
+}

@@ -4,11 +4,12 @@ package.path=assert(source:match('^(.*)[/\\]'))..'/?.lua;'..package.path
 local b=require('_bootstrap')
 local path=b.lib('path')
 
-local STEPS={prep=true,bake=true,sheet=true,game=true,film=true,pack=true}
+local STEPS={prep=true,bake=true,check=true,sheet=true,game=true,film=true,pack=true}
 if not STEPS[arg[1]] or not arg[2] then
   print([[用法：tools\lua\lua.exe scripts\omfre_anim.lua <步驟> <規格.json> [片 …]
   prep   原片 → 動補與 2D 關節（自己排 live_match 鎖，一次 5 支）
   bake   剪格 → 烘焙 → 重定向 → 出手朝向 → 逐格武器檢查
+  check  只重跑逐格武器檢查
   sheet  六招並排圖，出手格放大
   game   匯出成 omfre 動作檔，用 omfre 載入播放：動作圖、全槽檢查、朝向表
   film   交付影片：原片與 omfre 畫面並排

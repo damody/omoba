@@ -10,6 +10,7 @@
 """
 import contextlib
 import json
+import math
 import msvcrt
 import os
 import shutil
@@ -82,7 +83,7 @@ class Hero:
     def must(self, tag, *args):
         rc, text = self.run(tag, *args)
         if rc:
-            raise RuntimeError(f'{tag} 失敗：' + ' '.join([l for l in text.splitlines() if not l.startswith('\t')][-3:])[-500:])
+            raise RuntimeError(f'{tag} 失敗（結束碼 {rc}）：' + ' '.join([l for l in text.splitlines() if not l.startswith('\t')][-3:])[-500:])
         return text
 
     def clip(self, *args, tag):
@@ -179,7 +180,7 @@ class Hero:
             given = hints.get(b) or {}
             if given:
                 pick = lambda d: {str(i): d[str(f)] for i, f in enumerate(table) if str(f) in d}
-                hints[s] = {**{k: pick(v) if k == '_marks' else v for k, v in given.items() if k.startswith('_')}, **pick(given)}
+                hints[s] = {**{k: pick(v) if k in ('_marks', '_lean') else v for k, v in given.items() if k.startswith('_')}, **pick(given)}
                 replace_text(p, json.dumps(hints, ensure_ascii=False, indent=1) + ('\n' if raw.endswith('\n') else ''))
         json.dump(table, open(os.path.join(self.work, 'log', short + '_frames.json'), 'w'))
 
@@ -202,8 +203,12 @@ class Hero:
         name = self.pre + short
         with shared:
             m.contact_slot = lambda *_: ('attack', seconds)
-            return m.contact_facing(ROOT, name, self.hero, self.diag(short, '--no-images')['diag_armed'],
-                                    load(os.path.join(ROOT, 'target/flowhmr/baked', name + '.json')))
+            armed, baked = self.diag(short, '--no-images')['diag_armed'], load(os.path.join(ROOT, 'target/flowhmr/baked', name + '.json'))
+            got = m.contact_facing(ROOT, name, self.hero, armed, baked)
+        key = armed[str(round(seconds * 30))]
+        way = np.subtract(key['max_x'], key['min_x'])
+        got['blade_deg'] = round(-((math.degrees(math.atan2(way[1], way[0])) - baked['facing_deg'] + 270 + 180) % 360 - 180), 1)
+        return got
 
     def one(self, short):
         c = self.s['clips'][short]
@@ -238,15 +243,20 @@ class Hero:
                     '--face-ramp-start', 0, '--face-ramp-from', 0, '--face-ramp-end-back', back, *c.get('bake', [])]
             self.clip('bake', '--name', self.pre + short, *base, tag=short + '_bake0')
             own = load(os.path.join(ROOT, 'target/flowhmr/baked', self.pre + short + '.json'))['facing_deg']
-            phi, best = c.get('phi', 0.0), None
+            phi = c.get('phi', 0.0)
             for _ in range(4):
                 turn = round((88 + phi - own + 180) % 360 - 180, 1)
                 self.bake(short, base + ['--face-turn', turn])
-                yaw = self.facing(short, round(hit / 30, 3)).get('yaw_deg')
-                note = f'出手偏角 {yaw}（φ {phi:.1f}）'
-                if yaw is None or abs(yaw) <= 8:
+                face = self.facing(short, round(hit / 30, 3))
+                yaw, way = face.get('yaw_deg'), face['blade_deg']
+                note = f'出手偏角 {yaw}、刀 {way}（φ {phi:.1f}）'
+                if kind != 'strike' or yaw is None:  # 技能不一定用握刀手出招，照原片的方向就好
                     break
-                phi -= yaw
+                # 拳頭留在命中朝向的規則內（±16°，留 2° 餘裕），其餘盡量讓刀指向正前方。
+                more = min(max(-way, -14 - yaw), 14 - yaw)
+                if abs(more) < 2:
+                    break
+                phi += more
         self.diag(short)
         self.check(short, note)
 

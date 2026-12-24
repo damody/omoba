@@ -1,0 +1,247 @@
+{
+ "hero": "sakakibara_yasumasa",
+ "prefix": "Fh_SakakibaraYasumasa_R39",
+ "work": "target/w15/sakakibara",
+ "takes": {
+  "Idle": "target/w15/reel/sakakibara_idle_try1.mp4",
+  "Run": "target/w15/reel/sakakibara_run_try1.mp4",
+  "AtkB": "target/w15/reel/sakakibara_atkB_try1.mp4",
+  "AtkC": "target/w15/reel/sakakibara_atkC_try1.mp4",
+  "Crit1": "target/w15/reel/sakakibara_crit1_try1.mp4",
+  "Cast": "target/w15/reel/sakakibara_cast_try1.mp4",
+  "Hit": "target/w15/reel/sakakibara_hit_try1.mp4",
+  "Death": "target/w15/reel/sakakibara_death_try1.mp4",
+  "Skull": "target/w15/reel/sakakibara_skull_try1.mp4",
+  "Steadfast": "target/w15/reel/sakakibara_steadfast_try1.mp4",
+  "Warcry": "target/w15/reel/sakakibara_warcry_try1.mp4",
+  "Indomitable": "target/w15/reel/sakakibara_indomitable_try1.mp4",
+  "AtkAT": "target/w15/reel/sakakibara_atkA_try2.mp4",
+  "Crit3T": "target/w15/reel/sakakibara_crit3_try2.mp4",
+  "Crit2K": "target/w15/reel/sakakibara_crit2_try3.mp4"
+ },
+ "clips": {
+  "Idle4": {
+   "from": "Idle",
+   "kind": "idle",
+   "bake": [
+    "--loop",
+    "--root-motion",
+    "inplace"
+   ],
+   "slot": "idle"
+  },
+  "Idle6": {
+   "from": "Idle",
+   "kind": "idle",
+   "start": 1,
+   "bake": [
+    "--first",
+    "11",
+    "--last",
+    "188",
+    "--root-motion",
+    "inplace",
+    "--start-blend",
+    "30",
+    "--settle",
+    "30"
+   ],
+   "slot": "idle_2"
+  },
+  "Idle10": {
+   "from": "Idle",
+   "kind": "idle",
+   "start": 1,
+   "bake": [
+    "--first",
+    "27",
+    "--last",
+    "300",
+    "--root-motion",
+    "inplace",
+    "--start-blend",
+    "30",
+    "--settle",
+    "30"
+   ],
+   "slot": "idle_3"
+  },
+  "Run4": {
+   "from": "Run",
+   "kind": "run",
+   "bake": [
+    "--first",
+    "30",
+    "--loop",
+    "--root-motion",
+    "inplace",
+    "--smooth",
+    "1.5"
+   ],
+   "slot": "move"
+  },
+  "AtkA2": {
+   "from": "AtkAT",
+   "kind": "strike",
+   "label": "普攻1",
+   "src": [
+    14,
+    32,
+    48
+   ],
+   "slot": "attack"
+  },
+  "AtkB2": {
+   "from": "AtkB",
+   "kind": "strike",
+   "label": "普攻2",
+   "src": [
+    18,
+    48,
+    62
+   ],
+   "slot": "attack_2"
+  },
+  "AtkC2": {
+   "from": "AtkC",
+   "kind": "strike",
+   "label": "普攻3",
+   "src": [
+    14,
+    44,
+    60
+   ],
+   "slot": "attack_3"
+  },
+  "Crit12": {
+   "from": "Crit1",
+   "kind": "strike",
+   "label": "爆擊1",
+   "src": [
+    14,
+    46,
+    66
+   ],
+   "slot": "critical"
+  },
+  "Crit22": {
+   "from": "Crit2K",
+   "kind": "strike",
+   "label": "爆擊2",
+   "src": [
+    12,
+    30,
+    44
+   ],
+   "slot": "critical_2"
+  },
+  "Crit32": {
+   "from": "Crit3T",
+   "kind": "strike",
+   "label": "爆擊3",
+   "src": [
+    2,
+    19,
+    40
+   ],
+   "slot": "critical_3"
+  },
+  "Hit": {
+   "from": "Hit",
+   "kind": "hit",
+   "bake": [
+    "--first",
+    "15",
+    "--last",
+    "74",
+    "--speed",
+    "1.6",
+    "--root-motion",
+    "inplace"
+   ],
+   "slot": "hit"
+  },
+  "Death": {
+   "from": "Death",
+   "kind": "death",
+   "bake": [
+    "--first",
+    "47",
+    "--trim",
+    "--hold",
+    "24",
+    "--root-motion",
+    "inplace"
+   ],
+   "slot": "death"
+  },
+  "CastA": {
+   "from": "Cast",
+   "kind": "skill",
+   "src": [
+    [
+     57,
+     95
+    ]
+   ],
+   "hit": 77,
+   "slot": "cast"
+  },
+  "SkullA": {
+   "from": "Skull",
+   "kind": "skill",
+   "src": [
+    [
+     5,
+     85
+    ]
+   ],
+   "hit": 42,
+   "slot": "ability_a08_skull_crusher"
+  },
+  "SteadfastA": {
+   "from": "Steadfast",
+   "kind": "skill",
+   "src": [
+    [
+     5,
+     45
+    ],
+    [
+     85,
+     120
+    ]
+   ],
+   "hit": 30,
+   "slot": "ability_a08_steadfast_general"
+  },
+  "WarcryA": {
+   "from": "Warcry",
+   "kind": "skill",
+   "src": [
+    [
+     8,
+     45
+    ],
+    [
+     80,
+     118
+    ]
+   ],
+   "hit": 32,
+   "slot": "ability_a08_war_cry"
+  },
+  "IndomitableA": {
+   "from": "Indomitable",
+   "kind": "skill",
+   "src": [
+    [
+     8,
+     75
+    ]
+   ],
+   "hit": 27,
+   "slot": "ability_a08_indomitable"
+  }
+ }
+}
