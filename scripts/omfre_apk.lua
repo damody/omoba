@@ -6,6 +6,7 @@
 --   demo  om-vk 的最小 Vulkan 程式，只用來驗證打包流程
 --
 --   --package FILE    資產套件（預設 omfre/target/packages/omfre-android.omp）
+--   --replays DIR     收進離線重播的錄檔（list.json 與它列的檔案）；沒有 launch.txt 時會播放
 --   --no-assets       不放資產套件；除錯版改從 App 的外部資料夾讀（omfre/docs/spec/package-format.md 第 7.4 節）
 --   --out FILE        預設 omfre/target/packages/omfre-<game|demo>.apk
 --   --source DIR      從這份原始碼快照編（例如發佈包用的 split-src），預設是工作目錄
@@ -43,6 +44,7 @@ do
     local v=arg[i]
     if TARGETS[v] then options.target=v
     elseif v=='--package' then options.package=p.absolute(value(v))
+    elseif v=='--replays' then options.replays=p.absolute(value(v)):gsub('\\','/')
     elseif v=='--no-assets' then options.assets=false
     elseif v=='--out' then options.out=p.absolute(value(v))
     elseif v=='--source' then options.source=p.absolute(value(v)):gsub('\\','/')
@@ -131,8 +133,20 @@ local function build(t)
     copy(PACKAGE,stage..'/'..ASSET)
     for _,v in ipairs{'-C',stage,ASSET} do entries[#entries+1]=v end
   end
+  local replays={}
+  if options.replays then
+    p.mkdir_p(stage..'/assets/offline')
+    replays[1]='list.json'
+    for _,row in ipairs(b.lib('json').read(options.replays..'/list.json')) do replays[#replays+1]=row.file end
+    for i,name in ipairs(replays) do
+      copy(options.replays..'/'..name,stage..'/assets/offline/'..name)
+      replays[i]='assets/offline/'..name
+      for _,v in ipairs{'-C',stage,replays[i]} do entries[#entries+1]=v end
+    end
+  end
   run('放入函式庫'..(options.assets and '與資產套件' or ''),t.jar,entries)
   os.remove(stage..'/'..ASSET)
+  for _,name in ipairs(replays) do os.remove(stage..'/'..name) end
   run('對齊',t.zipalign,{'-f','-P',tostring(PAGE//1024),'4',base,aligned})
   os.remove(base)
   local key=WORK..'/debug.keystore'
