@@ -2,7 +2,8 @@
 --
 --   tools\lua\lua.exe scripts\omfre_editor.lua start [--build] [--allow-write] [omed 的其他參數]
 --                                              在背景啟動，印出網址與登記檔；已經有一個在跑就不重開
---   tools\lua\lua.exe scripts\omfre_editor.lua ui [--build]        開畫面（omfre/editor-ui）；沒有服務在跑就先啟動一個能存檔的
+--   tools\lua\lua.exe scripts\omfre_editor.lua ui [--build] [--effect 特效]
+--                                              開畫面（omfre/editor-ui）；沒有服務在跑就先啟動一個能存檔的
 --   tools\lua\lua.exe scripts\omfre_editor.lua list                 執行中的服務
 --   tools\lua\lua.exe scripts\omfre_editor.lua call TOOL [JSON]     呼叫一個工具，印出結果；工具回報錯誤時結束碼 1
 --   tools\lua\lua.exe scripts\omfre_editor.lua tools                工具清單
@@ -129,7 +130,7 @@ function M.call(entry,tool,arguments,work,seconds)
 end
 
 -- 開畫面。它是獨立的 workspace，建置目錄另外放，不和引擎互相清掉快取。
-function M.ui(build,work)
+function M.ui(build,work,rest)
   local target=p.join(os.getenv('CARGO_TARGET_DIR') or p.join(omfre,'target'),'editor-ui')
   if build then
     local r=process.run('cargo',{'build','--release','--offline','--target-dir',target},{cwd=p.join(omfre,'editor-ui'),check=false})
@@ -141,7 +142,9 @@ function M.ui(build,work)
   if not p.is_file(copy) then p.write(copy,p.read(exe,true),false,true) end
   local entry=M.list(work)[1] or M.start(M.executable(build),{'--allow-write'},work)
   local logs=p.mkdir_p(p.join(work or M.WORK,'logs'))
-  local pid=process.spawn(copy,{'--work',work or M.WORK},{cwd=b.root,stdout=p.join(logs,'ui.out'),stderr=p.join(logs,'ui.err')})
+  local args={'--work',work or M.WORK}
+  for _,a in ipairs(rest or {}) do args[#args+1]=a end
+  local pid=process.spawn(copy,args,{cwd=b.root,stdout=p.join(logs,'ui.out'),stderr=p.join(logs,'ui.err')})
   return {ui_pid=pid,url=entry.url,allow_write=entry.allow_write}
 end
 
@@ -200,7 +203,7 @@ if arg and arg[0] and arg[0]:match('omfre_editor%.lua$') then
       for _,a in ipairs(rest) do command=command..' "'..a..'"' end
       local fine,_,exit=os.execute('"'..command..'"')
       return fine and 0 or exit
-    elseif mode=='ui' then print(json.encode(M.ui(build,work)))
+    elseif mode=='ui' then print(json.encode(M.ui(build,work,rest)))
     elseif mode=='list' then
       for _,e in ipairs(M.list(work)) do print(json.encode({url=e.url,pid=e.pid,instance=e.file,allow_write=e.allow_write})) end
     elseif mode=='stop' then
