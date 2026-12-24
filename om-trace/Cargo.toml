@@ -15,7 +15,7 @@ insights = ["dep:ri-sdk"]
 
 [dependencies]
 rperfetto-sdk = { git = "https://github.com/damody/rperfetto-sdk", rev = "484cd4ea4068f146af05390cb19f7fc72973c997", optional = true }
-ri-sdk = { git = "https://github.com/damody/rinsights-sdk", rev = "86b4f5b4f8c0a543b8b938208c606d8e58127801", optional = true }
+ri-sdk = { git = "https://github.com/damody/rinsights-sdk", rev = "7d1fe58028fd6012a867e21d2322a937cdd20512", optional = true }
 
 [workspace]
 

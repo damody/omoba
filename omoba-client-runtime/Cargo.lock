@@ -1687,7 +1687,7 @@ dependencies = [
 [[package]]
 name = "ri-sdk"
 version = "0.2.0"
-source = "git+https://github.com/damody/rinsights-sdk?rev=86b4f5b4f8c0a543b8b938208c606d8e58127801#86b4f5b4f8c0a543b8b938208c606d8e58127801"
+source = "git+https://github.com/damody/rinsights-sdk?rev=7d1fe58028fd6012a867e21d2322a937cdd20512#7d1fe58028fd6012a867e21d2322a937cdd20512"
 dependencies = [
  "libc",
 ]
