@@ -82,6 +82,7 @@ local function main(argv)
     if code==0 and publish then
       local version,why=require('omfre_packages').publish(b.root,out,name)
       print(('[omfre-pack] %s 現用：%s%s'):format(name,version.id,why and '；固定檔名沒換成：'..why or ''))
+      os.remove(file);os.remove((file:gsub('%.omp$','.report.json'))) -- 已經另存成固定版本
     end
     if code~=0 then failed=code end
   end
