@@ -104,6 +104,9 @@ local function build_library(t,target)
     CFLAGS_aarch64_linux_android=flag,CXXFLAGS_aarch64_linux_android=flag,
     -- 除錯版才會先找外部資料夾的套件；和 manifest 的 --debug-mode 一起決定。
     OMFRE_ANDROID_DEBUGGABLE='1'}
+  -- 診斷資訊裡的版本；從快照建置時才確定是哪個提交。
+  local commit=options.source and options.source..'.omfre-commit'
+  if commit and p.is_file(commit) then env.OMFRE_COMMIT=p.read(commit):match('%x+'):sub(1,7) end
   local args={'build','--release','--target',TRIPLE}
   for _,v in ipairs(target.cargo) do args[#args+1]=v end
   run('編譯 '..target.name,'cargo',args,{cwd=options.source and options.source..'/omfre' or OMFRE,env=env})
