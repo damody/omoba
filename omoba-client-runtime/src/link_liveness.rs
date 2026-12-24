@@ -9,6 +9,10 @@ use std::time::{Duration, Instant};
 
 pub use omoba_core::lockstep_timing::{LINK_LOST_AFTER, LINK_STALL_AFTER};
 
+/// A matchmade server holds the first tick until everybody has joined (60 s at most,
+/// `omb/src/match_host.rs`), so silence before the match began is not an outage until this long.
+pub const START_WAIT: Duration = Duration::from_secs(90);
+
 /// An accepted input settles in a team frame near its target tick; the
 /// authority refuses inputs later than its one-second late grace. Once the
 /// authority has advanced this far past the target without settling it, the
@@ -53,15 +57,17 @@ pub struct LinkLiveness {
     progress: u64,
     last_progress_at: Instant,
     state: LinkState,
+    /// The match has not begun: nothing has advanced yet.
+    before_start: bool,
 }
 
 impl LinkLiveness {
     pub fn new(now: Instant, progress: u64) -> Self {
-        Self::with_limits(now, progress, LINK_STALL_AFTER, LINK_LOST_AFTER)
+        Self { before_start: progress <= 1, ..Self::with_limits(now, progress, LINK_STALL_AFTER, LINK_LOST_AFTER) }
     }
 
     pub fn with_limits(now: Instant, progress: u64, stall_after: Duration, lost_after: Duration) -> Self {
-        Self { stall_after, lost_after: lost_after.max(stall_after), progress, last_progress_at: now, state: LinkState::Live }
+        Self { stall_after, lost_after: lost_after.max(stall_after), progress, last_progress_at: now, state: LinkState::Live, before_start: false }
     }
 
     pub fn state(&self) -> LinkState {
@@ -77,6 +83,7 @@ impl LinkLiveness {
             let stalled_for = now.saturating_duration_since(self.last_progress_at);
             self.progress = progress;
             self.last_progress_at = now;
+            self.before_start = false;
             if self.state == LinkState::Stalled {
                 self.state = LinkState::Live;
                 return Some(LinkTransition::Recovered { stalled_for });
@@ -84,6 +91,9 @@ impl LinkLiveness {
             return None;
         }
         let silent_for = now.saturating_duration_since(self.last_progress_at);
+        if self.before_start && silent_for < START_WAIT {
+            return None;
+        }
         if silent_for >= self.lost_after {
             self.state = LinkState::Lost;
             return Some(LinkTransition::Lost { silent_for });
@@ -115,6 +125,18 @@ mod tests {
         assert_eq!(link.poll(at(42_500), 40), Some(LinkTransition::Lost { silent_for: Duration::from_millis(30_000) }));
         assert_eq!(link.poll(at(43_000), 41), None, "lost is terminal");
         assert_eq!(link.state(), LinkState::Lost);
+    }
+
+    #[test]
+    fn waiting_for_the_match_to_begin_is_not_an_outage() {
+        let start = Instant::now();
+        let at = |seconds| start + Duration::from_secs(seconds);
+        let mut link = LinkLiveness::new(start, 1);
+        assert_eq!(link.poll(at(60), 1), None);
+        assert_eq!(link.poll(at(61), 2), None);
+        assert!(matches!(link.poll(at(64), 2), Some(LinkTransition::Stalled { .. })), "the usual limits apply once it began");
+        assert!(matches!(LinkLiveness::new(start, 1).poll(at(90), 1), Some(LinkTransition::Lost { .. })));
+        assert!(matches!(LinkLiveness::new(start, 500).poll(at(3), 500), Some(LinkTransition::Stalled { .. })));
     }
 
     #[test]
