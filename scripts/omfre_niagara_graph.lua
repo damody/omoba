@@ -97,6 +97,22 @@ local function literal(pin,json,enums)
   return nil
 end
 
+-- 引擎的名稱不分大小寫：同一個輸入在開關或參數接腳上可以寫成別的大小寫。都改成介面表的寫法。
+local function one_spelling(data)
+  if data.one_spelling then return end
+  data.one_spelling=true
+  local names={}
+  for _,v in ipairs(data.variables) do names[v.name:lower()]=names[v.name:lower()] or v.name end
+  for _,n in ipairs(data.nodes) do
+    local switch=n.class=='NiagaraNodeStaticSwitch' and n.properties.InputParameterName
+    if switch then n.properties.InputParameterName=names[switch:lower()] or switch end
+    if n.class:match('ParameterMap') then for _,p in ipairs(n.pins) do
+      local space,name=p.name:match('^(Module%.)(.+)$')
+      if name then p.name=space..(names[name:lower()] or names[p.name:lower()] and names[p.name:lower()]:match('^Module%.(.+)$') or name) end
+    end end
+  end
+end
+
 local converter
 function converter(load,path,version,json,want,statements)
   local function run(single)
@@ -126,6 +142,7 @@ function converter(load,path,version,json,want,statements)
       local data
       for _,v in ipairs(file.versions) do if v.version==(version_ or file.exposed) then data=v end end
       assert(data,path_..' 沒有版本 '..tostring(version_))
+      one_spelling(data)
       local enums={}
       for _,e in ipairs(file.enums) do enums[e.name]=e.entries end
       local scope={nodes=data.nodes,enums=enums,memo={},inputs=inputs,locals={},label=label,usage=file.usage,stacks=data.stacks,path=path_}

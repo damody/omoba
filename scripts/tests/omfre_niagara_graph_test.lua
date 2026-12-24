@@ -37,6 +37,11 @@ files={['/d']=script('DynamicInput',{
 out=convert(files,'/d')
 check(out.text,'return int(1 - 2.5);')
 assert(out.single and out.output=='NiagaraInt32')
+-- 名稱不分大小寫：開關寫成 invert，一樣是 Invert。
+files['/f'].versions[1].nodes[2].properties.InputParameterName='invert'
+files['/f'].versions[1].one_spelling=nil
+out=convert(files,'/d')
+check(out.text,'return int(1 - 2.5);')
 files['/d'].versions[1].nodes[2].pins[2]=pin('Unrelated',true,'NiagaraBool')
 check(convert(files,'/d').text,'return int(2.5);')
 
