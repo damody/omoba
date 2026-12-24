@@ -130,6 +130,7 @@ async fn main() -> Result<()> {
 
 /// 一場的處理結果。
 enum End {
+    Reported(std::result::Result<(), erps_client::Error>),
     Report(Outcome, Vec<String>, String),
     Reject(String),
     /// erps 已經不要這一場了，不用再說什麼。
@@ -141,6 +142,7 @@ async fn play(host: Host, launch: Launch, settings: Settings, stopped: oneshot::
     let people: Vec<_> = launch.teams.iter().map(|team| team.players.len()).collect();
     say(format_args!("{id}：開局，兩隊真人 {people:?}"));
     let sent = match run(&host, &launch, &settings, stopped).await {
+        End::Reported(sent) => sent,
         End::Report(outcome, leavers, why) => {
             say(format_args!("{id}：{outcome:?}，離開的人 {}{why}", leavers.len()));
             host.report(&id, outcome, leavers).await
@@ -185,9 +187,12 @@ async fn run(host: &Host, launch: &Launch, settings: &Settings, mut stopped: one
                 opened = true;
             }
             Some(Event::Finished { outcome, team, leavers, reason }) => {
+                // 先回報，評分才不必等後端收完；後端自己再過幾秒會關。
+                let (outcome, why) = (outcome.with(team), reason.map(|reason| format!("（{reason}）")).unwrap_or_default());
+                say(format_args!("{}：{outcome:?}，離開的人 {}{why}", launch.match_id, leavers.len()));
+                let sent = host.report(&launch.match_id, outcome, leavers).await;
                 flow.wait().await;
-                let why = reason.map(|reason| format!("（{reason}）")).unwrap_or_default();
-                return End::Report(outcome.with(team), leavers, why);
+                return End::Reported(sent);
             }
             Some(Event::Rejected { reason }) => return End::Reject(reason),
             None if opened => return End::Report(Outcome::NoContest, vec![], format!("（流程中斷，見 {}）", flow.folder().display())),

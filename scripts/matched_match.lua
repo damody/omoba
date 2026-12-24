@@ -11,7 +11,7 @@
 --   {"event":"match","endpoint":"IP:埠","players":{"代碼":"進場憑證"}}
 --   {"event":"finished","outcome":"won|draw|no_contest","team":0,"leavers":["代碼"],"reason":"…"}
 --   {"event":"rejected","reason":"…"}     選角房間還沒開成就失敗，可以換一台主機
--- 最後一則一定是 finished 或 rejected；行程結束卻沒有這兩則，就是這支腳本自己壞了。
+-- 最後一則一定是 finished 或 rejected；行程結束卻沒有這兩則，就是這支腳本自己壞了。finished 在結果一出來就寫，後端再過幾秒才關。
 -- 建立 OUTPUT/cancel 就停掉這一場。--parent 給代理的行程編號，它不在了也會停。
 local source=debug.getinfo(1,'S').source:sub(2)
 package.path=assert(source:match('^(.*)[/\\]'))..'/?.lua;'..package.path
@@ -71,8 +71,8 @@ function M.outcome(result,people)
     assert(result.winner_team==1 or result.winner_team==2,'結果檔沒有勝隊')
     return {event='finished',outcome='won',team=result.winner_team-1,leavers=leavers}
   elseif result.outcome=='draw' then return {event='finished',outcome='draw',leavers=leavers} end
-  assert(result.outcome=='abandoned','看不懂的結果：'..tostring(result.outcome))
-  return {event='finished',outcome='no_contest',leavers=leavers,reason='真人都離開了'}
+  local why=({abandoned='真人都離開了',no_show='開局時有人沒有進場'})[result.outcome]
+  return {event='finished',outcome='no_contest',leavers=leavers,reason=assert(why,'看不懂的結果：'..tostring(result.outcome))}
 end
 
 function M.run(options,deps)
@@ -111,7 +111,7 @@ function M.run(options,deps)
     local match=json.read(path.absolute(options.match,b.root))
     local seated,people=M.seat(launch.load_recipe({recipe=options.recipe,hero_selections={}}),match)
     -- 場次滿了只等一下就說，讓配對系統找別台或稍後再試。上一層已經登記好一場（測試用）就直接用它的。
-    local slot <close> = slots.enter(b.root,{run=output,label='配對 '..match.match_id,wait_seconds=8})
+    local slot <close> = slots.enter(b.root,{run=output,label='配對 '..match.match_id,wait_seconds=12})
     local config=require('moba_config_command')
     local settings={profile=options.profile,recipe=options.recipe}
     local candidate=path.join(output,'candidate.json')
@@ -173,13 +173,14 @@ function M.run(options,deps)
         content_hash=plan.content_hash,ticket=person.ticket})
     end
     local setup=path.join(output,'match-host.json')
-    path.write(setup,json.encode({schema_version=1,tickets=tickets,result=result,wait_seconds=options.wait_seconds,
-      linger_seconds=options.linger_seconds}))
+    path.write(setup,json.encode({schema_version=1,tickets=tickets,result=result,wait_seconds=options.wait_seconds}))
     plan.server.env.OMB_MATCH_HOST=setup
     -- 後端能收人了才把位址交出去。
     local log,announced=path.join(output,'match','server.stdout.log'),false
     local clock=setmetatable({sleep_ms=function(ms)
-      check()
+      -- 結果一出來就回報；之後只等後端自己關，不再理會取消。
+      if not closed and path.is_file(result) then say(M.outcome(json.read(result),people)) end
+      if not closed then check() end
       if not announced and path.is_file(log) and path.read(log):find(launch.SERVER_READY_LINE,1,true) then
         announced=true;stop_host()
         say({event='match',endpoint=plan.server_address,players=entries})
@@ -188,7 +189,8 @@ function M.run(options,deps)
     end},{__index=time})
     local launched,failure=pcall(deps.launch or launch.launch,plan,nil,process,clock,slot)
     -- 結果寫好之後後端才出錯，結果照樣算數。
-    if path.is_file(result) then say(M.outcome(json.read(result),people)) return end
+    if not closed and path.is_file(result) then say(M.outcome(json.read(result),people)) end
+    if closed then return end
     assert(launched,failure)
     error('後端結束了，但沒有結果，見 match/server.stdout.log',0)
   end,function(message) return type(message)=='string' and message:find(M.CANCELLED,1,true) and M.CANCELLED or debug.traceback(message) end)

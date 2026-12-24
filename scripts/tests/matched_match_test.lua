@@ -105,6 +105,15 @@ assert(events[3].outcome=='draw')
 -- 沒有結果：作廢，不怪任何人。
 events=play{host=open,tick=finalize,server=function(c,clock) serve(c,clock) end}
 assert(#events==3 and events[3].outcome=='no_contest' and #events[3].leavers==0)
+-- 開局缺人：作廢，名單是沒到的人。
+events=play{host=open,tick=finalize,server=function(c,clock) serve(c,clock);path.write(path.join(c.match,'result.json'),json.encode(result{outcome='no_show',leavers={6}})) end}
+assert(#events==3 and events[3].outcome=='no_contest' and events[3].leavers[1]=='b1' and not events[3].leavers[2])
+-- 結果一出來就回報，後端還開著；這時的取消不影響結果。
+events=play{host=open,tick=finalize,server=function(c,clock)
+  serve(c,clock);path.write(path.join(c.match,'result.json'),json.encode(result{outcome='won',winner_team=2}));clock.sleep_ms(500)
+  local text=path.read(path.join(c.dir,'events.jsonl'));assert(text:find('"finished"',1,true))
+  path.write(path.join(c.dir,'cancel'),'',true);clock.sleep_ms(500) end}
+assert(#events==3 and events[3].team==1)
 -- 有人沒鎖定。
 events=play{host=open,tick=function(c) if not path.exists(path.join(c.room,'expired.json')) then path.write(path.join(c.room,'expired.json'),'{"unlocked_player_ids":[6]}');c.alive[1]=false end end}
 assert(#events==2 and events[2].outcome=='no_contest' and events[2].leavers[1]=='b1')
