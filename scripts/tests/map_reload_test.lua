@@ -35,6 +35,21 @@ local ok,problem=pcall(run,{'--out',path.join(root,'f.json')})
 assert(not ok and problem:find('lane crosses terrain',1,true))
 os.getenv=real
 
+-- 真的從命令列啟動一個子程序，環境變數與結束碼要傳得到。匯出工具用改名的 lua.exe 代替：
+-- 它的第一個參數是 --lua-root，正好拿來指定要執行的腳本。
+local real_target=path.join(root,'real')
+local examples=path.join(real_target,'release','examples')
+local lua=b.lib('platform').lua_executable
+path.write(path.join(examples,'export_moba_maps.exe'),path.read(lua,true),false,true)
+path.write(path.join(examples,'lua54.dll'),path.read(path.join(b.root,'tools','lua','lua54.dll'),true),false,true)
+local exporter,child,real_out=path.join(root,'exporter.lua'),path.join(root,'child.lua'),path.join(root,'real.json')
+path.write(exporter,'io.open(arg[1],"wb"):close() print("abc123")\n',true)
+path.write(child,'io.write(os.getenv("OMB_DEV_MAP") or "")\nos.exit(7)\n',true)
+local shown=b.lib('process').run(lua,{'scripts/map_reload.lua','--no-build','--lua-root',exporter,'--out',real_out,'--',child},
+  {cwd=b.root,check=false,env={CARGO_TARGET_DIR=real_target}})
+assert(shown.exit_code==7,shown.stderr)
+assert(path.read(real_out..'.log',true)==path.absolute(real_out,b.root))
+
 -- 開發地圖只放過地圖來源；沒設環境變數時一樣會擋。
 local binary=path.join(root,'game.exe')
 path.write(binary,'x',true)
@@ -46,4 +61,4 @@ lfs.touch(binary,1000,1000)
 local function stale(value) return #artifacts.stale_sources(binary,{getenv=function(name) return name=='OMB_DEV_MAP' and value or nil end}) end
 assert(stale(nil)==2 and stale('')==2 and stale('x.json')==1)
 assert(artifacts.is_map_source('D:\\omoba\\scripts\\lua_data\\templates\\nobu_map.lua') and not artifacts.is_map_source('x/nobu_neutrals.lua'))
-print('map_reload: 3 groups passed (fake build and launch)')
+print('map_reload: 4 groups passed')

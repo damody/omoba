@@ -85,6 +85,8 @@ if not pcall(debug.getlocal,4,1) then
       print('用法：tools\\lua\\lua.exe scripts\\map_reload.lua [--out 檔案] [--lua-root 目錄] [--no-build] [-- <啟動腳本與參數>]')
       return 0
     end
+    -- 啟動的程序跟著這支腳本一起收尾；這也是 run_owned_to_files 的前提。
+    if options.command then process.supervise_workflow(source,arg) end
     return (M.run(options))
   end)
   if not ok then io.stderr:write(tostring(code)..'\n');code=1 end
