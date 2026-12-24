@@ -59,7 +59,11 @@ function M.verdict(opens,expected)
     local seen,name=open.seen,'第 '..index..' 次'
     row(seen.playing==true,name..'可以操作',('載入完成=%s 移動 %d、其他操作 %d、被拒 %d'):format(tostring(seen.dismissed),seen.moves,seen.others,seen.rejected))
     row(seen.terminated==nil,name..'沒有被結束',seen.terminated or '')
-    row(open.closed==true,name..'關得掉',open.how)
+    row(open.closed==true,name..'關得掉',open.how..(open.exit_text and '，代碼 '..open.exit_text or ''))
+    -- 直接中止的代碼是我們給的，不看；其他結束方式都該是 0。
+    if open.how~='直接中止' and (open.exit_code or open.exit_error) then
+      row(open.exit_code==0,name..'結束代碼正常',open.exit_text or '讀不到：'..open.exit_error)
+    end
     local before=opens[index-1]
     if before then
       row((seen.first_tick or 0)>before.seen.last_tick,name..'接回同一局',
@@ -77,17 +81,18 @@ local function read(file)
 end
 
 function M.child(file)
-  local spec=json.read(file)
+  local spec,session=json.read(file),require('moba_session_process')
   -- 用父程序的鎖登記每一個前端，鎖才會等它們真的結束。
   local lock <close> = require('machine_lock').acquire(b.root,'live_match',{run=spec.output,label='omfre_reconnect 前端'})
   local opens={}
   local function save() path.write(path.join(spec.output,'reconnect-opens.json'),json.encode(opens),true) end
   for index=1,M.OPENS do
     local folder=path.mkdir_p(path.join(spec.output,'open-'..index))
-    local _,record=process.spawn_owned(spec.exe,M.arguments(spec.args,folder,spec.player),
-      {cwd=spec.cwd,stdout=path.join(folder,'client.stdout.log'),stderr=path.join(folder,'client.stderr.log')})
-    record=process.validate_owned(record)
-    lock:attach(record,'om-client-'..index)
+    -- 由等候程序握著，結束代碼才留得下來。
+    local entry=session.spawn('om-client-'..index,{exe=spec.exe,args=M.arguments(spec.args,folder,spec.player),cwd=spec.cwd,
+      stdout=path.join(folder,'client.stdout.log'),stderr=path.join(folder,'client.stderr.log')},
+      path.join(folder,'process'),process,time,function(owned,label) lock:attach(owned,label) end)
+    local record=entry.child
     local function observe()
       return M.observe(read(path.join(folder,'client.log')),read(path.join(folder,'autopilot-p'..spec.player..'.jsonl')),spec.player)
     end
@@ -105,6 +110,8 @@ function M.child(file)
     if alive and not graceful then process.stop_owned(record) end
     open.closed=alive and process.wait_owned(record,M.CLOSE_MS)
     if not open.closed and process.owned_alive(record) then process.stop_owned(record);process.wait_owned(record,M.CLOSE_MS) end
+    local ended,exit=pcall(session.exit,entry,process)
+    if ended then open.exit_code,open.exit_text=exit.exit_code,require('omfre_exit_codes').describe(exit.exit_code) else open.exit_error=tostring(exit) end
     open.seen=observe()
     save()
     print(('[omfre-reconnect] 第 %d 次：%s，%s'):format(index,open.seen.playing and '可以操作' or '不能操作',open.how))

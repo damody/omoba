@@ -13,6 +13,7 @@ M.WAIT_S=3600
 
 function M.options(args)
   local rest,exe,default_exe,_,extra=client.take_client_exe(args)
+  client.default_frame_cap(rest)
   local options=launch.options(rest)
   assert(not options.interactive_selection,'omfre 的啟動腳本還沒有接選角畫面，請用 --hero 指定英雄')
   assert(not options.managed_session_bootstrap,'--managed-session-bootstrap 由這支腳本自己產生')
@@ -53,7 +54,12 @@ function M.round(run,args,label,wrap)
   local lock <close> = require('machine_lock').acquire(b.root,'live_match',{run=plan.output,label=label,
     wait_seconds=options.wait_live_lock or M.WAIT_S})
   if wrap then wrap(plan,lock) end
-  launch.launch(plan,nil,process,time,lock)
+  -- 用戶端怎麼結束的寫進這一局的 client-exits.json；自己結束而且代碼不是 0 就算失敗。
+  local watched,finish=require('omfre_exit_codes').watch(process,time,plan.output)
+  local launched,launch_error=xpcall(launch.launch,debug.traceback,plan,nil,watched,time,lock)
+  local problem=finish()
+  if problem then error(problem..(launched and '' or '\n'..tostring(launch_error)),0) end
+  assert(launched,launch_error)
   return plan
 end
 

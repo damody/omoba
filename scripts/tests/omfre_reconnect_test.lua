@@ -24,10 +24,26 @@ assert(not select(2,M.verdict({open(1,10),stuck,open(25,30)},3)))
 local ended=open(11,20);ended.seen.terminated='finished'
 assert(not select(2,M.verdict({open(1,10),ended,open(25,30)},3)))
 
+-- 結束代碼：直接中止的不看，其他要是 0；沒記到代碼不影響舊紀錄。
+local crashed=open(11,20);crashed.exit_code,crashed.exit_text=0xC0000005,'0xC0000005'
+assert(not select(2,M.verdict({open(1,10),crashed,open(25,30)},3)))
+crashed.how='直接中止'
+assert(select(2,M.verdict({open(1,10),crashed,open(25,30)},3)))
+local unread=open(11,20);unread.exit_error='等候程序不見了'
+local unread_rows,unread_ok=M.verdict({open(1,10),unread,open(25,30)},3)
+assert(not unread_ok,'讀不到代碼不能悄悄通過')
+local shown;for _,row in ipairs(unread_rows) do if not row.ok then shown=row.detail end end
+assert(shown:find('等候程序不見了',1,true),'要印出原因')
+unread.how='直接中止';assert(select(2,M.verdict({open(1,10),unread,open(25,30)},3)))
+local clean=open(11,20);clean.exit_code,clean.exit_text=0,'0'
+assert(select(2,M.verdict({open(1,10),clean,open(25,30)},3)))
+
 -- 連續多局的參數檢查。
 local series=require('omfre_run_series')
 local run=series.options({'--client-exe','D:/x/om.exe','--managed-rounds','2','--managed-final-round-seconds','60','--autopilot','lane_v0','--round-time-box-seconds','600'})
 assert(run.options.managed_rounds==2 and not run.default_exe and table.concat(run.args,' '):find('--managed-rounds 2',1,true))
 assert(not pcall(series.options,{'--autopilot','lane_v0'}),'自動操作要有時間上限')
 assert(not pcall(series.options,{'--interactive-selection'}))
+assert(run.options.frame_cap=='120','沒指定時補 120')
+assert(series.options({'--client-exe','D:/x/om.exe','--frame-cap','60'}).options.frame_cap=='60')
 print('omfre_reconnect_test ok')
