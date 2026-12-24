@@ -15,7 +15,8 @@ M.ACTIONS={
   {'回城','^recall$',false},
 }
 -- 不送後端、只在本機生效的操作。
-M.LOCAL={{'計分板','^scoreboard$',true},{'聊天','^chat_send$',true}}
+-- 聊天預設不送（會進到給人看的影片）；要驗就給前端 -om-autopilot-chat。
+M.LOCAL={{'計分板','^scoreboard$',true},{'聊天','^chat_send$',false}}
 
 local function sum(intents,pattern,field)
   local n=0
@@ -51,7 +52,7 @@ function M.player(coverage,trace,log,has_result_shot)
   end
   for _,action in ipairs(M.LOCAL) do
     local done=sum(intents,action[2],'local_dispatched')
-    row(action[1],done>0 and 'PASS' or 'FAIL',('執行 %d'):format(done))
+    row(action[1],done>0 and 'PASS' or action[3] and 'FAIL' or 'NOT_TRIED',('執行 %d'):format(done))
   end
   local winner=trace:match('"event":"match_finished"[^\n]-"winner_team":(%d+)')
   row('打到結束',winner and 'PASS' or 'FAIL',winner and '勝方 '..winner or '沒有 match_finished')

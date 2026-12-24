@@ -11,6 +11,9 @@ local log='OM_LOADING_SCREEN dismissed player=1'
 local got=status(accept.player({intents=intents},trace,log,true))
 for name,value in pairs(got) do assert(value==(name=='回城' and 'NOT_TRIED' or 'PASS'),name..value) end
 
+-- 聊天預設不送，沒做不算失敗。
+intents.chat_send=nil
+assert(status(accept.player({intents=intents},trace,log,true))['聊天']=='NOT_TRIED')
 -- 有嘗試但後端沒接受、必要操作沒做、沒打完，都是失敗。
 intents.recall={attempts=2,ack_accepted=0,ack_rejected=2}
 intents.shop_undo=nil
