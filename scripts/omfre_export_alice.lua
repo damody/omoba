@@ -614,6 +614,8 @@ local function effects()
     elseif arg[i]=='--probe' then BASELINE=BASELINE..'-probe';flags={'-Stats','-Pictures','-Probe','-Untrimmed'} -- 統計裡放進粒子的全部屬性
     -- 預設值不生粒子的特效：指定 User 參數，例如 cpuspawn:100,gpuspawn:100。用的值寫在統計檔的 user。
     elseif arg[i]=='--floats' then flags[#flags+1]='-UserFloats='..arg[i+1]
+    -- 發射器改到 CPU 後，引擎把有用的屬性當成沒人用裁掉的特效：不裁切。名單在 effects-fixed/affected.tsv。
+    elseif arg[i]=='--untrimmed' then flags[#flags+1]='-Untrimmed'
     elseif arg[i]=='--one' then PARALLEL=1 -- 同機還有別的編輯器：只開一個
     elseif arg[i]=='--width' then width=assert(tonumber(arg[i+1])) end
   end
