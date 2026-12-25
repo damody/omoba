@@ -38,7 +38,7 @@ return function(E)
   E.c19r_dart = function(L) return K.flight(L, { v76 = V_C19, name = "NS_gen_c19r_dart", comment = "C19 E poison dart: venom-green glint, short trail; loops, lean.", tint = T_VENOM, col = VENOM,
     head = { mat = "gen_star", size = 60, spin = true }, trail = { n = 10, size = { 4, 12 } } }) end
   -- `c19r_poison_fx` (E paralysing poison, 2 s). Lean: green drips and a ring.
-  E.c19r_poison = function(L) return K.status(L, { v76 = V_C19, name = "NS_gen_c19r_poison", comment = "C19 E paralysing poison: drips; loops, lean. No ring (vfx shape inventory 2026-11-12).", tint = T_VENOM, col = VENOM, drops = 8, glow = { size = 110, z = 90, k = 0.6 } }) end
+  E.c19r_poison = function(L) return K.status(L, { v76 = V_C19, name = "NS_gen_c19r_poison", comment = "C19 E paralysing poison: drips; loops, lean. No ring (vfx shape inventory 2026-11-12).", tint = T_VENOM, col = VENOM, drips = { n = 11, col = { 0.30, 0.40, 0.02 } }, bubbles = { col = { 0.34, 0.46, 0.03 }, hi = { 1.25, 1.45, 0.12 } }, foot = { size = 170 } }) end
   -- `c19d_teleport_start` / `c19d_teleport_end` (D surprise attack: she vanishes and lands). Rose petals and a flash.
   E.c19d_blink = function(L) return K.burst(L, { v76 = V_C19, name = "NS_gen_c19d_blink", comment = "C19 D surprise attack: rose flash, petals, 0.5 s. No ring (vfx shape inventory 2026-11-12).", tint = T_ROSE, col = ROSE,
     flash = 240, flash_k = 1.1, sparks = { n = 20, ring = 40, speed = { 80, 200 }, up = 200, mat = "gen_star", size = { 12, 24 }, k = 1.6 } }) end

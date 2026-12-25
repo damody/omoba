@@ -39,8 +39,8 @@ return function(E)
       loop = "Infinite", dur = 1.0,
       bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 260.0)",
       emitters = {
-        L.glow({ name = "NE_Shell", comment = "Shell 230 cm, white-steel so it stands out on his dark armour.", material = "gen_shield", life = 1.0, rate = 2, loop = "Infinite", z = 100, camera = 30, from = 225, to = 235, color = c({ 2.6, 2.8, 3.0 }, 1.0, "1.0 * " .. PULSE) }),
-        L.glow({ name = "NE_Glow", comment = "Steel glow 200 cm.", material = "gen_glow", life = 1.0, rate = 2, loop = "Infinite", z = 100, camera = 25, from = 195, to = 205, color = c(STEEL, 0.6, "0.8 * " .. PULSE) }),
+        require("fx_gen.kit").foot(L, 190, STEEL),
+        require("fx_gen.kit").rim(L, 176, STEEL)
       },
     })
   end

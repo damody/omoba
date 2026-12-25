@@ -16,7 +16,7 @@ return function(E)
   E.c09r_frost = function(L) return K.status(L, { v76 = V_C09, name = "NS_gen_c09r_frost", comment = "C09 R ice spirit chill: ice glow, rime; loops, lean. No ring (vfx shape inventory 2026-11-12).", tint = T_FROST, col = FROST, glow = { size = 80, z = 90, k = 0.18 }, motes = { n = 4, mat = "gen_star", up = 60, size = { 5, 14 } } }) end
 
   -- `c09e_stomp_glow` (W white heat on her). Gold-white glow, a ring and sparks rising; loops.
-  E.c09e_heat = function(L) return K.status(L, { v76 = V_C09, name = "NS_gen_c09e_heat", comment = "C09 W white heat: gold-white glow, sparks rising; loops. No ring (vfx shape inventory 2026-11-12).", tint = T_HEAT, col = HEAT, glow = { size = 150, z = 100, k = 0.45 }, motes = { n = 6, up = 160 } }) end
+  E.c09e_heat = function(L) return K.status(L, { v76 = V_C09, name = "NS_gen_c09e_heat", comment = "C09 W white heat: gold-white glow, sparks rising; loops. No ring (vfx shape inventory 2026-11-12).", tint = T_HEAT, col = HEAT, foot = { size = 200 }, motes = { n = 6, up = 160 } }) end
 
   -- k3 (acceptance-k76-k2 中 1): the star at 60 % and ice-blue, ice-blue rays 1.5 x it, a thin ring for the thick white
   -- one; (輕 3) the frost statuses' untextured glows pressed down (the white blob by the head after E).

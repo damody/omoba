@@ -86,10 +86,10 @@ return function(E)
       loop = "Infinite", dur = 1.0,
       bounds = ("box(%s, %s, -20.0, %s, %s, 300.0)"):format(-r - 80, -r - 80, r + 80, r + 80),
       emitters = {
-        L.glow({ name = "NE_Glow", comment = "Jade body glow 200 cm.", material = "gen_glow", life = 1.0, rate = 2, loop = "Infinite", z = 100, camera = 30, from = 190, to = 210,
-          color = c(JADE, 0.5, "0.7 * " .. PULSE) }),
+        require("fx_gen.kit").foot(L, 215, JADE),
+        require("fx_gen.kit").heal_lights(L, 9, 170, { 0.85, 1.8, 1.6 }),
         L.sparks({ name = "NE_Motes", comment = "8 motes a second rising.", rate = 8, loop = "Infinite", z = 20, shape = "ring", radius = 100, speed = { 5, 15 }, up = 160, drag = 1.0,
-          life = { 0.6, 0.9 }, size = { 6, 20 }, color = c(JADE, 1.1, L.FADE), camera = 25 }),
+          life = { 0.6, 0.9 }, size = { 6, 20 }, color = c(require("fx_gen.kit").peak(JADE, 1.8), 1.0, L.FADE), camera = 25 }),
       },
     })
   end

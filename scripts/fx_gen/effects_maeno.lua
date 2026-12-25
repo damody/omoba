@@ -78,9 +78,9 @@ return function(E)
       loop = "Infinite", dur = 1.0,
       bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 260.0)",
       emitters = {
-        L.glow({ name = "NE_Glow", comment = "Red glow 130 cm.", material = "gen_glow", life = 1.0, rate = 2, loop = "Infinite", z = 100, camera = 30, from = 120, to = 140, color = c(BLOOD, 0.45, "0.7 * " .. PULSE) }),
+        require("fx_gen.kit").foot(L, 180, BLOOD),
         L.sparks({ name = "NE_Bubbles", comment = "6 red bubbles a second rising round the body.", rate = 6, loop = "Infinite", shape = "ring", radius = 40, z = 40, speed = { 5, 15 }, up = 180, drag = 0.8,
-          life = { 0.5, 0.8 }, size = { 8, 16 }, material = "gen_glow", color = c(BLOOD, 1.4, L.FADE), camera = 25 }),
+          life = { 0.5, 0.8 }, size = { 8, 16 }, material = "gen_glow", color = c(require("fx_gen.kit").peak(BLOOD, 1.8), 1.0, L.FADE), camera = 25 }),
       },
     })
   end

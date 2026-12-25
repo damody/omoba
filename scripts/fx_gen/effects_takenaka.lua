@@ -53,12 +53,11 @@ return function(E)
       loop = "Infinite", dur = 1.0,
       bounds = "box(-180.0, -180.0, -20.0, 180.0, 180.0, 260.0)",
       emitters = {
-        L.glow({ name = "NE_Glow", comment = "Soft blue glow 110 cm.", material = "gen_glow", life = 0.5, rate = 4, loop = "Infinite", z = 80, camera = 30, from = 100, to = 120,
-          color = c(WATER, 0.5, "0.6 * " .. PULSE) }),
+        require("fx_gen.kit").foot(L, 150, WATER),
         L.emitter({ name = "NE_Drops", comment = "14 droplets a second circling it.", material = "gen_glow", life = { 0.4, 0.6 }, rate = 14, loop = "Infinite", camera = 30,
           spawn = { L.pos(0, 0, 80), ring(L, 50),
             ("AddVelocity(VelocityMode = Linear, Velocity = hlsl { (normalize(float3(-Particles.Position.y, Particles.Position.x, 0.001)) * 160.0 + float3(0.0, 0.0, 30.0)) * %s });"):format(L.S) },
-          update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 16.0 * %s };"):format(L.S), L.color(c(WATER, 1.4, PULSE)) } }),
+          update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 16.0 * %s };"):format(L.S), L.color(c(require("fx_gen.kit").peak(WATER, 1.8), 1.0, PULSE)) } }),
       },
     })
   end

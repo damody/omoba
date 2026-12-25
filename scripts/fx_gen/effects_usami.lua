@@ -56,9 +56,10 @@ return function(E)
       loop = "Infinite", dur = 1.0,
       bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 260.0)",
       emitters = {
-        L.glow({ name = "NE_Shell", comment = "Ice shell 170 cm.", material = "gen_shield", life = 1.0, rate = 2, loop = "Infinite", z = 100, camera = 30, from = 165, to = 175, color = c(ICE, 0.6, "0.7 * " .. PULSE) }),
+        require("fx_gen.kit").foot(L, 185, ICE),
         L.sparks({ name = "NE_Frost", comment = "4 frost motes a second.", rate = 4, loop = "Infinite", z = 40, shape = "ring", radius = 50, speed = { 5, 15 }, up = 90, drag = 1.0, life = { 0.5, 0.8 },
-          size = { 5, 16 }, color = c(ICE, 1.2, L.FADE), camera = 25 }),
+          size = { 5, 16 }, color = c(require("fx_gen.kit").peak(ICE, 1.8), 1.0, L.FADE), camera = 25 }),
+        require("fx_gen.kit").rim(L, 172, ICE)
       },
     })
   end

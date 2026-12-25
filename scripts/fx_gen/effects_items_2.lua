@@ -19,7 +19,7 @@ return function(E)
   local function side_flames(L, col, n) return K.flames(L, { name = "NE_SideFlames", n = n, col = K.peak(col, 1.7), r = 62, size = 80, up = 40, z = 24 }) end
   -- Harm that lingers falls and healing rises (2026-12-26): told apart by shape, not only by green against green.
   local VENOM, VENOM_HI, JADE, JADE_HI = { 0.62, 0.72, 0.04 }, { 1.25, 1.45, 0.12 }, { 0.10, 1.45, 1.05 }, { 0.85, 1.8, 1.6 }
-  local function venom_pool(L) return L.ground({ name = "NE_Pool", comment = "Dark venom pool.", material = "gen_dark_flat", life = 1.0, rate = 2, loop = "Infinite", from = 150, to = 156, z = 3,
+  local function venom_pool(L) return L.ground({ name = "NE_Pool", comment = "Dark venom pool.", material = "gen_dark_flat", life = 1.0, rate = 2, loop = "Infinite", from = 105, to = 111, z = 3,
     color = "float4(0.05, 0.09, 0.01, 0.75 * " .. K.PULSE .. ")" }) end
   local function venom_shine(L) return L.sparks({ name = "NE_DripShine", comment = "Wet shine on the drops.", rate = 8, loop = "Infinite", z = 170, shape = "ring", radius = 62, speed = { 0, 4 }, up = -200, drag = 0.2,
     life = { 0.6, 0.8 }, size = { 9, 40 }, material = "gen_streak", color = ("float4(%s, %s, %s, saturate(Particles.NormalizedAge * 8.0) * %s)"):format(VENOM_HI[1], VENOM_HI[2], VENOM_HI[3], L.FADE), camera = 24 }) end

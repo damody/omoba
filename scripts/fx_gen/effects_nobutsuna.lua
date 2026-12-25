@@ -123,7 +123,7 @@ return function(E)
         L.emitter({ name = "NE_Ribbons", comment = "3 ribbon streaks orbiting 75 cm out.", material = "gen_streak", life = 1.0, count = 3, dur = 1.0, loop = "Infinite", camera = 20,
           update = { ("Position Particles.Position = hlsl { float3(cos(float(Particles.UniqueID) * 2.0944 + Particles.Age * 5.0) * 75.0, sin(float(Particles.UniqueID) * 2.0944 + Particles.Age * 5.0) * 75.0, 60.0 + 50.0 * sin(Particles.Age * 3.0 + float(Particles.UniqueID))) * %s };"):format(L.S),
             ("Vector2 Particles.SpriteSize = hlsl { float2(18.0, 90.0) * %s };"):format(L.S), L.color(c(SWORD, 1.2, "1.0")) } }),
-        L.glow({ name = "NE_Glow", comment = "Glow 160 cm.", material = "gen_glow", life = 1.0, rate = 2, loop = "Infinite", z = 100, camera = 20, from = 155, to = 165, color = c(SWORD, 0.35, "0.8 * " .. PULSE) }),
+        require("fx_gen.kit").foot(L, 180, SWORD),
       },
     })
   end

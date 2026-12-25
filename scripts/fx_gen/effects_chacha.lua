@@ -11,7 +11,7 @@ return function(E)
   local T_BLOOD, T_SAKURA = { 0.87, 0.08, 0.12 }, { 1.0, 0.47, 0.67 }
 
   -- `c25e_rupture` (W blood blade mark on a foe, 10 s). Lean: blood drops and a crimson ring.
-  E.c25e_rupture = function(L) return K.status(L, { v76 = V_C25, name = "NS_gen_c25e_rupture", comment = "C25 W rupture: blood drops; loops, lean. No ring (vfx shape inventory 2026-11-12).", tint = T_BLOOD, col = BLOOD, drops = 9, glow = { size = 120, z = 90, k = 0.7 } }) end
+  E.c25e_rupture = function(L) return K.status(L, { v76 = V_C25, name = "NS_gen_c25e_rupture", comment = "C25 W rupture: blood drops; loops, lean. No ring (vfx shape inventory 2026-11-12).", tint = T_BLOOD, col = BLOOD, drips = { n = 11, col = { 0.42, 0.02, 0.04 } }, foot = { size = 170 } }) end
   -- `c25r_chaos_bolt_burst` (E crippling blow on the target). A crimson crossed cut, flash and ring; 0.5 s.
   E.c25r_blow = function(L) return K.burst(L, { v76 = V_C25, name = "NS_gen_c25r_blow", comment = "C25 E crippling blow: crimson crossed cut, flash, drops, 0.5 s. No ring (vfx shape inventory 2026-11-12).", tint = T_BLOOD,
     col = BLOOD, star = { mat = "gen_cut_cross", size = 180 }, flash = 140, sparks = { n = 8, speed = { 150, 300 } } }) end
