@@ -158,7 +158,11 @@ for file,text in pairs(files) do
     local emitters=select(2,text:gsub('\n    Emitter ',''))
     local local_space=select(2,text:gsub('LocalSpace = true;',''))
     local world=select(2,text:gsub('LocalSpace = false;',''))
-    local at_owner=select(2,text:gsub('Particles%.Position = hlsl { Engine%.Owner%.Position %+',''))
+    local at_owner=0
+    for body in text:gmatch('\n    Emitter (.-)\n    }\n') do
+      -- A link (links.lua) is drawn from the owner to User.To: its places are worked out from either end.
+      if body:find('LocalSpace = false;',1,true) and (body:find('Particles%.Position = hlsl {[^\n]-Engine%.Owner%.Position %+') or body:find('Particles.Position = hlsl { User.To +',1,true)) then at_owner=at_owner+1 end
+    end
     assert(emitters>0 and emitters==local_space+world and world==at_owner,file..': every emitter in local space or spawned at the owner')
   end
 end
