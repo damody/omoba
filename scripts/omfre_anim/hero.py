@@ -18,6 +18,7 @@ import json
 import math
 import msvcrt
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -315,6 +316,32 @@ class Hero:
         return got
 
     def one(self, short):
+        self.make(short)
+        import torso  # 駝背在這裡擋下，不靠眼睛（協調者 2026-12-25）
+        more = torso.of(self, short)[2]
+        if abs(more) > torso.LIMIT and not self.s['clips'][short].get('lean_ok'):
+            # 固定的扶正之外還有剩（每位、每支都不同，靜止骨架算不出來）：照量到的差補進脊椎後靠，重烘一次。
+            print(f'{short} 軀幹還差 {more:+.1f}°，自動補進脊椎再烘一次', flush=True)
+            self.straighten(short, more)
+            self.make(short)
+        torso.gate(self, short)
+
+    def straighten(self, short, more):
+        """flowhmr_styles.lua 的 SPINE_LEAN（骨盆以上往後靠幾度）加上 more；已經有值的疊加。"""
+        path, name = os.path.join(ROOT, 'scripts', 'flowhmr_styles.lua'), self.pre + short
+        with file_lock(os.path.join(ROOT, 'target', 'w15', 'styles.lock')):
+            text = open(path, encoding='utf-8', newline='').read()
+            old = re.search(rf'(?m)^(M\.SPINE_LEAN=\{{.*?)\b{name}=\{{([-\d.,]+)\}},', text)
+            total = round(more + (float(old.group(2).split(',')[0]) if old else 0), 1)
+            if abs(total) > 8:  # 協調者 2026-12-26：再多可能是把真的彎腰修掉
+                raise RuntimeError(f'{short} 要補 {total:+.1f}°，超過 8°，先對原片看是不是真的彎腰')
+            if old:
+                text = text[:old.start(2)] + f'{total},{total},{total}' + text[old.end(2):]
+            else:
+                text = text.replace('M.SPINE_LEAN={', f'M.SPINE_LEAN={{{name}={{{total},{total},{total}}},', 1)
+            replace_text(path, text)
+
+    def make(self, short):
         c = self.s['clips'][short]
         # 起手姿勢＝待機循環的第一格；待機片其他時間的刀可能放得很低，接起來會跳。
         rest = os.path.join(self.baked, self.pre + 'Idle4.json')
@@ -363,8 +390,6 @@ class Hero:
                 phi += more
         self.diag(short)
         self.check(short, note)
-        import torso  # 駝背在這裡擋下，不靠眼睛（協調者 2026-12-25）
-        torso.gate(self, short)
 
     def check(self, short, note=''):
         kind = self.s['clips'][short]['kind']

@@ -49,10 +49,15 @@ local MOCAP_RULES='One single person only. The whole body including both feet st
   ..'Realistic human proportions, natural physically plausible motion, no motion blur trails, no text.'
 -- A random tail and an existence check keep runs started in the same second apart (spear-mocap 2026-11-18).
 local work;repeat work=p.join(b.root,'target/grok-video',os.date('%Y%m%d-%H%M%S')..('_%04x'):format(math.random(0,0xffff))) until not p.exists(work);p.mkdir_p(work)
+-- What Grok sees: an empty folder outside the repo whose name tells nothing of the project or the account (協調者
+-- 2026-12-26). It runs there and its instruction names only paths there; the log and the summary stay in `work`.
+local send;repeat send=(b.root:match('^%a:')or'D:')..('/tmp/clip-%08x'):format(math.random(0,0x7fffffff)) until not p.exists(send);p.mkdir_p(send)
 
 local function run_grok(instruction,tools)
+  local shown_root=instruction:lower():gsub('\\','/')
+  assert(not shown_root:find(b.root:lower():gsub('\\','/'),1,true),'the instruction names a path inside the repo')
   p.write(p.join(work,'instruction.txt'),instruction,true)
-  local result=r.run(grok,{'-p',instruction,'--tools',tools,'--allow',tools,'--max-turns','6','--output-format','plain'},{cwd=work,check=false})
+  local result=r.run(grok,{'-p',instruction,'--tools',tools,'--allow',tools,'--max-turns','6','--output-format','plain'},{cwd=send,check=false})
   local text=(result.stdout or'')..'\n'..(result.stderr or'')
   p.write(p.join(work,'grok.log'),text,true)
   if text:find('ZDR',1,true)or text:lower():find('zero data retention',1,true)then
@@ -67,7 +72,7 @@ end
 -- Copied next to the log under an ASCII name: image_to_video once failed to read a path it was given.
 local function staged(path,name)
   local src=p.absolute(path,b.root);assert(p.is_file(src),'missing '..src)
-  local copy=p.join(work,name..(src:match('%.%w+$')or'.png'));p.write(copy,assert(p.read(src,true)),true,true)
+  local copy=p.join(send,name..(src:match('%.%w+$')or'.png'));p.write(copy,assert(p.read(src,true)),true,true)
   return copy,(copy:gsub('\\','/'))
 end
 

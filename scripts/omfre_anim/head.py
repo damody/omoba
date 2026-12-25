@@ -139,13 +139,18 @@ def pitch(npz, fbx, bone=None):
 def apply(hero, shorts, folder):
     """folder 裡的重定向結果就地抬頭。死亡片倒地後量不準，只在開頭跟著待機，倒下時漸漸放掉。每支套完都檢查，不合格就停下。"""
     seen, count, bad = measure(hero, sorted({c for c in shorts if hero.s['clips'][c]['kind'] != 'death'} | {'Idle4'})), {}, []
-    rest = float(np.median(amounts(hero, 'Idle4', seen['Idle4'])))
+    # 重定向後的頭和動補可能差一個固定角度（仙石高 6 度）；每位量一次待機扣掉，3 度以內不管。
+    idle = os.path.join(hero.work, 'retargeted', f'{hero.pre}Idle4-{hero.hero}')
+    own = pitch(idle + '.npz', json.load(open(idle + '.plan.json', encoding='utf-8'))['hero_fbx'])
+    own = float(np.median(own) - np.median(mocap(hero.pre + 'Idle4', frames(hero, 'Idle4'))))
+    own = own if abs(own) > 3 else 0.0
+    rest = float(np.median(amounts(hero, 'Idle4', seen['Idle4']))) - own
     for c in shorts:
         clip = hero.s['clips'][c]
         if clip['kind'] == 'death':
             deg, count[c] = rest * np.clip(1 - np.arange(FALL + 1) / FALL, 0, 1), [0, 0]
         else:
-            deg = amounts(hero, c, seen[c], count)
+            deg = amounts(hero, c, seen[c], count) - own
         if clip['kind'] not in ('idle', 'run', 'death') or c in ('Idle6', 'Idle10'):  # 這些片開頭是從待機接過來的
             w = np.clip(np.arange(len(deg)) / BLEND, 0, 1)
             deg = rest + (deg - rest) * w
