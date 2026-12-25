@@ -1,15 +1,18 @@
 -- 在這台電腦試玩：開好配對、帳號、對局服務，再打開正式發佈包的遊戲；關掉遊戲就全部收掉。
 --
---   tools\lua\lua.exe scripts\omfre_play.lua [--package 發佈包資料夾] [--old-hud] [--now] [--check] [--rebuild]
+--   tools\lua\lua.exe scripts\omfre_play.lua [--version 0.1.8] [--old-hud] [--now] [--check] [--package 發佈包資料夾]
+--   tools\lua\lua.exe scripts\omfre_play.lua --keep --package 發佈包資料夾 [--build 建置目錄]
 --
 -- 不必註冊，測試帳號會自動登入。進去後按配對；沒有別的真人時等 60 秒，會用機器人補滿。
--- --package 指定發佈包；預設用 omfre/target/release-pkg 裡最新、而且和對局服務同版本的。
--- --old-hud 用舊介面。--now 不管同時的對局滿了沒，照樣開。
--- --check 把服務開起來、確認能登入就收掉，不開遊戲。--rebuild 重編配對伺服器與登入小程式。
+-- 預設開最新一個已通過驗收的版本；--version 退回指定的版本。版本名單在 omfre/target/release-pkg/passed.json，
+-- 驗收通過才加進去，所以不會挑到候選包。--package 直接指定資料夾，不看名單（驗收候選包用）。
+-- --old-hud 用舊介面。--now 不管同時的對局滿了沒，照樣開。--check 把服務開起來、確認能登入就收掉，不開遊戲。
 --
--- 第一次用某個發佈包時，會替它留一份同版本的對局服務（.run-local/omfre-play/host，約 400 MB）。
--- 之後都用那一份，別人改程式、重編都不影響試玩。
+-- 每個包自己帶一份同版本的對局服務（包裡的 host 資料夾），別人改程式、重編、換行為版本都不影響，刪掉包就一起刪掉。
+-- --keep 就是做這一份：打好包後執行一次。--build 是編這個包時用的 cargo 建置目錄，不給就用共用建置；版本不同會拒絕。
+-- 沒有這一份、而共用建置剛好同版本時，第一次開會自動做。
 --
+-- 試玩不扣信用分；打到一半關掉，那一場就算結束，沒有勝負，可以馬上再開。
 -- 全部只綁 127.0.0.1，別台電腦連不到，防火牆不會跳視窗。資料在 .run-local/omfre-play（不進版控）：評分與帳號會留到下次。
 -- 只停自己開的程序。這個視窗被直接關掉時，Windows 會把這裡開的程序一起結束。
 local source=debug.getinfo(1,'S').source:sub(2)
@@ -25,14 +28,17 @@ local function fail(what,how) error(what..(how and '\n怎麼辦：'..how or ''),
 
 function M.options(args)
   local options={}
-  local flags={['--old-hud']='old_hud',['--now']='now',['--check']='check',['--rebuild']='rebuild'}
+  local flags={['--old-hud']='old_hud',['--now']='now',['--check']='check',['--keep']='keep'}
+  local values={['--package']='package',['--version']='version',['--build']='build'}
   local i=1
   while i<=#args do
     if flags[args[i]] then options[flags[args[i]]]=true
-    elseif args[i]=='--package' and args[i+1] then i=i+1;options.package=args[i]
+    elseif values[args[i]] and args[i+1] then options[values[args[i]]]=args[i+1];i=i+1
     else fail('看不懂的參數：'..args[i],'用法寫在 scripts/omfre_play.lua 開頭。') end
     i=i+1
   end
+  if options.keep and not options.package then fail('--keep 要說是哪個發佈包。','加 --package 資料夾。') end
+  if options.package and options.version then fail('--package 和 --version 只能用一個。') end
   return options
 end
 
@@ -56,50 +62,54 @@ function M.fits(package,version)
   return package.content==version:match(':(%x+)$')
 end
 
--- 替發佈包留的對局服務：整份完成才寫 host.json。排法和 cargo 的輸出一樣，對局腳本用 OM_RUST_RUN_BINARIES 指過來。
-M.HOST_FILES={'omobab.exe','moba-config.exe','omoba-match-agent.exe','erps-server.exe'}
-function M.host(hosts,package)
-  local folder=path.join(hosts,(package.folder:gsub('[/\\]+$',''):match('[^/\\]+$')))
+-- 包裡的對局服務：整份完成才寫 host.json。排法和 cargo 的輸出一樣，對局腳本用 OM_RUST_RUN_BINARIES 指過來；
+-- scripts/hero_dlls.lua 是這個包的模組清單（OM_SCRIPT_SET_ROOT），之後加了新英雄也不影響舊的包。
+M.HOST_FILES={'omobab.exe','moba-config.exe','omoba-match-agent.exe','erps-server.exe','local_login.exe'}
+M.HOST_SCHEMA=2
+function M.host(package)
+  local folder=path.join(package.folder,'host')
   local ok,record=pcall(json.read,path.join(folder,'host.json'))
-  if not ok or record.content~=package.content then return nil,folder end
+  if not ok or record.schema_version~=M.HOST_SCHEMA or record.content~=package.content then return nil,folder end
   for _,name in ipairs(M.HOST_FILES) do if not path.is_file(path.join(folder,'release',name)) then return nil,folder end end
-  return {folder=folder,version=record.version,content=record.content},folder
+  return {folder=folder,version=record.version},folder
 end
--- files 是 {檔名=來源}；腳本模組用發佈包自己的那一套，兩邊才一模一樣。
-function M.keep_host(folder,package,version,files)
+-- files 是 {檔名=來源}；腳本模組用發佈包自己的那一套，兩邊才一模一樣。同一顆磁碟上用連結，不多占空間。
+function M.keep_host(package,version,files)
+  local folder=path.join(package.folder,'host')
   local release=path.mkdir_p(path.join(folder,'release'))
   os.remove(path.join(folder,'host.json'))
   local function copy(from,name) path.write(path.join(release,name),path.read(from,true),true,true) end
   for _,name in ipairs(M.HOST_FILES) do copy(files[name],name) end
   local scripts=path.join(package.game,'scripts')
-  for name in lfs.dir(scripts) do if name:match('%.dll$') then copy(path.join(scripts,name),name) end end
-  path.write(path.join(folder,'host.json'),json.encode({version=version,content=package.content}),true)
+  local heroes={}
+  for _,module in ipairs(json.read(path.join(scripts,'scripts-manifest.json')).modules) do
+    local to=path.join(release,module.file)
+    os.remove(to)
+    if not lfs.link(path.absolute(path.join(scripts,module.file)),path.absolute(to)) then copy(path.join(scripts,module.file),module.file) end
+    if type(module.hero)=='string' then heroes[#heroes+1]=('  {package=%q,hero=%q},\n'):format(module.module,module.hero) end
+  end
+  path.mkdir_p(path.join(folder,'scripts'))
+  path.write(path.join(folder,'scripts','hero_dlls.lua'),'return {\n'..table.concat(heroes)..'}\n',true)
+  path.write(path.join(folder,'host.json'),json.encode({schema_version=M.HOST_SCHEMA,version=version,content=package.content}),true)
 end
 
--- 最新而且配得到的發佈包：已經留了對局服務的，或和現在的建置（version，可以沒有）同版本的。沒寫完整版本的（0.1.7 以前）只能用 --package 指定，自動挑可能挑到配不到的。
--- 資料夾名稱以打包時間開頭。
-function M.newest(root,version,kept)
+-- 通過驗收的版本，舊的在前：{{name='0.1.8',package='資料夾名稱'}, ...}。name 不給就是最新的。
+function M.choose(root,name)
+  local ok,list=pcall(json.read,path.join(root,'passed.json'))
+  local rows=ok and type(list.versions)=='table' and list.versions or {}
+  if #rows==0 then fail('還沒有通過驗收的版本。','名單是 '..path.join(root,'passed.json')..'；要試沒驗收的包就加 --package 資料夾。') end
   local names={}
-  if path.is_directory(root) then
-    for name in lfs.dir(root) do if name:match('^%d+%-%d+$') then names[#names+1]=name end end
-  end
-  table.sort(names,function(x,y)
-    local a,c=tonumber(x:match('^%d+')),tonumber(y:match('^%d+'))
-    if a~=c then return a>c end
-    return tonumber(x:match('%d+$'))>tonumber(y:match('%d+$'))
-  end)
-  local whole=0
-  for _,name in ipairs(names) do
-    local package=M.package(path.join(root,name))
-    if package then
-      whole=whole+1
-      if kept and kept(package) or version and package.version==version then return package end
+  for i=#rows,1,-1 do
+    local row=rows[i]
+    if not name or row.name==name then
+      local package,why=M.package(path.join(root,row.package))
+      if not package then fail(('%s 的發佈包不能用：%s。'):format(row.name,why),'用 --version 換一個版本。') end
+      package.name=row.name
+      return package
     end
+    names[#names+1]=row.name
   end
-  if whole==0 then fail('找不到可以玩的發佈包：'..root,'先打一個：tools\\lua\\lua.exe scripts\\omfre_release.lua；放在別的地方就加 --package 資料夾。') end
-  if not version then return nil end
-  fail(('有 %d 個發佈包，但沒有一個確定和這台的對局服務（%s）同版本，進去可能配不到。'):format(whole,version),
-    '等新的發佈包打好，或重新打包：tools\\lua\\lua.exe scripts\\omfre_release.lua。')
+  fail('沒有 '..name..' 這個版本。','有的是：'..table.concat(names,'、')..'。')
 end
 
 function M.free_port(used,first,count)
@@ -128,23 +138,74 @@ function M.playing(rows,runs)
   return false
 end
 
+-- 替發佈包做對局服務。build 是編它的 cargo 建置目錄；不給就用共用建置，那時要確認沒有比原始碼舊。
+function M.make_host(package,build,logs)
+  local process,artifacts=b.lib('process'),require('run_artifacts')
+  build=build and path.absolute(build,b.root)
+  local function game_exe(name) return build and path.join(build,'release',name) or artifacts.rust_binary(b.root,'omb','release',name) end
+  local files={['omobab.exe']=game_exe('omobab.exe'),['moba-config.exe']=game_exe('moba-config.exe')}
+  for name,file in pairs(files) do
+    if not path.is_file(file) then fail('這個發佈包沒有帶對局服務，也找不到 '..name..'。','負責打包的人用 --keep 補一份；想先玩就加 --version 換一個版本。') end
+  end
+  local ran=process.run(files['moba-config.exe'],{'--game-version'},{cwd=b.root,env={OMB_LUA_CONTENT='0',OMB_LUA_HOT_RELOAD='0'},check=false})
+  local version=(ran.stdout or ''):match('^%s*(%d+:%x+)%s*$')
+  if not version then fail('對局伺服器沒有說明自己的版本。','請負責建置的人重新編 omb 的 release 版。') end
+  if not M.fits(package,version) then
+    fail(('這個發佈包沒有帶對局服務，現有的建置又是別的版本（包是 %s，建置是 %s）。'):format(package.version or package.content,version),
+      '負責打包的人用 --keep --build 補一份；想先玩就加 --version 換一個版本。')
+  end
+  if not build then
+    local current,why=pcall(artifacts.verify_current_build,'server',files['omobab.exe'])
+    if not current then
+      path.write(path.join(logs,'build.log'),tostring(why),true)
+      fail('這個發佈包沒有帶對局服務，現有的建置又比原始碼舊。','等重新編好再開，或加 --version 換一個版本。細節在 '..path.join(logs,'build.log'))
+    end
+  end
+  say('替這個發佈包做一份對局服務，只要做一次，可能要幾分鐘……')
+  local function cargo(folder,target,output,args)
+    local all={'build','--release','--locked','--target-dir',target}
+    for _,arg in ipairs(args) do all[#all+1]=arg end
+    local built=process.run('cargo',all,{cwd=path.join(b.root,folder),check=false})
+    if built.exit_code~=0 then
+      path.write(path.join(logs,'build.log'),built.stderr or '',true)
+      fail(folder..' 編不過，可能有人正在改程式。','過幾分鐘再試。細節在 '..path.join(logs,'build.log'))
+    end
+    return path.join(target,'release',output)
+  end
+  files['erps-server.exe']=cargo('erps',path.join(b.root,'omfre','target','erps'),'erps-server.exe',{'-p','erps','--bin','erps-server','--features','accounts'})
+  files['omoba-match-agent.exe']=cargo('omoba-match-agent',path.join(b.root,'omoba-match-agent','target'),'omoba-match-agent.exe',{})
+  files['local_login.exe']=cargo('omfre',path.join(b.root,'omfre','target','play'),'examples/local_login.exe',{'-p','om-queue','--example','local_login'})
+  M.keep_host(package,version,files)
+end
+
 function M.run(options)
   local process,time=b.lib('process'),b.lib('time')
   local host=require('tools.lua.lib.host')
-  local artifacts,slots,config=require('run_artifacts'),require('match_slots'),require('moba_config_command')
+  local slots=require('match_slots')
   local home=path.mkdir_p(path.join(b.root,'.run-local','omfre-play'))
   local bin,logs=path.mkdir_p(path.join(home,'bin')),path.mkdir_p(path.join(home,'logs'))
   local lan,service=path.join(home,'server'),path.join(home,'service.json')
   local lua=path.join(b.root,'tools','lua','lua.exe')
 
+  local package,why
+  if options.package then
+    package,why=M.package(path.absolute(options.package,b.root))
+    if not package then fail('這個資料夾不是完整的發佈包：'..options.package..'（'..why..'）','確認 --package 指到裡面有 Windows 資料夾的那一層。') end
+  else package=M.choose(path.join(b.root,'omfre','target','release-pkg'),options.version) end
+  if options.keep then
+    M.make_host(package,options.build,logs)
+    say('對局服務留好了：'..assert(M.host(package),'對局服務沒有留好').folder)
+    return 'kept'
+  end
+
   local function saved(record)
     local ok,value=pcall(function() return process.validate_owned(record) end)
     return ok and process.owned_alive(value) and value or nil
   end
-  local erps_target -- 用留下的配對伺服器時，它所在的資料夾
+  local lan_target -- 包裡的對局服務在哪裡；停掉伺服器時不需要
   local function lan_server(...)
     return process.run(lua,{path.join(b.root,'scripts','erps_lan.lua'),'--folder',lan,...},
-      {cwd=b.root,env={CARGO_TARGET_DIR=erps_target},check=false})
+      {cwd=b.root,env={CARGO_TARGET_DIR=lan_target},check=false})
   end
 
   -- 上次沒關乾淨：這裡記的都是自己開的，連開始時間一起核對，不會認錯別人的程序。
@@ -164,71 +225,20 @@ function M.run(options)
   end
   lan_server('--stop')
 
-  -- 對局服務：這個包留過就用那一份，不然用這台現有的建置，並替它留一份。
-  local server_exe=artifacts.rust_binary(b.root,'omb','release','omobab.exe')
-  local config_exe=artifacts.rust_binary(b.root,'omb','release','moba-config.exe')
-  local agent_exe=path.join(b.root,'omoba-match-agent','target','release','omoba-match-agent.exe')
-  local function current_version()
-    if not path.is_file(server_exe) or not path.is_file(config_exe) then
-      return nil,'這台還沒有編好對局伺服器。','請負責建置的人先編好（omb 的 release 版），再重開這個指令。'
-    end
-    if not path.is_file(agent_exe) then
-      return nil,'這台還沒有編好對局代理。','cargo build --release --locked --manifest-path omoba-match-agent/Cargo.toml'
-    end
-    local current,why=pcall(artifacts.verify_current_build,'server',server_exe)
-    if not current then
-      path.write(path.join(logs,'build.log'),tostring(why),true)
-      return nil,'對局伺服器比原始碼舊，開不了局：有人改了程式，還沒重新編好。','等重新編好再開。細節在 '..path.join(logs,'build.log')
-    end
-    local version=config.run({profile='release'},{'--game-version'},process).stdout:match('^%s*(%d+:%x+)%s*$')
-    if not version then return nil,'對局伺服器沒有說明自己的版本。','請負責建置的人重新編 omb 的 release 版。' end
-    return version
+  local kept=M.host(package)
+  if not kept then
+    M.make_host(package,nil,logs)
+    kept=assert(M.host(package),'對局服務沒有留好')
   end
-  local version,what,how=current_version()
-  local hosts=path.mkdir_p(path.join(home,'host'))
-
-  local package,why
-  if options.package then
-    local folder=path.absolute(options.package,b.root)
-    package,why=M.package(folder)
-    if not package then fail('這個資料夾不是完整的發佈包：'..folder..'（'..why..'）','確認 --package 指到裡面有 Windows 資料夾的那一層。') end
-    if not M.host(hosts,package) then
-      if not version then fail(what,how) end
-      if not M.fits(package,version) then fail('這個發佈包和對局服務不同版本，進去也配不到。對局服務是 '..version..'。','不加 --package，會自動找同版本的。') end
-    end
-  else
-    package=M.newest(path.join(b.root,'omfre','target','release-pkg'),version,function(found) return M.host(hosts,found)~=nil end)
-    if not package then fail(what,how) end
-  end
-  local kept,host_folder=M.host(hosts,package)
-  -- 新英雄加進來以後，舊的包就少了對局腳本要的模組，進了選角才會失敗，所以先看。
-  if kept then
-    version=kept.version
-    for _,module in ipairs(require('script_dlls').modules()) do
-      if not path.is_file(path.join(host_folder,'release',module.file)) then
-        fail('這個發佈包比現在的對局腳本舊，少了 '..module.file..'，開不了局。','等新的發佈包打好。')
-      end
-    end
-  end
-  say('遊戲：'..package.game)
-  say('版本：'..version)
+  lan_target=kept.folder
+  local version,release=kept.version,path.join(kept.folder,'release')
+  say('遊戲版本：'..(package.name or '未驗收的包')..'（'..package.folder:match('[^/\\]+$')..'）')
+  say('對局版本：'..version)
   local building,waiting=require('build_slot').list(b.root)
   say(M.busy(building,waiting,slots.list(b.root)))
 
-  -- 登入小程式留一份在這裡，不受別人改程式影響。
-  local login=path.join(bin,'local_login.exe')
-  if options.rebuild or not path.is_file(login) then
-    say('第一次使用，正在編登入小程式，要幾分鐘……')
-    local target=path.join(b.root,'omfre','target','play')
-    local built=process.run('cargo',{'build','--release','--locked','-p','om-queue','--example','local_login','--target-dir',target},{cwd=path.join(b.root,'omfre'),check=false})
-    if built.exit_code~=0 then
-      path.write(path.join(logs,'build.log'),built.stderr or '',true)
-      fail('登入小程式編不過，可能有人正在改程式。','過幾分鐘再試。細節在 '..path.join(logs,'build.log'))
-    end
-    path.write(login,path.read(path.join(target,'release','examples','local_login.exe'),true),true,true)
-  end
   local agent_copy=path.join(bin,'omoba-match-agent.exe')
-  path.write(agent_copy,path.read(kept and path.join(host_folder,'release','omoba-match-agent.exe') or agent_exe,true),true,true)
+  path.write(agent_copy,path.read(path.join(release,'omoba-match-agent.exe'),true),true,true)
 
   local state={launcher=process.validate_owned(host.call('caller_owned',{}))}
   local function note() path.write(service,json.encode(state),true) end
@@ -236,41 +246,32 @@ function M.run(options)
   local _forget <close> = setmetatable({},{__close=function() os.remove(service) end})
 
   -- 配對與帳號。
-  local target=os.getenv('CARGO_TARGET_DIR') or path.join(b.root,'omfre','target','erps')
-  if kept and not options.rebuild then target=host_folder;erps_target=host_folder end
-  local built=path.join(target,'release','erps-server.exe')
-  local stale=path.is_file(built) and artifacts.stale_sources(built) or nil
-  local fresh=not options.rebuild and path.is_file(built) and (not stale or #stale==0)
-  if not fresh then say('正在編配對伺服器，要幾分鐘……') end
   local used=slots.parse_ports(process.run('netstat',{'-ano'},{check=false}).stdout or '')
-  local address='127.0.0.1:'..M.free_port(used,M.FIRST_PORT,M.PORTS)
+  -- 登入跟著伺服器位址存。埠盡量每次一樣；真的要換時，請登入小程式把上次的登入帶過去。
+  local remembered=path.join(home,'address.json')
+  local known,last=pcall(json.read,remembered)
+  last=known and last or {}
+  local port=last.port and not used.tcp[last.port] and last.port or M.free_port(used,M.FIRST_PORT,M.PORTS)
+  local address='127.0.0.1:'..port
   local _server <close> = setmetatable({},{__close=function() lan_server('--stop') end})
-  local opened=fresh and lan_server('--address',address,'--no-build') or lan_server('--address',address)
+  local opened=lan_server('--address',address,'--no-build','--practice')
   if opened.exit_code~=0 then
     path.write(path.join(logs,'server.log'),(opened.stdout or '')..(opened.stderr or ''),true)
     fail('配對伺服器開不起來。','細節在 '..path.join(logs,'server.log')..'，把這個檔交給負責配對的人。')
   end
-  if not kept or options.rebuild then
-    say('替這個發佈包留一份對局服務，之後重編程式也能玩……')
-    local release=kept and path.join(host_folder,'release')
-    M.keep_host(host_folder,package,version,{
-      ['omobab.exe']=release and path.join(release,'omobab.exe') or server_exe,
-      ['moba-config.exe']=release and path.join(release,'moba-config.exe') or config_exe,
-      ['omoba-match-agent.exe']=release and path.join(release,'omoba-match-agent.exe') or agent_exe,
-      ['erps-server.exe']=built})
-  end
   local server,root='https://'..address,path.join(lan,'root.pem')
-  local entered=process.run(login,{server,root,path.join(lan,'private','mail.txt'),path.mkdir_p(path.join(home,'setup'))},{check=false})
+  local entered=process.run(path.join(release,'local_login.exe'),{server,root,path.join(lan,'private','mail.txt'),path.mkdir_p(path.join(home,'setup')),last.server or server},{check=false})
   if entered.exit_code~=0 then
     fail('測試帳號登入不了：'..(entered.stderr or ''):gsub('%s+$',''),'再試一次；還是不行就刪掉 '..lan..' 重來，試玩的評分會歸零。')
   end
   say((entered.stdout or ''):gsub('%s+$',''))
+  path.write(remembered,json.encode({port=last.port or port,server=server}),true)
 
   -- 對局代理。金鑰只經環境變數交給它。
   local agent_log=path.join(logs,'agent.log')
   -- 場次由代理每場自己登記。先替它占一段的話，上一場的後端還沒關完，下一場就會搶同一段埠。
   local env={OMOBA_HOST_SECRET=path.read(path.join(lan,'private','host.secret')):match('^%s*(.-)%s*$'),OMOBA_CPU_CAP='0',
-    OM_RUST_RUN_BINARIES=host_folder,OMOBA_MATCH_LIMIT=options.now and '0' or nil}
+    OM_RUST_RUN_BINARIES=kept.folder,OM_SCRIPT_SET_ROOT=kept.folder,OMOBA_MATCH_LIMIT=options.now and '0' or nil}
   local runs=path.mkdir_p(path.join(home,'runs'))
   local _,agent=process.spawn_owned(agent_copy,{'--erps',server,'--erps-ca',root,'--class','match_agent','--root',b.root,
     '--runs',runs,'--bind','127.0.0.1','--matches','1'},{cwd=b.root,env=env,stdout=agent_log,stderr=path.join(logs,'agent.err.log')})
@@ -324,6 +325,6 @@ if arg and arg[0] and arg[0]:match('omfre_play%.lua$') then
   b.lib('process').supervise_workflow(source,arg)
   local ok,why=xpcall(M.run,function(e) return type(e)=='string' and not e:match('^[^\n]-%.lua:%d+:') and e or debug.traceback(tostring(e)) end,options)
   if not ok then io.stderr:write('\n'..tostring(why)..'\n');os.exit(1,true) end
-  say('都收乾淨了。')
+  if why~='kept' then say('都收乾淨了。') end
 end
 return M

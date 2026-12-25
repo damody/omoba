@@ -1,10 +1,11 @@
 -- 區網測試用的加密配對伺服器：建置、啟動、停掉。給手機和其他電腦試玩用，不對外開放。
 --
---   tools\lua\lua.exe scripts\erps_lan.lua [--address lan|IP[:埠]] [--folder 資料夾] [--no-build]
+--   tools\lua\lua.exe scripts\erps_lan.lua [--address lan|IP[:埠]] [--folder 資料夾] [--no-build] [--practice]
 --   tools\lua\lua.exe scripts\erps_lan.lua --stop [--folder 資料夾]
 --
 -- 預設自動找這台的區網位址，埠 50051；只在這台電腦試就給 --address 127.0.0.1。
 -- 資料夾預設 .run-local/erps-lan（不進版控）。root.pem 是給手機的根憑證，可以給人；private 裡面都不能給人。
+-- --practice 給一個人試玩：不扣信用分，上次沒打完的對局不等它回來。
 -- 憑證、帳號、評分留在資料夾，下次啟動接著用；換 IP 也不用重發根憑證。
 -- 啟動後在背景執行，關掉這個視窗不會停。說明：docs/plans/2026-12-25-matchmaking/README.md。
 local source=debug.getinfo(1,'S').source:sub(2)
@@ -14,11 +15,13 @@ local p,process,platform=b.lib('path'),b.lib('process'),b.lib('platform')
 
 local function main(argv)
   local folder,address,build,stop=p.join(b.root,'.run-local','erps-lan'),'lan',true,false
+  local practice
   local i=1
   while i<=#argv do
     local v=argv[i]
     if v=='--no-build' then build=false
     elseif v=='--stop' then stop=true
+    elseif v=='--practice' then practice=v
     elseif (v=='--folder' or v=='--address') and argv[i+1] then
       i=i+1
       if v=='--folder' then folder=p.absolute(argv[i]) else address=argv[i] end
@@ -47,7 +50,7 @@ local function main(argv)
   -- 從副本執行，重新建置不會被擋。
   p.write(program,p.read(p.join(target,'release',name),true),true,true)
   local out,log=p.join(folder,'server.out.log'),p.join(folder,'server.log')
-  pid=process.spawn(program,{'--lan-test',folder,address},{cwd=folder,stdout=out,stderr=log})
+  pid=process.spawn(program,{'--lan-test',folder,address,practice},{cwd=folder,stdout=out,stderr=log})
   p.write(record,tostring(pid),true)
   local ready=pcall(process.poll_ready,pid,15000,function()
     return p.is_file(log) and p.read(log):find('listening',1,true)~=nil

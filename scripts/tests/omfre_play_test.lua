@@ -12,50 +12,53 @@ for _,wrong in ipairs{{'--what'},{'--package'}} do
   assert(not ok and why:find('怎麼辦',1,true),'錯誤要說怎麼辦')
 end
 
--- 發佈包：同版本裡最新的；缺檔的跳過。
+assert(play.options({'--version','0.1.8'}).version=='0.1.8' and play.options({'--keep','--package','x','--build','y'}).build=='y')
+assert(not pcall(play.options,{'--keep'}) and not pcall(play.options,{'--package','x','--version','1'}))
+
+-- 只挑名單上通過驗收的，不看資料夾；可以退回指定的版本。
 local root=path.join(b.root,'target','tests','omfre-play-'..os.time()..'-'..math.random(0,99999))
 local function make(name,content,version,skip)
   local game=path.join(root,name,'Windows')
   path.mkdir_p(path.join(game,'scripts'))
-  for _,file in ipairs(play.NEEDED) do if file~=skip then path.write(path.join(game,file),json.encode({modules={{content_hash=content}}})) end end
+  local modules={{module='base_content',file='base_content.dll',content_hash=content},{module='hero_x',file='hero_x.dll',hero='someone',content_hash=content}}
+  for _,file in ipairs(play.NEEDED) do if file~=skip then path.write(path.join(game,file),json.encode({modules=modules})) end end
+  for _,module in ipairs(modules) do path.write(path.join(game,'scripts',module.file),module.file) end
   path.write(path.join(root,name,'package-report.json'),json.encode({game_version=version}))
 end
-local ok,why=pcall(play.newest,root,'14:aa')
-assert(not ok and why:find('找不到',1,true) and why:find('omfre_release.lua',1,true))
+local function passed(rows) path.write(path.join(root,'passed.json'),json.encode({versions=rows}),true) end
+local ok,why=pcall(play.choose,root)
+assert(not ok and why:find('還沒有通過',1,true) and why:find('怎麼辦',1,true))
 make('900-1','aa','14:aa')
-make('1000-2','aa','14:aa')
-make('1000-10','aa','14:aa')
-make('1001-1','bb','14:bb')
-make('1001-2','aa')
-make('1002-1','aa','15:aa')
-make('1003-1','aa',nil,'om-client.exe')
-assert(play.newest(root,'14:aa').folder==path.join(root,'1000-10'),'同一秒的比後面的號碼')
-assert(play.newest(root,'15:aa').folder==path.join(root,'1002-1'))
-assert(play.newest(root,'14:bb').folder==path.join(root,'1001-1'))
-ok,why=pcall(play.newest,root,'14:cc')
-assert(not ok and why:find('配不到',1,true))
-local old=play.package(path.join(root,'1001-2'))
-assert(old.version==nil and play.fits(old,'14:aa') and not play.fits(old,'14:bb'),'沒寫版本的可以指定，不會自動挑')
-local missing,reason=play.package(path.join(root,'1003-1'))
-assert(missing==nil and reason:find('om-client.exe',1,true))
+make('1000-2','bb','15:bb')
+make('1001-1','cc','15:cc')
+make('1002-1','aa',nil,'om-client.exe')
+passed{{name='0.1.7',package='900-1'},{name='0.1.8',package='1000-2'}}
+assert(play.choose(root).name=='0.1.8' and play.choose(root).folder==path.join(root,'1000-2'),'最新的那個沒通過，不會挑到')
+assert(play.choose(root,'0.1.7').version=='14:aa')
+ok,why=pcall(play.choose,root,'0.1.6')
+assert(not ok and why:find('0.1.8、0.1.7',1,true),why)
+passed{{name='壞的',package='1002-1'}}
+ok,why=pcall(play.choose,root)
+assert(not ok and why:find('om-client.exe',1,true))
+local old=play.package(path.join(root,'900-1'))
+assert(play.fits(old,'14:aa') and not play.fits(old,'15:aa'))
 assert(play.package(path.join(root,'900-1','Windows')).content=='aa','直接給 Windows 資料夾也可以')
 
--- 替發佈包留的對局服務：留過的包不管現在的建置是什麼都能玩；內容不同或沒留完整的不算。
-local hosts=path.join(root,'hosts')
-local function kept(package) return play.host(hosts,package)~=nil end
-assert(play.newest(root,nil,kept)==nil,'現在的建置不能用，又沒有留過')
-local pack=play.package(path.join(root,'900-1'))
-path.write(path.join(pack.game,'scripts','base_content.dll'),'dll')
+-- 包自己帶的對局服務：帶著包自己的模組清單；內容不同或不完整的不算。
+assert(play.host(old)==nil)
 local files={}
 for _,name in ipairs(play.HOST_FILES) do files[name]=path.join(root,name);path.write(files[name],name) end
-local none,folder=play.host(hosts,pack)
-assert(none==nil and folder==path.join(hosts,'900-1'))
-play.keep_host(folder,pack,'14:aa',files)
-assert(play.host(hosts,pack).version=='14:aa' and path.read(path.join(folder,'release','base_content.dll'))=='dll')
-assert(play.newest(root,nil,kept).folder==pack.folder)
-assert(play.newest(root,'15:aa',kept).folder==path.join(root,'1002-1'),'有更新的就用更新的')
-os.remove(path.join(folder,'release','omobab.exe'))
-assert(not kept(pack),'缺檔就重留')
+play.keep_host(old,'14:aa',files)
+play.keep_host(old,'14:aa',files) -- 可以重做
+local kept=play.host(old)
+assert(kept.version=='14:aa' and path.read(path.join(kept.folder,'release','base_content.dll'))=='base_content.dll')
+local set=require('script_dlls').modules(kept.folder)
+assert(#set==3 and set[3].file=='hero_x.dll' and set[3].hero=='someone','模組清單來自包')
+old.content='zz'
+assert(play.host(old)==nil)
+old.content='aa'
+os.remove(path.join(kept.folder,'release','omobab.exe'))
+assert(play.host(old)==nil)
 
 assert(play.free_port({tcp={[5]=true,[6]=true}},5,3)==7)
 ok,why=pcall(play.free_port,{tcp={[5]=true}},5,1)
