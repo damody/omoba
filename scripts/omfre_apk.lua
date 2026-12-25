@@ -8,6 +8,7 @@
 --   --package FILE    資產套件（預設 omfre/target/packages/omfre-android.omp）
 --   --replays DIR     收進離線重播的錄檔（list.json 與它列的檔案）；沒有 launch.txt 時會播放
 --   --launch FILE     打進 APK 的預設啟動參數（一行一個，例如 -om-lobby、-om-match-server=）；外部資料夾有 launch.txt 時改用那份
+--   --match-root FILE 打進 APK 的配對伺服器根憑證（PEM）；只收憑證，含私鑰會拒絕
 --   --no-assets       不放資產套件；除錯版改從 App 的外部資料夾讀（omfre/docs/spec/package-format.md 第 7.4 節）
 --   --out FILE        預設 omfre/target/packages/omfre-<game|demo>.apk
 --   --source DIR      從這份原始碼快照編（例如發佈包用的 split-src），預設是工作目錄
@@ -49,6 +50,7 @@ do
     elseif v=='--package' then options.package=p.absolute(value(v))
     elseif v=='--replays' then options.replays=p.absolute(value(v)):gsub('\\','/')
     elseif v=='--launch' then options.launch=p.absolute(value(v)):gsub('\\','/')
+    elseif v=='--match-root' then options.match_root=p.absolute(value(v)):gsub('\\','/')
     elseif v=='--no-assets' then options.assets=false
     elseif v=='--out' then options.out=p.absolute(value(v))
     elseif v=='--source' then options.source=p.absolute(value(v)):gsub('\\','/')
@@ -59,6 +61,24 @@ do
     else error('不認得的參數：'..v,0) end
     i=i+1
   end
+end
+-- 寫錯時 App 裝好才會開不起來，而且要重打，所以先檢查。
+if options.launch then
+  for line in (p.read(options.launch):gsub('^\239\187\191','')..'\n'):gmatch('([^\n]*)\n') do
+    line=line:match('^%s*(.-)%s*$')
+    if line~='' and line:sub(1,1)~='#' then
+      if line:sub(1,4)~='-om-' then error('--launch 看不懂這一行：'..line,0) end
+      local server=line:match('^%-om%-match%-server=(.*)$')
+      if server and not server:match('^https://[^/:%s]+:%d+/?$') and not server:match('^http://127%.0%.0%.1:%d+/?$') then
+        error('-om-match-server= 要是 https://主機:埠（埠不能省）：'..server,0)
+      end
+    end
+  end
+end
+if options.match_root then
+  local pem=p.read(options.match_root)
+  if pem:find('PRIVATE KEY',1,true) then error('--match-root 含有私鑰，不能打包：'..options.match_root,0) end
+  if not pem:find('-----BEGIN CERTIFICATE-----',1,true) then error('--match-root 不是 PEM 憑證：'..options.match_root,0) end
 end
 local OUT=(options.out or OMFRE..'/target/packages/omfre-'..options.target..'.apk'):gsub('\\','/')
 local PACKAGE=(options.package or OMFRE..'/target/packages/omfre-android.omp'):gsub('\\','/')
@@ -157,12 +177,14 @@ local function build(t)
       for _,v in ipairs{'-C',stage,replays[i]} do entries[#entries+1]=v end
     end
   end
-  if options.launch then
-    copy(options.launch,stage..'/assets/launch.txt')
-    for _,v in ipairs{'-C',stage,'assets/launch.txt'} do entries[#entries+1]=v end
+  local extras={['assets/launch.txt']=options.launch,['assets/match-root.pem']=options.match_root}
+  for name,file in pairs(extras) do
+    copy(file,stage..'/'..name)
+    for _,v in ipairs{'-C',stage,name} do entries[#entries+1]=v end
   end
   run('放入函式庫'..(options.assets and '與資產套件' or ''),t.jar,entries)
-  os.remove(stage..'/'..ASSET);os.remove(stage..'/assets/launch.txt')
+  os.remove(stage..'/'..ASSET)
+  for name in pairs(extras) do os.remove(stage..'/'..name) end
   for _,name in ipairs(replays) do os.remove(stage..'/'..name) end
   run('對齊',t.zipalign,{'-f','-P',tostring(PAGE//1024),'4',base,aligned})
   os.remove(base)
