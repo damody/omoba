@@ -430,7 +430,7 @@ class Hero:
             c = self.s['clips'][n]
             row = {'hero': self.hero, 'slot': c['slot'], 'file': f'anim/{self.hero}/{self.pre}{n}.fbx', 'loop': c['kind'] in ('idle', 'run')}
             if c['kind'] == 'strike':
-                row.update(impact_seconds=0.4, contact_seconds=0.6, end_seconds=c.get('end', 0.95)) if self.ranged else row.update(impact_seconds=0.267, contact_seconds=0.467, end_seconds=0.8)
+                row.update(impact_seconds=0.4, contact_seconds=0.6 if self.hold == 'gun' else None, end_seconds=c.get('end', 0.95)) if self.ranged else row.update(impact_seconds=0.267, contact_seconds=0.467, end_seconds=0.8)
             elif c['slot'] == 'cast':
                 row['end_seconds'] = 0.8
             rows.append(row)
