@@ -109,11 +109,14 @@ end
 -- omfre 自己換上的變身與召喚物模型（om-world 的 stand_in.rs），動作沿用赤鬼那一組、換成自己骨架的版本。
 -- Unreal 的內容沒有引用它們，所以要另外列；還沒匯入 Unreal 的先略過。
 local FORM_BASE='jungle_oni'
+-- 已匯入、om-world 還沒寫進去的新人形，先匯出才能接；值是動作名稱的一段，只收那幾支（商人站在店裡，只要待機）。
+local NEW_FORMS={jungle_strategist='',jungle_kabukimono='',jungle_pirate_captain='',minion_samurai='',summon_water_spirit='',npc_merchant='_Armature_Idle_Loop'}
 local function forms(registry)
   local out={}
   for name in c.read(c.root..'/omfre/crates/om-world/src/stand_in.rs'):gmatch('"([%l%d_]+)",%s*%d+%.%d+%)') do
     if registry[('/Game/Omoba/Characters/TripoV1/%s/%s'):format(name,name)] then out[name]=true end
   end
+  for name in pairs(NEW_FORMS) do if registry[('/Game/Omoba/Characters/TripoV1/%s/%s'):format(name,name)] then out[name]=true end end
   return sorted(out)
 end
 
@@ -205,7 +208,7 @@ local function engine_only(registry,from,texts,textures)
   local copies={}
   for _,name in ipairs(forms(registry)) do
     for object,mesh in pairs(clips) do
-      if object:find('/TripoRetargetV1/'..FORM_BASE..'/',1,true) then
+      if object:find('/TripoRetargetV1/'..FORM_BASE..'/',1,true) and object:find(NEW_FORMS[name] or '',1,true) then
         local copy=object:gsub(FORM_BASE,name)
         assert(registry[package_of(copy)],'重定向的動作不在登錄表裡：'..copy)
         copies[copy]=mesh:gsub(FORM_BASE,name)
@@ -343,6 +346,15 @@ local function manifest()
         e.embedded=e.embedded or {};e.embedded[row.object]=file:match('[^/]+$')
       else missing[#missing+1]={asset=row.object,reason='匯入來源不存在：'..file,referencedBy=g.from[key]} end
     else missing[#missing+1]={asset=row.object,reason='沒有處理的類別 '..row.class,referencedBy=g.from[key]} end
+  end
+  -- 有來源檔、沒有匯入 Unreal 的靜態模型（只有 omfre 用）：補上同樣寫法的資產路徑，內容與覆寫檔才指得到。
+  local statics='omfue/SourceArt/Structures/TripoStaticV1'
+  local ids={}
+  for id in lfs.dir(c.root..'/'..statics) do if p.is_file(('%s/%s/%s/%s.fbx'):format(c.root,statics,id,id)) then ids[#ids+1]=id end end
+  table.sort(ids)
+  for _,id in ipairs(ids) do
+    local key=('/Game/Omoba/Structures/TripoStaticV1/%s/%s'):format(id,id)
+    if not g.registry[key] then alias(entry('model',('%s/%s/%s.fbx'):format(statics,id,id)),key..'.'..id) end
   end
   for _,folder in ipairs{'data'} do
     if p.is_directory(OUT..'/'..folder) then

@@ -118,7 +118,7 @@ function M.verify_result(plan,result)
  for _,row in ipairs(result.assets)do
   local a=assert(by_id[row.id],'unknown or repeated result id');by_id[row.id]=nil
   assert(row.source_sha256==a.sha256 and(row.action=='imported'or row.action=='verified'))
-  if row.action=='imported'then imported=imported+1;saved=saved+#row.objects else verified=verified+1 end
+  if row.action=='imported'then imported=imported+1 else verified=verified+1 end
   -- A set with embedded materials adds its own bounded Material/Texture2D exports.
   local base=set.static and 1 or 2+a.animations -- a static model has no Skeleton or clips
   assert(type(row.objects)=='table'and(#row.objects==base or(set.materials and #row.objects>base and #row.objects<=32+base)))
@@ -136,7 +136,7 @@ function M.verify_result(plan,result)
     and not obj.object_path:find('..',1,true)and not objects[obj.object_path],'object path escaped job ownership')
    objects[obj.object_path]=true;assert(count[obj.class]~=nil,'unexpected imported class');count[obj.class]=count[obj.class]+1
    local package,name=obj.object_path:match('^(.-)%.([A-Za-z0-9_]+)$');assert(package and package:match('/([A-Za-z0-9_]+)$')==name)
-   assert(not package_seen[package],'multiple imported exports share one package');package_seen[package]=true;if not M.from_text(package)then packages[#packages+1]=package end
+   assert(not package_seen[package],'multiple imported exports share one package');package_seen[package]=true;if not M.from_text(package)then packages[#packages+1]=package;if row.action=='imported'then saved=saved+1 end end -- OmDreamGuard skips saving the text-built ones
    if obj.class=='Skeleton'then skeleton=obj.object_path
    elseif obj.class=='SkeletalMesh'then assert(obj.bones==a.bones and type(obj.height_cm)=='number'and obj.height_cm>=50 and obj.height_cm<=500);mesh_skeleton=obj.skeleton
    elseif obj.class=='StaticMesh'then assert(set.static and type(obj.height_cm)=='number'and obj.height_cm>0
