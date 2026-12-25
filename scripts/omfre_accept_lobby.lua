@@ -2,7 +2,7 @@
 --   1. 用自己的資料夾（.run-local/omfre-accept-lobby），不和使用者或別人開著的試玩互擋，也不動使用者的評分。
 --   2. 配到的對局用 --recipe 指定的配方；預設是快速圖，十分鐘內會分出勝負。--recipe nobu 就是和玩家一樣的信長圖。
 --
---   tools\lua\lua.exe scripts\omfre_accept_lobby.lua --package 候選包 [--recipe quick|nobu|配方檔] [omfre_play.lua 的其他參數]
+--   tools\lua\lua.exe scripts\omfre_accept_lobby.lua --package 候選包 [--recipe quick|nobu|配方檔] [--client-arg -om-…] [omfre_play.lua 的其他參數]
 --
 -- 這支只負責開；按鍵、點擊、截圖與判斷由驗收的人或本機的視窗操作器做。
 local source=debug.getinfo(1,'S').source:sub(2)
@@ -11,16 +11,18 @@ local b=require('_bootstrap')
 local path,process=b.lib('path'),b.lib('process')
 local M={HOME='omfre-accept-lobby',RECIPES={quick='scripts/lua_data/moba_single_player_quick.lua'}}
 
--- 取出 --recipe；回傳配方檔（信長圖是 nil，用對局服務自己的預設）與其餘參數。
+-- 取出 --recipe 與 --client-arg；回傳配方檔（信長圖是 nil，用對局服務自己的預設）、其餘參數與要加給遊戲的參數。
 function M.take(args)
-  local rest,recipe={},'quick'
+  local rest,recipe,extra={},'quick',{}
   local i=1
   while i<=#args do
-    if args[i]=='--recipe' then recipe=assert(args[i+1],'--recipe 缺少值');i=i+1 else rest[#rest+1]=args[i] end
+    if args[i]=='--recipe' then recipe=assert(args[i+1],'--recipe 缺少值');i=i+1
+    elseif args[i]=='--client-arg' then extra[#extra+1]=assert(args[i+1],'--client-arg 缺少值');i=i+1
+    else rest[#rest+1]=args[i] end
     i=i+1
   end
-  if recipe=='nobu' then return nil,rest end
-  return M.RECIPES[recipe] or recipe,rest
+  if recipe=='nobu' then return nil,rest,extra end
+  return M.RECIPES[recipe] or recipe,rest,extra
 end
 
 function M.install(recipe)
@@ -40,11 +42,16 @@ function M.install(recipe)
 end
 
 if arg and arg[0] and arg[0]:match('omfre_accept_lobby%.lua$') then
-  local recipe,rest=M.take(arg)
+  local recipe,rest,extra=M.take(arg)
   if recipe then assert(path.is_file(path.absolute(recipe,b.root)),'找不到配方：'..recipe) end
   process.supervise_workflow(source,arg) -- 不管怎麼結束，開的程序都一起結束
   M.install(recipe)
   local play=require('omfre_play')
+  local game_args=play.game_args
+  function play.game_args(...)
+    local args=game_args(...)
+    return table.move(extra,1,#extra,#args+1,args)
+  end
   local ok,why=xpcall(play.run,debug.traceback,play.options(rest))
   if not ok then io.stderr:write('\n'..tostring(why)..'\n');os.exit(1,true) end
   print('都收乾淨了。')
