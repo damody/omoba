@@ -16,6 +16,7 @@ mod workflow_supervisor;
 mod owned_run;
 mod elevated_run;
 mod copy_hashed;
+mod folder_sizes;
 mod hash_many;
 mod heavy;
 mod junction;
@@ -1450,6 +1451,7 @@ fn dispatch(request: &Request) -> Result<Value, String> {
         "udp_send" => udp(&request.params),
         "sha256" => sha256(&request.params),
         "sha256_many" => hash_many::run(&request.params),
+        "folder_sizes" => folder_sizes::run(&request.params),
         "wait_file" => wait_file(&request.params),
         "copy_hashed" => copy_hashed::run(&request.params),
         "junction_create" => junction::create(&request.params),
