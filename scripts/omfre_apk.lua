@@ -13,6 +13,8 @@
 --   --version-code N  預設 1
 --   --version NAME    預設 0.1.0
 --   --check FILE      只檢查既有的 APK
+--   --check-code      只檢查手機版編不編得過、android/app/Cargo.lock 有沒有過期；不連結也不產生 APK。
+--                     桌機的 cargo check 看不到只在 Android 出現的錯，改 om-game、om-ui、om-platform 的平台限定後跑這個
 --
 -- 需要 Android SDK（build-tools 36 以上、platforms;android-36）、NDK r27c、JDK 17 以上：
 --   ANDROID_HOME、ANDROID_NDK_HOME、JAVA_HOME，或 omoba.local.toml 的 android_sdk、android_ndk、android_jdk。
@@ -50,6 +52,7 @@ do
     elseif v=='--source' then options.source=p.absolute(value(v)):gsub('\\','/')
     elseif v=='--version-code' then options.code=value(v)
     elseif v=='--version' then options.version=value(v)
+    elseif v=='--check-code' then options.check_code=true
     elseif v=='--check' then options.check=p.absolute(value(v))
     else error('不認得的參數：'..v,0) end
     i=i+1
@@ -107,8 +110,12 @@ local function build_library(t,target)
   -- 診斷資訊裡的版本；從快照建置時才確定是哪個提交。
   local commit=options.source and options.source..'.omfre-commit'
   if commit and p.is_file(commit) then env.OMFRE_COMMIT=p.read(commit):match('%x+'):sub(1,7) end
-  local args={'build','--release','-j','12','--target',TRIPLE}
+  local args=options.check_code and {'check','--locked','-j','8','--target',TRIPLE} or {'build','--release','-j','12','--target',TRIPLE}
   for _,v in ipairs(target.cargo) do args[#args+1]=v end
+  if options.check_code then
+    run('檢查手機版能不能編譯：'..target.name,'cargo',args,{cwd=options.source and options.source..'/omfre' or OMFRE,env=env})
+    return
+  end
   local slot <close> = require('build_slot').acquire(b.root,'omfre_apk '..target.name)
   run('編譯 '..target.name,'cargo',args,{cwd=options.source and options.source..'/omfre' or OMFRE,env=env})
   local file=dir..'/'..TRIPLE..'/release/'..target.file
@@ -255,6 +262,11 @@ local ok,result=pcall(function()
   if options.check then
     options.assets=false
     return check(t,options.check)
+  end
+  if options.check_code then
+    build_library(t,TARGETS[options.target])
+    say('手機版編得過，鎖檔沒有過期')
+    return 0
   end
   build(t)
   return check(t,OUT)
