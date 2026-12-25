@@ -103,21 +103,18 @@ return function(E)
   end
 
   -- -----------------------------------------------------------------------------------------------------------------
-  -- `a29t_spirit_glow` (T 兀鷹群: each vulture). Dark violet: a violet body glow, a crescent of wings and a wisp
-  -- trail; loops, lean (up to many at once).
+  -- `a29t_spirit_glow` (T 兀鷹群: each vulture). The bird is a model since 2026-12-25, so only a faint violet wisp trail
+  -- at its height is left; the old body glow and wing crescent hid it. Loops, lean (up to 20 at once).
   E.a29t_vulture = function(L)
     return L.system({
       name = "NS_gen_a29t_vulture",
-      comment = "A29 T vulture: violet body glow, wing crescent, wisp trail; loops, lean.",
+      comment = "A29 T vulture: a faint violet wisp trail behind the bird (a model); loops, lean.",
       props = { "Color Tint = (0.6, 0.25, 1.0, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-250.0, -250.0, -50.0, 250.0, 250.0, 350.0)",
       emitters = {
-        L.glow({ name = "NE_Body", comment = "Violet glow 80 cm.", material = "gen_glow", life = 0.08, rate = 15, loop = "Infinite", z = 150, camera = 30, from = 80, to = 80, color = c(ABYSS, 0.8, "1.0") }),
-        L.glow({ name = "NE_Wings", comment = "Wing crescent 110 cm.", material = "gen_crescent", life = 0.08, rate = 15, loop = "Infinite", z = 150, camera = 35, from = 110, to = 110,
-          color = c(ABYSS, 1.0, "1.0") }),
-        L.sparks({ name = "NE_Trail", comment = "8 wisps a second left behind.", rate = 8, loop = "Infinite", world = true, z = 150, radius = 15, speed = { 5, 15 }, drag = 1.0,
-          life = { 0.25, 0.4 }, size = { 6, 22 }, color = c(ABYSS, 1.2, L.FADE), camera = 20 }),
+        L.sparks({ name = "NE_Trail", comment = "24 faint wisps a second left behind, at the height of the bird.", rate = 24, loop = "Infinite", world = true, z = 90, radius = 8, speed = { 2, 8 }, drag = 1.0,
+          life = { 0.4, 0.55 }, size = { 34, 34 }, material = "gen_glow", color = "float4(0.55, 0.2, 1.0, 0.6 * (1.0 - Particles.NormalizedAge))" }),
       },
     })
   end
