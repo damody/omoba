@@ -237,7 +237,11 @@ pub fn project(snapshot: &FilteredRenderSnapshot, player_id: u32) -> Option<Moba
                 .map(|attributes| attributes.values.clone()),
         })
     });
+    let scoreboard = crate::scoreboard::project(snapshot);
+    let (respawns, kills) = if phase == 1 { crate::public_kills::project(snapshot, scoreboard.as_ref()) } else { Default::default() };
     Some(MobaHudPresentation {
+        respawns,
+        kills,
         schema_version: SCHEMA_VERSION,
         player_id,
         phase: phase as u32,
@@ -253,7 +257,7 @@ pub fn project(snapshot: &FilteredRenderSnapshot, player_id: u32) -> Option<Moba
         recall_remaining_raw: metric(snapshot.team_id, single_lane_player_metric(SINGLE_LANE_RECALL_REMAINING_METRIC_ID, player_id))
             .unwrap_or(0).clamp(0, i64::from(omoba_template_ids::MOBA_RECALL_CHANNEL_SECONDS) * 1024),
         recall_protocol_enabled: false,
-        scoreboard: crate::scoreboard::project(snapshot),
+        scoreboard,
         first_kill: if phase==1{first_kill_notice(snapshot)}else{None},
         objective_notice: if phase==1{objective_notice(snapshot)}else{None},
         score: (|| {

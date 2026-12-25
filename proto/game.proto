@@ -1564,6 +1564,20 @@ message MobaHudPresentation {
   SummonerHudPresentation summoner_slot1 = 15;
   FirstKillPresentation first_kill = 16; // current authority notice, absent when expired
   ObjectiveNoticePresentation objective_notice = 17; // current public milestone; absent clears it
+  repeated RespawnPresentation respawns = 18; // public; only players waiting to respawn, by player
+  repeated KillPresentation kills = 19; // public; each kill repeats for about 3 s, by sequence
+}
+
+message RespawnPresentation {
+  uint32 player_id = 1;
+  sint64 remaining_raw = 2; // positive Q10
+}
+
+message KillPresentation {
+  uint32 sequence = 1; // from 1; use it to tell a repeat from a new kill
+  uint32 killer_player_id = 2; // 0 = no player is credited (tower, minion, ...)
+  uint32 victim_player_id = 3;
+  repeated uint32 assist_player_ids = 4;
 }
 
 message ObjectiveNoticePresentation {

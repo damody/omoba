@@ -26,11 +26,13 @@ mod tower_plating;
 pub use tower_plating::TowerPlatingRules;
 mod first_tower;
 mod first_kill;
+mod kill_log;
 mod surrender;
 pub use surrender::{set_surrender_voter_absent, surrender_available_in, surrender_tally, toggle_surrender_vote,
     SurrenderRejection, SurrenderTally, SurrenderVote};
 mod objective_notice;
 pub use objective_notice::{OBJECTIVE_TEAM_METRIC_ID,OBJECTIVE_KIND_METRIC_ID,OBJECTIVE_SEQUENCE_METRIC_ID,OBJECTIVE_REMAINING_METRIC_ID};
+pub use kill_log::{PublicKill,KILL_LOG_METRIC_ID,PUBLIC_RESPAWN_METRIC_ID};
 pub use first_kill::{FIRST_KILL_KILLER_METRIC_ID,FIRST_KILL_VICTIM_METRIC_ID,FIRST_KILL_GOLD_METRIC_ID};
 mod kill_bounty;
 mod objective_comeback;
@@ -189,6 +191,7 @@ fn emit_owner_score(world: &World, state: &MobaMatch, phase: crate::runtime::Fac
         }
     }
     first_kill::emit(world,state,phase);
+    kill_log::emit(world,state,phase);
     objective_notice::emit(world,state,phase);
     emit_owner_mana_costs(world,state,phase);
 }
@@ -1057,6 +1060,7 @@ pub struct MobaMatch {
     assist_ledger: super::moba_assist::AssistLedger,
     first_tower:first_tower::FirstTowerState,
     first_kill:first_kill::FirstKillState,
+    kill_log:kill_log::KillLog,
     /// Team surrender votes (E187, vscripts/computer_system/surrender.lua).
     surrender: surrender::SurrenderState,
     objective_notices:objective_notice::ObjectiveNotices,
@@ -1831,6 +1835,7 @@ pub fn setup_single_lane_match(world: &mut World, config: SingleLaneConfig) -> R
         assist_ledger: super::moba_assist::AssistLedger::default(),
         first_tower:first_tower::FirstTowerState::default(),
         first_kill:first_kill::FirstKillState::default(),
+        kill_log:kill_log::KillLog::default(),
         surrender:surrender::SurrenderState::default(),
         objective_notices:objective_notice::ObjectiveNotices::default(),
         objective_buffs:BTreeMap::new(),
@@ -3301,6 +3306,7 @@ pub(crate) fn record_moba_hero_damage(world: &World, source: Option<Entity>, tar
     let first_kill_bonus = if rules.is_some() { 0 } else { state.config.first_kill_bonus_gold };
     let (winner,loser,bonus)=(state.heroes[killer].player_id,state.heroes[victim].player_id,first_kill_bonus);
     state.first_kill.observe(world.read_resource::<Tick>().0,key,winner,loser,bonus);
+    kill_log::credit(&mut state,loser,Some(winner),assistants.clone());
     // library/common/assist.lua: 300 + the streak term per assisting hero, no XP (the proximity XP
     // above covers it).
     let (assist_gold, assist_xp) = rules.map_or((state.config.hero_assist_gold, state.config.hero_assist_xp),
@@ -3426,6 +3432,7 @@ pub fn record_moba_death(world: &mut World, entity: Entity) {
                     .unwrap_or_else(|| state.config.game_rules.map_or(state.config.respawn_delay,
                         |rules| Fixed64::from_i32(rules.respawn_seconds(slot.hero.level).min(i32::MAX as u32) as i32)));
                 slot.respawn_at = Some(state.elapsed + respawn);
+                kill_log::death(&mut state,retired_player);
                 objective_buffs::retire_hero(&mut state,retired_player);
                 personal_buffs::retire_hero(&mut state,retired_player);
                 let statuses = super::status_scope::persisting(&world.read_resource::<crate::runtime::BuffStore>(), entity, state.elapsed);
@@ -4652,6 +4659,7 @@ pub(crate) fn stop_command_match(hero: Entity, phase: MobaMatchPhase) -> MobaMat
         assist_ledger: super::moba_assist::AssistLedger::default(),
         first_tower:first_tower::FirstTowerState::default(),
         first_kill:first_kill::FirstKillState::default(),
+        kill_log:kill_log::KillLog::default(),
         surrender:surrender::SurrenderState::default(),
         objective_notices:objective_notice::ObjectiveNotices::default(),
         objective_buffs:BTreeMap::new(),
@@ -4712,6 +4720,7 @@ pub(crate) fn communication_roster_match(
         assist_ledger: super::moba_assist::AssistLedger::default(),
         first_tower:first_tower::FirstTowerState::default(),
         first_kill:first_kill::FirstKillState::default(),
+        kill_log:kill_log::KillLog::default(),
         surrender:surrender::SurrenderState::default(),
         objective_notices:objective_notice::ObjectiveNotices::default(),
         objective_buffs:BTreeMap::new(),

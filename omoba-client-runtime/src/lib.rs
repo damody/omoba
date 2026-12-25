@@ -10,6 +10,7 @@ pub mod link_liveness;
 pub mod rejoin;
 pub mod communication_input;
 pub mod moba_hud;
+pub mod public_kills;
 pub mod scoreboard;
 pub mod presentation_bridge;
 pub mod renderer_fixture;

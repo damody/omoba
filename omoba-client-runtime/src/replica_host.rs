@@ -430,6 +430,8 @@ impl ReplicaHost {
         }
         source.disclosed_summoners = self.stepper.disclosed_summoners();
         source.hero_attributes = self.stepper.disclosed_hero_attributes();
+        // Read right now from the stepped world; the stepper still carries the tick it stepped from.
+        for row in source.hero_attributes.values_mut() { row.replica_tick = source.replica_tick; }
         source
     }
 

@@ -2460,6 +2460,33 @@ pub struct MobaHudPresentation {
     /// current public milestone; absent clears it
     #[prost(message, optional, tag = "17")]
     pub objective_notice: ::core::option::Option<ObjectiveNoticePresentation>,
+    /// public; only players waiting to respawn, by player
+    #[prost(message, repeated, tag = "18")]
+    pub respawns: ::prost::alloc::vec::Vec<RespawnPresentation>,
+    /// public; each kill repeats for about 3 s, by sequence
+    #[prost(message, repeated, tag = "19")]
+    pub kills: ::prost::alloc::vec::Vec<KillPresentation>,
+}
+#[derive(Clone, Copy, PartialEq, ::prost::Message)]
+pub struct RespawnPresentation {
+    #[prost(uint32, tag = "1")]
+    pub player_id: u32,
+    /// positive Q10
+    #[prost(sint64, tag = "2")]
+    pub remaining_raw: i64,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct KillPresentation {
+    /// from 1; use it to tell a repeat from a new kill
+    #[prost(uint32, tag = "1")]
+    pub sequence: u32,
+    /// 0 = no player is credited (tower, minion, ...)
+    #[prost(uint32, tag = "2")]
+    pub killer_player_id: u32,
+    #[prost(uint32, tag = "3")]
+    pub victim_player_id: u32,
+    #[prost(uint32, repeated, tag = "4")]
+    pub assist_player_ids: ::prost::alloc::vec::Vec<u32>,
 }
 #[derive(Clone, Copy, PartialEq, ::prost::Message)]
 pub struct ObjectiveNoticePresentation {
