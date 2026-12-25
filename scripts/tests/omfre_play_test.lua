@@ -48,5 +48,6 @@ assert(not table.concat(play.game_args{server='s',root='r',log='l',old_hud=true}
 assert(not play.busy({},{},{}):find('正忙',1,true))
 local busy=play.busy({1,2},{1},{})
 assert(busy:find('2 個大型建置在跑、1 個在排',1,true) and busy:find('正忙',1,true))
+assert(play.playing({{owner={run='D:\\X\\runs\\match-1\\run'}}},'d:/x/runs') and not play.playing({{owner={run='D:/x/runs2/a'}},{owner={}}},'D:/x/runs'))
 b.lib('process').run('cmd',{'/c','rd','/s','/q',(root:gsub('/','\\'))})
 print('omfre_play tests passed')

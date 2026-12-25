@@ -4,7 +4,7 @@
 --
 -- 不必註冊，測試帳號會自動登入。進去後按配對；沒有別的真人時等 60 秒，會用機器人補滿。
 -- --package 指定發佈包；預設用 omfre/target/release-pkg 裡最新、而且和對局服務同版本的。
--- --old-hud 用舊介面。--now 同時的對局已滿時不排隊，直接多開一場。
+-- --old-hud 用舊介面。--now 不管同時的對局滿了沒，照樣開。
 -- --check 把服務開起來、確認能登入就收掉，不開遊戲。--rebuild 重編配對伺服器與登入小程式。
 --
 -- 全部只綁 127.0.0.1，別台電腦連不到，防火牆不會跳視窗。資料在 .run-local/omfre-play（不進版控）：評分與帳號會留到下次。
@@ -14,7 +14,7 @@ package.path=assert(source:match('^(.*)[/\\]'))..'/?.lua;'..package.path
 local b=require('_bootstrap')
 local path,json=b.lib('path'),b.lib('json')
 local lfs=require('lfs')
-local M={FIRST_PORT=50061,PORTS=9,QUEUE_SECONDS=1800,READY='已連上',NEEDED={'om-client.exe','omoba-client-runtime.exe','omfre-windows.omp','scripts/scripts-manifest.json'}}
+local M={FIRST_PORT=50061,PORTS=9,FULL='場次滿了',FREE='有空位',READY='已連上',NEEDED={'om-client.exe','omoba-client-runtime.exe','omfre-windows.omp','scripts/scripts-manifest.json'}}
 
 local function say(text) print(text);io.stdout:flush() end
 -- 給玩家看的錯誤：發生什麼事、怎麼辦。
@@ -93,6 +93,14 @@ function M.busy(building,waiting,matches)
   local text=('現在有 %d 個大型建置在跑、%d 個在排，另外有 %d 場對局。'):format(#building,#waiting,#matches)
   if #building>=2 or #matches>=2 then text=text..'\n電腦正忙，載入會比較久，畫面也可能不順；這不代表遊戲本身就這麼慢。' end
   return text
+end
+
+-- 還有沒有從這個資料夾開的對局。
+function M.playing(rows,runs)
+  local function norm(value) return (tostring(value):gsub('\\','/'):lower()) end
+  local home=norm(runs)..'/'
+  for _,row in ipairs(rows) do if norm(row.owner.run):sub(1,#home)==home then return true end end
+  return false
 end
 
 function M.run(options)
@@ -178,15 +186,6 @@ function M.run(options)
   note()
   local _forget <close> = setmetatable({},{__close=function() os.remove(service) end})
 
-  -- 先占一個名額，配到了才不會因為場次滿了而一直等。
-  local slot_options={run=path.join(home,'runs'),label='試玩 omfre_play',uses={package.game},wait_seconds=M.QUEUE_SECONDS}
-  local unlimited=options.now and {getenv=function(name) if name=='OMOBA_MATCH_LIMIT' then return '0' end return os.getenv(name) end} or nil
-  if not options.now and not options.check and slots.free(b.root)<1 then
-    say(('同時的對局已經滿了，正在排隊，最多等 %d 分鐘。不想等就按 Ctrl+C，再加 --now 重開。'):format(M.QUEUE_SECONDS//60))
-  end
-  -- 只檢查時不開局，不占別人的名額。
-  local slot <close> = not options.check and slots.acquire(b.root,slot_options,unlimited) or nil
-
   -- 配對與帳號。
   local target=os.getenv('CARGO_TARGET_DIR') or path.join(b.root,'omfre','target','erps')
   local built=path.join(target,'release','erps-server.exe')
@@ -210,20 +209,19 @@ function M.run(options)
 
   -- 對局代理。金鑰只經環境變數交給它。
   local agent_log=path.join(logs,'agent.log')
-  local env=slot and slot:env() or {}
-  env.OMOBA_HOST_SECRET,env.OMOBA_CPU_CAP=path.read(path.join(lan,'private','host.secret')):match('^%s*(.-)%s*$'),'0'
+  -- 場次由代理每場自己登記。先替它占一段的話，上一場的後端還沒關完，下一場就會搶同一段埠。
+  local env={OMOBA_HOST_SECRET=path.read(path.join(lan,'private','host.secret')):match('^%s*(.-)%s*$'),OMOBA_CPU_CAP='0',
+    OMOBA_MATCH_LIMIT=options.now and '0' or nil}
+  local runs=path.mkdir_p(path.join(home,'runs'))
   local _,agent=process.spawn_owned(agent_copy,{'--erps',server,'--erps-ca',root,'--class','match_agent','--root',b.root,
-    '--runs',path.mkdir_p(path.join(home,'runs')),'--bind','127.0.0.1','--matches','1'},{cwd=b.root,env=env,stdout=agent_log,stderr=path.join(logs,'agent.err.log')})
+    '--runs',runs,'--bind','127.0.0.1','--matches','1'},{cwd=b.root,env=env,stdout=agent_log,stderr=path.join(logs,'agent.err.log')})
   state.agent=agent;note()
   local _agent <close> = setmetatable({},{__close=function()
     if process.owned_alive(agent) then process.stop_owned(agent) end
-    if not slot then return end
     -- 代理不在了，它開的對局腳本三秒內會自己收尾。
     local deadline=time.monotonic_ms()+20000
     while time.monotonic_ms()<deadline do
-      local alive=false
-      for _,record in ipairs(require('machine_lock').attached(slot.dir)) do alive=alive or saved(record)~=nil end
-      if not alive then return end
+      if not M.playing(slots.list(b.root),runs) then return end
       time.sleep_ms(200)
     end
   end})
@@ -242,11 +240,14 @@ function M.run(options)
   state.game=game;note()
   local _game <close> = setmetatable({},{__close=function() if process.owned_alive(game) then process.stop_owned(game) end end})
   say('遊戲開起來了。按「配對」，沒有別的真人時等 60 秒會補機器人。\n關掉遊戲視窗就會收掉所有服務；這個視窗請留著。')
-  local seen,warned=#agent_text(),false
+  local seen,warned,full=0,false,false
   while process.owned_alive(game) do
     local text=agent_text()
     for line in text:sub(seen+1):gmatch('([^\r\n]*)\r?\n') do
-      if line:find('開不起來',1,true) or line:find('警告',1,true) then say(line) end
+      if line:find('開不起來',1,true) or line:find('警告',1,true) then say(line)
+      elseif line:find(M.FULL,1,true) then
+        full=true;say('電腦上同時的對局已經滿了，要等別的對局結束才配得到。不想等就關掉遊戲，指令加 --now 重開。')
+      elseif full and line:find(M.FREE,1,true) then full=false;say('有空位了，可以配到對局。') end
     end
     seen=#text-#(text:match('[^\n]*$'))
     if not warned and not process.owned_alive(agent) then
