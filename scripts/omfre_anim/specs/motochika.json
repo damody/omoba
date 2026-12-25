@@ -245,7 +245,8 @@
     "--root-motion",
     "inplace"
    ],
-   "slot": "death"
+   "slot": "death",
+   "lean_ok": "跪著時原片人往後仰、遊戲較直，補正脊椎無效；逐格看過，跪倒與躺平都像原片"
   },
   "CastA": {
    "from": "CastT1",

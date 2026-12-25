@@ -26,6 +26,19 @@ def tilt(v):
     return np.degrees(np.arctan2(np.hypot(v[..., 0], v[..., 1]), v[..., 2]))
 
 
+def backward(man):
+    """動補的人整體是往後仰的（受擊、往後倒）。tilt 不分前後，這時「少傾」其實是駝背，補正要反過來。躺平的片不算。"""
+    p = man[:, :, [0, 2, 1]].astype(float)
+    side, toe = p[:, 1] - p[:, 2], (p[:, 10] - p[:, 7]) + (p[:, 11] - p[:, 8])
+    front = np.cross(side * [1, 1, 0], [0, 0, 1.])
+    front *= np.sign((front * toe).sum())
+    front /= np.linalg.norm(front, axis=1)[:, None]
+    v = p[:, 12] - p[:, 0]
+    angle = np.degrees(np.arctan2((v * front).sum(1), v[:, 2]))
+    k = BLEND if len(angle) > 2 * BLEND else 0
+    return -45 < np.median(angle[k:]) < -3
+
+
 def lean(retargeted, motion, plan, part=None):
     """(動補, 遊戲, 遊戲減動補)，都是中位數。part：烘焙取用的動補格。"""
     base = json.load(open(plan, encoding='utf-8'))
@@ -37,12 +50,14 @@ def lean(retargeted, motion, plan, part=None):
     g = (tilt(game[:, head] - game[:, hips]) + tilt(game[:, neck] - game[:, hips])) / 2
     m = (tilt((man[:, 15] - man[:, 0])[:, [0, 2, 1]]) + tilt((man[:, 12] - man[:, 0])[:, [0, 2, 1]])) / 2
     if part:
-        m = m[[min(round(i), len(m) - 1) for i in part]]
+        pick = [min(round(i), len(m) - 1) for i in part]
+        m, man = m[pick], man[pick]
+    way = -1 if backward(man) else 1
     if len(g) == len(m):  # 同一張格表：逐格相減
         k = BLEND if len(g) > 2 * BLEND else 0
-        return float(np.median(m[k:])), float(np.median(g[k:])), float(np.median(g[k:] - m[k:]))
+        return float(np.median(m[k:])), float(np.median(g[k:])), way * float(np.median(g[k:] - m[k:]))
     a, b = float(np.median(m)), float(np.median(g))  # 循環片剪過長度，只比整支的中位數
-    return a, b, b - a
+    return a, b, way * (b - a)
 
 
 def of(hero, short):

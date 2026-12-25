@@ -259,7 +259,7 @@ class Hero:
             self.ground(short)
 
     def ground(self, short):
-        """倒地後身體陷進地面時整個人抬高到剛好貼地。只看最低的 1% 頂點：裙甲、披風的一個角低一點看不出來，為它抬高反而會讓人浮起來。"""
+        """倒地後身體陷進地面時整個人抬高到剛好貼地。只看最低的 3% 頂點：裙甲、披風的一個角低一點看不出來，為它抬高反而會讓人浮起來。"""
         sys.path.insert(1, os.path.join(ROOT, 'scripts', 'omfre_anim'))
         import rig as R
         from diag import Body
@@ -268,7 +268,7 @@ class Hero:
         rig = R.load_rig(plan['hero_fbx'])
         body, z = Body(plan['hero_fbx'], rig), dict(np.load(base + '.npz'))
         gq, gp = R.to_global(rig.parent, z['lq'], z['lp'])
-        low = np.array([np.percentile(body.pose(a, b)[:, 2], 1) for a, b in zip(gq, gp)])
+        low = np.array([np.percentile(body.pose(a, b)[:, 2], 3) for a, b in zip(gq, gp)])
         need = np.maximum(0, -low)
         if need.max() < .5:
             return

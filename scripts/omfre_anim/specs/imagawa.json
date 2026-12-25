@@ -439,7 +439,7 @@
    "slot": "ability_b15_bluff"
   }
  },
- "visuals": "target/w15/b1/visuals5.lua",
+ "visuals": "target/w15/b1/visuals6.lua",
  "attachment": {
   "bone": "hand_l",
   "clips": [],
