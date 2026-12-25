@@ -73,6 +73,8 @@ sequenceDiagram
 | 登入 | `login(信箱, 密碼)` |
 | 忘記密碼 | `request_code(信箱, ResetPassword)` → `reset_password(信箱, 碼, 新密碼)` |
 | 設定頁 | `change_password`、`logout(憑證, 是否全部裝置)`、`delete_account(憑證, 密碼)` |
+| 換信箱：輸入密碼與新信箱 → 輸入驗證碼 | `request_email_change(憑證, 密碼, 新信箱)` → `change_email(憑證, 新信箱, 碼)`。憑證不用換 |
+| 取得我的資料：輸入密碼 → 選存檔位置 | `export_data(憑證, 密碼)`，回傳檔案內容（JSON 文字）。裡面有信箱，不要寫進紀錄 |
 
 - 成功會拿到 `Login { token, .. }`，把 `token` 放進 `ConnectOptions` 的 `auth_token` 再 `Client::connect`。Windows 存在認證管理員，Android 用 Keystore 的金鑰加密後存放（細節見安全設計），不要存密碼。
 - 失敗用 `Refusal::of(&error)` 取得原因來顯示文字；`TooManyAttempts` 帶還要等幾秒。

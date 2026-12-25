@@ -33,6 +33,8 @@ local function main(argv)
   if stop then
     if running then process.stop(pid,program);process.wait(pid,5000);print('已停止') else print('沒有在執行') end
     os.remove(record)
+    -- 直接結束的程式來不及自己清；裡面有信箱，而驗證碼已經沒用了。
+    os.remove(p.join(folder,'private','mail.txt'))
     return 0
   end
   if running then error(('已經在執行（程序 %d）；要重開先加 --stop'):format(pid),0) end

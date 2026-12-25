@@ -31,9 +31,17 @@
 | 找回密碼 | 輸入信箱 → 收驗證碼 → 設新密碼；所有裝置登出 |
 | 改密碼 | 要先登入，並輸入舊密碼；其他裝置登出 |
 | 登出 | 這一台，或全部裝置 |
+| 換信箱 | 要先登入並輸入密碼 → 驗證碼寄到**新信箱** → 輸入驗證碼 → 完成，並寄通知到舊信箱。玩家、評分、密碼與登入都不變 |
+| 取得我的資料 | 要登入並輸入密碼 → 得到一份 JSON 檔：信箱、玩家編號、建立日期、登入中的裝置時間、各模式評分與完成場數、信用分、違規次數、暫停期限、封鎖名單與說明 |
 | 刪除帳號 | 要登入並輸入密碼；見下面「刪除帳號」 |
 
 登入憑證 30 天沒用就失效，最長 180 天，同時最多 10 台。登出、改密碼、刪除都立即生效，包括正在連線的配對連線；**已經進場的對局不會被踢**。
+
+換信箱的細節：
+- 新信箱已經有帳號時，回答完全一樣，只有那個信箱會收到「已經有帳號」的信，所以不能用來試誰有註冊。
+- 驗證碼只對這位玩家、這個新信箱有效，用一次就作廢。
+- 換好後立即重寫帳號檔，不留舊信箱；舊信箱可以重新註冊成新玩家。
+- 舊信箱已經不能用的人也能換，因為只驗證新信箱和密碼。
 
 ### 刪除帳號
 | 玩家當時的狀態 | 結果 |
@@ -109,6 +117,9 @@
 | 開了兩個伺服器 | `a_second_server_stays_away_from_the_file` |
 | 靠重啟繞過 | `a_restart_does_not_give_new_attempts` |
 | 假造來源位址 | `only_a_trusted_proxy_can_name_the_source`、`a_client_cannot_choose_its_address` |
+| 拿走帳號（偷到登入憑證就換信箱） | `a_new_address_is_proven_and_replaces_the_old_one`：沒有密碼不能換，別人的驗證碼不能用 |
+| 匯出別人的資料 | `a_player_gets_everything_stored_about_them_and_nobody_else_does` |
+| 測試信件檔留著信箱 | `the_file_holds_nothing_longer_than_it_is_needed` |
 | 金鑰輪替 | `new_keys_take_over_at_the_next_login`、`the_address_is_kept_for_letters_and_follows_the_keys` |
 | 只拿到資料檔就想讀信箱 | `the_file_shows_no_address_password_code_or_token`、`an_address_opens_with_its_own_key_and_account_only`、`a_changed_address_is_never_opened` |
 | 壞輸入 | `nonsense_does_not_stop_the_server`、`any_text_is_answered`、`a_damaged_file_is_refused_or_read_but_never_guessed_at` |
@@ -130,5 +141,5 @@
 - 開發測試的帳號一律用 `example.com` 這類保留網域。
 
 ## 使用者的決定（2026-12-25）
-1. **寄信服務：先不接**。維持只限內部測試，不對外開放註冊；驗證碼只寫進本機檔案。
+1. **寄信服務：先不接**。維持只限內部測試，不對外開放註冊；驗證碼只寫進本機檔案。這個檔有明文信箱，所以驗證碼過期（15 分鐘）後約一分鐘內就移除，刪除帳號時立即移除該信箱的信，伺服器啟動與停止時整個清掉。
 2. **信箱：留原文**，做法是加密後保留。
