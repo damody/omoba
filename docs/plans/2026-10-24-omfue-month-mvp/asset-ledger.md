@@ -380,3 +380,5 @@
 召喚物第二批（2026-12-25 18:09～18:18，W1 代 W6 生成；使用者選「19 種都做新模型」、上限 850 點，協調者核准八個）：餘額 12,030 → 11,790，共 240 點，沒有重生：summon_cavalry `915349a2`、summon_fire_god `da981df8`（各 25＋綁骨 20）、summon_phoenix `718fbc14`、summon_tentacle `430e6f5d`、summon_beetle `7872a421`、summon_deer `c47e9338`、summon_spider `0156cc61`、fx_giant_shuriken `955fdfa9`（各 25）。參考圖用 Grok 10 張（鳳凰重畫兩次），不計點。
 
 新野怪前三個（2026-12-25 19:16～19:31，W1 生成；使用者 12-25 同意需要的就生成、帳號留 5,000 點，協調者核准清單）：餘額 11,790 → 11,655，共 135 點，沒有重生：boss_cursed_warrior `257cc95f`、boss_bandit_king `177de300`、jungle_ninja `fba05294`（各 25＋綁骨 20）。參考圖用 Grok 畫，提示詞在各模型的 `reference/`。綁骨服務第一輪回錯誤 12003，沒有扣點，重試後成功。
+
+新野怪與第一批其餘（2026-12-25 21:41～22:02，W1 生成；使用者 12-25 同意需要的就生成、帳號留 5,000 點，協調者核准清單）：餘額 11,655 → 11,230，共 425 點，沒有重生：jungle_ronin `4faae4a0`、jungle_bandit `0ccbe1de`、jungle_executioner `716065d0`、jungle_pirate `b6afcb02`、minion_teppo `6484f9f7`（各 25＋綁骨 20）、jungle_bear `840deab3`、courier_packhorse `f0b89e24`、weapon_keiji_spear `264bb7a8`、weapon_feather_fan `4cfa75df`、fx_arrow `44d11825`、fx_kunai `cd16bcf8`、summon_frog `cd717b74`、summon_vulture `df2f5344`（各 25）。參考圖用 Grok 畫，提示詞在各模型的 `reference/`。
