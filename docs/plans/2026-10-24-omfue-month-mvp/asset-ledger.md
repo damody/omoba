@@ -376,3 +376,5 @@
 英雄武器（2026-12-25，W1，使用者當天選定做法並指定用自己的 Chrome）：餘額 12,885 → 12,785，四件各 25 點（H3.0、2K、去光、三角面 10,000），沒有重生：weapon_kanabo `226e0970`、weapon_kiseru `104ec52a`、weapon_shakujo `8a60364b`、weapon_snake_staff `8ffcbe20`。參考圖用 Grok 6 張（錫杖、蛇頭木杖各重畫一次），不計點。weapon_naginata 用現有模型拼接，0 點。
 
 變身與召喚物（2026-12-25，W1 代 W6 生成，協調者轉達使用者同意）：五件共 205 點（四個人形各 25＋綁骨 20，狼 25），沒有重生：kuki_sea_beast `b3834186`、saito_fire_dragon `03215636`、summon_treant `668d5394`、summon_skeleton `6edf3110`、spirit_wolf `61e5aeb8`。結束時餘額 12,480；同時段 17:17～17:18 帳號裡另有四件武器（木弓、長槍、刀兩把，約 100 點）不是 W1 生成的。
+
+召喚物第二批（2026-12-25 18:09～18:18，W1 代 W6 生成；使用者選「19 種都做新模型」、上限 850 點，協調者核准八個）：餘額 12,030 → 11,790，共 240 點，沒有重生：summon_cavalry `915349a2`、summon_fire_god `da981df8`（各 25＋綁骨 20）、summon_phoenix `718fbc14`、summon_tentacle `430e6f5d`、summon_beetle `7872a421`、summon_deer `c47e9338`、summon_spider `0156cc61`、fx_giant_shuriken `955fdfa9`（各 25）。參考圖用 Grok 10 張（鳳凰重畫兩次），不計點。
