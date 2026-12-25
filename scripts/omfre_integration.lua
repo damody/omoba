@@ -400,6 +400,7 @@ function M.build(options)
   end,function() time.sleep_ms(1000) end,say)
   state.driver_errors=(state.driver_errors or 0)+driver_errors(time.monotonic_ms()-began)
   if state.driver_errors>0 then ok=false end
+  if ok then state.fingerprint=M.fingerprint(state.package) end
   state.passed=ok;save_state(state)
   say(('%s，花了 %d 分鐘，顯示卡驅動錯誤 %d'):format(ok and '全部通過' or '有項目沒過',(time.monotonic_ms()-began)//60000,state.driver_errors))
   return ok
@@ -458,10 +459,34 @@ end
 local function write_passed(file,list) json.write(file..'.new',list,true);os.remove(file);assert(os.rename(file..'.new',file)) end
 
 -- 換給使用者。root 只有測試會換。
+-- 整包每個檔的雜湊。驗收通過時記下，換上前再比一次：中間有人動過就不是驗過的那一份。
+function M.fingerprint(folder)
+  local out={}
+  local function walk(under)
+    for name in lfs.dir(folder..'/'..under) do
+      if name~='.' and name~='..' then
+        local file=under..name
+        if lfs.attributes(folder..'/'..file,'mode')=='directory' then walk(file..'/') else out[file]=hash.sha256(folder..'/'..file):lower() end
+      end
+    end
+  end
+  walk('')
+  return out
+end
+function M.changed(before,after)
+  local out={}
+  for file,sum in pairs(before) do if after[file]~=sum then out[#out+1]=file end end
+  for file in pairs(after) do if not before[file] then out[#out+1]=file end end
+  table.sort(out)
+  return out
+end
+
 function M.promote(options,state,root)
   root=root or ROOT..'/omfre/target'
   assert(options.accepted,'要有人看過畫面、確定可以給使用者，才加 --accepted')
   assert(state.passed,'自動驗收還沒全部通過')
+  local changed=M.changed(assert(state.fingerprint,'沒有驗收時的雜湊'),M.fingerprint(state.package))
+  assert(#changed==0,('驗收之後有 %d 個檔被動過，不是驗過的那一份：%s'):format(#changed,table.concat(changed,'、',1,math.min(5,#changed))))
   local list_file,list=passed(root) -- 名單由試玩入口維護；沒有就先停，不能只剩這一包、沒得退回
   for _,row in ipairs(list.versions) do assert(row.name~=options.name,options.name..' 已經在名單裡') end
   local target=root..'/release-pkg/'..options.slug

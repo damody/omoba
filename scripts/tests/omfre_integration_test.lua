@@ -2,6 +2,7 @@ local dir=debug.getinfo(1,'S').source:sub(2):match('^(.*)[/\\]')
 package.path=dir..'/../?.lua;'..package.path
 local M=require('omfre_integration')
 local b=require('_bootstrap')
+local lfs=require('lfs')
 local path,json=b.lib('path'),b.lib('json')
 
 -- 命令列只給數字，中文在裡面組。
@@ -59,6 +60,12 @@ do
   path.write(root..'/release-pkg/passed.json','{"versions":[{"name":"0.1.8","package":"x"}]}')
   options.accepted=nil;assert(not pcall(M.promote,options,state,root));options.accepted=true
   state.passed=false;assert(not pcall(M.promote,options,state,root));state.passed=true
+  -- 驗收之後有人改了一個檔、或多放一個，都不能換上
+  assert(not pcall(M.promote,options,state,root));state.fingerprint=M.fingerprint(state.package)
+  path.write(state.package..'/extra/x.dll','x',true,true)
+  local moved,why=pcall(M.promote,options,state,root);assert(not moved and why:find('extra/x.dll',1,true),why)
+  os.remove(state.package..'/extra/x.dll');assert(lfs.rmdir(state.package..'/extra'))
+  assert(table.concat(M.changed({a='1',b='2'},{a='1',b='3',c='4'}),' ')=='b c')
   M.promote(options,state,root)
   assert(path.read(root..'/packages/omfre.apk')=='new' and path.read(root..'/packages/omfre-0.1.8.apk')=='old')
   assert(path.is_file(root..'/release-pkg/0.1.9-i2/package-report.json'))
