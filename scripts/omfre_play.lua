@@ -4,7 +4,7 @@
 --   tools\lua\lua.exe scripts\omfre_play.lua --keep --package 發佈包資料夾 [--build 建置目錄]
 --
 -- 不必註冊，測試帳號會自動登入。進去後按配對；沒有別的真人時等 60 秒，會用機器人補滿。
--- 預設開最新一個已通過驗收的版本；--version 退回指定的版本。版本名單在 omfre/target/release-pkg/passed.json，
+-- 預設開最新一個已通過驗收的版本；--version 退回指定的版本，名稱有中文的改打資料夾名稱，例如 0.1.9-i1。版本名單在 omfre/target/release-pkg/passed.json，
 -- 驗收通過才加進去，所以不會挑到候選包。--package 直接指定資料夾，不看名單（驗收候選包用）。
 -- --old-hud 用舊介面。--now 不管同時的對局滿了沒，照樣開。--check 把服務開起來、確認能登入就收掉，不開遊戲。
 --
@@ -93,7 +93,8 @@ function M.keep_host(package,version,files)
   path.write(path.join(folder,'host.json'),json.encode({schema_version=M.HOST_SCHEMA,version=version,content=package.content}),true)
 end
 
--- 通過驗收的版本，舊的在前：{{name='0.1.8',package='資料夾名稱'}, ...}。name 不給就是最新的。
+-- 通過驗收的版本，舊的在前：{{name='0.1.8',package='資料夾名稱'}, ...}。name 不給就是最新的；也可以給資料夾名稱，
+-- 因為中文參數從命令列傳進來會變成亂碼，「0.1.9-整合1」要打 0.1.9-i1。
 function M.choose(root,name)
   local ok,list=pcall(json.read,path.join(root,'passed.json'))
   local rows=ok and type(list.versions)=='table' and list.versions or {}
@@ -101,9 +102,11 @@ function M.choose(root,name)
     -- 不自己猜要開哪一版，但給一行照抄就能玩的指令。
     local found
     if path.is_directory(root) then
+      local newest
       for folder in lfs.dir(root) do
-        local package=folder:match('^%d+%-%d+$') and M.package(path.join(root,folder))
-        if package and M.host(package) and (not found or folder>found) then found=folder end
+        local package=folder:match('^%d') and M.package(path.join(root,folder))
+        local at=package and M.host(package) and lfs.attributes(path.join(package.folder,'package-report.json'),'modification')
+        if at and (not newest or at>newest) then found,newest=folder,at end
       end
     end
     local list_file=path.join(root,'passed.json')
@@ -113,15 +116,15 @@ function M.choose(root,name)
   local names={}
   for i=#rows,1,-1 do
     local row=rows[i]
-    if not name or row.name==name then
+    if not name or row.name==name or row.package==name then
       local package,why=M.package(path.join(root,row.package))
       if not package then fail(('%s 的發佈包不能用：%s。'):format(row.name,why),'用 --version 換一個版本。') end
       package.name=row.name
       return package
     end
-    names[#names+1]=row.name
+    names[#names+1]=row.name:find('[\128-\255]') and ('%s（打 %s）'):format(row.name,row.package) or row.name
   end
-  fail('沒有 '..name..' 這個版本。','有的是：'..table.concat(names,'、')..'。')
+  fail('沒有'..(name:find('[\128-\255]') and '這個版本，名稱有中文時請改打括號裡的。' or ' '..name..' 這個版本。'),'有的是：'..table.concat(names,'、')..'。')
 end
 
 function M.free_port(used,first,count)
@@ -331,7 +334,16 @@ function M.run(options)
 end
 
 if arg and arg[0] and arg[0]:match('omfre_play%.lua$') then
-  local parsed,options=pcall(M.options,arg)
+  local parsed,options=pcall(function()
+    local options=M.options(arg)
+    for _,value in ipairs(arg) do
+      if not utf8.len(value) then -- 命令列把中文變成亂碼了，後面開程序時會當掉
+        if options.version==value then M.choose(path.join(b.root,'omfre','target','release-pkg'),value) end
+        fail('參數裡的中文傳不進來。','改用沒有中文的名稱或路徑。')
+      end
+    end
+    return options
+  end)
   if not parsed then io.stderr:write(tostring(options)..'\n');os.exit(2) end
   -- 整串程序放進同一個工作群組：這支腳本不管怎麼結束，它開的都一起結束。
   b.lib('process').supervise_workflow(source,arg)

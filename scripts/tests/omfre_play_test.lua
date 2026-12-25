@@ -37,6 +37,10 @@ assert(play.choose(root).name=='0.1.8' and play.choose(root).folder==path.join(r
 assert(play.choose(root,'0.1.7').version=='14:aa')
 ok,why=pcall(play.choose,root,'0.1.6')
 assert(not ok and why:find('0.1.8、0.1.7',1,true),why)
+passed{{name='0.1.8',package='900-1'},{name='0.1.9-整合1',package='1000-2'}}
+assert(play.choose(root,'1000-2').name=='0.1.9-整合1' and play.choose(root,'0.1.9-整合1').name=='0.1.9-整合1')
+ok,why=pcall(play.choose,root,'0.1.9-\221\227\166X1')
+assert(not ok and why:find('0.1.9-整合1（打 1000-2）、0.1.8。',1,true) and not why:find('\221\227',1,true),why)
 passed{{name='壞的',package='1002-1'}}
 ok,why=pcall(play.choose,root)
 assert(not ok and why:find('om-client.exe',1,true))
