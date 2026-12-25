@@ -10,6 +10,7 @@
 -- 設 OM_RUST_RUN_BINARIES 與 OMFRE_TARGET_DIR 就用自己的建置目錄，不碰別人正在用的快照與執行檔。
 --
 -- 執行檔旁的 Licenses/ 是第三方授權（中文字型、Rust 套件等，omfre_licenses.lua 產生），少了就失敗。
+-- 用到的微軟 C++ 執行元件從本機 Visual Studio 的 VC\Redist 取，放在執行檔旁；相依的 DLL 不在包裡也不是 Windows 內建就失敗。
 --
 -- 用打好的包當前端跑一局：scripts\omfre_run.lua --packaged-game <資料夾>
 local source=debug.getinfo(1,'S').source:sub(2)
@@ -19,6 +20,7 @@ local path,process,json,hash=b.lib('path'),b.lib('process'),b.lib('json'),b.lib(
 local lfs=require('lfs')
 local client=require('omfre_run_client')
 local licenses=require('omfre_licenses')
+local dlls=require('windows_dlls')
 local M={}
 
 local CLIENT,RUNTIME,PACKAGE='om-client.exe','omoba-client-runtime.exe',client.PACKAGE
@@ -128,7 +130,10 @@ function M.run(options)
   assert(built.profile=='release','script DLL 不是 release 建置：'..built.source)
   assert(os.rename(built.scripts_dir,path.join(folder,'scripts')))
   copy(exe,path.join(folder,CLIENT));copy(runtime,path.join(folder,RUNTIME));copy(assets,path.join(folder,PACKAGE))
-  licenses.write('windows',path.join(folder,'Licenses'),snapshot)
+  local added,version=dlls.add_runtime(folder,copy)
+  if #added>0 then print(('[omfre-release] 附上微軟 C++ 執行元件 %s：%s'):format(version,table.concat(added,'、'))) end
+  dlls.verify(folder)
+  licenses.write('windows',path.join(folder,'Licenses'),snapshot,{runtime=#added>0 and {files=added,version=version}})
 
   -- 當機紀錄只有「模組+位移」，要靠同一次建置的符號檔才查得到函式；放在包外面，不給玩家。
   local symbols=path.mkdir_p(path.join(root,'symbols'))

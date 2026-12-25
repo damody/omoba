@@ -170,8 +170,8 @@ local function registry()
   end
 end
 
--- 收集全部元件。target 是 windows 或 android，from 是原始碼快照（預設主 repo）。
-function M.collect(target,from)
+-- 收集全部元件。target 是 windows 或 android，from 是原始碼快照（預設主 repo）；extra.runtime 是附上的微軟 C++ 執行元件。
+function M.collect(target,from,extra)
   from=(from or ROOT):gsub('\\','/')
   local components,texts,index={},{},{}
   local function put(kind,row,list)
@@ -198,6 +198,12 @@ function M.collect(target,from)
   for _,row in ipairs(ASSETS) do
     assert(p.is_file(ROOT..'/'..row.file),'缺素材授權檔：'..row.file)
     put('asset',row,{p.read(ROOT..'/'..row.file,true)})
+  end
+
+  local runtime=extra and extra.runtime
+  if runtime then
+    put('runtime',{name='Microsoft Visual C++ Runtime（'..table.concat(runtime.files,'、')..'）',version=runtime.version,license='Microsoft Visual Studio 可轉散發程式碼',url='https://visualstudio.microsoft.com/license-terms/'},
+      {('%s\n\nCopyright (c) Microsoft Corporation. All rights reserved.\n\nUnmodified redistributable files from the Visual Studio folder VC\\Redist\\MSVC\\%s, distributed with this application under the "Distributable Code" section of the Microsoft Visual Studio license terms:\nhttps://visualstudio.microsoft.com/license-terms/'):format(table.concat(runtime.files,', '),runtime.version)})
   end
 
   local sysroot=capture('rustc',{'--print','sysroot'},from..'/omfre'):gsub('%s+$',''):gsub('\\','/')
@@ -269,8 +275,8 @@ function M.problem(text)
   if not font then return '沒有中文字型的授權全文' end
 end
 
-function M.write(target,folder,from)
-  local data,ofl=M.collect(target,from)
+function M.write(target,folder,from,extra)
+  local data,ofl=M.collect(target,from,extra)
   p.mkdir_p(folder)
   local text=json.encode(data)
   local problem=M.problem(text)
