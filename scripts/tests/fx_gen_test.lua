@@ -79,10 +79,25 @@ assert(auto.classify('a12w_vo','effect',nil)==nil and auto.classify('c05w_volley
 local AREA={['範圍（圓）']=true,['自身周圍範圍（圓）']=true,['光環範圍']=true}
 local text_of={}
 for file,text in pairs(files) do local name=file:match('/(NS_gen_[%w_]+)%.dfs$') if name then text_of[name]=text end end
-local function ringed(system)
-  local t=text_of[system]
+-- A shield's contour is no area ring (coordinator 2026-12-26) when all three hold; any other ring sprite is still refused:
+-- it stands upright facing the camera, it stays at the body's middle and not on the ground, and its radius is no more
+-- than a body's width: 90 hero-cm, the median hand-to-hand width of ten heroes standing (88.5) rounded.
+local BODY_WIDTH=90
+local function body_contour(emitter)
+  if not emitter:find('MI_gen_ring.',1,true) or emitter:find('CustomFacingVector',1,true) then return false end
+  if not emitter:find('LocalSpace = true;',1,true) or emitter:find('Velocity(',1,true) then return false end
+  local _,places=emitter:gsub('Particles%.Position =','')
+  local z=tonumber(emitter:match('Particles%.Position = hlsl { float3%(0%.0, 0%.0, ([%d%.]+)%) %* User%.Scale };'))
+  local _,sizes=emitter:gsub('Particles%.SpriteSize =','')
+  local from,to=emitter:match('Particles%.SpriteSize = hlsl { float2%(1%.0, 1%.0%) %* lerp%(([%d%.]+), ([%d%.]+), Particles%.NormalizedAge%) %* User%.Scale };')
+  return places==1 and sizes==1 and z~=nil and z>=60 and z<=120 and from~=nil and math.max(tonumber(from),tonumber(to))/2<=BODY_WIDTH
+end
+local function ringed_text(t)
   -- By material (a ring sprite, a shock ring) or by name; an "edge" or "wave" of another sprite (a cut line) is no ring.
   if not t then return false end
+  local kept={}
+  for emitter in t:gmatch('\n    Emitter .-\n    }\n') do if not body_contour(emitter) then kept[#kept+1]=emitter end end
+  t=table.concat(kept)
   if t:find('\n    Emitter NE_Ring',1,true) or t:find('\n    Emitter NE_Halo',1,true) or t:find('MI_gen_ring.',1,true) or t:find('MI_gen_shock.',1,true) then return true end
   -- A sigil laid flat on the ground is a circle round the unit as well (an upright one is a mark); so is the
   -- procedural ring of the 2026-11-13 redesign (gen_shape_ring) laid on the ground.
@@ -91,6 +106,15 @@ local function ringed(system)
     if flat and (emitter:find('MI_gen_sigil.',1,true) or emitter:find('MI_gen_shape_ring.',1,true)) then return true end
   end
   return false
+end
+local function ringed(system) return ringed_text(text_of[system]) end
+do
+  local shield=text_of.NS_gen_item_block
+  local function broken(from,to) local text,n=shield:gsub(from,to); assert(n>0,'the counterexample changes nothing: '..from); return text end
+  assert(not ringed_text(shield),'a contour close to the body is allowed')
+  assert(ringed_text(broken('Alignment = Unaligned;\n            FacingMode = FaceCamera;','Alignment = CustomAlignment;\n            FacingMode = CustomFacingVector;')),'the same ring laid flat is refused')
+  assert(ringed_text(broken('float3%(0%.0, 0%.0, 95%.0%)','float3(0.0, 0.0, 4.0)')),'the same ring on the ground is refused')
+  assert(ringed_text(broken('lerp%(165%.0, 171%.0','lerp(165.0, 184.0')),'the same ring wider than a body is refused')
 end
 local pending=require('fx_gen.ring_pending')
 local wrong,fixed={},{}
