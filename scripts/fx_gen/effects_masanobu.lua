@@ -22,10 +22,11 @@ return function(E)
         L.sparks({ name = "NE_Trail", comment = "10 ghost wisps a second left behind.", rate = 10, loop = "Infinite", world = true, z = 90, radius = 40, speed = { 5, 15 }, up = 40, drag = 1.0,
           life = { 0.4, 0.6 }, size = { 15, 40 }, material = "gen_smoke", color = c(require("fx_gen.kit").peak(GHOST, 1.8), 1.0, L.FADE), camera = 15 }),
         -- 2026-12-26: a ghost pacing round him tells it from the other violet states by shape, standing still or running.
-        L.emitter({ name = "NE_Steps", comment = "5 ghost footprints a second, left and right in turn, walking a 95 cm circle round him and fading in 1.8 s.", material = "gen_dark_flat", life = 1.8, rate = 5, loop = "Infinite", face = "ground",
-          spawn = { ("Position Particles.Position = hlsl { float3(cos(float(Particles.UniqueID) * 0.42), sin(float(Particles.UniqueID) * 0.42), 0.0) * (frac(float(Particles.UniqueID) * 0.5) < 0.25 ? 84.0 : 106.0) * %s + float3(0.0, 0.0, 5.0) * %s };"):format(L.S, L.S),
-            "float Particles.SpriteRotation = hlsl { float(Particles.UniqueID) * 24.06 };" },
-          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(20.0, 44.0) * %s };"):format(L.S), L.color("float4(0.20, 0.05, 0.42, 0.95 * saturate((1.0 - Particles.NormalizedAge) * 2.0))") } }),
+        L.emitter({ name = "NE_Steps", comment = "5 ghost footprints a second, left and right in turn, walking a 95 cm circle round him and fading in 1.8 s. Particle 2n is the heel of step n, 2n + 1 its sole; toes point the way it walks.", material = "gen_dark_flat", life = 1.8, rate = 10, loop = "Infinite", face = "ground",
+          spawn = { "float Particles.Step = hlsl { floor(float(Particles.UniqueID) * 0.5) };", "float Particles.Sole = hlsl { frac(float(Particles.UniqueID) * 0.5) < 0.25 ? 0.0 : 1.0 };",
+            ("Position Particles.Position = hlsl { (float3(cos(Particles.Step * 0.48), sin(Particles.Step * 0.48), 0.0) * (frac(Particles.Step * 0.5) < 0.25 ? 82.0 : 108.0) + float3(-sin(Particles.Step * 0.48), cos(Particles.Step * 0.48), 0.0) * lerp(-15.0, 9.0, Particles.Sole) + float3(0.0, 0.0, 5.0)) * %s };"):format(L.S),
+            "float Particles.SpriteRotation = hlsl { Particles.Step * 27.502 + 90.0 };" },
+          update = { ("Vector2 Particles.SpriteSize = hlsl { lerp(float2(17.0, 17.0), float2(23.0, 34.0), Particles.Sole) * %s };"):format(L.S), L.color("float4(0.20, 0.05, 0.42, 0.95 * saturate((1.0 - Particles.NormalizedAge) * 2.0))") } }),
       },
     })
   end
