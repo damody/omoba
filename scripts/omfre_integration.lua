@@ -301,17 +301,11 @@ function M.jobs(options,state)
         return true,report.game_version..'，omfre '..tostring(report.omfre_head):sub(1,8)
       end)
     end},
-    {name='host',needs={'desktop'},start=function() return lua(state,'host','omfre_play.lua',{'--keep','--package',state.package,'--build',BUILD},env) end},
-    -- 上一步的登入小程式從 omfre 工作目錄編，可能讀到別人改到一半的；改用來源副本再編一次換掉。
-    {name='host-login',needs={'host'},start=function()
-      local poll=step(state,'host-login','cargo',{'build','--release','--locked','--manifest-path',SNAPSHOT..'/omfre/Cargo.toml','--target-dir',BUILD..'/login','-p','om-queue','--example','local_login'},env)
-      return function()
-        local finished,code=poll()
-        if not finished then return false end
-        if code~=0 then return true,false,'exit '..code end
-        path.write(state.package..'/host/release/local_login.exe',path.read(BUILD..'/login/release/examples/local_login.exe',true),true,true)
-        return true,true
-      end
+    {name='host',needs={'desktop'},start=function()
+      local file=folder..'/logs/host-build.json'
+      json.write(file,{package=state.package,version=state.game_version,omoba=state.frozen.omoba},true)
+      local poll=step(state,'host',platform.lua_executable,{ROOT..'/scripts/omfre_integration.lua','--host-build',file},env)
+      return function() local finished,code=poll();if not finished then return false end return true,code==0,code~=0 and 'exit '..code or nil end
     end},
     {name='apk',needs={'mobile-check','desktop'},start=function()
       return lua(state,'apk','omfre_apk.lua',apk_args('--launch',W5..'/play-launch.txt','--out',folder..'/omfre.apk'),{CARGO_TARGET_DIR=BUILD..'/omfre',CARGO_INCREMENTAL='0'})
@@ -573,6 +567,30 @@ function M.clean(apply,root,in_use)
   return files
 end
 
+-- 包裡的對局服務。全部從來源副本編，不讀工作目錄：omfre_play.lua --keep 會讀到別人改到一半的。
+local function build_host(args)
+  local play=require('omfre_play')
+  -- 來源副本沒有對局代理，直接從凍結的提交放進去。用另一份 index，不動主 repo 的。
+  local index=args.package..'/../logs/host.index'
+  process.run('git',{'-C',ROOT,'--work-tree='..SNAPSHOT,'checkout',args.omoba,'--','omoba-match-agent'},{env={GIT_INDEX_FILE=index}})
+  os.remove(index)
+  local function cargo(folder,output,more)
+    local target=BUILD..'/host-'..folder
+    local list={'build','--release','--locked','--manifest-path',SNAPSHOT..'/'..folder..'/Cargo.toml','--target-dir',target,table.unpack(more)}
+    local out=process.run('cargo',list,{cwd=SNAPSHOT..'/'..folder,check=false})
+    print(out.stderr);assert(out.exit_code==0,folder..' 編不過')
+    return target..'/release/'..output
+  end
+  local files={['omobab.exe']=BUILD..'/release/omobab.exe',['moba-config.exe']=BUILD..'/release/moba-config.exe',
+    ['erps-server.exe']=cargo('erps','erps-server.exe',{'-p','erps','--bin','erps-server','--features','accounts'}),
+    ['omoba-match-agent.exe']=cargo('omoba-match-agent','omoba-match-agent.exe',{}),
+    ['local_login.exe']=cargo('omfre','examples/local_login.exe',{'-p','om-queue','--example','local_login'})}
+  local package=assert(play.package(args.package))
+  assert(play.fits(package,args.version),'對局伺服器和遊戲的版本不同')
+  play.keep_host(package,args.version,files)
+  assert(play.host(package),'對局服務沒有留好')
+end
+
 if arg and arg[0] and arg[0]:match('omfre_integration%.lua$') then
   if arg[1]=='--step' then run_step(arg[2]) return end
   if arg[1]=='--emulator-build' then
@@ -583,6 +601,7 @@ if arg and arg[0] and arg[0]:match('omfre_integration%.lua$') then
     end)
     return
   end
+  if arg[1]=='--host-build' then build_host(json.read(arg[2])) return end
   local options=M.options(arg)
   if options.command=='build' then os.exit(M.build(options) and 0 or 1,true)
   elseif options.command=='status' then
