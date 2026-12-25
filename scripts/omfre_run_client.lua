@@ -42,6 +42,27 @@ end
 -- 快照裡的 omfre 是哪個提交。
 function M.mirrored_commit(snapshot) return path.read(snapshot..'.omfre-commit'):match('%x+') end
 
+-- 用共用正式建置的 om-client 開局時，說清楚它是哪個提交編的、之後主線又多了哪些會影響用戶端的提交。
+-- 只提醒、不擋：主線幾乎隨時有新提交，擋下來大家都開不了局。查不到就不說。
+function M.build_note(exe,deps)
+  local slash=function(value) return (value:gsub('\\','/'):lower()) end
+  local repo=path.join(b.root,'omfre')
+  if slash(exe)~=slash(path.join(repo,'target','release','om-client.exe')) then return {} end
+  local ok,lines=pcall(function()
+    local commit=(deps and deps.commit or M.mirrored_commit)(path.join(b.root,'target','split-src'))
+    local run=deps and deps.run or b.lib('process').run
+    local log=run('git',{'-C',repo,'log','--format=%h %s',commit..'..HEAD','--','crates','Cargo.toml','Cargo.lock'},{cwd=b.root}).stdout
+    local out,newer={},{}
+    for line in log:gmatch('[^\r\n]+') do newer[#newer+1]=line end
+    out[1]=('[match] 用戶端是 omfre %s 編的'):format(commit:sub(1,8))
+    if #newer>0 then out[1]=out[1]..('；之後主線有 %d 個改到程式的提交不在裡面：'):format(#newer) end
+    for i=1,math.min(#newer,5) do out[#out+1]='[match]   '..newer[i] end
+    if #newer>5 then out[#out+1]=('[match]   …另外 %d 個'):format(#newer-5) end
+    return out
+  end)
+  return ok and lines or {}
+end
+
 -- 從參數表取走 omfre 自己的參數，回傳其餘參數、執行檔的絕對路徑、是不是預設執行檔、建置目錄、多傳給 om-client 的參數。
 -- `--client-exe 檔案`；`--packaged-game 資料夾` 用發佈包裡的執行檔與資產；`--offscreen` 不開視窗；`--client-arg -om-…` 原樣傳給 om-client，可重複。
 -- 沒給時用 OMFRE_CLIENT_EXE，再來是 omfre 的 release 建置（OMFRE_TARGET_DIR 可換建置目錄）。
@@ -155,6 +176,7 @@ function M.enter_match(options,run,label,exe)
     uses=exe and M.is_packaged(exe) and {path.parent(exe)} or nil,
     port=fixed and math.tointeger(tonumber(options.port)) or nil,players=players})
   print(('[match] 這一場用 %d 起的連接埠，後端 %s'):format(slot.block,options.connect or slot.port))
+  if exe then for _,line in ipairs(M.build_note(exe)) do print(line) end end
   options.cpu_share=slot.share
   if options.connect then options.presentation_port=slot.block -- 埠是遠端主機的；本機的畫面通道用自己的區段
   else options.port=slot.port end

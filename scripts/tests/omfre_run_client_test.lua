@@ -130,4 +130,17 @@ do
   for name in require('lfs').dir(dir) do if name~='.' and name~='..' then os.remove(path.join(dir,name)) end end
   require('lfs').rmdir(dir)
 end
+do -- 共用建置的用戶端落後哪些提交
+  local b=require('_bootstrap');local path=b.lib('path')
+  local shared=path.join(b.root,'omfre','target','release','om-client.exe')
+  local function note(exe,log)
+    return client.build_note(exe,{commit=function() return '1234567890ab' end,run=function(_,args)
+      assert(args[5]=='1234567890ab..HEAD');if not log then error('沒有 git') end return {stdout=log} end})
+  end
+  assert(#note('D:/x/om-client.exe','a 甲\n')==0,'別的執行檔不說')
+  local lines=note(shared:gsub('\\','/'),'');assert(#lines==1 and lines[1]:find('12345678',1,true) and not lines[1]:find('不在裡面',1,true))
+  lines=note(shared,'a 甲\r\nb 乙\n');assert(#lines==3 and lines[1]:find('2 個',1,true) and lines[3]:find('b 乙',1,true))
+  lines=note(shared,('a 甲\n'):rep(8));assert(#lines==7 and lines[7]:find('3 個',1,true))
+  assert(#note(shared)==0,'查不到不影響開局')
+end
 print('omfre_run_client_test ok')
