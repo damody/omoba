@@ -67,6 +67,17 @@ assert(other().acquire(root,'不限',deps(13,{limit=0})).token==nil)
 assert(not pcall(slots.run,root,{'tools/lua/lua.exe','x.lua'}),'自己的 Lua 工具不能包')
 seventh.release();sixth.release()
 assert(count(base,'^%d+$')==0)
+-- 建置目錄在發佈包裡就拒絕，而且不占號碼；上限關掉時也一樣要擋。
+local host=path.mkdir_p(path.join(root,'pkg','host','release'))
+path.write(path.join(root,'pkg','host','host.json'),'{}',true)
+local function aimed(name,dir,limit) return deps(14,{limit=limit,getenv=function(key) return key==name and dir or nil end}) end
+for _,dir in ipairs({path.join(root,'pkg','host'),host,path.join(root,'pkg'),path.join(root,'pkg','host')..'/'}) do
+  for _,name in ipairs(slots.TARGET_ENVS) do
+    local fine,why=pcall(other().acquire,root,'編進包裡',aimed(name,dir));assert(not fine and why:find(name,1,true),dir)
+  end
+end
+assert(not pcall(other().acquire,root,'編進包裡',aimed('CARGO_TARGET_DIR',host,0)) and count(base,'^%d+$')==0)
+do local fine <close> = other().acquire(root,'自己的目錄',aimed('CARGO_TARGET_DIR',path.join(root,'mine')));assert(fine.token) end
 local function rm(dir) for name in lfs.dir(dir) do if name~='.' and name~='..' then local e=path.join(dir,name);if lfs.attributes(e,'mode')=='directory' then rm(e) else os.remove(e) end end end;lfs.rmdir(dir) end
 rm(root)
 print('build slot: passed')

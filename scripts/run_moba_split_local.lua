@@ -275,6 +275,8 @@ function M.build_all(options,deps)
       error('split build failed: '..command.exe..' '..table.concat(command.args,' '),0)
     end
   end
+  -- Never into a release package, not even the source snapshot (build_slot.lua).
+  if not (deps.slot or deps.lock) then require('build_slot').refuse_package(b.root) end
   -- The wait for another build is bounded like the wait for the machine (E346): a build that
   -- holds the lock longer fails this run with the holder named instead of queueing for hours.
   local wait={wait_ms=(options.wait_live_lock or M.BUILD_WAIT_S)*1000}

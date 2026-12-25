@@ -65,10 +65,28 @@ end
 
 local current -- 這個 Lua 程序現在拿著的號碼
 
+-- 發佈包與候選包的 host 資料夾排法和 cargo 的輸出一樣，對局可以從那裡跑，但不能編進去：會把驗收過的執行檔蓋掉
+-- （2026-12-26 第一輪整合實際發生過）。建置目錄或它的上層有 host.json 就拒絕。
+M.TARGET_ENVS={'OM_RUST_RUN_BINARIES','OMFRE_TARGET_DIR','CARGO_TARGET_DIR'}
+function M.refuse_package(root,deps)
+  local d=deps_of(deps)
+  for _,name in ipairs(M.TARGET_ENVS) do
+    local value=d.getenv(name)
+    local dir=value and value~='' and (d.path.absolute(value,root):gsub('\\','/'):gsub('/+$','')) or nil
+    while dir and dir:find('/') do
+      if d.path.is_file(dir..'/host.json') or d.path.is_file(dir..'/host/host.json') then
+        error(('%s 指到發佈包 %s 裡面，不能把那裡當建置目錄，會蓋掉包裡的執行檔。只是要用包裡的檔開局就加 --no-build；要重編請先把 host 複製到自己的資料夾並刪掉 host.json，或換一個建置目錄。'):format(name,dir),0)
+      end
+      dir=dir:match('^(.*)/[^/]*$')
+    end
+  end
+end
+
 -- 回傳要用 <close> 收的 guard：`local slot <close> = build_slot.acquire(root,'名稱')`。
 -- 上層已經拿著號碼（同一程序，或由它啟動的）時直接加入，不再占一個。
 function M.acquire(root,label,deps)
   local d=deps_of(deps)
+  M.refuse_package(root,deps)
   local limit=limit_of(d)
   local none=setmetatable({release=function() end},{__close=function() end})
   if limit==0 then return none end
