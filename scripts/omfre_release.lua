@@ -1,8 +1,9 @@
 -- 打出 Windows 發佈包：用戶端、client runtime、script DLL、資產套件放進一個新資料夾，附每個檔案的大小與 SHA-256。
 -- 對應 omfue 的 package_ue_moba.lua；同樣每次用新資料夾，不刪舊的。
 --
---   tools\lua\lua.exe scripts\omfre_release.lua [--no-build|--no-pack] [--package 套件.omp] [--output 新資料夾]
+--   tools\lua\lua.exe scripts\omfre_release.lua [--version 0.1.9] [--no-build|--no-pack] [--package 套件.omp] [--output 新資料夾]
 --
+-- --version 是給玩家看的版本號：編譯時以環境變數 OMFRE_VERSION 帶進用戶端（和 omfre_apk.lua 相同），也寫進報告。給玩家的包一定要給。
 -- 預設先建置：Rust 執行檔走 omfre_run_split.lua --build-only（後端與前端出自同一份快照，omfre 用已提交的版本），
 -- 資產套件走 omfre_pipeline.lua pack check。--no-build 直接用現有的產物，原始碼比產物新就拒絕。
 -- --no-pack 執行檔照樣重建，資產用現有的套件（著色器或匯出正有人在改、不想打進去時）。
@@ -32,10 +33,14 @@ function M.options(args)
     if args[i]=='--no-build' then options.no_build=true
     elseif args[i]=='--no-pack' then options.no_pack=true
     elseif args[i]=='--package' then i=i+1;options.package=assert(args[i],'--package 要給 .omp 檔');options.no_pack=true
+    elseif args[i]=='--version' then
+      i=i+1;options.version=args[i]
+      assert(options.version and options.version:match('^%d+%.%d+%.%d+$'),'--version 要是 0.1.9 這種格式')
     elseif args[i]=='--output' then i=i+1;options.output=assert(args[i],'--output 要給資料夾')
     else error('不認得的參數：'..args[i],0) end
     i=i+1
   end
+  assert(not (options.version and options.no_build),'--version 要重新編譯才進得了執行檔，不能和 --no-build 一起用')
   return options
 end
 
@@ -89,8 +94,8 @@ function M.game_version(text,content)
   return version
 end
 
-local function lua(name,...)
-  local result=process.run(b.lib('platform').lua_executable,{path.join(b.root,'scripts',name),...},{cwd=b.root,check=false})
+local function lua(env,name,...)
+  local result=process.run(b.lib('platform').lua_executable,{path.join(b.root,'scripts',name),...},{cwd=b.root,check=false,env=env})
   if result.exit_code~=0 then error(('%s 失敗，exit %d\n%s%s'):format(name,result.exit_code,(result.stdout or ''):sub(-3000),(result.stderr or ''):sub(-3000)),0) end
 end
 
@@ -101,11 +106,11 @@ function M.run(options)
   local assets=options.package and path.absolute(options.package,b.root)
   if not options.no_build then
     print('[omfre-release] 建置執行檔（後端與前端同一份快照）')
-    lua('omfre_run_split.lua','--build-only')
+    lua({OMFRE_VERSION=options.version},'omfre_run_split.lua','--build-only')
     if options.no_pack then print('[omfre-release] 用現有的資產套件'..(assets and '：'..assets or ''))
     else
       print('[omfre-release] 打包並檢查資產')
-      lua('omfre_pipeline.lua','pack','check','windows','--build')
+      lua(nil,'omfre_pipeline.lua','pack','check','windows','--build')
     end
   end
   if not assets then
@@ -173,7 +178,7 @@ function M.run(options)
   for _,file in ipairs(files) do bytes=bytes+file.size end
   -- 現有產物不知道是從哪個提交建的，就不寫。
   local head=snapshot and client.mirrored_commit(snapshot) or nil
-  path.write(path.join(root,'package-report.json'),json.encode({schema='omfre.release.v1',platform='windows',content_hash=content,game_version=game_version,
+  path.write(path.join(root,'package-report.json'),json.encode({schema='omfre.release.v1',platform='windows',content_hash=content,game_version=game_version,version=options.version,
     script_modules_hash=built.set_hash,assets_content_id=json.read((assets:gsub('%.omp$','.report.json'))).content_id,
     omfre_head=head,built=not options.no_build,bytes=bytes,files=files,missing=missing}),true)
   assert(#missing==0,'發佈包缺檔：'..table.concat(missing,'、'))
@@ -183,7 +188,7 @@ function M.run(options)
 end
 
 if arg and arg[0] and arg[0]:match('omfre_release%.lua$') then
-  if arg[1]=='--help' then print('用法：tools/lua/lua.exe scripts/omfre_release.lua [--no-build|--no-pack] [--package 套件.omp] [--output 新資料夾]') return end
+  if arg[1]=='--help' then print('用法：tools/lua/lua.exe scripts/omfre_release.lua [--version 0.1.9] [--no-build|--no-pack] [--package 套件.omp] [--output 新資料夾]') return end
   M.run(M.options(arg))
 end
 return M

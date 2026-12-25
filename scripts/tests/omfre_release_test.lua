@@ -8,6 +8,8 @@ assert(package_.options({'--no-build','--output','x'}).output=='x')
 assert(package_.options({'--no-pack'}).no_pack)
 assert(not pcall(package_.options,{'--config','Shipping'}))
 assert(not pcall(package_.options,{'--output'}))
+assert(package_.options({'--version','0.1.9'}).version=='0.1.9')
+for _,bad in ipairs{{'--version'},{'--version','v18'},{'--version','0.1.9','--no-build'}} do assert(not pcall(package_.options,bad)) end
 
 -- 列出每個檔案，缺的必要檔案逐一指名。
 local folder=path.join(b.root,'target','tests','omfre-package-'..os.time())
