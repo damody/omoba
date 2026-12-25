@@ -1,5 +1,6 @@
 pub mod client;
 pub mod framing;
+mod outbound;
 
 pub use crate::game_proto;
 

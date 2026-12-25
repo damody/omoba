@@ -19,7 +19,8 @@ local source=debug.getinfo(1,'S').source:sub(2)
 package.path=assert(source:match('^(.*)[/\\]'))..'/?.lua;'..package.path
 local b=require('_bootstrap')
 local path,json=b.lib('path'),b.lib('json')
-local M={SELECTION_PORT=80,FREE_MS=3000,CANCELLED='配對系統取消了這一場'}
+local M={SELECTION_PORT=80,FREE_MS=3000,CANCELLED='配對系統取消了這一場',
+  LINGER_SECONDS=30} -- 結束後後端最多再開多久，讓跑得慢的裝置看到勝負；真人都離開就提早關
 
 function M.options(args)
   local options={recipe='scripts/lua_data/moba_role_match.lua',bind='127.0.0.1',selection_seconds=90,profile='release'}
@@ -213,7 +214,8 @@ function M.run(options,deps)
         content_hash=plan.content_hash,ticket=person.ticket})
     end
     local setup=path.join(output,'match-host.json')
-    path.write(setup,json.encode({schema_version=1,tickets=tickets,result=result,wait_seconds=options.wait_seconds}))
+    path.write(setup,json.encode({schema_version=1,tickets=tickets,result=result,wait_seconds=options.wait_seconds,
+      linger_seconds=M.LINGER_SECONDS}))
     plan.server.env.OMB_MATCH_HOST=setup
     -- 後端能收人了才把位址交出去。
     local log,announced=path.join(output,'match','server.stdout.log'),false

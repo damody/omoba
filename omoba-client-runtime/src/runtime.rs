@@ -172,7 +172,7 @@ struct RuntimeContext {
 enum SessionEnd {
     /// Shutdown requested, match terminated or unsafe: the process exits.
     Stopped,
-    /// The authority link was lost: try to rejoin the same match.
+    /// The authority link was lost, or this client is too far behind: rejoin the same match.
     LinkLost,
 }
 
@@ -362,6 +362,7 @@ async fn run_session(ctx: &mut RuntimeContext, mut session: SelectiveSession) ->
     let mut loading = crate::presentation_bridge::LoadingReporter::default();
     let (mut loading_shown, mut loading_renderer) = (Vec::new(), presentation.renderer_count());
     let mut link = LinkLiveness::new(std::time::Instant::now(), replica.next_replica_tick());
+    let mut catch_up = crate::link_liveness::CatchUpWatch::new(session.start.tick_rate_hz);
     let mut server_left = false;
     loop {
         tokio::select! {
@@ -397,6 +398,15 @@ async fn run_session(ctx: &mut RuntimeContext, mut session: SelectiveSession) ->
                         presentation.publish_critical(crate::presentation_bridge::loading_envelope(presentation_sequence, &seats)).await?;
                         loading_shown = seats;
                     }
+                }
+                let behind = session.client.latest_team_server_tick().saturating_sub(latest_server_tick);
+                if catch_up.hopeless(std::time::Instant::now(), behind) {
+                    log::warn!("client-runtime is {behind} ticks behind the server and not catching up at replica_tick={progress}; rejoining at its current state");
+                    if let Some(evidence) = &evidence { evidence.record_network_event("too-far-behind", replica.expected_team_sequence(), progress, "RECONNECTING")?; }
+                    presentation_sequence = presentation_sequence.saturating_add(1);
+                    presentation.publish_critical(session_state_envelope(presentation_sequence, State::Reconnecting, "too_far_behind")).await?;
+                    session_end = SessionEnd::LinkLost;
+                    break;
                 }
                 match link.poll(std::time::Instant::now(), progress) {
                     Some(LinkTransition::Stalled { silent_for }) => {

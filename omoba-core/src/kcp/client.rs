@@ -5,9 +5,10 @@ use serde_json::json;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
-use tokio::io::{AsyncWriteExt, ReadHalf, WriteHalf};
+use tokio::io::ReadHalf;
 use tokio::sync::mpsc;
-use tokio::sync::Mutex;
+
+use super::outbound::Outbound;
 
 use tokio_kcp::{KcpConfig, KcpNoDelayConfig, KcpStream};
 
@@ -105,10 +106,14 @@ struct HeroStatsCache {
     latest_lives: Option<i32>,
 }
 
+/// Frames read but not yet applied. Large enough for the whole tolerated outage (30 s): a full queue
+/// stops the reader, which hides how far behind this client is and blocks the server's writes.
+const LOCKSTEP_INBOUND_CAPACITY: usize = 8192;
+
 /// KCP客戶端用於與omb遊戲伺服器通訊。
 pub struct KcpClient {
     player_name: String,
-    writer: Arc<Mutex<WriteHalf<KcpStream>>>,
+    outbound: Outbound,
     event_rx: Option<mpsc::Receiver<GameEventData>>,
     /// 第 2 階段鎖步：每當讀取器任務
     /// 0x11 / 0x12 / 0x14 / 0x16 幀到達。透過拍攝一次
@@ -126,7 +131,7 @@ pub struct KcpClient {
     /// 最近一次 KCP ping/pong RTT。`u64::MAX` 表示尚未收到樣本。
     latest_rtt_us: Arc<AtomicU64>,
     loading_roster: tokio::sync::watch::Receiver<Vec<crate::wire_tags::LoadingSeat>>,
-    /// Reader and ping tasks. Aborted on drop so a lost session's KCP stream
+    /// Reader, ping and writer tasks. Aborted on drop so a lost session's KCP stream
     /// (held by these tasks' halves) closes instead of retransmitting forever.
     tasks: Vec<tokio::task::AbortHandle>,
     /// The scripts this client declares when it joins; the environment's unless set.
@@ -143,18 +148,16 @@ impl Drop for KcpClient {
 
 /// 僅允許背景工作依序送出 replica checkpoint 的可複製 handle。
 ///
-/// 它與 `KcpClient` 共用同一把 KCP writer lock，因此 checkpoint、玩家
-/// input 與控制訊息仍由 framing 層完整序列化，不會交錯寫壞封包。
+/// 它與 `KcpClient` 共用同一條送出佇列（[`Outbound`]），因此 checkpoint、玩家
+/// input 與控制訊息依序完整送出，不會交錯寫壞封包。
 #[derive(Clone)]
 pub struct ReplicaCheckpointReporter {
-    writer: Arc<Mutex<WriteHalf<KcpStream>>>,
+    outbound: Outbound,
 }
 
 impl ReplicaCheckpointReporter {
     pub async fn report(&self, report: &ClientReplicaCheckpointReport) -> Result<()> {
-        let mut writer = self.writer.lock().await;
-        write_framed_msg(&mut *writer, TAG_CLIENT_REPLICA_CHECKPOINT_V2, report).await?;
-        Ok(())
+        self.outbound.message(TAG_CLIENT_REPLICA_CHECKPOINT_V2, report).await
     }
 }
 
@@ -306,8 +309,7 @@ impl KcpClient {
     pub async fn query_shop_receipt(&self, request_id: u64, input_id: u32) -> Result<()> {
         if request_id == 0 || input_id == 0 { anyhow::bail!("invalid shop receipt query identity"); }
         let msg = ShopReceiptQuery { request_id, input_id };
-        let mut writer = self.writer.lock().await;
-        write_framed(&mut *writer, TAG_SHOP_RECEIPT_QUERY, &msg.encode_to_vec()).await?;
+        self.outbound.frame(TAG_SHOP_RECEIPT_QUERY, &msg.encode_to_vec()).await?;
         Ok(())
     }
 
@@ -332,8 +334,7 @@ impl KcpClient {
         if payload.len() > crate::runtime::communication_transport::HELLO_MAX_BYTES {
             anyhow::bail!("communication hello exceeds policy cap");
         }
-        let mut writer = self.writer.lock().await;
-        write_framed(&mut *writer, TAG_COMMUNICATION_HELLO, &payload).await?;
+        self.outbound.frame(TAG_COMMUNICATION_HELLO, &payload).await?;
         Ok(())
     }
 
@@ -344,8 +345,7 @@ impl KcpClient {
         if payload.len() > crate::runtime::communication_transport::SUBMIT_MAX_BYTES {
             anyhow::bail!("communication submit exceeds policy cap");
         }
-        let mut writer = self.writer.lock().await;
-        write_framed(&mut *writer, TAG_COMMUNICATION_SUBMIT, &payload).await?;
+        self.outbound.frame(TAG_COMMUNICATION_SUBMIT, &payload).await?;
         Ok(())
     }
 
@@ -354,8 +354,7 @@ impl KcpClient {
         if payload.len() > crate::runtime::communication_transport::REPLAY_QUERY_MAX_BYTES {
             anyhow::bail!("communication replay query exceeds policy cap");
         }
-        let mut writer = self.writer.lock().await;
-        write_framed(&mut *writer, TAG_COMMUNICATION_REPLAY_QUERY, &payload).await?;
+        self.outbound.frame(TAG_COMMUNICATION_REPLAY_QUERY, &payload).await?;
         Ok(())
     }
 
@@ -366,17 +365,11 @@ impl KcpClient {
             anyhow::bail!("invalid owner ward recovery query");
         }
         let msg = OwnerWardRecoveryQuery { request_id, view_epoch };
-        let mut writer = self.writer.lock().await;
-        write_framed(&mut *writer, TAG_OWNER_WARD_RECOVERY_QUERY, &msg.encode_to_vec()).await?;
+        self.outbound.frame(TAG_OWNER_WARD_RECOVERY_QUERY, &msg.encode_to_vec()).await?;
         Ok(())
     }
     pub async fn shutdown(&self) -> Result<()> {
-        let mut writer = self.writer.lock().await;
-        writer.write_all(&[TAG_SESSION_CLOSE]).await?;
-        writer.write_all(&0_u32.to_be_bytes()).await?;
-        writer.flush().await?;
-        writer.shutdown().await?;
-        Ok(())
+        self.outbound.close().await
     }
 
     /// 連接到KCP遊戲伺服器。
@@ -398,7 +391,7 @@ impl KcpClient {
         info!("Connected to KCP server at {}", addr);
 
         let (reader, writer) = tokio::io::split(stream);
-        let writer = Arc::new(Mutex::new(writer));
+        let (outbound, writer_task) = Outbound::start(writer);
 
         // 共享單調紀元 — ping 發送者和閱讀者（其中
         // 根據該單一即時計算 PingResponse 上的 RTT）時間戳
@@ -407,16 +400,15 @@ impl KcpClient {
 
         // 立即發送訂閱請求
         {
-            let mut w = writer.lock().await;
             let sub = SubscribeRequest {
                 player_name: player_name.clone(),
             };
-            write_framed_msg(&mut *w, TAG_SUBSCRIBE_REQUEST, &sub).await?;
+            outbound.message(TAG_SUBSCRIBE_REQUEST, &sub).await?;
         }
 
         // 產生後台閱讀器任務
         let (event_tx, event_rx) = mpsc::channel(10000);
-        let (lockstep_tx, lockstep_rx) = mpsc::channel(1024);
+        let (lockstep_tx, lockstep_rx) = mpsc::channel(LOCKSTEP_INBOUND_CAPACITY);
         let latest_team_server_tick = Arc::new(AtomicU64::new(0));
         let latest_rtt_us = Arc::new(AtomicU64::new(u64::MAX));
         let (loading_tx, loading_roster) = tokio::sync::watch::channel(Vec::new());
@@ -424,7 +416,7 @@ impl KcpClient {
             reader,
             event_tx,
             lockstep_tx.clone(),
-            writer.clone(),
+            outbound.clone(),
             player_name.clone(),
             epoch,
             Arc::clone(&latest_team_server_tick),
@@ -434,11 +426,11 @@ impl KcpClient {
 
         // 產生 ping 循環 — 每 1 秒發送一次 TAG_PING_REQ。讀者處理
         // TAG_PING_RESP 並發出 LockstepInbound::Pong 以及計算出的 RTT。
-        let ping_task = Self::spawn_ping_loop(writer.clone(), epoch);
+        let ping_task = Self::spawn_ping_loop(outbound.clone(), epoch);
 
         Ok(Self {
             player_name,
-            writer,
+            outbound,
             event_rx: Some(event_rx),
             lockstep_rx: Some(lockstep_rx),
             last_player_id: None,
@@ -447,7 +439,7 @@ impl KcpClient {
             latest_team_server_tick,
             latest_rtt_us,
             loading_roster,
-            tasks: vec![reader_task.abort_handle(), ping_task.abort_handle()],
+            tasks: vec![reader_task.abort_handle(), ping_task.abort_handle(), writer_task.abort_handle()],
             scripts: crate::scripting::loader::ScriptSource::from_env(),
         })
     }
@@ -460,7 +452,7 @@ impl KcpClient {
     /// 定期發送帶有單調時間戳記的 TAG_PING_REQ。
     /// 伺服器將其回應為 TAG_PING_RESP；讀者任務匯出 RTT
     /// 對抗同一個時代。
-    fn spawn_ping_loop(writer: Arc<Mutex<WriteHalf<KcpStream>>>, epoch: std::time::Instant) -> tokio::task::JoinHandle<()> {
+    fn spawn_ping_loop(outbound: Outbound, epoch: std::time::Instant) -> tokio::task::JoinHandle<()> {
         tokio::spawn(async move {
             let mut interval = tokio::time::interval(std::time::Duration::from_secs(1));
             // 第一個蜱立即觸發；跳過它，這樣我們就不會參加比賽
@@ -473,8 +465,7 @@ impl KcpClient {
                     client_send_us: now_us,
                 };
                 tracing::trace!(perfetto = true, "omoba_core::kcp::send_ping_request");
-                let mut w = writer.lock().await;
-                if let Err(e) = write_framed_msg(&mut *w, TAG_PING_REQ, &req).await {
+                if let Err(e) = outbound.message(TAG_PING_REQ, &req).await {
                     warn!("Failed to send PingRequest: {}", e);
                     break;
                 }
@@ -486,7 +477,7 @@ impl KcpClient {
         mut reader: ReadHalf<KcpStream>,
         event_tx: mpsc::Sender<GameEventData>,
         lockstep_tx: mpsc::Sender<LockstepInbound>,
-        writer_for_resync: Arc<Mutex<WriteHalf<KcpStream>>>,
+        outbound: Outbound,
         player_name_for_resync: String,
         epoch: std::time::Instant,
         latest_team_server_tick: Arc<AtomicU64>,
@@ -571,21 +562,14 @@ impl KcpClient {
                                                             .saturating_sub(1)
                                                             .to_string(),
                                                     };
-                                                    let w = writer_for_resync.clone();
+                                                    let outbound = outbound.clone();
                                                     tokio::spawn(async move {
                                                         tracing::trace!(
                                                             perfetto = true,
                                                             expected_seq = expected,
                                                             "omoba_core::kcp::send_seq_gap_state_req"
                                                         );
-                                                        let mut w = w.lock().await;
-                                                        if let Err(e) = write_framed_msg(
-                                                            &mut *w,
-                                                            TAG_GAME_STATE_REQUEST,
-                                                            &req,
-                                                        )
-                                                        .await
-                                                        {
+                                                        if let Err(e) = outbound.message(TAG_GAME_STATE_REQUEST, &req).await {
                                                             warn!("Failed to send seq-gap StateReq: {}", e);
                                                         }
                                                     });
@@ -969,8 +953,7 @@ impl KcpClient {
             data_json: data_bytes,
         };
 
-        let mut w = self.writer.lock().await;
-        write_framed_msg(&mut *w, TAG_PLAYER_COMMAND, &cmd).await?;
+        self.outbound.message(TAG_PLAYER_COMMAND, &cmd).await?;
         Ok(true)
     }
 
@@ -982,8 +965,7 @@ impl KcpClient {
             half_width: hw,
             half_height: hh,
         };
-        let mut w = self.writer.lock().await;
-        write_framed_msg(&mut *w, TAG_VIEWPORT_UPDATE, &vp).await?;
+        self.outbound.message(TAG_VIEWPORT_UPDATE, &vp).await?;
         Ok(())
     }
 
@@ -1058,8 +1040,7 @@ impl KcpClient {
         };
         crate::scripting::loader::declared_scripts(&self.scripts).stamp(&mut req);
         {
-            let mut w = self.writer.lock().await;
-            write_framed_msg(&mut *w, TAG_JOIN_REQUEST, &req).await?;
+            self.outbound.message(TAG_JOIN_REQUEST, &req).await?;
         }
         // 排空鎖步流，直到 GameStart 到達。
         let rx = self
@@ -1117,8 +1098,7 @@ impl KcpClient {
         let mut req = selective_lockstep_join_request(player_name, player_id, &self.scripts);
         req.resume_token = resume_token;
         {
-            let mut writer = self.writer.lock().await;
-            write_framed_msg(&mut *writer, TAG_JOIN_REQUEST, &req).await?;
+            self.outbound.message(TAG_JOIN_REQUEST, &req).await?;
         }
         let rx = self
             .lockstep_rx
@@ -1190,8 +1170,7 @@ impl KcpClient {
             from_team_sequence: from_sequence,
             view_epoch: Some(ViewEpoch { value: view_epoch }),
         };
-        let mut writer = self.writer.lock().await;
-        write_framed_msg(&mut *writer, TAG_TEAM_REPLAY_REQUEST_V2, &request).await?;
+        self.outbound.message(TAG_TEAM_REPLAY_REQUEST_V2, &request).await?;
         Ok(())
     }
 
@@ -1207,14 +1186,12 @@ impl KcpClient {
             manifest_verified: true,
             view_epoch: Some(ViewEpoch { value: view_epoch }),
         };
-        let mut writer = self.writer.lock().await;
-        write_framed_msg(&mut *writer, TAG_TEAM_REBASE_ACK_V2, &ack).await?;
+        self.outbound.message(TAG_TEAM_REBASE_ACK_V2, &ack).await?;
         Ok(())
     }
 
     pub async fn report_team_hash_mismatch(&self, report: &ClientTeamHashMismatch) -> Result<()> {
-        let mut writer = self.writer.lock().await;
-        write_framed_msg(&mut *writer, TAG_CLIENT_TEAM_HASH_MISMATCH_V2, report).await?;
+        self.outbound.message(TAG_CLIENT_TEAM_HASH_MISMATCH_V2, report).await?;
         Ok(())
     }
 
@@ -1227,7 +1204,7 @@ impl KcpClient {
 
     pub fn replica_checkpoint_reporter(&self) -> ReplicaCheckpointReporter {
         ReplicaCheckpointReporter {
-            writer: Arc::clone(&self.writer),
+            outbound: self.outbound.clone(),
         }
     }
 
@@ -1241,8 +1218,7 @@ impl KcpClient {
     }
 
     pub async fn send_loading_progress(&self, permille: u16) -> Result<()> {
-        let mut writer = self.writer.lock().await;
-        write_framed(&mut *writer, crate::wire_tags::TAG_LOADING_PROGRESS, &permille.to_be_bytes()).await?;
+        self.outbound.frame(crate::wire_tags::TAG_LOADING_PROGRESS, &permille.to_be_bytes()).await?;
         Ok(())
     }
 
@@ -1254,8 +1230,7 @@ impl KcpClient {
     }
 
     pub async fn submit_secure_target(&self, request: &SecureTargetInput) -> Result<()> {
-        let mut writer = self.writer.lock().await;
-        write_framed_msg(&mut *writer, TAG_SECURE_TARGET_INPUT_V2, request).await?;
+        self.outbound.message(TAG_SECURE_TARGET_INPUT_V2, request).await?;
         Ok(())
     }
 
@@ -1283,8 +1258,7 @@ impl KcpClient {
             input_id,
         };
         let logical_bytes = req.encoded_len();
-        let mut w = self.writer.lock().await;
-        write_framed_msg(&mut *w, TAG_INPUT_SUBMIT, &req).await?;
+        self.outbound.message(TAG_INPUT_SUBMIT, &req).await?;
         let wire_bytes = 1 + 4 + logical_bytes;
         Ok((logical_bytes, wire_bytes))
     }
@@ -1294,8 +1268,7 @@ impl KcpClient {
     #[tracing::instrument(skip_all, fields(perfetto = true, from_tick))]
     pub async fn request_snapshot(&mut self, from_tick: u32) -> Result<()> {
         let req = SnapshotReq { from_tick };
-        let mut w = self.writer.lock().await;
-        write_framed_msg(&mut *w, TAG_SNAPSHOT_REQ, &req).await?;
+        self.outbound.message(TAG_SNAPSHOT_REQ, &req).await?;
         Ok(())
     }
 

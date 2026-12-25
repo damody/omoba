@@ -106,6 +106,36 @@ impl LinkLiveness {
     }
 }
 
+/// This far behind the server and not catching up, playing on is pointless: every order takes
+/// that long to show. Rejoining replaces the replica by the server's current state at once.
+const FAR_BEHIND_SECONDS: u64 = 10;
+/// Catching up after an outage is quick; this long without gaining a second means too slow.
+const HOPELESS_AFTER: Duration = Duration::from_secs(5);
+
+/// Notices a client that is too slow for the match, as opposed to one that recovers from an outage.
+pub struct CatchUpWatch {
+    /// Server ticks per second in this match (`TeamGameStart.tick_rate_hz`).
+    rate: u64,
+    /// Since when, and how far behind then.
+    far: Option<(Instant, u64)>,
+}
+
+impl CatchUpWatch {
+    pub fn new(tick_rate_hz: u32) -> Self {
+        Self { rate: u64::from(tick_rate_hz.max(1)), far: None }
+    }
+
+    /// `behind`: server ticks received but not applied. True when the client should rejoin.
+    pub fn hopeless(&mut self, now: Instant, behind: u64) -> bool {
+        match self.far {
+            _ if behind < FAR_BEHIND_SECONDS * self.rate => self.far = None,
+            Some((since, best)) if behind.saturating_add(self.rate) > best => return now.saturating_duration_since(since) >= HOPELESS_AFTER,
+            _ => self.far = Some((now, behind)),
+        }
+        false
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -148,6 +178,24 @@ mod tests {
         assert_eq!(deadlines.expire(1001 + INPUT_SETTLE_DEADLINE_TICKS), vec![7]);
         assert!(deadlines.expire(1001 + INPUT_SETTLE_DEADLINE_TICKS).is_empty(), "expired once");
         assert_eq!(deadlines.expire(u64::MAX), vec![8]);
+    }
+
+    #[test]
+    fn a_client_that_cannot_catch_up_rejoins_and_one_that_can_does_not() {
+        let start = Instant::now();
+        let at = |ms| start + Duration::from_millis(ms);
+        // Half speed: falls one second behind every two seconds.
+        let mut slow = CatchUpWatch::new(60);
+        let gave_up = (0..60_000).step_by(500).find(|&ms| slow.hopeless(at(ms), ms * 60 / 2000));
+        assert_eq!(gave_up, Some(25_000), "ten seconds behind after 20 s, then five more");
+        // 25 s outage, then twice the match's speed.
+        let mut back = CatchUpWatch::new(60);
+        assert!((0..25_000).step_by(500).all(|ms| !back.hopeless(at(ms), (25_000 - ms) * 60 / 1000)));
+        // A short dip below the limit starts the count again.
+        let mut near = CatchUpWatch::new(60);
+        let (over, under) = (610, 599);
+        assert!(!near.hopeless(at(0), over) && !near.hopeless(at(4_900), under) && !near.hopeless(at(5_000), over) && !near.hopeless(at(9_900), over));
+        assert!(near.hopeless(at(10_000), over));
     }
 
     #[test]

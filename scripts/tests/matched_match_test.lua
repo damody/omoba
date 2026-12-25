@@ -109,7 +109,7 @@ local events,c=play{host=open,tick=finalize,server=function(c,clock)
 assert(#events==3 and events[1].event=='selection' and events[1].endpoint=='127.0.0.1:42080' and events[1].players.a1=='{"token":"1"}' and events[1].players.b1=='{"token":"6"}')
 local entry=json.decode(events[2].players.b1)
 assert(events[2].event=='match' and entry.scope=='match-entry' and entry.player_id==6 and entry.team_id==2 and entry.ticket==T and entry.server=='127.0.0.1:42000')
-assert(c.setup.tickets['1']==T and c.setup.tickets['6']==T and c.stopped[1])
+assert(c.setup.linger_seconds==30 and c.setup.tickets['1']==T and c.setup.tickets['6']==T and c.stopped[1])
 assert(events[3].outcome=='won' and events[3].team==0 and events[3].leavers[1]=='b1')
 -- 結果寫好後後端才壞掉，結果照樣算。
 events=play{host=open,tick=finalize,server=function(c,clock) serve(c,clock);path.write(path.join(c.match,'result.json'),json.encode(result{outcome='draw'}));error('當掉') end}
