@@ -40,4 +40,18 @@ assert(#packages.versions(root,'windows')==4)
 packages.publish(root,made('f',('f'):rep(64),'five'),'windows',4*day)
 assert(not path.exists(path.join(path.parent(first.dir),'.old-'..first.name)))
 assert(#packages.versions(root,'windows')==3 and not path.exists(first.file) and path.read(fixed)=='five')
+-- 家紋檔：不在、和說明寫的不同、說明沒寫，都不打包。
+do
+  local crests=path.mkdir_p(path.join(root,'crests'))
+  local sum=b.lib('hash')
+  path.write(path.join(crests,'README.md'),'沒寫')
+  assert(not pcall(packages.verify_crests,crests))
+  path.write(path.join(crests,'crests.bin'),'new',true)
+  assert(not pcall(packages.verify_crests,crests))
+  local right=sum.sha256(path.join(crests,'crests.bin')):lower()
+  path.write(path.join(crests,'README.md'),'SHA-256 `'..right..'`（說明）',true)
+  assert(packages.verify_crests(crests)==right)
+  path.write(path.join(crests,'crests.bin'),'old',true)
+  assert(not pcall(packages.verify_crests,crests))
+end
 print('omfre_packages_test ok')

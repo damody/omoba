@@ -77,6 +77,17 @@ local function point(root,platform,version)
   end
 end
 
+-- 家紋只在本機、不進版控：少了它打包不會報錯，遊戲會改用通用圖案。所以打包前和同資料夾 README.md 寫的 SHA-256 核對。
+function M.verify_crests(folder)
+  local file=path.join(folder,'crests.bin')
+  assert(path.is_file(file),'缺家紋檔，不打包：'..file)
+  local want=path.read(path.join(folder,'README.md')):match('SHA%-256 `(%x+)`')
+  assert(want and #want==64,'家紋的 README.md 沒寫 crests.bin 的 SHA-256：'..folder)
+  local have=b.lib('hash').sha256(file):lower()
+  assert(have==want:lower(),('家紋檔和 README.md 寫的不同，不打包。檔案 %s，應為 %s'):format(have,want))
+  return have
+end
+
 function M.publish(root,folder,platform,now)
   local from,report=path.join(folder,file_name(platform)),path.join(folder,report_name(platform))
   local facts=json.read(report)

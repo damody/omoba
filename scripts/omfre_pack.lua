@@ -8,6 +8,7 @@
 -- 一定會收；--no-manifest 時不收。還沒採用的加 --own-animations 才收。
 -- 沒給 --out 時，打好並檢查通過才設成現用版（omfre_packages.lua），有局在跑也可以換。--build 先編譯 om-pack；--check 打包後驗證雜湊、全部載入一次，
 -- 並核對內容目錄（om-content）與資料檔引用的資產都在套件裡，缺的逐一列出、exit 1。--no-pack 不打包，只做 --build／--check。
+-- 打包前核對家紋檔 omfre/look/crests/crests.bin 的雜湊，不在或不同就停。
 -- om-pack 取自 CARGO_TARGET_DIR（預設 omfre/target）的 release。字型的取得方式見 om-assets/README.md。
 local source=debug.getinfo(1,'S').source:sub(2)
 package.path=assert(source:match('^(.*)[/\\]'))..'/?.lua;'..package.path
@@ -78,6 +79,7 @@ local function main(argv)
     assert(p.is_file(file),'--own-animations: not found: '..file)
     extra[#extra+1]='--manifest';extra[#extra+1]=file
   end
+  if pack then print('[omfre-pack] 家紋 '..require('omfre_packages').verify_crests(p.join(omfre,'look','crests')):sub(1,12)) end
   local failed=0
   for _,name in ipairs(platforms) do
     local file=p.join(out,'omfre-'..name..'.omp')
