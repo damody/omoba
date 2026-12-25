@@ -1000,7 +1000,8 @@ fn icon_of(holder: specs::Entity, key: &str, entry: &omoba_core::runtime::abilit
 }
 
 /// `observe` (E216): both teams see the holder; a `buff` or `debuff` status with `reveal =
-/// public` is an icon both team replicas are told, a `hidden` one is in neither.
+/// public` is an icon both team replicas are told, a `hidden` one is in neither. A hidden status
+/// with a look of its own (`cue_only`, no HUD icon) is told to the holder's own team alone.
 fn observe(run: &mut Run, holder: specs::Entity, runtime_id: &str, expectation: &Value) -> Verdict {
     run.world.write_storage::<VisibilityOverride>().insert(holder, VisibilityOverride {
         team: None, kind: VisibilityOverrideKind::ForceShow, priority: 2, stable_rule_id: 0xE216 }).unwrap();
@@ -1014,6 +1015,8 @@ fn observe(run: &mut Run, holder: specs::Entity, runtime_id: &str, expectation: 
     let teams: Vec<u32> = run.world.read_resource::<TeamProjectionRuntime>().communication_disclosures().into_iter().map(|(team, _, _)| team).collect();
     if teams.len() < 2 { return Verdict::Fail(format!("{} team views", teams.len())); }
     let icon = icon_of(holder, &key, &entry);
+    let cue_only = icon.is_some_and(|id| omoba_template_ids::buff_is_cue_only(omoba_template_ids::BuffId(id)));
+    let own = run.world.read_storage::<Faction>().get(holder).map(|faction| faction.team_id as u32);
     let mut shown = Vec::new();
     for team in &teams {
         let Some(icons) = replica_icons(run, *team, holder) else { return Verdict::Fail(format!("team {team} does not see the holder")) };
@@ -1024,7 +1027,7 @@ fn observe(run: &mut Run, holder: specs::Entity, runtime_id: &str, expectation: 
             if icon.is_none() { return Verdict::Fail(format!("{key}: a visible status with no icon")); }
             if shown.iter().all(|(_, s)| *s) { Verdict::Pass } else { Verdict::Fail(format!("{key}: icon per team {shown:?}")) }
         }
-        (Some("hidden"), _) => if shown.iter().any(|(_, s)| *s) { Verdict::Fail(format!("{key}: a hidden status shows an icon {shown:?}")) } else { Verdict::Pass },
+        (Some("hidden"), _) => if shown.iter().any(|(team, s)| *s && !(own == Some(*team) && cue_only)) { Verdict::Fail(format!("{key}: a hidden status shows an icon {shown:?}")) } else { Verdict::Pass },
         (visibility, reveal) => Verdict::Unsupported(format!("status display {visibility:?}/{reveal:?}")),
     }
 }
