@@ -16,7 +16,8 @@ for _,name in ipairs{'om-client.exe','omoba-client-runtime.exe','scripts/base_co
 local modules={{file='base_content.dll'},{file='hero_x.dll'}}
 local files,missing=package_.inspect(folder,modules,function() return 'AB' end)
 assert(#files==3 and files[1].path=='om-client.exe' and files[1].size==13 and files[1].sha256=='ab')
-assert(table.concat(missing,',')=='omfre-windows.omp,scripts/scripts-manifest.json,scripts/hero_x.dll',table.concat(missing,','))
-for _,name in ipairs{'omfre-windows.omp','scripts/scripts-manifest.json','scripts/hero_x.dll'} do path.write(path.join(folder,name),'x') end
+assert(table.concat(missing,',')=='omfre-windows.omp,scripts/scripts-manifest.json,Licenses/NotoSansCJK-LICENSE.txt,Licenses/THIRD-PARTY-LICENSES.txt,Licenses/licenses.json,scripts/hero_x.dll',table.concat(missing,','))
+path.mkdir_p(path.join(folder,'Licenses'))
+for _,name in ipairs{'Licenses/NotoSansCJK-LICENSE.txt','Licenses/THIRD-PARTY-LICENSES.txt','Licenses/licenses.json','omfre-windows.omp','scripts/scripts-manifest.json','scripts/hero_x.dll'} do path.write(path.join(folder,name),'x') end
 assert(#select(2,package_.inspect(folder,modules,function() return 'a' end))==0)
 print('omfre_release_test ok')

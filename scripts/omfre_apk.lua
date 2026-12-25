@@ -7,6 +7,7 @@
 --
 --   --package FILE    資產套件（預設 omfre/target/packages/omfre-android.omp）
 --   --replays DIR     收進離線重播的錄檔（list.json 與它列的檔案）；沒有 launch.txt 時會播放
+--   game 會收進第三方授權 assets/licenses.json（omfre_licenses.lua 產生），App 內的授權頁用；檢查時少了就不通過
 --   --launch FILE     打進 APK 的預設啟動參數（一行一個，例如 -om-lobby、-om-match-server=）；外部資料夾有 launch.txt 時改用那份
 --   --match-root FILE 打進 APK 的配對伺服器根憑證（PEM）；只收憑證，含私鑰會拒絕
 --   --no-assets       不放資產套件；除錯版改從 App 的外部資料夾讀（omfre/docs/spec/package-format.md 第 7.4 節）
@@ -27,12 +28,14 @@ local source=debug.getinfo(1,'S').source:sub(2)
 package.path=assert(source:match('^(.*)[/\\]'))..'/?.lua;'..package.path
 local b=require('_bootstrap')
 local lfs=require('lfs')
+local licenses=require('omfre_licenses')
 local p,process,platform=b.lib('path'),b.lib('process'),b.lib('platform')
 local ROOT=(b.root:gsub('\\','/'))
 local OMFRE=ROOT..'/omfre'
 local WORK=OMFRE..'/target/android'
 local API,ABI,TRIPLE,PAGE=28,'arm64-v8a','aarch64-linux-android',16384
 local ASSET='assets/omfre-android.omp'
+local LICENSES='assets/licenses.json'
 local MARKER='OM_CONTENT_CATALOG_DATA_HASH='
 local LIB='lib/'..ABI..'/libomfre.so'
 local TARGETS={
@@ -179,6 +182,11 @@ local function build(t)
     end
   end
   local extras={['assets/launch.txt']=options.launch,['assets/match-root.pem']=options.match_root}
+  if options.target=='game' then
+    local folder=WORK..'/licenses'
+    licenses.write('android',folder,options.source)
+    extras[LICENSES]=folder..'/'..licenses.DATA
+  end
   for name,file in pairs(extras) do
     copy(file,stage..'/'..name)
     for _,v in ipairs{'-C',stage,name} do entries[#entries+1]=v end
@@ -250,6 +258,14 @@ local function check(t,apk)
 
   local files=zip_entries(apk)
   local lib,asset=files[LIB],files[ASSET]
+  if options.target=='game' then
+    local problem='沒有 '..LICENSES
+    if files[LICENSES] then
+      local f=assert(io.open(apk,'rb'));f:seek('set',files[LICENSES].start);local text=f:read(files[LICENSES].size);f:close()
+      problem=files[LICENSES].method~=0 and '授權資料被壓縮了' or licenses.problem(text)
+    end
+    expect(not problem,'第三方授權全文'..(problem and '：'..problem or ''))
+  end
   expect(lib and lib.method==0 and lib.start%PAGE==0,('%s 不壓縮、起點以 16 KB 對齊'):format(LIB))
   if lib then
     local so=WORK..'/check.so'

@@ -9,6 +9,8 @@
 -- --package 用指定的套件（旁邊要有 .report.json），不重打；套件要和用戶端相配。
 -- 設 OM_RUST_RUN_BINARIES 與 OMFRE_TARGET_DIR 就用自己的建置目錄，不碰別人正在用的快照與執行檔。
 --
+-- 執行檔旁的 Licenses/ 是第三方授權（中文字型、Rust 套件等，omfre_licenses.lua 產生），少了就失敗。
+--
 -- 用打好的包當前端跑一局：scripts\omfre_run.lua --packaged-game <資料夾>
 local source=debug.getinfo(1,'S').source:sub(2)
 package.path=assert(source:match('^(.*)[/\\]'))..'/?.lua;'..package.path
@@ -16,6 +18,7 @@ local b=require('_bootstrap')
 local path,process,json,hash=b.lib('path'),b.lib('process'),b.lib('json'),b.lib('hash')
 local lfs=require('lfs')
 local client=require('omfre_run_client')
+local licenses=require('omfre_licenses')
 local M={}
 
 local CLIENT,RUNTIME,PACKAGE='om-client.exe','omoba-client-runtime.exe',client.PACKAGE
@@ -54,6 +57,7 @@ function M.inspect(folder,modules,sha256)
   local missing={}
   local function need(name) if not seen[name:lower()] then missing[#missing+1]=name end end
   need(CLIENT);need(RUNTIME);need(PACKAGE);need('scripts/scripts-manifest.json')
+  for _,name in ipairs{licenses.FONT,licenses.TEXT,licenses.DATA} do need('Licenses/'..name) end
   for _,module in ipairs(modules) do need('scripts/'..module.file) end
   return files,missing
 end
@@ -124,6 +128,7 @@ function M.run(options)
   assert(built.profile=='release','script DLL 不是 release 建置：'..built.source)
   assert(os.rename(built.scripts_dir,path.join(folder,'scripts')))
   copy(exe,path.join(folder,CLIENT));copy(runtime,path.join(folder,RUNTIME));copy(assets,path.join(folder,PACKAGE))
+  licenses.write('windows',path.join(folder,'Licenses'),snapshot)
 
   -- 當機紀錄只有「模組+位移」，要靠同一次建置的符號檔才查得到函式；放在包外面，不給玩家。
   local symbols=path.mkdir_p(path.join(root,'symbols'))
