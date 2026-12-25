@@ -462,6 +462,8 @@ message CastAbility {
   // optional 施法位置；self-cast 時省略
   optional Vec2I target_pos = 2;
   optional uint32 target_entity = 3;
+  // 向量施法（兩點指定）的終點；只和 target_pos 一起出現，其他技能省略
+  optional Vec2I vector_end = 4;
 }
 
 message UpgradeAbility {
@@ -1637,7 +1639,12 @@ message RuntimeSessionState {
 
 message MoveToIntent { sint64 x_raw = 1; sint64 y_raw = 2; bool queued = 3; }
 message AttackMoveIntent { sint64 x_raw = 1; sint64 y_raw = 2; bool queued = 3; }
-message AbilityCastIntent { uint32 ability_index = 1; uint64 target_render_id = 2; sint64 x_raw = 3; sint64 y_raw = 4; }
+message AbilityCastIntent {
+  uint32 ability_index = 1; uint64 target_render_id = 2; sint64 x_raw = 3; sint64 y_raw = 4;
+  // The end of a vector cast (x_raw/y_raw is its start). Both set, or neither.
+  optional sint64 end_x_raw = 5;
+  optional sint64 end_y_raw = 6;
+}
 message ItemUseIntent {
   // Owner index and generation are not renderer fields.
   uint32 item_slot = 1;

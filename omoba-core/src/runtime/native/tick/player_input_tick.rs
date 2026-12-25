@@ -345,15 +345,18 @@ fn route_input(
                 c.ability_index,
                 c.target_entity
             );
-            let target_pos = c.target_pos.as_ref().map(|v| {
+            let point = |v: &crate::game_proto::Vec2I| {
                 omoba_sim::Vec2::new(
                     omoba_sim::Fixed64::from_raw(v.x as i64),
                     omoba_sim::Fixed64::from_raw(v.y as i64),
                 )
-            });
+            };
+            let target_pos = c.target_pos.as_ref().map(point);
             cast_q.requests.push(crate::comp::PendingAbilityCast {
                 ability_index: c.ability_index,
                 target_pos,
+                // An end without its start means nothing.
+                vector_end: c.vector_end.as_ref().filter(|_| target_pos.is_some()).map(point),
                 target_entity: c.target_entity,
                 owner_pid: player_id,
                 correlation: admitted_correlation,
@@ -646,6 +649,27 @@ mod tests {
             ability_q, cast_q, &mut summoner_q, &mut ward_q, item_q, move_q, clear_q, target_priority_q,
             debug_spawn_q, tower_ability_cast_q, sandbox_mode, 0, None,
         );
+    }
+
+    #[test]
+    fn a_vector_cast_reaches_the_queue_with_its_end_only_beside_its_start() {
+        let (start, end) = (Some(Vec2I { x: 1024, y: -2048 }), Some(Vec2I { x: 3072, y: 0 }));
+        for (target_pos, vector_end, wanted) in [(start, end, true), (start, None, false), (None, end, false)] {
+            let mut cast_q = PendingAbilityCastQueue::default();
+            route_input(
+                1, 1,
+                PlayerInput { action: Some(PlayerInputEnum::CastAbility(crate::game_proto::CastAbility {
+                    ability_index: 2, target_pos, vector_end, ..Default::default() })) },
+                &mut CurrentCreepWave::default(), &mut GamePause::default(), &mut GameSpeed::default(), 0.0,
+                &mut PendingTowerSpawnQueue::default(), &mut PendingTowerSellQueue::default(),
+                &mut PendingTowerUpgradeQueue::default(), &mut PendingAbilityUpgradeQueue::default(), &mut cast_q,
+                &mut PendingItemUseQueue::default(), &mut PendingMoveQueue::default(),
+                &mut PendingHeroCommandClearQueue::default(), &mut PendingTowerTargetPriorityQueue::default(),
+                &mut PendingDebugCreepSpawnQueue::default(), &mut PendingTowerAbilityCastQueue::default(), false,
+            );
+            let got = cast_q.requests[0].vector_end;
+            assert_eq!(got.map(|p| (p.x.raw(), p.y.raw())), wanted.then_some((3072, 0)));
+        }
     }
 
     #[test]

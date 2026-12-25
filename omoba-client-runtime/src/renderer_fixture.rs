@@ -3661,7 +3661,7 @@ mod tests {
                 ability_index: 0,
                 target_render_id: TARGET_RENDER_ID,
                 x_raw: 0,
-                y_raw: 0,
+                y_raw: 0, ..Default::default()
             })),
         }).unwrap();
         assert_eq!(cast["authority_ack"], false);
@@ -3758,7 +3758,7 @@ mod tests {
                 ability_index: 3,
                 target_render_id: 0,
                 x_raw: 1024,
-                y_raw: 2048,
+                y_raw: 2048, ..Default::default()
             })),
         }).unwrap();
         assert_eq!(point_cast["intent"]["ability_id"], "vanguard_resolve");
@@ -3793,7 +3793,7 @@ mod tests {
                 ability_index: 3,
                 target_render_id: TARGET_RENDER_ID,
                 x_raw: 0,
-                y_raw: 0,
+                y_raw: 0, ..Default::default()
             })),
         }).unwrap();
         assert_eq!(aid["authority_ack"], false);
@@ -3810,7 +3810,7 @@ mod tests {
                 ability_index: 3,
                 target_render_id: SOURCE_RENDER_ID,
                 x_raw: 0,
-                y_raw: 0,
+                y_raw: 0, ..Default::default()
             })),
         }).unwrap();
         assert_eq!(aid_self["intent"]["target_render_id"], SOURCE_RENDER_ID);

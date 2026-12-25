@@ -622,7 +622,7 @@ impl PresentationHub {
         let player_id = self.player_id;
         let request = |ordinal:u64, intent| RendererInput { request_id:0x464c_0000u64+ordinal,
             player_id,disclosure_epoch:epoch,intent:Some(intent) };
-        let cast = || Intent::AbilityCast(AbilityCastIntent {ability_index:3,target_render_id:0,x_raw:0,y_raw:0});
+        let cast = || Intent::AbilityCast(AbilityCastIntent {ability_index:3,..Default::default()});
         match self.first_learn_smoke_stage {
             0 => {
                 if hero.level != 1 || hero.skill_points != 1 || hero.abilities.iter().any(|a|a.level != 0) {

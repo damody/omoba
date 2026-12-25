@@ -317,7 +317,7 @@ impl InputBridge {
                     ability_index: intent.ability_index,
                     target_pos: fixed_vec(intent.x_raw, intent.y_raw),
                     target_entity,
-                    ..Default::default()
+                    vector_end: intent.end_x_raw.zip(intent.end_y_raw).and_then(|(x, y)| fixed_vec(x, y)),
                 })
             }
             Some(renderer_input::Intent::ItemUse(intent)) => {
@@ -540,6 +540,11 @@ fn validate_intent_shape(intent: Option<&renderer_input::Intent>) -> Result<(), 
         Some(renderer_input::Intent::AbilityCast(value)) => {
             if value.ability_index as usize >= omoba_core::runtime::HERO_ABILITY_SLOTS {
                 return Err("INVALID_ABILITY_SLOT");
+            }
+            match (value.end_x_raw, value.end_y_raw) {
+                (Some(x), Some(y)) if i32::try_from(x).is_ok() && i32::try_from(y).is_ok() => {}
+                (None, None) => {}
+                _ => return Err("INVALID_POSITION"),
             }
             (value.x_raw, value.y_raw)
         }
@@ -1454,7 +1459,7 @@ mod tests {
                     ability_index: 3,
                     target_render_id: target,
                     x_raw: 100,
-                    y_raw: -200,
+                    y_raw: -200, ..Default::default()
                 }),
             )
         };
@@ -1495,7 +1500,7 @@ mod tests {
         }).unwrap().0;
         let mut bridge=InputBridge::default();
         let cast=|target|request(&view,renderer_input::Intent::AbilityCast(AbilityCastIntent {
-            ability_index:3,target_render_id:target,x_raw:0,y_raw:0,
+            ability_index:3,target_render_id:target,x_raw:0,y_raw:0, ..Default::default()
         }));
         match bridge.validate_view(cast(ally_id),7,&view) {
             InputDecision::Accepted {input_id:1,input,secure_target:Some(reference)}=>{
@@ -1509,6 +1514,26 @@ mod tests {
         let mut stale=cast(ally_id);stale.disclosure_epoch+=1;
         assert_rejected(bridge.validate_view(stale,7,&view),"STALE_DISCLOSURE_EPOCH");
         assert_eq!(bridge.next_input_id,1,"rejected casts must not allocate input IDs");
+    }
+
+    #[test]
+    fn a_vector_cast_carries_its_end_and_half_an_end_is_refused() {
+        let view = view(1);
+        let mut bridge = InputBridge::default();
+        let cast = |end_x_raw, end_y_raw| request(&view, renderer_input::Intent::AbilityCast(AbilityCastIntent {
+            ability_index: 2, x_raw: 5, y_raw: 6, end_x_raw, end_y_raw, ..Default::default()
+        }));
+        for (x, y) in [(Some(7), None), (None, Some(7)), (Some(i64::MAX), Some(0))] {
+            assert_rejected(bridge.validate_view(cast(x, y), 7, &view), "INVALID_POSITION");
+        }
+        for (x, y, end) in [(Some(7), Some(-8), Some(Vec2I { x: 7, y: -8 })), (None, None, None)] {
+            match bridge.validate_view(cast(x, y), 7, &view) {
+                InputDecision::Accepted { input, .. } => assert!(matches!(input.action,
+                    Some(player_input::Action::CastAbility(value))
+                        if value.vector_end == end && value.target_pos == Some(Vec2I { x: 5, y: 6 }))),
+                other => panic!("vector cast rejected: {other:?}"),
+            }
+        }
     }
 
     #[test]

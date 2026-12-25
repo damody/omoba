@@ -61,6 +61,8 @@ pub fn player_input_to_renderer_intent(input: &PlayerInput) -> Option<Intent> {
             target_render_id: u64::from(value.target_entity.unwrap_or(0)),
             x_raw: i64::from(value.target_pos.as_ref().map_or(0, |pos| pos.x)),
             y_raw: i64::from(value.target_pos.as_ref().map_or(0, |pos| pos.y)),
+            end_x_raw: value.vector_end.as_ref().map(|pos| i64::from(pos.x)),
+            end_y_raw: value.vector_end.as_ref().map(|pos| i64::from(pos.y)),
         }),
         Action::UpgradeAbility(value) => Intent::AbilityUpgrade(proto::AbilityUpgradeIntent {
             ability_index: value.ability_index,
@@ -186,8 +188,15 @@ mod tests {
     #[test]
     fn shared_renderer_codec_preserves_slots_catalog_and_tower_fields() {
         let point = Some(proto::Vec2I { x: -123, y: 456 });
+        // A cast recorded before `vector_end` existed reads and writes back the same bytes.
+        let recorded = [8u8, 3, 18, 6, 8, 245, 1, 16, 144, 7, 24, 42];
+        let old = <proto::CastAbility as prost::Message>::decode(&recorded[..]).unwrap();
+        assert_eq!(old, proto::CastAbility { ability_index: 3, target_pos: point, target_entity: Some(42), vector_end: None });
+        assert_eq!(prost::Message::encode_to_vec(&old), recorded);
         assert_eq!(roundtrip(Action::CastAbility(proto::CastAbility { ability_index: 3, target_entity: Some(42), target_pos: point, ..Default::default() })),
-            Intent::AbilityCast(proto::AbilityCastIntent { ability_index: 3, target_render_id: 42, x_raw: -123, y_raw: 456 }));
+            Intent::AbilityCast(proto::AbilityCastIntent { ability_index: 3, target_render_id: 42, x_raw: -123, y_raw: 456, ..Default::default() }));
+        assert_eq!(roundtrip(Action::CastAbility(proto::CastAbility { ability_index: 2, target_pos: point, vector_end: Some(proto::Vec2I { x: 7, y: -8 }), ..Default::default() })),
+            Intent::AbilityCast(proto::AbilityCastIntent { ability_index: 2, x_raw: -123, y_raw: 456, end_x_raw: Some(7), end_y_raw: Some(-8), ..Default::default() }));
         assert_eq!(roundtrip(Action::CastAbility(proto::CastAbility { ability_index: 1, target_entity: None, target_pos: None, ..Default::default() })),
             Intent::AbilityCast(proto::AbilityCastIntent { ability_index: 1, ..Default::default() }));
         assert_eq!(roundtrip(Action::UpgradeAbility(proto::UpgradeAbility { ability_index: 2 })),

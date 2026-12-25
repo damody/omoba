@@ -627,6 +627,9 @@ pub struct CastAbility {
     pub target_pos: ::core::option::Option<Vec2I>,
     #[prost(uint32, optional, tag = "3")]
     pub target_entity: ::core::option::Option<u32>,
+    /// 向量施法（兩點指定）的終點；只和 target_pos 一起出現，其他技能省略
+    #[prost(message, optional, tag = "4")]
+    pub vector_end: ::core::option::Option<Vec2I>,
 }
 #[derive(Clone, Copy, PartialEq, ::prost::Message)]
 pub struct UpgradeAbility {
@@ -2645,6 +2648,11 @@ pub struct AbilityCastIntent {
     pub x_raw: i64,
     #[prost(sint64, tag = "4")]
     pub y_raw: i64,
+    /// The end of a vector cast (x_raw/y_raw is its start). Both set, or neither.
+    #[prost(sint64, optional, tag = "5")]
+    pub end_x_raw: ::core::option::Option<i64>,
+    #[prost(sint64, optional, tag = "6")]
+    pub end_y_raw: ::core::option::Option<i64>,
 }
 #[derive(Clone, Copy, PartialEq, ::prost::Message)]
 pub struct ItemUseIntent {
