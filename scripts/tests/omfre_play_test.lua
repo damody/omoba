@@ -40,6 +40,23 @@ local missing,reason=play.package(path.join(root,'1003-1'))
 assert(missing==nil and reason:find('om-client.exe',1,true))
 assert(play.package(path.join(root,'900-1','Windows')).content=='aa','直接給 Windows 資料夾也可以')
 
+-- 替發佈包留的對局服務：留過的包不管現在的建置是什麼都能玩；內容不同或沒留完整的不算。
+local hosts=path.join(root,'hosts')
+local function kept(package) return play.host(hosts,package)~=nil end
+assert(play.newest(root,nil,kept)==nil,'現在的建置不能用，又沒有留過')
+local pack=play.package(path.join(root,'900-1'))
+path.write(path.join(pack.game,'scripts','base_content.dll'),'dll')
+local files={}
+for _,name in ipairs(play.HOST_FILES) do files[name]=path.join(root,name);path.write(files[name],name) end
+local none,folder=play.host(hosts,pack)
+assert(none==nil and folder==path.join(hosts,'900-1'))
+play.keep_host(folder,pack,'14:aa',files)
+assert(play.host(hosts,pack).version=='14:aa' and path.read(path.join(folder,'release','base_content.dll'))=='dll')
+assert(play.newest(root,nil,kept).folder==pack.folder)
+assert(play.newest(root,'15:aa',kept).folder==path.join(root,'1002-1'),'有更新的就用更新的')
+os.remove(path.join(folder,'release','omobab.exe'))
+assert(not kept(pack),'缺檔就重留')
+
 assert(play.free_port({tcp={[5]=true,[6]=true}},5,3)==7)
 ok,why=pcall(play.free_port,{tcp={[5]=true}},5,1)
 assert(not ok and why:find('占用',1,true) and why:find('怎麼辦',1,true))
