@@ -57,8 +57,14 @@ function M.inspect(git,read)
   return report
 end
 
+-- 加了版本號的變更放回前必跑（協調者 2026-12-25）：預設略過的全英雄測試，約 17 分鐘。
+M.REQUIRED='cargo test --manifest-path scripts/Cargo.toml -p base_content --lib -- --include-ignored a_refused_ability_of_any_hero_changes_no_replica'
+
 function M.describe(report,limit)
-  if report.bumped_in_worktree then return {('script 版本號 %d：工作區已更新'):format(report.version)} end
+  if report.bumped_in_worktree then
+    return {('script 版本號 %d：工作區已更新'):format(report.version),
+      '放回前必跑全英雄測試（約 17 分鐘；先設 RAYON_NUM_THREADS=2、OM_ECS_WORKER_THREADS=1）：','  '..M.REQUIRED}
+  end
   if #report.files==0 then return {('script 版本號 %d：之後沒有 script 原始碼變更'):format(report.version)} end
   local lines={('警告：script 版本號 %d（%s）之後有 %d 個原始碼檔案變更。若行為有變，請把 %s 的 SCRIPT_BEHAVIOR_VERSION 加一：')
     :format(report.version,report.since:sub(1,8),#report.files,M.VERSION_FILE)}
