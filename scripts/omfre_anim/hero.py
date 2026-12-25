@@ -8,6 +8,7 @@
   "from": 原片短名, "kind": "idle"|"run"|"strike"|"skill"|"hit"|"death", 另依種類：
   strike：src [起, 命中, 迄]（原片格號）；skill：src [起, 迄]、step；hit／death：first、last（動補格號）}}}
 選填：hold："one"（內定，單手刀）、"both"（雙手刀）、"pole"（雙手長柄）、"gun"（雙手火槍，命中改看開槍格）；
+      ranged：近身武器打遠程普攻（砍出刀光），出手格與時間照火槍；
       stance：待機側身幾度（正值讓武器指向的偏角增加；看 `game` 前先量武器偏角）；
       visuals：還沒進正式武器表的英雄，自己的一份 moba_tripo_hero_visuals.lua（烘焙與武器軌改放在 work 裡，不寫共用資料夾）；
       tip：武器尖端的追蹤色；attachment：現在空手的英雄要拿的武器（om_content::Attachment），`bind` 會寫進覆寫檔。
@@ -78,7 +79,8 @@ class Hero:
         self.hero, self.pre, self.work = self.s['hero'], self.s['prefix'], os.path.join(ROOT, self.s['work'])
         self.once, self.tables = threading.Lock(), {}
         self.hold = self.s.get('hold', 'one')
-        self.hit = FIRE if self.hold == 'gun' else HIT
+        self.ranged = self.hold == 'gun' or bool(self.s.get('ranged'))
+        self.hit = FIRE if self.ranged else HIT
         self.baked, self.trial = os.path.join(ROOT, 'target/flowhmr/baked'), {}
         if self.s.get('visuals'):
             self.baked = os.path.join(self.work, 'baked')
@@ -187,7 +189,7 @@ class Hero:
             return table + list(range(table[-1] + 1, min(round(z), table[-1] + 21) + 1))
         if c['kind'] == 'strike':
             t = self.must(short + '_tab', PY, '-X', 'utf8', '-I', 'scripts/flowhmr_tab.py', '--src-frame', *c['src'], '--clip', self.pre + c['from'])
-            return [int(x) for x in t.strip().splitlines()[-1].split(',')]
+            return [int(x) for x in t.strip().splitlines()[-1].split(',')][HIT - self.hit:]  # 遠程揮砍：起手少兩格，出手對上出彈
         if 'src' in c:  # 原片格的一段或幾段，中間靜止的剪掉
             return [k for a, b in c['src'] for k in range(round(a * 1.25), round(b * 1.25), c.get('step', 2 if c['kind'] == 'skill' else 1))]
         return list(range(0, 301))
@@ -409,14 +411,26 @@ class Hero:
         shot = os.environ.get('OMFRE_SHOT') or os.path.join(ROOT, 'omfre/target/w15/shot.exe')
         names = [n for n in self.s['clips'] if not only or n in only]
         out = os.path.join(self.work, 'game')
-        self.must('export', PY, '-X', 'utf8', '-I', 'scripts/omfre_anim/export.py', '--rt', os.path.join(self.work, 'retargeted'), '--out', os.path.join(out, 'anim'),
+        # 跑步的前傾超過上限就扶正（使用者 2026-12-25）；檢查器仍對原本的重定向結果。
+        sys.path.insert(1, os.path.join(ROOT, 'scripts', 'omfre_anim'))
+        from upright import cap_run
+        final = os.path.join(self.work, 'final')
+        os.makedirs(final, exist_ok=True)
+        for n in names:
+            src = os.path.join(self.work, 'retargeted', f'{self.pre}{n}-{self.hero}.npz')
+            if self.s['clips'][n]['kind'] == 'run':
+                before, after = cap_run(src, load(src[:-4] + '.plan.json')['hero_fbx'], os.path.join(final, os.path.basename(src)))
+                print(f'{n} 前傾 {before:.1f}° → {after:.1f}°', flush=True)
+            else:
+                shutil.copyfile(src, os.path.join(final, os.path.basename(src)))
+        self.must('export', PY, '-X', 'utf8', '-I', 'scripts/omfre_anim/export.py', '--rt', final, '--out', os.path.join(out, 'anim'),
                   *[f'{self.pre}{n}-{self.hero}' for n in names])
         rows = []
         for n in names:
             c = self.s['clips'][n]
             row = {'hero': self.hero, 'slot': c['slot'], 'file': f'anim/{self.hero}/{self.pre}{n}.fbx', 'loop': c['kind'] in ('idle', 'run')}
             if c['kind'] == 'strike':
-                row.update(impact_seconds=0.4, contact_seconds=0.6, end_seconds=c.get('end', 0.95)) if self.hold == 'gun' else row.update(impact_seconds=0.267, contact_seconds=0.467, end_seconds=0.8)
+                row.update(impact_seconds=0.4, contact_seconds=0.6, end_seconds=c.get('end', 0.95)) if self.ranged else row.update(impact_seconds=0.267, contact_seconds=0.467, end_seconds=0.8)
             elif c['slot'] == 'cast':
                 row['end_seconds'] = 0.8
             rows.append(row)
@@ -523,7 +537,7 @@ class Hero:
         book = load(target) if os.path.exists(target) else {'schema': 'omfre.animation-overrides.v1', 'clips': {}, 'overrides': []}
         old = {row['slot']: row for row in book['overrides'] if row['hero'] == self.hero}
         whole = load(manifest) if os.path.exists(manifest) else {**mine, 'entries': []}
-        whole['entries'] = [e for e in whole['entries'] if not e['id'].startswith(f'anim/{self.hero}/')]
+        whole['entries'] = [e for e in whole['entries'] if not e['id'].startswith(f'anim/{self.hero}/{self.pre}')]
         for e in mine['entries']:
             files = {}
             for key, src in (('fbx', e['file']), ('json', e['sidecar']['file'])):

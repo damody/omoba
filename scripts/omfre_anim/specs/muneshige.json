@@ -1,0 +1,280 @@
+{
+ "hero": "tachibana_muneshige",
+ "prefix": "Fh_TachibanaMuneshige_R41",
+ "work": "target/w15/muneshige",
+ "takes": {
+  "IdleT1": "target/w15/b1/reel/muneshige_idle_try1.mp4",
+  "RunT1": "target/w15/b1/reel/muneshige_run_try1.mp4",
+  "AtkAT1": "target/w15/b1/reel/muneshige_atkA_try1.mp4",
+  "AtkBT1": "target/w15/b1/reel/muneshige_atkB_try1.mp4",
+  "AtkCT3": "target/w15/b1/reel/muneshige_atkC_try3.mp4",
+  "Crit1T1": "target/w15/b1/reel/muneshige_crit1_try1.mp4",
+  "Crit2T1": "target/w15/b1/reel/muneshige_crit2_try1.mp4",
+  "Crit3T2": "target/w15/b1/reel/muneshige_crit3_try2.mp4",
+  "HitT1": "target/w15/b1/reel/muneshige_hit_try1.mp4",
+  "DeathT1": "target/w15/b1/reel/muneshige_death_try1.mp4",
+  "CastT1": "target/w15/b1/reel/muneshige_cast_try1.mp4",
+  "RaikiriT1": "target/w15/b1/reel/muneshige_raikiri_try1.mp4",
+  "SpeedT1": "target/w15/b1/reel/muneshige_speed_try1.mp4",
+  "EyeT1": "target/w15/b1/reel/muneshige_eye_try1.mp4",
+  "UnrivaledT1": "target/w15/b1/reel/muneshige_unrivaled_try1.mp4"
+ },
+ "clips": {
+  "Idle4": {
+   "from": "IdleT1",
+   "kind": "idle",
+   "bake": [
+    "--first",
+    "75",
+    "--loop",
+    "--root-motion",
+    "inplace"
+   ],
+   "slot": "idle"
+  },
+  "Idle6": {
+   "from": "IdleT1",
+   "kind": "idle",
+   "start": 1,
+   "bake": [
+    "--first",
+    "121",
+    "--last",
+    "300",
+    "--root-motion",
+    "inplace",
+    "--start-blend",
+    "30",
+    "--settle",
+    "30"
+   ],
+   "slot": "idle_2"
+  },
+  "Idle10": {
+   "from": "IdleT1",
+   "kind": "idle",
+   "start": 1,
+   "bake": [
+    "--first",
+    "36",
+    "--last",
+    "300",
+    "--root-motion",
+    "inplace",
+    "--start-blend",
+    "30",
+    "--settle",
+    "30"
+   ],
+   "slot": "idle_3"
+  },
+  "Run4": {
+   "from": "RunT1",
+   "kind": "run",
+   "bake": [
+    "--first",
+    "100",
+    "--loop",
+    "--root-motion",
+    "inplace",
+    "--smooth",
+    "1.5"
+   ],
+   "slot": "move"
+  },
+  "AtkA": {
+   "from": "AtkAT1",
+   "kind": "strike",
+   "label": "普攻1 過肩斜斬",
+   "src": [
+    54,
+    67,
+    80
+   ],
+   "slot": "attack"
+  },
+  "AtkB": {
+   "from": "AtkBT1",
+   "kind": "strike",
+   "label": "普攻2 收刀突刺",
+   "src": [
+    190,
+    203,
+    218
+   ],
+   "slot": "attack_2"
+  },
+  "AtkC": {
+   "from": "AtkCT3",
+   "kind": "strike",
+   "label": "普攻3 跪地平斬",
+   "src": [
+    47,
+    57,
+    71
+   ],
+   "slot": "attack_3"
+  },
+  "Crit1": {
+   "from": "Crit1T1",
+   "kind": "strike",
+   "label": "爆擊1 背刀過頂劈",
+   "src": [
+    56,
+    73,
+    86
+   ],
+   "slot": "critical"
+  },
+  "Crit2": {
+   "from": "Crit2T1",
+   "kind": "strike",
+   "label": "爆擊2 原地躍起劈",
+   "src": [
+    84,
+    108,
+    122
+   ],
+   "slot": "critical_2"
+  },
+  "Crit3": {
+   "from": "Crit3T2",
+   "kind": "strike",
+   "label": "爆擊3 迴身大斬",
+   "src": [
+    62,
+    79,
+    94
+   ],
+   "slot": "critical_3"
+  },
+  "Hit": {
+   "from": "HitT1",
+   "kind": "hit",
+   "bake": [
+    "--first",
+    "42",
+    "--last",
+    "122",
+    "--speed",
+    "1.6",
+    "--root-motion",
+    "inplace"
+   ],
+   "slot": "hit"
+  },
+  "Death": {
+   "from": "DeathT1",
+   "kind": "death",
+   "src": [
+    [
+     38,
+     86
+    ],
+    [
+     190,
+     230
+    ]
+   ],
+   "bake": [
+    "--first",
+    "0",
+    "--trim",
+    "--hold",
+    "24",
+    "--root-motion",
+    "inplace"
+   ],
+   "slot": "death"
+  },
+  "CastA": {
+   "from": "CastT1",
+   "kind": "skill",
+   "src": [
+    [
+     8,
+     64
+    ]
+   ],
+   "hit": 28,
+   "slot": "cast"
+  },
+  "RaikiriA": {
+   "from": "RaikiriT1",
+   "kind": "skill",
+   "src": [
+    [
+     42,
+     104
+    ]
+   ],
+   "hit": 76,
+   "slot": "ability_c11_raikiri"
+  },
+  "SpeedA": {
+   "from": "SpeedT1",
+   "kind": "skill",
+   "src": [
+    [
+     26,
+     104
+    ]
+   ],
+   "hit": 86,
+   "slot": "ability_c11_thunder_speed"
+  },
+  "EyeA": {
+   "from": "EyeT1",
+   "kind": "skill",
+   "src": [
+    [
+     18,
+     112
+    ]
+   ],
+   "hit": 94,
+   "slot": "ability_c11_thunder_eye"
+  },
+  "UnrivA": {
+   "from": "UnrivaledT1",
+   "kind": "skill",
+   "src": [
+    [
+     44,
+     60
+    ],
+    [
+     80,
+     132
+    ]
+   ],
+   "hit": 108,
+   "slot": "ability_c11_unrivaled"
+  }
+ },
+ "visuals": "target/w15/b1/visuals.lua",
+ "attachment": {
+  "bone": "hand_r",
+  "clips": [],
+  "id": "weapon",
+  "material_slots": {},
+  "mesh": "/Game/Omoba/Structures/TripoStaticV1/weapon_katana/weapon_katana.weapon_katana",
+  "normalize_reference_bone_scale": true,
+  "rotation_deg": [
+   90.0,
+   0.0,
+   180.0
+  ],
+  "scale": [
+   0.52,
+   0.52,
+   0.52
+  ],
+  "stowed_of": null,
+  "translation_cm": [
+   -3.12,
+   -7.0,
+   14.04
+  ]
+ }
+}

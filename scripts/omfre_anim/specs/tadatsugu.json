@@ -1,0 +1,285 @@
+{
+ "hero": "sakai_tadatsugu",
+ "prefix": "Fh_SakaiTadatsugu_R41",
+ "work": "target/w15/tadatsugu",
+ "hold": "pole",
+ "takes": {
+  "IdleT1": "target/w15/b1/reel/tadatsugu_idle_try1.mp4",
+  "RunT1": "target/w15/b1/reel/tadatsugu_run_try1.mp4",
+  "AtkAT1": "target/w15/b1/reel/tadatsugu_atkA_try1.mp4",
+  "AtkBT2": "target/w15/b1/reel/tadatsugu_atkB_try2.mp4",
+  "AtkCT1": "target/w15/b1/reel/tadatsugu_atkC_try1.mp4",
+  "Crit1T1": "target/w15/b1/reel/tadatsugu_crit1_try1.mp4",
+  "Crit2T1": "target/w15/b1/reel/tadatsugu_crit2_try1.mp4",
+  "Crit3T1": "target/w15/b1/reel/tadatsugu_crit3_try1.mp4",
+  "HitT1": "target/w15/b1/reel/tadatsugu_hit_try1.mp4",
+  "DeathT1": "target/w15/b1/reel/tadatsugu_death_try1.mp4",
+  "CastT1": "target/w15/b1/reel/tadatsugu_cast_try1.mp4",
+  "ValiantT1": "target/w15/b1/reel/tadatsugu_valiant_try1.mp4",
+  "CourageT1": "target/w15/b1/reel/tadatsugu_courage_try1.mp4",
+  "CounterT1": "target/w15/b1/reel/tadatsugu_counter_try1.mp4",
+  "CrusadeT1": "target/w15/b1/reel/tadatsugu_crusade_try1.mp4"
+ },
+ "clips": {
+  "Idle4": {
+   "from": "IdleT1",
+   "kind": "idle",
+   "bake": [
+    "--first",
+    "75",
+    "--loop",
+    "--root-motion",
+    "inplace"
+   ],
+   "slot": "idle"
+  },
+  "Idle6": {
+   "from": "IdleT1",
+   "kind": "idle",
+   "start": 1,
+   "bake": [
+    "--first",
+    "121",
+    "--last",
+    "300",
+    "--root-motion",
+    "inplace",
+    "--start-blend",
+    "30",
+    "--settle",
+    "30"
+   ],
+   "slot": "idle_2"
+  },
+  "Idle10": {
+   "from": "IdleT1",
+   "kind": "idle",
+   "start": 1,
+   "bake": [
+    "--first",
+    "36",
+    "--last",
+    "300",
+    "--root-motion",
+    "inplace",
+    "--start-blend",
+    "30",
+    "--settle",
+    "30"
+   ],
+   "slot": "idle_3"
+  },
+  "Run4": {
+   "from": "RunT1",
+   "kind": "run",
+   "bake": [
+    "--first",
+    "100",
+    "--loop",
+    "--root-motion",
+    "inplace",
+    "--smooth",
+    "1.5"
+   ],
+   "slot": "move"
+  },
+  "AtkA": {
+   "from": "AtkAT1",
+   "kind": "strike",
+   "label": "普攻1 壓槍前推",
+   "src": [
+    203,
+    218,
+    232
+   ],
+   "slot": "attack"
+  },
+  "AtkB": {
+   "from": "AtkBT2",
+   "kind": "strike",
+   "label": "普攻2 豎槍倒砸",
+   "src": [
+    70,
+    84,
+    98
+   ],
+   "slot": "attack_2"
+  },
+  "AtkC": {
+   "from": "AtkCT1",
+   "kind": "strike",
+   "label": "普攻3 蹲身直刺",
+   "src": [
+    166,
+    180,
+    194
+   ],
+   "slot": "attack_3"
+  },
+  "Crit1": {
+   "from": "Crit1T1",
+   "kind": "strike",
+   "label": "爆擊1 過頂砸地",
+   "src": [
+    70,
+    87,
+    100
+   ],
+   "slot": "critical",
+   "blend": 6
+  },
+  "Crit2": {
+   "from": "Crit2T1",
+   "kind": "strike",
+   "label": "爆擊2 迴身橫掃",
+   "src": [
+    92,
+    108,
+    113
+   ],
+   "slot": "critical_2",
+   "blend": 6
+  },
+  "Crit3": {
+   "from": "Crit3T1",
+   "kind": "strike",
+   "label": "爆擊3 躍起砸槍",
+   "src": [
+    96,
+    113,
+    122
+   ],
+   "slot": "critical_3",
+   "blend": 6
+  },
+  "Hit": {
+   "from": "HitT1",
+   "kind": "hit",
+   "bake": [
+    "--first",
+    "36",
+    "--last",
+    "116",
+    "--speed",
+    "1.6",
+    "--root-motion",
+    "inplace"
+   ],
+   "slot": "hit"
+  },
+  "Death": {
+   "from": "DeathT1",
+   "kind": "death",
+   "src": [
+    [
+     36,
+     88
+    ],
+    [
+     196,
+     234
+    ]
+   ],
+   "bake": [
+    "--first",
+    "0",
+    "--trim",
+    "--hold",
+    "24",
+    "--root-motion",
+    "inplace"
+   ],
+   "slot": "death"
+  },
+  "CastA": {
+   "from": "CastT1",
+   "kind": "skill",
+   "src": [
+    [
+     14,
+     92
+    ]
+   ],
+   "hit": 62,
+   "slot": "cast"
+  },
+  "ValiantA": {
+   "from": "ValiantT1",
+   "kind": "skill",
+   "src": [
+    [
+     44,
+     126
+    ]
+   ],
+   "hit": 108,
+   "slot": "ability_a05_valiant_power"
+  },
+  "CourageA": {
+   "from": "CourageT1",
+   "kind": "skill",
+   "src": [
+    [
+     8,
+     68
+    ]
+   ],
+   "hit": 32,
+   "slot": "ability_a05_mikawa_courage"
+  },
+  "CounterA": {
+   "from": "CounterT1",
+   "kind": "skill",
+   "src": [
+    [
+     10,
+     84
+    ]
+   ],
+   "hit": 50,
+   "slot": "ability_a05_counter_stance"
+  },
+  "CrusadeA": {
+   "from": "CrusadeT1",
+   "kind": "skill",
+   "src": [
+    [
+     12,
+     38
+    ],
+    [
+     46,
+     102
+    ]
+   ],
+   "hit": 62,
+   "slot": "ability_a05_crusade_affidavit"
+  }
+ },
+ "visuals": "target/w15/b1/visuals.lua",
+ "attachment": {
+  "bone": "hand_r",
+  "clips": [],
+  "id": "weapon",
+  "material_slots": {},
+  "mesh": "/Game/Omoba/Structures/TripoStaticV1/weapon_tonbokiri/weapon_tonbokiri.weapon_tonbokiri",
+  "normalize_reference_bone_scale": true,
+  "rotation_deg": [
+   90.0,
+   0.0,
+   0.0
+  ],
+  "scale": [
+   1.5,
+   1.09,
+   1.09
+  ],
+  "stowed_of": null,
+  "translation_cm": [
+   3.597,
+   -7.0,
+   18.0
+  ]
+ },
+ "stance": 45
+}

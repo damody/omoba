@@ -1,0 +1,280 @@
+{
+ "hero": "momochi_sandayu",
+ "prefix": "Fh_MomochiSandayu_R41",
+ "work": "target/w15/sandayu",
+ "takes": {
+  "IdleT1": "target/w15/b1/reel/sandayu_idle_try1.mp4",
+  "RunT1": "target/w15/b1/reel/sandayu_run_try1.mp4",
+  "AtkAT2": "target/w15/b1/reel/sandayu_atkA_try2.mp4",
+  "AtkBT1": "target/w15/b1/reel/sandayu_atkB_try1.mp4",
+  "AtkCT1": "target/w15/b1/reel/sandayu_atkC_try1.mp4",
+  "Crit1T1": "target/w15/b1/reel/sandayu_crit1_try1.mp4",
+  "Crit2T1": "target/w15/b1/reel/sandayu_crit2_try1.mp4",
+  "Crit3T1": "target/w15/b1/reel/sandayu_crit3_try1.mp4",
+  "HitT1": "target/w15/b1/reel/sandayu_hit_try1.mp4",
+  "DeathT1": "target/w15/b1/reel/sandayu_death_try1.mp4",
+  "CastT1": "target/w15/b1/reel/sandayu_cast_try1.mp4",
+  "SenseT1": "target/w15/b1/reel/sandayu_sense_try1.mp4",
+  "HypnosisT1": "target/w15/b1/reel/sandayu_hypnosis_try1.mp4",
+  "BurrowT1": "target/w15/b1/reel/sandayu_burrow_try1.mp4",
+  "TempestT1": "target/w15/b1/reel/sandayu_tempest_try1.mp4"
+ },
+ "clips": {
+  "Idle4": {
+   "from": "IdleT1",
+   "kind": "idle",
+   "bake": [
+    "--first",
+    "75",
+    "--loop",
+    "--root-motion",
+    "inplace"
+   ],
+   "slot": "idle"
+  },
+  "Idle6": {
+   "from": "IdleT1",
+   "kind": "idle",
+   "start": 1,
+   "bake": [
+    "--first",
+    "121",
+    "--last",
+    "300",
+    "--root-motion",
+    "inplace",
+    "--start-blend",
+    "30",
+    "--settle",
+    "30"
+   ],
+   "slot": "idle_2"
+  },
+  "Idle10": {
+   "from": "IdleT1",
+   "kind": "idle",
+   "start": 1,
+   "bake": [
+    "--first",
+    "36",
+    "--last",
+    "300",
+    "--root-motion",
+    "inplace",
+    "--start-blend",
+    "30",
+    "--settle",
+    "30"
+   ],
+   "slot": "idle_3"
+  },
+  "Run4": {
+   "from": "RunT1",
+   "kind": "run",
+   "bake": [
+    "--first",
+    "100",
+    "--loop",
+    "--root-motion",
+    "inplace",
+    "--smooth",
+    "1.5"
+   ],
+   "slot": "move"
+  },
+  "AtkA": {
+   "from": "AtkAT2",
+   "kind": "strike",
+   "label": "普攻1 伏身低刺",
+   "src": [
+    43,
+    51,
+    64
+   ],
+   "slot": "attack"
+  },
+  "AtkB": {
+   "from": "AtkBT1",
+   "kind": "strike",
+   "label": "普攻2 反手平抹",
+   "src": [
+    42,
+    54,
+    68
+   ],
+   "slot": "attack_2"
+  },
+  "AtkC": {
+   "from": "AtkCT1",
+   "kind": "strike",
+   "label": "普攻3 過肩剁",
+   "src": [
+    33,
+    46,
+    60
+   ],
+   "slot": "attack_3"
+  },
+  "Crit1": {
+   "from": "Crit1T1",
+   "kind": "strike",
+   "label": "爆擊1 仰身過頂劈",
+   "src": [
+    50,
+    67,
+    80
+   ],
+   "slot": "critical"
+  },
+  "Crit2": {
+   "from": "Crit2T1",
+   "kind": "strike",
+   "label": "爆擊2 蛙躍劈",
+   "src": [
+    76,
+    103,
+    116
+   ],
+   "slot": "critical_2"
+  },
+  "Crit3": {
+   "from": "Crit3T1",
+   "kind": "strike",
+   "label": "爆擊3 迴身大抹",
+   "src": [
+    68,
+    87,
+    100
+   ],
+   "slot": "critical_3"
+  },
+  "Hit": {
+   "from": "HitT1",
+   "kind": "hit",
+   "bake": [
+    "--first",
+    "21",
+    "--last",
+    "101",
+    "--speed",
+    "1.6",
+    "--root-motion",
+    "inplace"
+   ],
+   "slot": "hit"
+  },
+  "Death": {
+   "from": "DeathT1",
+   "kind": "death",
+   "src": [
+    [
+     36,
+     76
+    ],
+    [
+     178,
+     222
+    ]
+   ],
+   "bake": [
+    "--first",
+    "0",
+    "--trim",
+    "--hold",
+    "24",
+    "--root-motion",
+    "inplace"
+   ],
+   "slot": "death"
+  },
+  "CastA": {
+   "from": "CastT1",
+   "kind": "skill",
+   "src": [
+    [
+     8,
+     84
+    ]
+   ],
+   "hit": 40,
+   "slot": "cast"
+  },
+  "SenseA": {
+   "from": "SenseT1",
+   "kind": "skill",
+   "src": [
+    [
+     10,
+     72
+    ]
+   ],
+   "hit": 44,
+   "slot": "ability_b13_sense_break"
+  },
+  "HypnoA": {
+   "from": "HypnosisT1",
+   "kind": "skill",
+   "src": [
+    [
+     36,
+     122
+    ]
+   ],
+   "hit": 92,
+   "slot": "ability_b13_hypnosis"
+  },
+  "BurrowA": {
+   "from": "BurrowT1",
+   "kind": "skill",
+   "src": [
+    [
+     26,
+     98
+    ]
+   ],
+   "hit": 48,
+   "slot": "ability_b13_burrow"
+  },
+  "StormA": {
+   "from": "TempestT1",
+   "kind": "skill",
+   "src": [
+    [
+     10,
+     38
+    ],
+    [
+     90,
+     138
+    ]
+   ],
+   "hit": 110,
+   "slot": "ability_b13_storm"
+  }
+ },
+ "visuals": "target/w15/b1/visuals.lua",
+ "attachment": {
+  "bone": "hand_r",
+  "clips": [],
+  "id": "weapon",
+  "material_slots": {},
+  "mesh": "/Game/Omoba/Structures/TripoStaticV1/weapon_tanto_thin/weapon_tanto_thin.weapon_tanto_thin",
+  "normalize_reference_bone_scale": true,
+  "rotation_deg": [
+   90.0,
+   0.0,
+   180.0
+  ],
+  "scale": [
+   0.3,
+   0.3,
+   0.3
+  ],
+  "stowed_of": null,
+  "translation_cm": [
+   -2.73,
+   -7.0,
+   6.9
+  ]
+ }
+}

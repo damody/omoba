@@ -1,0 +1,284 @@
+{
+ "hero": "kato_danzo",
+ "prefix": "Fh_KatoDanzo_R41",
+ "work": "target/w15/danzo",
+ "takes": {
+  "IdleT2": "target/w15/b1/reel/danzo_idle_try2.mp4",
+  "RunT1": "target/w15/b1/reel/danzo_run_try1.mp4",
+  "AtkAT1": "target/w15/b1/reel/danzo_atkA_try1.mp4",
+  "AtkBT1": "target/w15/b1/reel/danzo_atkB_try1.mp4",
+  "AtkCT1": "target/w15/b1/reel/danzo_atkC_try1.mp4",
+  "Crit1T2": "target/w15/b1/reel/danzo_crit1_try2.mp4",
+  "Crit2T1": "target/w15/b1/reel/danzo_crit2_try1.mp4",
+  "Crit3T1": "target/w15/b1/reel/danzo_crit3_try1.mp4",
+  "HitT1": "target/w15/b1/reel/danzo_hit_try1.mp4",
+  "DeathT1": "target/w15/b1/reel/danzo_death_try1.mp4",
+  "CastT1": "target/w15/b1/reel/danzo_cast_try1.mp4",
+  "HuntT1": "target/w15/b1/reel/danzo_hunt_try1.mp4",
+  "ScatterT1": "target/w15/b1/reel/danzo_scatter_try1.mp4",
+  "ChainT1": "target/w15/b1/reel/danzo_chain_try1.mp4",
+  "DevourT1": "target/w15/b1/reel/danzo_devour_try1.mp4"
+ },
+ "clips": {
+  "Idle4": {
+   "from": "IdleT2",
+   "kind": "idle",
+   "bake": [
+    "--first",
+    "75",
+    "--loop",
+    "--root-motion",
+    "inplace"
+   ],
+   "slot": "idle"
+  },
+  "Idle6": {
+   "from": "IdleT2",
+   "kind": "idle",
+   "start": 1,
+   "bake": [
+    "--first",
+    "121",
+    "--last",
+    "300",
+    "--root-motion",
+    "inplace",
+    "--start-blend",
+    "30",
+    "--settle",
+    "30"
+   ],
+   "slot": "idle_2"
+  },
+  "Idle10": {
+   "from": "IdleT2",
+   "kind": "idle",
+   "start": 1,
+   "bake": [
+    "--first",
+    "36",
+    "--last",
+    "300",
+    "--root-motion",
+    "inplace",
+    "--start-blend",
+    "30",
+    "--settle",
+    "30"
+   ],
+   "slot": "idle_3"
+  },
+  "Run4": {
+   "from": "RunT1",
+   "kind": "run",
+   "bake": [
+    "--first",
+    "100",
+    "--loop",
+    "--root-motion",
+    "inplace",
+    "--smooth",
+    "1.5"
+   ],
+   "slot": "move"
+  },
+  "AtkA": {
+   "from": "AtkAT1",
+   "kind": "strike",
+   "label": "普攻1 伏身直刺",
+   "src": [
+    26,
+    37,
+    50
+   ],
+   "slot": "attack"
+  },
+  "AtkB": {
+   "from": "AtkBT1",
+   "kind": "strike",
+   "label": "普攻2 撲身斜劃",
+   "src": [
+    52,
+    66,
+    80
+   ],
+   "slot": "attack_2"
+  },
+  "AtkC": {
+   "from": "AtkCT1",
+   "kind": "strike",
+   "label": "普攻3 抱臂橫抹",
+   "src": [
+    201,
+    211,
+    224
+   ],
+   "slot": "attack_3"
+  },
+  "Crit1": {
+   "from": "Crit1T2",
+   "kind": "strike",
+   "label": "爆擊1 反身大橫斬",
+   "src": [
+    48,
+    66,
+    80
+   ],
+   "slot": "critical"
+  },
+  "Crit2": {
+   "from": "Crit2T1",
+   "kind": "strike",
+   "label": "爆擊2 騰空劈",
+   "src": [
+    42,
+    62,
+    76
+   ],
+   "slot": "critical_2"
+  },
+  "Crit3": {
+   "from": "Crit3T1",
+   "kind": "strike",
+   "label": "爆擊3 弓身過頂劈",
+   "src": [
+    32,
+    50,
+    64
+   ],
+   "slot": "critical_3"
+  },
+  "Hit": {
+   "from": "HitT1",
+   "kind": "hit",
+   "bake": [
+    "--first",
+    "44",
+    "--last",
+    "124",
+    "--speed",
+    "1.6",
+    "--root-motion",
+    "inplace"
+   ],
+   "slot": "hit"
+  },
+  "Death": {
+   "from": "DeathT1",
+   "kind": "death",
+   "src": [
+    [
+     36,
+     72
+    ],
+    [
+     172,
+     214
+    ]
+   ],
+   "bake": [
+    "--first",
+    "0",
+    "--trim",
+    "--hold",
+    "24",
+    "--root-motion",
+    "inplace"
+   ],
+   "slot": "death"
+  },
+  "CastA": {
+   "from": "CastT1",
+   "kind": "skill",
+   "src": [
+    [
+     4,
+     66
+    ]
+   ],
+   "hit": 20,
+   "slot": "cast"
+  },
+  "HuntA": {
+   "from": "HuntT1",
+   "kind": "skill",
+   "src": [
+    [
+     68,
+     132
+    ]
+   ],
+   "hit": 106,
+   "slot": "ability_c08_blood_hunt"
+  },
+  "ScatterA": {
+   "from": "ScatterT1",
+   "kind": "skill",
+   "src": [
+    [
+     8,
+     36
+    ],
+    [
+     54,
+     106
+    ]
+   ],
+   "hit": 76,
+   "slot": "ability_c08_scatter_escape"
+  },
+  "ChainA": {
+   "from": "ChainT1",
+   "kind": "skill",
+   "src": [
+    [
+     14,
+     68
+    ]
+   ],
+   "hit": 32,
+   "slot": "ability_c08_kite_chain"
+  },
+  "DevourA": {
+   "from": "DevourT1",
+   "kind": "skill",
+   "src": [
+    [
+     18,
+     42
+    ],
+    [
+     60,
+     106
+    ]
+   ],
+   "hit": 78,
+   "slot": "ability_c08_devour"
+  }
+ },
+ "visuals": "target/w15/b1/visuals.lua",
+ "attachment": {
+  "bone": "hand_r",
+  "clips": [],
+  "id": "weapon",
+  "material_slots": {},
+  "mesh": "/Game/Omoba/Structures/TripoStaticV1/weapon_tanto_thin/weapon_tanto_thin.weapon_tanto_thin",
+  "normalize_reference_bone_scale": true,
+  "rotation_deg": [
+   90.0,
+   0.0,
+   180.0
+  ],
+  "scale": [
+   0.3,
+   0.3,
+   0.3
+  ],
+  "stowed_of": null,
+  "translation_cm": [
+   -2.73,
+   -7.0,
+   6.9
+  ]
+ }
+}
