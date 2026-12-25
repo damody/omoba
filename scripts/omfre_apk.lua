@@ -131,6 +131,7 @@ local function build_library(t,target)
     OMFRE_ANDROID_DEBUGGABLE='1'}
   -- 診斷資訊裡的版本；從快照建置時才確定是哪個提交。
   local commit=options.source and options.source..'.omfre-commit'
+  env.OMFRE_VERSION=options.version
   if commit and p.is_file(commit) then env.OMFRE_COMMIT=p.read(commit):match('%x+'):sub(1,7) end
   local args=options.check_code and {'check','--locked','-j','8','--target',TRIPLE} or {'build','--release','-j','12','--target',TRIPLE}
   for _,v in ipairs(target.cargo) do args[#args+1]=v end
