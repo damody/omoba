@@ -1,6 +1,6 @@
 -- omfre 匯出入口：把 omfue 的內容寫成不綁 Unreal 的檔案，並產生匯出清單。格式見 omfre/docs/spec/export-manifest.md。
 --
---   tools\lua\lua.exe scripts\omfre_export.lua facts      引用、資產登錄、單位定義、設定表、場景（要開編輯器）
+--   tools\lua\lua.exe scripts\omfre_export.lua facts [refs|registry|units|scene-main]…  引用、資產登錄、單位定義、設定表、場景（要開編輯器）；沒寫名稱就全部
 --   tools\lua\lua.exe scripts\omfre_export.lua assets [--only 字串] [--batch N] [--again]
 --                                                         只有 UE 才有的動畫、模型、貼圖；已有的跳過，--again 全部重做
 --   tools\lua\lua.exe scripts\omfre_export.lua manifest   產生 omfre/target/export/manifest.json
@@ -67,12 +67,14 @@ end
 -- ---- 事實檔 ------------------------------------------------------------------------------------------------------
 
 local function facts()
-  local bad=0
+  local bad,only=0,{}
+  for _,name in ipairs(rest) do only[name]=true end
+  local function want(name) return next(only)==nil or only[name] end
   for _,row in ipairs{{'refs','refs',OUT..'/facts/refs.tsv'},{'registry','registry',OUT..'/facts/registry.tsv'},{'units','units',OUT..'/data/units'}} do
-    if run(row[1],row[2],row[3])~=0 then bad=bad+1 end
+    if want(row[1]) and run(row[1],row[2],row[3])~=0 then bad=bad+1 end
   end
   for _,scene in ipairs(SCENES) do
-    if run('scene-'..scene[1],'scene',OUT..'/data/scenes/'..scene[1]..'.json',{'-Map='..scene[2]})~=0 then bad=bad+1 end
+    if want('scene-'..scene[1]) and run('scene-'..scene[1],'scene',OUT..'/data/scenes/'..scene[1]..'.json',{'-Map='..scene[2]})~=0 then bad=bad+1 end
   end
   return bad
 end
@@ -104,6 +106,17 @@ local function text_sources()
   return out
 end
 
+-- omfre 自己換上的變身與召喚物模型（om-world 的 stand_in.rs），動作沿用赤鬼那一組、換成自己骨架的版本。
+-- Unreal 的內容沒有引用它們，所以要另外列；還沒匯入 Unreal 的先略過。
+local FORM_BASE='jungle_oni'
+local function forms(registry)
+  local out={}
+  for name in c.read(c.root..'/omfre/crates/om-world/src/stand_in.rs'):gmatch('"([%l%d_]+)",%s*%d+%.%d+%)') do
+    if registry[('/Game/Omoba/Characters/TripoV1/%s/%s'):format(name,name)] then out[name]=true end
+  end
+  return sorted(out)
+end
+
 -- 從內容目錄（單位、cue 等類別預設值）與特效文字出發，沿相依找到執行期會用到的每個資產。
 local function closure(registry)
   local from,queue={},{}
@@ -122,6 +135,7 @@ local function closure(registry)
       end
     end)
   end
+  for _,name in ipairs(forms(registry)) do add(('/Game/Omoba/Characters/TripoV1/%s/%s'):format(name,name),'omfre stand_in.rs') end
   -- 依名稱走，每次記下的引用者才相同。
   for _,key in ipairs(sorted(registry)) do if registry[key].class=='NiagaraSystem' then add(key,'DFX') end end
   -- 地圖景物的路徑是程式用代號組出來的，上面掃不到：小物的模型（OmMapScenery.cpp 的 PropModels），
@@ -188,6 +202,17 @@ local function engine_only(registry,from,texts,textures)
       if mesh~='' and (not old or better(mesh,old)) then clips[v[3]]=mesh elseif not old then clips[v[3]]='' end
     end
   end
+  local copies={}
+  for _,name in ipairs(forms(registry)) do
+    for object,mesh in pairs(clips) do
+      if object:find('/TripoRetargetV1/'..FORM_BASE..'/',1,true) then
+        local copy=object:gsub(FORM_BASE,name)
+        assert(registry[package_of(copy)],'重定向的動作不在登錄表裡：'..copy)
+        copies[copy]=mesh:gsub(FORM_BASE,name)
+      end
+    end
+  end
+  for object,mesh in pairs(copies) do clips[object]=mesh end
   for object,mesh in pairs(clips) do out[#out+1]={'animation',object,mesh,clip_id(object),clip_id(object)..'.fbx'} end
   for key in pairs(from) do
     local row=registry[key]
