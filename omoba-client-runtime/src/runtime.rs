@@ -1162,6 +1162,7 @@ async fn catch_up_available_frames(
     divergence: &mut DivergenceGuard,
     shutdown: &ShutdownToken,
 ) -> anyhow::Result<()> {
+    let entered = std::time::Instant::now();
     while !*awaiting_authoritative_rebase {
         if pending_frames
             .get(&replica.expected_team_sequence())
@@ -1492,10 +1493,7 @@ async fn catch_up_available_frames(
         );
         if catch_up_plan.yield_after_frame {
             tokio::task::yield_now().await;
-            if ReplicaLagTracker::should_pause_for_input(
-                true,
-                presentation.has_pending_input(),
-            ) {
+            if ReplicaLagTracker::should_pause(true, presentation.has_pending_input(), entered.elapsed()) {
                 break;
             }
         }

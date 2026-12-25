@@ -3,6 +3,8 @@ use std::time::{Duration, Instant};
 
 pub const MAX_CATCH_UP_FRAMES: u32 = 32;
 pub const MAX_CATCH_UP_DURATION: Duration = Duration::from_millis(4);
+/// 追趕多久一定要回外層檢查一次；和外層的檢查間隔相同。
+pub const MAX_UNCHECKED_CATCH_UP: Duration = Duration::from_millis(250);
 /// 1～3 幀的 queue jitter 是 120Hz 常態，不進入追趕、每幀仍送 snapshot。
 pub const MIN_CATCH_UP_DEPTH: usize = 4;
 
@@ -74,10 +76,11 @@ impl ReplicaLagTracker {
         inbound_depth >= MIN_CATCH_UP_DEPTH || self.lag_ticks() >= MIN_CATCH_UP_DEPTH as u64
     }
 
-    /// Yield 只是讓出 executor；沒有待處理 input 時不該結束整批追趕，
+    /// Yield 只是讓出 executor；沒有待處理 input 時不該每次都結束整批追趕，
     /// 否則會回到 select 空等下一幀，把 300ms 的落後釘死。
-    pub fn should_pause_for_input(yielded: bool, input_pending: bool) -> bool {
-        yielded && input_pending
+    /// 但也不能一直追到佇列清空：太慢的裝置永遠清不空，外層的落後、斷線與關閉檢查就都不會跑。
+    pub fn should_pause(yielded: bool, input_pending: bool, running_for: Duration) -> bool {
+        yielded && (input_pending || running_for >= MAX_UNCHECKED_CATCH_UP)
     }
 
     pub fn plan_next_frame(&self, inbound_depth: usize) -> CatchUpPlan {
@@ -190,9 +193,12 @@ mod tests {
 
     #[test]
     fn catch_up_keeps_going_after_yield_when_no_input_is_waiting() {
-        assert!(!ReplicaLagTracker::should_pause_for_input(true, false));
-        assert!(ReplicaLagTracker::should_pause_for_input(true, true));
-        assert!(!ReplicaLagTracker::should_pause_for_input(false, true));
+        let short = MAX_UNCHECKED_CATCH_UP / 2;
+        assert!(!ReplicaLagTracker::should_pause(true, false, short));
+        // Nobody plays and the queue never empties: the outer checks still get their turn.
+        assert!(ReplicaLagTracker::should_pause(true, false, MAX_UNCHECKED_CATCH_UP));
+        assert!(ReplicaLagTracker::should_pause(true, true, short));
+        assert!(!ReplicaLagTracker::should_pause(false, true, MAX_UNCHECKED_CATCH_UP));
     }
 
     #[test]
