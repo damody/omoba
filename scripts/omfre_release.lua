@@ -1,9 +1,10 @@
 -- 打出 Windows 發佈包：用戶端、client runtime、script DLL、資產套件放進一個新資料夾，附每個檔案的大小與 SHA-256。
 -- 對應 omfue 的 package_ue_moba.lua；同樣每次用新資料夾，不刪舊的。
 --
---   tools\lua\lua.exe scripts\omfre_release.lua [--version 0.1.9] [--no-build|--no-pack] [--package 套件.omp] [--output 新資料夾]
+--   tools\lua\lua.exe scripts\omfre_release.lua [--version 0.1.9 [--integration 1]] [--no-build|--no-pack] [--package 套件.omp] [--output 新資料夾]
 --
 -- --version 是給玩家看的版本號：編譯時以環境變數 OMFRE_VERSION 帶進用戶端（和 omfre_apk.lua 相同），也寫進報告。給玩家的包一定要給。
+-- --integration N 是每 4 小時整合包的次數，玩家看到「0.1.9-整合N」。
 -- 預設先建置：Rust 執行檔走 omfre_run_split.lua --build-only（後端與前端出自同一份快照，omfre 用已提交的版本），
 -- 資產套件走 omfre_pipeline.lua pack check。--no-build 直接用現有的產物，原始碼比產物新就拒絕。
 -- --no-pack 執行檔照樣重建，資產用現有的套件（著色器或匯出正有人在改、不想打進去時）。
@@ -34,12 +35,13 @@ function M.options(args)
     elseif args[i]=='--no-pack' then options.no_pack=true
     elseif args[i]=='--package' then i=i+1;options.package=assert(args[i],'--package 要給 .omp 檔');options.no_pack=true
     elseif args[i]=='--version' then
-      i=i+1;options.version=args[i]
-      assert(options.version and options.version:match('^%d+%.%d+%.%d+$'),'--version 要是 0.1.9 這種格式')
+      i=i+1;options.version=assert(args[i],'--version 要給版本號')
+    elseif args[i]=='--integration' then i=i+1;options.integration=assert(args[i],'--integration 要給第幾次整合')
     elseif args[i]=='--output' then i=i+1;options.output=assert(args[i],'--output 要給資料夾')
     else error('不認得的參數：'..args[i],0) end
     i=i+1
   end
+  if options.version or options.integration then options.version=require('omfre_version').name(options.version,options.integration) end
   assert(not (options.version and options.no_build),'--version 要重新編譯才進得了執行檔，不能和 --no-build 一起用')
   return options
 end
@@ -188,7 +190,7 @@ function M.run(options)
 end
 
 if arg and arg[0] and arg[0]:match('omfre_release%.lua$') then
-  if arg[1]=='--help' then print('用法：tools/lua/lua.exe scripts/omfre_release.lua [--version 0.1.9] [--no-build|--no-pack] [--package 套件.omp] [--output 新資料夾]') return end
+  if arg[1]=='--help' then print('用法：tools/lua/lua.exe scripts/omfre_release.lua [--version 0.1.9 [--integration 1]] [--no-build|--no-pack] [--package 套件.omp] [--output 新資料夾]') return end
   M.run(M.options(arg))
 end
 return M

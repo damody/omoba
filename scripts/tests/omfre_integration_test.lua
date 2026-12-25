@@ -1,0 +1,61 @@
+local dir=debug.getinfo(1,'S').source:sub(2):match('^(.*)[/\\]')
+package.path=dir..'/../?.lua;'..package.path
+local M=require('omfre_integration')
+local b=require('_bootstrap')
+local path,json=b.lib('path'),b.lib('json')
+
+-- 命令列只給數字，中文在裡面組。
+local options=M.options({'build','--version','0.1.9','--integration','2','--need-omb','abc','--need-omb','def','--redo','apk','--emulator'})
+assert(options.name=='0.1.9-整合2' and options.slug=='0.1.9-i2' and #options.need.omb==2 and options.redo.apk and options.emulator)
+assert(M.options({'status','--version','0.1.9'}).slug=='0.1.9')
+for _,bad in ipairs{{'build'},{'build','--version','0.1.9','--integration','x'},{'build','--version','0.1.9','--what'},{'build','--version','0.1.9','--need-other','a'}} do assert(not pcall(M.options,bad)) end
+
+-- 沒有先後關係的同時跑；失敗只擋住靠它的，其他照做。
+do
+  local tick,began,running,most=0,{},0,0
+  local function job(name,needs,length,ok) return {name=name,needs=needs,length=length,ok=ok~=false} end
+  local jobs={job('a',nil,3),job('b',nil,1,false),job('c',{'a'},2),job('d',{'b'},1),job('e',{'c','d'},1),job('f',{'a'},2)}
+  local done={}
+  local all=M.schedule(jobs,done,function(item)
+    began[item.name]=tick;running=running+1;most=math.max(most,running)
+    return function() if tick-began[item.name]>=item.length then running=running-1;return true,item.ok end return false end
+  end,function() tick=tick+1 end,function() end)
+  assert(not all and done.a and done.c and done.f and done.b==false and done.d==nil and done.e==nil)
+  assert(began.a==0 and began.b==0 and began.c==began.f and began.c>=3 and not began.d and not began.e and most==2)
+  -- 接著做：做完的不重跑。
+  done.b=true;began={}
+  assert(M.schedule(jobs,done,function(item) began[item.name]=true;return function() return true,true end end,function() end,function() end))
+  assert(not began.a and began.d and began.e)
+end
+
+local function lines(...) local rows,i={...},0;return function() i=i+1;return rows[i] end end
+local hist='OM_PERF_HIST {"metric":"game_frame_interval","samples":600,"max":%d}'
+local good,facts=M.judge(lines(hist:format(78300000),'OM_PERF_SPIKE {"frame_ms":78.30}'))
+assert(good and facts.frames==600 and facts.over_50ms==1 and math.abs(facts.longest_ms-78.3)<0.01)
+assert(not M.judge(lines(hist:format(600000000))))       -- 停住超過半秒
+assert(not M.judge(lines(hist:format(1),'thread panicked at')))
+assert(not M.judge(lines('沒有紀錄')))
+local desync,vitals=M.sync(lines('state hash mismatch','unit vitals corrected','fine'))
+assert(desync==1 and vitals==1)
+
+-- 換給使用者：上一版留著、名單加一筆；沒通過、沒看過、沒有名單都不做。
+do
+  local root=path.join(b.root,'target','tests','omfre-integration-'..os.time()..'-'..math.random(0,99999))
+  local hash=b.lib('hash')
+  path.write(root..'/candidate/package/package-report.json','{}');path.write(root..'/candidate/omfre.apk','new',true,true)
+  path.write(root..'/packages/omfre.apk','old',true,true);path.mkdir_p(root..'/release-pkg')
+  local state={folder=root..'/candidate',package=root..'/candidate/package',passed=true,apk_sha256=hash.sha256(root..'/candidate/omfre.apk'):lower()}
+  options.accepted=true
+  assert(not pcall(M.promote,options,state,root) and path.is_directory(state.package) and path.read(root..'/packages/omfre.apk')=='old')
+  path.write(root..'/release-pkg/passed.json','{"versions":[{"name":"0.1.8","package":"x"}]}')
+  options.accepted=nil;assert(not pcall(M.promote,options,state,root));options.accepted=true
+  state.passed=false;assert(not pcall(M.promote,options,state,root));state.passed=true
+  M.promote(options,state,root)
+  assert(path.read(root..'/packages/omfre.apk')=='new' and path.read(root..'/packages/omfre-0.1.8.apk')=='old')
+  assert(path.is_file(root..'/release-pkg/0.1.9-i2/package-report.json'))
+  local list=json.read(root..'/release-pkg/passed.json').versions
+  assert(#list==2 and list[2].name=='0.1.9-整合2' and list[2].package=='0.1.9-i2')
+  assert(not pcall(M.promote,options,state,root))
+end
+assert(math.type(M.driver_errors(3600000))=='integer')
+print('omfre_integration_test ok')

@@ -15,6 +15,7 @@
 --   --source DIR      從這份原始碼快照編（例如發佈包用的 split-src），預設是工作目錄
 --   --version-code N  預設 1
 --   --version NAME    預設 0.1.0
+--   --integration N   每 4 小時整合包的次數；版本顯示成「0.1.9-整合N」
 --   --check FILE      只檢查既有的 APK
 --   --check-code      只檢查手機版編不編得過、android/app/Cargo.lock 有沒有過期；不連結也不產生 APK。
 --                     桌機的 cargo check 看不到只在 Android 出現的錯，改 om-game、om-ui、om-platform 的平台限定後跑這個
@@ -59,12 +60,14 @@ do
     elseif v=='--source' then options.source=p.absolute(value(v)):gsub('\\','/')
     elseif v=='--version-code' then options.code=value(v)
     elseif v=='--version' then options.version=value(v)
+    elseif v=='--integration' then options.integration=value(v)
     elseif v=='--check-code' then options.check_code=true
     elseif v=='--check' then options.check=p.absolute(value(v))
     else error('不認得的參數：'..v,0) end
     i=i+1
   end
 end
+if options.integration then options.version=require('omfre_version').name(options.version,options.integration) end
 -- 寫錯時 App 裝好才會開不起來，而且要重打，所以先檢查。
 if options.launch then
   for line in (p.read(options.launch):gsub('^\239\187\191','')..'\n'):gmatch('([^\n]*)\n') do
