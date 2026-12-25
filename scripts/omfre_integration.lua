@@ -3,6 +3,7 @@
 --   tools\lua\lua.exe scripts\omfre_integration.lua build --version 0.1.9 --integration 1 --version-code 10 --behavior 14 [選項]
 --   tools\lua\lua.exe scripts\omfre_integration.lua status --version 0.1.9 --integration 1
 --   tools\lua\lua.exe scripts\omfre_integration.lua promote --version 0.1.9 --integration 1 --accepted
+--   tools\lua\lua.exe scripts\omfre_integration.lua rollback --version 0.1.9 --integration 1
 --
 -- build 把沒有先後關係的工作同時跑：編電腦版時一起查手機版編不編得過；電腦版一好，手機版和三場驗收同時開始。
 --   --packages DIR     資產套件的資料夾（omfre-windows.omp、omfre-android.omp 與報告）；預設用現用版
@@ -14,7 +15,7 @@
 --
 -- 建置用自己的目錄（target/w5/rel），不動共用建置。候選包不在 release-pkg，試玩入口不會挑到。
 -- promote 要全部項目通過，而且人看過畫面（--accepted）才做：整包移進 release-pkg、登記進 passed.json、換上 APK；
--- 原本的 APK 改名留著，不刪任何檔。
+-- 原本的 APK 改名留著，不刪任何檔。rollback 退回上一版：APK 換回去、從名單拿掉，整包移回候選資料夾。只能退最新的一版。
 --
 -- 開視窗的那一場要在看不見的桌面上跑，才不會占用使用者的螢幕：環境變數 OMFRE_HIDDEN_DESKTOP 給一個「程式 紀錄檔 指令...」形式的執行器。
 -- 沒給時改成不開視窗，並在結果註明；那樣量不到等視窗與顯示的停格。
@@ -327,13 +328,18 @@ local function copy(from,to)
   input:close();assert(output:close())
 end
 
+local function passed(root)
+  local file=root..'/release-pkg/passed.json'
+  return file,json.read(file)
+end
+local function write_passed(file,list) json.write(file..'.new',list,true);os.remove(file);assert(os.rename(file..'.new',file)) end
+
 -- 換給使用者。root 只有測試會換。
 function M.promote(options,state,root)
   root=root or ROOT..'/omfre/target'
   assert(options.accepted,'要有人看過畫面、確定可以給使用者，才加 --accepted')
   assert(state.passed,'自動驗收還沒全部通過')
-  local list_file=root..'/release-pkg/passed.json'
-  local list=json.read(list_file) -- 名單由試玩入口維護；沒有就先停，不能只剩這一包、沒得退回
+  local list_file,list=passed(root) -- 名單由試玩入口維護；沒有就先停，不能只剩這一包、沒得退回
   for _,row in ipairs(list.versions) do assert(row.name~=options.name,options.name..' 已經在名單裡') end
   local target=root..'/release-pkg/'..options.slug
   assert(not path.exists(target),'release-pkg 已經有 '..options.slug)
@@ -349,9 +355,27 @@ function M.promote(options,state,root)
   end
   assert(os.rename(fresh,apk))
   list.versions[#list.versions+1]={name=options.name,package=options.slug}
-  json.write(list_file..'.new',list,true);os.remove(list_file);assert(os.rename(list_file..'.new',list_file))
-  state.package,state.promoted=target,os.date('%Y-%m-%d %H:%M:%S')
+  write_passed(list_file,list)
+  state.package,state.promoted,state.previous_apk=target,os.date('%Y-%m-%d %H:%M:%S'),kept
   return {package=target,apk=apk,previous_apk=kept,sha256=state.apk_sha256,game_version=state.game_version}
+end
+
+function M.rollback(options,state,root)
+  root=root or ROOT..'/omfre/target'
+  assert(state.promoted,options.name..' 沒有換上過')
+  local list_file,list=passed(root)
+  assert(#list.versions>=2 and list.versions[#list.versions].name==options.name,'只能退最新的一版，而且要有上一版')
+  local apk,back=root..'/packages/omfre.apk',state.folder..'/package'
+  assert(path.is_file(state.previous_apk),'上一版的 APK 不見了：'..state.previous_apk)
+  assert(hash.sha256(apk):lower()==state.apk_sha256,'現在的 APK 不是這一版，先查清楚再退')
+  assert(path.is_file(state.folder..'/omfre.apk') and not path.exists(back),'候選資料夾和換上時不同：'..state.folder)
+  local fresh=apk..'.new'
+  os.remove(fresh);copy(state.previous_apk,fresh)
+  list.versions[#list.versions]=nil;write_passed(list_file,list) -- 先改名單，試玩入口就不會再挑到
+  assert(os.rename(state.package,back))
+  os.remove(apk);assert(os.rename(fresh,apk))
+  state.package,state.promoted,state.rolled_back=back,nil,os.date('%Y-%m-%d %H:%M:%S')
+  return {now=list.versions[#list.versions].name,apk=apk,sha256=hash.sha256(apk):lower()}
 end
 
 if arg and arg[0] and arg[0]:match('omfre_integration%.lua$') then
@@ -370,6 +394,9 @@ if arg and arg[0] and arg[0]:match('omfre_integration%.lua$') then
     local state=load_state(options);print(json.encode(state))
   elseif options.command=='promote' then
     local state=load_state(options);local result=M.promote(options,state);save_state(state)
+    for key,value in pairs(result) do print(key..'：'..tostring(value)) end
+  elseif options.command=='rollback' then
+    local state=load_state(options);local result=M.rollback(options,state);save_state(state)
     for key,value in pairs(result) do print(key..'：'..tostring(value)) end
   else error('用法寫在 scripts/omfre_integration.lua 開頭',0) end
 end

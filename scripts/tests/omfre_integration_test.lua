@@ -56,6 +56,17 @@ do
   local list=json.read(root..'/release-pkg/passed.json').versions
   assert(#list==2 and list[2].name=='0.1.9-整合2' and list[2].package=='0.1.9-i2')
   assert(not pcall(M.promote,options,state,root))
+  -- 退回上一版：APK 和名單都和換上之前一樣，這一版整包回到候選資料夾，還能再換上。
+  local result=M.rollback(options,state,root)
+  assert(result.now=='0.1.8' and path.read(root..'/packages/omfre.apk')=='old' and path.is_file(root..'/packages/omfre-0.1.8.apk'))
+  list=json.read(root..'/release-pkg/passed.json').versions
+  assert(#list==1 and list[1].package=='x' and not path.exists(root..'/release-pkg/0.1.9-i2') and path.is_file(root..'/candidate/package/package-report.json'))
+  assert(not pcall(M.rollback,options,state,root))
+  M.promote(options,state,root)
+  assert(path.read(root..'/packages/omfre.apk')=='new' and #json.read(root..'/release-pkg/passed.json').versions==2)
+  -- 不是最新的一版不能退。
+  path.write(root..'/release-pkg/passed.json','{"versions":[{"name":"0.1.9-整合2","package":"0.1.9-i2"},{"name":"0.1.9-整合3","package":"y"}]}',true)
+  assert(not pcall(M.rollback,options,state,root) and path.read(root..'/packages/omfre.apk')=='new')
 end
 assert(math.type(M.driver_errors(3600000))=='integer')
 print('omfre_integration_test ok')
