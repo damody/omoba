@@ -2,6 +2,10 @@
 --
 --   tools\lua\lua.exe scripts\omfre_editor.lua start [--build] [--allow-write] [omed 的其他參數]
 --                                              在背景啟動，印出網址與登記檔；已經有一個在跑就不重開
+--   tools\lua\lua.exe scripts\omfre_editor.lua try [--real] [--reset] [--effect 特效]
+--                                              給人用的：開備好的那一版，不用建置（說明見 omfre/docs/editor-try.md）。
+--                                              平常是練習，存檔只寫 omfre/target/editor-practice；--real 才存正式的檔；--reset 練習從頭來
+--   tools\lua\lua.exe scripts\omfre_editor.lua ready [--build]    把建置結果備成 try 用的那一版
 --   tools\lua\lua.exe scripts\omfre_editor.lua ui [--build] [--effect 特效]
 --                                              開畫面（omfre/editor-ui）；沒有服務在跑就先啟動一個能存檔的
 --   tools\lua\lua.exe scripts\omfre_editor.lua list                 執行中的服務
@@ -129,25 +133,6 @@ function M.call(entry,tool,arguments,work,seconds)
   return reply.result.structuredContent,reply.result.isError,reply.result
 end
 
--- 開畫面。它是獨立的 workspace，建置目錄另外放，不和引擎互相清掉快取。
-function M.ui(build,work,rest)
-  local target=p.join(os.getenv('CARGO_TARGET_DIR') or p.join(omfre,'target'),'editor-ui')
-  if build then
-    local r=process.run('cargo',{'build','--release','--offline','--target-dir',target},{cwd=p.join(omfre,'editor-ui'),check=false})
-    assert(r.exit_code==0,'建置畫面失敗：\n'..tostring(r.stderr))
-  end
-  local exe=p.join(target,'release','omed-ui.exe')
-  assert(p.is_file(exe),'找不到 '..exe..'（加 --build，第一次約五分鐘）')
-  local copy=p.join(omfre,'target','run-bin','editor-ui',hash.sha256(exe):sub(1,16),'omed-ui.exe')
-  if not p.is_file(copy) then p.write(copy,p.read(exe,true),false,true) end
-  local entry=M.list(work)[1] or M.start(M.executable(build),{'--allow-write'},work)
-  local logs=p.mkdir_p(p.join(work or M.WORK,'logs'))
-  local args={'--work',work or M.WORK}
-  for _,a in ipairs(rest or {}) do args[#args+1]=a end
-  local pid=process.spawn(copy,args,{cwd=b.root,stdout=p.join(logs,'ui.out'),stderr=p.join(logs,'ui.err')})
-  return {ui_pid=pid,url=entry.url,allow_write=entry.allow_write}
-end
-
 -- 刪掉整個資料夾；連結不跟進去，留在原地。
 local function remove_tree(dir)
   local lfs=require('lfs')
@@ -158,6 +143,92 @@ local function remove_tree(dir)
     end
   end
   lfs.rmdir(dir)
+end
+
+local function copy_tree(from,to)
+  local lfs=require('lfs')
+  p.mkdir_p(to)
+  for name in lfs.dir(from) do
+    if name~='.' and name~='..' then
+      local a,c=p.join(from,name),p.join(to,name)
+      if p.is_directory(a) then copy_tree(a,c) else p.write(c,p.read(a,true),false,true) end
+    end
+  end
+end
+
+M.READY=p.join(omfre,'target','editor-ready')
+M.PRACTICE=p.join(omfre,'target','editor-practice')
+
+local function build_ui(target)
+  local r=process.run('cargo',{'build','--release','--offline','--target-dir',target},{cwd=p.join(omfre,'editor-ui'),check=false})
+  assert(r.exit_code==0,'建置畫面失敗：\n'..tostring(r.stderr))
+end
+
+-- 四個執行檔放進新的資料夾，再把 current.txt 指過去；正在用的舊版不會被動到。
+function M.ready(build)
+  local target=os.getenv('CARGO_TARGET_DIR') or p.join(omfre,'target')
+  if build then build_ui(p.join(target,'editor-ui')) end
+  local from=p.parent(M.executable(build))
+  local files={['omed.exe']=p.join(from,'omed.exe'),['shot.exe']=p.join(from,'shot.exe'),['om-client.exe']=p.join(from,'om-client.exe'),
+    ['omed-ui.exe']=p.join(target,'editor-ui','release','omed-ui.exe')}
+  local key=''
+  for _,name in ipairs{'omed.exe','shot.exe','om-client.exe','omed-ui.exe'} do
+    assert(p.is_file(files[name]),'沒有 '..files[name]..'（加 --build）')
+    key=key..hash.sha256(files[name]):sub(1,6)
+  end
+  local dir=p.join(M.READY,key)
+  for name,file in pairs(files) do if not p.is_file(p.join(dir,name)) then p.write(p.join(dir,name),p.read(file,true),true,true) end end
+  p.write(p.join(M.READY,'current.txt'),key..'\n',true)
+  return dir
+end
+
+-- 開備好的那一版。練習用的特效與打光是副本，第一次開才複製，之後接著用。
+function M.try(real,reset,rest)
+  local current=p.join(M.READY,'current.txt')
+  assert(p.is_file(current),'還沒有備好的版本；先跑 scripts\\omfre_editor.lua ready --build')
+  local dir=p.join(M.READY,p.read(current):match('%x+'))
+  local work,options,args=M.WORK,{'--allow-write'},{}
+  if not real then
+    work=p.join(M.PRACTICE,'work')
+    if reset then
+      for _,entry in ipairs(M.list(work)) do M.stop(entry) end
+      if p.is_directory(M.PRACTICE) then remove_tree(M.PRACTICE) end
+    end
+    local effects,look=p.join(M.PRACTICE,'DFX'),p.join(M.PRACTICE,'look','main.json')
+    if not p.is_file(p.join(M.PRACTICE,'copied.txt')) then
+      copy_tree(p.join(b.root,'omfue','DFX'),effects)
+      if p.is_directory(p.join(b.root,'scripts','fx_gen','tuning')) then copy_tree(p.join(b.root,'scripts','fx_gen','tuning'),p.join(M.PRACTICE,'tuning')) end
+      if p.is_file(p.join(omfre,'look','main.json')) then p.write(look,p.read(p.join(omfre,'look','main.json'),true),false,true) end
+      p.write(p.join(M.PRACTICE,'copied.txt'),os.date('%Y-%m-%d %H:%M')..'\n')
+    end
+    for name,place in pairs{['--dfx']=effects,['--tuning']=p.join(M.PRACTICE,'tuning'),['--look']=look} do options[#options+1]=name;options[#options+1]=place end
+    args[1]='--practice'
+  else assert(not reset,'--reset 只能重來練習的，不會動正式的檔') end
+  -- 備好的版本換過之後，舊的服務不接著用。
+  for _,entry in ipairs(M.list(work)) do if not same_path(entry.exe,p.join(dir,'omed.exe')) or not entry.allow_write then M.stop(entry) end end
+  local entry=M.list(work)[1] or M.start(p.join(dir,'omed.exe'),options,work)
+  for _,a in ipairs(rest) do args[#args+1]=a end
+  return M.open(p.join(dir,'omed-ui.exe'),entry,work,args)
+end
+
+-- 開畫面。它是獨立的 workspace，建置目錄另外放，不和引擎互相清掉快取。
+function M.ui(build,work,rest)
+  local target=p.join(os.getenv('CARGO_TARGET_DIR') or p.join(omfre,'target'),'editor-ui')
+  if build then build_ui(target) end
+  local exe=p.join(target,'release','omed-ui.exe')
+  assert(p.is_file(exe),'找不到 '..exe..'（加 --build，第一次約五分鐘）')
+  local copy=p.join(omfre,'target','run-bin','editor-ui',hash.sha256(exe):sub(1,16),'omed-ui.exe')
+  if not p.is_file(copy) then p.write(copy,p.read(exe,true),false,true) end
+  local entry=M.list(work)[1] or M.start(M.executable(build),{'--allow-write'},work)
+  return M.open(copy,entry,work or M.WORK,rest)
+end
+
+function M.open(exe,entry,work,rest)
+  local logs=p.mkdir_p(p.join(work,'logs'))
+  local args={'--work',work}
+  for _,a in ipairs(rest or {}) do args[#args+1]=a end
+  local pid=process.spawn(exe,args,{cwd=b.root,stdout=p.join(logs,'ui.out'),stderr=p.join(logs,'ui.err')})
+  return {ui_pid=pid,url=entry.url,allow_write=entry.allow_write}
 end
 
 -- 錄到一半失敗就不蓋掉原本那份。
@@ -204,6 +275,12 @@ if arg and arg[0] and arg[0]:match('omfre_editor%.lua$') then
       local fine,_,exit=os.execute('"'..command..'"')
       return fine and 0 or exit
     elseif mode=='ui' then print(json.encode(M.ui(build,work,rest)))
+    elseif mode=='ready' then print('備好了：'..M.ready(build))
+    elseif mode=='try' then
+      local real,reset,others=false,false,{}
+      for _,a in ipairs(rest) do if a=='--real' then real=true elseif a=='--reset' then reset=true else others[#others+1]=a end end
+      M.try(real,reset,others)
+      print(real and '編輯器開好了。這次存檔會寫正式的檔。' or '編輯器開好了。這是練習，存檔不會影響遊戲。')
     elseif mode=='list' then
       for _,e in ipairs(M.list(work)) do print(json.encode({url=e.url,pid=e.pid,instance=e.file,allow_write=e.allow_write})) end
     elseif mode=='stop' then
@@ -218,7 +295,7 @@ if arg and arg[0] and arg[0]:match('omfre_editor%.lua$') then
       local body,failed=M.call(M.find(work),assert(rest[1],'要給工具名'),rest[2] and json.decode(rest[2]),work,900)
       print(json.encode(body))
       return failed and 1 or 0
-    else io.stderr:write('用法見檔頭：start | ui | list | call | tools | stdio | record | stop\n');return 2 end
+    else io.stderr:write('用法見檔頭：try | ready | start | ui | list | call | tools | stdio | record | stop\n');return 2 end
     return 0
   end,debug.traceback)
   if not ok then io.stderr:write(tostring(code)..'\n');code=2 end
