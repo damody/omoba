@@ -189,6 +189,10 @@ pub fn apply_disclosed_ward_component(
 /// projectile lifetimes are not mirrored. Visible vitals apply after gameplay.
 #[derive(Default)]
 pub(crate) struct DisclosedAuthorityCombatTargets(pub BTreeSet<Entity>);
+
+/// Of those, the ones the authority removes in this very step ([`StepInjections::died`]).
+#[derive(Default)]
+pub(crate) struct DisclosedRetiring(pub BTreeSet<Entity>);
 struct GeneratedMobaEconomyCatalogInstalled;
 
 #[derive(Clone, Debug, Component)]
@@ -337,6 +341,8 @@ pub struct SpecsDisclosedWorldStepper {
     pub last_script_phase_ns: u64,
     dispatcher: crate::runtime::SystemDispatcher,
     tick_rate_hz: u32,
+    /// Units that died in this step ([`StepInjections::died`]): kept until it ends.
+    dying: BTreeSet<u64>,
 }
 
 impl SpecsDisclosedWorldStepper {
@@ -396,6 +402,7 @@ impl SpecsDisclosedWorldStepper {
             last_script_phase_ns: 0,
             dispatcher: crate::runtime::SystemDispatcher::new(thread_pool),
             tick_rate_hz: start.tick_rate_hz.max(1),
+            dying: BTreeSet::new(),
         })
     }
 
@@ -520,7 +527,7 @@ impl SpecsDisclosedWorldStepper {
             .0
             .iter()
             .filter(|(id, entry)| disclosed.entities.get(*id)
-                .is_none_or(|state| state.disclosure_epoch != entry.disclosure_epoch))
+                .map_or(!self.dying.contains(*id), |state| state.disclosure_epoch != entry.disclosure_epoch))
             .map(|(id, _)| *id)
             .collect();
         for replica_id in stale {
@@ -572,17 +579,16 @@ impl SpecsDisclosedWorldStepper {
                     .insert(entry.entity, FilteredComponents(state.components.clone()))
                     .map_err(|_| ReplicaRuntimeError::MalformedBaseline)?;
             } else {
-                let entity = self
-                    .filtered
-                    .world
-                    .create_entity()
-                    .with(ReplicaIdentity {
-                        replica_id: state.replica_id,
-                        disclosure_epoch: state.disclosure_epoch,
-                        authority_revision: state.authority_revision,
-                    })
-                    .with(FilteredComponents(state.components.clone()))
-                    .build();
+                // The body this team's script already raised here for it, or a new one.
+                let entity = predicted_summon(&self.filtered.world, state)
+                    .unwrap_or_else(|| self.filtered.world.create_entity().build());
+                self.filtered.world.write_storage::<ReplicaIdentity>().insert(entity, ReplicaIdentity {
+                    replica_id: state.replica_id,
+                    disclosure_epoch: state.disclosure_epoch,
+                    authority_revision: state.authority_revision,
+                }).map_err(|_| ReplicaRuntimeError::MalformedBaseline)?;
+                self.filtered.world.write_storage::<FilteredComponents>().insert(entity, FilteredComponents(state.components.clone()))
+                    .map_err(|_| ReplicaRuntimeError::MalformedBaseline)?;
                 self.filtered.entities.0.insert(
                     state.replica_id,
                     ReplicaEntityMapEntry {
@@ -980,7 +986,7 @@ impl SpecsDisclosedWorldStepper {
             .filtered
             .world
             .read_storage::<crate::runtime::ScriptUnitTag>();
-        for (replica_id, mapping) in &self.filtered.entities.0 {
+        for (replica_id, mapping) in self.filtered.entities.0.iter().filter(|(id, _)| !self.dying.contains(*id)) {
             let state = disclosed
                 .entities
                 .get_mut(replica_id)
@@ -1228,6 +1234,28 @@ impl SpecsDisclosedWorldStepper {
     }
 }
 
+/// The summon a script of this team raised on this replica ahead of the authority and the
+/// authority now discloses as `state`: the same template and owner, not disclosed yet, the nearest
+/// one, then the first raised. It stays the same body, so what its script knows of it (its handle,
+/// the target the skill named) holds; beside a second one it ran every script twice.
+fn predicted_summon(world: &specs::World, state: &crate::runtime::ReplicaEntityState) -> Option<Entity> {
+    use crate::runtime::{PlayerOwner, Pos, ScriptUnitTag, SummonedUnit};
+    use specs::{Join, WorldExt};
+    let tag: ScriptUnitTag = serde_json::from_slice(state.components.get(&crate::runtime::DISCLOSED_SCRIPT_UNIT_TAG_COMPONENT_SCHEMA_ID)?).ok()?;
+    let render = crate::runtime::decode_demo_render_state(state.components.get(&crate::runtime::DEMO_RENDER_COMPONENT_SCHEMA_ID)?)?;
+    if render.kind != 4 { return None; }
+    let at = omoba_sim::Vec2::new(omoba_sim::Fixed64::from_raw(render.x_raw), omoba_sim::Fixed64::from_raw(render.y_raw));
+    let (entities, tags, summons, positions) = (world.entities(), world.read_storage::<ScriptUnitTag>(),
+        world.read_storage::<SummonedUnit>(), world.read_storage::<Pos>());
+    let (identities, owners, factions) = (world.read_storage::<ReplicaIdentity>(), world.read_storage::<PlayerOwner>(), world.read_storage::<crate::runtime::Faction>());
+    (&entities, &tags, &summons, &positions, &factions, !&identities).join()
+        .filter(|(entity, own, summon, _, faction, _)| own.unit_id == tag.unit_id && !summon.is_expired()
+            && faction.team_id == render.team_id as i32
+            && owners.get(*entity).map_or(0, |owner| owner.player_id) == render.owner_player_id)
+        .map(|(entity, _, _, pos, _, _)| (pos.0.distance_squared(at), entity))
+        .min_by_key(|(distance, entity)| (*distance, entity.id())).map(|(_, entity)| entity)
+}
+
 impl DisclosedWorldStepper for SpecsDisclosedWorldStepper {
     fn fixed_step(
         &mut self,
@@ -1337,12 +1365,15 @@ impl SpecsDisclosedWorldStepper {
             time.0 += 1.0 / f64::from(self.tick_rate_hz);
         }
         drop(time);
+        self.dying = injections.died.iter().copied().collect();
         self.synchronize_specs_membership(world)?;
         let authority_targets = if lane_delta.is_some() {
-            world.entities.values().map(|entity|
-                self.filtered.entities.0[&entity.replica_id].entity).collect()
+            world.entities.keys().chain(&self.dying)
+                .filter_map(|id| self.filtered.entities.0.get(id)).map(|row| row.entity).collect()
         } else { BTreeSet::new() };
         self.filtered.world.insert(DisclosedAuthorityCombatTargets(authority_targets));
+        let retiring = self.dying.iter().filter_map(|id| self.filtered.entities.0.get(id)).map(|row| row.entity).collect();
+        self.filtered.world.insert(DisclosedRetiring(retiring));
         if lane_delta.is_some() && self.filtered.world.try_fetch::<GeneratedMobaEconomyCatalogInstalled>().is_none() {
             self.filtered.world.insert(crate::runtime::ItemRegistry::generated_moba());
             self.filtered.world.insert(GeneratedMobaEconomyCatalogInstalled);
@@ -1482,6 +1513,21 @@ impl SpecsDisclosedWorldStepper {
                         self.dispatcher.run_systems(&self.filtered.world)
                             .map_err(|_| ReplicaRuntimeError::GameplayStep)?;
                     }
+                    // Where the authority's own movement step put each unit: the first of its two Movement
+                    // facts (the last one is where it ended the tick, applied after the step; a unit with
+                    // only that one did not walk: a script moved it, later). An enemy's orders and an idle
+                    // hero's own pursuit are not simulated here, and the scripts run next.
+                    let mut walked: std::collections::BTreeMap<u64, (&crate::game_proto::TeamPublicEvent, bool)> = Default::default();
+                    for event in injections.public_events.iter().filter(|event| event.event_kind == crate::runtime::FactKind::Movement as u32) {
+                        if let Some(id) = event.subject.as_ref() {
+                            walked.entry(id.value).and_modify(|row| row.1 = true).or_insert((event, false));
+                        }
+                    }
+                    let walked = StepInjections {
+                        public_events: walked.into_values().filter(|row| row.1).map(|row| row.0.clone()).collect(),
+                        ..StepInjections::default()
+                    };
+                    apply_authoritative_movement_outcomes(self, &walked)?;
                 }
                 P::RuntimeEventBoundary => self
                     .filtered
@@ -1523,7 +1569,7 @@ impl SpecsDisclosedWorldStepper {
                     self.filtered.world.insert(std::mem::take(&mut self.script_registry));
                     let settled = crate::runtime::process_outcomes(&mut self.filtered.world, &mut sink);
                     self.script_registry = self.filtered.world.remove::<ScriptRegistry>().unwrap_or_default();
-                    settled.map_err(|_| ReplicaRuntimeError::GameplayStep)?;
+                    settled.map_err(|error| { log::error!("[replica] outcomes failed: {error}"); ReplicaRuntimeError::GameplayStep })?;
                 }
                 P::TowerUpgrades => {
                     crate::runtime::drain_pending_tower_upgrades(&mut self.filtered.world)
@@ -1608,6 +1654,12 @@ impl SpecsDisclosedWorldStepper {
         apply_disclosed_events(world, injections)?;
         apply_disclosed_summoner_projection(self, injections);
         let input_targets = injections.accepted_inputs.iter().filter_map(|input| input.target.as_ref().map(|id| id.value)).collect();
+        // Where it died stays readable, as on the authority: a chain jumps on from a dead unit.
+        for id in std::mem::take(&mut self.dying) {
+            if let Some(row) = self.filtered.entities.0.get(&id) {
+                crate::runtime::native::game_processor::retire_position(&mut self.filtered.world, row.entity);
+            }
+        }
         self.synchronize_specs_membership_after_inputs(world, &input_targets)?;
         if let (Some(start), Some(detail)) = (finalization_started, detail.as_mut()) {
             detail.finalization_ns = start.elapsed().as_nanos();
@@ -1795,6 +1847,8 @@ fn apply_authoritative_movement_outcomes(
             .0
             .get(&replica_id)
             .ok_or(ReplicaRuntimeError::UnknownEntity)?;
+        // Removed in this step, as on the authority (DisclosedRetiring).
+        if !stepper.filtered.world.entities().is_alive(mapping.entity) { continue; }
         let x = i64::from_le_bytes(event.sanitized_payload[0..8].try_into().unwrap());
         let y = i64::from_le_bytes(event.sanitized_payload[8..16].try_into().unwrap());
         stepper

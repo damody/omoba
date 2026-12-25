@@ -13449,7 +13449,12 @@ pub(crate) mod live_soak_replica_parity {
                 let listeners=|world:&World|{
                     use omoba_core::runtime::native::status_event as se;
                     let mut rows=own_script_rows(world,*team);
-                    for rows in rows.values_mut() {rows.retain(|row|se::Spec::from_payload(&row.payload).is_some_and(|spec|spec.listens(se::TAKE_DAMAGE)));}
+                    for rows in rows.values_mut() {
+                        let hears=|row:&omoba_core::runtime::native::owner_script_rows::Row|se::Spec::from_payload(&row.payload).filter(|spec|spec.listens(se::TAKE_DAMAGE));
+                        // What such a status keeps (柿崎景家 stores the damage it took).
+                        let kept:Vec<String>=rows.iter().filter_map(hears).map(|spec|format!("__sv:{}:",spec.status)).collect();
+                        rows.retain(|row|hears(row).is_some() || kept.iter().any(|key|row.id.contains(key.as_str())));
+                    }
                     rows
                 };
                 let (mut authority_rows,mut replica_rows)=(listeners(&authority),listeners(&stepper.filtered.world));
@@ -14008,6 +14013,77 @@ pub(crate) mod live_soak_replica_parity {
                 });
             COMPARE_DAMAGE_LISTENERS.with(|on|on.set(false));
             if let Some(first)=mismatches.first() {failed.push(format!("{hero}: {} ({})",first.chars().take(500).collect::<String>(),mismatches.len()));}
+        }
+        assert!(failed.is_empty(),"{} heroes: {failed:#?}",failed.len());
+    }
+    /// The same statuses hit from the fog, by a hero and by a tower far away.
+    /// The replica is told only how the attacker stands to the holder (heard_damage), and what asks
+    /// for an enemy, a building or any attacker at all answers as on the authority (W11: 小島貞興's
+    /// old shield kept the layers that unseen attackers had taken).
+    #[test]
+    #[cfg_attr(debug_assertions, ignore = "release-only full-match soak (E180): run with --release")]
+    fn statuses_that_hear_damage_from_the_fog_keep_team_replicas_identical() {
+        const HEROES:&[&str]=&[
+            "baba_nobufusa","baba_nobufusa_old","chosokabe_motochika","chosokabe_motochika_old",
+            "hashiba_hideyoshi_v20","ii_naomasa_old","kakizaki_kageie","kojima_sadaoki_old",
+            "kuki_yoshitaka_old","matsunaga_hisahide","matsunaga_hisahide_old","mochizuki_chiyome",
+            "momochi_sandayu","momochi_sandayu_old","okuma_tomohide","saito_tomonobu",
+            "sakai_tadatsugu","sanada_masayuki","tokugawa_ieyasu","torii_mototada",
+            "uesugi_kenshin","uesugi_kenshin_v20",
+        ];
+        let only=std::env::var("HEARD_HERO").ok();
+        let mut failed=Vec::new();
+        for hero in HEROES.iter().copied().filter(|hero|only.as_deref().is_none_or(|only|only==*hero)) {
+            // Hits heard: [from an attacker the team sees, from an unseen one].
+            let heard=std::cell::Cell::new([0usize;2]);
+            COMPARE_DAMAGE_LISTENERS.with(|on|on.set(true));
+            let mismatches=soak_match(SingleLaneConfig {wave_interval:Fixed64::from_i32(10000),mana_enabled:true,
+                heroes:[hero.into(),"training_luminary".into()],..three_lane_config()},1500,1,
+                &|authority|{
+                    let [p1,p2]=hero_pair(authority);
+                    place_hero(authority,p1,0,isolated_skill_origin_y());
+                    set_hold(authority,p1);set_hold(authority,p2);
+                    let mut rows=authority.write_storage::<Hero>();let row=rows.get_mut(p1).unwrap();
+                    row.level=18;let ids=row.abilities.clone();
+                    for id in ids.into_iter().filter(|id|!id.is_empty()) {row.ability_levels.insert(id,1);}
+                    row.mana_pool=Some(omoba_core::runtime::ability_runtime::ManaPool::full(Fixed64::from_i32(5000)).unwrap());
+                },
+                &mut |authority,tick|{
+                    use specs::Join;
+                    let [Some(p1),Some(p2)]=[0,1].map(|index|authority.read_resource::<MobaMatch>().heroes[index].entity) else {return vec![]};
+                    if let Some(frame)=authority.read_resource::<TeamProjectionRuntime>().latest_frames.get(&1) {
+                        for event in frame.frame.step.iter().flat_map(|step|&step.public_events).filter(|event|event.event_kind==omoba_core::runtime::FactKind::DamageHeard as u32) {
+                            let (_,source,_)=omoba_core::runtime::native::heard_damage::decode(&event.sanitized_payload).unwrap();
+                            let mut count=heard.get();count[usize::from(source==0)]+=1;heard.set(count);
+                        }
+                    }
+                    if tick%30==0 {if let Some(body)=authority.write_storage::<CProperty>().get_mut(p1) {body.hp=body.mhp;}}
+                    let tower={
+                        let (factions,buildings)=(authority.read_storage::<omoba_core::runtime::Faction>(),authority.read_storage::<omoba_core::runtime::native::comp::IsBuilding>());
+                        let own=factions.get(p1).unwrap().team_id;
+                        (&authority.entities(),&factions,&buildings).join().find(|(_,faction,_)|faction.team_id!=own).map(|(entity,_,_)|entity).expect("an enemy building")
+                    };
+                    let hit=|source,phys,magi|authority.write_resource::<Vec<Outcome>>().push(Outcome::Damage {pos:omoba_sim::Vec2::ZERO,
+                        phys:Fixed64::from_i32(phys),magi:Fixed64::from_i32(magi),real:Fixed64::ZERO,source,target:p1,damage_profile:0,predeclared:false});
+                    if tick>=20 {match tick%40 {5=>hit(p2,0,60),15=>hit(p2,60,0),25=>hit(tower,0,60),35=>hit(tower,60,0),_=>{}}}
+                    let at=authority.read_storage::<Pos>().get(p1).unwrap().0;
+                    match tick {
+                        t if t<20=>vec![],
+                        t if t%90==20=>vec![(1,cast((t/90)%4,Some(p1)))],
+                        t if t%90==50=>vec![(1,cast_at((t/90)%4,at))],
+                        t if t%90==70=>vec![(1,cast((t/90)%4,None))],
+                        _=>vec![],
+                    }
+                });
+            COMPARE_DAMAGE_LISTENERS.with(|on|on.set(false));
+            let [seen,unseen]=heard.get();
+            eprintln!("{hero}: heard {unseen} hits from the fog, {seen} from seen attackers, {} mismatches",mismatches.len());
+            // 井伊直政, 松永久秀 and 百地三太夫 put the listening status on an enemy.
+            // 馬場信房's old passive and 望月千代女's hound do not come up here, and neither asks about the attacker.
+            if unseen==0 && !["baba_nobufusa_old","mochizuki_chiyome","ii_naomasa_old","matsunaga_hisahide","matsunaga_hisahide_old","momochi_sandayu","momochi_sandayu_old"].contains(&hero) {
+                failed.push(format!("{hero}: heard nothing from the fog"));
+            }
+            if let Some(first)=mismatches.first() {failed.push(format!("{hero}: {} ({})",first.chars().take(700).collect::<String>(),mismatches.len()));}
         }
         assert!(failed.is_empty(),"{} heroes: {failed:#?}",failed.len());
     }
@@ -14672,6 +14748,270 @@ pub(crate) mod live_soak_replica_parity {
             if let Some(first)=mismatches.first() {failed.push(format!("{hero}: {}",first.chars().take(400).collect::<String>()));}
         }
         assert!(failed.is_empty(),"{} heroes: {failed:#?}",failed.len());
+    }
+
+    /// 腳本執行當下，後端與副本看到的單位是否相同（W1）。探針掛在 1 號玩家的英雄上，每格記下四周的敵人與自己。
+    mod script_time {
+        use super::*;
+        use omb_script_abi::prelude::*;
+        use abi_stable::sabi_trait::prelude::TD_Opaque;
+        type Row=(i64,i64,i64);
+        #[derive(Clone)]
+        struct Probe(std::sync::Arc<std::sync::Mutex<Vec<Row>>>);
+        impl UnitScript for Probe {
+            fn unit_id(&self)->RStr<'_> {PROBE.into()}
+            fn on_tick(&self,e:EntityHandle,_:Fixed64,w:&mut GameWorldDyn<'_>) {
+                let RSome(at)=w.get_pos(e) else {return;};
+                let mut rows=self.0.lock().unwrap();
+                for unit in w.query_enemies_in_range(at,Fixed64::from_i32(3000),e).into_iter().chain([e]) {
+                    if let (RSome(pos),RSome(hp))=(w.get_pos(unit),w.get_max_hp(unit)) {rows.push((hp.raw()>>10,pos.x.raw(),pos.y.raw()));}
+                }
+            }
+        }
+        /// Any registered unit script no unit of these matches has.
+        const PROBE:&str="tower_dart";
+        fn attach(world:&mut World,scripts:&mut ScriptRegistry,hero:specs::Entity)->Probe {
+            let probe=Probe(Default::default());
+            assert!(scripts.replace_unit_script(PROBE,omb_script_abi::script::UnitScript_TO::from_value(probe.clone(),TD_Opaque)));
+            world.write_storage::<omoba_core::runtime::ScriptUnitTag>().insert(hero,omoba_core::runtime::ScriptUnitTag {unit_id:PROBE.into()}).unwrap();
+            probe
+        }
+        /// Runs a match and returns the ticks where 1's replica had `unit` (by maximum health) elsewhere than
+        /// the authority while the scripts ran, with both places and where each world ended the tick.
+        /// `watched` must be seen by both and must do something (move, or go away), or the match proves nothing.
+        fn differences(config:SingleLaneConfig,order:&dyn Fn(u32,specs::Entity,specs::Entity)->Vec<(u32,PlayerInput)>,hold:[bool;2],apart:i32,ticks:u32,
+            prepare:&dyn Fn(&mut World,[specs::Entity;2]),watched:i64)->std::collections::BTreeMap<i64,Vec<(u32,Row,Row)>> {
+            let (mut authority,mut driver)=world(SingleLaneConfig {wave_interval:Fixed64::from_i32(10000),..config},SimulationTickProfile::Production60Hz);
+            driver.step(&mut authority,[]).unwrap();
+            let [own,foe]=hero_pair(&authority);let y=isolated_skill_origin_y();
+            for (n,(hero,x)) in [(own,0),(foe,apart)].into_iter().enumerate() {
+                place_hero(&mut authority,hero,x,y);if hold[n] {set_hold(&mut authority,hero);}disarm_attack(&mut authority,hero);
+                let mut p=authority.write_storage::<CProperty>();let p=p.get_mut(hero).unwrap();p.mhp=Fixed64::from_i32(20001+n as i32);p.hp=p.mhp;
+            }
+            prepare(&mut authority,[own,foe]);
+            let seed=authority.read_resource::<MobaMatch>().config.seed;
+            let first=driver.step(&mut authority,[]).unwrap();project_tick(&mut authority,first);
+            let allow=TeamProjectorConfig::default().component_allowlist;
+            let start=authority.write_resource::<TeamProjectionRuntime>().build_team_bootstraps(driver.tick()+1,60,seed).remove(&1).unwrap();
+            let mut replica=SelectiveReplicaRuntime::bootstrap_from_team_game_start(&start,allow.clone(),BTreeSet::new()).unwrap();
+            let mut stepper=SpecsDisclosedWorldStepper::from_start(&start,allow,BTreeSet::new());
+            stepper.script_registry.insert_manifest(crate::get_manifest());
+            populate_ability_registry(&mut stepper.filtered.world,&stepper.script_registry);
+            stepper.bootstrap_membership(replica.world()).unwrap();
+            let own_there={
+                use specs::Join;let w=&stepper.filtered.world;
+                (&w.entities(),&w.read_storage::<Hero>(),&w.read_storage::<CProperty>()).join().find(|(_,_,p)|p.mhp==Fixed64::from_i32(20001)).map(|(e,_,_)|e).unwrap()
+            };
+            let here=attach(&mut authority,driver.scripts_mut(),own);
+            let SpecsDisclosedWorldStepper {filtered,script_registry,..}=&mut stepper;
+            let there=attach(&mut filtered.world,script_registry,own_there);
+            let mut found=std::collections::BTreeMap::<i64,Vec<_>>::new();let mut sequence=1u64;let mut both=std::collections::BTreeSet::new();let mut places=std::collections::BTreeSet::new();
+            for tick in 0..ticks {
+                let (executed,accepted)=admit(&authority,order(tick,own,foe),&mut sequence);
+                let result=driver.step(&mut authority,executed).unwrap();
+                authority.write_resource::<TeamProjectionRuntime>().pending_accepted_inputs.extend(accepted);
+                project_tick(&mut authority,result);
+                let frame=authority.read_resource::<TeamProjectionRuntime>().latest_frames[&1].frame.clone();
+                assert!(matches!(replica.apply_frame(frame,&mut stepper),Ok(FrameApplyResult::Applied {..})),"tick {tick}");
+                let (a,r)=(std::mem::take(&mut *here.0.lock().unwrap()),std::mem::take(&mut *there.0.lock().unwrap()));
+                const GONE:Row=(0,0,0);
+                places.insert(a.iter().find(|row|row.0==watched).copied());
+                for row in &a {
+                    let other=r.iter().find(|other|other.0==row.0);
+                    if other.is_some() {both.insert(row.0);}
+                    if both.contains(&row.0) && other!=Some(row) {found.entry(row.0).or_default().push((tick,*row,other.copied().unwrap_or(GONE)));}
+                }
+                for other in r.iter().filter(|other|both.contains(&other.0) && !a.iter().any(|row|row.0==other.0)) {
+                    found.entry(other.0).or_default().push((tick,GONE,*other));
+                }
+            }
+            assert!(both.contains(&watched) && places.len()>1,"unit {watched} was seen by both and did something: {both:?} {places:?}");
+            found
+        }
+        fn walk(player:u32,x:i32)->(u32,PlayerInput) {
+            let at=sim_point(x,isolated_skill_origin_y());
+            (player,PlayerInput {action:Some(PlayerInputEnum::MoveTo(MoveTo {target:Some(Vec2I {x:at.x.raw() as i32,y:at.y.raw() as i32}),queued:false}))})
+        }
+        fn none(found:std::collections::BTreeMap<i64,Vec<(u32,Row,Row)>>) {
+            for (unit,rows) in &found {println!("unit {unit}: {} ticks, first {:?}, last {:?}",rows.len(),rows.first(),rows.last());}
+            assert!(found.is_empty(),"scripts saw units elsewhere on the replica (unit: ticks) {:?}",found.iter().map(|(unit,rows)|(unit,rows.len())).collect::<Vec<_>>());
+        }
+        /// The own team's orders are in the frame: the replica walks its hero in the same step.
+        #[test]
+        fn a_script_sees_an_own_hero_walking_where_the_authority_has_it() {
+            none(differences(three_lane_config(),&|tick,_,_|if tick==5 {vec![walk(1,600)]} else {vec![]},[true,true],700,60,&|_,_|{},20001));
+        }
+        /// An enemy's order is not disclosed, so nothing on the replica walks it before the scripts run.
+        #[test]
+        fn a_script_sees_an_enemy_hero_walking_where_the_authority_has_it() {
+            none(differences(three_lane_config(),&|tick,_,_|if tick==5 {vec![walk(2,300)]} else {vec![]},[true,true],700,60,&|_,_|{},20002));
+        }
+        /// An idle hero that goes after an enemy by itself (auto_engage) does so on the authority only.
+        #[test]
+        fn a_script_sees_an_own_idle_hero_engaging_where_the_authority_has_it() {
+            let rules=omoba_core::runtime::native::moba_match::SingleLaneConfig {game_rules:omoba_template_ids::GAME_RULES,..three_lane_config()};
+            none(differences(rules,&|_,_,_|vec![],[false,true],600,90,&|authority,[own,_]|{
+                authority.write_storage::<HeroCommandQueue>().insert(own,HeroCommandQueue::default()).unwrap();
+            },20001));
+        }
+        /// An enemy that dies is hidden at the start of the replica's step for the tick it dies in; the
+        /// authority's scripts still list it that tick.
+        #[test]
+        fn a_script_lists_an_enemy_in_the_tick_it_dies_like_the_authority() {
+            let foe=std::cell::Cell::new(None);
+            none(differences(three_lane_config(),&|tick,_,_|if tick==5 {
+                    vec![(1,PlayerInput {action:Some(PlayerInputEnum::AttackTarget(omoba_core::game_proto::AttackTarget {target_id:foe.get().map(|e:specs::Entity|e.id()).unwrap(),queued:false}))})]
+                } else {vec![]},[true,true],700,240,&|authority,[own,_]|{
+                    let body=spawn_body(authority,100,isolated_skill_origin_y(),2,30,None);
+                    authority.write_storage::<CProperty>().get_mut(body).unwrap().mhp=Fixed64::from_i32(4190);
+                    authority.write_storage::<TAttack>().get_mut(own).unwrap().asd_count=Fixed64::ZERO;
+                    foe.set(Some(body));
+                },4190));
+        }
+        /// 明智秀滿 c02_mirage_strike raises one summon beside each enemy and names each its target. Returns, per tick
+        /// with summons, (alive on the authority, alive on the replica, disclosed ones without the authority's target).
+        fn summons_of_a_cast()->Vec<(u32,usize,usize,usize)> {
+            use specs::Join;
+            let (mut authority,mut driver)=world(SingleLaneConfig {wave_interval:Fixed64::from_i32(10000),mana_enabled:true,
+                heroes:["akechi_hidemitsu".into(),"honda_tadakatsu".into()],..three_lane_config()},SimulationTickProfile::Production60Hz);
+            driver.step(&mut authority,[]).unwrap();
+            let [own,foe]=hero_pair(&authority);let y=isolated_skill_origin_y();
+            for (hero,x) in [(own,0),(foe,200)] {
+                place_hero(&mut authority,hero,x,y);set_hold(&mut authority,hero);disarm_attack(&mut authority,hero);
+                let mut p=authority.write_storage::<CProperty>();let p=p.get_mut(hero).unwrap();p.mhp=Fixed64::from_i32(20000);p.hp=p.mhp;
+            }
+            let slot={
+                let mut heroes=authority.write_storage::<Hero>();let hero=heroes.get_mut(own).unwrap();hero.level=18;
+                hero.mana_pool=Some(omoba_core::runtime::ability_runtime::ManaPool::full(Fixed64::from_i32(9000)).unwrap());
+                hero.ability_levels.insert("c02_mirage_strike".into(),1);
+                hero.abilities.iter().position(|id|id=="c02_mirage_strike").unwrap() as u32
+            };
+            let seed=authority.read_resource::<MobaMatch>().config.seed;
+            let first=driver.step(&mut authority,[]).unwrap();project_tick(&mut authority,first);
+            let allow=TeamProjectorConfig::default().component_allowlist;
+            let start=authority.write_resource::<TeamProjectionRuntime>().build_team_bootstraps(driver.tick()+1,60,seed).remove(&1).unwrap();
+            let mut replica=SelectiveReplicaRuntime::bootstrap_from_team_game_start(&start,allow.clone(),BTreeSet::new()).unwrap();
+            let mut stepper=SpecsDisclosedWorldStepper::from_start(&start,allow,BTreeSet::new());
+            stepper.script_registry.insert_manifest(crate::get_manifest());
+            populate_ability_registry(&mut stepper.filtered.world,&stepper.script_registry);
+            stepper.bootstrap_membership(replica.world()).unwrap();
+            let summons=|world:&World|(&world.entities(),&world.read_storage::<Unit>(),&world.read_storage::<CProperty>()).join()
+                .filter(|(_,unit,p)|matches!(unit.unit_type,omoba_core::runtime::UnitType::Summon) && p.hp>Fixed64::ZERO).map(|(e,..)|e).collect::<Vec<_>>();
+            let named=|world:&World,unit|world.read_resource::<BuffStore>().has(unit,omb_script_abi::buff_ids::SUMMON_TARGET_BUFF);
+            let mut rows=Vec::new();let mut sequence=1u64;
+            for tick in 0..240 {
+                let point=sim_point(150,y);
+                let order=if tick==5 {vec![(1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {ability_index:slot,target_entity:None,
+                    target_pos:Some(Vec2I {x:point.x.raw() as i32,y:point.y.raw() as i32}),..Default::default()}))})]} else {vec![]};
+                let (executed,accepted)=admit(&authority,order,&mut sequence);
+                let result=driver.step(&mut authority,executed).unwrap();
+                authority.write_resource::<TeamProjectionRuntime>().pending_accepted_inputs.extend(accepted);
+                project_tick(&mut authority,result);
+                let frame=authority.read_resource::<TeamProjectionRuntime>().latest_frames[&1].frame.clone();
+                assert!(matches!(replica.apply_frame(frame,&mut stepper),Ok(FrameApplyResult::Applied {..})),"tick {tick}");
+                let here=summons(&authority);
+                if here.is_empty() {continue;}
+                let unnamed=here.iter().filter(|unit|named(&authority,**unit)).filter(|unit|{
+                    let id=authority.read_resource::<TeamProjectionRuntime>().replica_id(1,canonical_entity_id(**unit));
+                    id.and_then(|id|stepper.filtered.entities.0.get(&id)).is_some_and(|row|!named(&stepper.filtered.world,row.entity))
+                }).count();
+                rows.push((tick,here.len(),summons(&stepper.filtered.world).len(),unnamed));
+            }
+            assert!(!rows.is_empty(),"the cast raised summons");
+            rows
+        }
+        /// An ability's own script, which also notes that a schedule of it ran (a summon's periodic effects are those).
+        struct Counted {ability:&'static str,scripts:std::sync::Arc<ScriptRegistry>,runs:std::sync::Arc<std::sync::Mutex<usize>>}
+        impl AbilityScript for Counted {
+            fn ability_id(&self)->RStr<'_> {self.ability.into()}
+            fn execute(&self,caster:EntityHandle,target:Target,level:u8,data:RStr<'_>,world:&mut GameWorldDyn<'_>)->abi_stable::std_types::RResult<(),abi_stable::std_types::RString> {
+                self.scripts.get_ability(self.ability).unwrap().1.execute(caster,target,level,data,world)
+            }
+            fn on_status_event(&self,holder:EntityHandle,status:RStr<'_>,event:StatusEvent,world:&mut GameWorldDyn<'_>) {
+                self.scripts.get_ability(self.ability).unwrap().1.on_status_event(holder,status,event,world);
+            }
+            fn on_scheduled(&self,owner:EntityHandle,at:Scheduled,args:abi_stable::std_types::RVec<ScheduleArg>,world:&mut GameWorldDyn<'_>) {
+                *self.runs.lock().unwrap()+=1;
+                self.scripts.get_ability(self.ability).unwrap().1.on_scheduled(owner,at,args,world);
+            }
+        }
+        fn count(registry:&mut ScriptRegistry,ability:&'static str)->std::sync::Arc<std::sync::Mutex<usize>> {
+            let runs=std::sync::Arc::new(std::sync::Mutex::new(0));
+            let mut scripts=ScriptRegistry::default();scripts.insert_manifest(crate::get_manifest());
+            let counted=Counted {ability,scripts:std::sync::Arc::new(scripts),runs:runs.clone()};
+            assert!(registry.replace_ability_script(ability,omb_script_abi::ability::AbilityScript_TO::from_value(counted,TD_Opaque)));
+            runs
+        }
+        /// `ability` raises one summon that leaves when its time is up. Returns the ticks the ability's schedules ran
+        /// in, once for each run, on the authority and on the owner's replica.
+        fn script_ticks_until_a_summon_expires(hero:&str,ability:&'static str,ticks:u32)->[Vec<u32>;2] {
+            use specs::Join;
+            let (mut authority,mut driver)=world(SingleLaneConfig {wave_interval:Fixed64::from_i32(10000),mana_enabled:true,
+                heroes:[hero.into(),"training_luminary".into()],..three_lane_config()},SimulationTickProfile::Production60Hz);
+            driver.step(&mut authority,[]).unwrap();
+            let [own,foe]=hero_pair(&authority);let y=isolated_skill_origin_y();
+            place_hero(&mut authority,own,0,y);
+            for hero in [own,foe] {set_hold(&mut authority,hero);disarm_attack(&mut authority,hero);}
+            let slot={
+                let mut heroes=authority.write_storage::<Hero>();let hero=heroes.get_mut(own).unwrap();hero.level=18;
+                hero.mana_pool=Some(omoba_core::runtime::ability_runtime::ManaPool::full(Fixed64::from_i32(9000)).unwrap());
+                hero.ability_levels.insert(ability.into(),1);
+                hero.abilities.iter().position(|id|id==ability).unwrap() as u32
+            };
+            let seed=authority.read_resource::<MobaMatch>().config.seed;
+            let first=driver.step(&mut authority,[]).unwrap();project_tick(&mut authority,first);
+            let allow=TeamProjectorConfig::default().component_allowlist;
+            let start=authority.write_resource::<TeamProjectionRuntime>().build_team_bootstraps(driver.tick()+1,60,seed).remove(&1).unwrap();
+            let mut replica=SelectiveReplicaRuntime::bootstrap_from_team_game_start(&start,allow.clone(),BTreeSet::new()).unwrap();
+            let mut stepper=SpecsDisclosedWorldStepper::from_start(&start,allow,BTreeSet::new());
+            stepper.script_registry.insert_manifest(crate::get_manifest());
+            populate_ability_registry(&mut stepper.filtered.world,&stepper.script_registry);
+            stepper.bootstrap_membership(replica.world()).unwrap();
+            let runs=[count(driver.scripts_mut(),ability),count(&mut stepper.script_registry,ability)];
+            let (mut stood,mut left,mut sequence)=(false,None,1u64);let mut ran=[vec![],vec![]];
+            for tick in 0..ticks {
+                let point=sim_point(150,y);
+                let order=if tick==5 {vec![(1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {ability_index:slot,target_entity:None,
+                    target_pos:Some(Vec2I {x:point.x.raw() as i32,y:point.y.raw() as i32}),..Default::default()}))})]} else {vec![]};
+                let (executed,accepted)=admit(&authority,order,&mut sequence);
+                let result=driver.step(&mut authority,executed).unwrap();
+                authority.write_resource::<TeamProjectionRuntime>().pending_accepted_inputs.extend(accepted);
+                project_tick(&mut authority,result);
+                let frame=authority.read_resource::<TeamProjectionRuntime>().latest_frames[&1].frame.clone();
+                assert!(matches!(replica.apply_frame(frame,&mut stepper),Ok(FrameApplyResult::Applied {..})),"tick {tick}");
+                for (ran,runs) in ran.iter_mut().zip(&runs) {ran.extend(std::iter::repeat_n(tick,std::mem::take(&mut *runs.lock().unwrap())));}
+                let stands=(&authority.entities(),&authority.read_storage::<Unit>()).join().any(|(_,unit)|matches!(unit.unit_type,omoba_core::runtime::UnitType::Summon));
+                if stood && !stands && left.is_none() {left=Some(tick);}
+                stood|=stands;
+            }
+            assert!(left.is_some_and(|left|left+30<ticks) && ran[0].len()>10,"{ability}: the summon worked and left: {left:?}, {} runs",ran[0].len());
+            ran
+        }
+        fn ends_together(hero:&str,ability:&'static str,ticks:u32) {
+            let [authority,replica]=script_ticks_until_a_summon_expires(hero,ability,ticks);
+            assert!(authority==replica,"{ability}: scheduled effects ran {} times to tick {:?} on the authority, {} to {:?} on the replica",
+                authority.len(),authority.last(),replica.len(),replica.last());
+        }
+        /// A summon whose time is up runs no script in that tick: not on the authority, so not on the replica (W13).
+        #[test]
+        fn an_earth_stele_whose_time_is_up_runs_no_script_on_the_replica() {ends_together("akiyama_nobutomo","b24_earth_stele",TICKS);}
+        #[test]
+        fn an_old_earth_claw_whose_time_is_up_runs_no_script_on_the_replica() {ends_together("koihime_old","b18_old_earth_claw",TICKS);}
+        const TICKS:u32=2400;
+        /// The body the cast raised on the replica and the one the authority disclosed are the same summon.
+        #[test]
+        fn a_summon_stands_once_on_its_owners_replica() {
+            let rows=summons_of_a_cast();
+            let wrong:Vec<_>=rows.iter().filter(|row|row.1!=row.2).collect();
+            assert!(wrong.is_empty(),"{} of {} ticks (tick, authority, replica, _): {:?}",wrong.len(),rows.len(),wrong.first());
+        }
+        /// The disclosed body, the one whose place and picks the player sees, knows the target its owner's skill named.
+        #[test]
+        fn a_disclosed_summon_keeps_the_target_its_owners_skill_named() {
+            let rows=summons_of_a_cast();
+            let wrong:Vec<_>=rows.iter().filter(|row|row.3>0).collect();
+            assert!(wrong.is_empty(),"{} of {} ticks (tick, authority, replica, without target): {:?}",wrong.len(),rows.len(),wrong.first());
+        }
     }
 
     /// W10：魔力不足時使用有存量的道具。後端拒絕；副本不能自己扣掉一次存量。

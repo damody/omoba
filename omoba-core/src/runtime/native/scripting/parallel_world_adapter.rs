@@ -688,10 +688,27 @@ pub(crate) fn shared_unit_id(world: &World, team: i32, entity: Entity) -> Option
 }
 
 /// [`ParallelWorldAdapter::unit_order`] outside a script: the order of units for something `team` owns.
-pub(crate) fn world_unit_order(world: &World, team: i32, entity: Entity) -> (i64, i64, i64, u64, u32, i32) {
+pub(crate) fn world_unit_order(world: &World, team: i32, entity: Entity) -> (i64, i64, u64, u32, i32) {
     let at = world.read_storage::<Pos>().get(entity).map_or((0, 0), |pos| (pos.0.x.raw(), pos.0.y.raw()));
-    (at.0, at.1, world.read_storage::<CProperty>().get(entity).map_or(0, |body| body.hp.raw()),
-        shared_unit_id(world, team, entity).unwrap_or(u64::MAX), entity.id(), entity.gen().id())
+    (at.0, at.1, shared_unit_id(world, team, entity).unwrap_or(u64::MAX), entity.id(), entity.gen().id())
+}
+
+impl ParallelAdapterCache<'_> {
+    /// What the replica of `faction`'s team calls `entity`, on either side ([`shared_unit_id`]).
+    fn shared_id(&self, faction: Option<&Faction>, entity: Entity) -> Option<u64> {
+        match (&self.replica_identities, &self.projection) {
+            (Some(ids), _) if self.filtered => ids.get(entity).map(|id| id.replica_id),
+            (_, Some(projection)) => faction.and_then(|faction| u32::try_from(faction.team_id).ok())
+                .and_then(|team| projection.replica_id(team, crate::runtime::canonical_entity_id(entity))),
+            _ => None,
+        }
+    }
+
+    /// What `unit`'s own team calls it; without teams' replicas (TD, a bare world) its entity id.
+    pub(crate) fn own_shared_id(&self, unit: Entity) -> u64 {
+        if !self.filtered && self.projection.is_none() { return u64::from(unit.id()); }
+        self.shared_id(self.faction.get(unit), unit).unwrap_or(0)
+    }
 }
 
 impl<'a> ParallelWorldAdapter<'a> {
@@ -703,19 +720,15 @@ impl<'a> ParallelWorldAdapter<'a> {
     }
 
     /// The order of units for `of`'s script, the same on the authority and on the replica of `of`'s
-    /// team, the only one that runs it: position, health, then the id that replica knows the unit
-    /// by. The entity id comes last, for units the replica does not have: the two worlds number
+    /// team, the only one that runs it: position, then the id that replica knows the unit by. Not
+    /// health: the replica hears of this tick's damage and healing only as the tick ends, so two
+    /// teams casting at once saw the same units in another order. The entity id comes last, for units the replica does not have: the two worlds number
     /// theirs differently, so an entity id picked different units among equally near lane creeps
     /// (靈都宮燈, W13's seeds 1107 and 1202).
-    fn unit_order(&self, of: Entity, entity: Entity) -> (i64, i64, i64, u64, u32, i32) {
+    fn unit_order(&self, of: Entity, entity: Entity) -> (i64, i64, u64, u32, i32) {
         let at = self.cache.pos.get(entity).map_or((0, 0), |pos| (pos.0.x.raw(), pos.0.y.raw()));
-        let shared = match (&self.cache.replica_identities, &self.cache.projection) {
-            (Some(ids), _) if self.cache.filtered => ids.get(entity).map(|id| id.replica_id),
-            (_, Some(projection)) => self.source_faction(of).and_then(|faction| u32::try_from(faction.team_id).ok())
-                .and_then(|team| projection.replica_id(team, crate::runtime::canonical_entity_id(entity))),
-            _ => None,
-        };
-        (at.0, at.1, self.cache.cprop.get(entity).map_or(0, |body| body.hp.raw()), shared.unwrap_or(u64::MAX), entity.id(), entity.gen().id())
+        let shared = self.cache.shared_id(self.source_faction(of), entity);
+        (at.0, at.1, shared.unwrap_or(u64::MAX), entity.id(), entity.gen().id())
     }
 
     pub fn new(cache: &'a ParallelAdapterCache<'a>, invocation_entity: Entity) -> Self {
@@ -794,6 +807,15 @@ impl<'a> ParallelWorldAdapter<'a> {
 
     /// How many outcomes this invocation has produced so far.
     pub(crate) fn outcome_count(&self) -> usize { self.outcomes.len() }
+
+    /// Life steal of a landed attack (the items' own `on_attack_hit`, scaled by the target's bonus
+    /// armor): a team replica knows neither an enemy's bonus armor nor whether it evaded, so it
+    /// leaves the heals produced since `at` to the authority's vitals.
+    pub(crate) fn leave_attack_heals_to_authority(&mut self, at: usize) {
+        if !self.cache.filtered { return; }
+        let since = self.outcomes.split_off(at.min(self.outcomes.len()));
+        self.outcomes.extend(since.into_iter().filter(|outcome| !matches!(outcome, Outcome::ScriptHeal { .. })));
+    }
 
     /// Puts `outcomes` before everything produced since `at` (a rule that precedes a cast's own effects).
     pub(crate) fn insert_outcomes(&mut self, at: usize, outcomes: Vec<Outcome>) {

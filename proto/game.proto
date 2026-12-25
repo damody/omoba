@@ -1227,7 +1227,10 @@ message RenderLifecycleHide {
   bytes sanitized_presentation = 2;
 }
 
-message RenderLifecycleForget {}
+message RenderLifecycleForget {
+  // ForgetEntity.retire_reason: 2 = the unit died in sight, 1 = it left sight.
+  uint32 retire_reason = 1;
+}
 
 message RenderLifecycleResetView {}
 

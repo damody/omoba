@@ -734,6 +734,7 @@ fn hide_drops_a_queued_repair_for_the_same_replica() {
                 canonical_id: 77,
                 effective_tick: 1,
                 disposition: RememberDisposition::Forget,
+                removed: true,
             }],
             &[],
             &ProjectionDependencyGraph::default(),

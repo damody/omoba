@@ -5,6 +5,9 @@ use specs::{shred, Entities, Entity, Join, Read, ReadStorage, SystemData, Write}
 #[derive(SystemData)]
 pub struct DeathRead<'a> {
     moba_match: Option<Read<'a, crate::runtime::MobaMatch>>,
+    /// A team replica's units whose life the authority settles: neither their death nor what it
+    /// pays is settled here (the frame that says they died still lists them for the scripts).
+    authority_owned: Option<Read<'a, crate::runtime::filtered_specs::DisclosedAuthorityCombatTargets>>,
     entities: Entities<'a>,
     time: Read<'a, Time>,
     units: ReadStorage<'a, Unit>,
@@ -36,7 +39,7 @@ impl<'a> System<'a> for Sys {
         for (entity, unit, properties, pos) in
             (&tr.entities, &tr.units, &tr.properties, &tr.positions).join()
         {
-            if properties.hp <= Fixed64::ZERO {
+            if properties.hp <= Fixed64::ZERO && tr.authority_owned.as_ref().is_none_or(|owned| !owned.0.contains(&entity)) {
                 dead_entities.push(entity);
 
                 // 記錄死亡獎勵信息

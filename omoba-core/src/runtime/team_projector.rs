@@ -1421,6 +1421,7 @@ impl TeamViewProjector {
                     canonical_id,
                     effective_tick,
                     disposition,
+                    removed,
                 } => {
                     let effective_tick = effective_tick.max(replica_tick);
                     let key = unpack_canonical(canonical_id);
@@ -1464,7 +1465,8 @@ impl TeamViewProjector {
                                     value: mapping.disclosure_epoch,
                                 }),
                                 effective_tick,
-                                retire_reason: 1,
+                                // 2: it died in sight; 1: it left sight (selective_replica::RETIRE_REMOVED)
+                                retire_reason: if removed { crate::runtime::RETIRE_REMOVED } else { 1 },
                                 stable_sub_index: transitions.len() as u32,
                             })
                         }

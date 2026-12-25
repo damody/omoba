@@ -141,7 +141,7 @@ fn dispatch_scripts(
     bind_hero_unit_scripts(world, registry);
     // Chase summons (summon_chase, E406): the authority flies them; a reach runs its ability's hook.
     let reaches = super::super::summon_chase::advance(world, dt, rng_seed);
-    dispatch_chase_reaches(world, registry, rng_seed, reaches, 16384);
+    dispatch_chase_reaches(world, registry, rng_seed, reaches);
     // delayed_effect: buff_tick fills this queue once it exists.
     if world.try_fetch::<super::super::delayed_effect::DueDelayedEffects>().is_none() {
         world.insert(super::super::delayed_effect::DueDelayedEffects::default());
@@ -261,6 +261,7 @@ fn dispatch_scripts(
         let trace_tick = cache.tick.0 as u64;
         let mut trace_rows: Vec<super::super::cast_trace::CastTraceRow> = Vec::new();
         let mut script_errors: Vec<(Entity, String, String)> = Vec::new();
+        let mut streams = RandomStreams::default();
         let mut event_outcomes = Vec::new();
         let mut visual_events = Vec::new();
         let mut targeted_aggression = Vec::new();
@@ -276,7 +277,7 @@ fn dispatch_scripts(
         }
         // Only serial queue order may advance managed mana/CD state. Never use
         // parallel hook scheduling or the immutable ECS cache as a balance ledger.
-        for (event_ordinal, (mut ev,releasing)) in events.into_iter().enumerate() {
+        for (mut ev,releasing) in events {
             // Registry target type is the cast contract. Client input can attach a
             // point, including the origin, or a stale entity before this queue is
             // drained. Drop that payload only for TargetType::None, and do it
@@ -381,7 +382,7 @@ fn dispatch_scripts(
                     if item_windups.0.contains_key(owner) { continue; }
                     let Some(origin) = cache.pos.get(*owner).map(|p| p.0) else { continue };
                     let proceed = super::super::game_processor::item_script_id(item_id).is_none_or(|script|
-                        run_phase_start(&cache, registry, *owner, script, target, 1, PHASE_START_ORDINAL + event_ordinal as u64, &mut event_outcomes));
+                        run_phase_start(&cache, registry, *owner, script, target, 1, streams.next(&cache, *owner, "phase start", script), &mut event_outcomes));
                     if !proceed { super::super::order_filter::ItemUses::ended(world, *owner, item_id); continue; }
                     // it turns to its unit or point as an ability windup does
                     cast_turns.extend(cast_turn(&cache, *owner, item_id, target));
@@ -432,7 +433,7 @@ fn dispatch_scripts(
                                 &cache.buffs,cache.is_building.get(*caster).is_some()).checked_cast_time(base,*caster)
                                 else {reject_cast!(cast_outcomes,ev,releasing,code::CAST_REJECTED);};
                             if !run_phase_start(&cache,registry,*caster,skill_id,target,cast_level.unwrap(),
-                                PHASE_START_ORDINAL+event_ordinal as u64,&mut event_outcomes) {
+                                streams.next(&cache,*caster,"phase start",skill_id),&mut event_outcomes) {
                                 reject_cast!(cast_outcomes,ev,releasing,code::CAST_REJECTED);
                             }
                             cast_turns.extend(cast_turn(&cache,*caster,skill_id,target));
@@ -453,17 +454,15 @@ fn dispatch_scripts(
                 if let ScriptEvent::SkillCast {caster,skill_id,target}=&ev {
                     if let Some(level)=cast_level {
                         if !run_phase_start(&cache,registry,*caster,skill_id,target,level,
-                            PHASE_START_ORDINAL+event_ordinal as u64,&mut event_outcomes) {
+                            streams.next(&cache,*caster,"phase start",skill_id),&mut event_outcomes) {
                             reject_cast!(cast_outcomes,ev,releasing,code::CAST_REJECTED);
                         }
                     }
                 }
             }
-            let mut adapter = ParallelWorldAdapter::new_with_random_ordinal(
-                &cache,
-                invocation_entity,
-                event_ordinal as u64,
-            );
+            let (hook, what) = event_random_key(&ev);
+            let ordinal = streams.next(&cache, invocation_entity, hook, &what);
+            let mut adapter = ParallelWorldAdapter::new_with_random_ordinal(&cache, invocation_entity, ordinal);
             if matches!(&ev, ScriptEvent::SkillCast { .. } | ScriptEvent::ItemCast { .. }) { adapter.mark_input_driven(invocation_entity); }
             let visual_checkpoint = visual_events.len();
             adapter.begin_mana_transaction(&cast_heroes);
@@ -707,15 +706,15 @@ fn dispatch_scripts(
         let results: Vec<_> = if managed {
             // Cross-entity spends cannot return a truthful success from parallel
             // snapshots. Managed batches use the canonical sorted hook order.
-            tagged.iter().enumerate().map(|(ordinal,(ent,uid))|
-                dispatch_tick(&cache,registry,*ent,uid,dt,event_count as u64+ordinal as u64,
+            tagged.iter().map(|(ent,uid)|
+                dispatch_tick(&cache,registry,*ent,uid,dt,
                     rng_seed,Some(&mut cast_heroes),true)).collect()
         } else {
             // Dispatcher::dispatch has already returned. A bare par_iter would
             // use the process-global pool. Harnesses with no world pool keep
             // that previous context; production worlds install OwnedEcsPool.
-            let parallel = || tagged.par_iter().enumerate().map(|(ordinal,(ent,uid))|
-                dispatch_tick(&cache,registry,*ent,uid,dt,event_count as u64+ordinal as u64,
+            let parallel = || tagged.par_iter().map(|(ent,uid)|
+                dispatch_tick(&cache,registry,*ent,uid,dt,
                     rng_seed,None,false)).collect::<Vec<_>>();
             match owned_pool.as_ref() {
                 Some(pool) => pool.install(parallel),
@@ -728,7 +727,7 @@ fn dispatch_scripts(
         let results: Vec<_> = results.into_iter().enumerate().map(|(ordinal, result)| {
             if result.as_ref().is_some_and(|r| r.4) {
                 let (entity, uid) = &tagged[ordinal];
-                dispatch_tick(&cache,registry,*entity,uid,dt,event_count as u64+ordinal as u64,
+                dispatch_tick(&cache,registry,*entity,uid,dt,
                     rng_seed,None,true)
             } else {result}
         }).collect();
@@ -753,17 +752,17 @@ fn dispatch_scripts(
         }
     }
     // G-2: host-owned channel pulses after every hook of this tick, serial and bounded.
-    dispatch_channel_pulses(world, registry, rng_seed, event_count as u64 + tagged.len() as u64);
+    dispatch_channel_pulses(world, registry, rng_seed);
     // delayed_effect: due effects after the channel pulses, serial, same pulse rule.
-    dispatch_delayed_effects(world, registry, rng_seed, event_count as u64 + tagged.len() as u64 + 4096);
+    dispatch_delayed_effects(world, registry, rng_seed);
     // scheduled_effect: due schedules after the delayed effects, serial, same pulse rule.
-    dispatch_scheduled_effects(world, registry, rng_seed, event_count as u64 + tagged.len() as u64 + 8192);
+    dispatch_scheduled_effects(world, registry, rng_seed);
     // status_event: holder combat events, then statuses that ended, serial, same pulse rule.
     crate::runtime::vitals_guard::VitalsGuard::effects(world, world.try_fetch::<crate::runtime::Tick>().map_or(0, |tick| tick.0),
         status_executed.iter().map(|(entity, id, _)| (*entity, id.as_str())));
     dispatch_status_events(world, registry, rng_seed, &status_combat, &status_executed, settled);
     // item_equip: each item copy gained or lost reaches its item script, same pulse rule.
-    dispatch_item_equips(world, registry, rng_seed, event_count as u64 + tagged.len() as u64 + 20480);
+    dispatch_item_equips(world, registry, rng_seed);
     // A new hero life after its equips and learn hooks ran: its UnitScript on_respawn next
     // dispatch, with its statuses' RESPAWN (status_event::Respawns).
     let armed = super::super::status_event::arm_respawns(world);
@@ -772,7 +771,7 @@ fn dispatch_scripts(
         for e in armed { queue.push(ScriptEvent::Respawn { e }); }
     }
     // aura: every aura::PERIOD, each emitter hears its receivers, same pulse rule.
-    dispatch_auras(world, registry, rng_seed, event_count as u64 + tagged.len() as u64 + 16384);
+    dispatch_auras(world, registry, rng_seed);
     let on_tick_compute_ns = on_tick_compute_started.elapsed().as_nanos();
     drop(on_tick_span);
 
@@ -806,12 +805,12 @@ fn commit_script_mana(adapter:&mut ParallelWorldAdapter<'_>,cache:&ParallelAdapt
 }
 
 fn dispatch_tick(cache:&ParallelAdapterCache<'_>,registry:&ScriptRegistry,entity:Entity,uid:&str,
-    dt:Fixed64,ordinal:u64,tick:u64,mut ledger:Option<&mut HashMap<Entity,crate::comp::Hero>>,allocation_allowed:bool)
+    dt:Fixed64,tick:u64,mut ledger:Option<&mut HashMap<Entity,crate::comp::Hero>>,allocation_allowed:bool)
     -> Option<(String,u128,Vec<crate::comp::Outcome>,ScriptVisualEvent,bool)> {
     let script=registry.get(uid)?;
     let handle=ParallelWorldAdapter::entity_to_handle(entity);
     let start=Instant::now();
-    let mut adapter=ParallelWorldAdapter::new_with_random_ordinal(cache,entity,ordinal);
+    let mut adapter=ParallelWorldAdapter::new_with_random_ordinal(cache,entity,RandomStreams::of(cache,entity,"tick",uid,0));
     adapter.allocation_allowed=allocation_allowed;
     if let Some(ledger)=ledger.as_deref() {adapter.begin_mana_transaction(ledger);}
     let mut cooldown_adapter=ParallelTowerCooldownAccess::new(cache);
@@ -872,18 +871,19 @@ pub(crate) fn bind_hero_unit_scripts(world: &mut World, registry: &ScriptRegistr
 
 /// One `on_equip` / `on_unequip` per item copy a unit gained or lost (omoba-core `item_equip`),
 /// in the ledger's canonical order. Like a channel pulse, only effects are kept.
-fn dispatch_item_equips(world: &mut World, registry: &ScriptRegistry, rng_seed: u64, ordinal_base: u64) {
+fn dispatch_item_equips(world: &mut World, registry: &ScriptRegistry, rng_seed: u64) {
     let changes = super::super::item_equip::changes(world);
     if changes.is_empty() {
         return;
     }
     let cache = ParallelAdapterCache::new(&*world, rng_seed);
     let mut accepted = Vec::new();
-    for (ordinal, change) in changes.into_iter().enumerate() {
+    let mut streams = RandomStreams::default();
+    for change in changes {
         let Some((_, script)) = super::super::game_processor::item_script_id(&change.item_id)
             .and_then(|script| registry.get_ability(script)) else { continue };
         let handle = ParallelWorldAdapter::entity_to_handle(change.owner);
-        let mut adapter = ParallelWorldAdapter::new_with_random_ordinal(&cache, change.owner, ordinal_base + ordinal as u64);
+        let mut adapter = ParallelWorldAdapter::new_with_random_ordinal(&cache, change.owner, streams.next(&cache, change.owner, if change.equipped { "equip" } else { "unequip" }, &change.item_id));
         let mut world_dyn = world_dyn_of(&mut adapter);
         let result = catch_unwind(AssertUnwindSafe(|| if change.equipped { script.on_equip(handle, &mut world_dyn) }
             else { script.on_unequip(handle, &mut world_dyn) }));
@@ -908,19 +908,20 @@ fn dispatch_item_equips(world: &mut World, registry: &ScriptRegistry, rng_seed: 
 
 /// One `on_aura` per live emitter when the aura clock comes due (omoba-core `aura`), in canonical
 /// order. Like a channel pulse, a hook that tries to charge, cast or spawn has its pulse dropped.
-fn dispatch_auras(world: &mut World, registry: &ScriptRegistry, rng_seed: u64, ordinal_base: u64) {
+fn dispatch_auras(world: &mut World, registry: &ScriptRegistry, rng_seed: u64) {
     let due = super::super::aura::due(world);
     if due.is_empty() {
         return;
     }
     let cache = ParallelAdapterCache::new(&*world, rng_seed);
     let mut accepted = Vec::new();
-    for (ordinal, pulse) in due.into_iter().enumerate() {
+    let mut streams = RandomStreams::default();
+    for pulse in due {
         let Some((_, script)) = registry.get_ability(&pulse.spec.ability) else { continue };
         let handle = ParallelWorldAdapter::entity_to_handle(pulse.holder);
         let receivers: abi_stable::std_types::RVec<EntityHandle> =
             pulse.receivers.iter().map(|e| ParallelWorldAdapter::entity_to_handle(*e)).collect();
-        let mut adapter = ParallelWorldAdapter::new_with_random_ordinal(&cache, pulse.holder, ordinal_base + ordinal as u64);
+        let mut adapter = ParallelWorldAdapter::new_with_random_ordinal(&cache, pulse.holder, streams.next(&cache, pulse.holder, "aura", &pulse.spec.aura));
         let mut world_dyn = world_dyn_of(&mut adapter);
         let result = catch_unwind(AssertUnwindSafe(|| script.on_aura(handle, RStr::from_str(&pulse.spec.aura), pulse.spec.level,
             receivers, &mut world_dyn)));
@@ -943,13 +944,10 @@ fn dispatch_auras(world: &mut World, registry: &ScriptRegistry, rng_seed: u64, o
     }
 }
 
-/// Random ordinals of `on_phase_start` adapters: apart from the cast's own (`event_ordinal`).
-const PHASE_START_ORDINAL: u64 = 1 << 40;
-
 /// One `on_channel_pulse` per due pulse, in channel order. A pulse may only
 /// apply effects: a hook that tries to charge, start a channel or spawn has
 /// its whole pulse dropped, so a pulse never costs anything twice.
-fn dispatch_channel_pulses(world: &mut World, registry: &ScriptRegistry, rng_seed: u64, ordinal_base: u64) {
+fn dispatch_channel_pulses(world: &mut World, registry: &ScriptRegistry, rng_seed: u64) {
     // Channels started since the last dispatch hear on_channel_start before any pulse.
     let starts = super::super::ability_channel::take_starts(world);
     let due = super::super::ability_channel::advance(world);
@@ -960,11 +958,12 @@ fn dispatch_channel_pulses(world: &mut World, registry: &ScriptRegistry, rng_see
     }
     let cache = ParallelAdapterCache::new(&*world, rng_seed);
     let mut accepted = Vec::new();
+    let mut streams = RandomStreams::default();
     // v3 on_cast of a channel: before its pulses, same pulse rule.
-    for (ordinal, start) in starts.into_iter().enumerate() {
+    for start in starts {
         let Some((_, script)) = registry.get_ability(&start.skill_id) else { continue };
         let handle = ParallelWorldAdapter::entity_to_handle(start.caster);
-        let mut adapter = ParallelWorldAdapter::new_with_random_ordinal(&cache, start.caster, ordinal_base + 2048 + ordinal as u64);
+        let mut adapter = ParallelWorldAdapter::new_with_random_ordinal(&cache, start.caster, streams.next(&cache, start.caster, "channel start", &start.skill_id));
         let mut world_dyn = world_dyn_of(&mut adapter);
         let result = catch_unwind(AssertUnwindSafe(|| script.on_channel_start(handle, start.target.clone(), start.end, &mut world_dyn)));
         drop(world_dyn);
@@ -980,10 +979,10 @@ fn dispatch_channel_pulses(world: &mut World, registry: &ScriptRegistry, rng_see
             log::warn!("[scripting] channel start of '{}' tried to charge; dropped", start.skill_id);
         }
     }
-    for (ordinal, pulse) in due.into_iter().enumerate() {
+    for pulse in due {
         let Some((_, script)) = registry.get_ability(&pulse.skill_id) else { continue };
         let handle = ParallelWorldAdapter::entity_to_handle(pulse.caster);
-        let mut adapter = ParallelWorldAdapter::new_with_random_ordinal(&cache, pulse.caster, ordinal_base + ordinal as u64);
+        let mut adapter = ParallelWorldAdapter::new_with_random_ordinal(&cache, pulse.caster, streams.next(&cache, pulse.caster, "channel pulse", &pulse.skill_id));
         let mut world_dyn = world_dyn_of(&mut adapter);
         let result = catch_unwind(AssertUnwindSafe(|| {
             script.on_channel_pulse(handle, pulse.target.clone(), pulse.pulse, &mut world_dyn)
@@ -1002,10 +1001,10 @@ fn dispatch_channel_pulses(world: &mut World, registry: &ScriptRegistry, rng_see
         }
     }
     // v3 on_channel_end: after every pulse, same pulse rule.
-    for (ordinal, end) in ends.into_iter().enumerate() {
+    for end in ends {
         let Some((_, script)) = registry.get_ability(&end.skill_id) else { continue };
         let handle = ParallelWorldAdapter::entity_to_handle(end.caster);
-        let mut adapter = ParallelWorldAdapter::new_with_random_ordinal(&cache, end.caster, ordinal_base + 1024 + ordinal as u64);
+        let mut adapter = ParallelWorldAdapter::new_with_random_ordinal(&cache, end.caster, streams.next(&cache, end.caster, "channel end", &end.skill_id));
         let mut world_dyn = world_dyn_of(&mut adapter);
         let result = catch_unwind(AssertUnwindSafe(|| {
             script.on_channel_end(handle, end.target.clone(), end.end, end.interrupted, &mut world_dyn)
@@ -1067,20 +1066,21 @@ fn run_phase_start(cache: &ParallelAdapterCache<'_>, registry: &ScriptRegistry, 
 /// in the canonical expiry order. Like a channel pulse, a hook that tries to
 /// charge, cast or spawn has its whole effect dropped. A caster that is no
 /// longer alive resolves nothing.
-fn dispatch_delayed_effects(world: &mut World, registry: &ScriptRegistry, rng_seed: u64, ordinal_base: u64) {
+fn dispatch_delayed_effects(world: &mut World, registry: &ScriptRegistry, rng_seed: u64) {
     let due = std::mem::take(&mut world.write_resource::<super::super::delayed_effect::DueDelayedEffects>().0);
     if due.is_empty() {
         return;
     }
     let cache = ParallelAdapterCache::new(&*world, rng_seed);
     let mut accepted = Vec::new();
-    for (ordinal, (caster, spec)) in due.into_iter().enumerate() {
+    let mut streams = RandomStreams::default();
+    for (caster, spec) in due {
         if !cache.entities.is_alive(caster) || cache.cprop.get(caster).is_none_or(|p| p.hp <= Fixed64::ZERO) {
             continue;
         }
         let Some((_, script)) = registry.get_ability(&spec.ability) else { continue };
         let handle = ParallelWorldAdapter::entity_to_handle(caster);
-        let mut adapter = ParallelWorldAdapter::new_with_random_ordinal(&cache, caster, ordinal_base + ordinal as u64);
+        let mut adapter = ParallelWorldAdapter::new_with_random_ordinal(&cache, caster, streams.next(&cache, caster, "delayed", &spec.ability));
         let mut world_dyn = world_dyn_of(&mut adapter);
         let result = catch_unwind(AssertUnwindSafe(|| script.on_delayed_effect(handle, spec.pulse(), &mut world_dyn)));
         drop(world_dyn);
@@ -1114,7 +1114,7 @@ fn scheduled_random_ordinal(spec: &super::super::scheduled_effect::Spec) -> u64 
     (1 << 40) + (hash & 0xffff_ffff)
 }
 
-fn dispatch_scheduled_effects(world: &mut World, registry: &ScriptRegistry, rng_seed: u64, _ordinal_base: u64) {
+fn dispatch_scheduled_effects(world: &mut World, registry: &ScriptRegistry, rng_seed: u64) {
     if world.read_resource::<crate::comp::GamePause>().is_paused { return; }
     let dt = world.read_resource::<crate::comp::DeltaTime>().0;
     let due = super::super::scheduled_effect::due(&world.read_resource::<crate::runtime::BuffStore>(), dt);
@@ -1243,17 +1243,38 @@ fn effect_batch(cache: &ParallelAdapterCache<'_>, outcomes: Vec<crate::comp::Out
     None
 }
 
-/// The random stream of one status event: the holder as its team's replica numbers it, the status,
-/// the kind of event and `nth` of these this dispatch. Never its place among this tick's calls,
-/// which a team replica hears fewer of (a step it scheduled got another instance). In a band of
-/// its own.
-fn status_event_random_ordinal(world: &World, holder: Entity, spec: &super::super::status_event::Spec, kind: u8, nth: u64) -> u64 {
-    let team = world.read_storage::<crate::runtime::Faction>().get(holder).map_or(0, |faction| faction.team_id);
-    let unit = super::parallel_world_adapter::shared_unit_id(world, team, holder).unwrap_or(0);
-    let fnv = |hash: u64, bytes: &[u8]| bytes.iter().fold(hash, |hash, byte| (hash ^ u64::from(*byte)).wrapping_mul(0x0000_0100_0000_01b3));
-    let hash = [&unit.to_le_bytes()[..], spec.ability.as_bytes(), &[0], spec.status.as_bytes(), &[0, kind], &nth.to_le_bytes()]
-        .into_iter().fold(0xcbf2_9ce4_8422_2325, fnv);
-    (2 << 40) + (hash & 0xffff_ffff)
+/// The random streams of one dispatch's hooks: each from the unit as its team's replica numbers
+/// it, the hook, what runs (an ability, an item, a status) and how many of these came before in
+/// this dispatch. Never a hook's place among this tick's calls: a team replica runs fewer of them
+/// (not the other team's casts), so every random draw differed there (W13: 11 of 15 random picks,
+/// all 15 when both teams cast at once). In a band of their own.
+#[derive(Default)]
+struct RandomStreams(HashMap<(Entity, &'static str, String), u64>);
+
+impl RandomStreams {
+    fn next(&mut self, cache: &ParallelAdapterCache<'_>, unit: Entity, hook: &'static str, what: &str) -> u64 {
+        let nth = self.0.entry((unit, hook, what.to_owned())).or_default();
+        *nth += 1;
+        Self::of(cache, unit, hook, what, *nth - 1)
+    }
+
+    fn of(cache: &ParallelAdapterCache<'_>, unit: Entity, hook: &str, what: &str, nth: u64) -> u64 {
+        let fnv = |hash: u64, bytes: &[u8]| bytes.iter().fold(hash, |hash, byte| (hash ^ u64::from(*byte)).wrapping_mul(0x0000_0100_0000_01b3));
+        let hash = [&cache.own_shared_id(unit).to_le_bytes()[..], hook.as_bytes(), &[0], what.as_bytes(), &[0], &nth.to_le_bytes()]
+            .into_iter().fold(0xcbf2_9ce4_8422_2325, fnv);
+        (2 << 40) + (hash & 0xffff_ffff)
+    }
+}
+
+/// What a queued event runs, for its random stream.
+fn event_random_key(event: &ScriptEvent) -> (&'static str, String) {
+    match event {
+        ScriptEvent::SkillCast { skill_id, .. } => ("cast", skill_id.clone()),
+        ScriptEvent::ItemCast { item_id, .. } => ("item cast", item_id.clone()),
+        ScriptEvent::ItemUsed { item_id, .. } => ("item used", item_id.clone()),
+        // An event only one side has must not move another kind's count.
+        other => { let mut kind = format!("{other:?}"); kind.truncate(kind.find([' ', '{', '(']).unwrap_or(kind.len())); ("event", kind) }
+    }
 }
 
 /// `on_status_event` of the abilities whose marked statuses (omoba-core `status_event`) saw an
@@ -1285,10 +1306,14 @@ fn dispatch_status_events(world: &mut World, registry: &ScriptRegistry, rng_seed
     // Then: a landed hit's total before mitigation (v3 event.damage.raw, E478), else zero. The very
     // last: the call hears a landed hit, so its holder reads the life that hit left (FC-031). Only a
     // side that settled the hit has its notice, so this read cannot part it from a team replica (E194).
-    let mut calls: Vec<(Entity, String, se::Spec, u8, Option<Entity>, Fixed64, u8, Option<usize>, Fixed64, bool)> = Vec::new();
+    let mut calls: Vec<(Entity, String, se::Spec, u8, EntityHandle, Fixed64, u8, Option<usize>, Fixed64, bool)> = Vec::new();
     let executing = std::cell::Cell::new(None::<usize>);
     let raw_damage = std::cell::Cell::new(Fixed64::ZERO);
     let landed_hit = std::cell::Cell::new(false);
+    // The other unit of an event that has none here: how an attacker this side does not hold stands
+    // to the holder (heard_damage), else no unit at all.
+    let unseen = std::cell::Cell::new(EntityHandle::INVALID);
+    let handle_of = |other: Option<Entity>| other.map_or(unseen.get(), ParallelWorldAdapter::entity_to_handle);
     {
         let buffs = world.read_resource::<crate::runtime::BuffStore>();
         let mut on_holder = |holder: Entity, kind: u8, other: Option<Entity>, amount: Fixed64, dk: u8| {
@@ -1297,7 +1322,7 @@ fn dispatch_status_events(world: &mut World, registry: &ScriptRegistry, rng_seed
                 .filter_map(|(id, b)| se::Spec::from_payload(&b.payload).map(|s| (id.to_owned(), s)))
                 .filter(|(_, s)| s.listens(kind)).collect();
             rows.sort_by(|a, b| a.0.cmp(&b.0));
-            for (id, s) in rows { calls.push((holder, id, s, kind, other, amount, dk, executing.get(), raw_damage.get(), landed_hit.get())); }
+            for (id, s) in rows { calls.push((holder, id, s, kind, handle_of(other), amount, dk, executing.get(), raw_damage.get(), landed_hit.get())); }
         };
         for event in combat {
             match event {
@@ -1342,7 +1367,9 @@ fn dispatch_status_events(world: &mut World, registry: &ScriptRegistry, rng_seed
         for (holder, source, hit) in &told {
             raw_damage.set(Fixed64::from_raw(hit.raw));
             landed_hit.set(true);
+            unseen.set(EntityHandle::unseen(hit.relation));
             on_holder(*holder, se::TAKE_DAMAGE, *source, Fixed64::from_raw(hit.amount), hit.damage_kind);
+            unseen.set(EntityHandle::INVALID);
             raw_damage.set(Fixed64::ZERO);
             landed_hit.set(false);
         }
@@ -1369,14 +1396,14 @@ fn dispatch_status_events(world: &mut World, registry: &ScriptRegistry, rng_seed
     for note in absorbs {
         for (kind, happened) in [(se::ABSORB, true), (se::BROKEN, note.broken)] {
             if happened && note.spec.listens(kind) {
-                calls.push((note.holder, note.row.clone(), note.spec.clone(), kind, Some(note.source), note.amount, 0, None, Fixed64::ZERO, false));
+                calls.push((note.holder, note.row.clone(), note.spec.clone(), kind, handle_of(Some(note.source)), note.amount, 0, None, Fixed64::ZERO, false));
             }
         }
     }
     // an end carries the duration the status had left (`status.remaining` of an end trigger)
     for (holder, id, payload, kind, remaining) in ended {
         if let Some(s) = se::Spec::from_payload(&payload).filter(|s| s.listens(kind)) {
-            calls.push((holder, id, s, kind, None, remaining, 0, None, Fixed64::ZERO, false));
+            calls.push((holder, id, s, kind, EntityHandle::INVALID, remaining, 0, None, Fixed64::ZERO, false));
         }
     }
     if calls.is_empty() {
@@ -1389,15 +1416,13 @@ fn dispatch_status_events(world: &mut World, registry: &ScriptRegistry, rng_seed
     // transaction, so a status it removes does not take the one the use applies again (E649: a
     // second vanishing step while invisible left none).
     let mut ahead: Vec<(Option<(Entity, String)>, Vec<crate::comp::Outcome>)> = Vec::new();
-    let mut heard = std::collections::HashMap::<(Entity, String, u8), u64>::new();
+    let mut streams = RandomStreams::default();
     for (holder, row, spec, kind, other, amount, dk, executed_index, raw, hit) in calls {
         let Some((_, script)) = registry.get_ability(&spec.ability) else { continue };
         let handle = ParallelWorldAdapter::entity_to_handle(holder);
-        let other = other.map_or(EntityHandle::INVALID, ParallelWorldAdapter::entity_to_handle);
         let event = spec.event(&row, kind, other, amount, dk);
-        let nth = heard.entry((holder, format!("{}/{}", spec.ability, spec.status), kind)).or_default();
-        let mut adapter = ParallelWorldAdapter::new_with_random_ordinal(&cache, holder, status_event_random_ordinal(world, holder, &spec, kind, *nth));
-        *nth += 1;
+        let ordinal = streams.next(&cache, holder, "status event", &format!("{}/{}/{kind}", spec.ability, spec.status));
+        let mut adapter = ParallelWorldAdapter::new_with_random_ordinal(&cache, holder, ordinal);
         adapter.event_ability = executed_index.map(|index| executed_ability(&cache, registry, &executed[index].0, &executed[index].1, executed[index].2));
         adapter.event_raw_damage = raw;
         // Tick-start life is from before this hit when it settled this tick; a set_health from it
@@ -1415,10 +1440,8 @@ fn dispatch_status_events(world: &mut World, registry: &ScriptRegistry, rng_seed
             adapter.discard_cast();
             continue;
         }
-        let mut outcomes = adapter.finish();
-        // Life steal of a landed attack (the items' own, scaled by the target's bonus armor): a team
-        // replica does not know an enemy's armor, so it leaves the heal to the authority's vitals.
-        if cache.filtered && kind == se::ATTACK_HIT { outcomes.retain(|outcome| !matches!(outcome, crate::comp::Outcome::ScriptHeal { .. })); }
+        if kind == se::ATTACK_HIT { adapter.leave_attack_heals_to_authority(0); }
+        let outcomes = adapter.finish();
         if let Some(outcomes) = effect_batch(&cache, outcomes) {
             let own_use = executed_index.map(|index| &executed[index])
                 .filter(|(user, _, _)| kind == se::ABILITY_EXECUTED && *user == holder).map(|(user, used, _)| (*user, used.clone()));
@@ -1450,11 +1473,12 @@ fn dispatch_status_events(world: &mut World, registry: &ScriptRegistry, rng_seed
 /// CHASE_REACH (status_event): the reach ability's `on_status_event` with the summon as holder and
 /// its template id as the status; effects only, like any status hook.
 fn dispatch_chase_reaches(world: &mut World, registry: &ScriptRegistry, rng_seed: u64,
-    reaches: Vec<super::super::summon_chase::ChaseReach>, ordinal_base: u64) {
+    reaches: Vec<super::super::summon_chase::ChaseReach>) {
     if reaches.is_empty() { return; }
     let cache = ParallelAdapterCache::new(&*world, rng_seed);
     let mut accepted = Vec::new();
-    for (ordinal, reach) in reaches.into_iter().enumerate() {
+    let mut streams = RandomStreams::default();
+    for reach in reaches {
         let Some((_, script)) = registry.get_ability(reach.ability) else {
             log::warn!("[scripting] chase reach of '{}': no ability '{}'", reach.template, reach.ability);
             continue;
@@ -1464,7 +1488,7 @@ fn dispatch_chase_reaches(world: &mut World, registry: &ScriptRegistry, rng_seed
         let event = omb_script_abi::types::StatusEvent { kind: super::super::status_event::CHASE_REACH, level,
             source: ParallelWorldAdapter::entity_to_handle(reach.owner), other: ParallelWorldAdapter::entity_to_handle(reach.target),
             amount: Fixed64::ZERO, damage_kind: 0, instance: 0 };
-        let mut adapter = ParallelWorldAdapter::new_with_random_ordinal(&cache, reach.summon, ordinal_base + ordinal as u64);
+        let mut adapter = ParallelWorldAdapter::new_with_random_ordinal(&cache, reach.summon, streams.next(&cache, reach.summon, "chase reach", reach.ability));
         let mut world_dyn = world_dyn_of(&mut adapter);
         let handle = ParallelWorldAdapter::entity_to_handle(reach.summon);
         let result = catch_unwind(AssertUnwindSafe(|| script.on_status_event(handle, RStr::from_str(&reach.template), event, &mut world_dyn)));
@@ -1817,6 +1841,7 @@ fn windup_target_allowed(cache:&ParallelAdapterCache<'_>,def:&crate::ability_met
 fn dispatch_passive_attack_hit(adapter:&mut ParallelWorldAdapter<'_>,registry:&ScriptRegistry,attacker:Entity,victim:Entity) {
     let attacker_handle=ParallelWorldAdapter::entity_to_handle(attacker);
     let victim_handle=ParallelWorldAdapter::entity_to_handle(victim);
+    let before=adapter.outcome_count();
     // Learned abilities' passives, an active's `passive` block too (E658: B17E's venom never landed),
     // and worn items' passives (an item script is the item's, whatever its kind).
     for (id,rank,item) in adapter.source_passive_scripts(attacker) {
@@ -1827,6 +1852,7 @@ fn dispatch_passive_attack_hit(adapter:&mut ParallelWorldAdapter<'_>,registry:&S
             log::error!("[scripting] panic in passive on-hit {}",id);
         }
     }
+    adapter.leave_attack_heals_to_authority(before);
 }
 
 fn dispatch_attack_launch(adapter:&mut ParallelWorldAdapter<'_>,registry:&ScriptRegistry,attacker:Entity,target:Entity) {

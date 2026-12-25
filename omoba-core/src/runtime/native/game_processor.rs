@@ -3673,6 +3673,9 @@ pub fn process_outcomes(
                 for effect in outcomes.into_iter().filter(|o|!matches!(o,Outcome::SpawnSummoned {..})).rev() {pending.push_front(effect);}
             }
             Outcome::ProjectileContext {..} => unreachable!("nested projectile contexts are rejected"),
+            // The authority settles the death of a unit it discloses (tick::death_tick).
+            Outcome::Death { ent, .. } if world.try_fetch::<crate::runtime::filtered_specs::DisclosedAuthorityCombatTargets>()
+                .is_some_and(|owned| owned.0.contains(&ent)) => {}
             Outcome::Death { ent, pos } => {
                 if remove_uids.contains(&ent) || !world.entities().is_alive(ent) {
                     continue;
@@ -3958,6 +3961,18 @@ pub fn process_outcomes(
             }
             Outcome::ScriptManaSpent { entity, amount, ability_id } => {
                 world.write_resource::<ScriptEventQueue>().push(ScriptEvent::SpentMana { caster: entity, cost: amount, ability_id });
+            }
+            // A team replica's disclosed unit leaves when the authority says so (its Forget), never on
+            // the replica's own count: a summon's time, its owner's cap, a script's removal. In the
+            // step the authority removes it, that count says where in the step: a summon whose time
+            // is up runs no script any more (E194). A count that ran ahead is dropped.
+            Outcome::EntityRemoved { entity } if world.try_fetch::<crate::runtime::filtered_specs::DisclosedAuthorityCombatTargets>()
+                .is_some_and(|owned| owned.0.contains(&entity))
+                && !world.try_fetch::<crate::runtime::filtered_specs::DisclosedRetiring>().is_some_and(|gone| gone.0.contains(&entity)) => {
+                if let Some(summon) = world.write_storage::<SummonedUnit>().get_mut(entity) {
+                    summon.time_remaining = None;
+                    summon.expire_with_owner = false;
+                }
             }
             Outcome::EntityRemoved { entity } => {
                 // Its last position stays readable to later hooks (E526).
@@ -4452,7 +4467,7 @@ fn merge_damage_outcomes(raw: Vec<Outcome>) -> Vec<Outcome> {
 
 /// Keep where `entity` stood before it is deleted (E526): scripts' `get_pos` of the gone unit
 /// reads it, and a combat unit keeps its team for dead selectors (E532).
-fn retire_position(world: &mut World, entity: Entity) {
+pub(crate) fn retire_position(world: &mut World, entity: Entity) {
     use super::scripting::parallel_world_adapter::RetiredPositions;
     let Some(at) = world.read_storage::<Pos>().get(entity).map(|p| p.0) else { return };
     let tick = world.read_resource::<Tick>().0;

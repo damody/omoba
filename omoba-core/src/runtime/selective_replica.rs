@@ -98,6 +98,9 @@ pub struct StepInjections {
     pub combat_preferences: Option<game_proto::CombatPreferencesProjection>,
     /// M3' ② dev hot reload: script DLLs to swap before this step (frame field 16).
     pub script_module_swaps: Vec<game_proto::ScriptModuleSwap>,
+    /// Units that died in sight in this step ([`RETIRE_REMOVED`]): no longer disclosed, but the
+    /// authority removes them only after its scripts ran, so they stand until this step ends.
+    pub died: Vec<u64>,
 }
 
 pub trait DisclosedWorldStepper {
@@ -209,6 +212,9 @@ pub enum FrameApplyResult {
     Stalled(ReplicaStallState),
 }
 
+/// `ForgetEntity::retire_reason` of a unit that is gone from the world; 1 is one out of sight.
+pub const RETIRE_REMOVED: u32 = 2;
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum RenderMemoryDirective {
     Hide {
@@ -220,6 +226,8 @@ pub enum RenderMemoryDirective {
     Forget {
         replica_id: u64,
         disclosure_epoch: u64,
+        /// [`RETIRE_REMOVED`] for a unit that died in sight.
+        retire_reason: u32,
     },
 }
 
@@ -729,6 +737,12 @@ impl SelectiveReplicaRuntime {
             self.last_injections = self.inject_step(frame.step.as_ref())?;
             self.last_injections.combat_preferences = frame.combat_preferences.clone();
             self.last_injections.script_module_swaps = frame.script_module_swaps.clone();
+            self.last_injections.died = frame.pre_step.iter().flat_map(|step| &step.transitions)
+                .filter_map(|transition| match &transition.transition {
+                    Some(transition::Transition::Forget(forget)) if forget.retire_reason == RETIRE_REMOVED =>
+                        forget.replica_entity_id.as_ref().map(|id| id.value),
+                    _ => None,
+                }).collect();
             self.combat_preferences = frame.combat_preferences.clone();
             self.owner_undo_hash_material = crate::runtime::shop_undo_wire::owner_undo_hash_material(
                 frame.step.as_ref().map(|step| step.public_events.as_slice()).unwrap_or(&[]),
@@ -1146,6 +1160,7 @@ impl SelectiveReplicaRuntime {
                     self.memory_directives.push(RenderMemoryDirective::Forget {
                         replica_id,
                         disclosure_epoch,
+                        retire_reason: forget.retire_reason,
                     });
                     self.record_transition(3, replica_id, disclosure_epoch, frame_revision);
                 }
@@ -1296,6 +1311,7 @@ impl SelectiveReplicaRuntime {
             external_effects: step.external_effects.clone(),
             combat_preferences: None,
             script_module_swaps: Vec::new(),
+            died: Vec::new(),
         })
     }
 

@@ -93,6 +93,8 @@ impl<'a> System<'a> for Sys {
                 return None;
             }
             if is_hero && !held(e) { return None; }
+            // Any other unit the authority discloses: its regeneration comes as committed vitals.
+            if !is_hero && data.replica.as_ref().is_some_and(|owned| owned.0.contains(&e)) { return None; }
             let stats = UnitStats::from_refs(buffs, is_buildings.get(e).is_some());
             // Flat regen plus the per-second share of max HP (rules::regen).
             let regen = crate::runtime::native::rules::regen::hp_per_second(&stats, omoba_sim::Fixed64::ZERO, cp.mhp, e);

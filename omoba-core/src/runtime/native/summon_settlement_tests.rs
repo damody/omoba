@@ -229,6 +229,23 @@ fn a_non_hero_item_target_refuses_heroes_and_a_rangeless_one_reaches_anywhere() 
     assert!(judge(&world, seen, unit).is_ok(), "a replica follows the accepted use");
 }
 
+/// A team replica keeps a unit the authority discloses until the authority's Forget: deleting it
+/// on its own count left a disclosed unit without a body, and the next frame could not be applied.
+#[test]
+fn a_replica_never_removes_a_disclosed_unit_on_its_own() {
+    // Not disclosed; disclosed; disclosed and removed by the authority in this step.
+    for (owned, retiring) in [(false, false), (true, false), (true, true)] {
+        let mut world = crate::runtime::StateInitializer::setup_campaign_ecs_world(&crate::runtime::StateInitializer::create_thread_pool());
+        let unit = world.create_entity().with(Pos(Vec2::ZERO)).build();
+        world.insert(crate::runtime::filtered_specs::DisclosedAuthorityCombatTargets(owned.then_some(unit).into_iter().collect()));
+        world.insert(crate::runtime::filtered_specs::DisclosedRetiring(retiring.then_some(unit).into_iter().collect()));
+        world.write_resource::<Vec<Outcome>>().push(Outcome::EntityRemoved { entity: unit });
+        process_outcomes(&mut world, &mut crate::runtime::RuntimeEventVecSink::default()).unwrap();
+        world.maintain();
+        assert_eq!(world.entities().is_alive(unit), owned && !retiring);
+    }
+}
+
 #[test]
 fn summon_settlement_rechecks_life_faction_and_optional_player_ownership() {
     for case in 0..7 {

@@ -467,6 +467,8 @@ pub enum VisibilityTransition {
         canonical_id: u64,
         effective_tick: u64,
         disposition: RememberDisposition,
+        /// The unit is gone from the world (a creep died in sight), not only out of sight.
+        removed: bool,
     },
 }
 
@@ -606,6 +608,7 @@ impl TeamVisibilityState {
                     .last_remember
                     .remove(&canonical_id)
                     .unwrap_or(RememberDisposition::Forget),
+                removed: true,
             });
         }
         for entity in view.entities.iter() {
@@ -652,6 +655,7 @@ impl TeamVisibilityState {
                     canonical_id: entity.canonical_id,
                     effective_tick: view.tick,
                     disposition: entity.remember,
+                    removed: false,
                 });
             }
             self.index.candidates.remove(&entity.canonical_id);
@@ -1068,6 +1072,7 @@ mod tests {
                 canonical_id: 7,
                 effective_tick: 2,
                 disposition: RememberDisposition::Forget,
+                removed: false,
             }]
         );
 

@@ -37,6 +37,7 @@ pub struct SummonTickData<'a> {
     outcomes: Write<'a, Vec<Outcome>>,
     channels: Option<Read<'a, crate::runtime::native::ability_channel::AbilityChannels>>,
     casts: Option<Read<'a, super::super::cast_windup::AbilityWindups>>,
+    facts: Read<'a, crate::runtime::ObservableFactBuffer>,
 }
 
 #[derive(Default)]
@@ -129,6 +130,7 @@ impl<'a> System<'a> for Sys {
         }
         let mut arrived=Vec::new();
         let mut walked=std::collections::BTreeMap::new();
+        let mut stepped=std::collections::BTreeSet::new();
         for (entity,summon,property,pos,target,facing) in (&data.entities,&mut data.summoned,
             &data.property,&mut data.pos,&data.move_targets,&mut data.facings).join() {
             if summon.is_expired() || property.hp<=Fixed64::ZERO {continue;}
@@ -150,7 +152,7 @@ impl<'a> System<'a> for Sys {
                 crate::runtime::native::rules::world::movement_regions(&data.buffs,entity,&data.blocked));
             let moved=next-pos.0;
             // Compare coordinates directly: squared fixed-point length can erase tiny steps.
-            if next!=pos.0 {data.host_movement.moved.insert(entity);walked.insert(entity,pos.0);}
+            if next!=pos.0 {data.host_movement.moved.insert(entity);walked.insert(entity,pos.0);stepped.insert(entity);}
             if moved.length_squared()>Fixed64::ZERO {facing.0=omoba_sim::trig::atan2(moved.y,moved.x);}
             pos.0=next;
             if (target.0-pos.0).length()<=Fixed64::from_raw(1) {arrived.push(entity);}
@@ -175,7 +177,20 @@ impl<'a> System<'a> for Sys {
                 Some(from)=>slip_past(Body {at:*from,..body},body.at,others,regions),
                 None=>drift_apart(body,others,speed.max(Fixed64::ZERO)*dt/Fixed64::from_i32(2),regions),
             };
-            if to!=body.at {if let Some(pos)=data.pos.get_mut(entity) {pos.0=to;}}
+            if to!=body.at {if let Some(pos)=data.pos.get_mut(entity) {pos.0=to;stepped.insert(entity);}}
+        }
+        // Where this step left it, as a hero's walk is told: the scripts of this tick read it there on
+        // every replica (its pose at the end of the tick follows in the post-step facts).
+        for entity in stepped {
+            let Some(at)=data.pos.get(entity).map(|pos|pos.0) else {continue;};
+            let source=crate::runtime::canonical_entity_id(entity);
+            let _=data.facts.emit(crate::runtime::OrderedFact {
+                key:crate::runtime::FactOrderingKey {tick:data.tick.0,phase:crate::runtime::FactPhase::Step,
+                    canonical_source_order:source,local_ordinal:0,fact_kind:crate::runtime::FactKind::Movement},
+                audience:crate::runtime::FactAudience::VisibilityPolicy(omb_script_abi::types::projection_policy_ids::MOVEMENT.to_owned()),
+                fact:crate::runtime::ObservableFact::Movement {source,x_mm:at.x.raw(),y_mm:at.y.raw(),
+                    facing_ticks:data.facings.get(entity).map(|facing|facing.0.ticks())},
+            });
         }
     }
 }

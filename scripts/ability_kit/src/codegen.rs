@@ -448,7 +448,7 @@ impl<'a, 'w> Cx<'a, 'w> {
         Ok(())
     }
     #[inline]
-    pub fn is_building(&self, u: EntityHandle) -> bool { self.world.is_building(u) }
+    pub fn is_building(&self, u: EntityHandle) -> bool { u.unseen_is(EntityHandle::UNSEEN_BUILDING) || self.world.is_building(u) }
     /// `hp_pct`: hp / max_hp (0 without a maximum).
     pub fn hp_pct(&self, u: EntityHandle) -> Fixed64 {
         let max = self.max_hp(u);
@@ -476,9 +476,12 @@ impl<'a, 'w> Cx<'a, 'w> {
             UnitTypes::HeroesAndBuildings => building || self.is_hero(u),
         }
     }
-    /// `exists`: a reference to a unit still in the world (dead units included).
+    /// `exists`: a reference to a unit still in the world (dead units included). A team replica
+    /// knows of an attacker it does not see only how it stands to the holder (heard_damage).
     #[inline]
-    pub fn exists(&self, u: EntityHandle) -> bool { u.is_valid() && self.world.get_pos(u).into_option().is_some() }
+    pub fn exists(&self, u: EntityHandle) -> bool {
+        u.unseen_is(EntityHandle::UNSEEN_EXISTS) || u.is_valid() && self.world.get_pos(u).into_option().is_some()
+    }
     #[inline]
     pub fn is_magic_immune(&self, u: EntityHandle) -> bool { self.world.has_buff(u, RStr::from_str(magic_immunity::BUFF)) }
 
@@ -509,14 +512,23 @@ impl<'a, 'w> Cx<'a, 'w> {
 
     /// Opaque combat teams: both known and different.
     pub fn is_enemy(&self, a: EntityHandle, b: EntityHandle) -> bool {
+        if let Some(known) = self.unseen_relation(a, b, EntityHandle::UNSEEN_ENEMY) { return known; }
         match (self.world.faction_of(a).into_option(), self.world.faction_of(b).into_option()) {
             (Some(x), Some(y)) => x != y,
             _ => false,
         }
     }
 
+    /// `bit` of the one of `a` and `b` this side does not see, as it stands to the hook's own unit;
+    /// `None` when the other is not that unit or both are known.
+    fn unseen_relation(&self, a: EntityHandle, b: EntityHandle, bit: u8) -> Option<bool> {
+        let unseen = if b == self.self_unit { a } else if a == self.self_unit { b } else { return None };
+        unseen.unseen_is(u8::MAX).then(|| unseen.unseen_is(bit))
+    }
+
     /// v3 `is_ally(a, b)`: both on the same known team (a unit is its own ally).
     pub fn is_ally(&self, a: EntityHandle, b: EntityHandle) -> bool {
+        if let Some(known) = self.unseen_relation(a, b, EntityHandle::UNSEEN_ALLY) { return known; }
         match (self.world.faction_of(a).into_option(), self.world.faction_of(b).into_option()) {
             (Some(x), Some(y)) => x == y,
             _ => false,
@@ -586,13 +598,13 @@ impl<'a, 'w> Cx<'a, 'w> {
     // ---- selection -----------------------------------------------------------------------------
 
     /// The order selectors walk units in, and what decides between equally near ones: where a unit
-    /// stands, then its health. Units alike in both keep the order the host listed them in, which
-    /// is the same on the authority and the caster's replica (its `unit_order`), so every sort by
-    /// this key must be stable and start from a host query. Never sort by entity id: the authority
-    /// and a replica number their units differently.
-    pub fn unit_order(&self, u: EntityHandle) -> (i64, i64, i64) {
+    /// stands. Units on one point keep the order the host listed them in, which is the same on the
+    /// authority and the caster's replica (its `unit_order`), so every sort by this key must be
+    /// stable and start from a host query. Never sort by entity id (the authority and a replica
+    /// number their units differently) or by health (a replica hears of this tick's changes late).
+    pub fn unit_order(&self, u: EntityHandle) -> (i64, i64) {
         let at = self.pos(u).unwrap_or(Vec2::ZERO);
-        (at.x.raw(), at.y.raw(), self.hp(u).raw())
+        (at.x.raw(), at.y.raw())
     }
 
     /// Sorts by [`Cx::unit_order`], each unit once.

@@ -133,6 +133,21 @@ impl EntityHandle {
     pub fn is_valid(&self) -> bool {
         self.id != u32::MAX
     }
+
+    /// The bits of [`EntityHandle::unseen`].
+    pub const UNSEEN_EXISTS: u8 = 1 << 0;
+    pub const UNSEEN_ENEMY: u8 = 1 << 1;
+    pub const UNSEEN_ALLY: u8 = 1 << 2;
+    pub const UNSEEN_BUILDING: u8 = 1 << 3;
+    /// A unit a team replica may not know: no valid handle (an effect on it does nothing), only
+    /// how it stands to the unit whose hook runs. `unseen(0)` is [`EntityHandle::INVALID`].
+    pub const fn unseen(relation: u8) -> Self {
+        Self { id: u32::MAX, gen: relation as u32 }
+    }
+    /// Whether this is an unseen unit with the `UNSEEN_*` bit `bit`.
+    pub const fn unseen_is(&self, bit: u8) -> bool {
+        self.id == u32::MAX && self.gen & bit as u32 != 0
+    }
 }
 
 #[repr(u8)]

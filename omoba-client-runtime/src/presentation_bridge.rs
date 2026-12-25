@@ -1519,11 +1519,12 @@ fn render_lifecycle_event(directive: RenderMemoryDirective) -> RenderLifecycleEv
         RenderMemoryDirective::Forget {
             replica_id,
             disclosure_epoch,
+            retire_reason,
         } => RenderLifecycleEvent {
             replica_id,
             disclosure_epoch,
             action: Some(render_lifecycle_event::Action::Forget(
-                RenderLifecycleForget {},
+                RenderLifecycleForget { retire_reason },
             )),
         },
     }
@@ -2225,6 +2226,7 @@ mod tests {
             vec![RenderMemoryDirective::Forget {
                 replica_id: 148,
                 disclosure_epoch: 23,
+                retire_reason: 2,
             }],
         )
         .unwrap();
@@ -2252,6 +2254,7 @@ mod tests {
             memory_directives: vec![RenderMemoryDirective::Forget {
                 replica_id: 9,
                 disclosure_epoch: 4,
+                retire_reason: 2,
             }],
             remembered_presentations: Default::default(), hero_attributes: Default::default(), disclosed_summoners: Default::default(), authoritative_mode: None, combat_preferences: None,
         };

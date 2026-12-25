@@ -1828,6 +1828,7 @@ async fn apply_ready_frame(
                     omoba_core::runtime::RenderMemoryDirective::Forget {
                         replica_id,
                         disclosure_epoch,
+                        ..
                     } => format!("Forget:{replica_id}@{disclosure_epoch}"),
                 })
                 .collect::<Vec<_>>();

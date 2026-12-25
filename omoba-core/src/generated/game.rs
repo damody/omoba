@@ -1878,7 +1878,11 @@ pub struct RenderLifecycleHide {
     pub sanitized_presentation: ::prost::alloc::vec::Vec<u8>,
 }
 #[derive(Clone, Copy, PartialEq, ::prost::Message)]
-pub struct RenderLifecycleForget {}
+pub struct RenderLifecycleForget {
+    /// ForgetEntity.retire_reason: 2 = the unit died in sight, 1 = it left sight.
+    #[prost(uint32, tag = "1")]
+    pub retire_reason: u32,
+}
 #[derive(Clone, Copy, PartialEq, ::prost::Message)]
 pub struct RenderLifecycleResetView {}
 #[derive(Clone, PartialEq, ::prost::Message)]
