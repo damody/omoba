@@ -291,7 +291,7 @@ async fn play(host: Host, launch: Launch, settings: Settings, standby: Arc<Mutex
     }
 }
 
-/// 收到配對到選角房間開好，平常 1～2 秒。超過這麼久就記一筆，配對伺服器預設等 45 秒就會取消。
+/// 收到配對到選角房間開好，平常 1～2 秒。超過這麼久就記一筆，配對伺服器第一次預設只等 20 秒就會取消。
 const SLOW_ROOM: Duration = Duration::from_secs(10);
 
 /// 房間開得慢時的警告；沒開成就說等了多久。
