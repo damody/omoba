@@ -146,6 +146,8 @@ return {
   fx_shield = { system = "NS_gen_guard", tint = { 0.55, 0.8, 1.0 } },
   fx_root = { system = "NS_gen_root", tint = { 0.4, 0.9, 0.35 } },
   fx_silence = { system = "NS_gen_silence", tint = { 0.65, 0.3, 1.0 } },
+  fx_magic_immune = { system = "NS_gen_magic_immune", tint = { 0.3, 0.88, 0.95 } },
+  fx_invulnerable = { system = "NS_gen_invulnerable", tint = { 1.0, 0.72, 0.14 } },
   fx_slow = { system = "NS_gen_slow", tint = { 0.35, 0.55, 1.0 } },
   move_slow = { system = "NS_gen_slow", tint = { 0.35, 0.55, 1.0 } },
   -- Batch 6: every projectile flight (OmNativeCombat::FlightCue; the Tint is replaced by the projectile style colour).

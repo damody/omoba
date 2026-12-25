@@ -1,6 +1,7 @@
 -- Items, second batch: the area books and thrown tools players cast in fights (vfx inventory priority 42:
 -- docs/character_pipeline/items/batch_I*.lua) and the dragonfly spear's mana burn. Shapes from kit.lua (hero
 -- centimetres). Each item keeps one hue of its own. A `to` cue is drawn at its source.
+local F = require("fx_gen.forms")
 local K = require("fx_gen.kit")
 
 return function(E)
@@ -461,4 +462,48 @@ return function(E)
   -- `a12t2` (ronin jitte: a steel jitte thrown back at the hero who struck him). A spinning steel crescent.
   E.item_jitte_throw = function(L) return K.flight(L, { name = "NS_gen_item_jitte_throw", comment = "Ronin jitte throw: spinning steel crescent, short trail; loops, lean.",
     tint = t(JITTE), col = JITTE, head = { mat = "gen_crescent", size = 100, spin = true, k = 1.6 }, trail = { n = 8, size = { 6, 16 }, mat = "gen_star" } }) end
+  -- Two shared states (the runtime's own events `fx_magic_immune` and `fx_invulnerable`, any hero, any source). Like the
+  -- item shields above, a thin contour keeps the body clear; the two are of different sizes, so both read when they
+  -- overlap: cyan with runes 166 cm, gold with a crown 176 cm.
+  local TURN = K.PULSE:gsub("3.1416", "3.14159")
+  local ONCE = "(1.0 - step(0.25, Emitter.Age)) * pow(1.0 - Particles.NormalizedAge, 2.0)" -- the first loop only
+  local function shade(col, a) return ("float4(%.4g, %.4g, %.4g, %s)"):format(col[1], col[2], col[3], a) end
+  local function contour(L, size, z, said, line, glint)
+    return L.glow({ name = "NE_Contour", comment = said[1], material = "gen_ring", life = 1.0, rate = 2, loop = "Infinite", z = z, camera = 20,
+      from = size - 3, to = size + 3, color = line }),
+      L.glow({ name = "NE_Arcs", comment = said[2], material = "gen_shape_arc", life = 0.8, rate = 3, loop = "Infinite", z = z, camera = 25, spin = true,
+        from = size - 3, to = size + 3, color = glint })
+  end
+  local function onset(L, name, said, z, camera, life, from, to, spin, color)
+    return F.shape({ name = name, comment = said, material = "gen_flare_rays", z = z, camera = camera, life = life, count = 1, loop = "Infinite", dur = 1.0,
+      from = from, to = to, ease = "out", rot = "random", spin = spin, color = color })
+  end
+
+  E.magic_immune = function(L)
+    local CYAN = { 0.5, 1.4, 1.65 }
+    local line, arcs = contour(L, 166, 98, { "Thin contour 166 cm; the middle is empty.", "Short arcs glinting along the contour." },
+      shade({ 0.425, 1.19, 1.4025 }, "0.45 * " .. TURN), shade(CYAN, "0.8 * " .. TURN))
+    local angle = "float(Particles.UniqueID) * 2.0944 + Emitter.Age * 2.0944" -- 3 of them, a third of a turn a second
+    return L.system({ name = "NS_gen_magic_immune", comment = "Shared magic immunity (2026-12-25): thin cyan contour 166 cm with glinting arcs, 3 runes orbiting outside the shoulders, onset rays; the body stays clear; loops. No ground ring.",
+      props = { "Color Tint = (0.3, 0.88, 0.95, 1.0)" }, loop = "Infinite", dur = 1.0, bounds = "box(-190.0, -190.0, -20.0, 190.0, 190.0, 270.0)",
+      emitters = { onset(L, "NE_OnsetFlare", "Activation rays 175 cm (first loop only).", 98, 46, 0.18, 125, 178, 30, shade(CYAN, ONCE)), line, arcs,
+        L.emitter({ name = "NE_WardRunes", comment = "3 runes orbiting outside the shoulders.", material = "gen_proc_rune", life = 1.0, count = 3, dur = 1.0, loop = "Infinite", camera = 10,
+          update = { ("Position Particles.Position = hlsl { float3(cos(%s) * 74.0, sin(%s) * 74.0, 98.0) * %s };"):format(angle, angle, L.S),
+            ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 30.0 * %s };"):format(L.S), L.color(shade(CYAN, "0.9")) } }) } })
+  end
+
+  E.invulnerable = function(L)
+    local GOLD = { 1.72, 1.22, 0.2 }
+    local line, arcs = contour(L, 176, 100, { "Gold contour 176 cm.", "Gold arcs glinting along the contour." }, shade(GOLD, "0.6 * " .. TURN), shade(GOLD, "0.9 * " .. TURN))
+    return L.system({ name = "NS_gen_invulnerable", comment = "Shared invulnerable (2026-12-25): thin gold contour 176 cm (outside the magic immunity one) with glinting arcs, dark contrast base on the ground, crown wheel over the head, light streaks rising outside the body, onset rays; the body stays clear; loops. No ground ring.",
+      props = { "Color Tint = (1.0, 0.72, 0.14, 1.0)" }, loop = "Infinite", dur = 1.0, bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 300.0)",
+      emitters = {
+        F.dark({ name = "NE_AegisShade", comment = "Warm dark cushion 148 cm, so the gold stays rich on bright grass.", material = "gen_dark_flat", rgb = { 0.46, 0.36, 0.24 }, alpha = 0.45, life = 1.05, count = 1,
+          loop = "Infinite", dur = 1.0, from = 144, to = 150, curve = "1.0" }),
+        onset(L, "NE_OnsetAegis", "Golden burst rays 210 cm (first loop only).", 102, 48, 0.2, 145, 212, 28, shade(GOLD, ONCE)), line, arcs,
+        F.shape({ name = "NE_CrownWheel", comment = "8-segment golden wheel 74 cm turning above the head (camera-facing).", material = "gen_shape_wheel", z = 212, camera = 40, life = 1.05, count = 1, loop = "Infinite", dur = 1.0,
+          from = 72, to = 74, rot = 0, spin = 45, color = shade(GOLD, "0.92 * (0.88 + 0.12 * sin(Emitter.Age * 4.0))") }),
+        F.fling({ name = "NE_SacredFeathers", comment = "8 golden light streaks a second rising outside the body.", material = "gen_shape_streak", rate = 8, loop = "Infinite", z = 20, shape = "ring", radius = 76,
+          speed = { 4, 12 }, up = 220, drag = 1.5, size = { 9, 46 }, life = { 0.45, 0.7 }, camera = 5, color = shade(GOLD, L.FADE) }) } })
+  end
 end
