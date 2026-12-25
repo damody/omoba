@@ -56,15 +56,15 @@ impl RetiredPositions {
     }
     pub fn get(&self, entity: Entity) -> Option<Vec2> { self.rows.get(&entity).map(|(at, _)| *at) }
     /// Combat units removed at `since` or later within `radius` of `center`, with their team,
-    /// nearest first (then entity id).
+    /// nearest first (then by position, which a replica shares, then entity id).
     pub fn units_in_range(&self, center: Vec2, radius: Fixed64, since: u64) -> Vec<(Entity, i32)> {
         let r2 = radius * radius;
         let mut found: Vec<_> = self.teams.iter().filter_map(|(entity, team)| {
             let (at, when) = self.rows.get(entity)?;
-            (*when >= since && at.distance_squared(center) <= r2).then(|| (at.distance_squared(center).raw(), entity.id(), *entity, *team))
+            (*when >= since && at.distance_squared(center) <= r2).then(|| ((at.distance_squared(center).raw(), at.x.raw(), at.y.raw(), entity.id()), *entity, *team))
         }).collect();
-        found.sort_by_key(|(distance, id, _, _)| (*distance, *id));
-        found.into_iter().map(|(_, _, entity, team)| (entity, team)).collect()
+        found.sort_by_key(|(order, _, _)| *order);
+        found.into_iter().map(|(_, entity, team)| (entity, team)).collect()
     }
 }
 
@@ -101,6 +101,10 @@ pub struct ParallelAdapterCache<'a> {
     summon_host_movement: Option<Read<'a, super::super::tick::summon_tick::HostMovement>>,
     script_errors: Option<Read<'a, ScriptErrorLog>>,
     retired_positions: Option<Read<'a, RetiredPositions>>,
+    /// What a team's replica calls a unit: known to the authority for every team, to a replica for
+    /// its own ([`ParallelWorldAdapter::unit_order`]).
+    projection: Option<Read<'a, crate::runtime::TeamProjectionRuntime>>,
+    replica_identities: Option<ReadStorage<'a, crate::runtime::filtered_specs::ReplicaIdentity>>,
     pub facing: ReadStorage<'a, Facing>,
     pub cprop: ReadStorage<'a, CProperty>,
     pub unit: ReadStorage<'a, Unit>,
@@ -180,6 +184,9 @@ impl<'a> ParallelAdapterCache<'a> {
             summon_host_movement: world.try_fetch::<super::super::tick::summon_tick::HostMovement>().map(Into::into),
             script_errors: world.try_fetch::<ScriptErrorLog>().map(Into::into),
             retired_positions: world.try_fetch::<RetiredPositions>().map(Into::into),
+            projection: world.try_fetch::<crate::runtime::TeamProjectionRuntime>().map(Into::into),
+            replica_identities: world.has_value::<specs::storage::MaskedStorage<crate::runtime::filtered_specs::ReplicaIdentity>>()
+                .then(||world.read_storage::<crate::runtime::filtered_specs::ReplicaIdentity>()),
             facing: world.read_storage::<Facing>(),
             cprop: world.read_storage::<CProperty>(),
             unit: world.read_storage::<Unit>(),
@@ -670,6 +677,22 @@ fn compare_script_tower_targets(
 }
 
 impl<'a> ParallelWorldAdapter<'a> {
+    /// The order of units for `of`'s script, the same on the authority and on the replica of `of`'s
+    /// team, the only one that runs it: position, health, then the id that replica knows the unit
+    /// by. The entity id comes last, for units the replica does not have: the two worlds number
+    /// theirs differently, so an entity id picked different units among equally near lane creeps
+    /// (靈都宮燈, W13's seeds 1107 and 1202).
+    fn unit_order(&self, of: Entity, entity: Entity) -> (i64, i64, i64, u64, u32, i32) {
+        let at = self.cache.pos.get(entity).map_or((0, 0), |pos| (pos.0.x.raw(), pos.0.y.raw()));
+        let shared = match (&self.cache.replica_identities, &self.cache.projection) {
+            (Some(ids), _) if self.cache.filtered => ids.get(entity).map(|id| id.replica_id),
+            (_, Some(projection)) => self.source_faction(of).and_then(|faction| u32::try_from(faction.team_id).ok())
+                .and_then(|team| projection.replica_id(team, crate::runtime::canonical_entity_id(entity))),
+            _ => None,
+        };
+        (at.0, at.1, self.cache.cprop.get(entity).map_or(0, |body| body.hp.raw()), shared.unwrap_or(u64::MAX), entity.id(), entity.gen().id())
+    }
+
     pub fn new(cache: &'a ParallelAdapterCache<'a>, invocation_entity: Entity) -> Self {
         Self::new_with_random_ordinal(cache, invocation_entity, 0)
     }
@@ -1348,8 +1371,8 @@ impl<'a> GameWorld for ParallelWorldAdapter<'a> {
         if self.is_summon(of_ent) {
             let mut found:Vec<_>=(&self.cache.entities,&self.cache.pos).join()
                 .filter(|(e,_)|self.summon_target_allowed(of_ent,*e,center,radius,false))
-                .map(|(e,p)|(p.0.distance_squared(center).raw(),e)).collect();
-            found.sort_by_key(|(d,e)|(*d,e.id(),e.gen().id()));
+                .map(|(e,p)|((p.0.distance_squared(center).raw(),self.unit_order(of_ent,e)),e)).collect();
+            found.sort_by_key(|(order,_)|*order);
             return found.into_iter().map(|(_,e)|Self::entity_to_handle(e)).collect::<Vec<_>>().into();
         }
         let my_team = match self.source_faction(of_ent) {
@@ -1358,17 +1381,18 @@ impl<'a> GameWorld for ParallelWorldAdapter<'a> {
         };
         let r2 = radius * radius;
         let source_tower = self.source_tower(of_ent);
-        let mut out = RVec::new();
+        let mut out = Vec::new();
         for (ent, pos, fac) in (&self.cache.entities, &self.cache.pos, &self.cache.faction).join() {
             let camo_visible = match (source_tower, self.cache.creep.get(ent)) {
                 (Some(tower), Some(creep)) => tower_can_target_creep(tower, creep),
                 _ => true,
             };
             if fac.team_id != my_team && pos.0.distance_squared(center) <= r2 && camo_visible {
-                out.push(Self::entity_to_handle(ent));
+                out.push(ent);
             }
         }
-        out
+        out.sort_by_cached_key(|ent| self.unit_order(of_ent, *ent));
+        out.into_iter().map(Self::entity_to_handle).collect::<Vec<_>>().into()
     }
 
     fn set_pos(&mut self, e: EntityHandle, p: Vec2) {
@@ -1805,7 +1829,7 @@ impl<'a> GameWorld for ParallelWorldAdapter<'a> {
             let focus=self.summon_focus_target(of_ent);
             return (&self.cache.entities,&self.cache.pos,&self.cache.faction,&self.cache.cprop).join()
                 .filter(|(e,_,_,_)|self.summon_target_allowed(of_ent,*e,center,radius,false))
-                .min_by_key(|(e,p,_,_)|(Some(*e)!=focus,p.0.distance_squared(center).raw(),e.id(),e.gen().id()))
+                .min_by_key(|(e,p,_,_)|(Some(*e)!=focus,p.0.distance_squared(center).raw(),self.unit_order(of_ent,*e)))
                 .map(|(e,_,_,_)|RSome(Self::entity_to_handle(e))).unwrap_or(RNone);
         }
         let priority = self.source_tower(of_ent)
@@ -2109,15 +2133,16 @@ impl<'a> GameWorld for ParallelWorldAdapter<'a> {
             (op::UNITS_IN_RANGE, [A::Point(center), A::Num(radius), A::Unit(of), A::Str(team)]) => {
                 let Some(team) = (match team.as_str() { "ally" => Some(Some(true)), "enemy" => Some(Some(false)), "both" => Some(None), _ => None })
                     else { return RErr(abi_stable::std_types::RString::from(format!("GameWorld::ext: unknown team {team}"))) };
+                let Some(viewer) = Self::handle_to_entity(*of) else { return ROk(V::Units(abi_stable::std_types::RVec::new())) };
                 let Some(mine) = Self::handle_to_entity(*of).and_then(|of| self.source_faction(of)).map(|f| f.team_id)
                     else { return ROk(V::Units(abi_stable::std_types::RVec::new())) };
                 if *radius < Fixed64::ZERO { return ROk(V::Units(abi_stable::std_types::RVec::new())); }
                 let r2 = *radius * *radius;
                 let mut found: Vec<_> = (&self.cache.entities, &self.cache.pos, &self.cache.faction).join()
                     .filter(|(_, pos, faction)| pos.0.distance_squared(*center) <= r2 && team.is_none_or(|ally| (faction.team_id == mine) == ally))
-                    .map(|(entity, pos, _)| (pos.0.distance_squared(*center).raw(), entity.id(), entity)).collect();
-                found.sort_by_key(|(distance, id, _)| (*distance, *id));
-                ROk(V::Units(found.into_iter().map(|(_, _, entity)| Self::entity_to_handle(entity)).collect()))
+                    .map(|(entity, pos, _)| ((pos.0.distance_squared(*center).raw(), self.unit_order(viewer, entity)), entity)).collect();
+                found.sort_by_key(|(order, _)| *order);
+                ROk(V::Units(found.into_iter().map(|(_, entity)| Self::entity_to_handle(entity)).collect()))
             }
             // E532: combat units removed within the last `within` seconds, for `include_dead`.
             (op::RETIRED_IN_RANGE, [A::Point(center), A::Num(radius), A::Unit(of), A::Str(team), A::Num(within)]) => {

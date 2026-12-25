@@ -3547,6 +3547,10 @@ pub fn process_outcomes(
             Outcome::Damage{target,phys,..} if critical=>raw_damage::CriticalCommit::capture(world,*target,*phys,&remove_uids),
             Outcome::ProjectileDamage{origin,source,target,phys,..} if origin.source==*source && !origin.attack_missed && origin.attack_critical && (origin.normal_attack||origin.script_attack)=>raw_damage::CriticalCommit::capture(world,*target,*phys,&remove_uids),_=>None,
         };
+        if let Outcome::Damage { target, .. } | Outcome::ProjectileDamage { target, .. } | Outcome::Heal { target, .. }
+            | Outcome::ScriptDirectDamage { target, .. } | Outcome::ScriptHeal { target, .. } | Outcome::AddBuff { target, .. } = &outcome {
+            crate::runtime::vitals_guard::VitalsGuard::touch(world, *target, outcome_kind(&outcome));
+        }
         if world.try_fetch::<crate::runtime::MobaMatch>().is_some() {
             match &outcome {
                 Outcome::Damage { target, .. } | Outcome::ProjectileDamage { target, .. } | Outcome::Heal { target, .. }
@@ -5178,6 +5182,7 @@ fn apply_checked_direct_damage(world: &mut World, source: Option<Entity>, target
 }
 
 pub(crate) fn handle_script_heal(world: &mut World, target: Entity, amount: Fixed64) {
+    crate::runtime::vitals_guard::VitalsGuard::touch(world, target, "script_heal");
     let amount=received_healing(world,target,amount);
     let gained = world.write_storage::<CProperty>().get_mut(target).map(|prop| {
         let before = prop.hp;
@@ -7975,6 +7980,7 @@ fn handle_damage(
 }
 
 fn handle_heal(world: &mut World, target: Entity, amount: Fixed64) -> Result<(), failure::Error> {
+    crate::runtime::vitals_guard::VitalsGuard::touch(world, target, "heal");
     let amount=received_healing(world,target,amount);
     let gained = {
         let mut properties = world.write_storage::<CProperty>();

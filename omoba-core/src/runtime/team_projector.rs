@@ -255,6 +255,11 @@ impl TeamProjectionRuntime {
         self.projectors.get(&team_id).map_or(true, |projector| replica_proto(&projector.identity, canonical).is_some())
     }
 
+    /// The id `team_id`'s replica knows this unit by, while it is disclosed to that team.
+    pub fn replica_id(&self, team_id: u32, canonical: u64) -> Option<u64> {
+        self.projectors.get(&team_id).and_then(|projector| replica_proto(&projector.identity, canonical)).map(|id| id.value)
+    }
+
     /// Full admission fog rule: the target must be disclosed to the team's
     /// replica and actually sighted at the latest wave B (not merely kept by
     /// a previous tick's input grace).

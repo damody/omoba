@@ -260,6 +260,7 @@ impl FilteredReplicaWorldBuilder {
         world.insert(DisclosedWardCandidates::default());
         world.insert(crate::runtime::summoner_transport::DisclosedSummonerAuthority(start.team_id));
         world.insert(crate::runtime::native::cast_windup::FormalCastRules);
+        world.insert(crate::runtime::vitals_guard::VitalsGuard::new(start.team_id));
         world.insert(crate::runtime::summoner_transport::disclosed_summoner_projection_from_metadata(
             &start.team_private_metadata,
         ));
@@ -609,6 +610,33 @@ impl SpecsDisclosedWorldStepper {
         Ok(())
     }
 
+    /// The public targeting states of a unit of another team (magic immune, unselectable,
+    /// invulnerable), where the replica's rules and scripts read them: a script may branch on them
+    /// (松姬's 癱瘓毒 strikes an immune target at once, any other by a projectile). Own units keep
+    /// the statuses this replica runs itself. A unit this team does not see has no disclosed row.
+    fn mirror_target_states(&self, entity: Entity, state: &crate::runtime::ReplicaEntityState) {
+        use crate::runtime::{native::{magic_immunity, rules::vocab::state as vocab}, TARGET_STATE_INVULNERABLE, TARGET_STATE_MAGIC_IMMUNE, TARGET_STATE_UNSELECTABLE};
+        const MARK: &str = "__disclosed_state";
+        let world = &self.filtered.world;
+        let own = world.try_fetch::<crate::runtime::summoner_transport::DisclosedSummonerAuthority>().map(|team| i64::from(team.0));
+        let team = world.read_storage::<crate::runtime::Faction>().get(entity).map(|faction| i64::from(faction.team_id));
+        if own.is_none() || own == team { return; }
+        let states = state.components.get(&crate::runtime::DISCLOSED_TARGET_STATE_COMPONENT_SCHEMA_ID)
+            .and_then(|bytes| crate::runtime::visibility::decode_disclosed_target_state(bytes)).unwrap_or(0);
+        let Some(mut buffs) = world.try_fetch_mut::<crate::runtime::ability_runtime::BuffStore>() else { return };
+        for (bit, buff, mut payload) in [(TARGET_STATE_MAGIC_IMMUNE, magic_immunity::BUFF, magic_immunity::status_payload()),
+            (TARGET_STATE_UNSELECTABLE, vocab::UNSELECTABLE, serde_json::json!({})), (TARGET_STATE_INVULNERABLE, vocab::INVULNERABLE, serde_json::json!({}))] {
+            let mirrored = buffs.get(entity, buff).map(|entry| entry.payload.get(MARK).is_some());
+            if states & bit != 0 {
+                if mirrored != Some(false) {
+                    payload[MARK] = 1.into();
+                    // Held until the authority says otherwise: the lease outlasts any gap between frames.
+                    buffs.seed(entity, buff, omoba_sim::Fixed64::from_i32(60), payload);
+                }
+            } else if mirrored == Some(true) { buffs.remove(entity, buff); }
+        }
+    }
+
     fn synchronize_gameplay_components(
         &mut self,
         state: &crate::runtime::ReplicaEntityState,
@@ -717,6 +745,7 @@ impl SpecsDisclosedWorldStepper {
         } else {
             None
         };
+        self.mirror_target_states(entity, state);
         if let Some(visual) = state.components.get(&crate::runtime::attack_visual_state::SCHEMA_ID) {
             if crate::runtime::attack_visual_state::AttackVisualState::decode(visual).is_none() { return Err(ReplicaRuntimeError::MalformedBaseline); }
         }
@@ -912,6 +941,7 @@ impl SpecsDisclosedWorldStepper {
         disclosed: &mut DisclosedReplicaWorld,
     ) -> Result<(), ReplicaRuntimeError> {
         use crate::runtime::{CProperty, Pos};
+        let authority_vitals = self.filtered.world.has_value::<GeneratedMobaEconomyCatalogInstalled>();
         let positions = self.filtered.world.read_storage::<Pos>();
         let properties = self.filtered.world.read_storage::<CProperty>();
         let patrols = self
@@ -965,10 +995,22 @@ impl SpecsDisclosedWorldStepper {
                 *bytes = crate::runtime::encode_demo_render_state(render);
             }
             if let Some(property) = properties.get(mapping.entity) {
-                state.components.insert(
-                    crate::runtime::DISCLOSED_PROPERTY_COMPONENT_SCHEMA_ID,
-                    crate::runtime::encode_disclosed_property(property),
-                );
+                let mut bytes = crate::runtime::encode_disclosed_property(property);
+                // Health and maximum health are the authority's: it commits every change of them this
+                // tick (emit_changed_vitals), so what this replica settled itself (a heal of a use the
+                // authority refused) never stands. The first 16 bytes are the two. What differed is
+                // counted (vitals_guard).
+                if authority_vitals {
+                    if let Some(last) = state.components.get(&crate::runtime::DISCLOSED_PROPERTY_COMPONENT_SCHEMA_ID)
+                        .filter(|last| last.len() == bytes.len() && last[..16] != bytes[..16]) {
+                        let vitals = |bytes: &[u8]| { let raw = |at: usize| i64::from_be_bytes(bytes[at..at + 8].try_into().unwrap()); (raw(0), raw(8)) };
+                        if let Some(mut guard) = self.filtered.world.try_fetch_mut::<crate::runtime::vitals_guard::VitalsGuard>() {
+                            guard.differs(state.replica_id, mapping.entity, heroes.get(mapping.entity).is_some(), vitals(&bytes), vitals(last));
+                        }
+                        bytes[..16].copy_from_slice(&last[..16]);
+                    }
+                }
+                state.components.insert(crate::runtime::DISCLOSED_PROPERTY_COMPONENT_SCHEMA_ID, bytes);
             }
             if let Some(patrol) = patrols.get(mapping.entity) {
                 state.components.insert(
@@ -1548,6 +1590,14 @@ impl SpecsDisclosedWorldStepper {
         crate::runtime::native::game_processor::restore_relearn_cooldowns(&mut self.filtered.world);
         crate::runtime::native::cast_windup::anchor_started_windups(&self.filtered.world);
         self.export_gameplay_components(world)?;
+        if let Some(mut guard) = self.filtered.world.try_fetch_mut::<crate::runtime::vitals_guard::VitalsGuard>() {
+            let committed: BTreeSet<u64> = injections.public_events.iter()
+                .filter(|event| event.event_kind == crate::runtime::FactKind::CommittedVitals as u32)
+                .filter_map(|event| event.subject.as_ref().map(|id| id.value))
+                .chain(injections.external_effects.iter().filter_map(|effect| effect.visible_target.as_ref().map(|id| id.value))).collect();
+            let tick = self.filtered.world.read_resource::<crate::runtime::Tick>().0;
+            guard.settle(tick, |id| committed.contains(&id));
+        }
         apply_disclosed_events(world, injections)?;
         apply_disclosed_summoner_projection(self, injections);
         let input_targets = injections.accepted_inputs.iter().filter_map(|input| input.target.as_ref().map(|id| id.value)).collect();

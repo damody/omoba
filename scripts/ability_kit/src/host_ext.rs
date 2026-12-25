@@ -864,7 +864,7 @@ impl Cx<'_, '_> {
 
     /// The units a v3 selector with `team = "ally"` (the caster's team, the caster included) or
     /// `"both"` walks within `radius` of `center`, filtered like [`Cx::enemies_in_circle`]: types,
-    /// alive, invulnerable; magic immunity only excludes enemies. In entity id order.
+    /// alive, invulnerable; magic immunity only excludes enemies. In [`Cx::unit_order`].
     pub fn units_in_circle(&mut self, center: Vec2, radius: Fixed64, team: &str, select: crate::codegen::Select) -> Vec<EntityHandle> {
         let caster = self.caster;
         let mut units: Vec<EntityHandle> = self.units_in_range(center, radius, caster, team).into_iter()
@@ -878,8 +878,7 @@ impl Cx<'_, '_> {
             let enemy = match (caster_faction.as_deref(), self.world.faction_of(*e).into_option()) { (Some(a), Some(b)) => a != b.as_str(), _ => false };
             !enemy || select.include_magic_immune || !self.is_magic_immune(*e)
         });
-        units.sort_by_key(|e| (e.id, e.gen));
-        units.dedup();
+        self.in_unit_order(&mut units);
         units
     }
 

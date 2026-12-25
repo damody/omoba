@@ -13409,6 +13409,13 @@ pub(crate) mod live_soak_replica_parity {
             }
             if mismatches.len()>4 {break;}
         }
+        // Health a replica settled differently and took back (vitals_guard): right to look at, wrong inside.
+        // A hero's is let pass: every tick sends its vitals, so what a replica foresees of its maximum
+        // health (村上義清, 平手政秀) never stays; the match report counts those too.
+        for (team,_,stepper) in &replicas {
+            let guard=stepper.filtered.world.read_resource::<omoba_core::runtime::vitals_guard::VitalsGuard>();
+            if let Some(row)=guard.rows.iter().find(|row|!row.hero) {mismatches.push(format!("team {team}: {} vitals corrected, first {row:?}",guard.total));}
+        }
         mismatches
     }
     thread_local! {
@@ -13416,6 +13423,71 @@ pub(crate) mod live_soak_replica_parity {
         /// kits still differ in rows that no compared component reads (item passive numbering).
         static COMPARE_SCRIPT_ROWS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     }
+    /// 靈都宮燈 jumps up to sixteen times, each to the nearest unhealed ally. Among lane creeps on the
+    /// march and in a fight, the replica must pick the same ones (W13's seeds 1107 and 1202: a creep the
+    /// authority had not healed held up to 500 more health on its own team's replica).
+    #[test]
+    fn a_lantern_among_marching_creeps_heals_the_same_ones_on_the_replica() {
+        let healed=std::cell::Cell::new(0usize);
+        let mismatches=soak_match(SingleLaneConfig {wave_interval:Fixed64::from_i32(12),mana_enabled:true,
+            heroes:["oichi".into(),"omatsu".into()],..three_lane_config()},7600,1,
+            &|authority|{
+                for hero in hero_pair(authority) {
+                    set_hold(authority,hero);disarm_attack(authority,hero);
+                    authority.write_storage::<Inventory>().get_mut(hero).unwrap().slots[0]=Some(ItemInstance {item_id:"reito_lantern".into(),cooldown_remaining:0.});
+                    authority.write_storage::<omoba_core::runtime::native::comp::ItemEffects>().get_mut(hero).unwrap().dirty=true;
+                    authority.write_storage::<Hero>().get_mut(hero).unwrap().mana_pool=
+                        Some(omoba_core::runtime::ability_runtime::ManaPool::full(Fixed64::from_i32(5000)).unwrap());
+                }
+            },
+            &mut |authority,tick|{
+                if tick%2450!=200 {return vec![];}
+                [1,2].into_iter().zip(hero_pair(authority)).filter_map(|(player,hero)|{
+                    let creeps=lane_creeps(authority,player as i32);
+                    let positions=authority.read_storage::<Pos>();
+                    let at=positions.get(hero)?.0;
+                    let target=creeps.iter().copied().min_by_key(|creep|(positions.get(*creep).map_or(i128::MAX,|p|(p.0-at).length_squared().raw() as i128),creep.id()))?;
+                    let mut bodies=authority.write_storage::<CProperty>();
+                    for creep in &creeps {if let Some(body)=bodies.get_mut(*creep) {body.hp=body.mhp/Fixed64::from_i32(4);healed.set(healed.get()+1);}}
+                    Some((player,item_use(0,None,Some(target.id()),None).1))
+                }).collect()
+            });
+        eprintln!("wounded creeps {}",healed.get());
+        assert!(healed.get()>20,"creeps to heal: {}",healed.get());
+        assert!(mismatches.is_empty(),"{:#?}",mismatches.first());
+    }
+
+    /// Equally near units, and units on one point with the same health: only the id the caster's
+    /// replica knows them by tells those apart, and the authority goes by it too. Half of them take
+    /// entity ids the authority freed, so the two worlds number them in another order.
+    #[test]
+    fn a_lantern_among_units_alike_heals_the_same_ones_on_the_replica() {
+        let mismatches=soak_match(SingleLaneConfig {wave_interval:Fixed64::from_i32(10000),mana_enabled:true,
+            heroes:["oichi".into(),"omatsu".into()],..three_lane_config()},400,1,
+            &|authority|{
+                let y=isolated_skill_origin_y();
+                for (hero,x) in hero_pair(authority).into_iter().zip([0,3000]) {place_hero(authority,hero,x,y);set_hold(authority,hero);disarm_attack(authority,hero);}
+                let hero=hero_pair(authority)[0];
+                authority.write_storage::<Inventory>().get_mut(hero).unwrap().slots[0]=Some(ItemInstance {item_id:"reito_lantern".into(),cooldown_remaining:0.});
+                authority.write_storage::<omoba_core::runtime::native::comp::ItemEffects>().get_mut(hero).unwrap().dirty=true;
+                authority.write_storage::<Hero>().get_mut(hero).unwrap().mana_pool=
+                    Some(omoba_core::runtime::ability_runtime::ManaPool::full(Fixed64::from_i32(1000)).unwrap());
+                let freed:Vec<_>=(0..12).map(|_|authority.create_entity().build()).collect();
+                // Twenty-four allies, more than the sixteen jumps: rings around the hero, three on each point.
+                let place=|authority:&mut World,n:i32|{
+                    let (dx,dy)=[(300,0),(-300,0),(0,300),(0,-300),(300,300),(-300,300),(300,-300),(-300,-300)][(n%8) as usize];
+                    let ally=spawn_body(authority,dx,y+dy,1,1000,None);
+                    authority.write_storage::<CProperty>().get_mut(ally).unwrap().hp=Fixed64::from_i32(400);
+                };
+                for n in 0..12 {place(authority,n);}
+                for entity in freed {authority.delete_entity(entity).unwrap();}
+                authority.maintain();
+                for n in 12..24 {place(authority,n);}
+            },
+            &mut |authority,tick|if tick==60 {vec![(1,item_use(0,None,Some(hero_pair(authority)[0].id()),None).1)]} else {vec![]});
+        assert!(mismatches.is_empty(),"{:#?}",mismatches.first());
+    }
+
     /// Living heroes of `team` by name, each with its portable script rows (owner_script_rows).
     fn own_script_rows(world:&World,team:u32)->std::collections::BTreeMap<String,Vec<omoba_core::runtime::native::owner_script_rows::Row>> {
         use specs::Join;
@@ -14474,14 +14546,20 @@ pub(crate) mod live_soak_replica_parity {
         }
     }
 
-    /// The same for the abilities of every hero. 松姬 is left out: her 癱瘓毒 goes ahead at an immune
-    /// target and strikes at once instead of by a projectile, and her replica cannot see the immunity.
+    #[test]
+    fn a_cast_that_reads_the_enemy_immunity_runs_the_same_on_the_replica() {
+        let (mismatches,_)=refused_orders("matsuhime",&[],320);
+        assert!(mismatches.is_empty(),"{:#?}",mismatches.first());
+    }
+
+    /// The same for the abilities of every hero. Some go ahead: 松姬's 癱瘓毒 strikes an immune target
+    /// at once instead of by a projectile, on her replica too (the immunity is public where he is seen).
     #[test]
     #[ignore = "every hero, minutes"]
     fn a_refused_ability_of_any_hero_changes_no_replica() {
         let mut failed=Vec::new();
         let heroes:Vec<_>=(0..1000).filter_map(|id|omoba_template_ids::try_hero_id_str(omoba_template_ids::HeroId(id)))
-            .filter(|id|!id.starts_with("training_") && *id!="matsuhime").collect();
+            .filter(|id|!id.starts_with("training_")).collect();
         assert!(heroes.len()>100,"{} heroes",heroes.len());
         for hero in heroes {
             let (mismatches,_)=refused_orders(hero,&[],200);

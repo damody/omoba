@@ -58,6 +58,7 @@ pub mod selective_replica;
 pub mod hero_attributes;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod stable_fact;
+pub mod vitals_guard;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod communication;
 #[cfg(not(target_arch = "wasm32"))]

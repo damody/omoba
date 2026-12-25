@@ -40,15 +40,14 @@ impl Cx<'_, '_> {
 
     /// The next target of chain `token` from `from` among `candidates` (the selector's units, its
     /// `where` already applied): never `from`, and never a unit the chain reached unless
-    /// `allow_repeat`; nearest to `from` (then entity id), a random one, or the lowest id.
+    /// `allow_repeat`; nearest to `from`, a random one, or the first; ties and the first by [`Cx::unit_order`].
     pub fn chain_next(&mut self, token: Fixed64, from: EntityHandle, candidates: Vec<EntityHandle>, order: ChainOrder,
         allow_repeat: bool) -> Option<EntityHandle> {
         let mut left: Vec<EntityHandle> = candidates.into_iter()
             .filter(|u| u.is_valid() && (u.id, u.gen) != (from.id, from.gen))
             .filter(|u| allow_repeat || !self.chain_hit(token, *u))
             .collect();
-        left.sort_by_key(|u| (u.id, u.gen));
-        left.dedup();
+        self.in_unit_order(&mut left);
         if left.is_empty() { return None; }
         match order {
             ChainOrder::Id => left.first().copied(),
@@ -60,7 +59,7 @@ impl Cx<'_, '_> {
             ChainOrder::Nearest => {
                 let at = self.pos(from).ok()?;
                 left.into_iter().filter_map(|u| self.pos(u).ok().map(|p| (u, (p - at).length_squared())))
-                    .min_by(|(a, da), (b, db)| da.cmp(db).then((a.id, a.gen).cmp(&(b.id, b.gen)))).map(|(u, _)| u)
+                    .min_by_key(|(_, distance)| *distance).map(|(u, _)| u)
             }
         }
     }

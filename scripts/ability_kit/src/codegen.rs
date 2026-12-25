@@ -585,6 +585,23 @@ impl<'a, 'w> Cx<'a, 'w> {
 
     // ---- selection -----------------------------------------------------------------------------
 
+    /// The order selectors walk units in, and what decides between equally near ones: where a unit
+    /// stands, then its health. Units alike in both keep the order the host listed them in, which
+    /// is the same on the authority and the caster's replica (its `unit_order`), so every sort by
+    /// this key must be stable and start from a host query. Never sort by entity id: the authority
+    /// and a replica number their units differently.
+    pub fn unit_order(&self, u: EntityHandle) -> (i64, i64, i64) {
+        let at = self.pos(u).unwrap_or(Vec2::ZERO);
+        (at.x.raw(), at.y.raw(), self.hp(u).raw())
+    }
+
+    /// Sorts by [`Cx::unit_order`], each unit once.
+    pub fn in_unit_order(&self, units: &mut Vec<EntityHandle>) {
+        let mut seen = std::collections::BTreeSet::new();
+        units.retain(|u| seen.insert((u.id, u.gen)));
+        units.sort_by_cached_key(|u| self.unit_order(*u));
+    }
+
     /// Enemies of the caster's team within `radius` of `center`, as `for_each` walks them.
     pub fn enemies_in_circle(&self, center: Vec2, radius: Fixed64, select: Select) -> Vec<EntityHandle> {
         let mut units: Vec<EntityHandle> = self.world.query_enemies_in_range(center, radius, self.caster).into_iter()
@@ -594,12 +611,11 @@ impl<'a, 'w> Cx<'a, 'w> {
             .filter(|e| select.include_invulnerable || !self.world.has_buff(*e, RStr::from_str("invulnerable")))
             .filter(|e| select.include_hidden || !hidden_excluded(*e))
             .collect();
-        units.sort_by_key(|e| (e.id, e.gen));
-        units.dedup();
+        self.in_unit_order(&mut units);
         units
     }
 
-    /// `order = "nearest"`: nearest to `center` first, ties in id order (the sort is stable).
+    /// `order = "nearest"`: nearest to `center` first, ties in [`Cx::unit_order`] (the sort is stable).
     pub fn nearest_first(&self, units: &mut [EntityHandle], center: Vec2) {
         units.sort_by_key(|e| self.pos(*e).map(|p| distance(center, p).raw()).unwrap_or(i64::MAX));
     }

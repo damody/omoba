@@ -8,7 +8,7 @@ package.path=assert(source:match('^(.*)[/\\]'))..'/?.lua;'..package.path
 local M={}
 
 function M.parse(text)
-  local out={structures={},deaths={[0]=0,[1]=0},death_ticks={},finished=nil,winner=nil,mismatches=0}
+  local out={structures={},deaths={[0]=0,[1]=0},death_ticks={},finished=nil,winner=nil,mismatches=0,corrected={}}
   for line in text:gmatch('[^\r\n]+') do
     local tick,side,role,lane=line:match('%[match%] structure_destroyed tick=(%d+) side=(%d+) role=(%w+) lane=(%d+)')
     if tick then
@@ -27,9 +27,19 @@ function M.parse(text)
       out.winner=out.winner and tonumber(out.winner) or 'none'
     end
     if line:find('observer mismatch',1,true) then out.mismatches=out.mismatches+1 end
+    -- health a replica settled differently and took back from the authority (omoba-core vitals_guard):
+    -- each team's lines carry its running total, so the largest one counts (a rebuilt replica starts anew)
+    local team,total=line:match('vitals corrected team=(%d+).- total=(%d+)')
+    if team then out.corrected[team]=math.max(out.corrected[team] or 0,tonumber(total)) end
   end
   table.sort(out.structures,function(a,b) return a.tick<b.tick end)
   return out
+end
+
+function M.corrected(s)
+  local sum=0
+  for _,total in pairs(s.corrected) do sum=sum+total end
+  return sum
 end
 
 local function read(path)
@@ -62,7 +72,7 @@ function M.format(s)
   add('duration: %s   winner side: %s   first tower: %s',
     s.duration_seconds and string.format('%.0fs (%d:%02d)',s.duration_seconds,s.duration_seconds//60,math.floor(s.duration_seconds%60)) or 'not finished',
     tostring(s.winner), s.first_tower_seconds and string.format('%.0fs',s.first_tower_seconds) or 'none')
-  add('hero deaths: side0=%d side1=%d   observer mismatch: %d', s.deaths[0] or 0, s.deaths[1] or 0, s.mismatches)
+  add('hero deaths: side0=%d side1=%d   observer mismatch: %d   vitals corrected: %d', s.deaths[0] or 0, s.deaths[1] or 0, s.mismatches, M.corrected(s))
   for _,row in ipairs(s.structures) do add('  %6.0fs side%d %-10s lane %d',row.seconds,row.side,row.role,row.lane) end
   return table.concat(lines,'\n')
 end

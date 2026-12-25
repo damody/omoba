@@ -757,6 +757,8 @@ fn dispatch_scripts(
     // scheduled_effect: due schedules after the delayed effects, serial, same pulse rule.
     dispatch_scheduled_effects(world, registry, rng_seed, event_count as u64 + tagged.len() as u64 + 8192);
     // status_event: holder combat events, then statuses that ended, serial, same pulse rule.
+    crate::runtime::vitals_guard::VitalsGuard::effects(world, world.try_fetch::<crate::runtime::Tick>().map_or(0, |tick| tick.0),
+        status_executed.iter().map(|(entity, id, _)| (*entity, id.as_str())));
     dispatch_status_events(world, registry, rng_seed, &status_combat, &status_executed, event_count as u64 + tagged.len() as u64 + 12288, settled);
     // item_equip: each item copy gained or lost reaches its item script, same pulse rule.
     dispatch_item_equips(world, registry, rng_seed, event_count as u64 + tagged.len() as u64 + 20480);

@@ -112,6 +112,15 @@ impl InProcessObserver {
         Ok(Self { teams, seed, interval: interval.max(1), tick_rate_hz, checked_ticks: 0, divergence: None })
     }
 
+    /// What the replicas' vitals guards corrected so far, by team: how often, how often a hero, and the first rows.
+    /// Not divergences: the views stayed right, but a rule ran differently (vitals_guard).
+    pub fn vitals_corrections(&self) -> Vec<(u32, u64, u64, Vec<crate::runtime::vitals_guard::VitalsCorrection>)> {
+        self.teams.iter().filter_map(|team| {
+            let guard = team.stepper.filtered.world.try_fetch::<crate::runtime::vitals_guard::VitalsGuard>()?;
+            Some((team.team, guard.total, guard.heroes, guard.rows.clone()))
+        }).collect()
+    }
+
     /// Test content for every team's replica in place of the scripts directory's.
     #[cfg(test)]
     pub(crate) fn replace_scripts(&mut self, registry: impl Fn() -> crate::runtime::ScriptRegistry) {
