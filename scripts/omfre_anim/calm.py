@@ -51,6 +51,7 @@ def main():
     a = argparse.ArgumentParser()
     a.add_argument('--out', required=True)
     a.add_argument('--side', choices='lr', default='r')
+    a.add_argument('--arm', action='store_true', help='連鎖骨、上臂一起換（整條手臂在翻時）')
     a.add_argument('hero')
     a.add_argument('clip')
     a.add_argument('name')
@@ -62,7 +63,7 @@ def main():
     fps = meta['frame_rate'][0] / meta['frame_rate'][1]
     grip = grip_curve(f + '.json', len(lq), fps)
     held = None if grip is None else grip.copy()
-    new, bones = lq.copy(), [i for i, b in enumerate(rig.names) if b in (f'hand_{o.side}', f'lowerarm_{o.side}') or (b.startswith('lowerarm_twist') and b.endswith('_' + o.side))]
+    new, bones = lq.copy(), [i for i, b in enumerate(rig.names) if b.endswith('_' + o.side) and (b.startswith(('hand', 'lowerarm')) or (o.arm and b.startswith(('clavicle', 'upperarm'))))]
     for span in o.spans.split(','):
         s, e = span.split('-')
         e = int(e)
