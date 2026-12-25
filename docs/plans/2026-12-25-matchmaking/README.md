@@ -38,6 +38,13 @@ sequenceDiagram
     E->>P: 新評分，隊伍回到可以再排
 ```
 
+### 在這台電腦試玩（一行指令）
+在主 repo 根目錄執行：
+```powershell
+tools\lua\lua.exe scripts\omfre_play.lua
+```
+會開好配對、帳號、對局服務，用測試帳號自動登入，再打開正式發佈包的遊戲；關掉遊戲就全部收掉。全部只綁 127.0.0.1。需要和這台對局伺服器同版本、報告裡有 `game_version` 的發佈包（0.1.8 起）。選項與資料位置寫在腳本開頭。
+
 ## 2. 誰放在哪
 | 程式 | 放哪 | 說明 |
 |---|---|---|
@@ -110,6 +117,7 @@ erps 的隊伍從 0 算起，遊戲裡是 1 和 2；玩家編號 erps 用一長�
 | 沒有主機有空（主機可用 `Host::set_free(還能再開幾場)` 回報） | 先不湊人，照等；已經湊好的等約 60 秒，仍沒有就回去排隊 |
 | 全部人都接受了，正在開房間 | 用戶端會收到狀態：有 `proposal_id`、`proposal_deadline_ms` 是空的。畫面請顯示「正在開房間」，每次重試會再送一次 |
 | 主機沒有在時限內開好 | 第一次等 20 秒，之後的嘗試給足剩下的時間，合計約 60 秒。仍不行就回去排隊並保留等過的時間，不扣信用分，原因是 `infrastructure_failure` |
+| 選角房間開好之後，主機才卡住 | 約 51 秒後作廢（實測），玩家不扣分，但不會自動回到排隊，要自己再按一次 |
 | 主機說開不起來 | 換一台；同一台休息 10 秒起，成功一次就歸零 |
 | 玩家排隊中斷線 | 留 30 秒，期間不會被配進對局；逾時才離開隊伍 |
 | 玩家遊戲當掉 | 重開大廳，`get_state` 直接給回選角或對局的位址 |
@@ -233,7 +241,8 @@ New-NetFirewallRule -DisplayName "omoba LAN 選角" -Direction Inbound -Action A
 | `ready_timeout_seconds` | 15 | 同意的時限 |
 | `five_v_five_rating_basis` | team | 評分用整隊平均（見下） |
 | `lost_match_seconds` | 120 | 主機失聯多久算作廢 |
-| `state_path` | 正式要設 | 評分存檔位置；備份就是複製這個檔 |
+| `state_path` | 正式要設 | 評分存檔位置 |
+| `backup_path`／`backup_key_path`／`backup_keep_days` | 正式要設／正式要設／30 | 每天的加密備份放哪裡、金鑰放哪裡（不能同一處）、留幾天。還原步驟見 `accounts-security.md` |
 
 ## 9. 配對品質（模擬，可重現）
 用正式的配對、補人、評分程式跑，玩家是模擬的。重跑：`erps-sim players bots strength ratings premades`（種子固定為 1），約 35 秒。假設玩家實力標準差 200 分、評分已穩定、照一定比例組隊；同時在線包含正在打的人。
