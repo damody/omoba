@@ -254,6 +254,7 @@ impl FilteredReplicaWorldBuilder {
         world.insert(DisclosedMovementPriority::default());
         world.insert(crate::runtime::native::owner_control::OwnerControlInjections::default());
         world.insert(crate::runtime::native::order_filter::OrderFilterInjections::default());
+        world.insert(crate::runtime::native::heard_damage::HeardDamage::default());
         world.insert(crate::runtime::input_scheme::DirectionalStepPlan::default());
         world.insert(crate::runtime::input_scheme::AdmittedDirectionalSteps::default());
         world.insert(DisclosedAttackabilityGate::default());
@@ -1400,6 +1401,10 @@ impl SpecsDisclosedWorldStepper {
         let filters = crate::runtime::native::order_filter::injections(&injections.public_events,
             |id| self.filtered.entities.0.get(&id).map(|row| row.entity)).ok_or(ReplicaRuntimeError::MalformedBaseline)?;
         *self.filtered.world.write_resource::<crate::runtime::native::order_filter::OrderFilterInjections>() = filters;
+        // The damage this team's units took that their statuses hear (heard_damage).
+        let heard = crate::runtime::native::heard_damage::injections(&injections.public_events,
+            |id| self.filtered.entities.0.get(&id).map(|row| row.entity)).ok_or(ReplicaRuntimeError::MalformedBaseline)?;
+        *self.filtered.world.write_resource::<crate::runtime::native::heard_damage::HeardDamage>() = heard;
         self.filtered
             .world
             .write_resource::<AcceptedInputInjectionQueue>()
@@ -1674,10 +1679,14 @@ fn apply_committed_economy_and_equipment(
             Some(crate::runtime::DISCLOSED_TARGET_STATE_COMPONENT_SCHEMA_ID)
         } else if event.event_kind == crate::runtime::FactKind::UnitAbilities as u32 {
             Some(crate::runtime::native::unit_abilities::SCHEMA_ID)
+        } else if event.event_kind == crate::runtime::FactKind::Shield as u32 {
+            Some(crate::runtime::DISCLOSED_SHIELD_COMPONENT_SCHEMA_ID)
         } else { None };
         if let Some(schema) = step_schema {
             let valid = event.sanitized_payload.is_empty() || if schema == crate::runtime::DISCLOSED_TARGET_STATE_COMPONENT_SCHEMA_ID {
                 crate::runtime::visibility::decode_disclosed_target_state(&event.sanitized_payload).is_some()
+            } else if schema == crate::runtime::DISCLOSED_SHIELD_COMPONENT_SCHEMA_ID {
+                crate::runtime::visibility::decode_disclosed_shield(&event.sanitized_payload).is_some()
             } else {
                 serde_json::from_slice::<crate::runtime::native::unit_abilities::UnitAbilityState>(&event.sanitized_payload).is_ok()
             };

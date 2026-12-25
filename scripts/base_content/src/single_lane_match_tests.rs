@@ -13407,6 +13407,21 @@ pub(crate) mod live_soak_replica_parity {
                     mismatches.push(format!("tick {tick} team {team} script rows: replica={replica_rows:?} authority={authority_rows:?}"));
                 }
             }
+            // The statuses of a team's own heroes that hear damage, with their stacks (heard_damage).
+            for (team,_,stepper) in replicas.iter().filter(|_|COMPARE_DAMAGE_LISTENERS.with(std::cell::Cell::get)) {
+                let listeners=|world:&World|{
+                    use omoba_core::runtime::native::status_event as se;
+                    let mut rows=own_script_rows(world,*team);
+                    for rows in rows.values_mut() {rows.retain(|row|se::Spec::from_payload(&row.payload).is_some_and(|spec|spec.listens(se::TAKE_DAMAGE)));}
+                    rows
+                };
+                let (mut authority_rows,mut replica_rows)=(listeners(&authority),listeners(&stepper.filtered.world));
+                authority_rows.retain(|name,_|replica_rows.contains_key(name));
+                replica_rows.retain(|name,_|authority_rows.contains_key(name));
+                if authority_rows!=replica_rows {
+                    mismatches.push(format!("tick {tick} team {team} damage listeners: replica={replica_rows:?} authority={authority_rows:?}"));
+                }
+            }
             if mismatches.len()>4 {break;}
         }
         // Health a replica settled differently and took back (vitals_guard): right to look at, wrong inside.
@@ -13422,6 +13437,8 @@ pub(crate) mod live_soak_replica_parity {
         /// Opt-in: soak_match also compares the own heroes' script rows (owner_script_rows). Other
         /// kits still differ in rows that no compared component reads (item passive numbering).
         static COMPARE_SCRIPT_ROWS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+        /// Opt-in: soak_match also compares the own heroes' statuses that hear damage (heard_damage).
+        static COMPARE_DAMAGE_LISTENERS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     }
     /// 靈都宮燈 jumps up to sixteen times, each to the nearest unhealed ally. Among lane creeps on the
     /// march and in a fight, the replica must pick the same ones (W13's seeds 1107 and 1202: a creep the
@@ -13890,7 +13907,7 @@ pub(crate) mod live_soak_replica_parity {
     /// kojima_sadaoki_old's spell shield (a periodic passive that starts its own cooldown while
     /// below max stacks) and enemy magic consuming the stacks: both team replicas stay identical.
     #[test]
-    #[ignore = "已知失敗，負責人 omfre W10（2026-12-25 起）：副本聽不到自家英雄受擊，護盾層數比後端多；行為版本 14 修好後恢復原標記"]
+    #[cfg_attr(debug_assertions, ignore = "release-only full-match soak (E180): run with --release")]
     fn kojima_sadaoki_old_spell_shield_keeps_team_replicas_identical() {
         let schedule=|tick:u32,pair:[specs::Entity;2],a:omoba_sim::Vec2,b:omoba_sim::Vec2|->Vec<(u32,PlayerInput)> {
             match tick {
@@ -13905,6 +13922,57 @@ pub(crate) mod live_soak_replica_parity {
         let report=soak_report(["kojima_sadaoki_old","training_luminary"],3600,&schedule);
         COMPARE_SCRIPT_ROWS.with(|on|on.set(false));
         assert!(report.mismatches.is_empty(),"{:#?}",report.mismatches);
+    }
+    /// Every hero with an `on_take_damage` status, hit by enemy magic and attacks while it casts:
+    /// its team's replica settles none of that damage and hears it from the authority
+    /// (heard_damage), so those statuses and their stacks stay the authority's too.
+    #[test]
+    #[cfg_attr(debug_assertions, ignore = "release-only full-match soak (E180): run with --release")]
+    fn statuses_that_hear_damage_keep_team_replicas_identical() {
+        const HEROES:&[&str]=&[
+            "baba_nobufusa","baba_nobufusa_old","chosokabe_motochika","chosokabe_motochika_old",
+            "hashiba_hideyoshi_v20","ii_naomasa_old","kakizaki_kageie","kojima_sadaoki_old",
+            "kuki_yoshitaka_old","matsunaga_hisahide","matsunaga_hisahide_old","mochizuki_chiyome",
+            "momochi_sandayu","momochi_sandayu_old","okuma_tomohide","saito_tomonobu",
+            "sakai_tadatsugu","sanada_masayuki","tokugawa_ieyasu","torii_mototada",
+            "uesugi_kenshin","uesugi_kenshin_v20",
+        ];
+        let only=std::env::var("HEARD_HERO").ok();
+        let mut failed=Vec::new();
+        for hero in HEROES.iter().copied().filter(|hero|only.as_deref().is_none_or(|only|only==*hero)) {
+            COMPARE_DAMAGE_LISTENERS.with(|on|on.set(true));
+            let mismatches=soak_match(SingleLaneConfig {wave_interval:Fixed64::from_i32(10000),mana_enabled:true,
+                heroes:[hero.into(),"training_luminary".into()],..three_lane_config()},900,1,
+                &|authority|{
+                    let y=isolated_skill_origin_y();
+                    for (hero,x) in hero_pair(authority).into_iter().zip([0,300]) {
+                        place_hero(authority,hero,x,y);
+                        let mut rows=authority.write_storage::<Hero>();let row=rows.get_mut(hero).unwrap();
+                        row.level=18;let ids=row.abilities.clone();
+                        for id in ids.into_iter().filter(|id|!id.is_empty()) {row.ability_levels.insert(id,1);}
+                        row.mana_pool=Some(omoba_core::runtime::ability_runtime::ManaPool::full(Fixed64::from_i32(5000)).unwrap());
+                    }
+                },
+                &mut |authority,tick|{
+                    let [Some(p1),Some(p2)]=[0,1].map(|index|authority.read_resource::<MobaMatch>().heroes[index].entity) else {return vec![]};
+                    if tick%30==0 {
+                        for hero in [p1,p2] {if let Some(body)=authority.write_storage::<CProperty>().get_mut(hero) {body.hp=body.mhp;}}
+                    }
+                    let at=|unit|authority.read_storage::<Pos>().get(unit).unwrap().0;
+                    match tick {
+                        t if t<20=>vec![],
+                        t if t%90==20=>vec![(2,cast(0,Some(p1)))],
+                        t if t%90==35=>vec![(1,cast((t/90)%4,Some(p2)))],
+                        t if t%90==50=>vec![(2,cast(1,Some(p1)))],
+                        t if t%90==65=>vec![(2,cast_at(2,at(p1)))],
+                        t if t%90==80=>vec![(2,attack_move(at(p1)))],
+                        _=>vec![],
+                    }
+                });
+            COMPARE_DAMAGE_LISTENERS.with(|on|on.set(false));
+            if let Some(first)=mismatches.first() {failed.push(format!("{hero}: {} ({})",first.chars().take(500).collect::<String>(),mismatches.len()));}
+        }
+        assert!(failed.is_empty(),"{} heroes: {failed:#?}",failed.len());
     }
     /// H04/H05/H06: every built slot (tether settle, global buff, point blast,
     /// area ally heal, toggle orb, self buffs, stealth, fang lines, blink and

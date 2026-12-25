@@ -73,6 +73,7 @@ pub(crate) mod recovery_channel;
 pub(crate) mod module_swap;
 pub mod owner_control;
 pub mod owner_script_rows;
+pub mod heard_damage;
 pub mod order_filter;
 pub use cast_windup::{CAST_SLOT,CAST_STATE,CAST_REMAINING,CAST_TOTAL,CAST_INSTANCE};
 pub mod combat_acquisition;

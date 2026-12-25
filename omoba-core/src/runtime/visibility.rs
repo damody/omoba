@@ -77,6 +77,21 @@ pub fn target_states(buffs: &crate::runtime::BuffStore, entity: specs::Entity) -
     states
 }
 
+/// Version 1, then the damage the unit's shields still take off, in raw Fixed64 (little endian).
+/// Every team that sees the unit sees it, as its hp (使用者 wants the LoL bars, which show both
+/// teams' shields). Absent when it has none.
+pub const DISCLOSED_SHIELD_COMPONENT_SCHEMA_ID: u32 = 0x464f471d;
+
+pub fn encode_disclosed_shield(remaining: Fixed64) -> Option<Vec<u8>> {
+    (remaining > Fixed64::ZERO).then(|| [&[1u8][..], &remaining.raw().to_le_bytes()].concat())
+}
+
+pub fn decode_disclosed_shield(bytes: &[u8]) -> Option<Fixed64> {
+    let (version, raw) = bytes.split_first()?;
+    let raw = i64::from_le_bytes(raw.try_into().ok()?);
+    (*version == 1 && raw > 0).then(|| Fixed64::from_raw(raw))
+}
+
 pub fn decode_disclosed_enemy_sight(bytes: &[u8]) -> Option<bool> {
     match bytes { [1, 0] => Some(false), [1, 1] => Some(true), _ => None }
 }
@@ -1436,6 +1451,9 @@ pub fn build_wave_b_read_view(world: &World, tick: u64) -> WaveBReadView {
                     }
                     if let Some(bytes) = buffs.as_ref().and_then(|store| encode_disclosed_target_state(target_states(store, entity))) {
                         disclosed.push((DISCLOSED_TARGET_STATE_COMPONENT_SCHEMA_ID, bytes));
+                    }
+                    if let Some(bytes) = buffs.as_ref().and_then(|store| encode_disclosed_shield(crate::runtime::native::absorb::shield_total(store, entity))) {
+                        disclosed.push((DISCLOSED_SHIELD_COMPONENT_SCHEMA_ID, bytes));
                     }
                 }
             }

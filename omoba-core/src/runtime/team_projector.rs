@@ -1603,6 +1603,7 @@ impl TeamViewProjector {
         // Components that change within a disclosed life (E541): this step's bytes while present,
         // one empty event when gone, so the replica never keeps a stale copy from its baseline.
         for (kind, schema) in [(crate::runtime::FactKind::TargetState, crate::runtime::DISCLOSED_TARGET_STATE_COMPONENT_SCHEMA_ID),
+            (crate::runtime::FactKind::Shield, crate::runtime::DISCLOSED_SHIELD_COMPONENT_SCHEMA_ID),
             (crate::runtime::FactKind::UnitAbilities, crate::runtime::native::unit_abilities::SCHEMA_ID)] {
             let shown = self.shown_step_components.entry(kind as u32).or_default();
             let mut now = BTreeSet::new();
@@ -1904,6 +1905,20 @@ fn project_encoded_fact(
         });
         return;
     }
+    // Damage a unit's own statuses heard goes to its team alone (the fact's audience), naming the
+    // attacker only while that team sees it (0 otherwise).
+    if let ObservableFact::DamageHeard { holder, source, hit } = &ordered.fact {
+        let id = |unit: &u64| visible.contains(unit).then(|| replica_proto(identity, *unit)).flatten().map_or(0, |replica| replica.value);
+        let holder_id = id(holder);
+        if holder_id == 0 { return; }
+        public.push(TeamPublicEvent {
+            event_kind: ordered.key.fact_kind as u32,
+            subject: None,
+            sanitized_payload: crate::runtime::native::heard_damage::encode(holder_id, id(source), *hit),
+            stable_sub_index: ordered.key.local_ordinal,
+        });
+        return;
+    }
     // Ability payload identifies the caster's skill, not a target-only impact.
     // A visible victim must never disclose a hidden/remembered caster's cast.
     if matches!(ordered.fact, ObservableFact::Ability { .. } | ObservableFact::AbilityArea { .. })
@@ -2084,6 +2099,7 @@ fn fact_entities_and_payload(fact: &ObservableFact, viewer_team: u32) -> (Option
         ObservableFact::AbilityTarget { source, target, .. } => (Some(*source), *target, payload),
         ObservableFact::Cue { source, .. } => (*source, None, payload),
         ObservableFact::OrderFiltered { caster, .. } => (Some(*caster), None, payload),
+        ObservableFact::DamageHeard { holder, .. } => (None, Some(*holder), payload),
         ObservableFact::AbilityArea {source, team, ability_id,rank,x_raw,y_raw,radius_raw,duration_raw} => {
             if *team == 0 || *team != viewer_team {return (None,None,Vec::new());}
             payload = crate::runtime::presentation_cue::AbilityAreaPresentationCue::public_payload(

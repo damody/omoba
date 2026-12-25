@@ -97,6 +97,14 @@ pub fn apply(world: &mut World, target: Entity, buff_id: &str, duration: Fixed64
     buffs.add(target, &key, duration, row);
 }
 
+/// What the unit's shields still take off: its plain `damage_shield` and the absorb rows whose
+/// status still holds (a row outlives a dispelled one until the next hit). Shown on its hp bar; at most what the owner's economy row carries.
+pub fn shield_total(buffs: &BuffStore, unit: Entity) -> Fixed64 {
+    let rows = buffs.iter_for(unit).filter(|(key, _)| key.strip_prefix(ROW_PREFIX).is_some_and(|status| buffs.has(unit, status)))
+        .filter_map(|(_, entry)| entry.payload.get("remaining_raw")?.as_i64()).filter(|raw| *raw > 0);
+    Fixed64::from_raw(rows.fold(buffs.shield_remaining(unit).raw(), i64::saturating_add)).min(Fixed64::from_i32(1_000_000))
+}
+
 /// The raw packet the damage being settled came from (`RawDamage`, before block, armor and
 /// resistance): (source, target, its settled shares, its raw shares). Set when the raw packet is
 /// settled, taken by the damage handler of the same packet.
@@ -191,6 +199,29 @@ pub fn absorb(world: &World, source: Entity, target: Entity, total: Fixed64, by_
 mod tests {
     use super::*;
     use specs::Builder;
+
+    /// The hp bar's shield: every shield at once, less what a dispelled status left behind.
+    #[test]
+    fn the_shown_shield_is_what_all_shields_still_take_off() {
+        use crate::runtime::{decode_disclosed_shield, encode_disclosed_shield};
+        let mut world = World::new();
+        world.insert(BuffStore::new());
+        let hero = world.create_entity().build();
+        let n = Fixed64::from_i32;
+        assert_eq!(encode_disclosed_shield(shield_total(&world.read_resource(), hero)), None, "no shield is not sent");
+        assert!(world.write_resource::<BuffStore>().grant_damage_shield(hero, n(30), n(5)));
+        for status in ["one", "two"] {
+            world.write_resource::<BuffStore>().add(hero, status, n(10), json!({}));
+            let spec = Spec { status: status.into(), amount: n(50), types: Types::ALL, pre_mitigation: false };
+            apply(&mut world, hero, BUFF, n(10), &spec.payload());
+        }
+        assert_eq!(shield_total(&world.read_resource(), hero), n(130));
+        world.write_resource::<BuffStore>().remove(hero, "two");
+        assert_eq!(shield_total(&world.read_resource(), hero), n(80), "a dispelled status's row shields nothing");
+        let bytes = encode_disclosed_shield(n(80)).unwrap();
+        assert_eq!(decode_disclosed_shield(&bytes), Some(n(80)));
+        assert!(decode_disclosed_shield(&bytes[..8]).is_none() && decode_disclosed_shield(&[&[2], &bytes[1..]].concat()).is_none());
+    }
 
     #[test]
     fn absorbs_its_types_until_broken_then_the_status_goes() {

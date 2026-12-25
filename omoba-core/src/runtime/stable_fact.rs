@@ -97,6 +97,12 @@ pub enum FactKind {
     /// caster's team replica refuses the same cast, the holder's team replica runs the same hooks
     /// (EVENT ONLY, team_projector; order_filter in scripting dispatch).
     OrderFiltered = 47,
+    /// What a disclosed unit's shields still take off this step; an empty payload once it has none
+    /// (EVENT ONLY, team_projector, as TargetState).
+    Shield = 48,
+    /// Damage a unit took while a status of it listens (status_event TAKE_DAMAGE), to its own
+    /// team's replica, which does not settle that damage (EVENT ONLY, team_projector; heard_damage).
+    DamageHeard = 49,
 }
 
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
@@ -233,6 +239,8 @@ pub enum ObservableFact {
     /// The order filters of `holder`'s statuses heard `caster`'s order to use `ability`
     /// (`item:<id>` for an item) on it this step, and whether they refused it.
     OrderFiltered { caster: u64, holder: u64, ability: String, verdict: crate::runtime::native::order_filter::Verdict },
+    /// The statuses of `holder` heard `source` damage it (heard_damage).
+    DamageHeard { holder: u64, source: u64, hit: crate::runtime::native::heard_damage::Hit },
     Tower {
         source: u64,
         action_id: u64,

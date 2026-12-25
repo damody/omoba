@@ -197,7 +197,9 @@ fn dispatch_scripts(
     if tagged.is_empty() && events.is_empty() && windups.0.is_empty() && windups.1.is_empty() && item_windups.0.is_empty()
         && !super::super::ability_channel::any_active(world) && !any_delayed
         // A replica runs the order filters the authority refused on its holders (order_filter.rs).
-        && world.try_fetch::<super::super::order_filter::OrderFilterInjections>().is_none_or(|rows| rows.holders.is_empty()) {
+        && world.try_fetch::<super::super::order_filter::OrderFilterInjections>().is_none_or(|rows| rows.holders.is_empty())
+        // ... and the damage the authority settled on its own units (heard_damage.rs).
+        && world.try_fetch::<super::super::heard_damage::HeardDamage>().is_none_or(|heard| heard.0.is_empty()) {
         return;
     }
 
@@ -759,7 +761,7 @@ fn dispatch_scripts(
     // status_event: holder combat events, then statuses that ended, serial, same pulse rule.
     crate::runtime::vitals_guard::VitalsGuard::effects(world, world.try_fetch::<crate::runtime::Tick>().map_or(0, |tick| tick.0),
         status_executed.iter().map(|(entity, id, _)| (*entity, id.as_str())));
-    dispatch_status_events(world, registry, rng_seed, &status_combat, &status_executed, event_count as u64 + tagged.len() as u64 + 12288, settled);
+    dispatch_status_events(world, registry, rng_seed, &status_combat, &status_executed, settled);
     // item_equip: each item copy gained or lost reaches its item script, same pulse rule.
     dispatch_item_equips(world, registry, rng_seed, event_count as u64 + tagged.len() as u64 + 20480);
     // A new hero life after its equips and learn hooks ran: its UnitScript on_respawn next
@@ -1241,21 +1243,38 @@ fn effect_batch(cache: &ParallelAdapterCache<'_>, outcomes: Vec<crate::comp::Out
     None
 }
 
+/// The random stream of one status event: the holder as its team's replica numbers it, the status,
+/// the kind of event and `nth` of these this dispatch. Never its place among this tick's calls,
+/// which a team replica hears fewer of (a step it scheduled got another instance). In a band of
+/// its own.
+fn status_event_random_ordinal(world: &World, holder: Entity, spec: &super::super::status_event::Spec, kind: u8, nth: u64) -> u64 {
+    let team = world.read_storage::<crate::runtime::Faction>().get(holder).map_or(0, |faction| faction.team_id);
+    let unit = super::parallel_world_adapter::shared_unit_id(world, team, holder).unwrap_or(0);
+    let fnv = |hash: u64, bytes: &[u8]| bytes.iter().fold(hash, |hash, byte| (hash ^ u64::from(*byte)).wrapping_mul(0x0000_0100_0000_01b3));
+    let hash = [&unit.to_le_bytes()[..], spec.ability.as_bytes(), &[0], spec.status.as_bytes(), &[0, kind], &nth.to_le_bytes()]
+        .into_iter().fold(0xcbf2_9ce4_8422_2325, fnv);
+    (2 << 40) + (hash & 0xffff_ffff)
+}
+
 /// `on_status_event` of the abilities whose marked statuses (omoba-core `status_event`) saw an
 /// event: first this tick's attack hits and damage of their holders (event order, then the
 /// holder's rows in id order), then the rows that left their holders (in the order they left).
 fn dispatch_status_events(world: &mut World, registry: &ScriptRegistry, rng_seed: u64, combat: &[ScriptEvent],
-    executed: &[(Entity, String, Option<Vec2>)], ordinal_base: u64, settled: &[(Entity, Fixed64, Fixed64)]) {
+    executed: &[(Entity, String, Option<Vec2>)], settled: &[(Entity, Fixed64, Fixed64)]) {
     use super::super::status_event as se;
     let ended = world.write_resource::<crate::runtime::BuffStore>().drain_status_ended();
     let attacks = se::take_attack_events(world);
     let damage = se::take_damage_notes(world);
+    // A team replica settles no damage on a disclosed unit: the authority tells it what its own
+    // units' statuses heard, and it runs them at the same point.
+    super::super::heard_damage::publish(world, &damage);
+    let told = super::super::heard_damage::take(world);
     let absorbs = se::take_absorb_notes(world);
     let moves = se::take_moves(world);
     let orders = super::super::order_targets::take(world);
     let heals = se::take_heal_notes(world);
     let respawned = se::take_armed_respawns(world);
-    if combat.is_empty() && executed.is_empty() && ended.is_empty() && attacks.is_empty() && damage.is_empty() && absorbs.is_empty()
+    if combat.is_empty() && executed.is_empty() && ended.is_empty() && attacks.is_empty() && damage.is_empty() && told.is_empty() && absorbs.is_empty()
         && moves.is_empty() && orders.is_empty() && heals.is_empty() && respawned.is_empty() {
         return;
     }
@@ -1320,6 +1339,13 @@ fn dispatch_status_events(world: &mut World, registry: &ScriptRegistry, rng_seed
             raw_damage.set(Fixed64::ZERO);
             landed_hit.set(false);
         }
+        for (holder, source, hit) in &told {
+            raw_damage.set(Fixed64::from_raw(hit.raw));
+            landed_hit.set(true);
+            on_holder(*holder, se::TAKE_DAMAGE, *source, Fixed64::from_raw(hit.amount), hit.damage_kind);
+            raw_damage.set(Fixed64::ZERO);
+            landed_hit.set(false);
+        }
         // v3 on_heal_received (E478): the health the holder gained.
         for (holder, amount) in &heals { on_holder(*holder, se::HEAL_RECEIVED, None, *amount, 0); }
         // v3 on_moved (E424): `event.distance` is how far the holder moved.
@@ -1363,12 +1389,15 @@ fn dispatch_status_events(world: &mut World, registry: &ScriptRegistry, rng_seed
     // transaction, so a status it removes does not take the one the use applies again (E649: a
     // second vanishing step while invisible left none).
     let mut ahead: Vec<(Option<(Entity, String)>, Vec<crate::comp::Outcome>)> = Vec::new();
-    for (ordinal, (holder, row, spec, kind, other, amount, dk, executed_index, raw, hit)) in calls.into_iter().enumerate() {
+    let mut heard = std::collections::HashMap::<(Entity, String, u8), u64>::new();
+    for (holder, row, spec, kind, other, amount, dk, executed_index, raw, hit) in calls {
         let Some((_, script)) = registry.get_ability(&spec.ability) else { continue };
         let handle = ParallelWorldAdapter::entity_to_handle(holder);
         let other = other.map_or(EntityHandle::INVALID, ParallelWorldAdapter::entity_to_handle);
         let event = spec.event(&row, kind, other, amount, dk);
-        let mut adapter = ParallelWorldAdapter::new_with_random_ordinal(&cache, holder, ordinal_base + ordinal as u64);
+        let nth = heard.entry((holder, format!("{}/{}", spec.ability, spec.status), kind)).or_default();
+        let mut adapter = ParallelWorldAdapter::new_with_random_ordinal(&cache, holder, status_event_random_ordinal(world, holder, &spec, kind, *nth));
+        *nth += 1;
         adapter.event_ability = executed_index.map(|index| executed_ability(&cache, registry, &executed[index].0, &executed[index].1, executed[index].2));
         adapter.event_raw_damage = raw;
         // Tick-start life is from before this hit when it settled this tick; a set_health from it
@@ -1386,7 +1415,10 @@ fn dispatch_status_events(world: &mut World, registry: &ScriptRegistry, rng_seed
             adapter.discard_cast();
             continue;
         }
-        let outcomes = adapter.finish();
+        let mut outcomes = adapter.finish();
+        // Life steal of a landed attack (the items' own, scaled by the target's bonus armor): a team
+        // replica does not know an enemy's armor, so it leaves the heal to the authority's vitals.
+        if cache.filtered && kind == se::ATTACK_HIT { outcomes.retain(|outcome| !matches!(outcome, crate::comp::Outcome::ScriptHeal { .. })); }
         if let Some(outcomes) = effect_batch(&cache, outcomes) {
             let own_use = executed_index.map(|index| &executed[index])
                 .filter(|(user, _, _)| kind == se::ABILITY_EXECUTED && *user == holder).map(|(user, used, _)| (*user, used.clone()));
