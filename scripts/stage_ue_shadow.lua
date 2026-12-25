@@ -64,6 +64,19 @@ local function copy_file(d,from,to)
   d.lfs.touch(to,modified,modified)
 end
 
+-- Read until the first difference; for two files of one size.
+local function same_bytes(a,b)
+  local left,right=assert(io.open(a,'rb')),assert(io.open(b,'rb'))
+  local same=true
+  while same do
+    local x,y=left:read(1024*1024),right:read(1024*1024)
+    same=x==y
+    if not x or not y then break end
+  end
+  left:close();right:close()
+  return same
+end
+
 local function remove(d,entry)
   if d.lfs.symlinkattributes(entry,'mode')=='directory' then
     for _,name in ipairs(entries(d.lfs,entry)) do remove(d,d.path.join(entry,name)) end
@@ -73,8 +86,9 @@ local function remove(d,entry)
   end
 end
 
--- Makes TO equal FROM: copies files whose size differs or whose source is newer than the copy, removes
--- what FROM lacks.
+-- Makes TO equal FROM: copies files whose size differs, whose source is newer than the copy or whose bytes
+-- differ (a dry run's candidate left in the tree is newer than live and may be as long: a word swapped for
+-- another, 2026-12-26), removes what FROM lacks.
 -- Links are skipped on both sides (never followed, never deleted through). SKIP names
 -- top-level children of FROM that are left alone. Returns the number of files copied.
 function M.mirror(from,to,deps,skip)
@@ -94,7 +108,7 @@ function M.mirror(from,to,deps,skip)
         wanted[name]=true
         local a,t=d.lfs.attributes(source_entry),d.lfs.symlinkattributes(target_entry)
         if t and t.mode=='directory' then remove(d,target_entry);t=nil end
-        if not t or t.size~=a.size or a.modification>t.modification then
+        if not t or t.size~=a.size or a.modification>t.modification or not same_bytes(source_entry,target_entry) then
           copy_file(d,source_entry,target_entry);copied=copied+1
         end
       end

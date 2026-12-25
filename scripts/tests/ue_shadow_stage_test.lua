@@ -52,6 +52,15 @@ check(path.read(path.join(project, 'Binaries/Win64/UnrealEditor-OmGame.dll')) ==
 check(path.read(path.join(project, 'Intermediate/Build/Win64/state.bin')) == 'ubt-state', 'new shadow seeded with UBT state')
 check(not path.exists(path.join(project, 'Intermediate/Other')), 'only Intermediate/Build is seeded')
 check(not path.exists(path.join(project, 'Plugins/OmRuntime/Intermediate')), 'plugin Intermediate never mirrored')
+-- A copy that is newer than live and as long, but says something else, is replaced; an equal one is left alone.
+do
+  local from,to=path.join(root,'mirror/from'),path.join(root,'mirror/to')
+  put('mirror/from/word.lua','aaaa',1000);put('mirror/to/word.lua','bbbb',2000)
+  put('mirror/from/same.lua','cccc',1000);put('mirror/to/same.lua','cccc',2000)
+  check(shadow.mirror(from,to,quiet)==1 and path.read(path.join(to,'word.lua'))=='aaaa','a leftover of the same size is replaced')
+  check(lfs.attributes(path.join(to,'same.lua'),'modification')==2000,'an equal copy keeps its time')
+  check(shadow.mirror(from,to,quiet)==0,'nothing left to copy')
+end
 -- A later sync mirrors sources only: the shadow's own binaries stay; removed sources go.
 put('shadow/Binaries/Win64/UnrealEditor-OmGame.dll', 'shadow-binary')
 put('shadow/Plugins/OmRuntime/Binaries/Win64/UnrealEditor-OmRuntime.dll', 'shadow-runtime')
