@@ -150,9 +150,20 @@ return function(E)
   -- faint glow at his feet; loops. Every channel <= 1.8.
   -- r2 (b115 raw 101-114: the faint wisps did not read at all): the kit's status shape, which reads in the game: a
   -- soft violet glow on him, 3 pale wisps circling him and 4 rising motes; loops. Still under his spirits.
+  -- 3 will-o'-the-wisps with long tails circling him (2026-12-26: told from the other violet states by shape). Particle
+  -- i is bead floor(i / 3) of 10 of wisp i mod 3: the beads follow the head, smaller and fainter.
+  local function will_o_wisps(L)
+    local id = "float(Particles.UniqueID)"
+    local bead = ("(floor(%s / 3.0) - 10.0 * floor(%s / 30.0))"):format(id, id)
+    local turn = ("(%s * 2.0944 + Emitter.Age * 2.0944 - %s * 0.15)"):format(id, bead)
+    return L.emitter({ name = "NE_Wisps", comment = "3 pale wisps circling 86 cm out, each with a tail of 9 beads, bobbing.", material = "gen_glow", life = 1.0, count = 30, dur = 1.0, loop = "Infinite", camera = 10,
+      update = { ("Position Particles.Position = hlsl { float3(cos(%s) * 86.0, sin(%s) * 86.0, 92.0 + 16.0 * sin(%s * 3.0)) * %s };"):format(turn, turn, turn, L.S),
+        ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(58.0, 16.0, %s / 9.0) * %s };"):format(bead, L.S),
+        L.color(("float4(0.95, 0.8, 1.75, lerp(1.0, 0.25, %s / 9.0))"):format(bead)) } })
+  end
   E.b10w_haunt = function(L) return require("fx_gen.kit").status(L, { name = "NS_gen_b10w_haunt",
     comment = "B10 W exorcism on him: soft violet glow, 3 pale wisps circling, rising motes; loops, faint.", tint = { 0.6, 0.45, 1.0 }, col = { 0.9, 0.75, 1.7 },
-    glow = { size = 150, z = 100, k = 0.4 }, orbit = { n = 3, r = 70, z = 110, size = 34, mat = "gen_glow", speed = 2.0, k = 0.9 },
+    foot = { size = 180 }, extra = { will_o_wisps(L) },
     motes = { n = 4, up = 100, size = { 6, 16 }, k = 0.9 } }) end
 
 end

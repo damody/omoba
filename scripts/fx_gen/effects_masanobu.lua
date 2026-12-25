@@ -18,12 +18,14 @@ return function(E)
       loop = "Infinite", dur = 1.0,
       bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 260.0)",
       emitters = {
-        L.glow({ name = "NE_Shroud", comment = "Shroud 160 cm.", material = "gen_glow", life = 1.0, rate = 2, loop = "Infinite", z = 100, camera = 30, from = 150, to = 170, color = c(GHOST, 0.4, "0.7 * " .. PULSE) }),
+        require("fx_gen.kit").foot(L, 170, GHOST),
         L.sparks({ name = "NE_Trail", comment = "10 ghost wisps a second left behind.", rate = 10, loop = "Infinite", world = true, z = 90, radius = 40, speed = { 5, 15 }, up = 40, drag = 1.0,
-          life = { 0.4, 0.6 }, size = { 15, 40 }, material = "gen_smoke", color = c(GHOST, 0.7, L.FADE), camera = 15 }),
-        L.emitter({ name = "NE_Swirl", comment = "Swirl 130 cm.", material = "gen_swirl", life = 1.0, rate = 1.5, loop = "Infinite", face = "ground", spawn = { L.pos(0, 0, 4) },
-          update = { "float Particles.SpriteRotation = hlsl { Particles.NormalizedAge * 160.0 };",
-            ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 130.0 * %s };"):format(L.S), L.color(c(GHOST, 0.6, "0.6 * " .. PULSE)) } }),
+          life = { 0.4, 0.6 }, size = { 15, 40 }, material = "gen_smoke", color = c(require("fx_gen.kit").peak(GHOST, 1.8), 1.0, L.FADE), camera = 15 }),
+        -- 2026-12-26: a ghost pacing round him tells it from the other violet states by shape, standing still or running.
+        L.emitter({ name = "NE_Steps", comment = "5 ghost footprints a second, left and right in turn, walking a 95 cm circle round him and fading in 1.8 s.", material = "gen_dark_flat", life = 1.8, rate = 5, loop = "Infinite", face = "ground",
+          spawn = { ("Position Particles.Position = hlsl { float3(cos(float(Particles.UniqueID) * 0.42), sin(float(Particles.UniqueID) * 0.42), 0.0) * (frac(float(Particles.UniqueID) * 0.5) < 0.25 ? 84.0 : 106.0) * %s + float3(0.0, 0.0, 5.0) * %s };"):format(L.S, L.S),
+            "float Particles.SpriteRotation = hlsl { float(Particles.UniqueID) * 24.06 };" },
+          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(20.0, 44.0) * %s };"):format(L.S), L.color("float4(0.20, 0.05, 0.42, 0.95 * saturate((1.0 - Particles.NormalizedAge) * 2.0))") } }),
       },
     })
   end

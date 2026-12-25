@@ -63,10 +63,11 @@ return function(E)
       loop = "Infinite", dur = 1.0,
       bounds = "box(-180.0, -180.0, -20.0, 180.0, 180.0, 300.0)",
       emitters = {
-        L.emitter({ name = "NE_Flames", comment = "8 flame tongues a second.", material = "gen_flame", life = { 0.4, 0.6 }, rate = 8, loop = "Infinite", camera = 20,
-          spawn = { L.pos(0, 0, 20), ring(L, 45), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 170.0));" },
-          update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(0.75, 1.0) * lerp(80.0, 32.0, Particles.NormalizedAge) * %s };"):format(L.S), L.color(c(WRATH, 1.0, PULSE)) } }),
-        L.glow({ name = "NE_Glow", comment = "Glow 170 cm.", material = "gen_glow", life = 1.0, rate = 2, loop = "Infinite", z = 100, camera = 20, from = 165, to = 175, color = c(WRATH, 0.4, "0.8 * " .. PULSE) }),
+        L.emitter({ name = "NE_Flames", comment = "34 flame tongues a second shooting up round his feet to the hip: the body stays clear (2026-12-26).", material = "gen_flame", life = { 0.4, 0.6 }, rate = 34, loop = "Infinite", camera = 6,
+          spawn = { L.pos(0, 0, 14), ring(L, 78), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 130.0));" },
+          update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(0.8, 1.25) * lerp(150.0, 70.0, Particles.NormalizedAge) * %s };"):format(L.S), L.color(c(WRATH, 1.0, PULSE)) } }),
+        L.sparks({ name = "NE_Sparks", comment = "12 sparks a second flying up outside him.", rate = 12, loop = "Infinite", z = 15, shape = "ring", radius = 80, speed = { 5, 25 }, up = 280, drag = 1.0, life = { 0.4, 0.7 }, size = { 7, 30 }, color = c(WRATH, 1.0, L.FADE), camera = 15 }),
+        require("fx_gen.kit").foot(L, 200, WRATH),
       },
     })
   end

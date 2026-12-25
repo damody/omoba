@@ -70,13 +70,13 @@ return function(E)
       loop = "Infinite", dur = 1.0,
       bounds = "box(-140.0, -140.0, -20.0, 140.0, 140.0, 260.0)",
       emitters = {
-        L.glow({ name = "NE_Shroud", comment = "Body glow 160 cm.", material = "gen_glow", life = 1.0, rate = 2, loop = "Infinite", z = 100, camera = 30, from = 150, to = 170,
-          color = c(SPIRIT, 0.45, "0.7 * " .. PULSE) }),
-        L.emitter({ name = "NE_Swirl", comment = "Void swirl 150 cm.", material = "gen_swirl", life = 1.0, rate = 1.5, loop = "Infinite", face = "ground", spawn = { L.pos(0, 0, 4) },
-          update = { "float Particles.SpriteRotation = hlsl { Particles.NormalizedAge * -160.0 };",
-            ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 150.0 * %s };"):format(L.S), L.color(c(SPIRIT, 0.7, "0.7 * " .. PULSE)) } }),
+        require("fx_gen.kit").foot(L, 130, SPIRIT),
+        L.ground({ name = "NE_Hole", comment = "The hole itself: a dark disc 140 cm.", material = "gen_dark_flat", life = 1.0, rate = 3, loop = "Infinite", from = 136, to = 144, z = 3, color = "float4(0.10, 0.02, 0.20, 0.92 * " .. PULSE .. ")" }),
+        L.emitter({ name = "NE_Swirl", comment = "Arms of the hole closing in, 215 -> 80 cm, turning (2026-12-26: told from the other violet states by shape).", material = "gen_swirl", life = 0.9, rate = 3, loop = "Infinite", face = "ground", spawn = { L.pos(0, 0, 5) },
+          update = { "float Particles.SpriteRotation = hlsl { Particles.NormalizedAge * -240.0 + Particles.MaterialRandom * 360.0 };",
+            ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(215.0, 80.0, Particles.NormalizedAge) * %s };"):format(L.S), L.color(c(require("fx_gen.kit").peak(SPIRIT, 1.8), 1.0, PULSE)) } }),
         L.sparks({ name = "NE_Motes", comment = "6 motes a second.", rate = 6, loop = "Infinite", z = 30, radius = 45, speed = { 5, 15 }, up = 150, drag = 1.0, life = { 0.5, 0.8 },
-          size = { 5, 20 }, color = c(SPIRIT, 1.2, L.FADE), camera = 25 }),
+          size = { 5, 20 }, color = c(require("fx_gen.kit").peak(SPIRIT, 1.8), 1.0, L.FADE), camera = 25 }),
       },
     })
   end
