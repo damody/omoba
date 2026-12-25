@@ -1,6 +1,6 @@
 -- 產生安裝檔要附的第三方授權：中文字型、素材、Rust 標準程式庫，以及執行檔實際連結的每個 Rust 套件。
 --
---   tools\lua\lua.exe scripts\omfre_licenses.lua windows|android --out 資料夾 [--source 原始碼快照]
+--   tools\lua\lua.exe scripts\omfre_licenses.lua windows|android|launcher --out 資料夾 [--source 原始碼快照]
 --
 -- 產出三個檔：
 --   THIRD-PARTY-LICENSES.txt  給人看的全文
@@ -141,6 +141,7 @@ end
 local function programs(target,from)
   if target=='android' then return {{from..'/omfre/android/app/Cargo.toml',{},'aarch64-linux-android'}} end
   local pc='x86_64-pc-windows-msvc'
+  if target=='launcher' then return {{from..'/omfre/Cargo.toml',{'-p','om-launcher'},pc}} end
   return {
     {from..'/omfre/Cargo.toml',{'-p','om-game'},pc},
     {from..'/omoba-client-runtime/Cargo.toml',{},pc},
@@ -187,17 +188,21 @@ function M.collect(target,from,extra)
     components[#components+1]={kind=kind,name=row.name,version=row.version or '',license=row.license,url=row.url or '',texts=ids}
   end
 
-  local tools=dofile(ROOT..'/omfre/tools/toolchain.lua')
-  local font,want
-  for _,tool in ipairs(tools) do if tool.id=='fonts' then font=tool;for _,f in ipairs(tool.files) do if f.name=='LICENSE' then want=f end end end end
-  assert(want,'omfre/tools/toolchain.lua 沒有字型授權檔')
-  local ofl=ROOT..'/omfre/target/tools/'..font.folder..'/LICENSE'
-  assert(p.is_file(ofl),'缺字型授權檔：'..ofl..'（取得方式見 omfre/tools/fetch_tools.lua）')
-  assert(hash.sha256(ofl):lower()==want.sha256,'字型授權檔的內容和 toolchain.lua 記的不同：'..ofl)
-  put('font',{name='思源黑體 Noto Sans CJK TC',license='OFL-1.1',url='https://github.com/notofonts/noto-cjk'},{p.read(ofl,true)})
-  for _,row in ipairs(ASSETS) do
-    assert(p.is_file(ROOT..'/'..row.file),'缺素材授權檔：'..row.file)
-    put('asset',row,{p.read(ROOT..'/'..row.file,true)})
+  local ofl
+  -- 登入器用 Windows 內建的字型，也沒有遊戲素材。
+  if target~='launcher' then
+    local tools=dofile(ROOT..'/omfre/tools/toolchain.lua')
+    local font,want
+    for _,tool in ipairs(tools) do if tool.id=='fonts' then font=tool;for _,f in ipairs(tool.files) do if f.name=='LICENSE' then want=f end end end end
+    assert(want,'omfre/tools/toolchain.lua 沒有字型授權檔')
+    ofl=ROOT..'/omfre/target/tools/'..font.folder..'/LICENSE'
+    assert(p.is_file(ofl),'缺字型授權檔：'..ofl..'（取得方式見 omfre/tools/fetch_tools.lua）')
+    assert(hash.sha256(ofl):lower()==want.sha256,'字型授權檔的內容和 toolchain.lua 記的不同：'..ofl)
+    put('font',{name='思源黑體 Noto Sans CJK TC',license='OFL-1.1',url='https://github.com/notofonts/noto-cjk'},{p.read(ofl,true)})
+    for _,row in ipairs(ASSETS) do
+      assert(p.is_file(ROOT..'/'..row.file),'缺素材授權檔：'..row.file)
+      put('asset',row,{p.read(ROOT..'/'..row.file,true)})
+    end
   end
 
   local runtime=extra and extra.runtime
@@ -248,8 +253,8 @@ function M.collect(target,from,extra)
   return {schema='omfre.licenses.v1',components=components,texts=texts},ofl
 end
 
-function M.render(data)
-  local out={'本遊戲使用的第三方元件與授權','Third-party components and licenses','','一、元件清單',''}
+function M.render(data,target)
+  local out={(target=='launcher' and '登入器' or '本遊戲')..'使用的第三方元件與授權','Third-party components and licenses','','一、元件清單',''}
   for _,c in ipairs(data.components) do
     local refs={}
     for _,id in ipairs(c.texts) do refs[#refs+1]='['..(id+1)..']' end
@@ -263,7 +268,7 @@ function M.render(data)
 end
 
 -- 內容夠不夠：字型的 OFL 全文要在，每個元件都要有全文。回傳問題，沒問題是 nil。
-function M.problem(text)
+function M.problem(text,target)
   local ok,data=pcall(json.decode,text)
   if not ok or type(data)~='table' or data.schema~='omfre.licenses.v1' then return '授權資料讀不懂' end
   local font
@@ -272,18 +277,18 @@ function M.problem(text)
     for _,id in ipairs(c.texts) do if not data.texts[id+1] then return c.name..' 的授權全文編號不對' end end
     if c.kind=='font' and data.texts[c.texts[1]+1]:find('SIL OPEN FONT LICENSE',1,true) then font=true end
   end
-  if not font then return '沒有中文字型的授權全文' end
+  if not font and target~='launcher' then return '沒有中文字型的授權全文' end
 end
 
 function M.write(target,folder,from,extra)
   local data,ofl=M.collect(target,from,extra)
   p.mkdir_p(folder)
   local text=json.encode(data)
-  local problem=M.problem(text)
+  local problem=M.problem(text,target)
   assert(not problem,problem)
   p.write(p.join(folder,M.DATA),text,true,true)
-  p.write(p.join(folder,M.TEXT),M.render(data),true,true)
-  p.write(p.join(folder,M.FONT),p.read(ofl,true),true,true)
+  p.write(p.join(folder,M.TEXT),M.render(data,target),true,true)
+  if ofl then p.write(p.join(folder,M.FONT),p.read(ofl,true),true,true) end
   print(('[omfre-licenses] %s：%d 個元件、%d 份全文，%s'):format(target,#data.components,#data.texts,folder))
   return data
 end
@@ -295,7 +300,7 @@ if arg and arg[0] and arg[0]:match('omfre_licenses%.lua$') then
     if arg[i]=='--out' then i=i+1;out=arg[i] elseif arg[i]=='--source' then i=i+1;from=arg[i] else error('不認得的參數：'..arg[i],0) end
     i=i+1
   end
-  if not (target=='windows' or target=='android') or not out then print('用法：tools/lua/lua.exe scripts/omfre_licenses.lua windows|android --out 資料夾 [--source 原始碼快照]') return end
+  if not (target=='windows' or target=='android' or target=='launcher') or not out then print('用法：tools/lua/lua.exe scripts/omfre_licenses.lua windows|android|launcher --out 資料夾 [--source 原始碼快照]') return end
   M.write(target,p.absolute(out),from and p.absolute(from))
 end
 return M
