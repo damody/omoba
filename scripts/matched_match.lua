@@ -1,6 +1,6 @@
 -- 配對系統的一場對局：開選角房間 → 用選角結果開後端 → 等結果。由對局代理（omoba-match-agent）每場開一支。
 --
---   tools\lua\lua.exe scripts\matched_match.lua --match FILE.json --output 新資料夾 [--recipe 配方] [--bind 對外IP]
+--   tools\lua\lua.exe scripts\matched_match.lua --match FILE.json --output 新資料夾 [--recipe 配方] [--bind 本機或區網IP]
 --       [--selection-seconds 90] [--profile release|debug] [--parent PID] [--standby FILE]
 --
 -- FILE.json：{"schema_version":1,"match_id":"…","teams":[{"players":["代碼",…],"bots":[等級,…]},{…}],"tickets":{"代碼":"64 個十六進位字"}}
@@ -35,7 +35,7 @@ function M.options(args)
   assert(options.match and options.output,'需要 --match 與 --output；用法見檔案開頭')
   options.selection_seconds=assert(math.tointeger(tonumber(options.selection_seconds)),'--selection-seconds 要是整數')
   if options.parent then options.parent=assert(math.tointeger(tonumber(options.parent)),'--parent 要是整數') end
-  require('moba_network_launch').ipv4(options.bind)
+  require('moba_network_launch').local_ipv4(options.bind)
   return options
 end
 

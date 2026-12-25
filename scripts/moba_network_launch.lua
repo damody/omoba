@@ -11,6 +11,13 @@ function M.ipv4(value)
     and value~='255.255.255.255','unicast IPv4 address required: '..value)
   return value
 end
+-- 只收本機與區網位址（10.x、172.16～31.x、192.168.x），不對外網開放。
+function M.local_ipv4(value)
+  local a,b=M.ipv4(value):match('^(%d+)%.(%d+)')
+  a,b=tonumber(a),tonumber(b)
+  assert(a==127 or a==10 or a==172 and b>=16 and b<=31 or a==192 and b==168,'只能用本機或區網位址：'..value)
+  return value
+end
 function M.validate(options)
   options.server_bind=M.ipv4(options.server_bind or '127.0.0.1')
   if options.selection_bind then

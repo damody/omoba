@@ -4,6 +4,7 @@
 //! 不影響玩家的小事自己處理；開不起來就請 erps 換一台，打到一半壞掉就回報作廢，不會讓人平白輸掉。
 
 mod flow;
+mod network;
 
 use erps_client::host::{Host, HostEvent, HostOptions, Launch, Outcome};
 use erps_client::ConnectOptions;
@@ -17,15 +18,20 @@ use tokio::sync::{oneshot, Mutex};
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
 
 const USAGE: &str = "用法：omoba-match-agent [--erps http://127.0.0.1:50051] [--region tw] [--matches 1] [--class 等級]
-    [--root repo根目錄] [--runs 輸出資料夾] [--recipe 配方] [--bind 對外IP] [--selection-seconds 90] [--profile release|debug]
+    [--root repo根目錄] [--runs 輸出資料夾] [--recipe 配方] [--bind 127.0.0.1|lan|區網IP] [--selection-seconds 90] [--profile release|debug]
+    [--erps-ca 憑證檔.pem]
 
 金鑰放在環境變數 OMOBA_HOST_SECRET（對應 erps 的 ERPS_SERVER_AUTH_TOKEN_MAP）。
 --erps 用 https:// 時走加密連線；明文只能連本機。
 --matches 是同時最多幾場；本機目前的規則是所有局合計最多 4 場。
---bind 是玩家連得到的這台主機的 IPv4；每場用一段 100 個埠：+0 是對局（UDP），+80 是選角（TCP）。";
+--erps-ca 是自簽憑證的配對伺服器用的根憑證，要搭配 https://。
+--bind 是選角房與對局開在哪個位址，預設 127.0.0.1，只有這台電腦連得到。給 lan 就自動用這台的區網位址，
+同一個區網的手機與電腦都連得到；不接受外網位址。選角與對局的連線沒有加密，只在信任的區網使用。
+每場用一段 100 個埠，從 42000 起：+0 是對局（UDP），+80 是選角（TCP）。Windows 防火牆要自己放行。";
 
 struct Options {
     erps: String,
+    erps_ca: Option<Vec<u8>>,
     region: String,
     class: String,
     matches: u32,
@@ -36,10 +42,15 @@ fn options(mut args: impl Iterator<Item = String>) -> std::result::Result<Option
     let mut root = PathBuf::from(".");
     let (mut erps, mut region, mut class, mut matches) = ("http://127.0.0.1:50051".to_owned(), "tw".to_owned(), String::new(), 1);
     let (mut runs, mut bind, mut extra) = (None, "127.0.0.1".to_owned(), Vec::new());
+    let mut erps_ca = None;
     while let Some(key) = args.next() {
         let mut value = || args.next().ok_or_else(|| format!("{key} 需要一個值"));
         match key.as_str() {
             "--erps" => erps = value()?,
+            "--erps-ca" => {
+                let file = value()?;
+                erps_ca = Some(std::fs::read(&file).map_err(|error| format!("讀不到 --erps-ca {file}：{error}"))?);
+            }
             "--region" => region = value()?,
             "--class" => class = value()?,
             "--matches" => matches = value()?.parse().ok().filter(|n| *n > 0).ok_or("--matches 要是正整數")?,
@@ -53,6 +64,10 @@ fn options(mut args: impl Iterator<Item = String>) -> std::result::Result<Option
             _ => return Err(format!("不認得的參數：{key}\n\n{USAGE}")),
         }
     }
+    if erps_ca.is_some() && !erps.starts_with("https://") {
+        return Err("--erps-ca 要搭配 https:// 的 --erps".into());
+    }
+    let bind = network::bind_address(&bind)?.to_string();
     let root = std::path::absolute(&root).map_err(|e| e.to_string())?;
     let lua = root.join("tools/lua/lua.exe");
     if !lua.is_file() {
@@ -60,7 +75,7 @@ fn options(mut args: impl Iterator<Item = String>) -> std::result::Result<Option
     }
     let runs = std::path::absolute(runs.unwrap_or_else(|| root.join("target/matched"))).map_err(|e| e.to_string())?;
     let settings = Settings { lua, script: root.join("scripts/matched_match.lua"), root, runs, bind, extra };
-    Ok(Options { erps, region, class, matches, settings })
+    Ok(Options { erps, erps_ca, region, class, matches, settings })
 }
 
 /// 這台主機的固定編號：第一次產生後存起來，重開還是同一台。
@@ -89,7 +104,13 @@ async fn main() -> Result<()> {
     std::fs::create_dir_all(&options.settings.runs)?;
     // 加密連線要核對對方的網域名稱。
     let connection = match options.erps.strip_prefix("https://") {
-        Some(rest) => ConnectOptions::tls(&options.erps, secret, rest.split([':', '/']).next().unwrap_or_default()),
+        Some(rest) => {
+            let domain = rest.split([':', '/']).next().unwrap_or_default();
+            match options.erps_ca {
+                Some(ca) => ConnectOptions::tls_with_ca(&options.erps, secret, domain, ca),
+                None => ConnectOptions::tls(&options.erps, secret, domain),
+            }
+        }
         None => ConnectOptions::plaintext_loopback(&options.erps, secret),
     };
     // 玩家只會配到同一版的主機，所以登記時就要說清楚。
@@ -115,6 +136,10 @@ async fn main() -> Result<()> {
         }
     };
     say(format_args!("已連上 {}，遊戲版本 {version}，同時最多 {} 場，等配對", options.erps, options.matches));
+    let bind = &options.settings.bind;
+    if !bind.starts_with("127.") {
+        say(format_args!("選角房與對局對區網開放：{bind}。別台連不上時，先看 Windows 防火牆有沒有放行"));
+    }
 
     let standby = Arc::new(Mutex::new(Standby { flow: Some(flow), ..Default::default() }));
     let (outdated, mut changed) = oneshot::channel();

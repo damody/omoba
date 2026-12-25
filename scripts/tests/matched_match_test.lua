@@ -35,6 +35,11 @@ assert(mm.outcome(result{outcome='abandoned',leavers={1}},people).outcome=='no_c
 fails('勝隊',mm.outcome,result{outcome='won'},people)
 fails('不認得的玩家',mm.outcome,result{outcome='draw',leavers={9}},people)
 fails('不認得的參數',mm.options,{'--what','1'})
+-- 沒給就只有本機連得到；可以對區網開放，不能對外網開放。
+local function bind(ip) return mm.options({'--match','m','--output','o','--bind',ip}).bind end
+assert(mm.options({'--match','m','--output','o'}).bind=='127.0.0.1')
+for _,ip in ipairs{'127.0.0.1','10.0.0.5','172.16.0.1','172.31.9.9','192.168.50.115'} do assert(bind(ip)==ip) end
+for _,ip in ipairs{'8.8.8.8','172.32.0.1','192.169.0.1','100.64.1.2'} do fails('只能用本機或區網位址',bind,ip) end
 
 -- 用假程序走流程。plan 用真的配方與真的 moba-config 才檢查得了，所以這裡換掉它們。
 local root=path.mkdir_p(path.join(b.root,'target','matched-test-'..os.time()..'-'..math.random(0,99999)))
