@@ -918,6 +918,11 @@ def right_reach(frames, source, keys, length):
     for k in range(len(raw)):
         w_ = raw[max(0, k - 2):k + 3]
         moves.append(tuple(sum(m[i] for m in w_) / len(w_) for i in range(3)))
+    return move_right_hand(frames, moves)
+
+
+def move_right_hand(frames, moves):
+    # The right arm bent onto its wrist moved by these (cm, component space, per key): two-bone IK, the elbow on its own side.
     for row, mv in zip(frames, moves):
         if v_len(mv) <= 1e-3:
             continue
@@ -1251,6 +1256,29 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
         # The key from which the game hides the weapon (the death binding's ImpactSeconds, OmAnimatedUnitActor
         # NativeDeathWeaponSeconds); the diag render hides it from there too.
         result['weapon_drop_key'] = first_drop
+    # Both arms give way (plan two_hand_arms_share 0..1, styles.ARMS_SHARE; OM_TWOHAND_ARMS_SHARE for any; W15 2026-12-25,
+    # 前田慶次: the shaft hung off the right fist alone, so all of the chibi's misfit fell on the left arm, its upper arm 97-140
+    # degrees off the video's while the weapon matched). The right wrist moves square to the shaft by this share of the gap
+    # between the shaft's line and where the left palm is on its own, smoothed over 5 keys, at most 14 cm; the line keeps its angle.
+    arms_share = float(os.environ.get('OM_TWOHAND_ARMS_SHARE') or plan.get('two_hand_arms_share') or 0.0)
+    if arms_share > 0 and lines:
+        gaps = []
+        for k, row in enumerate(frames):
+            if weights[k] <= 1e-3 or aim_weights[k] <= 1e-3 or not lines[k]:
+                gaps.append((0.0, 0.0, 0.0))
+                continue
+            n_ = v_norm(lines[k])
+            a_ = shaft_point(row, x_right)
+            turn_ = q_between(v_sub(shaft_point(row, x_right + 1.0), a_), n_)
+            a_ = v_add(row['hand_r']['p'], q_rot(turn_, v_sub(a_, row['hand_r']['p'])))
+            g_ = v_sub(v_add(row['hand_l']['p'], q_rot(row['hand_l']['q'], palm_l)), a_)
+            g_ = v_mul(v_sub(g_, v_mul(n_, v_dot(g_, n_))), arms_share * weights[k])
+            gaps.append(v_mul(g_, min(1.0, 14.0 / max(v_len(g_), 1e-6))))
+        gaps = [tuple(sum(g_[i] for g_ in win(gaps, k, 2)) / len(win(gaps, k, 2)) for i in range(3)) for k in range(len(gaps))]
+        move_right_hand(frames, gaps)
+        if not raise_cm:
+            raise_cm = [0.0] * keys
+        result['two_hand_arms_share'] = {'share': arms_share, 'move_cm_max': round(max(v_len(g_) for g_ in gaps), 1)}
     original = [{b: dict(row[b]) for b in ('hand_r', 'upperarm_l', 'lowerarm_l', 'hand_l', 'clavicle_l', 'lowerarm_r', 'upperarm_r', 'clavicle_r')} for row in frames]
     # The measured axis can need more turn than a wrist has: the extra goes to the forearm (wrist_share), before the left
     # hand finds the shaft, so it closes where the moved right fist holds it.
@@ -1299,6 +1327,42 @@ def two_hand_fix(anim, spec, source=None, turn_deg=0.0):
                 lines[k] = want
                 raised[k] = round(math.degrees(math.acos(max(-1.0, min(1.0, v_dot(was, want))))), 1)
         result['two_hand_tip_floor'] = {'cm': floor_cm, 'raised_deg': raised}
+    # The other end kept above the ground the same way (plan two_hand_butt_floor {cm, drawn}, styles.TWO_HAND_BUTT_FLOOR; W15
+    # 2026-12-25, 前田慶次 Crit1: the drawn spear twice as long as the motion's went 18 cm under the floor at keys 11-13 of the
+    # smash, the shaft near upright in low hands). The line lies flatter there, its heading stays; off for any clip not listed.
+    butt = plan.get('two_hand_butt_floor')
+    if butt and fallback and lines:
+        floor_cm, x_butt = float(butt['cm']), weapon_mesh(spec).get_bounding_box().min.x
+        drawn = butt.get('drawn')
+        if drawn:
+            x_butt = x_right + (weapon_mesh(drawn).get_bounding_box().min.x - x_right) * drawn['scale'] / scale
+        want_deg = [0.0] * len(frames)
+        for k, row in enumerate(frames):
+            if aim_weights[k] <= 1e-3:
+                continue
+            axis0 = v_sub(shaft_point(row, x_right + 1.0), shaft_point(row, x_right))
+            off = v_sub(shaft_point(row, x_butt), row['hand_r']['p'])
+            n = v_norm(lines[k])
+            flat = v_norm((n[0], n[1], 0.0))
+            rise = math.degrees(math.asin(max(-1.0, min(1.0, n[2]))))
+            down = 0.0
+            while down < rise + 60.0:
+                r_ = math.radians(rise - down)
+                want = (flat[0] * math.cos(r_), flat[1] * math.cos(r_), math.sin(r_))
+                if row['hand_r']['p'][2] + q_rot(q_between(axis0, want), off)[2] >= floor_cm:
+                    break
+                down += 0.5
+            want_deg[k] = down
+        # Eased into the keys beside, never less than a key needs.
+        ease = [max(want_deg[j] * max(0.0, 1.0 - abs(j - k) / 2.0) for j in range(max(0, k - 1), min(len(want_deg), k + 2))) for k in range(len(want_deg))]
+        lines, lowered = list(lines), {}
+        for k, down in enumerate(ease):
+            if down > 0.0 and aim_weights[k] > 1e-3:
+                n = v_norm(lines[k])
+                flat, r_ = v_norm((n[0], n[1], 0.0)), math.asin(max(-1.0, min(1.0, n[2]))) - math.radians(down)
+                lines[k] = (flat[0] * math.cos(r_), flat[1] * math.cos(r_), math.sin(r_))
+                lowered[k] = round(down, 1)
+        result['two_hand_butt_floor'] = {'cm': floor_cm, 'lowered_deg': lowered}
     # A spear has no measured face: its head's flat side turns with FlowHMR's wrist, which shakes (長槍 session 2026-11-18:
     # 本多 Cast 239, 真田 FirstWarrior 128 degrees of roll jerk). The side the hand would give it, filtered like a
     # katana's edge (smooth_faces), then held to.

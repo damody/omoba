@@ -1945,5 +1945,8 @@
  "Fh_TakigawaKazumasu_R40PhantomA": {"shaft": "green", "tip": [140, 160, 120, 255, 60, 255]},
  "Fh_TakigawaKazumasu_R40AsuraT1": {"shaft": "green", "tip": [140, 160, 120, 255, 60, 255]},
  "Fh_TakigawaKazumasu_R40AsuraA": {"shaft": "green", "tip": [140, 160, 120, 255, 60, 255]},
- "Fh_KakizakiKageie_R40FlashT2": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]}
+ "Fh_KakizakiKageie_R40FlashT2": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_KakizakiKageie_R40AtkCT3": {"shaft": "green", "tip": [140, 175, 120, 255, 60, 255]},
+ "Fh_TakigawaKazumasu_R40AtkAT3": {"shaft": "green", "tip": [140, 160, 120, 255, 60, 255]},
+ "Fh_TakigawaKazumasu_R40AtkCT2": {"shaft": "green", "tip": [140, 160, 120, 255, 60, 255]}
 }

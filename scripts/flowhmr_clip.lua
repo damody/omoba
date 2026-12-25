@@ -1178,6 +1178,11 @@ function steps.retarget(name)
     plan.two_hand_tip_floor=styles_.TWO_HAND_TIP_FLOOR[name]
     if omfre_engine()and not options['--as-unreal']then plan.two_hand_tip_drawn=drawn_spec(hero,nil,name)or nil end
   end
+  if plan.weapon and(styles_.ARMS_SHARE or{})[name]then plan.two_hand_arms_share=styles_.ARMS_SHARE[name]end
+  -- The weapon's butt kept above the ground, cm (styles.TWO_HAND_BUTT_FLOOR; W15 2026-12-25, 前田慶次); off for any clip not listed.
+  if plan.weapon and(styles_.TWO_HAND_BUTT_FLOOR or{})[name]then
+    plan.two_hand_butt_floor={cm=styles_.TWO_HAND_BUTT_FLOOR[name],drawn=omfre_engine()and not options['--as-unreal']and drawn_spec(hero,nil,name)or nil}
+  end
   -- The edge-reach turn's smoothing, by clip (styles.EDGE_REACH_SMOOTH {width, passes}; flowhmr_ue_retarget.py, default {5,1}).
   if plan.weapon and(styles_.EDGE_REACH_SMOOTH or{})[name]then plan.two_hand_edge_reach_smooth=styles_.EDGE_REACH_SMOOTH[name]end
   -- A half-turn tie in the edge-reach turn unwrapped the negative way, by clip (styles.EDGE_REACH_UNWRAP_NEG).

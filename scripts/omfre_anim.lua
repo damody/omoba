@@ -5,8 +5,12 @@ local b=require('_bootstrap')
 local path=b.lib('path')
 
 local STEPS={prep=true,bake=true,check=true,sheet=true,game=true,film=true,pack=true,bind=true}
-if not STEPS[arg[1]] or not arg[2] then
+-- 批次（scripts/omfre_anim/batch.py）：登記片名、找切點、選兩臂配合方式、整理檢查結果，或整位一次做完。
+local BATCH={register=true,cut=true,tune=true,report=true,all=true}
+if not(STEPS[arg[1]]or BATCH[arg[1]])or not arg[2] then
   print([[用法：tools\lua\lua.exe scripts\omfre_anim.lua <步驟> <規格.json> [片 …]
+  all    一次做完：register → prep → bake → tune → game → film → pack → report，並記機器時間
+  register、cut、tune、report：見 scripts/omfre_anim/batch.py 開頭
   prep   原片 → 動補與 2D 關節（自己排 live_match 鎖，一次 5 支）
   bake   剪格 → 烘焙 → 重定向 → 出手朝向 → 逐格武器檢查
   check  只重跑逐格武器檢查
@@ -19,7 +23,7 @@ if not STEPS[arg[1]] or not arg[2] then
 end
 local python=path.join(b.root,'target/flowhmr/venv/Scripts/python.exe')
 assert(path.is_file(python),'找不到動補的 Python 環境：'..python)
-local words={'"'..python..'"','-X','utf8','-I','"'..path.join(b.root,'scripts/omfre_anim/hero.py')..'"'}
+local words={'"'..python..'"','-X','utf8','-I','"'..path.join(b.root,BATCH[arg[1]]and'scripts/omfre_anim/batch.py'or'scripts/omfre_anim/hero.py')..'"'}
 for _,word in ipairs(arg) do
   assert(not word:find('["%%&|<>^]'),'參數不能含命令列特殊字元：'..word)
   words[#words+1]='"'..word..'"'

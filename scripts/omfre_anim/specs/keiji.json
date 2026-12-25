@@ -140,7 +140,10 @@
     181,
     192
    ],
-   "slot": "attack_3"
+   "slot": "attack_3",
+   "arms": {
+    "share": 0.5
+   }
   },
   "Crit1": {
    "from": "Crit1T1",
@@ -256,7 +259,10 @@
    ],
    "hit": 100,
    "slot": "ability_c05_thunder_dance",
-   "phi": -8
+   "phi": -8,
+   "arms": {
+    "share": 0.9
+   }
   },
   "FlashA": {
    "from": "FlashT1",

@@ -32,6 +32,8 @@ PY = os.path.join(ROOT, 'target', 'flowhmr', 'venv', 'Scripts', 'python.exe')
 LUA = os.path.join(ROOT, 'tools', 'lua', 'lua.exe')
 HIT = 14  # 成片的出手格（0.467 秒）
 FIRE = 12  # 火槍的開槍格（0.4 秒）：前搖結束就出子彈，後座接在後面
+# 雙手武器的兩臂怎麼配合武器（規格的 "arms"，`batch.py tune` 會逐支試出最好的）：右手讓多少、照原片的手距／肘向／伸展。
+ARMS = {'share': 'OM_TWOHAND_ARMS_SHARE', 'spacing': 'OM_TWOHAND_SRC_SPACING', 'pole': 'OM_TWOHAND_SRC_POLE', 'reach': 'OM_TWOHAND_REACH_MATCH'}
 COLORS = {'shaft': 'green', 'tip': [140, 175, 120, 255, 60, 255]}
 shared = threading.Lock()
 
@@ -92,14 +94,14 @@ class Hero:
         text = open(log, encoding='utf-8', errors='replace').read()
         return r.returncode, text
 
-    def must(self, tag, *args):
-        rc, text = self.run(tag, *args)
+    def must(self, tag, *args, env=None):
+        rc, text = self.run(tag, *args, env=env)
         if rc:
             raise RuntimeError(f'{tag} 失敗（結束碼 {rc}）：' + ' '.join([l for l in text.splitlines() if not l.startswith('\t')][-3:])[-500:])
         return text
 
-    def clip(self, *args, tag):
-        return self.must(tag, LUA, 'scripts/flowhmr_clip.lua', *args)
+    def clip(self, *args, tag, env=None):
+        return self.must(tag, LUA, 'scripts/flowhmr_clip.lua', *args, env=env)
 
     # ---- 原片 → 動補
     def colors(self, names):
@@ -242,8 +244,44 @@ class Hero:
     def bake(self, short, args):
         name = self.pre + short
         self.clip('bake', '--name', name, *args, tag=short + '_bake')
+        self.retarget(short)
+
+    def retarget(self, short):
+        name = self.pre + short
         self.clip('retarget', '--name', name, '--hero', self.hero, *(['--one-hand'] if self.hold == 'one' else []), '--engine', 'omfre', '--retarget-dir', os.path.join(self.work, 'retargeted'),
-                  tag=short + '_retarget')
+                  tag=short + '_retarget', env={ARMS[k]: str(v) for k, v in self.s['clips'][short].get('arms', {}).items()})
+        if self.s['clips'][short]['kind'] == 'death':
+            self.ground(short)
+
+    def ground(self, short):
+        """倒地後身體陷進地面時整個人抬高到剛好貼地。只看最低的 1% 頂點：裙甲、披風的一個角低一點看不出來，為它抬高反而會讓人浮起來。"""
+        sys.path.insert(1, os.path.join(ROOT, 'scripts', 'omfre_anim'))
+        import rig as R
+        from diag import Body
+        base = os.path.join(self.work, 'retargeted', f'{self.pre}{short}-{self.hero}')
+        plan = load(base + '.plan.json')
+        rig = R.load_rig(plan['hero_fbx'])
+        body, z = Body(plan['hero_fbx'], rig), dict(np.load(base + '.npz'))
+        gq, gp = R.to_global(rig.parent, z['lq'], z['lp'])
+        low = np.array([np.percentile(body.pose(a, b)[:, 2], 1) for a, b in zip(gq, gp)])
+        need = np.maximum(0, -low)
+        if need.max() < .5:
+            return
+        # 前後 4 格漸進，任何一格都不少於它需要的高度。
+        n, w = len(need), 1 - np.arange(5) / 5
+        lift = np.array([max(need[j] * w[abs(j - k)] for j in range(max(0, k - 4), min(n, k + 5))) for k in range(n)])
+        pelvis = rig.names.index('pelvis')
+        lp, up = z['lp'].copy(), np.zeros((n, 3))
+        up[:, 2] = lift
+        parent = rig.parent[pelvis]
+        if parent >= 0:  # 換到父骨自己的座標
+            up = R.qrot(R.qinv(gq[:, parent]), up)
+        lp[:, pelvis] += up
+        z['lp'] = lp
+        np.savez(base + '.npz', **z)
+        after = R.to_global(rig.parent, z['lq'], lp)[1]
+        assert abs((after[:, pelvis] - gp[:, pelvis])[:, 2] - lift).max() < .01, '抬高的方向不對'
+        print(f'{short} 倒地貼地：最多抬高 {lift.max():.1f}（英雄模型單位），{int((need > 0).sum())} 格', flush=True)
 
     def diag(self, short, *extra):
         self.must(short + '_diag', PY, '-X', 'utf8', '-I', 'scripts/omfre_anim/diag.py', '--rt', os.path.join(self.work, 'retargeted'), '--baked', self.baked, '--out',
@@ -386,7 +424,7 @@ class Hero:
         json.dump({'clips': rows}, open(preview, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
         root = os.path.join(ROOT, 'omfre')
         for step, args in (('clip', ['--columns', 8, '--views', 'side,game']), ('check', ['--only', self.hero]), ('rows', ['--only', self.hero])):
-            rc, text = self.run('game_' + step, shot, step, os.path.join(out, step), '--package', os.path.join(root, 'target/packages/omfre-windows.omp'), '--clips', preview, *args, cwd=root)
+            rc, text = self.run('game_' + step, shot, step, os.path.join(out, step), '--root', root, '--package', os.path.join(root, 'target/packages/omfre-windows.omp'), '--clips', preview, *args, cwd=root)
             print(step, rc, text[-900:].strip(), flush=True)
             if rc:
                 raise RuntimeError(f'{step} 失敗，資料夾裡的圖是舊的')
