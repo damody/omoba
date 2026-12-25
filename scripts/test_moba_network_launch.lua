@@ -8,6 +8,7 @@ local parent=path.mkdir_p(path.join(b.root,'target','network-launch-tests'))
 local root
 for i=1,1000 do local p=path.join(parent,os.time()..'-'..i);if lfs.mkdir(p) then root=p;break end end
 assert(root)
+local _cleanup <close> = require('test_run_cleanup').guard(root)
 local count=0
 local function test(name,fn) fn();count=count+1;print('PASS '..name) end
 local function rejects(fn,reason)

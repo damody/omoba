@@ -8,6 +8,7 @@ local parent=path.mkdir_p(path.join(b.root,'target/dedicated-server-tests'))
 local root
 for i=1,1000 do local file=path.join(parent,os.time()..'-'..i);if lfs.mkdir(file) then root=file;break end end
 assert(root)
+local _cleanup <close> = require('test_run_cleanup').guard(root)
 local count=0
 local function test(name,fn) fn();count=count+1;print('PASS '..name) end
 local function rejects(fn) assert(not pcall(fn),'expected rejection') end

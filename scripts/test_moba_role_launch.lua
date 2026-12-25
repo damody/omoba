@@ -8,6 +8,7 @@ local parent=path.mkdir_p(path.join(b.root,'target','role-launch-tests'))
 local root
 for i=1,1000 do local candidate=path.join(parent,os.time()..'-'..i);if lfs.mkdir(candidate) then root=candidate;break end end
 assert(root)
+local _cleanup <close> = require('test_run_cleanup').guard(root)
 local exporter=require('export_moba_role_plan')
 local tests=0
 local function test(name,fn) fn();tests=tests+1;print('PASS '..name) end
