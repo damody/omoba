@@ -535,7 +535,7 @@ return function(ctx)
       id = "lumen_touch",
       ue = { native_only = true },
       display_name = "回春",
-      description = "治療自身並恢復少量魔力；必須先付得起施法成本。",
+      description = "治療自身並恢復少量法力；必須先付得起施法成本。",
       ability_type = "active",
       target_type = "none",
       cast_type = "instant",
@@ -612,7 +612,7 @@ return function(ctx)
   -- Append after apprentice skills to preserve every previously exported ID.
   -- Change the original bolt after cloning: apprentice balance remains independent.
   for _,ability in ipairs(abilities)do if ability.id=='lumen_bolt' then
-    ability.description='對指定存活敵人造成80/125/170/215法術傷害，另削減20/30/40/50魔力，最多扣至0；沒有魔力池則不削減。魔力削減不是生命傷害，不受護盾或禁療影響，也不觸發目標自行耗魔效果。'
+    ability.description='對指定存活敵人造成80/125/170/215法術傷害，另削減20/30/40/50法力，最多扣至0；沒有法力池則不削減。法力削減不是生命傷害，不受護盾或禁療影響，也不觸發目標自行耗魔效果。'
     ability.extras.mana_drain={20,30,40,50}
     ability.effects[#ability.effects+1]={kind='drain_mana_enemy',amount_key='mana_drain'}
   end end
@@ -622,7 +622,7 @@ return function(ctx)
   local aid
   for _,ability in ipairs(abilities) do if ability.id=='lumen_mend' then aid=copy(ability) end end
   assert(aid)
-  aid.id='lumen_aid';aid.display_name='晨光援護';aid.description='治療指定存活友方單位，也可治療自身，並給予70/100/130/160護盾，持續2秒；與既有護盾取較大剩餘量、較長時間，不累加。施放成功後另回復施法者自身10/15/20/25魔力，最多回到上限，不替目標回魔。仍須先支付原有魔力消耗；護盾與回魔不受禁療影響。'
+  aid.id='lumen_aid';aid.display_name='晨光援護';aid.description='治療指定存活友方單位，也可治療自身，並給予70/100/130/160護盾，持續2秒；與既有護盾取較大剩餘量、較長時間，不累加。施放成功後另回復施法者自身10/15/20/25法力，最多回到上限，不替目標回魔。仍須先支付原有法力消耗；護盾與回魔不受禁療影響。'
   aid.extras.self_mana_restore={10,15,20,25}
   aid.extras.shield={70,100,130,160};aid.extras.shield_duration={2,2,2,2}
   aid.target_type='unit';aid.effects={{kind='heal_ally',amount_key='heal'},{kind='restore_mana_self',amount_key='self_mana_restore'},{kind='shield_ally',amount_key='shield',duration_key='shield_duration'},{kind='cleanse_ally'}}
@@ -675,7 +675,7 @@ return function(ctx)
       move_slow_key='orb_slow',attack_slow_key='orb_slow',slow_duration_key='orb_slow_time'}}
   -- Append-only G-2 pulse channel demos: host-owned lifecycle, payload per pulse.
   abilities[#abilities+1]={id='lumen_tremor',ue={native_only=true},display_name='晨光震波',
-    description='引導：在指定地點每0.25秒釋放一波震波，共12/14/16/18波，每波對半徑340內的敵人造成20/25/30/35魔法傷害並暈眩0.2秒。受到暈眩或沉默、移動、死亡或回城都會立即中斷；中斷後不再出波，也不退還魔力與冷卻。',
+    description='引導：在指定地點每0.25秒釋放一波震波，共12/14/16/18波，每波對半徑340內的敵人造成20/25/30/35魔法傷害並暈眩0.2秒。受到暈眩或沉默、移動、死亡或回城都會立即中斷；中斷後不再出波，也不退還法力與冷卻。',
     ability_type='active',target_type='point',cast_type='channeled',max_level=4,
     levels={{range=700,cooldown=30,mana_cost=100},{range=700,cooldown=27,mana_cost=110},
       {range=700,cooldown=24,mana_cost=120},{range=700,cooldown=21,mana_cost=130}},

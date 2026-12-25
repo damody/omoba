@@ -72135,7 +72135,7 @@ local data = {
       authored_package = "akechi_hidemitsu_old",
       cast_type = "channeled",
       channel = { anchor = "unit", interval_key = "channel_interval", pulses_key = "channel_pulses" },
-      description = "對一名看得見的非魔免敵方英雄或部隊引導吸魂：每 0.5 秒對目標造成 100/120/140/160 純粹傷害並燒掉 20/30/40/50 魔力，自己回復 100/120/140/160 生命與 20/30/40/50 魔力。目標離開 2000 以外或吸魂狀態被移除時，引導中斷。",
+      description = "對一名看得見的非魔免敵方英雄或部隊引導吸魂：每 0.5 秒對目標造成 100/120/140/160 純粹傷害並燒掉 20/30/40/50 法力，自己回復 100/120/140/160 生命與 20/30/40/50 法力。目標離開 2000 以外或吸魂狀態被移除時，引導中斷。",
       display_name = "吸魂",
       extras = {
         cast_point = { 0.0, 0.0, 0.0, 0.0 },
@@ -72195,7 +72195,7 @@ local data = {
                 rendered = "Takes 100/120/140/160 pure damage and loses 20/30/40/50 mana every 0.5 seconds.",
               },
               zh_TW = {
-                body = "每 {interval} 秒受到 {steal_hp} 純粹傷害並失去 {steal_mp} 魔力。",
+                body = "每 {interval} 秒受到 {steal_hp} 純粹傷害並失去 {steal_mp} 法力。",
                 name = "吸魂",
                 pieces = {
                   { text = "每 " },
@@ -72204,9 +72204,9 @@ local data = {
                   { owner = "c02_old_soul_drain", value = "steal_hp" },
                   { text = " 純粹傷害並失去 " },
                   { owner = "c02_old_soul_drain", value = "steal_mp" },
-                  { text = " 魔力。" },
+                  { text = " 法力。" },
                 },
-                rendered = "每 0.5 秒受到 100/120/140/160 純粹傷害並失去 20/30/40/50 魔力。",
+                rendered = "每 0.5 秒受到 100/120/140/160 純粹傷害並失去 20/30/40/50 法力。",
               },
             },
             visibility = "debuff",
@@ -72234,7 +72234,7 @@ local data = {
             rendered = "Channels a soul drain on a visible, non-spell-immune enemy hero or unit: every 0.5 seconds the target takes 100/120/140/160 pure damage and loses 20/30/40/50 mana, while Hidemitsu heals 100/120/140/160 health and restores 20/30/40/50 mana. The channel breaks if the target moves beyond 2000 or the drain is removed.",
           },
           zh_TW = {
-            body = "對一名看得見的非魔免敵方英雄或部隊引導吸魂：每 {interval} 秒對目標造成 {steal_hp} 純粹傷害並燒掉 {steal_mp} 魔力，自己回復 {steal_hp} 生命與 {steal_mp} 魔力。目標離開 {max_range} 以外或吸魂狀態被移除時，引導中斷。",
+            body = "對一名看得見的非魔免敵方英雄或部隊引導吸魂：每 {interval} 秒對目標造成 {steal_hp} 純粹傷害並燒掉 {steal_mp} 法力，自己回復 {steal_hp} 生命與 {steal_mp} 法力。目標離開 {max_range} 以外或吸魂狀態被移除時，引導中斷。",
             name = "吸魂",
             pieces = {
               { text = "對一名看得見的非魔免敵方英雄或部隊引導吸魂：每 " },
@@ -72243,15 +72243,15 @@ local data = {
               { value = "steal_hp" },
               { text = " 純粹傷害並燒掉 " },
               { value = "steal_mp" },
-              { text = " 魔力，自己回復 " },
+              { text = " 法力，自己回復 " },
               { value = "steal_hp" },
               { text = " 生命與 " },
               { value = "steal_mp" },
-              { text = " 魔力。目標離開 " },
+              { text = " 法力。目標離開 " },
               { value = "max_range" },
               { text = " 以外或吸魂狀態被移除時，引導中斷。" },
             },
-            rendered = "對一名看得見的非魔免敵方英雄或部隊引導吸魂：每 0.5 秒對目標造成 100/120/140/160 純粹傷害並燒掉 20/30/40/50 魔力，自己回復 100/120/140/160 生命與 20/30/40/50 魔力。目標離開 2000 以外或吸魂狀態被移除時，引導中斷。",
+            rendered = "對一名看得見的非魔免敵方英雄或部隊引導吸魂：每 0.5 秒對目標造成 100/120/140/160 純粹傷害並燒掉 20/30/40/50 法力，自己回復 100/120/140/160 生命與 20/30/40/50 法力。目標離開 2000 以外或吸魂狀態被移除時，引導中斷。",
           },
         },
         values = {
@@ -89967,7 +89967,7 @@ local data = {
       ability_type = "active",
       authored_package = "kamiizumi_nobutsuna_old",
       cast_type = "instant",
-      description = "凝聚精神 20 秒：基礎攻擊力提高 25/35/45/55%、護甲 +2/4/6/8、每秒回復 10/20/30/40 生命與 3/6/9/12 魔力。效果可以重疊。",
+      description = "凝聚精神 20 秒：基礎攻擊力提高 25/35/45/55%、護甲 +2/4/6/8、每秒回復 10/20/30/40 生命與 3/6/9/12 法力。效果可以重疊。",
       display_name = "劍之極意",
       extras = {
         armor = { 2.0, 4.0, 6.0, 8.0 },
@@ -90020,7 +90020,7 @@ local data = {
                 rendered = "+25/35/45/55% base attack damage, +2/4/6/8 armor, 10/20/30/40 health and 3/6/9/12 mana regeneration per second; stacks.",
               },
               zh_TW = {
-                body = "基礎攻擊力提高 {base_attack_pct}、護甲 +{armor}、每秒回復 {hp_regen} 生命與 {mana_regen} 魔力；可以重疊。",
+                body = "基礎攻擊力提高 {base_attack_pct}、護甲 +{armor}、每秒回復 {hp_regen} 生命與 {mana_regen} 法力；可以重疊。",
                 name = "劍之極意",
                 pieces = {
                   { text = "基礎攻擊力提高 " },
@@ -90031,9 +90031,9 @@ local data = {
                   { owner = "b35_old_sword_essence", value = "hp_regen" },
                   { text = " 生命與 " },
                   { owner = "b35_old_sword_essence", value = "mana_regen" },
-                  { text = " 魔力；可以重疊。" },
+                  { text = " 法力；可以重疊。" },
                 },
-                rendered = "基礎攻擊力提高 25/35/45/55%、護甲 +2/4/6/8、每秒回復 10/20/30/40 生命與 3/6/9/12 魔力；可以重疊。",
+                rendered = "基礎攻擊力提高 25/35/45/55%、護甲 +2/4/6/8、每秒回復 10/20/30/40 生命與 3/6/9/12 法力；可以重疊。",
               },
             },
             visibility = "buff",
@@ -90059,7 +90059,7 @@ local data = {
             rendered = "Focuses his spirit for 20 seconds: +25/35/45/55% base attack damage, +2/4/6/8 armor, 10/20/30/40 health and 3/6/9/12 mana regeneration per second. The effect stacks with itself.",
           },
           zh_TW = {
-            body = "凝聚精神 {duration} 秒：基礎攻擊力提高 {base_attack_pct}、護甲 +{armor}、每秒回復 {hp_regen} 生命與 {mana_regen} 魔力。效果可以重疊。",
+            body = "凝聚精神 {duration} 秒：基礎攻擊力提高 {base_attack_pct}、護甲 +{armor}、每秒回復 {hp_regen} 生命與 {mana_regen} 法力。效果可以重疊。",
             name = "劍之極意",
             pieces = {
               { text = "凝聚精神 " },
@@ -90072,9 +90072,9 @@ local data = {
               { value = "hp_regen" },
               { text = " 生命與 " },
               { value = "mana_regen" },
-              { text = " 魔力。效果可以重疊。" },
+              { text = " 法力。效果可以重疊。" },
             },
-            rendered = "凝聚精神 20 秒：基礎攻擊力提高 25/35/45/55%、護甲 +2/4/6/8、每秒回復 10/20/30/40 生命與 3/6/9/12 魔力。效果可以重疊。",
+            rendered = "凝聚精神 20 秒：基礎攻擊力提高 25/35/45/55%、護甲 +2/4/6/8、每秒回復 10/20/30/40 生命與 3/6/9/12 法力。效果可以重疊。",
           },
         },
         values = {
@@ -113994,7 +113994,7 @@ local data = {
       ability_type = "ultimate",
       authored_package = "omatsu_old",
       cast_type = "instant",
-      description = "賦予自己或一名友方英雄冰之力，持續 30/40/50 秒：生命回復增加 40/60/80、造成的傷害增加 20/30/40%、護甲增加 10/15/20、魔法抗性增加 10/20/30%、魔力回復增加 10/20/30。施放時目標無敵 0.5 秒。",
+      description = "賦予自己或一名友方英雄冰之力，持續 30/40/50 秒：生命回復增加 40/60/80、造成的傷害增加 20/30/40%、護甲增加 10/15/20、魔法抗性增加 10/20/30%、法力回復增加 10/20/30。施放時目標無敵 0.5 秒。",
       display_name = "雪女的祝福",
       extras = {
         armor = { 10.0, 15.0, 20.0 },
@@ -114089,7 +114089,7 @@ local data = {
             rendered = "Grants herself or an allied hero the power of ice for 30/40/50 seconds: +40/60/80 health regeneration, +20/30/40% damage dealt, +10/15/20 armor, +10/20/30% magic resistance and +10/20/30 mana regeneration. The target is invulnerable for 0.5 seconds on cast.",
           },
           zh_TW = {
-            body = "賦予自己或一名友方英雄冰之力，持續 {duration} 秒：生命回復增加 {hp_regen}、造成的傷害增加 {damage_bonus}、護甲增加 {armor}、魔法抗性增加 {magic_resist}、魔力回復增加 {mana_regen}。施放時目標無敵 {invuln_time} 秒。",
+            body = "賦予自己或一名友方英雄冰之力，持續 {duration} 秒：生命回復增加 {hp_regen}、造成的傷害增加 {damage_bonus}、護甲增加 {armor}、魔法抗性增加 {magic_resist}、法力回復增加 {mana_regen}。施放時目標無敵 {invuln_time} 秒。",
             name = "雪女的祝福",
             pieces = {
               { text = "賦予自己或一名友方英雄冰之力，持續 " },
@@ -114102,13 +114102,13 @@ local data = {
               { value = "armor" },
               { text = "、魔法抗性增加 " },
               { value = "magic_resist" },
-              { text = "、魔力回復增加 " },
+              { text = "、法力回復增加 " },
               { value = "mana_regen" },
               { text = "。施放時目標無敵 " },
               { value = "invuln_time" },
               { text = " 秒。" },
             },
-            rendered = "賦予自己或一名友方英雄冰之力，持續 30/40/50 秒：生命回復增加 40/60/80、造成的傷害增加 20/30/40%、護甲增加 10/15/20、魔法抗性增加 10/20/30%、魔力回復增加 10/20/30。施放時目標無敵 0.5 秒。",
+            rendered = "賦予自己或一名友方英雄冰之力，持續 30/40/50 秒：生命回復增加 40/60/80、造成的傷害增加 20/30/40%、護甲增加 10/15/20、魔法抗性增加 10/20/30%、法力回復增加 10/20/30。施放時目標無敵 0.5 秒。",
           },
         },
         values = {
@@ -129755,7 +129755,7 @@ local data = {
       ability_type = "toggle",
       authored_package = "takigawa_kazumasu_old",
       cast_type = "instant",
-      description = "開啟時基礎攻擊力增加 25/40/55，每 0.5 秒消耗 5/10/15 魔力，並對周圍 400 內的非魔免敵人造成 120/180/240 魔法傷害；魔力不足時自動關閉。開啟期間，自身造成的物理傷害全部取消，改為以同樣數值的魔法傷害打在原目標上。",
+      description = "開啟時基礎攻擊力增加 25/40/55，每 0.5 秒消耗 5/10/15 法力，並對周圍 400 內的非魔免敵人造成 120/180/240 魔法傷害；法力不足時自動關閉。開啟期間，自身造成的物理傷害全部取消，改為以同樣數值的魔法傷害打在原目標上。",
       display_name = "忍術．斬魂刀",
       extras = {
         attack_bonus = { 25.0, 40.0, 55.0 },
@@ -129816,7 +129816,7 @@ local data = {
                 rendered = "Base attack damage increased by 25/40/55; every 0.5 seconds drains 5/10/15 mana and deals 120/180/240 magic damage to enemies within 400.",
               },
               zh_TW = {
-                body = "基礎攻擊力增加 {attack_bonus}，每 {tick} 秒消耗 {mana_per_tick} 魔力並對周圍 {radius} 內的敵人造成 {aura_damage} 魔法傷害。",
+                body = "基礎攻擊力增加 {attack_bonus}，每 {tick} 秒消耗 {mana_per_tick} 法力並對周圍 {radius} 內的敵人造成 {aura_damage} 魔法傷害。",
                 name = "斬魂刀",
                 pieces = {
                   { text = "基礎攻擊力增加 " },
@@ -129825,13 +129825,13 @@ local data = {
                   { owner = "a32_old_soul_blade", value = "tick" },
                   { text = " 秒消耗 " },
                   { owner = "a32_old_soul_blade", value = "mana_per_tick" },
-                  { text = " 魔力並對周圍 " },
+                  { text = " 法力並對周圍 " },
                   { owner = "a32_old_soul_blade", value = "radius" },
                   { text = " 內的敵人造成 " },
                   { owner = "a32_old_soul_blade", value = "aura_damage" },
                   { text = " 魔法傷害。" },
                 },
-                rendered = "基礎攻擊力增加 25/40/55，每 0.5 秒消耗 5/10/15 魔力並對周圍 400 內的敵人造成 120/180/240 魔法傷害。",
+                rendered = "基礎攻擊力增加 25/40/55，每 0.5 秒消耗 5/10/15 法力並對周圍 400 內的敵人造成 120/180/240 魔法傷害。",
               },
             },
             visibility = "buff",
@@ -129858,7 +129858,7 @@ local data = {
             rendered = "While active, base attack damage is increased by 25/40/55; every 0.5 seconds it drains 5/10/15 mana and deals 120/180/240 magic damage to non-spell-immune enemies within 400, turning off when mana runs short. While active, all physical damage Kazumasu deals is canceled and dealt to the same target as magic damage of the same amount instead.",
           },
           zh_TW = {
-            body = "開啟時基礎攻擊力增加 {attack_bonus}，每 {tick} 秒消耗 {mana_per_tick} 魔力，並對周圍 {radius} 內的非魔免敵人造成 {aura_damage} 魔法傷害；魔力不足時自動關閉。開啟期間，自身造成的物理傷害全部取消，改為以同樣數值的魔法傷害打在原目標上。",
+            body = "開啟時基礎攻擊力增加 {attack_bonus}，每 {tick} 秒消耗 {mana_per_tick} 法力，並對周圍 {radius} 內的非魔免敵人造成 {aura_damage} 魔法傷害；法力不足時自動關閉。開啟期間，自身造成的物理傷害全部取消，改為以同樣數值的魔法傷害打在原目標上。",
             name = "忍術．斬魂刀",
             pieces = {
               { text = "開啟時基礎攻擊力增加 " },
@@ -129867,13 +129867,13 @@ local data = {
               { value = "tick" },
               { text = " 秒消耗 " },
               { value = "mana_per_tick" },
-              { text = " 魔力，並對周圍 " },
+              { text = " 法力，並對周圍 " },
               { value = "radius" },
               { text = " 內的非魔免敵人造成 " },
               { value = "aura_damage" },
-              { text = " 魔法傷害；魔力不足時自動關閉。開啟期間，自身造成的物理傷害全部取消，改為以同樣數值的魔法傷害打在原目標上。" },
+              { text = " 魔法傷害；法力不足時自動關閉。開啟期間，自身造成的物理傷害全部取消，改為以同樣數值的魔法傷害打在原目標上。" },
             },
-            rendered = "開啟時基礎攻擊力增加 25/40/55，每 0.5 秒消耗 5/10/15 魔力，並對周圍 400 內的非魔免敵人造成 120/180/240 魔法傷害；魔力不足時自動關閉。開啟期間，自身造成的物理傷害全部取消，改為以同樣數值的魔法傷害打在原目標上。",
+            rendered = "開啟時基礎攻擊力增加 25/40/55，每 0.5 秒消耗 5/10/15 法力，並對周圍 400 內的非魔免敵人造成 120/180/240 魔法傷害；法力不足時自動關閉。開啟期間，自身造成的物理傷害全部取消，改為以同樣數值的魔法傷害打在原目標上。",
           },
         },
         values = {

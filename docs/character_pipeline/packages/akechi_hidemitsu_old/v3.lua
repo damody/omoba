@@ -76,7 +76,7 @@ return function(ctx)
         },
         text = {
           zh_TW = { name = "吸魂",
-            body = "對一名看得見的非魔免敵方英雄或部隊引導吸魂：每 {interval} 秒對目標造成 {steal_hp} 純粹傷害並燒掉 {steal_mp} 魔力，自己回復 {steal_hp} 生命與 {steal_mp} 魔力。目標離開 {max_range} 以外或吸魂狀態被移除時，引導中斷。" },
+            body = "對一名看得見的非魔免敵方英雄或部隊引導吸魂：每 {interval} 秒對目標造成 {steal_hp} 純粹傷害並燒掉 {steal_mp} 法力，自己回復 {steal_hp} 生命與 {steal_mp} 法力。目標離開 {max_range} 以外或吸魂狀態被移除時，引導中斷。" },
           en = { name = "Soul Drain",
             body = "Channels a soul drain on a visible, non-spell-immune enemy hero or unit: every {interval} seconds the target takes {steal_hp} pure damage and loses {steal_mp} mana, while Hidemitsu heals {steal_hp} health and restores {steal_mp} mana. The channel breaks if the target moves beyond {max_range} or the drain is removed." },
         },
@@ -87,7 +87,7 @@ return function(ctx)
           { id = "c02e_old_drain", duration = "$channel_time", stacking = "replace", dispel = "basic", visibility = "debuff",
             reveal = "public", cue = "c02e_old_life_drain",
             text = {
-              zh_TW = { name = "吸魂", body = "每 {interval} 秒受到 {steal_hp} 純粹傷害並失去 {steal_mp} 魔力。" },
+              zh_TW = { name = "吸魂", body = "每 {interval} 秒受到 {steal_hp} 純粹傷害並失去 {steal_mp} 法力。" },
               en = { name = "Soul Drain", body = "Takes {steal_hp} pure damage and loses {steal_mp} mana every {interval} seconds." },
             },
             triggers = {
@@ -120,7 +120,7 @@ return function(ctx)
         coverage = "expressible", confidence = "medium",
         quirks = {
           { policy = "as_source", ref = "vscripts/heroes/C_Neutral/C02.lua:602-629",
-            text = "每 0.5 秒（第一次在 0.5 秒）：目標 ReduceMana(steal_mp)，秀滿 Heal(steal_hp) 並 SetMana(+steal_mp)，最後 ApplyDamage 純粹 steal_hp。回復量固定，不管目標實際剩多少魔力或受到多少傷害。" },
+            text = "每 0.5 秒（第一次在 0.5 秒）：目標 ReduceMana(steal_mp)，秀滿 Heal(steal_hp) 並 SetMana(+steal_mp)，最後 ApplyDamage 純粹 steal_hp。回復量固定，不管目標實際剩多少法力或受到多少傷害。" },
           { policy = "as_source", ref = "vscripts/heroes/C_Neutral/C02.lua:631-651",
             text = "OnUnitMoved 在目標移動時檢查距離，超過 2000 就移除 modifier；modifier 被移除（驅散、距離）時 EndChannel(true) 打斷引導，資料以 stop 命令表達。引導結束（含打斷）時 OnChannelFinish 移除 modifier。" },
           { policy = "note", text = "吸收動畫、粒子、跳字是呈現。和本體不同（本體是幻移）。" },

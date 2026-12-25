@@ -60,7 +60,7 @@ return function(ctx)
       ue = { buff_visual = { sources = {{ability_id = "ranger_patch", kind = "mana_buff_self", stat = "mana_regen_constant"}} } },
     },
     {
-      id = "mana_capacity", display_name = "魔力容量",
+      id = "mana_capacity", display_name = "法力容量",
       ue = { buff_visual = { sources = {{ability_id = "vanguard_recover", kind = "mana_buff_self", stat = "mana_bonus"}} } },
     },
     { id = "root", display_name = "定身", ue = { native_only = true } },

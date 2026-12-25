@@ -166,7 +166,7 @@ return function(ctx)
         },
         text = {
           zh_TW = { name = "忍術．斬魂刀",
-            body = "開啟時基礎攻擊力增加 {attack_bonus}，每 {tick} 秒消耗 {mana_per_tick} 魔力，並對周圍 {radius} 內的非魔免敵人造成 {aura_damage} 魔法傷害；魔力不足時自動關閉。開啟期間，自身造成的物理傷害全部取消，改為以同樣數值的魔法傷害打在原目標上。" },
+            body = "開啟時基礎攻擊力增加 {attack_bonus}，每 {tick} 秒消耗 {mana_per_tick} 法力，並對周圍 {radius} 內的非魔免敵人造成 {aura_damage} 魔法傷害；法力不足時自動關閉。開啟期間，自身造成的物理傷害全部取消，改為以同樣數值的魔法傷害打在原目標上。" },
           en = { name = "Ninjutsu: Soul-Cutting Blade",
             body = "While active, base attack damage is increased by {attack_bonus}; every {tick} seconds it drains {mana_per_tick} mana and deals {aura_damage} magic damage to non-spell-immune enemies within {radius}, turning off when mana runs short. While active, all physical damage Kazumasu deals is canceled and dealt to the same target as magic damage of the same amount instead." },
         },
@@ -183,7 +183,7 @@ return function(ctx)
             note = "原作 caster.next_attack.damage：傷害過濾當下的 filterTable.damage" },
         },
         statuses = {
-          { id = "a32t_old_soul_blade", text = { zh_TW = { name = "斬魂刀", body = "基礎攻擊力增加 {attack_bonus}，每 {tick} 秒消耗 {mana_per_tick} 魔力並對周圍 {radius} 內的敵人造成 {aura_damage} 魔法傷害。" }, en = { name = "Soul-Cutting Blade", body = "Base attack damage increased by {attack_bonus}; every {tick} seconds drains {mana_per_tick} mana and deals {aura_damage} magic damage to enemies within {radius}." } }, duration = "infinite", stacking = "refresh", dispel = "basic", visibility = "buff",
+          { id = "a32t_old_soul_blade", text = { zh_TW = { name = "斬魂刀", body = "基礎攻擊力增加 {attack_bonus}，每 {tick} 秒消耗 {mana_per_tick} 法力並對周圍 {radius} 內的敵人造成 {aura_damage} 魔法傷害。" }, en = { name = "Soul-Cutting Blade", body = "Base attack damage increased by {attack_bonus}; every {tick} seconds drains {mana_per_tick} mana and deals {aura_damage} magic damage to enemies within {radius}." } }, duration = "infinite", stacking = "refresh", dispel = "basic", visibility = "buff",
             reveal = "public", remove_on = { "death" }, cue = "a32t_old_aura",
             stats = { base_attack_damage = "$attack_bonus" },
             triggers = {
@@ -254,7 +254,7 @@ return function(ctx)
           { policy = "no_effect", ref = "vscripts/heroes/A_Oda/A32.lua:497",
             text = "ApplyDataDrivenModifier(caster, caster, \"modifier_A32F\")：modifier_A32F 不在 A32T_old 的 Modifiers 裡，套用失敗、沒有效果。" },
           { policy = "as_source", ref = "vscripts/heroes/A_Oda/A32.lua:119-139",
-            text = "每 0.5 秒先 SpendMana，再檢查剩餘魔力是否低於每跳耗魔：不足就 CastAbilityToggle 關閉（這一跳沒有傷害），否則對 400 內 HERO|BASIC、FLAG_NONE 的敵人以 AMHC:Damage 造成 AbilityDamage 魔法傷害（攻擊者死亡不傷害、魔免歸零屬規則層）。" },
+            text = "每 0.5 秒先 SpendMana，再檢查剩餘法力是否低於每跳耗魔：不足就 CastAbilityToggle 關閉（這一跳沒有傷害），否則對 400 內 HERO|BASIC、FLAG_NONE 的敵人以 AMHC:Damage 造成 AbilityDamage 魔法傷害（攻擊者死亡不傷害、魔免歸零屬規則層）。" },
           { policy = "note", ref = "npc/A_Oda/A32.txt:799-826",
             text = "modifier_A32T_locker 讓技能停用一秒，比兩秒冷卻短，實際沒有額外限制。" },
           { policy = "note", ref = "npc/A_Oda/A32.txt:840-877",

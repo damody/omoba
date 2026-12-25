@@ -191,7 +191,7 @@ return function(ctx)
         },
         text = {
           zh_TW = { name = "雪女的祝福",
-            body = "賦予自己或一名友方英雄冰之力，持續 {duration} 秒：生命回復增加 {hp_regen}、造成的傷害增加 {damage_bonus}、護甲增加 {armor}、魔法抗性增加 {magic_resist}、魔力回復增加 {mana_regen}。施放時目標無敵 {invuln_time} 秒。" },
+            body = "賦予自己或一名友方英雄冰之力，持續 {duration} 秒：生命回復增加 {hp_regen}、造成的傷害增加 {damage_bonus}、護甲增加 {armor}、魔法抗性增加 {magic_resist}、法力回復增加 {mana_regen}。施放時目標無敵 {invuln_time} 秒。" },
           en = { name = "Blessing of the Yuki Onna",
             body = "Grants herself or an allied hero the power of ice for {duration} seconds: +{hp_regen} health regeneration, +{damage_bonus} damage dealt, +{armor} armor, +{magic_resist} magic resistance and +{mana_regen} mana regeneration. The target is invulnerable for {invuln_time} seconds on cast." },
         },

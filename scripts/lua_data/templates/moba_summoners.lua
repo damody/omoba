@@ -61,7 +61,7 @@ return function(ctx)
       catalog_id = 7,
       id = "training_self_mana_v1",
       display_name = "澄息",
-      description = "立即回復自身 200 點魔力，最多回到魔力上限，不受禁療影響。需要已啟用且有容量的魔力池；魔力已滿仍消耗冷卻。可在控制狀態使用，不解除控制、不取消移動或引導。",
+      description = "立即回復自身 200 點法力，最多回到法力上限，不受禁療影響。需要已啟用且有容量的法力池；法力已滿仍消耗冷卻。可在控制狀態使用，不解除控制、不取消移動或引導。",
       cooldown = 180,
       target = "none",
       operation = { kind = "self_restore_mana", amount = 200 },

@@ -69,7 +69,7 @@ return function(ctx)
         ability.effects[#ability.effects+1]={kind='mana_buff_self',stat=skill.mana_buff.stat,
           value_key='mana_buff_value',duration_key='mana_buff_duration'}
         ability.description=ability.description..(skill.mana_buff.stat=='mana_bonus'
-          and ' 暫時提高魔力容量，不會立即補魔。' or ' 短時間提高自然回魔速率。')
+          and ' 暫時提高法力容量，不會立即補魔。' or ' 短時間提高自然回魔速率。')
       end
       if skill.stun_durations then
         ability.extras.stun_duration=skill.stun_durations

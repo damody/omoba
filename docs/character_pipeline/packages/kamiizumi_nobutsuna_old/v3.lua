@@ -30,7 +30,7 @@ return function(ctx)
         },
         text = {
           zh_TW = { name = "劍之極意",
-            body = "凝聚精神 {duration} 秒：基礎攻擊力提高 {base_attack_pct}、護甲 +{armor}、每秒回復 {hp_regen} 生命與 {mana_regen} 魔力。效果可以重疊。" },
+            body = "凝聚精神 {duration} 秒：基礎攻擊力提高 {base_attack_pct}、護甲 +{armor}、每秒回復 {hp_regen} 生命與 {mana_regen} 法力。效果可以重疊。" },
           en = { name = "Essence of the Sword",
             body = "Focuses his spirit for {duration} seconds: +{base_attack_pct} base attack damage, +{armor} armor, {hp_regen} health and {mana_regen} mana regeneration per second. The effect stacks with itself." },
         },
@@ -40,7 +40,7 @@ return function(ctx)
         statuses = {
           { id = "b35w_old_focus", duration = "$duration", stacking = "independent", dispel = "basic", visibility = "buff",
             text = {
-              zh_TW = { name = "劍之極意", body = "基礎攻擊力提高 {base_attack_pct}、護甲 +{armor}、每秒回復 {hp_regen} 生命與 {mana_regen} 魔力；可以重疊。" },
+              zh_TW = { name = "劍之極意", body = "基礎攻擊力提高 {base_attack_pct}、護甲 +{armor}、每秒回復 {hp_regen} 生命與 {mana_regen} 法力；可以重疊。" },
               en = { name = "Essence of the Sword", body = "+{base_attack_pct} base attack damage, +{armor} armor, {hp_regen} health and {mana_regen} mana regeneration per second; stacks." },
             },
             reveal = "public", cue = "b35w_old_aura_fx",
