@@ -462,6 +462,13 @@ class Hero:
         if self.s.get('head'):  # 動補把頭估得太低，照原片抬回來（head.py）
             import head
             head.apply(self, names, final)
+        if self.hold == 'bow':  # 倒地後弓平放，不要插進地面
+            from lay import lay_bow
+            for n in names:
+                if self.s['clips'][n]['kind'] == 'death':
+                    f = os.path.join(final, f'{self.pre}{n}-{self.hero}.npz')
+                    r = lay_bow(f, load(os.path.join(self.work, 'retargeted', os.path.basename(f)[:-4] + '.plan.json'))['hero_fbx'], self.s['attachment'])
+                    print(f'{n} 倒地的弓：' + ('本來就平' if r is None else f'和地面夾角 {r[0]:.0f}° → {r[1]:.0f}°（第 {r[2]}～{r[3]} 格放下）'), flush=True)
         self.must('export', PY, '-X', 'utf8', '-I', 'scripts/omfre_anim/export.py', '--rt', final, '--out', os.path.join(out, 'anim'),
                   *[f'{self.pre}{n}-{self.hero}' for n in names])
         rows = []
