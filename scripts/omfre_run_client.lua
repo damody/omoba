@@ -23,7 +23,9 @@ function M.mirror_source(snapshot,process)
   local repo,tree=path.join(b.root,'omfre'),path.mkdir_p(path.join(snapshot,'omfre'))
   local env={GIT_INDEX_FILE=snapshot..'.omfre-index'}
   local function git(...) return process.run('git',{'-C',repo,'--work-tree='..tree,...},{cwd=b.root,env=env}).stdout end
-  local commit=git('rev-parse','HEAD'):match('%x+')
+  -- 整合打包要用凍結的那個提交，不是開編當下的最新版：OMFRE_COMMIT 指定；沒設就用 HEAD。
+  local wanted=os.getenv('OMFRE_COMMIT')
+  local commit=git('rev-parse','--verify',(wanted and wanted~='' and wanted or 'HEAD')..'^{commit}'):match('%x+')
   git('read-tree','--reset','-u',commit)
   -- 前端建置要讀的 omfue 設定不在 split 的快照範圍內。內容沒變就不改寫，免得每次重編。
   local files={path.join('omfue','Config','DefaultGame.ini')}
