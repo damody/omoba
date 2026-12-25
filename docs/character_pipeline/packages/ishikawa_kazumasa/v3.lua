@@ -248,9 +248,9 @@ return function(ctx)
         },
         text = {
           zh_TW = { name = "蟲嗜群列",
-            body = "朝目標方向放出蟲群，以 {speed} 速度前進 {distance} 距離，寬度由 {start_width} 擴大到 {end_width}，對經過的非魔免敵方英雄與部隊各造成一次 {damage} 魔法傷害。" },
+            body = "朝目標方向放出蟲群，以 {speed} 速度前進 {distance} 距離，半寬由 {start_width} 擴大到 {end_width}，對經過的非魔免敵方英雄與部隊各造成一次 {damage} 魔法傷害。" },
           en = { name = "Insect Swarm",
-            body = "Releases a swarm in the target direction that travels {distance} at speed {speed}, widening from {start_width} to {end_width}, dealing {damage} magic damage once to each non-spell-immune enemy hero and unit it passes." },
+            body = "Releases a swarm in the target direction that travels {distance} at speed {speed}, its half-width growing from {start_width} to {end_width}, dealing {damage} magic damage once to each non-spell-immune enemy hero and unit it passes." },
         },
         target = { type = "point", range = "$cast_range" },
         cast = { cast_point = "$cast_point" },

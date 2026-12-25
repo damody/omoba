@@ -593,9 +593,9 @@ return function(ctx)
         },
         text = {
           zh_TW = { name = "星杵",
-            body = "被動：普攻命中非英雄、非建築目標時額外造成 {extra_damage} 物理傷害（遠程攻擊者為 {ranged_extra}），多件不疊加。主動：朝目標地點發出寬 {wave_width}、長 {wave_distance} 的光波，對沿途的敵人造成 {damage} 魔法傷害，並摧毀前方的樹木。" },
+            body = "被動：普攻命中非英雄、非建築目標時額外造成 {extra_damage} 物理傷害（遠程攻擊者為 {ranged_extra}），多件不疊加。主動：朝目標地點發出半寬 {wave_width}、長 {wave_distance} 的光波，對沿途的敵人造成 {damage} 魔法傷害，並摧毀前方的樹木。" },
           en = { name = "Star Pestle",
-            body = "Passive: attacks that land on non-hero, non-building targets deal {extra_damage} bonus physical damage ({ranged_extra} for ranged attackers); does not stack. Active: sends a {wave_width}-wide, {wave_distance}-long light wave toward the target point, dealing {damage} magic damage to enemies along it and destroying trees ahead." },
+            body = "Passive: attacks that land on non-hero, non-building targets deal {extra_damage} bonus physical damage ({ranged_extra} for ranged attackers); does not stack. Active: sends a {wave_distance}-long light wave with a half-width of {wave_width} toward the target point, dealing {damage} magic damage to enemies along it and destroying trees ahead." },
         },
         shop = { cost = "$cost", recipe = { components = { "item_spear" }, recipe_cost = "$recipe_cost" } },
         passive = {

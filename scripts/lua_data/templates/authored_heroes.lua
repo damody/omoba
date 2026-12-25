@@ -2823,7 +2823,7 @@ local data = {
       attack_orb = { amount_key = "attack_orb_amount", damage_kind = "magical", mana_per_attack_key = "attack_orb_mana_per_attack", move_slow_key = "attack_orb_move_slow", slow_duration_key = "attack_orb_slow_duration" },
       authored_package = "inahime",
       cast_type = "instant",
-      description = "切換：開啟期間每次普攻開始時消耗 10 法力，命中時額外造成 30/50/70/90 魔法傷害，並使目標移動速度降低 9/13/17/21%、攻擊速度降低 9/13/17/21 點，持續 4 秒。攻擊建築時不扣法力、不附加效果。法力不足時自動關閉，該次攻擊不附加效果。",
+      description = "切換：開啟期間每次普攻開始時消耗 10 法力，命中時額外造成 30/50/70/90 魔法傷害，並使目標移動速度降低 9/13/17/21%、攻擊速度降低 9/13/17/21 點，持續 4 秒。攻擊建築或魔免目標時不扣法力、不附加效果。法力不足時自動關閉，該次攻擊不附加效果。",
       display_name = "蠍毒箭",
       extras = {
         attack_orb_amount = { 30.0, 50.0, 70.0, 90.0 },
@@ -2892,7 +2892,7 @@ local data = {
         },
         text = {
           en = {
-            body = "Toggle: while on, each attack costs {mana_per_attack} mana when it starts; on hit it deals an extra {damage} magic damage and slows the target's movement speed by {move_slow} and attack speed by {attack_slow} for {slow_duration} seconds. Attacks on buildings cost no mana and apply nothing. When mana runs short the toggle switches off and that attack applies nothing.",
+            body = "Toggle: while on, each attack costs {mana_per_attack} mana when it starts; on hit it deals an extra {damage} magic damage and slows the target's movement speed by {move_slow} and attack speed by {attack_slow} for {slow_duration} seconds. Attacks on buildings and spell-immune targets cost no mana and apply nothing. When mana runs short the toggle switches off and that attack applies nothing.",
             name = "Venom Arrow",
             pieces = {
               { text = "Toggle: while on, each attack costs " },
@@ -2905,12 +2905,12 @@ local data = {
               { value = "attack_slow" },
               { text = " for " },
               { value = "slow_duration" },
-              { text = " seconds. Attacks on buildings cost no mana and apply nothing. When mana runs short the toggle switches off and that attack applies nothing." },
+              { text = " seconds. Attacks on buildings and spell-immune targets cost no mana and apply nothing. When mana runs short the toggle switches off and that attack applies nothing." },
             },
-            rendered = "Toggle: while on, each attack costs 10 mana when it starts; on hit it deals an extra 30/50/70/90 magic damage and slows the target's movement speed by 9/13/17/21% and attack speed by 9/13/17/21 for 4 seconds. Attacks on buildings cost no mana and apply nothing. When mana runs short the toggle switches off and that attack applies nothing.",
+            rendered = "Toggle: while on, each attack costs 10 mana when it starts; on hit it deals an extra 30/50/70/90 magic damage and slows the target's movement speed by 9/13/17/21% and attack speed by 9/13/17/21 for 4 seconds. Attacks on buildings and spell-immune targets cost no mana and apply nothing. When mana runs short the toggle switches off and that attack applies nothing.",
           },
           zh_TW = {
-            body = "切換：開啟期間每次普攻開始時消耗 {mana_per_attack} 法力，命中時額外造成 {damage} 魔法傷害，並使目標移動速度降低 {move_slow}、攻擊速度降低 {attack_slow} 點，持續 {slow_duration} 秒。攻擊建築時不扣法力、不附加效果。法力不足時自動關閉，該次攻擊不附加效果。",
+            body = "切換：開啟期間每次普攻開始時消耗 {mana_per_attack} 法力，命中時額外造成 {damage} 魔法傷害，並使目標移動速度降低 {move_slow}、攻擊速度降低 {attack_slow} 點，持續 {slow_duration} 秒。攻擊建築或魔免目標時不扣法力、不附加效果。法力不足時自動關閉，該次攻擊不附加效果。",
             name = "蠍毒箭",
             pieces = {
               { text = "切換：開啟期間每次普攻開始時消耗 " },
@@ -2923,9 +2923,9 @@ local data = {
               { value = "attack_slow" },
               { text = " 點，持續 " },
               { value = "slow_duration" },
-              { text = " 秒。攻擊建築時不扣法力、不附加效果。法力不足時自動關閉，該次攻擊不附加效果。" },
+              { text = " 秒。攻擊建築或魔免目標時不扣法力、不附加效果。法力不足時自動關閉，該次攻擊不附加效果。" },
             },
-            rendered = "切換：開啟期間每次普攻開始時消耗 10 法力，命中時額外造成 30/50/70/90 魔法傷害，並使目標移動速度降低 9/13/17/21%、攻擊速度降低 9/13/17/21 點，持續 4 秒。攻擊建築時不扣法力、不附加效果。法力不足時自動關閉，該次攻擊不附加效果。",
+            rendered = "切換：開啟期間每次普攻開始時消耗 10 法力，命中時額外造成 30/50/70/90 魔法傷害，並使目標移動速度降低 9/13/17/21%、攻擊速度降低 9/13/17/21 點，持續 4 秒。攻擊建築或魔免目標時不扣法力、不附加效果。法力不足時自動關閉，該次攻擊不附加效果。",
           },
         },
         values = {
@@ -5557,7 +5557,7 @@ local data = {
       ability_type = "active",
       authored_package = "tamako",
       cast_type = "instant",
-      description = "朝指定方向射出爆裂箭（速度 1666、飛行 2000，箭本身不命中單位），從前方 200 起沿途逐段鋪下長 2400、半寬 170 的火焰，每段持續 15 秒，並給己方沿線 200 範圍視野 12 秒。碰到火焰的敵人每 0.25 秒受到 25/30/35/40 魔法傷害，離開火焰後灼燒最多再持續 1.01 秒；重疊的火焰只算一份灼燒。",
+      description = "朝指定方向射出爆裂箭（速度 1666、飛行 2000，箭本身不命中單位），從前方 200 起沿途逐段鋪下長 2400、半寬 170 的火焰，每段持續 15 秒，並給己方沿線 200 範圍視野 12 秒。碰到火焰的敵人每 0.25 秒受到 25/30/35/40 魔法傷害，離開火焰後灼燒最多再持續 1.01 秒；每段火焰各自灼燒，站在重疊的火焰裡會同時受到多份灼燒。",
       display_name = "爆裂箭",
       extras = {
         arrow_distance = { 2000.0, 2000.0, 2000.0, 2000.0 },
@@ -5617,7 +5617,7 @@ local data = {
         },
         text = {
           en = {
-            body = "Fires a burst arrow in the target direction (speed {arrow_speed}, travels {arrow_distance}; the arrow itself hits nothing), laying a line of fire {fire_length} long with a half-width of {fire_radius}, starting {fire_offset} ahead. Each segment burns for {fire_duration} seconds and grants allies vision within {vision_radius} along the line for {vision_duration} seconds. Enemies touching the fire take {tick_damage} magic damage every {tick_interval} seconds, and the burn lingers for up to {burn_linger} seconds after they leave; overlapping fire counts as one burn.",
+            body = "Fires a burst arrow in the target direction (speed {arrow_speed}, travels {arrow_distance}; the arrow itself hits nothing), laying a line of fire {fire_length} long with a half-width of {fire_radius}, starting {fire_offset} ahead. Each segment burns for {fire_duration} seconds and grants allies vision within {vision_radius} along the line for {vision_duration} seconds. Enemies touching the fire take {tick_damage} magic damage every {tick_interval} seconds, and the burn lingers for up to {burn_linger} seconds after they leave; each segment burns on its own, so standing in overlapping fire stacks the burns.",
             name = "Burst Arrow",
             pieces = {
               { text = "Fires a burst arrow in the target direction (speed " },
@@ -5642,12 +5642,12 @@ local data = {
               { value = "tick_interval" },
               { text = " seconds, and the burn lingers for up to " },
               { value = "burn_linger" },
-              { text = " seconds after they leave; overlapping fire counts as one burn." },
+              { text = " seconds after they leave; each segment burns on its own, so standing in overlapping fire stacks the burns." },
             },
-            rendered = "Fires a burst arrow in the target direction (speed 1666, travels 2000; the arrow itself hits nothing), laying a line of fire 2400 long with a half-width of 170, starting 200 ahead. Each segment burns for 15 seconds and grants allies vision within 200 along the line for 12 seconds. Enemies touching the fire take 25/30/35/40 magic damage every 0.25 seconds, and the burn lingers for up to 1.01 seconds after they leave; overlapping fire counts as one burn.",
+            rendered = "Fires a burst arrow in the target direction (speed 1666, travels 2000; the arrow itself hits nothing), laying a line of fire 2400 long with a half-width of 170, starting 200 ahead. Each segment burns for 15 seconds and grants allies vision within 200 along the line for 12 seconds. Enemies touching the fire take 25/30/35/40 magic damage every 0.25 seconds, and the burn lingers for up to 1.01 seconds after they leave; each segment burns on its own, so standing in overlapping fire stacks the burns.",
           },
           zh_TW = {
-            body = "朝指定方向射出爆裂箭（速度 {arrow_speed}、飛行 {arrow_distance}，箭本身不命中單位），從前方 {fire_offset} 起沿途逐段鋪下長 {fire_length}、半寬 {fire_radius} 的火焰，每段持續 {fire_duration} 秒，並給己方沿線 {vision_radius} 範圍視野 {vision_duration} 秒。碰到火焰的敵人每 {tick_interval} 秒受到 {tick_damage} 魔法傷害，離開火焰後灼燒最多再持續 {burn_linger} 秒；重疊的火焰只算一份灼燒。",
+            body = "朝指定方向射出爆裂箭（速度 {arrow_speed}、飛行 {arrow_distance}，箭本身不命中單位），從前方 {fire_offset} 起沿途逐段鋪下長 {fire_length}、半寬 {fire_radius} 的火焰，每段持續 {fire_duration} 秒，並給己方沿線 {vision_radius} 範圍視野 {vision_duration} 秒。碰到火焰的敵人每 {tick_interval} 秒受到 {tick_damage} 魔法傷害，離開火焰後灼燒最多再持續 {burn_linger} 秒；每段火焰各自灼燒，站在重疊的火焰裡會同時受到多份灼燒。",
             name = "爆裂箭",
             pieces = {
               { text = "朝指定方向射出爆裂箭（速度 " },
@@ -5672,9 +5672,9 @@ local data = {
               { value = "tick_damage" },
               { text = " 魔法傷害，離開火焰後灼燒最多再持續 " },
               { value = "burn_linger" },
-              { text = " 秒；重疊的火焰只算一份灼燒。" },
+              { text = " 秒；每段火焰各自灼燒，站在重疊的火焰裡會同時受到多份灼燒。" },
             },
-            rendered = "朝指定方向射出爆裂箭（速度 1666、飛行 2000，箭本身不命中單位），從前方 200 起沿途逐段鋪下長 2400、半寬 170 的火焰，每段持續 15 秒，並給己方沿線 200 範圍視野 12 秒。碰到火焰的敵人每 0.25 秒受到 25/30/35/40 魔法傷害，離開火焰後灼燒最多再持續 1.01 秒；重疊的火焰只算一份灼燒。",
+            rendered = "朝指定方向射出爆裂箭（速度 1666、飛行 2000，箭本身不命中單位），從前方 200 起沿途逐段鋪下長 2400、半寬 170 的火焰，每段持續 15 秒，並給己方沿線 200 範圍視野 12 秒。碰到火焰的敵人每 0.25 秒受到 25/30/35/40 魔法傷害，離開火焰後灼燒最多再持續 1.01 秒；每段火焰各自灼燒，站在重疊的火焰裡會同時受到多份灼燒。",
           },
         },
         values = {
@@ -6630,7 +6630,7 @@ local data = {
       ability_type = "ultimate",
       authored_package = "honda_tadakatsu",
       cast_type = "instant",
-      description = "立刻以目前等級免費施放毫髮無傷與赤雷擊，並解除身上的暈眩。持續 8/14/20 秒：攻擊速度乘以 2.25、力量 +15/25/35、魔抗 +50、受到的傷害降低 50%、敵方效果持續時間縮短 50%、減速效果減弱 50%；每次攻擊命中時，對自身周圍 365 內其他敵方英雄與一般單位造成攻擊力 100% 的物理傷害；期間奮起不耗法力。",
+      description = "立刻以目前等級免費施放赤雷擊，並解除身上的暈眩。持續 8/14/20 秒：攻擊速度乘以 2.25、力量 +15/25/35、魔抗 +50、受到的傷害降低 50%、敵方效果持續時間縮短 50%、減速效果減弱 50%；每次攻擊命中時，對自身周圍 365 內其他敵方英雄與一般單位造成攻擊力 100% 的物理傷害；期間奮起不耗法力。",
       display_name = "戰國最強．啟動",
       extras = {
         aoe_radius = { 365.0, 365.0, 365.0 },
@@ -6733,10 +6733,10 @@ local data = {
         },
         text = {
           en = {
-            body = "Instantly casts Unscathed and Red Thunder at their current levels for free and removes stuns on Tadakatsu. For {duration} seconds: attack speed multiplied by {attack_speed_multiplier}, +{strength} strength, +{magic_resist} magic resistance, {damage_taken:abs} less damage taken, enemy effects last {status_resistance} shorter and slows are {slow_resistance} weaker; each landed attack deals physical damage equal to {cleave_pct} of his attack damage to other enemy heroes and units within {cleave_radius}; Rouse costs no mana.",
+            body = "Instantly casts Red Thunder at its current level for free and removes stuns on Tadakatsu. For {duration} seconds: attack speed multiplied by {attack_speed_multiplier}, +{strength} strength, +{magic_resist} magic resistance, {damage_taken:abs} less damage taken, enemy effects last {status_resistance} shorter and slows are {slow_resistance} weaker; each landed attack deals physical damage equal to {cleave_pct} of his attack damage to other enemy heroes and units within {cleave_radius}; Rouse costs no mana.",
             name = "Strongest of the Warring States",
             pieces = {
-              { text = "Instantly casts Unscathed and Red Thunder at their current levels for free and removes stuns on Tadakatsu. For " },
+              { text = "Instantly casts Red Thunder at its current level for free and removes stuns on Tadakatsu. For " },
               { value = "duration" },
               { text = " seconds: attack speed multiplied by " },
               { value = "attack_speed_multiplier" },
@@ -6756,13 +6756,13 @@ local data = {
               { value = "cleave_radius" },
               { text = "; Rouse costs no mana." },
             },
-            rendered = "Instantly casts Unscathed and Red Thunder at their current levels for free and removes stuns on Tadakatsu. For 8/14/20 seconds: attack speed multiplied by 2.25, +15/25/35 strength, +50 magic resistance, 50% less damage taken, enemy effects last 50% shorter and slows are 50% weaker; each landed attack deals physical damage equal to 100% of his attack damage to other enemy heroes and units within 365; Rouse costs no mana.",
+            rendered = "Instantly casts Red Thunder at its current level for free and removes stuns on Tadakatsu. For 8/14/20 seconds: attack speed multiplied by 2.25, +15/25/35 strength, +50 magic resistance, 50% less damage taken, enemy effects last 50% shorter and slows are 50% weaker; each landed attack deals physical damage equal to 100% of his attack damage to other enemy heroes and units within 365; Rouse costs no mana.",
           },
           zh_TW = {
-            body = "立刻以目前等級免費施放毫髮無傷與赤雷擊，並解除身上的暈眩。持續 {duration} 秒：攻擊速度乘以 {attack_speed_multiplier}、力量 +{strength}、魔抗 +{magic_resist}、受到的傷害降低 {damage_taken:abs}、敵方效果持續時間縮短 {status_resistance}、減速效果減弱 {slow_resistance}；每次攻擊命中時，對自身周圍 {cleave_radius} 內其他敵方英雄與一般單位造成攻擊力 {cleave_pct} 的物理傷害；期間奮起不耗法力。",
+            body = "立刻以目前等級免費施放赤雷擊，並解除身上的暈眩。持續 {duration} 秒：攻擊速度乘以 {attack_speed_multiplier}、力量 +{strength}、魔抗 +{magic_resist}、受到的傷害降低 {damage_taken:abs}、敵方效果持續時間縮短 {status_resistance}、減速效果減弱 {slow_resistance}；每次攻擊命中時，對自身周圍 {cleave_radius} 內其他敵方英雄與一般單位造成攻擊力 {cleave_pct} 的物理傷害；期間奮起不耗法力。",
             name = "戰國最強．啟動",
             pieces = {
-              { text = "立刻以目前等級免費施放毫髮無傷與赤雷擊，並解除身上的暈眩。持續 " },
+              { text = "立刻以目前等級免費施放赤雷擊，並解除身上的暈眩。持續 " },
               { value = "duration" },
               { text = " 秒：攻擊速度乘以 " },
               { value = "attack_speed_multiplier" },
@@ -6782,7 +6782,7 @@ local data = {
               { value = "cleave_pct" },
               { text = " 的物理傷害；期間奮起不耗法力。" },
             },
-            rendered = "立刻以目前等級免費施放毫髮無傷與赤雷擊，並解除身上的暈眩。持續 8/14/20 秒：攻擊速度乘以 2.25、力量 +15/25/35、魔抗 +50、受到的傷害降低 50%、敵方效果持續時間縮短 50%、減速效果減弱 50%；每次攻擊命中時，對自身周圍 365 內其他敵方英雄與一般單位造成攻擊力 100% 的物理傷害；期間奮起不耗法力。",
+            rendered = "立刻以目前等級免費施放赤雷擊，並解除身上的暈眩。持續 8/14/20 秒：攻擊速度乘以 2.25、力量 +15/25/35、魔抗 +50、受到的傷害降低 50%、敵方效果持續時間縮短 50%、減速效果減弱 50%；每次攻擊命中時，對自身周圍 365 內其他敵方英雄與一般單位造成攻擊力 100% 的物理傷害；期間奮起不耗法力。",
           },
         },
         values = {

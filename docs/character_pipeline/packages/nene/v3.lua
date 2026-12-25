@@ -322,9 +322,9 @@ return function(ctx)
         },
         text = {
           zh_TW = { name = "忍法密傳．影月攻勢",
-            body = "被動：普攻命中非建築、非魔免的敵人時，回復攻擊傷害（只以目標額外護甲減免後）{lifesteal} 的生命；{@a15_shadow_windmill}的彈跳傷害也能吸血。主動：{duration} 秒內，{@a15_shadow_windmill}的彈跳次數改以 {jump_mult} 倍計算，且每次攻擊出手時，另外向 {split_range} 內最近、看得到的其他敵人各射出一支飛標，最多 {arrow_count} 支；飛標命中時以平均攻擊力 {split_ratio} 為基礎觸發一次{@a15_shadow_windmill}的彈跳，飛標本身不造成傷害。" },
+            body = "被動：普攻命中非建築、非魔免的敵人時，回復攻擊傷害（只以目標額外護甲減免後）{lifesteal} 的生命；{@a15_shadow_windmill}的彈跳傷害也能吸血。主動：{duration} 秒內，{@a15_shadow_windmill}的彈跳次數改以 {jump_mult} 倍計算，且每次攻擊出手時，另外向 {split_range} 內最近、看得到的其他敵人各射出一支飛標，最多 {arrow_count} 支；飛標命中時造成平均攻擊力 {split_ratio} 的物理傷害，並以此為基礎觸發一次{@a15_shadow_windmill}的彈跳。" },
           en = { name = "Secret Ninja Art: Shadow Moon Assault",
-            body = "Passive: attacks that land on non-building, non-spell-immune enemies heal Nene for {lifesteal} of the attack damage (reduced only by the target's bonus armor); {@a15_shadow_windmill} bounce damage also heals her. Active: for {duration} seconds, {@a15_shadow_windmill} bounces {jump_mult} times as many times, and each time Nene launches an attack she also throws a blade at each of up to {arrow_count} other nearest visible enemies within {split_range}; a blade that hits triggers a {@a15_shadow_windmill} bounce based on {split_ratio} of her average attack damage, and the blade itself deals no damage." },
+            body = "Passive: attacks that land on non-building, non-spell-immune enemies heal Nene for {lifesteal} of the attack damage (reduced only by the target's bonus armor); {@a15_shadow_windmill} bounce damage also heals her. Active: for {duration} seconds, {@a15_shadow_windmill} bounces {jump_mult} times as many times, and each time Nene launches an attack she also throws a blade at each of up to {arrow_count} other nearest visible enemies within {split_range}; a blade that hits deals physical damage equal to {split_ratio} of her average attack damage and triggers a {@a15_shadow_windmill} bounce based on it." },
         },
         target = { type = "none" },
         cast = { immediate = true },

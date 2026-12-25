@@ -189,9 +189,9 @@ return function(ctx)
         },
         text = {
           zh_TW = { name = "火鳳凰",
-            body = "只在{@a14_old_rage_spear}期間可用，等級與其相同。朝目標方向放出寬 {width}、飛行 {distance} 的火鳳凰衝擊波，對路徑上所有敵方英雄與一般單位造成 {damage} 魔法傷害。" },
+            body = "只在{@a14_old_rage_spear}期間可用，等級與其相同。朝目標方向放出半寬 {width}、飛行 {distance} 的火鳳凰衝擊波，對路徑上所有敵方英雄與一般單位造成 {damage} 魔法傷害。" },
           en = { name = "Fire Phoenix",
-            body = "Usable only during {@a14_old_rage_spear}, at its level. Releases a fire phoenix shockwave {width} wide that travels {distance} toward the target, dealing {damage} magic damage to every enemy hero and unit in its path." },
+            body = "Usable only during {@a14_old_rage_spear}, at its level. Releases a fire phoenix shockwave with a half-width of {width} that travels {distance} toward the target, dealing {damage} magic damage to every enemy hero and unit in its path." },
         },
         target = { type = "unit_or_point", range = "$cast_range", team = "enemy", types = UNITS },
         cast = { cast_point = "$cast_point" },

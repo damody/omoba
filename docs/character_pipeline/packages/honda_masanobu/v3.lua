@@ -106,9 +106,9 @@ return function(ctx)
         },
         text = {
           zh_TW = { name = "鬼軀之步",
-            body = "{duration} 秒內移動速度提高 {move_speed}。期間受到英雄或建築單筆至少 {min_damage} 的傷害時，忽略該傷害，可抵銷 {blocks} 次；次數用完後，再受到英雄或建築的任何傷害就結束效果。致命的傷害不會被抵銷。" },
+            body = "{duration} 秒內移動速度提高 {move_speed}。期間受到英雄或建築單筆至少 {min_damage} 的傷害時，忽略該傷害，可抵銷 {blocks} 次；次數用完後，再受到英雄或建築的任何傷害就結束效果。致命的傷害也能抵銷。" },
           en = { name = "Ghost Step",
-            body = "Gains +{move_speed} movement speed for {duration} seconds. While active, each single instance of at least {min_damage} damage from a hero or building is ignored, up to {blocks} times; once those are used up, the next damage of any amount from a hero or building ends the effect. Lethal damage is not negated." },
+            body = "Gains +{move_speed} movement speed for {duration} seconds. While active, each single instance of at least {min_damage} damage from a hero or building is ignored, up to {blocks} times; once those are used up, the next damage of any amount from a hero or building ends the effect. Lethal damage is ignored as well." },
         },
         target = { type = "none" },
         cast = { cast_point = "$cast_point" },

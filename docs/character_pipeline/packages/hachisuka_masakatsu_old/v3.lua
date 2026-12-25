@@ -25,9 +25,9 @@ return function(ctx)
         },
         text = {
           zh_TW = { name = "食腐群",
-            body = "派出一群蝙蝠朝指定方向飛出 {distance} 距離、寬 {width}，對路徑上非魔免的敵方英雄與部隊造成 {damage} 魔法傷害。" },
+            body = "派出一群蝙蝠朝指定方向飛出 {distance} 距離、半寬 {width}，對路徑上非魔免的敵方英雄與部隊造成 {damage} 魔法傷害。" },
           en = { name = "Carrion Swarm",
-            body = "Sends a swarm of bats flying {distance} in the target direction with a width of {width}, dealing {damage} magic damage to non-spell-immune enemy heroes and units in its path." },
+            body = "Sends a swarm of bats flying {distance} in the target direction with a half-width of {width}, dealing {damage} magic damage to non-spell-immune enemy heroes and units in its path." },
         },
         target = { type = "point", range = "$cast_range" },
         cast = { cast_point = "$cast_point" },

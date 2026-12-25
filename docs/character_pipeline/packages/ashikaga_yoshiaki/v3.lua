@@ -125,9 +125,9 @@ return function(ctx)
         },
         text = {
           zh_TW = { name = "戰線國崩隊",
-            body = "在目標地點部署一隊由義昭操控的{@b07e_cannon}，永久存在，同時最多 {max_units} 隊，超出時最早的一隊陣亡。國崩隊生命上限 {hp}（出生時只有 {b07e_cannon.hp} 生命），攻擊力 {atk_min_base}～{atk_max_base} 加英雄等級 × {atk_per_level}，基礎護甲 {armor_base} 加英雄等級 × {armor_per_level}；法力最多 {mana_cap}。部署時複製義昭前兩格的裝備（新實例，不含燒夷彈）。若{@b07_glorious_momentum}等級達到 {truesight_level}，國崩隊能看穿周圍 {truesight_radius} 內的隱形敵人。" },
+            body = "在目標地點部署一隊由義昭操控的{@b07e_cannon}，永久存在，同時最多 {max_units} 隊，超出時最早的一隊陣亡。國崩隊生命 {hp}，攻擊力 {atk_min_base}～{atk_max_base} 加英雄等級 × {atk_per_level}，基礎護甲 {armor_base} 加英雄等級 × {armor_per_level}；法力最多 {mana_cap}。部署時複製義昭前兩格的裝備（新實例，不含燒夷彈）。若{@b07_glorious_momentum}等級達到 {truesight_level}，國崩隊能看穿周圍 {truesight_radius} 內的隱形敵人。" },
           en = { name = "Front-Line Kunikuzushi Corps",
-            body = "Deploys a {@b07e_cannon} controlled by Yoshiaki at the target point. It is permanent; up to {max_units} can exist, and deploying more kills the oldest. Its maximum health is {hp} (it spawns with only {b07e_cannon.hp} health), its attack damage is {atk_min_base}–{atk_max_base} plus {atk_per_level} × hero level and its base armor is {armor_base} plus {armor_per_level} × hero level; its mana is capped at {mana_cap}. On deployment it copies the items in Yoshiaki's first two slots (new instances, napalm bombs excluded). If {@b07_glorious_momentum} is at least level {truesight_level}, the corps sees invisible units within {truesight_radius}." },
+            body = "Deploys a {@b07e_cannon} controlled by Yoshiaki at the target point. It is permanent; up to {max_units} can exist, and deploying more kills the oldest. Its health is {hp}, its attack damage is {atk_min_base}–{atk_max_base} plus {atk_per_level} × hero level and its base armor is {armor_base} plus {armor_per_level} × hero level; its mana is capped at {mana_cap}. On deployment it copies the items in Yoshiaki's first two slots (new instances, napalm bombs excluded). If {@b07_glorious_momentum} is at least level {truesight_level}, the corps sees invisible units within {truesight_radius}." },
         },
         target = { type = "point", range = "$cast_range" },
         cast = { cast_point = "$cast_point" },

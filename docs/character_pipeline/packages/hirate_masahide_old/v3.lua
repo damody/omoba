@@ -86,7 +86,7 @@ return function(ctx)
         },
         text = {
           zh_TW = { name = "飛石擊",
-            body = "持續施法，每秒召喚出 {per_sec} 個飛石，從政秀後方一條寬 {width} 的線上隨機位置朝目標方向飛出。飛石（碰撞半徑 {collision_radius}）碰到第一個敵方英雄或部隊（含魔免）時碎裂，對周圍 {splash_radius} 內的敵人造成 {damage} 物理傷害。施法中斷即停止。" },
+            body = "持續施法，每秒召喚出 {per_sec} 個飛石，從政秀後方左右各 {width} 的線上隨機位置朝目標方向飛出。飛石（碰撞半徑 {collision_radius}）碰到第一個敵方英雄或部隊（含魔免）時碎裂，對周圍 {splash_radius} 內的敵人造成 {damage} 物理傷害。施法中斷即停止。" },
           en = { name = "Flying Stones",
             body = "Channels to summon {per_sec} flying stones per second, launched from random spots along a line of half-width {width} behind Masahide toward the target direction. A stone (collision radius {collision_radius}) shatters on the first enemy hero or unit it touches (spell-immune included), dealing {damage} physical damage to enemies within {splash_radius}. Stops if the channel is interrupted." },
         },

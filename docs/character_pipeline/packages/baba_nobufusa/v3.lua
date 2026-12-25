@@ -25,9 +25,9 @@ return function(ctx)
         },
         text = {
           zh_TW = { name = "破空波",
-            body = "朝指定方向發出一道破空波，以速度 {speed} 飛行至施法距離，寬 {radius}，對沿途所有敵方英雄與一般單位造成 {damage} 魔法傷害。" },
+            body = "朝指定方向發出一道破空波，以速度 {speed} 飛行至施法距離，半寬 {radius}，對沿途所有敵方英雄與一般單位造成 {damage} 魔法傷害。" },
           en = { name = "Sky-Splitting Wave",
-            body = "Sends a wave in the target direction that travels to the full cast range at speed {speed} with a width of {radius}, dealing {damage} magic damage to every enemy hero and unit in its path." },
+            body = "Sends a wave in the target direction that travels to the full cast range at speed {speed} with a half-width of {radius}, dealing {damage} magic damage to every enemy hero and unit in its path." },
         },
         target = { type = "point", range = "$cast_range" },
         cast = { cast_point = "$cast_point" },

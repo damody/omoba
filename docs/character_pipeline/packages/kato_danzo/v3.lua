@@ -264,9 +264,9 @@ return function(ctx)
         },
         text = {
           zh_TW = { name = "忍法．飛鳶鎖",
-            body = "朝目標方向擲出越飛越快的鉤鎖（寬 {hook_width}），飛行距離超過 {hook_distance} 時收回。碰到的第一個敵人受到 {hook_damage} 物理傷害（無視魔免）、暈眩 {stun} 秒並失去隱形；若先碰到友軍則不傷害。鉤到後段藏沿鉤鎖飛向對方，飛行期間無法行動，抵達後自動攻擊被鉤住的敵人。出手後段藏自身僵直 {followthrough} 秒。" },
+            body = "朝目標方向擲出越飛越快的鉤鎖（半寬 {hook_width}），飛行距離超過 {hook_distance} 時收回。碰到的第一個敵人受到 {hook_damage} 物理傷害（無視魔免）、暈眩 {stun} 秒並失去隱形；若先碰到友軍則不傷害。鉤到後段藏沿鉤鎖飛向對方，飛行期間無法行動，抵達後自動攻擊被鉤住的敵人。出手後段藏自身僵直 {followthrough} 秒。" },
           en = { name = "Ninja Art: Kite Chain",
-            body = "Throws an accelerating chain hook (width {hook_width}) in the target direction; it retracts once it has traveled more than {hook_distance}. The first enemy it touches takes {hook_damage} physical damage (pierces spell immunity), is stunned for {stun} seconds and loses invisibility; if an ally is touched first, no damage is dealt. Danzo then flies along the chain to the hooked unit, unable to act on the way, and attacks the hooked enemy on arrival. Danzo cannot act for {followthrough} seconds after throwing." },
+            body = "Throws an accelerating chain hook (half-width {hook_width}) in the target direction; it retracts once it has traveled more than {hook_distance}. The first enemy it touches takes {hook_damage} physical damage (pierces spell immunity), is stunned for {stun} seconds and loses invisibility; if an ally is touched first, no damage is dealt. Danzo then flies along the chain to the hooked unit, unable to act on the way, and attacks the hooked enemy on arrival. Danzo cannot act for {followthrough} seconds after throwing." },
         },
         target = { type = "point", range = "$cast_range" },
         cast = { cast_point = "$cast_point" },

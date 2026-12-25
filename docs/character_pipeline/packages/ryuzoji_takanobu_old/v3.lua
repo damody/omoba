@@ -146,9 +146,9 @@ return function(ctx)
         },
         text = {
           zh_TW = { name = "龍捲波",
-            body = "朝指定方向丟出長 {wave_distance}、寬 {wave_radius} 的龍捲波，貫穿路徑上非魔免的敵方英雄與部隊，各造成 {damage} 魔法傷害。" },
+            body = "朝指定方向丟出長 {wave_distance}、半寬 {wave_radius} 的龍捲波，貫穿路徑上非魔免的敵方英雄與部隊，各造成 {damage} 魔法傷害。" },
           en = { name = "Tornado Wave",
-            body = "Throws a tornado wave {wave_distance} long and {wave_radius} wide in the target direction, passing through non-spell-immune enemy heroes and units and dealing {damage} magic damage to each." },
+            body = "Throws a tornado wave {wave_distance} long with a half-width of {wave_radius} in the target direction, passing through non-spell-immune enemy heroes and units and dealing {damage} magic damage to each." },
         },
         target = { type = "point", aoe_radius = "$wave_radius" },
         cost = { mana = "$mana_cost", cooldown = "$cooldown", cooldown_start = "on_cast" },

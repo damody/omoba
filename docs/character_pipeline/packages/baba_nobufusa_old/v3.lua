@@ -39,9 +39,9 @@ return function(ctx)
         },
         text = {
           zh_TW = { name = "波動三連斬",
-            body = "引導：立即並每 {wave_interval} 秒朝指定方向噴出一道火焰波（引導完整時共 {waves} 道），寬 {radius}、以速度 {speed} 飛行至施法距離，對沿途每個敵方英雄與一般單位各造成 {damage} 魔法傷害；同一個敵人可以被每一道各命中一次。引導中斷就不再發出。" },
+            body = "引導：立即並每 {wave_interval} 秒朝指定方向噴出一道火焰波（引導完整時共 {waves} 道），半寬 {radius}、以速度 {speed} 飛行至施法距離，對沿途每個敵方英雄與一般單位各造成 {damage} 魔法傷害；同一個敵人可以被每一道各命中一次。引導中斷就不再發出。" },
           en = { name = "Triple Wave Slash",
-            body = "Channel: immediately and every {wave_interval} seconds, breathes a wave of fire in the target direction ({waves} waves over a full channel), {radius} wide and travelling the full cast range at speed {speed}, dealing {damage} magic damage to each enemy hero and unit in its path; an enemy can be hit once by each wave. Stops if the channel is interrupted." },
+            body = "Channel: immediately and every {wave_interval} seconds, breathes a wave of fire in the target direction ({waves} waves over a full channel), with a half-width of {radius} and travelling the full cast range at speed {speed}, dealing {damage} magic damage to each enemy hero and unit in its path; an enemy can be hit once by each wave. Stops if the channel is interrupted." },
         },
         target = { type = "point", range = "$cast_range" },
         cast = { cast_point = "$cast_point", channel_time = "$channel_time" },

@@ -37,9 +37,9 @@ return function(ctx)
         },
         text = {
           zh_TW = { name = "蠍毒箭",
-            body = "切換：開啟期間每次普攻開始時消耗 {mana_per_attack} 法力，命中時額外造成 {damage} 魔法傷害，並使目標移動速度降低 {move_slow}、攻擊速度降低 {attack_slow} 點，持續 {slow_duration} 秒。攻擊建築時不扣法力、不附加效果。法力不足時自動關閉，該次攻擊不附加效果。" },
+            body = "切換：開啟期間每次普攻開始時消耗 {mana_per_attack} 法力，命中時額外造成 {damage} 魔法傷害，並使目標移動速度降低 {move_slow}、攻擊速度降低 {attack_slow} 點，持續 {slow_duration} 秒。攻擊建築或魔免目標時不扣法力、不附加效果。法力不足時自動關閉，該次攻擊不附加效果。" },
           en = { name = "Venom Arrow",
-            body = "Toggle: while on, each attack costs {mana_per_attack} mana when it starts; on hit it deals an extra {damage} magic damage and slows the target's movement speed by {move_slow} and attack speed by {attack_slow} for {slow_duration} seconds. Attacks on buildings cost no mana and apply nothing. When mana runs short the toggle switches off and that attack applies nothing." },
+            body = "Toggle: while on, each attack costs {mana_per_attack} mana when it starts; on hit it deals an extra {damage} magic damage and slows the target's movement speed by {move_slow} and attack speed by {attack_slow} for {slow_duration} seconds. Attacks on buildings and spell-immune targets cost no mana and apply nothing. When mana runs short the toggle switches off and that attack applies nothing." },
         },
         target = { type = "none" },
         statuses = {

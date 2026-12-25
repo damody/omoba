@@ -31,9 +31,9 @@ return function(ctx)
         },
         text = {
           zh_TW = { name = "實界滑移",
-            body = "指定一個區域，{delay} 秒後把區域 {radius} 範圍內的英雄與一般單位（敵我皆是，含魔免敵人）移到山本勘助所在的位置；其中的敵人受到 {damage} 魔法傷害。中立單位只受傷害、不會被移動，友方召喚單位不會被移動。結算時山本勘助與區域相距 {max_slide} 以上則沒有任何效果。" },
+            body = "指定一個區域，{delay} 秒後把區域 {radius} 範圍內的敵方英雄與一般單位（含魔免敵人）和友方英雄移到山本勘助所在的位置；其中的敵人受到 {damage} 魔法傷害。中立單位只受傷害、不會被移動，友方小兵與召喚單位不會被移動。結算時山本勘助與區域相距 {max_slide} 以上則沒有任何效果。" },
           en = { name = "Reality Slide",
-            body = "Marks an area; after {delay} seconds, heroes and units within {radius} of it (both teams, spell-immune enemies included) are moved to Kansuke's position, and the enemies among them take {damage} magic damage. Neutral creeps take the damage but are not moved, and allied summons are not moved. If Kansuke is {max_slide} or farther from the area when it resolves, nothing happens." },
+            body = "Marks an area; after {delay} seconds, enemy heroes and units (spell-immune ones included) and allied heroes within {radius} of it are moved to Kansuke's position, and the enemies among them take {damage} magic damage. Neutral creeps take the damage but are not moved, and allied minions and summons are not moved. If Kansuke is {max_slide} or farther from the area when it resolves, nothing happens." },
         },
         target = { type = "point", range = "$cast_range", aoe_radius = "$radius" },
         cast = { cast_point = "$cast_point" },

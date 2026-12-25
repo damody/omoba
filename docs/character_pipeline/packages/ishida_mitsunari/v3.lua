@@ -155,9 +155,9 @@ return function(ctx)
         },
         text = {
           zh_TW = { name = "衰心靈光",
-            body = "被動：周圍 {radius} 內的敵人每秒法力回復降低 {mana_reduction}；{immune_radius} 內的魔免敵人也會受到同樣效果。受影響的敵人每次花費法力時，再失去 {mana_lost} 法力（不超過三成目前的法力；魔免單位只失去 {immune_ratio}），並被緩速 {slow}，持續 {slow_duration} 秒，可疊加。" },
+            body = "被動：周圍 {radius} 內的敵人每秒法力回復降低 {mana_reduction}；{immune_radius} 內的魔免敵人也會受到同樣效果。受影響的敵人每次花費法力時，再失去 {mana_lost} 法力（最多扣到沒有法力；魔免單位只失去 {immune_ratio}），並被緩速 {slow}，持續 {slow_duration} 秒，可疊加。" },
           en = { name = "Withering Aura",
-            body = "Passive: enemies within {radius} have their mana regeneration reduced by {mana_reduction}; spell-immune enemies within {immune_radius} are affected as well. Whenever an affected enemy spends mana, it loses an additional {mana_lost} mana (capped at Mitsunari's current mana; spell-immune units lose only {immune_ratio} of that) and is slowed by {slow} for {slow_duration} seconds; the slows stack." },
+            body = "Passive: enemies within {radius} have their mana regeneration reduced by {mana_reduction}; spell-immune enemies within {immune_radius} are affected as well. Whenever an affected enemy spends mana, it loses an additional {mana_lost} mana (no more than it has left; spell-immune units lose only {immune_ratio} of that) and is slowed by {slow} for {slow_duration} seconds; the slows stack." },
         },
         target = { type = "none" },
         passive = {

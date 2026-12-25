@@ -653,9 +653,9 @@ return function(ctx)
         },
         text = {
           zh_TW = { name = "統率者鐵扇",
-            body = "主動：朝目標方向放出寬 {start_radius}、射程 {range} 的狂風，穿透所有命中的敵方英雄與部隊：把它們推離你，越近推越遠（最多 {max_push}）；非魔免目標沉默 {silence_duration} 秒，狀態抗性降低 {state_decrease}，持續 {debuff_duration} 秒，分身與召喚單位另外受到 {minion_damage} 魔法傷害。" },
+            body = "主動：朝目標方向放出起點半寬 {start_radius}、射程 {range} 的狂風，穿透所有命中的敵方英雄與部隊：把它們推離你，越近推越遠（最多 {max_push}）；非魔免目標沉默 {silence_duration} 秒，狀態抗性降低 {state_decrease}，持續 {debuff_duration} 秒，分身與召喚單位另外受到 {minion_damage} 魔法傷害。" },
           en = { name = "Commander's War Fan",
-            body = "Active: releases a gale {start_radius} wide and {range} long toward the target point, piercing every enemy hero and unit hit: pushes them away from you, farther when closer (up to {max_push}); non-spell-immune targets are silenced for {silence_duration} seconds and lose {state_decrease} status resistance for {debuff_duration} seconds, and illusions and summons also take {minion_damage} magic damage." },
+            body = "Active: releases a gale {range} long, with a half-width of {start_radius} at the start, toward the target point, piercing every enemy hero and unit hit: pushes them away from you, farther when closer (up to {max_push}); non-spell-immune targets are silenced for {silence_duration} seconds and lose {state_decrease} status resistance for {debuff_duration} seconds, and illusions and summons also take {minion_damage} magic damage." },
         },
         shop = { cost = "$cost", recipe = { components = { "item_energy_ingot", "item_staff" }, recipe_cost = "$recipe_cost" } },
         passive = { stats = { str = "$str", agi = "$agi", int = "$int" } },

@@ -838,9 +838,9 @@ return function(ctx)
         },
         text = {
           zh_TW = { name = "月輪鏡",
-            body = "光環：{aura_radius} 內的友方英雄與單位（含自己）每秒回復 {aura_hp_regen} 生命與 {aura_mana_regen} 法力，多面不疊加。主動：對友方單位施放治療光波，回復 {heal} 生命，之後每 {jump_delay} 秒跳向 {radius} 內最近、這一次還沒跳過的友方單位，最多 {jump_count} 個單位。被治療的單位 {lockout} 秒內不能再被月輪鏡治療；光波跳到這種單位就會停止，第一個目標已在冷卻中則整個效果不發生。光波離開一個單位時，該單位 {lockout} 秒內也不能受靈都宮燈治療（最後一個被治療的單位不會）。" },
+            body = "光環：{aura_radius} 內的友方英雄與單位（含自己）每秒回復 {aura_hp_regen} 生命與 {aura_mana_regen} 法力，多面不疊加。主動：對友方單位施放治療光波，回復 {heal} 生命，之後每 {jump_delay} 秒跳向 {radius} 內最近、這一次還沒跳過的友方單位，最多 {jump_count} 個單位。被治療的單位 {lockout} 秒內不能再被月輪鏡治療；光波跳到這種單位就會停止，第一個目標已在冷卻中則整個效果不發生。被治療的單位 {lockout} 秒內也不能受靈都宮燈治療。" },
           en = { name = "Moon Mirror",
-            body = "Aura: allied heroes and units within {aura_radius} (including you) regenerate {aura_hp_regen} health and {aura_mana_regen} mana per second; multiple mirrors do not stack. Active: sends a healing wave to an allied unit that restores {heal} health, then every {jump_delay} seconds jumps to the nearest ally within {radius} not yet hit by this cast, up to {jump_count} units. Healed units cannot be healed by a Moon Mirror again for {lockout} seconds; the wave stops when it jumps to such a unit, and does nothing if the first target is locked out. When the wave leaves a unit, that unit also cannot be healed by a Reito Palace Lantern for {lockout} seconds (the last unit healed is spared)." },
+            body = "Aura: allied heroes and units within {aura_radius} (including you) regenerate {aura_hp_regen} health and {aura_mana_regen} mana per second; multiple mirrors do not stack. Active: sends a healing wave to an allied unit that restores {heal} health, then every {jump_delay} seconds jumps to the nearest ally within {radius} not yet hit by this cast, up to {jump_count} units. Healed units cannot be healed by a Moon Mirror again for {lockout} seconds; the wave stops when it jumps to such a unit, and does nothing if the first target is locked out. Every unit it heals also cannot be healed by a Reito Palace Lantern for {lockout} seconds." },
         },
         shop = { cost = "$cost", recipe = { components = { "item_tea_bowl" }, recipe_cost = "$recipe_cost" } },
         unit_state = {
@@ -896,7 +896,7 @@ return function(ctx)
             notes = "原作 modifier_arc_moon_mirror_cd：IsDebuff、IsPurgable 0" },
           { id = "moon_mirror_lantern_lock", duration = "$lockout", stacking = "refresh", dispel = "none", visibility = "debuff",
             reveal = "public", tags = { "reito_lantern_lockout" },
-            text = { zh_TW = { name = "宮燈治療冷卻", body = "不能受靈都宮燈治療。" }, en = { name = "Lantern Heal Lockout", body = "Cannot be healed by a Reito Palace Lantern." } },
+            text = { zh_TW = { name = "宮燈治療冷卻（月輪鏡）", body = "剛受過月輪鏡治療，不能受靈都宮燈治療。" }, en = { name = "Lantern Heal Lockout (Moon Mirror)", body = "Recently healed by a Moon Mirror; cannot be healed by a Reito Palace Lantern." } },
             notes = "原作 modifier_arc_reito_lantern_cd（本道具也宣告同名 modifier）；靈都宮燈（pilot_a）的同名狀態也帶 tag reito_lantern_lockout，並以 has_status_tag 判斷" },
           { id = "moon_mirror_hit", duration = "$marker_duration", stacking = "refresh", dispel = "none", visibility = "hidden",
             reveal = "public", notes = "原作 unit.hit[instance]：本次施放已跳過的單位" },

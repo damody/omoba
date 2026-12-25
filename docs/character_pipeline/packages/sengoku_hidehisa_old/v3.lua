@@ -120,7 +120,7 @@ return function(ctx)
         },
         text = {
           zh_TW = { name = "虎振",
-            body = "朝目標方向揮出三道劍氣（正前方與左右各偏 {spread} 度），各飛行 {wave_distance}、寬 {wave_radius}，對碰到的每個非魔免敵方英雄與單位造成 {damage} 魔法傷害；同時被多道劍氣碰到會受到多次傷害。" },
+            body = "朝目標方向揮出三道劍氣（正前方與左右各偏 {spread} 度），各飛行 {wave_distance}、半寬 {wave_radius}，對碰到的每個非魔免敵方英雄與單位造成 {damage} 魔法傷害；同時被多道劍氣碰到會受到多次傷害。" },
           en = { name = "Tiger Swing",
             body = "Swings three blade waves in the target direction (one straight ahead and one {spread} degrees to each side), each travelling {wave_distance} with a {wave_radius} radius and dealing {damage} magic damage to every non-spell-immune enemy hero and unit it touches; units touched by several waves take damage several times." },
         },

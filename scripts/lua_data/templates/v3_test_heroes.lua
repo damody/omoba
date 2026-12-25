@@ -510,7 +510,7 @@ local data = {
       ability_type = "active",
       authored_package = "hattori_hanzo",
       cast_type = "instant",
-      description = "以兩點指定方向擲出鉤鎖：先飛向第一點，到點後轉向第二點的方向，總長最多 1200、寬 150。碰到的第一個敵人受到 100/200/300/400 物理傷害（無視魔免）、失去隱形，並沿鉤鎖走過的路徑被拉回施法起點，拉回期間暈眩；若先碰到友軍，則把友軍拉回且不造成傷害。出手後半藏自身僵直 0.3 秒。",
+      description = "以兩點指定方向擲出鉤鎖：先飛向第一點，到點後轉向第二點的方向，總長最多 1200、半寬 150。碰到的第一個敵人受到 100/200/300/400 物理傷害（無視魔免）、失去隱形，並沿鉤鎖走過的路徑被拉回施法起點，拉回期間暈眩；若先碰到友軍，則把友軍拉回且不造成傷害。出手後半藏自身僵直 0.3 秒。",
       display_name = "忍法．勾鎖鐮",
       extras = {
         arm_distance = { 30.0, 30.0, 30.0, 30.0 },
@@ -582,12 +582,12 @@ local data = {
         },
         text = {
           en = {
-            body = "Throws a chain hook along a two-point vector: it flies to the first point, then turns toward the second, up to {hook_distance} in total with a width of {hook_width}. The first enemy hit takes {hook_damage} physical damage (pierces spell immunity), loses invisibility and is dragged back along the hook's path to where Hanzo cast it, stunned while pulled; if an ally is hit first, the ally is pulled back without damage. Hanzo cannot act for {followthrough} seconds after throwing.",
+            body = "Throws a chain hook along a two-point vector: it flies to the first point, then turns toward the second, up to {hook_distance} in total with a half-width of {hook_width}. The first enemy hit takes {hook_damage} physical damage (pierces spell immunity), loses invisibility and is dragged back along the hook's path to where Hanzo cast it, stunned while pulled; if an ally is hit first, the ally is pulled back without damage. Hanzo cannot act for {followthrough} seconds after throwing.",
             name = "Ninja Art: Chain Sickle",
             pieces = {
               { text = "Throws a chain hook along a two-point vector: it flies to the first point, then turns toward the second, up to " },
               { value = "hook_distance" },
-              { text = " in total with a width of " },
+              { text = " in total with a half-width of " },
               { value = "hook_width" },
               { text = ". The first enemy hit takes " },
               { value = "hook_damage" },
@@ -597,15 +597,15 @@ local data = {
               { value = "followthrough" },
               { text = " seconds after throwing." },
             },
-            rendered = "Throws a chain hook along a two-point vector: it flies to the first point, then turns toward the second, up to 1200 in total with a width of 150. The first enemy hit takes 100/200/300/400 physical damage (pierces spell immunity), loses invisibility and is dragged back along the hook's path to where Hanzo cast it, stunned while pulled; if an ally is hit first, the ally is pulled back without damage. Hanzo cannot act for 0.3 seconds after throwing.",
+            rendered = "Throws a chain hook along a two-point vector: it flies to the first point, then turns toward the second, up to 1200 in total with a half-width of 150. The first enemy hit takes 100/200/300/400 physical damage (pierces spell immunity), loses invisibility and is dragged back along the hook's path to where Hanzo cast it, stunned while pulled; if an ally is hit first, the ally is pulled back without damage. Hanzo cannot act for 0.3 seconds after throwing.",
           },
           zh_TW = {
-            body = "以兩點指定方向擲出鉤鎖：先飛向第一點，到點後轉向第二點的方向，總長最多 {hook_distance}、寬 {hook_width}。碰到的第一個敵人受到 {hook_damage} 物理傷害（無視魔免）、失去隱形，並沿鉤鎖走過的路徑被拉回施法起點，拉回期間暈眩；若先碰到友軍，則把友軍拉回且不造成傷害。出手後半藏自身僵直 {followthrough} 秒。",
+            body = "以兩點指定方向擲出鉤鎖：先飛向第一點，到點後轉向第二點的方向，總長最多 {hook_distance}、半寬 {hook_width}。碰到的第一個敵人受到 {hook_damage} 物理傷害（無視魔免）、失去隱形，並沿鉤鎖走過的路徑被拉回施法起點，拉回期間暈眩；若先碰到友軍，則把友軍拉回且不造成傷害。出手後半藏自身僵直 {followthrough} 秒。",
             name = "忍法．勾鎖鐮",
             pieces = {
               { text = "以兩點指定方向擲出鉤鎖：先飛向第一點，到點後轉向第二點的方向，總長最多 " },
               { value = "hook_distance" },
-              { text = "、寬 " },
+              { text = "、半寬 " },
               { value = "hook_width" },
               { text = "。碰到的第一個敵人受到 " },
               { value = "hook_damage" },
@@ -613,7 +613,7 @@ local data = {
               { value = "followthrough" },
               { text = " 秒。" },
             },
-            rendered = "以兩點指定方向擲出鉤鎖：先飛向第一點，到點後轉向第二點的方向，總長最多 1200、寬 150。碰到的第一個敵人受到 100/200/300/400 物理傷害（無視魔免）、失去隱形，並沿鉤鎖走過的路徑被拉回施法起點，拉回期間暈眩；若先碰到友軍，則把友軍拉回且不造成傷害。出手後半藏自身僵直 0.3 秒。",
+            rendered = "以兩點指定方向擲出鉤鎖：先飛向第一點，到點後轉向第二點的方向，總長最多 1200、半寬 150。碰到的第一個敵人受到 100/200/300/400 物理傷害（無視魔免）、失去隱形，並沿鉤鎖走過的路徑被拉回施法起點，拉回期間暈眩；若先碰到友軍，則把友軍拉回且不造成傷害。出手後半藏自身僵直 0.3 秒。",
           },
         },
         values = {
@@ -4736,7 +4736,7 @@ local data = {
       ability_type = "active",
       authored_package = "sakuma_morimasa",
       cast_type = "instant",
-      description = "生命高於 10% 時，付出最大生命的 8%（浴血侵攻期間不扣血），並把付出量的 2 倍加進血盾集陣。朝指定方向射出血彈，以速度 1000 飛行 1200、寬 150，命中第一個敵人時爆炸：對周圍 300 內的敵方非建築單位造成 100/190/280/370 加目標最大生命 11% 的魔法傷害，並緩速 30%，持續 3 秒；魔免單位改受 50% 的純粹傷害。",
+      description = "生命高於 10% 時，付出最大生命的 8%（浴血侵攻期間不扣血），並把付出量的 2 倍加進血盾集陣。朝指定方向射出血彈，以速度 1000 飛行 1200、半寬 150，命中第一個敵人時爆炸：對周圍 300 內的敵方非建築單位造成 100/190/280/370 加目標最大生命 11% 的魔法傷害，並緩速 30%，持續 3 秒；魔免單位改受 50% 的純粹傷害。",
       display_name = "屠戮彈",
       extras = {
         cast_point = { 0.35, 0.35, 0.35, 0.35 },
@@ -4827,7 +4827,7 @@ local data = {
         },
         text = {
           en = {
-            body = "If above {hp_gate} health, Morimasa pays {hp_cost_pct} of his maximum health (none during {@a24_bloodbath}) and adds {shield_ratio} times that amount to {@a24_blood_shield}. Fires a blood shot in the target direction that travels {distance} at speed {speed} with a width of {width} and bursts on the first enemy hit, dealing {damage} plus {max_hp_pct} of each target's maximum health as magic damage to enemy non-building units within {radius} and slowing them by {slow} for {slow_time} seconds; spell-immune units take {immune_pct} of it as pure damage instead.",
+            body = "If above {hp_gate} health, Morimasa pays {hp_cost_pct} of his maximum health (none during {@a24_bloodbath}) and adds {shield_ratio} times that amount to {@a24_blood_shield}. Fires a blood shot in the target direction that travels {distance} at speed {speed} with a half-width of {width} and bursts on the first enemy hit, dealing {damage} plus {max_hp_pct} of each target's maximum health as magic damage to enemy non-building units within {radius} and slowing them by {slow} for {slow_time} seconds; spell-immune units take {immune_pct} of it as pure damage instead.",
             name = "Slaughter Shot",
             pieces = {
               { text = "If above " },
@@ -4844,7 +4844,7 @@ local data = {
               { value = "distance" },
               { text = " at speed " },
               { value = "speed" },
-              { text = " with a width of " },
+              { text = " with a half-width of " },
               { value = "width" },
               { text = " and bursts on the first enemy hit, dealing " },
               { value = "damage" },
@@ -4860,10 +4860,10 @@ local data = {
               { value = "immune_pct" },
               { text = " of it as pure damage instead." },
             },
-            rendered = "If above 10% health, Morimasa pays 8% of his maximum health (none during Bloodbath Assault) and adds 2 times that amount to Blood Shield Formation. Fires a blood shot in the target direction that travels 1200 at speed 1000 with a width of 150 and bursts on the first enemy hit, dealing 100/190/280/370 plus 11% of each target's maximum health as magic damage to enemy non-building units within 300 and slowing them by 30% for 3 seconds; spell-immune units take 50% of it as pure damage instead.",
+            rendered = "If above 10% health, Morimasa pays 8% of his maximum health (none during Bloodbath Assault) and adds 2 times that amount to Blood Shield Formation. Fires a blood shot in the target direction that travels 1200 at speed 1000 with a half-width of 150 and bursts on the first enemy hit, dealing 100/190/280/370 plus 11% of each target's maximum health as magic damage to enemy non-building units within 300 and slowing them by 30% for 3 seconds; spell-immune units take 50% of it as pure damage instead.",
           },
           zh_TW = {
-            body = "生命高於 {hp_gate} 時，付出最大生命的 {hp_cost_pct}（{@a24_bloodbath}期間不扣血），並把付出量的 {shield_ratio} 倍加進{@a24_blood_shield}。朝指定方向射出血彈，以速度 {speed} 飛行 {distance}、寬 {width}，命中第一個敵人時爆炸：對周圍 {radius} 內的敵方非建築單位造成 {damage} 加目標最大生命 {max_hp_pct} 的魔法傷害，並緩速 {slow}，持續 {slow_time} 秒；魔免單位改受 {immune_pct} 的純粹傷害。",
+            body = "生命高於 {hp_gate} 時，付出最大生命的 {hp_cost_pct}（{@a24_bloodbath}期間不扣血），並把付出量的 {shield_ratio} 倍加進{@a24_blood_shield}。朝指定方向射出血彈，以速度 {speed} 飛行 {distance}、半寬 {width}，命中第一個敵人時爆炸：對周圍 {radius} 內的敵方非建築單位造成 {damage} 加目標最大生命 {max_hp_pct} 的魔法傷害，並緩速 {slow}，持續 {slow_time} 秒；魔免單位改受 {immune_pct} 的純粹傷害。",
             name = "屠戮彈",
             pieces = {
               { text = "生命高於 " },
@@ -4880,7 +4880,7 @@ local data = {
               { value = "speed" },
               { text = " 飛行 " },
               { value = "distance" },
-              { text = "、寬 " },
+              { text = "、半寬 " },
               { value = "width" },
               { text = "，命中第一個敵人時爆炸：對周圍 " },
               { value = "radius" },
@@ -4896,7 +4896,7 @@ local data = {
               { value = "immune_pct" },
               { text = " 的純粹傷害。" },
             },
-            rendered = "生命高於 10% 時，付出最大生命的 8%（浴血侵攻期間不扣血），並把付出量的 2 倍加進血盾集陣。朝指定方向射出血彈，以速度 1000 飛行 1200、寬 150，命中第一個敵人時爆炸：對周圍 300 內的敵方非建築單位造成 100/190/280/370 加目標最大生命 11% 的魔法傷害，並緩速 30%，持續 3 秒；魔免單位改受 50% 的純粹傷害。",
+            rendered = "生命高於 10% 時，付出最大生命的 8%（浴血侵攻期間不扣血），並把付出量的 2 倍加進血盾集陣。朝指定方向射出血彈，以速度 1000 飛行 1200、半寬 150，命中第一個敵人時爆炸：對周圍 300 內的敵方非建築單位造成 100/190/280/370 加目標最大生命 11% 的魔法傷害，並緩速 30%，持續 3 秒；魔免單位改受 50% 的純粹傷害。",
           },
         },
         values = {
@@ -11417,7 +11417,7 @@ local data = {
       ability_type = "active",
       authored_package = "otani_yoshitsugu",
       cast_type = "instant",
-      description = "只能在玄能附體期間使用。朝目標方向射出貫穿的箭，飛行 1850/2350/2850、速度 2500、寬 200，對路徑上的敵人造成 300/400/500 魔法傷害，並使其魔抗降低 10%，持續 3 秒（不受狀態抗性縮短）。冷卻時間等於目前的攻擊間隔。若被奇計強化，傷害改為物理。",
+      description = "只能在玄能附體期間使用。朝目標方向射出貫穿的箭，飛行 1850/2350/2850、速度 2500、半寬 200，對路徑上的敵人造成 300/400/500 魔法傷害，並使其魔抗降低 10%，持續 3 秒（不受狀態抗性縮短）。冷卻時間等於目前的攻擊間隔。若被奇計強化，傷害改為物理。",
       display_name = "玄滅箭",
       extras = {
         damage = { 300.0, 400.0, 500.0 },
@@ -11487,7 +11487,7 @@ local data = {
         },
         text = {
           en = {
-            body = "Usable only during {@a12_mystic_possession}. Fires a piercing arrow toward the target direction, traveling {distance} at {speed} with width {width}, dealing {damage} magic damage to enemies in its path and reducing their magic resistance by {shred:abs} for {shred_duration} seconds (not shortened by status resistance). Its cooldown equals his current attack interval. When empowered by {@a12_scheme}, the damage becomes physical.",
+            body = "Usable only during {@a12_mystic_possession}. Fires a piercing arrow toward the target direction, traveling {distance} at {speed} with a half-width of {width}, dealing {damage} magic damage to enemies in its path and reducing their magic resistance by {shred:abs} for {shred_duration} seconds (not shortened by status resistance). Its cooldown equals his current attack interval. When empowered by {@a12_scheme}, the damage becomes physical.",
             name = "Mystic Arrow",
             pieces = {
               { text = "Usable only during " },
@@ -11496,7 +11496,7 @@ local data = {
               { value = "distance" },
               { text = " at " },
               { value = "speed" },
-              { text = " with width " },
+              { text = " with a half-width of " },
               { value = "width" },
               { text = ", dealing " },
               { value = "damage" },
@@ -11508,10 +11508,10 @@ local data = {
               { name_of = "a12_scheme", text = "Stratagem" },
               { text = ", the damage becomes physical." },
             },
-            rendered = "Usable only during Mystic Possession. Fires a piercing arrow toward the target direction, traveling 1850/2350/2850 at 2500 with width 200, dealing 300/400/500 magic damage to enemies in its path and reducing their magic resistance by 10% for 3 seconds (not shortened by status resistance). Its cooldown equals his current attack interval. When empowered by Stratagem, the damage becomes physical.",
+            rendered = "Usable only during Mystic Possession. Fires a piercing arrow toward the target direction, traveling 1850/2350/2850 at 2500 with a half-width of 200, dealing 300/400/500 magic damage to enemies in its path and reducing their magic resistance by 10% for 3 seconds (not shortened by status resistance). Its cooldown equals his current attack interval. When empowered by Stratagem, the damage becomes physical.",
           },
           zh_TW = {
-            body = "只能在{@a12_mystic_possession}期間使用。朝目標方向射出貫穿的箭，飛行 {distance}、速度 {speed}、寬 {width}，對路徑上的敵人造成 {damage} 魔法傷害，並使其魔抗降低 {shred:abs}，持續 {shred_duration} 秒（不受狀態抗性縮短）。冷卻時間等於目前的攻擊間隔。若被{@a12_scheme}強化，傷害改為物理。",
+            body = "只能在{@a12_mystic_possession}期間使用。朝目標方向射出貫穿的箭，飛行 {distance}、速度 {speed}、半寬 {width}，對路徑上的敵人造成 {damage} 魔法傷害，並使其魔抗降低 {shred:abs}，持續 {shred_duration} 秒（不受狀態抗性縮短）。冷卻時間等於目前的攻擊間隔。若被{@a12_scheme}強化，傷害改為物理。",
             name = "玄滅箭",
             pieces = {
               { text = "只能在" },
@@ -11520,7 +11520,7 @@ local data = {
               { value = "distance" },
               { text = "、速度 " },
               { value = "speed" },
-              { text = "、寬 " },
+              { text = "、半寬 " },
               { value = "width" },
               { text = "，對路徑上的敵人造成 " },
               { value = "damage" },
@@ -11532,7 +11532,7 @@ local data = {
               { name_of = "a12_scheme", text = "奇計" },
               { text = "強化，傷害改為物理。" },
             },
-            rendered = "只能在玄能附體期間使用。朝目標方向射出貫穿的箭，飛行 1850/2350/2850、速度 2500、寬 200，對路徑上的敵人造成 300/400/500 魔法傷害，並使其魔抗降低 10%，持續 3 秒（不受狀態抗性縮短）。冷卻時間等於目前的攻擊間隔。若被奇計強化，傷害改為物理。",
+            rendered = "只能在玄能附體期間使用。朝目標方向射出貫穿的箭，飛行 1850/2350/2850、速度 2500、半寬 200，對路徑上的敵人造成 300/400/500 魔法傷害，並使其魔抗降低 10%，持續 3 秒（不受狀態抗性縮短）。冷卻時間等於目前的攻擊間隔。若被奇計強化，傷害改為物理。",
           },
         },
         values = {
@@ -17300,7 +17300,7 @@ local data = {
       ability_type = "active",
       authored_package = "baba_nobufusa",
       cast_type = "instant",
-      description = "朝指定方向發出一道破空波，以速度 2000 飛行至施法距離，寬 200，對沿途所有敵方英雄與一般單位造成 250/350/450/550 魔法傷害。",
+      description = "朝指定方向發出一道破空波，以速度 2000 飛行至施法距離，半寬 200，對沿途所有敵方英雄與一般單位造成 250/350/450/550 魔法傷害。",
       display_name = "破空波",
       extras = {
         cast_point = { 0.1, 0.1, 0.1, 0.1 },
@@ -17336,32 +17336,32 @@ local data = {
         source_id = "B21W",
         text = {
           en = {
-            body = "Sends a wave in the target direction that travels to the full cast range at speed {speed} with a width of {radius}, dealing {damage} magic damage to every enemy hero and unit in its path.",
+            body = "Sends a wave in the target direction that travels to the full cast range at speed {speed} with a half-width of {radius}, dealing {damage} magic damage to every enemy hero and unit in its path.",
             name = "Sky-Splitting Wave",
             pieces = {
               { text = "Sends a wave in the target direction that travels to the full cast range at speed " },
               { value = "speed" },
-              { text = " with a width of " },
+              { text = " with a half-width of " },
               { value = "radius" },
               { text = ", dealing " },
               { value = "damage" },
               { text = " magic damage to every enemy hero and unit in its path." },
             },
-            rendered = "Sends a wave in the target direction that travels to the full cast range at speed 2000 with a width of 200, dealing 250/350/450/550 magic damage to every enemy hero and unit in its path.",
+            rendered = "Sends a wave in the target direction that travels to the full cast range at speed 2000 with a half-width of 200, dealing 250/350/450/550 magic damage to every enemy hero and unit in its path.",
           },
           zh_TW = {
-            body = "朝指定方向發出一道破空波，以速度 {speed} 飛行至施法距離，寬 {radius}，對沿途所有敵方英雄與一般單位造成 {damage} 魔法傷害。",
+            body = "朝指定方向發出一道破空波，以速度 {speed} 飛行至施法距離，半寬 {radius}，對沿途所有敵方英雄與一般單位造成 {damage} 魔法傷害。",
             name = "破空波",
             pieces = {
               { text = "朝指定方向發出一道破空波，以速度 " },
               { value = "speed" },
-              { text = " 飛行至施法距離，寬 " },
+              { text = " 飛行至施法距離，半寬 " },
               { value = "radius" },
               { text = "，對沿途所有敵方英雄與一般單位造成 " },
               { value = "damage" },
               { text = " 魔法傷害。" },
             },
-            rendered = "朝指定方向發出一道破空波，以速度 2000 飛行至施法距離，寬 200，對沿途所有敵方英雄與一般單位造成 250/350/450/550 魔法傷害。",
+            rendered = "朝指定方向發出一道破空波，以速度 2000 飛行至施法距離，半寬 200，對沿途所有敵方英雄與一般單位造成 250/350/450/550 魔法傷害。",
           },
         },
         values = {
@@ -18113,7 +18113,7 @@ local data = {
       ability_type = "active",
       authored_package = "saito_yoshitatsu",
       cast_type = "instant",
-      description = "朝指定方向噴出長 800、末端寬 300 的扇形火焰，對非魔免的敵方英雄與部隊造成 150/270/390/510 魔法傷害。被火靈詛咒詛咒的敵人另外灼燒 7 秒，立刻與之後每秒受到 30/50/70/90 魔法傷害。",
+      description = "朝指定方向噴出長 800、末端半寬 300 的扇形火焰，對非魔免的敵方英雄與部隊造成 150/270/390/510 魔法傷害。被火靈詛咒詛咒的敵人另外灼燒 7 秒，立刻與之後每秒受到 30/50/70/90 魔法傷害。",
       display_name = "火龍吐息術",
       extras = {
         burn_damage = { 30.0, 50.0, 70.0, 90.0 },
@@ -18210,14 +18210,14 @@ local data = {
         },
         text = {
           en = {
-            body = "Breathes a cone of fire {distance} long and {end_radius} wide at the end in the target direction, dealing {damage} magic damage to non-spell-immune enemy heroes and units. Enemies cursed by {@c14_fire_curse} also burn for {burn_duration} seconds, taking {burn_damage} magic damage immediately and every second.",
+            body = "Breathes a cone of fire {distance} long with a half-width of {end_radius} at the end in the target direction, dealing {damage} magic damage to non-spell-immune enemy heroes and units. Enemies cursed by {@c14_fire_curse} also burn for {burn_duration} seconds, taking {burn_damage} magic damage immediately and every second.",
             name = "Fire Dragon Breath",
             pieces = {
               { text = "Breathes a cone of fire " },
               { value = "distance" },
-              { text = " long and " },
+              { text = " long with a half-width of " },
               { value = "end_radius" },
-              { text = " wide at the end in the target direction, dealing " },
+              { text = " at the end in the target direction, dealing " },
               { value = "damage" },
               { text = " magic damage to non-spell-immune enemy heroes and units. Enemies cursed by " },
               { name_of = "c14_fire_curse", text = "Curse of the Fire Spirit" },
@@ -18227,15 +18227,15 @@ local data = {
               { value = "burn_damage" },
               { text = " magic damage immediately and every second." },
             },
-            rendered = "Breathes a cone of fire 800 long and 300 wide at the end in the target direction, dealing 150/270/390/510 magic damage to non-spell-immune enemy heroes and units. Enemies cursed by Curse of the Fire Spirit also burn for 7 seconds, taking 30/50/70/90 magic damage immediately and every second.",
+            rendered = "Breathes a cone of fire 800 long with a half-width of 300 at the end in the target direction, dealing 150/270/390/510 magic damage to non-spell-immune enemy heroes and units. Enemies cursed by Curse of the Fire Spirit also burn for 7 seconds, taking 30/50/70/90 magic damage immediately and every second.",
           },
           zh_TW = {
-            body = "朝指定方向噴出長 {distance}、末端寬 {end_radius} 的扇形火焰，對非魔免的敵方英雄與部隊造成 {damage} 魔法傷害。被{@c14_fire_curse}詛咒的敵人另外灼燒 {burn_duration} 秒，立刻與之後每秒受到 {burn_damage} 魔法傷害。",
+            body = "朝指定方向噴出長 {distance}、末端半寬 {end_radius} 的扇形火焰，對非魔免的敵方英雄與部隊造成 {damage} 魔法傷害。被{@c14_fire_curse}詛咒的敵人另外灼燒 {burn_duration} 秒，立刻與之後每秒受到 {burn_damage} 魔法傷害。",
             name = "火龍吐息術",
             pieces = {
               { text = "朝指定方向噴出長 " },
               { value = "distance" },
-              { text = "、末端寬 " },
+              { text = "、末端半寬 " },
               { value = "end_radius" },
               { text = " 的扇形火焰，對非魔免的敵方英雄與部隊造成 " },
               { value = "damage" },
@@ -18247,7 +18247,7 @@ local data = {
               { value = "burn_damage" },
               { text = " 魔法傷害。" },
             },
-            rendered = "朝指定方向噴出長 800、末端寬 300 的扇形火焰，對非魔免的敵方英雄與部隊造成 150/270/390/510 魔法傷害。被火靈詛咒詛咒的敵人另外灼燒 7 秒，立刻與之後每秒受到 30/50/70/90 魔法傷害。",
+            rendered = "朝指定方向噴出長 800、末端半寬 300 的扇形火焰，對非魔免的敵方英雄與部隊造成 150/270/390/510 魔法傷害。被火靈詛咒詛咒的敵人另外灼燒 7 秒，立刻與之後每秒受到 30/50/70/90 魔法傷害。",
           },
         },
         values = {
@@ -23618,7 +23618,7 @@ local data = {
       ability_type = "active",
       authored_package = "ii_naomasa",
       cast_type = "instant",
-      description = "朝指定方向噴出扇狀火焰，飛行 575 距離、寬度由 135 擴大到 300，對路徑上非魔免的敵方英雄與部隊造成 215/265/315/365 魔法傷害。只能由赤焰流的層數啟用，每次施放消耗 5 層。",
+      description = "朝指定方向噴出扇狀火焰，飛行 575 距離、半寬由 135 擴大到 300，對路徑上非魔免的敵方英雄與部隊造成 215/265/315/365 魔法傷害。只能由赤焰流的層數啟用，每次施放消耗 5 層。",
       display_name = "釋放怒焰",
       extras = {
         cast_point = { 0.0, 0.0, 0.0, 0.0 },
@@ -23654,12 +23654,12 @@ local data = {
         source_id = "A06D",
         text = {
           en = {
-            body = "Breathes a cone of fire in the target direction, traveling {distance} and widening from {start_radius} to {end_radius}, dealing {damage} magic damage to non-spell-immune enemy heroes and units in its path. Enabled only by {@a06_red_flame_flow} charges; each cast consumes {a06_red_flame_flow.charge_cost} charges.",
+            body = "Breathes a cone of fire in the target direction, traveling {distance} with a half-width growing from {start_radius} to {end_radius}, dealing {damage} magic damage to non-spell-immune enemy heroes and units in its path. Enabled only by {@a06_red_flame_flow} charges; each cast consumes {a06_red_flame_flow.charge_cost} charges.",
             name = "Flame of Anger",
             pieces = {
               { text = "Breathes a cone of fire in the target direction, traveling " },
               { value = "distance" },
-              { text = " and widening from " },
+              { text = " with a half-width growing from " },
               { value = "start_radius" },
               { text = " to " },
               { value = "end_radius" },
@@ -23671,15 +23671,15 @@ local data = {
               { owner = "a06_red_flame_flow", value = "charge_cost" },
               { text = " charges." },
             },
-            rendered = "Breathes a cone of fire in the target direction, traveling 575 and widening from 135 to 300, dealing 215/265/315/365 magic damage to non-spell-immune enemy heroes and units in its path. Enabled only by Red Flame Flow charges; each cast consumes 5 charges.",
+            rendered = "Breathes a cone of fire in the target direction, traveling 575 with a half-width growing from 135 to 300, dealing 215/265/315/365 magic damage to non-spell-immune enemy heroes and units in its path. Enabled only by Red Flame Flow charges; each cast consumes 5 charges.",
           },
           zh_TW = {
-            body = "朝指定方向噴出扇狀火焰，飛行 {distance} 距離、寬度由 {start_radius} 擴大到 {end_radius}，對路徑上非魔免的敵方英雄與部隊造成 {damage} 魔法傷害。只能由{@a06_red_flame_flow}的層數啟用，每次施放消耗 {a06_red_flame_flow.charge_cost} 層。",
+            body = "朝指定方向噴出扇狀火焰，飛行 {distance} 距離、半寬由 {start_radius} 擴大到 {end_radius}，對路徑上非魔免的敵方英雄與部隊造成 {damage} 魔法傷害。只能由{@a06_red_flame_flow}的層數啟用，每次施放消耗 {a06_red_flame_flow.charge_cost} 層。",
             name = "釋放怒焰",
             pieces = {
               { text = "朝指定方向噴出扇狀火焰，飛行 " },
               { value = "distance" },
-              { text = " 距離、寬度由 " },
+              { text = " 距離、半寬由 " },
               { value = "start_radius" },
               { text = " 擴大到 " },
               { value = "end_radius" },
@@ -23691,7 +23691,7 @@ local data = {
               { owner = "a06_red_flame_flow", value = "charge_cost" },
               { text = " 層。" },
             },
-            rendered = "朝指定方向噴出扇狀火焰，飛行 575 距離、寬度由 135 擴大到 300，對路徑上非魔免的敵方英雄與部隊造成 215/265/315/365 魔法傷害。只能由赤焰流的層數啟用，每次施放消耗 5 層。",
+            rendered = "朝指定方向噴出扇狀火焰，飛行 575 距離、半寬由 135 擴大到 300，對路徑上非魔免的敵方英雄與部隊造成 215/265/315/365 魔法傷害。只能由赤焰流的層數啟用，每次施放消耗 5 層。",
           },
         },
         values = {
@@ -31321,7 +31321,7 @@ local data = {
       ability_type = "active",
       authored_package = "honda_masanobu",
       cast_type = "instant",
-      description = "120 秒內移動速度提高 30%。期間受到英雄或建築單筆至少 50 的傷害時，忽略該傷害，可抵銷 0/1/2/3 次；次數用完後，再受到英雄或建築的任何傷害就結束效果。致命的傷害不會被抵銷。",
+      description = "120 秒內移動速度提高 30%。期間受到英雄或建築單筆至少 50 的傷害時，忽略該傷害，可抵銷 0/1/2/3 次；次數用完後，再受到英雄或建築的任何傷害就結束效果。致命的傷害也能抵銷。",
       display_name = "鬼軀之步",
       extras = {
         blocks = { 0.0, 1.0, 2.0, 3.0 },
@@ -31392,7 +31392,7 @@ local data = {
         },
         text = {
           en = {
-            body = "Gains +{move_speed} movement speed for {duration} seconds. While active, each single instance of at least {min_damage} damage from a hero or building is ignored, up to {blocks} times; once those are used up, the next damage of any amount from a hero or building ends the effect. Lethal damage is not negated.",
+            body = "Gains +{move_speed} movement speed for {duration} seconds. While active, each single instance of at least {min_damage} damage from a hero or building is ignored, up to {blocks} times; once those are used up, the next damage of any amount from a hero or building ends the effect. Lethal damage is ignored as well.",
             name = "Ghost Step",
             pieces = {
               { text = "Gains +" },
@@ -31403,12 +31403,12 @@ local data = {
               { value = "min_damage" },
               { text = " damage from a hero or building is ignored, up to " },
               { value = "blocks" },
-              { text = " times; once those are used up, the next damage of any amount from a hero or building ends the effect. Lethal damage is not negated." },
+              { text = " times; once those are used up, the next damage of any amount from a hero or building ends the effect. Lethal damage is ignored as well." },
             },
-            rendered = "Gains +30% movement speed for 120 seconds. While active, each single instance of at least 50 damage from a hero or building is ignored, up to 0/1/2/3 times; once those are used up, the next damage of any amount from a hero or building ends the effect. Lethal damage is not negated.",
+            rendered = "Gains +30% movement speed for 120 seconds. While active, each single instance of at least 50 damage from a hero or building is ignored, up to 0/1/2/3 times; once those are used up, the next damage of any amount from a hero or building ends the effect. Lethal damage is ignored as well.",
           },
           zh_TW = {
-            body = "{duration} 秒內移動速度提高 {move_speed}。期間受到英雄或建築單筆至少 {min_damage} 的傷害時，忽略該傷害，可抵銷 {blocks} 次；次數用完後，再受到英雄或建築的任何傷害就結束效果。致命的傷害不會被抵銷。",
+            body = "{duration} 秒內移動速度提高 {move_speed}。期間受到英雄或建築單筆至少 {min_damage} 的傷害時，忽略該傷害，可抵銷 {blocks} 次；次數用完後，再受到英雄或建築的任何傷害就結束效果。致命的傷害也能抵銷。",
             name = "鬼軀之步",
             pieces = {
               { value = "duration" },
@@ -31418,9 +31418,9 @@ local data = {
               { value = "min_damage" },
               { text = " 的傷害時，忽略該傷害，可抵銷 " },
               { value = "blocks" },
-              { text = " 次；次數用完後，再受到英雄或建築的任何傷害就結束效果。致命的傷害不會被抵銷。" },
+              { text = " 次；次數用完後，再受到英雄或建築的任何傷害就結束效果。致命的傷害也能抵銷。" },
             },
-            rendered = "120 秒內移動速度提高 30%。期間受到英雄或建築單筆至少 50 的傷害時，忽略該傷害，可抵銷 0/1/2/3 次；次數用完後，再受到英雄或建築的任何傷害就結束效果。致命的傷害不會被抵銷。",
+            rendered = "120 秒內移動速度提高 30%。期間受到英雄或建築單筆至少 50 的傷害時，忽略該傷害，可抵銷 0/1/2/3 次；次數用完後，再受到英雄或建築的任何傷害就結束效果。致命的傷害也能抵銷。",
           },
         },
         values = {
@@ -32505,7 +32505,7 @@ local data = {
       ability_type = "active",
       authored_package = "oda_nobunaga",
       cast_type = "instant",
-      description = "朝目標方向射出一道雷電，以 3500 的速度直線飛行 2000，寬 100，貫穿路徑上的非魔免敵方英雄與部隊。每個被擊中的敵人受到信長對其平均攻擊傷害 40% 的物理傷害（已學壓切時再乘上其暴擊倍率），以及 100/150/200/250 魔法傷害。雷電沿途提供 100 的視野。",
+      description = "朝目標方向射出一道雷電，以 3500 的速度直線飛行 2000，半寬 100，貫穿路徑上的非魔免敵方英雄與部隊。每個被擊中的敵人受到信長對其平均攻擊傷害 40% 的物理傷害（已學壓切時再乘上其暴擊倍率），以及 100/150/200/250 魔法傷害。雷電沿途提供 100 的視野。",
       display_name = "導雷",
       extras = {
         attack_ratio = { 40.0, 40.0, 40.0, 40.0 },
@@ -32544,14 +32544,14 @@ local data = {
         source_id = "A25W",
         text = {
           en = {
-            body = "Fires a bolt of lightning in the target direction that travels {shock_distance} at {shock_speed} with a width of {shock_width}, piercing non-spell-immune enemy heroes and units along its path. Each enemy hit takes physical damage equal to {attack_ratio} of Nobunaga's average attack damage against it (multiplied by the critical strike multiplier of {@a25_heshikiri} once it is learned), plus {damage} magic damage. The bolt grants vision within {shock_vision} along its path.",
+            body = "Fires a bolt of lightning in the target direction that travels {shock_distance} at {shock_speed} with a half-width of {shock_width}, piercing non-spell-immune enemy heroes and units along its path. Each enemy hit takes physical damage equal to {attack_ratio} of Nobunaga's average attack damage against it (multiplied by the critical strike multiplier of {@a25_heshikiri} once it is learned), plus {damage} magic damage. The bolt grants vision within {shock_vision} along its path.",
             name = "Lightning Lure",
             pieces = {
               { text = "Fires a bolt of lightning in the target direction that travels " },
               { value = "shock_distance" },
               { text = " at " },
               { value = "shock_speed" },
-              { text = " with a width of " },
+              { text = " with a half-width of " },
               { value = "shock_width" },
               { text = ", piercing non-spell-immune enemy heroes and units along its path. Each enemy hit takes physical damage equal to " },
               { value = "attack_ratio" },
@@ -32563,17 +32563,17 @@ local data = {
               { value = "shock_vision" },
               { text = " along its path." },
             },
-            rendered = "Fires a bolt of lightning in the target direction that travels 2000 at 3500 with a width of 100, piercing non-spell-immune enemy heroes and units along its path. Each enemy hit takes physical damage equal to 40% of Nobunaga's average attack damage against it (multiplied by the critical strike multiplier of Heshikiri once it is learned), plus 100/150/200/250 magic damage. The bolt grants vision within 100 along its path.",
+            rendered = "Fires a bolt of lightning in the target direction that travels 2000 at 3500 with a half-width of 100, piercing non-spell-immune enemy heroes and units along its path. Each enemy hit takes physical damage equal to 40% of Nobunaga's average attack damage against it (multiplied by the critical strike multiplier of Heshikiri once it is learned), plus 100/150/200/250 magic damage. The bolt grants vision within 100 along its path.",
           },
           zh_TW = {
-            body = "朝目標方向射出一道雷電，以 {shock_speed} 的速度直線飛行 {shock_distance}，寬 {shock_width}，貫穿路徑上的非魔免敵方英雄與部隊。每個被擊中的敵人受到信長對其平均攻擊傷害 {attack_ratio} 的物理傷害（已學{@a25_heshikiri}時再乘上其暴擊倍率），以及 {damage} 魔法傷害。雷電沿途提供 {shock_vision} 的視野。",
+            body = "朝目標方向射出一道雷電，以 {shock_speed} 的速度直線飛行 {shock_distance}，半寬 {shock_width}，貫穿路徑上的非魔免敵方英雄與部隊。每個被擊中的敵人受到信長對其平均攻擊傷害 {attack_ratio} 的物理傷害（已學{@a25_heshikiri}時再乘上其暴擊倍率），以及 {damage} 魔法傷害。雷電沿途提供 {shock_vision} 的視野。",
             name = "導雷",
             pieces = {
               { text = "朝目標方向射出一道雷電，以 " },
               { value = "shock_speed" },
               { text = " 的速度直線飛行 " },
               { value = "shock_distance" },
-              { text = "，寬 " },
+              { text = "，半寬 " },
               { value = "shock_width" },
               { text = "，貫穿路徑上的非魔免敵方英雄與部隊。每個被擊中的敵人受到信長對其平均攻擊傷害 " },
               { value = "attack_ratio" },
@@ -32585,7 +32585,7 @@ local data = {
               { value = "shock_vision" },
               { text = " 的視野。" },
             },
-            rendered = "朝目標方向射出一道雷電，以 3500 的速度直線飛行 2000，寬 100，貫穿路徑上的非魔免敵方英雄與部隊。每個被擊中的敵人受到信長對其平均攻擊傷害 40% 的物理傷害（已學壓切時再乘上其暴擊倍率），以及 100/150/200/250 魔法傷害。雷電沿途提供 100 的視野。",
+            rendered = "朝目標方向射出一道雷電，以 3500 的速度直線飛行 2000，半寬 100，貫穿路徑上的非魔免敵方英雄與部隊。每個被擊中的敵人受到信長對其平均攻擊傷害 40% 的物理傷害（已學壓切時再乘上其暴擊倍率），以及 100/150/200/250 魔法傷害。雷電沿途提供 100 的視野。",
           },
         },
         values = {
@@ -32657,7 +32657,7 @@ local data = {
       ability_type = "active",
       authored_package = "oda_nobunaga",
       cast_type = "instant",
-      description = "在目標地點升起尖棘，對範圍內（判定圈比指示圈略大）的非魔免敵方英雄與部隊造成 200/300/400/500 魔法傷害並暈眩 0.9/1.1/1.3/1.5 秒；不影響建築。施放後信長獲得 15/25/35/45 攻擊力，持續 8 秒，重複施放可以疊加。",
+      description = "在目標地點升起尖棘，對半徑 265/305/345/385 加 50 內的非魔免敵方英雄與部隊造成 200/300/400/500 魔法傷害並暈眩 0.9/1.1/1.3/1.5 秒；不影響建築。施放後信長獲得 15/25/35/45 攻擊力，持續 8 秒，重複施放可以疊加。",
       display_name = "厄災之棘",
       extras = {
         attack_bonus = { 15.0, 25.0, 35.0, 45.0 },
@@ -32750,12 +32750,16 @@ local data = {
         },
         text = {
           en = {
-            body = "Raises spikes at the target point, dealing {damage} magic damage to non-spell-immune enemy heroes and units in the area (the hit area is slightly larger than the indicator) and stunning them for {stun} seconds; buildings are unaffected. Nobunaga then gains +{attack_bonus} attack damage for {attack_duration} seconds; repeated casts stack.",
+            body = "Raises spikes at the target point, dealing {damage} magic damage to non-spell-immune enemy heroes and units within a radius of {radius} plus {radius_pad} and stunning them for {stun} seconds; buildings are unaffected. Nobunaga then gains +{attack_bonus} attack damage for {attack_duration} seconds; repeated casts stack.",
             name = "Thorns of Calamity",
             pieces = {
               { text = "Raises spikes at the target point, dealing " },
               { value = "damage" },
-              { text = " magic damage to non-spell-immune enemy heroes and units in the area (the hit area is slightly larger than the indicator) and stunning them for " },
+              { text = " magic damage to non-spell-immune enemy heroes and units within a radius of " },
+              { value = "radius" },
+              { text = " plus " },
+              { value = "radius_pad" },
+              { text = " and stunning them for " },
               { value = "stun" },
               { text = " seconds; buildings are unaffected. Nobunaga then gains +" },
               { value = "attack_bonus" },
@@ -32763,13 +32767,17 @@ local data = {
               { value = "attack_duration" },
               { text = " seconds; repeated casts stack." },
             },
-            rendered = "Raises spikes at the target point, dealing 200/300/400/500 magic damage to non-spell-immune enemy heroes and units in the area (the hit area is slightly larger than the indicator) and stunning them for 0.9/1.1/1.3/1.5 seconds; buildings are unaffected. Nobunaga then gains +15/25/35/45 attack damage for 8 seconds; repeated casts stack.",
+            rendered = "Raises spikes at the target point, dealing 200/300/400/500 magic damage to non-spell-immune enemy heroes and units within a radius of 265/305/345/385 plus 50 and stunning them for 0.9/1.1/1.3/1.5 seconds; buildings are unaffected. Nobunaga then gains +15/25/35/45 attack damage for 8 seconds; repeated casts stack.",
           },
           zh_TW = {
-            body = "在目標地點升起尖棘，對範圍內（判定圈比指示圈略大）的非魔免敵方英雄與部隊造成 {damage} 魔法傷害並暈眩 {stun} 秒；不影響建築。施放後信長獲得 {attack_bonus} 攻擊力，持續 {attack_duration} 秒，重複施放可以疊加。",
+            body = "在目標地點升起尖棘，對半徑 {radius} 加 {radius_pad} 內的非魔免敵方英雄與部隊造成 {damage} 魔法傷害並暈眩 {stun} 秒；不影響建築。施放後信長獲得 {attack_bonus} 攻擊力，持續 {attack_duration} 秒，重複施放可以疊加。",
             name = "厄災之棘",
             pieces = {
-              { text = "在目標地點升起尖棘，對範圍內（判定圈比指示圈略大）的非魔免敵方英雄與部隊造成 " },
+              { text = "在目標地點升起尖棘，對半徑 " },
+              { value = "radius" },
+              { text = " 加 " },
+              { value = "radius_pad" },
+              { text = " 內的非魔免敵方英雄與部隊造成 " },
               { value = "damage" },
               { text = " 魔法傷害並暈眩 " },
               { value = "stun" },
@@ -32779,7 +32787,7 @@ local data = {
               { value = "attack_duration" },
               { text = " 秒，重複施放可以疊加。" },
             },
-            rendered = "在目標地點升起尖棘，對範圍內（判定圈比指示圈略大）的非魔免敵方英雄與部隊造成 200/300/400/500 魔法傷害並暈眩 0.9/1.1/1.3/1.5 秒；不影響建築。施放後信長獲得 15/25/35/45 攻擊力，持續 8 秒，重複施放可以疊加。",
+            rendered = "在目標地點升起尖棘，對半徑 265/305/345/385 加 50 內的非魔免敵方英雄與部隊造成 200/300/400/500 魔法傷害並暈眩 0.9/1.1/1.3/1.5 秒；不影響建築。施放後信長獲得 15/25/35/45 攻擊力，持續 8 秒，重複施放可以疊加。",
           },
         },
         values = {
@@ -32833,7 +32841,6 @@ local data = {
             unit = "dist",
           },
           {
-            hidden = true,
             name = "radius_pad",
             ranks = { "50", "50", "50", "50" },
             raw = { 51200, 51200, 51200, 51200 },
@@ -35911,7 +35918,7 @@ local data = {
       ability_type = "active",
       authored_package = "ryuzoji_takanobu",
       cast_type = "instant",
-      description = "朝指定方向丟出長 1200、寬 200 的龍捲波，貫穿路徑上非魔免的敵方英雄與部隊，各造成 200/300/400/500 魔法傷害。",
+      description = "朝指定方向丟出長 1200、半寬 200 的龍捲波，貫穿路徑上非魔免的敵方英雄與部隊，各造成 200/300/400/500 魔法傷害。",
       display_name = "龍捲波",
       extras = {
         damage = { 200.0, 300.0, 400.0, 500.0 },
@@ -35943,32 +35950,32 @@ local data = {
         source_id = "C13E",
         text = {
           en = {
-            body = "Throws a tornado wave {wave_distance} long and {wave_radius} wide in the target direction, passing through non-spell-immune enemy heroes and units and dealing {damage} magic damage to each.",
+            body = "Throws a tornado wave {wave_distance} long with a half-width of {wave_radius} in the target direction, passing through non-spell-immune enemy heroes and units and dealing {damage} magic damage to each.",
             name = "Tornado Wave",
             pieces = {
               { text = "Throws a tornado wave " },
               { value = "wave_distance" },
-              { text = " long and " },
+              { text = " long with a half-width of " },
               { value = "wave_radius" },
-              { text = " wide in the target direction, passing through non-spell-immune enemy heroes and units and dealing " },
+              { text = " in the target direction, passing through non-spell-immune enemy heroes and units and dealing " },
               { value = "damage" },
               { text = " magic damage to each." },
             },
-            rendered = "Throws a tornado wave 1200 long and 200 wide in the target direction, passing through non-spell-immune enemy heroes and units and dealing 200/300/400/500 magic damage to each.",
+            rendered = "Throws a tornado wave 1200 long with a half-width of 200 in the target direction, passing through non-spell-immune enemy heroes and units and dealing 200/300/400/500 magic damage to each.",
           },
           zh_TW = {
-            body = "朝指定方向丟出長 {wave_distance}、寬 {wave_radius} 的龍捲波，貫穿路徑上非魔免的敵方英雄與部隊，各造成 {damage} 魔法傷害。",
+            body = "朝指定方向丟出長 {wave_distance}、半寬 {wave_radius} 的龍捲波，貫穿路徑上非魔免的敵方英雄與部隊，各造成 {damage} 魔法傷害。",
             name = "龍捲波",
             pieces = {
               { text = "朝指定方向丟出長 " },
               { value = "wave_distance" },
-              { text = "、寬 " },
+              { text = "、半寬 " },
               { value = "wave_radius" },
               { text = " 的龍捲波，貫穿路徑上非魔免的敵方英雄與部隊，各造成 " },
               { value = "damage" },
               { text = " 魔法傷害。" },
             },
-            rendered = "朝指定方向丟出長 1200、寬 200 的龍捲波，貫穿路徑上非魔免的敵方英雄與部隊，各造成 200/300/400/500 魔法傷害。",
+            rendered = "朝指定方向丟出長 1200、半寬 200 的龍捲波，貫穿路徑上非魔免的敵方英雄與部隊，各造成 200/300/400/500 魔法傷害。",
           },
         },
         values = {
@@ -36673,7 +36680,7 @@ local data = {
       ability_type = "active",
       authored_package = "hirate_masahide",
       cast_type = "instant",
-      description = "從自己後方一條寬 500 的線上，朝目標方向連續射出劍氣：2 秒內每秒 6/7/8/9 道，每道以 1200 的速度飛行 2000、半徑 200，碰到第一個敵人就爆開，對該處 200 內的非建築敵人造成 40/70/110/130 乘以（一減被碰到者的基礎魔抗）的純粹傷害。被動：施放相移、移形換位、震盪、瞬返之術時，也從該招的目標處射出同樣數量的劍氣（半徑 133.33，傷害 40%）；相移固定朝東北方，其他三招朝自己的方向。",
+      description = "從自己後方左右各 500 的線上，朝目標方向連續射出劍氣：2 秒內每秒 6/7/8/9 道，每道以 1200 的速度飛行 2000、半徑 200，碰到第一個敵人就爆開，對該處 200 內的非建築敵人造成 40/70/110/130 乘以（一減被碰到者的基礎魔抗）的純粹傷害。被動：施放相移、移形換位、震盪、瞬返之術時，也從該招的目標處射出同樣數量的劍氣（半徑 133.33，傷害 40%）；相移固定朝東北方，其他三招朝自己的方向。",
       display_name = "荒殺陣",
       extras = {
         back_mult = { 2.0, 2.0, 2.0, 2.0 },
@@ -36721,12 +36728,12 @@ local data = {
         source_id = "A10E",
         text = {
           en = {
-            body = "Fires sword waves toward the target direction from a line {width} wide behind him: {per_sec} per second for {waves} seconds, each traveling {distance} at {speed} with radius {collision_radius} and bursting on the first enemy it touches, dealing {damage} × (one minus the touched unit's base magic resistance) pure damage to non-building enemies within {splash_radius}. Passive: casting {@a10_phase_shift}, {@a10_swap}, {@a10_shockwave} or {@a10_blink_return} also fires the same volley from that spell's target (radius {echo_radius}, {echo_pct} damage); {@a10_phase_shift} always fires toward the northeast, the other three toward Masahide.",
+            body = "Fires sword waves toward the target direction from a line behind him reaching {width} to each side: {per_sec} per second for {waves} seconds, each traveling {distance} at {speed} with radius {collision_radius} and bursting on the first enemy it touches, dealing {damage} × (one minus the touched unit's base magic resistance) pure damage to non-building enemies within {splash_radius}. Passive: casting {@a10_phase_shift}, {@a10_swap}, {@a10_shockwave} or {@a10_blink_return} also fires the same volley from that spell's target (radius {echo_radius}, {echo_pct} damage); {@a10_phase_shift} always fires toward the northeast, the other three toward Masahide.",
             name = "Slaughter Array",
             pieces = {
-              { text = "Fires sword waves toward the target direction from a line " },
+              { text = "Fires sword waves toward the target direction from a line behind him reaching " },
               { value = "width" },
-              { text = " wide behind him: " },
+              { text = " to each side: " },
               { value = "per_sec" },
               { text = " per second for " },
               { value = "waves" },
@@ -36756,13 +36763,13 @@ local data = {
               { name_of = "a10_phase_shift", text = "Phase Shift" },
               { text = " always fires toward the northeast, the other three toward Masahide." },
             },
-            rendered = "Fires sword waves toward the target direction from a line 500 wide behind him: 6/7/8/9 per second for 2 seconds, each traveling 2000 at 1200 with radius 200 and bursting on the first enemy it touches, dealing 40/70/110/130 × (one minus the touched unit's base magic resistance) pure damage to non-building enemies within 200. Passive: casting Phase Shift, Swap, Tremor or Blink and Return also fires the same volley from that spell's target (radius 133.33, 40% damage); Phase Shift always fires toward the northeast, the other three toward Masahide.",
+            rendered = "Fires sword waves toward the target direction from a line behind him reaching 500 to each side: 6/7/8/9 per second for 2 seconds, each traveling 2000 at 1200 with radius 200 and bursting on the first enemy it touches, dealing 40/70/110/130 × (one minus the touched unit's base magic resistance) pure damage to non-building enemies within 200. Passive: casting Phase Shift, Swap, Tremor or Blink and Return also fires the same volley from that spell's target (radius 133.33, 40% damage); Phase Shift always fires toward the northeast, the other three toward Masahide.",
           },
           zh_TW = {
-            body = "從自己後方一條寬 {width} 的線上，朝目標方向連續射出劍氣：{waves} 秒內每秒 {per_sec} 道，每道以 {speed} 的速度飛行 {distance}、半徑 {collision_radius}，碰到第一個敵人就爆開，對該處 {splash_radius} 內的非建築敵人造成 {damage} 乘以（一減被碰到者的基礎魔抗）的純粹傷害。被動：施放{@a10_phase_shift}、{@a10_swap}、{@a10_shockwave}、{@a10_blink_return}時，也從該招的目標處射出同樣數量的劍氣（半徑 {echo_radius}，傷害 {echo_pct}）；{@a10_phase_shift}固定朝東北方，其他三招朝自己的方向。",
+            body = "從自己後方左右各 {width} 的線上，朝目標方向連續射出劍氣：{waves} 秒內每秒 {per_sec} 道，每道以 {speed} 的速度飛行 {distance}、半徑 {collision_radius}，碰到第一個敵人就爆開，對該處 {splash_radius} 內的非建築敵人造成 {damage} 乘以（一減被碰到者的基礎魔抗）的純粹傷害。被動：施放{@a10_phase_shift}、{@a10_swap}、{@a10_shockwave}、{@a10_blink_return}時，也從該招的目標處射出同樣數量的劍氣（半徑 {echo_radius}，傷害 {echo_pct}）；{@a10_phase_shift}固定朝東北方，其他三招朝自己的方向。",
             name = "荒殺陣",
             pieces = {
-              { text = "從自己後方一條寬 " },
+              { text = "從自己後方左右各 " },
               { value = "width" },
               { text = " 的線上，朝目標方向連續射出劍氣：" },
               { value = "waves" },
@@ -36794,7 +36801,7 @@ local data = {
               { name_of = "a10_phase_shift", text = "相移" },
               { text = "固定朝東北方，其他三招朝自己的方向。" },
             },
-            rendered = "從自己後方一條寬 500 的線上，朝目標方向連續射出劍氣：2 秒內每秒 6/7/8/9 道，每道以 1200 的速度飛行 2000、半徑 200，碰到第一個敵人就爆開，對該處 200 內的非建築敵人造成 40/70/110/130 乘以（一減被碰到者的基礎魔抗）的純粹傷害。被動：施放相移、移形換位、震盪、瞬返之術時，也從該招的目標處射出同樣數量的劍氣（半徑 133.33，傷害 40%）；相移固定朝東北方，其他三招朝自己的方向。",
+            rendered = "從自己後方左右各 500 的線上，朝目標方向連續射出劍氣：2 秒內每秒 6/7/8/9 道，每道以 1200 的速度飛行 2000、半徑 200，碰到第一個敵人就爆開，對該處 200 內的非建築敵人造成 40/70/110/130 乘以（一減被碰到者的基礎魔抗）的純粹傷害。被動：施放相移、移形換位、震盪、瞬返之術時，也從該招的目標處射出同樣數量的劍氣（半徑 133.33，傷害 40%）；相移固定朝東北方，其他三招朝自己的方向。",
           },
         },
         values = {
@@ -38637,7 +38644,7 @@ local data = {
       ability_type = "passive",
       authored_package = "ishida_mitsunari",
       cast_type = "instant",
-      description = "被動：周圍 800 內的敵人每秒法力回復降低 8/11/14/17；1400 內的魔免敵人也會受到同樣效果。受影響的敵人每次花費法力時，再失去 0/7/14/21 法力（不超過三成目前的法力；魔免單位只失去 50%），並被緩速 18%，持續 5 秒，可疊加。",
+      description = "被動：周圍 800 內的敵人每秒法力回復降低 8/11/14/17；1400 內的魔免敵人也會受到同樣效果。受影響的敵人每次花費法力時，再失去 0/7/14/21 法力（最多扣到沒有法力；魔免單位只失去 50%），並被緩速 18%，持續 5 秒，可疊加。",
       display_name = "衰心靈光",
       extras = {
         immune_interval = { 1.0, 1.0, 1.0, 1.0 },
@@ -38731,7 +38738,7 @@ local data = {
         },
         text = {
           en = {
-            body = "Passive: enemies within {radius} have their mana regeneration reduced by {mana_reduction}; spell-immune enemies within {immune_radius} are affected as well. Whenever an affected enemy spends mana, it loses an additional {mana_lost} mana (capped at Mitsunari's current mana; spell-immune units lose only {immune_ratio} of that) and is slowed by {slow} for {slow_duration} seconds; the slows stack.",
+            body = "Passive: enemies within {radius} have their mana regeneration reduced by {mana_reduction}; spell-immune enemies within {immune_radius} are affected as well. Whenever an affected enemy spends mana, it loses an additional {mana_lost} mana (no more than it has left; spell-immune units lose only {immune_ratio} of that) and is slowed by {slow} for {slow_duration} seconds; the slows stack.",
             name = "Withering Aura",
             pieces = {
               { text = "Passive: enemies within " },
@@ -38742,7 +38749,7 @@ local data = {
               { value = "immune_radius" },
               { text = " are affected as well. Whenever an affected enemy spends mana, it loses an additional " },
               { value = "mana_lost" },
-              { text = " mana (capped at Mitsunari's current mana; spell-immune units lose only " },
+              { text = " mana (no more than it has left; spell-immune units lose only " },
               { value = "immune_ratio" },
               { text = " of that) and is slowed by " },
               { value = "slow" },
@@ -38750,10 +38757,10 @@ local data = {
               { value = "slow_duration" },
               { text = " seconds; the slows stack." },
             },
-            rendered = "Passive: enemies within 800 have their mana regeneration reduced by 8/11/14/17; spell-immune enemies within 1400 are affected as well. Whenever an affected enemy spends mana, it loses an additional 0/7/14/21 mana (capped at Mitsunari's current mana; spell-immune units lose only 50% of that) and is slowed by 18% for 5 seconds; the slows stack.",
+            rendered = "Passive: enemies within 800 have their mana regeneration reduced by 8/11/14/17; spell-immune enemies within 1400 are affected as well. Whenever an affected enemy spends mana, it loses an additional 0/7/14/21 mana (no more than it has left; spell-immune units lose only 50% of that) and is slowed by 18% for 5 seconds; the slows stack.",
           },
           zh_TW = {
-            body = "被動：周圍 {radius} 內的敵人每秒法力回復降低 {mana_reduction}；{immune_radius} 內的魔免敵人也會受到同樣效果。受影響的敵人每次花費法力時，再失去 {mana_lost} 法力（不超過三成目前的法力；魔免單位只失去 {immune_ratio}），並被緩速 {slow}，持續 {slow_duration} 秒，可疊加。",
+            body = "被動：周圍 {radius} 內的敵人每秒法力回復降低 {mana_reduction}；{immune_radius} 內的魔免敵人也會受到同樣效果。受影響的敵人每次花費法力時，再失去 {mana_lost} 法力（最多扣到沒有法力；魔免單位只失去 {immune_ratio}），並被緩速 {slow}，持續 {slow_duration} 秒，可疊加。",
             name = "衰心靈光",
             pieces = {
               { text = "被動：周圍 " },
@@ -38764,7 +38771,7 @@ local data = {
               { value = "immune_radius" },
               { text = " 內的魔免敵人也會受到同樣效果。受影響的敵人每次花費法力時，再失去 " },
               { value = "mana_lost" },
-              { text = " 法力（不超過三成目前的法力；魔免單位只失去 " },
+              { text = " 法力（最多扣到沒有法力；魔免單位只失去 " },
               { value = "immune_ratio" },
               { text = "），並被緩速 " },
               { value = "slow" },
@@ -38772,7 +38779,7 @@ local data = {
               { value = "slow_duration" },
               { text = " 秒，可疊加。" },
             },
-            rendered = "被動：周圍 800 內的敵人每秒法力回復降低 8/11/14/17；1400 內的魔免敵人也會受到同樣效果。受影響的敵人每次花費法力時，再失去 0/7/14/21 法力（不超過三成目前的法力；魔免單位只失去 50%），並被緩速 18%，持續 5 秒，可疊加。",
+            rendered = "被動：周圍 800 內的敵人每秒法力回復降低 8/11/14/17；1400 內的魔免敵人也會受到同樣效果。受影響的敵人每次花費法力時，再失去 0/7/14/21 法力（最多扣到沒有法力；魔免單位只失去 50%），並被緩速 18%，持續 5 秒，可疊加。",
           },
         },
         values = {
@@ -44117,7 +44124,7 @@ local data = {
       ability_type = "ultimate",
       authored_package = "ishikawa_kazumasa",
       cast_type = "instant",
-      description = "朝目標方向放出蟲群，以 800 速度前進 1200 距離，寬度由 300 擴大到 400，對經過的非魔免敵方英雄與部隊各造成一次 500/750/1000 魔法傷害。",
+      description = "朝目標方向放出蟲群，以 800 速度前進 1200 距離，半寬由 300 擴大到 400，對經過的非魔免敵方英雄與部隊各造成一次 500/750/1000 魔法傷害。",
       display_name = "蟲嗜群列",
       extras = {
         cast_point = { 0.25, 0.25, 0.25 },
@@ -44156,14 +44163,14 @@ local data = {
         source_id = "A03T",
         text = {
           en = {
-            body = "Releases a swarm in the target direction that travels {distance} at speed {speed}, widening from {start_width} to {end_width}, dealing {damage} magic damage once to each non-spell-immune enemy hero and unit it passes.",
+            body = "Releases a swarm in the target direction that travels {distance} at speed {speed}, its half-width growing from {start_width} to {end_width}, dealing {damage} magic damage once to each non-spell-immune enemy hero and unit it passes.",
             name = "Insect Swarm",
             pieces = {
               { text = "Releases a swarm in the target direction that travels " },
               { value = "distance" },
               { text = " at speed " },
               { value = "speed" },
-              { text = ", widening from " },
+              { text = ", its half-width growing from " },
               { value = "start_width" },
               { text = " to " },
               { value = "end_width" },
@@ -44171,17 +44178,17 @@ local data = {
               { value = "damage" },
               { text = " magic damage once to each non-spell-immune enemy hero and unit it passes." },
             },
-            rendered = "Releases a swarm in the target direction that travels 1200 at speed 800, widening from 300 to 400, dealing 500/750/1000 magic damage once to each non-spell-immune enemy hero and unit it passes.",
+            rendered = "Releases a swarm in the target direction that travels 1200 at speed 800, its half-width growing from 300 to 400, dealing 500/750/1000 magic damage once to each non-spell-immune enemy hero and unit it passes.",
           },
           zh_TW = {
-            body = "朝目標方向放出蟲群，以 {speed} 速度前進 {distance} 距離，寬度由 {start_width} 擴大到 {end_width}，對經過的非魔免敵方英雄與部隊各造成一次 {damage} 魔法傷害。",
+            body = "朝目標方向放出蟲群，以 {speed} 速度前進 {distance} 距離，半寬由 {start_width} 擴大到 {end_width}，對經過的非魔免敵方英雄與部隊各造成一次 {damage} 魔法傷害。",
             name = "蟲嗜群列",
             pieces = {
               { text = "朝目標方向放出蟲群，以 " },
               { value = "speed" },
               { text = " 速度前進 " },
               { value = "distance" },
-              { text = " 距離，寬度由 " },
+              { text = " 距離，半寬由 " },
               { value = "start_width" },
               { text = " 擴大到 " },
               { value = "end_width" },
@@ -44189,7 +44196,7 @@ local data = {
               { value = "damage" },
               { text = " 魔法傷害。" },
             },
-            rendered = "朝目標方向放出蟲群，以 800 速度前進 1200 距離，寬度由 300 擴大到 400，對經過的非魔免敵方英雄與部隊各造成一次 500/750/1000 魔法傷害。",
+            rendered = "朝目標方向放出蟲群，以 800 速度前進 1200 距離，半寬由 300 擴大到 400，對經過的非魔免敵方英雄與部隊各造成一次 500/750/1000 魔法傷害。",
           },
         },
         values = {
@@ -46579,7 +46586,7 @@ local data = {
       ability_type = "ultimate",
       authored_package = "nene",
       cast_type = "instant",
-      description = "被動：普攻命中非建築、非魔免的敵人時，回復攻擊傷害（只以目標額外護甲減免後）10/15/20% 的生命；忍法．影風車的彈跳傷害也能吸血。主動：10/15/18 秒內，忍法．影風車的彈跳次數改以 2 倍計算，且每次攻擊出手時，另外向 800 內最近、看得到的其他敵人各射出一支飛標，最多 2/3/4 支；飛標命中時以平均攻擊力 45% 為基礎觸發一次忍法．影風車的彈跳，飛標本身不造成傷害。",
+      description = "被動：普攻命中非建築、非魔免的敵人時，回復攻擊傷害（只以目標額外護甲減免後）10/15/20% 的生命；忍法．影風車的彈跳傷害也能吸血。主動：10/15/18 秒內，忍法．影風車的彈跳次數改以 2 倍計算，且每次攻擊出手時，另外向 800 內最近、看得到的其他敵人各射出一支飛標，最多 2/3/4 支；飛標命中時造成平均攻擊力 45% 的物理傷害，並以此為基礎觸發一次忍法．影風車的彈跳。",
       display_name = "忍法密傳．影月攻勢",
       extras = {
         arrow_count = { 2.0, 3.0, 4.0 },
@@ -46662,7 +46669,7 @@ local data = {
         },
         text = {
           en = {
-            body = "Passive: attacks that land on non-building, non-spell-immune enemies heal Nene for {lifesteal} of the attack damage (reduced only by the target's bonus armor); {@a15_shadow_windmill} bounce damage also heals her. Active: for {duration} seconds, {@a15_shadow_windmill} bounces {jump_mult} times as many times, and each time Nene launches an attack she also throws a blade at each of up to {arrow_count} other nearest visible enemies within {split_range}; a blade that hits triggers a {@a15_shadow_windmill} bounce based on {split_ratio} of her average attack damage, and the blade itself deals no damage.",
+            body = "Passive: attacks that land on non-building, non-spell-immune enemies heal Nene for {lifesteal} of the attack damage (reduced only by the target's bonus armor); {@a15_shadow_windmill} bounce damage also heals her. Active: for {duration} seconds, {@a15_shadow_windmill} bounces {jump_mult} times as many times, and each time Nene launches an attack she also throws a blade at each of up to {arrow_count} other nearest visible enemies within {split_range}; a blade that hits deals physical damage equal to {split_ratio} of her average attack damage and triggers a {@a15_shadow_windmill} bounce based on it.",
             name = "Secret Ninja Art: Shadow Moon Assault",
             pieces = {
               { text = "Passive: attacks that land on non-building, non-spell-immune enemies heal Nene for " },
@@ -46679,16 +46686,16 @@ local data = {
               { value = "arrow_count" },
               { text = " other nearest visible enemies within " },
               { value = "split_range" },
-              { text = "; a blade that hits triggers a " },
-              { name_of = "a15_shadow_windmill", text = "Ninja Art: Shadow Pinwheel" },
-              { text = " bounce based on " },
+              { text = "; a blade that hits deals physical damage equal to " },
               { value = "split_ratio" },
-              { text = " of her average attack damage, and the blade itself deals no damage." },
+              { text = " of her average attack damage and triggers a " },
+              { name_of = "a15_shadow_windmill", text = "Ninja Art: Shadow Pinwheel" },
+              { text = " bounce based on it." },
             },
-            rendered = "Passive: attacks that land on non-building, non-spell-immune enemies heal Nene for 10/15/20% of the attack damage (reduced only by the target's bonus armor); Ninja Art: Shadow Pinwheel bounce damage also heals her. Active: for 10/15/18 seconds, Ninja Art: Shadow Pinwheel bounces 2 times as many times, and each time Nene launches an attack she also throws a blade at each of up to 2/3/4 other nearest visible enemies within 800; a blade that hits triggers a Ninja Art: Shadow Pinwheel bounce based on 45% of her average attack damage, and the blade itself deals no damage.",
+            rendered = "Passive: attacks that land on non-building, non-spell-immune enemies heal Nene for 10/15/20% of the attack damage (reduced only by the target's bonus armor); Ninja Art: Shadow Pinwheel bounce damage also heals her. Active: for 10/15/18 seconds, Ninja Art: Shadow Pinwheel bounces 2 times as many times, and each time Nene launches an attack she also throws a blade at each of up to 2/3/4 other nearest visible enemies within 800; a blade that hits deals physical damage equal to 45% of her average attack damage and triggers a Ninja Art: Shadow Pinwheel bounce based on it.",
           },
           zh_TW = {
-            body = "被動：普攻命中非建築、非魔免的敵人時，回復攻擊傷害（只以目標額外護甲減免後）{lifesteal} 的生命；{@a15_shadow_windmill}的彈跳傷害也能吸血。主動：{duration} 秒內，{@a15_shadow_windmill}的彈跳次數改以 {jump_mult} 倍計算，且每次攻擊出手時，另外向 {split_range} 內最近、看得到的其他敵人各射出一支飛標，最多 {arrow_count} 支；飛標命中時以平均攻擊力 {split_ratio} 為基礎觸發一次{@a15_shadow_windmill}的彈跳，飛標本身不造成傷害。",
+            body = "被動：普攻命中非建築、非魔免的敵人時，回復攻擊傷害（只以目標額外護甲減免後）{lifesteal} 的生命；{@a15_shadow_windmill}的彈跳傷害也能吸血。主動：{duration} 秒內，{@a15_shadow_windmill}的彈跳次數改以 {jump_mult} 倍計算，且每次攻擊出手時，另外向 {split_range} 內最近、看得到的其他敵人各射出一支飛標，最多 {arrow_count} 支；飛標命中時造成平均攻擊力 {split_ratio} 的物理傷害，並以此為基礎觸發一次{@a15_shadow_windmill}的彈跳。",
             name = "忍法密傳．影月攻勢",
             pieces = {
               { text = "被動：普攻命中非建築、非魔免的敵人時，回復攻擊傷害（只以目標額外護甲減免後）" },
@@ -46705,13 +46712,13 @@ local data = {
               { value = "split_range" },
               { text = " 內最近、看得到的其他敵人各射出一支飛標，最多 " },
               { value = "arrow_count" },
-              { text = " 支；飛標命中時以平均攻擊力 " },
+              { text = " 支；飛標命中時造成平均攻擊力 " },
               { value = "split_ratio" },
-              { text = " 為基礎觸發一次" },
+              { text = " 的物理傷害，並以此為基礎觸發一次" },
               { name_of = "a15_shadow_windmill", text = "忍法．影風車" },
-              { text = "的彈跳，飛標本身不造成傷害。" },
+              { text = "的彈跳。" },
             },
-            rendered = "被動：普攻命中非建築、非魔免的敵人時，回復攻擊傷害（只以目標額外護甲減免後）10/15/20% 的生命；忍法．影風車的彈跳傷害也能吸血。主動：10/15/18 秒內，忍法．影風車的彈跳次數改以 2 倍計算，且每次攻擊出手時，另外向 800 內最近、看得到的其他敵人各射出一支飛標，最多 2/3/4 支；飛標命中時以平均攻擊力 45% 為基礎觸發一次忍法．影風車的彈跳，飛標本身不造成傷害。",
+            rendered = "被動：普攻命中非建築、非魔免的敵人時，回復攻擊傷害（只以目標額外護甲減免後）10/15/20% 的生命；忍法．影風車的彈跳傷害也能吸血。主動：10/15/18 秒內，忍法．影風車的彈跳次數改以 2 倍計算，且每次攻擊出手時，另外向 800 內最近、看得到的其他敵人各射出一支飛標，最多 2/3/4 支；飛標命中時造成平均攻擊力 45% 的物理傷害，並以此為基礎觸發一次忍法．影風車的彈跳。",
           },
         },
         values = {
@@ -50392,7 +50399,7 @@ local data = {
       ability_type = "active",
       authored_package = "yamamoto_kansuke",
       cast_type = "instant",
-      description = "指定一個區域，2 秒後把區域 300 範圍內的英雄與一般單位（敵我皆是，含魔免敵人）移到山本勘助所在的位置；其中的敵人受到 200/300/400/500 魔法傷害。中立單位只受傷害、不會被移動，友方召喚單位不會被移動。結算時山本勘助與區域相距 5500 以上則沒有任何效果。",
+      description = "指定一個區域，2 秒後把區域 300 範圍內的敵方英雄與一般單位（含魔免敵人）和友方英雄移到山本勘助所在的位置；其中的敵人受到 200/300/400/500 魔法傷害。中立單位只受傷害、不會被移動，友方小兵與召喚單位不會被移動。結算時山本勘助與區域相距 5500 以上則沒有任何效果。",
       display_name = "實界滑移",
       extras = {
         cast_point = { 0.35, 0.35, 0.35, 0.35 },
@@ -50440,36 +50447,36 @@ local data = {
         },
         text = {
           en = {
-            body = "Marks an area; after {delay} seconds, heroes and units within {radius} of it (both teams, spell-immune enemies included) are moved to Kansuke's position, and the enemies among them take {damage} magic damage. Neutral creeps take the damage but are not moved, and allied summons are not moved. If Kansuke is {max_slide} or farther from the area when it resolves, nothing happens.",
+            body = "Marks an area; after {delay} seconds, enemy heroes and units (spell-immune ones included) and allied heroes within {radius} of it are moved to Kansuke's position, and the enemies among them take {damage} magic damage. Neutral creeps take the damage but are not moved, and allied minions and summons are not moved. If Kansuke is {max_slide} or farther from the area when it resolves, nothing happens.",
             name = "Reality Slide",
             pieces = {
               { text = "Marks an area; after " },
               { value = "delay" },
-              { text = " seconds, heroes and units within " },
+              { text = " seconds, enemy heroes and units (spell-immune ones included) and allied heroes within " },
               { value = "radius" },
-              { text = " of it (both teams, spell-immune enemies included) are moved to Kansuke's position, and the enemies among them take " },
+              { text = " of it are moved to Kansuke's position, and the enemies among them take " },
               { value = "damage" },
-              { text = " magic damage. Neutral creeps take the damage but are not moved, and allied summons are not moved. If Kansuke is " },
+              { text = " magic damage. Neutral creeps take the damage but are not moved, and allied minions and summons are not moved. If Kansuke is " },
               { value = "max_slide" },
               { text = " or farther from the area when it resolves, nothing happens." },
             },
-            rendered = "Marks an area; after 2 seconds, heroes and units within 300 of it (both teams, spell-immune enemies included) are moved to Kansuke's position, and the enemies among them take 200/300/400/500 magic damage. Neutral creeps take the damage but are not moved, and allied summons are not moved. If Kansuke is 5500 or farther from the area when it resolves, nothing happens.",
+            rendered = "Marks an area; after 2 seconds, enemy heroes and units (spell-immune ones included) and allied heroes within 300 of it are moved to Kansuke's position, and the enemies among them take 200/300/400/500 magic damage. Neutral creeps take the damage but are not moved, and allied minions and summons are not moved. If Kansuke is 5500 or farther from the area when it resolves, nothing happens.",
           },
           zh_TW = {
-            body = "指定一個區域，{delay} 秒後把區域 {radius} 範圍內的英雄與一般單位（敵我皆是，含魔免敵人）移到山本勘助所在的位置；其中的敵人受到 {damage} 魔法傷害。中立單位只受傷害、不會被移動，友方召喚單位不會被移動。結算時山本勘助與區域相距 {max_slide} 以上則沒有任何效果。",
+            body = "指定一個區域，{delay} 秒後把區域 {radius} 範圍內的敵方英雄與一般單位（含魔免敵人）和友方英雄移到山本勘助所在的位置；其中的敵人受到 {damage} 魔法傷害。中立單位只受傷害、不會被移動，友方小兵與召喚單位不會被移動。結算時山本勘助與區域相距 {max_slide} 以上則沒有任何效果。",
             name = "實界滑移",
             pieces = {
               { text = "指定一個區域，" },
               { value = "delay" },
               { text = " 秒後把區域 " },
               { value = "radius" },
-              { text = " 範圍內的英雄與一般單位（敵我皆是，含魔免敵人）移到山本勘助所在的位置；其中的敵人受到 " },
+              { text = " 範圍內的敵方英雄與一般單位（含魔免敵人）和友方英雄移到山本勘助所在的位置；其中的敵人受到 " },
               { value = "damage" },
-              { text = " 魔法傷害。中立單位只受傷害、不會被移動，友方召喚單位不會被移動。結算時山本勘助與區域相距 " },
+              { text = " 魔法傷害。中立單位只受傷害、不會被移動，友方小兵與召喚單位不會被移動。結算時山本勘助與區域相距 " },
               { value = "max_slide" },
               { text = " 以上則沒有任何效果。" },
             },
-            rendered = "指定一個區域，2 秒後把區域 300 範圍內的英雄與一般單位（敵我皆是，含魔免敵人）移到山本勘助所在的位置；其中的敵人受到 200/300/400/500 魔法傷害。中立單位只受傷害、不會被移動，友方召喚單位不會被移動。結算時山本勘助與區域相距 5500 以上則沒有任何效果。",
+            rendered = "指定一個區域，2 秒後把區域 300 範圍內的敵方英雄與一般單位（含魔免敵人）和友方英雄移到山本勘助所在的位置；其中的敵人受到 200/300/400/500 魔法傷害。中立單位只受傷害、不會被移動，友方小兵與召喚單位不會被移動。結算時山本勘助與區域相距 5500 以上則沒有任何效果。",
           },
         },
         values = {
@@ -57398,7 +57405,7 @@ local data = {
       authored_package = "ise_hime",
       cast_type = "channeled",
       channel = { anchor = "self", interval_key = "channel_interval", pulses_key = "channel_pulses", radius_key = "channel_radius" },
-      description = "引導：伊勢姬與所有亡魂獲得魔法免疫 4 秒；引導期間每 0.2 秒為 800 範圍內的友方英雄與單位（含自己與亡魂）恢復 15/21/27/33 生命。引導結束時亡魂失去魔法免疫，伊勢姬自己的魔法免疫持續到時間結束。",
+      description = "引導：伊勢姬與所有亡魂獲得魔法免疫 4 秒；引導期間每 0.2 秒為 800 範圍內的友方英雄與單位（含自己與亡魂）恢復 15/21/27/33 生命。引導一結束，伊勢姬與亡魂的魔法免疫就立刻消失。",
       display_name = "魂饗",
       extras = {
         channel_interval = { 0.2, 0.2, 0.2, 0.2 },
@@ -57462,7 +57469,7 @@ local data = {
         },
         text = {
           en = {
-            body = "Channel: Ise-hime and every {@b23d_ghost} become spell immune for {immune_duration} seconds; every {tick} seconds while channeling, allied heroes and units within {radius} (including herself and her ghosts) are healed for {heal}. When the channel ends the ghosts lose spell immunity, while Ise-hime keeps hers until it expires.",
+            body = "Channel: Ise-hime and every {@b23d_ghost} become spell immune for {immune_duration} seconds; every {tick} seconds while channeling, allied heroes and units within {radius} (including herself and her ghosts) are healed for {heal}. As soon as the channel ends, Ise-hime and her ghosts all lose their spell immunity.",
             name = "Soul Feast",
             pieces = {
               { text = "Channel: Ise-hime and every " },
@@ -57475,12 +57482,12 @@ local data = {
               { value = "radius" },
               { text = " (including herself and her ghosts) are healed for " },
               { value = "heal" },
-              { text = ". When the channel ends the ghosts lose spell immunity, while Ise-hime keeps hers until it expires." },
+              { text = ". As soon as the channel ends, Ise-hime and her ghosts all lose their spell immunity." },
             },
-            rendered = "Channel: Ise-hime and every Ghost become spell immune for 4 seconds; every 0.2 seconds while channeling, allied heroes and units within 800 (including herself and her ghosts) are healed for 15/21/27/33. When the channel ends the ghosts lose spell immunity, while Ise-hime keeps hers until it expires.",
+            rendered = "Channel: Ise-hime and every Ghost become spell immune for 4 seconds; every 0.2 seconds while channeling, allied heroes and units within 800 (including herself and her ghosts) are healed for 15/21/27/33. As soon as the channel ends, Ise-hime and her ghosts all lose their spell immunity.",
           },
           zh_TW = {
-            body = "引導：伊勢姬與所有{@b23d_ghost}獲得魔法免疫 {immune_duration} 秒；引導期間每 {tick} 秒為 {radius} 範圍內的友方英雄與單位（含自己與亡魂）恢復 {heal} 生命。引導結束時亡魂失去魔法免疫，伊勢姬自己的魔法免疫持續到時間結束。",
+            body = "引導：伊勢姬與所有{@b23d_ghost}獲得魔法免疫 {immune_duration} 秒；引導期間每 {tick} 秒為 {radius} 範圍內的友方英雄與單位（含自己與亡魂）恢復 {heal} 生命。引導一結束，伊勢姬與亡魂的魔法免疫就立刻消失。",
             name = "魂饗",
             pieces = {
               { text = "引導：伊勢姬與所有" },
@@ -57493,9 +57500,9 @@ local data = {
               { value = "radius" },
               { text = " 範圍內的友方英雄與單位（含自己與亡魂）恢復 " },
               { value = "heal" },
-              { text = " 生命。引導結束時亡魂失去魔法免疫，伊勢姬自己的魔法免疫持續到時間結束。" },
+              { text = " 生命。引導一結束，伊勢姬與亡魂的魔法免疫就立刻消失。" },
             },
-            rendered = "引導：伊勢姬與所有亡魂獲得魔法免疫 4 秒；引導期間每 0.2 秒為 800 範圍內的友方英雄與單位（含自己與亡魂）恢復 15/21/27/33 生命。引導結束時亡魂失去魔法免疫，伊勢姬自己的魔法免疫持續到時間結束。",
+            rendered = "引導：伊勢姬與所有亡魂獲得魔法免疫 4 秒；引導期間每 0.2 秒為 800 範圍內的友方英雄與單位（含自己與亡魂）恢復 15/21/27/33 生命。引導一結束，伊勢姬與亡魂的魔法免疫就立刻消失。",
           },
         },
         values = {
@@ -63495,7 +63502,7 @@ local data = {
       ability_type = "active",
       authored_package = "ashikaga_yoshiaki",
       cast_type = "instant",
-      description = "在目標地點部署一隊由義昭操控的國崩隊，永久存在，同時最多 2 隊，超出時最早的一隊陣亡。國崩隊生命上限 1000/1200/1400/1600（出生時只有 1000 生命），攻擊力 80～100 加英雄等級 × 5，基礎護甲 1.5 加英雄等級 × 0.5；法力最多 10。部署時複製義昭前兩格的裝備（新實例，不含燒夷彈）。若輝煌之勢等級達到 3，國崩隊能看穿周圍 900 內的隱形敵人。",
+      description = "在目標地點部署一隊由義昭操控的國崩隊，永久存在，同時最多 2 隊，超出時最早的一隊陣亡。國崩隊生命 1000/1200/1400/1600，攻擊力 80～100 加英雄等級 × 5，基礎護甲 1.5 加英雄等級 × 0.5；法力最多 10。部署時複製義昭前兩格的裝備（新實例，不含燒夷彈）。若輝煌之勢等級達到 3，國崩隊能看穿周圍 900 內的隱形敵人。",
       display_name = "戰線國崩隊",
       extras = {
         armor_base = { 1.5, 1.5, 1.5, 1.5 },
@@ -63536,16 +63543,6 @@ local data = {
         },
         kind = "ability",
         max_level = 4,
-        owner_values = {
-          b07e_cannon = {
-            {
-              name = "hp",
-              ranks = { "1000", "1000", "1000", "1000" },
-              raw = { 1024000, 1024000, 1024000, 1024000 },
-              unit = "hp",
-            },
-          },
-        },
         schema = "3.3",
         source_id = "B07E",
         statuses = {
@@ -63568,18 +63565,16 @@ local data = {
         },
         text = {
           en = {
-            body = "Deploys a {@b07e_cannon} controlled by Yoshiaki at the target point. It is permanent; up to {max_units} can exist, and deploying more kills the oldest. Its maximum health is {hp} (it spawns with only {b07e_cannon.hp} health), its attack damage is {atk_min_base}–{atk_max_base} plus {atk_per_level} × hero level and its base armor is {armor_base} plus {armor_per_level} × hero level; its mana is capped at {mana_cap}. On deployment it copies the items in Yoshiaki's first two slots (new instances, napalm bombs excluded). If {@b07_glorious_momentum} is at least level {truesight_level}, the corps sees invisible units within {truesight_radius}.",
+            body = "Deploys a {@b07e_cannon} controlled by Yoshiaki at the target point. It is permanent; up to {max_units} can exist, and deploying more kills the oldest. Its health is {hp}, its attack damage is {atk_min_base}–{atk_max_base} plus {atk_per_level} × hero level and its base armor is {armor_base} plus {armor_per_level} × hero level; its mana is capped at {mana_cap}. On deployment it copies the items in Yoshiaki's first two slots (new instances, napalm bombs excluded). If {@b07_glorious_momentum} is at least level {truesight_level}, the corps sees invisible units within {truesight_radius}.",
             name = "Front-Line Kunikuzushi Corps",
             pieces = {
               { text = "Deploys a " },
               { name_of = "b07e_cannon", text = "Kunikuzushi Corps" },
               { text = " controlled by Yoshiaki at the target point. It is permanent; up to " },
               { value = "max_units" },
-              { text = " can exist, and deploying more kills the oldest. Its maximum health is " },
+              { text = " can exist, and deploying more kills the oldest. Its health is " },
               { value = "hp" },
-              { text = " (it spawns with only " },
-              { owner = "b07e_cannon", value = "hp" },
-              { text = " health), its attack damage is " },
+              { text = ", its attack damage is " },
               { value = "atk_min_base" },
               { text = "–" },
               { value = "atk_max_base" },
@@ -63599,21 +63594,19 @@ local data = {
               { value = "truesight_radius" },
               { text = "." },
             },
-            rendered = "Deploys a Kunikuzushi Corps controlled by Yoshiaki at the target point. It is permanent; up to 2 can exist, and deploying more kills the oldest. Its maximum health is 1000/1200/1400/1600 (it spawns with only 1000 health), its attack damage is 80–100 plus 5 × hero level and its base armor is 1.5 plus 0.5 × hero level; its mana is capped at 10. On deployment it copies the items in Yoshiaki's first two slots (new instances, napalm bombs excluded). If Glorious Momentum is at least level 3, the corps sees invisible units within 900.",
+            rendered = "Deploys a Kunikuzushi Corps controlled by Yoshiaki at the target point. It is permanent; up to 2 can exist, and deploying more kills the oldest. Its health is 1000/1200/1400/1600, its attack damage is 80–100 plus 5 × hero level and its base armor is 1.5 plus 0.5 × hero level; its mana is capped at 10. On deployment it copies the items in Yoshiaki's first two slots (new instances, napalm bombs excluded). If Glorious Momentum is at least level 3, the corps sees invisible units within 900.",
           },
           zh_TW = {
-            body = "在目標地點部署一隊由義昭操控的{@b07e_cannon}，永久存在，同時最多 {max_units} 隊，超出時最早的一隊陣亡。國崩隊生命上限 {hp}（出生時只有 {b07e_cannon.hp} 生命），攻擊力 {atk_min_base}～{atk_max_base} 加英雄等級 × {atk_per_level}，基礎護甲 {armor_base} 加英雄等級 × {armor_per_level}；法力最多 {mana_cap}。部署時複製義昭前兩格的裝備（新實例，不含燒夷彈）。若{@b07_glorious_momentum}等級達到 {truesight_level}，國崩隊能看穿周圍 {truesight_radius} 內的隱形敵人。",
+            body = "在目標地點部署一隊由義昭操控的{@b07e_cannon}，永久存在，同時最多 {max_units} 隊，超出時最早的一隊陣亡。國崩隊生命 {hp}，攻擊力 {atk_min_base}～{atk_max_base} 加英雄等級 × {atk_per_level}，基礎護甲 {armor_base} 加英雄等級 × {armor_per_level}；法力最多 {mana_cap}。部署時複製義昭前兩格的裝備（新實例，不含燒夷彈）。若{@b07_glorious_momentum}等級達到 {truesight_level}，國崩隊能看穿周圍 {truesight_radius} 內的隱形敵人。",
             name = "戰線國崩隊",
             pieces = {
               { text = "在目標地點部署一隊由義昭操控的" },
               { name_of = "b07e_cannon", text = "國崩隊" },
               { text = "，永久存在，同時最多 " },
               { value = "max_units" },
-              { text = " 隊，超出時最早的一隊陣亡。國崩隊生命上限 " },
+              { text = " 隊，超出時最早的一隊陣亡。國崩隊生命 " },
               { value = "hp" },
-              { text = "（出生時只有 " },
-              { owner = "b07e_cannon", value = "hp" },
-              { text = " 生命），攻擊力 " },
+              { text = "，攻擊力 " },
               { value = "atk_min_base" },
               { text = "～" },
               { value = "atk_max_base" },
@@ -63633,7 +63626,7 @@ local data = {
               { value = "truesight_radius" },
               { text = " 內的隱形敵人。" },
             },
-            rendered = "在目標地點部署一隊由義昭操控的國崩隊，永久存在，同時最多 2 隊，超出時最早的一隊陣亡。國崩隊生命上限 1000/1200/1400/1600（出生時只有 1000 生命），攻擊力 80～100 加英雄等級 × 5，基礎護甲 1.5 加英雄等級 × 0.5；法力最多 10。部署時複製義昭前兩格的裝備（新實例，不含燒夷彈）。若輝煌之勢等級達到 3，國崩隊能看穿周圍 900 內的隱形敵人。",
+            rendered = "在目標地點部署一隊由義昭操控的國崩隊，永久存在，同時最多 2 隊，超出時最早的一隊陣亡。國崩隊生命 1000/1200/1400/1600，攻擊力 80～100 加英雄等級 × 5，基礎護甲 1.5 加英雄等級 × 0.5；法力最多 10。部署時複製義昭前兩格的裝備（新實例，不含燒夷彈）。若輝煌之勢等級達到 3，國崩隊能看穿周圍 900 內的隱形敵人。",
           },
         },
         values = {
@@ -65883,7 +65876,7 @@ local data = {
       ability_type = "active",
       authored_package = "kato_danzo",
       cast_type = "instant",
-      description = "朝目標方向擲出越飛越快的鉤鎖（寬 150），飛行距離超過 400/600/800/1000 時收回。碰到的第一個敵人受到 100/200/300/400 物理傷害（無視魔免）、暈眩 1.8 秒並失去隱形；若先碰到友軍則不傷害。鉤到後段藏沿鉤鎖飛向對方，飛行期間無法行動，抵達後自動攻擊被鉤住的敵人。出手後段藏自身僵直 0.3 秒。",
+      description = "朝目標方向擲出越飛越快的鉤鎖（半寬 150），飛行距離超過 400/600/800/1000 時收回。碰到的第一個敵人受到 100/200/300/400 物理傷害（無視魔免）、暈眩 1.8 秒並失去隱形；若先碰到友軍則不傷害。鉤到後段藏沿鉤鎖飛向對方，飛行期間無法行動，抵達後自動攻擊被鉤住的敵人。出手後段藏自身僵直 0.3 秒。",
       display_name = "忍法．飛鳶鎖",
       extras = {
         arm_ticks = { 3.0, 3.0, 3.0, 3.0 },
@@ -65985,10 +65978,10 @@ local data = {
         },
         text = {
           en = {
-            body = "Throws an accelerating chain hook (width {hook_width}) in the target direction; it retracts once it has traveled more than {hook_distance}. The first enemy it touches takes {hook_damage} physical damage (pierces spell immunity), is stunned for {stun} seconds and loses invisibility; if an ally is touched first, no damage is dealt. Danzo then flies along the chain to the hooked unit, unable to act on the way, and attacks the hooked enemy on arrival. Danzo cannot act for {followthrough} seconds after throwing.",
+            body = "Throws an accelerating chain hook (half-width {hook_width}) in the target direction; it retracts once it has traveled more than {hook_distance}. The first enemy it touches takes {hook_damage} physical damage (pierces spell immunity), is stunned for {stun} seconds and loses invisibility; if an ally is touched first, no damage is dealt. Danzo then flies along the chain to the hooked unit, unable to act on the way, and attacks the hooked enemy on arrival. Danzo cannot act for {followthrough} seconds after throwing.",
             name = "Ninja Art: Kite Chain",
             pieces = {
-              { text = "Throws an accelerating chain hook (width " },
+              { text = "Throws an accelerating chain hook (half-width " },
               { value = "hook_width" },
               { text = ") in the target direction; it retracts once it has traveled more than " },
               { value = "hook_distance" },
@@ -66000,13 +65993,13 @@ local data = {
               { value = "followthrough" },
               { text = " seconds after throwing." },
             },
-            rendered = "Throws an accelerating chain hook (width 150) in the target direction; it retracts once it has traveled more than 400/600/800/1000. The first enemy it touches takes 100/200/300/400 physical damage (pierces spell immunity), is stunned for 1.8 seconds and loses invisibility; if an ally is touched first, no damage is dealt. Danzo then flies along the chain to the hooked unit, unable to act on the way, and attacks the hooked enemy on arrival. Danzo cannot act for 0.3 seconds after throwing.",
+            rendered = "Throws an accelerating chain hook (half-width 150) in the target direction; it retracts once it has traveled more than 400/600/800/1000. The first enemy it touches takes 100/200/300/400 physical damage (pierces spell immunity), is stunned for 1.8 seconds and loses invisibility; if an ally is touched first, no damage is dealt. Danzo then flies along the chain to the hooked unit, unable to act on the way, and attacks the hooked enemy on arrival. Danzo cannot act for 0.3 seconds after throwing.",
           },
           zh_TW = {
-            body = "朝目標方向擲出越飛越快的鉤鎖（寬 {hook_width}），飛行距離超過 {hook_distance} 時收回。碰到的第一個敵人受到 {hook_damage} 物理傷害（無視魔免）、暈眩 {stun} 秒並失去隱形；若先碰到友軍則不傷害。鉤到後段藏沿鉤鎖飛向對方，飛行期間無法行動，抵達後自動攻擊被鉤住的敵人。出手後段藏自身僵直 {followthrough} 秒。",
+            body = "朝目標方向擲出越飛越快的鉤鎖（半寬 {hook_width}），飛行距離超過 {hook_distance} 時收回。碰到的第一個敵人受到 {hook_damage} 物理傷害（無視魔免）、暈眩 {stun} 秒並失去隱形；若先碰到友軍則不傷害。鉤到後段藏沿鉤鎖飛向對方，飛行期間無法行動，抵達後自動攻擊被鉤住的敵人。出手後段藏自身僵直 {followthrough} 秒。",
             name = "忍法．飛鳶鎖",
             pieces = {
-              { text = "朝目標方向擲出越飛越快的鉤鎖（寬 " },
+              { text = "朝目標方向擲出越飛越快的鉤鎖（半寬 " },
               { value = "hook_width" },
               { text = "），飛行距離超過 " },
               { value = "hook_distance" },
@@ -66018,7 +66011,7 @@ local data = {
               { value = "followthrough" },
               { text = " 秒。" },
             },
-            rendered = "朝目標方向擲出越飛越快的鉤鎖（寬 150），飛行距離超過 400/600/800/1000 時收回。碰到的第一個敵人受到 100/200/300/400 物理傷害（無視魔免）、暈眩 1.8 秒並失去隱形；若先碰到友軍則不傷害。鉤到後段藏沿鉤鎖飛向對方，飛行期間無法行動，抵達後自動攻擊被鉤住的敵人。出手後段藏自身僵直 0.3 秒。",
+            rendered = "朝目標方向擲出越飛越快的鉤鎖（半寬 150），飛行距離超過 400/600/800/1000 時收回。碰到的第一個敵人受到 100/200/300/400 物理傷害（無視魔免）、暈眩 1.8 秒並失去隱形；若先碰到友軍則不傷害。鉤到後段藏沿鉤鎖飛向對方，飛行期間無法行動，抵達後自動攻擊被鉤住的敵人。出手後段藏自身僵直 0.3 秒。",
           },
         },
         values = {
@@ -68524,7 +68517,7 @@ local data = {
       ability_type = "active",
       authored_package = "ishikawa_goemon",
       cast_type = "instant",
-      description = "被動：普攻命中非建築單位時，追加自身金錢乘以 5% 的純粹傷害（最多 60/90/120/150）；分身這部分為零；身上有豪奪時再加 50。主動：獲得護盾 6 秒，可吸收 200/300/400/500 加上自身金錢乘以 5% 的傷害（有豪奪時另加 300），護盾量在施放當下決定。護盾實際上是受傷後把血補回，擋不住致命傷害。",
+      description = "被動：普攻命中非建築單位時，追加自身金錢乘以 5% 的純粹傷害（最多 60/90/120/150）；分身這部分為零；身上有豪奪時再加 50。主動：獲得護盾 6 秒，可吸收 200/300/400/500 加上自身金錢乘以 5% 的傷害（有豪奪時另加 300），護盾量在施放當下決定。",
       display_name = "闊氣攻擊",
       extras = {
         absorb_base = { 200.0, 300.0, 400.0, 500.0 },
@@ -68583,7 +68576,7 @@ local data = {
         },
         text = {
           en = {
-            body = "Passive: attacks that land on non-building units deal bonus pure damage equal to {gold_ratio} of Goemon's gold (up to {max_damage}); illusions deal none of it; with {@c06t_mark} it deals {mark_bonus} more. Active: gains a shield for {shield_time} seconds that absorbs {absorb_base} plus {gold_ratio} of Goemon's gold ({mark_shield} more with {@c06t_mark}), fixed at cast time. The shield heals the damage back after it is taken, so it cannot stop a lethal hit.",
+            body = "Passive: attacks that land on non-building units deal bonus pure damage equal to {gold_ratio} of Goemon's gold (up to {max_damage}); illusions deal none of it; with {@c06t_mark} it deals {mark_bonus} more. Active: gains a shield for {shield_time} seconds that absorbs {absorb_base} plus {gold_ratio} of Goemon's gold ({mark_shield} more with {@c06t_mark}), fixed at cast time.",
             name = "Lavish Strike",
             pieces = {
               { text = "Passive: attacks that land on non-building units deal bonus pure damage equal to " },
@@ -68604,12 +68597,12 @@ local data = {
               { value = "mark_shield" },
               { text = " more with " },
               { name_of = "c06t_mark", text = "Grand Heist" },
-              { text = "), fixed at cast time. The shield heals the damage back after it is taken, so it cannot stop a lethal hit." },
+              { text = "), fixed at cast time." },
             },
-            rendered = "Passive: attacks that land on non-building units deal bonus pure damage equal to 5% of Goemon's gold (up to 60/90/120/150); illusions deal none of it; with Grand Heist it deals 50 more. Active: gains a shield for 6 seconds that absorbs 200/300/400/500 plus 5% of Goemon's gold (300 more with Grand Heist), fixed at cast time. The shield heals the damage back after it is taken, so it cannot stop a lethal hit.",
+            rendered = "Passive: attacks that land on non-building units deal bonus pure damage equal to 5% of Goemon's gold (up to 60/90/120/150); illusions deal none of it; with Grand Heist it deals 50 more. Active: gains a shield for 6 seconds that absorbs 200/300/400/500 plus 5% of Goemon's gold (300 more with Grand Heist), fixed at cast time.",
           },
           zh_TW = {
-            body = "被動：普攻命中非建築單位時，追加自身金錢乘以 {gold_ratio} 的純粹傷害（最多 {max_damage}）；分身這部分為零；身上有{@c06t_mark}時再加 {mark_bonus}。主動：獲得護盾 {shield_time} 秒，可吸收 {absorb_base} 加上自身金錢乘以 {gold_ratio} 的傷害（有{@c06t_mark}時另加 {mark_shield}），護盾量在施放當下決定。護盾實際上是受傷後把血補回，擋不住致命傷害。",
+            body = "被動：普攻命中非建築單位時，追加自身金錢乘以 {gold_ratio} 的純粹傷害（最多 {max_damage}）；分身這部分為零；身上有{@c06t_mark}時再加 {mark_bonus}。主動：獲得護盾 {shield_time} 秒，可吸收 {absorb_base} 加上自身金錢乘以 {gold_ratio} 的傷害（有{@c06t_mark}時另加 {mark_shield}），護盾量在施放當下決定。",
             name = "闊氣攻擊",
             pieces = {
               { text = "被動：普攻命中非建築單位時，追加自身金錢乘以 " },
@@ -68630,9 +68623,9 @@ local data = {
               { name_of = "c06t_mark", text = "豪奪" },
               { text = "時另加 " },
               { value = "mark_shield" },
-              { text = "），護盾量在施放當下決定。護盾實際上是受傷後把血補回，擋不住致命傷害。" },
+              { text = "），護盾量在施放當下決定。" },
             },
-            rendered = "被動：普攻命中非建築單位時，追加自身金錢乘以 5% 的純粹傷害（最多 60/90/120/150）；分身這部分為零；身上有豪奪時再加 50。主動：獲得護盾 6 秒，可吸收 200/300/400/500 加上自身金錢乘以 5% 的傷害（有豪奪時另加 300），護盾量在施放當下決定。護盾實際上是受傷後把血補回，擋不住致命傷害。",
+            rendered = "被動：普攻命中非建築單位時，追加自身金錢乘以 5% 的純粹傷害（最多 60/90/120/150）；分身這部分為零；身上有豪奪時再加 50。主動：獲得護盾 6 秒，可吸收 200/300/400/500 加上自身金錢乘以 5% 的傷害（有豪奪時另加 300），護盾量在施放當下決定。",
           },
         },
         values = {
@@ -70718,7 +70711,7 @@ local data = {
       ability_type = "active",
       authored_package = "hattori_hanzo_old",
       cast_type = "instant",
-      description = "以兩點指定方向擲出鉤鎖：先飛向第一點，到點後轉向第二點的方向，總長最多 500/700/900/1300、寬 150。碰到的第一個敵人受到 100/200/300/400 純粹傷害（無視魔免）、失去隱形，並沿鉤鎖走過的路徑被拉回施法起點，拉回期間暈眩；若先碰到友軍，則把友軍拉回且不造成傷害。出手後半藏自身僵直 0.3 秒。",
+      description = "以兩點指定方向擲出鉤鎖：先飛向第一點，到點後轉向第二點的方向，總長最多 500/700/900/1300、半寬 150。碰到的第一個敵人受到 100/200/300/400 純粹傷害（無視魔免）、失去隱形，並沿鉤鎖走過的路徑被拉回施法起點，拉回期間暈眩；若先碰到友軍，則把友軍拉回且不造成傷害。出手後半藏自身僵直 0.3 秒。",
       display_name = "忍法．勾鎖鐮",
       extras = {
         arm_distance = { 30.0, 30.0, 30.0, 30.0 },
@@ -70790,12 +70783,12 @@ local data = {
         },
         text = {
           en = {
-            body = "Throws a chain hook along a two-point vector: it flies to the first point, then turns toward the second, up to {hook_distance} in total with a width of {hook_width}. The first enemy hit takes {hook_damage} pure damage (pierces spell immunity), loses invisibility and is dragged back along the hook's path to where Hanzo cast it, stunned while pulled; if an ally is hit first, the ally is pulled back without damage. Hanzo cannot act for {followthrough} seconds after throwing.",
+            body = "Throws a chain hook along a two-point vector: it flies to the first point, then turns toward the second, up to {hook_distance} in total with a half-width of {hook_width}. The first enemy hit takes {hook_damage} pure damage (pierces spell immunity), loses invisibility and is dragged back along the hook's path to where Hanzo cast it, stunned while pulled; if an ally is hit first, the ally is pulled back without damage. Hanzo cannot act for {followthrough} seconds after throwing.",
             name = "Ninja Art: Chain Sickle",
             pieces = {
               { text = "Throws a chain hook along a two-point vector: it flies to the first point, then turns toward the second, up to " },
               { value = "hook_distance" },
-              { text = " in total with a width of " },
+              { text = " in total with a half-width of " },
               { value = "hook_width" },
               { text = ". The first enemy hit takes " },
               { value = "hook_damage" },
@@ -70805,15 +70798,15 @@ local data = {
               { value = "followthrough" },
               { text = " seconds after throwing." },
             },
-            rendered = "Throws a chain hook along a two-point vector: it flies to the first point, then turns toward the second, up to 500/700/900/1300 in total with a width of 150. The first enemy hit takes 100/200/300/400 pure damage (pierces spell immunity), loses invisibility and is dragged back along the hook's path to where Hanzo cast it, stunned while pulled; if an ally is hit first, the ally is pulled back without damage. Hanzo cannot act for 0.3 seconds after throwing.",
+            rendered = "Throws a chain hook along a two-point vector: it flies to the first point, then turns toward the second, up to 500/700/900/1300 in total with a half-width of 150. The first enemy hit takes 100/200/300/400 pure damage (pierces spell immunity), loses invisibility and is dragged back along the hook's path to where Hanzo cast it, stunned while pulled; if an ally is hit first, the ally is pulled back without damage. Hanzo cannot act for 0.3 seconds after throwing.",
           },
           zh_TW = {
-            body = "以兩點指定方向擲出鉤鎖：先飛向第一點，到點後轉向第二點的方向，總長最多 {hook_distance}、寬 {hook_width}。碰到的第一個敵人受到 {hook_damage} 純粹傷害（無視魔免）、失去隱形，並沿鉤鎖走過的路徑被拉回施法起點，拉回期間暈眩；若先碰到友軍，則把友軍拉回且不造成傷害。出手後半藏自身僵直 {followthrough} 秒。",
+            body = "以兩點指定方向擲出鉤鎖：先飛向第一點，到點後轉向第二點的方向，總長最多 {hook_distance}、半寬 {hook_width}。碰到的第一個敵人受到 {hook_damage} 純粹傷害（無視魔免）、失去隱形，並沿鉤鎖走過的路徑被拉回施法起點，拉回期間暈眩；若先碰到友軍，則把友軍拉回且不造成傷害。出手後半藏自身僵直 {followthrough} 秒。",
             name = "忍法．勾鎖鐮",
             pieces = {
               { text = "以兩點指定方向擲出鉤鎖：先飛向第一點，到點後轉向第二點的方向，總長最多 " },
               { value = "hook_distance" },
-              { text = "、寬 " },
+              { text = "、半寬 " },
               { value = "hook_width" },
               { text = "。碰到的第一個敵人受到 " },
               { value = "hook_damage" },
@@ -70821,7 +70814,7 @@ local data = {
               { value = "followthrough" },
               { text = " 秒。" },
             },
-            rendered = "以兩點指定方向擲出鉤鎖：先飛向第一點，到點後轉向第二點的方向，總長最多 500/700/900/1300、寬 150。碰到的第一個敵人受到 100/200/300/400 純粹傷害（無視魔免）、失去隱形，並沿鉤鎖走過的路徑被拉回施法起點，拉回期間暈眩；若先碰到友軍，則把友軍拉回且不造成傷害。出手後半藏自身僵直 0.3 秒。",
+            rendered = "以兩點指定方向擲出鉤鎖：先飛向第一點，到點後轉向第二點的方向，總長最多 500/700/900/1300、半寬 150。碰到的第一個敵人受到 100/200/300/400 純粹傷害（無視魔免）、失去隱形，並沿鉤鎖走過的路徑被拉回施法起點，拉回期間暈眩；若先碰到友軍，則把友軍拉回且不造成傷害。出手後半藏自身僵直 0.3 秒。",
           },
         },
         values = {
@@ -71199,7 +71192,7 @@ local data = {
       ability_type = "ultimate",
       authored_package = "hattori_hanzo_old",
       cast_type = "instant",
-      description = "半藏隱形 3 秒，片刻後完全消失 3.4 秒（無敵、無法被選取、無法行動）。在 4 秒內，以目標地點為中心、沿半藏面向寬 400 的帶狀範圍，從左側不斷射出橫掃的飛刃，每道飛行 1400；每道飛刃擊中第一個敵人時消失，對該敵人周圍 150 內的敵人（包含魔免）造成 80/100/130 物理傷害。",
+      description = "半藏隱形 3 秒，片刻後完全消失 3.4 秒（無敵、無法被選取、無法行動）。在 4 秒內，以目標地點為中心、沿半藏面向前後各 400 的線上，從左側不斷射出橫掃的飛刃，每道半徑 100、飛行 1400；每道飛刃擊中第一個敵人時消失，對該敵人周圍 150 內的敵人（包含魔免）造成 80/100/130 物理傷害。",
       display_name = "忍法密傳．隱斬",
       extras = {
         cast_point = { 0.0, 0.0, 0.0 },
@@ -71312,7 +71305,7 @@ local data = {
         },
         text = {
           en = {
-            body = "Hanzo turns invisible for {invis_time} seconds and shortly after vanishes completely for {vanish_time} seconds (invulnerable, unselectable, unable to act). For {sweep_time} seconds, blades keep sweeping sideways from the left across a band {half_width} wide along his facing, centred on the target point, each flying {distance}; each blade stops at the first enemy hit and deals {damage} physical damage to enemies (spell-immune ones included) within {splash_radius} of it.",
+            body = "Hanzo turns invisible for {invis_time} seconds and shortly after vanishes completely for {vanish_time} seconds (invulnerable, unselectable, unable to act). For {sweep_time} seconds, blades keep sweeping sideways from the left from a line reaching {half_width} ahead of and behind the target point along his facing, each with a radius of {collision_radius} and flying {distance}; each blade stops at the first enemy hit and deals {damage} physical damage to enemies (spell-immune ones included) within {splash_radius} of it.",
             name = "Secret Ninja Art: Hidden Slash",
             pieces = {
               { text = "Hanzo turns invisible for " },
@@ -71321,9 +71314,11 @@ local data = {
               { value = "vanish_time" },
               { text = " seconds (invulnerable, unselectable, unable to act). For " },
               { value = "sweep_time" },
-              { text = " seconds, blades keep sweeping sideways from the left across a band " },
+              { text = " seconds, blades keep sweeping sideways from the left from a line reaching " },
               { value = "half_width" },
-              { text = " wide along his facing, centred on the target point, each flying " },
+              { text = " ahead of and behind the target point along his facing, each with a radius of " },
+              { value = "collision_radius" },
+              { text = " and flying " },
               { value = "distance" },
               { text = "; each blade stops at the first enemy hit and deals " },
               { value = "damage" },
@@ -71331,10 +71326,10 @@ local data = {
               { value = "splash_radius" },
               { text = " of it." },
             },
-            rendered = "Hanzo turns invisible for 3 seconds and shortly after vanishes completely for 3.4 seconds (invulnerable, unselectable, unable to act). For 4 seconds, blades keep sweeping sideways from the left across a band 400 wide along his facing, centred on the target point, each flying 1400; each blade stops at the first enemy hit and deals 80/100/130 physical damage to enemies (spell-immune ones included) within 150 of it.",
+            rendered = "Hanzo turns invisible for 3 seconds and shortly after vanishes completely for 3.4 seconds (invulnerable, unselectable, unable to act). For 4 seconds, blades keep sweeping sideways from the left from a line reaching 400 ahead of and behind the target point along his facing, each with a radius of 100 and flying 1400; each blade stops at the first enemy hit and deals 80/100/130 physical damage to enemies (spell-immune ones included) within 150 of it.",
           },
           zh_TW = {
-            body = "半藏隱形 {invis_time} 秒，片刻後完全消失 {vanish_time} 秒（無敵、無法被選取、無法行動）。在 {sweep_time} 秒內，以目標地點為中心、沿半藏面向寬 {half_width} 的帶狀範圍，從左側不斷射出橫掃的飛刃，每道飛行 {distance}；每道飛刃擊中第一個敵人時消失，對該敵人周圍 {splash_radius} 內的敵人（包含魔免）造成 {damage} 物理傷害。",
+            body = "半藏隱形 {invis_time} 秒，片刻後完全消失 {vanish_time} 秒（無敵、無法被選取、無法行動）。在 {sweep_time} 秒內，以目標地點為中心、沿半藏面向前後各 {half_width} 的線上，從左側不斷射出橫掃的飛刃，每道半徑 {collision_radius}、飛行 {distance}；每道飛刃擊中第一個敵人時消失，對該敵人周圍 {splash_radius} 內的敵人（包含魔免）造成 {damage} 物理傷害。",
             name = "忍法密傳．隱斬",
             pieces = {
               { text = "半藏隱形 " },
@@ -71343,9 +71338,11 @@ local data = {
               { value = "vanish_time" },
               { text = " 秒（無敵、無法被選取、無法行動）。在 " },
               { value = "sweep_time" },
-              { text = " 秒內，以目標地點為中心、沿半藏面向寬 " },
+              { text = " 秒內，以目標地點為中心、沿半藏面向前後各 " },
               { value = "half_width" },
-              { text = " 的帶狀範圍，從左側不斷射出橫掃的飛刃，每道飛行 " },
+              { text = " 的線上，從左側不斷射出橫掃的飛刃，每道半徑 " },
+              { value = "collision_radius" },
+              { text = "、飛行 " },
               { value = "distance" },
               { text = "；每道飛刃擊中第一個敵人時消失，對該敵人周圍 " },
               { value = "splash_radius" },
@@ -71353,7 +71350,7 @@ local data = {
               { value = "damage" },
               { text = " 物理傷害。" },
             },
-            rendered = "半藏隱形 3 秒，片刻後完全消失 3.4 秒（無敵、無法被選取、無法行動）。在 4 秒內，以目標地點為中心、沿半藏面向寬 400 的帶狀範圍，從左側不斷射出橫掃的飛刃，每道飛行 1400；每道飛刃擊中第一個敵人時消失，對該敵人周圍 150 內的敵人（包含魔免）造成 80/100/130 物理傷害。",
+            rendered = "半藏隱形 3 秒，片刻後完全消失 3.4 秒（無敵、無法被選取、無法行動）。在 4 秒內，以目標地點為中心、沿半藏面向前後各 400 的線上，從左側不斷射出橫掃的飛刃，每道半徑 100、飛行 1400；每道飛刃擊中第一個敵人時消失，對該敵人周圍 150 內的敵人（包含魔免）造成 80/100/130 物理傷害。",
           },
         },
         values = {
@@ -71370,7 +71367,6 @@ local data = {
             unit = "dist",
           },
           {
-            hidden = true,
             name = "collision_radius",
             ranks = { "100", "100", "100" },
             raw = { 102400, 102400, 102400 },
@@ -74510,7 +74506,7 @@ local data = {
       authored_package = "baba_nobufusa_old",
       cast_type = "channeled",
       channel = { anchor = "point", interval_key = "channel_interval", pulses_key = "channel_pulses", radius_key = "channel_radius" },
-      description = "引導：立即並每 0.4 秒朝指定方向噴出一道火焰波（引導完整時共 3 道），寬 300、以速度 2500 飛行至施法距離，對沿途每個敵方英雄與一般單位各造成 150/200/250/300 魔法傷害；同一個敵人可以被每一道各命中一次。引導中斷就不再發出。",
+      description = "引導：立即並每 0.4 秒朝指定方向噴出一道火焰波（引導完整時共 3 道），半寬 300、以速度 2500 飛行至施法距離，對沿途每個敵方英雄與一般單位各造成 150/200/250/300 魔法傷害；同一個敵人可以被每一道各命中一次。引導中斷就不再發出。",
       display_name = "波動三連斬",
       extras = {
         cast_point = { 0.0, 0.0, 0.0, 0.0 },
@@ -74554,32 +74550,32 @@ local data = {
         source_id = "B21W_old",
         text = {
           en = {
-            body = "Channel: immediately and every {wave_interval} seconds, breathes a wave of fire in the target direction ({waves} waves over a full channel), {radius} wide and travelling the full cast range at speed {speed}, dealing {damage} magic damage to each enemy hero and unit in its path; an enemy can be hit once by each wave. Stops if the channel is interrupted.",
+            body = "Channel: immediately and every {wave_interval} seconds, breathes a wave of fire in the target direction ({waves} waves over a full channel), with a half-width of {radius} and travelling the full cast range at speed {speed}, dealing {damage} magic damage to each enemy hero and unit in its path; an enemy can be hit once by each wave. Stops if the channel is interrupted.",
             name = "Triple Wave Slash",
             pieces = {
               { text = "Channel: immediately and every " },
               { value = "wave_interval" },
               { text = " seconds, breathes a wave of fire in the target direction (" },
               { value = "waves" },
-              { text = " waves over a full channel), " },
+              { text = " waves over a full channel), with a half-width of " },
               { value = "radius" },
-              { text = " wide and travelling the full cast range at speed " },
+              { text = " and travelling the full cast range at speed " },
               { value = "speed" },
               { text = ", dealing " },
               { value = "damage" },
               { text = " magic damage to each enemy hero and unit in its path; an enemy can be hit once by each wave. Stops if the channel is interrupted." },
             },
-            rendered = "Channel: immediately and every 0.4 seconds, breathes a wave of fire in the target direction (3 waves over a full channel), 300 wide and travelling the full cast range at speed 2500, dealing 150/200/250/300 magic damage to each enemy hero and unit in its path; an enemy can be hit once by each wave. Stops if the channel is interrupted.",
+            rendered = "Channel: immediately and every 0.4 seconds, breathes a wave of fire in the target direction (3 waves over a full channel), with a half-width of 300 and travelling the full cast range at speed 2500, dealing 150/200/250/300 magic damage to each enemy hero and unit in its path; an enemy can be hit once by each wave. Stops if the channel is interrupted.",
           },
           zh_TW = {
-            body = "引導：立即並每 {wave_interval} 秒朝指定方向噴出一道火焰波（引導完整時共 {waves} 道），寬 {radius}、以速度 {speed} 飛行至施法距離，對沿途每個敵方英雄與一般單位各造成 {damage} 魔法傷害；同一個敵人可以被每一道各命中一次。引導中斷就不再發出。",
+            body = "引導：立即並每 {wave_interval} 秒朝指定方向噴出一道火焰波（引導完整時共 {waves} 道），半寬 {radius}、以速度 {speed} 飛行至施法距離，對沿途每個敵方英雄與一般單位各造成 {damage} 魔法傷害；同一個敵人可以被每一道各命中一次。引導中斷就不再發出。",
             name = "波動三連斬",
             pieces = {
               { text = "引導：立即並每 " },
               { value = "wave_interval" },
               { text = " 秒朝指定方向噴出一道火焰波（引導完整時共 " },
               { value = "waves" },
-              { text = " 道），寬 " },
+              { text = " 道），半寬 " },
               { value = "radius" },
               { text = "、以速度 " },
               { value = "speed" },
@@ -74587,7 +74583,7 @@ local data = {
               { value = "damage" },
               { text = " 魔法傷害；同一個敵人可以被每一道各命中一次。引導中斷就不再發出。" },
             },
-            rendered = "引導：立即並每 0.4 秒朝指定方向噴出一道火焰波（引導完整時共 3 道），寬 300、以速度 2500 飛行至施法距離，對沿途每個敵方英雄與一般單位各造成 150/200/250/300 魔法傷害；同一個敵人可以被每一道各命中一次。引導中斷就不再發出。",
+            rendered = "引導：立即並每 0.4 秒朝指定方向噴出一道火焰波（引導完整時共 3 道），半寬 300、以速度 2500 飛行至施法距離，對沿途每個敵方英雄與一般單位各造成 150/200/250/300 魔法傷害；同一個敵人可以被每一道各命中一次。引導中斷就不再發出。",
           },
         },
         values = {
@@ -77281,7 +77277,7 @@ local data = {
       ability_type = "active",
       authored_package = "hachisuka_masakatsu_old",
       cast_type = "instant",
-      description = "派出一群蝙蝠朝指定方向飛出 1000 距離、寬 300，對路徑上非魔免的敵方英雄與部隊造成 200/300/400/500 魔法傷害。",
+      description = "派出一群蝙蝠朝指定方向飛出 1000 距離、半寬 300，對路徑上非魔免的敵方英雄與部隊造成 200/300/400/500 魔法傷害。",
       display_name = "食腐群",
       extras = {
         cast_point = { 0.25, 0.25, 0.25, 0.25 },
@@ -77318,32 +77314,32 @@ local data = {
         source_id = "A09W_old",
         text = {
           en = {
-            body = "Sends a swarm of bats flying {distance} in the target direction with a width of {width}, dealing {damage} magic damage to non-spell-immune enemy heroes and units in its path.",
+            body = "Sends a swarm of bats flying {distance} in the target direction with a half-width of {width}, dealing {damage} magic damage to non-spell-immune enemy heroes and units in its path.",
             name = "Carrion Swarm",
             pieces = {
               { text = "Sends a swarm of bats flying " },
               { value = "distance" },
-              { text = " in the target direction with a width of " },
+              { text = " in the target direction with a half-width of " },
               { value = "width" },
               { text = ", dealing " },
               { value = "damage" },
               { text = " magic damage to non-spell-immune enemy heroes and units in its path." },
             },
-            rendered = "Sends a swarm of bats flying 1000 in the target direction with a width of 300, dealing 200/300/400/500 magic damage to non-spell-immune enemy heroes and units in its path.",
+            rendered = "Sends a swarm of bats flying 1000 in the target direction with a half-width of 300, dealing 200/300/400/500 magic damage to non-spell-immune enemy heroes and units in its path.",
           },
           zh_TW = {
-            body = "派出一群蝙蝠朝指定方向飛出 {distance} 距離、寬 {width}，對路徑上非魔免的敵方英雄與部隊造成 {damage} 魔法傷害。",
+            body = "派出一群蝙蝠朝指定方向飛出 {distance} 距離、半寬 {width}，對路徑上非魔免的敵方英雄與部隊造成 {damage} 魔法傷害。",
             name = "食腐群",
             pieces = {
               { text = "派出一群蝙蝠朝指定方向飛出 " },
               { value = "distance" },
-              { text = " 距離、寬 " },
+              { text = " 距離、半寬 " },
               { value = "width" },
               { text = "，對路徑上非魔免的敵方英雄與部隊造成 " },
               { value = "damage" },
               { text = " 魔法傷害。" },
             },
-            rendered = "派出一群蝙蝠朝指定方向飛出 1000 距離、寬 300，對路徑上非魔免的敵方英雄與部隊造成 200/300/400/500 魔法傷害。",
+            rendered = "派出一群蝙蝠朝指定方向飛出 1000 距離、半寬 300，對路徑上非魔免的敵方英雄與部隊造成 200/300/400/500 魔法傷害。",
           },
         },
         values = {
@@ -80193,7 +80189,7 @@ local data = {
       authored_package = "hirate_masahide_old",
       cast_type = "channeled",
       channel = { anchor = "point", interval_key = "channel_interval", pulses_key = "channel_pulses", radius_key = "channel_radius" },
-      description = "持續施法，每秒召喚出 6/7/8/9 個飛石，從政秀後方一條寬 500 的線上隨機位置朝目標方向飛出。飛石（碰撞半徑 200）碰到第一個敵方英雄或部隊（含魔免）時碎裂，對周圍 200 內的敵人造成 90/160/230/300 物理傷害。施法中斷即停止。",
+      description = "持續施法，每秒召喚出 6/7/8/9 個飛石，從政秀後方左右各 500 的線上隨機位置朝目標方向飛出。飛石（碰撞半徑 200）碰到第一個敵方英雄或部隊（含魔免）時碎裂，對周圍 200 內的敵人造成 90/160/230/300 物理傷害。施法中斷即停止。",
       display_name = "飛石擊",
       extras = {
         back_mult = { 2.0, 2.0, 2.0, 2.0 },
@@ -80258,12 +80254,12 @@ local data = {
             rendered = "Channels to summon 6/7/8/9 flying stones per second, launched from random spots along a line of half-width 500 behind Masahide toward the target direction. A stone (collision radius 200) shatters on the first enemy hero or unit it touches (spell-immune included), dealing 90/160/230/300 physical damage to enemies within 200. Stops if the channel is interrupted.",
           },
           zh_TW = {
-            body = "持續施法，每秒召喚出 {per_sec} 個飛石，從政秀後方一條寬 {width} 的線上隨機位置朝目標方向飛出。飛石（碰撞半徑 {collision_radius}）碰到第一個敵方英雄或部隊（含魔免）時碎裂，對周圍 {splash_radius} 內的敵人造成 {damage} 物理傷害。施法中斷即停止。",
+            body = "持續施法，每秒召喚出 {per_sec} 個飛石，從政秀後方左右各 {width} 的線上隨機位置朝目標方向飛出。飛石（碰撞半徑 {collision_radius}）碰到第一個敵方英雄或部隊（含魔免）時碎裂，對周圍 {splash_radius} 內的敵人造成 {damage} 物理傷害。施法中斷即停止。",
             name = "飛石擊",
             pieces = {
               { text = "持續施法，每秒召喚出 " },
               { value = "per_sec" },
-              { text = " 個飛石，從政秀後方一條寬 " },
+              { text = " 個飛石，從政秀後方左右各 " },
               { value = "width" },
               { text = " 的線上隨機位置朝目標方向飛出。飛石（碰撞半徑 " },
               { value = "collision_radius" },
@@ -80273,7 +80269,7 @@ local data = {
               { value = "damage" },
               { text = " 物理傷害。施法中斷即停止。" },
             },
-            rendered = "持續施法，每秒召喚出 6/7/8/9 個飛石，從政秀後方一條寬 500 的線上隨機位置朝目標方向飛出。飛石（碰撞半徑 200）碰到第一個敵方英雄或部隊（含魔免）時碎裂，對周圍 200 內的敵人造成 90/160/230/300 物理傷害。施法中斷即停止。",
+            rendered = "持續施法，每秒召喚出 6/7/8/9 個飛石，從政秀後方左右各 500 的線上隨機位置朝目標方向飛出。飛石（碰撞半徑 200）碰到第一個敵方英雄或部隊（含魔免）時碎裂，對周圍 200 內的敵人造成 90/160/230/300 物理傷害。施法中斷即停止。",
           },
         },
         values = {
@@ -82726,7 +82722,7 @@ local data = {
       authored_package = "honganji_kennyo_old",
       cast_type = "channeled",
       channel = { anchor = "point", interval_key = "channel_interval", pulses_key = "channel_pulses", radius_key = "channel_radius" },
-      description = "持續施法，朝指定方向誦出經文：每 0.14 秒從顯如身後、與施法方向垂直的一條線上（左右各 400）隨機一處射出一道經文，以 600 的速度飛行 1400，寬 100。經文碰到第一個敵方英雄或部隊（包含魔免）就消失，對它周圍 200 內的敵人造成 90/160/220/300 純粹傷害，魔免單位只受一半。",
+      description = "持續施法，朝指定方向誦出經文：每 0.14 秒從顯如身後、與施法方向垂直的一條線上（左右各 400）隨機一處射出一道經文，以 600 的速度飛行 1400，半徑 100。經文碰到第一個敵方英雄或部隊（包含魔免）就消失，對它周圍 200 內的敵人造成 90/160/220/300 純粹傷害，魔免單位只受一半。",
       display_name = "除魔經",
       extras = {
         back_ratio = { 0.5, 0.5, 0.5, 0.5 },
@@ -82772,7 +82768,7 @@ local data = {
         source_id = "B25E_old",
         text = {
           en = {
-            body = "Channels, chanting sutras toward the target direction: every {spawn_interval} seconds a sutra is fired from a random spot on a line behind Kennyo, perpendicular to the cast direction ({spread} to each side), travelling {distance} at speed {speed} with width {collision_radius}. A sutra vanishes on the first enemy hero or unit it touches (spell-immune ones included), dealing {damage} pure damage to enemies within {splash_radius} of it; spell-immune units take half.",
+            body = "Channels, chanting sutras toward the target direction: every {spawn_interval} seconds a sutra is fired from a random spot on a line behind Kennyo, perpendicular to the cast direction ({spread} to each side), travelling {distance} at speed {speed} with a radius of {collision_radius}. A sutra vanishes on the first enemy hero or unit it touches (spell-immune ones included), dealing {damage} pure damage to enemies within {splash_radius} of it; spell-immune units take half.",
             name = "Exorcism Sutra",
             pieces = {
               { text = "Channels, chanting sutras toward the target direction: every " },
@@ -82783,7 +82779,7 @@ local data = {
               { value = "distance" },
               { text = " at speed " },
               { value = "speed" },
-              { text = " with width " },
+              { text = " with a radius of " },
               { value = "collision_radius" },
               { text = ". A sutra vanishes on the first enemy hero or unit it touches (spell-immune ones included), dealing " },
               { value = "damage" },
@@ -82791,10 +82787,10 @@ local data = {
               { value = "splash_radius" },
               { text = " of it; spell-immune units take half." },
             },
-            rendered = "Channels, chanting sutras toward the target direction: every 0.14 seconds a sutra is fired from a random spot on a line behind Kennyo, perpendicular to the cast direction (400 to each side), travelling 1400 at speed 600 with width 100. A sutra vanishes on the first enemy hero or unit it touches (spell-immune ones included), dealing 90/160/220/300 pure damage to enemies within 200 of it; spell-immune units take half.",
+            rendered = "Channels, chanting sutras toward the target direction: every 0.14 seconds a sutra is fired from a random spot on a line behind Kennyo, perpendicular to the cast direction (400 to each side), travelling 1400 at speed 600 with a radius of 100. A sutra vanishes on the first enemy hero or unit it touches (spell-immune ones included), dealing 90/160/220/300 pure damage to enemies within 200 of it; spell-immune units take half.",
           },
           zh_TW = {
-            body = "持續施法，朝指定方向誦出經文：每 {spawn_interval} 秒從顯如身後、與施法方向垂直的一條線上（左右各 {spread}）隨機一處射出一道經文，以 {speed} 的速度飛行 {distance}，寬 {collision_radius}。經文碰到第一個敵方英雄或部隊（包含魔免）就消失，對它周圍 {splash_radius} 內的敵人造成 {damage} 純粹傷害，魔免單位只受一半。",
+            body = "持續施法，朝指定方向誦出經文：每 {spawn_interval} 秒從顯如身後、與施法方向垂直的一條線上（左右各 {spread}）隨機一處射出一道經文，以 {speed} 的速度飛行 {distance}，半徑 {collision_radius}。經文碰到第一個敵方英雄或部隊（包含魔免）就消失，對它周圍 {splash_radius} 內的敵人造成 {damage} 純粹傷害，魔免單位只受一半。",
             name = "除魔經",
             pieces = {
               { text = "持續施法，朝指定方向誦出經文：每 " },
@@ -82805,7 +82801,7 @@ local data = {
               { value = "speed" },
               { text = " 的速度飛行 " },
               { value = "distance" },
-              { text = "，寬 " },
+              { text = "，半徑 " },
               { value = "collision_radius" },
               { text = "。經文碰到第一個敵方英雄或部隊（包含魔免）就消失，對它周圍 " },
               { value = "splash_radius" },
@@ -82813,7 +82809,7 @@ local data = {
               { value = "damage" },
               { text = " 純粹傷害，魔免單位只受一半。" },
             },
-            rendered = "持續施法，朝指定方向誦出經文：每 0.14 秒從顯如身後、與施法方向垂直的一條線上（左右各 400）隨機一處射出一道經文，以 600 的速度飛行 1400，寬 100。經文碰到第一個敵方英雄或部隊（包含魔免）就消失，對它周圍 200 內的敵人造成 90/160/220/300 純粹傷害，魔免單位只受一半。",
+            rendered = "持續施法，朝指定方向誦出經文：每 0.14 秒從顯如身後、與施法方向垂直的一條線上（左右各 400）隨機一處射出一道經文，以 600 的速度飛行 1400，半徑 100。經文碰到第一個敵方英雄或部隊（包含魔免）就消失，對它周圍 200 內的敵人造成 90/160/220/300 純粹傷害，魔免單位只受一半。",
           },
         },
         values = {
@@ -89364,7 +89360,7 @@ local data = {
       ability_type = "active",
       authored_package = "kakizaki_kageie_old",
       cast_type = "instant",
-      description = "朝指定方向衝刺 800 距離（速度 3000），同時放出一道同速前進、寬 250 的劍氣，穿透路徑上的敵方英雄與一般單位，各造成 200/300/400/500 魔法傷害一次。被動：普攻命中時，這招剩餘的冷卻時間減少 0.5/1/1.5/2 秒。",
+      description = "朝指定方向衝刺 800 距離（速度 3000），同時放出一道同速前進、半寬 250 的劍氣，穿透路徑上的敵方英雄與一般單位，各造成 200/300/400/500 魔法傷害一次。被動：普攻命中時，這招剩餘的冷卻時間減少 0.5/1/1.5/2 秒。",
       display_name = "突擊",
       extras = {
         cast_point = { 0.1, 0.1, 0.1, 0.1 },
@@ -89420,14 +89416,14 @@ local data = {
             rendered = "Dashes 800 in the target direction (speed 3000) while releasing a blade wave of radius 250 travelling alongside him, which pierces enemy heroes and basic units and deals 200/300/400/500 magic damage to each once. Passive: each landed attack reduces this ability's remaining cooldown by 0.5/1/1.5/2 seconds.",
           },
           zh_TW = {
-            body = "朝指定方向衝刺 {distance} 距離（速度 {speed}），同時放出一道同速前進、寬 {radius} 的劍氣，穿透路徑上的敵方英雄與一般單位，各造成 {damage} 魔法傷害一次。被動：普攻命中時，這招剩餘的冷卻時間減少 {cooldown_refund} 秒。",
+            body = "朝指定方向衝刺 {distance} 距離（速度 {speed}），同時放出一道同速前進、半寬 {radius} 的劍氣，穿透路徑上的敵方英雄與一般單位，各造成 {damage} 魔法傷害一次。被動：普攻命中時，這招剩餘的冷卻時間減少 {cooldown_refund} 秒。",
             name = "突擊",
             pieces = {
               { text = "朝指定方向衝刺 " },
               { value = "distance" },
               { text = " 距離（速度 " },
               { value = "speed" },
-              { text = "），同時放出一道同速前進、寬 " },
+              { text = "），同時放出一道同速前進、半寬 " },
               { value = "radius" },
               { text = " 的劍氣，穿透路徑上的敵方英雄與一般單位，各造成 " },
               { value = "damage" },
@@ -89435,7 +89431,7 @@ local data = {
               { value = "cooldown_refund" },
               { text = " 秒。" },
             },
-            rendered = "朝指定方向衝刺 800 距離（速度 3000），同時放出一道同速前進、寬 250 的劍氣，穿透路徑上的敵方英雄與一般單位，各造成 200/300/400/500 魔法傷害一次。被動：普攻命中時，這招剩餘的冷卻時間減少 0.5/1/1.5/2 秒。",
+            rendered = "朝指定方向衝刺 800 距離（速度 3000），同時放出一道同速前進、半寬 250 的劍氣，穿透路徑上的敵方英雄與一般單位，各造成 200/300/400/500 魔法傷害一次。被動：普攻命中時，這招剩餘的冷卻時間減少 0.5/1/1.5/2 秒。",
           },
         },
         values = {
@@ -95597,7 +95593,7 @@ local data = {
       ability_type = "active",
       authored_package = "koihime_old",
       cast_type = "instant",
-      description = "朝指定方向打出沿直線推進 1100 的地之牙，路徑寬 200，每名敵方英雄與部隊只受一次：造成 100/200/300/400 魔法傷害並昏迷 1/1.5/2/2.5 秒。",
+      description = "朝指定方向打出沿直線推進 1100 的地之牙，路徑半寬 200，每名敵方英雄與部隊只受一次：造成 100/200/300/400 魔法傷害並昏迷 1/1.5/2/2.5 秒。",
       display_name = "大地之刺",
       extras = {
         cast_point = { 0.25, 0.25, 0.25, 0.25 },
@@ -95672,28 +95668,28 @@ local data = {
         },
         text = {
           en = {
-            body = "Sends an earth fang along a line for {length} in the target direction, {hit_radius} wide; each enemy hero or unit is hit once, taking {damage} magic damage and being stunned for {stun} seconds.",
+            body = "Sends an earth fang along a line for {length} in the target direction, with a half-width of {hit_radius}; each enemy hero or unit is hit once, taking {damage} magic damage and being stunned for {stun} seconds.",
             name = "Earth Spike",
             pieces = {
               { text = "Sends an earth fang along a line for " },
               { value = "length" },
-              { text = " in the target direction, " },
+              { text = " in the target direction, with a half-width of " },
               { value = "hit_radius" },
-              { text = " wide; each enemy hero or unit is hit once, taking " },
+              { text = "; each enemy hero or unit is hit once, taking " },
               { value = "damage" },
               { text = " magic damage and being stunned for " },
               { value = "stun" },
               { text = " seconds." },
             },
-            rendered = "Sends an earth fang along a line for 1100 in the target direction, 200 wide; each enemy hero or unit is hit once, taking 100/200/300/400 magic damage and being stunned for 1/1.5/2/2.5 seconds.",
+            rendered = "Sends an earth fang along a line for 1100 in the target direction, with a half-width of 200; each enemy hero or unit is hit once, taking 100/200/300/400 magic damage and being stunned for 1/1.5/2/2.5 seconds.",
           },
           zh_TW = {
-            body = "朝指定方向打出沿直線推進 {length} 的地之牙，路徑寬 {hit_radius}，每名敵方英雄與部隊只受一次：造成 {damage} 魔法傷害並昏迷 {stun} 秒。",
+            body = "朝指定方向打出沿直線推進 {length} 的地之牙，路徑半寬 {hit_radius}，每名敵方英雄與部隊只受一次：造成 {damage} 魔法傷害並昏迷 {stun} 秒。",
             name = "大地之刺",
             pieces = {
               { text = "朝指定方向打出沿直線推進 " },
               { value = "length" },
-              { text = " 的地之牙，路徑寬 " },
+              { text = " 的地之牙，路徑半寬 " },
               { value = "hit_radius" },
               { text = "，每名敵方英雄與部隊只受一次：造成 " },
               { value = "damage" },
@@ -95701,7 +95697,7 @@ local data = {
               { value = "stun" },
               { text = " 秒。" },
             },
-            rendered = "朝指定方向打出沿直線推進 1100 的地之牙，路徑寬 200，每名敵方英雄與部隊只受一次：造成 100/200/300/400 魔法傷害並昏迷 1/1.5/2/2.5 秒。",
+            rendered = "朝指定方向打出沿直線推進 1100 的地之牙，路徑半寬 200，每名敵方英雄與部隊只受一次：造成 100/200/300/400 魔法傷害並昏迷 1/1.5/2/2.5 秒。",
           },
         },
         values = {
@@ -100644,7 +100640,7 @@ local data = {
       ability_type = "active",
       authored_package = "maeda_toshiie_old",
       cast_type = "instant",
-      description = "只在狂怒．槍之又左期間可用，等級與其相同。朝目標方向放出寬 200、飛行 2000 的火鳳凰衝擊波，對路徑上所有敵方英雄與一般單位造成 350/450/550 魔法傷害。",
+      description = "只在狂怒．槍之又左期間可用，等級與其相同。朝目標方向放出半寬 200、飛行 2000 的火鳳凰衝擊波，對路徑上所有敵方英雄與一般單位造成 350/450/550 魔法傷害。",
       display_name = "火鳳凰",
       extras = {
         cast_point = { 0.35, 0.35, 0.35 },
@@ -100681,28 +100677,28 @@ local data = {
         source_id = "A14D_old",
         text = {
           en = {
-            body = "Usable only during {@a14_old_rage_spear}, at its level. Releases a fire phoenix shockwave {width} wide that travels {distance} toward the target, dealing {damage} magic damage to every enemy hero and unit in its path.",
+            body = "Usable only during {@a14_old_rage_spear}, at its level. Releases a fire phoenix shockwave with a half-width of {width} that travels {distance} toward the target, dealing {damage} magic damage to every enemy hero and unit in its path.",
             name = "Fire Phoenix",
             pieces = {
               { text = "Usable only during " },
               { name_of = "a14_old_rage_spear", text = "Fury: Spear of Matazaemon" },
-              { text = ", at its level. Releases a fire phoenix shockwave " },
+              { text = ", at its level. Releases a fire phoenix shockwave with a half-width of " },
               { value = "width" },
-              { text = " wide that travels " },
+              { text = " that travels " },
               { value = "distance" },
               { text = " toward the target, dealing " },
               { value = "damage" },
               { text = " magic damage to every enemy hero and unit in its path." },
             },
-            rendered = "Usable only during Fury: Spear of Matazaemon, at its level. Releases a fire phoenix shockwave 200 wide that travels 2000 toward the target, dealing 350/450/550 magic damage to every enemy hero and unit in its path.",
+            rendered = "Usable only during Fury: Spear of Matazaemon, at its level. Releases a fire phoenix shockwave with a half-width of 200 that travels 2000 toward the target, dealing 350/450/550 magic damage to every enemy hero and unit in its path.",
           },
           zh_TW = {
-            body = "只在{@a14_old_rage_spear}期間可用，等級與其相同。朝目標方向放出寬 {width}、飛行 {distance} 的火鳳凰衝擊波，對路徑上所有敵方英雄與一般單位造成 {damage} 魔法傷害。",
+            body = "只在{@a14_old_rage_spear}期間可用，等級與其相同。朝目標方向放出半寬 {width}、飛行 {distance} 的火鳳凰衝擊波，對路徑上所有敵方英雄與一般單位造成 {damage} 魔法傷害。",
             name = "火鳳凰",
             pieces = {
               { text = "只在" },
               { name_of = "a14_old_rage_spear", text = "狂怒．槍之又左" },
-              { text = "期間可用，等級與其相同。朝目標方向放出寬 " },
+              { text = "期間可用，等級與其相同。朝目標方向放出半寬 " },
               { value = "width" },
               { text = "、飛行 " },
               { value = "distance" },
@@ -100710,7 +100706,7 @@ local data = {
               { value = "damage" },
               { text = " 魔法傷害。" },
             },
-            rendered = "只在狂怒．槍之又左期間可用，等級與其相同。朝目標方向放出寬 200、飛行 2000 的火鳳凰衝擊波，對路徑上所有敵方英雄與一般單位造成 350/450/550 魔法傷害。",
+            rendered = "只在狂怒．槍之又左期間可用，等級與其相同。朝目標方向放出半寬 200、飛行 2000 的火鳳凰衝擊波，對路徑上所有敵方英雄與一般單位造成 350/450/550 魔法傷害。",
           },
         },
         values = {
@@ -112198,7 +112194,7 @@ local data = {
       ability_type = "active",
       authored_package = "oda_nobunaga_old",
       cast_type = "instant",
-      description = "朝目標方向射出一道雷電，以 3750 的速度直線飛行 2000，寬 100，貫穿路徑上的非魔免敵方英雄與單位，各造成 200/300/400/500 魔法傷害。雷電沿途提供 100 的視野。",
+      description = "朝目標方向射出一道雷電，以 3750 的速度直線飛行 2000，半寬 100，貫穿路徑上的非魔免敵方英雄與單位，各造成 200/300/400/500 魔法傷害。雷電沿途提供 100 的視野。",
       display_name = "遠雷遙",
       extras = {
         cast_point = { 0.35, 0.35, 0.35, 0.35 },
@@ -112236,14 +112232,14 @@ local data = {
         source_id = "A25W_old",
         text = {
           en = {
-            body = "Fires a bolt of lightning in the target direction that travels {shock_distance} at {shock_speed} with a width of {shock_width}, piercing non-spell-immune enemy heroes and units along its path and dealing {damage} magic damage to each. The bolt grants vision within {shock_vision} along its path.",
+            body = "Fires a bolt of lightning in the target direction that travels {shock_distance} at {shock_speed} with a half-width of {shock_width}, piercing non-spell-immune enemy heroes and units along its path and dealing {damage} magic damage to each. The bolt grants vision within {shock_vision} along its path.",
             name = "Distant Thunder",
             pieces = {
               { text = "Fires a bolt of lightning in the target direction that travels " },
               { value = "shock_distance" },
               { text = " at " },
               { value = "shock_speed" },
-              { text = " with a width of " },
+              { text = " with a half-width of " },
               { value = "shock_width" },
               { text = ", piercing non-spell-immune enemy heroes and units along its path and dealing " },
               { value = "damage" },
@@ -112251,17 +112247,17 @@ local data = {
               { value = "shock_vision" },
               { text = " along its path." },
             },
-            rendered = "Fires a bolt of lightning in the target direction that travels 2000 at 3750 with a width of 100, piercing non-spell-immune enemy heroes and units along its path and dealing 200/300/400/500 magic damage to each. The bolt grants vision within 100 along its path.",
+            rendered = "Fires a bolt of lightning in the target direction that travels 2000 at 3750 with a half-width of 100, piercing non-spell-immune enemy heroes and units along its path and dealing 200/300/400/500 magic damage to each. The bolt grants vision within 100 along its path.",
           },
           zh_TW = {
-            body = "朝目標方向射出一道雷電，以 {shock_speed} 的速度直線飛行 {shock_distance}，寬 {shock_width}，貫穿路徑上的非魔免敵方英雄與單位，各造成 {damage} 魔法傷害。雷電沿途提供 {shock_vision} 的視野。",
+            body = "朝目標方向射出一道雷電，以 {shock_speed} 的速度直線飛行 {shock_distance}，半寬 {shock_width}，貫穿路徑上的非魔免敵方英雄與單位，各造成 {damage} 魔法傷害。雷電沿途提供 {shock_vision} 的視野。",
             name = "遠雷遙",
             pieces = {
               { text = "朝目標方向射出一道雷電，以 " },
               { value = "shock_speed" },
               { text = " 的速度直線飛行 " },
               { value = "shock_distance" },
-              { text = "，寬 " },
+              { text = "，半寬 " },
               { value = "shock_width" },
               { text = "，貫穿路徑上的非魔免敵方英雄與單位，各造成 " },
               { value = "damage" },
@@ -112269,7 +112265,7 @@ local data = {
               { value = "shock_vision" },
               { text = " 的視野。" },
             },
-            rendered = "朝目標方向射出一道雷電，以 3750 的速度直線飛行 2000，寬 100，貫穿路徑上的非魔免敵方英雄與單位，各造成 200/300/400/500 魔法傷害。雷電沿途提供 100 的視野。",
+            rendered = "朝目標方向射出一道雷電，以 3750 的速度直線飛行 2000，半寬 100，貫穿路徑上的非魔免敵方英雄與單位，各造成 200/300/400/500 魔法傷害。雷電沿途提供 100 的視野。",
           },
         },
         values = {
@@ -112335,7 +112331,7 @@ local data = {
       ability_type = "active",
       authored_package = "oda_nobunaga_old",
       cast_type = "instant",
-      description = "在目標地點升起尖棘，對範圍內（判定圈比指示圈略大）的非魔免敵方英雄與單位造成 90/140/210/270 魔法傷害並暈眩 1/1.2/1.4/1.6 秒；1 秒後尖棘再刺一次，對當時在範圍內的敵人再造成 90/140/210/270 魔法傷害並暈眩 1/1.2/1.4/1.6 秒。不影響建築。施放後信長的基礎攻擊力提高 80/110/140/170，持續 3 秒，重複施放可以疊加。",
+      description = "在目標地點升起尖棘，對半徑 530 加 50 內的非魔免敵方英雄與單位造成 90/140/210/270 魔法傷害並暈眩 1/1.2/1.4/1.6 秒；1 秒後尖棘再刺一次，對當時在範圍內的敵人再造成 90/140/210/270 魔法傷害並暈眩 1/1.2/1.4/1.6 秒。不影響建築。施放後信長的基礎攻擊力提高 80/110/140/170，持續 3 秒，重複施放可以疊加。",
       display_name = "厄災之棘",
       extras = {
         attack_bonus = { 80.0, 110.0, 140.0, 170.0 },
@@ -112432,12 +112428,16 @@ local data = {
         },
         text = {
           en = {
-            body = "Raises spikes at the target point, dealing {damage} magic damage to non-spell-immune enemy heroes and units in the area (the hit area is slightly larger than the indicator) and stunning them for {stun} seconds; {second_delay} seconds later the spikes strike again, dealing another {damage} magic damage and stunning enemies then in the area for {stun} seconds. Buildings are unaffected. Nobunaga then gains +{attack_bonus} base attack damage for {attack_duration} seconds; repeated casts stack.",
+            body = "Raises spikes at the target point, dealing {damage} magic damage to non-spell-immune enemy heroes and units within a radius of {radius} plus {radius_pad} and stunning them for {stun} seconds; {second_delay} seconds later the spikes strike again, dealing another {damage} magic damage and stunning enemies then in the area for {stun} seconds. Buildings are unaffected. Nobunaga then gains +{attack_bonus} base attack damage for {attack_duration} seconds; repeated casts stack.",
             name = "Thorns of Calamity",
             pieces = {
               { text = "Raises spikes at the target point, dealing " },
               { value = "damage" },
-              { text = " magic damage to non-spell-immune enemy heroes and units in the area (the hit area is slightly larger than the indicator) and stunning them for " },
+              { text = " magic damage to non-spell-immune enemy heroes and units within a radius of " },
+              { value = "radius" },
+              { text = " plus " },
+              { value = "radius_pad" },
+              { text = " and stunning them for " },
               { value = "stun" },
               { text = " seconds; " },
               { value = "second_delay" },
@@ -112451,13 +112451,17 @@ local data = {
               { value = "attack_duration" },
               { text = " seconds; repeated casts stack." },
             },
-            rendered = "Raises spikes at the target point, dealing 90/140/210/270 magic damage to non-spell-immune enemy heroes and units in the area (the hit area is slightly larger than the indicator) and stunning them for 1/1.2/1.4/1.6 seconds; 1 seconds later the spikes strike again, dealing another 90/140/210/270 magic damage and stunning enemies then in the area for 1/1.2/1.4/1.6 seconds. Buildings are unaffected. Nobunaga then gains +80/110/140/170 base attack damage for 3 seconds; repeated casts stack.",
+            rendered = "Raises spikes at the target point, dealing 90/140/210/270 magic damage to non-spell-immune enemy heroes and units within a radius of 530 plus 50 and stunning them for 1/1.2/1.4/1.6 seconds; 1 seconds later the spikes strike again, dealing another 90/140/210/270 magic damage and stunning enemies then in the area for 1/1.2/1.4/1.6 seconds. Buildings are unaffected. Nobunaga then gains +80/110/140/170 base attack damage for 3 seconds; repeated casts stack.",
           },
           zh_TW = {
-            body = "在目標地點升起尖棘，對範圍內（判定圈比指示圈略大）的非魔免敵方英雄與單位造成 {damage} 魔法傷害並暈眩 {stun} 秒；{second_delay} 秒後尖棘再刺一次，對當時在範圍內的敵人再造成 {damage} 魔法傷害並暈眩 {stun} 秒。不影響建築。施放後信長的基礎攻擊力提高 {attack_bonus}，持續 {attack_duration} 秒，重複施放可以疊加。",
+            body = "在目標地點升起尖棘，對半徑 {radius} 加 {radius_pad} 內的非魔免敵方英雄與單位造成 {damage} 魔法傷害並暈眩 {stun} 秒；{second_delay} 秒後尖棘再刺一次，對當時在範圍內的敵人再造成 {damage} 魔法傷害並暈眩 {stun} 秒。不影響建築。施放後信長的基礎攻擊力提高 {attack_bonus}，持續 {attack_duration} 秒，重複施放可以疊加。",
             name = "厄災之棘",
             pieces = {
-              { text = "在目標地點升起尖棘，對範圍內（判定圈比指示圈略大）的非魔免敵方英雄與單位造成 " },
+              { text = "在目標地點升起尖棘，對半徑 " },
+              { value = "radius" },
+              { text = " 加 " },
+              { value = "radius_pad" },
+              { text = " 內的非魔免敵方英雄與單位造成 " },
               { value = "damage" },
               { text = " 魔法傷害並暈眩 " },
               { value = "stun" },
@@ -112473,7 +112477,7 @@ local data = {
               { value = "attack_duration" },
               { text = " 秒，重複施放可以疊加。" },
             },
-            rendered = "在目標地點升起尖棘，對範圍內（判定圈比指示圈略大）的非魔免敵方英雄與單位造成 90/140/210/270 魔法傷害並暈眩 1/1.2/1.4/1.6 秒；1 秒後尖棘再刺一次，對當時在範圍內的敵人再造成 90/140/210/270 魔法傷害並暈眩 1/1.2/1.4/1.6 秒。不影響建築。施放後信長的基礎攻擊力提高 80/110/140/170，持續 3 秒，重複施放可以疊加。",
+            rendered = "在目標地點升起尖棘，對半徑 530 加 50 內的非魔免敵方英雄與單位造成 90/140/210/270 魔法傷害並暈眩 1/1.2/1.4/1.6 秒；1 秒後尖棘再刺一次，對當時在範圍內的敵人再造成 90/140/210/270 魔法傷害並暈眩 1/1.2/1.4/1.6 秒。不影響建築。施放後信長的基礎攻擊力提高 80/110/140/170，持續 3 秒，重複施放可以疊加。",
           },
         },
         values = {
@@ -112550,7 +112554,6 @@ local data = {
             unit = "dist",
           },
           {
-            hidden = true,
             name = "radius_pad",
             ranks = { "50", "50", "50", "50" },
             raw = { 51200, 51200, 51200, 51200 },
@@ -115209,7 +115212,7 @@ local data = {
       ability_type = "active",
       authored_package = "ryuzoji_takanobu_old",
       cast_type = "instant",
-      description = "朝指定方向丟出長 1200、寬 200 的龍捲波，貫穿路徑上非魔免的敵方英雄與部隊，各造成 200/300/400/500 魔法傷害。",
+      description = "朝指定方向丟出長 1200、半寬 200 的龍捲波，貫穿路徑上非魔免的敵方英雄與部隊，各造成 200/300/400/500 魔法傷害。",
       display_name = "龍捲波",
       extras = {
         damage = { 200.0, 300.0, 400.0, 500.0 },
@@ -115241,32 +115244,32 @@ local data = {
         source_id = "C13E_old",
         text = {
           en = {
-            body = "Throws a tornado wave {wave_distance} long and {wave_radius} wide in the target direction, passing through non-spell-immune enemy heroes and units and dealing {damage} magic damage to each.",
+            body = "Throws a tornado wave {wave_distance} long with a half-width of {wave_radius} in the target direction, passing through non-spell-immune enemy heroes and units and dealing {damage} magic damage to each.",
             name = "Tornado Wave",
             pieces = {
               { text = "Throws a tornado wave " },
               { value = "wave_distance" },
-              { text = " long and " },
+              { text = " long with a half-width of " },
               { value = "wave_radius" },
-              { text = " wide in the target direction, passing through non-spell-immune enemy heroes and units and dealing " },
+              { text = " in the target direction, passing through non-spell-immune enemy heroes and units and dealing " },
               { value = "damage" },
               { text = " magic damage to each." },
             },
-            rendered = "Throws a tornado wave 1200 long and 200 wide in the target direction, passing through non-spell-immune enemy heroes and units and dealing 200/300/400/500 magic damage to each.",
+            rendered = "Throws a tornado wave 1200 long with a half-width of 200 in the target direction, passing through non-spell-immune enemy heroes and units and dealing 200/300/400/500 magic damage to each.",
           },
           zh_TW = {
-            body = "朝指定方向丟出長 {wave_distance}、寬 {wave_radius} 的龍捲波，貫穿路徑上非魔免的敵方英雄與部隊，各造成 {damage} 魔法傷害。",
+            body = "朝指定方向丟出長 {wave_distance}、半寬 {wave_radius} 的龍捲波，貫穿路徑上非魔免的敵方英雄與部隊，各造成 {damage} 魔法傷害。",
             name = "龍捲波",
             pieces = {
               { text = "朝指定方向丟出長 " },
               { value = "wave_distance" },
-              { text = "、寬 " },
+              { text = "、半寬 " },
               { value = "wave_radius" },
               { text = " 的龍捲波，貫穿路徑上非魔免的敵方英雄與部隊，各造成 " },
               { value = "damage" },
               { text = " 魔法傷害。" },
             },
-            rendered = "朝指定方向丟出長 1200、寬 200 的龍捲波，貫穿路徑上非魔免的敵方英雄與部隊，各造成 200/300/400/500 魔法傷害。",
+            rendered = "朝指定方向丟出長 1200、半寬 200 的龍捲波，貫穿路徑上非魔免的敵方英雄與部隊，各造成 200/300/400/500 魔法傷害。",
           },
         },
         values = {
@@ -117230,7 +117233,7 @@ local data = {
       ability_type = "active",
       authored_package = "saito_yoshitatsu_old",
       cast_type = "instant",
-      description = "朝指定方向噴出長 800、末端寬 300 的扇形火焰，對非魔免的敵方英雄與部隊造成 100/200/300/400 魔法傷害。被火靈詛咒詛咒的敵人另外灼燒 7 秒，立刻與之後每秒受到 50/60/70/80 魔法傷害，無法驅散。",
+      description = "朝指定方向噴出長 800、末端半寬 300 的扇形火焰，對非魔免的敵方英雄與部隊造成 100/200/300/400 魔法傷害。被火靈詛咒詛咒的敵人另外灼燒 7 秒，立刻與之後每秒受到 50/60/70/80 魔法傷害，無法驅散。",
       display_name = "火龍吐息術",
       extras = {
         burn_damage = { 50.0, 60.0, 70.0, 80.0 },
@@ -117301,14 +117304,14 @@ local data = {
         },
         text = {
           en = {
-            body = "Breathes a cone of fire {distance} long and {end_radius} wide at the end in the target direction, dealing {damage} magic damage to non-spell-immune enemy heroes and units. Enemies cursed by {@c14_old_fire_curse} also burn for {burn_duration} seconds, taking {burn_damage} magic damage immediately and every second; the burn cannot be dispelled.",
+            body = "Breathes a cone of fire {distance} long with a half-width of {end_radius} at the end in the target direction, dealing {damage} magic damage to non-spell-immune enemy heroes and units. Enemies cursed by {@c14_old_fire_curse} also burn for {burn_duration} seconds, taking {burn_damage} magic damage immediately and every second; the burn cannot be dispelled.",
             name = "Fire Dragon Breath",
             pieces = {
               { text = "Breathes a cone of fire " },
               { value = "distance" },
-              { text = " long and " },
+              { text = " long with a half-width of " },
               { value = "end_radius" },
-              { text = " wide at the end in the target direction, dealing " },
+              { text = " at the end in the target direction, dealing " },
               { value = "damage" },
               { text = " magic damage to non-spell-immune enemy heroes and units. Enemies cursed by " },
               { name_of = "c14_old_fire_curse", text = "Curse of the Fire Spirit" },
@@ -117318,15 +117321,15 @@ local data = {
               { value = "burn_damage" },
               { text = " magic damage immediately and every second; the burn cannot be dispelled." },
             },
-            rendered = "Breathes a cone of fire 800 long and 300 wide at the end in the target direction, dealing 100/200/300/400 magic damage to non-spell-immune enemy heroes and units. Enemies cursed by Curse of the Fire Spirit also burn for 7 seconds, taking 50/60/70/80 magic damage immediately and every second; the burn cannot be dispelled.",
+            rendered = "Breathes a cone of fire 800 long with a half-width of 300 at the end in the target direction, dealing 100/200/300/400 magic damage to non-spell-immune enemy heroes and units. Enemies cursed by Curse of the Fire Spirit also burn for 7 seconds, taking 50/60/70/80 magic damage immediately and every second; the burn cannot be dispelled.",
           },
           zh_TW = {
-            body = "朝指定方向噴出長 {distance}、末端寬 {end_radius} 的扇形火焰，對非魔免的敵方英雄與部隊造成 {damage} 魔法傷害。被{@c14_old_fire_curse}詛咒的敵人另外灼燒 {burn_duration} 秒，立刻與之後每秒受到 {burn_damage} 魔法傷害，無法驅散。",
+            body = "朝指定方向噴出長 {distance}、末端半寬 {end_radius} 的扇形火焰，對非魔免的敵方英雄與部隊造成 {damage} 魔法傷害。被{@c14_old_fire_curse}詛咒的敵人另外灼燒 {burn_duration} 秒，立刻與之後每秒受到 {burn_damage} 魔法傷害，無法驅散。",
             name = "火龍吐息術",
             pieces = {
               { text = "朝指定方向噴出長 " },
               { value = "distance" },
-              { text = "、末端寬 " },
+              { text = "、末端半寬 " },
               { value = "end_radius" },
               { text = " 的扇形火焰，對非魔免的敵方英雄與部隊造成 " },
               { value = "damage" },
@@ -117338,7 +117341,7 @@ local data = {
               { value = "burn_damage" },
               { text = " 魔法傷害，無法驅散。" },
             },
-            rendered = "朝指定方向噴出長 800、末端寬 300 的扇形火焰，對非魔免的敵方英雄與部隊造成 100/200/300/400 魔法傷害。被火靈詛咒詛咒的敵人另外灼燒 7 秒，立刻與之後每秒受到 50/60/70/80 魔法傷害，無法驅散。",
+            rendered = "朝指定方向噴出長 800、末端半寬 300 的扇形火焰，對非魔免的敵方英雄與部隊造成 100/200/300/400 魔法傷害。被火靈詛咒詛咒的敵人另外灼燒 7 秒，立刻與之後每秒受到 50/60/70/80 魔法傷害，無法驅散。",
           },
         },
         values = {
@@ -121365,7 +121368,7 @@ local data = {
       ability_type = "active",
       authored_package = "sengoku_hidehisa_old",
       cast_type = "instant",
-      description = "朝目標方向揮出三道劍氣（正前方與左右各偏 30 度），各飛行 800、寬 175，對碰到的每個非魔免敵方英雄與單位造成 140/180/220/260 魔法傷害；同時被多道劍氣碰到會受到多次傷害。",
+      description = "朝目標方向揮出三道劍氣（正前方與左右各偏 30 度），各飛行 800、半寬 175，對碰到的每個非魔免敵方英雄與單位造成 140/180/220/260 魔法傷害；同時被多道劍氣碰到會受到多次傷害。",
       display_name = "虎振",
       extras = {
         cast_point = { 0.35, 0.35, 0.35, 0.35 },
@@ -121420,20 +121423,20 @@ local data = {
             rendered = "Swings three blade waves in the target direction (one straight ahead and one 30 degrees to each side), each travelling 800 with a 175 radius and dealing 140/180/220/260 magic damage to every non-spell-immune enemy hero and unit it touches; units touched by several waves take damage several times.",
           },
           zh_TW = {
-            body = "朝目標方向揮出三道劍氣（正前方與左右各偏 {spread} 度），各飛行 {wave_distance}、寬 {wave_radius}，對碰到的每個非魔免敵方英雄與單位造成 {damage} 魔法傷害；同時被多道劍氣碰到會受到多次傷害。",
+            body = "朝目標方向揮出三道劍氣（正前方與左右各偏 {spread} 度），各飛行 {wave_distance}、半寬 {wave_radius}，對碰到的每個非魔免敵方英雄與單位造成 {damage} 魔法傷害；同時被多道劍氣碰到會受到多次傷害。",
             name = "虎振",
             pieces = {
               { text = "朝目標方向揮出三道劍氣（正前方與左右各偏 " },
               { value = "spread" },
               { text = " 度），各飛行 " },
               { value = "wave_distance" },
-              { text = "、寬 " },
+              { text = "、半寬 " },
               { value = "wave_radius" },
               { text = "，對碰到的每個非魔免敵方英雄與單位造成 " },
               { value = "damage" },
               { text = " 魔法傷害；同時被多道劍氣碰到會受到多次傷害。" },
             },
-            rendered = "朝目標方向揮出三道劍氣（正前方與左右各偏 30 度），各飛行 800、寬 175，對碰到的每個非魔免敵方英雄與單位造成 140/180/220/260 魔法傷害；同時被多道劍氣碰到會受到多次傷害。",
+            rendered = "朝目標方向揮出三道劍氣（正前方與左右各偏 30 度），各飛行 800、半寬 175，對碰到的每個非魔免敵方英雄與單位造成 140/180/220/260 魔法傷害；同時被多道劍氣碰到會受到多次傷害。",
           },
         },
         values = {

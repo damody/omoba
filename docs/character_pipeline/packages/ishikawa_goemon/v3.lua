@@ -157,9 +157,9 @@ return function(ctx)
         },
         text = {
           zh_TW = { name = "闊氣攻擊",
-            body = "被動：普攻命中非建築單位時，追加自身金錢乘以 {gold_ratio} 的純粹傷害（最多 {max_damage}）；分身這部分為零；身上有{@c06t_mark}時再加 {mark_bonus}。主動：獲得護盾 {shield_time} 秒，可吸收 {absorb_base} 加上自身金錢乘以 {gold_ratio} 的傷害（有{@c06t_mark}時另加 {mark_shield}），護盾量在施放當下決定。護盾實際上是受傷後把血補回，擋不住致命傷害。" },
+            body = "被動：普攻命中非建築單位時，追加自身金錢乘以 {gold_ratio} 的純粹傷害（最多 {max_damage}）；分身這部分為零；身上有{@c06t_mark}時再加 {mark_bonus}。主動：獲得護盾 {shield_time} 秒，可吸收 {absorb_base} 加上自身金錢乘以 {gold_ratio} 的傷害（有{@c06t_mark}時另加 {mark_shield}），護盾量在施放當下決定。" },
           en = { name = "Lavish Strike",
-            body = "Passive: attacks that land on non-building units deal bonus pure damage equal to {gold_ratio} of Goemon's gold (up to {max_damage}); illusions deal none of it; with {@c06t_mark} it deals {mark_bonus} more. Active: gains a shield for {shield_time} seconds that absorbs {absorb_base} plus {gold_ratio} of Goemon's gold ({mark_shield} more with {@c06t_mark}), fixed at cast time. The shield heals the damage back after it is taken, so it cannot stop a lethal hit." },
+            body = "Passive: attacks that land on non-building units deal bonus pure damage equal to {gold_ratio} of Goemon's gold (up to {max_damage}); illusions deal none of it; with {@c06t_mark} it deals {mark_bonus} more. Active: gains a shield for {shield_time} seconds that absorbs {absorb_base} plus {gold_ratio} of Goemon's gold ({mark_shield} more with {@c06t_mark}), fixed at cast time." },
         },
         target = { type = "none" },
         cast = { immediate = true, ignore_backswing = true },

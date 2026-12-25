@@ -112,9 +112,9 @@ return function(ctx)
         },
         text = {
           zh_TW = { name = "屠戮彈",
-            body = "生命高於 {hp_gate} 時，付出最大生命的 {hp_cost_pct}（{@a24_bloodbath}期間不扣血），並把付出量的 {shield_ratio} 倍加進{@a24_blood_shield}。朝指定方向射出血彈，以速度 {speed} 飛行 {distance}、寬 {width}，命中第一個敵人時爆炸：對周圍 {radius} 內的敵方非建築單位造成 {damage} 加目標最大生命 {max_hp_pct} 的魔法傷害，並緩速 {slow}，持續 {slow_time} 秒；魔免單位改受 {immune_pct} 的純粹傷害。" },
+            body = "生命高於 {hp_gate} 時，付出最大生命的 {hp_cost_pct}（{@a24_bloodbath}期間不扣血），並把付出量的 {shield_ratio} 倍加進{@a24_blood_shield}。朝指定方向射出血彈，以速度 {speed} 飛行 {distance}、半寬 {width}，命中第一個敵人時爆炸：對周圍 {radius} 內的敵方非建築單位造成 {damage} 加目標最大生命 {max_hp_pct} 的魔法傷害，並緩速 {slow}，持續 {slow_time} 秒；魔免單位改受 {immune_pct} 的純粹傷害。" },
           en = { name = "Slaughter Shot",
-            body = "If above {hp_gate} health, Morimasa pays {hp_cost_pct} of his maximum health (none during {@a24_bloodbath}) and adds {shield_ratio} times that amount to {@a24_blood_shield}. Fires a blood shot in the target direction that travels {distance} at speed {speed} with a width of {width} and bursts on the first enemy hit, dealing {damage} plus {max_hp_pct} of each target's maximum health as magic damage to enemy non-building units within {radius} and slowing them by {slow} for {slow_time} seconds; spell-immune units take {immune_pct} of it as pure damage instead." },
+            body = "If above {hp_gate} health, Morimasa pays {hp_cost_pct} of his maximum health (none during {@a24_bloodbath}) and adds {shield_ratio} times that amount to {@a24_blood_shield}. Fires a blood shot in the target direction that travels {distance} at speed {speed} with a half-width of {width} and bursts on the first enemy hit, dealing {damage} plus {max_hp_pct} of each target's maximum health as magic damage to enemy non-building units within {radius} and slowing them by {slow} for {slow_time} seconds; spell-immune units take {immune_pct} of it as pure damage instead." },
         },
         target = { type = "direction", vector_length = "$distance" },
         cast = { cast_point = "$cast_point" },

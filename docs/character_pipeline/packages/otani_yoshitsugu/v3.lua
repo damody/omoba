@@ -297,9 +297,9 @@ return function(ctx)
         },
         text = {
           zh_TW = { name = "玄滅箭",
-            body = "只能在{@a12_mystic_possession}期間使用。朝目標方向射出貫穿的箭，飛行 {distance}、速度 {speed}、寬 {width}，對路徑上的敵人造成 {damage} 魔法傷害，並使其魔抗降低 {shred:abs}，持續 {shred_duration} 秒（不受狀態抗性縮短）。冷卻時間等於目前的攻擊間隔。若被{@a12_scheme}強化，傷害改為物理。" },
+            body = "只能在{@a12_mystic_possession}期間使用。朝目標方向射出貫穿的箭，飛行 {distance}、速度 {speed}、半寬 {width}，對路徑上的敵人造成 {damage} 魔法傷害，並使其魔抗降低 {shred:abs}，持續 {shred_duration} 秒（不受狀態抗性縮短）。冷卻時間等於目前的攻擊間隔。若被{@a12_scheme}強化，傷害改為物理。" },
           en = { name = "Mystic Arrow",
-            body = "Usable only during {@a12_mystic_possession}. Fires a piercing arrow toward the target direction, traveling {distance} at {speed} with width {width}, dealing {damage} magic damage to enemies in its path and reducing their magic resistance by {shred:abs} for {shred_duration} seconds (not shortened by status resistance). Its cooldown equals his current attack interval. When empowered by {@a12_scheme}, the damage becomes physical." },
+            body = "Usable only during {@a12_mystic_possession}. Fires a piercing arrow toward the target direction, traveling {distance} at {speed} with a half-width of {width}, dealing {damage} magic damage to enemies in its path and reducing their magic resistance by {shred:abs} for {shred_duration} seconds (not shortened by status resistance). Its cooldown equals his current attack interval. When empowered by {@a12_scheme}, the damage becomes physical." },
         },
         target = { type = "point" },
         cast = { cast_point = "0" },

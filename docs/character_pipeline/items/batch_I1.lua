@@ -369,9 +369,9 @@ return function(ctx)
         },
         text = {
           zh_TW = { name = "巨龍",
-            body = "被動：主屬性 +{stats}（多件不疊加）。主動：朝面向噴出寬 {width}、長 {distance} 的龍息，對沿途敵人（含魔免）造成 {damage} 魔法傷害並摧毀前方的樹木。以友方單位為目標時，自己先向前衝 {move_distance}，龍息與你同時前進、射程縮短半個寬度。" },
+            body = "被動：主屬性 +{stats}（多件不疊加）。主動：朝面向噴出半寬 {width}、長 {distance} 的龍息，對沿途敵人（含魔免）造成 {damage} 魔法傷害並摧毀前方的樹木。以友方單位為目標時，自己先向前衝 {move_distance}，龍息與你同時前進、射程縮短半寬的一半。" },
           en = { name = "Great Dragon",
-            body = "Passive: +{stats} to your primary attribute (does not stack). Active: breathes a {width}-wide, {distance}-long dragon breath in the facing direction, dealing {damage} magic damage to enemies along it (including spell-immune ones) and destroying trees ahead. When cast on an ally, you first dash forward {move_distance} as the breath travels with you, and its range is shortened by half its width." },
+            body = "Passive: +{stats} to your primary attribute (does not stack). Active: breathes a {distance}-long dragon breath with a half-width of {width} in the facing direction, dealing {damage} magic damage to enemies along it (including spell-immune ones) and destroying trees ahead. When cast on an ally, you first dash forward {move_distance} as the breath travels with you, and its range is shortened by half of that half-width." },
         },
         shop = { cost = "$cost", recipe = { components = { "item_the_club_of_nebula", "item_spirit_ingot", "item_health_ingot" }, recipe_cost = "$recipe_cost" } },
         passive = {

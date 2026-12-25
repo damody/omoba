@@ -88,9 +88,9 @@ return function(ctx)
         },
         text = {
           zh_TW = { name = "火龍吐息術",
-            body = "朝指定方向噴出長 {distance}、末端寬 {end_radius} 的扇形火焰，對非魔免的敵方英雄與部隊造成 {damage} 魔法傷害。被{@c14_old_fire_curse}詛咒的敵人另外灼燒 {burn_duration} 秒，立刻與之後每秒受到 {burn_damage} 魔法傷害，無法驅散。" },
+            body = "朝指定方向噴出長 {distance}、末端半寬 {end_radius} 的扇形火焰，對非魔免的敵方英雄與部隊造成 {damage} 魔法傷害。被{@c14_old_fire_curse}詛咒的敵人另外灼燒 {burn_duration} 秒，立刻與之後每秒受到 {burn_damage} 魔法傷害，無法驅散。" },
           en = { name = "Fire Dragon Breath",
-            body = "Breathes a cone of fire {distance} long and {end_radius} wide at the end in the target direction, dealing {damage} magic damage to non-spell-immune enemy heroes and units. Enemies cursed by {@c14_old_fire_curse} also burn for {burn_duration} seconds, taking {burn_damage} magic damage immediately and every second; the burn cannot be dispelled." },
+            body = "Breathes a cone of fire {distance} long with a half-width of {end_radius} at the end in the target direction, dealing {damage} magic damage to non-spell-immune enemy heroes and units. Enemies cursed by {@c14_old_fire_curse} also burn for {burn_duration} seconds, taking {burn_damage} magic damage immediately and every second; the burn cannot be dispelled." },
         },
         target = { type = "point", range = "$cast_range" },
         cast = { cast_point = "$cast_point" },

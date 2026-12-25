@@ -310,9 +310,9 @@ return function(ctx)
         },
         text = {
           zh_TW = { name = "魂饗",
-            body = "引導：伊勢姬與所有{@b23d_ghost}獲得魔法免疫 {immune_duration} 秒；引導期間每 {tick} 秒為 {radius} 範圍內的友方英雄與單位（含自己與亡魂）恢復 {heal} 生命。引導結束時亡魂失去魔法免疫，伊勢姬自己的魔法免疫持續到時間結束。" },
+            body = "引導：伊勢姬與所有{@b23d_ghost}獲得魔法免疫 {immune_duration} 秒；引導期間每 {tick} 秒為 {radius} 範圍內的友方英雄與單位（含自己與亡魂）恢復 {heal} 生命。引導一結束，伊勢姬與亡魂的魔法免疫就立刻消失。" },
           en = { name = "Soul Feast",
-            body = "Channel: Ise-hime and every {@b23d_ghost} become spell immune for {immune_duration} seconds; every {tick} seconds while channeling, allied heroes and units within {radius} (including herself and her ghosts) are healed for {heal}. When the channel ends the ghosts lose spell immunity, while Ise-hime keeps hers until it expires." },
+            body = "Channel: Ise-hime and every {@b23d_ghost} become spell immune for {immune_duration} seconds; every {tick} seconds while channeling, allied heroes and units within {radius} (including herself and her ghosts) are healed for {heal}. As soon as the channel ends, Ise-hime and her ghosts all lose their spell immunity." },
         },
         target = { type = "none", aoe_radius = "$radius" },
         cast = { channel_time = "$channel_time", interruptible = true },

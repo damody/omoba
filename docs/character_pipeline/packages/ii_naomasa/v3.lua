@@ -208,9 +208,9 @@ return function(ctx)
         },
         text = {
           zh_TW = { name = "釋放怒焰",
-            body = "朝指定方向噴出扇狀火焰，飛行 {distance} 距離、寬度由 {start_radius} 擴大到 {end_radius}，對路徑上非魔免的敵方英雄與部隊造成 {damage} 魔法傷害。只能由{@a06_red_flame_flow}的層數啟用，每次施放消耗 {a06_red_flame_flow.charge_cost} 層。" },
+            body = "朝指定方向噴出扇狀火焰，飛行 {distance} 距離、半寬由 {start_radius} 擴大到 {end_radius}，對路徑上非魔免的敵方英雄與部隊造成 {damage} 魔法傷害。只能由{@a06_red_flame_flow}的層數啟用，每次施放消耗 {a06_red_flame_flow.charge_cost} 層。" },
           en = { name = "Flame of Anger",
-            body = "Breathes a cone of fire in the target direction, traveling {distance} and widening from {start_radius} to {end_radius}, dealing {damage} magic damage to non-spell-immune enemy heroes and units in its path. Enabled only by {@a06_red_flame_flow} charges; each cast consumes {a06_red_flame_flow.charge_cost} charges." },
+            body = "Breathes a cone of fire in the target direction, traveling {distance} with a half-width growing from {start_radius} to {end_radius}, dealing {damage} magic damage to non-spell-immune enemy heroes and units in its path. Enabled only by {@a06_red_flame_flow} charges; each cast consumes {a06_red_flame_flow.charge_cost} charges." },
         },
         target = { type = "unit_or_point", range = "$cast_range", team = "enemy", types = { "hero", "creep", "neutral", "summon" } },
         cast = { cast_point = "$cast_point" },

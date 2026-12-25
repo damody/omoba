@@ -77,9 +77,9 @@ return function(ctx)
         },
         text = {
           zh_TW = { name = "除魔經",
-            body = "持續施法，朝指定方向誦出經文：每 {spawn_interval} 秒從顯如身後、與施法方向垂直的一條線上（左右各 {spread}）隨機一處射出一道經文，以 {speed} 的速度飛行 {distance}，寬 {collision_radius}。經文碰到第一個敵方英雄或部隊（包含魔免）就消失，對它周圍 {splash_radius} 內的敵人造成 {damage} 純粹傷害，魔免單位只受一半。" },
+            body = "持續施法，朝指定方向誦出經文：每 {spawn_interval} 秒從顯如身後、與施法方向垂直的一條線上（左右各 {spread}）隨機一處射出一道經文，以 {speed} 的速度飛行 {distance}，半徑 {collision_radius}。經文碰到第一個敵方英雄或部隊（包含魔免）就消失，對它周圍 {splash_radius} 內的敵人造成 {damage} 純粹傷害，魔免單位只受一半。" },
           en = { name = "Exorcism Sutra",
-            body = "Channels, chanting sutras toward the target direction: every {spawn_interval} seconds a sutra is fired from a random spot on a line behind Kennyo, perpendicular to the cast direction ({spread} to each side), travelling {distance} at speed {speed} with width {collision_radius}. A sutra vanishes on the first enemy hero or unit it touches (spell-immune ones included), dealing {damage} pure damage to enemies within {splash_radius} of it; spell-immune units take half." },
+            body = "Channels, chanting sutras toward the target direction: every {spawn_interval} seconds a sutra is fired from a random spot on a line behind Kennyo, perpendicular to the cast direction ({spread} to each side), travelling {distance} at speed {speed} with a radius of {collision_radius}. A sutra vanishes on the first enemy hero or unit it touches (spell-immune ones included), dealing {damage} pure damage to enemies within {splash_radius} of it; spell-immune units take half." },
         },
         target = { type = "point", range = "$cast_range" },
         cast = { channel_time = "$channel_time" },

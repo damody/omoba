@@ -30,7 +30,7 @@ return function(ctx)
         },
         text = {
           zh_TW = { name = "突擊",
-            body = "朝指定方向衝刺 {distance} 距離（速度 {speed}），同時放出一道同速前進、寬 {radius} 的劍氣，穿透路徑上的敵方英雄與一般單位，各造成 {damage} 魔法傷害一次。被動：普攻命中時，這招剩餘的冷卻時間減少 {cooldown_refund} 秒。" },
+            body = "朝指定方向衝刺 {distance} 距離（速度 {speed}），同時放出一道同速前進、半寬 {radius} 的劍氣，穿透路徑上的敵方英雄與一般單位，各造成 {damage} 魔法傷害一次。被動：普攻命中時，這招剩餘的冷卻時間減少 {cooldown_refund} 秒。" },
           en = { name = "Charge",
             body = "Dashes {distance} in the target direction (speed {speed}) while releasing a blade wave of radius {radius} travelling alongside him, which pierces enemy heroes and basic units and deals {damage} magic damage to each once. Passive: each landed attack reduces this ability's remaining cooldown by {cooldown_refund} seconds." },
         },

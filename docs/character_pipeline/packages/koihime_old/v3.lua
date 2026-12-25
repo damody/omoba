@@ -82,9 +82,9 @@ return function(ctx)
         },
         text = {
           zh_TW = { name = "大地之刺",
-            body = "朝指定方向打出沿直線推進 {length} 的地之牙，路徑寬 {hit_radius}，每名敵方英雄與部隊只受一次：造成 {damage} 魔法傷害並昏迷 {stun} 秒。" },
+            body = "朝指定方向打出沿直線推進 {length} 的地之牙，路徑半寬 {hit_radius}，每名敵方英雄與部隊只受一次：造成 {damage} 魔法傷害並昏迷 {stun} 秒。" },
           en = { name = "Earth Spike",
-            body = "Sends an earth fang along a line for {length} in the target direction, {hit_radius} wide; each enemy hero or unit is hit once, taking {damage} magic damage and being stunned for {stun} seconds." },
+            body = "Sends an earth fang along a line for {length} in the target direction, with a half-width of {hit_radius}; each enemy hero or unit is hit once, taking {damage} magic damage and being stunned for {stun} seconds." },
         },
         target = { type = "point", range = "$cast_range" },
         cast = { cast_point = "$cast_point" },

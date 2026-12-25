@@ -165,9 +165,9 @@ return function(ctx)
         },
         text = {
           zh_TW = { name = "荒殺陣",
-            body = "從自己後方一條寬 {width} 的線上，朝目標方向連續射出劍氣：{waves} 秒內每秒 {per_sec} 道，每道以 {speed} 的速度飛行 {distance}、半徑 {collision_radius}，碰到第一個敵人就爆開，對該處 {splash_radius} 內的非建築敵人造成 {damage} 乘以（一減被碰到者的基礎魔抗）的純粹傷害。被動：施放{@a10_phase_shift}、{@a10_swap}、{@a10_shockwave}、{@a10_blink_return}時，也從該招的目標處射出同樣數量的劍氣（半徑 {echo_radius}，傷害 {echo_pct}）；{@a10_phase_shift}固定朝東北方，其他三招朝自己的方向。" },
+            body = "從自己後方左右各 {width} 的線上，朝目標方向連續射出劍氣：{waves} 秒內每秒 {per_sec} 道，每道以 {speed} 的速度飛行 {distance}、半徑 {collision_radius}，碰到第一個敵人就爆開，對該處 {splash_radius} 內的非建築敵人造成 {damage} 乘以（一減被碰到者的基礎魔抗）的純粹傷害。被動：施放{@a10_phase_shift}、{@a10_swap}、{@a10_shockwave}、{@a10_blink_return}時，也從該招的目標處射出同樣數量的劍氣（半徑 {echo_radius}，傷害 {echo_pct}）；{@a10_phase_shift}固定朝東北方，其他三招朝自己的方向。" },
           en = { name = "Slaughter Array",
-            body = "Fires sword waves toward the target direction from a line {width} wide behind him: {per_sec} per second for {waves} seconds, each traveling {distance} at {speed} with radius {collision_radius} and bursting on the first enemy it touches, dealing {damage} × (one minus the touched unit's base magic resistance) pure damage to non-building enemies within {splash_radius}. Passive: casting {@a10_phase_shift}, {@a10_swap}, {@a10_shockwave} or {@a10_blink_return} also fires the same volley from that spell's target (radius {echo_radius}, {echo_pct} damage); {@a10_phase_shift} always fires toward the northeast, the other three toward Masahide." },
+            body = "Fires sword waves toward the target direction from a line behind him reaching {width} to each side: {per_sec} per second for {waves} seconds, each traveling {distance} at {speed} with radius {collision_radius} and bursting on the first enemy it touches, dealing {damage} × (one minus the touched unit's base magic resistance) pure damage to non-building enemies within {splash_radius}. Passive: casting {@a10_phase_shift}, {@a10_swap}, {@a10_shockwave} or {@a10_blink_return} also fires the same volley from that spell's target (radius {echo_radius}, {echo_pct} damage); {@a10_phase_shift} always fires toward the northeast, the other three toward Masahide." },
         },
         target = { type = "point", range = "$cast_range" },
         cast = { cast_point = "$cast_point" },
