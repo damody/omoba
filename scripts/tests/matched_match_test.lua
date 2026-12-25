@@ -61,7 +61,9 @@ local function play(behave,setup)
   local function swap(module,name,value) saved[#saved+1]={module,name,module[name]};module[name]=value end
   local config=require('moba_config_command')
   swap(config,'resolve',function() return 'moba-config.exe' end)
-  swap(config,'run',function() return {stdout=json.encode{scope='host-prepared-selection',plan=mm.seat(recipe,match(1,1))}} end)
+  swap(config,'run',function(_,args)
+    if args[1]=='--game-version' then return {stdout='9:0123456789abcdef\n'} end
+    return {stdout=json.encode{scope='host-prepared-selection',plan=mm.seat(recipe,match(1,1))}} end)
   swap(launch,'load_recipe',function() return recipe end)
   swap(launch,'prepare',function(options)
     assert(options.server_only and options.port==42000)
@@ -108,7 +110,7 @@ events=play{host=open,tick=finalize,standby=function(request)
   waited=waited+1
   if waited==3 then path.write(request,json.encode(match(1,1))) end
   return waited==3 end,
-  server=function(c,clock) assert(path.read(c.dir..'.free')=='3\n');serve(c,clock);path.write(path.join(c.match,'result.json'),json.encode(result{outcome='draw'})) end}
+  server=function(c,clock) assert(path.read(c.dir..'.free')=='3 9:0123456789abcdef\n');serve(c,clock);path.write(path.join(c.match,'result.json'),json.encode(result{outcome='draw'})) end}
 assert(waited==3 and #events==3 and events[3].outcome=='draw')
 -- 沒有結果：作廢，不怪任何人。
 events=play{host=open,tick=finalize,server=function(c,clock) serve(c,clock) end}

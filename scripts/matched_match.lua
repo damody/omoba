@@ -13,7 +13,7 @@
 --   {"event":"rejected","reason":"…"}     選角房間還沒開成就失敗，可以換一台主機
 -- 最後一則一定是 finished 或 rejected；行程結束卻沒有這兩則，就是這支腳本自己壞了。finished 在結果一出來就寫，後端再過幾秒才關。
 -- 建立 OUTPUT/cancel 就停掉這一場。每一步花多久印在標準輸出。
--- --standby 給檔名時先待命：把每場都一樣的準備做完，等 --match 的檔案出現才開始，期間把目前的空位數寫進那個檔。
+-- --standby 給檔名時先待命：把每場都一樣的準備做完，等 --match 的檔案出現才開始，期間把「目前的空位數 遊戲版本」寫進那個檔。
 -- --parent 給代理的行程編號，它不在了也會停。
 local source=debug.getinfo(1,'S').source:sub(2)
 package.path=assert(source:match('^(.*)[/\\]'))..'/?.lua;'..package.path
@@ -123,11 +123,13 @@ function M.run(options,deps)
     if options.standby then
       -- 這裡做過的檢查與複製，開場時只要確認沒有變。
       artifacts.stage_binaries(b.root,{{name='moba-config.exe',source=config.resolve(settings)}})
+      local version=config.run(settings,{'--game-version'},process).stdout:match('^%s*(%d+:%x+)%s*$')
+      assert(version,'moba-config 沒有說明遊戲版本')
       step('待命')
       local file=path.absolute(options.standby,b.root)
       repeat
         check()
-        path.write(file,slots.free(b.root)..'\n',true)
+        path.write(file,('%d %s\n'):format(slots.free(b.root),version),true)
       until time.wait_file(request,M.FREE_MS)
       before=time.monotonic_ms()
     end

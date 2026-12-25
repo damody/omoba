@@ -92,19 +92,53 @@ async fn main() -> Result<()> {
         Some(rest) => ConnectOptions::tls(&options.erps, secret, rest.split([':', '/']).next().unwrap_or_default()),
         None => ConnectOptions::plaintext_loopback(&options.erps, secret),
     };
-    let mut host = HostOptions::five_v_five(connection, server_id(&options.settings.runs)?, &options.region, format!("{}:0", options.settings.bind), options.matches);
+    // 玩家只會配到同一版的主機，所以登記時就要說清楚。
+    let mut flow = Flow::standby(&options.settings)?;
+    let waiting = Instant::now();
+    let version = loop {
+        if let Some((_, version)) = flow.seen() {
+            break version;
+        }
+        if flow.ended() || waiting.elapsed() > Duration::from_secs(60) {
+            flow.stop().await;
+            return Err(format!("準備對局的流程開不起來；見 {}", flow.folder().display()).into());
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    };
+    let mut host = HostOptions::five_v_five(connection.with_game_version(&version), server_id(&options.settings.runs)?, &options.region, format!("{}:0", options.settings.bind), options.matches);
     host.server_class = options.class;
-    let (host, mut events) = Host::connect(host).await?;
-    say(format_args!("已連上 {}，同時最多 {} 場，等配對", options.erps, options.matches));
+    let (host, mut events) = match Host::connect(host).await {
+        Ok(connected) => connected,
+        Err(error) => {
+            flow.stop().await;
+            return Err(error.into());
+        }
+    };
+    say(format_args!("已連上 {}，遊戲版本 {version}，同時最多 {} 場，等配對", options.erps, options.matches));
 
-    let standby = Arc::new(Mutex::new(Standby::default()));
-    tokio::spawn(keep_ready(host.clone(), options.settings.clone(), standby.clone()));
+    let standby = Arc::new(Mutex::new(Standby { flow: Some(flow), ..Default::default() }));
+    let (outdated, mut changed) = oneshot::channel();
+    tokio::spawn(keep_ready(host.clone(), options.settings.clone(), standby.clone(), version, outdated));
 
     // 丟掉 sender 就是要那一場停下來。
     let mut running: HashMap<String, (oneshot::Sender<()>, tokio::task::JoinHandle<()>)> = HashMap::new();
+    // 這台換上的另一個遊戲版本。登記的是舊的，所以手上的打完就結束。
+    let mut newer = None;
     loop {
         let event = tokio::select! {
             event = events.recv() => event,
+            Ok(version) = &mut changed, if newer.is_none() => {
+                say(format_args!("這台的遊戲換成 {version} 了，不再接新的對局"));
+                newer = Some(version);
+                continue;
+            }
+            () = tokio::time::sleep(Duration::from_secs(1)), if newer.is_some() => {
+                running.retain(|_, (_, task)| !task.is_finished());
+                if running.is_empty() {
+                    return Err("遊戲版本換了，手上的對局也都結束了；請重新啟動對局代理".into());
+                }
+                continue;
+            }
             _ = tokio::signal::ctrl_c() => {
                 say("收工：停掉進行中的對局並回報作廢");
                 for (stop, task) in std::mem::take(&mut running).into_values() {
@@ -124,6 +158,11 @@ async fn main() -> Result<()> {
             Some(HostEvent::Cancel { match_id }) => {
                 say(format_args!("{match_id}：配對系統取消"));
                 running.remove(&match_id);
+            }
+            Some(HostEvent::Launch(launch)) if newer.is_some() => {
+                // 還沒聽到「沒有空位」之前派來的。
+                let host = host.clone();
+                tokio::spawn(async move { host.reject(&launch.match_id, "game version changed").await });
             }
             Some(HostEvent::Launch(launch)) => {
                 running.retain(|_, (_, task)| !task.is_finished());
@@ -145,7 +184,7 @@ struct Standby {
 }
 
 /// 隨時備好一支流程，並讓 erps 知道這台現在還能再開幾場：沒有空位時玩家只會繼續排隊，不會白按同意。
-async fn keep_ready(host: Host, settings: Settings, standby: Arc<Mutex<Standby>>) {
+async fn keep_ready(host: Host, settings: Settings, standby: Arc<Mutex<Standby>>, version: String, outdated: oneshot::Sender<String>) {
     // 剛開始的一場正需要處理器，晚一點再備下一支。
     const AFTER_LAUNCH: Duration = Duration::from_secs(10);
     let mut retry = Instant::now();
@@ -168,7 +207,15 @@ async fn keep_ready(host: Host, settings: Settings, standby: Arc<Mutex<Standby>>
                     }
                 }
             }
-            if let Some(free) = standby.flow.as_ref().and_then(Flow::free) {
+            if let Some((free, now)) = standby.flow.as_ref().and_then(Flow::seen) {
+                if now != version {
+                    host.set_free(0);
+                    if let Some(mut flow) = standby.flow.take() {
+                        flow.stop().await;
+                    }
+                    let _ = outdated.send(now);
+                    return;
+                }
                 if (free == 0) != (standby.free == 0) {
                     say(if free == 0 { "這台的場次滿了，先不接新的對局" } else { "有空位，可以接對局" });
                 }

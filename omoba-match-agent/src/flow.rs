@@ -147,9 +147,11 @@ impl Flow {
         Ok(())
     }
 
-    /// 待命中看到的空位數；還沒看過、或正在寫，就是 None。
-    pub fn free(&self) -> Option<u32> {
-        std::fs::read_to_string(self.folder.join("free.txt")).ok()?.strip_suffix('\n')?.trim().parse().ok()
+    /// 待命中看到的空位數，和這台會開的遊戲版本；還沒看過、或正在寫，就是 None。
+    pub fn seen(&self) -> Option<(u32, String)> {
+        let text = std::fs::read_to_string(self.folder.join("free.txt")).ok()?;
+        let (free, version) = text.strip_suffix('\n')?.split_once(' ')?;
+        Some((free.parse().ok()?, version.trim().to_owned()))
     }
 
     pub fn ended(&mut self) -> bool {
