@@ -279,12 +279,18 @@ function M.jobs(options,state)
       return function() local finished,code=poll();if not finished then return false end return true,code==0,code~=0 and '看 logs/independence.log' or nil end
     end},
     {name='mobile-check',start=function()
-      require('omfre_run_client').mirror_source(ROOT..'/target/w5/tree',process)
+      -- 也用凍結的那個提交，不用當下的 HEAD。
+      local getenv=os.getenv
+      os.getenv=function(name) return name=='OMFRE_COMMIT' and state.frozen.omfre or getenv(name) end
+      local ok,why=pcall(require('omfre_run_client').mirror_source,ROOT..'/target/w5/tree',process)
+      os.getenv=getenv;assert(ok,why)
       return lua(state,'mobile-check','omfre_apk.lua',{'game','--check-code','--source',ROOT..'/target/w5/tree'},{CARGO_TARGET_DIR=W5,CARGO_INCREMENTAL='0',CARGO_PROFILE_DEV_DEBUG='0'})
     end},
     {name='desktop',start=function()
+      local with_commit={OMFRE_COMMIT=state.frozen.omfre}
+      for key,value in pairs(env) do with_commit[key]=value end
       assert(not path.exists(folder..'/package'),'候選包已經存在，先改名：'..folder..'/package')
-      return lua(state,'desktop','omfre_release.lua',with('--package',packages..'/omfre-windows.omp','--output',folder..'/package'),env,function(code)
+      return lua(state,'desktop','omfre_release.lua',with('--package',packages..'/omfre-windows.omp','--output',folder..'/package'),with_commit,function(code)
         if code~=0 then return false,'exit '..code..'，看 logs/desktop.log' end
         local report=json.read(folder..'/package/package-report.json')
         state.package,state.game_version,state.omfre=folder..'/package',report.game_version,report.omfre_head
