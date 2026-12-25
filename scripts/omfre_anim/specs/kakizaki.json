@@ -28,6 +28,8 @@
     "--first",
     "75",
     "--loop",
+    "--loop-min",
+    "110",
     "--root-motion",
     "inplace"
    ],

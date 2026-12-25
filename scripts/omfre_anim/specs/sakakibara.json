@@ -25,6 +25,8 @@
    "kind": "idle",
    "bake": [
     "--loop",
+    "--loop-min",
+    "110",
     "--root-motion",
     "inplace"
    ],

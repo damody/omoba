@@ -25,8 +25,10 @@
    "kind": "idle",
    "bake": [
     "--first",
-    "75",
+    "82", "--last", "213",
     "--loop",
+    "--blend", "12", "--loop-min",
+    "128",
     "--root-motion",
     "inplace"
    ],
@@ -38,9 +40,9 @@
    "start": 1,
    "bake": [
     "--first",
-    "121",
+    "36",
     "--last",
-    "300",
+    "215",
     "--root-motion",
     "inplace",
     "--start-blend",

@@ -28,6 +28,8 @@
     "--first",
     "75",
     "--loop",
+    "--loop-min",
+    "110",
     "--root-motion",
     "inplace"
    ],
@@ -81,7 +83,10 @@
     "--smooth",
     "1.5"
    ],
-   "slot": "move"
+   "slot": "move",
+   "arms": {
+    "share": 0.9
+   }
   },
   "AtkA": {
    "from": "AtkAT1",
@@ -114,7 +119,10 @@
     76,
     92
    ],
-   "slot": "attack_3"
+   "slot": "attack_3",
+   "arms": {
+    "spacing": 1
+   }
   },
   "Crit1": {
    "from": "Crit1T1",
@@ -138,7 +146,10 @@
     112
    ],
    "slot": "critical_2",
-   "blend": 6
+   "blend": 6,
+   "arms": {
+    "spacing": 1
+   }
   },
   "Crit3": {
    "from": "Crit3T1",
@@ -165,7 +176,10 @@
     "--root-motion",
     "inplace"
    ],
-   "slot": "hit"
+   "slot": "hit",
+   "arms": {
+    "share": 0.5
+   }
   },
   "Death": {
    "from": "DeathT1",
@@ -205,7 +219,10 @@
     ]
    ],
    "hit": 78,
-   "slot": "cast"
+   "slot": "cast",
+   "arms": {
+    "share": 0.9
+   }
   },
   "PowerA": {
    "from": "PowerT1",
@@ -221,7 +238,10 @@
     ]
    ],
    "hit": 94,
-   "slot": "ability_a06_red_power"
+   "slot": "ability_a06_red_power",
+   "arms": {
+    "spacing": 1
+   }
   },
   "MeteorA": {
    "from": "MeteorT1",
@@ -245,7 +265,10 @@
     ]
    ],
    "hit": 88,
-   "slot": "ability_a06_flame_of_anger"
+   "slot": "ability_a06_flame_of_anger",
+   "arms": {
+    "share": 0.5
+   }
   },
   "FuryA": {
    "from": "FuryT1",

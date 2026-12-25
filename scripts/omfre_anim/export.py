@@ -51,7 +51,7 @@ def export(npz, hero, clip, folder):
     assert set(ids) == set(names), f'骨頭不同：{sorted(set(ids) ^ set(names))}'
     stack = s.stacks()[0][0]
     layer = next(c for c, _ in s.children[stack] if s.by_id[c].name == 'AnimationLayer')
-    done = set()
+    done, scale = set(), {}
     for cn, _ in s.children[layer]:
         for dst, tag in s.links.get(cn, ()):
             if dst not in s.models:
@@ -62,8 +62,12 @@ def export(npz, hero, clip, folder):
             elif tag == 'Lcl Rotation':
                 assert not s.info[dst]['pre'].any() and not s.info[dst]['post'].any() and s.info[dst]['order'] == 0
                 v = fbx_io.mat_euler(quat_mat(lq[:, i] * [-1, 1, -1, 1]))
-            else:
-                v = np.ones((frames + 1, 3))
+            else:  # 縮放照原本的動作：有些骨架的根骨帶 100 倍，寫成 1 整個人會縮成百分之一（W6 2026-12-25 抓到）
+                axes = {a[-1]: s.by_id[c].get('KeyValueFloat').props[0] for c, a in s.children[cn]}
+                one = np.array([axes[a][0] for a in 'XYZ'], float)
+                assert all(np.abs(axes[a] - axes[a][0]).max() < 1e-3 * abs(axes[a][0]) for a in 'XYZ'), f'{names[i]} 的縮放會動，這裡不支援'
+                scale[names[i]] = one
+                v = np.repeat(one[None], frames + 1, 0)
             done.add((dst, tag))
             for cv, axis in s.children[cn]:
                 c = s.by_id[cv]
@@ -87,6 +91,7 @@ def export(npz, hero, clip, folder):
     mid = frames // 2
     q = lq / np.linalg.norm(lq, axis=-1, keepdims=True)
     flags = {b['name']: b['translation'] for b in old['check_bones']}
+    old_scale = {b['name']: b['local'][7:] for b in old['check_bones']}
     curves = {}
     if 'grip' in d:
         for k, axis in enumerate('XYZW'):
@@ -97,10 +102,17 @@ def export(npz, hero, clip, folder):
                    'frames': frames, 'frame_rate': [int(fps), 1], 'rate_scale': 1, 'interpolation': 'linear', 'additive': False,
                    'root_motion': False, 'force_root_lock': False, 'curves': curves, 'notifies': [], 'check_seconds': mid / fps,
                    'check_bones': [{'name': n, 'parent': int(d['parent'][i]), 'translation': flags[n],
-                                    'local': [*map(float, lp[mid, i]), *map(float, q[mid, i]), 1, 1, 1]} for i, n in enumerate(names)]},
+                                    'local': [*map(float, lp[mid, i]), *map(float, q[mid, i]), *(old_scale[n])]} for i, n in enumerate(names)]},
                   f, ensure_ascii=False)
     bq, bp, _ = load_answer(out + '.fbx', out + '.json', names)
     err = float(angle(lq, bq).max()), float(np.abs(lp - bp).max())
+    back = fbx_io.Scene(out + '.fbx')
+    for i, what in back.info.items():
+        for cn, tag in ((c, t) for c in back.links for d_, t in back.links[c] if d_ == i):
+            if tag == 'Lcl Scaling':
+                got = [back.by_id[c].get('KeyValueFloat').props[0] for c, _ in back.children[cn]]
+                want = old_scale[what['name']]
+                assert all(np.abs(g - w).max() < 1e-3 * abs(w) for g, w in zip(got, want)), f'{clip} 的 {what["name"]} 縮放和原動作不同，擋下'
     assert err[0] < 1e-3 and err[1] < 5e-4, f'{clip} 讀回不符：{err[0]:.5f} 度、{err[1]:.6f} 公分'
     print(f'{hero}/{clip}：{frames + 1} 格，讀回差 {err[0]:.6f} 度、{err[1]:.6f} 公分')
 
