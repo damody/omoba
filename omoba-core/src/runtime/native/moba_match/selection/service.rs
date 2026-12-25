@@ -15,6 +15,10 @@ pub struct SelectionCommand {
     pub request_id: u64,
     pub expected_revision: u64,
     pub action: SelectionCommandAction,
+    /// The client kept the hero catalog of an earlier reply, which is nearly the whole reply.
+    /// Send it only to a host whose replies say `catalog_optional`; older ones refuse the field.
+    #[serde(default)]
+    pub omit_catalog: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -37,7 +41,10 @@ pub struct SelectionReply {
     pub selection: HeroSelectionSnapshot,
     pub error: Option<String>,
     pub plan: Option<RoleBotMatchPlan>,
-    pub hero_catalog: Vec<HeroSelectionOption>,
+    /// Left out when the command asked for that.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hero_catalog: Option<Vec<HeroSelectionOption>>,
+    pub catalog_optional: bool,
 }
 
 /// One host-owned selection authority, shared by all bound connections.
@@ -153,7 +160,8 @@ impl SelectionService {
             selection: session.snapshot(),
             error,
             plan: plan.or_else(|| session.finalized_plan_snapshot()),
-            hero_catalog: hero_selection_catalog(),
+            hero_catalog: Some(hero_selection_catalog()),
+            catalog_optional: true,
         }
     }
 
@@ -192,12 +200,15 @@ impl SelectionService {
             if let Ok(Some(plan)) = &result {
                 state.finalized_plan = Some(plan.clone());
             }
-            match result {
-                Ok(plan) => self.reply(&state.session, Some(command.request_id), None, plan),
-                Err(error) => {
-                    self.reply(&state.session, Some(command.request_id), Some(error), None)
-                }
+            let (error, plan) = match result {
+                Ok(plan) => (None, plan),
+                Err(error) => (Some(error), None),
+            };
+            let mut reply = self.reply(&state.session, Some(command.request_id), error, plan);
+            if command.omit_catalog {
+                reply.hero_catalog = None;
             }
+            reply
         })
     }
 
@@ -212,8 +223,10 @@ impl SelectionService {
     /// the remaining bytes as another command. An unterminated EOF is ignored.
     pub fn serve(&mut self, mut input: impl BufRead, mut output: impl Write) -> io::Result<()> {
         fn send(output: &mut impl Write, reply: &SelectionReply) -> io::Result<()> {
-            serde_json::to_writer(&mut *output, reply)?;
-            output.write_all(b"\n")?;
+            // One write: the output is an unbuffered socket, where every write is a packet.
+            let mut line = serde_json::to_vec(reply)?;
+            line.push(b'\n');
+            output.write_all(&line)?;
             output.flush()
         }
         send(&mut output, &self.transport_reply(None)?)?;
@@ -301,6 +314,36 @@ mod tests {
         assert_eq!(replies[4]["revision_token"], "3");
         assert_eq!(replies[4]["request_id_token"], "2");
         assert_eq!(replies[4]["selection"]["finalized"], true);
+    }
+    #[test]
+    fn hero_selection_service_writes_a_reply_at_once_and_the_catalog_only_when_wanted() {
+        struct Writes(Vec<Vec<u8>>);
+        impl Write for Writes {
+            fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+                self.0.push(bytes.to_vec());
+                Ok(bytes.len())
+            }
+            fn flush(&mut self) -> io::Result<()> {
+                Ok(())
+            }
+        }
+        let read = command(0, serde_json::json!({"kind":"read"}));
+        let short = read.replacen('{', r#"{"omit_catalog":true,"#, 1);
+        let mut output = Writes(Vec::new());
+        service()
+            .serve(io::Cursor::new(read + &short), &mut output)
+            .unwrap();
+        assert_eq!(output.0.len(), 3, "one write per reply");
+        let mut replies: Vec<serde_json::Value> = output
+            .0
+            .iter()
+            .map(|line| serde_json::from_slice(line).unwrap())
+            .collect();
+        assert!(replies.iter().all(|reply| reply["catalog_optional"] == true));
+        assert!(output.0[2].len() * 5 < output.0[1].len());
+        let catalog = replies[1].as_object_mut().unwrap().remove("hero_catalog");
+        assert!(catalog.is_some_and(|catalog| catalog == replies[0]["hero_catalog"]));
+        assert_eq!(replies[1], replies[2], "nothing else is left out");
     }
     #[test]
     fn hero_selection_service_errors_atomic_and_eof_does_not_finalize() {
