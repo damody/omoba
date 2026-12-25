@@ -53,7 +53,8 @@ function M.fits(package,version)
   return package.content==version:match(':(%x+)$')
 end
 
--- 最新而且同版本的發佈包；資料夾名稱以打包時間開頭。
+-- 最新而且同版本的發佈包。沒寫完整版本的（0.1.7 以前）只能用 --package 指定，自動挑可能挑到配不到的。
+-- 資料夾名稱以打包時間開頭。
 function M.newest(root,version)
   local names={}
   if path.is_directory(root) then
@@ -69,12 +70,12 @@ function M.newest(root,version)
     local package=M.package(path.join(root,name))
     if package then
       whole=whole+1
-      if M.fits(package,version) then return package end
+      if package.version==version then return package end
     end
   end
   if whole==0 then fail('找不到可以玩的發佈包：'..root,'先打一個：tools\\lua\\lua.exe scripts\\omfre_release.lua；放在別的地方就加 --package 資料夾。') end
-  fail(('有 %d 個發佈包，但都和這台的對局服務（%s）不同版本，進去也配不到。'):format(whole,version),
-    '重新打包：tools\\lua\\lua.exe scripts\\omfre_release.lua。')
+  fail(('有 %d 個發佈包，但沒有一個確定和這台的對局服務（%s）同版本，進去可能配不到。'):format(whole,version),
+    '等新的發佈包打好，或重新打包：tools\\lua\\lua.exe scripts\\omfre_release.lua。')
 end
 
 function M.free_port(used,first,count)
