@@ -291,7 +291,19 @@ async fn play(host: Host, launch: Launch, settings: Settings, standby: Arc<Mutex
     }
 }
 
+/// 收到配對到選角房間開好，平常 1～2 秒。超過這麼久就記一筆，配對伺服器預設等 45 秒就會取消。
+const SLOW_ROOM: Duration = Duration::from_secs(10);
+
+/// 房間開得慢時的警告；沒開成就說等了多久。
+fn slow_room(id: &str, took: Duration, opened: bool, folder: &Path) -> Option<String> {
+    (took >= SLOW_ROOM).then(|| {
+        let what = if opened { "才開好" } else { "還沒開好就被取消" };
+        format!("警告：{id} 的選角房間花了 {:.1} 秒{what}，這台主機可能太忙（平常 1～2 秒）；每一步的時間見 {}", took.as_secs_f64(), folder.join("stdout.log").display())
+    })
+}
+
 async fn run(host: &Host, launch: &Launch, settings: &Settings, standby: &Mutex<Standby>, mut stopped: oneshot::Receiver<()>) -> End {
+    let received = Instant::now();
     let ready = {
         let mut standby = standby.lock().await;
         standby.taken = Some(Instant::now());
@@ -311,6 +323,9 @@ async fn run(host: &Host, launch: &Launch, settings: &Settings, standby: &Mutex<
             event = flow.next() => event,
             // 取消，或代理要收工。
             _ = &mut stopped => {
+                if let Some(warning) = (!opened).then(|| slow_room(&launch.match_id, received.elapsed(), false, flow.folder())).flatten() {
+                    say(warning);
+                }
                 flow.stop().await;
                 return if opened { End::Report(Outcome::NoContest, vec![], "（中途取消）".into()) } else { End::Dropped("還沒開就取消了".into()) };
             }
@@ -318,6 +333,9 @@ async fn run(host: &Host, launch: &Launch, settings: &Settings, standby: &Mutex<
         match event {
             Some(Event::Selection { endpoint, players } | Event::Match { endpoint, players }) => {
                 say(format_args!("{}：{} {endpoint}", launch.match_id, if opened { "對局開好了" } else { "選角房間開好了" }));
+                if let Some(warning) = (!opened).then(|| slow_room(&launch.match_id, received.elapsed(), true, flow.folder())).flatten() {
+                    say(warning);
+                }
                 if let Err(error) = host.publish(&launch.match_id, &endpoint, players).await {
                     flow.stop().await;
                     return End::Dropped(format!("配對伺服器已經不要這一場：{error}"));
@@ -336,5 +354,19 @@ async fn run(host: &Host, launch: &Launch, settings: &Settings, standby: &Mutex<
             None if opened => return End::Report(Outcome::NoContest, vec![], format!("（流程中斷，見 {}）", flow.folder().display())),
             None => return End::Reject(format!("流程沒有開起來，見 {}", flow.folder().display())),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_slow_room_is_reported_with_its_seconds() {
+        let folder = Path::new("runs/match-1");
+        assert!(slow_room("m", Duration::from_secs(2), true, folder).is_none());
+        let late = slow_room("m", Duration::from_millis(44_500), true, folder).unwrap();
+        assert!(late.contains("44.5 秒才開好") && late.contains("match-1"), "{late}");
+        assert!(slow_room("m", Duration::from_secs(45), false, folder).unwrap().contains("45.0 秒還沒開好就被取消"));
     }
 }
