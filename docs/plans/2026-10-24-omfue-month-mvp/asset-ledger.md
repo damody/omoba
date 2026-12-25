@@ -372,3 +372,5 @@
 | general_sengoku（大將塔） | `ac70d1fb-6510-4282-9361-6807ce53c904` | 5,489 |
 | spring_sengoku（泉水） | `fd31781a-bdb2-46bc-91fe-8fadc758d77a` | 4,847 |
 | shop_sengoku（商店） | `f0a58361-7409-4cf4-b5f8-a13bf06a81a8` | 5,600 |
+
+英雄武器（2026-12-25，W1，使用者當天選定做法並指定用自己的 Chrome）：餘額 12,885 → 12,785，四件各 25 點（H3.0、2K、去光、三角面 10,000），沒有重生：weapon_kanabo `226e0970`、weapon_kiseru `104ec52a`、weapon_shakujo `8a60364b`、weapon_snake_staff `8ffcbe20`。參考圖用 Grok 6 張（錫杖、蛇頭木杖各重畫一次），不計點。weapon_naginata 用現有模型拼接，0 點。
