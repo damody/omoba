@@ -29,6 +29,8 @@ local function main(argv)
   local list=p.join(work,licenses.TEXT)
   -- 換行與空格會被 cargo 的設定吃掉，公鑰改用分號隔開。
   local trust=p.read(o.trust,true):gsub('%s*[\r\n]+%s*',';'):gsub(';+$','')
+  -- 只認一把的話，那把被偷或弄丟就只能請玩家重裝。
+  if not ((';'..trust):find(';%s*release%s') and (';'..trust):find(';%s*backup%s')) then print('注意：公鑰檔要有 release 與 backup 各一把；現在這樣只能拿來測試') end
   local target=os.getenv('CARGO_TARGET_DIR') or p.join(b.root,'omfre','target')
   local cargo=os.getenv('CARGO_HOME') or p.join(os.getenv('USERPROFILE'),'.cargo')
   local flags={'"-Ctarget-feature=+crt-static"'}
