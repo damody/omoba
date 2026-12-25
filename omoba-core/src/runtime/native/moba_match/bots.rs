@@ -638,7 +638,7 @@ fn stand_in_cast_input(casts:&[(usize,&super::ShowcaseCast)],hero:&Hero,elapsed:
             }
         };
         schedule.0.insert(*index,if cast.every_seconds==0 {Fixed64::from_raw(i64::MAX)} else {elapsed+Fixed64::from_i32(cast.every_seconds as i32)});
-        Some(PlayerInputEnum::CastAbility(crate::game_proto::CastAbility {ability_index,target_pos,target_entity}))
+        Some(PlayerInputEnum::CastAbility(crate::game_proto::CastAbility {ability_index,target_pos,target_entity, ..Default::default()}))
     })
 }
 

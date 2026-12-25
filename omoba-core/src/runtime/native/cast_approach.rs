@@ -196,6 +196,7 @@ pub(crate) fn advance(world: &mut World, incoming: &[PendingAbilityCast]) -> Vec
                 action: Some(Action::CastAbility(crate::game_proto::CastAbility {
                     ability_index: approach.request.ability_index, target_entity: None,
                     target_pos: target_pos.map(|p| crate::game_proto::Vec2I { x: p.x.raw() as i32, y: p.y.raw() as i32 }),
+                    ..Default::default()
                 })) }, 4, target_entity);
             cast_now.push(approach.request.clone());
             continue;

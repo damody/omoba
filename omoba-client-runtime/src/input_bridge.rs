@@ -317,6 +317,7 @@ impl InputBridge {
                     ability_index: intent.ability_index,
                     target_pos: fixed_vec(intent.x_raw, intent.y_raw),
                     target_entity,
+                    ..Default::default()
                 })
             }
             Some(renderer_input::Intent::ItemUse(intent)) => {

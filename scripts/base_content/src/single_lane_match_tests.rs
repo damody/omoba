@@ -145,7 +145,7 @@ fn npc_control_formal_60hz_authored_stun_root_slow_pause_expiry_and_replay() {
         }else{(&w.entities(),&w.read_storage::<Creep>(),&w.read_storage::<Faction>()).join().filter(|(_,creep,f)|f.team_id==2&&creep.path.starts_with("__moba_lane_")).min_by_key(|(e,_,_)|e.id()).map(|(e,_,_)|e).unwrap()};
         place_hero(&mut w,target,0,y);{let mut props=w.write_storage::<CProperty>();let p=props.get_mut(target).unwrap();p.hp=Fixed64::from_i32(5000);p.mhp=p.hp;} {let mut units=w.write_storage::<Unit>();let unit=units.get_mut(target).unwrap();unit.current_hp=5000;unit.max_hp=5000;}
         let publish=|w:&mut World|{let tick=w.read_resource::<Tick>().0;run_committed_visibility_wave_b(w,tick,0);};publish(&mut w);
-        let cast=|player,index|(player,PlayerInput{action:Some(PlayerInputEnum::CastAbility(CastAbility{ability_index:index,target_entity:Some(target.id()),target_pos:None}))});let mut trace=Vec::new();
+        let cast=|player,index|(player,PlayerInput{action:Some(PlayerInputEnum::CastAbility(CastAbility{ability_index:index,target_entity:Some(target.id()),target_pos:None, ..Default::default()}))});let mut trace=Vec::new();
         d.step(&mut w,[cast(1,0)]).unwrap();assert!(w.read_resource::<BuffStore>().is_stunned(target),"real authored stun camp={camp_target}");let origin=w.read_storage::<Pos>().get(target).unwrap().0;pause(&mut w,&mut d,target,"stun",&mut trace);
         for _ in 0..10{d.step(&mut w,[]).unwrap();assert_eq!(w.read_storage::<Pos>().get(target).unwrap().0,origin,"stun blocks NPC movement");trace.push(single_lane_replay_digest(&w));}
         for _ in 0..90 {if !w.read_resource::<BuffStore>().is_stunned(target){break;}d.step(&mut w,[]).unwrap();trace.push(single_lane_replay_digest(&w));}assert!(!w.read_resource::<BuffStore>().is_stunned(target));let before=w.read_storage::<Pos>().get(target).unwrap().0;d.step(&mut w,[]).unwrap();assert!(w.read_storage::<Pos>().get(target).unwrap().0.x>before.x,"stun expiry resumes chase");
@@ -179,7 +179,7 @@ fn slow_cleanse_formal_60hz_authored_shot_item_summoner_pause_reapplication_and_
             assert!(buffs.grant_item_timed_modifier(target,"probe",ItemTimedModifier::Sprint,Fixed64::from_i32(20),Fixed64::from_i32(10)));
             buffs.grant_damage_shield(target,Fixed64::from_i32(10000),Fixed64::from_i32(10));buffs.grant_healing_reduction(target,Fixed64::from_raw(512),Fixed64::from_i32(10));}
         let speed=|world:&World|UnitStats::from_refs(&world.read_resource::<BuffStore>(),false).final_move_speed(Fixed64::from_i32(300),target);
-        let baseline=speed(&w);let shot=||(1,PlayerInput{action:Some(PlayerInputEnum::CastAbility(CastAbility{ability_index:0,target_entity:Some(target.id()),target_pos:None}))});
+        let baseline=speed(&w);let shot=||(1,PlayerInput{action:Some(PlayerInputEnum::CastAbility(CastAbility{ability_index:0,target_entity:Some(target.id()),target_pos:None, ..Default::default()}))});
         let cleanse=||{if item {let mut value=item_use(0,None,None,None);value.0=2;value}else{(2,PlayerInput{action:Some(PlayerInputEnum::SummonerCast(omoba_core::game_proto::SummonerCast{slot:0,x_raw:None,y_raw:None}))})}};
         driver.step(&mut w,[shot()]).unwrap();assert!(w.read_resource::<BuffStore>().has(target,&slow)&&w.read_resource::<BuffStore>().has(target,&dot));assert!(speed(&w)<baseline);
         let public=omoba_core::runtime::buff_visual_state::BuffVisualState::from_store(&w.read_resource::<BuffStore>(),target);assert!(public.render_buffs().iter().any(|b|b.buff_id=="slow"));
@@ -205,7 +205,7 @@ fn mana_drain_formal_60hz_rank_cost_shield_pause_cooldown_and_replay() {
         for e in [hero,enemy]{set_hold(&mut w,e);disarm_attack(&mut w,e);}
         let ability=omoba_template_ids::active_ability_const(omoba_template_ids::ability_by_name("lumen_bolt").unwrap()).unwrap();let cost=ability.levels[usize::from(rank-1)].mana_cost;
         {let mut heroes=w.write_storage::<Hero>();let own=heroes.get_mut(hero).unwrap();own.level=16;own.ability_levels.insert("lumen_bolt".into(),i32::from(rank));own.mana_pool=Some(ability_runtime::ManaPool::new(cost-Fixed64::ONE,own.moba_mana_capacity().unwrap()).unwrap());}
-        let input=||(1,PlayerInput{action:Some(PlayerInputEnum::CastAbility(CastAbility{ability_index:0,target_entity:Some(enemy.id()),target_pos:None}))});
+        let input=||(1,PlayerInput{action:Some(PlayerInputEnum::CastAbility(CastAbility{ability_index:0,target_entity:Some(enemy.id()),target_pos:None, ..Default::default()}))});
         d.step(&mut w,[input()]).unwrap();assert!(!w.read_storage::<Hero>().get(hero).unwrap().is_on_cooldown("lumen_bolt"));
         {let mut heroes=w.write_storage::<Hero>();for (e,value) in [(hero,200),(enemy,balance)]{let h=heroes.get_mut(e).unwrap();h.mana_pool=Some(ability_runtime::ManaPool::new(Fixed64::from_i32(value),h.moba_mana_capacity().unwrap()).unwrap());}}
         {let mut props=w.write_storage::<CProperty>();let p=props.get_mut(enemy).unwrap();p.hp=Fixed64::from_i32(1000);p.mhp=p.hp;}
@@ -234,7 +234,7 @@ fn ally_shield_formal_60hz_rank_cost_absorption_expiry_public_pause_and_replay()
             {let mut heroes=w.write_storage::<Hero>();let own=heroes.get_mut(hero).unwrap();own.level=16;own.ability_levels.insert("lumen_aid".into(),i32::from(rank));
                 own.mana_pool=Some(ability_runtime::ManaPool::new(cost-Fixed64::ONE,own.moba_mana_capacity().unwrap()).unwrap());}
             {let mut props=w.write_storage::<CProperty>();let prop=props.get_mut(hero).unwrap();prop.mhp=Fixed64::from_i32(1000);prop.hp=Fixed64::from_i32(100);}
-            let input=|| (1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {ability_index:3,target_entity:Some(hero.id()),target_pos:None}))});
+            let input=|| (1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {ability_index:3,target_entity:Some(hero.id()),target_pos:None, ..Default::default()}))});
             d.step(&mut w,[input()]).unwrap();assert_eq!(w.read_resource::<BuffStore>().shield_remaining(hero),Fixed64::ZERO);
             assert!(!w.read_storage::<Hero>().get(hero).unwrap().is_on_cooldown("lumen_aid"));
             {let mut heroes=w.write_storage::<Hero>();let own=heroes.get_mut(hero).unwrap();own.mana_pool=Some(ability_runtime::ManaPool::new(Fixed64::from_i32(200),own.moba_mana_capacity().unwrap()).unwrap());}
@@ -279,7 +279,7 @@ fn composed_mana_formal_60hz_cost_admission_ranks_cooldown_pause_and_replay() {
                 own.ability_levels.insert("lumen_aid".into(),i32::from(rank));
                 own.mana_pool=Some(ability_runtime::ManaPool::new(cost-Fixed64::ONE,own.moba_mana_capacity().unwrap()).unwrap());}
             {let mut props=w.write_storage::<CProperty>();let prop=props.get_mut(hero).unwrap();prop.mhp=Fixed64::from_i32(1000);prop.hp=Fixed64::from_i32(100);}
-            let input=|| (1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {ability_index:3,target_entity:Some(hero.id()),target_pos:None}))});
+            let input=|| (1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {ability_index:3,target_entity:Some(hero.id()),target_pos:None, ..Default::default()}))});
             let mut expected=w.read_storage::<Hero>().get(hero).unwrap().mana_pool.clone().unwrap();
             let before=w.read_resource::<MobaMatch>().elapsed;d.step(&mut w,[input()]).unwrap();
             expected.regenerate(Fixed64::from_i32(5),w.read_resource::<MobaMatch>().elapsed-before).unwrap();
@@ -387,7 +387,7 @@ mod owned_summon_orders_formal {
         {let max={let buffs=w.read_resource::<BuffStore>();let heroes=w.read_storage::<Hero>();
                 ability_runtime::UnitStats::from_refs(&buffs,false).checked_mana_capacity(heroes.get(owner).unwrap().moba_mana_capacity().unwrap(),owner).unwrap()};
             w.write_storage::<Hero>().get_mut(owner).unwrap().mana_pool=Some(ability_runtime::ManaPool::full(max).unwrap());}
-        d.step(&mut w,[(1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {ability_index:1,target_entity:None,target_pos:Some(Vec2I{x:0,y:y*1024})}))})]).unwrap();
+        d.step(&mut w,[(1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {ability_index:1,target_entity:None,target_pos:Some(Vec2I{x:0,y:y*1024}), ..Default::default()}))})]).unwrap();
         for _ in 0..30{d.step(&mut w,[]).unwrap();}
         let summons:Vec<_>=(&w.entities(),&w.read_storage::<SummonedUnit>()).join().map(|(entity,_)|entity).collect();assert_eq!(summons.len(),2);
         let summon=summons[0];for (index,entity) in summons.iter().enumerate(){w.write_storage::<Pos>().get_mut(*entity).unwrap().0=omoba_sim::Vec2::new(Fixed64::from_i32(-200),Fixed64::from_i32(y+index as i32*2000));}
@@ -412,7 +412,7 @@ mod owned_summon_orders_formal {
                 w.write_storage::<Hero>().get_mut(owner).unwrap().mana_pool=Some(ability_runtime::ManaPool::full(max).unwrap());}
             w.write_storage::<CProperty>().get_mut(owner).unwrap().hp=Fixed64::from_i32(50);
             w.write_resource::<BuffStore>().add(owner,"order_fixture_no_regen",Fixed64::from_i32(100),serde_json::json!({"health_regen_percentage":-1024,"mana_regen_percentage":-1024,"mana_regen_total_percentage":-1024}));
-            d.step(&mut w,[(1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {ability_index:3,target_entity:None,target_pos:None}))})]).unwrap();
+            d.step(&mut w,[(1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {ability_index:3,target_entity:None,target_pos:None, ..Default::default()}))})]).unwrap();
             assert!(w.read_resource::<BuffStore>().has(owner,"recovery_channel"));
             let mana=w.read_storage::<Hero>().get(owner).unwrap().mana_pool.as_ref().unwrap().current();
             let queue=format!("{:?}",w.read_storage::<HeroCommandQueue>().get(owner));
@@ -490,7 +490,7 @@ mod authored_recovery_skill {
         world.write_storage::<CProperty>().get_mut(hero).unwrap().hp=Fixed64::from_i32(50);
         (world,driver,hero)
     }
-    fn cast()->(u32,PlayerInput){(1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {ability_index:3,target_entity:None,target_pos:None}))})}
+    fn cast()->(u32,PlayerInput){(1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {ability_index:3,target_entity:None,target_pos:None, ..Default::default()}))})}
     fn stop()->(u32,PlayerInput){(1,PlayerInput {action:Some(PlayerInputEnum::Stop(Default::default()))})}
     fn hp(world:&World,hero:specs::Entity)->Fixed64{world.read_storage::<CProperty>().get(hero).unwrap().hp}
     fn mana(world:&World,hero:specs::Entity)->Fixed64{world.read_storage::<Hero>().get(hero).unwrap().mana_pool.as_ref().unwrap().current()}
@@ -659,6 +659,7 @@ fn summon_focus_formal_60hz_owner_attack_and_stop_select_real_shots_and_replay()
         w.write_storage::<TAttack>().get_mut(caster).unwrap().atk_physic.v=Fixed64::ZERO;
         driver.step(&mut w,[(1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {
             ability_index:1,target_entity:None,target_pos:Some(Vec2I {x:origin.x.raw() as i32,y:origin.y.raw() as i32}),
+            ..Default::default()
         }))})]).unwrap();for _ in 0..30 {driver.step(&mut w,[]).unwrap();}
         let summons:Vec<_>=(&w.entities(),&w.read_storage::<SummonedUnit>()).join().map(|(e,_)|e).collect();assert_eq!(summons.len(),2);
         for (i,e) in summons.iter().enumerate(){
@@ -705,6 +706,7 @@ fn summon_priority_formal_60hz_active_host_destination_prevents_lateral_aggro_st
         set_hold(&mut w,caster);set_hold(&mut w,enemy);disarm_attack(&mut w,caster);disarm_attack(&mut w,enemy);
         driver.step(&mut w,[(1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {
             ability_index:1,target_entity:None,target_pos:Some(Vec2I {x:origin.x.raw() as i32,y:origin.y.raw() as i32}),
+            ..Default::default()
         }))})]).unwrap();for _ in 0..30 {driver.step(&mut w,[]).unwrap();}
         let summons:Vec<_>=(&w.entities(),&w.read_storage::<SummonedUnit>()).join().map(|(e,_)|e).collect();assert_eq!(summons.len(),2);
         let unit=summons[0];
@@ -857,7 +859,7 @@ fn a_channel_is_not_broken_by_the_heros_own_idle_engage() {
         let mut inputs=role_bot_inputs(&w,&bots).unwrap();
         if tick==0 {inputs.push((1,upgrade(slot)));}
         if tick==1 {inputs.push((1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {ability_index:slot,target_entity:None,
-            target_pos:Some(Vec2I {x:other_at.x.raw() as i32,y:other_at.y.raw() as i32})}))}));}
+            target_pos:Some(Vec2I {x:other_at.x.raw() as i32,y:other_at.y.raw() as i32}), ..Default::default()}))}));}
         d.step(&mut w,inputs).unwrap();
         let t=w.read_resource::<Tick>().0;run_committed_visibility_wave_b(&mut w,t,0);
         let at=w.read_storage::<Pos>().get(hero).unwrap().0;
@@ -1696,7 +1698,7 @@ fn script_attack_accuracy_formal_60hz_commits_miss_samples_evasion_and_retires_a
         {let mut props=w.write_storage::<CProperty>();let p=props.get_mut(enemy).unwrap();p.hp=Fixed64::from_i32(10000);p.mhp=p.hp;p.def_physic=Fixed64::ZERO;}
         {let mut units=w.write_storage::<Unit>();units.get_mut(enemy).unwrap().base_armor=Fixed64::ZERO;}
         driver.step(&mut w,[(1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {
-            ability_index:1,target_entity:None,target_pos:Some(Vec2I {x:origin.x.raw() as i32,y:origin.y.raw() as i32})}))})]).unwrap();
+            ability_index:1,target_entity:None,target_pos:Some(Vec2I {x:origin.x.raw() as i32,y:origin.y.raw() as i32}), ..Default::default()}))})]).unwrap();
         let mut summons=Vec::new();for _ in 0..30 {driver.step(&mut w,[]).unwrap();
             summons=(&w.entities(),&w.read_storage::<SummonedUnit>()).join().map(|(e,_)|e).collect();if !summons.is_empty(){break;}}
         assert_eq!(summons.len(),2);
@@ -2463,6 +2465,7 @@ mod swept_dash_formal {
         let slot=world.read_storage::<Hero>().get(caster).unwrap().abilities.iter().position(|ability|ability==id).unwrap() as u32;
         driver.step(world,[(1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {
             ability_index:slot,target_entity:entity,target_pos:target.map(|target|Vec2I {x:target.x.raw() as i32,y:target.y.raw() as i32}),
+            ..Default::default()
         }))})]).unwrap();
     }
     pub(super) fn hp(world:&World,entity:specs::Entity)->Fixed64 {world.read_storage::<CProperty>().get(entity).unwrap().hp}
@@ -2988,7 +2991,7 @@ fn active_cone_formal_60hz_direction_damage_resources_pause_and_rejection() {
         {let mut props=w.write_storage::<CProperty>();for e in [caster,target]{let p=props.get_mut(e).unwrap();p.hp=Fixed64::from_i32(10_000);p.mhp=p.hp;p.def_physic=Fixed64::ZERO;p.def_magic=Fixed64::ZERO;}}
         w.write_storage::<Hero>().get_mut(caster).unwrap().mana_pool=Some(ManaPool::new(Fixed64::from_i32(280),Fixed64::from_i32(280)).unwrap());
         let result=driver.step(&mut w,[(1,PlayerInput{action:Some(PlayerInputEnum::CastAbility(CastAbility{ability_index:2,target_entity:None,
-            target_pos:Some(Vec2I{x:aim_x*1024,y:(y+aim_y)*1024})}))})]).unwrap();
+            target_pos:Some(Vec2I{x:aim_x*1024,y:(y+aim_y)*1024}), ..Default::default()}))})]).unwrap();
         let hp=w.read_storage::<CProperty>().get(target).unwrap().hp;
         assert_eq!(hp,Fixed64::from_i32(if should_hit{9890}else{10_000}),"direction {aim_x},{aim_y}");
         assert_eq!(w.read_storage::<Hero>().get(caster).unwrap().is_on_cooldown("ranger_scatter"),should_cast);
@@ -3006,7 +3009,7 @@ fn raw_defenses_formal_60hz_arrow_bleed_pause_shield_and_live_armor() {
         let (mut w,mut driver,caster,target)=mana_cast_fixture(280);
         for entity in [caster,target] {set_hold(&mut w,entity);disarm_attack(&mut w,entity);}
         w.write_storage::<CProperty>().get_mut(target).unwrap().def_physic=Fixed64::from_i32(100);
-        driver.step(&mut w,[(1,PlayerInput{action:Some(PlayerInputEnum::CastAbility(CastAbility{ability_index:0,target_entity:Some(target.id()),target_pos:None}))})]).unwrap();
+        driver.step(&mut w,[(1,PlayerInput{action:Some(PlayerInputEnum::CastAbility(CastAbility{ability_index:0,target_entity:Some(target.id()),target_pos:None, ..Default::default()}))})]).unwrap();
         assert_eq!(w.read_storage::<CProperty>().get(target).unwrap().hp,Fixed64::from_i32(9955));
         w.write_resource::<BuffStore>().grant_damage_shield(target,Fixed64::from_i32(10),Fixed64::from_i32(10));
         w.write_resource::<GamePause>().is_paused=true;for _ in 0..10 {driver.step(&mut w,[]).unwrap();}
@@ -3036,7 +3039,7 @@ fn raw_defenses_formal_60hz_authored_magic_resistance_and_direct_override_cap() 
         assert_eq!(w.read_storage::<Hero>().get(caster).unwrap().abilities[0],"lumen_bolt");
         {let mut properties=w.write_storage::<CProperty>();let p=properties.get_mut(target).unwrap();p.hp=Fixed64::from_i32(10000);p.mhp=p.hp;p.def_magic=Fixed64::from_i32(25);}
         if override_resistance {w.write_resource::<BuffStore>().add(target,"resist_override_fixture",Fixed64::from_i32(10),serde_json::json!({"magical_resistance_direct_modification":1024}));}
-        driver.step(&mut w,[(1,PlayerInput{action:Some(PlayerInputEnum::CastAbility(CastAbility{ability_index:0,target_entity:Some(target.id()),target_pos:None}))})]).unwrap();
+        driver.step(&mut w,[(1,PlayerInput{action:Some(PlayerInputEnum::CastAbility(CastAbility{ability_index:0,target_entity:Some(target.id()),target_pos:None, ..Default::default()}))})]).unwrap();
         assert_eq!(w.read_storage::<CProperty>().get(target).unwrap().hp,Fixed64::from_i32(if override_resistance {9980}else{9940}));
         assert!(w.read_storage::<Hero>().get(caster).unwrap().is_on_cooldown("lumen_bolt"));
     }
@@ -3048,7 +3051,7 @@ fn authored_bleed_formal_60hz_all_ranks_pause_shield_and_complete_expiry() {
         let (mut w,mut driver,caster,target)=mana_cast_fixture(280);
         for entity in [caster,target] {set_hold(&mut w,entity);disarm_attack(&mut w,entity);}
         w.write_storage::<Hero>().get_mut(caster).unwrap().ability_levels.insert("ranger_shot".into(),rank);
-        let input=(1,PlayerInput{action:Some(PlayerInputEnum::CastAbility(CastAbility{ability_index:0,target_entity:Some(target.id()),target_pos:None}))});
+        let input=(1,PlayerInput{action:Some(PlayerInputEnum::CastAbility(CastAbility{ability_index:0,target_entity:Some(target.id()),target_pos:None, ..Default::default()}))});
         driver.step(&mut w,[input]).unwrap();
         let key=format!("generic_dot:ranger_shot:{}:{}",caster.id(),caster.gen().id());
         let immediate=45+45*rank;
@@ -3082,7 +3085,7 @@ fn authored_bleed_formal_input_rejection_and_explicit_removal_stop_damage() {
     for accepted in [false,true] {
         let (mut w,mut driver,caster,target)=mana_cast_fixture(if accepted {280}else{1});
         for entity in [caster,target] {set_hold(&mut w,entity);disarm_attack(&mut w,entity);}
-        let input=(1,PlayerInput{action:Some(PlayerInputEnum::CastAbility(CastAbility{ability_index:0,target_entity:Some(target.id()),target_pos:None}))});
+        let input=(1,PlayerInput{action:Some(PlayerInputEnum::CastAbility(CastAbility{ability_index:0,target_entity:Some(target.id()),target_pos:None, ..Default::default()}))});
         driver.step(&mut w,[input]).unwrap();
         let key=format!("generic_dot:ranger_shot:{}:{}",caster.id(),caster.gen().id());
         assert_eq!(w.read_resource::<BuffStore>().has(target,&key),accepted);
@@ -3164,6 +3167,7 @@ fn mana_cast_formal_60hz_success_debits_and_rejection_preserves_balance_and_cool
     let (mut w, mut driver, caster, target) = mana_cast_fixture(90);
     let cast = |slot, target| (1, PlayerInput { action: Some(PlayerInputEnum::CastAbility(CastAbility {
         ability_index: slot, target_entity: Some(target), target_pos: None,
+        ..Default::default()
     })) });
     driver.step(&mut w, [cast(0, caster.id())]).unwrap();
     assert_eq!(w.read_storage::<Hero>().get(caster).unwrap().mana_pool.as_ref().unwrap().current(), Fixed64::from_i32(90));
@@ -3188,6 +3192,7 @@ fn successful_cast_facts_60hz_source_and_team_projection_not_input_ack() {
     w.write_storage::<Hero>().get_mut(caster).unwrap().ability_levels.insert("ranger_shot".into(), 3);
     let cast = |target| (1, PlayerInput {action: Some(PlayerInputEnum::CastAbility(CastAbility {
         ability_index: 0, target_entity: Some(target), target_pos: None,
+        ..Default::default()
     }))});
     let count = |result: &SimulationTickResult| result.facts.iter()
         .filter(|fact| matches!(fact.fact, ObservableFact::Ability {source, ..} if source == canonical_entity_id(caster))).count();
@@ -3235,6 +3240,7 @@ fn successful_cast_facts_insufficient_mana_never_publishes() {
     let (mut w, mut driver, caster, target) = mana_cast_fixture(0);
     let result = driver.step(&mut w, [(1, PlayerInput {action: Some(PlayerInputEnum::CastAbility(CastAbility {
         ability_index: 0, target_entity: Some(target.id()), target_pos: None,
+        ..Default::default()
     }))})]).unwrap();
     assert!(!result.facts.iter().any(|fact| fact.key.fact_kind == FactKind::Ability));
     assert!(!w.read_storage::<Hero>().get(caster).unwrap().is_on_cooldown("ranger_shot"));
@@ -3246,6 +3252,7 @@ fn successful_area_cue_formal_60hz_has_resolved_center_and_team_scope() {
     let (mut w,mut driver,caster,_) = mana_cast_fixture(280);
     let cast=|x| [(1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {
         ability_index:2,target_entity:None,target_pos:Some(Vec2I {x:x*1024,y:isolated_skill_origin_y()*1024}),
+        ..Default::default()
     }))})];
     let rejected=driver.step(&mut w,cast(9999)).unwrap();
     assert!(!rejected.facts.iter().any(|fact|matches!(fact.fact,ObservableFact::AbilityArea {..})));
@@ -3429,7 +3436,7 @@ fn mana_archetype_content_60hz_uses_generated_handlers_for_three_resource_identi
             health.hp=Fixed64::from_i32(100);health.mhp=Fixed64::from_i32(10_000);}
         let before=w.read_resource::<MobaMatch>().elapsed;
         driver.step(&mut w,[(1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {
-            ability_index:1,target_entity:None,target_pos:None}))})]).unwrap();
+            ability_index:1,target_entity:None,target_pos:None, ..Default::default()}))})]).unwrap();
         let delta=w.read_resource::<MobaMatch>().elapsed-before;
         let mut expected=ability_runtime::ManaPool::new(Fixed64::from_i32(90-cost+restore),base+Fixed64::from_i32(bonus)).unwrap();
         expected.regenerate(Fixed64::from_i32(rate),delta).unwrap();
@@ -3492,7 +3499,7 @@ fn mana_capacity_60hz_growth_expiry_precedes_cast_and_invalid_bonus_fails_closed
         buffs.add(caster,"expiring_capacity",Fixed64::from_raw(1),serde_json::json!({"mana_bonus":120*1024}));
     }
     driver.step(&mut w,[(1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {
-        ability_index:1,target_entity:None,target_pos:None}))})]).unwrap();
+        ability_index:1,target_entity:None,target_pos:None, ..Default::default()}))})]).unwrap();
     assert!(!w.read_resource::<BuffStore>().has(caster,"expiring_capacity"));
     assert_eq!(w.read_storage::<Hero>().get(caster).unwrap().mana_pool.as_ref().unwrap().raw_state(),
         (base.raw()-45*1024,base.raw(),0),"expiry clamps before admission, not after spending old excess");
@@ -3716,6 +3723,7 @@ fn check_mana_projection_fixture(regeneration: bool) {
     for tick in 0..12 {
         let inputs = if tick == 0 { vec![(1, PlayerInput {action: Some(PlayerInputEnum::CastAbility(CastAbility {
             ability_index: 1, target_entity: None, target_pos: None,
+            ..Default::default()
         }))})] } else { vec![] };
         let accepted: Vec<_> = inputs.iter().map(|(player, input)|
             CanonicalAcceptedInput::from_authoritative_acceptance(1, *player, 1, 4,
@@ -3797,6 +3805,7 @@ fn moba_archetypes_four_skills_through_formal_60hz_inputs() {
             result=driver.step(&mut w,[(1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {
                 ability_index:slot as u32,target_entity:(!heals[slot] && !point).then_some(target.id()),
                 target_pos:point.then_some(Vec2I {x:target_position.x.raw() as i32,y:target_position.y.raw() as i32}),
+                ..Default::default()
             }))})]).unwrap();
             let props=w.read_storage::<CProperty>();
             assert_eq!(props.get(target).unwrap().hp,Fixed64::from_i32(
@@ -3833,6 +3842,7 @@ fn area_effects_bot_formal_60hz_hits_multiple_enemies_not_allies_or_outside_radi
     // The effect itself rejects out-of-range points without spending cooldown.
     result=driver.step(&mut w,[(1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {
         ability_index:2,target_entity:None,target_pos:Some(Vec2I {x:Fixed64::from_i32(701).raw() as i32,y:source.y.raw() as i32}),
+        ..Default::default()
     }))})]).unwrap();
     assert!(!w.read_storage::<Hero>().get(buyer).unwrap().is_on_cooldown("ranger_volley"));
     for &(_,entity) in &entries {assert_eq!(w.read_storage::<CProperty>().get(entity).unwrap().hp,Fixed64::from_i32(1000));}
@@ -3912,6 +3922,7 @@ fn dash_effect_root_60hz_rejects_without_cost_then_bot_recovers_and_relocates() 
     let mana=w.read_storage::<Hero>().get(caster).unwrap().mana_pool.as_ref().unwrap().current();
     let result=driver.step(&mut w,[(1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {
         ability_index:3,target_entity:None,target_pos:Some(Vec2I {x:destination.x.raw() as i32,y:destination.y.raw() as i32}),
+        ..Default::default()
     }))})]).unwrap();
     assert_eq!(w.read_storage::<Pos>().get(caster).unwrap().0,origin);
     assert_eq!(w.read_storage::<Hero>().get(caster).unwrap().mana_pool.as_ref().unwrap().current(),mana,
@@ -3959,6 +3970,7 @@ fn dash_effect_formal_60hz_rejects_wall_and_range_then_bot_relocates() {
     let start_hp=w.read_storage::<CProperty>().get(caster).unwrap().hp;
     let cast=|entity,point| [(1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {
         ability_index:3,target_entity:entity,target_pos:point,
+        ..Default::default()
     }))})];
     for (entity,point) in [(None,None),(Some(victim.id()),None),
         (None,Some(Vec2I {x:0,y:source.y.raw() as i32})),
@@ -4027,6 +4039,7 @@ fn cast_preflight_formal_60hz_rejects_far_unit_and_normalizes_no_target_heal() {
     }
     let cast=|slot,target_entity,target_pos| [(1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {
         ability_index:slot,target_entity,target_pos,
+        ..Default::default()
     }))})];
     driver.step(&mut w,cast(0,Some(victim.id()),None)).unwrap();
     assert_eq!(w.read_storage::<CProperty>().get(victim).unwrap().hp,Fixed64::from_i32(1000));
@@ -4066,6 +4079,7 @@ fn control_effect_root_and_silence_through_formal_60hz_generated_skills() {
         }
         driver.step(&mut w,[(1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {
             ability_index:slot,target_entity:Some(victim.id()),target_pos:None,
+            ..Default::default()
         }))})]).unwrap();
         assert_eq!(w.read_storage::<CProperty>().get(victim).unwrap().hp,Fixed64::from_i32(10_000-damage));
         assert!(w.read_resource::<BuffStore>().has(victim,status));
@@ -4086,6 +4100,7 @@ fn control_effect_root_and_silence_through_formal_60hz_generated_skills() {
         assert_ne!(w.read_storage::<TAttack>().get(victim).unwrap().asd_count,clock,"neither status freezes attack clock");
         let cast=||[(2,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {
             ability_index:1,target_entity:None,target_pos:None,
+            ..Default::default()
         }))})];
         let hp=w.read_storage::<CProperty>().get(victim).unwrap().hp;
         driver.step(&mut w,cast()).unwrap();
@@ -4305,6 +4320,7 @@ fn role_bot_control_state_waits_and_resumes_through_formal_60hz() {
     // Real generated enemy spell applies control; the bot never reads enemy Buffs.
     let result=driver.step(&mut w,[(1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {
         ability_index:0,target_entity:Some(bot.id()),target_pos:None,
+        ..Default::default()
     }))})]).unwrap();
     run_committed_visibility_wave_b(&mut w,result.tick,0);
     assert!(w.read_resource::<BuffStore>().is_stunned(bot));
@@ -4366,6 +4382,7 @@ fn stun_effect_formal_60hz_blocks_actions_expires_and_preserves_longer_control()
     }
     let strike=||[(1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {
         ability_index:0,target_entity:Some(victim.id()),target_pos:None,
+        ..Default::default()
     }))})];
     driver.step(&mut w,strike()).unwrap();
     assert!(!w.read_resource::<BuffStore>().is_stunned(victim));
@@ -4379,6 +4396,7 @@ fn stun_effect_formal_60hz_blocks_actions_expires_and_preserves_longer_control()
     assert!(public.render_buffs().iter().any(|buff|buff.buff_id=="stun" && buff.payload_json.is_empty()));
     driver.step(&mut w,[(2,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {
         ability_index:1,target_entity:None,target_pos:None,
+        ..Default::default()
     }))})]).unwrap();
     assert!(!w.read_storage::<Hero>().get(victim).unwrap().is_on_cooldown("lumen_touch"));
     assert_eq!(w.read_storage::<CProperty>().get(victim).unwrap().hp,Fixed64::from_i32(9935));
@@ -4425,6 +4443,7 @@ fn slow_effect_formal_60hz_uses_strongest_source_and_expires_in_real_movement() 
     }
     let cast=|player,target| [(player,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {
         ability_index:0,target_entity:Some(target),target_pos:None,
+        ..Default::default()
     }))})];
     for target in [ally.id(),victim.id()] {
         driver.step(&mut w,cast(1,target)).unwrap();
@@ -5463,7 +5482,7 @@ fn ally_cleanse_formal_60hz_all_ranks_retention_cost_pause_reapplication_and_rep
             buffs.add(ally,"self_stance",Fixed64::from_i32(10),serde_json::json!({"move_speed_bonus":-128}));
             buffs.add(ally,"unrelated_status",Fixed64::from_i32(10),serde_json::json!({"other":1}));
             buffs.grant_healing_reduction(ally,Fixed64::from_raw(512),Fixed64::from_i32(10));}
-        let cast=|target:specs::Entity|(1,PlayerInput{action:Some(PlayerInputEnum::CastAbility(CastAbility{ability_index:3,target_entity:Some(target.id()),target_pos:None}))});
+        let cast=|target:specs::Entity|(1,PlayerInput{action:Some(PlayerInputEnum::CastAbility(CastAbility{ability_index:3,target_entity:Some(target.id()),target_pos:None, ..Default::default()}))});
         driver.step(&mut w,[cast(enemy)]).unwrap();assert!(!w.read_storage::<Hero>().get(caster).unwrap().is_on_cooldown("lumen_aid"));assert!(w.read_resource::<BuffStore>().is_stunned(enemy));
         let ability=omoba_template_ids::active_ability_const(omoba_template_ids::ability_by_name("lumen_aid").unwrap()).unwrap();
         let mut expected=w.read_storage::<Hero>().get(caster).unwrap().mana_pool.clone().unwrap();expected.spend(ability.levels[usize::from(rank-1)].mana_cost).unwrap();expected.restore(Fixed64::from_i32(10+5*i32::from(rank-1))).unwrap();
@@ -5510,7 +5529,7 @@ fn ally_heal_60hz_generated_support_rejects_enemy_and_heals_disclosed_teammate()
     let mut expected=w.read_storage::<Hero>().get(caster).unwrap().mana_pool.clone().unwrap();
     let before=w.read_resource::<MobaMatch>().elapsed;
     let result=driver.step(&mut w,[(1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {
-        ability_index:3,target_entity:Some(enemy.id()),target_pos:None}))})]).unwrap();
+        ability_index:3,target_entity:Some(enemy.id()),target_pos:None, ..Default::default()}))})]).unwrap();
     expected.regenerate(Fixed64::from_i32(5),w.read_resource::<MobaMatch>().elapsed-before).unwrap();
     assert_eq!(w.read_storage::<Hero>().get(caster).unwrap().mana_pool.as_ref().unwrap(),&expected);
     assert!(!w.read_storage::<Hero>().get(caster).unwrap().is_on_cooldown("lumen_aid"));
@@ -6756,6 +6775,7 @@ fn single_lane_rank_zero_first_learning_cast_and_respawn_at_60hz() {
         let hp = world.read_storage::<CProperty>().get(target).unwrap().hp;
         driver.step(&mut world,[(1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {
             ability_index:0,target_pos:None,target_entity:Some(target.id()),
+            ..Default::default()
         }))})]).unwrap();
         assert_eq!(hp-world.read_storage::<CProperty>().get(target).unwrap().hp,Fixed64::from_i32(80));
         let tower = world.read_resource::<MobaMatch>().towers[1].unwrap();
@@ -6820,6 +6840,7 @@ fn single_lane_upgraded_bolt_uses_rank_damage_and_cooldown_at_60hz() {
         let before=world.read_storage::<CProperty>().get(target).unwrap().hp;
         driver.step(&mut world,[(1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {
             ability_index:0,target_pos:None,target_entity:Some(target.id()),
+            ..Default::default()
         }))})]).unwrap();
         let damage=before-world.read_storage::<CProperty>().get(target).unwrap().hp;
         let cooldown=world.read_storage::<Hero>().get(source).unwrap().get_cooldown("lumen_bolt");
@@ -7662,6 +7683,7 @@ fn damage_packet_settlement_formal_60hz_skill_uses_authority_incoming_bonus() {
             serde_json::json!({"damage_taken_bonus":bonus}));
         driver.step(&mut w,[(1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {
             ability_index:0,target_entity:Some(target.id()),target_pos:None,
+            ..Default::default()
         }))})]).unwrap();
         assert_eq!(w.read_storage::<CProperty>().get(target).unwrap().hp,
             Fixed64::from_i32(300-expected_damage),"incoming bonus {bonus}");
@@ -7684,6 +7706,7 @@ fn lane_last_hit_gold_formal_60hz_skill_pays_only_killer_and_survives_respawn() 
     w.write_storage::<Bounty>().insert(creep,Bounty {gold:999,exp:999}).unwrap();
     driver.step(&mut w,[(1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {
         ability_index:0,target_entity:Some(creep.id()),target_pos:None,
+        ..Default::default()
     }))})]).unwrap();
     assert_eq!(w.read_storage::<Gold>().get(caster).unwrap().0,20,"formal generated skill last hit, not legacy bounty");
     assert!(w.read_storage::<Hero>().get(caster).unwrap().is_on_cooldown("lumen_bolt"));
@@ -7710,7 +7733,7 @@ fn tower_plating_formal_60hz_skill_wallet_snapshot_native_defense_and_cutoff() {
     w.write_storage::<Pos>().get_mut(target).unwrap().0=origin+omoba_sim::Vec2::new(Fixed64::from_i32(200),Fixed64::ZERO);
     {let mut props=w.write_storage::<CProperty>();let p=props.get_mut(target).unwrap();p.hp=Fixed64::from_i32(801);p.def_magic=Fixed64::ZERO;}
     let step=driver.step(&mut w,[(1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {ability_index:0,
-        target_entity:Some(target.id()),target_pos:None}))})]).unwrap();
+        target_entity:Some(target.id()),target_pos:None, ..Default::default()}))})]).unwrap();
     let hp=w.read_storage::<CProperty>().get(target).unwrap().hp;
     let plates=((Fixed64::from_i32(1000)-hp).raw()*5/Fixed64::from_i32(1000).raw()) as i32;
     assert!(plates>0 && plates<5,"generated skill crosses a nonlethal outer plate");
@@ -7754,6 +7777,7 @@ fn building_rewards_formal_60hz_generated_skill_updates_team_wallets_without_her
     {let mut props=w.write_storage::<CProperty>();let p=props.get_mut(target).unwrap();p.hp=Fixed64::from_i32(80);p.def_magic=Fixed64::ZERO;}
     let settled=driver.step(&mut w,[(1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {
         ability_index:0,target_entity:Some(target.id()),target_pos:None,
+        ..Default::default()
     }))})]).unwrap();
     assert_eq!(w.read_storage::<Gold>().get(caster).unwrap().0,500,"generated skill pays local pool, team gold and the first tower bonus");
     assert!(settled.facts.iter().any(|fact|matches!(&fact.fact,ObservableFact::OwnerEconomy {state,..}
@@ -7776,6 +7800,7 @@ fn objective_buff_formal_60hz_generated_skill_grants_team_stats_and_snapshot() {
     w.write_storage::<Unit>().get_mut(target).unwrap().magic_resistance=Fixed64::ZERO; // the boss KV resistance (E187)
     driver.step(&mut w,[(1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {
         ability_index:0,target_entity:Some(target.id()),target_pos:None,
+        ..Default::default()
     }))})]).unwrap();
     let ally=w.read_resource::<MobaMatch>().heroes.iter().find(|s|s.player_id==3).unwrap().entity.unwrap();
     driver.step(&mut w,[]).unwrap(); // commit any queued Death before checking the objective reward
@@ -7886,6 +7911,7 @@ fn personal_buff_formal_60hz_camp_skill_and_hero_kill_preserve_remaining_time() 
     {let mut p=w.write_storage::<CProperty>();let c=p.get_mut(camp).unwrap();c.hp=Fixed64::from_i32(40);c.def_magic=Fixed64::ZERO;}
     driver.step(&mut w,[(1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {
         ability_index:0,target_entity:Some(camp.id()),target_pos:None,
+        ..Default::default()
     }))})]).unwrap();driver.step(&mut w,[]).unwrap();
     assert!(w.read_resource::<BuffStore>().has(holder,"jungle_guard"));
     assert!(!w.read_resource::<BuffStore>().has(killer,"jungle_guard"));
@@ -7961,6 +7987,7 @@ fn death_streak_formal_60hz_skill_discounts_base_only_and_never_double_pays() {
         state.heroes[1].kill_streak=3;state.heroes[0].unanswered_deaths=5;}
     driver.step(&mut w,[(1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {
         ability_index:0,target_entity:Some(enemy.id()),target_pos:None,
+        ..Default::default()
     }))})]).unwrap();
     assert_eq!(w.read_storage::<Gold>().get(caster).unwrap().0,350,"100 discounted base +150 shutdown +100 first kill");
     assert_eq!(w.read_resource::<MobaMatch>().heroes[0].unanswered_deaths,0);
@@ -7992,6 +8019,7 @@ fn first_kill_formal_60hz_combines_shutdown_once_and_freezes_public_notice_durin
     w.write_resource::<MobaMatch>().heroes[1].kill_streak=3;
     let killed=driver.step(&mut w,[(1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {
         ability_index:0,target_entity:Some(enemy.id()),target_pos:None,
+        ..Default::default()
     }))})]).unwrap();assert_eq!(tuple(&killed),[1,2,100]);
     assert_eq!(w.read_storage::<Gold>().get(caster).unwrap().0,550);
     let retired=driver.step(&mut w,[]).unwrap();assert_eq!(tuple(&retired),[1,2,100]);
@@ -8017,6 +8045,7 @@ fn shutdown_gold_formal_60hz_generated_skill_retires_public_bounty_once() {
     assert_eq!(w.read_resource::<MobaMatch>().shutdown_bounty(2),150);
     let result=driver.step(&mut w,[(1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {
         ability_index:0,target_entity:Some(enemy.id()),target_pos:None,
+        ..Default::default()
     }))})]).unwrap();
     assert_eq!(w.read_storage::<Gold>().get(caster).unwrap().0,450);
     assert!(w.read_storage::<CProperty>().get(enemy).unwrap().hp<=Fixed64::ZERO);
@@ -8040,7 +8069,7 @@ fn cast_progress_formal_60hz_publishes_preparing_cancel_release_and_dead_owner_c
     w.write_storage::<Pos>().get_mut(caster).unwrap().0=origin;
     w.write_storage::<Pos>().get_mut(enemy).unwrap().0=origin+omoba_sim::Vec2::new(Fixed64::from_i32(4000),Fixed64::ZERO);
     let cast=||[(1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {ability_index:1,
-        target_entity:None,target_pos:Some(Vec2I {x:origin.x.raw() as i32,y:origin.y.raw() as i32})}))})];
+        target_entity:None,target_pos:Some(Vec2I {x:origin.x.raw() as i32,y:origin.y.raw() as i32}), ..Default::default()}))})];
     let tuple=|result:&SimulationTickResult| {
         [CAST_SLOT,CAST_STATE,CAST_REMAINING,CAST_TOTAL,CAST_INSTANCE].map(|namespace|
             result.facts.iter().find_map(|ordered|match &ordered.fact {
@@ -8076,6 +8105,7 @@ fn cast_windup_formal_60hz_defers_effects_and_cancels_without_resource_debit() {
         let mana=w.read_storage::<Hero>().get(caster).unwrap().mana_pool.as_ref().unwrap().current();
         driver.step(&mut w,[(1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {
             ability_index:1,target_entity:None,target_pos:Some(Vec2I {x:origin.x.raw() as i32,y:origin.y.raw() as i32}),
+            ..Default::default()
         }))})]).unwrap();
         assert_eq!(w.read_storage::<SummonedUnit>().join().count(),0);
         assert_eq!(w.read_storage::<Hero>().get(caster).unwrap().mana_pool.as_ref().unwrap().current(),mana);
@@ -8116,6 +8146,7 @@ fn summon_formal_60hz_skill_creates_owned_combatants_then_expires_without_kill_r
     w.write_storage::<Facing>().get_mut(caster).unwrap().0=omoba_sim::Angle::ZERO;
     driver.step(&mut w,[(1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {
         ability_index:1,target_entity:None,target_pos:Some(Vec2I {x:origin.x.raw() as i32,y:origin.y.raw() as i32}),
+        ..Default::default()
     }))})]).unwrap();
     for _ in 0..30 {driver.step(&mut w,[]).unwrap();}
     let summons:Vec<_>=(&w.entities(),&w.read_storage::<SummonedUnit>()).join().map(|(e,_)|e).collect();
@@ -8167,6 +8198,7 @@ fn summon_navigation_formal_60hz_places_outside_wall_and_returns_to_moving_owner
                 vek::Vec2::new(200.0,7040.0),vek::Vec2::new(100.0,7040.0)]});
         driver.step(&mut w,[(1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {
             ability_index:1,target_entity:None,target_pos:Some(Vec2I {x:origin.x.raw() as i32,y:origin.y.raw() as i32}),
+            ..Default::default()
         }))})]).unwrap();
         for _ in 0..30 {driver.step(&mut w,[]).unwrap();}
     let summons:Vec<_>=(&w.entities(),&w.read_storage::<SummonedUnit>()).join().map(|(e,_)|e).collect();
@@ -8218,6 +8250,7 @@ fn summon_projectile_formal_60hz_kills_after_gunner_expiry_and_credits_caster() 
     w.write_storage::<Facing>().get_mut(caster).unwrap().0=omoba_sim::Angle::ZERO;
     driver.step(&mut w,[(1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {
         ability_index:1,target_entity:None,target_pos:Some(Vec2I {x:origin.x.raw() as i32,y:origin.y.raw() as i32}),
+        ..Default::default()
     }))})]).unwrap();
     for _ in 0..30 {driver.step(&mut w,[]).unwrap();}
     let summons:Vec<_>=(&w.entities(),&w.read_storage::<SummonedUnit>()).join().map(|(e,_)|e).collect();
@@ -8252,6 +8285,7 @@ fn summon_combat_formal_60hz_stun_root_silence_and_slow() {
     w.write_storage::<Facing>().get_mut(caster).unwrap().0=omoba_sim::Angle::ZERO;
     driver.step(&mut w,[(1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {
         ability_index:1,target_entity:None,target_pos:Some(Vec2I {x:origin.x.raw() as i32,y:origin.y.raw() as i32}),
+        ..Default::default()
     }))})]).unwrap();
     for _ in 0..30 {driver.step(&mut w,[]).unwrap();}
     let summons:Vec<_>=(&w.entities(),&w.read_storage::<SummonedUnit>()).join().map(|(e,_)|e).collect();
@@ -11468,6 +11502,7 @@ fn single_lane_bot_match_finishes_and_replays_every_tick() {
                             ability_index: 0,
                             target_entity: None,
                             target_pos: None,
+                            ..Default::default()
                         })),
                     },
                 )],
@@ -11751,6 +11786,7 @@ fn single_lane_four_skills_use_formal_input_and_filtered_hp_settlement() {
                             ability_index: slot,
                             target_entity,
                             target_pos: None,
+                            ..Default::default()
                         })),
                     },
                 )],
@@ -11760,7 +11796,7 @@ fn single_lane_four_skills_use_formal_input_and_filtered_hp_settlement() {
         // target ID; the projector supplies this team's disclosed reference.
         let sanitized = omoba_core::game_proto::PlayerInput {
             action: Some(omoba_core::game_proto::player_input::Action::CastAbility(
-                omoba_core::game_proto::CastAbility { ability_index: slot, target_pos: None, target_entity: None }
+                omoba_core::game_proto::CastAbility { ability_index: slot, target_pos: None, target_entity: None, ..Default::default() }
             )),
         };
         world.write_resource::<TeamProjectionRuntime>().pending_accepted_inputs.push(
@@ -11903,6 +11939,7 @@ fn single_lane_rejects_non_roster_players_and_td_controls() {
                             ability_index: 1,
                             target_pos: None,
                             target_entity: None,
+                            ..Default::default()
                         })),
                     },
                 ),
@@ -12526,7 +12563,7 @@ fn objective_comeback_60hz_actual_skill_tower_wallet_public_status_pause_and_end
     set_hold(&mut w,caster);set_hold(&mut w,enemy);disarm_attack(&mut w,caster);disarm_attack(&mut w,enemy);
     {let mut props=w.write_storage::<CProperty>();let p=props.get_mut(enemy).unwrap();p.hp=Fixed64::from_i32(40);p.def_magic=Fixed64::ZERO;}
     driver.step(&mut w,[(1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {
-        ability_index:0,target_entity:Some(enemy.id()),target_pos:None}))})]).unwrap();
+        ability_index:0,target_entity:Some(enemy.id()),target_pos:None, ..Default::default()}))})]).unwrap();
     driver.step(&mut w,[]).unwrap();
     assert_eq!(w.read_resource::<MobaMatch>().team_earned_gold(),[300,0]);
     w.write_storage::<Gold>().get_mut(caster).unwrap().0=0;
@@ -12548,7 +12585,7 @@ fn objective_comeback_60hz_actual_skill_tower_wallet_public_status_pause_and_end
     disarm_attack(&mut w,enemy);set_hold(&mut w,enemy);
     let before=w.read_storage::<Gold>().get(enemy).unwrap().0;
     driver.step(&mut w,[(2,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {
-        ability_index:0,target_entity:Some(tower.id()),target_pos:None}))})]).unwrap();
+        ability_index:0,target_entity:Some(tower.id()),target_pos:None, ..Default::default()}))})]).unwrap();
     driver.step(&mut w,[]).unwrap();
     assert_eq!(w.read_storage::<Gold>().get(enemy).unwrap().0,before+100);
     assert_eq!(w.read_resource::<MobaMatch>().team_earned_gold(),[300,100]);
@@ -12577,8 +12614,8 @@ fn objective_notice_60hz_generated_tower_and_epic_casts_public_queue_pause_and_t
         [OBJECTIVE_TEAM_METRIC_ID,OBJECTIVE_KIND_METRIC_ID,OBJECTIVE_SEQUENCE_METRIC_ID,OBJECTIVE_REMAINING_METRIC_ID].map(|id|
             result.facts.iter().find_map(|f|match &f.fact {ObservableFact::Hud {team:0,metric_id,value} if *metric_id==id=>Some(*value),_=>None}).expect("complete public objective tuple"))
     };
-    let mut result=driver.step(&mut w,[(1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {ability_index:0,target_entity:Some(tower.id()),target_pos:None}))}),
-        (2,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {ability_index:0,target_entity:Some(epic.id()),target_pos:None}))})]).unwrap();
+    let mut result=driver.step(&mut w,[(1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {ability_index:0,target_entity:Some(tower.id()),target_pos:None, ..Default::default()}))}),
+        (2,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {ability_index:0,target_entity:Some(epic.id()),target_pos:None, ..Default::default()}))})]).unwrap();
     // Camp death commits in the next death phase. Canonical tower identity comes first.
     result=driver.step(&mut w,[]).unwrap();assert_eq!(read(&result)[..3],[1,1,1]);
     w.write_resource::<GamePause>().is_paused=true;let frozen=read(&result);
@@ -12600,7 +12637,7 @@ fn cast_preparation_public_status_formal_60hz_cancels_freezes_and_releases_once(
     place_hero(&mut w,caster,0,7000);place_hero(&mut w,enemy,4000,7000);
     w.write_storage::<Hero>().get_mut(caster).unwrap().mana_pool=Some(omoba_core::runtime::ability_runtime::ManaPool::new(Fixed64::from_i32(200),Fixed64::from_i32(200)).unwrap());
     let cast=||[(1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {ability_index:1,target_entity:None,
-        target_pos:Some(Vec2I{x:0,y:7000*1024})}))})];
+        target_pos:Some(Vec2I{x:0,y:7000*1024}), ..Default::default()}))})];
     let status=|w:&World|w.read_resource::<BuffStore>().get(caster,"cast_preparation").map(|b|(b.remaining.raw(),b.payload.clone()));
     driver.step(&mut w,cast()).unwrap();let first=status(&w).expect("public first preparation");
     assert_eq!(first.0,512);assert_eq!(first.1["cast_preparation"]["total_raw"],512);assert_eq!(first.1["cast_preparation"]["instance"],"1");
@@ -12627,7 +12664,7 @@ fn cast_damage_interruption_formal_60hz_distinguishes_hp_loss_shields_and_releas
         driver.step(&mut w,[]).unwrap();let [caster,enemy]=hero_pair(&w);
         place_hero(&mut w,caster,0,7000);place_hero(&mut w,enemy,4000,7000);
         w.write_storage::<Hero>().get_mut(caster).unwrap().mana_pool=Some(omoba_core::runtime::ability_runtime::ManaPool::new(Fixed64::from_i32(200),Fixed64::from_i32(200)).unwrap());
-        driver.step(&mut w,[(1,PlayerInput{action:Some(PlayerInputEnum::CastAbility(CastAbility{ability_index:1,target_entity:None,target_pos:Some(Vec2I{x:0,y:7000*1024})}))})]).unwrap();
+        driver.step(&mut w,[(1,PlayerInput{action:Some(PlayerInputEnum::CastAbility(CastAbility{ability_index:1,target_entity:None,target_pos:Some(Vec2I{x:0,y:7000*1024}), ..Default::default()}))})]).unwrap();
         assert!(w.read_resource::<BuffStore>().get(caster,"cast_preparation").is_some());
         if matches!(mode,2|3|6) {w.write_resource::<BuffStore>().grant_damage_shield(caster,Fixed64::from_i32(if mode==6 {5}else{100}),Fixed64::from_i32(5));}
         let hp=w.read_storage::<CProperty>().get(caster).unwrap().hp;
@@ -12653,7 +12690,7 @@ fn cast_damage_interruption_formal_60hz_distinguishes_hp_loss_shields_and_releas
 fn summon_presentation_formal_60hz_keeps_explicit_kind_owner_and_retirement() {
     let (mut w,mut driver)=legacy_world(SingleLaneConfig{heroes:["saika_magoichi".into(),"training_luminary".into()],wave_interval:Fixed64::from_i32(10_000),..fast_config()},SimulationTickProfile::Production60Hz);
     driver.step(&mut w,[]).unwrap();let [caster,enemy]=hero_pair(&w);place_hero(&mut w,caster,0,7000);place_hero(&mut w,enemy,4000,7000);
-    driver.step(&mut w,[(1,PlayerInput{action:Some(PlayerInputEnum::CastAbility(CastAbility{ability_index:1,target_entity:None,target_pos:Some(Vec2I{x:0,y:7000*1024})}))})]).unwrap();
+    driver.step(&mut w,[(1,PlayerInput{action:Some(PlayerInputEnum::CastAbility(CastAbility{ability_index:1,target_entity:None,target_pos:Some(Vec2I{x:0,y:7000*1024}), ..Default::default()}))})]).unwrap();
     for _ in 0..30 {driver.step(&mut w,[]).unwrap();}
     let summons:Vec<_>=(&w.entities(),&w.read_storage::<SummonedUnit>()).join().map(|(e,_)|e).collect();assert_eq!(summons.len(),2);
     let snapshot=omoba_core::runtime::extract_data_for_render(&mut w,driver.tick() as u32,vec![],vec![]);
@@ -12866,7 +12903,7 @@ mod scripted_motion_replica_parity {
     use prost::Message;
     fn cast(slot:u32,entity:Option<specs::Entity>,point:Option<omoba_sim::Vec2>)->PlayerInput {
         PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {ability_index:slot,target_entity:entity.map(|e|e.id()),
-            target_pos:point.map(|p|Vec2I {x:p.x.raw() as i32,y:p.y.raw() as i32})}))}
+            target_pos:point.map(|p|Vec2I {x:p.x.raw() as i32,y:p.y.raw() as i32}), ..Default::default()}))}
     }
     #[test]
     fn scripted_projectiles_dash_and_summons_keep_team_replicas_identical_every_tick() {
@@ -12992,7 +13029,7 @@ mod windup_dual_replica {
         };
         for index in 0..ticks {
             let inputs=if index==0 {vec![(1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {
-                ability_index:slot as u32,target_entity,target_pos:target_pos.clone()}))})]} else {vec![]};
+                ability_index:slot as u32,target_entity,target_pos:target_pos.clone(), ..Default::default()}))})]} else {vec![]};
             let accepted=inputs.iter().map(|(player,input)| {
                 let mut safe=input.clone();
                 if let Some(PlayerInputEnum::CastAbility(cast))=safe.action.as_mut() {cast.target_entity=None;}
@@ -13516,7 +13553,7 @@ pub(crate) mod live_soak_replica_parity {
             .collect()
     }
     pub(crate) fn cast(slot:u32,entity:Option<specs::Entity>)->PlayerInput {
-        PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {ability_index:slot,target_entity:entity.map(|e|e.id()),target_pos:None}))}
+        PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {ability_index:slot,target_entity:entity.map(|e|e.id()),target_pos:None, ..Default::default()}))}
     }
     pub(crate) fn attack_move(to:omoba_sim::Vec2)->PlayerInput {PlayerInput {action:Some(PlayerInputEnum::AttackMove(AttackMove {target:Some(Vec2I {x:to.x.raw() as i32,y:to.y.raw() as i32}),queued:false}))}}
     fn buy(id:&str)->PlayerInput {PlayerInput {action:Some(PlayerInputEnum::ItemBuy(ItemBuy {item_id:id.into()}))}}
@@ -14000,7 +14037,7 @@ pub(crate) mod live_soak_replica_parity {
     }
     pub(crate) fn cast_at(slot:u32,at:omoba_sim::Vec2)->PlayerInput {
         PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {ability_index:slot,target_entity:None,
-            target_pos:Some(Vec2I {x:at.x.raw() as i32,y:at.y.raw() as i32})}))}
+            target_pos:Some(Vec2I {x:at.x.raw() as i32,y:at.y.raw() as i32}), ..Default::default()}))}
     }
     /// split17: neutral camps, stationary summons and item attack buffs fight
     /// around both heroes while both team replicas are checked every tick.
@@ -14880,7 +14917,7 @@ mod channel_replica_parity {
 
     fn cast(slot: u32, entity: Option<specs::Entity>, point: Option<omoba_sim::Vec2>) -> PlayerInput {
         PlayerInput { action: Some(PlayerInputEnum::CastAbility(CastAbility { ability_index: slot, target_entity: entity.map(|e| e.id()),
-            target_pos: point.map(|p| Vec2I { x: p.x.raw() as i32, y: p.y.raw() as i32 }) })) }
+            target_pos: point.map(|p| Vec2I { x: p.x.raw() as i32, y: p.y.raw() as i32 }), ..Default::default() })) }
     }
 
     fn move_to(point: omoba_sim::Vec2) -> PlayerInput {
@@ -15136,7 +15173,7 @@ mod channel_lane_soak {
 
     fn cast(slot: u32, entity: Option<specs::Entity>, point: Option<omoba_sim::Vec2>) -> PlayerInput {
         PlayerInput { action: Some(PlayerInputEnum::CastAbility(CastAbility { ability_index: slot, target_entity: entity.map(|e| e.id()),
-            target_pos: point.map(|p| Vec2I { x: p.x.raw() as i32, y: p.y.raw() as i32 }) })) }
+            target_pos: point.map(|p| Vec2I { x: p.x.raw() as i32, y: p.y.raw() as i32 }), ..Default::default() })) }
     }
     fn attack_move(to: omoba_sim::Vec2) -> PlayerInput {
         PlayerInput { action: Some(PlayerInputEnum::AttackMove(AttackMove { target: Some(Vec2I { x: to.x.raw() as i32, y: to.y.raw() as i32 }), queued: false })) }
@@ -15231,7 +15268,7 @@ mod extra_action_slot {
 
     fn upgrade(slot: u32) -> PlayerInput { PlayerInput { action: Some(PlayerInputEnum::UpgradeAbility(UpgradeAbility { ability_index: slot })) } }
     fn cast(slot: u32, entity: Option<specs::Entity>) -> PlayerInput {
-        PlayerInput { action: Some(PlayerInputEnum::CastAbility(CastAbility { ability_index: slot, target_entity: entity.map(|e| e.id()), target_pos: None })) }
+        PlayerInput { action: Some(PlayerInputEnum::CastAbility(CastAbility { ability_index: slot, target_entity: entity.map(|e| e.id()), target_pos: None, ..Default::default() })) }
     }
 
     /// Luminary (player 1) with a fifth ability against a luminary (player 2).
@@ -15493,10 +15530,10 @@ mod forced_displacement {
     const REPULSE: u32 = 1;
 
     fn cast_unit(target: specs::Entity) -> PlayerInput {
-        PlayerInput { action: Some(PlayerInputEnum::CastAbility(CastAbility { ability_index: REPULSE, target_entity: Some(target.id()), target_pos: None })) }
+        PlayerInput { action: Some(PlayerInputEnum::CastAbility(CastAbility { ability_index: REPULSE, target_entity: Some(target.id()), target_pos: None, ..Default::default() })) }
     }
     fn cast_point(x: i32, y: i32) -> PlayerInput {
-        PlayerInput { action: Some(PlayerInputEnum::CastAbility(CastAbility { ability_index: HOOK, target_entity: None, target_pos: Some(raw_point(x, y)) })) }
+        PlayerInput { action: Some(PlayerInputEnum::CastAbility(CastAbility { ability_index: HOOK, target_entity: None, target_pos: Some(raw_point(x, y)), ..Default::default() })) }
     }
 
     /// Grappler (player 1: Q hook, W repulse) at the isolated origin, an enemy
@@ -15682,10 +15719,10 @@ mod true_sight_area {
 
     fn cast_flare(x: i32) -> PlayerInput {
         PlayerInput { action: Some(PlayerInputEnum::CastAbility(CastAbility { ability_index: FLARE, target_entity: None,
-            target_pos: Some(raw_point(x, isolated_skill_origin_y())) })) }
+            target_pos: Some(raw_point(x, isolated_skill_origin_y())), ..Default::default() })) }
     }
     fn cast_repulse(target: specs::Entity) -> PlayerInput {
-        PlayerInput { action: Some(PlayerInputEnum::CastAbility(CastAbility { ability_index: REPULSE, target_entity: Some(target.id()), target_pos: None })) }
+        PlayerInput { action: Some(PlayerInputEnum::CastAbility(CastAbility { ability_index: REPULSE, target_entity: Some(target.id()), target_pos: None, ..Default::default() })) }
     }
 
     /// Grappler (player 1, team 1) at the isolated origin and a stealthed
@@ -16097,7 +16134,7 @@ mod windup_parity {
                         origin + omoba_sim::Vec2::new(Fixed64::from_raw(7037), Fixed64::from_raw(1499));
                     let aim = origin + omoba_sim::Vec2::new(Fixed64::from_i32(400), Fixed64::ZERO);
                     let target_pos = (ability == "b08_fang_slash").then(|| Vec2I { x: aim.x.raw() as i32, y: aim.y.raw() as i32 });
-                    vec![(1, PlayerInput { action: Some(PlayerInputEnum::CastAbility(CastAbility { ability_index: slot, target_entity: None, target_pos })) })]
+                    vec![(1, PlayerInput { action: Some(PlayerInputEnum::CastAbility(CastAbility { ability_index: slot, target_entity: None, target_pos, ..Default::default() })) })]
                 } else { vec![] };
                 let accepted: Vec<_> = inputs.iter().map(|(player, input)| CanonicalAcceptedInput::from_authoritative_acceptance(
                     *player, *player, driver.tick() + 1, 1, canonical_entity_id(caster), None, input.encode_to_vec())).collect();

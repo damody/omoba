@@ -73,7 +73,7 @@ fn fixture_with_mana(ability_factory:extern "C" fn()->RVec<AbilityDefFFI>,mana_e
 fn mana_script_formal_cast_and_tick_share_post_cost_balance_and_notifications() {
     let (mut world,mut driver,caster)=fixture();
     driver.step(&mut world,[(1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {
-        ability_index:1,target_entity:None,target_pos:None}))})]).unwrap();
+        ability_index:1,target_entity:None,target_pos:None, ..Default::default()}))})]).unwrap();
     // Metadata45 once, restore20, explicit extra10, then tick1. A stale tick
     // cache would overwrite this with89; omitting metadata would yield99.
     assert_eq!(world.read_storage::<Hero>().get(caster).unwrap().mana_pool.as_ref().unwrap().current(),Fixed64::from_i32(54));
@@ -170,7 +170,7 @@ fn mana_buff_declaration_formal_cast_refreshes_one_identity_and_failure_preserve
         serde_json::json!({"mana_regen_percentage":-1024}));
     let key=format!("generic_mana:ranger_patch:mana_bonus:{}:{}",caster.id(),caster.gen().id());
     let cast=||[(1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {
-        ability_index:1,target_entity:None,target_pos:None}))})];
+        ability_index:1,target_entity:None,target_pos:None, ..Default::default()}))})];
     driver.step(&mut world,cast()).unwrap();
     assert_eq!(world.read_resource::<BuffStore>().get(caster,&key).unwrap().payload["mana_bonus"],55*1024);
     assert_eq!(world.read_resource::<BuffStore>().get(caster,&key).unwrap().remaining,Fixed64::from_i32(55));
@@ -210,7 +210,7 @@ fn mana_effect_formal_60hz_capacity_order_admission_and_host_rollback() {
         }
         world.write_storage::<CProperty>().get_mut(caster).unwrap().hp=Fixed64::from_i32(100);
         driver.step(&mut world,[(1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {
-            ability_index:1,target_entity:None,target_pos:None}))})]).unwrap();
+            ability_index:1,target_entity:None,target_pos:None, ..Default::default()}))})]).unwrap();
         let heroes=world.read_storage::<Hero>();let hero=heroes.get(caster).unwrap();
         // 145-45+55 capped150-55-55 = 40; insufficient second spend
         // after 50-45+55-55 rolls back pool, metadata/CD and pending heal.

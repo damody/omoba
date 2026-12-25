@@ -186,9 +186,9 @@ mod tests {
     #[test]
     fn shared_renderer_codec_preserves_slots_catalog_and_tower_fields() {
         let point = Some(proto::Vec2I { x: -123, y: 456 });
-        assert_eq!(roundtrip(Action::CastAbility(proto::CastAbility { ability_index: 3, target_entity: Some(42), target_pos: point })),
+        assert_eq!(roundtrip(Action::CastAbility(proto::CastAbility { ability_index: 3, target_entity: Some(42), target_pos: point, ..Default::default() })),
             Intent::AbilityCast(proto::AbilityCastIntent { ability_index: 3, target_render_id: 42, x_raw: -123, y_raw: 456 }));
-        assert_eq!(roundtrip(Action::CastAbility(proto::CastAbility { ability_index: 1, target_entity: None, target_pos: None })),
+        assert_eq!(roundtrip(Action::CastAbility(proto::CastAbility { ability_index: 1, target_entity: None, target_pos: None, ..Default::default() })),
             Intent::AbilityCast(proto::AbilityCastIntent { ability_index: 1, ..Default::default() }));
         assert_eq!(roundtrip(Action::UpgradeAbility(proto::UpgradeAbility { ability_index: 2 })),
             Intent::AbilityUpgrade(proto::AbilityUpgradeIntent { ability_index: 2 }));
@@ -242,6 +242,7 @@ mod tests {
         for index in [4, 5] {
             let intent = roundtrip(Action::CastAbility(proto::CastAbility {
                 ability_index: index, target_entity: None, target_pos: None,
+                ..Default::default()
             }));
             assert!(matches!(intent, Intent::AbilityCast(value) if value.ability_index == index));
         }

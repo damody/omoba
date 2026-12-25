@@ -252,7 +252,7 @@ impl Run {
         let at = self.world.read_storage::<Pos>().get(self.target).map(|pos| pos.0).unwrap_or(self.target_at);
         let cast = |entity: Option<specs::Entity>, point: Option<omoba_sim::Vec2>| PlayerInput { action: Some(PlayerInputEnum::CastAbility(CastAbility {
             ability_index: self.slot, target_entity: entity.map(|e| e.id()),
-            target_pos: point.map(|p| Vec2I { x: p.x.raw() as i32, y: p.y.raw() as i32 }) })) };
+            target_pos: point.map(|p| Vec2I { x: p.x.raw() as i32, y: p.y.raw() as i32 }), ..Default::default() })) };
         match target {
             "unit" => Ok(cast(Some(self.target), None)),
             "point" | "direction" => Ok(cast(None, Some(self.aim.unwrap_or(at)))),
@@ -409,7 +409,7 @@ fn swap_in(world: &mut World, driver: &mut SimulationDriver, caster: specs::Enti
     // A parent not generated yet swaps nothing in (E351).
     if driver.scripts_mut().get_ability(by).is_none() { return Err(format!("no AbilityScript for {by}, which swaps {entry} in (not generated yet)")); }
     { let result = driver.step(world, []).unwrap(); project_tick(world, result); }
-    let order = PlayerInput { action: Some(PlayerInputEnum::CastAbility(CastAbility { ability_index: slot, target_entity: None, target_pos: None })) };
+    let order = PlayerInput { action: Some(PlayerInputEnum::CastAbility(CastAbility { ability_index: slot, target_entity: None, target_pos: None, ..Default::default() })) };
     { let result = driver.step(world, [(1, order)]).unwrap(); project_tick(world, result); }
     let window = ticks(value(by, 1, "cast_point").unwrap_or(0.0) + 2.0);
     for _ in 0..window {
@@ -5606,7 +5606,7 @@ mod fix_candidates {
         move_unit(run, caster, at - east(200.0));
         let from = trace_len(run);
         let input = PlayerInput { action: Some(PlayerInputEnum::CastAbility(CastAbility { ability_index: slot, target_entity: None,
-            target_pos: Some(Vec2I { x: at.x.raw() as i32, y: at.y.raw() as i32 }) })) };
+            target_pos: Some(Vec2I { x: at.x.raw() as i32, y: at.y.raw() as i32 }), ..Default::default() })) };
         order(run, 1, input);
         run.step(ticks(0.5));
         accepted_casts(run, "a06_flame_of_anger", from) > 0

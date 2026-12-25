@@ -754,7 +754,7 @@ pub(super) fn choose_cast_with_control_observation(hero:&Hero,role:BotRole,team:
                 target_pos=Some(crate::runtime::Vec2I {x,y});None
             }
         };
-        return Some(CastAbility {ability_index:u32::try_from(slot).ok()?,target_entity:target,target_pos});
+        return Some(CastAbility {ability_index:u32::try_from(slot).ok()?,target_entity:target,target_pos, ..Default::default()});
     }
     None
 }

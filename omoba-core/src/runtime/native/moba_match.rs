@@ -4530,6 +4530,7 @@ pub fn single_lane_bot_inputs(
                 ability_index,
                 target_entity,
                 target_pos: None,
+                ..Default::default()
             })
         } else if policy == SingleLaneBotPolicy::Push && state.base_unlocked(enemy_team) {
             let Some(base) = state.bases[enemy_team] else {
