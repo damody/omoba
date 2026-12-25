@@ -27,4 +27,8 @@ path.write(list,json.encode({modules={{module='base_content',file='base_content.
 package_.strip_sources(list)
 local row=json.read(list).modules[1]
 assert(row.source==nil and row.module=='base_content' and row.file=='base_content.dll' and row.sha256=='ab' and row.content_hash=='cd')
+-- 遊戲版本的內容身分要和用戶端一致。
+assert(package_.game_version('14:7902f1a5\r\n','7902f1a5f2f6ad17')=='14:7902f1a5')
+assert(not pcall(package_.game_version,'14:0000f1a5','7902f1a5f2f6ad17'))
+assert(not pcall(package_.game_version,'usage','7902f1a5f2f6ad17'))
 print('omfre_release_test ok')

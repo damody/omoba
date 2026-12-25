@@ -81,6 +81,14 @@ function M.strip_sources(file)
   path.write(file,json.encode(manifest),true)
 end
 
+-- 遊戲報給配對伺服器的版本，「行為版本:內容身分」。內容身分要和用戶端裡的一樣，不同就是工具沒跟著重建。
+function M.game_version(text,content)
+  local version,identity=text:match('^%s*(%d+:(%x+))%s*$')
+  assert(version,'moba-config --game-version 印出來的看不懂：'..text)
+  assert(content:sub(1,#identity):lower()==identity:lower(),('遊戲版本 %s 和用戶端的內容 %s 不同，請重建 moba-config'):format(version,content))
+  return version
+end
+
 local function lua(name,...)
   local result=process.run(b.lib('platform').lua_executable,{path.join(b.root,'scripts',name),...},{cwd=b.root,check=false})
   if result.exit_code~=0 then error(('%s 失敗，exit %d\n%s%s'):format(name,result.exit_code,(result.stdout or ''):sub(-3000),(result.stderr or ''):sub(-3000)),0) end
@@ -156,12 +164,16 @@ function M.run(options)
   for _,module in ipairs(modules) do roles[#roles+1]={role=module.module,file=path.join(folder,'scripts',module.file)} end
   artifacts.verify_content(roles,content)
 
+  local config=artifacts.rust_binary(b.root,'omb','release','moba-config.exe')
+  assert(path.is_file(config),'找不到 moba-config：'..config)
+  local game_version=M.game_version(process.run(config,{'--game-version'},{cwd=b.root}).stdout,content)
+
   local files,missing=M.inspect(folder,modules)
   local bytes=0
   for _,file in ipairs(files) do bytes=bytes+file.size end
   -- 現有產物不知道是從哪個提交建的，就不寫。
   local head=snapshot and client.mirrored_commit(snapshot) or nil
-  path.write(path.join(root,'package-report.json'),json.encode({schema='omfre.release.v1',platform='windows',content_hash=content,
+  path.write(path.join(root,'package-report.json'),json.encode({schema='omfre.release.v1',platform='windows',content_hash=content,game_version=game_version,
     script_modules_hash=built.set_hash,assets_content_id=json.read((assets:gsub('%.omp$','.report.json'))).content_id,
     omfre_head=head,built=not options.no_build,bytes=bytes,files=files,missing=missing}),true)
   assert(#missing==0,'發佈包缺檔：'..table.concat(missing,'、'))
