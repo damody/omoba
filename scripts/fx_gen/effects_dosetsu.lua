@@ -30,9 +30,12 @@ return function(E)
   -- edge; 0.5 s.
   E.c07w_strike = function(L) return bolt(L, "NS_gen_c07w_strike", "C07 Q heaven's thunder strike: bolt down, flash, 0.5 s. No ring (vfx shape inventory 2026-11-12).", radius(350) * 2, 420) end
 
-  -- `c07r_bolt` (E lightning burst on each foe within 650, drawn at him) and `c07t_bolt` (R each bolt of the wrath's
-  -- cloud, drawn at the cloud). Lean: a bolt and a small ring; 0.4 s.
-  E.c07r_bolt = function(L) return bolt(L, "NS_gen_c07r_bolt", "C07 E lightning burst: bolt, flash, 0.4 s; lean. No ring (vfx shape inventory 2026-11-12).", 180, 300) end
+  -- `c07r_bolt` (E lightning burst on each foe within 650, from him to it, User.To): a jagged bolt (S-044, 2026-12-25).
+  -- `c07t_bolt` (R each bolt of the wrath's cloud, drawn at the cloud). Lean: a bolt and a small ring; 0.4 s.
+  E.c07r_bolt = function(L)
+    return require("fx_gen.links").lightning(L, { name = "NS_gen_c07r_bolt", comment = "C07 E lightning burst: a jagged violet bolt from him to each foe, a flash at both ends, 0.32 s. No ring.",
+      tint = { 0.67, 0.6, 1.0 }, body = { 1.6, 1.75, 1.8 }, glow = { 0.85, 0.6, 1.8 }, amp = 48 })
+  end
   E.c07t_bolt = function(L) return bolt(L, "NS_gen_c07t_bolt", "C07 R cloud bolt: bolt column 500 cm, flash, 0.4 s; lean. No ring (vfx shape inventory 2026-11-12).", 220, 500) end
 
   -- -----------------------------------------------------------------------------------------------------------------

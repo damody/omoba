@@ -90,20 +90,29 @@ return function(E)
   end
 
   -- -----------------------------------------------------------------------------------------------------------------
-  -- `b28t_bolt` (R serpent fire leaping, drawn at each source) and `b28t_hit_glow` (each foe struck). Lean: a
-  -- crimson-violet flame burst and a ring; 0.4 s.
+  -- `b28t_bolt` (R serpent fire leaping from one foe to the next, User.To; S-026): a snake of crimson-violet fire winding
+  -- over, burning out behind its head, 0.65 s. `b28t_hit_glow` (each foe struck) plays this too, with no far end: then
+  -- only the flame burst and its embers, 0.4 s.
   E.b28t_serpent = function(L)
-    local fade = L.FADE
-    return L.system({
+    local LINK = require("fx_gen.links")
+    local FIRE, HOT = { 1.6, 0.1, 0.7 }, { 1.75, 0.45, 0.5 }
+    local alone = L.FADE .. " * " .. LINK.ALONE
+    local wave = ("(%s * sin(TT * 12.566 + 0.6) * 46.0 + float3(0.0, 0.0, 1.0) * sin(TT * 9.42) * 26.0) * User.Scale"):format(LINK.SIDE)
+    local lit = LINK.SEEN .. " * saturate((Particles.Age - TT * 0.22) * 30.0) * pow(saturate(1.0 - (Particles.Age - TT * 0.22) * 2.6), 0.8)"
+    return LINK.system(L, {
       name = "NS_gen_b28t_serpent",
-      comment = "B28 R serpent fire: crimson-violet flame burst, embers, 0.4 s; lean. No ring (vfx shape inventory 2026-11-12).",
-      props = { "Color Tint = (0.9, 0.2, 0.55, 1.0)" },
-      dur = 0.6,
-      bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 260.0)",
+      comment = "B28 R serpent fire: a snake of crimson-violet fire winding from one foe to the next, burning out behind its head, 0.65 s; with no far end a flame burst and embers. No ring.",
+      tint = { 0.9, 0.2, 0.55 }, dur = 0.8, maybe = true,
       emitters = {
-        L.glow({ name = "NE_Burst", comment = "Flame burst 170 cm.", material = "gen_flame", life = 0.26, z = 100, camera = 40, from = 130, to = 180, spin = true, color = c(SERPENT, 1.4, fade) }),
-        L.sparks({ name = "NE_Embers", comment = "6 embers.", count = 6, z = 100, radius = 10, speed = { 120, 240 }, up = 80, drag = 2.5, life = { 0.2, 0.3 }, size = { 4, 14 },
-          color = c(SERPENT, 1.2, fade), camera = 40 }),
+        L.glow({ name = "NE_Burst", comment = "Flame burst 170 cm, with no far end only.", material = "gen_proc_spirit_flare", life = 0.26, z = 100, camera = 40, from = 130, to = 180, spin = true, color = c(SERPENT, 1.4, alone) }),
+        L.sparks({ name = "NE_Embers", comment = "6 embers, with no far end only.", count = 6, z = 100, radius = 10, speed = { 120, 240 }, up = 80, drag = 2.5, life = { 0.2, 0.3 }, size = { 4, 14 },
+          color = c(SERPENT, 1.2, alone), camera = 40 }),
+        LINK.dots(L, { name = "NE_Body", comment = "26 fire puffs on the winding path, lit as the head passes.", mat = "gen_proc_spirit_flare", n = 26, life = 0.65, dur = 1.0, t = "ID", shape = wave, w = 150,
+          spin = true, grow = "(0.7 + 0.5 * Particles.NormalizedAge)", color = LINK.rgba(FIRE, lit) }),
+        LINK.dots(L, { name = "NE_Spine", comment = "Bright spine under the fire.", n = 30, life = 0.65, dur = 1.0, t = "ID", shape = wave, w = 26, color = LINK.rgba(HOT, "0.55 * " .. lit), camera = 28 }),
+        LINK.dots(L, { name = "NE_Head", comment = "The head, running to the next foe in 0.22 s.", mat = "gen_flare_rays", n = 1, life = 0.24, dur = 1.0, t = "saturate(Particles.Age / 0.22)", shape = wave, w = 150,
+          spin = true, color = LINK.rgba(HOT, LINK.SEEN), camera = 40, sort = 2 }),
+        LINK.flare(L, { name = "NE_From", size = 110, col = FIRE, life = 0.18, a = LINK.SEEN }),
       },
     })
   end

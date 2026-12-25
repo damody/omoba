@@ -51,9 +51,13 @@ return function(E)
 
   -- -----------------------------------------------------------------------------------------------------------------
   -- `b05w_cast` (Q 鏈鎖閃電 cast, sent at him toward the target) and `b05w_arc` (each bounce, sent at where it leaves,
-  -- toward the next). Both drawn at their source: a blue-white crackling burst.
+  -- toward the next, User.To). The cast is a blue-white crackling burst at him; the bounce a jagged bolt from one foe to
+  -- the next (S-031, 2026-12-25).
   E.b05w_cast = function(L) return burst(L, "NS_gen_b05w_cast", "B05 Q chain lightning cast at him: bolt, bright blue-white flash, sparks, 0.5 s. No ring (vfx shape inventory 2026-11-12).", THUNDER, 230, 14, 210) end
-  E.b05w_arc = function(L) return burst(L, "NS_gen_b05w_arc", "B05 Q chain bounce at its source: bolt, blue-white flash, sparks, 0.5 s; lean. No ring (vfx shape inventory 2026-11-12).", THUNDER, 160, 10, 150) end
+  E.b05w_arc = function(L)
+    return require("fx_gen.links").lightning(L, { name = "NS_gen_b05w_arc", comment = "B05 Q chain bounce: a jagged blue-white bolt from one foe to the next, a flash at both ends, 0.32 s. No ring.",
+      tint = { 0.6, 0.75, 1.0 }, body = { 1.6, 1.75, 1.8 }, glow = { 0.45, 0.75, 1.8 }, amp = 42 })
+  end
 
   -- -----------------------------------------------------------------------------------------------------------------
   -- `b05e_precast` (W 天雷擊 wind-up on him) and `b05e_cast` (release). Thunder gathering over his head: a blue glow

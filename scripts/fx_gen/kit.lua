@@ -106,7 +106,13 @@ end
 -- behind, high); o.over = { mat, size, z, spin } (a sprite over its head); o.glow = { size, z, k };
 -- o.flames = n a second; o.motes = { n, mat, up, size, k }; o.orbit = { n, r, z, size, mat, speed }; o.edge = game-unit
 -- radius of an aura's edge ring; o.crackle = { size, n } (gen_bolt flickers); o.drops = n (falling); o.extra = more
--- emitters.
+-- emitters. A state must not hide the body it is on (S-035, 2026-12-25): use o.foot = { size, k } (a glow on the ground)
+-- in place of o.glow, and o.rim = size (a thin contour with short arcs glinting along it) in place of o.shell.
+local function peak(col, v)
+  local m = v / math.max(col[1], col[2], col[3])
+  return { col[1] * m, col[2] * m, col[3] * m }
+end
+K.peak = peak
 function K.status(L, o)
   local e = {}
   local a = o.alpha or 0.9
@@ -138,6 +144,18 @@ function K.status(L, o)
     local g = o.glow
     e[#e + 1] = L.glow({ name = "NE_Glow", comment = ("Glow %d cm."):format(g.size), material = "gen_glow", life = 1.0, rate = 1.5, loop = "Infinite", z = g.z or 100, camera = 35,
       from = g.size - 5, to = g.size + 5, color = c(o.col, g.k or 0.6, "0.8 * " .. PULSE) })
+  end
+  if o.foot then
+    local g = o.foot
+    e[#e + 1] = L.ground({ name = "NE_Foot", comment = ("Glow %d cm on the ground at its feet; the body stays clear."):format(g.size), material = "gen_glow", life = 1.0, rate = 3, loop = "Infinite",
+      from = g.size - 5, to = g.size + 5, z = 4, color = c(peak(o.col, 1.7), g.k or 1.0, PULSE) })
+  end
+  if o.rim then
+    local r = o.rim
+    e[#e + 1] = L.glow({ name = "NE_Rim", comment = ("Thin contour %d cm; the body stays clear."):format(r), material = "gen_ring", life = 1.0, rate = 2, loop = "Infinite", z = 95, camera = 20,
+      from = r - 3, to = r + 3, color = c(peak(o.col, 1.4), 1.0, "0.42 * " .. PULSE) })
+    e[#e + 1] = L.glow({ name = "NE_RimArc", comment = "Short arcs glinting along the contour.", material = "gen_shape_arc", life = 0.8, rate = 2.5, loop = "Infinite", z = 95, camera = 25, spin = true,
+      from = r - 3, to = r + 3, color = c(peak(o.col, 1.6), 1.0, "0.75 * " .. PULSE) })
   end
   if o.flames then e[#e + 1] = flames(L, { n = o.flames, col = o.flame_col or o.col, k = o.flame_k, r = 45 }) end
   if o.motes then

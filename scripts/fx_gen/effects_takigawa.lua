@@ -2,7 +2,7 @@
 -- ninja general: a vengeful spirits' leaping slash, a soul siphon, the void of the phantom blade and the Asura blade
 -- wave that swallows the world. Vengeful violet throughout, with a cold white edge on the blades. Same units and rules
 -- as effects.lua (hero centimetres, User.Scale); a radius of R game units is R * 100 / 78 hero centimetres. Both stuns
--- and the wave's slow keep the shared looks. a32e_siphon_beam carries `to`, so it is drawn at the caster only.
+-- and the wave's slow keep the shared looks. a32e_siphon_beam carries `to`: it runs from him to the foe.
 local function radius(units) return units * 100 / 78 end
 
 return function(E)
@@ -40,19 +40,21 @@ return function(E)
   end
 
   -- -----------------------------------------------------------------------------------------------------------------
-  -- `a32e_siphon_beam` (W 忍法．魂: the soul siphon, sent at the caster toward the target for its duration). Drawn at
-  -- the caster: violet soul wisps drawn into him and a violet glow at his chest; loops for the cue's duration.
+  -- `a32e_siphon_beam` (W 忍法．魂: the soul siphon, sent at the caster toward the target for its duration, User.To).
+  -- A violet stream of souls drawn from the foe into him (S-049, 2026-12-25), nothing on his chest; loops.
   E.a32e_siphon = function(L)
-    return L.system({
+    local LINK = require("fx_gen.links")
+    local SOUL, DEEP = { 0.95, 0.45, 1.7 }, { 0.5, 0.12, 1.3 }
+    local sway = ("(%s * sin(TT * 9.0 + Particles.Age * 5.0) * 12.0) * saturate(TT * 6.0) * saturate((1.0 - TT) * 6.0) * User.Scale"):format(LINK.SIDE)
+    return LINK.system(L, {
       name = "NS_gen_a32e_siphon",
-      comment = "A32 W soul siphon at the caster: violet soul wisps drawn into him, chest glow; loops.",
-      props = { "Color Tint = (0.6, 0.3, 1.0, 1.0)" },
-      loop = "Infinite", dur = 1.0,
-      bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 280.0)",
+      comment = "A32 W soul siphon: a violet stream of souls drawn from the foe into him; loops. Nothing on his chest.",
+      tint = { 0.6, 0.3, 1.0 }, loop = "Infinite", dur = 1.0,
       emitters = {
-        L.glow({ name = "NE_Glow", comment = "Chest glow 100 cm.", material = "gen_glow", life = 1.0, rate = 2, loop = "Infinite", z = 110, camera = 35, from = 90, to = 110, color = c(SPIRIT, 0.6, "0.7 * " .. PULSE) }),
-        L.sparks({ name = "NE_Souls", comment = "10 soul wisps a second drawn in.", rate = 10, loop = "Infinite", z = 110, shape = "ring", radius = 160, speed = { -320, -220 }, drag = 0.3,
-          life = { 0.45, 0.6 }, size = { 8, 26 }, color = c(SPIRIT, 1.2, PULSE), camera = 30 }),
+        LINK.line(L, { name = "NE_Stream", comment = "The stream, swaying.", n = 16, life = 1.0, loop = "Infinite", w = 36, shape = sway, color = LINK.rgba(DEEP, "0.7"), camera = 22 }),
+        LINK.line(L, { name = "NE_Thread", comment = "Bright thread in it.", n = 16, life = 1.0, loop = "Infinite", w = 10, shape = sway, color = LINK.rgba(SOUL, "0.9"), camera = 26, sort = 1 }),
+        LINK.dots(L, { name = "NE_Souls", comment = "8 souls flowing from the foe to him.", mat = "gen_proc_spirit_flare", n = 8, life = 1.0, loop = "Infinite", t = "frac(ID - Particles.Age * 1.0 + 1.0)", shape = sway,
+          w = 58, spin = true, color = LINK.rgba(SOUL, "saturate(TT * 8.0) * saturate((1.0 - TT) * 8.0)"), sort = 2 }),
       },
     })
   end

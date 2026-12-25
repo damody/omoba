@@ -13,6 +13,9 @@ return function(E)
   local RATION = { 1.4, 2.8, 1.0 }      -- item_rations
   local MANA = { 1.0, 1.3, 3.0 }        -- item_the_great_spear_of_dragonfly mana burn
   local function t(col) return { col[1] / 3, col[2] / 3, col[3] / 3 } end
+  -- The states below keep the body they are on clear (S-035, 2026-12-25): their glow is on the ground (K.status foot), a
+  -- shield is a thin contour (rim). Flames beside the body, not in front of it:
+  local function side_flames(L, col, n) return K.flames(L, { name = "NE_SideFlames", n = n, col = K.peak(col, 1.7), r = 62, size = 80, up = 40, z = 24 }) end
   local FLOOD = { 0.6, 1.7, 3.0 }       -- item_flood_book
   local WIND = { 1.4, 2.8, 2.2 }        -- the art of war wind chapters (item_d01_3_wind)
   local DISEASE = { 1.8, 2.8, 0.7 }     -- item_the_great_sword_of_disease (stinger01)
@@ -173,14 +176,14 @@ return function(E)
         L.ground({ name = "NE_Foot", comment = "Warm glow 150 cm at his feet.", material = "gen_glow", life = 1.0, rate = 2, loop = "Infinite", from = 145, to = 155, z = 4, color = K.c(HEAT, 0.5, "0.5 * " .. K.PULSE) }) } })
   end
   -- `item_the_great_silver_armor` (on the wearer: foes within 450 miss). Silver threads circling him, the edge at 450.
-  E.item_silver_aura = function(L) return K.status(L, { name = "NS_gen_item_silver_aura", comment = "White lacing aura: 3 silver glints circling him, faint glow, edge ring at 450; loops.",
-    tint = t(SILVER), col = SILVER, orbit = { n = 3, r = 60, z = 120, size = 26, mat = "gen_star", speed = 2.5 }, glow = { size = 130, z = 100, k = 0.3 }, edge = 450, edge_k = 0.6 }) end
+  E.item_silver_aura = function(L) return K.status(L, { name = "NS_gen_item_silver_aura", comment = "White lacing aura: 3 silver glints circling him, faint glow at his feet, edge ring at 450; loops.",
+    tint = t(SILVER), col = SILVER, foot = { size = 190, k = 0.7 }, orbit = { n = 3, r = 66, z = 110, size = 36, mat = "gen_star", speed = 2.0944 }, edge = 450, edge_k = 0.6 }) end
   -- `healing_totem_glow` (on each ally the totem heals): a green glow and green motes rising; no ring, it is a buff.
-  E.item_totem_regen = function(L) return K.status(L, { name = "NS_gen_item_totem_regen", comment = "Healing totem regeneration on an ally: green body glow, motes rising; loops. No ring (a buff on the unit).",
-    tint = t(REGEN), col = REGEN, glow = { size = 140, z = 90, k = 0.5 }, motes = { n = 4, mat = "gen_glow", up = 160, size = { 6, 14 }, k = 1.3 } }) end
+  E.item_totem_regen = function(L) return K.status(L, { name = "NS_gen_item_totem_regen", comment = "Healing totem regeneration on an ally: green glow at the feet, motes rising round it; loops. No ring (a buff on the unit).",
+    tint = t(REGEN), col = REGEN, foot = { size = 215 }, motes = { n = 10, mat = "gen_glow", up = 160, r = 62, size = { 14, 32 }, k = 1.3 } }) end
   -- `dropped_tango_aura` (on each minion the sword of disease strengthens): a sickly glow and sparks; no ring.
-  E.item_minion_buff = function(L) return K.status(L, { name = "NS_gen_item_minion_buff", comment = "Sword of disease minion buff: sickly glow, sparks rising; loops. No ring (a buff on the unit).",
-    tint = t(MINION), col = MINION, glow = { size = 110, z = 70, k = 0.5 }, motes = { n = 4, up = 140, size = { 5, 12 }, k = 1.3 } }) end
+  E.item_minion_buff = function(L) return K.status(L, { name = "NS_gen_item_minion_buff", comment = "Sword of disease minion buff: sickly glow at its feet, sparks rising round it; loops. No ring (a buff on the unit).",
+    tint = t(MINION), col = MINION, foot = { size = 170 }, motes = { n = 9, up = 140, r = 58, size = { 12, 28 }, k = 1.3 } }) end
 
   -- Item hits on one unit, and two that are an area round the unit struck (vfx shape inventory 2026-11-13, batch 158).
   local IZUMI = { 3.0, 2.6, 1.2 }       -- item_izuminokami_kanesada
@@ -253,8 +256,8 @@ return function(E)
   local SAKE = { 3.0, 0.5, 0.5 }        -- the sake and liquor's rage (lone_druid_rabid_glow)
   local BLOCK = { 2.8, 2.5, 1.0 }       -- contemporary armour's block (contemporary_armor_shield)
   -- `item_perceive_wine` (spell immunity from the boots and armours). A faint gold shell and glints round it.
-  E.item_immune = function(L) return K.status(L, { name = "NS_gen_item_immune", comment = "Spell immunity: faint gold shell, glints rising; loops. No ring.",
-    tint = t(IMMUNE), col = IMMUNE, shell = 180, shell_k = 0.5, motes = { n = 4, mat = "gen_star", up = 140, size = { 5, 12 }, k = 1.3 } }) end
+  E.item_immune = function(L) return K.status(L, { name = "NS_gen_item_immune", comment = "Spell immunity: thin gold contour, glints rising; loops. No ground ring.",
+    tint = t(IMMUNE), col = IMMUNE, rim = 176, motes = { n = 6, mat = "gen_star", up = 140, r = 66, size = { 6, 14 }, k = 1.3 } }) end
   -- `item_d01_overhead` (mountain chapter armour). Three amber stones circling low round him.
   E.item_mountain = function(L) return K.status(L, { name = "NS_gen_item_mountain", comment = "Mountain chapter armour: 3 amber stones circling low, faint glow; loops. No ring.",
     tint = t(MOUNTAIN), col = MOUNTAIN, orbit = { n = 3, r = 70, z = 60, size = 30, mat = "gen_star", speed = 1.5 }, glow = { size = 120, z = 70, k = 0.35 } }) end
@@ -262,8 +265,8 @@ return function(E)
   E.item_windhaste = function(L) return K.status(L, { name = "NS_gen_item_windhaste", comment = "Wind chapter haste: jade streaks rising fast round him; loops. No ring.",
     tint = t(WINDCH), col = WINDCH, motes = { n = 8, mat = "gen_streak", up = 320, size = { 8, 60 }, k = 1.2 } }) end
   -- `item_d03_overhead` (fire chapter attack). Flames at his hands and a warm glow.
-  E.item_firech = function(L) return K.status(L, { name = "NS_gen_item_firech", comment = "Fire chapter attack: flames round him, warm glow at the hands; loops. No ring.",
-    tint = t(FIRECH), col = FIRECH, flames = 3, glow = { size = 90, z = 110, k = 0.6 } }) end
+  E.item_firech = function(L) return K.status(L, { name = "NS_gen_item_firech", comment = "Fire chapter attack: flames at his sides, warm glow at his feet; loops. No ring.",
+    tint = t(FIRECH), col = FIRECH, foot = { size = 185 }, extra = { side_flames(L, FIRECH, 18) } }) end
   -- `fire_scroll_overhead` (fire scroll / red spear attack). A flame over his head and embers.
   E.item_firescroll_buff = function(L) return K.status(L, { name = "NS_gen_item_firescroll_buff", comment = "Fire scroll attack: flame over his head, embers rising; loops. No ring.",
     tint = t(FIRESCROLL), col = FIRESCROLL, over = { mat = "gen_flame", size = 70, z = 230 }, motes = { n = 4, up = 180, size = { 5, 12 }, k = 1.4 } }) end
@@ -271,11 +274,11 @@ return function(E)
   E.item_kousetsu_buff = function(L) return K.status(L, { name = "NS_gen_item_kousetsu_buff", comment = "Kousetsu samonji attack: gold star over his head, gold embers rising; loops. No ring.",
     tint = t(KOUSETSUB), col = KOUSETSUB, over = { mat = "gen_star", size = 60, z = 230, spin = true }, motes = { n = 4, up = 180, size = { 5, 12 }, k = 1.4 } }) end
   -- `lone_druid_rabid_glow` (sake and liquor rage). A red body glow pulsing and red motes.
-  E.item_sake = function(L) return K.status(L, { name = "NS_gen_item_sake", comment = "Sake rage: red body glow pulsing, red motes rising; loops. No ring.",
-    tint = t(SAKE), col = SAKE, glow = { size = 150, z = 100, k = 0.6 }, motes = { n = 5, mat = "gen_glow", up = 150, size = { 6, 14 }, k = 1.2 } }) end
+  E.item_sake = function(L) return K.status(L, { name = "NS_gen_item_sake", comment = "Sake rage: red glow at his feet, red motes rising round him; loops. No ring.",
+    tint = t(SAKE), col = SAKE, foot = { size = 220 }, motes = { n = 11, mat = "gen_glow", up = 150, r = 64, size = { 14, 32 }, k = 1.2 } }) end
   -- `contemporary_armor_shield` (contemporary armour's block). A soft gold shell.
-  E.item_block = function(L) return K.status(L, { name = "NS_gen_item_block", comment = "Contemporary armour block: soft gold shell, faint glow; loops. No ring.",
-    tint = t(BLOCK), col = BLOCK, shell = 170, shell_k = 0.7, glow = { size = 110, z = 100, k = 0.3 } }) end
+  E.item_block = function(L) return K.status(L, { name = "NS_gen_item_block", comment = "Contemporary armour block: thin gold contour with glinting arcs, glow at his feet; loops. No ground ring.",
+    tint = t(BLOCK), col = BLOCK, rim = 168, foot = { size = 160, k = 0.7 } }) end
 
   -- Item buffs on a unit, second part (vfx shape inventory 2026-11-13, batch 161): no ring.
   local AMULET = { 2.8, 2.4, 1.2 }      -- the protection amulet and magic talisman, ready (magic_talisman_protection)
@@ -289,11 +292,11 @@ return function(E)
   E.item_amulet_ready = function(L) return K.status(L, { name = "NS_gen_item_amulet_ready", comment = "Talisman ready: small gold star turning over his head; loops, lean. No ring.",
     tint = t(AMULET), col = AMULET, over = { mat = "gen_star", size = 45, z = 230, spin = true, k = 1.2 } }) end
   -- `item_spell_book_glow` (logs big tachi regeneration). Green motes rising and a faint glow.
-  E.item_logs_regen = function(L) return K.status(L, { name = "NS_gen_item_logs_regen", comment = "Logs big tachi regeneration: green motes rising, faint glow; loops. No ring.",
-    tint = t(LOGS), col = LOGS, glow = { size = 120, z = 90, k = 0.35 }, motes = { n = 4, mat = "gen_glow", up = 150, size = { 5, 12 }, k = 1.3 } }) end
+  E.item_logs_regen = function(L) return K.status(L, { name = "NS_gen_item_logs_regen", comment = "Logs big tachi regeneration: green motes rising round him, glow at his feet; loops. No ring.",
+    tint = t(LOGS), col = LOGS, foot = { size = 185 }, motes = { n = 10, mat = "gen_glow", up = 150, r = 62, size = { 12, 28 }, k = 1.3 } }) end
   -- `puck_dreamcoil_magic` (dark armour regeneration). Violet wisps circling his chest.
-  E.item_darkarmor = function(L) return K.status(L, { name = "NS_gen_item_darkarmor", comment = "Dark armour regeneration: 3 violet wisps circling his chest, faint glow; loops. No ring.",
-    tint = t(DARKARMOR), col = DARKARMOR, orbit = { n = 3, r = 50, z = 110, size = 22, mat = "gen_glow", speed = 2.0 }, glow = { size = 110, z = 100, k = 0.3 } }) end
+  E.item_darkarmor = function(L) return K.status(L, { name = "NS_gen_item_darkarmor", comment = "Dark armour regeneration: 3 violet wisps circling him, glow at his feet; loops. No ring.",
+    tint = t(DARKARMOR), col = DARKARMOR, foot = { size = 175 }, orbit = { n = 3, r = 64, z = 100, size = 34, mat = "gen_glow", speed = 2.0944 } }) end
   -- `supressor_armor_shield` (devil suppressor armour shield). Three crimson plates circling him, short arcs glinting
   -- round him and a glow at his feet. His body stays clear: the shell it had hid him whole (S-035, 2026-12-25), and
   -- minions wear this too.
@@ -311,11 +314,11 @@ return function(E)
           color = K.c(CRIMSON, 0.7, "0.5 * " .. K.PULSE) }) } })
   end
   -- `dropped_gem_ground` (the meditation pouch regeneration). Blue motes rising slowly round him.
-  E.item_meiso_regen = function(L) return K.status(L, { name = "NS_gen_item_meiso_regen", comment = "Meditation regeneration: blue motes rising slowly, faint glow; loops. No ring.",
-    tint = t(MEISOB), col = MEISOB, glow = { size = 110, z = 90, k = 0.3 }, motes = { n = 5, mat = "gen_glow", up = 110, size = { 5, 12 }, k = 1.3 } }) end
+  E.item_meiso_regen = function(L) return K.status(L, { name = "NS_gen_item_meiso_regen", comment = "Meditation regeneration: blue motes rising slowly round him, glow at his feet; loops. No ring.",
+    tint = t(MEISOB), col = MEISOB, foot = { size = 175 }, motes = { n = 10, mat = "gen_glow", up = 110, r = 62, size = { 12, 28 }, k = 1.3 } }) end
   -- `fubuki_frost_armor` (fubuki shoulders reactive armour). A pale frost shell and snow falling.
-  E.item_fubuki_armor = function(L) return K.status(L, { name = "NS_gen_item_fubuki_armor", comment = "Fubuki reactive armour: pale frost shell, snow drops falling; loops. No ring.",
-    tint = t(FUBUKIB), col = FUBUKIB, shell = 170, shell_k = 0.6, drops = 5 }) end
+  E.item_fubuki_armor = function(L) return K.status(L, { name = "NS_gen_item_fubuki_armor", comment = "Fubuki reactive armour: thin frost contour, snow falling round him; loops. No ground ring.",
+    tint = t(FUBUKIB), col = FUBUKIB, rim = 168, motes = { n = 7, mat = "gen_star", up = -90, r = 66, size = { 6, 12 }, k = 1.4, z = 165 } }) end
   -- `flood_book_updraft` (the flood book's rising current: crossing terrain). Water drops rising round his feet.
   E.item_flood_walk = function(L) return K.status(L, { name = "NS_gen_item_flood_walk", comment = "Flood rising current: water motes rising from his feet, swirl; loops. No ring.",
     tint = t(FLOODB), col = FLOODB, motes = { n = 8, mat = "gen_glow", up = 220, size = { 6, 14 }, k = 1.3, z = 10 }, glow = { size = 90, z = 30, k = 0.4 } }) end
@@ -334,8 +337,8 @@ return function(E)
   local PHYSAMP = { 1.8, 0.4, 2.6 }     -- the soul sword's physical amplification (necrolyte_base_attack_glow)
   E.item_burnmark = function(L) return K.status(L, { name = "NS_gen_item_burnmark", comment = "Flame armour burn: small flames licking at it, embers; loops. No ring.",
     tint = t(BURNMARK), col = BURNMARK, flames = 2, motes = { n = 3, up = 160, size = { 4, 10 }, k = 1.4 } }) end
-  E.item_sukezane_poison = function(L) return K.status(L, { name = "NS_gen_item_sukezane_poison", comment = "Sukezane poison: green body glow, drops dripping, bubbles rising; loops. No ring.",
-    tint = t(SUKEZANE), col = SUKEZANE, glow = { size = 130, z = 90, k = 0.6 }, drops = 6, motes = { n = 4, mat = "gen_glow", up = 140, size = { 8, 16 }, k = 1.5 } }) end
+  E.item_sukezane_poison = function(L) return K.status(L, { name = "NS_gen_item_sukezane_poison", comment = "Sukezane poison: green glow at the feet, bubbles rising round it; loops. No ring.",
+    tint = t(SUKEZANE), col = SUKEZANE, foot = { size = 205 }, motes = { n = 11, mat = "gen_glow", up = 130, r = 62, size = { 16, 36 }, k = 1.5 } }) end
   E.item_chidori_poison = function(L) return K.status(L, { name = "NS_gen_item_chidori_poison", comment = "Chidori poison: violet crackle, violet drops dripping; loops. No ring.",
     tint = t(CHIDORI), col = CHIDORI, crackle = { size = 70, n = 3 }, drops = 3 }) end
   E.item_frost_legs = function(L) return K.status(L, { name = "NS_gen_item_frost_legs", comment = "Frost slow: cyan cold at the legs, snow drops; loops. No ring.",
@@ -344,16 +347,16 @@ return function(E)
     tint = t(COLD), col = COLD, glow = { size = 130, z = 40, k = 0.9 }, motes = { n = 5, mat = "gen_star", up = -80, size = { 8, 16 }, k = 1.6, z = 140 } }) end
   E.item_ice_root = function(L) return K.status(L, { name = "NS_gen_item_ice_root", comment = "Ice root: frost glow at the feet, ice crackle; loops. No ring.",
     tint = t(ROOTICE), col = ROOTICE, glow = { size = 150, z = 30, k = 1.0 }, crackle = { size = 110, n = 6 } }) end
-  E.item_ignite_burn = function(L) return K.status(L, { name = "NS_gen_item_ignite_burn", comment = "Ignite book burn: amber flames on it, smoke; loops. No ring.",
-    tint = t(IGNITEB), col = IGNITEB, flames = 3, glow = { size = 100, z = 80, k = 0.4 } }) end
+  E.item_ignite_burn = function(L) return K.status(L, { name = "NS_gen_item_ignite_burn", comment = "Ignite book burn: amber flames at its sides, glow at its feet; loops. No ring.",
+    tint = t(IGNITEB), col = IGNITEB, foot = { size = 170 }, extra = { side_flames(L, IGNITEB, 14) } }) end
   E.item_headshot_slow = function(L) return K.status(L, { name = "NS_gen_item_headshot_slow", comment = "Headshot slow: grey weight glow at the legs, marks sinking round it; loops. No ring.",
     tint = t(HEADSHOT), col = HEADSHOT, glow = { size = 110, z = 40, k = 0.6 }, motes = { n = 6, mat = "gen_streak", up = -220, size = { 10, 60 }, k = 1.6, z = 220 } }) end
   E.item_blind = function(L) return K.status(L, { name = "NS_gen_item_blind", comment = "Blind: dark mist over its head; loops. No ring.",
     tint = t(BLIND), col = BLIND, over = { mat = "gen_smoke", size = 90, z = 190, k = 0.8 } }) end
   E.item_armor_cut = function(L) return K.status(L, { name = "NS_gen_item_armor_cut", comment = "Drain sword armour cut: crimson marks sinking, faint crackle; loops. No ring.",
     tint = t(ARMORCUT), col = ARMORCUT, motes = { n = 4, mat = "gen_streak", up = -180, size = { 6, 36 }, k = 1.2, z = 200 }, crackle = { size = 60, n = 2 } }) end
-  E.item_phys_amp = function(L) return K.status(L, { name = "NS_gen_item_phys_amp", comment = "Soul sword physical amplification: dark violet glow, motes sinking; loops. No ring.",
-    tint = t(PHYSAMP), col = PHYSAMP, glow = { size = 130, z = 100, k = 0.5 }, motes = { n = 3, mat = "gen_glow", up = -100, size = { 5, 12 }, k = 1.2, z = 200 } }) end
+  E.item_phys_amp = function(L) return K.status(L, { name = "NS_gen_item_phys_amp", comment = "Soul sword physical amplification: dark violet glow at the feet, motes sinking round it; loops. No ring.",
+    tint = t(PHYSAMP), col = PHYSAMP, foot = { size = 200 }, motes = { n = 10, mat = "gen_glow", up = -100, r = 62, size = { 14, 30 }, k = 1.2, z = 170 } }) end
 
   -- Item projectiles in flight (vfx shape inventory 2026-11-13, batch 163): a head and a trail of their own; they loop
   -- and turn with their motion (registry `loop`, `face`).
@@ -423,18 +426,18 @@ return function(E)
   local EARTH = { 2.4, 1.6, 0.8 }       -- item_earth_wall_book
   local THUNDERBOOK = { 2.0, 2.2, 3.0 } -- the thunderbolt book and over-lightning art of war (a07t2)
   local TELEPORT = { 1.6, 1.6, 3.0 }    -- item_the_great_sword_of_teleport
-  E.item_jitte_shield = function(L) return K.status(L, { name = "NS_gen_item_jitte_shield", comment = "Ronin jitte shield: steel shell, glints; loops. No ring.",
-    tint = t(JITTE), col = JITTE, shell = 165, shell_k = 0.6, motes = { n = 3, mat = "gen_star", up = 120, size = { 5, 12 }, k = 1.2 } }) end
+  E.item_jitte_shield = function(L) return K.status(L, { name = "NS_gen_item_jitte_shield", comment = "Ronin jitte shield: thin steel contour, glints; loops. No ground ring.",
+    tint = t(JITTE), col = JITTE, rim = 164, motes = { n = 5, mat = "gen_star", up = 120, r = 62, size = { 6, 14 }, k = 1.2 } }) end
   E.item_lantern_wave = function(L) return K.beam(L, { name = "NS_gen_item_lantern_wave", comment = "Reito lantern wave: warm light from the lantern to the unit, flares; 0.5 s.",
     tint = t(LANTERNW), col = LANTERNW, n = 40, w = 24, core_k = 1.3, arc = 14, arc_w = 36, mat = "gen_glow", arc_k = 0.8, flare = 90, dur = 0.6 }) end
-  E.item_suppress = function(L) return K.status(L, { name = "NS_gen_item_suppress", comment = "Suppressor armour: crimson glow, faint crackle; loops. No ring.",
-    tint = t(SUPPRESS), col = SUPPRESS, glow = { size = 130, z = 100, k = 0.4 }, crackle = { size = 70, n = 2 } }) end
-  E.item_zimbabwe = function(L) return K.status(L, { name = "NS_gen_item_zimbabwe", comment = "Zimbabwe shield: green shell, motes rising; loops. No ring.",
-    tint = t(ZIMBABWE), col = ZIMBABWE, shell = 170, shell_k = 0.6, motes = { n = 3, mat = "gen_glow", up = 140, size = { 5, 12 }, k = 1.2 } }) end
+  E.item_suppress = function(L) return K.status(L, { name = "NS_gen_item_suppress", comment = "Suppressor armour: 2 crimson shards circling him, glow at his feet; loops. No ring.",
+    tint = t(SUPPRESS), col = SUPPRESS, foot = { size = 190 }, orbit = { n = 2, r = 62, z = 95, size = 26, mat = "gen_shape_rock", speed = 3.1416, k = 0.5 } }) end
+  E.item_zimbabwe = function(L) return K.status(L, { name = "NS_gen_item_zimbabwe", comment = "Zimbabwe shield: thin green contour, motes rising; loops. No ground ring.",
+    tint = t(ZIMBABWE), col = ZIMBABWE, rim = 168, motes = { n = 5, mat = "gen_glow", up = 140, r = 62, size = { 6, 14 }, k = 1.2 } }) end
   E.item_pike = function(L) return K.burst(L, { name = "NS_gen_item_pike", comment = "Hurricane pike: jade swirl on the unit, streaks swept out; no ring, 0.5 s.",
     tint = t(PIKE), col = PIKE, star = { mat = "gen_swirl", size = 170, spin = true }, sparks = { n = 10, speed = { 400, 700 }, size = { 10, 60 }, mat = "gen_streak" }, dur = 0.6 }) end
-  E.item_wine = function(L) return K.status(L, { name = "NS_gen_item_wine", comment = "Perceive wine immunity: gold star over his head, warm glow; loops. No ring.",
-    tint = t(WINE), col = WINE, over = { mat = "gen_star", size = 60, z = 230, spin = true }, glow = { size = 140, z = 100, k = 0.4 } }) end
+  E.item_wine = function(L) return K.status(L, { name = "NS_gen_item_wine", comment = "Perceive wine immunity: gold star over his head, warm glow at his feet; loops. No ring.",
+    tint = t(WINE), col = WINE, foot = { size = 205 }, over = { mat = "gen_star", size = 60, z = 230, spin = true } }) end
   E.item_gleipnir_root = function(L) return K.status(L, { name = "NS_gen_item_gleipnir_root", comment = "Gleipnir bind: gold crackle round it, gold glow at the feet; loops. No ring.",
     tint = t(GLEIPNIR), col = GLEIPNIR, glow = { size = 120, z = 30, k = 0.7 }, crackle = { size = 110, n = 6 } }) end
   E.item_gleipnir_shot = function(L) return K.flight(L, { name = "NS_gen_item_gleipnir_shot", comment = "Gleipnir shot: gold star head, crackle trail; loops, lean.",

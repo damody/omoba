@@ -69,18 +69,21 @@ return function(E)
   end
 
   -- -----------------------------------------------------------------------------------------------------------------
-  -- `a23e_chain` (W 靈魂鎖縛 on the bound enemy). Soul-chained: crimson-violet shackle rings turning round its waist
-  -- and its feet, chain glints; loops.
+  -- `a23e_chain` (W 靈魂鎖縛 on the bound enemy). A taut crimson-violet chain from it to the ward (S-049, 2026-12-25)
+  -- and glints round it; loops. omfre finds the ward; without one, the glints alone.
   E.a23e_chain = function(L)
-    return L.system({
+    local LINK = require("fx_gen.links")
+    local LINKS, DEEP = { 0.85, 0.03, 0.28 }, { 0.3, 0.01, 0.2 }
+    return LINK.system(L, {
       name = "NS_gen_a23e_chain",
-      comment = "A23 W soul bind: crimson-violet shackle rings round its waist and feet, chain glints; loops. No ring (vfx shape inventory 2026-11-12).",
-      props = { "Color Tint = (1.0, 0.15, 0.45, 1.0)" },
-      loop = "Infinite", dur = 1.0,
-      bounds = "box(-160.0, -160.0, -20.0, 160.0, 160.0, 260.0)",
+      comment = "A23 W soul bind: a taut crimson-violet chain from the foe to the ward, glints round the foe; loops. No ring.",
+      tint = { 1.0, 0.15, 0.45 }, loop = "Infinite", dur = 1.0, maybe = true,
       emitters = {
-        L.sparks({ name = "NE_Links", comment = "6 chain glints a second round it.", rate = 6, loop = "Infinite", z = 90, shape = "ring", radius = 60, speed = { 20, 50 }, up = 0, drag = 1.0,
-          life = { 0.3, 0.5 }, size = { 6, 24 }, material = "gen_star", color = c(CURSE, 1.3, L.FADE), camera = 30 }),
+        LINK.line(L, { name = "NE_ChainGlow", comment = "Dim glow behind the chain.", n = 12, life = 1.0, loop = "Infinite", w = 40, shape = LINK.sag(18), color = LINK.rgba(DEEP, "0.6 * " .. LINK.SEEN), camera = 18 }),
+        LINK.dots(L, { name = "NE_Links", comment = "13 links.", mat = "gen_shape_link", n = 13, life = 1.0, loop = "Infinite", t = "(ID + 0.5 / 13.0)", shape = LINK.sag(18), along = true, w = 17, h = 58,
+          color = LINK.rgba(LINKS, LINK.SEEN), camera = 26, sort = 1 }),
+        L.sparks({ name = "NE_Glints", comment = "6 chain glints a second round the foe.", rate = 6, loop = "Infinite", z = 90, shape = "ring", radius = 60, speed = { 20, 50 }, up = 0, drag = 1.0,
+          life = { 0.3, 0.5 }, size = { 6, 24 }, material = "gen_star", color = LINK.rgba(LINKS, L.FADE), camera = 10 }),
       },
     })
   end

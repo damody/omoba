@@ -93,21 +93,24 @@ return function(E)
     })
   end
 
-  -- `a16e_link_aura` (血魄連結 on the linked enemy: its hurt heals him). Linked: a dim blood sigil at the feet and
-  -- drops rising off it; loops, lean.
+  -- `a16e_link_aura` (血魄連結 on the linked enemy: its hurt heals him). A blood sigil at its feet and a blood tether to
+  -- him with drops running along it (S-049, 2026-12-25); loops. omfre finds the far end; without one, the sigil alone.
   E.a16e_link = function(L)
-    return L.system({
+    local LINK = require("fx_gen.links")
+    local BRIGHT, DEEP = { 1.6, 0.06, 0.08 }, { 0.75, 0.02, 0.03 }
+    local hang = LINK.sag(34)
+    return LINK.system(L, {
       name = "NS_gen_a16e_link",
-      comment = "A16 W blood link mark: dim blood sigil at the feet, drops rising; loops, lean.",
-      props = { "Color Tint = (1.0, 0.15, 0.15, 1.0)" },
-      loop = "Infinite", dur = 1.0,
-      bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 240.0)",
+      comment = "A16 W blood link: sigil at the feet, a blood tether to Mototada with drops running to him; loops.",
+      tint = { 1.0, 0.15, 0.15 }, loop = "Infinite", dur = 1.0, maybe = true,
       emitters = {
         L.emitter({ name = "NE_Sigil", comment = "Blood sigil 140 cm.", material = "gen_arcane", life = 1.0, rate = 1, loop = "Infinite", face = "ground", spawn = { L.pos(0, 0, 4) },
-          update = { "float Particles.SpriteRotation = hlsl { Particles.NormalizedAge * 60.0 };",
-            ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 140.0 * %s };"):format(L.S), L.color(c(BLOOD, 1.2, "0.9 * " .. PULSE)) } }),
-        L.sparks({ name = "NE_Drops", comment = "4 drops a second rising.", rate = 4, loop = "Infinite", z = 20, shape = "ring", radius = 40, speed = { 5, 15 }, up = 150, drag = 1.0,
-          life = { 0.5, 0.7 }, size = { 5, 22 }, color = c(BLOOD, 1.2, L.FADE), camera = 25 }),
+          update = { "float Particles.SpriteRotation = hlsl { Particles.NormalizedAge * 60.0 };", L.size(140), L.color(LINK.rgba({ 1.6, 0.1, 0.1 }, "0.9 * " .. PULSE)) } }),
+        LINK.line(L, { name = "NE_Tether", comment = "Blood tether to Mototada, sagging.", n = 16, life = 1.0, loop = "Infinite", w = 32, shape = hang, color = LINK.rgba(DEEP, "0.85 * " .. LINK.SEEN), camera = 22 }),
+        LINK.line(L, { name = "NE_Vein", comment = "Bright vein in it, pulsing.", n = 16, life = 1.0, loop = "Infinite", w = 10, shape = hang,
+          color = LINK.rgba(BRIGHT, "(0.7 + 0.3 * sin(Particles.Age * 12.566)) * " .. LINK.SEEN), camera = 26, sort = 1 }),
+        LINK.dots(L, { name = "NE_Flow", comment = "7 drops of blood running from the foe to him.", n = 7, life = 1.0, loop = "Infinite", t = "frac(ID + Particles.Age * 1.0)", shape = hang, w = 30,
+          color = LINK.rgba(BRIGHT, "saturate(TT * 8.0) * saturate((1.0 - TT) * 8.0) * " .. LINK.SEEN), sort = 2 }),
       },
     })
   end
