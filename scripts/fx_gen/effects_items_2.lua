@@ -158,8 +158,18 @@ return function(E)
   local MINION = { 1.9, 2.8, 0.8 }      -- the sword of disease's buff on each minion
   -- `flame_armor_aura` (on the wearer: burns foes within 350 to 500 by the item). Flames licking round him, a warm
   -- glow, the edge at 400.
-  E.item_burn_armor = function(L) return K.status(L, { name = "NS_gen_item_burn_armor", comment = "Flame armour aura: flames round him, warm glow, edge ring at 400 (a status cue has no radius); loops.",
-    tint = t(BURNARMOR), col = BURNARMOR, flames = 3, glow = { size = 150, z = 90, k = 0.4 }, edge = 400, edge_k = 0.6 }) end
+  E.item_burn_armor = function(L)
+    local HEAT = { 2.2, 0.62, 0.12 }
+    local SIDE = "(frac(float(Particles.UniqueID) * 0.5) < 0.25 ? -1.0 : 1.0)"
+    return K.status(L, { name = "NS_gen_item_burn_armor", comment = "Flame armour aura: small flames round his feet and outside his shoulders, glow on the ground, his body clear; edge ring at 400 (a status cue has no radius); loops.",
+      tint = t(BURNARMOR), col = BURNARMOR, edge = 400, edge_k = 0.6, motes = { n = 4, up = 120, r = 62, size = { 4, 12 } }, extra = {
+        K.flames(L, { name = "NE_FeetFlames", n = 16, col = HEAT, r = 60, size = 92, up = 40, z = 22, k = 1.25 }),
+        L.emitter({ name = "NE_Shoulder", comment = "Small flames outside each shoulder, 7 a second.", material = "gen_proc_ember_plume", life = { 0.35, 0.5 }, rate = 7, loop = "Infinite", camera = 15,
+          spawn = { ("Position Particles.Position = hlsl { float3(0.0, %s * 54.0, 138.0) * User.Scale };"):format(SIDE), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 60.0));" },
+          update = { "SolveForcesAndVelocity(WritetoPresolveProperties = true, ClampVelocity = false, LimitAcceleration = false, WritetoIntrinsicProperties = true);",
+            L.size(44, 62, "(1.0 - Particles.NormalizedAge * 0.6)"), L.color(K.c(HEAT, 1.25, K.PULSE)) } }),
+        L.ground({ name = "NE_Foot", comment = "Warm glow 150 cm at his feet.", material = "gen_glow", life = 1.0, rate = 2, loop = "Infinite", from = 145, to = 155, z = 4, color = K.c(HEAT, 0.5, "0.5 * " .. K.PULSE) }) } })
+  end
   -- `item_the_great_silver_armor` (on the wearer: foes within 450 miss). Silver threads circling him, the edge at 450.
   E.item_silver_aura = function(L) return K.status(L, { name = "NS_gen_item_silver_aura", comment = "White lacing aura: 3 silver glints circling him, faint glow, edge ring at 450; loops.",
     tint = t(SILVER), col = SILVER, orbit = { n = 3, r = 60, z = 120, size = 26, mat = "gen_star", speed = 2.5 }, glow = { size = 130, z = 100, k = 0.3 }, edge = 450, edge_k = 0.6 }) end
