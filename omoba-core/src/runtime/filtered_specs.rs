@@ -610,17 +610,19 @@ impl SpecsDisclosedWorldStepper {
         Ok(())
     }
 
-    /// The public targeting states of a unit of another team (magic immune, unselectable,
-    /// invulnerable), where the replica's rules and scripts read them: a script may branch on them
-    /// (松姬's 癱瘓毒 strikes an immune target at once, any other by a projectile). Own units keep
-    /// the statuses this replica runs itself. A unit this team does not see has no disclosed row.
+    /// The public targeting states (magic immune, unselectable, invulnerable) of every unit but the
+    /// team's own heroes, where the replica's rules and scripts read them: a script may branch on
+    /// them (松姬's 癱瘓毒 strikes an immune target at once, any other by a projectile). Own heroes
+    /// keep the statuses this replica runs itself. So does an own summon where it holds the row, but
+    /// what its script gave the body it raised here is not on the disclosed one (加藤清正's walls:
+    /// 月輪鏡 jumped onto them). A unit this team does not see has no disclosed row.
     fn mirror_target_states(&self, entity: Entity, state: &crate::runtime::ReplicaEntityState) {
         use crate::runtime::{native::{magic_immunity, rules::vocab::state as vocab}, TARGET_STATE_INVULNERABLE, TARGET_STATE_MAGIC_IMMUNE, TARGET_STATE_UNSELECTABLE};
         const MARK: &str = "__disclosed_state";
         let world = &self.filtered.world;
         let own = world.try_fetch::<crate::runtime::summoner_transport::DisclosedSummonerAuthority>().map(|team| i64::from(team.0));
         let team = world.read_storage::<crate::runtime::Faction>().get(entity).map(|faction| i64::from(faction.team_id));
-        if own.is_none() || own == team { return; }
+        if own.is_none() || (own == team && world.read_storage::<crate::runtime::Hero>().get(entity).is_some()) { return; }
         let states = state.components.get(&crate::runtime::DISCLOSED_TARGET_STATE_COMPONENT_SCHEMA_ID)
             .and_then(|bytes| crate::runtime::visibility::decode_disclosed_target_state(bytes)).unwrap_or(0);
         let Some(mut buffs) = world.try_fetch_mut::<crate::runtime::ability_runtime::BuffStore>() else { return };

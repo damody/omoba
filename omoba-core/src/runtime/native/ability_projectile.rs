@@ -791,7 +791,10 @@ pub fn settle_step(world: &mut World, projectile: Entity, from: Vec2, to: Vec2, 
             drop((entities, positions, radii));
             rows.retain(|(_, target)| if state.only.is_some() { reachable_body(world, *target, removed) }
                 else { hittable(world, &state.faction, *target, removed, false) });
-            rows.sort_by_key(|(contact, target)| (*contact, identity(*target)));
+            // Units it reaches at the same moment: never by entity id, which a team replica numbers
+            // its own way (a flight that stops at the first unit hit another one there).
+            let order = super::scripting::parallel_world_adapter::world_unit_order;
+            rows.sort_by_cached_key(|(contact, target)| (*contact, order(world, state.faction.team_id, *target)));
             rows.truncate(remaining);
             hits = rows;
         }
@@ -944,10 +947,12 @@ fn next_bounce(world: &World, state: &State, projectile: Entity, from_unit: Enti
     candidates.retain(|(e, _)| hittable(world, &state.faction, *e, removed, false)
         && homing_target_disclosed(world, &state.faction, Motion::Homing { target_id: e.id(), target_generation: e.gen().id() as u32 }));
     if candidates.is_empty() { return None; }
-    candidates.sort_by_key(|(e, _)| identity(*e));
+    use super::scripting::parallel_world_adapter::{shared_unit_id, world_unit_order};
+    candidates.sort_by_cached_key(|(e, _)| world_unit_order(world, state.faction.team_id, *e));
     let seed = world.try_fetch::<MasterSeed>().map_or(0, |seed| seed.0);
     let tick = world.try_fetch::<Tick>().map_or(0, |tick| tick.0);
-    let roll = crate::runtime::tick_random_u64(seed, u64::from(tick), crate::runtime::canonical_entity_id(projectile));
+    let roll = crate::runtime::tick_random_u64(seed, u64::from(tick),
+        shared_unit_id(world, state.faction.team_id, from_unit).unwrap_or_else(|| crate::runtime::canonical_entity_id(projectile)));
     Some(candidates[(roll % candidates.len() as u64) as usize])
 }
 

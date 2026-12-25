@@ -676,7 +676,32 @@ fn compare_script_tower_targets(
     primary.then_with(|| a.e.id().cmp(&b.e.id()))
 }
 
+/// The id `team`'s replica knows `entity` by, from either side: a replica holds its own, the
+/// authority every team's. None while that team has no such unit.
+pub(crate) fn shared_unit_id(world: &World, team: i32, entity: Entity) -> Option<u64> {
+    use crate::runtime::filtered_specs::{DisclosedMovementPriority, ReplicaIdentity};
+    if world.has_value::<DisclosedMovementPriority>() {
+        return world.has_value::<specs::storage::MaskedStorage<ReplicaIdentity>>()
+            .then(|| world.read_storage::<ReplicaIdentity>().get(entity).map(|id| id.replica_id)).flatten();
+    }
+    world.try_fetch::<crate::runtime::TeamProjectionRuntime>()?.replica_id(u32::try_from(team).ok()?, crate::runtime::canonical_entity_id(entity))
+}
+
+/// [`ParallelWorldAdapter::unit_order`] outside a script: the order of units for something `team` owns.
+pub(crate) fn world_unit_order(world: &World, team: i32, entity: Entity) -> (i64, i64, i64, u64, u32, i32) {
+    let at = world.read_storage::<Pos>().get(entity).map_or((0, 0), |pos| (pos.0.x.raw(), pos.0.y.raw()));
+    (at.0, at.1, world.read_storage::<CProperty>().get(entity).map_or(0, |body| body.hp.raw()),
+        shared_unit_id(world, team, entity).unwrap_or(u64::MAX), entity.id(), entity.gen().id())
+}
+
 impl<'a> ParallelWorldAdapter<'a> {
+    /// Whether a query lists the unit: on a team replica, only what the authority disclosed. The
+    /// body a script raised here ahead of the authority (a summon) stands beside its disclosed one,
+    /// so listing both would count that unit twice.
+    fn listed(&self, entity: Entity) -> bool {
+        !self.cache.filtered || self.cache.replica_identities.as_ref().is_none_or(|ids| ids.get(entity).is_some())
+    }
+
     /// The order of units for `of`'s script, the same on the authority and on the replica of `of`'s
     /// team, the only one that runs it: position, health, then the id that replica knows the unit
     /// by. The entity id comes last, for units the replica does not have: the two worlds number
@@ -1387,7 +1412,7 @@ impl<'a> GameWorld for ParallelWorldAdapter<'a> {
                 (Some(tower), Some(creep)) => tower_can_target_creep(tower, creep),
                 _ => true,
             };
-            if fac.team_id != my_team && pos.0.distance_squared(center) <= r2 && camo_visible {
+            if self.listed(ent) && fac.team_id != my_team && pos.0.distance_squared(center) <= r2 && camo_visible {
                 out.push(ent);
             }
         }
@@ -2139,7 +2164,7 @@ impl<'a> GameWorld for ParallelWorldAdapter<'a> {
                 if *radius < Fixed64::ZERO { return ROk(V::Units(abi_stable::std_types::RVec::new())); }
                 let r2 = *radius * *radius;
                 let mut found: Vec<_> = (&self.cache.entities, &self.cache.pos, &self.cache.faction).join()
-                    .filter(|(_, pos, faction)| pos.0.distance_squared(*center) <= r2 && team.is_none_or(|ally| (faction.team_id == mine) == ally))
+                    .filter(|(entity, pos, faction)| self.listed(*entity) && pos.0.distance_squared(*center) <= r2 && team.is_none_or(|ally| (faction.team_id == mine) == ally))
                     .map(|(entity, pos, _)| ((pos.0.distance_squared(*center).raw(), self.unit_order(viewer, entity)), entity)).collect();
                 found.sort_by_key(|(order, _)| *order);
                 ROk(V::Units(found.into_iter().map(|(_, entity)| Self::entity_to_handle(entity)).collect()))

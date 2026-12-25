@@ -123,7 +123,7 @@ fn piercing_hits_each_target_once_even_while_overlapping_for_many_steps() {
 }
 
 #[test]
-fn equal_contacts_resolve_by_canonical_identity_and_respect_hit_budget() {
+fn equal_contacts_resolve_by_position_and_respect_hit_budget() {
     let mut w = world();
     let caster = body(&mut w, 0, 0, 1);
     // Symmetric about the axis: identical contact time.
@@ -147,14 +147,37 @@ fn equal_contacts_resolve_by_canonical_identity_and_respect_hit_budget() {
     };
     assert!(!order.is_empty());
     assert_eq!((hp(&w, first), hp(&w, second), hp(&w, behind)), (900, 900, 1000));
-    // Budget of one: the lower canonical identity wins a tie.
+    // Budget of one: the lower position (x, then y) wins a tie, not the lower entity id.
     let mut w = world();
     let caster = body(&mut w, 0, 0, 1);
     let first = body(&mut w, 300, 5, 2);
     let second = body(&mut w, 300, -5, 2);
     cast(&mut w, caster, &linear(caster, at(1, 0)));
     fly(&mut w, 60, 60, &[]);
-    assert_eq!((hp(&w, first), hp(&w, second)), (900, 1000));
+    assert_eq!((hp(&w, first), hp(&w, second)), (1000, 900));
+}
+
+/// W13: a flight that stops at the first unit, two units reached at the same moment on one point.
+/// The two worlds number them the other way round; both hit the one the team's replica lists first.
+#[test]
+fn equal_contacts_hit_the_same_unit_whatever_the_entity_ids() {
+    use crate::runtime::filtered_specs::{DisclosedMovementPriority, ReplicaIdentity};
+    let hit = |swapped: bool| {
+        let mut w = world();
+        let caster = body(&mut w, 0, 0, 1);
+        let (first, second) = (body(&mut w, 300, 0, 2), body(&mut w, 300, 0, 2));
+        w.register::<ReplicaIdentity>();
+        w.insert(DisclosedMovementPriority::default());
+        let (seven, eight) = if swapped { (second, first) } else { (first, second) };
+        for (unit, replica_id) in [(seven, 7), (eight, 8)] {
+            w.write_storage::<ReplicaIdentity>().insert(unit, ReplicaIdentity { replica_id, disclosure_epoch: 1, authority_revision: 1 }).unwrap();
+        }
+        cast(&mut w, caster, &linear(caster, at(1, 0)));
+        fly(&mut w, 60, 60, &[]);
+        (hp(&w, seven), hp(&w, eight))
+    };
+    assert_eq!(hit(false), (900, 1000));
+    assert_eq!(hit(true), (900, 1000), "whichever entity unit 7 is");
 }
 
 #[test]

@@ -13,7 +13,7 @@ use crate::game_proto::JoinRequest;
 
 /// script 行為版本。改動任何 script 模組（`scripts/` 下會編進 DLL 的程式）的行為就要加一；
 /// `scripts/check_script_version.lua` 會在原始碼有變更而這個數字沒變時警告。
-pub const SCRIPT_BEHAVIOR_VERSION: u32 = 12;
+pub const SCRIPT_BEHAVIOR_VERSION: u32 = 13;
 
 /// 伺服器端選擇握手模式的環境變數：`file-hash` 或 `content-version`。
 pub const SCRIPT_HANDSHAKE_ENV: &str = "OMB_SCRIPT_HANDSHAKE";
