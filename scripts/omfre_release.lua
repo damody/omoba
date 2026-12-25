@@ -74,6 +74,13 @@ local function copy(from,to)
   input:close();assert(output:close())
 end
 
+-- 給玩家的模組清單不寫打包機器上的路徑；載入時只讀 module、file、sha256，登入器只讀 content_hash。
+function M.strip_sources(file)
+  local manifest=json.read(file)
+  for _,row in ipairs(manifest.modules) do row.source=nil end
+  path.write(file,json.encode(manifest),true)
+end
+
 local function lua(name,...)
   local result=process.run(b.lib('platform').lua_executable,{path.join(b.root,'scripts',name),...},{cwd=b.root,check=false})
   if result.exit_code~=0 then error(('%s 失敗，exit %d\n%s%s'):format(name,result.exit_code,(result.stdout or ''):sub(-3000),(result.stderr or ''):sub(-3000)),0) end
@@ -129,6 +136,7 @@ function M.run(options)
   local built=artifacts.stage_base_content(b.root,root,nil,'release')
   assert(built.profile=='release','script DLL 不是 release 建置：'..built.source)
   assert(os.rename(built.scripts_dir,path.join(folder,'scripts')))
+  M.strip_sources(path.join(folder,'scripts','scripts-manifest.json'))
   copy(exe,path.join(folder,CLIENT));copy(runtime,path.join(folder,RUNTIME));copy(assets,path.join(folder,PACKAGE))
   local added,version=dlls.add_runtime(folder,copy)
   if #added>0 then print(('[omfre-release] 附上微軟 C++ 執行元件 %s：%s'):format(version,table.concat(added,'、'))) end

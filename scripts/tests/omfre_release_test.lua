@@ -20,4 +20,11 @@ assert(table.concat(missing,',')=='omfre-windows.omp,scripts/scripts-manifest.js
 path.mkdir_p(path.join(folder,'Licenses'))
 for _,name in ipairs{'Licenses/NotoSansCJK-LICENSE.txt','Licenses/THIRD-PARTY-LICENSES.txt','Licenses/licenses.json','omfre-windows.omp','scripts/scripts-manifest.json','scripts/hero_x.dll'} do path.write(path.join(folder,name),'x') end
 assert(#select(2,package_.inspect(folder,modules,function() return 'a' end))==0)
+-- 模組清單拿掉來源路徑，其他欄位不動。
+local json=b.lib('json')
+local list=path.join(folder,'list.json')
+path.write(list,json.encode({modules={{module='base_content',file='base_content.dll',sha256='ab',content_hash='cd',source='D:\\x\\base_content.dll'}}}))
+package_.strip_sources(list)
+local row=json.read(list).modules[1]
+assert(row.source==nil and row.module=='base_content' and row.file=='base_content.dll' and row.sha256=='ab' and row.content_hash=='cd')
 print('omfre_release_test ok')
