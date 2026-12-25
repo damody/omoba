@@ -97,7 +97,19 @@ end
 function M.choose(root,name)
   local ok,list=pcall(json.read,path.join(root,'passed.json'))
   local rows=ok and type(list.versions)=='table' and list.versions or {}
-  if #rows==0 then fail('還沒有通過驗收的版本。','名單是 '..path.join(root,'passed.json')..'；要試沒驗收的包就加 --package 資料夾。') end
+  if #rows==0 then
+    -- 不自己猜要開哪一版，但給一行照抄就能玩的指令。
+    local found
+    if path.is_directory(root) then
+      for folder in lfs.dir(root) do
+        local package=folder:match('^%d+%-%d+$') and M.package(path.join(root,folder))
+        if package and M.host(package) and (not found or folder>found) then found=folder end
+      end
+    end
+    local list_file=path.join(root,'passed.json')
+    fail('讀不到通過驗收的版本名單：'..list_file,(found and '先直接指定發佈包就能玩：\n  tools\\lua\\lua.exe scripts\\omfre_play.lua --package omfre\\target\\release-pkg\\'..found..'\n' or '')
+      ..'請負責打包的人把名單補回來；補好後可以用 --version 0.1.8 這種寫法選版本。')
+  end
   local names={}
   for i=#rows,1,-1 do
     local row=rows[i]
@@ -247,7 +259,7 @@ function M.run(options)
 
   -- 配對與帳號。
   local used=slots.parse_ports(process.run('netstat',{'-ano'},{check=false}).stdout or '')
-  -- 登入跟著伺服器位址存。埠盡量每次一樣；真的要換時，請登入小程式把上次的登入帶過去。
+  -- 埠盡量每次一樣；真的換了，登入小程式會用這個資料夾自己記的登入。
   local remembered=path.join(home,'address.json')
   local known,last=pcall(json.read,remembered)
   last=known and last or {}
@@ -260,12 +272,12 @@ function M.run(options)
     fail('配對伺服器開不起來。','細節在 '..path.join(logs,'server.log')..'，把這個檔交給負責配對的人。')
   end
   local server,root='https://'..address,path.join(lan,'root.pem')
-  local entered=process.run(path.join(release,'local_login.exe'),{server,root,path.join(lan,'private','mail.txt'),path.mkdir_p(path.join(home,'setup')),last.server or server},{check=false})
+  local entered=process.run(path.join(release,'local_login.exe'),{server,root,path.join(lan,'private','mail.txt'),path.mkdir_p(path.join(home,'setup')),home},{check=false})
   if entered.exit_code~=0 then
     fail('測試帳號登入不了：'..(entered.stderr or ''):gsub('%s+$',''),'再試一次；還是不行就刪掉 '..lan..' 重來，試玩的評分會歸零。')
   end
   say((entered.stdout or ''):gsub('%s+$',''))
-  path.write(remembered,json.encode({port=last.port or port,server=server}),true)
+  path.write(remembered,json.encode({port=last.port or port}),true)
 
   -- 對局代理。金鑰只經環境變數交給它。
   local agent_log=path.join(logs,'agent.log')

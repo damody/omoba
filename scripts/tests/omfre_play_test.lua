@@ -27,7 +27,7 @@ local function make(name,content,version,skip)
 end
 local function passed(rows) path.write(path.join(root,'passed.json'),json.encode({versions=rows}),true) end
 local ok,why=pcall(play.choose,root)
-assert(not ok and why:find('還沒有通過',1,true) and why:find('怎麼辦',1,true))
+assert(not ok and why:find('讀不到通過驗收',1,true) and why:find('怎麼辦',1,true))
 make('900-1','aa','14:aa')
 make('1000-2','bb','15:bb')
 make('1001-1','cc','15:cc')
@@ -57,6 +57,9 @@ assert(#set==3 and set[3].file=='hero_x.dll' and set[3].hero=='someone','模組�
 old.content='zz'
 assert(play.host(old)==nil)
 old.content='aa'
+os.remove(path.join(root,'passed.json'))
+ok,why=pcall(play.choose,root)
+assert(not ok and why:find('--package omfre\\target\\release-pkg\\900-1\n',1,true) and why:find('--version',1,true),why)
 os.remove(path.join(kept.folder,'release','omobab.exe'))
 assert(play.host(old)==nil)
 
