@@ -15014,6 +15014,331 @@ pub(crate) mod live_soak_replica_parity {
         }
     }
 
+    /// W23：副本替英雄建新的本地單位時（復活、中途加入、斷線後重建），身上的道具已經取得過，不能再取得一次。
+    mod new_life_items {
+        use super::*;
+        const ITEMS:[&str;5]=["brave_ring","pleated_skirt","moon_mirror","swiftness_boots","hannya"];
+
+        #[derive(Clone,Copy,Debug,PartialEq)]
+        enum How {Join,Rebuild,Respawn}
+
+        struct Match {authority:World,driver:SimulationDriver,seed:u64,replica:Option<(SelectiveReplicaRuntime,SpecsDisclosedWorldStepper)>}
+
+        impl Match {
+            fn new()->Self {Self::of("omatsu")}
+            fn of(hero:&str)->Self {Self::with(hero,"training_luminary",&[])}
+            fn with(hero:&str,foe:&str,allies:&[&str])->Self {
+                let additional_players=allies.iter().zip(3..).map(|(hero,player_id)|SingleLanePlayerConfig {player_id,team_id:1,hero:(*hero).into()}).collect();
+                let (mut authority,mut driver)=world(SingleLaneConfig {wave_interval:Fixed64::from_i32(10000),mana_enabled:true,respawn_delay:Fixed64::ONE,
+                    base_recovery_enabled:false,heroes:[hero.into(),foe.into()],
+                    // 閒置反擊只在正式規則下才有。
+                    game_rules:if allies.is_empty() {None} else {omoba_template_ids::GAME_RULES},additional_players,..three_lane_config()},SimulationTickProfile::Production60Hz);
+                driver.step(&mut authority,[]).unwrap();
+                let seed=authority.read_resource::<MobaMatch>().config.seed;
+                let mut it=Self {authority,driver,seed,replica:None};
+                it.run(1);
+                it
+            }
+            fn hero(&self)->Option<specs::Entity> {self.authority.read_resource::<MobaMatch>().heroes[0].entity}
+            /// The authority's hero holds exactly these items from now on (as a buy or a sale leaves them).
+            fn hold(&mut self,items:&[&str]) {
+                let own=self.hero().unwrap();
+                let mut bags=self.authority.write_storage::<Inventory>();
+                for (slot,held) in bags.get_mut(own).unwrap().slots.iter_mut().enumerate() {
+                    *held=items.get(slot).map(|id|ItemInstance {item_id:(*id).into(),cooldown_remaining:0.});
+                }
+                drop(bags);
+                self.authority.write_storage::<omoba_core::runtime::native::comp::ItemEffects>().get_mut(own).unwrap().dirty=true;
+            }
+            /// A replica of team 1 made from what the authority discloses now.
+            fn connect(&mut self) {
+                let allow=TeamProjectorConfig::default().component_allowlist;
+                let start=self.authority.write_resource::<TeamProjectionRuntime>().build_team_bootstraps(self.driver.tick()+1,60,self.seed).remove(&1).unwrap();
+                let replica=SelectiveReplicaRuntime::bootstrap_from_team_game_start(&start,allow.clone(),BTreeSet::new()).unwrap();
+                let mut stepper=SpecsDisclosedWorldStepper::from_start(&start,allow,BTreeSet::new());
+                stepper.script_registry.insert_manifest(crate::get_manifest());
+                populate_ability_registry(&mut stepper.filtered.world,&stepper.script_registry);
+                stepper.bootstrap_membership(replica.world()).unwrap();
+                self.replica=Some((replica,stepper));
+            }
+            fn run(&mut self,ticks:u32) {
+                for _ in 0..ticks {
+                    let result=self.driver.step(&mut self.authority,[]).unwrap();project_tick(&mut self.authority,result);
+                    let Some((replica,stepper))=&mut self.replica else {continue};
+                    let frame=self.authority.read_resource::<TeamProjectionRuntime>().latest_frames[&1].frame.clone();
+                    assert!(matches!(replica.apply_frame(frame,stepper),Ok(FrameApplyResult::Applied {..})));
+                }
+            }
+            fn die_and_return(&mut self) {
+                let old=self.hero().unwrap();let pos=self.authority.read_storage::<Pos>().get(old).unwrap().0;
+                self.authority.write_resource::<Vec<Outcome>>().push(Outcome::Death {pos,ent:old});
+                for _ in 0..600 {self.run(1);if self.hero().is_some_and(|hero|hero!=old) {return;}}
+                panic!("the hero did not come back");
+            }
+            /// The rows its items keep on team 1's hero, the hero's own handle written as `self` and a
+            /// schedule without its random instance (only its name).
+            fn rows(world:&World)->std::collections::BTreeMap<String,Option<String>> {
+                use specs::Join;
+                let hero=(&world.entities(),&world.read_storage::<Hero>(),&world.read_storage::<Faction>()).join()
+                    .find(|(_,_,faction)|faction.team_id==1).unwrap().0;
+                let me=format!(":{}:{}",hero.id(),hero.gen().id());
+                world.read_resource::<BuffStore>().iter_for(hero).filter(|(id,_)|ITEMS.iter().any(|item|id.contains(item)))
+                    .map(|(id,row)|(if id.starts_with("scheduled:") {id.split(':').enumerate().filter(|(at,_)|*at!=2).map(|(_,part)|part).collect::<Vec<_>>().join(":")} else {id.replace(&me,":self")},row.payload.get(omoba_core::runtime::native::unit_var::KEY).map(ToString::to_string))).collect()
+            }
+            #[track_caller]
+            fn same(&self,what:&str)->std::collections::BTreeMap<String,Option<String>> {
+                let (truth,mine)=(Self::rows(&self.authority),Self::rows(&self.replica.as_ref().unwrap().1.filtered.world));
+                assert_eq!(mine,truth,"{what} (left: replica, right: authority)");
+                truth
+            }
+        }
+
+        fn new_life(how:How) {
+            let mut m=Match::new();
+            if how!=How::Join {m.connect();}
+            // Two copies of one item, bought one after the other: the second counts, the marker stays one.
+            m.hold(&["brave_ring","pleated_skirt","moon_mirror","swiftness_boots"]);m.run(5);
+            m.hold(&["brave_ring","pleated_skirt","moon_mirror","swiftness_boots","brave_ring"]);m.run(30);
+            if how!=How::Join {m.same("bought while connected");}
+            match how {How::Join|How::Rebuild=>m.connect(),How::Respawn=>m.die_and_return()}
+            m.run(30);
+            let held=m.same("held through the new life");
+            assert!(held.contains_key("item_brave_ring") && held.keys().any(|id|id.starts_with("__aura:item_moon_mirror")),"the items work: {held:#?}");
+            // One of the two copies and everything else goes, then the last, then one is bought again.
+            m.hold(&["brave_ring"]);m.run(30);
+            let left=m.same("after selling");
+            assert!(!left.contains_key("item_pleated_skirt") && !left.keys().any(|id|id.starts_with("__aura:")),"{left:#?}");
+            m.hold(&[]);m.run(30);
+            assert!(!m.same("after selling the last copy").contains_key("item_brave_ring"));
+            m.hold(&["brave_ring","moon_mirror"]);m.run(30);
+            assert!(m.same("bought again").contains_key("item_brave_ring"));
+        }
+        /// 同一格取得或失去兩件相同的道具，結果要和一件一件來完全相同：件數、標記、光環與數值加成。
+        #[test]
+        fn two_copies_at_once_end_as_two_bought_one_after_another() {
+            // 每一步是道具欄的樣子；`apart` 在中間多一步，讓兩件分開來。
+            let last=|steps:&[&[&str]],respawn_after:Option<usize>| {
+                let mut m=Match::new();m.connect();let mut seen=Vec::new();
+                for (at,items) in steps.iter().enumerate() {
+                    m.hold(items);m.run(30);
+                    if respawn_after==Some(at) {m.die_and_return();m.run(30);}
+                    let effects=format!("{:?}",m.authority.read_storage::<omoba_core::runtime::native::comp::ItemEffects>().get(m.hero().unwrap()).unwrap());
+                    seen.push((m.same(&format!("step {at} {items:?}")),effects));
+                }
+                seen
+            };
+            let two:&[&str]=&["brave_ring","brave_ring","moon_mirror","moon_mirror","big_tachi"];
+            let one:&[&str]=&["brave_ring","moon_mirror","big_tachi"];
+            let at_once=last(&[two,one,&[]],None);
+            let apart=last(&[one,two,one,&["brave_ring"],&[]],None);
+            let count=|rows:&std::collections::BTreeMap<String,Option<String>>|rows.get("unit_var:__item_copies:item_brave_ring").cloned().flatten();
+            assert!(count(&at_once[0].0).unwrap().contains("2048"),"two copies count: {:?}",at_once[0].0);
+            assert_eq!(at_once[0],apart[1],"two bought at once");
+            assert_eq!(at_once[1],apart[2],"one of the two sold: the other keeps its marker, aura and bonus");
+            assert!(at_once[1].0.contains_key("item_brave_ring") && at_once[1].0.keys().any(|id|id.starts_with("__aura:item_moon_mirror")));
+            assert_eq!(at_once[2],apart[4],"the last sold: nothing stays");
+            assert!(!at_once[2].0.contains_key("item_brave_ring") && !at_once[2].0.keys().any(|id|id.starts_with("__aura:")));
+            // 復活時身上帶兩件，再各賣一件。
+            let reborn=last(&[two,one,&[]],Some(0));
+            assert_eq!(reborn[1],at_once[1],"one sold after a respawn with two");
+            assert_eq!(reborn[2],at_once[2],"both sold after a respawn with two");
+            // 兩件同一格一起賣掉；合成吃掉其中一件。
+            assert_eq!(last(&[two,&[]],None)[1],at_once[2],"both sold at once");
+            let combined=last(&[&["brave_ring","brave_ring","tachi","power_ingot"],&["big_tachi","brave_ring"],&["big_tachi"]],None);
+            assert!(combined[1].0.contains_key("item_brave_ring"),"the recipe took one ring: the other still works");
+            assert!(!combined[2].0.contains_key("item_brave_ring"),"and goes with its own sale");
+        }
+        /// 新的本地單位拿到的血量上限已經含加成，不能再加一次（副本的血量修正紀錄要是 0 筆）。
+        #[test]
+        fn a_new_life_folds_no_health_bonus_twice() {
+            use omoba_core::runtime::vitals_guard::VitalsGuard;
+            for how in [How::Join,How::Rebuild,How::Respawn] {for wounded in [false,true] {
+                // 只有技能給的力量走「血量加成」這一列（attributes.rs），道具給的不走：軍神陣是這種被動。
+                let mut m=Match::of("uesugi_kenshin_v20");
+                {let own=m.hero().unwrap();let mut heroes=m.authority.write_storage::<Hero>();let hero=heroes.get_mut(own).unwrap();
+                    hero.level=10;hero.ability_levels.insert("b32_v20_divine_formation".into(),4);}
+                m.die_and_return();
+                if how!=How::Join {m.connect();}
+                m.hold(&["strength_ingot","moon_mirror"]);m.run(30);
+                {let buffs=m.authority.read_resource::<BuffStore>();let row=&buffs.get(m.hero().unwrap(),"__attributes").unwrap().payload;
+                    assert!(row["health_bonus"].as_i64().unwrap()>0,"the passive's strength adds max HP: {row}");}
+                let count=|m:&Match|m.replica.as_ref().and_then(|(_,stepper)|stepper.filtered.world.try_fetch::<VitalsGuard>().map(|guard|(guard.total,guard.rows.clone()))).unwrap_or_default();
+                if wounded {let own=m.hero().unwrap();let mut p=m.authority.write_storage::<CProperty>();let p=p.get_mut(own).unwrap();p.hp=p.mhp/Fixed64::from_i32(2);}
+                if how!=How::Respawn {m.connect();}
+                let before=count(&m).0;
+                if how==How::Respawn {m.die_and_return();}
+                m.run(30);
+                let (after,rows)=count(&m);
+                assert_eq!(after,before,"{how:?} wounded {wounded}: {rows:?}");
+            }}
+        }
+        /// 自己的英雄「被普攻命中」只能照後端說的：敵方英雄閒置時反擊打他的人，而這隊不知道是誰打他，
+        /// 會以為他還在打最近的人（秋山的石之共鳴多丟石頭，W13 的盤點）。
+        #[test]
+        fn a_hero_hears_only_the_attacks_that_hit_it_on_the_authority() {
+            use omoba_core::runtime::native::retaliation;
+            let mut m=Match::with("akiyama_nobutomo","akiyama_nobutomo",&["training_luminary"]);
+            let y=isolated_skill_origin_y();
+            let [own,foe,ally]=[0,1,2].map(|at|m.authority.read_resource::<MobaMatch>().heroes[at].entity.unwrap());
+            for (unit,x) in [(own,0),(foe,40),(ally,150)] {
+                place_hero(&mut m.authority,unit,x,y);
+                if unit!=foe {set_hold(&mut m.authority,unit);disarm_attack(&mut m.authority,unit);}
+                let mut p=m.authority.write_storage::<CProperty>();let p=p.get_mut(unit).unwrap();p.mhp=Fixed64::from_i32(200000);p.hp=p.mhp;
+            }
+            {let mut heroes=m.authority.write_storage::<Hero>();let hero=heroes.get_mut(own).unwrap();hero.level=18;hero.ability_levels.insert("b24_stone_resonance".into(),4);}
+            m.authority.write_resource::<ScriptEventQueue>().push(ScriptEvent::SkillLearn {caster:own,skill_id:"b24_stone_resonance".into(),new_level:4});
+            m.run(5);m.connect();
+            let rocks=|world:&World| {
+                use specs::Join;
+                let hero=(&world.entities(),&world.read_storage::<Hero>(),&world.read_storage::<Faction>()).join()
+                    .find(|(_,hero,faction)|faction.team_id==1 && hero.id=="akiyama_nobutomo").unwrap().0;
+                world.read_resource::<BuffStore>().has(hero,"b24r_icd")
+            };
+            for at_ally in [false,true] {
+                let (mut heard,mut wrong)=(0,Vec::new());
+                for tick in 0..900 {
+                    if at_ally {let now=m.authority.read_resource::<MobaMatch>().elapsed;retaliation::record(&mut m.authority,ally,foe,now);}
+                    m.run(1);
+                    if at_ally && tick<60 {continue;}
+                    let (truth,mine)=(rocks(&m.authority),rocks(&m.replica.as_ref().unwrap().1.filtered.world));
+                    heard+=u32::from(truth);
+                    if truth!=mine {wrong.push((tick,truth,mine));}
+                }
+                assert!(wrong.is_empty(),"at_ally {at_ally}: {} ticks (tick, authority, replica): {:?}",wrong.len(),&wrong[..wrong.len().min(6)]);
+                assert_eq!(heard>0,!at_ally,"at_ally {at_ally}: rocks fly only when the hero itself is hit");
+            }
+        }
+        /// 起始資料多帶的內容有上限：六件都有標記或光環的裝備。
+        #[test]
+        fn what_items_add_to_a_baseline_stays_small() {
+            use omoba_core::runtime::native::{item_equip::EquipLedger,owner_script_rows as rows};
+            let mut m=Match::new();
+            m.hold(&["the_art_of_war_tornado_chapter","prophet_armor","mana_thief","contemporary_armor","moon_mirror","cross_spear"]);m.run(30);
+            let own=m.hero().unwrap();let abilities=m.authority.read_storage::<Hero>().get(own).unwrap().abilities.clone();
+            let (buffs,ledger)=(m.authority.read_resource::<BuffStore>(),m.authority.read_resource::<EquipLedger>());
+            let size=|rows:Vec<rows::Row>|rows::encode(&rows).map_or(0,|bytes|bytes.len());
+            let (before,after)=(size(rows::of(&buffs,own,&abilities)),size(rows::of_equipped(&buffs,own,&abilities,ledger.0.get(&own))));
+            eprintln!("baseline script rows of one fully equipped hero: {before} -> {after} bytes");
+            assert!(after>before && after-before<4096,"{before} -> {after}");
+        }
+        #[test]
+        fn respawning() {new_life(How::Respawn)}
+        #[test]
+        fn joining_midway() {new_life(How::Join)}
+        #[test]
+        fn rebuilding_after_a_disconnect() {new_life(How::Rebuild)}
+    }
+
+    /// W23（S-052）：秋山的地靈石碑一生成就有魔法免疫，同一次施放接著掛的「石碑壽命」仍要掛上，
+    /// 每次脈衝把旁邊的敵方英雄震開；兩隊副本每格都和後端相同。
+    #[test]
+    fn the_earth_stele_knocks_enemies_away_and_keeps_team_replicas_identical() {
+        use specs::Join;
+        let (alive,pulsed)=(std::cell::Cell::new(0u32),std::cell::Cell::new(0u32));
+        let slot=std::cell::Cell::new(0u32);
+        let mismatches=soak_match(SingleLaneConfig {wave_interval:Fixed64::from_i32(10000),mana_enabled:true,
+            heroes:["akiyama_nobutomo".into(),"training_luminary".into()],..three_lane_config()},600,1,
+            &|authority|{
+                let y=isolated_skill_origin_y();
+                for (hero,x) in hero_pair(authority).into_iter().zip([0,450]) {
+                    place_hero(authority,hero,x,y);set_hold(authority,hero);disarm_attack(authority,hero);
+                    let mut p=authority.write_storage::<CProperty>();let p=p.get_mut(hero).unwrap();p.mhp=Fixed64::from_i32(20000);p.hp=p.mhp;
+                }
+                let own=hero_pair(authority)[0];
+                let mut heroes=authority.write_storage::<Hero>();let h=heroes.get_mut(own).unwrap();h.level=18;
+                h.ability_levels.insert("b24_earth_stele".into(),4);
+                h.mana_pool=Some(omoba_core::runtime::ability_runtime::ManaPool::full(Fixed64::from_i32(9000)).unwrap());
+                slot.set(h.abilities.iter().position(|id|id=="b24_earth_stele").unwrap() as u32);
+            },
+            &mut |authority,tick|{
+                let foe=hero_pair(authority)[1];let buffs=authority.read_resource::<BuffStore>();
+                if (&authority.entities(),&authority.read_storage::<Unit>()).join().any(|(unit,_)|buffs.has(unit,"b24w_stele_life")) {alive.set(alive.get()+1);}
+                if buffs.iter_for(foe).any(|(id,_)|id.contains("b24w_ministun")) {pulsed.set(pulsed.get()+1);}
+                if tick!=20 {return vec![];}
+                let at=authority.read_storage::<Pos>().get(foe).unwrap().0;
+                vec![(1,cast_at(slot.get(),at-omoba_sim::Vec2::new(Fixed64::from_i32(100),Fixed64::ZERO)))]
+            });
+        assert!(mismatches.is_empty(),"{:#?}",mismatches.first());
+        assert!(alive.get()>0,"the stele holds its life status");
+        assert!(pulsed.get()>0,"its pulse reached the enemy hero");
+    }
+
+    /// W23（S-053）：召喚物拿到的被動要真的啟動。羽柴的鳳凰學會「擴散之火」；兩隊各召一隻，副本每格都和後端相同。
+    #[test]
+    fn a_summon_learns_the_passives_it_is_given_and_keeps_team_replicas_identical() {
+        use specs::Join;
+        for both in [false,true] {
+            let (learned,fired)=(std::cell::Cell::new(0u32),std::cell::Cell::new(0u32));
+            let slot=std::cell::Cell::new(0u32);
+            let mismatches=soak_match(SingleLaneConfig {wave_interval:Fixed64::from_i32(10000),mana_enabled:true,
+                heroes:["hashiba_hideyoshi".into(),if both {"hashiba_hideyoshi"} else {"training_luminary"}.into()],..three_lane_config()},900,1,
+                &|authority|{
+                    let y=isolated_skill_origin_y();
+                    for (hero,x) in hero_pair(authority).into_iter().zip([0,500]) {
+                        place_hero(authority,hero,x,y);set_hold(authority,hero);disarm_attack(authority,hero);
+                        {let mut p=authority.write_storage::<CProperty>();let p=p.get_mut(hero).unwrap();p.mhp=Fixed64::from_i32(200000);p.hp=p.mhp;}
+                        let mut heroes=authority.write_storage::<Hero>();let h=heroes.get_mut(hero).unwrap();
+                        let Some(at)=h.abilities.iter().position(|id|id=="a28_phoenix_summon") else {continue};
+                        h.level=18;h.ability_levels.insert("a28_phoenix_summon".into(),3);slot.set(at as u32);
+                        h.mana_pool=Some(omoba_core::runtime::ability_runtime::ManaPool::full(Fixed64::from_i32(9000)).unwrap());
+                    }
+                },
+                &mut |authority,tick|{
+                    let pair=hero_pair(authority);let buffs=authority.read_resource::<BuffStore>();
+                    for (unit,_) in (&authority.entities(),&authority.read_storage::<Unit>()).join() {
+                        if buffs.has(unit,"a28_spreading_fire") {learned.set(learned.get()+1);}
+                        if buffs.iter_for(unit).any(|(id,_)|id.starts_with("scheduled:a28_spreading_fire")) {fired.set(fired.get()+1);}
+                    }
+                    if tick!=20 {return vec![];}
+                    let at=|e:specs::Entity|authority.read_storage::<Pos>().get(e).unwrap().0;
+                    let mut orders=vec![(1,cast_at(slot.get(),at(pair[0])))];
+                    if both {orders.push((2,cast_at(slot.get(),at(pair[1]))));}
+                    orders
+                });
+            assert!(mismatches.is_empty(),"both {both}: {:#?}",mismatches.first());
+            assert!(learned.get()>0,"both {both}: the phoenix learned its passive");
+            assert!(fired.get()>0,"both {both}: the passive's clock runs");
+        }
+    }
+
+    /// W23：真田昌幸（舊版）的旋風每 1 秒對範圍內的敵方建築造成 100 魔法傷害（原作 modifier_B09TW_old_building），
+    /// 攻擊者是旋風；兩隊副本每格都和後端相同。
+    #[test]
+    fn the_old_gale_hurts_buildings_every_second_and_keeps_team_replicas_identical() {
+        let slot=std::cell::Cell::new(0u32);let hits=std::cell::RefCell::new(Vec::<(u32,Fixed64)>::new());
+        let last=std::cell::Cell::new(None::<Fixed64>);
+        let tower=|w:&World| {
+            use specs::Join;
+            let hero=hero_pair(w)[0];
+            (&w.entities(),&w.read_storage::<omoba_core::runtime::IsBuilding>(),&w.read_storage::<Faction>(),&w.read_storage::<Pos>()).join()
+                .filter(|(e,_,f,_)|f.team_id==2 && *e!=hero)
+                .min_by_key(|(e,_,_,p)|(p.0.x.raw()+p.0.y.raw(),canonical_entity_id(*e))).expect("an enemy building").0
+        };
+        let mismatches=soak_match(SingleLaneConfig {wave_interval:Fixed64::from_i32(10000),mana_enabled:true,
+            heroes:["sanada_masayuki_old".into(),"training_luminary".into()],..three_lane_config()},500,1,
+            &|authority|{
+                let (own,target)=(hero_pair(authority)[0],tower(authority));
+                let at=authority.read_storage::<Pos>().get(target).unwrap().0-omoba_sim::Vec2::new(Fixed64::from_i32(300),Fixed64::ZERO);
+                authority.write_storage::<Pos>().get_mut(own).unwrap().0=at;
+                authority.write_storage::<Facing>().insert(own,Facing::from_rad_f32(0.0)).unwrap();
+                set_hold(authority,own);disarm_attack(authority,own);
+                {let mut p=authority.write_storage::<CProperty>();for unit in [own,target] {let p=p.get_mut(unit).unwrap();p.mhp=Fixed64::from_i32(200000);p.hp=p.mhp;}}
+                let mut heroes=authority.write_storage::<Hero>();let h=heroes.get_mut(own).unwrap();h.level=18;
+                let (at,id)=h.abilities.iter().enumerate().find(|(_,id)|id.contains("whirlwind")).map(|(at,id)|(at,id.clone())).unwrap();
+                h.ability_levels.insert(id,3);slot.set(at as u32);
+                h.mana_pool=Some(omoba_core::runtime::ability_runtime::ManaPool::full(Fixed64::from_i32(9000)).unwrap());
+            },
+            &mut |authority,tick|{
+                let hp=authority.read_storage::<CProperty>().get(tower(authority)).unwrap().hp;
+                if let Some(before)=last.replace(Some(hp)) {if hp<before {hits.borrow_mut().push((tick,before-hp));}}
+                if tick==20 {vec![(1,cast(slot.get(),None))]} else {vec![]}
+            });
+        assert!(mismatches.is_empty(),"{:#?}",mismatches.first());
+        let hits=hits.into_inner();
+        assert!(hits.len()>=6,"the tower was hurt every second: {hits:?}");
+        assert!(hits.windows(2).all(|two|two[1].0-two[0].0==60 && two[0].1==two[1].1),"once a second, the same amount: {hits:?}");
+    }
+
     /// W10：魔力不足時使用有存量的道具。後端拒絕；副本不能自己扣掉一次存量。
     #[test]
     fn a_charged_item_refused_for_mana_spends_no_charge_on_the_replica() {

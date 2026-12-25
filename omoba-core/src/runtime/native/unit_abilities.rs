@@ -9,7 +9,7 @@ use omoba_sim::Fixed64;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use specs::storage::VecStorage;
-use specs::{Component, Entity, World};
+use specs::{Component, Entity, World, WorldExt};
 
 use super::ability_runtime::BuffStore;
 
@@ -41,6 +41,15 @@ fn level_of(payload: &Value) -> Option<u8> {
 /// The rank `unit` holds `ability` at, if it holds it as a unit ability.
 pub fn level(buffs: &BuffStore, unit: Entity, ability: &str) -> Option<u8> {
     buffs.get(unit, &row_id(ability)).and_then(|row| level_of(&row.payload))
+}
+
+/// A granted row runs the ability's `on_learn` at its rank with the next script dispatch, on the
+/// authority and on a replica that raises the unit itself; the same rank again is no new learning.
+pub fn learn(world: &World, unit: Entity, buff_id: &str, payload: &Value) {
+    let (Some(ability), Some(rank)) = (buff_id.strip_prefix(PREFIX), level_of(payload)) else { return };
+    if !world.entities().is_alive(unit) || level(&world.read_resource::<BuffStore>(), unit, ability) == Some(rank) { return; }
+    world.write_resource::<super::scripting::ScriptEventQueue>().push(super::scripting::ScriptEvent::SkillLearn {
+        caster: unit, skill_id: ability.to_owned(), new_level: rank });
 }
 
 /// The unit abilities `unit` holds and their ranks, by ability id.

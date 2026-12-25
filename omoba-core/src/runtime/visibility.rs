@@ -1563,7 +1563,8 @@ pub fn build_wave_b_read_view(world: &World, tick: u64) -> WaveBReadView {
                 // A hero's own script rows seed its team replica's next local life (owner_script_rows).
                 if let (Some(store), Some(hero)) = (buffs.as_ref(), heroes.get(entity)) {
                     use crate::runtime::native::owner_script_rows as rows;
-                    if let Some(bytes) = rows::encode(&rows::of(store, entity, &hero.abilities)) { disclosed.push((rows::SCHEMA_ID, bytes)); }
+                    let equipped = world.try_fetch::<crate::runtime::native::item_equip::EquipLedger>();
+                    if let Some(bytes) = rows::encode(&rows::of_equipped(store, entity, &hero.abilities, equipped.as_ref().and_then(|ledger| ledger.0.get(&entity)))) { disclosed.push((rows::SCHEMA_ID, bytes)); }
                 }
             } else if moba && summons.as_ref().is_some_and(|summons| summons.get(entity).is_some()) {
                 // A summon that never attacks (a dummy: B24's stele, E597) still shows its statuses

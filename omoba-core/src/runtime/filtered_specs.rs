@@ -597,6 +597,7 @@ impl SpecsDisclosedWorldStepper {
                         authority_revision: state.authority_revision,
                     },
                 );
+                crate::runtime::native::game_processor::note_disclosed_life(&mut self.filtered.world, entity);
                 // A new local life (bootstrap, rebase or reveal) starts from the
                 // owner-only baseline: exact controls and channel statuses (split16).
                 if let Some(visual) = state.components.get(&crate::runtime::buff_visual_state::SCHEMA_ID)
@@ -606,9 +607,10 @@ impl SpecsDisclosedWorldStepper {
                 // And its own script rows, before the learn replay (owner_script_rows).
                 if let Some(rows) = state.components.get(&crate::runtime::native::owner_script_rows::SCHEMA_ID)
                     .and_then(|bytes| crate::runtime::native::owner_script_rows::decode(bytes)) {
-                    if let Some(mut buffs) = self.filtered.world.try_fetch_mut::<crate::runtime::ability_runtime::BuffStore>() {
-                        crate::runtime::native::owner_script_rows::seed(&mut buffs, entity, &rows);
-                    }
+                    let equipped = self.filtered.world.try_fetch_mut::<crate::runtime::ability_runtime::BuffStore>()
+                        .map(|mut buffs| crate::runtime::native::owner_script_rows::seed(&mut buffs, entity, &rows)).unwrap_or_default();
+                    // Its items' effects came with those rows: only later changes are gains and losses.
+                    crate::runtime::native::item_equip::already_equipped(&mut self.filtered.world, entity, equipped);
                 }
             }
             self.synchronize_gameplay_components(state)?;

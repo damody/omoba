@@ -5,7 +5,15 @@
 //! with what it held when last read and reports one change per copy gained or lost, in canonical
 //! (unit, item id) order: losses before gains for a unit, so a swap of the same item is quiet.
 //! Buying, selling, combining, dropping, picking up and a script's own inventory change all show
-//! up the same way. A unit that is gone loses its row without a change (its statuses went with
+//! up the same way.
+//!
+//! Copies of one item are heard one per dispatch: the hooks count their copies in the holder's
+//! state, and two that ran on the same world both read the count before either (a respawn holding
+//! two rings counted one, and selling one took the marker of the other with it). So several copies
+//! that come or go in one tick end exactly as if bought or sold one after another: every copy
+//! counts, the item's marker and aura are there once, from the first copy to the last. The
+//! catalog's stat bonuses do not come through here: every held copy gives them at once.
+//! A unit that is gone loses its row without a change (its statuses went with
 //! it). Dispatch then calls the item's `AbilityScript::on_equip` / `on_unequip` (scripting).
 use std::collections::BTreeMap;
 
@@ -13,7 +21,7 @@ use specs::{Entity, Join, World, WorldExt};
 
 use super::comp::Inventory;
 
-/// Item ids (inventory ids) and copies each unit held when last read.
+/// Item ids (inventory ids) and the copies of each a unit holds that its scripts have heard.
 #[derive(Clone, Debug, Default)]
 pub struct EquipLedger(pub BTreeMap<Entity, BTreeMap<String, u32>>);
 
@@ -25,6 +33,14 @@ pub struct Change {
     pub equipped: bool,
 }
 
+/// `owner`'s new local life on a replica already holds what these copies gave it
+/// (owner_script_rows): they are neither gained again nor forgotten when lost.
+pub fn already_equipped(world: &mut World, owner: Entity, copies: BTreeMap<String, u32>) {
+    if copies.is_empty() { return; }
+    if world.try_fetch::<EquipLedger>().is_none() { world.insert(EquipLedger::default()); }
+    world.write_resource::<EquipLedger>().0.insert(owner, copies);
+}
+
 /// Whether [`changes`] has anything to compare: a unit holds an item, or the ledger remembers one
 /// (a loss since the last read). The script dispatch never skips a tick that may hold a change (E413).
 pub fn pending(world: &World) -> bool {
@@ -33,7 +49,8 @@ pub fn pending(world: &World) -> bool {
             && world.read_storage::<Inventory>().join().any(|inventory| inventory.items().next().is_some()))
 }
 
-/// The copies gained and lost since the last call, and the ledger brought up to date.
+/// The next change of each unit's items, at most one copy of an item each call, and the ledger
+/// brought along with them.
 pub fn changes(world: &mut World) -> Vec<Change> {
     // A world without inventories (a tower or test world) holds no items.
     if !world.has_value::<specs::storage::MaskedStorage<Inventory>>() { return Vec::new(); }
@@ -51,23 +68,30 @@ pub fn changes(world: &mut World) -> Vec<Change> {
     }
     let mut ledger = world.write_resource::<EquipLedger>();
     let alive = world.entities();
-    let mut out = Vec::new();
+    let (mut out, mut next) = (Vec::new(), BTreeMap::new());
     let owners: std::collections::BTreeSet<Entity> = ledger.0.keys().chain(now.keys()).copied().collect();
     let mut owners: Vec<Entity> = owners.into_iter().filter(|e| alive.is_alive(*e)).collect();
     owners.sort_by_key(|e| (e.id(), e.gen().id()));
     for owner in owners {
         let empty = BTreeMap::new();
-        let (before, after) = (ledger.0.get(&owner).unwrap_or(&empty), now.get(&owner).unwrap_or(&empty));
-        for (item, count) in before {
-            let left = after.get(item).copied().unwrap_or(0);
-            for _ in left..*count { out.push(Change { owner, item_id: item.clone(), equipped: false }); }
+        let mut heard = ledger.0.get(&owner).cloned().unwrap_or_default();
+        let held = now.get(&owner).unwrap_or(&empty);
+        for (item, count) in &mut heard {
+            if held.get(item).copied().unwrap_or(0) >= *count { continue; }
+            *count -= 1;
+            out.push(Change { owner, item_id: item.clone(), equipped: false });
         }
-        for (item, count) in after {
-            let had = before.get(item).copied().unwrap_or(0);
-            for _ in had..*count { out.push(Change { owner, item_id: item.clone(), equipped: true }); }
+        for (item, count) in held {
+            let had = heard.entry(item.clone()).or_insert(0);
+            if *had >= *count { continue; }
+            *had += 1;
+            out.push(Change { owner, item_id: item.clone(), equipped: true });
         }
+        heard.retain(|_, count| *count > 0);
+        next.insert(owner, heard);
     }
-    ledger.0 = now;
+    next.retain(|_, heard| !heard.is_empty());
+    ledger.0 = next;
     out
 }
 
@@ -98,8 +122,9 @@ mod tests {
         assert!(changes(&mut world).is_empty());
         put(&mut world, hero, 0, Some("hannya"));
         put(&mut world, hero, 1, Some("hannya"));
-        let gained = changes(&mut world);
-        assert_eq!(gained, vec![Change { owner: hero, item_id: "hannya".into(), equipped: true }; 2], "two copies");
+        let one = |equipped| vec![Change { owner: hero, item_id: "hannya".into(), equipped }];
+        assert_eq!(changes(&mut world), one(true), "two copies in one tick: the first");
+        assert_eq!(changes(&mut world), one(true), "then the second");
         assert!(changes(&mut world).is_empty(), "nothing new");
         put(&mut world, hero, 0, None);
         put(&mut world, hero, 2, Some("boots"));
@@ -108,6 +133,13 @@ mod tests {
         put(&mut world, hero, 2, None);
         put(&mut world, hero, 3, Some("boots"));
         assert!(changes(&mut world).is_empty(), "moving a copy between slots is no change");
+        put(&mut world, hero, 0, Some("hannya"));
+        assert_eq!(changes(&mut world), one(true));
+        put(&mut world, hero, 0, None);
+        put(&mut world, hero, 1, None);
+        assert_eq!(changes(&mut world), one(false), "two lost in one tick: one at a time too");
+        put(&mut world, hero, 1, Some("hannya"));
+        assert!(changes(&mut world).is_empty(), "one bought back before the second was heard: as many as heard");
         world.delete_entity(hero).unwrap();
         world.maintain();
         assert!(changes(&mut world).is_empty(), "a gone unit is quiet");

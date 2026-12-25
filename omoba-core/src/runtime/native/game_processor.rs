@@ -646,6 +646,19 @@ pub(crate) fn restore_relearn_cooldowns(world: &mut World) {
 #[derive(Default)]
 struct AppliedHealthBonus(BTreeMap<Entity, Fixed64>);
 
+/// Local lives a team replica just made from the authority's view (`filtered_specs`), with the
+/// settles left in which their max-HP bonuses are only recorded: the disclosed max HP already holds
+/// them, and the rows giving them come back over the life's first ticks (attributes and items before
+/// the first settle, the replayed learn hooks before the second).
+#[derive(Default)]
+struct DisclosedLives(BTreeMap<Entity, u8>);
+
+/// `entity` is a new local life on a replica, its max HP the authority's.
+pub(crate) fn note_disclosed_life(world: &mut World, entity: Entity) {
+    if world.try_fetch::<DisclosedLives>().is_none() { world.insert(DisclosedLives::default()); }
+    world.write_resource::<DisclosedLives>().0.insert(entity, 2);
+}
+
 /// Max-HP stat buffs (HealthBonus / ExtraHealthBonus) are folded into
 /// `CProperty.mhp` as a delta against what the life already received, like item
 /// stats and level growth: a rising bonus raises HP by the same amount, a falling
@@ -660,6 +673,7 @@ fn settle_health_bonus(world: &mut World) {
     let mut applied = world.write_resource::<AppliedHealthBonus>();
     let mut properties = world.write_storage::<CProperty>();
     applied.0.retain(|entity, _| entities.is_alive(*entity));
+    let mut fresh = world.try_fetch_mut::<DisclosedLives>();
     let mut subjects: Vec<Entity> = [omb_script_abi::stat_keys::StatKey::HealthBonus, omb_script_abi::stat_keys::StatKey::ExtraHealthBonus]
         .iter().flat_map(|key| buffs.entities_with_key(key.as_str())).chain(applied.0.keys().copied()).collect();
     subjects.sort_by_key(|entity| (entity.id(), entity.gen().id()));
@@ -669,6 +683,10 @@ fn settle_health_bonus(world: &mut World) {
         let Some(property) = properties.get_mut(entity) else { applied.0.remove(&entity); continue };
         let before = applied.0.get(&entity).copied().unwrap_or(Fixed64::ZERO);
         let bonus = stats.max_hp_bonus(entity);
+        if fresh.as_ref().is_some_and(|lives| lives.0.contains_key(&entity)) {
+            applied.0.insert(entity, bonus);
+            continue;
+        }
         let delta = bonus - before;
         if delta == Fixed64::ZERO { continue; }
         // Never below one raw HP of capacity, whatever the buffs say.
@@ -679,6 +697,9 @@ fn settle_health_bonus(world: &mut World) {
         if property.hp > property.mhp { property.hp = property.mhp; }
         let total = before + applied_delta;
         if total == Fixed64::ZERO { applied.0.remove(&entity); } else { applied.0.insert(entity, total); }
+    }
+    if let Some(lives) = fresh.as_mut() {
+        lives.0.retain(|entity, left| { *left -= 1; *left > 0 && entities.is_alive(*entity) });
     }
 }
 
@@ -3475,6 +3496,11 @@ pub fn process_outcomes(
             // A unit ability row (E529): a valid rank and room on the unit, else dropped.
             Outcome::AddBuff {target,buff_id,payload,..} if buff_id.starts_with(super::unit_abilities::PREFIX)
                 && !super::unit_abilities::admits(&world.read_resource::<BuffStore>(),target,&buff_id,&payload)=>continue,
+            // ... and the unit learns it, as a hero does: a passive starts in `on_learn` (S-053).
+            Outcome::AddBuff {target,buff_id,duration,payload} if buff_id.starts_with(super::unit_abilities::PREFIX)=>{
+                if !remove_uids.contains(&target) {super::unit_abilities::learn(world,target,&buff_id,&payload);}
+                Outcome::AddBuff {target,buff_id,duration,payload}
+            },
             Outcome::AddBuff {target,buff_id,duration,payload} if payload.get(super::ability_runtime::damage_zone::KEY).is_some()=>{
                 if !zone_pulse_settlement::admit_zone(world,target,&buff_id,duration,&payload){continue;}
                 Outcome::AddBuff {target,buff_id,duration,payload}

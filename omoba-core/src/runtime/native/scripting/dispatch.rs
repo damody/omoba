@@ -1288,7 +1288,12 @@ fn dispatch_status_events(world: &mut World, registry: &ScriptRegistry, rng_seed
     let damage = se::take_damage_notes(world);
     // A team replica settles no damage on a disclosed unit: the authority tells it what its own
     // units' statuses heard, and it runs them at the same point.
-    super::super::heard_damage::publish(world, &damage);
+    // Neither does it know whom another team's hero attacks: the attacks that hit are told as well,
+    // and what it worked out itself is not heard.
+    let attacked: Vec<(Entity, Entity)> = if super::super::heard_damage::told(world) { Vec::new() } else {
+        attacks.iter().filter_map(|seen| match *seen { se::AttackSeen::Hit { attacker, target } => Some((attacker, target)), _ => None }).collect()
+    };
+    super::super::heard_damage::publish(world, &attacked, &damage);
     let told = super::super::heard_damage::take(world);
     let absorbs = se::take_absorb_notes(world);
     let moves = se::take_moves(world);
@@ -1347,14 +1352,13 @@ fn dispatch_status_events(world: &mut World, registry: &ScriptRegistry, rng_seed
             match *seen {
                 se::AttackSeen::Windup { attacker, target } => on_holder(attacker, se::ATTACK_START, target, Fixed64::ZERO, 0),
                 se::AttackSeen::Launch { attacker, target } => on_holder(attacker, se::ATTACK_LAUNCH, Some(target), Fixed64::ZERO, 0),
-                se::AttackSeen::Hit { attacker, target } => {
-                    on_holder(attacker, se::ATTACK_HIT, Some(target), Fixed64::ZERO, 0);
-                    on_holder(target, se::ATTACKED, Some(attacker), Fixed64::ZERO, 0);
-                }
+                // ATTACKED follows below, where a team replica hears it too.
+                se::AttackSeen::Hit { attacker, target } => on_holder(attacker, se::ATTACK_HIT, Some(target), Fixed64::ZERO, 0),
                 se::AttackSeen::Miss { attacker, target, evaded } =>
                     on_holder(attacker, se::ATTACK_MISS, Some(target), Fixed64::ZERO, u8::from(evaded)),
             }
         }
+        for &(attacker, target) in &attacked { on_holder(target, se::ATTACKED, Some(attacker), Fixed64::ZERO, 0); }
         for note in &damage {
             raw_damage.set(note.raw);
             landed_hit.set(true);
@@ -1366,9 +1370,9 @@ fn dispatch_status_events(world: &mut World, registry: &ScriptRegistry, rng_seed
         }
         for (holder, source, hit) in &told {
             raw_damage.set(Fixed64::from_raw(hit.raw));
-            landed_hit.set(true);
+            landed_hit.set(hit.event == se::TAKE_DAMAGE);
             unseen.set(EntityHandle::unseen(hit.relation));
-            on_holder(*holder, se::TAKE_DAMAGE, *source, Fixed64::from_raw(hit.amount), hit.damage_kind);
+            on_holder(*holder, hit.event, *source, Fixed64::from_raw(hit.amount), hit.damage_kind);
             unseen.set(EntityHandle::INVALID);
             raw_damage.set(Fixed64::ZERO);
             landed_hit.set(false);

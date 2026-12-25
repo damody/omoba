@@ -13,13 +13,24 @@
 //! is never hashed, so its per-tick value needs no event. Only rows whose entity references all
 //! name the hero itself are carried; those references travel as 0 and become the replica's own
 //! entity. A row naming another unit is left out, as before.
+//!
+//! What its items gave it travels whole: their markers (`__passive`), auras, orb slot and periodic
+//! schedules, with the copies the authority's `item_equip` ledger has already heard
+//! ([`EQUIPPED`]). The new life starts from that ledger, so no item is gained a second time: a
+//! second `on_equip` counted each copy twice, and a marker is only made with the first and only
+//! taken with the last.
+use std::collections::BTreeMap;
+
 use omoba_sim::Fixed64;
 use serde_json::{json, Value};
 use specs::Entity;
 
-use super::{scheduled_effect, status_event, unit_var, BuffStore};
+use super::{aura, scheduled_effect, status_event, unit_var, BuffStore};
 
 pub const SCHEMA_ID: u32 = 0x464f4731;
+/// The row naming the item copies whose `on_equip` this life already ran (`{inventory id: copies}`).
+pub const EQUIPPED: &str = "__item_equipped";
+const ORB_SLOT: &str = "__orb_slot";
 /// Rows one hero discloses (a bound on what scripts can grow).
 const MAX_ROWS: usize = 256;
 const SOURCE_ID: &str = "source_entity_id";
@@ -44,7 +55,21 @@ fn pair(value: &Value) -> Option<(u64, u64)> {
 
 /// The row with every reference to `entity` set to `to`, or `None` when it names another unit
 /// or is not a kind carried here. `abilities` are the hero's own (its schedules).
-fn portable(id: &str, payload: &Value, entity: Entity, abilities: &[String], to: (u32, u32)) -> Option<Value> {
+fn portable(id: &str, payload: &Value, entity: Entity, abilities: &[String], items: &[&str], to: (u32, u32)) -> Option<Value> {
+    // An item passive's marker: nothing but its events names a unit.
+    if payload.get("__passive").is_some() && items.contains(&id) {
+        let mut payload = payload.clone();
+        if let Some(events) = payload.get_mut(status_event::KEY) {
+            let (id, gen) = pair(events.get("source")?)?;
+            names(entity, id, gen).then_some(())?;
+            events.as_object_mut()?.insert("source".into(), json!([to.0, to.1]));
+        }
+        return Some(payload);
+    }
+    if id == ORB_SLOT {
+        let owner = payload.as_object()?.values().next()?.get("owner")?.as_str()?;
+        return items.contains(&owner).then(|| payload.clone());
+    }
     let mut payload = payload.clone();
     let row = payload.as_object_mut()?;
     if id.starts_with(unit_var::PREFIX) {
@@ -57,7 +82,7 @@ fn portable(id: &str, payload: &Value, entity: Entity, abilities: &[String], to:
     }
     if id.starts_with(scheduled_effect::PREFIX) {
         let spec = scheduled_effect::Spec::from_buff(id, &Value::Object(row.clone()))?;
-        abilities.iter().any(|ability| *ability == spec.ability).then_some(())?;
+        (abilities.iter().any(|ability| *ability == spec.ability) || items.contains(&spec.ability.as_str())).then_some(())?;
         let args = row.get_mut(scheduled_effect::KEY)?.get_mut("args")?.as_array_mut()?;
         for arg in args.iter_mut().filter_map(|arg| arg.get_mut("u")) {
             let (id, gen) = pair(arg)?;
@@ -84,12 +109,36 @@ fn portable(id: &str, payload: &Value, entity: Entity, abilities: &[String], to:
     Some(payload)
 }
 
+/// An item's aura on its holder with the holder in its name (`<name>:<id>:<gen>`) set from
+/// `from` to `to`; `None` for any other source.
+fn aura_between(payload: &Value, from: (u32, u32), to: (u32, u32)) -> Option<aura::Spec> {
+    let mut spec = aura::Spec::from_payload(payload)?;
+    let name = spec.aura.strip_suffix(&format!(":{}:{}", from.0, from.1))?;
+    spec.aura = format!("{name}:{}:{}", to.0, to.1);
+    spec.checked()
+}
+
 /// The authority's rows of hero `entity`, its references written as 0.
-pub fn of(buffs: &BuffStore, entity: Entity, abilities: &[String]) -> Vec<Row> {
+pub fn of(buffs: &BuffStore, entity: Entity, abilities: &[String]) -> Vec<Row> { of_equipped(buffs, entity, abilities, None) }
+
+/// [`of`], with what the items `equipped` (the `item_equip` ledger's row of the hero) gave it.
+pub fn of_equipped(buffs: &BuffStore, entity: Entity, abilities: &[String], equipped: Option<&BTreeMap<String, u32>>) -> Vec<Row> {
+    let items: Vec<&str> = equipped.into_iter().flat_map(|held| held.keys())
+        .filter_map(|id| super::game_processor::item_script_id(id)).collect();
+    let me = (entity.id(), entity.gen().id() as u32);
     let mut rows: Vec<Row> = buffs.iter_for(entity)
-        .filter_map(|(id, entry)| Some(Row { id: id.to_owned(), remaining: entry.remaining.raw(),
-            payload: portable(id, &entry.payload, entity, abilities, (0, 0))? }))
+        .filter_map(|(id, entry)| {
+            let remaining = entry.remaining.raw();
+            if id.starts_with(aura::PREFIX) {
+                let spec = aura_between(&entry.payload, me, (0, 0)).filter(|spec| items.contains(&spec.ability.as_str()))?;
+                return Some(Row { id: spec.buff_id(), remaining, payload: spec.payload() });
+            }
+            Some(Row { id: id.to_owned(), remaining, payload: portable(id, &entry.payload, entity, abilities, &items, (0, 0))? })
+        })
         .collect();
+    if let Some(held) = equipped.filter(|held| !held.is_empty()) {
+        rows.push(Row { id: EQUIPPED.into(), remaining: 1, payload: json!(held) });
+    }
     rows.sort_by(|a, b| a.id.cmp(&b.id));
     rows.truncate(MAX_ROWS);
     rows
@@ -105,14 +154,27 @@ pub fn decode(bytes: &[u8]) -> Option<Vec<Row>> {
 }
 
 /// A new local life of `entity` on a replica: the authority's rows, its references made `entity`.
-/// A row the replica already holds keeps the replica's.
-pub fn seed(buffs: &mut BuffStore, entity: Entity, rows: &[Row]) {
+/// A row the replica already holds keeps the replica's. Returns the item copies this life already
+/// gained, for the replica's `item_equip` ledger.
+pub fn seed(buffs: &mut BuffStore, entity: Entity, rows: &[Row]) -> BTreeMap<String, u32> {
     let to = (entity.id(), entity.gen().id() as u32);
+    let mut equipped = BTreeMap::new();
     for row in rows {
+        if row.id == EQUIPPED {
+            equipped = serde_json::from_value(row.payload.clone()).unwrap_or_default();
+            continue;
+        }
+        if row.id.starts_with(aura::PREFIX) {
+            if let Some(spec) = aura_between(&row.payload, (0, 0), to) {
+                buffs.seed(entity, &spec.buff_id(), Fixed64::from_raw(row.remaining), spec.payload());
+            }
+            continue;
+        }
         if buffs.has(entity, &row.id) || row.remaining <= 0 { continue; }
         let Some(payload) = recast_zero(&row.id, &row.payload, to) else { continue };
         buffs.seed(entity, &row.id, Fixed64::from_raw(row.remaining), payload);
     }
+    equipped
 }
 
 /// `payload` with its zero self references set to `to`; `None` when it is not a carried kind.
@@ -129,6 +191,11 @@ fn recast_zero(id: &str, payload: &Value, to: (u32, u32)) -> Option<Value> {
         for arg in row.get_mut(scheduled_effect::KEY)?.get_mut("args")?.as_array_mut()?.iter_mut().filter_map(|arg| arg.get_mut("u")) {
             *arg = json!([to.0, to.1]);
         }
+        return Some(payload);
+    }
+    if id == ORB_SLOT { return Some(payload); }
+    if row.contains_key("__passive") {
+        if let Some(events) = row.get_mut(status_event::KEY).and_then(Value::as_object_mut) { events.insert("source".into(), json!([to.0, to.1])); }
         return Some(payload);
     }
     if !row.contains_key(SOURCE_ID) { return None; }

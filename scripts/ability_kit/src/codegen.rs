@@ -163,6 +163,9 @@ pub struct Cx<'a, 'w> {
     /// run, so a later `has_status` of the same run sees them (four fire points reaching one unit
     /// in one pulse create its burn once, E466).
     applied: std::collections::BTreeMap<(u32, u32, String), bool>,
+    /// Units this program just made magic immune (a status with that state): the world shows it only
+    /// once the program's writes are committed, in order, so a later status must already pierce it.
+    immune_given: std::collections::BTreeSet<(u32, u32)>,
     /// Gold this run gave or took per unit: the host applies it after the run, so a later `gold`
     /// read of the same run counts it (C06T's bags stop at the target's gold, E671).
     pub(crate) gold_delta: std::collections::BTreeMap<(u32, u32), i64>,
@@ -292,7 +295,7 @@ const ITEM_SKILL_PREFIX: &str = "item:";
 impl<'a, 'w> Cx<'a, 'w> {
     pub fn new(world: &'a mut GameWorldDyn<'w>, caster: EntityHandle, target: Target, rank: u8) -> Self {
         Self { world, caster, self_unit: caster, target, rank, event_target: EntityHandle::INVALID,
-            event_attacker: EntityHandle::INVALID, event_skill: None, cast_range: None, written: Default::default(), applied: Default::default(), gold_delta: Default::default(),
+            event_attacker: EntityHandle::INVALID, event_skill: None, cast_range: None, written: Default::default(), applied: Default::default(), immune_given: Default::default(), gold_delta: Default::default(),
             event_amount: Fixed64::ZERO, event_damage_kind: 0, event_instance: 0, damage_edit: DamageEdit::KEEP,
             stack_count: None, when_row: None, cancelled: false }
     }
@@ -860,6 +863,7 @@ impl<'a, 'w> Cx<'a, 'w> {
         // A status that is only a host control held under its own id (`stun` as stun) is that control.
         let host_state = payload.is_empty() && status.state_buffs.contains(&id.as_str());
         let pierces = self.status_pierces(to, status);
+        if status.state_buffs.contains(&magic_immunity::BUFF) { self.immune_given.insert((to.id, to.gen)); }
         if pierces { payload.insert(magic_immunity::PIERCE_KEY.into(), 1.into()); }
         if status.ignore_status_resistance {
             payload.insert(omoba_core::runtime::native::rules::status::IGNORE_STATUS_RESISTANCE.into(), true.into());
@@ -909,7 +913,7 @@ impl<'a, 'w> Cx<'a, 'w> {
     /// or the unit puts it on itself; only asked of a unit that is immune or is becoming so.
     fn status_pierces(&self, to: EntityHandle, status: &StatusDef) -> bool {
         (status.reaches_immune || to == self.caster)
-            && (status.state_buffs.contains(&magic_immunity::BUFF) || self.is_magic_immune(to))
+            && (status.state_buffs.contains(&magic_immunity::BUFF) || self.is_magic_immune(to) || self.immune_given.contains(&(to.id, to.gen)))
     }
 
     /// A status with no expiry (no `duration`).
@@ -919,6 +923,7 @@ impl<'a, 'w> Cx<'a, 'w> {
         if !from.is_valid() { return Ok(()); }
         let id = self.runtime_id(status);
         self.applied.insert((from.id, from.gen, id.clone()), false);
+        if status.state_buffs.contains(&magic_immunity::BUFF) { self.immune_given.remove(&(from.id, from.gen)); }
         self.world.remove_buff(from, RStr::from_str(&id));
         // the slow row of a status with slow_pct (apply_status_slowed) and its forced move (force_move)
         for row in [format!("{id}:slow"), omoba_core::runtime::native::forced_move::row(&id)] {

@@ -231,6 +231,18 @@ return function(ctx)
           { id = "b09tw_old_invulnerable", duration = "infinite", stacking = "keep", dispel = "none", visibility = "hidden",
             reveal = "public", states = { "invulnerable" },
             notes = "原作 modifier_B09TW_old（Passive）的 States MODIFIER_STATE_INVULNERABLE：旋風無敵。以單位模板的常駐狀態表達（產生器不支援 passive.states）。" },
+          { id = "b09tw_old_building", duration = "infinite", stacking = "keep", dispel = "none", visibility = "hidden",
+            reveal = "public",
+            triggers = {
+              periodic = { interval = "$building_interval", actions = {
+                { op = "for_each",
+                  select = { from = "self", shape = "circle", radius = "$aoe_radius", team = "enemy", types = { "building" } },
+                  actions = {
+                    { op = "damage", to = "it", type = "magical", amount = "$building_damage", source = "self" },
+                  } },
+              } },
+            },
+            notes = "原作 modifier_B09TW_old_building（Passive）：ThinkInterval 1，OnIntervalThink 對敵方建築造成 aoe_damage_building 魔法傷害，攻擊者是旋風。" },
         },
         passive = {
           reveal = "public",
@@ -254,7 +266,7 @@ return function(ctx)
           { policy = "as_source", ref = "npc/B_Unified/B09.txt:601-626",
             text = "減速光環含魔免敵人（Aura_Flags MAGIC_IMMUNE_ENEMIES），不含旋風自己。" },
           { policy = "note", ref = "npc/B_Unified/B09.txt:652-702",
-            text = "modifier_B09TW_old_building 的光環 modifier_A28TE_old_building_debuff 只每秒播粒子，沒有屬性；建築傷害來自它自己的 OnIntervalThink。modifier_B09TW_old_sound 每 4 秒播 tornado 音效。" },
+            text = "modifier_B09TW_old_building 的光環 modifier_A28TE_old_building_debuff 只每秒播粒子，沒有屬性；建築傷害來自它自己的 OnIntervalThink（vscripts/heroes/B_Unified/B09.lua:406-428），寫成旋風的常駐狀態 b09tw_old_building。modifier_B09TW_old_sound 每 4 秒播 tornado 音效。" },
         },
         provenance = { "npc/B_Unified/B09.txt:583-724", "vscripts/heroes/B_Unified/B09.lua:388-438" },
       },
@@ -299,7 +311,7 @@ return function(ctx)
         bounty = { gold = "$bounty_gold" },
         vision = { day = "$vision_day", night = "$vision_night" },
         turn_rate = "$turn_rate",
-        statuses = { "b09tw_old_invulnerable" },
+        statuses = { "b09tw_old_invulnerable", "b09tw_old_building" },
         abilities = { "b09_old_gale" },
         ai = "owner_controlled", owner_death = "persist", tags = { "summon" },
         notes = "原作 npc_dota_creature、NO_ATTACK、Level 2、DOTA_HULL_SIZE_HUGE、HasInventory 0；KV Ability1、Ability2 都是空的，暴風由腳本 AddAbility 加上。",

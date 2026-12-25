@@ -119278,6 +119278,7 @@ local data = {
             states = { "invulnerable" },
             visibility = "hidden",
           },
+          { dispel = "none", id = "b09tw_old_building", reveal = "public", visibility = "hidden" },
         },
         text = {
           en = {
