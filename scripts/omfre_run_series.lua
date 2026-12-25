@@ -12,7 +12,6 @@ function M.options(args)
   local rest,exe,default_exe,_,extra=client.take_client_exe(args)
   client.default_frame_cap(rest)
   local options=launch.options(rest)
-  assert(not options.interactive_selection,'omfre 的啟動腳本還沒有接選角畫面，請用 --hero 指定英雄')
   assert(not options.managed_session_bootstrap,'--managed-session-bootstrap 由這支腳本自己產生')
   assert(options.profile=='release','只支援 release 建置')
   -- 自動操作的局沒有人會去關，每局都要有時間上限。
@@ -44,17 +43,24 @@ function M.round(run,args,label,wrap)
     options.managed_catalog_scope=require('moba_managed_session').catalog_scope(
       json.decode(require('moba_config_command').run(options,{'--catalog-scope'},process).stdout))
   end
+  local lock <close> = client.enter_match(options,path.absolute(options.output,b.root),label,run.exe)
+  -- 選角定案後視窗留著當載入畫面，等對局的視窗畫好才收掉；這一局不管怎麼結束都要收。
+  local hold=options.interactive_selection and client.interactive_select(launch,options,run.exe,run.extra,process,time) or nil
+  local closing <close> = setmetatable({},{__close=function() if hold then pcall(hold.finish) end end})
   options.packaged_game=run.exe
   launch.packaged_game=function(value) return value end -- 原本只認 UE 打包出來的 OmGame.exe
-  local lock <close> = client.enter_match(options,path.absolute(options.output,b.root),label,run.exe)
-  local plan=client.apply(launch.prepare(options,process),run.exe,run.extra)
+  local plan=client.apply(launch.prepare(options,process),run.exe,run.extra,nil,hold)
+  if hold then hold.check() end
   print(('已準備：%d 位玩家、機器人 %d 個，後端 %s：%s'):format(plan.human_count,plan.bot_count,plan.server_address,plan.output))
   lock.acquired=os.time() -- 時間上限從準備好開始算
   if wrap then wrap(plan,lock) end
   -- 用戶端怎麼結束的寫進這一局的 client-exits.json；自己結束而且代碼不是 0 就算失敗。
   local watched,finish=require('omfre_exit_codes').watch(process,time,plan.output)
-  local launched,launch_error=xpcall(launch.launch,debug.traceback,plan,nil,watched,time,lock)
+  local clock=time
+  if hold then watched,clock=hold.guard(watched,time) end
+  local launched,launch_error=xpcall(launch.launch,debug.traceback,plan,nil,watched,clock,lock)
   local problem=finish()
+  if hold and hold.cancelled then error('玩家在載入畫面關掉視窗，取消開局',0) end
   if problem then error(problem..(launched and '' or '\n'..tostring(launch_error)),0) end
   assert(launched,launch_error)
   return plan
@@ -75,6 +81,7 @@ if arg and arg[0] and arg[0]:match('omfre_run_series%.lua$') then
     print('  沒給 --managed-rounds 時一直打下去，直到有人不按「再玩一局」。')
     print('  --managed-rounds 2..20：打 N 局；最後一局只打 S 秒，不再提供下一局。')
     print('  自動驗收：加 --autopilot lane_v0 --round-time-box-seconds 秒數（每局上限）；剛好 2 局時會跑 check_managed_rematch。')
+    print('  --interactive-selection：每一局都先選英雄再開打；在選角畫面關掉視窗就整個結束。')
     print('  每局各自登記並自動選埠，可以和別的 omfre 局同時跑。')
     return
   end
