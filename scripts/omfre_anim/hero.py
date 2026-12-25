@@ -7,7 +7,7 @@
 規格：{"hero", "prefix": "Fh_XxxYyy_R39", "work": 輸出資料夾, "takes": {短名: 原片 mp4}, "clips": {成片短名: {
   "from": 原片短名, "kind": "idle"|"run"|"strike"|"skill"|"hit"|"death", 另依種類：
   strike：src [起, 命中, 迄]（原片格號）；skill：src [起, 迄]、step；hit／death：first、last（動補格號）}}}
-選填：hold："one"（內定，單手刀）、"both"（雙手刀）、"pole"（雙手長柄）、"gun"（雙手火槍，命中改看開槍格）；
+選填：hold："one"（內定，單手刀）、"both"（雙手刀）、"pole"（雙手長柄）、"gun"（雙手火槍，命中改看開槍格）、"bow"（左手弓，命中是放箭格，原片朝畫面右）；
       ranged：近身武器打遠程普攻（砍出刀光），出手格與時間照火槍；
       stance：待機側身幾度（正值讓武器指向的偏角增加；看 `game` 前先量武器偏角）；
       visuals：還沒進正式武器表的英雄，自己的一份 moba_tripo_hero_visuals.lua（烘焙與武器軌改放在 work 裡，不寫共用資料夾）；
@@ -29,6 +29,8 @@ import cv2
 import numpy as np
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
+if os.path.join(ROOT, 'scripts', 'omfre_anim') not in sys.path:  # python -I 不會自己加；torso、head 要用
+    sys.path.insert(1, os.path.join(ROOT, 'scripts', 'omfre_anim'))
 PY = os.path.join(ROOT, 'target', 'flowhmr', 'venv', 'Scripts', 'python.exe')
 LUA = os.path.join(ROOT, 'tools', 'lua', 'lua.exe')
 HIT = 14  # 成片的出手格（0.467 秒）
@@ -79,7 +81,7 @@ class Hero:
         self.hero, self.pre, self.work = self.s['hero'], self.s['prefix'], os.path.join(ROOT, self.s['work'])
         self.once, self.tables = threading.Lock(), {}
         self.hold = self.s.get('hold', 'one')
-        self.ranged = self.hold == 'gun' or bool(self.s.get('ranged'))
+        self.ranged = self.hold in ('gun', 'bow') or bool(self.s.get('ranged'))
         self.hit = FIRE if self.ranged else HIT
         self.baked, self.trial = os.path.join(ROOT, 'target/flowhmr/baked'), {}
         if self.s.get('visuals'):
@@ -182,7 +184,7 @@ class Hero:
         c = self.s['clips'][short]
         if 'table' in c:
             return c['table']
-        if c['kind'] == 'strike' and self.hold == 'gun':
+        if c['kind'] == 'strike' and self.hold in ('gun', 'bow'):
             # 起手到開槍平均分到 FIRE 格，之後 1 倍速留住後座。
             a, b, z = (x * 1.25 for x in c['src'])
             table = [round(a + (b - a) * i / FIRE) for i in range(FIRE + 1)]
@@ -291,7 +293,14 @@ class Hero:
         return load(os.path.join(self.work, 'diag', f'{self.pre}{short}-{self.hero}', 'render.json'))
 
     def facing(self, short, seconds):
-        """命中朝向：和 HBFF 同一算法（scripts/flowhmr_contact_facing.py）。"""
+        """命中朝向：和 HBFF 同一算法（scripts/flowhmr_contact_facing.py）。弓看箭線（拉弦的手腕→握弓的手腕）。"""
+        if self.hold == 'bow':
+            with shared:
+                bones = self.diag(short, '--no-images')['diag_armed'][str(round(seconds * 30))]['bones']
+            way = np.subtract(bones['hand_l']['p'], bones['hand_r']['p'])
+            own = load(os.path.join(self.baked, self.pre + short + '.json'))['facing_deg']
+            yaw = round(-((math.degrees(math.atan2(way[1], way[0])) - own + 270 + 180) % 360 - 180), 1)
+            return {'yaw_deg': yaw, 'blade_deg': yaw, 'reach_cm': round(float(np.linalg.norm(way)), 1)}
         sys.path.insert(0, os.path.join(ROOT, 'scripts'))
         import flowhmr_contact_facing as m
         name = self.pre + short
@@ -328,7 +337,7 @@ class Hero:
             self.bake(short, c['bake'] + start + side)
         else:
             if kind == 'strike':
-                hit, back, blend = self.hit, 5, 6 if self.hold == 'gun' else 8
+                hit, back, blend = self.hit, 5, 6 if self.hold in ('gun', 'bow') else 8
             else:  # hit 是出招那一格（原片格號）
                 hit = min(range(len(table)), key=lambda i: abs(table[i] - c['hit'] * 1.25))
                 back, blend = 2, 4
@@ -338,7 +347,7 @@ class Hero:
                     '--face-ramp-start', stance, '--face-ramp-from', 0, '--face-ramp-end-back', back, *c.get('bake', [])]
             self.clip('bake', '--name', self.pre + short, *base, tag=short + '_bake0')
             own = load(os.path.join(self.baked, self.pre + short + '.json'))['facing_deg']
-            phi = c.get('phi', 0.0)
+            phi = c.get('phi', -180.0 if self.hold == 'bow' else 0.0)  # 弓的原片朝畫面右拍
             for _ in range(4):
                 turn = round((88 + phi - own + 180) % 360 - 180, 1)
                 self.bake(short, base + ['--face-turn', turn])
@@ -354,6 +363,8 @@ class Hero:
                 phi += more
         self.diag(short)
         self.check(short, note)
+        import torso  # 駝背在這裡擋下，不靠眼睛（協調者 2026-12-25）
+        torso.gate(self, short)
 
     def check(self, short, note=''):
         kind = self.s['clips'][short]['kind']
@@ -423,6 +434,9 @@ class Hero:
                 print(f'{n} 前傾 {before:.1f}° → {after:.1f}°', flush=True)
             else:
                 shutil.copyfile(src, os.path.join(final, os.path.basename(src)))
+        if self.s.get('head'):  # 動補把頭估得太低，照原片抬回來（head.py）
+            import head
+            head.apply(self, names, final)
         self.must('export', PY, '-X', 'utf8', '-I', 'scripts/omfre_anim/export.py', '--rt', final, '--out', os.path.join(out, 'anim'),
                   *[f'{self.pre}{n}-{self.hero}' for n in names])
         rows = []

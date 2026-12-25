@@ -1,4 +1,6 @@
-"""軀幹有沒有比動補多傾：每支片比「動補的人」和「套到英雄後」骨盆→頭與鉛直線的夾角，取中位數的差（正數＝遊戲裡多傾，駝背）。
+"""軀幹有沒有比動補多傾：每支片比「動補的人」和「套到英雄後」骨盆→脖子、骨盆→頭與鉛直線的夾角，
+兩種平均後取中位數的差（正數＝遊戲裡多傾，駝背）。只看頭：深彎腰時人體模型的頭關節比遊戲骨架低，會誤判成後仰；只看脖子：兩邊脖子的
+位置本來就差約 2 度。
 
 hero.py 每支烘完就用 gate() 檢查，超過 LIMIT 度就停下；人看過、確定要放行的片，在規格的那一支寫 "lean_ok": "理由"。
 python -I scripts/omfre_anim/torso.py <規格.json>…    只列表，不改任何檔
@@ -31,8 +33,9 @@ def lean(retargeted, motion, plan, part=None):
     man = np.load(motion, allow_pickle=True)['local_joints_positions']
     game = to_global(rig.parent, z['lq'], z['lp'])[1]
     names = list(rig.names)
-    head, hips = names.index('head' if 'head' in names else 'Head'), names.index('pelvis')
-    g, m = tilt(game[:, head] - game[:, hips]), tilt((man[:, 15] - man[:, 0])[:, [0, 2, 1]])
+    head, neck, hips = names.index('head' if 'head' in names else 'Head'), names.index('neck_01'), names.index('pelvis')
+    g = (tilt(game[:, head] - game[:, hips]) + tilt(game[:, neck] - game[:, hips])) / 2
+    m = (tilt((man[:, 15] - man[:, 0])[:, [0, 2, 1]]) + tilt((man[:, 12] - man[:, 0])[:, [0, 2, 1]])) / 2
     if part:
         m = m[[min(round(i), len(m) - 1) for i in part]]
     if len(g) == len(m):  # 同一張格表：逐格相減

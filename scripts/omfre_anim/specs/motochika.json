@@ -1,0 +1,318 @@
+{
+ "head": true,
+ "hero": "chosokabe_motochika",
+ "prefix": "Fh_ChosokabeMotochika_R41",
+ "work": "target/w15/motochika",
+ "hold": "pole",
+ "takes": {
+  "IdleT1": "target/w15/b1/reel/motochika_idle_try1.mp4",
+  "RunT1": "target/w15/b1/reel/motochika_run_try1.mp4",
+  "AtkAT1": "target/w15/b1/reel/motochika_atkA_try1.mp4",
+  "AtkBT1": "target/w15/b1/reel/motochika_atkB_try1.mp4",
+  "AegisT1": "target/w15/b1/reel/motochika_aegis_try1.mp4",
+  "Crit1T1": "target/w15/b1/reel/motochika_crit1_try1.mp4",
+  "Crit2T3": "target/w15/b1/reel/motochika_crit2_try3.mp4",
+  "Crit3T3": "target/w15/b1/reel/motochika_crit3_try3.mp4",
+  "HitT1": "target/w15/b1/reel/motochika_hit_try1.mp4",
+  "DeathT1": "target/w15/b1/reel/motochika_death_try1.mp4",
+  "CastT1": "target/w15/b1/reel/motochika_cast_try1.mp4",
+  "BloodT1": "target/w15/b1/reel/motochika_blood_try1.mp4",
+  "DanceT1": "target/w15/b1/reel/motochika_dance_try1.mp4",
+  "DemonT1": "target/w15/b1/reel/motochika_demon_try1.mp4"
+ },
+ "clips": {
+  "Idle4": {
+   "from": "IdleT1",
+   "kind": "idle",
+   "bake": [
+    "--first",
+    "75",
+    "--loop",
+    "--loop-min",
+    "110",
+    "--root-motion",
+    "inplace"
+   ],
+   "slot": "idle"
+  },
+  "Idle6": {
+   "from": "IdleT1",
+   "kind": "idle",
+   "start": 1,
+   "bake": [
+    "--first",
+    "121",
+    "--last",
+    "300",
+    "--root-motion",
+    "inplace",
+    "--start-blend",
+    "30",
+    "--settle",
+    "30"
+   ],
+   "slot": "idle_2"
+  },
+  "Idle10": {
+   "from": "IdleT1",
+   "kind": "idle",
+   "start": 1,
+   "bake": [
+    "--first",
+    "36",
+    "--last",
+    "300",
+    "--root-motion",
+    "inplace",
+    "--start-blend",
+    "30",
+    "--settle",
+    "30"
+   ],
+   "slot": "idle_3"
+  },
+  "Run4": {
+   "from": "RunT1",
+   "kind": "run",
+   "bake": [
+    "--first",
+    "100",
+    "--loop",
+    "--root-motion",
+    "inplace",
+    "--smooth",
+    "1.5"
+   ],
+   "slot": "move"
+  },
+  "AtkA": {
+   "from": "AtkAT1",
+   "kind": "strike",
+   "label": "普攻1 收槍再弓步直刺",
+   "src": [
+    82,
+    102,
+    116
+   ],
+   "slot": "attack",
+   "table": [
+    102,
+    105,
+    108,
+    110,
+    111,
+    112,
+    114,
+    115,
+    116,
+    118,
+    120,
+    122,
+    124,
+    125,
+    128,
+    129,
+    130,
+    131,
+    132,
+    134,
+    136,
+    138,
+    140,
+    143,
+    145
+   ]
+  },
+  "AtkB": {
+   "from": "AtkBT1",
+   "kind": "strike",
+   "label": "普攻2 斜劈",
+   "src": [
+    38,
+    51,
+    64
+   ],
+   "slot": "attack_2"
+  },
+  "AtkC": {
+   "from": "AegisT1",
+   "kind": "strike",
+   "label": "普攻3 豎槍放平前推",
+   "src": [
+    206,
+    219,
+    234
+   ],
+   "slot": "attack_3"
+  },
+  "Crit1": {
+   "from": "Crit1T1",
+   "kind": "strike",
+   "label": "爆擊1 後仰大劈跪地",
+   "src": [
+    66,
+    90,
+    106
+   ],
+   "slot": "critical",
+   "blend": 6
+  },
+  "Crit2": {
+   "from": "Crit2T3",
+   "kind": "strike",
+   "label": "爆擊2 躍起砸槍",
+   "src": [
+    74,
+    99,
+    116
+   ],
+   "slot": "critical_2",
+   "blend": 6
+  },
+  "Crit3": {
+   "from": "Crit3T3",
+   "kind": "strike",
+   "label": "爆擊3 背後橫掃",
+   "src": [
+    146,
+    161,
+    176
+   ],
+   "slot": "critical_3",
+   "blend": 6
+  },
+  "Hit": {
+   "from": "HitT1",
+   "kind": "hit",
+   "bake": [
+    "--first",
+    "56",
+    "--last",
+    "136",
+    "--speed",
+    "1.6",
+    "--root-motion",
+    "inplace"
+   ],
+   "slot": "hit"
+  },
+  "Death": {
+   "from": "DeathT1",
+   "kind": "death",
+   "src": [
+    [
+     52,
+     108
+    ],
+    [
+     176,
+     212
+    ]
+   ],
+   "bake": [
+    "--first",
+    "0",
+    "--trim",
+    "--hold",
+    "24",
+    "--root-motion",
+    "inplace"
+   ],
+   "slot": "death"
+  },
+  "CastA": {
+   "from": "CastT1",
+   "kind": "skill",
+   "src": [
+    [
+     16,
+     84
+    ]
+   ],
+   "hit": 66,
+   "slot": "cast"
+  },
+  "AegisA": {
+   "from": "AegisT1",
+   "kind": "skill",
+   "src": [
+    [
+     8,
+     38
+    ]
+   ],
+   "hit": 24,
+   "slot": "ability_c20_flame_aegis"
+  },
+  "BloodA": {
+   "from": "BloodT1",
+   "kind": "skill",
+   "src": [
+    [
+     10,
+     92
+    ]
+   ],
+   "hit": 72,
+   "slot": "ability_c20_demon_blood"
+  },
+  "DanceA": {
+   "from": "DanceT1",
+   "kind": "skill",
+   "src": [
+    [
+     14,
+     28
+    ],
+    [
+     58,
+     96
+    ]
+   ],
+   "hit": 68,
+   "slot": "ability_c20_flame_dance"
+  },
+  "DemonA": {
+   "from": "DemonT1",
+   "kind": "skill",
+   "src": [
+    [
+     12,
+     40
+    ],
+    [
+     84,
+     116
+    ]
+   ],
+   "hit": 102,
+   "slot": "ability_c20_demon_child"
+  }
+ },
+ "visuals": "target/w15/b1/visuals3.lua",
+ "attachment": {
+  "bone": "hand_r",
+  "clips": [],
+  "id": "weapon",
+  "material_slots": {},
+  "mesh": "/Game/Omoba/Structures/TripoStaticV1/weapon_tonbokiri/weapon_tonbokiri.weapon_tonbokiri",
+  "normalize_reference_bone_scale": true,
+  "rotation_deg": [
+   90.0,
+   0.0,
+   0.0
+  ],
+  "scale": [
+   1.5,
+   1.09,
+   1.09
+  ],
+  "stowed_of": null,
+  "translation_cm": [
+   3.597,
+   -7.0,
+   18.0
+  ]
+ },
+ "stance": 45
+}

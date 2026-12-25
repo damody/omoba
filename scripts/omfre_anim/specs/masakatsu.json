@@ -1,0 +1,318 @@
+{
+ "head": true,
+ "hero": "hachisuka_masakatsu",
+ "prefix": "Fh_HachisukaMasakatsu_R41",
+ "work": "target/w15/masakatsu",
+ "takes": {
+  "IdleT2": "target/w15/b1/reel/masakatsu_idle_try2.mp4",
+  "RunT1": "target/w15/b1/reel/masakatsu_run_try1.mp4",
+  "AtkAT1": "target/w15/b1/reel/masakatsu_atkA_try1.mp4",
+  "AtkBT1": "target/w15/b1/reel/masakatsu_atkB_try1.mp4",
+  "AtkCT3": "target/w15/b1/reel/masakatsu_atkC_try3.mp4",
+  "Crit1T1": "target/w15/b1/reel/masakatsu_crit1_try1.mp4",
+  "Crit2T1": "target/w15/b1/reel/masakatsu_crit2_try1.mp4",
+  "Crit3T1": "target/w15/b1/reel/masakatsu_crit3_try1.mp4",
+  "HitT1": "target/w15/b1/reel/masakatsu_hit_try1.mp4",
+  "DeathT1": "target/w15/b1/reel/masakatsu_death_try1.mp4",
+  "CastT1": "target/w15/b1/reel/masakatsu_cast_try1.mp4",
+  "TreantT1": "target/w15/b1/reel/masakatsu_treant_try1.mp4",
+  "LignifyT1": "target/w15/b1/reel/masakatsu_lignify_try1.mp4",
+  "PulseT1": "target/w15/b1/reel/masakatsu_pulse_try1.mp4",
+  "TentaclesT1": "target/w15/b1/reel/masakatsu_tentacles_try1.mp4"
+ },
+ "clips": {
+  "Idle4": {
+   "from": "IdleT2",
+   "kind": "idle",
+   "bake": [
+    "--first",
+    "75",
+    "--loop",
+    "--loop-min",
+    "110",
+    "--root-motion",
+    "inplace"
+   ],
+   "slot": "idle"
+  },
+  "Idle6": {
+   "from": "IdleT2",
+   "kind": "idle",
+   "start": 1,
+   "bake": [
+    "--first",
+    "121",
+    "--last",
+    "300",
+    "--root-motion",
+    "inplace",
+    "--start-blend",
+    "30",
+    "--settle",
+    "30"
+   ],
+   "slot": "idle_2"
+  },
+  "Idle10": {
+   "from": "IdleT2",
+   "kind": "idle",
+   "start": 1,
+   "bake": [
+    "--first",
+    "36",
+    "--last",
+    "300",
+    "--root-motion",
+    "inplace",
+    "--start-blend",
+    "30",
+    "--settle",
+    "30"
+   ],
+   "slot": "idle_3"
+  },
+  "Run4": {
+   "from": "RunT1",
+   "kind": "run",
+   "bake": [
+    "--first",
+    "100",
+    "--loop",
+    "--root-motion",
+    "inplace",
+    "--smooth",
+    "1.5"
+   ],
+   "slot": "move"
+  },
+  "AtkA": {
+   "from": "AtkAT1",
+   "kind": "strike",
+   "label": "普攻1 壓身斜劈",
+   "src": [
+    37,
+    50,
+    62
+   ],
+   "slot": "attack"
+  },
+  "AtkB": {
+   "from": "AtkBT1",
+   "kind": "strike",
+   "label": "普攻2 突刺後站直",
+   "src": [
+    14,
+    26,
+    68
+   ],
+   "slot": "attack_2",
+   "table": [
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    35,
+    38,
+    42,
+    55,
+    66,
+    70,
+    74,
+    78,
+    81,
+    86
+   ]
+  },
+  "AtkC": {
+   "from": "AtkCT3",
+   "kind": "strike",
+   "label": "普攻3 左腰拔刀橫斬",
+   "src": [
+    86,
+    99,
+    114
+   ],
+   "slot": "attack_3"
+  },
+  "Crit1": {
+   "from": "Crit1T1",
+   "kind": "strike",
+   "label": "爆擊1 仰身過頂劈跪地",
+   "src": [
+    46,
+    65,
+    76
+   ],
+   "slot": "critical"
+  },
+  "Crit2": {
+   "from": "Crit2T1",
+   "kind": "strike",
+   "label": "爆擊2 迴身大橫斬",
+   "src": [
+    38,
+    54,
+    66
+   ],
+   "slot": "critical_2"
+  },
+  "Crit3": {
+   "from": "Crit3T1",
+   "kind": "strike",
+   "label": "爆擊3 躍起劈落",
+   "src": [
+    178,
+    196,
+    210
+   ],
+   "slot": "critical_3"
+  },
+  "Hit": {
+   "from": "HitT1",
+   "kind": "hit",
+   "bake": [
+    "--first",
+    "44",
+    "--last",
+    "124",
+    "--speed",
+    "1.6",
+    "--root-motion",
+    "inplace"
+   ],
+   "slot": "hit"
+  },
+  "Death": {
+   "from": "DeathT1",
+   "kind": "death",
+   "src": [
+    [
+     36,
+     104
+    ],
+    [
+     172,
+     216
+    ]
+   ],
+   "bake": [
+    "--first",
+    "0",
+    "--trim",
+    "--hold",
+    "24",
+    "--root-motion",
+    "inplace"
+   ],
+   "slot": "death"
+  },
+  "CastA": {
+   "from": "CastT1",
+   "kind": "skill",
+   "src": [
+    [
+     8,
+     64
+    ]
+   ],
+   "hit": 28,
+   "slot": "cast"
+  },
+  "TreantA": {
+   "from": "TreantT1",
+   "kind": "skill",
+   "src": [
+    [
+     10,
+     34
+    ],
+    [
+     76,
+     120
+    ]
+   ],
+   "hit": 30,
+   "slot": "ability_a09_treant_summon"
+  },
+  "LignifyA": {
+   "from": "LignifyT1",
+   "kind": "skill",
+   "src": [
+    [
+     8,
+     28
+    ],
+    [
+     36,
+     72
+    ]
+   ],
+   "hit": 44,
+   "slot": "ability_a09_lignify"
+  },
+  "PulseA": {
+   "from": "PulseT1",
+   "kind": "skill",
+   "src": [
+    [
+     168,
+     204
+    ]
+   ],
+   "hit": 196,
+   "slot": "ability_a09_forest_pulse"
+  },
+  "TentacleA": {
+   "from": "TentaclesT1",
+   "kind": "skill",
+   "src": [
+    [
+     10,
+     30
+    ],
+    [
+     56,
+     110
+    ]
+   ],
+   "hit": 84,
+   "slot": "ability_a09_deep_tentacles"
+  }
+ },
+ "visuals": "target/w15/b1/visuals2.lua",
+ "attachment": {
+  "bone": "hand_r",
+  "clips": [],
+  "id": "weapon",
+  "material_slots": {},
+  "mesh": "/Game/Omoba/Structures/TripoStaticV1/weapon_katana/weapon_katana.weapon_katana",
+  "normalize_reference_bone_scale": true,
+  "rotation_deg": [
+   90.0,
+   0.0,
+   180.0
+  ],
+  "scale": [
+   0.52,
+   0.52,
+   0.52
+  ],
+  "stowed_of": null,
+  "translation_cm": [
+   -3.12,
+   -7.0,
+   14.04
+  ]
+ }
+}

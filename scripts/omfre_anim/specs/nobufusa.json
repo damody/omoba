@@ -1,0 +1,314 @@
+{
+ "head": true,
+ "hero": "baba_nobufusa",
+ "prefix": "Fh_BabaNobufusa_R41",
+ "work": "target/w15/nobufusa",
+ "hold": "pole",
+ "takes": {
+  "IdleT1": "target/w15/b1/reel/nobufusa_idle_try1.mp4",
+  "RunT1": "target/w15/b1/reel/nobufusa_run_try1.mp4",
+  "AtkAT1": "target/w15/b1/reel/nobufusa_atkA_try1.mp4",
+  "AtkBT1": "target/w15/b1/reel/nobufusa_atkB_try1.mp4",
+  "AtkCT1": "target/w15/b1/reel/nobufusa_atkC_try1.mp4",
+  "Crit1T1": "target/w15/b1/reel/nobufusa_crit1_try1.mp4",
+  "Crit2T3": "target/w15/b1/reel/nobufusa_crit2_try3.mp4",
+  "Crit3T1": "target/w15/b1/reel/nobufusa_crit3_try1.mp4",
+  "HitT1": "target/w15/b1/reel/nobufusa_hit_try1.mp4",
+  "DeathT3": "target/w15/b1/reel/nobufusa_death_try3.mp4",
+  "CastT1": "target/w15/b1/reel/nobufusa_cast_try1.mp4",
+  "WaveT1": "target/w15/b1/reel/nobufusa_wave_try1.mp4",
+  "IntentT1": "target/w15/b1/reel/nobufusa_intent_try1.mp4"
+ },
+ "clips": {
+  "Idle4": {
+   "from": "IdleT1",
+   "kind": "idle",
+   "bake": [
+    "--first",
+    "75",
+    "--loop",
+    "--loop-min",
+    "110",
+    "--root-motion",
+    "inplace"
+   ],
+   "slot": "idle"
+  },
+  "Idle6": {
+   "from": "IdleT1",
+   "kind": "idle",
+   "start": 1,
+   "bake": [
+    "--first",
+    "121",
+    "--last",
+    "300",
+    "--root-motion",
+    "inplace",
+    "--start-blend",
+    "30",
+    "--settle",
+    "30"
+   ],
+   "slot": "idle_2"
+  },
+  "Idle10": {
+   "from": "IdleT1",
+   "kind": "idle",
+   "start": 1,
+   "bake": [
+    "--first",
+    "36",
+    "--last",
+    "300",
+    "--root-motion",
+    "inplace",
+    "--start-blend",
+    "30",
+    "--settle",
+    "30"
+   ],
+   "slot": "idle_3"
+  },
+  "Run4": {
+   "from": "RunT1",
+   "kind": "run",
+   "bake": [
+    "--first",
+    "30",
+    "--last",
+    "110",
+    "--loop",
+    "--root-motion",
+    "inplace",
+    "--smooth",
+    "1.5"
+   ],
+   "slot": "move"
+  },
+  "AtkA": {
+   "from": "AtkAT1",
+   "kind": "strike",
+   "label": "普攻1 收到肩後再直刺",
+   "src": [
+    56,
+    85,
+    100
+   ],
+   "slot": "attack",
+   "table": [
+    70,
+    72,
+    75,
+    76,
+    78,
+    79,
+    80,
+    82,
+    88,
+    92,
+    98,
+    100,
+    102,
+    104,
+    106,
+    107,
+    108,
+    110,
+    111,
+    113,
+    115,
+    118,
+    120,
+    123,
+    125
+   ]
+  },
+  "AtkB": {
+   "from": "AtkBT1",
+   "kind": "strike",
+   "label": "普攻2 重砸",
+   "src": [
+    76,
+    88,
+    108
+   ],
+   "slot": "attack_2"
+  },
+  "AtkC": {
+   "from": "AtkCT1",
+   "kind": "strike",
+   "label": "普攻3 低身橫掃",
+   "src": [
+    28,
+    40,
+    49
+   ],
+   "slot": "attack_3"
+  },
+  "Crit1": {
+   "from": "Crit1T1",
+   "kind": "strike",
+   "label": "爆擊1 過肩斜劈",
+   "src": [
+    52,
+    68,
+    82
+   ],
+   "slot": "critical",
+   "blend": 6
+  },
+  "Crit2": {
+   "from": "Crit2T3",
+   "kind": "strike",
+   "label": "爆擊2 背後橫掃後立槍",
+   "src": [
+    82,
+    99,
+    141
+   ],
+   "slot": "critical_2",
+   "table": [
+    102,
+    106,
+    109,
+    111,
+    114,
+    115,
+    116,
+    117,
+    118,
+    119,
+    120,
+    121,
+    122,
+    123,
+    124,
+    126,
+    130,
+    138,
+    148,
+    158,
+    162,
+    168,
+    171,
+    174,
+    176
+   ],
+   "blend": 6
+  },
+  "Crit3": {
+   "from": "Crit3T1",
+   "kind": "strike",
+   "label": "爆擊3 過頂砸地跪",
+   "src": [
+    160,
+    189,
+    206
+   ],
+   "slot": "critical_3",
+   "blend": 6
+  },
+  "Hit": {
+   "from": "HitT1",
+   "kind": "hit",
+   "bake": [
+    "--first",
+    "62",
+    "--last",
+    "142",
+    "--speed",
+    "1.6",
+    "--root-motion",
+    "inplace"
+   ],
+   "slot": "hit"
+  },
+  "Death": {
+   "from": "DeathT3",
+   "kind": "death",
+   "src": [
+    [
+     30,
+     60
+    ],
+    [
+     188,
+     226
+    ]
+   ],
+   "bake": [
+    "--first",
+    "0",
+    "--trim",
+    "--hold",
+    "24",
+    "--root-motion",
+    "inplace"
+   ],
+   "slot": "death"
+  },
+  "CastA": {
+   "from": "CastT1",
+   "kind": "skill",
+   "src": [
+    [
+     22,
+     72
+    ]
+   ],
+   "hit": 48,
+   "slot": "cast"
+  },
+  "WaveA": {
+   "from": "WaveT1",
+   "kind": "skill",
+   "src": [
+    [
+     84,
+     124
+    ]
+   ],
+   "hit": 108,
+   "slot": "ability_b21_sky_wave"
+  },
+  "IntentA": {
+   "from": "IntentT1",
+   "kind": "skill",
+   "src": [
+    [
+     40,
+     116
+    ]
+   ],
+   "hit": 92,
+   "slot": "ability_b21_killing_intent"
+  }
+ },
+ "visuals": "target/w15/b1/visuals3.lua",
+ "attachment": {
+  "bone": "hand_r",
+  "clips": [],
+  "id": "weapon",
+  "material_slots": {},
+  "mesh": "/Game/Omoba/Structures/TripoStaticV1/weapon_tonbokiri/weapon_tonbokiri.weapon_tonbokiri",
+  "normalize_reference_bone_scale": true,
+  "rotation_deg": [
+   90.0,
+   0.0,
+   0.0
+  ],
+  "scale": [
+   1.5,
+   1.09,
+   1.09
+  ],
+  "stowed_of": null,
+  "translation_cm": [
+   3.597,
+   -7.0,
+   18.0
+  ]
+ },
+ "stance": 45
+}

@@ -38,7 +38,10 @@ def rules(spec):
     armed = {c: 'true' for c, v in clips.items() if not v.get('free')}  # free：左手會離開武器的片
     blend = {'strike': 8, 'death': 6, 'skill': 4}
     out = {'SIZE_RECORD_ONLY': every, 'CAM_CONSTRAINED': every}
-    if hold != 'one':
+    if hold == 'bow':  # 稻姬 R32、玉子 R29 同一組設定：弓一直在畫面平面內，弦側看弓的彎度，弓軸看兩端的顏色
+        out.update(BOW_IN_PLANE_ALL=every, BOW_FACE_BEND=every, BOW_TIP_PAINT=every, SPIKE_DEG={c: '18' for c in clips},
+                   ROLL_SEAM_CLOSE={c: 'true' for c, v in clips.items() if v['kind'] in ('idle', 'run')})
+    elif hold != 'one':
         if hold in ('pole', 'both'):
             out['START_AIM_BLEND'] = {c: f'{{from=0,frames={v.get("blend", blend[v["kind"]])}}}' for c, v in clips.items() if v['kind'] in blend}
             out['TWO_HAND_TIP_FLOOR'] = {c: '3' for c, v in clips.items() if v['kind'] == 'death' or v['slot'].startswith('critical')}
@@ -61,6 +64,11 @@ def register(h):
         if f"'{h.pre}'" not in line:
             text = text.replace(line, line.replace('prefixes={', f"prefixes={{'{h.pre}',", 1), 1)
             added.append('NEW_HERO_PROFILE')
+        # 烘焙骨架靜止時比動補人體多前傾 6.2 度，不扶正每支都駝背（2026-12-25 量 10 位：頭的位置多傾中位數 5.3 度）。
+        at = block('SPINE_UPRIGHT')
+        if f"'{h.pre}'" not in text[at.start():text.index('\n', at.start())]:
+            text = text[:at.end()] + f"'{h.pre}'," + text[at.end():]
+            added.append('SPINE_UPRIGHT')
         for name, clips in rules(h.s).items():
             at = block(name)
             stop = re.compile(r'(?m)^M\.').search(text, at.end())
@@ -155,7 +163,7 @@ def score(check):
 
 
 def tune(h, spec_path, only):
-    if h.hold == 'one':
+    if h.hold in ('one', 'bow'):
         return []
     names = [c for c in h.s['clips'] if (not only or c in only) and c != 'Idle4' and verdict(h, c)]
     # 待機片很長、換手臂又幾乎沒差別，點名才試。

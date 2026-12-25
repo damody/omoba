@@ -1,0 +1,367 @@
+{
+ "head": true,
+ "hero": "sengoku_hidehisa",
+ "prefix": "Fh_SengokuHidehisa_R41",
+ "work": "target/w15/hidehisa",
+ "takes": {
+  "IdleT1": "target/w15/b1/reel/hidehisa_idle_try1.mp4",
+  "RunT1": "target/w15/b1/reel/hidehisa_run_try1.mp4",
+  "AtkAT1": "target/w15/b1/reel/hidehisa_atkA_try1.mp4",
+  "AtkBT3": "target/w15/b1/reel/hidehisa_atkB_try3.mp4",
+  "AtkCT1": "target/w15/b1/reel/hidehisa_atkC_try1.mp4",
+  "Crit1T1": "target/w15/b1/reel/hidehisa_crit1_try1.mp4",
+  "Crit2T3": "target/w15/b1/reel/hidehisa_crit2_try3.mp4",
+  "Crit3T1": "target/w15/b1/reel/hidehisa_crit3_try1.mp4",
+  "HitT1": "target/w15/b1/reel/hidehisa_hit_try1.mp4",
+  "DeathT1": "target/w15/b1/reel/hidehisa_death_try1.mp4",
+  "CastT1": "target/w15/b1/reel/hidehisa_cast_try1.mp4",
+  "WhirlT1": "target/w15/b1/reel/hidehisa_whirl_try1.mp4",
+  "HeartT3": "target/w15/b1/reel/hidehisa_heart_try3.mp4",
+  "TormentT1": "target/w15/b1/reel/hidehisa_torment_try1.mp4"
+ },
+ "clips": {
+  "Idle4": {
+   "from": "IdleT1",
+   "kind": "idle",
+   "bake": [
+    "--first",
+    "75",
+    "--loop",
+    "--loop-min",
+    "110",
+    "--root-motion",
+    "inplace"
+   ],
+   "slot": "idle"
+  },
+  "Idle6": {
+   "from": "IdleT1",
+   "kind": "idle",
+   "start": 1,
+   "bake": [
+    "--first",
+    "121",
+    "--last",
+    "300",
+    "--root-motion",
+    "inplace",
+    "--start-blend",
+    "30",
+    "--settle",
+    "30"
+   ],
+   "slot": "idle_2"
+  },
+  "Idle10": {
+   "from": "IdleT1",
+   "kind": "idle",
+   "start": 1,
+   "bake": [
+    "--first",
+    "36",
+    "--last",
+    "300",
+    "--root-motion",
+    "inplace",
+    "--start-blend",
+    "30",
+    "--settle",
+    "30"
+   ],
+   "slot": "idle_3"
+  },
+  "Run4": {
+   "from": "RunT1",
+   "kind": "run",
+   "bake": [
+    "--first",
+    "100",
+    "--loop",
+    "--root-motion",
+    "inplace",
+    "--smooth",
+    "1.5"
+   ],
+   "slot": "move"
+  },
+  "SpinLoop": {
+   "from": "WhirlT1",
+   "kind": "idle",
+   "bake": [
+    "--first",
+    "62",
+    "--last",
+    "158",
+    "--loop",
+    "--loop-min",
+    "60",
+    "--root-motion",
+    "inplace"
+   ],
+   "slot": "spin_whirl"
+  },
+  "AtkA": {
+   "from": "AtkAT1",
+   "kind": "strike",
+   "label": "普攻1 壓身劈",
+   "src": [
+    54,
+    64,
+    80
+   ],
+   "slot": "attack"
+  },
+  "AtkB": {
+   "from": "AtkBT3",
+   "kind": "strike",
+   "label": "普攻2 低身橫斬後站直",
+   "src": [
+    46,
+    59,
+    79
+   ],
+   "slot": "attack_2",
+   "table": [
+    58,
+    60,
+    62,
+    63,
+    64,
+    65,
+    66,
+    67,
+    68,
+    69,
+    70,
+    71,
+    72,
+    73,
+    74,
+    76,
+    79,
+    82,
+    88,
+    91,
+    94,
+    95,
+    96,
+    98,
+    99
+   ]
+  },
+  "AtkC": {
+   "from": "AtkCT1",
+   "kind": "strike",
+   "label": "普攻3 跪地突刺",
+   "src": [
+    44,
+    57,
+    72
+   ],
+   "slot": "attack_3"
+  },
+  "Crit1": {
+   "from": "Crit1T1",
+   "kind": "strike",
+   "label": "爆擊1 高跳劈落",
+   "src": [
+    66,
+    84,
+    100
+   ],
+   "slot": "critical"
+  },
+  "Crit2": {
+   "from": "Crit2T3",
+   "kind": "strike",
+   "label": "爆擊2 整圈旋斬後架刀",
+   "src": [
+    49,
+    62,
+    73
+   ],
+   "slot": "critical_2",
+   "table": [
+    61,
+    64,
+    66,
+    67,
+    68,
+    69,
+    70,
+    71,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    84,
+    85,
+    86,
+    88,
+    89,
+    91
+   ]
+  },
+  "Crit3": {
+   "from": "Crit3T1",
+   "kind": "strike",
+   "label": "爆擊3 背刀大劈後彈起",
+   "src": [
+    48,
+    67,
+    113
+   ],
+   "slot": "critical_3",
+   "table": [
+    60,
+    64,
+    67,
+    70,
+    73,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+    86,
+    90,
+    100,
+    125,
+    131,
+    134,
+    136,
+    139,
+    140,
+    141
+   ]
+  },
+  "Hit": {
+   "from": "HitT1",
+   "kind": "hit",
+   "bake": [
+    "--first",
+    "56",
+    "--last",
+    "136",
+    "--speed",
+    "1.6",
+    "--root-motion",
+    "inplace"
+   ],
+   "slot": "hit"
+  },
+  "Death": {
+   "from": "DeathT1",
+   "kind": "death",
+   "src": [
+    [
+     52,
+     124
+    ],
+    [
+     196,
+     216
+    ]
+   ],
+   "bake": [
+    "--first",
+    "0",
+    "--trim",
+    "--hold",
+    "24",
+    "--root-motion",
+    "inplace"
+   ],
+   "slot": "death"
+  },
+  "CastA": {
+   "from": "CastT1",
+   "kind": "skill",
+   "src": [
+    [
+     44,
+     100
+    ]
+   ],
+   "hit": 58,
+   "slot": "cast"
+  },
+  "WhirlA": {
+   "from": "WhirlT1",
+   "kind": "skill",
+   "src": [
+    [
+     14,
+     60
+    ]
+   ],
+   "hit": 34,
+   "slot": "ability_a22_flame_whirl"
+  },
+  "HeartA": {
+   "from": "HeartT3",
+   "kind": "skill",
+   "src": [
+    [
+     12,
+     60
+    ]
+   ],
+   "hit": 32,
+   "slot": "ability_a22_flame_heart"
+  },
+  "TormentA": {
+   "from": "TormentT1",
+   "kind": "skill",
+   "src": [
+    [
+     12,
+     36
+    ],
+    [
+     48,
+     108
+    ]
+   ],
+   "hit": 80,
+   "slot": "ability_a22_torment"
+  }
+ },
+ "visuals": "target/w15/b1/visuals3.lua",
+ "attachment": {
+  "bone": "hand_r",
+  "clips": [],
+  "id": "weapon",
+  "material_slots": {},
+  "mesh": "/Game/Omoba/Structures/TripoStaticV1/weapon_katana/weapon_katana.weapon_katana",
+  "normalize_reference_bone_scale": true,
+  "rotation_deg": [
+   90.0,
+   0.0,
+   180.0
+  ],
+  "scale": [
+   0.52,
+   0.52,
+   0.52
+  ],
+  "stowed_of": null,
+  "translation_cm": [
+   -3.12,
+   -7.0,
+   14.04
+  ]
+ }
+}

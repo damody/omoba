@@ -1,0 +1,347 @@
+{
+ "head": true,
+ "hero": "kobayakawa_takakage",
+ "prefix": "Fh_KobayakawaTakakage_R41",
+ "work": "target/w15/takakage",
+ "takes": {
+  "IdleT1": "target/w15/b1/reel/takakage_idle_try1.mp4",
+  "RunT1": "target/w15/b1/reel/takakage_run_try1.mp4",
+  "AtkAT2": "target/w15/b1/reel/takakage_atkA_try2.mp4",
+  "AtkBT3": "target/w15/b1/reel/takakage_atkB_try3.mp4",
+  "AtkCT1": "target/w15/b1/reel/takakage_atkC_try1.mp4",
+  "Crit1T1": "target/w15/b1/reel/takakage_crit1_try1.mp4",
+  "Crit2T1": "target/w15/b1/reel/takakage_crit2_try1.mp4",
+  "Crit3T1": "target/w15/b1/reel/takakage_crit3_try1.mp4",
+  "HitT1": "target/w15/b1/reel/takakage_hit_try1.mp4",
+  "DeathT1": "target/w15/b1/reel/takakage_death_try1.mp4",
+  "CastT1": "target/w15/b1/reel/takakage_cast_try1.mp4",
+  "RiderT1": "target/w15/b1/reel/takakage_rider_try1.mp4",
+  "ChariotT1": "target/w15/b1/reel/takakage_chariot_try1.mp4",
+  "BladesT1": "target/w15/b1/reel/takakage_blades_try1.mp4",
+  "CannonsT1": "target/w15/b1/reel/takakage_cannons_try1.mp4"
+ },
+ "clips": {
+  "Idle4": {
+   "from": "IdleT1",
+   "kind": "idle",
+   "bake": [
+    "--first",
+    "75",
+    "--loop",
+    "--loop-min",
+    "110",
+    "--root-motion",
+    "inplace"
+   ],
+   "slot": "idle"
+  },
+  "Idle6": {
+   "from": "IdleT1",
+   "kind": "idle",
+   "start": 1,
+   "bake": [
+    "--first",
+    "121",
+    "--last",
+    "300",
+    "--root-motion",
+    "inplace",
+    "--start-blend",
+    "30",
+    "--settle",
+    "30"
+   ],
+   "slot": "idle_2"
+  },
+  "Idle10": {
+   "from": "IdleT1",
+   "kind": "idle",
+   "start": 1,
+   "bake": [
+    "--first",
+    "36",
+    "--last",
+    "300",
+    "--root-motion",
+    "inplace",
+    "--start-blend",
+    "30",
+    "--settle",
+    "30"
+   ],
+   "slot": "idle_3"
+  },
+  "Run4": {
+   "from": "RunT1",
+   "kind": "run",
+   "bake": [
+    "--first",
+    "70",
+    "--last",
+    "205",
+    "--loop",
+    "--root-motion",
+    "inplace",
+    "--smooth",
+    "1.5"
+   ],
+   "slot": "move"
+  },
+  "AtkA": {
+   "from": "AtkAT2",
+   "kind": "strike",
+   "label": "普攻1 正面直劈",
+   "src": [
+    40,
+    54,
+    68
+   ],
+   "slot": "attack"
+  },
+  "AtkB": {
+   "from": "AtkBT3",
+   "kind": "strike",
+   "label": "普攻2 平舉突刺",
+   "src": [
+    26,
+    39,
+    54
+   ],
+   "slot": "attack_2"
+  },
+  "AtkC": {
+   "from": "AtkCT1",
+   "kind": "strike",
+   "label": "普攻3 左腰拔刀後站直",
+   "src": [
+    28,
+    43,
+    96
+   ],
+   "slot": "attack_3",
+   "table": [
+    35,
+    38,
+    40,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    56,
+    60,
+    68,
+    80,
+    90,
+    98,
+    102,
+    108,
+    112,
+    120
+   ]
+  },
+  "Crit1": {
+   "from": "Crit1T1",
+   "kind": "strike",
+   "label": "爆擊1 迴身大橫斬後豎刀",
+   "src": [
+    57,
+    72,
+    126
+   ],
+   "slot": "critical",
+   "table": [
+    71,
+    74,
+    77,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+    85,
+    86,
+    87,
+    88,
+    89,
+    90,
+    92,
+    95,
+    100,
+    115,
+    130,
+    136,
+    141,
+    146,
+    151,
+    158
+   ]
+  },
+  "Crit2": {
+   "from": "Crit2T1",
+   "kind": "strike",
+   "label": "爆擊2 後仰大劈跪地",
+   "src": [
+    80,
+    97,
+    116
+   ],
+   "slot": "critical_2"
+  },
+  "Crit3": {
+   "from": "Crit3T1",
+   "kind": "strike",
+   "label": "爆擊3 過肩斜劈深蹲",
+   "src": [
+    52,
+    71,
+    88
+   ],
+   "slot": "critical_3"
+  },
+  "Hit": {
+   "from": "HitT1",
+   "kind": "hit",
+   "bake": [
+    "--first",
+    "56",
+    "--last",
+    "136",
+    "--speed",
+    "1.6",
+    "--root-motion",
+    "inplace"
+   ],
+   "slot": "hit"
+  },
+  "Death": {
+   "from": "DeathT1",
+   "kind": "death",
+   "src": [
+    [
+     48,
+     108
+    ],
+    [
+     180,
+     214
+    ]
+   ],
+   "bake": [
+    "--first",
+    "0",
+    "--trim",
+    "--hold",
+    "24",
+    "--root-motion",
+    "inplace"
+   ],
+   "slot": "death"
+  },
+  "CastA": {
+   "from": "CastT1",
+   "kind": "skill",
+   "src": [
+    [
+     12,
+     64
+    ]
+   ],
+   "hit": 28,
+   "slot": "cast"
+  },
+  "RiderA": {
+   "from": "RiderT1",
+   "kind": "skill",
+   "src": [
+    [
+     24,
+     44
+    ],
+    [
+     60,
+     112
+    ]
+   ],
+   "hit": 78,
+   "slot": "ability_c18_lone_rider"
+  },
+  "ChariotA": {
+   "from": "ChariotT1",
+   "kind": "skill",
+   "src": [
+    [
+     100,
+     160
+    ]
+   ],
+   "hit": 126,
+   "slot": "ability_c18_twin_chariot"
+  },
+  "BladesA": {
+   "from": "BladesT1",
+   "kind": "skill",
+   "src": [
+    [
+     16,
+     40
+    ],
+    [
+     80,
+     116
+    ]
+   ],
+   "hit": 36,
+   "slot": "ability_c18_three_blades"
+  },
+  "CannonA": {
+   "from": "CannonsT1",
+   "kind": "skill",
+   "src": [
+    [
+     16,
+     40
+    ],
+    [
+     72,
+     116
+    ]
+   ],
+   "hit": 90,
+   "slot": "ability_c18_four_cannons"
+  }
+ },
+ "visuals": "target/w15/b1/visuals3.lua",
+ "attachment": {
+  "bone": "hand_r",
+  "clips": [],
+  "id": "weapon",
+  "material_slots": {},
+  "mesh": "/Game/Omoba/Structures/TripoStaticV1/weapon_katana/weapon_katana.weapon_katana",
+  "normalize_reference_bone_scale": true,
+  "rotation_deg": [
+   90.0,
+   0.0,
+   180.0
+  ],
+  "scale": [
+   0.52,
+   0.52,
+   0.52
+  ],
+  "stowed_of": null,
+  "translation_cm": [
+   -3.12,
+   -7.0,
+   14.04
+  ]
+ }
+}
