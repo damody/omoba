@@ -4,6 +4,7 @@
 --   tools\lua\lua.exe scripts\omfre_integration.lua status --version 0.1.9 --integration 1
 --   tools\lua\lua.exe scripts\omfre_integration.lua promote --version 0.1.9 --integration 1 --accepted
 --   tools\lua\lua.exe scripts\omfre_integration.lua rollback --version 0.1.9 --integration 1
+--   tools\lua\lua.exe scripts\omfre_integration.lua clean [--apply]
 --
 -- build 把沒有先後關係的工作同時跑：編電腦版時一起查手機版編不編得過；電腦版一好，手機版和三場驗收同時開始。
 --   --packages DIR     資產套件的資料夾（omfre-windows.omp、omfre-android.omp 與報告）；預設用現用版
@@ -20,6 +21,9 @@
 -- promote 要全部項目通過，而且人看過畫面（--accepted）才做：整包移進 release-pkg、登記進 passed.json、換上 APK；
 -- 原本的 APK 改名留著，不刪任何檔。rollback 退回上一版：APK 換回去、從名單拿掉，整包移回候選資料夾。只能退最新的一版。
 --
+-- clean 列出可以清掉的舊整合包：換上過的整合包只留最近三包（正式版一包都不刪），連同那一包的 APK 和候選資料夾。
+-- 加 --apply 才真的刪；有局正在用就停。
+--
 -- 開視窗的那一場要在看不見的桌面上跑，才不會占用使用者的螢幕：環境變數 OMFRE_HIDDEN_DESKTOP 給一個「程式 紀錄檔 指令...」形式的執行器。
 -- 沒給時改成不開視窗，並在結果註明；那樣量不到等視窗與顯示的停格。
 local source=debug.getinfo(1,'S').source:sub(2)
@@ -28,7 +32,7 @@ local b=require('_bootstrap')
 local lfs=require('lfs')
 local path,process,json,time,platform,hash=b.lib('path'),b.lib('process'),b.lib('json'),b.lib('time'),b.lib('platform'),b.lib('hash')
 local version=require('omfre_version')
-local M={LONGEST_STALL_MS=500,NOBU_SECONDS=690}
+local M={LONGEST_STALL_MS=500,NOBU_SECONDS=690,KEEP=3}
 
 -- 來源副本裡，這些要和凍結的提交完全相同。主 repo 只列會編進遊戲的；specs、log4rs 是子模組，提交記在主 repo。
 M.FROZEN={omfre={'.'},omb={'.'},erps={'.'},omoba={'omoba-core','omoba-content-model','omoba-template-ids','omoba-sim','omoba-client-runtime','om-trace','proto',
@@ -43,7 +47,7 @@ function M.options(args)
   local options={need={omfre={},omoba={},omb={}},at={},redo={}}
   options.command=args[1]
   local values={['--version']='version',['--integration']='integration',['--version-code']='code',['--behavior']='behavior',['--packages']='packages'}
-  local flags={['--emulator']='emulator',['--no-matches']='no_matches',['--accepted']='accepted'}
+  local flags={['--emulator']='emulator',['--no-matches']='no_matches',['--accepted']='accepted',['--apply']='apply'}
   local i=2
   while i<=#args do
     local name=args[i]
@@ -58,6 +62,7 @@ function M.options(args)
     end
     i=i+1
   end
+  if options.command=='clean' then return options end
   options.name=version.name(options.version,options.integration)
   options.slug=version.slug(options.version,options.integration)
   return options
@@ -526,6 +531,48 @@ function M.rollback(options,state,root)
   return {now=list.versions[#list.versions].name,apk=apk,sha256=hash.sha256(apk):lower()}
 end
 
+-- 刪掉一個資料夾；裡面有連到別處的連結就停，不會刪到別人的東西。
+local function remove_tree(folder)
+  local function walk(at,act)
+    for name in lfs.dir(at) do
+      if name~='.' and name~='..' then
+        local full=at..'/'..name
+        local mode=lfs.symlinkattributes(full,'mode')
+        assert(mode=='directory' or mode=='file','裡面有連結，先查清楚：'..full)
+        if mode=='directory' then walk(full,act) elseif act then assert(os.remove(full)) end
+      end
+    end
+    if act then assert(lfs.rmdir(at)) end
+  end
+  walk(folder,false);walk(folder,true)
+end
+
+-- 名單裡舊的整合包（最近 KEEP 包以外）。先改名單再刪，中斷也不會留下指到半包的名單。in_use(資料夾) 說現在有沒有局在用。
+function M.clean(apply,root,in_use)
+  root=root or ROOT..'/omfre/target'
+  local list_file,list=passed(root)
+  local rounds,out,keep={},{},{versions={}}
+  for _,row in ipairs(list.versions) do
+    local base,round=row.name:match('^(%d+%.%d+%.%d+)%-整合(%d+)$')
+    if base and row.package==version.slug(base,round) then rounds[#rounds+1]=row end
+  end
+  for i=1,#rounds-M.KEEP do out[rounds[i].package]=true end
+  local files={}
+  for _,row in ipairs(list.versions) do
+    if out[row.package] then
+      for _,file in ipairs{root..'/release-pkg/'..row.package,root..'/candidates/'..row.package,root..'/packages/omfre-'..row.package..'.apk'} do
+        if path.exists(file) then files[#files+1]=file end
+      end
+    else keep.versions[#keep.versions+1]=row end
+  end
+  if apply and #files>0 then
+    for _,file in ipairs(files) do assert(not in_use(file),'有局正在用：'..file) end
+    write_passed(list_file,keep)
+    for _,file in ipairs(files) do if path.is_file(file) then assert(os.remove(file)) else remove_tree(file) end end
+  end
+  return files
+end
+
 if arg and arg[0] and arg[0]:match('omfre_integration%.lua$') then
   if arg[1]=='--step' then run_step(arg[2]) return end
   if arg[1]=='--emulator-build' then
@@ -543,6 +590,10 @@ if arg and arg[0] and arg[0]:match('omfre_integration%.lua$') then
   elseif options.command=='promote' then
     local state=load_state(options);local result=M.promote(options,state);save_state(state)
     for key,value in pairs(result) do print(key..'：'..tostring(value)) end
+  elseif options.command=='clean' then
+    local files=M.clean(options.apply,nil,function(file) return #require('match_slots').using(b.root,file)>0 end)
+    for _,file in ipairs(files) do print((options.apply and '已刪 ' or '可以刪 ')..file) end
+    if #files==0 then print('沒有要清的：整合包不到 '..(M.KEEP+1)..' 包') end
   elseif options.command=='rollback' then
     local state=load_state(options);local result=M.rollback(options,state);save_state(state)
     for key,value in pairs(result) do print(key..'：'..tostring(value)) end

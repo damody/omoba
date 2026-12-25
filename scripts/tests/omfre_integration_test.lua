@@ -84,6 +84,25 @@ do
   path.write(root..'/release-pkg/passed.json','{"versions":[{"name":"0.1.9-整合2","package":"0.1.9-i2"},{"name":"0.1.9-整合3","package":"y"}]}',true)
   assert(not pcall(M.rollback,options,state,root) and path.read(root..'/packages/omfre.apk')=='new')
 end
+-- 清舊包：只刪最近三包以外的整合包；正式版、名字對不上資料夾的、不在名單裡的都不碰。
+do
+  local root=(b.root:gsub('\\','/'))..'/target/tests/omfre-integration-clean-'..os.time()..'-'..math.random(0,99999)
+  local rows={{name='0.1.8',package='1-1'}}
+  for i=1,5 do rows[#rows+1]={name='0.1.9-整合'..i,package='0.1.9-i'..i} end
+  table.insert(rows,4,{name='0.1.9',package='0.1.9'});rows[2].package='other'
+  for _,row in ipairs(rows) do for _,at in ipairs{'/release-pkg/','/candidates/'} do path.write(root..at..row.package..'/a/b.txt','x') end path.write(root..'/packages/omfre-'..row.package..'.apk','x') end
+  path.write(root..'/release-pkg/0.1.9-i0/a.txt','x')
+  path.write(root..'/release-pkg/passed.json',json.encode({versions=rows}))
+  local free=function() return false end
+  assert(#M.clean(false,root,free)==3 and path.exists(root..'/release-pkg/0.1.9-i2'))
+  assert(not pcall(M.clean,true,root,function() return true end) and #json.read(root..'/release-pkg/passed.json').versions==7)
+  M.clean(true,root,free)
+  local left={}
+  for _,row in ipairs(json.read(root..'/release-pkg/passed.json').versions) do left[#left+1]=row.package;assert(path.is_file(root..'/release-pkg/'..row.package..'/a/b.txt')) end
+  assert(table.concat(left,' ')=='1-1 other 0.1.9 0.1.9-i3 0.1.9-i4 0.1.9-i5',table.concat(left,' '))
+  assert(not path.exists(root..'/release-pkg/0.1.9-i2') and not path.exists(root..'/candidates/0.1.9-i2') and not path.exists(root..'/packages/omfre-0.1.9-i2.apk'))
+  assert(path.exists(root..'/release-pkg/0.1.9-i0') and #M.clean(true,root,free)==0)
+end
 do
   local sources=M.sources((b.root:gsub('\\','/')),{'omoba','omb'},function() return 'AB' end)
   assert(#sources.omoba.head==40 and #sources.omb.head==40 and sources.omoba.head~=sources.omb.head)
