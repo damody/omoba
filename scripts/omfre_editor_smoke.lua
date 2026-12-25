@@ -86,6 +86,8 @@ local ok,why=xpcall(function()
   check('打光的值',#call('look_get').params>20)
   local lit=call('look_shot',{set=exposure,places={'250,-300'},size=240})
   check('打光前後不同',p.is_file(lit.file) and lit.places[1].mean_difference>1 and not p.is_file(p.join(sandbox,'look','main.json')))
+  check('列得出錄檔',type(call('recording_list').recordings)=='table')
+  refused('recording_list',{recording='no_such_hero'},'not_found')
   refused('game_shot',{recording='no_such_hero',ticks={100}},'not_found')
   -- 有錄過佐佐木的展示（omfre_editor.lua record sasaki_kojiro）才真的畫。
   if p.is_file(p.join(b.root,'omfre','target','recordings','sasaki_kojiro.omenv')) then
