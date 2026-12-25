@@ -282,9 +282,22 @@ return function(E)
   -- `puck_dreamcoil_magic` (dark armour regeneration). Violet wisps circling his chest.
   E.item_darkarmor = function(L) return K.status(L, { name = "NS_gen_item_darkarmor", comment = "Dark armour regeneration: 3 violet wisps circling his chest, faint glow; loops. No ring.",
     tint = t(DARKARMOR), col = DARKARMOR, orbit = { n = 3, r = 50, z = 110, size = 22, mat = "gen_glow", speed = 2.0 }, glow = { size = 110, z = 100, k = 0.3 } }) end
-  -- `supressor_armor_shield` (devil suppressor armour shield). A crimson shell and dark crackle.
-  E.item_devil_shield = function(L) return K.status(L, { name = "NS_gen_item_devil_shield", comment = "Devil suppressor shield: crimson shell, crackle; loops. No ring.",
-    tint = t(DEVIL), col = DEVIL, shell = 175, shell_k = 0.7, crackle = { size = 90, n = 3 } }) end
+  -- `supressor_armor_shield` (devil suppressor armour shield). Three crimson plates circling him, short arcs glinting
+  -- round him and a glow at his feet. His body stays clear: the shell it had hid him whole (S-035, 2026-12-25), and
+  -- minions wear this too.
+  E.item_devil_shield = function(L)
+    local CRIMSON = { 0.95, 0.05, 0.22 }
+    local TURN = "(float(Particles.UniqueID) * 2.0944 + Particles.Age * 2.0944)"
+    return K.status(L, { name = "NS_gen_item_devil_shield", comment = "Devil suppressor shield: 3 crimson plates circling him, short arcs, glow at the feet, his body clear; loops. No ring.",
+      tint = t(DEVIL), col = CRIMSON, motes = { n = 3, mat = "gen_glow", up = 110, r = 60, size = { 4, 10 } }, extra = {
+        L.emitter({ name = "NE_Plates", comment = "3 upright plates 24 x 58 cm circling 66 cm out.", material = "gen_shape_rock", life = 1.0, count = 3, dur = 1.0, loop = "Infinite", camera = 25,
+          update = { ("Position Particles.Position = hlsl { float3(cos(%s) * 66.0, sin(%s) * 66.0, 90.0) * User.Scale };"):format(TURN, TURN),
+            L.size(24, 58), L.color(K.c(CRIMSON, 1.0, "0.85")) } }),
+        L.glow({ name = "NE_Rim", comment = "Short arcs 165 cm glinting round him.", material = "gen_shape_arc", life = 0.8, rate = 2.5, loop = "Infinite", z = 95, camera = 30, spin = true,
+          from = 160, to = 168, color = K.c(CRIMSON, 0.8, "0.7 * " .. K.PULSE) }),
+        L.ground({ name = "NE_Foot", comment = "Glow 120 cm at his feet.", material = "gen_glow", life = 1.0, rate = 2, loop = "Infinite", from = 115, to = 125, z = 4,
+          color = K.c(CRIMSON, 0.7, "0.5 * " .. K.PULSE) }) } })
+  end
   -- `dropped_gem_ground` (the meditation pouch regeneration). Blue motes rising slowly round him.
   E.item_meiso_regen = function(L) return K.status(L, { name = "NS_gen_item_meiso_regen", comment = "Meditation regeneration: blue motes rising slowly, faint glow; loops. No ring.",
     tint = t(MEISOB), col = MEISOB, glow = { size = 110, z = 90, k = 0.3 }, motes = { n = 5, mat = "gen_glow", up = 110, size = { 5, 12 }, k = 1.3 } }) end
