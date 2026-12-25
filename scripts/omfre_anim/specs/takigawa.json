@@ -5,20 +5,20 @@
  "hold": "gun",
  "takes": {
   "IdleT2": "target/w15/reel3/takigawa_idle_try2.mp4",
-  "AtkBT1": "target/w15/reel3/takigawa_atkB_try1.mp4",
   "AtkCT1": "target/w15/reel3/takigawa_atkC_try1.mp4",
   "Crit1T1": "target/w15/reel3/takigawa_crit1_try1.mp4",
   "RunT1": "target/w15/reel3/takigawa_run_try1.mp4",
   "HitT1": "target/w15/reel3/takigawa_hit_try1.mp4",
   "DeathT1": "target/w15/reel3/takigawa_death_try1.mp4",
   "CastT1": "target/w15/reel3/takigawa_cast_try1.mp4",
-  "AtkAT2": "target/w15/reel3/takigawa_atkA_try2.mp4",
   "Crit2T2": "target/w15/reel3/takigawa_crit2_try2.mp4",
   "Crit3T1": "target/w15/reel3/takigawa_crit3_try1.mp4",
   "FlyingT1": "target/w15/reel3/takigawa_flying_try1.mp4",
   "SoulT1": "target/w15/reel3/takigawa_soul_try1.mp4",
   "PhantomT1": "target/w15/reel3/takigawa_phantom_try1.mp4",
-  "AsuraT1": "target/w15/reel3/takigawa_asura_try1.mp4"
+  "AsuraT1": "target/w15/reel3/takigawa_asura_try1.mp4",
+  "AtkAT3": "target/w15/reel3/takigawa_atkA_try3.mp4",
+  "AtkCT2": "target/w15/reel3/takigawa_atkC_try2.mp4"
  },
  "clips": {
   "Idle4": {
@@ -84,37 +84,111 @@
    "slot": "move"
   },
   "AtkA": {
-   "from": "AtkBT1",
+   "from": "AtkAT3",
    "kind": "strike",
-   "label": "普攻1 立射",
+   "label": "普攻1 站直瞄射",
    "src": [
-    56,
-    67,
-    78
+    152,
+    160,
+    164
    ],
-   "slot": "attack"
+   "table": [
+    188,
+    189,
+    190,
+    191,
+    192,
+    194,
+    195,
+    196,
+    197,
+    198,
+    198,
+    198,
+    198,
+    198,
+    198,
+    198,
+    199,
+    199,
+    199,
+    199,
+    199,
+    199,
+    199,
+    199,
+    199,
+    199,
+    199,
+    199,
+    199
+   ],
+   "slot": "attack",
+   "arms": {
+    "share": 0.9
+   }
   },
   "AtkB": {
-   "from": "AtkAT2",
-   "kind": "strike",
-   "label": "普攻2 胸前快射",
-   "src": [
-    95,
-    105,
-    120
-   ],
-   "slot": "attack_2"
-  },
-  "AtkC": {
    "from": "AtkCT1",
    "kind": "strike",
-   "label": "普攻3 低蹲射",
+   "label": "普攻2 低蹲射",
    "src": [
     20,
     36,
     54
    ],
-   "slot": "attack_3"
+   "slot": "attack_2",
+   "arms": {
+    "reach": 1
+   }
+  },
+  "AtkC": {
+   "from": "AtkCT2",
+   "kind": "strike",
+   "label": "普攻3 豎槍甩下射",
+   "src": [
+    192,
+    207,
+    224
+   ],
+   "slot": "attack_3",
+   "table": [
+    244,
+    244,
+    244,
+    244,
+    244,
+    245,
+    246,
+    247,
+    249,
+    251,
+    254,
+    257,
+    259,
+    260,
+    261,
+    262,
+    263,
+    264,
+    265,
+    266,
+    267,
+    268,
+    269,
+    270,
+    271,
+    272,
+    273,
+    274,
+    275,
+    276,
+    277,
+    278,
+    279,
+    280
+   ],
+   "blend": 5
   },
   "Crit1": {
    "from": "Crit1T1",
@@ -200,7 +274,8 @@
    ],
    "hit": 36,
    "slot": "cast",
-   "phi": -174.5
+   "phi": -174.5,
+   "free": 1
   },
   "FlyA": {
    "from": "FlyingT1",
@@ -231,7 +306,8 @@
    ],
    "hit": 84,
    "slot": "ability_a32_soul_drain",
-   "phi": -178.4
+   "phi": -178.4,
+   "free": 1
   },
   "PhantomA": {
    "from": "PhantomT1",
@@ -244,7 +320,8 @@
    ],
    "hit": 20,
    "slot": "ability_a32_phantom_blade",
-   "phi": -176.2
+   "phi": -176.2,
+   "free": 1
   },
   "AsuraA": {
    "from": "AsuraT1",
