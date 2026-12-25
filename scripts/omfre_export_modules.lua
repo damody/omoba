@@ -1,6 +1,7 @@
 -- 把 OmFreExport -Mode=modules 的原始傾印（target/export-raw/modules/*.json）整理成
 -- omfre/docs/spec/frozen/modules.json。格式見 omfre/docs/spec/ue-dump-requirements.md 第 1 節
 -- 與 omfre/docs/spec/modules/README.md。不需要編輯器。
+-- 輸入的說明文字是 Epic 的原文，只留在本機的原始傾印：description 一律寫成空字串。
 --
 -- 用法：tools\lua\lua.exe scripts\omfre_export_modules.lua [原始傾印目錄] [輸出檔] [all]
 -- all：引擎全部模組的查閱用清單。沒見過的型別照 UE 原名寫成 UE<…>，動態輸入以路徑判斷、output 不明時是 null。
@@ -45,7 +46,7 @@ end
 local function input(row)
   return {name=(row.name:gsub('^Module%.','')),type=type_name(row),enum=row.enum or json.null,staticSwitch=row.static_switch,
     default=default_of(row),visibleWhen=condition(row.visible_condition),editWhen=condition(row.edit_condition),
-    description=row.description or json.null}
+    description=''}
 end
 
 -- 一層一層縮排、鍵依字母排序，讓差異看得懂；模組輸入每筆一行。
@@ -93,6 +94,7 @@ for _,name in ipairs(names) do
   for _,v in ipairs(raw.versions) do for _,i in ipairs(v.inputs) do if i.enum then enum_paths[i.enum]=i.enum_path end end end
   modules[#modules+1]=m;counts.modules=counts.modules+1
 end
+assert(counts.modules>0,'原始傾印資料夾沒有模組：'..dir..'；不覆寫 '..out)
 local enum_rows={}
 for name,entries in pairs(enums) do enum_rows[#enum_rows+1]={name=name,path=enum_paths[name] or json.null,entries=entries} end
 table.sort(enum_rows,function(a,b) return a.name<b.name end)
