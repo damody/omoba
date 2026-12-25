@@ -4,13 +4,15 @@
 --
 -- 例：scripts\omfre_pack.lua android --max all=512 --check
 -- 有 omfre/target/export/manifest.json 就依它打包（--manifest FILE 換一份，--no-manifest 不用）。
--- 不經 Unreal 做出來的英雄動作（omfre/docs/status/W15.md）另有一份清單，加 --own-animations 才收；使用者驗收後再改成預設。
+-- 不經 Unreal 做出來的英雄動作（omfre/docs/status/W15.md）：使用者採用的複製到 omfre/target/own-animations/<名稱>/（manifest.json 加動作檔），
+-- 一定會收；--no-manifest 時不收。還沒採用的加 --own-animations 才收。
 -- 沒給 --out 時，打好並檢查通過才設成現用版（omfre_packages.lua），有局在跑也可以換。--build 先編譯 om-pack；--check 打包後驗證雜湊、全部載入一次，
 -- 並核對內容目錄（om-content）與資料檔引用的資產都在套件裡，缺的逐一列出、exit 1。--no-pack 不打包，只做 --build／--check。
 -- om-pack 取自 CARGO_TARGET_DIR（預設 omfre/target）的 release。字型的取得方式見 om-assets/README.md。
 local source=debug.getinfo(1,'S').source:sub(2)
 package.path=assert(source:match('^(.*)[/\\]'))..'/?.lua;'..package.path
 local b=require('_bootstrap')
+local lfs=require('lfs')
 local p,process,platform=b.lib('path'),b.lib('process'),b.lib('platform')
 local USAGE='Usage: tools/lua/lua.exe scripts/omfre_pack.lua [windows|android|all] [--build] [--check] [--no-pack] [--out DIR] [--manifest FILE|--no-manifest] [--own-animations] [om-pack build options]'
 
@@ -63,6 +65,13 @@ local function main(argv)
     local file=p.join(omfre,'target','export','manifest.json')
     if p.is_file(file) then extra[#extra+1]='--manifest';extra[#extra+1]=file
     else print('[omfre-pack] 沒有匯出清單，只打包 omfue 的來源資料夾（清單由 scripts/omfre_export.lua 產生）') end
+  end
+  local accepted=p.join(omfre,'target','own-animations')
+  if pack and manifest~=false and lfs.attributes(accepted,'mode')=='directory' then
+    local names={}
+    for name in lfs.dir(accepted) do if p.is_file(p.join(accepted,name,'manifest.json')) then names[#names+1]=name end end
+    table.sort(names)
+    for _,name in ipairs(names) do extra[#extra+1]='--manifest';extra[#extra+1]=p.join(accepted,name,'manifest.json') end
   end
   if pack and own then
     local file=p.join(omfre,'target','w15','export','manifest.json')
