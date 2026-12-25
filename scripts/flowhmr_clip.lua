@@ -383,7 +383,7 @@ function steps.bake(name)
   end
   -- The spine leaned further back by clip (styles.SPINE_LEAN; flowhmr_to_library.py --spine-lean), off for any clip not listed.
   local lean_=(require('flowhmr_styles').SPINE_LEAN or{})[name]
-  if lean_ then args[#args+1]='--spine-lean';args[#args+1]=table.concat(lean_,',')end
+  if lean_ then args[#args+1]='--spine-lean='..table.concat(lean_,',')end -- '=': a value may start with '-'
   -- A still hold dropped from the middle by clip (styles.CUT 'A:B' capture seconds; flowhmr_to_library.py --cut, B 2026-11-25).
   local cut_=(require('flowhmr_styles').CUT or{})[name]
   if cut_ and not options['--cut']then args[#args+1]='--cut';args[#args+1]=cut_;print('flowhmr bake: --cut '..cut_..' (styles.CUT)')end
