@@ -35,7 +35,12 @@ M.CAPPED_SYSTEMS = { NS_gen_silence = true,
   NS_gen_a25r_windup = true, NS_gen_b14r_windup = true, NS_gen_b11t_windup = true, NS_gen_b24r_resonance = true,
   -- batch115: 仙石 a22, 秀吉 a28, 蘭丸 a31, 瀧川 a32, 本多正信 a33, 三好 b10, the brave ring item.
   NS_gen_a22w_spinup = true, NS_gen_a28r_beckon = true, NS_gen_a31w_volley = true, NS_gen_a32w_takeoff = true,
-  NS_gen_a33t_order = true, NS_gen_b10e_hit = true, NS_gen_b10w_haunt = true, NS_gen_item_brave_ring = true }
+  NS_gen_a33t_order = true, NS_gen_b10e_hit = true, NS_gen_b10w_haunt = true, NS_gen_item_brave_ring = true,
+  -- batch116 (2026-12-26): the item states and the serpent of 毛利 b28, whose files were already built to the limit.
+  NS_gen_b28t_serpent = true, NS_gen_item_burn_armor = true, NS_gen_item_darkarmor = true, NS_gen_item_fubuki_armor = true,
+  NS_gen_item_immune = true, NS_gen_item_jitte_shield = true, NS_gen_item_meiso_regen = true, NS_gen_item_minion_buff = true,
+  NS_gen_item_phys_amp = true, NS_gen_item_sake = true, NS_gen_item_silver_aura = true, NS_gen_item_wine = true,
+  NS_gen_item_zimbabwe = true }
 
 local function lead(expr)
   local first, rest = expr:match("^%s*([%d%.]+)(.*)$")
