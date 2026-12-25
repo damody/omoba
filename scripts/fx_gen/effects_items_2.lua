@@ -156,8 +156,10 @@ return function(E)
   local SILVER = { 2.6, 2.7, 3.0 }      -- item_the_great_silver_armor
   local REGEN = { 0.9, 2.8, 1.1 }       -- the healing totem's regeneration on each ally
   local MINION = { 1.9, 2.8, 0.8 }      -- the sword of disease's buff on each minion
-  -- `flame_armor_aura` (on the wearer: burns foes within 350 to 500 by the item). Flames licking round him, a warm
-  -- glow, the edge at 400.
+  -- `flame_armor_aura` (on the wearer: burns foes within 350 to 500 by the item). Small flames, a warm glow on the
+  -- ground, the edge at 400.
+  -- 2026-12-25: his body stays clear (the 150 cm glow on his chest hid him, same fault as S-035): the fire is at his
+  -- feet and outside his shoulders.
   E.item_burn_armor = function(L)
     local HEAT = { 2.2, 0.62, 0.12 }
     local SIDE = "(frac(float(Particles.UniqueID) * 0.5) < 0.25 ? -1.0 : 1.0)"
