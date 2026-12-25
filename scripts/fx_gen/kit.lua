@@ -113,6 +113,39 @@ local function peak(col, v)
   return { col[1] * m, col[2] * m, col[3] * m }
 end
 K.peak = peak
+-- What a status puts round its owner without covering the body (docs/status/status-cover.md of omfre). `col` is a colour.
+function K.foot(L, size, col, k)
+  return L.ground({ name = "NE_Foot", comment = ("Glow %d cm on the ground at its feet; the body stays clear."):format(size), material = "gen_glow", life = 1.0, rate = 3, loop = "Infinite",
+    from = size - 5, to = size + 5, z = 4, color = c(peak(col, 1.7), k or 1.0, PULSE) })
+end
+function K.rim(L, size, col)
+  return L.glow({ name = "NE_Rim", comment = ("Thin contour %d cm; the body stays clear."):format(size), material = "gen_ring", life = 1.0, rate = 2, loop = "Infinite", z = 95, camera = 20,
+    from = size - 3, to = size + 3, color = c(peak(col, 1.4), 1.0, "0.42 * " .. PULSE) }),
+    L.glow({ name = "NE_RimArc", comment = "Short arcs glinting along the contour.", material = "gen_shape_arc", life = 0.8, rate = 2.5, loop = "Infinite", z = 95, camera = 25, spin = true,
+      from = size - 3, to = size + 3, color = c(peak(col, 1.6), 1.0, "0.75 * " .. PULSE) })
+end
+-- Harm that lingers falls: thick opaque drops beside the body.
+function K.drips(L, n, col)
+  return L.sparks({ name = "NE_Drips", comment = ("%d thick drops a second falling beside the body."):format(n), rate = n, loop = "Infinite", z = 170, shape = "ring", radius = 62, speed = { 0, 4 }, up = -200,
+    drag = 0.2, life = { 0.6, 0.8 }, size = { 20, 62 }, material = "gen_dark_flat", color = c(col, 1.0, "saturate(Particles.NormalizedAge * 8.0) * saturate((1.0 - Particles.NormalizedAge) * 5.0)"), camera = 20 })
+end
+-- Poison also bubbles at the feet: `col` the liquid, `hi` its shine.
+function K.bubbles(L, col, hi)
+  local at = "Position Particles.Position = hlsl { float3(cos(Particles.MaterialRandom * 6.283), sin(Particles.MaterialRandom * 6.283), 0.0) * (34.0 + 44.0 * frac(Particles.MaterialRandom * 7.7)) * "
+    .. L.S .. " + float3(0.0, 0.0, 8.0 + 34.0 * Particles.NormalizedAge) * " .. L.S .. " };"
+  local function one(name, material, camera, color)
+    return L.emitter({ name = name, comment = "9 bubbles a second swelling at the feet and popping.", material = material, life = { 0.5, 0.8 }, rate = 9, loop = "Infinite", camera = camera, spawn = { at },
+      update = { at, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(16.0, 52.0, Particles.NormalizedAge) * (0.7 + 0.6 * frac(Particles.MaterialRandom * 3.3)) * %s };"):format(L.S),
+        L.color(c(color, 1.0, "saturate((1.0 - Particles.NormalizedAge) * 6.0)")) } })
+  end
+  return one("NE_BubbleBody", "gen_dark_flat", 18, col), one("NE_Bubbles", "gen_shape_ring", 22, hi)
+end
+-- Healing rises: four-point lights going up round the body.
+function K.heal_lights(L, n, up, col)
+  return L.sparks({ name = "NE_Rise", comment = ("%d four-point lights a second rising round the body."):format(n), rate = n, loop = "Infinite", z = 20, shape = "ring", radius = 62, speed = { 2, 8 }, up = up,
+    drag = 0.6, life = { 0.7, 1.0 }, size = { 62, 62 }, material = "gen_star", color = c(col, 1.0, "1.6 * saturate(Particles.NormalizedAge * 6.0) * " .. L.FADE), camera = 25 })
+end
+
 function K.status(L, o)
   local e = {}
   local a = o.alpha or 0.9
@@ -145,18 +178,19 @@ function K.status(L, o)
     e[#e + 1] = L.glow({ name = "NE_Glow", comment = ("Glow %d cm."):format(g.size), material = "gen_glow", life = 1.0, rate = 1.5, loop = "Infinite", z = g.z or 100, camera = 35,
       from = g.size - 5, to = g.size + 5, color = c(o.col, g.k or 0.6, "0.8 * " .. PULSE) })
   end
-  if o.foot then
-    local g = o.foot
-    e[#e + 1] = L.ground({ name = "NE_Foot", comment = ("Glow %d cm on the ground at its feet; the body stays clear."):format(g.size), material = "gen_glow", life = 1.0, rate = 3, loop = "Infinite",
-      from = g.size - 5, to = g.size + 5, z = 4, color = c(peak(o.col, 1.7), g.k or 1.0, PULSE) })
-  end
+  if o.foot then e[#e + 1] = K.foot(L, o.foot.size, o.col, o.foot.k) end
   if o.rim then
-    local r = o.rim
-    e[#e + 1] = L.glow({ name = "NE_Rim", comment = ("Thin contour %d cm; the body stays clear."):format(r), material = "gen_ring", life = 1.0, rate = 2, loop = "Infinite", z = 95, camera = 20,
-      from = r - 3, to = r + 3, color = c(peak(o.col, 1.4), 1.0, "0.42 * " .. PULSE) })
-    e[#e + 1] = L.glow({ name = "NE_RimArc", comment = "Short arcs glinting along the contour.", material = "gen_shape_arc", life = 0.8, rate = 2.5, loop = "Infinite", z = 95, camera = 25, spin = true,
-      from = r - 3, to = r + 3, color = c(peak(o.col, 1.6), 1.0, "0.75 * " .. PULSE) })
+    local ring, arc = K.rim(L, o.rim, o.col)
+    e[#e + 1] = ring
+    e[#e + 1] = arc
   end
+  if o.drips then e[#e + 1] = K.drips(L, o.drips.n, o.drips.col) end
+  if o.bubbles then
+    local body, ring = K.bubbles(L, o.bubbles.col, o.bubbles.hi)
+    e[#e + 1] = body
+    e[#e + 1] = ring
+  end
+  if o.heal_lights then e[#e + 1] = K.heal_lights(L, o.heal_lights.n, o.heal_lights.up, o.heal_lights.col or o.col) end
   if o.flames then e[#e + 1] = flames(L, { n = o.flames, col = o.flame_col or o.col, k = o.flame_k, r = 45 }) end
   if o.motes then
     local m = o.motes
