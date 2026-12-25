@@ -69,7 +69,7 @@ sequenceDiagram
 
 | 畫面 | 呼叫 |
 |---|---|
-| 註冊：輸入信箱 → 輸入驗證碼與密碼 | `AccountClient::connect` → `request_code(信箱, Register)` → `register(信箱, 碼, 密碼)` |
+| 註冊：選年齡範圍 → 輸入信箱 → 輸入驗證碼與密碼 | `AccountClient::connect` → `request_code(信箱, Register)` → `register(信箱, 碼, 密碼, 年齡範圍)`。未滿 13 歲什麼都不要送出；13 到 17 歲帶 `Teen { guardian_agreed: true }` |
 | 登入 | `login(信箱, 密碼)` |
 | 忘記密碼 | `request_code(信箱, ResetPassword)` → `reset_password(信箱, 碼, 新密碼)` |
 | 設定頁 | `change_password`、`logout(憑證, 是否全部裝置)`、`delete_account(憑證, 密碼)` |
@@ -302,6 +302,9 @@ New-NetFirewallRule -DisplayName "omoba LAN 選角" -Direction Inbound -Action A
 | 黑名單 | 最多封鎖 3 人，只保證不同隊 |
 | 評分越打越散 | 不處理，照現在的算法與顯示 |
 | 信箱 | 留原文，加密後保留 |
+| 年齡 | 未滿 13 歲不開放註冊；13 到 17 歲要監護人同意 |
+| 久未使用的帳號 | 永遠不自動清除 |
+| 失效的登入憑證與舊密碼 | 每天從檔案清一次 |
 | 寄信服務 | 先不接；只限內部測試，不對外開放註冊 |
 
 照建議值、沒有再問的：5v5 評分用整隊平均、不做分數衰減、先只開台灣一區。
