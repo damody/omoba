@@ -196,6 +196,7 @@ New-NetFirewallRule -DisplayName "omoba LAN 配對" -Direction Inbound -Action A
 set OMOBA_HOST_SECRET=這台主機的金鑰
 omoba-match-agent.exe --erps http://127.0.0.1:50051 --bind lan
 ```
+- 上面是配對伺服器和代理在同一台、不加密的寫法，給同區網的對局位址測試用。**手機試玩要用加密的配對伺服器**，照前一節 `erps_lan.lua` 的指令，記得加 `--class match_agent`。代理用這組參數連加密伺服器登記，已實際驗過。
 - `lan` 自動找這台的區網位址，啟動時會印出來。也可以直接給，例如 `--bind 192.168.1.20`。外網位址、`0.0.0.0`、不是這台的位址都會被拒絕。
 - 位址換了（換網路、路由器重新分配）要重新啟動代理。
 - 配對伺服器是自簽憑證的加密連線時，加 `--erps-ca 根憑證.pem`，`--erps` 用 `https://`，主機名稱要和憑證裡的一致。
