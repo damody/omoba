@@ -136,7 +136,7 @@ local function build_library(t,target)
   local commit=options.source and options.source..'.omfre-commit'
   env.OMFRE_VERSION=options.version
   if commit and p.is_file(commit) then env.OMFRE_COMMIT=p.read(commit):match('%x+'):sub(1,7) end
-  local args=options.check_code and {'check','--locked','-j','8','--target',TRIPLE} or {'build','--release','-j','12','--target',TRIPLE}
+  local args=options.check_code and {'check','--locked','-j','8','--target',TRIPLE} or {'build','--release','-j',os.getenv('CARGO_BUILD_JOBS') or '12','--target',TRIPLE}
   for _,v in ipairs(target.cargo) do args[#args+1]=v end
   if options.check_code then
     run('檢查手機版能不能編譯：'..target.name,'cargo',args,{cwd=options.source and options.source..'/omfre' or OMFRE,env=env})
