@@ -4,11 +4,13 @@ This file provides guidance to Codex when working with code in this repository.
 
 ## 專案概觀
 
-`omoba` 是 MOBA / TD 雙模式 Rust 遊戲。正式維護範圍是後端 `omb`、共用 Rust／內容生成與 Unreal 前端 `omfue`；場景、英雄、塔與技能行為由 `scripts/base_content.dll` 透過 `abi_stable` FFI 載入。
+`omoba` 是 MOBA / TD 雙模式 Rust 遊戲。正式維護範圍是後端 `omb`、共用 Rust／內容生成與新前端 `omfre`（Rust＋Vulkan）；場景、英雄、塔與技能行為由 `scripts/base_content.dll` 透過 `abi_stable` FFI 載入。
 
-依使用者 2026-10-05 指示，`omfue` 是唯一需要維護的前端。`omfx`／Fyrox 保留為歷史程式，不再新增功能、修復相容問題、編譯驗證或納入驗收。共用 schema／Rust API 變更只維護正式後端與 Unreal 消費端，不為 `omfx` 補接線；此決定不授權刪除其檔案或 submodule。
+依使用者 2026-12-25 指示，前端以 `omfre` 為主。Unreal 前端 `omfue` 只用來匯入模型與動作、比對畫面，不再保證可以玩，也不納入遊戲驗收；放回工具原有的 `omfue` 編譯檢查照舊保留，匯入流程才不會壞。`omfre` 的規則與分工見 `omfre/docs/COORDINATION.md`，使用者的決定見 `omfre/docs/handoff/2026-12-25/DECISIONS.md`。
 
-正式建置涉及 `scripts/`、`omb/`、`omoba-client-runtime/` 與 `omfue` 的 Rust／Unreal 元件，不包含歷史 `omfx` workspace。所有工作流邏輯使用 Lua 5.4，固定由實際 clone 根目錄的 `tools\lua\lua.exe` 執行；常用入口保留根目錄薄 `.bat` wrapper。
+`omfx`／Fyrox 保留為歷史程式，不再新增功能、修復相容問題、編譯驗證或納入驗收。共用 schema／Rust API 變更只維護正式後端、`omfre` 與 `omfue` 的匯入用途，不為 `omfx` 補接線。以上決定都不授權刪除 `omfue`、`omfx` 的檔案或 submodule。
+
+正式建置涉及 `scripts/`、`omb/`、`omoba-client-runtime/` 與 `omfre`，不包含歷史 `omfx` workspace。所有工作流邏輯使用 Lua 5.4，固定由實際 clone 根目錄的 `tools\lua\lua.exe` 執行；常用入口保留根目錄薄 `.bat` wrapper。
 
 ## Toolchain
 
@@ -55,7 +57,9 @@ DLL 一律 stage 到 repo 的 `scripts\base_content.dll`，不要複製到 `omb\
 Submodules：
 
 - `omb/`：後端，bin/package 名稱為 `omobab`。
-- `omfx/`：Fyrox 前端；`executor` 是 native launcher。
+- `omfre/`：現在的主要前端（Rust＋Vulkan）。
+- `omfue/`：Unreal 前端，只用來匯入模型與動作、比對畫面。
+- `omfx/`：Fyrox 前端（歷史程式）；`executor` 是 native launcher。
 - `map_editor/`：地圖編輯器。
 - `specs/`：forked ECS。
 - `log4rs/`：forked logging。
