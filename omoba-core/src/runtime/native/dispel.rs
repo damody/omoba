@@ -61,6 +61,8 @@ pub struct Registry { exact: HashMap<String, Rule>, patterns: Vec<(String, Rule)
     tags_of: HashMap<String, Vec<String>>,
     /// v3 status ids with `remove_on = { "owner_death" }`.
     owner_death: std::collections::HashSet<String>,
+    /// (v3 status id, act) of `remove_on = { "attack" | "move" | "channel_end" }` ([`Registry::ended_by`]).
+    ends_on: std::collections::HashSet<(String, Act)>,
     /// v3 status id -> its `immune_to` entries (`tag:<tag>`, a status id or a v3 state; E445).
     immune_of: HashMap<String, Vec<String>>,
     /// v3 status id -> the tags of the abilities and items declaring it (remove_status
@@ -70,6 +72,10 @@ pub struct Registry { exact: HashMap<String, Rule>, patterns: Vec<(String, Rule)
     /// Rows of `status_of` by asked BuffStore key: the registry never changes once built, and
     /// `immune` asks for every status of a unit on every hostile application. Bounded in size.
     status_rows: std::sync::RwLock<HashMap<String, std::sync::Arc<[u32]>>> }
+
+/// What a unit does that ends a status declaring it in `remove_on`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Act { Attack, Move, ChannelEnd }
 
 /// Remembered keys (per-source keys name their applier, so a match keeps meeting new ones).
 const MAX_STATUS_ROWS: usize = 20_000;
@@ -117,6 +123,7 @@ impl Registry {
         let mut status_of: Vec<(String, String)> = Vec::new();
         let mut tags_of: HashMap<String, Vec<String>> = HashMap::new();
         let mut owner_death = std::collections::HashSet::new();
+        let mut ends_on = std::collections::HashSet::new();
         let mut immune_of: HashMap<String, Vec<String>> = HashMap::new();
         let mut source_tags_of: HashMap<String, Vec<String>> = HashMap::new();
         for list in ["abilities", "items"] {
@@ -138,6 +145,9 @@ impl Registry {
                     let side = side_of(&status["visibility"]);
                     if let (Some(id), Some(on)) = (status["id"].as_str(), status["remove_on"].as_array()) {
                         if on.iter().any(|v| v.as_str() == Some("owner_death")) { owner_death.insert(id.to_owned()); }
+                        for (name, act) in [("attack", Act::Attack), ("move", Act::Move), ("channel_end", Act::ChannelEnd)] {
+                            if on.iter().any(|v| v.as_str() == Some(name)) { ends_on.insert((id.to_owned(), act)); }
+                        }
                     }
                     if let (Some(id), Some(tags)) = (status["id"].as_str(), status["tags"].as_array()) {
                         let tags: Vec<String> = tags.iter().filter_map(Value::as_str).map(str::to_owned).collect();
@@ -157,7 +167,7 @@ impl Registry {
                 }
             }
         }
-        let mut registry = Registry { by_status, status_of, tags_of, owner_death, immune_of, source_tags_of, ..Registry::default() };
+        let mut registry = Registry { by_status, status_of, tags_of, owner_death, ends_on, immune_of, source_tags_of, ..Registry::default() };
         for (key, rule) in rules {
             if is_pattern(&key) { registry.patterns.push((key, rule)); } else { registry.exact.insert(key, rule); }
         }
@@ -170,6 +180,18 @@ impl Registry {
         let status = key.strip_prefix(CONTROL_SOURCE_PREFIX).unwrap_or(key);
         let status = omoba_template_ids::instance_base(status);
         self.status(status).or_else(|| self.rule(status)).and_then(|rule| rule.side) == Some(Purge::Debuffs)
+    }
+
+    /// The unit's statuses its own act ends (v3 `remove_on`), as BuffStore keys in order: `attack`
+    /// when its attack is launched, `move` when it is ordered to move, `channel_end` when its channel
+    /// ends or is broken off. A cast ends every
+    /// invisibility, whatever it declares (rules::status::invisibility_broken_by_cast).
+    pub fn ended_by(&self, buffs: &BuffStore, entity: Entity, act: Act) -> Vec<String> {
+        let mut ids: Vec<String> = buffs.iter_for(entity).map(|(id, _)| id)
+            .filter(|id| !id.starts_with("__") && std::iter::once(*id).chain(self.status_ids(id)).any(|s| self.ends_on.contains(&(s.to_owned(), act))))
+            .map(str::to_owned).collect();
+        ids.sort();
+        ids
     }
 
     /// The rule for a BuffStore key.
@@ -944,6 +966,22 @@ mod tests {
         let p = remove_instance_payload("i_guard:4:0");
         assert_eq!(remove_instance_spec(REMOVE_INSTANCE_BUFF, Fixed64::ONE, &p).as_deref(), Some("i_guard:4:0"));
         assert!(remove_instance_spec(REMOVE_INSTANCE_BUFF, Fixed64::ONE, &remove_instance_payload("x#1")).is_none());
+    }
+
+    /// v3 `remove_on = { "attack" }` / `{ "move" }`: the catalog's statuses with the rule, each on its
+    /// own act, and no other.
+    #[test]
+    fn an_act_ends_the_statuses_that_declare_it() {
+        let mut world = World::new();
+        world.register::<Faction>();
+        let unit = world.create_entity().build();
+        let mut buffs = BuffStore::default();
+        for id in ["a20w_invisible", "c12r_invis", "c06d_old_hide", "a36w_invisible", "c22w_vanish"] {
+            buffs.add(unit, id, Fixed64::from_i32(5), serde_json::json!({}));
+        }
+        assert_eq!(registry().ended_by(&buffs, unit, Act::Attack), ["a20w_invisible", "c06d_old_hide", "c12r_invis"]);
+        assert_eq!(registry().ended_by(&buffs, unit, Act::Move), ["c06d_old_hide"]);
+        assert_eq!(registry().ended_by(&buffs, unit, Act::ChannelEnd), ["c22w_vanish"]);
     }
 
     /// v3 `remove_on = { "owner_death" }`: the dead applier's statuses with that rule go, others stay.

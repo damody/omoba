@@ -15,6 +15,11 @@
 //! A cast the authority refused for its target or range as its windup began travels the same way,
 //! with no holder and to the caster's team alone: the enemy learns nothing of an order that failed.
 //!
+//! So does an item use the authority refused ([`publish_refused_items`]): the target may be magic
+//! immune, which the caster's team does not see. Its replica would use the item, and everything
+//! that follows an item use (阿市's 自我奉獻 heals her allies). A use that failed after its admission
+//! ([`ItemUses`]: its cast point interrupted, its script or its commit refused) is told as ended.
+//!
 //! So does a windup the authority ended without its release ([`Verdict::Ended`], [`publish_ended`]).
 //! Most causes a replica sees for itself (its hero stunned, its target gone), but not an order an
 //! enemy's script gave the caster (片倉's 居合斬 stops its target): it would release the cast.
@@ -56,12 +61,51 @@ pub fn decode(payload: &[u8]) -> Option<(u64, u64, String, Verdict)> {
 /// A team replica's order filters this tick: casts its own casters must not make, and hooks to
 /// run on the holders it holds for every order heard (caster `None` when this team does not see
 /// the caster).
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct OrderFilterInjections {
     pub refused: Vec<(Entity, String)>,
     pub holders: Vec<(Entity, Option<Entity>, String)>,
     /// The windups of its own casters the authority ended this tick without their release.
     pub ended: Vec<(Entity, String)>,
+}
+
+impl OrderFilterInjections {
+    pub(crate) fn ends_item(&self, owner: Entity, item_id: &str) -> bool {
+        self.ended.iter().any(|(who, what)| *who == owner && what.strip_prefix(super::scripting::ITEM_SKILL_PREFIX) == Some(item_id))
+    }
+}
+
+/// The scripted item uses that ended without their effect this tick, and the ones that committed
+/// (owner, item id). Recorded on the authority, published at the end of the tick.
+#[derive(Default)]
+pub(crate) struct ItemUses { pub ended: Vec<(Entity, String)>, pub committed: Vec<(Entity, String)> }
+
+impl ItemUses {
+    pub fn ended(world: &World, owner: Entity, item_id: &str) {
+        if let Some(mut uses) = world.try_fetch_mut::<ItemUses>() { uses.ended.push((owner, item_id.to_owned())); }
+    }
+    pub fn committed(world: &World, owner: Entity, item_id: &str) {
+        if let Some(mut uses) = world.try_fetch_mut::<ItemUses>() { uses.committed.push((owner, item_id.to_owned())); }
+    }
+}
+
+/// An item as an order names it.
+pub(crate) fn item_order(item_id: &str) -> String { format!("{}{item_id}", super::scripting::ITEM_SKILL_PREFIX) }
+
+/// The ended item uses, to their owners' teams: not one of an item that committed too this tick or
+/// whose cast point runs again.
+pub(crate) fn publish_ended_items(world: &World) {
+    let Some(mut uses) = world.try_fetch_mut::<ItemUses>().map(|mut uses| std::mem::take(&mut *uses)) else { return };
+    let running = world.try_fetch::<super::cast_windup::ItemWindups>();
+    uses.ended.retain(|(owner, item)| !uses.committed.iter().any(|(who, what)| who == owner && what == item)
+        && running.as_ref().and_then(|items| items.0.get(owner)).is_none_or(|cast| cast.item_id != *item));
+    let ended: Vec<_> = uses.ended.into_iter().map(|(owner, item)| (owner, item_order(&item))).collect();
+    publish_to_own_team(world, &ended, Verdict::Ended, 1 << 22);
+}
+
+/// Whether the authority ended this item use this tick without its effect. Always false on the authority.
+pub(crate) fn item_ended_by_authority(world: &World, owner: Entity, item_id: &str) -> bool {
+    world.try_fetch::<OrderFilterInjections>().is_some_and(|rows| rows.ends_item(owner, item_id))
 }
 
 /// The orders the authority's filters heard this step, published once the dispatch settles:
@@ -90,21 +134,34 @@ pub(crate) fn publish(world: &World, heard: &[(Entity, Option<Entity>, String, b
 /// The windups that ended this tick without their release (caster, ability), to the casters' teams.
 /// Called once at the end of the tick, after [`publish`]: its ordinals follow those.
 pub(crate) fn publish_ended(world: &World, ended: &[(Entity, String)]) {
+    publish_to_own_team(world, ended, Verdict::Ended, 1 << 20);
+}
+
+/// The item uses the authority refused this tick (owner, `item:<id>`), to the owners' teams.
+pub(crate) fn publish_refused_items(world: &World, refused: &[(Entity, String)]) {
+    publish_to_own_team(world, refused, Verdict::Refused, 1 << 21);
+}
+
+/// Whether the authority refused this use this tick. Always false on the authority.
+pub(crate) fn refused_by_authority(world: &World, owner: Entity, order: &str) -> bool {
+    world.try_fetch::<OrderFilterInjections>().is_some_and(|rows| rows.refused.iter().any(|(who, what)| *who == owner && what == order))
+}
+
+fn publish_to_own_team(world: &World, ended: &[(Entity, String)], verdict: Verdict, first_ordinal: u32) {
     use crate::runtime::{FactAudience, FactKind, FactOrderingKey, FactPhase, ObservableFact, OrderedFact};
-    const AFTER_ORDERS: u32 = 1 << 20;
     if ended.is_empty() || world.try_fetch::<crate::runtime::MobaMatch>().is_none() { return; }
     let Some(facts) = world.try_fetch::<crate::runtime::ObservableFactBuffer>() else { return };
     let tick = world.try_fetch::<super::comp::Tick>().map_or(0, |tick| tick.0);
     let factions = world.read_storage::<crate::runtime::Faction>();
-    for (ordinal, (caster, ability)) in (AFTER_ORDERS..).zip(ended) {
+    for (ordinal, (caster, ability)) in (first_ordinal..).zip(ended) {
         let Some(team) = factions.get(*caster).map(|faction| faction.team_id as u32) else { continue };
         let caster = crate::runtime::canonical_entity_id(*caster);
         facts.emit(OrderedFact {
             key: FactOrderingKey { tick, phase: FactPhase::PostStep, canonical_source_order: caster,
                 local_ordinal: ordinal, fact_kind: FactKind::OrderFiltered },
             audience: FactAudience::Team(team),
-            fact: ObservableFact::OrderFiltered { caster, holder: 0, ability: ability.clone(), verdict: Verdict::Ended },
-        }).expect("valid ended windup fact");
+            fact: ObservableFact::OrderFiltered { caster, holder: 0, ability: ability.clone(), verdict },
+        }).expect("valid own order fact");
     }
 }
 

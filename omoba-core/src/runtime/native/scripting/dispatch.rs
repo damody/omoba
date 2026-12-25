@@ -168,10 +168,12 @@ fn dispatch_scripts(
     let mut windups=world.remove::<super::super::cast_windup::AbilityWindups>().unwrap_or_default();
     // A team replica drops the windups the authority ended this tick: one under way before it could
     // release, one begun this tick below (order_filter.rs).
-    let ended=world.try_fetch::<super::super::order_filter::OrderFilterInjections>().map(|rows|rows.ended.clone()).unwrap_or_default();
-    windups.end(&ended);
+    let authority_ended=world.try_fetch::<super::super::order_filter::OrderFilterInjections>().map(|rows|(*rows).clone()).unwrap_or_default();
+    windups.end(&authority_ended.ended);
+    if world.try_fetch::<crate::runtime::MobaMatch>().is_some() && !world.has_value::<super::super::order_filter::ItemUses>() {world.insert(super::super::order_filter::ItemUses::default());}
     let releases=windups.advance(world,dt);
     let mut item_windups=world.remove::<super::super::cast_windup::ItemWindups>().unwrap_or_default();
+    item_windups.end(&authority_ended);
     let item_releases=item_windups.advance(world,dt);
     let events = {
         let mut queue = world.write_resource::<ScriptEventQueue>();
@@ -266,7 +268,7 @@ fn dispatch_scripts(
         // holders run for them, first.
         let mut filtered_orders: Vec<(Entity, Option<Entity>, String, bool)> = Vec::new();
         let filter_injections = cache.filtered.then(|| world.try_fetch_mut::<super::super::order_filter::OrderFilterInjections>()
-            .map(|mut rows| std::mem::take(&mut *rows))).flatten().unwrap_or_default();
+            .map(|mut rows| { let heard = rows.clone(); rows.holders.clear(); heard })).flatten().unwrap_or_default();
         for (holder, caster, ability) in &filter_injections.holders {
             run_order_filter(&cache, registry, *caster, *holder, ability, &mut event_outcomes);
         }
@@ -289,6 +291,11 @@ fn dispatch_scripts(
             };
             if is_cast && formal_casts {
                 if world.try_fetch::<crate::comp::GamePause>().is_some_and(|pause|pause.is_paused) {reject_cast!(cast_outcomes,ev,releasing,code::GAME_NOT_ACTIVE);}
+                // What the authority refused, for a reason this team may not see (order_filter.rs).
+                if !releasing && matches!(&ev, ScriptEvent::SkillCast {caster,skill_id,..}
+                    if filter_injections.refused.iter().any(|(who,what)|who==caster && what==skill_id)) {
+                    reject_cast!(cast_outcomes,ev,releasing,code::CAST_REJECTED);
+                }
                 if world.try_fetch::<crate::runtime::MobaMatch>().is_some_and(|state|state.phase!=crate::runtime::MobaMatchPhase::Playing) {reject_cast!(cast_outcomes,ev,releasing,code::GAME_NOT_ACTIVE);}
                 if let ScriptEvent::SkillCast {caster,..}=&ev {
                     if releasing && requested_casts.contains(caster) {continue;}
@@ -373,7 +380,7 @@ fn dispatch_scripts(
                     let Some(origin) = cache.pos.get(*owner).map(|p| p.0) else { continue };
                     let proceed = super::super::game_processor::item_script_id(item_id).is_none_or(|script|
                         run_phase_start(&cache, registry, *owner, script, target, 1, PHASE_START_ORDINAL + event_ordinal as u64, &mut event_outcomes));
-                    if !proceed { continue; }
+                    if !proceed { super::super::order_filter::ItemUses::ended(world, *owner, item_id); continue; }
                     // it turns to its unit or point as an ability windup does
                     cast_turns.extend(cast_turn(&cache, *owner, item_id, target));
                     item_windups.0.insert(*owner, super::super::cast_windup::ItemWindup { owner_pid: *owner_pid, slot: *slot,
@@ -562,7 +569,7 @@ fn dispatch_scripts(
                 if cast_ok {
                     event_outcomes.push(crate::comp::Outcome::ScriptItemTransaction { owner, owner_pid, slot, item_id,
                         target, target_point, outcomes: produced, refund });
-                }
+                } else { super::super::order_filter::ItemUses::ended(world, owner, &item_id); }
                 continue;
             }
             let has_summons = produced.iter().any(|outcome|matches!(outcome,crate::comp::Outcome::SpawnSummoned {..}));
@@ -615,6 +622,16 @@ fn dispatch_scripts(
             // casting team's replica that predicted it from its own view (B16 相移 with its moon
             // in reach there) drops what it started (E635; E628 did it for releases).
             for (caster, ability) in &refused { windups.failed_ability(trace_tick, *caster, ability.clone()); }
+            // An instant cast has no windup its replica could drop (AbilityWindups::ended): it hears
+            // the refusal, unless the same cast went ahead too this tick.
+            let went = |caster: &Entity, ability: &String| status_executed.iter().any(|(who, what, _)| who == caster && what == ability)
+                || cast_outcomes.iter().any(|(who, what, rejection)| rejection.is_none() && who == caster && what == ability);
+            for (caster, ability, _) in cast_outcomes.iter().filter(|(caster, ability, rejection)| rejection.is_some() && !went(caster, ability)) {
+                if world.read_storage::<crate::Hero>().get(*caster).is_some()
+                    && !filtered_orders.iter().any(|(who, holder, what, refused)| *refused && holder.is_none() && who == caster && what == ability) {
+                    filtered_orders.push((*caster, None, ability.clone(), true));
+                }
+            }
             if !refused.is_empty() { super::super::game_processor::FailedCasts::record(world, trace_tick, refused); }
         }
         if !cast_outcomes.is_empty() {
@@ -659,7 +676,8 @@ fn dispatch_scripts(
         let tick = world.try_fetch::<crate::runtime::Tick>().map_or(0, |tick| tick.0);
         for (caster, ability, _) in &refused_releases { windups.failed_ability(tick, *caster, ability.clone()); }
     }
-    windups.end(&ended);
+    windups.end(&authority_ended.ended);
+    item_windups.end(&authority_ended);
     // The tick's failed casts (.2) are read after this batch: they keep the resource too.
     if !windups.0.is_empty() || !windups.1.is_empty() || !windups.2.is_empty() {world.insert(windups);}
     if !item_windups.0.is_empty() {world.insert(item_windups);}
@@ -994,6 +1012,10 @@ fn dispatch_channel_pulses(world: &mut World, registry: &ScriptRegistry, rng_see
             adapter.discard_cast();
             continue;
         }
+        // v3 remove_on channel_end (佐佐木小次郎's 燕巢: invulnerable only while he channels).
+        let ended = super::super::dispel::registry().ended_by(&cache.buffs, end.caster, super::super::dispel::Act::ChannelEnd).into_iter()
+            .map(|buff_id| crate::Outcome::ScriptRemoveBuff { target: end.caster, buff_id }).collect();
+        adapter.insert_outcomes(adapter.outcome_count(), ended);
         let outcomes = adapter.finish();
         if let Some(outcomes) = effect_batch(&cache, outcomes) {
             accepted.extend(outcomes);
@@ -2173,6 +2195,11 @@ fn dispatch_one(
             if let Some(target) = target.filter(|_| adapter.cache.hero.get(attacker).is_some()) {
                 dispatch_attack_launch(adapter, registry, attacker, target);
             }
+            // v3 remove_on attack (九鬼嘉隆's 海域隱身): after the hooks, which still see the status.
+            use super::super::dispel;
+            let ended = dispel::registry().ended_by(&adapter.cache.buffs, attacker, dispel::Act::Attack).into_iter()
+                .map(|buff_id| crate::Outcome::ScriptRemoveBuff { target: attacker, buff_id }).collect();
+            adapter.insert_outcomes(adapter.outcome_count(), ended);
         }
 
         ScriptEvent::AttackLanded {

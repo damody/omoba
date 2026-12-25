@@ -374,6 +374,14 @@ pub fn drain_pending_moves(world: &mut World) {
             command.command_type(),
             req.queued,
         );
+        // v3 remove_on move (石川五右衛門舊版's 盜賊藏匿術): an order to move ends it.
+        if matches!(command, HeroCommand::MoveTo {..} | HeroCommand::AttackMove {..}) {
+            let ended = super::dispel::registry().ended_by(&world.read_resource::<BuffStore>(), hero, super::dispel::Act::Move);
+            if !ended.is_empty() {
+                world.write_resource::<Vec<Outcome>>().extend(ended.into_iter()
+                    .map(|buff_id| Outcome::ScriptRemoveBuff { target: hero, buff_id }));
+            }
+        }
         if req.queued {
             let accepted = {
                 let mut queues = world.write_storage::<HeroCommandQueue>();
@@ -3118,6 +3126,8 @@ pub fn drain_pending_item_uses(world: &mut World) {
         request_count = drained.len(),
     )
     .entered();
+    // What the authority refuses, its team's replica must not use (order_filter.rs).
+    let (mut refused, mut admitted) = (Vec::new(), Vec::new());
     for req in drained {
         let req = match req {
             crate::comp::PendingItemAction::Use(req) => req,
@@ -3155,6 +3165,11 @@ pub fn drain_pending_item_uses(world: &mut World) {
         let used_item = world.read_storage::<Inventory>().get(owner)
             .and_then(|inventory| inventory.slots.get(req.item_slot as usize).cloned().flatten())
             .map(|instance| instance.item_id);
+        let order = used_item.as_deref().map(super::order_filter::item_order);
+        if order.as_deref().is_some_and(|order| super::order_filter::refused_by_authority(world, owner, order)) {
+            log::warn!("ItemUse failed pid={} slot={}: refused by the authority", req.owner_pid, req.item_slot);
+            continue;
+        }
         // items.dll (M7): a scripted item is only admitted here; dispatch runs its effect and the
         // use commits with it (ScriptItemTransaction), so a failed effect spends nothing.
         if let Some(item_id) = used_item.as_deref().filter(|id| scripted_item(world, id)) {
@@ -3162,7 +3177,8 @@ pub fn drain_pending_item_uses(world: &mut World) {
             if let Err(e) = queue_scripted_item_use(world, owner, req.owner_pid, req.item_slot as usize, item_id,
                 req.target_pos, req.target_life, req.point_explicit, target_named) {
                 log::warn!("ItemUse failed pid={} slot={}: {}", req.owner_pid, req.item_slot, e);
-            }
+                refused.extend(order.map(|order| (owner, order)));
+            } else { admitted.extend(order.map(|order| (owner, order))); }
             continue;
         }
         let result = apply_resolved_item_use(
@@ -3178,6 +3194,7 @@ pub fn drain_pending_item_uses(world: &mut World) {
         match result {
             // Committed active use: the owner's unit hooks see it (ScriptEvent::ItemUsed).
             Ok(()) => {
+                admitted.extend(order.map(|order| (owner, order)));
                 // An item is an ability in the original: OnAbilityExecuted ends home_aura's speed_up (E187).
                 crate::runtime::native::moba_match::break_home_speed_up(world, owner);
                 if let Some(item_id) = used_item {
@@ -3189,14 +3206,15 @@ pub fn drain_pending_item_uses(world: &mut World) {
                     }
                 }
             },
-            Err(e) => log::warn!(
-                "ItemUse failed pid={} slot={}: {}",
-                req.owner_pid,
-                req.item_slot,
-                e
-            ),
+            Err(e) => {
+                log::warn!("ItemUse failed pid={} slot={}: {}", req.owner_pid, req.item_slot, e);
+                refused.extend(order.map(|order| (owner, order)));
+            }
         }
     }
+    // The replica cannot tell two uses of one item in a tick apart: one that went ahead counts.
+    refused.retain(|order| !admitted.contains(order));
+    super::order_filter::publish_refused_items(world, &refused);
     drop(drain_span);
 }
 
@@ -3636,9 +3654,12 @@ pub fn process_outcomes(
                 // Its summons are planned like a cast's (cast_settlement plan_summons) before the use
                 // commits, and committed right after it, ahead of the effects that follow them.
                 let planned=(!remove_uids.contains(&owner)).then(||cast_settlement::plan_summons(world,&outcomes)).flatten();
-                let Some(planned)=planned.filter(|_|commit_scripted_item_use(world,owner,owner_pid,slot as usize,&item_id,target,target_point,refund)) else {
+                let Some(planned)=planned.filter(|_|!super::order_filter::item_ended_by_authority(world,owner,&item_id)
+                    && commit_scripted_item_use(world,owner,owner_pid,slot as usize,&item_id,target,target_point,refund)) else {
+                    super::order_filter::ItemUses::ended(world,owner,&item_id);
                     cast_settlement::release_spawns(world,&outcomes);continue;
                 };
+                super::order_filter::ItemUses::committed(world,owner,&item_id);
                 // a spent item charge reaches every team that sees the user, as an ability's does
                 if let Some(catalog) = omoba_template_ids::MOBA_ITEM_CATALOG.iter().find(|item| item.id == item_id && item.charges.is_some()) {
                     committed_charges.insert((crate::runtime::canonical_entity_id(owner), Hero::ITEM_CHARGE_SLOT | u32::from(catalog.catalog_id)),
@@ -4089,6 +4110,7 @@ pub(crate) fn emit_failed_cast_cooldowns(world: &mut World) {
     let tick = world.try_fetch::<Tick>().map(|tick| tick.0).unwrap_or(0);
     let ended = world.try_fetch::<super::cast_windup::AbilityWindups>().map(|windups| windups.ended(tick)).unwrap_or_default();
     super::order_filter::publish_ended(world, &ended);
+    super::order_filter::publish_ended_items(world);
     let rows: Vec<(Entity, String)> = match world.try_fetch_mut::<super::cast_windup::AbilityWindups>() {
         Some(mut windups) => std::mem::take(&mut windups.2).into_iter()
             .filter(|(at, ..)| *at == tick).map(|(_, caster, ability)| (caster, ability)).collect(),

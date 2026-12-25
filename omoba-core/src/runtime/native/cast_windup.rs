@@ -155,7 +155,8 @@ pub(crate) fn synchronize_preparation(world:&World) {
 pub(crate) fn clear_preparation(world:&World) {
     super::recovery_channel::clear(world);
     if let Some(mut items)=world.try_fetch_mut::<ItemWindups>() {
-        let pending:Vec<_>=std::mem::take(&mut items.0).into_iter().map(|(owner,cast)|(owner,item_trace_id(&cast.item_id),"phase")).collect();
+        let pending:Vec<_>=std::mem::take(&mut items.0).into_iter().map(|(owner,cast)|{
+            super::order_filter::ItemUses::ended(world,owner,&cast.item_id);(owner,item_trace_id(&cast.item_id),"phase")}).collect();
         super::cast_trace::interrupted(world,pending);
     }
     super::ability_channel::clear(world);
@@ -191,6 +192,7 @@ pub(crate) fn cancel_because(world:&World,entity:Entity,reason:&'static str) {
         // only an interruptible item cast point gives way to a new order
         if items.0.get(&entity).is_some_and(|cast|cast.interruptible) {
             let cast=items.0.remove(&entity).expect("checked");
+            super::order_filter::ItemUses::ended(world,entity,&cast.item_id);
             super::cast_trace::interrupted(world,[(entity,item_trace_id(&cast.item_id),reason)]);
         }
     }
@@ -210,7 +212,7 @@ pub(crate) fn cancel_items(world:&World,wanted:impl Fn(&str)->bool,reason:&'stat
     let mut ended=Vec::new();
     items.0.retain(|owner,cast| {
         let ends=wanted(&cast.item_id);
-        if ends {ended.push((*owner,item_trace_id(&cast.item_id),reason));}
+        if ends {super::order_filter::ItemUses::ended(world,*owner,&cast.item_id);ended.push((*owner,item_trace_id(&cast.item_id),reason));}
         !ends
     });
     let count=ended.len();
@@ -337,6 +339,10 @@ fn item_interrupt_reason(world:&World,entities:&specs::world::EntitiesRes,props:
 }
 
 impl ItemWindups {
+    /// A team replica: the item uses the authority ended this tick (order_filter `Verdict::Ended`).
+    pub fn end(&mut self,rows:&super::order_filter::OrderFilterInjections) {
+        self.0.retain(|owner,cast|!rows.ends_item(*owner,&cast.item_id));
+    }
     /// Counts the cast points down (once per tick, frozen while paused) and returns the uses
     /// whose wait ended this tick; the ones that can no longer release end with their reason.
     pub fn advance(&mut self,world:&World,dt:Fixed64)->Vec<ScriptEvent> {
@@ -352,6 +358,7 @@ impl ItemWindups {
         let mut ready=Vec::new();let mut ended=Vec::new();
         self.0.retain(|owner,cast| {
             if let Some(reason)=item_interrupt_reason(world,&entities,&props,&positions,&buffs,*owner,cast) {
+                super::order_filter::ItemUses::ended(world,*owner,&cast.item_id);
                 ended.push((*owner,item_trace_id(&cast.item_id),reason));return false;
             }
             if cast.last_tick==tick {return true;}
