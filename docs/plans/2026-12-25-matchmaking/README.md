@@ -164,6 +164,32 @@ omoba-match-agent.exe --erps http://127.0.0.1:50051
 - 結果一出來就回報，後端再過 5 秒關閉。
 - 真人全部離開滿 5 分鐘：作廢，離開的人記中離，終止原因 `players-left`。單一玩家斷線、到結束時已滿 60 秒才算中離。
 
+### 區網測試用的配對伺服器（加密，2026-12-25）
+手機連線一定要加密，所以要用這一台，不能用開發設定的明文版。在主機那台電腦：
+```bat
+tools\lua\lua.exe scripts\erps_lan.lua
+```
+- 會自動找區網位址、產生憑證、在背景啟動，並印出網址與檔案位置。加 `--stop` 停掉；只在這台或模擬器試就給 `--address 127.0.0.1`；換埠寫 `--address lan:50052`。
+- 檔案都在 `.run-local/erps-lan/`（不進版控）：
+
+| 檔案 | 用途 | 可以給人嗎 |
+|---|---|---|
+| `root.pem` | 根憑證，手機和其他電腦靠它認得這台伺服器 | **可以**，只要給這一份 |
+| `private/root.key`、`server.key` | 憑證的私鑰 | 不行，更不能打包進遊戲 |
+| `private/host.secret` | 對局代理的金鑰，放進環境變數 `OMOBA_HOST_SECRET` | 不行 |
+| `private/mail.txt` | 註冊驗證碼；測試時由主機這邊的人看了告訴玩家 | 不行 |
+| `private/` 其他 | 帳號、金鑰、評分 | 不行 |
+
+- **根憑證只要發一次**：10 年有效；換 IP 或重開時伺服器憑證會自動重發，手機不用換檔。刪掉整個資料夾才會變。
+- 伺服器憑證含這台的區網 IP、`127.0.0.1`、`localhost`，以及模擬器看電腦用的 `10.0.2.2`。
+- **用戶端**：`om_queue::login::connection_with_root(設定名, "https://IP:50051", 資料夾, root.pem 的內容)`。自帶根憑證時只信這一份，不去找系統清單，所以 Android 也能用。沒帶就照舊用 `connection`。
+- **對局代理**（金鑰先放進環境變數）：`--erps https://IP:50051 --erps-ca .run-local\erps-lan\root.pem --class match_agent --bind lan`。`--class` 一定要給，加密的伺服器不收沒報等級的主機。
+- **防火牆**：除了對局與選角的埠，還要放行 50051，同樣只給區網：
+```powershell
+New-NetFirewallRule -DisplayName "omoba LAN 配對" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 50051 -RemoteAddress LocalSubnet
+```
+- **對外的規則沒有放寬**：照樣只有本機能不加密。這台只綁本機或區網位址，也不回應外網來的連線；根憑證只對區網位址有效。驗證碼寫進檔案只有這個模式可以，正式設定仍會拒絕啟動。**不要用路由器或代理程式把它轉到外網**，透過同一區網的代理程式轉進來時伺服器看不出來。
+
 ### 讓同一個區網的手機連進來（2026-12-25）
 代理預設只綁本機，別台連不到。要開放時明確加 `--bind lan`：
 ```bat
