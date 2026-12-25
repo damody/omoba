@@ -83,9 +83,39 @@
     "--smooth",
     "1.5"
    ],
-   "slot": "move"
+   "slot": "move",
+   "arms": {
+    "share": 0.5
+   }
   },
-  "AtkA": {"table": [254, 257, 259, 261, 262, 263, 264, 265, 266, 267, 268, 269, 270, 271, 272, 273, 274, 275, 277, 279, 281, 283, 285, 288, 290], 
+  "AtkA": {
+   "table": [
+    254,
+    257,
+    259,
+    261,
+    262,
+    263,
+    264,
+    265,
+    266,
+    267,
+    268,
+    269,
+    270,
+    271,
+    272,
+    273,
+    274,
+    275,
+    277,
+    279,
+    281,
+    283,
+    285,
+    288,
+    290
+   ],
    "from": "AtkAT1",
    "kind": "strike",
    "label": "普攻1 壓槍前推",
@@ -94,7 +124,10 @@
     218,
     232
    ],
-   "slot": "attack"
+   "slot": "attack",
+   "arms": {
+    "spacing": 1
+   }
   },
   "AtkB": {
    "from": "AtkBT2",
@@ -116,7 +149,10 @@
     180,
     194
    ],
-   "slot": "attack_3"
+   "slot": "attack_3",
+   "arms": {
+    "spacing": 1
+   }
   },
   "Crit1": {
    "from": "Crit1T1",
@@ -128,7 +164,10 @@
     100
    ],
    "slot": "critical",
-   "blend": 6
+   "blend": 6,
+   "arms": {
+    "spacing": 1
+   }
   },
   "Crit2": {
    "from": "Crit2T1",
@@ -140,7 +179,10 @@
     113
    ],
    "slot": "critical_2",
-   "blend": 6
+   "blend": 6,
+   "arms": {
+    "share": 0.5
+   }
   },
   "Crit3": {
    "from": "Crit3T1",
@@ -152,7 +194,10 @@
     122
    ],
    "slot": "critical_3",
-   "blend": 6
+   "blend": 6,
+   "arms": {
+    "share": 0.9
+   }
   },
   "Hit": {
    "from": "HitT1",
@@ -191,7 +236,10 @@
     "--root-motion",
     "inplace"
    ],
-   "slot": "death"
+   "slot": "death",
+   "arms": {
+    "spacing": 1
+   }
   },
   "CastA": {
    "from": "CastT1",
@@ -239,7 +287,10 @@
     ]
    ],
    "hit": 50,
-   "slot": "ability_a05_counter_stance"
+   "slot": "ability_a05_counter_stance",
+   "arms": {
+    "share": 0.5
+   }
   },
   "CrusadeA": {
    "from": "CrusadeT1",
@@ -255,7 +306,10 @@
     ]
    ],
    "hit": 62,
-   "slot": "ability_a05_crusade_affidavit"
+   "slot": "ability_a05_crusade_affidavit",
+   "arms": {
+    "share": 0.9
+   }
   }
  },
  "visuals": "target/w15/b1/visuals.lua",
