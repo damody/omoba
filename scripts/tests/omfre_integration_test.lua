@@ -30,11 +30,20 @@ end
 
 local function lines(...) local rows,i={...},0;return function() i=i+1;return rows[i] end end
 local hist='OM_PERF_HIST {"metric":"game_frame_interval","samples":600,"max":%d}'
-local good,facts=M.judge(lines(hist:format(78300000),'OM_PERF_SPIKE {"frame_ms":78.30}'))
-assert(good and facts.frames==600 and facts.over_50ms==1 and math.abs(facts.longest_ms-78.3)<0.01)
-assert(not M.judge(lines(hist:format(600000000))))       -- 停住超過半秒
-assert(not M.judge(lines(hist:format(1),'thread panicked at')))
-assert(not M.judge(lines('沒有紀錄')))
+local function clock(second,text) return ('[2026.12.25-23.59.%02d:000][  0]%s'):format(second,text) end
+local entered,later=clock(10,'OM_LOADING_SCREEN dismissed player=1'),'[2026.12.26-00.10.20:000][  0]x'
+local good,facts=M.judge(lines(entered,hist:format(78300000),'OM_PERF_SPIKE {"frame_ms":78.30}',later),600)
+assert(good and facts.frames==600 and facts.over_50ms==1 and facts.played_s==670 and math.abs(facts.longest_ms-78.3)<0.01)
+local function refused(least,text,...) local ok,row=M.judge(lines(...),least);assert(not ok and row.why:find(text,1,true),row.why) end
+refused(0,'停住 600 毫秒',entered,hist:format(600000000))
+refused(600,'只玩了 20 秒',entered,hist:format(1),clock(30,'x'))        -- 打不滿時間
+refused(0,'沒有進場',hist:format(1),later)                              -- 只有載入畫面
+refused(0,'沒有畫面紀錄',entered,later)
+refused(0,'當掉',entered,hist:format(1),"thread 'main' panicked at x")
+refused(0,'顯示卡中斷',entered,hist:format(1),'ERROR_DEVICE_LOST')
+refused(0,'模組名單不符',entered,hist:format(1),'加入失敗：模組名單不符')
+assert(not M.exits({processes={{label='a',exit_code=1,stopped_by_launcher=true},{label='b',exit_code=0,stopped_by_launcher=false}}}))
+assert(M.exits({processes={{label='a',exit_code=101,exit_text='101',stopped_by_launcher=false}}}):find('101',1,true))
 local desync,vitals=M.sync(lines('state hash mismatch','unit vitals corrected','fine'))
 assert(desync==1 and vitals==1)
 
@@ -73,5 +82,21 @@ do
   assert(#sources.omoba.head==40 and #sources.omb.head==40 and sources.omoba.head~=sources.omb.head)
   for _,row in ipairs(sources.omoba.uncommitted) do assert(row.sha256=='ab' or row.sha256=='deleted') end
 end
+-- 來源副本和凍結的提交逐檔比：內容不同、少了、多出程式檔都要抓到，只差換行不算。
+do
+  local folder=(b.root:gsub('\\','/'))..'/target/tests/omfre-integration-source-'..os.time()..'-'..math.random(0,99999)
+  local process=b.lib('process')
+  local function git(...) return process.run('git',{'-C',folder..'/repo','-c','user.name=t','-c','user.email=t@example.invalid','-c','core.autocrlf=true',...}).stdout end
+  path.mkdir_p(folder..'/repo/src');process.run('git',{'init','-q',folder..'/repo'})
+  for _,name in ipairs{'a.rs','b.rs','c.rs'} do path.write(folder..'/repo/src/'..name,'one\ntwo\n',true,true);path.write(folder..'/tree/src/'..name,'one\ntwo\n',true,true) end
+  git('add','-A');git('commit','-qm','x');git('config','core.autocrlf','true')
+  local commit=git('rev-parse','HEAD'):match('%x+')
+  local function different() local out=M.differences(folder..'/repo',commit,folder..'/tree',{'src'},folder..'/index');table.sort(out);return table.concat(out,' ') end
+  assert(different()=='')
+  path.write(folder..'/tree/src/a.rs','one\r\ntwo\r\n',true,true);assert(different()=='')
+  path.write(folder..'/tree/src/b.rs','one\nTWO\n',true,true);os.remove(folder..'/tree/src/c.rs');path.write(folder..'/tree/src/new.rs','x',true,true);path.write(folder..'/tree/src/note.txt','x',true,true)
+  assert(different()=='src/b.rs src/c.rs src/new.rs',different())
+end
+assert(M.options({'build','--version','0.1.9','--at-erps','abc'}).at.erps=='abc' and not pcall(M.options,{'build','--version','0.1.9','--at-other','a'}))
 assert(math.type(M.driver_errors(3600000))=='integer')
 print('omfre_integration_test ok')

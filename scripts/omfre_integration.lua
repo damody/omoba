@@ -7,6 +7,8 @@
 --
 -- build 把沒有先後關係的工作同時跑：編電腦版時一起查手機版編不編得過；電腦版一好，手機版和三場驗收同時開始。
 --   --packages DIR     資產套件的資料夾（omfre-windows.omp、omfre-android.omp 與報告）；預設用現用版
+--   --at-omfre H、--at-omoba H、--at-omb H、--at-erps H   凍結的提交。編完逐檔比對來源副本，有一個檔不同就停；
+--                      沒給的用開始那一刻的 HEAD。別條線改到一半的東西就不會混進來
 --   --need-omfre H、--need-omoba H、--need-omb H   一定要含的提交，可重複；少了就停
 --   --emulator         另外出一個帶本機配對伺服器的模擬器版（要 omfre/target/w5/match-launch.txt）
 --   --no-matches       只打包，不跑驗收
@@ -26,7 +28,11 @@ local b=require('_bootstrap')
 local lfs=require('lfs')
 local path,process,json,time,platform,hash=b.lib('path'),b.lib('process'),b.lib('json'),b.lib('time'),b.lib('platform'),b.lib('hash')
 local version=require('omfre_version')
-local M={LONGEST_STALL_MS=500,NOBU_SECONDS=660}
+local M={LONGEST_STALL_MS=500,NOBU_SECONDS=690}
+
+-- 來源副本裡，這些要和凍結的提交完全相同。主 repo 只列會編進遊戲的；specs、log4rs 是子模組，提交記在主 repo。
+M.FROZEN={omfre={'.'},omb={'.'},erps={'.'},omoba={'omoba-core','omoba-content-model','omoba-template-ids','omoba-sim','omoba-client-runtime','om-trace','proto',
+  'rust-toolchain.toml','scripts/base_content','scripts/heroes','scripts/items','scripts/ability_kit','scripts/script-abi','scripts/lua_data'}}
 
 local ROOT=(b.root:gsub('\\','/'))
 local BUILD=ROOT..'/target/w5/rel'
@@ -34,7 +40,7 @@ local SNAPSHOT=BUILD..'/split-src'
 local W5=ROOT..'/omfre/target/w5'
 
 function M.options(args)
-  local options={need={omfre={},omoba={},omb={}},redo={}}
+  local options={need={omfre={},omoba={},omb={}},at={},redo={}}
   options.command=args[1]
   local values={['--version']='version',['--integration']='integration',['--version-code']='code',['--behavior']='behavior',['--packages']='packages'}
   local flags={['--emulator']='emulator',['--no-matches']='no_matches',['--accepted']='accepted'}
@@ -46,6 +52,7 @@ function M.options(args)
       local value=assert(args[i+1],name..' 缺少值');i=i+1
       if values[name] then options[values[name]]=value
       elseif name:match('^%-%-need%-') and options.need[name:sub(8)] then table.insert(options.need[name:sub(8)],value)
+      elseif name:match('^%-%-at%-') and M.FROZEN[name:sub(6)] then options.at[name:sub(6)]=value
       elseif name=='--redo' then options.redo[value]=true
       else error('不認得的參數：'..name,0) end
     end
@@ -85,21 +92,45 @@ function M.schedule(jobs,done,start,wait,say)
   return true
 end
 
--- 一場驗收的紀錄夠不夠好。lines 是用戶端紀錄的逐行讀取函式。
-function M.judge(lines)
-  local longest,samples,spikes,crash=0,0,0,0
+-- 紀錄行開頭的時刻，換成秒。
+local function moment(line)
+  local year,month,day,hour,minute,second=line:match('^%[(%d+)%.(%d+)%.(%d+)%-(%d+)%.(%d+)%.(%d+)')
+  return year and os.time{year=year,month=month,day=day,hour=hour,min=minute,sec=second}
+end
+-- 當掉、顯示卡中斷，或兩端的腳本模組不是同一套。
+function M.fault(line)
+  local lower=line:lower()
+  if lower:find('panicked at',1,true) or lower:find('panick',1,true) then return '當掉' end
+  if lower:find('device lost',1,true) or lower:find('device_lost',1,true) then return '顯示卡中斷' end
+  if line:find('模組名單不符',1,true) then return '模組名單不符' end
+end
+-- 一場驗收的紀錄夠不夠好。lines 是用戶端紀錄的逐行讀取函式；least 是進場之後至少要玩幾秒。
+function M.judge(lines,least)
+  local longest,samples,spikes,entered,last,fault=0,0,0,nil,nil,nil
   for line in lines do
+    local at=moment(line)
+    last=at or last
+    if line:find('OM_LOADING_SCREEN dismissed',1,true) then entered=entered or at end
+    fault=fault or M.fault(line)
     if line:find('OM_PERF_HIST',1,true) and line:find('game_frame_interval',1,true) then
       longest=math.max(longest,(tonumber(line:match('"max":(%d+)')) or 0)/1e6)
       samples=math.max(samples,tonumber(line:match('"samples":(%d+)')) or 0)
     elseif line:find('OM_PERF_SPIKE',1,true) then
       if (tonumber(line:match('"frame_ms":([%d.]+)')) or 0)>50 then spikes=spikes+1 end
-    elseif line:lower():find('panick',1,true) or line:lower():find('device lost',1,true) then crash=crash+1 end
+    end
   end
+  local played=entered and last-entered or 0
   local why
-  if samples==0 then why='沒有畫面紀錄' elseif crash>0 then why='當掉或顯示卡中斷 '..crash..' 次'
+  if fault then why=fault elseif not entered then why='沒有進場（載入畫面沒關）' elseif samples==0 then why='沒有畫面紀錄'
+  elseif played<(least or 0) then why=('只玩了 %d 秒，要 %d 秒'):format(played,least)
   elseif longest>M.LONGEST_STALL_MS then why=('停住 %.0f 毫秒'):format(longest) end
-  return why==nil,{longest_ms=longest,frames=samples,over_50ms=spikes,crashes=crash,why=why}
+  return why==nil,{longest_ms=longest,frames=samples,over_50ms=spikes,played_s=played,why=why}
+end
+-- 程序不是啟動腳本收掉、而是自己用錯誤碼結束的，就是當掉。
+function M.exits(record)
+  for _,row in ipairs(record.processes) do
+    if not row.stopped_by_launcher and row.exit_code~=0 then return row.label..' 自己結束了，結束碼 '..tostring(row.exit_text or row.exit_code) end
+  end
 end
 -- 後端與連線程式的紀錄裡，兩邊不同步與血量修正的次數。
 function M.sync(lines)
@@ -157,6 +188,20 @@ end
 local function contains(repository,commit,head)
   return process.run('git',{'-C',repository,'merge-base','--is-ancestor',commit,head},{check=false}).exit_code==0
 end
+-- 這一場資料夾裡每一份紀錄（用戶端、連線程式、後端，含錯誤輸出）有沒有當掉。
+local function faults(folder)
+  for name in lfs.dir(folder) do
+    if name~='.' and name~='..' then
+      local full=folder..'/'..name
+      if lfs.attributes(full,'mode')=='directory' then
+        if name~='artifacts' then local why=faults(full);if why then return why end end
+      elseif name:match('%.log$') then
+        for line in io.lines(full) do local why=M.fault(line);if why then return name..'：'..why end end
+      end
+    end
+  end
+end
+M.faults=faults
 local function each_line(file) return path.is_file(file) and io.lines(file) or function() end end
 
 -- 模擬器跑的是轉譯過的 arm64，jni 要用改過的版本；只改快照，做完還原。
@@ -194,7 +239,7 @@ function M.jobs(options,state)
       return lua(state,name,script,all,merged,function(code)
         local notes,ok={},true
         for _,row in ipairs(done.clients) do
-          local good,facts=M.judge(each_line(where..'/'..row))
+          local good,facts=M.judge(each_line(where..'/'..row),done.least)
           notes[row]=facts;ok=ok and good
         end
         local desync,vitals=0,0
@@ -203,7 +248,17 @@ function M.jobs(options,state)
         local why
         for _,row in ipairs(done.clients) do why=why or notes[row].why end
         if desync>0 then ok=false;why='不同步 '..desync..' 次' end
+        local broken=faults(where)
+        if broken then ok=false;why=broken end
+        local exits=where..'/client-exits.json'
+        local alone
+        if path.is_file(exits) then alone=M.exits(json.read(exits)) elseif not done.no_exits then alone='沒有留下程序怎麼結束的紀錄'
+        elseif not path.read(state.folder..'/logs/'..name..'.log'):find('用戶端結束：兩邊都還在跑時由腳本一起收掉',1,true) then alone='有用戶端中途自己結束，看 logs/'..name..'.log' end
+        if alone then ok=false;why=why or alone end
         if done.result and not path.is_file(where..'/native-result-observation.json') then ok=false;why=why or '沒有打到結算' end
+        -- 正常只有兩種結束：腳本回 0，或信長圖打滿時間還沒分出勝負（啟動腳本會當成逾時回 1，並寫明原因）。
+        local timed=done.timed and code==1 and path.is_file(where..'/errors.md') and path.read(where..'/errors.md'):find('bounded match result observation timed out',1,true)
+        if code~=0 and not timed then ok=false;why=why or '結束碼 '..code end
         notes.windowed=done.windowed
         state.results[name]=notes
         local longest=0;for _,row in ipairs(done.clients) do longest=math.max(longest,notes[row].longest_ms) end
@@ -213,6 +268,11 @@ function M.jobs(options,state)
   end
 
   local jobs={
+    -- omfre 是通用引擎，不能相依某一款遊戲（omfre/docs/engine-layers.md）。
+    {name='independence',start=function()
+      local poll=step(state,'independence',platform.lua_executable,{ROOT..'/omfre/tools/check_independence.lua'})
+      return function() local finished,code=poll();if not finished then return false end return true,code==0,code~=0 and '看 logs/independence.log' or nil end
+    end},
     {name='mobile-check',start=function()
       require('omfre_run_client').mirror_source(ROOT..'/target/w5/tree',process)
       return lua(state,'mobile-check','omfre_apk.lua',{'game','--check-code','--source',ROOT..'/target/w5/tree'},{CARGO_TARGET_DIR=W5,CARGO_INCREMENTAL='0',CARGO_PROFILE_DEV_DEBUG='0'})
@@ -227,10 +287,27 @@ function M.jobs(options,state)
         for _,row in ipairs{{'omfre',ROOT..'/omfre',report.omfre_head},{'omoba',ROOT,'HEAD'},{'omb',ROOT..'/omb','HEAD'}} do
           for _,commit in ipairs(options.need[row[1]]) do if not contains(row[2],commit,row[3]) then return false,row[1]..' 缺 '..commit end end
         end
+        for name,commit in pairs(state.frozen) do
+          local main=name=='omoba'
+          local different=M.differences(main and ROOT or ROOT..'/'..name,commit,main and SNAPSHOT or SNAPSHOT..'/'..name,M.FROZEN[name],folder..'/logs/check.index')
+          state.source_check=state.source_check or {};state.source_check[name]={commit=commit,different=different}
+          if #different>0 then return false,('%s 有 %d 個檔和凍結的 %s 不同：%s'):format(name,#different,commit:sub(1,8),table.concat(different,'、',1,math.min(5,#different))) end
+        end
         return true,report.game_version..'，omfre '..tostring(report.omfre_head):sub(1,8)
       end)
     end},
     {name='host',needs={'desktop'},start=function() return lua(state,'host','omfre_play.lua',{'--keep','--package',state.package,'--build',BUILD},env) end},
+    -- 上一步的登入小程式從 omfre 工作目錄編，可能讀到別人改到一半的；改用來源副本再編一次換掉。
+    {name='host-login',needs={'host'},start=function()
+      local poll=step(state,'host-login','cargo',{'build','--release','--locked','--manifest-path',SNAPSHOT..'/omfre/Cargo.toml','--target-dir',BUILD..'/login','-p','om-queue','--example','local_login'},env)
+      return function()
+        local finished,code=poll()
+        if not finished then return false end
+        if code~=0 then return true,false,'exit '..code end
+        path.write(state.package..'/host/release/local_login.exe',path.read(BUILD..'/login/release/examples/local_login.exe',true),true,true)
+        return true,true
+      end
+    end},
     {name='apk',needs={'mobile-check','desktop'},start=function()
       return lua(state,'apk','omfre_apk.lua',apk_args('--launch',W5..'/play-launch.txt','--out',folder..'/omfre.apk'),{CARGO_TARGET_DIR=BUILD..'/omfre',CARGO_INCREMENTAL='0'})
     end},
@@ -252,12 +329,13 @@ function M.jobs(options,state)
   if not options.no_matches then
     local runner=os.getenv('OMFRE_HIDDEN_DESKTOP')
     local recipes=ROOT..'/scripts/omfre_integration/'
-    local single={clients={'ue-p1.log'},sync={'server.stdout.log','runtime-p1.stderr.log'},windowed=runner~=nil}
+    local single={clients={'ue-p1.log'},sync={'server.stdout.log','runtime-p1.stderr.log'},windowed=runner~=nil,least=600,timed=true}
     jobs[#jobs+1]={name='nobu',needs={'desktop'},start=match('nobu','omfre_run.lua',{'--recipe',recipes..'nobu.lua','--no-build','--finish-timeout-seconds',tostring(M.NOBU_SECONDS)},runner and {OM_OWN_DESKTOP='1'},single)}
     jobs[#jobs+1]={name='quick',needs={'desktop'},start=match('quick','omfre_run.lua',{'--recipe',recipes..'quick.lua','--no-build','--offscreen','--autopilot-shot-interval','20','--finish-timeout-seconds','1500'},nil,
       {clients={'ue-p1.log'},sync=single.sync,result=true,windowed=false})}
-    jobs[#jobs+1]={name='two-players',needs={'desktop'},start=match('two-players','omfre_run_split.lua',{'--prebuilt','--offscreen','--autopilot-shot-interval','60','--max-seconds','600'},nil,
-      {clients={'p1/ue-p1.log','p6/ue-p6.log'},sync={'server/server.stdout.log','p1/runtime-p1.stderr.log','p6/runtime-p6.stderr.log'},windowed=false})}
+    -- omfre_run_split 不寫 client-exits.json，但會印出用戶端是怎麼結束的。
+    jobs[#jobs+1]={name='two-players',needs={'desktop'},start=match('two-players','omfre_run_split.lua',{'--prebuilt','--offscreen','--autopilot-shot-interval','60','--max-seconds','780'},nil,
+      {clients={'p1/ue-p1.log','p6/ue-p6.log'},sync={'server/server.stdout.log','p1/runtime-p1.stderr.log','p6/runtime-p6.stderr.log'},windowed=false,least=540,no_exits=true})}
   end
   return jobs
 end
@@ -295,6 +373,7 @@ function M.build(options)
   end
   options.packages=path.absolute(options.packages):gsub('\\','/')
   if not state.done.desktop then
+    state.frozen,state.source_check=M.frozen_commits(ROOT,options.at),nil
     json.write(state.folder..'/sources.json',M.sources(ROOT,{'omoba','omb','omfre','omfue','erps'}),true)
     path.write(state.folder..'/DefaultGame.ini',path.read(ROOT..'/omfue/Config/DefaultGame.ini',true),true,true)
   end
@@ -337,6 +416,30 @@ function M.sources(root,repositories,sha256)
       row.uncommitted[#row.uncommitted+1]={file=file,sha256=path.is_file(folder..'/'..file) and (sha256 or hash.sha256)(folder..'/'..file):lower() or 'deleted'}
     end
     out[name]=row
+  end
+  return out
+end
+
+-- 用另一份 git index 讀出那個提交，再和來源副本逐檔比內容；傳回不同、缺少或提交裡沒有的檔。
+function M.differences(repository,commit,tree,paths,index)
+  local env={GIT_INDEX_FILE=index}
+  local function git(...) return process.run('git',{'-c','core.quotepath=off','-C',repository,'--work-tree='..tree,...},{env=env}).stdout end
+  os.remove(index)
+  git('read-tree',commit)
+  local out={}
+  local function add(text) for file in text:gmatch('[^\r\n]+') do out[#out+1]=file end end
+  add(git('diff','--name-only','--ignore-submodules=all',commit,'--',table.unpack(paths)))
+  for file in git('ls-files','--others','--exclude-standard','--',table.unpack(paths)):gmatch('[^\r\n]+') do
+    if file:match('%.rs$') or file:match('%.toml$') or file:match('%.proto$') or file:match('%.lua$') or file:match('%.hlsl$') or file:match('%.wgsl$') then out[#out+1]=file end
+  end
+  os.remove(index)
+  return out
+end
+function M.frozen_commits(root,at)
+  local out={}
+  for name in pairs(M.FROZEN) do
+    local folder=name=='omoba' and root or root..'/'..name
+    out[name]=process.run('git',{'-C',folder,'rev-parse','--verify',(at[name] or 'HEAD')..'^{commit}'}).stdout:match('%x+')
   end
   return out
 end
