@@ -257,7 +257,7 @@ if arg and arg[0] and arg[0]:match('omfre_editor%.lua$') then
     local i=2
     while i<=#arg do
       if arg[i]=='--build' then build=true
-      elseif arg[i]=='--work' then i=i+1;work=p.absolute(assert(arg[i],'--work 要給資料夾'))
+      elseif arg[i]=='--work' then i=i+1;work=p.absolute((assert(arg[i],'--work 要給資料夾')))
       else rest[#rest+1]=arg[i] end
       i=i+1
     end
@@ -284,7 +284,9 @@ if arg and arg[0] and arg[0]:match('omfre_editor%.lua$') then
     elseif mode=='list' then
       for _,e in ipairs(M.list(work)) do print(json.encode({url=e.url,pid=e.pid,instance=e.file,allow_write=e.allow_write})) end
     elseif mode=='stop' then
-      for _,e in ipairs(M.list(work)) do M.stop(e);print('已停 '..math.tointeger(e.pid)) end
+      local running=M.list(work)
+      for _,e in ipairs(running) do M.stop(e);print('已停 '..math.tointeger(e.pid)) end
+      if #running==0 then print('沒有服務在跑') end
     elseif mode=='record' then
       print(json.encode({recording=M.record(rest[1],{table.unpack(rest,2)})}))
     elseif mode=='tools' then
