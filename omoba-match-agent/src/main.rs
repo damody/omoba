@@ -5,6 +5,7 @@
 
 mod flow;
 mod network;
+mod records;
 
 use erps_client::host::{Host, HostEvent, HostOptions, Launch, Outcome};
 use erps_client::ConnectOptions;
@@ -19,7 +20,7 @@ type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>
 
 const USAGE: &str = "用法：omoba-match-agent [--erps http://127.0.0.1:50051] [--region tw] [--matches 1] [--class 等級]
     [--root repo根目錄] [--runs 輸出資料夾] [--recipe 配方] [--bind 127.0.0.1|lan|區網IP] [--selection-seconds 90] [--profile release|debug]
-    [--erps-ca 憑證檔.pem]
+    [--erps-ca 憑證檔.pem] [--keep-logs]
 
 金鑰放在環境變數 OMOBA_HOST_SECRET（對應 erps 的 ERPS_SERVER_AUTH_TOKEN_MAP）。
 --erps 用 https:// 時走加密連線；明文只能連本機。
@@ -27,7 +28,9 @@ const USAGE: &str = "用法：omoba-match-agent [--erps http://127.0.0.1:50051] 
 --erps-ca 是自簽憑證的配對伺服器用的根憑證，要搭配 https://。
 --bind 是選角房與對局開在哪個位址，預設 127.0.0.1，只有這台電腦連得到。給 lan 就自動用這台的區網位址，
 同一個區網的手機與電腦都連得到；不接受外網位址。選角與對局的連線沒有加密，只在信任的區網使用。
-每場用一段 100 個埠，從 42000 起：+0 是對局（UDP），+80 是選角（TCP）。Windows 防火牆要自己放行。";
+每場用一段 100 個埠，從 42000 起：+0 是對局（UDP），+80 是選角（TCP）。Windows 防火牆要自己放行。
+每場的紀錄在 --runs（預設 target/matched），滿 3 天或超過 200 場就刪，每小時清一次。
+--keep-logs（或環境變數 OMOBA_KEEP_LOGS=1）是除錯用：這次開的場次都不自動刪。";
 
 struct Options {
     erps: String,
@@ -42,7 +45,7 @@ fn options(mut args: impl Iterator<Item = String>) -> std::result::Result<Option
     let mut root = PathBuf::from(".");
     let (mut erps, mut region, mut class, mut matches) = ("http://127.0.0.1:50051".to_owned(), "tw".to_owned(), String::new(), 1);
     let (mut runs, mut bind, mut extra) = (None, "127.0.0.1".to_owned(), Vec::new());
-    let mut erps_ca = None;
+    let (mut erps_ca, mut keep) = (None, std::env::var(records::KEEP_ENV).is_ok_and(|value| value == "1"));
     while let Some(key) = args.next() {
         let mut value = || args.next().ok_or_else(|| format!("{key} 需要一個值"));
         match key.as_str() {
@@ -57,6 +60,7 @@ fn options(mut args: impl Iterator<Item = String>) -> std::result::Result<Option
             "--root" => root = value()?.into(),
             "--runs" => runs = Some(PathBuf::from(value()?)),
             "--bind" => bind = value()?,
+            "--keep-logs" => keep = true,
             "--recipe" | "--selection-seconds" | "--profile" => {
                 let given = value()?;
                 extra.extend([key, given]);
@@ -74,7 +78,7 @@ fn options(mut args: impl Iterator<Item = String>) -> std::result::Result<Option
         return Err(format!("找不到 {}；--root 要指向 repo 根目錄", lua.display()));
     }
     let runs = std::path::absolute(runs.unwrap_or_else(|| root.join("target/matched"))).map_err(|e| e.to_string())?;
-    let settings = Settings { lua, script: root.join("scripts/matched_match.lua"), root, runs, bind, extra };
+    let settings = Settings { lua, script: root.join("scripts/matched_match.lua"), root, runs, bind, keep, extra };
     Ok(Options { erps, erps_ca, region, class, matches, settings })
 }
 
@@ -113,6 +117,7 @@ async fn main() -> Result<()> {
         }
         None => ConnectOptions::plaintext_loopback(&options.erps, secret),
     };
+    tokio::spawn(records::keep_clean(options.settings.runs.clone()));
     // 玩家只會配到同一版的主機，所以登記時就要說清楚。
     let mut flow = Flow::standby(&options.settings)?;
     let waiting = Instant::now();

@@ -156,7 +156,7 @@ erps 重啟時，排隊中的人會自動重連，但不會自動重新排隊；
 set OMOBA_HOST_SECRET=這台主機的金鑰
 omoba-match-agent.exe --erps http://127.0.0.1:50051
 ```
-- 建置：`cargo build --release --manifest-path omoba-match-agent/Cargo.toml`。每場由 `scripts/matched_match.lua` 負責，紀錄在 `target/matched/`，保留最近 20 場。
+- 建置：`cargo build --release --manifest-path omoba-match-agent/Cargo.toml`。每場由 `scripts/matched_match.lua` 負責，紀錄在 `target/matched/`，滿 3 天或超過 200 場就刪，先到的先算（使用者 2026-12-25 決定）；代理每小時清一次，沒在執行就下次啟動時補清。遊戲模組的副本（每場約 340 MB）打完就刪。除錯要留著：代理加 `--keep-logs`，或設 `OMOBA_KEEP_LOGS=1`，那幾場永遠不自動刪。
 - 沒有大廳時的測試玩家：同一個專案的 `--example player -- <erps 位址> <密碼> <輸出資料夾>`，會把兩張憑證寫成檔案。
 - 選角憑證是選角邀請的原文；進場憑證是 `scope` 為 `match-entry` 的 JSON，`ticket` 用環境變數 `OMB_JOIN_TICKET` 交給 client runtime。同一張在整場都有效，遊戲當掉重開就靠它回去。舊連線靜默滿 3 秒就由新連線接手（實測重開後約 3 秒回場）；還在說話就拒絕，兩個遊戲不會互踢。
 - 代理隨時備好一支待命流程，並回報這台還能再開幾場；沒有空位時 erps 不湊人，玩家只會繼續排隊。每一步的時間印在該場的 `stdout.log`。

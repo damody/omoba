@@ -72,7 +72,8 @@ local function play(behave,setup)
   swap(launch,'load_recipe',function() return recipe end)
   swap(launch,'prepare',function(options)
     assert(options.server_only and options.port==42000)
-    path.mkdir_p(context.match)
+    local modules=path.mkdir_p(path.join(context.match,'artifacts','scripts'))
+    path.write(path.join(modules,'hero_a01.dll'),'x');path.write(path.join(modules,'scripts-manifest.json'),'{}')
     return {server_address='127.0.0.1:42000',content_hash='c',server={env={}}} end)
   local ok,why=pcall(mm.run,mm.options{'--match',request,'--output',dir,'--parent','5',table.unpack(behave.standby and {'--standby',dir..'.free'} or {})},{process=process,time=time,
     slots={free=function() return 3 end,enter=function() if behave.full then error('同時場數已達上限',0) end return slot end},
@@ -84,6 +85,10 @@ local function play(behave,setup)
   for line in path.read(path.join(dir,'events.jsonl')):gmatch('[^\n]+') do events[#events+1]=json.decode(line) end
   assert(behave.full or context.released,'場次沒有放掉')
   assert(not alive[1],'選角主機沒有收掉')
+  -- 不管怎麼結束，模組副本都刪掉，其他檔案都在。
+  local modules=path.join(context.match,'artifacts','scripts')
+  assert(not path.exists(path.join(modules,'hero_a01.dll')),'模組副本還在')
+  assert(not path.is_directory(modules) or path.is_file(path.join(modules,'scripts-manifest.json')),'不該刪別的檔')
   return events,context
 end
 local function open(c)

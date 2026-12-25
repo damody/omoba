@@ -77,6 +77,15 @@ function M.outcome(result,people)
   return {event='finished',outcome='no_contest',leavers=leavers,reason=assert(why,'看不懂的結果：'..tostring(result.outcome))}
 end
 
+-- 每場都有一份遊戲模組的副本，約 340 MB，隨時能從建置再複製；打完就刪，紀錄留著查錯。
+function M.drop_modules(match)
+  local lfs,folder=require('lfs'),path.join(match,'artifacts','scripts')
+  if not path.is_directory(folder) then return end
+  local names={}
+  for name in lfs.dir(folder) do if name:lower():match('%.dll$') then names[#names+1]=name end end
+  for _,name in ipairs(names) do os.remove(path.join(folder,name)) end
+end
+
 function M.run(options,deps)
   deps=deps or {}
   local process,time=deps.process or b.lib('process'),deps.time or b.lib('time')
@@ -226,6 +235,8 @@ function M.run(options,deps)
     assert(launched,failure)
     error('後端結束了，但沒有結果，見 match/server.stdout.log',0)
   end,function(message) return type(message)=='string' and message:find(M.CANCELLED,1,true) and M.CANCELLED or debug.traceback(message) end)
+  -- 到這裡後端已經結束，沒有人在用了。
+  if not require('server_logs').keep() then M.drop_modules(path.join(output,'match')) end
   if not ok then
     path.append(path.join(output,'errors.md'),'\n# 這一場沒有打完\n\n'..tostring(why)..'\n')
     if not closed then

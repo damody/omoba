@@ -1,4 +1,5 @@
 //! 一場對局的 `matched_match.lua`：把配對內容寫成檔案交給它，再照順序讀它寫的進度。
+use crate::records;
 use erps_client::host::{Launch, Outcome};
 use serde::Deserialize;
 use std::collections::{BTreeMap, VecDeque};
@@ -9,8 +10,6 @@ use std::process::Stdio;
 use std::time::Duration;
 use tokio::process::{Child, Command};
 
-/// 留著最近幾場的紀錄，更早的在開新局時刪掉。
-const KEEP: usize = 20;
 const POLL: Duration = Duration::from_millis(100);
 
 #[derive(Clone)]
@@ -20,6 +19,8 @@ pub struct Settings {
     pub root: PathBuf,
     pub runs: PathBuf,
     pub bind: String,
+    /// 除錯：這次開的每一場都不自動刪。
+    pub keep: bool,
     /// 原樣轉給腳本的參數。
     pub extra: Vec<String>,
 }
@@ -108,30 +109,22 @@ fn request(launch: &Launch) -> serde_json::Value {
     serde_json::json!({"schema_version": 1, "match_id": launch.match_id, "teams": teams, "tickets": tickets})
 }
 
-/// 只刪自己開的、最舊的那幾場。
-fn prune(runs: &Path) {
-    let folders = std::fs::read_dir(runs).into_iter().flatten().flatten();
-    let mut old: Vec<_> = folders
-        .filter(|entry| entry.file_name().to_string_lossy().starts_with("match-"))
-        .filter_map(|entry| Some((entry.metadata().ok()?.modified().ok()?, entry.path())))
-        .collect();
-    old.sort();
-    for (_, folder) in old.iter().take(old.len().saturating_sub(KEEP)) {
-        let _ = std::fs::remove_dir_all(folder);
-    }
-}
-
 impl Flow {
     /// 開一支待命的流程：每場都一樣的準備先做完，等 [`Self::begin`] 給內容。
     pub fn standby(settings: &Settings) -> Result<Self> {
-        prune(&settings.runs);
         let started = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_millis();
         let folder = settings.runs.join(format!("match-{started}"));
         std::fs::create_dir_all(&folder)?;
+        if settings.keep {
+            records::mark_kept(&folder)?;
+        }
         let output = folder.join("run");
         let mut command = Command::new(&settings.lua);
         command.arg(&settings.script).arg("--match").arg(folder.join("request.json")).arg("--standby").arg(folder.join("free.txt")).arg("--output").arg(&output);
         command.args(["--bind", &settings.bind, "--parent", &std::process::id().to_string()]).args(&settings.extra);
+        if settings.keep {
+            command.env(records::KEEP_ENV, "1");
+        }
         command.current_dir(&settings.root).stdin(Stdio::null());
         command.stdout(File::create(folder.join("stdout.log"))?).stderr(File::create(folder.join("stderr.log"))?);
         #[cfg(windows)]
