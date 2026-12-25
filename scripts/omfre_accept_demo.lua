@@ -20,6 +20,13 @@ end
 if arg and arg[0] and arg[0]:match('omfre_accept_demo%.lua$') then
   local run=process.run
   function process.run(exe,args,...) return run(exe,M.redirect(args or {}),...) end
+  -- omfre 的局登記在場次清單，不拿 live_match 鎖；開局與結束時間要從場次的紀錄讀。
+  local join=path.join
+  function path.join(...)
+    local parts=table.pack(...)
+    if parts[parts.n]=='live_match.history.jsonl' then parts[parts.n]='matches.history.jsonl' end
+    return join(table.unpack(parts,1,parts.n))
+  end
   local original=path.join(b.root,'scripts','verify_ue_demo_finish.lua')
   arg[0]=original
   assert(load(path.read(original),'@'..original))()
