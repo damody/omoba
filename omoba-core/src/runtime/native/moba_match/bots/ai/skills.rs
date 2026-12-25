@@ -92,3 +92,17 @@ pub fn real_kill_line(world:&World,attacker:Entity,victim:Entity)->bool {
         |lent|through_armour(power.attack+lent),|id,_|if hero.cast_ready(id) {hero.get_ability_level(id)} else {0});
     burst.total*9/10>=whole(health.hp)
 }
+
+/// For the same tools: what of its kit takes health, and whether it could be cast now.
+pub struct RealSkill { pub id:String, pub ultimate:bool, pub ready:bool, pub range:Fixed64 }
+pub fn real_skills(world:&World,entity:Entity)->Vec<RealSkill> {
+    let heroes=world.read_storage::<Hero>();
+    let Some(hero)=heroes.get(entity) else {return Vec::new();};
+    hero.abilities.iter().filter_map(|id| {
+        let (skill,rank)=(skills().get(id)?,hero.get_ability_level(id));
+        if !skill.hurts() || rank<=0 {return None;}
+        let level=omoba_template_ids::ability_by_name(id).and_then(omoba_template_ids::active_ability_const)?.levels.get(rank as usize-1)?;
+        let paid=hero.mana_pool.as_ref().is_none_or(|pool|pool.current()>=level.mana_cost);
+        Some(RealSkill {id:id.clone(),ultimate:skill.ultimate,ready:hero.cast_ready(id) && paid,range:level.range})
+    }).collect()
+}

@@ -128,6 +128,7 @@ impl<'a> System<'a> for Sys {
             if nav.auto_target.take().is_some() {data.move_targets.remove(entity);}
         }
         let mut arrived=Vec::new();
+        let mut walked=std::collections::BTreeMap::new();
         for (entity,summon,property,pos,target,facing) in (&data.entities,&mut data.summoned,
             &data.property,&mut data.pos,&data.move_targets,&mut data.facings).join() {
             if summon.is_expired() || property.hp<=Fixed64::ZERO {continue;}
@@ -149,12 +150,33 @@ impl<'a> System<'a> for Sys {
                 crate::runtime::native::rules::world::movement_regions(&data.buffs,entity,&data.blocked));
             let moved=next-pos.0;
             // Compare coordinates directly: squared fixed-point length can erase tiny steps.
-            if next!=pos.0 {data.host_movement.moved.insert(entity);}
+            if next!=pos.0 {data.host_movement.moved.insert(entity);walked.insert(entity,pos.0);}
             if moved.length_squared()>Fixed64::ZERO {facing.0=omoba_sim::trig::atan2(moved.y,moved.x);}
             pos.0=next;
             if (target.0-pos.0).length()<=Fixed64::from_raw(1) {arrived.push(entity);}
         }
         for entity in arrived {data.move_targets.remove(entity);}
+        // Summons of one owner that stand in each other come apart: one on its way slips past at its
+        // full pace, one that stands gives way at half of it. Whoever walks
+        // and fights takes up room, though most templates author no collision radius for it.
+        use super::super::summon_navigation::{drift_apart,slip_past,Body};
+        let room=Fixed64::from_i32(24);
+        let bodies:Vec<_>=(&data.entities,&data.summoned,&data.property,&data.pos,&data.attacks).join()
+            .filter(|(_,summon,property,..)|!summon.is_expired() && !summon.immobile && property.hp>Fixed64::ZERO && property.msd>Fixed64::ZERO)
+            .map(|(entity,summon,property,pos,_)|(entity,summon.summoner,property.msd,Body {at:pos.0,
+                radius:data.collision.get(entity).map_or(room,|radius|radius.0.max(room)),order:crate::runtime::canonical_entity_id(entity)})).collect();
+        for &(entity,summoner,speed,body) in &bodies {
+            if data.buffs.is_rooted(entity)
+                || data.channels.as_ref().is_some_and(|channels|channels.holds(entity))
+                || data.casts.as_ref().is_some_and(|casts|casts.0.contains_key(&entity)) {continue;}
+            let others=bodies.iter().filter(|other|other.1==summoner).map(|other|other.3);
+            let regions=crate::runtime::native::rules::world::movement_regions(&data.buffs,entity,&data.blocked);
+            let to=match walked.get(&entity) {
+                Some(from)=>slip_past(Body {at:*from,..body},body.at,others,regions),
+                None=>drift_apart(body,others,speed.max(Fixed64::ZERO)*dt/Fixed64::from_i32(2),regions),
+            };
+            if to!=body.at {if let Some(pos)=data.pos.get_mut(entity) {pos.0=to;}}
+        }
     }
 }
 
@@ -222,6 +244,36 @@ mod tests {
         let before=world.read_storage::<Pos>().get(unit).unwrap().0;dispatcher.dispatch(&world);
         assert_eq!(world.read_storage::<Pos>().get(unit).unwrap().0,before);
         assert!(world.read_storage::<MoveTarget>().get(unit).is_none());
+    }
+    /// Two of one owner on one spot: the one sent off keeps its pace past the other, and two that
+    /// stand come apart.
+    #[test]
+    fn a_summon_on_its_way_is_not_slowed_by_its_own_and_standing_ones_come_apart() {
+        let (mut world,owner,unit,mut dispatcher)=fixture();
+        let speed=world.read_storage::<CProperty>().get(unit).unwrap().clone();
+        let mut twin=SummonedUnit::new_fixed(owner,Some(Fixed64::from_i32(30)));
+        twin.navigation.follow_start_distance=Fixed64::ZERO;
+        world.write_storage::<SummonedUnit>().get_mut(unit).unwrap().navigation.follow_start_distance=Fixed64::ZERO;
+        let twin=world.create_entity().with(twin).with(speed).with(Pos(omoba_sim::Vec2::ZERO)).with(Facing(omoba_sim::Angle::ZERO)).build();
+        for entity in [unit,twin] {
+            world.write_storage::<TAttack>().insert(entity,TAttack::new(Fixed64::ONE,Fixed64::ONE,Fixed64::from_i32(100),Fixed64::ZERO)).unwrap();
+        }
+        let at=|world:&World,entity|world.read_storage::<Pos>().get(entity).unwrap().0;
+        let far=omoba_sim::Vec2::new(Fixed64::from_i32(5000),Fixed64::ZERO);
+        for entity in [unit,twin] {world.write_storage::<MoveTarget>().insert(entity,MoveTarget(far)).unwrap();}
+        for _ in 0..60 {dispatcher.dispatch(&world);}
+        for entity in [unit,twin] {
+            let gone=at(&world,entity).x;
+            assert!(gone>=Fixed64::from_i32(300),"320 a second, not {gone:?}");
+        }
+        assert!((at(&world,unit)-at(&world,twin)).length()>=Fixed64::from_i32(40),"side by side");
+        // On one spot with nothing to do.
+        for entity in [unit,twin] {
+            world.write_storage::<MoveTarget>().remove(entity);
+            world.write_storage::<Pos>().get_mut(entity).unwrap().0=omoba_sim::Vec2::ZERO;
+        }
+        for _ in 0..60 {dispatcher.dispatch(&world);}
+        assert!((at(&world,unit)-at(&world,twin)).length()>=Fixed64::from_i32(40));
     }
     /// E412: `issue_order` reaches a summon: an attack order chases the target into attack range
     /// past the follow rules, a move order moves it, a stop clears both.

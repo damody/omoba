@@ -370,4 +370,25 @@ fn a_round_of_blows_ends_with_steps_back() {
     }
     let names=doing_of(&mut stage,240);
     assert_eq!(names[..2],["trade","back_off"],"{names:?}");
+    // And no second round, nor blows alone, until something is up again.
+    let names=doing_of(&mut stage,600);
+    assert!(!names.iter().any(|name|name.starts_with("trade") || *name=="poke"),"{names:?}");
+}
+/// Hurt and out of everyone's sight it goes on walking home once it could shop from there: health
+/// comes back at the fountain only.
+#[test]
+fn who_goes_home_for_health_goes_all_the_way() {
+    let mut plan=duel();
+    plan.map_id="nobu".into();
+    let mut stage=Stage::new(&plan,5);
+    let home=stage.world.read_resource::<MobaMatch>().bot_home(1,0);
+    let lane=middle(&stage,0);
+    let reach=crate::runtime::native::shop::shop_radius(&stage.world.read_resource::<MobaMatch>());
+    assert!(reach>Fixed64::from_i32(omoba_template_ids::MOBA_BASE_RECOVERY_RADIUS as i32+100),"the case it is about");
+    let hero=stage.hero(1);
+    stage.place(1,home+(lane-home).normalized()*(reach-Fixed64::from_i32(60)));
+    let most=stage.world.read_storage::<CProperty>().get(hero).unwrap().mhp;
+    stage.health(1,(most.raw()/1024/6) as i32);
+    let names=doing_of(&mut stage,60);
+    assert!(names.contains(&"go_home"),"{names:?}");
 }

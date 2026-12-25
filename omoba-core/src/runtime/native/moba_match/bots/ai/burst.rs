@@ -37,6 +37,22 @@ impl Mind<'_> {
             |lent|through_armour(power.attack+lent),|_,skill|usual_rank(skill.ultimate,level));
         burst.total-burst.skills+burst.skills*self.readiness(foe.owner_player_id)/1000
     }
+    /// How far `foe` strikes: his weapon and his ordinary skills, as anyone can read them up.
+    pub(super) fn his_reach(&self,foe:&SeenUnit)->Fixed64 {
+        let Some(slot)=self.s.state.heroes.iter().find(|slot|slot.player_id==foe.owner_player_id) else {return f(600);};
+        let level=self.s.hero.level;
+        let arm=omoba_template_ids::hero_by_name(&slot.hero.id).and_then(omoba_template_ids::active_hero_stats).map_or(f(150),|stats|stats.attack_range);
+        let cast=slot.hero.abilities.iter().filter(|id|super::skills::skills().get(id.as_str()).is_some_and(|skill|!skill.ultimate && skill.hurts()))
+            .filter_map(|id|omoba_template_ids::ability_by_name(id).and_then(omoba_template_ids::active_ability_const)?.levels.get((usual_rank(false,level).max(1)-1) as usize))
+            .map(|level|level.range).max().unwrap_or(Fixed64::ZERO);
+        arm.max(cast.min(f(1000)))+foe.radius+self.own.radius
+    }
+    /// Its skills that hurt are all gone for now. Someone without any never waits for one.
+    pub(super) fn spent(&self,foe:&SeenUnit)->bool {
+        let armed=self.s.hero.abilities.iter().any(|id|self.s.hero.get_ability_level(id)>0
+            && super::skills::skills().get(id).is_some_and(|skill|!skill.ultimate && skill.hurts()));
+        armed && self.my_burst(foe,500,false).ready==0
+    }
     /// How much of his kit an enemy probably has back, per mille.
     fn readiness(&self,player:u32)->i64 {
         let Some(at)=self.brain.spent.get(&player) else {return 1000;};

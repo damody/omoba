@@ -2873,6 +2873,16 @@ pub fn begin_moba_match_tick(world: &mut World) -> bool {
     let units: Vec<_> = state.units.values().cloned().collect();
     let buffs=world.read_resource::<crate::runtime::BuffStore>();
     let npc_stats=crate::runtime::UnitStats::from_refs(&buffs,false);
+    // Living creeps by side and lane: a walking one slips past its own.
+    let mut files:BTreeMap<(u8,usize),Vec<super::summon_navigation::Body>>=BTreeMap::new();
+    if state.config.map_id.is_some() {
+        for unit in units.iter().filter(|unit|unit.role==LaneRole::Creep && properties.get(unit.entity).is_some_and(|p|p.hp>Fixed64::ZERO)) {
+            if let Some(at)=positions.get(unit.entity) {
+                files.entry((unit.team as u8,unit.lane)).or_default().push(super::summon_navigation::Body {
+                    at:at.0,radius:Fixed64::from_i32(CREEP_BODY_RADIUS),order:entity_key(unit.entity)});
+            }
+        }
+    }
     state.champion_aggression.retain(|_, aggression| aggression.expires > state.elapsed
         && properties.get(aggression.attacker).is_some_and(|p| p.hp > Fixed64::ZERO));
     state.brush_attack_reveals.retain(|_, reveal| reveal.expires > state.elapsed
@@ -2996,6 +3006,11 @@ pub fn begin_moba_match_tick(world: &mut World) -> bool {
             } else {
                 crate::tick::hero_command_tick::static_advance_route(&state.routes[unit.lane][unit.team as usize],
                     &mut tracked.next_waypoint,source_pos,step,Fixed64::from_i32(20), &regions)
+            };
+            let pos = match files.get(&(unit.team as u8,unit.lane)) {
+                Some(file) => super::summon_navigation::slip_past(super::summon_navigation::Body {
+                    at:source_pos,radius:Fixed64::from_i32(CREEP_BODY_RADIUS),order:entity_key(unit.entity)},pos,file.iter().copied(),&regions),
+                None => pos,
             };
             if pos != source_pos { movement.push((unit.entity,source_pos,pos)); }
         }
@@ -3577,6 +3592,9 @@ pub fn finish_moba_match_tick(world: &mut World) {
         emit_moved_lane_units(world);
     }
 }
+
+/// How wide a lane creep takes itself to be among its own. Reach and aim do not read it.
+const CREEP_BODY_RADIUS: i32 = 24;
 
 /// The position each lane unit's last movement fact committed (E580).
 #[derive(Default)]

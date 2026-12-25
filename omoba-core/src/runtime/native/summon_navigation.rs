@@ -39,6 +39,58 @@ pub(crate) fn placement(requested:Vec2,anchor:Option<Vec2>,radius:Fixed64,
     None
 }
 
+/// A body among others of its side: where it stands, how wide it is, and its canonical order.
+#[derive(Clone, Copy)]
+pub(crate) struct Body {pub at:Vec2,pub radius:Fixed64,pub order:u64}
+
+/// Walking from `me.at` to `next`, a body whose way overlaps `others` slips to the side of them; the
+/// step keeps its length. It never slows a file that walks clear of itself, and nobody is pushed.
+/// Only the authority steps creeps, so the others it reads are no secret kept from a prediction.
+pub(crate) fn slip_past(me:Body,next:Vec2,others:impl Iterator<Item=Body>,regions:&BlockedRegions)->Vec2 {
+    let step=next-me.at;
+    let budget=step.length();
+    if budget<=Fixed64::ZERO {return next;}
+    let ahead=step.normalized();
+    let side=Vec2::new(-ahead.y,ahead.x);
+    let mut lean=Fixed64::ZERO;
+    for other in others.filter(|other|other.order!=me.order) {
+        let (away,reach)=(me.at-other.at,me.radius+other.radius);
+        if away.length_squared()>=reach*reach {continue;}
+        let off=away.dot(side);
+        // In file: every second one takes the other side.
+        let left=if off.raw().abs()>16 {off>Fixed64::ZERO} else if other.order%2!=me.order%2 {me.order%2==0} else {me.order>other.order};
+        let by=reach-away.length();
+        lean+=if left {by} else {Fixed64::ZERO-by};
+    }
+    if lean==Fixed64::ZERO {return next;}
+    // Aside at half its pace ahead: a walk that bends, not a crab's.
+    let most=budget/Fixed64::from_i32(2);
+    let lean=lean.min(most).max(Fixed64::ZERO-most);
+    let slipped=me.at+(step+side*lean).normalized()*budget;
+    let regions=&*super::unit_blockers::open_around(regions,me.at,me.radius);
+    if path_hits_regions(me.at,slipped,me.radius,regions) {next} else {slipped}
+}
+
+/// Where a body standing in others of its owner's drifts to, at most `budget` away; its place when
+/// it is clear of them or terrain is in the way.
+pub(crate) fn drift_apart(me:Body,others:impl Iterator<Item=Body>,budget:Fixed64,regions:&BlockedRegions)->Vec2 {
+    let mut push=Vec2::ZERO;
+    for other in others.filter(|other|other.order!=me.order) {
+        let (away,reach)=(me.at-other.at,me.radius+other.radius);
+        if away.length_squared()>=reach*reach {continue;}
+        let distance=away.length();
+        // On one spot they part along a line of their own, one each way.
+        let along=if distance>Fixed64::from_raw(16) {away.normalized()}
+            else if me.order>other.order {Vec2::new(Fixed64::ONE,Fixed64::ZERO)} else {Vec2::new(Fixed64::ZERO-Fixed64::ONE,Fixed64::ZERO)};
+        push=push+along*((reach-distance)/Fixed64::from_i32(2));
+    }
+    let length=push.length();
+    if length<=Fixed64::from_raw(8) || budget<=Fixed64::ZERO {return me.at;}
+    let to=me.at+push.normalized()*length.min(budget);
+    let regions=&*super::unit_blockers::open_around(regions,me.at,me.radius);
+    if path_hits_regions(me.at,to,me.radius,regions) {me.at} else {to}
+}
+
 /// Cache blocked-route searches for 250ms, replan on changed goals or arrival.
 /// Every actual step still sweeps terrain, so stale cache cannot cross a wall.
 pub(crate) fn advance(nav:&mut SummonNavigation,from:Vec2,target:Vec2,budget:Fixed64,
@@ -81,6 +133,40 @@ mod tests {
             vek::Vec2::new(-1000.0,-1000.0),vek::Vec2::new(1000.0,-1000.0),
             vek::Vec2::new(1000.0,1000.0),vek::Vec2::new(-1000.0,1000.0)]}]);
         assert_eq!(placement(Vec2::ZERO,None,radius,&closed,&[]),None);
+    }
+    #[test]
+    fn a_file_walks_side_by_side_and_a_pile_comes_apart() {
+        let open=BlockedRegions(Vec::new());let n=Fixed64::from_i32;
+        let run=|wall:&BlockedRegions| {
+            // Six in file, 35 apart, 24 wide, walking to one point.
+            let mut file:Vec<Body>=(0..6).map(|i|Body {at:Vec2::new(n(35*i),Fixed64::ZERO),radius:n(24),order:i as u64+7}).collect();
+            for _ in 0..120 {
+                let now=file.clone();
+                for me in &mut file {
+                    let next=omoba_sim::navigation::step_toward(me.at,Vec2::new(n(3000),Fixed64::ZERO),n(5));
+                    let to=slip_past(*me,next,now.iter().copied(),wall);
+                    assert!((to-me.at).length()<=n(5)+Fixed64::from_raw(8));
+                    me.at=to;
+                }
+            }
+            file
+        };
+        let file=run(&open);
+        for (i,a) in file.iter().enumerate() {for b in &file[i+1..] {assert!((a.at-b.at).length()>=n(40),"{:?} {:?}",a.at,b.at);}}
+        assert!(file.iter().all(|body|body.at.x>=n(500)),"the file keeps its pace");
+        assert_eq!(run(&open).iter().map(|b|b.at).collect::<Vec<_>>(),file.iter().map(|b|b.at).collect::<Vec<_>>());
+        // Three on one spot part, and one that stands clear stays.
+        let mut pile:Vec<Body>=(0..3).map(|i|Body {at:Vec2::ZERO,radius:n(20),order:i}).collect();
+        for _ in 0..240 {let now=pile.clone();for me in &mut pile {me.at=drift_apart(*me,now.iter().copied(),n(2),&open);}}
+        for (i,a) in pile.iter().enumerate() {for b in &pile[i+1..] {assert!((a.at-b.at).length()>=n(38));}}
+        let clear=Body {at:Vec2::new(n(300),Fixed64::ZERO),radius:n(20),order:9};
+        assert_eq!(drift_apart(clear,pile.iter().copied(),n(2),&open),clear.at);
+        // Never into a wall.
+        let wall=wall();
+        let by=Body {at:Vec2::new(n(59),Fixed64::ZERO),radius:n(20),order:2};
+        let pusher=Body {at:Vec2::new(n(50),Fixed64::ZERO),radius:n(20),order:1};
+        let to=drift_apart(by,[pusher].into_iter(),n(4),&wall);
+        assert!(!path_hits_regions(by.at,to,by.radius,&wall));
     }
     #[test]
     fn cached_navigation_detours_at_60hz_and_never_crosses_a_blocked_edge() {

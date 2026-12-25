@@ -13883,7 +13883,7 @@ pub(crate) mod live_soak_replica_parity {
                 _=>vec![],
             }
         };
-        let report=soak_report(["ise_hime_old","training_luminary"],3000,&schedule);
+        let report=soak_report(["ise_hime_old","training_luminary"],6000,&schedule);
         assert!(report.mismatches.is_empty(),"{:#?}",report.mismatches);
         assert!(report.casts_of(0,"b23_old_mind_control")>=1,"it was cast: {:?}",report.casts);
     }

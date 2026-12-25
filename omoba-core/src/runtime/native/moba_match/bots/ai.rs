@@ -17,7 +17,7 @@ mod lane;
 mod mind;
 mod outlet;
 mod tree;
-pub use skills::real_kill_line;
+pub use skills::{real_kill_line,real_skills};
 use dice::Dice;
 use mind::Mind;
 use outlet::Outlet;

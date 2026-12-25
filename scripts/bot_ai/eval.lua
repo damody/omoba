@@ -58,7 +58,7 @@ end
 
 -- 一局的報告加總成一種行為的指標。
 function M.summary(reports)
-  local s={n=#reports,inputs=0,minutes=0,input_ticks=0,shared=0,deaths=0,kills=0,tower=0,outnumbered=0,exposed=0,stories={},calls=0,answered=0,net={},taken={},chances=0,line_kills=0,line_seconds=0,idle=0,last_hits={},
+  local s={n=#reports,inputs=0,minutes=0,input_ticks=0,shared=0,deaths=0,kills=0,tower=0,outnumbered=0,exposed=0,stories={},calls=0,answered=0,net={},taken={},chances=0,line_kills=0,left=0,stayed=0,blows=0,bare=0,tries=0,had=0,used=0,killed=0,creeps=0,creeps_in=0,summons=0,summons_in=0,line_seconds=0,idle=0,last_hits={},
     neutrals=0,apm={},retarget={},react={},vanish={},recalls=0,threatened=0,tower_hits=0,finished=0,game=0,fight=0,attackers=0,
     focused=0,bots_mean=0,bots_p99=0,bots_max=0,step=0,max_shared=0,hero_damage=0,role_minutes={}}
   for _,r in ipairs(reports) do
@@ -73,6 +73,7 @@ function M.summary(reports)
       s.chances=s.chances+r.kill_lines.chances; s.line_kills=s.line_kills+r.kill_lines.kills
       s.line_seconds=s.line_seconds+r.kill_lines.exposed_seconds
     end
+    for key,v in pairs(r.manners or {}) do s[key]=s[key]+v end
     for _,v in ipairs(r.vanish_steps) do s.vanish[#s.vanish+1]=v end
     for _,h in ipairs(r.heroes) do
       s.deaths=s.deaths+h.deaths; s.kills=s.kills+h.kills; s.tower=s.tower+h.tower_deaths
@@ -130,6 +131,11 @@ function M.rows(s)
     {'每次換血：先出手的人打掉對方／淨賺（占血量上限）',('%.1f%%／%+.1f%%'):format(mean(s.taken),mean(s.net))},
     {'敵人進入斬殺線後 6 秒內死亡的比例（次數）',('%.1f%%（%d）'):format(100*s.line_kills/math.max(1,s.chances),s.chances)},
     {'每 10 分鐘待在敵人斬殺線內的秒數（全場）',('%.0f'):format(per10(s.line_seconds))},
+    {'換血後 5 秒內離開敵方射程的比例（次數）',('%.1f%%（%d）'):format(100*s.left/math.max(1,s.left+s.stayed),s.left+s.stayed)},
+    {'在敵方射程內換血時，技能全在冷卻的時間比例',('%.1f%%'):format(100*s.bare/math.max(1,s.blows))},
+    {'斬殺嘗試：手上好的傷害技能用掉幾招（次數）',('%.0f%%（%d）'):format(100*s.used/math.max(1,s.had),s.tries)},
+    {'斬殺嘗試 6 秒內成功的比例',('%.1f%%'):format(100*s.killed/math.max(1,s.tries))},
+    {'疊在同伴身上的比例：小兵／召喚物',('%.1f%%／%.1f%%'):format(100*s.creeps_in/math.max(1,s.creeps),100*s.summons_in/math.max(1,s.summons))},
     {'機器人階段每 tick 平均／99%／最大（微秒）',('%.0f／%.0f／%.0f'):format(s.bots_mean,s.bots_p99,s.bots_max)},
     {'整個 tick 平均（毫秒，含視野，並行跑時偏高）',('%.2f'):format(s.step)},
   }) do rows[#rows+1]=row end

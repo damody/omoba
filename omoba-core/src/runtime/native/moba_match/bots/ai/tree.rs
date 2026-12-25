@@ -262,7 +262,7 @@ fn trade_target(mind:&Mind)->Option<(SeenUnit,i64)> {
     let reach=mind.range.max(f(500))+f(350);
     mind.foes.iter().filter(|foe|gap(foe.position,mind.own.position)<=reach).filter(|foe| {
         let stand=mind.stand_for(foe);
-        !mind.too_risky(foe) && !mind.guarded(stand) && !mind.swarmed(stand) && mind.loose_creeps(stand)<if mind.ranged() {2600} else {2000}
+        !mind.spent(foe) && !mind.too_risky(foe) && !mind.guarded(stand) && !mind.swarmed(stand) && mind.loose_creeps(stand)<if mind.ranged() {2600} else {2000}
     }).map(|foe|(*foe,mind.exchange(foe))).max_by_key(|(foe,worth)|(*worth,foe.canonical_id))
 }
 fn worth_trading(mind:&mut Mind)->bool {
@@ -301,16 +301,26 @@ fn trade(mind:&mut Mind)->Option<Wish> {
 }
 /// The exchange is over and he is still close: out of his reach until something is up again.
 fn just_traded(mind:&Mind)->bool {
+    keeps_off(mind).is_some_and(|(foe,reach)|gap(foe.position,mind.own.position)<=reach+f(120))
+}
+/// After a round, whom it stays out of reach of, and how far that is: at once and whatever is up,
+/// then until something is worth a new round. Not while its side is in a fight it takes.
+fn keeps_off(mind:&Mind)->Option<(SeenUnit,Fixed64)> {
     let since=since_trade(mind);
-    // Out first, whatever is up; then for as long as nothing worth a new round is.
-    since<2600 && mind.foe_within(950) && (since<1400 || mind.nearest_foe().is_some_and(|foe|mind.exchange(foe)<950))
+    if since>=9000 || mind.foes.len()>1 && mind.ally_engaged() && worth_fighting(mind) {return None;}
+    let foe=*mind.nearest_foe()?;
+    (since<1400 || mind.spent(&foe) || since<4000 && mind.exchange(&foe)<950).then(||(foe,mind.his_reach(&foe)))
+}
+/// Standing at `at` would put it back where it has just come out of.
+fn back_in(mind:&Mind,at:Vec2)->bool {
+    keeps_off(mind).is_some_and(|(foe,reach)|gap(foe.position,at)<=reach)
 }
 /// Milliseconds since its last exchange ended.
 fn since_trade(mind:&Mind)->u64 {
     mind.brain.traded.map_or(u64::MAX,|at|(mind.s.tick-at.min(mind.s.tick))*1000/u64::from(mind.s.settings.ticks_per_second))
 }
 fn back_off(mind:&mut Mind)->Option<Wish> {
-    if since_trade(mind)>=900 && ripe(mind).is_some_and(|creep|mind.in_range(&creep)) {return None;}
+    if since_trade(mind)>=1500 && ripe(mind).is_some_and(|creep|mind.in_range(&creep)) {return None;}
     step_back(mind)
 }
 
@@ -418,8 +428,10 @@ fn retreat(mind:&mut Mind)->Option<Wish> {
 }
 
 fn wants_home(mind:&Mind)->bool {
-    if gap(mind.own.position,mind.home)<=crate::runtime::native::shop::shop_radius(mind.s.state) {return false;}
-    low(mind) || shopping(mind)
+    let away=gap(mind.own.position,mind.home);
+    // To the shop's reach for items, all the way to the fountain's for health.
+    away>f(omoba_template_ids::MOBA_BASE_RECOVERY_RADIUS as i32) && low(mind)
+        || away>crate::runtime::native::shop::shop_radius(mind.s.state) && shopping(mind)
 }
 /// A trip for items alone: when the purse is worth the walk and the lane asks for nothing just now.
 fn shopping(mind:&Mind)->bool {
@@ -511,6 +523,8 @@ fn pursue(mind:&mut Mind)->Option<Wish> {
 
 /// A hit in passing on a hero in range, when it costs nothing: even odds and few creeps to turn on us.
 fn poke(mind:&mut Mind)->Option<Wish> {
+    // Blows alone buy little while its skills are gone and his may not be.
+    if back_in(mind,mind.own.position) || mind.nearest_foe().is_some_and(|foe|mind.spent(foe) && mind.exchange(foe)<1300) {return None;}
     if mind.odds<800 || mind.nearest_foe().is_some_and(|foe|mind.exchange(foe)<700 && mind.odds<1400) {return None;}
     let focus=mind.focus();
     let foe=mind.foes.iter().filter(|foe|mind.in_range(foe)).min_by_key(|foe|(focus!=Some(foe.canonical_id),gap(foe.position,mind.own.position).raw(),foe.canonical_id)).copied()?;
@@ -551,7 +565,7 @@ fn ripe(mind:&Mind)->Option<SeenUnit> {
     enemy_creeps(mind).filter(|creep| {
         let left=mind.health_at_impact(creep);
         left>-mind.damage.raw()/3 && left<=mind.hit(creep).raw()
-    }).filter(|creep|{let stand=mind.stand_for(creep);!mind.exposed(stand) && !mind.swarmed(stand)})
+    }).filter(|creep|{let stand=mind.stand_for(creep);!mind.exposed(stand) && !mind.swarmed(stand) && (mind.in_range(creep) || !back_in(mind,stand))})
         .min_by_key(|creep|(!mind.in_range(creep),mind.health_at_impact(creep),creep.canonical_id)).copied()
 }
 /// The kill that cannot wait for a spell first.
@@ -587,7 +601,7 @@ fn push(mind:&mut Mind)->Option<Wish> {
     let hit=mind.damage.raw();
     let soon=enemy_creeps(mind).filter(|creep|mind.in_range(creep) && creep.hp_raw<=hit*2 && mind.health_at_impact(creep)>0).count()>0;
     if soon && !mind.foes.is_empty() {return None;}
-    let creep=enemy_creeps(mind).filter(|creep|{let stand=mind.stand_for(creep);!mind.exposed(stand) && !mind.swarmed(stand)})
+    let creep=enemy_creeps(mind).filter(|creep|{let stand=mind.stand_for(creep);!mind.exposed(stand) && !mind.swarmed(stand) && !back_in(mind,stand)})
         .min_by_key(|creep|(!mind.in_range(creep),creep.hp_raw<=hit*2,creep.hp_raw,creep.canonical_id)).copied()?;
     if !mind.attackable(&creep) {return None;}
     mind.attack(&creep,120)
@@ -636,9 +650,14 @@ fn hold_the_line(mind:&mut Mind)->Option<Wish> {
             if to>stop && stop>Fixed64::ZERO {to=stop;}
         }
     }
+    // With its skills gone it waits for them out of his reach, near enough for the creeps to count.
+    if let Some((foe,reach))=keeps_off(mind) {
+        let (along,off)=mind.lane.locate(foe.position);
+        if off<=reach {to=to.min(along-reach-f(80)).max(Fixed64::ZERO);}
+    }
     let point=mind.lane.point(to);
     let distance=gap(point,mind.own.position);
-    if distance<=f(if contact {170} else {260}) {return Some(fidget(mind));}
+    if distance<=f(if back_in(mind,mind.own.position) {60} else if contact {170} else {260}) {return Some(fidget(mind));}
     // A long way through quiet country it strides with its guard up; near the front it only steps.
     Some(if distance>f(1500) && !contact {mind.advance(point,110)} else {mind.walk(point,110)})
 }

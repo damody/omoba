@@ -22,7 +22,7 @@ mod items;
 pub(crate) use items::warm_item_policies;
 pub use items::{BotItemBuild,BotShopReturnPolicy,BotActiveItemPolicy};
 mod ai;
-pub use ai::{real_kill_line,BotAiConfig,BotAiPlan,BotAiVersion,BotDirector};
+pub use ai::{real_kill_line,real_skills,BotAiConfig,BotAiPlan,BotAiVersion,BotDirector};
 
 /// Lane indices are supplied by the map/roster configuration, not hero IDs.
 #[derive(Clone, Copy, Debug)]
