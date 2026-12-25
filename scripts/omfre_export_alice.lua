@@ -10,6 +10,7 @@
 --   tools\lua\lua.exe scripts\omfre_export_alice.lua defaults             材質函式輸入的運算式預設值
 --   tools\lua\lua.exe scripts\omfre_export_alice.lua sockets              靜態網格的插槽
 --   tools\lua\lua.exe scripts\omfre_export_alice.lua translations 特效…     引擎翻出來的 HLSL，對照用
+--   tools\lua\lua.exe scripts\omfre_export_alice.lua switches [特效…]          每個呼叫的靜態開關值，含編輯器隱藏的；switches --fill 模組 開關 把漏寫的補進語料
 --
 -- ALICE 專案只讀：Content 用目錄連結掛進 omfre/target/alice-export/shell，外掛不存檔。不開對局，所以不拿 live_match。
 -- 輸出在 omfre/target/baseline/alice/modules/（ALICE 與 Epic 的內容，不進版控）。
@@ -223,6 +224,54 @@ local function mirrors()
   c.write(WORK..'/mirrors-failed.txt',table.concat(failed,'\n')..'\n')
   print(('腳本不同 %d、翻不出來 %d'):format(#lines,#failed))
   return #failed>0 and 1 or 0
+end
+-- switches --fill 模組 開關：上次普查的結果裡，這個模組漏寫這個布林開關的呼叫補進語料。
+-- 只給「CPU 那一半才讀」的開關用（GPU 發射器在編輯器裡會隱藏它）；被別的開關關掉的分支不要補，消費端會當成錯誤。
+local function fill_switch(module,switch)
+  local files,out={},{}
+  walk(CORPUS,function(file) if file:find('%.dfs$') then files[c.read(CORPUS..'/'..file):match('Decompiled from (/Game/[^%.%s]+)')]=file end end)
+  for _,from in ipairs{'switches','switches-old'} do
+    for line in c.read(WORK..'/graph-'..from..'/switches.tsv'):gmatch('[^\n]+') do
+      local system,emitter,target,path,name,value=line:match('^(%S+)\t([^\t]+)\t(%u+)\t[^\t]+\t%d+\t([^%.\t]+)[^\t]*\t[^\t]*\t([^\t]+)\tNiagaraBool\t(%a+)$')
+      if target=='GPU' and path:match('[^/]+$')==module and name==switch then
+        local file=assert(files[system],system..' 不在語料裡')
+        local text=c.read(CORPUS..'/'..file)
+        local eol=text:find('\r\n',1,true) and '\r\n' or '\n'
+        local head='\n    Emitter '..emitter
+        local at=assert(text:find(head..'%f[%s]') or text:find('\n    Emitter `'..emitter..'`',1,true),system..' 找不到 '..emitter)
+        local stop=text:find('\n    Emitter ',at+5,true) or #text -- 曲線的結尾也是四格縮排的括號，不能拿來當區塊結尾
+        local open=select(2,text:find(module..'('..eol,at,true))
+        assert(open and open<stop,system..' 的 '..emitter..' 找不到 '..module)
+        assert(not text:sub(open,stop):find(module..'(',1,true),system..' 的 '..emitter..' 不只一個 '..module)
+        local call=text:sub(open+1,assert(text:find(eol..'            );',open-#eol+1,true)))
+        local argument=switch:gsub('%s','')
+        if not call:find(argument..' = ',1,true) then
+          c.write(CORPUS..'/'..file,text:sub(1,open)..'                '..argument..' = '..value..','..eol..text:sub(open+1))
+          out[#out+1]=file..'\t'..emitter..'\t'..module..'\t'..switch..'\t'..value
+        end
+      end
+    end
+  end
+  table.sort(out)
+  for _,line in ipairs(out) do print(line) end
+  print(('補了 %d 個呼叫'):format(#out))
+  return 0
+end
+-- 每個模組呼叫的靜態開關在原始資產裡的值，含編輯器隱藏的；反編譯會跳過隱藏的，消費端就拿到模組預設。
+-- 不帶參數做整份語料。結果在 target/alice-export/graph-switches/switches.tsv。
+local function switches()
+  if arg[2]=='--fill' then return fill_switch(assert(arg[3],'要模組名稱'),assert(arg[4],'要開關名稱')) end
+  local rows,here,there={},{},{}
+  if arg[2] then for i=2,#arg do rows[#rows+1]='/Game/'..arg[i] end
+  else walk(CORPUS,function(file) if file:find('%.dfs$') then rows[#rows+1]=c.read(CORPUS..'/'..file):match('Decompiled from (/Game/[^%.%s]+)') end end) end
+  for _,path in ipairs(rows) do table.insert(lfs.attributes(LITE..'/Content/'..path:sub(7)..'.uasset') and here or there,path..'.'..path:match('[^/]+$')) end
+  local jobs={}
+  for name,list in pairs{switches=here,['switches-old']=there} do
+    c.write(WORK..'/list-'..name..'.txt',table.concat(list,'\n')..'\n')
+    if #list>0 then jobs[#jobs+1]={name,{'-Switches','-MemoryGB=24'},shell=name=='switches-old' and 'shell-old' or nil,timeout=1700} end
+  end
+  print(('%d 個特效，%d 個只在原始專案'):format(#here+#there,#there))
+  return editors(jobs)
 end
 local function graphs() lists();return editors{{'custom'},{'engine'}} end
 
@@ -820,5 +869,5 @@ local function modules()
 end
 
 local commands={build=build,graphs=graphs,modules=modules,blueprints=blueprints,assets=assets,
-  effects=effects,defaults=defaults,sockets=sockets,translations=translations,mirrors=mirrors}
-os.exit((assert(commands[arg[1]],'用法見檔頭：build、graphs、modules、blueprints、assets、effects、defaults、sockets、translations、mirrors')() or 0)==0 and 0 or 1)
+  effects=effects,defaults=defaults,sockets=sockets,translations=translations,mirrors=mirrors,switches=switches}
+os.exit((assert(commands[arg[1]],'用法見檔頭：build、graphs、modules、blueprints、assets、effects、defaults、sockets、translations、mirrors、switches')() or 0)==0 and 0 or 1)
