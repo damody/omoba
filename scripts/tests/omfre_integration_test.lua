@@ -68,5 +68,10 @@ do
   path.write(root..'/release-pkg/passed.json','{"versions":[{"name":"0.1.9-整合2","package":"0.1.9-i2"},{"name":"0.1.9-整合3","package":"y"}]}',true)
   assert(not pcall(M.rollback,options,state,root) and path.read(root..'/packages/omfre.apk')=='new')
 end
+do
+  local sources=M.sources((b.root:gsub('\\','/')),{'omoba','omb'},function() return 'AB' end)
+  assert(#sources.omoba.head==40 and #sources.omb.head==40 and sources.omoba.head~=sources.omb.head)
+  for _,row in ipairs(sources.omoba.uncommitted) do assert(row.sha256=='ab' or row.sha256=='deleted') end
+end
 assert(math.type(M.driver_errors(3600000))=='integer')
 print('omfre_integration_test ok')

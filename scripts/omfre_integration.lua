@@ -11,7 +11,8 @@
 --   --emulator         另外出一個帶本機配對伺服器的模擬器版（要 omfre/target/w5/match-launch.txt）
 --   --no-matches       只打包，不跑驗收
 --   --redo 名稱        重跑某一項（和靠它的項目）；沒給時接著上次沒做完的繼續
--- 結果寫在候選資料夾 omfre/target/candidates/<版本>/state.json，每一項的輸出在 logs/。
+-- 結果寫在候選資料夾 omfre/target/candidates/<版本>/state.json，每一項的輸出在 logs/；
+-- 編進去的來源（各倉庫的提交、沒提交的檔案雜湊、外觀設定檔）留在 sources.json 與 DefaultGame.ini。
 --
 -- 建置用自己的目錄（target/w5/rel），不動共用建置。候選包不在 release-pkg，試玩入口不會挑到。
 -- promote 要全部項目通過，而且人看過畫面（--accepted）才做：整包移進 release-pkg、登記進 passed.json、換上 APK；
@@ -293,6 +294,10 @@ function M.build(options)
     end
   end
   options.packages=path.absolute(options.packages):gsub('\\','/')
+  if not state.done.desktop then
+    json.write(state.folder..'/sources.json',M.sources(ROOT,{'omoba','omb','omfre','omfue','erps'}),true)
+    path.write(state.folder..'/DefaultGame.ini',path.read(ROOT..'/omfue/Config/DefaultGame.ini',true),true,true)
+  end
   local jobs=M.jobs(options,state)
   -- 重跑某項時，靠它的也要重跑。
   local again=options.redo
@@ -319,6 +324,21 @@ function M.build(options)
   state.passed=ok;save_state(state)
   say(('%s，花了 %d 分鐘，顯示卡驅動錯誤 %d'):format(ok and '全部通過' or '有項目沒過',(time.monotonic_ms()-began)//60000,state.driver_errors))
   return ok
+end
+
+-- 工作目錄裡沒提交的改動也會編進去（omfue 的外觀設定與特效、主 repo 的腳本），所以留底：各倉庫的提交、沒提交的檔案與雜湊。
+function M.sources(root,repositories,sha256)
+  local out={}
+  for _,name in ipairs(repositories) do
+    local folder=name=='omoba' and root or root..'/'..name
+    local function git(...) return process.run('git',{'-C',folder,...}).stdout end
+    local row={head=git('rev-parse','HEAD'):match('%x+'),uncommitted={}}
+    for file in git('-c','core.quotepath=off','diff','--name-only','--ignore-submodules=all','HEAD'):gmatch('[^\r\n]+') do
+      row.uncommitted[#row.uncommitted+1]={file=file,sha256=path.is_file(folder..'/'..file) and (sha256 or hash.sha256)(folder..'/'..file):lower() or 'deleted'}
+    end
+    out[name]=row
+  end
+  return out
 end
 
 local function copy(from,to)
