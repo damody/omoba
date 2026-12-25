@@ -34,6 +34,7 @@ if os.path.join(ROOT, 'scripts', 'omfre_anim') not in sys.path:  # python -I 不
     sys.path.insert(1, os.path.join(ROOT, 'scripts', 'omfre_anim'))
 PY = os.path.join(ROOT, 'target', 'flowhmr', 'venv', 'Scripts', 'python.exe')
 LUA = os.path.join(ROOT, 'tools', 'lua', 'lua.exe')
+GAME_PACKAGE = os.environ.get('OMFRE_GAME_PACKAGE') or os.path.join(ROOT, 'omfre/target/packages/omfre-windows.omp')  # 換過模型、還沒進正式套件的英雄要指到新的
 HIT = 14  # 成片的出手格（0.467 秒）
 FIRE = 12  # 火槍的開槍格（0.4 秒）：前搖結束就出子彈，後座接在後面
 # 雙手武器的兩臂怎麼配合武器（規格的 "arms"，`batch.py tune` 會逐支試出最好的）：右手讓多少、照原片的手距／肘向／伸展。
@@ -484,7 +485,7 @@ class Hero:
         json.dump({'clips': rows}, open(preview, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
         root = os.path.join(ROOT, 'omfre')
         for step, args in (('clip', ['--columns', 8, '--views', 'side,game']), ('check', ['--only', self.hero]), ('rows', ['--only', self.hero])):
-            rc, text = self.run('game_' + step, shot, step, os.path.join(out, step), '--root', root, '--package', os.path.join(root, 'target/packages/omfre-windows.omp'), '--clips', preview, *args, cwd=root)
+            rc, text = self.run('game_' + step, shot, step, os.path.join(out, step), '--root', root, '--package', GAME_PACKAGE, '--clips', preview, *args, cwd=root)
             print(step, rc, text[-900:].strip(), flush=True)
             if rc:
                 raise RuntimeError(f'{step} 失敗，資料夾裡的圖是舊的')
@@ -496,7 +497,7 @@ class Hero:
         out, font = os.path.join(self.work, 'film'), ImageFont.truetype(os.path.join(os.environ['WINDIR'], 'Fonts', 'msjh.ttc'), 22)
         shots = {v: os.path.join(out, v) for v in ('side', 'game')}
         for view, folder in shots.items():
-            self.must('film_' + view, shot, 'clip', folder, '--root', os.path.join(ROOT, 'omfre'), '--package', os.path.join(ROOT, 'omfre/target/packages/omfre-windows.omp'), '--clips', os.path.join(self.work, 'game', 'preview.json'), '--frames', '--views', view)
+            self.must('film_' + view, shot, 'clip', folder, '--root', os.path.join(ROOT, 'omfre'), '--package', GAME_PACKAGE, '--clips', os.path.join(self.work, 'game', 'preview.json'), '--frames', '--views', view)
         for n, c in self.s['clips'].items():
             if only and n not in only:
                 continue
