@@ -12,12 +12,17 @@
 
 不改行為：這次只搬檔、改路徑。編出來的執行檔行為要和搬之前相同。
 
-## 前提（全部做完才排日期）
+## 前提（全部做完才能搬）
 
 1. `om-trace` 已在 `omfre/crates/om-trace`。
 2. `om-assets`、`om-audio`、`om-harness`、`om-tools` 已不相依這 12 個。**這是硬條件**：不然搬完引擎會反過來指到 omfre 外面，omfre 編不過。
 3. `lua omfre\tools\check_independence.lua` 只剩這 12 個與 `android/app` 的項目，共 35 筆。
 4. `ok-*` 那 7 個與編輯器試作改相依 `om-widgets`。使用者 2026-12-26 10:04 同意，只改設定檔，W20 做。**沒改完就不能搬**：它們在 omfre 的根 workspace 裡會找不到 `om-ui`，整個 omfre 都編不過。
+
+5. 引擎裡用檔案路徑直接引用遊戲的四個檔要先處理：
+   - `om-assets/src/manifest.rs` 寫死遊戲的材質資料夾：改成新舊位置都認得，兩邊都沒有就報錯（W5）
+   - `om-tools/src/lib.rs` 直接引用 `om-game` 的 `texels.rs`：留在引擎，由遊戲引用（W4）
+   - `om-harness/tests/` 的 `ported_cues`、`ported_world` 引用 `om-cue` 的測試支援檔：跟著搬走（W4）
 
 ## 公開與私人
 
@@ -39,10 +44,11 @@ omfre、omb、omfue 是私人倉庫，omoba 是公開的，維持不變。12 個
 | 指到引擎的相依（`../om-vk` 之類） | 12 個 crate、74 處裡屬於引擎的那些 | 改成 `../../../omfre/crates/…`，程式改寫、逐檔核對 |
 | `android/app` 與 `offline` | 2 份 `Cargo.toml` | 同上 |
 | 測試讀 `../../target/packages`、`../../target/tools` | 5 個檔 7 處以上 | 套件與工具仍放 `omfre/target`，改成指過去 |
-| 主 repo 工具寫死的 `omfre/crates`、`omfre/android` | 和下一列合計 16 支、30 處 | 換成 `client/…`，由一支程式逐處核對次數後才改 |
+| 主 repo 工具寫死的 `omfre/crates`、`omfre/android` | 和下一列合計 16 支、31 處 | 換成 `client/…`，由一支程式逐處核對次數後才改 |
 | 用 `-p om-game`、`-p om-launcher` 等編譯的工具 | 同上 | `omfre/Cargo.toml` 換成 `client/Cargo.toml`；執行檔仍輸出到 `omfre/target`，大家用的位置不變 |
 | 整合與發佈用的原始碼快照（`omfre_run_client.mirror_source`） | 1 處 | 多取一個倉庫，一樣只取已提交的版本。漏了會編到舊程式，所以要有測試 |
-| 整合腳本的凍結清單與放回工具 | 2 支 | 凍結的倉庫由五個變六個；放回檢查多編一次 `client/` |
+| 整合腳本、發佈紀錄與放回工具 | 3 支 | 凍結的倉庫由五個變六個，來源紀錄與發佈包都多記 `client` 的提交；放回檢查多編一次 `client/` |
+| 「用戶端落後哪些提交」的提示 | 1 處 | 同時看 `client` 與 omfre。只看 omfre 會永遠說沒有落後 |
 | 手機版（`omfre_apk.lua`、整合腳本的模擬器步驟） | 2 支 | 手機程式改從 `client/android` 編，套件與工具仍在 `omfre/target` |
 | 子模組取出說明 | `.gitmodules`、`AGENTS.md`、新人說明 | 已有工作目錄的人要跑一次 `git submodule update --init client`，並且要有新倉庫的權限 |
 | 鎖定檔 | 1 份拆 2 份 | 由現在的 `omfre/Cargo.lock` 複製再刪減，用 `--locked` 確認第三方版本全部沒變 |
@@ -72,6 +78,8 @@ omfre、omb、omfue 是私人倉庫，omoba 是公開的，維持不變。12 個
 
 - 12 個 crate 與手機版：編譯過、測試數量與搬之前相同、0 失敗。
 - 用**同一輪、搬家前後**的用戶端播同一份錄檔，出圖逐位元組相同。18:13 會先放機器人與行為版本 21，不能拿 14:13 那輪的包來比：版本不同，舊錄檔會被擋，畫面也會不同。
+- **素材包**：搬前搬後各打一次，Windows 與 Android 的雜湊都要相同。打包工具找不到遊戲的材質資料夾時不會報錯，只有這樣抓得到少東西。
+- 用文字搜尋再掃一次 `#[path`、`include_str!`、`include_bytes!` 與 `crates/om-`，兩邊都沒有指到搬走的位置。檢查工具只看 `Cargo.toml`，抓不到這些。
 - 電腦版、手機版各打一包，跑完整合腳本的三場驗收。
 - omfre 單獨 clone：編譯、測試、`examples/minimal` 與 `examples/tour` 出圖。
 - `tools/check_independence.lua` 剩 0 筆，清單檔刪掉。
