@@ -57,6 +57,8 @@ local function main(argv)
   end
   assert(p.is_file(exe),'om-pack not found: '..exe..' (add --build)')
   if not pack and not check then return 0 end
+  -- 打包程式比它的原始碼舊，會默默少收東西（2026-12-26：12-24 編的那支少了 6,900 個別名，多半是英雄動作）。
+  require('run_artifacts').verify_current_build('om-pack',exe)
   local fonts=p.join(omfre,'target','tools','noto-cjk')
   assert(not pack or p.is_file(p.join(fonts,'regular.otf')),'fonts not found: '..fonts..' (see omfre/crates/om-assets/README.md)')
   -- 要換的是現用版：先打到旁邊，全部檢查過才換。
