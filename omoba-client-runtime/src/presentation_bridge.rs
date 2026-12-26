@@ -133,6 +133,9 @@ pub struct PresentationHub {
     recall_protocol_enabled: bool,
     summoner_protocol_enabled: bool,
     match_over: bool,
+    roster: crate::roster::RosterMemory,
+    ally_ultimates: crate::allies::AllyUltimates,
+    fight: crate::fight::FightMemory,
     owner_ward_protocol: u32,
     owner_ward_epoch: u64,
     owner_ward_private: Vec<u8>,
@@ -224,6 +227,9 @@ impl PresentationHub {
             recall_protocol_enabled: false,
             summoner_protocol_enabled: false,
             match_over: false,
+            roster: Default::default(),
+            ally_ultimates: Default::default(),
+            fight: Default::default(),
             owner_ward_protocol: 0,
             owner_ward_epoch: 0,
             owner_ward_private: Vec::new(),
@@ -420,6 +426,12 @@ impl PresentationHub {
         self.communication.note_replay_query_sent();
     }
 
+    /// 每套用一格呼叫一次，包括趕進度時不組畫面的格子。
+    pub fn observe_public_facts(&mut self, team_id: u32, events: &[omoba_core::game_proto::TeamPublicEvent]) {
+        self.roster.observe(team_id, events);
+        self.fight.observe(team_id, self.player_id, events);
+    }
+
     pub fn snapshot_envelope(
         &mut self,
         sequence: u64,
@@ -432,6 +444,10 @@ impl PresentationHub {
         let mut hud = crate::moba_hud::project(&snapshot, self.player_id);
         if let Some(hud) = &mut hud {
             self.match_over = hud.phase == 2;
+            hud.roster = self.roster.rows(hud.scoreboard.as_ref());
+            self.ally_ultimates.observe(&snapshot, self.player_id, hud.elapsed_raw);
+            hud.ally_ultimates = self.ally_ultimates.rows();
+            (hud.damage_recap, hud.camp_respawns) = (self.fight.recap(hud.scoreboard.as_ref()), self.fight.camps(hud.elapsed_raw));
             hud.recall_protocol_enabled = self.recall_protocol_enabled;
             crate::moba_hud::gate_summoner_capability(hud, &snapshot, self.summoner_protocol_enabled);
         }

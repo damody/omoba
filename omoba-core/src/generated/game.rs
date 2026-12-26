@@ -2473,6 +2473,18 @@ pub struct MobaHudPresentation {
     /// public; each kill repeats for about 3 s, by sequence
     #[prost(message, repeated, tag = "19")]
     pub kills: ::prost::alloc::vec::Vec<KillPresentation>,
+    /// every scoreboard player heard of so far, by player
+    #[prost(message, repeated, tag = "20")]
+    pub roster: ::prost::alloc::vec::Vec<RosterDetailPresentation>,
+    /// teammates only, by player; the last known one while a teammate is dead
+    #[prost(message, repeated, tag = "21")]
+    pub ally_ultimates: ::prost::alloc::vec::Vec<AllyUltimatePresentation>,
+    /// the viewing player's last death, largest first; kept until the next one
+    #[prost(message, repeated, tag = "22")]
+    pub damage_recap: ::prost::alloc::vec::Vec<DamageRecapPresentation>,
+    /// jungle camps this team saw being cleared
+    #[prost(message, repeated, tag = "23")]
+    pub camp_respawns: ::prost::alloc::vec::Vec<CampRespawnPresentation>,
     /// public after the match ends; every scoreboard player, by player; empty = unknown
     #[prost(message, repeated, tag = "24")]
     pub combat_totals: ::prost::alloc::vec::Vec<CombatTotalsPresentation>,
@@ -2497,6 +2509,71 @@ pub struct KillPresentation {
     pub victim_player_id: u32,
     #[prost(uint32, repeated, tag = "4")]
     pub assist_player_ids: ::prost::alloc::vec::Vec<u32>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct RosterDetailPresentation {
+    #[prost(uint32, tag = "1")]
+    pub player_id: u32,
+    /// public; 0 = unknown
+    #[prost(uint32, tag = "2")]
+    pub hero_catalog_id: u32,
+    /// public; minions and jungle monsters
+    #[prost(uint32, tag = "3")]
+    pub last_hits: u32,
+    /// as this team last saw the hero; 0 = never seen
+    #[prost(uint32, tag = "4")]
+    pub level: u32,
+    /// six slots as last seen, 0 = empty; none = never seen
+    #[prost(uint32, repeated, tag = "5")]
+    pub item_catalog_ids: ::prost::alloc::vec::Vec<u32>,
+    /// match time of that sight, Q10; teammates stay current
+    #[prost(sint64, tag = "6")]
+    pub seen_elapsed_raw: i64,
+}
+#[derive(Clone, Copy, PartialEq, ::prost::Message)]
+pub struct AllyUltimatePresentation {
+    #[prost(uint32, tag = "1")]
+    pub player_id: u32,
+    #[prost(uint32, tag = "2")]
+    pub ability_catalog_id: u32,
+    /// 0 = not learned yet
+    #[prost(uint32, tag = "3")]
+    pub level: u32,
+    /// match time at which it is off cooldown, Q10; 0 = ready
+    #[prost(sint64, tag = "4")]
+    pub ready_elapsed_raw: i64,
+    #[prost(sint64, tag = "5")]
+    pub total_cooldown_raw: i64,
+    #[prost(bool, tag = "6")]
+    pub short_of_mana: bool,
+}
+#[derive(Clone, Copy, PartialEq, ::prost::Message)]
+pub struct DamageRecapPresentation {
+    /// 0 unknown, 1 building, 2 minion, 3 jungle monster, 4 player
+    #[prost(uint32, tag = "1")]
+    pub source_kind: u32,
+    /// for source_kind 4
+    #[prost(uint32, tag = "2")]
+    pub player_id: u32,
+    /// health actually lost within ten seconds before the death
+    #[prost(uint32, tag = "3")]
+    pub physical: u32,
+    #[prost(uint32, tag = "4")]
+    pub magical: u32,
+    /// also damage of no known type
+    #[prost(uint32, tag = "5")]
+    pub pure: u32,
+}
+#[derive(Clone, Copy, PartialEq, ::prost::Message)]
+pub struct CampRespawnPresentation {
+    /// camp center, world units
+    #[prost(sint32, tag = "1")]
+    pub x: i32,
+    #[prost(sint32, tag = "2")]
+    pub y: i32,
+    /// match time, Q10
+    #[prost(sint64, tag = "3")]
+    pub respawn_elapsed_raw: i64,
 }
 #[derive(Clone, Copy, PartialEq, ::prost::Message)]
 pub struct CombatTotalsPresentation {

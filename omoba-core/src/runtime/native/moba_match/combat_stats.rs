@@ -33,6 +33,11 @@ pub(super) struct CombatStats {
 
 fn add(total: &mut i64, amount: Fixed64) { *total = total.saturating_add(amount.raw()); }
 
+/// 已經消失的英雄或召喚物是誰的。
+pub(super) fn owner_of(world: &World, source: Entity) -> Option<jungle_credit::JungleCredit> {
+    world.try_fetch::<CombatStats>()?.owners.get(&source).copied()
+}
+
 /// `target` 是哪位玩家的英雄本人；不在對戰中就不記。
 fn player_of(state: &MobaMatch, target: Entity) -> Option<&MobaHeroSlot> {
     if state.phase != MobaMatchPhase::Playing { return None; }

@@ -28,6 +28,11 @@ mod first_tower;
 mod first_kill;
 mod kill_log;
 mod combat_stats;
+mod roster_info;
+mod fight_info;
+pub use fight_info::{RecapRow,RecapSource,CAMP_PLACE_METRIC_ID,CAMP_RESPAWN_METRIC_ID,RECAP_METRIC_ID};
+pub(crate) use fight_info::record_moba_recap;
+pub use roster_info::{RosterSight,ROSTER_HERO_METRIC_ID,ROSTER_ITEMS_METRIC_ID,ROSTER_LEVEL_METRIC_ID};
 mod surrender;
 pub use surrender::{set_surrender_voter_absent, surrender_available_in, surrender_tally, toggle_surrender_vote,
     SurrenderRejection, SurrenderTally, SurrenderVote};
@@ -196,6 +201,8 @@ fn emit_owner_score(world: &World, state: &MobaMatch, phase: crate::runtime::Fac
     first_kill::emit(world,state,phase);
     kill_log::emit(world,state,phase);
     combat_stats::emit(world,state,phase);
+    roster_info::emit(world,state,phase);
+    fight_info::emit(world,state,phase);
     objective_notice::emit(world,state,phase);
     emit_owner_mana_costs(world,state,phase);
 }
@@ -1985,6 +1992,8 @@ pub fn setup_single_lane_match(world: &mut World, config: SingleLaneConfig) -> R
     world.write_resource::<CurrentCreepWave>().is_running = false;
     world.insert(state);
     world.insert(combat_stats::CombatStats::default());
+    world.insert(roster_info::RosterInfo::default());
+    world.insert(fight_info::FightInfo::default());
     world.insert(crate::runtime::shop_undo_wire::LockstepHashContract {
         version: crate::transport::SELECTIVE_LOCKSTEP_PROTOCOL_VERSION,
     });
@@ -3245,6 +3254,7 @@ pub(crate) fn record_moba_lane_damage(world:&World,source:Option<Entity>,target:
         Some(rules)=>original_rewards::lane_minion_last_hit(world,&rules,target),
         None=>(state.config.lane_creep_gold,0),
     };
+    roster_info::last_hit(world,state.heroes[index].player_id);
     credit_moba_player(world,&mut state,index,gold,xp);
 }
 
@@ -3438,6 +3448,7 @@ pub fn record_moba_death(world: &mut World, entity: Entity) {
                         |rules| Fixed64::from_i32(rules.respawn_seconds(slot.hero.level).min(i32::MAX as u32) as i32)));
                 slot.respawn_at = Some(state.elapsed + respawn);
                 kill_log::death(&mut state,retired_player);
+                fight_info::death(world,&state,retired_player);
                 objective_buffs::retire_hero(&mut state,retired_player);
                 personal_buffs::retire_hero(&mut state,retired_player);
                 let statuses = super::status_scope::persisting(&world.read_resource::<crate::runtime::BuffStore>(), entity, state.elapsed);

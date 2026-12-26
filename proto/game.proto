@@ -1571,6 +1571,10 @@ message MobaHudPresentation {
   ObjectiveNoticePresentation objective_notice = 17; // current public milestone; absent clears it
   repeated RespawnPresentation respawns = 18; // public; only players waiting to respawn, by player
   repeated KillPresentation kills = 19; // public; each kill repeats for about 3 s, by sequence
+  repeated RosterDetailPresentation roster = 20; // every scoreboard player heard of so far, by player
+  repeated AllyUltimatePresentation ally_ultimates = 21; // teammates only, by player; the last known one while a teammate is dead
+  repeated DamageRecapPresentation damage_recap = 22; // the viewing player's last death, largest first; kept until the next one
+  repeated CampRespawnPresentation camp_respawns = 23; // jungle camps this team saw being cleared
   repeated CombatTotalsPresentation combat_totals = 24; // public after the match ends; every scoreboard player, by player; empty = unknown
 }
 
@@ -1584,6 +1588,38 @@ message KillPresentation {
   uint32 killer_player_id = 2; // 0 = no player is credited (tower, minion, ...)
   uint32 victim_player_id = 3;
   repeated uint32 assist_player_ids = 4;
+}
+
+message RosterDetailPresentation {
+  uint32 player_id = 1;
+  uint32 hero_catalog_id = 2; // public; 0 = unknown
+  uint32 last_hits = 3; // public; minions and jungle monsters
+  uint32 level = 4; // as this team last saw the hero; 0 = never seen
+  repeated uint32 item_catalog_ids = 5; // six slots as last seen, 0 = empty; none = never seen
+  sint64 seen_elapsed_raw = 6; // match time of that sight, Q10; teammates stay current
+}
+
+message AllyUltimatePresentation {
+  uint32 player_id = 1;
+  uint32 ability_catalog_id = 2;
+  uint32 level = 3; // 0 = not learned yet
+  sint64 ready_elapsed_raw = 4; // match time at which it is off cooldown, Q10; 0 = ready
+  sint64 total_cooldown_raw = 5;
+  bool short_of_mana = 6;
+}
+
+message DamageRecapPresentation {
+  uint32 source_kind = 1; // 0 unknown, 1 building, 2 minion, 3 jungle monster, 4 player
+  uint32 player_id = 2; // for source_kind 4
+  uint32 physical = 3; // health actually lost within ten seconds before the death
+  uint32 magical = 4;
+  uint32 pure = 5; // also damage of no known type
+}
+
+message CampRespawnPresentation {
+  sint32 x = 1; // camp center, world units
+  sint32 y = 2;
+  sint64 respawn_elapsed_raw = 3; // match time, Q10
 }
 
 message CombatTotalsPresentation {

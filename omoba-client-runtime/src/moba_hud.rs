@@ -240,6 +240,11 @@ pub fn project(snapshot: &FilteredRenderSnapshot, player_id: u32) -> Option<Moba
     let scoreboard = crate::scoreboard::project(snapshot);
     let (respawns, kills) = if phase == 1 { crate::public_kills::project(snapshot, scoreboard.as_ref()) } else { Default::default() };
     Some(MobaHudPresentation {
+        // 這四項由 presentation_bridge 記住最後的值再填。
+        roster: Vec::new(),
+        ally_ultimates: Vec::new(),
+        damage_recap: Vec::new(),
+        camp_respawns: Vec::new(),
         combat_totals: if phase == 2 { crate::public_kills::combat_totals(snapshot, scoreboard.as_ref()) } else { Vec::new() },
         respawns,
         kills,
@@ -488,6 +493,30 @@ mod tests {
             assert_eq!(checked_ability_mana_cost(&AbilityHudPresentation {mana_cost_state:state,effective_mana_cost_raw:cost,level,..Default::default()},mana),(3,0));
         }
         assert_eq!(checked_ability_mana_cost(&AbilityHudPresentation {level:1,mana_cost_state:1,..Default::default()},Some(0)),(1,0));
+    }
+
+    #[test]
+    fn a_teammates_ultimate_counts_down_even_while_the_teammate_is_dead() {
+        let mut s=snapshot();let mut mate=entity(3,1,7);
+        let (name,id)=omoba_template_ids::HERO_PLAYABLE_IDS.iter().flat_map(|hero|omoba_template_ids::hero_abilities(*hero))
+            .find_map(|id|(omoba_template_ids::active_ability_const(*id)?.ability_type==omoba_template_ids::AbilityTypeC::Ultimate).then(||(id.as_str(),*id))).unwrap();
+        let mut hero:Hero=serde_json::from_slice(&mate.components[&DISCLOSED_HERO_COMPONENT_SCHEMA_ID]).unwrap();
+        hero.abilities[3]=name.into();
+        let mut allies=crate::allies::AllyUltimates::default();
+        let mut see=|s:&mut FilteredRenderSnapshot,hero:&Hero,own:u32,elapsed:i64| {
+            mate.components.insert(DISCLOSED_HERO_COMPONENT_SCHEMA_ID,serde_json::to_vec(hero).unwrap());
+            s.replica_tick+=60;s.entities=vec![mate.clone()];allies.observe(s,own,elapsed);allies.rows()
+        };
+        assert!(see(&mut s,&hero,7,0).is_empty(),"自己不算隊友");
+        assert_eq!(see(&mut s,&hero,8,0)[0].level,0,"還沒學");
+        hero.ability_levels.insert(name.into(),1);
+        let row=see(&mut s,&hero,8,0).remove(0);
+        assert_eq!((row.player_id,row.ability_catalog_id,row.level,row.ready_elapsed_raw),(7,u32::from(id.raw()),1,0));
+        hero.start_cooldown(name,Fixed64::from_i32(40));hero.tick_cooldowns(Fixed64::from_i32(10));
+        let row=see(&mut s,&hero,8,5*1024).remove(0);
+        assert_eq!((row.ready_elapsed_raw,row.total_cooldown_raw),(35*1024,40*1024));
+        s.replica_tick+=60;s.entities.clear();allies.observe(&s,8,20*1024);
+        assert_eq!(allies.rows(),[row],"陣亡時留著，好的時間不變");
     }
 
     #[test]

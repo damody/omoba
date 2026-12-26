@@ -1776,6 +1776,7 @@ async fn apply_ready_frame(
     let divisor = (session.start.tick_rate_hz.max(1) / config.presentation_hz).max(1);
     if let Some(step) = &msg.step {
         presentation.retain_shop_receipts(replica.view_epoch(), msg.replica_tick, &step.public_events);
+        presentation.observe_public_facts(config.team_id, &step.public_events);
     }
     // Capture one-shots every applied step, before the presentation-rate divisor
     // and before catch-up coalesces the latest watch snapshot.

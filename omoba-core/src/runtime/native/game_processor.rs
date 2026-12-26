@@ -2497,6 +2497,11 @@ fn same_live_item_target(world: &World, entity: Entity) -> bool {
 /// Same precedence as committed `entity_visible_to_team`, read from ECS components.
 /// Occluder checks use the public segment test. A missing occluder resource is an empty set.
 pub(crate) fn item_entity_visible_to_team(world: &World, target: Entity, viewer_team: u32) -> bool {
+    entity_visible_to_team_in(world, world.try_fetch::<crate::runtime::MobaMatch>().as_deref(), target, viewer_team)
+}
+
+/// The same, for a caller that already holds the match (the match tick borrows it mutably).
+pub(crate) fn entity_visible_to_team_in(world: &World, state: Option<&crate::runtime::MobaMatch>, target: Entity, viewer_team: u32) -> bool {
     let (scope_kind, owner_team, override_kind, team) = {
         let factions = world.read_storage::<Faction>();
         let scopes = world.read_storage::<ReplicationScope>();
@@ -2555,7 +2560,7 @@ pub(crate) fn item_entity_visible_to_team(world: &World, target: Entity, viewer_
     let occluders = world.try_fetch::<VisionOccluderSet>().map(|set| set.0.clone()).unwrap_or_default();
     let brushes = world.try_fetch::<crate::runtime::brush_vision::BrushVisionRegions>();
     let brush_revealed=override_kind==Some(VisibilityOverrideKind::RevealBrush)
-        || world.try_fetch::<crate::runtime::MobaMatch>().is_some_and(|state|
+        || state.is_some_and(|state|
             state.brush_reveal_teams(target).any(|team|team==viewer_team)
                 && world.read_storage::<CProperty>().get(target).is_some_and(|p|p.hp>Fixed64::ZERO));
     // A team never loses its own units to high ground.
@@ -5242,6 +5247,7 @@ fn apply_checked_direct_damage(world: &mut World, source: Option<Entity>, target
         }
         if took_damage && amount > Fixed64::ZERO {
             super::damage_tally::record(world, source, target, amount.min(before.unwrap_or(Fixed64::ZERO)));
+            super::moba_match::record_moba_recap(world, source, target, amount.min(before.unwrap_or(Fixed64::ZERO)), None);
             super::cast_windup::interrupt_for_damage(world,target);
             // OnTakeDamage ends home_aura's speed_up (E187, dummy.lua:763-767).
             crate::runtime::native::moba_match::break_home_speed_up(world, target);

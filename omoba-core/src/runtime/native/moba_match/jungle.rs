@@ -60,6 +60,10 @@ impl MobaJungleCamp {
     pub(super) fn entities(&self)->impl Iterator<Item=Entity>+'_ {
         std::iter::once(self).chain(self.members.iter()).filter_map(|body|body.entity)
     }
+    /// 被清空的營地最早什麼時候有東西重生。
+    pub(super) fn next_respawn(&self)->Option<Fixed64> {
+        std::iter::once(self).chain(self.members.iter()).filter_map(|body|body.respawn_at).min()
+    }
     pub(super) fn contains(&self,entity:Entity)->bool {self.entities().any(|e|e==entity)}
     pub(super) fn invulnerable(&self)->bool {
         self.returning && (self.hard_reset || self.definition.soft_reset_seconds==0)
@@ -190,6 +194,40 @@ mod tests {
             bodies+=1+camp.members.len();
         }
         assert_eq!(bodies,68,"the 68 neutral units of the 24 camps");
+    }
+
+    /// 營地清空後，只有看到最後一隻倒下的那一隊知道什麼時候重生；重生後就不再說。
+    #[test]
+    fn a_cleared_camp_tells_its_respawn_only_to_the_team_that_saw_it() {
+        use crate::runtime::{FactAudience,ObservableFact,ObservableFactBuffer};
+        let (world,_,mut state)=camp_world_on("nobu");
+        let mut world=world;world.insert(fight_info::FightInfo::default());world.insert(DeltaTime(Fixed64::from_raw(17)));world.insert(Tick(0));
+        state.phase=MobaMatchPhase::Playing;
+        let i=state.jungle_camps.iter().position(|c|c.definition.unit_respawn && c.members.len()==2).unwrap();
+        let teams=state.config.teams;
+        let told=|world:&World,state:&MobaMatch| {
+            world.read_resource::<ObservableFactBuffer>().drain_ordered().unwrap();
+            for _ in 0..30 {world.write_resource::<Tick>().0+=1;roster_info::real_step(world);fight_info::emit(world,state,crate::runtime::FactPhase::PostStep);}
+            let facts=world.read_resource::<ObservableFactBuffer>().drain_ordered().unwrap();
+            assert_eq!(fight_info::delivered(&facts,teams[0]).len(),facts.len(),"the team that saw it gets it");
+            assert_eq!(fight_info::delivered(&facts,teams[1]),[],"the other team is told nothing");
+            facts.into_iter().map(|fact| {
+                let (ObservableFact::Hud {metric_id,value,..},FactAudience::Team(team))=(fact.fact,fact.audience) else {panic!("team facts only")};
+                (team,metric_id,value)
+            }).collect::<Vec<_>>()
+        };
+        for (at,entity) in state.jungle_camps[i].entities().collect::<Vec<_>>().into_iter().enumerate() {
+            assert_eq!(told(&world,&state),[],"something still stands");
+            world.write_storage::<VisibilityOverride>().insert(entity,VisibilityOverride {team:Some(teams[0]),kind:VisibilityOverrideKind::ForceShow,priority:0,stable_rule_id:0}).unwrap();
+            state.elapsed=Fixed64::from_i32(10+at as i32);
+            state.jungle_camps[i].body_mut(entity).unwrap().lethal_pending=true;
+            death(&world,&mut state,entity);
+        }
+        let (x,y)=state.jungle_camps[i].definition.position;
+        let id=i as u64+1;
+        assert_eq!(told(&world,&state),[(teams[0],CAMP_RESPAWN_METRIC_ID|id,130*1024),(teams[0],CAMP_PLACE_METRIC_ID|id,i64::from(y)<<32|i64::from(x as u32))]);
+        state.jungle_camps[i].entity=Some(world.entities().create());
+        assert_eq!(told(&world,&state),[],"it is back");
     }
 
     /// E187 §5.4 (eventforkill.lua:388-437 / 467-512): each body comes back 120 s after its own
@@ -707,7 +745,9 @@ pub(crate) fn record_moba_jungle_damage(world: &World, source: Option<Entity>, t
 
 pub(super) fn death(world: &World, state: &mut MobaMatch, entity: Entity) {
     let active=state.phase==MobaMatchPhase::Playing && !world.read_resource::<GamePause>().is_paused;
-    let Some(camp) = state.jungle_camps.iter_mut().find(|c| c.contains(entity)) else { return; };
+    let Some(at)=state.jungle_camps.iter().position(|c|c.contains(entity)) else { return; };
+    let seen=state.config.teams.map(|team|super::super::game_processor::entity_visible_to_team_in(world,Some(&*state),entity,team));
+    let camp=&mut state.jungle_camps[at];
     let objective=if camp.entity==Some(entity) {Some(camp.definition)}else{None};
     let personal=if camp.entity==Some(entity) {camp.definition.personal_buff}else{None};
     let epic=camp.definition.is_objective();
@@ -733,6 +773,7 @@ pub(super) fn death(world: &World, state: &mut MobaMatch, entity: Entity) {
     }
     if camp.entities().next().is_none() && camp.pending_children.is_empty() {
         camp.target=None;camp.returning=false;camp.hard_reset=false;
+        fight_info::camp_cleared(world,at,seen);
         if !unit_respawn {camp.respawn_at=Some(state.elapsed+Fixed64::from_i32(camp.definition.respawn_seconds));}
     }
     if state.phase != MobaMatchPhase::Playing || world.read_resource::<GamePause>().is_paused { return; }
@@ -741,6 +782,7 @@ pub(super) fn death(world: &World, state: &mut MobaMatch, entity: Entity) {
         // (eventforkill.lua:395-408, ordinary camps only, not the epic objectives).
         let comeback=state.config.game_rules.filter(|_|!epic)
             .map_or(0,|rules|original_rewards::jungle_comeback_xp(world,state,&rules,index,reward.1));
+        roster_info::last_hit(world,state.heroes[index].player_id);
         credit_moba_player(world,state,index,reward.0,reward.1.saturating_add(comeback));
     }
     if let (Some(definition),Some(side))=(objective,side) {
