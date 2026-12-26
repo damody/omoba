@@ -350,11 +350,11 @@ return function(E)
   -- -----------------------------------------------------------------------------------------------------------------
   -- `c15t_release` (R 百箭齊發 loosed, at her): a four-point glint before the bow, 12 lines of light shooting up (the
   -- hundred arrows loosed at the sky), a soft amethyst glow; 0.6 s.
-  local LOOSE = 0.33
+  local LOOSE = 0.0 -- 2026-12-26: the R29 take looses on the release tick; the 0.33 s wait was for the older bow take
   E.c15t_release = function(_)
     return L.system({
       name = "NS_gen_c15t_release",
-      comment = "C15 R release (redesign 2026-11-15; r1: smaller, lower; r8 2026-11-17: at the loose, 0.33 s after the tick; r9 2026-11-18: glow and light before the bow): four-point glint 60 cm before the bow, 12 light lines shooting up, amethyst glow; 0.6 s.",
+      comment = "C15 R release (redesign 2026-11-15; r1: smaller, lower; r8 2026-11-17: at the loose; r9 2026-11-18: glow and light before the bow): four-point glint 60 cm before the bow, 12 light lines shooting up, amethyst glow; 0.6 s.",
       props = { "Color Tint = (1.0, 0.8, 0.45, 1.0)" },
       dur = 1.0,
       bounds = "box(-300.0, -300.0, -20.0, 300.0, 300.0, 900.0)",

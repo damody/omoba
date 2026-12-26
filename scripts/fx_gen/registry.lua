@@ -277,7 +277,7 @@ return {
   b08r_soul_shield_burst = { system = "NS_gen_b08r_soul_burst", tint = { 0.85, 0.85, 1.0 } },
   b08d_afterimage = { system = "NS_gen_b08d_afterimage", tint = { 0.85, 0.85, 1.0 } },
   -- B29 村上義清: the great axe that breaks the earth (effects_murakami.lua).
-  b29w_earthshock = { system = "NS_gen_b29w_earthshock", tint = { 1.0, 0.5, 0.15 }, delay = 0.33 }, -- r3: the axe meets the floor 0.33 s after the cast
+  b29w_earthshock = { system = "NS_gen_b29w_earthshock", tint = { 1.0, 0.5, 0.15 }, delay = 0.16 }, -- 2026-12-26: the axe meets the floor 0.16 s after the cast (was 0.33)
   b29e_slam = { system = "NS_gen_b29e_quake", tint = { 1.0, 0.5, 0.15 } },
   b29e_thunderclap = { system = "NS_gen_b29e_leap", tint = { 1.0, 0.5, 0.15 } },
   b29e_aura_glow = { system = "NS_gen_b29e_breaker", tint = { 1.0, 0.25, 0.08 } },
