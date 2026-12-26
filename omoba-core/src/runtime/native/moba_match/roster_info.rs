@@ -6,7 +6,7 @@
 //! - 等級與道具只給隊友，敵人則是「這一隊最後一次看到的樣子」與看到的時間；沒看過就不送。
 //!   分出勝負之後兩隊都給最後真正的樣子，結算才對得上。
 //!
-//! 每位玩家每秒送一次，彼此錯開；連線程式記住最後的值。結束後主機很快就關，改成每格都送。
+//! 每位玩家每秒送一次，彼此錯開；連線程式記住最後的值。結束後主機很快就關，改成每 [`FINAL_TICKS`] 格送全部。
 use super::*;
 
 /// 低 32 位元是玩家編號。值：低 16 位元是英雄編號，往上是補刀數。
@@ -68,12 +68,15 @@ fn look(world: &World, state: &MobaMatch, slot: &MobaHeroSlot) -> RosterSight {
 /// 一秒的格數（正式對局每秒 60 格）。不能用每格的時間換算：1024 除不盡 60，每 15 格有一格比較長，
 /// 算出來的間隔會跳動，變成好幾秒才送一次。
 pub(super) const SECOND_TICKS: u64 = 60;
+/// 分出勝負後幾格送一次（每秒 10 次）：落後的人只收到其中幾次也看得到，手機的流量也不會太大。
+pub(super) const FINAL_TICKS: u64 = 6;
 
 pub(super) fn emit(world: &World, state: &MobaMatch, phase: crate::runtime::FactPhase) {
     let Some(mut info) = world.try_fetch_mut::<RosterInfo>() else { return };
     let tick = world.read_resource::<Tick>().0;
     let (second, quarter) = (SECOND_TICKS, SECOND_TICKS / 4);
     let over = matches!(state.phase, MobaMatchPhase::Finished { .. });
+    if over && tick % FINAL_TICKS != 0 { return; }
     let emit = |ordinal: u32, team: Option<u32>, metric_id, value| {
         world.read_resource::<crate::runtime::ObservableFactBuffer>().emit(crate::runtime::OrderedFact {
             key: crate::runtime::FactOrderingKey { tick, phase, canonical_source_order: 0, local_ordinal: ORDINAL + ordinal,

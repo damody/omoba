@@ -74,10 +74,10 @@ fn remember_owners(world: &World, state: &MobaMatch) {
     }
 }
 
-/// 對局結束後每格都送：主機很快就關，落後的人只收到其中幾格也看得到。
+/// 對局結束後每秒送 10 次：主機很快就關，落後的人只收到其中幾次也看得到。
 pub(super) fn emit(world: &World, state: &MobaMatch, phase: crate::runtime::FactPhase) {
     if state.phase == MobaMatchPhase::Playing { remember_owners(world, state); }
-    if !matches!(state.phase, MobaMatchPhase::Finished { .. }) { return; }
+    if !matches!(state.phase, MobaMatchPhase::Finished { .. }) || world.read_resource::<Tick>().0 % roster_info::FINAL_TICKS != 0 { return; }
     let Some(stats) = world.try_fetch::<CombatStats>() else { return };
     for (index, slot) in state.heroes.iter().enumerate() {
         let totals = stats.totals.get(&slot.player_id).copied().unwrap_or_default();

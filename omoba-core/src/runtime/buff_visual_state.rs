@@ -108,6 +108,35 @@ fn arc_height_raw(entry:&crate::runtime::native::ability_runtime::BuffEntry)->Op
 }
 fn arc_height_valid(raw:i64)->bool {raw>0&&raw<=i64::from(crate::runtime::native::forced_motion::MAX_HEIGHT)*1024}
 fn is_arc_id(id:u16)->bool {buff_by_name(ARC_STATUS).is_some_and(|known|known.raw()==id)}
+/// The shared stun carries a mark in the same detail column while the unit holds it only by its own
+/// doing (a cast's follow-through): the name plate then does not call it stunned. Who applied a
+/// stun never crosses. Presentation only: the stun itself is unchanged.
+const STUN:&str="stun";
+const OWN_STUN:i64=1;
+fn is_stun_id(id:u16)->bool {buff_by_name(STUN).is_some_and(|known|known.raw()==id)}
+/// Every status holding the stun was put on the unit by itself. Statuses leave a `__ctl:<status>`
+/// row (dispel::CONTROL_SOURCE_PREFIX) next to their own row, which names the applier. A stun that
+/// outlasts all of them, or has no such row, came from elsewhere.
+fn stun_is_own(store:&crate::runtime::BuffStore,entity:specs::Entity)->bool {
+    use crate::runtime::native::dispel::{control_states,CONTROL_SOURCE_PREFIX};
+    let Some(stun)=store.iter_for(entity).find(|(name,_)|*name==STUN).map(|(_,entry)|entry.remaining.raw()) else {return false;};
+    let own=|status:&str| {
+        let mut sources=store.iter_for(entity).filter(|(name,_)|name.strip_prefix(status).is_some_and(|rest|rest.is_empty()||rest.starts_with(':')))
+            .map(|(_,entry)|(entry.payload.get("source_entity_id").and_then(|v|v.as_u64()),entry.payload.get("source_entity_gen").and_then(|v|v.as_i64()))).peekable();
+        // A status held under the shared key itself has no row naming its applier; its id says it.
+        if sources.peek().is_none() {return status.ends_with("_self_stun");}
+        sources.all(|source|source==(Some(u64::from(entity.id())),Some(i64::from(entity.gen().id()))))
+    };
+    let mut longest=None;
+    for (name,entry) in store.iter_for(entity) {
+        let Some(status)=name.strip_prefix(CONTROL_SOURCE_PREFIX) else {continue;};
+        if !control_states(&entry.payload).iter().any(|state|state==STUN) {continue;}
+        if !own(status) {return false;}
+        longest=longest.max(Some(entry.remaining.raw()));
+    }
+    // Rows of one cast land on the same tick; two ticks of slack for the order they count down in.
+    longest.is_some_and(|longest|stun>0&&stun<=longest.saturating_add(36))
+}
 /// One `{name:{"total_raw"}}` object, total within 60 s and not below the remaining time.
 fn channel_status_valid(name:&str,entry:&crate::runtime::native::ability_runtime::BuffEntry)->bool {
     entry.payload.as_object().is_some_and(|o|o.len()==1)
@@ -129,7 +158,8 @@ pub fn public_snapshot(bytes: &[u8]) -> Option<Vec<u8>> {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct BuffVisualSnapshot {
     pub buffs: BuffVisualState,
-    /// One public detail per status: a channel's exact total, or the forced motion arc height (E331).
+    /// One public detail per status: a channel's exact total, the forced motion arc height (E331),
+    /// or `OWN_STUN`.
     pub channel_totals: Vec<(u16,i64)>,
 }
 impl BuffVisualSnapshot {
@@ -144,6 +174,7 @@ impl BuffVisualSnapshot {
             let id=buff_by_name(name)?.raw();if !buffs.0.iter().any(|row|row.0==id){return None;}
             Some((id,entry.payload[name]["total_raw"].as_i64()?))
         }).collect();
+        if let Some(&(id,_))=buffs.0.iter().find(|row|is_stun_id(row.0)).filter(|_|stun_is_own(store,entity)) {channel_totals.push((id,OWN_STUN));}
         channel_totals.sort_unstable();channel_totals.dedup_by_key(|row|row.0);
         Self {buffs,channel_totals}
     }
@@ -153,6 +184,10 @@ impl BuffVisualSnapshot {
         for &(id,total) in &self.channel_totals {
             if id<=previous {return false;}
             previous=id;
+            if is_stun_id(id) {
+                if total!=OWN_STUN||!self.buffs.0.iter().any(|&(key,remaining)|key==id&&remaining>0){return false;}
+                continue;
+            }
             if is_arc_id(id) {
                 if !arc_height_valid(total)||!self.buffs.0.iter().any(|&(key,remaining)|key==id&&remaining>0){return false;}
                 continue;
@@ -194,6 +229,7 @@ impl BuffVisualSnapshot {
             if let Some((_,total))=self.channel_totals.iter().find(|value|value.0==id.raw()) {
                 row.payload_json=if row.buff_id==ARC_STATUS {
                     serde_json::json!({(crate::runtime::native::forced_motion::KEY):{"height_raw":total}}).to_string()
+                } else if row.buff_id==STUN {serde_json::json!({STUN:{"own":true}}).to_string()
                 } else {serde_json::json!({(row.buff_id.as_str()):{"total_raw":total}}).to_string()};
             }
         }
@@ -241,6 +277,42 @@ mod tests {
         store.remove(entity,status);let cleared=BuffVisualSnapshot::from_store(&store,entity);assert!(cleared.channel_totals.is_empty());assert_eq!(&cleared.encode().unwrap()[..4],b"BVS1");
         store.add(entity,status,Fixed64::ONE,serde_json::json!({(status):{"total_raw":3072,"origin":"private"}}));
         assert!(BuffVisualSnapshot::from_store(&store,entity).channel_totals.is_empty());
+    }
+    #[test]
+    fn only_a_stun_from_the_unit_itself_is_marked() {
+        use omoba_sim::Fixed64;use crate::runtime::native::dispel::{control_source_payload,CONTROL_SOURCE_PREFIX};
+        let mut world=specs::World::new();let me=world.create_entity().build();let enemy=world.create_entity().build();
+        type Store=crate::runtime::BuffStore;
+        // As ability_kit `apply_status` leaves them: the status's row, the shared stun, the source row.
+        let status=|store:&mut Store,id:&str,by:specs::Entity,raw:i64| {
+            store.add(me,id,Fixed64::from_raw(raw),serde_json::json!({"source_entity_id":by.id(),"source_entity_gen":by.gen().id()}));
+            store.add(me,"stun",Fixed64::from_raw(raw),serde_json::json!({}));
+            store.add(me,&format!("{CONTROL_SOURCE_PREFIX}{}",id.split(':').next().unwrap()),Fixed64::from_raw(raw),control_source_payload(&["stun"]));
+        };
+        let payload=|store:&Store| {
+            let bytes=BuffVisualSnapshot::from_store(store,me).encode().unwrap();
+            BuffVisualSnapshot::decode(&bytes).unwrap().render_buffs().into_iter().find(|row|row.buff_id=="stun").unwrap().payload_json
+        };
+        let own=r#"{"stun":{"own":true}}"#;
+        let mut store=Store::default();status(&mut store,"a13e_followthrough",me,307);
+        assert_eq!(payload(&store),own);
+        store.tick(Fixed64::from_raw(100));assert_eq!(payload(&store),own,"until it ends");
+        for (id,raw) in [("a10w_stun",50),("a10w_stun",2048),("b24r_stun:7:1",50)] {
+            let mut both=Store::default();status(&mut both,"a13e_followthrough",me,307);status(&mut both,id,enemy,raw);
+            assert_eq!(payload(&both),"","{id} {raw}: an enemy's stun shows, shorter or longer than the own one");
+        }
+        let mut other=Store::default();status(&mut other,"a10w_stun",enemy,512);assert_eq!(payload(&other),"");
+        let mut raw=Store::default();raw.add(me,"stun",Fixed64::ONE,serde_json::json!({}));assert_eq!(payload(&raw),"","no row says whose it is");
+        status(&mut raw,"a13e_followthrough",me,307);assert_eq!(payload(&raw),"","it outlasts the own one");
+        // b08d's own stun is held under the shared key itself; the target's `b08d_stun` is not own.
+        for (id,expected) in [("b08d_self_stun",own),("b08d_stun","")] {
+            let mut shared=Store::default();shared.add(me,"stun",Fixed64::ONE,serde_json::json!({}));
+            shared.add(me,&format!("{CONTROL_SOURCE_PREFIX}{id}"),Fixed64::ONE,control_source_payload(&["stun"]));
+            assert_eq!(payload(&shared),expected,"{id}");
+        }
+        let id=buff_by_name("stun").unwrap().raw();
+        assert!(BuffVisualSnapshot {buffs:BuffVisualState(vec![(id,1024)]),channel_totals:vec![(id,2)]}.encode().is_none());
+        assert!(BuffVisualSnapshot {buffs:BuffVisualState(vec![]),channel_totals:vec![(id,1)]}.encode().is_none());
     }
     #[test]
     fn forced_motion_arc_height_crosses_the_snapshot_e331() {
