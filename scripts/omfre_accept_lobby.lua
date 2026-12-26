@@ -1,19 +1,21 @@
 -- 每輪整合驗收用的試玩入口：和 omfre_play.lua 走完全相同的流程，只換兩件事，才能同時跑又打得完：
 --   1. 用自己的資料夾（.run-local/omfre-accept-lobby），不和使用者或別人開著的試玩互擋，也不動使用者的評分。
---   2. 配到的對局用 --recipe 指定的配方；預設是快速圖，十分鐘內會分出勝負。--recipe nobu 就是和玩家一樣的信長圖。
+--   2. 配到的對局可以用 --recipe 換配方。預設和玩家一樣是信長圖（一局約 40 分鐘）；
+--      快速圖不是玩家玩的地圖（使用者 2026-12-26 決定不再用），要明寫 --recipe quick 才會開，並印警告。
 --
---   tools\lua\lua.exe scripts\omfre_accept_lobby.lua --package 候選包 [--recipe quick|nobu|配方檔] [--client-arg -om-…] [omfre_play.lua 的其他參數]
+--   tools\lua\lua.exe scripts\omfre_accept_lobby.lua --package 候選包 [--recipe nobu|quick|配方檔] [--client-arg -om-…] [omfre_play.lua 的其他參數]
 --
 -- 這支只負責開；按鍵、點擊、截圖與判斷由驗收的人或本機的視窗操作器做。
 local source=debug.getinfo(1,'S').source:sub(2)
 package.path=assert(source:match('^(.*)[/\\]'))..'/?.lua;'..package.path
 local b=require('_bootstrap')
 local path,process=b.lib('path'),b.lib('process')
-local M={HOME='omfre-accept-lobby',RECIPES={quick='scripts/lua_data/moba_single_player_quick.lua'}}
+local M={HOME='omfre-accept-lobby',RECIPES={quick='scripts/lua_data/moba_single_player_quick.lua'},
+  QUICK_WARNING='注意：這一局用快速圖，不是玩家玩的信長圖，結果不能當作信長圖的驗收。'}
 
--- 取出 --recipe 與 --client-arg；回傳配方檔（信長圖是 nil，用對局服務自己的預設）、其餘參數與要加給遊戲的參數。
+-- 取出 --recipe 與 --client-arg；回傳配方檔（信長圖是 nil，用對局服務自己的預設）、其餘參數、要加給遊戲的參數與警告。
 function M.take(args)
-  local rest,recipe,extra={},'quick',{}
+  local rest,recipe,extra={},'nobu',{}
   local i=1
   while i<=#args do
     if args[i]=='--recipe' then recipe=assert(args[i+1],'--recipe 缺少值');i=i+1
@@ -22,7 +24,8 @@ function M.take(args)
     i=i+1
   end
   if recipe=='nobu' then return nil,rest,extra end
-  return M.RECIPES[recipe] or recipe,rest,extra
+  local file=M.RECIPES[recipe] or recipe
+  return file,rest,extra,file:gsub('\\','/'):match('_quick[%w_]*%.lua$') and M.QUICK_WARNING or nil
 end
 
 function M.install(recipe)
@@ -42,7 +45,8 @@ function M.install(recipe)
 end
 
 if arg and arg[0] and arg[0]:match('omfre_accept_lobby%.lua$') then
-  local recipe,rest,extra=M.take(arg)
+  local recipe,rest,extra,warning=M.take(arg)
+  if warning then io.stderr:write(warning..'\n') end
   if recipe then assert(path.is_file(path.absolute(recipe,b.root)),'找不到配方：'..recipe) end
   process.supervise_workflow(source,arg) -- 不管怎麼結束，開的程序都一起結束
   M.install(recipe)

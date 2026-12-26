@@ -2,6 +2,14 @@ local dir=debug.getinfo(1,'S').source:sub(2):match('^(.*)[/\\]')
 package.path=dir..'/../?.lua;'..package.path
 local M=require('omfre_reconnect')
 
+-- 預設的配方是信長圖，不是快速圖。
+local defaults={}
+for _,pair in ipairs(M.DEFAULTS) do defaults[pair[1]]=pair[2] end
+local plan=assert(loadfile(dir..'/../../'..defaults['--recipe']))()
+local humans=0
+for _,player in ipairs(plan.players) do if player.bot==false then humans=humans+1 end end
+assert(plan.map_id=='nobu' and humans==1 and defaults['--autopilot']=='lane_v0')
+
 local out=table.concat(M.arguments({'-om-player=1','-om-log=D:/a/ue-p1.log','-om-autopilot=lane_v0',
   '-om-autopilot-trace=D:/a/autopilot-p1.jsonl','-om-loading-screenshot=D:/a/l.png','-om-loading-map-screenshot=D:/a/m.png'},'F',1),'\n'):gsub('\\','/')
 assert(out=='-om-player=1\n-om-log=F/client.log\n-om-autopilot=lane_v0\n-om-autopilot-trace=F/autopilot-p1.jsonl\n-om-loading-screenshot=F/loading.png\n-om-loading-map-screenshot=F/loading-map.png',out)

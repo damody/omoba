@@ -11,6 +11,8 @@ local M={}
 
 M.OPENS=3
 M.READY_MS,M.CLOSE_MS,M.PLAY_MS,M.AWAY_MS=150000,15000,8000,3000
+-- 沒寫的參數用這些。地圖是玩家玩的信長圖（使用者 2026-12-26：不再用快速圖）。
+M.DEFAULTS={{'--recipe','scripts/lua_data/moba_single_player.lua'},{'--autopilot','lane_v0'},{'--round-time-box-seconds','540'}}
 
 -- 每次開啟用自己的資料夾，舊的紀錄才不會被當成新的證據。
 function M.arguments(args,folder,player)
@@ -124,7 +126,7 @@ if arg and arg[0] and arg[0]:match('omfre_reconnect%.lua$') then
   if arg[1]=='--child' then M.child(arg[2]) return end
   if arg[1]=='--help' then
     print('用法：tools/lua/lua.exe scripts/omfre_reconnect.lua [--offscreen] [omfre_run.lua 的參數]')
-    print('  預設用 moba_single_player_quick.lua、autopilot lane_v0，整局上限 540 秒。')
+    print('  預設用信長圖（moba_single_player.lua）、autopilot lane_v0，整局上限 540 秒。')
     print('  會開一個不搶焦點的視窗，才驗得到「按視窗關閉」；--offscreen 不開視窗，關閉都改成直接中止。')
     return
   end
@@ -133,7 +135,7 @@ if arg and arg[0] and arg[0]:match('omfre_reconnect%.lua$') then
   for _,value in ipairs(arg) do
     if value=='--offscreen' then offscreen=true else args[#args+1]=value;given[value]=true end
   end
-  for _,pair in ipairs{{'--recipe','scripts/lua_data/moba_single_player_quick.lua'},{'--autopilot','lane_v0'},{'--round-time-box-seconds','540'}} do
+  for _,pair in ipairs(M.DEFAULTS) do
     if not given[pair[1]] then args[#args+1]=pair[1];args[#args+1]=pair[2] end
   end
   local run=series.options(args)
