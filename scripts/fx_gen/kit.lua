@@ -124,21 +124,30 @@ function K.rim(L, size, col)
     L.glow({ name = "NE_RimArc", comment = "Short arcs glinting along the contour.", material = "gen_shape_arc", life = 0.8, rate = 2.5, loop = "Infinite", z = 95, camera = 25, spin = true,
       from = size - 3, to = size + 3, color = c(peak(col, 1.6), 1.0, "0.75 * " .. PULSE) })
 end
--- Harm that lingers falls: thick opaque drops beside the body.
+-- Two sprites that make one drop or bubble: both read the same place and size from their own running number.
+local function lot(k) return ("frac(abs(sin(float(Particles.UniqueID) * 7.31 + %s)) * 43758.5453)"):format(k) end
+-- Harm that lingers falls: small wet drops beside the body, each with a shine on it.
 function K.drips(L, n, col)
-  return L.sparks({ name = "NE_Drips", comment = ("%d thick drops a second falling beside the body."):format(n), rate = n, loop = "Infinite", z = 170, shape = "ring", radius = 62, speed = { 0, 4 }, up = -200,
-    drag = 0.2, life = { 0.6, 0.8 }, size = { 20, 62 }, material = "gen_dark_flat", color = c(col, 1.0, "saturate(Particles.NormalizedAge * 8.0) * saturate((1.0 - Particles.NormalizedAge) * 5.0)"), camera = 20 })
+  local at = ("Position Particles.Position = hlsl { float3(cos(%s * 6.283) * 62.0, sin(%s * 6.283) * 62.0, 170.0 - 30.0 * %s - 135.0 * Particles.NormalizedAge * (0.55 + 0.45 * Particles.NormalizedAge)) * %s"):format(lot("1.0"), lot("1.0"), lot("2.0"), L.S)
+  local fade = "saturate(Particles.NormalizedAge * 8.0) * saturate((1.0 - Particles.NormalizedAge) * 5.0)"
+  local function one(name, comment, material, camera, w, h, up, color)
+    local place = at .. (" + float3(0.0, 0.0, %s) * %s };"):format(up, L.S)
+    return L.emitter({ name = name, comment = comment, material = material, life = 0.7, rate = n, loop = "Infinite", camera = camera, spawn = { place },
+      update = { place, ("Vector2 Particles.SpriteSize = hlsl { float2(%s, %s) * (0.75 + 0.5 * %s) * %s };"):format(w, h, lot("3.0"), L.S), L.color(color) } })
+  end
+  return one("NE_Drips", ("%d drops a second falling beside the body."):format(n), "gen_dark_flat", 20, "11.0", "25.0", "0.0", c(col, 1.5, fade)),
+    one("NE_DripWet", "The wet shine on each drop.", "gen_shape_glow", 26, "6.0", "9.0", "4.0", c({ 0.9 + col[1], 0.9 + col[2], 0.9 + col[3] }, 1.0, fade))
 end
 -- Poison also bubbles at the feet: `col` the liquid, `hi` its shine.
 function K.bubbles(L, col, hi)
-  local at = "Position Particles.Position = hlsl { float3(cos(Particles.MaterialRandom * 6.283), sin(Particles.MaterialRandom * 6.283), 0.0) * (34.0 + 44.0 * frac(Particles.MaterialRandom * 7.7)) * "
+  local at = ("Position Particles.Position = hlsl { float3(cos(%s * 6.283), sin(%s * 6.283), 0.0) * (34.0 + 44.0 * %s) * "):format(lot("4.0"), lot("4.0"), lot("5.0"))
     .. L.S .. " + float3(0.0, 0.0, 8.0 + 34.0 * Particles.NormalizedAge) * " .. L.S .. " };"
   local function one(name, material, camera, color)
-    return L.emitter({ name = name, comment = "9 bubbles a second swelling at the feet and popping.", material = material, life = { 0.5, 0.8 }, rate = 9, loop = "Infinite", camera = camera, spawn = { at },
-      update = { at, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(16.0, 52.0, Particles.NormalizedAge) * (0.7 + 0.6 * frac(Particles.MaterialRandom * 3.3)) * %s };"):format(L.S),
+    return L.emitter({ name = name, comment = "9 bubbles a second swelling at the feet and popping.", material = material, life = 0.65, rate = 9, loop = "Infinite", camera = camera, spawn = { at },
+      update = { at, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(9.0, 27.0, Particles.NormalizedAge) * (0.7 + 0.6 * %s) * %s };"):format(lot("6.0"), L.S),
         L.color(c(color, 1.0, "saturate((1.0 - Particles.NormalizedAge) * 6.0)")) } })
   end
-  return one("NE_BubbleBody", "gen_dark_flat", 18, col), one("NE_Bubbles", "gen_shape_ring", 22, hi)
+  return one("NE_BubbleBody", "gen_dark_flat", 18, { col[1] * 1.35, col[2] * 1.35, col[3] * 1.35 }), one("NE_Bubbles", "gen_shape_ring", 22, hi)
 end
 -- Healing rises: four-point lights going up round the body.
 function K.heal_lights(L, n, up, col)
@@ -184,7 +193,11 @@ function K.status(L, o)
     e[#e + 1] = ring
     e[#e + 1] = arc
   end
-  if o.drips then e[#e + 1] = K.drips(L, o.drips.n, o.drips.col) end
+  if o.drips then
+    local drop, shine = K.drips(L, o.drips.n, o.drips.col)
+    e[#e + 1] = drop
+    e[#e + 1] = shine
+  end
   if o.bubbles then
     local body, ring = K.bubbles(L, o.bubbles.col, o.bubbles.hi)
     e[#e + 1] = body

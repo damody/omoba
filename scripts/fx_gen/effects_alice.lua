@@ -195,7 +195,6 @@ local ROWS = {
   { "NS_gen_a31t_split_hit", "hit", { 0.26, 0.72, 1 } },
   { "NS_gen_a31r_arrow", "flight", { 0.4, 0.7, 1 } , { no_dark = true } }, -- batch117: no dark glow in the air (7.6 rule 8)
   { "NS_gen_a31r_impact", "hit", { 0.4, 0.7, 1 } },
-  { "NS_gen_a31t_split_arrow", "flight", { 0.55, 0.6, 1 } , { no_dark = true } }, -- batch117: no dark glow in the air (7.6 rule 8)
   -- batch 195: 前田慶次 (maeda_keiji)
   { "NS_gen_c05e_impact", "hit", { 0.93, 0.83, 0.4 } },
   { "NS_gen_c05e_bolt", "flight", { 0.93, 0.83, 0.4 } , { no_dark = true } }, -- batch117: no dark glow in the air (7.6 rule 8)
