@@ -300,7 +300,9 @@ end
 -- * every human has the hero of their own locked seat (when the reply carries seats);
 -- * a bot keeps its hero unless a human teammate took it (E164: the service moves that bot to another
 --   hero); any other bot change is a host-rule change.
--- opts: seats = the selection's seats, hero_catalog = the reply's hero_catalog (both optional).
+-- opts: seats = the selection's seats, hero_catalog = the reply's hero_catalog,
+-- bot_heroes = the only heroes of a demonstration's bots (OMB_SELECTION_HEROES): with it a bot also makes
+-- room for a human of the other team, and no bot has the hero of anybody else (all optional).
 function M.assert_final_roster(baseline,final,opts)
   opts=opts or {}
   -- one prefix for every roster rule, so logs and callers recognise a host-rule refusal
@@ -332,9 +334,15 @@ function M.assert_final_roster(baseline,final,opts)
     assert(not teams[key],'hero '..p.hero..' is picked twice on team '..tostring(p.team_id))
     teams[key]=p
   end
+  local featured,played=opts.bot_heroes and {},{}
+  for _,hero in ipairs(opts.bot_heroes or {}) do featured[hero]=true end
+  for _,p in pairs(after) do played[p.hero]=(played[p.hero] or 0)+1 end
   for id,p in pairs(after) do
     local original=before[id]
-    if original.bot~=false and p.hero~=original.hero then
+    if original.bot~=false and featured then
+      assert(featured[p.hero],'bot '..tostring(id)..' plays '..p.hero..', which is not one of the given heroes')
+      assert(played[p.hero]==1,'bot '..tostring(id)..' plays the hero of somebody else')
+    elseif original.bot~=false and p.hero~=original.hero then
       local taker=teams[tostring(p.team_id)..':'..original.hero]
       assert(taker and taker.bot==false,'selection moved bot '..tostring(id)..' without a human taking its hero')
     end

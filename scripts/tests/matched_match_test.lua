@@ -143,6 +143,22 @@ assert(#events==2 and events[2].outcome=='no_contest' and events[2].reason==mm.C
 -- 房間沒開成：可以換一台主機。
 events=play{host=function(c) c.alive[1]=false end};assert(#events==1 and events[1].event=='rejected')
 events=play{full=true};assert(#events==1 and events[1].event=='rejected' and events[1].reason:find('上限',1,true))
+-- 展示用：機器人讓出真人選的英雄（另一隊也算），而且只用給定的那幾位。
+do
+  local launch=require('moba_role_launch')
+  local function plan(...)
+    local out={players={}}
+    for id,hero in ipairs{...} do out.players[id]={player_id=id,team_id=id<=2 and 1 or 2,hero=hero,bot=id>1} end
+    return out
+  end
+  local base,only=plan('a','b','c','d'),{bot_heroes=mm.bot_heroes('a,b,c,d')}
+  launch.assert_final_roster(base,plan('c','b','a','d'),only)
+  launch.assert_final_roster(base,plan('z','b','c','d'),only)
+  assert(not pcall(launch.assert_final_roster,base,plan('c','b','a','d')),'一般配對照舊，另一隊的機器人不能換')
+  assert(not pcall(launch.assert_final_roster,base,plan('c','b','c','d'),only),'和真人同一位')
+  assert(not pcall(launch.assert_final_roster,base,plan('c','b','z','d'),only),'名單以外')
+  assert(mm.bot_heroes(nil)==nil and mm.bot_heroes('')==nil)
+end
 local lfs=require('lfs')
 local function rm(dir) for name in lfs.dir(dir) do if name~='.' and name~='..' then local e=path.join(dir,name);if lfs.attributes(e,'mode')=='directory' then rm(e) else os.remove(e) end end end;lfs.rmdir(dir) end
 rm(root)

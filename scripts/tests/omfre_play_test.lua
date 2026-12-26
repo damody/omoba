@@ -75,6 +75,10 @@ local line=table.concat(play.game_args{server='https://127.0.0.1:1',root='r',log
 assert(line=='-om-lobby -om-match-server=https://127.0.0.1:1 -om-match-root=r -om-log=l -om-hud-new',line)
 assert(not table.concat(play.game_args{server='s',root='r',log='l',old_hud=true},' '):find('hud',1,true))
 
+assert(play.options({'--demo'}).demo and not play.options({}).demo and not pcall(play.options,{'--keep','--demo','--package','x'}))
+local ten=play.demo_heroes(assert(loadfile(path.join(b.root,'scripts/lua_data/moba_role_match.lua')))())
+assert(#ten==10 and ten[1]=='murakami_yoshikiyo',table.concat(ten,','))
+
 assert(not play.busy({},{},{}):find('正忙',1,true))
 local busy=play.busy({1,2},{1},{})
 assert(busy:find('2 個大型建置在跑、1 個在排',1,true) and busy:find('正忙',1,true))

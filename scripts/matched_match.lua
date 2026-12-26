@@ -65,6 +65,14 @@ function M.seat(recipe,match)
   return plan,people
 end
 
+-- 展示用：機器人只能用哪些英雄（逗號分隔）。選角主機讀同一個環境變數。
+function M.bot_heroes(text)
+  if not text or text=='' then return nil end
+  local heroes={}
+  for hero in text:gmatch('[^,]+') do heroes[#heroes+1]=hero end
+  return heroes
+end
+
 -- 後端寫的結果 → 給 erps 的結果。
 function M.outcome(result,people)
   assert(result.schema_version==1 and result.scope=='match-result','看不懂的結果檔')
@@ -195,7 +203,7 @@ function M.run(options,deps)
       return
     end
     step('選角')
-    launch.assert_final_roster(locked.plan,final.plan)
+    launch.assert_final_roster(locked.plan,final.plan,{bot_heroes=M.bot_heroes(os.getenv('OMB_SELECTION_HEROES'))})
     local chosen=path.join(output,'chosen-plan.json')
     path.write(chosen,json.encode(launch.omit_empty_summoner_loadouts(final.plan)))
 

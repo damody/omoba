@@ -1,12 +1,16 @@
 -- 在這台電腦試玩：開好配對、帳號、對局服務，再打開正式發佈包的遊戲；關掉遊戲就全部收掉。
 --
 --   tools\lua\lua.exe scripts\omfre_play.lua [--version 0.1.8] [--old-hud] [--now] [--check] [--package 發佈包資料夾]
+--   tools\lua\lua.exe scripts\omfre_play.lua --demo [--package 發佈包資料夾]
 --   tools\lua\lua.exe scripts\omfre_play.lua --keep --package 發佈包資料夾 [--build 建置目錄]
 --
 -- 不必註冊，測試帳號會自動登入。進去後按配對；沒有別的真人時等 60 秒，會用機器人補滿。
 -- 預設開最新一個已通過驗收的版本；--version 退回指定的版本，名稱有中文的改打資料夾名稱，例如 0.1.9-i1。版本名單在 omfre/target/release-pkg/passed.json，
 -- 驗收通過才加進去，所以不會挑到候選包。--package 直接指定資料夾，不看名單（驗收候選包用）。
 -- --old-hud 用舊介面。--now 不管同時的對局滿了沒，照樣開。--check 把服務開起來、確認能登入就收掉，不開遊戲。
+--
+-- --demo 是現場展示用：按配對約 3 秒就用機器人補滿，不等場次；機器人只用預設配方裡的十位英雄，兩隊都不會和真人選到同一位；
+-- 選角畫面先列這十位，其他英雄照樣能選。要有這個功能的發佈包才能用，舊的包會說太舊。
 --
 -- 每個包自己帶一份同版本的對局服務（包裡的 host 資料夾），別人改程式、重編、換行為版本都不影響，刪掉包就一起刪掉。
 -- --keep 就是做這一份：打好包後執行一次。--build 是編這個包時用的 cargo 建置目錄，不給就用共用建置；版本不同會拒絕。
@@ -20,7 +24,7 @@ package.path=assert(source:match('^(.*)[/\\]'))..'/?.lua;'..package.path
 local b=require('_bootstrap')
 local path,json=b.lib('path'),b.lib('json')
 local lfs=require('lfs')
-local M={FIRST_PORT=50061,PORTS=9,FULL='場次滿了',FREE='有空位',READY='已連上',NEEDED={'om-client.exe','omoba-client-runtime.exe','omfre-windows.omp','scripts/scripts-manifest.json'}}
+local M={DEMO_WAIT=3,FIRST_PORT=50061,PORTS=9,FULL='場次滿了',FREE='有空位',READY='已連上',NEEDED={'om-client.exe','omoba-client-runtime.exe','omfre-windows.omp','scripts/scripts-manifest.json'}}
 
 local function say(text) print(text);io.stdout:flush() end
 -- 給玩家看的錯誤：發生什麼事、怎麼辦。
@@ -28,7 +32,7 @@ local function fail(what,how) error(what..(how and '\n怎麼辦：'..how or ''),
 
 function M.options(args)
   local options={}
-  local flags={['--old-hud']='old_hud',['--now']='now',['--check']='check',['--keep']='keep'}
+  local flags={['--old-hud']='old_hud',['--now']='now',['--check']='check',['--keep']='keep',['--demo']='demo'}
   local values={['--package']='package',['--version']='version',['--build']='build'}
   local i=1
   while i<=#args do
@@ -38,6 +42,7 @@ function M.options(args)
     i=i+1
   end
   if options.keep and not options.package then fail('--keep 要說是哪個發佈包。','加 --package 資料夾。') end
+  if options.keep and options.demo then fail('--keep 和 --demo 要分開執行。') end
   if options.package and options.version then fail('--package 和 --version 只能用一個。') end
   return options
 end
@@ -136,6 +141,15 @@ function M.game_args(play)
   local args={'-om-lobby','-om-match-server='..play.server,'-om-match-root='..play.root,'-om-log='..play.log}
   if not play.old_hud then args[#args+1]='-om-hud-new' end
   return args
+end
+
+-- 展示用的英雄：預設配方每個座位一位，照座位順序。
+function M.demo_heroes(recipe)
+  local heroes,seen={},{}
+  for _,seat in ipairs(recipe.players) do
+    if not seen[seat.hero] then seen[seat.hero]=true;heroes[#heroes+1]=seat.hero end
+  end
+  return heroes
 end
 
 -- 機器現在忙不忙，用玩家看得懂的話說。
@@ -269,8 +283,12 @@ function M.run(options)
   local port=last.port and not used.tcp[last.port] and last.port or M.free_port(used,M.FIRST_PORT,M.PORTS)
   local address='127.0.0.1:'..port
   local _server <close> = setmetatable({},{__close=function() lan_server('--stop') end})
-  local opened=lan_server('--address',address,'--no-build','--practice')
+  local wait=options.demo and M.DEMO_WAIT or 60
+  local opened=lan_server('--address',address,'--no-build','--practice',table.unpack(options.demo and {'--bots-after',tostring(wait)} or {}))
   if opened.exit_code~=0 then
+    if options.demo and (opened.stderr or ''):find('expected: --lan-test',1,true) then
+      fail('這個發佈包太舊，沒有展示功能。','用 2026-12-26 晚上以後的包，或拿掉 --demo。')
+    end
     path.write(path.join(logs,'server.log'),(opened.stdout or '')..(opened.stderr or ''),true)
     fail('配對伺服器開不起來。','細節在 '..path.join(logs,'server.log')..'，把這個檔交給負責配對的人。')
   end
@@ -286,7 +304,8 @@ function M.run(options)
   local agent_log=path.join(logs,'agent.log')
   -- 場次由代理每場自己登記。先替它占一段的話，上一場的後端還沒關完，下一場就會搶同一段埠。
   local env={OMOBA_HOST_SECRET=path.read(path.join(lan,'private','host.secret')):match('^%s*(.-)%s*$'),OMOBA_CPU_CAP='0',
-    OM_RUST_RUN_BINARIES=kept.folder,OM_SCRIPT_SET_ROOT=kept.folder,OMOBA_MATCH_LIMIT=options.now and '0' or nil}
+    OM_RUST_RUN_BINARIES=kept.folder,OM_SCRIPT_SET_ROOT=kept.folder,OMOBA_MATCH_LIMIT=(options.now or options.demo) and '0' or nil,
+    OMB_SELECTION_HEROES=options.demo and table.concat(M.demo_heroes(assert(loadfile(path.join(b.root,'scripts','lua_data','moba_role_match.lua')))()),',') or nil}
   local runs=path.mkdir_p(path.join(home,'runs'))
   local _,agent=process.spawn_owned(agent_copy,{'--erps',server,'--erps-ca',root,'--class','match_agent','--root',b.root,
     '--runs',runs,'--bind','127.0.0.1','--matches','1'},{cwd=b.root,env=env,stdout=agent_log,stderr=path.join(logs,'agent.err.log')})
@@ -314,7 +333,7 @@ function M.run(options)
     {cwd=package.game,env={OMOBA_CPU_CAP='0'},stdout=path.join(logs,'game.out.log'),stderr=path.join(logs,'game.err.log')})
   state.game=game;note()
   local _game <close> = setmetatable({},{__close=function() if process.owned_alive(game) then process.stop_owned(game) end end})
-  say('遊戲開起來了。按「配對」，沒有別的真人時等 60 秒會補機器人。\n關掉遊戲視窗就會收掉所有服務；這個視窗請留著。')
+  say('遊戲開起來了。按「配對」，沒有別的真人時等 '..wait..' 秒會補機器人。\n關掉遊戲視窗就會收掉所有服務；這個視窗請留著。')
   local seen,warned,full=0,false,false
   while process.owned_alive(game) do
     local text=agent_text()
