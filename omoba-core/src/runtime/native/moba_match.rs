@@ -27,12 +27,15 @@ pub use tower_plating::TowerPlatingRules;
 mod first_tower;
 mod first_kill;
 mod kill_log;
+mod combat_stats;
 mod surrender;
 pub use surrender::{set_surrender_voter_absent, surrender_available_in, surrender_tally, toggle_surrender_vote,
     SurrenderRejection, SurrenderTally, SurrenderVote};
 mod objective_notice;
 pub use objective_notice::{OBJECTIVE_TEAM_METRIC_ID,OBJECTIVE_KIND_METRIC_ID,OBJECTIVE_SEQUENCE_METRIC_ID,OBJECTIVE_REMAINING_METRIC_ID};
 pub use kill_log::{PublicKill,KILL_LOG_METRIC_ID,PUBLIC_RESPAWN_METRIC_ID};
+pub use combat_stats::{COMBAT_DAMAGE_TO_HEROES_METRIC_ID,COMBAT_DAMAGE_TAKEN_METRIC_ID,COMBAT_HEALED_METRIC_ID};
+pub(crate) use combat_stats::{record_moba_damage_total,record_moba_heal_total};
 pub use first_kill::{FIRST_KILL_KILLER_METRIC_ID,FIRST_KILL_VICTIM_METRIC_ID,FIRST_KILL_GOLD_METRIC_ID};
 mod kill_bounty;
 mod objective_comeback;
@@ -192,6 +195,7 @@ fn emit_owner_score(world: &World, state: &MobaMatch, phase: crate::runtime::Fac
     }
     first_kill::emit(world,state,phase);
     kill_log::emit(world,state,phase);
+    combat_stats::emit(world,state,phase);
     objective_notice::emit(world,state,phase);
     emit_owner_mana_costs(world,state,phase);
 }
@@ -1980,6 +1984,7 @@ pub fn setup_single_lane_match(world: &mut World, config: SingleLaneConfig) -> R
     world.write_resource::<MasterSeed>().0 = state.config.seed;
     world.write_resource::<CurrentCreepWave>().is_running = false;
     world.insert(state);
+    world.insert(combat_stats::CombatStats::default());
     world.insert(crate::runtime::shop_undo_wire::LockstepHashContract {
         version: crate::transport::SELECTIVE_LOCKSTEP_PROTOCOL_VERSION,
     });

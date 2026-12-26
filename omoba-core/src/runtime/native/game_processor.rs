@@ -5260,6 +5260,7 @@ pub(crate) fn handle_script_heal(world: &mut World, target: Entity, amount: Fixe
         prop.hp - before
     });
     if let Some(gained) = gained {
+        super::moba_match::record_moba_heal_total(world, target, gained);
         // v3 on_heal_received: a skill's heal too (E668, FC-106).
         super::status_event::note_heal(world, target, gained);
         return;
@@ -8060,6 +8061,7 @@ fn handle_heal(world: &mut World, target: Entity, amount: Fixed64) -> Result<(),
             target_props.hp - before
         })
     };
+    super::moba_match::record_moba_heal_total(world, target, gained);
     // v3 on_heal_received (E478): the health it gained.
     super::status_event::note_heal(world, target, gained);
     Ok(())

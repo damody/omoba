@@ -2473,6 +2473,9 @@ pub struct MobaHudPresentation {
     /// public; each kill repeats for about 3 s, by sequence
     #[prost(message, repeated, tag = "19")]
     pub kills: ::prost::alloc::vec::Vec<KillPresentation>,
+    /// public after the match ends; every scoreboard player, by player; empty = unknown
+    #[prost(message, repeated, tag = "24")]
+    pub combat_totals: ::prost::alloc::vec::Vec<CombatTotalsPresentation>,
 }
 #[derive(Clone, Copy, PartialEq, ::prost::Message)]
 pub struct RespawnPresentation {
@@ -2494,6 +2497,20 @@ pub struct KillPresentation {
     pub victim_player_id: u32,
     #[prost(uint32, repeated, tag = "4")]
     pub assist_player_ids: ::prost::alloc::vec::Vec<u32>,
+}
+#[derive(Clone, Copy, PartialEq, ::prost::Message)]
+pub struct CombatTotalsPresentation {
+    #[prost(uint32, tag = "1")]
+    pub player_id: u32,
+    /// health actually lost by enemy heroes
+    #[prost(uint32, tag = "2")]
+    pub damage_to_heroes: u32,
+    /// health actually lost, from any source
+    #[prost(uint32, tag = "3")]
+    pub damage_taken: u32,
+    /// health actually regained by the player, natural regeneration excluded
+    #[prost(uint32, tag = "4")]
+    pub healed: u32,
 }
 #[derive(Clone, Copy, PartialEq, ::prost::Message)]
 pub struct ObjectiveNoticePresentation {

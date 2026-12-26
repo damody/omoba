@@ -1571,6 +1571,7 @@ message MobaHudPresentation {
   ObjectiveNoticePresentation objective_notice = 17; // current public milestone; absent clears it
   repeated RespawnPresentation respawns = 18; // public; only players waiting to respawn, by player
   repeated KillPresentation kills = 19; // public; each kill repeats for about 3 s, by sequence
+  repeated CombatTotalsPresentation combat_totals = 24; // public after the match ends; every scoreboard player, by player; empty = unknown
 }
 
 message RespawnPresentation {
@@ -1583,6 +1584,13 @@ message KillPresentation {
   uint32 killer_player_id = 2; // 0 = no player is credited (tower, minion, ...)
   uint32 victim_player_id = 3;
   repeated uint32 assist_player_ids = 4;
+}
+
+message CombatTotalsPresentation {
+  uint32 player_id = 1;
+  uint32 damage_to_heroes = 2; // health actually lost by enemy heroes
+  uint32 damage_taken = 3; // health actually lost, from any source
+  uint32 healed = 4; // health actually regained by the player, natural regeneration excluded
 }
 
 message ObjectiveNoticePresentation {

@@ -240,6 +240,7 @@ pub fn project(snapshot: &FilteredRenderSnapshot, player_id: u32) -> Option<Moba
     let scoreboard = crate::scoreboard::project(snapshot);
     let (respawns, kills) = if phase == 1 { crate::public_kills::project(snapshot, scoreboard.as_ref()) } else { Default::default() };
     Some(MobaHudPresentation {
+        combat_totals: if phase == 2 { crate::public_kills::combat_totals(snapshot, scoreboard.as_ref()) } else { Vec::new() },
         respawns,
         kills,
         schema_version: SCHEMA_VERSION,
