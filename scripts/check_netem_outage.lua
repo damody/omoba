@@ -1,6 +1,6 @@
 -- Verdict for a split run with --netem-outage (E060): proxy outage evidence,
 -- client STALLED/READY or link-lost per window, a rejoin of the same match after
--- every link-lost window (hero held, resume token accepted), and no desync/termination.
+-- every link-lost window (hero walked home and was handed back, resume token accepted), and no desync/termination.
 -- Usage: tools/lua/lua.exe scripts/check_netem_outage.lua --run SPLIT_RUN_DIR
 local source=debug.getinfo(1,'S').source:sub(2)
 package.path=assert(source:match('^(.*)[/\\]'))..'/?.lua;'..package.path
@@ -44,15 +44,16 @@ function M.check(root)
     local stalled,recovered,link_lost=count(log,'authority link stalled'),count(log,'authority link recovered'),count(log,'authority link lost')
     if lost then
       gate(label..'-link-lost-verdict',link_lost==1 and stalled>=1,('player=%s stalled=%d lost=%d'):format(player,stalled,link_lost))
-      -- Rejoin: the runtime reports it after the lost link, the server held the hero
-      -- and admitted the same player again with its resume token.
+      -- Rejoin: the runtime reports it after the lost link, the server sent the hero home,
+      -- gave it back (omb state/unattended.rs) and admitted the same player again with its resume token.
       local log_text=log or ''
       local lost_at=log_text:find('authority link lost',1,true)
       local rejoined_at=lost_at and log_text:find('client-runtime rejoined',lost_at,true)
-      local held=count(server,('hero held player=%s '):format(player))
+      local home=count(server,('[unattended] 玩家 %s 已 '):format(player))
+      local handed_back=count(server,('[unattended] 玩家 %s 回來了'):format(player))
       local readmitted=count(server,('KCP player rejoined player=%s '):format(player))
-      gate(label..'-rejoined',rejoined_at~=nil and held>=1 and readmitted>=1,
-        ('player=%s runtime_rejoined=%s hero_held=%d server_rejoined=%d'):format(player,tostring(rejoined_at~=nil),held,readmitted))
+      gate(label..'-rejoined',rejoined_at~=nil and home>=1 and handed_back>=1 and readmitted>=1,
+        ('player=%s runtime_rejoined=%s hero_home=%d handed_back=%d server_rejoined=%d'):format(player,tostring(rejoined_at~=nil),home,handed_back,readmitted))
     else
       gate(label..'-stalled-then-recovered',stalled>=1 and recovered>=1 and link_lost==0,('player=%s stalled=%d recovered=%d lost=%d'):format(player,stalled,recovered,link_lost))
     end
