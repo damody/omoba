@@ -15572,6 +15572,39 @@ pub(crate) mod live_soak_replica_parity {
         assert!(pulsed.get()>0,"its pulse reached the enemy hero");
     }
 
+    /// W23：石碑剛好放在敵人正中央時沒有「向外」的方向，要沿施法者面向推開；兩隊副本每格都和後端相同。
+    #[test]
+    fn an_earth_stele_on_top_of_an_enemy_pushes_it_along_the_casters_facing() {
+        // 施法者在敵人左邊，和施法者正好站在同一點：方向都來自面向，不靠兩點的位置。
+        for enemy_x in [450,0] {
+        let (start,end)=(std::cell::Cell::new(None),std::cell::Cell::new(None));let slot=std::cell::Cell::new(0u32);
+        let mismatches=soak_match(SingleLaneConfig {wave_interval:Fixed64::from_i32(10000),mana_enabled:true,
+            heroes:["akiyama_nobutomo".into(),"training_luminary".into()],..three_lane_config()},200,1,
+            &|authority|{
+                let y=isolated_skill_origin_y();
+                for (hero,x) in hero_pair(authority).into_iter().zip([0,enemy_x]) {
+                    place_hero(authority,hero,x,y);set_hold(authority,hero);disarm_attack(authority,hero);
+                    let mut p=authority.write_storage::<CProperty>();let p=p.get_mut(hero).unwrap();p.mhp=Fixed64::from_i32(20000);p.hp=p.mhp;
+                }
+                let own=hero_pair(authority)[0];authority.write_storage::<Facing>().insert(own,Facing::from_rad_f32(0.0)).unwrap();
+                let mut heroes=authority.write_storage::<Hero>();let h=heroes.get_mut(own).unwrap();h.level=18;
+                h.ability_levels.insert("b24_earth_stele".into(),4);
+                h.mana_pool=Some(omoba_core::runtime::ability_runtime::ManaPool::full(Fixed64::from_i32(9000)).unwrap());
+                slot.set(h.abilities.iter().position(|id|id=="b24_earth_stele").unwrap() as u32);
+            },
+            &mut |authority,tick|{
+                let at=authority.read_storage::<Pos>().get(hero_pair(authority)[1]).unwrap().0;end.set(Some(at));
+                if tick!=20 {return vec![];}
+                start.set(Some(at));vec![(1,cast_at(slot.get(),at))]
+            });
+        assert!(mismatches.is_empty(),"{enemy_x}: {:#?}",mismatches.first());
+        // The caster faces right, so the push is to the right.
+        let moved=end.get().unwrap()-start.get().unwrap();
+        assert!(moved.x>Fixed64::from_i32(300),"{enemy_x}: pushed away along the facing: {moved:?}");
+        assert!(moved.y.raw().abs()<moved.x.raw()/4,"{enemy_x}: and not sideways: {moved:?}");
+        }
+    }
+
     /// W23（S-053）：召喚物拿到的被動要真的啟動。羽柴的鳳凰學會「擴散之火」；兩隊各召一隻，副本每格都和後端相同。
     #[test]
     fn a_summon_learns_the_passives_it_is_given_and_keeps_team_replicas_identical() {

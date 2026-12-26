@@ -73,7 +73,11 @@ return function(ctx)
                   select = { from = "self", shape = "circle", radius = "$radius", team = "enemy", types = { "hero" },
                     flags = { "include_illusions" } },
                   actions = {
-                    { op = "knockback", who = "it", from = "self", distance = "$knock_distance", duration = "$knock_duration", stun = false },
+                    { op = "if", cond = "distance(it, self) > 0", actions = {
+                      { op = "knockback", who = "it", from = "self", distance = "$knock_distance", duration = "$knock_duration", stun = false },
+                    }, otherwise = {
+                      { op = "knockback", who = "it", from = "offset(self, caster.forward, -1)", distance = "$knock_distance", duration = "$knock_duration", stun = false },
+                    } },
                     { op = "let", name = "stele", value = "self" },
                     { op = "let", name = "victim", value = "it" },
                     { op = "repeat", count = "$bounce_checks", interval = "$bounce_check_interval", first = "$bounce_check_interval",
@@ -154,6 +158,7 @@ return function(ctx)
             text = "震開後 0.1 秒起每 0.1 秒檢查一次、共六次：目標 100 內有己方的大地禁錮岩石（B24T_HIDE_hero）就把位移改成朝石碑、速度 1000 − 150 × 已檢查次數（redirect_motion），之後這次震開不再檢查。" },
           { policy = "as_source", ref = "vscripts/heroes/B_Unified/B24.lua:180",
             text = "傷害固定 200，不隨等級成長（KV Damage 只有一個值）；原作說明也寫 200。" },
+          { policy = "note", text = "石碑剛好放在敵人正中央時沒有「向外」的方向，改成沿施法者面向推開，距離與時間不變（協調者 2026-12-26 決定）。" },
           { policy = "as_source", ref = "npc/B_Unified/B24.txt:65-74",
             text = "石碑飛彈由 KV OnProjectileHitUnit 結算，攻擊者是秋山信友本人（物理技能傷害 100），只打非英雄單位（DOTA_UNIT_TARGET_BASIC）且要看得到（FOW_VISIBLE），隨機挑一個。" },
           { policy = "as_source", ref = "npc/B_Unified/B24.txt:77-101",

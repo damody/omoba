@@ -436,6 +436,7 @@ local data = {
       pierces_magic_immunity = true,
       target_type = "none",
       v3 = {
+        ability_flags = { "pierce_magic_immune" },
         bot = { kind = "self_engage", source = "derived", threat_radius = 900 },
         coverage = "rust_handler",
         handler = "No8_tanegashima",
@@ -785,6 +786,7 @@ local data = {
           {
             dispel = "basic",
             id = "b01w_sniper",
+            remove_on = { "death" },
             reveal = "public",
             runtime_id = "b01_sniper_mode",
             text = {
@@ -1145,6 +1147,7 @@ local data = {
           {
             dispel = "basic",
             id = "b01t_stage",
+            remove_on = { "death" },
             reveal = "public",
             runtime_id = "b01_three_stage",
             text = {
@@ -1453,6 +1456,7 @@ local data = {
             id = "a34e_slow",
             reveal = "public",
             runtime_id = "generic_slow:a34_iceberg_strike:{caster}",
+            tags = { "slow" },
             text = {
               en = {
                 body = "Movement speed reduced by {slow} and attack speed by {attack_slow}.",
@@ -1628,7 +1632,7 @@ local data = {
       target_type = "point",
       targeting_shape = { kind = "line", width_key = "shape_width" },
       v3 = {
-        bot = { kind = "enemy_line", min_targets = 1, note = "point skill without an area: aimed at the nearest enemy", source = "derived" },
+        bot = { kind = "enemy_line", line_width = "end_radius", line_width_scale = 2, min_targets = 1, source = "derived" },
         coverage = "rust_handler",
         handler = "No3_frost_breath",
         info = {
@@ -2108,6 +2112,7 @@ local data = {
       max_level = 4,
       target_type = "unit",
       v3 = {
+        ability_flags = { "no_target_self" },
         bot = { kind = "enemy_hero", source = "derived" },
         coverage = "expressible",
         info = {
@@ -2364,6 +2369,7 @@ local data = {
       target_type = "unit",
       unit_target = "ally",
       v3 = {
+        ability_flags = { "self_cast_allowed", "can_target_buildings" },
         bot = { below_hp_per_mille = 600, kind = "ally_heal", source = "authored" },
         coverage = "expressible",
         info = {
@@ -3384,7 +3390,7 @@ local data = {
       target_type = "point",
       targeting_shape = { kind = "line", width_key = "shape_width" },
       v3 = {
-        bot = { kind = "enemy_line", min_targets = 1, note = "point skill without an area: aimed at the nearest enemy", source = "derived" },
+        bot = { kind = "enemy_line", line_width = "radius", line_width_scale = 2, min_targets = 1, source = "derived" },
         coverage = "rust_handler",
         handler = "No1_fang_slash",
         info = {
@@ -3934,7 +3940,7 @@ local data = {
       target_type = "point",
       targeting_shape = { kind = "line", width_key = "shape_width" },
       v3 = {
-        bot = { kind = "enemy_line", min_targets = 1, note = "point skill without an area: aimed at the nearest enemy", source = "derived" },
+        bot = { kind = "enemy_line", line_width = "end_width", line_width_scale = 2, min_targets = 1, source = "derived" },
         coverage = "rust_handler",
         handler = "No4_sky_fang",
         info = {
@@ -4626,6 +4632,7 @@ local data = {
             id = "b29e_slow",
             reveal = "public",
             runtime_id = "generic_slow:b29_quake_axe:{caster}",
+            tags = { "slow" },
             text = {
               en = {
                 body = "Movement speed reduced by {slow}.",
@@ -7656,6 +7663,7 @@ local data = {
           {
             dispel = "basic",
             id = "b06t_warrior",
+            remove_on = { "death" },
             reveal = "public",
             runtime_id = "b06_first_warrior:{caster}",
             text = {
@@ -7892,9 +7900,10 @@ local data = {
         { cast_time = 0, cooldown = 5.0, mana_cost = 0, range = 0 },
       },
       max_level = 5,
+      requires_status = "a07t_strongest",
       target_type = "none",
       v3 = {
-        bot = { kind = "none", reason = "sub-ability (cast through its parent)", source = "derived" },
+        bot = { kind = "self_engage", source = "derived", threat_radius = 900 },
         coverage = "expressible",
         info = {
           { field = "cooldown", value = "cooldown" },

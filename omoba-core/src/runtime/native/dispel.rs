@@ -1045,6 +1045,26 @@ mod tests {
         assert_eq!(PurgeSpec::from_payload(PURGE_BUFF, Fixed64::ONE, &round.payload()), Some(round));
     }
 
+    /// 葵紋越前康繼．禦神刀 clears statuses tagged `slow` (原作 empties the custom slow table): the slows of
+    /// 阿松's 冰山之襲 and 村上義清's 震地斧 are in that table and must carry the tag in the game's catalog.
+    #[test]
+    fn the_custom_slows_of_authored_heroes_go_with_the_slow_tag() {
+        let mut world = World::new();
+        world.register::<Faction>();
+        world.insert(BuffStore::new());
+        let hero = world.create_entity().with(Faction::new(FactionType::Player, 1)).build();
+        let slows = ["generic_slow:a34_iceberg_strike:7:0", "generic_slow:b29_quake_axe:7:0", "generic_slow:a02_venom_arrow:7:0"];
+        for id in slows.into_iter().chain(["b01_sniper_mode"]) {
+            world.write_resource::<BuffStore>().add(hero, id, Fixed64::from_i32(5), json!({}));
+        }
+        let spec = PurgeSpec { mode: PurgeMode::All, side: None, team: SourceTeam::Any, except: Vec::new(), states: Vec::new(), limit: None,
+            tags: vec!["slow".into()], exclude_tags: Vec::new(), max_elapsed: None, source: SourceRule::default() };
+        assert_eq!(purge(&world, hero, &spec), slows.len());
+        let buffs = world.read_resource::<BuffStore>();
+        for id in slows { assert!(!buffs.has(hero, id), "{id}"); }
+        assert!(buffs.has(hero, "b01_sniper_mode"), "a buff without the tag stays");
+    }
+
     /// `max_elapsed` (B27 old, GetElapsedTime() < 0.1): only statuses applied less than that long
     /// ago go, a refresh keeping the first application; with tags, a protected one just applied
     /// goes and an older one stays.

@@ -37,7 +37,7 @@ return function(ctx)
           { id = "b01w_sniper", runtime_id = "b01_sniper_mode", text = { zh_TW = { name = "狙擊模式", body = "基礎攻擊力 +{attack_bonus}，攻擊距離 +{range_bonus}。" }, en = { name = "Sniper Mode", body = "+{attack_bonus} base attack damage and +{range_bonus} attack range." } }, duration = "$duration", stacking = "refresh", dispel = "basic", visibility = "buff",
             reveal = "public", cue = "b01w_sniper_stance", remove_on = { "death" },
             stats = { base_attack_damage = "$attack_bonus", attack_range = "$range_bonus" },
-            notes = "原作 modifier_B01W：ATTACK_RANGE_BONUS、BASEATTACK_BONUSDAMAGE、BONUS_NIGHT_VISION、動作替換；沒寫 IsPurgable：依 §12.3 暫定 basic（推定，M2 實測）；現行 BuffStore 沒有任何來源會驅散它。現行 buff id 固定 b01_sniper_mode，重施只刷新。" },
+            notes = "原作 modifier_B01W：ATTACK_RANGE_BONUS、BASEATTACK_BONUSDAMAGE、BONUS_NIGHT_VISION、動作替換；沒寫 IsPurgable：依 §12.3 暫定 basic（推定，M2 實測）；現行 BuffStore 沒有任何來源會驅散它。現行 buff id 固定 b01_sniper_mode，重施只刷新。死亡時移除的原作依據不明，2026-12-26 照來源保留（對局沒有影響：英雄死亡本來就清掉全部狀態）。" },
         },
         events = {
           on_cast = {
@@ -180,7 +180,7 @@ return function(ctx)
             stats = { base_attack_damage_pct = "$damage_pct" },
             -- 2026-11-13 user review: the damage is on his attacks, so each attack in 三段 shows it (a look only).
             triggers = { on_attack_launch = { actions = { { op = "cue", id = "b01t_volley", at = "self", to = "event.target" } } } },
-            notes = "原作 modifier_B01T：BASEDAMAGEOUTGOING_PERCENTAGE +200，沒寫 IsPurgable（依 §12.3 暫定 basic）。現行 buff id 固定 b01_three_stage（StatKey BaseDamageOutgoingPercentage）。" },
+            notes = "原作 modifier_B01T：BASEDAMAGEOUTGOING_PERCENTAGE +200，沒寫 IsPurgable（依 §12.3 暫定 basic）。現行 buff id 固定 b01_three_stage（StatKey BaseDamageOutgoingPercentage）。死亡時移除的原作依據不明，2026-12-26 照來源保留（對局沒有影響：英雄死亡本來就清掉全部狀態）。" },
         },
         events = {
           on_cast = {
