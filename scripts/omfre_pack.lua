@@ -6,10 +6,10 @@
 -- 有 omfre/target/export/manifest.json 就依它打包（--manifest FILE 換一份，--no-manifest 不用）。
 -- 不經 Unreal 做出來的英雄動作（omfre/docs/status/W15.md）：使用者採用的複製到 omfre/target/own-animations/<名稱>/（manifest.json 加動作檔），
 -- 一定會收；--no-manifest 時不收。還沒採用的加 --own-animations 才收。
--- 沒給 --out 時，打好並檢查通過才設成現用版（omfre_packages.lua），有局在跑也可以換。--build 先編譯 om-pack；--check 打包後驗證雜湊、全部載入一次，
+-- 沒給 --out 時，打好並檢查通過才設成現用版（omfre_packages.lua），有局在跑也可以換。--build 先編譯 om-pack 與 om-content-refs；--check 打包後驗證雜湊、全部載入一次，
 -- 並核對內容目錄（om-content）與資料檔引用的資產都在套件裡，缺的逐一列出、exit 1。--no-pack 不打包，只做 --build／--check。
 -- 打包前核對家紋檔 omfre/look/crests/crests.bin 的雜湊，不在或不同就停。
--- om-pack 取自 CARGO_TARGET_DIR（預設 omfre/target）的 release。字型的取得方式見 om-assets/README.md。
+-- 兩支都取自 CARGO_TARGET_DIR（預設 omfre/target）的 release。字型的取得方式見 om-assets/README.md。
 local source=debug.getinfo(1,'S').source:sub(2)
 package.path=assert(source:match('^(.*)[/\\]'))..'/?.lua;'..package.path
 local b=require('_bootstrap')
@@ -41,6 +41,8 @@ local function main(argv)
   end
   local target=os.getenv('CARGO_TARGET_DIR') or p.join(omfre,'target')
   local exe=p.join(target,'release',platform.is_windows and 'om-pack.exe' or 'om-pack')
+  -- 內容目錄用到哪些資產由遊戲那邊列出，om-pack 不認識內容目錄。
+  local lister=p.join(target,'release',platform.is_windows and 'om-content-refs.exe' or 'om-content-refs')
   local function run(label,program,args)
     print('[omfre-pack] '..label);io.stdout:flush()
     local r=process.run(program,args,{cwd=omfre,check=false})
@@ -49,7 +51,8 @@ local function main(argv)
     return r.exit_code
   end
   if build then
-    local code=run('build om-pack','cargo',{'build','--release','-j','12','-p','om-assets','--features','materials,content','--target-dir',target})
+    local code=run('build om-pack','cargo',{'build','--release','-j','12','-p','om-assets','--features','materials','--bin','om-pack','--target-dir',target})
+    if code==0 then code=run('build om-content-refs','cargo',{'build','--release','-j','12','-p','om-content','--bin','om-content-refs','--target-dir',target}) end
     if code~=0 then return code end
   end
   assert(p.is_file(exe),'om-pack not found: '..exe..' (add --build)')
@@ -61,6 +64,14 @@ local function main(argv)
   local publish=pack and p.absolute(out)==p.absolute(current)
   if publish then out,check=p.join(current,'building'),true end
   p.mkdir_p(out)
+  local list=p.join(out,('content-refs-%d-%d.json'):format(os.time(),math.random(100000,999999)))
+  if check then
+    assert(p.is_file(lister),'om-content-refs not found: '..lister..' (add --build)')
+    -- 內容編在執行檔裡：內容目錄改過而它沒重編，清單就是舊的。
+    require('run_artifacts').verify_current_build('om-content-refs',lister)
+    local code=run('list references',lister,{'--out',list})
+    if code~=0 then return code end
+  end
   -- 有匯出清單就用它；每英雄動畫、單位與場景資料、材質都由清單帶入。
   if pack and manifest==nil then
     local file=p.join(omfre,'target','export','manifest.json')
@@ -89,7 +100,7 @@ local function main(argv)
     for _,v in ipairs(extra) do args[#args+1]=v end
     local code=pack and run('build '..name,exe,args) or 0
     if code==0 and check then code=run('check '..name,exe,{'check',file}) end
-    if code==0 and check then code=run('references '..name,exe,{'refs',file,'--root',b.root}) end
+    if code==0 and check then code=run('references '..name,exe,{'refs',file,'--list',list,'--root',b.root}) end
     if code==0 and publish then
       local version,why=require('omfre_packages').publish(b.root,out,name)
       print(('[omfre-pack] %s 現用：%s%s'):format(name,version.id,why and '；固定檔名沒換成：'..why or ''))
@@ -97,6 +108,7 @@ local function main(argv)
     end
     if code~=0 then failed=code end
   end
+  if check then os.remove(list) end
   return failed
 end
 

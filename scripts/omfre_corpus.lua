@@ -44,7 +44,7 @@ local function main(argv)
     return r.exit_code
   end
   if build then
-    local code=run('build om-pack','cargo',{'build','--release','-j','12','-p','om-assets','--features','materials,content','--target-dir',target})
+    local code=run('build om-pack','cargo',{'build','--release','-j','12','-p','om-assets','--features','materials','--bin','om-pack','--target-dir',target})
     if code~=0 then return code end
   end
   assert(p.is_file(exe),'找不到 om-pack：'..exe..'（加 --build）')

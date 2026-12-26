@@ -194,6 +194,7 @@ local function check(name)
   local state={}
   add(state,package_file(name))
   add(state,RELEASE..'om-pack'..EXE)
+  add(state,RELEASE..'om-content-refs'..EXE)
   return stage('check-'..name..'-'..(OUT:gsub('[^%w]+','_')),'檢查 '..name,state,package_file(name),function()
     return lua('omfre_pack.lua',{name,'--no-pack','--check','--out',OUT})
   end)
