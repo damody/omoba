@@ -27,16 +27,21 @@ function M.mirror_source(snapshot,process)
   local wanted=os.getenv('OMFRE_COMMIT')
   local commit=git('rev-parse','--verify',(wanted and wanted~='' and wanted or 'HEAD')..'^{commit}'):match('%x+')
   git('read-tree','--reset','-u',commit)
-  -- 前端建置要讀的 omfue 設定不在 split 的快照範圍內。內容沒變就不改寫，免得每次重編。
-  local files={path.join('omfue','Config','DefaultGame.ini')}
-  local ui=path.join('omfue','Content','Omoba','UI')
-  for name in require('lfs').dir(path.join(b.root,ui)) do
-    if name:match('%.json$') then files[#files+1]=path.join(ui,name) end
+  -- 前端建置要讀的 omfue 設定不在 split 的快照範圍內。從 omfue 已提交的版本取（協調者 2026-12-26，第四輪起），
+  -- 工作目錄裡沒提交的不會進包；OMFUE_COMMIT 指定凍結的那個，沒設就用 HEAD。內容沒變就不改寫，免得每次重編。
+  local fue=path.join(b.root,'omfue')
+  local function ue(...) return process.run('git',{'-C',fue,...},{cwd=b.root}).stdout end
+  local asked=os.getenv('OMFUE_COMMIT')
+  local fue_commit=ue('rev-parse','--verify',(asked and asked~='' and asked or 'HEAD')..'^{commit}'):match('%x+')
+  local files={'Config/DefaultGame.ini'}
+  for name in ue('ls-tree','--name-only',fue_commit,'Content/Omoba/UI/'):gmatch('[^\r\n]+') do
+    if name:match('%.json$') then files[#files+1]=name end
   end
   for _,file in ipairs(files) do
-    local text,to=path.read(path.join(b.root,file),true),path.join(snapshot,file)
-    if not path.is_file(to) or path.read(to,true)~=text then path.write(to,text,true,true) end
+    local text,to=ue('show',fue_commit..':'..file),path.join(snapshot,'omfue',file)
+    if not path.is_file(to) or path.read(to,true):gsub('\r\n','\n')~=text:gsub('\r\n','\n') then path.write(to,text,true,true) end
   end
+  path.write(snapshot..'.omfue-commit',fue_commit..'\n',true)
   path.write(snapshot..'.omfre-commit',commit..'\n',true)
   return commit
 end

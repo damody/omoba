@@ -143,4 +143,29 @@ do -- 共用建置的用戶端落後哪些提交
   lines=note(shared,('a 甲\n'):rep(8));assert(#lines==7 and lines[7]:find('3 個',1,true))
   assert(#note(shared)==0,'查不到不影響開局')
 end
+-- 快照裡的 omfue 設定來自已提交的版本，不是工作目錄；內容相同（只差換行）就不改寫。
+do
+  local path=require('_bootstrap').lib('path')
+  local root=path.join(require('_bootstrap').root,'target','omfre-mirror-test-'..os.time()..'-'..math.random(0,99999))
+  local committed={['Config/DefaultGame.ini']='[a]\nb=1\n',['Content/Omoba/UI/t.json']='{"committed":true}'}
+  local fake={run=function(_,args)
+    local line=table.concat(args,' ')
+    if line:find('rev%-parse') then return {stdout=(line:find('omfue',1,true) and 'fe' or 'ab'):rep(20)..'\n'} end
+    if line:find('ls%-tree') then return {stdout='Content/Omoba/UI/t.json\nContent/Omoba/UI/t.png\n'} end
+    local file=line:match(' show %x+:(.+)$')
+    return {stdout=file and assert(committed[file],file) or ''}
+  end}
+  local function mirror() return require('omfre_run_client').mirror_source(path.join(root,'snap'),fake) end
+  assert(mirror()==('ab'):rep(20))
+  local ini=path.join(root,'snap','omfue','Config','DefaultGame.ini')
+  assert(path.read(ini,true)==committed['Config/DefaultGame.ini'],'設定要來自提交')
+  assert(path.read(path.join(root,'snap','omfue','Content','Omoba','UI','t.json'),true)=='{"committed":true}')
+  assert(not path.is_file(path.join(root,'snap','omfue','Content','Omoba','UI','t.png')))
+  assert(path.read(path.join(root,'snap')..'.omfue-commit'):match('%x+')==('fe'):rep(20))
+  path.write(ini,'[a]\r\nb=1\r\n',true,true);mirror()
+  assert(path.read(ini,true)=='[a]\r\nb=1\r\n','只差換行不改寫')
+  path.write(ini,'[a]\nb=2\n',true,true);mirror()
+  assert(path.read(ini,true)==committed['Config/DefaultGame.ini'],'內容不同要換回提交的')
+  for _,f in ipairs{ini,path.join(root,'snap','omfue','Content','Omoba','UI','t.json'),path.join(root,'snap')..'.omfue-commit',path.join(root,'snap')..'.omfre-commit'} do os.remove(f) end
+end
 print('omfre_run_client_test ok')
