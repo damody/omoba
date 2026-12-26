@@ -2509,8 +2509,8 @@ mod ability_cue_projection_tests {
     fn a_hidden_status_look_reaches_its_owner_team_only() {
         use crate::runtime::buff_visual_state::{BuffVisualState,SCHEMA_ID};
         // vfx inventory batch 26: a hidden status with a cue has a cue-only buff, not public (one exception below).
-        let Some(look)=(1..u16::MAX).map(omoba_template_ids::BuffId)
-            .find(|id|omoba_template_ids::buff_is_cue_only(*id)&&!omoba_template_ids::buff_is_public(*id)) else {return;};
+        let look=(1..u16::MAX).map(omoba_template_ids::BuffId)
+            .find(|id|omoba_template_ids::buff_is_cue_only(*id)&&!omoba_template_ids::buff_is_public(*id)).expect("a cue-only status that is not public");
         let stun=omoba_template_ids::buff_by_name("stun").unwrap();
         let state=BuffVisualState(vec![(stun.raw(),1024),(look.raw(),2048)]);
         let public=BuffVisualState(vec![(stun.raw(),1024)]).encode().unwrap();

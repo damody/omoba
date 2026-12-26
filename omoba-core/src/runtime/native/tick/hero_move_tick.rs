@@ -808,10 +808,7 @@ mod tests {
             .parent()
             .expect("repo root")
             .join("scripts/lua_data/TD_1");
-        if !scene.exists() {
-            eprintln!("skipping TD_1 movement test: {} missing", scene.display());
-            return;
-        }
+        assert!(scene.exists(), "{} missing", scene.display());
 
         let mut world =
             crate::runtime::create_world_for_scene(&scene).expect("TD_1 world should initialize");

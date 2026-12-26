@@ -26,7 +26,7 @@ if gen.exit_code ~= 0 then io.stderr:write(gen.stderr or ""); os.exit(1) end
 local env = { OM_V3_CONTENT = b.root .. "/target/v3-content/v3-content.json" }
 if target_dir then env.CARGO_TARGET_DIR = target_dir end
 local test = process.run("cargo", { "test", "--manifest-path", b.root .. "/omoba-content-model/Cargo.toml",
-  "--test", "v3_full_content", "--", "--nocapture" }, { cwd = b.root, check = false, env = env })
+  "--test", "v3_full_content", "--", "--ignored", "--nocapture" }, { cwd = b.root, check = false, env = env })
 local out = (test.stdout or "") .. (test.stderr or "")
 for line in out:gmatch("[^\r\n]+") do
   if line:match("^v3 content:") or line:match("test result:") or line:match("panicked") or line:match("^error") then print(line) end

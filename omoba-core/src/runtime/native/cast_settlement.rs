@@ -518,7 +518,7 @@ mod tests;
 #[cfg(test)]
 #[test]
 fn pathing_blockers_of_one_cast_stand_beside_each_other() {
-    let Some(rock)=omoba_template_ids::summon_by_name("b22w_rock") else {return;};
+    let rock=omoba_template_ids::summon_by_name("b22w_rock").expect("b22w_rock");
     assert!(omoba_template_ids::active_summon_stats(rock).unwrap().blocks_pathing);
     let (mut world,hero)=crate::runtime::native::moba_match::stop_command_world();
     world.register::<Faction>();world.register::<CollisionRadius>();world.register::<Unit>();
@@ -543,7 +543,7 @@ fn pathing_blockers_of_one_cast_stand_beside_each_other() {
 #[cfg(test)]
 #[test]
 fn a_pathing_blocker_need_not_be_reachable_from_its_caster() {
-    let Some(_)=omoba_template_ids::summon_by_name("b22w_rock") else {return;};
+    assert!(omoba_template_ids::summon_by_name("b22w_rock").is_some());
     let (mut world,hero)=crate::runtime::native::moba_match::stop_command_world();
     world.register::<Faction>();world.register::<CollisionRadius>();world.register::<Unit>();
     let team=world.read_storage::<Faction>().get(hero).map_or(1,|faction|faction.team_id);

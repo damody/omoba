@@ -1,26 +1,20 @@
 //! Full v3 content (scripts/gen_v3_content.lua): every history_nobu hero and shop item, listed or
 //! not, loads as content-model V3Block and passes validate_block. Run through
 //! `tools\lua\lua.exe scripts\check_v3_content.lua`, which writes the file and sets OM_V3_CONTENT.
-//! Without OM_V3_CONTENT the test checks the default file when it exists and skips otherwise.
+//! Ignored in a plain `cargo test`: the file is a build product. check_v3_content.lua runs it.
 //! Until V3Block has an `ir` field (M3 ir.rs), each block's `ir` is taken off before loading and
 //! only counted; once the field exists the block loads with it.
 use omoba_content_model::v3::{validate_block, V3Block};
 use std::path::PathBuf;
 
-fn content_path() -> Option<PathBuf> {
-    if let Ok(p) = std::env::var("OM_V3_CONTENT") {
-        return Some(PathBuf::from(p));
-    }
-    let p = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../target/v3-content/v3-content.json");
-    p.is_file().then_some(p)
+fn content_path() -> PathBuf {
+    std::env::var_os("OM_V3_CONTENT").map_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../target/v3-content/v3-content.json"), PathBuf::from)
 }
 
 #[test]
+#[ignore = "run tools\\lua\\lua.exe scripts\\check_v3_content.lua"]
 fn every_v3_block_loads() {
-    let Some(path) = content_path() else {
-        eprintln!("skip: no v3 content (run tools\\lua\\lua.exe scripts\\check_v3_content.lua)");
-        return;
-    };
+    let path = content_path();
     let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
     let content: serde_json::Value = serde_json::from_str(&text).expect("v3 content is JSON");
     assert_eq!(content["kind"], "full", "kind = full");
