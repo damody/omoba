@@ -23,7 +23,7 @@ local function main(argv)
   local omfre=p.join(b.root,'omfre')
   local out=p.join(omfre,'target','packages')
   local platforms,build,check,pack,extra,threads,manifest,own={'windows','android'},false,false,true,{},false,nil,false
-  local at_client,commits=nil,{}
+  local at_client,content,commits=nil,nil,{}
   local i=1
   while i<=#argv do
     local v=argv[i]
@@ -42,7 +42,7 @@ local function main(argv)
     elseif v=='--out' then i=i+1;out=p.absolute((assert(argv[i],'--out needs a directory')))
     elseif v:sub(1,2)=='--' then
       extra[#extra+1]=v;i=i+1;extra[#extra+1]=assert(argv[i],v..' needs a value')
-      if v=='--threads' then threads=true elseif v=='--manifest' then manifest=true end
+      if v=='--threads' then threads=true elseif v=='--manifest' then manifest=true elseif v=='--content-root' then content=argv[i] end
     else error('unknown argument: '..v..'\n'..USAGE) end
     i=i+1
   end
@@ -84,7 +84,14 @@ local function main(argv)
   -- 有匯出清單就用它；每英雄動畫、單位與場景資料、材質都由清單帶入。
   if pack and manifest==nil then
     local file=p.join(omfre,'target','export','manifest.json')
-    if p.is_file(file) then extra[#extra+1]='--manifest';extra[#extra+1]=file
+    if p.is_file(file) then
+      extra[#extra+1]='--manifest';extra[#extra+1]=file
+      local more=p.join(out,'new-effects.json')
+      local added=require('omfre_pack_sources').new_effects(file,content or p.join(b.root,'omfue'),more)
+      if #added>0 then
+        extra[#extra+1]='--manifest';extra[#extra+1]=more
+        print(('[omfre-pack] 匯出清單沒有的新特效 %d 個，一併收進：%s'):format(#added,table.concat(added,'、')))
+      end
     else print('[omfre-pack] 沒有匯出清單，只打包 omfue 的來源資料夾（清單由 scripts/omfre_export.lua 產生）') end
   end
   local accepted=p.join(omfre,'target','own-animations')
