@@ -10,7 +10,10 @@ local source=debug.getinfo(1,'S').source:sub(2)
 package.path=assert(source:match('^(.*)[/\\]'))..'/?.lua;'..package.path
 local b=require('_bootstrap')
 local path,process=b.lib('path'),b.lib('process')
-local M={HOME='omfre-accept-lobby',RECIPES={quick='scripts/lua_data/moba_single_player_quick.lua'},
+-- 要同時開兩份時，用 OMFRE_ACCEPT_HOME 給第二份另一個資料夾名（只能是 omfre-accept 開頭）。
+local home=os.getenv('OMFRE_ACCEPT_HOME') or 'omfre-accept-lobby'
+assert(home:match('^omfre%-accept[%w%-]*$'),'OMFRE_ACCEPT_HOME 要用 omfre-accept 開頭：'..home)
+local M={HOME=home,RECIPES={quick='scripts/lua_data/moba_single_player_quick.lua'},
   QUICK_WARNING='注意：這一局用快速圖，不是玩家玩的信長圖，結果不能當作信長圖的驗收。'}
 
 -- 取出 --recipe 與 --client-arg；回傳配方檔（信長圖是 nil，用對局服務自己的預設）、其餘參數、要加給遊戲的參數與警告。
