@@ -287,6 +287,7 @@ end
 M.GENERATED={
   {label='v3 test heroes',script='scripts/v3_test_heroes.lua',args={'--check'}},
   {label='v3 summons',script='scripts/v3_summons.lua',args={'--check'}},
+  {label='authored heroes',script='scripts/authored_heroes.lua',args={'--check'}},
   {label='hero source roster',script='scripts/hero_source_index.lua',args={'roster','--check'}},
 }
 local function generated_check(d,base,row)

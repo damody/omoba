@@ -341,4 +341,7 @@ function M.run(argv, deps)
   return fail({ "usage: hero_author.lua index|validate|build|shadow ..." })
 end
 
+-- scripts/authored_heroes.lua
+M.load_package = load_package
+
 return M

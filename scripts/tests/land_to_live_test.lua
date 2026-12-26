@@ -150,7 +150,8 @@ local live_gen = path.join(root, 'scripts', 'v3_test_heroes.lua')
 reset()
 local gen_change = put('work/heroes-gen.lua', 'heroes-gen\n')
 report = land.run({changes = {{source = gen_change, live = 'scripts/lua_data/templates/heroes.lua'}}, dry_run = true}, deps)
-check(ran(tree_gen .. ' --check') and ran('hero_source_index.lua roster --check') and ran('v3_summons.lua --check'),
+check(ran(tree_gen .. ' --check') and ran('hero_source_index.lua roster --check') and ran('v3_summons.lua --check')
+  and ran('authored_heroes.lua --check'),
   'the generators check the candidate tree')
 reset(); fail[tree_gen] = true
 report = land.run({changes = {{source = gen_change, live = 'scripts/lua_data/templates/heroes.lua'}}}, deps)
