@@ -1013,6 +1013,37 @@ function M.channel_issues(run_root)
   return issues
 end
 
+-- 開場升級沒按成的招式（0.1.9-i4 今川：機器忙，多重箭整場 0 級，影片卻照樣錄完）。
+-- 開錄前有升級沒生效，或腳本要展示的招式還是 0 級，都算沒學會；自己那一段才學的（learn_midway、withheld）不算。
+function M.learn_issues(events,slots)
+  local learned
+  for _,event in ipairs(events) do if event.event=='spotlight_learned' then learned=event end end
+  if not learned then return {} end
+  local names,issues,seen={},{},{}
+  for _,slot in ipairs(slots or {}) do if slot.slot and not slot.summon then names[slot.slot]=slot.id end end
+  local function add(slot,level,reason)
+    if seen[slot] then return end
+    seen[slot]=true
+    issues[#issues+1]={kind='not_learned',slot=slot,ability=names[slot] or '?',level=level,reason=reason}
+  end
+  for _,event in ipairs(events) do
+    if event.event=='no_effect' and event.kind=='upgrade' and event.tick<=learned.tick then
+      add(event.slot,learned.levels[event.slot+1],'an upgrade press before the recording had no effect')
+    end
+  end
+  for _,slot in ipairs(slots or {}) do
+    if slot.slot and slot.id and not slot.summon and not slot.learn_midway and not slot.withheld and learned.levels[slot.slot+1]==0 then
+      add(slot.slot,0,'still level 0 when the recording started')
+    end
+  end
+  return issues
+end
+
+function M.script_slots(out)
+  local file=path.join(out,'spotlight-script.json')
+  return path.is_file(file) and json.decode(path.read(file)).slots or {}
+end
+
 function M.encode(options,hero,run_root)
   local ffmpeg=M.ffmpeg(options)
   local seat=path.join(run_root,'p1')
@@ -1027,6 +1058,13 @@ function M.encode(options,hero,run_root)
     issues[#issues+1]={kind='cut_off',reason='the renderer did not finish the spotlight before the time box of '..tostring(options.max_seconds)..' s retired it'}
     json.write(path.join(out,'spotlight.json'),{schema_version=1,hero=hero,run=run_root,reason='incomplete',script_reason='cut_off',issues=issues,keyframes={},observer=M.observer(run_root)},true)
     error('spotlight '..hero..': incomplete, no video; see '..path.join(out,'spotlight.json'),0)
+  end
+  local unlearned=M.learn_issues(events,M.script_slots(out))
+  if #unlearned>0 then
+    local text={}
+    for _,issue in ipairs(unlearned) do text[#text+1]=('%s（第 %d 格，%s 級）'):format(issue.ability,issue.slot+1,tostring(issue.level)) end
+    json.write(path.join(out,'spotlight.json'),{schema_version=1,hero=hero,run=run_root,reason='incomplete',script_reason='not_learned',issues=unlearned,keyframes={},observer=M.observer(run_root)},true)
+    error('spotlight '..hero..'：招式沒學會，不出影片，請重錄：'..table.concat(text,'、')..'；詳見 '..path.join(out,'spotlight.json'),0)
   end
   local frames=M.read_frames(path.join(frames_dir,'frames.jsonl'))
   -- Before the first caption the hero is only hitting the stand-in: the video starts at it. video_start says how far trace times lie ahead of video times.
@@ -1171,6 +1209,13 @@ function M.renderer_never_recorded(run_root)
   return true
 end
 
+-- 多位英雄一起錄時，值得自動重錄一次的失敗：畫面沒開起來，或招式沒學會。
+function M.worth_another_try(run_root)
+  if M.renderer_never_recorded(run_root) then return 'the renderer never reached the demonstration' end
+  local events=M.read_trace(path.join(run_root,'p1','autopilot-p1.jsonl'))
+  if #M.learn_issues(events,M.script_slots(path.parent(run_root)))>0 then return 'an ability was not learned' end
+end
+
 if arg and arg[0] and arg[0]:match('record_hero_spotlight%.lua$') then
   if arg[1]=='--help' then
     print('Usage: tools/lua/lua.exe scripts/record_hero_spotlight.lua (--hero HERO [--hero HERO...] | --all) [--output target/spotlight] [--ffmpeg PATH] [--no-build] [--max-seconds 300]')
@@ -1214,8 +1259,9 @@ if arg and arg[0] and arg[0]:match('record_hero_spotlight%.lua$') then
           local ok,err=pcall(M.assert_retired,run)
           if not ok then failures[#failures+1]=hero..': '..tostring(err) end
         end
-        if result.exit_code==0 or not run or not M.renderer_never_recorded(run) or attempt==2 then break end
-        print('spotlight '..hero..': the renderer never reached the demonstration; recording it again')
+        local why=result.exit_code~=0 and run and attempt==1 and M.worth_another_try(run)
+        if not why then break end
+        print('spotlight '..hero..': '..why..'; recording it again')
       end
       if result.exit_code~=0 then
         failures[#failures+1]=hero..': exit '..tostring(result.exit_code)..' '..tostring(result.stderr):sub(1,400)

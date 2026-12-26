@@ -290,4 +290,17 @@ do
   spotlight.active_stage=nil
   assert(spotlight.conditions('akechi_hidemitsu').low_hp[6]==25,'the default stage keeps CONDITIONS')
 end
+-- 招式沒學會（0.1.9-i4 今川：機器忙時升級沒按成，多重箭 0 級）：判失敗，不出影片。
+do
+  local slots={{slot=3,id='b15_bluff'},{slot=4,id='b15_multishot'},{kind='attack'}}
+  local function learned(levels,tick) return {event='spotlight_learned',tick=tick or 1202,levels=levels,skill_points=3} end
+  assert(#spotlight.learn_issues({learned({4,4,4,2,1,0})},slots)==0,'every ability learned')
+  local busy=spotlight.learn_issues({{event='no_effect',tick=993,slot=3,kind='upgrade',level=0},{event='no_effect',tick=1064,slot=4,kind='upgrade',level=0},learned({4,4,4,1,0,0})},slots)
+  assert(#busy==2 and busy[1].ability=='b15_bluff' and busy[1].level==1 and busy[2].ability=='b15_multishot' and busy[2].level==0,'both presses that had no effect')
+  assert(#spotlight.learn_issues({learned({4,4,4,2,0,0})},slots)==1,'a demonstrated ability at level 0')
+  assert(#spotlight.learn_issues({learned({4,4,4,2,0,0})},{{slot=4,id='x',learn_midway=true},{slot=4,id='y',withheld=true},{slot=4,id='z',summon='wolf'}})==0,
+    'learned in its own segment, or a summon\'s ability')
+  assert(#spotlight.learn_issues({learned({4,4,4,2,1,0}),{event='no_effect',tick=2000,slot=1,kind='upgrade'}},slots)==0,'presses after the recording started do not count')
+  assert(#spotlight.learn_issues({},slots)==0,'a trace without the learning stage is judged elsewhere')
+end
 print('record_hero_spotlight_test ok')
