@@ -146,6 +146,12 @@ local function programs(target,from)
     {from..'/client/Cargo.toml',{'-p','om-game'},pc},
     {from..'/omoba-client-runtime/Cargo.toml',{},pc},
     {from..'/scripts/Cargo.toml',require('script_dlls').cargo_packages({},from),pc},
+    -- 包裡的對局服務（omfre_integration.lua 的 build_host）：後端、配對伺服器、對局代理、登入小程式。
+    {from..'/omb/Cargo.toml',{'-p','omobab'},pc},
+    {from..'/erps/Cargo.toml',{'-p','erps','--features','accounts'},pc},
+    -- 代理不在來源快照裡，打對局服務時才放進去；那時以前就讀主 repo 的。
+    {(p.is_file(from..'/omoba-match-agent/Cargo.toml') and from or ROOT)..'/omoba-match-agent/Cargo.toml',{},pc},
+    {from..'/client/Cargo.toml',{'-p','om-queue','-e','normal,dev,no-proc-macro'},pc}, -- 小程式是 example，另外用到 dev 相依
   }
 end
 
