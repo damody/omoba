@@ -7,7 +7,7 @@ return function(ctx)
       display_name = "稻姬",
       title = "風中的蠍毒弓",
       role = "marksman",
-      combat_read = "遠程 700 射手：切換蠍毒箭每擊扣魔並毒傷減速，風之祈回血並大幅提升攻速，被動減法傷加總傷害，大招長時間隱形且攻擊不現形。",
+      combat_read = "遠程 700 射手：切換蠍毒箭每擊扣魔並毒傷緩速，風之祈回血並大幅提升攻速，被動減法傷加總傷害，大招長時間隱形且攻擊不現形。",
     },
     identity = {
       game_hero_id = "inahime",

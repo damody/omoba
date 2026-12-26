@@ -62,7 +62,7 @@ return function(ctx)
             notes = "原作 modifier_C09W_old：IsHidden、Orb Priority ABILITY；沒寫 IsPurgable，暫定 basic。" },
           { id = "c09w_old_slow", duration = "$duration", stacking = "refresh", dispel = "basic", visibility = "debuff",
             text = {
-              zh_TW = { name = "冰霜斬擊減速", body = "移動速度降低 {slow}。" },
+              zh_TW = { name = "冰霜斬擊緩速", body = "移動速度降低 {slow}。" },
               en = { name = "Frost Slash Slow", body = "Movement speed reduced by {slow}." },
             },
             reveal = "public", cue = "c09w_old_ice", stats = { move_speed_pct = "-$slow" },
@@ -147,7 +147,7 @@ return function(ctx)
         },
         text = {
           zh_TW = { name = "冰靈舞魂",
-            body = "朝目標地點瞬移最多 {distance}，並朝落點攻擊移動；對落點 {radius} 內非魔免的敵方英雄與部隊造成 {damage} 魔法傷害，並使其移動速度降低 {slow}、攻擊速度降低 {attack_slow}，持續 {duration} 秒。這個減速無法驅散；目標在魔免期間被移除時會立刻補回。" },
+            body = "朝目標地點瞬移最多 {distance}，並朝落點攻擊移動；對落點 {radius} 內非魔免的敵方英雄與部隊造成 {damage} 魔法傷害，並使其移動速度降低 {slow}、攻擊速度降低 {attack_slow}，持續 {duration} 秒。這個緩速無法驅散；目標在魔免期間被移除時會立刻補回。" },
           en = { name = "Ice Spirit Dance",
             body = "Blinks up to {distance} toward the target point and attack-moves there, dealing {damage} magic damage to non-spell-immune enemy heroes and units within {radius} of the landing spot and slowing their movement speed by {slow} and attack speed by {attack_slow} for {duration} seconds. The slow cannot be dispelled, and if it is removed while the target is spell immune it is reapplied at once." },
         },

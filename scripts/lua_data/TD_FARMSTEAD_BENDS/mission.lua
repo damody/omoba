@@ -4,7 +4,7 @@ return function(ctx)
       id = "TD_FARMSTEAD_BENDS",
       name = "農莊彎道",
       hero_id = "saika_magoichi",
-      description = "兩個大彎與快速怪節奏，適合練習減速與範圍塔。",
+      description = "兩個大彎與快速怪節奏，適合練習緩速與範圍塔。",
       difficulty = "normal",
       unlock_requirements = {},
     },

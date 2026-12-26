@@ -89,7 +89,7 @@ return function(ctx)
       if skill.slows then
         ability.extras.slow_reduction=skill.slows;ability.extras.slow_duration=skill.slow_durations
         ability.effects[#ability.effects+1]={kind='slow_enemy',reduction_key='slow_reduction',duration_key='slow_duration'}
-        ability.description=ability.description..' 命中附加短暫減速。'
+        ability.description=ability.description..' 命中附加短暫緩速。'
       end
       if area_skill then ability.extras.radius=skill.radii;ability.effects[1].radius_key='radius' end
       for rank=1,4 do

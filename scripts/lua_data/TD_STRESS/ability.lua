@@ -170,7 +170,7 @@ return function(ctx)
       frostbolt = {
         id = "frostbolt",
         name = "寒冰箭",
-        description = "發射寒冰投射物，造成魔法傷害並減速目標",
+        description = "發射寒冰投射物，造成魔法傷害並緩速目標",
         ability_type = "active",
         key_binding = "Q",
         cooldown = {
@@ -253,7 +253,7 @@ return function(ctx)
       frost_attack = {
         id = "frost_attack",
         name = "冰霜攻擊",
-        description = "攻擊附帶減速效果",
+        description = "攻擊附帶緩速效果",
         ability_type = "passive",
         key_binding = "",
         cooldown = {

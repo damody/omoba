@@ -7,7 +7,7 @@ return function(ctx)
       display_name = "本多忠勝",
       title = "戰國最強",
       role = "fighter",
-      combat_read = "近戰重槍：短暫物理無敵並把法術傷害化為生命、原地槍擊範圍重減速、被動暴擊，大招 2.25 倍攻速、魔法免疫並對周圍敵人濺射。",
+      combat_read = "近戰重槍：短暫物理無敵並把法術傷害化為生命、原地槍擊大幅緩速周圍敵人、被動暴擊，大招 2.25 倍攻速、魔法免疫並對周圍敵人濺射。",
     },
     identity = {
       game_hero_id = "honda_tadakatsu",

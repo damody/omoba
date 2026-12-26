@@ -639,7 +639,7 @@ return function(ctx)
     effects={{kind='line_damage',amount_key='damage',width_key='line_width',damage_kind='magical'}}}
   -- Append-only G-1 projectile skills: host-owned flight, damage on contact, never instant.
   abilities[#abilities+1]={id='lumen_frost_bolt',ue={native_only=true},display_name='寒霜彈',
-    description='向指定存活敵人發射追蹤寒霜彈，飛行速度900，命中時造成90/135/180/225魔法傷害並減速25%，持續1.5秒。距離越遠越晚命中；目標死亡或失效時彈體消失且不造成傷害；施法者死亡後已發射的彈體仍會命中。',
+    description='向指定存活敵人發射追蹤寒霜彈，飛行速度900，命中時造成90/135/180/225魔法傷害並緩速25%，持續1.5秒。距離越遠越晚命中；目標死亡或失效時彈體消失且不造成傷害；施法者死亡後已發射的彈體仍會命中。',
     ability_type='active',target_type='unit',cast_type='instant',max_level=4,
     levels={{range=700,cooldown=8,mana_cost=50},{range=700,cooldown=7.5,mana_cost=55},
       {range=700,cooldown=7,mana_cost=60},{range=700,cooldown=6.5,mana_cost=65}},
@@ -684,7 +684,7 @@ return function(ctx)
     effects={{kind='damage',amount_key='wave_damage',damage_kind='magical'},{kind='stun_enemy',duration_key='wave_stun'}},
     channel={anchor='point',interval_key='wave_interval',pulses_key='wave_count',radius_key='wave_radius'}}
   abilities[#abilities+1]={id='lumen_tether',ue={native_only=true},display_name='晨光牽引',
-    description='引導：鎖定一名敵人，每0.5秒對其造成30/40/50/60魔法傷害並減速30%（持續0.6秒），共8波。目標死亡、失效，或施法者受控、移動、死亡時立即中斷。',
+    description='引導：鎖定一名敵人，每0.5秒對其造成30/40/50/60魔法傷害並緩速30%（持續0.6秒），共8波。目標死亡、失效，或施法者受控、移動、死亡時立即中斷。',
     ability_type='active',target_type='unit',cast_type='channeled',max_level=4,
     levels={{range=600,cooldown=16,mana_cost=70},{range=600,cooldown=15,mana_cost=80},
       {range=600,cooldown=14,mana_cost=90},{range=600,cooldown=13,mana_cost=100}},

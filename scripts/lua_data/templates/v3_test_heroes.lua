@@ -124454,7 +124454,7 @@ local data = {
               },
               zh_TW = {
                 body = "移動速度降低 {slow}。",
-                name = "冰霜斬擊減速",
+                name = "冰霜斬擊緩速",
                 pieces = {
                   { text = "移動速度降低 " },
                   { owner = "c09_old_frost_slash", value = "slow" },
@@ -124676,7 +124676,7 @@ local data = {
       ability_type = "active",
       authored_package = "tachibana_ginchiyo_old",
       cast_type = "instant",
-      description = "朝目標地點瞬移最多 600/700/800/900，並朝落點攻擊移動；對落點 300 內非魔免的敵方英雄與部隊造成 100/200/300/400 魔法傷害，並使其移動速度降低 30%、攻擊速度降低 30，持續 6/6/7/7 秒。這個減速無法驅散；目標在魔免期間被移除時會立刻補回。",
+      description = "朝目標地點瞬移最多 600/700/800/900，並朝落點攻擊移動；對落點 300 內非魔免的敵方英雄與部隊造成 100/200/300/400 魔法傷害，並使其移動速度降低 30%、攻擊速度降低 30，持續 6/6/7/7 秒。這個緩速無法驅散；目標在魔免期間被移除時會立刻補回。",
       display_name = "冰靈舞魂",
       extras = {
         attack_slow = { 30.0, 30.0, 30.0, 30.0 },
@@ -124774,7 +124774,7 @@ local data = {
             rendered = "Blinks up to 600/700/800/900 toward the target point and attack-moves there, dealing 100/200/300/400 magic damage to non-spell-immune enemy heroes and units within 300 of the landing spot and slowing their movement speed by 30% and attack speed by 30 for 6/6/7/7 seconds. The slow cannot be dispelled, and if it is removed while the target is spell immune it is reapplied at once.",
           },
           zh_TW = {
-            body = "朝目標地點瞬移最多 {distance}，並朝落點攻擊移動；對落點 {radius} 內非魔免的敵方英雄與部隊造成 {damage} 魔法傷害，並使其移動速度降低 {slow}、攻擊速度降低 {attack_slow}，持續 {duration} 秒。這個減速無法驅散；目標在魔免期間被移除時會立刻補回。",
+            body = "朝目標地點瞬移最多 {distance}，並朝落點攻擊移動；對落點 {radius} 內非魔免的敵方英雄與部隊造成 {damage} 魔法傷害，並使其移動速度降低 {slow}、攻擊速度降低 {attack_slow}，持續 {duration} 秒。這個緩速無法驅散；目標在魔免期間被移除時會立刻補回。",
             name = "冰靈舞魂",
             pieces = {
               { text = "朝目標地點瞬移最多 " },
@@ -124789,9 +124789,9 @@ local data = {
               { value = "attack_slow" },
               { text = "，持續 " },
               { value = "duration" },
-              { text = " 秒。這個減速無法驅散；目標在魔免期間被移除時會立刻補回。" },
+              { text = " 秒。這個緩速無法驅散；目標在魔免期間被移除時會立刻補回。" },
             },
-            rendered = "朝目標地點瞬移最多 600/700/800/900，並朝落點攻擊移動；對落點 300 內非魔免的敵方英雄與部隊造成 100/200/300/400 魔法傷害，並使其移動速度降低 30%、攻擊速度降低 30，持續 6/6/7/7 秒。這個減速無法驅散；目標在魔免期間被移除時會立刻補回。",
+            rendered = "朝目標地點瞬移最多 600/700/800/900，並朝落點攻擊移動；對落點 300 內非魔免的敵方英雄與部隊造成 100/200/300/400 魔法傷害，並使其移動速度降低 30%、攻擊速度降低 30，持續 6/6/7/7 秒。這個緩速無法驅散；目標在魔免期間被移除時會立刻補回。",
           },
         },
         values = {
@@ -135403,7 +135403,7 @@ local data = {
     {
       abilities = { "a16_bloody_grasp", "a16_blood_link", "a16_blood_aura", "a16_dark_blood_decree" },
       authored_package = "torii_mototada",
-      background = "坦克：血腥之攫減速敵人並強化自身，血魄連結從敵人所受的傷害中吸取生命並減輕自身傷害，被動把承受的傷害化為周圍的純粹傷害；大招沿直線連續爆發血魂，大範圍暈眩。",
+      background = "坦克：血腥之攫緩速敵人並強化自身，血魄連結從敵人所受的傷害中吸取生命並減輕自身傷害，被動把承受的傷害化為周圍的純粹傷害；大招沿直線連續爆發血魂，大範圍暈眩。",
       display_name = "鳥居元忠",
       id = "torii_mototada",
       moba_loadout = {
@@ -135679,7 +135679,7 @@ local data = {
     {
       abilities = { "c14_fire_curse", "c14_fire_breath", "c14_dragon_vein", "c14_dragon_form" },
       authored_package = "saito_yoshitatsu",
-      background = "近戰轉遠程：火靈詛咒沉默並減速一群敵人，火龍吐息術以扇形火焰灼燒被詛咒的敵人，被動強化攻擊與護甲；大招化身火龍，改為遠程濺射攻擊。",
+      background = "近戰轉遠程：火靈詛咒沉默並緩速一群敵人，火龍吐息術以扇形火焰灼燒被詛咒的敵人，被動強化攻擊與護甲；大招化身火龍，改為遠程濺射攻擊。",
       display_name = "齋藤義龍",
       id = "saito_yoshitatsu",
       moba_loadout = {
@@ -135711,7 +135711,7 @@ local data = {
     {
       abilities = { "a22_flame_whirl", "a22_flame_heart", "a22_boiling_blood", "a22_torment" },
       authored_package = "sengoku_hidehisa",
-      background = "前排戰士：旋焰斬淨化並在魔法免疫中旋轉傷害周圍，焰心鼓動以火焰彈範圍傷害並減速，沸血靈光削弱周圍敵人攻擊並持續灼燒；大招折磨使目標受到的傷害提高並減速。",
+      background = "前排戰士：旋焰斬淨化並在魔法免疫中旋轉傷害周圍，焰心鼓動以火焰彈範圍傷害並緩速，沸血靈光削弱周圍敵人攻擊並持續灼燒；大招折磨使目標受到的傷害提高並緩速。",
       display_name = "仙石秀久",
       id = "sengoku_hidehisa",
       moba_loadout = {
@@ -136135,7 +136135,7 @@ local data = {
     {
       abilities = { "b35_sword_essence", "b35_isshun", "b35_muto_dori", "b35_hiten" },
       authored_package = "kamiizumi_nobutsuna",
-      background = "劍士：劍之極意可疊加強化攻擊、護甲與回血，一瞬射出劍氣範圍傷害並減速，無刀取在被普攻時回血並反擊；大招穿刺到敵人身上，之後的普攻必定暴擊。",
+      background = "劍士：劍之極意可疊加強化攻擊、護甲與回血，一瞬射出劍氣範圍傷害並緩速，無刀取在被普攻時回血並反擊；大招穿刺到敵人身上，之後的普攻必定暴擊。",
       display_name = "上泉信綱",
       id = "kamiizumi_nobutsuna",
       moba_loadout = {
@@ -137050,7 +137050,7 @@ local data = {
     {
       abilities = { "b35_old_sword_essence", "b35_old_issen", "b35_old_shinkage_ryu", "b35_old_final_secret_sword" },
       authored_package = "kamiizumi_nobutsuna_old",
-      background = "劍士：劍之極意可疊加強化攻擊、護甲與回血，一瞬射出劍氣範圍傷害並減速，無刀取在被普攻時回血並反擊；大招穿刺到敵人身上，之後的普攻必定暴擊。",
+      background = "劍士：劍之極意可疊加強化攻擊、護甲與回血，一瞬射出劍氣範圍傷害並緩速，無刀取在被普攻時回血並反擊；大招穿刺到敵人身上，之後的普攻必定暴擊。",
       display_name = "上泉信綱（舊版）",
       id = "kamiizumi_nobutsuna_old",
       moba_loadout = {
@@ -137661,7 +137661,7 @@ local data = {
     {
       abilities = { "c14_old_fire_curse", "c14_old_fire_breath", "c14_old_dragon_vein", "c14_old_dragon_form" },
       authored_package = "saito_yoshitatsu_old",
-      background = "近戰轉遠程：火靈詛咒沉默並減速一群敵人，火龍吐息術以扇形火焰灼燒被詛咒的敵人，被動強化攻擊與護甲；大招化身火龍，改為遠程濺射攻擊。",
+      background = "近戰轉遠程：火靈詛咒沉默並緩速一群敵人，火龍吐息術以扇形火焰灼燒被詛咒的敵人，被動強化攻擊與護甲；大招化身火龍，改為遠程濺射攻擊。",
       display_name = "齋藤義龍（舊版）",
       id = "saito_yoshitatsu_old",
       moba_loadout = {
@@ -137772,7 +137772,7 @@ local data = {
     {
       abilities = { "a22_old_tiger_swing", "a22_old_counterattack", "a22_old_swordsmanship", "a22_old_cyclone_slash", "a22_old_taunt" },
       authored_package = "sengoku_hidehisa_old",
-      background = "前排戰士：旋焰斬淨化並在魔法免疫中旋轉傷害周圍，焰心鼓動以火焰彈範圍傷害並減速，沸血靈光削弱周圍敵人攻擊並持續灼燒；大招折磨使目標受到的傷害提高並減速。",
+      background = "前排戰士：旋焰斬淨化並在魔法免疫中旋轉傷害周圍，焰心鼓動以火焰彈範圍傷害並緩速，沸血靈光削弱周圍敵人攻擊並持續灼燒；大招折磨使目標受到的傷害提高並緩速。",
       display_name = "仙石秀久（舊版）",
       id = "sengoku_hidehisa_old",
       moba_loadout = {

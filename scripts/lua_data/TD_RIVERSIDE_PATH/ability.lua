@@ -170,7 +170,7 @@ return function(ctx)
       frost_attack = {
         id = "frost_attack",
         name = "冰霜攻擊",
-        description = "攻擊附帶減速效果",
+        description = "攻擊附帶緩速效果",
         ability_type = "passive",
         key_binding = "",
         cooldown = {

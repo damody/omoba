@@ -7,7 +7,7 @@ return function(ctx)
       display_name = "阿松",
       title = "加賀的冰華",
       role = "caster",
-      combat_read = "遠程冰系施法者：追蹤寒霜彈結凍單體、冰山轟擊擴散減速、前方冰霜吐息與持續傷害，大招大幅縮短基礎技能冷卻。",
+      combat_read = "遠程冰系施法者：追蹤寒霜彈結凍單體、冰山轟擊擴散緩速、前方冰霜吐息與持續傷害，大招大幅縮短基礎技能冷卻。",
     },
     identity = {
       game_hero_id = "omatsu",

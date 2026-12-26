@@ -34,7 +34,7 @@ return function(ctx)
       catalog_id = 4,
       id = "training_control_cleanse_v1",
       display_name = "淨念",
-      description = "立即解除自身目前的暈眩、定身、沉默與正式技能／彈體緩速，可在這些控制狀態使用。保留自用姿態減速、持續傷害、抑療與增益，不提供控制免疫；沒有控制時仍消耗冷卻，不中斷移動。",
+      description = "立即解除自身目前的暈眩、定身、沉默與正式技能／彈體緩速，可在這些控制狀態使用。保留自用姿態緩速、持續傷害、抑療與增益，不提供控制免疫；沒有控制時仍消耗冷卻，不中斷移動。",
       cooldown = 210,
       target = "none",
       operation = { kind = "self_control_cleanse" },

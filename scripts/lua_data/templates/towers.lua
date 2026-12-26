@@ -955,7 +955,7 @@ return function(ctx)
           },
           {
             name = "極地寒風",
-            description = "range →300, 塔周光環減速 20%",
+            description = "range →300, 塔周光環緩速 20%",
             cost = 200,
             effects = {
               {
@@ -972,7 +972,7 @@ return function(ctx)
           },
           {
             name = "暴風雪",
-            description = "光環疊到 35% 減速",
+            description = "光環疊到 35% 緩速",
             cost = 400,
             effects = {
               {
@@ -1002,7 +1002,7 @@ return function(ctx)
         {
           {
             name = "強化凍傷",
-            description = "本塔減速敵人受物理 +15%",
+            description = "本塔緩速敵人受物理 +15%",
             cost = 100,
             effects = {
               {
@@ -1024,7 +1024,7 @@ return function(ctx)
           },
           {
             name = "脆化",
-            description = "減速中敵人受全來源 +25% 傷害",
+            description = "緩速中敵人受全來源 +25% 傷害",
             cost = 400,
             effects = {
               {
@@ -1216,7 +1216,7 @@ return function(ctx)
           },
           {
             name = "深度凍結",
-            description = "暈眩時間→3 秒，附加 5 秒 50% 減速",
+            description = "暈眩時間→3 秒，附加 5 秒 50% 緩速",
             cost = 2250,
             effects = {
               {
@@ -1399,7 +1399,7 @@ return function(ctx)
         {
           {
             name = "薄層糖霜",
-            description = "命中使敵人減速 20%，持續 2 秒",
+            description = "命中使敵人緩速 20%，持續 2 秒",
             cost = 125,
             effects = {
               { type = "behavior_flag", flag = "cake_frost_20" },
@@ -1407,7 +1407,7 @@ return function(ctx)
           },
           {
             name = "厚層糖霜",
-            description = "減速提升至 35%",
+            description = "緩速提升至 35%",
             cost = 250,
             effects = {
               { type = "behavior_flag", flag = "cake_frost_35" },
@@ -1423,7 +1423,7 @@ return function(ctx)
           },
           {
             name = "極寒糖霜",
-            description = "減速提升至 50%，受到的傷害 +25%",
+            description = "緩速提升至 50%，受到的傷害 +25%",
             cost = 1250,
             effects = {
               { type = "behavior_flag", flag = "cake_frost_50_vulnerability_25" },
@@ -1505,7 +1505,7 @@ return function(ctx)
           },
           {
             name = "飛艇壓制",
-            description = "命中附 0.5s 減速 + damage ×2",
+            description = "命中附 0.5s 緩速 + damage ×2",
             cost = 812,
             effects = {
               { type = "behavior_flag", flag = "moab_press" },

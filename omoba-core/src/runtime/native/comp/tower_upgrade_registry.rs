@@ -381,7 +381,7 @@ mod tests {
             .expect("Arty level-four control upgrade");
 
         assert_eq!(def.name, "深度凍結");
-        assert_eq!(def.description, "暈眩時間→3 秒，附加 5 秒 50% 減速");
+        assert_eq!(def.description, "暈眩時間→3 秒，附加 5 秒 50% 緩速");
     }
 
     fn validate_all_upgrade_metadata(reg: &TowerUpgradeRegistry) {

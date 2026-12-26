@@ -7950,7 +7950,7 @@ local data = {
     {
       abilities = { "a34_frost_bolt", "a34_iceberg_strike", "a34_frost_breath", "a34_rapid_cooling" },
       authored_package = "omatsu",
-      background = "遠程冰系施法者：追蹤寒霜彈結凍單體、冰山轟擊擴散減速、前方冰霜吐息與持續傷害，大招大幅縮短基礎技能冷卻。",
+      background = "遠程冰系施法者：追蹤寒霜彈結凍單體、冰山轟擊擴散緩速、前方冰霜吐息與持續傷害，大招大幅縮短基礎技能冷卻。",
       display_name = "阿松",
       id = "omatsu",
       moba_loadout = {
@@ -7982,7 +7982,7 @@ local data = {
     {
       abilities = { "a02_venom_arrow", "a02_wind_prayer", "a02_wind_drift", "a02_shadow_meld" },
       authored_package = "inahime",
-      background = "遠程 700 射手：切換蠍毒箭每擊扣魔並毒傷減速，風之祈回血並大幅提升攻速，被動減法傷加總傷害，大招長時間隱形且攻擊不現形。",
+      background = "遠程 700 射手：切換蠍毒箭每擊扣魔並毒傷緩速，風之祈回血並大幅提升攻速，被動減法傷加總傷害，大招長時間隱形且攻擊不現形。",
       display_name = "稻姬",
       id = "inahime",
       moba_loadout = {
@@ -8045,7 +8045,7 @@ local data = {
     {
       abilities = { "a07_unscathed", "a07_red_thunder", "a07_shattering_spear", "a07_strongest", "a07_rouse" },
       authored_package = "honda_tadakatsu",
-      background = "近戰重槍：短暫物理無敵並把法術傷害化為生命、原地槍擊範圍重減速、被動暴擊，大招 2.25 倍攻速、魔法免疫並對周圍敵人濺射。",
+      background = "近戰重槍：短暫物理無敵並把法術傷害化為生命、原地槍擊大幅緩速周圍敵人、被動暴擊，大招 2.25 倍攻速、魔法免疫並對周圍敵人濺射。",
       display_name = "本多忠勝",
       id = "honda_tadakatsu",
       moba_loadout = {
