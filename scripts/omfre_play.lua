@@ -260,6 +260,10 @@ function M.run(options)
     kept=assert(M.host(package),'對局服務沒有留好')
   end
   lan_target=kept.folder
+  -- 舊的選角主機不認得英雄名單，會到選完角才失敗；先擋下來。
+  if options.demo and not path.read(path.join(kept.folder,'release','moba-config.exe'),true):find('OMB_SELECTION_HEROES',1,true) then
+    fail('這個發佈包太舊，沒有展示功能。','用 2026-12-26 晚上以後的包，或拿掉 --demo。')
+  end
   local version,release=kept.version,path.join(kept.folder,'release')
   say('遊戲版本：'..(package.name or '未驗收的包')..'（'..package.folder:match('[^/\\]+$')..'）')
   say('對局版本：'..version)

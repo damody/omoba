@@ -7,6 +7,7 @@
 -- 資料夾預設 .run-local/erps-lan（不進版控）。root.pem 是給手機的根憑證，可以給人；private 裡面都不能給人。
 -- --practice 給一個人試玩：不扣信用分，上次沒打完的對局不等它回來。
 -- --bots-after 沒有別的真人時等幾秒補機器人，預設 60。
+-- 玩家名字的不雅字清單放 .run-local/erps-config/blocked-names.txt（只在本機，不進版控），每次啟動帶進去；沒有就不擋。
 -- 憑證、帳號、評分留在資料夾，下次啟動接著用；換 IP 也不用重發根憑證。
 -- 啟動後在背景執行，關掉這個視窗不會停。說明：docs/plans/2026-12-25-matchmaking/README.md。
 local source=debug.getinfo(1,'S').source:sub(2)
@@ -51,6 +52,8 @@ local function main(argv)
   p.mkdir_p(p.join(folder,'bin'))
   -- 從副本執行，重新建置不會被擋。
   p.write(program,p.read(p.join(target,'release',name),true),true,true)
+  local names=p.join(b.root,'.run-local','erps-config','blocked-names.txt')
+  if p.is_file(names) then p.write(p.join(folder,'blocked-names.txt'),p.read(names,true),true,true) end
   local out,log=p.join(folder,'server.out.log'),p.join(folder,'server.log')
   pid=process.spawn(program,{'--lan-test',folder,address,table.unpack(more)},{cwd=folder,stdout=out,stderr=log})
   p.write(record,tostring(pid),true)
