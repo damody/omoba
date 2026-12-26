@@ -1,7 +1,9 @@
 -- 每輪整合後：用登入器在本機從上一版更新到這一版。不開視窗、不開區網、不上傳，也不碰裝好的登入器。
 --
 --   tools\lua\lua.exe scripts\omfre_update_check.lua --from 上一包 --from-version 0.1.8 --to 這一包 --to-version 0.1.9 --to-round 1
---       [--from-round 輪次] [--behavior 行為版本] [--from-behavior 行為版本]
+--       [--from-round 輪次] [--behavior 行為版本] [--from-behavior 行為版本] [--trouble 1]
+--
+-- 加 --trouble 1 改成在更新途中依序出事（磁碟滿、下載檔壞掉、斷網、遊戲還開著），每次都要停在完整的上一版。
 --
 -- 有給輪次，版本號就是「0.1.9-整合1」：命令列的中文傳到 Lua 會變成亂碼，所以只填數字。
 -- 「包」是有 package-report.json 與 Windows 的資料夾。行為版本沒給就用原始碼現在的 SCRIPT_BEHAVIOR_VERSION。
@@ -16,7 +18,7 @@ local function main(argv)
   local i=1
   while i<=#argv do
     local name=argv[i]:match('^%-%-([%w%-]+)$')
-    assert(name and ({from=1,to=1,['from-version']=1,['to-version']=1,['from-round']=1,['to-round']=1,behavior=1,['from-behavior']=1})[name],'不認得的參數：'..argv[i])
+    assert(name and ({from=1,to=1,['from-version']=1,['to-version']=1,['from-round']=1,['to-round']=1,behavior=1,['from-behavior']=1,trouble=1})[name],'不認得的參數：'..argv[i])
     o[name]=assert(argv[i+1],argv[i]..' 後面要有值');i=i+2
   end
   assert(o.from and o.to and o['from-version'] and o['to-version'],'需要 --from、--from-version、--to、--to-version')
@@ -37,6 +39,7 @@ local function main(argv)
   p.mkdir_p(work)
   local args={'--from',p.absolute(o.from),'--from-version',version('from'),'--to',p.absolute(o.to),'--to-version',version('to'),
     '--behavior',o.behavior,'--from-behavior',o['from-behavior'] or o.behavior,'--work',p.join(work,('%d-%d'):format(os.time(),math.random(1000,9999)))}
+  if o.trouble then args[#args+1]='--trouble';args[#args+1]='1' end
   r=process.run(p.join(target,'release','om-launcher-check.exe'),args,{cwd=omfre,check=false})
   io.write(r.stdout or '');io.stderr:write(r.stderr or '')
   return r.exit_code
