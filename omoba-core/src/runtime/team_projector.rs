@@ -1547,7 +1547,7 @@ impl TeamViewProjector {
         let mut cues_seen: Vec<(u64, crate::runtime::presentation_cue::CueEnd)> = Vec::new();
         for (_, fact, encoded) in ordered {
             // Control rows exist only for this team's own heroes.
-            if matches!(fact.fact, ObservableFact::OwnerControl { .. } | ObservableFact::EnemySight { .. })
+            if matches!(fact.fact, ObservableFact::OwnerControl { .. } | ObservableFact::OwnerStatusEnded { .. } | ObservableFact::EnemySight { .. })
                 && !matches!(fact.audience, FactAudience::Team(value) if value == self.team_id) {
                 continue;
             }
@@ -1969,6 +1969,7 @@ fn fact_entities_and_payload(fact: &ObservableFact, viewer_team: u32) -> (Option
         ObservableFact::CriticalHit {target}=>(None,Some(*target),b"CRT1".to_vec()),
         ObservableFact::CommittedMana { source, state } => (Some(*source), None, state.encode()),
         ObservableFact::OwnerControl { source, batch, row } => (Some(*source), None, row.encode(*batch)),
+        ObservableFact::OwnerStatusEnded { source, batch, buffs } => (Some(*source), None, crate::runtime::native::owner_status_end::encode(*batch, buffs)),
         ObservableFact::EnemySight { source, seen } => (Some(*source), None, crate::runtime::visibility::encode_disclosed_enemy_sight(*seen)),
         ObservableFact::CommittedAbilityRanks { source, ranks } => {
             for rank in ranks { payload.extend(rank.to_le_bytes()); }

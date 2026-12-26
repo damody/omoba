@@ -4750,7 +4750,7 @@ local function emit_entry(m, o, opts, status_problems)
   -- the passive's implicit status is made: its on_created, once
   if passive_created then learn[#learn + 1] = "        if new_level == 1 { let _ = on_created(&mut cx); }\n" end
   -- on_upgrade: every rank, the first included (v3.md §12.4)
-  if events.on_upgrade then learn[#learn + 1] = "        let _ = on_upgrade(&mut cx);\n" end
+  if events.on_upgrade then learn[#learn + 1] = "        cx.upgrading = true;\n        let _ = on_upgrade(&mut cx);\n        cx.upgrading = false;\n" end
   if #learn > 0 then
     impl[#impl + 1] = "\n    fn on_learn(&self, caster: EntityHandle, new_level: u8, world: &mut GameWorldDyn<'_>) {\n"
       .. "        if new_level == 0 || new_level > MAX_LEVEL { return; }\n"

@@ -257,6 +257,7 @@ impl FilteredReplicaWorldBuilder {
         world.insert(ReplicaPhaseTrace::default());
         world.insert(DisclosedMovementPriority::default());
         world.insert(crate::runtime::native::owner_control::OwnerControlInjections::default());
+        world.insert(crate::runtime::native::owner_status_end::EndedStatuses::default());
         world.insert(crate::runtime::native::order_filter::OrderFilterInjections::default());
         world.insert(crate::runtime::native::heard_damage::HeardDamage::default());
         world.insert(crate::runtime::input_scheme::DirectionalStepPlan::default());
@@ -798,6 +799,11 @@ impl SpecsDisclosedWorldStepper {
                 return Err(ReplicaRuntimeError::MalformedBaseline);
             }
             let raw = |offset| i64::from_be_bytes(bytes[offset..offset + 8].try_into().unwrap());
+            let own = self.filtered.world.read_storage::<CProperty>().get(entity).map(|property| property.mhp);
+            let change = own.map_or(omoba_sim::Fixed64::ZERO, |own| omoba_sim::Fixed64::from_raw(raw(8)) - own);
+            if change != omoba_sim::Fixed64::ZERO {
+                crate::runtime::native::game_processor::note_disclosed_max_hp(&mut self.filtered.world, entity, change);
+            }
             self.filtered
                 .world
                 .write_storage::<CProperty>()
@@ -1430,6 +1436,9 @@ impl SpecsDisclosedWorldStepper {
             controls.push((entity, batch, row));
         }
         self.filtered.world.write_resource::<crate::runtime::native::owner_control::OwnerControlInjections>().0 = controls;
+        let ended = crate::runtime::native::owner_status_end::injections(&injections.public_events,
+            |id| self.filtered.entities.0.get(&id).map(|row| row.entity)).ok_or(ReplicaRuntimeError::MalformedBaseline)?;
+        *self.filtered.world.write_resource::<crate::runtime::native::owner_status_end::EndedStatuses>() = ended;
         // The authority's order filter refusals this tick (order_filter.rs), before the scripts run.
         let filters = crate::runtime::native::order_filter::injections(&injections.public_events,
             |id| self.filtered.entities.0.get(&id).map(|row| row.entity)).ok_or(ReplicaRuntimeError::MalformedBaseline)?;

@@ -15061,13 +15061,17 @@ pub(crate) mod live_soak_replica_parity {
                 stepper.bootstrap_membership(replica.world()).unwrap();
                 self.replica=Some((replica,stepper));
             }
-            fn run(&mut self,ticks:u32) {
-                for _ in 0..ticks {
-                    let result=self.driver.step(&mut self.authority,[]).unwrap();project_tick(&mut self.authority,result);
-                    let Some((replica,stepper))=&mut self.replica else {continue};
+            fn run(&mut self,ticks:u32) {for _ in 0..ticks {self.step(vec![]);}}
+            fn step(&mut self,inputs:Vec<(u32,PlayerInput)>) {
+                    let kind=|input:&PlayerInput|if matches!(input.action,Some(PlayerInputEnum::CastAbility(_))) {4} else {10};
+                    let own=self.hero().map_or(0,canonical_entity_id);let tick=self.driver.tick()+1;
+                    let accepted:Vec<_>=inputs.iter().map(|(player,input)|CanonicalAcceptedInput::from_authoritative_acceptance(
+                        *player,*player,tick,kind(input),own,None,input.encode_to_vec())).collect();
+                    let result=self.driver.step(&mut self.authority,inputs).unwrap();
+                    self.authority.write_resource::<TeamProjectionRuntime>().pending_accepted_inputs.extend(accepted);project_tick(&mut self.authority,result);
+                    let Some((replica,stepper))=&mut self.replica else {return};
                     let frame=self.authority.read_resource::<TeamProjectionRuntime>().latest_frames[&1].frame.clone();
                     assert!(matches!(replica.apply_frame(frame,stepper),Ok(FrameApplyResult::Applied {..})));
-                }
             }
             fn die_and_return(&mut self) {
                 let old=self.hero().unwrap();let pos=self.authority.read_storage::<Pos>().get(old).unwrap().0;
@@ -15172,6 +15176,116 @@ pub(crate) mod live_soak_replica_parity {
                 assert_eq!(after,before,"{how:?} wounded {wounded}: {rows:?}");
             }}
         }
+        /// 同上，力量來自道具依主屬性掛的狀態（大龍加主屬性 14，力量英雄就是 350 生命），在各種時機取得；W11 種子 1307、1312。
+        #[test]
+        fn an_item_raises_max_life_once() {
+            use omoba_core::runtime::vitals_guard::VitalsGuard;
+            let mut wrong=Vec::new();
+            // None：活著、連著的時候取得。Some(n)：新的一命（復活或重連）之後第 n 格取得；負的是之前。
+            for (hero,item) in [("maeda_keiji","great_dragon"),("akiyama_nobutomo","foxfire_armor")] {for how in [How::Rebuild,How::Respawn] {for after_life in [None,Some(-2),Some(-1),Some(0),Some(1),Some(2),Some(3),Some(5),Some(20)] {
+                let mut m=Match::of(hero);
+                m.connect();
+                m.hold(&["the_club_of_nebula","spirit_ingot"]);m.run(60);
+                let count=|m:&Match|m.replica.as_ref().and_then(|(_,stepper)|stepper.filtered.world.try_fetch::<VitalsGuard>().map(|guard|(guard.total,guard.rows.clone()))).unwrap_or_default();
+                let life=|m:&mut Match|if how==How::Respawn {m.die_and_return()} else {m.connect()};
+                let mut before=count(&m).0;
+                match after_life {
+                    None=>{m.hold(&[item]);}
+                    Some(n) if n<0=>{m.hold(&[item]);m.run(-n as u32-1);life(&mut m);if how!=How::Respawn {before=count(&m).0;}}
+                    Some(n)=>{life(&mut m);if how!=How::Respawn {before=count(&m).0;}m.run(n as u32);m.hold(&[item]);}
+                }
+                m.run(60);
+                assert!(item!="great_dragon" || m.authority.read_resource::<BuffStore>().has(m.hero().unwrap(),"great_dragon_primary"));
+                let (after,rows)=count(&m);
+                if after!=before {wrong.push(format!("{item} {how:?} {after_life:?}: {:?}",rows.last()));}
+            }}}
+            assert!(wrong.is_empty(),"{wrong:#?}");
+        }
+        /// 自己英雄的狀態被敵人驅散、或護盾被打掉，這隊的玩家端要同一格知道，不能留到時間自然到
+        /// （W11 種子 1312 的秋山信友「嘲諷」力量；1307、1332 的護盾）。
+        #[test]
+        fn a_status_an_enemy_ends_ends_for_its_own_team_too() {
+            use omoba_core::runtime::{native::dispel::{dispel,Purge,Strength},vitals_guard::VitalsGuard};
+            for (hero,ability,status,broken) in [("akiyama_nobutomo","b24_taunt","b24e_strength",false),("otomo_sorin","c12_space_rift","c12e_shield",true),("otomo_sorin","c12_space_rift","c12e_shield",false)] {
+                let mut m=Match::with(hero,"training_luminary",&[]);
+                let y=isolated_skill_origin_y();
+                let [own,enemy]=hero_pair(&m.authority);
+                for (unit,x) in [(own,0),(enemy,600)] {place_hero(&mut m.authority,unit,x,y);set_hold(&mut m.authority,unit);disarm_attack(&mut m.authority,unit);}
+                {let mut heroes=m.authority.write_storage::<Hero>();let hero=heroes.get_mut(own).unwrap();hero.level=18;hero.ability_levels.insert(ability.into(),1);}
+                m.authority.write_resource::<ScriptEventQueue>().push(ScriptEvent::SkillLearn {caster:own,skill_id:ability.into(),new_level:1});
+                m.run(5);
+                {let mut heroes=m.authority.write_storage::<Hero>();let pool=heroes.get_mut(own).unwrap().mana_pool.as_mut().unwrap();*pool=ability_runtime::ManaPool::full(pool.maximum()).unwrap();}
+                m.connect();m.run(5);
+                let at=m.authority.read_storage::<Pos>().get(enemy).unwrap().0;
+                m.step(vec![(1,if broken||hero=="otomo_sorin" {cast(1,None)} else {cast_at(1,at)})]);
+                let held=|m:&Match| {
+                    use specs::Join;
+                    let of=|world:&World| {let unit=(&world.entities(),&world.read_storage::<Hero>()).join().find(|(_,it)|it.id==hero).unwrap().0;world.read_resource::<BuffStore>().has(unit,status)};
+                    (of(&m.authority),of(&m.replica.as_ref().unwrap().1.filtered.world))
+                };
+                for _ in 0..60 {m.run(1);if held(&m).0 {break;}}
+                m.run(30);
+                assert_eq!(held(&m),(true,true),"{hero}: both hold {status}");
+                let corrected=|m:&Match|m.replica.as_ref().unwrap().1.filtered.world.try_fetch::<VitalsGuard>().map_or(0,|guard|guard.total);
+                let before=corrected(&m);
+                if broken {
+                    m.authority.write_resource::<Vec<Outcome>>().push(Outcome::Damage {pos:omoba_sim::Vec2::ZERO,phys:Fixed64::ZERO,magi:Fixed64::ZERO,real:Fixed64::from_i32(900),source:enemy,target:own,damage_profile:0,predeclared:false});
+                } else {assert!(dispel(&m.authority,own,Strength::Strong,Purge::Buffs)>0);}
+                let mut late=0;
+                let mut told=[0,0];
+                for _ in 0..120 {
+                    m.run(1);let (authority,replica)=held(&m);late+=u32::from(authority!=replica);
+                    let projected=m.authority.read_resource::<TeamProjectionRuntime>();
+                    for (at,team) in [1,2].into_iter().enumerate() {
+                        told[at]+=projected.latest_frames[&team].frame.step.iter().flat_map(|step|&step.public_events)
+                            .filter(|event|event.event_kind==omoba_core::runtime::FactKind::OwnerStatusEnded as u32).count();
+                    }
+                }
+                assert!(told[0]>0 && told[1]==0,"{hero} {status}: frames that name it, own team and other team: {told:?}");
+                assert!(!held(&m).0,"{hero}: {status} ended on the authority");
+                assert_eq!((late,corrected(&m)-before),(0,0),"{hero} {status}: ticks the replica held it longer, vitals corrections");
+            }
+        }
+        /// 自己的召喚物被敵人變成青蛙（或繳械、暈眩），這隊的玩家端要同一格知道並同一格解除，不然羽柴秀吉的
+        /// 鳳凰會繼續射；敵隊收不到這件事。
+        #[test]
+        fn a_control_on_an_own_summon_reaches_its_team_only() {
+            let mut m=Match::with("hashiba_hideyoshi","training_luminary",&[]);
+            let y=isolated_skill_origin_y();
+            let [own,enemy]=hero_pair(&m.authority);
+            for (unit,x) in [(own,0),(enemy,3000)] {place_hero(&mut m.authority,unit,x,y);set_hold(&mut m.authority,unit);disarm_attack(&mut m.authority,unit);}
+            {let mut heroes=m.authority.write_storage::<Hero>();let hero=heroes.get_mut(own).unwrap();hero.level=18;hero.ability_levels.insert("a28_phoenix_summon".into(),1);}
+            m.authority.write_resource::<ScriptEventQueue>().push(ScriptEvent::SkillLearn {caster:own,skill_id:"a28_phoenix_summon".into(),new_level:1});
+            m.run(5);
+            {let mut heroes=m.authority.write_storage::<Hero>();let pool=heroes.get_mut(own).unwrap().mana_pool.as_mut().unwrap();*pool=ability_runtime::ManaPool::full(pool.maximum()).unwrap();}
+            m.connect();m.run(5);
+            m.step(vec![(1,cast(3,None))]);
+            let summon=|world:&World| {
+                use specs::Join;
+                (&world.entities(),&world.read_storage::<omoba_core::runtime::SummonedUnit>()).join().map(|(entity,_)|entity).next()
+            };
+            for _ in 0..90 {m.run(1);if summon(&m.authority).is_some() {break;}}
+            m.run(30);
+            let phoenix=summon(&m.authority).expect("the phoenix");
+            for control in ["hex","disarm","stun"] {
+                for early in [false,true] {
+                    m.authority.write_resource::<BuffStore>().add(phoenix,control,Fixed64::from_i32(2),serde_json::json!({}));
+                    let (mut held,mut wrong)=(0,Vec::new());
+                    for tick in 0..180 {
+                        if early && tick==60 {m.authority.write_resource::<BuffStore>().remove(phoenix,control);}
+                        m.run(1);
+                        let of=|world:&World|world.read_resource::<BuffStore>().get(summon(world).unwrap(),control).map(|row|row.remaining.raw());
+                        let (authority,replica)=(of(&m.authority),of(&m.replica.as_ref().unwrap().1.filtered.world));
+                        held+=u32::from(authority.is_some());
+                        if authority!=replica {wrong.push((tick,authority,replica));}
+                        let theirs=m.authority.read_resource::<TeamProjectionRuntime>().latest_frames[&2].frame.clone();
+                        assert!(theirs.step.iter().flat_map(|step|&step.public_events).all(|event|event.event_kind!=omoba_core::runtime::FactKind::OwnerControl as u32),"the other team is told");
+                    }
+                    assert!(held>=59,"{control}: held {held} ticks");
+                    assert!(wrong.is_empty(),"{control} early={early}: {} ticks (tick, authority, replica), first {:?}",wrong.len(),wrong.first());
+                }
+            }
+        }
         /// 自己的英雄「被普攻命中」只能照後端說的：敵方英雄閒置時反擊打他的人，而這隊不知道是誰打他，
         /// 會以為他還在打最近的人（秋山的石之共鳴多丟石頭，W13 的盤點）。
         #[test]
@@ -15206,6 +15320,29 @@ pub(crate) mod live_soak_replica_parity {
                 }
                 assert!(wrong.is_empty(),"at_ally {at_ally}: {} ticks (tick, authority, replica): {:?}",wrong.len(),&wrong[..wrong.len().min(6)]);
                 assert_eq!(heard>0,!at_ally,"at_ally {at_ally}: rocks fly only when the hero itself is hit");
+            }
+        }
+        /// 敵方馬場信房走進視野、或這隊重連時，這隊替他開新的一命並重學技能；「不死鬼美濃」升級一秒後的
+        /// 暈眩不能再來一次，不然自己的英雄會被假暈（W11 種子 1401）。復活也不算升級。
+        #[test]
+        fn an_enemy_that_comes_into_view_stuns_nobody_for_a_rank_it_already_held() {
+            for (foe,ability,stun) in [("baba_nobufusa","b21_undying_demon","b21t_stun"),("baba_nobufusa_old","b21_old_undying_demon","b21t_old_stun")] {
+                let mut m=Match::with("omatsu",foe,&[]);
+                let y=isolated_skill_origin_y();
+                let [own,enemy]=hero_pair(&m.authority);
+                for (unit,x) in [(own,0),(enemy,200)] {place_hero(&mut m.authority,unit,x,y);set_hold(&mut m.authority,unit);disarm_attack(&mut m.authority,unit);}
+                let stunned=|world:&World| {
+                    use specs::Join;
+                    let hero=(&world.entities(),&world.read_storage::<Hero>()).join().find(|(_,hero)|hero.id=="omatsu").unwrap().0;
+                    world.read_resource::<BuffStore>().has(hero,stun)
+                };
+                let count=|m:&mut Match| {let mut ticks=(0,0);for _ in 0..150 {m.run(1);
+                    ticks.0+=u32::from(stunned(&m.authority));ticks.1+=m.replica.as_ref().map_or(0,|(_,stepper)|u32::from(stunned(&stepper.filtered.world)));}ticks};
+                {let mut heroes=m.authority.write_storage::<Hero>();let hero=heroes.get_mut(enemy).unwrap();hero.level=18;hero.ability_levels.insert(ability.into(),1);}
+                m.authority.write_resource::<ScriptEventQueue>().push(ScriptEvent::SkillLearn {caster:enemy,skill_id:ability.into(),new_level:1});
+                assert!(count(&mut m).0>0,"{foe}: an upgrade stuns the enemies around");
+                m.connect();
+                assert_eq!(count(&mut m),(0,0),"{foe}: a reconnect upgrades nothing (ticks stunned: authority, replica)");
             }
         }
         /// 起始資料多帶的內容有上限：六件都有標記或光環的裝備。

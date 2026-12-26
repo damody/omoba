@@ -103,6 +103,9 @@ pub enum FactKind {
     /// Damage a unit took while a status of it listens (status_event TAKE_DAMAGE), to its own
     /// team's replica, which does not settle that damage (EVENT ONLY, team_projector; heard_damage).
     DamageHeard = 49,
+    /// Statuses of an own-team hero that ended before their time, by the icon its team had of them
+    /// (owner_status_end).
+    OwnerStatusEnded = 50,
 }
 
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
@@ -152,6 +155,8 @@ pub enum ObservableFact {
     CommittedCharge { source: u64, slot: u32, charges: u16, max: u16, recharge_raw: i64, remaining_raw: i64 },
     /// Own-team hero controls and channel statuses after outcome batch `batch`.
     OwnerControl { source: u64, batch: u8, row: crate::runtime::native::owner_control::OwnerControlRow },
+    /// The status icons (`BuffId`) of an own-team hero that went out early in outcome batch `batch`.
+    OwnerStatusEnded { source: u64, batch: u8, buffs: Vec<u16> },
     /// The opposing team has `source` disclosed (`true`) or not, for `source`'s own team only.
     EnemySight { source: u64, seen: bool },
     CommittedAttack { source: u64, elapsed_raw: i64, sequence: u32, phase: u8 },

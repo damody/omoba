@@ -624,7 +624,7 @@ fn relearn_life_ranks(world: &mut World) {
     if learn.is_empty() { return; }
     let mut queue = world.write_resource::<ScriptEventQueue>();
     for (caster, skill_id, rank) in learn {
-        queue.push(ScriptEvent::SkillLearn { caster, skill_id, new_level: rank.clamp(1, i32::from(u8::MAX)) as u8 });
+        queue.push(ScriptEvent::SkillRelearn { caster, skill_id, new_level: rank.clamp(1, i32::from(u8::MAX)) as u8 });
     }
 }
 
@@ -659,6 +659,20 @@ pub(crate) fn note_disclosed_life(world: &mut World, entity: Entity) {
     world.write_resource::<DisclosedLives>().0.insert(entity, 2);
 }
 
+/// A change of max HP a team replica took over from the authority, with the settles left in which a
+/// bonus of its own is that same change arriving late: an item's status reaches the replica a tick
+/// after the authority folded it, and 前田慶次 had the 350 of his great_dragon twice for a tick.
+#[derive(Default)]
+struct DisclosedMaxHp(BTreeMap<Entity, (Fixed64, u8)>);
+
+/// The authority's max HP of `entity` replaces the replica's own, `change` higher.
+pub(crate) fn note_disclosed_max_hp(world: &mut World, entity: Entity, change: Fixed64) {
+    if world.try_fetch::<DisclosedMaxHp>().is_none() { world.insert(DisclosedMaxHp::default()); }
+    let mut disclosed = world.write_resource::<DisclosedMaxHp>();
+    let row = disclosed.0.entry(entity).or_insert((Fixed64::ZERO, 0));
+    *row = (row.0 + change, 2);
+}
+
 /// Max-HP stat buffs (HealthBonus / ExtraHealthBonus) are folded into
 /// `CProperty.mhp` as a delta against what the life already received, like item
 /// stats and level growth: a rising bonus raises HP by the same amount, a falling
@@ -674,6 +688,7 @@ fn settle_health_bonus(world: &mut World) {
     let mut properties = world.write_storage::<CProperty>();
     applied.0.retain(|entity, _| entities.is_alive(*entity));
     let mut fresh = world.try_fetch_mut::<DisclosedLives>();
+    let mut disclosed = world.try_fetch_mut::<DisclosedMaxHp>();
     let mut subjects: Vec<Entity> = [omb_script_abi::stat_keys::StatKey::HealthBonus, omb_script_abi::stat_keys::StatKey::ExtraHealthBonus]
         .iter().flat_map(|key| buffs.entities_with_key(key.as_str())).chain(applied.0.keys().copied()).collect();
     subjects.sort_by_key(|entity| (entity.id(), entity.gen().id()));
@@ -689,6 +704,17 @@ fn settle_health_bonus(world: &mut World) {
         }
         let delta = bonus - before;
         if delta == Fixed64::ZERO { continue; }
+        // What of it the disclosed max HP already holds is only recorded.
+        let held = disclosed.as_mut().and_then(|rows| rows.0.get_mut(&entity)).map_or(Fixed64::ZERO, |(change, _)| {
+            let held = if delta > Fixed64::ZERO { (*change).clamp(Fixed64::ZERO, delta) } else { (*change).clamp(delta, Fixed64::ZERO) };
+            *change = *change - held;
+            held
+        });
+        let (before, delta) = (before + held, delta - held);
+        if delta == Fixed64::ZERO {
+            if before == Fixed64::ZERO { applied.0.remove(&entity); } else { applied.0.insert(entity, before); }
+            continue;
+        }
         // Never below one raw HP of capacity, whatever the buffs say.
         let mhp = (property.mhp + delta).max(Fixed64::from_raw(1));
         let applied_delta = mhp - property.mhp;
@@ -697,6 +723,9 @@ fn settle_health_bonus(world: &mut World) {
         if property.hp > property.mhp { property.hp = property.mhp; }
         let total = before + applied_delta;
         if total == Fixed64::ZERO { applied.0.remove(&entity); } else { applied.0.insert(entity, total); }
+    }
+    if let Some(rows) = disclosed.as_mut() {
+        rows.0.retain(|entity, (_, left)| { *left -= 1; *left > 0 && entities.is_alive(*entity) });
     }
     if let Some(lives) = fresh.as_mut() {
         lives.0.retain(|entity, left| { *left -= 1; *left > 0 && entities.is_alive(*entity) });

@@ -232,6 +232,9 @@ pub struct ParallelWorldAdapter<'a> {
     overlay_pos: HashMap<Entity, Vec2>,
     /// A due scheduled step: statuses that expired in this tick still count as held.
     held_through_expiry: bool,
+    /// A new life gets a held rank back (`ScriptEvent::SkillRelearn`): what the upgrade itself would
+    /// schedule is dropped (`scheduled_effect::OF_UPGRADE`).
+    relearning: bool,
     /// The invocation runs an accepted input (a cast or item use and its phase start): a team
     /// replica predicts the cooldown changes of this unit, its user. Any other (passive triggers,
     /// schedules, delays) and any other unit's takes them from the authority's CommittedCooldown only.
@@ -747,6 +750,7 @@ impl<'a> ParallelWorldAdapter<'a> {
             outcomes: Vec::new(),
             overlay_pos: HashMap::new(),
             held_through_expiry: false,
+            relearning: false,
             input_driven: None,
             order_filter: None,
             cast_succeeded: false,
@@ -1173,6 +1177,7 @@ impl<'a> ParallelWorldAdapter<'a> {
     /// so a periodic trigger whose interval divides the duration ticks once more at expiry (Dota
     /// thinks before the modifier is destroyed; the v3 periodic contract, 火計之書 5 x 80).
     pub fn hold_statuses_through_expiry(&mut self) { self.held_through_expiry = true; }
+    pub fn relearn(&mut self) { self.relearning = true; }
     pub fn mark_hook_panicked(&mut self) { self.hook_panicked = true; }
     pub fn hook_panicked(&self) -> bool { self.hook_panicked }
     pub fn has_mana_changes(&self) -> bool { !self.mana_dirty.is_empty() }
@@ -1598,8 +1603,10 @@ impl<'a> GameWorld for ParallelWorldAdapter<'a> {
         modifiers_json: RStr<'_>,
     ) {
         if let Some(ent) = Self::handle_to_entity(target) {
-            let payload =
+            let mut payload =
                 serde_json::from_str(modifiers_json.as_str()).unwrap_or(serde_json::Value::Null);
+            let of_upgrade = payload.as_object_mut().is_some_and(|row| row.remove(super::super::scheduled_effect::OF_UPGRADE).is_some());
+            if of_upgrade && self.relearning { return; }
             // A blink landing moves its caster at once for the rest of this event (FC-168): the
             // same pure landing serial settlement computes, from the position the script sees.
             if let Some(spec) = super::super::blink_landing::Spec::from_payload(buff_id.as_str(), duration, &payload)

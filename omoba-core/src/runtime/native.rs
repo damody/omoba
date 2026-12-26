@@ -72,6 +72,7 @@ pub(crate) mod tick_start_hp;
 pub(crate) mod recovery_channel;
 pub(crate) mod module_swap;
 pub mod owner_control;
+pub mod owner_status_end;
 pub mod owner_script_rows;
 pub mod heard_damage;
 pub mod order_filter;

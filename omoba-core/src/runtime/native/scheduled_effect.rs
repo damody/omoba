@@ -26,6 +26,9 @@ use crate::runtime::BuffStore;
 pub const KEY: &str = "__scheduled_effect_v1";
 /// Buff id prefix: `scheduled:<ability>:<instance>:<step>`.
 pub const PREFIX: &str = "scheduled:";
+/// Beside [`KEY`] on the way to the host only: an `on_upgrade` program started this schedule. The host
+/// takes it off, and drops the row when nothing was upgraded (`ScriptEvent::SkillRelearn`).
+pub const OF_UPGRADE: &str = "__of_upgrade";
 /// Kept past the delay so the dispatch, not natural expiry, resolves the row.
 pub const GRACE: Fixed64 = Fixed64::from_raw(1024);
 pub const MAX_DELAY: i32 = 120;

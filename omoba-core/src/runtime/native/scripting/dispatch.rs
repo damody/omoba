@@ -1584,6 +1584,7 @@ fn event_invocation_entity(ev: &ScriptEvent) -> Entity {
         | ScriptEvent::HealReceived { target: victim, .. } => *victim,
         ScriptEvent::SkillCast { caster, .. }
         | ScriptEvent::SkillLearn { caster, .. }
+        | ScriptEvent::SkillRelearn { caster, .. }
         | ScriptEvent::SpentMana { caster, .. } => *caster,
         ScriptEvent::ItemUsed { owner, .. } | ScriptEvent::ItemCast { owner, .. } => *owner,
         ScriptEvent::AttackHit { attacker, .. }
@@ -1723,7 +1724,7 @@ fn visual_event_from_script_event(ev: &ScriptEvent, tick: u64) -> Option<ScriptV
             event.secondary = skill_target_entity(target);
             event
         }
-        ScriptEvent::Damage { .. } | ScriptEvent::SkillLearn { .. } | ScriptEvent::ItemUsed { .. } | ScriptEvent::ItemCast { .. } => return None,
+        ScriptEvent::Damage { .. } | ScriptEvent::SkillLearn { .. } | ScriptEvent::SkillRelearn { .. } | ScriptEvent::ItemUsed { .. } | ScriptEvent::ItemCast { .. } => return None,
     };
     Some(event)
 }
@@ -1881,11 +1882,12 @@ fn dispatch_one(
     tick: u64,
     visual_events: &mut Vec<ScriptVisualEvent>,
 ) {
+    let again = matches!(ev, ScriptEvent::SkillRelearn { .. });
     // AttackStart is the host's hero attack-launch hook; the attack's public
     // visuals are already published by the attack phase cue and projectile.
     if !matches!(
         ev,
-        ScriptEvent::Damage { .. } | ScriptEvent::SkillLearn { .. } | ScriptEvent::AttackStart { .. }
+        ScriptEvent::Damage { .. } | ScriptEvent::SkillLearn { .. } | ScriptEvent::SkillRelearn { .. } | ScriptEvent::AttackStart { .. }
     ) {
         if let Some(event) = visual_event_from_script_event(&ev, tick) {
             visual_events.push(event);
@@ -2170,11 +2172,8 @@ fn dispatch_one(
             }
         }
 
-        ScriptEvent::SkillLearn {
-            caster,
-            skill_id,
-            new_level,
-        } => {
+        ScriptEvent::SkillLearn { caster, skill_id, new_level } | ScriptEvent::SkillRelearn { caster, skill_id, new_level } => {
+            if again { adapter.relearn(); }
             // 派發 on_learn；Passive 技在此套永久 buff
             log::info!("[scripting] learn ability='{}' caster={} rank={}", skill_id, caster.id(), new_level);
             if let Some((_def, ability_script)) = registry.get_ability(&skill_id) {

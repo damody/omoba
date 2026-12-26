@@ -166,6 +166,9 @@ pub struct Cx<'a, 'w> {
     /// Units this program just made magic immune (a status with that state): the world shows it only
     /// once the program's writes are committed, in order, so a later status must already pierce it.
     immune_given: std::collections::BTreeSet<(u32, u32)>,
+    /// The `on_upgrade` program runs: the host drops what it schedules when a new life only gets a
+    /// held rank back (`scheduled_effect::OF_UPGRADE`).
+    pub upgrading: bool,
     /// Gold this run gave or took per unit: the host applies it after the run, so a later `gold`
     /// read of the same run counts it (C06T's bags stop at the target's gold, E671).
     pub(crate) gold_delta: std::collections::BTreeMap<(u32, u32), i64>,
@@ -295,7 +298,7 @@ const ITEM_SKILL_PREFIX: &str = "item:";
 impl<'a, 'w> Cx<'a, 'w> {
     pub fn new(world: &'a mut GameWorldDyn<'w>, caster: EntityHandle, target: Target, rank: u8) -> Self {
         Self { world, caster, self_unit: caster, target, rank, event_target: EntityHandle::INVALID,
-            event_attacker: EntityHandle::INVALID, event_skill: None, cast_range: None, written: Default::default(), applied: Default::default(), immune_given: Default::default(), gold_delta: Default::default(),
+            event_attacker: EntityHandle::INVALID, event_skill: None, cast_range: None, written: Default::default(), applied: Default::default(), immune_given: Default::default(), upgrading: false, gold_delta: Default::default(),
             event_amount: Fixed64::ZERO, event_damage_kind: 0, event_instance: 0, damage_edit: DamageEdit::KEEP,
             stack_count: None, when_row: None, cancelled: false }
     }
@@ -1324,8 +1327,10 @@ impl<'a, 'w> Cx<'a, 'w> {
         let item_slot = if owner == self.caster { self.event_item_slot() } else { None };
         let spec = scheduled_effect::Spec { ability: ability.to_owned(), level: self.rank, step, instance, args: args.to_vec(), item_slot }
             .checked().ok_or("v3: invalid schedule")?;
+        let mut payload = spec.payload();
+        if self.upgrading { payload[scheduled_effect::OF_UPGRADE] = true.into(); }
         self.world.add_stat_buff(owner, RStr::from_str(&spec.buff_id()), scheduled_effect::Spec::lifetime(after),
-            RStr::from_str(&spec.payload().to_string()));
+            RStr::from_str(&payload.to_string()));
         Ok(instance)
     }
     pub fn cancel_schedule(&mut self, owner: EntityHandle, ability: &str, step: u16, instance: u32) {

@@ -15,6 +15,10 @@
 //! A rebase seeds the same statuses from the owner-only buff visual baseline.
 //! A taunt, mind control or forced move from an enemy restricts the hero's orders the same way
 //! (E643): the row carries the longest such restriction, which the replica holds as [`RESTRICTED`].
+//!
+//! The team's own summons are told the same way, to the same team only: a replica that did not hold
+//! the frog an enemy made of 羽柴秀吉's phoenix kept shooting. A summon's row goes out when it is not
+//! what the last one has run down to, and again each [`REPEAT`] ticks for a replica that joined since.
 use std::collections::BTreeMap;
 
 use omb_script_abi::buff_ids::BuffId;
@@ -22,9 +26,13 @@ use omoba_sim::Fixed64;
 use specs::{Entity, World, WorldExt};
 
 use super::comp::Tick;
+use super::rules::vocab::state;
 use super::{BuffStore, MobaMatch};
 
-pub(crate) const CONTROLS: [BuffId; 3] = [BuffId::Stun, BuffId::Silence, BuffId::Root];
+/// Stun, silence, root, then the unit states an attack, cast or item use reads (rules::vocab::state).
+pub(crate) const CONTROLS: [&str; 6] = ["stun", "silence", "root", state::DISARM, state::HEX, state::MUTE];
+/// Ticks after which a controlled summon's row is told again.
+const REPEAT: u64 = 30;
 /// Channel statuses carry `{status:{"total_raw"}}`; the replica reads their presence.
 pub(crate) const CHANNELS: [&str; 2] = [super::ability_channel::STATUS, super::recovery_channel::STATUS];
 const MAX_REMAINING_RAW: i64 = 60 * 1024;
@@ -45,18 +53,18 @@ pub(crate) const MAX_BATCH: u8 = 7;
 /// forced move.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, serde::Serialize, serde::Deserialize)]
 pub struct OwnerControlRow {
-    pub controls: [i64; 3],
+    pub controls: [i64; 6],
     pub channels: [(i64, i64); 2],
     pub restricted: i64,
 }
 
 impl OwnerControlRow {
-    pub(crate) const ENCODED_LEN: usize = 1 + 8 * 3 + 16 * 2 + 8;
+    pub(crate) const ENCODED_LEN: usize = 1 + 8 * 6 + 16 * 2 + 8;
 
     fn is_empty(&self) -> bool { *self == Self::default() }
 
     fn of(buffs: &BuffStore, entity: Entity) -> Self {
-        let controls = CONTROLS.map(|id| buffs.get(entity, id.as_str()).map_or(0, |entry| control_raw(entry.remaining.raw())));
+        let controls = CONTROLS.map(|id| buffs.get(entity, id).map_or(0, |entry| control_raw(entry.remaining.raw())));
         let channels = CHANNELS.map(|status| buffs.get(entity, status)
             .and_then(|entry| Some((entry.remaining.raw(), entry.payload.get(status)?.get("total_raw")?.as_i64()?)))
             .filter(|(remaining, total)| *remaining > 0 && remaining <= total && *total <= MAX_REMAINING_RAW)
@@ -66,6 +74,14 @@ impl OwnerControlRow {
                 || (id.ends_with(super::forced_move::SUFFIX) && entry.payload.get(super::forced_move::KEY).is_some()))
             .map(|(_, entry)| entry.remaining.raw().clamp(0, MAX_REMAINING_RAW)).max().unwrap_or(0);
         Self { controls, channels, restricted }
+    }
+
+    /// What `ticks` more of `dt` leave of this row.
+    fn after(&self, ticks: u64, dt: i64) -> Self {
+        let run = dt.saturating_mul(ticks as i64);
+        let left = |raw: i64| if raw == PERMANENT_RAW { raw } else { (raw - run).max(0) };
+        Self { controls: self.controls.map(left), restricted: left(self.restricted),
+            channels: self.channels.map(|(remaining, total)| match left(remaining) { 0 => (0, 0), left => (left, total) }) }
     }
 
     pub(crate) fn encode(&self, batch: u8) -> Vec<u8> {
@@ -81,9 +97,9 @@ impl OwnerControlRow {
         if payload.len() != Self::ENCODED_LEN || payload[0] > MAX_BATCH { return None; }
         let raw = |index: usize| i64::from_le_bytes(payload[1 + 8 * index..9 + 8 * index].try_into().unwrap());
         let row = Self {
-            controls: [raw(0), raw(1), raw(2)],
-            channels: [(raw(3), raw(4)), (raw(5), raw(6))],
-            restricted: raw(7),
+            controls: std::array::from_fn(raw),
+            channels: [(raw(6), raw(7)), (raw(8), raw(9))],
+            restricted: raw(10),
         };
         let bounded = |value: i64| (0..=MAX_REMAINING_RAW).contains(&value);
         let channel_ok = |(remaining, total): (i64, i64)| (remaining == 0 && total == 0)
@@ -100,7 +116,11 @@ struct OutcomeBatchClock { tick: u64, next: u8 }
 
 /// Last published row per hero life (authority only).
 #[derive(Default)]
-struct PublishedControls(BTreeMap<Entity, OwnerControlRow>);
+struct PublishedControls {
+    heroes: BTreeMap<Entity, OwnerControlRow>,
+    /// A summon's with the tick it was told.
+    summons: BTreeMap<Entity, (u64, OwnerControlRow)>,
+}
 
 /// Rows the replica received this tick: (hero, batch, row).
 #[derive(Default)]
@@ -119,10 +139,22 @@ pub(crate) fn settle_batch(world: &mut World) {
     };
     if batch > MAX_BATCH { return; }
     if world.try_fetch::<MobaMatch>().is_some() { publish(world, tick, batch); } else { apply(world, batch); }
+    super::owner_status_end::settle(world, tick, batch);
 }
 
 fn publish(world: &mut World, tick: u64, batch: u8) {
     use crate::runtime::{FactAudience, FactKind, FactOrderingKey, FactPhase, ObservableFact, OrderedFact};
+    let summons: Vec<(Entity, u32, OwnerControlRow)> = if world.try_fetch::<specs::storage::MaskedStorage<super::comp::SummonedUnit>>().is_none() { Vec::new() } else {
+        use specs::Join;
+        let Some(buffs) = world.try_fetch::<BuffStore>() else { return };
+        let (summoned, factions) = (world.read_storage::<super::comp::SummonedUnit>(), world.read_storage::<super::comp::Faction>());
+        let entities = world.entities();
+        let mut rows: Vec<_> = (&entities, &summoned, &factions).join().filter(|(_, _, faction)| faction.team_id > 0)
+            .map(|(entity, _, faction)| (entity, faction.team_id as u32, OwnerControlRow::of(&buffs, entity))).collect();
+        rows.sort_by_key(|(entity, _, _)| (entity.id(), entity.gen().id()));
+        rows
+    };
+    let dt = world.try_fetch::<super::comp::DeltaTime>().map_or(0, |dt| dt.0.raw());
     let rows_now: Vec<_> = {
         let Some(buffs) = world.try_fetch::<BuffStore>() else { return };
         let state = world.read_resource::<MobaMatch>();
@@ -135,11 +167,25 @@ fn publish(world: &mut World, tick: u64, batch: u8) {
     if world.try_fetch::<PublishedControls>().is_none() { world.insert(PublishedControls::default()); }
     let mut published = world.write_resource::<PublishedControls>();
     let Some(facts) = world.try_fetch::<crate::runtime::ObservableFactBuffer>() else { return };
-    published.0.retain(|entity, _| rows_now.iter().any(|(live, _, _)| live == entity));
+    published.heroes.retain(|entity, _| rows_now.iter().any(|(live, _, _)| live == entity));
+    published.summons.retain(|entity, _| summons.iter().any(|(live, _, _)| live == entity));
+    let mut told = Vec::new();
     for (entity, team, row) in rows_now {
-        let was_active = published.0.get(&entity).is_some_and(|last| !last.is_empty());
+        let was_active = published.heroes.get(&entity).is_some_and(|last| !last.is_empty());
         if row.is_empty() && !was_active { continue; }
-        published.0.insert(entity, row);
+        published.heroes.insert(entity, row);
+        told.push((entity, team, row));
+    }
+    for (entity, team, row) in summons {
+        match published.summons.get(&entity) {
+            None if row.is_empty() => continue,
+            Some((at, last)) if last.after(tick - at, dt) == row && (row.is_empty() || tick - at < REPEAT) => continue,
+            _ => {}
+        }
+        if row.is_empty() { published.summons.remove(&entity); } else { published.summons.insert(entity, (tick, row)); }
+        told.push((entity, team, row));
+    }
+    for (entity, team, row) in told {
         let source = crate::runtime::canonical_entity_id(entity);
         facts.emit(OrderedFact {
             key: FactOrderingKey { tick, phase: FactPhase::PostStep, canonical_source_order: source,
@@ -173,7 +219,7 @@ pub(crate) fn install(world: &World, entity: Entity, row: &OwnerControlRow) {
     {
         let Some(mut buffs) = world.try_fetch_mut::<BuffStore>() else { return };
         for (id, raw) in CONTROLS.iter().zip(row.controls) {
-            set_remaining(&mut buffs, entity, id.as_str(), raw, || serde_json::json!({}));
+            set_remaining(&mut buffs, entity, id, raw, || serde_json::json!({}));
         }
         for (status, (remaining, total)) in CHANNELS.iter().zip(row.channels) {
             // The total is part of the public bar contract, so it is replaced too.
@@ -201,7 +247,7 @@ fn apply(world: &mut World, batch: u8) {
 pub(crate) fn seed_from_visual(world: &World, entity: Entity, visual: &crate::runtime::buff_visual_state::BuffVisualSnapshot) {
     let raw = |name: &str| omoba_template_ids::buff_by_name(name)
         .and_then(|id| visual.buffs.0.iter().find(|row| row.0 == id.raw()).map(|row| (id.raw(), row.1)));
-    let controls = CONTROLS.map(|id| raw(id.as_str()).map_or(0, |(_, remaining)| control_raw(remaining)));
+    let controls = CONTROLS.map(|id| raw(id).map_or(0, |(_, remaining)| control_raw(remaining)));
     let channels = CHANNELS.map(|status| raw(status)
         .and_then(|(id, remaining)| visual.channel_totals.iter().find(|row| row.0 == id).map(|row| (remaining, row.1)))
         .unwrap_or((0, 0)));
@@ -215,7 +261,7 @@ mod tests {
     use super::*;
     use specs::Builder;
 
-    fn row() -> OwnerControlRow { OwnerControlRow { controls: [512, 0, 1024], channels: [(300, 3072), (0, 0)], restricted: 0 } }
+    fn row() -> OwnerControlRow { OwnerControlRow { controls: [512, 0, 1024, 0, 0, 0], channels: [(300, 3072), (0, 0)], restricted: 0 } }
 
     #[test]
     fn payload_round_trips_and_rejects_malformed_rows() {
@@ -224,7 +270,7 @@ mod tests {
         assert_eq!(OwnerControlRow::decode(&bytes), Some((1, row())));
         assert_eq!(OwnerControlRow::decode(&bytes[1..]), None);
         assert_eq!(OwnerControlRow::decode(&row().encode(MAX_BATCH + 1)), None);
-        for bad in [OwnerControlRow { controls: [-1, 0, 0], ..row() }, OwnerControlRow { controls: [MAX_REMAINING_RAW + 1, 0, 0], ..row() },
+        for bad in [OwnerControlRow { controls: [-1, 0, 0, 0, 0, 0], ..row() }, OwnerControlRow { controls: [MAX_REMAINING_RAW + 1, 0, 0, 0, 0, 0], ..row() },
             OwnerControlRow { channels: [(301, 300), (0, 0)], ..row() }, OwnerControlRow { channels: [(0, 300), (0, 0)], ..row() },
             OwnerControlRow { channels: [(1, MAX_REMAINING_RAW + 1), (0, 0)], ..row() },
             OwnerControlRow { restricted: -1, ..row() }, OwnerControlRow { restricted: MAX_REMAINING_RAW + 1, ..row() }] {
@@ -240,7 +286,7 @@ mod tests {
         buffs.add(hero, BuffId::Root.as_str(), Fixed64::from_raw(300), serde_json::json!({"k": 1}));
         world.insert(buffs);
         world.insert(Tick(5));
-        let later = OwnerControlRow { controls: [700, 0, 200], channels: [(0, 0), (512, 2048)], restricted: 0 };
+        let later = OwnerControlRow { controls: [700, 0, 200, 0, 0, 0], channels: [(0, 0), (512, 2048)], restricted: 0 };
         world.insert(OwnerControlInjections(vec![(hero, 1, later), (hero, 0, row())]));
         settle_batch(&mut world);
         {
@@ -289,7 +335,7 @@ mod tests {
         let mut buffs = BuffStore::default();
         buffs.add(hero, super::super::magic_immunity::BUFF, Fixed64::from_i32(5), serde_json::json!({}));
         world.insert(buffs);
-        install(&world, hero, &OwnerControlRow { controls: [1024, 512, 0], channels: [(0, 0); 2], restricted: 0 });
+        install(&world, hero, &OwnerControlRow { controls: [1024, 512, 0, 0, 0, 0], channels: [(0, 0); 2], restricted: 0 });
         let buffs = world.read_resource::<BuffStore>();
         assert_eq!(buffs.get(hero, BuffId::Stun.as_str()).map(|e| e.remaining.raw()), Some(1024), "a pierced stun stays");
         assert_eq!(buffs.get(hero, BuffId::Silence.as_str()).map(|e| e.remaining.raw()), Some(512));

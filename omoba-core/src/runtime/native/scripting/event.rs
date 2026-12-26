@@ -116,6 +116,15 @@ pub enum ScriptEvent {
         skill_id: String,
         new_level: u8,
     },
+    /// A new life gets a rank its hero already held (`relearn_life_ranks`): the same hook, but nothing
+    /// was upgraded, so what an upgrade sets off after a delay does not come again. A replica makes a
+    /// new life of an enemy each time it walks out of the fog, and 馬場信房's 不死鬼美濃 stunned
+    /// everyone around him there.
+    SkillRelearn {
+        caster: Entity,
+        skill_id: String,
+        new_level: u8,
+    },
     Order {
         e: Entity,
         order_kind: String,
