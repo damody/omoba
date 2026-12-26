@@ -68,6 +68,8 @@ os.remove(path.join(kept.folder,'release','omobab.exe'))
 assert(play.host(old)==nil)
 
 assert(play.free_port({tcp={[5]=true,[6]=true}},5,3)==7)
+assert(play.server_address('埠 50061 被別的程式占用，改用 50062\nERPS test server: https://127.0.0.1:50062\n')=='https://127.0.0.1:50062')
+assert(not pcall(play.server_address,''))
 ok,why=pcall(play.free_port,{tcp={[5]=true}},5,1)
 assert(not ok and why:find('占用',1,true) and why:find('怎麼辦',1,true))
 

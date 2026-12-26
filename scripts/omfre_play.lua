@@ -137,6 +137,10 @@ function M.free_port(used,first,count)
   fail(('連接埠 %d 到 %d 都被別的程式占用。'):format(first,first+count-1),'關掉不用的程式，或重開電腦再試。')
 end
 
+function M.server_address(printed)
+  return printed:match('https://[%d.]+:%d+') or fail('看不懂配對伺服器開在哪裡。','把上面的畫面交給負責配對的人。')
+end
+
 function M.game_args(play)
   local args={'-om-lobby','-om-match-server='..play.server,'-om-match-root='..play.root,'-om-log='..play.log}
   if not play.old_hud then args[#args+1]='-om-hud-new' end
@@ -285,10 +289,9 @@ function M.run(options)
   local known,last=pcall(json.read,remembered)
   last=known and last or {}
   local port=last.port and not used.tcp[last.port] and last.port or M.free_port(used,M.FIRST_PORT,M.PORTS)
-  local address='127.0.0.1:'..port
   local _server <close> = setmetatable({},{__close=function() lan_server('--stop') end})
   local wait=options.demo and M.DEMO_WAIT or 60
-  local opened=lan_server('--address',address,'--no-build','--practice',table.unpack(options.demo and {'--bots-after',tostring(wait)} or {}))
+  local opened=lan_server('--address','127.0.0.1:'..port,'--ports',tostring(M.PORTS),'--no-build','--practice',table.unpack(options.demo and {'--bots-after',tostring(wait)} or {}))
   if opened.exit_code~=0 then
     if options.demo and (opened.stderr or ''):find('expected: --lan-test',1,true) then
       fail('這個發佈包太舊，沒有展示功能。','用 2026-12-26 晚上以後的包，或拿掉 --demo。')
@@ -296,7 +299,9 @@ function M.run(options)
     path.write(path.join(logs,'server.log'),(opened.stdout or '')..(opened.stderr or ''),true)
     fail('配對伺服器開不起來。','細節在 '..path.join(logs,'server.log')..'，把這個檔交給負責配對的人。')
   end
-  local server,root='https://'..address,path.join(lan,'root.pem')
+  -- 兩份同時開會看上同一個埠，晚到的那份換了下一個；以它印的為準。
+  local server,root=M.server_address(opened.stdout),path.join(lan,'root.pem')
+  port=tonumber(server:match('%d+$'))
   local entered=process.run(path.join(release,'local_login.exe'),{server,root,path.join(lan,'private','mail.txt'),path.mkdir_p(path.join(home,'setup')),home},{check=false})
   if entered.exit_code~=0 then
     fail('測試帳號登入不了：'..(entered.stderr or ''):gsub('%s+$',''),'再試一次；還是不行就刪掉 '..lan..' 重來，試玩的評分會歸零。')

@@ -220,6 +220,7 @@ tools\lua\lua.exe scripts\erps_lan.lua
 - 伺服器憑證含這台的區網 IP、`127.0.0.1`、`localhost`，以及模擬器看電腦用的 `10.0.2.2`。
 - **用戶端**：`om_queue::login::connection_with_root(設定名, "https://IP:50051", 資料夾, root.pem 的內容)`。自帶根憑證時只信這一份，不去找系統清單，所以 Android 也能用。沒帶就照舊用 `connection`。
 - **對局代理**（金鑰先放進環境變數）：`--erps https://IP:50051 --erps-ca .run-local\erps-lan\root.pem --class match_agent --bind lan`。`--class` 一定要給，加密的伺服器不收沒報等級的主機。
+- **埠被占用**：50051 被別的程式用掉時會自動換下一個（最多到 50059），並印出「改用」哪一個；手機填的位址和防火牆放行的埠都要跟著換。不想自動換就自己指定，例如 `--address lan:50051`。
 - **防火牆**：除了對局與選角的埠，還要放行 50051，同樣只給區網：
 ```powershell
 New-NetFirewallRule -DisplayName "omoba LAN 配對" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 50051 -RemoteAddress LocalSubnet
