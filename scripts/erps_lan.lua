@@ -51,7 +51,7 @@ local function main(argv)
   end
   p.mkdir_p(p.join(folder,'bin'))
   -- 從副本執行，重新建置不會被擋。
-  p.write(program,p.read(p.join(target,'release',name),true),true,true)
+  require('program_copy').refresh(p.join(target,'release',name),program)
   local names=p.join(b.root,'.run-local','erps-config','blocked-names.txt')
   if p.is_file(names) then p.write(p.join(folder,'blocked-names.txt'),p.read(names,true),true,true) end
   local out,log=p.join(folder,'server.out.log'),p.join(folder,'server.log')

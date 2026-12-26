@@ -271,7 +271,7 @@ function M.run(options)
   say(M.busy(building,waiting,slots.list(b.root)))
 
   local agent_copy=path.join(bin,'omoba-match-agent.exe')
-  path.write(agent_copy,path.read(path.join(release,'omoba-match-agent.exe'),true),true,true)
+  require('program_copy').refresh(path.join(release,'omoba-match-agent.exe'),agent_copy)
 
   local state={launcher=process.validate_owned(host.call('caller_owned',{}))}
   local function note() path.write(service,json.encode(state),true) end
