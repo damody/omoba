@@ -28,6 +28,17 @@ do
   assert(M.schedule(jobs,done,function(item) began[item.name]=true;return function() return true,true end end,function() end,function() end))
   assert(not began.a and began.d and began.e)
 end
+-- after 只等別項跑完：沒過也照做，但不會提早開；那項單獨重跑時不牽連後面的。
+do
+  local tick,began=0,{}
+  local jobs={{name='late',after={'first'}},{name='first'}}
+  local done={}
+  assert(not M.schedule(jobs,done,function(item)
+    began[item.name]=tick
+    return function() if tick-began[item.name]>=2 then return true,item.name=='late' end return false end
+  end,function() tick=tick+1 end,function() end))
+  assert(began.first==0 and began.late>=2 and done.first==false and done.late)
+end
 
 local function lines(...) local rows,i={...},0;return function() i=i+1;return rows[i] end end
 local hist='OM_PERF_HIST {"metric":"game_frame_interval","samples":600,"max":%d}'

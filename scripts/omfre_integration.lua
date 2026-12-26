@@ -69,7 +69,7 @@ function M.options(args)
   return options
 end
 
--- 依先後關係排：靠別項的等它通過；它失敗就不跑。start(job) 回傳查詢函式，做完回傳 true／false 與說明。
+-- 依先後關係排：needs 等別項通過，它失敗就不跑；after 只等別項跑完，不管過不過。start(job) 回傳查詢函式，做完回傳 true／false 與說明。
 function M.schedule(jobs,done,start,wait,say)
   local running,blocked={},{}
   while true do
@@ -81,6 +81,7 @@ function M.schedule(jobs,done,start,wait,say)
           if done[need]==false or blocked[need] then blocked[job.name]=true;say(job.name..'：不跑，因為 '..need..' 沒過');ready=false;break end
           if done[need]==nil then ready=false end
         end
+        for _,other in ipairs(job.after or {}) do if done[other]==nil and not blocked[other] then ready=false end end
         if ready then say(job.name..'：開始');running[job.name]=start(job) elseif not blocked[job.name] then waiting=waiting+1 end
       end
       if running[job.name] then
@@ -339,11 +340,12 @@ function M.jobs(options,state)
     local recipes=ROOT..'/scripts/omfre_integration/'
     local single={clients={'ue-p1.log'},sync={'server.stdout.log','runtime-p1.stderr.log'},windowed=runner~=nil,least=600,timed=true}
     jobs[#jobs+1]={name='nobu',needs={'desktop'},start=match('nobu','omfre_run.lua',{'--recipe',recipes..'nobu.lua','--no-build','--finish-timeout-seconds',tostring(M.NOBU_SECONDS)},runner and {OM_OWN_DESKTOP='1'},single)}
+    -- 離屏的兩場也會用顯示卡，等視窗局量完順暢度再開。
     -- 打到結算的一場。信長圖全程約 40 分鐘；縮短用的配方做好後改 nobu_finish.lua 就好。
-    jobs[#jobs+1]={name='nobu-finish',needs={'desktop'},start=match('nobu-finish','omfre_run.lua',{'--recipe',recipes..'nobu_finish.lua','--no-build','--offscreen','--autopilot-shot-interval','60','--finish-timeout-seconds','3600'},nil,
+    jobs[#jobs+1]={name='nobu-finish',needs={'desktop'},after={'nobu'},start=match('nobu-finish','omfre_run.lua',{'--recipe',recipes..'nobu_finish.lua','--no-build','--offscreen','--autopilot-shot-interval','60','--finish-timeout-seconds','3600'},nil,
       {clients={'ue-p1.log'},sync=single.sync,result=true,windowed=false})}
     -- omfre_run_split 不寫 client-exits.json，但會印出用戶端是怎麼結束的。
-    jobs[#jobs+1]={name='two-players',needs={'desktop'},start=match('two-players','omfre_run_split.lua',{'--prebuilt','--offscreen','--autopilot-shot-interval','60','--max-seconds','780'},nil,
+    jobs[#jobs+1]={name='two-players',needs={'desktop'},after={'nobu'},start=match('two-players','omfre_run_split.lua',{'--prebuilt','--offscreen','--autopilot-shot-interval','60','--max-seconds','780'},nil,
       {clients={'p1/ue-p1.log','p6/ue-p6.log'},sync={'server/server.stdout.log','p1/runtime-p1.stderr.log','p6/runtime-p6.stderr.log'},windowed=false,least=540,no_exits=true})}
   end
   return jobs
