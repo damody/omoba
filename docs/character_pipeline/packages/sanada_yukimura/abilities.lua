@@ -63,7 +63,7 @@ return function(ctx)
       {
         id = "b06_mind_eye", source_ability_id = "B06R", action = "E", ability_type = "passive",
         name = "心眼", max_level = 4, status = "supported",
-        description = "被動：9/14/19/24% 機率閃避攻擊。被敵方指定技能時獲得真田心眼術：3 秒內魔抗 +75；之後 23/17/12/7 秒才能再次發動，重生時重置。",
+        description = "被動：9/14/19/24% 機率閃避攻擊。被敵方指定技能時獲得真田心眼術：3 秒內魔抗 +75；之後 23/17/12/7 秒才能再次發動，復活時重置。",
         capabilities = { "evasion", "permanent_stat_bonus", "spell_guard" },
         targeting = { kind = "self", team = "self", shape = { kind = "none" }, visibility = "always_self" },
         timing = { cast_point = 0, cooldown_starts = "on_cast" },

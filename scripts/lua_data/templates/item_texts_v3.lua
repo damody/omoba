@@ -2084,7 +2084,7 @@ local data = {
         rendered = "Passive: while you have Stacks of the Dead, gain 1% spell damage and 0.5 mana regeneration (stacks are display only and do not scale the bonus). Stacks are kept on your hero: 8 on first equip, +2 per hero kill up to 21, -3 on death; respawning with no stacks loses the bonus. Active: +10% spell damage and +30% spell lifesteal for 5 seconds.",
       },
       zh_TW = {
-        body = "被動：持有{@death_of_scepter_stack}時增加 {stack_amp} 技能傷害與每秒 {stack_regen} 法力恢復（層數只是顯示，不會放大效果）。層數存在英雄身上：首次裝備時有 {start_stacks} 層，擊殺英雄 +{kill_gain}，最多 {stack_max} 層，死亡 -{death_loss}；重生時層數為零就失去這個效果。主動：{active_duration} 秒內技能傷害提高 {active_amp}、魔法吸血提高 {active_leech}。",
+        body = "被動：持有{@death_of_scepter_stack}時增加 {stack_amp} 技能傷害與每秒 {stack_regen} 法力恢復（層數只是顯示，不會放大效果）。層數存在英雄身上：首次裝備時有 {start_stacks} 層，擊殺英雄 +{kill_gain}，最多 {stack_max} 層，死亡 -{death_loss}；復活時層數為零就失去這個效果。主動：{active_duration} 秒內技能傷害提高 {active_amp}、魔法吸血提高 {active_leech}。",
         name = "逝者之笏",
         pieces = {
           { text = "被動：持有" },
@@ -2101,7 +2101,7 @@ local data = {
           { value = "stack_max" },
           { text = " 層，死亡 -" },
           { value = "death_loss" },
-          { text = "；重生時層數為零就失去這個效果。主動：" },
+          { text = "；復活時層數為零就失去這個效果。主動：" },
           { value = "active_duration" },
           { text = " 秒內技能傷害提高 " },
           { value = "active_amp" },
@@ -2109,7 +2109,7 @@ local data = {
           { value = "active_leech" },
           { text = "。" },
         },
-        rendered = "被動：持有逝者層數時增加 1% 技能傷害與每秒 0.5 法力恢復（層數只是顯示，不會放大效果）。層數存在英雄身上：首次裝備時有 8 層，擊殺英雄 +2，最多 21 層，死亡 -3；重生時層數為零就失去這個效果。主動：5 秒內技能傷害提高 10%、魔法吸血提高 30%。",
+        rendered = "被動：持有逝者層數時增加 1% 技能傷害與每秒 0.5 法力恢復（層數只是顯示，不會放大效果）。層數存在英雄身上：首次裝備時有 8 層，擊殺英雄 +2，最多 21 層，死亡 -3；復活時層數為零就失去這個效果。主動：5 秒內技能傷害提高 10%、魔法吸血提高 30%。",
       },
     },
     values = {

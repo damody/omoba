@@ -57,7 +57,7 @@ return function(ctx)
           { id = "c09w_slow", duration = "$duration", stacking = "refresh", dispel = "basic", visibility = "debuff",
             reveal = "public", cue = "c09w_ice",
             text = {
-              zh_TW = { name = "霜刺減速", body = "移動速度降低 {slow}、攻擊速度降低 {attack_slow}。" },
+              zh_TW = { name = "霜刺緩速", body = "移動速度降低 {slow}、攻擊速度降低 {attack_slow}。" },
               en = { name = "Frost Thorn Slow", body = "Movement speed reduced by {slow} and attack speed reduced by {attack_slow}." },
             },
             stats = { move_speed_pct = "-$slow", attack_speed = "-$attack_slow" },
@@ -145,7 +145,7 @@ return function(ctx)
         },
         text = {
           zh_TW = { name = "冰靈舞魂",
-            body = "躲開所有追蹤投射物，朝目標地點瞬移最多 {distance}，對落點 {radius} 內非魔免的敵方英雄與部隊造成 {damage} 魔法傷害，並使其移動速度降低 {slow}、攻擊速度降低 {attack_slow}，持續 {duration} 秒。這個減速無法驅散；目標在魔免期間被移除時會立刻補回。" },
+            body = "躲開所有追蹤投射物，朝目標地點瞬移最多 {distance}，對落點 {radius} 內非魔免的敵方英雄與部隊造成 {damage} 魔法傷害，並使其移動速度降低 {slow}、攻擊速度降低 {attack_slow}，持續 {duration} 秒。這個緩速無法驅散；目標在魔免期間被移除時會立刻補回。" },
           en = { name = "Ice Spirit Dance",
             body = "Dodges all tracking projectiles and blinks up to {distance} toward the target point, dealing {damage} magic damage to non-spell-immune enemy heroes and units within {radius} of the landing spot and slowing their movement speed by {slow} and attack speed by {attack_slow} for {duration} seconds. The slow cannot be dispelled, and if it is removed while the target is spell immune it is reapplied at once." },
         },
@@ -219,7 +219,7 @@ return function(ctx)
         },
         text = {
           zh_TW = { name = "破甲術",
-            body = "被動：周圍 {radius} 內帶有{@c09w_slow}的敵方英雄與部隊（包含魔免）護甲降低 {frost_armor}，持續到減速結束。啟動：使周圍 {radius} 內的敵方英雄與部隊（包含魔免）護甲降低 {armor}，持續 {duration} 秒，不受狀態抗性縮短。" },
+            body = "被動：周圍 {radius} 內帶有{@c09w_slow}的敵方英雄與部隊（包含魔免）護甲降低 {frost_armor}，持續到緩速結束。啟動：使周圍 {radius} 內的敵方英雄與部隊（包含魔免）護甲降低 {armor}，持續 {duration} 秒，不受狀態抗性縮短。" },
           en = { name = "Armor Break",
             body = "Passive: enemy heroes and units within {radius} (spell-immune ones included) that carry {@c09w_slow} lose {frost_armor} armor until that slow ends. Active: enemy heroes and units within {radius} (spell-immune ones included) lose {armor} armor for {duration} seconds; the duration is not reduced by status resistance." },
         },

@@ -6370,7 +6370,7 @@ local data = {
       ability_type = "active",
       authored_package = "honda_tadakatsu",
       cast_type = "instant",
-      description = "巨槍猛擊地面，對周圍的敵方英雄與一般單位造成 150/250/350/450 魔法傷害，並減緩 75% 移動速度，持續 2/3/4/5 秒；施放 1 秒後解除自身的移動減速。",
+      description = "巨槍猛擊地面，對周圍的敵方英雄與一般單位造成 150/250/350/450 魔法傷害，並減緩 75% 移動速度，持續 2/3/4/5 秒；施放 1 秒後解除自身的移動緩速。",
       display_name = "赤雷擊",
       extras = {
         cast_point = { 0.2, 0.2, 0.2, 0.2 },
@@ -6455,7 +6455,7 @@ local data = {
             rendered = "Slams the great spear into the ground, dealing 150/250/350/450 magic damage to nearby enemy heroes and units and slowing their movement speed by 75% for 2/3/4/5 seconds; 1 seconds after casting, removes movement slows on Tadakatsu himself.",
           },
           zh_TW = {
-            body = "巨槍猛擊地面，對周圍的敵方英雄與一般單位造成 {damage} 魔法傷害，並減緩 {slow} 移動速度，持續 {slow_duration} 秒；施放 {unslow_delay} 秒後解除自身的移動減速。",
+            body = "巨槍猛擊地面，對周圍的敵方英雄與一般單位造成 {damage} 魔法傷害，並減緩 {slow} 移動速度，持續 {slow_duration} 秒；施放 {unslow_delay} 秒後解除自身的移動緩速。",
             name = "赤雷擊",
             pieces = {
               { text = "巨槍猛擊地面，對周圍的敵方英雄與一般單位造成 " },
@@ -6466,9 +6466,9 @@ local data = {
               { value = "slow_duration" },
               { text = " 秒；施放 " },
               { value = "unslow_delay" },
-              { text = " 秒後解除自身的移動減速。" },
+              { text = " 秒後解除自身的移動緩速。" },
             },
-            rendered = "巨槍猛擊地面，對周圍的敵方英雄與一般單位造成 150/250/350/450 魔法傷害，並減緩 75% 移動速度，持續 2/3/4/5 秒；施放 1 秒後解除自身的移動減速。",
+            rendered = "巨槍猛擊地面，對周圍的敵方英雄與一般單位造成 150/250/350/450 魔法傷害，並減緩 75% 移動速度，持續 2/3/4/5 秒；施放 1 秒後解除自身的移動緩速。",
           },
         },
         values = {
@@ -6634,7 +6634,7 @@ local data = {
       ability_type = "ultimate",
       authored_package = "honda_tadakatsu",
       cast_type = "instant",
-      description = "立刻以目前等級免費施放赤雷擊，並解除身上的暈眩。持續 8/14/20 秒：攻擊速度乘以 2.25、力量 +15/25/35、魔抗 +50、受到的傷害降低 50%、敵方效果持續時間縮短 50%、減速效果減弱 50%；每次攻擊命中時，對自身周圍 365 內其他敵方英雄與一般單位造成攻擊力 100% 的物理傷害；期間奮起不耗法力。",
+      description = "立刻以目前等級免費施放赤雷擊，並解除身上的暈眩。持續 8/14/20 秒：攻擊速度乘以 2.25、力量 +15/25/35、魔抗 +50、受到的傷害降低 50%、敵方效果持續時間縮短 50%、緩速效果減弱 50%；每次攻擊命中時，對自身周圍 365 內其他敵方英雄與一般單位造成攻擊力 100% 的物理傷害；期間奮起不耗法力。",
       display_name = "戰國最強．啟動",
       extras = {
         aoe_radius = { 365.0, 365.0, 365.0 },
@@ -6708,7 +6708,7 @@ local data = {
                 rendered = "Attack speed multiplied by 2.25, +15/25/35 strength, +50 magic resistance, 50% less damage taken, enemy effects last 50% shorter and slows are 50% weaker; landed attacks deal physical damage equal to 100% of his attack damage to other enemies within 365; Rouse costs no mana.",
               },
               zh_TW = {
-                body = "攻擊速度乘以 {attack_speed_multiplier}、力量 +{strength}、魔抗 +{magic_resist}、受到的傷害降低 {damage_taken:abs}、敵方效果持續時間縮短 {status_resistance}、減速效果減弱 {slow_resistance}；攻擊命中時對周圍 {cleave_radius} 內其他敵人造成攻擊力 {cleave_pct} 的物理傷害；奮起不耗法力。",
+                body = "攻擊速度乘以 {attack_speed_multiplier}、力量 +{strength}、魔抗 +{magic_resist}、受到的傷害降低 {damage_taken:abs}、敵方效果持續時間縮短 {status_resistance}、緩速效果減弱 {slow_resistance}；攻擊命中時對周圍 {cleave_radius} 內其他敵人造成攻擊力 {cleave_pct} 的物理傷害；奮起不耗法力。",
                 name = "戰國最強",
                 pieces = {
                   { text = "攻擊速度乘以 " },
@@ -6721,7 +6721,7 @@ local data = {
                   { format = "abs", owner = "a07_strongest", value = "damage_taken" },
                   { text = "、敵方效果持續時間縮短 " },
                   { owner = "a07_strongest", value = "status_resistance" },
-                  { text = "、減速效果減弱 " },
+                  { text = "、緩速效果減弱 " },
                   { owner = "a07_strongest", value = "slow_resistance" },
                   { text = "；攻擊命中時對周圍 " },
                   { owner = "a07_strongest", value = "cleave_radius" },
@@ -6729,7 +6729,7 @@ local data = {
                   { owner = "a07_strongest", value = "cleave_pct" },
                   { text = " 的物理傷害；奮起不耗法力。" },
                 },
-                rendered = "攻擊速度乘以 2.25、力量 +15/25/35、魔抗 +50、受到的傷害降低 50%、敵方效果持續時間縮短 50%、減速效果減弱 50%；攻擊命中時對周圍 365 內其他敵人造成攻擊力 100% 的物理傷害；奮起不耗法力。",
+                rendered = "攻擊速度乘以 2.25、力量 +15/25/35、魔抗 +50、受到的傷害降低 50%、敵方效果持續時間縮短 50%、緩速效果減弱 50%；攻擊命中時對周圍 365 內其他敵人造成攻擊力 100% 的物理傷害；奮起不耗法力。",
               },
             },
             visibility = "buff",
@@ -6763,7 +6763,7 @@ local data = {
             rendered = "Instantly casts Red Thunder at its current level for free and removes stuns on Tadakatsu. For 8/14/20 seconds: attack speed multiplied by 2.25, +15/25/35 strength, +50 magic resistance, 50% less damage taken, enemy effects last 50% shorter and slows are 50% weaker; each landed attack deals physical damage equal to 100% of his attack damage to other enemy heroes and units within 365; Rouse costs no mana.",
           },
           zh_TW = {
-            body = "立刻以目前等級免費施放赤雷擊，並解除身上的暈眩。持續 {duration} 秒：攻擊速度乘以 {attack_speed_multiplier}、力量 +{strength}、魔抗 +{magic_resist}、受到的傷害降低 {damage_taken:abs}、敵方效果持續時間縮短 {status_resistance}、減速效果減弱 {slow_resistance}；每次攻擊命中時，對自身周圍 {cleave_radius} 內其他敵方英雄與一般單位造成攻擊力 {cleave_pct} 的物理傷害；期間奮起不耗法力。",
+            body = "立刻以目前等級免費施放赤雷擊，並解除身上的暈眩。持續 {duration} 秒：攻擊速度乘以 {attack_speed_multiplier}、力量 +{strength}、魔抗 +{magic_resist}、受到的傷害降低 {damage_taken:abs}、敵方效果持續時間縮短 {status_resistance}、緩速效果減弱 {slow_resistance}；每次攻擊命中時，對自身周圍 {cleave_radius} 內其他敵方英雄與一般單位造成攻擊力 {cleave_pct} 的物理傷害；期間奮起不耗法力。",
             name = "戰國最強．啟動",
             pieces = {
               { text = "立刻以目前等級免費施放赤雷擊，並解除身上的暈眩。持續 " },
@@ -6778,7 +6778,7 @@ local data = {
               { format = "abs", value = "damage_taken" },
               { text = "、敵方效果持續時間縮短 " },
               { value = "status_resistance" },
-              { text = "、減速效果減弱 " },
+              { text = "、緩速效果減弱 " },
               { value = "slow_resistance" },
               { text = "；每次攻擊命中時，對自身周圍 " },
               { value = "cleave_radius" },
@@ -6786,7 +6786,7 @@ local data = {
               { value = "cleave_pct" },
               { text = " 的物理傷害；期間奮起不耗法力。" },
             },
-            rendered = "立刻以目前等級免費施放赤雷擊，並解除身上的暈眩。持續 8/14/20 秒：攻擊速度乘以 2.25、力量 +15/25/35、魔抗 +50、受到的傷害降低 50%、敵方效果持續時間縮短 50%、減速效果減弱 50%；每次攻擊命中時，對自身周圍 365 內其他敵方英雄與一般單位造成攻擊力 100% 的物理傷害；期間奮起不耗法力。",
+            rendered = "立刻以目前等級免費施放赤雷擊，並解除身上的暈眩。持續 8/14/20 秒：攻擊速度乘以 2.25、力量 +15/25/35、魔抗 +50、受到的傷害降低 50%、敵方效果持續時間縮短 50%、緩速效果減弱 50%；每次攻擊命中時，對自身周圍 365 內其他敵方英雄與一般單位造成攻擊力 100% 的物理傷害；期間奮起不耗法力。",
           },
         },
         values = {
@@ -7456,7 +7456,7 @@ local data = {
       ability_type = "passive",
       authored_package = "sanada_yukimura",
       cast_type = "instant",
-      description = "被動：9/14/19/24% 機率閃避攻擊。被敵方指定技能時獲得真田心眼術：3 秒內魔抗 +75%；心眼術結束後 23/17/12/7 秒才能再次發動，重生時重置。",
+      description = "被動：9/14/19/24% 機率閃避攻擊。被敵方指定技能時獲得真田心眼術：3 秒內魔抗 +75%；心眼術結束後 23/17/12/7 秒才能再次發動，復活時重置。",
       display_name = "心眼",
       extras = {
         cast_pad = { 0.05, 0.05, 0.05, 0.05 },
@@ -7556,7 +7556,7 @@ local data = {
             rendered = "Passive: 9/14/19/24% chance to evade attacks. When targeted by an enemy unit-target spell, gains Mind's Eye Guard: +75% magic resistance for 3 seconds; it can trigger again 23/17/12/7 seconds after it ends, and resets on respawn.",
           },
           zh_TW = {
-            body = "被動：{evasion} 機率閃避攻擊。被敵方指定技能時獲得真田心眼術：{guard_duration} 秒內魔抗 +{magic_resist}；心眼術結束後 {guard_cooldown} 秒才能再次發動，重生時重置。",
+            body = "被動：{evasion} 機率閃避攻擊。被敵方指定技能時獲得真田心眼術：{guard_duration} 秒內魔抗 +{magic_resist}；心眼術結束後 {guard_cooldown} 秒才能再次發動，復活時重置。",
             name = "心眼",
             pieces = {
               { text = "被動：" },
@@ -7567,9 +7567,9 @@ local data = {
               { value = "magic_resist" },
               { text = "；心眼術結束後 " },
               { value = "guard_cooldown" },
-              { text = " 秒才能再次發動，重生時重置。" },
+              { text = " 秒才能再次發動，復活時重置。" },
             },
-            rendered = "被動：9/14/19/24% 機率閃避攻擊。被敵方指定技能時獲得真田心眼術：3 秒內魔抗 +75%；心眼術結束後 23/17/12/7 秒才能再次發動，重生時重置。",
+            rendered = "被動：9/14/19/24% 機率閃避攻擊。被敵方指定技能時獲得真田心眼術：3 秒內魔抗 +75%；心眼術結束後 23/17/12/7 秒才能再次發動，復活時重置。",
           },
         },
         values = {

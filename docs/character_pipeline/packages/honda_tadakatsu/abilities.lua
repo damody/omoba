@@ -41,7 +41,7 @@ return function(ctx)
       {
         id = "a07_red_thunder", source_ability_id = "A07E", action = "W", ability_type = "active",
         name = "赤雷擊", max_level = 4, status = "supported",
-        description = "巨槍猛擊地面，對周圍 525 內的敵人造成 150/250/350/450 魔法傷害，並減緩 75% 移動速度 2/3/4/5 秒；1 秒後解除自身的減速。",
+        description = "巨槍猛擊地面，對周圍 525 內的敵人造成 150/250/350/450 魔法傷害，並減緩 75% 移動速度 2/3/4/5 秒；1 秒後解除自身的緩速。",
         capabilities = { "aoe_circle", "unit_damage", "slow_debuff", "self_slow_cleanse", "hero_unit_hooks" },
         targeting = { kind = "none", team = "enemy", shape = { kind = "circle", radius = { 525, 525, 525, 525 } }, visibility = "area_from_caster" },
         timing = { cast_point = 0.2, cooldown_starts = "on_cast" },
@@ -88,7 +88,7 @@ return function(ctx)
         id = "a07_strongest", source_ability_id = "A07T", action = "R", ability_type = "ultimate",
         name = "戰國最強．啟動", max_level = 3, status = "supported",
         required_hero_level = { 6, 12, 18 },
-        description = "立刻免費施放赤雷擊並解除身上的暈眩。持續 8/14/20 秒：基礎攻擊間隔 0.8（2.25 倍攻速）、力量 +15/25/35、魔抗 +50、受到的傷害 −50%、敵方效果持續時間減半、減速效果減半，每次攻擊對自身 365 內其他敵人造成等同攻擊力的物理傷害；期間奮起不耗法力。",
+        description = "立刻免費施放赤雷擊並解除身上的暈眩。持續 8/14/20 秒：基礎攻擊間隔 0.8（2.25 倍攻速）、力量 +15/25/35、魔抗 +50、受到的傷害 −50%、敵方效果持續時間減半、緩速效果減半，每次攻擊對自身 365 內其他敵人造成等同攻擊力的物理傷害；期間奮起不耗法力。",
         capabilities = { "timed_stat_buff", "damage_reduction", "status_resistance", "slow_resistance", "cleave_on_attack", "hero_unit_hooks" },
         targeting = { kind = "none", team = "self", shape = { kind = "circle", radius = { 365, 365, 365 } }, visibility = "always_self" },
         timing = { cast_point = 0, cooldown_starts = "on_cast" },

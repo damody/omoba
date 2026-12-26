@@ -662,7 +662,7 @@ return function(ctx)
         },
         text = {
           zh_TW = { name = "逝者之笏",
-            body = "被動：持有{@death_of_scepter_stack}時增加 {stack_amp} 技能傷害與每秒 {stack_regen} 法力恢復（層數只是顯示，不會放大效果）。層數存在英雄身上：首次裝備時有 {start_stacks} 層，擊殺英雄 +{kill_gain}，最多 {stack_max} 層，死亡 -{death_loss}；重生時層數為零就失去這個效果。主動：{active_duration} 秒內技能傷害提高 {active_amp}、魔法吸血提高 {active_leech}。" },
+            body = "被動：持有{@death_of_scepter_stack}時增加 {stack_amp} 技能傷害與每秒 {stack_regen} 法力恢復（層數只是顯示，不會放大效果）。層數存在英雄身上：首次裝備時有 {start_stacks} 層，擊殺英雄 +{kill_gain}，最多 {stack_max} 層，死亡 -{death_loss}；復活時層數為零就失去這個效果。主動：{active_duration} 秒內技能傷害提高 {active_amp}、魔法吸血提高 {active_leech}。" },
           en = { name = "Shaku of the Dead",
             body = "Passive: while you have {@death_of_scepter_stack}, gain {stack_amp} spell damage and {stack_regen} mana regeneration (stacks are display only and do not scale the bonus). Stacks are kept on your hero: {start_stacks} on first equip, +{kill_gain} per hero kill up to {stack_max}, -{death_loss} on death; respawning with no stacks loses the bonus. Active: +{active_amp} spell damage and +{active_leech} spell lifesteal for {active_duration} seconds." },
         },

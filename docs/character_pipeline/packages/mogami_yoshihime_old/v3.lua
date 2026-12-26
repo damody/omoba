@@ -34,7 +34,7 @@ return function(ctx)
         },
         text = {
           zh_TW = { name = "腐蝕之箭",
-            body = "對一名敵方英雄或單位射出腐蝕之箭，命中後 {duration} 秒內每 {interval} 秒造成 {damage} 魔法傷害，並降低移動速度 {slow} 與攻擊速度 {attack_slow}。減速每次命中各自計算、可以疊加。" },
+            body = "對一名敵方英雄或單位射出腐蝕之箭，命中後 {duration} 秒內每 {interval} 秒造成 {damage} 魔法傷害，並降低移動速度 {slow} 與攻擊速度 {attack_slow}。緩速每次命中各自計算、可以疊加。" },
           en = { name = "Corrosive Arrow",
             body = "Fires a corrosive arrow at an enemy hero or unit. On hit, for {duration} seconds it deals {damage} magic damage every {interval} seconds and reduces movement speed by {slow} and attack speed by {attack_slow}. Each hit's slow is separate and they stack." },
         },

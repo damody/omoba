@@ -6,7 +6,7 @@ return function(ctx)
     },
     {
       id = "slow",
-      display_name = "減速",
+      display_name = "緩速",
       ue = { buff_visual = { sources = {{ability_id = "ranger_shot", kind = "slow_enemy"}} } },
     },
     {

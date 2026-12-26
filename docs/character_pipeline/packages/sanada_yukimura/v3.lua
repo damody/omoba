@@ -163,7 +163,7 @@ return function(ctx)
         },
         text = {
           zh_TW = { name = "心眼",
-            body = "被動：{evasion} 機率閃避攻擊。被敵方指定技能時獲得真田心眼術：{guard_duration} 秒內魔抗 +{magic_resist}；心眼術結束後 {guard_cooldown} 秒才能再次發動，重生時重置。" },
+            body = "被動：{evasion} 機率閃避攻擊。被敵方指定技能時獲得真田心眼術：{guard_duration} 秒內魔抗 +{magic_resist}；心眼術結束後 {guard_cooldown} 秒才能再次發動，復活時重置。" },
           en = { name = "Mind's Eye",
             body = "Passive: {evasion} chance to evade attacks. When targeted by an enemy unit-target spell, gains Mind's Eye Guard: +{magic_resist} magic resistance for {guard_duration} seconds; it can trigger again {guard_cooldown} seconds after it ends, and resets on respawn." },
         },

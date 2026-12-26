@@ -236,7 +236,7 @@ return function(ctx)
         },
         text = {
           zh_TW = { name = "天崩地裂",
-            body = "敲擊地面，對自身周圍 {radius} 內的敵方英雄與部隊（包含魔免）造成 {damage} 魔法傷害，並降低他們 {slow} 移動速度與 {attack_slow} 攻擊速度，持續 {duration} 秒；若英雄的減速在一瞬間內被移除，會再套上一次。" },
+            body = "敲擊地面，對自身周圍 {radius} 內的敵方英雄與部隊（包含魔免）造成 {damage} 魔法傷害，並降低他們 {slow} 移動速度與 {attack_slow} 攻擊速度，持續 {duration} 秒；若英雄的緩速在一瞬間內被移除，會再套上一次。" },
           en = { name = "Heaven Falls, Earth Splits",
             body = "Slams the ground, dealing {damage} magic damage to enemy heroes and units within {radius} (spell-immune ones included) and reducing their movement speed by {slow} and attack speed by {attack_slow} for {duration} seconds; if a hero's slow is removed within a moment, it is applied once more." },
         },

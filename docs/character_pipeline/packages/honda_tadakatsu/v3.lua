@@ -126,7 +126,7 @@ return function(ctx)
         },
         text = {
           zh_TW = { name = "赤雷擊",
-            body = "巨槍猛擊地面，對周圍的敵方英雄與一般單位造成 {damage} 魔法傷害，並減緩 {slow} 移動速度，持續 {slow_duration} 秒；施放 {unslow_delay} 秒後解除自身的移動減速。" },
+            body = "巨槍猛擊地面，對周圍的敵方英雄與一般單位造成 {damage} 魔法傷害，並減緩 {slow} 移動速度，持續 {slow_duration} 秒；施放 {unslow_delay} 秒後解除自身的移動緩速。" },
           en = { name = "Red Thunder",
             body = "Slams the great spear into the ground, dealing {damage} magic damage to nearby enemy heroes and units and slowing their movement speed by {slow} for {slow_duration} seconds; {unslow_delay} seconds after casting, removes movement slows on Tadakatsu himself." },
         },
@@ -287,7 +287,7 @@ return function(ctx)
         },
         text = {
           zh_TW = { name = "戰國最強．啟動",
-            body = "立刻以目前等級免費施放赤雷擊，並解除身上的暈眩。持續 {duration} 秒：攻擊速度乘以 {attack_speed_multiplier}、力量 +{strength}、魔抗 +{magic_resist}、受到的傷害降低 {damage_taken:abs}、敵方效果持續時間縮短 {status_resistance}、減速效果減弱 {slow_resistance}；每次攻擊命中時，對自身周圍 {cleave_radius} 內其他敵方英雄與一般單位造成攻擊力 {cleave_pct} 的物理傷害；期間奮起不耗法力。" },
+            body = "立刻以目前等級免費施放赤雷擊，並解除身上的暈眩。持續 {duration} 秒：攻擊速度乘以 {attack_speed_multiplier}、力量 +{strength}、魔抗 +{magic_resist}、受到的傷害降低 {damage_taken:abs}、敵方效果持續時間縮短 {status_resistance}、緩速效果減弱 {slow_resistance}；每次攻擊命中時，對自身周圍 {cleave_radius} 內其他敵方英雄與一般單位造成攻擊力 {cleave_pct} 的物理傷害；期間奮起不耗法力。" },
           en = { name = "Strongest of the Warring States",
             body = "Instantly casts Red Thunder at its current level for free and removes stuns on Tadakatsu. For {duration} seconds: attack speed multiplied by {attack_speed_multiplier}, +{strength} strength, +{magic_resist} magic resistance, {damage_taken:abs} less damage taken, enemy effects last {status_resistance} shorter and slows are {slow_resistance} weaker; each landed attack deals physical damage equal to {cleave_pct} of his attack damage to other enemy heroes and units within {cleave_radius}; Rouse costs no mana." },
         },
@@ -296,7 +296,7 @@ return function(ctx)
         cost = { mana = "$mana_cost", cooldown = "$cooldown", cooldown_start = "on_cast" },
         requires = { hero_level = "$required_level" },
         statuses = {
-          { id = "a07t_strongest", runtime_id = "a07_strongest_r{rank}:{caster}", text = { zh_TW = { name = "戰國最強", body = "攻擊速度乘以 {attack_speed_multiplier}、力量 +{strength}、魔抗 +{magic_resist}、受到的傷害降低 {damage_taken:abs}、敵方效果持續時間縮短 {status_resistance}、減速效果減弱 {slow_resistance}；攻擊命中時對周圍 {cleave_radius} 內其他敵人造成攻擊力 {cleave_pct} 的物理傷害；奮起不耗法力。" }, en = { name = "Strongest of the Warring States", body = "Attack speed multiplied by {attack_speed_multiplier}, +{strength} strength, +{magic_resist} magic resistance, {damage_taken:abs} less damage taken, enemy effects last {status_resistance} shorter and slows are {slow_resistance} weaker; landed attacks deal physical damage equal to {cleave_pct} of his attack damage to other enemies within {cleave_radius}; Rouse costs no mana." } }, duration = "$duration", stacking = "refresh", dispel = "none", visibility = "buff",
+          { id = "a07t_strongest", runtime_id = "a07_strongest_r{rank}:{caster}", text = { zh_TW = { name = "戰國最強", body = "攻擊速度乘以 {attack_speed_multiplier}、力量 +{strength}、魔抗 +{magic_resist}、受到的傷害降低 {damage_taken:abs}、敵方效果持續時間縮短 {status_resistance}、緩速效果減弱 {slow_resistance}；攻擊命中時對周圍 {cleave_radius} 內其他敵人造成攻擊力 {cleave_pct} 的物理傷害；奮起不耗法力。" }, en = { name = "Strongest of the Warring States", body = "Attack speed multiplied by {attack_speed_multiplier}, +{strength} strength, +{magic_resist} magic resistance, {damage_taken:abs} less damage taken, enemy effects last {status_resistance} shorter and slows are {slow_resistance} weaker; landed attacks deal physical damage equal to {cleave_pct} of his attack damage to other enemies within {cleave_radius}; Rouse costs no mana." } }, duration = "$duration", stacking = "refresh", dispel = "none", visibility = "buff",
             reveal = "public", cue = "a07t_eyes",
             stats = {
               base_attack_time = { op = "set_absolute", value = "$base_attack_time" },

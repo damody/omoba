@@ -1840,7 +1840,7 @@ local data = {
               },
               zh_TW = {
                 body = "移動速度降低 {slow}、攻擊速度降低 {attack_slow}。",
-                name = "霜刺減速",
+                name = "霜刺緩速",
                 pieces = {
                   { text = "移動速度降低 " },
                   { owner = "c09_frost_thorn", value = "slow" },
@@ -2065,7 +2065,7 @@ local data = {
       ability_type = "active",
       authored_package = "tachibana_ginchiyo",
       cast_type = "instant",
-      description = "躲開所有追蹤投射物，朝目標地點瞬移最多 550/600/650/700，對落點 300 內非魔免的敵方英雄與部隊造成 100/200/300/400 魔法傷害，並使其移動速度降低 50%、攻擊速度降低 50，持續 3 秒。這個減速無法驅散；目標在魔免期間被移除時會立刻補回。",
+      description = "躲開所有追蹤投射物，朝目標地點瞬移最多 550/600/650/700，對落點 300 內非魔免的敵方英雄與部隊造成 100/200/300/400 魔法傷害，並使其移動速度降低 50%、攻擊速度降低 50，持續 3 秒。這個緩速無法驅散；目標在魔免期間被移除時會立刻補回。",
       display_name = "冰靈舞魂",
       extras = {
         attack_slow = { 50.0, 50.0, 50.0, 50.0 },
@@ -2163,7 +2163,7 @@ local data = {
             rendered = "Dodges all tracking projectiles and blinks up to 550/600/650/700 toward the target point, dealing 100/200/300/400 magic damage to non-spell-immune enemy heroes and units within 300 of the landing spot and slowing their movement speed by 50% and attack speed by 50 for 3 seconds. The slow cannot be dispelled, and if it is removed while the target is spell immune it is reapplied at once.",
           },
           zh_TW = {
-            body = "躲開所有追蹤投射物，朝目標地點瞬移最多 {distance}，對落點 {radius} 內非魔免的敵方英雄與部隊造成 {damage} 魔法傷害，並使其移動速度降低 {slow}、攻擊速度降低 {attack_slow}，持續 {duration} 秒。這個減速無法驅散；目標在魔免期間被移除時會立刻補回。",
+            body = "躲開所有追蹤投射物，朝目標地點瞬移最多 {distance}，對落點 {radius} 內非魔免的敵方英雄與部隊造成 {damage} 魔法傷害，並使其移動速度降低 {slow}、攻擊速度降低 {attack_slow}，持續 {duration} 秒。這個緩速無法驅散；目標在魔免期間被移除時會立刻補回。",
             name = "冰靈舞魂",
             pieces = {
               { text = "躲開所有追蹤投射物，朝目標地點瞬移最多 " },
@@ -2178,9 +2178,9 @@ local data = {
               { value = "attack_slow" },
               { text = "，持續 " },
               { value = "duration" },
-              { text = " 秒。這個減速無法驅散；目標在魔免期間被移除時會立刻補回。" },
+              { text = " 秒。這個緩速無法驅散；目標在魔免期間被移除時會立刻補回。" },
             },
-            rendered = "躲開所有追蹤投射物，朝目標地點瞬移最多 550/600/650/700，對落點 300 內非魔免的敵方英雄與部隊造成 100/200/300/400 魔法傷害，並使其移動速度降低 50%、攻擊速度降低 50，持續 3 秒。這個減速無法驅散；目標在魔免期間被移除時會立刻補回。",
+            rendered = "躲開所有追蹤投射物，朝目標地點瞬移最多 550/600/650/700，對落點 300 內非魔免的敵方英雄與部隊造成 100/200/300/400 魔法傷害，並使其移動速度降低 50%、攻擊速度降低 50，持續 3 秒。這個緩速無法驅散；目標在魔免期間被移除時會立刻補回。",
           },
         },
         values = {
@@ -2253,7 +2253,7 @@ local data = {
       ability_type = "ultimate",
       authored_package = "tachibana_ginchiyo",
       cast_type = "instant",
-      description = "被動：周圍 800 內帶有霜刺減速的敵方英雄與部隊（包含魔免）護甲降低 7/9/11，持續到減速結束。啟動：使周圍 800 內的敵方英雄與部隊（包含魔免）護甲降低 30/38/46，持續 7 秒，不受狀態抗性縮短。",
+      description = "被動：周圍 800 內帶有霜刺緩速的敵方英雄與部隊（包含魔免）護甲降低 7/9/11，持續到緩速結束。啟動：使周圍 800 內的敵方英雄與部隊（包含魔免）護甲降低 30/38/46，持續 7 秒，不受狀態抗性縮短。",
       display_name = "破甲術",
       extras = {
         armor = { 30.0, 38.0, 46.0 },
@@ -2343,10 +2343,10 @@ local data = {
                   { text = "護甲降低 " },
                   { owner = "c09_armor_break", value = "frost_armor" },
                   { text = "，持續到" },
-                  { name_of = "c09w_slow", text = "霜刺減速" },
+                  { name_of = "c09w_slow", text = "霜刺緩速" },
                   { text = "結束。" },
                 },
-                rendered = "護甲降低 7/9/11，持續到霜刺減速結束。",
+                rendered = "護甲降低 7/9/11，持續到霜刺緩速結束。",
               },
             },
             visibility = "debuff",
@@ -2374,16 +2374,16 @@ local data = {
             rendered = "Passive: enemy heroes and units within 800 (spell-immune ones included) that carry Frost Thorn Slow lose 7/9/11 armor until that slow ends. Active: enemy heroes and units within 800 (spell-immune ones included) lose 30/38/46 armor for 7 seconds; the duration is not reduced by status resistance.",
           },
           zh_TW = {
-            body = "被動：周圍 {radius} 內帶有{@c09w_slow}的敵方英雄與部隊（包含魔免）護甲降低 {frost_armor}，持續到減速結束。啟動：使周圍 {radius} 內的敵方英雄與部隊（包含魔免）護甲降低 {armor}，持續 {duration} 秒，不受狀態抗性縮短。",
+            body = "被動：周圍 {radius} 內帶有{@c09w_slow}的敵方英雄與部隊（包含魔免）護甲降低 {frost_armor}，持續到緩速結束。啟動：使周圍 {radius} 內的敵方英雄與部隊（包含魔免）護甲降低 {armor}，持續 {duration} 秒，不受狀態抗性縮短。",
             name = "破甲術",
             pieces = {
               { text = "被動：周圍 " },
               { value = "radius" },
               { text = " 內帶有" },
-              { name_of = "c09w_slow", text = "霜刺減速" },
+              { name_of = "c09w_slow", text = "霜刺緩速" },
               { text = "的敵方英雄與部隊（包含魔免）護甲降低 " },
               { value = "frost_armor" },
-              { text = "，持續到減速結束。啟動：使周圍 " },
+              { text = "，持續到緩速結束。啟動：使周圍 " },
               { value = "radius" },
               { text = " 內的敵方英雄與部隊（包含魔免）護甲降低 " },
               { value = "armor" },
@@ -2391,7 +2391,7 @@ local data = {
               { value = "duration" },
               { text = " 秒，不受狀態抗性縮短。" },
             },
-            rendered = "被動：周圍 800 內帶有霜刺減速的敵方英雄與部隊（包含魔免）護甲降低 7/9/11，持續到減速結束。啟動：使周圍 800 內的敵方英雄與部隊（包含魔免）護甲降低 30/38/46，持續 7 秒，不受狀態抗性縮短。",
+            rendered = "被動：周圍 800 內帶有霜刺緩速的敵方英雄與部隊（包含魔免）護甲降低 7/9/11，持續到緩速結束。啟動：使周圍 800 內的敵方英雄與部隊（包含魔免）護甲降低 30/38/46，持續 7 秒，不受狀態抗性縮短。",
           },
         },
         values = {
@@ -96703,7 +96703,7 @@ local data = {
       ability_type = "ultimate",
       authored_package = "kojima_sadaoki_old",
       cast_type = "instant",
-      description = "敲擊地面，對自身周圍 1000 內的敵方英雄與部隊（包含魔免）造成 700/900/1100 魔法傷害，並降低他們 46/51/56% 移動速度與 46/51/56 攻擊速度，持續 8/9/10 秒；若英雄的減速在一瞬間內被移除，會再套上一次。",
+      description = "敲擊地面，對自身周圍 1000 內的敵方英雄與部隊（包含魔免）造成 700/900/1100 魔法傷害，並降低他們 46/51/56% 移動速度與 46/51/56 攻擊速度，持續 8/9/10 秒；若英雄的緩速在一瞬間內被移除，會再套上一次。",
       display_name = "天崩地裂",
       extras = {
         attack_slow = { 46.0, 51.0, 56.0 },
@@ -96792,7 +96792,7 @@ local data = {
             rendered = "Slams the ground, dealing 700/900/1100 magic damage to enemy heroes and units within 1000 (spell-immune ones included) and reducing their movement speed by 46/51/56% and attack speed by 46/51/56 for 8/9/10 seconds; if a hero's slow is removed within a moment, it is applied once more.",
           },
           zh_TW = {
-            body = "敲擊地面，對自身周圍 {radius} 內的敵方英雄與部隊（包含魔免）造成 {damage} 魔法傷害，並降低他們 {slow} 移動速度與 {attack_slow} 攻擊速度，持續 {duration} 秒；若英雄的減速在一瞬間內被移除，會再套上一次。",
+            body = "敲擊地面，對自身周圍 {radius} 內的敵方英雄與部隊（包含魔免）造成 {damage} 魔法傷害，並降低他們 {slow} 移動速度與 {attack_slow} 攻擊速度，持續 {duration} 秒；若英雄的緩速在一瞬間內被移除，會再套上一次。",
             name = "天崩地裂",
             pieces = {
               { text = "敲擊地面，對自身周圍 " },
@@ -96805,9 +96805,9 @@ local data = {
               { value = "attack_slow" },
               { text = " 攻擊速度，持續 " },
               { value = "duration" },
-              { text = " 秒；若英雄的減速在一瞬間內被移除，會再套上一次。" },
+              { text = " 秒；若英雄的緩速在一瞬間內被移除，會再套上一次。" },
             },
-            rendered = "敲擊地面，對自身周圍 1000 內的敵方英雄與部隊（包含魔免）造成 700/900/1100 魔法傷害，並降低他們 46/51/56% 移動速度與 46/51/56 攻擊速度，持續 8/9/10 秒；若英雄的減速在一瞬間內被移除，會再套上一次。",
+            rendered = "敲擊地面，對自身周圍 1000 內的敵方英雄與部隊（包含魔免）造成 700/900/1100 魔法傷害，並降低他們 46/51/56% 移動速度與 46/51/56 攻擊速度，持續 8/9/10 秒；若英雄的緩速在一瞬間內被移除，會再套上一次。",
           },
         },
         values = {
@@ -104783,7 +104783,7 @@ local data = {
       ability_type = "active",
       authored_package = "mogami_yoshihime_old",
       cast_type = "instant",
-      description = "對一名敵方英雄或單位射出腐蝕之箭，命中後 5 秒內每 1 秒造成 20/40/60/80 魔法傷害，並降低移動速度 30/40/50/60% 與攻擊速度 30/40/50/60。減速每次命中各自計算、可以疊加。",
+      description = "對一名敵方英雄或單位射出腐蝕之箭，命中後 5 秒內每 1 秒造成 20/40/60/80 魔法傷害，並降低移動速度 30/40/50/60% 與攻擊速度 30/40/50/60。緩速每次命中各自計算、可以疊加。",
       display_name = "腐蝕之箭",
       extras = {
         attack_slow = { 30.0, 40.0, 50.0, 60.0 },
@@ -104874,7 +104874,7 @@ local data = {
             rendered = "Fires a corrosive arrow at an enemy hero or unit. On hit, for 5 seconds it deals 20/40/60/80 magic damage every 1 seconds and reduces movement speed by 30/40/50/60% and attack speed by 30/40/50/60. Each hit's slow is separate and they stack.",
           },
           zh_TW = {
-            body = "對一名敵方英雄或單位射出腐蝕之箭，命中後 {duration} 秒內每 {interval} 秒造成 {damage} 魔法傷害，並降低移動速度 {slow} 與攻擊速度 {attack_slow}。減速每次命中各自計算、可以疊加。",
+            body = "對一名敵方英雄或單位射出腐蝕之箭，命中後 {duration} 秒內每 {interval} 秒造成 {damage} 魔法傷害，並降低移動速度 {slow} 與攻擊速度 {attack_slow}。緩速每次命中各自計算、可以疊加。",
             name = "腐蝕之箭",
             pieces = {
               { text = "對一名敵方英雄或單位射出腐蝕之箭，命中後 " },
@@ -104887,9 +104887,9 @@ local data = {
               { value = "slow" },
               { text = " 與攻擊速度 " },
               { value = "attack_slow" },
-              { text = "。減速每次命中各自計算、可以疊加。" },
+              { text = "。緩速每次命中各自計算、可以疊加。" },
             },
-            rendered = "對一名敵方英雄或單位射出腐蝕之箭，命中後 5 秒內每 1 秒造成 20/40/60/80 魔法傷害，並降低移動速度 30/40/50/60% 與攻擊速度 30/40/50/60。減速每次命中各自計算、可以疊加。",
+            rendered = "對一名敵方英雄或單位射出腐蝕之箭，命中後 5 秒內每 1 秒造成 20/40/60/80 魔法傷害，並降低移動速度 30/40/50/60% 與攻擊速度 30/40/50/60。緩速每次命中各自計算、可以疊加。",
           },
         },
         values = {
