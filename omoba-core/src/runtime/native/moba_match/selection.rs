@@ -91,6 +91,7 @@ pub struct HeroSelectionSession {
     seed: u64,
     tick_rate_hz: u32,
     summoner_loadouts: BTreeMap<u32, [Option<String>; 2]>,
+    featured: Vec<String>,
 }
 
 impl HeroSelectionSession {
@@ -112,7 +113,29 @@ impl HeroSelectionSession {
             seed,
             tick_rate_hz,
             summoner_loadouts,
+            featured: Vec::new(),
         })
+    }
+
+    /// For a demonstration: bots only play these heroes, and none is played twice in the match
+    /// unless people do. People may still pick any playable hero; screens list these first.
+    /// Every bot seat must start with one of them.
+    pub fn feature(&mut self, heroes: Vec<String>) -> Result<(), String> {
+        let playable = |hero: &String| {
+            omoba_template_ids::HERO_PLAYABLE_IDS.iter().any(|id| id.as_str() == hero)
+        };
+        let distinct: BTreeSet<_> = heroes.iter().collect();
+        if distinct.len() != heroes.len() || !heroes.iter().all(playable) {
+            return Err("featured heroes must be playable and listed once".into());
+        }
+        if self.plan.players.iter().any(|p| p.bot && !heroes.contains(&p.hero)) {
+            return Err("a bot starts with a hero that is not featured".into());
+        }
+        self.featured = heroes;
+        Ok(())
+    }
+    pub fn featured(&self) -> &[String] {
+        &self.featured
     }
 
     /// Host authentication only. A rejected map leaves the plan and retained map unchanged.
@@ -209,6 +232,7 @@ impl HeroSelectionSession {
                     return Err(format!("hero '{hero}' is already picked by a teammate"));
                 }
                 candidate.players[index].hero = hero;
+                give_bots_free_heroes(&mut candidate, &self.featured);
                 // A bot teammate holding the pick moves to a hero its team does not use.
                 candidate.resolve_bot_hero_conflicts();
                 // Same production plan/catalog validator; reject without mutation.
@@ -247,6 +271,20 @@ impl HeroSelectionSession {
         self.finalized = true;
         self.revision = next_revision;
         Ok(self.plan.clone())
+    }
+}
+
+/// A bot whose hero a person has, on either team, gets the first featured one nobody has.
+fn give_bots_free_heroes(plan: &mut RoleBotMatchPlan, featured: &[String]) {
+    for bot in 0..plan.players.len() {
+        let (human, hero) = (!plan.players[bot].bot, &plan.players[bot].hero);
+        if human || !plan.players.iter().any(|p| !p.bot && p.hero == *hero) {
+            continue;
+        }
+        let free = |hero: &&String| plan.players.iter().all(|p| p.hero != **hero);
+        if let Some(hero) = featured.iter().find(free).cloned() {
+            plan.players[bot].hero = hero;
+        }
     }
 }
 
@@ -301,6 +339,37 @@ mod tests {
             expected_revision: revision,
             action,
         }
+    }
+
+    #[test]
+    fn bots_of_a_demonstration_stay_with_the_featured_heroes_and_never_mirror_a_person() {
+        const TEN: [&str; 10] = ["murakami_yoshikiyo", "date_masamune", "saika_magoichi", "oichi", "asai_nagamasa",
+            "honda_tadakatsu", "sanada_yukimura", "tamako", "inahime", "omatsu"];
+        let mut ten = plan();
+        let seat = |at: usize| {
+            let roles = [(BotRole::Top, "top"), (BotRole::Mid, "mid"), (BotRole::Carry, "bottom"), (BotRole::Support, "bottom"), (BotRole::Jungle, "mid")];
+            let (role, lane) = roles[at % 5];
+            RoleBotPlayerPlan { player_id: at as u32 + 1, team_id: at as u32 / 5 + 1, hero: TEN[at].into(), role, lane: lane.into(), bot: at != 0 }
+        };
+        ten.players = (0..10).map(seat).collect();
+        let mut session = HeroSelectionSession::new(ten.clone(), 1, 60).unwrap();
+        assert!(session.feature(vec!["tamako".into()]).is_err(), "the other bots have heroes outside");
+        assert!(session.feature(vec!["nobody".into()]).is_err());
+        session.feature(TEN.map(str::to_owned).into()).unwrap();
+        // Looks at every hero of the game, one after the other, as people do.
+        let other = omoba_template_ids::HERO_PLAYABLE_IDS.iter().map(|id| id.as_str());
+        for (revision, hero) in other.chain(TEN).enumerate() {
+            let select = HeroSelectionAction::Select { hero: hero.into() };
+            let snapshot = session.apply(1, request(revision as u64, select)).unwrap();
+            let heroes: BTreeSet<_> = snapshot.seats.iter().map(|seat| seat.player.hero.as_str()).collect();
+            assert_eq!(heroes.len(), 10, "{hero}: nobody plays the same");
+            assert_eq!(snapshot.seats[0].player.hero, hero);
+            assert!(snapshot.seats[1..].iter().all(|seat| TEN.contains(&seat.player.hero.as_str())), "{hero}");
+        }
+        // Without the list the other team may still have the same hero.
+        let mut session = HeroSelectionSession::new(ten, 1, 60).unwrap();
+        let snapshot = session.apply(1, request(0, HeroSelectionAction::Select { hero: "tamako".into() })).unwrap();
+        assert_eq!(snapshot.seats.iter().filter(|seat| seat.player.hero == "tamako").count(), 2);
     }
 
     #[test]

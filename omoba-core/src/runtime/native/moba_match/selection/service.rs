@@ -45,6 +45,9 @@ pub struct SelectionReply {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub hero_catalog: Option<Vec<HeroSelectionOption>>,
     pub catalog_optional: bool,
+    /// Heroes to list before the others, in this order.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub featured_heroes: Vec<String>,
 }
 
 /// One host-owned selection authority, shared by all bound connections.
@@ -162,6 +165,7 @@ impl SelectionService {
             plan: plan.or_else(|| session.finalized_plan_snapshot()),
             hero_catalog: Some(hero_selection_catalog()),
             catalog_optional: true,
+            featured_heroes: session.featured().to_vec(),
         }
     }
 
