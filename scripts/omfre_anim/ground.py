@@ -17,7 +17,7 @@ import fbx_io  # noqa: E402
 from calm import grip_curve, step  # noqa: E402
 from compare import load_answer, to_global  # noqa: E402
 from export import export  # noqa: E402
-from rig import load_rig, qmul, to_local  # noqa: E402
+from rig import load_rig, mat_quat, qmul, to_local  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(HERE))
 CLEAR = 1.0  # 抬到離地幾公分
@@ -72,14 +72,55 @@ def fist(rig, side):
     return np.stack([f, bar, normal], 1) @ np.stack([i, j, np.cross(i, j)], 1).T, f * .85 * knuckle + palm * .3 * knuckle
 
 
+def turn(a, b):
+    """把方向 a 轉到 b 的四元數。"""
+    a, b = a / np.linalg.norm(a), b / np.linalg.norm(b)
+    q = np.array([*np.cross(a, b), 1 + a @ b])
+    return q / np.linalg.norm(q)
+
+
+def reach_to(rig, lq, q0, p0, side, k, goal, move, elbow_to=None):
+    """手移到 goal、方向多轉 move，用上臂、前臂兩節去搆。回傳搆不到的公分數。"""
+    n = rig.index
+    up, low, end = (n[f'{b}_{side}'] for b in ('upperarm', 'lowerarm', 'hand'))
+    a, b, c = p0[k, up], p0[k, low], p0[k, end]
+    la, lb, d = np.linalg.norm(b - a), np.linalg.norm(c - b), goal - a
+    want = np.linalg.norm(d)
+    reach = min(want, (la + lb) * .999)
+    d /= want
+    hint = b - a if elbow_to is None else elbow_to
+    bend = hint - d * (hint @ d)  # 手肘留在原本那一側，或指定的方向
+    bend /= np.linalg.norm(bend)
+    x = (la * la - lb * lb + reach * reach) / (2 * reach)
+    elbow = a + d * x + bend * np.sqrt(max(la * la - x * x, 0))
+    qa = qmul(turn(b - a, elbow - a), q0[k, up])
+    c1 = elbow + mat(qmul(turn(b - a, elbow - a), [0, 0, 0, 1.])) @ (c - b)
+    qb = qmul(turn(c1 - elbow, a + d * reach - elbow), qmul(turn(b - a, elbow - a), q0[k, low]))
+    spin = mat_quat(move[None])[0]
+    inv = np.array([-1, -1, -1, 1])
+    lq[k, up] = qmul(q0[k, rig.parent[up]] * inv, qa)
+    lq[k, low] = qmul(qa * inv, qb)
+    lq[k, end] = qmul(qb * inv, qmul(spin, q0[k, end]))
+    return want - reach
+
+
 def main():
     sys.stdout.reconfigure(encoding='utf-8')
     a = argparse.ArgumentParser()
     for n in ('hero', 'mesh', 'attachment', 'folder'):
         a.add_argument(n)
     a.add_argument('--out')
+    a.add_argument('--clear', type=float, default=CLEAR, help='抬到離地幾公分；手腕轉動會讓拳心下沉一點，蹲低的弓給 4～5')
+    a.add_argument('--outward', action='store_true', help='下端往身體外側擺（弓蹲低時用）')
+    a.add_argument('--raise', dest='up', type=float, default=0, help='插地深度有幾成靠兩手一起抬高解決（保留往下砸的斜度），其餘才轉手腕；單手武器只抬握武器的手')
+    a.add_argument('--fade', type=int, default=5, help='前後幾格漸入漸出')
+    a.add_argument('--grip', dest='only', action='store_true', help='身體、手臂、手都不動，只讓武器在手裡轉（使用者驗收過的動作用）；握把留在拳心')
+    a.add_argument('--even', action='store_true', help='循環動作：整段手抬高同樣的量，不轉手腕，接頭不變（配 --both 或單手）')
+    a.add_argument('--both', action='store_true', help='雙手武器：另一隻手跟著武器，不離開握柄')
     a.add_argument('clips', nargs='*')
     o = a.parse_args()
+    o.up = 1 if o.even else o.up
+    arms_move = o.both or o.up > 0
     rig = load_rig(os.path.join(ROOT, f'omfue/SourceArt/Characters/TripoV1/{o.hero}/{o.hero}.fbx'))
     at = json.load(open(o.attachment, encoding='utf-8'))
     side = at['bone'][-1]
@@ -106,28 +147,68 @@ def main():
         if not o.out or not new:
             continue
         lift = np.zeros(len(lq))
+        rise = np.clip(o.clear - low, 0, None) * o.up
         axes = np.zeros((len(lq), 3))
         far = arms[np.arange(len(arms)), np.abs(np.linalg.norm(arms, axis=-1)).argmax(1)]
+        if arms_move or o.only:  # 長柄兩端都可能插地：抬最低的那一端
+            far = arms[np.arange(len(arms)), arms[..., 2].argmin(1)]
         flat = np.cross(far, [0, 0, 1.])
         axes[:] = flat / np.linalg.norm(flat, axis=1, keepdims=True)
+        if o.outward:  # 武器下端往身體外側擺，不會掃進裙襬和腿
+            away = (fist_at - p[:, rig.index['pelvis']]) * [1, 1, 0]
+            axes[:] = np.cross([0, 0, -1.], away / np.linalg.norm(away, axis=1, keepdims=True))
         spin = lambda k, deg: mat([*(axes[k] * np.sin(np.radians(deg) / 2)), np.cos(np.radians(deg) / 2)])
-        for k in np.where(low < CLEAR)[0]:
+        for k in np.where(low < o.clear)[0]:
             for deg in np.arange(0, CAP + .5, .5):
-                if (arms[k] @ spin(k, deg).T)[:, 2].min() + fist_at[k, 2] >= CLEAR:
+                if (arms[k] @ spin(k, deg).T)[:, 2].min() + fist_at[k, 2] + rise[k] >= o.clear:
                     break
             else:
+                if o.only:  # 拳頭本來就貼近地面：取露出最多的角度，剩下的印在最後一行
+                    height = [(arms[k] @ spin(k, d).T)[:, 2].min() for d in np.arange(0, 41, 1.)]
+                    lift[k] = float(np.argmax(np.array(height) - .05 * np.arange(41)))
+                    continue
                 raise RuntimeError(f'{clip} 第 {k} 格抬 {CAP:.0f} 度還在地面下')
             lift[k] = deg
         # 前後 4 格漸入漸出，抬高的量只會多不會少
         need = lift.copy()
+        lead, high = axes.copy(), rise.copy()
         for k in range(len(lift)):
-            lift[k] = max(need[j] * (.5 + .5 * np.cos(np.pi * min(abs(j - k) / 5, 1))) for j in range(len(need)))
+            fade = [need[j] * (.5 + .5 * np.cos(np.pi * min(abs(j - k) / o.fade, 1))) for j in range(len(need))]
+            lift[k] = max(fade)
+            rise[k] = max(high[j] * (.5 + .5 * np.cos(np.pi * min(abs(j - k) / o.fade, 1))) for j in range(len(high)))
+            if (arms_move or o.only) and lift[k] > 0:  # 漸入漸出的格沿用插地那一格的方向，不會來回甩
+                axes[k] = lead[int(np.argmax(fade))]
+        if o.only:  # 漸變的格可能轉過頭、換另一端插地：改用同方向上離得最近、又不插地的角度
+            for k in np.where(lift > 0)[0]:
+                turns = np.arange(-60, 61, 1.)
+                height = np.array([(arms[k] @ spin(k, d).T)[:, 2].min() for d in turns]) + fist_at[k, 2]
+                good = height >= min(o.clear, height.max()) - .3
+                lift[k] = turns[good][np.abs(turns[good] - lift[k]).argmin()]
+        if o.even:
+            lift[:], rise[:] = 0, high.max()
         out = lq.copy()
+        if o.only:  # 世界座標的轉動換到手骨座標，疊在原本的手中轉動前面
+            hq = q[:, hand] * np.where((q[:, hand] * q[0, hand]).sum(-1, keepdims=True) < 0, -1, 1)
+            base = np.tile([0, 0, 0, 1.], (len(lq), 1)) if grip is None else grip
+            turn_ = np.array([[*(axes[k] * np.sin(np.radians(lift[k]) / 2)), np.cos(np.radians(lift[k]) / 2)] for k in range(len(lq))])
+            grip = qmul(qmul(qmul(hq * [-1, -1, -1, 1], turn_), hq), base)
+            for k in range(1, len(grip)):
+                grip[k] *= -1 if grip[k] @ grip[k - 1] < 0 else 1
+            inside = np.einsum('nij,vj->nvi', mat(grip), held)
         parent = q[:, rig.parent[hand]]
-        for k in np.where(lift > 0)[0]:
+        for k in np.where(lift > 0)[0] if not arms_move and not o.only else ():
             h = np.radians(lift[k]) / 2
             r = np.array([*(axes[k] * np.sin(h)), np.cos(h)])
             out[k, hand] = qmul(parent[k] * [-1, -1, -1, 1], qmul(r, q[k, hand]))
+        if arms_move:
+            other, miss = 'l' if side == 'r' else 'r', [0]
+            far_hand = rig.index['hand_' + other]
+            for k in np.where((lift > 0) | (rise > 0))[0]:
+                move = spin(k, lift[k])
+                # 繞拳心轉，不是繞手腕：兩手和武器一起動，相對位置不變
+                goal = lambda b: fist_at[k] + move @ (p[k, b] - fist_at[k]) + [0, 0, rise[k]]
+                miss += [reach_to(rig, out, q, p, s_, k, goal(b), move) for s_, b in ([(side, hand), (other, far_hand)] if o.both else [(side, hand)])]
+            print(f'{new}：手最多抬高 {rise.max():.0f} 公分，最多搆不到 {max(miss):.1f} 公分')
         q1, p1 = to_global(rig.parent, out, lp)
         w1 = mat(q1[:, hand])
         low1 = (np.einsum('nij,vj->nvi', w1, inside) if grip is None else np.einsum('nij,nvj->nvi', w1, inside))[..., 2].min(1) + (p1[:, hand] + w1 @ centre)[:, 2]
@@ -135,7 +216,7 @@ def main():
         os.makedirs(os.path.dirname(npz), exist_ok=True)
         np.savez(npz, names=rig.names, parent=rig.parent, fps=fps, lq=out, lp=lp, **({} if grip is None else {'grip': grip}))
         export(npz, o.hero, new, os.path.join(o.out, 'anim'))
-        print(f'{new}：手腕最多抬 {lift.max():.0f}°（{int((lift > 0).sum())} 格），最低變 {low1.min():.1f} 公分；手每格最多轉 {step(q[:, hand]).max():.0f}° → {step(q1[:, hand]).max():.0f}°')
+        print(f'{new}：{"武器在手裡" if o.only else "手腕"}最多抬 {lift.max():.0f}°（{int((lift > 0).sum())} 格），最低變 {low1.min():.1f} 公分；手每格最多轉 {step(q[:, hand]).max():.0f}° → {step(q1[:, hand]).max():.0f}°')
 
 
 if __name__ == '__main__':

@@ -1,0 +1,71 @@
+{
+ "head": true,
+ "hero": "ryuzoji_takanobu",
+ "prefix": "Fh_RyuzojiTakanobu_R43",
+ "work": "target/w15/takanobu",
+ "hold": "both",
+ "stance": 45,
+ "takes": {
+  "IdleT1": "target/w15/b1/reel/takanobu_idle_try1.mp4",
+  "AtkAT1": "target/w15/b1/reel/takanobu_atkA_try1.mp4"
+ },
+ "clips": {
+  "Idle4": {
+   "from": "IdleT1",
+   "kind": "idle",
+   "bake": [
+    "--first",
+    "75",
+    "--last",
+    "295",
+    "--loop",
+    "--loop-min",
+    "110",
+    "--root-motion",
+    "inplace"
+   ],
+   "slot": "idle"
+  },
+  "AtkA": {
+   "from": "AtkAT1",
+   "kind": "strike",
+   "label": "普攻1 重斬到小腿",
+   "src": [
+    14,
+    72,
+    108
+   ],
+   "slot": "attack",
+   "arms": {
+    "share": 0.9
+   }
+  }
+ },
+ "visuals": "target/w15/b1/visuals7.lua",
+ "attachment": {
+  "id": "weapon",
+  "bone": "hand_r",
+  "mesh": "/Game/Omoba/Structures/TripoStaticV1/weapon_katana_sasaki_kojiro/weapon_katana_sasaki_kojiro.weapon_katana_sasaki_kojiro",
+  "translation_cm": [
+   -2.46,
+   -7.0,
+   11.07
+  ],
+  "rotation_deg": [
+   90.0,
+   0.0,
+   180.0
+  ],
+  "scale": [
+   0.41,
+   0.41,
+   0.41
+  ],
+  "normalize_reference_bone_scale": true,
+  "material_slots": {
+   "tripo_mat_6a530d5a": "/Game/Omoba/Structures/TripoStaticV1/weapon_katana/tripo_mat_6a530d5a.tripo_mat_6a530d5a"
+  },
+  "clips": [],
+  "stowed_of": null
+ }
+}

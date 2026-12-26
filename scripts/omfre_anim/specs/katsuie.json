@@ -1,0 +1,79 @@
+{
+ "head": true,
+ "hero": "shibata_katsuie",
+ "prefix": "Fh_ShibataKatsuie_R43",
+ "work": "target/w15/katsuie",
+ "hold": "pole",
+ "stance": 45,
+ "takes": {
+  "IdleT1": "target/w15/b1/reel/katsuie_idle_try1.mp4",
+  "AtkAT1": "target/w15/b1/reel/katsuie_atkA_try1.mp4",
+  "Crit1T1": "target/w15/b1/reel/katsuie_crit1_try1.mp4"
+ },
+ "clips": {
+  "Idle4": {
+   "from": "IdleT1",
+   "kind": "idle",
+   "bake": [
+    "--first",
+    "75",
+    "--last",
+    "295",
+    "--loop",
+    "--loop-min",
+    "110",
+    "--root-motion",
+    "inplace"
+   ],
+   "slot": "idle"
+  },
+  "AtkA": {
+   "from": "AtkAT1",
+   "kind": "strike",
+   "label": "普攻1 短砸",
+   "src": [
+    101,
+    124,
+    150
+   ],
+   "slot": "attack"
+  },
+  "Crit1": {
+   "from": "Crit1T1",
+   "kind": "strike",
+   "label": "爆擊1 過頭大砸",
+   "src": [
+    8,
+    83,
+    128
+   ],
+   "slot": "critical",
+   "blend": 6
+  }
+ },
+ "visuals": "target/w15/b1/visuals7.lua",
+ "attachment": {
+  "id": "weapon",
+  "bone": "hand_r",
+  "mesh": "/Game/Omoba/Structures/TripoStaticV1/fx_war_hammer/fx_war_hammer.fx_war_hammer",
+  "translation_cm": [
+   -14.7,
+   -7.0,
+   9.24
+  ],
+  "rotation_deg": [
+   -90.0,
+   0.0,
+   0.0
+  ],
+  "scale": [
+   0.42,
+   0.42,
+   0.42
+  ],
+  "normalize_reference_bone_scale": true,
+  "material_slots": {},
+  "clips": [],
+  "stowed_of": null
+ }
+}

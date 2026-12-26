@@ -1,0 +1,66 @@
+{
+ "head": true,
+ "hero": "sakuma_morimasa",
+ "prefix": "Fh_SakumaMorimasa_R43",
+ "work": "target/w15/morimasa",
+ "hold": "pole",
+ "stance": 45,
+ "takes": {
+  "IdleT1": "target/w15/b1/reel/morimasa_idle_try1.mp4",
+  "AtkAT1": "target/w15/b1/reel/morimasa_atkA_try1.mp4"
+ },
+ "clips": {
+  "Idle4": {
+   "from": "IdleT1",
+   "kind": "idle",
+   "bake": [
+    "--first",
+    "5",
+    "--last",
+    "88",
+    "--loop",
+    "--loop-min",
+    "60",
+    "--root-motion",
+    "inplace"
+   ],
+   "slot": "idle"
+  },
+  "AtkA": {
+   "from": "AtkAT1",
+   "kind": "strike",
+   "label": "普攻1 斜砍到小腿",
+   "src": [
+    14,
+    54,
+    92
+   ],
+   "slot": "attack"
+  }
+ },
+ "visuals": "target/w15/b1/visuals7.lua",
+ "attachment": {
+  "id": "weapon",
+  "bone": "hand_r",
+  "mesh": "/Game/Omoba/Structures/TripoStaticV1/weapon_naginata/weapon_naginata.weapon_naginata",
+  "translation_cm": [
+   -4.401,
+   -7.0,
+   16.2
+  ],
+  "rotation_deg": [
+   90.0,
+   0.0,
+   180.0
+  ],
+  "scale": [
+   1.35,
+   1.35,
+   1.35
+  ],
+  "normalize_reference_bone_scale": true,
+  "material_slots": {},
+  "clips": [],
+  "stowed_of": null
+ }
+}

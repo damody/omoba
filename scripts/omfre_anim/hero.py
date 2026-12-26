@@ -319,8 +319,10 @@ class Hero:
     def one(self, short):
         self.make(short)
         import torso  # 駝背在這裡擋下，不靠眼睛（協調者 2026-12-25）
-        more = torso.of(self, short)[2]
-        if abs(more) > torso.LIMIT and not self.s['clips'][short].get('lean_ok'):
+        for _ in range(2):  # 有些片補一次還差一點，再補一次；總共超過 8 度 straighten 會停下來
+            more = torso.of(self, short)[2]
+            if abs(more) <= torso.LIMIT or self.s['clips'][short].get('lean_ok'):
+                break
             # 固定的扶正之外還有剩（每位、每支都不同，靜止骨架算不出來）：照量到的差補進脊椎後靠，重烘一次。
             print(f'{short} 軀幹還差 {more:+.1f}°，自動補進脊椎再烘一次', flush=True)
             self.straighten(short, more)

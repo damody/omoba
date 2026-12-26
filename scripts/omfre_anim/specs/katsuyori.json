@@ -1,0 +1,82 @@
+{
+ "head": true,
+ "hero": "takeda_katsuyori",
+ "prefix": "Fh_TakedaKatsuyori_R43",
+ "work": "target/w15/katsuyori",
+ "hold": "pole",
+ "stance": 45,
+ "takes": {
+  "IdleT1": "target/w15/b1/reel/katsuyori_idle_try1.mp4",
+  "AtkAT1": "target/w15/b1/reel/katsuyori_atkA_try1.mp4",
+  "Crit2T1": "target/w15/b1/reel/katsuyori_crit2_try1.mp4"
+ },
+ "clips": {
+  "Idle4": {
+   "from": "IdleT1",
+   "kind": "idle",
+   "bake": [
+    "--first",
+    "75",
+    "--last",
+    "295",
+    "--loop",
+    "--loop-min",
+    "110",
+    "--root-motion",
+    "inplace"
+   ],
+   "slot": "idle"
+  },
+  "AtkA": {
+   "from": "AtkAT1",
+   "kind": "strike",
+   "label": "普攻1 急劈",
+   "src": [
+    145,
+    174,
+    186
+   ],
+   "slot": "attack"
+  },
+  "Crit2": {
+   "from": "Crit2T1",
+   "kind": "strike",
+   "label": "爆擊2 跳劈",
+   "src": [
+    24,
+    96,
+    122
+   ],
+   "slot": "critical_2",
+   "blend": 6,
+   "arms": {
+    "share": 0.5
+   }
+  }
+ },
+ "visuals": "target/w15/b1/visuals7.lua",
+ "attachment": {
+  "id": "weapon",
+  "bone": "hand_r",
+  "mesh": "/Game/Omoba/Structures/TripoStaticV1/weapon_war_axe/weapon_war_axe.weapon_war_axe",
+  "translation_cm": [
+   10.2,
+   -7.0,
+   10.0
+  ],
+  "rotation_deg": [
+   90.0,
+   0.0,
+   0.0
+  ],
+  "scale": [
+   0.5,
+   0.5,
+   0.5
+  ],
+  "normalize_reference_bone_scale": true,
+  "material_slots": {},
+  "clips": [],
+  "stowed_of": null
+ }
+}

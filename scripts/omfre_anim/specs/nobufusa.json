@@ -122,7 +122,10 @@
     120,
     123,
     125
-   ]
+   ],
+   "arms": {
+    "share": 0.9
+   }
   },
   "AtkB": {
    "from": "AtkBT1",
@@ -144,7 +147,10 @@
     40,
     49
    ],
-   "slot": "attack_3"
+   "slot": "attack_3",
+   "arms": {
+    "spacing": 1
+   }
   },
   "Crit1": {
    "from": "Crit1T1",
@@ -195,7 +201,10 @@
     174,
     176
    ],
-   "blend": 6
+   "blend": 6,
+   "arms": {
+    "share": 0.5
+   }
   },
   "Crit3": {
    "from": "Crit3T1",
@@ -207,7 +216,10 @@
     206
    ],
    "slot": "critical_3",
-   "blend": 6
+   "blend": 6,
+   "arms": {
+    "share": 0.5
+   }
   },
   "Hit": {
    "from": "HitT1",
@@ -222,7 +234,10 @@
     "--root-motion",
     "inplace"
    ],
-   "slot": "hit"
+   "slot": "hit",
+   "arms": {
+    "spacing": 1
+   }
   },
   "Death": {
    "from": "DeathT3",
@@ -246,7 +261,10 @@
     "--root-motion",
     "inplace"
    ],
-   "slot": "death"
+   "slot": "death",
+   "arms": {
+    "share": 0.9
+   }
   },
   "CastA": {
    "from": "CastT1",
@@ -258,7 +276,10 @@
     ]
    ],
    "hit": 48,
-   "slot": "cast"
+   "slot": "cast",
+   "arms": {
+    "share": 0.5
+   }
   },
   "WaveA": {
    "from": "WaveT1",
@@ -270,7 +291,10 @@
     ]
    ],
    "hit": 108,
-   "slot": "ability_b21_sky_wave"
+   "slot": "ability_b21_sky_wave",
+   "arms": {
+    "share": 0.5
+   }
   },
   "IntentA": {
    "from": "IntentT1",
@@ -282,7 +306,10 @@
     ]
    ],
    "hit": 92,
-   "slot": "ability_b21_killing_intent"
+   "slot": "ability_b21_killing_intent",
+   "arms": {
+    "share": 0.5
+   }
   }
  },
  "visuals": "target/w15/b1/visuals3.lua",

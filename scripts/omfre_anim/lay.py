@@ -27,8 +27,8 @@ def tilt(m):
     return np.degrees(np.arcsin(np.clip(np.abs(m[..., 2, 0]), 0, 1)))
 
 
-def lay_bow(npz, fbx, attachment):
-    """改寫 npz 的 grip。回傳 (改前最後一格的傾角, 改後, 起格, 迄格)，本來就平就回傳 None。"""
+def lay_bow(npz, fbx, attachment, span=None):
+    """改寫 npz 的 grip；span＝[起, 迄] 指定在哪幾格放平（倒得快、弓會先戳進地面時用），沒給就看手的高度。回傳 (改前最後一格的傾角, 改後, 起格, 迄格)，本來就平就回傳 None。"""
     rig, z = load_rig(fbx), dict(np.load(npz))
     side = attachment['bone'][-1]
     held = fist(rig, side)[0] @ rotator(*attachment['rotation_deg'])
@@ -45,6 +45,8 @@ def lay_bow(npz, fbx, attachment):
     floor = height.min()
     start = int(np.argmax(height < floor + .6 * (height[0] - floor)))
     end = min(int(np.argmax(height < floor + 4)) + 4, count - 1)
+    if span:
+        start, end = span
     body = flat(p[-1, n['neck_01']] - p[-1, n['pelvis']])  # 弓和身體平行
     x = body if body @ bow[-1][:, 0] >= 0 else -body
     if abs(body @ bow[-1][:, 0]) < .1:  # 幾乎垂直時，弓的上端朝頭
