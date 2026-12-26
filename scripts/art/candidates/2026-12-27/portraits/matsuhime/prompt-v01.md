@@ -1,0 +1,5 @@
+# 07 松姬 方圖
+
+內建 imagegen，參考 原參考圖。
+
+Use case: stylized-concept. Make ONE new square 1:1 opaque full-bleed game HUD portrait painting of matsuhime, a Sengoku game hero. Use the supplied loading illustration as face, outfit, palette and brush style reference. Recompose as an extremely close head-and-shoulders portrait, face centered and large, eyes around 45% height, chin entirely visible, top of hair close to edge, only hints of shoulder and collar below. Bold silhouette clear even at 48px. Composed young adult Japanese archer lady with soft dark eyes and faint smile. Glossy chin-length jet black bob cut, diagonal asymmetrical soft bangs sweeping leftward, no ornaments. Deep navy kimono with white lapels and blue pine needle embroidery, delicate pine sprig silhouette beside shoulder. Gentle blue light from below, warm orange rim at right edge of hair, cool gray lavender dusk and a few windblown pine needles. Refined semi-realistic oil brushwork, crisp eyes, expressive sculpted light and shadow, subtle rim light, simplified and softly painted background. No hands, weapons, text, signature, borders, interface, extra figures or collage.

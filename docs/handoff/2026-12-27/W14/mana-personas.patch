@@ -1,0 +1,1513 @@
+diff --git a/omoba-core/src/runtime/native/moba_match/bots/ai.rs b/omoba-core/src/runtime/native/moba_match/bots/ai.rs
+--- a/omoba-core/src/runtime/native/moba_match/bots/ai.rs
++++ b/omoba-core/src/runtime/native/moba_match/bots/ai.rs
+@@ -17,6 +17,8 @@ mod lane;
+ mod mind;
+ mod outlet;
+ mod tree;
++mod persona;
++mod mana_budget;
+ pub use skills::{real_kill_line,real_skills};
+ use dice::Dice;
+ use mind::Mind;
+@@ -33,16 +35,37 @@ pub struct BotAiPlan {
+     /// Median reaction to something new, in milliseconds.
+     #[serde(default = "BotAiPlan::default_reaction_ms")]
+     pub reaction_ms: u16,
++    #[serde(default, skip_serializing_if="Vec::is_empty")]
++    pub profiles: Vec<BotPersona>,
++}
++
++#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
++#[serde(deny_unknown_fields)]
++pub struct BotPersona {
++    pub player_id: u32,
++    pub style: String,
++    pub tier: u8,
+ }
+ 
+ #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+ #[serde(rename_all = "snake_case")]
+-pub enum BotAiVersion { V2 }
++pub enum BotAiVersion { V2, V3 }
+ 
+ impl BotAiPlan {
+     fn default_apm() -> u16 {130}
+     fn default_reaction_ms() -> u16 {260}
+     pub fn validate(&self) -> Result<(), &'static str> {
++        if (self.version==BotAiVersion::V2) != self.profiles.is_empty() {
++            return Err("v2 has no profiles; v3 requires one per bot");
++        }
++        for (i,p) in self.profiles.iter().enumerate() {
++            if p.player_id==0 || self.profiles[..i].iter().any(|q|q.player_id==p.player_id) {
++                return Err("invalid or duplicate profile player_id");
++            }
++            if !(1..=10).contains(&p.tier) || persona::Style::parse(&p.style).is_none() {
++                return Err("unknown bot style or tier outside 1..10");
++            }
++        }
+         if !(20..=600).contains(&self.apm) {return Err("bot_ai apm must be 20..600");}
+         if !(50..=2000).contains(&self.reaction_ms) {return Err("bot_ai reaction_ms must be 50..2000");}
+         Ok(())
+@@ -245,6 +268,15 @@ pub(super) fn inputs(world:&World,config:&RoleBotConfig,state:&MobaMatch,setting
+             brain.next_think=tick+interval-spread/2+brain.dice.below(spread+1);
+         }
+         if !thinks && !brain.outlet.due(tick) {continue;}
++        let seat=settings.plan.profiles.iter().find(|entry|entry.player_id==player);
++        let tuned;
++        let settings=if let Some(seat)=seat {
++            let profile=persona::Profile {role:assignment.role,style:persona::Style::parse(&seat.style).expect("validated profile"),tier:seat.tier};
++            let (apm,reaction_ms)=profile.hands(settings.plan.apm,settings.plan.reaction_ms);
++            tuned=BotAiConfig {plan:BotAiPlan{version:settings.plan.version,apm,reaction_ms,profiles:Vec::new()},
++                               ticks_per_second:settings.ticks_per_second};
++            &tuned
++        } else {settings};
+         let Some(entity)=slot.entity else {continue;};
+         let Some(health)=properties.get(entity).filter(|p|p.hp>Fixed64::ZERO) else {continue;};
+         // The owner's own cast windup, channel, recall or stun: any order would only break it. A
+@@ -268,7 +300,10 @@ pub(super) fn inputs(world:&World,config:&RoleBotConfig,state:&MobaMatch,setting
+         if stunned && !has_control {brain.outlet.wait(tick,settings);continue;}
+         let (Some(hero),Some(at),Some(inventory),Some(balance),Some(attack))=
+             (heroes.get(entity),positions.get(entity),inventories.get(entity),gold.get(entity),attacks.get(entity)) else {continue;};
+-        if thinks {
++        // A queued payment needs a fresh target, current inventory and a surviving escape.
++        // Preserve the ordinary think schedule and the existing reaction delay for unchanged orders.
++        let recheck=seat.is_some() && state.config.mana_enabled && brain.outlet.payment_due(tick);
++        if thinks || recheck {
+             let view=&mut views[slot.side];
+             view.refresh(world,&visibility,state,slot.side,tick,(interval/2).max(1),settings);
+             let mut mind=match Mind::observe(mind::Senses {world,scene:&scene,config,state,settings,assignment,slot,entity,hero,health,at:at.0,
+@@ -281,8 +316,12 @@ pub(super) fn inputs(world:&World,config:&RoleBotConfig,state:&MobaMatch,setting
+                 mind.brain.channel=Some((channel.0,breaks));
+                 if !breaks {brain.outlet.wait(tick,settings);continue;}
+             }
+-            let wish=tree::decide(&mut mind);
++            let wish=match seat {Some(p)=>tree::styled(&mut mind,p),None=>tree::decide(&mut mind)};
++            let item_at=|slot:usize|inventory.items().find(|(i,_)|*i==slot).map(|(_,item)|item.item_id.to_string());
++            let paid=seat.is_some() && state.config.mana_enabled;
++            if paid {brain.outlet.verify_item(item_at);}
+             brain.outlet.propose(wish,tick,settings,&mut brain.dice,commands.get(entity),at.0);
++            if paid {brain.outlet.verify_item(item_at);}
+         }
+         let team=state.config.teams[slot.side];
+         let admissible=|id:u32|{
+@@ -290,6 +329,23 @@ pub(super) fn inputs(world:&World,config:&RoleBotConfig,state:&MobaMatch,setting
+             world.entities().is_alive(target) && (properties.get(target).is_none_or(|p|p.hp>Fixed64::ZERO))
+                 && visibility.teams.get(&team).is_some_and(|seen|seen.sighted.contains(&disclosed_identity(target)))
+         };
++        if seat.is_some() && state.config.mana_enabled && brain.outlet.due(tick) {
++            brain.outlet.check_payment(|input| match input {
++                PlayerInputEnum::CastAbility(cast) => {
++                    let Some(id)=hero.abilities.get(cast.ability_index as usize) else{return false};
++                    let Some(rank)=u8::try_from(hero.get_ability_level(id)).ok().filter(|&n|n>0) else{return false};
++                    hero.can_use_ability(id) && hero.cast_ready(id) && !scene.silenced(entity)
++                        && hero.mana_pool.as_ref().zip(scene.cost(entity,id,rank))
++                        .is_some_and(|(pool,cost)|cost>=Fixed64::ZERO && pool.current()>=cost)
++                }
++                PlayerInputEnum::ItemUse(req) => {
++                    let Some((_,item))=inventory.items().find(|(i,_)|*i==req.item_slot as usize) else{return false};
++                    let Some(entry)=omoba_template_ids::MOBA_ITEM_CATALOG.iter().find(|e|e.id==item.item_id) else{return false};
++                    entry.mana_cost==Fixed64::ZERO || hero.mana_pool.as_ref().is_some_and(|p|entry.mana_cost>Fixed64::ZERO && p.current()>=entry.mana_cost)
++                }
++                _=>true,
++            });
++        }
+         if let Some(action)=brain.outlet.release(tick,settings,&mut brain.dice,admissible) {
+             if engaged && matches!(action.action,Some(PlayerInputEnum::CastAbility(_))) {brain.next_think=brain.next_think.min(tick+settings.ticks(40));}
+             out.push((player,action));
+diff --git a/omoba-core/src/runtime/native/moba_match/bots/ai/outlet.rs b/omoba-core/src/runtime/native/moba_match/bots/ai/outlet.rs
+--- a/omoba-core/src/runtime/native/moba_match/bots/ai/outlet.rs
++++ b/omoba-core/src/runtime/native/moba_match/bots/ai/outlet.rs
+@@ -21,7 +21,7 @@ pub(super) struct Order {
+ #[derive(Clone, Copy, Debug, PartialEq)]
+ pub(super) enum Key { Attack(u32), Move(Vec2), AttackMove(Vec2), Hold, Cast(u32), Item(u32), Buy, Learn, Recall, Cleanse }
+ 
+-struct Pending { order: Order, due: u64 }
++struct Pending { order: Order, due: u64, item: Option<(u32,String)> }
+ 
+ #[derive(Default)]
+ pub(super) struct Outlet {
+@@ -60,6 +60,20 @@ impl Outlet {
+     /// When KEY (an item or a cast) was last given.
+     pub(super) fn sent(&self,key:Key)->Option<u64> {self.sent.iter().find(|(sent,_)|*sent==key).map(|(_,at)|*at)}
+ 
++    pub(super) fn verify_item(&mut self,lookup:impl FnOnce(usize)->Option<String>){
++        let Some(p)=self.pending.as_mut() else{return};
++        let PlayerInputEnum::ItemUse(req)=&p.order.input else{p.item=None;return};
++        let current=lookup(req.item_slot as usize).map(|id|(req.item_slot,id));
++        if current.is_none() || (p.item.is_some() && p.item!=current){self.pending=None;}
++        else{p.item=current;}
++    }
++    pub(super) fn payment_due(&self,tick:u64)->bool{
++        self.due(tick) && self.pending.as_ref().is_some_and(|p|matches!(&p.order.input,
++            PlayerInputEnum::CastAbility(_)|PlayerInputEnum::ItemUse(_)))
++    }
++    pub(super) fn check_payment(&mut self,ok:impl FnOnce(&PlayerInputEnum)->bool){
++        if self.pending.as_ref().is_some_and(|p|!ok(&p.order.input)){self.pending=None;}
++    }
+     pub(super) fn due(&self,tick:u64)->bool {self.pending.as_ref().is_some_and(|pending|tick>=pending.due && tick>=self.free_at)}
+ 
+     /// The hero cannot act: look again shortly instead of every tick.
+@@ -89,7 +103,7 @@ impl Outlet {
+         let mut due=tick+settings.ticks(dice.delay(u64::from(settings.plan.reaction_ms)*order.reaction/100));
+         // A changed mind does not start the wait over, or two alternating ideas would freeze the hero.
+         if let Some(pending)=&self.pending {due=due.min(pending.due.max(tick+1));}
+-        self.pending=Some(Pending {order,due});
++        self.pending=Some(Pending {order,due,item:None});
+     }
+ 
+     /// The command whose time has come, unless its target is gone from sight meanwhile.
+@@ -124,7 +138,7 @@ pub(super) fn wire(point:Vec2)->Option<Vec2I> {
+ #[cfg(test)]
+ mod tests {
+     use super::*;
+-    fn settings()->BotAiConfig {BotAiConfig {plan:BotAiPlan {version:BotAiVersion::V2,apm:120,reaction_ms:250},ticks_per_second:120}}
++    fn settings()->BotAiConfig {BotAiConfig {plan:BotAiPlan {version:BotAiVersion::V2,apm:120,reaction_ms:250,profiles:Vec::new()},ticks_per_second:120}}
+     fn attack(id:u32)->Wish {
+         Wish::Do(Order {input:PlayerInputEnum::AttackTarget(AttackTarget {target_id:id,queued:false}),key:Key::Attack(id),reaction:100})
+     }
+diff --git a/omoba-core/src/runtime/native/moba_match/bots/ai/tree.rs b/omoba-core/src/runtime/native/moba_match/bots/ai/tree.rs
+--- a/omoba-core/src/runtime/native/moba_match/bots/ai/tree.rs
++++ b/omoba-core/src/runtime/native/moba_match/bots/ai/tree.rs
+@@ -47,6 +47,193 @@ pub(super) fn decide(mind:&mut Mind)->Wish {
+ }
+ 
+ use Node::{Do,Latch,Select,When};
++// Inserted into ai/tree.rs. Reuse the original action validators and the shared outlet.
++pub(super) fn styled(m: &mut Mind, seat: &super::BotPersona) -> Wish {
++    use super::persona::{Act::*, Profile, Style, View};
++    m.brain.doing = ("nothing", m.odds.min(9999));
++    if let Some(w) = cleanse_and_chores(m).or_else(|| survive(m)) {
++        return w;
++    }
++    if trading(m) {
++        if let Some(w) = trades(m) {
++            return w;
++        }
++    }
++    if just_traded(m) {
++        if let Some(w) = back_off(m) {
++            m.brain.doing = ("back_off", m.odds.min(9999));
++            return w;
++        }
++    }
++    if let Some(w) = use_item(m) {
++        m.brain.doing = ("use_item", m.odds.min(9999));
++        return w;
++    }
++    if let Some(w) = learn(m) {
++        m.brain.doing = ("learn", m.odds.min(9999));
++        return w;
++    }
++    let profile = Profile {
++        role: m.part.role,
++        style: Style::parse(&seat.style).expect("validated persona"),
++        tier: seat.tier,
++    };
++    let mut allied = 0;
++    let mut enemy = 0;
++    for u in m
++        .seen
++        .iter()
++        .filter(|u| u.hp_raw > 0 && gap(m.own.position, u.position) <= f(1250))
++    {
++        if u.kind == 2 && u.team != 0 && m.lane.locate(u.position).1 <= f(650) {
++            if u.team == m.team {
++                allied += 1;
++            } else {
++                enemy += 1;
++            }
++        }
++    }
++    let safe_tower = m.danger.iter().any(|t| {
++        m.wave_at(t) >= 3 && gap(t.position, m.own.position) <= m.range + t.radius + f(700)
++    });
++    let call = m
++        .call_for_help(profile.reach())
++        .filter(|&p| m.reachable(p) && !m.cut_off(p));
++    let camp = if profile.role == BotRole::Jungle {
++        jungle_farm_target(m.own.position, &m.seen)
++            .and_then(|id| m.seen.iter().find(|u| u.canonical_id == id).copied())
++            .filter(|u| m.attackable(u) && !m.exposed(m.stand_for(u)) && !m.cut_off(m.stand_for(u)))
++    } else {
++        None
++    };
++    let gank = if profile.role == BotRole::Jungle {
++        jungle_response_destination(m.part.player_id, m.team, m.own.position, &m.seen, |p| {
++            gap(m.own.position, p) <= f(profile.reach())
++                && !m.guarded(p)
++                && !m.cut_off(p)
++                && m.odds_at(p) >= 900
++                && m.reachable(p)
++        })
++    } else {
++        None
++    };
++    let carry_at_risk = carry(m).is_some_and(|c| {
++        m.foes.iter().any(|e| gap(c.position, e.position) <= f(950)) || c.hp_raw * 2 < c.max_hp_raw
++    });
++    let v = View {
++        hp: m.hp_per_mille(),
++        odds: m.odds,
++        allied,
++        enemy,
++        nearby: !m.foes.is_empty(),
++        crowded: m.outmanned(),
++        missing: m.missing_here() > 0 || m.lurking() > 0,
++        joined: m.ally_engaged(),
++        carry_at_risk,
++        ready: ripe(m).is_some(),
++        call: call.is_some(),
++        local_camp: camp.is_some(),
++        gank: gank.is_some(),
++        safe_tower,
++        guarded: m.guarded(m.own.position),
++        close: m.foe_within(420),
++        spent: m.nearest_foe().is_some_and(|e| m.spent(e)),
++    };
++    profile
++        .select(&v, |a| {
++            let (name, action) = match a {
++                Last => ("last_hit_now", last_hit_now(m)),
++                Freeze => (
++                    "freeze",
++                    if m.exposed(m.own.position) || m.swarmed(m.own.position) || m.foe_within(650) {
++                        hold_the_line(m)
++                    } else {
++                        Some(m.hold())
++                    },
++                ),
++                Push => ("push", push(m)),
++                Siege => ("siege", siege(m)),
++                Trade => ("", trades(m)),
++                Poke => ("poke", poke(m)),
++                Fight => ("fight", if worth_fighting(m) { fight(m) } else { None }),
++                Help => ("help", call.map(|p| m.walk(p, 120))),
++                Guard => (
++                    "guard",
++                    if v.carry_at_risk {
++                        cast_to_live(m).or_else(|| guard(m))
++                    } else {
++                        guard(m)
++                    },
++                ),
++                Escort => ("escort", escort(m)),
++                Camp => (
++                    "farm_camp",
++                    if let Some(creep) = camp {
++                        if !v.nearby {
++                            cast(m).or_else(|| m.attack(&creep, 110))
++                        } else {
++                            m.attack(&creep, 110)
++                        }
++                    } else {
++                        None
++                    },
++                ),
++                Gank => ("respond", gank.map(|p| m.walk(p, 120))),
++                Pursue => ("pursue", pursue(m)),
++                Cast => ("cast", cast(m).or_else(|| walk_to_a_tree(m))),
++                Kite => ("kite", back_off(m).or_else(|| step_back(m))),
++                Front => {
++                    let target = m
++                        .foes
++                        .iter()
++                        .filter(|e| m.in_range(e) && !m.guarded(m.own.position))
++                        .min_by_key(|e| {
++                            let focus = profile.tier >= 6
++                                && !v.close
++                                && !v.crowded
++                                && v.joined
++                                && m.focus() == Some(e.canonical_id)
++                                && e.hp_raw * 2 < e.max_hp_raw;
++                            (
++                                !focus,
++                                gap(e.position, m.own.position).raw(),
++                                e.canonical_id,
++                            )
++                        })
++                        .copied()?;
++                    ("front", m.attack(&target, 90))
++                }
++                Line => {
++                    if m.part.role == BotRole::Jungle {
++                        ("patrol", persona_patrol(m))
++                    } else {
++                        ("hold_the_line", hold_the_line(m))
++                    }
++                }
++            };
++            let wish = action?;
++            if !name.is_empty() {
++                m.brain.doing = (name, m.odds.min(9999));
++            }
++            Some(wish)
++        })
++        .unwrap_or(Wish::Stay)
++}
++
++// Never re-enter the old combat selector after declining a risky gank.
++fn persona_patrol(m: &Mind) -> Option<Wish> {
++    let own = m.own.position;
++    let active = m.s.commands.and_then(|queue| match queue.active {
++        Some(HeroCommand::MoveTo { pos }) => Some(pos),
++        _ => None,
++    });
++    let preferred = patrol_destination(&m.camps, own, active)?;
++    let dest = reachable_patrol_destination(&m.camps, own, preferred, |p| {
++        !m.guarded(p) && !m.cut_off(p) && m.odds_at(p) >= 900 && m.reachable(p)
++    })?;
++    Some(m.walk(dest, 110))
++}
++
+ 
+ /// Whatever the role: hands first, then life, then the errands a quiet moment allows.
+ static CHORES:Node=Select(&[
+@@ -100,7 +287,7 @@ const REFUSED_MS:u64=2500;
+ fn cleanse(mind:&mut Mind)->Option<Wish> {
+     if !mind.s.has_control {return None;}
+     let s=&mind.s;
+-    if let Some(slot)=s.registry.and_then(|registry|items::choose_control_cleanse(s.assignment.role,&s.config.item_builds,registry,s.inventory,s.health,true)) {
++    if let Some(slot)=s.registry.and_then(|registry|items::choose_control_cleanse(s.assignment.role,&s.config.item_builds,registry,s.inventory,s.health,true)).filter(|&slot|item_payable(mind,slot)) {
+         return items::active_input(slot).action.map(|input|Mind::order(input,Key::Cleanse,100));
+     }
+     let slot=choose_summoner_control_cleanse(s.slot.player_id,&s.slot.summoners,s.state.summoner_catalog.as_ref(),true)?;
+@@ -143,6 +330,173 @@ fn learn(mind:&mut Mind)->Option<Wish> {
+     Some(Mind::order(PlayerInputEnum::UpgradeAbility(upgrade),Key::Learn,180))
+ }
+ 
++// V3 only. Never pass a reserved balance to recovery's net-benefit calculator.
++use super::mana_budget as mb;
++fn budget_tier(m: &Mind) -> Option<u8> {
++    let s = &m.s;
++    if !s.state.config.mana_enabled {
++        return None;
++    }
++    s.state
++        .config
++        .bot_ai
++        .as_ref()?
++        .plan
++        .profiles
++        .iter()
++        .find(|p| p.player_id == s.slot.player_id)
++        .map(|p| p.tier)
++}
++fn budget_action(m: &Mind, slot: usize) -> Option<mb::Action> {
++    let s = &m.s;
++    let id = s.hero.abilities.get(slot)?;
++    let rank = u8::try_from(s.hero.get_ability_level(id))
++        .ok()
++        .filter(|&v| v > 0)?;
++    let group = s.hero.abilities.iter().position(|other| other == id)?;
++    Some(mb::Action {
++        legal: s.hero.cast_ready(id) && s.hero.can_use_ability(id) && !s.scene.silenced(s.entity),
++        cost: s.scene.cost(s.entity, id, rank).map(|v| v.raw()),
++        locks: 1u64.checked_shl(group as u32)?,
++    })
++}
++fn protective(p: &BotAbilityPolicy) -> bool {
++    matches!(
++        &p.intent,
++        BotAbilityIntent::SelfHeal { .. }
++            | BotAbilityIntent::AllyHeal { .. }
++            | BotAbilityIntent::AllyHealOrCleanse { .. }
++    )
++}
++fn guards_for(m: &Mind, tier: u8) -> (mb::Situation, Vec<mb::Action>) {
++    let danger = m.foe_within(1100);
++    let recent_threat = tier >= 5
++        && m.gone
++            .iter()
++            .any(|g| g.age_ms <= 1800 && gap(g.guess, m.own.position) <= f(1100));
++    let scene = mb::Situation {
++        danger,
++        recent_threat,
++        ..Default::default()
++    };
++    let mut guards = Vec::new();
++    if danger || recent_threat {
++        let action = |wish: Option<Wish>| {
++            let Wish::Do(order) = wish? else { return None };
++            let Key::Cast(slot) = order.key else {
++                return None;
++            };
++            budget_action(m, slot as usize)
++        };
++        // A heal aimed at someone else cannot replace our own escape.
++        if let Some(a) = action(escape_wish(m, recent_threat || (tier >= 8 && danger))) {
++            guards.push(a);
++            return (scene, guards);
++        }
++        for p in
++            m.s.config
++                .ability_policies
++                .iter()
++                .filter(|p| protective(p) && m.s.hero.abilities.contains(&p.ability))
++        {
++            guards.extend(action(cast_with(m, std::slice::from_ref(p), true)));
++        }
++    }
++    (scene, guards)
++}
++fn budget_filter(m: &Mind, policies: &mut Vec<BotAbilityPolicy>) {
++    let Some(tier) = budget_tier(m) else { return };
++    let Some(pool) = m.s.hero.mana_pool.as_ref() else {
++        policies.clear();
++        return;
++    };
++    let Ok(b) = mb::Budget::start(mb::Pool::Current(pool.current().raw()), Some(&[])) else {
++        policies.clear();
++        return;
++    };
++    let (scene, guards) = guards_for(m, tier);
++    policies.retain(|p| {
++        let Some(slot) = m.s.hero.abilities.iter().position(|id| id == &p.ability) else {
++            return false;
++        };
++        let Some(a) = budget_action(m, slot) else {
++            return false;
++        };
++        let goal = if protective(p) {
++            mb::Goal::Rescue
++        } else if is_jump(p) {
++            mb::Goal::Engage
++        } else {
++            mb::Goal::Trade
++        };
++        let choice = mb::Decision {
++            tier,
++            goal,
++            scene,
++            rescues: &guards,
++            clears: &[],
++        };
++        choice.choose(b, &[&[a]]).is_ok()
++    });
++}
++fn item_payable(m: &Mind, slot: usize) -> bool {
++    if budget_tier(m).is_none() {
++        return true;
++    }
++    let Some((_, item)) = m.s.inventory.items().find(|(i, _)| *i == slot) else {
++        return false;
++    };
++    let Some(entry) = omoba_template_ids::MOBA_ITEM_CATALOG
++        .iter()
++        .find(|e| e.id == item.item_id)
++    else {
++        return false;
++    };
++    entry.mana_cost == Fixed64::ZERO
++        || m.s
++            .hero
++            .mana_pool
++            .as_ref()
++            .is_some_and(|p| entry.mana_cost > Fixed64::ZERO && p.current() >= entry.mana_cost)
++}
++fn item_within_budget(m: &Mind, slot: usize) -> bool {
++    let Some(tier) = budget_tier(m) else {
++        return true;
++    };
++    let Some((_, item)) = m.s.inventory.items().find(|(i, _)| *i == slot) else {
++        return false;
++    };
++    let Some(entry) = omoba_template_ids::MOBA_ITEM_CATALOG
++        .iter()
++        .find(|e| e.id == item.item_id)
++    else {
++        return false;
++    };
++    if entry.mana_cost == Fixed64::ZERO {
++        return true;
++    }
++    let Some(pool) = m.s.hero.mana_pool.as_ref() else {
++        return false;
++    };
++    let Ok(b) = mb::Budget::start(mb::Pool::Current(pool.current().raw()), Some(&[])) else {
++        return false;
++    };
++    let (scene, guards) = guards_for(m, tier);
++    let a = mb::Action {
++        cost: Some(entry.mana_cost.raw()),
++        legal: true,
++        locks: 0,
++    };
++    let choice = mb::Decision {
++        tier,
++        goal: mb::Goal::Trade,
++        scene,
++        rescues: &guards,
++        clears: &[],
++    };
++    choice.choose(b, &[&[a]]).is_ok()
++}
++
+ fn use_item(mind:&mut Mind)->Option<Wish> {
+     let s=&mind.s;
+     let (role,builds,registry)=(s.assignment.role,&s.config.item_builds,s.registry?);
+@@ -160,12 +514,12 @@ fn use_item(mind:&mut Mind)->Option<Wish> {
+     };
+     if let Some(slot)=items::choose_active(role,builds,registry,s.inventory,mind.own.position,mind.team,&mind.seen,&observation) {
+         let key=Key::Item(slot as u32);
+-        if mind.just_ordered(key,REFUSED_MS) {return None;}
++        if !item_within_budget(mind,slot) || mind.just_ordered(key,REFUSED_MS) {return None;}
+         return items::active_input(slot).action.map(|input|Mind::order(input,key,90));
+     }
+     let (slot,target)=items::choose_targeted_active(role,builds,registry,s.inventory,mind.own.position,mind.team,&mind.seen,&observation)?;
+     let key=Key::Item(slot as u32);
+-    if mind.just_ordered(key,REFUSED_MS) {return None;}
++    if !item_within_budget(mind,slot) || mind.just_ordered(key,REFUSED_MS) {return None;}
+     items::targeted_input(slot,target)?.action.map(|input|Mind::order(input,key,100))
+ }
+ 
+@@ -213,7 +567,8 @@ fn is_jump(policy:&BotAbilityPolicy)->bool {matches!(policy.intent,BotAbilityInt
+ fn cast_where(mind:&mut Mind,foe:Option<u64>,allow:impl Fn(&BotAbilityPolicy)->bool)->Option<Wish> {
+     // One it has just pressed does not stand in the way of the next.
+     let pressed=|policy:&BotAbilityPolicy|mind.s.hero.abilities.iter().position(|id|*id==policy.ability).is_some_and(|slot|mind.just_ordered(Key::Cast(slot as u32),900));
+-    let policies:Vec<_>=mind.s.config.ability_policies.iter().filter(|policy|allow(policy) && !pressed(policy)).cloned().collect();
++    let mut policies:Vec<_>=mind.s.config.ability_policies.iter().filter(|policy|allow(policy) && !pressed(policy)).cloned().collect();
++    budget_filter(mind,&mut policies);
+     let quarry=mind.brain.quarry;
+     if let Some(foe)=foe {mind.brain.quarry=Some((foe,mind.s.tick));}
+     let wish=cast_with(mind,&policies,false);
+@@ -332,8 +687,9 @@ fn combo(mind:&mut Mind,foe:&SeenUnit,all:bool,allow:impl Fn(&BotAbilityPolicy)-
+         .or_else(||cast_where(mind,Some(foe.canonical_id),|policy|allow(policy)))
+ }
+ /// A jump gets it out as well as in: homeward, over the ground they would have to run.
+-fn leap_away(mind:&mut Mind)->Option<Wish> {
+-    if mind.immobilized || !mind.foe_within(750) || mind.hp_per_mille()>=600 && !mind.in_kill_line() {return None;}
++fn leap_away(mind:&mut Mind)->Option<Wish> {escape_wish(mind,false)}
++fn escape_wish(mind:&Mind,forecast:bool)->Option<Wish> {
++    if mind.immobilized || (!forecast && (!mind.foe_within(750) || mind.hp_per_mille()>=600 && !mind.in_kill_line())) {return None;}
+     let s=&mind.s;
+     if s.scene.silenced(s.entity) {return None;}
+     let home=mind.refuge()-mind.own.position;
+@@ -400,7 +756,10 @@ fn back_off(mind:&mut Mind)->Option<Wish> {
+ /// Heals and shields only: the hero is on its way out.
+ fn cast_to_live(mind:&mut Mind)->Option<Wish> {
+     let config=mind.s.config;
+-    cast_with(mind,&config.ability_policies,true)
++    if budget_tier(mind).is_none(){return cast_with(mind,&config.ability_policies,true);}
++    let mut choices:Vec<_>=config.ability_policies.iter().filter(|p|mind.s.hero.abilities.contains(&p.ability)).cloned().collect();
++    budget_filter(mind,&mut choices);
++    cast_with(mind,&choices,true)
+ }
+ 
+ fn walk_to_a_tree(mind:&mut Mind)->Option<Wish> {
+@@ -502,6 +861,12 @@ fn retreat(mind:&mut Mind)->Option<Wish> {
+ 
+ fn wants_home(mind:&Mind)->bool {
+     let away=gap(mind.own.position,mind.home);
++    if budget_tier(mind).is_some() && mind.foes.is_empty() && mind.lurking()==0 && mind.hurt_2s==0 {
++        if let Some(policy)=mind.s.config.sustain.as_ref().filter(|p|p.mana.is_some()) {
++            if matches!(sustain::decide_with_mana(policy,mind.s.health,mind.s.hero.mana_pool.as_ref(),
++                mind.own.position,mind.home,mind.team,&mind.seen),Some(sustain::Recovery::Recall)) {return true;}
++        }
++    }
+     // To the shop's reach for items, all the way to the fountain's for health.
+     away>f(omoba_template_ids::MOBA_BASE_RECOVERY_RADIUS as i32) && low(mind)
+         || away>crate::runtime::native::shop::shop_radius(mind.s.state) && shopping(mind)
+diff --git a/omoba-core/src/runtime/native/moba_match/bots/plan.rs b/omoba-core/src/runtime/native/moba_match/bots/plan.rs
+--- a/omoba-core/src/runtime/native/moba_match/bots/plan.rs
++++ b/omoba-core/src/runtime/native/moba_match/bots/plan.rs
+@@ -129,6 +129,10 @@ impl RoleBotMatchPlan {
+         }
+         if let Some(ai)=&self.bot_ai {
+             ai.validate().map_err(str::to_owned)?;
++            if ai.version==BotAiVersion::V3 && (self.players.iter().filter(|p|p.bot).count()!=ai.profiles.len()
++                || ai.profiles.iter().any(|entry|!self.players.iter().any(|p|p.bot && p.player_id==entry.player_id))) {
++                return Err("v3 requires one profile for each bot and none for human seats".into());
++            }
+             // A held seat follows its recipe, which only the original planner reads.
+             if self.showcase.as_ref().is_some_and(|showcase|!showcase.hold_players.is_empty()) {
+                 return Err("bot_ai cannot play a showcase with held seats".into());
+diff --git a/omoba-core/src/runtime/native/moba_match/bots.rs b/omoba-core/src/runtime/native/moba_match/bots.rs
+--- a/omoba-core/src/runtime/native/moba_match/bots.rs
++++ b/omoba-core/src/runtime/native/moba_match/bots.rs
+@@ -22,7 +22,7 @@ mod items;
+ pub(crate) use items::warm_item_policies;
+ pub use items::{BotItemBuild,BotShopReturnPolicy,BotActiveItemPolicy};
+ mod ai;
+-pub use ai::{real_kill_line,real_skills,BotAiConfig,BotAiPlan,BotAiVersion,BotDirector};
++pub use ai::{real_kill_line,real_skills,BotAiConfig,BotAiPlan,BotAiVersion,BotDirector,BotPersona};
+ 
+ /// Lane indices are supplied by the map/roster configuration, not hero IDs.
+ #[derive(Clone, Copy, Debug)]
+diff --git a/omoba-core/src/runtime/native/moba_match/bots/ai/persona.rs b/omoba-core/src/runtime/native/moba_match/bots/ai/persona.rs
+new file mode 100644
+--- /dev/null
++++ b/omoba-core/src/runtime/native/moba_match/bots/ai/persona.rs
+@@ -0,0 +1,225 @@
++//! Position, temperament and skill are independent. First legal action wins.
++//! No world, target IDs, floating point scores or random state are available here.
++use super::BotRole;
++#[cfg(test)]
++#[path = "persona_tests.rs"]
++mod tests;
++use BotRole::*;
++#[derive(Clone, Copy, Debug, Eq, PartialEq)]
++pub(super) enum Style {
++    Anchor,
++    Pressure,
++    Ally,
++    Tempo,
++}
++use Style::*;
++impl Style {
++    pub(super) fn parse(s: &str) -> Option<Self> {
++        Some(match s {
++            "anchor" => Anchor,
++            "pressure" => Pressure,
++            "ally" => Ally,
++            "tempo" => Tempo,
++            _ => return None,
++        })
++    }
++}
++#[derive(Clone, Copy, Debug, Eq, PartialEq)]
++pub(super) enum Act {
++    Last,
++    Freeze,
++    Push,
++    Siege,
++    Trade,
++    Poke,
++    Fight,
++    Help,
++    Guard,
++    Escort,
++    Camp,
++    Gank,
++    Pursue,
++    Cast,
++    Kite,
++    Front,
++    Line,
++}
++use Act::*;
++#[derive(Clone, Copy, Debug)]
++pub(super) struct Profile {
++    pub role: BotRole,
++    pub style: Style,
++    pub tier: u8,
++}
++#[derive(Clone, Copy, Debug, Default)]
++pub(super) struct View {
++    pub hp: i64,
++    pub odds: i64,
++    pub allied: usize,
++    pub enemy: usize,
++    pub nearby: bool,
++    pub crowded: bool,
++    pub missing: bool,
++    pub joined: bool,
++    pub carry_at_risk: bool,
++    pub ready: bool,
++    pub call: bool,
++    pub local_camp: bool,
++    pub safe_tower: bool,
++    pub guarded: bool,
++    pub close: bool,
++    pub spent: bool,
++    pub gank: bool,
++}
++impl Profile {
++    // These are simulation tuning parameters, not measured ranked-player statistics.
++    pub(super) fn hands(self, cap: u16, floor: u16) -> (u16, u16) {
++        let i = usize::from(self.tier - 1);
++        (
++            cap.min([38, 50, 65, 80, 96, 115, 136, 155, 180, 210][i]),
++            floor.max([820, 710, 620, 535, 460, 395, 335, 280, 230, 185][i]),
++        )
++    }
++    pub(super) fn reach(self) -> i32 {
++        let base = match self.role {
++            Jungle | Support => 2800,
++            Mid => 2400,
++            _ => 1700,
++        };
++        (base
++            + 110 * i32::from(self.tier)
++            + match self.style {
++                Ally => 700,
++                Tempo => 400,
++                _ => 0,
++            })
++        .min(4600)
++    }
++    pub(super) fn order(self) -> &'static [Act] {
++        match (self.role, self.style) {
++            (Top, Anchor) => &[Last, Freeze, Poke, Trade, Cast, Siege, Push, Help, Line],
++            (Top, Pressure) => &[Trade, Poke, Fight, Last, Cast, Siege, Pursue, Push, Line],
++            (Top, Ally) => &[Fight, Help, Last, Trade, Cast, Push, Siege, Line],
++            (Top, Tempo) => &[Siege, Last, Push, Help, Cast, Poke, Trade, Line],
++            (Mid, Anchor) => &[Last, Poke, Freeze, Cast, Trade, Push, Siege, Help, Line],
++            (Mid, Pressure) => &[Poke, Trade, Cast, Last, Fight, Pursue, Push, Siege, Line],
++            (Mid, Ally) => &[Help, Fight, Last, Cast, Trade, Push, Siege, Line],
++            (Mid, Tempo) => &[Push, Last, Help, Siege, Cast, Fight, Poke, Line],
++            (Carry, Anchor) => &[Kite, Last, Freeze, Front, Cast, Siege, Push, Line],
++            (Carry, Pressure) => &[Poke, Trade, Kite, Last, Front, Cast, Siege, Push, Line],
++            (Carry, Ally) => &[Front, Kite, Fight, Last, Help, Cast, Siege, Push, Line],
++            (Carry, Tempo) => &[Kite, Siege, Last, Push, Front, Cast, Help, Line],
++            (Support, Anchor) => &[Guard, Cast, Escort, Poke, Help, Siege, Line],
++            (Support, Pressure) => &[Trade, Guard, Poke, Cast, Fight, Escort, Siege, Line],
++            (Support, Ally) => &[Guard, Help, Fight, Cast, Escort, Siege, Line],
++            (Support, Tempo) => &[Help, Poke, Guard, Siege, Cast, Escort, Line],
++            (Jungle, Anchor) => &[Camp, Cast, Help, Fight, Trade, Gank, Line],
++            (Jungle, Pressure) => &[Trade, Fight, Gank, Pursue, Help, Cast, Camp, Line],
++            (Jungle, Ally) => &[Help, Fight, Gank, Trade, Cast, Camp, Line],
++            (Jungle, Tempo) => &[Siege, Cast, Fight, Help, Camp, Gank, Pursue, Line],
++        }
++    }
++    pub(super) fn allows(self, a: Act, v: &View) -> bool {
++        let risk = match self.style {
++            Anchor => 1250,
++            Pressure => 850,
++            Ally => 1000,
++            Tempo => 1100,
++        };
++        let cautious = self.tier >= 5 && v.missing && !v.joined;
++        let safe = !v.crowded && !cautious;
++        let lane = matches!(self.role, Top | Mid | Carry);
++        let urgent = self.tier >= 7 && v.ready && lane;
++        let preserve = self.tier >= 4 && v.enemy > v.allied + 2 && lane;
++        let protect = self.role == Support && v.carry_at_risk;
++        if v.guarded && matches!(a, Front | Trade | Poke | Fight | Pursue | Cast) {
++            return false;
++        }
++        match a {
++            Last => lane && v.ready,
++            Freeze => {
++                lane && v.enemy > v.allied
++                    && v.enemy <= v.allied + 3
++                    && v.allied > 0
++                    && !v.joined
++                    && !v.safe_tower
++                    && !v.ready
++            }
++            Push => lane && v.enemy > 0 && safe && !urgent && !v.joined && !v.spent,
++            Siege => {
++                v.safe_tower
++                    && safe
++                    && !protect
++                    && !urgent
++                    && !v.joined
++                    && v.hp >= 500
++                    && (self.role != Support || v.enemy <= v.allied)
++            }
++            Trade => {
++                v.nearby && safe && !protect && !v.spent && v.odds >= risk && !urgent && !preserve
++            }
++            Poke => v.nearby && safe && !protect && !v.spent && !urgent && v.odds >= risk - 150,
++            Fight => {
++                v.nearby
++                    && v.odds >= if v.joined { 850 } else { risk }
++                    && (!v.crowded || v.joined)
++                    && !protect
++            }
++            Help => {
++                v.call
++                    && v.hp >= 550
++                    && safe
++                    && !protect
++                    && !v.joined
++                    && !urgent
++                    && !preserve
++                    && (!lane
++                        || v.enemy == 0
++                        || self.tier < 4
++                        || (self.style == Ally && v.allied > v.enemy))
++                    && (self.role != Support || (!v.nearby && v.enemy == 0 && v.safe_tower))
++                    && !(self.role == Jungle && self.style == Anchor && v.local_camp)
++            }
++            Guard => self.role == Support && (v.nearby || protect),
++            Escort => self.role == Support,
++            Camp => {
++                self.role == Jungle
++                    && !v.joined
++                    && (v.local_camp || !v.call)
++                    && (!v.nearby || v.odds >= 900)
++            }
++            Gank => {
++                self.role == Jungle && v.gank && safe && !v.joined && v.hp >= 600 && v.odds >= risk
++            }
++            Pursue => safe && !protect && !urgent && !preserve && v.hp >= 550 && v.odds >= 1400,
++            Cast => {
++                !urgent
++                    && (!protect || v.joined)
++                    && (v.nearby || self.role == Jungle || v.joined || v.enemy > 0)
++            }
++            Kite => self.role == Carry && v.close && (v.spent || v.crowded || v.odds < risk),
++            Front => {
++                self.role == Carry && v.nearby && (v.joined || !urgent) && !(v.close && v.spent)
++            }
++            Line => true,
++        }
++    }
++    pub(super) fn select<T>(
++        self,
++        v: &View,
++        mut attempt: impl FnMut(Act) -> Option<T>,
++    ) -> Option<T> {
++        // An exposed partner and a melee threat interrupt greed before attempting damage.
++        if self.role == Support && v.carry_at_risk {
++            return [Guard, Escort, Line].into_iter().find_map(attempt);
++        }
++        if self.allows(Kite, v) {
++            return [Kite, Line].into_iter().find_map(attempt);
++        }
++        self.order()
++            .iter()
++            .copied()
++            .filter(|&a| self.allows(a, v))
++            .find_map(&mut attempt)
++    }
++}
+diff --git a/omoba-core/src/runtime/native/moba_match/bots/ai/persona_tests.rs b/omoba-core/src/runtime/native/moba_match/bots/ai/persona_tests.rs
+new file mode 100644
+--- /dev/null
++++ b/omoba-core/src/runtime/native/moba_match/bots/ai/persona_tests.rs
+@@ -0,0 +1,231 @@
++use super::*;
++#[test]
++fn fail_closed_when_a_preferred_action_has_no_target() {
++    let base = View {
++        hp: 800,
++        odds: 1500,
++        nearby: true,
++        call: true,
++        ready: true,
++        ..View::default()
++    };
++    for style in STYLES {
++        let carry = p(Carry, style, 8);
++        let cold = View {
++            close: true,
++            spent: true,
++            ..base
++        };
++        assert_eq!(first(carry, &cold, &[Kite, Last, Front]), Kite);
++        assert_eq!(first(carry, &cold, &[Last, Front]), Line);
++        let siege = View {
++            guarded: true,
++            safe_tower: true,
++            ready: false,
++            call: false,
++            ..base
++        };
++        assert_eq!(
++            first(carry, &siege, &[Front, Poke, Fight, Trade, Cast, Siege]),
++            Siege
++        );
++        let support = p(Support, style, 8);
++        let risk = View {
++            carry_at_risk: true,
++            ..base
++        };
++        assert_eq!(first(support, &risk, &[Escort, Trade, Help, Poke]), Escort);
++        let incoming = View {
++            nearby: false,
++            enemy: 7,
++            allied: 3,
++            ..base
++        };
++        assert_eq!(first(support, &incoming, &[Escort, Help]), Escort);
++        let crashed = View {
++            safe_tower: true,
++            enemy: 0,
++            ..incoming
++        };
++        assert!(support.allows(Help, &crashed));
++        let j = p(Jungle, style, 9);
++        for v in [
++            View {
++                hp: 400,
++                gank: true,
++                call: false,
++                ..base
++            },
++            View {
++                missing: true,
++                gank: true,
++                call: false,
++                ..base
++            },
++        ] {
++            assert_eq!(first(j, &v, &[Gank, Help]), Line);
++        }
++    }
++}
++const ROLES: [BotRole; 5] = [Top, Mid, Carry, Support, Jungle];
++const STYLES: [Style; 4] = [Anchor, Pressure, Ally, Tempo];
++fn p(role: BotRole, style: Style, tier: u8) -> Profile {
++    Profile { role, style, tier }
++}
++fn first(profile: Profile, v: &View, possible: &[Act]) -> Act {
++    profile
++        .select(v, |a| possible.contains(&a).then_some(a))
++        .unwrap_or(Line)
++}
++#[test]
++fn roster_and_caps() {
++    assert_eq!(Style::parse("typo"), None);
++    let mut count = 0;
++    for role in ROLES {
++        for style in STYLES {
++            let mut last = (0, 1000);
++            for tier in 1..=10 {
++                let bot = p(role, style, tier);
++                let (rate, delay) = bot.hands(600, 50);
++                assert!(rate > last.0 && delay < last.1);
++                assert!(bot.hands(90, 400).0 <= 90 && bot.hands(90, 400).1 >= 400);
++                assert!(bot.reach() <= 4600);
++                last = (rate, delay);
++                count += 1;
++            }
++        }
++    }
++    assert_eq!(count, 200);
++}
++#[test]
++fn conflict_decisions() {
++    let v = View {
++        hp: 900,
++        odds: 1500,
++        enemy: 3,
++        allied: 4,
++        nearby: true,
++        ready: true,
++        call: true,
++        local_camp: true,
++        ..View::default()
++    };
++    let both = &[Last, Trade, Poke, Push];
++    assert_eq!(first(p(Top, Anchor, 3), &v, both), Last);
++    assert_eq!(first(p(Top, Pressure, 3), &v, both), Trade);
++    assert_eq!(first(p(Top, Pressure, 9), &v, both), Last);
++    assert_eq!(first(p(Mid, Tempo, 3), &v, both), Push);
++    assert_eq!(first(p(Mid, Pressure, 3), &v, both), Poke);
++    assert_eq!(first(p(Jungle, Anchor, 8), &v, &[Help, Camp]), Camp);
++    assert_eq!(first(p(Jungle, Ally, 8), &v, &[Help, Camp]), Help);
++    let jungle = View { gank: true, ..v };
++    assert_eq!(first(p(Jungle, Pressure, 8), &jungle, &[Gank, Camp]), Gank);
++    assert_eq!(first(p(Jungle, Anchor, 8), &jungle, &[Gank, Camp]), Camp);
++    assert_eq!(
++        first(p(Jungle, Ally, 8), &jungle, &[Gank, Camp, Help]),
++        Help
++    );
++    assert_eq!(
++        first(
++            p(Jungle, Tempo, 8),
++            &View {
++                safe_tower: true,
++                ..jungle
++            },
++            &[Gank, Siege, Help]
++        ),
++        Siege
++    );
++    let pushed = View {
++        ready: false,
++        enemy: 0,
++        nearby: false,
++        ..v
++    };
++    assert_eq!(first(p(Mid, Ally, 9), &pushed, &[Help, Push]), Help);
++    let losing = View { enemy: 8, ..pushed };
++    assert_eq!(first(p(Mid, Ally, 9), &losing, &[Help, Push]), Push);
++    let support = View {
++        carry_at_risk: true,
++        ..v
++    };
++    for style in STYLES {
++        let b = p(Support, style, 9);
++        assert_eq!(
++            first(b, &support, &[Trade, Poke, Guard, Help, Push, Last]),
++            Guard
++        );
++        assert_eq!(first(b, &support, &[Last, Push]), Line);
++    }
++    let ranged = View {
++        close: true,
++        spent: true,
++        ..v
++    };
++    assert_eq!(
++        first(p(Carry, Anchor, 8), &ranged, &[Kite, Front, Last]),
++        Kite
++    );
++    let missing = View {
++        missing: true,
++        ready: false,
++        ..v
++    };
++    assert_eq!(
++        first(p(Top, Pressure, 9), &missing, &[Push, Trade, Pursue]),
++        Line
++    );
++    let freeze = View {
++        allied: 3,
++        enemy: 4,
++        ready: false,
++        ..v
++    };
++    assert_eq!(first(p(Top, Anchor, 8), &freeze, &[Push, Freeze]), Freeze);
++    assert_eq!(first(p(Top, Tempo, 8), &freeze, &[Push, Freeze]), Push);
++}
++#[test]
++fn policies_have_distinct_decisions() {
++    for tier in 1..=10 {
++        let mut fingerprints = Vec::new();
++        for role in ROLES {
++            for style in STYLES {
++                let mut fingerprint = Vec::new();
++                let profile = p(role, style, tier);
++                for bits in 0..1024_u32 {
++                    let bit = |i: u32| bits & (1 << i) != 0;
++                    let v = View {
++                        hp: 850,
++                        odds: if bit(0) { 1450 } else { 1020 },
++                        enemy: if bit(1) { 4 } else { 0 },
++                        allied: 3,
++                        nearby: bit(2),
++                        ready: bit(3) && bit(1),
++                        joined: bit(4) && bit(2),
++                        call: bit(5),
++                        safe_tower: bit(6),
++                        local_camp: bit(7),
++                        close: bit(8) && bit(2),
++                        spent: bit(9),
++                        ..View::default()
++                    };
++                    for blocked in [None, Some(Cast), Some(Trade), Some(Guard), Some(Last)] {
++                        let choice = profile
++                            .select(&v, |a| (Some(a) != blocked).then_some(a))
++                            .unwrap();
++                        assert!(profile.allows(choice, &v));
++                        fingerprint.push(choice);
++                    }
++                }
++                for (r, s, old) in &fingerprints {
++                    assert!(
++                        old != &fingerprint,
++                        "{r:?}/{s:?} duplicates {role:?}/{style:?}"
++                    );
++                }
++                fingerprints.push((role, style, fingerprint));
++            }
++        }
++        assert_eq!(fingerprints.len(), 20);
++    }
++}
+diff --git a/omoba-core/src/runtime/native/moba_match/bots/ai/mana_budget.rs b/omoba-core/src/runtime/native/moba_match/bots/ai/mana_budget.rs
+new file mode 100644
+--- /dev/null
++++ b/omoba-core/src/runtime/native/moba_match/bots/ai/mana_budget.rs
+@@ -0,0 +1,196 @@
++//! Per-decision simulation only. Raw fixed-point costs, never predicted regen.
++//! Build a fresh snapshot after any change of rank, effects, life or tick.
++#[derive(Debug, Clone, Copy, PartialEq, Eq)]
++pub enum Pool {
++    Off,
++    Missing,
++    Current(i64),
++}
++#[derive(Debug, Clone, Copy, PartialEq, Eq)]
++pub enum Stop {
++    MissingPool,
++    BadCost,
++    Unavailable,
++    Short,
++    Reserved,
++    Shared,
++    Pending,
++    InvalidTier,
++    PreferAttack,
++    Covered,
++}
++#[derive(Clone, Copy, Debug)]
++pub struct Action {
++    pub cost: Option<i64>,
++    // False for silence, unlearned, invalid target, out of range or ineffective rescue.
++    pub legal: bool,
++    // Shared cooldown/last charge groups consumed by this action.
++    pub locks: u64,
++}
++#[derive(Clone, Copy, Debug)]
++pub struct Budget {
++    pool: Pool,
++    used: u64,
++}
++impl Budget {
++    // Pass each outstanding action at most once. None means ambiguous settlement.
++    pub fn start(pool: Pool, pending: Option<&[Action]>) -> Result<Self, Stop> {
++        if matches!(pool, Pool::Missing) || matches!(pool,Pool::Current(n) if n<0) {
++            return Err(Stop::MissingPool);
++        }
++        let mut b = Self { pool, used: 0 };
++        for &a in pending.ok_or(Stop::Pending)? {
++            // Even if the target moved away, do not free an unresolved payment.
++            b = b
++                .spend(Action { legal: true, ..a })
++                .map_err(|_| Stop::Pending)?;
++        }
++        Ok(b)
++    }
++    pub fn spend(self, a: Action) -> Result<Self, Stop> {
++        if !a.legal {
++            return Err(Stop::Unavailable);
++        }
++        if self.used & a.locks != 0 {
++            return Err(Stop::Shared);
++        }
++        let pool = match self.pool {
++            Pool::Off => Pool::Off,
++            Pool::Missing => return Err(Stop::MissingPool),
++            Pool::Current(n) => {
++                let cost = a.cost.filter(|c| *c >= 0).ok_or(Stop::BadCost)?;
++                if n < cost {
++                    return Err(Stop::Short);
++                }
++                Pool::Current(n - cost)
++            }
++        };
++        Ok(Self {
++            pool,
++            used: self.used | a.locks,
++        })
++    }
++    pub fn remaining(self) -> Option<i64> {
++        if let Pool::Current(n) = self.pool {
++            Some(n)
++        } else {
++            None
++        }
++    }
++}
++#[derive(Default, Clone, Copy)]
++pub struct Situation {
++    pub danger: bool,
++    pub recent_threat: bool,
++    pub tower_wave: bool,
++    pub safe_attack: bool,
++    pub attack_in_time: bool,
++    pub after_entry_danger: bool,
++    // (canonical target, threat instance) scoped to one goal.
++    pub rescue_for: Option<(u64, u64)>,
++    pub confirmed_cover: Option<(u64, u64)>,
++}
++#[derive(Clone, Copy, PartialEq, Eq)]
++pub enum Goal {
++    Rescue,
++    LastHit,
++    Trade,
++    Assist,
++    Engage,
++    Clear,
++}
++pub struct Decision<'a> {
++    pub tier: u8,
++    pub goal: Goal,
++    pub scene: Situation,
++    // Each list is in deterministic preference order. Include only effective alternatives.
++    pub rescues: &'a [Action],
++    pub clears: &'a [Action],
++}
++impl Decision<'_> {
++    // Compare only plans for the same goal. Action zero is the next actual order.
++    pub fn choose(&self, b: Budget, plans: &[&[Action]]) -> Result<usize, Stop> {
++        use Goal::*;
++        let t = self.tier;
++        if !(1..=10).contains(&t) {
++            return Err(Stop::InvalidTier);
++        }
++        let s = self.scene;
++        if self.goal == Rescue
++            && t >= 10
++            && s.rescue_for.is_some()
++            && s.confirmed_cover == s.rescue_for
++            && !s.danger
++        {
++            return Err(Stop::Covered);
++        }
++        if self.goal == LastHit && t >= 3 && s.safe_attack && (t < 7 || s.attack_in_time) {
++            return Err(Stop::PreferAttack);
++        }
++        let guards = if self.goal == Rescue {
++            &[][..]
++        } else if (s.danger
++            || (t >= 5 && s.recent_threat)
++            || (t >= 8 && self.goal == Engage && s.after_entry_danger))
++            && self.rescues.iter().any(|&a| b.spend(a).is_ok())
++        {
++            self.rescues
++        } else if t >= 4 && s.tower_wave && matches!(self.goal, Trade | LastHit) {
++            self.clears
++        } else {
++            &[][..]
++        };
++        let guard = guards.iter().copied().find(|&a| b.spend(a).is_ok());
++        let mut reason = Stop::Unavailable;
++        // Never count a paid-for but reserved option as a lack of mana.
++        let priority = |r| match r {
++            Stop::Reserved => 5,
++            Stop::BadCost => 4,
++            Stop::Shared => 3,
++            Stop::Short => 2,
++            _ => 1,
++        };
++        let mut best = None;
++        for (i, plan) in plans.iter().enumerate() {
++            let Some(&first) = plan.first() else { continue };
++            let mut rest = match b.spend(first) {
++                Ok(r) => r,
++                Err(e) => {
++                    if priority(e) > priority(reason) {
++                        reason = e;
++                    }
++                    continue;
++                }
++            };
++            if t >= 9 || (t >= 8 && self.goal == Engage) {
++                match plan[1..].iter().try_fold(rest, |r, &a| r.spend(a)) {
++                    Ok(r) => rest = r,
++                    Err(e) => {
++                        if priority(e) > priority(reason) {
++                            reason = e;
++                        }
++                        continue;
++                    }
++                }
++            }
++            if let Some(a) = guard {
++                if rest.spend(a).is_err()
++                    && (t == 1 || !guards.iter().any(|&g| rest.spend(g).is_ok()))
++                {
++                    reason = Stop::Reserved;
++                    continue;
++                }
++            }
++            if t < 9 && !(t >= 6 && self.goal == Assist) && !(t >= 2 && self.goal == Rescue) {
++                return Ok(i);
++            }
++            if best.is_none_or(|(_, n)| rest.remaining() > n) {
++                best = Some((i, rest.remaining()))
++            }
++        }
++        best.map(|(i, _)| i).ok_or(reason)
++    }
++}
++#[cfg(test)]
++#[path = "mana_budget_tests.rs"]
++mod tests;
+diff --git a/omoba-core/src/runtime/native/moba_match/bots/ai/mana_budget_tests.rs b/omoba-core/src/runtime/native/moba_match/bots/ai/mana_budget_tests.rs
+new file mode 100644
+--- /dev/null
++++ b/omoba-core/src/runtime/native/moba_match/bots/ai/mana_budget_tests.rs
+@@ -0,0 +1,205 @@
++use super::*;
++#[test]
++fn compatible_rescue_and_tower_fallback() {
++    let guards = [a(60, 1), a(40, 2)];
++    for t in 2..=10 {
++        let mut x = Decision {
++            rescues: &guards,
++            clears: &guards,
++            ..d(t, Rescue)
++        };
++        assert_eq!(x.choose(b(60), &[&guards[..1], &guards[1..]]), Ok(1));
++        x.goal = Trade;
++        x.scene.danger = true;
++        assert_eq!(x.choose(b(80), &[&[a(20, 2)]]), Ok(0));
++        assert_eq!(x.choose(b(79), &[&[a(20, 2)]]), Err(Reserved));
++        x.scene = Situation {
++            tower_wave: true,
++            recent_threat: true,
++            ..Default::default()
++        };
++        x.rescues = &[];
++        assert_eq!(x.choose(b(50), &[&[a(20, 4)]]).is_err(), t >= 4);
++    }
++}
++use Goal::*;
++use Stop::*;
++fn a(cost: i64, locks: u64) -> Action {
++    Action {
++        cost: Some(cost),
++        legal: true,
++        locks,
++    }
++}
++fn b(n: i64) -> Budget {
++    Budget::start(Pool::Current(n), Some(&[])).unwrap()
++}
++fn d(tier: u8, goal: Goal) -> Decision<'static> {
++    Decision {
++        tier,
++        goal,
++        scene: Situation::default(),
++        rescues: &[],
++        clears: &[],
++    }
++}
++#[test]
++fn boundary() {
++    let unknown = Action {
++        cost: None,
++        ..a(0, 0)
++    };
++    assert_eq!(b(0).spend(unknown).unwrap_err(), BadCost);
++    assert_eq!(b(0).spend(a(-1, 0)).unwrap_err(), BadCost);
++    assert_eq!(b(0).spend(a(0, 0)).unwrap().remaining(), Some(0));
++    assert_eq!(b(9).spend(a(10, 1)).unwrap_err(), Short);
++    assert_eq!(
++        Budget::start(Pool::Missing, Some(&[])).unwrap_err(),
++        MissingPool
++    );
++    assert!(Budget::start(Pool::Off, Some(&[]))
++        .unwrap()
++        .spend(unknown)
++        .is_ok());
++    assert_eq!(
++        b(i64::MAX).spend(a(i64::MAX, 1)).unwrap().remaining(),
++        Some(0)
++    );
++}
++#[test]
++fn pending() {
++    assert_eq!(Budget::start(Pool::Current(50), None).unwrap_err(), Pending);
++    let p = Budget::start(Pool::Current(50), Some(&[a(40, 1)])).unwrap();
++    assert_eq!(p.spend(a(11, 2)).unwrap_err(), Short);
++    assert_eq!(p.spend(a(1, 1)).unwrap_err(), Shared);
++    assert_eq!(p.spend(a(10, 2)).unwrap().remaining(), Some(0));
++}
++#[test]
++fn all_tiers() {
++    let guards = [a(40, 1)];
++    for t in 1..=10 {
++        let mut x = Decision {
++            rescues: &guards,
++            ..d(t, Trade)
++        };
++        x.scene.danger = true;
++        assert_eq!(x.choose(b(60), &[&[a(20, 2)]]), Ok(0));
++        assert_eq!(x.choose(b(59), &[&[a(20, 2)]]), Err(Reserved));
++        assert_eq!(x.choose(b(100), &[&[a(40, 1)]]), Err(Reserved));
++        let invalid = Action {
++            legal: false,
++            ..a(60, 8)
++        };
++        assert_eq!(x.choose(b(60), &[&[invalid], &[a(20, 2)]]), Ok(1));
++        x.goal = Rescue;
++        assert_eq!(x.choose(b(40), &[&guards]), Ok(0));
++        assert_eq!(x.choose(b(39), &[&guards]), Err(Short));
++    }
++}
++#[test]
++fn tier_edges() {
++    let guards = [a(60, 1), a(40, 2)];
++    for t in 1..=10 {
++        let mut x = Decision {
++            rescues: &guards,
++            clears: &guards,
++            ..d(t, Trade)
++        };
++        x.scene.danger = true;
++        let one: &[&[Action]] = &[&[a(20, 4)]];
++        assert_eq!(x.choose(b(60), one).is_ok(), t >= 2);
++        x.scene = Situation {
++            recent_threat: true,
++            ..Default::default()
++        };
++        assert_eq!(x.choose(b(50), one).is_err(), t >= 5);
++        x.scene = Situation {
++            tower_wave: true,
++            ..Default::default()
++        };
++        assert_eq!(x.choose(b(50), one).is_err(), t >= 4);
++        x.goal = Clear;
++        assert!(x.choose(b(50), one).is_ok());
++        x.scene = Situation {
++            safe_attack: true,
++            ..Default::default()
++        };
++        x.goal = LastHit;
++        assert_eq!(
++            x.choose(b(50), one) == Err(PreferAttack),
++            (3..7).contains(&t)
++        );
++        x.scene.attack_in_time = true;
++        assert_eq!(x.choose(b(50), one) == Err(PreferAttack), t >= 3);
++        let plans: &[&[Action]] = &[&[a(40, 1)], &[a(20, 2)]];
++        assert_eq!(d(t, Assist).choose(b(50), plans), Ok(usize::from(t >= 6)));
++        assert_eq!(d(t, Trade).choose(b(50), plans), Ok(usize::from(t >= 9)));
++        assert_eq!(
++            d(t, Engage)
++                .choose(b(80), &[&[a(10, 1), a(20, 1)]])
++                .is_err(),
++            t >= 8
++        );
++        x.goal = Rescue;
++        x.scene = Situation {
++            rescue_for: Some((7, 1)),
++            confirmed_cover: Some((7, 1)),
++            ..Default::default()
++        };
++        assert_eq!(x.choose(b(50), one) == Err(Covered), t == 10);
++        x.scene.danger = true;
++        assert!(x.choose(b(50), one).is_ok());
++    }
++}
++#[test]
++fn combo() {
++    let guards = [
++        Action {
++            legal: false,
++            ..a(1, 4)
++        },
++        a(20, 8),
++    ];
++    let mut x = Decision {
++        rescues: &guards,
++        ..d(9, Engage)
++    };
++    x.scene.danger = true;
++    assert_eq!(x.choose(b(100), &[&[a(40, 1), a(41, 2)]]), Err(Reserved));
++    assert_eq!(x.choose(b(100), &[&[a(40, 1), a(40, 8)]]), Err(Reserved));
++    assert_eq!(
++        x.choose(b(100), &[&[a(40, 1), a(40, 2)], &[a(45, 1), a(25, 2)]]),
++        Ok(1)
++    );
++    assert_eq!(x.choose(b(100), &[&[a(40, 1)], &[a(40, 2)]]), Ok(0));
++}
++#[test]
++fn projected_danger_and_goal_scope() {
++    let guards = [a(30, 1)];
++    let mut x = Decision {
++        rescues: &guards,
++        ..d(8, Engage)
++    };
++    x.scene.after_entry_danger = true;
++    assert_eq!(x.choose(b(100), &[&[a(20, 1)]]), Err(Reserved));
++    x.goal = Trade;
++    x.tier = 9;
++    assert_eq!(
++        x.choose(b(100), &[&[a(10, 1), a(10, 1)], &[a(20, 2)]]),
++        Ok(1)
++    );
++    x.scene.danger = true;
++    for pair in [[a(20, 1), a(110, 2)], [a(110, 2), a(20, 1)]] {
++        assert_eq!(x.choose(b(100), &[&pair[0..1], &pair[1..2]]), Err(Reserved));
++    }
++    x.tier = 10;
++    x.goal = Rescue;
++    x.scene = Situation {
++        confirmed_cover: Some((2, 1)),
++        rescue_for: Some((3, 1)),
++        ..Default::default()
++    };
++    assert_eq!(x.choose(b(100), &[&guards]), Ok(0));
++    x.scene.rescue_for = Some((2, 2));
++    assert_eq!(x.choose(b(100), &[&guards]), Ok(0));
++}

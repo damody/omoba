@@ -1,0 +1,5 @@
+# 06 香宗我部親泰 方圖
+
+內建 imagegen，參考 原參考圖。
+
+Use case: stylized-concept. Make ONE new square 1:1 opaque full-bleed game HUD portrait painting of kosokabe_chikayasu, a Sengoku game hero. Use the supplied loading illustration as face, outfit, palette and brush style reference. Recompose as an extremely close head-and-shoulders portrait, face centered and large, eyes around 45% height, chin entirely visible, top of hair close to edge, only hints of shoulder and collar below. Bold silhouette clear even at 48px. Stern adult male with violet skin, angular face, clean shaven strong jaw, lips pressed shut, sharp nose pointing toward the viewer's right. Both eyes COMPLETELY covered by a continuous opaque layered black cloth blindfold, no visible eyes. Deep indigo hood with bright orange flame-pattern embroidered edge, purple lacquer shoulder armor. Warm firelight under the jaw, swirling dark ash and sunset. Refined semi-realistic oil brushwork, crisp facial details, expressive sculpted light and shadow, subtle rim light, simplified and softly painted background. No hands, weapons, text, signature, borders, interface, extra figures or collage.

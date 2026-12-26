@@ -1,0 +1,13 @@
+case	input	expected	evidence	source
+cold_disabled	446角×4係數×17點	原權重逐值一致且漸退呼叫0	30328點通過	W15 status 07:39
+missing_source	513–1933角×4解除步長	沿用原權重	5684例退回	W24 turn-redraw.md
+missing_target	513–1933角×4解除步長	沿用原權重	5684例退回	W24 turn-redraw.md
+coalesced	1至6步只有末步顯示	僅一步可成對	多步只建立下次起點	W24 facing-chain.md
+same_pose_zero_dt	同混合、同姿、同原時鐘	沿用已畫姿態且step不變	2034次無附加位移	W24 turn-redraw.md
+changed_yaw_zero_dt	同槽零步長收到新yaw	保留整體放置與已畫face，新yaw延至正步	單留權重仍可跳133.8926°	W15 status 06:59
+runtime_disable	已畫加權、同混合、1/240秒	禁新加權；現存同段可按下界收完	硬退446組倒退；下界0	W15 status 07:39
+cut_same_sequence	重設、離場、重連、換槽、新混合或校正	清舊face與混合憑證	只比末張誤接72組	W15 status 07:10
+rebuild_remaining	446方向、剩餘66.67ms、原截止	全段峰不得高於原比較值	11.5977公分>11.0142公分，退回	W24 turn-redraw.md
+rebuild_full	重開100ms	原定截止到達原終點	原截止仍偏13.6628公分，退回	W24 turn-redraw.md
+fade_remaining	446方向×c=0/0.25/0.5/1	全段峰與截止皆守住	截止誤差0；峰11.5977/12.0899/12.5271/13.1739公分，四組退回	W24 turn-redraw.md
+facing_budget	固定終向、剩66.67ms、1080度/秒	轉不完就退回，末張不可硬跳	等速約72度，smoothstep約48度	W15 status 07:14

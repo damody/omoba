@@ -1,0 +1,5 @@
+# 05 阿國 方圖
+
+內建 imagegen，參考 原參考圖。
+
+Use case: stylized-concept. Make ONE new square 1:1 opaque full-bleed game HUD portrait painting of izumo_no_okuni, a Sengoku game hero. Use the supplied loading illustration as face, outfit, palette and brush style reference. Recompose as an extremely close head-and-shoulders portrait, face centered and large, eyes around 45% height, chin entirely visible, top of hair close to edge, only hints of shoulder and collar below. Bold silhouette clear even at 48px. Adult Japanese kabuki dancer in soft white stage makeup, vivid red winged eye paint, delicate arched brows, red smiling lips and a playful glance to viewer's right. Glossy black upswept bun, short blunt bangs, purple ribbon, red kimono with distinct purple and gold collar, a few drifting pink petals against muted smoky twilight. Refined semi-realistic oil brushwork, crisp eyes, expressive sculpted light and shadow, subtle rim light, simplified and softly painted background. No hands, weapons, text, signature, borders, interface, extra figures or collage.

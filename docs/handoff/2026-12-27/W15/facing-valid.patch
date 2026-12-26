@@ -1,0 +1,164 @@
+--- a/crates/om-presentation/src/decode.rs
++++ b/crates/om-presentation/src/decode.rs
+@@ -42,5 +42,5 @@
+ }
+ 
+-pub(crate) fn entity(source: &PresentationRenderEntity, dropped: &mut DropLog) -> Option<EntityRenderData> {
++pub(crate) fn entity(source: &PresentationRenderEntity, dropped: &mut DropLog) -> Option<(EntityRenderData, bool)> {
+     if source.render_id == 0 {
+         return None;
+@@ -61,5 +61,5 @@
+ }
+ 
+-fn decode(source: &PresentationRenderEntity) -> Result<EntityRenderData, &'static str> {
++fn decode(source: &PresentationRenderEntity) -> Result<(EntityRenderData, bool), &'static str> {
+     let render = render_state(source).ok_or("render_state")?;
+     let entity_id = u32::try_from(source.render_id).map_err(|_| "render_id")?;
+@@ -113,5 +113,7 @@
+         })
+         .flatten();
+-    Ok(EntityRenderData {
++    let facing = json::<runtime::Facing>(source, DISCLOSED_FACING_COMPONENT_SCHEMA_ID);
++    let decoded = facing.is_some_and(|f| (0..omoba_sim::trig::TAU_TICKS).contains(&f.0.ticks()));
++    Ok((EntityRenderData {
+         entity_id,
+         entity_gen: u32::try_from(source.disclosure_epoch).unwrap_or(0),
+@@ -120,5 +122,5 @@
+         pos_x: Fixed64::from_raw(render.x_raw).to_f32_for_render(),
+         pos_y: Fixed64::from_raw(render.y_raw).to_f32_for_render(),
+-        facing_rad: json::<runtime::Facing>(source, DISCLOSED_FACING_COMPONENT_SCHEMA_ID).map_or(0.0, |facing| facing.rad_f32()),
++        facing_rad: facing.map_or(0.0, |f| f.rad_f32()),
+         hp: vitals.as_ref().map_or(0, |vitals| whole(vitals.hp_raw)),
+         max_hp: vitals.as_ref().map_or(0, |vitals| whole(vitals.max_hp_raw)),
+@@ -147,8 +149,8 @@
+         ward_known: ward.is_some(),
+         ..Default::default()
+-    })
+-}
+-
+-#[cfg(test)]
++    }, decoded))
++}
++
++#[cfg(test)]
+ mod tests {
+     use super::*;
+@@ -169,6 +171,15 @@
+             ..Default::default()
+         };
+-        let shown = entity(&illusion, &mut DropLog::default()).expect("不能丟掉");
++        let (shown, disclosed) = entity(&illusion, &mut DropLog::default()).expect("不能丟掉");
+-        assert_eq!((shown.unit_id.as_str(), shown.kind), ("hattori_hanzo", EntityKind::Summon));
++        assert!(!disclosed);
++        assert_eq!(shown.facing_rad, 0.0);
++        for (bytes, valid) in [("0", true), ("1024", true), ("4095", true), ("4096", false), ("-1", false), ("null", false), ("?", false)] {
++            let mut sample = illusion.clone();
++            sample.components.push(part(DISCLOSED_FACING_COMPONENT_SCHEMA_ID, bytes.as_bytes().to_vec()));
++            let (row, known) = entity(&sample, &mut DropLog::default()).unwrap();
++            assert_eq!(known, valid, "{bytes}");
++            if matches!(bytes, "0" | "null" | "?") { assert_eq!(row.facing_rad, 0.0); }
++        }
++        assert_eq!((shown.unit_id.as_str(), shown.kind), ("hattori_hanzo", EntityKind::Summon));
+     }
+ 
+--- a/crates/om-presentation/src/session.rs
++++ b/crates/om-presentation/src/session.rs
+@@ -367,10 +367,13 @@
+     }
+ 
+-    fn frame(&mut self, snapshot: &TeamPresentationSnapshot, removed: Vec<EntityRef>, with_cues: bool) -> Result<Frame, Reject> {
++    fn frame(&mut self, snapshot: &TeamPresentationSnapshot, removed: Vec<EntityRef>, fresh_snapshot: bool) -> Result<Frame, Reject> {
+         let player = self.identity.player_id;
+         let tick = snapshot.replica_tick.min(u64::from(u32::MAX));
+-        let mut sources: Vec<_> = snapshot.entities.iter().filter_map(|entity| decode::entity(entity, &mut self.dropped)).collect();
++        let (mut sources, facing): (Vec<_>, Vec<_>) = snapshot.entities.iter()
++            .filter_map(|entity| decode::entity(entity, &mut self.dropped)).unzip();
+         omoba_core::runtime::native::snapshot::apply_configured_source_relation(&mut sources, player);
+-        let entities = self.projector.project(&sources, &removed, tick, self.step_hz);
++        let entities = self.projector.project_disclosed(
++            &sources, if fresh_snapshot { &facing } else { &[] }, &removed, tick, self.step_hz,
++        );
+         let buildings_hit = self.siege.update(&entities, snapshot.team_id, tick, self.step_hz);
+         let content = self.projector.content();
+@@ -405,5 +408,5 @@
+                 _ => GameMode::Unavailable,
+             },
+-            cues: if with_cues { cues(content, snapshot, &entities) } else { Vec::new() },
++            cues: if fresh_snapshot { cues(content, snapshot, &entities) } else { Vec::new() },
+             unit_abilities: unit_ability_rows(content, snapshot),
+             ground_zones: ground_zones(snapshot),
+--- a/crates/om-presentation/src/types.rs
++++ b/crates/om-presentation/src/types.rs
+@@ -101,5 +101,8 @@
+ 
+ #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+-pub struct EntityFlags {
++pub struct EntityFlags {
++    /// 本次快照的朝向解碼成功且在範圍內。正 X 為合法零弧度。上游仍可能補預設或沿用舊值。
++    #[serde(skip)]
++    pub snapshot_facing_decoded: bool,
+     /// 只播特效，不畫本體、名牌，也不能選取（狀態與光環的載體）。
+     pub cue_only: bool,
+--- a/crates/om-presentation/src/project.rs
++++ b/crates/om-presentation/src/project.rs
+@@ -77,5 +77,6 @@
+         .flatten();
+     stats.map_or_else(EntityFlags::default, |stats| EntityFlags {
+-        courier: stats.courier,
++        snapshot_facing_decoded: false,
++        courier: stats.courier,
+         bodyless: stats.dummy,
+         // 有的血量由招式施放時才填（柴田的戰旗），內容表是 0，要看實際的；後端會把真的 0 補成最小值 1/1024。
+@@ -97,5 +98,10 @@
+     }
+ 
+-    pub(crate) fn project(&mut self, sources: &[EntityRenderData], removed: &[EntityRef], tick: u64, step_hz: u32) -> Vec<Entity> {
++    #[cfg(test)]
++    fn project(&mut self, sources: &[EntityRenderData], removed: &[EntityRef], tick: u64, step_hz: u32) -> Vec<Entity> {
++        self.project_disclosed(sources, &[], removed, tick, step_hz)
++    }
++
++    pub(crate) fn project_disclosed(&mut self, sources: &[EntityRenderData], facing: &[bool], removed: &[EntityRef], tick: u64, step_hz: u32) -> Vec<Entity> {
+         for entity in removed {
+             self.motion.remove(entity);
+@@ -103,5 +109,11 @@
+         let timing = LockstepTiming::new(step_hz).ok();
+         let prior = std::mem::take(&mut self.preparations);
+-        let entities: Vec<_> = sources.iter().map(|source| self.entity(source, &prior, tick, timing)).collect();
++        // 只有原始快照帶本次的方向。離場通知沿用舊座標，不能推斷新的轉角。
++        let aligned = facing.len() == sources.len();
++        let entities: Vec<_> = sources.iter().enumerate().map(|(i, source)| {
++            let mut row = self.entity(source, &prior, tick, timing);
++            row.flags.snapshot_facing_decoded = aligned && facing[i];
++            row
++        }).collect();
+         if self.motion.len() > entities.len() {
+             let present: std::collections::HashSet<_> = entities.iter().map(|entity| entity.entity).collect();
+@@ -272,5 +284,16 @@
+ 
+     #[test]
+-    fn an_illusion_is_drawn_as_the_hero_it_copies() {
++    fn zero_facing_does_not_imply_disclosure() {
++        let mut p = projector();
++        let rows = [unit(1, SimKind::Hero, "honda_tadakatsu"), unit(2, SimKind::Hero, "honda_tadakatsu")];
++        let out = p.project_disclosed(&rows, &[true, false], &[], 1, 60);
++        assert!(out[0].flags.snapshot_facing_decoded && !out[1].flags.snapshot_facing_decoded);
++        assert!(out.iter().all(|e| e.facing_rad == 0.0));
++        assert!(p.project_disclosed(&rows, &[], &[], 1, 60).iter().all(|e| !e.flags.snapshot_facing_decoded));
++        assert!(p.project_disclosed(&rows, &[true], &[], 2, 60).iter().all(|e| !e.flags.snapshot_facing_decoded));
++    }
++
++    #[test]
++    fn an_illusion_is_drawn_as_the_hero_it_copies() {
+         let rows = projector().project(
+             &[unit(1, SimKind::Summon, "hero_honda_tadakatsu"), unit(2, SimKind::Summon, "saika_gunner"), unit(3, SimKind::Hero, "honda_tadakatsu")],
+--- a/crates/om-presentation/tests/bridge_parity.rs
++++ b/crates/om-presentation/tests/bridge_parity.rs
+@@ -188,5 +188,6 @@
+                     cue_only: row.flags & OM_ENTITY_FLAG_CUE_ONLY != 0,
+                     bodyless: row.flags & OM_ENTITY_FLAG_BODYLESS != 0,
+-                    courier: row.flags & OM_ENTITY_FLAG_COURIER != 0,
++                    snapshot_facing_decoded: false,
++                    courier: row.flags & OM_ENTITY_FLAG_COURIER != 0,
+                 },
+                 relation: Relation {

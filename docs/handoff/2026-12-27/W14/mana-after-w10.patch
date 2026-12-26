@@ -1,0 +1,131 @@
+--- a/scripts/matched_match.lua
++++ b/scripts/matched_match.lua
+@@ -74,6 +74,74 @@ function M.seat(recipe,match,bots,demo)
+ end
+ 
+ -- 現場展示的對局設定，只有 omfre_play.lua --demo 會設環境變數 OMB_DEMO_RULES=1；沒設就是一般對局。
++local profiles_for=(function()
++-- 供隔離功能驗證。只轉接已驗證的主機人格，不從測例複製回魔門檻、英雄或金錢。
++return function(plan,mode,ai)
++  assert(mode=='normal' and not plan.demo and not plan.showcase,'normal only')
++  assert(plan.map_id=='nobu' and #plan.players==10 and ai.version=='v3','unexpected source')
++  local ids,profiles={},{}
++  local styles={anchor=true,pressure=true,ally=true,tempo=true}
++  local t=json.decode(json.encode(plan))
++  for _,p in ipairs(t.players) do
++    assert(math.type(p.player_id)=='integer' and p.player_id>0 and ids[p.player_id]==nil and type(p.bot)=='boolean','seat')
++    ids[p.player_id]=p.bot
++  end
++  assert(#ai.profiles==10,'profile count')
++  for _,p in ipairs(ai.profiles) do
++    assert(ids[p.player_id]~=nil and not profiles[p.player_id],'profile id')
++    assert(styles[p.style] and math.type(p.tier)=='integer' and p.tier>=1 and p.tier<=10,'style or tier')
++    profiles[p.player_id]=p
++  end
++  local chosen={}
++  for _,p in ipairs(t.players) do
++    local a=assert(profiles[p.player_id])
++    if p.bot then chosen[#chosen+1]={player_id=p.player_id,style=a.style,tier=a.tier} end
++  end
++  if #chosen==0 then t.bot_ai=nil else
++    assert(t.bot_ai and t.bot_ai.version=='v2','base AI')
++    t.bot_ai.version='v3'
++    t.bot_ai.profiles=chosen
++  end
++  return t
++end
++end)()
++local mana_for=(function()
++-- Call inside the host only, after mode/seat selection, before locking the plan.
++-- nil policy is the default until gameplay and synchronization are approved.
++local function copy(v)return json.decode(json.encode(v))end
++local function integer(n)return math.type(n)=='integer' end
++return function(plan,mode,policy)
++  if policy==nil then return plan end
++  assert(mode=='normal' and not plan.demo and not plan.showcase,'normal mode required')
++  assert(plan.mana_enabled==true and plan.map_id=='nobu','mana mode required')
++  assert(type(policy)=='table','host policy')
++  for key in pairs(policy)do
++    assert(key=='recall_below_per_mille' or key=='leave_base_at_per_mille','unknown host policy')
++  end
++  local lo,hi=policy.recall_below_per_mille,policy.leave_base_at_per_mille
++  assert(integer(lo) and integer(hi) and lo>0 and lo<hi and hi<=1000,'mana thresholds')
++  assert(plan.sustain and plan.sustain.mana==nil,'dirty sustain')
++  local bots,count={},0
++  for _,p in ipairs(plan.players) do
++    assert(integer(p.player_id) and p.player_id>0 and type(p.bot)=='boolean' and bots[p.player_id]==nil,'invalid seat')
++    bots[p.player_id]=p.bot
++    if p.bot then count=count+1 end
++  end
++  assert(#plan.players==10,'nobu seats')
++  if count==0 then assert(plan.bot_ai==nil,'unexpected bot');return plan end
++  local ai=plan.bot_ai
++  assert(ai and ai.version=='v3' and #ai.profiles==count,'host profiles required')
++  for _,v in ipairs(ai.profiles)do
++    assert(bots[v.player_id]==true,'not an unassigned bot')
++    bots[v.player_id]=nil
++  end
++  local result=copy(plan)
++  result.sustain.mana=copy(policy)
++  return result
++end
++end)()
++-- Host-owned only. Set after V3 integration, balance and synchronization pass.
++M.REGULAR_AI=nil
+ function M.lobby_seat(recipe,match,mode,bots,rules,selection)
+   assert(mode=='normal' or mode=='show','unknown lobby mode')
+   local play=require('omfre_play')
+@@ -84,7 +152,13 @@ function M.lobby_seat(recipe,match,mode,bots,rules,selection)
+   assert((selection or '')==(show and table.concat(play.demo_heroes(recipe),',') or ''),'selection differs')
+   local plan,people=M.seat(recipe,match,bots,M.demo_rules(rules))
+   assert((plan.demo~=nil)==show and not plan.showcase and not plan.mana_enabled,'dirty seated plan')
+-  if not show and require('moba_role_launch').REGULAR_MANA then plan.mana_enabled=true end
++  if not show and require('moba_role_launch').REGULAR_MANA then
++    plan.mana_enabled=true
++    if M.REGULAR_AI then
++      plan=profiles_for(plan,mode,assert(M.REGULAR_AI.ai))
++      plan=mana_for(plan,mode,M.REGULAR_AI.sustain)
++    end
++  end
+   return plan,people
+ end
+ 
+@@ -202,6 +276,10 @@ function M.run(options,deps)
+     local locked=json.decode(config.run(settings,{'--lock-plan',candidate},process).stdout)
+     assert(locked.scope=='host-prepared-selection','對局計畫檢查沒有過')
+     assert((locked.plan.mana_enabled==true)==(seated.mana_enabled==true),'selection changed mana rule')
++    if seated.bot_ai and seated.bot_ai.version=='v3' then
++      assert(json.encode(locked.plan.bot_ai)==json.encode(seated.bot_ai),'selection changed bot AI')
++      assert(json.encode(locked.plan.sustain and locked.plan.sustain.mana)==json.encode(seated.sustain and seated.sustain.mana),'selection changed bot sustain')
++    end
+     step('計畫')
+     local exe=artifacts.stage_binaries(b.root,{{name='moba-config.exe',source=config.resolve(settings)}}).files['moba-config.exe']
+ 
+--- a/scripts/match_launch_files.lua
++++ b/scripts/match_launch_files.lua
+@@ -169,7 +169,24 @@ function M.self_test()
+     local heroes=show and table.concat(require('omfre_play').demo_heroes(recipe),',') or ''
+     local seated=mm.lobby_seat(recipe,match,show and 'show' or 'normal',show and 'demo' or 'new',show and '1' or '',heroes)
+     assert((seated.mana_enabled==true)==(not show and require('moba_role_launch').REGULAR_MANA),'unexpected lobby mana setting')
+-    assert(json.encode(plan.bot_ai)==json.encode(seated.bot_ai),'lobby AI changed')
++    if not show and seated.mana_enabled and mm.REGULAR_AI then
++      local ai=assert(seated.bot_ai)
++      assert(ai.version=='v3' and ai.apm==plan.bot_ai.apm and ai.reaction_ms==plan.bot_ai.reaction_ms,'V3 settings')
++      local by_id={}
++      for _,p in ipairs(mm.REGULAR_AI.ai.profiles) do by_id[p.player_id]=p end
++      local n=0
++      for _,p in ipairs(seated.players) do
++        if p.bot then
++          n=n+1
++          local got,want=assert(ai.profiles[n]),assert(by_id[p.player_id])
++          assert(got.player_id==p.player_id and got.style==want.style and got.tier==want.tier,'V3 seat')
++        end
++      end
++      assert(n==#ai.profiles and json.encode(seated.sustain.mana)==json.encode(mm.REGULAR_AI.sustain),'V3 policy')
++    else
++      assert(json.encode(plan.bot_ai)==json.encode(seated.bot_ai),'lobby AI changed')
++      assert(json.encode(plan.sustain)==json.encode(seated.sustain),'unexpected sustain')
++    end
+     local actual=plan.bot_ai
+     assert(actual,'排出來的對局沒有新機器人（bot_ai）')
+     local expected=levels.pick(level=='' and 'new' or 'demo')

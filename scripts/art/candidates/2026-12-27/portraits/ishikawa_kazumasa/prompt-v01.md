@@ -1,0 +1,5 @@
+# 05 石川數正 方圖
+
+內建 imagegen，參考 原參考圖。
+
+Use case: stylized-concept. Make ONE new square 1:1 opaque full-bleed game HUD portrait painting of ishikawa_kazumasa, a Sengoku game hero. Use the supplied loading illustration as face, outfit, palette and brush style reference. Recompose as an extremely close head-and-shoulders portrait, face centered and large, eyes around 45% height, chin entirely visible, top of hair close to edge, only hints of shoulder and collar below. Bold silhouette clear even at 48px. Cunning adult Japanese man, lean angular cheekbones, skeptical narrow gaze, faint knowing smirk, thin neat moustache with a pointed short goatee. Glossy swept black hair with a long strand over the viewer's right cheek, black and burgundy standing collar over dark blue lacquered lamellar armor. Smoky orange dusk with drifting embers. Refined semi-realistic oil brushwork, crisp eyes, expressive sculpted light and shadow, subtle rim light, simplified and softly painted background. No hands, weapons, text, signature, borders, interface, extra figures or collage.

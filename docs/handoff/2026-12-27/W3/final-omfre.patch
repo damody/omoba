@@ -1,0 +1,73 @@
+diff --git a/crates/om-audio/src/presenter.rs b/crates/om-audio/src/presenter.rs
+index f67d335d..dea20fd6 100644
+--- a/crates/om-audio/src/presenter.rs
++++ b/crates/om-audio/src/presenter.rs
+@@ -477,7 +477,10 @@ impl Audio {
+         let index = if category == Category::Music {
+             0
+         } else {
+-            let recent = |v: &Voice| v.source == source && v.sound == sound && self.now - v.started < REPEAT_SECONDS;
++            // 依輸入步長的奈秒精度判斷，避免剛滿 80ms 仍被視為重複。
++            let recent = |v: &Voice| v.source == source
++                && v.sound == sound
++                && ((self.now - v.started) * 1e9).round() < (REPEAT_SECONDS * 1e9).round();
+             if !looped && self.voices[1..].iter().flatten().any(recent) {
+                 return false;
+             }
+diff --git a/crates/om-audio/tests/playback.rs b/crates/om-audio/tests/playback.rs
+index dfb2c18d..894e350f 100644
+--- a/crates/om-audio/tests/playback.rs
++++ b/crates/om-audio/tests/playback.rs
+@@ -89,6 +89,52 @@ fn ambience_loops_without_a_gap_and_mute_stops_it() {
+     assert!(peak(&rig.run(1.0)) > 0.001);
+ }
+ 
++#[test]
++fn active_voice_repeat_cutoff_uses_compensated_elapsed_nanoseconds() {
++    for base in [0.0, 6.0, 60.0, 21600.0, 86400.0] {
++        for back in [199999999, 200000000, 200000001] {
++            for parts in [&[80000000][..], &[40000000, 40000000], &[16666667, 16666667, 16666667, 16666667, 13333332]] {
++                for offset in [-1, 0, 1] {
++                    for mode in 0..5 {
++                        let mut clips = Clips::default();
++                        for sound in ["impact", "attack_admitted"] {
++                            clips.insert(sound, Clip { rate: RATE, frames: vec![[0.01; 2]; 9600] });
++                        }
++                        let (mut audio, _renderer) = Audio::manual(clips, RATE);
++                        audio.set_volumes(only(1.0, 1.0, 1.0, 1.0));
++                        audio.set_scope(1, 100, Some(Phase::Playing));
++                        let mut t = base;
++                        let mut error = 0.0;
++                        let mut step = |ns: i32| {
++                            let dt = f64::from(ns) / 1e9 - error;
++                            let next = t + dt;
++                            error = (next - t) - dt;
++                            t = next;
++                            next
++                        };
++                        audio.update(step(10000000));
++                        audio.update(step(back - 10000000));
++                        assert!(audio.play_cue("attack_admitted", A, key(17, 100), 100));
++                        if mode == 4 { audio.retire_source(A); }
++                        for (i, &part) in parts.iter().enumerate() {
++                            audio.update(step(part + if i + 1 == parts.len() { offset } else { 0 }));
++                        }
++                        audio.set_scope(1, 101, Some(Phase::Playing));
++                        let source = match mode {
++                            1 => Source { generation: 2, ..A },
++                            2 => Source { id: 8, ..A },
++                            _ => A,
++                        };
++                        let clip = if mode == 3 { "impact" } else { "attack_admitted" };
++                        assert_eq!(audio.play_cue(clip, source, key(18, 101), 101), mode != 0 || offset >= 0);
++                        assert!(!audio.play_cue(clip, source, key(18, 101), 101));
++                    }
++                }
++            }
++        }
++    }
++}
++
+ #[test]
+ fn stopping_fades_instead_of_clicking() {
+     let (mut audio, mut renderer) = Audio::manual(

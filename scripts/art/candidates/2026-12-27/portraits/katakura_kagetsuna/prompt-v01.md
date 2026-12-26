@@ -1,0 +1,5 @@
+# 05 片倉景綱 方圖
+
+內建 imagegen，參考 原參考圖。
+
+Use case: stylized-concept. Make ONE new square 1:1 opaque full-bleed game HUD portrait painting of katakura_kagetsuna, a Sengoku game hero. Use the supplied loading illustration as face, outfit, palette and brush style reference. Recompose as an extremely close head-and-shoulders portrait, face centered and large, eyes around 45% height, chin entirely visible, top of hair close to edge, only hints of shoulder and collar below. Bold silhouette clear even at 48px. Stern young adult samurai facing viewer's left in three-quarter view. Short dark bangs, clean shaven jaw, dust mark on cheek. Distinct olive green frayed hood, olive lamellar shoulders with brass binding, black braided cord at throat. Smoky lavender gray dusk with a subtle warm luminous crescent behind the hood, not on the head. Refined semi-realistic oil brushwork, crisp eyes, expressive sculpted light and shadow, subtle rim light, simplified and softly painted background. No hands, weapons, text, signature, borders, interface, extra figures or collage.

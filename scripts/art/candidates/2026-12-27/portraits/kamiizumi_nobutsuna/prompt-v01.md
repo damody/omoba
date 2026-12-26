@@ -1,0 +1,5 @@
+# 05 上泉信綱 方圖
+
+內建 imagegen，參考 原參考圖。
+
+Use case: stylized-concept. Make ONE new square 1:1 opaque full-bleed game HUD portrait painting of kamiizumi_nobutsuna, a Sengoku game hero. Use the supplied loading illustration as face, outfit, palette and brush style reference. Recompose as an extremely close head-and-shoulders portrait, face centered and large, eyes around 45% height, chin entirely visible, top of hair close to edge, only hints of shoulder and collar below. Bold silhouette clear even at 48px. Young adult clean-shaven Japanese swordsman, pale sharp nose and jaw, narrow eyes and quiet confident smirk. Loose windblown raven hair, single strand at bridge of nose, broad charcoal cloth hood around head and dark robes. Face fully visible. Smoke gray sky, ember glow on right and subtle arc of wind in background. Refined semi-realistic oil brushwork, crisp eyes, expressive sculpted light and shadow, subtle rim light, simplified and softly painted background. No hands, weapons, text, signature, borders, interface, extra figures or collage.

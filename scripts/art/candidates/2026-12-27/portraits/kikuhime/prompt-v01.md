@@ -1,0 +1,5 @@
+# 06 菊姬 方圖
+
+內建 imagegen，參考 原參考圖。
+
+Use case: stylized-concept. Make ONE new square 1:1 opaque full-bleed game HUD portrait painting of kikuhime, a Sengoku game hero. Use the supplied loading illustration as face, outfit, palette and brush style reference. Recompose as an extremely close head-and-shoulders portrait, face centered and large, eyes around 45% height, chin entirely visible, top of hair close to edge, only hints of shoulder and collar below. Bold silhouette clear even at 48px. Adult Japanese court lady with a calm, subtle smile, precise blunt black bangs, short straight cheek strands and a neat low rounded black bun with a tiny violet pin. Pale lavender silk kimono with gold chrysanthemum embroidery and ivory lapel. Keep a cropped portion of the radiating lilac and cream folding fan at lower left, below her lips, leaving her face clear. Dusky muted mauve background and soft lilac petals. Refined semi-realistic oil brushwork, crisp eyes, expressive sculpted light and shadow, subtle rim light, simplified and softly painted background. No hands, weapons, text, signature, borders, interface, extra figures or collage.

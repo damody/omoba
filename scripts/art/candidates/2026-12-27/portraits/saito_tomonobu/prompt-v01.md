@@ -1,0 +1,5 @@
+# 齋藤朝信 saito_tomonobu
+
+內建 imagegen，背景不透明。唯一參考圖 原參考圖
+
+Use case: stylized-concept. Create one original square opaque full-bleed MOBA HUD portrait of saito_tomonobu, Japanese Sengoku warrior. The supplied full figure is the authoritative character reference. Preserve that exact person, face, age, clothing and likeness in a newly painted very tight head-and-shoulders composition. Weathered elderly archer with sharp square cheekbones, short neat white beard, thick white brows, swept-back silver-white hair tied high with a brown leather clasp and russet ribbon. Scowling, looking to viewer’s right. Distinctive charcoal fur collar, copper leather armor. Dusk smoke and embers. Premium painterly fantasy game illustration with expressive realistic facial modeling, hand-painted material textures, dramatic warm key and cool rim, sharply legible gaze and clear silhouette at 48 pixels. Center the large face with eyes near mid-height, crown to chin filling 80% height, crop at shoulder tips. Softly brushed low-detail atmospheric background. No lettering, logos, watermark, border, UI, hands, weapons, animals, other figures or collage. Exactly one square image.

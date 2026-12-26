@@ -1,0 +1,313 @@
+diff --git a/crates/om-game/src/window.rs b/crates/om-game/src/window.rs
+index 596d6fd1..f89e7e0d 100644
+--- a/crates/om-game/src/window.rs
++++ b/crates/om-game/src/window.rs
+@@ -325,11 +325,26 @@ impl App for Desktop {
+         }
+     }
+ 
+-    fn event(&mut self, event: &InputEvent, _: &Input) {
++    fn event(&mut self, event: &InputEvent, input: &Input) {
+         if keeps_pointer(&self.launch, event) {
+             return;
+         }
+         if let Some(session) = &mut self.session {
++            // A new session can receive its first input before its first frame.
++            // Do not restore focus on a release from the previous session.
++            let starts_press = matches!(
++                event,
++                InputEvent::MouseButton { down: true, .. }
++                    | InputEvent::Key { down: true, repeat: false, .. }
++                    | InputEvent::Touch { phase: om_platform::TouchPhase::Began, .. }
++            );
++            if (!input.focused || starts_press) && !matches!(event, InputEvent::Focus(_)) {
++                if let Some(focused) =
++                    missed_focus(session.game.control.focused, input.focused, session.piloted())
++                {
++                    session.event(&InputEvent::Focus(focused));
++                }
++            }
+             session.event(event);
+         }
+     }
+diff --git a/crates/om-presentation/src/mailbox.rs b/crates/om-presentation/src/mailbox.rs
+index 48236e0f..f5e37fe0 100644
+--- a/crates/om-presentation/src/mailbox.rs
++++ b/crates/om-presentation/src/mailbox.rs
+@@ -130,6 +130,42 @@ mod tests {
+         }))
+     }
+ 
++    #[test]
++    fn filtered_late_snapshot_preserves_departure_reason_and_new_generation() {
++        for why in [Departure::OutOfSight, Departure::Removed] {
++            for mask in 0..16 {
++                let (mut inbox, mut seen) = (Mailbox::default(), Delivered::default());
++                let a = EntityRef::new(1, 1);
++                let b = EntityRef::new(2, 1);
++                let mut exits = Vec::new();
++                // badce，送入的資料已經過 Session 的舊列過濾。
++                for (i, (tick, ids, gone)) in [
++                    (100, vec![2,3], vec![1]), (99, vec![2,3], vec![]),
++                    (101, vec![3], vec![2]), (100, vec![3], vec![]), (101, vec![3], vec![]),
++                ].into_iter().enumerate() {
++                    let Update::Frame(mut row) = frame(tick, &ids, vec![], &gone) else { unreachable!() };
++                    for (_, reason) in &mut row.departures { *reason = why; }
++                    inbox.absorb(Update::Frame(row));
++                    if i == 4 || mask & (1 << i) != 0 {
++                        let f = inbox.take_frame(&mut seen).unwrap();
++                        assert!(f.entity(a).is_none());
++                        assert_eq!(f.entity(b).is_some(), i < 2);
++                        assert!(f.entity(EntityRef::new(3, 1)).is_some());
++                        exits.extend(f.departures);
++                    }
++                }
++                assert_eq!(exits, [(a, why), (b, why)]);
++                let Update::Frame(mut row) = frame(102, &[1,3], vec![], &[]) else { unreachable!() };
++                let next = EntityRef::new(1, 2);
++                row.entities[0].entity = next;
++                inbox.absorb(Update::Frame(row));
++                let f = inbox.take_frame(&mut seen).unwrap();
++                assert!(f.entity(next).is_some() && f.entity(a).is_none());
++                assert!(f.departures.is_empty());
++            }
++        }
++    }
++
+     #[test]
+     fn skipped_frames_keep_their_one_shots_and_removals() {
+         let (mut mailbox, mut delivered) = (Mailbox::default(), Delivered::default());
+diff --git a/crates/om-presentation/src/session.rs b/crates/om-presentation/src/session.rs
+index e0e0c6ff..e36203fb 100644
+--- a/crates/om-presentation/src/session.rs
++++ b/crates/om-presentation/src/session.rs
+@@ -130,6 +130,7 @@ pub struct Session {
+     live: BTreeMap<u64, u32>,
+     /// 生命週期更新只送差異，要套在這份快照上重新投影。
+     safe: Option<TeamPresentationSnapshot>,
++    pending_departures: BTreeMap<(u64, u64, u64), u64>,
+     siege: crate::siege::Siege,
+     kills: crate::kills::Kills,
+ }
+@@ -151,6 +152,7 @@ impl Session {
+             siege: Default::default(),
+             kills: Default::default(),
+             safe: None,
++            pending_departures: BTreeMap::new(),
+         }
+     }
+ 
+@@ -208,6 +210,7 @@ impl Session {
+ 
+     fn reset_view(&mut self) -> Vec<EntityRef> {
+         self.safe = None;
++        self.pending_departures.clear();
+         self.siege = Default::default();
+         self.communication.reset_view();
+         std::mem::take(&mut self.live).into_iter().map(|(id, generation)| EntityRef::new(id, generation)).collect()
+@@ -222,6 +225,8 @@ impl Session {
+                 if snapshot.team_id != self.identity.team_id || !hud_ok {
+                     return Err(Reject::Snapshot);
+                 }
++                let mut snapshot = snapshot;
++                filter_departed(&mut snapshot, self.safe.as_ref(), &mut self.pending_departures);
+                 let removed = self.observe_snapshot(&snapshot);
+                 let mut frame = self.frame(&snapshot, removed, true)?;
+                 frame.snapshot_sequence = Some(envelope.sequence);
+@@ -330,6 +335,9 @@ impl Session {
+                 continue;
+             }
+             let (id, epoch) = (event.replica_id, event.disclosure_epoch);
++            self.pending_departures.entry((batch.view_epoch, id, epoch))
++                .and_modify(|at| *at = (*at).max(batch.replica_tick))
++                .or_insert(batch.replica_tick);
+             let was_live = self.live.get(&id).is_some_and(|generation| u64::from(*generation) == epoch);
+             if was_live {
+                 self.live.remove(&id);
+@@ -462,6 +470,186 @@ fn entity_key(key: Option<&PresentationEntityKey>) -> Option<EntityRef> {
+     Some(EntityRef::new(key.render_id, u32::try_from(key.disclosure_epoch).ok()?))
+ }
+ 
++// 較新的離場通知可能先於 latest 快照送到。只擋同視野、同完整鍵且較舊的列。
++fn filter_departed(snapshot: &mut TeamPresentationSnapshot, safe: Option<&TeamPresentationSnapshot>,
++                   pending: &mut BTreeMap<(u64, u64, u64), u64>) {
++    if pending.is_empty() { return; }
++    let view = snapshot.view_epoch;
++    let tick = snapshot.replica_tick;
++    pending.retain(|&(epoch, _, _), at| epoch != view || *at > tick);
++    if pending.is_empty() { return; }
++    let hidden = |id, gen_id| pending.contains_key(&(view, id, gen_id));
++    snapshot.entities.retain(|e| !hidden(e.render_id, e.disclosure_epoch));
++    snapshot.remembered_ghosts.retain(|g| !hidden(g.render_id, g.disclosure_epoch));
++    if let Some(prior) = safe.filter(|s| s.view_epoch == view) {
++        for g in &prior.remembered_ghosts {
++            if hidden(g.render_id, g.disclosure_epoch)
++                && !snapshot.entities.iter().any(|e| e.render_id == g.render_id)
++                && !snapshot.remembered_ghosts.iter().any(|other| other.render_id == g.render_id) {
++                snapshot.remembered_ghosts.push(g.clone());
++            }
++        }
++    }
++}
++
++#[cfg(test)]
++#[test]
++fn late_snapshot_cannot_reinsert_departed_keys() {
++    use omoba_core::game_proto::PresentationRenderEntity;
++    let unit = |id, generation| PresentationRenderEntity {
++        render_id: id, disclosure_epoch: generation, ..Default::default()
++    };
++    let mut pending = BTreeMap::from([((7, 1, 1), 100), ((7, 2, 1), 101)]);
++    let mut s = TeamPresentationSnapshot {
++        view_epoch: 7, replica_tick: 98, entities: vec![unit(1, 1), unit(2, 1), unit(3, 1)],
++        ..Default::default()
++    };
++    let mut prior = s.clone();
++    prior.entities.clear();
++    prior.remembered_ghosts.push(RememberedGhostPresentation {
++        render_id: 1, disclosure_epoch: 1, sanitized_presentation: vec![9],
++    });
++    filter_departed(&mut s, Some(&prior), &mut pending);
++    assert_eq!(s.entities.len(), 1);
++    assert_eq!(s.entities[0].render_id, 3);
++    assert_eq!(s.remembered_ghosts.len(), 1);
++    s.entities = vec![unit(1, 2), unit(2, 1)];
++    s.replica_tick = 99;
++    filter_departed(&mut s, Some(&prior), &mut pending);
++    assert_eq!(s.entities.len(), 1);
++    assert_eq!(s.entities[0].disclosure_epoch, 2);
++    assert!(s.remembered_ghosts.is_empty());
++    s.entities = vec![unit(1, 1), unit(2, 1)];
++    s.replica_tick = 100;
++    filter_departed(&mut s, None, &mut pending);
++    assert_eq!(s.entities.len(), 1);
++    assert_eq!(s.entities[0].render_id, 1);
++    s.replica_tick = 101;
++    filter_departed(&mut s, None, &mut pending);
++    assert!(pending.is_empty());
++}
++
++#[test]
++fn late_windup_cannot_replace_out_of_sight_or_new_generation() {
++    use crate::mailbox::{Delivered, Mailbox};
++    use omoba_core::game_proto::PresentationRenderEntity;
++
++    let old = EntityRef::new(1, 1);
++    let next = EntityRef::new(1, 2);
++    let survivor = EntityRef::new(2, 1);
++    let mut pending = BTreeMap::new();
++    let mut mailbox = Mailbox::default();
++    let mut delivered = Delivered::default();
++    let mut row = |tick, removed: Vec<EntityRef>, inputs: &[(EntityRef, u64, f32)], filtered| {
++        let mut snapshot = TeamPresentationSnapshot {
++            view_epoch: 7,
++            replica_tick: tick,
++            entities: inputs.iter().map(|(key, _, _)| PresentationRenderEntity {
++                render_id: key.id,
++                disclosure_epoch: u64::from(key.generation),
++                ..Default::default()
++            }).collect(),
++            ..Default::default()
++        };
++        if filtered {
++            for key in &removed {
++                pending.insert((7, key.id, u64::from(key.generation)), tick);
++            }
++            filter_departed(&mut snapshot, None, &mut pending);
++        }
++        let entities = inputs.iter().filter(|(key, _, _)| {
++            snapshot.entities.iter().any(|item| item.render_id == key.id
++                && item.disclosure_epoch == u64::from(key.generation))
++        }).map(|&(entity, action_instance, phase_elapsed_secs)| Entity {
++            entity, kind: EntityKind::Hero, content: om_content::ContentKind::Hero,
++            catalog_id: 1, owner_player: None, position: Default::default(),
++            facing_rad: 0.0, hp: 100.0, max_hp: 100.0, attack_range: 0.0,
++            flags: Default::default(), relation: Default::default(), ward: None,
++            animation: Some(AnimationState {
++                action: Action::Attack, phase: AttackPhase::Windup,
++                action_instance, phase_elapsed_secs, phase_progress: phase_elapsed_secs,
++                phase_duration_secs: 1.0, ..Default::default()
++            }), buffs: Vec::new(),
++        }).collect();
++        Update::Frame(Box::new(Frame {
++            tick, entities,
++            departures: removed.iter().map(|&key| (key, Departure::OutOfSight)).collect(),
++            removed_entities: removed, ..Default::default()
++        }))
++    };
++    // grip53 B、+91、60Hz 八張。局部游標單位是片內秒數。
++    let old_cursor = 0.300_f32;
++    let local_step = 0.330386_f32 - old_cursor;
++    let baseline = 0.512819_f32 - 8.0 * local_step;
++    let at_96 = [(old, 17, baseline), (survivor, 27, 0.9)];
++    let at_98 = [(old, 17, old_cursor), (survivor, 27, 0.9)];
++    let at_100 = [(survivor, 27, 0.9)];
++    for filtered in [false, true] {
++        mailbox.absorb(row(96, vec![], &at_96, filtered));
++        let previous = mailbox.take_frame(&mut delivered).unwrap().entity(old).unwrap().animation.unwrap();
++        mailbox.absorb(row(100, vec![old], &at_100, filtered));
++        mailbox.absorb(row(98, vec![], &at_98, filtered));
++        if !filtered {
++            let merged = mailbox.take_frame(&mut delivered).unwrap();
++            let stale = merged.entity(old).unwrap().animation.unwrap();
++            assert_eq!(stale.action_instance, previous.action_instance);
++            assert!(stale.phase_elapsed_secs + local_step < previous.phase_elapsed_secs + 8.0 * local_step);
++            assert!(merged.departures.is_empty());
++        }
++    }
++    let exit = mailbox.take_frame(&mut delivered).unwrap();
++    assert_eq!(exit.departures, [(old, Departure::OutOfSight)]);
++    assert_eq!(exit.removed_entities, [old]);
++    assert!(exit.entity(old).is_none());
++    assert_eq!(exit.entity(survivor).unwrap().animation.unwrap().phase_elapsed_secs, 0.9);
++    mailbox.absorb(row(98, vec![], &at_98, true));
++    let replayed = mailbox.take_frame(&mut delivered).unwrap();
++    assert!(replayed.entity(old).is_none() && replayed.entity(survivor).is_some());
++    assert!(replayed.removed_entities.is_empty() && replayed.departures.is_empty());
++    mailbox.absorb(row(100, vec![], &at_100, true));
++    let stable = mailbox.take_frame(&mut delivered).unwrap();
++    assert!(stable.entity(old).is_none() && stable.entity(survivor).is_some());
++    assert!(stable.removed_entities.is_empty() && stable.departures.is_empty());
++    mailbox.absorb(row(101, vec![], &[(next, 18, 0.0), (survivor, 27, 0.9)], true));
++    let revealed = mailbox.take_frame(&mut delivered).unwrap();
++    assert!(revealed.departures.is_empty());
++    assert!(revealed.entity(old).is_none());
++    let windup = revealed.entity(next).unwrap().animation.unwrap();
++    assert_eq!((windup.action_instance, windup.phase_elapsed_secs), (18, 0.0));
++    mailbox.absorb(row(102, vec![], &[(next, 18, 0.04), (survivor, 27, 0.9)], true));
++    let continued = mailbox.take_frame(&mut delivered).unwrap();
++    assert!(continued.entity(old).is_none());
++    assert!(continued.removed_entities.is_empty() && continued.departures.is_empty());
++    let windup = continued.entity(next).unwrap().animation.unwrap();
++    assert_eq!((windup.action_instance, windup.phase_elapsed_secs), (18, 0.04));
++    mailbox.absorb(row(103, vec![], &[(next, 19, 0.0), (survivor, 27, 0.9)], true));
++    let restarted = mailbox.take_frame(&mut delivered).unwrap();
++    let windup = restarted.entity(next).unwrap().animation.unwrap();
++    assert_eq!((windup.action_instance, windup.phase_elapsed_secs), (19, 0.0));
++
++    // 稻葉持續在場。H140 重投 S138，真正的 S140 同格提供更新進度。
++    let mut mailbox = Mailbox::default();
++    let mut delivered = Delivered::default();
++    let mut receive = |tick, gone, elapsed_raw: f32| {
++        let progress = elapsed_raw / 645.0;
++        let Update::Frame(mut frame) = row(tick, gone, &[(survivor, 17, progress)], true) else { unreachable!() };
++        let state = frame.entities[0].animation.as_mut().unwrap();
++        state.phase_elapsed_secs = elapsed_raw / 1024.0;
++        state.phase_duration_secs = 645.0 / 1024.0;
++        mailbox.absorb(Update::Frame(frame));
++        mailbox.take_frame(&mut delivered).unwrap()
++    };
++    let initial = receive(138, vec![], 324.0);
++    let lifecycle = receive(140, vec![old], 324.0);
++    let fresh = receive(140, vec![], 341.0);
++    assert_eq!(lifecycle.departures, [(old, Departure::OutOfSight)]);
++    let state = |frame: &Frame| frame.entity(survivor).unwrap().animation.unwrap();
++    assert_eq!(state(&initial).phase_progress, state(&lifecycle).phase_progress);
++    assert!(state(&fresh).phase_progress > state(&lifecycle).phase_progress);
++    assert_eq!(state(&fresh).phase_duration_secs, 645.0 / 1024.0);
++    assert_eq!((lifecycle.tick, fresh.tick, state(&fresh).action_instance), (140, 140, 17));
++}
++
+ fn ground_zones(snapshot: &TeamPresentationSnapshot) -> Vec<GroundZone> {
+     snapshot
+         .ground_zones

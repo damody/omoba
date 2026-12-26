@@ -1,0 +1,5 @@
+# 07 松永久秀 方圖
+
+內建 imagegen，參考 原參考圖。
+
+Use case: stylized-concept. Make ONE new square 1:1 opaque full-bleed game HUD portrait painting of matsunaga_hisahide, a Sengoku game hero. Use the supplied loading illustration as face, outfit, palette and brush style reference. Recompose as an extremely close head-and-shoulders portrait, face centered and large, eyes around 45% height, chin entirely visible, top of hair close to edge, only hints of shoulder and collar below. Bold silhouette clear even at 48px. Veteran Japanese warlord in his sixties, weathered bronze skin, sly assured smile, expressive furrowed forehead, thick flared gray brows, swept back salt and pepper hair and long full pointed silver beard with curved mustache. Polished studded golden circlet with small dark oval stone. Deep red lapels, black lamellar shoulders trimmed in brass. Smoldering twilight behind. Refined semi-realistic oil brushwork, crisp eyes, expressive sculpted light and shadow, subtle rim light, simplified and softly painted background. No hands, weapons, text, signature, borders, interface, extra figures or collage.

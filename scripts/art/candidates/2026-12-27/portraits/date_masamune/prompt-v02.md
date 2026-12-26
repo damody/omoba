@@ -1,0 +1,3 @@
+內建 imagegen，第一張為待修的方形頭像，第二張為 原參考圖。
+
+Edit the FIRST square game icon only. Correct the eyepatch to match the SECOND image of this same lord. Move the black eyepatch onto the eye on the LEFT SIDE OF THE CANVAS (his anatomical right, nearest the visible ear and directly above the crescent shoulder). Repaint a complete open dark brown eye on viewer RIGHT. Single diagonal strap goes UP to the RIGHT of the canvas. Exactly one eyepatch and one visible eye. Keep his nose pointing to viewer RIGHT, ear on viewer LEFT, gold crescent on lower LEFT shoulder, handlebar moustache, goatee, black hair, color, brushwork, rim lighting, background and tight square framing. Do not mirror the image. No text, no border. Square full bleed 1:1 close-up.

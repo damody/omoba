@@ -1,0 +1,151 @@
+diff --git a/crates/om-world/src/animator.rs b/crates/om-world/src/animator.rs
+index 36c7a772..99dbd502 100644
+--- a/crates/om-world/src/animator.rs
++++ b/crates/om-world/src/animator.rs
+@@ -28,6 +28,8 @@ const MELEE_HIT_AFTER_WINDUP: f32 = 0.2;
+ const MIN_PREPARATION: f32 = 0.15;
+ const MIN_CAST_RATE: f32 = 0.6;
+ const CAST_CLIP_SECONDS: f64 = 3.0;
++/// 走路持續這麼久才算真的在走；瞬移和被輕推一下不算。
++const WALK_SETTLE_SECONDS: f64 = 0.1;
+ const IDLE_SHORT: f64 = 6.0;
+ const IDLE_LONG: f64 = 10.0;
+ const DEATH_DROP_SECONDS: f32 = 0.35;
+@@ -489,6 +491,10 @@ pub struct Animator {
+     /// 只播一次、不受快照影響的片子：施放、受擊、死亡、重生、換武器、發呆。
+     transient: Option<Name>,
+     transient_start: f64,
++    /// 從什麼時候開始一直在走。
++    walking_since: Option<f64>,
++    /// 後端正在推動它（衝刺、擊退、被勾走）。
++    pushed: bool,
+     cast_slot: Name,
+     attack_done: u64,
+     /// 目前穿著的狀態套組，與被位移類狀態蓋過時保留的那個。
+@@ -620,6 +626,8 @@ impl Animator {
+             seen: false,
+             transient: None,
+             transient_start: 0.0,
++            walking_since: None,
++            pushed: false,
+             cast_slot: "cast".into(),
+             attack_done: 0,
+             set_overlay: Name::default(),
+@@ -903,6 +911,7 @@ impl Animator {
+     }
+ 
+     fn die(&mut self, seen_alive: bool) {
++        self.walking_since = None;
+         let slot = self.set_clip("death");
+         let binding = self.rig.slots.get(&slot).map(|slot| &slot.binding);
+         let (fall, lead) = self.rig.slots.get(&slot).map_or((0.0, 0.0), |slot| (slot.fall, slot.lead));
+@@ -924,6 +933,11 @@ impl Animator {
+         self.pause_or(self.base_rate() * self.death_rate);
+     }
+ 
++    /// 後端是不是正在推動它；要在 `observe` 之前告知。
++    pub fn set_pushed(&mut self, pushed: bool) {
++        self.pushed = pushed;
++    }
++
+     /// 施放成功。同一個事件只能呼叫一次。
+     pub fn cast(&mut self, ability: &str) {
+         if self.dead {
+@@ -1000,6 +1014,7 @@ impl Animator {
+         let set_ended = rig.body.weapon_by_clip && self.set_worn && set.is_empty();
+         self.set_worn = !set.is_empty();
+         self.held_left = self.set_worn && rig.piece(&format!("{set}weapon")).is_none() && rig.piece("weapon_l").is_some();
++        self.walking_since = if !self.dead && state.walking { self.walking_since.or(Some(self.now)) } else { None };
+         self.latest = Some(state.clone());
+         if self.dead {
+             self.latest = Some(Snapshot { paused: state.paused, ..Default::default() });
+@@ -1041,7 +1056,7 @@ impl Animator {
+         self.play_state(&state);
+     }
+ 
+-    /// 技能片讓位給下一個動作：攻擊要等它播到出手後一點點，走路要等滿一秒，旋風立刻接手。
++    /// 技能片讓位給下一個動作：攻擊和自己走路要等它播到出手後一點點，被推著走要等滿一秒，旋風立刻接手。
+     fn release_cast(&mut self, state: &Snapshot, attack: bool) {
+         let Some(slot) = self.transient.clone().filter(|slot| *slot == self.cast_slot && !self.is_swap(slot)) else { return };
+         let (Some(playing), Some(bound)) = (&self.playing, self.rig.slots.get(&slot)) else { return };
+@@ -1055,7 +1070,8 @@ impl Animator {
+         if let Some(t) = self.trace.as_ref().filter(|_| attack && elapsed < hold.min(0.6)) {
+             mark!("OM_ANIM_TRACE", "cast_hold %s %s held=%.3f hold=%.3f frame=%llu", &t.name, &*slot, elapsed, hold.min(0.6), t.frame);
+         }
+-        if (attack && elapsed >= hold.min(0.6)) || spins || (state.walking && elapsed >= 1.0) {
++        let walks = state.walking && !self.pushed && self.walking_since.is_some_and(|since| self.now - since >= WALK_SETTLE_SECONDS);
++        if ((attack || walks) && elapsed >= hold.min(0.6)) || spins || (state.walking && elapsed >= 1.0) {
+             self.transient = None;
+         }
+     }
+@@ -2012,6 +2028,57 @@ mod tests {
+         assert_eq!((slot(&b), b.playing().unwrap().2), ("cast", 0.25), "引導只看後端進度");
+     }
+ 
++    #[test]
++    fn walking_off_takes_over_a_cast_once_it_has_landed() {
++        // 片長 1 秒、沒登記出手：門檻是 0.4 秒。
++        let r = rig(&["idle", "move", "attack", "cast", "ability_x"], |_| {});
++        // 每 1/60 秒收一次狀態，回傳技能片讓位的時刻。
++        let gives_way = |state: &dyn Fn(f32) -> Snapshot, pushed: &dyn Fn(f32) -> bool| {
++            let mut a = Animator::new(r.clone());
++            a.observe(true, Snapshot::default(), None, None);
++            a.cast("x");
++            (0..90).map(|k| k as f32 / 60.0).find(|&t| {
++                a.set_pushed(pushed(t));
++                a.observe(true, state(t), None, None);
++                let left = slot(&a) != "ability_x";
++                a.update(1.0 / 60.0, &still());
++                left
++            })
++        };
++        let free = |_: f32| false;
++        let walk = || Snapshot { walking: true, ..Default::default() };
++        let near = |got: Option<f32>, want: f32| assert!(got.is_some_and(|got| (got - want).abs() < 0.04), "{got:?}，應為 {want}");
++        near(gives_way(&|_| walk(), &free), 0.4);
++        near(gives_way(&|t| if t > 0.6 { walk() } else { Snapshot::default() }, &free), 0.7);
++        // 接普攻的門檻不變，不必等走穩。
++        near(gives_way(&|t| if t > 0.2 { attack(1, AttackPhase::Windup, 0.0, 1.0) } else { Snapshot::default() }, &free), 0.4);
++        // 衝刺與擊退途中位置也在變，但不是自己走的；推動解除後，沿用連續移動時間。
++        near(gives_way(&|_| walk(), &|_| true), 1.0);
++        near(gives_way(&|_| walk(), &|t| t < 0.7), 0.7);
++        // 瞬移只跳一下：照樣播完。
++        near(gives_way(&|t| if (0.45..0.5).contains(&t) { walk() } else { Snapshot::default() }, &free), 1.0);
++    }
++
++    #[test]
++    fn walk_clock_does_not_span_death() {
++        let r = rig(&["idle", "move", "death"], |_| {});
++        let walk = || Snapshot { walking: true, ..Default::default() };
++        for gone in [false, true] {
++            let mut a = Animator::new(r.clone());
++            a.observe(true, walk(), None, None);
++            assert!(a.walking_since.is_some());
++            if gone {
++                let _ = a.begin_corpse();
++            } else {
++                a.observe(false, walk(), None, None);
++            }
++            assert_eq!(a.walking_since, None);
++            a.update(0.2, &still());
++            a.observe(true, walk(), None, None);
++            assert_eq!(a.walking_since, Some(a.now));
++        }
++    }
++
+     #[test]
+     fn standing_fidgets_and_dying_drops_the_weapon() {
+         let r = rig(&["idle", "idle_2", "idle_3", "death", "hit"], |body| body.attachments.push(weapon()));
+diff --git a/crates/om-world/src/unit.rs b/crates/om-world/src/unit.rs
+index cff2cdc3..835a1842 100644
+--- a/crates/om-world/src/unit.rs
++++ b/crates/om-world/src/unit.rs
+@@ -944,6 +944,8 @@ impl Unit {
+             }
+             // 前搖與引導只有活著的英雄有。
+             let acts = entity.kind == EntityKind::Hero && entity.hp > 0.0 && entity.max_hp > 0.0;
++            let pushes = |b: &ActiveBuff| b.remaining_secs > 0.0 && index.name(ContentKind::Buff, b.catalog_id).is_some_and(|name| **name == *FORCED_MOTION_BUFF);
++            animator.set_pushed(entity.buffs.iter().any(pushes));
+             animator.observe(alive, state, preparation.filter(|_| acts), channel(&entity.buffs, index).filter(|_| acts));
+         }
+         let names = entity.buffs.iter().filter_map(|b| index.name(ContentKind::Buff, b.catalog_id).map(|name| (b, name)));

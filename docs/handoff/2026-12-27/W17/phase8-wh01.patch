@@ -1,0 +1,132 @@
+diff --git a/phase8.rs b/phase8.rs
+--- a/phase8.rs
++++ b/phase8.rs
+@@ -822,6 +822,10 @@ pub(super) fn held_reader16()->(Closed7,impl std::future::Future<Output=impl FnO
+ }
+ #[cfg(test)]
+ pub(super) fn duplex7(read_ready:bool)->(Closed7,impl std::future::Future<Output=impl FnOnce()>){
++    duplex_mode7(0,read_ready,false)
++}
++#[cfg(test)]
++pub(super) fn duplex_mode7(mode:u8,read_ready:bool,drain_first:bool)->(Closed7,impl std::future::Future<Output=impl FnOnce()>){
+     let connected=Arc::new(AtomicBool::new(true));
+     let active=Arc::new(AtomicU64::new(19));
+     let lease=RendererLease{connected:connected.clone(),disconnected_at_ms:Arc::new(AtomicU64::new(0)),
+@@ -829,6 +833,8 @@ pub(super) fn duplex7(read_ready:bool)->(Closed7,impl std::future::Future<Output
+     let (fail,io)=tokio::sync::oneshot::channel::<()>();
+     let (mut physical,closed)=Physical7::paired7(rx,Vec::<u8>::new(),lease);
+     (closed,async move {
++        let case=format!("mode={mode} read_ready={read_ready} drain_first={drain_first}");
++        assert_eq!(*physical.stop7.borrow(),mode==3,"stop before poll: {case}");
+         let writing=std::sync::Arc::new(AtomicBool::new(false));
+         let seen=writing.clone();
+         let mut op=Box::pin(physical.during7(async move |frame|{
+@@ -839,16 +845,29 @@ pub(super) fn duplex7(read_ready:bool)->(Closed7,impl std::future::Future<Output
+                 Err::<(),_>(std::io::ErrorKind::BrokenPipe)
+             }).await
+         }));
+-        tokio::select!{biased;_=op.as_mut()=>panic!(),_=std::future::ready(())=>{}}
+-        assert!(seen.load(Ordering::Acquire));
+-        fail.send(()).unwrap();
+-        if read_ready {read.send(()).unwrap()}
+-        assert!(op.await.is_none());
+-        assert!(!physical.writer.intact7() && connected.load(Ordering::Acquire));
++        use std::task::Poll;
++        let first=tokio::select!{biased;v=op.as_mut()=>Poll::Ready(v),_=std::future::ready(())=>Poll::Pending};
++        if mode==3 {
++            assert!(matches!(first,Poll::Ready(None)),"expected Ready(None): {case}");
++            drop(op);
++            assert!(!seen.load(Ordering::Acquire),"write started: {case}");
++            assert!(physical.writer.intact7() && physical.writer.0.as_ref().is_some_and(Vec::is_empty),"writer changed: {case}");
++            assert!(physical.ended && !read.is_closed(),"unexpected reader state: {case}");
++            drop((fail,read));
++        } else {
++            assert!(first.is_pending(),"unexpected first completion: {case}");
++            assert!(seen.load(Ordering::Acquire),"missing partial write: {case}");
++            fail.send(()).expect(&case);
++            if read_ready {read.send(()).expect(&case)}
++            assert!(op.await.is_none(),"expected closed stream: {case}");
++            assert!(!physical.writer.intact7(),"writer still intact: {case}");
++        }
++        assert!(connected.load(Ordering::Acquire),"early disconnect: {case}");
+         move ||{
++            assert!(connected.load(Ordering::Acquire) && active.load(Ordering::Acquire)==19,"lease lost before drain: {case}");
+             drop(physical);
+-            assert!(!connected.load(Ordering::Acquire));
+-            assert_ne!(active.load(Ordering::Acquire),19);
++            assert!(!connected.load(Ordering::Acquire),"still connected: {case}");
++            assert_ne!(active.load(Ordering::Acquire),19,"lease not released: {case}");
+         }
+     })
+ }
+@@ -1956,7 +1975,7 @@ async fn check_close10(mode:u8){
+                 let rejected=m.migrate19(pack,Seat{link:3,..seat}).err().unwrap();
+                 assert_eq!(mark.strong_count(),1);
+                 assert!(m.migrate19(rejected,seat).is_ok());
+-                let (receipt,collide)=duplex7(read_ready);
++                let (receipt,collide)=crate::presentation_bridge::duplex_mode7(mode,read_ready,drain_first);
+                 let mut end=End7::start7(&mut m,receipt).unwrap();
+                 let k=end.key7().unwrap();
+                 let loan=m.checkout(k).unwrap();
+@@ -1987,7 +2006,11 @@ async fn check_close10(mode:u8){
+                     continue
+                 }
+                 let (item,cancel)=Item7::stage7(8u64,&stamp,&worker);
+-                if mode==3 {m.finish()}
++                if mode==3 {
++                    m.finish();
++                    assert!(end.key7().is_none(),"gate live: mode={mode} read_ready={read_ready} drain_first={drain_first}");
++                    assert!(mark.upgrade().is_some(),"loan lost: mode={mode} read_ready={read_ready} drain_first={drain_first}");
++                }
+                 let (drain,origin)=item.consume7(&mut m,&end,&fence,async |id,check|{
+                     assert_eq!(id,8);
+                     assert_eq!(check(21,false),mode!=3);
+@@ -2050,7 +2073,8 @@ async fn check_close10(mode:u8){
+                 assert!(check(21,false) && check(21,true) && !check(21,true));
+             }
+             owner.finish();
+-            assert!(end.key7().is_some() && mark.upgrade().is_some());
++            assert!(end.key7().is_none());
++            assert!(mark.upgrade().is_some());
+             {
+                 let mut check=delayed.checker(&mut owner,&end,&stamp,&worker,&fence);
+                 assert!(!check(21,false) && !check(21,true));
+diff --git a/boundary15.rs b/boundary15.rs
+--- a/boundary15.rs
++++ b/boundary15.rs
+@@ -31,18 +31,30 @@ async fn wh01_rejects_unread_and_pending_vote_after_repair(){
+     let retired=sender.receive(r.unwrap()).await.unwrap().unwrap();assert!(!retired.may_forward(&sender));
+     assert_eq!(retired.input.request_id,902);
+   }
+-  let make=|id|envelope(id,Payload::RendererInput(pb::RendererInput{player_id:1,request_id:id,disclosure_epoch:7,
+-      intent:Some(Intent::SurrenderChoice(pb::SurrenderChoice{schema:1,request:4294967297,expected:3,agree:Some(false)}))}));
+-  let raw=Packet::Command{ticket,frame:encode(&make(outer)).await.unwrap()};
++  let make=|id,intent|envelope(id,Payload::RendererInput(pb::RendererInput{player_id:1,request_id:id,disclosure_epoch:7,
++      intent:Some(intent)}));
++  let vote=Intent::SurrenderChoice(pb::SurrenderChoice{schema:1,request:4294967297,expected:3,agree:Some(false)});
++  let unwired=Packet::Command{ticket,frame:encode(&make(outer,vote.clone())).await.unwrap()};
++  let prior=sender.highest_request();
++  let (w,r)=tokio::join!(write(&mut app,&unwired),read(&mut rt));w.unwrap();
++  assert!(sender.receive(r.unwrap()).await.unwrap().is_none());
++  assert_eq!(sender.highest_request(),prior);
++  let ordinary=||Intent::Stop(Default::default());
++  let raw=Packet::Command{ticket,frame:encode(&make(outer,ordinary())).await.unwrap()};
+   let (w,r)=tokio::join!(write(&mut app,&raw),read(&mut rt));w.unwrap();
+   let accepted=sender.receive(r.unwrap()).await.unwrap().unwrap();assert!(accepted.may_forward(&sender));
+   if seq==20{
+-   pending=Some(accepted);old=Some(Packet::Command{ticket,frame:encode(&make(902)).await.unwrap()});
++   pending=Some(accepted);old=Some(Packet::Command{ticket,frame:encode(&make(902,ordinary())).await.unwrap()});
+    let stalled=status(22,State::Stalled);let (w,r)=tokio::join!(sender.state(&mut rt,&stalled),read(&mut app));
+    w.unwrap();r.unwrap();assert!(sender.active().is_none());
+   }else{
+    let b=crate::binding(1);let ready=join(b,1,2,true).await.unwrap();
+-   assert_eq!(admit(&ready,b,7,accepted.input),Some(crate::c(4294967297,3,false)));
++   assert!(matches!(accepted.input.intent,Some(Intent::Stop(_))));
++   let Payload::RendererInput(input)=transfer(outer,make(outer,vote).payload.unwrap()).await else {panic!()};
++   let disabled=join(b,1,0,false).await.unwrap();
++   assert!(admit(&disabled,b,7,input.clone()).is_none());
++   assert!(admit(&ready,b,8,input.clone()).is_none());
++   assert_eq!(admit(&ready,b,7,input),Some(crate::c(4294967297,3,false)));
+    assert!(sender.receive(raw).await.unwrap().is_none());
+   }
+  }
