@@ -540,19 +540,21 @@ function M.rollback(options,state,root)
 end
 
 -- 刪掉一個資料夾；裡面有連到別處的連結就停，不會刪到別人的東西。
-local function remove_tree(folder)
+-- Lua 內建的刪檔不認中文檔名，也先停；act 是 false 時只檢查。
+local function remove_tree(folder,act)
   local function walk(at,act)
     for name in lfs.dir(at) do
       if name~='.' and name~='..' then
         local full=at..'/'..name
         local mode=lfs.symlinkattributes(full,'mode')
         assert(mode=='directory' or mode=='file','裡面有連結，先查清楚：'..full)
+        assert(not name:find('[\128-\255]'),'檔名有中文，這個工具刪不掉，先搬走或自己刪：'..full)
         if mode=='directory' then walk(full,act) elseif act then assert(os.remove(full)) end
       end
     end
     if act then assert(lfs.rmdir(at)) end
   end
-  walk(folder,false);walk(folder,true)
+  walk(folder,false);if act then walk(folder,true) end
 end
 
 -- 名單裡舊的整合包（最近 KEEP 包以外）。先改名單再刪，中斷也不會留下指到半包的名單。in_use(資料夾) 說現在有沒有局在用。
@@ -574,9 +576,12 @@ function M.clean(apply,root,in_use)
     else keep.versions[#keep.versions+1]=row end
   end
   if apply and #files>0 then
-    for _,file in ipairs(files) do assert(not in_use(file),'有局正在用：'..file) end
+    for _,file in ipairs(files) do
+      assert(not in_use(file),'有局正在用：'..file)
+      if not path.is_file(file) then remove_tree(file,false) end -- 全部檢查過才改名單，不會刪到一半
+    end
     write_passed(list_file,keep)
-    for _,file in ipairs(files) do if path.is_file(file) then assert(os.remove(file)) else remove_tree(file) end end
+    for _,file in ipairs(files) do if path.is_file(file) then assert(os.remove(file)) else remove_tree(file,true) end end
   end
   return files
 end
