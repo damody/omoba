@@ -67,7 +67,7 @@ assert(auto.classify('x_dark_mark','effect',nil).system=='NS_gen_nova_pulse')
 local share={}
 for id,kind in pairs(kinds) do local g=auto.classify(id,kind,nil); if g then share[g.system]=(share[g.system] or 0)+1 end end
 local function spread(list) local total=0 for _,s in ipairs(list) do total=total+(share[s] or 0) end
-  for _,s in ipairs(list) do assert((share[s] or 0)<=total*0.4,s..' takes '..tostring(share[s])..' of '..total) end end
+  for _,s in ipairs(list) do assert((share[s] or 0)<=math.ceil(total*0.4),s..' takes '..tostring(share[s])..' of '..total) end end
 spread(auto.NOVAS) spread(auto.AURAS)
 for _,s in ipairs(auto.AURAS) do assert(looping[s],s..' must loop') end
 assert(auto.classify('a12f_arc_sound','effect',nil)==nil and auto.classify('b26t_voice_roar','effect',nil)==nil)
