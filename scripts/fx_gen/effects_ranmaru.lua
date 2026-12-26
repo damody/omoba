@@ -134,15 +134,6 @@ return function(E)
 
   -- `a31t_split_arrow` (every split arrow: on each attack and each volley, so many at once). Lean: a blue streak and
   -- a head glow; loops.
-  -- A part of an arrow in flight: its front end is 17 cm ahead of the source, the rest behind; gone when the arrow lands.
-  local function flying(L, o)
-    local long = o.grow and ("(%s * saturate(Particles.Age / 0.14))"):format(o.long) or tostring(o.long)
-    local at = ("Position Particles.Position = hlsl { Engine.Owner.Position + (Engine.Owner.SystemXAxis * (17.0 - %s * 0.5) + float3(0.0, 0.0, 100.0)) * %s };"):format(long, L.S)
-    local text = L.emitter({ name = o.name, comment = o.comment, material = o.material, life = 20.0, count = 1, dur = 20.0, world = true, face = "velocity", camera = 10,
-      spawn = { at }, update = { at, "Vector Particles.Velocity = hlsl { Engine.Owner.SystemXAxis * 10.0 };",
-        ("Vector2 Particles.SpriteSize = hlsl { float2(%s, %s) * %s };"):format(o.w, long, L.S), L.color(o.color) } })
-    return (text:gsub("InactiveResponse = Complete", "InactiveResponse = Kill", 1))
-  end
   E.a31t_split_arrow = function(L)
     return L.system({
       name = "NS_gen_a31t_split_arrow",
@@ -153,8 +144,8 @@ return function(E)
       emitters = {
         -- 2026-12-26: up to 5 leave him on every attack and a full streak ran through his body. One particle a part, so
         -- the streak grows out behind the head (0.14 s), like his own arrow (om-cue NS_omfre_arrow).
-        flying(L, { name = "NE_Shaft", comment = "Streak 16 x 130 cm behind the head.", material = "gen_streak", w = 16, long = 130, grow = true, color = c(SKY, 1.0, "1.0") }),
-        flying(L, { name = "NE_Head", comment = "Slim head 18 x 34 cm.", material = "gen_glow", w = 18, long = 34, color = c(SKY, 1.0, "1.0") }),
+        require("fx_gen.kit").flying(L, { name = "NE_Shaft", comment = "Streak 16 x 130 cm behind the head.", material = "gen_streak", w = 16, long = 130, grow = true, color = c(SKY, 1.0, "1.0") }),
+        require("fx_gen.kit").flying(L, { name = "NE_Head", comment = "Slim head 18 x 34 cm.", material = "gen_glow", w = 18, long = 34, color = c(SKY, 1.0, "1.0") }),
       },
     })
   end

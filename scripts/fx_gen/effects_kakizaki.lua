@@ -74,19 +74,33 @@ return function(E)
   -- `b30t_slash` (R purgatory slash in flight, radius 500). A great crimson-orange crescent, a glow and a wake of
   -- flame; loops.
   E.b30t_slash = function(L)
-    local w = radius(500) * 1.4
+    local R = radius(500) -- what it hits: this circle, carried 1700
+    -- It turns to its path once it has moved; until then it is not drawn.
+    local SEEN = "saturate((Particles.Age - 0.05) * 30.0)"
+    -- It opens out of him to the full circle in 0.12 s: the cast itself hits everyone in that circle round him.
+    -- An arc of the circle round the source, size times R across, back R behind.
+    local function front(name, comment, material, size, back, z, sort, color)
+      local open = "(0.3 + 0.7 * saturate((Particles.Age - 0.05) / 0.12))"
+      local at = ("Position Particles.Position = hlsl { float3(%s * %s, 0.0, %s) * %s };"):format(L.num(-R * back), open, L.num(z), L.S)
+      return L.emitter({ name = name, comment = comment, material = material, life = 1.0, count = 1, loop = "Infinite", face = "ground", sort = sort,
+        spawn = { at, "float Particles.SpriteRotation = hlsl { 18.0 };" },
+        update = { at, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * %s * %s * %s };"):format(L.num(R * size), open, L.S), L.color(color) } })
+    end
     return L.system({
       name = "NS_gen_b30t_slash",
       comment = "B30 R purgatory slash in flight: crimson-orange crescent, glow, wake of flame; loops.",
       props = { "Color Tint = (1.0, 0.3, 0.08, 1.0)" },
       loop = "Infinite", dur = 1.0,
-      bounds = "box(-500.0, -500.0, -50.0, 500.0, 500.0, 320.0)",
+      bounds = "box(-950.0, -950.0, -50.0, 950.0, 950.0, 320.0)",
       emitters = {
-        L.glow({ name = "NE_Crescent", comment = ("Crescent %d cm."):format(math.floor(w)), material = "gen_crescent", life = 0.06, rate = 20, loop = "Infinite", z = 100, camera = 30, from = w, to = w,
-          color = c(PURGE, 1.0, "1.0") }),
-        L.glow({ name = "NE_Glow", comment = "Glow 220 cm.", material = "gen_glow", life = 0.06, rate = 20, loop = "Infinite", z = 100, camera = 25, from = 220, to = 220, color = c(PURGE, 0.5, "1.0") }),
-        L.sparks({ name = "NE_Wake", comment = "16 flames a second left behind.", rate = 16, loop = "Infinite", world = true, z = 90, radius = w * 0.35, speed = { 5, 20 }, up = 40, drag = 1.0,
-          life = { 0.25, 0.4 }, size = { 15, 40 }, material = "gen_flame", color = c(PURGE, 0.9, L.FADE), camera = 20 }),
+        -- 2026-12-26: the crescent faced the camera, 900 cm of it mostly off the screen, and only its round glow was seen
+        -- to move. Now it lies flat: the front half of the circle the slash hits in, fire left on the path.
+        front("NE_Crescent", "The slash lying flat; its outer edge is the circle.", "gen_shape_crescent_thick", 2.17, 0, 90, 2, c(PURGE, 0.62, SEEN)),
+        front("NE_Edge", "The bright edge, on the circle.", "gen_shape_crescent", 2 / 0.93, 0, 94, 3, c({ 1.8, 1.25, 0.55 }, 1.0, SEEN)),
+        front("NE_Ghost", "Its afterimage behind.", "gen_shape_crescent_thick", 1.95, 0.35, 86, 1, c(PURGE, 0.55, "0.55 * " .. SEEN)),
+        front("NE_Ghost2", "A fainter one further behind.", "gen_shape_crescent_thick", 1.7, 0.75, 82, 0, c(PURGE, 0.5, "0.3 * " .. SEEN)),
+        L.sparks({ name = "NE_Wake", comment = "150 flames a second left burning on the path (0.57 s of flight).", rate = 150, loop = "Infinite", world = true, z = 45, radius = R * 0.85, speed = { 5, 20 }, up = 90, drag = 1.0,
+          life = { 0.55, 0.9 }, size = { 48, 92 }, material = "gen_proc_ember_plume", color = c(PURGE, 0.62, L.FADE), camera = 20 }),
       },
     })
   end

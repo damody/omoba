@@ -532,5 +532,7 @@ require("fx_gen.effects_c18_c24")(E)
 require("fx_gen.effects_sasaki")(E)
 -- Last: the ALICE types carried over to the rest (vfx batches 176 on); a system listed there replaces its older shape.
 require("fx_gen.effects_alice")(E)
+-- Shared disarm and invisible states (effects_status.lua).
+require("fx_gen.effects_status")(E)
 
 return E

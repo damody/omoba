@@ -164,4 +164,9 @@ return {
   -- Kenshin r12 (acceptance-kenshin-r11 中 1): frost ferns spreading on the floor under the ult (no circle: not an area).
   kenshin_frost_fern = { parent = "M_OmFxSprite", texture = "T_fx_kenshin_frost_fern", scalars = { Black = 0.02, Gain = 1.0, Halo = 1, Mono = 1 } },
   flare_rays = { parent = "M_OmFxSprite", texture = "T_fx_flare_rays", scalars = { Black = 0.02, Gain = 1.0, Halo = 1, Mono = 1 } },
+  -- One texture and procedural noise (M_OmFxProc); used by the shared disarm.
+  proc_mist = { parent = "M_OmFxProc", texture = "T_fx_soft_glow", textures = { Noise = "T_fx_alice_noise" },
+    scalars = { Black = 0.02, Core = 0.08, Distort = 0.18, Edge = 0.38, Erode = 0.52, Gain = 1.35, Halo = 1, Mono = 1, NScale = 1.2, NSpeed = 0.65, NoiseMul = 0.85, Soft = 28 } },
+  proc_chains = { parent = "M_OmFxProc", texture = "T_fx_slow_chains", textures = { Noise = "T_fx_alice_noise" },
+    scalars = { Black = 0.04, Core = 0.3, Distort = 0.05, Edge = 0.15, Erode = 0.3, Gain = 1.25, Halo = 1, Mono = 1, NScale = 1.4, NSpeed = 0.6, NoiseMul = 0.35, Twist = -0.45 } },
 }

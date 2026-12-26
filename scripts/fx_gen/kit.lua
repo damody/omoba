@@ -155,6 +155,16 @@ function K.heal_lights(L, n, up, col)
     drag = 0.6, life = { 0.7, 1.0 }, size = { 62, 62 }, material = "gen_star", color = c(col, 1.0, "1.6 * saturate(Particles.NormalizedAge * 6.0) * " .. L.FADE), camera = 25 })
 end
 
+-- A part of an arrow in flight: its front end is 17 cm ahead of the source, the rest behind; gone when the arrow lands.
+function K.flying(L, o)
+  local long = o.grow and ("(%s * saturate(Particles.Age / 0.14))"):format(o.long) or tostring(o.long)
+  local at = ("Position Particles.Position = hlsl { Engine.Owner.Position + (Engine.Owner.SystemXAxis * (17.0 - %s * 0.5) + float3(0.0, 0.0, 100.0)) * %s };"):format(long, L.S)
+  local text = L.emitter({ name = o.name, comment = o.comment, material = o.material, life = 20.0, count = 1, dur = 20.0, world = true, face = "velocity", camera = 10,
+    spawn = { at }, update = { at, "Vector Particles.Velocity = hlsl { Engine.Owner.SystemXAxis * 10.0 };",
+      ("Vector2 Particles.SpriteSize = hlsl { float2(%s, %s) * %s };"):format(o.w, long, L.S), L.color(o.color) } })
+  return (text:gsub("InactiveResponse = Complete", "InactiveResponse = Kill", 1))
+end
+
 function K.status(L, o)
   local e = {}
   local a = o.alpha or 0.9

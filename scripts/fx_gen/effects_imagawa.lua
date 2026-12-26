@@ -68,16 +68,20 @@ return function(E)
   -- -----------------------------------------------------------------------------------------------------------------
   -- `b15d_split_arrow` (D 多重箭: each split arrow in flight). Lean: a flame arrow head and a short ember trail; loops.
   E.b15d_arrow = function(L)
+    local fly = require("fx_gen.kit").flying
     return L.system({
       name = "NS_gen_b15d_arrow",
-      comment = "B15 D multishot arrow in flight: flame head, short ember trail; loops, lean.",
+      comment = "B15 D multishot arrow in flight: pale shaft, flame streak, embers; loops, lean.",
       props = { "Color Tint = (1.0, 0.55, 0.15, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-200.0, -200.0, -50.0, 200.0, 200.0, 300.0)",
       emitters = {
-        L.glow({ name = "NE_Head", comment = "Flame head 60 cm.", material = "gen_glow", life = 0.06, rate = 20, loop = "Infinite", z = 110, camera = 35, from = 60, to = 60, color = c(FLAME, 0.9, "1.0") }),
-        L.sparks({ name = "NE_Trail", comment = "12 embers a second left behind.", rate = 12, loop = "Infinite", world = true, z = 110, radius = 8, speed = { 5, 15 }, drag = 1.0,
-          life = { 0.15, 0.25 }, size = { 5, 16 }, color = c(FLAME, 1.2, L.FADE), camera = 20 }),
+        -- 2026-12-26: only a round orange glow was seen flying. An arrow now: his own (om-cue NS_omfre_arrow), thinner, burning.
+        fly(L, { name = "NE_Fire", comment = "Flame-orange streak 24 x 135 cm behind the head.", material = "gen_streak", w = 24, long = 135, grow = true, color = c({ 1.7, 0.5, 0.04 }, 1.0, "0.9") }),
+        fly(L, { name = "NE_Shaft", comment = "Pale gold shaft 8 x 90 cm.", material = "gen_streak", w = 8, long = 90, grow = true, color = c({ 1.8, 1.55, 0.9 }, 1.0, "1.0") }),
+        fly(L, { name = "NE_Head", comment = "Bright head 16 x 32 cm.", material = "gen_glow", w = 16, long = 32, color = c({ 1.8, 1.6, 1.1 }, 1.0, "1.0") }),
+        L.sparks({ name = "NE_Trail", comment = "24 embers a second left behind.", rate = 24, loop = "Infinite", world = true, z = 100, radius = 8, speed = { 5, 15 }, drag = 1.0,
+          life = { 0.2, 0.35 }, size = { 6, 18 }, color = c({ 1.8, 0.7, 0.12 }, 1.0, L.FADE), camera = 20 }),
       },
     })
   end

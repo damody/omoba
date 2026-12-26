@@ -143,6 +143,7 @@ return {
   fx_level_up = { system = "NS_gen_level_up", tint = { 1.0, 0.78, 0.25 } },
   fx_recall = { system = "NS_gen_recall", tint = { 0.25, 0.65, 1.0 } },
   fx_heal = { system = "NS_gen_heal", tint = { 0.3, 1.0, 0.4 } },
+  fx_disarm = { system = "NS_gen_disarm", tint = { 0.95, 0.28, 0.22 } },
   fx_shield = { system = "NS_gen_guard", tint = { 0.55, 0.8, 1.0 } },
   fx_root = { system = "NS_gen_root", tint = { 0.4, 0.9, 0.35 } },
   fx_silence = { system = "NS_gen_silence", tint = { 0.65, 0.3, 1.0 } },
