@@ -1,4 +1,4 @@
--- 官網生成器入口：建置並執行 om-site，參數原樣轉送，回傳它的 exit code。邏輯都在 omfre/crates/om-site。
+-- 官網生成器入口：建置並執行 om-site，參數原樣轉送，回傳它的 exit code。邏輯都在 crates/om-site（client 或 omfre 底下）。
 --
 --   tools\lua\lua.exe scripts\omfre_site.lua [--no-build] [--out DIR] [--config FILE] [--check] [--refresh-effects]
 --
@@ -14,6 +14,8 @@ local p,process,platform=b.lib('path'),b.lib('process'),b.lib('platform')
 
 local function main(argv)
   local omfre=p.join(b.root,'omfre')
+  -- 12-26 起 om-site 搬到子模組 client/；還沒搬的副本仍在 omfre/。
+  local home=p.is_file(p.join(b.root,'client','crates','om-site','Cargo.toml')) and p.join(b.root,'client') or omfre
   local build,refresh,extra=true,false,{'--repo',b.root}
   for _,v in ipairs(argv) do
     if v=='--no-build' then build=false elseif v=='--refresh-effects' then refresh=true else extra[#extra+1]=v end
@@ -26,7 +28,7 @@ local function main(argv)
     return r.exit_code
   end
   local function binary(folder,name) return p.join(folder,'release',platform.is_windows and name..'.exe' or name) end
-  local function compile() return run('cargo',{'build','--release','-p','om-site','--target-dir',target},omfre) end
+  local function compile() return run('cargo',{'build','--release','-p','om-site','--target-dir',target},home) end
   if refresh and not build then io.stderr:write('--refresh-effects 不能和 --no-build 一起用\n');return 2 end
   if build then
     local code=compile()
@@ -35,7 +37,7 @@ local function main(argv)
   local exe=binary(target,'om-site')
   if refresh then
     local oracle=p.join(target,'site-oracle')
-    local code=run('cargo',{'build','--release','--target-dir',oracle},p.join(omfre,'crates','om-site','oracle'))
+    local code=run('cargo',{'build','--release','--target-dir',oracle},p.join(home,'crates','om-site','oracle'))
     if code~=0 then return code end
     local r=process.run(binary(oracle,'om-site-oracle'),{'dump'},{check=false})
     if r.exit_code~=0 then io.stderr:write(r.stderr or '');return r.exit_code end
