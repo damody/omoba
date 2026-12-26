@@ -106,6 +106,7 @@ return function(E)
 
   -- `fx_invis_enter`: turning invisible.
   E.invis_enter = function(L)
+    local TURN = "(float(Particles.UniqueID) * 1.0472 + Particles.NormalizedAge * 0.9)"
     return L.system({
       name = "NS_gen_invis_enter",
       comment = "Shared stealth enter transition (redesign 2026-11-13 / 2026-12-20, zero flipbooks): inward-collapsing streaks, dissolving phantom veil, core dim, subtle ground shadow, 0.55 s.",
@@ -116,19 +117,26 @@ return function(E)
         F.dark({ name = "NE_ShadowDip", comment = "Brief ground shadow 155 -> 85 cm contracting as the unit vanishes.",
           material = "gen_dark_flat", rgb = { 0.42, 0.52, 0.62 }, alpha = 0.48, life = 0.4, count = 1, dur = 0.7,
           from = 155, to = 85 }),
-        L.emitter({ name = "NE_InwardStreaks", comment = "14 twilight streaks pulled inward into the body.",
-          material = "gen_shape_streak", life = 0.32, count = 14, dur = 0.7, face = "velocity", camera = 32,
+        L.emitter({ name = "NE_InwardStreaks", comment = "5 twilight streaks pulled inward into the body.",
+          material = "gen_shape_streak", life = 0.32, count = 5, dur = 0.7, face = "velocity", camera = 32,
           spawn = { L.pos(0, 0, 92), ring_loc(L, 125),
             "AddVelocity(VelocityMode = FromPoint, RandomnessMode = SimulationDefaults, VelocitySpeed = RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = -380.0, Maximum = -280.0));",
             "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 35.0));" },
           update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(9.0, 56.0) * %s * %s };"):format(PULSE, L.S),
             L.color(tinted(1.55, PULSE)) } }),
-        proc_puffs(L, { name = "NE_DissolveVeil", comment = "Procedural noise-eroded stealth veil 165 -> 95 cm folding inward.",
-          material = "gen_proc_wisp", count = 4, dur = 0.7, z = 92, sphere = 22,
-          from = 165, to = 95, life = { 0.38, 0.52 }, turn = 130, camera = 34, color = tinted(1.3, "0.72 * " .. FADE) }),
-        F.shape({ name = "NE_VanishCore", comment = "Soft twilight wink 90 -> 20 cm at chest.",
-          material = "gen_shape_glow", z = 95, camera = 42, life = 0.25, count = 1, at = 0.12, dur = 0.7,
-          from = 90, to = 20, color = rgba(0.75, 1.4, 1.68, FADE) }),
+        -- 2026-12-26: the veil was white and hid him for half a second. It closes round his feet now; the body stays clear.
+        L.emitter({ name = "NE_DissolveVeil", comment = "6 wide soft banks of mist lying round the feet, long side along the circle, drawn in 88 -> 50 cm and gone by 0.5 s; the body stands on them.",
+          material = "gen_proc_mist", life = 0.5, count = 6, dur = 0.7, face = "ground", sort = -1,
+          spawn = { L.pos(0, 0, 6) },
+          update = {
+            ("Position Particles.Position = hlsl { float3(cos(%s), sin(%s), 0.0) * lerp(88.0, 50.0, %s) * %s + float3(0.0, 0.0, 6.0) * %s };"):format(TURN, TURN, A, L.S, L.S),
+            ("float Particles.SpriteRotation = hlsl { %s * 57.2958 };"):format(TURN),
+            ("Vector2 Particles.SpriteSize = hlsl { float2(250.0, 135.0) * lerp(1.0, 0.7, %s) * %s };"):format(A, L.S),
+            L.color(rgba(0.85, 1.0, 1.25, "0.5 * saturate(Particles.Age / 0.06) * saturate((0.5 - Particles.Age) / 0.2)")),
+          } }),
+        F.shape({ name = "NE_VanishCore", comment = "A small twilight wink 45 -> 12 cm at the chest.",
+          material = "gen_shape_glow", z = 95, camera = 42, life = 0.2, count = 1, at = 0.12, dur = 0.7,
+          from = 45, to = 12, color = rgba(0.75, 1.4, 1.68, "0.7 * " .. FADE) }),
       },
     })
   end
@@ -305,6 +313,8 @@ return function(E)
     local d = K.area_diameter(300)
     local d_ring = ("(%s * 1.0256)"):format(d)
     local r_spawn = ("(%s * 0.48)"):format(d)
+    -- No Radius given: not an area skill (method 7.5), so no ring and no motes along it; the pulse on him stays.
+    local area = "step(1.0, User.Radius)"
     local ang = "(Particles.MaterialRandom * 6.283185)"
     return L.system({
       name = "NS_gen_spell_hint_self",
@@ -321,7 +331,7 @@ return function(E)
           spawn = { L.pos(0, 0, 5) },
           update = {
             ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * %s * %s };"):format(d_ring, L.S),
-            L.color(tinted(1.62, "saturate(Particles.Age / 0.04) * " .. FADE)),
+            L.color(tinted(1.62, area .. " * saturate(Particles.Age / 0.04) * " .. FADE)),
           } }),
         F.shape({ name = "NE_CasterPulse", comment = "Soft gather glow 150 cm at the caster's chest.",
           material = "gen_flare_rays", z = 85, camera = 38, life = 0.22, count = 1, dur = 0.9,
@@ -332,7 +342,7 @@ return function(E)
           update = {
             ("Position Particles.Position = hlsl { (float3(cos(%s), sin(%s), 0.0) * %s + float3(0.0, 0.0, 8.0 + 75.0 * Particles.NormalizedAge)) * %s };"):format(ang, ang, r_spawn, L.S),
             ("Vector2 Particles.SpriteSize = hlsl { float2(10.0, 48.0) * %s * %s };"):format(PULSE, L.S),
-            L.color(tinted(1.55, PULSE)),
+            L.color(tinted(1.55, area .. " * " .. PULSE)),
           } }),
       },
     })
