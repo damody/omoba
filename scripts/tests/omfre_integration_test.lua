@@ -122,6 +122,10 @@ do
   path.write(folder..'/tree/src/a.rs','one\r\ntwo\r\n',true,true);assert(different()=='')
   path.write(folder..'/tree/src/b.rs','one\nTWO\n',true,true);os.remove(folder..'/tree/src/c.rs');path.write(folder..'/tree/src/new.rs','x',true,true);path.write(folder..'/tree/src/note.txt','x',true,true)
   assert(different()=='src/b.rs src/c.rs src/new.rs',different())
+  -- 整個資料夾已經從提交裡搬走：留在副本的舊檔不算；但全部都找不到就是比錯了
+  path.write(folder..'/tree/moved/old.rs','x',true,true)
+  assert(#M.differences(folder..'/repo',commit,folder..'/tree',{'src','moved'},folder..'/index')==3)
+  assert(#M.differences(folder..'/repo',commit,folder..'/tree',{'moved'},folder..'/index')==1)
 end
 assert(M.options({'build','--version','0.1.9','--at-erps','abc'}).at.erps=='abc' and not pcall(M.options,{'build','--version','0.1.9','--at-other','a'}))
 assert(math.type(M.driver_errors(3600000))=='integer')

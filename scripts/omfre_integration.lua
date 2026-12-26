@@ -432,6 +432,11 @@ function M.differences(repository,commit,tree,paths,index)
   local function git(...) return process.run('git',{'-c','core.quotepath=off','-C',repository,'--work-tree='..tree,...},{env=env}).stdout end
   os.remove(index)
   git('read-tree',commit)
+  -- 那個提交已經沒有的資料夾（例如搬進 omfre 的 om-trace）不比：副本裡會留著上一輪的舊檔，但沒有人編它。
+  local there={}
+  for _,name in ipairs(paths) do if git('ls-files','--',name)~='' then there[#there+1]=name end end
+  if #there==0 then return {'提交裡找不到要比的檔'} end
+  paths=there
   local out={}
   local function add(text) for file in text:gmatch('[^\r\n]+') do out[#out+1]=file end end
   add(git('diff','--name-only','--ignore-submodules=all',commit,'--',table.unpack(paths)))
