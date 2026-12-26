@@ -39,7 +39,7 @@ local function main(argv)
   end
   local r=process.run('cargo',{'build','--release','--offline','-j','8','-p','om-launcher','--bin','om-launcher','--target',TARGET,'--target-dir',target,
     '--config',('target.%s.rustflags=[%s]'):format(TARGET,table.concat(flags,','))},
-    {cwd=p.join(b.root,'omfre'),check=false,env={OM_LAUNCHER_CONFIG=o.config,OM_LAUNCHER_LICENSES=list,OM_UPDATE_TRUST=trust}})
+    {cwd=p.join(b.root,'client'),check=false,env={OM_LAUNCHER_CONFIG=o.config,OM_LAUNCHER_LICENSES=list,OM_UPDATE_TRUST=trust}})
   if r.exit_code~=0 then error((r.stderr or ''):sub(-4000),0) end
 
   local folder=p.join(o.out,'Windows')

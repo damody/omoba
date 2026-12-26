@@ -52,7 +52,7 @@ local function main(argv)
   end
   if build then
     local code=run('build om-pack','cargo',{'build','--release','-j','12','-p','om-assets','--features','materials','--bin','om-pack','--target-dir',target})
-    if code==0 then code=run('build om-content-refs','cargo',{'build','--release','-j','12','-p','om-content','--bin','om-content-refs','--target-dir',target}) end
+    if code==0 then code=run('build om-content-refs','cargo',{'build','--release','-j','12','--manifest-path',p.join(b.root,'client','Cargo.toml'),'-p','om-content','--bin','om-content-refs','--target-dir',target}) end
     if code~=0 then return code end
   end
   assert(p.is_file(exe),'om-pack not found: '..exe..' (add --build)')
@@ -96,7 +96,7 @@ local function main(argv)
   local failed=0
   for _,name in ipairs(platforms) do
     local file=p.join(out,'omfre-'..name..'.omp')
-    local args={'build','--platform',name,'--root',b.root,'--out',file,'--fonts',fonts,'--cache',p.join(omfre,'target','pack-cache')}
+    local args={'build','--platform',name,'--root',b.root,'--world-materials',p.join(b.root,'client','crates','om-world','materials'),'--out',file,'--fonts',fonts,'--cache',p.join(omfre,'target','pack-cache')}
     -- 貼圖壓縮很吃 CPU，預設留一半以上給其他工作。
     if not threads then args[#args+1]='--threads';args[#args+1]='8' end
     for _,v in ipairs(extra) do args[#args+1]=v end

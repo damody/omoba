@@ -120,7 +120,7 @@ function M.needs(relatives)
       need.cargo=true;need.server=true
     end
     -- omfre: its own crates, the shared crates and generated content, and the omfue tables it embeds.
-    if lower:match('^omfre/') or lua_data or codegen or lower:match('^omoba%-[%w-]+/') or lower:match('^specs/')
+    if lower:match('^omfre/') or lower:match('^client/') or lua_data or codegen or lower:match('^omoba%-[%w-]+/') or lower:match('^specs/')
       or lower:match('^omfue/bridge/') or lower=='omfue/config/defaultgame.ini' or lower:match('^omfue/content/omoba/ui/[^/]+%.json$') then
       need.omfre=true
     end
@@ -390,6 +390,12 @@ function M.check(plan,need,d)
       ok,err=pcall(run,d,'cargo check omfre','cargo',{'check','--manifest-path',d.path.join(tree,'omfre','Cargo.toml'),
         '--workspace'},{env=env})
       d.log(('[land] cargo check omfre took %d s'):format(os.time()-started))
+      -- 遊戲程式（client/）建在引擎上，自己一個 workspace。
+      if ok and d.path.is_directory(d.path.join(tree,'client','crates')) then
+        started=os.time()
+        ok,err=pcall(run,d,'cargo check client','cargo',{'check','--manifest-path',d.path.join(tree,'client','Cargo.toml'),'--workspace'},{env=env})
+        d.log(('[land] cargo check client took %d s'):format(os.time()-started))
+      end
     end
     if not ok then
       -- Name the crates first; the compiler output follows.

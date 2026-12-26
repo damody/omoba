@@ -182,7 +182,7 @@ local function pack(name)
   local state={['貼圖上限']=limits}
   -- om-pack 直接讀的來源；.uasset 只經由匯出結果進來。
   local function plain(file) return not file:find('%.uasset$') and not file:find('%.umap$') end
-  for _,dir in ipairs{'omfue/Content/Omoba','omfue/DFX','omfue/DShader','omfue/SourceArt','omfre/target/export','omfre/crates/om-assets/profiles','omfre/target/tools/noto-cjk','omfre/crates/om-world/materials','omfre/look'} do tree(state,ROOT..'/'..dir,plain) end
+  for _,dir in ipairs{'omfue/Content/Omoba','omfue/DFX','omfue/DShader','omfue/SourceArt','omfre/target/export','omfre/crates/om-assets/profiles','omfre/target/tools/noto-cjk','client/crates/om-world/materials','omfre/look'} do tree(state,ROOT..'/'..dir,plain) end
   add(state,RELEASE..'om-pack'..EXE)
   add(state,ROOT..'/scripts/omfre_pack.lua')
   return stage('pack-'..name..'-'..(OUT:gsub('[^%w]+','_')),'打包 '..name,state,package_file(name),function()
@@ -209,7 +209,7 @@ local function run(name)
   if not options.exe then
     say('編譯 om-game')
     if not options['dry-run'] then
-      local r=process.run('cargo',{'build','--release','-j','12','--manifest-path',ROOT..'/omfre/Cargo.toml','-p','om-game'},{check=false})
+      local r=process.run('cargo',{'build','--release','-j','12','--manifest-path',ROOT..'/client/Cargo.toml','-p','om-game','--target-dir',os.getenv('CARGO_TARGET_DIR') or ROOT..'/omfre/target'},{check=false})
       if r.exit_code~=0 then say('編譯失敗\n'..r.stderr);return false end
     end
   end
@@ -219,7 +219,7 @@ local function run(name)
   end
   local recording=options.replay or os.getenv('OMFRE_REPLAY') or ROOT..'/omfre/target/W0/rec/solo-summon.omrec'
   if not p.is_file(recording) then
-    say('執行 windows：沒有錄檔 '..recording..'；用 --replay 指定，或用 --live 跑實機局（錄法見 omfre/crates/om-presentation/README.md）')
+    say('執行 windows：沒有錄檔 '..recording..'；用 --replay 指定，或用 --live 跑實機局（錄法見 client/crates/om-presentation/README.md）')
     return false
   end
   local folder=ROOT..'/omfre/target/pipeline/shots'

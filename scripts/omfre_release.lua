@@ -182,7 +182,7 @@ function M.run(options)
   local head=snapshot and client.mirrored_commit(snapshot) or nil
   path.write(path.join(root,'package-report.json'),json.encode({schema='omfre.release.v1',platform='windows',content_hash=content,game_version=game_version,version=options.version,
     script_modules_hash=built.set_hash,assets_content_id=json.read((assets:gsub('%.omp$','.report.json'))).content_id,
-    omfre_head=head,built=not options.no_build,bytes=bytes,files=files,missing=missing}),true)
+    omfre_head=head,client_head=snapshot and client.mirrored_commit(snapshot,'client') or nil,built=not options.no_build,bytes=bytes,files=files,missing=missing}),true)
   assert(#missing==0,'發佈包缺檔：'..table.concat(missing,'、'))
   print(('[omfre-release] 完成：%s，%d 個檔案，%.0f MB'):format(folder,#files,bytes/1e6))
   print('[omfre-release] 套件含 Mixamo 動畫，散布授權還沒查清楚，不要對外發行')

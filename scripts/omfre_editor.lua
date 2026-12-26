@@ -1,4 +1,4 @@
--- 編輯服務 omed 的入口（omfre/crates/om-editor；工具說明在 omfre/docs/editor-tools.md）。
+-- 編輯服務 omed 的入口（client/crates/om-editor；工具說明在 omfre/docs/editor-tools.md）。
 --
 --   tools\lua\lua.exe scripts\omfre_editor.lua start [--build] [--allow-write] [omed 的其他參數]
 --                                              在背景啟動，印出網址與登記檔；已經有一個在跑就不重開
@@ -36,7 +36,7 @@ function M.executable(build)
       for _,a in ipairs(what) do args[#args+1]=a end
       -- 整台機器很多線同時建置，各自設上限。
       if not os.getenv('CARGO_BUILD_JOBS') then args[#args+1]='-j';args[#args+1]='12' end
-      local r=process.run('cargo',args,{cwd=omfre,check=false})
+      local r=process.run('cargo',args,{cwd=p.join(b.root,'client'),check=false})
       assert(r.exit_code==0,'建置 '..what[2]..' 失敗：\n'..tostring(r.stderr))
     end
   end

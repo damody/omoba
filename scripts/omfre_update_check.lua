@@ -33,7 +33,7 @@ local function main(argv)
   end
   local omfre=p.join(b.root,'omfre')
   local target=os.getenv('CARGO_TARGET_DIR') or p.join(omfre,'target')
-  local r=process.run('cargo',{'build','--release','--offline','-j','8','-p','om-launcher','--bin','om-launcher-check','--target-dir',target},{cwd=omfre,check=false})
+  local r=process.run('cargo',{'build','--release','--offline','-j','8','-p','om-launcher','--bin','om-launcher-check','--target-dir',target},{cwd=p.join(b.root,'client'),check=false})
   if r.exit_code~=0 then error((r.stderr or ''):sub(-4000),0) end
   local work=p.join(omfre,'target','update-check')
   p.mkdir_p(work)

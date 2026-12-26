@@ -139,11 +139,11 @@ end
 
 -- 每個平台的執行檔由哪些 cargo 套件組成；和 omfre_run_client、run_moba_split_local、omfre_apk 建置的一樣。
 local function programs(target,from)
-  if target=='android' then return {{from..'/omfre/android/app/Cargo.toml',{},'aarch64-linux-android'}} end
+  if target=='android' then return {{from..'/client/android/app/Cargo.toml',{},'aarch64-linux-android'}} end
   local pc='x86_64-pc-windows-msvc'
-  if target=='launcher' then return {{from..'/omfre/Cargo.toml',{'-p','om-launcher'},pc}} end
+  if target=='launcher' then return {{from..'/client/Cargo.toml',{'-p','om-launcher'},pc}} end
   return {
-    {from..'/omfre/Cargo.toml',{'-p','om-game'},pc},
+    {from..'/client/Cargo.toml',{'-p','om-game'},pc},
     {from..'/omoba-client-runtime/Cargo.toml',{},pc},
     {from..'/scripts/Cargo.toml',require('script_dlls').cargo_packages({},from),pc},
   }

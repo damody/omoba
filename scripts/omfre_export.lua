@@ -113,7 +113,7 @@ local FORM_BASE='jungle_oni'
 local NEW_FORMS={jungle_strategist='',jungle_kabukimono='',jungle_pirate_captain='',minion_samurai='',summon_water_spirit='',npc_merchant='_Armature_Idle_Loop'}
 local function forms(registry)
   local out={}
-  for name in c.read(c.root..'/omfre/crates/om-world/src/stand_in.rs'):gmatch('"([%l%d_]+)",%s*%d+%.%d+%)') do
+  for name in c.read(c.root..'/client/crates/om-world/src/stand_in.rs'):gmatch('"([%l%d_]+)",%s*%d+%.%d+%)') do
     if registry[('/Game/Omoba/Characters/TripoV1/%s/%s'):format(name,name)] then out[name]=true end
   end
   for name in pairs(NEW_FORMS) do if registry[('/Game/Omoba/Characters/TripoV1/%s/%s'):format(name,name)] then out[name]=true end end

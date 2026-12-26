@@ -203,7 +203,7 @@ function M.make_host(package,build,logs)
   end
   files['erps-server.exe']=cargo('erps',path.join(b.root,'omfre','target','erps'),'erps-server.exe',{'-p','erps','--bin','erps-server','--features','accounts'})
   files['omoba-match-agent.exe']=cargo('omoba-match-agent',path.join(b.root,'omoba-match-agent','target'),'omoba-match-agent.exe',{})
-  files['local_login.exe']=cargo('omfre',path.join(b.root,'omfre','target','play'),'examples/local_login.exe',{'-p','om-queue','--example','local_login'})
+  files['local_login.exe']=cargo('client',path.join(b.root,'omfre','target','play'),'examples/local_login.exe',{'-p','om-queue','--example','local_login'})
   M.keep_host(package,version,files)
 end
 

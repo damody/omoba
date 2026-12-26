@@ -241,6 +241,17 @@ report = core_run({}, 'omfre')
 check(report.passed and report.omfre_error:find('cargo check omfre failed', 1, true), 'a live check only warns too')
 report = core_run({}, 'omfre', true)
 check(not report.passed and report.error:find('cargo check omfre failed', 1, true), 'strict fails when omfre does not compile')
+-- The game's own workspace (client/) sits on omfre and is checked with it; without the submodule only omfre is.
+fail[path.join('omfre', 'Cargo.toml')] = nil
+reset(); report = core_run(core)
+check(not ran(path.join('tree', 'client', 'Cargo.toml')), 'without client/ only omfre is checked')
+put('target/land/tree/client/crates/x/src/lib.rs', 'x\n')
+reset(); report = core_run(core)
+check(ran(path.join('tree', 'client', 'Cargo.toml')), 'client/ is checked with omfre')
+fail[path.join('client', 'Cargo.toml')] = true; report = core_run({}, 'omfre', true)
+check(not report.passed and report.error:find('cargo check client failed', 1, true), 'strict fails when the game does not compile')
+reset(); fail[path.join('omfre', 'Cargo.toml')] = true
+check(land.needs({'client/crates/om-game/src/lib.rs'}).omfre, 'a change in client/ is checked')
 -- The message names the crates; --no-omfre turns the check off in both tools.
 local text_run = process.run
 process.run = function(exe, args, options)

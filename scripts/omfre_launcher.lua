@@ -1,4 +1,4 @@
--- 登入器入口：建置後在這台電腦上試，參數原樣轉送，回傳它的 exit code。邏輯都在 omfre/crates/om-launcher。
+-- 登入器入口：建置後在這台電腦上試，參數原樣轉送，回傳它的 exit code。邏輯都在 client/crates/om-launcher。
 --
 --   tools\lua\lua.exe scripts\omfre_launcher.lua [--no-build] [--game 遊戲資料夾] [--maintenance] [--demo [--uncheck]]
 --
@@ -22,7 +22,7 @@ local function main(argv)
   local build,extra=true,{'--repo',b.root,'--erps',binary(erps,'erps-server')}
   for _,v in ipairs(argv) do if v=='--no-build' then build=false else extra[#extra+1]=v end end
   if build then
-    local code=run('cargo',{'build','--release','-p','om-launcher','--target-dir',target},p.join(b.root,'omfre'))
+    local code=run('cargo',{'build','--release','-p','om-launcher','--target-dir',target},p.join(b.root,'client'))
     if code==0 then code=run('cargo',{'build','--release','-p','erps','--bin','erps-server','--features','accounts','--target-dir',erps},p.join(b.root,'erps')) end
     if code~=0 then return code end
   end

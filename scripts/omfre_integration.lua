@@ -10,7 +10,7 @@
 --   --packages DIR     資產套件的資料夾（omfre-windows.omp、omfre-android.omp 與報告）；預設用現用版
 --   --at-omfre H、--at-omoba H、--at-omb H、--at-erps H、--at-omfue H   凍結的提交。編完逐檔比對來源副本，有一個檔不同就停；
 --                      沒給的用開始那一刻的 HEAD。別條線改到一半的東西就不會混進來
---   --need-omfre H、--need-omoba H、--need-omb H   一定要含的提交，可重複；少了就停
+--   --need-omfre H、--need-client H、--need-omoba H、--need-omb H   一定要含的提交，可重複；少了就停
 --   --emulator         另外出一個帶本機配對伺服器的模擬器版（要 omfre/target/w5/match-launch.txt）
 --   --no-matches       只打包，不跑驗收
 --   --redo 名稱        重跑某一項（和靠它的項目）；沒給時接著上次沒做完的繼續
@@ -36,7 +36,7 @@ local M={LONGEST_STALL_MS=500,NOBU_SECONDS=690,KEEP=3}
 
 -- 來源副本裡，這些要和凍結的提交完全相同。主 repo 只列會編進遊戲的；specs、log4rs 是子模組，提交記在主 repo。
 -- omfue 只列用戶端編譯會讀的設定；特效與模型在素材套件裡，打包時另外從提交取。
-M.FROZEN={omfre={'.'},omb={'.'},erps={'.'},omfue={'Config/DefaultGame.ini',':(glob)Content/Omoba/UI/*.json'},omoba={'omoba-core','omoba-content-model','omoba-template-ids','omoba-sim','omoba-client-runtime','om-trace','proto',
+M.FROZEN={omfre={'.'},['client']={'.'},omb={'.'},erps={'.'},omfue={'Config/DefaultGame.ini',':(glob)Content/Omoba/UI/*.json'},omoba={'omoba-core','omoba-content-model','omoba-template-ids','omoba-sim','omoba-client-runtime','om-trace','proto',
   'rust-toolchain.toml','scripts/base_content','scripts/heroes','scripts/items','scripts/ability_kit','scripts/script-abi','scripts/lua_data'}}
 
 local ROOT=(b.root:gsub('\\','/'))
@@ -45,7 +45,7 @@ local SNAPSHOT=BUILD..'/split-src'
 local W5=ROOT..'/omfre/target/w5'
 
 function M.options(args)
-  local options={need={omfre={},omoba={},omb={}},at={},redo={}}
+  local options={need={omfre={},client={},omoba={},omb={}},at={},redo={}}
   options.command=args[1]
   local values={['--version']='version',['--integration']='integration',['--version-code']='code',['--behavior']='behavior',['--packages']='packages'}
   local flags={['--emulator']='emulator',['--no-matches']='no_matches',['--accepted']='accepted',['--apply']='apply'}
@@ -212,7 +212,7 @@ local function each_line(file) return path.is_file(file) and io.lines(file) or f
 
 -- 模擬器跑的是轉譯過的 arm64，jni 要用改過的版本；只改快照，做完還原。
 local function patched_snapshot(work)
-  local app=SNAPSHOT..'/omfre/android/app'
+  local app=SNAPSHOT..'/client/android/app'
   local saved={}
   for _,name in ipairs{'Cargo.toml','Cargo.lock'} do saved[name]=path.read(app..'/'..name,true) end
   local ok,why=pcall(function()
@@ -284,13 +284,13 @@ function M.jobs(options,state)
       -- 鏡像會寫入副本的 omfue；那裡是連結的話會蓋掉正式目錄沒提交的檔（2026-12-26 發生過）。
       assert(lfs.symlinkattributes(ROOT..'/target/w5/tree/omfue','mode')~='link','target/w5/tree/omfue 是連結，先拆掉')
       local getenv=os.getenv
-      os.getenv=function(name) return name=='OMFRE_COMMIT' and state.frozen.omfre or name=='OMFUE_COMMIT' and state.frozen.omfue or getenv(name) end
+      os.getenv=function(name) return name=='OMFRE_COMMIT' and state.frozen.omfre or name=='OMOBA_CLIENT_COMMIT' and state.frozen['client'] or name=='OMFUE_COMMIT' and state.frozen.omfue or getenv(name) end
       local ok,why=pcall(require('omfre_run_client').mirror_source,ROOT..'/target/w5/tree',process)
       os.getenv=getenv;assert(ok,why)
       return lua(state,'mobile-check','omfre_apk.lua',{'game','--check-code','--source',ROOT..'/target/w5/tree'},{CARGO_TARGET_DIR=W5,CARGO_INCREMENTAL='0',CARGO_PROFILE_DEV_DEBUG='0'})
     end},
     {name='desktop',start=function()
-      local with_commit={OMFRE_COMMIT=state.frozen.omfre,OMFUE_COMMIT=state.frozen.omfue}
+      local with_commit={OMFRE_COMMIT=state.frozen.omfre,OMOBA_CLIENT_COMMIT=state.frozen['client'],OMFUE_COMMIT=state.frozen.omfue}
       for key,value in pairs(env) do with_commit[key]=value end
       assert(not path.exists(folder..'/package'),'候選包已經存在，先改名：'..folder..'/package')
       return lua(state,'desktop','omfre_release.lua',with('--package',packages..'/omfre-windows.omp','--output',folder..'/package'),with_commit,function(code)
@@ -298,7 +298,7 @@ function M.jobs(options,state)
         local report=json.read(folder..'/package/package-report.json')
         state.package,state.game_version,state.omfre=folder..'/package',report.game_version,report.omfre_head
         if report.game_version:match('^%d+')~=tostring(options.behavior) then return false,'行為版本是 '..report.game_version end
-        for _,row in ipairs{{'omfre',ROOT..'/omfre',report.omfre_head},{'omoba',ROOT,'HEAD'},{'omb',ROOT..'/omb','HEAD'}} do
+        for _,row in ipairs{{'omfre',ROOT..'/omfre',report.omfre_head},{'client',ROOT..'/client',report.client_head},{'omoba',ROOT,'HEAD'},{'omb',ROOT..'/omb','HEAD'}} do
           for _,commit in ipairs(options.need[row[1]]) do if not contains(row[2],commit,row[3]) then return false,row[1]..' 缺 '..commit end end
         end
         for name,commit in pairs(state.frozen) do
@@ -382,7 +382,7 @@ function M.build(options)
   options.packages=path.absolute(options.packages):gsub('\\','/')
   if not state.done.desktop then
     state.frozen,state.source_check=M.frozen_commits(ROOT,options.at),nil
-    json.write(state.folder..'/sources.json',M.sources(ROOT,{'omoba','omb','omfre','omfue','erps'}),true)
+    json.write(state.folder..'/sources.json',M.sources(ROOT,{'omoba','omb','omfre','client','omfue','erps'}),true)
     path.write(state.folder..'/DefaultGame.ini',process.run('git',{'-C',ROOT..'/omfue','show',state.frozen.omfue..':Config/DefaultGame.ini'}).stdout,true,true)
   end
   local jobs=M.jobs(options,state)
@@ -598,7 +598,7 @@ local function build_host(args)
   local files={['omobab.exe']=BUILD..'/release/omobab.exe',['moba-config.exe']=BUILD..'/release/moba-config.exe',
     ['erps-server.exe']=cargo('erps','erps-server.exe',{'-p','erps','--bin','erps-server','--features','accounts'}),
     ['omoba-match-agent.exe']=cargo('omoba-match-agent','omoba-match-agent.exe',{}),
-    ['local_login.exe']=cargo('omfre','examples/local_login.exe',{'-p','om-queue','--example','local_login'})}
+    ['local_login.exe']=cargo('client','examples/local_login.exe',{'-p','om-queue','--example','local_login'})}
   local package=assert(play.package(args.package))
   assert(play.fits(package,args.version),'對局伺服器和遊戲的版本不同')
   play.keep_host(package,args.version,files)

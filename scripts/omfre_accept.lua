@@ -64,7 +64,7 @@ end
 
 -- 登記表核對。沒有 om-marks 時是失敗，不能當成通過。
 function M.audit(tool,log)
-  if not path.is_file(tool) then return 'FAIL','找不到 '..tool..'；用 cargo build --release -p om-client --features replay --bin om-marks 建置，或以 --om-marks 指定' end
+  if not path.is_file(tool) then return 'FAIL','找不到 '..tool..'；用 cargo build --release --manifest-path client/Cargo.toml --target-dir omfre/target -p om-client --features replay --bin om-marks 建置，或以 --om-marks 指定' end
   local result=b.lib('process').run(tool,{'audit',log},{cwd=b.root,check=false})
   local lines={}
   for line in (result.stdout or ''):gmatch('[^\r\n]+') do lines[#lines+1]=line end

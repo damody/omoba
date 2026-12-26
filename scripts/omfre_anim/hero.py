@@ -579,7 +579,7 @@ class Hero:
         import datetime
         import shutil
         export = os.path.join(ROOT, 'omfre/target/w15/export')
-        target, manifest = target or os.path.join(ROOT, 'omfre/crates/om-content/data/animation-overrides.json'), os.path.join(export, 'manifest.json')
+        target, manifest = target or os.path.join(ROOT, 'client/crates/om-content/data/animation-overrides.json'), os.path.join(export, 'manifest.json')
         body = next(u['body'] for u in load(tables)['units'] if u['kind'] == 'Hero' and u['id'] == self.hero)
         body, worn = body['animations'], body['attachments']
         mine, slots = load(os.path.join(self.work, 'game/manifest.json')), load(os.path.join(self.work, 'game/bindings.json'))[self.hero]

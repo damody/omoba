@@ -15,14 +15,15 @@ local M={}
 M.PACKAGE='omfre-windows.omp'
 function M.is_packaged(exe) return path.is_file(path.join(path.parent(exe),M.PACKAGE)) end
 
-M.CARGO={'build','--release','--manifest-path',path.join(b.root,'omfre','Cargo.toml'),'-p','om-game'}
+M.CARGO={'build','--release','--manifest-path',path.join(b.root,'client','Cargo.toml'),'-p','om-game',
+  '--target-dir',os.getenv('CARGO_TARGET_DIR') or path.join(b.root,'omfre','target')}
 
 -- 把 omfre 已提交的版本放進原始碼快照的 omfre/，回傳 commit。別條線正在改的檔案不會混進來，建好的執行檔也不會馬上過期。
 -- 用快照旁邊自己的 git index，不碰 omfre 共用的那份；只改寫有變的檔案，cargo 才能增量建置。
 -- 快照裡的資料夾若是連到正式目錄的連結，寫進去會蓋掉別人沒提交的檔（2026-12-26 12:01 發生過），所以先擋下。
 function M.mirror_source(snapshot,process)
   local lfs=require('lfs')
-  for _,part in ipairs{'','/omfre','/omfue','/omfue/Config','/omfue/Content','/omfue/Content/Omoba','/omfue/Content/Omoba/UI'} do
+  for _,part in ipairs{'','/omfre','/client','/omfue','/omfue/Config','/omfue/Content','/omfue/Content/Omoba','/omfue/Content/Omoba/UI'} do
     if lfs.symlinkattributes(snapshot..part,'mode')=='link' then
       error(('原始碼副本的 %s 是連結，寫入會改到它指的正式檔案；請先拆掉連結，換成一般資料夾'):format(snapshot..part),0) end
   end
@@ -33,6 +34,12 @@ function M.mirror_source(snapshot,process)
   local wanted=os.getenv('OMFRE_COMMIT')
   local commit=git('rev-parse','--verify',(wanted and wanted~='' and wanted or 'HEAD')..'^{commit}'):match('%x+')
   git('read-tree','--reset','-u',commit)
+  -- 遊戲程式在自己的倉庫（client/），一樣只取已提交的版本：OMOBA_CLIENT_COMMIT 指定，沒設就用 HEAD。
+  local game,asked=path.mkdir_p(path.join(snapshot,'client')),os.getenv('OMOBA_CLIENT_COMMIT')
+  local game_env={GIT_INDEX_FILE=snapshot..'.client-index'}
+  local function main_git(...) return process.run('git',{'-C',path.join(b.root,'client'),'--work-tree='..game,...},{cwd=b.root,env=game_env}).stdout end
+  local game_commit=main_git('rev-parse','--verify',(asked and asked~='' and asked or 'HEAD')..'^{commit}'):match('%x+')
+  main_git('read-tree','--reset','-u',game_commit)
   -- 前端建置要讀的 omfue 設定不在 split 的快照範圍內。從 omfue 已提交的版本取（協調者 2026-12-26，第四輪起），
   -- 工作目錄裡沒提交的不會進包；OMFUE_COMMIT 指定凍結的那個，沒設就用 HEAD。內容沒變就不改寫，免得每次重編。
   local fue=path.join(b.root,'omfue')
@@ -49,11 +56,12 @@ function M.mirror_source(snapshot,process)
   end
   path.write(snapshot..'.omfue-commit',fue_commit..'\n',true)
   path.write(snapshot..'.omfre-commit',commit..'\n',true)
+  path.write(snapshot..'.client-commit',game_commit..'\n',true)
   return commit
 end
 
--- 快照裡的 omfre 是哪個提交。
-function M.mirrored_commit(snapshot) return path.read(snapshot..'.omfre-commit'):match('%x+') end
+-- 快照裡的 omfre（或 client）是哪個提交。
+function M.mirrored_commit(snapshot,name) return path.read(snapshot..'.'..(name or 'omfre')..'-commit'):match('%x+') end
 
 -- 用共用正式建置的 om-client 開局時，說清楚它是哪個提交編的、之後主線又多了哪些會影響用戶端的提交。
 -- 只提醒、不擋：主線幾乎隨時有新提交，擋下來大家都開不了局。查不到就不說。
@@ -62,12 +70,15 @@ function M.build_note(exe,deps)
   local repo=path.join(b.root,'omfre')
   if slash(exe)~=slash(path.join(repo,'target','release','om-client.exe')) then return {} end
   local ok,lines=pcall(function()
-    local commit=(deps and deps.commit or M.mirrored_commit)(path.join(b.root,'target','split-src'))
     local run=deps and deps.run or b.lib('process').run
-    local log=run('git',{'-C',repo,'log','--format=%h %s',commit..'..HEAD','--','crates','Cargo.toml','Cargo.lock'},{cwd=b.root}).stdout
-    local out,newer={},{}
-    for line in log:gmatch('[^\r\n]+') do newer[#newer+1]=line end
-    out[1]=('[match] 用戶端是 omfre %s 編的'):format(commit:sub(1,8))
+    local out,newer,built={},{},{}
+    for _,name in ipairs{'client','omfre'} do -- 遊戲程式與引擎是兩個倉庫
+      local commit=(deps and deps.commit or M.mirrored_commit)(path.join(b.root,'target','split-src'),name)
+      local log=run('git',{'-C',path.join(b.root,name),'log','--format=%h %s',commit..'..HEAD','--','crates','Cargo.toml','Cargo.lock'},{cwd=b.root}).stdout
+      for line in log:gmatch('[^\r\n]+') do newer[#newer+1]=name..' '..line end
+      built[#built+1]=name..' '..commit:sub(1,8)
+    end
+    out[1]=('[match] 用戶端是 %s 編的'):format(table.concat(built,'、'))
     if #newer>0 then out[1]=out[1]..('；之後主線有 %d 個改到程式的提交不在裡面：'):format(#newer) end
     for i=1,math.min(#newer,5) do out[#out+1]='[match]   '..newer[i] end
     if #newer>5 then out[#out+1]=('[match]   …另外 %d 個'):format(#newer-5) end
@@ -164,7 +175,7 @@ function M.use_in_split(split,exe,default_exe,target,extra)
   function split.build_commands(opts,shadow,snapshot)
     local list=build_commands(opts,shadow,snapshot)
     if snapshot then
-      list[#list+1]={exe='cargo',args={'build','--release','--manifest-path',path.join(snapshot,'omfre','Cargo.toml'),'-p','om-game','--target-dir',target}}
+      list[#list+1]={exe='cargo',args={'build','--release','--manifest-path',path.join(snapshot,'client','Cargo.toml'),'-p','om-game','--target-dir',target}}
     end
     return list
   end

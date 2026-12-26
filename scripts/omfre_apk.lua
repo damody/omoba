@@ -2,7 +2,7 @@
 --
 --   tools\lua\lua.exe scripts\omfre_apk.lua [game|demo] [選項]
 --
---   game  正式用戶端：omfre/android/app（om-game、client runtime、全部 script 模組；預設）
+--   game  正式用戶端：client/android/app（om-game、client runtime、全部 script 模組；預設）
 --   demo  om-vk 的最小 Vulkan 程式，只用來驗證打包流程
 --
 --   --package FILE    資產套件（預設 omfre/target/packages/omfre-android.omp）
@@ -33,6 +33,8 @@ local licenses=require('omfre_licenses')
 local p,process,platform=b.lib('path'),b.lib('process'),b.lib('platform')
 local ROOT=(b.root:gsub('\\','/'))
 local OMFRE=ROOT..'/omfre'
+-- 手機程式在主 repo 的 client/；套件、工具與產物仍在 omfre/target。
+local CLIENT=ROOT..'/client'
 local WORK=OMFRE..'/target/android'
 local API,ABI,TRIPLE,PAGE=28,'arm64-v8a','aarch64-linux-android',16384
 local ASSET='assets/omfre-android.omp'
@@ -142,11 +144,11 @@ local function build_library(t,target)
   local args=options.check_code and {'check','--locked','-j','8','--target',TRIPLE} or {'build','--release','-j',os.getenv('CARGO_BUILD_JOBS') or '12','--target',TRIPLE}
   for _,v in ipairs(target.cargo) do args[#args+1]=v end
   if options.check_code then
-    run('檢查手機版能不能編譯：'..target.name,'cargo',args,{cwd=options.source and options.source..'/omfre' or OMFRE,env=env})
+    run('檢查手機版能不能編譯：'..target.name,'cargo',args,{cwd=(options.source or ROOT)..(options.target=='game' and '/client' or '/omfre'),env=env})
     return
   end
   local slot <close> = require('build_slot').acquire(b.root,'omfre_apk '..target.name)
-  run('編譯 '..target.name,'cargo',args,{cwd=options.source and options.source..'/omfre' or OMFRE,env=env})
+  run('編譯 '..target.name,'cargo',args,{cwd=(options.source or ROOT)..(options.target=='game' and '/client' or '/omfre'),env=env})
   local file=dir..'/'..TRIPLE..'/release/'..target.file
   assert(p.is_file(file),'沒有產生 '..file)
   return file
@@ -166,7 +168,7 @@ local function build(t)
   run('去除符號',t.strip,{'--strip-unneeded','-o',stage..'/'..LIB,library})
   local base,aligned=WORK..'/'..options.target..'-base.apk',WORK..'/'..options.target..'-aligned.apk'
   os.remove(base);os.remove(aligned)
-  run('產生 manifest',t.aapt2,{'link','-o',base,'--manifest',OMFRE..'/android/AndroidManifest.xml','-I',t.android,'--version-code',options.code,'--version-name',options.version,'--debug-mode'})
+  run('產生 manifest',t.aapt2,{'link','-o',base,'--manifest',CLIENT..'/android/AndroidManifest.xml','-I',t.android,'--version-code',options.code,'--version-name',options.version,'--debug-mode'})
   -- jar 的 0 是不壓縮：函式庫與資產套件都要能直接從 APK 裡讀。
   local entries={'uf0M',base,'-C',stage,LIB}
   if options.assets then

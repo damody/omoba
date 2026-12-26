@@ -3,7 +3,7 @@
 -- The caller fixes the field order, and long lists take one row a line, so a change reads as a small diff.
 local json = require("_bootstrap").lib("json")
 local M = {}
-M.DIR = "omfre/crates/om-content/data/"
+M.DIR = "client/crates/om-content/data/"
 
 -- fields: { { name, value }, ... }. A list of tables is written one element a line; row_width puts
 -- that many elements of a flat list on a line.

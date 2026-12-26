@@ -48,7 +48,7 @@ function M.commands(backend,jobs)
   end
   list[#list+1]={args={'build','--release','--manifest-path',path.join(b.root,'omoba-client-runtime','Cargo.toml'),
     '--features','compiled-content-only,'..feature},env=rust}
-  list[#list+1]={args={'build','--release','--manifest-path',path.join(b.root,'omfre','Cargo.toml'),'-p','om-game','--features',feature},env=omfre}
+  list[#list+1]={args={'build','--release','--manifest-path',path.join(b.root,'client','Cargo.toml'),'-p','om-game','--features',feature},env=omfre}
   for _,command in ipairs(list) do
     table.insert(command.args,2,'--jobs');table.insert(command.args,3,tostring(jobs or 12))
   end

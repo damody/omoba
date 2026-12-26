@@ -133,14 +133,18 @@ end
 do -- 共用建置的用戶端落後哪些提交
   local b=require('_bootstrap');local path=b.lib('path')
   local shared=path.join(b.root,'omfre','target','release','om-client.exe')
-  local function note(exe,log)
-    return client.build_note(exe,{commit=function() return '1234567890ab' end,run=function(_,args)
-      assert(args[5]=='1234567890ab..HEAD');if not log then error('沒有 git') end return {stdout=log} end})
+  -- game：遊戲程式（client）的新提交；engine：引擎（omfre）的。
+  local function note(exe,game,engine)
+    return client.build_note(exe,{commit=function(_,name) return name=='client' and '1234567890ab' or 'fedcba098765' end,run=function(_,args)
+      local is_game=args[2]==path.join(b.root,'client');assert(is_game or args[2]==path.join(b.root,'omfre'))
+      assert(args[5]==(is_game and '1234567890ab' or 'fedcba098765')..'..HEAD');if not game then error('沒有 git') end return {stdout=is_game and game or engine or ''} end})
   end
   assert(#note('D:/x/om-client.exe','a 甲\n')==0,'別的執行檔不說')
-  local lines=note(shared:gsub('\\','/'),'');assert(#lines==1 and lines[1]:find('12345678',1,true) and not lines[1]:find('不在裡面',1,true))
+  local lines=note(shared:gsub('\\','/'),'');assert(#lines==1 and lines[1]:find('client 12345678、omfre fedcba09',1,true) and not lines[1]:find('不在裡面',1,true))
   lines=note(shared,'a 甲\r\nb 乙\n');assert(#lines==3 and lines[1]:find('2 個',1,true) and lines[3]:find('b 乙',1,true))
   lines=note(shared,('a 甲\n'):rep(8));assert(#lines==7 and lines[7]:find('3 個',1,true))
+  lines=note(shared,'a 甲\n','b 乙\n');assert(#lines==3 and lines[2]:find('client a 甲',1,true) and lines[3]:find('omfre b 乙',1,true))
+  lines=note(shared,'','b 乙\n');assert(#lines==2 and lines[1]:find('1 個',1,true))
   assert(#note(shared)==0,'查不到不影響開局')
 end
 -- 快照裡的 omfue 設定來自已提交的版本，不是工作目錄；內容相同（只差換行）就不改寫。
@@ -148,8 +152,11 @@ do
   local path=require('_bootstrap').lib('path')
   local root=path.join(require('_bootstrap').root,'target','omfre-mirror-test-'..os.time()..'-'..math.random(0,99999))
   local committed={['Config/DefaultGame.ini']='[a]\nb=1\n',['Content/Omoba/UI/t.json']='{"committed":true}'}
+  local game_dir,seen=path.join(require('_bootstrap').root,'client'),nil
   local fake={run=function(_,args)
     local line=table.concat(args,' ')
+    if args[2]==game_dir and line:find('read%-tree') then seen=args[#args] end
+    if args[2]==game_dir and line:find('rev%-parse') then return {stdout=('cd'):rep(20)..'\n'} end
     if line:find('rev%-parse') then return {stdout=(line:find('omfue',1,true) and 'fe' or 'ab'):rep(20)..'\n'} end
     if line:find('ls%-tree') then return {stdout='Content/Omoba/UI/t.json\nContent/Omoba/UI/t.png\n'} end
     local file=line:match(' show %x+:(.+)$')
@@ -157,6 +164,8 @@ do
   end}
   local function mirror() return require('omfre_run_client').mirror_source(path.join(root,'snap'),fake) end
   assert(mirror()==('ab'):rep(20))
+  assert(seen==('cd'):rep(20),'遊戲程式要取 client 倉庫已提交的版本')
+  assert(path.read(path.join(root,'snap')..'.client-commit'):match('%x+')==('cd'):rep(20))
   local ini=path.join(root,'snap','omfue','Config','DefaultGame.ini')
   assert(path.read(ini,true)==committed['Config/DefaultGame.ini'],'設定要來自提交')
   assert(path.read(path.join(root,'snap','omfue','Content','Omoba','UI','t.json'),true)=='{"committed":true}')
@@ -179,6 +188,6 @@ do
   assert(path.read(path.join(real,'Config','DefaultGame.ini'),true)=='別人沒提交的')
   require('lfs').rmdir(link);assert(path.is_file(path.join(real,'Config','DefaultGame.ini')))
   os.remove(path.join(real,'Config','DefaultGame.ini'))
-  for _,f in ipairs{ini,path.join(root,'snap','omfue','Content','Omoba','UI','t.json'),path.join(root,'snap')..'.omfue-commit',path.join(root,'snap')..'.omfre-commit'} do os.remove(f) end
+  for _,f in ipairs{ini,path.join(root,'snap','omfue','Content','Omoba','UI','t.json'),path.join(root,'snap')..'.omfue-commit',path.join(root,'snap')..'.omfre-commit',path.join(root,'snap')..'.client-commit'} do os.remove(f) end
 end
 print('omfre_run_client_test ok')
