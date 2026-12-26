@@ -510,7 +510,7 @@ local data = {
       ability_type = "active",
       authored_package = "hattori_hanzo",
       cast_type = "instant",
-      description = "以兩點指定方向擲出鉤鎖：先飛向第一點，到點後轉向第二點的方向，總長最多 1200、半寬 150。碰到的第一個敵人受到 100/200/300/400 物理傷害（無視魔免）、失去隱形，並沿鉤鎖走過的路徑被拉回施法起點，拉回期間暈眩；若先碰到友軍，則把友軍拉回且不造成傷害。出手後半藏自身僵直 0.3 秒。",
+      description = "以兩點指定方向擲出鉤鎖：先飛向第一點，到點後轉向第二點的方向，總長最多 1200、半寬 150。碰到的第一個敵人受到 100/200/300/400 物理傷害（無視魔免）、失去隱形，並沿鉤鎖走過的路徑被拉回施法起點，拉回期間暈眩。出手後半藏自身僵直 0.3 秒。",
       display_name = "忍法．勾鎖鐮",
       extras = {
         arm_distance = { 30.0, 30.0, 30.0, 30.0 },
@@ -582,7 +582,7 @@ local data = {
         },
         text = {
           en = {
-            body = "Throws a chain hook along a two-point vector: it flies to the first point, then turns toward the second, up to {hook_distance} in total with a half-width of {hook_width}. The first enemy hit takes {hook_damage} physical damage (pierces spell immunity), loses invisibility and is dragged back along the hook's path to where Hanzo cast it, stunned while pulled; if an ally is hit first, the ally is pulled back without damage. Hanzo cannot act for {followthrough} seconds after throwing.",
+            body = "Throws a chain hook along a two-point vector: it flies to the first point, then turns toward the second, up to {hook_distance} in total with a half-width of {hook_width}. The first enemy hit takes {hook_damage} physical damage (pierces spell immunity), loses invisibility and is dragged back along the hook's path to where Hanzo cast it, stunned while pulled. Hanzo cannot act for {followthrough} seconds after throwing.",
             name = "Ninja Art: Chain Sickle",
             pieces = {
               { text = "Throws a chain hook along a two-point vector: it flies to the first point, then turns toward the second, up to " },
@@ -591,16 +591,14 @@ local data = {
               { value = "hook_width" },
               { text = ". The first enemy hit takes " },
               { value = "hook_damage" },
-              {
-                text = " physical damage (pierces spell immunity), loses invisibility and is dragged back along the hook's path to where Hanzo cast it, stunned while pulled; if an ally is hit first, the ally is pulled back without damage. Hanzo cannot act for ",
-              },
+              { text = " physical damage (pierces spell immunity), loses invisibility and is dragged back along the hook's path to where Hanzo cast it, stunned while pulled. Hanzo cannot act for " },
               { value = "followthrough" },
               { text = " seconds after throwing." },
             },
-            rendered = "Throws a chain hook along a two-point vector: it flies to the first point, then turns toward the second, up to 1200 in total with a half-width of 150. The first enemy hit takes 100/200/300/400 physical damage (pierces spell immunity), loses invisibility and is dragged back along the hook's path to where Hanzo cast it, stunned while pulled; if an ally is hit first, the ally is pulled back without damage. Hanzo cannot act for 0.3 seconds after throwing.",
+            rendered = "Throws a chain hook along a two-point vector: it flies to the first point, then turns toward the second, up to 1200 in total with a half-width of 150. The first enemy hit takes 100/200/300/400 physical damage (pierces spell immunity), loses invisibility and is dragged back along the hook's path to where Hanzo cast it, stunned while pulled. Hanzo cannot act for 0.3 seconds after throwing.",
           },
           zh_TW = {
-            body = "以兩點指定方向擲出鉤鎖：先飛向第一點，到點後轉向第二點的方向，總長最多 {hook_distance}、半寬 {hook_width}。碰到的第一個敵人受到 {hook_damage} 物理傷害（無視魔免）、失去隱形，並沿鉤鎖走過的路徑被拉回施法起點，拉回期間暈眩；若先碰到友軍，則把友軍拉回且不造成傷害。出手後半藏自身僵直 {followthrough} 秒。",
+            body = "以兩點指定方向擲出鉤鎖：先飛向第一點，到點後轉向第二點的方向，總長最多 {hook_distance}、半寬 {hook_width}。碰到的第一個敵人受到 {hook_damage} 物理傷害（無視魔免）、失去隱形，並沿鉤鎖走過的路徑被拉回施法起點，拉回期間暈眩。出手後半藏自身僵直 {followthrough} 秒。",
             name = "忍法．勾鎖鐮",
             pieces = {
               { text = "以兩點指定方向擲出鉤鎖：先飛向第一點，到點後轉向第二點的方向，總長最多 " },
@@ -609,11 +607,11 @@ local data = {
               { value = "hook_width" },
               { text = "。碰到的第一個敵人受到 " },
               { value = "hook_damage" },
-              { text = " 物理傷害（無視魔免）、失去隱形，並沿鉤鎖走過的路徑被拉回施法起點，拉回期間暈眩；若先碰到友軍，則把友軍拉回且不造成傷害。出手後半藏自身僵直 " },
+              { text = " 物理傷害（無視魔免）、失去隱形，並沿鉤鎖走過的路徑被拉回施法起點，拉回期間暈眩。出手後半藏自身僵直 " },
               { value = "followthrough" },
               { text = " 秒。" },
             },
-            rendered = "以兩點指定方向擲出鉤鎖：先飛向第一點，到點後轉向第二點的方向，總長最多 1200、半寬 150。碰到的第一個敵人受到 100/200/300/400 物理傷害（無視魔免）、失去隱形，並沿鉤鎖走過的路徑被拉回施法起點，拉回期間暈眩；若先碰到友軍，則把友軍拉回且不造成傷害。出手後半藏自身僵直 0.3 秒。",
+            rendered = "以兩點指定方向擲出鉤鎖：先飛向第一點，到點後轉向第二點的方向，總長最多 1200、半寬 150。碰到的第一個敵人受到 100/200/300/400 物理傷害（無視魔免）、失去隱形，並沿鉤鎖走過的路徑被拉回施法起點，拉回期間暈眩。出手後半藏自身僵直 0.3 秒。",
           },
         },
         values = {
@@ -70695,7 +70693,7 @@ local data = {
       ability_type = "active",
       authored_package = "hattori_hanzo_old",
       cast_type = "instant",
-      description = "以兩點指定方向擲出鉤鎖：先飛向第一點，到點後轉向第二點的方向，總長最多 500/700/900/1300、半寬 150。碰到的第一個敵人受到 100/200/300/400 純粹傷害（無視魔免）、失去隱形，並沿鉤鎖走過的路徑被拉回施法起點，拉回期間暈眩；若先碰到友軍，則把友軍拉回且不造成傷害。出手後半藏自身僵直 0.3 秒。",
+      description = "以兩點指定方向擲出鉤鎖：先飛向第一點，到點後轉向第二點的方向，總長最多 500/700/900/1300、半寬 150。碰到的第一個敵人受到 100/200/300/400 純粹傷害（無視魔免）、失去隱形，並沿鉤鎖走過的路徑被拉回施法起點，拉回期間暈眩。出手後半藏自身僵直 0.3 秒。",
       display_name = "忍法．勾鎖鐮",
       extras = {
         arm_distance = { 30.0, 30.0, 30.0, 30.0 },
@@ -70767,7 +70765,7 @@ local data = {
         },
         text = {
           en = {
-            body = "Throws a chain hook along a two-point vector: it flies to the first point, then turns toward the second, up to {hook_distance} in total with a half-width of {hook_width}. The first enemy hit takes {hook_damage} pure damage (pierces spell immunity), loses invisibility and is dragged back along the hook's path to where Hanzo cast it, stunned while pulled; if an ally is hit first, the ally is pulled back without damage. Hanzo cannot act for {followthrough} seconds after throwing.",
+            body = "Throws a chain hook along a two-point vector: it flies to the first point, then turns toward the second, up to {hook_distance} in total with a half-width of {hook_width}. The first enemy hit takes {hook_damage} pure damage (pierces spell immunity), loses invisibility and is dragged back along the hook's path to where Hanzo cast it, stunned while pulled. Hanzo cannot act for {followthrough} seconds after throwing.",
             name = "Ninja Art: Chain Sickle",
             pieces = {
               { text = "Throws a chain hook along a two-point vector: it flies to the first point, then turns toward the second, up to " },
@@ -70776,16 +70774,14 @@ local data = {
               { value = "hook_width" },
               { text = ". The first enemy hit takes " },
               { value = "hook_damage" },
-              {
-                text = " pure damage (pierces spell immunity), loses invisibility and is dragged back along the hook's path to where Hanzo cast it, stunned while pulled; if an ally is hit first, the ally is pulled back without damage. Hanzo cannot act for ",
-              },
+              { text = " pure damage (pierces spell immunity), loses invisibility and is dragged back along the hook's path to where Hanzo cast it, stunned while pulled. Hanzo cannot act for " },
               { value = "followthrough" },
               { text = " seconds after throwing." },
             },
-            rendered = "Throws a chain hook along a two-point vector: it flies to the first point, then turns toward the second, up to 500/700/900/1300 in total with a half-width of 150. The first enemy hit takes 100/200/300/400 pure damage (pierces spell immunity), loses invisibility and is dragged back along the hook's path to where Hanzo cast it, stunned while pulled; if an ally is hit first, the ally is pulled back without damage. Hanzo cannot act for 0.3 seconds after throwing.",
+            rendered = "Throws a chain hook along a two-point vector: it flies to the first point, then turns toward the second, up to 500/700/900/1300 in total with a half-width of 150. The first enemy hit takes 100/200/300/400 pure damage (pierces spell immunity), loses invisibility and is dragged back along the hook's path to where Hanzo cast it, stunned while pulled. Hanzo cannot act for 0.3 seconds after throwing.",
           },
           zh_TW = {
-            body = "以兩點指定方向擲出鉤鎖：先飛向第一點，到點後轉向第二點的方向，總長最多 {hook_distance}、半寬 {hook_width}。碰到的第一個敵人受到 {hook_damage} 純粹傷害（無視魔免）、失去隱形，並沿鉤鎖走過的路徑被拉回施法起點，拉回期間暈眩；若先碰到友軍，則把友軍拉回且不造成傷害。出手後半藏自身僵直 {followthrough} 秒。",
+            body = "以兩點指定方向擲出鉤鎖：先飛向第一點，到點後轉向第二點的方向，總長最多 {hook_distance}、半寬 {hook_width}。碰到的第一個敵人受到 {hook_damage} 純粹傷害（無視魔免）、失去隱形，並沿鉤鎖走過的路徑被拉回施法起點，拉回期間暈眩。出手後半藏自身僵直 {followthrough} 秒。",
             name = "忍法．勾鎖鐮",
             pieces = {
               { text = "以兩點指定方向擲出鉤鎖：先飛向第一點，到點後轉向第二點的方向，總長最多 " },
@@ -70794,11 +70790,11 @@ local data = {
               { value = "hook_width" },
               { text = "。碰到的第一個敵人受到 " },
               { value = "hook_damage" },
-              { text = " 純粹傷害（無視魔免）、失去隱形，並沿鉤鎖走過的路徑被拉回施法起點，拉回期間暈眩；若先碰到友軍，則把友軍拉回且不造成傷害。出手後半藏自身僵直 " },
+              { text = " 純粹傷害（無視魔免）、失去隱形，並沿鉤鎖走過的路徑被拉回施法起點，拉回期間暈眩。出手後半藏自身僵直 " },
               { value = "followthrough" },
               { text = " 秒。" },
             },
-            rendered = "以兩點指定方向擲出鉤鎖：先飛向第一點，到點後轉向第二點的方向，總長最多 500/700/900/1300、半寬 150。碰到的第一個敵人受到 100/200/300/400 純粹傷害（無視魔免）、失去隱形，並沿鉤鎖走過的路徑被拉回施法起點，拉回期間暈眩；若先碰到友軍，則把友軍拉回且不造成傷害。出手後半藏自身僵直 0.3 秒。",
+            rendered = "以兩點指定方向擲出鉤鎖：先飛向第一點，到點後轉向第二點的方向，總長最多 500/700/900/1300、半寬 150。碰到的第一個敵人受到 100/200/300/400 純粹傷害（無視魔免）、失去隱形，並沿鉤鎖走過的路徑被拉回施法起點，拉回期間暈眩。出手後半藏自身僵直 0.3 秒。",
           },
         },
         values = {
