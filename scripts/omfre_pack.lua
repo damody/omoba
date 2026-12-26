@@ -8,6 +8,8 @@
 -- 一定會收；--no-manifest 時不收。還沒採用的加 --own-animations 才收。
 -- 沒給 --out 時，打好並檢查通過才設成現用版（omfre_packages.lua），有局在跑也可以換。--build 先編譯 om-pack 與 om-content-refs；--check 打包後驗證雜湊、全部載入一次，
 -- 並核對內容目錄（om-content）與資料檔引用的資產都在套件裡，缺的逐一列出、exit 1。--no-pack 不打包，只做 --build／--check。
+-- --at-client 提交：遊戲端材質從 client 的那個提交取（取到 --out 旁的 at-client），不讀工作目錄，別人改到一半的不會進套件。
+-- --commit 名稱=提交：只寫進報告（例如 --content-root 那份 omfue 的提交）；可重複，名稱 client 由 --at-client 自動寫。整合包兩個都要給。
 -- 打包前核對家紋檔 omfre/look/crests/crests.bin 的雜湊，不在或不同就停。
 -- 兩支都取自 CARGO_TARGET_DIR（預設 omfre/target）的 release。字型的取得方式見 om-assets/README.md。
 local source=debug.getinfo(1,'S').source:sub(2)
@@ -15,12 +17,13 @@ package.path=assert(source:match('^(.*)[/\\]'))..'/?.lua;'..package.path
 local b=require('_bootstrap')
 local lfs=require('lfs')
 local p,process,platform=b.lib('path'),b.lib('process'),b.lib('platform')
-local USAGE='Usage: tools/lua/lua.exe scripts/omfre_pack.lua [windows|android|all] [--build] [--check] [--no-pack] [--out DIR] [--manifest FILE|--no-manifest] [--own-animations] [om-pack build options]'
+local USAGE='Usage: tools/lua/lua.exe scripts/omfre_pack.lua [windows|android|all] [--build] [--check] [--no-pack] [--out DIR] [--manifest FILE|--no-manifest] [--own-animations] [--at-client COMMIT] [--commit NAME=COMMIT] [om-pack build options]'
 
 local function main(argv)
   local omfre=p.join(b.root,'omfre')
   local out=p.join(omfre,'target','packages')
   local platforms,build,check,pack,extra,threads,manifest,own={'windows','android'},false,false,true,{},false,nil,false
+  local at_client,commits=nil,{}
   local i=1
   while i<=#argv do
     local v=argv[i]
@@ -32,6 +35,10 @@ local function main(argv)
     elseif v=='--help' or v=='-h' then print(USAGE);return 0
     elseif v=='--no-manifest' then manifest=false
     elseif v=='--own-animations' then own=true
+    elseif v=='--at-client' then i=i+1;at_client=assert(argv[i],'--at-client needs a commit')
+    elseif v=='--commit' then
+      i=i+1;local name,commit=(argv[i] or ''):match('^([%w_%-]+)=(%x+)$')
+      commits[assert(name,'--commit needs name=commit')]=commit
     elseif v=='--out' then i=i+1;out=p.absolute((assert(argv[i],'--out needs a directory')))
     elseif v:sub(1,2)=='--' then
       extra[#extra+1]=v;i=i+1;extra[#extra+1]=assert(argv[i],v..' needs a value')
@@ -93,14 +100,21 @@ local function main(argv)
     extra[#extra+1]='--manifest';extra[#extra+1]=file
   end
   if pack then print('[omfre-pack] 家紋 '..require('omfre_packages').verify_crests(p.join(omfre,'look','crests')):sub(1,12)) end
+  local materials=p.join(b.root,'client','crates','om-world','materials')
+  local sources=require('omfre_pack_sources')
+  if pack and at_client then
+    materials,commits.client=sources.take(p.join(b.root,'client'),at_client,'crates/om-world/materials',p.join(out,'at-client'))
+    print('[omfre-pack] 遊戲端材質取自 client '..commits.client:sub(1,8))
+  end
   local failed=0
   for _,name in ipairs(platforms) do
     local file=p.join(out,'omfre-'..name..'.omp')
-    local args={'build','--platform',name,'--root',b.root,'--world-materials',p.join(b.root,'client','crates','om-world','materials'),'--out',file,'--fonts',fonts,'--cache',p.join(omfre,'target','pack-cache')}
+    local args={'build','--platform',name,'--root',b.root,'--world-materials',materials,'--out',file,'--fonts',fonts,'--cache',p.join(omfre,'target','pack-cache')}
     -- 貼圖壓縮很吃 CPU，預設留一半以上給其他工作。
     if not threads then args[#args+1]='--threads';args[#args+1]='8' end
     for _,v in ipairs(extra) do args[#args+1]=v end
     local code=pack and run('build '..name,exe,args) or 0
+    if code==0 and pack and next(commits) then sources.note((file:gsub('%.omp$','.report.json')),commits) end
     if code==0 and check then code=run('check '..name,exe,{'check',file}) end
     if code==0 and check then code=run('references '..name,exe,{'refs',file,'--list',list,'--root',b.root}) end
     if code==0 and publish then
