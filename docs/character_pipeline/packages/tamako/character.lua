@@ -7,7 +7,7 @@ return function(ctx)
       display_name = "玉子",
       title = "百箭的星弓",
       role = "marksman",
-      combat_read = "遠程 700 射手：對地面範圍內每個敵人各射一支追蹤箭並暈眩，爆裂箭沿直線留下長時間火焰，被動提高攻擊與靈活，大招暈眩目標並放出 10 支致命箭矢。",
+      combat_read = "遠程 700 射手：對地面範圍內每個敵人各射一支追蹤箭並暈眩，爆裂箭沿直線留下長時間火焰，被動提高攻擊與敏捷，大招暈眩目標並放出 10 支致命箭矢。",
     },
     identity = {
       game_hero_id = "tamako",

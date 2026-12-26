@@ -131,7 +131,7 @@ return function(ctx)
         },
         text = {
           zh_TW = { name = "雷光電閃",
-            body = "化為雷電射向目標敵人，在敵人之間傳導，共擊中 {max_jump} 次，每次對被擊中的敵人造成 {damage} 魔法傷害；下一個目標從被擊中者周圍 {jump_range} 內看得見的其他敵人（包含魔免）隨機挑選。期間宗茂消失且無敵，結束時雷電回到第一個目標，宗茂出現在其身旁並攻擊它。施放後 {buff_duration} 秒內造成的傷害提高 {damage_bonus}（雷電每次擊中都會刷新）；{crit_window} 秒內普攻有 {crit_chance} 機率造成 {crit_bonus} 的爆擊。" },
+            body = "化為雷電射向目標敵人，在敵人之間傳導，共擊中 {max_jump} 次，每次對被擊中的敵人造成 {damage} 魔法傷害；下一個目標從被擊中者周圍 {jump_range} 內看得見的其他敵人（包含魔免）隨機挑選。期間宗茂消失且無敵，結束時雷電回到第一個目標，宗茂出現在其身旁並攻擊它。施放後 {buff_duration} 秒內造成的傷害提高 {damage_bonus}（雷電每次擊中都會刷新）；{crit_window} 秒內普攻有 {crit_chance} 機率造成 {crit_bonus} 的暴擊。" },
           en = { name = "Lightning Flash",
             body = "Muneshige turns into lightning and strikes the target enemy, arcing between enemies for {max_jump} hits in total, each dealing {damage} magic damage; the next victim is chosen at random among other visible enemies (spell-immune ones included) within {jump_range} of the last one. He vanishes and is invulnerable meanwhile; at the end the lightning returns to the first target and he reappears beside it and attacks it. For {buff_duration} seconds after casting he deals {damage_bonus} more damage (refreshed by every lightning hit), and for {crit_window} seconds his attacks have a {crit_chance} chance to critically strike for {crit_bonus}." },
         },
@@ -152,7 +152,7 @@ return function(ctx)
             notes = "原作 modifier_C11W_buff：DAMAGEOUTGOING_PERCENTAGE %attack_buff、Duration 4；每次命中重套（刷新）並 SetStackCount + 1，datadriven 屬性不乘層數，層數只是顯示，不表達。沒寫 IsPurgable，暫定 basic。" },
           { id = "c11w_20_crit_window", duration = "$crit_window", stacking = "refresh", dispel = "basic", visibility = "buff",
             text = {
-              zh_TW = { name = "雷光", body = "普攻有 {crit_chance} 機率造成 {crit_bonus} 的爆擊。" },
+              zh_TW = { name = "雷光", body = "普攻有 {crit_chance} 機率造成 {crit_bonus} 的暴擊。" },
               en = { name = "Lightning", body = "Attacks have a {crit_chance} chance to critically strike for {crit_bonus}." } },
             reveal = "public", cue = "c11w_20_crit_aura",
             triggers = {

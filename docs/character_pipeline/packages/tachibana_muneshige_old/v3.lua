@@ -26,7 +26,7 @@ return function(ctx)
         },
         text = {
           zh_TW = { name = "雷切",
-            body = "立即在 {duration} 秒內基礎攻擊力 +{base_damage}，每次出手有 {crit_chance} 機率造成 {crit} 的爆擊。" },
+            body = "立即在 {duration} 秒內基礎攻擊力 +{base_damage}，每次出手有 {crit_chance} 機率造成 {crit} 的暴擊。" },
           en = { name = "Raikiri",
             body = "Instantly gains +{base_damage} base attack damage for {duration} seconds, and each attack has a {crit_chance} chance to critically strike for {crit} damage." },
         },
@@ -36,7 +36,7 @@ return function(ctx)
         statuses = {
           { id = "c11w_old_blade", duration = "$duration", stacking = "refresh", dispel = "basic", visibility = "buff",
             text = {
-              zh_TW = { name = "雷切", body = "基礎攻擊力 +{base_damage}；每次出手有 {crit_chance} 機率造成 {crit} 的爆擊。" },
+              zh_TW = { name = "雷切", body = "基礎攻擊力 +{base_damage}；每次出手有 {crit_chance} 機率造成 {crit} 的暴擊。" },
               en = { name = "Raikiri", body = "+{base_damage} base attack damage; each attack has a {crit_chance} chance to crit for {crit} damage." },
             },
             reveal = "public", cue = "c11w_old_buff",

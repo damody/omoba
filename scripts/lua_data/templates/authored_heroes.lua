@@ -5835,7 +5835,7 @@ local data = {
       ability_type = "passive",
       authored_package = "tamako",
       cast_type = "instant",
-      description = "被動：攻擊傷害 +10/18/26/34%，並提升 5/10/15/20 點靈活。",
+      description = "被動：攻擊傷害 +10/18/26/34%，並提升 5/10/15/20 點敏捷。",
       display_name = "精準之光",
       extras = {
         agility = { 5.0, 10.0, 15.0, 20.0 },
@@ -5872,16 +5872,16 @@ local data = {
             rendered = "Passive: +10/18/26/34% attack damage and +5/10/15/20 agility.",
           },
           zh_TW = {
-            body = "被動：攻擊傷害 +{damage_pct}，並提升 {agility} 點靈活。",
+            body = "被動：攻擊傷害 +{damage_pct}，並提升 {agility} 點敏捷。",
             name = "精準之光",
             pieces = {
               { text = "被動：攻擊傷害 +" },
               { value = "damage_pct" },
               { text = "，並提升 " },
               { value = "agility" },
-              { text = " 點靈活。" },
+              { text = " 點敏捷。" },
             },
-            rendered = "被動：攻擊傷害 +10/18/26/34%，並提升 5/10/15/20 點靈活。",
+            rendered = "被動：攻擊傷害 +10/18/26/34%，並提升 5/10/15/20 點敏捷。",
           },
         },
         values = {
@@ -8038,7 +8038,7 @@ local data = {
     {
       abilities = { "c15_scatter_shot", "c15_burst_arrow", "c15_precise_light", "c15_hundred_arrows" },
       authored_package = "tamako",
-      background = "遠程 700 射手：對地面範圍內每個敵人各射一支追蹤箭並暈眩，爆裂箭沿直線留下長時間火焰，被動提高攻擊與靈活，大招暈眩目標並放出 10 支致命箭矢。",
+      background = "遠程 700 射手：對地面範圍內每個敵人各射一支追蹤箭並暈眩，爆裂箭沿直線留下長時間火焰，被動提高攻擊與敏捷，大招暈眩目標並放出 10 支致命箭矢。",
       display_name = "玉子",
       id = "tamako",
       moba_loadout = {

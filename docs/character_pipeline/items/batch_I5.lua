@@ -1219,7 +1219,7 @@ return function(ctx)
         },
         text = {
           zh_TW = { name = "正宗．武士刀",
-            body = "被動：造成的傷害提高 {damage_out}。每次攻擊出手時有 {true_chance} 機率必定命中，並以 {crit} 的爆擊結算。" },
+            body = "被動：造成的傷害提高 {damage_out}。每次攻擊出手時有 {true_chance} 機率必定命中，並以 {crit} 的暴擊結算。" },
           en = { name = "Samurai Katana, Masamune",
             body = "Passive: damage you deal is increased by {damage_out}. Each attack has a {true_chance} chance to be unable to miss and to deal a {crit} critical strike." },
         },

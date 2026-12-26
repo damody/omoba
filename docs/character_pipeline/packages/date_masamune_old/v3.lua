@@ -183,7 +183,7 @@ return function(ctx)
           agility = { 8, 16, 24, 32, unit = "stat", source = "kv:add_agi@npc/B_Unified/B04.txt:747" },
         },
         text = {
-          zh_TW = { name = "靈活加成",
+          zh_TW = { name = "敏捷加成",
             body = "被動：永久提升 {agility} 點敏捷（依屬性規則換算為護甲與攻擊速度；敏捷是政宗的主屬性，也提高攻擊力）。" },
           en = { name = "Agility Boost",
             body = "Passive: permanently grants +{agility} agility (converted to armor and attack speed by the attribute rules; agility is Masamune's primary attribute, so it also raises attack damage)." },

@@ -7703,7 +7703,7 @@ local data = {
       ability_type = "passive",
       authored_package = "shima_sakon",
       cast_type = "instant",
-      description = "被動：靈活提高 8/16/24/32 點。",
+      description = "被動：敏捷提高 8/16/24/32 點。",
       display_name = "炎之迅捷",
       extras = {
         add_agi = { 8.0, 16.0, 24.0, 32.0 },
@@ -7737,14 +7737,14 @@ local data = {
             rendered = "Passive: +8/16/24/32 agility.",
           },
           zh_TW = {
-            body = "被動：靈活提高 {add_agi} 點。",
+            body = "被動：敏捷提高 {add_agi} 點。",
             name = "炎之迅捷",
             pieces = {
-              { text = "被動：靈活提高 " },
+              { text = "被動：敏捷提高 " },
               { value = "add_agi" },
               { text = " 點。" },
             },
-            rendered = "被動：靈活提高 8/16/24/32 點。",
+            rendered = "被動：敏捷提高 8/16/24/32 點。",
           },
         },
         values = {
@@ -76998,7 +76998,7 @@ local data = {
       authored_package = "date_masamune_old",
       cast_type = "instant",
       description = "被動：永久提升 8/16/24/32 點敏捷（依屬性規則換算為護甲與攻擊速度；敏捷是政宗的主屬性，也提高攻擊力）。",
-      display_name = "靈活加成",
+      display_name = "敏捷加成",
       extras = {
         agility = { 8.0, 16.0, 24.0, 32.0 },
       },
@@ -77032,7 +77032,7 @@ local data = {
           },
           zh_TW = {
             body = "被動：永久提升 {agility} 點敏捷（依屬性規則換算為護甲與攻擊速度；敏捷是政宗的主屬性，也提高攻擊力）。",
-            name = "靈活加成",
+            name = "敏捷加成",
             pieces = {
               { text = "被動：永久提升 " },
               { value = "agility" },
@@ -122948,8 +122948,8 @@ local data = {
       ability_type = "passive",
       authored_package = "shima_sakon_old",
       cast_type = "instant",
-      description = "被動：永久提升 8/16/24/32 點靈活。",
-      display_name = "靈活強化",
+      description = "被動：永久提升 8/16/24/32 點敏捷。",
+      display_name = "敏捷強化",
       extras = {
         add_agi = { 8.0, 16.0, 24.0, 32.0 },
       },
@@ -122982,14 +122982,14 @@ local data = {
             rendered = "Passive: permanently grants +8/16/24/32 agility.",
           },
           zh_TW = {
-            body = "被動：永久提升 {add_agi} 點靈活。",
-            name = "靈活強化",
+            body = "被動：永久提升 {add_agi} 點敏捷。",
+            name = "敏捷強化",
             pieces = {
               { text = "被動：永久提升 " },
               { value = "add_agi" },
-              { text = " 點靈活。" },
+              { text = " 點敏捷。" },
             },
-            rendered = "被動：永久提升 8/16/24/32 點靈活。",
+            rendered = "被動：永久提升 8/16/24/32 點敏捷。",
           },
         },
         values = {
@@ -124988,7 +124988,7 @@ local data = {
       ability_type = "active",
       authored_package = "tachibana_muneshige_old",
       cast_type = "instant",
-      description = "立即在 20 秒內基礎攻擊力 +30/40/50/60，每次出手有 20% 機率造成 200/250/300/350% 的爆擊。",
+      description = "立即在 20 秒內基礎攻擊力 +30/40/50/60，每次出手有 20% 機率造成 200/250/300/350% 的暴擊。",
       display_name = "雷切",
       extras = {
         base_damage = { 30.0, 40.0, 50.0, 60.0 },
@@ -125040,7 +125040,7 @@ local data = {
                 rendered = "+30/40/50/60 base attack damage; each attack has a 20% chance to crit for 200/250/300/350% damage.",
               },
               zh_TW = {
-                body = "基礎攻擊力 +{base_damage}；每次出手有 {crit_chance} 機率造成 {crit} 的爆擊。",
+                body = "基礎攻擊力 +{base_damage}；每次出手有 {crit_chance} 機率造成 {crit} 的暴擊。",
                 name = "雷切",
                 pieces = {
                   { text = "基礎攻擊力 +" },
@@ -125049,9 +125049,9 @@ local data = {
                   { owner = "c11_old_raikiri", value = "crit_chance" },
                   { text = " 機率造成 " },
                   { owner = "c11_old_raikiri", value = "crit" },
-                  { text = " 的爆擊。" },
+                  { text = " 的暴擊。" },
                 },
-                rendered = "基礎攻擊力 +30/40/50/60；每次出手有 20% 機率造成 200/250/300/350% 的爆擊。",
+                rendered = "基礎攻擊力 +30/40/50/60；每次出手有 20% 機率造成 200/250/300/350% 的暴擊。",
               },
             },
             visibility = "buff",
@@ -125075,7 +125075,7 @@ local data = {
             rendered = "Instantly gains +30/40/50/60 base attack damage for 20 seconds, and each attack has a 20% chance to critically strike for 200/250/300/350% damage.",
           },
           zh_TW = {
-            body = "立即在 {duration} 秒內基礎攻擊力 +{base_damage}，每次出手有 {crit_chance} 機率造成 {crit} 的爆擊。",
+            body = "立即在 {duration} 秒內基礎攻擊力 +{base_damage}，每次出手有 {crit_chance} 機率造成 {crit} 的暴擊。",
             name = "雷切",
             pieces = {
               { text = "立即在 " },
@@ -125086,9 +125086,9 @@ local data = {
               { value = "crit_chance" },
               { text = " 機率造成 " },
               { value = "crit" },
-              { text = " 的爆擊。" },
+              { text = " 的暴擊。" },
             },
-            rendered = "立即在 20 秒內基礎攻擊力 +30/40/50/60，每次出手有 20% 機率造成 200/250/300/350% 的爆擊。",
+            rendered = "立即在 20 秒內基礎攻擊力 +30/40/50/60，每次出手有 20% 機率造成 200/250/300/350% 的暴擊。",
           },
         },
         values = {
@@ -125551,7 +125551,7 @@ local data = {
       ability_type = "active",
       authored_package = "tachibana_muneshige_v20",
       cast_type = "instant",
-      description = "化為雷電射向目標敵人，在敵人之間傳導，共擊中 5 次，每次對被擊中的敵人造成 100/150/200/250 魔法傷害；下一個目標從被擊中者周圍 700 內看得見的其他敵人（包含魔免）隨機挑選。期間宗茂消失且無敵，結束時雷電回到第一個目標，宗茂出現在其身旁並攻擊它。施放後 4 秒內造成的傷害提高 1/3/5/7%（雷電每次擊中都會刷新）；10 秒內普攻有 20% 機率造成 140/180/200/220% 的爆擊。",
+      description = "化為雷電射向目標敵人，在敵人之間傳導，共擊中 5 次，每次對被擊中的敵人造成 100/150/200/250 魔法傷害；下一個目標從被擊中者周圍 700 內看得見的其他敵人（包含魔免）隨機挑選。期間宗茂消失且無敵，結束時雷電回到第一個目標，宗茂出現在其身旁並攻擊它。施放後 4 秒內造成的傷害提高 1/3/5/7%（雷電每次擊中都會刷新）；10 秒內普攻有 20% 機率造成 140/180/200/220% 的暴擊。",
       display_name = "雷光電閃",
       extras = {
         buff_duration = { 4.0, 4.0, 4.0, 4.0 },
@@ -125649,16 +125649,16 @@ local data = {
                 rendered = "Attacks have a 20% chance to critically strike for 140/180/200/220%.",
               },
               zh_TW = {
-                body = "普攻有 {crit_chance} 機率造成 {crit_bonus} 的爆擊。",
+                body = "普攻有 {crit_chance} 機率造成 {crit_bonus} 的暴擊。",
                 name = "雷光",
                 pieces = {
                   { text = "普攻有 " },
                   { owner = "c11_v20_lightning_flash", value = "crit_chance" },
                   { text = " 機率造成 " },
                   { owner = "c11_v20_lightning_flash", value = "crit_bonus" },
-                  { text = " 的爆擊。" },
+                  { text = " 的暴擊。" },
                 },
-                rendered = "普攻有 20% 機率造成 140/180/200/220% 的爆擊。",
+                rendered = "普攻有 20% 機率造成 140/180/200/220% 的暴擊。",
               },
             },
             visibility = "buff",
@@ -125690,7 +125690,7 @@ local data = {
             rendered = "Muneshige turns into lightning and strikes the target enemy, arcing between enemies for 5 hits in total, each dealing 100/150/200/250 magic damage; the next victim is chosen at random among other visible enemies (spell-immune ones included) within 700 of the last one. He vanishes and is invulnerable meanwhile; at the end the lightning returns to the first target and he reappears beside it and attacks it. For 4 seconds after casting he deals 1/3/5/7% more damage (refreshed by every lightning hit), and for 10 seconds his attacks have a 20% chance to critically strike for 140/180/200/220%.",
           },
           zh_TW = {
-            body = "化為雷電射向目標敵人，在敵人之間傳導，共擊中 {max_jump} 次，每次對被擊中的敵人造成 {damage} 魔法傷害；下一個目標從被擊中者周圍 {jump_range} 內看得見的其他敵人（包含魔免）隨機挑選。期間宗茂消失且無敵，結束時雷電回到第一個目標，宗茂出現在其身旁並攻擊它。施放後 {buff_duration} 秒內造成的傷害提高 {damage_bonus}（雷電每次擊中都會刷新）；{crit_window} 秒內普攻有 {crit_chance} 機率造成 {crit_bonus} 的爆擊。",
+            body = "化為雷電射向目標敵人，在敵人之間傳導，共擊中 {max_jump} 次，每次對被擊中的敵人造成 {damage} 魔法傷害；下一個目標從被擊中者周圍 {jump_range} 內看得見的其他敵人（包含魔免）隨機挑選。期間宗茂消失且無敵，結束時雷電回到第一個目標，宗茂出現在其身旁並攻擊它。施放後 {buff_duration} 秒內造成的傷害提高 {damage_bonus}（雷電每次擊中都會刷新）；{crit_window} 秒內普攻有 {crit_chance} 機率造成 {crit_bonus} 的暴擊。",
             name = "雷光電閃",
             pieces = {
               { text = "化為雷電射向目標敵人，在敵人之間傳導，共擊中 " },
@@ -125709,9 +125709,9 @@ local data = {
               { value = "crit_chance" },
               { text = " 機率造成 " },
               { value = "crit_bonus" },
-              { text = " 的爆擊。" },
+              { text = " 的暴擊。" },
             },
-            rendered = "化為雷電射向目標敵人，在敵人之間傳導，共擊中 5 次，每次對被擊中的敵人造成 100/150/200/250 魔法傷害；下一個目標從被擊中者周圍 700 內看得見的其他敵人（包含魔免）隨機挑選。期間宗茂消失且無敵，結束時雷電回到第一個目標，宗茂出現在其身旁並攻擊它。施放後 4 秒內造成的傷害提高 1/3/5/7%（雷電每次擊中都會刷新）；10 秒內普攻有 20% 機率造成 140/180/200/220% 的爆擊。",
+            rendered = "化為雷電射向目標敵人，在敵人之間傳導，共擊中 5 次，每次對被擊中的敵人造成 100/150/200/250 魔法傷害；下一個目標從被擊中者周圍 700 內看得見的其他敵人（包含魔免）隨機挑選。期間宗茂消失且無敵，結束時雷電回到第一個目標，宗茂出現在其身旁並攻擊它。施放後 4 秒內造成的傷害提高 1/3/5/7%（雷電每次擊中都會刷新）；10 秒內普攻有 20% 機率造成 140/180/200/220% 的暴擊。",
           },
         },
         values = {

@@ -197,7 +197,7 @@ return function(ctx)
           add_agi = { 8, 16, 24, 32, unit = "stat", source = "kv:add_agi" },
         },
         text = {
-          zh_TW = { name = "靈活強化", body = "被動：永久提升 {add_agi} 點靈活。" },
+          zh_TW = { name = "敏捷強化", body = "被動：永久提升 {add_agi} 點敏捷。" },
           en = { name = "Agility Boost", body = "Passive: permanently grants +{add_agi} agility." },
         },
         target = { type = "none" },

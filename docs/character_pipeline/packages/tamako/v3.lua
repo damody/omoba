@@ -213,7 +213,7 @@ return function(ctx)
           agility = { 5, 10, 15, 20, unit = "stat", source = "kv:agi（STATS_AGILITY_BONUS）", v2_key = "custom_agility_bonus" },
         },
         text = {
-          zh_TW = { name = "精準之光", body = "被動：攻擊傷害 +{damage_pct}，並提升 {agility} 點靈活。" },
+          zh_TW = { name = "精準之光", body = "被動：攻擊傷害 +{damage_pct}，並提升 {agility} 點敏捷。" },
           en = { name = "Precise Light", body = "Passive: +{damage_pct} attack damage and +{agility} agility." },
         },
         target = { type = "none" },

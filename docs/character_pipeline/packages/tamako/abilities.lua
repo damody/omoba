@@ -82,7 +82,7 @@ return function(ctx)
       {
         id = "c15_precise_light", source_ability_id = "C15R", action = "E", ability_type = "passive",
         name = "精準之光", max_level = 4, status = "supported",
-        description = "被動：攻擊傷害 +10/18/26/34%，並提升 5/10/15/20 點靈活。",
+        description = "被動：攻擊傷害 +10/18/26/34%，並提升 5/10/15/20 點敏捷。",
         capabilities = { "permanent_stat_bonus" },
         targeting = { kind = "none", team = "self", shape = { kind = "none" }, visibility = "always_self" },
         timing = { cast_point = 0, cooldown_starts = "on_cast" },

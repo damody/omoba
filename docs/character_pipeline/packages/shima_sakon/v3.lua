@@ -156,7 +156,7 @@ return function(ctx)
           add_agi = { 8, 16, 24, 32, unit = "stat", source = "kv:add_agi" },
         },
         text = {
-          zh_TW = { name = "炎之迅捷", body = "被動：靈活提高 {add_agi} 點。" },
+          zh_TW = { name = "炎之迅捷", body = "被動：敏捷提高 {add_agi} 點。" },
           en = { name = "Flame Swiftness", body = "Passive: +{add_agi} agility." },
         },
         target = { type = "none" },

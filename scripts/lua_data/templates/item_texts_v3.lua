@@ -22822,7 +22822,7 @@ local data = {
         rendered = "Passive: damage you deal is increased by 20%. Each attack has a 65% chance to be unable to miss and to deal a 101% critical strike.",
       },
       zh_TW = {
-        body = "被動：造成的傷害提高 {damage_out}。每次攻擊出手時有 {true_chance} 機率必定命中，並以 {crit} 的爆擊結算。",
+        body = "被動：造成的傷害提高 {damage_out}。每次攻擊出手時有 {true_chance} 機率必定命中，並以 {crit} 的暴擊結算。",
         name = "正宗．武士刀",
         pieces = {
           { text = "被動：造成的傷害提高 " },
@@ -22831,9 +22831,9 @@ local data = {
           { value = "true_chance" },
           { text = " 機率必定命中，並以 " },
           { value = "crit" },
-          { text = " 的爆擊結算。" },
+          { text = " 的暴擊結算。" },
         },
-        rendered = "被動：造成的傷害提高 20%。每次攻擊出手時有 65% 機率必定命中，並以 101% 的爆擊結算。",
+        rendered = "被動：造成的傷害提高 20%。每次攻擊出手時有 65% 機率必定命中，並以 101% 的暴擊結算。",
       },
     },
     values = {
