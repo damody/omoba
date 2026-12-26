@@ -36,7 +36,7 @@ assert(not ok and checked=='copyaa')
 -- 發佈包：在原地執行，不複製、不傳開發目錄。
 do
   local path=require('_bootstrap').lib('path')
-  local folder=path.join(require('_bootstrap').root,'target','tests','omfre-packaged-'..os.time())
+  local folder=path.join(require('_bootstrap').root,'target','tests','omfre-packaged-'..os.time()..'-'..math.random(0,99999))
   path.mkdir_p(path.join(folder,'Windows'))
   assert(not pcall(client.take_client_exe,{'--packaged-game',folder},function() end))
   path.write(path.join(folder,'Windows','om-client.exe'),'x');path.write(path.join(folder,'Windows',client.PACKAGE),'x')
@@ -166,6 +166,19 @@ do
   assert(path.read(ini,true)=='[a]\r\nb=1\r\n','只差換行不改寫')
   path.write(ini,'[a]\nb=2\n',true,true);mirror()
   assert(path.read(ini,true)==committed['Config/DefaultGame.ini'],'內容不同要換回提交的')
+  -- 副本的資料夾是連結時不寫，連到的檔案原封不動。
+  local real,linked=path.join(root,'real'),path.join(root,'linked')
+  path.write(path.join(real,'Config','DefaultGame.ini'),'別人沒提交的',true);path.mkdir_p(linked)
+  local link=path.join(linked,'omfue')
+  if require('_bootstrap').lib('platform').is_windows then
+    os.execute(('mklink /J "%s" "%s" >nul'):format((link:gsub('/','\\')),(real:gsub('/','\\'))))
+  else os.execute(('ln -s "%s" "%s"'):format(real,link)) end
+  assert(require('lfs').symlinkattributes(link,'mode')=='link','連結沒建成')
+  local ok,why=pcall(require('omfre_run_client').mirror_source,linked,fake)
+  assert(not ok and tostring(why):find('是連結',1,true),why)
+  assert(path.read(path.join(real,'Config','DefaultGame.ini'),true)=='別人沒提交的')
+  require('lfs').rmdir(link);assert(path.is_file(path.join(real,'Config','DefaultGame.ini')))
+  os.remove(path.join(real,'Config','DefaultGame.ini'))
   for _,f in ipairs{ini,path.join(root,'snap','omfue','Content','Omoba','UI','t.json'),path.join(root,'snap')..'.omfue-commit',path.join(root,'snap')..'.omfre-commit'} do os.remove(f) end
 end
 print('omfre_run_client_test ok')

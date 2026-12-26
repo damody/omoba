@@ -19,7 +19,13 @@ M.CARGO={'build','--release','--manifest-path',path.join(b.root,'omfre','Cargo.t
 
 -- 把 omfre 已提交的版本放進原始碼快照的 omfre/，回傳 commit。別條線正在改的檔案不會混進來，建好的執行檔也不會馬上過期。
 -- 用快照旁邊自己的 git index，不碰 omfre 共用的那份；只改寫有變的檔案，cargo 才能增量建置。
+-- 快照裡的資料夾若是連到正式目錄的連結，寫進去會蓋掉別人沒提交的檔（2026-12-26 12:01 發生過），所以先擋下。
 function M.mirror_source(snapshot,process)
+  local lfs=require('lfs')
+  for _,part in ipairs{'','/omfre','/omfue','/omfue/Config','/omfue/Content','/omfue/Content/Omoba','/omfue/Content/Omoba/UI'} do
+    if lfs.symlinkattributes(snapshot..part,'mode')=='link' then
+      error(('原始碼副本的 %s 是連結，寫入會改到它指的正式檔案；請先拆掉連結，換成一般資料夾'):format(snapshot..part),0) end
+  end
   local repo,tree=path.join(b.root,'omfre'),path.mkdir_p(path.join(snapshot,'omfre'))
   local env={GIT_INDEX_FILE=snapshot..'.omfre-index'}
   local function git(...) return process.run('git',{'-C',repo,'--work-tree='..tree,...},{cwd=b.root,env=env}).stdout end
