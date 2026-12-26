@@ -1630,7 +1630,7 @@ local ACTION_FIELDS = {
   leap = set({ "op", "who", "to", "duration", "height" }),
   swap_positions = set({ "op", "a", "b" }),
   clear_slow_pool = set({ "op", "of" }),
-  kill = set({ "op", "to", "silent" }),
+  kill = set({ "op", "to", "killer", "silent" }),
   remove_unit = set({ "op", "to" }),
   set_display_stacks = set({ "op", "status", "to", "count" }),
   toggle_ability = set({ "op", "of", "ability", "on" }),
@@ -2704,9 +2704,13 @@ function Gen:action(a, ctx, ind)
     if a.cue ~= nil then s2 = self:action({ op = "cue", id = a.cue, at = a.at, radius = a.radius, duration = a.duration }, ctx, ind) end
     return s2 .. self:action({ op = "repeat", count = count, interval = a.interval, first = first, actions = a.on_tick }, ctx, ind)
   elseif op == "kill" then
-    -- host script_kill: no damage packet, credited to the caster; `silent` removes a non-hero
+    -- host script_kill: no damage packet, credited to `killer` (the caster without one); `silent` removes a non-hero
     local silent = a.silent == true and "true" or "false"
     if a.silent ~= nil and type(a.silent) ~= "boolean" then self:block("action:kill.silent of an expression"); return "" end
+    if a.killer ~= nil then
+      return line("{") .. line("    let to = " .. self:value(a.to, ctx, "unit") .. ";") .. line("    let killer = " .. self:value(a.killer, ctx, "unit") .. ";")
+        .. line("    cx.kill_by(to, killer, " .. silent .. ")?;") .. line("}")
+    end
     return line("{") .. line("    let to = " .. self:value(a.to, ctx, "unit") .. ";") .. line("    cx.kill(to, " .. silent .. ")?;") .. line("}")
   elseif op == "toggle_ability" then
     -- turning a toggle of this document off: `of` runs its on_toggle_off while it holds the

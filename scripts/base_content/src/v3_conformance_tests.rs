@@ -7768,6 +7768,77 @@ mod fix_candidates {
         }
     }
 
+    /// 柴田家戰旗能承受 `$weapon_hp` 次攻擊（4／5／6／7），再多的傷害都不算次數；最後一次攻擊摧毀它，
+    /// 攻擊者拿到賞金，光環隨之停止；友方的回血光環、直接補滿生命都不會讓它多撐；沒被打掉的在 `$duration` 後自己消失，沒有賞金。
+    /// 以前它是沒有生命的無敵單位，怎麼打都打不掉。
+    #[test]
+    #[cfg_attr(debug_assertions, ignore = "release-only (formal match world): run with --release")]
+    pub(super) fn a27e_banner_falls_to_its_count_of_attacks() {
+        use specs::Join;
+        const ENTRY: &str = "a27_war_banner";
+        let banner = |run: &Run| (&run.world.entities(), &run.world.read_storage::<ScriptUnitTag>()).join()
+            .find(|(_, tag)| tag.unit_id == "a27_weapon").map(|(unit, _)| unit);
+        let gold = |run: &Run| run.world.read_storage::<Gold>().get(run.enemy).unwrap().0;
+        for rank in 1..=4 {
+            let withstands = value(ENTRY, rank, "weapon_hp").unwrap() as usize;
+            assert_eq!(withstands, rank + 3);
+            let plant = || {
+                let mut run = learned("shibata_katsuie", ENTRY, rank, false);
+                let cast = run.cast("point", value(ENTRY, rank, "cast_point").unwrap() + 0.5, None).unwrap();
+                assert!(cast.accepted, "rank {rank}: {ENTRY} not cast{}", cast.why());
+                let unit = banner(&run).expect("a banner stands");
+                (run, unit)
+            };
+            let (mut run, unit) = plant();
+            assert!(!invulnerable(&run, unit), "rank {rank}: the banner is invulnerable");
+            assert_eq!(life(&run, unit), withstands as f64);
+            // 再痛的技能傷害也不算次數。
+            let (caster, enemy) = (run.caster, run.enemy);
+            hit(&mut run, enemy, unit, 0, 100_000, 100_000);
+            assert_eq!(life(&run, unit), withstands as f64, "rank {rank}: damage alone wore the banner down");
+            set_life(&mut run, enemy, 40_000.0);
+            let at = run.world.read_storage::<Pos>().get(unit).unwrap().0;
+            run.world.write_storage::<Pos>().get_mut(enemy).unwrap().0 = at + east(100.0);
+            run.world.write_storage::<Pos>().get_mut(caster).unwrap().0 = at + east(-450.0);
+            run.step(1);
+            // 測試架子鎖著敵方英雄的普攻。
+            run.world.write_storage::<TAttack>().get_mut(enemy).unwrap().asd_count = Fixed64::ZERO;
+            let earned = gold(&run);
+            let order = PlayerInput { action: Some(PlayerInputEnum::AttackTarget(AttackTarget { target_id: unit.id(), queued: false })) };
+            { let result = run.driver.step(&mut run.world, [(2, order)]).unwrap(); project_tick(&mut run.world, result); }
+            run.world.write_resource::<omoba_core::runtime::BuffStore>().add(unit, "test_regen_aura", Fixed64::from_i32(60),
+                json!({ "health_regen_constant": Fixed64::from_i32(30).raw() }));
+            let (mut seen, mut left) = (vec![], withstands as f64);
+            for _ in 0..ticks(15.0) {
+                run.step(1);
+                let now = if living(&run, unit) { life(&run, unit) } else { 0.0 };
+                if now != left {
+                    seen.push(now);
+                    // 每被打一下就直接補滿（阿市的補血是設定生命，不吃減療）。
+                    left = if now > 0.0 { set_life(&mut run, unit, withstands as f64); withstands as f64 } else { now };
+                }
+                if now == 0.0 { break; }
+            }
+            let expected: Vec<f64> = (0..withstands).rev().map(|n| n as f64).collect();
+            assert_eq!(seen, expected, "rank {rank}: one life per attack, gone at the last");
+            run.step(3);
+            assert!(banner(&run).is_none(), "rank {rank}: the banner is still there");
+            assert_eq!(gold(&run) - earned, 25, "rank {rank}: the attacker's bounty");
+            set_life(&mut run, caster, 100.0);
+            let healed = value(ENTRY, rank, "heal_pct").unwrap() / 100.0 * real(run.world.read_storage::<CProperty>().get(caster).unwrap().mhp);
+            run.step(ticks(2.5));
+            assert!(life(&run, caster) < 100.0 + healed, "rank {rank}: a fallen banner still heals");
+            // 沒人打它：到時間自己消失，不給賞金。
+            let (mut run, unit) = plant();
+            run.step(ticks(value(ENTRY, rank, "duration").unwrap() - 2.0));
+            assert!(living(&run, unit), "rank {rank}: gone too early");
+            let earned = gold(&run);
+            run.step(ticks(3.0));
+            assert!(banner(&run).is_none(), "rank {rank}: outlived its duration");
+            assert_eq!(gold(&run), earned, "rank {rank}: an expired banner paid");
+        }
+    }
+
     /// FC-182: A35E_old cast again while its guardians are up adds `$count` more, at most
     /// `$max_guardians` (the source added one too many). Every guardian flies at the enemy hero
     /// once he comes near: one hit of `$guardian_damage` each.

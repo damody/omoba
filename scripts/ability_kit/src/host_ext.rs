@@ -334,10 +334,13 @@ impl Cx<'_, '_> {
     /// v3 `kill { to, silent }`: `to` dies at once, credited to the caster (omoba-core
     /// script_kill; no damage packet, so invulnerability and shields do not stop it). `silent`
     /// removes a non-hero without bounty or death.
-    pub fn kill(&mut self, to: EntityHandle, silent: bool) -> Res {
+    pub fn kill(&mut self, to: EntityHandle, silent: bool) -> Res { self.kill_by(to, self.caster, silent) }
+
+    /// v3 `kill { to, killer, silent }`: as [`Self::kill`], credited to `killer`.
+    pub fn kill_by(&mut self, to: EntityHandle, killer: EntityHandle, silent: bool) -> Res {
         use omoba_core::runtime::native::script_kill;
         if !to.is_valid() { return Ok(()); }
-        let packet = script_kill::payload(self.caster.id, self.caster.gen, silent).to_string();
+        let packet = script_kill::payload(killer.id, killer.gen, silent).to_string();
         self.world.add_stat_buff(to, RStr::from_str(script_kill::BUFF), Fixed64::ONE, RStr::from_str(&packet));
         Ok(())
     }

@@ -1106,7 +1106,7 @@ local rows = {
     turn_rate = 0.05,
     vision_radius = 1000,
   },
-  { armor = 20, authored_package = "shibata_katsuie", bounty_gold = 25, display_name = "柴田家戰旗", dummy = true, id = "a27_weapon", immobile = true, magic_resistance = 75, owner_death = "persist", vision_radius = 1400 },
+  { armor = 20, authored_package = "shibata_katsuie", bounty_gold = 25, display_name = "柴田家戰旗", dummy = true, hp = 1, id = "a27_weapon", immobile = true, magic_resistance = 75, owner_death = "persist", vision_radius = 1400 },
   { authored_package = "tachibana_dosetsu", display_name = "雷雲", dummy = true, id = "c07t_storm_cloud", move_speed = 150, owner_death = "persist", vision_radius = 0 },
   { authored_package = "tachibana_dosetsu_old", display_name = "雷雲", dummy = true, id = "c07t_old_storm_cloud", move_speed = 150, owner_death = "persist", vision_radius = 0 },
   {
