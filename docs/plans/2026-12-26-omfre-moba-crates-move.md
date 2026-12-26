@@ -48,7 +48,7 @@ omfre、omb、omfue 是私人倉庫，omoba 是公開的，維持不變。12 個
 | 鎖定檔 | 1 份拆 2 份 | 由現在的 `omfre/Cargo.lock` 複製再刪減，用 `--locked` 確認第三方版本全部沒變 |
 | 文件連結、`COORDINATION.md` 的檔案所有權、`AGENTS.md` | | 最後一個提交 |
 
-編譯輸出：工具編出來的執行檔位置不變（`omfre/target/release`）。直接在 `client/` 打 cargo 會用 `client/target`。第一次都要全部重編；搬完提醒大家清 `omfre/target` 裡不用的部分，不代刪。
+編譯輸出：工具編出來的執行檔位置不變（`omfre/target/release`）。直接在 `client/` 打 cargo 會用 `client/target`。第一次都要全部重編。**不要清 `omfre/target`，也不要在 omfre 跑整個 `cargo clean`**：`omfre/target/export` 與 `own-animations` 是打包要用的，不在任何倉庫裡。
 
 ## 各線還沒放回的修改怎麼辦
 
@@ -60,17 +60,18 @@ omfre、omb、omfue 是私人倉庫，omoba 是公開的，維持不變。12 個
 
 1. 協調者宣布凍結六個倉庫，12 個 crate 與 `android/` 不收任何修改。記下各倉庫的提交編號與工作目錄裡未提交的檔。
 2. 確認演練之後沒有新的改動沒被涵蓋；有的話在私人副本重跑一次。
-3. 新倉庫：第一個提交放原樣的檔（逐檔雜湊與 omfre 相同），第二個提交才改路徑、加 workspace 設定與鎖定檔。推送。
-4. omfre：移除 12 個 crate 與 `android/`，更新 workspace 與檢查清單。推送。
-5. 主 repo：一個提交同時加入 `client` 子模組、更新 omfre 指標、改工具。最後推送。中間主 repo 仍指舊的 omfre 提交，別人拉下來也編得過。
-6. 驗證後解除凍結，通知全線取出新的子模組。
+3. 前面的項目（機器人、行為版本 21）都放完後、搬家之前，先編一份用戶端留著，並用它錄一份檔。搬完再編一份，播同一份錄檔比對。
+4. 新倉庫：第一個提交放原樣的檔（逐檔雜湊與 omfre 相同），第二個提交才改路徑、加 workspace 設定與鎖定檔。推送。
+5. omfre：移除 12 個 crate 與 `android/`，更新 workspace 與檢查清單。推送。
+6. 主 repo：一個提交同時加入 `client` 子模組、更新 omfre 指標、改工具。最後推送。中間主 repo 仍指舊的 omfre 提交，別人拉下來也編得過。
+7. 驗證後解除凍結，通知全線取出新的子模組。
 
 退回：主 repo 用一個還原提交，退回舊的 omfre 指標並拿掉子模組；omfre 也用還原提交；新倉庫留著不動。不改歷史、不強推。
 
 ## 驗收
 
 - 12 個 crate 與手機版：編譯過、測試數量與搬之前相同、0 失敗。
-- 用搬前與搬後的執行檔播同一份錄檔，出圖逐位元組相同。
+- 用**同一輪、搬家前後**的用戶端播同一份錄檔，出圖逐位元組相同。18:13 會先放機器人與行為版本 21，不能拿 14:13 那輪的包來比：版本不同，舊錄檔會被擋，畫面也會不同。
 - 電腦版、手機版各打一包，跑完整合腳本的三場驗收。
 - omfre 單獨 clone：編譯、測試、`examples/minimal` 與 `examples/tour` 出圖。
 - `tools/check_independence.lua` 剩 0 筆，清單檔刪掉。
