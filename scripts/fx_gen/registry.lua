@@ -541,6 +541,8 @@ return {
   a26t_small_explosion = { system = "NS_gen_a26t_small_boom", tint = { 1.0, 0.35, 0.3 } },
   a26t_overhead_bomb = { system = "NS_gen_a26t_ready", tint = { 1.0, 0.35, 0.3 }, loop = true, face = true },
   -- A27 柴田勝家 dedicated (effects_shibata.lua).
+  a27e_banner_broken = { system = "NS_gen_a27e_banner_broken", tint = { 0.42, 0.33, 0.22 } },
+  a27e_banner_expired = { system = "NS_gen_a27e_banner_expired", tint = { 0.42, 0.33, 0.22 } },
   a27ee_gold_shine = { system = "NS_gen_a27e_banner", tint = { 1.0, 0.75, 0.3 }, loop = true, face = true },
   a27r_crit_sound = { system = "NS_gen_a27r_cleave", tint = { 1.0, 0.55, 0.25 } },
   a27r_echo_slam_gesture = { system = "NS_gen_a27r_windup", tint = { 1.0, 0.55, 0.25 } }, -- batch114: was the white placeholder disc

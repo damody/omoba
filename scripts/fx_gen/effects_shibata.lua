@@ -5,6 +5,8 @@
 -- hero centimetres. The hammer's stun keeps the shared stun.
 local function radius(units) return units * 100 / 78 end
 
+local F = require("fx_gen.forms")
+
 return function(E)
   local PULSE = "sin(3.1416 * Particles.NormalizedAge)"
   local SOLVE = "SolveForcesAndVelocity(WritetoPresolveProperties = true, ClampVelocity = false, LimitAcceleration = false, WritetoIntrinsicProperties = true);"
@@ -141,6 +143,53 @@ return function(E)
             ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 200.0 * %s };"):format(L.S), L.color(c(ONI, 0.8, "0.7 * " .. PULSE)) } }),
         L.sparks({ name = "NE_Embers", comment = "6 embers a second.", rate = 6, loop = "Infinite", z = 120, radius = 45, speed = { 20, 50 }, up = 150, drag = 1.0, life = { 0.3, 0.5 },
           size = { 5, 22 }, color = c(ONI, 1.4, L.FADE), camera = 30 }),
+      },
+    })
+  end
+
+  -- -----------------------------------------------------------------------------------------------------------------
+  -- `a27e_banner_broken` / `a27e_banner_expired` (W 柴田家戰旗: the end of the banner; coordinator 2026-12-26: it used to
+  -- vanish between two frames). The banner itself is a model that om-cue's topple.rs keeps drawing: struck down it falls
+  -- over toward +y in 0.28 s, run out it sinks straight down. Here only the dust, the splinters and the scraps of cloth;
+  -- no flash, so neither reads as a spell. The two motions differ, not the colours.
+  local LAST = "saturate((1.0 - Particles.NormalizedAge) * 3.0)"
+  local PUFF = "saturate(Particles.NormalizedAge * 8.0) * saturate(1.6 * pow(1.0 - Particles.NormalizedAge, 1.2))"
+  local DOWN = 0.26 -- 旗子碰地
+
+  -- 貼地的塵土；at 是什麼時候揚起，y 是往倒下的方向多遠，radius 是散開多大。
+  local function dust(L, o)
+    return L.emitter({ name = o.name, comment = o.comment, material = "gen_proc_mist", life = o.life, count = o.count, at = o.at, dur = 0.85, camera = 6,
+      spawn = { L.pos(-0.35 * (o.y or 0), o.y or 0, 14),
+        ("ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = %d.0, DiscCoverage = 1.0);"):format(o.radius),
+        ("AddVelocity(VelocityMode = FromPoint, RandomnessMode = SimulationDefaults, VelocitySpeed = RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = %d.0, Maximum = %d.0));"):format(o.speed * 0.4, o.speed) },
+      update = { "Drag(UseLinearDrag = true, Drag = 2.5, IgnoreMass = true);", F.SOLVE,
+        "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 + Particles.NormalizedAge * lerp(-40.0, 40.0, frac(Particles.MaterialRandom * 5.7)) };",
+        ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 0.75) * lerp(%d.0, %d.0, sqrt(Particles.NormalizedAge)) * %s };"):format(o.size[1], o.size[2], L.S),
+        L.color(("float4(0.2, 0.148, 0.092, %s * %s)"):format(o.alpha, PUFF)) } })
+  end
+  E.a27e_banner_broken = function(L)
+    return L.system({
+      name = "NS_gen_a27e_banner_broken",
+      comment = "A27 W war banner struck down (the banner itself topples, a model): black splinters where the pole snaps, scraps of the cloth, a puff at the foot and dust along it as it hits the ground at 0.26 s; the dust gone by 0.8 s, no flash.",
+      dur = 0.85, bounds = "box(-350.0, -350.0, -20.0, 350.0, 400.0, 420.0)",
+      emitters = {
+        dust(L, { name = "NE_Foot", comment = "16 puffs where the pole breaks out of the ground.", count = 16, radius = 26, speed = 150, size = { 100, 180 }, life = { 0.4, 0.55 }, alpha = "1.0" }),
+        dust(L, { name = "NE_Fall", comment = "46 puffs round the banner as it lands.", at = DOWN, count = 46, y = 125, radius = 105, speed = 130, size = { 120, 210 }, life = { 0.4, 0.55 }, alpha = "1.0" }),
+        F.fling({ name = "NE_Splinters", comment = "16 black splinters from the break near the foot.", material = "gen_shape_rock", count = 16, dur = 0.85, z = 45, radius = 12, speed = { 200, 460 }, up = 210, gravity = 1000, drag = 1.2,
+          keep = true, size = { 13, 42 }, life = { 0.35, 0.5 }, camera = 12, color = ("float4(0.035, 0.028, 0.022, %s)"):format(LAST) }),
+        F.fling({ name = "NE_Cloth", comment = "6 scraps of the cream cloth, slow and turning.", material = "gen_shape_rock", count = 6, dur = 0.85, z = 170, radius = 30, speed = { 80, 200 }, up = 120, gravity = 420, drag = 2.2,
+          tumble = 260, keep = true, size = { 24, 30 }, life = { 0.45, 0.6 }, camera = 12, color = ("float4(float3(0.4, 0.31, 0.17) * lerp(0.7, 1.1, frac(Particles.MaterialRandom * 5.3)), %s)"):format(LAST) }),
+      },
+    })
+  end
+
+  E.a27e_banner_expired = function(L)
+    return L.system({
+      name = "NS_gen_a27e_banner_expired",
+      comment = "A27 W war banner run out after 20 s (the banner itself sinks straight down, a model): a thin ring of dust at the foot, nothing breaks; 0.5 s.",
+      dur = 0.85, bounds = "box(-350.0, -350.0, -20.0, 350.0, 350.0, 420.0)",
+      emitters = {
+        dust(L, { name = "NE_Foot", comment = "14 thin puffs at the foot as it sinks.", count = 14, radius = 34, speed = 90, size = { 90, 150 }, life = { 0.4, 0.55 }, alpha = "0.6" }),
       },
     })
   end
