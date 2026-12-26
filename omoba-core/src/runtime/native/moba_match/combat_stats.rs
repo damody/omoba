@@ -74,10 +74,10 @@ fn remember_owners(world: &World, state: &MobaMatch) {
     }
 }
 
-/// 對局結束後每秒送 10 次：主機很快就關，落後的人只收到其中幾次也看得到。
+/// 對局結束後每格都送：連線程式只看當下那一格，少送一格結算的傷害統計就會消失一下。
 pub(super) fn emit(world: &World, state: &MobaMatch, phase: crate::runtime::FactPhase) {
     if state.phase == MobaMatchPhase::Playing { remember_owners(world, state); }
-    if !matches!(state.phase, MobaMatchPhase::Finished { .. }) || world.read_resource::<Tick>().0 % roster_info::FINAL_TICKS != 0 { return; }
+    if !matches!(state.phase, MobaMatchPhase::Finished { .. }) { return; }
     let Some(stats) = world.try_fetch::<CombatStats>() else { return };
     for (index, slot) in state.heroes.iter().enumerate() {
         let totals = stats.totals.get(&slot.player_id).copied().unwrap_or_default();
@@ -248,7 +248,10 @@ mod tests {
         assert!(metrics(&w).is_empty(), "對局中不公開");
         w.write_resource::<MobaMatch>().phase = MobaMatchPhase::Finished { winner: None, tick: 1 };
         let seen = metrics(&w);
-        assert_eq!(seen, metrics(&w), "每格都送");
+        for _ in 0..roster_info::SECOND_TICKS {
+            w.write_resource::<Tick>().0 += 1;
+            assert_eq!(seen, metrics(&w), "每格都要完整");
+        }
         assert_eq!(seen.len(), 9, "沒做事的人也有 0");
         let value = |namespace, player| seen[&single_lane_player_metric(namespace, player)];
         assert_eq!((value(COMBAT_DAMAGE_TO_HEROES_METRIC_ID, 1), value(COMBAT_DAMAGE_TAKEN_METRIC_ID, 2), value(COMBAT_HEALED_METRIC_ID, 3)), (101, 101, 0));
