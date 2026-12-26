@@ -19,7 +19,7 @@ env_logger = "0.11"
 log = "0.4"
 omoba-core = { path = "../omoba-core", features = ["kcp"] }
 omoba-template-ids = { path = "../omoba-template-ids" }
-om-trace = { path = "../om-trace" }
+om-trace = { path = "../omfre/crates/om-trace" }
 prost = "0.13"
 sha2 = "0.10"
 hex = "0.4"
