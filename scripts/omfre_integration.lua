@@ -8,7 +8,7 @@
 --
 -- build 把沒有先後關係的工作同時跑：編電腦版時一起查手機版編不編得過；電腦版一好，手機版和三場驗收同時開始。
 --   --packages DIR     資產套件的資料夾（omfre-windows.omp、omfre-android.omp 與報告）；預設用現用版
---   --at-omfre H、--at-omoba H、--at-omb H、--at-erps H   凍結的提交。編完逐檔比對來源副本，有一個檔不同就停；
+--   --at-omfre H、--at-omoba H、--at-omb H、--at-erps H、--at-omfue H   凍結的提交。編完逐檔比對來源副本，有一個檔不同就停；
 --                      沒給的用開始那一刻的 HEAD。別條線改到一半的東西就不會混進來
 --   --need-omfre H、--need-omoba H、--need-omb H   一定要含的提交，可重複；少了就停
 --   --emulator         另外出一個帶本機配對伺服器的模擬器版（要 omfre/target/w5/match-launch.txt）
@@ -35,7 +35,8 @@ local version=require('omfre_version')
 local M={LONGEST_STALL_MS=500,NOBU_SECONDS=690,KEEP=3}
 
 -- 來源副本裡，這些要和凍結的提交完全相同。主 repo 只列會編進遊戲的；specs、log4rs 是子模組，提交記在主 repo。
-M.FROZEN={omfre={'.'},omb={'.'},erps={'.'},omoba={'omoba-core','omoba-content-model','omoba-template-ids','omoba-sim','omoba-client-runtime','om-trace','proto',
+-- omfue 只列用戶端編譯會讀的設定；特效與模型在素材套件裡，打包時另外從提交取。
+M.FROZEN={omfre={'.'},omb={'.'},erps={'.'},omfue={'Config/DefaultGame.ini',':(glob)Content/Omoba/UI/*.json'},omoba={'omoba-core','omoba-content-model','omoba-template-ids','omoba-sim','omoba-client-runtime','om-trace','proto',
   'rust-toolchain.toml','scripts/base_content','scripts/heroes','scripts/items','scripts/ability_kit','scripts/script-abi','scripts/lua_data'}}
 
 local ROOT=(b.root:gsub('\\','/'))
@@ -280,14 +281,16 @@ function M.jobs(options,state)
     end},
     {name='mobile-check',start=function()
       -- 也用凍結的那個提交，不用當下的 HEAD。
+      -- 鏡像會寫入副本的 omfue；那裡是連結的話會蓋掉正式目錄沒提交的檔（2026-12-26 發生過）。
+      assert(lfs.symlinkattributes(ROOT..'/target/w5/tree/omfue','mode')~='link','target/w5/tree/omfue 是連結，先拆掉')
       local getenv=os.getenv
-      os.getenv=function(name) return name=='OMFRE_COMMIT' and state.frozen.omfre or getenv(name) end
+      os.getenv=function(name) return name=='OMFRE_COMMIT' and state.frozen.omfre or name=='OMFUE_COMMIT' and state.frozen.omfue or getenv(name) end
       local ok,why=pcall(require('omfre_run_client').mirror_source,ROOT..'/target/w5/tree',process)
       os.getenv=getenv;assert(ok,why)
       return lua(state,'mobile-check','omfre_apk.lua',{'game','--check-code','--source',ROOT..'/target/w5/tree'},{CARGO_TARGET_DIR=W5,CARGO_INCREMENTAL='0',CARGO_PROFILE_DEV_DEBUG='0'})
     end},
     {name='desktop',start=function()
-      local with_commit={OMFRE_COMMIT=state.frozen.omfre}
+      local with_commit={OMFRE_COMMIT=state.frozen.omfre,OMFUE_COMMIT=state.frozen.omfue}
       for key,value in pairs(env) do with_commit[key]=value end
       assert(not path.exists(folder..'/package'),'候選包已經存在，先改名：'..folder..'/package')
       return lua(state,'desktop','omfre_release.lua',with('--package',packages..'/omfre-windows.omp','--output',folder..'/package'),with_commit,function(code)
@@ -380,7 +383,7 @@ function M.build(options)
   if not state.done.desktop then
     state.frozen,state.source_check=M.frozen_commits(ROOT,options.at),nil
     json.write(state.folder..'/sources.json',M.sources(ROOT,{'omoba','omb','omfre','omfue','erps'}),true)
-    path.write(state.folder..'/DefaultGame.ini',path.read(ROOT..'/omfue/Config/DefaultGame.ini',true),true,true)
+    path.write(state.folder..'/DefaultGame.ini',process.run('git',{'-C',ROOT..'/omfue','show',state.frozen.omfue..':Config/DefaultGame.ini'}).stdout,true,true)
   end
   local jobs=M.jobs(options,state)
   -- 重跑某項時，靠它的也要重跑。
