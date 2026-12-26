@@ -303,4 +303,16 @@ do
   assert(#spotlight.learn_issues({learned({4,4,4,2,1,0}),{event='no_effect',tick=2000,slot=1,kind='upgrade'}},slots)==0,'presses after the recording started do not count')
   assert(#spotlight.learn_issues({},slots)==0,'a trace without the learning stage is judged elsewhere')
 end
+do -- --start-item and --mana: only what is asked for changes, and a batch hands both on to each hero's own run
+  local plain={hero='murakami_yoshikiyo',slots={}}
+  assert(#spotlight.start_items==0 and not spotlight.mana and spotlight.stage_for(plain)==spotlight.RECIPE,'without the options the stage is the plain recipe')
+  local options=spotlight.options({'--hero','murakami_yoshikiyo','--start-item','the_great_sword_of_precision','--mana'})
+  local stage,base=dofile(spotlight.stage_for(plain)),dofile(spotlight.RECIPE)
+  assert(stage.mana_enabled==true and stage.showcase.start_items['1'][1]=='the_great_sword_of_precision')
+  assert(stage.map_id==base.map_id and stage.showcase.placements['1'][1]==base.showcase.placements['1'][1],'the rest of the stage stays')
+  local child=table.concat(spotlight.child_args(options,'murakami_yoshikiyo',1),' ')
+  assert(child:find('--start-item the_great_sword_of_precision',1,true) and child:find('--mana',1,true))
+  assert(not pcall(spotlight.options,{'--hero','murakami_yoshikiyo','--start-item'}))
+  spotlight.start_items,spotlight.mana={},false
+end
 print('record_hero_spotlight_test ok')

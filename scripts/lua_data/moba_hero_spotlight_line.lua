@@ -4,6 +4,6 @@ local source=debug.getinfo(1,'S').source:sub(2)
 local dir=assert(source:match('^(.*)[/\\]'))
 local stage=assert(loadfile(dir..'/moba_hero_spotlight.lua'))()
 -- Held, never striking: what the arrow reaches after the stand-in.
-stage.showcase.placements['10']={2300,2880}
+stage.showcase.placements['10']={-800,880}
 stage.showcase.strike_players={7,8,9}
 return stage

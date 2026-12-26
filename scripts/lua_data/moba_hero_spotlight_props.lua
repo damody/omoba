@@ -18,8 +18,8 @@ local source=debug.getinfo(1,'S').source:sub(2)
 local dir=assert(source:match('^(.*)[/\\]'))
 local stage=assert(loadfile(dir..'/moba_hero_spotlight.lua'))()
 stage.showcase.props={
-  {kind='unit',team_of=1,at={1900,2160}},
-  {kind='corpse',team_of=6,at={2100,2400}},
-  {kind='unit',team_of=6,at={1880,2650}},
+  {kind='unit',team_of=1,at={-1200,160}},
+  {kind='corpse',team_of=6,at={-1000,400}},
+  {kind='unit',team_of=6,at={-1220,650}},
 }
 return stage

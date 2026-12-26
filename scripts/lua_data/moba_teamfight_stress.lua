@@ -9,11 +9,11 @@ local placements={}
 local row={[1]=0,[2]=0}
 for _,player in ipairs(plan.players) do
   local team=player.team_id
-  local x=team==1 and 2150 or 2450
-  placements[tostring(player.player_id)]={x,2160+row[team]*120}
+  local x=team==1 and -1150 or -850
+  placements[tostring(player.player_id)]={x,160+row[team]*120}
   row[team]=row[team]+1
 end
 -- the open centre verified by the hero spotlight stage (moba_hero_spotlight.lua)
-plan.map_id="three_lane_quick_training"
+plan.map_id="nobu"
 plan.showcase={start_level=16,minion_waves=true,placements=placements}
 return plan
