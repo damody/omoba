@@ -46,6 +46,8 @@ function M.rust_binary(root,crate,profile,name,deps)
   return deps_of(deps).path.join(M.rust_target(root,crate,deps),profile,name)
 end
 
+local function shared(root) return require('tools.lua.lib.platform').shared_root(root) end
+
 local function stat(d,file)
   local a=d.lfs.attributes(file)
   return a and a.mode=='file' and {size=a.size,modification=a.modification} or nil
@@ -240,7 +242,7 @@ function M.stage_base_content(root,run_dir,deps,preferred,from)
     end
     -- Equal content is one file on disk (target/script-store), linked into every run that uses it: a run used to
     -- cost 350 MB. So never write into a staged DLL. The store drops what no run links to after 12 hours.
-    local store=d.path.absolute(d.path.join(root,'target','script-store'))
+    local store=d.path.absolute(d.path.join(shared(root),'target','script-store'))
     local copied=d.copy_hashed({files=files,marker=M.MARKER,store=store}).files
     local unchanged=true
     for _,item in ipairs(sources) do
@@ -373,7 +375,7 @@ end
 -- listings stay readable) and their times.
 function M.stage_binaries(root,files,deps)
   local d=deps_of(deps)
-  local base=d.path.join(root,'target','run-bin')
+  local base=d.path.join(shared(root),'target','run-bin')
   for _,file in ipairs(files) do
     if stat(d,file.source) then M.verify_current_build(file.name,file.source,d) end
   end

@@ -23,6 +23,8 @@ local function make(name,content,version,skip)
   local modules={{module='base_content',file='base_content.dll',content_hash=content},{module='hero_x',file='hero_x.dll',hero='someone',content_hash=content}}
   for _,file in ipairs(play.NEEDED) do if file~=skip then path.write(path.join(game,file),json.encode({modules=modules})) end end
   for _,module in ipairs(modules) do path.write(path.join(game,'scripts',module.file),module.file) end
+  -- 包裡的小程式真的會載入它，要用真的檔。
+  path.write(path.join(game,'vcruntime140.dll'),path.read((os.getenv('SystemRoot') or 'C:/Windows')..'/System32/vcruntime140.dll',true),true,true)
   path.write(path.join(root,name,'package-report.json'),json.encode({game_version=version}))
 end
 local function passed(rows) path.write(path.join(root,'passed.json'),json.encode({versions=rows}),true) end
@@ -58,6 +60,29 @@ local kept=play.host(old)
 assert(kept.version=='14:aa' and path.read(path.join(kept.folder,'release','base_content.dll'))=='base_content.dll')
 local set=require('script_dlls').modules(kept.folder)
 assert(#set==3 and set[3].file=='hero_x.dll' and set[3].hero=='someone','模組清單來自包')
+
+-- 開局用的檔也在包裡；少了、被改過都會說是哪一個。帳號、評分、名字清單不在裡面。
+local launch=require('match_launch_files')
+assert(launch.has(kept.folder) and #launch.problems(kept.folder)==0,table.concat(launch.problems(kept.folder),'\n'))
+local record=path.read(path.join(kept.folder,'launch','launch-files.json'))
+for _,name in ipairs{'launch/scripts/matched_match.lua','launch/scripts/lua_data/moba_role_match.json','launch/omb/game.toml','launch/tools/lua/lua.exe','release/omobab.exe','scripts/hero_dlls.lua'} do
+  assert(record:find('"'..name..'"',1,true) or record:find('"'..name:gsub('/','\\/')..'"',1,true),name)
+end
+assert(not record:find('run%-local') and not record:find('accounts') and not record:find('blocked'))
+play.intact(old)
+local script=path.join(kept.folder,'launch','scripts','matched_match.lua')
+local good=path.read(script,true)
+path.write(script,good..' ',true,true)
+ok,why=pcall(play.intact,old)
+assert(not ok and why:find('內容不符 launch/scripts/matched_match.lua',1,true) and why:find('怎麼辦',1,true),why)
+os.remove(script)
+ok,why=pcall(play.intact,old,'launch/')
+assert(not ok and why:find('少了 launch/scripts/matched_match.lua',1,true),why)
+path.write(script,good,true,true)
+path.write(path.join(kept.folder,'release','base_content.dll'),'別的',true)
+play.intact(old,'launch/')
+assert(not pcall(play.intact,old))
+path.write(path.join(kept.folder,'release','base_content.dll'),'base_content.dll',true)
 old.content='zz'
 assert(play.host(old)==nil)
 old.content='aa'

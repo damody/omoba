@@ -39,6 +39,29 @@ end
 M.lua_directory = normalize(directory)
 M.repo_root = assert(M.lua_directory:match('^(.*)[/\\]tools[/\\]lua$'),
   'platform.lua must be loaded from tools/lua/lib')
+-- A release package carries the scripts that start its matches (scripts/match_launch_files.lua): a small
+-- root of its own, marked by this file. It has no .git, no sources and no build output.
+M.LAUNCH_FILES = 'launch-files.json'
+local function there(file) return lfs.attributes(file, 'mode') == 'file' end
+M.packaged = there(M.repo_root .. sep .. M.LAUNCH_FILES)
+-- Where match registrations, port blocks and player data live: the root itself, except for a packaged root,
+-- which shares those of the checkout it lies in, so every match on the machine counts. A package on a computer
+-- without a checkout uses a folder of the user's; the package itself is never written to. OMOBA_SHARED_ROOT names
+-- another folder.
+function M.shared_root(root)
+  if not M.packaged or normalize(root):lower() ~= M.repo_root:lower() then return root end
+  local given = os.getenv('OMOBA_SHARED_ROOT')
+  if given and given ~= '' then return normalize(given) end
+  local current = M.repo_root
+  while true do
+    current = current:match('^(.*)[/\\][^/\\]+$')
+    if not current then
+      local home = os.getenv(M.is_windows and 'LOCALAPPDATA' or 'HOME')
+      return normalize(assert(home, 'no user folder for the match registrations; set OMOBA_SHARED_ROOT') .. sep .. 'omoba-play')
+    end
+    if there(current .. sep .. 'scripts' .. sep .. '_bootstrap.lua') and lfs.attributes(current .. sep .. '.git') then return current end
+  end
+end
 M.lua_executable = M.lua_directory .. sep .. (M.is_windows and 'lua.exe' or 'lua')
 package.cpath = M.lua_directory .. sep .. '?.' .. extension .. ';' .. inherited_cpath
 -- Machine-specific paths (the Unreal engine, Blender, the history_nobu checkout) are never written in the

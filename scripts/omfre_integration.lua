@@ -312,7 +312,7 @@ function M.jobs(options,state)
     end},
     {name='host',needs={'desktop'},start=function()
       local file=folder..'/logs/host-build.json'
-      json.write(file,{package=state.package,version=state.game_version,omoba=state.frozen.omoba},true)
+      json.write(file,{package=state.package,version=state.game_version,omoba=state.frozen.omoba,omb=state.frozen.omb},true)
       local poll=step(state,'host',platform.lua_executable,{ROOT..'/scripts/omfre_integration.lua','--host-build',file},env)
       return function() local finished,code=poll();if not finished then return false end return true,code==0,code~=0 and 'exit '..code or nil end
     end},
@@ -589,6 +589,7 @@ end
 
 -- 包裡的對局服務。全部從來源副本編，不讀工作目錄：omfre_play.lua --keep 會讀到別人改到一半的。
 local function build_host(args)
+  assert(args.omoba and args.omb,'沒有給凍結的提交（omoba、omb），不能改用現在的 HEAD')
   local play=require('omfre_play')
   -- 來源副本沒有對局代理，直接從凍結的提交放進去。用另一份 index，不動主 repo 的。
   local index=args.package..'/../logs/host.index'
@@ -607,7 +608,7 @@ local function build_host(args)
     ['local_login.exe']=cargo('client','examples/local_login.exe',{'-p','om-queue','--example','local_login'})}
   local package=assert(play.package(args.package))
   assert(play.fits(package,args.version),'對局伺服器和遊戲的版本不同')
-  play.keep_host(package,args.version,files)
+  play.keep_host(package,args.version,files,{omoba=args.omoba,omb=args.omb}) -- 開局用的腳本與名單也從凍結的提交取
   assert(play.host(package),'對局服務沒有留好')
 end
 

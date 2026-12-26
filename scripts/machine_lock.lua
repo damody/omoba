@@ -89,7 +89,7 @@ M.deps = deps_of
 function M.dir(root, name, deps)
   local d = deps_of(deps)
   assert(M.TOKEN_ENV[name], 'unknown machine lock: ' .. tostring(name))
-  return d.path.join(root, 'target', 'locks', name)
+  return d.path.join(require('tools.lua.lib.platform').shared_root(root), 'target', 'locks', name)
 end
 
 local function read_json(d, file)

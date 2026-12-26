@@ -24,7 +24,7 @@ end
 
 function M.keep(deps) return deps_of(deps).getenv(M.KEEP_ENV)=='1' end
 
-local function notes_dir(d,root) return d.path.join(root,'target','server-logs') end
+local function notes_dir(d,root) return d.path.join(require('tools.lua.lib.platform').shared_root(root),'target','server-logs') end
 
 -- 記下一個後端的紀錄檔位置。每個後端一張，同時啟動也不會互相蓋掉。
 function M.note(root,file,deps)

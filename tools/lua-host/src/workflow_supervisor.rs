@@ -78,7 +78,15 @@ mod windows {
     fn wide(value: impl AsRef<OsStr>) -> Vec<u16> {
         value.as_ref().encode_wide().chain(Some(0)).collect()
     }
+    // The fixed Lua of this checkout. A release package carries this program beside its own Lua
+    // (tools/lua-host/omoba-lua-host.exe, scripts/match_launch_files.lua): there it is that one.
     fn lua() -> Result<PathBuf, String> {
+        let exe = env::current_exe().map_err(|e| e.to_string())?;
+        if let Some(packed) = exe.parent().map(|folder| folder.join("../lua/lua.exe")) {
+            if exe.parent().and_then(Path::file_name) == Some(OsStr::new("lua-host")) && packed.is_file() {
+                return packed.canonicalize().map_err(|e| e.to_string());
+            }
+        }
         Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../lua/lua.exe")
             .canonicalize()

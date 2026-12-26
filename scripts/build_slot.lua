@@ -157,6 +157,7 @@ end
 -- 現在在建的與在排的。
 function M.list(root,deps)
   local d=deps_of(deps)
+  root=require('tools.lua.lib.platform').shared_root(root)
   local base,queue=d.path.join(root,'target','locks','big-build'),d.path.join(root,'target','locks','big-build.queue')
   local building,waiting={},{}
   for _,name in ipairs(names(d,base,'^%d+$')) do

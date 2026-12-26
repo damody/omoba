@@ -30,7 +30,7 @@ M.POLL_MS=2000
 
 function M.base(root,deps)
   local d=machine_lock.deps(deps)
-  return d.path.join(root,'target','locks','matches')
+  return d.path.join(require('tools.lua.lib.platform').shared_root(root),'target','locks','matches')
 end
 
 -- 現在有人用的埠：{udp={[埠]=true},tcp={[埠]=true}}。TCP 只看正在等連線的。

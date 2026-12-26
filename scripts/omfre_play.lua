@@ -13,6 +13,9 @@
 -- 選角畫面先列這十位，其他英雄照樣能選。要有這個功能的發佈包才能用，舊的包會說太舊。
 --
 -- 每個包自己帶一份同版本的對局服務（包裡的 host 資料夾），別人改程式、重編、換行為版本都不影響，刪掉包就一起刪掉。
+-- 開局用的腳本、英雄名單、後端設定也在裡面（host/launch，見 match_launch_files.lua）：開啟時先比對雜湊，再整個換成跑包裡那一份，
+-- 缺檔或不符就列出來並停下。2026-12-26 以前的包沒有這一份，照舊用工作目錄現在的檔，會印一行提醒。
+-- 工作目錄連這支腳本都壞掉時，可以直接跑包裡的：<發佈包>\host\launch\tools\lua\lua.exe <發佈包>\host\launch\scripts\omfre_play.lua
 -- --keep 就是做這一份：打好包後執行一次。--build 是編這個包時用的 cargo 建置目錄，不給就用共用建置；版本不同會拒絕。
 -- 沒有這一份、而共用建置剛好同版本時，第一次開會自動做。
 --
@@ -22,7 +25,8 @@
 local source=debug.getinfo(1,'S').source:sub(2)
 package.path=assert(source:match('^(.*)[/\\]'))..'/?.lua;'..package.path
 local b=require('_bootstrap')
-local path,json=b.lib('path'),b.lib('json')
+local path,json,platform=b.lib('path'),b.lib('json'),b.lib('platform')
+local launch_files=require('match_launch_files')
 local lfs=require('lfs')
 local M={DEMO_WAIT=3,FIRST_PORT=50061,PORTS=9,FULL='場次滿了',FREE='有空位',READY='已連上',NEEDED={'om-client.exe','omoba-client-runtime.exe','omfre-windows.omp','scripts/scripts-manifest.json'}}
 
@@ -78,8 +82,9 @@ function M.host(package)
   for _,name in ipairs(M.HOST_FILES) do if not path.is_file(path.join(folder,'release',name)) then return nil,folder end end
   return {folder=folder,version=record.version},folder
 end
--- files 是 {檔名=來源}；腳本模組用發佈包自己的那一套，兩邊才一模一樣。同一顆磁碟上用連結，不多占空間。
-function M.keep_host(package,version,files)
+-- files 是 {檔名=來源}；sources 是開局用的檔要從哪個提交取（{omoba=…, omb=…}），不給就用現在的 HEAD。
+-- 腳本模組用發佈包自己的那一套，兩邊才一模一樣。同一顆磁碟上用連結，不多占空間。
+function M.keep_host(package,version,files,sources)
   local folder=path.join(package.folder,'host')
   local release=path.mkdir_p(path.join(folder,'release'))
   os.remove(path.join(folder,'host.json'))
@@ -95,6 +100,7 @@ function M.keep_host(package,version,files)
   end
   path.mkdir_p(path.join(folder,'scripts'))
   path.write(path.join(folder,'scripts','hero_dlls.lua'),'return {\n'..table.concat(heroes)..'}\n',true)
+  launch_files.make(folder,sources)
   path.write(path.join(folder,'host.json'),json.encode({schema_version=M.HOST_SCHEMA,version=version,content=package.content}),true)
 end
 
@@ -130,6 +136,39 @@ function M.choose(root,name)
     names[#names+1]=row.name:find('[\128-\255]') and ('%s（打 %s）'):format(row.name,row.package) or row.name
   end
   fail('沒有'..(name:find('[\128-\255]') and '這個版本，名稱有中文時請改打括號裡的。' or ' '..name..' 這個版本。'),'有的是：'..table.concat(names,'、')..'。')
+end
+
+-- 照參數挑發佈包。直接跑包裡那一份、又沒指定時，就是它自己。
+function M.pick(options)
+  local releases=path.join(platform.shared_root(b.root),'omfre','target','release-pkg')
+  local given=options.package and path.absolute(options.package,b.root) or platform.packaged and not options.version and path.parent(path.parent(b.root))
+  if not given then return M.choose(releases,options.version) end
+  local package,why=M.package(given)
+  if not package then fail('這個資料夾不是完整的發佈包：'..given..'（'..why..'）','確認 --package 指到裡面有 Windows 資料夾的那一層。') end
+  local ok,list=pcall(json.read,path.join(releases,'passed.json'))
+  for _,row in ipairs(ok and type(list.versions)=='table' and list.versions or {}) do
+    if path.absolute(path.join(releases,row.package)):lower()==path.absolute(package.folder):lower() then package.name=row.name end
+  end
+  return package
+end
+
+-- 開局用的檔有沒有完好；沒有就說清楚並停下，不會改用工作目錄的。
+function M.intact(package,under)
+  local bad=launch_files.problems(path.join(package.folder,'host'),under)
+  if #bad==0 then return end
+  local shown=table.concat(bad,'\n  ',1,math.min(#bad,8))..(#bad>8 and ('\n  ……共 %d 個'):format(#bad) or '')
+  fail('這個發佈包裡開局用的檔不完整或被改過，沒有開始：\n  '..shown,'加 --version 換一個版本，或請負責打包的人重新放一份。')
+end
+
+-- 換成跑包裡那一份，回傳它的結束碼；畫面直接接過來。
+function M.from_package(package,options)
+  local root=launch_files.folder(path.join(package.folder,'host'))
+  local line={path.join(root,'tools','lua','lua.exe'),path.join(root,'scripts','omfre_play.lua'),'--package',package.folder}
+  for _,name in ipairs{'old_hud','now','check','demo'} do if options[name] then line[#line+1]='--'..name:gsub('_','-') end end
+  for i,value in ipairs(line) do line[i]=path.quote(value) end
+  -- cmd 會剝掉最外層的引號，所以整行再包一層。
+  local _,_,code=os.execute('"'..table.concat(line,' ')..'"')
+  return code
 end
 
 function M.free_port(used,first,count)
@@ -211,20 +250,18 @@ function M.make_host(package,build,logs)
   M.keep_host(package,version,files)
 end
 
+local function release_folder(kept) return path.join(kept.folder,'release') end
 function M.run(options)
   local process,time=b.lib('process'),b.lib('time')
   local host=require('tools.lua.lib.host')
   local slots=require('match_slots')
-  local home=path.mkdir_p(path.join(b.root,'.run-local','omfre-play'))
+  local shared=platform.shared_root(b.root) -- 包裡的腳本也用同一份帳號、評分與場次登記
+  local home=path.mkdir_p(path.join(shared,'.run-local','omfre-play'))
   local bin,logs=path.mkdir_p(path.join(home,'bin')),path.mkdir_p(path.join(home,'logs'))
   local lan,service=path.join(home,'server'),path.join(home,'service.json')
   local lua=path.join(b.root,'tools','lua','lua.exe')
 
-  local package,why
-  if options.package then
-    package,why=M.package(path.absolute(options.package,b.root))
-    if not package then fail('這個資料夾不是完整的發佈包：'..options.package..'（'..why..'）','確認 --package 指到裡面有 Windows 資料夾的那一層。') end
-  else package=M.choose(path.join(b.root,'omfre','target','release-pkg'),options.version) end
+  local package=M.pick(options)
   if options.keep then
     M.make_host(package,options.build,logs)
     say('對局服務留好了：'..assert(M.host(package),'對局服務沒有留好').folder)
@@ -260,10 +297,16 @@ function M.run(options)
 
   local kept=M.host(package)
   if not kept then
+    if platform.packaged then fail('這個發佈包的對局服務不完整。','加 --version 換一個版本。') end
     M.make_host(package,nil,logs)
     kept=assert(M.host(package),'對局服務沒有留好')
   end
   lan_target=kept.folder
+  if not platform.packaged and launch_files.has(kept.folder) then return M.from_package(package,options) end -- 剛剛才做好的
+  if platform.packaged then
+    -- 複製出去跑的程式也找得到包裡那份微軟執行元件。
+    process.inherited.PATH=release_folder(kept)..';'..platform.path_with_cargo()
+  end
   -- 舊的選角主機不認得英雄名單，會到選完角才失敗；先擋下來。
   if options.demo and not path.read(path.join(kept.folder,'release','moba-config.exe'),true):find('OMB_SELECTION_HEROES',1,true) then
     fail('這個發佈包太舊，沒有展示功能。','用 2026-12-26 晚上以後的包，或拿掉 --demo。')
@@ -273,6 +316,7 @@ function M.run(options)
   say('對局版本：'..version)
   local building,waiting=require('build_slot').list(b.root)
   say(M.busy(building,waiting,slots.list(b.root)))
+  if not path.is_file(path.join(shared,'.run-local','erps-config','blocked-names.txt')) then say('這台電腦沒有不雅字清單，玩家取名不會過濾；不影響遊玩。') end
 
   local agent_copy=path.join(bin,'omoba-match-agent.exe')
   require('program_copy').refresh(path.join(release,'omoba-match-agent.exe'),agent_copy)
@@ -309,15 +353,16 @@ function M.run(options)
   say((entered.stdout or ''):gsub('%s+$',''))
   path.write(remembered,json.encode({port=last.port or port}),true)
 
+  local recipe=launch_files.RECIPE..(platform.packaged and '.json' or '.lua')
   -- 對局代理。金鑰只經環境變數交給它。
   local agent_log=path.join(logs,'agent.log')
   -- 場次由代理每場自己登記。先替它占一段的話，上一場的後端還沒關完，下一場就會搶同一段埠。
   local env={OMOBA_HOST_SECRET=path.read(path.join(lan,'private','host.secret')):match('^%s*(.-)%s*$'),OMOBA_CPU_CAP='0',
     OM_RUST_RUN_BINARIES=kept.folder,OM_SCRIPT_SET_ROOT=kept.folder,OMOBA_MATCH_LIMIT=(options.now or options.demo) and '0' or nil,
-    OMB_SELECTION_HEROES=options.demo and table.concat(M.demo_heroes(assert(loadfile(path.join(b.root,'scripts','lua_data','moba_role_match.lua')))()),',') or nil}
+    OMB_SELECTION_HEROES=options.demo and table.concat(M.demo_heroes(require('moba_role_launch').load_recipe({recipe=recipe,hero_selections={}})),',') or nil}
   local runs=path.mkdir_p(path.join(home,'runs'))
   local _,agent=process.spawn_owned(agent_copy,{'--erps',server,'--erps-ca',root,'--class','match_agent','--root',b.root,
-    '--runs',runs,'--bind','127.0.0.1','--matches','1'},{cwd=b.root,env=env,stdout=agent_log,stderr=path.join(logs,'agent.err.log')})
+    '--runs',runs,'--bind','127.0.0.1','--matches','1','--recipe',recipe},{cwd=b.root,env=env,stdout=agent_log,stderr=path.join(logs,'agent.err.log')})
   state.agent=agent;note()
   local _agent <close> = setmetatable({},{__close=function()
     if process.owned_alive(agent) then process.stop_owned(agent) end
@@ -366,7 +411,7 @@ if arg and arg[0] and arg[0]:match('omfre_play%.lua$') then
     local options=M.options(arg)
     for _,value in ipairs(arg) do
       if not utf8.len(value) then -- 命令列把中文變成亂碼了，後面開程序時會當掉
-        if options.version==value then M.choose(path.join(b.root,'omfre','target','release-pkg'),value) end
+        if options.version==value then M.choose(path.join(platform.shared_root(b.root),'omfre','target','release-pkg'),value) end
         fail('參數裡的中文傳不進來。','改用沒有中文的名稱或路徑。')
       end
     end
@@ -375,8 +420,21 @@ if arg and arg[0] and arg[0]:match('omfre_play%.lua$') then
   if not parsed then io.stderr:write(tostring(options)..'\n');os.exit(2) end
   -- 整串程序放進同一個工作群組：這支腳本不管怎麼結束，它開的都一起結束。
   b.lib('process').supervise_workflow(source,arg)
-  local ok,why=xpcall(M.run,function(e) return type(e)=='string' and not e:match('^[^\n]-%.lua:%d+:') and e or debug.traceback(tostring(e)) end,options)
+  -- 包裡有開局用的檔就換過去跑；換過去的那一份自己會比對雜湊。
+  local ok,why=xpcall(function()
+    if options.keep then return M.run(options) end
+    local package=M.pick(options)
+    local own=platform.packaged and path.absolute(b.root):lower()==path.absolute(launch_files.folder(path.join(package.folder,'host'))):lower()
+    if own then M.intact(package)
+    elseif launch_files.has(path.join(package.folder,'host')) then
+      M.intact(package,'launch/') -- 大的檔換過去之後由它自己比對
+      return M.from_package(package,options)
+    elseif platform.packaged then fail('要開的是舊的發佈包，不能從別的包裡開。','從 repo 根目錄執行 scripts/omfre_play.lua。')
+    elseif M.host(package) then say('提醒：這個發佈包比較舊，沒有自帶開局用的檔，會用工作目錄現在的腳本與名單。') end
+    return M.run(options)
+  end,function(e) return type(e)=='string' and not e:match('^[^\n]-%.lua:%d+:') and e or debug.traceback(tostring(e)) end)
   if not ok then io.stderr:write('\n'..tostring(why)..'\n');os.exit(1,true) end
+  if math.type(why)=='integer' then os.exit(why,true) end
   if why~='kept' then say('都收乾淨了。') end
 end
 return M

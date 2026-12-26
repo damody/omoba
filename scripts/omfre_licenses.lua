@@ -211,6 +211,13 @@ function M.collect(target,from,extra)
       {('%s\n\nCopyright (c) Microsoft Corporation. All rights reserved.\n\nUnmodified redistributable files from the Visual Studio folder VC\\Redist\\MSVC\\%s, distributed with this application under the "Distributable Code" section of the Microsoft Visual Studio license terms:\nhttps://visualstudio.microsoft.com/license-terms/'):format(table.concat(runtime.files,', '),runtime.version)})
   end
 
+  -- 電腦版的包帶著開局用的 Lua（match_launch_files.lua）。
+  if target=='windows' then
+    local lua=ROOT..'/tools/lua/'
+    put('tool',{name='Lua',version='5.4.8',license='MIT',url='https://www.lua.org'},{p.read(lua..'LICENSE.txt',true)})
+    put('tool',{name='LuaFileSystem',version='1.9.0',license='MIT',url='https://github.com/lunarmodules/luafilesystem'},{p.read(lua..'LUAFILESYSTEM_LICENSE.txt',true)})
+  end
+
   local sysroot=capture('rustc',{'--print','sysroot'},from..'/omfre'):gsub('%s+$',''):gsub('\\','/')
   local page=sysroot..'/share/doc/rust/COPYRIGHT-library.html'
   assert(p.is_file(page),'找不到標準程式庫的授權頁：'..page)

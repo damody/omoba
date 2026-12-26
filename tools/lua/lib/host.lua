@@ -59,6 +59,11 @@ end
 
 local function ensure()
   if run_copy then return run_copy end
+  if platform.packaged then -- the one it was packed with; there is nothing here to build it from
+    run_copy = path.join(root, "tools", "lua-host", executable:match("[^/\\]+$"))
+    assert(path.is_file(run_copy), "omoba-lua-host is missing from the package: " .. run_copy)
+    return run_copy
+  end
   if not path.is_file(executable)
       or (path.attributes(executable).modification or 0) < newest_source_time() then
     local command = "cargo build --manifest-path " .. path.quote(manifest)

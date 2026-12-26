@@ -72,6 +72,7 @@ function M.quote(value)
 end
 
 function M.repo_root(start)
+  if not start and platform.packaged then return platform.repo_root end
   local current = M.absolute(start or platform.repo_root)
   while true do
     if M.exists(M.join(current, ".git")) and M.is_directory(M.join(current, "scripts")) then return current end

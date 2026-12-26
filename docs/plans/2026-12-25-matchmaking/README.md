@@ -47,6 +47,19 @@ tools\lua\lua.exe scripts\omfre_play.lua
 
 - **開哪一版**：`omfre/target/release-pkg/passed.json` 名單上最後一個，驗收通過才加進去；`--version 0.1.8` 退回指定版本。
 - **不怕別人重編**：每個包的 `host` 資料夾帶一份同版本的對局服務，跟著包一起刪。打包後用 `--keep --package 資料夾 --build 建置目錄` 做。
+- **不怕別人改到一半**：開局腳本、Lua、英雄名單、後端設定也在包裡（`host/launch`，2026-12-26 晚上以後的包）。指定版本開啟時整個換成跑包裡那一份，先比對雜湊，缺檔或不符就列出來並停下。舊包沒有這一份，照舊用工作目錄的，會印一行提醒。
+  - 檢查一個包：`tools\lua\lua.exe scripts\match_launch_files.lua --check 發佈包資料夾`
+  - 連 `scripts/omfre_play.lua` 都被改壞時，直接跑包裡的：`<發佈包>\host\launch\tools\lua\lua.exe <發佈包>\host\launch\scripts\omfre_play.lua --demo`
+  - 沒有 omoba 工作目錄的電腦也用這個指令：整個發佈包複製過去就能玩，帳號與場次登記放在使用者資料夾的 `AppData\Local\omoba-play`，不會寫進包裡。2026-12-26 在本機別的路徑、拿掉 omoba 相關環境後試過進得了對局；還沒在另一台電腦試過。
+
+  | 開局時讀的檔 | 從哪裡來 |
+  |---|---|
+  | 開局用的 Lua 腳本（三十幾支）、`tools/lua` | 包裡，打包時從提交取 |
+  | 配方與十位英雄名單 | 包裡，打包時已算成 `moba_role_match.json`；原本的 `.lua` 每場還會去讀整套物品與技能資料 |
+  | 後端設定 `omb/`：`game.toml`、`log4rs.yml`、`item-configs/items.json`、`player_profile.json`（倉庫裡的預設值，不是玩家資料） | 包裡 |
+  | 後端、選角、配對伺服器、代理、遊戲模組 | 包裡的 `host/release`，一樣比對雜湊 |
+  | 場次登記與配埠、執行檔副本、通過驗收的版本名單 | 這台電腦共用的那一份 |
+  | 測試帳號與評分（`.run-local/omfre-play`）、不雅字清單（`.run-local/erps-config`） | 這台電腦，不進包；清單不見只會少了擋名字，照樣能玩 |
 - **試玩不扣信用分**，上一場沒打完就關掉也能馬上再開（伺服器用 `--practice`，正式規則不變）。
 
 其他選項與資料位置寫在腳本開頭。
