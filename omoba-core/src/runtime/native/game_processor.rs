@@ -4982,6 +4982,7 @@ fn handle_summoned_spawn(world:&mut World,entity:Entity,pos:omoba_sim::Vec2,unit
         let _=world.entities().delete(entity);return Ok(false);
     };
     commit_summoned_spawn(world,entity,pos,unit_id,owner,faction,player_owner,duration,stats)?;
+    super::summon_navigation::fan_out(world,entity,owner);
     Ok(true)
 }
 

@@ -473,6 +473,7 @@ impl PlannedSummon {
         // Every entity and immutable stats reference was checked before the
         // first insertion. No other outcome runs inside this exclusive plan.
         commit_summoned_spawn(world,entity,pos,&unit_id,owner,faction,player_owner,duration,self.stats)?;
+        super::super::summon_navigation::fan_out(world,entity,owner);
         if let Some(fact)=fact {let _=world.read_resource::<crate::runtime::ObservableFactBuffer>().emit(fact);}
         Ok(())
     }

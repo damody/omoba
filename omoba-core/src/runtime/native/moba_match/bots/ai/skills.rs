@@ -44,13 +44,17 @@ impl Skill {
         (row[0]+(row[1]*power.strength+row[2]*power.agility+row[3]*power.intelligence+row[4]*power.attack+row[5]*target_max)/1000).clamp(0,1500)
     }
     fn holds_ms(&self,rank:i32)->i64 {at_rank(&self.stun_ms,rank).unwrap_or(0).max(at_rank(&self.root_ms,rank).unwrap_or(0)/2)}
+    /// It keeps its target where it is.
+    pub(super) fn holds(&self)->bool {self.stun_ms.iter().chain(&self.root_ms).any(|ms|*ms>=500)}
     pub(super) fn hurts(&self)->bool {self.damage.iter().any(|row|row.iter().any(|v|*v>0))}
     pub(super) fn lends_attack(&self)->bool {self.attack.iter().any(|v|*v>0)}
 }
 
 /// What a hero deals in a window: health, and how much of it is its skills'.
 #[derive(Clone,Copy,Default)]
-pub(super) struct Burst { pub(super) total:i64, pub(super) skills:i64, pub(super) ready:usize }
+pub(super) struct Burst { pub(super) total:i64, pub(super) skills:i64, pub(super) ready:usize,
+    /// One of them keeps the target where it is.
+    pub(super) holds:bool }
 
 /// The ranks of a kit nobody disclosed, by the level everyone about has: one point a level, the
 /// ultimate at 6, 11 and 16.
@@ -73,6 +77,7 @@ pub(super) fn combine<'k>(kit:impl Iterator<Item=&'k String>,with_ultimate:bool,
         lent=lent.max(at_rank(&skill.attack,rank).unwrap_or(0));
     }
     // Each cast takes the hands off the weapon for a third of a second; a held target stands still.
+    out.holds=held>=500;
     let swinging=(window_ms+held.min(1500)-350*out.ready as i64).max(0);
     out.total=out.skills+(1+swinging/interval_ms.max(300))*blow(lent);
     out

@@ -160,24 +160,44 @@ impl<'a> System<'a> for Sys {
         for entity in arrived {data.move_targets.remove(entity);}
         // Summons of one owner that stand in each other come apart: one on its way slips past at its
         // full pace, one that stands gives way at half of it. Whoever walks
-        // and fights takes up room, though most templates author no collision radius for it.
-        use super::super::summon_navigation::{drift_apart,slip_past,Body};
-        let room=Fixed64::from_i32(24);
+        // and fights takes up room, though most templates author no collision radius for it;
+        // who flies takes up none (原作: no unit collision in the air).
+        use super::super::summon_navigation::{drift_apart,keep_to_ring,slip_past,Body};
+        let (room,berth)=(super::super::summon_navigation::SUMMON_ROOM,super::super::summon_navigation::SUMMON_BERTH);
         let bodies:Vec<_>=(&data.entities,&data.summoned,&data.property,&data.pos,&data.attacks).join()
-            .filter(|(_,summon,property,..)|!summon.is_expired() && !summon.immobile && property.hp>Fixed64::ZERO && property.msd>Fixed64::ZERO)
+            .filter(|(entity,summon,property,..)|!summon.is_expired() && !summon.immobile && !summon.no_attack && property.hp>Fixed64::ZERO && property.msd>Fixed64::ZERO
+                && !data.buffs.has(*entity,crate::runtime::native::rules::vocab::state::FLYING))
             .map(|(entity,summon,property,pos,_)|(entity,summon.summoner,property.msd,Body {at:pos.0,
                 radius:data.collision.get(entity).map_or(room,|radius|radius.0.max(room)),order:crate::runtime::canonical_entity_id(entity)})).collect();
         for &(entity,summoner,speed,body) in &bodies {
             if data.buffs.is_rooted(entity)
                 || data.channels.as_ref().is_some_and(|channels|channels.holds(entity))
                 || data.casts.as_ref().is_some_and(|casts|casts.0.contains_key(&entity)) {continue;}
-            let others=bodies.iter().filter(|other|other.1==summoner).map(|other|other.3);
+            // Its owner is given a wider berth: one right behind him is not to be seen. Around him they
+            // take either side, by their order.
+            let host=owners.get(&summoner).map(|at|Body {at:*at,radius:Fixed64::from_i32(36),order:if body.order%2==0 {0} else {u64::MAX}});
+            // A handful can each be told apart; a host of them stays a host.
+            let berth=if bodies.iter().filter(|other|other.1==summoner).count()<=5 {berth} else {room};
+            let own=bodies.iter().filter(|other|other.1==summoner).map(|other|other.3);
             let regions=crate::runtime::native::rules::world::movement_regions(&data.buffs,entity,&data.blocked);
+            // Who has the enemy it was sent at in reach keeps him there.
+            let duty=data.ordered.get(entity).and_then(|ordered|Some((data.pos.get(ordered.0)?.0,data.collision.get(ordered.0).map_or(Fixed64::ZERO,|r|r.0)))).map(|(at,radius)| {
+                let base=data.attacks.get(entity).map_or(Fixed64::ZERO,|attack|attack.range.v);
+                (at,crate::runtime::UnitStats::from_refs(&data.buffs,false).final_attack_range(base,entity),data.collision.get(entity).map_or(Fixed64::ZERO,|r|r.0),radius)
+            });
+            let reaches=|from|duty.is_none_or(|(at,range,own,his)|crate::runtime::combat_controls::within_attack_reach(from,at,range,own,his));
             let to=match walked.get(&entity) {
-                Some(from)=>slip_past(Body {at:*from,..body},body.at,others,regions),
-                None=>drift_apart(body,others,speed.max(Fixed64::ZERO)*dt/Fixed64::from_i32(2),regions),
+                Some(from)=>slip_past(Body {at:*from,..body},body.at,own,regions),
+                None=>drift_apart(Body {radius:body.radius.max(berth),..body},own.map(|other|Body {radius:other.radius.max(berth),..other}).chain(host),speed.max(Fixed64::ZERO)*dt/Fixed64::from_i32(2),regions),
             };
-            if to!=body.at {if let Some(pos)=data.pos.get_mut(entity) {pos.0=to;stepped.insert(entity);}}
+            let to=match owners.get(&summoner).filter(|_|!walked.contains_key(&entity)) {
+                Some(owner)=>{
+                    let ring=data.summoned.get(entity).map_or(Fixed64::ZERO,|summon|if summon.navigation.follow_start_distance>Fixed64::ZERO {summon.navigation.follow_stop_distance} else {Fixed64::ZERO});
+                    keep_to_ring(body.at,to,*owner,ring,data.collision.get(entity).map_or(Fixed64::ZERO,|r|r.0),regions)
+                }
+                None=>to,
+            };
+            if to!=body.at && (walked.contains_key(&entity) || !reaches(body.at) || reaches(to)) {if let Some(pos)=data.pos.get_mut(entity) {pos.0=to;stepped.insert(entity);}}
         }
         // Where this step left it, as a hero's walk is told: the scripts of this tick read it there on
         // every replica (its pose at the end of the tick follows in the post-step facts).
@@ -289,6 +309,13 @@ mod tests {
         }
         for _ in 0..60 {dispatcher.dispatch(&world);}
         assert!((at(&world,unit)-at(&world,twin)).length()>=Fixed64::from_i32(40));
+        // In the air they may be on one spot.
+        for entity in [unit,twin] {
+            world.write_storage::<Pos>().get_mut(entity).unwrap().0=omoba_sim::Vec2::ZERO;
+            world.write_resource::<crate::runtime::BuffStore>().add(entity,crate::runtime::native::rules::vocab::state::FLYING,Fixed64::from_i32(60),serde_json::json!({}));
+        }
+        for _ in 0..60 {dispatcher.dispatch(&world);}
+        assert_eq!(at(&world,unit),at(&world,twin));
     }
     /// E412: `issue_order` reaches a summon: an attack order chases the target into attack range
     /// past the follow rules, a move order moves it, a stop clears both.

@@ -29,4 +29,58 @@ assert(rows['有指令的 tick 中，兩台以上同時下的比例']=='20.0%')
 assert(rows['其中不到 100 毫秒的比例']=='50.0%')
 assert(rows['每 10 分鐘補刀：mid']=='5.0' and rows['每 10 分鐘塔下死亡']=='1.00')
 assert(rows['被打著回城的比例']=='50.0%' and rows['團戰中打同一目標的比例（取樣數）']=='75.0%（1）')
+assert(rows['　扣掉正在持續施放的時間（取樣數）']=='沒有量到','0 筆不能印成 0.0%')
+-- 開跑前的身分核對：副本漏同步、忘了重編、少一個模組、內容身分不同都不開跑；申報過的差異可以。
+do
+  local identity=require('identity')
+  local path,time=b.lib('path'),b.lib('time')
+  local lfs=require('lfs')
+  local base=(os.getenv('TEMP') or '.'):gsub('\\','/')..'/bot_ai_identity_'..math.tointeger(time.monotonic_ms()//1)
+  local copy,main,bin=base..'/copy',base..'/main',base..'/bin'
+  local function put(file,data,age) path.mkdir_p(path.parent(file));path.write(file,data,true,true);lfs.touch(file,os.time()-age) end
+  local skills='docs/character_pipeline/packages/x'
+  for _,side in ipairs({copy,main}) do
+    put(side..'/scripts/hero_dlls.lua',"return {{hero='x',package='hero_x',dir='heroes/x'}}",900)
+    put(side..'/omoba-core/src/scripting/handshake.rs','pub const SCRIPT_BEHAVIOR_VERSION: u32 = 9;',900)
+    put(side..'/'..skills..'/v3.lua','new skill\n',900)
+  end
+  put(copy..'/target/out/generated.rs','made by the build',900)
+  local listed=(copy..'/omoba-core/src/scripting/handshake.rs '..copy..'/'..skills..' '..copy..'/target/out/generated.rs'):gsub('/','\\')
+  local function build(name,content)
+    local ext=name=='bot_ai_eval' and '.exe' or '.dll'
+    put(bin..'/'..name..ext,'MZ OM_CONTENT_CATALOG_DATA_HASH='..(content or 'abc1')..'\0',300)
+    put(bin..'/'..name..'.d',bin..'/'..name..ext..': '..listed..'\n',300)
+  end
+  for _,name in ipairs({'bot_ai_eval','base_content','items','hero_x'}) do build(name) end
+  local function check(changed) return pcall(identity.check,{root=copy,official=main,bin=bin,changed=changed or {},commit='c0'}) end
+  local function refused(word,changed)
+    local ok,why=check(changed); assert(not ok and tostring(why):find(word,1,true),word..' 要擋下：'..tostring(why))
+  end
+  local ok,who=check(); assert(ok,who)
+  assert(who.content=='abc1' and who.behavior==9 and who.official=='c0' and who.sources==2 and #who.changed==0 and who.modules['hero_x.dll'])
+  put(copy..'/'..skills..'/v3.lua','new skill\r\n',900); assert(check(),'只差換行不算不同')
+  put(copy..'/'..skills..'/v3.lua','old skill\n',900); refused('沒有申報：'..skills..'/v3.lua')
+  ok,who=check({skills..'/v3.lua'}); assert(ok and who.changed[1]==skills..'/v3.lua')
+  put(copy..'/'..skills..'/v3.lua','new skill\n',900); refused('申報了',{skills..'/v3.lua'})
+  put(main..'/'..skills..'/extra.lua','x',900); refused(skills..'/extra.lua'); os.remove(main..'/'..skills..'/extra.lua')
+  put(copy..'/omoba-core/src/scripting/handshake.rs','pub const SCRIPT_BEHAVIOR_VERSION: u32 = 9;',10); refused('要重編')
+  put(copy..'/omoba-core/src/scripting/handshake.rs','pub const SCRIPT_BEHAVIOR_VERSION: u32 = 9;',900)
+  for _,side in ipairs({copy,main}) do put(side..'/'..skills..'/v3.lua','newer skill\n',10) end
+  refused('v3.lua') -- 技能文件同步了，模組沒重編
+  for _,side in ipairs({copy,main}) do put(side..'/'..skills..'/v3.lua','new skill\n',900) end
+  build('hero_x','abc2'); refused('內容身分不同'); os.remove(bin..'/hero_x.dll'); refused('缺少模組'); build('hero_x')
+  put(bin..'/hero_y.dll','x',300); refused('多出模組'); os.remove(bin..'/hero_y.dll')
+  put(base..'/r.json','{"seed":1,"list":[]}',0); eval.stamp(base..'/r.json',json.encode({content='abc1'}))
+  assert(path.read(base..'/r.json')=='{"identity":{"content":"abc1"},"seed":1,"list":[]}')
+  local function clear(dir)
+    for name in lfs.dir(dir) do
+      if name~='.' and name~='..' then
+        local one=dir..'/'..name
+        if lfs.attributes(one,'mode')=='directory' then clear(one) else assert(os.remove(one)) end
+      end
+    end
+    assert(lfs.rmdir(dir))
+  end
+  clear(base)
+end
 print('bot_ai eval: ok')

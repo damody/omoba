@@ -11,8 +11,9 @@ fn plan(seats:&[(u32,u32,&str,BotRole)])->RoleBotMatchPlan {
         "sustain":{"recall_below_hp_per_mille":350,"leave_base_at_hp_per_mille":850,"threat_radius":1000},
         "bot_ai":{"version":"v2"}})).unwrap()
 }
-fn duel()->RoleBotMatchPlan {
-    plan(&[(1,1,"date_masamune",BotRole::Mid),(2,1,"saika_magoichi",BotRole::Carry),(6,2,"murakami_yoshikiyo",BotRole::Mid),(7,2,"omatsu",BotRole::Top)])
+fn duel()->RoleBotMatchPlan {duel_of("date_masamune")}
+fn duel_of(first:&str)->RoleBotMatchPlan {
+    plan(&[(1,1,first,BotRole::Mid),(2,1,"saika_magoichi",BotRole::Carry),(6,2,"murakami_yoshikiyo",BotRole::Mid),(7,2,"omatsu",BotRole::Top)])
 }
 struct Stage { world:World, bots:RoleBotConfig, tick:u64 }
 impl Stage {
@@ -285,8 +286,9 @@ fn the_skill_table_knows_every_playable_kit_and_reads_ranks_and_ratios() {
 }
 
 /// Two mid heroes face to face on the line, six levels and their skills up.
-fn face_off(seed:u64,mine:i32,his:i32)->(Stage,u32) {
-    let mut stage=Stage::new(&duel(),seed);
+fn face_off(seed:u64,mine:i32,his:i32)->(Stage,u32) {face_off_as("date_masamune",seed,mine,his)}
+fn face_off_as(first:&str,seed:u64,mine:i32,his:i32)->(Stage,u32) {
+    let mut stage=Stage::new(&duel_of(first),seed);
     let here=middle(&stage,-300);
     stage.place(1,here);stage.place(6,middle(&stage,-60));
     stage.place(2,middle(&stage,-6000));stage.place(7,middle(&stage,6000));
@@ -391,4 +393,125 @@ fn who_goes_home_for_health_goes_all_the_way() {
     stage.health(1,(most.raw()/1024/6) as i32);
     let names=doing_of(&mut stage,60);
     assert!(names.contains(&"go_home"),"{names:?}");
+}
+
+/// Skills he is out of reach of kill nobody: it does not call the kill from afar.
+#[test]
+fn a_kill_is_called_where_the_skills_reach() {
+    let (mut stage,_)=face_off(21,900,330);
+    let close=doing_of(&mut stage,60);
+    assert!(close.iter().any(|name|name.starts_with("kill")),"in reach: {close:?}");
+    let (mut stage,_)=face_off(21,900,330);
+    let away=middle(&stage,760);
+    stage.place(6,away);
+    let far=doing_of(&mut stage,30);
+    assert!(!far.iter().any(|name|name.starts_with("kill")),"1060 away: {far:?}");
+}
+/// A creep that ripens in the middle of a round does not end it.
+#[test]
+fn a_round_is_seen_through_past_a_ripe_creep() {
+    let (mut stage,_)=face_off(21,1000,900);
+    let there=middle(&stage,-220);
+    let theirs=stage.world.read_resource::<MobaMatch>().config.teams[1];
+    let mut unit=Unit::new("lane_melee".into(),"creep".into(),UnitType::Creep);unit.max_hp=800;unit.current_hp=500;
+    let creep=stage.world.create_entity().with(unit).with(Pos(there)).with(faction(1,theirs))
+        .with(ReplicationScope {kind:ReplicationScopeKind::OwnerTeam,owner_team:Some(theirs)})
+        .with(CProperty {hp:Fixed64::from_i32(500),mhp:Fixed64::from_i32(800),msd:Fixed64::from_i32(300),def_physic:Fixed64::ZERO,def_magic:Fixed64::ZERO}).build();
+    stage.world.maintain();
+    let mut begun=0;
+    for _ in 0..240 {
+        stage.listen(1);
+        let name=stage.world.read_resource::<BotDirector>().doing(1).map_or("",|doing|doing.0);
+        if name.starts_with("trade") {
+            begun+=1;
+            if begun==1 {stage.world.write_storage::<CProperty>().get_mut(creep).unwrap().hp=Fixed64::from_i32(20);}
+        } else if begun>0 {break;}
+    }
+    assert!(begun>=30,"half a second of it at least: {begun}");
+}
+/// A kill once begun is carried through, though what is left in hand would not do it alone.
+#[test]
+fn a_kill_begun_is_seen_through() {
+    let (mut stage,_)=face_off(21,900,330);
+    let foe=stage.hero(6);
+    let mut after=0;
+    for _ in 0..180 {
+        stage.listen(1);
+        let name=stage.world.read_resource::<BotDirector>().doing(1).map_or("",|doing|doing.0);
+        if name.starts_with("kill") {
+            after+=1;
+            if after==1 {stage.world.write_storage::<CProperty>().get_mut(foe).unwrap().hp=Fixed64::from_i32(1100);}
+        } else if after>0 {break;}
+    }
+    assert!(after>=45,"it does not give up at once: {after}");
+}
+/// With its last skill gone a round is over at the next thought (a fifth of a second): it does not
+/// stay to swing.
+#[test]
+fn a_round_ends_with_its_last_skill() {
+    let (mut stage,_)=face_off(21,1000,900);
+    let hero=stage.hero(1);
+    let (mut begun,mut bare)=(false,0);
+    for _ in 0..240 {
+        stage.listen(1);
+        let name=stage.world.read_resource::<BotDirector>().doing(1).map_or("",|doing|doing.0);
+        if !name.starts_with("trade") {if begun {break;} continue;}
+        if begun {bare+=1;}
+        begun=true;
+        let mut heroes=stage.world.write_storage::<Hero>();let hero=heroes.get_mut(hero).unwrap();
+        for id in hero.abilities.clone() {hero.ability_cooldowns.insert(id,Fixed64::from_i32(20));}
+    }
+    assert!(begun && bare<=30,"{bare} ticks with nothing up");
+}
+/// Beside a comrade who is at it, and with the better of it, it fights on instead of trading a round
+/// and stepping back; alone against the same enemy it is a round.
+#[test]
+fn two_on_one_is_a_fight_and_not_a_round() {
+    let names=|help:bool| {
+        let (mut stage,_)=face_off(21,1000,900);
+        if help {let beside=middle(&stage,-300)+at(90,90);stage.place(2,beside);}
+        let mut names=Vec::new();
+        for tick in 0..360 {
+            // The comrade is being struck.
+            if help {stage.health(2,1000-tick/4);}
+            names.extend(doing_of(&mut stage,1));
+        }
+        names
+    };
+    let helped=names(true);
+    assert!(helped.iter().filter(|name|**name=="fight").count()>=120,"{helped:?}");
+    // The blow by which it learns of the fight is a third of a second old at most.
+    let late=&helped[120..];
+    assert!(!late.iter().any(|name|name.starts_with("trade") || *name=="back_off"),"{late:?}");
+    assert!(names(false).iter().any(|name|name.starts_with("trade")));
+}
+/// An ultimate that only makes it stronger (A07 戰國最強, 100 s) is not spent on an exchange, nor on
+/// somebody at the edge of its sight; for a kill it goes.
+#[test]
+fn a_stance_ultimate_waits_for_a_fight() {
+    let ults=|his:i32,apart:Option<i32>| {
+        let (mut stage,_)=face_off_as("honda_tadakatsu",21,1000,his);
+        if let Some(apart)=apart {let there=middle(&stage,-300+apart);stage.place(6,there);}
+        stage.bots.ability_policies=["a07_strongest"].map(|id|serde_json::from_value(serde_json::json!({"ability":id,"intent":{"kind":"self_engage","threat_radius":900}})).unwrap()).into();
+        let inputs=stage.listen(360);
+        inputs.iter().filter(|(_,player,input)|*player==1 && matches!(input,PlayerInputEnum::CastAbility(_))).count()
+    };
+    assert_eq!(ults(1000,None),0,"an even exchange");
+    assert_eq!(ults(1000,Some(800)),0,"somebody passing by");
+    assert!(ults(200,None)>0,"a kill");
+}
+/// A skill just pressed does not hold back the next: a kill presses more than one within a second.
+#[test]
+fn a_kill_presses_one_skill_after_another() {
+    let (mut stage,_)=face_off_as("honda_tadakatsu",21,1000,330);
+    stage.bots.ability_policies=["a07_unscathed","a07_strongest"].map(|id|serde_json::from_value(serde_json::json!({"ability":id,"intent":{"kind":"self_engage","threat_radius":900}})).unwrap()).into();
+    let mut pressed=std::collections::BTreeSet::new();
+    let mut first=None;
+    for (tick,player,input) in stage.listen(360) {
+        if let (1,PlayerInputEnum::CastAbility(cast))=(player,&input) {
+            let first=*first.get_or_insert(tick);
+            if tick<=first+100 {pressed.insert(cast.ability_index);}
+        }
+    }
+    assert!(pressed.len()>=2,"{pressed:?}");
 }

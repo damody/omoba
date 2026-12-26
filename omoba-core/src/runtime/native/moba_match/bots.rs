@@ -723,6 +723,10 @@ impl CastScene<'_> {
     }
 
     #[allow(clippy::too_many_arguments)]
+    /// Whether a disclosed unit shows that it cannot walk away: 1 stunned, 2 rooted.
+    fn held(&self,team:u32,identity:u64)->bool {
+        disclosed_control_priority(self.visibility,team,identity).is_some_and(|priority|priority<=2)
+    }
     fn cast(&self,hero:&Hero,entity:specs::Entity,role:BotRole,team:u32,own:&SeenUnit,seen:&[SeenUnit],
         policies:&[BotAbilityPolicy],focus:Option<u64>,defer_offense:bool,immobilized:bool)->Option<crate::game_proto::CastAbility> {
         if self.silenced(entity) {return None;}

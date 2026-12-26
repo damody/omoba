@@ -257,6 +257,18 @@ impl<'a> Mind<'a> {
     pub(super) fn exposed(&self,at:Vec2)->bool {self.tower_over(at,40).is_some_and(|tower|self.wave_at(&tower)<2)}
     /// Hitting a hero from `at` would: a tower turns on whoever strikes its side's hero, wave or not.
     pub(super) fn guarded(&self,at:Vec2)->bool {self.tower_over(at,40).is_some()}
+    /// At `at` one of their towers stands between it and home: whoever goes there comes back under fire.
+    pub(super) fn cut_off(&self,at:Vec2)->bool {
+        let way=self.home-at;
+        let long=way.length();
+        if long<=f(200) {return false;}
+        let way=way.normalized();
+        self.danger.iter().filter(|tower|gap(tower.position,at)<=f(2200)).any(|tower| {
+            let to=tower.position-at;
+            let along=to.dot(way);
+            along>Fixed64::ZERO && along<long && (to-way*along).length()<=tower.threat+tower.radius
+        })
+    }
     /// Enemy creeps around `at` that no creep of ours keeps busy (they strike us), in thousandths of a
     /// fresh creep: a dying one is nearly none.
     pub(super) fn loose_creeps(&self,at:Vec2)->i64 {

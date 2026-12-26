@@ -4854,6 +4854,41 @@ mod fix_candidates {
         assert!(hp(&run) < before, "the ordered enemy does not burn ({} -> {})", real(before), real(hp(&run)));
     }
 
+    /// The user's choice (2026-12-25): what one cast raises stands before its master, side by side,
+    /// clear of him and of each other: 丹羽's three wolves, 竹中's two spirits.
+    #[test]
+    #[cfg_attr(debug_assertions, ignore = "release-only (formal match world): run with --release")]
+    fn summons_of_one_cast_stand_before_their_master() {
+        use specs::Join;
+        for (hero, entry, unit, count) in [("niwa_nagahide", "a30_wolf_mark", "a30w_wolf", 3), ("takenaka_shigeharu", "a04_water_shikigami", "a04w_water_spirit", 2)] {
+            let mut run = learned(hero, entry, 4, false);
+            let caster = run.caster;
+            let cast = run.cast(if count == 3 { "unit" } else { "point" }, 0.5, None).unwrap();
+            assert!(cast.accepted, "{entry} not cast{}", cast.why());
+            run.step(3);
+            let raised: Vec<_> = (&run.world.entities(), &run.world.read_storage::<ScriptUnitTag>()).join()
+                .filter(|(_, t)| of_template(&t.unit_id, unit)).map(|(e, _)| e).collect();
+            assert!(raised.len() >= count, "{entry}: {} raised", raised.len());
+            let master = pos_of(&run, caster);
+            let facing = run.world.read_storage::<Facing>().get(caster).unwrap().0;
+            let front = omoba_sim::Vec2::new(omoba_sim::trig::cos(facing), omoba_sim::trig::sin(facing));
+            for (i, one) in raised.iter().enumerate() {
+                let at = pos_of(&run, *one) - master;
+                assert!(at.dot(front) > Fixed64::ZERO, "{entry}: before him, not at {at:?}");
+                assert!(real(at.length()) >= 60.0, "{entry}: clear of him: {at:?}");
+                if count == 3 {
+                    let from_foe = pos_of(&run, *one) - pos_of(&run, run.target);
+                    assert!(real(from_foe.length()) >= 90.0, "{entry}: inside the enemy: {from_foe:?}");
+                }
+                for other in &raised[i + 1..] {
+                    let apart = real((pos_of(&run, *one) - pos_of(&run, *other)).length());
+                    // (the wolves are on their way to their target by now)
+                    assert!(apart >= 60.0, "{entry}: {apart:.0} apart");
+                }
+            }
+        }
+    }
+
     /// FC-079: A04W's spirits walk at `$base_move` (the source's +370%..+460% hit the engine's cap)
     /// and attack every `$base_attack_time` seconds (the source added that as a little attack speed).
     #[test]

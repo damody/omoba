@@ -168,7 +168,7 @@ pub(crate) fn diagnostic(world: &World) -> Option<String> {
 }
 
 /// Owner decision gate for bots and command routing.
-pub(crate) fn is_active_for_owner(world: &World, entity: Entity, owner: u32) -> bool {
+pub fn is_active_for_owner(world: &World, entity: Entity, owner: u32) -> bool {
     world.try_fetch::<AbilityChannels>().is_some_and(|channels| channels.0.get(&entity)
         .is_some_and(|channel| channel.owner == owner && channel.fired < channel.spec.pulses))
         && live(world, entity, owner)

@@ -60,7 +60,7 @@ static SURVIVE:Node=Select(&[
     Latch {name:"leave_tower",enter:tower_turns_on_us,stay:under_a_tower,least_ms:900,child:&Do("leave_tower",leave_tower)},
     Latch {name:"kill",enter:sees_a_kill,stay:still_a_kill,least_ms:0,child:&Select(&[Do("kill_cast",kill_cast),Do("kill",kill)])},
     When(can_finish,&Do("finish",finish)),
-    Latch {name:"retreat",enter:should_retreat,stay:still_pressed,least_ms:1300,child:&Select(&[Do("use_item",use_item),Do("cast_to_live",cast_to_live),Do("retreat",retreat)])},
+    Latch {name:"retreat",enter:should_retreat,stay:still_pressed,least_ms:1300,child:&Select(&[Do("use_item",use_item),Do("leap_away",leap_away),Do("cast_to_live",cast_to_live),Do("retreat",retreat)])},
     Latch {name:"step_back",enter:swarm_turns_on_us,stay:|m|m.swarmed(m.own.position),least_ms:900,child:&Do("step_back",step_back)},
     When(wants_home,&Select(&[Do("use_item",use_item),Do("cast_to_live",cast_to_live),Do("go_home",go_home)])),
 ]);
@@ -70,20 +70,20 @@ static HELP:Node=Latch {name:"help",enter:answers_a_call,stay:|m|m.hp_per_mille(
 
 /// Blows for blows: in while it pays, out when what paid is used up.
 static TRADE:Node=Select(&[
-    Latch {name:"trade",enter:worth_trading,stay:still_trading,least_ms:500,child:&Select(&[Do("trade_cast",trade_cast),Do("trade",trade)])},
+    Latch {name:"trade",enter:worth_trading,stay:still_trading,least_ms:0,child:&Select(&[Do("trade_cast",trade_cast),Do("trade",trade)])},
     When(just_traded,&Do("back_off",back_off)),
 ]);
 
 static LANER:Node=Select(&[
     // A round over, it is out of there first: spells and creeps out of reach wait.
-    Do("",cleanse_and_chores),Do("",survive),When(just_traded,&Do("back_off",back_off)),Do("last_hit_now",last_hit_now),Do("",practice),
+    Do("",cleanse_and_chores),Do("",survive),When(trading,&Do("",trades)),When(just_traded,&Do("back_off",back_off)),Do("last_hit_now",last_hit_now),Do("",practice),
     When(worth_fighting,&Do("fight",fight)),Do("pursue",pursue),Do("",trades),Do("",go_and_help),
     When(|m|m.part.role==BotRole::Support,&Do("guard",guard)),
     Do("last_hit",last_hit),Do("poke",poke),Do("siege",siege),
     When(|m|m.part.role==BotRole::Support && carry(m).is_some(),&Do("escort",escort)),
     Do("push",push),Do("hold_the_line",hold_the_line),
 ]);
-static JUNGLER:Node=Select(&[Do("",cleanse_and_chores),Do("",survive),When(just_traded,&Do("back_off",back_off)),Do("",practice),When(worth_fighting,&Do("fight",fight)),Do("pursue",pursue),Do("",trades),Do("",go_and_help),Do("roam",roam)]);
+static JUNGLER:Node=Select(&[Do("",cleanse_and_chores),Do("",survive),When(trading,&Do("",trades)),When(just_traded,&Do("back_off",back_off)),Do("",practice),When(worth_fighting,&Do("fight",fight)),Do("pursue",pursue),Do("",trades),Do("",go_and_help),Do("roam",roam)]);
 
 // A static cannot hold another by value: these three name the shared parts.
 fn cleanse_and_chores(mind:&mut Mind)->Option<Wish> {walk(&CHORES,mind)}
@@ -183,26 +183,37 @@ fn cast(mind:&mut Mind)->Option<Wish> {
     let brawl=mind.foes.len()>1 && mind.ally_engaged() && worth_fighting(mind);
     let fight=worth_fighting(mind) && mind.foe_within(900);
     // Jumping in is for a fight it means to take, and never under a tower.
-    let bold=fight && !mind.foes.first().is_some_and(|foe|mind.guarded(foe.position));
+    let bold=fight && mind.hp_per_mille()>=600 && !mind.foes.first().is_some_and(|foe|mind.guarded(foe.position));
     let mana=mind.s.hero.mana_pool.as_ref().map_or(1000,|pool|pool.current().raw()*1000/pool.maximum().raw().max(1));
     // What hurts is kept for an exchange or a kill; on creeps only out of plenty, with nobody about.
     let spare=!mind.foe_within(1100) && mana>=if mind.part.role==BotRole::Jungle {350} else {500};
     // From where it stands anyway, a skill at a hero in reach costs nothing but mana.
+    // An ultimate that makes it stronger for a while (no damage of its own: the table has none of it)
+    // is for blows about to fall, not for somebody passing by or a camp.
+    let close=mind.foe_within(550) || mind.nearest_foe().is_some_and(|foe|mind.in_range(foe));
+    let stance=close && (brawl || fight || mind.hp_per_mille()<450);
     let harass=!just_traded(mind) && mana>=450 && mind.odds>=700 && !mind.outmanned() && mind.foe_within(900) && !mind.guarded(mind.own.position);
     cast_where(mind,None,|policy| {
         if is_jump(policy) {return bold;}
         match super::skills::skills().get(&policy.ability) {
             Some(skill) if skill.ultimate && (skill.hurts() || skill.lends_attack())=>brawl,
             Some(skill) if skill.hurts()=>fight || spare || harass,
+            None if is_ultimate(policy) && matches!(policy.intent,BotAbilityIntent::SelfEngage {..})=>stance,
             _=>true,
         }
     })
+}
+fn is_ultimate(policy:&BotAbilityPolicy)->bool {
+    super::skills::skills().get(&policy.ability).is_some_and(|skill|skill.ultimate)
+        || omoba_template_ids::ability_by_name(&policy.ability).and_then(omoba_template_ids::active_ability_const).is_some_and(|def|def.ability_type==omoba_template_ids::AbilityTypeC::Ultimate)
 }
 fn is_jump(policy:&BotAbilityPolicy)->bool {matches!(policy.intent,BotAbilityIntent::LeapEnemyPoint {..}|BotAbilityIntent::ApproachEnemyPoint {..})}
 
 /// The first cast of its list that `allow` lets through, aimed at `foe` where it takes one target.
 fn cast_where(mind:&mut Mind,foe:Option<u64>,allow:impl Fn(&BotAbilityPolicy)->bool)->Option<Wish> {
-    let policies:Vec<_>=mind.s.config.ability_policies.iter().filter(|policy|allow(policy)).cloned().collect();
+    // One it has just pressed does not stand in the way of the next.
+    let pressed=|policy:&BotAbilityPolicy|mind.s.hero.abilities.iter().position(|id|*id==policy.ability).is_some_and(|slot|mind.just_ordered(Key::Cast(slot as u32),900));
+    let policies:Vec<_>=mind.s.config.ability_policies.iter().filter(|policy|allow(policy) && !pressed(policy)).cloned().collect();
     let quarry=mind.brain.quarry;
     if let Some(foe)=foe {mind.brain.quarry=Some((foe,mind.s.tick));}
     let wish=cast_with(mind,&policies,false);
@@ -220,7 +231,7 @@ fn kill_target(mind:&Mind)->Option<SeenUnit> {
     let kept=mind.brain.mark;
     mind.foes.iter().filter(|foe|gap(foe.position,mind.own.position)<=reach.max(f(650))+if kept==Some(foe.canonical_id) {f(250)} else {f(0)})
         .filter(|foe|!mind.guarded(mind.stand_for(foe)) || mind.tower_shots_left()>=4 && foe.hp_raw/1024<=mind.my_burst(foe,1500,true).total*3/5)
-        .filter(|foe|mind.kills(foe)).filter(|foe| {
+        .filter(|foe|!mind.cut_off(mind.stand_for(foe))).filter(|foe|mind.kills(foe)).filter(|foe| {
             // The others about get their blows in meanwhile: he has to be dead well before we are.
             let theirs:i64=mind.foes.iter().filter(|other|other.canonical_id!=foe.canonical_id && gap(other.position,foe.position)<=f(900))
                 .map(|other|mind.his_burst(other,2200,true)).sum();
@@ -237,18 +248,33 @@ fn sees_a_kill(mind:&mut Mind)->bool {
 }
 fn still_a_kill(mind:&mut Mind)->bool {
     let since=mind.brain.latched.get("kill").copied().unwrap_or(0);
-    let on=mind.busy_for(6,since) && kill_target(mind).is_some_and(|foe|mind.brain.mark==Some(foe.canonical_id));
+    let on=mind.busy_for(6,since) && kill_target(mind).is_some_and(|foe|mind.brain.mark==Some(foe.canonical_id)) || sees_it_through(mind,since);
     if !on {mind.brain.mark=None;}
     on
+}
+/// Once begun, all of it goes: what is still in the air has not come off his health yet, and what it
+/// has left would not kill him alone. Until he is gone, or it is about to die itself.
+fn sees_it_through(mind:&Mind,since:u64)->bool {
+    let Some(foe)=marked(mind) else {return false;};
+    let stand=mind.stand_for(&foe);
+    let theirs:i64=mind.foes.iter().filter(|other|gap(other.position,mind.own.position)<=f(900)).map(|other|mind.his_burst(other,1000,true)).sum();
+    mind.busy_for(4,since) && mind.hp_per_mille()>=200 && theirs<mind.own.hp_raw/1024 && mind.my_burst(&foe,500,true).ready>0
+        && gap(foe.position,mind.own.position)<=mind.range.max(f(600))+f(300) && !mind.guarded(stand) && !mind.cut_off(stand)
 }
 fn marked(mind:&Mind)->Option<SeenUnit> {mind.foes.iter().find(|foe|mind.brain.mark==Some(foe.canonical_id)).copied()}
 /// Everything goes: ultimate, jumps, items.
 fn kill_cast(mind:&mut Mind)->Option<Wish> {
     let foe=marked(mind)?;
-    use_item(mind).or_else(||cast_where(mind,Some(foe.canonical_id),|_|true))
+    use_item(mind).or_else(||combo(mind,&foe,true,|_|true))
 }
 fn kill(mind:&mut Mind)->Option<Wish> {
     let foe=marked(mind)?;
+    // A weapon that strikes further than its skills: a few steps in, and they land too.
+    if let Some(reach)=mind.short_skill(&foe) {
+        let away=mind.own.position-foe.position;
+        let to=foe.position+away.normalized()*(reach-f(40)).max(f(60));
+        if away.length()<=reach+f(300) && mind.reachable(to) && !mind.guarded(to) {return Some(mind.walk(to,80));}
+    }
     if !mind.attackable(&foe) {return None;}
     mind.attack(&foe,80)
 }
@@ -258,14 +284,15 @@ fn kill(mind:&mut Mind)->Option<Wish> {
 /// Someone to trade blows with: one it need not cross a wave or a tower to reach, when what it has
 /// up takes more of him than he of us.
 fn trade_target(mind:&Mind)->Option<(SeenUnit,i64)> {
-    if mind.outmanned() || mind.odds<600 || mind.hp_per_mille()<400 || mind.immobilized || since_trade(mind)<1400 {return None;}
+    if mind.outmanned() || mind.odds<600 || mind.hp_per_mille()<400 || mind.immobilized || since_trade(mind)<2000 {return None;}
     let reach=mind.range.max(f(500))+f(350);
     mind.foes.iter().filter(|foe|gap(foe.position,mind.own.position)<=reach).filter(|foe| {
         let stand=mind.stand_for(foe);
-        !mind.spent(foe) && !mind.too_risky(foe) && !mind.guarded(stand) && !mind.swarmed(stand) && mind.loose_creeps(stand)<if mind.ranged() {2600} else {2000}
+        !mind.spent(foe) && !mind.cut_off(stand) && !mind.too_risky(foe) && !mind.guarded(stand) && !mind.swarmed(stand) && mind.loose_creeps(stand)<if mind.ranged() {2600} else {2000}
     }).map(|foe|(*foe,mind.exchange(foe))).max_by_key(|(foe,worth)|(*worth,foe.canonical_id))
 }
 fn worth_trading(mind:&mut Mind)->bool {
+    if joint(mind) {return false;}
     let Some((foe,worth))=trade_target(mind) else {return false;};
     // A little better than even; dearer when hurt.
     if worth<if mind.hp_per_mille()>=700 {950} else {1200} {return false;}
@@ -278,13 +305,14 @@ fn still_trading(mind:&mut Mind)->bool {
         let lost=(trade.own_hp-mind.own.hp_raw)*1000/mind.own.max_hp_raw.max(1);
         let taken=(trade.foe_hp-foe.hp_raw)*1000/foe.max_hp_raw.max(1);
         let up=mind.my_burst(&foe,500,false).ready>0;
-        // One or two blows after the last skill; out at once when it goes badly.
-        let time=if up {3200} else {900};
-        mind.s.tick<trade.since+mind.s.settings.ticks(time) && lost<=taken+120 && !mind.outmanned() && !mind.guarded(mind.stand_for(&foe)) && !mind.too_risky(&foe)
+        // Out with the last skill, whose hit is still on its way, and at once when it goes badly.
+        up && !joint(mind) && mind.s.tick<trade.since+mind.s.settings.ticks(3200) && lost<=taken+120 && !mind.outmanned() && !mind.guarded(mind.stand_for(&foe)) && !mind.too_risky(&foe)
     });
     if !on {mind.brain.trade=None;mind.brain.traded=Some(mind.s.tick);}
     on
 }
+/// A round once begun is seen through: no creep and no other errand in the middle of it.
+fn trading(mind:&Mind)->bool {mind.brain.trade.is_some()}
 fn trading_with(mind:&Mind)->Option<SeenUnit> {
     let trade=mind.brain.trade?;
     mind.foes.iter().find(|foe|foe.canonical_id==trade.foe).copied()
@@ -292,7 +320,41 @@ fn trading_with(mind:&Mind)->Option<SeenUnit> {
 /// Everything but the ultimate and the jumps.
 fn trade_cast(mind:&mut Mind)->Option<Wish> {
     let foe=trading_with(mind)?;
-    cast_where(mind,Some(foe.canonical_id),|policy|!is_jump(policy) && super::skills::skills().get(&policy.ability).is_none_or(|skill|!skill.ultimate))
+    combo(mind,&foe,false,|policy|!is_jump(policy) && !is_ultimate(policy))
+}
+/// What holds him first, so that the rest lands. For a kill all of it goes; in an exchange the next
+/// hold waits until the first is over.
+fn combo(mind:&mut Mind,foe:&SeenUnit,all:bool,allow:impl Fn(&BotAbilityPolicy)->bool)->Option<Wish> {
+    let holds=|policy:&BotAbilityPolicy|super::skills::skills().get(&policy.ability).is_some_and(|skill|skill.holds());
+    let held=mind.s.scene.held(mind.team,foe.canonical_id);
+    if held && !all {return cast_where(mind,Some(foe.canonical_id),|policy|allow(policy) && !holds(policy));}
+    cast_where(mind,Some(foe.canonical_id),|policy|!held && allow(policy) && holds(policy))
+        .or_else(||cast_where(mind,Some(foe.canonical_id),|policy|allow(policy)))
+}
+/// A jump gets it out as well as in: homeward, over the ground they would have to run.
+fn leap_away(mind:&mut Mind)->Option<Wish> {
+    if mind.immobilized || !mind.foe_within(750) || mind.hp_per_mille()>=600 && !mind.in_kill_line() {return None;}
+    let s=&mind.s;
+    if s.scene.silenced(s.entity) {return None;}
+    let home=mind.refuge()-mind.own.position;
+    if home.length()<f(400) {return None;}
+    let (slot,to)=s.config.ability_policies.iter().filter(|policy|is_jump(policy)).find_map(|policy| {
+        let slot=s.hero.abilities.iter().position(|id|*id==policy.ability).filter(|slot|*slot<crate::runtime::HERO_ABILITY_SLOTS)?;
+        let rank=s.hero.get_ability_level(&policy.ability);
+        if rank<=0 || !s.hero.can_use_ability(&policy.ability) || !s.hero.cast_ready(&policy.ability) || mind.just_ordered(Key::Cast(slot as u32),900) {return None;}
+        if let Some(pool)=&s.hero.mana_pool {if pool.current()<s.scene.cost(s.entity,&policy.ability,rank as u8)? {return None;}}
+        let def=omoba_template_ids::ability_by_name(&policy.ability).and_then(omoba_template_ids::active_ability_const)?;
+        let key=match &policy.intent {BotAbilityIntent::LeapEnemyPoint {reach_key,..}=>Some(reach_key),BotAbilityIntent::ApproachEnemyPoint {reach_key,..}=>reach_key.as_ref(),_=>None};
+        let at=rank as usize-1;
+        let reach=match key {
+            Some(key)=>*def.extras.iter().find(|(name,_)|name==key)?.1.get(at)?,
+            None=>def.levels.get(at)?.range,
+        };
+        let to=mind.own.position+home.normalized()*(reach-f(20)).min(home.length());
+        (reach>=f(250) && mind.reachable(to)).then_some((slot as u32,to))
+    })?;
+    let target_pos=Some(crate::runtime::Vec2I {x:to.x.raw() as i32,y:to.y.raw() as i32});
+    Some(Mind::order(PlayerInputEnum::CastAbility(crate::game_proto::CastAbility {ability_index:slot,target_entity:None,target_pos,..Default::default()}),Key::Cast(slot),120))
 }
 fn trade(mind:&mut Mind)->Option<Wish> {
     let foe=trading_with(mind)?;
@@ -307,9 +369,9 @@ fn just_traded(mind:&Mind)->bool {
 /// then until something is worth a new round. Not while its side is in a fight it takes.
 fn keeps_off(mind:&Mind)->Option<(SeenUnit,Fixed64)> {
     let since=since_trade(mind);
-    if since>=9000 || mind.foes.len()>1 && mind.ally_engaged() && worth_fighting(mind) {return None;}
+    if since>=9000 || joint(mind) {return None;}
     let foe=*mind.nearest_foe()?;
-    (since<1400 || mind.spent(&foe) || since<4000 && mind.exchange(&foe)<950).then(||(foe,mind.his_reach(&foe)))
+    (since<2000 || mind.spent(&foe) || since<4000 && mind.exchange(&foe)<950).then(||(foe,mind.his_reach(&foe)))
 }
 /// Standing at `at` would put it back where it has just come out of.
 fn back_in(mind:&Mind,at:Vec2)->bool {
@@ -320,8 +382,19 @@ fn since_trade(mind:&Mind)->u64 {
     mind.brain.traded.map_or(u64::MAX,|at|(mind.s.tick-at.min(mind.s.tick))*1000/u64::from(mind.s.settings.ticks_per_second))
 }
 fn back_off(mind:&mut Mind)->Option<Wish> {
-    if since_trade(mind)>=1500 && ripe(mind).is_some_and(|creep|mind.in_range(&creep)) {return None;}
-    step_back(mind)
+    if since_trade(mind)>=2500 && ripe(mind).is_some_and(|creep|mind.in_range(&creep)) {return None;}
+    if mind.boxed_in() {return stand_and_fight(mind);}
+    // Away from him first, and home only as far as that leads away from him.
+    let foe=mind.nearest_foe()?.position;
+    let own=mind.own.position;
+    let away=(own-foe).normalized();
+    let (along,off)=mind.lane.locate(own);
+    let back=if off<=f(800) {mind.lane.point(along-f(800))} else {mind.refuge()};
+    let home=(back-own).normalized();
+    if home.dot(away)>=Fixed64::from_raw(512) {return Some(mind.walk(back,85));}
+    let to=own+(away+home).normalized()*f(600);
+    let to=if (to-own).dot(away)>Fixed64::ZERO && mind.reachable(to) {to} else {own+away*f(500)};
+    Some(mind.walk(if mind.reachable(to) && !mind.guarded(to) {to} else {back},85))
 }
 
 /// Heals and shields only: the hero is on its way out.
@@ -470,6 +543,10 @@ fn worth_fighting(mind:&Mind)->bool {
     mind.odds>=if mind.outmanned() {1600} else if mind.ally_engaged() {850} else if alone {1900} else {1100}
 }
 
+/// One of ours is at it beside us and the odds are good: no round of blows and out again, as against
+/// one alone. It stays in while that lasts, be there one of them or more.
+fn joint(mind:&Mind)->bool {mind.ally_engaged() && worth_fighting(mind)}
+
 /// Take a fight it expects to win: the weakest hero it can get at, until the chase has gone on too long.
 fn fight(mind:&mut Mind)->Option<Wish> {
     let reach=mind.range+f(if mind.ranged() {200} else {450});
@@ -482,7 +559,7 @@ fn fight(mind:&mut Mind)->Option<Wish> {
     let resting=tick<mind.brain.chase_after;
     let focus=mind.focus();
     let current=mind.brain.quarry;
-    let target=mind.foes.iter().filter(|foe|gap(foe.position,mind.own.position)<=reach+f(150) && !mind.guarded(mind.stand_for(foe)) && !mind.swarmed(mind.stand_for(foe)))
+    let target=mind.foes.iter().filter(|foe|gap(foe.position,mind.own.position)<=reach+f(150) && !mind.cut_off(mind.stand_for(foe)) && !mind.guarded(mind.stand_for(foe)) && !mind.swarmed(mind.stand_for(foe)))
         .filter(|foe|!resting || mind.in_range(foe))
         .min_by_key(|foe| {
             let kept=if current.is_some_and(|(id,_)|id==foe.canonical_id) {f(300).raw()} else {0};
@@ -517,7 +594,7 @@ fn pursue(mind:&mut Mind)->Option<Wish> {
     if !mind.busy_for(3,at) || mind.hp_per_mille()<400 || mind.odds<1400 || mind.outmanned() {return None;}
     let gone=mind.gone.iter().find(|gone|gone.unit.owner_player_id==player && gone.age_ms<=1800)?;
     let to=gone.guess;
-    if gap(to,mind.own.position)>f(900) || gap(to,mind.own.position)<f(120) || mind.guarded(to) || !mind.reachable(to) {return None;}
+    if gap(to,mind.own.position)>f(900) || gap(to,mind.own.position)<f(120) || mind.guarded(to) || mind.cut_off(to) || !mind.reachable(to) {return None;}
     Some(mind.walk(to,90))
 }
 

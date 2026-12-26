@@ -2,9 +2,12 @@
 --
 --   tools\lua\lua.exe scripts\bot_ai\eval.lua --bin DIR --out NEW_DIR [--variants v1,v2] [--seeds 1-20]
 --     [--seconds 900] [--map nobu] [--hz 120] [--jobs 12] [--roster mixed|shipped] [--ai key=value,...]
---     [--reuse v1=OLD_DIR] [--root TREE]
+--     [--reuse v1=OLD_DIR] [--root TREE] [--official MAIN] [--changed-list FILE] [--plans OLD_DIR] [--trace yes]
 --
--- DIR 放 bot_ai_eval.exe 和全部 script DLL。每個種子換一組英雄（mixed：107 位新版裡依種子抽十位，
+-- DIR 放 bot_ai_eval.exe 和全部 script DLL，以及 cargo 在它們旁邊寫的 .d 建置紀錄；複製時要保留修改時間。
+-- 開跑前先核對（identity.lua）：TREE 編進去的來源要和 MAIN（預設本倉庫）相同，不同的檔要逐行列在
+-- --changed-list，否則不開跑；身分寫進每份報告的 identity 與 identity.json。--plans 沿用另一批的對局計畫，
+-- --trace yes 每局多留逐半秒紀錄（.tsv）。每個種子換一組英雄（mixed：107 位新版裡依種子抽十位，
 -- 依資料分配定位），新舊用同一組。--reuse 沿用以前跑過的某一種的報告，不重跑。
 -- 只有統計，不是驗收；沒有重播比對（那是 moba-headless 的工作）。
 local source=debug.getinfo(1,'S').source:sub(2)
@@ -12,6 +15,7 @@ local here=assert(source:match('^(.*)[/\\]'))
 package.path=here..'/?.lua;'..here..'/../?.lua;'..package.path
 local b=require('_bootstrap')
 local path,process,json,time=b.lib('path'),b.lib('process'),b.lib('json'),b.lib('time')
+local identity=require('identity')
 local M={}
 
 -- 決定性抽樣：不用 math.random，換機器結果一樣。
@@ -58,7 +62,7 @@ end
 
 -- 一局的報告加總成一種行為的指標。
 function M.summary(reports)
-  local s={n=#reports,inputs=0,minutes=0,input_ticks=0,shared=0,deaths=0,kills=0,tower=0,outnumbered=0,exposed=0,stories={},calls=0,answered=0,net={},taken={},chances=0,line_kills=0,left=0,stayed=0,blows=0,bare=0,tries=0,had=0,used=0,killed=0,creeps=0,creeps_in=0,summons=0,summons_in=0,line_seconds=0,idle=0,last_hits={},
+  local s={n=#reports,inputs=0,minutes=0,input_ticks=0,shared=0,deaths=0,kills=0,tower=0,outnumbered=0,exposed=0,stories={},calls=0,answered=0,net={},taken={},chances=0,line_kills=0,left=0,stayed=0,blows=0,bare=0,blows_unchanneled=0,bare_unchanneled=0,foe_dead=0,tries=0,had=0,used=0,killed=0,creeps=0,creeps_in=0,summons=0,summons_in=0,line_seconds=0,idle=0,last_hits={},
     neutrals=0,apm={},retarget={},react={},vanish={},recalls=0,threatened=0,tower_hits=0,finished=0,game=0,fight=0,attackers=0,
     focused=0,bots_mean=0,bots_p99=0,bots_max=0,step=0,max_shared=0,hero_damage=0,role_minutes={}}
   for _,r in ipairs(reports) do
@@ -73,7 +77,8 @@ function M.summary(reports)
       s.chances=s.chances+r.kill_lines.chances; s.line_kills=s.line_kills+r.kill_lines.kills
       s.line_seconds=s.line_seconds+r.kill_lines.exposed_seconds
     end
-    for key,v in pairs(r.manners or {}) do s[key]=s[key]+v end
+    for key,v in pairs(r.manners or {}) do if s[key] then s[key]=s[key]+v end end
+    for key,v in pairs(r.manners and r.manners.unused or {}) do if key:find('foe_dead',1,true) then s.foe_dead=s.foe_dead+v end end
     for _,v in ipairs(r.vanish_steps) do s.vanish[#s.vanish+1]=v end
     for _,h in ipairs(r.heroes) do
       s.deaths=s.deaths+h.deaths; s.kills=s.kills+h.kills; s.tower=s.tower+h.tower_deaths
@@ -133,7 +138,9 @@ function M.rows(s)
     {'每 10 分鐘待在敵人斬殺線內的秒數（全場）',('%.0f'):format(per10(s.line_seconds))},
     {'換血後 5 秒內離開敵方射程的比例（次數）',('%.1f%%（%d）'):format(100*s.left/math.max(1,s.left+s.stayed),s.left+s.stayed)},
     {'在敵方射程內換血時，技能全在冷卻的時間比例',('%.1f%%'):format(100*s.bare/math.max(1,s.blows))},
+    {'　扣掉正在持續施放的時間（取樣數）',s.blows_unchanneled==0 and '沒有量到' or ('%.1f%%（%d）'):format(100*s.bare_unchanneled/s.blows_unchanneled,s.blows_unchanneled)},
     {'斬殺嘗試：手上好的傷害技能用掉幾招（次數）',('%.0f%%（%d）'):format(100*s.used/math.max(1,s.had),s.tries)},
+    {'　扣掉敵人先死、來不及用的招（好的招數）',s.had==0 and '沒有量到' or ('%.1f%%（%d）'):format(100*s.used/math.max(1,s.had-s.foe_dead),s.had-s.foe_dead)},
     {'斬殺嘗試 6 秒內成功的比例',('%.1f%%'):format(100*s.killed/math.max(1,s.tries))},
     {'疊在同伴身上的比例：小兵／召喚物',('%.1f%%／%.1f%%'):format(100*s.creeps_in/math.max(1,s.creeps),100*s.summons_in/math.max(1,s.summons))},
     {'機器人階段每 tick 平均／99%／最大（微秒）',('%.0f／%.0f／%.0f'):format(s.bots_mean,s.bots_p99,s.bots_max)},
@@ -154,15 +161,32 @@ function M.table(names,summaries)
   return table.concat(lines,'\n')
 end
 
+-- 身分放在報告最前面，其餘位元組不動。
+function M.stamp(file,text)
+  path.write(file,(path.read(file,true):gsub('^%s*{',function() return '{"identity":'..text..',' end,1)),true,true)
+end
+
 function M.main(args)
   local o={variants='v1,v2',seeds='1-20',seconds='900',map='nobu',hz='120',jobs='12',roster='mixed',root=b.root}
   local i=1
-  while i<=#args do o[assert(args[i]:match('^%-%-([%w_]+)$'),'unknown option '..args[i])]=assert(args[i+1],'missing value');i=i+2 end
+  while i<=#args do o[assert(args[i]:match('^%-%-([%w_-]+)$'),'unknown option '..args[i])]=assert(args[i+1],'missing value');i=i+2 end
   assert(o.bin and o.out,'--bin and --out are required')
   local root=(o.root:gsub('\\','/'))
   local bin,out=path.absolute(o.bin,b.root),path.absolute(o.out,b.root)
   assert(not path.exists(out),'output must be a new directory: '..out)
+  local changed={}
+  if o['changed-list'] then
+    for line in path.read(path.absolute(o['changed-list'],b.root)):gmatch('[^\r\n]+') do
+      line=line:match('^%s*(.-)%s*$')
+      if line~='' and line:sub(1,1)~='#' then changed[#changed+1]=line end
+    end
+  end
+  local official=path.absolute(o.official or b.root,b.root)
+  local head=process.run('git',{'-C',official,'rev-parse','HEAD'})
+  local who=identity.check({root=path.absolute(root,b.root),official=official,bin=bin,changed=changed,commit=(head.stdout or ''):match('%x+')})
+  local stamp=json.encode(who)
   path.mkdir_p(out)
+  path.write(path.join(out,'identity.json'),stamp,true)
   local reuse={}
   for name,dir in (o.reuse or ''):gmatch('([%w_]+)=([^,]+)') do reuse[name]=path.absolute(dir,b.root) end
   local first,last=o.seeds:match('^(%d+)%-(%d+)$')
@@ -175,16 +199,19 @@ function M.main(args)
   local env=require('moba_compiled_content').environment({RAYON_NUM_THREADS='2'})
   local running,failed={},{}
   local function finish(job)
-    if not path.is_file(job.report) then failed[#failed+1]=job.name..' 種子 '..job.seed..'：'..(path.read(job.log..'.err'):sub(-400)) end
+    if path.is_file(job.report) then M.stamp(job.report,stamp)
+    else failed[#failed+1]=job.name..' 種子 '..job.seed..'：'..(path.read(job.log..'.err'):sub(-400)) end
   end
   while #queue>0 or #running>0 do
     while #queue>0 and #running<tonumber(o.jobs) do
       local job=table.remove(queue,1)
       local stem=path.join(out,('%s-%04d'):format(job.name,job.seed))
       job.report,job.log=stem..'.json',stem..'.log'
-      path.write(stem..'.plan.json',json.encode(M.plan(root,o,job.name,job.seed)),true)
+      local kept=o.plans and path.join(path.absolute(o.plans,b.root),('%s-%04d.plan.json'):format(job.name,job.seed))
+      path.write(stem..'.plan.json',kept and path.read(kept) or json.encode(M.plan(root,o,job.name,job.seed)),true)
+      local more=o.trace=='yes' and {'--trace',stem..'.tsv'} or {}
       job.pid=process.spawn(path.join(bin,'bot_ai_eval.exe'),{'--role-plan',stem..'.plan.json','--scripts-dir',bin,'--report',job.report,
-        '--seed',tostring(job.seed),'--seconds',o.seconds,'--hz',o.hz},{cwd=out,env=env,stdout=job.log,stderr=job.log..'.err'})
+        '--seed',tostring(job.seed),'--seconds',o.seconds,'--hz',o.hz,table.unpack(more)},{cwd=out,env=env,stdout=job.log,stderr=job.log..'.err'})
       running[#running+1]=job
     end
     for index=#running,1,-1 do
@@ -202,7 +229,7 @@ function M.main(args)
     assert(#reports>0,name..' 沒有任何報告；'..table.concat(failed,'\n'))
     summaries[index]=M.summary(reports)
   end
-  local text=M.table(names,summaries)
+  local text=('內容身分 %s，行為版本 %s，正式版提交 %s，與正式版不同的檔 %d 個\n\n'):format(who.content,who.behavior,who.official or '未知',#who.changed)..M.table(names,summaries)
   for _,line in ipairs(failed) do text=text..'\n\n失敗：'..line end
   path.write(path.join(out,'table.md'),text..'\n',true)
   print(text)

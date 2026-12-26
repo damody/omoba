@@ -256,7 +256,13 @@ pub(super) fn inputs(world:&World,config:&RoleBotConfig,state:&MobaMatch,setting
         let channel=if channeling {*brain.channel.get_or_insert((health.hp.raw(),false))} else {brain.channel=None;(0,true)};
         let shaken=channel.0-health.hp.raw()>=health.mhp.raw()/5;
         let bound=bound || channeling && !shaken || !thinks && !channel.1;
-        if bound {brain.outlet.wait(tick,settings);continue;}
+        // In the middle of a round or a kill the next step is ready when the hands are: no beat is
+        // lost to a windup it thought through.
+        let engaged=brain.trade.is_some() || brain.mark.is_some();
+        if bound {
+            if engaged && !channeling {brain.next_think=brain.next_think.min(tick+settings.ticks(30));}
+            brain.outlet.wait(tick,settings);continue;
+        }
         let has_control=buffs.has_cleanseable_controls(entity);
         let stunned=buffs.is_stunned(entity);
         if stunned && !has_control {brain.outlet.wait(tick,settings);continue;}
@@ -284,7 +290,10 @@ pub(super) fn inputs(world:&World,config:&RoleBotConfig,state:&MobaMatch,setting
             world.entities().is_alive(target) && (properties.get(target).is_none_or(|p|p.hp>Fixed64::ZERO))
                 && visibility.teams.get(&team).is_some_and(|seen|seen.sighted.contains(&disclosed_identity(target)))
         };
-        if let Some(action)=brain.outlet.release(tick,settings,&mut brain.dice,admissible) {out.push((player,action));}
+        if let Some(action)=brain.outlet.release(tick,settings,&mut brain.dice,admissible) {
+            if engaged && matches!(action.action,Some(PlayerInputEnum::CastAbility(_))) {brain.next_think=brain.next_think.min(tick+settings.ticks(40));}
+            out.push((player,action));
+        }
     }
     out.sort_by_key(|(player,_)|*player);
     Ok(out)
