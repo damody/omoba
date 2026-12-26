@@ -339,7 +339,8 @@ function M.jobs(options,state)
     local recipes=ROOT..'/scripts/omfre_integration/'
     local single={clients={'ue-p1.log'},sync={'server.stdout.log','runtime-p1.stderr.log'},windowed=runner~=nil,least=600,timed=true}
     jobs[#jobs+1]={name='nobu',needs={'desktop'},start=match('nobu','omfre_run.lua',{'--recipe',recipes..'nobu.lua','--no-build','--finish-timeout-seconds',tostring(M.NOBU_SECONDS)},runner and {OM_OWN_DESKTOP='1'},single)}
-    jobs[#jobs+1]={name='quick',needs={'desktop'},start=match('quick','omfre_run.lua',{'--recipe',recipes..'quick.lua','--no-build','--offscreen','--autopilot-shot-interval','20','--finish-timeout-seconds','1500'},nil,
+    -- 打到結算的一場。信長圖全程約 40 分鐘；縮短用的配方做好後改 nobu_finish.lua 就好。
+    jobs[#jobs+1]={name='nobu-finish',needs={'desktop'},start=match('nobu-finish','omfre_run.lua',{'--recipe',recipes..'nobu_finish.lua','--no-build','--offscreen','--autopilot-shot-interval','60','--finish-timeout-seconds','3600'},nil,
       {clients={'ue-p1.log'},sync=single.sync,result=true,windowed=false})}
     -- omfre_run_split 不寫 client-exits.json，但會印出用戶端是怎麼結束的。
     jobs[#jobs+1]={name='two-players',needs={'desktop'},start=match('two-players','omfre_run_split.lua',{'--prebuilt','--offscreen','--autopilot-shot-interval','60','--max-seconds','780'},nil,
