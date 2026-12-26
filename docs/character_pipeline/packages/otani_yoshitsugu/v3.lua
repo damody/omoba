@@ -359,7 +359,6 @@ return function(ctx)
           mana_cost = { 50, unit = "mana", source = "kv:AbilityManaCost" },
           required_level = { 6, 12, 18, unit = "level", source = "rules:dota 大招預設 RequiredLevel 6、LevelsBetweenUpgrades 6（KV 沒寫）" },
           duration = { 20, unit = "s", source = "kv:modifier_A12T Duration@npc/A_Oda/A12.txt:847" },
-          hint_radius = { 2000, 2500, 3000, unit = "dist", hidden = true, source = "kv:radius", note = "只給 spell hint 圓圈" },
           reveal_radius = { 100, unit = "dist", hidden = true, source = "script:vscripts/heroes/A_Oda/A12.lua:374-375 AddFOWViewer 100" },
           reveal_duration = { 0.3, unit = "s", hidden = true, source = "script:vscripts/heroes/A_Oda/A12.lua:374-375 AddFOWViewer 0.3" },
           reveal_tick = { 0.25, unit = "s", hidden = true, source = "script:vscripts/heroes/A_Oda/A12.lua:377 return 0.25" },
@@ -399,7 +398,7 @@ return function(ctx)
                 { op = "swap_abilities", on = "self", from = "a12_insight_flash", to = "a12_insight_flash_t", cooldown_policy = "reset" },
                 { op = "set_ability_level", of = "self", ability = "a12_insight_flash_t", level = "select(w_learned, t_level, 0)" },
                 { op = "set_ability_level", of = "self", ability = "a12_mystic_arrow", level = "t_level" },
-                { op = "cue", id = "spell_hint_self", at = "self", radius = "$hint_radius" },
+                { op = "cue", id = "spell_hint_self", at = "self" },
               },
               periodic = { interval = "$reveal_tick", first = "0", actions = {
                 { op = "reveal", at = "self", radius = "$reveal_radius", duration = "$reveal_duration", teams = "all" },

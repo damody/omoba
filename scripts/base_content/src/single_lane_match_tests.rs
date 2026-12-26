@@ -14671,6 +14671,45 @@ pub(crate) mod live_soak_replica_parity {
         }
     }
 
+    /// 大谷吉繼 entering his ultimate form and 千代女's hound gaining a level are not areas: their hint names no radius,
+    /// or the client draws a circle thousands of units wide.
+    #[test]
+    fn hints_that_are_not_an_area_carry_no_radius() {
+        use omoba_core::runtime::presentation_cue::{CuePresentationCue,stable_content_fact_id};
+        for (hero,skill,ranks) in [("otani_yoshitsugu","a12_mystic_possession",&[("a12_mystic_possession",3)][..]),
+            ("mochizuki_chiyome","b16_summon_hound",&[("b16_summon_hound",5),("b16_flying_raid",3)][..])] {
+            let y=isolated_skill_origin_y();
+            let mut radii=Vec::new();
+            let mismatches=soak_match(SingleLaneConfig {wave_interval:Fixed64::from_i32(10000),mana_enabled:true,
+                heroes:[hero.into(),"omatsu".into()],..three_lane_config()},200,60,
+                &|authority|{
+                    for (entity,x) in hero_pair(authority).into_iter().zip([0,500]) {
+                        place_hero(authority,entity,x,y);set_hold(authority,entity);disarm_attack(authority,entity);
+                        let mut heroes=authority.write_storage::<Hero>();let h=heroes.get_mut(entity).unwrap();h.level=18;
+                        for (id,rank) in ranks {if h.abilities.iter().any(|have|have==id) {h.ability_levels.insert((*id).into(),*rank);}}
+                    }
+                },
+                &mut |authority,tick|{
+                    let [p1,_]=hero_pair(authority);
+                    if tick==40 {authority.write_storage::<Hero>().get_mut(p1).unwrap().mana_pool=
+                        Some(omoba_core::runtime::ability_runtime::ManaPool::full(Fixed64::from_i32(2000)).unwrap());}
+                    if let Some(frame)=authority.read_resource::<TeamProjectionRuntime>().latest_frames.get(&1) {
+                        for event in frame.frame.step.iter().flat_map(|step|&step.public_events) {
+                            let Some((_,cue))=CuePresentationCue::from_public_event(1,event,|_|Some(1)) else {continue};
+                            if cue.cue==stable_content_fact_id("spell_hint_self") {radii.push(cue.radius_raw);}
+                        }
+                    }
+                    if tick!=50 {return vec![];}
+                    let slot=authority.read_storage::<Hero>().get(p1).unwrap().abilities.iter().position(|id|id==skill).unwrap();
+                    let p=sim_point(200,y);
+                    vec![(1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {ability_index:slot as u32,
+                        target_pos:Some(Vec2I {x:p.x.raw() as i32,y:p.y.raw() as i32}),..Default::default()}))})]
+                });
+            assert!(mismatches.is_empty(),"{hero}: {:#?}",mismatches.first());
+            assert!(!radii.is_empty() && radii.iter().all(|radius|*radius==0),"{hero}: {radii:?}");
+        }
+    }
+
     /// 茶茶's 重創 puts a random ready ability of its target on cooldown: her team takes the authority's
     /// pick, it does not add its own.
     #[test]

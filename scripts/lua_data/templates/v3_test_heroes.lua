@@ -11596,7 +11596,6 @@ local data = {
       display_name = "玄能附體",
       extras = {
         duration = { 20.0, 20.0, 20.0 },
-        hint_radius = { 2000.0, 2500.0, 3000.0 },
         required_level = { 6.0, 12.0, 18.0 },
         reveal_duration = { 0.3, 0.3, 0.3 },
         reveal_radius = { 100.0, 100.0, 100.0 },
@@ -11723,13 +11722,6 @@ local data = {
             ranks = { "20", "20", "20" },
             raw = { 20480, 20480, 20480 },
             unit = "s",
-          },
-          {
-            hidden = true,
-            name = "hint_radius",
-            ranks = { "2000", "2500", "3000" },
-            raw = { 2048000, 2560000, 3072000 },
-            unit = "dist",
           },
           {
             name = "mana_cost",
@@ -64527,7 +64519,6 @@ local data = {
         cast_point = { 0.25, 0.25, 0.25, 0.25, 0.25 },
         disease_mult = { 1.5, 1.5, 1.5, 1.5, 1.5 },
         far_attack_pct = { 50.0, 50.0, 50.0, 50.0, 50.0 },
-        hint_radius = { 1000.0, 1000.0, 1000.0, 1000.0, 1000.0 },
         leash_range = { 600.0, 600.0, 600.0, 600.0, 600.0 },
         leash_tick = { 0.1, 0.1, 0.1, 0.1, 0.1 },
         life = { 1000.0, 1200.0, 1400.0, 1600.0, 1800.0 },
@@ -64703,13 +64694,6 @@ local data = {
             ranks = { "50", "50", "50", "50", "50" },
             raw = { 51200, 51200, 51200, 51200, 51200 },
             unit = "pct",
-          },
-          {
-            hidden = true,
-            name = "hint_radius",
-            ranks = { "1000", "1000", "1000", "1000", "1000" },
-            raw = { 1024000, 1024000, 1024000, 1024000, 1024000 },
-            unit = "dist",
           },
           {
             name = "leash_range",

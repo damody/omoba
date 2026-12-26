@@ -197,8 +197,6 @@ return function(ctx)
           mm_attack = { 8, unit = "dmg", damage_type = "physical", source = "kv:modifier_B16D_MoonMoon MODIFIER_PROPERTY_BASEATTACK_BONUSDAMAGE" },
           mm_armor = { 1, unit = "armor", source = "kv:modifier_B16D_MoonMoon MODIFIER_PROPERTY_PHYSICAL_ARMOR_BONUS" },
           mm_magic_resist = { 2, unit = "pct", source = "kv:modifier_B16D_MoonMoon MODIFIER_PROPERTY_MAGICAL_RESISTANCE_BONUS" },
-          hint_radius = { 1000, unit = "dist", hidden = true,
-            source = "script:vscripts/heroes/B_Unified/B16_Mochidsuki_Chiyome.lua:229-234 spell_hint radius" },
         },
         text = {
           zh_TW = { name = "召喚忍法．召喚忍犬",
@@ -566,7 +564,7 @@ return function(ctx)
             } },
             { op = "if", cond = "ability_level(caster, b16_flying_raid) >= $b16_flying_raid.shift_level", actions = {
               { op = "set_ability_level", of = "state.b16_moon", ability = "b16_mm_phase_shift", level = 1 },
-              { op = "cue", id = "spell_hint_self", attach = "caster", radius = "$b16_summon_hound.hint_radius" },
+              { op = "cue", id = "spell_hint_self", attach = "caster" },
             } },
             { op = "if", cond = "ability_level(caster, b16_flying_raid) >= $b16_flying_raid.stealth_level", actions = {
               { op = "set_ability_level", of = "state.b16_moon", ability = "b16_mm_stealth", level = 1 },
