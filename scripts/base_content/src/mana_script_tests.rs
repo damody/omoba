@@ -91,7 +91,7 @@ fn mana_script_same_batch_is_ordered_and_failed_cast_rolls_back_resources() {
         if reject {world.write_storage::<Hero>().get_mut(caster).unwrap().ability_levels.insert("ranger_patch".into(),2);}
         {let mut queue=world.write_resource::<ScriptEventQueue>();
             for id in if reject {vec!["ranger_patch"]} else {vec!["ranger_patch","ranger_finisher","ranger_patch"]} {
-                queue.push(ScriptEvent::SkillCast {caster,skill_id:id.into(),target:SkillTarget::None});
+                queue.push(ScriptEvent::SkillCast {caster,skill_id:id.into(),target:SkillTarget::None, vector_end: None});
             }}
         driver.step(&mut world,[]).unwrap();
         let heroes=world.read_storage::<Hero>();let hero=heroes.get(caster).unwrap();
@@ -119,7 +119,7 @@ fn mana_script_legacy_caster_failure_rolls_back_managed_recipient() {
             ability_runtime::ManaPool::new(Fixed64::from_i32(50),Fixed64::from_i32(100)).unwrap());
     }
     world.write_resource::<ScriptEventQueue>().push(ScriptEvent::SkillCast {
-        caster,skill_id:"ranger_patch".into(),target:SkillTarget::Entity(recipient),
+        caster,skill_id:"ranger_patch".into(),target:SkillTarget::Entity(recipient), vector_end: None,
     });
     driver.step(&mut world,[]).unwrap();
     let heroes=world.read_storage::<Hero>();

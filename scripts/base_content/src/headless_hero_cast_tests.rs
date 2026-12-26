@@ -28,7 +28,7 @@ fn cast(
         .push(ScriptEvent::SkillCast {
             caster,
             skill_id: skill_id.to_owned(),
-            target,
+            target, vector_end: None,
         });
     run_script_dispatch(world, registry, 41, Fixed64::ZERO);
     assert!(
@@ -146,7 +146,7 @@ fn lua_generated_four_skill_hero_casts_and_settles_in_headless_match() {
         .push(ScriptEvent::SkillCast {
             caster,
             skill_id: "lumen_lance".to_owned(),
-            target: SkillTarget::Entity(ally),
+            target: SkillTarget::Entity(ally), vector_end: None,
         });
     run_script_dispatch(&mut world, &registry, 42, Fixed64::ZERO);
     assert!(world.read_resource::<Vec<Outcome>>().is_empty());

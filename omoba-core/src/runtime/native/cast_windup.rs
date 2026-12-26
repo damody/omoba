@@ -53,6 +53,8 @@ fn interrupt_reason(entities:&specs::world::EntitiesRes,props:&specs::ReadStorag
 pub(crate) struct Windup {
     pub skill_id:String,
     pub target:SkillTarget,
+    /// The end of a vector cast, kept for the release.
+    pub vector_end:Option<Vec2>,
     pub origin:Vec2,
     pub remaining:Fixed64,
     pub rank:u8,
@@ -280,7 +282,7 @@ impl AbilityWindups {
             cast.last_tick=tick;cast.remaining=(cast.remaining-dt).max(Fixed64::ZERO);
             if let Some(view)=views.get_mut(caster) {view.remaining=cast.remaining;}
             if cast.remaining>Fixed64::ZERO {return true;}
-            ready.push(ScriptEvent::SkillCast {caster:*caster,skill_id:cast.skill_id.clone(),target:cast.target.clone()});
+            ready.push(ScriptEvent::SkillCast {caster:*caster,skill_id:cast.skill_id.clone(),target:cast.target.clone(),vector_end:cast.vector_end});
             false
         });
         for (caster,_,_) in &ended {self.failed(tick,*caster);}
@@ -423,7 +425,7 @@ mod tests {
             .with(CProperty {hp:Fixed64::ONE,mhp:Fixed64::ONE,msd:Fixed64::ZERO,
                 def_physic:Fixed64::ZERO,def_magic:Fixed64::ZERO}).build();
         let mut casts=AbilityWindups::default();casts.0.insert(caster,Windup {skill_id:"fixture".into(),
-            target:SkillTarget::None,origin:Vec2::ZERO,remaining:Fixed64::from_raw(512),rank:1,interrupt_on_damage:false,last_tick:0,anchored:false});
+            target:SkillTarget::None,vector_end:None,origin:Vec2::ZERO,remaining:Fixed64::from_raw(512),rank:1,interrupt_on_damage:false,last_tick:0,anchored:false});
         (world,caster,casts)
     }
     #[test]
@@ -431,7 +433,7 @@ mod tests {
         let (mut world,_,_)=fixture();
         let unit=world.create_entity().with(Pos(Vec2::ZERO))
             .with(CProperty {hp:Fixed64::ONE,mhp:Fixed64::ONE,msd:Fixed64::ZERO,def_physic:Fixed64::ZERO,def_magic:Fixed64::ZERO}).build();
-        let windup=Windup {skill_id:"a36_detonate".into(),target:SkillTarget::None,origin:Vec2::ZERO,
+        let windup=Windup {skill_id:"a36_detonate".into(),target:SkillTarget::None,vector_end:None,origin:Vec2::ZERO,
             remaining:Fixed64::from_raw(102),rank:2,interrupt_on_damage:false,last_tick:0,anchored:false};
         let run=|world:&mut World|{let mut casts=AbilityWindups::default();casts.start(unit,windup.clone());
             world.write_resource::<Tick>().0+=1;casts.advance(world,Fixed64::ONE).len()};

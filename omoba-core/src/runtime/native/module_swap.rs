@@ -95,7 +95,7 @@ mod tests {
             .with(CProperty { hp: Fixed64::ONE, mhp: Fixed64::ONE, msd: Fixed64::ZERO, def_physic: Fixed64::ZERO, def_magic: Fixed64::ZERO }).build()
     }
     fn windup(world: &World, caster: Entity, ability: &str) {
-        world.write_resource::<cast_windup::AbilityWindups>().start(caster, cast_windup::Windup { skill_id: ability.into(), target: SkillTarget::None,
+        world.write_resource::<cast_windup::AbilityWindups>().start(caster, cast_windup::Windup { skill_id: ability.into(), target: SkillTarget::None, vector_end: None,
             origin: Vec2::ZERO, remaining: Fixed64::ONE, rank: 1, interrupt_on_damage: false, last_tick: 0, anchored: false });
     }
     fn unit() -> ScheduleArg { ScheduleArg { kind: scheduled_effect::ARG_UNIT, num: Fixed64::ZERO, unit: EntityHandle { id: 3, gen: 1 }, point: Vec2::ZERO } }

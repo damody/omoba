@@ -166,7 +166,7 @@ pub struct PendingAbilityCastQueue {
 pub struct PendingAbilityCast {
     pub ability_index: u32,
     pub target_pos: Option<SimVec2>,
-    /// The end of a vector cast (`target_pos` is its start); nothing reads it yet.
+    /// The end of a vector cast (`target_pos` is its start); ability_kit `Cx::vector_end` reads it.
     pub vector_end: Option<SimVec2>,
     pub target_entity: Option<u32>,
     pub owner_pid: u32,

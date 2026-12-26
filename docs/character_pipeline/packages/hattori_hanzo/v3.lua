@@ -18,7 +18,7 @@ return function(ctx)
     hooks = {
       a13_chain_sickle_hook = { kind = "ability", test = "a13_chain_sickle_hook_conformance",
         why = "鎖鏈鐮是全遊戲唯一沿路徑飛、轉折、命中後沿原路拉回的鉤子；投射物元件沒有路徑與拉回，只有這 1 招用到（D7）",
-        behavior = "沿施法者到指定點的方向擲出鉤鎖，總長 hook_distance、寬 hook_width；飛過 arm_distance 後碰到的第一個敵人受到 hook_damage 物理傷害（無視魔免），帶 a13e_hook_back（暈眩）被拉回擲出點，到點後短暫無碰撞。施法者擲出時有 followthrough 硬直。",
+        behavior = "沿施法者到第一點擲出鉤鎖，到點後轉向第二點方向（沒有第二點就直飛），總長 hook_distance、寬 hook_width；飛過 arm_distance 後碰到的第一個敵人受到 hook_damage 物理傷害（無視魔免），帶 a13e_hook_back（暈眩）沿走過的路徑被拉回擲出點，到點後短暫無碰撞。施法者擲出時有 followthrough 硬直。",
         reads = { "$a13_chain_sickle.hook_distance", "$a13_chain_sickle.hook_width", "$a13_chain_sickle.hook_damage",
           "$a13_chain_sickle.hook_speed", "$a13_chain_sickle.pull_speed", "$a13_chain_sickle.pull_max_time",
           "$a13_chain_sickle.arm_distance", "$a13_chain_sickle.followthrough" },
@@ -335,7 +335,8 @@ return function(ctx)
           en = { name = "Ninja Art: Chain Sickle",
             body = "Throws a chain hook along a two-point vector: it flies to the first point, then turns toward the second, up to {hook_distance} in total with a half-width of {hook_width}. The first enemy hit takes {hook_damage} physical damage (pierces spell immunity), loses invisibility and is dragged back along the hook's path to where Hanzo cast it, stunned while pulled; if an ally is hit first, the ally is pulled back without damage. Hanzo cannot act for {followthrough} seconds after throwing." },
         },
-        target = { type = "vector", range = "$cast_range" },
+        -- 兩段合計的長度；瞄準預覽的第二段是它減去到第一點的距離。
+        target = { type = "vector", range = "$cast_range", vector_length = "$hook_distance" },
         cast = { cast_point = "$cast_point" },
         cost = { mana = "$mana_cost", cooldown = "$cooldown", cooldown_start = "on_cast" },
         flags = { "pierce_magic_immune" },
@@ -355,20 +356,25 @@ return function(ctx)
             { op = "cue", id = "a13e_hook_throw_sound", at = "caster" },
             { op = "let", name = "bend",
               value = "select(distance(point, vector_end) > 0, offset(point, direction(point, vector_end), $hook_distance - distance(caster, point)), offset(caster, direction(caster, point), $hook_distance))" },
+            { op = "cue", id = "a13e_chain_turn", at = "point" },
             { op = "projectile", kind = "path", from = "caster", path = { "point", "bend" }, speed = "$hook_speed",
               radius = "$hook_width", team = "both", types = { "hero", "creep", "neutral", "summon" },
               flags = { "include_magic_immune" }, where = "it ~= caster", max_hits = 1,
               hit_priority = { "enemy", "ally" }, arm_distance = "$arm_distance", lifetime = "$hook_lifetime",
               remove_on = { "owner_death" }, cue = "a13e_chain", as = "hook",
+              -- 畫面事件由 hook 送：turn 在過轉折點時、pull 在拉回到轉折點時、end 在鉤鎖結束時（沒打中也送）。
               on_hit = {
                 { op = "if", cond = "is_enemy(it, caster)", actions = {
                   { op = "damage", to = "it", type = "physical", amount = "$hook_damage", require_source_alive = false },
                   { op = "remove_status", from = "it", dispel = "all", tags = { "engine_invisible" } },
                 } },
                 { op = "apply_status", status = "a13e_hook_back", to = "it" },
+                { op = "cue", id = "a13e_chain_hit", at = "it", duration = "$pull_max_time" },
+                { op = "cue", id = "a13e_chain_pull", at = "it", duration = "$pull_max_time" },
                 { op = "pull", who = "it", along = "hook", speed = "$pull_speed", max_duration = "$pull_max_time", on_end = {
                   { op = "apply_status", status = "a13e_phased", to = "it" },
                   { op = "remove_status", from = "it", status = "a13e_hook_back" },
+                  { op = "cue", id = "a13e_chain_end", at = "it" },
                 } },
               } },
           },

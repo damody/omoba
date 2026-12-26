@@ -619,7 +619,7 @@ mod tests {
         world.write_resource::<MobaMatch>().phase = MobaMatchPhase::Playing;
         let entity = world.read_resource::<MobaMatch>().heroes.iter().find(|slot|slot.player_id==6).unwrap().entity.unwrap();
         let mut windups = AbilityWindups::default();
-        windups.0.insert(entity, Windup { skill_id:"a34_frost_bolt".into(), target:crate::runtime::native::scripting::SkillTarget::None,
+        windups.0.insert(entity, Windup { skill_id:"a34_frost_bolt".into(), target:crate::runtime::native::scripting::SkillTarget::None, vector_end:None,
             origin:Vec2::ZERO, remaining:Fixed64::ONE, rank:1, interrupt_on_damage:false, last_tick:0, anchored:true });
         world.insert(windups);
         world.write_storage::<HeroCommandQueue>().insert(entity, HeroCommandQueue::default()).unwrap();
@@ -900,7 +900,7 @@ mod tests {
                 buffs.add(unit,"test_item",PERMANENT_BUFF_DURATION,serde_json::json!({"physical_armor_bonus":1024}));
             }
             let mut windups = AbilityWindups::default();
-            windups.0.insert(hero, Windup { skill_id:"a34_frost_bolt".into(), target:crate::runtime::native::scripting::SkillTarget::None,
+            windups.0.insert(hero, Windup { skill_id:"a34_frost_bolt".into(), target:crate::runtime::native::scripting::SkillTarget::None, vector_end:None,
                 origin:Vec2::ZERO, remaining:Fixed64::ONE, rank:1, interrupt_on_damage:false, last_tick:0, anchored:true });
             world.insert(windups);
             world.write_storage::<Hero>().get_mut(hero).unwrap().ability_levels.insert("test_rank".into(),3);
@@ -955,7 +955,7 @@ mod tests {
                     .find(|slot|slot.player_id==player).unwrap().entity.unwrap();
                 let mut windups = AbilityWindups::default();
                 windups.0.insert(entity, Windup { skill_id:"murakami_any".into(),
-                    target:crate::runtime::native::scripting::SkillTarget::None, origin:Vec2::ZERO,
+                    target:crate::runtime::native::scripting::SkillTarget::None, vector_end:None, origin:Vec2::ZERO,
                     remaining:Fixed64::ONE, rank:1, interrupt_on_damage:false, last_tick:0, anchored:true });
                 world.insert(windups);
             }

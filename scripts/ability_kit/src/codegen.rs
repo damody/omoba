@@ -372,6 +372,14 @@ impl<'a, 'w> Cx<'a, 'w> {
         }
     }
 
+    /// `vector_end` of a vector cast; `None` when it was given only its start.
+    pub fn vector_end(&mut self) -> Option<Vec2> {
+        match self.world.ext(omb_script_abi::ext::op::VECTOR_END, abi_stable::std_types::RSlice::from_slice(&[])).into_result() {
+            Ok(omb_script_abi::ext::ExtValue::Point(end)) => Some(end),
+            _ => None,
+        }
+    }
+
     /// `direction` of a direction cast: caster -> the aimed point, unit length.
     pub fn target_direction(&self) -> Result<Vec2, &'static str> {
         Ok((self.target_point()? - self.pos(self.caster)?).normalized())

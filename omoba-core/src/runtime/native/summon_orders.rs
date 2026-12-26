@@ -90,7 +90,7 @@ pub(crate) fn apply(world:&mut World,player:u32,owner:Entity,message:&crate::gam
             (None,None)=>crate::runtime::scripting::SkillTarget::None,
         };
         world.write_resource::<crate::runtime::scripting::ScriptEventQueue>()
-            .push(crate::runtime::scripting::ScriptEvent::SkillCast {caster:entity,skill_id:ability.clone(),target});
+            .push(crate::runtime::scripting::ScriptEvent::SkillCast {caster:entity,skill_id:ability.clone(),target,vector_end:None});
         return Ok(());
     }
     // All rejection checks precede mutation. Never touch the owner's queues,

@@ -108,6 +108,8 @@ pub enum ScriptEvent {
         caster: Entity,
         skill_id: String,
         target: SkillTarget,
+        /// The end of a vector cast (a point target is its start).
+        vector_end: Option<omoba_sim::Vec2>,
     },
     /// 英雄習得技能（或升等）時 push。dispatch 會呼對應 AbilityScript::on_learn；
     /// Passive 技用此時機套永久 buff。

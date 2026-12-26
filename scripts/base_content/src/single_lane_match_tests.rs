@@ -3337,7 +3337,7 @@ fn cast_visuals_publish_only_success_for_managed_and_legacy_handlers() {
         assert!(!w.read_storage::<Hero>().get(caster).unwrap().is_on_cooldown("ranger_finisher"));
         // Queued internal events still pass the dispatcher cooldown gate.
         w.write_resource::<ScriptEventQueue>().push(ScriptEvent::SkillCast {
-            caster, skill_id:"ranger_shot".into(), target:SkillTarget::Entity(target),
+            caster, skill_id:"ranger_shot".into(), target:SkillTarget::Entity(target), vector_end: None,
         });
         run_script_dispatch(&mut w, &registry, 9, Fixed64::from_raw(17));
         assert!(!w.write_resource::<ScriptVisualEventQueue>().drain().iter()
@@ -3364,7 +3364,7 @@ fn checked_cast_rank_rejects_overflow_and_catalog_bounds_for_every_resource_path
                 w.write_resource::<ScriptVisualEventQueue>().drain();
                 w.read_resource::<ObservableFactBuffer>().drain_ordered().unwrap();
                 w.write_resource::<ScriptEventQueue>().push(ScriptEvent::SkillCast {
-                    caster, skill_id: "ranger_shot".into(), target: SkillTarget::Entity(target),
+                    caster, skill_id: "ranger_shot".into(), target: SkillTarget::Entity(target), vector_end: None,
                 });
                 run_script_dispatch(&mut w, &registry, 11, Fixed64::from_raw(17));
                 if managed {
@@ -3664,7 +3664,7 @@ fn mana_cast_same_60hz_batch_uses_ordered_balance_and_cooldown_not_cached_state(
         {
             let mut queue = w.write_resource::<ScriptEventQueue>();
             for skill in ["ranger_shot", "ranger_finisher", "ranger_shot"] {
-                queue.push(ScriptEvent::SkillCast { caster, skill_id: skill.into(), target: SkillTarget::Entity(target) });
+                queue.push(ScriptEvent::SkillCast { caster, skill_id: skill.into(), target: SkillTarget::Entity(target), vector_end: None });
             }
         }
         driver.step(&mut w, []).unwrap();
@@ -6753,7 +6753,7 @@ fn single_lane_rank_zero_first_learning_cast_and_respawn_at_60hz() {
         // Bypass input routing deliberately: queued script events must not
         // promote an unlearned hero skill to rank one either.
         world.write_resource::<ScriptEventQueue>().push(ScriptEvent::SkillCast {
-            caster: source, skill_id: "lumen_bolt".into(), target: SkillTarget::Entity(target),
+            caster: source, skill_id: "lumen_bolt".into(), target: SkillTarget::Entity(target), vector_end: None,
         });
         let before = world.read_storage::<CProperty>().get(target).unwrap().hp;
         let mut registry = ScriptRegistry::new(); registry.insert_manifest(crate::get_manifest());
@@ -14536,6 +14536,139 @@ pub(crate) mod live_soak_replica_parity {
             });
         assert!(mismatches.is_empty(),"{:#?}",mismatches.first());
         assert_eq!(seen.get(),4,"rank 4 makes four shadows");
+    }
+
+    /// 半藏's 忍法．勾鎖鐮 turns at its first point toward the second and drags its victim back along the
+    /// path; without a second point it flies straight. Both sides and every peer agree each tick.
+    #[test]
+    fn hanzos_hook_turns_at_its_first_point_on_every_side() {
+        for (hero,skill,back) in [("hattori_hanzo","a13_chain_sickle","a13e_hook_back"),
+            ("hattori_hanzo_old","a13_old_chain_sickle","a13e_old_hook_back")] {
+            for second in [Some((400,600)),Some((400,0)),None] {
+                let y=isolated_skill_origin_y();
+                let near=std::cell::Cell::new(f32::MAX);let corner=std::cell::Cell::new(f32::MAX);let hooked=std::cell::Cell::new(false);
+                let mismatches=soak_match(SingleLaneConfig {wave_interval:Fixed64::from_i32(10000),mana_enabled:true,
+                    heroes:[hero.into(),"omatsu".into()],..three_lane_config()},420,1,
+                    &|authority|{
+                        // The enemy stands 500 beside the corner, out of a straight throw's reach.
+                        for (entity,x,up) in hero_pair(authority).into_iter().zip([(0,0),(400,500)]).map(|(e,(x,up))|(e,x,up)) {
+                            place_hero(authority,entity,x,y+up);set_hold(authority,entity);disarm_attack(authority,entity);
+                            {let mut p=authority.write_storage::<CProperty>();let p=p.get_mut(entity).unwrap();p.mhp=Fixed64::from_i32(9000);p.hp=p.mhp;}
+                            let mut heroes=authority.write_storage::<Hero>();let h=heroes.get_mut(entity).unwrap();h.level=9;
+                            if h.abilities.iter().any(|id|id==skill) {h.ability_levels.insert(skill.into(),4);}
+                        }
+                    },
+                    &mut |authority,tick|{
+                        let [p1,p2]=hero_pair(authority);
+                        if tick==40 {authority.write_storage::<Hero>().get_mut(p1).unwrap().mana_pool=
+                            Some(omoba_core::runtime::ability_runtime::ManaPool::full(Fixed64::from_i32(2000)).unwrap());}
+                        let gap=|x:i32,up:i32|(authority.read_storage::<Pos>().get(p2).unwrap().0-sim_point(x,y+up)).length().to_f32_for_render();
+                        near.set(near.get().min(gap(0,0)));corner.set(corner.get().min(gap(400,0)));
+                        hooked.set(hooked.get()||authority.read_resource::<BuffStore>().has(p2,back));
+                        if tick!=50 {return vec![];}
+                        let slot=authority.read_storage::<Hero>().get(p1).unwrap().abilities.iter().position(|id|id==skill).unwrap();
+                        let point=|(x,up):(i32,i32)|{let p=sim_point(x,y+up);Vec2I {x:p.x.raw() as i32,y:p.y.raw() as i32}};
+                        vec![(1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {ability_index:slot as u32,
+                            target_pos:Some(point((400,0))),vector_end:second.map(point),..Default::default()}))})]
+                    });
+                assert!(mismatches.is_empty(),"{hero} {second:?}: {:#?}",mismatches.first());
+                let turns=second==Some((400,600));
+                assert_eq!(hooked.get(),turns,"{hero} {second:?}");
+                if turns {assert!(corner.get()<=20.0 && near.get()<=60.0,"{hero}: pulled by way of the corner ({}) to the throw ({})",corner.get(),near.get());}
+            }
+        }
+    }
+
+    /// The sickle's looks: one cue per leg, `to` its direction and the seconds its length, the same for both versions. An
+    /// enemy that sees the ground but not an invisible Hanzo is told nothing that names or places him.
+    #[test]
+    fn hanzos_hook_shows_each_leg_and_never_places_a_hidden_hanzo() {
+        use omoba_core::runtime::presentation_cue::{CuePresentationCue,stable_content_fact_id};
+        let names=["a13e_hook_throw_sound","a13e_chain","a13e_chain_turn","a13e_chain_hit","a13e_chain_pull","a13e_chain_end"];
+        // (tick, name, source named, at, to, seconds); points relative to the throw.
+        type Seen=(u32,&'static str,bool,Option<(i32,i32)>,Option<(i32,i32)>,f32);
+        for (hero,skill,length) in [("hattori_hanzo","a13_chain_sickle",1200),("hattori_hanzo_old","a13_old_chain_sickle",1300)] {
+            for (hidden,second,enemy) in [(false,Some((400,600)),(400,500)),(false,None,(300,0)),(false,Some((400,600)),(-900,0)),(true,Some((400,600)),(400,500)),
+                (false,Some((400,600)),(400,499)),(false,Some((400,600)),(400,498))] {
+                // One short: an enemy whose sight does not reach the corner, let alone Hanzo.
+                let blind=enemy==(400,499);
+                // Two short: Hanzo's own team does not see the enemy when the hook lands (one in brush).
+                let unseen=enemy==(400,498);
+                let y=isolated_skill_origin_y();
+                let mut heard:std::collections::BTreeMap<u32,Vec<Seen>>=Default::default();
+                let mismatches=soak_match(SingleLaneConfig {wave_interval:Fixed64::from_i32(10000),mana_enabled:true,
+                    heroes:[hero.into(),"omatsu".into()],..three_lane_config()},420,60,
+                    &|authority|{
+                        for (entity,(x,up)) in hero_pair(authority).into_iter().zip([(0,0),enemy]) {
+                            place_hero(authority,entity,x,y+up);set_hold(authority,entity);disarm_attack(authority,entity);
+                            {let mut p=authority.write_storage::<CProperty>();let p=p.get_mut(entity).unwrap();p.mhp=Fixed64::from_i32(9000);p.hp=p.mhp;}
+                            let mut heroes=authority.write_storage::<Hero>();let h=heroes.get_mut(entity).unwrap();h.level=9;
+                            if h.abilities.iter().any(|id|id==skill) {h.ability_levels.insert(skill.into(),4);}
+                        }
+                        // A cast breaks invisibility statuses, so the fixture's stealth is the unit's own.
+                        if hidden {let [p1,_]=hero_pair(authority);authority.write_storage::<StealthProfile>().insert(p1,StealthProfile {stealth_level:1}).unwrap();}
+                        if unseen {let [p1,_]=hero_pair(authority);authority.write_storage::<VisionSource>().get_mut(p1).unwrap().radius=Fixed64::from_i32(200);}
+                        if blind {let [_,p2]=hero_pair(authority);authority.write_storage::<VisionSource>().get_mut(p2).unwrap().radius=Fixed64::from_i32(200);}
+                    },
+                    &mut |authority,tick|{
+                        let [p1,_]=hero_pair(authority);
+                        if tick==40 {authority.write_storage::<Hero>().get_mut(p1).unwrap().mana_pool=
+                            Some(omoba_core::runtime::ability_runtime::ManaPool::full(Fixed64::from_i32(2000)).unwrap());}
+                        for (team,frame) in &authority.read_resource::<TeamProjectionRuntime>().latest_frames {
+                            for event in frame.frame.step.iter().flat_map(|step|&step.public_events) {
+                                let Some((_,cue))=CuePresentationCue::from_public_event(1,event,|_|Some(1)) else {continue};
+                                let Some(name)=names.iter().find(|name|stable_content_fact_id(name)==cue.cue) else {continue};
+                                let point=|p:Option<(i64,i64)>|p.map(|(px,py)|((px as f32/1024.0).round() as i32,(py as f32/1024.0).round() as i32-y));
+                                heard.entry(*team).or_default().push((tick,name,cue.source_id!=0,point(cue.at_point),point(cue.to_point),cue.duration_raw as f32/1024.0));
+                            }
+                        }
+                        if tick!=50 {return vec![];}
+                        let slot=authority.read_storage::<Hero>().get(p1).unwrap().abilities.iter().position(|id|id==skill).unwrap();
+                        let point=|(x,up):(i32,i32)|{let p=sim_point(x,y+up);Vec2I {x:p.x.raw() as i32,y:p.y.raw() as i32}};
+                        vec![(1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {ability_index:slot as u32,
+                            target_pos:Some(point((400,0))),vector_end:second.map(point),..Default::default()}))})]
+                    });
+                let case=format!("{hero} hidden={hidden} {second:?} {enemy:?}: {heard:#?}");
+                assert!(mismatches.is_empty(),"{case} {:#?}",mismatches.first());
+                if unseen {
+                    let hits:Vec<_>=heard[&1].iter().filter(|row|row.1=="a13e_chain_hit").collect();
+                    assert!(!hits.is_empty() && hits.iter().all(|row|row.2 && row.4.is_none()),"dragged into sight: {case}");
+                    continue;
+                }
+                // The hit is told again on the way back; the first one says where it landed.
+                let again=heard[&1].iter().filter(|row|row.1=="a13e_chain_hit" && row.4.is_none()).count();
+                assert!(enemy.0<0 || (1..=8).contains(&again),"{case}");
+                let own:&Vec<Seen>=&heard[&1].iter().filter(|row|row.1!="a13e_chain_hit" || row.4.is_some()).cloned().collect();
+                let legs:Vec<_>=own.iter().map(|row|row.1).collect();
+                let near=|a:f32,b:f32|(a-b).abs()<0.02;
+                let turned=enemy.0==400;
+                let expected:&[&str]=if turned {&names} else if second.is_none() {&["a13e_hook_throw_sound","a13e_chain","a13e_chain_hit","a13e_chain_end"]}
+                    else {&["a13e_hook_throw_sound","a13e_chain","a13e_chain_turn","a13e_chain_end"]};
+                assert_eq!(legs,expected,"{case}");
+                assert!(own.iter().all(|row|row.2),"{case}");
+                let first=if second.is_some() {400} else {length};
+                assert_eq!((own[1].3,own[1].4),(None,Some((first.min(600),0))),"{case}");
+                assert!(near(own[1].5,first as f32/600.0),"{case}");
+                if second.is_some() {
+                    assert_eq!((own[2].3,own[2].4),(Some((400,0)),Some((400,100))),"{case}");
+                    assert!(near(own[2].5,(length-400) as f32/600.0),"{case}");
+                    // The seconds are the ticks the leg really takes.
+                    assert!((own[2].0 as f32-own[1].0 as f32-own[1].5*60.0).abs()<=2.0,"{case}");
+                }
+                let foe=heard.get(&2).cloned().unwrap_or_default();
+                if blind {
+                    assert_eq!(foe.first().map(|row|(row.1,row.2,row.4)),Some(("a13e_chain_hit",false,Some((400,499)))),"{case}");
+                    assert!(!foe.iter().any(|row|matches!(row.1,"a13e_hook_throw_sound"|"a13e_chain"|"a13e_chain_turn")),"{case}");
+                }
+                if hidden {
+                    assert!(foe.iter().any(|row|row.1=="a13e_chain_hit"),"{case}");
+                    for (_,name,named,at,to,_) in &foe {
+                        assert!(!named && !matches!(*name,"a13e_hook_throw_sound"),"{case}");
+                        for (x,up) in [at,to].into_iter().flatten() {assert!(x.abs()+up.abs()>=300,"{case}");}
+                    }
+                }
+            }
+        }
     }
 
     /// 茶茶's 重創 puts a random ready ability of its target on cooldown: her team takes the authority's

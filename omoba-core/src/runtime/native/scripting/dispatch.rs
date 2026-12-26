@@ -339,7 +339,7 @@ fn dispatch_scripts(
             };
             // Magic immunity (E179): an enemy unit-targeted cast needs a target that is not immune,
             // unless the ability pierces. The same buffs decide on authority and the caster's replica.
-            if let ScriptEvent::SkillCast {caster,skill_id,target:SkillTarget::Entity(victim)}=&ev {
+            if let ScriptEvent::SkillCast {caster,skill_id,target:SkillTarget::Entity(victim),..}=&ev {
                 if !super::super::magic_immunity::admits_target(&cache.buffs,cache.faction.get(*caster),cache.faction.get(*victim),*victim,
                     super::super::magic_immunity::ability_pierces(skill_id)) {
                     reject_cast!(cast_outcomes,ev,releasing,code::INVALID_TARGET);
@@ -359,7 +359,7 @@ fn dispatch_scripts(
             // statuses may refuse an enemy's unit order before it executes (order_filter.rs).
             if !releasing && !matches!(&ev, ScriptEvent::ItemCast { released: true, .. }) {
                 let order = match &ev {
-                    ScriptEvent::SkillCast { caster, skill_id, target: SkillTarget::Entity(victim) } => Some((*caster, skill_id.clone(), *victim)),
+                    ScriptEvent::SkillCast { caster, skill_id, target: SkillTarget::Entity(victim), .. } => Some((*caster, skill_id.clone(), *victim)),
                     ScriptEvent::ItemCast { owner, item_id, target: SkillTarget::Entity(victim), .. } =>
                         Some((*owner, format!("{}{item_id}", super::event::ITEM_SKILL_PREFIX), *victim)),
                     _ => None,
@@ -403,7 +403,7 @@ fn dispatch_scripts(
                 .and_then(|hero|hero.mana_pool.clone());
             let managed_cast = reservation.is_some();
             if formal_casts {
-                if let ScriptEvent::SkillCast {caster,skill_id,target}=&ev {
+                if let ScriptEvent::SkillCast {caster,skill_id,target,vector_end}=&ev {
                     let Some((def,_))=registry.get_ability(skill_id) else {reject_cast!(cast_outcomes,ev,releasing,code::CAST_REJECTED);};
                     let Some(level)=cast_level.and_then(|rank|def.get_level_data(rank)) else {reject_cast!(cast_outcomes,ev,releasing,code::CAST_REJECTED);};
                     if !level.cast_time.is_finite() || !(0.0..=60.0).contains(&level.cast_time) {reject_cast!(cast_outcomes,ev,releasing,code::CAST_REJECTED);}
@@ -438,7 +438,7 @@ fn dispatch_scripts(
                             }
                             cast_turns.extend(cast_turn(&cache,*caster,skill_id,target));
                             windups.start(*caster,super::super::cast_windup::Windup {
-                                skill_id:skill_id.clone(),target:target.clone(),origin,
+                                skill_id:skill_id.clone(),target:target.clone(),vector_end:*vector_end,origin,
                                 remaining:duration,
                                 rank:cast_level.unwrap(),interrupt_on_damage:level.cast_interrupt_on_damage,last_tick:cache.tick.0,anchored:false,
                             });
@@ -451,7 +451,7 @@ fn dispatch_scripts(
             }
             // v3 on_phase_start of a cast without a windup (a windup ran it when it started).
             if !releasing {
-                if let ScriptEvent::SkillCast {caster,skill_id,target}=&ev {
+                if let ScriptEvent::SkillCast {caster,skill_id,target,..}=&ev {
                     if let Some(level)=cast_level {
                         if !run_phase_start(&cache,registry,*caster,skill_id,target,level,
                             streams.next(&cache,*caster,"phase start",skill_id),&mut event_outcomes) {
@@ -475,17 +475,18 @@ fn dispatch_scripts(
                 adapter.stage_mana_pool(*caster,pool);
             }
             let targeted = match &ev {
-                ScriptEvent::SkillCast { caster, skill_id, target: SkillTarget::Entity(target) }
+                ScriptEvent::SkillCast { caster, skill_id, target: SkillTarget::Entity(target), .. }
                     if registry.get_ability(skill_id).is_some_and(|(definition, _)|
                         matches!(definition.target_type, crate::ability_meta::TargetType::Unit | crate::ability_meta::TargetType::UnitOrPoint)) => Some((*caster, *target)),
                 _ => None,
             };
             let turn = match &ev {
-                ScriptEvent::SkillCast { caster, skill_id, target } => cast_turn(&cache, *caster, skill_id, target),
+                ScriptEvent::SkillCast { caster, skill_id, target, .. } => cast_turn(&cache, *caster, skill_id, target),
                 ScriptEvent::ItemCast { owner, item_id, target, .. } => cast_turn(&cache, *owner, item_id, target),
                 _ => None,
             };
             adapter.set_cast_released(releasing && is_cast);
+            adapter.set_vector_end(match &ev { ScriptEvent::SkillCast { vector_end, .. } => *vector_end, _ => None });
             dispatch_one(&mut adapter, registry, ev, cast_level, cooldown, rng_seed, &mut visual_events);
             if releasing {
                 windups.result(invocation_entity,adapter.cast_succeeded());
@@ -1707,6 +1708,7 @@ fn visual_event_from_script_event(ev: &ScriptEvent, tick: u64) -> Option<ScriptV
             caster,
             skill_id,
             target,
+            ..
         } => {
             let mut event = ScriptVisualEvent::new(ScriptVisualEventKind::SkillCast, *caster, tick);
             event.skill_id = Some(skill_id.clone());
@@ -1994,6 +1996,7 @@ fn dispatch_one(
             caster,
             skill_id,
             target,
+            ..
         } => {
             // Silence 檢查：施法者若有 silence/stun buff，跳過整個 cast
             if adapter.cache.buffs.is_silenced(caster) {
@@ -3046,7 +3049,7 @@ mod effect_batch_tests {
             .with(crate::comp::CProperty { hp: Fixed64::ONE, mhp: Fixed64::ONE, msd: Fixed64::ZERO, def_physic: Fixed64::ZERO, def_magic: Fixed64::ZERO })
             .build();
         let mut cast = |skill: &str, target: SkillTarget, dt: Fixed64| {
-            world.write_resource::<ScriptEventQueue>().push(ScriptEvent::SkillCast { caster, skill_id: skill.into(), target });
+            world.write_resource::<ScriptEventQueue>().push(ScriptEvent::SkillCast { caster, skill_id: skill.into(), target, vector_end: None });
             run_script_dispatch(&mut world, &scripts, 1, dt);
             world.read_storage::<crate::comp::Facing>().get(caster).unwrap().0
         };

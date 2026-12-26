@@ -982,9 +982,17 @@ pub fn handle_ability_cast_from_input(
     target_entity: Option<u32>,
     owner_pid: u32,
 ) -> Result<(), failure::Error> {
-    admit_ability_cast(world, ability_index, target_pos, target_entity, owner_pid)
+    admit_ability_cast(world, ability_index, target_pos, None, target_entity, owner_pid)
         .map(|_| ())
         .map_err(|rejection| failure::err_msg(rejection.message))
+}
+
+/// A vector cast needs its start point. The end comes from the client unchecked: one further than
+/// any map from the start is dropped, so its squared distance stays inside `Fixed64`.
+fn vector_end_in_reach(target: &SkillTarget, end: omoba_sim::Vec2) -> bool {
+    let SkillTarget::Point { x, y } = target else { return false };
+    let most = Fixed64::from_i32(100_000);
+    [end.x - *x, end.y - *y].iter().all(|gap| (-most..=most).contains(gap))
 }
 
 /// Admission only. The queued SkillCast can still be rejected later in the
@@ -994,6 +1002,7 @@ fn admit_ability_cast(
     world: &mut World,
     ability_index: u32,
     target_pos: Option<omoba_sim::Vec2>,
+    vector_end: Option<omoba_sim::Vec2>,
     target_entity: Option<u32>,
     owner_pid: u32,
 ) -> Result<(Entity, String, Option<&'static str>), CommandRejection> {
@@ -1117,6 +1126,7 @@ fn admit_ability_cast(
         .push(ScriptEvent::SkillCast {
             caster,
             skill_id: ability_id.clone(),
+            vector_end: vector_end.filter(|end| vector_end_in_reach(&target, *end)),
             target,
         });
 
@@ -1152,6 +1162,7 @@ pub fn drain_pending_ability_casts(world: &mut World) {
             world,
             req.ability_index,
             req.target_pos,
+            req.vector_end,
             req.target_entity,
             req.owner_pid,
         ) {
@@ -6123,7 +6134,7 @@ mod tests {
         order(&mut world);
         drain_pending_moves(&mut world);
         assert!(world.read_storage::<HeroCommandQueue>().get(hero).and_then(|q| q.active).is_none(), "restricted: ignored");
-        let rejection = admit_ability_cast(&mut world, 0, None, None, 1).unwrap_err();
+        let rejection = admit_ability_cast(&mut world, 0, None, None, None, 1).unwrap_err();
         assert_eq!(rejection.code, super::super::command_outcome::HERO_INACTIVE);
         world.write_resource::<BuffStore>().tick(Fixed64::from_raw(102));
         order(&mut world);

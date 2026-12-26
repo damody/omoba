@@ -929,7 +929,7 @@ mod tests {
         use crate::runtime::native::{cast_windup::{AbilityWindups, Windup}, scripting::SkillTarget};
         let mut world = World::new();
         let [caster, creep, gone] = [(); 3].map(|_| specs::Builder::build(world.create_entity()));
-        let windup = |target| Windup { skill_id: "s".into(), target, origin: Vec2::ZERO, remaining: Fixed64::ONE,
+        let windup = |target| Windup { skill_id: "s".into(), target, vector_end: None, origin: Vec2::ZERO, remaining: Fixed64::ONE,
             rank: 1, interrupt_on_damage: false, last_tick: 0, anchored: false };
         let mut windups = AbilityWindups::default();
         windups.0.insert(caster, windup(SkillTarget::Entity(creep)));

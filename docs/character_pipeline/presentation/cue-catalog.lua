@@ -10962,6 +10962,82 @@ return {
         },
       },
     },
+    a13e_chain_end = {
+      assets = {},
+      kind = "effect",
+      placeholder = "generic",
+      uses = {
+        {
+          doc = "A13",
+          entry = "a13_chain_sickle",
+          kind = "effect",
+          where = "on_end in pull.on_end cue",
+        },
+        {
+          doc = "A13_old",
+          entry = "a13_old_chain_sickle",
+          kind = "effect",
+          where = "on_end in pull.on_end cue",
+        },
+      },
+    },
+    a13e_chain_hit = {
+      assets = {},
+      kind = "impact",
+      placeholder = "generic",
+      uses = {
+        {
+          doc = "A13",
+          entry = "a13_chain_sickle",
+          kind = "impact",
+          where = "on_hit in projectile.on_hit cue",
+        },
+        {
+          doc = "A13_old",
+          entry = "a13_old_chain_sickle",
+          kind = "impact",
+          where = "on_hit in projectile.on_hit cue",
+        },
+      },
+    },
+    a13e_chain_pull = {
+      assets = {},
+      kind = "impact",
+      placeholder = "generic",
+      uses = {
+        {
+          doc = "A13",
+          entry = "a13_chain_sickle",
+          kind = "impact",
+          where = "on_hit in projectile.on_hit cue",
+        },
+        {
+          doc = "A13_old",
+          entry = "a13_old_chain_sickle",
+          kind = "impact",
+          where = "on_hit in projectile.on_hit cue",
+        },
+      },
+    },
+    a13e_chain_turn = {
+      assets = {},
+      kind = "effect",
+      placeholder = "generic",
+      uses = {
+        {
+          doc = "A13",
+          entry = "a13_chain_sickle",
+          kind = "effect",
+          where = "on_cast cue",
+        },
+        {
+          doc = "A13_old",
+          entry = "a13_old_chain_sickle",
+          kind = "effect",
+          where = "on_cast cue",
+        },
+      },
+    },
     a13e_hook_throw_sound = {
       assets = {},
       kind = "sound",

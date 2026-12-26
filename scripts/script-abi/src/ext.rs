@@ -120,6 +120,9 @@ pub mod op {
     /// `()` -> `None`: v3 `cancel_cast` in an order filter (status event ORDER_FILTER): the order
     /// the hook hears does not execute; what the hook did stays. `RErr` in any other call.
     pub const CANCEL_ORDER: u32 = 27;
+    /// `()` -> `Point` | `None`: the end of the vector cast running now (v3 `vector_end`; the cast
+    /// point is its start); `None` when the cast was given only a point (bots, one-click casts).
+    pub const VECTOR_END: u32 = 28;
 }
 
 /// Tag names of [`op::EVENT_ABILITY_TAG`].
