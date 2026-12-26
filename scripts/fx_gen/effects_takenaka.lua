@@ -116,7 +116,7 @@ return function(E)
           L.color(c(ICE, 1.6, "saturate(3.0 * " .. fade .. ")")) } })
     end
     for k = 1, 3 do
-      emitters[#emitters + 1] = L.emitter({ name = ("NE_Mist%d"):format(k), comment = ("Frost mist %d along the path."):format(k), material = "gen_smoke",
+      emitters[#emitters + 1] = L.emitter({ name = ("NE_Mist%d"):format(k), comment = ("Frost mist %d along the path."):format(k), material = "gen_proc_wind_mist",
         life = 0.9, count = 1, at = SWEEP * (k - 0.5) / 3, dur = 1.4, sort = -1, camera = 10, spawn = { L.pos(0, 0, 40), step_go(L, k, 3, len, 0) },
         update = { STOP, SOLVE,
           ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(120.0, 220.0, Particles.NormalizedAge) * %s };"):format(L.S),
@@ -177,7 +177,7 @@ return function(E)
         L.glow({ name = "NE_Flash", comment = "White flash 260 cm.", material = "gen_glow", life = 0.15, z = 90, camera = 35, from = 200, to = 280, color = c(SNOW, 0.7, fade) }),
         L.sparks({ name = "NE_Shards", comment = "24 ice shards bursting out.", count = 24, z = 90, radius = 30, speed = { 500, 900 }, up = 100, drag = 2.5, life = { 0.3, 0.5 },
           size = { 12, 60 }, color = c(ICE, 1.5, fade), camera = 30 }),
-        L.emitter({ name = "NE_Mist", comment = "10 frost mist puffs rolling out.", material = "gen_smoke", life = { 0.6, 0.8 }, count = 10, dur = 1.2, sort = -1,
+        L.emitter({ name = "NE_Mist", comment = "10 frost mist puffs rolling out.", material = "gen_proc_wind_mist", life = { 0.6, 0.8 }, count = 10, dur = 1.2, sort = -1,
           spawn = { L.pos(0, 0, 40), ring(L, 60),
             "AddVelocity(VelocityMode = FromPoint, RandomnessMode = SimulationDefaults, VelocitySpeed = RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = 300.0, Maximum = 600.0));", SPIN },
           update = { "Drag(UseLinearDrag = true, Drag = 2.5, IgnoreMass = true);", SOLVE,
@@ -285,7 +285,7 @@ return function(E)
           update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(16.0, 150.0) * %s };"):format(L.S), L.color(c(SNOW, 1.0, "0.8 * " .. PULSE)) } }),
         L.ground({ name = "NE_Edge", comment = "Faint edge ring.", material = "gen_ring", life = 1.0, from = edge * 0.97, to = edge, z = 5, color = c(ICE, 0.7, "0.45 * " .. PULSE) }),
         flakes(L, { name = "NE_Snow", comment = "30 snowflakes across the field.", count = 30, dur = 1.3, z = 260, shape = disc(L, r * 0.9), size = 20, life = { 0.8, 1.1 } }),
-        L.emitter({ name = "NE_Mist", comment = "6 cold mist puffs across the field.", material = "gen_smoke", life = { 0.8, 1.0 }, count = 6, dur = 1.3, sort = -1, camera = 10,
+        L.emitter({ name = "NE_Mist", comment = "6 cold mist puffs across the field.", material = "gen_proc_wind_mist", life = { 0.8, 1.0 }, count = 6, dur = 1.3, sort = -1, camera = 10,
           spawn = { L.pos(0, 0, 50), disc(L, r * 0.7), SPIN },
           update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(260.0, 380.0, Particles.NormalizedAge) * %s };"):format(L.S),
             L.color("float4(0.85, 0.92, 1.0, 0.25 * " .. PULSE .. ")") } }),

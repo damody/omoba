@@ -225,7 +225,7 @@ return function(E)
           noise = 120, life = { 0.6, 0.8 }, size = { 12, 40 } }),
         leaf_burst({ name = "NE_LeavesFar", comment = "4 jade leaves 10-16 cm flung out wide from 140 cm (7.6: far, sparse).", count = 4, z = 40, r = 140, radial = { 200, 300 }, tangent = 150, up = 220,
           noise = 120, life = { 0.6, 0.8 }, size = { 10, 16 } }),
-        L.emitter({ name = "NE_Dust", comment = "6 pale jade-grey wind-pressed dust puffs 50 -> 90 cm pushed out low to 120 cm, 0.5 s (ALICE smoke, turning; 7.6 ground, scattered, no ring).", material = "gen_alice_smoke",
+        L.emitter({ name = "NE_Dust", comment = "6 pale jade-grey wind-pressed dust puffs 50 -> 90 cm pushed out low to 120 cm, 0.5 s (2026-12-20: single-frame procedural wind mist, zero flipbooks).", material = "gen_proc_wind_mist",
           life = { 0.45, 0.55 }, count = 6, dur = 1.2, sort = -1,
           spawn = { L.pos(0, 0, 20), "ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = 30.0);",
             "AddVelocity(VelocityMode = FromPoint, RandomnessMode = SimulationDefaults, VelocitySpeed = RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = 220.0, Maximum = 320.0));", SPIN },

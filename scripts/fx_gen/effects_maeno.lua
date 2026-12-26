@@ -29,7 +29,7 @@ return function(E)
       dur = 1.0,
       bounds = "box(-220.0, -220.0, -20.0, 220.0, 220.0, 300.0)",
       emitters = {
-        L.emitter({ name = "NE_Smoke", comment = "8 dark smoke puffs.", material = "gen_smoke", life = { 0.5, 0.8 }, count = 8, dur = 1.0, camera = 20,
+        L.emitter({ name = "NE_Smoke", comment = "8 dark smoke puffs.", material = "gen_proc_earth_ash", life = { 0.5, 0.8 }, count = 8, dur = 1.0, camera = 20,
           spawn = { L.pos(0, 0, 80), "ShapeLocation(ShapePrimitive = Sphere, SphereRadius = 50.0, ApplyToParticlePosition = Apply);", SPIN,
             "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 50.0));" },
           update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(90.0, 200.0, Particles.NormalizedAge) * %s };"):format(L.S),

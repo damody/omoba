@@ -135,7 +135,7 @@ E.fx_death = function(L)
     emitters = {
       L.ground({ name = "NE_Stain", comment = "Dark stain 200 -> 260 cm.", material = "shade", life = 1.2, from = 200, to = 260,
         z = 2, sort = -1, color = L.rgb(0, 0, 0, "0.65 * " .. fade) }),
-      L.emitter({ name = "NE_Smoke", comment = "6 smoke puffs rising.", material = "gen_smoke", life = { 0.8, 1.1 }, count = 6, dur = 1.5,
+      L.emitter({ name = "NE_Smoke", comment = "6 smoke puffs rising.", material = "gen_proc_earth_ash", life = { 0.8, 1.1 }, count = 6, dur = 1.5,
         spawn = { L.pos(0, 0, 40), "ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = 40.0);",
           "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 160.0));",
           "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };" },
@@ -151,7 +151,7 @@ end
 -- Shared: a fire flipbook burst at the body (impact cues of fire skills).
 local function fire_burst(L, o)
   local fade = L.FADE
-  return L.emitter({ name = o.name or "NE_Fire", comment = "Fire flipbook puffs.", material = "gen_flame", life = o.life or { 0.35, 0.5 },
+  return L.emitter({ name = o.name or "NE_Fire", comment = "Fire flipbook puffs.", material = "gen_proc_ember_plume", life = o.life or { 0.35, 0.5 },
     count = o.count or 6, dur = 1.0, camera = 45,
     spawn = { L.pos(0, 0, o.z or 90),
       ("ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = %s);"):format(L.num(o.radius or 35)),
@@ -266,7 +266,7 @@ end
 E.poison_status = function(L)
   -- (batch 175) ALICE's NS_Debuff_Poison: dark disc, green smoke, flares, motes rising, bubble clusters rising.
   return K.adebuff(L, { name = "NS_gen_poison_status", comment = "Poisoned (ALICE Debuff_Poison): green smoke, flares, bubbles rising, motes; loops.",
-    tint = { 0.4, 1.0, 0.3 }, col = { 0.6, 3.5, 0.3 }, smoke_k = 0.8, drift = 60, symbol = "gen_alice_bubble", symbol_up = true, ground_glow = 0.4, ground_alpha = 0.6, ground_rate = 2.5, ground_size = { 200, 240 } })
+    tint = { 0.4, 1.0, 0.3 }, col = { 0.6, 3.5, 0.3 }, smoke_k = 0.8, drift = 60, symbol = "gen_proc_venom_glob", symbol_up = true, ground_glow = 0.4, ground_alpha = 0.6, ground_rate = 2.5, ground_size = { 200, 240 } })
 end
 
 -- Frost statuses (`a34e_frost` slow, `a34r_frost` frostbite, `a34w_frozen` freeze): glints flashing on the body, cold
@@ -291,7 +291,7 @@ E.b06e_flame_bolt = function(L)
         camera = 30, from = 170, to = 150, color = L.tint(2.6, "1.0") }),
       L.glow({ name = "NE_Core", comment = "White-hot core 90 cm.", material = "gen_star", life = 0.06, rate = 25, loop = "Infinite", z = 90,
         camera = 30, from = 100, to = 70, spin = true, color = L.rgb(3.4, 2.4, 1.2, "1.0") }),
-      L.emitter({ name = "NE_Trail", comment = "Fire left behind, 40 a second, shrinking.", material = "gen_flame", life = { 0.25, 0.35 }, rate = 40,
+      L.emitter({ name = "NE_Trail", comment = "Fire left behind, 40 a second, shrinking.", material = "gen_proc_ember_plume", life = { 0.25, 0.35 }, rate = 40,
         loop = "Infinite", dur = 1.0, world = true,
         spawn = { L.pos(0, 0, 90), "ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = 12.0);",
           "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 60.0));",
@@ -532,6 +532,8 @@ require("fx_gen.effects_c18_c24")(E)
 require("fx_gen.effects_sasaki")(E)
 -- Last: the ALICE types carried over to the rest (vfx batches 176 on); a system listed there replaces its older shape.
 require("fx_gen.effects_alice")(E)
+-- Section 3 shared global VFX (redesign 2026-12-20: single texture + procedural calculation, zero flipbooks).
+require("fx_gen.effects_shared")(E)
 -- Shared disarm and invisible states (effects_status.lua).
 require("fx_gen.effects_status")(E)
 

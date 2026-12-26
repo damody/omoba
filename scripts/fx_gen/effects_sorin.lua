@@ -23,7 +23,7 @@ return function(E)
 
   -- `c12w_missile` (Q each missile in flight). Lean: an orange head and a smoke trail; loops.
   E.c12w_missile = function(L) return K.flight(L, { v76 = V_C12, name = "NS_gen_c12w_missile", comment = "C12 Q missile: orange head, smoke trail; loops, lean.", tint = T_MISSILE, col = MISSILE,
-    head = { size = 60, k = 1.2 }, trail = { n = 14, mat = "gen_smoke", size = { 10, 24 }, k = 0.5 } }) end
+    head = { size = 60, k = 1.2 }, trail = { n = 14, mat = "gen_proc_wind_mist", size = { 10, 24 }, k = 0.5 } }) end
   -- `c12w_impact` (each missile lands). Lean: an orange burst and a small ring.
   E.c12w_impact = function(L) return K.burst(L, { v76 = V_C12, name = "NS_gen_c12w_impact", comment = "C12 Q missile impact: orange flash, sparks, 0.4 s; lean. No ring (vfx shape inventory 2026-11-12).", tint = T_MISSILE,
     col = MISSILE, flash = 140, sparks = { n = 6, speed = { 150, 300 } }, dur = 0.6 }) end

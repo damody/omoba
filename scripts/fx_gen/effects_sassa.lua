@@ -19,7 +19,7 @@ return function(E)
   end
   -- Grey powder smoke puffs: `n` puffs from a ring of radius `r`, rising slowly.
   local function smoke(L, o)
-    return L.emitter({ name = o.name, comment = o.comment, material = "gen_smoke", life = o.life or { 0.6, 1.0 }, count = o.count, rate = o.rate, loop = o.loop, dur = o.dur, camera = 10,
+    return L.emitter({ name = o.name, comment = o.comment, material = "gen_proc_gunpowder_haze", life = o.life or { 0.6, 1.0 }, count = o.count, rate = o.rate, loop = o.loop, dur = o.dur, camera = 10,
       spawn = { L.pos(0, 0, o.z or 40), ring(L, o.r or 30), ("AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, %s));"):format(L.num(o.up or 60)), SPIN },
       update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(%s, %s, Particles.NormalizedAge) * %s };"):format(L.num(o.from or 60), L.num(o.to or 130), L.S),
         L.color(("float4(0.6, 0.57, 0.52, %s * %s)"):format(L.num(o.alpha or 0.5), PULSE)) } })
@@ -63,7 +63,7 @@ return function(E)
           update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 60.0 * %s };"):format(L.S), L.color(c(FIRE, 1.2, PULSE)) } }),
         L.sparks({ name = "NE_Pops", comment = "8 shrapnel pops a second.", rate = 8, loop = "Infinite", z = 10, shape = "ring", radius = r * 0.6, speed = { 80, 200 }, up = 250, drag = 2.5,
           life = { 0.2, 0.35 }, size = { 5, 30 }, color = c(AMBER, 1.4, L.FADE), camera = 30 }),
-        L.emitter({ name = "NE_Smoke", comment = "4 low smoke puffs a second.", material = "gen_smoke", life = { 1.2, 1.6 }, rate = 4, loop = "Infinite", camera = 10,
+        L.emitter({ name = "NE_Smoke", comment = "4 low smoke puffs a second.", material = "gen_proc_gunpowder_haze", life = { 1.2, 1.6 }, rate = 4, loop = "Infinite", camera = 10,
           spawn = { L.pos(0, 0, 20), disc(L, r * 0.8), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 25.0));", SPIN },
           update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(120.0, 220.0, Particles.NormalizedAge) * %s };"):format(L.S),
             L.color("float4(0.55, 0.52, 0.48, 0.35 * " .. PULSE .. ")") } }),
@@ -127,7 +127,7 @@ return function(E)
       bounds = ("box(%s, %s, -20.0, %s, %s, 300.0)"):format(-r - 80, -r - 80, r + 80, r + 80),
       emitters = {
         L.glow({ name = "NE_Flash", comment = "Fire flash 200 cm.", material = "gen_glow", life = 0.15, z = 80, camera = 40, from = 150, to = 220, color = c(FIRE, 1.0, fade) }),
-        L.glow({ name = "NE_Fireball", comment = "Fireball 130 cm.", material = "gen_flame", life = 0.25, z = 90, camera = 35, from = 90, to = 150, spin = true, color = c(FIRE, 1.0, fade) }),
+        L.glow({ name = "NE_Fireball", comment = "Fireball 130 cm.", material = "gen_proc_ember_plume", life = 0.25, z = 90, camera = 35, from = 90, to = 150, spin = true, color = c(FIRE, 1.0, fade) }),
         L.sparks({ name = "NE_Debris", comment = "12 debris streaks.", count = 12, z = 30, shape = "ring", radius = 30, speed = { 250, 550 }, up = 300, drag = 2.5, life = { 0.25, 0.45 },
           size = { 6, 36 }, color = c(AMBER, 1.4, fade), camera = 25 }),
         smoke(L, { name = "NE_Smoke", comment = "4 smoke puffs.", count = 4, z = 60, r = 40, up = 70, from = 80, to = 160, alpha = 0.5 }),

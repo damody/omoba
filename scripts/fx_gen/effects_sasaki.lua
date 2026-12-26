@@ -111,7 +111,7 @@ return function(E)
     local spawn = { L.pos(0, 0, o.z or 60), SPIN_RANDOM }
     if o.r then spawn[#spawn + 1] = ("ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = %s, DiscCoverage = 1.0);"):format(num(o.r)) end
     if o.up then spawn[#spawn + 1] = ("AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, %s));"):format(num(o.up)) end
-    return L.emitter({ name = o.name, comment = o.comment, material = "gen_sasaki_mist", life = o.life or { 0.8, 1.1 }, count = o.count, rate = o.rate, loop = o.loop, at = o.at,
+    return L.emitter({ name = o.name, comment = o.comment, material = "gen_proc_sasaki_mist", life = o.life or { 0.8, 1.1 }, count = o.count, rate = o.rate, loop = o.loop, at = o.at,
       dur = o.dur or 1.0, camera = o.camera, sort = o.sort or -1, spawn = spawn, world = o.world, face = o.face,
       -- 7.6 (精緻度): each puff turns slowly over its life and wanders on curl noise, so the mist rolls instead of scaling.
       update = { "Drag(UseLinearDrag = true, Drag = 2.0, IgnoreMass = true);", F.noise(o.noise or 60, 2), F.SOLVE,

@@ -67,12 +67,12 @@ return function(E)
     spawn[#spawn + 1] = ("AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, %s));"):format(L.num(o.up or 160))
     spawn[#spawn + 1] = UPRIGHT
     if o.burst then spawn[#spawn + 1] = ("AddVelocity(VelocityMode = FromPoint, RandomnessMode = SimulationDefaults, VelocitySpeed = RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = %s, Maximum = %s));"):format(L.num(o.burst[1]), L.num(o.burst[2])) end
-    return L.emitter({ name = o.name, comment = o.comment, material = "gen_sanada_fire", life = o.life, count = o.count, rate = o.rate, loop = o.loop, at = o.at,
+      return L.emitter({ name = o.name, comment = o.comment, material = "gen_proc_sanada_flame", life = o.life, count = o.count, rate = o.rate, loop = o.loop, at = o.at,
       dur = o.dur or 1.0, world = o.world, interp = o.interp, camera = o.camera or 25, gpu = o.gpu,
       spawn = spawn,
       update = { "Drag(UseLinearDrag = true, Drag = 2.0, IgnoreMass = true);", o.noise and F.noise(o.noise, 3) or "", F.SOLVE,
-        ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(%s, %s, Particles.NormalizedAge) * %s };"):format(L.num(o.from), L.num(o.to), L.S),
-        L.color(("float4(%s, %s, %s, %s)"):format(1.3 * (o.k or 1.0), 0.38 * (o.k or 1.0), 0.12 * (o.k or 1.0), F.FADE)) } }) -- r12: his own spear flames; r15: the new swaying flame sheet (orange-gold) pressed to blood red, gold left in the core
+        ("Vector2 Particles.SpriteSize = hlsl { float2(0.85, 1.15) * lerp(%s, %s, Particles.NormalizedAge) * %s };"):format(L.num(o.from), L.num(o.to), L.S),
+        L.color(("float4(%s, %s, %s, %s)"):format(1.18 * (o.k or 1.0), 0.92 * (o.k or 1.0), 0.85 * (o.k or 1.0), F.FADE)) } }) -- 2026-12-20: single-frame 512x512 T_fx_sanada_flame_spear + M_OmFxProc
   end
 
   -- Lacquer-dark smoke under a fire (r10: an added flame reads red only over something dark; on the sunny floor it read
@@ -122,7 +122,7 @@ return function(E)
         F.shape({ name = "NE_Core", comment = "White-hot core 50 cm at his chest, 2 frames.", material = "gen_shape_glow", z = 110, camera = 40, life = 0.07, from = 45, to = 55,
           color = rgb(HOT, F.FADE, 0.8) }),
         F.flare({ name = "NE_Flare", comment = "Crimson rays 240 cm at his chest as he cries, 3 frames.", z = 110, camera = 40, size = 240, color = { 1.0, 0.03, 0.01 } }),
-        smoke({ name = "NE_FireSmoke", comment = "8 dark smoke puffs 110-160 cm at his waist under the flames, wandering (n1 2026-11-18, acceptance batch92 輕 1: the untextured dark-red disc 1.5 m behind him read as a smudge; now the textured smoke sheet, lacquer red).", material = "gen_alice_smoke", rgb = "0.11, 0.025, 0.018", alpha = 0.6, noise = 120, count = 8, life = { 0.5, 0.7 }, z = 50, radius = 40, up = 60, from = 110, to = 160 }),
+        smoke({ name = "NE_FireSmoke", comment = "8 dark smoke puffs 110-160 cm at his waist under the flames, wandering (2026-12-20: single-frame procedural ash cloud, zero flipbooks).", material = "gen_proc_earth_ash", rgb = "0.14, 0.03, 0.022", alpha = 0.62, noise = 120, count = 8, life = { 0.5, 0.7 }, z = 50, radius = 40, up = 60, from = 110, to = 160 }),
         flames({ name = "NE_Fire", comment = "6 flames rising and spreading off him, waist to chest (r11: 10 of 110 cm blurred into one red cloud).", count = 6, life = { 0.4, 0.6 }, z = 30, burst = { 80, 160 },
           where = "ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = 50.0);",
           up = 150, from = 75, to = 35 }), -- r8: rising 280 they sat on his head
@@ -291,12 +291,12 @@ return function(E)
       -- layer, method 6.4), gold coin-shaped sparks drifting up. Shape, material and motion all differ from Tamako's.
       -- r21 (acceptance-sanada-r20 中 2-a: 742-756 this textureless wine-red shade dyed his head, shoulders and white
       -- sleeves red-brown, R -26 % / G -57 % / B -62 %): removed; the fire spears carry the dark fire alone.
-      L.emitter({ name = "NE_BodyFire", comment = "8 blood-red fire spears a second on his body up past the shoulders, 75 -> 95 cm tall (the spear fills a third of its cell: 1.6 wide), 0.6-0.9 s, warm root (r12: his own flipbook; r14: bigger, slower, steady; r15: the flipbook redrawn as soft swaying fire, the spear-head one read as red crystal needles; r15b: the new sheet at 18 a second and 130 cm buried him in orange: 8 a second, 85 cm, pressed to blood red).", material = "gen_sanada_fire",
+      L.emitter({ name = "NE_BodyFire", comment = "8 blood-red fire spears a second on his body up past the shoulders, 85 -> 110 cm tall (2026-12-20: single-frame 512x512 T_fx_sanada_flame_spear + M_OmFxProc, zero flipbooks).", material = "gen_proc_sanada_flame",
         life = { 0.6, 0.9 }, rate = 8, loop = "Infinite", gpu = true, camera = 25,
         spawn = { L.ON_BODY, "Position Particles.Position = hlsl { float3(Particles.Position.xy, min(Particles.Position.z, 160.0 * User.Scale)) };",
           "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 110.0));", UPRIGHT },
-        update = { F.SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.6, 1.0) * lerp(75.0, 95.0, Particles.NormalizedAge) * %s };"):format(L.S),
-          L.color(("float4(lerp(1.5, 1.2, Particles.NormalizedAge), lerp(0.42, 0.28, Particles.NormalizedAge), 0.12, 0.95 * saturate(4.0 * Particles.NormalizedAge) * saturate(3.0 * (1.0 - Particles.NormalizedAge)))")) } }),
+        update = { F.SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(0.85, 1.15) * lerp(85.0, 110.0, Particles.NormalizedAge) * %s };"):format(L.S),
+          L.color(("float4(lerp(1.25, 1.0, Particles.NormalizedAge), lerp(0.95, 0.75, Particles.NormalizedAge), 0.85, 0.95 * saturate(4.0 * Particles.NormalizedAge) * saturate(3.0 * (1.0 - Particles.NormalizedAge)))")) } }),
       -- r3 (review 2026-11-15): the crimson shell read as a pink ring round him, like an area: dropped.
       -- r16: the sparks are little gold coins (六文銭) drifting up, his banner in the fire.
       F.fling({ material = "gen_shape_coin", tumble = 180, noise = 80, name = "NE_Embers", comment = "6 small gold coin sparks a second drifting up off him, 10-14 cm.", rate = 6, loop = "Infinite", z = 40, shape = "ring", radius = 60, speed = { 10, 40 }, up = 220, drag = 1.0,

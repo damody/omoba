@@ -48,7 +48,7 @@ return function(E)
       emitters = {
         L.glow({ name = "NE_Flash", comment = "Silver flash 130 cm.", material = "gen_glow", life = 0.15, z = 90, camera = 40, from = 100, to = 140, color = c(SILVER, 0.6, fade) }),
         L.sparks({ name = "NE_Smoke", comment = "8 smoke puffs.", count = 8, z = 60, radius = 30, speed = { 80, 160 }, up = 60, drag = 2.0, life = { 0.35, 0.5 }, size = { 30, 60 },
-          material = "gen_smoke", color = c(MOON, 0.6, fade), camera = 20 }),
+          material = "gen_proc_gunpowder_haze", color = c(MOON, 0.6, fade), camera = 20 }),
         L.sparks({ name = "NE_Petals", comment = "6 petals.", count = 6, z = 90, radius = 15, speed = { 150, 280 }, up = 80, drag = 2.0, life = { 0.3, 0.45 }, size = { 8, 20 },
           material = "gen_star", color = c(MOON, 1.2, fade), camera = 35 }),
       },
@@ -121,7 +121,7 @@ return function(E)
       loop = "Infinite", dur = 1.0,
       bounds = "box(-180.0, -180.0, -20.0, 180.0, 180.0, 280.0)",
       emitters = {
-        L.emitter({ name = "NE_Flames", comment = "8 spirit flame tongues a second.", material = "gen_flame", life = { 0.4, 0.6 }, rate = 8, loop = "Infinite", camera = 20,
+        L.emitter({ name = "NE_Flames", comment = "8 spirit flame tongues a second.", material = "gen_proc_spirit_flare", life = { 0.4, 0.6 }, rate = 8, loop = "Infinite", camera = 20,
           spawn = { L.pos(0, 0, 15), ring(L, 45), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 150.0));" },
           update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(0.75, 1.0) * lerp(75.0, 30.0, Particles.NormalizedAge) * %s };"):format(L.S),
             L.color("lerp(" .. c(SILVER, 0.7, PULSE) .. ", " .. c(MOON, 0.9, PULSE) .. ", Particles.NormalizedAge)") } }),

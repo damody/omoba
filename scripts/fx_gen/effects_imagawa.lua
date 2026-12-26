@@ -121,7 +121,7 @@ return function(E)
         L.ground({ name = "NE_Wave1", comment = "Ring 100 cm -> the edge.", material = "gen_shock", life = 0.35, from = 100, to = edge, ease = "out", z = 5, color = c(GOLD, 0.9, fade) }),
         L.ground({ name = "NE_Wave2", comment = "Second ring 0.12 s later.", material = "gen_shock", life = 0.35, at = 0.12, from = 100, to = edge * 0.85, ease = "out", z = 6, color = c(GOLD, 0.6, fade) }),
         L.sparks({ name = "NE_Dust", comment = "18 dust puffs thrown out.", count = 18, z = 20, shape = "ring", radius = 80, speed = { 500, 900 }, up = 40, drag = 2.5, life = { 0.3, 0.5 },
-          size = { 14, 36 }, material = "gen_smoke", color = c(GOLD, 0.5, fade), camera = 20 }),
+          size = { 14, 36 }, material = "gen_proc_earth_ash", color = c(GOLD, 0.5, fade), camera = 20 }),
       },
     })
   end

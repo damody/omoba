@@ -101,7 +101,7 @@ return function(E)
           color = c(IRON, 1.0, "1.0") }),
         L.glow({ name = "NE_Glow", comment = "Glow 220 cm.", material = "gen_glow", life = 1.0, z = 100, camera = 30, from = 220, to = 200, color = c(IRON, 0.5, fade) }),
         L.sparks({ name = "NE_Dust", comment = "12 dust puffs.", count = 12, z = 20, shape = "ring", radius = 60, speed = { 150, 300 }, up = 80, drag = 2.0, life = { 0.4, 0.6 },
-          size = { 20, 45 }, material = "gen_smoke", color = c(IRON, 0.6, fade), camera = 20 }),
+          size = { 20, 45 }, material = "gen_proc_earth_ash", color = c(IRON, 0.6, fade), camera = 20 }),
       },
     })
   end

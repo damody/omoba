@@ -73,7 +73,7 @@ return function(E)
       bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 240.0)",
       emitters = {
         L.sparks({ name = "NE_Wisps", comment = "10 wisps a second rising.", rate = 10, loop = "Infinite", z = 15, shape = "ring", radius = 45, speed = { 5, 15 }, up = 140, drag = 1.0,
-          life = { 0.4, 0.7 }, size = { 14, 36 }, material = "gen_smoke", color = c(NIGHT, 1.0, L.FADE), camera = 20 }),
+          life = { 0.4, 0.7 }, size = { 14, 36 }, material = "gen_proc_gunpowder_haze", color = c(NIGHT, 1.0, L.FADE), camera = 20 }),
       },
     })
   end
@@ -105,7 +105,7 @@ return function(E)
       loop = "Infinite", dur = 1.0,
       bounds = "box(-180.0, -180.0, -20.0, 180.0, 180.0, 300.0)",
       emitters = {
-        L.emitter({ name = "NE_Flames", comment = "12 shadow flame tongues a second.", material = "gen_flame", life = { 0.4, 0.6 }, rate = 12, loop = "Infinite", camera = 20,
+        L.emitter({ name = "NE_Flames", comment = "12 shadow flame tongues a second.", material = "gen_proc_spirit_flare", life = { 0.4, 0.6 }, rate = 12, loop = "Infinite", camera = 20,
           spawn = { L.pos(0, 0, 20), ring(L, 45), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 170.0));" },
           update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(0.75, 1.0) * lerp(110.0, 45.0, Particles.NormalizedAge) * %s };"):format(L.S), L.color(c(NIGHT, 1.3, PULSE)) } }),
         L.ground({ name = "NE_Ring", comment = "Dark ring 120 cm.", material = "gen_ring", life = 1.0, rate = 1.5, loop = "Infinite", from = 115, to = 125, z = 4, color = c(NIGHT, 1.0, "0.8 * " .. PULSE) }),

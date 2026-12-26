@@ -35,9 +35,9 @@ return function(E)
     local function sz(v) return pk and ("%s * %s"):format(L.num(v), pk) or v end
     return table.concat({
       F.shape({ name = name .. "V", comment = comment, material = "gen_shape_shard", x = x, z = z, camera = 50, at = at, life = t, from = sz(d), to = sz(d * 0.6),
-        w = 0.55, h = 1.0, rot = 0, color = rgb(col, F.FADE, k) }),
+        w = 0.68, h = 1.0, rot = 0, color = rgb(col, F.FADE, k) }),
       F.shape({ name = name .. "H", comment = comment .. " (the crossing arm)", material = "gen_shape_shard", x = x, z = z, camera = 50, at = at, life = t,
-        from = sz(d * 0.75), to = sz(d * 0.45), w = 0.55, h = 1.0, rot = 90, color = rgb(col, F.FADE, k) }),
+        from = sz(d * 0.78), to = sz(d * 0.48), w = 0.68, h = 1.0, rot = 90, color = rgb(col, F.FADE, k) }),
     })
   end
   -- 7.6 secondary pieces: like F.fling, but size = {min, max} (3-4 x apart) and an optional forward push (vx, Linear +X).
@@ -62,12 +62,10 @@ return function(E)
     return L.emitter({ name = o.name, comment = o.comment, material = o.material or "gen_shape_streak", life = o.life, count = o.count, at = o.at, dur = o.dur or 1.6,
       face = o.tumble and "camera" or "velocity", camera = o.camera or 30, spawn = spawn, update = update })
   end
-  -- Powder smoke puffs (ALICE T_Smoke_01, 4 x 4 crossfaded), alpha-blended grey, drifting.
-  -- o (optional): curve (alpha over life, default F.PULSE), col (a float4 format with one %s for alpha), up (rise cm/s, default 50),
-  -- vx (a push along +X, the muzzle's way), noise {strength, frequency} (7.6: curl noise).
+  -- Powder smoke puffs (single-frame 512x512 T_fx_saika_smoke_bomb + M_OmFxProc dual-octave scrolling/eroding noise, zero flipbooks).
   local function powder(name, comment, count, at, x, z, r, speed, from, to, life, a, rate, o)
     o = o or {}
-    return L.emitter({ name = name, comment = comment, material = "gen_alice_smoke", life = life, count = count, at = at, rate = rate, loop = rate and "Infinite" or nil,
+    return L.emitter({ name = name, comment = comment, material = "gen_proc_saika_smoke", life = life, count = count, at = at, rate = rate, loop = rate and "Infinite" or nil,
       dur = rate and 1.0 or 1.6, sort = -1,
       spawn = { L.pos(x, 0, z), ("ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = %s);"):format(L.num(r)),
         ("AddVelocity(VelocityMode = FromPoint, RandomnessMode = SimulationDefaults, VelocitySpeed = RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = %s, Maximum = %s));"):format(L.num(speed[1]), L.num(speed[2])),
@@ -78,42 +76,48 @@ return function(E)
   end
 
   -- -----------------------------------------------------------------------------------------------------------------
-  -- `b01w_sniper_stance` (Q 狙擊模式, 12 s: more attack and range). Strength 2, it sits on him for 12 s. A fine reticle
-  -- on the floor turning slowly (a segmented wheel with ticks) and a cross glint at the eye now and then; loops. (r4: the
-  -- aim line along +X went: the front end attaches status systems with no rotation, so it pointed one fixed way.)
+  -- `b01w_sniper_stance` (Q 狙擊模式, 12 s: more attack and range). Strength 2, 5 zero-flipbook layers: onset lock-on reticle,
+  -- subtle modulate ground contrast so amber reads on pale floors, turning reticle wheel, scope cross glint, thin barrel smoke.
   E.b01w_sniper = function(_)
     return L.system({
       name = "NS_gen_b01w_sniper",
-      comment = "B01 狙擊模式 (redesign 2026-11-13): fine reticle wheel turning on the floor, cross glint at the eye; loops.",
+      comment = "B01 狙擊模式 (redesign 2026-11-13 / 2026-12-20, zero flipbooks): onset reticle lock, modulate floor contrast, fine reticle wheel turning on the floor, cross glint at the eye, thin barrel wisp; loops.",
       props = { "Color Tint = (1.0, 0.7, 0.25, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-260.0, -260.0, -20.0, 260.0, 260.0, 320.0)",
       emitters = {
-        F.shape({ name = "NE_Reticle", comment = "Reticle wheel 230 cm, 4 segments with ticks, turning 40 degrees a life; 20 cm up (method 7.5: low ground layers are cut by the terrain), alpha 0.35 (review 2026-11-15: 0.6 for 12 s took the picture).", material = "gen_shape_reticle", face = "ground", z = 26,
-          life = 1.0, rate = 2.0, loop = "Infinite", from = 230, to = 230, spin = 40, color = rgb(AMBER, "0.35 * " .. F.PULSE) }),
+        F.dark({ name = "NE_ReticleShade", comment = "Subtle modulate floor contrast 235 cm so the amber reticle reads on bright grass and river.",
+          material = "gen_dark_flat", z = 20, rgb = { 0.5, 0.42, 0.32 }, alpha = 0.34, life = 1.05, count = 1, loop = "Infinite", dur = 1.0, from = 230, to = 236, curve = "1.0" }),
+        F.shape({ name = "NE_OnsetLock", comment = "Onset sniper lock-on reticle snapping 330 -> 230 cm (first loop only).", material = "gen_shape_reticle", face = "ground", z = 27,
+          life = 0.24, count = 1, loop = "Infinite", dur = 1.0, from = 330, to = 230, ease = "out", spin = -90,
+          color = rgb(AMBER, "(1.0 - step(0.25, Emitter.Age)) * " .. F.FADE) }),
+        F.shape({ name = "NE_Reticle", comment = "Reticle wheel 230 cm, 4 segments with ticks, turning 40 degrees a life; 26 cm up, alpha 0.42.", material = "gen_shape_reticle", face = "ground", z = 26,
+          life = 1.0, rate = 2.0, loop = "Infinite", from = 230, to = 230, spin = 40, color = rgb(AMBER, "0.42 * " .. F.PULSE) }),
         star("NE_Glint", "Cross glint 60 cm at the eye, about once a second.", 30, 150, 60, 0.22, 0, { 4.0, 3.6, 2.4 }),
+        powder("NE_BarrelWisp", "Quiet wisp of barrel heat/smoke rising while sighted in, 1.5 a second.", nil, nil, 35, 118, 6, { 4, 15 }, 26, 68, { 0.7, 1.0 }, 0.28, 1.5, { noise = { 45, 2 } }),
       },
     })
   end
 
   -- -----------------------------------------------------------------------------------------------------------------
-  -- `b01e_summon` (W 雜賀眾, at the point where a gunner is called in): he arrives in a smoke bomb. Strength 3. A
-  -- flash, the floor pressed dark, a puff of powder smoke thrown out, an amber ring running out on the floor and
-  -- sparks; 1.0 s. (Batch 173 used ALICE's light column, a holy shape that is not his.)
+  -- `b01e_summon` (W 雜賀眾, at the point where a gunner is called in): he arrives in a smoke bomb. Strength 3.
   E.b01e_muster = function(_)
     return L.system({
       name = "NS_gen_b01e_muster",
-      comment = "B01 雜賀眾 called in (redesign 2026-11-13): flash, dark floor, powder smoke bomb, amber ring running out, sparks; 1.0 s.",
+      comment = "B01 雜賀眾 called in (redesign 2026-11-13 / 2026-12-20, zero flipbooks): muzzle star, dark floor, single-texture procedural gunpowder flash & thick charcoal smoke bomb, tight amber ring, sparks; 1.2 s.",
       props = { "Color Tint = (1.0, 0.6, 0.2, 1.0)" },
       dur = 1.6,
       bounds = "box(-300.0, -300.0, -20.0, 300.0, 300.0, 380.0)",
       emitters = {
-        F.dark({ name = "NE_Shade", comment = "Floor pressed dark 280 cm, smoke-brown, alpha 0.85, drawn over the floor (r8: 0.7 under everything was never seen).", z = 30, sort = 1, from = 260, to = 290, life = 1.0, alpha = 0.85, rgb = { 0.06, 0.045, 0.035 } }),
-        star("NE_Flash", "His four-point muzzle star 140 cm as the gunner lands, 0.1 s (review 2026-11-15: a round flash).", 0, 90, 140, 0.1, 0, FIRE, 1.0),
-        F.shape({ name = "NE_Ring", comment = "Amber ring 60 -> 120 cm under the gunner only (review 2026-11-15: 300 cm read as an area the skill does not have).", material = "gen_shape_ring", face = "ground", z = 25, life = 0.3, from = 60, to = 120,
+        F.dark({ name = "NE_Shade", comment = "Floor pressed dark 280 cm, smoke-brown, alpha 0.85, drawn over the floor.", z = 30, sort = 1, from = 260, to = 290, life = 1.1, alpha = 0.85, rgb = { 0.06, 0.045, 0.035 } }),
+        star("NE_Flash", "His four-point muzzle star 140 cm as the gunner lands, 0.1 s.", 0, 90, 140, 0.1, 0, FIRE, 1.0),
+        F.shape({ name = "NE_PowderPop", comment = "Single-texture procedural black-powder deflagration 150 -> 215 cm bursting as the smoke bomb pops.",
+          material = "gen_proc_saika_burst", z = 68, camera = 34, life = 0.42, from = 150, to = 215, ease = "out", rot = "random",
+          color = "float4(1.3, 1.3, 1.3, 0.95 * (1.0 - Particles.NormalizedAge * 0.55))" }),
+        F.shape({ name = "NE_Ring", comment = "Amber ring 60 -> 125 cm under the gunner only.", material = "gen_shape_ring", face = "ground", z = 25, life = 0.3, from = 60, to = 125,
           ease = "out", rot = "random", color = rgb(AMBER, F.FADE) }),
-        powder("NE_Bomb", "16 puffs of the smoke bomb round the gunner, full from frame 0 and fading in the last quarter (r12: the pulse curve began at alpha 0, there was no smoke on the first frames), low (z 35) and wide (90), drifting slowly out (20-60) and up (15), dark smoke-brown, 130-190 cm (the 128 px frame budget), alpha 0.9, 1.2 s (r6: 8 thin ones; r8: they rose over his head late).", 16, 0, 0, 35, 90, { 20, 60 }, 130, 190, { 1.0, 1.3 }, 0.9, nil,
-          { curve = F.HOLD, up = 15, col = "float4(0.3, 0.27, 0.24, %s)" }),
+        powder("NE_Bomb", "16 dense procedural smoke-bomb clouds round the gunner, full from frame 0 and eroding cleanly.", 16, 0, 0, 38, 88, { 24, 68 }, 135, 205, { 1.0, 1.35 }, 0.92, nil,
+          { curve = F.HOLD, up = 18, noise = { 55, 2 }, col = "float4(0.22, 0.19, 0.17, %s)" }),
         F.fling({ material = "gen_shape_glow", tumble = 1, name = "NE_Sparks", comment = "12 round amber sparks.", count = 12, z = 80, radius = 20, speed = { 400, 900 }, drag = 4.0, life = { 0.18, 0.32 }, size = { 14, 14 },
           color = rgb(FIRE, F.FADE), camera = 30 }),
       },
@@ -121,12 +125,11 @@ return function(E)
   end
 
   -- -----------------------------------------------------------------------------------------------------------------
-  -- `b01r_hit` (E 雨鐵炮 passive: every attack that lands, on the target). Strength 1, it plays on every shot: a dark
-  -- pinpoint, the muzzle star small on the body, 5 sparks and one wisp of powder smoke; 0.3 s.
+  -- `b01r_hit` (E 雨鐵炮 passive: every attack that lands, on the target). Strength 1.
   E.b01r_ball_hit = function(_)
     return L.system({
       name = "NS_gen_b01r_ball_hit",
-      comment = "B01 雨鐵炮 shot landing (redesign 2026-11-13; r11 7.6): dark pinpoint, small four-point star peaking, stretched sparks near and far, a wandering wisp of powder smoke, a small amber light; 0.3 s.",
+      comment = "B01 雨鐵炮 shot landing (redesign 2026-11-13 / 2026-12-20, zero flipbooks): dark pinpoint, small four-point star peaking, stretched sparks near and far, procedural powder wisp, small amber light; 0.3 s.",
       props = { "Color Tint = (1.0, 0.6, 0.2, 1.0)" },
       dur = 0.8,
       bounds = "box(-160.0, -160.0, -20.0, 160.0, 160.0, 260.0)",
@@ -161,15 +164,15 @@ return function(E)
   --    multiplied burn mark read as a puddle on the river).
   local function residue(sfx, at, x, z)
     return table.concat({
-      bits({ name = "NE_Wisp" .. sfx, comment = "4 wisps of powder smoke 70-120 cm long, 0.7 of that wide, stretched along the barrel, grey-brown, alpha 0.48 at most, 0.4-0.8 s (r16c: 50-90 cm pale grey never read at full frame).", material = "gen_alice_smoke_a", count = 4, at = at + 0.02,
+      bits({ name = "NE_Wisp" .. sfx, comment = "4 wisps of powder smoke 70-120 cm long stretched along the barrel, warm grey, single-texture procedural (gen_proc_saika_smoke, zero flipbooks).", material = "gen_proc_saika_smoke", count = 4, at = at + 0.02,
         x = x + 10, z = z, radius = 8, speed = { 10, 30 }, vx = 140, drag = 1.2, noise = 25, life = { 0.4, 0.8 }, size = { 70, 120 }, aspect = { 0.7, 1.6 },
-        color = "float4(0.5, 0.46, 0.41, 0.48 * " .. F.PULSE .. ")", camera = 15 }),
-      bits({ name = "NE_Embers" .. sfx, comment = "10 amber embers 10-16 cm scattered from the muzzle and drifting down with a short tail, wandering, 0.6-0.9 s (r16c: 40-110 cm/s from 12 cm they bunched into one sheaf of parallel strokes).", count = 10, at = at + 0.03,
+        color = "float4(0.46, 0.42, 0.38, 0.56 * " .. F.PULSE .. ")", camera = 15 }),
+      bits({ name = "NE_Embers" .. sfx, comment = "10 amber embers 10-16 cm scattered from the muzzle and drifting down with a short tail, wandering, 0.6-0.9 s.", count = 10, at = at + 0.03,
         x = x - 20, z = z, radius = 25, speed = { 90, 220 }, up = 40, drag = 1.5, gravity = 150, noise = 60, life = { 0.6, 0.9 }, size = { 10, 16 }, aspect = { 0.4, 1.3 },
         color = rgb(AMBER, F.FADE, 1.3), camera = 30 }),
-      F.fling({ name = "NE_Dust" .. sfx, comment = "6 puffs of dust 30 -> 45 cm kicked out in a ring along the floor under the muzzle, sand-grey, 0.45 s.", material = "gen_alice_smoke_a", tumble = 60, keep = true,
-        count = 6, at = at, x = x, z = 12, shape = "ring", radius = 15, speed = { 120, 220 }, up = 20, drag = 4.0, life = { 0.35, 0.45 }, size = { 30, 45 },
-        color = "float4(0.78, 0.72, 0.62, 0.45 * " .. F.PULSE .. ")", camera = 10 }),
+      F.fling({ name = "NE_Dust" .. sfx, comment = "6 single-texture procedural puffs of dust 32 -> 48 cm kicked out in a ring along the floor under the muzzle, sand-grey, 0.45 s.", material = "gen_proc_saika_smoke", tumble = 60, keep = true,
+        count = 6, at = at, x = x, z = 12, shape = "ring", radius = 15, speed = { 120, 220 }, up = 20, drag = 4.0, life = { 0.35, 0.45 }, size = { 32, 48 },
+        color = "float4(0.68, 0.62, 0.54, 0.52 * " .. F.PULSE .. ")", camera = 10 }),
     })
   end
 
@@ -182,7 +185,7 @@ return function(E)
     end
     return L.system({
       name = "NS_gen_b01t_three_ranks",
-      comment = "B01 三段 (redesign 2026-11-13, r7; r8 2026-11-16: his own powder flares, his crest): smoke-brown dark on his body, small hard crimson sparks, gunpowder flares, an ember at the gun hand, heat motes, a smoke curl; loops. The three-rank volley is the cast (cast_b01_three_stage).",
+      comment = "B01 三段 (redesign 2026-11-13 / 2026-12-20, zero flipbooks): Yatagarasu kamon, smoke-brown dark on his body, small hard crimson sparks, charcoal powder smoke, match-cord ember at the gun hand, heat motes, procedural smoke curl; loops.",
       props = { "Color Tint = (1.0, 0.25, 0.1, 1.0)", L.BODY_MESH },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-280.0, -280.0, -20.0, 280.0, 280.0, 400.0)",
@@ -255,14 +258,14 @@ return function(E)
         residue(tostring(i), at, x, z),
         F.shape({ name = "NE_Heat" .. i, comment = "The air shimmering round the muzzle (inner 0.55 masked), 100 -> 180 cm, 0.25 s (distort_ring).", material = "gen_distort_ring", at = at, x = x, z = z, life = 0.25, count = 1,
           from = 100, to = 180, ease = "out", camera = 20, color = "float4(1.0, 1.0, 1.0, " .. F.PULSE .. ")" }),
-        -- r8 (2026-11-16): each rank's shot flares in his own gunpowder flash (gen_saika_fire), 170 cm, 0.5 s.
-        F.shape({ name = "NE_Powder" .. i, comment = "Rank " .. i .. "'s gunpowder flash 120 cm, 0.5 s (his own flipbook).", material = "gen_saika_fire", x = x, z = z, camera = 30,
-          at = at, life = 0.5, from = 110, to = 130, ease = "out", color = "float4(1.4, 1.4, 1.4, 1.0)" }),
+        -- 2026-12-20 zero-flipbook upgrade: each rank's shot flares in his single-frame 512x512 gunpowder deflagration (gen_proc_saika_burst), expanding radially and eroding over 0.48 s.
+        F.shape({ name = "NE_Powder" .. i, comment = "Rank " .. i .. "'s single-texture procedural gunpowder flash 125 cm, 0.48 s (zero flipbooks).", material = "gen_proc_saika_burst", x = x, z = z, camera = 30,
+          at = at, life = 0.48, from = 105, to = 138, ease = "out", rot = "random", color = "float4(1.3, 1.3, 1.3, 0.95 * (1.0 - Particles.NormalizedAge * 0.55))" }),
       })
     end
     return L.system({
       name = "NS_gen_cast_b01_three_stage",
-      comment = "B01 三段 cast (2026-11-15; r11 7.6): an amber reticle closing on the muzzle, then three amber muzzle stars with rays and light at 0.07 / 0.25 / 0.43 s, each with powder grains, a pressed floor and blown dust, forward-drifting smoke, embers and muzzle shimmer; 1.4 s.",
+      comment = "B01 三段 cast (redesign 2026-11-15 / 2026-12-20, zero flipbooks): an amber reticle closing on the muzzle, then three amber muzzle stars with rays, light and single-texture procedural gunpowder burst at 0.07 / 0.25 / 0.43 s; 1.4 s.",
       -- r10c: no MuzzleAt (the r10b log: the cast cue comes before the gun is raised, its tip then 47 cm off the floor);
       -- B's StageVolley holds the gun straight ahead, so 170 cm ahead at 110 is the muzzle all three shots.
       props = { "Color Tint = (1.0, 1.0, 1.0, 1.0)" },
@@ -285,7 +288,7 @@ return function(E)
   E.b01_shot = function(_)
     return L.system({
       name = "NS_gen_b01_shot",
-      comment = "B01 basic shot (redesign 2026-11-18, w4: from the raised gun's muzzle): amber-white ball with a long tail flying to the target over the attack's flight; small muzzle flash.",
+      comment = "B01 basic shot (redesign 2026-11-18 / 2026-12-20, zero flipbooks): amber-white ball with a long tail flying to the target over the attack's flight; crisp muzzle flash, spark and thin procedural powder puff.",
       -- g4 (2026-11-23, 巡檢: the shot left the barrel's middle, ~40 cm short of his muzzle): MuzzleAt names where the
       -- muzzle is drawn (30 / 125), and the front end moves the shot so that point sits on his held gun's far end
       -- (AOmUnitActor::GetHeldWeaponTip), as 伊達's b04t_shot; with no gun in hand it stays where drawn.
@@ -297,13 +300,14 @@ return function(E)
           head_color = rgb({ 4.0, 3.6, 3.0 }, "1.0") }),
         F.shape({ name = "NE_Muzzle", comment = "Muzzle flash 50 cm at the muzzle (r8: no z, it lit his feet; w4: on the raised gun's tip, 30 / 125).", material = "gen_shape_glow", x = 30, z = 125, camera = 30, life = 0.06, from = 50, to = 40, color = rgb(FIRE, F.FADE) }),
         F.shape({ name = "NE_MuzzleSpark", comment = "w4 (acceptance batch86 中 1): a white-hot spark 25 cm right on the muzzle, 2 frames, so the shot reads as leaving the gun.", material = "gen_shape_glow", x = 30, z = 125, camera = 34, life = 0.06, from = 25, to = 20, color = rgb({ 4.0, 3.6, 3.0 }, F.FADE) }),
+        powder("NE_MuzzleWisp", "One thin procedural powder wisp 35 -> 75 cm drifting forward from the muzzle.", 1, 0.01, 32, 125, 4, { 15, 45 }, 35, 75, { 0.35, 0.5 }, 0.38, nil, { vx = 90, up = 25, noise = { 45, 2 } }),
       },
     })
   end
   E.b01t_shot = function(_)
     return L.system({
       name = "NS_gen_b01t_shot",
-      comment = "B01 三段 shot (2026-11-15): thick crimson tracer with a white-hot head over the attack's flight, in place of his amber shot; a small amber-white core at the muzzle (r11).",
+      comment = "B01 三段 shot (redesign 2026-11-15 / 2026-12-20, zero flipbooks): thick crimson tracer with a white-hot head over the attack's flight, in place of his amber shot; a small amber-white core at the muzzle.",
       -- g4 (2026-11-23): its muzzle (MUZZLE_X / 95) on his held gun's far end, as b01_shot.
       props = { "Color Tint = (1.0, 0.25, 0.1, 1.0)", F.TRACER_PROPS[1], F.TRACER_PROPS[2], ("Position MuzzleAt = (%s, 0.0, 95.0)"):format(L.num(MUZZLE_X)) },
       dur = 1.0,
@@ -321,7 +325,7 @@ return function(E)
   E.b01t_volley = function(_)
     return L.system({
       name = "NS_gen_b01t_volley",
-      comment = "B01 三段 volley (redesign 2026-11-13, r7): three muzzle stars stacked at the barrel, one after another; the tracer is b01t_shot (review 2026-11-15: two tracers and three hit layers stacked).",
+      comment = "B01 三段 volley (redesign 2026-11-13 / 2026-12-20, zero flipbooks): three muzzle stars stacked at the barrel with procedural gunpowder residue; the tracer is b01t_shot.",
       props = { "Color Tint = (1.0, 0.25, 0.1, 1.0)" },
       dur = 1.0,
       bounds = "box(-100.0, -250.0, -20.0, 450.0, 250.0, 300.0)",

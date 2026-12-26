@@ -27,7 +27,7 @@ return function(E)
       loop = "Infinite", dur = 1.0,
       bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 240.0)",
       emitters = {
-        L.emitter({ name = "NE_Wisps", comment = "8 indigo wisps a second.", material = "gen_smoke", life = { 0.5, 0.8 }, rate = 8, loop = "Infinite", camera = 15,
+        L.emitter({ name = "NE_Wisps", comment = "8 indigo wisps a second.", material = "gen_proc_gunpowder_haze", life = { 0.5, 0.8 }, rate = 8, loop = "Infinite", camera = 15,
           spawn = { L.pos(0, 0, 15), ring(L, 35), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 70.0));" },
           update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(40.0, 80.0, Particles.NormalizedAge) * %s };"):format(L.S), L.color(c(SHADE, 0.6, "0.5 * " .. PULSE)) } }),
         L.sparks({ name = "NE_Glints", comment = "3 moon glints a second.", rate = 3, loop = "Infinite", z = 90, radius = 40, speed = { 5, 15 }, up = 30, drag = 1.0, life = { 0.3, 0.5 },

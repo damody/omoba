@@ -28,7 +28,7 @@ return {
     b26t_voice_roar = { system = "pop", sprite = "ramp_blast", size = 420, area = true, life = 0.45, tint = FIRE },
     b26t_burst = { system = "pop", sprite = "ramp_rays", size = 460, area = true, life = 0.5, tint = FIRE,
       mesh = "fire_wings", ground_size = 200, ground_seconds = 1.1, height = 40, grow = 0.5, face_viewer = true },
-    b26t_wings = { system = "stream", sprite = "flame_sheet", size = 60, life = 0.3, loop = true, alpha = 0.35 },
+    b26t_wings = { system = "stream", sprite = "proc_ember_plume", size = 60, life = 0.3, loop = true, alpha = 0.35, tint = FIRE },
   },
   notes = {
     b26_charging_wave = "body on b26w_voice, b26w_charge_pulse, b26w_fire_explode, b26w_shockwave, b26d_thunder_clap; b26w_charge_fire and b26w_slow_overhead are the unit bodies",

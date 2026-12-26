@@ -56,9 +56,8 @@ function M.files(ids, untuned)
   for _, id in ipairs(ids or sorted(EFFECTS)) do
     local text = assert(EFFECTS[id], "no effect " .. id)(L)
     local name = assert(text:match('System%(Name="[^"]-/([^/"]+)"'), id)
-    -- HDR (method 7.6 rule 8): the heroes in hdr_check.CAPPED have every colour over 1.8 scaled down whole.
-    local hero = name:match("^NS_gen_([abc]%d%d)") or name:match("^NS_gen_cast_([abc]%d%d)")
-    if (hero and HDR.CAPPED[hero]) or HDR.CAPPED_SYSTEMS[name] then text = HDR.cap(text, hdr_tints()[name]) end
+    -- HDR (method 7.6 rule 8, 2026-12-20 global enforcement): every generated system keeps all non-light channels <= 1.8.
+    text = HDR.cap(text, hdr_tints()[name])
     if not untuned then text = TUNE.tuned(b.root, name, text, M.tints(name), problems) end
     systems[name] = true
     out[M.DFX .. "/" .. name .. ".dfs"] = text

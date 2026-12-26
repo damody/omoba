@@ -29,10 +29,10 @@ return function(E)
       loop = "Infinite", dur = 1.0,
       bounds = ("box(%s, %s, -20.0, %s, %s, 300.0)"):format(-r - 100, -r - 100, r + 100, r + 100),
       emitters = {
-        L.emitter({ name = "NE_Swirl", comment = "Swirl 0.9 of the edge, turning fast.", material = "gen_swirl", life = 0.5, rate = 3, loop = "Infinite", face = "ground", spawn = { L.pos(0, 0, 5), SPIN },
+        L.emitter({ name = "NE_Swirl", comment = "Procedural swirl 0.9 of the edge, turning fast.", material = "gen_proc_swirl", life = 0.5, rate = 3, loop = "Infinite", face = "ground", spawn = { L.pos(0, 0, 5), SPIN },
           update = { "float Particles.SpriteRotation = hlsl { Particles.NormalizedAge * -720.0 };",
             ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * %s * %s };"):format(L.num(edge * 0.9), L.S), L.color(c(HEART, 0.6, "0.8 * " .. PULSE)) } }),
-        L.emitter({ name = "NE_Flames", comment = "40 flame tongues a second round the edge, whirling.", material = "gen_flame", life = { 0.3, 0.5 }, rate = 40, loop = "Infinite", camera = 20,
+        L.emitter({ name = "NE_Flames", comment = "40 flame tongues a second round the edge, whirling.", material = "gen_proc_ember_plume", life = { 0.3, 0.5 }, rate = 40, loop = "Infinite", camera = 20,
           spawn = { L.pos(0, 0, 30), ring(L, r * 0.85),
             ("AddVelocity(VelocityMode = Linear, Velocity = hlsl { (normalize(float3(-Particles.Position.y, Particles.Position.x, 0.001)) * 500.0 + float3(0.0, 0.0, 120.0)) * %s });"):format(L.S) },
           update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(0.75, 1.0) * lerp(160.0, 70.0, Particles.NormalizedAge) * %s };"):format(L.S),
@@ -108,7 +108,7 @@ return function(E)
       loop = "Infinite", dur = 1.0,
       bounds = "box(-180.0, -180.0, -20.0, 180.0, 180.0, 300.0)",
       emitters = {
-        L.emitter({ name = "NE_Flames", comment = "14 dark red flame tongues a second on the body.", material = "gen_flame", life = { 0.4, 0.6 }, rate = 14, loop = "Infinite", camera = 20,
+        L.emitter({ name = "NE_Flames", comment = "14 dark red flame tongues a second on the body.", material = "gen_proc_ember_plume", life = { 0.4, 0.6 }, rate = 14, loop = "Infinite", camera = 20,
           spawn = { L.pos(0, 0, 40), ring(L, 35), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 170.0));" },
           update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(0.75, 1.0) * lerp(80.0, 35.0, Particles.NormalizedAge) * %s };"):format(L.S),
             L.color(c(HEART, 0.9, PULSE)) } }),

@@ -142,7 +142,7 @@ return function(E)
       bounds = "box(-220.0, -220.0, -20.0, 220.0, 220.0, 300.0)",
       emitters = {
         L.glow({ name = "NE_Flash", comment = "Pearl flash 150 cm.", material = "gen_glow", life = 0.15, z = 120, camera = 40, from = 110, to = 160, color = c(PEARL, 0.7, fade) }),
-        L.emitter({ name = "NE_Smoke", comment = "6 violet smoke puffs.", material = "gen_smoke", life = { 0.6, 0.9 }, count = 6, dur = 1.0, camera = 10,
+        L.emitter({ name = "NE_Smoke", comment = "6 violet smoke puffs.", material = "gen_proc_wind_mist", life = { 0.6, 0.9 }, count = 6, dur = 1.0, camera = 10,
           spawn = { L.pos(0, 0, 100), ring(L, 40), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 60.0));", SPIN },
           update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(60.0, 140.0, Particles.NormalizedAge) * %s };"):format(L.S), L.color(c(DUSK, 0.5, "0.5 * " .. PULSE)) } }),
         L.sparks({ name = "NE_Glints", comment = "10 violet glints.", count = 10, z = 120, radius = 30, speed = { 80, 200 }, up = 80, drag = 2.0, life = { 0.3, 0.5 }, size = { 6, 26 },

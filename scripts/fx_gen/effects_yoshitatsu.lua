@@ -17,7 +17,7 @@ return function(E)
 
   -- `c14e_breath` (W dragon breath in flight, 100 widening to 300). A fire head and a wide wake of flame; loops.
   E.c14e_breath = function(L) return K.flight(L, { v76 = V_C14, name = "NS_gen_c14e_breath", comment = "C14 W dragon breath: fire head, glow, wake of flame; loops.", tint = T_FIRE, col = FIRE,
-    head = { mat = "gen_flame", size = 230, spin = true, k = 1.4 }, glow = 300, trail = { n = 20, mat = "gen_flame", size = { 20, 50 }, radius = 90, k = 0.9 }, z = 90, bounds = 400 }) end
+    head = { mat = "gen_proc_spirit_flare", size = 230, spin = true, k = 1.4 }, glow = 300, trail = { n = 20, mat = "gen_proc_spirit_flare", size = { 20, 50 }, radius = 90, k = 0.9 }, z = 90, bounds = 400 }) end
 
   -- `c14e_burn` (W breath burn, 7 s) and `c14t_burn` (R ground-fire burn, 1 s). Lean flames.
   E.c14e_burn = function(L) return K.status(L, { v76 = V_C14, name = "NS_gen_c14e_burn", comment = "C14 W breath burn: flames on it; loops, lean.", tint = T_FIRE, col = FIRE, flames = 9, flame_k = 1.2 }) end

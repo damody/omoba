@@ -37,7 +37,7 @@ return function(E)
       bounds = "box(-120.0, -120.0, -20.0, 120.0, 120.0, 200.0)",
       emitters = {
         L.sparks({ name = "NE_Wisps", comment = "3 wisps a second.", rate = 3, loop = "Infinite", z = 20, radius = 30, speed = { 5, 15 }, up = 50, drag = 1.0, life = { 0.5, 0.8 },
-          size = { 15, 30 }, material = "gen_smoke", color = c(DUSK, 0.5, L.FADE), camera = 20 }),
+          size = { 15, 30 }, material = "gen_proc_gunpowder_haze", color = c(DUSK, 0.5, L.FADE), camera = 20 }),
       },
     })
   end
@@ -116,7 +116,7 @@ return function(E)
       bounds = "box(-280.0, -280.0, -20.0, 280.0, 280.0, 300.0)",
       emitters = {
         L.glow({ name = "NE_Maw", comment = "Swirl 240 -> 100 cm.", material = "gen_swirl", life = 0.6, z = 110, camera = 30, from = 240, to = 100, spin = true, color = c(DUSK, 1.1, PULSE) }),
-        L.glow({ name = "NE_Smoke", comment = "Smoke 220 -> 120 cm.", material = "gen_smoke", life = 0.6, z = 100, camera = 25, from = 220, to = 120, color = c(DUSK, 0.5, PULSE) }),
+        L.glow({ name = "NE_Smoke", comment = "Smoke 220 -> 120 cm.", material = "gen_proc_gunpowder_haze", life = 0.6, z = 100, camera = 25, from = 220, to = 120, color = c(DUSK, 0.5, PULSE) }),
         L.glow({ name = "NE_Flash", comment = "Flash 140 cm at 0.5 s.", material = "gen_glow", life = 0.2, at = 0.5, z = 110, camera = 40, from = 110, to = 150, color = c(DUSK, 0.9, fade) }),
       },
     })

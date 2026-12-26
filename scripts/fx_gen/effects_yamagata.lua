@@ -28,7 +28,7 @@ return function(E)
       bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 260.0)",
       emitters = {
         L.sparks({ name = "NE_Dust", comment = "6 dust puffs.", count = 6, z = 20, radius = 30, speed = { 60, 140 }, up = 40, drag = 2.0, life = { 0.3, 0.45 }, size = { 25, 50 },
-          material = "gen_smoke", color = c(EARTH, 0.5, fade), camera = 15 }),
+          material = "gen_proc_earth_ash", color = c(EARTH, 0.5, fade), camera = 15 }),
         L.sparks({ name = "NE_Pebbles", comment = "6 pebbles tossed up.", count = 6, z = 20, radius = 20, speed = { 60, 120 }, up = 300, drag = 1.0, life = { 0.3, 0.45 }, size = { 6, 16 },
           color = c(ROCK, 1.0, fade), camera = 20 }),
       },
@@ -75,7 +75,7 @@ return function(E)
       emitters = {
         L.glow({ name = "NE_Flash", comment = "Red flash 220 cm.", material = "gen_glow", life = 0.2, z = 80, camera = 40, from = 170, to = 230, color = c(RED, 0.7, fade) }),
         L.sparks({ name = "NE_Dust", comment = "16 dust puffs drawn in.", count = 16, z = 20, shape = "ring", radius = r * 0.9, speed = { -700, -450 }, up = 20, drag = 0.5, life = { 0.4, 0.55 },
-          size = { 20, 45 }, material = "gen_smoke", color = c(EARTH, 0.5, fade), camera = 15 }),
+          size = { 20, 45 }, material = "gen_proc_earth_ash", color = c(EARTH, 0.5, fade), camera = 15 }),
       },
     })
   end

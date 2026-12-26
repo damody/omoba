@@ -85,7 +85,7 @@ return function(E)
       emitters = {
         L.glow({ name = "NE_Stone", comment = "Stone glow 55 cm.", material = "gen_glow", life = 0.06, rate = 20, loop = "Infinite", z = 110, camera = 35, from = 55, to = 55, color = c(EARTH, 0.9, "1.0") }),
         L.sparks({ name = "NE_Dust", comment = "10 dust motes a second left behind.", rate = 10, loop = "Infinite", world = true, z = 110, radius = 8, speed = { 5, 15 }, up = -20, drag = 1.0,
-          life = { 0.2, 0.3 }, size = { 8, 20 }, material = "gen_smoke", color = c(ROCK, 0.7, L.FADE), camera = 20 }),
+          life = { 0.2, 0.3 }, size = { 8, 20 }, material = "gen_proc_earth_ash", color = c(ROCK, 0.7, L.FADE), camera = 20 }),
       },
     })
   end
@@ -155,7 +155,7 @@ return function(E)
         L.emitter({ name = "NE_Spurs", comment = "14 rock spurs rising at 420.", material = "gen_streak", life = 0.5, count = 14, dur = 1.0, camera = 15, spawn = { L.pos(0, 0, 50), ring(L, r) },
           update = { ("Vector2 Particles.SpriteSize = hlsl { float2(40.0, 130.0) * saturate(6.0 * Particles.NormalizedAge) * %s };"):format(L.S), L.color(c(ROCK, 1.0, fade)) } }),
         L.sparks({ name = "NE_Dust", comment = "12 dust puffs.", count = 12, z = 20, shape = "ring", radius = r, speed = { 40, 100 }, up = 60, drag = 2.0, life = { 0.4, 0.6 }, size = { 25, 50 },
-          material = "gen_smoke", color = c(ROCK, 0.5, fade), camera = 15 }),
+          material = "gen_proc_earth_ash", color = c(ROCK, 0.5, fade), camera = 15 }),
       },
     })
   end

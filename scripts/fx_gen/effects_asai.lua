@@ -62,7 +62,7 @@ return function(E)
   local function flatmist(name, at, n)
     local reach = "max(80.0, length((User.To - Engine.Owner.Position).xy) / User.Scale - 150.0)"
     return L.emitter({ name = name, comment = ("%d puffs of silver-white mist lying on the floor on the path from him to 150 cm short of the aim, 120 -> 200 cm, alpha 0.4, 1.0-1.5 s."):format(n),
-      material = "gen_alice_smoke_a", life = { 1.0, 1.5 }, count = n, at = at, dur = 2.4, face = "ground", sort = -1,
+      material = "gen_proc_wind_mist", life = { 1.0, 1.5 }, count = n, at = at, dur = 2.4, face = "ground", sort = -1,
       spawn = { ("Position Particles.Position = hlsl { float3(lerp(60.0, %s, frac(Particles.MaterialRandom * 5.3)), (frac(Particles.MaterialRandom * 11.7) - 0.5) * 100.0, 22.0) };"):format(reach),
         "Vector Particles.Velocity = hlsl { float3(lerp(20.0, 50.0, frac(Particles.MaterialRandom * 3.1)), 0.0, 0.0) * User.Scale };",
         "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };" },

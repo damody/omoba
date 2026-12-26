@@ -85,7 +85,7 @@ return function(E)
           color = c(SEA, 1.0, "saturate(4.0 * " .. fade .. ") * " .. fade) }),
         L.sparks({ name = "NE_Droplets", comment = "24 droplets thrown up and out.", count = 24, z = 30, shape = "ring", radius = 60, speed = { 300, 700 }, up = 450, drag = 1.5, life = { 0.4, 0.7 },
           size = { 6, 40 }, color = c(FOAM, 1.1, fade), camera = 25 }),
-        L.emitter({ name = "NE_Foam", comment = "8 foam puffs round him.", material = "gen_smoke", life = { 0.6, 0.9 }, count = 8, dur = 1.3, camera = 10,
+        L.emitter({ name = "NE_Foam", comment = "8 foam puffs round him.", material = "gen_proc_gunpowder_haze", life = { 0.6, 0.9 }, count = 8, dur = 1.3, camera = 10,
           spawn = { L.pos(0, 0, 30), ring(L, 80), "AddVelocity(VelocityMode = FromPoint, RandomnessMode = SimulationDefaults, VelocitySpeed = RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = 150.0, Maximum = 300.0));", SPIN },
           update = { "Drag(UseLinearDrag = true, Drag = 2.5, IgnoreMass = true);", SOLVE,
             ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(90.0, 200.0, Particles.NormalizedAge) * %s };"):format(L.S), L.color("float4(0.85, 0.95, 1.0, 0.5 * " .. PULSE .. ")") } }),

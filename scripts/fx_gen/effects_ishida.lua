@@ -29,7 +29,7 @@ return function(E)
       emitters = {
         L.glow({ name = "NE_Glow", comment = "Green glow 60 -> 130 cm.", material = "gen_glow", life = 0.6, z = 110, camera = 40, from = 60, to = 130, color = c(POISON, 0.7, PULSE) }),
         L.sparks({ name = "NE_Mist", comment = "10 mist wisps drawn in.", count = 10, z = 110, shape = "ring", radius = 120, speed = { -200, -120 }, drag = 0.5, life = { 0.4, 0.6 },
-          size = { 20, 40 }, material = "gen_smoke", color = c(POISON, 0.6, "0.7 * " .. PULSE), camera = 30 }),
+          size = { 20, 40 }, material = "gen_proc_wind_mist", color = c(POISON, 0.6, "0.7 * " .. PULSE), camera = 30 }),
         L.sparks({ name = "NE_Glints", comment = "6 green glints.", count = 6, z = 110, radius = 30, speed = { 30, 80 }, up = 60, drag = 1.5, life = { 0.3, 0.5 }, size = { 5, 22 },
           material = "gen_star", color = c(POISON, 1.3, fade), camera = 40 }),
       },

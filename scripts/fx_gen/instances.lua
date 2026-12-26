@@ -8,8 +8,8 @@ return {
   glow = { parent = "M_OmFxSprite", texture = "T_fx_soft_glow", scalars = { Black = 0, Gain = 1.0, Halo = 1, Mono = 1 } },
   -- A four-point star, white body.
   star = { parent = "M_OmFxSprite", texture = "T_fx_spark_star", scalars = { Black = 0.04, Gain = 1.4, Halo = 1, Mono = 1 } },
-  -- A thin bright ring.
-  ring = { parent = "M_OmFxSprite", texture = "T_fx_glow_thin_ring", scalars = { Black = 0, Gain = 1.0, Halo = 1, Mono = 1 } },
+  -- A thin bright ring (2026-12-20: procedural M_OmFxShape distance-field ring so 1000-3000 cm area edges stay razor-sharp).
+  ring = { parent = "M_OmFxShape", textures = { Noise = "T_fx_alice_noise" }, scalars = { Core = 0.55, Distort = 0.012, Edge = 0.45, Erode = 0.18, NScale = 2.0, Shape = 1, Width = 0.045 } },
   -- A07 本多忠勝 (effects_honda.lua): a forked lightning bolt, upright; a crescent slash; a swirl; a shield shell.
   bolt = { parent = "M_OmFxSprite", texture = "T_fx_lightning", scalars = { Black = 0.03, Gain = 1.4, Halo = 1, Mono = 1 } },
   crescent = { parent = "M_OmFxSprite", texture = "T_fx_crescent_slash", scalars = { Black = 0.02, Gain = 1.5, Halo = 1, Mono = 1 } },
@@ -23,12 +23,13 @@ return {
   sigil = { parent = "M_OmFxSprite", texture = "T_fx_possession_sigil", scalars = { Black = 0.02, Gain = 1.2, Halo = 1, Mono = 1 } },
   crack = { parent = "M_OmFxSprite", texture = "T_fx_crack_earth", scalars = { Black = 0.03, Gain = 1.2, Halo = 1, Mono = 1 } },
   shield = { parent = "M_OmFxSprite", texture = "T_fx_iron_shield", scalars = { Black = 0.05, Gain = 1.0, Halo = 1, Mono = 1 } },
-  -- A soft wide shock ring.
-  shock = { parent = "M_OmFxSprite", texture = "T_fx_shock_ring", scalars = { Black = 0.02, Gain = 1.1, Halo = 1, Mono = 1 } },
-  -- 4 x 4 fire flipbook, grey: the particle colour is the fire colour (its own orange burns white when lit).
-  flame = { parent = "M_OmFxSprite", texture = "T_fx_flame_sheet", scalars = { Cols = 4, Black = 0.08, Gain = 1.0, Mono = 1 } },
-  -- 4 x 4 smoke flipbook played over each particle's life.
-  smoke = { parent = "M_OmFxSprite", texture = "T_fx_smoke_sheet", scalars = { Cols = 4, Black = 0.05, Gain = 0.8, Mono = 1, Soft = 0 } },
+  -- A soft wide shock ring (2026-12-20: procedural M_OmFxShape distance-field ring so wide area blasts never pixelate).
+  shock = { parent = "M_OmFxShape", textures = { Noise = "T_fx_alice_noise" }, scalars = { Core = 0.45, Distort = 0.03, Edge = 0.55, Erode = 0.55, NScale = 2.0, Shape = 1, Width = 0.12 } },
+  -- Single-frame procedural fire/smoke fallbacks (2026-12-20 zero-flipbook conversion: Cols = 1 + M_OmFxProc dual-octave noise/erosion).
+  flame = { parent = "M_OmFxProc", texture = "T_fx_proc_ember_plume", textures = { Noise = "T_fx_alice_noise" },
+    scalars = { Black = 0.03, Core = 0.22, Distort = 0.16, Edge = 0.26, Erode = 0.55, Gain = 1.35, Halo = 0, Mono = 1, NScale = 1.4, NSpeed = 1.4, NoiseMul = 0.42, Soft = 16 } },
+  smoke = { parent = "M_OmFxProc", texture = "T_fx_proc_earth_ash", textures = { Noise = "T_fx_alice_noise" },
+    scalars = { Black = 0.02, Core = 0.04, Distort = 0.16, Edge = 0.36, Erode = 0.46, Gain = 1.4, Halo = 1, Mono = 1, NScale = 1.25, NSpeed = 0.65, NoiseMul = 0.6, Soft = 20, Twist = 0.28 } },
   -- ALICE_Old's sprite textures (scripts/fx_family.lua IMAGES alice_*): a soft core glow, four flares (a 12-ray burst,
   -- a softer burst, a thin anamorphic streak, a lopsided ray burst), a spark streak and an 8 x 8 smoke flipbook.
   alice_glow = { parent = "M_OmFxSprite", texture = "T_fx_alice_glow", scalars = { Black = 0, Gain = 1.2, Halo = 1, Mono = 1 } },
@@ -37,17 +38,20 @@ return {
   alice_flare_03 = { parent = "M_OmFxSprite", texture = "T_fx_alice_flare_03", scalars = { Black = 0.01, Gain = 1.8, Halo = 1, Mono = 1 } },
   alice_flare_08 = { parent = "M_OmFxSprite", texture = "T_fx_alice_flare_08", scalars = { Black = 0.02, Gain = 1.4, Halo = 1, Mono = 1 } },
   alice_spark = { parent = "M_OmFxSprite", texture = "T_fx_alice_spark_streak", scalars = { Black = 0.02, Gain = 1.4, Halo = 1, Mono = 1 } },
-  alice_smoke = { parent = "M_OmFxSprite", texture = "T_fx_alice_smoke", scalars = { Blend = 1, Cols = 4, Black = 0.04, Gain = 0.7, Mono = 1, Soft = 0 } },
-  -- Batch 168: the darkening disc (alpha-blended: a near-black particle colour lays a soft shadow under a bright
-  -- effect so it reads on a sunny map; batch 171: on the round disc, the glow darkened only its centre), a 4 x 4 flame flipbook, a crisp four-point star and an 8 x 8 small flame loop.
+  alice_smoke = { parent = "M_OmFxProc", texture = "T_fx_proc_gunpowder_haze", textures = { Noise = "T_fx_alice_noise" },
+    scalars = { Black = 0.02, Core = 0.05, Distort = 0.17, Edge = 0.36, Erode = 0.48, Gain = 1.35, Halo = 1, Mono = 1, NScale = 1.3, NSpeed = 0.75, NoiseMul = 0.58, Radial = -0.18, Soft = 20, Twist = 0.4 } },
+  -- Batch 168: the darkening disc, single-frame procedural spirit/ember flames, crisp four-point star.
   alice_dark = { parent = "M_OmFxSprite", texture = "T_fx_alice_round", scalars = { Black = 0.0, Gain = 2.5, Halo = 1, Mono = 1 } },
-  alice_flame = { parent = "M_OmFxSprite", texture = "T_fx_alice_flame", scalars = { Blend = 1, Cols = 4, Black = 0.04, Gain = 1.2, Mono = 1 } },
+  alice_flame = { parent = "M_OmFxProc", texture = "T_fx_proc_ember_plume", textures = { Noise = "T_fx_alice_noise" },
+    scalars = { Black = 0.03, Core = 0.2, Distort = 0.16, Edge = 0.26, Erode = 0.54, Gain = 1.35, Halo = 0, Mono = 1, NScale = 1.4, NSpeed = 1.35, NoiseMul = 0.4, Soft = 16 } },
   alice_star4 = { parent = "M_OmFxSprite", texture = "T_fx_alice_star4", scalars = { Black = 0.02, Gain = 1.4, Halo = 1, Mono = 1 } },
-  alice_flameloop = { parent = "M_OmFxSprite", texture = "T_fx_alice_flameloop", scalars = { Blend = 1, Cols = 4, Black = 0.04, Gain = 1.2, Mono = 1 } },
+  alice_flameloop = { parent = "M_OmFxProc", texture = "T_fx_proc_spirit_flare", textures = { Noise = "T_fx_alice_noise" },
+    scalars = { Black = 0.03, Core = 0.22, Distort = 0.18, Edge = 0.26, Erode = 0.5, Gain = 1.35, Halo = 0, Mono = 1, NScale = 1.45, NSpeed = 1.25, NoiseMul = 0.42, Soft = 16, Twist = 0.85 } },
   -- Batch 169: ALICE's round shape (MI_Round_01), stretched into the slash line of NS_WG_Slash_Hitmark.
   alice_round = { parent = "M_OmFxSprite", texture = "T_fx_alice_round", scalars = { Black = 0.0, Gain = 1.0, Halo = 1, Mono = 1 } },
-  -- Batch 170: ALICE's bubble cluster flipbook (MI_Bubble_002), 8 x 8 over each particle's life.
-  alice_bubble = { parent = "M_OmFxSprite", texture = "T_fx_alice_bubble", scalars = { Blend = 1, Cols = 4, Black = 0.03, Gain = 1.3, Mono = 1 } },
+  -- Batch 170: Single-frame glossy liquid/miasma droplet cluster + procedural radial swell & pop erosion (Cols = 1).
+  alice_bubble = { parent = "M_OmFxProc", texture = "T_fx_proc_venom_glob", textures = { Noise = "T_fx_alice_noise" },
+    scalars = { Black = 0.03, Core = 0.25, Distort = 0.16, Edge = 0.22, Erode = 0.54, Gain = 1.4, Halo = 0, Mono = 1, NScale = 1.35, NSpeed = 0.95, NoiseMul = 0.35, Radial = 0.25, Soft = 14 } },
   -- Batch 171: ALICE's healing cross and rising triple chevron, the symbols a buff sends up.
   alice_cross = { parent = "M_OmFxSprite", texture = "T_fx_alice_cross", scalars = { Black = 0.02, Gain = 1.2, Halo = 1, Mono = 1 } },
   alice_chevrons = { parent = "M_OmFxSprite", texture = "T_fx_alice_chevrons", scalars = { Black = 0.02, Gain = 1.2, Halo = 1, Mono = 1 } },
@@ -91,10 +95,10 @@ return {
   -- The 4 x 4 fire flipbook (T_fx_flame_sheet, 128 px a frame) crossfaded frame to frame, for the redesigned fire
   -- (2026-11-13: the procedural tongue, gen_shape_flame, read as candles in three rounds; a real flame sheet kept within
   -- the resolution budget looks like fire).
-  fire = { parent = "M_OmFxSprite", texture = "T_fx_flame_sheet", scalars = { Blend = 1, Cols = 4, Black = 0.08, Gain = 1.0, Mono = 1 } },
-  -- 玉子's own fire (2026-11-16, method 6.7 no repeats): her 4 x 4 starfire flipbook in its own colours, gold-white core
-  -- and amethyst edges (Mono 0: the particle colour only scales it).
-  tamako_fire = { parent = "M_OmFxSprite", texture = "T_fx_tamako_fire", scalars = { Blend = 1, Cols = 4, Black = 0.04, Gain = 1.0, Mono = 0 } },
+  fire = { parent = "M_OmFxProc", texture = "T_fx_proc_ember_plume", textures = { Noise = "T_fx_alice_noise" },
+    scalars = { Black = 0.03, Core = 0.22, Distort = 0.16, Edge = 0.26, Erode = 0.55, Gain = 1.35, Halo = 0, Mono = 1, NScale = 1.4, NSpeed = 1.4, NoiseMul = 0.42, Soft = 16 } },
+  tamako_fire = { parent = "M_OmFxProc", texture = "T_fx_tamako_amethyst_fire", textures = { Noise = "T_fx_alice_noise" },
+    scalars = { Black = 0.03, Core = 0.15, Distort = 0.12, Edge = 0.24, Erode = 0.52, Gain = 1.35, Halo = 0, Mono = 0, NScale = 1.45, NSpeed = 1.35, NoiseMul = 0.34, Soft = 14 } },
   -- 阿市's aurora curtain (2026-11-16): her own texture in its own colours (Mono 0).
   oichi_aurora = { parent = "M_OmFxSprite", texture = "T_fx_oichi_aurora", scalars = { Black = 0.03, Gain = 1.0, Mono = 0 } },
   oichi_sakura = { parent = "M_OmFxSprite", texture = "T_fx_oichi_sakura", scalars = { Black = 0.03, Gain = 1.0, Mono = 0 } },
@@ -110,11 +114,12 @@ return {
   kamon_murakami = { parent = "M_OmFxSprite", texture = "T_fx_kamon_murakami", scalars = { Black = 0.05, Gain = 1.0, Halo = 1, Mono = 1 } },
   kamon_azai = { parent = "M_OmFxSprite", texture = "T_fx_kamon_azai", scalars = { Black = 0.05, Gain = 1.0, Halo = 1, Mono = 1 } },
   kamon_hosokawa = { parent = "M_OmFxSprite", texture = "T_fx_kamon_hosokawa", scalars = { Black = 0.05, Gain = 1.0, Halo = 1, Mono = 1 } },
-  -- 雜賀's gunpowder flash (2026-11-16): his own 4 x 4 flipbook in its own colours (Mono 0).
-  saika_fire = { parent = "M_OmFxSprite", texture = "T_fx_saika_fire", scalars = { Blend = 1, Cols = 4, Black = 0.03, Gain = 1.0, Mono = 0 } },
-  -- 伊達's dragon fire and 真田's spear flame (2026-11-16): their own 4 x 4 flipbooks in their own colours (Mono 0).
-  date_fire = { parent = "M_OmFxSprite", texture = "T_fx_date_fire", scalars = { Blend = 1, Cols = 4, Black = 0.03, Gain = 1.0, Mono = 0 } },
-  sanada_fire = { parent = "M_OmFxSprite", texture = "T_fx_sanada_fire", scalars = { Blend = 1, Cols = 4, Black = 0.03, Gain = 1.0, Mono = 0 } },
+  saika_fire = { parent = "M_OmFxProc", texture = "T_fx_saika_powder_burst", textures = { Noise = "T_fx_alice_noise" },
+    scalars = { Black = 0.03, Core = 0.18, Distort = 0.14, Edge = 0.26, Erode = 0.58, Gain = 1.35, Halo = 0, Mono = 0, NScale = 1.35, NSpeed = 1.25, NoiseMul = 0.35, Radial = -0.26, Soft = 18 } },
+  date_fire = { parent = "M_OmFxProc", texture = "T_fx_date_dragon_tongue", textures = { Noise = "T_fx_alice_noise" },
+    scalars = { Black = 0.03, Core = 0.12, Distort = 0.13, Edge = 0.26, Erode = 0.52, Gain = 1.35, Halo = 0, Mono = 0, NScale = 1.45, NSpeed = 1.4, NoiseMul = 0.38, Soft = 15 } },
+  sanada_fire = { parent = "M_OmFxProc", texture = "T_fx_sanada_flame_spear", textures = { Noise = "T_fx_alice_noise" },
+    scalars = { Black = 0.03, Core = 0.1, Distort = 0.11, Edge = 0.25, Erode = 0.5, Gain = 1.35, Halo = 0, Mono = 0, NScale = 1.5, NSpeed = 1.55, NoiseMul = 0.34, Soft = 14 } },
   -- A fine ring for a big area's edge (阿市 R r7, 2026-11-16: gen_shape_ring's width is 14 % of the radius, 140 cm thick
   -- at 800).
   shape_ring_fine = { parent = "M_OmFxShape", textures = { Noise = "T_fx_alice_noise" }, scalars = { Shape = 1, Width = 0.025, Edge = 0.4, Core = 0.6, Distort = 0.01, Erode = 0.3, NScale = 2.0 } },
@@ -132,11 +137,13 @@ return {
   -- 佐佐木小次郎 (2026-11-16): his swallow silhouette (head up: a ground sprite leads with it along +X) and his night
   -- mist flipbook (4 x 4, blended frame to frame); white, tinted by the particle.
   sasaki_swallow = { parent = "M_OmFxSprite", texture = "T_fx_sasaki_swallow", scalars = { Black = 0.03, Gain = 1.0, Halo = 1, Mono = 1 } },
-  sasaki_mist = { parent = "M_OmFxSprite", texture = "T_fx_sasaki_mist", scalars = { Blend = 1, Cols = 4, Black = 0.03, Gain = 1.0, Halo = 1, Mono = 1 } },
-  -- A34 阿松 (redesign 2026-11-16).
+  sasaki_mist = { parent = "M_OmFxProc", texture = "T_fx_sasaki_dream_haze", textures = { Noise = "T_fx_alice_noise" },
+    scalars = { Black = 0.02, Core = 0.06, Distort = 0.15, Edge = 0.35, Erode = 0.45, Gain = 1.45, Halo = 1, Mono = 1, NScale = 1.3, NSpeed = 0.75, NoiseMul = 0.52, Soft = 22, Twist = 0.35 } },
+  -- A34 阿松 (redesign 2026-11-16 / 2026-12-20 single-frame procedural snowfall).
   omatsu_flake = { parent = "M_OmFxSprite", texture = "T_fx_omatsu_flake", scalars = { Black = 0.03, Gain = 1.0, Halo = 1, Mono = 1 } },
   omatsu_yukiwa = { parent = "M_OmFxSprite", texture = "T_fx_omatsu_yukiwa", scalars = { Black = 0.03, Gain = 1.0, Halo = 1, Mono = 1 } },
-  omatsu_snow = { parent = "M_OmFxSprite", texture = "T_fx_omatsu_snow", scalars = { Blend = 1, Cols = 4, Black = 0.03, Gain = 1.0, Halo = 1, Mono = 1 } },
+  omatsu_snow = { parent = "M_OmFxProc", texture = "T_fx_omatsu_blizzard", textures = { Noise = "T_fx_alice_noise" },
+    scalars = { Black = 0.02, Core = 0.08, Distort = 0.15, Edge = 0.34, Erode = 0.44, Gain = 1.45, Halo = 1, Mono = 1, NScale = 1.35, NSpeed = 0.65, NoiseMul = 0.5, Soft = 22, Twist = 0.9 } },
   omatsu_iceberg = { parent = "M_OmFxSprite", texture = "T_fx_omatsu_iceberg", scalars = { Blend = 1, Black = 0.04, Gain = 1.0, Mono = 0 } },
   kamon_omatsu = { parent = "M_OmFxSprite", texture = "T_fx_kamon_omatsu", scalars = { Black = 0.05, Gain = 1.0, Halo = 1, Mono = 1 } },
   dark_flat = { parent = "M_OmFxDark", texture = "T_fx_dark_disc", scalars = {} },
@@ -155,7 +162,8 @@ return {
   -- makes the colour the particle colour alone (the texture normalised) and the opacity the texture's value unscaled
   -- (alice_smoke: opacity 2.5 x the brightness, saturated, so a grey puff read as one flat grey disc).
   -- r16e: Gain 1.8 (the texture's density is 0.3-0.5 over most of a puff: at 1.0 a wisp at alpha 0.48 showed about 0.15).
-  alice_smoke_a = { parent = "M_OmFxSprite", texture = "T_fx_alice_smoke", scalars = { Blend = 1, Cols = 4, Black = 0.04, Gain = 1.8, Halo = 1, Mono = 1, Soft = 0 } },
+  alice_smoke_a = { parent = "M_OmFxProc", texture = "T_fx_proc_wind_mist", textures = { Noise = "T_fx_alice_noise" },
+    scalars = { Black = 0.02, Core = 0.06, Distort = 0.15, Edge = 0.34, Erode = 0.46, Gain = 1.55, Halo = 1, Mono = 1, NScale = 1.35, NSpeed = 0.9, NoiseMul = 0.52, Soft = 20, Twist = 0.65 } },
   -- Air distortion / heat shimmer (method 7.6, 2026-11-16; trial on 佐佐木 R first): the soft glow as the mask.
   distort_soft = { parent = "M_OmFxDistort", texture = "T_fx_soft_glow", scalars = { Strength = 0.12 } }, -- acceptance-honda-r14 嚴 1: 1.0 tore him apart
   -- 7.6 (acceptance-honda-r14 嚴 1): the air round a shock or heat source only; the mask is 0 inside 0.55 of the radius so the hero is never warped.
@@ -164,15 +172,58 @@ return {
   -- Kenshin r12 (acceptance-kenshin-r11 中 1): frost ferns spreading on the floor under the ult (no circle: not an area).
   kenshin_frost_fern = { parent = "M_OmFxSprite", texture = "T_fx_kenshin_frost_fern", scalars = { Black = 0.02, Gain = 1.0, Halo = 1, Mono = 1 } },
   flare_rays = { parent = "M_OmFxSprite", texture = "T_fx_flare_rays", scalars = { Black = 0.02, Gain = 1.0, Halo = 1, Mono = 1 } },
-  -- One texture and procedural noise (M_OmFxProc); used by the shared states (effects_status.lua).
+  -- 2026-12-20 shared global VFX redesign ("不要用序列圖，應該要用一張圖加程序計算"): single 512x512 texture (Cols = 1) +
+  -- dual-octave scrolling/eroding procedural noise in M_OmFxProc. Zero flipbooks.
   proc_mist = { parent = "M_OmFxProc", texture = "T_fx_soft_glow", textures = { Noise = "T_fx_alice_noise" },
     scalars = { Black = 0.02, Core = 0.08, Distort = 0.18, Edge = 0.38, Erode = 0.52, Gain = 1.35, Halo = 1, Mono = 1, NScale = 1.2, NSpeed = 0.65, NoiseMul = 0.85, Soft = 28 } },
-  proc_chains = { parent = "M_OmFxProc", texture = "T_fx_slow_chains", textures = { Noise = "T_fx_alice_noise" },
-    scalars = { Black = 0.04, Core = 0.3, Distort = 0.05, Edge = 0.15, Erode = 0.3, Gain = 1.25, Halo = 1, Mono = 1, NScale = 1.4, NSpeed = 0.6, NoiseMul = 0.35, Twist = -0.45 } },
   proc_wisp = { parent = "M_OmFxProc", texture = "T_fx_mist_bands", textures = { Noise = "T_fx_alice_noise" },
     scalars = { Black = 0.02, Core = 0.14, Distort = 0.15, Edge = 0.32, Erode = 0.46, Gain = 1.45, Halo = 1, Mono = 1, NScale = 1.35, NSpeed = 0.85, NoiseMul = 0.55, Soft = 24, Twist = 0.85 } },
-  proc_rune = { parent = "M_OmFxProc", texture = "T_fx_mana_rune", textures = { Noise = "T_fx_alice_noise" },
-    scalars = { Black = 0.03, Core = 0.45, Distort = 0.05, Edge = 0.14, Erode = 0.35, Gain = 1.35, Halo = 1, Mono = 1, NScale = 1.3, NSpeed = 0.6, NoiseMul = 0.3, Twist = 0.5 } },
   proc_swirl = { parent = "M_OmFxProc", texture = "T_fx_soft_glow", textures = { Noise = "T_fx_alice_noise" },
     scalars = { Black = 0.02, Core = 0.18, Distort = 0.16, Edge = 0.28, Erode = 0.44, Gain = 1.4, Halo = 1, Mono = 1, NScale = 1.55, NSpeed = 0.85, NoiseMul = 0.82, Radial = -0.25, Soft = 22, Twist = 2.6 } },
+  proc_pillar = { parent = "M_OmFxProc", texture = "T_fx_glow_tracer", textures = { Noise = "T_fx_alice_noise" },
+    scalars = { Black = 0.01, Core = 0.4, Distort = 0.1, Edge = 0.18, Erode = 0.45, Gain = 1.25, Halo = 1, Mono = 1, NScale = 1.5, NSpeed = 1.35, NoiseMul = 0.6, Soft = 20 } },
+  proc_shield = { parent = "M_OmFxProc", texture = "T_fx_iron_shield", textures = { Noise = "T_fx_alice_noise" },
+    scalars = { Black = 0.04, Core = 0.35, Distort = 0.06, Edge = 0.2, Erode = 0.15, Gain = 1.2, Halo = 1, Mono = 1, NScale = 1.5, NSpeed = 0.7, NoiseMul = 0.5, Soft = 25, Twist = 0.35 } },
+  proc_aegis = { parent = "M_OmFxProc", texture = "T_fx_iron_shield", textures = { Noise = "T_fx_alice_noise" },
+    scalars = { Black = 0.03, Core = 0.55, Distort = 0.05, Edge = 0.22, Erode = 0.1, Gain = 1.3, Halo = 1, Mono = 1, NScale = 1.1, NSpeed = 0.55, NoiseMul = 0.35, Radial = -0.15, Soft = 25 } },
+  proc_rune = { parent = "M_OmFxProc", texture = "T_fx_mana_rune", textures = { Noise = "T_fx_alice_noise" },
+    scalars = { Black = 0.03, Core = 0.45, Distort = 0.05, Edge = 0.14, Erode = 0.35, Gain = 1.35, Halo = 1, Mono = 1, NScale = 1.3, NSpeed = 0.6, NoiseMul = 0.3, Twist = 0.5 } },
+  proc_chains = { parent = "M_OmFxProc", texture = "T_fx_slow_chains", textures = { Noise = "T_fx_alice_noise" },
+    scalars = { Black = 0.04, Core = 0.3, Distort = 0.05, Edge = 0.15, Erode = 0.3, Gain = 1.25, Halo = 1, Mono = 1, NScale = 1.4, NSpeed = 0.6, NoiseMul = 0.35, Twist = -0.45 } },
+  proc_ring_marks = { parent = "M_OmFxProc", texture = "T_fx_glow_ring_marks", textures = { Noise = "T_fx_alice_noise" },
+    scalars = { Black = 0.02, Core = 0.4, Distort = 0.02, Edge = 0.14, Erode = 0.2, Gain = 1.3, Halo = 1, Mono = 1, NScale = 1.8, NSpeed = 0.8, NoiseMul = 0.25, Twist = 0.4 } },
+  -- 2026-12-20 Honda / Saika / Date single-frame 512x512 signature elements (Cols = 1 + M_OmFxProc procedural noise/erosion; method 6.7 no repeats):
+  proc_honda_dust = { parent = "M_OmFxProc", texture = "T_fx_honda_quake_dust", textures = { Noise = "T_fx_alice_noise" },
+    scalars = { Black = 0.02, Core = 0.06, Distort = 0.16, Edge = 0.35, Erode = 0.5, Gain = 1.5, Halo = 1, Mono = 1, NScale = 1.3, NSpeed = 0.75, NoiseMul = 0.6, Radial = -0.18, Soft = 24, Twist = 0.25 } },
+  proc_saika_burst = { parent = "M_OmFxProc", texture = "T_fx_saika_powder_burst", textures = { Noise = "T_fx_alice_noise" },
+    scalars = { Black = 0.03, Core = 0.18, Distort = 0.14, Edge = 0.26, Erode = 0.58, Gain = 1.35, Halo = 0, Mono = 0, NScale = 1.35, NSpeed = 1.25, NoiseMul = 0.35, Radial = -0.26, Soft = 18 } },
+  proc_saika_smoke = { parent = "M_OmFxProc", texture = "T_fx_saika_smoke_bomb", textures = { Noise = "T_fx_alice_noise" },
+    scalars = { Black = 0.02, Core = 0.05, Distort = 0.18, Edge = 0.36, Erode = 0.46, Gain = 1.55, Halo = 1, Mono = 1, NScale = 1.25, NSpeed = 0.7, NoiseMul = 0.65, Soft = 24, Twist = 0.45 } },
+  proc_date_flame = { parent = "M_OmFxProc", texture = "T_fx_date_dragon_tongue", textures = { Noise = "T_fx_alice_noise" },
+    scalars = { Black = 0.03, Core = 0.12, Distort = 0.13, Edge = 0.26, Erode = 0.52, Gain = 1.35, Halo = 0, Mono = 0, NScale = 1.45, NSpeed = 1.4, NoiseMul = 0.38, Soft = 15 } },
+  proc_date_wisp = { parent = "M_OmFxProc", texture = "T_fx_date_flint_wisp", textures = { Noise = "T_fx_alice_noise" },
+    scalars = { Black = 0.02, Core = 0.06, Distort = 0.16, Edge = 0.34, Erode = 0.48, Gain = 1.5, Halo = 1, Mono = 1, NScale = 1.35, NSpeed = 0.9, NoiseMul = 0.5, Soft = 18, Twist = 0.75 } },
+  -- 2026-12-20 Batch 2 bespoke signature & elemental sub-family single-frame 512x512 procedural materials (Cols = 1, M_OmFxProc):
+  proc_sanada_flame = { parent = "M_OmFxProc", texture = "T_fx_sanada_flame_spear", textures = { Noise = "T_fx_alice_noise" },
+    scalars = { Black = 0.03, Core = 0.1, Distort = 0.11, Edge = 0.25, Erode = 0.5, Gain = 1.35, Halo = 0, Mono = 0, NScale = 1.5, NSpeed = 1.55, NoiseMul = 0.34, Soft = 14 } },
+  proc_tamako_fire = { parent = "M_OmFxProc", texture = "T_fx_tamako_amethyst_fire", textures = { Noise = "T_fx_alice_noise" },
+    scalars = { Black = 0.03, Core = 0.15, Distort = 0.12, Edge = 0.24, Erode = 0.52, Gain = 1.35, Halo = 0, Mono = 0, NScale = 1.45, NSpeed = 1.35, NoiseMul = 0.34, Soft = 14 } },
+  proc_sasaki_mist = { parent = "M_OmFxProc", texture = "T_fx_sasaki_dream_haze", textures = { Noise = "T_fx_alice_noise" },
+    scalars = { Black = 0.02, Core = 0.06, Distort = 0.15, Edge = 0.35, Erode = 0.45, Gain = 1.45, Halo = 1, Mono = 1, NScale = 1.3, NSpeed = 0.75, NoiseMul = 0.52, Soft = 22, Twist = 0.35 } },
+  proc_omatsu_snow = { parent = "M_OmFxProc", texture = "T_fx_omatsu_blizzard", textures = { Noise = "T_fx_alice_noise" },
+    scalars = { Black = 0.02, Core = 0.08, Distort = 0.15, Edge = 0.34, Erode = 0.44, Gain = 1.45, Halo = 1, Mono = 1, NScale = 1.35, NSpeed = 0.65, NoiseMul = 0.5, Soft = 22, Twist = 0.9 } },
+  proc_murakami_dust = { parent = "M_OmFxProc", texture = "T_fx_murakami_iron_dust", textures = { Noise = "T_fx_alice_noise" },
+    scalars = { Black = 0.02, Core = 0.05, Distort = 0.16, Edge = 0.35, Erode = 0.48, Gain = 1.5, Halo = 1, Mono = 1, NScale = 1.3, NSpeed = 0.7, NoiseMul = 0.58, Radial = -0.22, Soft = 22, Twist = 0.25 } },
+  proc_ember_plume = { parent = "M_OmFxProc", texture = "T_fx_proc_ember_plume", textures = { Noise = "T_fx_alice_noise" },
+    scalars = { Black = 0.03, Core = 0.22, Distort = 0.16, Edge = 0.26, Erode = 0.55, Gain = 1.35, Halo = 0, Mono = 1, NScale = 1.4, NSpeed = 1.4, NoiseMul = 0.42, Soft = 16 } },
+  proc_spirit_flare = { parent = "M_OmFxProc", texture = "T_fx_proc_spirit_flare", textures = { Noise = "T_fx_alice_noise" },
+    scalars = { Black = 0.03, Core = 0.2, Distort = 0.19, Edge = 0.26, Erode = 0.52, Gain = 1.35, Halo = 0, Mono = 1, NScale = 1.45, NSpeed = 1.2, NoiseMul = 0.44, Soft = 16, Twist = 0.85 } },
+  proc_gunpowder_haze = { parent = "M_OmFxProc", texture = "T_fx_proc_gunpowder_haze", textures = { Noise = "T_fx_alice_noise" },
+    scalars = { Black = 0.02, Core = 0.05, Distort = 0.17, Edge = 0.36, Erode = 0.48, Gain = 1.45, Halo = 1, Mono = 1, NScale = 1.3, NSpeed = 0.8, NoiseMul = 0.58, Radial = -0.2, Soft = 20, Twist = 0.4 } },
+  proc_earth_ash = { parent = "M_OmFxProc", texture = "T_fx_proc_earth_ash", textures = { Noise = "T_fx_alice_noise" },
+    scalars = { Black = 0.02, Core = 0.04, Distort = 0.16, Edge = 0.36, Erode = 0.46, Gain = 1.45, Halo = 1, Mono = 1, NScale = 1.25, NSpeed = 0.65, NoiseMul = 0.6, Soft = 20, Twist = 0.28 } },
+  proc_venom_glob = { parent = "M_OmFxProc", texture = "T_fx_proc_venom_glob", textures = { Noise = "T_fx_alice_noise" },
+    scalars = { Black = 0.03, Core = 0.25, Distort = 0.16, Edge = 0.22, Erode = 0.54, Gain = 1.4, Halo = 0, Mono = 1, NScale = 1.35, NSpeed = 0.95, NoiseMul = 0.35, Radial = 0.25, Soft = 14 } },
+  proc_wind_mist = { parent = "M_OmFxProc", texture = "T_fx_proc_wind_mist", textures = { Noise = "T_fx_alice_noise" },
+    scalars = { Black = 0.02, Core = 0.06, Distort = 0.15, Edge = 0.34, Erode = 0.46, Gain = 1.5, Halo = 1, Mono = 1, NScale = 1.35, NSpeed = 1.0, NoiseMul = 0.52, Soft = 20, Twist = 0.65 } },
 }

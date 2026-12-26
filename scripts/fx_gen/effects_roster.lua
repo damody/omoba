@@ -68,7 +68,7 @@ return function(E)
       emitters = {
         L.ground({ name = "NE_Scorch", comment = "Scorch disc 160 cm.", material = "shade", life = 1.0, rate = 2, loop = "Infinite", z = 2,
           from = 160, to = 160, sort = -1, color = L.rgb(0.05, 0.01, 0.0, "0.4 * " .. PULSE) }),
-        L.emitter({ name = "NE_Flames", comment = "14 flames a second rising from the body.", material = "gen_flame", life = { 0.4, 0.6 }, rate = 14,
+        L.emitter({ name = "NE_Flames", comment = "14 flames a second rising from the body.", material = "gen_proc_ember_plume", life = { 0.4, 0.6 }, rate = 14,
           loop = "Infinite", dur = 1.0, camera = 30,
           spawn = { L.pos(0, 0, 40), sphere("45.0"), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 140.0));", SPIN },
           update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(115.0, 45.0, Particles.NormalizedAge) * %s };"):format(L.S),
@@ -101,7 +101,7 @@ return function(E)
           update = { "Drag(UseLinearDrag = true, Drag = 4.0, IgnoreMass = true);", SOLVE,
             ("Vector2 Particles.SpriteSize = hlsl { float2(8.0, 60.0) * (1.0 - Particles.NormalizedAge) * %s };"):format(L.S),
             L.color(L.tint(4.5, fade)) } }),
-        L.emitter({ name = "NE_Smoke", comment = "3 puffs of smoke.", material = "gen_smoke", life = { 0.4, 0.6 }, count = 3, dur = 0.8,
+        L.emitter({ name = "NE_Smoke", comment = "3 puffs of smoke.", material = "gen_proc_earth_ash", life = { 0.4, 0.6 }, count = 3, dur = 0.8,
           spawn = { L.pos(100, 0, 110), sphere("12.0"), "AddVelocity(VelocityMode = Linear, Velocity = (60.0, 0.0, 50.0));", SPIN },
           update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(40.0, 110.0, Particles.NormalizedAge) * %s };"):format(L.S),
             L.color("float4(0.35, 0.33, 0.3, 0.45 * sin(Particles.NormalizedAge * 3.14159))") } }),
@@ -124,7 +124,7 @@ return function(E)
           color = L.rgb(0.03, 0.02, 0.0, "0.7 * " .. fade) }),
         L.glow({ name = "NE_Flash", comment = "Flash at the ground.", material = "gen_glow", life = 0.12, z = 20, from = 200 * k, to = 260 * k,
           color = L.tint(2.0, fade) }),
-        L.emitter({ name = "NE_Dust", comment = "8 dust puffs thrown out low.", material = "gen_smoke", life = { 0.5, 0.8 }, count = 8, dur = 1.0,
+        L.emitter({ name = "NE_Dust", comment = "8 dust puffs thrown out low.", material = "gen_proc_earth_ash", life = { 0.5, 0.8 }, count = 8, dur = 1.0,
           spawn = { L.pos(0, 0, 20), ring(L.num(50 * k)),
             ("AddVelocity(VelocityMode = FromPoint, RandomnessMode = SimulationDefaults, VelocitySpeed = RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = %s, Maximum = %s));"):format(L.num(150 * k), L.num(300 * k)),
             SPIN },
@@ -316,7 +316,7 @@ return function(E)
             L.color(L.rgb(1.6, 2.6, 3.4, L.FADE)) } }),
         L.glow({ name = "NE_Flash", comment = "Flash 140 -> 230 cm.", material = "gen_glow", life = 0.15, z = 80, camera = 40, from = 140, to = 230,
           color = L.tint(2.0, fade) }),
-        L.emitter({ name = "NE_Mist", comment = "5 cold mist puffs.", material = "gen_smoke", life = { 0.6, 0.9 }, count = 5, dur = 1.0,
+        L.emitter({ name = "NE_Mist", comment = "5 cold mist puffs.", material = "gen_proc_earth_ash", life = { 0.6, 0.9 }, count = 5, dur = 1.0,
           spawn = { L.pos(0, 0, 30), ring("60.0"), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 70.0));", SPIN },
           update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(90.0, 170.0, Particles.NormalizedAge) * %s };"):format(L.S),
             L.color("float4(0.7, 0.85, 1.0, 0.45 * sin(Particles.NormalizedAge * 3.14159))") } }),
@@ -368,7 +368,7 @@ return function(E)
           color = L.tint(3.0, PULSE) }),
         L.ground({ name = "NE_Inner", comment = "Inner ring 60 -> 140 cm.", material = "gen_ring", life = 0.55, at = 0.1, from = 60, to = 140, ease = "out",
           z = 5, color = L.tint(3.5, fade) }),
-        L.emitter({ name = "NE_Smoke", comment = "6 smoke puffs.", material = "gen_smoke", life = { 0.5, 0.8 }, count = 6, at = 0.15, dur = 1.2,
+        L.emitter({ name = "NE_Smoke", comment = "6 smoke puffs.", material = "gen_proc_earth_ash", life = { 0.5, 0.8 }, count = 6, at = 0.15, dur = 1.2,
           spawn = { L.pos(0, 0, 40), sphere("50.0"), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 120.0));", SPIN },
           update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(90.0, 180.0, Particles.NormalizedAge) * %s };"):format(L.S),
             L.color("float4(0.4, 0.38, 0.36, 0.55 * sin(Particles.NormalizedAge * 3.14159))") } }),
@@ -507,7 +507,7 @@ return function(E)
     -- ALICE's NS_Mob_CommonProjectile (batch 168): dark glow under, core and star, flames and sparks left behind, in the
     -- projectile's style colour (the cue's Tint).
     return K.aflight(L, { no_dark = true, name = "NS_gen_projectile", comment = "Projectile flight (ALICE Mob_CommonProjectile): dark glow under, core, four-point star, flames, trail, sparks; loops.",
-      tint = { 1.0, 0.85, 0.45 }, z = 110, head = 60, flame = "gen_alice_flameloop" })
+      tint = { 1.0, 0.85, 0.45 }, z = 110, head = 60, flame = "gen_proc_spirit_flare" })
   end
 
   -- ---------------------------------------------------------------------------------------------------------------------

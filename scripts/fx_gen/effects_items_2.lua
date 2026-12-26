@@ -48,7 +48,7 @@ return function(E)
 
   -- `thunderstorms_cloud` (thunderstorm book at the point, radius 600) and `thunderstorms_bolt` (each foe struck, 5 times).
   E.item_storm_cloud = function(L) return K.burst(L, { name = "NS_gen_item_storm_cloud", comment = "Thunderstorm book: storm-blue flash, edge ring at the skill's radius, storm smoke, 1.0 s.",
-    tint = t(STORM), col = STORM, flash = 260, area = true, ring = K.radius(600) * 2, ring_k = 1.4, sparks = { n = 12, ring = 120, speed = { 60, 140 }, up = 80, mat = "gen_smoke", size = { 40, 80 }, k = 0.8 }, z = 250, dur = 1.2 }) end
+    tint = t(STORM), col = STORM, flash = 260, area = true, ring = K.radius(600) * 2, ring_k = 1.4, sparks = { n = 12, ring = 120, speed = { 60, 140 }, up = 80, mat = "gen_proc_earth_ash", size = { 40, 80 }, k = 0.8 }, z = 250, dur = 1.2 }) end
   E.item_storm_bolt = function(L) return K.burst(L, { name = "NS_gen_item_storm_bolt", comment = "Thunderstorm strike: blue bolt from above, flash, sparks; no ring, 0.4 s; lean.",
     tint = t(STORM), col = STORM, column = { w = 90, h = 420, mat = "gen_bolt", life = 0.22, k = 2.2 }, flash = 150, flash_k = 1.4, sparks = { n = 6, speed = { 200, 400 }, up = 40 }, dur = 0.5 }) end
 
@@ -278,7 +278,7 @@ return function(E)
     tint = t(FIRECH), col = FIRECH, foot = { size = 185 }, extra = { side_flames(L, FIRECH, 18) } }) end
   -- `fire_scroll_overhead` (fire scroll / red spear attack). A flame over his head and embers.
   E.item_firescroll_buff = function(L) return K.status(L, { name = "NS_gen_item_firescroll_buff", comment = "Fire scroll attack: flame over his head, embers rising; loops. No ring.",
-    tint = t(FIRESCROLL), col = FIRESCROLL, over = { mat = "gen_flame", size = 70, z = 230 }, motes = { n = 4, up = 180, size = { 5, 12 }, k = 1.4 } }) end
+    tint = t(FIRESCROLL), col = FIRESCROLL, over = { mat = "gen_proc_ember_plume", size = 70, z = 230 }, motes = { n = 4, up = 180, size = { 5, 12 }, k = 1.4 } }) end
   -- `fire_scroll_d03_overhead` (kousetsu samonji attack). A gold star over his head and gold embers.
   E.item_kousetsu_buff = function(L) return K.status(L, { name = "NS_gen_item_kousetsu_buff", comment = "Kousetsu samonji attack: gold star over his head, gold embers rising; loops. No ring.",
     tint = t(KOUSETSUB), col = KOUSETSUB, over = { mat = "gen_star", size = 60, z = 230, spin = true }, motes = { n = 4, up = 180, size = { 5, 12 }, k = 1.4 } }) end
@@ -361,7 +361,7 @@ return function(E)
   E.item_headshot_slow = function(L) return K.status(L, { name = "NS_gen_item_headshot_slow", comment = "Headshot slow: grey weight glow at the legs, marks sinking round it; loops. No ring.",
     tint = t(HEADSHOT), col = HEADSHOT, glow = { size = 110, z = 40, k = 0.6 }, motes = { n = 6, mat = "gen_streak", up = -220, size = { 10, 60 }, k = 1.6, z = 220 } }) end
   E.item_blind = function(L) return K.status(L, { name = "NS_gen_item_blind", comment = "Blind: dark mist over its head; loops. No ring.",
-    tint = t(BLIND), col = BLIND, over = { mat = "gen_smoke", size = 90, z = 190, k = 0.8 } }) end
+    tint = t(BLIND), col = BLIND, over = { mat = "gen_proc_earth_ash", size = 90, z = 190, k = 0.8 } }) end
   E.item_armor_cut = function(L) return K.status(L, { name = "NS_gen_item_armor_cut", comment = "Drain sword armour cut: crimson marks sinking, faint crackle; loops. No ring.",
     tint = t(ARMORCUT), col = ARMORCUT, motes = { n = 4, mat = "gen_streak", up = -180, size = { 6, 36 }, k = 1.2, z = 200 }, crackle = { size = 60, n = 2 } }) end
   E.item_phys_amp = function(L) return K.status(L, { name = "NS_gen_item_phys_amp", comment = "Soul sword physical amplification: dark violet glow at the feet, motes sinking round it; loops. No ring.",
@@ -382,7 +382,7 @@ return function(E)
   E.item_storm_wind = function(L) return K.flight(L, { name = "NS_gen_item_storm_wind", comment = "Storm book wind: small jade swirl head, short streak trail; loops, very lean (about 28 fly at once).",
     tint = t(STORMBOOK), col = STORMBOOK, head = { mat = "gen_swirl", size = 100, spin = true, k = 0.9 }, trail = { n = 6, size = { 8, 30 }, mat = "gen_streak", k = 0.7 } }) end
   E.item_saddle = function(L) return K.flight(L, { name = "NS_gen_item_saddle", comment = "Saddle throw: spinning amber crescent, dust trail; loops, lean.",
-    tint = t(SADDLE), col = SADDLE, head = { mat = "gen_crescent", size = 110, spin = true, k = 1.6 }, trail = { n = 10, size = { 10, 26 }, mat = "gen_smoke", k = 0.6 } }) end
+    tint = t(SADDLE), col = SADDLE, head = { mat = "gen_crescent", size = 110, spin = true, k = 1.6 }, trail = { n = 10, size = { 10, 26 }, mat = "gen_proc_earth_ash", k = 0.6 } }) end
   E.item_nebula_wave = function(L) return K.flight(L, { name = "NS_gen_item_nebula_wave", comment = "Nebula club wave: violet swirl head, star trail; loops, lean.",
     tint = t(NEBULA), col = NEBULA, head = { mat = "gen_swirl", size = 140, spin = true, k = 1.8 }, glow = 170, trail = { n = 14, size = { 6, 18 }, mat = "gen_star" } }) end
   E.item_ice_blade = function(L) return K.flight(L, { name = "NS_gen_item_ice_blade", comment = "Ice storm blade: icy crescent head, frost trail; loops, lean.",
@@ -392,7 +392,7 @@ return function(E)
   E.item_fan_wave = function(L) return K.flight(L, { name = "NS_gen_item_fan_wave", comment = "Commander's fan wave: pale crescent head, wind trail; loops, lean.",
     tint = t(FAN), col = FAN, head = { mat = "gen_crescent", size = 160, k = 1.5 }, glow = 140, trail = { n = 14, size = { 10, 40 }, mat = "gen_streak", k = 0.8 } }) end
   E.item_dragon_breath = function(L) return K.flight(L, { name = "NS_gen_item_dragon_breath", comment = "Great dragon breath: flame head, ember trail; loops.",
-    tint = t(DRAGON), col = DRAGON, head = { mat = "gen_flame", size = 170, k = 1.8 }, glow = 220, trail = { n = 18, size = { 10, 36 }, up = 60 } }) end
+    tint = t(DRAGON), col = DRAGON, head = { mat = "gen_proc_ember_plume", size = 170, k = 1.8 }, glow = 220, trail = { n = 18, size = { 10, 36 }, up = 60 } }) end
 
   -- The rest of the item cues with a known shape (vfx shape inventory 2026-11-13, batch 164).
   local BIGTACHI = { 2.8, 2.8, 3.0 }    -- item_big_tachi crit ready
@@ -409,11 +409,11 @@ return function(E)
   E.item_blowgun_shot = function(L) return K.burst(L, { name = "NS_gen_item_blowgun_shot", comment = "Blowgun shot: small green puff ahead, sparks; no ring, 0.3 s; lean.",
     tint = t(BLOWGUN), col = BLOWGUN, flash = 70, sparks = { n = 5, speed = { 200, 350 }, size = { 4, 10 } }, dur = 0.4 }) end
   E.item_burrow = function(L) return K.status(L, { name = "NS_gen_item_burrow", comment = "Underground: dust stirring at the ground, faint brown glow; loops. No ring.",
-    tint = t(BURROW), col = BURROW, glow = { size = 110, z = 10, k = 0.4 }, motes = { n = 4, mat = "gen_smoke", up = 60, size = { 20, 40 }, k = 0.6, z = 5 } }) end
+    tint = t(BURROW), col = BURROW, glow = { size = 110, z = 10, k = 0.4 }, motes = { n = 4, mat = "gen_proc_earth_ash", up = 60, size = { 20, 40 }, k = 0.6, z = 5 } }) end
   E.item_black_hole = function(L) return K.burst(L, { name = "NS_gen_item_black_hole", comment = "Logs big tachi black hole: dark violet swirl turning, flash; no ring, 0.7 s.",
     tint = t(BLACKHOLE), col = BLACKHOLE, star = { mat = "gen_swirl", size = 220, spin = true }, flash = 140, dur = 0.8 }) end
   E.item_nebula_breath = function(L) return K.slash(L, { name = "NS_gen_item_nebula_breath", comment = "Nebula club breath: flame sweep ahead, flash, embers; 0.5 s.",
-    tint = t(NEBULAFIRE), col = NEBULAFIRE, cut = { mat = "gen_flame", size = 220, k = 1.4 }, flash = 140, spray = { n = 10, speed = { 300, 550 }, size = { 6, 18 } }, dur = 0.6 }) end
+    tint = t(NEBULAFIRE), col = NEBULAFIRE, cut = { mat = "gen_proc_ember_plume", size = 220, k = 1.4 }, flash = 140, spray = { n = 10, speed = { 300, 550 }, size = { 6, 18 } }, dur = 0.6 }) end
   E.item_hunger_flame = function(L) return K.burst(L, { name = "NS_gen_item_hunger_flame", comment = "Burn tick: two small flames licking up; no ring, 0.4 s; very lean (it plays every second).",
     tint = t(HUNGER), col = HUNGER, flash = 60, flames = 2, flame_r = 20, dur = 0.5 }) end
   E.item_hurricane_field = function(L) return K.status(L, { name = "NS_gen_item_hurricane_field", comment = "Hurricane field: 4 jade streaks circling, faint glow; loops. No ring.",
@@ -421,7 +421,7 @@ return function(E)
   E.item_soul_root = function(L) return K.status(L, { name = "NS_gen_item_soul_root", comment = "Soul sword root: green glow at the feet, crackle; loops. No ring.",
     tint = t(SOULROOT), col = SOULROOT, glow = { size = 130, z = 25, k = 0.8 }, crackle = { size = 90, n = 4 } }) end
   E.item_new_moon = function(L) return K.status(L, { name = "NS_gen_item_new_moon", comment = "New moon mark: dark violet mist over its head, faint glint; loops. No ring.",
-    tint = t(NEWMOON), col = NEWMOON, over = { mat = "gen_smoke", size = 80, z = 200, k = 1.0 }, glow = { size = 90, z = 200, k = 0.4 } }) end
+    tint = t(NEWMOON), col = NEWMOON, over = { mat = "gen_proc_earth_ash", size = 80, z = 200, k = 1.0 }, glow = { size = 90, z = 200, k = 0.4 } }) end
 
   -- The last item cues, classified here (vfx shape inventory 2026-11-13, batch 165).
   local JITTE = { 2.4, 2.5, 2.8 }       -- item_ronin_jitte shield
@@ -454,7 +454,7 @@ return function(E)
   E.item_frozen_book = function(L) return K.burst(L, { name = "NS_gen_item_frozen_book", comment = "Frozen book burst: cyan flash, frost star, shards up; no ring, 0.6 s.",
     tint = t(FROZENBOOK), col = FROZENBOOK, star = { mat = "gen_star", size = 170, spin = true }, flash = 170, sparks = { n = 12, ring = 30, speed = { 100, 250 }, up = 380, mat = "gen_star", size = { 8, 20 } }, dur = 0.7 }) end
   E.item_earth_wall = function(L) return K.burst(L, { name = "NS_gen_item_earth_wall", comment = "Earth wall rising: crack at the wall, dust thrown up, rocks; no ring, 0.8 s.",
-    tint = t(EARTH), col = EARTH, crack = 220, sparks = { n = 12, ring = 60, speed = { 30, 90 }, up = 300, mat = "gen_smoke", size = { 30, 60 }, k = 0.7 }, dur = 0.9 }) end
+    tint = t(EARTH), col = EARTH, crack = 220, sparks = { n = 12, ring = 60, speed = { 30, 90 }, up = 300, mat = "gen_proc_earth_ash", size = { 30, 60 }, k = 0.7 }, dur = 0.9 }) end
   E.item_thunderbook = function(L) return K.burst(L, { name = "NS_gen_item_thunderbook", comment = "Thunderbolt book: blue-white bolt from above, flash, sparks; no ring, 0.5 s.",
     tint = t(THUNDERBOOK), col = THUNDERBOOK, column = { w = 100, h = 460, mat = "gen_bolt", life = 0.25, k = 2.2 }, flash = 150, flash_k = 1.3, sparks = { n = 8, speed = { 200, 400 }, up = 60 }, dur = 0.6 }) end
   E.item_teleport_target = function(L) return K.rise(L, { name = "NS_gen_item_teleport_target", comment = "Teleport sword target: violet pillar, motes drawn up; 0.8 s.",

@@ -25,11 +25,20 @@ M.CAPPED = { a34 = true, c10 = true, c12 = true, c24 = true, b32 = true, c17 = t
   -- batch 7 (batch112): 明智光秀 c01, 明智秀滿 c02, 島津義弘 c03, 出雲阿國 c04.
   c01 = true, c02 = true, c03 = true, c04 = true,
   -- batch 8 (batch113): 前田慶次 c05, 石川五右衛門 c06, 立花道雪 c07, 加藤段藏 c08, 齋藤義龍 c14.
-  c05 = true, c06 = true, c07 = true, c08 = true, c14 = true }
+  c05 = true, c06 = true, c07 = true, c08 = true, c14 = true,
+  -- 2026-12-20 procedural single-texture redesign: 本多忠勝 a07, 雜賀孫市 b01, 伊達政宗 b04.
+  a07 = true, b01 = true, b04 = true }
 
 -- Shared systems (not one hero's) built through M.cap, checked by name in tests/fx_gen_test.lua: the silence look
 -- (batch107; fx_silence, a15w_seal and a35e_seal_flame all play it, each in its own tint).
 M.CAPPED_SYSTEMS = { NS_gen_silence = true,
+  -- 2026-12-20 Section 3 shared global VFX redesign (effects_shared.lua): all 19 shared systems capped <= 1.8.
+  NS_gen_fx_hit = true, NS_gen_fx_impact_ring = true, NS_gen_fx_crit = true, NS_gen_aura_motes = true,
+  NS_gen_slow = true, NS_gen_stun = true, NS_gen_root = true, NS_gen_disarm = true,
+  NS_gen_magic_immune = true, NS_gen_invulnerable = true, NS_gen_invis = true, NS_gen_invis_enter = true,
+  NS_gen_invis_exit = true, NS_gen_spell_hint = true, NS_gen_spell_hint_self = true, NS_gen_heal = true,
+  NS_gen_mana = true, NS_gen_level_up = true, NS_gen_fx_death = true, NS_gen_fx_respawn = true,
+  NS_gen_knockback_land = true,
   -- batch114: the placeholder fixes of heroes not yet in CAPPED (酒井 a05, 森蘭丸 a31, 柴田 a27, 織田 a25, 片倉 b14, 菊姬 b11, 秋山 b24).
   NS_gen_a05w_surge = true, NS_gen_a31t_loose = true, NS_gen_a27r_windup = true,
   NS_gen_a25r_windup = true, NS_gen_b14r_windup = true, NS_gen_b11t_windup = true, NS_gen_b24r_resonance = true,

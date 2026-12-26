@@ -84,7 +84,7 @@ return function(E)
 
   -- Dust rolling out low (ALICE T_Smoke_01, 4 x 4 crossfaded), alpha-blended.
   local function dust(o)
-    return L.emitter({ name = o.name, comment = o.comment, material = "gen_alice_smoke", life = o.life or { 0.8, 1.1 }, count = (not o.rate) and o.count or nil, rate = o.rate, loop = o.loop, at = o.at, dur = o.dur or 1.6, sort = -1,
+    return L.emitter({ name = o.name, comment = o.comment, material = "gen_proc_murakami_dust", life = o.life or { 0.8, 1.1 }, count = (not o.rate) and o.count or nil, rate = o.rate, loop = o.loop, at = o.at, dur = o.dur or 1.6, sort = -1,
       spawn = { L.pos(0, 0, o.z or 30), ("ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = %s);"):format(L.num(o.r or 80)),
         ("AddVelocity(VelocityMode = FromPoint, RandomnessMode = SimulationDefaults, VelocitySpeed = RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = %s, Maximum = %s));"):format(L.num(o.speed[1]), L.num(o.speed[2])),
         SPIN },

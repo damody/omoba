@@ -23,7 +23,7 @@ return function(E)
         :format(L.num(o.speed[1]), L.num(o.speed[2]))
     end
     if o.up then spawn[#spawn + 1] = ("AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, %s));"):format(L.num(o.up)) end
-    return L.emitter({ name = o.name, comment = o.comment, material = "gen_smoke", life = o.life, count = o.count, rate = o.rate, at = o.at,
+    return L.emitter({ name = o.name, comment = o.comment, material = "gen_proc_gunpowder_haze", life = o.life, count = o.count, rate = o.rate, at = o.at,
       dur = o.dur, sort = o.sort, camera = o.camera, spawn = spawn,
       update = { ("Drag(UseLinearDrag = true, Drag = %s, IgnoreMass = true);"):format(L.num(o.drag or 2.5)), SOLVE,
         ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(%s, %s, Particles.NormalizedAge) * %s };"):format(L.num(o.size[1]), L.num(o.size[2]), L.S),
@@ -139,7 +139,7 @@ return function(E)
   -- the mesh like A07's lightning), a faint dark veil and a few violet glints; loops.
   E.a13d_shadow = function(L)
     local function skin(name, comment, rate, life, size, up, color)
-      return L.emitter({ name = name, comment = comment, material = "gen_smoke", life = life, rate = rate, loop = "Infinite", gpu = true, camera = 20,
+      return L.emitter({ name = name, comment = comment, material = "gen_proc_gunpowder_haze", life = life, rate = rate, loop = "Infinite", gpu = true, camera = 20,
         spawn = { L.ON_BODY, "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };",
           ("AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, %s));"):format(L.num(up)) },
         update = { SOLVE,

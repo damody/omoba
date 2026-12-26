@@ -80,7 +80,7 @@ return function(E)
       loop = "Infinite", dur = 1.0,
       bounds = "box(-400.0, -400.0, -20.0, 400.0, 400.0, 700.0)",
       emitters = {
-        L.emitter({ name = "NE_Cloud", comment = "6 storm puffs a second, 420 cm up.", material = "gen_smoke", life = { 1.0, 1.4 }, rate = 6, loop = "Infinite", camera = 10,
+        L.emitter({ name = "NE_Cloud", comment = "6 storm puffs a second, 420 cm up.", material = "gen_proc_earth_ash", life = { 1.0, 1.4 }, rate = 6, loop = "Infinite", camera = 10,
           spawn = { L.pos(0, 0, 420), ("ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = %s, DiscCoverage = 1.0);"):format(L.num(140)) },
           update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(180.0, 260.0, Particles.NormalizedAge) * %s };"):format(L.S), L.color(c(STORM, 0.6, "0.8 * " .. PULSE)) } }),
         L.glow({ name = "NE_Flicker", comment = "Flicker 200 cm in the cloud.", material = "gen_bolt", life = 0.1, rate = 3, loop = "Infinite", z = 420, camera = 10, from = 180, to = 220, spin = true, color = c(THUNDER, 1.0, L.FADE) }),

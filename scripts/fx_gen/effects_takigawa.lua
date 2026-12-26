@@ -124,7 +124,7 @@ return function(E)
         L.sparks({ name = "NE_Lift", comment = "10 violet streaks shooting up round him.", shape = "ring", count = 10, z = 15, radius = 35, speed = { 20, 60 }, up = 700, drag = 1.5,
           life = { 0.2, 0.3 }, size = { 8, 80 }, material = "gen_streak", color = ("float4(0.7, 0.25, 1.25, 1.0 * %s)"):format(fade), camera = 40 }),
         L.sparks({ name = "NE_Dust", comment = "5 dust puffs kicked out at the feet.", shape = "ring", count = 5, z = 8, radius = 30, speed = { 120, 220 }, up = 20, drag = 3.0,
-          life = { 0.25, 0.4 }, size = { 30, 60 }, material = "gen_smoke", color = ("float4(0.35, 0.3, 0.35, 0.5 * %s)"):format(fade), camera = 20 }),
+          life = { 0.25, 0.4 }, size = { 30, 60 }, material = "gen_proc_gunpowder_haze", color = ("float4(0.35, 0.3, 0.35, 0.5 * %s)"):format(fade), camera = 20 }),
       },
     })
   end

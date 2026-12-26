@@ -73,6 +73,16 @@ M.IMAGES = {
   -- 伊達's and 真田's own fires (2026-11-16, no repeats): a dragon tongue crawling the floor; spears of fire rising
   -- straight to a point (r16; the angular crystal and the soft tongue before it were refused).
   date_fire = { cols = 4, gain = 1.0 }, sanada_fire = { cols = 4, gain = 1.0 },
+  -- 2026-12-20 zero-flipbook single-texture + procedural calculation (Cols = 1, 512x512):
+  date_dragon_tongue = { gain = 1.0 }, date_flint_wisp = { gain = 1.0, mono = 1 },
+  saika_powder_burst = { gain = 1.0 }, saika_smoke_bomb = { gain = 1.0, mono = 1 },
+  honda_quake_dust = { gain = 1.0, mono = 1 },
+  sanada_flame_spear = { gain = 1.0 }, tamako_amethyst_fire = { gain = 1.0 },
+  sasaki_dream_haze = { gain = 1.0, mono = 1 }, omatsu_blizzard = { gain = 1.0, mono = 1 },
+  murakami_iron_dust = { gain = 1.0, mono = 1 },
+  proc_ember_plume = { gain = 1.0, mono = 1 }, proc_spirit_flare = { gain = 1.0, mono = 1 },
+  proc_gunpowder_haze = { gain = 1.0, mono = 1 }, proc_earth_ash = { gain = 1.0, mono = 1 },
+  proc_venom_glob = { gain = 1.0, mono = 1 }, proc_wind_mist = { gain = 1.0, mono = 1 },
   -- A flat-topped round disc for dark layers (method 6.6, 村上 r5c): drawn by a script, white to r 0.7, soft to 0.96.
   dark_disc = { gain = 1.0, mono = 1 },
   -- 佐佐木小次郎's own swallow (head up) and night mist flipbook (2026-11-16, Grok): white, tinted in engine.
@@ -157,11 +167,11 @@ end
 
 -- Looks shared by many cues: fields of a recipe, overridden by the cue's own row.
 M.LOOKS = {
-  explosion = { system = "burst", sprite = "flame_sheet", size = 180, life = 0.7, ground = "shock_ring", ground_size = 320, ground_seconds = 0.45, grow = 0.3 },
-  explosion_small = { system = "burst", sprite = "flame_sheet", size = 90, life = 0.5 },
+  explosion = { system = "burst", sprite = "proc_ember_plume", size = 180, life = 0.7, ground = "shock_ring", ground_size = 320, ground_seconds = 0.45, grow = 0.3 },
+  explosion_small = { system = "burst", sprite = "proc_ember_plume", size = 90, life = 0.5 },
   flash = { system = "pop", sprite = "soft_glow", size = 160, life = 0.4 },
   hit_sparks = { system = "sparks" },
-  flight_flame = { system = "stream", sprite = "flame_sheet", size = 70, life = 0.4, loop = true, face = true,
+  flight_flame = { system = "stream", sprite = "proc_ember_plume", size = 70, life = 0.4, loop = true, face = true,
     ground = "soft_glow", ground_size = 110, ground_seconds = 20, height = 120 },
   flight_glow = { system = "stream", sprite = "soft_glow", size = 50, life = 0.35, loop = true, face = true,
     ground = "soft_glow", ground_size = 90, ground_seconds = 20, height = 120 },
@@ -188,7 +198,7 @@ M.RECIPES = {
   -- C22 佐佐木小次郎: redesigned 2026-11-16 (fx_gen/effects_sasaki.lua, registry.lua).
   -- A26 濃姬: gunpowder fire and smoke
   a26w_hit_explosion = { look = "explosion_small" },
-  a26e_smoke = { system = "burst", sprite = "smoke_sheet", size = 150, life = 0.8 },
+  a26e_smoke = { system = "burst", sprite = "proc_gunpowder_haze", size = 150, life = 0.8 },
   a26t_bomb_arcana = { look = "flight_flame", ground_size = 170 },
   a26t_small_bomb = { look = "flight_flame", ground_size = 80, size = 40 },
   a26t_overhead_bomb = { ground = "soft_glow", ground_size = 120, ground_seconds = 1.2, height = 220, tint = GOLD },
@@ -236,7 +246,7 @@ M.RECIPES = {
   b27r_model_grow = { look = "flash", tint = GOLD, size = 220 },
   b27t_move_slow = { ground = "slow_chains", ground_size = 140, ground_seconds = 1.2, tint = BLUE },
   b27t_screen_shake = { look = "shockwave", ground_size = 240, tint = GOLD },
-  b27t_slam = { system = "burst", sprite = "smoke_sheet", size = 240, life = 0.7, ground = "dust_crack", ground_size = 900, ground_seconds = 0.8, grow = 0.2 },
+  b27t_slam = { system = "burst", sprite = "proc_earth_ash", size = 240, life = 0.7, ground = "dust_crack", ground_size = 900, ground_seconds = 0.8, grow = 0.2 },
   b27w_armlet_glow = { ground = "soft_glow", ground_size = 180, ground_seconds = 1.2, tint = { 1.0, 0.35, 0.2 } },
   -- C03 島津義弘: iron body, quake and the great hammer
   c03e_move_slow = { ground = "slow_chains", ground_size = 140, ground_seconds = 1.2, tint = BLUE },
@@ -363,11 +373,11 @@ M.FX_ABILITIES = {
   -- 玉子 (VFX redesign 2026-11-15): Q's new starfall cue carries its radius, which drew the shared cyan area ring over
   -- her own edge (c15w_starfall); her effects draw every ability.
   "c15_scatter_shot", "c15_burst_arrow", "c15_precise_light", "c15_hundred_arrows",
-  "a01_tosho_gongen", "a01_heaven_net", "a01_thunder_blade", "a01_mikawa_valor", "a01_realm_momentum",
-  "b20_rock_rush", "b20_ruin_wave", "b20_tenacity", "b20_red_charge",
   -- 阿市 R 極光 (acceptance-oichi-r10 中 1): its cast's area cue drew the shared thick cyan ring over the 800 area as she
   -- raised her hands; her own fine hint ring (c17t_hint) and the aurora show the area.
   "c17_aurora_guard",
+  "a01_tosho_gongen", "a01_heaven_net", "a01_thunder_blade", "a01_mikawa_valor", "a01_realm_momentum",
+  "b20_rock_rush", "b20_ruin_wave", "b20_tenacity", "b20_red_charge",
   "b26_charging_wave", "b26_release_wave", "b26_blood_fury", "b26_kozuke_valor", "b26_unstoppable",
   "c22_swallow_nest", "c22_flying_swallow", "c22_swallow_flash", "c22_dream_mist", "c22_ganryu",
   -- 阿松 (redesign 2026-11-16): W's area is her own snow ring spreading to the 335 edge.
@@ -413,9 +423,9 @@ function M.fit(r)
     if not r.system then r.system, r.sprite, r.size, r.life = "pop", "crescent_slash", r.ground_size, r.ground_seconds end
     r.ground, r.ground_size, r.ground_seconds, r.height, r.grow = nil, nil, nil, nil, nil
   end
-  if r.sprite == "flame_sheet" and not r.tint then r.tint = { 1.0, 0.32, 0.05 } end
-  if r.sprite == "fire_wings" and (r.system == "pop" or r.system == "burst") then r.sprite = "flame_sheet" end
-  if r.sprite == "flame_sheet" and (r.system == "pop" or r.system == "burst") then r.system, r.size = "blaze", math.min(r.size or 110, 110); r.life = math.max(r.life or 0.7, 0.7) end
+  if (r.sprite == "flame_sheet" or r.sprite == "proc_ember_plume") and not r.tint then r.tint = { 1.0, 0.32, 0.05 } end
+  if r.sprite == "fire_wings" and (r.system == "pop" or r.system == "burst") then r.sprite = "proc_ember_plume" end
+  if (r.sprite == "flame_sheet" or r.sprite == "proc_ember_plume") and (r.system == "pop" or r.system == "burst") then r.system, r.size = "blaze", math.min(r.size or 110, 110); r.life = math.max(r.life or 0.7, 0.7) end
   if r.system == "stream" and r.loop and not r.face then
     r.system = "aura"
     -- bold: the status is the skill itself (a channel), so it may stand out more.

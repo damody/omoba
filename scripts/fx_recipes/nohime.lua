@@ -9,19 +9,19 @@ return {
       ground = "glow_pops", ground_size = 230, ground_seconds = 0.4, height = 70, grow = 0.6, face_camera = 0.85 },
     -- a26_powder_kick: powder trailing Mx_Spin_Kick's turn (0.7 s, counter-clockwise), then the blast
     a26e_voice = { ground = "powder_swirl", ground_size = 230, ground_fixed = true, ground_seconds = 0.7, height = 45, delay = 0.1, tint = { 1.0, 0.55, 0.18 }, also = { "fx_layer_powder_keg" } },
-    a26e_rocket_sound = { system = "pop", sprite = "smoke_sheet", size = 120, fixed_size = true, life = 0.7,
+    a26e_rocket_sound = { system = "pop", sprite = "proc_gunpowder_haze", size = 120, fixed_size = true, life = 0.7,
       ground = "glow_spark_burst", ground_size = 420, ground_seconds = 0.45, grow = 0.45, also = { "fx_layer_powder_sparks", "fx_layer_kick_ring" } },
     a26e_smoke = { system = "sparks", tint = ORANGE },
     -- a26_twin_guns: on a crit one flame leaves the pistol that fired. The cue comes at the windup's start; the shot is 0.2 s on, less with her attack speed. Its image has its own colours.
     a26r_crit_gesture = { ground = "glow_comet", ground_size = 220, ground_fixed = true, ground_seconds = 0.3, lead = 30, launch = 120, from_hand = true, delay = 0.15, grow = 0.8, face_camera = 0.85 },
     -- a26_scorching_bomb
     a26t_voice = { system = "pop", sprite = "glow_hit", size = 190, life = 0.35, tint = ORANGE, also = { "fx_layer_oozutsu_cannon" } },
-    a26t_bomb_arcana = { system = "stream", sprite = "flame_sheet", size = 60, life = 0.3, loop = true, face = true,
+    a26t_bomb_arcana = { system = "stream", sprite = "proc_ember_plume", size = 60, life = 0.3, loop = true, face = true,
       mesh = "fire_bomb", ground_size = 90, ground_seconds = 20, height = 110, spin = 360 },
-    a26t_small_bomb = { system = "stream", sprite = "flame_sheet", size = 35, life = 0.2, loop = true, face = true,
+    a26t_small_bomb = { system = "stream", sprite = "proc_ember_plume", size = 35, life = 0.2, loop = true, face = true,
       mesh = "fire_bomb", ground_size = 70, ground_seconds = 20, height = 90, spin = 360 },
     a26t_overhead_bomb = { system = "stream", sprite = "spark_star", size = 50, life = 0.3, loop = true, tint = ORANGE },
-    a26t_big_explosion = { system = "pop", sprite = "smoke_sheet", size = 220, life = 1.0, area = true, also = { "fx_layer_blast_scorch" },
+    a26t_big_explosion = { system = "pop", sprite = "proc_gunpowder_haze", size = 220, life = 1.0, area = true, also = { "fx_layer_blast_scorch" },
       ground = "glow_blast", ground_size = 470, ground_seconds = 0.7, height = 50, face_camera = 0.9, grow = 0.55 },
     a26t_small_explosion = { system = "pop", sprite = "glow_hit", size = 200, life = 0.3, tint = { 1, 1, 1 },
       ground = "glow_mark", ground_size = 150, ground_seconds = 0.5, height = 60, grow = 0.7, face_camera = 0.8 },

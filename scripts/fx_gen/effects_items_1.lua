@@ -29,7 +29,7 @@ return function(E)
   -- `nyx_vendetta_start` (ninja sword stealth, faint so it does not give the wielder away) and `nyx_vendetta_strike`
   -- (the blow out of it, drawn at the wielder).
   E.item_ninja_stealth = function(L) return K.status(L, { name = "NS_gen_item_ninja_stealth", comment = "Ninja sword stealth: faint violet wisps at the feet; loops, lean.",
-    tint = t(SHADOW), col = SHADOW, motes = { n = 3, mat = "gen_smoke", up = 50, size = { 14, 28 }, k = 0.5 }, alpha = 0.5 }) end
+    tint = t(SHADOW), col = SHADOW, motes = { n = 3, mat = "gen_proc_earth_ash", up = 50, size = { 14, 28 }, k = 0.5 }, alpha = 0.5 }) end
   E.item_ninja_strike = function(L) return K.burst(L, { name = "NS_gen_item_ninja_strike", comment = "Ninja sword strike: violet crossed cut, 0.4 s.", tint = t(SHADOW), col = SHADOW,
     star = { mat = "gen_cut_cross", size = 150 }, flash = 110, dur = 0.5 }) end
 

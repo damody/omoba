@@ -133,7 +133,7 @@ return function(E)
       loop = "Infinite", dur = 1.0,
       bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 320.0)",
       emitters = {
-        L.emitter({ name = "NE_Flames", comment = "12 red-violet flame tongues a second.", material = "gen_flame", life = { 0.4, 0.6 }, rate = 12, loop = "Infinite", camera = 20,
+        L.emitter({ name = "NE_Flames", comment = "12 red-violet flame tongues a second.", material = "gen_proc_ember_plume", life = { 0.4, 0.6 }, rate = 12, loop = "Infinite", camera = 20,
           spawn = { L.pos(0, 0, 20), ring(L, 50), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 170.0));" },
           update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(0.75, 1.0) * lerp(90.0, 40.0, Particles.NormalizedAge) * %s };"):format(L.S), L.color(c(ONI, 0.9, PULSE)) } }),
         L.emitter({ name = "NE_Sigil", comment = "Oni sigil 200 cm.", material = "gen_arcane", life = 1.0, rate = 1.5, loop = "Infinite", face = "ground", spawn = { L.pos(0, 0, 4) },

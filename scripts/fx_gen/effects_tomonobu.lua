@@ -84,7 +84,7 @@ return function(E)
       loop = "Infinite", dur = 1.0,
       bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 320.0)",
       emitters = {
-        L.emitter({ name = "NE_Flames", comment = "10 flame tongues a second round him.", material = "gen_flame", life = { 0.4, 0.6 }, rate = 10, loop = "Infinite", camera = 20,
+        L.emitter({ name = "NE_Flames", comment = "10 flame tongues a second round him.", material = "gen_proc_ember_plume", life = { 0.4, 0.6 }, rate = 10, loop = "Infinite", camera = 20,
           spawn = { L.pos(0, 0, 20), ring(L, 50), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 170.0));" },
           update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(0.75, 1.0) * lerp(90.0, 40.0, Particles.NormalizedAge) * %s };"):format(L.S),
             L.color("lerp(" .. c(GOLD, 0.9, PULSE) .. ", " .. c(CRIMSON, 0.8, PULSE) .. ", Particles.NormalizedAge)") } }),

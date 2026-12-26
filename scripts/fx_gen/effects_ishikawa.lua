@@ -101,7 +101,7 @@ return function(E)
       loop = "Infinite", dur = 1.0,
       bounds = "box(-220.0, -220.0, -20.0, 220.0, 220.0, 300.0)",
       emitters = {
-        L.emitter({ name = "NE_Haze", comment = "10 violet haze wisps a second off his body.", material = "gen_smoke", life = { 0.5, 0.8 }, rate = 10, loop = "Infinite", gpu = true,
+        L.emitter({ name = "NE_Haze", comment = "10 violet haze wisps a second off his body.", material = "gen_proc_wind_mist", life = { 0.5, 0.8 }, rate = 10, loop = "Infinite", gpu = true,
           camera = 15, sort = -1,
           spawn = { L.ON_BODY, SPIN, "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 50.0));" },
           update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(40.0, 90.0, Particles.NormalizedAge) * %s };"):format(L.S),
@@ -124,7 +124,7 @@ return function(E)
       dur = 1.0,
       bounds = "box(-300.0, -300.0, -20.0, 300.0, 300.0, 320.0)",
       emitters = {
-        L.emitter({ name = "NE_Smoke", comment = "Dark violet smoke bursting round him.", material = "gen_smoke", life = { 0.5, 0.7 }, count = big and 12 or 8, dur = 1.0, sort = -1,
+        L.emitter({ name = "NE_Smoke", comment = "Dark violet smoke bursting round him.", material = "gen_proc_wind_mist", life = { 0.5, 0.7 }, count = big and 12 or 8, dur = 1.0, sort = -1,
           spawn = { L.pos(0, 0, 80), sphere(L, 40),
             "AddVelocity(VelocityMode = FromPoint, RandomnessMode = SimulationDefaults, VelocitySpeed = RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = 150.0, Maximum = 300.0));", SPIN },
           update = { "Drag(UseLinearDrag = true, Drag = 3.0, IgnoreMass = true);", SOLVE,
@@ -172,7 +172,7 @@ return function(E)
       emitters = {
         bugs(L, { name = "NE_Bugs", comment = "160 insects a second across the swarm.", rate = 280, loop = "Infinite", z = 90, shape = box(L, 240, w * 1.6, 140), speed = 180,
           size = 30, life = { 0.25, 0.4 } }),
-        L.emitter({ name = "NE_Haze", comment = "14 violet haze puffs a second through it.", material = "gen_smoke", life = { 0.35, 0.5 }, rate = 14, loop = "Infinite", camera = 10, sort = -1,
+        L.emitter({ name = "NE_Haze", comment = "14 violet haze puffs a second through it.", material = "gen_proc_wind_mist", life = { 0.35, 0.5 }, rate = 14, loop = "Infinite", camera = 10, sort = -1,
           spawn = { L.pos(0, 0, 80), box(L, 200, w * 1.4, 60), SPIN },
           update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(200.0, 320.0, Particles.NormalizedAge) * %s };"):format(L.S),
             L.color("float4(0.18, 0.07, 0.25, 0.6 * " .. PULSE .. ")") } }),

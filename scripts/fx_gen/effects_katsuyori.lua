@@ -88,7 +88,7 @@ return function(E)
         L.ground({ name = "NE_Wave", comment = "Ring 100 cm -> the edge, faint: it plays on every cast.", material = "gen_shock", life = 0.3, from = 100, to = edge, ease = "out", z = 5, color = c(IRON, 0.45, fade) }),
         L.ground({ name = "NE_Crack", comment = "Crack 200 cm.", material = "gen_crack", life = 0.5, from = 170, to = 210, z = 4, color = c(IRON, 0.8, fade) }),
         L.sparks({ name = "NE_Dust", comment = "8 dust puffs.", count = 8, z = 30, shape = "ring", radius = 60, speed = { 300, 500 }, up = 40, drag = 2.5, life = { 0.3, 0.5 },
-          size = { 20, 45 }, material = "gen_smoke", color = c(IRON, 0.6, fade), camera = 20 }),
+          size = { 20, 45 }, material = "gen_proc_earth_ash", color = c(IRON, 0.6, fade), camera = 20 }),
       },
     })
   end

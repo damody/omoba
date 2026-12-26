@@ -74,7 +74,7 @@ return function(E)
     local crack_place, crack_spawn = spokes(5, 70, edge * 0.32)
     return L.system({
       name = "NS_gen_a07e_red_thunder",
-      comment = "A07 赤雷擊 (redesign 2026-11-13): dark floor, white-hot strike, great bolt, rolling bolts over 525, shock ring to the edge, floor cracks, rock chips, dust, held edge ring; 1.2 s.",
+      comment = "A07 赤雷擊 (redesign 2026-11-13 / 2026-12-20, zero flipbooks): dark floor, burnt quake cracks, white-hot strike, great bolt, rolling bolts over 525, shock ring to the edge, floor cracks, rock chips, procedural shockwave dust, held edge ring; 1.2 s.",
       props = { "Color Tint = (1.0, 0.06, 0.03, 1.0)" },
       dur = 1.4,
       bounds = ("box(%s, %s, -20.0, %s, %s, 800.0)"):format(-edge / 2 - 60, -edge / 2 - 60, edge / 2 + 60, edge / 2 + 60),
@@ -82,6 +82,8 @@ return function(E)
         F.debug_range(525),
         F.dark({ z = 22, name = "NE_Shade", comment = "The whole area pressed iron-dark, 55 %, 1.0 s.", from = edge * 0.95, to = edge, life = 1.0, alpha = 0.55, rgb = IRON }),
         F.dark({ name = "NE_Crater", comment = "Crater 380 cm at the spear, 85 %, 1.2 s.", from = 340, to = 400, life = 1.2, alpha = 0.85, rgb = IRON, z = 23 }),
+        L.ground({ name = "NE_QuakeScorch", comment = "Angular burnt quake cracks multiplied into the floor 580 cm, 1.15 s.", material = "gen_dark_quake", life = 1.15, count = 1, dur = 1.4,
+          from = 520, to = 585, z = 24, sort = -1, color = L.rgb(0.38, 0.26, 0.24, "saturate(Particles.Age / 0.04) * saturate((1.0 - Particles.NormalizedAge) * 2.2)") }),
         F.shape({ name = "NE_Shock", comment = "Shock ring 140 cm -> the 525 edge in 0.3 s, eroding.", material = "gen_shape_ring", face = "ground", z = 26, life = 0.32,
           from = 140, to = edge, ease = "out", rot = "random", color = L.tint(3.0, F.FADE) }),
         F.shape({ name = "NE_Edge", comment = "Edge ring at the border, held 0.8 s: the slowed zone.", material = "gen_shape_ring", face = "ground", z = 27, life = 0.85,
@@ -104,15 +106,15 @@ return function(E)
           life = { 0.18, 0.3 }, size = { 24, 24 }, color = L.tint(5.0, F.FADE) }),
         F.fling({ name = "NE_Chips", comment = "10 rock chips thrown up, tumbling and falling.", material = "gen_shape_shard", tumble = 720, keep = true, count = 10, z = 20, radius = 50,
           speed = { 250, 550 }, up = 450, drag = 0.8, gravity = 2200, life = { 0.45, 0.65 }, size = { 16, 26 }, color = rgb(ROCK, "1.0 * " .. F.HOLD) }),
-        L.emitter({ name = "NE_Dust", comment = "10 dust puffs rolling out low (ALICE T_Smoke_01, 4 x 4 crossfaded).", material = "gen_alice_smoke", life = { 0.7, 1.0 }, count = 10,
+        L.emitter({ name = "NE_Dust", comment = "10 single-texture procedural shockwave dust plumes rolling out low (T_fx_honda_quake_dust + M_OmFxProc, zero flipbooks).", material = "gen_proc_honda_dust", life = { 0.75, 1.05 }, count = 10,
           at = 0.05, dur = 1.4, sort = -1,
-          spawn = { L.pos(0, 0, 25), "ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = 90.0);",
+          spawn = { L.pos(0, 0, 26), "ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = 90.0);",
             "AddVelocity(VelocityMode = FromPoint, RandomnessMode = SimulationDefaults, VelocitySpeed = RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = 300.0, Maximum = 520.0));",
             "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };" },
           update = { "Drag(UseLinearDrag = true, Drag = 2.5, IgnoreMass = true);", F.noise(80, 2), F.SOLVE,
             "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 + Particles.Age * 40.0 };",
-            ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(100.0, 190.0, Particles.NormalizedAge) * %s };"):format(L.S),
-            L.color("float4(0.32, 0.22, 0.2, 0.55 * sin(Particles.NormalizedAge * 3.14159))") } }),
+            ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(110.0, 205.0, Particles.NormalizedAge) * %s };"):format(L.S),
+            L.color("float4(0.28, 0.19, 0.17, 0.74 * sin(Particles.NormalizedAge * 3.14159))") } }),
       },
     })
   end
@@ -125,13 +127,14 @@ return function(E)
   E.a07r_crit = function(L)
     return L.system({
       name = "NS_gen_a07r_crit",
-      comment = "A07 crit (redesign 2026-11-13; quiet 2026-11-16): one short crescent cut 180 cm, small white-hot flash, 6 metal sparks; 0.25 s.",
+      comment = "A07 crit (redesign 2026-11-13 / 2026-12-20, zero flipbooks; quiet 2026-11-16): one short crescent cut 180 cm, compact red bolt jolt, small white-hot flash, 6 metal sparks; 0.25 s.",
       props = { "Color Tint = (1.0, 0.06, 0.03, 1.0)" },
       dur = 0.5,
       bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 300.0)",
       emitters = {
         F.shape({ name = "NE_Cut", comment = "One crescent cut 160 -> 200 cm, eroding as it opens, 0.16 s.", material = "gen_shape_arc", z = 100, camera = 50,
           life = 0.16, from = 160, to = 200, rot = 35, spin = 20, color = L.tint(3.0, F.FADE) }),
+        F.bolts({ name = "NE_CritJolt", comment = "Compact red thunder jolt 135 cm at the spear blow, 0.09 s.", count = 1, h = 135, w = 46, k = 3.0, camera = 48, life = { 0.08, 0.1 } }),
         F.shape({ name = "NE_Flash", comment = "Small white-hot flash 70 cm, 0.08 s, peaking 1.4 x (7.6).", material = "gen_shape_glow", z = 100, camera = 50, life = 0.08, from = 60, to = 80,
           color = rgb(WHITE_HOT, ("0.8 * %s * %s"):format(F.FADE, F.peak(0.025, 0.4, 0.02))) }),
         F.dark({ z = 22, name = "NE_Scar", comment = "A small iron-dark scar 140 cm under the foe, 0.35 s (7.6: ground, quiet).", from = 120, to = 150, life = 0.35, alpha = 0.6, rgb = IRON }),
@@ -151,7 +154,7 @@ return function(E)
     local reach = radius(365) * 2 -- the splash range, drawn round the struck foe
     return L.system({
       name = "NS_gen_a07t_cleave",
-      comment = "A07 戰國最強 chaos thunder blast on each attack (redesign 2026-11-13, r7): dark chaos core, fireball and blast shell, 5 red bolts bursting, scorch, dust blown low toward the splash range, debris, smoke, sparks; 0.6 s.",
+      comment = "A07 戰國最強 chaos thunder blast on each attack (redesign 2026-11-13 / 2026-12-20, zero flipbooks): dark chaos core, fireball and blast shell, 5 red bolts bursting, scorch, procedural shockwave dust & dark blast smoke, debris, sparks; 0.6 s.",
       props = { "Color Tint = (1.0, 0.06, 0.03, 1.0)" },
       dur = 0.6,
       bounds = ("box(%s, %s, -20.0, %s, %s, 500.0)"):format(-reach / 2 - 80, -reach / 2 - 80, reach / 2 + 80, reach / 2 + 80),
@@ -169,20 +172,20 @@ return function(E)
           from = 120, to = 340, ease = "out", rot = "random", color = L.tint(5.0, F.FADE) }),
         F.dark({ z = 22, name = "NE_Scorch", comment = "Blast scorch 260 cm under the foe, 75 %, 0.6 s (a hit is no area: no ring).", from = 220, to = 280, life = 0.6, alpha = 0.75,
           rgb = IRON }),
-        F.fling({ name = "NE_Dustwave", comment = "12 dust puffs blown out low over the floor toward the splash range.", material = "gen_alice_smoke", tumble = 90, count = 12,
-          z = 25, shape = "ring", radius = 60, speed = { reach * 0.9, reach * 1.4 }, drag = 4.0, life = { 0.35, 0.5 }, size = { 90, 90 },
-          color = "float4(0.3, 0.2, 0.17, 0.5 * sin(Particles.NormalizedAge * 3.14159))" }),
+        F.fling({ name = "NE_Dustwave", comment = "12 single-texture procedural dust plumes blown out low over the floor toward the splash range.", material = "gen_proc_honda_dust", tumble = 90, count = 12,
+          z = 25, shape = "ring", radius = 60, speed = { reach * 0.9, reach * 1.4 }, drag = 4.0, life = { 0.35, 0.5 }, size = { 96, 96 },
+          color = "float4(0.28, 0.18, 0.15, 0.68 * sin(Particles.NormalizedAge * 3.14159))" }),
         F.fling({ name = "NE_Debris", comment = "8 rock chips blown up and out, tumbling and falling.", material = "gen_shape_rock", tumble = 720, keep = true, count = 8, z = 40,
           radius = 30, speed = { 400, 750 }, up = 380, drag = 1.0, gravity = 2400, life = { 0.4, 0.55 }, size = { 18, 28 }, color = rgb(ROCK, "1.0 * " .. F.HOLD) }),
-        L.emitter({ name = "NE_Smoke", comment = "6 puffs of dark blast smoke thrown out and rising (ALICE T_Smoke_01, crossfaded).", material = "gen_alice_smoke", life = { 0.45, 0.6 },
+        L.emitter({ name = "NE_Smoke", comment = "6 single-texture procedural dark blast smoke puffs thrown out and rising (zero flipbooks).", material = "gen_proc_honda_dust", life = { 0.45, 0.62 },
           count = 6, at = 0.04, dur = 0.8, sort = -1,
           spawn = { L.pos(0, 0, 90), "ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = 40.0);",
             "AddVelocity(VelocityMode = FromPoint, RandomnessMode = SimulationDefaults, VelocitySpeed = RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = 250.0, Maximum = 450.0));",
             "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };" },
           update = { "Drag(UseLinearDrag = true, Drag = 3.0, IgnoreMass = true);", F.noise(80, 2), F.SOLVE,
             "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 + Particles.Age * 50.0 };",
-            ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(90.0, 180.0, Particles.NormalizedAge) * %s };"):format(L.S),
-            L.color("float4(0.22, 0.1, 0.08, 0.6 * sin(Particles.NormalizedAge * 3.14159))") } }),
+            ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(95.0, 185.0, Particles.NormalizedAge) * %s };"):format(L.S),
+            L.color("float4(0.22, 0.08, 0.06, 0.76 * sin(Particles.NormalizedAge * 3.14159))") } }),
         F.bolts({ name = "NE_Burst", comment = "5 red bolts 260 cm bursting round it.", count = 5, r = 110, h = 260, w = 80, k = 3.6, life = { 0.12, 0.18 } }),
         F.bolts({ name = "NE_Centre", comment = "One bolt 300 cm through the body.", count = 1, h = 300, w = 90, k = 4.0, camera = 50, life = { 0.1, 0.14 } }),
         F.shape({ name = "NE_Floor", comment = "Red light on the floor out toward the splash range, 0.3 s (a soft disc, not a ring).", material = "gen_shape_glow", face = "ground", z = 24,
@@ -200,7 +203,7 @@ return function(E)
   E.a07e_jolt = function(L)
     return L.system({
       name = "NS_gen_a07e_jolt",
-      comment = "A07 赤雷擊 slow on a foe (2026-11-14): dim red floor glow breathing, small red bolts crackling at the feet; loops.",
+      comment = "A07 赤雷擊 slow on a foe (redesign 2026-11-14 / 2026-12-20, zero flipbooks): dim red floor glow breathing, small red bolts crackling at the feet; loops.",
       props = { "Color Tint = (1.0, 0.06, 0.03, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 200.0)",
@@ -224,13 +227,33 @@ return function(E)
   E.a07w_convert = function(L)
     return L.system({
       name = "NS_gen_a07w_convert",
-      comment = "A07 毫髮無傷 conversion status (2026-11-14): a few gold motes rising, no chevrons; loops.",
+      comment = "A07 毫髮無傷 conversion status (redesign 2026-11-14 / 2026-12-20, zero flipbooks): onset gold rays, procedural golden aegis wave, inward-absorbing vital gold threads, rising gold motes (no generic chevrons); loops.",
       props = { "Color Tint = (1.0, 0.65, 0.2, 1.0)" },
       loop = "Infinite", dur = 1.0,
-      bounds = "box(-120.0, -120.0, -20.0, 120.0, 120.0, 300.0)",
+      bounds = "box(-180.0, -180.0, -20.0, 180.0, 180.0, 300.0)",
       emitters = {
-        F.fling({ name = "NE_Motes", comment = "3 gold motes a second rising.", rate = 3, loop = "Infinite", shape = "ring", radius = 35, z = 40, speed = { 5, 15 }, up = 240,
-          drag = 1.0, life = { 0.5, 0.8 }, size = { 8, 40 }, color = rgb(GOLD, F.FADE) }),
+        F.shape({ name = "NE_OnsetRays", comment = "Initial golden guard flare 185 cm (first loop only).", material = "gen_flare_rays", z = 98, camera = 44,
+          life = 0.18, count = 1, loop = "Infinite", dur = 1.0, from = 135, to = 185, ease = "out", rot = "random", spin = 24,
+          color = rgb(GOLD, "(1.0 - step(0.25, Emitter.Age)) * pow(1.0 - Particles.NormalizedAge, 2.0)") }),
+        L.emitter({ name = "NE_AegisWave", comment = "Single-texture procedural golden conversion membrane 182 cm breathing softly.", material = "gen_proc_aegis",
+          life = 1.0, rate = 1.6, loop = "Infinite", dur = 1.0, camera = 32,
+          spawn = { L.pos(0, 0, 98), "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };" },
+          update = {
+            "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 + Particles.NormalizedAge * 24.0 };",
+            ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(192.0, 176.0, Particles.NormalizedAge) * %s };"):format(L.S),
+            L.color(rgb(GOLD, "0.34 * " .. F.PULSE, 0.85)),
+          } }),
+        L.emitter({ name = "NE_AbsorbThreads", comment = "6 golden threads a second drawn inward to the chest (absorbing incoming damage into health).",
+          material = "gen_shape_streak", life = 0.45, rate = 6, loop = "Infinite", dur = 1.0, face = "velocity", camera = 34,
+          spawn = { L.pos(0, 0, 95),
+            "ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = 110.0);",
+            "AddVelocity(VelocityMode = FromPoint, RandomnessMode = SimulationDefaults, VelocitySpeed = RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = -220.0, Maximum = -150.0));",
+            "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 45.0));" },
+          update = { F.SOLVE,
+            ("Vector2 Particles.SpriteSize = hlsl { float2(7.0, 36.0) * %s * %s };"):format(F.PULSE, L.S),
+            L.color(rgb(GOLD, "0.85 * " .. F.PULSE)) } }),
+        F.fling({ material = "gen_shape_glow", tumble = 1, name = "NE_Motes", comment = "6 round gold motes a second rising.", rate = 6, loop = "Infinite", shape = "ring", radius = 40, z = 35, speed = { 5, 18 }, up = 160,
+          drag = 1.0, noise = 65, life = { 0.55, 0.85 }, size = { 10, 12 }, color = rgb(GOLD, F.FADE) }),
       },
     })
   end
@@ -246,7 +269,7 @@ return function(E)
     end
     return L.system({
       name = "NS_gen_a07d_rouse",
-      comment = "A07 奮起 (redesign 2026-11-13): dark floor, two crescents sweeping on the floor, one round the body, flash, rising embers; 0.7 s.",
+      comment = "A07 奮起 (redesign 2026-11-13 / 2026-12-20, zero flipbooks): dark floor, two crescents sweeping on the floor, one round the body, flash, procedural battle-steam dust, rising embers; 0.7 s.",
       props = { "Color Tint = (1.0, 0.08, 0.03, 1.0)" }, -- r11: (1.0, 0.38, 0.06) in the registry read gold-orange; the main red
       dur = 0.9,
       bounds = "box(-260.0, -260.0, -20.0, 260.0, 260.0, 400.0)",
@@ -264,6 +287,14 @@ return function(E)
           from = 360, to = 440, camera = 20, color = "float4(1.0, 1.0, 1.0, " .. F.PULSE .. ")" }),
         F.fling({ material = "gen_shape_glow", tumble = 1, name = "NE_Embers", comment = "18 red embers rising round him.", count = 18, at = 0.1, shape = "ring", radius = 80, z = 20, speed = { 20, 80 }, up = 560,
           drag = 1.8, noise = 120, life = { 0.35, 0.6 }, size = { 24, 24 }, color = L.tint(2.4, F.FADE) }), -- r11: 5.0 x the tint read gold
+        L.emitter({ name = "NE_RouseDust", comment = "5 single-texture procedural red-iron battle-steam puffs kicked out low by the spear whirl.", material = "gen_proc_honda_dust",
+          life = { 0.45, 0.65 }, count = 5, at = 0.05, dur = 0.9, sort = -1,
+          spawn = { L.pos(0, 0, 32), "ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = 75.0);",
+            "AddVelocity(VelocityMode = FromPoint, RandomnessMode = SimulationDefaults, VelocitySpeed = RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = 120.0, Maximum = 240.0));",
+            "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 95.0));", "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };" },
+          update = { "Drag(UseLinearDrag = true, Drag = 2.0, IgnoreMass = true);", F.SOLVE,
+            ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(85.0, 150.0, Particles.NormalizedAge) * %s };"):format(L.S),
+            L.color("float4(0.38, 0.1, 0.07, 0.6 * sin(Particles.NormalizedAge * 3.14159))") } }),
       },
     })
   end
@@ -274,7 +305,7 @@ return function(E)
   E.a07d_roused = function(L)
     return L.system({
       name = "NS_gen_a07d_roused",
-      comment = "A07 奮起 status (redesign 2026-11-13): faint red heat ring breathing at the feet, rising embers; loops.",
+      comment = "A07 奮起 status (redesign 2026-11-13 / 2026-12-20, zero flipbooks): faint red heat disc breathing at the feet, rising embers, crackling bolts; loops.",
       props = { "Color Tint = (1.0, 0.08, 0.03, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-180.0, -180.0, -20.0, 180.0, 180.0, 320.0)",
@@ -316,7 +347,7 @@ return function(E)
   E.a07w_unscathed = function(L)
     return L.system({
       name = "NS_gen_a07w_unscathed",
-      comment = "A07 毫髮無傷 cast (redesign 2026-11-13): upright gold spear light, shell closing, floor ring closing, brace flash, glancing sparks; 0.6 s.",
+      comment = "A07 毫髮無傷 cast (redesign 2026-11-13 / 2026-12-20, zero flipbooks): upright gold spear light, procedural golden aegis dome & shell closing, floor ring closing, brace flash, glancing sparks; 0.6 s.",
       props = { "Color Tint = (1.0, 0.65, 0.2, 1.0)" },
       dur = 0.8,
       bounds = "box(-220.0, -220.0, -20.0, 220.0, 220.0, 420.0)",
@@ -326,6 +357,8 @@ return function(E)
           from = 380, to = 360, w = 0.16, h = 1.0, color = rgb(GOLD, F.FADE) }),
         F.shape({ name = "NE_Shell", comment = "Thick gold shell 330 -> 250 cm closing on the body and held, 0.8 s (r3: a thin 0.5 s ring read as nothing).", material = "gen_shape_shell",
           z = 100, camera = 35, life = 0.8, from = 330, to = 250, ease = "out", rot = "random", spin = 60, color = rgb(GOLD, "0.9 * " .. F.HOLD) }),
+        F.shape({ name = "NE_ProcDome", comment = "Single-texture procedural golden plate membrane 310 -> 246 cm closing with flowing noise.", material = "gen_proc_aegis",
+          z = 100, camera = 33, life = 0.78, from = 310, to = 246, ease = "out", rot = "random", spin = -25, color = rgb(GOLD, "0.75 * " .. F.HOLD, 0.9) }),
         F.shape({ name = "NE_ShellFill", comment = "Faint gold inside the shell, 250 cm, 0.8 s.", material = "gen_shape_glow", z = 100, camera = 30, life = 0.8, from = 300, to = 250,
           color = rgb(GOLD, "0.3 * " .. F.HOLD, 0.6) }),
         F.shape({ name = "NE_Ring", comment = "Floor ring 320 -> 150 cm, closing.", material = "gen_shape_ring", face = "ground", z = 24, life = 0.4, from = 320, to = 150,
@@ -345,7 +378,7 @@ return function(E)
   E.a07w_golden = function(L)
     return L.system({
       name = "NS_gen_a07w_golden",
-      comment = "A07 毫髮無傷 status (redesign 2026-11-13): the body shining gold, rising gold motes, glints; loops.",
+      comment = "A07 毫髮無傷 status (redesign 2026-11-13 / 2026-12-20, zero flipbooks): the body shining gold, procedural golden ward shell, rising gold motes, glints; loops.",
       props = { "Color Tint = (1.0, 0.65, 0.2, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 340.0)",
@@ -386,7 +419,7 @@ return function(E)
     end
     return L.system({
       name = "NS_gen_a07t_strongest",
-      comment = "A07 戰國最強 (redesign 2026-11-18, w9: 3 floor cracks on spokes from 140 cm, in User.Scale; w8: 4 floor cracks at 0.35 s after the thunder's; w7: no flat dark disc, burnt-crack scorch; w6: floor cracks run out from his feet; w5: body bolts kept on the armour, upright; HDR <= 1.8): once a great bolt crashing on him with a shock ring; then red bolts crawling on his body, burning eyes, rising war aura, dark pulse; loops.",
+      comment = "A07 戰國最強 (redesign 2026-11-18 / 2026-12-20, zero flipbooks; HDR <= 1.8): once a great bolt crashing on him with burnt cracks and procedural scorch smoke/dust; then red bolts crawling on his body, burning eyes, Honda kamon, rising war aura, dark pulse; loops.",
       props = { "Color Tint = (1.0, 0.06, 0.03, 1.0)", L.BODY_MESH },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-500.0, -500.0, -20.0, 500.0, 500.0, 900.0)",
@@ -402,15 +435,15 @@ return function(E)
         F.light({ name = "NE_AwakeLight", comment = "Once: the strike lights the ground red, 1100 cm, 0.3 s (7.6).", at = 0.15, z = 250, radius = 1100, life = 0.3, color = { 1.0, 0.1, 0.05 }, k = 7.0 }),
         -- r15 (acceptance-honda-r14 中 1: 8 dark puffs of 90-180 cm at 0.22 were not seen 772-800): 14 scorch-red puffs
         -- 120 -> 260 cm, warmer and lighter than the pressed floor so they read over it, 1.2-1.6 s, rolling out then rising.
-        L.emitter({ name = "NE_AwakeScorchSmoke", comment = "Once: 18 puffs 100 -> 185 cm of scorch-red smoke (the flipbook budget) rolling out and rising after the strike, 1.2-1.6 s (ALICE smoke, curl noise; 7.6 residue).", material = "gen_alice_smoke",
-          life = { 1.2, 1.6 }, count = 18, at = 0.2, dur = 1.8, sort = -1,
+        L.emitter({ name = "NE_AwakeScorchSmoke", comment = "Once: 16 single-texture procedural scorch-red smoke plumes 105 -> 195 cm rolling out and rising after the strike, 1.2-1.6 s (T_fx_honda_quake_dust + M_OmFxProc, zero flipbooks).", material = "gen_proc_honda_dust",
+          life = { 1.2, 1.6 }, count = 16, at = 0.2, dur = 1.8, sort = -1,
           spawn = { L.pos(0, 0, 40), "ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = 110.0);",
             "AddVelocity(VelocityMode = FromPoint, RandomnessMode = SimulationDefaults, VelocitySpeed = RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = 150.0, Maximum = 320.0));",
             "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 120.0));", "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };" },
           update = { "Drag(UseLinearDrag = true, Drag = 1.6, IgnoreMass = true);", F.noise(110, 2), F.SOLVE,
             "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 + Particles.Age * 40.0 };",
-            ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(100.0, 185.0, Particles.NormalizedAge) * %s };"):format(L.S),
-            L.color("float4(0.42, 0.12, 0.09, 0.6 * saturate(Particles.NormalizedAge * 6.0) * (1.0 - Particles.NormalizedAge))") } }),
+            ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(105.0, 195.0, Particles.NormalizedAge) * %s };"):format(L.S),
+            L.color("float4(0.42, 0.1, 0.08, 0.74 * saturate(Particles.NormalizedAge * 6.0) * (1.0 - Particles.NormalizedAge))") } }),
         -- r15 7.6 ground: a scorch multiplied into the floor (M_OmFxDark), red cracks of light on it, rock dust pushed out.
         L.ground({ name = "NE_AwakeScorch", comment = "Once: the floor scorched with burnt cracks (multiply) 520 cm, 1.6 s (w7: was a flat disc).", material = "gen_dark_quake", life = 1.6, count = 1, at = 0.15, dur = 1.8,
           from = 500, to = 520, z = 21, sort = -2, color = L.rgb(0.42, 0.3, 0.28, "saturate(Particles.Age / 0.05) * saturate((1.0 - Particles.NormalizedAge) * 2.5)") }),
@@ -423,14 +456,14 @@ return function(E)
         F.shape({ name = "NE_AwakeCracks", comment = "Once at 0.35 s: 3 cracks of red light running out on the floor from 70 cm round his feet, 300-420 cm long, cooling over 0.9 s.", material = "gen_shape_bolt", face = "axis",
           place = awake_place, spawn = awake_spawn,
           count = 3, at = 0.35, life = { 0.7, 0.95 }, dur = 1.8, from = 300, to = 420, w = 0.16, h = 1.0, color = L.tint(2.4, F.FADE .. " * " .. F.FADE) }),
-        L.emitter({ name = "NE_AwakeDust", comment = "Once: 10 rock-dust puffs pushed out low by the strike.", material = "gen_alice_smoke", life = { 0.6, 0.9 }, count = 10,
+        L.emitter({ name = "NE_AwakeDust", comment = "Once: 10 single-texture procedural rock-dust plumes pushed out low by the strike (zero flipbooks).", material = "gen_proc_honda_dust", life = { 0.6, 0.9 }, count = 10,
           at = 0.16, dur = 1.8, sort = -1,
-          spawn = { L.pos(0, 0, 20), "ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = 80.0);",
+          spawn = { L.pos(0, 0, 22), "ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = 80.0);",
             "AddVelocity(VelocityMode = FromPoint, RandomnessMode = SimulationDefaults, VelocitySpeed = RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = 400.0, Maximum = 650.0));",
             "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };" },
           update = { "Drag(UseLinearDrag = true, Drag = 2.5, IgnoreMass = true);", F.noise(80, 2), F.SOLVE,
-            ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(80.0, 170.0, Particles.NormalizedAge) * %s };"):format(L.S),
-            L.color("float4(0.34, 0.24, 0.21, 0.55 * sin(Particles.NormalizedAge * 3.14159))") } }),
+            ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(88.0, 180.0, Particles.NormalizedAge) * %s };"):format(L.S),
+            L.color("float4(0.28, 0.2, 0.17, 0.7 * sin(Particles.NormalizedAge * 3.14159))") } }),
         F.fling({ name = "NE_AwakeChips", comment = "Once: 8 rock chips 10-34 cm thrown up, tumbling and falling (sizes uneven).", material = "gen_shape_shard", tumble = 720, keep = true, count = 8, at = 0.15, dur = 1.8,
           z = 20, radius = 60, speed = { 250, 600 }, up = 500, drag = 0.8, gravity = 2200, life = { 0.5, 0.75 }, size = { 10, 34 }, color = rgb(ROCK, "1.0 * " .. F.HOLD) }),
         -- r15 7.6 residue: red embers drifting up and wandering, dense near him and sparse out wide (two emitters).

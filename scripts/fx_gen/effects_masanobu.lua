@@ -20,7 +20,7 @@ return function(E)
       emitters = {
         require("fx_gen.kit").foot(L, 170, GHOST),
         L.sparks({ name = "NE_Trail", comment = "10 ghost wisps a second left behind.", rate = 10, loop = "Infinite", world = true, z = 90, radius = 40, speed = { 5, 15 }, up = 40, drag = 1.0,
-          life = { 0.4, 0.6 }, size = { 15, 40 }, material = "gen_smoke", color = c(require("fx_gen.kit").peak(GHOST, 1.8), 1.0, L.FADE), camera = 15 }),
+          life = { 0.4, 0.6 }, size = { 15, 40 }, material = "gen_proc_gunpowder_haze", color = c(require("fx_gen.kit").peak(GHOST, 1.8), 1.0, L.FADE), camera = 15 }),
         -- 2026-12-26: a ghost pacing round him tells it from the other violet states by shape, standing still or running.
         L.emitter({ name = "NE_Steps", comment = "5 ghost footprints a second, left and right in turn, walking a 95 cm circle round him and fading in 1.8 s. Particle 2n is the heel of step n, 2n + 1 its sole; toes point the way it walks.", material = "gen_dark_flat", life = 1.8, rate = 10, loop = "Infinite", face = "ground",
           spawn = { "float Particles.Step = hlsl { floor(float(Particles.UniqueID) * 0.5) };", "float Particles.Sole = hlsl { frac(float(Particles.UniqueID) * 0.5) < 0.25 ? 0.0 : 1.0 };",

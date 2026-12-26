@@ -18,7 +18,7 @@ return function(E)
     return ("ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = %s);"):format(L.num(r))
   end
   local function flames(L, col, rate, size)
-    return L.emitter({ name = "NE_Flames", comment = ("%d flame tongues a second."):format(rate), material = "gen_flame", life = { 0.4, 0.6 }, rate = rate, loop = "Infinite", camera = 20,
+    return L.emitter({ name = "NE_Flames", comment = ("%d flame tongues a second."):format(rate), material = "gen_proc_ember_plume", life = { 0.4, 0.6 }, rate = rate, loop = "Infinite", camera = 20,
       spawn = { L.pos(0, 0, 20), ring(L, 45), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 170.0));" },
       update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(0.75, 1.0) * lerp(%s, %s, Particles.NormalizedAge) * %s };"):format(L.num(size), L.num(size * 0.4), L.S),
         L.color(c(col, 0.9, PULSE)) } })
@@ -65,7 +65,7 @@ return function(E)
       dur = 0.5,
       bounds = "box(-120.0, -120.0, -20.0, 120.0, 120.0, 220.0)",
       emitters = {
-        L.glow({ name = "NE_Burst", comment = "Burst 90 cm.", material = "gen_flame", life = 0.2, z = 90, camera = 40, from = 70, to = 100, spin = true, color = c(FIRE, 0.9, fade) }),
+        L.glow({ name = "NE_Burst", comment = "Burst 90 cm.", material = "gen_proc_ember_plume", life = 0.2, z = 90, camera = 40, from = 70, to = 100, spin = true, color = c(FIRE, 0.9, fade) }),
         L.sparks({ name = "NE_Embers", comment = "5 embers.", count = 5, z = 90, radius = 10, speed = { 100, 200 }, up = 80, drag = 2.5, life = { 0.18, 0.3 }, size = { 4, 14 },
           color = c(FIRE, 1.2, fade), camera = 40 }),
       },
@@ -87,7 +87,7 @@ return function(E)
         L.glow({ name = "NE_Flash", comment = "Flash 220 cm.", material = "gen_glow", life = 0.2, z = 90, camera = 40, from = 170, to = 230, color = c(FIRE, 0.7, fade) }),
         L.ground({ name = "NE_Wave", comment = "Ring 100 cm -> the edge.", material = "gen_shock", life = 0.35, from = 100, to = edge, ease = "out", z = 5, color = c(FIRE, 0.9, fade) }),
         L.sparks({ name = "NE_Flames", comment = "16 flames thrown out.", count = 16, z = 60, shape = "ring", radius = 40, speed = { 500, 800 }, up = 60, drag = 2.5, life = { 0.3, 0.45 },
-          size = { 20, 50 }, material = "gen_flame", color = c(FIRE, 0.9, fade), camera = 25 }),
+          size = { 20, 50 }, material = "gen_proc_ember_plume", color = c(FIRE, 0.9, fade), camera = 25 }),
       },
     })
   end
@@ -178,7 +178,7 @@ return function(E)
   -- `b26t_wings` (the unstoppable buff, 11-19 s). Ember wings: two fans of ember flames rising behind his shoulders;
   -- loops, lean.
   local function wing(L, name, side)
-    return L.emitter({ name = name, comment = "5 ember flames a second from one shoulder, fanning out.", material = "gen_flame", life = { 0.4, 0.6 }, rate = 5, loop = "Infinite", camera = 25,
+    return L.emitter({ name = name, comment = "5 ember flames a second from one shoulder, fanning out.", material = "gen_proc_ember_plume", life = { 0.4, 0.6 }, rate = 5, loop = "Infinite", camera = 25,
       spawn = { L.pos(0, 35 * side, 170), ("AddVelocity(VelocityMode = Linear, Velocity = (-40.0, %s, 120.0));"):format(L.num(160 * side)) },
       update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(0.75, 1.0) * lerp(70.0, 30.0, Particles.NormalizedAge) * %s };"):format(L.S), L.color(c(EMBER, 1.0, PULSE)) } })
   end

@@ -21,7 +21,7 @@ return function(E)
   end
   -- Rising flame tongues of colour `col`: o name, comment, rate/count, loop, dur, z, shape, up, size {from, to}, life, k.
   local function flames(L, o)
-    return L.emitter({ name = o.name, comment = o.comment, material = "gen_flame", life = o.life or { 0.4, 0.6 }, rate = o.rate, count = o.count, loop = o.loop, dur = o.dur,
+    return L.emitter({ name = o.name, comment = o.comment, material = "gen_proc_spirit_flare", life = o.life or { 0.4, 0.6 }, rate = o.rate, count = o.count, loop = o.loop, dur = o.dur,
       camera = 20, spawn = { L.pos(0, 0, o.z or 20), o.shape, ("AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, %s));"):format(L.num(o.up or 150)) },
       update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(0.75, 1.0) * lerp(%s, %s, Particles.NormalizedAge) * %s };"):format(L.num(o.size[1]), L.num(o.size[2]), L.S),
         L.color(c(o.col, o.k or 0.9, PULSE)) } })
@@ -195,7 +195,7 @@ return function(E)
       bounds = "box(-180.0, -180.0, -20.0, 180.0, 180.0, 320.0)",
       emitters = {
         flames(L, { name = "NE_Flames", comment = "16 pale flame tongues a second on the body.", rate = 16, loop = "Infinite", z = 30, shape = ring(L, 35), up = 180, size = { 90, 40 }, col = YOMI }),
-        L.emitter({ name = "NE_Mist", comment = "4 dark violet mist puffs a second.", material = "gen_smoke", life = { 0.7, 1.0 }, rate = 4, loop = "Infinite", camera = 10,
+        L.emitter({ name = "NE_Mist", comment = "4 dark violet mist puffs a second.", material = "gen_proc_wind_mist", life = { 0.7, 1.0 }, rate = 4, loop = "Infinite", camera = 10,
           spawn = { L.pos(0, 0, 15), ring(L, 40), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 30.0));", SPIN },
           update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(70.0, 130.0, Particles.NormalizedAge) * %s };"):format(L.S), L.color("float4(0.35, 0.2, 0.5, 0.5 * " .. PULSE .. ")") } }),
         L.sparks({ name = "NE_Motes", comment = "5 pale motes a second.", rate = 5, loop = "Infinite", z = 120, radius = 40, speed = { 10, 30 }, up = 120, drag = 1.0, life = { 0.4, 0.6 },

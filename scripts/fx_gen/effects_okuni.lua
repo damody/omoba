@@ -41,7 +41,7 @@ return function(E)
       bounds = ("box(%s, %s, -20.0, %s, %s, 260.0)"):format(-r - 80, -r - 80, r + 80, r + 80),
       emitters = {
         L.sparks({ name = "NE_Wisps", comment = "6 wisps a second.", rate = 6, loop = "Infinite", z = 30, shape = "ring", radius = 80, speed = { 10, 30 }, up = 90, drag = 1.0, life = { 0.6, 0.9 },
-          size = { 20, 40 }, material = "gen_smoke", color = c(WITHER, 0.7, L.FADE), camera = 20 }),
+          size = { 20, 40 }, material = "gen_proc_wind_mist", color = c(WITHER, 0.7, L.FADE), camera = 20 }),
       },
     })
   end
@@ -56,7 +56,7 @@ return function(E)
       bounds = "box(-120.0, -120.0, -20.0, 120.0, 120.0, 240.0)",
       emitters = {
         L.sparks({ name = "NE_Wisps", comment = "4 wisps a second.", rate = 4, loop = "Infinite", z = 60, radius = 30, speed = { 5, 15 }, up = 70, drag = 1.0, life = { 0.5, 0.8 },
-          size = { 15, 30 }, material = "gen_smoke", color = c(WITHER, 0.7, L.FADE), camera = 25 }),
+          size = { 15, 30 }, material = "gen_proc_wind_mist", color = c(WITHER, 0.7, L.FADE), camera = 25 }),
       },
     })
   end

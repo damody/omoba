@@ -128,7 +128,7 @@ return function(E)
         L.ground({ name = "NE_Wave", comment = "Fire ring 120 cm -> the edge.", material = "gen_shock", life = 0.32, from = 120, to = edge, ease = "out", z = 5, color = c(FIRE, 0.9, fade) }),
         L.ground({ name = "NE_Edge", comment = "Edge ring held 0.5 s.", material = "gen_ring", life = 0.5, at = 0.12, from = edge * 0.95, to = edge, z = 6,
           color = c(FIRE, 1.0, "saturate(4.0 * " .. fade .. ") * " .. fade) }),
-        L.emitter({ name = "NE_Flames", comment = "20 flames thrown out round him.", material = "gen_flame", life = { 0.3, 0.45 }, count = 20, dur = 1.2,
+        L.emitter({ name = "NE_Flames", comment = "20 flames thrown out round him.", material = "gen_proc_ember_plume", life = { 0.3, 0.45 }, count = 20, dur = 1.2,
           spawn = { L.pos(0, 0, 40), ring(L, 60),
             "AddVelocity(VelocityMode = FromPoint, RandomnessMode = SimulationDefaults, VelocitySpeed = RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = 500.0, Maximum = 900.0));",
             "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 150.0));", SPIN },
@@ -152,7 +152,7 @@ return function(E)
       loop = "Infinite", dur = 1.0,
       bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 320.0)",
       emitters = {
-        L.emitter({ name = "NE_Wisps", comment = "12 pale wisps a second off his body.", material = "gen_smoke", life = { 0.6, 0.9 }, rate = 12, loop = "Infinite", gpu = true,
+        L.emitter({ name = "NE_Wisps", comment = "12 pale wisps a second off his body.", material = "gen_proc_earth_ash", life = { 0.6, 0.9 }, rate = 12, loop = "Infinite", gpu = true,
           camera = 15, spawn = { L.ON_BODY, SPIN, "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 90.0));" },
           update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(30.0, 70.0, Particles.NormalizedAge) * %s };"):format(L.S),
             L.color(c(PALE, 0.5, "0.5 * " .. PULSE)) } }),

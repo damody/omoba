@@ -15,7 +15,7 @@ return function(E)
     return ("ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = %s);"):format(L.num(r))
   end
   local function flames(L, name, comment, count, r, k)
-    return L.emitter({ name = name, comment = comment, material = "gen_flame", life = { 0.4, 0.6 }, count = count, dur = 1.0, camera = 20,
+    return L.emitter({ name = name, comment = comment, material = "gen_proc_ember_plume", life = { 0.4, 0.6 }, count = count, dur = 1.0, camera = 20,
       spawn = { L.pos(0, 0, 20), ring(L, r), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 180.0));" },
       update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(0.75, 1.0) * lerp(150.0, 60.0, Particles.NormalizedAge) * %s };"):format(L.S),
         L.color("lerp(" .. c(FIRE, k, PULSE) .. ", " .. c(CRIMSON, k * 0.8, PULSE) .. ", Particles.NormalizedAge)") } })
@@ -33,7 +33,7 @@ return function(E)
     }
     for k = 1, 4 do
       local d = (k - 0.5) / 4 * len
-      emitters[#emitters + 1] = L.emitter({ name = ("NE_Path%d"):format(k), comment = ("Spot %d (%d cm out): 5 flame tongues."):format(k, math.floor(d)), material = "gen_flame",
+      emitters[#emitters + 1] = L.emitter({ name = ("NE_Path%d"):format(k), comment = ("Spot %d (%d cm out): 5 flame tongues."):format(k, math.floor(d)), material = "gen_proc_ember_plume",
         life = { 0.6, 0.9 }, count = 5, dur = 1.0, camera = 20,
         spawn = { L.pos(0, 0, 25), ("AddVelocity(VelocityMode = Linear, Velocity = (%s, 0.0, 0.0));"):format(L.num(d * DRAG)) },
         update = { STOP, SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(0.75, 1.0) * lerp(150.0, 60.0, Particles.NormalizedAge) * %s };"):format(L.S),

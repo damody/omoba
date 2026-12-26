@@ -32,7 +32,7 @@ return function(E)
         L.glow({ name = "NE_Wings", comment = ("Wing crescent %d cm."):format(math.floor(w * 0.8)), material = "gen_crescent", life = 0.06, rate = 20, loop = "Infinite", z = 110, camera = 30,
           from = w * 0.8, to = w * 0.8, color = c(PHOENIX, 0.9, "0.9") }),
         L.sparks({ name = "NE_Wake", comment = "16 flames a second left behind.", rate = 16, loop = "Infinite", world = true, z = 100, radius = w * 0.3, speed = { 5, 20 }, up = 40, drag = 1.0,
-          life = { 0.25, 0.4 }, size = { 15, 40 }, material = "gen_flame", color = c(PHOENIX, 0.9, L.FADE), camera = 20 }),
+          life = { 0.25, 0.4 }, size = { 15, 40 }, material = "gen_proc_spirit_flare", color = c(PHOENIX, 0.9, L.FADE), camera = 20 }),
       },
     })
   end
@@ -64,7 +64,7 @@ return function(E)
       loop = "Infinite", dur = 1.0,
       bounds = "box(-180.0, -180.0, -20.0, 180.0, 180.0, 300.0)",
       emitters = {
-        L.emitter({ name = "NE_Flames", comment = "8 flame tongues a second.", material = "gen_flame", life = { 0.4, 0.6 }, rate = 8, loop = "Infinite", camera = 20,
+        L.emitter({ name = "NE_Flames", comment = "8 flame tongues a second.", material = "gen_proc_spirit_flare", life = { 0.4, 0.6 }, rate = 8, loop = "Infinite", camera = 20,
           spawn = { L.pos(0, 0, 20), ring(L, 45), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 170.0));" },
           update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(0.75, 1.0) * lerp(80.0, 32.0, Particles.NormalizedAge) * %s };"):format(L.S), L.color(c(PHOENIX, 0.9, PULSE)) } }),
         L.sparks({ name = "NE_Embers", comment = "5 embers a second.", rate = 5, loop = "Infinite", z = 120, radius = 45, speed = { 20, 50 }, up = 150, drag = 1.0, life = { 0.3, 0.5 },
@@ -82,7 +82,7 @@ return function(E)
       loop = "Infinite", dur = 1.0,
       bounds = "box(-200.0, -200.0, -50.0, 200.0, 200.0, 300.0)",
       emitters = {
-        L.glow({ name = "NE_Orb", comment = "Orb 70 cm.", material = "gen_flame", life = 0.08, rate = 20, loop = "Infinite", z = 110, camera = 35, from = 70, to = 70, spin = true, color = c(PHOENIX, 1.0, "1.0") }),
+        L.glow({ name = "NE_Orb", comment = "Orb 70 cm.", material = "gen_proc_spirit_flare", life = 0.08, rate = 20, loop = "Infinite", z = 110, camera = 35, from = 70, to = 70, spin = true, color = c(PHOENIX, 1.0, "1.0") }),
         L.sparks({ name = "NE_Trail", comment = "12 embers a second left behind.", rate = 12, loop = "Infinite", world = true, z = 110, radius = 10, speed = { 5, 15 }, drag = 1.0,
           life = { 0.15, 0.25 }, size = { 5, 16 }, color = c(PHOENIX, 1.2, L.FADE), camera = 20 }),
       },

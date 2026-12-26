@@ -20,7 +20,7 @@ local function box(half, top) return ("box(%s, %s, -20.0, %s, %s, %s)"):format(-
 -- Rising flame tongues round the origin. o: n (a second, or a burst count with once), r, size, up, col, k, z, once,
 -- disc (spread over the disc, not its rim), dur (spawn for dur seconds instead of looping).
 local function flames(L, o)
-  return L.emitter({ name = o.name or "NE_Flames", comment = ("%d flame tongues%s."):format(o.n, o.once and "" or " a second"), material = "gen_flame",
+  return L.emitter({ name = o.name or "NE_Flames", comment = ("%d flame tongues%s."):format(o.n, o.once and "" or " a second"), material = "gen_proc_ember_plume",
     life = { 0.4, 0.6 }, rate = not o.once and o.n or nil, count = o.once and o.n or nil, dur = o.dur or 1.0, loop = not o.once and not o.dur and "Infinite" or nil, camera = 20,
     spawn = { L.pos(0, 0, o.z or 20), ring_shape(L, o.r or 45, o.disc), ("AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, %s));"):format(L.num(o.up or 170)) },
     update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(0.75, 1.0) * lerp(%s, %s, Particles.NormalizedAge) * %s };"):format(L.num(o.size or 80), L.num((o.size or 80) * 0.4), L.S),
@@ -393,7 +393,7 @@ function K.dash(L, o)
       face = o.face, col = o.col, k = o.k or 1.2, z = o.z or 70, life = { 0.3, 0.5 } }),
   }
   if o.puff then
-    e[#e + 1] = L.emitter({ name = "NE_PuffFrom", comment = ("Puff %d cm where it started."):format(o.puff), material = o.puff_mat or "gen_smoke", life = 0.5, count = 3, dur = 1.0, world = true, camera = 20,
+    e[#e + 1] = L.emitter({ name = "NE_PuffFrom", comment = ("Puff %d cm where it started."):format(o.puff), material = o.puff_mat or "gen_proc_earth_ash", life = 0.5, count = 3, dur = 1.0, world = true, camera = 20,
       spawn = { "Position Particles.Position = hlsl { Engine.Owner.Position + float3(0.0, 0.0, 60.0) * User.Scale };", "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };" },
       update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(%s, %s, Particles.NormalizedAge) * User.Scale };"):format(K.num(o.puff * 0.6), K.num(o.puff)), L.color(c(o.col, 0.7, L.FADE)) } })
     e[#e + 1] = end_flare(L, "NE_Land", true, o.puff, o.col, 1.0, 60)
@@ -469,7 +469,7 @@ function K.adebuff(L, o)
     -- (batch 168) the ground round the unit pressed down first, so the colour reads on a sunny map (alice-vfx 通則).
     L.ground({ name = "NE_Dark", comment = "Dark soft shadow 300 cm on the ground under the unit, 90 %.", material = "gen_alice_dark", life = 0.1, rate = 10,
       loop = "Infinite", from = 300, to = 300, z = 3, color = c(o.dark or SHADOW, 1.0, "0.9") }),
-    L.emitter({ name = "NE_Smoke", comment = "Smoke flipbook round the body, 3 a second.", material = "gen_alice_smoke", life = { 1.0, 1.4 }, rate = 3, loop = "Infinite",
+    L.emitter({ name = "NE_Smoke", comment = "Smoke flipbook round the body, 3 a second.", material = "gen_proc_earth_ash", life = { 1.0, 1.4 }, rate = 3, loop = "Infinite",
       camera = 20, spawn = { L.pos(0, 0, 80), "ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = 40.0);",
         "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };", ("AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, %s));"):format(L.num(o.smoke_up or 20)) },
       update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(90.0, 130.0, %s) * %s };"):format(A, L.S),
@@ -616,7 +616,7 @@ function K.aarea(L, o)
     L.emitter({ name = "NE_Light", comment = "Huge light the size of the area, 0.1 s.", material = "gen_alice_glow", life = 0.12, count = 1, dur = 1.0, camera = 30,
       spawn = { L.pos(0, 0, z) }, update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * %s * %s };"):format(d, L.S), L.color(hue(L, o.col, k * 1.2, L.FADE)) } }),
     sprite(L, { name = "NE_Star", comment = "Star flare 320 cm, 0.15 s.", mat = "gen_alice_flare_08", life = 0.15, size = 320, curve = GROW_SHRINK, col = o.col, k = k * 3.0, z = z, spin = true }),
-    L.emitter({ name = "NE_Bubbles", comment = ("%d bubble clusters flung out toward the edge, swelling and popping."):format(o.bubbles or 16), material = "gen_alice_bubble",
+    L.emitter({ name = "NE_Bubbles", comment = ("%d bubble clusters flung out toward the edge, swelling and popping."):format(o.bubbles or 16), material = "gen_proc_venom_glob",
       life = bubble_life, count = o.bubbles or 16, dur = 1.0, camera = 30,
       spawn = { L.pos(0, 0, z), "ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = 30.0);",
         -- flat out from the centre (FromPoint would aim them up: they start above it): with drag 1.0 they stop near the edge
@@ -642,7 +642,7 @@ function K.abuff(L, o)
       from = 280, to = 280, z = 3, color = c(SHADOW, 1.0, "0.85") }),
     L.ground({ name = "NE_Glow", comment = "Soft glow 170 cm on the ground, breathing.", material = "gen_alice_glow", life = 1.2, rate = 1.5, loop = "Infinite",
       from = 150, to = 180, z = 4, color = hue(L, o.col, k * 1.2, "0.6 * " .. PULSE) }),
-    L.emitter({ name = "NE_Smoke", comment = "Slow smoke at the feet, 2.5 a second.", material = "gen_alice_smoke", life = { 1.0, 1.4 }, rate = 2.5, loop = "Infinite", camera = 10,
+    L.emitter({ name = "NE_Smoke", comment = "Slow smoke at the feet, 2.5 a second.", material = "gen_proc_earth_ash", life = { 1.0, 1.4 }, rate = 2.5, loop = "Infinite", camera = 10,
       spawn = { L.pos(0, 0, 20), "ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = 45.0);",
         "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };", "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 25.0));" },
       update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(60.0, 90.0, %s) * %s };"):format(A, L.S), L.color(hue(L, o.col, k * 0.5, "0.5 * " .. PULSE)) } }),
@@ -675,7 +675,7 @@ function K.adodge(L, o)
     sprite(L, { name = "NE_Glow", comment = "Soft glow 200 cm, 0.35 s.", mat = "gen_alice_glow", life = 0.35, size = 200, curve = "lerp(0.8, 1.2, " .. A .. ")", col = o.col, k = k * 1.5, z = z }),
     L.sparks({ name = "NE_Sparks", comment = "15 sparks flung.", count = 15, z = z, radius = 20, speed = { 200, 500 }, drag = 3.0, life = { 0.25, 0.45 }, size = { 5, 30 },
       material = "gen_alice_spark", color = hue(L, o.col, k * 3.0, L.FADE), camera = 40 }),
-    L.emitter({ name = "NE_Smoke", comment = "A puff of smoke, 0.6 s.", material = "gen_alice_smoke", life = 0.6, count = 3, dur = 1.0, camera = 20,
+    L.emitter({ name = "NE_Smoke", comment = "A puff of smoke, 0.6 s.", material = "gen_proc_earth_ash", life = 0.6, count = 3, dur = 1.0, camera = 20,
       spawn = { L.pos(0, 0, z - 30), "ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = 30.0);",
         "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };" },
       update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(90.0, 150.0, %s) * %s };"):format(A, L.S), L.color(hue(L, o.col, k * 0.6, "0.7 * " .. L.FADE)) } }),
@@ -722,7 +722,7 @@ function K.acast(L, o)
       col = o.col, k = (o.k or 1.0) * 3.0, z = z, spin = true }),
     L.sparks({ name = "NE_Sparks", comment = "20 sparks thrown up and out.", count = 20, z = z - 40, radius = 20, speed = { 120, 320 }, up = 260, drag = 2.5,
       life = { 0.3, 0.6 }, size = { 5, 30 }, material = "gen_alice_spark", color = hue(L, o.col, (o.k or 1.0) * 2.0, L.FADE), camera = 40 }),
-    L.emitter({ name = "NE_Smoke", comment = "A puff of smoke 120 cm, 0.6 s.", material = "gen_alice_smoke", life = 0.6, count = 2, dur = 1.0, camera = 30,
+    L.emitter({ name = "NE_Smoke", comment = "A puff of smoke 120 cm, 0.6 s.", material = "gen_proc_earth_ash", life = 0.6, count = 2, dur = 1.0, camera = 30,
       spawn = { L.pos(0, 0, z - 20), "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };" },
       update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(90.0, 140.0, %s) * %s };"):format(A, L.S), L.color(o.col and c(pale(o.col), 1.0, "0.7 * " .. L.FADE) or L.tint(1.0, "0.7 * " .. L.FADE)) } }), -- batch118: pale, not col x 0.5
     sprite(L, { name = "NE_Linger", comment = "Faint wide light 300 cm lingering, 0.45 s.", mat = "gen_alice_glow", life = 0.45, at = 0.1, size = 300, col = o.col,
@@ -870,7 +870,7 @@ local function v76_burst(L, V, size, col, z)
   if ult then
     e[#e + 1] = embers(L, { name = "NE_VEmbersFar", comment = "Far, sparse, 3-4 x bigger motes (7.6 near dense / far sparse).", n = 6, r = rays * 0.3, size = { 12, 30 },
       speed = { 160, 360 }, up = 120, mat = V.ember, col = V.ember_col or col, k = (V.ember_k or 1.6) * 0.8, z = z * 0.6, life = { 1.0, 1.6 } })
-    e[#e + 1] = L.emitter({ name = "NE_VSmoke", comment = "Slow smoke rising and wandering, 7 puffs up to 180 cm (the flipbook's 128 px frame), 1.6 s (7.6 residual, flipbook and curl noise).", material = "gen_alice_smoke", life = { 1.2, 1.7 }, count = 7,
+    e[#e + 1] = L.emitter({ name = "NE_VSmoke", comment = "Slow smoke rising and wandering, 7 puffs up to 180 cm (the flipbook's 128 px frame), 1.6 s (7.6 residual, flipbook and curl noise).", material = "gen_proc_earth_ash", life = { 1.2, 1.7 }, count = 7,
       dur = 1.0, sort = -1, camera = 10,
       spawn = { L.pos(0, 0, 50), ("ShapeLocation(ShapePrimitive = Sphere, ApplyToParticlePosition = Apply, SphereDistribution = Random, SphereRadius = %s);"):format(L.num(rays * 0.25)),
         "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };", "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 45.0));" },

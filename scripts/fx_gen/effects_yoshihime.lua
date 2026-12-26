@@ -161,7 +161,7 @@ return function(E)
       dur = 0.7,
       bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 300.0)",
       emitters = {
-        L.glow({ name = "NE_Puff", comment = "Puff 160 cm.", material = "gen_smoke", life = 0.4, z = 80, camera = 30, from = 100, to = 170, color = c(MIASMA, 0.7, fade) }),
+        L.glow({ name = "NE_Puff", comment = "Puff 160 cm.", material = "gen_proc_wind_mist", life = 0.4, z = 80, camera = 30, from = 100, to = 170, color = c(MIASMA, 0.7, fade) }),
         L.sparks({ name = "NE_Drops", comment = "10 venom drops.", count = 10, z = 100, radius = 20, speed = { 100, 220 }, up = 100, drag = 2.0, life = { 0.3, 0.45 }, size = { 5, 16 },
           color = c(VENOM, 1.1, fade), camera = 30 }),
       },
@@ -204,7 +204,7 @@ return function(E)
       bounds = "box(-160.0, -160.0, -20.0, 160.0, 160.0, 280.0)",
       emitters = {
         L.sparks({ name = "NE_Dust", comment = "3 violet dust puffs at its feet.", count = 3, z = 5, radius = 15, speed = { 40, 90 }, up = 15, drag = 3.0,
-          life = { 0.15, 0.22 }, size = { 14, 30 }, material = "gen_smoke", color = ("float4(0.6, 0.3, 0.8, 0.45 * %s)"):format(fade), camera = 20 }),
+          life = { 0.15, 0.22 }, size = { 14, 30 }, material = "gen_proc_wind_mist", color = ("float4(0.6, 0.3, 0.8, 0.45 * %s)"):format(fade), camera = 20 }),
         L.sparks({ name = "NE_Dots", comment = "3 venom dots.", count = 3, z = 15, radius = 10, speed = { 40, 100 }, up = 30, drag = 3.0,
           life = { 0.1, 0.18 }, size = { 3, 8 }, material = "gen_alice_spark", color = ("float4(0.6, 1.7, 0.45, 0.8 * %s)"):format(fade), camera = 40 }),
       },

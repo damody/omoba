@@ -62,7 +62,7 @@ return function(E)
     local c = o.color or { 0.92, 0.96, 1.0 }
     local flat = o.face == "ground"
     if flat then spawn[#spawn + 1] = "Vector Particles.SpriteFacing = (0.0, 0.0, 1.0);" end
-    return L.emitter({ name = o.name, comment = o.comment, material = "gen_omatsu_snow", life = o.life or { 0.7, 1.0 }, count = o.count, rate = o.rate, loop = o.loop, at = o.at,
+    return L.emitter({ name = o.name, comment = o.comment, material = "gen_proc_omatsu_snow", life = o.life or { 0.7, 1.0 }, count = o.count, rate = o.rate, loop = o.loop, at = o.at,
       dur = o.dur or 1.0, world = o.world, camera = o.camera, sort = o.sort or -1, spawn = spawn, face = flat and "axis" or nil,
       update = { "Drag(UseLinearDrag = true, Drag = 2.5, IgnoreMass = true);", "GravityForce(Gravity = (0.0, 0.0, -40.0));", F.noise(o.noise or 50, 2), F.SOLVE,
         "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 + Particles.Age * (Particles.MaterialRandom * 60.0 - 30.0) };",
@@ -210,7 +210,7 @@ return function(E)
           dur = DUR, camera = 45,
           spawn = { ("Position Particles.Position = hlsl { float3(cos(%s * 6.2832) * 42.0, sin(%s * 6.2832) * 42.0, 40.0 + %s * 140.0) * User.Scale };"):format(hash(1.3), hash(1.3), hash(2.9)) },
           update = { ("float Particles.SpriteRotation = hlsl { %s * 360.0 + Emitter.Age * 6.0 };"):format(hash(4.1)),
-            ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(70.0, 105.0, %s) * User.Scale };"):format(hash(5.7)),
+            ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(70.0, 105.0, frac(Particles.MaterialRandom * 17.3)) * User.Scale };"),
             L.color(rgb(SNOW, ("0.45 * saturate(Emitter.Age / 0.2) * %s"):format(vis), 0.8)) } }),
         snowfall({ name = "NE_Fall", comment = "5 flakes a second falling on it.", rate = 5, dur = DUR, r = 70, z = 230, size = { 10, 20 }, fall = 70, life = { 1.0, 1.3 },
           alpha = ("0.85 * %s"):format(vis) }),

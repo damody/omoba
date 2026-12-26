@@ -305,7 +305,7 @@ return function(E)
         peak("", 0, 150, 380, { 2.6, 3.4, 3.4 }, 1.2), -- r12b: 0.7 was lost on the bright floor
         F.light({ name = "NE_Light", comment = "Aurora-teal light 1200 cm low over the area, 0.3 s.", z = 80, radius = 1200, life = 0.3, color = { 0.45, 1.0, 0.85 }, k = 8.0 }), -- r12b: 4 did not show on the foe
         settled({ name = "NE_Settled", count = 40, at = 0.5, r = r * 0.6, life = 2.0, size = 32, dur = 2.8 }), -- r12b: 24 of 26 cm for 1.4 s were few
-        L.emitter({ name = "NE_MistFlat", comment = "20 puffs of teal mist 120 -> 180 cm lying on the floor over the area, alpha 0.6, 1.2-1.6 s (the smoke frame is 128 px: past 190 cm it blurs).", material = "gen_alice_smoke_a", life = { 1.2, 1.6 }, count = 20, at = 0.3,
+        L.emitter({ name = "NE_MistFlat", comment = "20 puffs of teal mist 120 -> 180 cm lying on the floor over the area, alpha 0.6, 1.2-1.6 s (2026-12-20: single-frame 512x512 procedural mist, zero flipbooks).", material = "gen_proc_wind_mist", life = { 1.2, 1.6 }, count = 20, at = 0.3,
           dur = 2.4, face = "ground", sort = -2,
           spawn = { ("Position Particles.Position = hlsl { float3(cos(Particles.MaterialRandom * 6.2832), sin(Particles.MaterialRandom * 6.2832), 0.0) * sqrt(frac(Particles.MaterialRandom * 7.7)) * %s + float3(0.0, 0.0, 18.0) };"):format(L.num(r * 0.7)),
             "float Particles.SpriteRotation = hlsl { Particles.MaterialRandom * 360.0 };" },

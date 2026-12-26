@@ -16,7 +16,7 @@ return function(E)
     return ("ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = %s);"):format(L.num(r))
   end
   local function smoke(L, o)
-    return L.emitter({ name = o.name, comment = o.comment, material = "gen_smoke", life = o.life or { 0.6, 0.9 }, count = o.count, rate = o.rate, loop = o.loop, dur = o.dur, camera = 10,
+    return L.emitter({ name = o.name, comment = o.comment, material = "gen_proc_gunpowder_haze", life = o.life or { 0.6, 0.9 }, count = o.count, rate = o.rate, loop = o.loop, dur = o.dur, camera = 10,
       spawn = { L.pos(0, 0, o.z or 40), ring(L, o.r or 40), ("AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, %s));"):format(L.num(o.up or 50)), SPIN },
       update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(%s, %s, Particles.NormalizedAge) * %s };"):format(L.num(o.from or 60), L.num(o.to or 130), L.S),
         L.color(("float4(0.5, 0.42, 0.55, %s * %s)"):format(L.num(o.alpha or 0.5), PULSE)) } })
@@ -32,7 +32,7 @@ return function(E)
       bounds = ("box(%s, %s, -20.0, %s, %s, 380.0)"):format(-r - 80, -r - 80, r + 80, r + 80),
       emitters = {
         L.glow({ name = "NE_Flash", comment = "Hot flash.", material = "gen_glow", life = 0.16, z = 80, camera = 40, from = o.flash * 0.75, to = o.flash, color = c(BLAST, 1.0, fade) }),
-        L.glow({ name = "NE_Fireball", comment = "Fireball.", material = "gen_flame", life = 0.28, z = 90, camera = 35, from = o.flash * 0.4, to = o.flash * 0.7, spin = true, color = c(BLAST, 1.0, fade) }),
+        L.glow({ name = "NE_Fireball", comment = "Fireball.", material = "gen_proc_ember_plume", life = 0.28, z = 90, camera = 35, from = o.flash * 0.4, to = o.flash * 0.7, spin = true, color = c(BLAST, 1.0, fade) }),
         L.ground({ name = "NE_Wave", comment = "Ring 80 cm -> the edge.", material = "gen_shock", life = 0.28, from = 80, to = o.edge, ease = "out", z = 5, color = c(BLAST, 0.9, fade) }),
         L.ground({ name = "NE_Edge", comment = "Violet edge ring held.", material = "gen_ring", life = 0.45, at = 0.18, from = o.edge * 0.96, to = o.edge, z = 6,
           color = c(VIPER, 0.8, "saturate(4.0 * " .. fade .. ") * " .. fade) }),

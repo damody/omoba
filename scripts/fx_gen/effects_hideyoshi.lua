@@ -37,7 +37,7 @@ return function(E)
       bounds = ("box(%s, %s, -20.0, %s, %s, 320.0)"):format(-r - 80, -r - 80, r + 80, r + 80),
       emitters = {
         L.glow({ name = "NE_Flash", comment = "Gold flash 260 cm.", material = "gen_glow", life = 0.16, z = 80, camera = 40, from = 200, to = 280, color = c(SUN, 0.8, fade) }),
-        L.emitter({ name = "NE_Puffs", comment = "10 green magic puffs across the area.", material = "gen_smoke", life = { 0.6, 0.9 }, count = 10, dur = 1.1, camera = 10,
+        L.emitter({ name = "NE_Puffs", comment = "10 green magic puffs across the area.", material = "gen_proc_earth_ash", life = { 0.6, 0.9 }, count = 10, dur = 1.1, camera = 10,
           spawn = { L.pos(0, 0, 40), disc(L, r * 0.75), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 60.0));", SPIN },
           update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(80.0, 170.0, Particles.NormalizedAge) * %s };"):format(L.S), L.color(c(FROG, 0.45, "0.6 * " .. PULSE)) } }),
         L.sparks({ name = "NE_Glints", comment = "16 gold glints.", count = 16, z = 60, shape = "ring", radius = r * 0.5, speed = { 30, 90 }, up = 200, drag = 1.5, life = { 0.4, 0.6 },
@@ -105,7 +105,7 @@ return function(E)
       bounds = "box(-300.0, -300.0, -50.0, 300.0, 300.0, 400.0)",
       emitters = {
         L.glow({ name = "NE_Fire", comment = "Fire glow 100 cm.", material = "gen_glow", life = 0.06, rate = 25, loop = "Infinite", z = 120, camera = 30, from = 100, to = 100, color = c(PHOENIX, 1.0, "1.0") }),
-        L.glow({ name = "NE_Core", comment = "Flame core 70 cm.", material = "gen_flame", life = 0.08, rate = 25, loop = "Infinite", z = 120, camera = 35, from = 70, to = 70, spin = true, color = c(SUN, 1.2, "1.0") }),
+        L.glow({ name = "NE_Core", comment = "Flame core 70 cm.", material = "gen_proc_ember_plume", life = 0.08, rate = 25, loop = "Infinite", z = 120, camera = 35, from = 70, to = 70, spin = true, color = c(SUN, 1.2, "1.0") }),
         L.sparks({ name = "NE_Trail", comment = "16 embers a second left behind.", rate = 16, loop = "Infinite", world = true, z = 120, radius = 20, speed = { 5, 20 }, up = 30, drag = 1.0,
           life = { 0.2, 0.35 }, size = { 5, 32 }, color = c(PHOENIX, 1.3, L.FADE), camera = 20 }),
       },
@@ -150,7 +150,7 @@ return function(E)
           spawn = { L.pos(0, 0, 700), disc(L, r * 0.7), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, -2000.0));" },
           update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(70.0, 300.0) * %s };"):format(L.S), L.color(c(PHOENIX, 1.2, "1.0")) } }),
         L.ground({ name = "NE_Ring", comment = "Ring 120 cm -> the edge.", material = "gen_shock", life = 0.35, at = 0.33, from = 120, to = edge, ease = "out", z = 5, color = c(PHOENIX, 0.8, fade) }),
-        L.emitter({ name = "NE_Flames", comment = "12 flame tongues across the area.", material = "gen_flame", life = { 0.4, 0.6 }, count = 12, dur = 1.3, camera = 20,
+        L.emitter({ name = "NE_Flames", comment = "12 flame tongues across the area.", material = "gen_proc_ember_plume", life = { 0.4, 0.6 }, count = 12, dur = 1.3, camera = 20,
           spawn = { L.pos(0, 0, 20), disc(L, r * 0.75), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 150.0));" },
           update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(0.75, 1.0) * lerp(130.0, 60.0, Particles.NormalizedAge) * %s };"):format(L.S), L.color(c(PHOENIX, 0.9, PULSE)) } }),
       },

@@ -69,12 +69,12 @@ local function tongues(o)
   local k = o.k or 1.0
   -- o.face = "velocity": the tongue laid along its flight (W's tongues riding the ring out, r15: tilted camera-facing
   -- they all reared the same way, up-right, as if the wind blew them).
-  return L.emitter({ name = o.name, comment = o.comment, material = "gen_date_fire", life = o.life, count = o.count, rate = o.rate, at = o.at, loop = o.loop,
+  return L.emitter({ name = o.name, comment = o.comment, material = "gen_proc_date_flame", life = o.life, count = o.count, rate = o.rate, at = o.at, loop = o.loop,
     dur = o.dur, world = o.world, interp = o.interp, camera = o.camera or 20, face = o.face,
     spawn = spawn,
     update = { ("Drag(UseLinearDrag = true, Drag = %s, IgnoreMass = true);"):format(L.num(o.drag or 1.5)), F.SOLVE,
-      ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(%s, %s, Particles.NormalizedAge) * %s };"):format(L.num(math.min(o.from, 190)), L.num(math.min(o.to, 190)), L.S),
-      L.color(("float4(%s, %s, %s, %s * %s)"):format(1.3 * k, 1.3 * k, 1.3 * k, o.a or "0.9", F.FADE)), o.mirror } })
+      ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(%s, %s, Particles.NormalizedAge) * %s };"):format(L.num(o.from), L.num(o.to), L.S),
+      L.color(("float4(%s, %s, %s, %s * %s)"):format(math.min(1.25 * k, 1.65), math.min(1.25 * k, 1.65), math.min(1.25 * k, 1.65), o.a or "0.92", F.FADE)), o.mirror } })
 end
 
 return function(E)
@@ -94,7 +94,7 @@ return function(E)
     local catch = ("saturate((Particles.Age - %s * 0.35) / 0.06)"):format(t)
     return L.system({
       name = "NS_gen_b04w_dash",
-      comment = "B04 踏火無痕 (redesign 2026-11-13, r5): a row of fire running along the floor to User.To in 0.35 s and burning 0.9 s, scorched line, embers; gold crescent and flash where he sets off; 1.4 s.",
+      comment = "B04 踏火無痕 (redesign 2026-11-13 / 2026-12-20, zero flipbooks): a row of single-texture procedural dragon flames running along the floor to User.To in 0.35 s and burning 0.9 s, scorched line, embers; gold crescent and flash where he sets off; 1.4 s.",
       props = { "Color Tint = (1.0, 0.3, 0.04, 1.0)", "Position To = (400.0, 0.0, 0.0)" },
       dur = 1.6,
       bounds = "box(-400000.0, -400000.0, -20000.0, 400000.0, 400000.0, 40000.0)",
@@ -104,13 +104,12 @@ return function(E)
           z = 70, camera = 60, world = true, life = 0.4, from = 220, to = 260, ease = "out", rot = -20, sort = 1, color = rgb(CRESCENT, F.FADE, 1.1) }),
         F.shape({ name = "NE_Flash", comment = "Hot flash 130 cm where he sets off (r11: 300 with the kicked flames read as a fire cloud before the row).", material = "gen_shape_glow", z = 70, camera = 30, world = true, life = 0.1, from = 100,
           to = 130, color = rgb(HOT, F.FADE, 0.8) }),
-        L.emitter({ name = "NE_FireRow", comment = "15 dragon tongues 110 cm in a row along the path (r15: 22 of 130 at 0.7 s blurred into a band), apart, climbing fast, catching one after another in 0.35 s; 0.7 s each (r7-r10: 30-46 round puffs overlapping read as an orange cotton wall).", material = "gen_date_fire",
+        L.emitter({ name = "NE_FireRow", comment = "15 single-texture procedural dragon flames 120 cm in a row along the path (T_fx_date_dragon_tongue + M_OmFxProc, zero flipbooks), catching one after another in 0.35 s.", material = "gen_proc_date_flame",
           life = { 1.0, 1.2 }, count = N, dur = 2.0, world = true, camera = 20,
           spawn = { ("Position Particles.Position = hlsl { %s };"):format(along:format(t, "12.0")), TILT_LINE,
-            "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 150.0));" }, -- r12: born at 35 rising 230, the scorch read as their shadow
-          update = { F.SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(110.0, 90.0, Particles.NormalizedAge) * %s * User.Scale };"):format(catch),
-            -- r13: his own dragon tongues, 130 cm (the flipbook's tongue lies low in its frame), in their own colours.
-            L.color(("float4(1.3, 1.3, 1.3, 0.95 * saturate(2.0 * %s))"):format(F.FADE)) } }), -- r11/r12: fading read salmon / flesh pink; die to red-brown, the alpha held longer
+            "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 145.0));" },
+          update = { F.SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(125.0, 95.0, Particles.NormalizedAge) * %s * User.Scale };"):format(catch),
+            L.color(("float4(1.25, 1.25, 1.25, 0.95 * saturate(2.0 * %s))"):format(F.FADE)) } }),
         L.emitter({ name = "NE_Scorch", comment = "Scorched line: 22 dark discs 90 cm along the path, one under each flame, catching with it, alpha 0.55, 0.75 s (r8/r10: hidden by the fire; r11: 1.3 s at 0.8 stayed as a row of shadows).", material = "gen_shape_dark", life = 0.75, count = 22, dur = 1.6, world = true,
           face = "ground", sort = -1,
           spawn = { ("Position Particles.Position = hlsl { %s };"):format(along:format("(float(Particles.UniqueID) / 21.0)", "23.0")) },
@@ -135,7 +134,7 @@ return function(E)
   E.b04w_flame = function(_)
     return L.system({
       name = "NS_gen_b04w_flame",
-      comment = "B04 homing flame (redesign 2026-11-13): white-hot head, gold crescent fang spinning, flame tongues and embers trailing in the world; loops.",
+      comment = "B04 homing flame (redesign 2026-11-13 / 2026-12-20, zero flipbooks): white-hot head, gold crescent fang spinning, procedural dragon flame tongues and embers trailing in the world; loops.",
       props = { "Color Tint = (1.0, 0.3, 0.04, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-600.0, -600.0, -50.0, 600.0, 600.0, 320.0)",
@@ -161,7 +160,7 @@ return function(E)
   E.b04w_fire_hit = function(_)
     return L.system({
       name = "NS_gen_b04w_fire_hit",
-      comment = "B04 fire hit (redesign 2026-11-13): scorch-dark core, flame tongues bursting round the body, hot flash, embers; 0.45 s.",
+      comment = "B04 fire hit (redesign 2026-11-13 / 2026-12-20, zero flipbooks): scorch-dark core, procedural dragon flame tongues bursting round the body, hot flash, procedural wisp, embers; 0.45 s.",
       props = { "Color Tint = (1.0, 0.3, 0.04, 1.0)" },
       dur = 0.7,
       bounds = "box(-220.0, -220.0, -20.0, 220.0, 220.0, 320.0)",
@@ -172,10 +171,10 @@ return function(E)
         F.shape({ name = "NE_Flash", comment = "Orange flash 90 -> 130 cm, 0.08 s (review 2026-11-15: a white 200 cm star hid the fire).", material = "gen_shape_glow", z = 70, camera = 50, life = 0.08, from = 80, to = 110,
           color = rgb(FIRE, ("%s * %s"):format(F.FADE, F.peak(0.02, 0.5, 0.02))) }),
         F.light({ name = "NE_Light", comment = "7.6: fire-orange hit light 300 cm, 0.15 s.", z = 80, radius = 300, life = 0.15, color = { 1.0, 0.32, 0.04 }, k = 0.6 }),
-        L.emitter({ name = "NE_Smoke", comment = "7.6 after: 2 scorch-dark puffs 70 -> 120 cm, 0.4 s, wandering.", material = "gen_alice_smoke", life = { 0.35, 0.45 }, count = 2, at = 0.05, dur = 0.7, sort = -1, camera = 20,
-          spawn = { L.pos(0, 0, 80), sphere(20), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 60.0));", SPIN },
-          update = { F.noise(120, 3), F.SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(70.0, 120.0, Particles.NormalizedAge) * %s };"):format(L.S),
-            L.color("float4(0.1, 0.06, 0.05, 0.55 * " .. F.PULSE .. ")") } }),
+        L.emitter({ name = "NE_Smoke", comment = "7.6 after: 2 single-texture procedural scorch-dark wisps 75 -> 130 cm, 0.42 s, wandering (zero flipbooks).", material = "gen_proc_date_wisp", life = { 0.36, 0.48 }, count = 2, at = 0.05, dur = 0.7, sort = -1, camera = 20,
+          spawn = { L.pos(0, 0, 80), sphere(20), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 65.0));", SPIN },
+          update = { F.noise(120, 3), F.SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(75.0, 130.0, Particles.NormalizedAge) * %s };"):format(L.S),
+            L.color("float4(0.14, 0.08, 0.06, 0.65 * " .. F.PULSE .. ")") } }),
         F.fling({ material = "gen_shape_glow", tumble = 1, noise = 150, name = "NE_Embers", comment = "12 embers, wandering.", count = 12, z = 70, radius = 15, speed = { 250, 600 }, up = 200, drag = 3.0, life = { 0.25, 0.45 }, size = { 13, 13 },
           color = rgb({ 4.0, 1.4, 0.2 }, F.FADE), camera = 40 }),
       },
@@ -193,7 +192,7 @@ return function(E)
     local edge = r * 2
     return L.system({
       name = "NS_gen_b04e_blaze",
-      comment = "B04 火焰強襲 (redesign 2026-11-13): gold crescent cut, flash, scorched floor, fire ring and flame wall to the 500 edge, eruptions, centre pillar, embers, held edge, smoke; 1.4 s.",
+      comment = "B04 火焰強襲 (redesign 2026-11-13 / 2026-12-20, zero flipbooks): gold crescent cut, flash, scorched floor, fire ring and procedural dragon-flame wall to the 500 edge, eruptions, centre pillar, embers, held edge, procedural wisps; 1.4 s.",
       props = { "Color Tint = (1.0, 0.3, 0.04, 1.0)" },
       dur = 1.8,
       bounds = ("box(%s, %s, -20.0, %s, %s, 800.0)"):format(-r - 150, -r - 150, r + 150, r + 150),
@@ -231,10 +230,10 @@ return function(E)
           up = 1000, from = 190, to = 120, drag = 1.2, k = 1.1 }),
         F.fling({ material = "gen_shape_glow", tumble = 200, noise = 250, name = "NE_Embers", comment = "28 embers thrown high, wandering (7.6).", count = 28, z = 80, radius = r * 0.5, speed = { 200, 700 }, up = 750, drag = 1.8, life = { 0.5, 0.9 },
           size = { 16, 16 }, color = rgb({ 4.0, 1.4, 0.2 }, F.FADE) }),
-        L.emitter({ name = "NE_Smoke", comment = "7 dark smoke puffs rising after (ALICE T_Smoke_01, crossfaded).", material = "gen_alice_smoke", life = { 0.8, 1.1 }, count = 7,
-          at = 0.35, dur = 1.8, sort = -1, spawn = { L.pos(0, 0, 120), disc(r * 0.6), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 160.0));", SPIN },
-          update = { F.noise(120, 2), F.SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(120.0, 190.0, Particles.NormalizedAge) * %s };"):format(L.S),
-            L.color("float4(0.16, 0.12, 0.1, 0.45 * " .. F.PULSE .. ")") } }),
+        L.emitter({ name = "NE_Smoke", comment = "8 single-texture procedural dark smoke wisps rising after (T_fx_date_flint_wisp + M_OmFxProc, zero flipbooks).", material = "gen_proc_date_wisp", life = { 0.85, 1.15 }, count = 8,
+          at = 0.35, dur = 1.8, sort = -1, spawn = { L.pos(0, 0, 120), disc(r * 0.6), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 165.0));", SPIN },
+          update = { F.noise(120, 2), F.SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(130.0, 210.0, Particles.NormalizedAge) * %s };"):format(L.S),
+            L.color("float4(0.18, 0.13, 0.11, 0.6 * " .. F.PULSE .. ")") } }),
       },
     })
   end
@@ -246,13 +245,15 @@ return function(E)
   E.b04r_swift = function(_)
     return L.system({
       name = "NS_gen_b04r_swift",
-      comment = "B04 炎之迅捷 passive (2026-11-16): 1.5 small dragon tongues a second darting out 30 cm over the floor at his feet, see-through; loops, quiet.",
+      comment = "B04 炎之迅捷 passive (redesign 2026-11-16 / 2026-12-20, zero flipbooks): 1.8 small procedural dragon flames a second darting out at his feet with subtle ankle embers; loops, quiet.",
       props = { "Color Tint = (1.0, 0.32, 0.04, 1.0)" },
       loop = "Infinite", dur = 1.0,
-      bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 200.0)",
+      bounds = "box(-160.0, -160.0, -20.0, 160.0, 160.0, 200.0)",
       emitters = {
-        tongues({ name = "NE_Dart", comment = "1.5 small dragon tongues a second darting out from his feet, 45 -> 30 cm, half see-through.", rate = 1.5, loop = "Infinite", dur = 1.0, z = 12, where = ring(30),
-          out = { 80, 140 }, up = 20, from = 45, to = 30, life = { 0.35, 0.5 }, a = "0.85", k = 1.2, drag = 2.0, face = "velocity", rot = -90 }), -- r16 (acceptance-date-r16 5: half see-through it read pink on the floor): 0.85, head first
+        tongues({ name = "NE_Dart", comment = "1.8 small procedural dragon tongues a second darting out from his feet, 58 -> 38 cm.", rate = 1.8, loop = "Infinite", dur = 1.0, z = 14, where = ring(32),
+          out = { 85, 145 }, up = 24, from = 58, to = 38, life = { 0.38, 0.55 }, a = "0.9", k = 1.2, drag = 2.0, face = "velocity", rot = -90 }),
+        F.fling({ material = "gen_shape_glow", tumble = 1, name = "NE_AnkleEmbers", comment = "3 subtle orange dragon-sparks a second drifting up from his steps.", rate = 3, loop = "Infinite",
+          shape = "ring", radius = 34, z = 16, speed = { 12, 35 }, up = 95, drag = 1.5, noise = 70, life = { 0.35, 0.55 }, size = { 9, 11 }, color = rgb({ 4.0, 1.4, 0.2 }, F.FADE) }),
       },
     })
   end
@@ -264,7 +265,7 @@ return function(E)
   E.b04t_shot = function(_)
     return L.system({
       name = "NS_gen_b04t_shot",
-      comment = "B04 種子島 shot (redesign 2026-11-18, w3: MuzzleFollow 0.1 s): white-hot bullet with a long tail flying to its target (User.To), muzzle star and flash, burning powder, smoke puff; 0.6 s.",
+      comment = "B04 種子島 shot (redesign 2026-11-18 / 2026-12-20, zero flipbooks; MuzzleFollow 0.1 s): white-hot bullet with a long tail flying to its target (User.To), muzzle star and flash, burning powder, procedural flintlock smoke wisp; 0.6 s.",
       -- r15 (acceptance-date-r14 中 3: the tracer and star left 90 px under a raised barrel): MuzzleAt names where the
       -- muzzle is drawn (155 ahead, 115 up); the front end moves the whole shot so that point sits on his held gun's
       -- far end (AOmUnitActor::GetHeldWeaponTip), and leaves it here when he holds none.
@@ -288,12 +289,12 @@ return function(E)
             "AddVelocity(VelocityMode = InCone, RandomnessMode = SimulationDefaults, ConeAngleMode = Degrees, VelocitySpeed = RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = 600.0, Maximum = 1300.0), ConeAxis = (1.0, 0.0, 0.0), ConeAngle = 20.0);" },
           update = { "Drag(UseLinearDrag = true, Drag = 4.0, IgnoreMass = true);", F.SOLVE,
             ("Vector2 Particles.SpriteSize = hlsl { float2(7.0, 60.0) * (1.0 - Particles.NormalizedAge) * %s };"):format(L.S), L.color(rgb(HOT, F.FADE)) } }),
-        L.emitter({ name = "NE_Smoke", comment = "4 puffs of powder smoke drifting forward (ALICE T_Smoke_01, crossfaded).", material = "gen_alice_smoke", life = { 0.45, 0.6 },
+        L.emitter({ name = "NE_Smoke", comment = "4 single-texture procedural flintlock smoke wisps drifting forward (zero flipbooks).", material = "gen_proc_date_wisp", life = { 0.45, 0.62 },
           count = 4, dur = 1.0, sort = -1,
           spawn = { L.pos(120, 0, 115), sphere(15), "AddVelocity(VelocityMode = Linear, Velocity = (200.0, 0.0, 40.0));", SPIN },
           update = { "Drag(UseLinearDrag = true, Drag = 2.5, IgnoreMass = true);", F.noise(80, 3), F.SOLVE,
-            ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(50.0, 150.0, Particles.NormalizedAge) * %s };"):format(L.S),
-            L.color("float4(0.6, 0.58, 0.55, 0.5 * " .. F.PULSE .. ")") } }),
+            ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(55.0, 155.0, Particles.NormalizedAge) * %s };"):format(L.S),
+            L.color("float4(0.62, 0.6, 0.57, 0.62 * " .. F.PULSE .. ")") } }),
         -- review 2026-11-15 (7.5: an ult that changes the attack has its own hit): where the ball lands (User.To), when
         -- the tracer's head gets there (0.12 s): an orange flash, a puff of powder smoke, a few sparks; 0.3 s.
         L.emitter({ name = "NE_HitFlash", comment = "Orange flash 110 cm where the ball lands, 0.08 s.", material = "gen_shape_glow", life = 0.08, count = 1, at = 0.12, dur = 1.0,
@@ -303,10 +304,10 @@ return function(E)
           world = true, spawn = { "Position Particles.Position = hlsl { Engine.Owner.Position + (User.To - Engine.Owner.Position) + float3(0.0, 0.0, 110.0) * User.Scale };", "float Particles.LightExponent = 2.0;" },
           update = { "float Particles.LightRadius = hlsl { 220.0 * User.Scale };",
             L.color("float4(0.5, 0.16, 0.02, 1.0) * (1.0 - Particles.NormalizedAge) * (1.0 - Particles.NormalizedAge)") } }),
-        L.emitter({ name = "NE_HitSmoke", comment = "2 puffs of powder smoke where the ball lands.", material = "gen_alice_smoke", life = { 0.3, 0.4 }, count = 2, at = 0.12, dur = 1.0,
+        L.emitter({ name = "NE_HitSmoke", comment = "2 single-texture procedural powder wisps where the ball lands (zero flipbooks).", material = "gen_proc_date_wisp", life = { 0.32, 0.44 }, count = 2, at = 0.12, dur = 1.0,
           world = true, camera = 20, sort = -1, spawn = { "Position Particles.Position = hlsl { Engine.Owner.Position + (User.To - Engine.Owner.Position) + float3(0.0, 0.0, 90.0) * User.Scale };", SPIN },
-          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(50.0, 110.0, Particles.NormalizedAge) * %s };"):format(L.S),
-            L.color("float4(0.55, 0.52, 0.5, 0.45 * " .. F.PULSE .. ")") } }),
+          update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(55.0, 118.0, Particles.NormalizedAge) * %s };"):format(L.S),
+            L.color("float4(0.58, 0.55, 0.52, 0.58 * " .. F.PULSE .. ")") } }),
         L.emitter({ name = "NE_HitSparks", comment = "6 orange sparks where the ball lands.", material = "gen_shape_glow", life = { 0.12, 0.2 }, count = 6, at = 0.12, dur = 1.0,
           world = true, camera = 40, spawn = { "Position Particles.Position = hlsl { Engine.Owner.Position + (User.To - Engine.Owner.Position) + float3(0.0, 0.0, 90.0) * User.Scale };",
             "AddVelocity(VelocityMode = FromPoint, RandomnessMode = SimulationDefaults, VelocitySpeed = RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = 200.0, Maximum = 450.0));" },
@@ -322,7 +323,7 @@ return function(E)
   E.b04t_bullet = function(_)
     return L.system({
       name = "NS_gen_b04t_bullet",
-      comment = "B04 種子島 ball (redesign 2026-11-13, r7): small hot head, sparks left behind (the tail is b04t_shot's tracer); loops.",
+      comment = "B04 種子島 ball (redesign 2026-11-13 / 2026-12-20, zero flipbooks): small hot head, sparks left behind (the tail is b04t_shot's tracer); loops.",
       props = { "Color Tint = (1.0, 0.55, 0.15, 1.0)" },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-300.0, -300.0, -50.0, 300.0, 300.0, 250.0)",
@@ -346,7 +347,7 @@ return function(E)
   E.b04t_awake = function(_)
     return L.system({
       name = "NS_gen_b04t_awake",
-      comment = "B04 種子島 start (redesign 2026-11-15): thick gold crescent slashed across him, flash at the lock, flame tongues bursting at the waist, scorch, sparks; 0.7 s.",
+      comment = "B04 種子島 start (redesign 2026-11-15 / 2026-12-20, zero flipbooks): thick gold crescent slashed across him, flash at the lock, procedural dragon flame tongues bursting at the feet, scorch, procedural flintlock wisps, sparks; 0.7 s.",
       props = { "Color Tint = (1.0, 0.45, 0.1, 1.0)" },
       dur = 1.4,
       bounds = "box(-400.0, -400.0, -20.0, 400.0, 400.0, 400.0)",
@@ -364,10 +365,10 @@ return function(E)
           color = rgb(HOT, F.FADE, 1.0) }),
         F.flare({ name = "NE_Flare", comment = "7.6: fire-orange rays 260 cm at the waist, 3 frames.", at = 0.1, z = 55, camera = 50, size = 260, color = { 1.6, 0.5, 0.06 } }),
         F.light({ name = "NE_Light", comment = "7.6: fire-orange light 500 cm at 0.1 s, 0.25 s.", at = 0.1, z = 120, radius = 500, life = 0.25, color = { 1.0, 0.32, 0.04 }, k = 0.8 }),
-        L.emitter({ name = "NE_Smoke", comment = "7.6 after: 3 thin grey-white powder wisps 60 -> 140 cm from 0.25 s, 35 %, wandering (once, at the start only).", material = "gen_alice_smoke", life = { 0.7, 0.9 }, count = 3, at = 0.25, dur = 1.4, sort = -1, camera = 20,
-          spawn = { L.pos(40, 0, 100), sphere(20), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 70.0));", SPIN },
-          update = { F.noise(100, 2), F.SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(60.0, 140.0, Particles.NormalizedAge) * %s };"):format(L.S),
-            L.color("float4(0.6, 0.58, 0.55, 0.35 * " .. F.PULSE .. ")") } }),
+        L.emitter({ name = "NE_Smoke", comment = "7.6 after: 3 thin grey-white procedural flintlock wisps 65 -> 150 cm from 0.25 s, wandering (zero flipbooks).", material = "gen_proc_date_wisp", life = { 0.7, 0.9 }, count = 3, at = 0.25, dur = 1.4, sort = -1, camera = 20,
+          spawn = { L.pos(40, 0, 100), sphere(20), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 75.0));", SPIN },
+          update = { F.noise(100, 2), F.SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(65.0, 150.0, Particles.NormalizedAge) * %s };"):format(L.S),
+            L.color("float4(0.62, 0.6, 0.57, 0.5 * " .. F.PULSE .. ")") } }),
         tongues({ name = "NE_Burst", comment = "12 flame tongues 60 cm bursting out at his feet, off him in 0.1 s: a ring of fire running out (r8: 110 cm at the waist covered him).", count = 12, at = 0.12, life = { 0.3, 0.45 }, dur = 1.4, z = 15, where = ring(40),
           out = { 400, 700 }, up = 40, from = 65, to = 30, drag = 2.0 }),
         F.fling({ material = "gen_shape_streak", face = "velocity", name = "NE_Sparks", comment = "16 orange sparks running out, stretched along their way (7.6).", count = 16, at = 0.12, dur = 1.4, z = 50, radius = 20, speed = { 300, 700 },
@@ -392,7 +393,7 @@ return function(E)
     local SPARK = { 3.0, 2.2, 1.1 } -- flint spark: white-gold, hotter than his orange fire
     return L.system({
       name = "NS_gen_b04t_matchlock",
-      comment = "B04 種子島 status (f1 2026-11-23, flintlock): on the held gun; pan flash once, flint sparks every 1.6 s, a faint glint at the pan, a thin wisp; loops.",
+      comment = "B04 種子島 status (f1 2026-11-23 / redesign 2026-12-20, zero flipbooks, flintlock): on the held gun; pan flash once, flint sparks every 1.6 s, a faint glint at the pan, procedural flintlock smoke wisps; loops.",
       props = { "Color Tint = (1.0, 0.45, 0.1, 1.0)", ("Position MuzzleAt = (%s, 0.0, 0.0)"):format(L.num(LOCK_TO_MUZZLE)) },
       loop = "Infinite", dur = 1.0,
       bounds = "box(-300.0, -300.0, -200.0, 300.0, 300.0, 300.0)",
@@ -401,29 +402,29 @@ return function(E)
         F.flare({ name = "NE_PanFlash", comment = "Pan flash once, rays 45 cm in his orange, 0.12 s.", x = 0, z = 0, size = 45, color = { 1.6, 0.6, 0.1 }, life = 0.12, camera = 25 }),
         F.shape({ name = "NE_PanCore", comment = "White-hot core 10 cm (20 % of the flash), 2 frames.", material = "gen_shape_glow", count = 1, life = 0.07, z = 0, camera = 26,
           from = 10, to = 8, color = rgb(HOT, F.FADE) }),
-        L.emitter({ name = "NE_PanPuff", comment = "3 puffs of light grey powder smoke from the pan flash, drifting up.", material = "gen_alice_smoke", life = { 0.6, 0.8 }, count = 3,
+        L.emitter({ name = "NE_PanPuff", comment = "3 single-texture procedural wisps of light grey powder smoke from the pan flash, drifting up (zero flipbooks).", material = "gen_proc_date_wisp", life = { 0.6, 0.8 }, count = 3,
           world = true, sort = -1, spawn = { L.pos(0, 0, 0), sphere(5), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 70.0));", SPIN },
           update = { "Drag(UseLinearDrag = true, Drag = 2.0, IgnoreMass = true);", F.noise(60, 3), F.SOLVE,
-            ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(20.0, 70.0, Particles.NormalizedAge) * %s };"):format(L.S),
-            L.color("float4(0.82, 0.8, 0.77, 0.42 * " .. F.PULSE .. ")") } }),
+            ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(24.0, 76.0, Particles.NormalizedAge) * %s };"):format(L.S),
+            L.color("float4(0.82, 0.8, 0.77, 0.52 * " .. F.PULSE .. ")") } }),
         -- Flint on steel: a few hard sparks every 1.6 s, flung up and forward off the lock, falling (world: they stay behind).
         F.fling({ name = "NE_Strike", comment = "7 flint sparks every 1.6 s off the lock, velocity streaks, falling (f2: f1's 5 at 2.5 x 11 cm were hairlines at 1:1).", count = 7, at = 0.5, loop = "Infinite", dur = 1.6,
           x = 2, z = 3, radius = 2, speed = { 140, 280 }, up = 100, drag = 1.5, gravity = 380, life = { 0.2, 0.32 }, size = { 3.5, 15 },
           color = rgb(SPARK, F.FADE), camera = 30, world = true }),
         F.shape({ name = "NE_StrikeGlint", comment = "A 12 cm glint with each strike, 2 frames.", material = "gen_shape_glow", count = 1, at = 0.5, loop = "Infinite", dur = 1.6,
           life = 0.07, x = 2, z = 3, camera = 28, from = 12, to = 8, color = rgb(SPARK, F.FADE, 0.8) }),
-        L.emitter({ name = "NE_StrikePuff", comment = "2 small light grey puffs off the pan with each strike (f2: the strike reads at 1:1).", material = "gen_alice_smoke", life = { 0.45, 0.6 }, count = 2,
+        L.emitter({ name = "NE_StrikePuff", comment = "2 small light grey procedural wisps off the pan with each strike (zero flipbooks).", material = "gen_proc_date_wisp", life = { 0.45, 0.6 }, count = 2,
           at = 0.52, loop = "Infinite", dur = 1.6, world = true, sort = -1, spawn = { L.pos(2, 0, 3), sphere(3), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 60.0));", SPIN },
           update = { "Drag(UseLinearDrag = true, Drag = 2.0, IgnoreMass = true);", F.noise(50, 3), F.SOLVE,
-            ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(14.0, 40.0, Particles.NormalizedAge) * %s };"):format(L.S),
-            L.color("float4(0.82, 0.8, 0.77, 0.38 * " .. F.PULSE .. ")") } }),
+            ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(18.0, 48.0, Particles.NormalizedAge) * %s };"):format(L.S),
+            L.color("float4(0.82, 0.8, 0.77, 0.48 * " .. F.PULSE .. ")") } }),
         -- Ready: a faint warm glint at the pan, breathing; small enough not to read as an ember.
         F.shape({ name = "NE_Glint", comment = "Faint warm glint 9 cm at the pan, breathing.", material = "gen_shape_glow", life = 0.4, rate = 4, loop = "Infinite", z = 1,
           camera = 24, from = 9, to = 7, color = rgb(FIRE, "0.22 + 0.12 * " .. F.PULSE) }),
-        L.emitter({ name = "NE_Wisp", comment = "1.5 thin light grey wisps a second off the pan (world: they trail as he moves).", material = "gen_alice_smoke", life = { 0.8, 1.1 }, rate = 1.5, loop = "Infinite",
+        L.emitter({ name = "NE_Wisp", comment = "1.5 thin light grey procedural wisps a second off the pan (world: they trail as he moves; zero flipbooks).", material = "gen_proc_date_wisp", life = { 0.8, 1.1 }, rate = 1.5, loop = "Infinite",
           world = true, sort = -1, spawn = { L.pos(0, 0, 2), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 80.0));", SPIN },
-          update = { F.noise(50, 2), F.SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(12.0, 45.0, Particles.NormalizedAge) * %s };"):format(L.S),
-            L.color("float4(0.78, 0.76, 0.73, 0.28 * " .. F.PULSE .. ")") } }),
+          update = { F.noise(50, 2), F.SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(16.0, 52.0, Particles.NormalizedAge) * %s };"):format(L.S),
+            L.color("float4(0.78, 0.76, 0.73, 0.4 * " .. F.PULSE .. ")") } }),
       },
     })
   end

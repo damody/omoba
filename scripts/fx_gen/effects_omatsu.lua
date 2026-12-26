@@ -31,7 +31,7 @@ return function(E)
         L.color(c(SNOW, 1.0, PULSE)) } })
   end
   local function mist(L, o)
-    return L.emitter({ name = o.name, comment = o.comment, material = "gen_smoke", life = o.life or { 0.6, 0.9 }, rate = o.rate, count = o.count, at = o.at, dur = o.dur,
+    return L.emitter({ name = o.name, comment = o.comment, material = "gen_proc_omatsu_snow", life = o.life or { 0.6, 0.9 }, rate = o.rate, count = o.count, at = o.at, dur = o.dur,
       loop = o.loop, world = o.world, sort = -1,
       spawn = { L.pos(0, 0, o.z or 40), o.shape, o.vel or "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 40.0));", SPIN },
       update = { "Drag(UseLinearDrag = true, Drag = 2.5, IgnoreMass = true);", SOLVE,

@@ -27,7 +27,7 @@ return function(E)
       dur = 1.0,
       bounds = "box(-220.0, -220.0, -20.0, 220.0, 220.0, 300.0)",
       emitters = {
-        L.emitter({ name = "NE_Smoke", comment = "8 smoke puffs.", material = "gen_smoke", life = { 0.5, 0.8 }, count = 8, dur = 1.0, camera = 20,
+        L.emitter({ name = "NE_Smoke", comment = "8 smoke puffs.", material = "gen_proc_gunpowder_haze", life = { 0.5, 0.8 }, count = 8, dur = 1.0, camera = 20,
           spawn = { L.pos(0, 0, 80), "ShapeLocation(ShapePrimitive = Sphere, SphereRadius = 50.0, ApplyToParticlePosition = Apply);", SPIN,
             "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 50.0));" },
           update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(90.0, 200.0, Particles.NormalizedAge) * %s };"):format(L.S),
@@ -83,7 +83,7 @@ return function(E)
       dur = 0.9,
       bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 280.0)",
       emitters = {
-        L.emitter({ name = "NE_Haze", comment = "6 haze puffs.", material = "gen_smoke", life = { 0.4, 0.7 }, count = 6, dur = 0.9, camera = 20,
+        L.emitter({ name = "NE_Haze", comment = "6 haze puffs.", material = "gen_proc_gunpowder_haze", life = { 0.4, 0.7 }, count = 6, dur = 0.9, camera = 20,
           spawn = { L.pos(0, 0, 90), "ShapeLocation(ShapePrimitive = Sphere, SphereRadius = 40.0, ApplyToParticlePosition = Apply);", SPIN },
           update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(80.0, 170.0, Particles.NormalizedAge) * %s };"):format(L.S), L.color(c(SHADOW, 0.5, "0.8 * " .. PULSE)) } }),
         L.sparks({ name = "NE_Glints", comment = "10 mirror glints.", count = 10, z = 100, radius = 40, speed = { 30, 90 }, up = 80, drag = 1.5, life = { 0.3, 0.5 }, size = { 6, 24 },
@@ -102,7 +102,7 @@ return function(E)
       loop = "Infinite", dur = 1.0,
       bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 220.0)",
       emitters = {
-        L.emitter({ name = "NE_Flames", comment = "6 small flames a second at his feet.", material = "gen_flame", life = { 0.3, 0.5 }, rate = 6, loop = "Infinite", camera = 15,
+        L.emitter({ name = "NE_Flames", comment = "6 small flames a second at his feet.", material = "gen_proc_spirit_flare", life = { 0.3, 0.5 }, rate = 6, loop = "Infinite", camera = 15,
           spawn = { L.pos(0, 0, 15), "ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = 30.0);",
             "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 120.0));" },
           update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(0.75, 1.0) * lerp(70.0, 30.0, Particles.NormalizedAge) * %s };"):format(L.S), L.color(c(FIRE, 0.9, PULSE)) } }),
@@ -124,7 +124,7 @@ return function(E)
       bounds = "box(-250.0, -250.0, -20.0, 250.0, 250.0, 240.0)",
       emitters = {
         L.ground({ name = "NE_Glow", comment = "Floor glow 2 x the radius.", material = "gen_glow", life = 1.0, from = r * 2, to = r * 2.1, z = 2, color = c(FIRE, 0.25, PULSE) }),
-        L.emitter({ name = "NE_Flames", comment = "5 flame tongues a second over the patch.", material = "gen_flame", life = { 0.4, 0.6 }, rate = 5, dur = 0.8, camera = 15,
+        L.emitter({ name = "NE_Flames", comment = "5 flame tongues a second over the patch.", material = "gen_proc_spirit_flare", life = { 0.4, 0.6 }, rate = 5, dur = 0.8, camera = 15,
           spawn = { L.pos(0, 0, 15), ("ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = %s, DiscCoverage = 1.0);"):format(L.num(r * 0.7)),
             "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 130.0));" },
           update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(0.75, 1.0) * lerp(100.0, 40.0, Particles.NormalizedAge) * %s };"):format(L.S), L.color(c(FIRE, 0.9, PULSE)) } }),

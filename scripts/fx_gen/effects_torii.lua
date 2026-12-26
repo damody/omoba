@@ -27,7 +27,7 @@ return function(E)
       loop = "Infinite", dur = 1.0,
       bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 240.0)",
       emitters = {
-        L.emitter({ name = "NE_Mist", comment = "6 crimson mist puffs a second.", material = "gen_smoke", life = { 0.6, 0.9 }, rate = 6, loop = "Infinite", camera = 15,
+        L.emitter({ name = "NE_Mist", comment = "6 crimson mist puffs a second.", material = "gen_proc_earth_ash", life = { 0.6, 0.9 }, rate = 6, loop = "Infinite", camera = 15,
           spawn = { L.pos(0, 0, 12), ring(L, 40), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 50.0));", SPIN },
           update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(50.0, 90.0, Particles.NormalizedAge) * %s };"):format(L.S), L.color(c(BLOOD, 0.9, "0.8 * " .. PULSE)) } }),
         L.sparks({ name = "NE_Motes", comment = "8 crimson motes a second rising.", rate = 8, loop = "Infinite", z = 30, shape = "ring", radius = 45, speed = { 5, 15 }, up = 140, drag = 1.0,

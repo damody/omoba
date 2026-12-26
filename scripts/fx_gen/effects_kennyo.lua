@@ -64,7 +64,7 @@ return function(E)
       emitters = {
         L.glow({ name = "NE_Orb", comment = "Orb 90 cm.", material = "gen_glow", life = 0.06, rate = 20, loop = "Infinite", z = 110, camera = 35, from = 90, to = 90, color = c(EVIL, 0.9, "1.0") }),
         L.sparks({ name = "NE_Trail", comment = "12 smoke wisps a second left behind.", rate = 12, loop = "Infinite", world = true, z = 110, radius = 12, speed = { 5, 15 }, drag = 1.0,
-          life = { 0.2, 0.35 }, size = { 10, 26 }, material = "gen_smoke", color = c(EVIL, 0.6, L.FADE), camera = 20 }),
+          life = { 0.2, 0.35 }, size = { 10, 26 }, material = "gen_proc_wind_mist", color = c(EVIL, 0.6, L.FADE), camera = 20 }),
       },
     })
   end
@@ -102,7 +102,7 @@ return function(E)
         L.emitter({ name = "NE_Swirl", comment = "Hell swirl 500 cm at the heart.", material = "gen_swirl", life = 1.0, rate = 1.5, loop = "Infinite", face = "ground", spawn = { L.pos(0, 0, 5) },
           update = { "float Particles.SpriteRotation = hlsl { Particles.NormalizedAge * 200.0 };",
             ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 560.0 * %s };"):format(L.S), L.color(c(EVIL, 1.6, "1.0 * " .. PULSE)) } }),
-        L.emitter({ name = "NE_Flames", comment = "14 flames a second over the inner half.", material = "gen_flame", life = { 0.5, 0.7 }, rate = 20, loop = "Infinite", camera = 15,
+        L.emitter({ name = "NE_Flames", comment = "14 flames a second over the inner half.", material = "gen_proc_spirit_flare", life = { 0.5, 0.7 }, rate = 20, loop = "Infinite", camera = 15,
           spawn = { L.pos(0, 0, 20), disc(L, r * 0.5), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 120.0));" },
           update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(0.75, 1.0) * lerp(100.0, 40.0, Particles.NormalizedAge) * %s };"):format(L.S), L.color(c(EVIL, 1.7, PULSE)) } }),
       },

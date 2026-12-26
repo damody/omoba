@@ -27,7 +27,7 @@ return function(E)
       emitters = {
         L.glow({ name = "NE_Flash", comment = "Flash 160 cm.", material = "gen_glow", life = 0.18, z = 80, camera = 40, from = 120, to = 170, color = c(MIST, 0.6, fade) }),
         L.sparks({ name = "NE_Mist", comment = "14 mist puffs rolling out.", count = 14, z = 30, shape = "ring", radius = 40, speed = { 250, 450 }, up = 30, drag = 2.5, life = { 0.4, 0.6 },
-          size = { 30, 70 }, material = "gen_smoke", color = c(MIST, 0.45, fade), camera = 15 }),
+          size = { 30, 70 }, material = "gen_proc_gunpowder_haze", color = c(MIST, 0.45, fade), camera = 15 }),
       },
     })
   end
@@ -62,7 +62,7 @@ return function(E)
       emitters = {
         L.glow({ name = "NE_Flash", comment = "Flash 110 cm.", material = "gen_glow", life = 0.14, z = 90, camera = 40, from = 90, to = 120, color = c(MIST, 0.5, fade) }),
         L.sparks({ name = "NE_Mist", comment = "9 mist puffs.", count = 9, z = 60, radius = 30, speed = { 60, 140 }, up = 50, drag = 2.0, life = { 0.4, 0.55 }, size = { 30, 60 },
-          material = "gen_smoke", color = c(MIST, 0.5, fade), camera = 20 }),
+          material = "gen_proc_gunpowder_haze", color = c(MIST, 0.5, fade), camera = 20 }),
       },
     })
   end
@@ -81,7 +81,7 @@ return function(E)
       emitters = {
         L.glow({ name = "NE_Cut", comment = "Mist cuts 220 cm.", material = "gen_mist_cuts", life = 0.22, z = 100, camera = 40, from = 190, to = 240, spin = true, color = c(MIST, 1.0, fade) }),
         L.sparks({ name = "NE_Mist", comment = "10 mist puffs thrown out.", count = 10, z = 30, shape = "ring", radius = 40, speed = { 200, 380 }, up = 30, drag = 2.5, life = { 0.35, 0.5 },
-          size = { 25, 55 }, material = "gen_smoke", color = c(MIST, 0.45, fade), camera = 15 }),
+          size = { 25, 55 }, material = "gen_proc_gunpowder_haze", color = c(MIST, 0.45, fade), camera = 15 }),
       },
     })
   end
@@ -97,7 +97,7 @@ return function(E)
       bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 240.0)",
       emitters = {
         L.sparks({ name = "NE_Mist", comment = "6 mist wisps a second trailing.", rate = 6, loop = "Infinite", world = true, z = 60, radius = 35, speed = { 5, 15 }, up = 30, drag = 1.0,
-          life = { 0.5, 0.8 }, size = { 20, 45 }, material = "gen_smoke", color = c(SHADOW, 0.4, L.FADE), camera = 15 }),
+          life = { 0.5, 0.8 }, size = { 20, 45 }, material = "gen_proc_gunpowder_haze", color = c(SHADOW, 0.4, L.FADE), camera = 15 }),
       },
     })
   end

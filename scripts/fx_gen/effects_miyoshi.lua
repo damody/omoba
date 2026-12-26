@@ -26,7 +26,7 @@ return function(E)
       emitters = {
         L.glow({ name = "NE_Body", comment = "Wisp glow 80 cm.", material = "gen_glow", life = 0.08, rate = 15, loop = "Infinite", z = 120, camera = 30, from = 80, to = 80, color = c(GHOST, 0.8, "1.0") }),
         L.sparks({ name = "NE_Trail", comment = "8 wisps a second left behind.", rate = 8, loop = "Infinite", world = true, z = 120, radius = 15, speed = { 5, 15 }, drag = 1.0,
-          life = { 0.25, 0.4 }, size = { 8, 24 }, material = "gen_smoke", color = c(GHOST, 0.6, L.FADE), camera = 20 }),
+          life = { 0.25, 0.4 }, size = { 8, 24 }, material = "gen_proc_wind_mist", color = c(GHOST, 0.6, L.FADE), camera = 20 }),
       },
     })
   end
@@ -60,7 +60,7 @@ return function(E)
       bounds = "box(-300.0, -300.0, -50.0, 300.0, 300.0, 400.0)",
       emitters = {
         L.glow({ name = "NE_Fire", comment = "Dark fire glow 110 cm.", material = "gen_glow", life = 0.06, rate = 25, loop = "Infinite", z = 110, camera = 30, from = 110, to = 110, color = c(ABYSS, 0.8, "1.0") }),
-        L.glow({ name = "NE_Core", comment = "Magenta flame core 70 cm.", material = "gen_flame", life = 0.08, rate = 25, loop = "Infinite", z = 110, camera = 35, from = 70, to = 70, spin = true, color = c(CORE, 1.1, "1.0") }),
+        L.glow({ name = "NE_Core", comment = "Magenta flame core 70 cm.", material = "gen_proc_spirit_flare", life = 0.08, rate = 25, loop = "Infinite", z = 110, camera = 35, from = 70, to = 70, spin = true, color = c(CORE, 1.1, "1.0") }),
         L.sparks({ name = "NE_Trail", comment = "16 dark flames a second left behind.", rate = 16, loop = "Infinite", world = true, z = 110, radius = 20, speed = { 5, 20 }, up = 30, drag = 1.0,
           life = { 0.2, 0.35 }, size = { 8, 30 }, color = c(ABYSS, 1.2, L.FADE), camera = 20 }),
       },
@@ -109,7 +109,7 @@ return function(E)
       loop = "Infinite", dur = 1.0,
       bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 320.0)",
       emitters = {
-        L.emitter({ name = "NE_Flames", comment = "10 dark flame tongues a second.", material = "gen_flame", life = { 0.4, 0.6 }, rate = 10, loop = "Infinite", camera = 20,
+        L.emitter({ name = "NE_Flames", comment = "10 dark flame tongues a second.", material = "gen_proc_spirit_flare", life = { 0.4, 0.6 }, rate = 10, loop = "Infinite", camera = 20,
           spawn = { L.pos(0, 0, 20), ring(L, 50), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 170.0));" },
           update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(0.75, 1.0) * lerp(90.0, 40.0, Particles.NormalizedAge) * %s };"):format(L.S), L.color(c(ABYSS, 0.9, PULSE)) } }),
         L.emitter({ name = "NE_Swirl", comment = "Abyss swirl 190 cm.", material = "gen_swirl", life = 1.0, rate = 1.5, loop = "Infinite", face = "ground", spawn = { L.pos(0, 0, 4) },

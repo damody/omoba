@@ -22,7 +22,7 @@ return function(E)
       loop = "Infinite", dur = 1.0,
       bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 260.0)",
       emitters = {
-        L.emitter({ name = "NE_Flames", comment = "10 flame tongues a second.", material = "gen_flame", life = { 0.35, 0.5 }, rate = 10, loop = "Infinite", camera = 20,
+        L.emitter({ name = "NE_Flames", comment = "10 flame tongues a second.", material = "gen_proc_ember_plume", life = { 0.35, 0.5 }, rate = 10, loop = "Infinite", camera = 20,
           spawn = { L.pos(0, 0, 40), ring(L, 35), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 150.0));" },
           update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(0.75, 1.0) * lerp(80.0, 32.0, Particles.NormalizedAge) * %s };"):format(L.S), L.color(c(col, 1.2, PULSE)) } }),
       },

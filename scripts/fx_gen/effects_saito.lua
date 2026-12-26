@@ -29,10 +29,10 @@ return function(E)
       dur = 1.4,
       bounds = ("box(%s, %s, -20.0, %s, %s, 300.0)"):format(-r - 100, -r - 100, r + 100, r + 100),
       emitters = {
-        L.emitter({ name = "NE_Swirl", comment = "Swirl 1.5 x the edge (its texture fades out well inside), turning.", material = "gen_swirl", life = 1.1, count = 1, dur = 1.4, face = "ground", spawn = { L.pos(0, 0, 6) },
+        L.emitter({ name = "NE_Swirl", comment = "Procedural vortex swirl 1.5 x the edge, turning.", material = "gen_proc_swirl", life = 1.1, count = 1, dur = 1.4, face = "ground", spawn = { L.pos(0, 0, 6) },
           update = { "float Particles.SpriteRotation = hlsl { Particles.NormalizedAge * -300.0 };",
             ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * %s * %s };"):format(L.num(edge * 1.5), L.S), L.color(c(DUSK, 0.7, "0.8 * " .. PULSE)) } }),
-        L.emitter({ name = "NE_Core", comment = "Green inner swirl 0.7 x the edge, turning faster.", material = "gen_swirl", life = 1.0, count = 1, dur = 1.4, face = "ground", spawn = { L.pos(0, 0, 8) },
+        L.emitter({ name = "NE_Core", comment = "Green inner procedural swirl 0.7 x the edge, turning faster.", material = "gen_proc_swirl", life = 1.0, count = 1, dur = 1.4, face = "ground", spawn = { L.pos(0, 0, 8) },
           update = { "float Particles.SpriteRotation = hlsl { Particles.NormalizedAge * -520.0 };",
             ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * %s * %s };"):format(L.num(edge * 0.7), L.S), L.color(c(VENOM, 0.6, PULSE)) } }),
         L.ground({ name = "NE_Edge", comment = "Edge ring.", material = "gen_ring", life = 1.0, from = edge * 0.97, to = edge, z = 5, color = c(VENOM, 0.6, "0.5 * " .. PULSE) }),
@@ -92,7 +92,7 @@ return function(E)
       loop = "Infinite", dur = 1.0,
       bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 260.0)",
       emitters = {
-        L.emitter({ name = "NE_Flames", comment = "14 ghost flames a second round his feet.", material = "gen_flame", life = { 0.45, 0.65 }, rate = 14, loop = "Infinite", camera = 20,
+        L.emitter({ name = "NE_Flames", comment = "14 ghost flames a second round his feet.", material = "gen_proc_spirit_flare", life = { 0.45, 0.65 }, rate = 14, loop = "Infinite", camera = 20,
           spawn = { L.pos(0, 0, 10), ring(L, 45), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 140.0));" },
           update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(0.7, 1.0) * lerp(60.0, 30.0, Particles.NormalizedAge) * %s };"):format(L.S),
             L.color("lerp(" .. c(VENOM, 0.9, PULSE) .. ", " .. c(DUSK, 0.9, PULSE) .. ", Particles.NormalizedAge)") } }),

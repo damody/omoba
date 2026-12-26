@@ -29,7 +29,7 @@ return function(E)
       loop = "Infinite", dur = 1.0,
       bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 320.0)",
       emitters = {
-        L.emitter({ name = "NE_Fire", comment = "20 scarlet flames a second off his body.", material = "gen_flame", life = { 0.25, 0.4 }, rate = 20, loop = "Infinite", gpu = true,
+        L.emitter({ name = "NE_Fire", comment = "20 scarlet flames a second off his body.", material = "gen_proc_ember_plume", life = { 0.25, 0.4 }, rate = 20, loop = "Infinite", gpu = true,
           camera = 25, sort = 1, spawn = { L.ON_BODY, SPIN, "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 160.0));" },
           update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(36.0, 14.0, Particles.NormalizedAge) * %s };"):format(L.S),
             L.color(c(SCARLET, 1.1, "0.85 * " .. PULSE)) } }),
@@ -52,7 +52,7 @@ return function(E)
       emitters = {
         L.glow({ name = "NE_Head", comment = "Blazing head 90 cm.", material = "gen_glow", life = 0.06, rate = 25, loop = "Infinite", z = 100, camera = 35, from = 90, to = 80,
           color = c(FLAME, 1.1, "1.0") }),
-        L.emitter({ name = "NE_Tail", comment = "40 flames a second left behind as the tail.", material = "gen_flame", life = { 0.2, 0.35 }, rate = 40, loop = "Infinite", world = true,
+        L.emitter({ name = "NE_Tail", comment = "40 flames a second left behind as the tail.", material = "gen_proc_ember_plume", life = { 0.2, 0.35 }, rate = 40, loop = "Infinite", world = true,
           camera = 25, spawn = { L.pos(0, 0, 100), sphere(L, 20), SPIN },
           update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(70.0, 20.0, Particles.NormalizedAge) * %s };"):format(L.S),
             L.color(c(SCARLET, 1.1, "0.9 * " .. L.FADE)) } }),
@@ -79,7 +79,7 @@ return function(E)
         L.glow({ name = "NE_Flash", comment = "Scarlet flash 280 cm.", material = "gen_glow", life = 0.15, z = 90, camera = 40, from = 220, to = 300, color = c(FLAME, 0.9, fade) }),
         L.ground({ name = "NE_Scorch", comment = "Scorch 300 cm.", material = "shade", life = 0.9, from = 280, to = 320, z = 2, sort = -1,
           color = L.rgb(0.06, 0.01, 0.0, "0.6 * saturate(3.0 * " .. fade .. ")") }),
-        L.emitter({ name = "NE_Flames", comment = "14 flames thrown up.", material = "gen_flame", life = { 0.3, 0.45 }, count = 14, dur = 1.2,
+        L.emitter({ name = "NE_Flames", comment = "14 flames thrown up.", material = "gen_proc_ember_plume", life = { 0.3, 0.45 }, count = 14, dur = 1.2,
           spawn = { L.pos(0, 0, 50), sphere(L, 40),
             "AddVelocity(VelocityMode = FromPoint, RandomnessMode = SimulationDefaults, VelocitySpeed = RandomRangeFloat(RandomnessMode = SimulationDefaults, Minimum = 200.0, Maximum = 450.0));",
             "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 250.0));", SPIN },
@@ -105,7 +105,7 @@ return function(E)
       loop = "Infinite", dur = 1.0,
       bounds = ("box(-400.0, %s, -50.0, 400.0, %s, 360.0)"):format(-w - 200, w + 200),
       emitters = {
-        L.emitter({ name = "NE_Wall", comment = "50 flames a second across the width.", material = "gen_flame", life = { 0.2, 0.35 }, rate = 50, loop = "Infinite", camera = 25,
+        L.emitter({ name = "NE_Wall", comment = "50 flames a second across the width.", material = "gen_proc_ember_plume", life = { 0.2, 0.35 }, rate = 50, loop = "Infinite", camera = 25,
           spawn = { L.pos(0, 0, 70), ("ShapeLocation(ShapePrimitive = Box/Plane, ApplyToParticlePosition = Apply, BoxSize = (80.0, %s, 60.0));"):format(L.num(w * 2)), SPIN,
             "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 120.0));" },
           update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(110.0, 40.0, Particles.NormalizedAge) * %s };"):format(L.S),
@@ -130,7 +130,7 @@ return function(E)
       dur = 1.0,
       bounds = "box(-300.0, -300.0, -20.0, 300.0, 300.0, 460.0)",
       emitters = {
-        L.emitter({ name = "NE_Pillar", comment = "18 flames bursting up round him.", material = "gen_flame", life = { 0.35, 0.5 }, count = 18, dur = 1.0,
+        L.emitter({ name = "NE_Pillar", comment = "18 flames bursting up round him.", material = "gen_proc_ember_plume", life = { 0.35, 0.5 }, count = 18, dur = 1.0,
           spawn = { L.pos(0, 0, 30), ring(L, 50), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 550.0));", SPIN },
           update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(70.0, 25.0, Particles.NormalizedAge) * %s };"):format(L.S),
             L.color(c(SCARLET, 1.1, "0.9 * " .. PULSE)) } }),
@@ -152,7 +152,7 @@ return function(E)
       dur = 0.6,
       bounds = "box(-180.0, -180.0, -20.0, 180.0, 180.0, 260.0)",
       emitters = {
-        L.emitter({ name = "NE_Burst", comment = "6 flames at the weapon.", material = "gen_flame", life = { 0.18, 0.3 }, count = 6, dur = 0.6, camera = 30,
+        L.emitter({ name = "NE_Burst", comment = "6 flames at the weapon.", material = "gen_proc_ember_plume", life = { 0.18, 0.3 }, count = 6, dur = 0.6, camera = 30,
           spawn = { L.pos(0, 0, 110), sphere(L, 45), SPIN },
           update = { ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(60.0, 20.0, Particles.NormalizedAge) * %s };"):format(L.S),
             L.color(c(FLAME, 1.1, "0.9 * " .. fade)) } }),

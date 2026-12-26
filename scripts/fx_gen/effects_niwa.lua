@@ -70,7 +70,7 @@ return function(E)
           spawn = { L.pos(0, 0, 30), "ShapeLocation(ShapePrimitive = Sphere, SphereRadius = 40.0, ApplyToParticlePosition = Apply);" },
           update = { ("Vector2 Particles.SpriteSize = hlsl { float2(0.45, 1.0) * 200.0 * %s * %s };"):format(PULSE, L.S), L.color(c(EARTH, 1.4, "1.0")) } }),
         L.sparks({ name = "NE_Dust", comment = "12 dust puffs a second.", rate = 12, loop = "Infinite", world = true, z = 15, radius = 40, speed = { 30, 80 }, up = 80, drag = 2.0,
-          life = { 0.3, 0.5 }, size = { 20, 50 }, material = "gen_smoke", color = L.rgb(1.1, 0.95, 0.75, "0.6 * " .. L.FADE) }),
+          life = { 0.3, 0.5 }, size = { 20, 50 }, material = "gen_proc_wind_mist", color = L.rgb(1.1, 0.95, 0.75, "0.6 * " .. L.FADE) }),
       },
     })
   end
@@ -110,7 +110,7 @@ return function(E)
       emitters = {
         L.ground({ name = "NE_Glow", comment = "Faint ember floor glow (1.2 x the edge; many can overlap, so kept dim).", material = "gen_glow", life = 1.1, from = edge * 1.15, to = edge * 1.2, z = 2,
           color = c(FIRE, 0.15, "0.5 * " .. PULSE) }),
-        L.emitter({ name = "NE_Flames", comment = "14 flame tongues a second across the area.", material = "gen_flame", life = { 0.4, 0.6 }, rate = 14, dur = 0.8, camera = 20,
+        L.emitter({ name = "NE_Flames", comment = "14 flame tongues a second across the area.", material = "gen_proc_spirit_flare", life = { 0.4, 0.6 }, rate = 14, dur = 0.8, camera = 20,
           spawn = { L.pos(0, 0, 20), disc(L, r * 0.85), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 140.0));" },
           update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(0.75, 1.0) * lerp(120.0, 50.0, Particles.NormalizedAge) * %s };"):format(L.S), L.color(c(FIRE, 0.9, PULSE)) } }),
       },
@@ -133,7 +133,7 @@ return function(E)
       emitters = {
         L.ground({ name = "NE_Glow", comment = "Lava glow 1.2 x the edge held 9 s.", material = "gen_glow", life = 9.0, from = edge * 1.2, to = edge * 1.2, z = 2, color = c(LAVA, 0.4, hold) }),
         L.ground({ name = "NE_Edge", comment = "Edge ring held 9 s.", material = "gen_ring", life = 9.0, from = edge * 0.97, to = edge, z = 5, color = c(FIRE, 0.8, "0.7 * " .. hold) }),
-        L.emitter({ name = "NE_Smoke", comment = "Smoke column, 3 puffs a second for 9 s.", material = "gen_smoke", life = { 1.5, 2.0 }, rate = 3, dur = 9.0, camera = 10,
+        L.emitter({ name = "NE_Smoke", comment = "Smoke column, 3 puffs a second for 9 s.", material = "gen_proc_wind_mist", life = { 1.5, 2.0 }, rate = 3, dur = 9.0, camera = 10,
           spawn = { L.pos(0, 0, 80), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 220.0));", SPIN },
           update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(150.0, 360.0, Particles.NormalizedAge) * %s };"):format(L.S),
             L.color(L.rgb(0.5, 0.4, 0.35, "0.6 * " .. PULSE)) } }),

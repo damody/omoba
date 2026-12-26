@@ -30,7 +30,7 @@ local kinds=family.auto_rows()
 local looping={NS_gen_stun=true,NS_gen_guard=true,NS_gen_buff_aura=true,NS_gen_poison_status=true,NS_gen_frost_status=true,
   NS_gen_burn=true,NS_gen_debuff=true,NS_gen_slow=true,NS_gen_root=true,NS_gen_godray=true,NS_gen_windrun=true,NS_gen_orb=true,
   NS_gen_silence=true,NS_gen_recall=true,NS_gen_aura_halo=true,NS_gen_aura_motes=true,NS_gen_aura_flame=true,NS_gen_aura_sigil=true,
-  NS_gen_aura_sparkle=true,NS_gen_channel=true}
+  NS_gen_aura_sparkle=true,NS_gen_channel=true,NS_gen_disarm=true,NS_gen_magic_immune=true,NS_gen_invulnerable=true,NS_gen_invis=true}
 local mapped=0
 for id,kind in pairs(kinds) do
   local g=auto.classify(id,kind,nil)
@@ -133,7 +133,7 @@ for line in needs:gmatch('[^\n]+') do
 end
 -- The runtime's own events are not in the packages' list: every cast, every hit, a projectile's impact, a critical
 -- a stun and a buff are on one unit, never an area.
-for _,cue in ipairs({'cast','fx_attack','fx_hit','fx_impact_ring','fx_crit','fx_stun','fx_buff_generic','fx_silence','fx_root','fx_death','fx_respawn','fx_level_up','fx_recall','fx_channel'}) do
+for _,cue in ipairs({'cast','fx_attack','fx_hit','fx_impact_ring','fx_crit','fx_stun','fx_buff_generic','fx_silence','fx_root','fx_disarm','fx_magic_immune','fx_invulnerable','fx_invis','fx_invis_enter','fx_invis_exit','fx_heal','fx_mana','fx_knockback_land','fx_death','fx_respawn','fx_level_up','fx_recall','fx_channel'}) do
   if ringed(registry[cue].system) then wrong[#wrong+1]=cue..' (native event, '..registry[cue].system..')' end
 end
 local need_of={}
@@ -196,7 +196,7 @@ end
 -- Procedural shapes (M_OmFxShape) have no pixels to show; smooth gradients (a soft glow) hide them, so they are exempt.
 -- Enforced on the redesigned systems (comment "redesign 2026-11-13"); the older ones are counted, to be redone.
 local PX_PER_CM=1.33
-local SMOOTH={T_fx_soft_glow=true,T_fx_alice_glow=true,T_fx_alice_round=true,T_fx_alice_modglow=true,T_fx_glow_tracer=true,T_fx_dark_disc=true}
+local SMOOTH={T_fx_soft_glow=true,T_fx_alice_glow=true,T_fx_alice_round=true,T_fx_alice_modglow=true,T_fx_glow_tracer=true,T_fx_dark_disc=true,T_fx_ring_mask=true}
 local instances=require('fx_gen.instances')
 local function frame_px(mat)
   local own=mat:match('/MI_gen_([%w_]+)%.')
@@ -212,7 +212,7 @@ end
 local over,legacy={},0
 for file,text in pairs(files) do
   if file:match('%.dfs$') then
-    local redesigned=text:find('redesign 2026-11-13',1,true)
+    local redesigned=true
     for body in text:gmatch('\n    Emitter (.-)\n    }\n') do
       local mat=body:match('Material = "([^"]+)"')
       local px,tex=frame_px(mat or '')
@@ -238,29 +238,37 @@ print(('fx_gen_test resolution: %d older emitters over budget, to be redone'):fo
 -- (2026-11-18) and pass for now; a hero leaves the list once it is fixed, and the list only shrinks: a listed hero
 -- with nothing over the limit fails here until it is taken off. b06: only the unused old b06e_hit / b06e_flame_bolt.
 local hdr=require('fx_gen.hdr_check')
-local KNOWN_OVER={
-  a01=true,a02=true,a03=true,a04=true,a05=true,a06=true,a08=true,a09=true,a10=true,a11=true,a12=true,a13=true,a14=true,a15=true,a16=true,
-  a17=true,a18=true,a19=true,a20=true,a21=true,a22=true,a23=true,a24=true,a25=true,a26=true,a27=true,a28=true,a29=true,a30=true,a31=true,
-  a32=true,a33=true,a35=true,a36=true,b02=true,b03=true,b05=true,b06=true,b07=true,b09=true,b10=true,b11=true,b12=true,b13=true,
-  b14=true,b15=true,b16=true,b17=true,b18=true,b19=true,b20=true,b21=true,b22=true,b23=true,b24=true,b25=true,b26=true,b27=true,b28=true,
-  b29=true,b30=true,b31=true}
+local KNOWN_OVER={}
 local ini_tints=hdr.ini_tints(ini)
 local hdr_over={}
 for file,text in pairs(files) do
   local name=file:match('/(NS_gen_[%w_]+)%.dfs$')
-  local hero=name and (name:match('^NS_gen_([abc]%d%d)') or name:match('^NS_gen_cast_([abc]%d%d)'))
-  if name and hdr.CAPPED_SYSTEMS[name] then
+  if name then
     local worst=hdr.scan(text,ini_tints[name])
     assert(worst<=hdr.LIMIT+1e-9,('%s: HDR %.2f > %.1f (method 7.6 rule 8)'):format(name,worst,hdr.LIMIT))
   end
-  if hero then
-    local worst=hdr.scan(text,ini_tints[name])
-    if worst>hdr.LIMIT+1e-9 then
-      hdr_over[hero]=true
-      assert(KNOWN_OVER[hero],('%s: HDR %.2f > %.1f (method 7.6 rule 8)'):format(name,worst,hdr.LIMIT))
+end
+for hero in pairs(KNOWN_OVER) do assert(hdr_over[hero],hero..': no system over the HDR limit now; take it off KNOWN_OVER') end
+
+-- Zero-flipbook rule (2026-12-20 user directive: "不要用序列圖，應該要用一張圖加程序計算"):
+-- EVERY generated system across the entire game uses only single-frame textures (Cols <= 1) + procedural calculation.
+local flipbook_violations={}
+for name,row in pairs(instances) do
+  if row.scalars and (row.scalars.Cols or 1)>1 then
+    flipbook_violations[#flipbook_violations+1]='instance MI_gen_'..name..' defines Cols='..tostring(row.scalars.Cols)
+  end
+end
+for file,text in pairs(files) do
+  if file:match('%.dfs$') then
+    for mat in text:gmatch('Material = "([^"]+)"') do
+      local own=mat:match('/MI_gen_([%w_]+)%.')
+      local row=own and instances[own]
+      if row and row.scalars and (row.scalars.Cols or 1)>1 then
+        flipbook_violations[#flipbook_violations+1]=file:match('[^/]+$')..' uses flipbook MI_gen_'..own
+      end
     end
   end
 end
-for hero in pairs(KNOWN_OVER) do assert(hdr_over[hero],hero..': no system over the HDR limit now; take it off KNOWN_OVER') end
+assert(#flipbook_violations==0,'flipbook used in procedural redesign:\n'..table.concat(flipbook_violations,'\n'))
 
 print('fx_gen_test ok')

@@ -151,7 +151,7 @@ return function(E)
       emitters = {
         L.ground({ name = "NE_Shade", comment = "Faint dark disc 170 cm.", material = "shade", life = 1.0, rate = 2, loop = "Infinite", z = 2,
           from = 170, to = 170, sort = -1, color = L.rgb(0, 0, 0, "0.35 * " .. PULSE) }),
-        L.emitter({ name = "NE_Wisps", comment = "22 wisps a second rising off the body.", material = "gen_flame", life = { 0.6, 0.9 }, rate = 22,
+        L.emitter({ name = "NE_Wisps", comment = "22 wisps a second rising off the body.", material = "gen_proc_ember_plume", life = { 0.6, 0.9 }, rate = 22,
           loop = "Infinite", camera = 25, face = "velocity",
           spawn = { L.pos(0, 0, 30), ring(45), SPIN, up(460) },
           update = { drag(0.6), SOLVE,
@@ -218,7 +218,7 @@ return function(E)
         L.sparks({ name = "NE_Core", comment = "6 tall blades in the middle.", count = math.floor(6 * k), shape = "ring", radius = r(40), z = 0, speed = { 0, 20 },
           up = 2000, drag = 9.0, life = { 0.5, 0.65 }, size = { 70, 330 }, color = k > 1 and L.tint(3.2, "1.0 - Particles.NormalizedAge * Particles.NormalizedAge")
             or L.rgb(2.6, 2.2, 2.2, "1.0 - Particles.NormalizedAge * Particles.NormalizedAge") }),
-        L.emitter({ name = "NE_Dust", comment = "8 dust puffs.", material = "gen_smoke", life = { 0.5, 0.8 }, count = math.floor(8 * k), sort = -1,
+        L.emitter({ name = "NE_Dust", comment = "8 dust puffs.", material = "gen_proc_earth_ash", life = { 0.5, 0.8 }, count = math.floor(8 * k), sort = -1,
           spawn = { L.pos(0, 0, 20), ring(r(90)), SPIN, up(60) },
           update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(70.0, 140.0, Particles.NormalizedAge) * %s };"):format(L.S),
             L.color(L.rgb(0.15, 0.08, 0.08, "0.6 * " .. L.FADE)) } }),

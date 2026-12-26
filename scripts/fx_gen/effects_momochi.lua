@@ -27,7 +27,7 @@ return function(E)
       emitters = {
         L.glow({ name = "NE_Glow", comment = "Dim glow 90 cm at the head.", material = "gen_glow", life = 1.0, rate = 1.5, loop = "Infinite", z = 200, camera = 30, from = 85, to = 95,
           color = c(SMOKE, 0.5, PULSE) }),
-        L.emitter({ name = "NE_Wisps", comment = "3 smoke wisps orbiting 45 cm out at the head.", material = "gen_smoke", life = 1.0, count = 3, dur = 1.0, loop = "Infinite", camera = 20,
+        L.emitter({ name = "NE_Wisps", comment = "3 smoke wisps orbiting 45 cm out at the head.", material = "gen_proc_gunpowder_haze", life = 1.0, count = 3, dur = 1.0, loop = "Infinite", camera = 20,
           update = { ("Position Particles.Position = hlsl { float3(cos(float(Particles.UniqueID) * 2.0944 + Particles.Age * 4.0) * 45.0, sin(float(Particles.UniqueID) * 2.0944 + Particles.Age * 4.0) * 45.0, 200.0) * %s };"):format(L.S),
             ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * 40.0 * %s };"):format(L.S), L.color(c(SMOKE, 0.9, "0.8")) } }),
       },
@@ -79,7 +79,7 @@ return function(E)
       loop = "Infinite", dur = 1.0,
       bounds = "box(-150.0, -150.0, -20.0, 150.0, 150.0, 200.0)",
       emitters = {
-        L.ground({ name = "NE_Dust", comment = "Dust ring 120 cm.", material = "gen_smoke", life = 1.0, rate = 1.5, loop = "Infinite", from = 110, to = 130, z = 4, color = c(EARTH, 0.6, "0.6 * " .. PULSE) }),
+        L.ground({ name = "NE_Dust", comment = "Dust ring 120 cm.", material = "gen_proc_gunpowder_haze", life = 1.0, rate = 1.5, loop = "Infinite", from = 110, to = 130, z = 4, color = c(EARTH, 0.6, "0.6 * " .. PULSE) }),
         L.sparks({ name = "NE_Dirt", comment = "6 clods a second kicked up.", rate = 6, loop = "Infinite", z = 10, shape = "ring", radius = 40, speed = { 40, 90 }, up = 160, drag = 1.5,
           life = { 0.3, 0.5 }, size = { 6, 18 }, color = c(EARTH, 1.0, L.FADE), camera = 20 }),
       },
@@ -115,7 +115,7 @@ return function(E)
       loop = "Infinite", dur = 1.0,
       bounds = ("box(%s, %s, -20.0, %s, %s, 400.0)"):format(-r - 80, -r - 80, r + 80, r + 80),
       emitters = {
-        L.emitter({ name = "NE_Swirl", comment = ("Wind swirl %d cm."):format(math.floor(r * 1.6)), material = "gen_swirl", life = 1.0, rate = 1.5, loop = "Infinite", face = "ground", spawn = { L.pos(0, 0, 50) },
+        L.emitter({ name = "NE_Swirl", comment = ("Procedural wind swirl %d cm."):format(math.floor(r * 1.6)), material = "gen_proc_swirl", life = 1.0, rate = 1.5, loop = "Infinite", face = "ground", spawn = { L.pos(0, 0, 50) },
           update = { "float Particles.SpriteRotation = hlsl { Particles.NormalizedAge * 240.0 };",
             ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * %s * %s };"):format(L.num(r * 1.6), L.S), L.color(c(STORM, 0.9, "0.9 * " .. PULSE)) } }),
         L.ground({ name = "NE_Edge", comment = "Faint edge ring.", material = "gen_ring", life = 1.0, rate = 1.2, loop = "Infinite", from = r * 1.94, to = r * 2, z = 52, color = c(STORM, 0.9, "0.8 * " .. PULSE) }),
@@ -124,7 +124,7 @@ return function(E)
             "float Particles.SpriteRotation = hlsl { float(Particles.UniqueID) * 137.5 + Particles.Age * 229.0 + 90.0 };",
             ("Vector2 Particles.SpriteSize = hlsl { float2(40.0, 200.0) * %s };"):format(L.S), L.color(c(STORM, 1.3, PULSE)) } }),
         L.sparks({ name = "NE_Dust", comment = "6 dust motes a second whirled up.", rate = 6, loop = "Infinite", z = 20, shape = "ring", radius = r * 0.6, speed = { 40, 100 }, up = 180, drag = 1.0,
-          life = { 0.5, 0.8 }, size = { 8, 26 }, material = "gen_smoke", color = c(STORM, 0.6, L.FADE), camera = 20 }),
+          life = { 0.5, 0.8 }, size = { 8, 26 }, material = "gen_proc_gunpowder_haze", color = c(STORM, 0.6, L.FADE), camera = 20 }),
       },
     })
   end

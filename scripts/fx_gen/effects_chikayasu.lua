@@ -13,9 +13,9 @@ return function(E)
 
   -- `c10w_wave` (Q black dragon wave in flight, 165 widening to 245). A violet crescent and a dark wake; loops.
   E.c10w_wave = function(L) return K.flight(L, { v76 = V_C10, name = "NS_gen_c10w_wave", comment = "C10 Q black dragon wave: violet crescent, glow, dark wake; loops.", tint = T_DRAGON, col = DRAGON,
-    head = { mat = "gen_crescent", size = math.floor(K.radius(205) * 2) }, glow = 220, trail = { n = 14, mat = "gen_smoke", size = { 14, 34 }, k = 0.6, radius = 80 }, z = 90, bounds = 450 }) end
+    head = { mat = "gen_crescent", size = math.floor(K.radius(205) * 2) }, glow = 220, trail = { n = 14, mat = "gen_proc_earth_ash", size = { 14, 34 }, k = 0.6, radius = 80 }, z = 90, bounds = 450 }) end
   -- `c10w_wave_hit` (Q the wave's slow on a foe, 6 s). Lean: a violet ring and dark wisps.
-  E.c10w_slowed = function(L) return K.status(L, { v76 = V_C10, name = "NS_gen_c10w_slowed", comment = "C10 Q dragon wave slow: dark wisps; loops, lean. No ring (vfx shape inventory 2026-11-12).", tint = T_DRAGON, col = DRAGON, motes = { n = 4, mat = "gen_smoke", up = 60, size = { 14, 28 }, k = 0.6 } }) end
+  E.c10w_slowed = function(L) return K.status(L, { v76 = V_C10, name = "NS_gen_c10w_slowed", comment = "C10 Q dragon wave slow: dark wisps; loops, lean. No ring (vfx shape inventory 2026-11-12).", tint = T_DRAGON, col = DRAGON, motes = { n = 4, mat = "gen_proc_earth_ash", up = 60, size = { 14, 28 }, k = 0.6 } }) end
 
   -- `c10e_manavoid_cast` (E the drain begins on the foe) and `c10e_manavoid` (E the drain lands). Blue mana torn away.
   E.c10e_cast = function(L) return K.burst(L, { v76 = V_C10, name = "NS_gen_c10e_cast", comment = "C10 E drain begins: blue sigil, motes, 0.5 s; lean.", tint = T_MANA, col = MANA,

@@ -16,7 +16,7 @@ return function(E)
     return ("ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = %s);"):format(L.num(r))
   end
   local function smoke(L, o)
-    return L.emitter({ name = o.name, comment = o.comment, material = "gen_smoke", life = o.life or { 0.6, 0.9 }, count = o.count, rate = o.rate, loop = o.loop, dur = o.dur, camera = 10,
+    return L.emitter({ name = o.name, comment = o.comment, material = "gen_proc_earth_ash", life = o.life or { 0.6, 0.9 }, count = o.count, rate = o.rate, loop = o.loop, dur = o.dur, camera = 10,
       spawn = { L.pos(0, 0, o.z or 40), ring(L, o.r or 40), ("AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, %s));"):format(L.num(o.up or 50)), SPIN },
       update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(%s, %s, Particles.NormalizedAge) * %s };"):format(L.num(o.from or 60), L.num(o.to or 130), L.S),
         L.color(("float4(0.35, 0.06, 0.05, %s * %s)"):format(L.num(o.alpha or 0.5), PULSE)) } })
@@ -209,7 +209,7 @@ return function(E)
       bounds = "box(-200.0, -200.0, -20.0, 200.0, 200.0, 300.0)",
       emitters = {
         smoke(L, { name = "NE_Mist", comment = "4 black-red mist puffs a second.", rate = 4, loop = "Infinite", life = { 0.8, 1.1 }, z = 15, r = 50, up = 30, from = 80, to = 150, alpha = 0.55 }),
-        L.emitter({ name = "NE_Flames", comment = "10 scarlet flame tongues a second.", material = "gen_flame", life = { 0.4, 0.6 }, rate = 10, loop = "Infinite", camera = 20,
+        L.emitter({ name = "NE_Flames", comment = "10 scarlet flame tongues a second.", material = "gen_proc_ember_plume", life = { 0.4, 0.6 }, rate = 10, loop = "Infinite", camera = 20,
           spawn = { L.pos(0, 0, 20), ring(L, 45), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 160.0));" },
           update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(0.75, 1.0) * lerp(80.0, 35.0, Particles.NormalizedAge) * %s };"):format(L.S), L.color(c(SCARLET, 0.9, PULSE)) } }),
         L.sparks({ name = "NE_Motes", comment = "5 blood motes a second.", rate = 5, loop = "Infinite", z = 100, radius = 40, speed = { 10, 30 }, up = 150, drag = 1.0, life = { 0.4, 0.6 },

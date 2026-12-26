@@ -31,7 +31,7 @@ return function(E)
       emitters = {
         L.glow({ name = "NE_Flash", comment = "Glow 120 cm.", material = "gen_glow", life = 0.2, z = 90, camera = 40, from = 90, to = 130, color = c(GHOST, 0.6, fade) }),
         L.sparks({ name = "NE_Wisps", comment = "8 wisps rising.", count = 8, z = 30, shape = "ring", radius = 35, speed = { 20, 50 }, up = 200, drag = 1.0, life = { 0.35, 0.5 },
-          size = { 12, 30 }, material = "gen_smoke", color = c(GHOST, 0.6, fade), camera = 20 }),
+          size = { 12, 30 }, material = "gen_proc_wind_mist", color = c(GHOST, 0.6, fade), camera = 20 }),
       },
     })
   end
@@ -49,7 +49,7 @@ return function(E)
       bounds = ("box(%s, %s, -20.0, %s, %s, 300.0)"):format(-r - 80, -r - 80, r + 80, r + 80),
       emitters = {
         L.ground({ name = "NE_Edge", comment = "Edge ring.", material = "gen_ring", life = 1.0, rate = 1.2, loop = "Infinite", from = r * 1.94, to = r * 2, z = 5, color = c(GHOST, 0.6, "0.5 * " .. PULSE) }),
-        L.emitter({ name = "NE_Flames", comment = "8 ghost flames a second over the area.", material = "gen_flame", life = { 0.5, 0.7 }, rate = 8, loop = "Infinite", camera = 15,
+        L.emitter({ name = "NE_Flames", comment = "8 ghost flames a second over the area.", material = "gen_proc_spirit_flare", life = { 0.5, 0.7 }, rate = 8, loop = "Infinite", camera = 15,
           spawn = { L.pos(0, 0, 20), disc(L, r * 0.85), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 120.0));" },
           update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(0.75, 1.0) * lerp(80.0, 30.0, Particles.NormalizedAge) * %s };"):format(L.S), L.color(c(GHOST, 0.9, PULSE)) } }),
       },
@@ -69,7 +69,7 @@ return function(E)
       emitters = {
         L.glow({ name = "NE_Head", comment = "Wisp 70 cm.", material = "gen_glow", life = 0.06, rate = 20, loop = "Infinite", z = 110, camera = 35, from = 70, to = 70, color = c(SPIRIT, 0.9, "1.0") }),
         L.sparks({ name = "NE_Trail", comment = "12 wisps a second left behind.", rate = 12, loop = "Infinite", world = true, z = 110, radius = 10, speed = { 5, 15 }, drag = 1.0,
-          life = { 0.2, 0.3 }, size = { 6, 20 }, material = "gen_smoke", color = c(SPIRIT, 0.7, L.FADE), camera = 20 }),
+          life = { 0.2, 0.3 }, size = { 6, 20 }, material = "gen_proc_wind_mist", color = c(SPIRIT, 0.7, L.FADE), camera = 20 }),
       },
     })
   end

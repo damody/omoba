@@ -21,7 +21,7 @@ return function(E)
   end
   -- Rising flame tongues: o name, comment, rate/count, loop, dur, z, shape, up, size {from, to}, life, color.
   local function flames(L, o)
-    return L.emitter({ name = o.name, comment = o.comment, material = "gen_flame", life = o.life or { 0.4, 0.7 }, rate = o.rate, count = o.count, loop = o.loop, dur = o.dur, at = o.at,
+    return L.emitter({ name = o.name, comment = o.comment, material = "gen_proc_spirit_flare", life = o.life or { 0.4, 0.7 }, rate = o.rate, count = o.count, loop = o.loop, dur = o.dur, at = o.at,
       camera = 20, spawn = { L.pos(0, 0, o.z or 20), o.shape, ("AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, %s));"):format(L.num(o.up or 150)) },
       update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(0.75, 1.0) * lerp(%s, %s, Particles.NormalizedAge) * %s };"):format(L.num(o.size[1]), L.num(o.size[2]), L.S),
         L.color(o.color or ("lerp(" .. c(FIRE, 1.0, PULSE) .. ", " .. c(CRIMSON, 0.8, PULSE) .. ", Particles.NormalizedAge)")) } })
@@ -52,7 +52,7 @@ return function(E)
       emitters = {
         b1[1], b1[2], b2[1], b2[2],
         flames(L, { name = "NE_Flames", comment = "30 flame tongues a second across the area for 2.6 s.", rate = 30, dur = 2.6, z = 15, shape = disc(L, r * 0.9), up = 120, size = { 150, 60 } }),
-        L.emitter({ name = "NE_Smoke", comment = "5 dark smoke puffs a second.", material = "gen_smoke", life = { 1.0, 1.4 }, rate = 5, dur = 2.6, camera = 10,
+        L.emitter({ name = "NE_Smoke", comment = "5 dark smoke puffs a second.", material = "gen_proc_wind_mist", life = { 1.0, 1.4 }, rate = 5, dur = 2.6, camera = 10,
           spawn = { L.pos(0, 0, 60), disc(L, r * 0.7), "AddVelocity(VelocityMode = Linear, Velocity = (0.0, 0.0, 70.0));", SPIN },
           update = { SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(1.0, 1.0) * lerp(140.0, 260.0, Particles.NormalizedAge) * %s };"):format(L.S),
             L.color("float4(0.3, 0.27, 0.25, 0.4 * " .. PULSE .. ")") } }),
@@ -92,7 +92,7 @@ return function(E)
       emitters = {
         L.glow({ name = "NE_Ball", comment = "Fire glow 110 cm.", material = "gen_glow", life = 0.06, rate = 25, loop = "Infinite", z = 90, camera = 30, from = 110, to = 110,
           color = c(FIRE, 1.1, "1.0") }),
-        L.glow({ name = "NE_Core", comment = "Flame core 80 cm.", material = "gen_flame", life = 0.08, rate = 25, loop = "Infinite", z = 90, camera = 35, from = 80, to = 80, spin = true,
+        L.glow({ name = "NE_Core", comment = "Flame core 80 cm.", material = "gen_proc_spirit_flare", life = 0.08, rate = 25, loop = "Infinite", z = 90, camera = 35, from = 80, to = 80, spin = true,
           color = c(FIRE, 1.2, "1.0") }),
         L.sparks({ name = "NE_Trail", comment = "18 embers a second left behind.", rate = 18, loop = "Infinite", world = true, z = 90, radius = 25, speed = { 5, 20 }, up = 40, drag = 1.0,
           life = { 0.2, 0.35 }, size = { 6, 36 }, color = c(FIRE, 1.3, L.FADE), camera = 20 }),
@@ -120,7 +120,7 @@ return function(E)
         -- cue's feet on this `to` cue, like written positions; only constant velocities moved (2026-11-12, b61).
         local go = ("AddVelocity(VelocityMode = Linear, Velocity = (%s, %s, 0.0));"):format(L.num(d * math.cos(a) * DRAG), L.num(d * math.sin(a) * DRAG))
         emitters[#emitters + 1] = L.emitter({ name = ("NE_FlameL%dS%d"):format(line, k), comment = ("Wall %d spot %d (%d cm out): 12 flame tongues a second over %d cm."):format(line, k, math.floor(d), math.floor(spread)),
-          material = "gen_flame", life = { 0.6, 0.9 }, rate = 12, loop = "Infinite", camera = 20,
+          material = "gen_proc_spirit_flare", life = { 0.6, 0.9 }, rate = 12, loop = "Infinite", camera = 20,
           spawn = { L.pos(0, 0, 25), ("ShapeLocation(ShapePrimitive = Ring/Disc, `Ring/DiscMode` = Circle, ApplyToParticlePosition = Apply, `Ring/DiscDistributionMode` = Random, RingRadius = %s, DiscCoverage = 1.0);"):format(L.num(spread)), go },
           update = { STOP, SOLVE, ("Vector2 Particles.SpriteSize = hlsl { float2(0.75, 1.0) * lerp(140.0, 60.0, Particles.NormalizedAge) * saturate(6.0 * Particles.NormalizedAge) * %s };"):format(L.S),
             L.color("lerp(" .. c(FIRE, 0.9, "0.85 * " .. PULSE) .. ", " .. c(CRIMSON, 0.7, "0.85 * " .. PULSE) .. ", Particles.NormalizedAge)") } })
