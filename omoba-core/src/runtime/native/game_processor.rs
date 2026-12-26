@@ -5265,10 +5265,17 @@ fn apply_checked_direct_damage(world: &mut World, source: Option<Entity>, target
 pub(crate) fn handle_script_heal(world: &mut World, target: Entity, amount: Fixed64) {
     crate::runtime::vitals_guard::VitalsGuard::touch(world, target, "script_heal");
     let amount=received_healing(world,target,amount);
+    // Same authority-settlement boundary as damage (apply_checked_direct_damage): a team replica
+    // may run the script on another tick or with another amount (a bounce's life steal, what is
+    // left of a shield), so a disclosed unit's health waits for the authority's vitals. Its
+    // statuses still hear the heal.
+    let settles = !world.try_fetch::<crate::runtime::filtered_specs::DisclosedAuthorityCombatTargets>()
+        .is_some_and(|targets| targets.0.contains(&target));
     let gained = world.write_storage::<CProperty>().get_mut(target).map(|prop| {
-        let before = prop.hp;
-        prop.hp = healed_hp(prop.hp,prop.mhp,amount);
-        prop.hp - before
+        let healed = healed_hp(prop.hp,prop.mhp,amount);
+        let gained = healed - prop.hp;
+        if settles { prop.hp = healed; }
+        gained
     });
     if let Some(gained) = gained {
         super::moba_match::record_moba_heal_total(world, target, gained);
@@ -5495,6 +5502,26 @@ mod tests {
             assert_eq!(validate_attack_target(&world,hero,target.id(),7).is_ok(),accepted,"faction={with_faction} property={with_property}");
         }
     }
+    /// A team replica leaves the health of a disclosed unit to the authority, as it does damage: a
+    /// script heal changes nothing there, and the unit's statuses still hear what it gained.
+    #[test]
+    fn a_replica_leaves_a_disclosed_units_script_heal_to_the_authority() {
+        use crate::runtime::{filtered_specs::DisclosedAuthorityCombatTargets, native::status_event as se};
+        for (disclosed, hp) in [(None, 90), (Some(false), 90), (Some(true), 50)] {
+            let mut world = world_for_owner_tests();
+            let unit = world.create_entity().with(CProperty { hp: Fixed64::from_i32(50), mhp: Fixed64::from_i32(100),
+                msd: Fixed64::ZERO, def_physic: Fixed64::ZERO, def_magic: Fixed64::ZERO }).build();
+            let row = se::Spec { ability: "probe".into(), level: 1, status: "probe_mend".into(),
+                source: omb_script_abi::types::EntityHandle { id: unit.id(), gen: unit.gen().id() as u32 }, mask: se::ON_HEAL_RECEIVED }.row();
+            if !world.has_value::<BuffStore>() { world.insert(BuffStore::default()); }
+            world.write_resource::<BuffStore>().add(unit, "probe_mend", Fixed64::from_i32(5), serde_json::json!({ (se::KEY): row }));
+            if let Some(owned) = disclosed { world.insert(DisclosedAuthorityCombatTargets(owned.then_some(unit).into_iter().collect())); }
+            handle_script_heal(&mut world, unit, Fixed64::from_i32(40));
+            assert_eq!(world.read_storage::<CProperty>().get(unit).unwrap().hp, Fixed64::from_i32(hp), "{disclosed:?}");
+            assert_eq!(se::take_heal_notes(&mut world), vec![(unit, Fixed64::from_i32(40))], "{disclosed:?}");
+        }
+    }
+
     #[test]
     fn native_and_script_heals_share_received_policy_clamps_and_never_resurrect() {
         let mut w=World::new();w.register::<CProperty>();w.insert(BuffStore::default());
