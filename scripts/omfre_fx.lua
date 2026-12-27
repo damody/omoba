@@ -10,21 +10,21 @@
 --   --steps text,shots,pack,record,sheet,report   只跑其中幾步，預設全部（sheet 只有試做有）
 --   --out 資料夾          預設 omfre/target/fx/<名稱>/
 --   --before 資料夾       試做比對用的舊版錄影，預設 omfre/target/spotlight/<英雄>/
---   --no-build            不重建 om-fx、fx-overlay、後端與 om-client，用現有的（過期時啟動會拒絕）
+--   --no-build            不重建 omoba-fx、fx-overlay、後端與 om-client，用現有的（過期時啟動會拒絕）
 --   --max-seconds N       錄影上限，預設 300（含啟動，不含排隊等鎖）
 --   --run 資料夾          record 步驟不錄，改把已經錄完的這一局重新編碼
 --
 -- 各步：
 --   text    正式：fx_gen --write、fx_gen_test、fx_family --apply --text-only（不匯入 UE）、fx_family --ini
 --           試做：只寫到輸出資料夾的 corpus/
---   shots   om-fx batch：每個系統灰底、黑底各六個時刻；有光源的多一張受光地板。圖在 shots/
+--   shots   omoba-fx batch：每個系統灰底、黑底各六個時刻；有光源的多一張受光地板。圖在 shots/
 --   pack    正式：omfre_pipeline.lua pack check windows
 --           試做：把試做的文字、材質、貼圖疊進套件的副本 game/，指定的正式系統在那份副本裡改播試做的
 --   record  英雄：omfre_run_spotlight.lua；道具：item_spotlight.lua＋omfre_run_split.lua。排 live_match 鎖
 --   sheet   試做：舊版、新版、參考三方並排，1:1 裁切，左舊右新的示範影片。圖在 sheet/
 --   report  fx-report.md
 --
--- 試做檔的寫法見 omfre/crates/dfx-runtime/examples/drafts/tsubame.lua。系統名用 NS_draft_ 開頭；自己的材質實例寫在
+-- 試做檔的寫法見 client/crates/om-cue/examples/drafts/tsubame.lua。系統名用 NS_draft_ 開頭；自己的材質實例寫在
 -- instances，引用時叫 gen_draft_<名稱>；自己的貼圖寫在 textures（<名稱>=PNG 路徑），引用時叫 T_fx_draft_<名稱>。
 local source=debug.getinfo(1,'S').source:sub(2)
 package.path=assert(source:match('^(.*)[/\\]'))..'/?.lua;'..package.path
@@ -146,16 +146,16 @@ local function lua(name,...) return run(name:match('([^/]+)%.lua$')..' '..table.
 
 local function target() return (select(4,client.take_client_exe({}))) end
 
--- 建置並回傳 om-fx 或 fx-overlay；同一次執行只建一次。
+-- 建置並回傳 omoba-fx 或 fx-overlay；同一次執行只建一次。
 local built={}
 local function tool(options,name)
   local overlay=name=='fx-overlay'
   local folder=path.join(target(),'release')
-  local exe=path.join(overlay and path.join(folder,'examples') or folder,name..'.exe')
+  local exe=path.join(folder,name..'.exe')
   if not options.no_build and not built[name] then
     built[name]=true
-    local args={'build','--release','--manifest-path',path.join(OMFRE,'Cargo.toml'),'--target-dir',target(),'-p'}
-    for _,value in ipairs(overlay and {'dfx-runtime','--features','overlay','--example',name} or {'om-tools','--bin',name}) do args[#args+1]=value end
+    local args={'build','--release','--manifest-path',path.join(b.root,'client','Cargo.toml'),'--target-dir',target(),'-p',
+      'nobu-assets','--features',overlay and 'materials' or 'fx','--bin',name}
     run('建置 '..name,'cargo',args)
   end
   assert(path.is_file(exe),'找不到 '..exe..'，請拿掉 --no-build')
@@ -209,8 +209,8 @@ local function shots(work,systems,corpus,folder)
   local out=path.mkdir_p(path.join(work.out,folder))
   local args={'batch'}
   for _,name in ipairs(systems) do args[#args+1]=name end
-  for _,value in ipairs{'--repo',b.root,'--corpus',corpus,'--out',out} do args[#args+1]=value end
-  run('om-fx batch '..#systems..' 個系統',tool(work.options,'om-fx'),reach_arguments(work,args),{show=true})
+  for _,value in ipairs{'--repo',b.root,'--engine',OMFRE,'--corpus',corpus,'--body-model','model/tripo_v1/date_masamune','--out',out} do args[#args+1]=value end
+  run('omoba-fx batch '..#systems..' 個系統',tool(work.options,'omoba-fx'),reach_arguments(work,args),{show=true})
 end
 
 -- cue 用到的生成系統。
@@ -480,14 +480,14 @@ function M.main(args)
     if draft then write_draft(work,draft) end
     local system=options.system or systems[1]
     print('[omfre-fx] 檢視 '..system..'；'..(draft and '改試做檔後另開一個視窗跑 --steps text，' or '改 scripts/fx_gen 後跑 fx_gen.lua --write，')..'畫面會自己更新')
-    local view=reach_arguments(work,{'view',system,'--repo',b.root,'--corpus',corpus})
+    local view=reach_arguments(work,{'view',system,'--repo',b.root,'--engine',OMFRE,'--corpus',corpus,'--body-model','model/tripo_v1/date_masamune'})
     -- 試做的新貼圖只在疊好的套件裡；用套件時材質不會熱重載，所以有新貼圖才用。
     if draft and next(draft.textures or {}) then
       local package=path.join(work.out,'game','target','packages',client.PACKAGE)
       assert(path.is_file(package),'試做檔有新貼圖，先跑 --steps text,pack 再開檢視器')
       view[#view+1]='--package';view[#view+1]=package
     end
-    run('om-fx view',tool(options,'om-fx'),view)
+    run('omoba-fx view',tool(options,'omoba-fx'),view)
     return 0
   end
   if steps.text then

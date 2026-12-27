@@ -1,7 +1,7 @@
 -- 打包要讀的來源，從指定的提交取到自己的資料夾；工作目錄裡別人改到一半的不會進套件（2026-12-26）。
 --   take(倉庫, 提交, 路徑, 資料夾)  取出 <路徑> 底下的檔，回傳（資料夾/路徑, 完整提交編號）
 --   new_effects(匯出清單, 來源資料夾, 輸出檔)  來源裡有、匯出清單沒有的 .dfs 特效，寫成另一份清單；回傳檔名列表
---   note(報告檔, {名稱=提交})       在 om-pack 的報告開頭寫上各倉庫的提交
+--   note(報告檔, {名稱=提交})       在 omoba-pack 的報告開頭寫上各倉庫的提交
 local source=debug.getinfo(1,'S').source:sub(2)
 package.path=assert(source:match('^(.*)[/\\]'))..'/?.lua;'..package.path
 local b=require('_bootstrap')

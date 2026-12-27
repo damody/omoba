@@ -54,7 +54,7 @@ local function main(argv)
   local failed=0
   for n,name in ipairs(platforms) do
     local file=p.join(out,s.set..'-'..name..'.omp')
-    local args={'corpus','--platform',name,'--root',b.root,'--out',file,'--corpus',at(s.corpus),'--set',s.set,'--cache',p.join(omfre,'target','pack-cache')}
+    local args={'corpus','--platform',name,'--engine',omfre,'--out',file,'--corpus',at(s.corpus),'--set',s.set,'--cache',p.join(omfre,'target','pack-cache')}
     -- 還沒有匯出時照樣打包，缺的都列在清單。
     if s.export and p.is_file(p.join(at(s.export),'manifest.json')) then args[#args+1]='--export';args[#args+1]=at(s.export) end
     if s.prefer_corpus then args[#args+1]='--prefer-corpus';args[#args+1]=at(s.prefer_corpus) end

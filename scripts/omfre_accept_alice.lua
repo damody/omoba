@@ -185,7 +185,8 @@ local function render(options,effects)
     path.mkdir_p(folder)
     local args={'batch'}
     for _,effect in ipairs(effects) do args[#args+1]=effect end
-    for _,value in ipairs{'--repo',b.root,'--corpus',options.corpus,'--modules',path.join(options.corpus,'modules'),'--package',table.concat(options.packages,';'),
+    for _,value in ipairs{'--engine',path.join(b.root,'omfre'),'--corpus',options.corpus,'--modules',path.join(options.corpus,'modules'),'--package',table.concat(options.packages,';'),
+      '--body-model','model/tripo_v1/date_masamune',
       '--baseline',path.join(options.out,'base','images'),'--shard',shard..'/'..options.jobs,'--size',tostring(M.SIZE),'--out',folder} do args[#args+1]=value end
     for _,value in ipairs(options.extra) do args[#args+1]=value end
     local log=path.join(options.out,'shard-'..shard..'.log')

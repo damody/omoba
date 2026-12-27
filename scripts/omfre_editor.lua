@@ -198,7 +198,8 @@ function M.try(real,reset,rest)
     if not p.is_file(p.join(M.PRACTICE,'copied.txt')) then
       copy_tree(p.join(b.root,'omfue','DFX'),effects)
       if p.is_directory(p.join(b.root,'scripts','fx_gen','tuning')) then copy_tree(p.join(b.root,'scripts','fx_gen','tuning'),p.join(M.PRACTICE,'tuning')) end
-      if p.is_file(p.join(omfre,'look','main.json')) then p.write(look,p.read(p.join(omfre,'look','main.json'),true),false,true) end
+      local source=p.join(b.root,'client','look','main.json')
+      if p.is_file(source) then p.write(look,p.read(source,true),false,true) end
       p.write(p.join(M.PRACTICE,'copied.txt'),os.date('%Y-%m-%d %H:%M')..'\n')
     end
     for name,place in pairs{['--dfx']=effects,['--tuning']=p.join(M.PRACTICE,'tuning'),['--look']=look} do options[#options+1]=name;options[#options+1]=place end

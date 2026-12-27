@@ -70,10 +70,18 @@ function M.build_note(exe,deps)
   local repo=path.join(b.root,'omfre')
   if slash(exe)~=slash(path.join(repo,'target','release','om-client.exe')) then return {} end
   local ok,lines=pcall(function()
+    -- 本機建置與快照建置共用輸出位置。先核對 Cargo 列出的兩個來源，再讀快照版本。
+    local snapshot=path.join(b.root,'target','split-src')
+    local info=(deps and deps.read or path.read)(path.join(repo,'target','release','om-client.d'))
+    local inputs=slash(info:gsub('\\ ',' '))
+    if not inputs:find(slash(path.join(snapshot,'client','crates','om-game','src','main.rs')),1,true)
+      or not inputs:find(slash(path.join(snapshot,'omfre','crates','om-render','src','lib.rs')),1,true) then
+      return {}
+    end
     local run=deps and deps.run or b.lib('process').run
     local out,newer,built={},{},{}
     for _,name in ipairs{'client','omfre'} do -- 遊戲程式與引擎是兩個倉庫
-      local commit=(deps and deps.commit or M.mirrored_commit)(path.join(b.root,'target','split-src'),name)
+      local commit=(deps and deps.commit or M.mirrored_commit)(snapshot,name)
       local log=run('git',{'-C',path.join(b.root,name),'log','--format=%h %s',commit..'..HEAD','--','crates','Cargo.toml','Cargo.lock'},{cwd=b.root}).stdout
       for line in log:gmatch('[^\r\n]+') do newer[#newer+1]=name..' '..line end
       built[#built+1]=name..' '..commit:sub(1,8)

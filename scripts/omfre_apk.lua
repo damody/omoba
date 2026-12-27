@@ -33,14 +33,14 @@ local licenses=require('omfre_licenses')
 local p,process,platform=b.lib('path'),b.lib('process'),b.lib('platform')
 local ROOT=(b.root:gsub('\\','/'))
 local OMFRE=ROOT..'/omfre'
+package.path=OMFRE..'/tools/?.lua;'..package.path
+local apk=require('android_apk')
 -- 手機程式在主 repo 的 client/；套件、工具與產物仍在 omfre/target。
-local CLIENT=ROOT..'/client'
 local WORK=OMFRE..'/target/android'
-local API,ABI,TRIPLE,PAGE=28,'arm64-v8a','aarch64-linux-android',16384
+local TRIPLE=apk.triple
 local ASSET='assets/omfre-android.omp'
 local LICENSES='assets/licenses.json'
 local MARKER='OM_CONTENT_CATALOG_DATA_HASH='
-local LIB='lib/'..ABI..'/libomfre.so'
 local TARGETS={
   game={name='omfre-android',cargo={'--manifest-path','android/app/Cargo.toml','--lib'},file='libomfre.so'},
   demo={name='om-vk',cargo={'-p','om-vk','--example','om_vk_android'},file='examples/libom_vk_android.so'},
@@ -103,40 +103,20 @@ end
 -- ---- 工具位置 --------------------------------------------------------------------------------------------------------
 
 local EXE=platform.is_windows and '.exe' or ''
-local function newest(dir)
-  local best,score
-  for name in lfs.dir(dir) do
-    local a,c,d=name:match('^(%d+)%.(%d+)%.(%d+)$')
-    if a then local n=a*1000000+c*1000+d;if not score or n>score then best,score=name,n end end
-  end
-  return best and dir..'/'..best
-end
 local function tools()
-  local sdk=platform.require_local_path('android_sdk','ANDROID_HOME','Android SDK'):gsub('\\','/')
-  local jdk=platform.require_local_path('android_jdk','JAVA_HOME','JDK'):gsub('\\','/')
+  local sdk=platform.require_local_path('android_sdk','ANDROID_HOME','Android SDK')
+  local jdk=platform.require_local_path('android_jdk','JAVA_HOME','JDK')
   local ndk=platform.local_path('android_ndk','ANDROID_NDK_HOME') or OMFRE..'/target/tools/android-ndk-r27c/android-ndk-r27c'
-  local build=assert(newest(sdk..'/build-tools'),'找不到 build-tools：'..sdk)
-  local bin=ndk:gsub('\\','/')..'/toolchains/llvm/prebuilt/'..(platform.is_windows and 'windows' or 'linux')..'-x86_64/bin/'
-  local t={aapt2=build..'/aapt2'..EXE,zipalign=build..'/zipalign'..EXE,apksigner=build..'/lib/apksigner.jar',android=sdk..'/platforms/android-36/android.jar',
-    java=jdk..'/bin/java'..EXE,jar=jdk..'/bin/jar'..EXE,keytool=jdk..'/bin/keytool'..EXE,
-    clang=bin..'clang'..EXE,clangxx=bin..'clang++'..EXE,ar=bin..'llvm-ar'..EXE,strip=bin..'llvm-strip'..EXE,readelf=bin..'llvm-readelf'..EXE}
-  for name,file in pairs(t) do assert(p.is_file(file),'找不到 '..name..'：'..file) end
-  return t
+  return apk.tools(sdk,ndk,jdk)
 end
 
 -- ---- 建置 ------------------------------------------------------------------------------------------------------------
 
 local function build_library(t,target)
   local dir=(os.getenv('CARGO_TARGET_DIR') or OMFRE..'/target'):gsub('\\','/')
-  local flag='--target='..TRIPLE..API
-  local env={CARGO_TARGET_DIR=dir,
-    CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=t.clang,
-    -- 16 KB 分頁的裝置要求區段以 16 KB 對齊。
-    CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS=('-Clink-arg=%s -Clink-arg=-Wl,-z,max-page-size=%d'):format(flag,PAGE),
-    CC_aarch64_linux_android=t.clang,CXX_aarch64_linux_android=t.clangxx,AR_aarch64_linux_android=t.ar,
-    CFLAGS_aarch64_linux_android=flag,CXXFLAGS_aarch64_linux_android=flag,
-    -- 除錯版才會先找外部資料夾的套件；和 manifest 的 --debug-mode 一起決定。
-    OMFRE_ANDROID_DEBUGGABLE='1'}
+  local env=apk.cargo_environment(t,dir)
+  -- 除錯版才會先找外部資料夾的套件；和 manifest 的 --debug-mode 一起決定。
+  env.OMFRE_ANDROID_DEBUGGABLE='1'
   -- 診斷資訊裡的版本；從快照建置時才確定是哪個提交。
   local commit=options.source and options.source..'.omfre-commit'
   env.OMFRE_VERSION=options.version
@@ -147,179 +127,97 @@ local function build_library(t,target)
     run('檢查手機版能不能編譯：'..target.name,'cargo',args,{cwd=(options.source or ROOT)..(options.target=='game' and '/client' or '/omfre'),env=env})
     return
   end
-  local slot <close> = require('build_slot').acquire(b.root,'omfre_apk '..target.name)
   run('編譯 '..target.name,'cargo',args,{cwd=(options.source or ROOT)..(options.target=='game' and '/client' or '/omfre'),env=env})
   local file=dir..'/'..TRIPLE..'/release/'..target.file
   assert(p.is_file(file),'沒有產生 '..file)
   return file
 end
 
-local function copy(from,to)
-  local i,o=assert(io.open(from,'rb')),assert(io.open(to,'wb'))
-  while true do local part=i:read(1<<22);if not part then break end;assert(o:write(part)) end
-  i:close();assert(o:close())
+local function job(file)
+  return {manifest=(options.source or ROOT)..'/client/android/AndroidManifest.xml',library_name='omfre',application_id='com.omoba.omfre',
+    work=WORK..'/'..options.target,debug_key=WORK..'/debug.keystore',out=file,package_name=ASSET,
+    code=options.code,version=options.version,debuggable=true}
 end
 
-local function build(t)
-  if options.assets then assert(p.is_file(PACKAGE),'沒有資產套件：'..PACKAGE..'（先跑 scripts/omfre_pipeline.lua pack android，或加 --no-assets）') end
-  local library=build_library(t,TARGETS[options.target])
-  local stage=WORK..'/stage-'..options.target
-  p.mkdir_p(stage..'/lib/'..ABI);p.mkdir_p(stage..'/assets');p.mkdir_p(p.parent(OUT))
-  run('去除符號',t.strip,{'--strip-unneeded','-o',stage..'/'..LIB,library})
-  local base,aligned=WORK..'/'..options.target..'-base.apk',WORK..'/'..options.target..'-aligned.apk'
-  os.remove(base);os.remove(aligned)
-  run('產生 manifest',t.aapt2,{'link','-o',base,'--manifest',CLIENT..'/android/AndroidManifest.xml','-I',t.android,'--version-code',options.code,'--version-name',options.version,'--debug-mode'})
-  -- jar 的 0 是不壓縮：函式庫與資產套件都要能直接從 APK 裡讀。
-  local entries={'uf0M',base,'-C',stage,LIB}
+local function build(t,j)
   if options.assets then
-    copy(PACKAGE,stage..'/'..ASSET)
-    for _,v in ipairs{'-C',stage,ASSET} do entries[#entries+1]=v end
+    assert(p.is_file(PACKAGE),'沒有資產套件：'..PACKAGE..'（先跑 scripts/omfre_pipeline.lua pack android，或加 --no-assets）')
+    j.package=PACKAGE
+    apk.check_package(PACKAGE)
   end
-  local replays={}
+  j.library=build_library(t,TARGETS[options.target])
+  j.assets={['assets/launch.txt']=options.launch,['assets/match-root.pem']=options.match_root}
   if options.replays then
-    p.mkdir_p(stage..'/assets/offline')
-    replays[1]='list.json'
-    for _,row in ipairs(b.lib('json').read(options.replays..'/list.json')) do replays[#replays+1]=row.file end
-    for i,name in ipairs(replays) do
-      copy(options.replays..'/'..name,stage..'/assets/offline/'..name)
-      replays[i]='assets/offline/'..name
-      for _,v in ipairs{'-C',stage,replays[i]} do entries[#entries+1]=v end
+    local list=options.replays..'/list.json'
+    j.assets['assets/offline/list.json']=list
+    for _,row in ipairs(b.lib('json').read(list)) do
+      assert(type(row.file)=='string' and row.file:match('^[%w_.%-]+$') and row.file~='.' and row.file~='..',
+        '離線重播清單的檔名無效')
+      local name='assets/offline/'..row.file
+      assert(not j.assets[name],'離線重播清單有重複檔名：'..row.file)
+      j.assets[name]=options.replays..'/'..row.file
     end
   end
-  local extras={['assets/launch.txt']=options.launch,['assets/match-root.pem']=options.match_root}
   if options.target=='game' then
     local folder=WORK..'/licenses'
     licenses.write('android',folder,options.source)
-    extras[LICENSES]=folder..'/'..licenses.DATA
+    j.assets[LICENSES]=folder..'/'..licenses.DATA
   end
-  for name,file in pairs(extras) do
-    copy(file,stage..'/'..name)
-    for _,v in ipairs{'-C',stage,name} do entries[#entries+1]=v end
-  end
-  run('放入函式庫'..(options.assets and '與資產套件' or ''),t.jar,entries)
-  os.remove(stage..'/'..ASSET)
-  for name in pairs(extras) do os.remove(stage..'/'..name) end
-  for _,name in ipairs(replays) do os.remove(stage..'/'..name) end
-  run('對齊',t.zipalign,{'-f','-P',tostring(PAGE//1024),'4',base,aligned})
-  os.remove(base)
-  local key=WORK..'/debug.keystore'
-  if not p.is_file(key) then
-    run('產生除錯金鑰',t.keytool,{'-genkeypair','-keystore',key,'-storepass','android','-keypass','android','-alias','androiddebugkey','-keyalg','RSA','-keysize','2048','-validity','10000','-dname','CN=Android Debug,O=Android,C=US'})
-  end
-  run('簽章',t.java,{'-jar',t.apksigner,'sign','--ks',key,'--ks-pass','pass:android','--ks-key-alias','androiddebugkey','--v4-signing-enabled','false','--out',OUT,aligned})
-  os.remove(aligned)
+  apk.pack(t,run,j)
 end
 
--- ---- 檢查 ------------------------------------------------------------------------------------------------------------
-
--- 讀 ZIP 目錄；回傳 名稱 → { method, size, packed, start }，start 是內容在檔案裡的位移。
-local function zip_entries(file)
-  local f=assert(io.open(file,'rb'))
-  local size=f:seek('end')
-  f:seek('set',math.max(0,size-65557))
-  local tail=f:read('a')
-  local at;for i=#tail-21,1,-1 do if tail:sub(i,i+3)=='PK\5\6' then at=i;break end end
-  assert(at,'不是 ZIP：'..file)
-  local count,_,offset=string.unpack('<I2I4I4',tail,at+10)
-  f:seek('set',offset)
-  local out={}
-  for _=1,count do
-    local h=f:read(46)
-    assert(h and h:sub(1,4)=='PK\1\2','ZIP 目錄損壞')
-    local method=string.unpack('<I2',h,11)
-    local packed,plain,name,extra,comment=string.unpack('<I4I4I2I2I2',h,21)
-    local where=string.unpack('<I4',h,43)
-    local key=f:read(name);f:seek('cur',extra+comment)
-    local back=f:seek()
-    f:seek('set',where)
-    local l=f:read(30);local n,x=string.unpack('<I2I2',l,27)
-    out[key]={method=method,size=plain,packed=packed,start=where+30+n+x}
-    f:seek('set',back)
+local function check(t,j)
+  local file=j.out
+  if apk.entries(file)[ASSET] then j.package=PACKAGE end
+  j.inspect_library=function(head,so)
+    local system={['libc.so']=true,['libm.so']=true,['libdl.so']=true,['liblog.so']=true,['libandroid.so']=true,
+      ['libvulkan.so']=true,['libaaudio.so']=true,['libOpenSLES.so']=true,['libnativewindow.so']=true}
+    for name in head:gmatch('Shared library: %[([^%]]+)%]') do assert(system[name],'APK 的函式庫相依 '..name) end
+    if options.target=='game' and not options.check then
+      assert(p.read(so,true):find(MARKER,1,true),'函式庫沒有內容雜湊標記')
+    end
   end
-  f:close()
-  return out
-end
-local function same_bytes(apk,entry,file)
-  local a,c=assert(io.open(apk,'rb')),assert(io.open(file,'rb'))
-  a:seek('set',entry.start)
-  local left,same=entry.size,c:seek('end')==entry.size
-  c:seek('set',0)
-  while same and left>0 do
-    local n=math.min(left,1<<22)
-    same=a:read(n)==c:read(n);left=left-n
-  end
-  a:close();c:close()
-  return same
-end
-
-local function check(t,apk)
-  local bad=0
-  local function expect(ok,text) say((ok and '通過  ' or '不通過  ')..text);if not ok then bad=bad+1 end end
-  local badging=run('讀 manifest',t.aapt2,{'dump','badging',apk})
-  expect(badging:find("package: name='com.omoba.omfre'",1,true) and badging:find("launchable-activity: name='android.app.NativeActivity'",1,true),'套件名與啟動 Activity')
-  expect(badging:find("native-code: '"..ABI.."'",1,true),'只有 '..ABI)
-  local tree=run('讀 manifest 內容',t.aapt2,{'dump','xmltree','--file','AndroidManifest.xml',apk})
-  expect(tree:find('android.app.lib_name',1,true) and tree:find('"omfre"',1,true),'函式庫名稱是 omfre')
-
-  local files=zip_entries(apk)
-  local lib,asset=files[LIB],files[ASSET]
+  local files=apk.verify(t,run,j)
   if options.target=='game' then
-    local problem='沒有 '..LICENSES
-    if files[LICENSES] then
-      local f=assert(io.open(apk,'rb'));f:seek('set',files[LICENSES].start);local text=f:read(files[LICENSES].size);f:close()
-      problem=files[LICENSES].method~=0 and '授權資料被壓縮了' or licenses.problem(text)
-    end
-    expect(not problem,'第三方授權全文'..(problem and '：'..problem or ''))
+    local entry=assert(files[LICENSES],'缺少第三方授權全文：'..LICENSES)
+    assert(entry.method==0,'授權資料被壓縮了')
+    local f <close> = assert(io.open(file,'rb'))
+    assert(f:seek('set',entry.start))
+    local problem=licenses.problem(f:read(entry.size))
+    assert(not problem,problem)
+    say('通過  第三方授權全文')
   end
-  expect(lib and lib.method==0 and lib.start%PAGE==0,('%s 不壓縮、起點以 16 KB 對齊'):format(LIB))
-  if lib then
-    local so=WORK..'/check.so'
-    local i,o=assert(io.open(apk,'rb')),assert(io.open(so,'wb'));i:seek('set',lib.start);o:write(i:read(lib.size));i:close();o:close()
-    local head=run('讀函式庫',t.readelf,{'-l','-d','--dyn-syms','-W',so})
-    local marked;if options.target=='game' and not options.check then marked=p.read(so,true):find(MARKER,1,true)~=nil end
-    os.remove(so)
-    expect(head:find('ANativeActivity_onCreate',1,true),'函式庫有 ANativeActivity_onCreate 入口')
-    local aligned,segments=true,0
-    for line in head:gmatch('[^\n]+') do if line:match('^%s*LOAD%s') then segments=segments+1;aligned=aligned and tonumber(line:match('(0x%x+)%s*$'))>=PAGE end end
-    expect(aligned and segments>0,'函式庫區段以 16 KB 對齊')
-    local system,other={['libc.so']=1,['libm.so']=1,['libdl.so']=1,['liblog.so']=1,['libandroid.so']=1,['libvulkan.so']=1,['libaaudio.so']=1,['libOpenSLES.so']=1,['libnativewindow.so']=1},{}
-    for name in head:gmatch('Shared library: %[([^%]]+)%]') do if not system[name] then other[#other+1]=name end end
-    expect(#other==0,'只相依系統函式庫'..(#other>0 and '，多了 '..table.concat(other,'、') or ''))
-    if marked~=nil then expect(marked,'函式庫有內容雜湊標記') end
-    say(('函式庫 %.1f MB'):format(lib.size/1e6))
-  end
-  if asset or options.assets then
-    expect(asset and asset.method==0 and asset.packed==asset.size,ASSET..' 不壓縮')
-    if asset then
-      expect(asset.start%4==0,'資產套件起點以 4 位元組對齊')
-      expect(same_bytes(apk,asset,PACKAGE),'資產套件與 '..PACKAGE..' 位元相同')
-      -- 用執行期的讀法：整個 APK 加位移與長度。
-      local pack=(os.getenv('CARGO_TARGET_DIR') or OMFRE..'/target')..'/release/om-pack'..EXE
-      if p.is_file(pack) then
-        local r=process.run(pack,{'check',apk,'--offset',tostring(asset.start),'--length',tostring(asset.size)},{check=false})
-        expect(r.exit_code==0,'直接從 APK 內讀出並載入每個資產'..(r.exit_code~=0 and '\n'..r.stderr or ''))
-      else say('略過    從 APK 內載入資產：沒有 '..pack..'（先跑 omfre_pack.lua --no-pack --build）') end
+  local asset=files[ASSET]
+  if asset then
+    -- 用執行期的讀法核對：整個 APK 加位移與長度。
+    local pack=(os.getenv('CARGO_TARGET_DIR') or OMFRE..'/target')..'/release/omoba-pack'..EXE
+    if p.is_file(pack) then
+      run('直接從 APK 內讀出並載入每個資產',pack,{'check',file,'--offset',tostring(asset.start),'--length',tostring(asset.size)})
+    else
+      say('略過    從 APK 內載入資產：沒有 '..pack..'（先跑 omfre_pack.lua --no-pack --build）')
     end
-  else say('沒有資產套件（--no-assets）') end
-  expect(process.run(t.zipalign,{'-c','-P',tostring(PAGE//1024),'4',apk},{check=false}).exit_code==0,'zipalign 核對')
-  expect(process.run(t.java,{'-jar',t.apksigner,'verify',apk},{check=false}).exit_code==0,'簽章核對')
-  say(('%s：%.1f MB，%d 項不通過'):format(apk,lfs.attributes(apk,'size')/1e6,bad))
-  return bad
+  else
+    say('沒有資產套件（--no-assets）')
+  end
+  say(('%s：%.1f MB，0 項不通過'):format(file,lfs.attributes(file,'size')/1e6))
+  return 0
 end
 
 local ok,result=pcall(function()
   local t=tools()
   if options.check then
     options.assets=false
-    return check(t,options.check)
+    return check(t,job(options.check))
   end
   if options.check_code then
     build_library(t,TARGETS[options.target])
     say('手機版編得過，鎖檔沒有過期')
     return 0
   end
-  build(t)
-  return check(t,OUT)
+  local slot <close> = require('build_slot').acquire(b.root,'omfre_apk '..TARGETS[options.target].name)
+  local final=job(OUT)
+  build(t,final)
+  return check(t,final)
 end)
 if not ok then io.stderr:write('[omfre-apk] '..tostring(result)..'\n') end
 os.exit(ok and result==0 and 0 or 1)

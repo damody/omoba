@@ -3,7 +3,7 @@
 --   tools\lua\lua.exe scripts\omfre_launcher_pack.lua --config launcher.json --trust 公鑰檔 --out 資料夾
 --
 -- 產出「omoba-launcher-setup.exe」：安裝程式、登入器、解除安裝程式都是這一支，設定與授權編在裡面，不必附別的檔。
--- 沒有程式碼簽章。公鑰檔的格式見 omfre/crates/om-update/src/bin/om-update-publish.rs。
+-- 沒有程式碼簽章。公鑰檔的格式見 client/crates/om-update/src/bin/om-update-publish.rs。
 -- 微軟的 C 執行元件直接編進執行檔，所以不用附 vcruntime140.dll；用 windows_dlls.lua 再確認一次。
 local source=debug.getinfo(1,'S').source:sub(2)
 package.path=assert(source:match('^(.*)[/\\]'))..'/?.lua;'..package.path

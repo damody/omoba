@@ -134,12 +134,17 @@ do -- 共用建置的用戶端落後哪些提交
   local b=require('_bootstrap');local path=b.lib('path')
   local shared=path.join(b.root,'omfre','target','release','om-client.exe')
   -- game：遊戲程式（client）的新提交；engine：引擎（omfre）的。
-  local function note(exe,game,engine)
-    return client.build_note(exe,{commit=function(_,name) return name=='client' and '1234567890ab' or 'fedcba098765' end,run=function(_,args)
+  local function note(exe,game,engine,root)
+    root=root or path.join(b.root,'target','split-src')
+    local function read()
+      return path.join(root,'client','crates','om-game','src','main.rs')..' '..path.join(root,'omfre','crates','om-render','src','lib.rs')
+    end
+    return client.build_note(exe,{read=read,commit=function(_,name) return name=='client' and '1234567890ab' or 'fedcba098765' end,run=function(_,args)
       local is_game=args[2]==path.join(b.root,'client');assert(is_game or args[2]==path.join(b.root,'omfre'))
       assert(args[5]==(is_game and '1234567890ab' or 'fedcba098765')..'..HEAD');if not game then error('沒有 git') end return {stdout=is_game and game or engine or ''} end})
   end
   assert(#note('D:/x/om-client.exe','a 甲\n')==0,'別的執行檔不說')
+  assert(#note(shared,'a 甲\n','',b.root)==0,'直接在工作樹建置時不能誤報舊快照的提交')
   local lines=note(shared:gsub('\\','/'),'');assert(#lines==1 and lines[1]:find('client 12345678、omfre fedcba09',1,true) and not lines[1]:find('不在裡面',1,true))
   lines=note(shared,'a 甲\r\nb 乙\n');assert(#lines==3 and lines[1]:find('2 個',1,true) and lines[3]:find('b 乙',1,true))
   lines=note(shared,('a 甲\n'):rep(8));assert(#lines==7 and lines[7]:find('3 個',1,true))

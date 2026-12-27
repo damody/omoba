@@ -11,7 +11,7 @@
 --   all     依序全部（預設）；兩平台都做（預設）
 --
 -- 選項：
---   --build           先編譯 om-pack
+--   --build           先編譯 omoba-pack
 --   --force           輸入沒變也重跑
 --   --dry-run         只印出要跑什麼與原因
 --   --adopt           把現有的匯出結果當成最新，不重跑匯出（手動跑過 omfre_export.lua 之後用）
@@ -180,11 +180,12 @@ end
 
 local function pack(name)
   local state={['貼圖上限']=limits}
-  -- om-pack 直接讀的來源；.uasset 只經由匯出結果進來。
+  -- omoba-pack 直接讀的來源；.uasset 只經由匯出結果進來。
   local function plain(file) return not file:find('%.uasset$') and not file:find('%.umap$') end
-  for _,dir in ipairs{'omfue/Content/Omoba','omfue/DFX','omfue/DShader','omfue/SourceArt','omfre/target/export','omfre/crates/om-assets/profiles','omfre/target/tools/noto-cjk','client/crates/om-world/materials','omfre/look'} do tree(state,ROOT..'/'..dir,plain) end
-  add(state,RELEASE..'om-pack'..EXE)
+  for _,dir in ipairs{'omfue/Content/Omoba','omfue/DFX','omfue/DShader','omfue/SourceArt','omfre/target/export','omfre/crates/om-assets/profiles','omfre/target/tools/noto-cjk','client/crates/om-world/materials','client/look'} do tree(state,ROOT..'/'..dir,plain) end
+  add(state,RELEASE..'omoba-pack'..EXE)
   add(state,ROOT..'/scripts/omfre_pack.lua')
+  add(state,ROOT..'/omfre-inputs.json')
   return stage('pack-'..name..'-'..(OUT:gsub('[^%w]+','_')),'打包 '..name,state,package_file(name),function()
     return lua('omfre_pack.lua',table.move(passed,1,#passed,4,{name,'--out',OUT}))
   end)
@@ -193,7 +194,7 @@ end
 local function check(name)
   local state={}
   add(state,package_file(name))
-  add(state,RELEASE..'om-pack'..EXE)
+  add(state,RELEASE..'omoba-pack'..EXE)
   add(state,RELEASE..'om-content-refs'..EXE)
   return stage('check-'..name..'-'..(OUT:gsub('[^%w]+','_')),'檢查 '..name,state,package_file(name),function()
     return lua('omfre_pack.lua',{name,'--no-pack','--check','--out',OUT})

@@ -15,7 +15,7 @@ ok(not pcall(M.options,{}) and not pcall(M.options,{'--hero','x','--item','y'}),
 ok(not pcall(M.options,{'--hero','x','--steps','build'}) and not pcall(M.options,{'--hero'}),'錯的步驟與缺值')
 
 -- 試做檔：全部落在試做資料夾，引用跟著改，正式名稱擋下。
-local draft=M.load_draft('omfre/crates/dfx-runtime/examples/drafts/tsubame.lua')
+local draft=M.load_draft('client/crates/om-cue/examples/drafts/tsubame.lua')
 local files,systems=M.draft_files(draft)
 ok(#systems==1 and systems[1]=='NS_draft_tsubame','試做系統名')
 local text
@@ -33,7 +33,7 @@ ok(not pcall(M.draft_files,draft),'試做檔不能產生正式名稱的系統')
 
 -- 分層表每個發射器一列，每列都分得出類別。
 local layers=M.layers(text)
-local kinds=M.load_draft('omfre/crates/dfx-runtime/examples/drafts/tsubame.lua').layers
+local kinds=M.load_draft('client/crates/om-cue/examples/drafts/tsubame.lua').layers
 local count=0
 for _ in pairs(kinds) do count=count+1 end
 ok(#layers==count,'層數 '..#layers..' 與分類 '..count)

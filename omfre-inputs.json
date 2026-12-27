@@ -1,0 +1,4 @@
+[
+  {"source":"client/look/main.json","name":"data/look/main.json","schema":"omfre.look.v1","optional":true},
+  {"source":"client/look/crests/crests.bin","name":"data/crests.bin","magic":"OMCREST1","optional":true}
+]
