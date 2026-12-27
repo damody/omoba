@@ -1,6 +1,7 @@
 -- 每 4 小時的整合包（omfre/docs/handoff/2026-12-25/INTEGRATION.md）：打電腦版與手機版到候選資料夾、自動驗收，通過後才換給使用者。
 --
 --   tools\lua\lua.exe scripts\omfre_integration.lua build --version 0.1.9 --integration 1 --version-code 10 --behavior 14 [選項]
+--   tools\lua\lua.exe scripts\omfre_integration.lua relocate --version 0.1.9 --integration 1 --apply  僅重定位已有收據，保留原檔
 --   tools\lua\lua.exe scripts\omfre_integration.lua status --version 0.1.9 --integration 1
 --   tools\lua\lua.exe scripts\omfre_integration.lua promote --version 0.1.9 --integration 1 --accepted
 --   tools\lua\lua.exe scripts\omfre_integration.lua rollback --version 0.1.9 --integration 1
@@ -354,7 +355,80 @@ end
 local function folder_of(options) return ROOT..'/omfre/target/candidates/'..options.slug end
 local function load_state(options)
   local file=folder_of(options)..'/state.json'
-  return path.is_file(file) and json.read(file) or {folder=folder_of(options),name=options.name,done={},results={},times={}}
+  local folder=folder_of(options)
+  local state,original
+  if platform.is_windows and folder:find('[\128-\255]') then
+    assert(utf8.len(folder),'候選目錄不是 UTF-8')
+    assert(options.command=='status' or options.command=='relocate','中文路徑只支援查詢與重定位收據')
+    local host=b.lib('host')
+    assert(host.call('wait_file',{path=file,timeout_ms=0}).found,'找不到搬移後的 state.json')
+    -- 由 lua-host 設定 Unicode 工作目錄，固定 Lua 只開啟 ASCII 檔名。
+    local read="local f=assert(io.open('state.json','rb'));io.write((assert(f:read('a')):gsub('.',function(c)return ('%02x'):format(c:byte())end)));f:close()"
+    local result=process.run(platform.lua_executable,{'-E','-e',read},{cwd=folder})
+    assert(utf8.len(result.stdout),'收據不是 UTF-8')
+    original=result.stdout:gsub('..',function(h)return string.char(tonumber(h,16))end)
+    assert(utf8.len(original),'收據不是 UTF-8')
+    state=json.decode(original)
+  elseif not path.is_file(file) then
+    return {folder=folder,name=options.name,done={},results={},times={}}
+  else original=path.read(file,true);state=json.decode(original) end
+  assert(state.name==options.name,'候選版本不符')
+  local suffix='/candidates/'..options.slug
+  local old=state.folder:gsub('\\','/')
+  assert(old:sub(-#suffix)==suffix,'候選目錄版本不符')
+  local base=old:sub(1,-#suffix-1)
+  assert(base:sub(-13)=='/omfre/target' and path.is_absolute(base),'原始根目錄非完整專案路徑')
+  local root=ROOT..'/omfre/target'
+  if state.package then
+    local tail=state.promoted and '/release-pkg/'..options.slug or suffix..'/package'
+    assert(state.package:gsub('\\','/')==base..tail,'套件和候選目錄來源不同')
+    state.package=root..tail
+  end
+  if state.previous_apk then
+    local prev=state.previous_apk:gsub('\\','/')
+    local prefix=base..'/packages/'
+    assert(prev:sub(1,#prefix)==prefix and prev:sub(#prefix+1):match('^omfre%-%d+%.%d+%.%d+%-?i?%d*%.apk$'),'回退 APK 來源不同')
+    state.previous_apk=root..prev:sub(#base+1)
+  end
+  state.folder=folder
+  return state,original
+end
+
+-- 只重定位收據。由固定 Lua 在候選目錄操作 ASCII 檔名，不搬動套件。
+local function relocate(options)
+  local state,original=load_state(options)
+  assert(original and utf8.len(original),'找不到有效收據')
+  local next_bytes=json.encode(state)..'\n'
+  if not options.apply or json.encode(json.decode(original))==json.encode(state) then return state,false end
+  local env={}
+  local function encode(key,data)
+    env[key]=(data:gsub('.',function(c)return ('%02x'):format(c:byte())end))
+    assert(#env[key]<32000,'收據太大，保留原檔')
+  end
+  encode('OM_PRIOR',original);encode('OM_NEXT',next_bytes)
+  local worker=[=[
+    local function bytes(key)
+      return (assert(os.getenv(key)):gsub('..',function(h)return string.char(tonumber(h,16))end))
+    end
+    local file,tmp,backup='state.json','state.relocating','state.before-relocate.json'
+    local function read(f)
+      local h,err,code=io.open(f,'rb')
+      if not h then assert(code==2,err);return end
+      local raw=assert(h:read('a'));assert(h:close());return raw
+    end
+    local before,after=bytes('OM_PRIOR'),bytes('OM_NEXT')
+    assert(read(file)==before and not read(tmp),'state changed or staging in progress')
+    local i=0
+    while read(backup) do i=i+1;backup='state.before-relocate.'..i..'.json' end
+    local out=assert(io.open(tmp,'wb'));assert(out:write(after));assert(out:close())
+    assert(read(tmp)==after and read(file)==before,'receipt changed')
+    assert(os.rename(file,backup))
+    local ok,err=os.rename(tmp,file)
+    if not ok then assert(os.rename(backup,file));error(err) end
+    assert(read(file)==after and read(backup)==before,'write verification failed')
+  ]=]
+  process.run(platform.lua_executable,{'-E','-e',worker},{cwd=state.folder,env=env})
+  return state,true
 end
 local function save_state(state) json.write(state.folder..'/state.json',state,true) end
 
@@ -530,6 +604,8 @@ function M.rollback(options,state,root)
   local list_file,list=passed(root)
   assert(#list.versions>=2 and list.versions[#list.versions].name==options.name,'只能退最新的一版，而且要有上一版')
   local apk,back=root..'/packages/omfre.apk',state.folder..'/package'
+  local prior=list.versions[#list.versions-1].name:gsub('整合','i')
+  assert(state.previous_apk==root..'/packages/omfre-'..prior..'.apk','回退 APK 與上一版不符')
   assert(path.is_file(state.previous_apk),'上一版的 APK 不見了：'..state.previous_apk)
   assert(hash.sha256(apk):lower()==state.apk_sha256,'現在的 APK 不是這一版，先查清楚再退')
   assert(path.is_file(state.folder..'/omfre.apk') and not path.exists(back),'候選資料夾和換上時不同：'..state.folder)
@@ -627,6 +703,9 @@ if arg and arg[0] and arg[0]:match('omfre_integration%.lua$') then
   if arg[1]=='--host-build' then build_host(json.read(arg[2])) return end
   local options=M.options(arg)
   if options.command=='build' then os.exit(M.build(options) and 0 or 1,true)
+  elseif options.command=='relocate' then
+    local state,changed=relocate(options)
+    print(json.encode({changed=changed,folder=state.folder}))
   elseif options.command=='status' then
     local state=load_state(options);print(json.encode(state))
   elseif options.command=='promote' then
