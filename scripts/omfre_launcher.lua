@@ -11,9 +11,18 @@ local b=require('_bootstrap')
 local p,process,platform=b.lib('path'),b.lib('process'),b.lib('platform')
 
 local function main(argv)
-  local target=os.getenv('CARGO_TARGET_DIR') or p.join(b.root,'omfre','target')
-  local erps=p.join(target,'erps')
-  local function binary(folder,name) return p.join(folder,'release',platform.is_windows and name..'.exe' or name) end
+  -- 兩次 cargo 與啟動程式的 cwd 不同，相對設定統一從專案根目錄算。
+  local target=os.getenv('CARGO_TARGET_DIR')
+  if not target or target=='' then target=p.join('omfre','target') end
+  -- path.join 會合併開頭的雙分隔符，網路共享路徑需保留。
+  local function join(base,...)
+    local result=p.join(base,...)
+    if platform.is_windows and base:match('^[/\\][/\\]') then return '\\'..result end
+    return result
+  end
+  if not p.is_absolute(target) then target=join(b.root,target) end
+  local erps=join(target,'erps')
+  local function binary(folder,name) return join(folder,'release',platform.is_windows and name..'.exe' or name) end
   local function run(program,args,cwd)
     local r=process.run(program,args,{cwd=cwd,check=false})
     io.stdout:write(r.stdout or '');io.stderr:write(r.stderr or '')
@@ -22,8 +31,8 @@ local function main(argv)
   local build,extra=true,{'--repo',b.root,'--erps',binary(erps,'erps-server')}
   for _,v in ipairs(argv) do if v=='--no-build' then build=false else extra[#extra+1]=v end end
   if build then
-    local code=run('cargo',{'build','--release','-p','om-launcher','--target-dir',target},p.join(b.root,'client'))
-    if code==0 then code=run('cargo',{'build','--release','-p','erps','--bin','erps-server','--features','accounts','--target-dir',erps},p.join(b.root,'erps')) end
+    local code=run('cargo',{'build','--release','-p','om-launcher','--target-dir',target},join(b.root,'client'))
+    if code==0 then code=run('cargo',{'build','--release','-p','erps','--bin','erps-server','--features','accounts','--target-dir',erps},join(b.root,'erps')) end
     if code~=0 then return code end
   end
   return run(binary(target,'om-launcher-dev'),extra)
