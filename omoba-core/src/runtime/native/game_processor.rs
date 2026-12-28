@@ -823,9 +823,13 @@ fn a_copy_refolds_max_hp_from_its_own_rows_once() {
 /// The rank an auto-learned ability has at `hero_level`: every next rank whose
 /// requirement is met, up to `max_level`. Never lowers a rank.
 pub(crate) fn auto_learned_rank(current: i32, max_level: u8, required: impl IntoIterator<Item = u8>, hero_level: i32) -> i32 {
-    let required: Vec<u8> = required.into_iter().collect();
     let mut rank = current.max(0);
-    while rank < i32::from(max_level) && required.get(rank as usize).is_some_and(|level| hero_level >= i32::from(*level)) { rank += 1; }
+    if rank >= i32::from(max_level) { return rank; }
+    for level in required.into_iter().skip(rank as usize) {
+        if hero_level < i32::from(level) { break; }
+        rank += 1;
+        if rank == i32::from(max_level) { break; }
+    }
     rank
 }
 
@@ -847,7 +851,24 @@ fn auto_learned_ranks_follow_each_level_gate_and_never_drop() {
 /// (hero life, ability, rank) already announced by the learn log. Log bookkeeping
 /// only: never hashed, never disclosed, never read by gameplay.
 #[derive(Default)]
-struct AutoLearnAnnounced(std::collections::BTreeSet<(Entity, String, i32)>);
+struct AutoLearnAnnounced {
+    ranks: std::collections::BTreeMap<String, std::collections::BTreeSet<(Entity, i32)>>,
+    count: usize,
+}
+
+impl AutoLearnAnnounced {
+    fn record(&mut self, caster: Entity, id: &str, rank: i32) -> bool {
+        let key = (caster, rank);
+        let inserted = if let Some(ranks) = self.ranks.get_mut(id) {
+            ranks.insert(key)
+        } else {
+            self.ranks.insert(id.to_owned(), std::collections::BTreeSet::from([key]));
+            true
+        };
+        if inserted { self.count += 1; }
+        inserted
+    }
+}
 
 /// Source NOT_LEARNABLE abilities (`auto_learn`): every rank whose
 /// `required_hero_level` the hero has reached is learned now, without a skill
@@ -857,43 +878,36 @@ struct AutoLearnAnnounced(std::collections::BTreeSet<(Entity, String, i32)>);
 fn auto_learn_gated_ranks(world: &mut World) {
     if world.try_fetch::<AutoLearnAnnounced>().is_none() { world.insert(AutoLearnAnnounced::default()); }
     let mut learned = Vec::new();
-    let mut already = Vec::new();
     {
         let entities = world.entities();
         let properties = world.read_storage::<CProperty>();
         let mut heroes = world.write_storage::<Hero>();
+        let mut announced = world.write_resource::<AutoLearnAnnounced>();
         for (entity, hero, property) in (&entities, &mut heroes, &properties).join() {
             if property.hp <= Fixed64::ZERO { continue; }
-            for (slot, id) in hero.abilities.clone().into_iter().enumerate() {
-                let Some(definition) = omoba_template_ids::ability_by_name(&id)
+            for (slot, id) in hero.abilities.iter().enumerate() {
+                let Some(definition) = omoba_template_ids::ability_by_name(id)
                     .and_then(omoba_template_ids::active_ability_const).filter(|definition| definition.auto_learn) else { continue };
-                let start = hero.ability_levels.get(&id).copied().unwrap_or(0).max(0);
-                if start == 0 && hero.withheld_abilities.contains(&id) { continue; }
+                let start = hero.ability_levels.get(id).copied().unwrap_or(0).max(0);
+                if start == 0 && hero.withheld_abilities.contains(id) { continue; }
                 let rank = auto_learned_rank(start, definition.max_level,
                     definition.levels.iter().map(|level| level.required_hero_level), hero.level);
                 if rank != start {
                     hero.ability_levels.insert(id.clone(), rank);
-                    learned.push((entity, slot, id, rank));
-                } else if start > 0 {
-                    already.push((entity, id, start));
+                    learned.push((entity, slot, id.clone(), rank));
+                } else if start > 0 && announced.record(entity, id, start) {
+                    // Birth or restored rank: announce once without rerunning on_learn.
+                    log::info!("[scripting] learn ability='{}' caster={} rank={}", id, entity.id(), start);
                 }
             }
         }
-    }
-    // A rank the hero already holds (its birth loadout, or a replica restoring a
-    // disclosed hero) is announced once per life with the learn hook's log line, so
-    // log-based acceptance sees every auto-learned rank. Log only: no on_learn rerun.
-    {
-        let mut announced = world.write_resource::<AutoLearnAnnounced>();
-        for (caster, skill_id, rank) in already {
-            if announced.0.insert((caster, skill_id.clone(), rank)) {
-                log::info!("[scripting] learn ability='{}' caster={} rank={}", skill_id, caster.id(), rank);
-            }
-        }
-        for (caster, _, skill_id, rank) in &learned { announced.0.insert((*caster, skill_id.clone(), *rank)); }
-        if announced.0.len() > 4096 {
-            let entities = world.entities();
-            announced.0.retain(|(entity, _, _)| entities.is_alive(*entity));
+        for (caster, _, skill_id, rank) in &learned { announced.record(*caster, skill_id, *rank); }
+        if announced.count > 4096 {
+            announced.ranks.retain(|_, ranks| {
+                ranks.retain(|(entity, _)| entities.is_alive(*entity));
+                !ranks.is_empty()
+            });
+            announced.count = announced.ranks.values().map(|ranks| ranks.len()).sum();
         }
     }
     for (caster, slot, skill_id, rank) in learned {
@@ -919,16 +933,16 @@ fn auto_learned_birth_ranks_are_announced_once_per_life() {
             def_physic: Fixed64::ZERO, def_magic: Fixed64::ZERO }).build()
     };
     let first = born(&mut world);
-    let announced = |world: &World| world.read_resource::<AutoLearnAnnounced>().0.clone();
+    let announced = |world: &World| world.read_resource::<AutoLearnAnnounced>().ranks.clone();
     auto_learn_gated_ranks(&mut world);
-    assert!(announced(&world).contains(&(first, "c17_devotion".to_owned(), 1)), "birth rank announced");
+    assert!(announced(&world)["c17_devotion"].contains(&(first, 1)), "birth rank announced");
     let once = announced(&world);
     auto_learn_gated_ranks(&mut world);
     assert_eq!(announced(&world), once, "announced once per life");
     assert_eq!(world.read_resource::<ScriptEventQueue>().len(), 0, "log only: no learn hook rerun, no rank change");
     let second = born(&mut world);
     auto_learn_gated_ranks(&mut world);
-    assert!(announced(&world).contains(&(second, "c17_devotion".to_owned(), 1)), "a new life announces again");
+    assert!(announced(&world)["c17_devotion"].contains(&(second, 1)), "a new life announces again");
 }
 
 /// Item passives and item auras from the inventories as they stand at the start of the tick,

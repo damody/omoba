@@ -407,23 +407,40 @@ impl ReplicaHost {
         let mut source = self.runtime.extract_filtered_render_snapshot();
         let epoch = self.runtime.view_epoch();
         if self.fog.latest().is_some_and(|grid| grid.view_epoch != epoch) { self.fog.clear(); }
-        source.public_events.retain(|event| event.event_kind != omoba_core::runtime::fog_grid::FOG_GRID_EVENT_KIND);
+        source.public_events.retain(|event| {
+            event.event_kind != omoba_core::runtime::fog_grid::FOG_GRID_EVENT_KIND
+                && event.event_kind != crate::presentation_bridge::FALLEN_TREES_EVENT_KIND
+        });
         if let Some(grid) = self.fog.latest() {
             source.public_events.push(grid.presentation_event().expect("validated retained fog"));
         }
-        source.public_events.retain(|event| event.event_kind != crate::presentation_bridge::FALLEN_TREES_EVENT_KIND);
         if let Some(fallen) = self.stepper.fallen_trees() {
             source.public_events.push(crate::presentation_bridge::fallen_trees_event(&fallen));
         }
         // Runtime facts and the night metric come with every applied MOBA frame; between frames
         // the latest ones stay (runtime_fact_state).
         if source.public_events.iter().any(crate::presentation_bridge::is_night_metric) {
-            let facts: Vec<_> = source.public_events.iter()
-                .filter(|event| crate::presentation_bridge::is_runtime_fact(event)).cloned().collect();
-            if facts.len() != self.runtime_facts.len() {
-                log::info!("runtime facts: {} event(s) (night metric included)", facts.len());
+            use omoba_core::game_proto::TeamPublicEvent;
+            let facts = &mut self.runtime_facts;
+            let previous = facts.len();
+            let mut used = 0;
+            for event in source.public_events.iter().filter(|e| crate::presentation_bridge::is_runtime_fact(e)) {
+                if let Some(row) = facts.get_mut(used) {
+                    // Reuse the payload allocation even when the fact changes.
+                    let TeamPublicEvent { event_kind, subject, sanitized_payload, stable_sub_index } = event;
+                    row.event_kind = *event_kind;
+                    row.subject.clone_from(subject);
+                    row.sanitized_payload.clone_from(sanitized_payload);
+                    row.stable_sub_index = *stable_sub_index;
+                } else {
+                    facts.push(event.clone());
+                }
+                used += 1;
             }
-            self.runtime_facts = facts;
+            facts.truncate(used);
+            if used != previous {
+                log::info!("runtime facts: {} event(s) (night metric included)", used);
+            }
         } else {
             source.public_events.retain(|event| !crate::presentation_bridge::is_runtime_fact(event));
             source.public_events.extend(self.runtime_facts.iter().cloned());

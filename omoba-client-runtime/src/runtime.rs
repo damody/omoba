@@ -11,7 +11,7 @@ use crate::{
     input_bridge::{InputBridge, InputDecision},
     link_liveness::{InputSettleDeadlines, LinkLiveness, LinkTransition},
     presentation_bridge::{
-        assemble_rebased_presentation, communication_envelope, lifecycle_envelope, ready_envelope_for_start, reset_view_envelope,
+        communication_envelope, lifecycle_envelope, ready_envelope_for_start, reset_view_envelope,
         PresentationHub, PRESENTATION_MAGIC, PRESENTATION_PROTOCOL_VERSION,
     },
     replica_host::ReplicaHost,
@@ -790,13 +790,13 @@ async fn publish_rebased_presentation(
     );
     let snapshot = presentation.snapshot_envelope(*sequence, authoritative_tick,
         replica.view_epoch(), source, rtt_us);
-    let ordered = assemble_rebased_presentation(reset, communication, snapshot);
-    for envelope in &ordered {
-        presentation.publish_critical(envelope.clone()).await?;
+    presentation.publish_critical(reset).await?;
+    if let Some(batch) = communication {
+        presentation.publish_critical(batch).await?;
     }
-    if let Some(snapshot) = ordered.last() {
-        presentation.publish_latest(snapshot.clone());
-    }
+    // Both channels own the snapshot. Publish latest only after the FIFO succeeds.
+    presentation.publish_critical(snapshot.clone()).await?;
+    presentation.publish_latest(snapshot);
     Ok(())
 }
 
@@ -1786,8 +1786,8 @@ async fn apply_ready_frame(
     let mut settled_inputs = crate::shop_presentation::settled_inputs(&msg, config.player_id);
     let rejections = replica.take_owner_command_rejections(config.player_id);
     crate::shop_presentation::apply_owner_rejections(&mut settled_inputs, &rejections);
-    let applied_local_inputs: Vec<_> = settled_inputs.iter().map(|(id, _, _)| *id).collect();
-    if (report.team_sequence % u64::from(divisor) == 0 || !applied_local_inputs.is_empty()) && (presentation.presentation_enabled()
+    let has_settled_inputs = !settled_inputs.is_empty();
+    if (report.team_sequence % u64::from(divisor) == 0 || has_settled_inputs) && (presentation.presentation_enabled()
         || config.test_mode && (std::env::var("OMOBA_SHOP_TRANSACTION_SMOKE").as_deref() == Ok("1")
             || std::env::var("OMOBA_RECALL_SMOKE").as_deref() == Ok("1")
             || std::env::var("OMOBA_COMBAT_SMOKE").as_deref() == Ok("1")
@@ -1838,7 +1838,7 @@ async fn apply_ready_frame(
                     "presentation_trace stage=runtime_emit authoritative_tick={} replica_tick={} snapshot_route={} lifecycle_route={} transitions={:?} heroes={:?}",
                     msg.server_tick,
                     snapshot.replica_tick,
-                    if applied_local_inputs.is_empty() { "latest" } else { "critical" },
+                    if !has_settled_inputs { "latest" } else { "critical" },
                     if transitions.is_empty() { "none" } else { "critical" },
                     transitions,
                     heroes,
@@ -1864,7 +1864,7 @@ async fn apply_ready_frame(
         // fog projection only to throw it away: that work prolongs the backlog.
         // Lifecycle above and input-bearing snapshots remain on the critical path.
         if let Some(route) =
-            presentation_snapshot_route(publish_latest_snapshot, &applied_local_inputs)
+            presentation_snapshot_route(publish_latest_snapshot, has_settled_inputs)
         {
             *presentation_sequence = presentation_sequence.saturating_add(1);
             for (input_id, accepted, result_code) in &settled_inputs {
@@ -2032,9 +2032,9 @@ enum PresentationSnapshotRoute {
 
 fn presentation_snapshot_route(
     publish_latest: bool,
-    applied_local_inputs: &[u32],
+    has_settled_inputs: bool,
 ) -> Option<PresentationSnapshotRoute> {
-    if !applied_local_inputs.is_empty() {
+    if has_settled_inputs {
         Some(PresentationSnapshotRoute::Critical)
     } else if publish_latest {
         Some(PresentationSnapshotRoute::Latest)
@@ -2119,10 +2119,10 @@ mod tests {
 
     #[test]
     fn catchup_skips_unpublishable_projection_but_never_applied_state() {
-        assert_eq!(presentation_snapshot_route(false, &[]), None);
-        assert_eq!(presentation_snapshot_route(true, &[]), Some(PresentationSnapshotRoute::Latest));
-        assert_eq!(presentation_snapshot_route(false, &[7]), Some(PresentationSnapshotRoute::Critical));
-        assert_eq!(presentation_snapshot_route(true, &[7]), Some(PresentationSnapshotRoute::Critical));
+        assert_eq!(presentation_snapshot_route(false, false), None);
+        assert_eq!(presentation_snapshot_route(true, false), Some(PresentationSnapshotRoute::Latest));
+        assert_eq!(presentation_snapshot_route(false, true), Some(PresentationSnapshotRoute::Critical));
+        assert_eq!(presentation_snapshot_route(true, true), Some(PresentationSnapshotRoute::Critical));
     }
 
     #[test]

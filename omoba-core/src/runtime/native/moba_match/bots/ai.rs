@@ -336,24 +336,40 @@ impl TeamView {
             let entity=world.entities().entity(id as u32);
             (disclosed_identity(entity)==id).then(||state.structure_threat(entity)).flatten()
         };
-        let seen=disclosed_units(visibility,team,threat);
-        let elapsed=self.at.map_or(0,|at|tick-at) as i64;
-        if elapsed>0 {
-            let before:std::collections::HashMap<u64,i64>=self.seen.iter().filter(|u|u.kind==2).map(|u|(u.canonical_id,u.hp_raw)).collect();
-            self.losing=seen.iter().filter(|u|u.kind==2).filter_map(|unit| {
-                let lost=(before.get(&unit.canonical_id)?-unit.hp_raw).max(0)*i64::from(settings.ticks_per_second)/elapsed;
-                // Creeps strike about once a second: half of the old rate smooths the beats.
-                Some((unit.canonical_id,(self.losing.get(&unit.canonical_id).copied().unwrap_or(lost)+lost)/2))
-            }).collect();
-        }
-        let shooters=|own:bool|seen.iter().filter(move|u|matches!(u.kind,4..=6) && u.owner_player_id==0 && (u.team==team)==own && u.team!=0 && u.hp_raw>0)
-            .filter_map(|u|threat(u.canonical_id).filter(|range|*range>Fixed64::ZERO).map(|range|SeenUnit {threat:range,..*u})).collect::<Vec<_>>();
-        self.danger=shooters(false);
-        self.shelter=shooters(true);
         let sided=state.jungle_camps.iter().any(|camp|camp.definition.side.is_some());
         let bosses:Vec<&str>=if sided {state.jungle_camps.iter()
             .filter(|camp|camp.definition.has_tag(omoba_template_ids::MobaUnitTag::Boss)).map(|camp|camp.definition.unit).collect()} else {Vec::new()};
-        self.bosses=disclosed_boss_ids(visibility,team,&bosses);
+        let seen = scan_units(visibility, team, threat, &bosses, &mut self.bosses);
+        let elapsed=self.at.map_or(0,|at|tick-at) as i64;
+        // disclosed_units filters a BTreeSet without reordering it. Merge the two
+        // views by full identity so a recycled entity never inherits health.
+        debug_assert!(seen.windows(2).all(|w| w[0].canonical_id < w[1].canonical_id));
+        let mut previous = self.seen.iter().peekable();
+        let mut losing = BTreeMap::new();
+        self.danger.clear();
+        self.shelter.clear();
+        for unit in &seen {
+            let id = unit.canonical_id;
+            if matches!(unit.kind, 1 | 2) {
+                while previous.next_if(|old| old.canonical_id < id).is_some() {}
+                let Some(old) = previous.next_if(|old| old.canonical_id == id && old.kind == unit.kind) else { continue; };
+                if unit.kind == 1 {
+                    if old.hp_raw - unit.hp_raw >= unit.max_hp_raw / 100 {
+                        self.wounded.insert(id, tick);
+                    }
+                } else if elapsed > 0 {
+                    let lost = (old.hp_raw - unit.hp_raw).max(0) * i64::from(settings.ticks_per_second) / elapsed;
+                    // Smooth the beats of creep attacks over two samples.
+                    losing.insert(id, (self.losing.get(&id).copied().unwrap_or(lost) + lost) / 2);
+                }
+            } else if matches!(unit.kind, 4..=6) && unit.owner_player_id == 0 && unit.team != 0 && unit.hp_raw > 0 {
+                if let Some(range) = threat(id).filter(|range| *range > Fixed64::ZERO) {
+                    let list = if unit.team == team { &mut self.shelter } else { &mut self.danger };
+                    list.push(SeenUnit { threat: range, ..*unit });
+                }
+            }
+        }
+        if elapsed > 0 { self.losing = losing; }
         for unit in seen.iter().filter(|u|u.kind==1 && u.team!=team && u.team!=0 && u.owner_player_id!=0 && u.hp_raw>0) {
             let step=self.known.get(&unit.owner_player_id).filter(|last|elapsed>0 && Some(last.at)==self.at && last.unit.canonical_id==unit.canonical_id)
                 .map(|last|(unit.position-last.unit.position)*(Fixed64::from_i32(settings.ticks_per_second as i32)/Fixed64::from_i32(elapsed as i32)))
@@ -363,11 +379,6 @@ impl TeamView {
             self.known.insert(unit.owner_player_id,Memory {unit:*unit,at:tick,step,deaths});
         }
         self.known.retain(|player,last|scored_deaths(state,*player)==last.deaths);
-        let hero_health:BTreeMap<u64,i64>=self.seen.iter().filter(|u|u.kind==1).map(|u|(u.canonical_id,u.hp_raw)).collect();
-        for unit in seen.iter().filter(|u|u.kind==1) {
-            // A scratch is no fight: a hundredth of its health.
-            if hero_health.get(&unit.canonical_id).is_some_and(|before|before-unit.hp_raw>=unit.max_hp_raw/100) {self.wounded.insert(unit.canonical_id,tick);}
-        }
         self.wounded.retain(|_,at|tick<*at+settings.ticks(2000));
         if tick>=self.planned {
             self.planned=tick+settings.ticks(550);

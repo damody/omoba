@@ -106,10 +106,22 @@ fn disclosed_identity(entity: Entity) -> u64 {
 /// No remembered ghosts, hidden HP, enemy command queues, aggro or respawn timers.
 /// `threat` gives a disclosed structure's attack range (public: what the structure is); a structure
 /// that never attacks (soldier camp) is an objective like the base (kind 5), not a tower.
+#[cfg(test)]
 fn disclosed_units(runtime: &TeamVisibilityRuntime, team: u32, threat: impl Fn(u64)->Option<Fixed64>) -> Vec<SeenUnit> {
+    scan_units(runtime, team, threat, &[], &mut Vec::new())
+}
+fn scan_units(runtime: &TeamVisibilityRuntime, team: u32, threat: impl Fn(u64)->Option<Fixed64>,
+              bosses: &[&str], ids: &mut Vec<u64>) -> Vec<SeenUnit> {
+    ids.clear();
     runtime.teams.get(&team).into_iter().flat_map(|state| state.index.current.iter())
         .filter_map(|&canonical_id| {
             let components = decode_disclosed_components(runtime.latest_disclosed_baseline_by_canonical.get(&canonical_id)?)?;
+            // Identity can be valid even when the render or health payload is missing.
+            if !bosses.is_empty() && components.get(&DISCLOSED_PRESENTATION_IDENTITY_SCHEMA_ID)
+                .and_then(|bytes| decode_disclosed_presentation_identity(bytes))
+                .is_some_and(|id| bosses.contains(&id)) {
+                ids.push(canonical_id);
+            }
             let render = decode_demo_render_state(components.get(&DEMO_RENDER_COMPONENT_SCHEMA_ID)?)?;
             let (hp_raw,max_hp_raw) = decode_disclosed_health(components.get(&DISCLOSED_PROPERTY_COMPONENT_SCHEMA_ID)?)?;
             let kind=if let Some(bytes)=components.get(&crate::runtime::DISCLOSED_STRUCTURE_COMPONENT_SCHEMA_ID) {
@@ -146,15 +158,11 @@ fn owns_disclosed_summon(runtime:&TeamVisibilityRuntime,seen:&[SeenUnit],own:&Se
 
 /// Disclosed bodies whose presentation identity is a boss camp's unit (E187 §5.4). The identity is
 /// public (what the unit is); the boss tag is public map data.
+#[cfg(test)]
 fn disclosed_boss_ids(runtime:&TeamVisibilityRuntime,team:u32,bosses:&[&str])->Vec<u64> {
-    if bosses.is_empty() {return Vec::new();}
-    runtime.teams.get(&team).into_iter().flat_map(|state|state.index.current.iter()).filter(|&&canonical_id| {
-        runtime.latest_disclosed_baseline_by_canonical.get(&canonical_id)
-            .and_then(|bytes|decode_disclosed_components(bytes))
-            .and_then(|components|components.get(&DISCLOSED_PRESENTATION_IDENTITY_SCHEMA_ID)
-                .and_then(|bytes|decode_disclosed_presentation_identity(bytes)).map(|id|bosses.contains(&id)))
-            .unwrap_or(false)
-    }).copied().collect()
+    let mut ids = Vec::new();
+    let _ = scan_units(runtime, team, |_| None, bosses, &mut ids);
+    ids
 }
 
 /// The jungle patrol (E187 §5.4). On a map whose camps declare sides, the side's own camps
@@ -817,17 +825,20 @@ pub fn role_bot_inputs(world: &World, config: &RoleBotConfig) -> Result<Vec<(u32
     let failed_backoff = backoff_ticks(world.read_resource::<crate::runtime::DeltaTime>().0);
     let scene = CastScene {config,visibility:&visibility,regions:&regions,radii:&radii,properties:&properties,abilities:abilities.as_deref(),
         buffs:buffs.as_deref(),failed:failed.as_deref(),retired:retired.as_deref(),tick,failed_backoff};
-    // Decode a team perception once per think, not once per hero.
-    let perceptions = state.config.teams.map(|team|disclosed_units(&visibility,team,|id|{
-        let entity=world.entities().entity(id as u32);
-        (disclosed_identity(entity)==id).then(||state.structure_threat(entity)).flatten()
-    }));
     // E187 §5.4: on a map with sided camps the jungler leaves the bosses alone (the bots have no
     // notion of being strong enough for them): they leave its farm, focus and cast targets.
     let sided_camps=state.jungle_camps.iter().any(|camp|camp.definition.side.is_some());
     let boss_units:Vec<&str>=if sided_camps {state.jungle_camps.iter()
         .filter(|camp|camp.definition.has_tag(omoba_template_ids::MobaUnitTag::Boss)).map(|camp|camp.definition.unit).collect()} else {Vec::new()};
-    let disclosed_bosses=state.config.teams.map(|team|disclosed_boss_ids(&visibility,team,&boss_units));
+    // Decode a team perception once per think, not once per hero.
+    let perceptions = state.config.teams.map(|team| {
+        let mut ids = Vec::new();
+        let seen = scan_units(&visibility, team, |id| {
+            let entity = world.entities().entity(id as u32);
+            (disclosed_identity(entity)==id).then(||state.structure_threat(entity)).flatten()
+        }, &boss_units, &mut ids);
+        (seen, ids)
+    });
     let mut inputs = Vec::new();
     let positions = world.read_storage::<Pos>();
     for assignment in &config.assignments {
@@ -906,10 +917,10 @@ pub fn role_bot_inputs(world: &World, config: &RoleBotConfig) -> Result<Vec<(u32
             || super::super::recovery_channel::is_active_for_owner(world,entity,slot.player_id)
             || super::super::ability_channel::is_active_for_owner(world,entity,slot.player_id) { continue; }
         let team = state.config.teams[slot.side];
-        let seen = &perceptions[slot.side];
+        let (seen, bosses) = &perceptions[slot.side];
         let without_bosses:Vec<SeenUnit>;
-        let seen:&[SeenUnit]=if assignment.role==BotRole::Jungle && !disclosed_bosses[slot.side].is_empty() {
-            without_bosses=seen.iter().filter(|u|!disclosed_bosses[slot.side].contains(&u.canonical_id)).copied().collect();
+        let seen:&[SeenUnit]=if assignment.role==BotRole::Jungle && !bosses.is_empty() {
+            without_bosses=seen.iter().filter(|u|!bosses.contains(&u.canonical_id)).copied().collect();
             &without_bosses
         } else {seen};
         let Some(own) = seen.iter().find(|u| u.canonical_id == disclosed_identity(entity)) else { continue; };

@@ -38,24 +38,40 @@ pub struct AttributeTotals {
 }
 
 impl AttributeTotals {
+    fn grown(hero: &Hero) -> Self {
+        Self {
+            strength: hero.get_total_strength(),
+            agility: hero.get_total_agility(),
+            intelligence: hero.get_total_intelligence(),
+        }
+    }
+
     pub fn of(hero: &Hero, buffs: &BuffStore, entity: Entity) -> Self {
+        Self::grown(hero).with_buffs(buffs, entity)
+    }
+
+    fn with_buffs(self, buffs: &BuffStore, entity: Entity) -> Self {
         let total = |base: Fixed64, key: StatKey| (base + buffs.sum_add(entity, key)).max(Fixed64::ZERO);
         Self {
-            strength: total(hero.get_total_strength(), StatKey::StatsStrengthBonus),
-            agility: total(hero.get_total_agility(), StatKey::StatsAgilityBonus),
-            intelligence: total(hero.get_total_intelligence(), StatKey::StatsIntellectBonus),
+            strength: total(self.strength, StatKey::StatsStrengthBonus),
+            agility: total(self.agility, StatKey::StatsAgilityBonus),
+            intelligence: total(self.intelligence, StatKey::StatsIntellectBonus),
         }
     }
 
     /// Totals from disclosed sources only: the hero's own attributes plus its item passives.
     pub fn disclosed(hero: &Hero, buffs: &BuffStore, entity: Entity) -> Self {
+        Self::grown(hero).with_items(buffs, entity)
+    }
+
+    fn with_items(self, buffs: &BuffStore, entity: Entity) -> Self {
         let items = buffs.get(entity, super::item::ITEM_PASSIVES_KEY).map(|entry| &entry.payload);
         let total = |base: Fixed64, key: StatKey| (base + items.and_then(|payload| payload.get(key.as_str()))
             .and_then(serde_json::Value::as_i64).map_or(Fixed64::ZERO, Fixed64::from_raw)).max(Fixed64::ZERO);
         Self {
-            strength: total(hero.get_total_strength(), StatKey::StatsStrengthBonus),
-            agility: total(hero.get_total_agility(), StatKey::StatsAgilityBonus),
-            intelligence: total(hero.get_total_intelligence(), StatKey::StatsIntellectBonus),
+            strength: total(self.strength, StatKey::StatsStrengthBonus),
+            agility: total(self.agility, StatKey::StatsAgilityBonus),
+            intelligence: total(self.intelligence, StatKey::StatsIntellectBonus),
         }
     }
 
@@ -91,7 +107,11 @@ impl BaseRegen {
 /// The other stat modifiers the attributes (and the hero's base regeneration) grant, as a
 /// BuffStore payload (raw Fixed64 values). `None` when they grant nothing.
 pub fn modifiers(rules: &AttributeRulesConst, totals: &AttributeTotals, primary: &AttributeType, base: BaseRegen) -> Option<serde_json::Value> {
-    let values = [
+    modifier_payload(modifier_values(rules, totals, primary, base), Fixed64::ZERO, None)
+}
+
+fn modifier_values(rules: &AttributeRulesConst, totals: &AttributeTotals, primary: &AttributeType, base: BaseRegen) -> [(StatKey, Fixed64); 7] {
+    [
         (StatKey::HealthRegenConstant, base.health + totals.strength * rules.strength_health_regen),
         (StatKey::PhysicalArmorBonus, totals.agility * rules.agility_armor),
         (StatKey::AttackSpeedBonusConstant, totals.agility * rules.agility_attack_speed),
@@ -99,11 +119,37 @@ pub fn modifiers(rules: &AttributeRulesConst, totals: &AttributeTotals, primary:
         (StatKey::ManaRegenConstant, base.mana + totals.intelligence * rules.intelligence_mana_regen),
         (StatKey::MagicalResistanceBonus, totals.intelligence * rules.intelligence_magic_resistance),
         (StatKey::BaseAttackBonusDamage, totals.primary(primary) * rules.primary_damage),
-    ];
-    let payload: serde_json::Map<String, serde_json::Value> = values.iter()
+    ]
+}
+
+// Match the complete payload, including unexpected or removed keys. A configured
+// speed cap is present even when its value is zero.
+fn unchanged(old: Option<&serde_json::Value>, values: &[(StatKey, Fixed64)], hp: Fixed64, cap: Option<Fixed64>) -> bool {
+    let mut count = 0;
+    let mut check = |key: StatKey, value: Fixed64| {
+        count += 1;
+        old.and_then(|row| row.get(key.as_str())).and_then(serde_json::Value::as_i64) == Some(value.raw())
+    };
+    for &(key, value) in values {
+        if value != Fixed64::ZERO && !check(key, value) { return false; }
+    }
+    if hp != Fixed64::ZERO && !check(StatKey::HealthBonus, hp) { return false; }
+    if let Some(limit) = cap {
+        if !check(StatKey::MoveSpeedLimit, limit) { return false; }
+    }
+    match old {
+        None => count == 0,
+        Some(row) => count > 0 && row.as_object().is_some_and(|obj| obj.len() == count),
+    }
+}
+
+fn modifier_payload(values: [(StatKey, Fixed64); 7], hp: Fixed64, cap: Option<Fixed64>) -> Option<serde_json::Value> {
+    let mut payload: serde_json::Map<String, serde_json::Value> = values.iter()
         .filter(|(_, value)| *value != Fixed64::ZERO)
         .map(|(key, value)| (key.as_str().to_owned(), value.raw().into()))
         .collect();
+    if hp != Fixed64::ZERO { payload.insert(StatKey::HealthBonus.as_str().to_owned(), hp.raw().into()); }
+    if let Some(limit) = cap { payload.insert(StatKey::MoveSpeedLimit.as_str().to_owned(), limit.raw().into()); }
     (!payload.is_empty()).then_some(serde_json::Value::Object(payload))
 }
 
@@ -129,14 +175,6 @@ pub fn settle_hero_attributes(world: &mut World) {
     });
 }
 
-/// The original game's hero move speed cap (templates/game_rules.lua) rides on the same entry.
-fn with_hero_limits(payload: Option<serde_json::Value>, rules: Option<&omoba_template_ids::GameRulesConst>) -> Option<serde_json::Value> {
-    let Some(rules) = rules else { return payload };
-    let mut payload = payload.unwrap_or_else(|| serde_json::json!({}));
-    payload[StatKey::MoveSpeedLimit.as_str()] = Fixed64::from_i32(rules.hero_max_move_speed.min(i32::MAX as u32) as i32).raw().into();
-    Some(payload)
-}
-
 /// A hero's magic resistance (percent) under the match's game rules cap (templates/game_rules.lua).
 pub fn cap_hero_magic_resistance(percent: Fixed64, rules: Option<&omoba_template_ids::GameRulesConst>) -> Fixed64 {
     rules.map_or(percent, |rules| percent.min(Fixed64::from_i32(rules.hero_max_magic_resistance.min(100) as i32)))
@@ -155,7 +193,9 @@ fn settle_with(world: &mut World, rules: &AttributeRulesConst) {
 fn settle_matching(world: &mut World, rules: &AttributeRulesConst, converts: impl Fn(&Hero) -> bool) {
     if world.try_fetch::<BuffStore>().is_none() { return; }
     // The move speed cap is a game rule of the match (none outside a match with them).
-    let rules_of_match = world.try_fetch::<super::moba_match::MobaMatch>().and_then(|state| state.config.game_rules);
+    let cap = world.try_fetch::<super::moba_match::MobaMatch>()
+        .and_then(|state| state.config.game_rules)
+        .map(|rules| Fixed64::from_i32(rules.hero_max_move_speed.min(i32::MAX as u32) as i32));
     // A team replica (it imports the authority's combat targets) derives only the heroes whose
     // inventory it holds; the others' derived values are disclosed (see the module doc).
     let replica = world.try_fetch::<crate::runtime::filtered_specs::DisclosedAuthorityCombatTargets>().is_some();
@@ -166,24 +206,19 @@ fn settle_matching(world: &mut World, rules: &AttributeRulesConst, converts: imp
     let mut buffs = world.write_resource::<BuffStore>();
     for (entity, hero) in (&entities, &mut heroes).join() {
         if !converts(hero) || inventories.as_ref().is_some_and(|held| held.get(entity).is_none()) { continue; }
-        let totals = AttributeTotals::of(hero, &buffs, entity);
-        let disclosed = AttributeTotals::disclosed(hero, &buffs, entity);
-        let mut next = modifiers(rules, &totals, &hero.primary_attribute, BaseRegen::of(hero));
-        // Undisclosed strength: its max HP goes through HealthBonus (see the module doc).
-        let undisclosed_hp = max_hp(rules, &totals) - max_hp(rules, &disclosed);
-        if undisclosed_hp != Fixed64::ZERO {
-            let row = next.get_or_insert_with(|| serde_json::Value::Object(Default::default()));
-            row[StatKey::HealthBonus.as_str()] = undisclosed_hp.raw().into();
-        }
-        let next = with_hero_limits(next, rules_of_match.as_ref());
-        if buffs.get(entity, KEY).map(|entry| &entry.payload) != next.as_ref() {
-            match next {
+        let grown = AttributeTotals::grown(hero);
+        let totals = grown.with_buffs(&buffs, entity);
+        let disclosed = grown.with_items(&buffs, entity);
+        let values = modifier_values(rules, &totals, &hero.primary_attribute, BaseRegen::of(hero));
+        let target = max_hp(rules, &disclosed);
+        let undisclosed_hp = max_hp(rules, &totals) - target;
+        if !unchanged(buffs.get(entity, KEY).map(|entry| &entry.payload), &values, undisclosed_hp, cap) {
+            match modifier_payload(values, undisclosed_hp, cap) {
                 Some(payload) => buffs.add(entity, KEY, super::ability_runtime::buff_store::PERMANENT_BUFF_DURATION, payload),
                 None => buffs.remove(entity, KEY),
             }
         }
         hero.attribute_totals = [disclosed.strength, disclosed.agility, disclosed.intelligence];
-        let target = max_hp(rules, &disclosed);
         if target == hero.attribute_hp { continue; }
         let Some(property) = properties.get_mut(entity) else { continue };
         shift_max_hp(property, target - hero.attribute_hp);
