@@ -466,7 +466,7 @@ mod tests {
         p.map_id = "three_lane_quick_training".into();
         p.players = vec![player(1,1,"saika_magoichi",BotRole::Mid,false),player(2,1,"murakami_yoshikiyo",BotRole::Support,true),
             player(6,2,"murakami_yoshikiyo",BotRole::Mid,true)];
-        p.showcase = Some(ShowcaseConfig { start_level:6, minion_waves:false, night:false,
+        p.showcase = Some(ShowcaseConfig { crowd:None,start_level:6, minion_waves:false, night:false,
             placements:[(1,[2300,2400]),(2,[2050,2400]),(6,[2750,2400])].into(),
             hold_players:[2,6].into(), strike_players:Default::default(), hold_hp_permille:5000, start_items:Default::default(), props:Vec::new(), casts:Vec::new(), patrols:Vec::new(), refill_players:Default::default(),withheld_abilities:Default::default() ,low_hp_players:Default::default(),assault_players:Default::default(),assault_summons:Default::default()});
         p

@@ -5,7 +5,7 @@ use crate::runtime::StateInitializer;
 
 fn b(x: i32, y: i32, r: i32) -> Blocker { Blocker { x, y, r } }
 fn terrain() -> BlockedRegions {
-    BlockedRegions(vec![BlockedRegion { name: "wall".into(), points: vec![vek::Vec2::new(900.0, 900.0), vek::Vec2::new(901.0, 900.0),
+    BlockedRegions::new(vec![BlockedRegion { name: "wall".into(), points: vec![vek::Vec2::new(900.0, 900.0), vek::Vec2::new(901.0, 900.0),
         vek::Vec2::new(901.0, 901.0), vek::Vec2::new(900.0, 901.0)] }])
 }
 fn hud(metric: u64, value: i64) -> Vec<u8> {

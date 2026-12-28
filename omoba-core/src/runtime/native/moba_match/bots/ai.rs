@@ -8,6 +8,7 @@
 //! reads: a replay re-applies recorded inputs and never asks a bot. Randomness is a counter stream
 //! per bot keyed by the match seed ([`dice`]), so one seed gives one input sequence.
 use super::*;
+use rayon::prelude::*;
 use std::collections::BTreeMap;
 
 mod burst;
@@ -95,7 +96,8 @@ struct TeamView {
     seen: Vec<SeenUnit>,
     bosses: Vec<u64>,
     /// Health a disclosed unit loses per second (raw), from the last two refreshes.
-    losing: BTreeMap<u64,i64>,
+    /// Ascending.
+    losing: Vec<(u64,i64)>,
     /// Every enemy structure that shoots, the ones that cannot be attacked yet included.
     danger: Vec<SeenUnit>,
     shelter: Vec<SeenUnit>,
@@ -106,7 +108,11 @@ struct TeamView {
     /// Fights going on, thought over about twice a second.
     skirmishes: Vec<Skirmish>,
     planned: u64,
+    /// How far along each lane its foremost own creep stands, found when the first bot asks.
+    fronts: LaneFronts,
 }
+
+type LaneFronts=[std::sync::OnceLock<Option<Fixed64>>;4];
 
 #[derive(Clone, Copy)]
 struct Trade { foe: u64, since: u64, own_hp: i64, foe_hp: i64 }
@@ -207,7 +213,8 @@ pub(super) fn inputs(world:&World,config:&RoleBotConfig,state:&MobaMatch,setting
     let commands=world.read_storage::<HeroCommandQueue>();
     let radii=world.read_storage::<CollisionRadius>();
     let regions=world.read_resource::<BlockedRegions>();
-    let _terrain=crate::tick::hero_command_tick::TerrainIndex::hold(&regions);
+    let terrain=crate::tick::hero_command_tick::TerrainIndex::cached(&regions);
+    let _terrain=crate::tick::hero_command_tick::TerrainIndex::hold_as(&regions,terrain.clone());
     let attacks=world.read_storage::<crate::runtime::TAttack>();
     let properties=world.read_storage::<CProperty>();
     let positions=world.read_storage::<Pos>();
@@ -223,7 +230,10 @@ pub(super) fn inputs(world:&World,config:&RoleBotConfig,state:&MobaMatch,setting
     let failed_backoff=backoff_ticks(world.read_resource::<crate::runtime::DeltaTime>().0);
     let scene=CastScene {config,visibility:&visibility,regions:&regions,radii:&radii,properties:&properties,abilities:abilities.as_deref(),
         buffs:Some(&*buffs),failed:failed.as_deref(),retired:retired.as_deref(),tick,failed_backoff};
-    let mut out=Vec::new();
+    /// One bot whose hands move this tick, its brain taken out of the director for the while.
+    struct Turn<'a> {assignment:&'a BotAssignment,slot:&'a MobaHeroSlot,entity:Entity,health:&'a CProperty,brain:Brain,thinks:bool,channeling:bool,
+        channel:(i64,bool),engaged:bool,has_control:bool,stunned:bool}
+    let mut turns=Vec::new();
     for (index,assignment) in config.assignments.iter().enumerate() {
         let player=assignment.player_id;
         let brain=brains.entry(player).or_insert_with(|| {
@@ -266,20 +276,35 @@ pub(super) fn inputs(world:&World,config:&RoleBotConfig,state:&MobaMatch,setting
         let has_control=buffs.has_cleanseable_controls(entity);
         let stunned=buffs.is_stunned(entity);
         if stunned && !has_control {brain.outlet.wait(tick,settings);continue;}
-        let (Some(hero),Some(at),Some(inventory),Some(balance),Some(attack))=
-            (heroes.get(entity),positions.get(entity),inventories.get(entity),gold.get(entity),attacks.get(entity)) else {continue;};
+        if heroes.get(entity).is_none() || positions.get(entity).is_none() || inventories.get(entity).is_none() || gold.get(entity).is_none()
+            || attacks.get(entity).is_none() {continue;}
         if thinks {
-            let view=&mut views[slot.side];
-            view.refresh(world,&visibility,state,slot.side,tick,(interval/2).max(1),settings);
+            let _lap=crate::runtime::span_probe::span("bot.scan");
+            views[slot.side].refresh(world,&visibility,state,slot.side,tick,(interval/2).max(1),settings);
+        }
+        let brain=brains.remove(&player).expect("the brain just used");
+        turns.push(Turn {assignment,slot,entity,health,brain,thinks,channeling,channel,engaged,has_control,stunned});
+    }
+    let views=&*views;
+    // Each bot reads the same committed match and its team's view, and writes its own brain only.
+    let play=|turn:&mut Turn|->Option<(u32,PlayerInput)> {
+        let &mut Turn {assignment,slot,entity,health,ref mut brain,thinks,channeling,channel,engaged,has_control,stunned}=turn;
+        let _terrain=crate::tick::hero_command_tick::TerrainIndex::hold_as(&regions,terrain.clone());
+        let player=assignment.player_id;
+        let (Some(hero),Some(at),Some(inventory),Some(balance),Some(attack))=
+            (heroes.get(entity),positions.get(entity),inventories.get(entity),gold.get(entity),attacks.get(entity)) else {return None;};
+        if thinks {
+            let view=&views[slot.side];
+            let _lap=crate::runtime::span_probe::span("bot.think");
             let mut mind=match Mind::observe(mind::Senses {world,scene:&scene,config,state,settings,assignment,slot,entity,hero,health,at:at.0,
                 inventory,gold:balance,attack,registry:registry.as_deref(),buffs:&buffs,commands:commands.get(entity),
                 radius:radii.get(entity).map_or_else(||CollisionRadius::default().0,|r|r.0),has_control,stunned,tick,regions:&regions},view,brain) {
-                Some(mind)=>mind,None=>continue,
+                Some(mind)=>mind,None=>return None,
             };
             if channeling {
                 let breaks=mind.odds<800;
                 mind.brain.channel=Some((channel.0,breaks));
-                if !breaks {brain.outlet.wait(tick,settings);continue;}
+                if !breaks {brain.outlet.wait(tick,settings);return None;}
             }
             let wish=tree::decide(&mut mind);
             brain.outlet.propose(wish,tick,settings,&mut brain.dice,commands.get(entity),at.0);
@@ -292,9 +317,13 @@ pub(super) fn inputs(world:&World,config:&RoleBotConfig,state:&MobaMatch,setting
         };
         if let Some(action)=brain.outlet.release(tick,settings,&mut brain.dice,admissible) {
             if engaged && matches!(action.action,Some(PlayerInputEnum::CastAbility(_))) {brain.next_think=brain.next_think.min(tick+settings.ticks(40));}
-            out.push((player,action));
+            return Some((player,action));
         }
-    }
+        None
+    };
+    let mut out:Vec<_>=if turns.len()<2 {turns.iter_mut().filter_map(play).collect()}
+        else {turns.par_iter_mut().with_max_len(1).map(play).collect::<Vec<_>>().into_iter().flatten().collect()};
+    brains.extend(turns.into_iter().map(|turn|(turn.assignment.player_id,turn.brain)));
     out.sort_by_key(|(player,_)|*player);
     Ok(out)
 }
@@ -345,7 +374,8 @@ impl TeamView {
         // views by full identity so a recycled entity never inherits health.
         debug_assert!(seen.windows(2).all(|w| w[0].canonical_id < w[1].canonical_id));
         let mut previous = self.seen.iter().peekable();
-        let mut losing = BTreeMap::new();
+        let mut losing = Vec::with_capacity(seen.len());
+        let mut lost_before = self.losing.iter().peekable();
         self.danger.clear();
         self.shelter.clear();
         for unit in &seen {
@@ -360,7 +390,8 @@ impl TeamView {
                 } else if elapsed > 0 {
                     let lost = (old.hp_raw - unit.hp_raw).max(0) * i64::from(settings.ticks_per_second) / elapsed;
                     // Smooth the beats of creep attacks over two samples.
-                    losing.insert(id, (self.losing.get(&id).copied().unwrap_or(lost) + lost) / 2);
+                    while lost_before.next_if(|row| row.0 < id).is_some() {}
+                    losing.push((id, (lost_before.next_if(|row| row.0 == id).map_or(lost, |row| row.1) + lost) / 2));
                 }
             } else if matches!(unit.kind, 4..=6) && unit.owner_player_id == 0 && unit.team != 0 && unit.hp_raw > 0 {
                 if let Some(range) = threat(id).filter(|range| *range > Fixed64::ZERO) {
@@ -385,6 +416,7 @@ impl TeamView {
             self.skirmishes=skirmishes(&seen,&self.wounded,&self.skirmishes,team,tick,settings);
         }
         self.seen=seen;
+        self.fronts=Default::default();
         self.at=Some(tick);
     }
 }

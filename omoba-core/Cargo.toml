@@ -76,6 +76,8 @@ grpc = ["tonic", "tokio-stream", "tonic-build"]
 game-proto = []
 kcp = ["game-proto", "tokio_kcp", "tokio/net", "tokio/io-util", "dep:lz4_flex"]
 tracy = []
+# Per-piece tick times (runtime::span_probe) for moba-tick-bench; never in a shipped build.
+tick-probe = []
 runtime-lua-content = ["omoba-template-ids/runtime-lua-content"]
 compiled-content-only = ["omoba-template-ids/compiled-content-only"]
 # Cross-crate deterministic world fixtures; never enabled by production dependencies.

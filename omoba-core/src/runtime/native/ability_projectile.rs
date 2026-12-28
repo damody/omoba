@@ -503,7 +503,7 @@ pub fn dodge(world: &mut World, target: Entity, buff_id: &str, payload: &Value) 
                 key: crate::runtime::FactOrderingKey { tick, phase: crate::runtime::FactPhase::PostStep,
                     canonical_source_order: source, local_ordinal: 0, fact_kind: crate::runtime::FactKind::Projectile },
                 audience: crate::runtime::FactAudience::VisibilityPolicy(
-                    omb_script_abi::types::projection_policy_ids::PROJECTILE.to_owned()),
+                    omb_script_abi::types::projection_policy_ids::PROJECTILE.into()),
                 fact: crate::runtime::ObservableFact::Projectile { source, target: Some(crate::runtime::canonical_entity_id(unit)),
                     effect_id: u64::from(kind_id), active: false },
             });
@@ -734,7 +734,7 @@ fn emit_fact(world: &World, projectile: Entity, ordinal: u32, kind: crate::runti
             local_ordinal: ordinal, fact_kind: kind,
         },
         audience: crate::runtime::FactAudience::VisibilityPolicy(
-            omb_script_abi::types::projection_policy_ids::PROJECTILE.to_owned()),
+            omb_script_abi::types::projection_policy_ids::PROJECTILE.into()),
         fact,
     });
 }

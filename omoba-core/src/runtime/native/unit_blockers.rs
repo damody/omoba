@@ -67,7 +67,7 @@ pub fn is_blocker_region(region: &BlockedRegion) -> bool { region.name.starts_wi
 
 /// The regions without their blocker squares.
 pub fn without(regions: &BlockedRegions) -> BlockedRegions {
-    BlockedRegions(regions.0.iter().filter(|region| !is_blocker_region(region)).cloned().collect())
+    BlockedRegions::new(regions.0.iter().filter(|region| !is_blocker_region(region)).cloned().collect())
 }
 
 /// The blocker squares the regions hold, with their counts. `None` when one is malformed.
@@ -92,7 +92,7 @@ pub fn open_around(regions: &BlockedRegions, at: omoba_sim::Vec2, radius: Fixed6
         omoba_sim::terrain::swept_circle_hits_polygon(at, at, radius, &square)
     });
     if !regions.0[first..].iter().any(holds) { return Cow::Borrowed(regions); }
-    Cow::Owned(BlockedRegions(regions.0.iter().filter(|region| !holds(region)).cloned().collect()))
+    Cow::Owned(BlockedRegions::new(regions.0.iter().filter(|region| !holds(region)).cloned().collect()))
 }
 
 /// `base` (terrain and trees, no blockers) followed by the blocker squares in canonical order.

@@ -10,6 +10,7 @@ use specs::{Builder, Entity, World, WorldExt};
 
 use crate::comp::*;
 mod jungle;
+mod lane_combat;
 mod jungle_credit;
 mod summon_bounty;
 pub(crate) mod courier;
@@ -218,8 +219,11 @@ pub(crate) fn direction_angle(from: Vec2, to: Vec2) -> Option<omoba_sim::Angle> 
 /// current facing. Returns the new facing ticks only when they changed, so the
 /// movement fact carries them to every replica.
 pub(crate) fn face_toward(world: &World, entity: Entity, from: Vec2, to: Vec2) -> Option<i32> {
+    turn_toward(&mut world.write_storage::<Facing>(), entity, from, to)
+}
+
+fn turn_toward(facings: &mut specs::WriteStorage<Facing>, entity: Entity, from: Vec2, to: Vec2) -> Option<i32> {
     let angle = direction_angle(from, to)?;
-    let mut facings = world.write_storage::<Facing>();
     if facings.get(entity).is_some_and(|facing| facing.0.ticks() == angle.ticks()) { return None; }
     facings.insert(entity, Facing(angle)).ok()?;
     Some(angle.ticks())
@@ -545,7 +549,43 @@ pub struct ShowcaseConfig {
     /// while it has none alive (a recording condition: what a summon's death trigger needs).
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub assault_summons: BTreeSet<u32>,
+    /// A crowd of ordinary lane minions kept on the stage: the load of a performance measurement.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub crowd: Option<ShowcaseCrowd>,
 }
+
+/// Lane minions of the map's own kinds, topped up every tick to `units` living ones (half a side).
+/// They see, walk, fight and die by the ordinary rules; only where and when they step in is the stage's.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ShowcaseCrowd {
+    /// Living minions of both sides together, even (2..=[`Self::MAX_UNITS`]).
+    pub units: u32,
+    /// Lanes by the map's index; empty is every lane.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub lanes: Vec<usize>,
+    /// Where the opening ranks stand, per mille of their own lane from their own base.
+    pub opening: [u32; 2],
+    /// Where the replacements of the fallen step in; the opening ranks' place without one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub refill: Option<[u32; 2]>,
+}
+
+impl ShowcaseCrowd {
+    pub const MAX_UNITS: u32 = 5000;
+    /// Newcomers of one side in one tick.
+    const STEP: usize = 32;
+    fn is_valid(&self) -> bool {
+        let span = |[from, to]: [u32; 2]| from <= to && to <= 1000;
+        (2..=Self::MAX_UNITS).contains(&self.units) && self.units % 2 == 0
+            && span(self.opening) && self.refill.is_none_or(span)
+    }
+}
+
+/// How many minions the crowd has sent in so far, by side. Kept beside the match, not in it: a
+/// match without a crowd carries nothing of it.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct ShowcaseCrowdSpawned(pub [u64; 2]);
 
 /// One held seat's walk: from its placement to `b`, then between `a` and `b` for the whole match.
 /// Casts and a strike target come first; the walk then picks up the leg it was on. Both points must
@@ -658,7 +698,8 @@ impl ShowcaseConfig {
     /// A night stage's night: as long as the longest match (and a set_time_of_day night's cap).
     pub const NIGHT_SECONDS: i32 = 3600;
     const MAX_PROPS: usize = 16;
-    const MAX_CASTS: usize = 16;
+    /// Six a seat: a measurement goes through ten whole kits in one match.
+    const MAX_CASTS: usize = 60;
     const MAX_CAST_SECONDS: u32 = 3600;
     const MAX_PATROLS: usize = 16;
     const MAX_WITHHELD: usize = 64;
@@ -686,6 +727,7 @@ impl ShowcaseConfig {
             && self.low_hp_players.iter().all(|(player, permille)| players.contains(player) && (1..=999).contains(permille))
             && self.assault_players.iter().all(|(seat, target)| self.hold_players.contains(seat) && players.contains(target) && seat != target)
             && self.assault_summons.iter().all(|seat| self.assault_players.contains_key(seat))
+            && self.crowd.as_ref().is_none_or(ShowcaseCrowd::is_valid)
             && self.casts.len() <= Self::MAX_CASTS
             && self.casts.iter().all(|cast| self.hold_players.contains(&cast.player)
                 && self.placements.contains_key(&cast.player)
@@ -1361,6 +1403,11 @@ impl MobaMatch {
             let base=Fixed64::from_i32(body.definition.attack_range);let range=if !live(e){Fixed64::ZERO}else{buffs.as_ref().map_or(base,|b|crate::runtime::UnitStats::from_refs(b,false).final_attack_range(base,e))};
             out.insert(crate::runtime::canonical_entity_id(e),crate::runtime::attack_visual_state::checked_range(range).unwrap_or(Fixed64::ZERO));
         }}out
+    }
+    /// The lane and jungle bodies' public attack state, asked one unit at a time.
+    pub(crate) fn disclosed_npcs(&self) -> DisclosedNpcs<'_> {
+        DisclosedNpcs { state: self, camps: self.jungle_camps.iter().flat_map(|camp| std::iter::once(camp).chain(camp.members.iter()))
+            .filter_map(|body| Some((body.entity?, body))).collect() }
     }
     /// Build once per public snapshot, rather than scanning camps per entity.
     pub fn disclosed_unit_attack_states(&self, paused: bool) -> BTreeMap<u64, crate::runtime::attack_visual_state::AttackVisualState> {
@@ -2464,6 +2511,61 @@ impl MobaMatch {
         }
     }
 
+    /// Tops the showcase's crowd up to its size: replacements for this tick's fallen, a bounded number a side.
+    fn fill_crowd(&mut self, world: &mut World) {
+        let Some(crowd) = self.config.showcase.as_ref().and_then(|showcase| showcase.crowd.clone()) else { return; };
+        let Some(map) = self.config.map_id.as_deref().and_then(omoba_template_ids::moba_map_by_name) else { return; };
+        let lanes: Vec<usize> = if crowd.lanes.is_empty() { (0..self.routes.len()).collect() }
+            else { crowd.lanes.iter().copied().filter(|lane| *lane < self.routes.len()).collect() };
+        if lanes.is_empty() || map.minion_wave.is_empty() { return; }
+        let side_target = crowd.units as usize / 2;
+        let mut counts = [0usize; 2];
+        {
+            let health = world.read_storage::<CProperty>();
+            for unit in self.units.values().filter(|unit| unit.role == LaneRole::Creep) {
+                if health.get(unit.entity).is_some_and(|p| p.hp > Fixed64::ZERO) { counts[usize::from(unit.team)] += 1; }
+            }
+        }
+        let mut spawned = world.try_fetch::<ShowcaseCrowdSpawned>().map_or_else(Default::default, |spawned| *spawned);
+        let radius = Fixed64::from_i32(CREEP_BODY_RADIUS);
+        let mut friends = Vec::new();
+        for (side, count) in counts.into_iter().enumerate() {
+            if count >= side_target { continue; }
+            friends.clear();
+            {
+                let positions = world.read_storage::<Pos>();
+                friends.extend(self.units.values().filter(|unit| usize::from(unit.team) == side)
+                    .filter_map(|unit| positions.get(unit.entity).map(|at| (at.0, radius))));
+            }
+            for _ in 0..(side_target - count).min(ShowcaseCrowd::STEP) {
+                let ordinal = spawned.0[side] as usize;
+                let lane = lanes[ordinal % lanes.len()];
+                let row = ordinal / lanes.len();
+                let definition = &map.minion_wave[row % map.minion_wave.len()];
+                let ranks = side_target.div_ceil(lanes.len());
+                let [from, to] = if ordinal < side_target { crowd.opening } else { crowd.refill.unwrap_or(crowd.opening) };
+                // A fixed stride through the ranks, so every moment of the build-up already spans the place.
+                let per_mille = i64::from(from) * 1000 + i64::from(to - from) * 1000 * ((row * 373) % ranks) as i64 / ranks as i64;
+                let route = &self.routes[lane][side];
+                let length = route.windows(2).fold(Fixed64::ZERO, |sum, leg| sum + (leg[1] - leg[0]).length());
+                let mut cursor = 1;
+                let requested = omoba_sim::navigation::advance_route(route, &mut cursor, route[0],
+                    Fixed64::from_raw(length.raw() * per_mille / 1_000_000));
+                let place = {
+                    let regions = world.read_resource::<BlockedRegions>();
+                    let _hold = crate::tick::hero_command_tick::TerrainIndex::hold(&regions);
+                    super::summon_navigation::placement(requested, None, radius, &regions, &friends)
+                };
+                spawned.0[side] += 1;
+                // A full place: the next one tries further along.
+                let Some(place) = place else { continue; };
+                friends.push((place, radius));
+                self.spawn_lane_minion_at(world, side, lane, (place, cursor), definition, definition.grown(self.waves.max(1)));
+            }
+        }
+        world.insert(spawned);
+    }
+
     fn spawn_wave(&mut self, world: &mut World) {
         self.waves += 1;
         let map=self.config.map_id.as_deref().and_then(omoba_template_ids::moba_map_by_name);
@@ -2493,13 +2595,20 @@ impl MobaMatch {
     /// `grown` HP and attack before the match-time growth and the barracks reinforcement (E187:
     /// the defenders' inhibitor of this lane down).
     fn spawn_lane_minion(&mut self, world: &mut World, team: usize, lane: usize, index: usize,
-        definition: &omoba_template_ids::MobaMinionConst, (hp,damage): (i32,i32)) {
-        // The defenders' soldier camps of this lane: none, some or all down (E187, chubing.lua team_broken).
-        let (fallen,total)=if self.base_structure_rules().is_some() {self.barracks_fallen(1-team,lane)} else {(0,0)};
+        definition: &omoba_template_ids::MobaMinionConst, grown: (i32,i32)) {
         let route = &self.routes[lane][team];
         let mut cursor = 1;
         let spawn = omoba_sim::navigation::advance_route(route,&mut cursor,route[0],
             Fixed64::from_i32(180 + index as i32 * 35));
+        self.spawn_lane_minion_at(world, team, lane, (spawn, cursor), definition, grown);
+    }
+
+    /// The same minion at a place on its lane, heading for waypoint `cursor`.
+    fn spawn_lane_minion_at(&mut self, world: &mut World, team: usize, lane: usize, (spawn, cursor): (Vec2, usize),
+        definition: &omoba_template_ids::MobaMinionConst, (hp,damage): (i32,i32)) {
+        // The defenders' soldier camps of this lane: none, some or all down (E187, chubing.lua team_broken).
+        let (fallen,total)=if self.base_structure_rules().is_some() {self.barracks_fallen(1-team,lane)} else {(0,0)};
+        let route = &self.routes[lane][team];
         let mut unit = Unit::new(
             definition.id.into(),
             "Lane creep".into(),
@@ -2745,6 +2854,7 @@ impl MobaMatch {
 }
 
 pub fn begin_moba_match_tick(world: &mut World) -> bool {
+    let lap = crate::runtime::span_probe::span("mb.head");
     super::game_processor::settle_inventory_modifiers(world);
     if world.try_fetch::<MobaMatch>().is_some_and(|state|state.phase!=MobaMatchPhase::Playing) {
         super::recovery_channel::clear(world);
@@ -2828,6 +2938,8 @@ pub fn begin_moba_match_tick(world: &mut World) -> bool {
     #[cfg(feature = "kcp")]
     apply_recall_commands(world, &mut state, previous_elapsed, &direction_begins);
     emit_replica_delta(world, &state, true);
+    drop(lap);
+    let lap = crate::runtime::span_probe::span("mb.rules");
     // Trees cut since the last active tick fall, and due ones regrow, before any movement (E242).
     if let Some(map) = state.config.map_id.as_deref().and_then(omoba_template_ids::moba_map_by_name) {
         let elapsed = state.elapsed;
@@ -2869,19 +2981,20 @@ pub fn begin_moba_match_tick(world: &mut World) -> bool {
     }
     // Extra waves called by fallen inhibitors (E187), after this tick's regular wave.
     state.tick_fall_reinforcements(world);
+    state.fill_crowd(world);
     jungle::tick(world, &mut state, dt);
     // Include newly spawned waves before their first combat decision.
     objective_buffs::synchronize(world,&mut state,dt);
     home_aura::synchronize(world,&mut state);
+    drop(lap);
+    let lap = crate::runtime::span_probe::span("mb.read");
     // Units and decisions are always reduced in (entity ID, generation) order.
     let positions = world.read_storage::<Pos>();
     let properties = world.read_storage::<CProperty>();
     let regions = world.read_resource::<BlockedRegions>();
-    let terrain_hold = crate::tick::hero_command_tick::TerrainIndex::hold(&regions);
     let bodies = world.read_storage::<Unit>();
     // Attack reach is edge to edge (E555); a body without CollisionRadius is zero.
     let radii = world.has_value::<specs::storage::MaskedStorage<CollisionRadius>>().then(|| world.read_storage::<CollisionRadius>());
-    let lane_radius = |entity: Entity| radii.as_ref().and_then(|radii| radii.get(entity)).map_or(Fixed64::ZERO, |radius| radius.0.max(Fixed64::ZERO));
     let visibility = world.try_fetch::<crate::runtime::TeamVisibilityRuntime>();
     let mut movement = Vec::new();
     // (creep, its position, the target it is attacking): attack direction is its front.
@@ -2891,167 +3004,76 @@ pub fn begin_moba_match_tick(world: &mut World) -> bool {
     let mut npc_attack_commits = Vec::new();
     let units: Vec<_> = state.units.values().cloned().collect();
     let buffs=world.read_resource::<crate::runtime::BuffStore>();
-    let npc_stats=crate::runtime::UnitStats::from_refs(&buffs,false);
-    // Living creeps by side and lane: a walking one slips past its own.
-    let mut files:BTreeMap<(u8,usize),Vec<super::summon_navigation::Body>>=BTreeMap::new();
-    if state.config.map_id.is_some() {
-        for unit in units.iter().filter(|unit|unit.role==LaneRole::Creep && properties.get(unit.entity).is_some_and(|p|p.hp>Fixed64::ZERO)) {
-            if let Some(at)=positions.get(unit.entity) {
-                files.entry((unit.team as u8,unit.lane)).or_default().push(super::summon_navigation::Body {
-                    at:at.0,radius:Fixed64::from_i32(CREEP_BODY_RADIUS),order:entity_key(unit.entity)});
-            }
-        }
-    }
     state.champion_aggression.retain(|_, aggression| aggression.expires > state.elapsed
         && properties.get(aggression.attacker).is_some_and(|p| p.hp > Fixed64::ZERO));
     state.brush_attack_reveals.retain(|_, reveal| reveal.expires > state.elapsed
-        && world.entities().is_alive(reveal.attacker)
         && properties.get(reveal.attacker).is_some_and(|p| p.hp > Fixed64::ZERO));
-    for unit in &units {
-        if !matches!(unit.role, LaneRole::Creep | LaneRole::Tower | LaneRole::NexusTower)
-            || properties
-                .get(unit.entity)
-                .is_none_or(|p| p.hp <= Fixed64::ZERO)
-        {
-            continue;
-        }
-        let source_pos = positions.get(unit.entity).expect("lane unit position").0;
-        let base_range = bodies.get(unit.entity).map(|body|body.attack_range).unwrap_or_else(||Fixed64::from_i32(if unit.role.is_tower() {
-            650
-        } else {
-            140
-        }));
-        let range=if unit.role==LaneRole::Creep {npc_stats.final_attack_range(base_range,unit.entity)}else{base_range};
-        let aggro = if unit.role.is_tower() {range} else {range.max(Fixed64::from_i32(700))};
-        let sieging=unit.role==LaneRole::Creep && unit.target.and_then(|target|state.units.get(&entity_key(target)))
-            .is_some_and(|target| target.role.is_tower() && properties.get(target.entity).is_some_and(|p|p.hp>Fixed64::ZERO) && positions.get(target.entity)
-                .is_some_and(|pos|within_attack_reach(source_pos,pos.0,range,lane_radius(unit.entity),lane_radius(target.entity))));
-        let target = units
-            .iter()
-            .filter(|other| other.team != unit.team)
-            .filter(|other| !unit.role.is_tower() || matches!(other.role,LaneRole::Hero | LaneRole::Creep))
-            .filter(|other| visibility.as_ref().and_then(|v|v.teams.get(&state.config.teams[unit.team as usize]))
-                .is_none_or(|team|team.index.current.contains(&crate::runtime::canonical_entity_id(other.entity))))
-            .filter(|other| {
-                properties
-                    .get(other.entity)
-                    .is_some_and(|p| p.hp > Fixed64::ZERO)
-            })
-            .filter(|other| {
-                state.structure_unlocked(other)
-            })
-            // 無敵與攻擊免疫的單位不是普攻目標（rules::vocab）。
-            .filter(|other| !crate::runtime::native::rules::vocab::invulnerable(&buffs,other.entity)
-                && !crate::runtime::native::rules::vocab::attack_immune(&buffs,other.entity))
-            .filter(|other| matches!(other.role,LaneRole::Hero | LaneRole::Base | LaneRole::NexusTower) || other.lane == unit.lane)
-            .filter_map(|other| {
-                positions
-                    .get(other.entity)
-                    .map(|p| (other, p.0, (p.0 - source_pos).length_squared()))
-            })
-            // Aggro stays centre to centre; a tower's aggro is its attack range, so it also admits its edge reach (E555).
-            .filter(|(other, at, distance)| *distance <= aggro * aggro
-                || within_attack_reach(source_pos, *at, range, lane_radius(unit.entity), lane_radius(other.entity)))
-            .min_by_key(|(other, _, distance)| {
-                let protects = state.protects_champion(unit, source_pos, other, sieging);
-                (
-                    !protects,
-                    unit.target != Some(other.entity) || (unit.target_protected && !protects),
-                    match other.role {LaneRole::Creep=>0,LaneRole::Hero=>1,LaneRole::Tower|LaneRole::Inhibitor|LaneRole::NexusTower=>2,LaneRole::Base=>3},
-                    distance.raw(),
-                    entity_key(other.entity),
-                )
-            });
-        let target_protected = target.is_some_and(|(other,_,_)|state.protects_champion(unit,source_pos,other,sieging));
-        let tracked = state
-            .units
-            .get_mut(&entity_key(unit.entity))
-            .expect("tracked unit");
-        tracked.attack_remaining = (tracked.attack_remaining - dt).max(Fixed64::ZERO);
-        tracked.target = target.map(|(target,_,_)|target.entity);
-        tracked.target_protected = target_protected;
-        // These attacks are instantaneous: committed recovery still ages, but
-        // a stunned creep cannot start another attack or advance its route.
-        if unit.role==LaneRole::Creep && buffs.is_stunned(unit.entity) {continue;}
+    drop(lap);
+    let lap = crate::runtime::span_probe::span("mb.decide");
+    let decisions = {
+        let pool = world.try_fetch::<crate::runtime::OwnedEcsPool>();
+        lane_combat::decisions(&state, &units, &lane_combat::Field { positions: &positions, properties: &properties, bodies: &bodies,
+            radii: radii.as_ref(), regions: &regions, buffs: &buffs, visibility: visibility.as_deref() }, dt, pool.as_ref().map(|pool| &*pool.0))
+    };
+    drop(lap);
+    let lap = crate::runtime::span_probe::span("mb.commit");
+    // `units` is a copy of these values in their order, and so are the decisions.
+    let mut rows = state.units.values_mut().enumerate();
+    for decision in decisions {
+        let unit = &units[decision.unit];
+        let creep = unit.role == LaneRole::Creep;
+        let (_, tracked) = rows.find(|(at, _)| *at == decision.unit).expect("tracked unit");
+        tracked.attack_remaining = decision.remaining;
+        tracked.target = decision.aim.map(|aim| aim.entity);
+        tracked.target_protected = decision.protects;
         if unit.role.is_tower() {
-            tracked.tower_focus.reconcile(target.filter(|(target,_,_)|target.role==LaneRole::Hero)
-                .map(|(target,_,_)|target.entity),state.elapsed,state.config.tower_focus_rules);
+            tracked.tower_focus.reconcile(decision.aim.filter(|aim| aim.role == LaneRole::Hero).map(|aim| aim.entity),
+                state.elapsed, state.config.tower_focus_rules);
         }
-        if let Some((target, target_pos, _distance)) = target {
-            // Edge-to-edge attack reach (E555); short of it the creep keeps walking in.
-            if within_attack_reach(source_pos, target_pos, range, lane_radius(unit.entity), lane_radius(target.entity)) {
-                if unit.role==LaneRole::Creep {attack_faces.push((unit.entity,source_pos,target_pos));}
-                if tracked.attack_remaining <= Fixed64::ZERO && !(unit.role==LaneRole::Creep && buffs.is_disarmed(unit.entity)) {
-                    let base=Fixed64::from_i32(bodies.get(unit.entity).map_or(
-                        if unit.role.is_tower() {90} else {24},|body|body.base_damage));
-                    let base=if unit.role==LaneRole::Creep {npc_stats.normal_attack_physical(base,unit.entity)} else {base};
-                    let amount=if unit.role.is_tower() && target.role==LaneRole::Hero {
-                        tracked.tower_focus.commit(target.entity,state.elapsed,base,state.config.tower_focus_rules)
-                    } else {base};
-                    damage.push(DamageInstance::new_attack(
-                        unit.entity,
-                        target.entity,
-                        amount,
-                    ));
-                    if unit.role==LaneRole::Creep {npc_attack_commits.push(unit.entity);}
-                    tracked.attack_duration = if unit.role==LaneRole::Creep {
-                        npc_stats.final_attack_interval(tracked.base_attack_interval,unit.entity).max(Fixed64::from_raw(1))
-                    }else{tracked.base_attack_interval};
-                    tracked.attack_remaining = tracked.attack_duration;
-                    brush_attacks.push((unit.entity,target.entity));
-                    tracked.attack_sequence=tracked.attack_sequence.wrapping_add(1).max(1);
-                }
-                continue;
+        match decision.act {
+            lane_combat::Act::Stay => {}
+            lane_combat::Act::Engage { strike } => {
+                let aim = decision.aim.expect("an engaged unit has a target");
+                if creep { attack_faces.push((unit.entity, decision.from, aim.at)); }
+                let Some((base, interval)) = strike else { continue };
+                let amount = if unit.role.is_tower() && aim.role == LaneRole::Hero {
+                    tracked.tower_focus.commit(aim.entity, state.elapsed, base, state.config.tower_focus_rules)
+                } else { base };
+                damage.push(DamageInstance::new_attack(unit.entity, aim.entity, amount));
+                if creep { npc_attack_commits.push(unit.entity); }
+                tracked.attack_duration = interval;
+                tracked.attack_remaining = interval;
+                brush_attacks.push((unit.entity, aim.entity));
+                tracked.attack_sequence = tracked.attack_sequence.wrapping_add(1).max(1);
             }
-        }
-        if unit.role == LaneRole::Creep {
-            if buffs.is_rooted(unit.entity) {continue;}
-            let step = npc_stats.final_move_speed(properties.get(unit.entity).expect("lane property").msd,unit.entity) * dt;
-            let pos = if let Some((_,destination,_)) = target {
-                if state.config.map_id.is_none() {
-                    let diff = destination - source_pos;
-                    let distance = diff.length();
-                    if distance > Fixed64::ZERO { source_pos + diff * (step.min(distance) / distance) }
-                    else { source_pos }
-                } else { crate::tick::hero_command_tick::static_step_toward(source_pos,destination,step,
-                    Fixed64::from_i32(20), &regions) }
-            } else if state.config.map_id.is_none() {
-                // Preserve the previously verified straight-lane integration.
-                let destination = position(&state.config,1 - unit.team as usize,Fixed64::ZERO);
-                let diff = destination - source_pos;
-                let distance = diff.length();
-                if distance > Fixed64::ZERO { source_pos + diff * (step.min(distance) / distance) }
-                else { source_pos }
-            } else {
-                crate::tick::hero_command_tick::static_advance_route(&state.routes[unit.lane][unit.team as usize],
-                    &mut tracked.next_waypoint,source_pos,step,Fixed64::from_i32(20), &regions)
-            };
-            let pos = match files.get(&(unit.team as u8,unit.lane)) {
-                Some(file) => super::summon_navigation::slip_past(super::summon_navigation::Body {
-                    at:source_pos,radius:Fixed64::from_i32(CREEP_BODY_RADIUS),order:entity_key(unit.entity)},pos,file.iter().copied(),&regions),
-                None => pos,
-            };
-            if pos != source_pos { movement.push((unit.entity,source_pos,pos)); }
+            lane_combat::Act::Walk { to, waypoint } => {
+                tracked.next_waypoint = waypoint;
+                if to != decision.from { movement.push((unit.entity, decision.from, to)); }
+            }
         }
     }
     drop(properties);
     drop(positions);
-    drop(terrain_hold);
     drop(regions);
     drop(bodies);
     drop(radii);
     drop(visibility);
     drop(buffs);
     for entity in npc_attack_commits {world.write_resource::<crate::runtime::BuffStore>().consume_next_attack_bonus(entity);}
+    drop(lap);
+    let lap = crate::runtime::span_probe::span("mb.poses");
     let mut poses = BTreeMap::new();
-    for (entity, from, pos) in movement {
-        if let Some(current) = world.write_storage::<Pos>().get_mut(entity) {
-            current.0 = pos;
+    {
+        let (mut positions, mut facings) = (world.write_storage::<Pos>(), world.write_storage::<Facing>());
+        for (entity, from, pos) in movement {
+            if let Some(current) = positions.get_mut(entity) {
+                current.0 = pos;
+            }
+            poses.insert(entity, (pos, turn_toward(&mut facings, entity, from, pos)));
         }
-        poses.insert(entity, (pos, face_toward(world, entity, from, pos)));
-    }
-    for (entity, from, target) in attack_faces {
-        if let Some(ticks) = face_toward(world, entity, from, target) { poses.entry(entity).or_insert((from, None)).1 = Some(ticks); }
+        for (entity, from, target) in attack_faces {
+            if let Some(ticks) = turn_toward(&mut facings, entity, from, target) { poses.entry(entity).or_insert((from, None)).1 = Some(ticks); }
+        }
     }
     // The positions these facts commit (E580: the end of the tick sends only what moved after).
     if !world.has_value::<CommittedLanePoses>() { world.insert(CommittedLanePoses::default()); }
@@ -3059,6 +3081,8 @@ pub fn begin_moba_match_tick(world: &mut World) -> bool {
         let mut committed = world.write_resource::<CommittedLanePoses>();
         for (entity, (pos, _)) in &poses { committed.0.insert(*entity, *pos); }
     }
+    drop(lap);
+    let lap = crate::runtime::span_probe::span("mb.facts");
     for (entity, (pos, facing_ticks)) in poses {
         let source = crate::runtime::canonical_entity_id(entity);
         world
@@ -3072,7 +3096,7 @@ pub fn begin_moba_match_tick(world: &mut World) -> bool {
                     fact_kind: crate::runtime::FactKind::PreStepMovement,
                 },
                 audience: crate::runtime::FactAudience::VisibilityPolicy(
-                    omb_script_abi::types::projection_policy_ids::MOVEMENT.to_owned(),
+                    omb_script_abi::types::projection_policy_ids::MOVEMENT.into(),
                 ),
                 fact: crate::runtime::ObservableFact::Movement {
                     source,
@@ -3083,6 +3107,8 @@ pub fn begin_moba_match_tick(world: &mut World) -> bool {
             })
             .expect("valid lane movement fact");
     }
+    drop(lap);
+    let _lap = crate::runtime::span_probe::span("mb.tail");
     world.write_resource::<Vec<DamageInstance>>().extend(damage);
     capture_input_scheme_step(world, &mut state);
     world.insert(state);
@@ -3369,6 +3395,36 @@ impl MobaMatch {
     }
 }
 
+/// [`MobaMatch::disclosed_unit_attack_states`] and [`MobaMatch::disclosed_npc_attack_ranges`] for one unit.
+pub(crate) struct DisclosedNpcs<'a> { state: &'a MobaMatch, camps: std::collections::HashMap<Entity, &'a jungle::MobaJungleCamp> }
+
+impl DisclosedNpcs<'_> {
+    fn unit(&self, entity: Entity) -> Option<&LaneUnit> {
+        self.state.units.get(&entity_key(entity)).filter(|unit| unit.entity == entity
+            && matches!(unit.role, LaneRole::Creep | LaneRole::Tower | LaneRole::NexusTower))
+    }
+    pub(crate) fn attack_state(&self, entity: Entity, paused: bool) -> Option<crate::runtime::attack_visual_state::AttackVisualState> {
+        use crate::runtime::attack_visual_state::AttackVisualState;
+        let playing = self.state.phase == MobaMatchPhase::Playing;
+        if let Some(unit) = self.unit(entity) {
+            return Some(if playing && unit.attack_sequence > 0 && unit.attack_remaining > Fixed64::ZERO {
+                AttackVisualState { critical: false, sequence: unit.attack_sequence, phase: 2, paused,
+                    elapsed_raw: (unit.attack_duration - unit.attack_remaining).max(Fixed64::ZERO).raw(), duration_raw: unit.attack_duration.raw() }
+            } else { Default::default() });
+        }
+        self.camps.get(&entity).map(|body| if playing { body.attack_visual_state(paused) } else { Default::default() })
+    }
+    pub(crate) fn attack_range(&self, entity: Entity, body: Option<&Unit>, buffs: Option<&crate::runtime::BuffStore>, living: bool) -> Option<Fixed64> {
+        let modified = |base| buffs.map_or(base, |buffs| crate::runtime::UnitStats::from_refs(buffs, false).final_attack_range(base, entity));
+        if let Some(camp) = self.camps.get(&entity) {
+            return Some(if living { modified(Fixed64::from_i32(camp.definition.attack_range)) } else { Fixed64::ZERO });
+        }
+        let unit = self.unit(entity)?;
+        let base = body.map_or_else(|| Fixed64::from_i32(if unit.role.is_tower() { 650 } else { 140 }), |body| body.attack_range);
+        Some(if !living { Fixed64::ZERO } else if unit.role == LaneRole::Creep { modified(base) } else { base })
+    }
+}
+
 /// Authority-only protection signal. Basic attack windup is deliberate aggression;
 /// damage-only signals never make area abilities trigger minion assistance.
 pub(crate) fn record_moba_champion_aggression(world: &World, attacker: Entity, victim: Entity, minion_help: bool) {
@@ -3590,7 +3646,7 @@ fn emit_committed_attack(world: &World, tick: u64, entity: Entity, attack: &TAtt
                 fact_kind: crate::runtime::FactKind::CommittedAttack,
             },
             audience: crate::runtime::FactAudience::VisibilityPolicy(
-                omb_script_abi::types::projection_policy_ids::HERO_ABILITY.to_owned(),
+                omb_script_abi::types::projection_policy_ids::HERO_ABILITY.into(),
             ),
             fact: crate::runtime::ObservableFact::CommittedAttack {
                 source,
@@ -3607,11 +3663,12 @@ fn emit_committed_attack(world: &World, tick: u64, entity: Entity, attack: &TAtt
 }
 
 pub fn finish_moba_match_tick(world: &mut World) {
-    finish_moba_match_rules(world);
+    { let _lap = crate::runtime::span_probe::span("mf.rules"); finish_moba_match_rules(world); }
     // Last, after every HP change of the tick (E551).
     if world.try_fetch::<MobaMatch>().is_some() {
-        super::game_processor::emit_changed_vitals(world);
+        { let _lap = crate::runtime::span_probe::span("mf.vitals"); super::game_processor::emit_changed_vitals(world); }
         super::game_processor::emit_failed_cast_cooldowns(world);
+        let _lap = crate::runtime::span_probe::span("mf.moved");
         emit_moved_lane_units(world);
     }
 }
@@ -3621,7 +3678,7 @@ const CREEP_BODY_RADIUS: i32 = 24;
 
 /// The position each lane unit's last movement fact committed (E580).
 #[derive(Default)]
-pub struct CommittedLanePoses(pub BTreeMap<Entity, Vec2>);
+pub struct CommittedLanePoses(pub super::fast_hash::FastMap<Entity, Vec2>);
 
 /// The lane units whose position at the end of the tick is not the one their last movement fact
 /// committed, with that position (and the record brought up to date). A replica never steps a
@@ -3670,7 +3727,7 @@ fn emit_moved_lane_units(world: &mut World) {
                 key: crate::runtime::FactOrderingKey { tick, phase: crate::runtime::FactPhase::PostStep,
                     canonical_source_order: source, local_ordinal: 0, fact_kind: crate::runtime::FactKind::Movement },
                 audience: crate::runtime::FactAudience::VisibilityPolicy(
-                    omb_script_abi::types::projection_policy_ids::MOVEMENT.to_owned()),
+                    omb_script_abi::types::projection_policy_ids::MOVEMENT.into()),
                 fact: crate::runtime::ObservableFact::Movement { source, x_mm: pos.x.raw(), y_mm: pos.y.raw(), facing_ticks },
             })
             .expect("valid committed lane pose");
@@ -3868,7 +3925,7 @@ fn finish_moba_match_rules(world: &mut World) {
                             fact_kind: crate::runtime::FactKind::CommittedEquipmentStats,
                         },
                         audience: crate::runtime::FactAudience::VisibilityPolicy(
-                            omb_script_abi::types::projection_policy_ids::HERO_ABILITY.to_owned(),
+                            omb_script_abi::types::projection_policy_ids::HERO_ABILITY.into(),
                         ),
                         fact: crate::runtime::ObservableFact::CommittedEquipmentStats {
                             source,
@@ -3895,7 +3952,7 @@ fn finish_moba_match_rules(world: &mut World) {
                             fact_kind: crate::runtime::FactKind::CommittedAttributes,
                         },
                         audience: crate::runtime::FactAudience::VisibilityPolicy(
-                            omb_script_abi::types::projection_policy_ids::HERO_ABILITY.to_owned(),
+                            omb_script_abi::types::projection_policy_ids::HERO_ABILITY.into(),
                         ),
                         fact: crate::runtime::ObservableFact::CommittedAttributes {
                             source,
@@ -3921,7 +3978,7 @@ fn finish_moba_match_rules(world: &mut World) {
                             fact_kind: crate::runtime::FactKind::CommittedProgression,
                         },
                         audience: crate::runtime::FactAudience::VisibilityPolicy(
-                            omb_script_abi::types::projection_policy_ids::HERO_ABILITY.to_owned(),
+                            omb_script_abi::types::projection_policy_ids::HERO_ABILITY.into(),
                         ),
                         fact: crate::runtime::ObservableFact::CommittedProgression {
                             source,
@@ -3941,7 +3998,7 @@ fn finish_moba_match_rules(world: &mut World) {
                             phase:crate::runtime::FactPhase::PostStep,canonical_source_order:source,
                             local_ordinal:0,fact_kind:crate::runtime::FactKind::CommittedAbilityRanks},
                         audience:crate::runtime::FactAudience::VisibilityPolicy(
-                            omb_script_abi::types::projection_policy_ids::HERO_ABILITY.to_owned()),
+                            omb_script_abi::types::projection_policy_ids::HERO_ABILITY.into()),
                         fact:crate::runtime::ObservableFact::CommittedAbilityRanks {source,ranks},
                     }).expect("valid disclosed ability ranks");
                 // The ability in each slot, the same slots as the ranks (E401: swap_abilities).
@@ -3954,7 +4011,7 @@ fn finish_moba_match_rules(world: &mut World) {
                             phase:crate::runtime::FactPhase::PostStep,canonical_source_order:source,
                             local_ordinal:0,fact_kind:crate::runtime::FactKind::CommittedAbilitySlots},
                         audience:crate::runtime::FactAudience::VisibilityPolicy(
-                            omb_script_abi::types::projection_policy_ids::HERO_ABILITY.to_owned()),
+                            omb_script_abi::types::projection_policy_ids::HERO_ABILITY.into()),
                         fact:crate::runtime::ObservableFact::CommittedAbilitySlots {source,abilities},
                     }).expect("valid disclosed ability slots");
                 // Legacy matches must not receive unknown committed fact 26.
@@ -3965,7 +4022,7 @@ fn finish_moba_match_rules(world: &mut World) {
                                 phase: crate::runtime::FactPhase::PostStep, canonical_source_order: source,
                                 local_ordinal: 0, fact_kind: crate::runtime::FactKind::CommittedMana },
                             audience: crate::runtime::FactAudience::VisibilityPolicy(
-                                omb_script_abi::types::projection_policy_ids::HERO_ABILITY.to_owned()),
+                                omb_script_abi::types::projection_policy_ids::HERO_ABILITY.into()),
                             fact: crate::runtime::ObservableFact::CommittedMana { source,
                                 state: crate::runtime::ability_runtime::CommittedManaState(progression.mana_pool.clone()) },
                         }).expect("valid disclosed mana state");
@@ -3987,7 +4044,7 @@ fn finish_moba_match_rules(world: &mut World) {
                             fact_kind: crate::runtime::FactKind::Movement,
                         },
                         audience: crate::runtime::FactAudience::VisibilityPolicy(
-                            omb_script_abi::types::projection_policy_ids::MOVEMENT.to_owned(),
+                            omb_script_abi::types::projection_policy_ids::MOVEMENT.into(),
                         ),
                         fact: crate::runtime::ObservableFact::Movement {
                             source,
@@ -4014,7 +4071,7 @@ fn finish_moba_match_rules(world: &mut World) {
                     key: crate::runtime::FactOrderingKey { tick, phase: crate::runtime::FactPhase::PostStep,
                         canonical_source_order: source, local_ordinal: 0, fact_kind: crate::runtime::FactKind::Movement },
                     audience: crate::runtime::FactAudience::VisibilityPolicy(
-                        omb_script_abi::types::projection_policy_ids::MOVEMENT.to_owned()),
+                        omb_script_abi::types::projection_policy_ids::MOVEMENT.into()),
                     fact: crate::runtime::ObservableFact::Movement { source, x_mm: pos.0.x.raw(), y_mm: pos.0.y.raw(),
                         facing_ticks: facings.get(entity).map(|facing| facing.0.ticks()) },
                 })
@@ -4033,7 +4090,7 @@ fn finish_moba_match_rules(world: &mut World) {
                     key: crate::runtime::FactOrderingKey { tick, phase: crate::runtime::FactPhase::PostStep,
                         canonical_source_order: source, local_ordinal: 0, fact_kind: crate::runtime::FactKind::CommittedMana },
                     audience: crate::runtime::FactAudience::VisibilityPolicy(
-                        omb_script_abi::types::projection_policy_ids::HERO_ABILITY.to_owned()),
+                        omb_script_abi::types::projection_policy_ids::HERO_ABILITY.into()),
                     fact: crate::runtime::ObservableFact::CommittedMana { source,
                         state: crate::runtime::ability_runtime::CommittedManaState(Some(mana.pool.clone())) },
                 })
@@ -4125,7 +4182,7 @@ fn finish_moba_match_rules(world: &mut World) {
 /// Absolute, change-only public aggregate. Capture after gameplay, before the
 /// fact barrier; visibility policy owns disclosure and hide/reveal handling.
 #[derive(Default)]
-struct IncomingDamageObservationCache(BTreeMap<u64, i64>);
+struct IncomingDamageObservationCache(super::observed::Observed<i64>);
 
 #[derive(Default)]
 struct StructureObservationCache(BTreeMap<u64,[u8;2]>);
@@ -4142,7 +4199,7 @@ fn emit_structure_observations(world:&mut World,tick:u64) {
         world.read_resource::<crate::runtime::ObservableFactBuffer>().emit(OrderedFact {
             key:FactOrderingKey {tick,phase:FactPhase::PostStep,canonical_source_order:source,
                 local_ordinal:0,fact_kind:FactKind::CommittedStructure},
-            audience:FactAudience::VisibilityPolicy(omb_script_abi::types::projection_policy_ids::HERO_ABILITY.to_owned()),
+            audience:FactAudience::VisibilityPolicy(omb_script_abi::types::projection_policy_ids::HERO_ABILITY.into()),
             fact:ObservableFact::CommittedStructure {source,state},
         }).expect("valid structure observation");
     }
@@ -4155,27 +4212,25 @@ fn emit_incoming_damage_observations(world: &mut World, tick: u64) {
     if world.try_fetch::<IncomingDamageObservationCache>().is_none() {
         world.insert(IncomingDamageObservationCache::default());
     }
-    let next: BTreeMap<_,_> = {
+    let mut cache = world.write_resource::<IncomingDamageObservationCache>();
+    let mut changed = Vec::new();
+    {
         let entities = world.entities();
         let properties = world.read_storage::<CProperty>();
         let positions = world.read_storage::<Pos>();
         let buffs = world.read_resource::<crate::runtime::BuffStore>();
-        (&entities,&properties,&positions).join().map(|(entity,_,_)| {
-            (crate::runtime::canonical_entity_id(entity),
-                crate::runtime::ability_runtime::unit_stats::damage_taken_bonus(&buffs,entity).raw())
-        }).collect()
-    };
-    let mut cache = world.write_resource::<IncomingDamageObservationCache>();
-    for (&source,&bonus_raw) in &next {
-        if cache.0.get(&source)==Some(&bonus_raw) {continue;}
+        cache.0.observe((&entities,&properties,&positions).join().map(|(entity,_,_)|
+            (entity,crate::runtime::ability_runtime::unit_stats::damage_taken_bonus(&buffs,entity).raw())),
+            |entity,last,now| if last!=Some(now) {changed.push((crate::runtime::canonical_entity_id(entity),*now));});
+    }
+    for (source,bonus_raw) in changed {
         world.read_resource::<crate::runtime::ObservableFactBuffer>().emit(OrderedFact {
             key:FactOrderingKey {tick,phase:FactPhase::PostStep,canonical_source_order:source,
                 local_ordinal:0,fact_kind:FactKind::CommittedIncomingDamage},
-            audience:FactAudience::VisibilityPolicy(omb_script_abi::types::projection_policy_ids::HERO_ABILITY.to_owned()),
+            audience:FactAudience::VisibilityPolicy(omb_script_abi::types::projection_policy_ids::HERO_ABILITY.into()),
             fact:ObservableFact::CommittedIncomingDamage {source,bonus_raw},
         }).expect("valid incoming damage observation");
     }
-    cache.0=next;
 }
 
 /// Canonical trace digest for the lane rules and their live ECS combat state.

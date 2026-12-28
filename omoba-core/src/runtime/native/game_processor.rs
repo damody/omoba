@@ -1439,7 +1439,7 @@ pub fn spawn_td_tower_with_owner(
                         fact_kind: crate::runtime::FactKind::Ownership,
                     },
                     audience: crate::runtime::FactAudience::VisibilityPolicy(
-                        omb_script_abi::types::projection_policy_ids::OWNERSHIP.to_owned(),
+                        omb_script_abi::types::projection_policy_ids::OWNERSHIP.into(),
                     ),
                     fact: crate::runtime::ObservableFact::Ownership {
                         source,
@@ -4138,7 +4138,7 @@ pub(crate) fn emit_committed_vitals(world: &mut World, entities: impl IntoIterat
 
 /// The (hp, max hp) each body's last committed vitals carried (E551).
 #[derive(Default)]
-struct CommittedVitalsCache(BTreeMap<u64, (i64, i64)>);
+struct CommittedVitalsCache(super::observed::Observed<(i64, i64)>);
 
 /// End of an authority MOBA tick (E551): committed vitals for every body whose HP or max HP
 /// differs from what its last committed vitals carried, so an HP change outside the outcome
@@ -4150,20 +4150,10 @@ pub(crate) fn emit_changed_vitals(world: &mut World) {
     // A team replica imports the authority's vitals; it never reports its own.
     if world.try_fetch::<crate::runtime::filtered_specs::DisclosedAuthorityCombatTargets>().is_some() { return; }
     if world.try_fetch::<CommittedVitalsCache>().is_none() { world.insert(CommittedVitalsCache::default()); }
-    let (next, changed): (BTreeMap<u64, (i64, i64)>, Vec<Entity>) = {
-        let entities = world.entities();
-        let properties = world.read_storage::<CProperty>();
-        let cache = world.read_resource::<CommittedVitalsCache>();
-        let mut changed = Vec::new();
-        let next = (&entities, &properties).join().map(|(entity, property)| {
-            let id = crate::runtime::canonical_entity_id(entity);
-            let vitals = (property.hp.raw(), property.mhp.raw());
-            if cache.0.get(&id).is_some_and(|last| *last != vitals) { changed.push(entity); }
-            (id, vitals)
-        }).collect();
-        (next, changed)
-    };
-    world.write_resource::<CommittedVitalsCache>().0 = next;
+    let mut changed = Vec::new();
+    world.write_resource::<CommittedVitalsCache>().0.observe(
+        (&world.entities(), &world.read_storage::<CProperty>()).join().map(|(entity, property)| (entity, (property.hp.raw(), property.mhp.raw()))),
+        |entity, last, now| if last.is_some_and(|last| last != now) { changed.push(entity); });
     emit_committed_vitals(world, changed);
 }
 
@@ -4281,7 +4271,9 @@ fn emit_committed_actor_state(world: &mut World, tick: u64,
     // What these vitals carry is committed: the end of the tick repeats none of them (E551).
     if let Some(mut cache) = world.try_fetch_mut::<CommittedVitalsCache>() {
         for (_, _, fact) in &facts {
-            if let ObservableFact::CommittedVitals { source, hp_raw, max_hp_raw } = fact { cache.0.insert(*source, (*hp_raw, *max_hp_raw)); }
+            if let ObservableFact::CommittedVitals { source, hp_raw, max_hp_raw } = fact {
+                cache.0.set(Entity::new(*source as u32, specs::world::Generation::new((*source >> 32) as i32)), (*hp_raw, *max_hp_raw));
+            }
         }
     }
     let mut order = world.write_resource::<CommittedActorStateOrder>();
@@ -4291,7 +4283,7 @@ fn emit_committed_actor_state(world: &mut World, tick: u64,
         order.ordinal = order.ordinal.checked_add(1).expect("bounded committed outcomes");
         world.read_resource::<crate::runtime::ObservableFactBuffer>().emit(OrderedFact {
             key: FactOrderingKey { tick, phase: FactPhase::PostStep, canonical_source_order: source, local_ordinal, fact_kind },
-            audience: FactAudience::VisibilityPolicy(omb_script_abi::types::projection_policy_ids::HERO_ABILITY.to_owned()), fact,
+            audience: FactAudience::VisibilityPolicy(omb_script_abi::types::projection_policy_ids::HERO_ABILITY.into()), fact,
         }).expect("valid committed actor state");
     }
 }
@@ -4503,7 +4495,7 @@ fn observable_fact_from_outcome(
             local_ordinal,
             fact_kind,
         },
-        audience: FactAudience::VisibilityPolicy(policy_id.to_owned()),
+        audience: FactAudience::VisibilityPolicy(policy_id.into()),
         fact,
     })
 }

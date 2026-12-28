@@ -42,8 +42,10 @@ pub fn controller(world: &World, payload: &Value) -> Option<Entity> {
 pub struct MindControls(pub BTreeMap<Entity, Faction>);
 
 /// The team a controlled unit really belongs to (its render team, information and vision).
-pub fn home_team(world: &World, entity: Entity) -> Option<i32> {
-    world.try_fetch::<MindControls>()?.0.get(&entity).map(|home| home.team_id)
+pub fn home_team(world: &World, entity: Entity) -> Option<i32> { world.try_fetch::<MindControls>()?.home_team(entity) }
+
+impl MindControls {
+    pub fn home_team(&self, entity: Entity) -> Option<i32> { self.0.get(&entity).map(|home| home.team_id) }
 }
 
 fn is_replica(world: &World) -> bool { world.has_value::<crate::runtime::filtered_specs::ReplicaPhaseTrace>() }

@@ -85,6 +85,8 @@ pub struct TeamIdentityState {
     allocator: ReplicaEntityIdAllocator,
     canonical_to_replica: BTreeMap<CanonicalEntityKey, TeamEntityMapping>,
     replica_to_canonical: BTreeMap<ReplicaEntityId, CanonicalEntityKey>,
+    /// Mappings disclosed, remembered or forgotten since `take_touched`.
+    touched: Vec<(CanonicalEntityKey, ReplicaEntityId)>,
 }
 
 impl TeamIdentityState {
@@ -94,8 +96,11 @@ impl TeamIdentityState {
             allocator: ReplicaEntityIdAllocator::default(),
             canonical_to_replica: BTreeMap::new(),
             replica_to_canonical: BTreeMap::new(),
+            touched: Vec::new(),
         }
     }
+
+    pub(crate) fn take_touched(&mut self) -> Vec<(CanonicalEntityKey, ReplicaEntityId)> { std::mem::take(&mut self.touched) }
 
     pub fn team_id(&self) -> u32 {
         self.team_id
@@ -108,6 +113,7 @@ impl TeamIdentityState {
         if let Some(mapping) = self.canonical_to_replica.get_mut(&canonical) {
             mapping.disclosure_epoch = mapping.disclosure_epoch.saturating_add(1);
             mapping.visibility = MappingVisibility::Disclosed;
+            self.touched.push((canonical, mapping.replica_id));
             return Ok(*mapping);
         }
         let replica_id = self
@@ -121,6 +127,7 @@ impl TeamIdentityState {
         };
         self.canonical_to_replica.insert(canonical, mapping);
         self.replica_to_canonical.insert(replica_id, canonical);
+        self.touched.push((canonical, replica_id));
         Ok(mapping)
     }
 
@@ -130,6 +137,7 @@ impl TeamIdentityState {
             .get_mut(&canonical)
             .ok_or(TeamIdentityError::UnknownCanonical)?;
         mapping.visibility = MappingVisibility::Remembered;
+        self.touched.push((canonical, mapping.replica_id));
         Ok(())
     }
 
@@ -143,11 +151,18 @@ impl TeamIdentityState {
             .ok_or(TeamIdentityError::UnknownCanonical)?;
         self.replica_to_canonical.remove(&mapping.replica_id);
         self.allocator.retire(mapping.replica_id);
+        self.touched.push((canonical, mapping.replica_id));
         Ok(mapping.replica_id)
     }
 
     pub fn replica_for(&self, canonical: CanonicalEntityKey) -> Option<TeamEntityMapping> {
         self.canonical_to_replica.get(&canonical).copied()
+    }
+
+    /// Whose id it is, with its mapping as it stands.
+    pub(crate) fn mapping_of(&self, replica_id: u64) -> Option<(CanonicalEntityKey, TeamEntityMapping)> {
+        let canonical = *self.replica_to_canonical.get(&ReplicaEntityId(replica_id))?;
+        Some((canonical, *self.canonical_to_replica.get(&canonical)?))
     }
 
     /// Lookup for a client-visible replica id. Callers do not build `ReplicaEntityId`.

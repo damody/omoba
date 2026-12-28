@@ -207,7 +207,7 @@ impl<'a> System<'a> for Sys {
             let _=data.facts.emit(crate::runtime::OrderedFact {
                 key:crate::runtime::FactOrderingKey {tick:data.tick.0,phase:crate::runtime::FactPhase::Step,
                     canonical_source_order:source,local_ordinal:0,fact_kind:crate::runtime::FactKind::Movement},
-                audience:crate::runtime::FactAudience::VisibilityPolicy(omb_script_abi::types::projection_policy_ids::MOVEMENT.to_owned()),
+                audience:crate::runtime::FactAudience::VisibilityPolicy(omb_script_abi::types::projection_policy_ids::MOVEMENT.into()),
                 fact:crate::runtime::ObservableFact::Movement {source,x_mm:at.x.raw(),y_mm:at.y.raw(),
                     facing_ticks:data.facings.get(entity).map(|facing|facing.0.ticks())},
             });

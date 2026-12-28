@@ -38,7 +38,7 @@ fn main() -> Result<(), String> {
             stealth_level: 0,
             overrides: Vec::new(),
             remember: RememberDisposition::Forget,
-            disclosed_baseline: vec![1, 2, 3],
+            disclosed_baseline: vec![1, 2, 3].into(),
         }]),
         vision_occluders: Arc::from([]),
         brush_regions: Vec::new().into(),

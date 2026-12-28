@@ -329,12 +329,27 @@ impl StateInitializer {
     pub fn create_thread_pool_with(workers: usize) -> Result<Arc<ThreadPool>, String> {
         let workers = workers.max(1);
         log::info!("OM_ECS_WORKERS threads={workers} logical_cpus={}", num_cpus::get());
-        ThreadPoolBuilder::new()
-            .num_threads(workers)
-            .thread_name(move |i| format!("rayon-{}", i))
-            .build()
+        Self::pool_of(workers).build()
             .map(Arc::new)
             .map_err(|error| format!("ECS thread pool: {error}"))
+    }
+
+    fn pool_of(workers: usize) -> ThreadPoolBuilder {
+        ThreadPoolBuilder::new().num_threads(workers).thread_name(move |i| format!("rayon-{}", i))
+    }
+
+    /// The pool of a match that the calling thread will tick: that thread is one of its workers, so a
+    /// parallel section starts where it stands instead of handing the work over and waiting to be
+    /// woken. A thread belongs to one pool for good; a second match on it gets a pool of its own.
+    pub fn create_match_thread_pool() -> Arc<ThreadPool> {
+        let workers = Self::ecs_workers_from_env().expect("invalid ECS worker budget");
+        match Self::pool_of(workers.max(1)).use_current_thread().build() {
+            Ok(pool) => {
+                log::info!("OM_ECS_WORKERS threads={workers} logical_cpus={}, the ticking thread among them", num_cpus::get());
+                Arc::new(pool)
+            }
+            Err(_) => Self::create_thread_pool_with(workers).expect("Failed to create thread pool"),
+        }
     }
 
     /// 設置標準 ECS 世界
@@ -455,7 +470,7 @@ impl StateInitializer {
             })
             .collect();
         let n = regions.len();
-        *ecs.write_resource::<BlockedRegions>() = BlockedRegions(regions);
+        *ecs.write_resource::<BlockedRegions>() = BlockedRegions::new(regions);
         if n > 0 {
             log::info!("載入 {} 個不可通行多邊形區域", n);
         }
@@ -1173,6 +1188,7 @@ impl StateInitializer {
         ecs.insert(BlockedRegions::default());
         // One planner memo for the match, wherever the movement system runs this tick.
         ecs.insert(crate::tick::hero_command_tick::NavMemo::default());
+        ecs.insert(crate::tick::hero_command_tick::HeroNavMemos::default());
         ecs.insert(VisionOccluderSet::default());
 
         // Phase 4.2: 爆炸 FX queue — process_outcomes 推入，sim_runner snapshot

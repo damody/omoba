@@ -59,7 +59,7 @@ impl CriticalCommit {
         let Some(facts)=world.try_fetch::<crate::runtime::ObservableFactBuffer>()else{return;};
         let _=facts.emit(crate::runtime::OrderedFact{
             key:crate::runtime::FactOrderingKey{tick,phase:crate::runtime::FactPhase::Step,canonical_source_order:target,local_ordinal:ordinal,fact_kind:crate::runtime::FactKind::CriticalHit},
-            audience:crate::runtime::FactAudience::VisibilityPolicy(omb_script_abi::types::projection_policy_ids::PROJECTILE.to_owned()),
+            audience:crate::runtime::FactAudience::VisibilityPolicy(omb_script_abi::types::projection_policy_ids::PROJECTILE.into()),
             fact:crate::runtime::ObservableFact::CriticalHit{target}});
     }
 }

@@ -15,7 +15,7 @@ pub const SHOP_UNDO_MODE_SEQUENCE: u32 = 2;
 /// It is not the team SHA-256 and it is not implied by `MobaMatch` alone.
 pub const LOCKSTEP_ECONOMY_V2_DOMAIN: &[u8] = b"omoba-lockstep-economy-v2\0";
 /// Team checkpoint domain for selective protocol 7. Protocol 6 used v1 and is rejected.
-pub const CANONICAL_TEAM_VIEW_DOMAIN: &[u8] = b"omoba-canonical-team-view-v2\0";
+pub const CANONICAL_TEAM_VIEW_DOMAIN: &[u8] = b"omoba-canonical-team-view-v3\0";
 
 /// Installed by moba match setup. Version must equal the selective protocol.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

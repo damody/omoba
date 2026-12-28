@@ -27,7 +27,8 @@ use omb_script_abi::stat_keys::StatKey;
 use omoba_sim::Fixed64;
 use serde_json::Value;
 use specs::Entity;
-use std::collections::{BTreeMap, HashMap};
+use crate::runtime::native::fast_hash::FastMap;
+use std::collections::BTreeMap;
 
 pub const AGGREGATION_FAMILY_KEY: &str = "__aggregation_family";
 /// `unique_latest:<group>`: per stat the row applied last, not the strongest.
@@ -141,8 +142,8 @@ pub const PERMANENT_BUFF_DURATION: Fixed64 = Fixed64::from_raw(i64::MAX);
 /// 加速「哪些 entity 受某類 stat 影響」的查詢（regen / DoT 系統用）。
 #[derive(Default, Debug)]
 pub struct BuffStore {
-    buffs: HashMap<Entity, HashMap<String, BuffEntry>>,
-    entities_by_key: HashMap<String, HashMap<Entity, u32>>,
+    buffs: FastMap<Entity, FastMap<String, BuffEntry>>,
+    entities_by_key: FastMap<String, FastMap<Entity, u32>>,
     independent_zones:BTreeMap<(Entity,String),super::damage_zone::IndependentDamageZone>,
     next_zone_lease:u64,
     next_applied:u64,
@@ -458,6 +459,9 @@ impl BuffStore {
         }
         entry
     }
+
+    /// Whether the unit carries no row at all: every sum is its neutral value, every state is off.
+    pub fn is_bare(&self, entity: Entity) -> bool { self.buffs.get(&entity).is_none_or(FastMap::is_empty) }
 
     pub fn has(&self, entity: Entity, buff_id: &str) -> bool {
         self.buffs
@@ -1007,7 +1011,7 @@ impl BuffStore {
     }
 
     pub fn len(&self) -> usize {
-        self.buffs.values().map(HashMap::len).sum()
+        self.buffs.values().map(FastMap::len).sum()
     }
 
     pub fn is_empty(&self) -> bool {

@@ -1327,14 +1327,7 @@ impl SpecsDisclosedWorldStepper {
             self.replica_tick,
             u64::from(self.tick_rate_hz),
         );
-        let lane_delta = injections.public_events.iter().find_map(|event| {
-            let bytes = &event.sanitized_payload;
-            (event.event_kind == crate::runtime::FactKind::Hud as u32
-                && bytes.len() == 20
-                && bytes[0..4] == 0_u32.to_le_bytes()
-                && bytes[4..12] == crate::runtime::SINGLE_LANE_DELTA_METRIC_ID.to_le_bytes())
-            .then(|| i64::from_le_bytes(bytes[12..20].try_into().unwrap()))
-        });
+        let lane_delta = lane_delta_raw(&injections.public_events);
         if lane_delta.is_some_and(|raw| raw < 0) {
             return Err(ReplicaRuntimeError::MalformedBaseline);
         }
@@ -1963,10 +1956,30 @@ fn superseded_pre_step(settled: &std::collections::BTreeSet<u64>, event: &crate:
         && event.subject.as_ref().is_some_and(|id| settled.contains(&id.value))
 }
 
+/// The match time this step covers, as its public clock fact says.
+fn lane_delta_raw(events: &[crate::game_proto::TeamPublicEvent]) -> Option<i64> {
+    events.iter().find_map(|event| {
+        let bytes = &event.sanitized_payload;
+        (event.event_kind == crate::runtime::FactKind::Hud as u32
+            && bytes.len() == 20
+            && bytes[0..4] == 0_u32.to_le_bytes()
+            && bytes[4..12] == crate::runtime::SINGLE_LANE_DELTA_METRIC_ID.to_le_bytes())
+        .then(|| i64::from_le_bytes(bytes[12..20].try_into().unwrap()))
+    })
+}
+
 fn apply_disclosed_events(
     world: &mut DisclosedReplicaWorld,
     injections: &StepInjections,
 ) -> Result<(), ReplicaRuntimeError> {
+    // Attacks run on by themselves; an event below corrects the ones that did anything else.
+    if let Some(delta) = lane_delta_raw(&injections.public_events) {
+        for entity in world.entities.values_mut() {
+            if let Some(bytes) = entity.components.get_mut(&crate::runtime::attack_visual_state::SCHEMA_ID) {
+                crate::runtime::attack_visual_state::AttackVisualState::advance_encoded(bytes, delta);
+            }
+        }
+    }
     let settled = post_step_movers(injections);
     for event in &injections.public_events {
         // Presentation only, and a cue's unit may be gone by now: it never touches the replica.

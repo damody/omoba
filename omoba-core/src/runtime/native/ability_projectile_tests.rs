@@ -242,7 +242,7 @@ fn wall_policy_stop_ends_at_public_terrain_and_pass_ignores_it() {
     for (wall, expected) in [(WallPolicy::Stop, 1000), (WallPolicy::Pass, 900)] {
         let mut w = world();
         let block = |x: f32, y: f32| vek::Vec2::new(x, y);
-        w.insert(BlockedRegions(vec![BlockedRegion { name: "wall".into(),
+        w.insert(BlockedRegions::new(vec![BlockedRegion { name: "wall".into(),
             points: vec![block(300., -50.), block(320., -50.), block(320., 50.), block(300., 50.)] }]));
         let caster = body(&mut w, 0, 0, 1);
         let enemy = body(&mut w, 500, 0, 2);

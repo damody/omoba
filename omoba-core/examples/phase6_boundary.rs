@@ -25,7 +25,7 @@ fn entity(
         stealth_level: 0,
         overrides,
         remember,
-        disclosed_baseline: encode_component_baseline(&[(COMPONENT, b"fresh")]),
+        disclosed_baseline: encode_component_baseline(&[(COMPONENT, b"fresh")]).into(),
     }
 }
 

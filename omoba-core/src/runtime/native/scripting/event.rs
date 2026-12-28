@@ -352,7 +352,7 @@ pub fn script_visual_event_to_observable_fact(
             local_ordinal: event.hook_count.saturating_sub(1),
             fact_kind,
         },
-        audience: FactAudience::VisibilityPolicy(policy.value.as_str().to_owned()),
+        audience: FactAudience::VisibilityPolicy(policy.value.as_str().to_owned().into()),
         fact,
     })
 }

@@ -91,7 +91,7 @@ impl<'a> System<'a> for Sys {
                             fact_kind: crate::runtime::FactKind::MovementPriority,
                         },
                         audience: crate::runtime::FactAudience::VisibilityPolicy(
-                            omb_script_abi::types::projection_policy_ids::MOVEMENT.to_owned(),
+                            omb_script_abi::types::projection_policy_ids::MOVEMENT.into(),
                         ),
                         fact: crate::runtime::ObservableFact::MovementPriority {
                             source,

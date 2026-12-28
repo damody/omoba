@@ -126,7 +126,7 @@ impl<'a> System<'a> for Sys {
                     key: crate::runtime::FactOrderingKey { tick: data.tick.0, phase: crate::runtime::FactPhase::Step,
                         canonical_source_order: source, local_ordinal: 0, fact_kind: crate::runtime::FactKind::Movement },
                     audience: crate::runtime::FactAudience::VisibilityPolicy(
-                        omb_script_abi::types::projection_policy_ids::PROJECTILE.to_owned()),
+                        omb_script_abi::types::projection_policy_ids::PROJECTILE.into()),
                     fact: crate::runtime::ObservableFact::Movement { source, x_mm: to.x.raw(), y_mm: to.y.raw(), facing_ticks: None },
                 });
             }

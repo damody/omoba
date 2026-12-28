@@ -64,7 +64,8 @@ pub(super) struct Mind<'a> {
     /// Shooting structures, theirs and ours, the ones no one can attack yet included.
     pub(super) danger:&'a [SeenUnit],
     pub(super) shelter:&'a [SeenUnit],
-    losing:&'a BTreeMap<u64,i64>,
+    losing:&'a [(u64,i64)],
+    fronts:&'a LaneFronts,
     pub(super) home:Vec2,
     pub(super) lane:Lane,
     /// The role it plays now: a jungler with no camp it beats plays its lane.
@@ -91,9 +92,22 @@ pub(super) struct Mind<'a> {
 }
 
 pub(super) fn gap(a:Vec2,b:Vec2)->Fixed64 {(a-b).length()}
+/// `gap(a,b)<=reach`, most of them settled by one axis alone.
+pub(super) fn near(a:Vec2,b:Vec2,reach:Fixed64)->bool {
+    // The rounding of `length` never takes this much off an axis that is this far out.
+    let beyond=reach+Fixed64::from_raw(64);
+    let (x,y)=((a.x-b.x).raw(),(a.y-b.y).raw());
+    x<=beyond.raw() && -x<=beyond.raw() && y<=beyond.raw() && -y<=beyond.raw() && gap(a,b)<=reach
+}
 pub(super) fn f(value:i32)->Fixed64 {Fixed64::from_i32(value)}
 
 impl<'a> Mind<'a> {
+    /// How far along its lane the foremost own creep stands.
+    pub(super) fn front(&self)->Option<Fixed64> {
+        let find=||self.seen.iter().filter(|u|u.kind==2 && u.team==self.team && u.hp_raw>0)
+            .filter_map(|u|self.lane.within(u.position,f(500))).max();
+        self.fronts.get(self.part.lane).map_or_else(find,|front|*front.get_or_init(find))
+    }
     pub(super) fn observe(s:Senses<'a>,view:&'a TeamView,brain:&'a mut Brain)->Option<Self> {
         let (state,assignment,slot)=(s.state,s.assignment,s.slot);
         let team=state.config.teams[slot.side];
@@ -139,15 +153,15 @@ impl<'a> Mind<'a> {
         let stuck=brain.still.is_some_and(|(_,since)|tick>=since+s.settings.ticks(1500));
         let mut mind=Self {stuck,immobilized:s.buffs.is_rooted(s.entity),team,own,seen,danger:&view.danger,shelter:&view.shelter,losing:&view.losing,home,
             lane:Lane::new(&state.routes[assignment.lane][slot.side]),part,camps,foes:Vec::new(),odds:UNOPPOSED,range,damage,interval,
-            hurt_1s,hurt_2s,brain,s,gone,skirmishes:&view.skirmishes,wounded:&view.wounded};
+            hurt_1s,hurt_2s,fronts:&view.fronts,brain,s,gone,skirmishes:&view.skirmishes,wounded:&view.wounded};
         let mut foes:Vec<SeenUnit>=mind.seen.iter().filter(|u|u.kind==1 && u.team!=team && u.team!=0 && u.hp_raw>0
-            && gap(u.position,own.position)<=f(FOE_LOCAL)).copied().collect();
+            && near(u.position,own.position,f(FOE_LOCAL))).copied().collect();
         foes.sort_by_key(|u|(gap(u.position,own.position).raw(),u.canonical_id));
         mind.brain.facing=foes.iter().map(|foe|foe.owner_player_id).collect();
         mind.foes=foes;
         // A sixth of its health gone in two seconds with a hero about: he used what he had.
         if hurt_2s>=160 && mind.tower_over(own.position,40).is_none() {
-            for foe in mind.foes.iter().filter(|foe|gap(foe.position,own.position)<=f(900)) {
+            for foe in mind.foes.iter().filter(|foe|near(foe.position,own.position,f(900))) {
                 let fresh=mind.brain.spent.get(&foe.owner_player_id).is_none_or(|at|tick>=at+s_ticks);
                 if fresh {mind.brain.spent.insert(foe.owner_player_id,tick);}
             }
@@ -166,6 +180,7 @@ impl<'a> Mind<'a> {
         }
         for unit in self.seen.iter().filter(|u|u.hp_raw>0 && u.team!=0) {
             let side=usize::from(unit.team!=self.team);
+            if !matches!(unit.kind,1|2) || !near(unit.position,at,f(LOCAL.max(FOE_LOCAL).max(600))) {continue;}
             let distance=gap(unit.position,at);
             match unit.kind {
                 1 if distance<=f(if side==1 {FOE_LOCAL} else {LOCAL})=>{
@@ -185,21 +200,21 @@ impl<'a> Mind<'a> {
     pub(super) fn hp_per_mille(&self)->i64 {self.own.hp_raw*1000/self.own.max_hp_raw.max(1)}
     /// The enemy hero the team is on, of the fight this one is part of.
     pub(super) fn focus(&self)->Option<u64> {
-        self.skirmishes.iter().filter(|fight|gap(fight.at,self.own.position)<=f(LOCAL))
+        self.skirmishes.iter().filter(|fight|near(fight.at,self.own.position,f(LOCAL)))
             .min_by_key(|fight|gap(fight.at,self.own.position).raw()).map(|fight|fight.focus)
     }
     /// One of ours beside us is already in it.
     pub(super) fn ally_engaged(&self)->bool {
         self.seen.iter().any(|u|u.kind==1 && u.team==self.team && u.hp_raw>0 && u.canonical_id!=self.own.canonical_id
-            && gap(u.position,self.own.position)<=f(900) && self.wounded.contains_key(&u.canonical_id)
-            && self.foes.iter().any(|foe|gap(foe.position,u.position)<=f(900)))
+            && near(u.position,self.own.position,f(900)) && self.wounded.contains_key(&u.canonical_id)
+            && self.foes.iter().any(|foe|near(foe.position,u.position,f(900))))
     }
     /// The nearest fight away from here that this hero would turn or finish, no further than `reach`.
     pub(super) fn call_for_help(&self,reach:i32)->Option<Vec2> {
         let own=self.own.position;
         self.skirmishes.iter().filter(|fight|{let way=gap(fight.at,own);way>f(900) && way<=f(reach)}).filter(|fight|!self.guarded(fight.at)).filter(|fight| {
             let side=|ours:bool|self.seen.iter().filter(|u|u.kind==1 && u.hp_raw>0 && u.team!=0 && (u.team==self.team)==ours
-                && u.canonical_id!=self.own.canonical_id && gap(u.position,fight.at)<=f(LOCAL)).fold((0i64,0i64),|sum,u|(sum.0+u.hp_raw/1024,sum.1+1));
+                && u.canonical_id!=self.own.canonical_id && near(u.position,fight.at,f(LOCAL))).fold((0i64,0i64),|sum,u|(sum.0+u.hp_raw/1024,sum.1+1));
             let (ours,theirs)=(side(true),side(false));
             let with_me=(ours.0+self.own.hp_raw/1024)*(ours.1+1)*1000/(theirs.0*theirs.1).max(1);
             // There has to be somebody left to help, and a chance; a fight won without us needs nobody.
@@ -221,13 +236,13 @@ impl<'a> Mind<'a> {
     /// Our foremost standing tower of this lane, along it.
     pub(super) fn front_tower(&self)->Fixed64 {
         self.seen.iter().filter(|u|matches!(u.kind,4..=6) && u.owner_player_id==0 && u.team==self.team && u.hp_raw>0)
-            .filter_map(|u|{let (along,off)=self.lane.locate(u.position);(off<=f(900)).then_some(along)}).max().unwrap_or(Fixed64::ZERO)
+            .filter_map(|u|self.lane.within(u.position,f(900))).max().unwrap_or(Fixed64::ZERO)
     }
     /// How far down the lane it dares go: with two of them unaccounted for and nobody of ours by,
     /// not far past our tower.
     pub(super) fn tether(&self)->Option<Fixed64> {
         let alone=!self.seen.iter().any(|u|u.kind==1 && u.team==self.team && u.hp_raw>0 && u.canonical_id!=self.own.canonical_id
-            && gap(u.position,self.own.position)<=f(LOCAL));
+            && near(u.position,self.own.position,f(LOCAL)));
         (alone && self.missing_here()>=2).then(||self.front_tower()+f(1100))
     }
     pub(super) fn too_far(&self,at:Vec2)->bool {self.tether().is_some_and(|limit|self.lane.locate(at).0>limit)}
@@ -235,10 +250,10 @@ impl<'a> Mind<'a> {
     pub(super) fn outmanned(&self)->bool {
         let theirs=self.foes.len()+self.lurking();
         theirs>1 && self.seen.iter().filter(|u|u.kind==1 && u.team==self.team && u.hp_raw>0
-            && gap(u.position,self.own.position)<=f(LOCAL)).count()<theirs
+            && near(u.position,self.own.position,f(LOCAL))).count()<theirs
     }
     pub(super) fn nearest_foe(&self)->Option<&SeenUnit> {self.foes.first()}
-    pub(super) fn foe_within(&self,distance:i32)->bool {self.nearest_foe().is_some_and(|foe|gap(foe.position,self.own.position)<=f(distance))}
+    pub(super) fn foe_within(&self,distance:i32)->bool {self.nearest_foe().is_some_and(|foe|near(foe.position,self.own.position,f(distance)))}
     pub(super) fn ranged(&self)->bool {self.range>=f(350)}
     pub(super) fn roll(&mut self,bound:u64)->u64 {self.brain.dice.below(bound)}
 
@@ -263,7 +278,7 @@ impl<'a> Mind<'a> {
         let long=way.length();
         if long<=f(200) {return false;}
         let way=way.normalized();
-        self.danger.iter().filter(|tower|gap(tower.position,at)<=f(2200)).any(|tower| {
+        self.danger.iter().filter(|tower|near(tower.position,at,f(2200))).any(|tower| {
             let to=tower.position-at;
             let along=to.dot(way);
             along>Fixed64::ZERO && along<long && (to-way*along).length()<=tower.threat+tower.radius
@@ -272,7 +287,7 @@ impl<'a> Mind<'a> {
     /// Enemy creeps around `at` that no creep of ours keeps busy (they strike us), in thousandths of a
     /// fresh creep: a dying one is nearly none.
     pub(super) fn loose_creeps(&self,at:Vec2)->i64 {
-        let near=|own:bool|self.seen.iter().filter(|u|u.kind==2 && u.hp_raw>0 && u.team!=0 && (u.team==self.team)==own && gap(u.position,at)<=f(650))
+        let near=|own:bool|self.seen.iter().filter(|u|u.kind==2 && u.hp_raw>0 && u.team!=0 && (u.team==self.team)==own && near(u.position,at,f(650)))
             .map(|u|u.hp_raw*1000/u.max_hp_raw.max(1)).sum::<i64>();
         near(false)-near(true)
     }
@@ -335,9 +350,8 @@ impl<'a> Mind<'a> {
     /// What one attack takes from a disclosed unit, by its disclosed damage bonus.
     pub(super) fn hit(&self,target:&SeenUnit)->Fixed64 {
         let bonus=self.s.scene.visibility.latest_disclosed_baseline_by_canonical.get(&target.canonical_id)
-            .and_then(|bytes|decode_disclosed_components(bytes))
-            .and_then(|components|crate::runtime::visibility::decode_disclosed_incoming_damage(
-                components.get(&crate::runtime::DISCLOSED_INCOMING_DAMAGE_COMPONENT_SCHEMA_ID)?)).unwrap_or(Fixed64::ZERO);
+            .and_then(|bytes|own_component(bytes,crate::runtime::DISCLOSED_INCOMING_DAMAGE_COMPONENT_SCHEMA_ID))
+            .and_then(crate::runtime::visibility::decode_disclosed_incoming_damage).unwrap_or(Fixed64::ZERO);
         crate::runtime::ability_runtime::unit_stats::settle_damage_packet(self.damage,Fixed64::ZERO,Fixed64::ZERO,bonus)
     }
     /// Health a creep will have when an attack ordered now lands: what it has been losing goes on.
@@ -347,7 +361,7 @@ impl<'a> Mind<'a> {
         let flight=if self.ranged() && self.s.attack.bullet_speed>Fixed64::ZERO {(gap(creep.position,self.own.position)/self.s.attack.bullet_speed).raw()} else {0};
         // The hand's own delay and the swing: about 0.45 s.
         let wait=walk.max(ready)+flight+460;
-        creep.hp_raw-self.losing.get(&creep.canonical_id).copied().unwrap_or(0)*wait/1024
+        creep.hp_raw-self.losing.binary_search_by_key(&creep.canonical_id,|row|row.0).map_or(0,|at|self.losing[at].1)*wait/1024
     }
 
     /// Whether KEY was ordered less than `ms` ago: an order refused is not given again at once.
@@ -368,7 +382,7 @@ impl<'a> Mind<'a> {
     /// A long way along the lane is walked down the lane, a stretch at a time, not across country.
     fn leg(&self,to:Vec2)->Vec2 {
         let ((here,off),(there,wide))=(self.lane.locate(self.own.position),self.lane.locate(to));
-        let to=if off<=f(800) && (wide<=f(900) || gap(to,self.home)<=f(900)) && (there-here).max(here-there)>f(1300) {
+        let to=if off<=f(800) && (wide<=f(900) || near(to,self.home,f(900))) && (there-here).max(here-there)>f(1300) {
             // An order to a point no body fits on is dropped without a word: the first stretch that fits.
             [1150,900,650,400].into_iter().map(|step|self.lane.point(here+if there>here {f(step)} else {f(-step)}))
                 .find(|point|self.reachable(*point)).unwrap_or(to)
@@ -379,7 +393,7 @@ impl<'a> Mind<'a> {
     /// Something is in the way that the path does not know of: to one side of it, then the other.
     fn sidestep(&self,to:Vec2)->Vec2 {
         let own=self.own.position;
-        if gap(to,own)<=f(1) {return to;}
+        if near(to,own,f(1)) {return to;}
         let ahead=(to-own).normalized();
         let left=Vec2::new(-ahead.y,ahead.x);
         let turn=(self.s.tick/self.s.settings.ticks(1500)).is_multiple_of(2);
@@ -408,7 +422,7 @@ impl<'a> Mind<'a> {
             .filter(|u|(u.position-own).dot(threat)<=Fixed64::ZERO || gap(u.position,own)<f(250))
             .min_by_key(|u| {
                 let friends=self.seen.iter().filter(|ally|ally.kind==1 && ally.team==self.team && ally.hp_raw>0
-                    && ally.canonical_id!=self.own.canonical_id && gap(ally.position,u.position)<=f(700)).count() as i32;
+                    && ally.canonical_id!=self.own.canonical_id && near(ally.position,u.position,f(700))).count() as i32;
                 ((gap(u.position,own)-f(700*friends)).raw(),u.canonical_id)
             });
         // Past the tower already and still pressed: keep going home.

@@ -344,6 +344,7 @@ fn disclosed_ward_candidates(
 /// At most one legal target. Errors and an invalid explicit row are `None`,
 /// which never falls back to another enemy.
 pub fn acquire(view: &CombatAcquisitionView<'_, '_>, request: AcquisitionRequest) -> Option<Entity> {
+    let _lap = crate::runtime::span_probe::span("hc.acquire");
     if !view.entities.is_alive(request.source) {
         return None;
     }
@@ -357,14 +358,14 @@ pub fn acquire(view: &CombatAcquisitionView<'_, '_>, request: AcquisitionRequest
     }
 
     let mut rows = Vec::new();
-    let mut entities_by_key = BTreeMap::<CanonicalEntityKey, Entity>::new();
+    // Something of ordinary priority in reach, whoever it belongs to.
+    let mut ordinary = false;
     let explicit = if request.intent == AcquisitionIntent::AttackTarget {
         request.explicit_target.and_then(|target| {
             if !ward_direct_ok(view, target) {
                 return None;
             }
             let row = read_candidate(view, request.source, target)?;
-            entities_by_key.insert(row.key, target);
             Some(row)
         })
     } else {
@@ -381,19 +382,24 @@ pub fn acquire(view: &CombatAcquisitionView<'_, '_>, request: AcquisitionRequest
                     f.faction_id == crate::comp::FactionType::HostileNeutral) {
                     continue;
                 }
+                let low = view.buffs.is_some_and(|buffs| super::rules::vocab::low_attack_priority(buffs, entity));
+                // An ally is never picked: that it stands there is all there is to know of it.
+                let hostile = view.factions.get(request.source).zip(view.factions.get(entity)).is_some_and(|(own, other)| own.is_hostile_to(other));
+                if !hostile {
+                    ordinary |= !low && view.positions.get(entity).is_some() && view.health.get(entity).is_some();
+                    continue;
+                }
                 if let Some(row) = read_candidate(view, request.source, entity) {
-                    entities_by_key.insert(row.key, entity);
-                    rows.push(row);
+                    ordinary |= !low;
+                    rows.push((row, low));
                 }
             }
         }
         // low_attack_priority (rules::vocab): picked only when nothing else is in reach
-        if let Some(buffs) = view.buffs {
-            let low = |key: &CanonicalEntityKey| entities_by_key.get(key).is_some_and(|e| super::rules::vocab::low_attack_priority(buffs, *e));
-            if rows.iter().any(|row| !low(&row.key)) { rows.retain(|row| !low(&row.key)); }
-        }
+        if ordinary { rows.retain(|(_, low)| !low); }
         None
     };
+    let rows: Vec<AttackCandidate> = rows.into_iter().map(|(row, _)| row).collect();
 
     let ranked = select_attack_target_with_policy(
         policy_for(view, request.source),
@@ -409,7 +415,7 @@ pub fn acquire(view: &CombatAcquisitionView<'_, '_>, request: AcquisitionRequest
         },
     )
     .ok()??;
-    entities_by_key.get(&ranked.key).copied()
+    Some(view.entities.entity(ranked.key.id))
 }
 
 /// Same legality as [`acquire`], without the range gate.
@@ -1813,7 +1819,7 @@ mod tests {
             stealth_level: stealth,
             overrides: Vec::new(),
             remember: RememberDisposition::Forget,
-            disclosed_baseline: Vec::new(),
+            disclosed_baseline: Vec::new().into(),
         }
     }
 

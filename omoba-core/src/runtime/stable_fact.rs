@@ -4,7 +4,6 @@
 //! independent shards and attach a canonical key at the production site.  Only
 //! the merged, validated stream is allowed to cross an event/projection bridge.
 
-use std::collections::BTreeSet;
 use std::sync::{Arc, Mutex};
 
 use serde::{Deserialize, Serialize};
@@ -290,7 +289,7 @@ pub struct OrderedFact {
 
 #[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
 pub enum FactAudience {
-    VisibilityPolicy(String),
+    VisibilityPolicy(std::borrow::Cow<'static, str>),
     Team(u32),
     AllPlayers,
 }
@@ -381,10 +380,13 @@ impl<T: StableKeyed> ShardedStableBuffer<T> {
 
 impl ShardedStableBuffer<OrderedFact> {
     pub fn drain_sorted_deduped(&self) -> Result<Vec<OrderedFact>, StableOutputError> {
-        let mut facts = self.drain_sorted()?;
-        let mut seen = BTreeSet::new();
-        facts.retain(|fact| seen.insert(fact.clone()));
-        Ok(facts)
+        let facts = self.drain_sorted()?;
+        // Equal facts have equal keys, so they stand in one run of the sorted list; runs are short.
+        let mut kept: Vec<OrderedFact> = Vec::with_capacity(facts.len());
+        for fact in facts {
+            if !kept.iter().rev().take_while(|last| last.key == fact.key).any(|last| *last == fact) { kept.push(fact); }
+        }
+        Ok(kept)
     }
 }
 

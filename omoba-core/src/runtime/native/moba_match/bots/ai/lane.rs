@@ -20,6 +20,15 @@ impl Lane {
             (self.along[index]+(self.along[index+1]-self.along[index])*fraction,off)
         }).min_by_key(|(along,off)|(off.raw(),along.raw())).unwrap_or((Fixed64::ZERO,Fixed64::ZERO))
     }
+    /// Its progress when it lies no further than `width` off the route. A stretch whose box it is out of by
+    /// more is further off than that, so it can neither be the nearest one nor bring the point in.
+    pub(super) fn within(&self,at:Vec2,width:Fixed64) -> Option<Fixed64> {
+        let wide=width+Fixed64::ONE;
+        self.route.windows(2).any(|pair| {
+            let (a,b)=(pair[0],pair[1]);
+            at.x>=a.x.min(b.x)-wide && at.x<=a.x.max(b.x)+wide && at.y>=a.y.min(b.y)-wide && at.y<=a.y.max(b.y)+wide
+        }).then(||self.locate(at)).filter(|(_,off)|*off<=width).map(|(along,_)|along)
+    }
     pub(super) fn point(&self,progress:Fixed64) -> Vec2 {
         let progress=progress.max(Fixed64::ZERO).min(self.length());
         let index=self.along.windows(2).position(|pair|progress<=pair[1]).unwrap_or(0);
@@ -41,6 +50,10 @@ mod tests {
         let near=|at,along:i32,off:i32|{let (a,o)=lane.locate(at);(a-f(along)).max(f(along)-a)<=f(1) && (o-f(off)).max(f(off)-o)<=f(1)};
         assert!(near(p(400,50),400,50));
         assert!(near(p(900,500),1500,100));
+        for x in (-900..2000).step_by(37) { for y in (-900..2000).step_by(41) { for width in [0,130,500,900] {
+            let (along,off)=lane.locate(p(x,y));
+            assert_eq!(lane.within(p(x,y),f(width)),(off<=f(width)).then_some(along),"{x},{y} within {width}");
+        } } }
         assert_eq!(lane.point(f(1500)),p(1000,500));
         assert_eq!(lane.point(f(-5)),p(0,0));
         assert_eq!(lane.point(f(9999)),p(1000,1000));

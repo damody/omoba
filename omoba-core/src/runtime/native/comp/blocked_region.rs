@@ -22,8 +22,33 @@ pub struct BlockedRegion {
     pub points: Vec<Vec2<f32>>,
 }
 
+/// Shared until it changes: a copy costs nothing, and two that share their list are the same terrain
+/// ([`Self::same`]) without a look at a point of it.
 #[derive(Default, Debug, Clone)]
-pub struct BlockedRegions(pub Vec<BlockedRegion>);
+pub struct BlockedRegions(pub RegionList);
+
+impl BlockedRegions {
+    pub fn new(regions: Vec<BlockedRegion>) -> Self { Self(RegionList(std::sync::Arc::new(regions))) }
+    pub fn same(&self, other: &Self) -> bool { std::sync::Arc::ptr_eq(&self.0.0, &other.0.0) }
+}
+
+#[derive(Default, Debug, Clone)]
+pub struct RegionList(std::sync::Arc<Vec<BlockedRegion>>);
+
+impl std::ops::Deref for RegionList {
+    type Target = Vec<BlockedRegion>;
+    fn deref(&self) -> &Vec<BlockedRegion> { &self.0 }
+}
+
+impl std::ops::DerefMut for RegionList {
+    fn deref_mut(&mut self) -> &mut Vec<BlockedRegion> { std::sync::Arc::make_mut(&mut self.0) }
+}
+
+impl<'a> IntoIterator for &'a RegionList {
+    type Item = &'a BlockedRegion;
+    type IntoIter = std::slice::Iter<'a, BlockedRegion>;
+    fn into_iter(self) -> Self::IntoIter { self.0.iter() }
+}
 
 /// Marker component：標示該 entity 是 region 填充出的 blocker。
 /// 不參與 hero/creep/tower 各別 join，因此其他 tick 不會誤抓。

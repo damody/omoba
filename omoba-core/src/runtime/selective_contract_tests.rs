@@ -103,7 +103,7 @@ fn visibility_resolution_schedules_then_commits_a_fresh_reveal() {
         stealth_level: 0,
         overrides: Vec::new(),
         remember: RememberDisposition::LastKnown,
-        disclosed_baseline: b"fresh".to_vec(),
+        disclosed_baseline: b"fresh".to_vec().into(),
     };
     let source = CommittedVisionSource {
         canonical_id: 1,
@@ -117,7 +117,7 @@ fn visibility_resolution_schedules_then_commits_a_fresh_reveal() {
     let mut state = TeamVisibilityState::new(TEAM, 8);
     let at_10 = WaveBReadView {
         tick: 10,
-        entities: Arc::from([entity.clone()]),
+        entities: Arc::new(vec![entity.clone()]),
         vision_sources: Arc::from([source]),
         brush_regions: Vec::new().into(),
         vision_occluders: Vec::new().into(),
@@ -125,7 +125,7 @@ fn visibility_resolution_schedules_then_commits_a_fresh_reveal() {
     assert!(state.resolve(&at_10, 1).is_empty());
     let at_11 = WaveBReadView {
         tick: 11,
-        entities: Arc::from([entity]),
+        entities: Arc::new(vec![entity]),
         vision_sources: at_10.vision_sources.clone(),
         brush_regions: Vec::new().into(),
         vision_occluders: Vec::new().into(),

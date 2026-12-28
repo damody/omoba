@@ -78,6 +78,9 @@ pub mod summoner_transport;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod ward_transport;
 #[cfg(not(target_arch = "wasm32"))]
+pub(crate) mod behind;
+pub mod expected_view;
+pub mod span_probe;
 pub mod team_projector;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod team_replica_contract_tests;

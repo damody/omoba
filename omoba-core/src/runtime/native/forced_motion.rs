@@ -423,7 +423,7 @@ pub(crate) fn publish(world: &World, moved: Vec<(Entity, Vec2)>) {
             key: crate::runtime::FactOrderingKey { tick, phase: crate::runtime::FactPhase::PreStep,
                 canonical_source_order: source, local_ordinal: 1, fact_kind: crate::runtime::FactKind::PreStepMovement },
             audience: crate::runtime::FactAudience::VisibilityPolicy(
-                omb_script_abi::types::projection_policy_ids::MOVEMENT.to_owned()),
+                omb_script_abi::types::projection_policy_ids::MOVEMENT.into()),
             fact: crate::runtime::ObservableFact::Movement { source, x_mm: pos.x.raw(), y_mm: pos.y.raw(), facing_ticks: None },
         }).expect("valid forced movement fact");
     }
@@ -443,7 +443,7 @@ mod tests {
             world.insert(crate::runtime::ObservableFactBuffer::default());
             world.insert(DeltaTime(Fixed64::from_raw(256)));
             if wall {
-                world.insert(BlockedRegions(vec![super::super::comp::BlockedRegion { name: "wall".into(), points: vec![
+                world.insert(BlockedRegions::new(vec![super::super::comp::BlockedRegion { name: "wall".into(), points: vec![
                     vek::Vec2::new(500.0, -200.0), vek::Vec2::new(600.0, -200.0), vek::Vec2::new(600.0, 200.0), vek::Vec2::new(500.0, 200.0)] }]));
             }
             let caster = world.create_entity().with(Pos(p(0, 0))).with(super::super::comp::Facing(omoba_sim::Angle::from_degrees_i32(90)))

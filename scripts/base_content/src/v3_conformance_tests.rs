@@ -861,7 +861,7 @@ fn replica_icons(run: &Run, team: u32, unit: specs::Entity) -> Option<Vec<u16>> 
     let (identity, _) = runtime.communication_disclosure(team)?;
     let replica = identity.disclosed_mappings().into_iter()
         .find(|(key, _)| (u64::from(key.generation) << 32 | u64::from(key.id)) == canonical)?.1.replica_id.get();
-    let icons = runtime.expected_component_bytes(team, replica, SCHEMA_ID).and_then(BuffVisualSnapshot::decode)
+    let icons = runtime.expected_component_bytes(team, replica, SCHEMA_ID).and_then(|bytes| BuffVisualSnapshot::decode(&bytes))
         .map(|snapshot| snapshot.buffs.0.iter().map(|(id, _)| *id).collect()).unwrap_or_default();
     Some(icons)
 }

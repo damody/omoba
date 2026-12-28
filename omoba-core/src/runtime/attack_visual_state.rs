@@ -37,6 +37,37 @@ pub fn resolved_attack_ranges(world:&specs::World)->std::collections::BTreeMap<u
     }
     out
 }
+/// [`resolved_attack_ranges`] of one unit at a time, without the map of all.
+pub(crate) struct AttackRanges<'a> {
+    attacks: Option<specs::ReadStorage<'a, TAttack>>,
+    buildings: Option<specs::ReadStorage<'a, crate::runtime::IsBuilding>>,
+    buffs: Option<specs::shred::Fetch<'a, crate::runtime::BuffStore>>,
+    properties: Option<specs::ReadStorage<'a, crate::runtime::CProperty>>,
+    bodies: Option<specs::ReadStorage<'a, crate::runtime::Unit>>,
+    disclosed: Option<specs::ReadStorage<'a, DisclosedAttackRange>>,
+}
+impl<'a> AttackRanges<'a> {
+    pub(crate) fn of(world: &'a specs::World) -> Self {
+        fn storage<C: specs::Component>(world: &specs::World) -> Option<specs::ReadStorage<'_, C>> {
+            world.has_value::<specs::storage::MaskedStorage<C>>().then(|| world.read_storage::<C>())
+        }
+        Self { attacks: storage(world), buildings: storage(world), buffs: world.try_fetch(), properties: storage(world),
+            bodies: storage(world), disclosed: storage(world) }
+    }
+    /// `entity` is alive in the world this was made of.
+    pub(crate) fn get(&self, entity: specs::Entity, npcs: Option<&crate::runtime::native::moba_match::DisclosedNpcs>) -> Option<Fixed64> {
+        let (bodies, buffs) = (self.bodies.as_ref(), self.buffs.as_deref());
+        let range = if let Some(range) = self.disclosed.as_ref().and_then(|rows| rows.get(entity)) { range.0 }
+        else if let Some(range) = npcs.and_then(|npcs| npcs.attack_range(entity, bodies.and_then(|rows| rows.get(entity)), buffs,
+            self.properties.as_ref().and_then(|rows| rows.get(entity)).is_some_and(|body| body.hp > Fixed64::ZERO))) { range }
+        else {
+            let attack = self.attacks.as_ref()?.get(entity)?;
+            buffs.map_or(attack.range.v, |buffs| crate::runtime::UnitStats::from_refs(buffs,
+                self.buildings.as_ref().is_some_and(|rows| rows.get(entity).is_some())).final_attack_range(attack.range.v, entity))
+        };
+        Some(checked_range(range).unwrap_or(Fixed64::ZERO))
+    }
+}
 const MAX_DURATION_RAW: i64 = 86_400 * 1024;
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct AttackVisualState {
@@ -69,13 +100,31 @@ impl AttackVisualState {
         self.phase <= 2 && if self.phase == 0 { self == Self::default() }
         else { (1..=MAX_DURATION_RAW).contains(&self.duration_raw) && (0..=self.duration_raw).contains(&self.elapsed_raw) }
     }
-    pub fn encode(self) -> Option<Vec<u8>> {
+    /// The state one step later when nothing but time happens. The team projector and the replica both
+    /// run it, so an attack's progress is sent only where time alone does not explain it.
+    pub fn advanced(self, delta_raw: i64) -> Self {
+        if self.phase == 0 || self.paused || delta_raw <= 0 { return self; }
+        let elapsed_raw = self.elapsed_raw.saturating_add(delta_raw);
+        if elapsed_raw >= self.duration_raw { Self::default() } else { Self { elapsed_raw, ..self } }
+    }
+    /// [`Self::advanced`] on the encoded component, in place; malformed bytes stay as they are.
+    pub fn advance_encoded(bytes: &mut Vec<u8>, delta_raw: i64) {
+        // An idle unit, the usual one, is told by its phase byte alone.
+        if delta_raw <= 0 || bytes.get(8).is_none_or(|phase| *phase == 0) { return; }
+        if let Some(next) = Self::decode(bytes).and_then(|state| state.advanced(delta_raw).encode()) { *bytes = next; }
+    }
+    pub fn encode(self) -> Option<Vec<u8>> { self.bytes().map(|bytes| bytes.to_vec()) }
+
+    pub fn bytes(self) -> Option<[u8; 27]> {
         if !self.is_valid() { return None; }
-        let mut bytes = Vec::with_capacity(27);
-        bytes.extend_from_slice(b"AVS3");
-        bytes.extend(self.sequence.to_le_bytes()); bytes.push(self.phase); bytes.push(u8::from(self.paused));
-        bytes.extend(self.elapsed_raw.to_le_bytes()); bytes.extend(self.duration_raw.to_le_bytes());
-        bytes.push(u8::from(self.critical));
+        let mut bytes = [0; 27];
+        bytes[..4].copy_from_slice(b"AVS3");
+        bytes[4..8].copy_from_slice(&self.sequence.to_le_bytes());
+        bytes[8] = self.phase;
+        bytes[9] = u8::from(self.paused);
+        bytes[10..18].copy_from_slice(&self.elapsed_raw.to_le_bytes());
+        bytes[18..26].copy_from_slice(&self.duration_raw.to_le_bytes());
+        bytes[26] = u8::from(self.critical);
         Some(bytes)
     }
     pub fn decode(bytes: &[u8]) -> Option<Self> {
@@ -90,6 +139,21 @@ impl AttackVisualState {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn time_alone_carries_an_attack_to_its_end() {
+        let start = AttackVisualState { sequence: 4, phase: 2, paused: false, elapsed_raw: 90, duration_raw: 100, critical: true };
+        assert_eq!(start.advanced(9), AttackVisualState { elapsed_raw: 99, ..start });
+        assert_eq!(start.advanced(10), AttackVisualState::default());
+        assert_eq!(start.advanced(0), start);
+        let paused = AttackVisualState { paused: true, ..start };
+        assert_eq!(paused.advanced(17), paused);
+        let mut bytes = start.encode().unwrap();
+        AttackVisualState::advance_encoded(&mut bytes, 9);
+        assert_eq!(AttackVisualState::decode(&bytes), Some(start.advanced(9)));
+        let mut malformed = vec![7u8; 12];
+        AttackVisualState::advance_encoded(&mut malformed, 9);
+        assert_eq!(malformed, vec![7u8; 12]);
+    }
     use omoba_sim::Fixed64;
     #[test]
     fn public_range_closed_codec_read_only_component_and_lifecycle() {

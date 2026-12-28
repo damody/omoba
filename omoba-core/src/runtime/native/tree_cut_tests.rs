@@ -42,7 +42,7 @@ fn tree_changes(world: &World) -> Vec<(u64, i64)> {
 /// A tree with no other tree within 400 and open ground east and west of it.
 fn lone_tree(world: &World) -> (u32, Vec2) {
     let nobu = map("nobu");
-    let terrain = BlockedRegions(world.read_resource::<BlockedRegions>().0[..nobu.terrain.len()].to_vec());
+    let terrain = BlockedRegions::new(world.read_resource::<BlockedRegions>().0[..nobu.terrain.len()].to_vec());
     let points: Vec<Vec2> = nobu.trees().trees.iter().map(|t| v(t.position.0, t.position.1)).collect();
     points.iter().enumerate().find(|(_, c)| points.iter().filter(|o| (**o - **c).length_squared() < Fixed64::from_i32(400 * 400)).count() == 1
         && !crate::tick::hero_move_tick::path_hits_regions(**c - v(150, 0), **c + v(150, 0), Fixed64::from_i32(30), &terrain))

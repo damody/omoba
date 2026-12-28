@@ -94,6 +94,12 @@ impl SystemDispatcher {
         });
     }
 
+    /// The same with `reduce` beside it (`visibility::run_wave_b_beside`).
+    pub fn run_post_commit_visibility_beside<T: Send, E: Send>(&self, world: &mut World, tick: u64, transition_delay_ticks: u64,
+        reduce: impl FnOnce() -> Result<T, E> + Send, store: impl FnOnce(&mut World, T) + Send) -> Result<(), E> {
+        self.thread_pool.install(|| crate::runtime::visibility::run_wave_b_beside(world, tick, transition_delay_ticks, reduce, store))
+    }
+
     /// 運行特定系統組
     pub fn run_system_group(&self, world: &World, group: SystemGroup) -> Result<(), Error> {
         let mut dispatch_builder =

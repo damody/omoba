@@ -4,7 +4,7 @@
 //! think (a retreat does not end the moment the enemy is a step out of reach) is a [`Node::Latch`].
 use super::*;
 use super::lane::Lane;
-use super::mind::{f,gap,Mind};
+use super::mind::{f,gap,near,Mind};
 use super::outlet::{Key,Wish};
 
 pub(super) enum Node {
@@ -21,19 +21,28 @@ pub(super) enum Node {
 fn walk(node:&Node,mind:&mut Mind)->Option<Wish> {
     match node {
         Node::Select(children)=>children.iter().find_map(|child|walk(child,mind)),
-        Node::When(test,child)=>if test(mind) {walk(child,mind)} else {None},
+        Node::When(test,child)=>{
+            let lap=crate::runtime::span_probe::span("bot.when");
+            let on=test(mind);
+            drop(lap);
+            if on {walk(child,mind)} else {None}
+        },
         Node::Latch {name,enter,stay,least_ms,child}=>{
+            let lap=crate::runtime::span_probe::span(name);
             let on=match mind.brain.latched.get(name).copied() {
                 Some(since)=>mind.s.tick<since+mind.s.settings.ticks(*least_ms) || stay(mind),
                 None=>enter(mind),
             };
+            drop(lap);
             if !on {mind.brain.latched.remove(name);return None;}
             let tick=mind.s.tick;
             mind.brain.latched.entry(name).or_insert(tick);
             walk(child,mind)
         },
         Node::Do(name,act)=>{
+            let lap=crate::runtime::span_probe::span(if name.is_empty() {"bot.part"} else {name});
             let wish=act(mind)?;
+            drop(lap);
             // An action that only walks another part of the tree leaves that part's name.
             if !name.is_empty() {mind.brain.doing=(name,mind.odds.min(9999));}
             Some(wish)
@@ -233,7 +242,7 @@ fn kill_target(mind:&Mind)->Option<SeenUnit> {
         .filter(|foe|!mind.guarded(mind.stand_for(foe)) || mind.tower_shots_left()>=4 && foe.hp_raw/1024<=mind.my_burst(foe,1500,true).total*3/5)
         .filter(|foe|!mind.cut_off(mind.stand_for(foe))).filter(|foe|mind.kills(foe)).filter(|foe| {
             // The others about get their blows in meanwhile: he has to be dead well before we are.
-            let theirs:i64=mind.foes.iter().filter(|other|other.canonical_id!=foe.canonical_id && gap(other.position,foe.position)<=f(900))
+            let theirs:i64=mind.foes.iter().filter(|other|other.canonical_id!=foe.canonical_id && near(other.position,foe.position,f(900)))
                 .map(|other|mind.his_burst(other,2200,true)).sum();
             theirs+mind.his_burst(foe,1300,true)<mind.own.hp_raw/1024 || foe.hp_raw/1024<=mind.my_burst(foe,900,true).total/2
         }).min_by_key(|foe|(kept!=Some(foe.canonical_id),foe.hp_raw,foe.canonical_id)).copied()
@@ -257,7 +266,7 @@ fn still_a_kill(mind:&mut Mind)->bool {
 fn sees_it_through(mind:&Mind,since:u64)->bool {
     let Some(foe)=marked(mind) else {return false;};
     let stand=mind.stand_for(&foe);
-    let theirs:i64=mind.foes.iter().filter(|other|gap(other.position,mind.own.position)<=f(900)).map(|other|mind.his_burst(other,1000,true)).sum();
+    let theirs:i64=mind.foes.iter().filter(|other|near(other.position,mind.own.position,f(900))).map(|other|mind.his_burst(other,1000,true)).sum();
     mind.busy_for(4,since) && mind.hp_per_mille()>=200 && theirs<mind.own.hp_raw/1024 && mind.my_burst(&foe,500,true).ready>0
         && gap(foe.position,mind.own.position)<=mind.range.max(f(600))+f(300) && !mind.guarded(stand) && !mind.cut_off(stand)
 }
@@ -496,7 +505,7 @@ fn retreat(mind:&mut Mind)->Option<Wish> {
     mind.brain.retreat_to=Some(to);
     mind.brain.quarry=None;
     // Nowhere further to run: fight back.
-    if gap(to,mind.own.position)<=f(200) || mind.immobilized || mind.boxed_in() {return stand_and_fight(mind);}
+    if near(to,mind.own.position,f(200)) || mind.immobilized || mind.boxed_in() {return stand_and_fight(mind);}
     Some(mind.walk(to,85))
 }
 
@@ -520,7 +529,7 @@ fn shopping(mind:&Mind)->bool {
 /// Recall from a safe place: out of sight, unhurt, not beside a creep wave; else walk to one first.
 fn go_home(mind:&mut Mind)->Option<Wish> {
     let own=mind.own.position;
-    let creeps=mind.seen.iter().any(|u|u.kind==2 && u.team!=mind.team && u.team!=0 && u.hp_raw>0 && gap(u.position,own)<=f(800));
+    let creeps=mind.seen.iter().any(|u|u.kind==2 && u.team!=mind.team && u.team!=0 && u.hp_raw>0 && near(u.position,own,f(800)));
     let safe=mind.foes.is_empty() && mind.lurking()==0 && !creeps && mind.hurt_2s==0 && mind.tower_over(own,300).is_none();
     let blocked=super::super::super::recall_control_blocked(mind.s.buffs,mind.s.entity);
     // Behind our tower, or off the lane: nobody recalls in the middle of it.
@@ -539,7 +548,7 @@ fn go_home(mind:&mut Mind)->Option<Wish> {
 fn worth_fighting(mind:&Mind)->bool {
     // A comrade already in it is not left alone in an even one. Alone against one it does not stand
     // and swing for ever on equal terms: that is what trading and killing are for.
-    let alone=!mind.seen.iter().any(|u|u.kind==1 && u.team==mind.team && u.hp_raw>0 && u.canonical_id!=mind.own.canonical_id && gap(u.position,mind.own.position)<=f(900));
+    let alone=!mind.seen.iter().any(|u|u.kind==1 && u.team==mind.team && u.hp_raw>0 && u.canonical_id!=mind.own.canonical_id && near(u.position,mind.own.position,f(900)));
     mind.odds>=if mind.outmanned() {1600} else if mind.ally_engaged() {850} else if alone {1900} else {1100}
 }
 
@@ -605,7 +614,7 @@ fn poke(mind:&mut Mind)->Option<Wish> {
     if mind.odds<800 || mind.nearest_foe().is_some_and(|foe|mind.exchange(foe)<700 && mind.odds<1400) {return None;}
     let focus=mind.focus();
     let foe=mind.foes.iter().filter(|foe|mind.in_range(foe)).min_by_key(|foe|(focus!=Some(foe.canonical_id),gap(foe.position,mind.own.position).raw(),foe.canonical_id)).copied()?;
-    let creeps=mind.seen.iter().filter(|u|u.kind==2 && u.team!=mind.team && u.team!=0 && u.hp_raw>0 && gap(u.position,mind.own.position)<=f(500)).count();
+    let creeps=mind.seen.iter().filter(|u|u.kind==2 && u.team!=mind.team && u.team!=0 && u.hp_raw>0 && near(u.position,mind.own.position,f(500))).count();
     if creeps>if mind.ranged() {3} else {2} || mind.guarded(mind.own.position) {return None;}
     mind.attack(&foe,100)
 }
@@ -633,7 +642,7 @@ fn carry<'m>(mind:&'m Mind)->Option<&'m SeenUnit> {
     mind.seen.iter().find(|u|u.kind==1 && u.team==mind.team && u.owner_player_id==player && u.hp_raw>0)
 }
 fn leaves_the_gold(mind:&Mind)->bool {
-    mind.part.role==BotRole::Support && carry(mind).is_some_and(|carry|gap(carry.position,mind.own.position)<=f(900))
+    mind.part.role==BotRole::Support && carry(mind).is_some_and(|carry|near(carry.position,mind.own.position,f(900)))
 }
 
 /// A creep the next attack kills: (it, health left when the attack lands).
@@ -693,7 +702,7 @@ fn escort(mind:&mut Mind)->Option<Wish> {
         let back=mind.lane.point(along-f(260));
         carry.position+(back-mind.lane.point(along))
     } else {carry.position+(mind.home-carry.position).normalized()*f(260)};
-    if gap(to,mind.own.position)<=f(240) {return Some(fidget(mind));}
+    if near(to,mind.own.position,f(240)) {return Some(fidget(mind));}
     let to=if mind.reachable(to) {to} else {carry.position};
     Some(mind.walk(to,110))
 }
@@ -702,11 +711,11 @@ fn escort(mind:&mut Mind)->Option<Wish> {
 /// face, never ahead of them into a tower; without creeps, at our foremost tower.
 fn hold_the_line(mind:&mut Mind)->Option<Wish> {
     let on_lane=|lane:&Lane,u:&SeenUnit,width:i32|{let (along,off)=lane.locate(u.position);(off<=f(width)).then_some(along)};
-    let front=mind.seen.iter().filter(|u|u.kind==2 && u.team==mind.team && u.hp_raw>0).filter_map(|u|on_lane(&mind.lane,u,500)).max();
+    let front=mind.front();
     let tower=mind.seen.iter().filter(|u|matches!(u.kind,4..=6) && u.owner_player_id==0 && u.team==mind.team && u.hp_raw>0)
         .filter_map(|u|on_lane(&mind.lane,u,900)).max().unwrap_or(Fixed64::ZERO);
     let contact=mind.seen.iter().any(|u|u.hp_raw>0 && u.team!=mind.team && u.team!=0 && matches!(u.kind,1|2)
-        && gap(u.position,mind.own.position)<=f(1300));
+        && near(u.position,mind.own.position,f(1300)));
     let back=if !contact {f(0)} else if mind.ranged() {f(320)} else {f(130)};
     // Facing more than it can handle, it stays well behind them.
     let back=if !mind.foes.is_empty() && mind.odds<if mind.foes.len()==1 {650} else {900} {back+f(500)} else {back};
@@ -771,7 +780,7 @@ fn roam(mind:&mut Mind)->Option<Wish> {
             Some(mind.advance(to,110))
         },
         Decision::Escort(to)|Decision::ApproachStructure(to)|Decision::YieldBehind(to)=>{
-            if gap(to,own)<=f(150) || mind.odds_at(to)<700 {return Some(fidget(mind));}
+            if near(to,own,f(150)) || mind.odds_at(to)<700 {return Some(fidget(mind));}
             Some(mind.walk(to,110))
         },
         Decision::Hold=>Some(fidget(mind)),

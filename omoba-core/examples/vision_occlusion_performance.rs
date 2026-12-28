@@ -84,7 +84,7 @@ fn build_view(occluders: Arc<[omoba_core::runtime::VisionOccluder]>) -> WaveBRea
                 stealth_level: 0,
                 overrides: Vec::new(),
                 remember: RememberDisposition::Forget,
-                disclosed_baseline: vec![0; 25],
+                disclosed_baseline: vec![0; 25].into(),
             }
         })
         .collect();

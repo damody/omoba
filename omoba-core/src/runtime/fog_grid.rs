@@ -5,6 +5,7 @@ use super::{
     visibility::WaveBReadView,
 };
 use omoba_sim::{Fixed64, Vec2};
+use rayon::prelude::*;
 
 pub const MAX_FOG_CELLS: usize = 4096;
 
@@ -12,19 +13,19 @@ pub const MAX_FOG_CELLS: usize = 4096;
 /// rules and line of sight. The fog grid samples its cells with it; a one-shot cue at a ground
 /// point is disclosed only to the teams it holds for (team_projector).
 pub fn team_sees_point(view: &WaveBReadView, team: u32, point: Vec2) -> bool {
-    view.vision_sources
-        .iter()
-        .filter(|source| source.team == team && source.radius.raw() > 0)
-        .any(|source| {
-            let dx = (i128::from(point.x.raw()) - i128::from(source.position.x.raw())).unsigned_abs();
-            let dy = (i128::from(point.y.raw()) - i128::from(source.position.y.raw())).unsigned_abs();
-            let radius = source.radius.raw() as u128;
-            dx.saturating_mul(dx).saturating_add(dy.saturating_mul(dy)) <= radius * radius
-                && crate::runtime::brush_vision::brush_allows_vision(&view.brush_regions, source.position, point)
-                && (source.sees_high_ground || !view.vision_occluders.high_ground_hides(source.position, point))
-                // E187 §5.5: the committed occluders' broad phase (same answer).
-                && view.vision_occluders.line_of_sight(source.position, point) == LosResult::Clear
-        })
+    view.vision_sources.iter().any(|source| source.team == team && source_sees_point(view, source, point))
+}
+
+fn source_sees_point(view: &WaveBReadView, source: &super::visibility::CommittedVisionSource, point: Vec2) -> bool {
+    if source.radius.raw() <= 0 { return false; }
+    let dx = (i128::from(point.x.raw()) - i128::from(source.position.x.raw())).unsigned_abs();
+    let dy = (i128::from(point.y.raw()) - i128::from(source.position.y.raw())).unsigned_abs();
+    let radius = source.radius.raw() as u128;
+    dx.saturating_mul(dx).saturating_add(dy.saturating_mul(dy)) <= radius * radius
+        && crate::runtime::brush_vision::brush_allows_vision(&view.brush_regions, source.position, point)
+        && (source.sees_high_ground || !view.vision_occluders.high_ground_hides(source.position, point))
+        // E187 §5.5: the committed occluders' broad phase (same answer).
+        && view.vision_occluders.line_of_sight(source.position, point) == LosResult::Clear
 }
 /// Presentation-only extension; deliberately outside gameplay FactKind IDs.
 pub const FOG_GRID_EVENT_KIND: u32 = 0x4647_0001;
@@ -395,17 +396,17 @@ impl AuthorityFogGrid {
         if self.sampled && view.tick == self.snapshot.tick {
             return Ok(&self.snapshot);
         }
-        for (index, state) in self.snapshot.cells.iter_mut().enumerate() {
-            let point = self.snapshot.geometry.center(index);
-            let visible = team_sees_point(view, self.snapshot.team, point);
-            *state = if visible {
+        let (geometry, sight) = (self.snapshot.geometry, super::visibility::TeamSight::new(&view.vision_sources, self.snapshot.team));
+        self.snapshot.cells.par_iter_mut().with_min_len(64).enumerate().for_each(|(index, state)| {
+            let point = geometry.center(index);
+            *state = if sight.any(point, |source| source_sees_point(view, source, point)) {
                 2
             } else if *state != 0 {
                 1
             } else {
                 0
             };
-        }
+        });
         // A revealed attacker exposes its own cell, never the entire brush or
         // another occupant. Reuse disclosure precedence/range/detection/LOS.
         for entity in view.entities.iter().filter(|entity|
@@ -489,7 +490,7 @@ mod tests {
         read.brush_regions=vec![BrushVisionRegion {min:p(-20,-10),max:p(-10,0)},
             BrushVisionRegion {min:p(-12,-10),max:p(0,0)}].into();
         let target=CommittedEntityView {canonical_id:7,team:2,position:p(-5,-5),scope:ReplicationScopeKind::Vision,
-            owner_team:Some(2),stealth_level:0,remember:RememberDisposition::Forget,disclosed_baseline:vec![],overrides:vec![]};
+            owner_team:Some(2),stealth_level:0,remember:RememberDisposition::Forget,disclosed_baseline:vec![].into(),overrides:vec![]};
         assert!(entity_visible_with_brush(&target,1,&read.vision_sources,&read.vision_occluders,&read.brush_regions));
         let mut fog=AuthorityFogGrid::new(1,1,geometry()).unwrap();
         assert_eq!(fog.sample(&read).unwrap().cells[1],2,"different connected branch is currently visible");
@@ -508,7 +509,7 @@ mod tests {
         read.vision_sources=vec![source].into();
         read.brush_regions=vec![crate::runtime::brush_vision::BrushVisionRegion {min:p(-10,-10),max:p(0,0)}].into();
         let target=CommittedEntityView {canonical_id:7,team:2,position:p(-5,-5),scope:ReplicationScopeKind::Vision,
-            owner_team:Some(2),stealth_level:0,remember:RememberDisposition::Forget,disclosed_baseline:vec![],
+            owner_team:Some(2),stealth_level:0,remember:RememberDisposition::Forget,disclosed_baseline:vec![].into(),
             overrides:vec![CommittedVisibilityOverride {team:Some(1),kind:VisibilityOverrideKind::RevealBrush,
                 priority:0,stable_rule_id:7}]};
         let normal=AuthorityFogGrid::new(1,1,geometry()).unwrap().sample(&read).unwrap().cells.clone();

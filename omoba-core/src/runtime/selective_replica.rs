@@ -1497,17 +1497,8 @@ impl SelectiveReplicaRuntime {
         digest.update(self.team_id.to_be_bytes());
         digest.update(self.world.tick.to_be_bytes());
         for (replica_id, entity) in &self.world.entities {
-            digest.update(replica_id.to_be_bytes());
-            digest.update(entity.disclosure_epoch.to_be_bytes());
-            digest.update(entity.entity_kind.to_be_bytes());
-            for (schema_id, bytes) in &entity.components {
-                // Baseline-only (owner_script_rows): kept as the new life read it, never hashed.
-                if self.component_allowlist.contains(schema_id) && *schema_id != crate::runtime::native::owner_script_rows::SCHEMA_ID {
-                    digest.update(schema_id.to_be_bytes());
-                    digest.update((bytes.len() as u64).to_be_bytes());
-                    digest.update(bytes);
-                }
-            }
+            digest.update(super::team_projector::unit_view_digest(*replica_id, entity.disclosure_epoch, entity.entity_kind,
+                entity.components.iter().filter(|(schema_id, _)| self.component_allowlist.contains(schema_id)).map(|(schema_id, bytes)| (*schema_id, bytes.as_slice()))));
         }
         for (schema_id, bytes) in &self.world.resources {
             if self.resource_allowlist.contains(schema_id) {

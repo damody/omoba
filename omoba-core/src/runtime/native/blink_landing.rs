@@ -155,7 +155,7 @@ mod tests {
     fn world(walls: Vec<BlockedRegion>) -> (World, Entity) {
         let mut world = World::new();
         world.register::<Pos>(); world.register::<Facing>(); world.register::<CProperty>(); world.register::<CollisionRadius>();
-        world.insert(BlockedRegions(walls));
+        world.insert(BlockedRegions::new(walls));
         let caster = world.create_entity().with(Pos(p(0, 0))).with(Facing(Angle::ZERO))
             .with(CProperty { hp: Fixed64::from_i32(100), mhp: Fixed64::from_i32(100), msd: Fixed64::ZERO,
                 def_physic: Fixed64::ZERO, def_magic: Fixed64::ZERO })
@@ -178,13 +178,13 @@ mod tests {
     /// E598: a point inside a wall clears to the nearest standing point; open ground stays.
     #[test]
     fn clear_space_finds_the_nearest_standing_point() {
-        let regions = BlockedRegions(vec![square((-100.0, -100.0), (100.0, 100.0))]);
+        let regions = BlockedRegions::new(vec![square((-100.0, -100.0), (100.0, 100.0))]);
         let radius = Fixed64::from_i32(30);
         assert_eq!(clear_space(&regions, p(500, 0), radius), Some(p(500, 0)));
         let cleared = clear_space(&regions, p(90, 0), radius).unwrap();
         assert!(point_walkable(&regions, cleared, radius));
         assert!((cleared - p(90, 0)).length() <= Fixed64::from_i32(64), "the nearest ring: {cleared:?}");
-        let sealed = BlockedRegions(vec![square((-2_000.0, -2_000.0), (2_000.0, 2_000.0))]);
+        let sealed = BlockedRegions::new(vec![square((-2_000.0, -2_000.0), (2_000.0, 2_000.0))]);
         assert_eq!(clear_space(&sealed, p(0, 0), radius), None);
     }
 

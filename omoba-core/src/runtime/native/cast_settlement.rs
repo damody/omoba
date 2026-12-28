@@ -527,7 +527,7 @@ fn pathing_blockers_of_one_cast_stand_beside_each_other() {
     if world.read_storage::<Faction>().get(hero).is_none() {
         world.write_storage::<Faction>().insert(hero,Faction::new(FactionType::Player,team)).unwrap();
     }
-    if !world.has_value::<BlockedRegions>() {world.insert(BlockedRegions(Vec::new()));}
+    if !world.has_value::<BlockedRegions>() {world.insert(BlockedRegions::new(Vec::new()));}
     let faction=world.read_storage::<Faction>().get(hero).cloned().unwrap();
     let player_owner=world.read_storage::<PlayerOwner>().get(hero).map(|owner|owner.player_id);
     let origin=world.read_storage::<Pos>().get(hero).unwrap().0;
@@ -558,7 +558,7 @@ fn a_pathing_blocker_need_not_be_reachable_from_its_caster() {
     // A closed pen 150..750 x -250..250 from the hero, walls 20 thick: inside is clear, no route in.
     let rect=|name:&str,x0:f32,y0:f32,x1:f32,y1:f32| crate::BlockedRegion {name:name.into(),points:vec![
         vek::Vec2::new(ox+x0,oy+y0),vek::Vec2::new(ox+x1,oy+y0),vek::Vec2::new(ox+x1,oy+y1),vek::Vec2::new(ox+x0,oy+y1)]};
-    world.insert(BlockedRegions(vec![rect("w",150.,-250.,170.,250.),rect("e",730.,-250.,750.,250.),
+    world.insert(BlockedRegions::new(vec![rect("w",150.,-250.,170.,250.),rect("e",730.,-250.,750.,250.),
         rect("n",150.,230.,750.,250.),rect("s",150.,-250.,750.,-230.)]));
     let inside=origin+SimVec2::new(Fixed64::from_i32(450),Fixed64::ZERO);
     let spawn=|world:&World,unit:&str|vec![Outcome::SpawnSummoned {entity:world.entities().create(),pos:inside,

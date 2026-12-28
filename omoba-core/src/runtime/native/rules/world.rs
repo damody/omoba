@@ -134,7 +134,7 @@ pub fn flying_sight(buffs: &BuffStore, entity: Entity) -> bool {
 /// What blocks `entity`'s movement: the map's terrain, or nothing while it flies (E397).
 pub fn movement_regions<'a>(buffs: &BuffStore, entity: Entity, regions: &'a crate::comp::BlockedRegions)
     -> &'a crate::comp::BlockedRegions {
-    static OPEN: crate::comp::BlockedRegions = crate::comp::BlockedRegions(Vec::new());
+    static OPEN: std::sync::LazyLock<crate::comp::BlockedRegions> = std::sync::LazyLock::new(Default::default);
     if flying_for_pathing(buffs, entity) { &OPEN } else { regions }
 }
 
@@ -149,7 +149,7 @@ mod tests {
         let mut world = World::new();
         let unit = world.create_entity().build();
         let mut buffs = BuffStore::new();
-        let walls = crate::comp::BlockedRegions(vec![crate::comp::BlockedRegion { name: "wall".into(), points: Vec::new() }]);
+        let walls = crate::comp::BlockedRegions::new(vec![crate::comp::BlockedRegion { name: "wall".into(), points: Vec::new() }]);
         assert_eq!(movement_regions(&buffs, unit, &walls).0.len(), 1);
         buffs.add(unit, super::super::vocab::state::FLYING_FOR_PATHING, Fixed64::from_i32(3), serde_json::Value::Null);
         assert!(movement_regions(&buffs, unit, &walls).0.is_empty() && !flying_sight(&buffs, unit));

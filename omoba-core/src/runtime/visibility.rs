@@ -14,6 +14,7 @@ use crate::runtime::native::comp::{
     IndexedVisionOccluders, LineOfSight, LosResult, RememberDisposition, ReplicationScopeKind,
     VisibilityOverrideKind, VisionOccluder,
 };
+use crate::runtime::expected_view::BaselineChange;
 use crate::runtime::{OrderedFact, OrderedOutput, StableOutputError};
 use specs::{Join, World, WorldExt};
 
@@ -123,10 +124,12 @@ fn replace_disclosed_component(baseline: &[u8], schema: u32, value: &[u8]) -> Op
     (cursor == baseline.len() && rows.iter().any(|(id, _)| *id == schema)).then(|| encode_disclosed_baseline(&rows))
 }
 
+fn disclosed_presentation_id(id: &str) -> bool {
+    !id.is_empty() && id.len() <= 96 && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+}
+
 pub fn encode_disclosed_presentation_identity(id: &str) -> Option<Vec<u8>> {
-    if id.is_empty() || id.len() > 96 || !id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') {
-        return None;
-    }
+    if !disclosed_presentation_id(id) { return None; }
     let mut bytes = vec![1, id.len() as u8];
     bytes.extend_from_slice(id.as_bytes());
     Some(bytes)
@@ -181,16 +184,15 @@ pub fn disclosed_attackable(alive: bool, structure_admission: Option<bool>, jung
 }
 
 pub fn encode_disclosed_combat_relation(relation: DisclosedCombatRelation) -> Option<Vec<u8>> {
+    combat_relation_bytes(relation).map(|bytes| bytes.to_vec())
+}
+
+fn combat_relation_bytes(relation: DisclosedCombatRelation) -> Option<[u8; 8]> {
     if !matches!(relation.faction_kind, 1..=5) || (relation.attackable && !relation.alive) {
         return None;
     }
-    let mut bytes = Vec::with_capacity(8);
-    bytes.push(DISCLOSED_COMBAT_RELATION_VERSION);
-    bytes.push(relation.faction_kind);
-    bytes.extend_from_slice(&relation.team_id.to_be_bytes());
-    bytes.push(u8::from(relation.attackable));
-    bytes.push(u8::from(relation.alive));
-    Some(bytes)
+    let [a, b, c, d] = relation.team_id.to_be_bytes();
+    Some([DISCLOSED_COMBAT_RELATION_VERSION, relation.faction_kind, a, b, c, d, u8::from(relation.attackable), u8::from(relation.alive)])
 }
 
 pub fn decode_disclosed_combat_relation(bytes: &[u8]) -> Option<DisclosedCombatRelation> {
@@ -314,13 +316,15 @@ pub struct DemoRenderState {
     pub owner_player_id: u32,
 }
 
-pub fn encode_demo_render_state(state: DemoRenderState) -> Vec<u8> {
-    let mut bytes = Vec::with_capacity(25);
-    bytes.extend_from_slice(&state.x_raw.to_be_bytes());
-    bytes.extend_from_slice(&state.y_raw.to_be_bytes());
-    bytes.extend_from_slice(&state.team_id.to_be_bytes());
-    bytes.push(state.kind);
-    bytes.extend_from_slice(&state.owner_player_id.to_be_bytes());
+pub fn encode_demo_render_state(state: DemoRenderState) -> Vec<u8> { demo_render_bytes(state).to_vec() }
+
+fn demo_render_bytes(state: DemoRenderState) -> [u8; 25] {
+    let mut bytes = [0; 25];
+    bytes[..8].copy_from_slice(&state.x_raw.to_be_bytes());
+    bytes[8..16].copy_from_slice(&state.y_raw.to_be_bytes());
+    bytes[16..20].copy_from_slice(&state.team_id.to_be_bytes());
+    bytes[20] = state.kind;
+    bytes[21..].copy_from_slice(&state.owner_player_id.to_be_bytes());
     bytes
 }
 
@@ -346,6 +350,24 @@ pub(crate) fn encode_disclosed_baseline(components: &[(u32, Vec<u8>)]) -> Vec<u8
         bytes.extend_from_slice(value);
     }
     bytes
+}
+
+/// The components of a baseline in their framing order; ends at the first malformed one.
+pub(crate) fn disclosed_slices(baseline: &[u8]) -> impl Iterator<Item = (u32, &[u8])> {
+    let count = baseline.get(..4).map_or(0, |count| u32::from_be_bytes(count.try_into().unwrap()));
+    let mut rest = baseline.get(4..).unwrap_or_default();
+    (0..count).map_while(move |_| {
+        let schema = u32::from_be_bytes(rest.get(..4)?.try_into().unwrap());
+        let len = u32::from_be_bytes(rest.get(4..8)?.try_into().unwrap()) as usize;
+        let bytes = rest.get(8..8 + len)?;
+        rest = &rest[8 + len..];
+        Some((schema, bytes))
+    })
+}
+
+/// One component of a baseline this process wrote itself (the authority's own committed bytes).
+pub(crate) fn own_component(baseline: &[u8], schema: u32) -> Option<&[u8]> {
+    disclosed_slices(baseline).find(|row| row.0 == schema).map(|row| row.1)
 }
 
 /// Borrowed, bounded decoder for the committed baseline component framing.
@@ -377,17 +399,14 @@ pub fn decode_disclosed_health(bytes: &[u8]) -> Option<(i64,i64)> {
     (hp >= 0 && max_hp > 0 && hp <= max_hp).then_some((hp,max_hp))
 }
 
-pub fn encode_disclosed_property(property: &crate::runtime::CProperty) -> Vec<u8> {
-    [
-        property.hp.raw(),
-        property.mhp.raw(),
-        property.msd.raw(),
-        property.def_physic.raw(),
-        property.def_magic.raw(),
-    ]
-    .into_iter()
-    .flat_map(i64::to_be_bytes)
-    .collect()
+pub fn encode_disclosed_property(property: &crate::runtime::CProperty) -> Vec<u8> { property_bytes(property).to_vec() }
+
+fn property_bytes(property: &crate::runtime::CProperty) -> [u8; 40] {
+    let mut bytes = [0; 40];
+    for (place, value) in bytes.chunks_exact_mut(8).zip([property.hp, property.mhp, property.msd, property.def_physic, property.def_magic]) {
+        place.copy_from_slice(&value.raw().to_be_bytes());
+    }
+    bytes
 }
 
 pub fn encode_disclosed_demo_patrol(patrol: &crate::runtime::DemoPatrol) -> Vec<u8> {
@@ -402,6 +421,59 @@ pub fn encode_disclosed_demo_patrol(patrol: &crate::runtime::DemoPatrol) -> Vec<
     bytes
 }
 
+/// A unit's committed, allowlisted component bytes. A tick that leaves them the same hands the same
+/// allocation on.
+pub type Baseline = Arc<[u8]>;
+
+/// Every unit's baseline, by canonical id.
+#[derive(Clone, Debug, Default)]
+pub struct DisclosedBaselines {
+    rows: Vec<(u64, Baseline)>,
+    /// The owner team of each row in the view it came from.
+    owners: Vec<Option<u32>>,
+}
+
+impl DisclosedBaselines {
+    fn at(&self, canonical: u64) -> Result<usize, usize> { self.rows.binary_search_by_key(&canonical, |row| row.0) }
+    /// `at`, tried first about where it is when few units before it came or went.
+    pub(crate) fn at_about(&self, place: usize, canonical: u64) -> Option<usize> {
+        (place..self.rows.len().min(place.saturating_add(4))).find(|at| self.rows[*at].0 == canonical).or_else(|| self.at(canonical).ok())
+    }
+    pub(crate) fn nth(&self, at: usize) -> &Baseline { &self.rows[at].1 }
+    pub fn get(&self, canonical: &u64) -> Option<&Baseline> { self.at(*canonical).ok().map(|at| &self.rows[at].1) }
+    pub fn insert(&mut self, canonical: u64, baseline: impl Into<Baseline>) {
+        match self.at(canonical) {
+            Ok(at) => self.rows[at].1 = baseline.into(),
+            Err(at) => {
+                self.rows.insert(at, (canonical, baseline.into()));
+                self.owners.insert(at, None);
+            }
+        }
+    }
+}
+
+impl<B: Into<Baseline>> FromIterator<(u64, B)> for DisclosedBaselines {
+    fn from_iter<I: IntoIterator<Item = (u64, B)>>(rows: I) -> Self {
+        let mut rows: Vec<_> = rows.into_iter().map(|(canonical, baseline)| (canonical, baseline.into())).collect();
+        rows.sort_by_key(|row| row.0);
+        Self { owners: vec![None; rows.len()], rows }
+    }
+}
+
+/// What one Wave B changed in the baselines, so the projectors look at nothing else.
+#[derive(Clone, Debug, Default)]
+pub struct BaselineChanges {
+    /// Counts the Wave Bs: a projector that missed one looks at every unit.
+    pub serial: u64,
+    /// Units whose bytes are not those of the Wave B before, with those (None: a new unit) and what
+    /// differs. Ascending.
+    pub units: Vec<(u64, Option<Baseline>, crate::runtime::expected_view::BaselineChange)>,
+    /// A unit that was there before belongs to another team now.
+    pub owners: bool,
+    /// Units that carry runtime facts now (runtime_fact_state). Ascending.
+    pub with_facts: Vec<u64>,
+}
+
 #[derive(Clone, Debug)]
 pub struct CommittedEntityView {
     pub canonical_id: u64,
@@ -413,7 +485,7 @@ pub struct CommittedEntityView {
     pub overrides: Vec<CommittedVisibilityOverride>,
     pub remember: RememberDisposition,
     /// Fresh authoritative, already allowlisted component baseline.
-    pub disclosed_baseline: Vec<u8>,
+    pub disclosed_baseline: Baseline,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -450,7 +522,7 @@ pub type CommittedVisionOccluders = IndexedVisionOccluders;
 #[derive(Clone, Debug)]
 pub struct WaveBReadView {
     pub tick: u64,
-    pub entities: Arc<[CommittedEntityView]>,
+    pub entities: Arc<Vec<CommittedEntityView>>,
     pub vision_sources: Arc<[CommittedVisionSource]>,
     pub vision_occluders: CommittedVisionOccluders,
     pub brush_regions: crate::runtime::brush_vision::BrushVisionRegions,
@@ -508,10 +580,10 @@ impl TeamVisibilityHistory {
         }
     }
     pub fn push(&mut self, tick: u64, visible: &BTreeSet<u64>) {
-        self.entries.push_back(VisibilityHistoryEntry {
-            tick,
-            visible: Arc::new(visible.clone()),
-        });
+        // Most ticks see what the last one saw: they share its set.
+        let visible = self.entries.back().map(|last| &last.visible).filter(|last| ***last == *visible).cloned()
+            .unwrap_or_else(|| Arc::new(visible.clone()));
+        self.entries.push_back(VisibilityHistoryEntry { tick, visible });
         while self.entries.len() > self.capacity {
             self.entries.pop_front();
         }
@@ -523,11 +595,51 @@ impl TeamVisibilityHistory {
             .find(|entry| entry.tick <= tick)
             .is_some_and(|entry| entry.visible.contains(&entity))
     }
+    /// Brings an earlier [`Self::snapshot`] up to date.
+    pub(crate) fn update(&self, snapshot: &mut BTreeMap<u64, SharedVisibleSet>) {
+        let known = snapshot.last_key_value().map(|(tick, _)| *tick);
+        let (Some(first), Some(from)) = (self.entries.front(), known.and_then(|known| self.entries.iter().rposition(|entry| entry.tick == known))) else {
+            *snapshot = self.snapshot();
+            return;
+        };
+        for entry in self.entries.range(from..) { snapshot.insert(entry.tick, entry.visible.clone()); }
+        while snapshot.first_key_value().is_some_and(|(tick, _)| *tick < first.tick) { snapshot.pop_first(); }
+    }
     pub fn snapshot(&self) -> BTreeMap<u64, SharedVisibleSet> {
         self.entries
             .iter()
             .map(|entry| (entry.tick, entry.visible.clone()))
             .collect()
+    }
+}
+
+/// One team's sight sources by place, the nearest asked first: most units stand next to the source
+/// that sees them. Which source answers never shows, only whether one does.
+pub(crate) struct TeamSight<'a> {
+    near: Vec<&'a CommittedVisionSource>,
+    grid: crate::runtime::native::spatial_grid::PointGrid,
+    reach_raw: i64,
+    /// Sources that reach across the map.
+    wide: Vec<&'a CommittedVisionSource>,
+}
+
+impl<'a> TeamSight<'a> {
+    const WIDE: Fixed64 = Fixed64::from_i32(2600);
+    /// A squared distance loses less than two raw units: no source beyond its radius by this much passes.
+    const SLACK_RAW: i64 = 64;
+
+    pub(crate) fn new(sources: &'a [CommittedVisionSource], team: u32) -> Self {
+        let (wide, near): (Vec<&CommittedVisionSource>, Vec<&CommittedVisionSource>) = sources.iter().filter(|source| source.team == team).partition(|source| source.radius > Self::WIDE);
+        let points: Vec<Vec2> = near.iter().map(|source| source.position).collect();
+        let reach_raw = near.iter().map(|source| source.radius.raw()).max().unwrap_or(0).max(0) + Self::SLACK_RAW;
+        Self { grid: crate::runtime::native::spatial_grid::PointGrid::new(&points), near, reach_raw, wide }
+    }
+
+    /// Whether `sees` holds for a source; `sees` must refuse whatever lies beyond its radius.
+    pub(crate) fn any(&self, at: Vec2, sees: impl Fn(&CommittedVisionSource) -> bool) -> bool {
+        let found = std::cell::Cell::new(false);
+        self.grid.each_outward(at, self.reach_raw, |item| if !found.get() && sees(self.near[item as usize]) { found.set(true); }, |_| !found.get());
+        found.get() || self.wide.iter().any(|source| sees(source))
     }
 }
 
@@ -548,6 +660,8 @@ pub struct TeamVisibilityState {
     /// against a disclosed target when it began, and the team's replica must see
     /// that target alive or dead exactly as the authority does until it releases.
     pub input_grace: BTreeSet<u64>,
+    /// Units grace keeps disclosed this frame though they left the world during the step.
+    pub deleted_in_grace: Vec<u64>,
     #[cfg(test)]
     pub(crate) witness_worker_count: usize,
     #[cfg(test)]
@@ -563,6 +677,7 @@ impl TeamVisibilityState {
             last_remember: BTreeMap::new(),
             sighted: BTreeSet::new(),
             input_grace: BTreeSet::new(),
+            deleted_in_grace: Vec::new(),
             #[cfg(test)]
             witness_worker_count: 0,
             #[cfg(test)]
@@ -575,20 +690,27 @@ impl TeamVisibilityState {
         view: &WaveBReadView,
         transition_delay_ticks: u64,
     ) -> Vec<VisibilityTransition> {
-        let sources: Vec<_> = view
-            .vision_sources
-            .iter()
-            .filter(|source| source.team == self.team)
-            .copied()
-            .collect();
+        let sight = TeamSight::new(&view.vision_sources, self.team);
+        let team = self.team;
+        let sees = |entity: &CommittedEntityView| entity_grant(entity, team).unwrap_or_else(|| sight.any(entity.position, |source|
+            source_sees(source, entity, team, &view.vision_occluders, &view.brush_regions)));
+        // Each answer reads the view alone.
+        let sighted: Vec<bool> = view.entities.par_iter().with_min_len(64).map(sees).collect();
         let mut transitions = Vec::new();
-        self.sighted.clear();
+        self.sighted = view.entities.iter().zip(&sighted).filter(|(_, sighted)| **sighted).map(|(entity, _)| entity.canonical_id).collect();
         let grace = std::mem::take(&mut self.input_grace);
-        let existing: BTreeSet<_> = view
-            .entities
-            .iter()
-            .map(|entity| entity.canonical_id)
-            .collect();
+        debug_assert!(view.entities.windows(2).all(|pair| pair[0].canonical_id < pair[1].canonical_id));
+        // The disclosed units in step with the view's, both ascending.
+        let mut disclosed = vec![false; view.entities.len()];
+        let mut absent = Vec::new();
+        self.deleted_in_grace.clear();
+        let mut at = 0;
+        for canonical_id in &self.index.current {
+            while view.entities.get(at).is_some_and(|entity| entity.canonical_id < *canonical_id) { at += 1; }
+            if view.entities.get(at).is_some_and(|entity| entity.canonical_id == *canonical_id) { disclosed[at] = true; }
+            else if grace.contains(canonical_id) { self.deleted_in_grace.push(*canonical_id); }
+            else { absent.push(*canonical_id); }
+        }
         // Deleted/generation-replaced entities no longer occur in the view loop.
         // Retire only a previously disclosed identity, using its existing memory
         // policy; absence must not disclose a hidden death or hidden coordinates.
@@ -596,8 +718,6 @@ impl TeamVisibilityState {
         // step (it died) stays disclosed for this one frame, like a target that
         // left sight: the team's replica still holds it when it executes the
         // same input, and it retires on the next resolve (E175).
-        let absent: Vec<_> = self.index.current.difference(&existing).copied()
-            .filter(|canonical_id| !grace.contains(canonical_id)).collect();
         for canonical_id in absent {
             self.index.current.remove(&canonical_id);
             self.index.candidates.remove(&canonical_id);
@@ -611,14 +731,10 @@ impl TeamVisibilityState {
                 removed: true,
             });
         }
-        for entity in view.entities.iter() {
-            let sighted =
-                entity_visible_with_brush(entity, self.team, &sources, &view.vision_occluders, &view.brush_regions);
-            if sighted { self.sighted.insert(entity.canonical_id); }
-            let current = self.index.current.contains(&entity.canonical_id);
+        for ((entity, sighted), current) in view.entities.iter().zip(sighted).zip(disclosed) {
             let desired = sighted || (current && grace.contains(&entity.canonical_id));
             if desired == current {
-                self.index.candidates.remove(&entity.canonical_id);
+                if !self.index.candidates.is_empty() { self.index.candidates.remove(&entity.canonical_id); }
                 continue;
             }
             let effective_tick = view.tick.saturating_add(transition_delay_ticks);
@@ -646,7 +762,7 @@ impl TeamVisibilityState {
                 transitions.push(VisibilityTransition::Reveal {
                     canonical_id: entity.canonical_id,
                     effective_tick: view.tick,
-                    baseline: entity.disclosed_baseline.clone(),
+                    baseline: entity.disclosed_baseline.to_vec(),
                 });
             } else {
                 self.index.current.remove(&entity.canonical_id);
@@ -686,41 +802,54 @@ pub(crate) fn entity_visible_with_brush(
     occluders: &(impl LineOfSight + ?Sized),
     brushes: &crate::runtime::brush_vision::BrushVisionRegions,
 ) -> bool {
+    entity_grant(entity, team).unwrap_or_else(|| sources.iter().any(|source| source_sees(source, entity, team, occluders, brushes)))
+}
+
+/// What the unit's scope and rules answer before any sight; None leaves it to the team's sources.
+fn entity_grant(entity: &CommittedEntityView, team: u32) -> Option<bool> {
     // Deny rules have absolute precedence.
     if entity.scope == ReplicationScopeKind::ServerOnly {
-        return false;
+        return Some(false);
     }
-    if resolve_override(&entity.overrides, team) == Some(VisibilityOverrideKind::ForceHide) {
-        return false;
+    let rule = resolve_override(&entity.overrides, team);
+    if rule == Some(VisibilityOverrideKind::ForceHide) {
+        return Some(false);
     }
     // Explicit/public grants precede owner and geometry checks.
-    if entity.scope == ReplicationScopeKind::Public
-        || resolve_override(&entity.overrides, team) == Some(VisibilityOverrideKind::ForceShow)
-    {
-        return true;
+    if entity.scope == ReplicationScopeKind::Public || rule == Some(VisibilityOverrideKind::ForceShow) {
+        return Some(true);
     }
     // 只有 OwnerTeam scope 才能讓擁有者無條件看見。Vision scope 即使是
     // 同隊單位也必須通過幾何視野，否則兩隊會各自直接取得整張地圖的同隊單位。
     if entity.scope == ReplicationScopeKind::OwnerTeam && entity.owner_team == Some(team) {
-        return true;
+        return Some(true);
     }
-    sources.iter().any(|source| {
-        if source.team != team {
-            return false;
-        }
-        // Invisibility hides a unit from the other teams, never from its own (E645: A36's mine
-        // went invisible and left its own team's disclosure).
-        if entity.team != team && source.detection_level < entity.stealth_level {
-            return false;
-        }
-        let delta = entity.position - source.position;
-        delta.length_squared() <= source.radius * source.radius
-            && (has_brush_reveal(entity,team)
-                || crate::runtime::brush_vision::brush_allows_vision(brushes, source.position, entity.position))
-            // Low ground does not see high ground; a team never loses its own units to it.
-            && (entity.team == team || source.sees_high_ground || !occluders.high_ground_hides(source.position, entity.position))
-            && (source.ignores_terrain || occluders.line_of_sight(source.position, entity.position) == LosResult::Clear)
-    })
+    None
+}
+
+/// Whether one of `team`'s sources sees the unit.
+fn source_sees(
+    source: &CommittedVisionSource,
+    entity: &CommittedEntityView,
+    team: u32,
+    occluders: &(impl LineOfSight + ?Sized),
+    brushes: &crate::runtime::brush_vision::BrushVisionRegions,
+) -> bool {
+    if source.team != team {
+        return false;
+    }
+    // Invisibility hides a unit from the other teams, never from its own (E645: A36's mine
+    // went invisible and left its own team's disclosure).
+    if entity.team != team && source.detection_level < entity.stealth_level {
+        return false;
+    }
+    let delta = entity.position - source.position;
+    delta.length_squared() <= source.radius * source.radius
+        && (has_brush_reveal(entity,team)
+            || crate::runtime::brush_vision::brush_allows_vision(brushes, source.position, entity.position))
+        // Low ground does not see high ground; a team never loses its own units to it.
+        && (entity.team == team || source.sees_high_ground || !occluders.high_ground_hides(source.position, entity.position))
+        && (source.ignores_terrain || occluders.line_of_sight(source.position, entity.position) == LosResult::Clear)
 }
 
 #[cfg(test)]
@@ -772,7 +901,7 @@ mod tests {
             stealth_level: 0,
             overrides: Vec::new(),
             remember: RememberDisposition::Forget,
-            disclosed_baseline: Vec::new(),
+            disclosed_baseline: Vec::new().into(),
         }
     }
 
@@ -900,10 +1029,12 @@ mod tests {
         runtime.latest_disclosed_baseline_by_canonical.insert(id(mine), baseline);
         world.insert(runtime);
         world.insert(CommittedProjectionBatch { tick: 5, ordered_outcome_count: 0, facts: Vec::new(), barrier_reached: true });
-        settle_enemy_sight(&mut world, 5);
+        let mut sided = [(id(mine), 1), (id(theirs), 2)];
+        sided.sort();
+        settle_enemy_sight(&mut world, 5, &sided);
         assert_eq!(world.read_resource::<EnemySight>().0, BTreeSet::from([id(mine)]), "team-owned units only");
         let runtime = world.read_resource::<TeamVisibilityRuntime>();
-        let components = decode_disclosed_components(&runtime.latest_disclosed_baseline_by_canonical[&id(mine)]).unwrap();
+        let components = decode_disclosed_components(runtime.latest_disclosed_baseline_by_canonical.get(&id(mine)).unwrap()).unwrap();
         assert_eq!(components[&DISCLOSED_ENEMY_SIGHT_COMPONENT_SCHEMA_ID], [1, 1].as_slice());
         assert_eq!(components[&DEMO_RENDER_COMPONENT_SCHEMA_ID], [7].as_slice(), "other components untouched");
         drop(runtime);
@@ -912,10 +1043,10 @@ mod tests {
             fact: crate::runtime::ObservableFact::EnemySight { seen: true, .. }, .. }]), "{facts:?}");
         // Unchanged next tick: no fact; leaving sight: one `false` fact.
         world.write_resource::<CommittedProjectionBatch>().facts.clear();
-        settle_enemy_sight(&mut world, 5);
+        settle_enemy_sight(&mut world, 5, &sided);
         assert!(world.read_resource::<CommittedProjectionBatch>().facts.is_empty());
         world.write_resource::<TeamVisibilityRuntime>().teams.get_mut(&2).unwrap().index.current.clear();
-        settle_enemy_sight(&mut world, 5);
+        settle_enemy_sight(&mut world, 5, &sided);
         assert!(matches!(world.read_resource::<CommittedProjectionBatch>().facts.as_slice(),
             [OrderedFact { fact: crate::runtime::ObservableFact::EnemySight { seen: false, .. }, .. }]));
         assert!(!world.read_resource::<EnemySight>().0.contains(&id(theirs)));
@@ -1258,6 +1389,7 @@ fn resolve_override(
     overrides: &[CommittedVisibilityOverride],
     team: u32,
 ) -> Option<VisibilityOverrideKind> {
+    if overrides.is_empty() { return None; }
     let matching: Vec<_> = overrides
         .iter()
         .filter(|rule| rule.team.is_none() || rule.team == Some(team))
@@ -1311,12 +1443,16 @@ pub struct TeamVisibilityRuntime {
     pub fog_geometry: Option<crate::runtime::fog_grid::FogGridGeometry>,
     pub teams: BTreeMap<u32, TeamVisibilityState>,
     pub last_transitions: BTreeMap<u32, Vec<VisibilityTransition>>,
-    pub latest_owner_by_canonical: BTreeMap<u64, Option<u32>>,
-    pub latest_demo_render_by_canonical: BTreeMap<u64, Vec<u8>>,
-    pub latest_disclosed_baseline_by_canonical: BTreeMap<u64, Vec<u8>>,
+    pub latest_disclosed_baseline_by_canonical: DisclosedBaselines,
+    pub baseline_changes: BaselineChanges,
 }
 
 impl TeamVisibilityRuntime {
+    /// The team a unit belongs to in the latest view, for input validation.
+    pub fn owner_team(&self, canonical: u64) -> Option<u32> {
+        let view = self.latest_read_view.as_ref()?;
+        view.entities.binary_search_by_key(&canonical, |entity| entity.canonical_id).ok().and_then(|at| view.entities[at].owner_team)
+    }
     pub fn ensure_team(&mut self, team: u32) {
         self.teams
             .entry(team)
@@ -1340,8 +1476,119 @@ pub fn sight_radius(base: Fixed64, buffs: Option<&crate::runtime::BuffStore>, en
     (base + bonus).max(Fixed64::ZERO)
 }
 
-pub fn build_wave_b_read_view(world: &World, tick: u64) -> WaveBReadView {
+pub fn build_wave_b_read_view(world: &World, tick: u64) -> WaveBReadView { committed_view(world, tick).view }
+
+struct CommittedView {
+    view: WaveBReadView,
+    baselines: DisclosedBaselines,
+    /// Units that carry runtime facts.
+    with_facts: Vec<u64>,
+    /// The units of a team that has an opposing one, with that team. Ascending.
+    sided: Vec<(u64, u32)>,
+    changed: Vec<(u64, Option<Baseline>, BaselineChange)>,
+    /// A unit that was there before belongs to another team now.
+    owners: bool,
+}
+
+/// One unit's part of the view, and whether it carries runtime facts, its own sight, its side.
+/// The rows of some units, laid out as the tick keeps them.
+#[derive(Default)]
+struct CommittedPart {
+    entities: Vec<CommittedEntityView>,
+    baselines: DisclosedBaselines,
+    with_facts: Vec<u64>,
+    sided: Vec<(u64, u32)>,
+    changed: Vec<(u64, Option<Baseline>, BaselineChange)>,
+    sources: Vec<CommittedVisionSource>,
+    owners: bool,
+}
+
+impl CommittedPart {
+    fn push(&mut self, row: CommittedRow) {
+        let canonical = row.entity.canonical_id;
+        if row.facts { self.with_facts.push(canonical); }
+        if let Some(side) = row.side { self.sided.push((canonical, side)); }
+        if let Some((before, how)) = row.changed { self.changed.push((canonical, before, how)); }
+        self.sources.extend(row.source);
+        self.owners |= row.owner_changed;
+        self.baselines.rows.push((canonical, row.entity.disclosed_baseline.clone()));
+        self.baselines.owners.push(row.entity.owner_team);
+        self.entities.push(row.entity);
+    }
+
+    fn joined(parts: Vec<Self>, units: usize) -> Self {
+        let mut all = Self { entities: Vec::with_capacity(units), ..Self::default() };
+        all.baselines.rows.reserve(units);
+        all.baselines.owners.reserve(units);
+        for mut part in parts {
+            all.entities.append(&mut part.entities);
+            all.baselines.rows.append(&mut part.baselines.rows);
+            all.baselines.owners.append(&mut part.baselines.owners);
+            all.with_facts.append(&mut part.with_facts);
+            all.sided.append(&mut part.sided);
+            all.changed.append(&mut part.changed);
+            all.sources.append(&mut part.sources);
+            all.owners |= part.owners;
+        }
+        all
+    }
+}
+
+struct CommittedRow {
+    entity: CommittedEntityView,
+    facts: bool,
+    source: Option<CommittedVisionSource>,
+    side: Option<u32>,
+    /// Its bytes are not the last ones, with those (None: a new unit).
+    changed: Option<(Option<Baseline>, BaselineChange)>,
+    owner_changed: bool,
+}
+
+/// Components of one baseline, written straight into its framing.
+struct BaselineWriter { bytes: Vec<u8>, count: u32 }
+
+/// The status icons of a unit; `store` is None for one that carries nothing.
+fn push_status_icons(disclosed: &mut BaselineWriter, store: Option<&crate::runtime::BuffStore>, entity: specs::Entity) {
+    use crate::runtime::buff_visual_state::{BuffVisualSnapshot, NO_ICONS, SCHEMA_ID};
+    match store {
+        Some(store) => disclosed.push((SCHEMA_ID, BuffVisualSnapshot::from_store(store, entity).encode().expect("bounded generated buff IDs"))),
+        None => disclosed.push((SCHEMA_ID, NO_ICONS)),
+    }
+}
+
+impl BaselineWriter {
+    fn push_parts(&mut self, schema: u32, parts: &[&[u8]]) {
+        self.count += 1;
+        self.bytes.extend_from_slice(&schema.to_be_bytes());
+        self.bytes.extend_from_slice(&(parts.iter().map(|part| part.len()).sum::<usize>() as u32).to_be_bytes());
+        for part in parts { self.bytes.extend_from_slice(part); }
+    }
+    fn push(&mut self, (schema, value): (u32, impl AsRef<[u8]>)) {
+        let value = value.as_ref();
+        self.count += 1;
+        self.bytes.extend_from_slice(&schema.to_be_bytes());
+        self.bytes.extend_from_slice(&(value.len() as u32).to_be_bytes());
+        self.bytes.extend_from_slice(value);
+    }
+    fn finish(mut self) -> Vec<u8> {
+        self.bytes[..4].copy_from_slice(&self.count.to_be_bytes());
+        self.bytes
+    }
+}
+
+/// `canonical_disclosed_json` of a component that is one number, remembered: units share few values.
+fn number_json<T: Serialize>(schema: u32, raw: i64, value: &T) -> Arc<[u8]> {
+    thread_local! { static KNOWN: std::cell::RefCell<std::collections::HashMap<(u32, i64), Arc<[u8]>>> = Default::default(); }
+    KNOWN.with(|known| {
+        let mut known = known.borrow_mut();
+        if known.len() > 16384 { known.clear(); }
+        known.entry((schema, raw)).or_insert_with(|| canonical_disclosed_json(value).into()).clone()
+    })
+}
+
+fn committed_view(world: &World, tick: u64) -> CommittedView {
     use crate::runtime::native::comp::*;
+    let lap = crate::runtime::span_probe::span("vis.gather");
     let entities = world.entities();
     let positions = world.read_storage::<Pos>();
     let factions = world.read_storage::<Faction>();
@@ -1369,8 +1616,8 @@ pub fn build_wave_b_read_view(world: &World, tick: u64) -> WaveBReadView {
     let match_state = world.try_fetch::<crate::runtime::MobaMatch>();
     let moba = match_state.is_some();
     let paused = world.try_fetch::<crate::runtime::GamePause>().is_some_and(|pause| pause.is_paused);
-    let unit_attack_states = match_state.as_ref().map(|state| state.disclosed_unit_attack_states(paused)).unwrap_or_default();
-    let attack_ranges=if moba {crate::runtime::attack_visual_state::resolved_attack_ranges(world)}else{BTreeMap::new()};
+    let npcs = match_state.as_ref().map(|state| state.disclosed_npcs());
+    let attack_ranges = moba.then(|| crate::runtime::attack_visual_state::AttackRanges::of(world));
     let structures = match_state.as_ref().map(|state| state.disclosed_structure_states()).unwrap_or_default();
     let channels = match_state.as_ref().map(|state| state.disclosed_channel_states()).unwrap_or_default();
     let buffs = world.try_fetch::<crate::runtime::BuffStore>();
@@ -1380,17 +1627,24 @@ pub fn build_wave_b_read_view(world: &World, tick: u64) -> WaveBReadView {
     let ability_projectiles = world.try_fetch::<crate::runtime::native::ability_projectile::AbilityProjectiles>();
     let enemy_sight = world.try_fetch::<EnemySight>();
 
+    let last = world.try_fetch::<TeamVisibilityRuntime>();
+    let last = last.as_deref();
     // Each row reads only committed state of its own unit, so the rows are built in parallel.
-    let rows: Vec<(specs::Entity, &Pos)> = (&entities, &positions).join().collect();
-    let mut committed_entities: Vec<_> = rows
-        .par_iter()
-        .with_min_len(16)
-        .map(|&(entity, position)| {
+    let mut rows: Vec<(specs::Entity, &Pos)> = (&entities, &positions).join().collect();
+    rows.sort_unstable_by_key(|(entity, _)| crate::runtime::canonical_entity_id(*entity));
+    drop(lap);
+    let lap = crate::runtime::span_probe::span("vis.rows");
+    // v3 vision_day / vision_night: a unit's statuses add to its sight in the day or at night.
+    let night = crate::runtime::native::rules::world::is_night(world);
+    let controls = world.try_fetch::<crate::runtime::native::mind_control::MindControls>();
+    let row = |place: usize, &(entity, position): &(specs::Entity, &Pos)| -> CommittedRow {
             let canonical_id = ((entity.gen().id() as u32 as u64) << 32) | u64::from(entity.id());
+            // Most units carry no status: what the store would answer for them is known.
+            let own = buffs.as_deref().filter(|store| !store.is_bare(entity));
             // Ability projectiles carry their launch team; flight state stays private.
             let flight = ability_projectiles.as_ref().and_then(|rows| rows.0.get(&entity));
             // A mind-controlled unit renders on its own team (mind_control.rs).
-            let team = flight.map(|state| state.team).unwrap_or_else(|| crate::runtime::native::mind_control::home_team(world, entity)
+            let team = flight.map(|state| state.team).unwrap_or_else(|| controls.as_ref().and_then(|controls| controls.home_team(entity))
                 .or_else(|| factions.get(entity).map(|faction| faction.team_id))
                 .map_or(0, |team| team.max(0) as u32));
             let scope = scopes.get(entity).copied().unwrap_or(ReplicationScope {
@@ -1414,10 +1668,19 @@ pub fn build_wave_b_read_view(world: &World, tick: u64) -> WaveBReadView {
                 },
                 owner_player_id: owners.get(entity).map_or(0, |owner| owner.player_id),
             };
-            let mut disclosed = vec![(
+            let mut facts = false;
+            let known_at = last.and_then(|last| last.latest_disclosed_baseline_by_canonical.at_about(place, canonical_id));
+            let known = last.zip(known_at).map(|(last, at)| &last.latest_disclosed_baseline_by_canonical.rows[at].1);
+            // Most units are as they were, or changed a number: one buffer a worker is written over and over.
+            thread_local! { static ROW: std::cell::Cell<Vec<u8>> = const { std::cell::Cell::new(Vec::new()) }; }
+            let mut disclosed = BaselineWriter { bytes: ROW.take(), count: 0 };
+            disclosed.bytes.clear();
+            disclosed.bytes.extend_from_slice(&[0; 4]);
+            disclosed.push((
                 DEMO_RENDER_COMPONENT_SCHEMA_ID,
-                encode_demo_render_state(render_state),
-            )];
+                demo_render_bytes(render_state),
+            ));
+            let mut side = None;
             if let Some(state)=structures.get(&canonical_id) {
                 disclosed.push((DISCLOSED_STRUCTURE_COMPONENT_SCHEMA_ID,state.to_vec()));
             }
@@ -1431,8 +1694,9 @@ pub fn build_wave_b_read_view(world: &World, tick: u64) -> WaveBReadView {
             }
             if moba && flight.is_none() && units.get(entity).is_some()
                 && factions.get(entity).is_some_and(|faction| opposing_team(faction.team_id.max(0) as u32).is_some()) {
+                side = factions.get(entity).map(|faction| faction.team_id.max(0) as u32);
                 let seen = enemy_sight.as_ref().is_some_and(|sight| sight.0.contains(&canonical_id));
-                disclosed.push((DISCLOSED_ENEMY_SIGHT_COMPONENT_SCHEMA_ID, encode_disclosed_enemy_sight(seen)));
+                disclosed.push((DISCLOSED_ENEMY_SIGHT_COMPONENT_SCHEMA_ID, [1, u8::from(seen)]));
             }
             if let Some(faction) = factions.get(entity) {
                 if let Some(faction_kind) = faction_kind_discriminant(&faction.faction_id) {
@@ -1451,13 +1715,13 @@ pub fn build_wave_b_read_view(world: &World, tick: u64) -> WaveBReadView {
                         attackable,
                         alive,
                     };
-                    if let Some(bytes) = encode_disclosed_combat_relation(relation) {
+                    if let Some(bytes) = combat_relation_bytes(relation) {
                         disclosed.push((DISCLOSED_COMBAT_RELATION_COMPONENT_SCHEMA_ID, bytes));
                     }
-                    if let Some(bytes) = buffs.as_ref().and_then(|store| encode_disclosed_target_state(target_states(store, entity))) {
+                    if let Some(bytes) = own.and_then(|store| encode_disclosed_target_state(target_states(store, entity))) {
                         disclosed.push((DISCLOSED_TARGET_STATE_COMPONENT_SCHEMA_ID, bytes));
                     }
-                    if let Some(bytes) = buffs.as_ref().and_then(|store| encode_disclosed_shield(crate::runtime::native::absorb::shield_total(store, entity))) {
+                    if let Some(bytes) = own.and_then(|store| encode_disclosed_shield(crate::runtime::native::absorb::shield_total(store, entity))) {
                         disclosed.push((DISCLOSED_SHIELD_COMPONENT_SCHEMA_ID, bytes));
                     }
                 }
@@ -1487,13 +1751,12 @@ pub fn build_wave_b_read_view(world: &World, tick: u64) -> WaveBReadView {
             if let Some(property) = properties.get(entity) {
                 disclosed.push((
                     DISCLOSED_PROPERTY_COMPONENT_SCHEMA_ID,
-                    encode_disclosed_property(property),
+                    property_bytes(property),
                 ));
                 if moba {
-                    if let Some(buffs) = &buffs {
-                        let bonus = crate::runtime::ability_runtime::unit_stats::damage_taken_bonus(buffs, entity);
-                        disclosed.push((DISCLOSED_INCOMING_DAMAGE_COMPONENT_SCHEMA_ID,
-                            bonus.raw().to_be_bytes().to_vec()));
+                    if buffs.is_some() {
+                        let bonus = own.map_or(Fixed64::ZERO, |own| crate::runtime::ability_runtime::unit_stats::damage_taken_bonus(own, entity));
+                        disclosed.push((DISCLOSED_INCOMING_DAMAGE_COMPONENT_SCHEMA_ID, bonus.raw().to_be_bytes()));
                     }
                 }
             }
@@ -1512,18 +1775,21 @@ pub fn build_wave_b_read_view(world: &World, tick: u64) -> WaveBReadView {
             }
             disclose_json!(heroes, DISCLOSED_HERO_COMPONENT_SCHEMA_ID);
             disclose_json!(attacks, DISCLOSED_ATTACK_COMPONENT_SCHEMA_ID);
-            if moba {if let Some(range)=attack_ranges.get(&canonical_id){disclosed.push((crate::runtime::attack_visual_state::RANGE_SCHEMA_ID,crate::runtime::attack_visual_state::encode_range(*range).expect("bounded resolved range")));}}
-            disclose_json!(facings, DISCLOSED_FACING_COMPONENT_SCHEMA_ID);
-            disclose_json!(turn_speeds, DISCLOSED_TURN_SPEED_COMPONENT_SCHEMA_ID);
+            if let Some(range)=attack_ranges.as_ref().and_then(|ranges| ranges.get(entity, npcs.as_ref())) {disclosed.push((crate::runtime::attack_visual_state::RANGE_SCHEMA_ID,crate::runtime::attack_visual_state::encode_range(range).expect("bounded resolved range")));}
+            if let Some(facing) = facings.get(entity) {
+                disclosed.push((DISCLOSED_FACING_COMPONENT_SCHEMA_ID, number_json(DISCLOSED_FACING_COMPONENT_SCHEMA_ID, facing.0.ticks().into(), facing)));
+            }
+            if let Some(speed) = turn_speeds.get(entity) {
+                disclosed.push((DISCLOSED_TURN_SPEED_COMPONENT_SCHEMA_ID, number_json(DISCLOSED_TURN_SPEED_COMPONENT_SCHEMA_ID, speed.0.raw(), speed)));
+            }
             if let Some(unit_manas) = &unit_manas { disclose_json!(unit_manas, crate::runtime::native::unit_mana::SCHEMA_ID); }
             // A non-hero's own abilities (E531), from its BuffStore rows.
-            if let Some(shown) = buffs.as_ref().and_then(|buffs| crate::runtime::native::unit_abilities::state(buffs, entity)) {
+            if let Some(shown) = own.and_then(|own| crate::runtime::native::unit_abilities::state(own, entity)) {
                 disclosed.push((crate::runtime::native::unit_abilities::SCHEMA_ID, canonical_disclosed_json(&shown)));
             }
-            disclose_json!(
-                collision_radii,
-                DISCLOSED_COLLISION_RADIUS_COMPONENT_SCHEMA_ID
-            );
+            if let Some(radius) = collision_radii.get(entity) {
+                disclosed.push((DISCLOSED_COLLISION_RADIUS_COMPONENT_SCHEMA_ID, number_json(DISCLOSED_COLLISION_RADIUS_COMPONENT_SCHEMA_ID, radius.0.raw(), radius)));
+            }
             disclose_json!(inventories, DISCLOSED_INVENTORY_COMPONENT_SCHEMA_ID);
             if moba && heroes.get(entity).is_some() {
                 disclose_json!(gold, DISCLOSED_GOLD_COMPONENT_SCHEMA_ID);
@@ -1537,29 +1803,28 @@ pub fn build_wave_b_read_view(world: &World, tick: u64) -> WaveBReadView {
             // Unit identity is already public for this disclosed entity. Do not
             // synthesize ScriptUnitTag: that component also enables callbacks.
             // An illusion shows the unit it copies to every team (illusion.rs `look`).
-            let presentation_id = buffs.as_deref().and_then(|buffs| crate::runtime::native::illusion::look(buffs, entity))
+            let presentation_id = own.and_then(|own| crate::runtime::native::illusion::look(own, entity))
                 .or_else(|| script_tags.get(entity).map(|tag| tag.unit_id.as_str()).filter(|id| !id.is_empty()))
                 .or_else(|| units.get(entity).map(|unit| unit.id.as_str()));
-            if let Some(bytes) = presentation_id.and_then(encode_disclosed_presentation_identity) {
-                disclosed.push((DISCLOSED_PRESENTATION_IDENTITY_SCHEMA_ID, bytes));
+            if let Some(id) = presentation_id.filter(|id| disclosed_presentation_id(id)) {
+                disclosed.push_parts(DISCLOSED_PRESENTATION_IDENTITY_SCHEMA_ID, &[&[1, id.len() as u8], id.as_bytes()]);
             }
-            if moba && (heroes.get(entity).is_some() || attacks.get(entity).is_some() || unit_attack_states.contains_key(&crate::runtime::canonical_entity_id(entity))) {
-                let state = unit_attack_states.get(&crate::runtime::canonical_entity_id(entity)).copied()
+            let npc_attack = npcs.as_ref().and_then(|npcs| npcs.attack_state(entity, paused));
+            if moba && (heroes.get(entity).is_some() || attacks.get(entity).is_some() || npc_attack.is_some()) {
+                let state = npc_attack
                     .unwrap_or_else(|| attacks.get(entity).map(crate::runtime::attack_visual_state::AttackVisualState::from_attack).unwrap_or_default());
                 // Diagnostic only (B 2026-11-24, 巡檢): a hero's windup as it leaves for the clients (its first tick).
                 if state.phase == 1 && heroes.get(entity).is_some() && state.elapsed_raw <= 17 {
                     log::info!("OM_ATTACK_TRACE disclose tick={} e={} seq={} elapsed={} duration={} paused={}", tick, entity.id(),
                         state.sequence, state.elapsed_raw, state.duration_raw, state.paused);
                 }
-                disclosed.push((crate::runtime::attack_visual_state::SCHEMA_ID, state.encode().expect("bounded resolved attack timing")));
+                disclosed.push((crate::runtime::attack_visual_state::SCHEMA_ID, state.bytes().expect("bounded resolved attack timing")));
                 let channel = channels.get(&canonical_id).copied().unwrap_or_default();
-                disclosed.push((crate::runtime::channel_visual_state::SCHEMA_ID, channel.encode()));
+                disclosed.push((crate::runtime::channel_visual_state::SCHEMA_ID, channel.bytes()));
                 // Status icons: every fighting unit shows its own (原作 a summon's or a creep's
                 // debuff is on its portrait too, E384); the team projector keeps the hidden ones
                 // to the owner team.
-                let state=buffs.as_ref().map(|store|crate::runtime::buff_visual_state::BuffVisualSnapshot::from_store(store,entity))
-                    .unwrap_or(crate::runtime::buff_visual_state::BuffVisualSnapshot {buffs:crate::runtime::buff_visual_state::BuffVisualState(vec![]),channel_totals:vec![]});
-                disclosed.push((crate::runtime::buff_visual_state::SCHEMA_ID,state.encode().expect("bounded generated buff IDs")));
+                push_status_icons(&mut disclosed, own, entity);
                 // A hero's own script rows seed its team replica's next local life (owner_script_rows).
                 if let (Some(store), Some(hero)) = (buffs.as_ref(), heroes.get(entity)) {
                     use crate::runtime::native::owner_script_rows as rows;
@@ -1569,15 +1834,14 @@ pub fn build_wave_b_read_view(world: &World, tick: u64) -> WaveBReadView {
             } else if moba && summons.as_ref().is_some_and(|summons| summons.get(entity).is_some()) {
                 // A summon that never attacks (a dummy: B24's stele, E597) still shows its statuses
                 // (its life countdown) like every other summon.
-                let state=buffs.as_ref().map(|store|crate::runtime::buff_visual_state::BuffVisualSnapshot::from_store(store,entity))
-                    .unwrap_or(crate::runtime::buff_visual_state::BuffVisualSnapshot {buffs:crate::runtime::buff_visual_state::BuffVisualState(vec![]),channel_totals:vec![]});
-                disclosed.push((crate::runtime::buff_visual_state::SCHEMA_ID,state.encode().expect("bounded generated buff IDs")));
+                push_status_icons(&mut disclosed, own, entity);
             }
             // Ground zones, tethers and the illusion flag (runtime_fact_state); the team projector
             // re-sends them per team and never forwards this component to a replica.
             if moba {
-                if let Some(state)=buffs.as_ref().and_then(|store|crate::runtime::runtime_fact_state::RuntimeFactState::from_store(store,entity)) {
+                if let Some(state)=own.and_then(|store|crate::runtime::runtime_fact_state::RuntimeFactState::from_store(store,entity)) {
                     disclosed.push((crate::runtime::runtime_fact_state::SCHEMA_ID,state.encode().expect("bounded runtime facts")));
+                    facts = true;
                 }
             }
             if let Some(tower) = towers.get(entity) {
@@ -1589,7 +1853,30 @@ pub fn build_wave_b_read_view(world: &World, tick: u64) -> WaveBReadView {
                     canonical_disclosed_json(&safe),
                 ));
             }
-            let baseline = encode_disclosed_baseline(&disclosed);
+            let bytes = disclosed.finish();
+            let baseline = &bytes;
+            let (baseline, changed): (Baseline, _) = match known.filter(|known| ***known == **baseline) {
+                Some(known) => (known.clone(), None),
+                None => {
+                    let how = known.map_or(BaselineChange::WHOLE, |known| BaselineChange::between(known, &baseline));
+                    (baseline.as_slice().into(), Some((known.cloned(), how)))
+                }
+            };
+            ROW.set(bytes);
+            let owner_changed = last.zip(known_at).is_some_and(|(last, at)| last.latest_disclosed_baseline_by_canonical.owners[at] != scope.owner_team);
+            let source = vision.get(entity).map(|source| {
+                // A flyer sees over terrain and trees (E397), and up to high ground.
+                let flying = own.is_some_and(|own| crate::runtime::native::rules::world::flying_sight(own, entity));
+                CommittedVisionSource {
+                    canonical_id,
+                    team: source.team,
+                    position: position.0,
+                    radius: sight_radius(source.radius, own, entity, night),
+                    detection_level: source.detection_level,
+                    ignores_terrain: flying,
+                    sees_high_ground: flying,
+                }
+            });
             let mut entity_overrides:Vec<_>=overrides.get(entity).map(|rule|CommittedVisibilityOverride {
                 team:rule.team,kind:rule.kind,priority:rule.priority,stable_rule_id:rule.stable_rule_id,
             }).into_iter().collect();
@@ -1600,7 +1887,7 @@ pub fn build_wave_b_read_view(world: &World, tick: u64) -> WaveBReadView {
                     }));
                 }
             }
-            CommittedEntityView {
+            CommittedRow { facts, source, side, changed, owner_changed, entity: CommittedEntityView {
                 canonical_id,
                 team,
                 position: position.0,
@@ -1608,7 +1895,7 @@ pub fn build_wave_b_read_view(world: &World, tick: u64) -> WaveBReadView {
                 owner_team: scope.owner_team,
                 stealth_level: {
                     let profile = stealth.get(entity).map(|value| value.stealth_level).unwrap_or(0);
-                    buffs.as_ref().map_or(profile, |buffs| buffs.visible_stealth_level(entity, profile))
+                    own.map_or(profile, |own| own.visible_stealth_level(entity, profile))
                 },
                 overrides: entity_overrides,
                 remember: remembers
@@ -1616,28 +1903,17 @@ pub fn build_wave_b_read_view(world: &World, tick: u64) -> WaveBReadView {
                     .map(|value| value.disposition)
                     .unwrap_or(RememberDisposition::Forget),
                 disclosed_baseline: baseline,
-            }
-        })
-        .collect();
-    committed_entities.sort_by_key(|entity| entity.canonical_id);
-
-    // v3 vision_day / vision_night: a unit's statuses add to its sight in the day or at night.
-    let night = crate::runtime::native::rules::world::is_night(world);
-    let mut vision_sources: Vec<_> = (&entities, &positions, &vision)
-        .join()
-        .map(|(entity, position, source)| {
-        // A flyer sees over terrain and trees (E397), and up to high ground.
-        let flying = buffs.as_deref().is_some_and(|buffs| crate::runtime::native::rules::world::flying_sight(buffs, entity));
-        CommittedVisionSource {
-            canonical_id: ((entity.gen().id() as u32 as u64) << 32) | u64::from(entity.id()),
-            team: source.team,
-            position: position.0,
-            radius: sight_radius(source.radius, buffs.as_deref(), entity, night),
-            detection_level: source.detection_level,
-            ignores_terrain: flying,
-            sees_high_ground: flying,
-        }})
-        .collect();
+            } }
+        };
+    let size = rows.len().div_ceil(rayon::current_num_threads() * 4).max(16);
+    let parts: Vec<CommittedPart> = rows.par_chunks(size).enumerate().map(|(chunk, rows)| {
+        let mut part = CommittedPart::default();
+        for (at, unit) in rows.iter().enumerate() { part.push(row(chunk * size + at, unit)); }
+        part
+    }).collect();
+    drop(lap);
+    let _lap = crate::runtime::span_probe::span("vis.sources");
+    let CommittedPart { entities: views, baselines, with_facts, sided, changed, sources: mut vision_sources, owners } = CommittedPart::joined(parts, rows.len());
     // A unit that provides vision (E392) is a sight of itself for every other team: a point
     // source at its position that detects no stealth, so an invisible carrier stays hidden.
     if let Some(store) = buffs.as_deref() {
@@ -1663,14 +1939,14 @@ pub fn build_wave_b_read_view(world: &World, tick: u64) -> WaveBReadView {
     // E187 §5.5: the indexed form, built once per distinct occluder set.
     let vision_occluders = world.read_resource::<VisionOccluderSet>().committed()
         .with_high_ground(world.try_fetch::<crate::runtime::comp::vision_occluder::HighGround>().map_or_else(Default::default, |ground| *ground));
-    WaveBReadView {
+    CommittedView { baselines, with_facts, sided, changed, owners, view: WaveBReadView {
         tick,
-        entities: committed_entities.into(),
+        entities: views.into(),
         vision_sources: vision_sources.into(),
         vision_occluders,
         brush_regions: world.try_fetch::<crate::runtime::brush_vision::BrushVisionRegions>()
             .map_or_else(Default::default, |regions| (*regions).clone()),
-    }
+    } }
 }
 
 /// (caster team, target) for every pending windup aimed at a unit that still exists (E294).
@@ -1690,7 +1966,24 @@ fn windup_target_grace(world: &World, view: &WaveBReadView) -> Vec<(u32, u64)> {
 
 /// Called only after Wave A outcome/fact reduction and `World::maintain`.
 pub fn run_committed_visibility_wave_b(world: &mut World, tick: u64, delay: u64) {
-    let view = build_wave_b_read_view(world, tick);
+    let view = committed_view(world, tick);
+    settle_wave_b(world, view, tick, delay);
+}
+
+/// The same with the reduction of the tick's outcomes and facts beside it: that only orders what the
+/// tick has already emitted, and the committed state is read, not written. `store` puts its result
+/// into the world before anything of Wave B is.
+pub fn run_wave_b_beside<T: Send, E: Send>(world: &mut World, tick: u64, delay: u64, reduce: impl FnOnce() -> Result<T, E> + Send,
+    store: impl FnOnce(&mut World, T)) -> Result<(), E> {
+    let committed = &*world;
+    let (reduced, view) = rayon::join(reduce, || committed_view(committed, tick));
+    store(world, reduced?);
+    settle_wave_b(world, view, tick, delay);
+    Ok(())
+}
+
+fn settle_wave_b(world: &mut World, view: CommittedView, tick: u64, delay: u64) {
+    let CommittedView { view, baselines, with_facts, sided, changed, owners } = view;
     let mut grace: BTreeMap<u32, BTreeSet<u64>> = BTreeMap::new();
     if let Some(projection) = world.try_fetch::<crate::runtime::TeamProjectionRuntime>() {
         for input in &projection.pending_accepted_inputs {
@@ -1700,38 +1993,12 @@ pub fn run_committed_visibility_wave_b(world: &mut World, tick: u64, delay: u64)
     for (team, target) in windup_target_grace(world, &view) {
         grace.entry(team).or_default().insert(target);
     }
+    let lap = crate::runtime::span_probe::span("vis.maps");
     let mut runtime = world.write_resource::<TeamVisibilityRuntime>();
-    runtime.latest_owner_by_canonical = view
-        .entities
-        .iter()
-        .map(|entity| (entity.canonical_id, entity.owner_team))
-        .collect();
-    // Last tick's buffers are written over: a match keeps mostly the same units.
-    let mut renders = std::mem::take(&mut runtime.latest_demo_render_by_canonical);
-    let mut baselines = std::mem::take(&mut runtime.latest_disclosed_baseline_by_canonical);
-    runtime.latest_demo_render_by_canonical = view
-        .entities
-        .iter()
-        .filter_map(|entity| {
-            (entity.disclosed_baseline.len() >= 12).then(|| {
-                let len = u32::from_be_bytes(entity.disclosed_baseline[8..12].try_into().unwrap())
-                    as usize;
-                let mut bytes = renders.remove(&entity.canonical_id).unwrap_or_default();
-                bytes.clear();
-                bytes.extend_from_slice(&entity.disclosed_baseline[12..12 + len]);
-                (entity.canonical_id, bytes)
-            })
-        })
-        .collect();
-    runtime.latest_disclosed_baseline_by_canonical = view
-        .entities
-        .iter()
-        .map(|entity| {
-            let mut bytes = baselines.remove(&entity.canonical_id).unwrap_or_default();
-            bytes.clone_from(&entity.disclosed_baseline);
-            (entity.canonical_id, bytes)
-        })
-        .collect();
+    // Freeing two thousand old baselines is nobody's hurry.
+    let old = (std::mem::replace(&mut runtime.latest_disclosed_baseline_by_canonical, baselines), runtime.latest_read_view.take());
+    crate::runtime::behind::later(move || drop(old));
+    runtime.baseline_changes = BaselineChanges { serial: runtime.baseline_changes.serial.wrapping_add(1), units: changed, owners, with_facts };
     // This game mode is intentionally fixed to the two opposing LoL-style
     // teams. Neutral faction 0 never receives a disclosure stream.
     for team in crate::runtime::SUPPORTED_REPLICA_TEAMS {
@@ -1741,7 +2008,10 @@ pub fn run_committed_visibility_wave_b(world: &mut World, tick: u64, delay: u64)
         if let Some(state) = runtime.teams.get_mut(&team) { state.input_grace = targets; }
     }
     let mut states: Vec<_> = std::mem::take(&mut runtime.teams).into_values().collect();
+    drop(lap);
+    let lap = crate::runtime::span_probe::span("vis.resolve");
     let results = run_team_wave_b_parallel(&view, &mut states, delay);
+    drop(lap);
     runtime.teams = states
         .into_iter()
         .map(|state| (state.team, state))
@@ -1749,47 +2019,70 @@ pub fn run_committed_visibility_wave_b(world: &mut World, tick: u64, delay: u64)
     runtime.last_transitions = results.into_iter().collect();
     runtime.latest_read_view = Some(Arc::new(view));
     drop(runtime);
-    settle_enemy_sight(world, tick);
+    let _lap = crate::runtime::span_probe::span("vis.settle");
+    settle_enemy_sight(world, tick, &sided);
 }
 
 /// E312: after this Wave B, which team-owned units the opposing team has disclosed. A change is
 /// written into this tick's baselines (the projector's expected view and any reveal) and sent to
 /// the unit's own team as an `EnemySight` fact in this tick's committed batch, so the authority's
 /// next step and the team's replica read the same answer.
-fn settle_enemy_sight(world: &mut World, tick: u64) {
+fn settle_enemy_sight(world: &mut World, tick: u64, sided: &[(u64, u32)]) {
     use crate::runtime::{FactAudience, FactKind, FactOrderingKey, FactPhase, ObservableFact};
     if world.try_fetch::<crate::runtime::MobaMatch>().is_none() { return; }
     if world.try_fetch::<EnemySight>().is_none() { world.insert(EnemySight::default()); }
-    let rows: Vec<(u64, u32, bool)> = {
+    let mut changed: Vec<(u64, u32, bool)> = Vec::new();
+    let mut seen = Vec::new();
+    {
         let runtime = world.read_resource::<TeamVisibilityRuntime>();
+        let sight = world.read_resource::<EnemySight>();
+        // Every list ascends: each unit is looked for from where the last one was found.
+        let mut disclosed = crate::runtime::SUPPORTED_REPLICA_TEAMS.map(|team| (team, runtime.teams.get(&team).map(|state| state.index.current.iter().peekable())));
+        let mut last = sight.0.iter().peekable();
+        let holds = |rows: &mut std::iter::Peekable<std::collections::btree_set::Iter<u64>>, canonical: u64| {
+            while rows.next_if(|row| **row < canonical).is_some() {}
+            rows.peek().is_some_and(|row| **row == canonical)
+        };
+        for (canonical, team) in sided.iter().copied() {
+            let other = opposing_team(team);
+            let now = disclosed.iter_mut().find(|row| Some(row.0) == other).and_then(|row| row.1.as_mut()).is_some_and(|rows| holds(rows, canonical));
+            if now { seen.push(canonical); }
+            if holds(&mut last, canonical) != now { changed.push((canonical, team, now)); }
+        }
+        // A unit that had been seen and has no place any more, but still a side.
         let flights = world.try_fetch::<crate::runtime::native::ability_projectile::AbilityProjectiles>();
         let (entities, factions, units) = (world.entities(), world.read_storage::<crate::Faction>(), world.read_storage::<crate::Unit>());
-        (&entities, &factions, &units).join().filter_map(|(entity, faction, _)| {
-            if flights.as_ref().is_some_and(|rows| rows.0.contains_key(&entity)) { return None; }
-            let team = faction.team_id.max(0) as u32;
-            let other = opposing_team(team)?;
-            let canonical = crate::runtime::canonical_entity_id(entity);
-            Some((canonical, team, runtime.teams.get(&other).is_some_and(|state| state.index.current.contains(&canonical))))
-        }).collect()
-    };
-    let changed: Vec<(u64, u32, bool)> = {
-        let sight = world.read_resource::<EnemySight>();
-        rows.iter().copied().filter(|(canonical, _, seen)| sight.0.contains(canonical) != *seen).collect()
-    };
-    world.write_resource::<EnemySight>().0 = rows.iter().filter(|row| row.2).map(|row| row.0).collect();
+        for canonical in sight.0.iter().filter(|canonical| sided.binary_search_by_key(*canonical, |row| row.0).is_err()) {
+            let entity = entities.entity(*canonical as u32);
+            if crate::runtime::canonical_entity_id(entity) != *canonical || !entities.is_alive(entity) || units.get(entity).is_none()
+                || flights.as_ref().is_some_and(|rows| rows.0.contains_key(&entity)) { continue; }
+            let Some(team) = factions.get(entity).map(|faction| faction.team_id.max(0) as u32).filter(|team| opposing_team(*team).is_some()) else { continue };
+            changed.push((*canonical, team, false));
+        }
+    }
+    {
+        let mut sight = world.write_resource::<EnemySight>();
+        if sight.0.len() != seen.len() || !sight.0.iter().eq(seen.iter()) { sight.0 = seen.into_iter().collect(); }
+    }
     if changed.is_empty() { return; }
     {
         let mut runtime = world.write_resource::<TeamVisibilityRuntime>();
         for (canonical, _, seen) in &changed {
             let value = encode_disclosed_enemy_sight(*seen);
-            let patch = |baseline: &mut Vec<u8>| {
-                if let Some(next) = replace_disclosed_component(baseline, DISCLOSED_ENEMY_SIGHT_COMPONENT_SCHEMA_ID, &value) { *baseline = next; }
-            };
-            if let Some(baseline) = runtime.latest_disclosed_baseline_by_canonical.get_mut(canonical) { patch(baseline); }
+            let patched = |baseline: &[u8]| replace_disclosed_component(baseline, DISCLOSED_ENEMY_SIGHT_COMPONENT_SCHEMA_ID, &value);
+            if let Ok(at) = runtime.latest_disclosed_baseline_by_canonical.at(*canonical) {
+                let runtime = &mut *runtime;
+                let baseline = &mut runtime.latest_disclosed_baseline_by_canonical.rows[at].1;
+                if let Some(next) = patched(baseline) {
+                    let units = &mut runtime.baseline_changes.units;
+                    if let Err(at) = units.binary_search_by_key(canonical, |row| row.0) { units.insert(at, (*canonical, Some(baseline.clone()), BaselineChange::default())); }
+                    *baseline = next.into();
+                }
+            }
             for transitions in runtime.last_transitions.values_mut() {
                 for transition in transitions.iter_mut() {
                     if let VisibilityTransition::Reveal { canonical_id, baseline, .. } = transition {
-                        if canonical_id == canonical { patch(baseline); }
+                        if canonical_id == canonical { if let Some(next) = patched(baseline) { *baseline = next; } }
                     }
                 }
             }

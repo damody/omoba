@@ -7,6 +7,7 @@ use crate::runtime::native::combat_acquisition::{
 use crate::tick::hero_move_tick::path_hits_regions;
 use omoba_core::runtime::ability_runtime::BuffStore;
 use omoba_sim::{fixed::SCALE, Fixed64, Vec2 as SimVec2};
+use rayon::prelude::*;
 use specs::{shred, Entities, Join, Read, ReadStorage, SystemData, Write, WriteStorage};
 use std::collections::{BTreeSet, VecDeque};
 
@@ -58,7 +59,7 @@ pub struct HeroCommandData<'a> {
     searcher: Read<'a, Searcher>,
     regions: Read<'a, BlockedRegions>,
     /// Static terrain memo kept across ticks (wall clock only, never state).
-    nav_memo: Option<Write<'a, NavMemo>>,
+    nav_memos: Option<Write<'a, HeroNavMemos>>,
     buff_store: Read<'a, omoba_core::runtime::ability_runtime::BuffStore>,
     is_buildings: ReadStorage<'a, IsBuilding>,
     queues: WriteStorage<'a, HeroCommandQueue>,
@@ -98,15 +99,15 @@ impl<'a> System<'a> for Sys {
         let arrive_eps = Fixed64::from_raw(768);
         // Built once per distinct terrain, not every tick (E187 §5.6).
         let terrain = TerrainIndex::cached(&data.regions);
-        let terrain = &*terrain;
-        // The memo lives across ticks (E521): the world's resource when it keeps one, else this
-        // thread's, like static_next_waypoint. It only holds public terrain answers and is cleared
-        // when the terrain fingerprint changes, so keeping it changes no path.
-        thread_local! { static MEMO: std::cell::RefCell<NavMemo> = std::cell::RefCell::new(NavMemo::default()); }
-        let nav = std::cell::RefCell::new(match data.nav_memo.as_deref_mut() {
-            Some(memo) => std::mem::take(memo),
-            None => MEMO.with(|memo| memo.try_borrow_mut().map(|mut memo| std::mem::take(&mut *memo)).unwrap_or_default()),
-        });
+        // Each hero's memo lives across ticks (E521): in the world's resource when it keeps one, else
+        // with this thread, like static_next_waypoint. A memo only holds public terrain answers and is
+        // cleared when the terrain fingerprint changes, so keeping it changes no path, and heroes that
+        // search in the same tick do it side by side.
+        thread_local! { static MEMOS: std::cell::RefCell<HeroNavMemos> = std::cell::RefCell::new(HeroNavMemos::default()); }
+        let mut memos = match data.nav_memos.as_deref_mut() {
+            Some(memos) => std::mem::take(memos),
+            None => MEMOS.with(|memos| memos.try_borrow_mut().map(|mut memos| std::mem::take(&mut *memos)).unwrap_or_default()),
+        };
         let hero_ids: BTreeSet<specs::Entity> = (&data.entities, &data.heroes)
             .join()
             .map(|(entity, _hero)| entity)
@@ -135,21 +136,27 @@ impl<'a> System<'a> for Sys {
                 ward_bodies: &data.ward_bodies,
                 buffs: Some(&*data.buff_store),
             };
-            let read = HeroCommandRead {
-                pos: &data.pos,
-                factions: &data.factions,
-                attacks: &data.attacks,
-                radii: &data.radii,
-                searcher: &*data.searcher,
-                regions: &*data.regions,
-                terrain: &terrain,
-                nav: &nav,
-                buff_store: &*data.buff_store,
-                is_buildings: &data.is_buildings,
-            };
-            (&data.entities, &data.heroes, &data.pos)
-                .join()
-                .filter_map(|(entity, _hero, pos)| {
+            let rows: Vec<(specs::Entity, Pos)> = (&data.entities, &data.heroes, &data.pos).join().map(|(entity, _hero, pos)| (entity, *pos)).collect();
+            memos.0.retain(|entity, _| rows.iter().any(|row| row.0 == *entity));
+            let jobs: Vec<(specs::Entity, Pos, NavMemo)> = rows.into_iter().map(|(entity, pos)| (entity, pos, memos.0.remove(&entity).unwrap_or_default())).collect();
+            let data = &data;
+            let (decided, kept): (Vec<_>, Vec<_>) = jobs.into_par_iter().with_max_len(1)
+                .map(|(entity, pos, memo)| {
+                    let _held = TerrainIndex::hold_as(&data.regions, terrain.clone());
+                    let nav = std::cell::RefCell::new(memo);
+                    let read = HeroCommandRead {
+                        pos: &data.pos,
+                        factions: &data.factions,
+                        attacks: &data.attacks,
+                        radii: &data.radii,
+                        searcher: &*data.searcher,
+                        regions: &*data.regions,
+                        terrain: &terrain,
+                        nav: &nav,
+                        buff_store: &*data.buff_store,
+                        is_buildings: &data.is_buildings,
+                    };
+                    let decision = (|| {
                     let queue = data.queues.get(entity);
                     let direction = data.owners.get(entity)
                         .and_then(|owner| data.moba.as_ref().map(|state| state.direction_for_source(owner.player_id, entity)))
@@ -173,16 +180,20 @@ impl<'a> System<'a> for Sys {
                         &acquisition,
                         entity,
                         pos.0,
-                        auto_engage(&data, &acquisition, entity, pos.0, queue.clone()),
+                        auto_engage(data, &acquisition, entity, pos.0, queue.clone()),
                         arrive_eps,
                     ))
+                    })();
+                    (decision, (entity, nav.into_inner()))
                 })
-                .collect()
+                .unzip();
+            memos.0.extend(kept);
+            decided.into_iter().flatten().collect()
         };
         decisions.sort_by_key(|decision| decision.entity.id());
-        match data.nav_memo.as_deref_mut() {
-            Some(memo) => *memo = nav.into_inner(),
-            None => MEMO.with(|memo| if let Ok(mut memo) = memo.try_borrow_mut() { *memo = nav.into_inner(); }),
+        match data.nav_memos.as_deref_mut() {
+            Some(kept) => *kept = memos,
+            None => MEMOS.with(|kept| if let Ok(mut kept) = kept.try_borrow_mut() { *kept = memos; }),
         }
 
         if let Some(plan)=data.directional_steps.as_mut() {
@@ -510,6 +521,7 @@ fn plan_next_waypoint(
     from: SimVec2,
     target: SimVec2,
 ) -> Option<SimVec2> {
+    let _lap = crate::runtime::span_probe::span("hc.path");
     // A flyer goes straight over terrain and trees (E397).
     if omoba_core::runtime::native::rules::world::flying_for_pathing(data.buff_store, entity) { return Some(target); }
     let radius = data.radii.get(entity).map(|r| r.0).unwrap_or_else(|| Fixed64::from_i32(20));
@@ -624,23 +636,27 @@ impl TerrainIndex {
 
     /// The match's terrain index, built once per distinct terrain (E187 §5.6): callers that only
     /// hold `BlockedRegions` share it instead of rebuilding it on every query.
-    pub(crate) fn cached(regions: &BlockedRegions) -> std::rc::Rc<TerrainIndex> {
+    pub(crate) fn cached(regions: &BlockedRegions) -> std::sync::Arc<TerrainIndex> {
         if let Some(held) = HELD_TERRAIN.with(|held| held.borrow().iter().rev()
             .find(|(address, _)| *address == std::ptr::from_ref(regions) as usize).map(|(_, index)| index.clone())) {
             return held;
         }
-        type Shape = Vec<Vec<(u32, u32)>>;
         thread_local! {
             /// Oldest first; a few, because a unit inside a blocker asks about a terrain of its own.
-            static CACHE: std::cell::RefCell<Vec<(Shape, std::rc::Rc<TerrainIndex>)>> = const { std::cell::RefCell::new(Vec::new()) };
+            static CACHE: std::cell::RefCell<Vec<(BlockedRegions, std::sync::Arc<TerrainIndex>)>> = const { std::cell::RefCell::new(Vec::new()) };
         }
-        // Reused only for bit-identical points (the exact geometry the index was built from).
-        let same = |shape: &Shape| shape.len() == regions.0.len() && shape.iter().zip(&regions.0).all(|(cached, region)|
-            cached.len() == region.points.len() && cached.iter().zip(&region.points).all(|(c, p)| *c == (p.x.to_bits(), p.y.to_bits())));
+        // Reused only for bit-identical points (the exact geometry the index was built from): the very
+        // same list, or, once for each new list, one that reads the same.
+        let equal = |known: &BlockedRegions| known.0.len() == regions.0.len() && known.0.iter().zip(&regions.0).all(|(a, b)|
+            a.points.len() == b.points.len() && a.points.iter().zip(&b.points).all(|(a, b)| (a.x.to_bits(), a.y.to_bits()) == (b.x.to_bits(), b.y.to_bits())));
         CACHE.with(|cache| {
-            if let Some((_, index)) = cache.borrow().iter().rev().find(|(shape, _)| same(shape)) { return index.clone(); }
-            let shape = regions.0.iter().map(|region| region.points.iter().map(|p| (p.x.to_bits(), p.y.to_bits())).collect()).collect();
-            let index = std::rc::Rc::new(TerrainIndex::new(regions));
+            if let Some((_, index)) = cache.borrow().iter().rev().find(|(known, _)| known.same(regions)) { return index.clone(); }
+            if let Some((known, index)) = cache.borrow_mut().iter_mut().rev().find(|(known, _)| equal(known)) {
+                *known = regions.clone();
+                return index.clone();
+            }
+            let shape = regions.clone();
+            let index = std::sync::Arc::new(TerrainIndex::new(regions));
             let mut cache = cache.borrow_mut();
             if cache.len() >= 4 { cache.remove(0); }
             cache.push((shape, index.clone()));
@@ -652,14 +668,19 @@ impl TerrainIndex {
     /// guard drops. The guard borrows `regions`, so they cannot change or move while it lives. A
     /// system that asks for many paths in one tick holds it (nobu: 1,869 regions a comparison).
     pub(crate) fn hold(regions: &BlockedRegions) -> HeldTerrain<'_> {
-        let index = Self::cached(regions);
+        Self::hold_as(regions, Self::cached(regions))
+    }
+
+    /// The same on another thread, with the index somebody already found for these very `regions`:
+    /// every worker of a parallel section would compare all the points for itself.
+    pub(crate) fn hold_as(regions: &BlockedRegions, index: std::sync::Arc<TerrainIndex>) -> HeldTerrain<'_> {
         HELD_TERRAIN.with(|held| held.borrow_mut().push((std::ptr::from_ref(regions) as usize, index)));
         HeldTerrain { _regions: regions, _thread: std::marker::PhantomData }
     }
 }
 
 thread_local! {
-    static HELD_TERRAIN: std::cell::RefCell<Vec<(usize, std::rc::Rc<TerrainIndex>)>> = const { std::cell::RefCell::new(Vec::new()) };
+    static HELD_TERRAIN: std::cell::RefCell<Vec<(usize, std::sync::Arc<TerrainIndex>)>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
 /// See [`TerrainIndex::hold`].
@@ -680,6 +701,10 @@ impl Drop for HeldTerrain<'_> {
 /// two cell centres blocked) per radius. They depend only on public terrain,
 /// so a memo hit is the same bool the geometry would return; it is cleared
 /// whenever the terrain fingerprint changes and bounded in size.
+/// Each living hero's own.
+#[derive(Default)]
+pub struct HeroNavMemos(std::collections::HashMap<specs::Entity, NavMemo>);
+
 #[derive(Default)]
 pub struct NavMemo {
     fingerprint: Option<u64>,
@@ -1189,7 +1214,7 @@ mod tests {
             vek::Vec2::new(x0, y0), vek::Vec2::new(x1, y0), vek::Vec2::new(x1, y1), vek::Vec2::new(x0, y1)] };
         let radius = Fixed64::from_i32(20);
         // split38: a lane route point inside a jungle wall.
-        let wall = BlockedRegions(vec![rect("jungle_wall", 400.0, 3300.0, 1000.0, 3420.0)]);
+        let wall = BlockedRegions::new(vec![rect("jungle_wall", 400.0, 3300.0, 1000.0, 3420.0)]);
         let terrain = TerrainIndex::new(&wall);
         let mut memo = NavMemo::default();
         let (from, inside) = (p(760, 2560), p(845, 3351));
@@ -1206,7 +1231,7 @@ mod tests {
         assert!(far.y > from.y);
         // A pen too small for any other grid cell: the hero cannot get closer, so no
         // order is produced and the caller rejects it with UNREACHABLE.
-        let pen = BlockedRegions(vec![rect("n", 0.0, 30.0, 60.0, 70.0), rect("s", 0.0, -70.0, 60.0, -30.0),
+        let pen = BlockedRegions::new(vec![rect("n", 0.0, 30.0, 60.0, 70.0), rect("s", 0.0, -70.0, 60.0, -30.0),
             rect("w", -40.0, -70.0, 0.0, 70.0), rect("e", 60.0, -70.0, 100.0, 70.0)]);
         let pen_terrain = TerrainIndex::new(&pen);
         assert_eq!(static_nearest_reachable(p(30, 0), p(30, 1000), radius, &pen_terrain, &mut NavMemo::default()), None);
@@ -1255,11 +1280,11 @@ mod tests {
 
     #[test]
     fn terrain_index_matches_path_hits_regions_and_memo_follows_terrain_changes() {
-        let wall = |x: f32| BlockedRegions(vec![BlockedRegion { name: "wall".into(), points: vec![
+        let wall = |x: f32| BlockedRegions::new(vec![BlockedRegion { name: "wall".into(), points: vec![
             vek::Vec2::new(x, -500.0), vek::Vec2::new(x + 40.0, -500.0), vek::Vec2::new(x + 40.0, 500.0), vek::Vec2::new(x, 500.0)] }]);
         let radius = Fixed64::from_i32(20);
         let p = |x: i32, y: i32| SimVec2::new(Fixed64::from_i32(x), Fixed64::from_i32(y));
-        for regions in [wall(100.0), wall(300.0), BlockedRegions(vec![BlockedRegion { name: "nan".into(), points: vec![vek::Vec2::new(f32::NAN, 0.0); 4] }])] {
+        for regions in [wall(100.0), wall(300.0), BlockedRegions::new(vec![BlockedRegion { name: "nan".into(), points: vec![vek::Vec2::new(f32::NAN, 0.0); 4] }])] {
             let index = TerrainIndex::new(&regions);
             for (a, b) in [(p(0, 0), p(400, 0)), (p(0, 0), p(0, 300)), (p(200, 0), p(200, 0)), (p(-50, 600), p(450, 600))] {
                 assert_eq!(index.hits(a, b, radius), path_hits_regions(a, b, radius, &regions));
@@ -1428,7 +1453,7 @@ mod tests {
     fn npc_static_navigation_detours_and_returns_at_60hz() {
         let from = SimVec2::new(Fixed64::ZERO, Fixed64::ZERO);
         let target = SimVec2::new(Fixed64::from_i32(192), Fixed64::ZERO);
-        let regions = BlockedRegions(vec![BlockedRegion { name: "thin-npc-wall".into(),
+        let regions = BlockedRegions::new(vec![BlockedRegion { name: "thin-npc-wall".into(),
             points: vec![vek::Vec2::new(80.0,-30.0),vek::Vec2::new(81.0,-30.0),
                 vek::Vec2::new(81.0,30.0),vek::Vec2::new(80.0,30.0)] }]);
         let radius = Fixed64::from_i32(20);

@@ -56,50 +56,31 @@ impl<'a> System<'a> for Sys {
         let master_seed: u64 = tr.master_seed.0;
         let tick: u32 = tr.tick.0 as u32;
 
-        // 收集所有單位的屬性用於傷害計算
+        // 只收集這個 tick 傷害雙方的屬性；其餘單位的屬性沒有人會讀。
         let mut unit_stats: HashMap<Entity, NativeDamageStats> = HashMap::new();
         let modifiers=crate::runtime::UnitStats::from_refs(&tr.buffs,false);
-
-        // Bodies without Unit/Hero still own defenses and shared accuracy buffs.
-        // Unit and Hero passes below retain their established base precedence.
-        for (entity, properties) in (&tr.entities, &tr.properties).join() {
-            if tr.units.get(entity).is_some() || tr.heroes.get(entity).is_some() { continue; }
-            unit_stats.insert(entity, (
-                modifiers.final_armor(properties.def_physic,entity),
-                resistance_percent(&modifiers,properties.def_magic,entity),
-                NO_CRIT, modifiers.evasion_chance(entity), modifiers.miss_chance(entity),
-            ));
-        }
-
-        // 收集 Unit 屬性
-        for (entity, unit, _properties) in (&tr.entities, &tr.units, &tr.properties).join() {
-            unit_stats.insert(
-                entity,
-                (
-                    modifiers.final_armor(unit.base_armor,entity),
-                    resistance_percent(&modifiers,unit.magic_resistance,entity),
-                    NO_CRIT,
-                    modifiers.evasion_chance(entity),
-                    modifiers.miss_chance(entity),
-                ),
-            );
-        }
-
-        // 收集 Hero 屬性
-        for (entity, hero, properties) in (&tr.entities, &tr.heroes, &tr.properties).join() {
-            let (critical,_)=(NO_CRIT,hero);
-            unit_stats.insert(
-                entity,
-                (
-                    modifiers.final_armor(properties.def_physic,entity),
-                    // A hero's pool is capped by the game rules (rules::magic_resist).
-                    super::super::rules::magic_resist::hero_percent(&modifiers,entity,properties.def_magic,
-                        tr.moba.as_ref().and_then(|state| state.config.game_rules).as_ref()),
-                    critical,
-                    modifiers.evasion_chance(entity),
-                    modifiers.miss_chance(entity),
-                ),
-            );
+        // A hero's pool is capped by the game rules (rules::magic_resist).
+        let hero_rules=tr.moba.as_ref().and_then(|state| state.config.game_rules);
+        // A hero's defenses come before a Unit's, and a Unit's before a body's that is neither; that
+        // body still owns defenses and shared accuracy buffs.
+        let stats_of=|entity:Entity|->Option<NativeDamageStats> {
+            let properties=tr.properties.get(entity).filter(|_| tr.entities.is_alive(entity))?;
+            let (armor,resistance)=if tr.heroes.get(entity).is_some() {
+                (modifiers.final_armor(properties.def_physic,entity),
+                    super::super::rules::magic_resist::hero_percent(&modifiers,entity,properties.def_magic,hero_rules.as_ref()))
+            } else if let Some(unit)=tr.units.get(entity) {
+                (modifiers.final_armor(unit.base_armor,entity),resistance_percent(&modifiers,unit.magic_resistance,entity))
+            } else {
+                (modifiers.final_armor(properties.def_physic,entity),resistance_percent(&modifiers,properties.def_magic,entity))
+            };
+            Some((armor,resistance,NO_CRIT,modifiers.evasion_chance(entity),modifiers.miss_chance(entity)))
+        };
+        for damage_inst in tw.damage_instances.iter() {
+            for entity in [damage_inst.source.source_entity,damage_inst.target] {
+                if let std::collections::hash_map::Entry::Vacant(slot)=unit_stats.entry(entity) {
+                    if let Some(stats)=stats_of(entity) {slot.insert(stats);}
+                }
+            }
         }
 
         // 處理所有傷害實例
@@ -184,7 +165,7 @@ impl<'a> System<'a> for Sys {
                         } else {
                             omb_script_abi::types::projection_policy_ids::DIRECT_COMBAT
                         }
-                        .to_owned(),
+                        .into(),
                     ),
                     fact: crate::runtime::ObservableFact::DirectCombat {
                         source,
@@ -202,7 +183,7 @@ impl<'a> System<'a> for Sys {
                 let _=tr.facts.emit(crate::runtime::OrderedFact {
                     key:crate::runtime::FactOrderingKey {tick:u64::from(tick),phase:crate::runtime::FactPhase::Step,
                         canonical_source_order:target,local_ordinal:local_ordinal as u32,fact_kind:crate::runtime::FactKind::AttackAvoided},
-                    audience:crate::runtime::FactAudience::VisibilityPolicy(omb_script_abi::types::projection_policy_ids::PROJECTILE.to_owned()),
+                    audience:crate::runtime::FactAudience::VisibilityPolicy(omb_script_abi::types::projection_policy_ids::PROJECTILE.into()),
                     fact:crate::runtime::ObservableFact::AttackAvoided {target},
                 });
                 log::info!("Attack avoided by evasion or source miss");

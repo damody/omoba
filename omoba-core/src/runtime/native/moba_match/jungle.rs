@@ -609,7 +609,7 @@ fn emit_camp_pose(world: &World, entity: Entity, pos: Vec2, facing_ticks: Option
             phase: crate::runtime::FactPhase::PreStep, canonical_source_order: source,
             local_ordinal: 0, fact_kind: crate::runtime::FactKind::PreStepMovement },
         audience: crate::runtime::FactAudience::VisibilityPolicy(
-            omb_script_abi::types::projection_policy_ids::MOVEMENT.to_owned()),
+            omb_script_abi::types::projection_policy_ids::MOVEMENT.into()),
         fact: crate::runtime::ObservableFact::Movement { source, x_mm: pos.x.raw(), y_mm: pos.y.raw(), facing_ticks },
     }).expect("camp movement fact");
 }

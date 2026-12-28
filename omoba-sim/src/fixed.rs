@@ -52,8 +52,21 @@ impl Fixed64 {
         if self.0 <= 0 {
             return Fixed64::ZERO;
         }
-        // In Q.10: sqrt(a*SCALE) gives a*sqrt(SCALE), so we widen first by SCALE_BITS to
-        // recover the SCALE factor in the result. x = self.0 << SCALE_BITS keeps headroom in i128.
+        // Newton from above ends on floor(sqrt(x)) for every x but the ones just below a square,
+        // where it swings between the two neighbours; those, and values past any map, take the
+        // steps themselves so that every result stays the one it has always been.
+        if self.0 < 1 << 50 {
+            let x = (self.0 as u64) << SCALE_BITS;
+            let root = x.isqrt();
+            if (root + 1) * (root + 1) != x + 1 { return Fixed64(root as i64); }
+        }
+        self.sqrt_by_steps()
+    }
+
+    /// In Q.10: sqrt(a*SCALE) gives a*sqrt(SCALE), so we widen first by SCALE_BITS to recover the
+    /// SCALE factor in the result. x = self.0 << SCALE_BITS keeps headroom in i128.
+    #[cold]
+    fn sqrt_by_steps(self) -> Fixed64 {
         let x: i128 = (self.0 as i128) << SCALE_BITS;
         let mut y: i128 = (self.0 as i128).max(SCALE as i128);
         for _ in 0..32 {
@@ -113,6 +126,10 @@ impl std::ops::Div for Fixed64 {
     /// Rounds toward zero (Rust integer division semantics). Asymmetric with Mul which floors toward -infinity.
     /// Uses i128 intermediate so `self.0 << SCALE_BITS` cannot overflow when `self.0` is large.
     fn div(self, rhs: Fixed64) -> Fixed64 {
+        // The same quotient in one machine division while the numerator fits.
+        if self.0.unsigned_abs() < 1 << 52 {
+            return Fixed64((self.0 << SCALE_BITS) / rhs.0);
+        }
         let num: i128 = (self.0 as i128) << SCALE_BITS;
         Fixed64((num / rhs.0 as i128) as i64)
     }
@@ -256,6 +273,24 @@ mod tests {
         let c = Fixed64::from_i32(10);
         let d = Fixed64::from_i32(-4);
         assert_eq!((c / d).raw(), -2560);
+    }
+
+    /// The short ways give what the long ones do, bit for bit: around every square, at the limits, at random.
+    #[test]
+    fn short_sqrt_and_division_are_the_long_ones() {
+        let long = |a: i64, b: i64| (((a as i128) << SCALE_BITS) / b as i128) as i64;
+        let root = |a: i64| assert_eq!(Fixed64(a).sqrt(), if a <= 0 { Fixed64::ZERO } else { Fixed64(a).sqrt_by_steps() }, "{a}");
+        for a in -10..200_000 { root(a); }
+        for n in 1..60_000i64 { let near = (n * 32 - 1).pow(2) >> SCALE_BITS; for a in near - 1..=near + 1 { root(a); } }
+        for shift in 0..63 { for off in -2..=2 { root((1i64 << shift).saturating_add(off)); } }
+        let mut state = 0x9e37_79b9_7f4a_7c15u64;
+        let mut next = || { state ^= state << 13; state ^= state >> 7; state ^= state << 17; state };
+        for _ in 0..1_000_000 {
+            let (a, b) = (next() as i64 >> (next() % 63), next() as i64 >> (next() % 63));
+            root(a);
+            if b != 0 { assert_eq!((Fixed64(a) / Fixed64(b)).0, long(a, b), "{a}/{b}"); }
+        }
+        for a in [i64::MIN, i64::MAX, -(1 << 52), 1 << 52, (1 << 52) - 1] { for b in [-1, 1, 3, i64::MIN, i64::MAX] { assert_eq!((Fixed64(a) / Fixed64(b)).0, long(a, b)); } }
     }
 
     #[test]

@@ -37,6 +37,8 @@ pub struct TeamInputValidationView {
     pub view_epoch: u64,
     pub replicas: BTreeMap<u64, ReplicaValidationRecord>,
     pub visible_by_tick: BTreeMap<u64, crate::runtime::visibility::SharedVisibleSet>,
+    /// The refresh these rows are of (`TeamProjectionRuntime::update_input_validation_snapshot`).
+    pub(crate) serial: u64,
 }
 
 #[derive(Clone, Debug, Default)]

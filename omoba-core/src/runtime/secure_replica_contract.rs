@@ -59,7 +59,7 @@ pub fn decode_public_blocked_regions(bytes: &[u8]) -> Option<crate::runtime::Blo
         }
         regions.push(crate::runtime::BlockedRegion { name, points });
     }
-    (cursor == bytes.len()).then_some(crate::runtime::BlockedRegions(regions))
+    (cursor == bytes.len()).then_some(crate::runtime::BlockedRegions::new(regions))
 }
 
 #[cfg(test)]
@@ -73,7 +73,7 @@ mod terrain_decode_tests {
         bytes.extend_from_slice(&0u32.to_be_bytes());
         bytes.extend_from_slice(&u32::MAX.to_be_bytes());
         assert!(decode_public_blocked_regions(&bytes).is_none());
-        let empty = crate::runtime::BlockedRegions(Vec::new());
+        let empty = crate::runtime::BlockedRegions::new(Vec::new());
         assert!(decode_public_blocked_regions(&encode_public_blocked_regions(&empty)).unwrap().0.is_empty());
     }
 }

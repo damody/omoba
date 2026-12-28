@@ -50,11 +50,15 @@ impl<'a> System<'a> for Sys {
         // 透過儲存的“目標”實體。
         let target_positions: std::collections::HashMap<specs::Entity, SimVec2> = {
             use specs::Join;
-            (&tr.entities, &tw.pos)
-                .join()
-                .map(|(e, pos)| (e, pos.0))
-                .collect()
+            // A guided one only asks for its own target; a needle can run into anybody.
+            let guided: Option<Vec<specs::Entity>> = (&tw.projs).join().map(|proj| proj.target).collect();
+            match guided {
+                Some(targets) => targets.into_iter().filter(|target| tr.entities.is_alive(*target))
+                    .filter_map(|target| Some((target, tw.pos.get(target)?.0))).collect(),
+                None => (&tr.entities, &tw.pos).join().map(|(e, pos)| (e, pos.0)).collect(),
+            }
         };
+        if { use specs::Join; (&tw.projs).join().next().is_none() } { return; }
 
         let outcome_batches = (&tr.entities, &mut tw.projs, &mut tw.pos)
             .par_join()
@@ -236,7 +240,7 @@ impl<'a> System<'a> for Sys {
                                 fact_kind: crate::runtime::FactKind::Movement,
                             },
                             audience: crate::runtime::FactAudience::VisibilityPolicy(
-                                omb_script_abi::types::projection_policy_ids::PROJECTILE.to_owned(),
+                                omb_script_abi::types::projection_policy_ids::PROJECTILE.into(),
                             ),
                             fact: crate::runtime::ObservableFact::Movement {
                                 source,
@@ -285,7 +289,7 @@ fn emit_attack_avoided(tr:&ProjectileRead<'_>, projectile:specs::Entity, target:
         key:crate::runtime::FactOrderingKey {tick:tr.tick.0,phase:crate::runtime::FactPhase::PostStep,
             canonical_source_order:crate::runtime::canonical_entity_id(projectile),local_ordinal:1,
             fact_kind:crate::runtime::FactKind::AttackAvoided},
-        audience:crate::runtime::FactAudience::VisibilityPolicy(omb_script_abi::types::projection_policy_ids::PROJECTILE.to_owned()),
+        audience:crate::runtime::FactAudience::VisibilityPolicy(omb_script_abi::types::projection_policy_ids::PROJECTILE.into()),
         fact:crate::runtime::ObservableFact::AttackAvoided {target:crate::runtime::canonical_entity_id(target)},
     });
 }
@@ -305,7 +309,7 @@ fn emit_projectile_removal(
             fact_kind: crate::runtime::FactKind::Projectile,
         },
         audience: crate::runtime::FactAudience::VisibilityPolicy(
-            omb_script_abi::types::projection_policy_ids::PROJECTILE.to_owned(),
+            omb_script_abi::types::projection_policy_ids::PROJECTILE.into(),
         ),
         fact: crate::runtime::ObservableFact::Projectile {
             source,

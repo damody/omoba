@@ -4,7 +4,7 @@ use super::*;
 use crate::runtime::combat_controls::within_attack_reach;
 use crate::runtime::native::item::ItemRegistry;
 use crate::runtime::{AttackMove, AttackTarget, MoveTo, PlayerInput, PlayerInputEnum, Vec2I};
-use crate::runtime::visibility::{decode_demo_render_state, decode_disclosed_components, decode_disclosed_health,
+use crate::runtime::visibility::{decode_demo_render_state, decode_disclosed_components, own_component, decode_disclosed_health,
     decode_disclosed_presentation_identity, TeamVisibilityRuntime, DEMO_RENDER_COMPONENT_SCHEMA_ID,
     DISCLOSED_PRESENTATION_IDENTITY_SCHEMA_ID, DISCLOSED_PROPERTY_COMPONENT_SCHEMA_ID};
 
@@ -107,36 +107,74 @@ fn disclosed_identity(entity: Entity) -> u64 {
 /// `threat` gives a disclosed structure's attack range (public: what the structure is); a structure
 /// that never attacks (soldier camp) is an objective like the base (kind 5), not a tower.
 #[cfg(test)]
-fn disclosed_units(runtime: &TeamVisibilityRuntime, team: u32, threat: impl Fn(u64)->Option<Fixed64>) -> Vec<SeenUnit> {
+fn disclosed_units(runtime: &TeamVisibilityRuntime, team: u32, threat: impl Fn(u64)->Option<Fixed64> + Sync) -> Vec<SeenUnit> {
     scan_units(runtime, team, threat, &[], &mut Vec::new())
 }
-fn scan_units(runtime: &TeamVisibilityRuntime, team: u32, threat: impl Fn(u64)->Option<Fixed64>,
+fn scan_units(runtime: &TeamVisibilityRuntime, team: u32, threat: impl Fn(u64)->Option<Fixed64> + Sync,
               bosses: &[&str], ids: &mut Vec<u64>) -> Vec<SeenUnit> {
+    use rayon::prelude::*;
     ids.clear();
-    runtime.teams.get(&team).into_iter().flat_map(|state| state.index.current.iter())
-        .filter_map(|&canonical_id| {
-            let components = decode_disclosed_components(runtime.latest_disclosed_baseline_by_canonical.get(&canonical_id)?)?;
-            // Identity can be valid even when the render or health payload is missing.
-            if !bosses.is_empty() && components.get(&DISCLOSED_PRESENTATION_IDENTITY_SCHEMA_ID)
-                .and_then(|bytes| decode_disclosed_presentation_identity(bytes))
-                .is_some_and(|id| bosses.contains(&id)) {
-                ids.push(canonical_id);
+    let Some(state) = runtime.teams.get(&team) else { return Vec::new() };
+    let disclosed: Vec<u64> = state.index.current.iter().copied().collect();
+    let baselines = &runtime.latest_disclosed_baseline_by_canonical;
+    let read = |canonical_id: u64, about: usize| -> (Option<u64>, Option<SeenUnit>, usize) {
+        let Some(at) = baselines.at_about(about, canonical_id) else { return (None, None, about) };
+        let baseline = baselines.nth(at);
+        let (mut identity, mut render, mut health, mut structure, mut radius) = (None, None, None, None, None);
+        for (schema, bytes) in crate::runtime::visibility::disclosed_slices(baseline) {
+            match schema {
+                DISCLOSED_PRESENTATION_IDENTITY_SCHEMA_ID => identity = Some(bytes),
+                DEMO_RENDER_COMPONENT_SCHEMA_ID => render = Some(bytes),
+                DISCLOSED_PROPERTY_COMPONENT_SCHEMA_ID => health = Some(bytes),
+                crate::runtime::DISCLOSED_STRUCTURE_COMPONENT_SCHEMA_ID => structure = Some(bytes),
+                crate::runtime::DISCLOSED_COLLISION_RADIUS_COMPONENT_SCHEMA_ID => radius = Some(bytes),
+                _ => {}
             }
-            let render = decode_demo_render_state(components.get(&DEMO_RENDER_COMPONENT_SCHEMA_ID)?)?;
-            let (hp_raw,max_hp_raw) = decode_disclosed_health(components.get(&DISCLOSED_PROPERTY_COMPONENT_SCHEMA_ID)?)?;
-            let kind=if let Some(bytes)=components.get(&crate::runtime::DISCLOSED_STRUCTURE_COMPONENT_SCHEMA_ID) {
+        }
+        // Identity can be valid even when the render or health payload is missing.
+        let boss = (!bosses.is_empty() && identity.and_then(decode_disclosed_presentation_identity).is_some_and(|id| bosses.contains(&id)))
+            .then_some(canonical_id);
+        (boss, (|| {
+            let render = decode_demo_render_state(render?)?;
+            let (hp_raw,max_hp_raw) = decode_disclosed_health(health?)?;
+            let kind=if let Some(bytes)=structure {
                 let (role,attackable)=crate::runtime::visibility::decode_disclosed_structure(bytes)?;
                 if !attackable {6} else if role==1 {4} else {5}
             } else {render.kind};
             let range=if kind==4 {threat(canonical_id).unwrap_or(Fixed64::from_i32(DEFAULT_STRUCTURE_THREAT))} else {Fixed64::ZERO};
             let kind=if kind==4 && range<=Fixed64::ZERO {5} else {kind};
-            let radius=components.get(&crate::runtime::DISCLOSED_COLLISION_RADIUS_COMPONENT_SCHEMA_ID)
-                .and_then(|bytes|serde_json::from_slice::<CollisionRadius>(bytes).ok())
-                .map_or(Fixed64::ZERO,|radius|radius.0.max(Fixed64::ZERO));
             Some(SeenUnit { canonical_id,
                 position: Vec2::new(Fixed64::from_raw(render.x_raw), Fixed64::from_raw(render.y_raw)),
-                team: render.team_id, kind, owner_player_id:render.owner_player_id, hp_raw,max_hp_raw, threat:range, radius })
-        }).collect()
+                team: render.team_id, kind, owner_player_id:render.owner_player_id, hp_raw,max_hp_raw, threat:range,
+                radius: radius.map_or(Fixed64::ZERO, disclosed_radius) })
+        })(), at + 1)
+    };
+    let parts: Vec<(Vec<u64>, Vec<SeenUnit>)> = disclosed.par_chunks(disclosed.len().div_ceil(rayon::current_num_threads() * 2).max(64)).map(|chunk| {
+        let (mut bosses, mut seen, mut about) = (Vec::new(), Vec::with_capacity(chunk.len()), usize::MAX);
+        for canonical in chunk {
+            let (boss, unit, next) = read(*canonical, about);
+            about = next;
+            bosses.extend(boss);
+            seen.extend(unit);
+        }
+        (bosses, seen)
+    }).collect();
+    let mut seen = Vec::with_capacity(disclosed.len());
+    for (bosses, part) in parts { ids.extend(bosses); seen.extend_from_slice(&part); }
+    seen
+}
+
+/// A disclosed body radius; most units have the one read just before.
+fn disclosed_radius(bytes: &[u8]) -> Fixed64 {
+    thread_local! { static LAST: std::cell::RefCell<(Vec<u8>, Fixed64)> = const { std::cell::RefCell::new((Vec::new(), Fixed64::ZERO)) }; }
+    LAST.with(|last| {
+        let mut last = last.borrow_mut();
+        if last.0 != bytes || bytes.is_empty() {
+            let radius = serde_json::from_slice::<CollisionRadius>(bytes).ok().map_or(Fixed64::ZERO, |radius| radius.0.max(Fixed64::ZERO));
+            *last = (bytes.to_vec(), radius);
+        }
+        last.1
+    })
 }
 
 /// Whether the owner `player` has a live disclosed summon of `need.template` (its presentation
@@ -150,10 +188,8 @@ fn owns_disclosed_summon(runtime:&TeamVisibilityRuntime,seen:&[SeenUnit],own:&Se
             (u.position-own.position).length_squared()<=reach*reach
         })
         && runtime.latest_disclosed_baseline_by_canonical.get(&u.canonical_id)
-            .and_then(|bytes|decode_disclosed_components(bytes))
-            .and_then(|components|components.get(&DISCLOSED_PRESENTATION_IDENTITY_SCHEMA_ID)
-                .and_then(|bytes|decode_disclosed_presentation_identity(bytes)).map(|id|id==need.template))
-            .unwrap_or(false))
+            .and_then(|bytes|own_component(bytes,DISCLOSED_PRESENTATION_IDENTITY_SCHEMA_ID))
+            .and_then(decode_disclosed_presentation_identity).is_some_and(|id|id==need.template))
 }
 
 /// Disclosed bodies whose presentation identity is a boss camp's unit (E187 §5.4). The identity is
@@ -208,8 +244,7 @@ fn public_control_priority(bytes:&[u8])->Option<u8> {
 
 fn disclosed_control_priority(runtime:&TeamVisibilityRuntime,team:u32,identity:u64)->Option<u8> {
     if !runtime.teams.get(&team)?.index.current.contains(&identity){return None;}
-    let components=decode_disclosed_components(runtime.latest_disclosed_baseline_by_canonical.get(&identity)?)?;
-    public_control_priority(components.get(&crate::runtime::buff_visual_state::SCHEMA_ID)?)
+    public_control_priority(own_component(runtime.latest_disclosed_baseline_by_canonical.get(&identity)?,crate::runtime::buff_visual_state::SCHEMA_ID)?)
 }
 
 /// A disclosed unit's public targeting states (E460); none when it shows none or is not disclosed.
@@ -228,10 +263,9 @@ fn disclosed_status(runtime:&TeamVisibilityRuntime,team:u32,identity:u64,status:
 
 fn disclosed_target_states(runtime:&TeamVisibilityRuntime,team:u32,identity:u64)->u8 {
     if !runtime.teams.get(&team).is_some_and(|state|state.index.current.contains(&identity)) {return 0;}
-    runtime.latest_disclosed_baseline_by_canonical.get(&identity).and_then(|bytes|decode_disclosed_components(bytes))
-        .and_then(|components|components.get(&crate::runtime::DISCLOSED_TARGET_STATE_COMPONENT_SCHEMA_ID)
-            .and_then(|bytes|crate::runtime::decode_disclosed_target_state(bytes)))
-        .unwrap_or(0)
+    runtime.latest_disclosed_baseline_by_canonical.get(&identity)
+        .and_then(|bytes|own_component(bytes,crate::runtime::DISCLOSED_TARGET_STATE_COMPONENT_SCHEMA_ID))
+        .and_then(crate::runtime::decode_disclosed_target_state).unwrap_or(0)
 }
 
 /// Bot assignment and explicit equipment are the opt-in. Read owner slots only;
@@ -738,6 +772,8 @@ impl CastScene<'_> {
     fn cast(&self,hero:&Hero,entity:specs::Entity,role:BotRole,team:u32,own:&SeenUnit,seen:&[SeenUnit],
         policies:&[BotAbilityPolicy],focus:Option<u64>,defer_offense:bool,immobilized:bool)->Option<crate::game_proto::CastAbility> {
         if self.silenced(entity) {return None;}
+        // Where it stands does not change with the point it looks at.
+        let open=std::cell::OnceCell::new();
         abilities::choose_cast_with_control_observation(hero,role,team,own.position,
             self.properties.get(entity).expect("validated owner health"),seen,policies,focus,defer_offense,
             immobilized,|id,rank| {
@@ -767,7 +803,7 @@ impl CastScene<'_> {
                 // relocation, distinct from ordinary command navigation.
                 let radius=self.radii.get(entity).map(|r|r.0).unwrap_or(Fixed64::from_i32(30));
                 !crate::runtime::native::tick::hero_move_tick::path_hits_regions(
-                    own.position,point,radius,&crate::runtime::native::unit_blockers::open_around(self.regions,own.position,radius))
+                    own.position,point,radius,open.get_or_init(||crate::runtime::native::unit_blockers::open_around(self.regions,own.position,radius)))
             },|identity|disclosed_control_priority(self.visibility,team,identity),
             // The owner's own statuses only (a toggle's on-marker, E263; a v3 status by its
             // id, whatever row the catalog keeps it on, E472).
@@ -797,8 +833,22 @@ impl CastScene<'_> {
 /// authority input dispatcher as players. Never writes HP, position or orders.
 /// Missing/stale visibility fails closed. Existing Push/Guard fixtures unchanged.
 pub fn role_bot_inputs(world: &World, config: &RoleBotConfig) -> Result<Vec<(u32, PlayerInput)>, &'static str> {
+    config.validate(&*world.try_fetch::<MobaMatch>().ok_or("missing match")?)?;
+    validated_role_bot_inputs(world, config)
+}
+
+/// The same for a caller that validated `config` against this match when it took it: neither the
+/// roster nor the lanes nor the configuration change after that.
+pub fn validated_role_bot_inputs(world: &World, config: &RoleBotConfig) -> Result<Vec<(u32, PlayerInput)>, &'static str> {
+    // On the match's own workers: a team's view of a crowded field is read in parallel.
+    match world.try_fetch::<crate::runtime::OwnedEcsPool>() {
+        Some(pool) => pool.0.install(|| think(world, config)),
+        None => think(world, config),
+    }
+}
+
+fn think(world: &World, config: &RoleBotConfig) -> Result<Vec<(u32, PlayerInput)>, &'static str> {
     let state = world.try_fetch::<MobaMatch>().ok_or("missing match")?;
-    config.validate(&state)?;
     // The recipe's opt-in behaviour (docs/plans/2026-12-24-bot-ai); everything below is the original.
     if let Some(settings) = &state.config.bot_ai { return ai::inputs(world, config, &state, settings); }
     let tick = world.read_resource::<Tick>().0;
@@ -831,6 +881,7 @@ pub fn role_bot_inputs(world: &World, config: &RoleBotConfig) -> Result<Vec<(u32
     let boss_units:Vec<&str>=if sided_camps {state.jungle_camps.iter()
         .filter(|camp|camp.definition.has_tag(omoba_template_ids::MobaUnitTag::Boss)).map(|camp|camp.definition.unit).collect()} else {Vec::new()};
     // Decode a team perception once per think, not once per hero.
+    let lap = crate::runtime::span_probe::span("bot.scan");
     let perceptions = state.config.teams.map(|team| {
         let mut ids = Vec::new();
         let seen = scan_units(&visibility, team, |id| {
@@ -839,6 +890,8 @@ pub fn role_bot_inputs(world: &World, config: &RoleBotConfig) -> Result<Vec<(u32
         }, &boss_units, &mut ids);
         (seen, ids)
     });
+    drop(lap);
+    let _lap = crate::runtime::span_probe::span("bot.think");
     let mut inputs = Vec::new();
     let positions = world.read_storage::<Pos>();
     for assignment in &config.assignments {

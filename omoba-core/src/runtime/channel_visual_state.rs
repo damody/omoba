@@ -9,11 +9,11 @@ pub enum ChannelVisualState {
 }
 
 impl ChannelVisualState {
-    pub fn encode(self) -> Vec<u8> {
-        let mut bytes = Vec::with_capacity(5);
-        bytes.extend_from_slice(b"CVS1");
-        bytes.push(match self { Self::None => 0, Self::Recall => 1 });
-        bytes
+    pub fn encode(self) -> Vec<u8> { self.bytes().to_vec() }
+
+    pub fn bytes(self) -> [u8; 5] {
+        let [c, v, s, one] = *b"CVS1";
+        [c, v, s, one, match self { Self::None => 0, Self::Recall => 1 }]
     }
 
     pub fn decode(bytes: &[u8]) -> Option<Self> {

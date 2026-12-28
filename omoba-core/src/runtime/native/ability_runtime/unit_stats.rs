@@ -41,6 +41,7 @@ pub fn settle_damage_packet(
 /// `incoming_damage_percentage` (MODIFIER_PROPERTY_INCOMING_DAMAGE_PERCENTAGE,
 /// e.g. B08R −4%, C17W ally −30..−60%), both additive fractions.
 pub fn damage_taken_bonus(buffs: &BuffStore, victim: Entity) -> Fixed64 {
+    if buffs.is_bare(victim) { return Fixed64::ZERO; }
     buffs.sum_add(victim, StatKey::DamageTakenBonus) + buffs.sum_add(victim, StatKey::IncomingDamagePercentage)
 }
 

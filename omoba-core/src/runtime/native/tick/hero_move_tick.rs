@@ -310,7 +310,7 @@ impl<'a> System<'a> for Sys {
                                 fact_kind: crate::runtime::FactKind::Movement,
                             },
                             audience: crate::runtime::FactAudience::VisibilityPolicy(
-                                omb_script_abi::types::projection_policy_ids::MOVEMENT.to_owned(),
+                                omb_script_abi::types::projection_policy_ids::MOVEMENT.into(),
                             ),
                             fact: crate::runtime::ObservableFact::Movement {
                                 source,
@@ -516,7 +516,7 @@ mod tests {
             let (mut world,hero)=movement_world();
             let radius=Fixed64::from_i32(30);
             world.write_storage::<CollisionRadius>().insert(hero,CollisionRadius(radius)).unwrap();
-            let terrain=BlockedRegions(vec![BlockedRegion { name:"map-wall".into(),
+            let terrain=BlockedRegions::new(vec![BlockedRegion { name:"map-wall".into(),
                 points:vec![vek::Vec2::new(300.0,-30.0),vek::Vec2::new(310.0,-30.0),
                     vek::Vec2::new(310.0,30.0),vek::Vec2::new(300.0,30.0)] }]);
             *world.write_resource::<BlockedRegions>()=compose(terrain.clone(),&wall);

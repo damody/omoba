@@ -222,7 +222,7 @@ mod tests {
         let mut world = World::new();
         let region = crate::runtime::BlockedRegion { name: "north_island".into(), points: vec![
             vek::Vec2::new(0.0, 0.0), vek::Vec2::new(100.0, 0.0), vek::Vec2::new(100.0, 100.0), vek::Vec2::new(0.0, 100.0)] };
-        world.insert(crate::runtime::BlockedRegions(vec![region]));
+        world.insert(crate::runtime::BlockedRegions::new(vec![region]));
         let mut starts = std::collections::BTreeMap::from([(2, crate::game_proto::TeamGameStart { team_id: 2, ..Default::default() })]);
         crate::runtime::attach_bootstrap_metadata(&world, &mut starts);
         let carried: Vec<_> = starts[&2].public_metadata.iter().filter(|metadata|

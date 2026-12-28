@@ -158,7 +158,7 @@ mod tests {
         let (mut world,source)=fixture();let middle=body(&mut world,p(100,0),2);
         let tangent=body(&mut world,p(100,75),2);let outside=body(&mut world,p(100,76),2);
         let behind=body(&mut world,p(500,0),2);let ally=body(&mut world,p(100,0),1);
-        world.insert(BlockedRegions(vec![BlockedRegion {name:"thin".into(),points:vec![
+        world.insert(BlockedRegions::new(vec![BlockedRegion {name:"thin".into(),points:vec![
             vek::Vec2::new(300.0,-200.0),vek::Vec2::new(301.0,-200.0),vek::Vec2::new(301.0,200.0),vek::Vec2::new(300.0,200.0)]}]));
         let cache=ParallelAdapterCache::new(&world,1);let mut adapter=ParallelWorldAdapter::new(&cache,source);
         let mut dynworld=GameWorld_TO::from_ptr(RMut::new(&mut adapter),TD_Opaque);

@@ -450,6 +450,7 @@ pub(super) fn choose_cast_with_control_observation(hero:&Hero,role:BotRole,team:
     // Author declaration order is the explicit priority. Slot is looked up in
     // this owner's current loadout; skill names never imply Q/W/E/R.
     for policy in policies {
+        let _lap=crate::runtime::span_probe::span(omoba_template_ids::ability_by_name(&policy.ability).and_then(omoba_template_ids::active_ability_const).map_or("cast.none",|_|intent_name(&policy.intent)));
         // Root blocks voluntary relocation, not ordinary damage/recovery.
         if immobilized && matches!(policy.intent,BotAbilityIntent::ApproachEnemyPoint {..}) {continue;}
         if defer_offense && matches!(policy.intent,BotAbilityIntent::EnemyUnit|BotAbilityIntent::EnemyHero
@@ -474,7 +475,9 @@ pub(super) fn choose_cast_with_control_observation(hero:&Hero,role:BotRole,team:
         let aimable:Vec<SeenUnit>;
         let seen:&[SeenUnit]=if def.target_type.takes_unit() {
             let pierces=crate::runtime::native::magic_immunity::ability_pierces(&policy.ability);
-            aimable=seen.iter().filter(|unit|{
+            // An enemy that this intent cannot reach needs no look at its states.
+            let near_enemy=matches!(policy.intent,BotAbilityIntent::EnemyUnit|BotAbilityIntent::EnemyHero);
+            aimable=seen.iter().filter(|unit|!near_enemy || enemy(unit) && (unit.position-own).length_squared()<=level.range*level.range).filter(|unit|{
                 let states=target_states(unit.canonical_id);
                 !(states&crate::runtime::TARGET_STATE_MAGIC_IMMUNE!=0 && !pierces && unit.team!=team)
                     && states&crate::runtime::TARGET_STATE_UNSELECTABLE==0
@@ -678,13 +681,13 @@ pub(super) fn choose_cast_with_control_observation(hero:&Hero,role:BotRole,team:
                     Some(key)=>{let Some(reach)=def.extras.iter().find(|(name,_)|*name==key).and_then(|(_,values)|values.get(rank).copied()) else {continue;}; reach}
                     None=>level.range,
                 };
-                let Some(unit)=seen.iter().filter(enemy)
+                let mut within:Vec<_>=seen.iter().filter(enemy)
                     .filter(|unit|{let distance=(unit.position-own).length_squared();
-                        distance>minimum*minimum && distance<=reach*reach})
-                    // Relocation requires a clear swept segment, not a route
-                    // around the obstacle. Do not inspect hidden dynamic units.
-                    .filter(|unit|relocation_clear(unit.position))
-                    .min_by_key(|unit|priority(unit)) else {continue;};
+                        distance>minimum*minimum && distance<=reach*reach}).collect();
+                within.sort_by_cached_key(|unit|priority(unit));
+                // Relocation requires a clear swept segment, not a route
+                // around the obstacle. Do not inspect hidden dynamic units.
+                let Some(unit)=within.into_iter().find(|unit|relocation_clear(unit.position)) else {continue;};
                 let (Ok(x),Ok(y))=(i32::try_from(unit.position.x.raw()),i32::try_from(unit.position.y.raw())) else {continue;};
                 target_pos=Some(crate::runtime::Vec2I {x,y});None
             }
@@ -738,7 +741,7 @@ pub(super) fn choose_cast_with_control_observation(hero:&Hero,role:BotRole,team:
                     reach
                 } else {level.range};
                 let mut eligible:Vec<_>=seen.iter().filter(enemy).collect();
-                eligible.sort_by_key(|u|priority(u));
+                eligible.sort_by_cached_key(|u|priority(u));
                 eligible.truncate(512);
                 // Candidate centers are disclosed enemy poses; no hidden targets,
                 // inferred motion or private aggro. Most covered targets wins.
@@ -812,6 +815,13 @@ fn choose_cone_target(own:Vec2,range:Fixed64,half_ticks:u16,min_targets:u16,
                 std::cmp::Reverse(count),distance(aim),aim.canonical_id,aim.position))
         }).min_by_key(|(missing,count,distance,id,_)|(*missing,*count,*distance,*id))
         .map(|(_,_,_,_,point)|point)
+}
+
+/// For timing only.
+fn intent_name(intent:&BotAbilityIntent)->&'static str {
+    match intent {BotAbilityIntent::EnemyUnit|BotAbilityIntent::EnemyHero=>"cast.enemy",BotAbilityIntent::ApproachEnemyPoint {..}=>"cast.approach",
+        BotAbilityIntent::EnemyPoint {..}|BotAbilityIntent::LeapEnemyPoint {..}=>"cast.point",BotAbilityIntent::EnemyLine {..}=>"cast.line",
+        BotAbilityIntent::EnemyCone {..}=>"cast.cone",_=>"cast.other"}
 }
 
 #[cfg(test)]

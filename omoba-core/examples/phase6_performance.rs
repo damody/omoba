@@ -104,7 +104,7 @@ fn main() -> Result<(), String> {
             } else {
                 RememberDisposition::Forget
             },
-            disclosed_baseline: encode_component_baseline(&[]),
+            disclosed_baseline: encode_component_baseline(&[]).into(),
         })
         .collect();
     let sources: Arc<[CommittedVisionSource]> = Arc::from([

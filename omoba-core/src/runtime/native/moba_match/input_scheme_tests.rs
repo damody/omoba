@@ -442,7 +442,7 @@ fn input_scheme_consumer_neutral_and_expiry_retire_previous_waypoint() {
 fn input_scheme_consumer_sweeps_thin_public_wall_and_slides_without_pathfinding() {
     for diagonal in [false, true] {
         let (mut world, hero, _, _) = moving_world(1, i32::from(diagonal));
-        world.insert(BlockedRegions(vec![BlockedRegion {
+        world.insert(BlockedRegions::new(vec![BlockedRegion {
             name: "thin-wall".into(),
             points: vec![vek::Vec2::new(25.0,-100.0),vek::Vec2::new(26.0,-100.0),vek::Vec2::new(26.0,100.0),vek::Vec2::new(25.0,100.0)],
         }]));

@@ -45,7 +45,7 @@ pub fn compiled_blocked_regions(map: &MobaMapConst) -> crate::runtime::BlockedRe
     // Trees follow the terrain (E187 §5.5): each blocks the square of half-extent `radius` around
     // its point, the 2x2 gridnav cells a Dota tree holds. Maps without trees keep their regions.
     let trees = map.trees();
-    BlockedRegions(
+    BlockedRegions::new(
         map.terrain.iter().map(|r| rect(r.id.into(), r.min, r.max))
             .chain(trees.trees.iter().enumerate().map(|(index, tree)| {
                 let (x, y) = tree.position;
@@ -201,7 +201,8 @@ mod tests {
         let p=|x,y|Vec2::new(Fixed64::from_i32(x),Fixed64::from_i32(y));
         for occluder in &set.0 {
             let VisionOccluder::Terrain(poly)=occluder else {panic!("compiled wall must be terrain")};
-            let collision=compiled_blocked_regions(&map).0.into_iter().find(|r|r.name==poly.name).unwrap();
+            let regions=compiled_blocked_regions(&map);
+            let collision=regions.0.iter().find(|r|r.name==poly.name).unwrap();
             assert_eq!(poly.vertices.iter().map(|p|(p.x.to_f32_for_render(),p.y.to_f32_for_render())).collect::<Vec<_>>(),
                 collision.points.iter().map(|p|(p.x,p.y)).collect::<Vec<_>>());
         }

@@ -1182,7 +1182,7 @@ fn movement_priority_discloses_only_visible_boolean_without_enemy_input() {
                 fact_kind: FactKind::MovementPriority,
             },
             audience: FactAudience::VisibilityPolicy(
-                omb_script_abi::types::projection_policy_ids::MOVEMENT.to_owned(),
+                omb_script_abi::types::projection_policy_ids::MOVEMENT.into(),
             ),
             fact: ObservableFact::MovementPriority {
                 source,

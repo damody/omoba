@@ -229,7 +229,7 @@ pub(crate) fn advance(nav:&mut SummonNavigation,from:Vec2,target:Vec2,budget:Fix
 mod tests {
     use super::*;
     use super::super::comp::BlockedRegion;
-    fn wall()->BlockedRegions {BlockedRegions(vec![BlockedRegion {name:"summon-wall".into(),
+    fn wall()->BlockedRegions {BlockedRegions::new(vec![BlockedRegion {name:"summon-wall".into(),
         points:vec![vek::Vec2::new(80.0,-30.0),vek::Vec2::new(81.0,-30.0),
             vek::Vec2::new(81.0,30.0),vek::Vec2::new(80.0,30.0)]}])}
     #[test]
@@ -241,14 +241,14 @@ mod tests {
         assert_eq!(placement(requested,Some(Vec2::ZERO),radius,&wall,&[]),Some(first));
         let second=placement(first,Some(Vec2::ZERO),radius,&wall,&[(first,radius)]).unwrap();
         assert!((second-first).length()>=radius+radius);
-        let closed=BlockedRegions(vec![BlockedRegion {name:"no-room".into(),points:vec![
+        let closed=BlockedRegions::new(vec![BlockedRegion {name:"no-room".into(),points:vec![
             vek::Vec2::new(-1000.0,-1000.0),vek::Vec2::new(1000.0,-1000.0),
             vek::Vec2::new(1000.0,1000.0),vek::Vec2::new(-1000.0,1000.0)]}]);
         assert_eq!(placement(Vec2::ZERO,None,radius,&closed,&[]),None);
     }
     #[test]
     fn a_file_walks_side_by_side_and_a_pile_comes_apart() {
-        let open=BlockedRegions(Vec::new());let n=Fixed64::from_i32;
+        let open=BlockedRegions::new(Vec::new());let n=Fixed64::from_i32;
         let run=|wall:&BlockedRegions| {
             // Six in file, 35 apart, 24 wide, walking to one point.
             let mut file:Vec<Body>=(0..6).map(|i|Body {at:Vec2::new(n(35*i),Fixed64::ZERO),radius:n(24),order:i as u64+7}).collect();
@@ -321,7 +321,7 @@ mod tests {
     }
     #[test]
     fn room_is_made_along_the_ring_it_follows_to() {
-        let (owner,ring,open)=(Vec2::ZERO,Fixed64::from_i32(350),BlockedRegions(Vec::new()));
+        let (owner,ring,open)=(Vec2::ZERO,Fixed64::from_i32(350),BlockedRegions::new(Vec::new()));
         let at=Vec2::new(Fixed64::from_i32(-350),Fixed64::ZERO);
         let to=at+Vec2::new(Fixed64::ZERO,Fixed64::from_i32(40));
         let held=keep_to_ring(at,to,owner,ring,Fixed64::ZERO,&open);
@@ -333,7 +333,7 @@ mod tests {
     }
     #[test]
     fn a_summon_takes_no_place_inside_an_enemy() {
-        let n=Fixed64::from_i32;let open=BlockedRegions(Vec::new());
+        let n=Fixed64::from_i32;let open=BlockedRegions::new(Vec::new());
         let (host,foe)=(Vec2::ZERO,Vec2::new(n(20),n(-260)));
         let others=[Vec2::new(n(100),n(-130)),Vec2::new(n(-100),n(-130))];
         for slot in [foe,foe+Vec2::new(n(30),n(20)),foe+Vec2::new(n(-10),n(60))] {

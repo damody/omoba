@@ -25,7 +25,7 @@ fn public_range_formal_60hz_authority_filtered_snapshots_pause_expiry_and_replay
             let result=d.step(&mut w,[]).unwrap();project_tick(&mut w,result);
             let a=extract_snapshot(&mut w,d.tick() as u32,std::sync::Arc::new(Vec::new()),std::sync::Arc::new(Vec::new()),std::sync::Arc::new(Vec::new()),Vec::new(),Vec::new());let b=extract_data_for_render(&mut w,d.tick() as u32,vec![],vec![]);
             for snapshot in [&a,&b]{assert_eq!(snapshot.entities.iter().find(|e|e.entity_id==actor.id()).unwrap().attack_range,expected as f32);assert_eq!(snapshot.entities.iter().find(|e|e.entity_id==tower.id()).unwrap().attack_range,tower_base.to_f32_for_render());}
-            let seed=w.read_resource::<MobaMatch>().config.seed;let starts=w.write_resource::<TeamProjectionRuntime>().build_team_bootstraps(d.tick()+1,60,seed);let start=&starts[&1];assert_eq!(start.protocol_version,18);
+            let seed=w.read_resource::<MobaMatch>().config.seed;let starts=w.write_resource::<TeamProjectionRuntime>().build_team_bootstraps(d.tick()+1,60,seed);let start=&starts[&1];assert_eq!(start.protocol_version,19);
             let allow=TeamProjectorConfig::default().component_allowlist;let replica=SelectiveReplicaRuntime::bootstrap_from_team_game_start(start,allow.clone(),std::collections::BTreeSet::new()).unwrap();let mut stepper=SpecsDisclosedWorldStepper::from_start(start,allow,std::collections::BTreeSet::new());stepper.bootstrap_membership(replica.world()).unwrap();
             let row=replica.world().entities.iter().find(|(_,r)|r.components.get(&DEMO_RENDER_COMPONENT_SCHEMA_ID).and_then(|b|decode_demo_render_state(b)).is_some_and(|r|r.x_raw==0&&r.y_raw==i64::from(y)*1024&&r.kind==if camp{3}else{2})).expect("visible NPC baseline");
             let bytes=&row.1.components[&omoba_core::runtime::attack_visual_state::RANGE_SCHEMA_ID];assert_eq!(omoba_core::runtime::attack_visual_state::decode_range(bytes),Some(Fixed64::from_i32(expected)));assert!(row.1.components.values().all(|b|!String::from_utf8_lossy(b).contains("private_range")));
@@ -356,7 +356,8 @@ mod owned_summon_orders_formal {
         let run=|| {
             let (mut w,mut d,owner,summon,_)=fixture();let origin=w.read_storage::<Pos>().get(owner).unwrap().0;
             let reference=|id|SecureReplicaTarget{replica_entity_id:Some(ReplicaEntityId{value:id}),view_epoch:Some(ViewEpoch{value:4}),disclosure_epoch:Some(DisclosureEpoch{value:3})};
-            let mut view=TeamInputValidationView{view_epoch:4,..Default::default()};
+            let mut view=TeamInputValidationView::default();
+            view.view_epoch=4;
             for (id,entity) in [(9,owner),(12,summon)] {view.replicas.insert(id,ReplicaValidationRecord{canonical_id:omoba_core::runtime::canonical_entity_id(entity),disclosure_epoch:3,owner_team:Some(1)});}
             view.visible_by_tick.insert(d.tick(),std::sync::Arc::new(view.replicas.values().map(|r|r.canonical_id).collect()));
             let mut snapshot=SecureInputValidationSnapshot::default();snapshot.teams.insert(1,view);
@@ -752,7 +753,7 @@ fn showcase_reset_input_keeps_a_learned_passive_and_clears_the_last_segments_sta
         let plan=RoleBotMatchPlan {schema_version:1,map_id:"three_lane_quick_training".into(),think_hz:5,mana_enabled:false,shop_range_rule:false,
             players:vec![seat(1,1,"yamagata_masakage",BotRole::Mid,false),seat(6,2,"date_masamune",BotRole::Mid,true)],
             ability_policies:vec![],ability_learning:vec![],sustain:None,item_builds:vec![],summoner_loadouts:Default::default(),
-            showcase:stage.then(||ShowcaseConfig {start_level:16,minion_waves:false,night:false,placements:[(1,[2300,2000]),(6,[2300,2600])].into(),
+            showcase:stage.then(||ShowcaseConfig {crowd:None,start_level:16,minion_waves:false,night:false,placements:[(1,[2300,2000]),(6,[2300,2600])].into(),
                 hold_players:[6].into(),strike_players:Default::default(),hold_hp_permille:30000,start_items:Default::default(),props:vec![],casts:vec![],patrols:vec![],
                 refill_players:Default::default(),withheld_abilities:Default::default(),low_hp_players:Default::default(),assault_players:Default::default(),assault_summons:Default::default()}),bot_ai:None};
         let (mut config,_)=plan.compile(3,SimulationTickProfile::Production60Hz).unwrap();
@@ -795,7 +796,7 @@ fn showcase_withheld_ability_starts_unlearned_for_the_demonstrator_alone_and_is_
         let plan=RoleBotMatchPlan {schema_version:1,map_id:"three_lane_quick_training".into(),think_hz:5,mana_enabled:false,shop_range_rule:false,
             players:vec![seat(1,1,hero,false),seat(6,2,hero,true)],
             ability_policies:vec![],ability_learning:vec![],sustain:None,item_builds:vec![],summoner_loadouts:Default::default(),
-            showcase:Some(ShowcaseConfig {start_level:16,minion_waves:false,night:false,placements:[(1,[2300,2400]),(6,[2300,2640])].into(),
+            showcase:Some(ShowcaseConfig {crowd:None,start_level:16,minion_waves:false,night:false,placements:[(1,[2300,2400]),(6,[2300,2640])].into(),
                 hold_players:[6].into(),strike_players:Default::default(),hold_hp_permille:30000,start_items:Default::default(),props:vec![],casts:vec![],patrols:vec![],refill_players:Default::default(),
                 // One list for every hero of a stage: the other ids are ignored.
                 withheld_abilities:if withheld {[ability.to_owned(),"a26_twin_guns".to_owned()].into()} else {Default::default()},low_hp_players:Default::default(),assault_players:Default::default(),assault_summons:Default::default()}),bot_ai:None};
@@ -843,7 +844,7 @@ fn a_channel_is_not_broken_by_the_heros_own_idle_engage() {
     let plan=RoleBotMatchPlan {schema_version:1,map_id:"three_lane_quick_training".into(),think_hz:5,mana_enabled:false,shop_range_rule:false,
         players:vec![seat(1,1,"maeda_keiji",false),seat(6,2,"date_masamune",true)],
         ability_policies:vec![],ability_learning:vec![],sustain:None,item_builds:vec![],summoner_loadouts:Default::default(),
-        showcase:Some(ShowcaseConfig {start_level:16,minion_waves:false,night:false,placements:[(1,[2300,2400]),(6,[2300,2800])].into(),
+        showcase:Some(ShowcaseConfig {crowd:None,start_level:16,minion_waves:false,night:false,placements:[(1,[2300,2400]),(6,[2300,2800])].into(),
             hold_players:[6].into(),strike_players:Default::default(),hold_hp_permille:30000,start_items:Default::default(),props:vec![],casts:vec![],patrols:vec![],refill_players:Default::default(),withheld_abilities:Default::default(),low_hp_players:Default::default(),assault_players:Default::default(),assault_summons:Default::default()}),bot_ai:None};
     let (mut config,bots)=plan.compile(3,SimulationTickProfile::Production60Hz).unwrap();
     config.warmup=Fixed64::ZERO;
@@ -887,7 +888,7 @@ fn showcase_held_seat_does_not_fight_back_but_casts_and_a_striker_still_hit() {
         let plan=RoleBotMatchPlan {schema_version:1,map_id:"three_lane_quick_training".into(),think_hz:5,mana_enabled:false,shop_range_rule:false,
             players:vec![seat(1,1,"yamagata_masakage",BotRole::Mid,false),seat(6,2,stand_in,BotRole::Mid,true)],
             ability_policies:vec![],ability_learning:vec![],sustain:None,item_builds:vec![],summoner_loadouts:Default::default(),
-            showcase:Some(ShowcaseConfig {start_level:16,minion_waves:false,night:false,placements:[(1,[2300,2500]),(6,[2300,2600])].into(),
+            showcase:Some(ShowcaseConfig {crowd:None,start_level:16,minion_waves:false,night:false,placements:[(1,[2300,2500]),(6,[2300,2600])].into(),
                 hold_players:[6].into(),strike_players:if strike {[6].into()} else {Default::default()},hold_hp_permille:30000,start_items:Default::default(),props:vec![],casts,patrols:vec![],
                 refill_players:Default::default(),withheld_abilities:Default::default(),low_hp_players:Default::default(),assault_players:Default::default(),assault_summons:Default::default()}),bot_ai:None};
         let (mut config,bots)=plan.compile(3,SimulationTickProfile::Production60Hz).unwrap();
@@ -937,7 +938,7 @@ fn showcase_strike_seat_lets_a_hero_go_outside_its_place_and_walks_back() {
         let plan=RoleBotMatchPlan {schema_version:1,map_id:"three_lane_quick_training".into(),think_hz:5,mana_enabled:false,shop_range_rule:false,
             players:vec![seat(1,1,"yamagata_masakage",BotRole::Mid,false),seat(6,2,striker,BotRole::Mid,true)],
             ability_policies:vec![],ability_learning:vec![],sustain:None,item_builds:vec![],summoner_loadouts:Default::default(),
-            showcase:Some(ShowcaseConfig {start_level:16,minion_waves:false,night:false,placements:[(1,[2300,1800]),(6,[2300,2600])].into(),
+            showcase:Some(ShowcaseConfig {crowd:None,start_level:16,minion_waves:false,night:false,placements:[(1,[2300,1800]),(6,[2300,2600])].into(),
                 hold_players:[6].into(),strike_players:[6].into(),hold_hp_permille:30000,start_items:Default::default(),props:vec![],casts:vec![],patrols:vec![],
                 refill_players:Default::default(),withheld_abilities:Default::default(),low_hp_players:Default::default(),assault_players:Default::default(),assault_summons:Default::default()}),bot_ai:None};
         let (mut config,bots)=plan.compile(3,SimulationTickProfile::Production60Hz).unwrap();
@@ -993,7 +994,7 @@ fn showcase_refill_seat_loses_life_and_dies_in_reach_and_is_full_again_out_of_it
     let plan=|refill:bool| RoleBotMatchPlan {schema_version:1,map_id:"three_lane_quick_training".into(),think_hz:5,mana_enabled:false,shop_range_rule:false,
         players:vec![seat(1,1,"yamagata_masakage",BotRole::Mid,false),seat(6,2,"date_masamune",BotRole::Mid,true)],
         ability_policies:vec![],ability_learning:vec![],sustain:None,item_builds:vec![],summoner_loadouts:Default::default(),
-        showcase:Some(ShowcaseConfig {start_level:16,minion_waves:false,night:false,placements:[(1,[2300,2000]),(6,[2300,2600])].into(),
+        showcase:Some(ShowcaseConfig {crowd:None,start_level:16,minion_waves:false,night:false,placements:[(1,[2300,2000]),(6,[2300,2600])].into(),
             hold_players:[6].into(),strike_players:[6].into(),hold_hp_permille:30000,start_items:Default::default(),props:vec![],casts:vec![],patrols:vec![],
             refill_players:if refill {[1].into()} else {Default::default()},withheld_abilities:Default::default(),low_hp_players:Default::default(),assault_players:Default::default(),assault_summons:Default::default()}),bot_ai:None};
     let top=Fixed64::from_i32(50_000);
@@ -1069,7 +1070,7 @@ fn showcase_stand_in_patrol_takes_longer_over_the_same_leg_when_slowed() {
     let plan=|patrols:Vec<ShowcasePatrol>| RoleBotMatchPlan {schema_version:1,map_id:"three_lane_quick_training".into(),think_hz:5,mana_enabled:false,shop_range_rule:false,
         players:vec![seat(1,1,"yamagata_masakage",BotRole::Mid,false),seat(6,2,"date_masamune",BotRole::Mid,true)],
         ability_policies:vec![],ability_learning:vec![],sustain:None,item_builds:vec![],summoner_loadouts:Default::default(),
-        showcase:Some(ShowcaseConfig {start_level:16,minion_waves:false,night:false,placements:[(1,[2000,2400]),(6,[2800,1900])].into(),
+        showcase:Some(ShowcaseConfig {crowd:None,start_level:16,minion_waves:false,night:false,placements:[(1,[2000,2400]),(6,[2800,1900])].into(),
             hold_players:[6].into(),strike_players:Default::default(),hold_hp_permille:30000,start_items:Default::default(),props:vec![],casts:vec![],patrols,refill_players:Default::default(),withheld_abilities:Default::default(),low_hp_players:Default::default(),assault_players:Default::default(),assault_summons:Default::default()}),bot_ai:None};
     let walk=vec![ShowcasePatrol {player:6,a:[2800,1900],b:[2800,2500],while_summons_of:None}];
     // Ticks at which the seat stood at b and back at a, and where it ended, over 40 s.
@@ -1119,7 +1120,7 @@ fn showcase_stand_in_spell_in_a_circle_hurts_less_after_the_hero_learns_magic_re
     let plan=RoleBotMatchPlan {schema_version:1,map_id:"three_lane_quick_training".into(),think_hz:5,mana_enabled:false,shop_range_rule:false,
         players:vec![seat(1,1,"yamagata_masakage",BotRole::Mid,false),seat(6,2,"date_masamune",BotRole::Mid,true)],
         ability_policies:vec![],ability_learning:vec![],sustain:None,item_builds:vec![],summoner_loadouts:Default::default(),
-        showcase:Some(ShowcaseConfig {start_level:16,minion_waves:false,night:false,placements:[(1,[2300,2400]),(6,[2300,2640])].into(),
+        showcase:Some(ShowcaseConfig {crowd:None,start_level:16,minion_waves:false,night:false,placements:[(1,[2300,2400]),(6,[2300,2640])].into(),
             hold_players:[6].into(),strike_players:Default::default(),hold_hp_permille:30000,start_items:Default::default(),props:vec![],
             casts:vec![ShowcaseCast {player:6,ability:"b04_fire_blast".into(),rank:1,target:ShowcaseCastTarget::PlayerPoint {player:1},
                 first_seconds:0,when_near:Some([2300,2400,100]),every_seconds:3}],patrols:vec![],refill_players:Default::default(),withheld_abilities:Default::default(),low_hp_players:Default::default(),assault_players:Default::default(),assault_summons:Default::default()}),bot_ai:None};
@@ -3098,6 +3099,16 @@ fn authored_bleed_formal_input_rejection_and_explicit_removal_stop_damage() {
     }
 }
 
+/// Whether a team's replica holds exactly this attack state of the unit after the latest frame: told
+/// in that frame, or run on by itself since it was.
+fn a_team_holds_attack(w: &World, unit: specs::Entity, bytes: &[u8]) -> bool {
+    let runtime = w.read_resource::<TeamProjectionRuntime>();
+    let canonical = omoba_core::runtime::canonical_entity_id(unit);
+    runtime.latest_frames.keys().any(|team| runtime.replica_id(*team, canonical)
+        .and_then(|replica| runtime.expected_component_bytes(*team, replica, omoba_core::runtime::attack_visual_state::SCHEMA_ID))
+        .is_some_and(|held| *held == *bytes))
+}
+
 #[test]
 fn attack_visual_state_authority_60hz_uses_resolved_speed_and_publishes_visible_phase() {
     use omoba_core::runtime::attack_visual_state::AttackVisualState;
@@ -3120,11 +3131,7 @@ fn attack_visual_state_authority_60hz_uses_resolved_speed_and_publishes_visible_
         assert_eq!(attack.animation_timing, Some(AttackAnimationTiming::new(attack_phase_durations(base / Fixed64::from_i32(2)), false)));
         phases.insert(state.phase);
         let bytes = state.encode().unwrap();
-        let frames = &w.read_resource::<TeamProjectionRuntime>().latest_frames;
-        assert!(!frames.is_empty());
-        assert!(frames.values().any(|frame| frame.frame.step.as_ref().is_some_and(|step| step.public_events.iter().any(|event|
-            event.event_kind == FactKind::AttackVisual as u32 && event.sanitized_payload == bytes))),
-            "actual visible authority phase must be emitted, not derived from base ASD");
+        assert!(a_team_holds_attack(&w, caster, &bytes), "a replica holds the authority's phase, not one derived from base ASD");
     }
     assert_eq!(phases, std::collections::BTreeSet::from([1, 2]));
 }
@@ -3150,9 +3157,7 @@ fn attack_visual_state_stun_60hz_freezes_and_resumes_authority() {
         let state = AttackVisualState::from_attack(w.read_storage::<TAttack>().get(caster).unwrap());
         assert!(state.paused);
         assert_eq!((state.sequence, state.phase, state.elapsed_raw), (initial.sequence, initial.phase, initial.elapsed_raw));
-        assert!(w.read_resource::<TeamProjectionRuntime>().latest_frames.values().any(|frame|
-            frame.frame.step.as_ref().is_some_and(|step| step.public_events.iter().any(|event|
-                event.event_kind == FactKind::AttackVisual as u32 && event.sanitized_payload == state.encode().unwrap()))));
+        assert!(a_team_holds_attack(&w, caster, &state.encode().unwrap()));
     }
     w.write_resource::<BuffStore>().remove(caster, "stun");
     driver.step(&mut w, []).unwrap();
@@ -3980,7 +3985,7 @@ fn dash_effect_formal_60hz_rejects_wall_and_range_then_bot_relocates() {
         assert!(!w.read_storage::<Hero>().get(caster).unwrap().is_on_cooldown("vanguard_resolve"));
     }
     let original=(*w.read_resource::<BlockedRegions>()).clone();
-    *w.write_resource::<BlockedRegions>()=BlockedRegions(vec![isolated_skill_region("dash-wall",100.0,120.0,100.0)]);
+    *w.write_resource::<BlockedRegions>()=BlockedRegions::new(vec![isolated_skill_region("dash-wall",100.0,120.0,100.0)]);
     result=driver.step(&mut w,cast(None,Some(Vec2I {x:target.x.raw() as i32,y:target.y.raw() as i32}))).unwrap();
     assert_eq!(w.read_storage::<Pos>().get(caster).unwrap().0,source,"must not cross a thin wall even with a legal destination");
     assert!(!w.read_storage::<Hero>().get(caster).unwrap().is_on_cooldown("vanguard_resolve"));
@@ -5790,7 +5795,7 @@ fn npc_terrain_60hz_lane_and_camp_dual_replica_replay() {
             vek::Vec2::new(x,y-30.0),vek::Vec2::new(x+1.0,y-30.0),
             vek::Vec2::new(x+1.0,y+30.0),vek::Vec2::new(x,y+30.0)] };
         let camp_home=a.read_storage::<Pos>().get(a.read_resource::<MobaMatch>().jungle_camps[0].entity.unwrap()).unwrap().0;
-        let regions=BlockedRegions(vec![rect("lane-wall",400.0,0.0),rect("camp-wall",camp_home.x.to_f32_for_render()-50.0,camp_home.y.to_f32_for_render())]);
+        let regions=BlockedRegions::new(vec![rect("lane-wall",400.0,0.0),rect("camp-wall",camp_home.x.to_f32_for_render()-50.0,camp_home.y.to_f32_for_render())]);
         for w in [&mut a,&mut b] {
             *w.write_resource::<BlockedRegions>()=regions.clone();
             let hero=hero_pair(w)[0];
@@ -5879,7 +5884,7 @@ fn terrain_formal_move_dual_replica_replay(compiled: bool) {
         // Public terrain fixture; does not inject gameplay position or movement.
         let start=a.read_storage::<Pos>().get(hero_pair(&a)[0]).unwrap().0;
         let offset=start.x.raw()/1024;
-        let regions=if compiled { (*a.read_resource::<BlockedRegions>()).clone() } else { BlockedRegions(vec![BlockedRegion { name:"thin-wall".into(),
+        let regions=if compiled { (*a.read_resource::<BlockedRegions>()).clone() } else { BlockedRegions::new(vec![BlockedRegion { name:"thin-wall".into(),
             points:vec![vek::Vec2::new((offset+50) as f32,-30.0),vek::Vec2::new((offset+51) as f32,-30.0),
                 vek::Vec2::new((offset+51) as f32,30.0),vek::Vec2::new((offset+50) as f32,30.0)] }]) };
         *a.write_resource::<BlockedRegions>()=regions.clone();
@@ -15718,7 +15723,7 @@ pub(crate) mod live_soak_replica_parity {
         let seat=|player_id:u32,team_id:u32,hero:&str,role:BotRole,bot:bool| RoleBotPlayerPlan {player_id,team_id,hero:hero.into(),role,lane:"mid".into(),bot};
         let run=|full:bool| {
             let mut players=vec![seat(1,1,"yamagata_masakage",BotRole::Mid,false),seat(6,2,"date_masamune",BotRole::Mid,true)];
-            let mut stage=ShowcaseConfig {start_level:16,minion_waves:false,night:false,placements:[(1,[2300,2400]),(6,[2300,2640])].into(),
+            let mut stage=ShowcaseConfig {crowd:None,start_level:16,minion_waves:false,night:false,placements:[(1,[2300,2400]),(6,[2300,2640])].into(),
                 hold_players:[6].into(),strike_players:Default::default(),hold_hp_permille:30000,start_items:Default::default(),props:vec![],
                 casts:vec![ShowcaseCast {player:6,ability:"b04_fire_blast".into(),rank:1,target:ShowcaseCastTarget::PlayerPoint {player:1},
                     first_seconds:1,when_near:None,every_seconds:3}],patrols:vec![],refill_players:Default::default(),withheld_abilities:Default::default(),low_hp_players:Default::default(),assault_players:Default::default(),assault_summons:Default::default()};
@@ -15763,7 +15768,7 @@ pub(crate) mod live_soak_replica_parity {
             let plan=RoleBotMatchPlan {schema_version:1,map_id:"three_lane_quick_training".into(),think_hz:5,mana_enabled:false,shop_range_rule:false,
                 players:vec![seat(1,1,hero,false),seat(6,2,"date_masamune",true)],
                 ability_policies:vec![],ability_learning:vec![],sustain:None,item_builds:vec![],summoner_loadouts:Default::default(),
-                showcase:Some(ShowcaseConfig {start_level:16,minion_waves:false,night:false,placements:[(1,[2300,2400]),(6,[2300,2640])].into(),
+                showcase:Some(ShowcaseConfig {crowd:None,start_level:16,minion_waves:false,night:false,placements:[(1,[2300,2400]),(6,[2300,2640])].into(),
                     hold_players:[6].into(),strike_players:Default::default(),hold_hp_permille:30000,start_items:Default::default(),props:vec![],casts:vec![],patrols:vec![],refill_players:Default::default(),
                     withheld_abilities:[ability.to_owned()].into(),low_hp_players:Default::default(),assault_players:Default::default(),assault_summons:Default::default()}),bot_ai:None};
             let (mut config,bots)=plan.compile(3,SimulationTickProfile::Production60Hz).unwrap();

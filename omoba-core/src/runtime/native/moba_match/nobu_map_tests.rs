@@ -363,7 +363,7 @@ fn nobu_trees_block_movement_and_vision_where_they_stand() {
     let regions = world.read_resource::<BlockedRegions>().clone();
     // The trees follow the walls and cliffs; what they close is counted against the walls.
     let rects = nobu().terrain.len();
-    let terrain_only = BlockedRegions(regions.0[..305].to_vec());
+    let terrain_only = BlockedRegions::new(regions.0[..305].to_vec());
     let occluders = world.read_resource::<crate::runtime::VisionOccluderSet>().clone();
     let walls = crate::runtime::VisionOccluderSet(occluders.0.iter().filter(|o| matches!(o, crate::runtime::VisionOccluder::Terrain(_))).cloned().collect());
     assert_eq!(walls.0.len(), 305);
@@ -629,7 +629,7 @@ fn bucketed_terrain_index_answers_exactly_like_a_full_scan_on_the_nobu_gridnav()
     assert_eq!(index.hits(Vec2::ZERO, far, Fixed64::from_i32(20)), full(Vec2::ZERO, far, Fixed64::from_i32(20)));
     assert_eq!(index.hits(Vec2::ZERO, Vec2::ZERO, Fixed64::from_raw(-1)), full(Vec2::ZERO, Vec2::ZERO, Fixed64::from_raw(-1)));
     // The shared index follows a terrain change.
-    let one = BlockedRegions(regions.0[..40].to_vec());
+    let one = BlockedRegions::new(regions.0[..40].to_vec());
     let segment = (Vec2::new(Fixed64::from_i32(-9000), Fixed64::from_i32(-9000)), Vec2::new(Fixed64::from_i32(9000), Fixed64::from_i32(9000)));
     let want = |r: &BlockedRegions| TerrainIndex::new(r).hits(segment.0, segment.1, Fixed64::from_i32(20));
     assert_eq!(TerrainIndex::cached(&regions).hits(segment.0, segment.1, Fixed64::from_i32(20)), want(&regions));

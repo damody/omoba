@@ -4,6 +4,9 @@ pub const SCHEMA_ID: u32 = 0x464f4711;
 pub const MAX_VISUAL_BUFFS: usize = 64;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct BuffVisualState(pub Vec<(u16, i64)>);
+/// The snapshot of a unit without one, encoded.
+pub const NO_ICONS: &[u8] = b"BVS1\0\0";
+
 impl BuffVisualState {
     pub fn from_store(store: &crate::runtime::BuffStore, entity: specs::Entity) -> Self {
         let mut values = std::collections::BTreeMap::<u16, i64>::new();

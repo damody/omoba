@@ -13,7 +13,10 @@ use serde_json::json;
 // Version 16 discloses ability projectile flight components (G-1); v15 peers cannot decode them.
 // Version 17 discloses Hero.ability_charges (G-2 stored uses) and admits ScriptConsumeCharge.
 // Version 18 adds the CommittedCharge fact (39) for opponents' stored uses.
-pub const SELECTIVE_LOCKSTEP_PROTOCOL_VERSION: u32 = 18;
+// Version 19 sends a unit's public states only when they change and lets attack progress run on in
+// the replica, and hashes a team view by one digest per unit; a v18 replica would freeze its attack
+// bars and fail the first checkpoint.
+pub const SELECTIVE_LOCKSTEP_PROTOCOL_VERSION: u32 = 19;
 pub const SELECTIVE_LOCKSTEP_PROTOCOL_V2: u32 = SELECTIVE_LOCKSTEP_PROTOCOL_VERSION;
 
 /// Only these protobuf message types may cross the secure V2 player boundary.
@@ -99,7 +102,7 @@ mod selective_version_tests {
             supported_protocols: vec![SELECTIVE_LOCKSTEP_PROTOCOL_VERSION],
             secure_fog_required: true,
         };
-        assert_eq!(SELECTIVE_LOCKSTEP_PROTOCOL_VERSION, 18);
+        assert_eq!(SELECTIVE_LOCKSTEP_PROTOCOL_VERSION, 19);
         assert_eq!(request.resolve(None), Ok(MatchProtocol::SelectiveV2));
         request.requested_protocol = 7;
         request.supported_protocols = vec![SELECTIVE_LOCKSTEP_PROTOCOL_VERSION - 1];
