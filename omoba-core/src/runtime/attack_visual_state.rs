@@ -13,7 +13,10 @@ pub struct DisclosedAttackRange(pub Fixed64);
 pub fn checked_range(range:Fixed64)->Option<Fixed64>{(0..=MAX_RANGE_RAW).contains(&range.raw()).then_some(range)}
 pub fn encode_range(range:Fixed64)->Option<Vec<u8>> {
     checked_range(range)?;
-    let mut bytes=vec![1];bytes.extend(range.raw().to_be_bytes());Some(bytes)
+    let mut bytes = Vec::with_capacity(9);
+    bytes.push(1);
+    bytes.extend(range.raw().to_be_bytes());
+    Some(bytes)
 }
 pub fn decode_range(bytes:&[u8])->Option<Fixed64> {
     if bytes.len()!=9||bytes[0]!=1{return None;}
@@ -68,7 +71,8 @@ impl AttackVisualState {
     }
     pub fn encode(self) -> Option<Vec<u8>> {
         if !self.is_valid() { return None; }
-        let mut bytes = b"AVS3".to_vec();
+        let mut bytes = Vec::with_capacity(27);
+        bytes.extend_from_slice(b"AVS3");
         bytes.extend(self.sequence.to_le_bytes()); bytes.push(self.phase); bytes.push(u8::from(self.paused));
         bytes.extend(self.elapsed_raw.to_le_bytes()); bytes.extend(self.duration_raw.to_le_bytes());
         bytes.push(u8::from(self.critical));

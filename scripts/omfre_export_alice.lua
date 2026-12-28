@@ -22,7 +22,7 @@ local json,p,process,platform=b.lib('json'),b.lib('path'),b.lib('process'),b.lib
 local graph=require('omfre_niagara_graph')
 
 local wanted
-local LITE=os.getenv('OMFRE_ALICE_PROJECT') or 'D:/ALICE_VFXLite'
+local LITE=os.getenv('OMFRE_ALICE_PROJECT') or p.join(p.parent(c.root),'ALICE_VFXLite')
 local WORK=os.getenv('OMFRE_ALICE_WORK') or c.path('omfre/target/alice-export')
 local OUT=os.getenv('OMFRE_ALICE_MODULES') or c.path('omfre/target/baseline/alice/modules')
 -- 語料旁邊的材質文字。

@@ -263,36 +263,34 @@ impl PresentationIpcMeter {
             let rate = (closed.window_duration_ns > 0).then(|| {
                 closed.sum.saturating_mul(1_000_000_000) / closed.window_duration_ns
             });
-            format!(
-                "OM_PERF {}",
-                json_object([
-                    num("v", 1u64),
-                    string("component", "presentation_ipc"),
-                    string("metric", "wire_bytes"),
-                    string("scope", SCOPE_LOCALHOST_IPC),
-                    string("unit", "byte"),
-                    string("direction", direction),
-                    num("samples", closed.samples),
-                    num("count", closed.samples),
-                    num("messages", closed.samples),
-                    num("sum", closed.sum),
-                    num("bytes", closed.sum),
-                    num("max", closed.max),
-                    num("mean", closed.mean),
-                    string("mean_definition", MEAN_DEFINITION),
-                    string("not_a_statistic", NOT_A_STATISTIC),
-                    num("window_duration_ns", closed.window_duration_ns),
-                    match rate {
-                        Some(value) => num("rate_bytes_per_s", value),
-                        None => null("rate_bytes_per_s"),
-                    },
-                    string("rate_definition", "integer_floor_bytes_per_window_second"),
-                    string("rate_is_not", "frame_interval"),
-                    num("player_id", player_id),
-                    num("team_id", team_id),
-                    num("connection", connection),
-                ])
-            )
+            // One buffer for the prefix and the typical 22-field wire summary.
+            json_line("OM_PERF ", 768, [
+                num("v", 1u64),
+                string("component", "presentation_ipc"),
+                string("metric", "wire_bytes"),
+                string("scope", SCOPE_LOCALHOST_IPC),
+                string("unit", "byte"),
+                string("direction", direction),
+                num("samples", closed.samples),
+                num("count", closed.samples),
+                num("messages", closed.samples),
+                num("sum", closed.sum),
+                num("bytes", closed.sum),
+                num("max", closed.max),
+                num("mean", closed.mean),
+                string("mean_definition", MEAN_DEFINITION),
+                string("not_a_statistic", NOT_A_STATISTIC),
+                num("window_duration_ns", closed.window_duration_ns),
+                match rate {
+                    Some(value) => num("rate_bytes_per_s", value),
+                    None => null("rate_bytes_per_s"),
+                },
+                string("rate_definition", "integer_floor_bytes_per_window_second"),
+                string("rate_is_not", "frame_interval"),
+                num("player_id", player_id),
+                num("team_id", team_id),
+                num("connection", connection),
+            ])
         })
     }
 }
@@ -379,7 +377,15 @@ fn null(key: &'static str) -> JsonField {
 }
 
 fn json_object(fields: impl IntoIterator<Item = JsonField>) -> String {
-    let mut out = String::from("{");
+    json_line("", 384, fields)
+}
+
+fn json_line(prefix: &str, capacity: usize, fields: impl IntoIterator<Item = JsonField>) -> String {
+    use std::fmt::Write;
+
+    let mut out = String::with_capacity(capacity);
+    out.push_str(prefix);
+    out.push('{');
     for (index, field) in fields.into_iter().enumerate() {
         if index > 0 {
             out.push(',');
@@ -389,7 +395,7 @@ fn json_object(fields: impl IntoIterator<Item = JsonField>) -> String {
                 out.push('"');
                 out.push_str(key);
                 out.push_str("\":");
-                out.push_str(&value.to_string());
+                write!(out, "{value}").expect("writing to a String cannot fail");
             }
             JsonField::Text(key, value) => {
                 debug_assert!(!value.contains(['"', '\\']));

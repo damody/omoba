@@ -57,10 +57,14 @@ impl EnvelopeRecorder {
     }
 
     pub fn record(&self, envelope: &RendererIpcEnvelope) {
+        self.record_bytes(&envelope.encode_to_vec());
+    }
+
+    pub(crate) fn record_bytes(&self, bytes: &[u8]) {
         let mut out = self.out.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         let Some(sink) = out.as_mut() else { return };
         let now = Instant::now();
-        if let Err(error) = sink.write(now.duration_since(self.started), envelope, now) {
+        if let Err(error) = sink.write(now.duration_since(self.started), bytes, now) {
             log::warn!("envelope recording stopped: {error}");
             *out = None;
         }
@@ -68,11 +72,10 @@ impl EnvelopeRecorder {
 }
 
 impl Sink {
-    fn write(&mut self, at: Duration, envelope: &RendererIpcEnvelope, now: Instant) -> std::io::Result<()> {
-        let bytes = envelope.encode_to_vec();
+    fn write(&mut self, at: Duration, bytes: &[u8], now: Instant) -> std::io::Result<()> {
         self.file.write_all(&(at.as_micros() as u64).to_le_bytes())?;
         self.file.write_all(&(bytes.len() as u32).to_le_bytes())?;
-        self.file.write_all(&bytes)?;
+        self.file.write_all(bytes)?;
         if now.duration_since(self.flushed) >= FLUSH_EVERY {
             self.file.flush()?;
             self.flushed = now;

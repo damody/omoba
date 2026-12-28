@@ -1015,12 +1015,13 @@ async fn serve_renderer_retained(
     if let Some(line) = meter.lock().await.observe_receive(handshake_wire) {
         log::info!("{line}");
     }
+    let mut send_buffer = Vec::new();
     let initial = { latest_rx.borrow_and_update().clone() };
     // Startup/reconnect metadata is persistent, unlike replaceable snapshots.
     // Send it only after the renderer's player/team handshake is validated.
     let retained_ready = ready_metadata.and_then(|ready| ready.lock().expect("ready retention poisoned").clone());
     if !matches!(initial.as_ref().and_then(|frame| frame.payload.as_ref()), Some(renderer_ipc_envelope::Payload::RuntimeReady(_))) {
-        if let Some(ready) = retained_ready { write_measured(&mut writer, &ready, meter.as_ref(), recorder.as_ref()).await?; }
+        if let Some(ready) = retained_ready { write_measured(&mut writer, &mut send_buffer, &ready, meter.as_ref(), recorder.as_ref()).await?; }
     }
     let last_sent_snapshot = AtomicU64::new(0);
     let last_consumed_snapshot = AtomicU64::new(0);
@@ -1028,7 +1029,7 @@ async fn serve_renderer_retained(
     let mut has_baseline = false;
     let mut baseline_tick = 0;
     if let Some(latest) = initial {
-        write_measured(&mut writer, &renderer_baseline(&latest), meter.as_ref(), recorder.as_ref()).await?;
+        write_measured(&mut writer, &mut send_buffer, &renderer_baseline(&latest), meter.as_ref(), recorder.as_ref()).await?;
         if matches!(
             latest.payload,
             Some(renderer_ipc_envelope::Payload::Snapshot(_))
@@ -1109,10 +1110,10 @@ async fn serve_renderer_retained(
                 let Some(critical) = critical else { return Ok(()); };
                 if state_is_covered(&critical, covered_snapshot) { continue; }
                 if !has_baseline {
-                    write_measured(&mut writer, &renderer_baseline(&critical), send_meter.as_ref(), recorder.as_ref()).await?;
+                    write_measured(&mut writer, &mut send_buffer, &renderer_baseline(&critical), send_meter.as_ref(), recorder.as_ref()).await?;
                 } else {
                     let outgoing = renderer_retained_frame(&critical, baseline_tick, damage.as_ref());
-                    write_measured(&mut writer, &outgoing, send_meter.as_ref(), recorder.as_ref()).await?;
+                    write_measured(&mut writer, &mut send_buffer, &outgoing, send_meter.as_ref(), recorder.as_ref()).await?;
                     record_damage_sent(damage.as_ref(), connection, &outgoing);
                 }
                 if !has_baseline {
@@ -1133,10 +1134,10 @@ async fn serve_renderer_retained(
                 if let Some(latest) = latest {
                     if state_is_covered(&latest, covered_snapshot) { continue; }
                     if !has_baseline {
-                        write_measured(&mut writer, &renderer_baseline(&latest), send_meter.as_ref(), recorder.as_ref()).await?;
+                        write_measured(&mut writer, &mut send_buffer, &renderer_baseline(&latest), send_meter.as_ref(), recorder.as_ref()).await?;
                     } else {
                         let outgoing = renderer_retained_frame(&latest, baseline_tick, damage.as_ref());
-                        write_measured(&mut writer, &outgoing, send_meter.as_ref(), recorder.as_ref()).await?;
+                        write_measured(&mut writer, &mut send_buffer, &outgoing, send_meter.as_ref(), recorder.as_ref()).await?;
                         record_damage_sent(damage.as_ref(), connection, &outgoing);
                     }
                     if !has_baseline {
@@ -1261,18 +1262,29 @@ pub async fn write_envelope(
     writer: &mut (impl AsyncWriteExt + Unpin),
     envelope: &RendererIpcEnvelope,
 ) -> Result<u64, ClientRuntimeError> {
-    let bytes = envelope.encode_to_vec();
-    if bytes.len() > MAX_PRESENTATION_FRAME_BYTES {
+    write_buffered(writer, envelope, &mut Vec::new()).await
+}
+
+async fn write_buffered(
+    writer: &mut (impl AsyncWriteExt + Unpin),
+    envelope: &RendererIpcEnvelope,
+    bytes: &mut Vec<u8>,
+) -> Result<u64, ClientRuntimeError> {
+    let len = envelope.encoded_len();
+    if len > MAX_PRESENTATION_FRAME_BYTES {
         return Err(ClientRuntimeError::Ipc(
             "presentation frame exceeds limit".into(),
         ));
     }
+    bytes.clear();
+    bytes.reserve(len);
+    envelope.encode_raw(bytes);
     writer
         .write_u32(bytes.len() as u32)
         .await
         .map_err(|error| ClientRuntimeError::Ipc(error.to_string()))?;
     writer
-        .write_all(&bytes)
+        .write_all(bytes)
         .await
         .map_err(|error| ClientRuntimeError::Ipc(error.to_string()))?;
     Ok((bytes.len() as u64).saturating_add(4))
@@ -1280,13 +1292,14 @@ pub async fn write_envelope(
 
 async fn write_measured(
     writer: &mut (impl AsyncWriteExt + Unpin),
+    bytes: &mut Vec<u8>,
     envelope: &RendererIpcEnvelope,
     meter: &Mutex<PresentationIpcMeter>,
     recorder: Option<&Arc<EnvelopeRecorder>>,
 ) -> Result<(), ClientRuntimeError> {
-    let wire_bytes = write_envelope(writer, envelope).await?;
+    let wire_bytes = write_buffered(writer, envelope, bytes).await?;
     if let Some(recorder) = recorder {
-        recorder.record(envelope);
+        recorder.record_bytes(bytes);
     }
     if let Some(line) = meter.lock().await.observe_send(wire_bytes) {
         log::info!("{line}");
@@ -1874,6 +1887,31 @@ pub fn cadence_period(hz: u32) -> Duration {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn reused_send_buffer_records_only_successful_frames() {
+        let path = std::env::temp_dir().join(format!("omoba-sent-{}.omenv", std::process::id()));
+        let recorder = Arc::new(EnvelopeRecorder::create(&path).unwrap());
+        let meter = Mutex::new(PresentationIpcMeter::new(1, 1, 1));
+        let mut bytes = Vec::new();
+        let mut wire = Vec::new();
+        let mut frame = RendererIpcEnvelope { sequence: u64::MAX, ..Default::default() };
+        for sequence in [u64::MAX, 1] {
+            frame.sequence = sequence;
+            wire.clear();
+            write_measured(&mut wire, &mut bytes, &frame, &meter, Some(&recorder)).await.unwrap();
+            assert_eq!(wire[..4], (frame.encoded_len() as u32).to_be_bytes());
+            assert_eq!(wire[4..], frame.encode_to_vec());
+        }
+        let (mut writer, reader) = tokio::io::duplex(4);
+        drop(reader);
+        assert!(write_measured(&mut writer, &mut bytes, &frame, &meter, Some(&recorder)).await.is_err());
+        drop(recorder);
+        let rows = crate::envelope_recording::read_recording(&path).unwrap();
+        std::fs::remove_file(path).unwrap();
+        assert_eq!(rows.iter().map(|(_, row)| row.sequence).collect::<Vec<_>>(), [u64::MAX, 1]);
+    }
+
     #[test]
     fn loading_reports_go_up_and_stop_at_a_server_that_never_answers() {
         let (mut reporter, start) = (LoadingReporter::default(), std::time::Instant::now());
