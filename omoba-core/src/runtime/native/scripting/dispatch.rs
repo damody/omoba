@@ -800,7 +800,7 @@ fn dispatch_scripts(
         let mut queue = world.write_resource::<ScriptEventQueue>();
         for e in armed { queue.push(ScriptEvent::Respawn { e }); }
     }
-    // aura: every aura::PERIOD, each emitter hears its receivers, same pulse rule.
+    // aura: once in every aura::PERIOD, each emitter hears its receivers, same pulse rule.
     let lap = crate::runtime::span_probe::span("sd.auras");
     dispatch_auras(world, registry, rng_seed);
     drop(lap);
@@ -953,7 +953,10 @@ fn run_hooks<T: Sync>(world: &World, rows: &[T], run: impl Fn(&T, bool) -> (Opti
 
 fn dispatch_auras(world: &mut World, registry: &ScriptRegistry, rng_seed: u64) {
     let lap = crate::runtime::span_probe::span("au.due");
-    let due = super::super::aura::due(world);
+    let holders = super::super::aura::holders(world);
+    if holders.is_empty() { return; }
+    let holders: Vec<_> = { let cache = ParallelAdapterCache::new(&*world, rng_seed); holders.into_iter().map(|holder| (holder, cache.own_shared_id(holder))).collect() };
+    let due = super::super::aura::due(world, &holders);
     drop(lap);
     if due.is_empty() {
         return;

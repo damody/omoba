@@ -4,8 +4,8 @@
 //! The holder carries an emitter row `__aura:<ability>:<aura>` written by the generated code
 //! (ability_kit `Cx::emit_aura`): radius, team (`ally`, `enemy`, `both`), whether the holder itself
 //! counts, and, for a status aura, the status key it lives on (`requires`). Every [`PERIOD`] of
-//! match time (authority and replicas alike) the host lists, for each live emitter in canonical
-//! order, the living units within the radius on the aura's team, nearest first (distance, then
+//! match time (authority and replicas alike), each holder at its own moment of it ([`slot`]: no two
+//! crowds need be read in one tick), the host lists, for each live emitter in canonical order, the living units within the radius on the aura's team, nearest first (distance, then
 //! id), and calls `AbilityScript::on_aura(holder, aura, level, receivers)` of the ability. The
 //! generated code then filters by `types`, `flags` and `where` and applies the status with
 //! `linger + PERIOD`, so a receiver keeps it `linger` seconds after it leaves. Like a channel
@@ -90,38 +90,49 @@ pub fn admitted(world: &World, target: Entity, buff_id: &str, duration: Fixed64,
         && world.entities().is_alive(target)
 }
 
-/// Match time since the last pulse.
+/// Match time into the current [`PERIOD`].
 #[derive(Clone, Copy, Debug, Default)]
 pub struct AuraClock(pub Fixed64);
+
+/// The moments of a period: at 60 ticks a second one falls in each tick.
+const SLOTS: u64 = 15;
+
+/// When in each period the holder its team calls `shared_id` pulses. Neighbours get far moments.
+fn slot(shared_id: u64) -> i64 { (shared_id.wrapping_mul(4) % SLOTS) as i64 * PERIOD.raw() / SLOTS as i64 }
+
+/// Whether the moment `slot` passed while the clock went from `from` on by `dt`, both within a period.
+fn passed(slot: i64, from: i64, dt: i64) -> bool { (slot - from - 1).rem_euclid(PERIOD.raw()) < dt }
 
 /// One due pulse: the holder, its emitter and the receivers (nearest first).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Pulse { pub holder: Entity, pub spec: Spec, pub receivers: Vec<Entity> }
 
-/// Advances the aura clock by this tick; at most one pulse per tick, every [`PERIOD`].
-pub fn due(world: &mut World) -> Vec<Pulse> {
-    let has_emitter = world.try_fetch::<BuffStore>().is_some_and(|buffs| buffs.entities_with_key(KEY).next().is_some());
-    if !has_emitter { return Vec::new(); }
-    if world.read_resource::<GamePause>().is_paused { return Vec::new(); }
-    let dt = world.read_resource::<DeltaTime>().0;
-    // The first emitter pulses at once.
-    let fresh = world.try_fetch::<AuraClock>().is_none();
-    if fresh { world.insert(AuraClock(PERIOD)); }
-    {
-        let mut clock = world.write_resource::<AuraClock>();
-        if !fresh { clock.0 = clock.0 + dt.max(Fixed64::ZERO); }
-        if clock.0 < PERIOD { return Vec::new(); }
-        clock.0 = (clock.0 - PERIOD).min(PERIOD);
-    }
-    pulses(world)
-}
-
-/// Every live emitter's receivers now, in canonical (holder, emitter id) order.
-pub fn pulses(world: &World) -> Vec<Pulse> {
-    let buffs = world.read_resource::<BuffStore>();
+/// The units with an emitter, in canonical order.
+pub fn holders(world: &World) -> Vec<Entity> {
+    let Some(buffs) = world.try_fetch::<BuffStore>() else { return Vec::new() };
     let mut holders: Vec<Entity> = buffs.entities_with_key(KEY).collect();
     holders.sort_by_key(|e| (e.id(), e.gen().id()));
     holders.dedup();
+    holders
+}
+
+/// Advances the aura clock by this tick; every holder pulses once in each [`PERIOD`], at its own
+/// moment. `holders` come with what their own team calls them, the same on every side.
+pub fn due(world: &mut World, holders: &[(Entity, u64)]) -> Vec<Pulse> {
+    let Some((_, first)) = holders.first() else { return Vec::new() };
+    if world.read_resource::<GamePause>().is_paused { return Vec::new(); }
+    let dt = world.read_resource::<DeltaTime>().0.raw().clamp(0, PERIOD.raw());
+    // The first emitter of the world pulses at once: the clock starts at its moment.
+    let clock = world.try_fetch::<AuraClock>().map(|clock| clock.0.raw());
+    let (from, dt) = clock.map_or((slot(*first) - 1, 1), |clock| (clock, dt));
+    world.insert(AuraClock(Fixed64::from_raw((from + dt).rem_euclid(PERIOD.raw()))));
+    let now: Vec<Entity> = holders.iter().filter(|(_, id)| passed(slot(*id), from, dt)).map(|(holder, _)| *holder).collect();
+    if now.is_empty() { Vec::new() } else { pulses(world, now) }
+}
+
+/// The receivers now of every live emitter of `holders`, in the order of the holders and emitter ids.
+pub fn pulses(world: &World, holders: Vec<Entity>) -> Vec<Pulse> {
+    let buffs = world.read_resource::<BuffStore>();
     let (entities, props, positions, factions) =
         (world.entities(), world.read_storage::<CProperty>(), world.read_storage::<Pos>(), world.read_storage::<Faction>());
     let alive = |e: Entity| entities.is_alive(e) && props.get(e).is_some_and(|p| p.hp > Fixed64::ZERO);
@@ -189,9 +200,27 @@ mod tests {
         world.write_resource::<BuffStore>().add(holder, &s.buff_id(), Fixed64::from_raw(i64::MAX), s.payload());
         let registry = crate::runtime::ScriptRegistry::new();
         crate::runtime::run_script_dispatch(&mut world, &registry, 1, dt);
-        assert_eq!(world.read_resource::<AuraClock>().0, Fixed64::ZERO, "the first pulse at once");
+        let start = world.read_resource::<AuraClock>().0;
         crate::runtime::run_script_dispatch(&mut world, &registry, 1, dt);
-        assert_eq!(world.read_resource::<AuraClock>().0, dt, "and the clock goes on");
+        assert_eq!(world.read_resource::<AuraClock>().0.raw(), (start + dt).raw() % PERIOD.raw(), "the clock goes on");
+    }
+
+    /// Whatever the moment of a holder and however the ticks divide the period, it pulses once in each.
+    #[test]
+    fn every_holder_pulses_once_a_period_and_ten_in_a_row_never_together() {
+        for id in 0..40u64 {
+            let (mut clock, mut heard) = (7i64, Vec::new());
+            for tick in 0..150 {
+                let dt = crate::lockstep_timing::fixed_raw_for_tick_at_fps(tick + 1, 60);
+                if passed(slot(id), clock, dt) { heard.push(tick); }
+                clock = (clock + dt) % PERIOD.raw();
+            }
+            assert_eq!(heard.len(), 10, "{id}: {heard:?}");
+            assert!(heard.windows(2).all(|pair| (14..=16).contains(&(pair[1] - pair[0]))), "{id}: {heard:?}");
+        }
+        let slots: std::collections::BTreeSet<i64> = (100..110).map(slot).collect();
+        assert_eq!(slots.len(), 10);
+        assert!(slots.iter().zip(slots.iter().skip(1)).all(|(a, b)| b - a >= 17));
     }
 
     #[test]
@@ -210,6 +239,8 @@ mod tests {
         let _out = unit(&mut world, 900, 2);
         let s = spec().checked().unwrap();
         world.write_resource::<BuffStore>().add(holder, &s.buff_id(), Fixed64::from_raw(i64::MAX), s.payload());
+        let due = |world: &mut World| { let known: Vec<_> = holders(world).into_iter().map(|holder| (holder, u64::from(holder.id()))).collect(); due(world, &known) };
+        let pulses = |world: &World| pulses(world, holders(world));
         let first = due(&mut world);
         assert_eq!(first.len(), 1, "the first pulse is at once");
         assert_eq!(first[0].receivers, vec![near, far], "enemies in range, nearest first");
