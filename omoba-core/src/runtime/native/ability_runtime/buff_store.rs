@@ -331,7 +331,7 @@ impl BuffStore {
             // An independent lease requires immutable host provenance, not just JSON.
             if spec.independent || duration<spec.interval || duration>Fixed64::from_i32(30){return;}
         }
-        self.independent_zones.remove(&(entity,buff_id.to_owned()));
+        if !self.independent_zones.is_empty() {self.independent_zones.remove(&(entity,buff_id.to_owned()));}
         self.insert_buff(entity,buff_id,duration,payload);
     }
 
@@ -369,14 +369,13 @@ impl BuffStore {
                     // 任一邊缺 slow_factor 或型別非數字 → fallback 到舊行為（覆寫）
                     _ => true,
                 };
-                if should_replace {
+                // The same payload again changes nothing: neither the row nor its index.
+                if should_replace && e.payload != payload {
                     // A reused key must never pay an old source/kind's fractional damage.
                     if ["source_entity_id","source_entity_gen","dot_kind","damage_profile"].iter()
                         .any(|key|e.payload.get(*key)!=payload.get(*key)) {e.periodic_remainder=0;}
-                    let old_keys: Vec<String> =
-                        Self::payload_keys(&e.payload).map(String::from).collect();
-                    let new_keys: Vec<String> =
-                        Self::payload_keys(&payload).map(String::from).collect();
+                    let old_keys = Self::index_keys(buff_id, &e.payload);
+                    let new_keys = Self::index_keys(buff_id, &payload);
                     e.payload = payload;
                     for k in &old_keys {
                         if !new_keys.contains(k) {
@@ -392,8 +391,7 @@ impl BuffStore {
                 // should_replace == false: duration 已 refresh, payload 不動, 索引不動
             }
             None => {
-                let new_keys: Vec<String> =
-                    Self::payload_keys(&payload).map(String::from).collect();
+                let new_keys = Self::index_keys(buff_id, &payload);
                 entity_buffs.insert(
                     buff_id.to_string(),
                     BuffEntry {
@@ -414,7 +412,7 @@ impl BuffStore {
     }
 
     pub fn remove(&mut self, entity: Entity, buff_id: &str) {
-        self.independent_zones.remove(&(entity,buff_id.to_owned()));
+        if !self.independent_zones.is_empty() {self.independent_zones.remove(&(entity,buff_id.to_owned()));}
         if let Some(entry) = self.remove_entry(entity, buff_id) {
             self.record_status_end(entity, buff_id, &entry.payload, crate::runtime::native::status_event::REMOVED, entry.remaining);
         }
@@ -450,9 +448,7 @@ impl BuffStore {
             self.buffs.remove(&entity);
         }
         if let Some(entry) = &entry {
-            let keys: Vec<String> = Self::payload_keys(&entry.payload)
-                .map(String::from)
-                .collect();
+            let keys = Self::index_keys(buff_id, &entry.payload);
             for k in &keys {
                 self.index_dec(entity, k);
             }
@@ -486,9 +482,9 @@ impl BuffStore {
     /// the key index; false without the row (v3 stat `when`, rules::world::sync_when_rows, E508).
     pub fn rewrite_payload(&mut self, entity: Entity, buff_id: &str, payload: Value) -> bool {
         let Some(entry) = self.buffs.get_mut(&entity).and_then(|rows| rows.get_mut(buff_id)) else { return false };
-        let old_keys: Vec<String> = Self::payload_keys(&entry.payload).map(String::from).collect();
+        let old_keys = Self::index_keys(buff_id, &entry.payload);
         entry.payload = payload;
-        let new_keys: Vec<String> = Self::payload_keys(&entry.payload).map(String::from).collect();
+        let new_keys = Self::index_keys(buff_id, &entry.payload);
         for k in &old_keys { if !new_keys.contains(k) { self.index_dec(entity, k); } }
         for k in &new_keys { if !old_keys.contains(k) { self.index_inc(entity, k); } }
         true
@@ -510,10 +506,8 @@ impl BuffStore {
                 .map(|(id, entry)| (entity, id.clone(), entry.payload.clone(), crate::runtime::native::status_event::CLEARED,
                     entry.remaining.max(Fixed64::ZERO))).collect();
             self.status_ended.extend(ended);
-            for entry in entity_buffs.into_values() {
-                let keys: Vec<String> = Self::payload_keys(&entry.payload)
-                    .map(String::from)
-                    .collect();
+            for (id, entry) in entity_buffs {
+                let keys = Self::index_keys(&id, &entry.payload);
                 for k in &keys {
                     self.index_dec(entity, k);
                 }
@@ -553,6 +547,34 @@ impl BuffStore {
     /// Whether `entity` has a buff whose payload carries `key` (the reverse index, O(1)).
     pub fn entity_has_key(&self, entity: Entity, key: &str) -> bool {
         self.entities_by_key.get(key).is_some_and(|holders| holders.contains_key(&entity))
+    }
+
+    /// What a row is indexed by: its payload's keys, and the unit it names as its source.
+    fn index_keys(buff_id: &str, payload: &Value) -> Vec<String> {
+        let mut keys: Vec<String> = Self::payload_keys(payload).map(String::from).collect();
+        let mut name = |id: Option<u64>, gen: Option<i64>| if let (Some(id), Some(gen)) = (id, gen) {
+            let key = Self::source_key(id, gen);
+            if !keys.contains(&key) { keys.push(key); }
+        };
+        name(payload.get("source_entity_id").and_then(Value::as_u64), payload.get("source_entity_gen").and_then(Value::as_i64));
+        for key in [crate::runtime::native::taunt::KEY, crate::runtime::native::mind_control::KEY] {
+            if let Some(row) = payload.get(key).and_then(Value::as_array) {
+                name(row.first().and_then(Value::as_u64), row.get(1).and_then(Value::as_i64));
+            }
+        }
+        let mut parts = buff_id.rsplitn(3, ':');
+        let gen = parts.next().and_then(|gen| gen.parse::<i32>().ok()).map(i64::from);
+        if gen.is_some() { name(parts.next().and_then(|id| id.parse::<u32>().ok()).map(u64::from), gen); }
+        keys
+    }
+
+    /// No payload key: a control character begins it.
+    fn source_key(id: u64, gen: i64) -> String { format!("\u{1}{id}:{gen}") }
+
+    /// The units that hold a row naming `source`: by its id (`…:<id>:<generation>`), its payload's
+    /// `source_entity_id`/`source_entity_gen`, or as its taunter or controller.
+    pub fn holders_of(&self, source: Entity) -> impl Iterator<Item = Entity> + '_ {
+        self.entities_with_key(&Self::source_key(u64::from(source.id()), i64::from(source.gen().id())))
     }
 
     fn index_inc(&mut self, entity: Entity, key: &str) {
@@ -1038,6 +1060,38 @@ fn move_speed_sum_slot<'a>(sums: &'a mut MoveSpeedSums, key: &str) -> Option<&'a
         "movespeed_max" => Some(&mut sums.max),
         "movespeed_limit" => Some(&mut sums.limit),
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod source_index_tests {
+    use super::*;
+    use specs::{Builder, World, WorldExt};
+
+    /// The units found by the index are the units a scan of every row finds, however a row names its source.
+    #[test]
+    fn every_row_naming_a_source_is_found_until_it_goes() {
+        let mut world = World::new();
+        let (source, other) = (world.create_entity().build(), world.create_entity().build());
+        let held: Vec<Entity> = (0..5).map(|_| world.create_entity().build()).collect();
+        let named = |unit: Entity| format!("chill:{}:{}", unit.id(), unit.gen().id());
+        let pair = serde_json::json!([source.id(), source.gen().id()]);
+        let mut buffs = BuffStore::default();
+        let second = Fixed64::from_i32(1);
+        buffs.add(held[0], &named(source), second, Value::Null);
+        buffs.add(held[1], "burn", second, serde_json::json!({"source_entity_id": source.id(), "source_entity_gen": source.gen().id()}));
+        buffs.add(held[2], crate::runtime::native::taunt::BUFF, second, serde_json::json!({(crate::runtime::native::taunt::KEY): pair}));
+        buffs.add(held[3], crate::runtime::native::mind_control::BUFF, second, serde_json::json!({(crate::runtime::native::mind_control::KEY): pair}));
+        buffs.add(held[4], &named(other), second, Value::Null);
+        let found = |buffs: &BuffStore| { let mut found: Vec<Entity> = buffs.holders_of(source).collect(); found.sort(); found };
+        assert_eq!(found(&buffs), held[..4]);
+        buffs.add(held[1], "burn", second, serde_json::json!({"source_entity_id": other.id(), "source_entity_gen": other.gen().id()}));
+        assert_eq!(found(&buffs), [held[0], held[2], held[3]], "another source took the row over");
+        buffs.remove(held[0], &named(source));
+        buffs.remove_all_for(held[2]);
+        buffs.tick(second);
+        assert!(found(&buffs).is_empty());
+        assert!(buffs.entities_by_key.is_empty(), "nothing is left behind");
     }
 }
 

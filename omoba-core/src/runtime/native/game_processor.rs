@@ -2516,6 +2516,28 @@ pub(crate) fn item_entity_visible_to_team(world: &World, target: Entity, viewer_
 
 /// The same, for a caller that already holds the match (the match tick borrows it mutably).
 pub(crate) fn entity_visible_to_team_in(world: &World, state: Option<&crate::runtime::MobaMatch>, target: Entity, viewer_team: u32) -> bool {
+    TeamSight::new(world, viewer_team).sees(state, target)
+}
+
+/// What one team sees now, for a caller that asks about many targets while nothing changes: the
+/// team's eyes and the occluders are read once, at the first target that needs them.
+pub(crate) struct TeamSight<'a> {
+    world: &'a World,
+    team: u32,
+    eyes: std::cell::OnceCell<Vec<(Entity, omoba_sim::Vec2, VisionSource)>>,
+    occluders: std::cell::OnceCell<crate::runtime::comp::vision_occluder::IndexedVisionOccluders>,
+}
+
+impl<'a> TeamSight<'a> {
+    pub(crate) fn new(world: &'a World, team: u32) -> Self { Self { world, team, eyes: Default::default(), occluders: Default::default() } }
+
+    /// [`item_entity_visible_to_team`].
+    pub(crate) fn sees_now(&self, target: Entity) -> bool {
+        self.sees(self.world.try_fetch::<crate::runtime::MobaMatch>().as_deref(), target)
+    }
+
+    pub(crate) fn sees(&self, state: Option<&crate::runtime::MobaMatch>, target: Entity) -> bool {
+    let (world, viewer_team) = (self.world, self.team);
     let (scope_kind, owner_team, override_kind, team) = {
         let factions = world.read_storage::<Faction>();
         let scopes = world.read_storage::<ReplicationScope>();
@@ -2552,16 +2574,20 @@ pub(crate) fn entity_visible_to_team_in(world: &World, state: Option<&crate::run
         // A carrier that provides vision is seen by the other teams (E392; same rule as Wave B).
         let provided = stealth == 0 && team != viewer_team
             && buffs.as_ref().is_some_and(|buffs| buffs.has(target, super::ability_runtime::PROVIDES_VISION));
-        let sources = world.read_storage::<VisionSource>();
-        let entities = world.entities();
+        let eyes = self.eyes.get_or_init(|| {
+            let sources = world.read_storage::<VisionSource>();
+            let entities = world.entities();
+            (&entities, &positions, &sources).join().filter(|(_, _, source)| source.team == viewer_team)
+                .map(|(entity, pos, source)| (entity, pos.0, *source)).collect()
+        });
         // Each origin with whether it sees up to high ground (flyers and reveal zones; same rule as Wave B).
-        let mut origins: Vec<(omoba_sim::Vec2, bool)> = (&entities, &positions, &sources).join().filter_map(|(entity, pos, source)| {
-            if source.team != viewer_team || source.detection_level < stealth {
+        let mut origins: Vec<(omoba_sim::Vec2, bool)> = eyes.iter().filter_map(|&(entity, pos, source)| {
+            if source.detection_level < stealth {
                 return None;
             }
-            let delta = target_pos - pos.0;
+            let delta = target_pos - pos;
             (delta.length_squared() <= source.radius * source.radius)
-                .then(|| (pos.0, buffs.as_ref().is_some_and(|buffs| super::rules::world::flying_sight(buffs, entity))))
+                .then(|| (pos, buffs.as_ref().is_some_and(|buffs| super::rules::world::flying_sight(buffs, entity))))
         }).collect();
         if provided { origins.push((target_pos, true)); }
         // True-sight zones detect every stealth level (same rule as Wave B).
@@ -2571,7 +2597,7 @@ pub(crate) fn entity_visible_to_team_in(world: &World, state: Option<&crate::run
         }
         (target_pos, origins)
     };
-    let occluders = world.try_fetch::<VisionOccluderSet>().map(|set| set.0.clone()).unwrap_or_default();
+    let occluders = self.occluders.get_or_init(|| world.try_fetch::<VisionOccluderSet>().map(|set| set.committed()).unwrap_or_default());
     let brushes = world.try_fetch::<crate::runtime::brush_vision::BrushVisionRegions>();
     let brush_revealed=override_kind==Some(VisibilityOverrideKind::RevealBrush)
         || state.is_some_and(|state|
@@ -2583,9 +2609,9 @@ pub(crate) fn entity_visible_to_team_in(world: &World, state: Option<&crate::run
     origins.into_iter().any(|(origin, sees_high_ground)| {
         (brush_revealed || brushes.as_ref().is_none_or(|regions| crate::runtime::brush_vision::brush_allows_vision(regions, origin, target_pos)))
             && (sees_high_ground || !high_ground.hides(origin, target_pos))
-            && crate::runtime::comp::vision_occluder::line_of_sight(&occluders, origin, target_pos)
-            == crate::runtime::comp::vision_occluder::LosResult::Clear
+            && occluders.line_of_sight(origin, target_pos) == crate::runtime::comp::vision_occluder::LosResult::Clear
     })
+    }
 }
 
 fn slot_still_ready(world: &World, hero: Entity, slot_i: usize, item_id: &str) -> bool {
@@ -3298,6 +3324,34 @@ pub fn drain_pending_item_uses(world: &mut World) {
     drop(drain_span);
 }
 
+/// The units a batch of outcomes takes away, in order.
+#[derive(Default)]
+struct Removed { list: Vec<Entity>, set: std::collections::HashSet<Entity> }
+
+impl Removed {
+    fn push(&mut self, entity: Entity) { self.list.push(entity); self.set.insert(entity); }
+    fn contains(&self, entity: &Entity) -> bool { self.set.contains(entity) }
+}
+
+impl std::ops::Deref for Removed {
+    type Target = [Entity];
+    fn deref(&self) -> &[Entity] { &self.list }
+}
+
+/// A row the store takes as it is: none of the envelopes, orders and states [`handle_add_buff`]
+/// settles. Those are named by a `__` key or id, or by one of the few below.
+fn plain_buff(buff_id: &str, payload: &serde_json::Value) -> bool {
+    /// `__` keys that only describe a row.
+    const DESCRIBING: [&str; 4] = ["__passive", "__aggregation_family", super::status_event::KEY, super::magic_immunity::PIERCE_KEY];
+    const IDS: [&str; 5] = [super::ability_projectile::BUFF, super::forced_motion::BUFF, super::magic_immunity::BUFF,
+        super::mind_control::BUFF, super::taunt::BUFF];
+    const KEYS: [&str; 4] = [super::ability_runtime::damage_zone::KEY, super::forced_move::KEY, super::mind_control::KEY, super::taunt::KEY];
+    (!buff_id.starts_with("__") || buff_id.starts_with(super::dispel::CONTROL_SOURCE_PREFIX))
+        && !buff_id.starts_with("attack_orb:") && !IDS.contains(&buff_id)
+        && payload.as_object().into_iter().flat_map(|row| row.keys()).all(|key| if key.starts_with("__") { DESCRIBING.contains(&key.as_str()) }
+            else { !KEYS.contains(&key.as_str()) })
+}
+
 fn outcome_kind(outcome: &Outcome) -> &'static str {
     match outcome {
         Outcome::DamageWithLeech {..} => "DamageWithLeech",
@@ -3391,7 +3445,7 @@ pub fn process_outcomes(
     // Life before this tick's first batch: script dispatch reads it (E194).
     super::tick_start_hp::capture(world);
     prune_projectile_origins(world);
-    let mut remove_uids = Vec::new();
+    let mut remove_uids = Removed::default();
     let mut next_outcomes = Vec::new();
     let mut committed_vitals = BTreeMap::new();
     let mut committed_cooldowns = BTreeMap::new();
@@ -3471,6 +3525,7 @@ pub fn process_outcomes(
     // The units whose statuses already heard their death this batch (scripting::owner_death).
     let mut death_heard: Vec<Entity> = Vec::new();
     while let Some(outcome) = pending.pop_front() {
+        let _lap = crate::runtime::span_probe::tally(outcome_kind(&outcome));
         // A tag only belongs to the outcome right after it.
         let tag_now = damage_tag.take();
         let instant_now = instant_hit.take();
@@ -4107,11 +4162,11 @@ pub fn process_outcomes(
 
     // The dead (Outcome::Death) and leaked go here, not through EntityRemoved: their last
     // position stays readable to their death hooks too (E535).
-    for entity in &remove_uids { retire_position(world, *entity); }
+    for entity in remove_uids.iter() { retire_position(world, *entity); }
     // Their statuses end with them: on_death and on_removed run (E669, FC-107).
     {
         let mut buffs = world.write_resource::<BuffStore>();
-        for entity in &remove_uids { buffs.remove_all_for(*entity); }
+        for entity in remove_uids.iter() { buffs.remove_all_for(*entity); }
     }
     let _ = world.delete_entities(&remove_uids[..]);
     // The batch took every queued outcome at its start, so what the resource holds now was pushed
@@ -4545,6 +4600,7 @@ fn merge_damage_outcomes(raw: Vec<Outcome>) -> Vec<Outcome> {
 /// Keep where `entity` stood before it is deleted (E526): scripts' `get_pos` of the gone unit
 /// reads it, and a combat unit keeps its team for dead selectors (E532).
 pub(crate) fn retire_position(world: &mut World, entity: Entity) {
+    let _lap = crate::runtime::span_probe::tally("de.retire");
     use super::scripting::parallel_world_adapter::RetiredPositions;
     let Some(at) = world.read_storage::<Pos>().get(entity).map(|p| p.0) else { return };
     let tick = world.read_resource::<Tick>().0;
@@ -7359,6 +7415,10 @@ fn handle_add_buff(
     duration: Fixed64,
     payload: serde_json::Value,
 ) -> Result<(), failure::Error> {
+    if plain_buff(&buff_id, &payload) {
+        world.write_resource::<BuffStore>().add(target, &buff_id, duration, payload);
+        return Ok(());
+    }
     // Orb markers are only stored for a learned orb on its own caster.
     if (payload.get(super::attack_orb::KEY).is_some() || buff_id.starts_with("attack_orb:"))
         && !super::attack_orb::admitted(world,target,&buff_id,&payload,None) {

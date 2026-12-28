@@ -1602,6 +1602,7 @@ impl SpecsDisclosedWorldStepper {
                         .world
                         .read_resource::<crate::runtime::DeltaTime>()
                         .0;
+                    crate::runtime::scripting::forget_script_visuals(&self.filtered.world);
                     crate::runtime::run_script_dispatch(
                         &mut self.filtered.world,
                         &self.script_registry,

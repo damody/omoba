@@ -366,6 +366,19 @@ pub struct ScriptVisualEventQueue {
     events: Vec<ScriptVisualEvent>,
 }
 
+#[cfg(test)]
+#[test]
+fn visuals_nobody_takes_are_forgotten() {
+    use specs::{Builder, World, WorldExt};
+    let mut world = World::new();
+    let unit = world.create_entity().build();
+    super::forget_script_visuals(&world); // a world without the list is none of its business
+    world.insert(ScriptVisualEventQueue::default());
+    world.write_resource::<ScriptVisualEventQueue>().push(ScriptVisualEvent::new(ScriptVisualEventKind::Spawn, unit, 1));
+    super::forget_script_visuals(&world);
+    assert!(world.write_resource::<ScriptVisualEventQueue>().drain().is_empty());
+}
+
 impl ScriptVisualEventQueue {
     pub fn push(&mut self, event: ScriptVisualEvent) {
         self.events.push(event);
@@ -390,6 +403,8 @@ impl ScriptVisualEventQueue {
         event.accumulated_dt = dt;
         self.events.push(event);
     }
+
+    pub fn clear(&mut self) { self.events.clear(); }
 
     pub fn drain(&mut self) -> Vec<ScriptVisualEvent> {
         std::mem::take(&mut self.events)

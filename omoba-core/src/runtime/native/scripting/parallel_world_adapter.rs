@@ -28,6 +28,8 @@ pub struct RetiredPositions {
     /// The team of a removed combat unit (hero, creep, neutral, summon...; E532): what a dead
     /// selector (`include_dead`) finds. Dummies, buildings and effects have none.
     teams: std::collections::BTreeMap<Entity, i32>,
+    /// The same rows, oldest first (tick, entity id, generation).
+    by_age: std::collections::BTreeSet<(u64, u32, i32, Entity)>,
 }
 
 impl RetiredPositions {
@@ -39,15 +41,15 @@ impl RetiredPositions {
     pub const MAX: usize = 4_096;
 
     pub fn record(&mut self, entity: Entity, at: Vec2, tick: u64) {
-        self.rows.retain(|_, (_, when)| tick.saturating_sub(*when) <= Self::KEEP_TICKS);
-        if self.rows.len() >= Self::MAX {
-            if let Some(oldest) = self.rows.iter().min_by_key(|(entity, (_, when))| (*when, entity.id(), entity.gen().id())).map(|(e, _)| *e) {
-                self.rows.remove(&oldest);
-            }
-        }
-        self.rows.insert(entity, (at, tick));
-        let rows = &self.rows;
-        self.teams.retain(|e, _| rows.contains_key(e));
+        while self.by_age.first().is_some_and(|(when, ..)| tick.saturating_sub(*when) > Self::KEEP_TICKS) { self.forget_oldest(); }
+        if self.rows.len() >= Self::MAX { self.forget_oldest(); }
+        if let Some((_, when)) = self.rows.insert(entity, (at, tick)) { self.by_age.remove(&(when, entity.id(), entity.gen().id(), entity)); }
+        self.by_age.insert((tick, entity.id(), entity.gen().id(), entity));
+    }
+    fn forget_oldest(&mut self) {
+        let Some((.., entity)) = self.by_age.pop_first() else { return };
+        self.rows.remove(&entity);
+        self.teams.remove(&entity);
     }
     /// [`RetiredPositions::record`] of a combat unit of `team` (E532).
     pub fn record_unit(&mut self, entity: Entity, at: Vec2, tick: u64, team: i32) {
@@ -128,6 +130,8 @@ pub struct ParallelAdapterCache<'a> {
     moba: Option<Read<'a, crate::runtime::MobaMatch>>,
     attack_gate: Option<Read<'a, crate::runtime::filtered_specs::DisclosedAttackabilityGate>>,
     pub(crate) filtered: bool,
+    /// Every unit with a place, by where it stands: made at the first range query (`Self::near`).
+    field: std::sync::OnceLock<(Vec<Entity>, super::super::spatial_grid::PointGrid)>,
     summon_placements: super::super::summon_navigation::PlacementReservations,
     /// Test worlds with a `DamageTrace`: scripts tag their damage (ext DAMAGE_TAG).
     damage_trace: bool,
@@ -153,6 +157,21 @@ impl<'a> ParallelAdapterCache<'a> {
         self.unit_manas.as_ref().and_then(|manas| manas.get(entity))
     }
 
+    /// The living units of the world within `radius` of `center`, and some a little beyond it: the
+    /// caller's own test decides. In no order.
+    fn near(&self, center: Vec2, radius: Fixed64) -> Vec<Entity> {
+        // A squared distance loses less than two raw units.
+        const SLACK_RAW: i64 = 64;
+        let (units, grid) = self.field.get_or_init(|| {
+            let _lap = crate::runtime::span_probe::tally("wa.field");
+            let (units, points): (Vec<Entity>, Vec<Vec2>) = (&self.entities, &self.pos).join().map(|(entity, pos)| (entity, pos.0)).unzip();
+            (units, super::super::spatial_grid::PointGrid::new(&points))
+        });
+        let mut near = Vec::new();
+        grid.each_near(center, radius.raw().saturating_abs().saturating_add(SLACK_RAW), |at| near.push(units[at as usize]));
+        near
+    }
+
     /// Undoes the reservation of a summon whose outcomes were refused after `finish`.
     pub(crate) fn release_reserved(&self, entity: Entity) {
         self.summon_placements.release(entity);
@@ -160,6 +179,7 @@ impl<'a> ParallelAdapterCache<'a> {
     }
 
     pub fn new(world: &'a World, rng_seed: u64) -> Self {
+        let _lap = crate::runtime::span_probe::tally("wa.cache");
         let summon_placements=world.try_fetch::<super::super::summon_navigation::PlacementReservations>()
             .map(|ledger|(*ledger).clone()).unwrap_or_default();
         summon_placements.0.lock().unwrap_or_else(|p|p.into_inner())
@@ -169,6 +189,7 @@ impl<'a> ParallelAdapterCache<'a> {
         for f in (&faction).join() {team_keys.entry(f.team_id).or_insert_with(||format!("team:{}",f.team_id));}
         Self {
             team_keys,
+            field: Default::default(),
             summon_placements,
             entities: world.entities(),
             tattack: world.read_storage::<TAttack>(),
@@ -984,6 +1005,8 @@ impl<'a> ParallelWorldAdapter<'a> {
     /// ext UNIT_ATTR: a v3 unit attribute (omb_script_abi::ext::unit_attr); `None` for an unknown name.
     fn unit_attr(&self, unit:EntityHandle, attr:&str)->Option<omb_script_abi::ext::ExtValue> {
         use omb_script_abi::ext::{unit_attr as name, ExtValue as V};
+        let _lap=crate::runtime::span_probe::tally(match attr {name::GOLD=>"at.gold",name::GOLD_BOUNTY=>"at.bounty",name::LOOK=>"at.look",
+            name::ATTACK_SPEED_MULT|name::AVG_ATTACK|name::BONUS_ARMOR=>"at.stats",tag if tag.starts_with(name::STATUS_TAG_PREFIX)=>"at.status_tag",tag if tag.starts_with(name::TAG_PREFIX)=>"at.tag",_=>"at.rest"});
         use super::super::attributes::AttributeTotals;
         use super::super::rules::vocab::state;
         let entity=Self::handle_to_entity(unit).filter(|entity|self.cache.entities.is_alive(*entity));
@@ -1422,13 +1445,14 @@ impl<'a> GameWorld for ParallelWorldAdapter<'a> {
         radius: Fixed64,
         of: EntityHandle,
     ) -> RVec<EntityHandle> {
+        let _lap = crate::runtime::span_probe::tally("wa.enemies");
         let Some(of_ent) = Self::handle_to_entity(of) else {
             return RVec::new();
         };
         if self.is_summon(of_ent) {
-            let mut found:Vec<_>=(&self.cache.entities,&self.cache.pos).join()
-                .filter(|(e,_)|self.summon_target_allowed(of_ent,*e,center,radius,false))
-                .map(|(e,p)|((p.0.distance_squared(center).raw(),self.unit_order(of_ent,e)),e)).collect();
+            let mut found:Vec<_>=self.cache.near(center,radius).into_iter()
+                .filter(|e|self.summon_target_allowed(of_ent,*e,center,radius,false))
+                .filter_map(|e|self.cache.pos.get(e).map(|p|((p.0.distance_squared(center).raw(),self.unit_order(of_ent,e)),e))).collect();
             found.sort_by_key(|(order,_)|*order);
             return found.into_iter().map(|(_,e)|Self::entity_to_handle(e)).collect::<Vec<_>>().into();
         }
@@ -1439,7 +1463,8 @@ impl<'a> GameWorld for ParallelWorldAdapter<'a> {
         let r2 = radius * radius;
         let source_tower = self.source_tower(of_ent);
         let mut out = Vec::new();
-        for (ent, pos, fac) in (&self.cache.entities, &self.cache.pos, &self.cache.faction).join() {
+        for ent in self.cache.near(center, radius) {
+            let (Some(pos), Some(fac)) = (self.cache.pos.get(ent), self.cache.faction.get(ent)) else { continue };
             let camo_visible = match (source_tower, self.cache.creep.get(ent)) {
                 (Some(tower), Some(creep)) => tower_can_target_creep(tower, creep),
                 _ => true,
@@ -1607,6 +1632,7 @@ impl<'a> GameWorld for ParallelWorldAdapter<'a> {
         duration: Fixed64,
         modifiers_json: RStr<'_>,
     ) {
+        let _lap = crate::runtime::span_probe::tally("wa.add_buff");
         if let Some(ent) = Self::handle_to_entity(target) {
             let mut payload =
                 serde_json::from_str(modifiers_json.as_str()).unwrap_or(serde_json::Value::Null);
@@ -1886,10 +1912,11 @@ impl<'a> GameWorld for ParallelWorldAdapter<'a> {
         };
         if self.is_summon(of_ent) {
             let focus=self.summon_focus_target(of_ent);
-            return (&self.cache.entities,&self.cache.pos,&self.cache.faction,&self.cache.cprop).join()
-                .filter(|(e,_,_,_)|self.summon_target_allowed(of_ent,*e,center,radius,false))
-                .min_by_key(|(e,p,_,_)|(Some(*e)!=focus,p.0.distance_squared(center).raw(),self.unit_order(of_ent,*e)))
-                .map(|(e,_,_,_)|RSome(Self::entity_to_handle(e))).unwrap_or(RNone);
+            return self.cache.near(center,radius).into_iter()
+                .filter(|e|self.summon_target_allowed(of_ent,*e,center,radius,false))
+                .filter_map(|e|self.cache.pos.get(e).map(|p|(e,p.0.distance_squared(center).raw())))
+                .min_by_key(|(e,distance)|(Some(*e)!=focus,*distance,self.unit_order(of_ent,*e)))
+                .map(|(e,_)|RSome(Self::entity_to_handle(e))).unwrap_or(RNone);
         }
         let priority = self.source_tower(of_ent)
             .map(|tower| tower.target_priority)
@@ -2135,6 +2162,8 @@ impl<'a> GameWorld for ParallelWorldAdapter<'a> {
         -> abi_stable::std_types::RResult<omb_script_abi::ext::ExtValue, abi_stable::std_types::RString> {
         use abi_stable::std_types::{RErr, ROk};
         use omb_script_abi::ext::{op, ExtArg as A, ExtValue as V};
+        let _lap = crate::runtime::span_probe::tally(match op { op::STATUS_IMMUNE => "ext.immune", op::UNITS_IN_RANGE => "ext.units", op::UNIT_ATTR => "ext.attr", op::IS_VISIBLE_TO => "ext.visible",
+            op::CUE => "ext.cue", op::TREE_ALIVE => "ext.tree", op::STATUS_INSTANCES => "ext.instances", op::RETIRED_IN_RANGE => "ext.retired", op::UNIT_ABILITY_ATTR => "ext.ability", _ => "ext.rest" });
         match (op, args.as_slice()) {
             (op::DAMAGE_TRACE_ENABLED, []) => ROk(V::Bool(self.cache.damage_trace)),
             (op::CUE, [A::Num(cue), A::Unit(source), at, to, A::Num(radius), A::Num(duration)]) => {
@@ -2197,9 +2226,11 @@ impl<'a> GameWorld for ParallelWorldAdapter<'a> {
                     else { return ROk(V::Units(abi_stable::std_types::RVec::new())) };
                 if *radius < Fixed64::ZERO { return ROk(V::Units(abi_stable::std_types::RVec::new())); }
                 let r2 = *radius * *radius;
-                let mut found: Vec<_> = (&self.cache.entities, &self.cache.pos, &self.cache.faction).join()
-                    .filter(|(entity, pos, faction)| self.listed(*entity) && pos.0.distance_squared(*center) <= r2 && team.is_none_or(|ally| (faction.team_id == mine) == ally))
-                    .map(|(entity, pos, _)| ((pos.0.distance_squared(*center).raw(), self.unit_order(viewer, entity)), entity)).collect();
+                let _lap = crate::runtime::span_probe::tally("wa.units");
+                let mut found: Vec<_> = self.cache.near(*center, *radius).into_iter()
+                    .filter_map(|entity| Some((entity, self.cache.pos.get(entity)?.0.distance_squared(*center), self.cache.faction.get(entity)?)))
+                    .filter(|(entity, distance, faction)| self.listed(*entity) && *distance <= r2 && team.is_none_or(|ally| (faction.team_id == mine) == ally))
+                    .map(|(entity, distance, _)| ((distance.raw(), self.unit_order(viewer, entity)), entity)).collect();
                 found.sort_by_key(|(order, _)| *order);
                 ROk(V::Units(found.into_iter().map(|(_, entity)| Self::entity_to_handle(entity)).collect()))
             }
@@ -4017,7 +4048,8 @@ impl omb_script_abi::world::DisclosureQuery for CastDisclosureQuery<'_> {
         let Some(faction) = self.cache.faction.get(source) else { return RVec::new(); };
         if radius < Fixed64::ZERO || cap == 0 { return RVec::new(); }
         let disclosure = DisclosureContext::resolve(self.cache.filtered, self.cache.moba.is_some(), self.cache.visibility.as_deref());
-        let mut rows: Vec<Entity> = (&self.cache.entities, &self.cache.pos, &self.cache.faction, &self.cache.cprop).join()
+        let mut rows: Vec<Entity> = self.cache.near(center, radius).into_iter()
+            .filter_map(|entity| Some((entity, self.cache.pos.get(entity)?, self.cache.faction.get(entity)?, self.cache.cprop.get(entity)?)))
             .filter(|(entity, pos, other, property)| *entity != source && property.hp > Fixed64::ZERO
                 && faction.is_hostile_to(other)
                 && omoba_sim::terrain::point_in_swept_circle(pos.0, center, center, radius)

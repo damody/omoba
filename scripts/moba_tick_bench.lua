@@ -122,7 +122,7 @@ function M.run(o)
     '--hash',o.hash and 'on' or 'off','--pace',(o.hash or o.no_pace) and 'off' or 'on','--observer',o.no_observer and 'off' or 'on'},{cwd=path.join(b.root,'omb'),env=env,check=false})
   path.write(path.join(dir,'stderr.txt'),result.stderr or '')
   local data=path.join(dir,'data')
-  for _,name in ipairs{'ticks.csv','summary.json','hashes.csv','casts.csv'} do
+  for _,name in ipairs{'ticks.csv','summary.json','hashes.csv','casts.csv','slow.json'} do
     if path.is_file(path.join(data,name)) then assert(os.rename(path.join(data,name),path.join(dir,name))) end
   end
   if path.is_directory(data) then require('lfs').rmdir(data) end

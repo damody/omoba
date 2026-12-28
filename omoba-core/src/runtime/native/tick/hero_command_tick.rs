@@ -656,6 +656,7 @@ impl TerrainIndex {
                 return index.clone();
             }
             let shape = regions.clone();
+            let _lap = crate::runtime::span_probe::tally("nav.index");
             let index = std::sync::Arc::new(TerrainIndex::new(regions));
             let mut cache = cache.borrow_mut();
             if cache.len() >= 4 { cache.remove(0); }
@@ -924,6 +925,7 @@ fn static_next_waypoint_within(
     memo: &mut NavMemo,
     margin: i64,
 ) -> Option<SimVec2> {
+    let _lap = crate::runtime::span_probe::tally("nav.search");
     memo.sync(terrain);
     let start = grid_key(from);
     let goal = grid_key(target);

@@ -7,8 +7,9 @@ local plan=dofile('scripts/lua_data/moba_role_match.lua')
 local scenes={
   march={opening={10,440}},
   battle={opening={250,497},refill={380,485}},
-  crush={lanes={1},opening={430,498},refill={420,490}},
-  cast={lanes={1},opening={430,498},refill={420,490}},
+  -- 信長圖中路兩隊的路線在四成的地方交會：出生點要在那之前，過了就是錯身而過。
+  crush={lanes={1},opening={290,384},refill={290,375}},
+  cast={lanes={1},opening={290,384},refill={290,375}},
 }
 local crowd=assert(scenes[options.scene or 'battle'],'scene 要是 march、battle、crush 或 cast')
 crowd.units=units

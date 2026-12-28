@@ -19,6 +19,7 @@ impl PlacementReservations {
 /// undisclosed enemies must never affect a player's placement prediction.
 pub(crate) fn placement(requested:Vec2,anchor:Option<Vec2>,radius:Fixed64,
     regions:&BlockedRegions,occupied:&[(Vec2,Fixed64)])->Option<Vec2> {
+    let _lap=crate::runtime::span_probe::tally("sp.place");
     let legal=|candidate:Vec2| {
         !path_hits_regions(candidate,candidate,radius,regions)
             && occupied.iter().all(|(pos,other)| {
@@ -49,15 +50,21 @@ pub(crate) const SUMMON_BERTH:Fixed64=Fixed64::from_raw(36*1024);
 /// another has to be half as far again before his body and bar are clear of him.
 fn seen_apart(away:Vec2)->Fixed64 {Vec2::new(away.x*Fixed64::from_i32(2)/Fixed64::from_i32(3),away.y).length()}
 
+/// An enemy near a place, whom the team may or may not see: that is asked only of one in the way.
+struct Foe<'a> {at:Vec2,entity:specs::Entity,sight:Option<&'a super::game_processor::TeamSight<'a>>,seen:std::cell::OnceCell<bool>}
+impl Foe<'_> {
+    fn seen(&self)->bool {*self.seen.get_or_init(||self.sight.is_none_or(|sight|sight.sees_now(self.entity)))}
+}
+
 /// `slot`, or where it would be in the body of one of `foes`, the nearest place beside that one which is
 /// clear of everybody (an enemy may be mounted: he takes half as much room again).
-fn beside_a_foe(slot:Vec2,host:Vec2,others:&[Vec2],foes:&[Vec2],regions:&BlockedRegions)->Vec2 {
+fn beside_a_foe(slot:Vec2,host:Vec2,others:&[Vec2],foes:&[Foe<'_>],regions:&BlockedRegions)->Vec2 {
     let n=Fixed64::from_i32;
     let room=SUMMON_BERTH+SUMMON_BERTH;
-    let clear=|at:Vec2|foes.iter().all(|foe|seen_apart(at-*foe)>=n(104)) && seen_apart(at-host)>=room && others.iter().all(|other|seen_apart(at-*other)>=room);
-    let Some(foe)=foes.iter().filter(|foe|seen_apart(slot-**foe)<n(104)).min_by_key(|foe|(seen_apart(slot-**foe),foe.x,foe.y)) else {return slot;};
+    let clear=|at:Vec2|foes.iter().all(|foe|seen_apart(at-foe.at)>=n(104) || !foe.seen()) && seen_apart(at-host)>=room && others.iter().all(|other|seen_apart(at-*other)>=room);
+    let Some(foe)=foes.iter().filter(|foe|seen_apart(slot-foe.at)<n(104) && foe.seen()).map(|foe|foe.at).min_by_key(|foe|(seen_apart(slot-*foe),foe.x,foe.y)) else {return slot;};
     [(0,108),(0,-108),(162,0),(-162,0),(110,82),(110,-82),(-110,82),(-110,-82)].into_iter()
-        .map(|(x,y)|*foe+Vec2::new(n(x),n(y))).filter(|at|clear(*at) && !super::tick::hero_move_tick::path_hits_regions(*at,*at,SUMMON_ROOM,regions))
+        .map(|(x,y)|foe+Vec2::new(n(x),n(y))).filter(|at|clear(*at) && !super::tick::hero_move_tick::path_hits_regions(*at,*at,SUMMON_ROOM,regions))
         .min_by_key(|at|((*at-slot).length(),at.x,at.y)).unwrap_or(slot)
 }
 
@@ -87,6 +94,7 @@ fn fan(from:Vec2,facing:omoba_sim::Angle,count:usize,ahead:Fixed64)->Vec<Vec2> {
 /// where the skill put it, and nobody is moved again when the owner turns (summon_tick parts those
 /// that meet later). Authority only, on the tick of the spawn: every replica takes the pose.
 pub(crate) fn fan_out(world:&mut specs::World,latest:specs::Entity,owner:specs::Entity) {
+    let _lap=crate::runtime::span_probe::tally("sp.fan");
     use specs::{Join,WorldExt};
     use super::comp::{CProperty,Facing,Faction,Pos,SummonedUnit,TAttack};
     let places:Vec<(specs::Entity,Vec2)>={
@@ -106,18 +114,18 @@ pub(crate) fn fan_out(world:&mut specs::World,latest:specs::Entity,owner:specs::
         let regions=world.read_resource::<BlockedRegions>();
         let team=factions.get(owner).map(|faction|faction.team_id);
         // Of whom the team sees: a place taken for the sake of a hidden one would tell of him.
-        let foes:Vec<Vec2>=(&entities,&positions,&properties,&factions).join().filter(|(_,pos,body,faction)|Some(faction.team_id)!=team && body.hp>Fixed64::ZERO
+        let sight=team.and_then(|team|u32::try_from(team).ok()).map(|team|super::game_processor::TeamSight::new(world,team));
+        let foes:Vec<Foe>=(&entities,&positions,&properties,&factions).join().filter(|(_,pos,body,faction)|Some(faction.team_id)!=team && body.hp>Fixed64::ZERO
                 && (pos.0-host).length_squared()<=Fixed64::from_i32(2000)*Fixed64::from_i32(2000))
-            .filter(|(entity,..)|team.and_then(|team|u32::try_from(team).ok()).is_none_or(|team|super::game_processor::item_entity_visible_to_team(world,*entity,team)))
-            .map(|(_,pos,..)|pos.0).collect();
-        if !crowded && !group.iter().any(|(_,_,at)|foes.iter().any(|foe|on(*at,*foe))) {return;}
+            .map(|(entity,pos,..)|Foe {at:pos.0,entity,sight:sight.as_ref(),seen:Default::default()}).collect();
+        if !crowded && !group.iter().any(|(_,_,at)|foes.iter().any(|foe|on(*at,foe.at) && foe.seen())) {return;}
         let sum=group.iter().fold(Vec2::ZERO,|sum,(_,_,at)|sum+(*at-host));
         let share=Fixed64::from_i32(group.len() as i32);
         let off=Vec2::new(sum.x/share,sum.y/share);
         // Strewn over a field by the skill, as Kashin Koji's stones are: that is where they belong.
         if group.iter().any(|(_,_,at)|(*at-host-off).length()>Fixed64::from_i32(300)) {return;}
         // Nearer or further where an enemy is in the way.
-        let clear=|slots:&Vec<Vec2>|!slots.iter().any(|slot|foes.iter().any(|foe|on(*slot,*foe)));
+        let clear=|slots:&Vec<Vec2>|!slots.iter().any(|slot|foes.iter().any(|foe|on(*slot,foe.at) && foe.seen()));
         let rows=if off.length()<=Fixed64::from_i32(300) {
             [130,190,250].map(|ahead|fan(host,facing,group.len(),Fixed64::from_i32(ahead)))
         } else {
@@ -336,13 +344,18 @@ mod tests {
         let n=Fixed64::from_i32;let open=BlockedRegions::new(Vec::new());
         let (host,foe)=(Vec2::ZERO,Vec2::new(n(20),n(-260)));
         let others=[Vec2::new(n(100),n(-130)),Vec2::new(n(-100),n(-130))];
+        let mut world=<specs::World as specs::WorldExt>::new();
+        let entity=specs::Builder::build(specs::WorldExt::create_entity(&mut world));
+        let foes=[Foe {at:foe,entity,sight:None,seen:Default::default()}];
+        let hidden=[Foe {at:foe,entity,sight:None,seen:false.into()}];
+        assert_eq!(beside_a_foe(foe,host,&others,&hidden,&open),foe,"one the team does not see is no obstacle");
         for slot in [foe,foe+Vec2::new(n(30),n(20)),foe+Vec2::new(n(-10),n(60))] {
-            let to=beside_a_foe(slot,host,&others,&[foe],&open);
+            let to=beside_a_foe(slot,host,&others,&foes,&open);
             assert!(seen_apart(to-foe)>=n(104),"{slot:?}: {to:?}");
             assert!(others.iter().chain([&host]).all(|other|seen_apart(to-*other)>=n(72)),"{slot:?}: {to:?}");
             assert!((to-foe).length()<=n(170),"still beside him: {to:?}");
         }
-        assert_eq!(beside_a_foe(others[0],host,&others[1..],&[foe],&open),others[0],"clear of him it keeps its place");
+        assert_eq!(beside_a_foe(others[0],host,&others[1..],&foes,&open),others[0],"clear of him it keeps its place");
     }
     #[test]
     fn cached_navigation_detours_at_60hz_and_never_crosses_a_blocked_edge() {

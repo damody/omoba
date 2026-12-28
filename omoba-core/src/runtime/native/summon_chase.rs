@@ -165,8 +165,8 @@ fn seek(world: &World, entity: Entity, chase: &omoba_template_ids::SummonChaseCo
         found.sort_by_key(|other| (other.id(), other.gen().id()));
         found
     };
-    let visible: Vec<Entity> = candidates.into_iter()
-        .filter(|other| super::game_processor::item_entity_visible_to_team(world, *other, team)).collect();
+    let sight = super::game_processor::TeamSight::new(world, team);
+    let visible: Vec<Entity> = candidates.into_iter().filter(|other| sight.sees_now(*other)).collect();
     if visible.is_empty() {
         // The ring radius/2 ..= radius around the anchor.
         let angle = Angle::from_ticks(rng.range(0, TAU_TICKS));

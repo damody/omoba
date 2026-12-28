@@ -112,6 +112,12 @@ pub(crate) fn publish_successful_cast_facts(world: &World, visuals: &mut [Script
     }
 }
 
+/// Drops the script visuals nobody showed. Only a driver that renders from `snapshot` takes them;
+/// the authority and the team replicas call this each step, else the list grows all match long.
+pub fn forget_script_visuals(world: &World) {
+    if let Some(mut queue) = world.try_fetch_mut::<ScriptVisualEventQueue>() { queue.clear(); }
+}
+
 /// 主入口點 - 在所有平行報價系統之後，每個報價調用一次
 /// 已經完成並且在 `world.maintain()` 之前。
 ///
@@ -140,7 +146,9 @@ fn dispatch_scripts(
     crate::runtime::refresh_moba_mana_capacities(world);
     bind_hero_unit_scripts(world, registry);
     // Chase summons (summon_chase, E406): the authority flies them; a reach runs its ability's hook.
+    let lap = crate::runtime::span_probe::span("sd.chase");
     let reaches = super::super::summon_chase::advance(world, dt, rng_seed);
+    drop(lap);
     dispatch_chase_reaches(world, registry, rng_seed, reaches);
     // delayed_effect: buff_tick fills this queue once it exists.
     if world.try_fetch::<super::super::delayed_effect::DueDelayedEffects>().is_none() {
@@ -221,6 +229,7 @@ fn dispatch_scripts(
     // 這樣新 spawn 的塔 on_spawn 能先初始化 stats，第一次 on_tick 看得到正確值
     let event_count = events.len();
     let event_t = Instant::now();
+    let event_lap = crate::runtime::span_probe::span("sd.events");
     let event_span = tracing::trace_span!(
         "omoba_core::runtime::script_events",
         perfetto = true,
@@ -282,8 +291,14 @@ fn dispatch_scripts(
             // point, including the origin, or a stale entity before this queue is
             // drained. Drop that payload only for TargetType::None, and do it
             // before rank admission, mana reservation, cues, unit hooks, or ABI.
+            let admit_lap = crate::runtime::span_probe::tally("ev.admit");
             normalize_authoritative_no_target(&mut ev, registry);
             let invocation_entity = event_invocation_entity(&ev);
+            // A status that left a unit without a script of its own: no hook hears it.
+            if matches!(&ev, ScriptEvent::ModifierRemoved { .. }) && cache.tags.get(invocation_entity).is_none() {
+                visual_events.extend(visual_event_from_script_event(&ev, rng_seed));
+                continue;
+            }
             if releasing {windups.result(invocation_entity,false);}
             let is_cast = matches!(&ev, ScriptEvent::SkillCast { .. });
             // items.dll: the use commits only with a successful effect (ScriptItemTransaction)
@@ -487,7 +502,10 @@ fn dispatch_scripts(
             };
             adapter.set_cast_released(releasing && is_cast);
             adapter.set_vector_end(match &ev { ScriptEvent::SkillCast { vector_end, .. } => *vector_end, _ => None });
+            drop(admit_lap);
+            let lap = crate::runtime::span_probe::tally(match &ev { ScriptEvent::SkillCast { .. } => "ev.cast", ScriptEvent::Damage { .. } => "ev.damage", ScriptEvent::Spawn { .. } => "ev.spawn", ScriptEvent::Death { .. } => "ev.death", ScriptEvent::SkillRelearn { .. } => "ev.relearn", _ => "ev.rest" });
             dispatch_one(&mut adapter, registry, ev, cast_level, cooldown, rng_seed, &mut visual_events);
+            drop(lap);
             if releasing {
                 windups.result(invocation_entity,adapter.cast_succeeded());
                 if !adapter.cast_succeeded() {windups.failed(trace_tick,invocation_entity);}
@@ -534,6 +552,7 @@ fn dispatch_scripts(
                 adapter.discard_cast();
                 visual_events.truncate(visual_checkpoint);
             }
+            let _after_lap = crate::runtime::span_probe::tally("ev.after");
             commit_script_mana(&mut adapter,&cache,&mut cast_heroes);
             let cast_ok = adapter.cast_succeeded();
             if let Some(skill) = settlement_skill.as_ref().filter(|_| is_cast && cast_ok) {
@@ -593,6 +612,7 @@ fn dispatch_scripts(
             }
         }
         drop(cache);
+        let _publish_lap = crate::runtime::span_probe::tally("ev.publish");
         if trace_casts {
             use super::super::cast_trace::{CastTraceResult as R, CastTraceRow};
             let judged = cast_outcomes.iter().map(|(caster, ability, rejection)| {
@@ -684,6 +704,7 @@ fn dispatch_scripts(
     if !windups.0.is_empty() || !windups.1.is_empty() || !windups.2.is_empty() {world.insert(windups);}
     if !item_windups.0.is_empty() {world.insert(item_windups);}
     let event_ns = event_t.elapsed().as_nanos();
+    drop(event_lap);
     drop(event_span);
 
     // Dispatch on_tick for every tagged entity（塔主動行為）
@@ -753,15 +774,23 @@ fn dispatch_scripts(
         }
     }
     // G-2: host-owned channel pulses after every hook of this tick, serial and bounded.
+    let lap = crate::runtime::span_probe::span("sd.channel");
     dispatch_channel_pulses(world, registry, rng_seed);
+    drop(lap);
     // delayed_effect: due effects after the channel pulses, serial, same pulse rule.
+    let lap = crate::runtime::span_probe::span("sd.delayed");
     dispatch_delayed_effects(world, registry, rng_seed);
+    drop(lap);
     // scheduled_effect: due schedules after the delayed effects, serial, same pulse rule.
+    let lap = crate::runtime::span_probe::span("sd.scheduled");
     dispatch_scheduled_effects(world, registry, rng_seed);
+    drop(lap);
     // status_event: holder combat events, then statuses that ended, serial, same pulse rule.
     crate::runtime::vitals_guard::VitalsGuard::effects(world, world.try_fetch::<crate::runtime::Tick>().map_or(0, |tick| tick.0),
         status_executed.iter().map(|(entity, id, _)| (*entity, id.as_str())));
+    let lap = crate::runtime::span_probe::span("sd.status");
     dispatch_status_events(world, registry, rng_seed, &status_combat, &status_executed, settled);
+    drop(lap);
     // item_equip: each item copy gained or lost reaches its item script, same pulse rule.
     dispatch_item_equips(world, registry, rng_seed);
     // A new hero life after its equips and learn hooks ran: its UnitScript on_respawn next
@@ -772,7 +801,9 @@ fn dispatch_scripts(
         for e in armed { queue.push(ScriptEvent::Respawn { e }); }
     }
     // aura: every aura::PERIOD, each emitter hears its receivers, same pulse rule.
+    let lap = crate::runtime::span_probe::span("sd.auras");
     dispatch_auras(world, registry, rng_seed);
+    drop(lap);
     let on_tick_compute_ns = on_tick_compute_started.elapsed().as_nanos();
     drop(on_tick_span);
 
@@ -909,20 +940,38 @@ fn dispatch_item_equips(world: &mut World, registry: &ScriptRegistry, rng_seed: 
 
 /// One `on_aura` per live emitter when the aura clock comes due (omoba-core `aura`), in canonical
 /// order. Like a channel pulse, a hook that tries to charge, cast or spawn has its pulse dropped.
+/// Runs a hook for each of `rows` and gives what they do, in their order. Side by side on the
+/// world's own pool, as `on_tick` hooks run: each reads the same world and only says what it does.
+/// One that asked for a new unit runs again, in its turn: units are numbered in the rows' order.
+fn run_hooks<T: Sync>(world: &World, rows: &[T], run: impl Fn(&T, bool) -> (Option<Vec<crate::comp::Outcome>>, bool) + Sync)
+    -> Vec<Option<Vec<crate::comp::Outcome>>> {
+    let pool = world.try_fetch::<crate::runtime::OwnedEcsPool>().map(|pool| std::sync::Arc::clone(&pool.0)).filter(|_| rows.len() > 1);
+    let Some(pool) = pool else { return rows.iter().map(|row| run(row, true).0).collect() };
+    let first: Vec<_> = pool.install(|| rows.par_iter().with_max_len(1).map(|row| run(row, false)).collect());
+    first.into_iter().zip(rows).map(|((outcomes, again), row)| if again { run(row, true).0 } else { outcomes }).collect()
+}
+
 fn dispatch_auras(world: &mut World, registry: &ScriptRegistry, rng_seed: u64) {
+    let lap = crate::runtime::span_probe::span("au.due");
     let due = super::super::aura::due(world);
+    drop(lap);
     if due.is_empty() {
         return;
     }
     let cache = ParallelAdapterCache::new(&*world, rng_seed);
     let mut accepted = Vec::new();
     let mut streams = RandomStreams::default();
-    for pulse in due {
-        let Some((_, script)) = registry.get_ability(&pulse.spec.ability) else { continue };
+    let due: Vec<_> = due.into_iter().filter_map(|pulse| registry.get_ability(&pulse.spec.ability).map(|(_, script)| {
+        let ordinal = streams.next(&cache, pulse.holder, "aura", &pulse.spec.aura);
+        (pulse, script, ordinal)
+    })).collect();
+    let results = run_hooks(world, &due, |(pulse, script, ordinal), allocation_allowed| {
+        let _lap = crate::runtime::span_probe::tally("au.script");
         let handle = ParallelWorldAdapter::entity_to_handle(pulse.holder);
         let receivers: abi_stable::std_types::RVec<EntityHandle> =
             pulse.receivers.iter().map(|e| ParallelWorldAdapter::entity_to_handle(*e)).collect();
-        let mut adapter = ParallelWorldAdapter::new_with_random_ordinal(&cache, pulse.holder, streams.next(&cache, pulse.holder, "aura", &pulse.spec.aura));
+        let mut adapter = ParallelWorldAdapter::new_with_random_ordinal(&cache, pulse.holder, *ordinal);
+        adapter.allocation_allowed = allocation_allowed;
         let mut world_dyn = world_dyn_of(&mut adapter);
         let result = catch_unwind(AssertUnwindSafe(|| script.on_aura(handle, RStr::from_str(&pulse.spec.aura), pulse.spec.level,
             receivers, &mut world_dyn)));
@@ -930,9 +979,13 @@ fn dispatch_auras(world: &mut World, registry: &ScriptRegistry, rng_seed: u64) {
         if result.is_err() {
             log::error!("[scripting] panic in AbilityScript::on_aura of {}", pulse.spec.ability);
             adapter.discard_cast();
-            continue;
+            return (None, false);
         }
-        let outcomes = adapter.finish();
+        let again = adapter.allocation_requested && !allocation_allowed;
+        (Some(adapter.finish()), again)
+    });
+    for ((pulse, ..), outcomes) in due.iter().zip(results) {
+        let Some(outcomes) = outcomes else { continue };
         if let Some(outcomes) = effect_batch(&cache, outcomes) {
             accepted.extend(outcomes);
         } else {
@@ -1128,13 +1181,14 @@ fn dispatch_scheduled_effects(world: &mut World, registry: &ScriptRegistry, rng_
     }
     let cache = ParallelAdapterCache::new(&*world, rng_seed);
     let mut accepted = Vec::new();
-    for (owner, _, spec) in due {
-        if !cache.entities.is_alive(owner) || cache.cprop.get(owner).is_none_or(|p| p.hp <= Fixed64::ZERO) {
-            continue;
-        }
-        let Some((_, script)) = registry.get_ability(&spec.ability) else { continue };
+    let due: Vec<_> = due.into_iter().filter(|(owner, ..)| cache.entities.is_alive(*owner) && cache.cprop.get(*owner).is_some_and(|p| p.hp > Fixed64::ZERO))
+        .filter_map(|(owner, _, spec)| registry.get_ability(&spec.ability).map(|(_, script)| (owner, spec, script))).collect();
+    let results = run_hooks(world, &due, |(owner, spec, script), allocation_allowed| {
+        let _lap = crate::runtime::span_probe::tally("sc.script");
+        let owner = *owner;
         let handle = ParallelWorldAdapter::entity_to_handle(owner);
-        let mut adapter = ParallelWorldAdapter::new_with_random_ordinal(&cache, owner, scheduled_random_ordinal(&spec));
+        let mut adapter = ParallelWorldAdapter::new_with_random_ordinal(&cache, owner, scheduled_random_ordinal(spec));
+        adapter.allocation_allowed = allocation_allowed;
         adapter.hold_statuses_through_expiry();
         // an item cast's row runs as that item instance (scheduled_effect::Spec::item_slot)
         adapter.set_event_item_slot(spec.item_slot.map(u32::from));
@@ -1145,9 +1199,13 @@ fn dispatch_scheduled_effects(world: &mut World, registry: &ScriptRegistry, rng_
         if result.is_err() {
             log::error!("[scripting] panic in AbilityScript::on_scheduled of {}", spec.ability);
             adapter.discard_cast();
-            continue;
+            return (None, false);
         }
-        let outcomes = adapter.finish();
+        let again = adapter.allocation_requested && !allocation_allowed;
+        (Some(adapter.finish()), again)
+    });
+    for ((_, spec, _), outcomes) in due.iter().zip(results) {
+        let Some(outcomes) = outcomes else { continue };
         if let Some(outcomes) = effect_batch(&cache, outcomes) {
             accepted.extend(outcomes);
         } else {
@@ -1267,6 +1325,30 @@ impl RandomStreams {
     }
 }
 
+/// The name of `value`'s variant, as its `Debug` form begins; the rest is never written.
+fn variant_name(value: &impl std::fmt::Debug) -> String {
+    struct Name(String);
+    impl std::fmt::Write for Name {
+        fn write_str(&mut self, text: &str) -> std::fmt::Result {
+            let end = text.find([' ', '{', '(']);
+            self.0.push_str(&text[..end.unwrap_or(text.len())]);
+            if end.is_some() { Err(std::fmt::Error) } else { Ok(()) }
+        }
+    }
+    let mut name = Name(String::new());
+    let _ = std::fmt::Write::write_fmt(&mut name, format_args!("{value:?}"));
+    name.0
+}
+
+#[cfg(test)]
+#[test]
+fn a_variant_is_named_as_its_debug_form_begins() {
+    #[derive(Debug)] #[allow(dead_code)] enum Some3 { Unit, Tuple(u8), Row { a: String } }
+    assert_eq!(variant_name(&Some3::Unit), "Unit");
+    assert_eq!(variant_name(&Some3::Tuple(1)), "Tuple");
+    assert_eq!(variant_name(&Some3::Row { a: "x (y".into() }), "Row");
+}
+
 /// What a queued event runs, for its random stream.
 fn event_random_key(event: &ScriptEvent) -> (&'static str, String) {
     match event {
@@ -1274,7 +1356,7 @@ fn event_random_key(event: &ScriptEvent) -> (&'static str, String) {
         ScriptEvent::ItemCast { item_id, .. } => ("item cast", item_id.clone()),
         ScriptEvent::ItemUsed { item_id, .. } => ("item used", item_id.clone()),
         // An event only one side has must not move another kind's count.
-        other => { let mut kind = format!("{other:?}"); kind.truncate(kind.find([' ', '{', '(']).unwrap_or(kind.len())); ("event", kind) }
+        other => ("event", variant_name(other)),
     }
 }
 

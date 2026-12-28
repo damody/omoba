@@ -51,6 +51,29 @@ pub use omoba_template_ids::runtime_id_matches;
 
 fn is_pattern(runtime_id: &str) -> bool { runtime_id.contains("{caster}") || runtime_id.contains("{rank}") }
 
+/// Runtime ids by what they begin with, up to their first placeholder: which of them a key may be.
+#[derive(Debug, Default)]
+struct ByPrefix { rows: HashMap<String, Vec<u32>>, longest: usize }
+
+impl ByPrefix {
+    fn new<'a>(ids: impl Iterator<Item = &'a str>) -> Self {
+        let mut found = Self::default();
+        for (row, id) in ids.enumerate() {
+            let prefix = if is_pattern(id) { id.split_once('{').map_or(id, |(prefix, _)| prefix) } else { id };
+            found.longest = found.longest.max(prefix.len());
+            found.rows.entry(prefix.to_owned()).or_default().push(row as u32);
+        }
+        found
+    }
+    /// The rows `key` may be an instance of, in order.
+    fn may_be(&self, key: &str) -> Vec<u32> {
+        let mut rows: Vec<u32> = (0..=key.len().min(self.longest)).filter(|&end| key.is_char_boundary(end))
+            .filter_map(|end| self.rows.get(&key[..end])).flatten().copied().collect();
+        rows.sort_unstable();
+        rows
+    }
+}
+
 /// Runtime ids to dispel rules: exact keys, then `{caster}`/`{rank}` patterns; and each status's
 /// own rule by its v3 id (for the control-source rows below).
 #[derive(Debug, Default)]
@@ -71,7 +94,9 @@ pub struct Registry { exact: HashMap<String, Rule>, patterns: Vec<(String, Rule)
     source_tags_of: HashMap<String, Vec<String>>,
     /// Rows of `status_of` by asked BuffStore key: the registry never changes once built, and
     /// `immune` asks for every status of a unit on every hostile application. Bounded in size.
-    status_rows: std::sync::RwLock<HashMap<String, std::sync::Arc<[u32]>>> }
+    status_rows: std::sync::RwLock<HashMap<String, std::sync::Arc<[u32]>>>,
+    /// Rows of `status_of` and of `patterns` by the beginning of their runtime id.
+    status_index: ByPrefix, pattern_index: ByPrefix }
 
 /// What a unit does that ends a status declaring it in `remove_on`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -171,6 +196,8 @@ impl Registry {
         for (key, rule) in rules {
             if is_pattern(&key) { registry.patterns.push((key, rule)); } else { registry.exact.insert(key, rule); }
         }
+        registry.status_index = ByPrefix::new(registry.status_of.iter().map(|(runtime, _)| runtime.as_str()));
+        registry.pattern_index = ByPrefix::new(registry.patterns.iter().map(|(runtime, _)| runtime.as_str()));
         registry
     }
 
@@ -197,7 +224,8 @@ impl Registry {
     /// The rule for a BuffStore key.
     pub fn rule(&self, key: &str) -> Option<Rule> {
         let key = omoba_template_ids::instance_base(key);
-        self.exact.get(key).copied().or_else(|| self.patterns.iter().find(|(id, _)| runtime_id_matches(id, key)).map(|(_, rule)| *rule))
+        self.exact.get(key).copied().or_else(|| self.pattern_index.may_be(key).into_iter().map(|row| &self.patterns[row as usize])
+            .find(|(id, _)| runtime_id_matches(id, key)).map(|(_, rule)| *rule))
     }
 
     /// The rule of a status by its v3 id.
@@ -242,9 +270,10 @@ impl Registry {
         let base = omoba_template_ids::instance_base(key);
         let known = self.status_rows.read().unwrap_or_else(|e| e.into_inner()).get(base).cloned();
         let rows = known.unwrap_or_else(|| {
-            let rows: std::sync::Arc<[u32]> = self.status_of.iter().enumerate()
-                .filter(|(_, (runtime, _))| runtime == base || (is_pattern(runtime) && runtime_id_matches(runtime, base)))
-                .map(|(row, _)| row as u32).collect();
+            let rows: std::sync::Arc<[u32]> = self.status_index.may_be(base).into_iter().filter(|row| {
+                let runtime = &self.status_of[*row as usize].0;
+                runtime == base || (is_pattern(runtime) && runtime_id_matches(runtime, base))
+            }).collect();
             let mut memo = self.status_rows.write().unwrap_or_else(|e| e.into_inner());
             if memo.len() >= MAX_STATUS_ROWS { memo.clear(); }
             memo.insert(base.to_owned(), rows.clone());
@@ -373,12 +402,12 @@ pub fn remove_owned_by(world: &World, dead: Entity) {
 }
 
 pub fn remove_owned_by_with(registry: &Registry, world: &World, dead: Entity) {
-    use specs::Join;
+    let _lap = crate::runtime::span_probe::tally("de.owned");
     let doomed: Vec<(Entity, String)> = {
         let buffs = world.read_resource::<BuffStore>();
         let entities = world.entities();
         let mut doomed = Vec::new();
-        for entity in (&entities).join() {
+        for entity in buffs.holders_of(dead).filter(|entity| entities.is_alive(*entity)) {
             for (id, entry) in buffs.iter_for(entity) {
                 let owned = id == super::taunt::BUFF && super::taunt::taunter(world, &entry.payload) == Some(dead)
                     || id == super::mind_control::BUFF && super::mind_control::controller(world, &entry.payload) == Some(dead)
