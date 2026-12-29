@@ -697,7 +697,11 @@ impl TeamVisibilityState {
         // Each answer reads the view alone.
         let sighted: Vec<bool> = view.entities.par_iter().with_min_len(64).map(sees).collect();
         let mut transitions = Vec::new();
-        self.sighted = view.entities.iter().zip(&sighted).filter(|(_, sighted)| **sighted).map(|(entity, _)| entity.canonical_id).collect();
+        let visible_ids = || view.entities.iter().zip(&sighted).filter(|(_, seen)| **seen).map(|(entity, _)| entity.canonical_id);
+        // Compare actual sight before applying grace. Stable teams keep their tree.
+        if !self.sighted.iter().copied().eq(visible_ids()) {
+            self.sighted = visible_ids().collect();
+        }
         let grace = std::mem::take(&mut self.input_grace);
         debug_assert!(view.entities.windows(2).all(|pair| pair[0].canonical_id < pair[1].canonical_id));
         // The disclosed units in step with the view's, both ascending.
@@ -1516,10 +1520,20 @@ impl CommittedPart {
         self.entities.push(row.entity);
     }
 
-    fn joined(parts: Vec<Self>, units: usize) -> Self {
-        let mut all = Self { entities: Vec::with_capacity(units), ..Self::default() };
-        all.baselines.rows.reserve(units);
-        all.baselines.owners.reserve(units);
+    fn with_units(units: usize) -> Self {
+        let mut part = Self { entities: Vec::with_capacity(units), ..Self::default() };
+        part.baselines.rows.reserve_exact(units);
+        part.baselines.owners.reserve_exact(units);
+        part
+    }
+
+    fn joined(mut parts: Vec<Self>, units: usize) -> Self {
+        if parts.len() == 1 { return parts.pop().unwrap(); }
+        let mut all = Self::with_units(units);
+        all.with_facts.reserve_exact(parts.iter().map(|p| p.with_facts.len()).sum());
+        all.sided.reserve_exact(parts.iter().map(|p| p.sided.len()).sum());
+        all.changed.reserve_exact(parts.iter().map(|p| p.changed.len()).sum());
+        all.sources.reserve_exact(parts.iter().map(|p| p.sources.len()).sum());
         for mut part in parts {
             all.entities.append(&mut part.entities);
             all.baselines.rows.append(&mut part.baselines.rows);
@@ -1912,7 +1926,7 @@ fn committed_view(world: &World, tick: u64) -> CommittedView {
         };
     let size = rows.len().div_ceil(rayon::current_num_threads() * 4).max(16);
     let parts: Vec<CommittedPart> = rows.par_chunks(size).enumerate().map(|(chunk, rows)| {
-        let mut part = CommittedPart::default();
+        let mut part = CommittedPart::with_units(rows.len());
         for (at, unit) in rows.iter().enumerate() { part.push(row(chunk * size + at, unit)); }
         part
     }).collect();
@@ -2046,6 +2060,7 @@ fn settle_enemy_sight(world: &mut World, tick: u64, sided: &[(u64, u32)]) {
         // Every list ascends: each unit is looked for from where the last one was found.
         let mut disclosed = crate::runtime::SUPPORTED_REPLICA_TEAMS.map(|team| (team, runtime.teams.get(&team).map(|state| state.index.current.iter().peekable())));
         let mut last = sight.0.iter().peekable();
+        let mut missing = Vec::new();
         let holds = |rows: &mut std::iter::Peekable<std::collections::btree_set::Iter<u64>>, canonical: u64| {
             while rows.next_if(|row| **row < canonical).is_some() {}
             rows.peek().is_some_and(|row| **row == canonical)
@@ -2054,12 +2069,15 @@ fn settle_enemy_sight(world: &mut World, tick: u64, sided: &[(u64, u32)]) {
             let other = opposing_team(team);
             let now = disclosed.iter_mut().find(|row| Some(row.0) == other).and_then(|row| row.1.as_mut()).is_some_and(|rows| holds(rows, canonical));
             if now { seen.push(canonical); }
-            if holds(&mut last, canonical) != now { changed.push((canonical, team, now)); }
+            // Keep missing identities in their original order for the second phase.
+            while let Some(id) = last.next_if(|id| **id < canonical) { missing.push(id); }
+            let before = last.next_if(|id| **id == canonical).is_some();
+            if before != now { changed.push((canonical, team, now)); }
         }
         // A unit that had been seen and has no place any more, but still a side.
         let flights = world.try_fetch::<crate::runtime::native::ability_projectile::AbilityProjectiles>();
         let (entities, factions, units) = (world.entities(), world.read_storage::<crate::Faction>(), world.read_storage::<crate::Unit>());
-        for canonical in sight.0.iter().filter(|canonical| sided.binary_search_by_key(*canonical, |row| row.0).is_err()) {
+        for canonical in missing.into_iter().chain(last) {
             let entity = entities.entity(*canonical as u32);
             if crate::runtime::canonical_entity_id(entity) != *canonical || !entities.is_alive(entity) || units.get(entity).is_none()
                 || flights.as_ref().is_some_and(|rows| rows.0.contains_key(&entity)) { continue; }
