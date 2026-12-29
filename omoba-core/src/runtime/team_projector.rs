@@ -961,18 +961,42 @@ impl TeamViewProjector {
         let budget = self.config.mass_reveal_chunk_entities.max(1);
         for item in self.pending_reveals.iter_mut().filter(|item| matches!(item, VisibilityTransition::Reveal { .. })).take(budget) {
             if let VisibilityTransition::Reveal { canonical_id, baseline, .. } = item {
-                if let Some(now) = baselines.get(canonical_id) { baseline.clear(); baseline.extend_from_slice(now); }
+                if let Some(now) = baselines.get(canonical_id) {
+                    // A deferred reveal can span several ticks. Keep its team-local bytes when identical.
+                    if baseline.as_slice() != now.as_ref() {
+                        baseline.clear();
+                        baseline.extend_from_slice(now);
+                    }
+                }
             }
         }
         let changes = changes.filter(|changes| self.refreshed.replace(changes.serial).is_some_and(|last| last.wrapping_add(1) == changes.serial));
-        let (running, fresh) = (std::mem::take(&mut self.running), std::mem::take(&mut self.fresh));
+        let (running, fresh) = (&self.running, &self.fresh);
         let team = self.team_id;
-        // Looked at whether their bytes changed or not.
-        let mut extra: Vec<u64> = running.iter().chain(deleted).chain(&fresh).copied().collect();
-        extra.sort_unstable();
-        for canonical in if changes.is_none() { visible.iter().copied().collect() } else { extra.clone() } {
-            if baselines.get(&canonical).is_some() || !visible.contains(&canonical) { continue; }
-            if let Some(mapping) = self.identity.replica_for(unpack_canonical(canonical)) { self.graced_deleted.insert(mapping.replica_id.get()); }
+        // Running is already sorted. A full refresh looks at every visible unit.
+        let mut merged = Vec::new();
+        let extra = if changes.is_some() && !(deleted.is_empty() && fresh.is_empty()) {
+            merged.reserve_exact(running.len() + deleted.len() + fresh.len());
+            merged.extend_from_slice(running);
+            merged.extend_from_slice(deleted);
+            merged.extend_from_slice(fresh);
+            merged.sort_unstable();
+            merged.dedup();
+            merged.as_slice()
+        } else {
+            running.as_slice()
+        };
+        let note_deleted = |canonical: &u64| {
+            if baselines.get(canonical).is_none() && (changes.is_none() || visible.contains(canonical)) {
+                if let Some(mapping) = self.identity.replica_for(unpack_canonical(*canonical)) {
+                    self.graced_deleted.insert(mapping.replica_id.get());
+                }
+            }
+        };
+        if changes.is_none() {
+            visible.iter().for_each(note_deleted);
+        } else {
+            extra.iter().for_each(note_deleted);
         }
         /// What the tick has to know of a unit beside its new bytes.
         struct Refreshed { canonical: u64, replica: u64, whole: bool, runs: bool, visuals: Vec<(u32, Vec<u8>)> }
@@ -1036,6 +1060,8 @@ impl TeamViewProjector {
             (*epoch, *kind, *held) = (mapping.disclosure_epoch, 0, next);
             (row.whole || row.runs || !row.visuals.is_empty()).then_some(row)
         }).collect();
+        self.running.clear();
+        self.fresh.clear();
         for Refreshed { canonical, replica, whole, runs, visuals } in refreshed {
             if runs { self.running.push(canonical); }
             self.changed_visuals.extend(visuals.into_iter().map(|(schema, bytes)| (schema, replica, bytes)));
