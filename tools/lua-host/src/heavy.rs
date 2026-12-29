@@ -1,6 +1,7 @@
 //! The user's rule of 2026-12-24: heavy work uses at most 80% of the machine. A heavy program is
-//! started below normal priority on the first 70% of the processors of one group; everything it
-//! starts inherits both. The rest is left to matches, the desktop and the sessions themselves.
+//! started below normal priority on the first three eighths of the dies (`dies.rs`), or on a machine
+//! with one die on the first 70% of the processors of its group; everything it starts inherits both.
+//! The rest is left to matches, the desktop and the sessions themselves.
 //! cargo also gets a share of the parallel jobs, by how many builds run now.
 //! `OMOBA_CPU_CAP=0`, in the caller's environment or the child's, turns this off.
 use serde_json::{Value, json};
@@ -72,10 +73,28 @@ fn limit_this_process() {
             SetPriorityClass(this, BELOW_NORMAL_PRIORITY_CLASS);
         }
         let (mut own, mut group) = (0usize, 0usize);
-        // A caller that already runs on fewer processors keeps its own limit.
-        if GetProcessAffinityMask(this, &mut own, &mut group) != 0 && own != 0 && own == group {
-            SetProcessAffinityMask(this, part_of(group));
-        }
+        // A caller that already runs on fewer processors keeps its own limit. Both are 0 in a
+        // process of several groups.
+        if GetProcessAffinityMask(this, &mut own, &mut group) == 0 || own != group { return; }
+        if crate::dies::of_this_machine().is_some_and(|part| join_job_on(&part)) { return; }
+        if own != 0 { SetProcessAffinityMask(this, part_of(group)); }
+    }
+}
+
+/// Puts this process into a new job that runs on `part` only. A process mask cannot name another
+/// group, and a process of Windows 11 may use every group whatever its mask says; a job's limit holds
+/// for every process started in it, and none of them can widen it. The job lives as long as they do.
+#[cfg(windows)]
+fn join_job_on(part: &[crate::dies::Processors]) -> bool {
+    use windows_sys::Win32::System::{JobObjects::{AssignProcessToJobObject, CreateJobObjectW, JobObjectGroupInformationEx, SetInformationJobObject},
+        SystemInformation::GROUP_AFFINITY, Threading::GetCurrentProcess};
+    let groups: Vec<GROUP_AFFINITY> = part.iter().map(|part| GROUP_AFFINITY { Mask: part.mask, Group: part.group, Reserved: [0; 3] }).collect();
+    // SAFETY: the array outlives the call. The handle stays open until this one-shot helper ends.
+    unsafe {
+        let job = CreateJobObjectW(std::ptr::null(), std::ptr::null());
+        !job.is_null()
+            && SetInformationJobObject(job, JobObjectGroupInformationEx, groups.as_ptr().cast(), std::mem::size_of_val(groups.as_slice()) as u32) != 0
+            && AssignProcessToJobObject(job, GetCurrentProcess()) != 0
     }
 }
 
@@ -133,7 +152,7 @@ mod tests {
         for exe in ["cargo", "C:/x/CARGO.EXE", "D:\\UE\\Build.bat", "python.exe"] {
             assert!(program(&json!({"exe": exe})).is_some(), "{exe}");
         }
-        for exe in ["C:/x/omobab.exe", "D:/omoba/tools/lua/lua.exe", "git", "om-client.exe"] {
+        for exe in ["C:/x/omobab.exe", "D:/omoba/tools/lua/lua.exe", "git", "om-client.exe", "omoba-client-runtime.exe", "moba_tick_bench.exe"] {
             assert_eq!(prepare(&json!({"exe": exe, "env": {"A": "b"}})), json!({"exe": exe, "env": {"A": "b"}}));
         }
         let off = json!({"exe": "cargo", "env": {"omoba_cpu_cap": "0"}});

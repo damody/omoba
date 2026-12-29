@@ -18,6 +18,7 @@ mod elevated_run;
 mod copy_hashed;
 mod folder_sizes;
 mod hash_many;
+mod dies;
 mod heavy;
 mod junction;
 mod png_recolor;
