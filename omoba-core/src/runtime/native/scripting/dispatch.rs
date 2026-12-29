@@ -131,8 +131,11 @@ pub fn run_script_dispatch(
 ) {
     // Handlers judge targets by the life both the authority and the team replica
     // hold: before this tick's settled batch (E194).
+    let lap = crate::runtime::span_probe::tally("sd.hp_enter");
     let settled = super::super::tick_start_hp::enter(world);
+    drop(lap);
     dispatch_scripts(world, registry, rng_seed, dt, &settled);
+    let _lap = crate::runtime::span_probe::tally("sd.hp_leave");
     super::super::tick_start_hp::leave(world, settled);
 }
 
@@ -143,13 +146,18 @@ fn dispatch_scripts(
     dt: Fixed64,
     settled: &[(Entity, Fixed64, Fixed64)],
 ) {
+    let lap = crate::runtime::span_probe::tally("sd.prepare_heroes");
     crate::runtime::refresh_moba_mana_capacities(world);
     bind_hero_unit_scripts(world, registry);
+    drop(lap);
     // Chase summons (summon_chase, E406): the authority flies them; a reach runs its ability's hook.
     let lap = crate::runtime::span_probe::span("sd.chase");
     let reaches = super::super::summon_chase::advance(world, dt, rng_seed);
     drop(lap);
+    let lap = crate::runtime::span_probe::tally("sd.chase_hooks");
     dispatch_chase_reaches(world, registry, rng_seed, reaches);
+    drop(lap);
+    let prepare = crate::runtime::span_probe::tally("sd.prepare_events");
     // delayed_effect: buff_tick fills this queue once it exists.
     if world.try_fetch::<super::super::delayed_effect::DueDelayedEffects>().is_none() {
         world.insert(super::super::delayed_effect::DueDelayedEffects::default());
@@ -217,6 +225,7 @@ fn dispatch_scripts(
         filter_ready_on_ticks(world, tagged, dt)
     };
     tagged.sort_by_key(|(entity, unit_id)| (entity.id(), entity.gen().id(), unit_id.clone()));
+    drop(prepare);
     let dispatch_span = tracing::trace_span!(
         "omoba_core::runtime::run_script_dispatch",
         perfetto = true,
@@ -713,6 +722,7 @@ fn dispatch_scripts(
     // 之後 drop(adapter) 再一次性 push 到 TickProfile。
     let mut on_tick_timings: Vec<(String, u128)> = Vec::with_capacity(tagged.len());
     let on_tick_compute_started = Instant::now();
+    let tick_hooks = crate::runtime::span_probe::tally("sd.on_tick");
     let mut deferred_outcome_count = 0usize;
     let on_tick_span = tracing::trace_span!(
         "omoba_core::runtime::script_on_tick",
@@ -774,6 +784,7 @@ fn dispatch_scripts(
             }
         }
     }
+    drop(tick_hooks);
     // G-2: host-owned channel pulses after every hook of this tick, serial and bounded.
     let lap = crate::runtime::span_probe::span("sd.channel");
     dispatch_channel_pulses(world, registry, rng_seed);
@@ -787,12 +798,15 @@ fn dispatch_scripts(
     dispatch_scheduled_effects(world, registry, rng_seed);
     drop(lap);
     // status_event: holder combat events, then statuses that ended, serial, same pulse rule.
+    let lap = crate::runtime::span_probe::tally("sd.vitals");
     crate::runtime::vitals_guard::VitalsGuard::effects(world, world.try_fetch::<crate::runtime::Tick>().map_or(0, |tick| tick.0),
         status_executed.iter().map(|(entity, id, _)| (*entity, id.as_str())));
+    drop(lap);
     let lap = crate::runtime::span_probe::span("sd.status");
     dispatch_status_events(world, registry, rng_seed, &status_combat, &status_executed, settled);
     drop(lap);
     // item_equip: each item copy gained or lost reaches its item script, same pulse rule.
+    let lap = crate::runtime::span_probe::tally("sd.equips_respawns");
     dispatch_item_equips(world, registry, rng_seed);
     // A new hero life after its equips and learn hooks ran: its UnitScript on_respawn next
     // dispatch, with its statuses' RESPAWN (status_event::Respawns).
@@ -801,6 +815,7 @@ fn dispatch_scripts(
         let mut queue = world.write_resource::<ScriptEventQueue>();
         for e in armed { queue.push(ScriptEvent::Respawn { e }); }
     }
+    drop(lap);
     // aura: once in every aura::PERIOD, each emitter hears its receivers, same pulse rule.
     let lap = crate::runtime::span_probe::span("sd.auras");
     dispatch_auras(world, registry, rng_seed);
@@ -809,6 +824,7 @@ fn dispatch_scripts(
     drop(on_tick_span);
 
     {
+        let _lap = crate::runtime::span_probe::tally("sd.profile");
         use crate::comp::TickProfile;
         let mut profile = world.write_resource::<TickProfile>();
         if event_count > 0 {

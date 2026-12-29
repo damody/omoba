@@ -64,27 +64,19 @@ impl<'a> System<'a> for Sys {
 
     fn run(_job: &mut Job<Self>, (tr, mut tw): Self::SystemData) {
         {
-            //unit update (包含所有單位：creeps, units)
-            // 收集所有 Unit 實體
-            let unit_rows: Vec<(Entity, Pos)> = (&tr.entities, &tr.pos, &tr.units).join().map(|(ent, pos, _)| (ent, *pos)).collect();
-
-            // 收集所有 Creep 實體（保持向後兼容）
-            let creep_rows: Vec<(Entity, Pos)> = (&tr.entities, &tr.pos, &tr.creeps).join().map(|(ent, pos, _)| (ent, *pos)).collect();
-
-            // 合併所有實體到 creep 索引中（向後兼容）— 走 CollisionIndex::rebuild_from
-            // 注意：搜尋器/空間索引在內部使用 f32 來實作 instant_distance lib 相容性。
-            // 根據權威 Pos 在每次更新時重建快取；下面按實體 ID 排序的條目
-            // 用於 par_join 的確定性插入順序。呼叫者的最終距離檢查是固定64。
-            // 確定性：par_join 收集順序是不確定的；依實體 id 排序
-            // 確保空間索引的跨主機插入順序相同。
-            let combined = sorted_f32_index_items(&[unit_rows.as_slice(), creep_rows.as_slice()]);
-            tw.searcher.creep.rebuild_from(combined);
-
-            log::debug!(
-                "Updated searcher index: {} units, {} creeps",
-                unit_rows.len(),
-                creep_rows.len()
-            );
+            use specs::hibitset::{BitSetLike, BitSetOr};
+            let units = tr.units.mask();
+            let creeps = tr.creeps.mask();
+            let either = BitSetOr(units, creeps);
+            // The serial bitset join visits entity IDs in ascending order.
+            // Preserve both entries for an entity with both components.
+            let combined = (&tr.entities, &tr.pos, &either).join().flat_map(|(entity, pos, _)| {
+                let (x, y) = pos.xy_f32();
+                let row = (entity, vek::Vec2::new(x, y));
+                let duplicate = (units.contains(entity.id()) && creeps.contains(entity.id())).then_some(row);
+                std::iter::once(row).chain(duplicate)
+            });
+            tw.searcher.creep.rebuild_nearby(combined);
         }
         {
             // hero update — 每 tick 重建（英雄會移動）

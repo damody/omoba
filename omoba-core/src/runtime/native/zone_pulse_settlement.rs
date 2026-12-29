@@ -3,21 +3,46 @@ use specs::{World,WorldExt,Entity,Join};
 use omoba_sim::Fixed64;
 use crate::runtime::{comp::*,BuffStore,ability_runtime::damage_zone::DamageZoneSpec};
 
-pub(super) fn expand(world:&mut World,source:Entity,payload:&serde_json::Value,removed:&[Entity])->Vec<Outcome> {
-    let Some(spec)=DamageZoneSpec::from_payload(payload)else{return Vec::new();};
-    if spec.independent {return Vec::new();}
+/// A pulse snapshots its targets once. Shared damage data stays here while the
+/// regular outcome loop settles one target at a time in snapshot order.
+pub(super) struct ZoneDamage {
+    targets: std::vec::IntoIter<(Entity, omoba_sim::Vec2)>,
+    source: Entity,
+    amounts: (Fixed64, Fixed64, Fixed64),
+    profile: u32,
+    origin: Option<ProjectileOrigin>,
+}
+
+impl Iterator for ZoneDamage {
+    type Item = Outcome;
+
+    fn next(&mut self) -> Option<Outcome> {
+        let (target, pos) = self.targets.next()?;
+        let (phys, magi, real) = self.amounts;
+        Some(Outcome::RawDamage {
+            pos, phys, magi, real, source: self.source, target,
+            damage_profile: self.profile, origin: self.origin.clone(),
+        })
+    }
+}
+
+pub(super) type ZonePulse = (Option<ZoneDamage>, Vec<Outcome>);
+
+pub(super) fn pulse(world:&mut World,source:Entity,payload:&serde_json::Value,removed:&[Entity])->ZonePulse {
+    let Some(spec)=DamageZoneSpec::from_payload(payload)else{return ZonePulse::default();};
+    if spec.independent {return ZonePulse::default();}
     let faction=world.read_storage::<Faction>().get(source).cloned();
     if removed.contains(&source)||!world.entities().is_alive(source)||faction.is_none()
         ||world.read_storage::<CProperty>().get(source).is_none_or(|p|p.hp<=Fixed64::ZERO) {
         if let Some(mut buffs)=world.try_fetch_mut::<BuffStore>() {buffs.cancel_damage_zones(source);}
-        return Vec::new();
+        return ZonePulse::default();
     }
     expand_checked(world,source,spec,faction.unwrap(),None,Fixed64::ZERO,removed)
 }
 
-pub(super) fn expand_independent(world:&World,source:Entity,key:&str,lease:u64,removed:&[Entity])->Vec<Outcome> {
+pub(super) fn independent_pulse(world:&World,source:Entity,key:&str,lease:u64,removed:&[Entity])->ZonePulse {
     let zone=world.read_resource::<BuffStore>().independent_zone(source,key,lease).cloned();
-    let Some(zone)=zone else{return Vec::new();};
+    let Some(zone)=zone else{return ZonePulse::default();};
     expand_checked(world,source,zone.spec,zone.faction,Some(zone.origin),zone.age,removed)
 }
 
@@ -29,7 +54,7 @@ pub(super) fn admit_zone(world:&World,source:Entity,key:&str,duration:Fixed64,pa
         && (!spec.independent || world.read_resource::<BuffStore>().can_schedule_independent_zones(source,&[key]))
 }
 
-fn expand_checked(world:&World,source:Entity,spec:DamageZoneSpec,faction:Faction,origin:Option<ProjectileOrigin>,age:Fixed64,removed:&[Entity])->Vec<Outcome> {
+fn expand_checked(world:&World,source:Entity,spec:DamageZoneSpec,faction:Faction,origin:Option<ProjectileOrigin>,age:Fixed64,removed:&[Entity])->ZonePulse {
     let reach=spec.reach(age).unwrap_or(spec.center);
     let mut targets={
         let entities=world.entities();let positions=world.read_storage::<Pos>();let factions=world.read_storage::<Faction>();
@@ -47,18 +72,21 @@ fn expand_checked(world:&World,source:Entity,spec:DamageZoneSpec,faction:Faction
         omb_script_abi::types::DamageKind::Magical=>(zero,amount,zero),
         omb_script_abi::types::DamageKind::Pure=>(zero,zero,amount),
     };
-    let mut outcomes:Vec<_>=match spec.linger {
+    let (damage, mut outcomes) = match spec.linger {
         // One shared burn per source, one `amount` pulse per `interval` (the source modifier's
         // ThinkInterval; C15E_3 0.25 s). A refresh by the next zone pulse keeps the burn's clock.
         Some(linger)=>{
             use crate::runtime::ability_runtime::periodic_damage::PeriodicDamageSpec;
             let caster=omb_script_abi::types::EntityHandle {id:source.id(),gen:source.gen().id() as u32};
             let payload=PeriodicDamageSpec::with_interval(PeriodicDamageSpec::payload(spec.amount/spec.interval,caster,spec.kind),spec.interval);
-            targets.into_iter().map(|(target,_)|Outcome::AddBuff {target,
-                buff_id:omb_script_abi::buff_ids::generic_dot_buff_id("ground_damage_zone",caster),duration:linger,payload:payload.clone().into()}).collect()
+            let buff_id = omb_script_abi::buff_ids::generic_dot_buff_id("ground_damage_zone", caster);
+            (None, targets.into_iter().map(|(target,_)|Outcome::AddBuff {target,
+                buff_id:buff_id.clone(),duration:linger,payload:payload.clone().into()}).collect::<Vec<_>>())
         }
-        None=>targets.into_iter().map(|(target,pos)|Outcome::RawDamage {
-            pos,phys,magi,real,source,target,damage_profile:spec.profile,origin:origin.clone()}).collect(),
+        None => (Some(ZoneDamage {
+            targets: targets.into_iter(), source, amounts: (phys, magi, real),
+            profile: spec.profile, origin,
+        }), Vec::new()),
     };
     // A line zone shows evenly spaced bursts along the segment (at most 8, ends included).
     let end=reach;
@@ -70,7 +98,7 @@ fn expand_checked(world:&World,source:Entity,spec:DamageZoneSpec,faction:Faction
         let pos=omoba_sim::Vec2::new(t(spec.center.x,end.x),t(spec.center.y,end.y));
         outcomes.push(Outcome::Explosion {pos,radius:spec.radius,duration:Fixed64::from_raw(204)});
     }
-    outcomes
+    (damage, outcomes)
 }
 
 #[cfg(test)]
@@ -78,6 +106,15 @@ mod tests {
     use super::*;
     use specs::Builder;
     use omoba_sim::Vec2;
+    fn flatten((damage, effects): ZonePulse) -> Vec<Outcome> {
+        damage.into_iter().flatten().chain(effects).collect()
+    }
+    fn expand(world: &mut World, source: Entity, payload: &serde_json::Value, removed: &[Entity]) -> Vec<Outcome> {
+        flatten(pulse(world, source, payload, removed))
+    }
+    fn expand_independent(world: &World, source: Entity, key: &str, lease: u64, removed: &[Entity]) -> Vec<Outcome> {
+        flatten(independent_pulse(world, source, key, lease, removed))
+    }
     fn world()->World {
         let mut w=crate::runtime::StateInitializer::setup_campaign_ecs_world(&crate::runtime::StateInitializer::create_thread_pool());
         w.insert(crate::runtime::TowerTemplateRegistry::default());w

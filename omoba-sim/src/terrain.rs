@@ -100,6 +100,17 @@ fn near_segment(p: Point, a: Point, b: Point, radius_sq: i128) -> bool {
 /// Exact point-in-capsule test. Tangency and endpoint disks are included.
 /// Unsupported coordinates/radii fail closed without overflowing i128.
 pub fn point_in_swept_circle(p: Vec2, from: Vec2, to: Vec2, radius: Fixed64) -> bool {
+    // Saturating bounds keep this rejection safe even for unsupported inputs.
+    let r = radius.raw();
+    let x = p.x.raw();
+    let y = p.y.raw();
+    if x < from.x.raw().min(to.x.raw()).saturating_sub(r)
+        || x > from.x.raw().max(to.x.raw()).saturating_add(r)
+        || y < from.y.raw().min(to.y.raw()).saturating_sub(r)
+        || y > from.y.raw().max(to.y.raw()).saturating_add(r)
+    {
+        return false;
+    }
     let bounded=|v:Vec2|v.x.raw().unsigned_abs()<=MAX_RAW as u64
         && v.y.raw().unsigned_abs()<=MAX_RAW as u64;
     radius.raw()>=0 && radius.raw()<=MAX_RAW && bounded(p) && bounded(from) && bounded(to)

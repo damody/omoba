@@ -3540,7 +3540,13 @@ pub fn process_outcomes(
     let mut next_ordinal = 0usize;
     // The units whose statuses already heard their death this batch (scripting::owner_death).
     let mut death_heard: Vec<Entity> = Vec::new();
-    while let Some(outcome) = pending.pop_front() {
+    let mut zone_damage: Option<zone_pulse_settlement::ZoneDamage> = None;
+    // Zone hits go through the same numbered settlement as other raw packets.
+    // Their handlers write follow-ups to next_outcomes, leaving pending intact.
+    while let Some(outcome) = zone_damage.as_mut().and_then(Iterator::next).or_else(|| {
+        zone_damage = None;
+        pending.pop_front()
+    }) {
         // An aura gives a crowd plain rows, one after another: they all go in at once.
         if matches!(&outcome, Outcome::AddBuff {buff_id, payload, ..} if plain_buff(buff_id, payload))
             && damage_tag.is_none() && instant_hit.is_none() && damage_credit.is_none() && !credit_set {
@@ -3592,7 +3598,9 @@ pub fn process_outcomes(
         // Convert before facts/vitals tracking and never feed settled packets back here.
         let outcome=match outcome {
             Outcome::IndependentDamageZonePulse {source,key,lease}=>{
-                for child in zone_pulse_settlement::expand_independent(world,source,&key,lease,&remove_uids).into_iter().rev(){pending.push_front(child);}
+                let (damage, effects) = zone_pulse_settlement::independent_pulse(world, source, &key, lease, &remove_uids);
+                zone_damage = damage;
+                for effect in effects.into_iter().rev() { pending.push_front(effect); }
                 continue;
             },
             Outcome::AbilityProjectileStep {projectile,from,to,arrival,terminal}=>{
@@ -3652,9 +3660,9 @@ pub fn process_outcomes(
                 Outcome::AddBuff {target,buff_id,duration,payload}
             },
             Outcome::DamageZonePulse {source,payload}=>{
-                for child in zone_pulse_settlement::expand(world,source,&payload,&remove_uids).into_iter().rev() {
-                    pending.push_front(child);
-                }
+                let (damage, effects) = zone_pulse_settlement::pulse(world, source, &payload, &remove_uids);
+                zone_damage = damage;
+                for effect in effects.into_iter().rev() { pending.push_front(effect); }
                 continue;
             },
             Outcome::ScriptDamageTag {ability,path}=>{

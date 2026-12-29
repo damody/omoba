@@ -1,4 +1,5 @@
 use std::cmp::Ordering;
+use std::sync::OnceLock;
 
 use serde::{Deserialize, Serialize};
 use specs::Entity;
@@ -47,7 +48,9 @@ impl Radixable<f32> for DisIndex {
 }
 
 pub struct CollisionIndex {
-    index: Box<dyn SpatialIndex<Entity, ()>>,
+    index: OnceLock<Box<dyn SpatialIndex<Entity, ()>>>,
+    points: Vec<(Entity, Vec2<f32>)>,
+    params: SpatialIndexParams,
     bounds: Bounds,
     dirty: bool,
     kind: &'static str,
@@ -68,17 +71,46 @@ impl CollisionIndex {
             Vec2::new(DEFAULT_WORLD_MIN, DEFAULT_WORLD_MIN),
             Vec2::new(DEFAULT_WORLD_MAX, DEFAULT_WORLD_MAX),
         );
-        let index = build_entity_index(kind, params);
+        let mut index = build_entity_index(kind, params.clone());
         let kind_static = index.name();
-        let mut idx = Self {
-            index,
+        index.initialize(bounds.clone(), Vec::new());
+        Self {
+            index: OnceLock::from(index),
+            points: Vec::new(),
+            params,
             bounds,
             dirty: false,
             kind: kind_static,
             item_count: 0,
-        };
-        idx.index.initialize(idx.bounds.clone(), Vec::new());
-        idx
+        }
+    }
+
+    // Bounded and two-radius queries depend on the original traversal order.
+    // Materialize SAP only when such a caller actually needs the tree.
+    fn tree(&self) -> &dyn SpatialIndex<Entity, ()> {
+        if self.index.get().is_none() {
+            let mut tree = build_entity_index(self.kind, self.params.clone());
+            tree.initialize(self.bounds.clone(), Vec::new());
+            let entries = self.points.iter().map(|&(id, pos)| Entry::point(id, (), pos)).collect();
+            tree.bulk_replace(self.bounds.clone(), entries);
+            // Build outside OnceLock so nested Rayon work cannot block on this initializer.
+            let _ = self.index.set(tree);
+        }
+        self.index.get().expect("initialized above").as_ref()
+    }
+
+    /// The nearby join supplies ascending IDs, with identical adjacent rows
+    /// for units that are also creeps. SAP stores one position per ID.
+    pub(crate) fn rebuild_nearby(&mut self, rows: impl Iterator<Item = (Entity, Vec2<f32>)>) {
+        if self.kind != "sap" {
+            return self.rebuild_from(rows);
+        }
+        self.index.take();
+        self.points.clear();
+        self.points.extend(rows);
+        self.item_count = self.points.len();
+        self.points.dedup_by_key(|row| row.0);
+        self.dirty = false;
     }
 
     pub fn rebuild_from<I>(&mut self, items: I)
@@ -90,7 +122,16 @@ impl CollisionIndex {
             .map(|(entity, pos)| Entry::point(entity, (), pos))
             .collect();
         self.item_count = entries.len();
-        self.index.bulk_replace(self.bounds.clone(), entries);
+        self.points.clear();
+        let index = self.index.get_mut();
+        if let Some(index) = index {
+            index.bulk_replace(self.bounds.clone(), entries);
+        } else {
+            let mut tree = build_entity_index(self.kind, self.params.clone());
+            tree.initialize(self.bounds.clone(), Vec::new());
+            tree.bulk_replace(self.bounds.clone(), entries);
+            self.index = OnceLock::from(tree);
+        }
         self.dirty = false;
     }
 
@@ -113,7 +154,7 @@ impl CollisionIndex {
     pub fn search_nn(&self, pos: Vec2<f32>, radius: f32, n: usize) -> Vec<DisIndex> {
         let r2 = radius * radius;
         let mut out = Vec::with_capacity(n);
-        for entry in self.index.query_in_range(pos, radius) {
+        for entry in self.tree().query_in_range(pos, radius) {
             let d2 = entry.position.distance_squared(pos);
             if d2 < r2 {
                 let hit = DisIndex {
@@ -146,7 +187,7 @@ impl CollisionIndex {
     )->Option<(Entity,K)> {
         if !pos.x.is_finite()||!pos.y.is_finite()||!radius.is_finite()||radius<0.0{return None;}
         let mut best:Option<(Entity,K)>=None;
-        for entry in self.index.query_in_range(pos,radius) {
+        for entry in self.tree().query_in_range(pos,radius) {
             let Some(value)=key(entry.id) else {continue;};
             let replace=best.as_ref().is_none_or(|(entity,old)|value.cmp(old)
                 .then_with(||entry.id.id().cmp(&entity.id()))
@@ -164,7 +205,7 @@ impl CollisionIndex {
     ) -> Vec<DisIndex> {
         let r2 = radius * radius;
         let mut out: Vec<_> = self
-            .index
+            .tree()
             .query_in_range_bounded(pos, radius, visit_budget)
             .entries
             .into_iter()
@@ -188,7 +229,7 @@ impl CollisionIndex {
         let r2_outer = r_outer * r_outer;
         let mut inner = Vec::with_capacity(n);
         let mut outer = Vec::new();
-        for entry in self.index.query_in_range(pos, r_outer) {
+        for entry in self.tree().query_in_range(pos, r_outer) {
             let d2 = entry.position.distance_squared(pos);
             if d2 < r2_inner {
                 let hit = DisIndex {
@@ -250,8 +291,17 @@ impl CollisionIndex {
         } else {
             f32::MAX / 4.0
         };
+        if !self.points.is_empty() || self.index.get().is_none() {
+            // Match SAP's inclusive axis windows and rounded distance at the rim.
+            let min = pos - Vec2::broadcast(query_radius);
+            let max = pos + Vec2::broadcast(query_radius);
+            return self.points.iter().filter_map(|&(entity, point)| {
+                (point.x >= min.x && point.x <= max.x && point.y >= min.y && point.y <= max.y
+                    && point.distance(pos) <= query_radius).then_some(entity)
+            }).collect();
+        }
         let mut entities: Vec<Entity> = self
-            .index
+            .tree()
             .query_in_range(pos, query_radius)
             .into_iter()
             .map(|entry| entry.id)
