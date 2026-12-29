@@ -2,40 +2,81 @@
 
 # 後端狀態
 
-## 交接（停止時，2026-12-29 10:3x）
+## 交接（停止時，2026-12-29 14:10）
 
-使用者說：「可以直接停止 然後寫交接檔」。所有優化已停，沒有我開的編譯、測試或對局在跑。**協定 20 沒有放回正式版，也沒有提交。** 正式版仍是協定 19、行為版本 23。
+使用者說：「現在可以準備收尾 上傳後寫交接文檔」。所有優化已停，沒有我開的編譯、測試或對局在跑。**正式版是協定 19、行為版本 24。協定 20 仍然沒有放回，也沒有提交。**
 
-### 已提交
+行為版本加了一，所以後端、玩家端執行期與前端要用新的 `omoba-core` 一起重編，新舊混用會連不上。
+
+### 已提交並推送
 
 | 倉庫 | 提交 | 內容 |
 |---|---|---|
-| 主庫 | `01fad366` | 平方成長改掉、大量單位的斷線修正 |
-| 主庫 | `daf70607` | 逐招熱點、腳本事件清單漏記憶體 |
-| 主庫 | `f828a2f6` | 光環錯開，行為版本 23 |
-| 主庫 | `1154a76d` | 封包規則的設計與離線實測（只有文件） |
-| omb | `8560d25` | 目前指標，已推送 |
+| 主庫 | `2866955c` | 這一批：放招尖峰、每個程序專用一顆晶粒的 8 核、行為版本 24 |
+| omb | `c9eb31c` | 後端接上晶粒綁定，量測程式多報核心範圍 |
+| 主庫 | `01fad366`、`daf70607`、`f828a2f6`、`1154a76d` | 前幾批，見下文 |
 
-這份交接的提交只含本檔。寫的時候本機主庫已比遠端多 4 個不是我這輪做的提交（`1cd2e658`、`b945655b`、`7c781a60`、`ff325c5f`），所以我沒有推送。
+這一批的檢查（實測）：
+- 測試全過：核心 1,763、玩家端執行期 192、後端 230、腳本介面 15、英雄與招式 537，另跑「全英雄被拒的招式不改變副本」也過。
+- 同輸入比對：放招場面 20 場（687 招）各 3,000 個 tick，世界狀態和改前逐 tick 相同，修補 0、重建 0。封包內容刻意不同，見「刻意的改變」。
+- 真的後端加兩個真的玩家端、走網路、2,000 隻、45 秒一場：重建 0；按下到自己英雄開始動，中位 63、p95 79、最大 90 ms。施放招式的延遲沒有量到，測試程式一次都沒放出招。
+- **沒做**：正式後端加實窗。
 
-### 還沒提交的
+### 最後數字：放招目標**還沒達標**
 
-1. **正式目錄裡**（可用，但後兩支要等協定 20 的程式放回才有東西可跑）：
-   - `scripts/moba_tick_bench.lua`（改）：多 `--frames`，錄下兩隊每格內容。正式版的量測程式還不認得這個參數，**單獨提交會壞掉**。
-   - `scripts/bench/moba_link_match.lua`、`scripts/bench/moba_link_report.lua`（新）：真線路一場與報告。
-2. **`target/be4ms/src`**：純原始碼副本。協定 20 加上寫到一半的自製傳輸層，混在一起。
-3. **`target/be4ms/proto20-kcp`**：協定 20 用 KCP、每次最多寫 64 KB 那版的 7 個檔。把它們蓋回副本，並刪掉副本的 `kcp/link.rs`、`kcp/wire.rs`，就是單獨的協定 20。`outbound.rs` 是停止時還原的，和對話紀錄裡的全文逐位元組相同；這個組合**還原後沒有再編譯過**。
+目標：2,000 隻交戰加連續放招，平均 < 4 ms、每個 tick ≤ 8 ms，687 招全輪過，同設定連跑 3 次都過。
 
-協定 20 在副本裡改到的檔（和正式版比對得出）：
-- `proto/game.proto`、`omoba-core/src/generated/game.rs`、`omoba-core/src/{transport,wire_tags}.rs`、`omoba-core/src/scripting/handshake.rs`（行為版本 24）
-- `omoba-core/src/kcp/`：`client.rs`、`mod.rs`、`outbound.rs`、`play.rs`（新）
-- `omoba-core/src/runtime/`：`team_link/`（新）、`filtered_specs.rs`、`mod.rs`、`selective_replica.rs`、`selective_contract_tests.rs`、`selective_fixtures.rs`、`shop_undo_wire.rs`、`stable_fact.rs`、`team_projector.rs`、`team_replica_contract_tests.rs`、`visibility.rs`、`ward_transport.rs`
-- `omoba-core/src/runtime/native/`：`comp/hero.rs`、`game_processor.rs`、`initialization.rs`、`moba_match.rs`、`summon_settlement_tests.rs`
-- `omb/`：`Cargo.toml`、`src/main.rs`、`src/config/server_config.rs`、`src/state/{core,accepted_input_log}.rs`、`src/transport/kcp_transport.rs`、`src/bin/moba_tick_bench.rs`、`src/bin/moba_link_lab.rs`（新）
-- `omoba-client-runtime/src/{presentation_bridge,replica_host,runtime}.rs`
-- `scripts/base_content/src/single_lane_match_tests.rs`
+量法：提交的這一版、晶粒 7、8 條計算執行緒、照 60 Hz、拿 `performance` 鎖、不錄封包、不算雜湊，活著的單位最少 2,177～2,234（實測，毫秒）。計算執行緒在群組 1 的 `0x5555000000000000`，其餘執行緒限在同一顆晶粒的第二條硬體執行緒。
 
-`omb/game.toml` 還要加一行 `NEW_UNITS_PER_SECOND = 50`，副本和正式版都還沒加（程式的預設值就是 50）。
+| 場 | 次 | 平均 | p99 | 最慢 | 超過 8 ms 的 tick | 同一顆晶粒上別的程式用掉 |
+|---:|---:|---:|---:|---:|---:|---:|
+| 3 | 1 | 3.95 | 5.94 | 7.48 | 0/3,445 | 0.56% |
+| 3 | 2 | 3.90 | 5.81 | 7.59 | 0/3,445 | 0.32% |
+| 3 | 3 | 3.89 | 5.76 | 7.39 | 0/3,445 | 0.20% |
+| 4 | 1 | **4.03** | 7.08 | 7.83 | 0/3,445 | 0.66% |
+| 4 | 2 | **4.03** | 7.14 | **9.87** | 3/3,445 | 0.66% |
+| 4 | 3 | **4.05** | 7.23 | **8.16** | 2/3,445 | 0.80% |
+| 11 | 1 | **4.07** | 5.95 | 7.08 | 0/3,379 | 0.39% |
+| 11 | 2 | **4.59** | 8.43 | **52.50** | 50/3,379 | **8.62%** |
+| 11 | 3 | **4.01** | 5.97 | 7.14 | 0/3,379 | 0.64% |
+| 11 | 補 | 3.98 | 5.81 | 7.06 | 0/3,379 | 0.62% |
+
+- 只有場 3 三次都過。場 4、11 的平均都在 4 ms 上下，場 4 另有兩次最慢超過 8 ms。
+- 場 11 第 2 次不能當作程式的成績：別的程式用掉晶粒 7 的 8.62%，最慢的幾個 tick 是在等被擠開的執行緒。是哪個程式沒查。這也表示**占用只擋得住認得這個規則的程式**。
+- 改前（同樣場面）：場 11 為 5.43／17.0，場 4 為 4.20／8.66（中途版本），場 3 為 4.00／9.49（中途版本）。
+- **全部 20 場沒有用最後這一版跑過正式計時。** 其他場次只有中途版本的數字：1、2、5、6 場平均 3.62～3.80、最慢 5.7～7.7；7～20 場大多沒量。
+- 每次正式計時前後，偶爾有一兩個別人的編譯程序在跑，整機用量 1～15%，不算完全安靜。
+
+一般交戰沒有看到退步（新舊交錯，別的程式用量低的那一組）：1,500 隻改前 2.57／3.73，現在 2.55／3.83。2,100 隻現在 3.23／4.74，早先記錄是 3.05／4.71。
+
+剩下最大的兩件事：
+1. **場 4 的尖峰**：最慢的 tick 裡 `script_dispatch` 占 3～4.7 ms，但沒有落在任何一個計數項，還不知道是哪一段程式。先補計數再改。
+2. **平均再降約 0.1～0.3 ms**：目前視野約 1.0、小兵決策約 0.85、兩隊投影約 0.8 ms。每個程序限 8 核之後，驗證副本與 tick 共用核心，平均比放在別的核心時多約 5%。
+
+### 還沒提交的內容與位置
+
+1. **正式目錄**：`scripts/bench/moba_link_match.lua`、`scripts/bench/moba_link_report.lua`（真線路一場與報告）。要用協定 20 的測試程式才能跑，所以沒提交。`moba_tick_bench.lua` 已提交，但 `--frames` 也要協定 20 的量測程式才認得。
+2. **`target/be4ms/src20`**：單獨的協定 20（用 KCP、每次最多寫 64 KB），以協定 19 的舊版為底。**還原後沒有再編譯過。** `target/be4ms/proto20-kcp` 是其中 7 個檔的另一份備份，內容相同。
+3. **`target/be4ms/wire-wip`**：寫到一半的自製傳輸層，和協定 20 分開放。
+4. **`target/be4ms/q30.lua`、`flat_points.rs`**：做法 A（單位搜尋改成整條掃）的草稿，照 `searcher-creep.md` 寫的。**沒有套用、沒有編譯、沒有測過。**
+5. **`target/be4ms/src`**：和這次提交的正式版內容相同，可以接著改。
+
+`omb/game.toml` 還要加一行 `NEW_UNITS_PER_SECOND = 50`（協定 20 用；程式的預設值就是 50）。
+
+### 協定 20 要重新套在這一批之上
+
+兩邊都改過的檔有 13 個。用三方合併試過，**文字上沒有衝突，但合起來沒有編譯，也沒有測**：
+
+- `omb/`：`Cargo.toml`、`src/main.rs`、`src/state/core.rs`、`src/bin/moba_tick_bench.rs`
+- `omoba-core/src/runtime/`：`filtered_specs.rs`、`team_projector.rs`、`visibility.rs`、`team_replica_contract_tests.rs`
+- `omoba-core/src/runtime/native/`：`game_processor.rs`、`initialization.rs`、`summon_settlement_tests.rs`
+- `omoba-core/src/scripting/handshake.rs`、`scripts/base_content/src/single_lane_match_tests.rs`
+
+要用人看的地方（讀碼）：
+- 兩邊都把行為版本寫成 24。協定 20 套上來時要改成 **25**，否則舊的 24 會連得上。
+- 狀態內容的型別改成共用的 `Payload`，協定 20 新增的檔若直接用 JSON 會編不過，加 `.into()` 即可。
+- 狀態圖示倒數現在兩端自己走；協定 20 的模型要把它當成「和預測相同就不送」。
+- 協定 20 其餘只有它改到的檔，清單在 `target/be4ms/p20.txt`。
 
 ### 協定 20 的測試結果（實測，暫時的除錯輸出都已移除）
 
@@ -79,7 +120,7 @@
 
 ### 自己的傳輸層（取代 KCP）
 
-- 檔案都在副本的 `omoba-core/src/kcp/`：`wire.rs`（切封包、確認、補送、每秒額度，不碰網路）、`link.rs`（接 UDP）、`outbound.rs`（改寫成薄層）；`client.rs`、`play.rs`、`omb/src/transport/kcp_transport.rs` 已改接。
+- 檔案都在 `target/be4ms/wire-wip/`（`kcp/` 對應 `omoba-core/src/kcp/`，沒有套在任何副本裡）：`wire.rs`（切封包、確認、補送、每秒額度，不碰網路）、`link.rs`（接 UDP）、`outbound.rs`（改寫成薄層）；`client.rs`、`play.rs`、`kcp_transport.rs`（對應 `omb/src/transport/`）已改接。
 - 已過：`wire.rs` 4 項模擬測試。2 MB 在丟包 0／1／5／20% 下內容全對；有丟包時每秒收加發仍 ≤ 20。`kcp` 底下最後一次跑 21 過、**1 敗**：`frames_arrive_whole_and_in_order_and_the_close_comes_last`，關閉連線時等不到對方確認。推測是測試收完內容就放掉後端那一端，還沒查證。
 - 沒做：
   - 後端與玩家端接上之後沒有編譯成功的紀錄，也沒有跑過任何對局。
@@ -88,29 +129,17 @@
   - `omb-mcp` 仍用 KCP，換掉後會連不上，要一起改。
   - `tokio_kcp` 相依還留著：拿掉會改到前端的鎖定檔，要先和前端約好。
 
-### 新目標「2,000 隻交戰加連續放招，平均 4 ms 以下、最慢 8 ms」
-
-**還沒開始。** 目前只有一次起點，10:00 錄製時順便得到的：連續放招（fc2000）平均 5.28、最慢 42.23 ms，1,874/2,801 個 tick 超過 4 ms；一般交戰（f2000）平均 4.01、最慢 7.26 ms。限制：
-- 同時錄封包、全速跑、四場並行、沒拿 performance 鎖，所以**不是正式計時**。
-- 05:46 另一次 fc2000：平均 4.78、p99 17.7、最慢 37.29 ms，1,627/2,806 個 tick 超過 4 ms。最慢的 tick 主要花在招式結果結算（16.3 ms）與腳本執行（10.2 ms），還沒對到是哪一招。
-- 放招場面活著的單位最低只有 1,105（05:46 那次 1,058），不是全程 2,000；正式量之前要先提高補兵水位。
-
 ### 怎麼接著做
 
-第一步：把協定 20 單獨還原並編譯（Git Bash，在專案根目錄）：
+都在專案根目錄用 Git Bash 執行。順序照 README.md：先把放招目標做完，再做協定 20 與傳輸層。
 
-```
-cp -r target/be4ms/src/omoba-core/src/kcp target/be4ms/wire-wip
-cp target/be4ms/src/omb/src/transport/kcp_transport.rs target/be4ms/wire-wip/
-cp -r target/be4ms/proto20-kcp/* target/be4ms/src/
-rm target/be4ms/src/omoba-core/src/kcp/link.rs target/be4ms/src/omoba-core/src/kcp/wire.rs
-bash target/be4ms/bld.sh bench server client
-```
-
-1. 查同機 p95 為什麼變慢：`bash target/be4ms/lat.sh 標籤 new 45 "--delay 0"`，舊協定把 `new` 換成 `old`。
-2. 全部測試：`bash target/be4ms/alltests.sh`，結果在 `target/be4ms/*.sum`。離線比對：`bash target/be4ms/all.sh`。
-3. 放回：重新產生 `changed.txt`，依序跑 `eol.lua`、複製到 `land/`、`manifest.lua`，再用 `scripts/land_to_live.lua --manifest target/be4ms/manifest.json --checks cargo`。現有的 `land/` 與 `manifest.json` 是 09:19 的，**已過時**。
-4. 新目標的正式計時：`bash target/be4ms/time.sh 標籤`（會拿 performance 鎖）；放招場面加 `--recipe scripts/bench/moba_cast_match.lua`。
+1. **重量放招目標**：`OMOBA_CORE_DIE=7 BIN=target/be4ms/bin-12 bash target/be4ms/pace.sh 標籤 3 4 11`。會拿 `performance` 鎖；`tools/lua/lua.exe target/be4ms/top1.lua target/be4ms/runs/標籤-3 4` 列出最慢 tick 的組成與當時的招式。
+2. **編新版並檢查**：改 `target/be4ms/src`，再跑 `bash target/be4ms/go.sh 序號`（編譯加核心測試）與 `BIN=target/be4ms/bin-序號 bash target/be4ms/same2.sh 標籤 3 5 6 1 14`（世界狀態必須不同 0；基準已錄 20 場）。改到招式程式時先跑 `bash target/be4ms/dll.sh dll-序號`。
+3. **做法 A**：`tools/lua/lua.exe target/be4ms/q30.lua` 把草稿套進副本，再照第 2 點檢查，並照 `searcher-creep.md` 驗塔防。
+4. **三邊同時跑的互擾驗證**：還沒做，做完才能拿掉開發量測的互鎖。
+5. **協定 20**：把 `src20` 的改動合到 `src` 之上（見上一節），行為版本改 25；先查同機 p95 變慢的原因（`target/be4ms/lat.sh`），四種線路都不比舊協定慢才放回。範圍技與光環只送一個事件，也在這一步。
+6. **全部測試**：`bash target/be4ms/alltests.sh`。
+7. **放回**：`bash target/be4ms/mk.sh`、`tools/lua/lua.exe target/be4ms/manifest.lua`，再用 `scripts/land_to_live.lua --manifest target/be4ms/manifest.json --checks cargo`。
 
 `target/be4ms` 的原始碼、量測紀錄與工具都保留，沒有清。逐步紀錄見下文；和本節不同時以本節為準。
 
@@ -127,7 +156,7 @@ bash target/be4ms/bld.sh bench server client
 | B3 小兵選目標與閃避改查格子 | 完成 |
 | B4 視野來源放進格子、平行判斷 | 完成 |
 | B5 執行緒 | 完成。機器人不用改：讀碼發現對局用的第二代機器人本來就按座位和隨機數錯開思考，只有示範場面用的第一代會同時想，所以不必升行為版本 |
-| B6 逐招 | 510 隻已量兩輪並修掉主要熱點，見「逐招」一節；還有 1.2% 的 tick 超標 |
+| B6 逐招 | 510 隻的兩輪見「逐招」一節；2,000 隻以上連放 687 招的結果見最前面的交接 |
 | B1a 封包規則 | **只在副本，沒有放回、沒有提交**（協定 20，含每秒 50 個新單位上限）。操作延遲比舊協定慢，見交接。還沒做：視野內生成單位由玩家端自己生成、丟包時補得更快、2,000 隻連續放招的真線路 |
 | 正式後端加實窗驗收 | **還沒做** |
 
@@ -240,10 +269,13 @@ bash target/be4ms/bld.sh bench server client
 3. 每隊每格上限 64 → 256 KiB。**只是過渡**，B1a 做完要拿掉。
 4. 重連資料改成有人加入時才編碼。加入的人最多多等一個 tick。
 5. 還沒揭露的單位所發生的事件不再送給該隊。以前會送出沒有主體的移動，副本拒收後整份重建。
-6. 一場比賽固定在同一顆晶粒的核心上（`OMOBA_CORE_CLUSTER=0` 可關），主執行緒加入執行緒池。只影響排程，不影響結果。
+6. 一場比賽固定在同一顆晶粒的核心上（`OMOBA_CORE_CLUSTER=0` 可關），主執行緒加入執行緒池。只影響排程，不影響結果。行為版本 24 起，整個程序都限制在那 8 個核心內，見第 17 點。
 7. 配方多一個 `showcase.crowd` 欄位，只有量測場面會用。
 
 8. **光環錯開（行為版本 22 → 23，已提交）**：每個光環仍是每 0.25 秒發作一次，但不同持有者落在這 0.25 秒裡的不同 tick。時刻由持有者的共用編號決定，兩端算出來一樣。這是模擬結果唯一的改變；用戶端要和後端一起重編。
+16. **狀態圖示的倒數兩端各自往前走（行為版本 23 → 24，已提交）**：對不上才送。不再送「狀態加上、移除」的事實，因為沒有任何接收端讀它。畫面讀到的內容不變。
+17. **每個程序專用一顆晶粒的 8 核（已提交）**：`OMOBA_CORE_DIE=<編號>` 指定，已有人用就等 20 秒，還是有人用就不啟動。沒指定時自動挑後半的空晶粒；沒有空的就由系統安排，計算執行緒最多 8 條。驗證副本各用一條執行緒。只影響排程。
+
 以下 9～15 只在副本，還沒有放回：
 
 9. **協定 19 → 20**：下行改成「和預測不同才送」的封包，加入時先給一份模型。舊玩家端連不上新後端，反過來也是。
@@ -252,7 +284,7 @@ bash target/be4ms/bld.sh bench server client
 12. **副本不自己決定英雄的冷卻與充能次數**，只聽後端並自己倒數，避免預測錯誤留下來。
 13. 守衛飾品的時鐘由玩家端自己走。
 14. 每隊每秒最多傳 50 個新單位（可調）。
-15. 行為版本 23 → 24；比賽暫停、恢復或結束時，後端重報英雄的冷卻與充能。
+15. 行為版本要加一（副本裡寫 24，套到正式版時要改 25）；比賽暫停、恢復或結束時，後端重報英雄的冷卻與充能。
 
 ## 測試
 
